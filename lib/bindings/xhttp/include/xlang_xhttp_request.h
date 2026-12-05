@@ -1,6 +1,8 @@
 #ifndef XLANG_XHTTP_REQUEST_H
 #define XLANG_XHTTP_REQUEST_H
 
+#include "xlang_xhttp_form_data.h"
+
 #include "xlang_xhttp_body.h"
 #include "xlang_xhttp_headers.h"
 #include "xlang_xhttp_url.h"

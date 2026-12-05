@@ -3,6 +3,7 @@
 
 #include "xlang_xhttp_request.h"
 #include "xlang_xhttp_server_fields.h"
+#include "xlang_xhttp_form_data.h"
 
 extern const XL6_ForeignViewDescriptorV1 xl6XhttpServerRequestPolicy;
 extern const XL6_ForeignViewDescriptorV1 xl6XhttpReplyPolicy;

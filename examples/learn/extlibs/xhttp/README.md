@@ -2,7 +2,7 @@
 
 [返回扩展库路线](../README.md)
 
-这些课需要 Windows 发行目录中的 xlang 0.6.2 和对应的 1.0.0 扩展包。从仓库根目录运行时，用 `./release/win_x64/xl.exe` 代替课内的 `xl`。前面的练习只处理本地数据，最后一课使用回环地址和系统分配的端口，程序退出前关闭连接。
+各课需要 xlang 和学习目录中列出的扩展包。地址、请求参数和正文练习包含依赖旧扩展包的 Windows 课程。multipart 表单四课使用包含 multipart 接口的 `xhttp` 1.0.0，可在 Windows 和 Linux 运行。最后一课使用回环地址和系统分配的端口，程序退出前关闭连接。
 
 ## 地址和请求参数
 
@@ -33,10 +33,10 @@
 
 1. [读出由分隔符包围的一个表单部分](../xhttp-multipart/01_parse_one_part.xl)
 2. [编码与读回两个同名字段](../xhttp-form-data/01_round_trip_repeated_fields.xl)
-3. [编码并读回文件名、媒体类型和二进制正文](../xhttp-form-data/03_preserve_a_binary_file_part.xl)
+3. [读取文件名、媒体类型和二进制正文](../xhttp-form-data/03_preserve_a_binary_file_part.xl)
 4. [通过本机 TCP 发送表单并读取应答](../xhttp-form-data/02_submit_loopback_form.xl)
 
-最后一课继承了[标准库的本机 HTTP 交换](../../stdlib/10-http/04_loopback_exchange.xl)。发送方从编码结果取得 Content-Type 和实际字节数，接收方用 HTTP 读取器收齐正文，再用表单扩展取值。改动 `choice` 的值即可观察接收方看到的内容。
+最后一课继承了[标准库的本机 HTTP 交换](../../stdlib/10-http/04_loopback_exchange.xl)。发送方设置带随机边界的 multipart 请求，接收方收齐正文后用 `request.formData()` 取值。改动 `choice` 的值即可观察接收结果。
 
 ## 原版应用范例对照
 

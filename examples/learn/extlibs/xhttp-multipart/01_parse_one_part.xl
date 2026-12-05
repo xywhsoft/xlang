@@ -1,24 +1,18 @@
 // 运行 xl run examples/learn/extlibs/xhttp-multipart/01_parse_one_part.xl
-// 需要 Windows 发行目录中的 xhttp.multipart 1.0.0。预期依次输出 drink、tea 和 true。
-// 把字段值改成 rice，再核对正文。
-
-from xhttp.multipart import MultipartBoundary, MultipartParser, MultipartWriter
+// 需要 xhttp 1.0.0。预期依次输出 drink、tea 和 true。
+// 把字段值改为 rice，再核对正文。
+import xhttp
 
 func main(...) as int
-    auto writer = MultipartWriter(MultipartBoundary.parse("menu-boundary"))
-    auto wire = Buffer()
-    assert wire.append(writer.fieldText("drink", "tea"))
-    assert wire.append(writer.close())
+    auto boundary = xhttp.Multipart.boundaryFromContentType(b"multipart/form-data; boundary=menu")
+    bytes wire = b"--menu\r\nContent-Disposition: form-data; name=drink\r\n\r\ntea\r\n--menu--\r\n"
+    auto status, offset, part = xhttp.Multipart.next(wire, boundary)
+    assert status == xhttp.XHTTP_NEXT_ITEM
 
-    // 读端从 Content-Type 提取分隔符，再解析正文中的每个部分。
-    auto boundary = MultipartBoundary.fromContentType(writer.contentType)
-    auto parser = MultipartParser.parse(wire, boundary)
-    auto part = parser.next()
-    if part == null then
-        throw RuntimeError "missing form part"
-    end
-    println(part.name ?? "unnamed")
-    println(part.body().text())
-    println(parser.next() == null)
+    // 片段记录位置和长度，取出内容时传入同一份原始正文。
+    println(encoding.decodeUtf8(xhttp.Multipart.read(wire, part.Disposition.Name.Value) ?? b""))
+    println(encoding.decodeUtf8(xhttp.Multipart.read(wire, part.Body) ?? b""))
+    auto finished, after, unused = xhttp.Multipart.next(wire, boundary, offset)
+    println(finished == xhttp.XHTTP_NEXT_END)
     return 0
 end

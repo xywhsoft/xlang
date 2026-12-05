@@ -1,0 +1,67 @@
+export const c_uint XFORM_DATA_PART_NONE = 0
+export const c_uint XFORM_DATA_PART_FILENAME = 1
+export const c_uint XFORM_DATA_PART_CONTENT_TYPE = 2
+
+export const c_int XFORM_DATA_ERROR_ARGUMENT = 1
+export const c_int XFORM_DATA_ERROR_VALUE = 2
+export const c_int XFORM_DATA_ERROR_LIMIT = 3
+export const c_int XFORM_DATA_ERROR_BODY = 4
+export const c_int XFORM_DATA_ERROR_MULTIPART = 5
+
+export extern "xformdataconfig" struct FormDataConfig @header("xlang_xhttp_form_data.h")
+    c_size InitialParts
+    c_size MaxParts
+    c_size MaxName
+    c_size MaxFilename
+    c_size MaxContentType
+    c_size MaxMetadata
+    uint64 MaxPartBytes
+    uint64 MaxBodyBytes
+end
+
+extern "xrtFormDataDestroy" @header("xlang_xhttp_form_data.h") @no_raise @nonblocking @c_result("local_drop") func _dropFormData(FormData form)
+extern "xl6XhttpFormDataRetainBody" @header("xlang_xhttp_form_data.h") @no_raise func _retainFormDataBody(HttpBody body) as c_int
+
+export extern "xformdata*" class FormData @header("xlang_xhttp_form_data.h") @lifetime("owned") @policy("xl6XhttpFormDataPolicy")
+    native point handle
+    static extern "xl6XhttpFormDataParse" @no_raise @c_bytes_view(0) @c_ref(1) @c_null(2,"const xformdataconfig*") @c_null(3,"const xmultipartlimits*") @c_span(2,"void*","size_t") @c_result("owned_view") @factory(6,0,_dropFormData) func parse(bytes body, MultipartBoundary boundary, Buffer? diagnostic=null) as FormData
+    static extern "xl6XhttpFormDataParse" @no_raise @c_bytes_view(0) @c_ref(1) @c_ref(2) @c_null(3,"const xmultipartlimits*") @c_span(3,"void*","size_t") @c_result("owned_view") @factory(6,0,_dropFormData) func parse(bytes body, MultipartBoundary boundary, FormDataConfig config, Buffer? diagnostic=null) as FormData
+    static extern "xl6XhttpFormDataParse" @no_raise @c_bytes_view(0) @c_ref(1) @c_null(2,"const xformdataconfig*") @c_ref(2) @c_span(3,"void*","size_t") @c_result("owned_view") @factory(6,0,_dropFormData) func parse(bytes body, MultipartBoundary boundary, MultipartLimits limits, Buffer? diagnostic=null) as FormData
+    static extern "xl6XhttpFormDataParse" @no_raise @c_bytes_view(0) @c_ref(1) @c_ref(2) @c_ref(3) @c_span(4,"void*","size_t") @c_result("owned_view") @factory(6,0,_dropFormData) func parse(bytes body, MultipartBoundary boundary, FormDataConfig config, MultipartLimits limits, Buffer? diagnostic=null) as FormData
+    static extern "xl6XhttpFormDataParseContentType" @no_raise @c_bytes_view(0) @c_bytes_view(1) @c_null(2,"const xformdataconfig*") @c_null(3,"const xmultipartlimits*") @c_span(2,"void*","size_t") @c_result("owned_view") @factory(6,0,_dropFormData) func parseContentType(bytes contentType, bytes body, Buffer? diagnostic=null) as FormData
+    static extern "xl6XhttpFormDataParseContentType" @no_raise @c_bytes_view(0) @c_bytes_view(1) @c_ref(2) @c_null(3,"const xmultipartlimits*") @c_span(3,"void*","size_t") @c_result("owned_view") @factory(6,0,_dropFormData) func parseContentType(bytes contentType, bytes body, FormDataConfig config, Buffer? diagnostic=null) as FormData
+    static extern "xl6XhttpFormDataParseContentType" @no_raise @c_bytes_view(0) @c_bytes_view(1) @c_null(2,"const xformdataconfig*") @c_ref(2) @c_span(3,"void*","size_t") @c_result("owned_view") @factory(6,0,_dropFormData) func parseContentType(bytes contentType, bytes body, MultipartLimits limits, Buffer? diagnostic=null) as FormData
+    static extern "xl6XhttpFormDataParseContentType" @no_raise @c_bytes_view(0) @c_bytes_view(1) @c_ref(2) @c_ref(3) @c_span(4,"void*","size_t") @c_result("owned_view") @factory(6,0,_dropFormData) func parseContentType(bytes contentType, bytes body, FormDataConfig config, MultipartLimits limits, Buffer? diagnostic=null) as FormData
+    static extern "xrtFormDataConfigInit" @no_raise @c_output(0) func defaults() as FormDataConfig
+    static extern "xl6XhttpFormDataOpen" @no_raise @c_null(0,"const xformdataconfig*") @c_result("owned_view") @factory(1,0,_dropFormData) func open() as FormData
+    static extern "xl6XhttpFormDataOpen" @no_raise @c_ref(0) @c_result("owned_view") @factory(1,0,_dropFormData) func open(FormDataConfig config) as FormData
+    extern "xl6XhttpFormDataClone" @no_raise @c_const(0) @c_result("owned_view") @factory(1,0,_dropFormData) func clone() as FormData
+    extern "xl6XhttpFormDataBody" @no_raise @c_const(0) @c_ref(0) @c_result("owned_view") @factory(2,0,_dropHttpBody) func body(MultipartBoundary boundary) as HttpBody
+    extern "xl6XhttpFormDataBodyRandom" @no_raise @c_const(0) @c_span(0,"void*","size_t") @c_result("owned_view") @factory(3,0,_dropHttpBody) func bodyRandom(Buffer boundaryStorage) as HttpBody
+    extern "xrtFormDataClear" @no_raise func clear()
+    extern "xrtFormDataReserve" @no_raise func reserve(c_size capacity) as bool
+    extern "xrtFormDataCount" @no_raise @c_const(0) get count() as c_size
+    extern "xrtFormDataMetadata" @no_raise @c_const(0) get metadataBytes() as c_size
+    extern "xrtFormDataAppendText" @no_raise @c_text_view(0) @c_text_view(1) func appendText(string name, string value) as bool
+    extern "xl6XhttpFormDataAppendText" @no_raise @c_bytes_view(0) @c_bytes_view(1) func appendText(bytes name, bytes value) as bool
+    extern "xl6XhttpFormDataAppendBody" @no_raise @c_bytes_view(0) @c_bytes_view(2) func appendBody(bytes name, HttpBody value, bytes contentType=b"") as bool
+    extern "xl6XhttpFormDataAppendFileBody" @no_raise @c_bytes_view(0) @c_bytes_view(2) @c_bytes_view(3) func appendFileBody(bytes name, HttpBody value, bytes filename, bytes contentType=b"") as bool
+    extern "xl6XhttpFormDataAppendBytes" @no_raise @c_bytes_view(0) @c_bytes_view(1) @c_bytes_view(2) func appendBytes(bytes name, bytes value, bytes contentType=b"") as bool
+    extern "xl6XhttpFormDataAppendFileBytes" @no_raise @c_bytes_view(0) @c_bytes_view(1) @c_bytes_view(2) @c_bytes_view(3) func appendFileBytes(bytes name, bytes value, bytes filename, bytes contentType=b"") as bool
+    extern "xrtFormDataSetText" @no_raise @c_text_view(0) @c_text_view(1) func setText(string name, string value) as bool
+    extern "xl6XhttpFormDataSetText" @no_raise @c_bytes_view(0) @c_bytes_view(1) func setText(bytes name, bytes value) as bool
+    extern "xl6XhttpFormDataSetBody" @no_raise @c_bytes_view(0) @c_bytes_view(2) func setBody(bytes name, HttpBody value, bytes contentType=b"") as bool
+    extern "xl6XhttpFormDataSetFileBody" @no_raise @c_bytes_view(0) @c_bytes_view(2) @c_bytes_view(3) func setFileBody(bytes name, HttpBody value, bytes filename, bytes contentType=b"") as bool
+    extern "xl6XhttpFormDataSetBytes" @no_raise @c_bytes_view(0) @c_bytes_view(1) @c_bytes_view(2) func setBytes(bytes name, bytes value, bytes contentType=b"") as bool
+    extern "xl6XhttpFormDataSetFileBytes" @no_raise @c_bytes_view(0) @c_bytes_view(1) @c_bytes_view(2) @c_bytes_view(3) func setFileBytes(bytes name, bytes value, bytes filename, bytes contentType=b"") as bool
+    extern "xrtFormDataRemove" @no_raise @c_text_view(0) func remove(string name) as c_size
+    extern "xl6XhttpFormDataRemove" @no_raise @c_bytes_view(0) func remove(bytes name) as c_size
+    extern "xrtFormDataCountName" @no_raise @c_const(0) @c_text_view(0) func countName(string name) as c_size
+    extern "xl6XhttpFormDataCountName" @no_raise @c_const(0) @c_bytes_view(0) func countName(bytes name) as c_size
+    extern "xrtFormDataHas" @no_raise @c_const(0) @c_text_view(0) func has(string name) as bool
+    extern "xl6XhttpFormDataHas" @no_raise @c_const(0) @c_bytes_view(0) func has(bytes name) as bool
+    extern "xl6XhttpFormDataPartGet" @no_raise @c_const(0) @c_bytes_view(0) @c_outputs(2,3,4,5,6,7,8) @c_output_view(5,"bytes") @c_output_view(6,"bytes") @c_output_view(7,"bytes") @c_output_retain(8,_retainFormDataBody,"zero",_dropHttpBody) func get(bytes name) as (bool,uint64,c_uint,bytes?,bytes?,bytes?,HttpBody?)
+    extern "xl6XhttpFormDataPartFind" @no_raise @c_const(0) @c_bytes_view(0) @c_outputs(3,4,5,6,7,8,9,10) @c_status(0) @c_output_view(7,"bytes") @c_output_view(8,"bytes") @c_output_view(9,"bytes") @c_output_retain(10,_retainFormDataBody,"zero",_dropHttpBody) func find(bytes name, c_size fromIndex=0) as (c_int,c_size,uint64,c_uint,bytes?,bytes?,bytes?,HttpBody?)
+    extern "xl6XhttpFormDataPartAt" @no_raise @c_const(0) @c_outputs(2,3,4,5,6,7) @c_status(0) @c_output_view(4,"bytes") @c_output_view(5,"bytes") @c_output_view(6,"bytes") @c_output_retain(7,_retainFormDataBody,"zero",_dropHttpBody) func at(c_size index) as (uint64,c_uint,bytes,bytes?,bytes?,HttpBody)
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

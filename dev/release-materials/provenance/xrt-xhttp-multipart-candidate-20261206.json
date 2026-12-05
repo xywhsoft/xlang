@@ -1,0 +1,3443 @@
+{
+  "format": "xrt-xlang-extension-candidate-1",
+  "product": "xhttp",
+  "status": "qualified-local-candidate",
+  "scope": "Content-Disposition, bulk and incremental multipart parsing, writers, FormData and HTTP request helpers",
+  "capturedAt": "2026-12-06T01:57:12+08:00",
+  "packagePin": "8ff3dda72a75c44a2b47b8305e894cd1989cade3",
+  "upstreamDefaultHead": "f6084d31e30d86f027f38bc8b6c2190a4c64804f",
+  "upstreamObjectsIdenticalToPin": {
+    "extlibs/xhttp": "e15d0d1fa61a4f74e61ae492b1c55ccaad5f0850",
+    "single/extlibs/xhttp.h": "031ada1d7d8ffa6676352d0cdd284e69f14a9a52",
+    "single/extlibs/xhttp_decl.h": "eae2231d5abbd41f7088ae705c35c6ca428822ca",
+    "extlibs/xhttp-policy": "1da6e92e990f0021af766041fbe812344fe5bb61",
+    "single/extlibs/xhttp-policy.h": "a757968495de30ea222524df64cee4dd813128a0"
+  },
+  "upstreamSourceSha256": {
+    "LICENSE": "87bd5a50aad5bb34ee9bf3a04cd6fe24b0cdfc107ac1659349f341f08b7e9d81",
+    "extlibs/xhttp/config/modules.json": "fa77020d9d75ec688094af414125be2600ecb291d7f7f38c1869bd325e22711b",
+    "extlibs/xhttp/docs/api/form_data.md": "6da1170d3bc8b23007fca015b0d5cf7a4e74d009f5ea60d3f0f553daf54ec6a2",
+    "extlibs/xhttp/docs/api/http_client.md": "d493c4ae1248facf9b6c892b0e5665cf8c242e345fffac7b8d3ae63f6e1cd9e0",
+    "extlibs/xhttp/docs/api/http_content_disposition.md": "35170c2f10261497b8d356f9a43480bd9beb2a4f276a7af908cf7d77752f55ea",
+    "extlibs/xhttp/docs/api/http_server.md": "e3ee274293af1b2dfe78ed4c100f3bc208f5568034377e02f89c670af89a4fbd",
+    "extlibs/xhttp/docs/api/multipart.md": "da0804588f78c15c0b479eff1785c56c45e6dbc34926c8dd881bf8d7032b2391",
+    "extlibs/xhttp/include/xhttp/detail/support.h": "6c3b55fa00cb7a511fc0a17558801c4cc0f63b18ca26965f0a77f2ed67107b08",
+    "extlibs/xhttp/include/xhttp/export.h": "91a1a9aa8da157e79d464136f1e9e5bb1e29b13b8166590495b2d0d97d569970",
+    "extlibs/xhttp/include/xrt/form_data.h": "35b639153b6ca6578942f5ce2f8ceec4fbedd84452e5ddbb7a9684df721e4f80",
+    "extlibs/xhttp/include/xrt/http_client.h": "807f0dd1d4802a1605d4265bf0e83d0d5097b1f8a1640611319e181520db206e",
+    "extlibs/xhttp/include/xrt/http_content_disposition.h": "8ffee1405cde4f20f904d90b5da10b289c7b3993acb713b3df301117a0b5e448",
+    "extlibs/xhttp/include/xrt/http_server.h": "e9e412b753ce46ea819f248216df2eff6b8769d84f6a9d82cbc7539d95f9bc0e",
+    "extlibs/xhttp/include/xrt/multipart.h": "fa6d69a7fb6564ba0d079b50f9b76ad661e09d5b34c388638b4b21e2e275768d",
+    "extlibs/xhttp/src/http/form_data.c": "4db6282e2c3da654312fd0410418b87e1d257c617ce59e1ed7379595149f5681",
+    "extlibs/xhttp/src/http/form_data_multipart.c": "4485595dfc65097ad92eaf49e4ff219f1f9b60fbf74ebce5c040acb698b53658",
+    "extlibs/xhttp/src/http/form_data_parse.c": "1d5cbd28809be2b5b3cb68ffb134b55943fdd34b55e1a5cb802055c17caf163e",
+    "extlibs/xhttp/src/http/form_data_random.c": "cbc819ed9670954b30228364720ffcd07e1d1b4a9874b987ff3aa8b1c14c6f2f",
+    "extlibs/xhttp/src/http/http_client_request_form_data.c": "7504e5c2bf3267cf050ffe89394eba711f9c9c370e96d3c0494b30a514b8aaae",
+    "extlibs/xhttp/src/http/http_client_request_form_data_random.c": "c9bba0f10be2a046a85414375a2f31c3c0ecbe104f4d500100f44c571c35c89f",
+    "extlibs/xhttp/src/http/http_content_disposition.c": "cace553d69301da9bdf355c13b810970e85334a4f8c5d5ad098620cc65610d70",
+    "extlibs/xhttp/src/http/http_server_request_form_data.c": "59f45906062f65d003bc61d99f8e3ed6cd13bb8abd19430f75236f38afccd9d3",
+    "extlibs/xhttp/src/http/multipart.c": "b76755090d23c3712ded5c124b13cd9a5d266f74c130e5a47c89ca60dedee621",
+    "extlibs/xhttp/src/http/multipart_random.c": "9bfdc3a030d4dd6bc4f54d17f6156870127b8b648099371fa94b565786ad30c8",
+    "extlibs/xhttp/src/http/multipart_stream.c": "efcd5b66873f31dbf141f8899c35c1f54e1a47995ce3cb2b84ab413733909737",
+    "extlibs/xhttp/src/http/multipart_write.c": "0c7f4f2b12d2ab4e2b8946a89e37d098a541701947cdae6339a42714b8d64e22",
+    "extlibs/xhttp/src/internal/xhttp_internal.h": "182b36565f2aa9401b9327bef0ff3dd0cdad54813a6d8469a6eef6a649c4e5fb",
+    "extlibs/xhttp/src/internal/xrt_form_data.h": "515003b8179f381d57b537e90bf53c85ec206fba729ee5fe943118313a16dea6",
+    "extlibs/xhttp/src/internal/xrt_http.h": "0620ffad2b92e36aed6edbc3e3a8a636939b011158156a24d1862eab6f74cc6c",
+    "extlibs/xhttp/src/internal/xrt_http_body.h": "5ae2e88338a13dabd9f7d669a7b03e2dce8a1afe1589f506e340a455665983b3",
+    "extlibs/xhttp/src/internal/xrt_http_client.h": "50ba42885577657753f1c966209ed70f75e31191eb8b90948226f5bea25c7548",
+    "extlibs/xhttp/src/internal/xrt_http_server.h": "6ff5ce80455399ba5648c12c2fdf640cc458bdf04534785e5a26dc75762fe132",
+    "extlibs/xhttp/src/internal/xrt_internal.h": "fe676358a41bdfc803aedfc3f32584b50986590be4840e77ae9701852c8c77e9",
+    "extlibs/xhttp/tests/http/test_form_data.c": "3da885ea1c4a5aa58d3664dc2855e3abb1e613cb4f0a26137bebb5908f256e7a",
+    "extlibs/xhttp/tests/http/test_form_data_multipart_write.c": "b0d223b2f7a9e441b6a07d7ae50395a1685ea76e0a2ac55981b6ab9c607bdee4",
+    "extlibs/xhttp/tests/http/test_form_data_parse.c": "6284f125cd8d073537584932e872613d9ce138af43a9fc711321338bc215e585",
+    "extlibs/xhttp/tests/http/test_form_data_random.c": "6458a459f0d026431565be2ca2cccbed23b6b009010d82af71698e62baed9591",
+    "extlibs/xhttp/tests/http/test_http_client_request_form_data.c": "f7b9e0d65456c0cd075bc8c6183a9cd12bb8b493351627c98039aa41d8fd3f3f",
+    "extlibs/xhttp/tests/http/test_http_client_request_form_data_random.c": "c0a567a1834c00a5c0d995dd1cd3d547677be281c15ca8052f67e18314497bec",
+    "extlibs/xhttp/tests/http/test_http_content_disposition.c": "fa137c6ff67e76bea37f34640e965cc75b144ad4cacc3a7c16327907ed57155b",
+    "extlibs/xhttp/tests/http/test_http_content_disposition_noalloc.c": "98e12bca5739b0a9b0e8db5517136fcf16223327c4a1a2e629650247ce3ea95c",
+    "extlibs/xhttp/tests/http/test_http_content_disposition_oom.c": "0f8e46f5233281a75ff99572131ac1942b42c1bac22fcd82b8ee0d864eecf917",
+    "extlibs/xhttp/tests/http/test_http_server_request_form_data.c": "fd06ea19d213a271b342f78e5847e281554bef99a150022304b5875bde71b92e",
+    "extlibs/xhttp/tests/http/test_multipart.c": "da4608646c1ef4a8e3610b3e49d174bd4c3be83b7a1f0cfa248c0efc0d54d1b0",
+    "extlibs/xhttp/tests/http/test_multipart_mutation.c": "d6e6537f4a898e942effc30c56152544cad0497fa3c0818a0c369c1163e41720",
+    "extlibs/xhttp/tests/http/test_multipart_noalloc.c": "ed03c37e2f106cedefe62580c9ff0b1d1b5ddcf52cc594b7e7b41c0cbf8867d7",
+    "extlibs/xhttp/tests/http/test_multipart_random.c": "83dc028097f1ccff773e7b6e368c026e9d58648fb30be56cd2cc28727324dc36",
+    "extlibs/xhttp/tests/http/test_multipart_stream.c": "46e8e86c8f3ca1ffa44c62316c39f17061ad83d712e4fb5843fd42f3d2ef32bb",
+    "extlibs/xhttp/tests/http/test_multipart_stream_noalloc.c": "dbd0f002a4c6f2ae7fd7ca61f45d0fc12d8b70f7c74ca409cc01328a5d528974",
+    "extlibs/xhttp/tests/http/test_multipart_write.c": "1e595504ac19aaea5ac3c09662005dd15a3a2cc94a102b006086e3a248e327d9",
+    "extlibs/xhttp/tests/http/test_multipart_write_noalloc.c": "5d5c3913716f1c6b2db193c78e2a1922d711e89d4c430f2925969de0a2cb38ba",
+    "extlibs/xhttp/tests/single/test_single_form_data_core.c": "6c8d172310f4dece87ba442d7008bf1cd20b7d763520f92b2193e79371810de4",
+    "extlibs/xhttp/tests/single/test_single_form_data_random.c": "efb466a23020503fe98dca9d9fd5fa2d4ef8778f58e1dfdcf52c1e7de02e6c72",
+    "extlibs/xhttp/tests/single/test_single_http_client_request_form_data.c": "020850337fb78b562fd4e33631f1dc4f936820d5a29d52669e751528360e6244",
+    "extlibs/xhttp/tests/single/test_single_http_client_request_form_data_random.c": "89b7be03505b31a88f85dc1e8f42e6821f6d47f1c3ba7ccd3c93ba9643d13c6b",
+    "extlibs/xhttp/tests/single/test_single_http_content_disposition.c": "4aa8bba5698dea637f5cdcf85542b64a0e856df7d0d7a494807d843ecd9e9e84",
+    "extlibs/xhttp/tests/single/test_single_http_server_form_data.c": "d6508add0bee50681238c8f2c9595b7688abd18e2742b8ba3e3f8e210f102527",
+    "extlibs/xhttp/tests/single/test_single_multipart.c": "b19e59a00dd9bb538a72ac07f74fa42f179358ca6da97c089ab7626926a6e4f9",
+    "extlibs/xhttp/tests/single/test_single_multipart_random.c": "6937df2dc099e4107ca1fafa5bc1b6350551a1532ab92734a3f481aa957325a0",
+    "extlibs/xhttp/tests/single/test_single_multipart_stream.c": "0d2635cbac860ffe68523d5da774f38625f1eedebc4b267effea4a35a1a6a26a",
+    "extlibs/xhttp/tests/single/test_single_multipart_write.c": "91472491f5b3eca83e91d01ec424921c70ea25ba91074e8676601b400d3e1d28",
+    "include/xrt/http.h": "7e73735676d4d3af6ad89d3dc0e0e5f0fc7a495738a7ba9e0a8941709d8a3247",
+    "single/extlibs/xhttp.h": "2a2061efd13fcc9bf360f625766298a675fcf07c537f1e0c94b5cad159991c6a",
+    "single/extlibs/xhttp_decl.h": "a01a69fc4bbabc629b66cbfa851ad20f787d4f7c16b34633d0b3caa4e9eb22b5",
+    "single/xrt.h": "fe851d14d352bf9f330b88ca5d464ff7a5f7238476a7e171560e8aa5296cf9f6",
+    "tests/test.h": "56d176ed0c762152da6e10c4141dab43fc6142310e71e6093c710fbbe4603eb4"
+  },
+  "nativeContractRevision": 23,
+  "nextClientPreflight": {
+    "path": "E:/xlang-acceptance/xhttp-multipart-20261206/client-next-qualification.json",
+    "sha256": "66e5a515f9004fa4ed9038d2b036bbf8d0ed76848d64d4325c03b19e7d0cd6f8"
+  },
+  "nativeFunctions": 576,
+  "sharedBinderFunctions": 1,
+  "newNativeFunctions": 57,
+  "remainingUpstreamCoverage": {
+    "path": "E:/xlang-acceptance/xhttp-multipart-20261206/xhttp-remaining-upstream-api.json",
+    "sha256": "8cf8ac655999b972bbb2a5241e816da6af3ccb0127a67ae4fba5374bdf5de243"
+  },
+  "productRevisionAudit": {
+    "path": "E:/xlang-acceptance/xhttp-multipart-20261206/upstream-product-delta.json",
+    "sha256": "a677fe372c0739efe93035c015211f32a08a5f13fa379046ee1a02cfdea04fdc"
+  },
+  "generatedC": {
+    "form-data-final-generated.c": {
+      "path": "E:/xlang-acceptance/xhttp-multipart-20261206/form-data-final-generated.c",
+      "sha256": "027c031158d13b33ade97e9ffa213c2404bd3a66d2cb575a03328ef5b8fcb2a5"
+    },
+    "multipart-final-generated.c": {
+      "path": "E:/xlang-acceptance/xhttp-multipart-20261206/multipart-final-generated.c",
+      "sha256": "b459f8c88e2fc0d532fe38e382cbd141a268dc9cdf4fa0a337185de167d30c80"
+    }
+  },
+  "defaultMatrixContext": "The default regression started before the additive raw-bytes overloads. Final native and source runs exercised the overloads and the installed archives contain them.",
+  "modules": {
+    "http_content_disposition": [
+      "mime",
+      "http_ext_value",
+      "unicode"
+    ],
+    "multipart": [
+      "http_content_disposition"
+    ],
+    "multipart_write": [
+      "multipart"
+    ],
+    "multipart_stream": [
+      "multipart"
+    ],
+    "multipart_random": [
+      "multipart",
+      "random_secure"
+    ],
+    "form_data": [
+      "mime",
+      "http_body"
+    ],
+    "form_data_multipart": [
+      "form_data",
+      "multipart_write",
+      "http_body_compose"
+    ],
+    "form_data_parse": [
+      "form_data",
+      "multipart"
+    ],
+    "form_data_random": [
+      "form_data_multipart",
+      "multipart_random"
+    ],
+    "http_client_request_form_data": [
+      "http_client_request",
+      "form_data_multipart"
+    ],
+    "http_client_request_form_data_random": [
+      "http_client_request_form_data",
+      "form_data_random"
+    ],
+    "http_server_form_data": [
+      "http_server_content_type",
+      "form_data_parse"
+    ]
+  },
+  "api": {
+    "xrtHttpContentDispositionParse": {
+      "module": "http_content_disposition",
+      "native": "bool xrtHttpContentDispositionParse( xstrview Text, xcontentdisposition* pDisposition )",
+      "language": [
+        "ContentDisposition.parse"
+      ]
+    },
+    "xrtHttpContentDispositionParam": {
+      "module": "http_content_disposition",
+      "native": "xhttpnext xrtHttpContentDispositionParam( const xcontentdisposition* pDisposition, xstrview Name, xhttpparam* pParam )",
+      "language": [
+        "ContentDisposition.parameter"
+      ]
+    },
+    "xrtHttpContentDispositionFileNameWrite": {
+      "module": "http_content_disposition",
+      "native": "bool xrtHttpContentDispositionFileNameWrite( const xcontentdisposition* pDisposition, void* pOutput, size_t iCapacity, size_t* pSize )",
+      "language": [
+        "ContentDisposition.fileNameInto"
+      ]
+    },
+    "xrtHttpContentDispositionFileNameBuild": {
+      "module": "http_content_disposition",
+      "native": "str xrtHttpContentDispositionFileNameBuild( const xcontentdisposition* pDisposition, size_t* pSize )",
+      "language": [
+        "ContentDisposition.buildFileName"
+      ]
+    },
+    "xrtHttpContentDispositionWrite": {
+      "module": "http_content_disposition",
+      "native": "bool xrtHttpContentDispositionWrite( const xcontentdisposition* pDisposition, void* pOutput, size_t iCapacity, size_t* pSize )",
+      "language": [
+        "ContentDisposition.writeInto"
+      ]
+    },
+    "xrtHttpContentDispositionBuild": {
+      "module": "http_content_disposition",
+      "native": "str xrtHttpContentDispositionBuild( const xcontentdisposition* pDisposition, size_t* pSize )",
+      "language": [
+        "ContentDisposition.build"
+      ]
+    },
+    "xrtMultipartLimitsInit": {
+      "module": "multipart",
+      "native": "void xrtMultipartLimitsInit(xmultipartlimits* pLimits)",
+      "language": [
+        "Multipart.defaults"
+      ]
+    },
+    "xrtMultipartBoundaryParse": {
+      "module": "multipart",
+      "native": "bool xrtMultipartBoundaryParse( xstrview Text, xmultipartboundary* pBoundary )",
+      "language": [
+        "Multipart.boundary"
+      ]
+    },
+    "xrtMultipartBoundaryFromContentType": {
+      "module": "multipart",
+      "native": "bool xrtMultipartBoundaryFromContentType( xstrview ContentType, xmultipartboundary* pBoundary )",
+      "language": [
+        "Multipart.boundaryFromContentType"
+      ]
+    },
+    "xrtMultipartBoundaryView": {
+      "module": "multipart",
+      "native": "xstrview xrtMultipartBoundaryView( const xmultipartboundary* pBoundary )",
+      "language": [
+        "Multipart.boundaryBytes"
+      ]
+    },
+    "xrtMultipartNext": {
+      "module": "multipart",
+      "native": "xhttpnext xrtMultipartNext( xbytesview Body, const xmultipartboundary* pBoundary, size_t* pOffset, xmultipartpart* pPart, xmultiparterrorinfo* pError )",
+      "language": [
+        "Multipart.next"
+      ]
+    },
+    "xrtMultipartValidate": {
+      "module": "multipart",
+      "native": "bool xrtMultipartValidate( xbytesview Body, const xmultipartboundary* pBoundary, const xmultipartlimits* pLimits, xmultiparterrorinfo* pError )",
+      "language": [
+        "Multipart.validate"
+      ]
+    },
+    "xrtMultipartValidateCount": {
+      "module": "multipart",
+      "native": "bool xrtMultipartValidateCount( xbytesview Body, const xmultipartboundary* pBoundary, const xmultipartlimits* pLimits, uint32 Flags, size_t* pPartCount, xmultiparterrorinfo* pError )",
+      "language": [
+        "Multipart.validateCount"
+      ]
+    },
+    "xrtMultipartParse": {
+      "module": "multipart",
+      "native": "bool xrtMultipartParse( xbytesview Body, const xmultipartboundary* pBoundary, xmultipartpart* pParts, size_t iCapacity, size_t* pCount, const xmultipartlimits* pLimits, xmultiparterrorinfo* pError )",
+      "language": [
+        "Multipart.parse"
+      ]
+    },
+    "xrtMultipartFormPartValid": {
+      "module": "multipart",
+      "native": "bool xrtMultipartFormPartValid( const xmultipartpart* pPart )",
+      "language": [
+        "Multipart.formPartValid"
+      ]
+    },
+    "xrtMultipartPartNameWrite": {
+      "module": "multipart",
+      "native": "bool xrtMultipartPartNameWrite( const xmultipartpart* pPart, void* pOutput, size_t iCapacity, size_t* pSize )",
+      "language": [
+        "Multipart.nameInto"
+      ]
+    },
+    "xrtMultipartPartFileNameWrite": {
+      "module": "multipart",
+      "native": "bool xrtMultipartPartFileNameWrite( const xmultipartpart* pPart, void* pOutput, size_t iCapacity, size_t* pSize )",
+      "language": [
+        "Multipart.fileNameInto"
+      ]
+    },
+    "xrtMultipartReaderInit": {
+      "module": "multipart_stream",
+      "native": "bool xrtMultipartReaderInit( xmultipartreader* pReader, const xmultipartboundary* pBoundary, const xmultipartlimits* pLimits )",
+      "language": [
+        "MultipartReader.open"
+      ]
+    },
+    "xrtMultipartReaderReset": {
+      "module": "multipart_stream",
+      "native": "void xrtMultipartReaderReset( xmultipartreader* pReader )",
+      "language": [
+        "MultipartReader.reset"
+      ]
+    },
+    "xrtMultipartReaderRead": {
+      "module": "multipart_stream",
+      "native": "xmultipartreadstatus xrtMultipartReaderRead( xmultipartreader* pReader, xbytesview Input, bool bEnd, size_t* pConsumed, xmultipartpart* pPart, xbytesview* pData, xmultiparterrorinfo* pError )",
+      "language": [
+        "MultipartReader.read"
+      ]
+    },
+    "xrtMultipartReaderDone": {
+      "module": "multipart_stream",
+      "native": "bool xrtMultipartReaderDone( const xmultipartreader* pReader )",
+      "language": [
+        "MultipartReader.done"
+      ]
+    },
+    "xrtMultipartBoundaryRandom": {
+      "module": "multipart_random",
+      "native": "bool xrtMultipartBoundaryRandom( xmultipartboundary* pBoundary )",
+      "language": [
+        "Multipart.randomBoundary"
+      ]
+    },
+    "xrtMultipartContentTypeWrite": {
+      "module": "multipart_write",
+      "native": "bool xrtMultipartContentTypeWrite( const xmultipartboundary* pBoundary, void* pOutput, size_t iCapacity, size_t* pSize )",
+      "language": [
+        "Multipart.contentTypeInto"
+      ]
+    },
+    "xrtMultipartPartHeadWrite": {
+      "module": "multipart_write",
+      "native": "bool xrtMultipartPartHeadWrite( const xmultipartboundary* pBoundary, const xhttpfield* pFields, size_t iFieldCount, void* pOutput, size_t iCapacity, size_t* pSize )",
+      "language": [
+        "Multipart.partHeadInto"
+      ]
+    },
+    "xrtMultipartFormHeadWrite": {
+      "module": "multipart_write",
+      "native": "bool xrtMultipartFormHeadWrite( const xmultipartboundary* pBoundary, xstrview Name, const xstrview* pFilename, xstrview ContentType, void* pOutput, size_t iCapacity, size_t* pSize )",
+      "language": [
+        "Multipart.formHeadInto",
+        "Multipart.fileHeadInto"
+      ]
+    },
+    "xrtMultipartPartEndWrite": {
+      "module": "multipart_write",
+      "native": "bool xrtMultipartPartEndWrite( void* pOutput, size_t iCapacity, size_t* pSize )",
+      "language": [
+        "Multipart.partEndInto"
+      ]
+    },
+    "xrtMultipartPartWrite": {
+      "module": "multipart_write",
+      "native": "bool xrtMultipartPartWrite( const xmultipartboundary* pBoundary, const xhttpfield* pFields, size_t iFieldCount, xbytesview Body, void* pOutput, size_t iCapacity, size_t* pSize )",
+      "language": [
+        "Multipart.partInto"
+      ]
+    },
+    "xrtMultipartFieldWrite": {
+      "module": "multipart_write",
+      "native": "bool xrtMultipartFieldWrite( const xmultipartboundary* pBoundary, xstrview Name, xbytesview Value, void* pOutput, size_t iCapacity, size_t* pSize )",
+      "language": [
+        "Multipart.fieldInto"
+      ]
+    },
+    "xrtMultipartFileWrite": {
+      "module": "multipart_write",
+      "native": "bool xrtMultipartFileWrite( const xmultipartboundary* pBoundary, xstrview Name, xstrview Filename, xstrview ContentType, xbytesview Body, void* pOutput, size_t iCapacity, size_t* pSize )",
+      "language": [
+        "Multipart.fileInto"
+      ]
+    },
+    "xrtMultipartCloseWrite": {
+      "module": "multipart_write",
+      "native": "bool xrtMultipartCloseWrite( const xmultipartboundary* pBoundary, void* pOutput, size_t iCapacity, size_t* pSize )",
+      "language": [
+        "Multipart.closeInto"
+      ]
+    },
+    "xrtFormDataConfigInit": {
+      "module": "form_data",
+      "native": "void xrtFormDataConfigInit(xformdataconfig* pConfig)",
+      "language": [
+        "FormData.defaults"
+      ]
+    },
+    "xrtFormDataCreate": {
+      "module": "form_data",
+      "native": "xformdata* xrtFormDataCreate( const xformdataconfig* pConfig )",
+      "language": [
+        "FormData.open"
+      ]
+    },
+    "xrtFormDataClone": {
+      "module": "form_data",
+      "native": "xformdata* xrtFormDataClone(const xformdata* pForm)",
+      "language": [
+        "FormData.clone"
+      ]
+    },
+    "xrtFormDataDestroy": {
+      "module": "form_data",
+      "native": "void xrtFormDataDestroy(xformdata* pForm)",
+      "language": [
+        "FormData.close"
+      ]
+    },
+    "xrtFormDataClear": {
+      "module": "form_data",
+      "native": "void xrtFormDataClear(xformdata* pForm)",
+      "language": [
+        "FormData.clear"
+      ]
+    },
+    "xrtFormDataReserve": {
+      "module": "form_data",
+      "native": "bool xrtFormDataReserve(xformdata* pForm, size_t iParts)",
+      "language": [
+        "FormData.reserve"
+      ]
+    },
+    "xrtFormDataCount": {
+      "module": "form_data",
+      "native": "size_t xrtFormDataCount(const xformdata* pForm)",
+      "language": [
+        "FormData.count"
+      ]
+    },
+    "xrtFormDataMetadata": {
+      "module": "form_data",
+      "native": "size_t xrtFormDataMetadata(const xformdata* pForm)",
+      "language": [
+        "FormData.metadataBytes"
+      ]
+    },
+    "xrtFormDataAppendBody": {
+      "module": "form_data",
+      "native": "bool xrtFormDataAppendBody( xformdata* pForm, xstrview Name, xhttpbody* pBody, const xstrview* pFilename, xstrview ContentType )",
+      "language": [
+        "FormData.appendBody",
+        "FormData.appendFileBody"
+      ]
+    },
+    "xrtFormDataAppendBytes": {
+      "module": "form_data",
+      "native": "bool xrtFormDataAppendBytes( xformdata* pForm, xstrview Name, xbytesview Data, const xstrview* pFilename, xstrview ContentType )",
+      "language": [
+        "FormData.appendBytes",
+        "FormData.appendFileBytes"
+      ]
+    },
+    "xrtFormDataAppendText": {
+      "module": "form_data",
+      "native": "bool xrtFormDataAppendText( xformdata* pForm, xstrview Name, xstrview Value )",
+      "language": [
+        "FormData.appendText"
+      ]
+    },
+    "xrtFormDataSetBody": {
+      "module": "form_data",
+      "native": "bool xrtFormDataSetBody( xformdata* pForm, xstrview Name, xhttpbody* pBody, const xstrview* pFilename, xstrview ContentType )",
+      "language": [
+        "FormData.setBody",
+        "FormData.setFileBody"
+      ]
+    },
+    "xrtFormDataSetBytes": {
+      "module": "form_data",
+      "native": "bool xrtFormDataSetBytes( xformdata* pForm, xstrview Name, xbytesview Data, const xstrview* pFilename, xstrview ContentType )",
+      "language": [
+        "FormData.setBytes",
+        "FormData.setFileBytes"
+      ]
+    },
+    "xrtFormDataSetText": {
+      "module": "form_data",
+      "native": "bool xrtFormDataSetText( xformdata* pForm, xstrview Name, xstrview Value )",
+      "language": [
+        "FormData.setText"
+      ]
+    },
+    "xrtFormDataRemove": {
+      "module": "form_data",
+      "native": "size_t xrtFormDataRemove( xformdata* pForm, xstrview Name )",
+      "language": [
+        "FormData.remove"
+      ]
+    },
+    "xrtFormDataCountName": {
+      "module": "form_data",
+      "native": "size_t xrtFormDataCountName( const xformdata* pForm, xstrview Name )",
+      "language": [
+        "FormData.countName"
+      ]
+    },
+    "xrtFormDataHas": {
+      "module": "form_data",
+      "native": "bool xrtFormDataHas( const xformdata* pForm, xstrview Name )",
+      "language": [
+        "FormData.has"
+      ]
+    },
+    "xrtFormDataAt": {
+      "module": "form_data",
+      "native": "bool xrtFormDataAt( const xformdata* pForm, size_t iIndex, xformdatapart* pPart )",
+      "language": [
+        "FormData.at"
+      ]
+    },
+    "xrtFormDataGet": {
+      "module": "form_data",
+      "native": "bool xrtFormDataGet( const xformdata* pForm, xstrview Name, xformdatapart* pPart )",
+      "language": [
+        "FormData.get"
+      ]
+    },
+    "xrtFormDataFind": {
+      "module": "form_data",
+      "native": "xhttpnext xrtFormDataFind( const xformdata* pForm, xstrview Name, size_t* pIndex, xformdatapart* pPart )",
+      "language": [
+        "FormData.find"
+      ]
+    },
+    "xrtFormDataBody": {
+      "module": "form_data_multipart",
+      "native": "xhttpbody* xrtFormDataBody( const xformdata* pForm, const xmultipartboundary* pBoundary )",
+      "language": [
+        "FormData.body"
+      ]
+    },
+    "xrtFormDataBodyRandom": {
+      "module": "form_data_random",
+      "native": "xhttpbody* xrtFormDataBodyRandom( const xformdata* pForm, xmultipartboundary* pBoundary )",
+      "language": [
+        "FormData.bodyRandom"
+      ]
+    },
+    "xrtFormDataParse": {
+      "module": "form_data_parse",
+      "native": "xformdata* xrtFormDataParse( xbytesview Body, const xmultipartboundary* pBoundary, const xformdataconfig* pConfig, const xmultipartlimits* pLimits, xmultiparterrorinfo* pError )",
+      "language": [
+        "FormData.parse"
+      ]
+    },
+    "xrtFormDataParseContentType": {
+      "module": "form_data_parse",
+      "native": "xformdata* xrtFormDataParseContentType( xstrview ContentType, xbytesview Body, const xformdataconfig* pConfig, const xmultipartlimits* pLimits, xmultiparterrorinfo* pError )",
+      "language": [
+        "FormData.parseContentType"
+      ]
+    },
+    "xrtHttpRequestSetFormData": {
+      "module": "http_client_request_form_data",
+      "native": "bool xrtHttpRequestSetFormData( xhttprequest* pRequest, const xformdata* pForm, const xmultipartboundary* pBoundary )",
+      "language": [
+        "HttpRequest.setFormData"
+      ]
+    },
+    "xrtHttpRequestSetFormDataRandom": {
+      "module": "http_client_request_form_data_random",
+      "native": "bool xrtHttpRequestSetFormDataRandom( xhttprequest* pRequest, const xformdata* pForm, xmultipartboundary* pBoundary )",
+      "language": [
+        "HttpRequest.setFormDataRandom"
+      ]
+    },
+    "xrtHttpServerRequestFormData": {
+      "module": "http_server_form_data",
+      "native": "xformdata* xrtHttpServerRequestFormData( const xhttpserverrequest* pRequest, const xformdataconfig* pConfig, const xmultipartlimits* pLimits, xmultiparterrorinfo* pError )",
+      "language": [
+        "HttpServerRequest.formData"
+      ]
+    }
+  },
+  "constants": {
+    "XMULTIPART_BOUNDARY_MAX": 70,
+    "XMULTIPART_PART_NONE": 0,
+    "XMULTIPART_PART_DISPOSITION": 1,
+    "XMULTIPART_PART_CONTENT_TYPE": 2,
+    "XMULTIPART_PART_TRANSFER_ENCODING": 4,
+    "XMULTIPART_VALIDATE_NONE": 0,
+    "XMULTIPART_VALIDATE_ALLOW_EMPTY": 1,
+    "XMULTIPART_ERROR_NONE": 0,
+    "XMULTIPART_ERROR_ARGUMENT": 1,
+    "XMULTIPART_ERROR_BOUNDARY": 2,
+    "XMULTIPART_ERROR_DELIMITER": 3,
+    "XMULTIPART_ERROR_TRUNCATED": 4,
+    "XMULTIPART_ERROR_HEADER": 5,
+    "XMULTIPART_ERROR_DUPLICATE_HEADER": 6,
+    "XMULTIPART_ERROR_DISPOSITION": 7,
+    "XMULTIPART_ERROR_CONTENT_TYPE": 8,
+    "XMULTIPART_ERROR_TRANSFER_ENCODING": 9,
+    "XMULTIPART_ERROR_PARTS_LIMIT": 10,
+    "XMULTIPART_ERROR_HEADERS_LIMIT": 11,
+    "XMULTIPART_ERROR_DELIMITER_BYTES_LIMIT": 12,
+    "XMULTIPART_ERROR_HEADER_BYTES_LIMIT": 13,
+    "XMULTIPART_ERROR_PART_BYTES_LIMIT": 14,
+    "XMULTIPART_ERROR_BODY_BYTES_LIMIT": 15,
+    "XMULTIPART_READ_ERROR": -1,
+    "XMULTIPART_READ_MORE": 0,
+    "XMULTIPART_READ_PART": 1,
+    "XMULTIPART_READ_DATA": 2,
+    "XMULTIPART_READ_PART_END": 3,
+    "XMULTIPART_READ_DONE": 4,
+    "XCONTENT_DISPOSITION_NONE": 0,
+    "XCONTENT_DISPOSITION_NAME": 1,
+    "XCONTENT_DISPOSITION_FILENAME": 2,
+    "XCONTENT_DISPOSITION_FILENAME_EXT": 4,
+    "XFORM_DATA_PART_NONE": 0,
+    "XFORM_DATA_PART_FILENAME": 1,
+    "XFORM_DATA_PART_CONTENT_TYPE": 2,
+    "XFORM_DATA_ERROR_ARGUMENT": 1,
+    "XFORM_DATA_ERROR_VALUE": 2,
+    "XFORM_DATA_ERROR_LIMIT": 3,
+    "XFORM_DATA_ERROR_BODY": 4,
+    "XFORM_DATA_ERROR_MULTIPART": 5
+  },
+  "callbackAudit": "No new callback declarations. HttpBody values preserve the already-qualified native producer contract.",
+  "sourceSha256": {
+    "lib/bindings/xhttp/README.md": "6a16fae48babc6726b182fc3f04621003fc250710bb55ad6204762fbeb4e51d4",
+    "lib/bindings/xhttp/hosted/provider.c": "96765f4af0c6b658fdc86cb28945838c30905c628963f616f5d8161df4bdbda8",
+    "lib/bindings/xhttp/hosted/xhttp_native_host.h": "7a037bd0901123669bea0a772eb1cab74a48b363da71de00b93bc829d6d7e4ef",
+    "lib/bindings/xhttp/include/xlang_xhttp.h": "7a0b4f114d644f09e977195d8e00ec330ceecd95ead1073b8ae28965590cb400",
+    "lib/bindings/xhttp/include/xlang_xhttp_request.h": "c4e4074d7cd8f1bc222e5e96734aa17e509e3f59bba50e6d3733c97fdc6a0558",
+    "lib/bindings/xhttp/include/xlang_xhttp_server.h": "96f8d404f552b374e4702f7a878618e3ed87f6efb0d3c9efd12a9571fca98c86",
+    "lib/bindings/xhttp/include/xlang_xhttp_multipart.h": "9cf4963f8d23bbb92dc7381fce1b678553a8e966cf5abe03103a5fbe646f3db3",
+    "lib/bindings/xhttp/include/xlang_xhttp_form_data.h": "1b9d55e6f9456cf481ed1bbbabcbc77abfc6deae20f558f629cb89d3e521a14e",
+    "lib/bindings/xhttp/include/xlang_xhttp_disposition.h": "2e6492a2f3b376cacab284b777e4e33610d1807cbf64b6c75d6ce012e7a128d0",
+    "lib/bindings/xhttp/native/form_data.c": "f640c34efa6df4e3997b1342f0b8b29a29c41e92df229bebbb3199b7b3d7d678",
+    "lib/bindings/xhttp/native/multipart.c": "342f21c250c721a54c81d0242b29358f5de24f8713b64abeb2956bfdaad8b36b",
+    "lib/bindings/xhttp/src/form_data.xl": "c73d79e3d9776831e3e411aea4e7006d741d2591df4cbe170ff96f3a0dae47a8",
+    "lib/bindings/xhttp/src/multipart.xl": "2ab3aabae6265009b05e4065e852490c37c414f294c3511ff4b17bacd3c20b58",
+    "lib/bindings/xhttp/src/request.xl": "e39b196fc94c16089f5c59b2b9b435bc7140558503e7da494e3bab549397c922",
+    "lib/bindings/xhttp/src/server.xl": "d88f15d1db56f22c2bef55f2b5ca6194760e9c6184b09f798629805f4205ef8a",
+    "lib/bindings/xhttp/xlang.package.json": "d7752567ef90feb5c799cf66ab8d35680fe99d9b4201f0e3da8038e49ae7de33",
+    "lib/bindings/xhttp/test/native_binding_peer.c": "c11bb955ebfff3408cf8f1df509ba7e62b3821e5fc7877cb278e38ba60941786",
+    "lib/bindings/xhttp/test/form_data_contract.xl": "e2a2fc869324f88c7ad7767e70c664734479b6031064d5adafbb23f826975ebe",
+    "lib/bindings/xhttp/test/multipart_contract.xl": "c80aa0410dc6727a2d6940c1d57c0c8e4cba3d61bdbf9bfdd86a10b419799b56",
+    "lib/bindings/xhttp/test/multipart_failures.xl": "8fe895c23404d91ba677d87aa6d6020c3beb30d854cca9cba7c621a8a11464be",
+    "lib/bindings/xhttp/bench/multipart_reference.c": "d4e3ecb602b0cfbf0418706bcd0596c9c8dd479e6b19876c7cb192a56b7429d9",
+    "lib/bindings/xhttp/bench/multipart_reference.h": "ba16b06cc8c1759639f35f57c3ca35e8ddfcbc73b9cd790fedc69fadb4370460",
+    "lib/bindings/xhttp/bench/multipart_workload.xl": "a92313b1b6d9aa32b8c59329c21b8628f8977d3691b562dc99128640d42d41df",
+    "lib/bindings/xhttp/examples/parse_multipart_form.xl": "5bbdbf4f13b3104a01fb8422b830d50b739f1ada1e1303516de07fb3aa16fb6e",
+    "lib/bindings/xhttp/examples/read_multipart_stream.xl": "a44c67d2c21d46b338e4337e3f39c66a8baf6d425b74ece1508e24202fec8d61",
+    "lib/bindings/xhttp/examples/write_multipart_request.xl": "b1c6b6fd61a0e9e212ce3f2565b84b60c4c64d6278f4f369434f80754359dbed",
+    "docs/xrt-extension-integration.md": "1139defe293adff611859d7a87e91ebea7e7674d2db62ba4e45c3623d175f4a6",
+    "examples/learn/catalog.json": "243a25a2dc36f7a6c8a993fb32b2577874f03483347f539d2728c0dd087165b1",
+    "examples/learn/extlibs/xhttp/README.md": "df852dcabde9b462e47ea111677cd9e04c4706bc9deb03d314b1e14d5a7fbb88",
+    "examples/learn/extlibs/xhttp-form-data/01_round_trip_repeated_fields.xl": "0f24d88095cce751f0085cdfe6ef1f8f5755ede88cc2dc183db1a4ac6fd14c65",
+    "examples/learn/extlibs/xhttp-form-data/02_submit_loopback_form.xl": "e8909cbae9314a85b23d332389b7777b765f15e810db48098e8e9db9ad5ce6db",
+    "examples/learn/extlibs/xhttp-form-data/03_preserve_a_binary_file_part.xl": "3fe794502285eda338ab3c2ffce06b8072e55b037894bbb9c46c2357c3a22cd0",
+    "examples/learn/extlibs/xhttp-multipart/01_parse_one_part.xl": "9d4bcf2c406a8245d1acdd2bb9db214337b97c9fde042103262c066ae4d733c8",
+    "tools/stage_xhttp_native.py": "de77bac2754fbc66b68fd372f44cb90177d01b74a999fbed76fdfe8267d00b6e",
+    "tools/check_xhttp_native.py": "b9778fa47ba018485dcb08bc5859193e106d7505e6010fdb46f75224e5e3a97d",
+    "tools/check_xhttp_url.py": "cec3c33f2afa8949b5df1bf49c4de17232e2345e0103babf3f074aeb2d3e98e7"
+  },
+  "ownershipAndCost": {
+    "input": "Multipart and Content-Disposition borrow the supplied bytes during each native call. Pointer-free descriptors reference offsets in the exact original input rather than storing pointers.",
+    "batch": "One XRT heap block holds the native records, two passes through the public upstream parser (size and fill), one retained input value, and managed handle publication. Runtime copies only the selected slice when read() is called. The C reference uses the same two-pass parser and retains the same input.",
+    "stream": "One native reader allocation plus managed ownership. Reader keeps state and no input pointer. Each read borrows its input and projects native views to offsets. Failed reader stores native code and byte offset. The bridge clears the thread error only when returning the persistent error status to the caller.",
+    "parts": "FormData at/get/find copy only returned metadata and retain one native HttpBody under the parent admission. xlang additionally publishes a managed body handle. Body storage stays native. Absent and empty filename remain distinct.",
+    "write": "The C writer writes directly into the sized Buffer. The xlang bridge checks required size and projects the count and status. Explicit short output retains size, leaves bytes unchanged and clears the range error when returning status 0.",
+    "assembly": "The provider owns all multipart framing and body construction, including entropy and rollback. Bridge status and ownership checks, error scopes, handle tracking, and shared provider indirection remain measurable. No claim of zero bridge overhead.",
+    "measurements": "Five paired samples of 20000 operations per phase using the same AOT executable, provider, allocator and fixture. Cold values use 11 fresh processes per language for first form-parse-lifetime invocation after process, timer and fixture bootstrap. TLS/network transfer and standalone startup are outside the timer."
+  },
+  "legacy": {
+    "inventory": {
+      "path": "E:/xlang-acceptance/xhttp-server-fields-20261206-qualified/multipart-legacy-inventory.json",
+      "sha256": "e5e8b0a62a9f3550d998f8a5f6b4069fe5b249822cedf968e0876a5200dccf0b"
+    },
+    "migratedLearningEntries": [
+      "extlibs/xhttp-form-data/01_round_trip_repeated_fields.xl",
+      "extlibs/xhttp-form-data/02_submit_loopback_form.xl",
+      "extlibs/xhttp-form-data/03_preserve_a_binary_file_part.xl",
+      "extlibs/xhttp-multipart/01_parse_one_part.xl"
+    ],
+    "retirementBlocker": "The installed Windows xhttp.client manifest and src/xlang/xhttp_client.xl still depend on and import xhttp.multipart and xhttp.form_data. Retire both after migrating client consumers and validating the new delivery together.",
+    "installedManifest": {
+      "path": "D:/GIT/x-lang/release/win_x64/extlibs/xhttp.client/xlang.package.json",
+      "sha256": "37b6420aece045082edde9c24aef1eca18766da4f48f414aae9553faa3bb0db5"
+    },
+    "installedConsumer": {
+      "path": "D:/GIT/x-lang/release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
+      "sha256": "cb5d2fab0877bd5e502760a96ce31070886265a114103959764ea886625b965c"
+    }
+  },
+  "platforms": {
+    "win_x64": {
+      "nativeCompiler": "gcc (GCC) 16.2.0",
+      "compiler": "xlang 0.6.2 (0x00000602)",
+      "toolchainSha256": {
+        "xl.exe": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b",
+        "xl.dll": "34e772829ced7edabc4500656e98c6c5c250267357578f869bb659505ae67cd1",
+        "xlc.dll": "3b584a52736f66bf806cf567396fde116f6a85a7deed8d592cf67fc94b2134da"
+      },
+      "nativeDependencies": [
+        "xrtAtomic32CompareExchange",
+        "xrtAtomic32Init",
+        "xrtBase64Decode",
+        "xrtBase64Encode",
+        "xrtCalloc",
+        "xrtClearError",
+        "xrtDeflateConfigInit",
+        "xrtDeflateConfigValid",
+        "xrtDeflateCreate",
+        "xrtDeflateDestroy",
+        "xrtDeflateWrite",
+        "xrtErrorBuild",
+        "xrtErrorCause",
+        "xrtErrorFree",
+        "xrtErrorKind",
+        "xrtErrorRef",
+        "xrtFree",
+        "xrtFutureDestroy",
+        "xrtFutureRef",
+        "xrtGetError",
+        "xrtHttp1BodyDone",
+        "xrtHttp1BodyInit",
+        "xrtHttp1BodyLimitsInit",
+        "xrtHttp1BodyRead",
+        "xrtHttp1BodyTrailers",
+        "xrtHttp1ChunkEndWrite",
+        "xrtHttp1ChunkLineWrite",
+        "xrtHttp1HeadInit",
+        "xrtHttp1LimitsInit",
+        "xrtHttp1RequestBodyPlan",
+        "xrtHttp1RequestParse",
+        "xrtHttp1RequestWrite",
+        "xrtHttp1ResponseBodyPlan",
+        "xrtHttp1ResponseParse",
+        "xrtHttp1ResponseWrite",
+        "xrtHttp1TargetValid",
+        "xrtHttpAuthorityValid",
+        "xrtHttpConnectionCursorInit",
+        "xrtHttpConnectionFind",
+        "xrtHttpConnectionNext",
+        "xrtHttpContentEncodingCursorInit",
+        "xrtHttpContentEncodingNext",
+        "xrtHttpContentEncodingPlan",
+        "xrtHttpContentLengthParse",
+        "xrtHttpDirectiveNext",
+        "xrtHttpExpectFields",
+        "xrtHttpFieldBlockWrite",
+        "xrtHttpFieldCount",
+        "xrtHttpFieldFind",
+        "xrtHttpFieldGet",
+        "xrtHttpFieldGetUnique",
+        "xrtHttpFieldNameEqual",
+        "xrtHttpFieldNext",
+        "xrtHttpFieldParse",
+        "xrtHttpFieldValueValid",
+        "xrtHttpHostEqual",
+        "xrtHttpHostParse",
+        "xrtHttpHostValid",
+        "xrtHttpListNext",
+        "xrtHttpMethodEqual",
+        "xrtHttpOwsTrim",
+        "xrtHttpParamFind",
+        "xrtHttpParamHostValid",
+        "xrtHttpParamNext",
+        "xrtHttpParamTokenEqual",
+        "xrtHttpParamTokenValid",
+        "xrtHttpParamValueCursorInit",
+        "xrtHttpParamValueNext",
+        "xrtHttpParamValueWrite",
+        "xrtHttpQualityParse",
+        "xrtHttpQuotedWrite",
+        "xrtHttpResponseContentAllowed",
+        "xrtHttpStatusText",
+        "xrtHttpTargetAuthority",
+        "xrtHttpTargetParse",
+        "xrtHttpTeParse",
+        "xrtHttpTokenEqual",
+        "xrtHttpTokenListCount",
+        "xrtHttpTokenNext",
+        "xrtHttpTokenValid",
+        "xrtHttpTrailerCount",
+        "xrtHttpTrailerNamesBuild",
+        "xrtHttpTrailerSectionValid",
+        "xrtHttpWeightedTokenNext",
+        "xrtInflateConfigInit",
+        "xrtInflateConfigValid",
+        "xrtInflateCreate",
+        "xrtInflateDestroy",
+        "xrtInflateDone",
+        "xrtInflateWrite",
+        "xrtMalloc",
+        "xrtMutexInit",
+        "xrtMutexLock",
+        "xrtMutexUnit",
+        "xrtMutexUnlock",
+        "xrtPercentDecode",
+        "xrtPercentDecodeMeasure",
+        "xrtPercentDecodeMeasured",
+        "xrtPercentEncodeMeasured",
+        "xrtPercentMapInit",
+        "xrtPercentMeasure",
+        "xrtPercentNext",
+        "xrtPercentWriteMeasured",
+        "xrtPromiseClose",
+        "xrtPromiseCreate",
+        "xrtPromiseDestroy",
+        "xrtPromiseReject",
+        "xrtPromiseResolve",
+        "xrtRealloc",
+        "xrtRefRelease",
+        "xrtRefRetain",
+        "xrtSecureRandom",
+        "xrtSecureZero",
+        "xrtSetError",
+        "xrtSetErrorInfo",
+        "xrtSetErrorKind",
+        "xrtSetErrorTake",
+        "xrtTakeError",
+        "xrtTimeMake",
+        "xrtTimeParseHTTPDate",
+        "xrtTimeTryParseHTTPDate",
+        "xrtTimeUnix",
+        "xrtTimeWriteHTTPDate",
+        "xrtUtf8StateFeed",
+        "xrtUtf8StateInit"
+      ],
+      "sdkSha256": "420fe7cc8d307fd8981c753b05d0442282a474b58e749f15e8fdbe5244ee9384",
+      "nativeArtifactSha256": {
+        "imageSha256": "b43f5d6f3b78716a7ff9b653b0e9aa00faab11fa45f85dfe391a6c4574f01d96",
+        "archiveSha256": "f9e7d49a3b862e86f49468f272e995553c0a00a64a16a1c9027d0f1669d55350",
+        "manifestSha256": "1c1b55ea22793429b5aebc8ad75ef8e8a184cce83c52dec003ebe0c211ebd629",
+        "variantManifestSha256": "6576d27eeb258f772ecdec7652bac67b98b14bf91d6ec04c8c38144d4ba1b5b0"
+      },
+      "releaseArchive": {
+        "path": "E:/xlang-acceptance/xhttp-multipart-20261206/xhttp-multipart-win-x64.zip",
+        "sha256": "36fb7612fc607c62b302fc24143f8dfa411e795ddaed9ea677bf986e0a6b452e"
+      },
+      "upstreamCases": [
+        "extlibs/xhttp/tests/http/test_form_data.c",
+        "extlibs/xhttp/tests/http/test_form_data_multipart.c",
+        "extlibs/xhttp/tests/http/test_form_data_multipart_write.c",
+        "extlibs/xhttp/tests/http/test_form_data_oom.c",
+        "extlibs/xhttp/tests/http/test_form_data_parse.c",
+        "extlibs/xhttp/tests/http/test_form_data_random.c",
+        "extlibs/xhttp/tests/http/test_http_client_request_data_oom.c",
+        "extlibs/xhttp/tests/http/test_http_client_request_form.c",
+        "extlibs/xhttp/tests/http/test_http_client_request_form_data.c",
+        "extlibs/xhttp/tests/http/test_http_client_request_form_data_random.c",
+        "extlibs/xhttp/tests/http/test_http_client_request_query.c",
+        "extlibs/xhttp/tests/http/test_http_content_disposition.c",
+        "extlibs/xhttp/tests/http/test_http_content_disposition_noalloc.c",
+        "extlibs/xhttp/tests/http/test_http_content_disposition_oom.c",
+        "extlibs/xhttp/tests/http/test_http_server_request_form_data.c",
+        "extlibs/xhttp/tests/http/test_multipart.c",
+        "extlibs/xhttp/tests/http/test_multipart_mutation.c",
+        "extlibs/xhttp/tests/http/test_multipart_noalloc.c",
+        "extlibs/xhttp/tests/http/test_multipart_random.c",
+        "extlibs/xhttp/tests/http/test_multipart_stream.c",
+        "extlibs/xhttp/tests/http/test_multipart_stream_noalloc.c",
+        "extlibs/xhttp/tests/http/test_multipart_write.c",
+        "extlibs/xhttp/tests/http/test_multipart_write_noalloc.c",
+        "extlibs/xhttp/tests/single/test_single_form_data.c",
+        "extlibs/xhttp/tests/single/test_single_form_data_core.c",
+        "extlibs/xhttp/tests/single/test_single_form_data_random.c",
+        "extlibs/xhttp/tests/single/test_single_http_client_request_form.c",
+        "extlibs/xhttp/tests/single/test_single_http_client_request_form_data.c",
+        "extlibs/xhttp/tests/single/test_single_http_client_request_form_data_random.c",
+        "extlibs/xhttp/tests/single/test_single_http_client_request_query.c",
+        "extlibs/xhttp/tests/single/test_single_http_content_disposition.c",
+        "extlibs/xhttp/tests/single/test_single_http_server_form_data.c",
+        "extlibs/xhttp/tests/single/test_single_multipart.c",
+        "extlibs/xhttp/tests/single/test_single_multipart_random.c",
+        "extlibs/xhttp/tests/single/test_single_multipart_stream.c",
+        "extlibs/xhttp/tests/single/test_single_multipart_write.c"
+      ],
+      "contractCases": 54,
+      "examples": 55,
+      "nativeCases": 101,
+      "policyCases": 26,
+      "abiLayouts": {
+        "xformdataconfig": {
+          "size": 64,
+          "alignment": 8,
+          "fields": {
+            "InitialParts": {
+              "offset": 0,
+              "size": 8
+            },
+            "MaxParts": {
+              "offset": 8,
+              "size": 8
+            },
+            "MaxName": {
+              "offset": 16,
+              "size": 8
+            },
+            "MaxFilename": {
+              "offset": 24,
+              "size": 8
+            },
+            "MaxContentType": {
+              "offset": 32,
+              "size": 8
+            },
+            "MaxMetadata": {
+              "offset": 40,
+              "size": 8
+            },
+            "MaxPartBytes": {
+              "offset": 48,
+              "size": 8
+            },
+            "MaxBodyBytes": {
+              "offset": 56,
+              "size": 8
+            }
+          }
+        },
+        "xformdatapart": {
+          "size": 72,
+          "alignment": 8,
+          "fields": {
+            "Name": {
+              "offset": 0,
+              "size": 16
+            },
+            "Filename": {
+              "offset": 16,
+              "size": 16
+            },
+            "ContentType": {
+              "offset": 32,
+              "size": 16
+            },
+            "Body": {
+              "offset": 48,
+              "size": 8
+            },
+            "Length": {
+              "offset": 56,
+              "size": 8
+            },
+            "Flags": {
+              "offset": 64,
+              "size": 4
+            }
+          }
+        },
+        "xmultipartboundary": {
+          "size": 80,
+          "alignment": 8,
+          "fields": {
+            "Size": {
+              "offset": 0,
+              "size": 8
+            },
+            "Data": {
+              "offset": 8,
+              "size": 71
+            }
+          }
+        },
+        "xmultipartlimits": {
+          "size": 48,
+          "alignment": 8,
+          "fields": {
+            "MaxParts": {
+              "offset": 0,
+              "size": 8
+            },
+            "MaxHeaders": {
+              "offset": 8,
+              "size": 8
+            },
+            "MaxDelimiterBytes": {
+              "offset": 16,
+              "size": 8
+            },
+            "MaxHeaderBytes": {
+              "offset": 24,
+              "size": 8
+            },
+            "MaxPartBytes": {
+              "offset": 32,
+              "size": 8
+            },
+            "MaxBodyBytes": {
+              "offset": 40,
+              "size": 8
+            }
+          }
+        },
+        "xmultiparterrorinfo": {
+          "size": 16,
+          "alignment": 8,
+          "fields": {
+            "Code": {
+              "offset": 0,
+              "size": 4
+            },
+            "Offset": {
+              "offset": 8,
+              "size": 8
+            }
+          }
+        },
+        "xmultipartpart": {
+          "size": 272,
+          "alignment": 8,
+          "fields": {
+            "Headers": {
+              "offset": 0,
+              "size": 16
+            },
+            "Body": {
+              "offset": 16,
+              "size": 16
+            },
+            "Disposition": {
+              "offset": 32,
+              "size": 160
+            },
+            "ContentType": {
+              "offset": 192,
+              "size": 48
+            },
+            "TransferEncoding": {
+              "offset": 240,
+              "size": 16
+            },
+            "HeaderCount": {
+              "offset": 256,
+              "size": 8
+            },
+            "Flags": {
+              "offset": 264,
+              "size": 4
+            }
+          }
+        },
+        "xmultipartreader": {
+          "size": 176,
+          "alignment": 8,
+          "fields": {
+            "Boundary": {
+              "offset": 0,
+              "size": 80
+            },
+            "Limits": {
+              "offset": 80,
+              "size": 48
+            },
+            "Parts": {
+              "offset": 128,
+              "size": 8
+            },
+            "PartBytes": {
+              "offset": 136,
+              "size": 8
+            },
+            "BodyBytes": {
+              "offset": 144,
+              "size": 8
+            },
+            "WireBytes": {
+              "offset": 152,
+              "size": 8
+            },
+            "ErrorOffset": {
+              "offset": 160,
+              "size": 8
+            },
+            "Error": {
+              "offset": 168,
+              "size": 4
+            },
+            "State": {
+              "offset": 172,
+              "size": 4
+            }
+          }
+        },
+        "xcontentdisposition": {
+          "size": 160,
+          "alignment": 8,
+          "fields": {
+            "Type": {
+              "offset": 0,
+              "size": 16
+            },
+            "Parameters": {
+              "offset": 16,
+              "size": 16
+            },
+            "Name": {
+              "offset": 32,
+              "size": 40
+            },
+            "FileName": {
+              "offset": 72,
+              "size": 40
+            },
+            "FileNameExt": {
+              "offset": 112,
+              "size": 40
+            },
+            "Flags": {
+              "offset": 152,
+              "size": 4
+            }
+          }
+        },
+        "xhttpparam": {
+          "size": 40,
+          "alignment": 8,
+          "fields": {
+            "Name": {
+              "offset": 0,
+              "size": 16
+            },
+            "Value": {
+              "offset": 16,
+              "size": 16
+            },
+            "Flags": {
+              "offset": 32,
+              "size": 4
+            }
+          }
+        },
+        "xmediatype": {
+          "size": 48,
+          "alignment": 8,
+          "fields": {
+            "Type": {
+              "offset": 0,
+              "size": 16
+            },
+            "Subtype": {
+              "offset": 16,
+              "size": 16
+            },
+            "Parameters": {
+              "offset": 32,
+              "size": 16
+            }
+          }
+        },
+        "XL6XhttpAuthSlice": {
+          "size": 24,
+          "alignment": 8,
+          "fields": {
+            "Offset": {
+              "offset": 0,
+              "size": 8
+            },
+            "Length": {
+              "offset": 8,
+              "size": 8
+            },
+            "Present": {
+              "offset": 16,
+              "size": 1
+            }
+          }
+        },
+        "XL6XhttpMultipartDiagnostic": {
+          "size": 16,
+          "alignment": 8,
+          "fields": {
+            "Code": {
+              "offset": 0,
+              "size": 4
+            },
+            "Offset": {
+              "offset": 8,
+              "size": 8
+            }
+          }
+        },
+        "XL6XhttpMultipartParam": {
+          "size": 56,
+          "alignment": 8,
+          "fields": {
+            "Name": {
+              "offset": 0,
+              "size": 24
+            },
+            "Value": {
+              "offset": 24,
+              "size": 24
+            },
+            "Flags": {
+              "offset": 48,
+              "size": 4
+            }
+          }
+        },
+        "XL6XhttpMultipartPart": {
+          "size": 384,
+          "alignment": 8,
+          "fields": {
+            "Headers": {
+              "offset": 0,
+              "size": 24
+            },
+            "Body": {
+              "offset": 24,
+              "size": 24
+            },
+            "Type": {
+              "offset": 48,
+              "size": 24
+            },
+            "Subtype": {
+              "offset": 72,
+              "size": 24
+            },
+            "Parameters": {
+              "offset": 96,
+              "size": 24
+            },
+            "TransferEncoding": {
+              "offset": 120,
+              "size": 24
+            },
+            "Disposition": {
+              "offset": 144,
+              "size": 224
+            },
+            "HeaderCount": {
+              "offset": 368,
+              "size": 8
+            },
+            "Flags": {
+              "offset": 376,
+              "size": 4
+            }
+          }
+        },
+        "XL6XhttpDisposition": {
+          "size": 224,
+          "alignment": 8,
+          "fields": {
+            "Type": {
+              "offset": 0,
+              "size": 24
+            },
+            "Parameters": {
+              "offset": 24,
+              "size": 24
+            },
+            "Name": {
+              "offset": 48,
+              "size": 56
+            },
+            "FileName": {
+              "offset": 104,
+              "size": 56
+            },
+            "FileNameExt": {
+              "offset": 160,
+              "size": 56
+            },
+            "Flags": {
+              "offset": 216,
+              "size": 4
+            }
+          }
+        },
+        "xmultipartpartflags": {
+          "size": 4,
+          "alignment": 4,
+          "fields": {}
+        },
+        "xmultipartvalidateflags": {
+          "size": 4,
+          "alignment": 4,
+          "fields": {}
+        },
+        "xmultiparterror": {
+          "size": 4,
+          "alignment": 4,
+          "fields": {}
+        },
+        "xmultipartreadstatus": {
+          "size": 4,
+          "alignment": 4,
+          "fields": {}
+        },
+        "xcontentdispositionflags": {
+          "size": 4,
+          "alignment": 4,
+          "fields": {}
+        },
+        "xformdatapartflags": {
+          "size": 4,
+          "alignment": 4,
+          "fields": {}
+        },
+        "xformdataerror": {
+          "size": 4,
+          "alignment": 4,
+          "fields": {}
+        }
+      },
+      "nativeCasesAdded": {
+        "form-data": {
+          "jit": {
+            "auto": "xhttp form data ownership and client/server round trips passed",
+            "dynamic": "xhttp form data ownership and client/server round trips passed"
+          },
+          "standalone": {
+            "auto": {
+              "inputsSha256": "b61ee4ad9fd4a855aa7ed06da418458ad7be730acae2b1c213ffa5c188370035",
+              "binarySha256": "112875ce95e4c12c134c0e3c9c1667425650dcbef42680254abc6eee9c2c60d1",
+              "imports": [
+                "msvcrt.dll",
+                "kernel32.dll"
+              ],
+              "stdout": "xhttp form data ownership and client/server round trips passed"
+            },
+            "static": {
+              "inputsSha256": "6aefeb0978b12b68bc16e05024f7a18e6b0c5540b2efb5de2118faf0bd4e0625",
+              "binarySha256": "112875ce95e4c12c134c0e3c9c1667425650dcbef42680254abc6eee9c2c60d1",
+              "imports": [
+                "msvcrt.dll",
+                "kernel32.dll"
+              ],
+              "stdout": "xhttp form data ownership and client/server round trips passed"
+            },
+            "dynamic": {
+              "inputsSha256": "1f761adb3441e5b349b5049d46eb8a460411b5ad922f1a8415651088884bc404",
+              "binarySha256": "29d21c6cca134759aaa96c2026f04e7a16f64217fb584035e952c76cea166508",
+              "imports": [
+                "msvcrt.dll",
+                "xhttp_native.dll",
+                "kernel32.dll",
+                "ucrtbase.dll"
+              ],
+              "stdout": "xhttp form data ownership and client/server round trips passed"
+            }
+          }
+        },
+        "multipart": {
+          "jit": {
+            "auto": "xhttp multipart writers, offsets, streaming and disposition passed",
+            "dynamic": "xhttp multipart writers, offsets, streaming and disposition passed"
+          },
+          "standalone": {
+            "auto": {
+              "inputsSha256": "abddc1baacbdcc532876fd854b4ca52c1c428c1b300ca6a3cba7f75c61a81f71",
+              "binarySha256": "54063f7d83f8dda3f96feebf885edf42e1b4dbecbe7c683e1717a364a1b067a7",
+              "imports": [
+                "msvcrt.dll",
+                "kernel32.dll"
+              ],
+              "stdout": "xhttp multipart writers, offsets, streaming and disposition passed"
+            },
+            "static": {
+              "inputsSha256": "a4bb3ff911b64b49b32ac64b162dddf2af80ca5edc6bb038904ee3966036b1db",
+              "binarySha256": "54063f7d83f8dda3f96feebf885edf42e1b4dbecbe7c683e1717a364a1b067a7",
+              "imports": [
+                "msvcrt.dll",
+                "kernel32.dll"
+              ],
+              "stdout": "xhttp multipart writers, offsets, streaming and disposition passed"
+            },
+            "dynamic": {
+              "inputsSha256": "b7f4c00985d965a3bc54d4d1f9ea28d279b0ee9e7a9699060089e1f24f24398e",
+              "binarySha256": "d03e983d3603b5ed1358d166f44c4fe64560391bb41f264c47f00162ba6056fe",
+              "imports": [
+                "msvcrt.dll",
+                "xhttp_native.dll",
+                "kernel32.dll",
+                "ucrtbase.dll"
+              ],
+              "stdout": "xhttp multipart writers, offsets, streaming and disposition passed"
+            }
+          }
+        },
+        "multipart-failures": {
+          "jit": {
+            "auto": "xhttp multipart diagnostics, short buffers and allocation rollback passed",
+            "dynamic": "xhttp multipart diagnostics, short buffers and allocation rollback passed"
+          },
+          "standalone": {
+            "auto": {
+              "inputsSha256": "d2fbfc3ea32e3dcd9dc5c8836917b2c7cc4e7c6bdde7424218ca7ec16dbed21f",
+              "binarySha256": "f0c3dfb91e2beb881d6fbecd570ba2263ab1e03a45a3f65aaf68d1dcce2cee5f",
+              "imports": [
+                "msvcrt.dll",
+                "kernel32.dll"
+              ],
+              "stdout": "xhttp multipart diagnostics, short buffers and allocation rollback passed"
+            },
+            "static": {
+              "inputsSha256": "7a6663bb05bca4f1e661fd8e9afe47f540c35742c40dae0e32281d8329a05e83",
+              "binarySha256": "f0c3dfb91e2beb881d6fbecd570ba2263ab1e03a45a3f65aaf68d1dcce2cee5f",
+              "imports": [
+                "msvcrt.dll",
+                "kernel32.dll"
+              ],
+              "stdout": "xhttp multipart diagnostics, short buffers and allocation rollback passed"
+            },
+            "dynamic": {
+              "inputsSha256": "13e0b66ac9a70b1d951fb71dc1333c67944507fca5168b038a710ea97ae0d324",
+              "binarySha256": "cf09511b9abb315150e3416c13a1075a54967c450aba3e9a5306c704c0953832",
+              "imports": [
+                "msvcrt.dll",
+                "xhttp_native.dll",
+                "kernel32.dll",
+                "ucrtbase.dll"
+              ],
+              "stdout": "xhttp multipart diagnostics, short buffers and allocation rollback passed"
+            }
+          }
+        },
+        "multipart-form-example": {
+          "jit": {
+            "auto": "2\ntea\ncoffee",
+            "dynamic": "2\ntea\ncoffee"
+          },
+          "standalone": {
+            "auto": {
+              "inputsSha256": "006e99dbbae25281dba78dbd72eacc3062a306c108666f7f27db8e18f7448866",
+              "binarySha256": "92c86f8b095f334f2c1106fdb54ff128ac82738869ad6884a771608cae213acb",
+              "imports": [
+                "msvcrt.dll",
+                "kernel32.dll"
+              ],
+              "stdout": "2\ntea\ncoffee"
+            },
+            "static": {
+              "inputsSha256": "e2ecee198832029d3eafb628dd433aac4128cf4e66216473275a046cde58c775",
+              "binarySha256": "92c86f8b095f334f2c1106fdb54ff128ac82738869ad6884a771608cae213acb",
+              "imports": [
+                "msvcrt.dll",
+                "kernel32.dll"
+              ],
+              "stdout": "2\ntea\ncoffee"
+            },
+            "dynamic": {
+              "inputsSha256": "44db09b943ba37c1de9b74bdd5cbf700e0765effeda206b94b6715b09ab3b8ae",
+              "binarySha256": "fe3babf7d4a3ebfeccead09578dbddd29ac26a57b74f23fa3ef86233fc8e997f",
+              "imports": [
+                "msvcrt.dll",
+                "xhttp_native.dll",
+                "kernel32.dll",
+                "ucrtbase.dll"
+              ],
+              "stdout": "2\ntea\ncoffee"
+            }
+          }
+        },
+        "multipart-request-example": {
+          "jit": {
+            "auto": "/readings\nmultipart/form-data true",
+            "dynamic": "/readings\nmultipart/form-data true"
+          },
+          "standalone": {
+            "auto": {
+              "inputsSha256": "fd6efee0e6969323ab9e2bee39a3a3838a476009e3cb3a081d32061e8d8d1c0d",
+              "binarySha256": "0d73680cac41b1cf5fd4de8cf7a14a9011e542e3024f2060b6cdc0647837d0c4",
+              "imports": [
+                "msvcrt.dll",
+                "kernel32.dll"
+              ],
+              "stdout": "/readings\nmultipart/form-data true"
+            },
+            "static": {
+              "inputsSha256": "26624a41fbe7b9c5ed9d1a77bb86b135700d610352cd14bd78ad83e3ec046a5c",
+              "binarySha256": "0d73680cac41b1cf5fd4de8cf7a14a9011e542e3024f2060b6cdc0647837d0c4",
+              "imports": [
+                "msvcrt.dll",
+                "kernel32.dll"
+              ],
+              "stdout": "/readings\nmultipart/form-data true"
+            },
+            "dynamic": {
+              "inputsSha256": "449d90d1067db043abf29ef3510f9063fe6f5f62554480ab55bceae9c48f22d3",
+              "binarySha256": "9ea6c516a08ea8767eab91faac88f6b931f67b2f1410e2c1f84dc0f916cf65a4",
+              "imports": [
+                "msvcrt.dll",
+                "xhttp_native.dll",
+                "kernel32.dll",
+                "ucrtbase.dll"
+              ],
+              "stdout": "/readings\nmultipart/form-data true"
+            }
+          }
+        },
+        "multipart-stream-example": {
+          "jit": {
+            "auto": "drink\ntea",
+            "dynamic": "drink\ntea"
+          },
+          "standalone": {
+            "auto": {
+              "inputsSha256": "c4b67cae5985a4b0fac54a90095983674eda70c2eeaea83d97df144f7124627b",
+              "binarySha256": "88112986e3234d77206ef75f927b22501b71551e395087f2ac50f6c185ee073a",
+              "imports": [
+                "msvcrt.dll",
+                "kernel32.dll"
+              ],
+              "stdout": "drink\ntea"
+            },
+            "static": {
+              "inputsSha256": "208840309d4170aed5e523620b5c54593e681e191778b7e73654e88faa812689",
+              "binarySha256": "88112986e3234d77206ef75f927b22501b71551e395087f2ac50f6c185ee073a",
+              "imports": [
+                "msvcrt.dll",
+                "kernel32.dll"
+              ],
+              "stdout": "drink\ntea"
+            },
+            "dynamic": {
+              "inputsSha256": "196ffe856cd4a3e5301107dff624ec09c1f184f3db7c0d4bab6c1cdb553501b7",
+              "binarySha256": "0d55034399dc1f1de3998cb5e701e08361e43d11cee314913ecd6602b3ed835c",
+              "imports": [
+                "msvcrt.dll",
+                "xhttp_native.dll",
+                "kernel32.dll",
+                "ucrtbase.dll"
+              ],
+              "stdout": "drink\ntea"
+            }
+          }
+        }
+      },
+      "nativeAbiRefusal": {
+        "jit": {
+          "auto": "xhttp ABI refusal and intact resident allocator passed",
+          "dynamic": "xhttp ABI refusal and intact resident allocator passed"
+        },
+        "standalone": {
+          "dynamic": {
+            "inputsSha256": "09fbab2d9048dadc02a9bcc2fd17767eb7666214ff936845df794f2822d5afc5",
+            "binarySha256": "35797d5f4f80baa1101a8c98d3b24ca20a62e9e09b9380536747e6a6ec6aef6a",
+            "imports": [
+              "msvcrt.dll",
+              "xhttp_native.dll",
+              "kernel32.dll",
+              "ws2_32.dll",
+              "IPHLPAPI.dll",
+              "SHELL32.dll",
+              "ucrtbase.dll"
+            ],
+            "stdout": "xhttp ABI refusal and intact resident allocator passed"
+          }
+        }
+      },
+      "performance": {
+        "static": {
+          "shared": {
+            "inputsSha256": "474ac459ffd1d3cc211ffc8d44e9a422e14f33fc4a6a6daf0214d4a53be97a69",
+            "artifactSha256": "9a417156a7d4fdeb5bc91e05053104f5d9846060d8c8cc8acc6e58df8ab93b9e",
+            "imports": [
+              "msvcrt.dll",
+              "kernel32.dll"
+            ],
+            "result": "xhttp shared consumer and selected provider physically unloaded"
+          },
+          "bench": {
+            "inputsSha256": "0065795a066260902b4d45438ecfc6b091305322eb6e9ca71e66f390a35bbfab",
+            "artifactSha256": "001e05ee67f237347a5401da099c1a8e4d8e07391a7ce861cc6cc2d385319d34",
+            "imports": [
+              "msvcrt.dll",
+              "kernel32.dll",
+              "SHELL32.dll"
+            ],
+            "iterations": 20000,
+            "operations": {
+              "form-parse-lifetime": {
+                "C": {
+                  "secondsMedian": 0.2462631000089459,
+                  "allocations": 180000,
+                  "reallocations": 0,
+                  "checksum": 920000,
+                  "allocatedPerSample": [
+                    180000,
+                    180000,
+                    180000,
+                    180000,
+                    180000
+                  ],
+                  "reallocatedPerSample": [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                },
+                "xlang": {
+                  "secondsMedian": 0.38630209999973886,
+                  "allocations": 220000,
+                  "reallocations": 0,
+                  "checksum": 920000,
+                  "allocatedPerSample": [
+                    220000,
+                    220000,
+                    220000,
+                    220000,
+                    220000
+                  ],
+                  "reallocatedPerSample": [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              },
+              "multipart-batch-lifetime": {
+                "C": {
+                  "secondsMedian": 0.2537109999975655,
+                  "allocations": 20000,
+                  "reallocations": 0,
+                  "checksum": 3740000,
+                  "allocatedPerSample": [
+                    20000,
+                    20000,
+                    20000,
+                    20000,
+                    20000
+                  ],
+                  "reallocatedPerSample": [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                },
+                "xlang": {
+                  "secondsMedian": 0.41843199997674674,
+                  "allocations": 60000,
+                  "reallocations": 0,
+                  "checksum": 3740000,
+                  "allocatedPerSample": [
+                    60000,
+                    60000,
+                    60000,
+                    60000,
+                    60000
+                  ],
+                  "reallocatedPerSample": [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              },
+              "form-body-build": {
+                "C": {
+                  "secondsMedian": 0.062473899975884706,
+                  "allocations": 60000,
+                  "reallocations": 0,
+                  "checksum": 4020000,
+                  "allocatedPerSample": [
+                    60000,
+                    60000,
+                    60000,
+                    60000,
+                    60000
+                  ],
+                  "reallocatedPerSample": [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                },
+                "xlang": {
+                  "secondsMedian": 0.17683889999170788,
+                  "allocations": 100000,
+                  "reallocations": 0,
+                  "checksum": 4020000,
+                  "allocatedPerSample": [
+                    100000,
+                    100000,
+                    100000,
+                    100000,
+                    100000
+                  ],
+                  "reallocatedPerSample": [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              },
+              "multipart-field-into": {
+                "C": {
+                  "secondsMedian": 0.0016327000048477203,
+                  "allocations": 0,
+                  "reallocations": 0,
+                  "checksum": 1340000,
+                  "allocatedPerSample": [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  "reallocatedPerSample": [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                },
+                "xlang": {
+                  "secondsMedian": 0.04772999999113381,
+                  "allocations": 40000,
+                  "reallocations": 0,
+                  "checksum": 1340000,
+                  "allocatedPerSample": [
+                    40000,
+                    40000,
+                    40000,
+                    40000,
+                    40000
+                  ],
+                  "reallocatedPerSample": [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              }
+            }
+          },
+          "firstServerForm": {
+            "C": {
+              "samples": 11,
+              "secondsMedian": 4.1099992813542485e-05,
+              "secondsRange": [
+                3.7200021324679255e-05,
+                5.150001379661262e-05
+              ],
+              "allocations": [
+                9
+              ],
+              "reallocations": [
+                0
+              ],
+              "checksum": 46
+            },
+            "xlang": {
+              "samples": 11,
+              "secondsMedian": 6.769999163225293e-05,
+              "secondsRange": [
+                6.229997961781919e-05,
+                8.150000940077007e-05
+              ],
+              "allocations": [
+                11
+              ],
+              "reallocations": [
+                0
+              ],
+              "checksum": 46
+            }
+          }
+        },
+        "dynamic": {
+          "shared": {
+            "inputsSha256": "2d23b04a03901e18196d1139f5d24319dd14c38dc2fb44a1e4bb1c5b2abf4d85",
+            "artifactSha256": "c273cb4cf437e3939077c698c04bd333c4b684b43224921c8fdffecb571dad78",
+            "imports": [
+              "msvcrt.dll",
+              "xhttp_native.dll",
+              "kernel32.dll",
+              "ucrtbase.dll"
+            ],
+            "result": "xhttp shared consumer and selected provider physically unloaded"
+          },
+          "bench": {
+            "inputsSha256": "89db86a80806e1f9f9ae7368b97400bae183c6654a4ebf2d5b193592ba9f9dc8",
+            "artifactSha256": "acf25f194d4fdbd8c3312f4d224fa2ba4502778de439cd73adaaff7d2fe2232e",
+            "imports": [
+              "msvcrt.dll",
+              "xhttp_native.dll",
+              "kernel32.dll",
+              "SHELL32.dll",
+              "ws2_32.dll",
+              "IPHLPAPI.dll",
+              "ucrtbase.dll"
+            ],
+            "iterations": 20000,
+            "operations": {
+              "form-parse-lifetime": {
+                "C": {
+                  "secondsMedian": 0.25002850001328625,
+                  "allocations": 180000,
+                  "reallocations": 0,
+                  "checksum": 920000,
+                  "allocatedPerSample": [
+                    180000,
+                    180000,
+                    180000,
+                    180000,
+                    180000
+                  ],
+                  "reallocatedPerSample": [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                },
+                "xlang": {
+                  "secondsMedian": 0.3872082999732811,
+                  "allocations": 220000,
+                  "reallocations": 0,
+                  "checksum": 920000,
+                  "allocatedPerSample": [
+                    220000,
+                    220000,
+                    220000,
+                    220000,
+                    220000
+                  ],
+                  "reallocatedPerSample": [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              },
+              "multipart-batch-lifetime": {
+                "C": {
+                  "secondsMedian": 0.25692819998948835,
+                  "allocations": 20000,
+                  "reallocations": 0,
+                  "checksum": 3740000,
+                  "allocatedPerSample": [
+                    20000,
+                    20000,
+                    20000,
+                    20000,
+                    20000
+                  ],
+                  "reallocatedPerSample": [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                },
+                "xlang": {
+                  "secondsMedian": 0.4181459999817889,
+                  "allocations": 60000,
+                  "reallocations": 0,
+                  "checksum": 3740000,
+                  "allocatedPerSample": [
+                    60000,
+                    60000,
+                    60000,
+                    60000,
+                    60000
+                  ],
+                  "reallocatedPerSample": [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              },
+              "form-body-build": {
+                "C": {
+                  "secondsMedian": 0.06365859997458756,
+                  "allocations": 60000,
+                  "reallocations": 0,
+                  "checksum": 4020000,
+                  "allocatedPerSample": [
+                    60000,
+                    60000,
+                    60000,
+                    60000,
+                    60000
+                  ],
+                  "reallocatedPerSample": [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                },
+                "xlang": {
+                  "secondsMedian": 0.17750900000100955,
+                  "allocations": 100000,
+                  "reallocations": 0,
+                  "checksum": 4020000,
+                  "allocatedPerSample": [
+                    100000,
+                    100000,
+                    100000,
+                    100000,
+                    100000
+                  ],
+                  "reallocatedPerSample": [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              },
+              "multipart-field-into": {
+                "C": {
+                  "secondsMedian": 0.001670500001637265,
+                  "allocations": 0,
+                  "reallocations": 0,
+                  "checksum": 1340000,
+                  "allocatedPerSample": [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  "reallocatedPerSample": [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                },
+                "xlang": {
+                  "secondsMedian": 0.048025299998698756,
+                  "allocations": 40000,
+                  "reallocations": 0,
+                  "checksum": 1340000,
+                  "allocatedPerSample": [
+                    40000,
+                    40000,
+                    40000,
+                    40000,
+                    40000
+                  ],
+                  "reallocatedPerSample": [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              }
+            }
+          },
+          "firstServerForm": {
+            "C": {
+              "samples": 11,
+              "secondsMedian": 5.420000525191426e-05,
+              "secondsRange": [
+                4.7999987145885825e-05,
+                0.0001024999946821481
+              ],
+              "allocations": [
+                9
+              ],
+              "reallocations": [
+                0
+              ],
+              "checksum": 46
+            },
+            "xlang": {
+              "samples": 11,
+              "secondsMedian": 8.680002065375447e-05,
+              "secondsRange": [
+                7.930002175271511e-05,
+                9.469999349676073e-05
+              ],
+              "allocations": [
+                11
+              ],
+              "reallocations": [
+                0
+              ],
+              "checksum": 46
+            }
+          }
+        }
+      },
+      "proof": {
+        "nativeBuild": {
+          "path": "E:/xlang-acceptance/xhttp-multipart-20261206/native-http-win/build.json",
+          "sha256": "4d1578eee89af4165b7d93e35eb6f0576089264841897d2ac20963c77c70bff1"
+        },
+        "native": {
+          "path": "E:/xlang-acceptance/xhttp-multipart-20261206/matrix-native-final-win/report.json",
+          "sha256": "0c1bc5de1aeeb1d804df98993e0227c4ec31bbf4c13c20d5ad6bfc5807d1a901"
+        },
+        "default": {
+          "path": "E:/xlang-acceptance/xhttp-multipart-20261206/matrix-default-win/checks.json",
+          "sha256": "a0898613804a854cc51004d7722b58ea5459a4be21138528e85178102c11d331"
+        },
+        "policyBuild": {
+          "path": "E:/xlang-acceptance/xhttp-multipart-20261206/native-policy-win/build.json",
+          "sha256": "eac9da4a8e08f8c83ac0da93744dac77467368190d5a187c134707247b9caac3"
+        },
+        "policy": {
+          "path": "E:/xlang-acceptance/xhttp-multipart-20261206/matrix-policy-final-win/report.json",
+          "sha256": "3614076294c80ff39ac29862eb9b4228b5c705cbe764799059626b17c4a8d85e"
+        },
+        "upstream": {
+          "path": "E:/xlang-acceptance/xhttp-multipart-20261206/upstream-proof-final-win/report.json",
+          "sha256": "df6cac2ca0b94b6f7548167c092612a13c553a76a509e1eb0efdef06b538fd4f"
+        },
+        "abi": {
+          "path": "E:/xlang-acceptance/xhttp-multipart-20261206/abi-win/report.json",
+          "sha256": "253a84ab27cc73b8b53565cc1c27ede99fd7f322659281c792d0cce44b283f84"
+        },
+        "focused": {
+          "path": "E:/xlang-acceptance/xhttp-multipart-20261206/focused-win/report.json",
+          "sha256": "439b1d99d73db792f4a9c1e33c77de9721a4b12a4c1a349deac572264b17a867"
+        },
+        "restored": {
+          "path": "E:/xlang-acceptance/xhttp-multipart-20261206/restore-final-win/report.json",
+          "sha256": "79937744981581e8e581e662c7e43e335cb75961798d86615aca7c0d156ef386"
+        },
+        "paired": {
+          "path": "E:/xlang-acceptance/xhttp-multipart-20261206/paired-isolated-win.json",
+          "sha256": "298947e385cfdb47ca61291f2403cc9a2f169f4927c323935c6fab2996a4697e"
+        },
+        "source": {
+          "path": "E:/xlang-acceptance/xhttp-multipart-20261206/source-final-win/report.json",
+          "sha256": "f3b6e3bd712abc3e1240fc7ca3350c3d0c7d147512adc7407fec73c4deec55e3"
+        },
+        "learning": {
+          "path": "E:/xlang-acceptance/xhttp-multipart-20261206/learning-contract.json",
+          "sha256": "8da87eac2af23cc672b4397f6d1d41cac7170433233d558d8977a16e15446cb3"
+        }
+      }
+    },
+    "linux_x64": {
+      "nativeCompiler": "gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+      "compiler": "xlang 0.6.2 (0x00000602)",
+      "toolchainSha256": {
+        "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+        "libxl.so": "68126c23a7a4c34c0328d883b40659dacc63a0767c850a188381dd0d37614e9d",
+        "libxlc.so": "10e3b8f834fc71a5bb39ff09aa3d09b7a0cf9acd7000657729e29e81303bbd9a"
+      },
+      "nativeDependencies": [
+        "xrtAtomic32CompareExchange",
+        "xrtAtomic32Init",
+        "xrtBase64Decode",
+        "xrtBase64Encode",
+        "xrtCalloc",
+        "xrtClearError",
+        "xrtDeflateConfigInit",
+        "xrtDeflateConfigValid",
+        "xrtDeflateCreate",
+        "xrtDeflateDestroy",
+        "xrtDeflateWrite",
+        "xrtErrorBuild",
+        "xrtErrorCause",
+        "xrtErrorFree",
+        "xrtErrorKind",
+        "xrtErrorRef",
+        "xrtFree",
+        "xrtFutureDestroy",
+        "xrtFutureRef",
+        "xrtGetError",
+        "xrtHttp1BodyDone",
+        "xrtHttp1BodyInit",
+        "xrtHttp1BodyLimitsInit",
+        "xrtHttp1BodyRead",
+        "xrtHttp1BodyTrailers",
+        "xrtHttp1ChunkEndWrite",
+        "xrtHttp1ChunkLineWrite",
+        "xrtHttp1HeadInit",
+        "xrtHttp1LimitsInit",
+        "xrtHttp1RequestBodyPlan",
+        "xrtHttp1RequestParse",
+        "xrtHttp1RequestWrite",
+        "xrtHttp1ResponseBodyPlan",
+        "xrtHttp1ResponseParse",
+        "xrtHttp1ResponseWrite",
+        "xrtHttp1TargetValid",
+        "xrtHttpAuthorityValid",
+        "xrtHttpConnectionCursorInit",
+        "xrtHttpConnectionFind",
+        "xrtHttpConnectionNext",
+        "xrtHttpContentEncodingCursorInit",
+        "xrtHttpContentEncodingNext",
+        "xrtHttpContentEncodingPlan",
+        "xrtHttpContentLengthParse",
+        "xrtHttpDirectiveNext",
+        "xrtHttpExpectFields",
+        "xrtHttpFieldBlockWrite",
+        "xrtHttpFieldCount",
+        "xrtHttpFieldFind",
+        "xrtHttpFieldGet",
+        "xrtHttpFieldGetUnique",
+        "xrtHttpFieldNameEqual",
+        "xrtHttpFieldNext",
+        "xrtHttpFieldParse",
+        "xrtHttpFieldValueValid",
+        "xrtHttpHostEqual",
+        "xrtHttpHostParse",
+        "xrtHttpHostValid",
+        "xrtHttpListNext",
+        "xrtHttpMethodEqual",
+        "xrtHttpOwsTrim",
+        "xrtHttpParamFind",
+        "xrtHttpParamHostValid",
+        "xrtHttpParamNext",
+        "xrtHttpParamTokenEqual",
+        "xrtHttpParamTokenValid",
+        "xrtHttpParamValueCursorInit",
+        "xrtHttpParamValueNext",
+        "xrtHttpParamValueWrite",
+        "xrtHttpQualityParse",
+        "xrtHttpQuotedWrite",
+        "xrtHttpResponseContentAllowed",
+        "xrtHttpStatusText",
+        "xrtHttpTargetAuthority",
+        "xrtHttpTargetParse",
+        "xrtHttpTeParse",
+        "xrtHttpTokenEqual",
+        "xrtHttpTokenListCount",
+        "xrtHttpTokenNext",
+        "xrtHttpTokenValid",
+        "xrtHttpTrailerCount",
+        "xrtHttpTrailerNamesBuild",
+        "xrtHttpTrailerSectionValid",
+        "xrtHttpWeightedTokenNext",
+        "xrtInflateConfigInit",
+        "xrtInflateConfigValid",
+        "xrtInflateCreate",
+        "xrtInflateDestroy",
+        "xrtInflateDone",
+        "xrtInflateWrite",
+        "xrtMalloc",
+        "xrtMutexInit",
+        "xrtMutexLock",
+        "xrtMutexUnit",
+        "xrtMutexUnlock",
+        "xrtPercentDecode",
+        "xrtPercentDecodeMeasure",
+        "xrtPercentDecodeMeasured",
+        "xrtPercentEncodeMeasured",
+        "xrtPercentMapInit",
+        "xrtPercentMeasure",
+        "xrtPercentNext",
+        "xrtPercentWriteMeasured",
+        "xrtPromiseClose",
+        "xrtPromiseCreate",
+        "xrtPromiseDestroy",
+        "xrtPromiseReject",
+        "xrtPromiseResolve",
+        "xrtRealloc",
+        "xrtRefRelease",
+        "xrtRefRetain",
+        "xrtSecureRandom",
+        "xrtSecureZero",
+        "xrtSetError",
+        "xrtSetErrorInfo",
+        "xrtSetErrorKind",
+        "xrtSetErrorTake",
+        "xrtTakeError",
+        "xrtTimeMake",
+        "xrtTimeParseHTTPDate",
+        "xrtTimeTryParseHTTPDate",
+        "xrtTimeUnix",
+        "xrtTimeWriteHTTPDate",
+        "xrtUtf8StateFeed",
+        "xrtUtf8StateInit"
+      ],
+      "sdkSha256": "420fe7cc8d307fd8981c753b05d0442282a474b58e749f15e8fdbe5244ee9384",
+      "nativeArtifactSha256": {
+        "imageSha256": "344dda18cc83ea798ba36eb217dd17ad99c494ad2348efbafaa28ee5313cc21f",
+        "archiveSha256": "2a6b852e3dcff1912b4f69657820b76ce2e130ed559d16cfbc4e104dbc975893",
+        "manifestSha256": "336f80c12e050cb251ebdae0f0eb9beb7947dd2453b406c447db0a92c25e6e10",
+        "variantManifestSha256": "99795ab797e0a9267d9e6082087740328bf238fa2f0a692cd5f18fdfe5c75e3b"
+      },
+      "releaseArchive": {
+        "path": "E:/xlang-acceptance/xhttp-multipart-20261206/xhttp-multipart-linux-x64.tar.gz",
+        "sha256": "4c5ef309441a42f09199d69f2b71bb45c0381e510724839b81401f4390aad3ae"
+      },
+      "upstreamCases": [
+        "extlibs/xhttp/tests/http/test_form_data.c",
+        "extlibs/xhttp/tests/http/test_form_data_multipart.c",
+        "extlibs/xhttp/tests/http/test_form_data_multipart_write.c",
+        "extlibs/xhttp/tests/http/test_form_data_oom.c",
+        "extlibs/xhttp/tests/http/test_form_data_parse.c",
+        "extlibs/xhttp/tests/http/test_form_data_random.c",
+        "extlibs/xhttp/tests/http/test_http_client_request_data_oom.c",
+        "extlibs/xhttp/tests/http/test_http_client_request_form.c",
+        "extlibs/xhttp/tests/http/test_http_client_request_form_data.c",
+        "extlibs/xhttp/tests/http/test_http_client_request_form_data_random.c",
+        "extlibs/xhttp/tests/http/test_http_client_request_query.c",
+        "extlibs/xhttp/tests/http/test_http_content_disposition.c",
+        "extlibs/xhttp/tests/http/test_http_content_disposition_noalloc.c",
+        "extlibs/xhttp/tests/http/test_http_content_disposition_oom.c",
+        "extlibs/xhttp/tests/http/test_http_server_request_form_data.c",
+        "extlibs/xhttp/tests/http/test_multipart.c",
+        "extlibs/xhttp/tests/http/test_multipart_mutation.c",
+        "extlibs/xhttp/tests/http/test_multipart_noalloc.c",
+        "extlibs/xhttp/tests/http/test_multipart_random.c",
+        "extlibs/xhttp/tests/http/test_multipart_stream.c",
+        "extlibs/xhttp/tests/http/test_multipart_stream_noalloc.c",
+        "extlibs/xhttp/tests/http/test_multipart_write.c",
+        "extlibs/xhttp/tests/http/test_multipart_write_noalloc.c",
+        "extlibs/xhttp/tests/single/test_single_form_data.c",
+        "extlibs/xhttp/tests/single/test_single_form_data_core.c",
+        "extlibs/xhttp/tests/single/test_single_form_data_random.c",
+        "extlibs/xhttp/tests/single/test_single_http_client_request_form.c",
+        "extlibs/xhttp/tests/single/test_single_http_client_request_form_data.c",
+        "extlibs/xhttp/tests/single/test_single_http_client_request_form_data_random.c",
+        "extlibs/xhttp/tests/single/test_single_http_client_request_query.c",
+        "extlibs/xhttp/tests/single/test_single_http_content_disposition.c",
+        "extlibs/xhttp/tests/single/test_single_http_server_form_data.c",
+        "extlibs/xhttp/tests/single/test_single_multipart.c",
+        "extlibs/xhttp/tests/single/test_single_multipart_random.c",
+        "extlibs/xhttp/tests/single/test_single_multipart_stream.c",
+        "extlibs/xhttp/tests/single/test_single_multipart_write.c"
+      ],
+      "contractCases": 54,
+      "examples": 55,
+      "nativeCases": 101,
+      "policyCases": 26,
+      "abiLayouts": {
+        "xformdataconfig": {
+          "size": 64,
+          "alignment": 8,
+          "fields": {
+            "InitialParts": {
+              "offset": 0,
+              "size": 8
+            },
+            "MaxParts": {
+              "offset": 8,
+              "size": 8
+            },
+            "MaxName": {
+              "offset": 16,
+              "size": 8
+            },
+            "MaxFilename": {
+              "offset": 24,
+              "size": 8
+            },
+            "MaxContentType": {
+              "offset": 32,
+              "size": 8
+            },
+            "MaxMetadata": {
+              "offset": 40,
+              "size": 8
+            },
+            "MaxPartBytes": {
+              "offset": 48,
+              "size": 8
+            },
+            "MaxBodyBytes": {
+              "offset": 56,
+              "size": 8
+            }
+          }
+        },
+        "xformdatapart": {
+          "size": 72,
+          "alignment": 8,
+          "fields": {
+            "Name": {
+              "offset": 0,
+              "size": 16
+            },
+            "Filename": {
+              "offset": 16,
+              "size": 16
+            },
+            "ContentType": {
+              "offset": 32,
+              "size": 16
+            },
+            "Body": {
+              "offset": 48,
+              "size": 8
+            },
+            "Length": {
+              "offset": 56,
+              "size": 8
+            },
+            "Flags": {
+              "offset": 64,
+              "size": 4
+            }
+          }
+        },
+        "xmultipartboundary": {
+          "size": 80,
+          "alignment": 8,
+          "fields": {
+            "Size": {
+              "offset": 0,
+              "size": 8
+            },
+            "Data": {
+              "offset": 8,
+              "size": 71
+            }
+          }
+        },
+        "xmultipartlimits": {
+          "size": 48,
+          "alignment": 8,
+          "fields": {
+            "MaxParts": {
+              "offset": 0,
+              "size": 8
+            },
+            "MaxHeaders": {
+              "offset": 8,
+              "size": 8
+            },
+            "MaxDelimiterBytes": {
+              "offset": 16,
+              "size": 8
+            },
+            "MaxHeaderBytes": {
+              "offset": 24,
+              "size": 8
+            },
+            "MaxPartBytes": {
+              "offset": 32,
+              "size": 8
+            },
+            "MaxBodyBytes": {
+              "offset": 40,
+              "size": 8
+            }
+          }
+        },
+        "xmultiparterrorinfo": {
+          "size": 16,
+          "alignment": 8,
+          "fields": {
+            "Code": {
+              "offset": 0,
+              "size": 4
+            },
+            "Offset": {
+              "offset": 8,
+              "size": 8
+            }
+          }
+        },
+        "xmultipartpart": {
+          "size": 272,
+          "alignment": 8,
+          "fields": {
+            "Headers": {
+              "offset": 0,
+              "size": 16
+            },
+            "Body": {
+              "offset": 16,
+              "size": 16
+            },
+            "Disposition": {
+              "offset": 32,
+              "size": 160
+            },
+            "ContentType": {
+              "offset": 192,
+              "size": 48
+            },
+            "TransferEncoding": {
+              "offset": 240,
+              "size": 16
+            },
+            "HeaderCount": {
+              "offset": 256,
+              "size": 8
+            },
+            "Flags": {
+              "offset": 264,
+              "size": 4
+            }
+          }
+        },
+        "xmultipartreader": {
+          "size": 176,
+          "alignment": 8,
+          "fields": {
+            "Boundary": {
+              "offset": 0,
+              "size": 80
+            },
+            "Limits": {
+              "offset": 80,
+              "size": 48
+            },
+            "Parts": {
+              "offset": 128,
+              "size": 8
+            },
+            "PartBytes": {
+              "offset": 136,
+              "size": 8
+            },
+            "BodyBytes": {
+              "offset": 144,
+              "size": 8
+            },
+            "WireBytes": {
+              "offset": 152,
+              "size": 8
+            },
+            "ErrorOffset": {
+              "offset": 160,
+              "size": 8
+            },
+            "Error": {
+              "offset": 168,
+              "size": 4
+            },
+            "State": {
+              "offset": 172,
+              "size": 4
+            }
+          }
+        },
+        "xcontentdisposition": {
+          "size": 160,
+          "alignment": 8,
+          "fields": {
+            "Type": {
+              "offset": 0,
+              "size": 16
+            },
+            "Parameters": {
+              "offset": 16,
+              "size": 16
+            },
+            "Name": {
+              "offset": 32,
+              "size": 40
+            },
+            "FileName": {
+              "offset": 72,
+              "size": 40
+            },
+            "FileNameExt": {
+              "offset": 112,
+              "size": 40
+            },
+            "Flags": {
+              "offset": 152,
+              "size": 4
+            }
+          }
+        },
+        "xhttpparam": {
+          "size": 40,
+          "alignment": 8,
+          "fields": {
+            "Name": {
+              "offset": 0,
+              "size": 16
+            },
+            "Value": {
+              "offset": 16,
+              "size": 16
+            },
+            "Flags": {
+              "offset": 32,
+              "size": 4
+            }
+          }
+        },
+        "xmediatype": {
+          "size": 48,
+          "alignment": 8,
+          "fields": {
+            "Type": {
+              "offset": 0,
+              "size": 16
+            },
+            "Subtype": {
+              "offset": 16,
+              "size": 16
+            },
+            "Parameters": {
+              "offset": 32,
+              "size": 16
+            }
+          }
+        },
+        "XL6XhttpAuthSlice": {
+          "size": 24,
+          "alignment": 8,
+          "fields": {
+            "Offset": {
+              "offset": 0,
+              "size": 8
+            },
+            "Length": {
+              "offset": 8,
+              "size": 8
+            },
+            "Present": {
+              "offset": 16,
+              "size": 1
+            }
+          }
+        },
+        "XL6XhttpMultipartDiagnostic": {
+          "size": 16,
+          "alignment": 8,
+          "fields": {
+            "Code": {
+              "offset": 0,
+              "size": 4
+            },
+            "Offset": {
+              "offset": 8,
+              "size": 8
+            }
+          }
+        },
+        "XL6XhttpMultipartParam": {
+          "size": 56,
+          "alignment": 8,
+          "fields": {
+            "Name": {
+              "offset": 0,
+              "size": 24
+            },
+            "Value": {
+              "offset": 24,
+              "size": 24
+            },
+            "Flags": {
+              "offset": 48,
+              "size": 4
+            }
+          }
+        },
+        "XL6XhttpMultipartPart": {
+          "size": 384,
+          "alignment": 8,
+          "fields": {
+            "Headers": {
+              "offset": 0,
+              "size": 24
+            },
+            "Body": {
+              "offset": 24,
+              "size": 24
+            },
+            "Type": {
+              "offset": 48,
+              "size": 24
+            },
+            "Subtype": {
+              "offset": 72,
+              "size": 24
+            },
+            "Parameters": {
+              "offset": 96,
+              "size": 24
+            },
+            "TransferEncoding": {
+              "offset": 120,
+              "size": 24
+            },
+            "Disposition": {
+              "offset": 144,
+              "size": 224
+            },
+            "HeaderCount": {
+              "offset": 368,
+              "size": 8
+            },
+            "Flags": {
+              "offset": 376,
+              "size": 4
+            }
+          }
+        },
+        "XL6XhttpDisposition": {
+          "size": 224,
+          "alignment": 8,
+          "fields": {
+            "Type": {
+              "offset": 0,
+              "size": 24
+            },
+            "Parameters": {
+              "offset": 24,
+              "size": 24
+            },
+            "Name": {
+              "offset": 48,
+              "size": 56
+            },
+            "FileName": {
+              "offset": 104,
+              "size": 56
+            },
+            "FileNameExt": {
+              "offset": 160,
+              "size": 56
+            },
+            "Flags": {
+              "offset": 216,
+              "size": 4
+            }
+          }
+        },
+        "xmultipartpartflags": {
+          "size": 4,
+          "alignment": 4,
+          "fields": {}
+        },
+        "xmultipartvalidateflags": {
+          "size": 4,
+          "alignment": 4,
+          "fields": {}
+        },
+        "xmultiparterror": {
+          "size": 4,
+          "alignment": 4,
+          "fields": {}
+        },
+        "xmultipartreadstatus": {
+          "size": 4,
+          "alignment": 4,
+          "fields": {}
+        },
+        "xcontentdispositionflags": {
+          "size": 4,
+          "alignment": 4,
+          "fields": {}
+        },
+        "xformdatapartflags": {
+          "size": 4,
+          "alignment": 4,
+          "fields": {}
+        },
+        "xformdataerror": {
+          "size": 4,
+          "alignment": 4,
+          "fields": {}
+        }
+      },
+      "nativeCasesAdded": {
+        "form-data": {
+          "jit": {
+            "auto": "xhttp form data ownership and client/server round trips passed",
+            "dynamic": "xhttp form data ownership and client/server round trips passed"
+          },
+          "standalone": {
+            "auto": {
+              "inputsSha256": "c500b3bbb4bf12d85e115b4d19e15650a35da5a29154074bded05b4c3a72ee52",
+              "binarySha256": "de5d8546e0ef5480b3661421ff72a755d18cf7a43055633abbb3219f256906f1",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "xhttp form data ownership and client/server round trips passed"
+            },
+            "static": {
+              "inputsSha256": "bb6969ef8717760f3e301ffcbd27f7200eca13f5ba48d25d8c4844061c149cdb",
+              "binarySha256": "de5d8546e0ef5480b3661421ff72a755d18cf7a43055633abbb3219f256906f1",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "xhttp form data ownership and client/server round trips passed"
+            },
+            "dynamic": {
+              "inputsSha256": "f3a99d3ea502eaa4851e469743722d426de7820a028582ba06903c5ccdda7d6d",
+              "binarySha256": "a03f9ee52405280e8959b54a2f376b2ce481515c87c00b523395a166a50f67ea",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libxhttp_native.so",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "xhttp form data ownership and client/server round trips passed"
+            }
+          }
+        },
+        "multipart": {
+          "jit": {
+            "auto": "xhttp multipart writers, offsets, streaming and disposition passed",
+            "dynamic": "xhttp multipart writers, offsets, streaming and disposition passed"
+          },
+          "standalone": {
+            "auto": {
+              "inputsSha256": "be6ee2d700ddf1ea9f8d14711bcaeeb66340ed1830b573d51add9ade6634f661",
+              "binarySha256": "5f070461af082de5b59c6ac54556ff85e65f89d271da9fe9c5529dd5939c362f",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "xhttp multipart writers, offsets, streaming and disposition passed"
+            },
+            "static": {
+              "inputsSha256": "d2e8ecbe67ae173fe79a79dc6fe7c4cedc7e1a92c66d589b76ea030b6ea11502",
+              "binarySha256": "5f070461af082de5b59c6ac54556ff85e65f89d271da9fe9c5529dd5939c362f",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "xhttp multipart writers, offsets, streaming and disposition passed"
+            },
+            "dynamic": {
+              "inputsSha256": "2afe23274143ed4bb1f4830ed0704cc130cae593aa5bc9493edfb228aac8653f",
+              "binarySha256": "fd1ad69512ffafaf1f88d7a0373200399ce0f39979f860598ffe6812aafe0622",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libxhttp_native.so",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "xhttp multipart writers, offsets, streaming and disposition passed"
+            }
+          }
+        },
+        "multipart-failures": {
+          "jit": {
+            "auto": "xhttp multipart diagnostics, short buffers and allocation rollback passed",
+            "dynamic": "xhttp multipart diagnostics, short buffers and allocation rollback passed"
+          },
+          "standalone": {
+            "auto": {
+              "inputsSha256": "151143c477af8decc69129df95b7c2b2e6db3e977d22cc78e964ef8855e7b4da",
+              "binarySha256": "fa1fbf0982e291619ddba811f28cbf21ddbecd9774dd868f943cc03a12d8fb45",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "xhttp multipart diagnostics, short buffers and allocation rollback passed"
+            },
+            "static": {
+              "inputsSha256": "7f06c5e788477c5ae5228276960169566415c7ff52a7e94916a892c65249944f",
+              "binarySha256": "fa1fbf0982e291619ddba811f28cbf21ddbecd9774dd868f943cc03a12d8fb45",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "xhttp multipart diagnostics, short buffers and allocation rollback passed"
+            },
+            "dynamic": {
+              "inputsSha256": "dd375ccae740aa3ac6cb23e89dfc2402dc98cf6b3e6042d10eb6af4111bd5ca8",
+              "binarySha256": "ad8bbce3b5d7ab53da88f89fe8a494c3404220cd88f1a03ead173fe1e62525d2",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libxhttp_native.so",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "xhttp multipart diagnostics, short buffers and allocation rollback passed"
+            }
+          }
+        },
+        "multipart-form-example": {
+          "jit": {
+            "auto": "2\ntea\ncoffee",
+            "dynamic": "2\ntea\ncoffee"
+          },
+          "standalone": {
+            "auto": {
+              "inputsSha256": "c84225cf649f98139e803e753c4bc6d78d4c662ec499f91f3662d1e0d7e0a5ee",
+              "binarySha256": "dd26062cfaeafa0901df9a45c705e0106b6e078b096a706f8c7e543589215b5b",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "2\ntea\ncoffee"
+            },
+            "static": {
+              "inputsSha256": "02b8473e401d00a84011d972da6cfd00992338f403b631cce6972adabfe6025f",
+              "binarySha256": "dd26062cfaeafa0901df9a45c705e0106b6e078b096a706f8c7e543589215b5b",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "2\ntea\ncoffee"
+            },
+            "dynamic": {
+              "inputsSha256": "2c652b4449f31e36b0c9457c4d7628c10a767c2fdceb6a7ac3077b472fcb2c01",
+              "binarySha256": "e7b273ad4ccb82cbb8af0e3a58a6ad05c47ffa2bfc8fcd6764c37856697a7f51",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libxhttp_native.so",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "2\ntea\ncoffee"
+            }
+          }
+        },
+        "multipart-request-example": {
+          "jit": {
+            "auto": "/readings\nmultipart/form-data true",
+            "dynamic": "/readings\nmultipart/form-data true"
+          },
+          "standalone": {
+            "auto": {
+              "inputsSha256": "345fbec5116d263e2105f2e1bf76ec92b833dc0cc96ca3bf19c9633e697cee15",
+              "binarySha256": "d86d6676edded99800e8e1f23d00519e1467cd32ee07b38ecb22c5dedff3459b",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "/readings\nmultipart/form-data true"
+            },
+            "static": {
+              "inputsSha256": "459f8acc2d63165c6c7f2059edf34db7a4069d199c0d7f46135e7abb085bb450",
+              "binarySha256": "d86d6676edded99800e8e1f23d00519e1467cd32ee07b38ecb22c5dedff3459b",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "/readings\nmultipart/form-data true"
+            },
+            "dynamic": {
+              "inputsSha256": "bd4107db08fd389c90844f5b209dffb83d8df0b472d80bc68d7350575246e1ef",
+              "binarySha256": "cd3cb15444d95ae3edad82ffae7bc565c74b8b3dc9c887c24bc9720a6493aa76",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libxhttp_native.so",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "/readings\nmultipart/form-data true"
+            }
+          }
+        },
+        "multipart-stream-example": {
+          "jit": {
+            "auto": "drink\ntea",
+            "dynamic": "drink\ntea"
+          },
+          "standalone": {
+            "auto": {
+              "inputsSha256": "c795e3450fd6e2c14827619130ccca32902d26f127ae65a54970ba9408ea9edf",
+              "binarySha256": "3921ca4496ac1d55fb5ae788c859412520dee63369c40300c68d10f745c7fa7c",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "drink\ntea"
+            },
+            "static": {
+              "inputsSha256": "aca1ad347fa9abc76adf49f70d16959c5f0f5be285260c6f7688c37248cdfbe0",
+              "binarySha256": "3921ca4496ac1d55fb5ae788c859412520dee63369c40300c68d10f745c7fa7c",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "drink\ntea"
+            },
+            "dynamic": {
+              "inputsSha256": "704130f37ae5c766ace4ec8290162fb4ed6abe929555b860ce7304af32f4f481",
+              "binarySha256": "084edc47eb30a81e407111faf2b5ce71ec714760085820733d267f303a4aa55b",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libxhttp_native.so",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "drink\ntea"
+            }
+          }
+        }
+      },
+      "nativeAbiRefusal": {
+        "jit": {
+          "auto": "xhttp ABI refusal and intact resident allocator passed",
+          "dynamic": "xhttp ABI refusal and intact resident allocator passed"
+        },
+        "standalone": {
+          "dynamic": {
+            "inputsSha256": "60cc9e01469d87ed29c585856023e891b94d4b283ee5fc944f2b910a9e6714cd",
+            "binarySha256": "aee1d96cb17a4f67d71c564f9b3c71b46567f86c4fcd8021a644bb6da2afd8af",
+            "imports": [
+              "libm.so.6",
+              "libmvec.so.1",
+              "libxhttp_native.so",
+              "libc.so.6",
+              "ld-linux-x86-64.so.2"
+            ],
+            "stdout": "xhttp ABI refusal and intact resident allocator passed"
+          }
+        }
+      },
+      "performance": {
+        "static": {
+          "shared": {
+            "inputsSha256": "4d0d7e6a127b8d2144ee51adfb1cd40625296614518824a76e71d6c2feb02206",
+            "artifactSha256": "e6fac6a95821b0ae727cea4f18a8f31c19302445ad0f215fb4dd3ee5cdcbcae8",
+            "imports": [
+              "libm.so.6",
+              "libmvec.so.1",
+              "libc.so.6",
+              "ld-linux-x86-64.so.2"
+            ],
+            "result": "xhttp shared consumer and selected provider physically unloaded"
+          },
+          "bench": {
+            "inputsSha256": "bfddc468f9346f40079127a0e82a718b4b00d19d3eff8dbd64cab9ec0f68e760",
+            "artifactSha256": "8d9887ef572401ec036947347be440fb4a08cadb3f0547bc3d7265ce6481758e",
+            "imports": [
+              "libm.so.6",
+              "libmvec.so.1",
+              "libc.so.6",
+              "ld-linux-x86-64.so.2"
+            ],
+            "iterations": 20000,
+            "operations": {
+              "form-parse-lifetime": {
+                "C": {
+                  "secondsMedian": 0.09873210100340657,
+                  "allocations": 180000,
+                  "reallocations": 0,
+                  "checksum": 920000,
+                  "allocatedPerSample": [
+                    180000,
+                    180000,
+                    180000,
+                    180000,
+                    180000
+                  ],
+                  "reallocatedPerSample": [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                },
+                "xlang": {
+                  "secondsMedian": 0.1356403019890422,
+                  "allocations": 220000,
+                  "reallocations": 0,
+                  "checksum": 920000,
+                  "allocatedPerSample": [
+                    220000,
+                    220000,
+                    220000,
+                    220000,
+                    220000
+                  ],
+                  "reallocatedPerSample": [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              },
+              "multipart-batch-lifetime": {
+                "C": {
+                  "secondsMedian": 0.10665990199777298,
+                  "allocations": 20000,
+                  "reallocations": 0,
+                  "checksum": 3740000,
+                  "allocatedPerSample": [
+                    20000,
+                    20000,
+                    20000,
+                    20000,
+                    20000
+                  ],
+                  "reallocatedPerSample": [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                },
+                "xlang": {
+                  "secondsMedian": 0.16202630200132262,
+                  "allocations": 60000,
+                  "reallocations": 0,
+                  "checksum": 3740000,
+                  "allocatedPerSample": [
+                    60000,
+                    60000,
+                    60000,
+                    60000,
+                    60000
+                  ],
+                  "reallocatedPerSample": [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              },
+              "form-body-build": {
+                "C": {
+                  "secondsMedian": 0.022214500000700355,
+                  "allocations": 60000,
+                  "reallocations": 0,
+                  "checksum": 4020000,
+                  "allocatedPerSample": [
+                    60000,
+                    60000,
+                    60000,
+                    60000,
+                    60000
+                  ],
+                  "reallocatedPerSample": [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                },
+                "xlang": {
+                  "secondsMedian": 0.058152901008725166,
+                  "allocations": 100000,
+                  "reallocations": 0,
+                  "checksum": 4020000,
+                  "allocatedPerSample": [
+                    100000,
+                    100000,
+                    100000,
+                    100000,
+                    100000
+                  ],
+                  "reallocatedPerSample": [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              },
+              "multipart-field-into": {
+                "C": {
+                  "secondsMedian": 0.00108229999023024,
+                  "allocations": 0,
+                  "reallocations": 0,
+                  "checksum": 1340000,
+                  "allocatedPerSample": [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  "reallocatedPerSample": [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                },
+                "xlang": {
+                  "secondsMedian": 0.013873600997612812,
+                  "allocations": 40000,
+                  "reallocations": 0,
+                  "checksum": 1340000,
+                  "allocatedPerSample": [
+                    40000,
+                    40000,
+                    40000,
+                    40000,
+                    40000
+                  ],
+                  "reallocatedPerSample": [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              }
+            }
+          },
+          "firstServerForm": {
+            "C": {
+              "samples": 11,
+              "secondsMedian": 1.8699996871873736e-05,
+              "secondsRange": [
+                1.750000228639692e-05,
+                2.78999941656366e-05
+              ],
+              "allocations": [
+                9
+              ],
+              "reallocations": [
+                0
+              ],
+              "checksum": 46
+            },
+            "xlang": {
+              "samples": 11,
+              "secondsMedian": 3.0099996365606785e-05,
+              "secondsRange": [
+                2.4499997380189598e-05,
+                3.650000144261867e-05
+              ],
+              "allocations": [
+                11
+              ],
+              "reallocations": [
+                0
+              ],
+              "checksum": 46
+            }
+          }
+        },
+        "dynamic": {
+          "shared": {
+            "inputsSha256": "bb0d6a51d8dcd219d64091d2b4f824adc5d9371d73664f497aa2686d7651bf5c",
+            "artifactSha256": "4f5dd5f086e823d55983f6f4e91c6cad8667b05c4f30254c7c57c1e32bd377a5",
+            "imports": [
+              "libm.so.6",
+              "libmvec.so.1",
+              "libxhttp_native.so",
+              "libc.so.6",
+              "ld-linux-x86-64.so.2"
+            ],
+            "result": "xhttp shared consumer and selected provider physically unloaded"
+          },
+          "bench": {
+            "inputsSha256": "7acdfd345df68f10c71f950618cdd8b899a9c8b43b004d87abbd42987b6c980c",
+            "artifactSha256": "fa39b5ed1c8ff8bb36c32e25aab26ab57d7d0d945b1575afe9621ba2e60796f3",
+            "imports": [
+              "libm.so.6",
+              "libmvec.so.1",
+              "libxhttp_native.so",
+              "libc.so.6",
+              "ld-linux-x86-64.so.2"
+            ],
+            "iterations": 20000,
+            "operations": {
+              "form-parse-lifetime": {
+                "C": {
+                  "secondsMedian": 0.23351050198834855,
+                  "allocations": 180000,
+                  "reallocations": 0,
+                  "checksum": 920000,
+                  "allocatedPerSample": [
+                    180000,
+                    180000,
+                    180000,
+                    180000,
+                    180000
+                  ],
+                  "reallocatedPerSample": [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                },
+                "xlang": {
+                  "secondsMedian": 0.3629695050040027,
+                  "allocations": 220000,
+                  "reallocations": 0,
+                  "checksum": 920000,
+                  "allocatedPerSample": [
+                    220000,
+                    220000,
+                    220000,
+                    220000,
+                    220000
+                  ],
+                  "reallocatedPerSample": [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              },
+              "multipart-batch-lifetime": {
+                "C": {
+                  "secondsMedian": 0.22940500201366376,
+                  "allocations": 20000,
+                  "reallocations": 0,
+                  "checksum": 3740000,
+                  "allocatedPerSample": [
+                    20000,
+                    20000,
+                    20000,
+                    20000,
+                    20000
+                  ],
+                  "reallocatedPerSample": [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                },
+                "xlang": {
+                  "secondsMedian": 0.3784798059932655,
+                  "allocations": 60000,
+                  "reallocations": 0,
+                  "checksum": 3740000,
+                  "allocatedPerSample": [
+                    60000,
+                    60000,
+                    60000,
+                    60000,
+                    60000
+                  ],
+                  "reallocatedPerSample": [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              },
+              "form-body-build": {
+                "C": {
+                  "secondsMedian": 0.06099430099129677,
+                  "allocations": 60000,
+                  "reallocations": 0,
+                  "checksum": 4020000,
+                  "allocatedPerSample": [
+                    60000,
+                    60000,
+                    60000,
+                    60000,
+                    60000
+                  ],
+                  "reallocatedPerSample": [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                },
+                "xlang": {
+                  "secondsMedian": 0.1671614020015113,
+                  "allocations": 100000,
+                  "reallocations": 0,
+                  "checksum": 4020000,
+                  "allocatedPerSample": [
+                    100000,
+                    100000,
+                    100000,
+                    100000,
+                    100000
+                  ],
+                  "reallocatedPerSample": [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              },
+              "multipart-field-into": {
+                "C": {
+                  "secondsMedian": 0.0015530000091530383,
+                  "allocations": 0,
+                  "reallocations": 0,
+                  "checksum": 1340000,
+                  "allocatedPerSample": [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  "reallocatedPerSample": [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                },
+                "xlang": {
+                  "secondsMedian": 0.043243100997642614,
+                  "allocations": 40000,
+                  "reallocations": 0,
+                  "checksum": 1340000,
+                  "allocatedPerSample": [
+                    40000,
+                    40000,
+                    40000,
+                    40000,
+                    40000
+                  ],
+                  "reallocatedPerSample": [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              }
+            }
+          },
+          "firstServerForm": {
+            "C": {
+              "samples": 11,
+              "secondsMedian": 4.130000888835639e-05,
+              "secondsRange": [
+                3.1199990189634264e-05,
+                4.3799998820759356e-05
+              ],
+              "allocations": [
+                9
+              ],
+              "reallocations": [
+                0
+              ],
+              "checksum": 46
+            },
+            "xlang": {
+              "samples": 11,
+              "secondsMedian": 5.669999518431723e-05,
+              "secondsRange": [
+                4.3499996536411345e-05,
+                5.989999044686556e-05
+              ],
+              "allocations": [
+                11
+              ],
+              "reallocations": [
+                0
+              ],
+              "checksum": 46
+            }
+          }
+        }
+      },
+      "proof": {
+        "nativeBuild": {
+          "path": "E:/xlang-acceptance/xhttp-multipart-20261206/linux-evidence/native-http-linux.json",
+          "sha256": "5b3f43bf03b079100f4cdf8f4d823d52a049b3379a55dff7fe1dc784a0ade274"
+        },
+        "native": {
+          "path": "E:/xlang-acceptance/xhttp-multipart-20261206/linux-evidence/matrix-native-linux.json",
+          "sha256": "9166b2e1a31a64e9b6866ffa100a807da76388ae359789ed1457541a98fe073c"
+        },
+        "default": {
+          "path": "E:/xlang-acceptance/xhttp-multipart-20261206/linux-evidence/matrix-default-linux.json",
+          "sha256": "7d1301f06d2bd8d6a759a64eae5ba6d88875bb93f2ca0f6ee7924e331f5dbe1e"
+        },
+        "policyBuild": {
+          "path": "E:/xlang-acceptance/xhttp-multipart-20261206/linux-evidence/native-policy-linux.json",
+          "sha256": "581e95f49b36db80637ad7dbda4fa2afa9816e39814f7c4f496f94c0e75b4a2c"
+        },
+        "policy": {
+          "path": "E:/xlang-acceptance/xhttp-multipart-20261206/linux-evidence/matrix-policy-linux.json",
+          "sha256": "0b68d6a6405212ad19d0c8b587a7b1c262fd0730a521955a914cc1bbf3a9877d"
+        },
+        "upstream": {
+          "path": "E:/xlang-acceptance/xhttp-multipart-20261206/linux-evidence/upstream-linux-proof.json",
+          "sha256": "07a142712575d58b1e67e82eaa6e64088a8532cb8dec205bf23f099cd55d02ca"
+        },
+        "abi": {
+          "path": "E:/xlang-acceptance/xhttp-multipart-20261206/linux-evidence/abi-linux.json",
+          "sha256": "5e5a2418697e151bd6f7d5cadc0ae35f42b5dcb32d6335c0ff0cff9d0e73bff3"
+        },
+        "focused": {
+          "path": "E:/xlang-acceptance/xhttp-multipart-20261206/linux-evidence/focused-linux.json",
+          "sha256": "737af1058eb5811c5f9464c1bf1915df2ca44929167f705e1f497394101247d7"
+        },
+        "restored": {
+          "path": "E:/xlang-acceptance/xhttp-multipart-20261206/linux-evidence/restore-linux.json",
+          "sha256": "2a1772248a050b8210c92f4897211a870df23b0226e0895bda72935181636ad1"
+        },
+        "paired": {
+          "path": "E:/xlang-acceptance/xhttp-multipart-20261206/linux-evidence/paired-isolated-linux.json",
+          "sha256": "7a74cf5525678a014cb06b2e5617072ba6236ea4f8e117354f541b6aa7afab12"
+        },
+        "source": {
+          "path": "E:/xlang-acceptance/xhttp-multipart-20261206/linux-evidence/source-linux.json",
+          "sha256": "5d55bfaa0d0a1340729876f0d2e83bd10942768da8039345e08e78a8dad12078"
+        },
+        "learning": {
+          "path": "E:/xlang-acceptance/xhttp-multipart-20261206/linux-evidence/learning-contract.json",
+          "sha256": "7b7a5b1fccadd9ae2a139e4a0153dc7bd4d2df57e47e593e0f0c5bc8d801bfa7"
+        }
+      }
+    }
+  },
+  "overallState": "This receipt qualifies the listed 57 new xhttp functions on Windows x64 and Linux x64. Publication, remaining xhttp features and the 25-product program remain open."
+}

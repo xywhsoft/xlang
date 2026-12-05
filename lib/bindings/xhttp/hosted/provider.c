@@ -163,6 +163,67 @@ int xl6XhttpNativeBindV1(const XhttpNativeContract* contract, XhttpNativeResolve
         contract->cookiePairSize != expected.cookiePairSize || contract->cookiePairNameOffset != expected.cookiePairNameOffset ||
         contract->cookiePairValueOffset != expected.cookiePairValueOffset || contract->cookieNextSize != expected.cookieNextSize ||
         contract->mediaTypeNameOffset != expected.mediaTypeNameOffset || contract->mediaTypeSubtypeOffset != expected.mediaTypeSubtypeOffset ||
+        contract->formConfigSize != expected.formConfigSize ||
+        contract->formConfigInitialPartsOffset != expected.formConfigInitialPartsOffset ||
+        contract->formConfigMaxPartsOffset != expected.formConfigMaxPartsOffset ||
+        contract->formConfigMaxNameOffset != expected.formConfigMaxNameOffset ||
+        contract->formConfigMaxFilenameOffset != expected.formConfigMaxFilenameOffset ||
+        contract->formConfigMaxContentTypeOffset != expected.formConfigMaxContentTypeOffset ||
+        contract->formConfigMaxMetadataOffset != expected.formConfigMaxMetadataOffset ||
+        contract->formConfigMaxPartBytesOffset != expected.formConfigMaxPartBytesOffset ||
+        contract->formConfigMaxBodyBytesOffset != expected.formConfigMaxBodyBytesOffset ||
+        contract->formPartSize != expected.formPartSize ||
+        contract->formPartNameOffset != expected.formPartNameOffset ||
+        contract->formPartFilenameOffset != expected.formPartFilenameOffset ||
+        contract->formPartContentTypeOffset != expected.formPartContentTypeOffset ||
+        contract->formPartBodyOffset != expected.formPartBodyOffset ||
+        contract->formPartLengthOffset != expected.formPartLengthOffset ||
+        contract->formPartFlagsOffset != expected.formPartFlagsOffset ||
+        contract->multipartLimitsSize != expected.multipartLimitsSize ||
+        contract->multipartLimitsMaxPartsOffset != expected.multipartLimitsMaxPartsOffset ||
+        contract->multipartLimitsMaxHeadersOffset != expected.multipartLimitsMaxHeadersOffset ||
+        contract->multipartLimitsMaxDelimiterBytesOffset != expected.multipartLimitsMaxDelimiterBytesOffset ||
+        contract->multipartLimitsMaxHeaderBytesOffset != expected.multipartLimitsMaxHeaderBytesOffset ||
+        contract->multipartLimitsMaxPartBytesOffset != expected.multipartLimitsMaxPartBytesOffset ||
+        contract->multipartLimitsMaxBodyBytesOffset != expected.multipartLimitsMaxBodyBytesOffset ||
+        contract->multipartErrorSize != expected.multipartErrorSize ||
+        contract->multipartErrorCodeOffset != expected.multipartErrorCodeOffset ||
+        contract->multipartErrorOffsetOffset != expected.multipartErrorOffsetOffset ||
+        contract->multipartBoundarySize != expected.multipartBoundarySize ||
+        contract->multipartBoundarySizeOffset != expected.multipartBoundarySizeOffset ||
+        contract->multipartBoundaryDataOffset != expected.multipartBoundaryDataOffset ||
+        contract->multipartPartSize != expected.multipartPartSize ||
+        contract->multipartPartHeadersOffset != expected.multipartPartHeadersOffset ||
+        contract->multipartPartBodyOffset != expected.multipartPartBodyOffset ||
+        contract->multipartPartDispositionOffset != expected.multipartPartDispositionOffset ||
+        contract->multipartPartContentTypeOffset != expected.multipartPartContentTypeOffset ||
+        contract->multipartPartTransferEncodingOffset != expected.multipartPartTransferEncodingOffset ||
+        contract->multipartPartHeaderCountOffset != expected.multipartPartHeaderCountOffset ||
+        contract->multipartPartFlagsOffset != expected.multipartPartFlagsOffset ||
+        contract->multipartReaderSize != expected.multipartReaderSize ||
+        contract->multipartReaderBoundaryOffset != expected.multipartReaderBoundaryOffset ||
+        contract->multipartReaderLimitsOffset != expected.multipartReaderLimitsOffset ||
+        contract->multipartReaderPartsOffset != expected.multipartReaderPartsOffset ||
+        contract->multipartReaderPartBytesOffset != expected.multipartReaderPartBytesOffset ||
+        contract->multipartReaderBodyBytesOffset != expected.multipartReaderBodyBytesOffset ||
+        contract->multipartReaderWireBytesOffset != expected.multipartReaderWireBytesOffset ||
+        contract->multipartReaderErrorOffsetOffset != expected.multipartReaderErrorOffsetOffset ||
+        contract->multipartReaderErrorOffset != expected.multipartReaderErrorOffset ||
+        contract->multipartReaderStateOffset != expected.multipartReaderStateOffset ||
+        contract->dispositionSize != expected.dispositionSize ||
+        contract->dispositionTypeOffset != expected.dispositionTypeOffset ||
+        contract->dispositionParametersOffset != expected.dispositionParametersOffset ||
+        contract->dispositionNameOffset != expected.dispositionNameOffset ||
+        contract->dispositionFileNameOffset != expected.dispositionFileNameOffset ||
+        contract->dispositionFileNameExtOffset != expected.dispositionFileNameExtOffset ||
+        contract->dispositionFlagsOffset != expected.dispositionFlagsOffset ||
+        contract->multipartErrorCodeSize != expected.multipartErrorCodeSize ||
+        contract->multipartReadStatusSize != expected.multipartReadStatusSize ||
+        contract->multipartPartFlagsSize != expected.multipartPartFlagsSize ||
+        contract->multipartValidateFlagsSize != expected.multipartValidateFlagsSize ||
+        contract->dispositionFlagsSize != expected.dispositionFlagsSize ||
+        contract->formPartFlagsSize != expected.formPartFlagsSize ||
+        contract->formErrorCodeSize != expected.formErrorCodeSize ||
         !contract->xrtSha256 || !contract->xhttpSha256 ||
         strcmp(contract->xrtSha256, expected.xrtSha256) || strcmp(contract->xhttpSha256, expected.xhttpSha256))
         return XHTTP_HOST_CONTRACT;

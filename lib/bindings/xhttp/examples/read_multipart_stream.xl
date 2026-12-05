@@ -1,0 +1,32 @@
+// xl run lib/bindings/xhttp/examples/read_multipart_stream.xl
+// 第一块在头字段中间结束。下一次调用需带上尚未消费的字节。
+import xhttp
+
+func main(...) as int
+    auto reader = xhttp.MultipartReader.open(xhttp.Multipart.boundary(b"menu"))
+    bytes first = b"--menu\r\nContent-Disposition: form-data; "
+    auto progress, consumed, part, data = reader.read(first)
+    assert progress == xhttp.XMULTIPART_READ_MORE
+    xhttp.AuthSlice remainder
+    remainder.Offset = consumed
+    remainder.Length = c_size(first.length) - consumed
+    remainder.Present = true
+    bytes input = ((xhttp.Multipart.read(first, remainder) ?? b"") +
+        b"name=drink\r\n\r\ntea\r\n--menu--\r\n")
+
+    while not reader.done
+        auto status, taken, metadata, piece = reader.read(input, true)
+        if status == xhttp.XMULTIPART_READ_PART then
+            println(encoding.decodeUtf8(xhttp.Multipart.read(input, metadata.Disposition.Name.Value) ?? b""))
+        elseif status == xhttp.XMULTIPART_READ_DATA then
+            println(encoding.decodeUtf8(xhttp.Multipart.read(input, piece) ?? b""))
+        else
+            assert status == xhttp.XMULTIPART_READ_PART_END or status == xhttp.XMULTIPART_READ_DONE
+        end
+        remainder.Offset = taken
+        remainder.Length = c_size(input.length) - taken
+        input = xhttp.Multipart.read(input, remainder) ?? b""
+    end
+    reader.close()
+    return 0
+end

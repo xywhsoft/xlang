@@ -1,0 +1,160 @@
+import xhttp
+
+func bufferFor(c_size size) as Buffer
+    auto buffer = Buffer()
+    assert buffer.resize(int(size))
+    return buffer
+end
+
+func wireSlice(bytes source, c_size offset, c_size length) as bytes
+    xhttp.AuthSlice region
+    region.Offset = offset
+    region.Length = length
+    region.Present = true
+    return xhttp.Multipart.read(source, region) ?? b""
+end
+
+func checkDisposition()
+    bytes source = b"attachment ; filename=plain.txt; filename*=UTF-8''caf%C3%A9.txt; example=yes"
+    auto view = xhttp.ContentDisposition.parse(source)
+    assert (xhttp.Multipart.read(source, view.Type) ?? b"") == b"attachment"
+    assert view.Flags == (xhttp.XCONTENT_DISPOSITION_FILENAME | xhttp.XCONTENT_DISPOSITION_FILENAME_EXT)
+    auto found, parameter = xhttp.ContentDisposition.parameter(source, view, b"EXAMPLE")
+    assert found == xhttp.XHTTP_NEXT_ITEM
+    assert (xhttp.Multipart.read(source, parameter.Value) ?? b"") == b"yes"
+    auto absent, missing = xhttp.ContentDisposition.parameter(source, view, b"missing")
+    assert absent == xhttp.XHTTP_NEXT_END and not missing.Value.Present
+    bytes filename = xhttp.ContentDisposition.buildFileName(source, view)
+    assert filename == b"caf\xc3\xa9.txt"
+    auto measured, needed = xhttp.ContentDisposition.fileNameInto(source, view)
+    auto name = bufferFor(needed)
+    auto written, size = xhttp.ContentDisposition.fileNameInto(source, view, name)
+    assert measured == 1 and written == 1 and size == needed and name.toBytes() == filename
+    bytes canonical = xhttp.ContentDisposition.build(source, view)
+    auto measuredWire, neededWire = xhttp.ContentDisposition.writeInto(source, view)
+    auto wire = bufferFor(neededWire)
+    auto writtenWire, sizeWire = xhttp.ContentDisposition.writeInto(source, view, wire)
+    assert measuredWire == 1 and writtenWire == 1 and sizeWire == neededWire and wire.toBytes() == canonical
+end
+
+func makeWire(xhttp.MultipartBoundary boundary) as bytes
+    bytes content = b"black tea"
+    bytes payload = b"\x00\xff"
+    auto measuredField, fieldSize = xhttp.Multipart.fieldInto(boundary, b"drink", content)
+    auto measuredFile, fileSize = xhttp.Multipart.fileInto(boundary, b"upload", b"a.bin", b"application/octet-stream", payload)
+    auto measuredClose, closeSize = xhttp.Multipart.closeInto(boundary)
+    assert measuredField == 1 and measuredFile == 1 and measuredClose == 1
+    auto field = bufferFor(fieldSize)
+    auto file = bufferFor(fileSize)
+    auto closing = bufferFor(closeSize)
+    auto fieldStatus, fieldWritten = xhttp.Multipart.fieldInto(boundary, b"drink", content, field)
+    auto fileStatus, fileWritten = xhttp.Multipart.fileInto(boundary, b"upload", b"a.bin", b"application/octet-stream", payload, file)
+    auto closeStatus, closeWritten = xhttp.Multipart.closeInto(boundary, closing)
+    assert fieldStatus == 1 and fileStatus == 1 and closeStatus == 1
+    assert fieldWritten == fieldSize and fileWritten == fileSize and closeWritten == closeSize
+
+    auto headers = xhttp.HttpHeaders.open()
+    assert headers.add(b"Content-Disposition", b"form-data; name=\"drink\"")
+    auto measureHead, headSize = xhttp.Multipart.partHeadInto(boundary, headers)
+    auto measureEnd, endSize = xhttp.Multipart.partEndInto()
+    assert measureHead == 1 and measureEnd == 1
+    auto head = bufferFor(headSize)
+    auto formHead = bufferFor(headSize)
+    auto tail = bufferFor(endSize)
+    auto raw = bufferFor(fieldSize)
+    auto headStatus, headWritten = xhttp.Multipart.partHeadInto(boundary, headers, head)
+    auto formStatus, formWritten = xhttp.Multipart.formHeadInto(boundary, b"drink", b"", formHead)
+    auto tailStatus, tailWritten = xhttp.Multipart.partEndInto(tail)
+    auto rawStatus, rawWritten = xhttp.Multipart.partInto(boundary, headers, content, raw)
+    headers.close()
+    assert headStatus == 1 and formStatus == 1 and tailStatus == 1 and rawStatus == 1
+    assert headWritten == formWritten and tailWritten == endSize and rawWritten == fieldSize
+    assert head.toBytes() == formHead.toBytes()
+    assert raw.toBytes() == field.toBytes() and raw.toBytes() == head.toBytes() + content + tail.toBytes()
+
+    auto measureFileHead, fileHeadSize = xhttp.Multipart.fileHeadInto(boundary, b"upload", b"a.bin", b"application/octet-stream")
+    auto fileHead = bufferFor(fileHeadSize)
+    auto fileHeadStatus, fileHeadWritten = xhttp.Multipart.fileHeadInto(boundary, b"upload", b"a.bin", b"application/octet-stream", fileHead)
+    assert measureFileHead == 1 and fileHeadStatus == 1 and fileHeadWritten == fileHeadSize
+    assert file.toBytes() == fileHead.toBytes() + payload + tail.toBytes()
+    return field.toBytes() + file.toBytes() + closing.toBytes()
+end
+
+func checkWhole(bytes wire, xhttp.MultipartBoundary boundary)
+    auto limits = xhttp.Multipart.defaults()
+    assert xhttp.Multipart.validate(wire, boundary) and xhttp.Multipart.validate(wire, boundary, limits)
+    assert xhttp.Multipart.validateCount(wire, boundary, limits) == c_size(2)
+    assert xhttp.Multipart.validateCount(b"--demo--\r\n", boundary, xhttp.XMULTIPART_VALIDATE_ALLOW_EMPTY) == c_size(0)
+    auto first, next, drink = xhttp.Multipart.next(wire, boundary)
+    auto second, after, upload = xhttp.Multipart.next(wire, boundary, next)
+    auto finished, offset, empty = xhttp.Multipart.next(wire, boundary, after)
+    assert first == xhttp.XHTTP_NEXT_ITEM and second == xhttp.XHTTP_NEXT_ITEM and finished == xhttp.XHTTP_NEXT_END
+    assert xhttp.Multipart.formPartValid(wire, drink) and xhttp.Multipart.formPartValid(wire, upload)
+    assert (xhttp.Multipart.read(wire, drink.Body) ?? b"") == b"black tea"
+    assert (xhttp.Multipart.read(wire, upload.Subtype) ?? b"") == b"octet-stream"
+    auto text = bufferFor(c_size(6))
+    auto file = bufferFor(c_size(5))
+    auto textStatus, textSize = xhttp.Multipart.nameInto(wire, upload, text)
+    auto fileStatus, fileSize = xhttp.Multipart.fileNameInto(wire, upload, file)
+    assert textStatus == 1 and textSize == 6 and text.toBytes() == b"upload"
+    assert fileStatus == 1 and fileSize == 5 and file.toBytes() == b"a.bin"
+    auto batch = xhttp.Multipart.parse(wire, boundary, limits)
+    wire = b"replacement input"
+    assert batch.count == c_size(2)
+    auto part = batch.at(c_size(1))
+    auto copied = batch.read(part.Body)
+    batch.close()
+    assert (copied ?? b"") == b"\x00\xff"
+end
+
+func checkStream(bytes wire, xhttp.MultipartBoundary boundary)
+    auto reader = xhttp.MultipartReader.open(boundary, xhttp.Multipart.defaults())
+    auto aggregate = Buffer()
+    c_size start = 0
+    c_size size = c_size(wire.length)
+    int parts = 0
+    int endings = 0
+    int requestsForMore = 0
+    for delivered in range(wire.length + 1)
+        while not reader.done
+            bytes input = wireSlice(wire, start, c_size(delivered) - start)
+            auto status, consumed, part, data = reader.read(input, c_size(delivered) == size)
+            start += consumed
+            if status == xhttp.XMULTIPART_READ_MORE then
+                requestsForMore += 1
+                break
+            elseif status == xhttp.XMULTIPART_READ_PART then
+                assert xhttp.Multipart.formPartValid(input, part)
+                parts += 1
+            elseif status == xhttp.XMULTIPART_READ_DATA then
+                assert data.Present and aggregate.append(xhttp.Multipart.read(input, data) ?? b"")
+            elseif status == xhttp.XMULTIPART_READ_PART_END then
+                endings += 1
+            else
+                assert status == xhttp.XMULTIPART_READ_DONE
+            end
+        end
+    end
+    assert reader.done and reader.parts == 2 and reader.wireBytes == size and start == size
+    assert reader.bodyBytes == 11 and reader.partBytes == 2
+    assert parts == 2 and endings == 2 and requestsForMore > 0 and aggregate.toBytes() == b"black tea\x00\xff"
+    reader.reset()
+    assert not reader.done and reader.parts == 0 and reader.wireBytes == 0
+    reader.close()
+end
+
+func main(...) as int
+    auto boundary = xhttp.Multipart.boundary(b"demo")
+    assert boundary.Size == 4 and xhttp.Multipart.boundaryBytes(boundary) == b"demo"
+    auto fromMedia = xhttp.Multipart.boundaryFromContentType(b"multipart/form-data; boundary=\"demo\"")
+    assert xhttp.Multipart.boundaryBytes(fromMedia) == b"demo"
+    auto random = xhttp.Multipart.randomBoundary()
+    assert random.Size > 0 and random.Size <= xhttp.XMULTIPART_BOUNDARY_MAX
+    assert xhttp.Multipart.boundaryBytes(xhttp.Multipart.boundary(xhttp.Multipart.boundaryBytes(random))) == xhttp.Multipart.boundaryBytes(random)
+    bytes wire = makeWire(boundary)
+    checkDisposition()
+    checkWhole(wire, boundary)
+    checkStream(wire, boundary)
+    println("xhttp multipart writers, offsets, streaming and disposition passed")
+    return 0
+end

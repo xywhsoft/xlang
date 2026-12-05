@@ -142,6 +142,12 @@ def check(xl, out, timeout):
         "server-query-example": (examples / "read_server_query_params.xl", [], "tag tea coffee"),
         "server-cookies-example": (examples / "read_server_cookies.xl", [], "theme dark\nmode compact"),
         "server-form-tcp-example": (examples / "handle_server_form_over_loopback.xl", [], "form 200 black tea"),
+        "multipart": (test / "multipart_contract.xl", [], "xhttp multipart writers, offsets, streaming and disposition passed"),
+        "form-data": (test / "form_data_contract.xl", [], "xhttp form data ownership and client/server round trips passed"),
+        "multipart-failures": (test / "multipart_failures.xl", [], "xhttp multipart diagnostics, short buffers and allocation rollback passed"),
+        "multipart-form-example": (examples / "parse_multipart_form.xl", [], "2\ntea\ncoffee"),
+        "multipart-stream-example": (examples / "read_multipart_stream.xl", [], "drink\ntea"),
+        "multipart-request-example": (examples / "write_multipart_request.xl", [], "/readings\nmultipart/form-data true"),
         "host-contract": (test / "native_binding_contract.xl", [test / "native_binding_peer.c"],
                           "xhttp ABI refusal and intact resident allocator passed"),
     }

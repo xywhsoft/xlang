@@ -113,9 +113,28 @@ def build(package, sdk, out):
                     "xrtHttpReplyAddProxyBearerChallenge", "xrtHttpReplyAddDigestChallenge",
                     "xrtHttpReplyAddProxyDigestChallenge", "xrtHttpReplySetDigestInfo", "xrtHttpReplySetProxyDigestInfo",
                     "xrtHttpServerRequestQueryParams", "xrtHttpServerRequestForm", "xrtHttpServerRequestCookies",
-                    "xrtHttpServerRequestCookie", "xrtHttpServerRequestContentType"}
-    if len(exports) != 519 or not required_api.issubset(exports):
-        raise ValueError("xhttp API surface differs from the selected 519 upstream exports")
+                    "xrtHttpServerRequestCookie", "xrtHttpServerRequestContentType",
+                    "xrtFormDataAppendBody", "xrtFormDataAppendBytes", "xrtFormDataAppendText",
+                    "xrtFormDataAt", "xrtFormDataBody", "xrtFormDataBodyRandom",
+                    "xrtFormDataClear", "xrtFormDataClone", "xrtFormDataConfigInit",
+                    "xrtFormDataCount", "xrtFormDataCountName", "xrtFormDataCreate",
+                    "xrtFormDataDestroy", "xrtFormDataFind", "xrtFormDataGet",
+                    "xrtFormDataHas", "xrtFormDataMetadata", "xrtFormDataParse",
+                    "xrtFormDataParseContentType", "xrtFormDataRemove", "xrtFormDataReserve",
+                    "xrtFormDataSetBody", "xrtFormDataSetBytes", "xrtFormDataSetText",
+                    "xrtHttpContentDispositionBuild", "xrtHttpContentDispositionFileNameBuild", "xrtHttpContentDispositionFileNameWrite",
+                    "xrtHttpContentDispositionParam", "xrtHttpContentDispositionParse", "xrtHttpContentDispositionWrite",
+                    "xrtHttpRequestSetFormData", "xrtHttpRequestSetFormDataRandom", "xrtHttpServerRequestFormData",
+                    "xrtMultipartBoundaryFromContentType", "xrtMultipartBoundaryParse", "xrtMultipartBoundaryRandom",
+                    "xrtMultipartBoundaryView", "xrtMultipartCloseWrite", "xrtMultipartContentTypeWrite",
+                    "xrtMultipartFieldWrite", "xrtMultipartFileWrite", "xrtMultipartFormHeadWrite",
+                    "xrtMultipartFormPartValid", "xrtMultipartLimitsInit", "xrtMultipartNext",
+                    "xrtMultipartParse", "xrtMultipartPartEndWrite", "xrtMultipartPartFileNameWrite",
+                    "xrtMultipartPartHeadWrite", "xrtMultipartPartNameWrite", "xrtMultipartPartWrite",
+                    "xrtMultipartReaderDone", "xrtMultipartReaderInit", "xrtMultipartReaderRead",
+                    "xrtMultipartReaderReset", "xrtMultipartValidate", "xrtMultipartValidateCount"}
+    if len(exports) != 576 or not required_api.issubset(exports):
+        raise ValueError("xhttp API surface differs from the selected 576 upstream exports")
     imports = xrt_imports(direct, out, env)
     allowed = set(re.findall(r"^XL6_HOST_XRT_SYMBOL\((\w+)\)$",
                              (ROOT / "src/runtime/xl6_host_xrt_symbols.h").read_text(encoding="utf-8"), re.M))

@@ -1,62 +1,83 @@
 // 运行 xl run examples/learn/extlibs/xhttp-form-data/02_submit_loopback_form.xl
-// 需要 Windows 发行目录中的 xhttp.form_data 1.0.0。本例使用回环地址和自动分配的端口。
-// 预期依次输出 POST /feedback、tea、200 和 saved。把表单值改成 rice，核对接收结果。
+// 需要 xhttp 1.0.0。预期依次输出 POST /feedback、tea、200 和 saved。
+// 使用本机随机回环端口。将表单值改为 rice，再核对接收结果。
+import xhttp
 
-from xhttp.form_data import FormData
-from xhttp.multipart import MultipartBoundary
-
-func sendForm(TcpStream client)
-    auto form = FormData()
-    form.append("choice", "tea")
-    auto encoded = form.encode(MultipartBoundary.parse("feedback-boundary"))
-    auto payload = encoded.body.readAll(1024)
-
-    auto headers = HttpHeaders()
-    headers.add("Host", "localhost")
-    headers.add("Content-Type", encoded.contentType)
-    headers.add("Content-Length", string(payload.len()))
-    auto request = Buffer(Http1.requestHead("POST", "/feedback", headers))
-    assert request.append(payload)
-    assert client.send(request) == NetStatus.ok
+func sendForm(xhttp.Http1Exchange exchange, TcpStream client)
+    while true
+        auto state, offer = exchange.output(c_size(128))
+        if state == xhttp.XHTTP1_OUTPUT_DONE then return end
+        bytes wire = offer ?? b""
+        assert state == xhttp.XHTTP1_OUTPUT_DATA and wire.length > 0
+        assert client.send(wire) == NetStatus.ok
+        exchange.outputConsume(c_size(wire.length))
+    end
 end
 
-func receiveAndReply(TcpStream server)
-    auto transport = Http1TcpTransport(server)
-    auto head = transport.readRequestHead(5000)
-    if head == null then
-        throw RuntimeError "missing request head"
+func receiveForm(TcpStream peer) as xhttp.HttpServerRequest
+    auto exchange = xhttp.Http1ServerExchange.open()
+    try
+        for attempt in range(64)
+            bytes wire = peer.recv(64, 1000)
+            assert wire.length > 0
+            auto status, accepted = exchange.feed(wire)
+            assert accepted == c_size(wire.length)
+            if status == xhttp.XHTTP1_SERVER_FEED_COMPLETE then
+                auto request = exchange.request()
+                if request != null then return request end
+                break
+            end
+            assert status == xhttp.XHTTP1_SERVER_FEED_MORE
+        end
+    finally
+        exchange.close()
     end
-    println(head.method + " " + head.target)
-    assert head.contentLength <= uint64(1024)
-
-    // HTTP 读取器按 Content-Length 收齐正文，表单解析器再按边界读取字段。
-    auto payload = Buffer()
-    transport.readBodyAllInto(payload, 5000)
-    auto form = FormData.parse(payload, head.getText("Content-Type") ?? "")
-    auto choice = form.get("choice")
-    if choice == null then
-        throw RuntimeError "missing choice"
-    end
-    println(choice.text())
-
-    bytes message = b"saved"
-    auto headers = HttpHeaders()
-    headers.add("Content-Length", string(message.length))
-    auto response = Buffer(Http1.responseHead(200, "OK", headers))
-    assert response.append(message)
-    assert server.send(response) == NetStatus.ok
+    throw RuntimeError "incomplete multipart request"
 end
 
-func readReply(TcpStream client)
-    auto transport = Http1TcpTransport(client)
-    auto response = transport.readResponseHead("POST", 5000)
-    if response == null then
-        throw RuntimeError "missing response head"
+func receiveAndReply(TcpStream peer)
+    auto request = receiveForm(peer)
+    println(request.method() + " " + encoding.decodeUtf8(request.target()))
+    // HTTP 读取器收齐正文后，服务端直接按请求的 Content-Type 解析。
+    auto form = request.formData()
+    auto found, length, flags, name, filename, mediaType, body = form.get(b"choice")
+    form.close()
+    if not found or body == null then throw RuntimeError "missing choice" end
+    println(encoding.decodeUtf8(body.copyView() ?? b""))
+    body.close()
+
+    auto reply = xhttp.HttpReply.open()
+    assert reply.setBytes(b"saved", b"text/plain")
+    auto response = xhttp.Http1ServerResponse.open(request, reply)
+    reply.close()
+    request.close()
+    while true
+        auto progress, output = response.output(c_size(64))
+        if progress == xhttp.XHTTP1_SERVER_OUTPUT_DONE then break end
+        bytes wire = output ?? b""
+        assert progress == xhttp.XHTTP1_SERVER_OUTPUT_DATA and wire.length > 0
+        assert peer.send(wire) == NetStatus.ok
+        response.outputConsume(c_size(wire.length))
     end
-    auto body = Buffer()
-    transport.readBodyAllInto(body, 5000)
-    println(response.statusCode)
-    println(body.text())
+    response.close()
+end
+
+func readReply(xhttp.Http1Exchange exchange, TcpStream client)
+    for attempt in range(32)
+        bytes wire = client.recv(64, 1000)
+        assert wire.length > 0
+        auto progress, consumed = exchange.feed(wire)
+        assert consumed == c_size(wire.length)
+        if progress == xhttp.XHTTP1_FEED_DONE then
+            auto response = exchange.takeResponse()
+            println(response.status)
+            println(response.bodyText())
+            response.close()
+            return
+        end
+        assert progress == xhttp.XHTTP1_FEED_MORE
+    end
+    throw RuntimeError "incomplete multipart reply"
 end
 
 func main(...) as int
@@ -64,16 +85,28 @@ func main(...) as int
     engine.start()
     try
         auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
-        auto client = TcpStream(engine, listener.localAddress())
-        auto server = listener.accept(5000)
+        auto address = listener.localAddress()
+        auto client = TcpStream(engine, address)
+        auto peer = listener.accept(5000)
         try
             assert client.wait(TcpWait.open, 5000) == NetStatus.ok
-            sendForm(client)
-            receiveAndReply(server)
-            readReply(client)
+            auto form = xhttp.FormData.open()
+            assert form.appendText("choice", "tea")
+            auto request = xhttp.HttpRequest.open("POST", "http://127.0.0.1:" + string(address.port) + "/feedback")
+            request.setFormDataRandom(form)
+            form.close()
+            auto exchange = xhttp.Http1Exchange.open(request)
+            request.close()
+            try
+                sendForm(exchange, client)
+                receiveAndReply(peer)
+                readReply(exchange, client)
+            finally
+                exchange.close()
+            end
         finally
-            server.close()
-            client.close()
+            peer.abort()
+            client.abort()
             listener.close()
         end
     finally

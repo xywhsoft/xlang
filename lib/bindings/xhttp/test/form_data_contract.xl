@@ -1,0 +1,154 @@
+import xhttp
+
+func collect(xhttp.HttpBody body) as bytes
+    auto output = Buffer()
+    auto reader = body.open()
+    auto chunk = xhttp.HttpBodyChunk.allocate()
+    try
+        while true
+            c_int status = reader.nextInto(c_size(7), chunk)
+            if status == xhttp.XHTTP_BODY_EOF then break end
+            assert status == xhttp.XHTTP_BODY_DATA and output.append(chunk.copy() ?? b"")
+            chunk.release()
+        end
+    finally
+        chunk.close()
+        reader.close()
+    end
+    assert uint64(output.len()) == body.length
+    return output.toBytes()
+end
+
+func requestFrom(bytes contentType, bytes payload) as xhttp.HttpServerRequest
+    auto exchange = xhttp.Http1ServerExchange.open()
+    bytes wire = (b"POST / HTTP/1.1\r\nHost: local\r\nContent-Type: " + contentType +
+        b"\r\nContent-Length: " + encoding.encodeUtf8(string(payload.length)) + b"\r\n\r\n" + payload)
+    auto status, accepted = exchange.feed(wire)
+    assert status == xhttp.XHTTP1_SERVER_FEED_COMPLETE and accepted == c_size(wire.length)
+    auto request = exchange.request()
+    exchange.close()
+    if request != null then return request end
+    throw RuntimeError "completed request missing"
+end
+
+func checkOwnedParts()
+    auto form = xhttp.FormData.open(xhttp.FormData.defaults())
+    assert form.reserve(c_size(4))
+    assert form.appendText("drink", "green")
+    assert form.appendFileBytes(b"drink", b"\x00\xff", b"", b"application/octet-stream")
+    auto incoming = xhttp.HttpBody.copy(b"fresh")
+    assert form.appendBody(b"body", incoming) and form.appendFileBody(b"upload", incoming, b"fresh.bin")
+    incoming.close()
+    assert form.metadataBytes > 0 and form.count == 4 and form.countName("drink") == 2 and form.has("body")
+    auto first, next, length, flags, name, noFilename, noType, text = form.find(b"drink")
+    assert first == xhttp.XHTTP_NEXT_ITEM and next == 1 and length == 5 and flags == xhttp.XFORM_DATA_PART_NONE
+    assert (name ?? b"") == b"drink" and noFilename == null and noType == null
+    auto second, after, size, fileFlags, key, emptyFilename, mediaType, file = form.find(b"drink", next)
+    assert second == xhttp.XHTTP_NEXT_ITEM and after == 2 and size == 2 and key == name
+    assert fileFlags == (xhttp.XFORM_DATA_PART_FILENAME | xhttp.XFORM_DATA_PART_CONTENT_TYPE)
+    assert (emptyFilename ?? b"missing") == b"" and (mediaType ?? b"") == b"application/octet-stream"
+    auto endStatus, endAt, endLength, endFlags, endName, endFile, endType, endBody = form.find(b"drink", after)
+    assert endStatus == xhttp.XHTTP_NEXT_END and endName == null and endBody == null
+    auto absent, unusedSize, unusedFlags, unusedName, unusedFile, unusedType, unusedBody = form.get(b"missing")
+    assert not absent and unusedName == null and unusedBody == null
+    auto found, size3, flags3, key3, name3, type3, saved = form.get(b"upload")
+    assert found and size3 == 5 and (name3 ?? b"") == b"fresh.bin"
+
+    auto clone = form.clone()
+    auto replacement = xhttp.HttpBody.copy(b"replacement")
+    assert form.setBody(b"body", replacement)
+    assert form.setFileBody(b"upload", replacement, b"b.bin")
+    replacement.close()
+    assert form.setFileBytes(b"upload", b"new", b"new.bin")
+    assert form.setBytes(b"body", b"changed") and form.setText("drink", "black")
+    assert form.countName("drink") == 1 and form.remove("drink") == 1 and not form.has("drink")
+    form.clear()
+    assert form.count == 0 and clone.count == 4
+    form.close()
+    clone.close()
+    if text == null or file == null or saved == null then throw RuntimeError "part body missing" end
+    assert (text.copyView() ?? b"") == b"green" and (file.copyView() ?? b"") == b"\x00\xff"
+    assert (saved.copyView() ?? b"") == b"fresh"
+    text.close()
+    file.close()
+    saved.close()
+end
+
+func checkByteNames()
+    auto form = xhttp.FormData.open()
+    assert form.appendText(b"raw-\xff", b"first")
+    assert form.appendText(b"raw-\xff", b"second")
+    assert form.has(b"raw-\xff") and form.countName(b"raw-\xff") == 2
+    assert form.setText(b"raw-\xff", b"replacement")
+    auto found, length, flags, name, filename, mediaType, body = form.get(b"raw-\xff")
+    assert form.countName(b"raw-\xff") == 1 and form.remove(b"raw-\xff") == 1 and not form.has(b"raw-\xff")
+    form.close()
+    if not found or body == null then throw RuntimeError "byte-indexed field missing" end
+    assert (name ?? b"") == b"raw-\xff" and (body.copyView() ?? b"") == b"replacement"
+    body.close()
+end
+
+func checkRequest()
+    auto boundary = xhttp.Multipart.boundary(b"demo-boundary")
+    auto form = xhttp.FormData.open()
+    assert form.appendText("drink", "black tea") and form.appendFileBytes(b"drink", b"\x00\xff", b"")
+    auto manual = form.body(boundary)
+    auto request = xhttp.HttpRequest.open("POST", "http://localhost/form")
+    assert request.addHeader(b"Content-Type", b"text/plain")
+    assert request.addHeader(b"content-type", b"text/html")
+    assert request.addHeader(b"X-Keep", b"kept")
+    assert request.setFormData(form, boundary)
+    bytes fixedType = request.header("Content-Type") ?? b""
+    assert fixedType == b"multipart/form-data; boundary=\"demo-boundary\""
+    assert request.headerCount == 2 and (request.header("X-Keep") ?? b"") == b"kept"
+    auto fixed = request.body()
+
+    auto randomizedBoundary = request.setFormDataRandom(form)
+    bytes randomType = request.header("Content-Type") ?? b""
+    auto actualBoundary = xhttp.Multipart.boundaryFromContentType(randomType)
+    assert xhttp.Multipart.boundaryBytes(actualBoundary) == xhttp.Multipart.boundaryBytes(randomizedBoundary)
+    auto randomBody = request.body()
+    auto storage = Buffer()
+    assert storage.resize(int(xhttp.Multipart.boundaryStorageSize()))
+    auto randomFromForm = form.bodyRandom(storage)
+    auto storedBoundary = xhttp.Multipart.readBoundary(storage)
+    request.close()
+    form.close()
+
+    if fixed == null or randomBody == null then throw RuntimeError "encoded request missing" end
+    bytes wire = collect(fixed)
+    bytes randomWire = collect(randomBody)
+    bytes manualWire = collect(manual)
+    bytes randomFormWire = collect(randomFromForm)
+    assert wire == manualWire
+    fixed.close()
+    randomBody.close()
+    manual.close()
+    randomFromForm.close()
+    auto manualParsed = xhttp.FormData.parse(randomFormWire, storedBoundary)
+    assert manualParsed.countName("drink") == 2
+    manualParsed.close()
+    auto parsed = xhttp.FormData.parseContentType(randomType, randomWire, xhttp.FormData.defaults())
+    assert parsed.countName("drink") == 2
+    parsed.close()
+
+    auto incoming = requestFrom(fixedType, wire)
+    auto diagnostic = Buffer()
+    assert diagnostic.resize(int(xhttp.Multipart.diagnosticSize()))
+    auto received = incoming.formData(xhttp.FormData.defaults(), xhttp.Multipart.defaults(), diagnostic)
+    incoming.close()
+    assert xhttp.Multipart.diagnostic(diagnostic).Code == xhttp.XMULTIPART_ERROR_NONE
+    auto length, flags, name, filename, type, body = received.at(c_size(1))
+    received.close()
+    assert length == 2 and name == b"drink" and (filename ?? b"missing") == b"" and type == null
+    assert (body.copyView() ?? b"") == b"\x00\xff"
+    body.close()
+end
+
+func main(...) as int
+    checkOwnedParts()
+    checkByteNames()
+    checkRequest()
+    println("xhttp form data ownership and client/server round trips passed")
+    return 0
+end

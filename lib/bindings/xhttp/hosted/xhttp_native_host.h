@@ -84,6 +84,67 @@ typedef struct XhttpNativeContract {
     uint32 serverResponseErrorSize, serverBodyModeSize;
     uint32 cookiePairSize, cookiePairNameOffset, cookiePairValueOffset, cookieNextSize;
     uint32 mediaTypeNameOffset, mediaTypeSubtypeOffset;
+    uint32 formConfigSize;
+    uint32 formConfigInitialPartsOffset;
+    uint32 formConfigMaxPartsOffset;
+    uint32 formConfigMaxNameOffset;
+    uint32 formConfigMaxFilenameOffset;
+    uint32 formConfigMaxContentTypeOffset;
+    uint32 formConfigMaxMetadataOffset;
+    uint32 formConfigMaxPartBytesOffset;
+    uint32 formConfigMaxBodyBytesOffset;
+    uint32 formPartSize;
+    uint32 formPartNameOffset;
+    uint32 formPartFilenameOffset;
+    uint32 formPartContentTypeOffset;
+    uint32 formPartBodyOffset;
+    uint32 formPartLengthOffset;
+    uint32 formPartFlagsOffset;
+    uint32 multipartLimitsSize;
+    uint32 multipartLimitsMaxPartsOffset;
+    uint32 multipartLimitsMaxHeadersOffset;
+    uint32 multipartLimitsMaxDelimiterBytesOffset;
+    uint32 multipartLimitsMaxHeaderBytesOffset;
+    uint32 multipartLimitsMaxPartBytesOffset;
+    uint32 multipartLimitsMaxBodyBytesOffset;
+    uint32 multipartErrorSize;
+    uint32 multipartErrorCodeOffset;
+    uint32 multipartErrorOffsetOffset;
+    uint32 multipartBoundarySize;
+    uint32 multipartBoundarySizeOffset;
+    uint32 multipartBoundaryDataOffset;
+    uint32 multipartPartSize;
+    uint32 multipartPartHeadersOffset;
+    uint32 multipartPartBodyOffset;
+    uint32 multipartPartDispositionOffset;
+    uint32 multipartPartContentTypeOffset;
+    uint32 multipartPartTransferEncodingOffset;
+    uint32 multipartPartHeaderCountOffset;
+    uint32 multipartPartFlagsOffset;
+    uint32 multipartReaderSize;
+    uint32 multipartReaderBoundaryOffset;
+    uint32 multipartReaderLimitsOffset;
+    uint32 multipartReaderPartsOffset;
+    uint32 multipartReaderPartBytesOffset;
+    uint32 multipartReaderBodyBytesOffset;
+    uint32 multipartReaderWireBytesOffset;
+    uint32 multipartReaderErrorOffsetOffset;
+    uint32 multipartReaderErrorOffset;
+    uint32 multipartReaderStateOffset;
+    uint32 dispositionSize;
+    uint32 dispositionTypeOffset;
+    uint32 dispositionParametersOffset;
+    uint32 dispositionNameOffset;
+    uint32 dispositionFileNameOffset;
+    uint32 dispositionFileNameExtOffset;
+    uint32 dispositionFlagsOffset;
+    uint32 multipartErrorCodeSize;
+    uint32 multipartReadStatusSize;
+    uint32 multipartPartFlagsSize;
+    uint32 multipartValidateFlagsSize;
+    uint32 dispositionFlagsSize;
+    uint32 formPartFlagsSize;
+    uint32 formErrorCodeSize;
     const char* xrtSha256;
     const char* xhttpSha256;
 } XhttpNativeContract;
@@ -96,7 +157,7 @@ typedef struct XhttpNativeContract {
 #error "The xhttp native artifact requires a qualified target ABI"
 #endif
 
-#define XHTTP_NATIVE_CONTRACT_INIT {sizeof(XhttpNativeContract), 22u, XHTTP_HOST_TARGET, \
+#define XHTTP_NATIVE_CONTRACT_INIT {sizeof(XhttpNativeContract), 23u, XHTTP_HOST_TARGET, \
     sizeof(xstrview), offsetof(xstrview, Size), sizeof(xhttpfield), offsetof(xhttpfield, Value), \
     sizeof(xurl), offsetof(xurl, Path), sizeof(xquerypair), sizeof(xqueryparamsconfig), sizeof(xformfield), \
     sizeof(xhttpheadersconfig), offsetof(xhttpheadersconfig, MaxBytes), sizeof(xhttplanguagecursor), \
@@ -191,6 +252,67 @@ typedef struct XhttpNativeContract {
     sizeof(xhttp1serverresponseerror), sizeof(xhttp1bodymode), \
     sizeof(xcookiepair), offsetof(xcookiepair, Name), offsetof(xcookiepair, Value), sizeof(xcookienext), \
     offsetof(xmediatype, Type), offsetof(xmediatype, Subtype), \
+    sizeof(xformdataconfig), \
+    offsetof(xformdataconfig, InitialParts), \
+    offsetof(xformdataconfig, MaxParts), \
+    offsetof(xformdataconfig, MaxName), \
+    offsetof(xformdataconfig, MaxFilename), \
+    offsetof(xformdataconfig, MaxContentType), \
+    offsetof(xformdataconfig, MaxMetadata), \
+    offsetof(xformdataconfig, MaxPartBytes), \
+    offsetof(xformdataconfig, MaxBodyBytes), \
+    sizeof(xformdatapart), \
+    offsetof(xformdatapart, Name), \
+    offsetof(xformdatapart, Filename), \
+    offsetof(xformdatapart, ContentType), \
+    offsetof(xformdatapart, Body), \
+    offsetof(xformdatapart, Length), \
+    offsetof(xformdatapart, Flags), \
+    sizeof(xmultipartlimits), \
+    offsetof(xmultipartlimits, MaxParts), \
+    offsetof(xmultipartlimits, MaxHeaders), \
+    offsetof(xmultipartlimits, MaxDelimiterBytes), \
+    offsetof(xmultipartlimits, MaxHeaderBytes), \
+    offsetof(xmultipartlimits, MaxPartBytes), \
+    offsetof(xmultipartlimits, MaxBodyBytes), \
+    sizeof(xmultiparterrorinfo), \
+    offsetof(xmultiparterrorinfo, Code), \
+    offsetof(xmultiparterrorinfo, Offset), \
+    sizeof(xmultipartboundary), \
+    offsetof(xmultipartboundary, Size), \
+    offsetof(xmultipartboundary, Data), \
+    sizeof(xmultipartpart), \
+    offsetof(xmultipartpart, Headers), \
+    offsetof(xmultipartpart, Body), \
+    offsetof(xmultipartpart, Disposition), \
+    offsetof(xmultipartpart, ContentType), \
+    offsetof(xmultipartpart, TransferEncoding), \
+    offsetof(xmultipartpart, HeaderCount), \
+    offsetof(xmultipartpart, Flags), \
+    sizeof(xmultipartreader), \
+    offsetof(xmultipartreader, Boundary), \
+    offsetof(xmultipartreader, Limits), \
+    offsetof(xmultipartreader, Parts), \
+    offsetof(xmultipartreader, PartBytes), \
+    offsetof(xmultipartreader, BodyBytes), \
+    offsetof(xmultipartreader, WireBytes), \
+    offsetof(xmultipartreader, ErrorOffset), \
+    offsetof(xmultipartreader, Error), \
+    offsetof(xmultipartreader, State), \
+    sizeof(xcontentdisposition), \
+    offsetof(xcontentdisposition, Type), \
+    offsetof(xcontentdisposition, Parameters), \
+    offsetof(xcontentdisposition, Name), \
+    offsetof(xcontentdisposition, FileName), \
+    offsetof(xcontentdisposition, FileNameExt), \
+    offsetof(xcontentdisposition, Flags), \
+    sizeof(xmultiparterror), \
+    sizeof(xmultipartreadstatus), \
+    sizeof(xmultipartpartflags), \
+    sizeof(xmultipartvalidateflags), \
+    sizeof(xcontentdispositionflags), \
+    sizeof(xformdatapartflags), \
+    sizeof(xformdataerror), \
     XHTTP_HOST_XRT_SHA256, XHTTP_HOST_XHTTP_SHA256}
 
 enum {

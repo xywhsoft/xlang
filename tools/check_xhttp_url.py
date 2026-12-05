@@ -19,6 +19,32 @@ CHUNKED_EXAMPLE_OUTPUT = (
 )
 
 
+def verify_multipart_constants(native, package):
+    native_values = {}
+    for name in ("xcontentdispositionflags", "xmultipartpartflags", "xmultipartvalidateflags",
+                 "xmultiparterror", "xmultipartreadstatus", "xformdatapartflags", "xformdataerror"):
+        match = re.search(rf"typedef enum {name} \{{([^}}]+)\}}", native)
+        if match is None:
+            raise ValueError(f"missing xhttp enum {name}")
+        value = -1
+        for entry in match.group(1).split(","):
+            constant, assigned, literal = entry.strip().partition("=")
+            value = int(literal.strip().removeprefix("UINT32_C(").removesuffix(")"), 0) if assigned else value + 1
+            native_values[constant.strip()] = value
+    boundary = re.search(r"^#define XMULTIPART_BOUNDARY_MAX (\d+)u$", native, re.M)
+    if boundary is None:
+        raise ValueError("missing native multipart boundary limit")
+    native_values["XMULTIPART_BOUNDARY_MAX"] = int(boundary.group(1))
+    declarations = {}
+    for name in ("multipart", "form_data"):
+        source = (package / f"src/{name}.xl").read_text(encoding="utf-8")
+        declarations.update({constant: int(value) for constant, value in re.findall(
+            r"^export const c_\w+ (X\w+) = (?:c_size\()?(-?\d+)\)?$", source, re.M)})
+    if declarations != native_values:
+        raise ValueError("multipart and FormData constants differ from the native declarations")
+    return len(native_values)
+
+
 def verify(xl, out, default_package, timeout=120):
     baseline = json.loads((ROOT / "dev/extlibs/xrt-integration/upstream.json").read_bytes())
     product = baseline["products"]["xhttp"]
@@ -57,6 +83,7 @@ def verify(xl, out, default_package, timeout=120):
     if len(param_constants) != 6 or {name: int(value, 0) for name, value in param_constants.items()} != {
             name: int(value) for name, value in param_declarations.items()}:
         raise ValueError("the HTTP parameter flags and read status differ from the resident XRT declarations")
+    multipart_constants = verify_multipart_constants(native, package)
 
     out.mkdir(parents=True, exist_ok=False)
     base_env = dict(os.environ)
@@ -69,7 +96,7 @@ def verify(xl, out, default_package, timeout=120):
         "version": run_command([xl, "--version"], out, base_env),
         "toolchainSha256": {path.name: sha256(path) for path in [xl, *(xl.parent / name for name in runtime_names)]},
         "hostDeclarationSha256": sha256(host_header),
-        "checkedConstants": len(constants) + len(query_constants) + len(form_constants) + len(param_constants),
+        "checkedConstants": len(constants) + len(query_constants) + len(form_constants) + len(param_constants) + multipart_constants,
         "defaultPackage": str(package) if default_package else None,
         "cases": {},
     }
@@ -125,6 +152,9 @@ def verify(xl, out, default_package, timeout=120):
         "server_auth_failures": "xhttp server authentication sizing, rollback and errors passed",
         "server_fields_contract": "xhttp server request fields, forms and lifetimes passed",
         "server_fields_failures": "xhttp server request fields offsets, errors and allocation rollback passed",
+        "multipart_contract": "xhttp multipart writers, offsets, streaming and disposition passed",
+        "form_data_contract": "xhttp form data ownership and client/server round trips passed",
+        "multipart_failures": "xhttp multipart diagnostics, short buffers and allocation rollback passed",
     }
     for name, expected in cases.items():
         source = PACKAGE / "test" / f"{name}.xl"
@@ -206,6 +236,9 @@ def verify(xl, out, default_package, timeout=120):
         "read_server_query_params.xl": "tag tea coffee",
         "read_server_cookies.xl": "theme dark\nmode compact",
         "handle_server_form_over_loopback.xl": "form 200 black tea",
+        "parse_multipart_form.xl": "2\ntea\ncoffee",
+        "read_multipart_stream.xl": "drink\ntea",
+        "write_multipart_request.xl": "/readings\nmultipart/form-data true",
     }
     evidence["standaloneExamples"] = {}
     for name, expected in new_examples.items():

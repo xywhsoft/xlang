@@ -59,6 +59,8 @@ export extern "xhttprequest*" class HttpRequest @header("xlang_xhttp_request.h")
     extern "xrtHttpRequestSetBody" @no_raise func setBody(HttpBody? body=null) as bool
     extern "xl6XhttpRequestRetainBody" @no_raise @c_const(0) @c_result("owned_view") @factory(1,0,_dropHttpBody) func body() as HttpBody?
     extern "xl6XhttpRequestSetBytes" @no_raise @c_bytes_view(0) @c_bytes_view(1) func setBytes(bytes data, bytes contentType=b"") as bool
+    extern "xrtHttpRequestSetFormData" @no_raise @c_const(1) @c_ref(1) func setFormData(FormData form, MultipartBoundary boundary) as bool
+    extern "xl6XhttpRequestSetFormDataRandom" @no_raise @c_const(1) @c_output(2,1) func setFormDataRandom(FormData form) as MultipartBoundary
     extern "xrtHttpRequestSetForm" @no_raise @c_const(1) func setForm(QueryParams parameters) as bool
 
     extern "xrtHttp1RequestAcceptTrailers" @no_raise func acceptTrailers() as bool

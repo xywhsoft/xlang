@@ -6780,13 +6780,14 @@
       },
       {
         "path": "extlibs/xhttp-form-data/03_preserve_a_binary_file_part.xl",
-        "title": "往返 multipart 后保留文件名、类型与字节",
+        "title": "读取 multipart 文件名、类型与字节",
         "stdout": "reading.bin\napplication/octet-stream\n410042\n",
         "platforms": [
-          "win_x64"
+          "win_x64",
+          "linux_x64"
         ],
         "extension": {
-          "name": "xhttp.form_data",
+          "name": "xhttp",
           "version": "1.0.0",
           "abiVersion": "1"
         }
@@ -20304,11 +20305,12 @@
       "title": "编码与读回两个同名字段",
       "stdout": "2\ntea\nrice\n",
       "extension": {
-        "name": "xhttp.form_data",
+        "name": "xhttp",
         "version": "1.0.0"
       },
       "platforms": [
-        "win_x64"
+        "win_x64",
+        "linux_x64"
       ]
     },
     {
@@ -20316,11 +20318,12 @@
       "title": "通过本机 TCP 发送表单并读取应答",
       "stdout": "POST /feedback\ntea\n200\nsaved\n",
       "extension": {
-        "name": "xhttp.form_data",
+        "name": "xhttp",
         "version": "1.0.0"
       },
       "platforms": [
-        "win_x64"
+        "win_x64",
+        "linux_x64"
       ]
     },
     {
@@ -20328,11 +20331,12 @@
       "title": "读出由分隔符包围的一个表单部分",
       "stdout": "drink\ntea\ntrue\n",
       "extension": {
-        "name": "xhttp.multipart",
+        "name": "xhttp",
         "version": "1.0.0"
       },
       "platforms": [
-        "win_x64"
+        "win_x64",
+        "linux_x64"
       ]
     },
     {

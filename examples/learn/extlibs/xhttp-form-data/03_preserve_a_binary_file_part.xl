@@ -1,25 +1,22 @@
-// xl run examples/learn/extlibs/xhttp-form-data/03_preserve_a_binary_file_part.xl
-// 需要 Windows 发行目录的 xhttp.form_data 1.0.0。
-// 预期输出 reading.bin；application/octet-stream；410042。
-// 试着把文件部分的最后一个字节从 42 改为 43。
-
-from xhttp.form_data import FormData
-from xhttp.multipart import MultipartBoundary
+// 运行 xl run examples/learn/extlibs/xhttp-form-data/03_preserve_a_binary_file_part.xl
+// 需要 xhttp 1.0.0。预期依次输出 reading.bin、application/octet-stream 和 410042。
+// 试着将文件部分的最后一个字节从 42 改为 43。
+import xhttp
 
 func main(...) as int
-    auto form = FormData()
-    form.append("label", "sensor")
-    form.append("upload", Buffer.fromHex("410042"), "reading.bin", "application/octet-stream")
-    auto wire = form.encode(MultipartBoundary.parse("lesson-files"))
-    auto received = FormData.parse(wire.body.readAll(1024), wire.contentType)
-    // 用字段名定位文件，再分别读元数据和原始字节。
-    auto item = received.get("upload")
-    if item == null then
-        throw RuntimeError "missing upload part"
-    end
-    assert item.hasFilename
-    println(item.filename ?? "")
-    println(item.contentType ?? "")
-    println(item.bytes(16).hex())
+    bytes contentType = b"multipart/form-data; boundary=readings"
+    bytes wire = (b"--readings\r\nContent-Disposition: form-data; name=label\r\n\r\nsensor\r\n" +
+        b"--readings\r\nContent-Disposition: form-data; name=upload; filename=\"reading.bin\"\r\n" +
+        b"Content-Type: application/octet-stream\r\n\r\nA\x00B\r\n--readings--\r\n")
+    auto received = xhttp.FormData.parseContentType(contentType, wire)
+    auto found, length, flags, name, filename, mediaType, body = received.get(b"upload")
+    received.close()
+
+    // 正文拥有自己的引用，关闭表单后仍可读取。
+    if not found or body == null then throw RuntimeError "missing upload part" end
+    println(encoding.decodeUtf8(filename ?? b""))
+    println(encoding.decodeUtf8(mediaType ?? b""))
+    println(Buffer(body.copyView() ?? b"").hex())
+    body.close()
     return 0
 end

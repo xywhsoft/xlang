@@ -1,21 +1,38 @@
 // 运行 xl run examples/learn/extlibs/xhttp-form-data/01_round_trip_repeated_fields.xl
-// 需要 Windows 发行目录中的 xhttp.form_data 1.0.0。预期依次输出 2、tea 和 rice。
-// 把第二个字段的名称设为 note，观察原字段的计数变化。
-
-from xhttp.form_data import FormData
-from xhttp.multipart import MultipartBoundary
+// 需要 xhttp 1.0.0。预期依次输出 2、tea 和 rice。
+// 将第二个字段名改为 note，观察 choice 的计数和读回结果。
+import xhttp
 
 func main(...) as int
-    auto form = FormData()
-    form.append("choice", "tea")
-    form.append("choice", "rice")
-    auto encoded = form.encode(MultipartBoundary.parse("choices-boundary"))
-    auto parsed = FormData.parse(encoded.body.readAll(1024), encoded.contentType)
+    auto boundary = xhttp.Multipart.boundary(b"choices")
+    auto original = xhttp.FormData.open()
+    assert original.appendText("choice", "tea")
+    assert original.appendText("choice", "rice")
+    auto encoded = original.body(boundary)
+    original.close()
 
-    // 表单允许同名字段，按接收顺序读取所有字段。
-    println(parsed.count("choice"))
-    for part in parsed
-        println(part.text())
+    // multipart 正文可以逐块读取，读回的字段保留发送顺序。
+    auto reader = encoded.open()
+    auto chunk = xhttp.HttpBodyChunk.allocate()
+    auto wire = Buffer()
+    while reader.nextInto(c_size(128), chunk) == xhttp.XHTTP_BODY_DATA
+        assert wire.append(chunk.copy() ?? b"")
+        chunk.release()
     end
+    chunk.close()
+    reader.close()
+    encoded.close()
+    auto received = xhttp.FormData.parse(wire.toBytes(), boundary)
+    println(received.countName("choice"))
+    c_size index = 0
+    while true
+        auto status, next, length, flags, name, filename, mediaType, body = received.find(b"choice", index)
+        if status == xhttp.XHTTP_NEXT_END then break end
+        if body == null then throw RuntimeError "missing form part body" end
+        println(encoding.decodeUtf8(body.copyView() ?? b""))
+        body.close()
+        index = next
+    end
+    received.close()
     return 0
 end

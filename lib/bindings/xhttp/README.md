@@ -389,9 +389,29 @@ xl run lib/bindings/xhttp/examples/handle_server_form_over_loopback.xl
 
 示例分别读取同名查询参数、枚举两个 Cookie，以及从真实回环连接读取表单并回送解码值。 [服务端请求字段候选回执](../../../dev/release-materials/provenance/xrt-xhttp-server-fields-candidate-20261206.json)
 
+## Multipart 与文件表单
+
+完整的表单正文可以交给 `FormData.parseContentType(contentType, body)`，已取得边界时可用 `FormData.parse(body, boundary)`。服务端使用 `request.formData()` 解析已收齐的请求正文，可分别传入 `FormDataConfig` 与 `MultipartLimits` 限制元数据和线缆解析。容器按插入顺序保留同名字段，使用 `bytes` 可以按原始字节匹配字段名。`at`、`get` 和 `find` 返回独立的元数据字节，并为 Part 正文保留单独的 `HttpBody` 引用。调用方可在关闭表单后继续读取该正文。文件名缺失返回 `null`，显式空文件名返回空字节。
+
+`HttpRequest.setFormDataRandom(form)` 生成安全随机边界并原子更新请求的 Content-Type 与正文。需要可重复的线缆数据时，用 `Multipart.boundary(bytes)` 解析显式边界，传给 `request.setFormData(form, boundary)` 或 `form.body(boundary)`。编码结果持有需要的正文引用，可以通过 `HttpBodyReader` 分块发送。
+
+`Multipart.next`、`Multipart.parse` 与 `MultipartReader.read` 提供逐项、整包和逐块三种解析方式。前两者发布相对整包正文的偏移，流式读取发布相对本次输入的偏移。收到 `XMULTIPART_READ_MORE` 时保留尚未消费的字节，和下一块一起提交。流式错误可从 `reader.diagnostic()` 读取代码及全局字节偏移，整包和服务端解析可传入长度至少为 `Multipart.diagnosticSize()` 的诊断缓冲区。`MultipartParts` 持有原始字节一次，`read(slice)` 只为指定片段生成独立副本。
+
+`Multipart` 和 `ContentDisposition` 的 `*Into` 写入方法返回 `(status, size)`。省略输出时测量所需字节数。提供足够空间时，状态 `1` 表示写入成功。`0` 表示空间不足，返回所需长度并保留原缓冲区内容。其他失败保留原生错误。解析 `Content-Disposition` 可选择读取原始参数，或使用 `buildFileName` 处理 `filename*` 的优先级和解码。
+
+```powershell
+xl run lib/bindings/xhttp/examples/parse_multipart_form.xl
+xl run lib/bindings/xhttp/examples/read_multipart_stream.xl
+xl run lib/bindings/xhttp/examples/write_multipart_request.xl
+```
+
+旧 `xhttp.form_data` 和 `xhttp.multipart` 的四个教学入口已切到 `import xhttp`。现有 `xhttp.client` 发行包仍导入两个旧包，退役需等客户端调用方迁移并通过发布验收。 [教学索引](../../../examples/learn/extlibs/xhttp/README.md#表单与本机交换)
+
+候选回执记录 Windows 与 Linux 的原生 ABI、装包还原、独立 AOT 和配对 C 基准。基准覆盖整包解析与释放、Part 描述读取、表单正文构造，以及在复用缓冲区写入字段。 [Multipart 候选回执](../../../dev/release-materials/provenance/xrt-xhttp-multipart-candidate-20261206.json) · [xlang 工作负载](bench/multipart_workload.xl) · [手写 C 对照](bench/multipart_reference.c)
+
 ## 本机候选与成本
 
-`tools/stage_xhttp_native.py` 使用匹配 SDK 生成静态归档与动态库。Windows 和 Linux 的候选均公开 519 个所选原生函数。动态库另外公开一个绑定入口，经匹配的 ABI 见证使用宿主 XRT 的分配器、错误槽、并发、HTTP、Base64 和压缩原语。静态归档直接使用宿主符号。动态调用经过宿主 XRT 函数指针分发，SDK 内联辅助函数中的十二个可执行宿主调用使用本地转发函数。
+`tools/stage_xhttp_native.py` 使用匹配 SDK 生成静态归档与动态库。Windows 和 Linux 的候选均公开 576 个所选原生函数。动态库另外公开一个绑定入口，经匹配的 ABI 见证使用宿主 XRT 的分配器、错误槽、并发、HTTP、Base64、压缩、Unicode 和安全随机原语。静态归档直接使用宿主符号。动态调用经过宿主 XRT 函数指针分发，部分 SDK 内联辅助函数中的宿主调用使用本地转发函数。
 
 Windows 静态归档通过包内的格式化入口使用最终编译器的 C99 `vsnprintf`。独立 AOT 已验证默认端口和大于 32 位的 `Content-Length`。
 

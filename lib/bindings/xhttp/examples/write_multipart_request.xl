@@ -1,0 +1,22 @@
+// xl run lib/bindings/xhttp/examples/write_multipart_request.xl
+// 用随机分隔符设置请求正文，保留上传文件的原始字节和媒体类型。
+import xhttp
+
+func main(...) as int
+    auto form = xhttp.FormData.open()
+    assert form.appendText("label", "sensor")
+    assert form.appendFileBytes(b"upload", b"A\x00B", b"reading.bin", b"application/octet-stream")
+    auto request = xhttp.HttpRequest.open("POST", "http://localhost/readings")
+    auto boundary = request.setFormDataRandom(form)
+    form.close()
+    auto mediaType = request.header("Content-Type") ?? b""
+    auto headerBoundary = xhttp.Multipart.boundaryFromContentType(mediaType)
+    assert xhttp.Multipart.boundaryBytes(headerBoundary) == xhttp.Multipart.boundaryBytes(boundary)
+    auto body = request.body()
+    if body == null then throw RuntimeError "multipart request body missing" end
+    println(request.target())
+    println("multipart/form-data", body.replayable)
+    body.close()
+    request.close()
+    return 0
+end

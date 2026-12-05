@@ -1,0 +1,154 @@
+import xhttp
+
+extern "XhttpMultipartMeasurement" struct Measurement @header("multipart_reference.h")
+    c_double Seconds
+    uint64 Allocations
+    uint64 Reallocations
+    uint64 Checksum
+end
+
+extern "xmemdebugsnapshot" struct Heap @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heap() as Heap
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+extern "xhttpBenchFormParse" @header("multipart_reference.h") @no_raise @c_bytes_view(0) @c_ref(1) @c_output(3,1) func cFormParse(bytes input, xhttp.MultipartBoundary boundary, uint64 iterations) as Measurement
+extern "xhttpBenchMultipartBatch" @header("multipart_reference.h") @no_raise @c_const(0) @c_ref(1) @c_output(3,1) func cBatch(var input, xhttp.MultipartBoundary boundary, uint64 iterations) as Measurement
+extern "xhttpBenchFormBody" @header("multipart_reference.h") @no_raise @c_const(0) @c_ref(1) @c_output(3,1) func cFormBody(xhttp.FormData form, xhttp.MultipartBoundary boundary, uint64 iterations) as Measurement
+extern "xhttpBenchMultipartField" @header("multipart_reference.h") @no_raise @c_ref(0) @c_span(1,"void*","size_t") @c_output(4,1) func cField(xhttp.MultipartBoundary boundary, Buffer output, uint64 iterations) as Measurement
+
+func formLoop(bytes input, xhttp.MultipartBoundary boundary, int iterations) as uint64
+    uint64 checksum = 0
+    for iteration in range(iterations)
+        auto form = xhttp.FormData.parse(input, boundary)
+        checksum += uint64(form.count) + uint64(form.metadataBytes)
+        form.close()
+    end
+    return checksum
+end
+
+func batchLoop(bytes input, xhttp.MultipartBoundary boundary, int iterations) as uint64
+    uint64 checksum = 0
+    for iteration in range(iterations)
+        auto parts = xhttp.Multipart.parse(input, boundary)
+        auto part = parts.at(c_size(1))
+        checksum += uint64(parts.count) + uint64(part.Body.Length) + uint64(part.HeaderCount) + uint64(part.Body.Offset)
+        parts.close()
+    end
+    return checksum
+end
+
+func bodyLoop(xhttp.FormData form, xhttp.MultipartBoundary boundary, int iterations) as uint64
+    uint64 checksum = 0
+    for iteration in range(iterations)
+        auto body = form.body(boundary)
+        checksum += body.length
+        body.close()
+    end
+    return checksum
+end
+
+func fieldLoop(xhttp.MultipartBoundary boundary, Buffer output, int iterations) as uint64
+    uint64 checksum = 0
+    for iteration in range(iterations)
+        auto status, written = xhttp.Multipart.fieldInto(boundary, b"drink", b"black tea", output)
+        assert status == 1
+        checksum += uint64(written)
+    end
+    return checksum
+end
+
+func record(string phase, Measurement reference, c_double elapsed, Heap before, Heap after, uint64 checksum)
+    assert before.Enabled and after.Enabled and reference.Checksum == checksum
+    println(phase, "C", reference.Seconds, reference.Allocations, reference.Reallocations, checksum)
+    println(phase, "xlang", elapsed, after.AllocCount - before.AllocCount, after.ReallocCount - before.ReallocCount, checksum)
+end
+
+func firstForm(string mode, bytes input, xhttp.MultipartBoundary boundary)
+    if mode == "cold-c" then
+        auto native = cFormParse(input, boundary, uint64(1))
+        println("C", native.Seconds, native.Allocations, native.Reallocations, native.Checksum)
+        return
+    end
+    assert mode == "cold-xlang"
+    auto before = heap()
+    c_double start = now()
+    uint64 checksum = formLoop(input, boundary, 1)
+    c_double elapsed = now() - start
+    auto after = heap()
+    assert before.Enabled and after.Enabled
+    println("xlang", elapsed, after.AllocCount - before.AllocCount, after.ReallocCount - before.ReallocCount, checksum)
+end
+
+func compare(bytes input, xhttp.MultipartBoundary boundary, xhttp.FormData form, Buffer output, int iterations)
+    auto reference = cFormParse(input, boundary, uint64(iterations))
+    auto before = heap()
+    c_double start = now()
+    uint64 checksum = formLoop(input, boundary, iterations)
+    c_double elapsed = now() - start
+    auto after = heap()
+    record("form-parse-lifetime", reference, elapsed, before, after, checksum)
+
+    reference = cBatch(input, boundary, uint64(iterations))
+    before = heap()
+    start = now()
+    checksum = batchLoop(input, boundary, iterations)
+    elapsed = now() - start
+    after = heap()
+    record("multipart-batch-lifetime", reference, elapsed, before, after, checksum)
+
+    reference = cFormBody(form, boundary, uint64(iterations))
+    before = heap()
+    start = now()
+    checksum = bodyLoop(form, boundary, iterations)
+    elapsed = now() - start
+    after = heap()
+    record("form-body-build", reference, elapsed, before, after, checksum)
+
+    reference = cField(boundary, output, uint64(iterations))
+    before = heap()
+    start = now()
+    checksum = fieldLoop(boundary, output, iterations)
+    elapsed = now() - start
+    after = heap()
+    record("multipart-field-into", reference, elapsed, before, after, checksum)
+end
+
+func main(...) as int
+    bytes input = (b"--menu\r\nContent-Disposition: form-data; name=drink\r\n\r\nblack tea\r\n" +
+        b"--menu\r\nContent-Disposition: form-data; name=file; filename=reading.bin\r\n" +
+        b"Content-Type: application/octet-stream\r\n\r\nA\x00B\r\n--menu--\r\n")
+    auto boundary = xhttp.Multipart.boundary(b"menu")
+    array args = os.args()
+    if args.length == 2 then
+        firstForm(string(args[1]), input, boundary)
+        return 0
+    end
+    auto form = xhttp.FormData.parse(input, boundary)
+    auto output = Buffer()
+    assert output.resize(256)
+    for sample in range(5)
+        compare(input, boundary, form, output, 20000)
+    end
+    form.close()
+    return 0
+end

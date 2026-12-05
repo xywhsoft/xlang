@@ -1,0 +1,18 @@
+// xl run lib/bindings/xhttp/examples/parse_multipart_form.xl
+// 从 Content-Type 找到分隔符，按出现顺序读出两个同名字段。
+import xhttp
+
+func main(...) as int
+    bytes mediaType = b"multipart/form-data; boundary=order"
+    bytes payload = (b"--order\r\nContent-Disposition: form-data; name=drink\r\n\r\ntea\r\n" +
+        b"--order\r\nContent-Disposition: form-data; name=drink\r\n\r\ncoffee\r\n--order--\r\n")
+    auto form = xhttp.FormData.parseContentType(mediaType, payload)
+    println(form.countName("drink"))
+    for index in range(int(form.count))
+        auto length, flags, name, filename, contentType, body = form.at(c_size(index))
+        println(encoding.decodeUtf8(body.copyView() ?? b""))
+        body.close()
+    end
+    form.close()
+    return 0
+end

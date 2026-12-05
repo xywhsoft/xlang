@@ -1,0 +1,171 @@
+import xhttp
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func checkShortWrites(xhttp.MultipartBoundary boundary)
+    auto output = Buffer()
+    assert output.append(b"!#")
+    auto measured, needed = xhttp.Multipart.fieldInto(boundary, b"drink", b"tea")
+    auto written, required = xhttp.Multipart.fieldInto(boundary, b"drink", b"tea", output)
+    assert measured == 1 and written == 0 and required == needed and output.toBytes() == b"!#"
+    auto closing, closeSize = xhttp.Multipart.closeInto(boundary, output)
+    assert closing == 0 and closeSize == 10 and output.toBytes() == b"!#"
+    bytes disposition = b"attachment; filename=\"file.txt\""
+    auto parsed = xhttp.ContentDisposition.parse(disposition)
+    auto textStatus, textSize = xhttp.ContentDisposition.fileNameInto(disposition, parsed, output)
+    assert textStatus == 0 and textSize == 8 and output.toBytes() == b"!#"
+    bool invalid = false
+    try
+        xhttp.Multipart.fieldInto(boundary, b"bad\r\nname", b"tea", output)
+    catch failure
+        invalid = true
+    end
+    assert invalid and output.toBytes() == b"!#"
+end
+
+func checkFraming(xhttp.MultipartBoundary boundary, bytes wire)
+    bytes malformed = b"--demo\r\nContent-Disposition: form-data; name=drink\r\n\r\ntea\r\n"
+    auto diagnostic = Buffer()
+    assert diagnostic.resize(int(xhttp.Multipart.diagnosticSize()))
+    bool rejected = false
+    try
+        xhttp.FormData.parse(malformed, boundary, diagnostic)
+    catch failure
+        rejected = failure.domain == "form.data" and failure.code == xhttp.XFORM_DATA_ERROR_MULTIPART
+    end
+    auto failureInfo = xhttp.Multipart.diagnostic(diagnostic)
+    assert rejected and failureInfo.Code == xhttp.XMULTIPART_ERROR_TRUNCATED
+    assert failureInfo.Offset == c_size(malformed.length)
+
+    auto limits = xhttp.Multipart.defaults()
+    limits.MaxPartBytes = c_size(2)
+    bool tooLarge = false
+    try
+        xhttp.Multipart.validateCount(wire, boundary, limits, 0, diagnostic)
+    catch failure
+        tooLarge = failure.kind == "RangeError"
+    end
+    assert tooLarge and xhttp.Multipart.diagnostic(diagnostic).Code == xhttp.XMULTIPART_ERROR_PART_BYTES_LIMIT
+    auto tiny = Buffer()
+    assert tiny.append(b"!")
+    bool short = false
+    try
+        xhttp.Multipart.parse(wire, boundary, tiny)
+    catch failure
+        short = failure.kind == "RangeError"
+    end
+    assert short and tiny.toBytes() == b"!"
+
+    bool duplicate = false
+    try
+        xhttp.Multipart.next(b"--demo\r\nContent-Disposition: form-data; name=drink\r\nContent-Disposition: form-data; name=again\r\n\r\ntea\r\n--demo--\r\n", boundary, 0, diagnostic)
+    catch failure
+        duplicate = true
+    end
+    assert duplicate and xhttp.Multipart.diagnostic(diagnostic).Code == xhttp.XMULTIPART_ERROR_DUPLICATE_HEADER
+
+    auto reader = xhttp.MultipartReader.open(boundary)
+    auto status, consumed, part, data = reader.read(malformed, true)
+    assert status == xhttp.XMULTIPART_READ_PART and consumed == c_size(malformed.length - 5)
+    auto truncated, taken, noPart, noData = reader.read(b"tea\r\n", true)
+    assert truncated == xhttp.XMULTIPART_READ_ERROR and taken == 0 and not noData.Present
+    auto first = reader.diagnostic()
+    auto repeated, skipped, unused, empty = reader.read(b"new bytes", true)
+    auto again = reader.diagnostic()
+    assert repeated == truncated and skipped == 0 and again.Code == first.Code and again.Offset == first.Offset
+    assert first.Code == xhttp.XMULTIPART_ERROR_TRUNCATED and first.Offset == consumed
+    reader.reset()
+    auto resumed, n, metadata, nothing = reader.read(wire, true)
+    assert resumed == xhttp.XMULTIPART_READ_PART and n == consumed
+    reader.close()
+end
+
+func checkAllocation(xhttp.MultipartBoundary boundary, bytes wire, int operation)
+    for budget in range(64)
+        bool threw = false
+        bool injected = false
+        assert failAfter(uint64(budget))
+        try
+            if operation == 0 then
+                auto parts = xhttp.Multipart.parse(wire, boundary)
+                assert parts.count == 1
+                parts.close()
+            elseif operation == 1 then
+                auto form = xhttp.FormData.parse(wire, boundary)
+                assert form.count == 1
+                form.close()
+            else
+                auto reader = xhttp.MultipartReader.open(boundary)
+                assert reader.parts == 0
+                reader.close()
+            end
+        catch failure
+            threw = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert threw == injected
+        if not injected then
+            assert budget > 0
+            return
+        end
+        assert xhttp.Multipart.validateCount(wire, boundary) == 1
+    end
+    throw RuntimeError "multipart allocation sweep did not reach success"
+end
+
+func checkRequestRollback(xhttp.MultipartBoundary boundary)
+    auto form = xhttp.FormData.open()
+    assert form.appendText("drink", "new") and form.appendFileBytes(b"file", b"x", b"file.txt")
+    auto request = xhttp.HttpRequest.open("POST", "http://localhost/form")
+    auto original = xhttp.HttpBody.copy(b"original")
+    assert request.setBody(original) and request.setHeader(b"Content-Type", b"text/plain")
+    original.close()
+    bool complete = false
+    int rolledBack = 0
+    for budget in range(64)
+        bool threw = false
+        bool injected = false
+        assert failAfter(uint64(budget))
+        try
+            assert request.setFormData(form, boundary)
+        catch failure
+            threw = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert threw == injected
+        if not injected then
+            complete = true
+            break
+        end
+        assert (request.header("Content-Type") ?? b"") == b"text/plain"
+        auto saved = request.body()
+        if saved == null then throw RuntimeError "request lost its previous body" end
+        assert (saved.copyView() ?? b"") == b"original"
+        saved.close()
+        assert form.count == 2
+        rolledBack += 1
+    end
+    assert complete and rolledBack > 0
+    assert (request.header("Content-Type") ?? b"") == b"multipart/form-data; boundary=\"demo\""
+    request.close()
+    form.close()
+end
+
+func main(...) as int
+    auto boundary = xhttp.Multipart.boundary(b"demo")
+    bytes wire = b"--demo\r\nContent-Disposition: form-data; name=drink\r\n\r\ntea\r\n--demo--\r\n"
+    checkShortWrites(boundary)
+    checkFraming(boundary, wire)
+    for operation in range(3)
+        checkAllocation(boundary, wire, operation)
+    end
+    checkRequestRollback(boundary)
+    println("xhttp multipart diagnostics, short buffers and allocation rollback passed")
+    return 0
+end
