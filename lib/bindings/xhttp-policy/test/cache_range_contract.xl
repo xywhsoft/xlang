@@ -1,0 +1,137 @@
+import xhttp
+import "xhttp-policy" as policy
+
+func byteRange(uint64 first, uint64 last) as xhttp.ByteRange
+    auto state, offset, spec = xhttp.ByteRanges.next(b"0-0")
+    auto decision, rangeValue = xhttp.ByteRanges.resolve(spec, uint64(1))
+    rangeValue.First = first
+    rangeValue.Last = last
+    return rangeValue
+end
+
+func checkFragments()
+    auto response = xhttp.HttpHeaders.parse(b"ETag: \"asset\"\r\nContent-Length: 10\r\n\r\n")
+    auto empty = xhttp.HttpHeaders.parse(b"Content-Length: 0\r\n\r\n")
+    auto container = xhttp.HttpHeaders.parse(b"ETag: \"asset\"\r\nContent-Type: multipart/byteranges; boundary=sample\r\n\r\n")
+    auto fields = xhttp.HttpHeaders.parse(b"Content-Range: bytes 5-9/*\r\n\r\n")
+    try
+        auto input = policy.CacheFragments.input()
+        assert input.Status == c_ushort(0) and input.BodySize == uint64(0) and input.Flags == c_uint(0)
+        auto skipped = policy.CacheFragments.plan(b"POST", response, input)
+        assert skipped.Decision == policy.XHTTP_CACHE_FRAGMENT_SKIP
+        assert skipped.Reasons == (policy.XHTTP_CACHE_FRAGMENT_REASON_METHOD | policy.XHTTP_CACHE_FRAGMENT_REASON_STATUS | policy.XHTTP_CACHE_FRAGMENT_REASON_HEADERS)
+
+        input.Status = c_ushort(200)
+        input.ResponseTime = int64(42)
+        input.BodySize = uint64(5)
+        input.Flags = policy.XHTTP_CACHE_FRAGMENT_HEADERS_COMPLETE
+        auto prefix = policy.CacheFragments.plan(b"GET", response, input)
+        assert prefix.Decision == policy.XHTTP_CACHE_FRAGMENT_STORE
+        assert prefix.Fragment.SourceStatus == c_ushort(200) and prefix.Fragment.Entry.ResponseTime == int64(42)
+        assert prefix.Fragment.Range.First == uint64(0) and prefix.Fragment.Range.Last == uint64(4)
+        assert prefix.Fragment.Length == uint64(10) and prefix.Fragment.Entry.Flags == policy.XHTTP_CACHE_ENTRY_PARTIAL
+        assert policy.CacheFragments.valid(response, prefix.Fragment) and not policy.CacheFragments.complete(response, prefix.Fragment)
+
+        input.BodySize = uint64(0)
+        input.Flags = input.Flags | policy.XHTTP_CACHE_FRAGMENT_BODY_COMPLETE
+        auto zero = policy.CacheFragments.plan(b"GET", empty, input)
+        assert zero.Decision == policy.XHTTP_CACHE_FRAGMENT_STORE and policy.CacheFragments.complete(empty, zero.Fragment)
+        assert zero.Fragment.Flags == policy.XHTTP_CACHE_FRAGMENT_HAS_LENGTH and zero.Fragment.Length == uint64(0)
+
+        input.Status = c_ushort(206)
+        input.BodySize = uint64(5)
+        input.Flags = input.Flags | policy.XHTTP_CACHE_FRAGMENT_MULTIPART_PART
+        auto noPart = policy.CacheFragments.plan(b"GET", container, input)
+        assert noPart.Decision == policy.XHTTP_CACHE_FRAGMENT_SKIP and noPart.Reasons == policy.XHTTP_CACHE_FRAGMENT_REASON_CONTENT_RANGE
+        auto part = policy.CacheFragments.plan(b"GET", container, input, fields)
+        assert part.Decision == policy.XHTTP_CACHE_FRAGMENT_STORE and part.Fragment.SourceStatus == c_ushort(206)
+        assert part.Fragment.Flags == policy.XHTTP_CACHE_FRAGMENT_HAS_RANGE and part.Fragment.Range.First == uint64(5)
+        assert (part.Actions & policy.XHTTP_CACHE_FRAGMENT_REMOVE_CONTENT_RANGE) != c_uint(0)
+
+        fields.close()
+        container.close()
+        assert part.Fragment.Entry.ResponseTime == int64(42) and part.Fragment.Range.Last == uint64(9)
+        bool closed = false
+        try
+            policy.CacheFragments.valid(container, part.Fragment)
+        catch failure
+            closed = true
+        end
+        assert closed
+    finally
+        fields.close()
+        container.close()
+        empty.close()
+        response.close()
+    end
+end
+
+func checkCoverage()
+    auto first = byteRange(2, 3)
+    auto second = byteRange(6, 8)
+    auto target = byteRange(0, 9)
+    array<xhttp.ByteRange> covered = [first, second]
+    assert policy.CacheCoverage.valid(covered, -1, uint64(10), true)
+    assert not policy.CacheCoverage.valid([second, first])
+    assert not policy.CacheCoverage.valid([first, byteRange(4, 5)])
+    assert policy.CacheCoverage.covers(covered, -1, uint64(10), true, target) == policy.XHTTP_CACHE_COVERAGE_MISS
+    assert policy.CacheCoverage.covers(covered, -1, uint64(10), true, first) == policy.XHTTP_CACHE_COVERAGE_HIT
+    auto s1, c1, g1 = policy.CacheCoverage.missingNext(covered, -1, uint64(10), true, target, policy.CacheCoverage.cursor())
+    auto s2, c2, g2 = policy.CacheCoverage.missingNext(covered, -1, uint64(10), true, target, c1)
+    auto s3, c3, g3 = policy.CacheCoverage.missingNext(covered, -1, uint64(10), true, target, c2)
+    auto done, c4, unused = policy.CacheCoverage.missingNext(covered, -1, uint64(10), true, target, c3)
+    assert s1 == xhttp.XHTTP_NEXT_ITEM and g1.First == uint64(0) and g1.Last == uint64(1)
+    assert s2 == xhttp.XHTTP_NEXT_ITEM and g2.First == uint64(4) and g2.Last == uint64(5)
+    assert s3 == xhttp.XHTTP_NEXT_ITEM and g3.First == uint64(9) and g3.Last == uint64(9)
+    assert done == xhttp.XHTTP_NEXT_END and c4.Finished
+    uint64 max = 18446744073709551615
+    array<xhttp.ByteRange> none = []
+    auto edge = byteRange(max, max)
+    auto edgeStep, edgeCursor, edgeGap = policy.CacheCoverage.missingNext(none, -1, uint64(0), false, edge, policy.CacheCoverage.cursor())
+    assert edgeStep == xhttp.XHTTP_NEXT_ITEM and edgeGap.First == max and edgeGap.Last == max
+end
+
+func checkCombine()
+    auto stored = xhttp.HttpHeaders.parse(b"ETag: \"asset\"\r\nContent-Length: 10\r\n\r\n")
+    auto incoming = xhttp.HttpHeaders.parse(b"ETag: \"asset\"\r\nContent-Range: bytes 5-9/10\r\n\r\n")
+    auto weak = xhttp.HttpHeaders.parse(b"ETag: W/\"asset\"\r\nContent-Range: bytes 5-9/10\r\n\r\n")
+    try
+        auto input = policy.CacheFragments.input()
+        input.BodySize = uint64(5)
+        input.ResponseTime = int64(10)
+        input.Status = c_ushort(200)
+        input.Flags = policy.XHTTP_CACHE_FRAGMENT_HEADERS_COMPLETE
+        auto first = policy.CacheFragments.plan(b"GET", stored, input)
+        input.ResponseTime = int64(20)
+        input.Status = c_ushort(206)
+        input.Flags = input.Flags | policy.XHTTP_CACHE_FRAGMENT_BODY_COMPLETE
+        auto last = policy.CacheFragments.plan(b"GET", incoming, input)
+        array<xhttp.HttpHeaders> fields = [stored]
+        array<policy.CacheFragment> fragments = [first.Fragment]
+        auto joined = policy.CacheFragments.combine(fields, fragments, -1, incoming, last.Fragment)
+        assert joined.Decision == policy.XHTTP_CACHE_COMBINE_APPLY and joined.Complete
+        assert joined.HasRange and joined.HasLength and joined.Range.First == uint64(0) and joined.Range.Last == uint64(9)
+        assert joined.Index == c_size(0) and joined.RemoveCount == c_size(1) and joined.ResultCount == c_size(1)
+        assert joined.HeaderIndex == c_size(0) and (joined.Actions & policy.XHTTP_CACHE_COMBINE_UPDATE_INCOMING_FIELDS) != c_uint(0)
+        auto separate = policy.CacheFragments.combine(fields, fragments, -1, weak, last.Fragment)
+        assert separate.Decision == policy.XHTTP_CACHE_COMBINE_SEPARATE
+        input.Status = c_ushort(200)
+        input.BodySize = uint64(10)
+        auto full = policy.CacheFragments.plan(b"GET", stored, input)
+        auto replaced = policy.CacheFragments.combine(fields, fragments, -1, stored, full.Fragment)
+        assert replaced.Decision == policy.XHTTP_CACHE_COMBINE_REPLACE and replaced.Complete
+        assert replaced.HeaderIndex == policy.CacheFragments.incomingHeaderIndex()
+    finally
+        weak.close()
+        incoming.close()
+        stored.close()
+    end
+end
+
+func main(...) as int
+    checkFragments()
+    checkCoverage()
+    checkCombine()
+    println("xhttp-policy cache fragments, missing ranges and combination passed")
+    return 0
+end

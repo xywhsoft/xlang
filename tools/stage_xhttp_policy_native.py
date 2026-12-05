@@ -30,6 +30,9 @@ EXPORTS = {
     "xrtHttpCacheIfRangePlan", "xrtHttpCachePreconditionsEvaluate", "xrtHttpCacheValidateResult",
     "xrtHttpCache304Select", "xrtHttpCacheHeadPlan", "xrtHttpCacheFieldUpdate", "xrtHttpCacheFieldStore",
     "xrtHttpCacheInvalidationCursorInit", "xrtHttpCacheInvalidationNext", "xrtHttpCacheInvalidationWrite",
+    "xrtHttpCacheFragmentInputInit", "xrtHttpCacheFragmentPlan", "xrtHttpCacheFragmentValid",
+    "xrtHttpCacheFragmentComplete", "xrtHttpCacheCoverageValid", "xrtHttpCacheCoverageCovers",
+    "xrtHttpCacheMissingCursorInit", "xrtHttpCacheMissingNext", "xrtHttpCacheCombinePlan",
 }
 
 

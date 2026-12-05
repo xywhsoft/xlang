@@ -52,6 +52,31 @@ int xl6XhttpPolicyNativeBindV1(const XhttpPolicyContract* contract,
         contract->cacheInvalidationCursorTargetOffset != expected.cacheInvalidationCursorTargetOffset ||
         contract->cacheInvalidationItemSize != expected.cacheInvalidationItemSize ||
         contract->cacheInvalidationItemKindOffset != expected.cacheInvalidationItemKindOffset ||
+        contract->fragmentInputSize != expected.fragmentInputSize || contract->fragmentInputMethodOffset != expected.fragmentInputMethodOffset ||
+        contract->fragmentInputFieldsOffset != expected.fragmentInputFieldsOffset || contract->fragmentInputFieldCountOffset != expected.fragmentInputFieldCountOffset ||
+        contract->fragmentInputRangeFieldsOffset != expected.fragmentInputRangeFieldsOffset || contract->fragmentInputRangeFieldCountOffset != expected.fragmentInputRangeFieldCountOffset ||
+        contract->fragmentInputResponseTimeOffset != expected.fragmentInputResponseTimeOffset || contract->fragmentInputBodySizeOffset != expected.fragmentInputBodySizeOffset ||
+        contract->fragmentInputStatusOffset != expected.fragmentInputStatusOffset || contract->fragmentInputFlagsOffset != expected.fragmentInputFlagsOffset ||
+        contract->fragmentSize != expected.fragmentSize || contract->fragmentEntryOffset != expected.fragmentEntryOffset ||
+        contract->fragmentRangeOffset != expected.fragmentRangeOffset || contract->fragmentLengthOffset != expected.fragmentLengthOffset ||
+        contract->fragmentSourceStatusOffset != expected.fragmentSourceStatusOffset || contract->fragmentFlagsOffset != expected.fragmentFlagsOffset ||
+        contract->fragmentPlanSize != expected.fragmentPlanSize || contract->fragmentPlanFragmentOffset != expected.fragmentPlanFragmentOffset ||
+        contract->fragmentPlanDecisionOffset != expected.fragmentPlanDecisionOffset || contract->fragmentPlanActionsOffset != expected.fragmentPlanActionsOffset ||
+        contract->fragmentPlanReasonsOffset != expected.fragmentPlanReasonsOffset ||
+        contract->coverageSize != expected.coverageSize || contract->coverageRangesOffset != expected.coverageRangesOffset ||
+        contract->coverageRangeCountOffset != expected.coverageRangeCountOffset || contract->coverageLengthOffset != expected.coverageLengthOffset ||
+        contract->coverageHasLengthOffset != expected.coverageHasLengthOffset ||
+        contract->missingCursorSize != expected.missingCursorSize || contract->missingCursorRangeOffset != expected.missingCursorRangeOffset ||
+        contract->missingCursorNextOffset != expected.missingCursorNextOffset || contract->missingCursorStartedOffset != expected.missingCursorStartedOffset ||
+        contract->missingCursorFinishedOffset != expected.missingCursorFinishedOffset ||
+        contract->combinePlanSize != expected.combinePlanSize || contract->combinePlanRangeOffset != expected.combinePlanRangeOffset ||
+        contract->combinePlanLengthOffset != expected.combinePlanLengthOffset || contract->combinePlanIndexOffset != expected.combinePlanIndexOffset ||
+        contract->combinePlanRemoveCountOffset != expected.combinePlanRemoveCountOffset || contract->combinePlanResultCountOffset != expected.combinePlanResultCountOffset ||
+        contract->combinePlanHeaderIndexOffset != expected.combinePlanHeaderIndexOffset || contract->combinePlanDecisionOffset != expected.combinePlanDecisionOffset ||
+        contract->combinePlanActionsOffset != expected.combinePlanActionsOffset || contract->combinePlanHasRangeOffset != expected.combinePlanHasRangeOffset ||
+        contract->combinePlanHasLengthOffset != expected.combinePlanHasLengthOffset || contract->combinePlanCompleteOffset != expected.combinePlanCompleteOffset ||
+        contract->fragmentDecisionSize != expected.fragmentDecisionSize || contract->coverageResultSize != expected.coverageResultSize ||
+        contract->combineDecisionSize != expected.combineDecisionSize ||
         !contract->xrtSha256 || !contract->xhttpSha256 || !contract->policySha256 ||
         strcmp(contract->xrtSha256, expected.xrtSha256) || strcmp(contract->xhttpSha256, expected.xhttpSha256) ||
         strcmp(contract->policySha256, expected.policySha256))

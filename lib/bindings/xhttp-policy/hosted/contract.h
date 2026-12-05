@@ -28,12 +28,29 @@ typedef struct XhttpPolicyContract {
     uint32 cacheEntrySize, cacheEntryResponseTimeOffset, cacheValidatePlanSize, cacheValidatePlanActionsOffset;
     uint32 cacheIfRangeSize, cacheIfRangeDateOffset, cacheInvalidationCursorSize, cacheInvalidationCursorTargetOffset;
     uint32 cacheInvalidationItemSize, cacheInvalidationItemKindOffset;
+    uint32 fragmentInputSize, fragmentInputMethodOffset, fragmentInputFieldsOffset;
+    uint32 fragmentInputFieldCountOffset, fragmentInputRangeFieldsOffset, fragmentInputRangeFieldCountOffset;
+    uint32 fragmentInputResponseTimeOffset, fragmentInputBodySizeOffset, fragmentInputStatusOffset;
+    uint32 fragmentInputFlagsOffset;
+    uint32 fragmentSize, fragmentEntryOffset, fragmentRangeOffset;
+    uint32 fragmentLengthOffset, fragmentSourceStatusOffset, fragmentFlagsOffset;
+    uint32 fragmentPlanSize, fragmentPlanFragmentOffset, fragmentPlanDecisionOffset;
+    uint32 fragmentPlanActionsOffset, fragmentPlanReasonsOffset;
+    uint32 coverageSize, coverageRangesOffset, coverageRangeCountOffset;
+    uint32 coverageLengthOffset, coverageHasLengthOffset;
+    uint32 missingCursorSize, missingCursorRangeOffset, missingCursorNextOffset;
+    uint32 missingCursorStartedOffset, missingCursorFinishedOffset;
+    uint32 combinePlanSize, combinePlanRangeOffset, combinePlanLengthOffset;
+    uint32 combinePlanIndexOffset, combinePlanRemoveCountOffset, combinePlanResultCountOffset;
+    uint32 combinePlanHeaderIndexOffset, combinePlanDecisionOffset, combinePlanActionsOffset;
+    uint32 combinePlanHasRangeOffset, combinePlanHasLengthOffset, combinePlanCompleteOffset;
+    uint32 fragmentDecisionSize, coverageResultSize, combineDecisionSize;
     const char* xrtSha256;
     const char* xhttpSha256;
     const char* policySha256;
 } XhttpPolicyContract;
 
-#define XHTTP_POLICY_CONTRACT_INIT {sizeof(XhttpPolicyContract), 4u, XHTTP_POLICY_TARGET, \
+#define XHTTP_POLICY_CONTRACT_INIT {sizeof(XhttpPolicyContract), 5u, XHTTP_POLICY_TARGET, \
     sizeof(xstrview), offsetof(xstrview, Size), sizeof(xurl), offsetof(xurl, Host), offsetof(xurl, Fragment), \
     sizeof(xhttpredirectconfig), offsetof(xhttpredirectconfig, MaxHops), sizeof(xhttpredirecterror), \
     sizeof(xcookiejarconfig), offsetof(xcookiejarconfig, LaxUnsafeAge), offsetof(xcookiejarconfig, IsPublicSuffix), \
@@ -49,6 +66,31 @@ typedef struct XhttpPolicyContract {
     sizeof(xhttpcacheentry), offsetof(xhttpcacheentry, ResponseTime), sizeof(xhttpcachevalidateplan), offsetof(xhttpcachevalidateplan, Actions), \
     sizeof(xhttpcacheifrange), offsetof(xhttpcacheifrange, Date), sizeof(xhttpcacheinvalidatecursor), offsetof(xhttpcacheinvalidatecursor, Target), \
     sizeof(xhttpcacheinvalidateitem), offsetof(xhttpcacheinvalidateitem, Kind), \
+    sizeof(xhttpcachefragmentinput), offsetof(xhttpcachefragmentinput, Method), \
+    offsetof(xhttpcachefragmentinput, Fields), offsetof(xhttpcachefragmentinput, FieldCount), \
+    offsetof(xhttpcachefragmentinput, RangeFields), offsetof(xhttpcachefragmentinput, RangeFieldCount), \
+    offsetof(xhttpcachefragmentinput, ResponseTime), offsetof(xhttpcachefragmentinput, BodySize), \
+    offsetof(xhttpcachefragmentinput, Status), offsetof(xhttpcachefragmentinput, Flags), \
+    sizeof(xhttpcachefragment), offsetof(xhttpcachefragment, Entry), \
+    offsetof(xhttpcachefragment, Range), offsetof(xhttpcachefragment, Length), \
+    offsetof(xhttpcachefragment, SourceStatus), offsetof(xhttpcachefragment, Flags), \
+    sizeof(xhttpcachefragmentplan), offsetof(xhttpcachefragmentplan, Fragment), \
+    offsetof(xhttpcachefragmentplan, Decision), offsetof(xhttpcachefragmentplan, Actions), \
+    offsetof(xhttpcachefragmentplan, Reasons), \
+    sizeof(xhttpcachecoverage), offsetof(xhttpcachecoverage, Ranges), \
+    offsetof(xhttpcachecoverage, RangeCount), offsetof(xhttpcachecoverage, Length), \
+    offsetof(xhttpcachecoverage, HasLength), \
+    sizeof(xhttpcachemissingcursor), offsetof(xhttpcachemissingcursor, Range), \
+    offsetof(xhttpcachemissingcursor, Next), offsetof(xhttpcachemissingcursor, Started), \
+    offsetof(xhttpcachemissingcursor, Finished), \
+    sizeof(xhttpcachecombineplan), offsetof(xhttpcachecombineplan, Range), \
+    offsetof(xhttpcachecombineplan, Length), offsetof(xhttpcachecombineplan, Index), \
+    offsetof(xhttpcachecombineplan, RemoveCount), offsetof(xhttpcachecombineplan, ResultCount), \
+    offsetof(xhttpcachecombineplan, HeaderIndex), offsetof(xhttpcachecombineplan, Decision), \
+    offsetof(xhttpcachecombineplan, Actions), offsetof(xhttpcachecombineplan, HasRange), \
+    offsetof(xhttpcachecombineplan, HasLength), offsetof(xhttpcachecombineplan, Complete), \
+    sizeof(xhttpcachefragmentdecision), sizeof(xhttpcachecoverageresult), \
+    sizeof(xhttpcachecombinedecision), \
     XHTTP_POLICY_XRT_SHA256, XHTTP_POLICY_XHTTP_SHA256, XHTTP_POLICY_SHA256}
 
 enum {

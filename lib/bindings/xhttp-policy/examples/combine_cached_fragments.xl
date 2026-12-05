@@ -1,0 +1,28 @@
+// Run with xl run combine_cached_fragments.xl. Both responses are from the same cache key and Vary variant.
+import xhttp
+import "xhttp-policy" as policy
+
+auto stored = xhttp.HttpHeaders.parse(b"ETag: \"asset-v1\"\r\nContent-Length: 10\r\n\r\n")
+auto incoming = xhttp.HttpHeaders.parse(b"ETag: \"asset-v1\"\r\nContent-Range: bytes 5-9/10\r\nContent-Length: 5\r\n\r\n")
+try
+    auto input = policy.CacheFragments.input()
+    input.Status = c_ushort(200)
+    input.BodySize = uint64(5)
+    input.Flags = policy.XHTTP_CACHE_FRAGMENT_HEADERS_COMPLETE
+    auto prefix = policy.CacheFragments.plan(b"GET", stored, input)
+
+    input.Status = c_ushort(206)
+    input.ResponseTime = int64(1000)
+    input.Flags = input.Flags | policy.XHTTP_CACHE_FRAGMENT_BODY_COMPLETE
+    auto suffix = policy.CacheFragments.plan(b"GET", incoming, input)
+    assert prefix.Decision == policy.XHTTP_CACHE_FRAGMENT_STORE and suffix.Decision == policy.XHTTP_CACHE_FRAGMENT_STORE
+
+    // The plan identifies the stored interval to replace and which headers to update.
+    auto joined = policy.CacheFragments.combine([stored], [prefix.Fragment], -1, incoming, suffix.Fragment)
+    assert joined.Decision == policy.XHTTP_CACHE_COMBINE_APPLY and joined.Complete
+    assert joined.RemoveCount == c_size(1) and joined.HeaderIndex == c_size(0)
+    println("complete representation", joined.Range.First, joined.Range.Last)
+finally
+    incoming.close()
+    stored.close()
+end

@@ -1,0 +1,88 @@
+import xhttp
+import "xhttp-policy" as policy
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func sweepCombine(xhttp.HttpHeaders stored, xhttp.HttpHeaders incoming, policy.CacheFragment base, policy.CacheFragment entire)
+    array<xhttp.HttpHeaders> entries = [stored, stored, stored, stored, stored, stored, stored, stored, stored]
+    array<policy.CacheFragment> fragments = [base, base, base, base, base, base, base, base, base]
+    auto item = base
+    auto interval = base.Range
+    for index in range(9)
+        interval.First = uint64(index * 2)
+        interval.Last = interval.First
+        item.Range = interval
+        fragments[index] = item
+    end
+    auto saved = policy.CacheFragments.combine(entries, fragments, 1, incoming, entire)
+    assert saved.Decision == policy.XHTTP_CACHE_COMBINE_REPLACE and saved.RemoveCount == c_size(1)
+    for budget in range(64)
+        bool threw = false
+        bool injected = false
+        assert failAfter(uint64(budget))
+        try
+            saved = policy.CacheFragments.combine(entries, fragments, -1, incoming, entire)
+        catch failure
+            threw = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert threw == injected
+        if not threw then
+            assert budget > 1 and saved.RemoveCount == c_size(9) and saved.Complete
+            return
+        end
+        assert saved.RemoveCount == c_size(1) and fragments[8].Range.Last == uint64(16)
+        assert policy.CacheFragments.valid(stored, fragments[8])
+    end
+    throw RuntimeError "cache fragment allocation sweep did not reach success"
+end
+
+func checkInvalidInputs(xhttp.HttpHeaders stored, policy.CacheFragment fragment)
+    auto input = policy.CacheFragments.input()
+    input.Flags = c_uint(65536)
+    bool invalidInput = false
+    try
+        policy.CacheFragments.plan(b"GET", stored, input)
+    catch failure
+        invalidInput = failure.domain == "xrt.core"
+    end
+    assert invalidInput
+
+    auto target = fragment.Range
+    target.Last = uint64(20)
+    auto cursor = policy.CacheCoverage.cursor()
+    cursor.Range = c_size(100)
+    bool invalidCursor = false
+    try
+        policy.CacheCoverage.missingNext([fragment.Range], -1, uint64(20), false, target, cursor)
+    catch failure
+        invalidCursor = failure.domain == "xrt.core"
+    end
+    assert invalidCursor and cursor.Range == c_size(100)
+end
+
+func main(...) as int
+    auto stored = xhttp.HttpHeaders.parse(b"ETag: \"asset\"\r\nContent-Range: bytes 0-0/20\r\n\r\n")
+    auto incoming = xhttp.HttpHeaders.parse(b"ETag: \"asset\"\r\nContent-Length: 20\r\n\r\n")
+    try
+        auto input = policy.CacheFragments.input()
+        input.Flags = policy.XHTTP_CACHE_FRAGMENT_HEADERS_COMPLETE | policy.XHTTP_CACHE_FRAGMENT_BODY_COMPLETE
+        input.Status = c_ushort(206)
+        input.BodySize = uint64(1)
+        auto partial = policy.CacheFragments.plan(b"GET", stored, input)
+        input.Status = c_ushort(200)
+        input.BodySize = uint64(20)
+        auto full = policy.CacheFragments.plan(b"GET", incoming, input)
+        sweepCombine(stored, incoming, partial.Fragment, full.Fragment)
+        checkInvalidInputs(stored, partial.Fragment)
+    finally
+        incoming.close()
+        stored.close()
+    end
+    println("xhttp-policy cache range projection and rollback passed")
+    return 0
+end

@@ -1,0 +1,527 @@
+{
+  "format": "xrt-xlang-extension-candidate-1",
+  "product": "xhttp-policy",
+  "status": "qualified-local-candidate",
+  "scope": "Cache fragment admission, byte coverage and missing intervals, strong-validator combination",
+  "packagePin": "8ff3dda72a75c44a2b47b8305e894cd1989cade3",
+  "upstreamDefaultHead": "f6084d31e30d86f027f38bc8b6c2190a4c64804f",
+  "upstreamNativeTestCheckout": "d93ac3ac7290ca65c4683d47a1206a0b47f3ce93",
+  "upstreamObjectsIdenticalToPin": {
+    "extlibs/xhttp": "e15d0d1fa61a4f74e61ae492b1c55ccaad5f0850",
+    "single/extlibs/xhttp.h": "031ada1d7d8ffa6676352d0cdd284e69f14a9a52",
+    "single/extlibs/xhttp_decl.h": "eae2231d5abbd41f7088ae705c35c6ca428822ca",
+    "extlibs/xhttp-policy": "1da6e92e990f0021af766041fbe812344fe5bb61",
+    "single/extlibs/xhttp-policy.h": "a757968495de30ea222524df64cee4dd813128a0",
+    "single/extlibs/xhttp-policy_decl.h": "09dec69877f3917c1411b29ebd668db402cb15d5"
+  },
+  "upstreamSourceSha256": {
+    "extlibs/xhttp-policy/config/modules.json": "123230d8dbce8f43d928a9aad26d3969b5664281bc165be2bfed3909080370b6",
+    "LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+    "single/xrt.h": "fe851d14d352bf9f330b88ca5d464ff7a5f7238476a7e171560e8aa5296cf9f6",
+    "single/extlibs/xhttp.h": "2a2061efd13fcc9bf360f625766298a675fcf07c537f1e0c94b5cad159991c6a",
+    "single/extlibs/xhttp-policy.h": "476474d3879a04b193560be4abee77426791007fbc9daceb8bd68c1b5676d338",
+    "extlibs/xhttp-policy/include/xrt/http_cache_range.h": "02a12782312b09fb853adf3c66215ce3e4038be7a079db101b41efb1c157c71c",
+    "extlibs/xhttp-policy/include/xhttp-policy/export.h": "0d54a35cc035ca200782031b0f066e9eae122f06384dfb7590a6ae0420567f37",
+    "extlibs/xhttp-policy/src/internal/xhttp_internal.h": "4a261d62465b718d10a7096fe38159c2156f2d8bfeda1bb81dc39e7ef9e111fd",
+    "extlibs/xhttp-policy/src/internal/xrt_http_cache.h": "fb76884c735f4b72df76d15a686a6521792f9a8ab46467bc4d4b2efa1ab96486",
+    "extlibs/xhttp-policy/src/internal/xrt_http_cache_range.h": "fbd6dab0617be1d2002dc543539a826cd840c5e86f60aa70d88916e06655e7e0",
+    "extlibs/xhttp-policy/src/internal/xrt_http_cache_validate.h": "7db4e1850bda4696157ec9a1f420e48c3c583b53342f1c494bf2e4f3e6f6b1d2",
+    "extlibs/xhttp-policy/src/internal/xrt_http_semantics.h": "6978cb2bb6c73f2297c1696ed129bccfaf811212da9767544fa166386fbbaea3",
+    "extlibs/xhttp-policy/src/internal/xrt_internal.h": "09b133047045f3b1625102a99e62c91a94fcd103dc25c22d63b1f7028d9a5bbb",
+    "extlibs/xhttp-policy/src/http/http_cache_fragment.c": "b3cf98814ff7ea848846faea325ebbef758c3dc432daa7155ca110a7f9dccaec",
+    "extlibs/xhttp-policy/src/http/http_cache_coverage.c": "6d4e8503722dc3f31732660df00566750da2ec5a4ae0fd50902d8e5625c221ec",
+    "extlibs/xhttp-policy/src/http/http_cache_combine.c": "afb9cd7367dde6087240c9c04f7a3ecba08e6ab14dc343cb40f10a6b7bae2cc6",
+    "extlibs/xhttp-policy/tests/http/test_http_cache_range.c": "48801d0749591d4db17f41713b1f64c71c61b51750f0329fec7731c83628d6d8",
+    "extlibs/xhttp-policy/tests/http/test_http_cache_combine.c": "ddd346ad137c4199b34ad2d616738cc5f77d9e4c91e1aba727881dba97d33f4d",
+    "extlibs/xhttp-policy/tests/http/test_http_cache_range_mutation.c": "4a5aa945faf78c08957000ab5db81cef285fb95a4a79d786c99faaf428431766",
+    "extlibs/xhttp-policy/tests/http/test_http_cache_range_noalloc.c": "bf1a212c2d05c87b99bbc7a1acd76ddb3d67490d91e1c7fed552ed5f677c53e3",
+    "extlibs/xhttp-policy/tests/http/test_http_cache_range_matrix.c": "348292c963af350eee52cd4d2aeb1071badb3b4863eaef0c3ec1859d9fd0be15",
+    "extlibs/xhttp-policy/tests/single/test_single_http_cache_range.c": "abb9263ca3b885861d5a6df6588251a38ef90f671bc2892ce4b910012775fa61",
+    "extlibs/xhttp-policy/docs/api/http_cache_range.md": "7d999c4854fe361b22dd50c9341806d88656ec47ae66bab750a391837ddf1ab4",
+    "extlibs/xhttp-policy/examples/http/cache_range/main.c": "0c73be6fa9313cef2e9e19e815bea75a0ae59cb59b54288d5add702dcf62bc9f"
+  },
+  "modules": {
+    "http_cache_range": [
+      "http_cache_validate",
+      "http_range"
+    ]
+  },
+  "nativeContractRevision": 5,
+  "nativeFunctions": 53,
+  "signatures": {
+    "xrtHttpCacheFragmentInputInit": "void xrtHttpCacheFragmentInputInit( xhttpcachefragmentinput* pInput )",
+    "xrtHttpCacheFragmentPlan": "xhttpcachefragmentdecision xrtHttpCacheFragmentPlan( const xhttpcachefragmentinput* pInput, xhttpcachefragmentplan* pPlan )",
+    "xrtHttpCacheFragmentValid": "bool xrtHttpCacheFragmentValid( const xhttpcachefragment* pFragment )",
+    "xrtHttpCacheFragmentComplete": "bool xrtHttpCacheFragmentComplete( const xhttpcachefragment* pFragment )",
+    "xrtHttpCacheCoverageValid": "bool xrtHttpCacheCoverageValid( const xhttpcachecoverage* pCoverage )",
+    "xrtHttpCacheCoverageCovers": "xhttpcachecoverageresult xrtHttpCacheCoverageCovers( const xhttpcachecoverage* pCoverage, const xhttpbyterange* pRange )",
+    "xrtHttpCacheMissingCursorInit": "void xrtHttpCacheMissingCursorInit( xhttpcachemissingcursor* pCursor )",
+    "xrtHttpCacheMissingNext": "xhttpnext xrtHttpCacheMissingNext( const xhttpcachecoverage* pCoverage, const xhttpbyterange* pTarget, xhttpcachemissingcursor* pCursor, xhttpbyterange* pMissing )",
+    "xrtHttpCacheCombinePlan": "xhttpcachecombinedecision xrtHttpCacheCombinePlan( const xhttpcachefragment* pStored, size_t iCount, const xhttpcachefragment* pIncoming, xhttpcachecombineplan* pPlan )"
+  },
+  "languageProjections": {
+    "xrtHttpCacheFragmentInputInit": "CacheFragments.input",
+    "xrtHttpCacheFragmentPlan": "CacheFragments.plan",
+    "xrtHttpCacheFragmentValid": "CacheFragments.valid",
+    "xrtHttpCacheFragmentComplete": "CacheFragments.complete",
+    "xrtHttpCacheCoverageValid": "CacheCoverage.valid",
+    "xrtHttpCacheCoverageCovers": "CacheCoverage.covers",
+    "xrtHttpCacheMissingCursorInit": "CacheCoverage.cursor",
+    "xrtHttpCacheMissingNext": "CacheCoverage.missingNext",
+    "xrtHttpCacheCombinePlan": "CacheFragments.combine"
+  },
+  "types": {
+    "xhttpcachefragmentinput": {
+      "fields": {
+        "Method": "xstrview",
+        "Fields": "const xhttpfield*",
+        "FieldCount": "size_t",
+        "RangeFields": "const xhttpfield*",
+        "RangeFieldCount": "size_t",
+        "ResponseTime": "xtime",
+        "BodySize": "uint64",
+        "Status": "uint16",
+        "Flags": "uint32"
+      },
+      "projection": "CacheFragmentInput plus method, response headers and optional part headers"
+    },
+    "xhttpcachefragment": {
+      "fields": {
+        "Entry": "xhttpcacheentry",
+        "Range": "xhttpbyterange",
+        "Length": "uint64",
+        "SourceStatus": "uint16",
+        "Flags": "uint32"
+      },
+      "projection": "CacheFragment plus the corresponding response headers during a call"
+    },
+    "xhttpcachefragmentplan": {
+      "fields": {
+        "Fragment": "xhttpcachefragment",
+        "Decision": "xhttpcachefragmentdecision",
+        "Actions": "uint32",
+        "Reasons": "uint32"
+      },
+      "projection": "CacheFragmentPlan with an independent, pointer-free fragment"
+    },
+    "xhttpcachecoverage": {
+      "fields": {
+        "Ranges": "const xhttpbyterange*",
+        "RangeCount": "size_t",
+        "Length": "uint64",
+        "HasLength": "bool"
+      },
+      "projection": "ByteRange array plus count, length and known-length flag"
+    },
+    "xhttpcachemissingcursor": {
+      "fields": {
+        "Range": "size_t",
+        "Next": "uint64",
+        "Started": "bool",
+        "Finished": "bool"
+      },
+      "projection": "CacheMissingCursor"
+    },
+    "xhttpcachecombineplan": {
+      "fields": {
+        "Range": "xhttpbyterange",
+        "Length": "uint64",
+        "Index": "size_t",
+        "RemoveCount": "size_t",
+        "ResultCount": "size_t",
+        "HeaderIndex": "size_t",
+        "Decision": "xhttpcachecombinedecision",
+        "Actions": "uint32",
+        "HasRange": "bool",
+        "HasLength": "bool",
+        "Complete": "bool"
+      },
+      "projection": "CacheCombinePlan"
+    }
+  },
+  "enums": {
+    "xhttpcachefragmentinputflag": [
+      "XHTTP_CACHE_FRAGMENT_INPUT_NONE",
+      "XHTTP_CACHE_FRAGMENT_HEADERS_COMPLETE",
+      "XHTTP_CACHE_FRAGMENT_BODY_COMPLETE",
+      "XHTTP_CACHE_FRAGMENT_MULTIPART_PART",
+      "XHTTP_CACHE_FRAGMENT_TRANSFORMED"
+    ],
+    "xhttpcachefragmentreason": [
+      "XHTTP_CACHE_FRAGMENT_REASON_NONE",
+      "XHTTP_CACHE_FRAGMENT_REASON_METHOD",
+      "XHTTP_CACHE_FRAGMENT_REASON_STATUS",
+      "XHTTP_CACHE_FRAGMENT_REASON_HEADERS",
+      "XHTTP_CACHE_FRAGMENT_REASON_TRANSFORMED",
+      "XHTTP_CACHE_FRAGMENT_REASON_CONTENT_RANGE",
+      "XHTTP_CACHE_FRAGMENT_REASON_CONTENT_LENGTH",
+      "XHTTP_CACHE_FRAGMENT_REASON_BODY_LENGTH",
+      "XHTTP_CACHE_FRAGMENT_REASON_EMPTY"
+    ],
+    "xhttpcachefragmentdecision": [
+      "XHTTP_CACHE_FRAGMENT_ERROR",
+      "XHTTP_CACHE_FRAGMENT_SKIP",
+      "XHTTP_CACHE_FRAGMENT_STORE"
+    ],
+    "xhttpcachefragmentflag": [
+      "XHTTP_CACHE_FRAGMENT_NONE",
+      "XHTTP_CACHE_FRAGMENT_HAS_RANGE",
+      "XHTTP_CACHE_FRAGMENT_HAS_LENGTH"
+    ],
+    "xhttpcachefragmentaction": [
+      "XHTTP_CACHE_FRAGMENT_ACTION_NONE",
+      "XHTTP_CACHE_FRAGMENT_AS_200",
+      "XHTTP_CACHE_FRAGMENT_MARK_INCOMPLETE",
+      "XHTTP_CACHE_FRAGMENT_REMOVE_CONTENT_RANGE",
+      "XHTTP_CACHE_FRAGMENT_REMOVE_CONTENT_LENGTH",
+      "XHTTP_CACHE_FRAGMENT_SET_CONTENT_LENGTH"
+    ],
+    "xhttpcachecoverageresult": [
+      "XHTTP_CACHE_COVERAGE_ERROR",
+      "XHTTP_CACHE_COVERAGE_MISS",
+      "XHTTP_CACHE_COVERAGE_HIT"
+    ],
+    "xhttpcachecombinedecision": [
+      "XHTTP_CACHE_COMBINE_ERROR",
+      "XHTTP_CACHE_COMBINE_SEPARATE",
+      "XHTTP_CACHE_COMBINE_APPLY",
+      "XHTTP_CACHE_COMBINE_REPLACE",
+      "XHTTP_CACHE_COMBINE_CONFLICT"
+    ],
+    "xhttpcachecombineaction": [
+      "XHTTP_CACHE_COMBINE_ACTION_NONE",
+      "XHTTP_CACHE_COMBINE_USE_INCOMING_FIELDS",
+      "XHTTP_CACHE_COMBINE_UPDATE_INCOMING_FIELDS",
+      "XHTTP_CACHE_COMBINE_REMOVE_CONTENT_RANGE",
+      "XHTTP_CACHE_COMBINE_REMOVE_CONTENT_LENGTH",
+      "XHTTP_CACHE_COMBINE_SET_CONTENT_LENGTH",
+      "XHTTP_CACHE_COMBINE_MARK_INCOMPLETE",
+      "XHTTP_CACHE_COMBINE_AS_200"
+    ]
+  },
+  "constants": {
+    "XHTTP_CACHE_FRAGMENT_INPUT_NONE": 0,
+    "XHTTP_CACHE_FRAGMENT_HEADERS_COMPLETE": 1,
+    "XHTTP_CACHE_FRAGMENT_BODY_COMPLETE": 2,
+    "XHTTP_CACHE_FRAGMENT_MULTIPART_PART": 4,
+    "XHTTP_CACHE_FRAGMENT_TRANSFORMED": 8,
+    "XHTTP_CACHE_FRAGMENT_REASON_NONE": 0,
+    "XHTTP_CACHE_FRAGMENT_REASON_METHOD": 1,
+    "XHTTP_CACHE_FRAGMENT_REASON_STATUS": 2,
+    "XHTTP_CACHE_FRAGMENT_REASON_HEADERS": 4,
+    "XHTTP_CACHE_FRAGMENT_REASON_TRANSFORMED": 8,
+    "XHTTP_CACHE_FRAGMENT_REASON_CONTENT_RANGE": 16,
+    "XHTTP_CACHE_FRAGMENT_REASON_CONTENT_LENGTH": 32,
+    "XHTTP_CACHE_FRAGMENT_REASON_BODY_LENGTH": 64,
+    "XHTTP_CACHE_FRAGMENT_REASON_EMPTY": 128,
+    "XHTTP_CACHE_FRAGMENT_ERROR": -1,
+    "XHTTP_CACHE_FRAGMENT_SKIP": 0,
+    "XHTTP_CACHE_FRAGMENT_STORE": 1,
+    "XHTTP_CACHE_FRAGMENT_NONE": 0,
+    "XHTTP_CACHE_FRAGMENT_HAS_RANGE": 1,
+    "XHTTP_CACHE_FRAGMENT_HAS_LENGTH": 2,
+    "XHTTP_CACHE_FRAGMENT_ACTION_NONE": 0,
+    "XHTTP_CACHE_FRAGMENT_AS_200": 1,
+    "XHTTP_CACHE_FRAGMENT_MARK_INCOMPLETE": 2,
+    "XHTTP_CACHE_FRAGMENT_REMOVE_CONTENT_RANGE": 4,
+    "XHTTP_CACHE_FRAGMENT_REMOVE_CONTENT_LENGTH": 8,
+    "XHTTP_CACHE_FRAGMENT_SET_CONTENT_LENGTH": 16,
+    "XHTTP_CACHE_COVERAGE_ERROR": -1,
+    "XHTTP_CACHE_COVERAGE_MISS": 0,
+    "XHTTP_CACHE_COVERAGE_HIT": 1,
+    "XHTTP_CACHE_COMBINE_ERROR": -1,
+    "XHTTP_CACHE_COMBINE_SEPARATE": 0,
+    "XHTTP_CACHE_COMBINE_APPLY": 1,
+    "XHTTP_CACHE_COMBINE_REPLACE": 2,
+    "XHTTP_CACHE_COMBINE_CONFLICT": 3,
+    "XHTTP_CACHE_COMBINE_ACTION_NONE": 0,
+    "XHTTP_CACHE_COMBINE_USE_INCOMING_FIELDS": 1,
+    "XHTTP_CACHE_COMBINE_UPDATE_INCOMING_FIELDS": 2,
+    "XHTTP_CACHE_COMBINE_REMOVE_CONTENT_RANGE": 4,
+    "XHTTP_CACHE_COMBINE_REMOVE_CONTENT_LENGTH": 8,
+    "XHTTP_CACHE_COMBINE_SET_CONTENT_LENGTH": 16,
+    "XHTTP_CACHE_COMBINE_MARK_INCOMPLETE": 32,
+    "XHTTP_CACHE_COMBINE_AS_200": 64
+  },
+  "upstreamConstantsAlsoProjected": {
+    "XRT_NPOS": "CacheFragments.incomingHeaderIndex()"
+  },
+  "callbacks": [],
+  "examples": {
+    "find_uncached_bytes": "request bytes 0 1\nrequest bytes 5 9",
+    "combine_cached_fragments": "complete representation 0 9"
+  },
+  "platforms": {
+    "win_x64": {
+      "nativeCompiler": "gcc (GCC) 16.2.0",
+      "languageCompiler": "xlang 0.6.2 (0x00000602)",
+      "sdkSha256": "420fe7cc8d307fd8981c753b05d0442282a474b58e749f15e8fdbe5244ee9384",
+      "toolchainSha256": {
+        "xl.exe": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b",
+        "xl.dll": "34e772829ced7edabc4500656e98c6c5c250267357578f869bb659505ae67cd1",
+        "xlc.dll": "3b584a52736f66bf806cf567396fde116f6a85a7deed8d592cf67fc94b2134da"
+      },
+      "nativeArtifacts": {
+        "xhttp_policy_native.dll": "07e0a26879e392c57a0f1e656b7796d3f8a5783749f48a875a67c8ec582d9e41",
+        "libxhttp_policy_native.a": "9ae073e7cc299ea01f6e1e015a2c8c016c4f6e86c49a983e472f034e7a5cc287",
+        "xhttp_native.dll": "fb9f271b37c49703eaf4a87a277982a56fa0df15d2ce2d9fad30ab8a1989eec4",
+        "libxhttp_native.a": "e86db07c384fe6d877b5078b7af58fad91d3a81ebe3cdc4ee40c3161352ab4ba"
+      },
+      "frozenCandidate": {
+        "path": "E:/xlang-acceptance/xhttp-cache-range-20261205/xhttp-policy-cache-range-win-x64.zip",
+        "sha256": "61dd4efea79673508edc45f3fbfaf6e9a411112b748445b85a59c391899bee50"
+      },
+      "peerCandidate": {
+        "path": "E:/xlang-acceptance/xhttp-range-20261205/xhttp-range-win-x64.zip",
+        "sha256": "52f6453557727d05262e2fca6c46ad0c16999b41dbb462bf908c6657c273b222"
+      },
+      "checks": {
+        "policyCases": 21,
+        "addedPolicyCases": 4,
+        "upstreamNative": 5,
+        "upstreamSingleHeaders": 1
+      },
+      "reports": {
+        "build": {
+          "path": "E:/xlang-acceptance/xhttp-cache-range-20261205/build-policy-win/build.json",
+          "sha256": "3b97756643beada15a9faeb5bc54830a23144da45a5bac033735e04880a563d2"
+        },
+        "matrix": {
+          "path": "E:/xlang-acceptance/xhttp-cache-range-20261205/policy-matrix-win/report.json",
+          "sha256": "99b305c63acaf0c278400d31259d32158ab271a6f4eda19aed7d478f7e2130ee"
+        },
+        "upstream": {
+          "path": "E:/xlang-acceptance/xhttp-cache-range-20261205/upstream-win/report.json",
+          "sha256": "c75246f266dea13cfe36077b23fd65d9cbe1720cae15ce27af292c04088739e0"
+        },
+        "upstreamSingle": {
+          "path": "E:/xlang-acceptance/xhttp-cache-range-20261205/upstream-single-win/report.json",
+          "sha256": "ecb73975756b3a33601f8d574b7fc45d81d089761706413b0604c86febdd19f1"
+        },
+        "benchAndUnload": {
+          "path": "E:/xlang-acceptance/xhttp-cache-range-20261205/bench-isolated-win.json",
+          "sha256": "1ae25ca481b7fc4626b3dfcaac854f7de79881c8e9527fc2e1dacd699aeabce0"
+        },
+        "restore": {
+          "path": "E:/xlang-acceptance/xhttp-cache-range-20261205/restore-win/report.json",
+          "sha256": "a08d4cf962bc6b3b8e6d4f4d01bc357ca0f3ff06eb4feebce9440cf424f9dfaa"
+        }
+      },
+      "benchmark": {
+        "static": {
+          "fragment-plan": {
+            "cNanosecondsMedian": 721.465,
+            "xlangNanosecondsMedian": 2575.46,
+            "relativeMedian": 3.57,
+            "extraAllocationsPerSample": 20001,
+            "extraReallocationsPerSample": 0,
+            "checksum": 320000
+          },
+          "fragment-complete": {
+            "cNanosecondsMedian": 107.77,
+            "xlangNanosecondsMedian": 379.34,
+            "relativeMedian": 3.52,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 20000
+          },
+          "cache-gap": {
+            "cNanosecondsMedian": 11.955,
+            "xlangNanosecondsMedian": 1294.515,
+            "relativeMedian": 108.282,
+            "extraAllocationsPerSample": 20001,
+            "extraReallocationsPerSample": 0,
+            "checksum": 340000
+          },
+          "fragment-combine": {
+            "cNanosecondsMedian": 1993.665,
+            "xlangNanosecondsMedian": 5929.21,
+            "relativeMedian": 2.974,
+            "extraAllocationsPerSample": 40001,
+            "extraReallocationsPerSample": 0,
+            "checksum": 2280000
+          }
+        },
+        "dynamic": {
+          "fragment-plan": {
+            "cNanosecondsMedian": 724.395,
+            "xlangNanosecondsMedian": 2584.97,
+            "relativeMedian": 3.568,
+            "extraAllocationsPerSample": 20001,
+            "extraReallocationsPerSample": 0,
+            "checksum": 320000
+          },
+          "fragment-complete": {
+            "cNanosecondsMedian": 104.97,
+            "xlangNanosecondsMedian": 380.0,
+            "relativeMedian": 3.62,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 20000
+          },
+          "cache-gap": {
+            "cNanosecondsMedian": 13.77,
+            "xlangNanosecondsMedian": 1322.415,
+            "relativeMedian": 96.036,
+            "extraAllocationsPerSample": 20001,
+            "extraReallocationsPerSample": 0,
+            "checksum": 340000
+          },
+          "fragment-combine": {
+            "cNanosecondsMedian": 1955.135,
+            "xlangNanosecondsMedian": 6058.145,
+            "relativeMedian": 3.099,
+            "extraAllocationsPerSample": 40001,
+            "extraReallocationsPerSample": 0,
+            "checksum": 2280000
+          }
+        }
+      }
+    },
+    "linux_x64": {
+      "nativeCompiler": "gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+      "languageCompiler": "xlang 0.6.2 (0x00000602)",
+      "sdkSha256": "420fe7cc8d307fd8981c753b05d0442282a474b58e749f15e8fdbe5244ee9384",
+      "toolchainSha256": {
+        "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+        "libxl.so": "68126c23a7a4c34c0328d883b40659dacc63a0767c850a188381dd0d37614e9d",
+        "libxlc.so": "10e3b8f834fc71a5bb39ff09aa3d09b7a0cf9acd7000657729e29e81303bbd9a"
+      },
+      "nativeArtifacts": {
+        "libxhttp_policy_native.so": "d8ea270e781e363cbe57aee62ac4aea1387de723648ccf646b535966ecc80801",
+        "libxhttp_policy_native.a": "00b15e3c850f1867d2f8dd87cbd3b8edd8a5c001566c750b0854b0ad76cb35f9",
+        "libxhttp_native.so": "e6a8f27b04dc6ec3d1276f95f730e4472e5d02417f90d4b1398758ef8ec34d3f",
+        "libxhttp_native.a": "f0608e759af4c86ff1253ace2278245a743b2b10947b993b05faaa220170c429"
+      },
+      "frozenCandidate": {
+        "path": "E:/xlang-acceptance/xhttp-cache-range-20261205/xhttp-policy-cache-range-linux-x64.tar.gz",
+        "sha256": "8f553a1faab3dbcd49845b92a1a7661bb1505d6e0e0675db748293f7b3fcb2a3"
+      },
+      "peerCandidate": {
+        "path": "E:/xlang-acceptance/xhttp-range-20261205/xhttp-range-linux-x64.tar.gz",
+        "sha256": "a5e85b2437b2725b2d822d943a2df46ecc93268d697768005f8784e1722c4432"
+      },
+      "checks": {
+        "policyCases": 21,
+        "addedPolicyCases": 4,
+        "upstreamNative": 5,
+        "upstreamSingleHeaders": 1
+      },
+      "reports": {
+        "build": {
+          "path": "E:/xlang-acceptance/xhttp-cache-range-20261205/linux-evidence/build.json",
+          "sha256": "fc8fa36c11408c3e8b40f7f3025795688a78c0f90f893b137421a92db573fdc4"
+        },
+        "matrix": {
+          "path": "E:/xlang-acceptance/xhttp-cache-range-20261205/linux-evidence/matrix.json",
+          "sha256": "0b90ac2f0d1118c8c60107d75f5f35b196d5e8f528230d005f3dc9c8563d9f5c"
+        },
+        "upstream": {
+          "path": "E:/xlang-acceptance/xhttp-cache-range-20261205/linux-evidence/upstream.json",
+          "sha256": "97d4feea4876d438fb49a2abdd82e9c2139e91180ce9061f190587f972e4f138"
+        },
+        "upstreamSingle": {
+          "path": "E:/xlang-acceptance/xhttp-cache-range-20261205/linux-evidence/upstreamSingle.json",
+          "sha256": "c6c9eabd9276c28cfe9e570775e582dab1f62351f1ce35db5bf42f5ca5d8d665"
+        },
+        "benchAndUnload": {
+          "path": "E:/xlang-acceptance/xhttp-cache-range-20261205/linux-evidence/benchAndUnload.json",
+          "sha256": "dea78c41353fec71d9d5cf80a22f465b7b9b1d50213cea614bf5d9a81ff5c557"
+        },
+        "restore": {
+          "path": "E:/xlang-acceptance/xhttp-cache-range-20261205/linux-evidence/restore.json",
+          "sha256": "365ab931d49a57ed719ec972eb2a0d7bcb02e752878320b40ab6aac65aa7db0e"
+        }
+      },
+      "benchmark": {
+        "static": {
+          "fragment-plan": {
+            "cNanosecondsMedian": 285.245,
+            "xlangNanosecondsMedian": 985.504,
+            "relativeMedian": 3.455,
+            "extraAllocationsPerSample": 20001,
+            "extraReallocationsPerSample": 0,
+            "checksum": 320000
+          },
+          "fragment-complete": {
+            "cNanosecondsMedian": 48.9,
+            "xlangNanosecondsMedian": 182.62,
+            "relativeMedian": 3.735,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 20000
+          },
+          "cache-gap": {
+            "cNanosecondsMedian": 17.125,
+            "xlangNanosecondsMedian": 472.24,
+            "relativeMedian": 27.576,
+            "extraAllocationsPerSample": 20001,
+            "extraReallocationsPerSample": 0,
+            "checksum": 340000
+          },
+          "fragment-combine": {
+            "cNanosecondsMedian": 828.904,
+            "xlangNanosecondsMedian": 2127.978,
+            "relativeMedian": 2.567,
+            "extraAllocationsPerSample": 40001,
+            "extraReallocationsPerSample": 0,
+            "checksum": 2280000
+          }
+        },
+        "dynamic": {
+          "fragment-plan": {
+            "cNanosecondsMedian": 589.095,
+            "xlangNanosecondsMedian": 2214.863,
+            "relativeMedian": 3.76,
+            "extraAllocationsPerSample": 20001,
+            "extraReallocationsPerSample": 0,
+            "checksum": 320000
+          },
+          "fragment-complete": {
+            "cNanosecondsMedian": 99.215,
+            "xlangNanosecondsMedian": 329.16,
+            "relativeMedian": 3.318,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 20000
+          },
+          "cache-gap": {
+            "cNanosecondsMedian": 18.495,
+            "xlangNanosecondsMedian": 1190.559,
+            "relativeMedian": 64.372,
+            "extraAllocationsPerSample": 20001,
+            "extraReallocationsPerSample": 0,
+            "checksum": 340000
+          },
+          "fragment-combine": {
+            "cNanosecondsMedian": 1616.769,
+            "xlangNanosecondsMedian": 5706.585,
+            "relativeMedian": 3.53,
+            "extraAllocationsPerSample": 40001,
+            "extraReallocationsPerSample": 0,
+            "checksum": 2280000
+          }
+        }
+      }
+    }
+  },
+  "benchmarkSamples": 5,
+  "benchmarkIterations": 20000,
+  "generatedC": {
+    "path": "E:/xlang-acceptance/xhttp-cache-range-20261205/cache-range-generated.c",
+    "sha256": "680930a9551d1855805da09bb2e9bd65fce82a65de06b434940524779713b50f"
+  },
+  "legacyAudit": "The deferred old file-server example examines origin response range headers. It supplies no HTTP cache fragment or coverage API for replacement in this module.",
+  "ownershipAndCosts": [
+    "Header views and method bytes are borrowed during calls only. The fragment-plan output copies native scalar fields and drops the borrowed descriptor fields. Later validity, completeness and combination calls borrow the corresponding header arguments anew. No original header or body bytes are copied by the adapter. The cold language benchmark materializes the three-byte GET literal once per sample iteration; the C reference uses a static literal.",
+    "Coverage calls use generated sequence pins and native contiguous copies of the boxed byte ranges. The temporary allocation and per-record copy are included in the timings.",
+    "Combination uses two generated temporaries: a row array containing raw header pointers and copied fragment values, and an equally sized bookkeeping array in element count for pin lifetimes. The bridge then reconstructs borrowed native fragment records. Its eight-record stack holds the normal case and larger batches allocate a second scratch block. Cleanup, pin bookkeeping and diagnostics are included in measured costs. The nine-entry failure sweep reaches this spill path.",
+    "The native plan provides windows and header actions without applying them. The cache caller owns key and Vary matching and the application of actions, and it keeps the coverage set and target unchanged during a missing-range traversal.",
+    "All native fragment, plan, cursor and coverage fields and decision widths are checked by the provider ABI witness or verified by generated record checks. The dynamic provider resolves dependencies from the resident XRT and the verified xhttp image."
+  ],
+  "pending": [
+    "primary cache keys and Vary value matching",
+    "native cache store and response assembly",
+    "remaining policy modules, formal runtime distribution and bridge-cost improvements"
+  ]
+}

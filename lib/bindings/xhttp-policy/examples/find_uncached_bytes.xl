@@ -1,0 +1,22 @@
+// Run with xl run find_uncached_bytes.xl. The cache has bytes 2-4 of a 10-byte representation.
+import xhttp
+import "xhttp-policy" as policy
+
+auto item, offset, spec = xhttp.ByteRanges.next(b"2-4")
+assert item == xhttp.XHTTP_NEXT_ITEM
+auto status, saved = xhttp.ByteRanges.resolve(spec, uint64(10))
+assert status == xhttp.XHTTP_RANGE_SATISFIED
+array<xhttp.ByteRange> coverage = [saved]
+
+// Turn the missing intervals of the requested window into subsequent Range requests.
+auto wanted = saved
+wanted.First = uint64(0)
+wanted.Last = uint64(9)
+auto cursor = policy.CacheCoverage.cursor()
+while true
+    auto step, next, missing = policy.CacheCoverage.missingNext(coverage, -1, uint64(10), true, wanted, cursor)
+    if step == xhttp.XHTTP_NEXT_END then break end
+    assert step == xhttp.XHTTP_NEXT_ITEM
+    cursor = next
+    println("request bytes", missing.First, missing.Last)
+end

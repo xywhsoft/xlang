@@ -70,6 +70,12 @@ def check(xl, out, timeout):
         "choose-304-cache-entries": (package / "examples/select_304_cache_entries.xl", [], "update candidate 1"),
         "cache-invalidation-targets": (package / "examples/list_cache_invalidation_targets.xl", [],
                                        "https://example.test/items\nhttps://example.test/items/7"),
+        "cache-range": (PACKAGE / "test/cache_range_contract.xl", [],
+                        "xhttp-policy cache fragments, missing ranges and combination passed"),
+        "cache-range-rollback": (PACKAGE / "test/cache_range_failures.xl", [],
+                                 "xhttp-policy cache range projection and rollback passed"),
+        "cache-missing-bytes": (package / "examples/find_uncached_bytes.xl", [], "request bytes 0 1\nrequest bytes 5 9"),
+        "cache-combine-fragments": (package / "examples/combine_cached_fragments.xl", [], "complete representation 0 9"),
         "binding": (PACKAGE / "test/native_binding_contract.xl", [PACKAGE / "test/native_binding_peer.c"],
                     "xhttp-policy rejects mismatched ABI and dependency addresses"),
     }

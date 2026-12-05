@@ -1,0 +1,131 @@
+import xhttp
+import "xhttp-policy" as policy
+
+extern "XhttpPolicyBenchSample" struct Measurement @header("cache_range_reference.h")
+    c_double Seconds
+    uint64 Allocations
+    uint64 Reallocations
+    uint64 Checksum
+end
+
+extern "xmemdebugsnapshot" struct Heap @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heap() as Heap
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+extern "xhttpPolicyBenchFragmentPlan" @header("cache_range_reference.h") @no_raise @c_const(0) @c_output(2,1) func cPlan(xhttp.HttpHeaders stored, uint64 iterations) as Measurement
+extern "xhttpPolicyBenchFragmentComplete" @header("cache_range_reference.h") @no_raise @c_const(0) @c_ref(1) @c_output(3,1) func cComplete(xhttp.HttpHeaders headers, policy.CacheFragment fragment, uint64 iterations) as Measurement
+extern "xhttpPolicyBenchMissing" @header("cache_range_reference.h") @no_raise @c_array_group(0,0,1,"size_t",1) @c_array_input(0,0,"const xhttpbyterange*","value") @c_ref(2) @c_output(4,1) func cMissing(array<xhttp.ByteRange> ranges, int count, xhttp.ByteRange target, uint64 iterations) as Measurement
+extern "xhttpPolicyBenchFragmentCombine" @header("cache_range_reference.h") @no_raise @c_const(0) @c_ref(1) @c_ref(2) @c_const(3) @c_ref(4) @c_output(6,1) func cCombine(xhttp.HttpHeaders stored, policy.CacheFragment left, policy.CacheFragment right, xhttp.HttpHeaders incoming, policy.CacheFragment newlyReceived, uint64 iterations) as Measurement
+
+func record(string phase, Measurement reference, c_double elapsed, Heap before, uint64 checksum)
+    auto after = heap()
+    assert before.Enabled and after.Enabled and reference.Checksum == checksum
+    println(phase, "C", reference.Seconds, reference.Allocations, reference.Reallocations, reference.Checksum)
+    println(phase, "xlang", elapsed, after.AllocCount - before.AllocCount, after.ReallocCount - before.ReallocCount, checksum)
+end
+
+func compareFragment(xhttp.HttpHeaders stored, policy.CacheFragment full, int iterations)
+    auto reference = cPlan(stored, uint64(iterations))
+    auto before = heap()
+    c_double start = now()
+    uint64 checksum = 0
+    for i in range(iterations)
+        auto input = policy.CacheFragments.input()
+        input.Status = c_ushort(200)
+        input.BodySize = uint64(5)
+        input.Flags = policy.XHTTP_CACHE_FRAGMENT_HEADERS_COMPLETE
+        auto plan = policy.CacheFragments.plan(b"GET", stored, input)
+        assert plan.Decision == policy.XHTTP_CACHE_FRAGMENT_STORE
+        checksum += uint64(plan.Actions) + plan.Fragment.Range.Last + plan.Fragment.Length
+    end
+    record("fragment-plan", reference, now() - start, before, checksum)
+
+    reference = cComplete(stored, full, uint64(iterations))
+    before = heap()
+    start = now()
+    checksum = 0
+    for i in range(iterations)
+        if policy.CacheFragments.complete(stored, full) then checksum += uint64(1) end
+    end
+    record("fragment-complete", reference, now() - start, before, checksum)
+end
+
+func compareWindows(xhttp.HttpHeaders stored, xhttp.HttpHeaders incoming, policy.CacheFragment left, policy.CacheFragment right, policy.CacheFragment middle, xhttp.ByteRange target, int iterations)
+    array<xhttp.ByteRange> ranges = [left.Range, right.Range]
+    auto reference = cMissing(ranges, -1, target, uint64(iterations))
+    auto before = heap()
+    c_double start = now()
+    uint64 checksum = 0
+    for i in range(iterations)
+        auto status, next, missing = policy.CacheCoverage.missingNext(ranges, -1, uint64(10), true, target, policy.CacheCoverage.cursor())
+        assert status == xhttp.XHTTP_NEXT_ITEM
+        checksum += missing.First + missing.Last + next.Next
+    end
+    record("cache-gap", reference, now() - start, before, checksum)
+
+    array<xhttp.HttpHeaders> entries = [stored, stored]
+    array<policy.CacheFragment> fragments = [left, right]
+    reference = cCombine(stored, left, right, incoming, middle, uint64(iterations))
+    before = heap()
+    start = now()
+    checksum = 0
+    for i in range(iterations)
+        auto plan = policy.CacheFragments.combine(entries, fragments, -1, incoming, middle)
+        assert plan.Decision == policy.XHTTP_CACHE_COMBINE_APPLY
+        checksum += uint64(plan.Actions) + plan.Range.Last + uint64(plan.ResultCount) + plan.Length
+    end
+    record("fragment-combine", reference, now() - start, before, checksum)
+end
+
+func main(...) as int
+    auto stored = xhttp.HttpHeaders.parse(b"ETag: \"asset\"\r\nContent-Length: 10\r\n\r\n")
+    auto incoming = xhttp.HttpHeaders.parse(b"ETag: \"asset\"\r\nContent-Range: bytes 2-7/10\r\n\r\n")
+    try
+        auto input = policy.CacheFragments.input()
+        input.Status = c_ushort(200)
+        input.BodySize = uint64(10)
+        input.Flags = policy.XHTTP_CACHE_FRAGMENT_HEADERS_COMPLETE | policy.XHTTP_CACHE_FRAGMENT_BODY_COMPLETE
+        auto full = policy.CacheFragments.plan(b"GET", stored, input)
+        input.Status = c_ushort(206)
+        input.BodySize = uint64(6)
+        auto middle = policy.CacheFragments.plan(b"GET", incoming, input)
+        auto left = middle.Fragment
+        auto right = middle.Fragment
+        auto window = middle.Fragment.Range
+        window.First = uint64(0)
+        window.Last = uint64(1)
+        left.Range = window
+        window.First = uint64(8)
+        window.Last = uint64(9)
+        right.Range = window
+        for sample in range(5)
+            compareFragment(stored, full.Fragment, 20000)
+            compareWindows(stored, incoming, left, right, middle.Fragment, full.Fragment.Range, 20000)
+        end
+    finally
+        incoming.close()
+        stored.close()
+    end
+    return 0
+end
