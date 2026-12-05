@@ -343,9 +343,27 @@ xl run lib/bindings/xhttp/examples/read_client_digest_info.xl
 
 示例依次输出 `origin: Basic, proxy: Bearer`、`catalog, proxy` 和 `nextnonce: sample-next`。 [客户端认证候选回执](../../../dev/release-materials/provenance/xrt-xhttp-client-auth-candidate-20261205.json)
 
+## 服务端请求和回复
+
+`Http1ServerExchange` 接收连接输入，并返回上游确认消费的精确字节数。调用者保留未消费的后缀供下一条请求使用。当前 xlang 工厂沿用原生默认的缓冲正文策略。请求头完成后可用 `request()` 取得独立引用，后续 `feed()` 为该请求推进正文和 Trailer。收到 `XHTTP1_SERVER_FEED_COMPLETE` 后即可按完整请求读取，调用 `next()` 进入下一条可复用连接上的请求。
+
+`HttpServerRequest.parseTarget()` 返回相对于原始 target 的字段位置。`authority()` 用 `FromTarget` 标明 authority 来自 request-target 还是 Host 字段，`authorityBytes()` 按需复制对应字节。请求引用可以跨越 Exchange 关闭或切换；跨越该边界时，已经取得的请求字节副本也可以单独保留。
+
+`HttpReply` 构建状态、原因短语、字段、Trailer 和正文。`headers()` 和 `trailers()` 返回由 Reply 管理的只读视图，`editHeaders()` 与 `editTrailers()` 返回编辑视图，Reply 关闭时这些视图失效。`body()` 返回独立正文引用，`clone()` 复制元数据并持有正文引用。
+
+`Http1ServerResponse.open(request, reply)` 根据请求事实冻结回复。`prepare()` 接收已知的版本、方法和标志，`inform()` 冻结信息响应。`output()` 发布线路片段，按下游实际接受的长度调用 `outputConsume()`。输出为 `AGAIN` 时可用 `waitReadable()` 获取正文可读 Future。服务器运行器和服务端事件回调另行接入。
+
+```powershell
+xl run lib/bindings/xhttp/examples/parse_http1_server_request.xl
+xl run lib/bindings/xhttp/examples/build_http1_server_reply.xl
+xl run lib/bindings/xhttp/examples/serve_http1_over_loopback.xl
+```
+
+示例依次输出 `POST /catalog tea`、`200 tea` 和 `server 200 tea`。 [服务端核心候选回执](../../../dev/release-materials/provenance/xrt-xhttp-server-core-candidate-20261205.json)
+
 ## 本机候选与成本
 
-`tools/stage_xhttp_native.py` 使用匹配 SDK 生成静态归档与动态库。Windows 和 Linux 的候选均公开 412 个所选原生函数。动态库另外公开一个绑定入口，经匹配的 ABI 见证使用宿主 XRT 的分配器、错误槽、并发、HTTP、Base64 和压缩原语。静态归档直接使用宿主符号。动态调用经过宿主 XRT 函数指针分发，SDK 内联辅助函数中的七个可执行宿主调用使用本地转发函数。
+`tools/stage_xhttp_native.py` 使用匹配 SDK 生成静态归档与动态库。Windows 和 Linux 的候选均公开 496 个所选原生函数。动态库另外公开一个绑定入口，经匹配的 ABI 见证使用宿主 XRT 的分配器、错误槽、并发、HTTP、Base64 和压缩原语。静态归档直接使用宿主符号。动态调用经过宿主 XRT 函数指针分发，SDK 内联辅助函数中的十二个可执行宿主调用使用本地转发函数。
 
 Windows 静态归档通过包内的格式化入口使用最终编译器的 C99 `vsnprintf`。独立 AOT 已验证默认端口和大于 32 位的 `Content-Length`。
 

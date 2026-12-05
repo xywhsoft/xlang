@@ -1,0 +1,184 @@
+import xhttp
+
+extern "XhttpServerCoreMeasurement" struct Measurement @header("server_core_reference.h")
+    c_double Seconds
+    uint64 Allocations
+    uint64 Reallocations
+    uint64 Checksum
+end
+
+extern "xmemdebugsnapshot" struct Heap @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heap() as Heap
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+extern "xhttpBenchServerFeed" @header("server_core_reference.h") @no_raise @c_bytes_view(0) @c_output(2,1) func cFeed(bytes input, uint64 iterations) as Measurement
+extern "xhttpBenchServerTarget" @header("server_core_reference.h") @no_raise @c_const(0) @c_output(2,1) func cTarget(xhttp.HttpServerRequest request, uint64 iterations) as Measurement
+extern "xhttpBenchServerAuthority" @header("server_core_reference.h") @no_raise @c_const(0) @c_output(2,1) func cAuthority(xhttp.HttpServerRequest request, uint64 iterations) as Measurement
+extern "xhttpBenchReplyFields" @header("server_core_reference.h") @no_raise @c_const(0) @c_output(2,1) func cFields(xhttp.HttpReply reply, uint64 iterations) as Measurement
+extern "xhttpBenchServerFreeze" @header("server_core_reference.h") @no_raise @c_const(0) @c_const(1) @c_output(3,1) func cFreeze(xhttp.HttpServerRequest request, xhttp.HttpReply reply, uint64 iterations) as Measurement
+extern "xhttpBenchServerOutput" @header("server_core_reference.h") @no_raise @c_output(3,1) func cOutput(xhttp.Http1ServerResponse response, c_size limit, uint64 iterations) as Measurement
+
+func record(string phase, Measurement reference, c_double elapsed, Heap before, Heap after, uint64 checksum)
+    assert before.Enabled and after.Enabled and reference.Checksum == checksum
+    println(phase, "C", reference.Seconds, reference.Allocations, reference.Reallocations, reference.Checksum)
+    println(phase, "xlang", elapsed, after.AllocCount - before.AllocCount, after.ReallocCount - before.ReallocCount, checksum)
+end
+
+func feedAndClose(bytes input, int iterations) as uint64
+    uint64 checksum = 0
+    for i in range(iterations)
+        auto exchange = xhttp.Http1ServerExchange.open()
+        auto status, accepted = exchange.feed(input)
+        exchange.close()
+        assert status == xhttp.XHTTP1_SERVER_FEED_COMPLETE
+        checksum += uint64(accepted)
+    end
+    return checksum
+end
+
+func compareFeed(bytes input, int iterations)
+    auto reference = cFeed(input, uint64(iterations))
+    auto before = heap()
+    c_double start = now()
+    uint64 checksum = feedAndClose(input, iterations)
+    c_double elapsed = now() - start
+    auto after = heap()
+    record("server-feed-lifetime", reference, elapsed, before, after, checksum)
+end
+
+func compareMetadata(xhttp.HttpServerRequest request, int iterations)
+    auto reference = cTarget(request, uint64(iterations))
+    auto before = heap()
+    c_double start = now()
+    uint64 checksum = 0
+    for i in range(iterations)
+        auto target = request.parseTarget()
+        checksum += uint64(target.Form) + uint64(target.Flags) + uint64(target.Path.Length) + uint64(target.Query.Length)
+    end
+    c_double elapsed = now() - start
+    auto after = heap()
+    record("request-target-view", reference, elapsed, before, after, checksum)
+
+    reference = cAuthority(request, uint64(iterations))
+    before = heap()
+    start = now()
+    checksum = 0
+    for i in range(iterations)
+        auto authority = request.authority()
+        checksum += uint64(authority.Flags) + uint64(authority.Port) + uint64(authority.Host.Length)
+    end
+    elapsed = now() - start
+    after = heap()
+    record("request-authority-view", reference, elapsed, before, after, checksum)
+end
+
+func compareReply(xhttp.HttpServerRequest request, xhttp.HttpReply reply, int iterations)
+    auto reference = cFields(reply, uint64(iterations))
+    auto before = heap()
+    c_double start = now()
+    uint64 checksum = 0
+    for i in range(iterations)
+        auto headers = reply.headers()
+        if headers != null then checksum += uint64(headers.count) end
+    end
+    c_double elapsed = now() - start
+    auto after = heap()
+    record("reply-header-view", reference, elapsed, before, after, checksum)
+
+    reference = cFreeze(request, reply, uint64(iterations))
+    before = heap()
+    start = now()
+    checksum = 0
+    for i in range(iterations)
+        auto response = xhttp.Http1ServerResponse.open(request, reply)
+        checksum += 1
+        if response.closeConnection then checksum += 1 end
+        response.close()
+    end
+    elapsed = now() - start
+    after = heap()
+    record("response-freeze-lifetime", reference, elapsed, before, after, checksum)
+end
+
+func compareOutput(xhttp.HttpServerRequest request, xhttp.HttpReply reply, int iterations)
+    auto response = xhttp.Http1ServerResponse.open(request, reply)
+    c_size limit = 23
+    auto reference = cOutput(response, limit, uint64(iterations))
+    auto before = heap()
+    c_double start = now()
+    uint64 checksum = 0
+    for i in range(iterations)
+        auto status, offered = response.output(limit)
+        assert status == xhttp.XHTTP1_SERVER_OUTPUT_DATA
+        bytes copy = offered ?? b""
+        checksum += uint64(copy.length) + uint64(copy[0])
+    end
+    c_double elapsed = now() - start
+    auto after = heap()
+    record("response-owned-offer", reference, elapsed, before, after, checksum)
+    response.close()
+end
+
+func firstFeed(string mode, bytes input)
+    if mode == "cold-c" then
+        auto native = cFeed(input, 1)
+        println("C", native.Seconds, native.Allocations, native.Reallocations, native.Checksum)
+        return
+    end
+    assert mode == "cold-xlang"
+    auto before = heap()
+    c_double start = now()
+    uint64 checksum = feedAndClose(input, 1)
+    c_double elapsed = now() - start
+    auto after = heap()
+    assert before.Enabled and after.Enabled
+    println("xlang", elapsed, after.AllocCount - before.AllocCount, after.ReallocCount - before.ReallocCount, checksum)
+end
+
+func main(...) as int
+    bytes input = b"GET /catalog?q=tea HTTP/1.1\r\nHost: service.example.invalid:8080\r\nX-Guide: sample\r\n\r\n"
+    array args = os.args()
+    if args.length == 2 then
+        firstFeed(string(args[1]), input)
+        return 0
+    end
+    auto exchange = xhttp.Http1ServerExchange.open()
+    auto status, accepted = exchange.feed(input)
+    assert status == xhttp.XHTTP1_SERVER_FEED_COMPLETE and accepted == c_size(input.length)
+    auto request = exchange.request()
+    exchange.close()
+    assert request != null
+    if request != null then
+        auto reply = xhttp.HttpReply.open()
+        assert reply.setBytes(b"tea", b"text/plain")
+        for sample in range(5)
+            compareFeed(input, 20000)
+            compareMetadata(request, 20000)
+            compareReply(request, reply, 20000)
+            compareOutput(request, reply, 20000)
+        end
+        reply.close()
+        request.close()
+    end
+    return 0
+end

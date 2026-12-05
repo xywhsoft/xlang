@@ -127,6 +127,11 @@ def check(xl, out, timeout):
         "client-auth-request": (examples / "set_client_authentication.xl", [], "origin: Basic, proxy: Bearer"),
         "client-auth-challenges": (examples / "read_client_challenges.xl", [], "catalog, proxy"),
         "client-auth-digest-info": (examples / "read_client_digest_info.xl", [], "nextnonce: sample-next"),
+        "server-core": (test / "server_core_contract.xl", [], "xhttp server request, reply and response state passed"),
+        "server-core-rollback": (test / "server_core_failures.xl", [], "xhttp server partial counts, failures and lifetime passed"),
+        "server-request-example": (examples / "parse_http1_server_request.xl", [], "POST /catalog tea"),
+        "server-reply-example": (examples / "build_http1_server_reply.xl", [], "200 tea"),
+        "server-tcp-example": (examples / "serve_http1_over_loopback.xl", [], "server 200 tea"),
         "host-contract": (test / "native_binding_contract.xl", [test / "native_binding_peer.c"],
                           "xhttp ABI refusal and intact resident allocator passed"),
     }

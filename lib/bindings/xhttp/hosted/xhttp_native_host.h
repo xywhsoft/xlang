@@ -67,6 +67,21 @@ typedef struct XhttpNativeContract {
     uint32 bearerChallengeSize, bearerChallengeFlagsOffset, bearerChallengeRealmOffset;
     uint32 bearerChallengeScopeOffset, bearerChallengeErrorOffset, bearerChallengeErrorDescriptionOffset;
     uint32 bearerChallengeErrorUriOffset;
+    uint32 replyConfigSize, replyConfigHeadersOffset, replyConfigTrailersOffset;
+    uint32 serverConfigSize, serverConfigHeadOffset, serverConfigBodyOffset;
+    uint32 serverConfigAllowRawTransferCodingsOffset, serverEventsSize, serverEventsHeadersOffset;
+    uint32 serverEventsBodyOffset, serverEventsCompleteOffset, serverEventsDataOffset;
+    uint32 serverTargetSize, serverTargetFormOffset, serverTargetFlagsOffset;
+    uint32 serverTargetMethodOffset, serverTargetTextOffset, serverTargetSchemeOffset;
+    uint32 serverTargetAuthorityOffset, serverTargetPathOffset, serverTargetQueryOffset;
+    uint32 serverTargetHostOffset, serverAuthoritySize, serverAuthorityFlagsOffset;
+    uint32 serverAuthorityPortOffset, serverAuthorityTextOffset, serverAuthorityHostOffset;
+    uint32 serverAuthorityPortTextOffset, serverResponseSourceSize, serverResponseSourceStatusOffset;
+    uint32 serverResponseSourceReasonOffset, serverResponseSourceHeadersOffset, serverResponseSourceHeaderCountOffset;
+    uint32 serverResponseSourceTrailersOffset, serverResponseSourceTrailerCountOffset, serverResponseSourceBodyOffset;
+    uint32 serverResponseSourceBodyLengthOffset, serverFeedSize, serverOutputSize;
+    uint32 serverBodyPolicySize, serverRequestErrorSize, serverErrorSize;
+    uint32 serverResponseErrorSize, serverBodyModeSize;
     const char* xrtSha256;
     const char* xhttpSha256;
 } XhttpNativeContract;
@@ -79,7 +94,7 @@ typedef struct XhttpNativeContract {
 #error "The xhttp native artifact requires a qualified target ABI"
 #endif
 
-#define XHTTP_NATIVE_CONTRACT_INIT {sizeof(XhttpNativeContract), 19u, XHTTP_HOST_TARGET, \
+#define XHTTP_NATIVE_CONTRACT_INIT {sizeof(XhttpNativeContract), 20u, XHTTP_HOST_TARGET, \
     sizeof(xstrview), offsetof(xstrview, Size), sizeof(xhttpfield), offsetof(xhttpfield, Value), \
     sizeof(xurl), offsetof(xurl, Path), sizeof(xquerypair), sizeof(xqueryparamsconfig), sizeof(xformfield), \
     sizeof(xhttpheadersconfig), offsetof(xhttpheadersconfig, MaxBytes), sizeof(xhttplanguagecursor), \
@@ -150,6 +165,28 @@ typedef struct XhttpNativeContract {
     sizeof(xhttpbearerchallenge), offsetof(xhttpbearerchallenge, Flags), offsetof(xhttpbearerchallenge, Realm), \
     offsetof(xhttpbearerchallenge, Scope), offsetof(xhttpbearerchallenge, Error), \
     offsetof(xhttpbearerchallenge, ErrorDescription), offsetof(xhttpbearerchallenge, ErrorUri), \
+    sizeof(xhttpreplyconfig), offsetof(xhttpreplyconfig, Headers), \
+    offsetof(xhttpreplyconfig, Trailers), sizeof(xhttp1serverconfig), \
+    offsetof(xhttp1serverconfig, Head), offsetof(xhttp1serverconfig, Body), \
+    offsetof(xhttp1serverconfig, AllowRawTransferCodings), sizeof(xhttp1serverevents), \
+    offsetof(xhttp1serverevents, Headers), offsetof(xhttp1serverevents, Body), \
+    offsetof(xhttp1serverevents, Complete), offsetof(xhttp1serverevents, Data), \
+    sizeof(xhttptarget), offsetof(xhttptarget, Form), \
+    offsetof(xhttptarget, Flags), offsetof(xhttptarget, Method), \
+    offsetof(xhttptarget, Text), offsetof(xhttptarget, Scheme), \
+    offsetof(xhttptarget, Authority), offsetof(xhttptarget, Path), \
+    offsetof(xhttptarget, Query), offsetof(xhttptarget, Host), \
+    sizeof(xhttpauthority), offsetof(xhttpauthority, Flags), \
+    offsetof(xhttpauthority, Port), offsetof(xhttpauthority, Text), \
+    offsetof(xhttpauthority, Host), offsetof(xhttpauthority, PortText), \
+    sizeof(xhttpresponsesource), offsetof(xhttpresponsesource, Status), \
+    offsetof(xhttpresponsesource, Reason), offsetof(xhttpresponsesource, Headers), \
+    offsetof(xhttpresponsesource, HeaderCount), offsetof(xhttpresponsesource, Trailers), \
+    offsetof(xhttpresponsesource, TrailerCount), offsetof(xhttpresponsesource, Body), \
+    offsetof(xhttpresponsesource, BodyLength), sizeof(xhttp1serverfeedstatus), \
+    sizeof(xhttp1serveroutputstatus), sizeof(xhttpserverbodypolicy), \
+    sizeof(xhttpserverrequesterror), sizeof(xhttp1servererror), \
+    sizeof(xhttp1serverresponseerror), sizeof(xhttp1bodymode), \
     XHTTP_HOST_XRT_SHA256, XHTTP_HOST_XHTTP_SHA256}
 
 enum {

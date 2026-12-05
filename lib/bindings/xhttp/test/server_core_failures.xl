@@ -1,0 +1,158 @@
+import xhttp
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func checkExchangeFailures()
+    auto invalid = xhttp.Http1ServerExchange.open()
+    bytes missingHost = b"GET / HTTP/1.1\r\n\r\n"
+    auto failure, consumed = invalid.feed(missingHost)
+    assert failure == xhttp.XHTTP1_SERVER_FEED_ERROR and invalid.hasError and not invalid.complete
+    assert consumed <= c_size(missingHost.length) and invalid.errorCode == xhttp.XHTTP1_SERVER_ERROR_HOST
+    bool cause = false
+    try
+        invalid.raiseCause()
+    catch detail
+        cause = detail.domain == "xrt.http.server.exchange" and detail.code == xhttp.XHTTP1_SERVER_ERROR_HOST
+    end
+    assert cause and invalid.request() == null
+    invalid.close()
+
+    auto limited = xhttp.Http1ServerExchange.open()
+    auto more, accepted = limited.feed(b"POST / HTTP/1.1\r\nHost: example.invalid\r\nContent-Length: 6\r\n\r\n")
+    assert more == xhttp.XHTTP1_SERVER_FEED_MORE and accepted > c_size(0)
+    bool limit = false
+    try
+        limited.setBodyLimit(uint64(5))
+    catch detail
+        limit = detail.code == xhttp.XHTTP1_SERVER_ERROR_BODY_LIMIT
+    end
+    assert limit and limited.hasError
+    auto fatal, none = limited.feed(b"123456")
+    assert fatal == xhttp.XHTTP1_SERVER_FEED_ERROR and none == c_size(0)
+    limited.close()
+
+    auto exchange = xhttp.Http1ServerExchange.open()
+    bytes wire = b"GET / HTTP/1.1\r\nHost: example.invalid\r\n\r\n"
+    bool failed = false
+    bool triggered = false
+    assert failAfter(uint64(0))
+    try
+        auto status, size = exchange.feed(wire)
+        failed = status == xhttp.XHTTP1_SERVER_FEED_ERROR and size <= c_size(wire.length)
+    catch detail
+        failed = true
+    finally
+        triggered = failureTriggered()
+        clearFailure()
+    end
+    assert failed and triggered and not exchange.complete
+    assert exchange.request() == null
+    exchange.close()
+    auto retry = xhttp.Http1ServerExchange.open()
+    auto complete, used = retry.feed(wire)
+    assert complete == xhttp.XHTTP1_SERVER_FEED_COMPLETE and used == c_size(wire.length)
+    retry.close()
+end
+
+func checkReplyRollback()
+    auto reply = xhttp.HttpReply.open()
+    assert reply.setBytes(b"prior", b"text/plain") and reply.setHeader(b"X-Sample", b"prior")
+    auto fields = reply.editHeaders()
+    auto original = reply.body()
+    assert original != null
+    for operation in range(3)
+        bool failed = false
+        bool triggered = false
+        assert failAfter(uint64(0))
+        try
+            if operation == 0 then
+                reply.setBytes(b"succeed later", b"application/octet-stream")
+            elseif operation == 1 then
+                reply.setReason(b"later")
+            else
+                reply.clone()
+            end
+        catch detail
+            failed = true
+        finally
+            triggered = failureTriggered()
+            clearFailure()
+        end
+        assert failed and triggered and reply.reason() == b"OK"
+        assert (fields.firstValue("Content-Type") ?? b"") == b"text/plain"
+        assert (reply.header("X-Sample") ?? b"") == b"prior"
+        if original != null then
+            assert (original.copyView() ?? b"") == b"prior"
+        end
+    end
+    assert reply.setBytes(b"retry", b"application/octet-stream")
+    assert (fields.firstValue("Content-Type") ?? b"") == b"application/octet-stream"
+    reply.close()
+    bool expired = false
+    try
+        auto size = fields.count
+    catch detail
+        expired = true
+    end
+    assert expired
+    if original != null then
+        assert (original.copyView() ?? b"") == b"prior"
+        original.close()
+    end
+end
+
+func checkOutputRollback()
+    auto reply = xhttp.HttpReply.open()
+    assert reply.setBytes(b"tea") and reply.addHeader(b"Content-Length", b"7")
+    bool inconsistent = false
+    try
+        xhttp.Http1ServerResponse.prepare(xhttp.XHTTP_VERSION_1_1, b"GET", xhttp.XHTTP_SERVER_REQUEST_KEEP_ALIVE, reply)
+    catch detail
+        inconsistent = detail.domain == "xrt.http.server.response" and detail.code == xhttp.XHTTP1_SERVER_RESPONSE_ERROR_LENGTH
+    end
+    assert inconsistent and (reply.header("Content-Length") ?? b"") == b"7"
+    assert reply.removeHeader("Content-Length") == c_size(1)
+    bool failed = false
+    bool triggered = false
+    assert failAfter(uint64(0))
+    try
+        auto rejected = xhttp.Http1ServerResponse.prepare(xhttp.XHTTP_VERSION_1_1, b"GET", xhttp.XHTTP_SERVER_REQUEST_KEEP_ALIVE, reply)
+        rejected.close()
+    catch detail
+        failed = true
+    finally
+        triggered = failureTriggered()
+        clearFailure()
+    end
+    assert failed and triggered and reply.status == c_ushort(200)
+    auto response = xhttp.Http1ServerResponse.prepare(xhttp.XHTTP_VERSION_1_1, b"GET", xhttp.XHTTP_SERVER_REQUEST_KEEP_ALIVE, reply)
+    reply.close()
+    auto started, head = response.output(c_size(13))
+    assert started == xhttp.XHTTP1_SERVER_OUTPUT_DATA and head != null
+    failed = false
+    assert failAfter(uint64(0))
+    try
+        response.output(c_size(1))
+    catch detail
+        failed = true
+    finally
+        triggered = failureTriggered()
+        clearFailure()
+    end
+    assert failed and triggered and response.wireBytes == uint64(0)
+    auto replay, same = response.output(c_size(1))
+    assert replay == xhttp.XHTTP1_SERVER_OUTPUT_DATA and same == head
+    response.outputConsume(c_size(3))
+    assert response.wireBytes == uint64(3)
+    response.close()
+end
+
+func main(...) as int
+    checkExchangeFailures()
+    checkReplyRollback()
+    checkOutputRollback()
+    println("xhttp server partial counts, failures and lifetime passed")
+    return 0
+end

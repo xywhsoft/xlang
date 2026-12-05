@@ -138,6 +138,28 @@ int xl6XhttpNativeBindV1(const XhttpNativeContract* contract, XhttpNativeResolve
         contract->bearerChallengeErrorOffset != expected.bearerChallengeErrorOffset ||
         contract->bearerChallengeErrorDescriptionOffset != expected.bearerChallengeErrorDescriptionOffset ||
         contract->bearerChallengeErrorUriOffset != expected.bearerChallengeErrorUriOffset ||
+        contract->replyConfigSize != expected.replyConfigSize || contract->replyConfigHeadersOffset != expected.replyConfigHeadersOffset ||
+        contract->replyConfigTrailersOffset != expected.replyConfigTrailersOffset || contract->serverConfigSize != expected.serverConfigSize ||
+        contract->serverConfigHeadOffset != expected.serverConfigHeadOffset || contract->serverConfigBodyOffset != expected.serverConfigBodyOffset ||
+        contract->serverConfigAllowRawTransferCodingsOffset != expected.serverConfigAllowRawTransferCodingsOffset || contract->serverEventsSize != expected.serverEventsSize ||
+        contract->serverEventsHeadersOffset != expected.serverEventsHeadersOffset || contract->serverEventsBodyOffset != expected.serverEventsBodyOffset ||
+        contract->serverEventsCompleteOffset != expected.serverEventsCompleteOffset || contract->serverEventsDataOffset != expected.serverEventsDataOffset ||
+        contract->serverTargetSize != expected.serverTargetSize || contract->serverTargetFormOffset != expected.serverTargetFormOffset ||
+        contract->serverTargetFlagsOffset != expected.serverTargetFlagsOffset || contract->serverTargetMethodOffset != expected.serverTargetMethodOffset ||
+        contract->serverTargetTextOffset != expected.serverTargetTextOffset || contract->serverTargetSchemeOffset != expected.serverTargetSchemeOffset ||
+        contract->serverTargetAuthorityOffset != expected.serverTargetAuthorityOffset || contract->serverTargetPathOffset != expected.serverTargetPathOffset ||
+        contract->serverTargetQueryOffset != expected.serverTargetQueryOffset || contract->serverTargetHostOffset != expected.serverTargetHostOffset ||
+        contract->serverAuthoritySize != expected.serverAuthoritySize || contract->serverAuthorityFlagsOffset != expected.serverAuthorityFlagsOffset ||
+        contract->serverAuthorityPortOffset != expected.serverAuthorityPortOffset || contract->serverAuthorityTextOffset != expected.serverAuthorityTextOffset ||
+        contract->serverAuthorityHostOffset != expected.serverAuthorityHostOffset || contract->serverAuthorityPortTextOffset != expected.serverAuthorityPortTextOffset ||
+        contract->serverResponseSourceSize != expected.serverResponseSourceSize || contract->serverResponseSourceStatusOffset != expected.serverResponseSourceStatusOffset ||
+        contract->serverResponseSourceReasonOffset != expected.serverResponseSourceReasonOffset || contract->serverResponseSourceHeadersOffset != expected.serverResponseSourceHeadersOffset ||
+        contract->serverResponseSourceHeaderCountOffset != expected.serverResponseSourceHeaderCountOffset || contract->serverResponseSourceTrailersOffset != expected.serverResponseSourceTrailersOffset ||
+        contract->serverResponseSourceTrailerCountOffset != expected.serverResponseSourceTrailerCountOffset || contract->serverResponseSourceBodyOffset != expected.serverResponseSourceBodyOffset ||
+        contract->serverResponseSourceBodyLengthOffset != expected.serverResponseSourceBodyLengthOffset || contract->serverFeedSize != expected.serverFeedSize ||
+        contract->serverOutputSize != expected.serverOutputSize || contract->serverBodyPolicySize != expected.serverBodyPolicySize ||
+        contract->serverRequestErrorSize != expected.serverRequestErrorSize || contract->serverErrorSize != expected.serverErrorSize ||
+        contract->serverResponseErrorSize != expected.serverResponseErrorSize || contract->serverBodyModeSize != expected.serverBodyModeSize ||
         !contract->xrtSha256 || !contract->xhttpSha256 ||
         strcmp(contract->xrtSha256, expected.xrtSha256) || strcmp(contract->xhttpSha256, expected.xhttpSha256))
         return XHTTP_HOST_CONTRACT;
@@ -183,6 +205,11 @@ void xrtSetErrorInfo(xerrkind kind, cstr domain, int32 code, cstr message)
 }
 xerror* xrtTakeError(void) { return host_xrtTakeError(); }
 void xrtSetErrorTake(xerror* error) { host_xrtSetErrorTake(error); }
+xerror* xrtErrorBuild(const xerrordesc* description) { return host_xrtErrorBuild(description); }
+void xrtErrorFree(xerror* error) { host_xrtErrorFree(error); }
+xerrkind xrtErrorKind(const xerror* error) { return host_xrtErrorKind(error); }
+const xerror* xrtGetError(void) { return host_xrtGetError(); }
+void xrtSetError(const xerror* error) { host_xrtSetError(error); }
 bool xrtHttpParamValueWrite(const xhttpparam* param, void* output, size_t capacity, size_t* size)
 {
     return host_xrtHttpParamValueWrite(param, output, capacity, size);

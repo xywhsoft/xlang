@@ -1,0 +1,231 @@
+import xhttp
+
+func requestFrom(bytes wire) as xhttp.HttpServerRequest
+    auto exchange = xhttp.Http1ServerExchange.open()
+    auto state, accepted = exchange.feed(wire)
+    assert state == xhttp.XHTTP1_SERVER_FEED_COMPLETE and accepted == c_size(wire.length)
+    auto request = exchange.request()
+    exchange.close()
+    if request != null then
+        return request
+    end
+    throw RuntimeError "completed exchange did not publish a request"
+end
+
+func collect(xhttp.Http1ServerResponse response, c_int terminal=xhttp.XHTTP1_SERVER_OUTPUT_DONE) as bytes
+    auto wire = Buffer()
+    for fragment in range(128)
+        auto status, data = response.output(c_size(23))
+        if status == terminal then
+            assert data == null and response.complete and response.wireBytes == uint64(wire.len())
+            return wire.toBytes()
+        end
+        bytes part = data ?? b""
+        assert status == xhttp.XHTTP1_SERVER_OUTPUT_DATA and part.length > 0 and wire.append(part)
+        response.outputConsume(c_size(part.length))
+    end
+    throw RuntimeError "server output did not finish"
+end
+
+func checkRequest()
+    auto config = xhttp.Http1ServerExchange.defaults()
+    assert xhttp.Http1ServerExchange.configValid(config)
+    auto exchange = xhttp.Http1ServerExchange.open(config)
+    assert exchange.request() == null
+    bytes head = b"POST /catalog?q=tea HTTP/1.1\r\nHost: catalog.example.invalid:8080\r\nContent-Length: 3\r\n"
+    head = head + b"Connection: TE\r\nTE: trailers\r\nX-Blank:\r\n\r\n"
+    auto more, headSize = exchange.feed(head)
+    assert more == xhttp.XHTTP1_SERVER_FEED_MORE and headSize == c_size(head.length)
+    exchange.setBodyLimit(uint64(3))
+    exchange.pause()
+    auto paused, none = exchange.feed(b"x")
+    assert paused == xhttp.XHTTP1_SERVER_FEED_PAUSED and none == c_size(0) and exchange.paused
+    exchange.resume()
+    auto current = exchange.request()
+    assert current != null
+    if current != null then
+        assert current.version == xhttp.XHTTP_VERSION_1_1 and current.method() == "POST"
+        assert current.bodyBytes == uint64(0) and current.contentLength == uint64(3)
+        assert current.bodyMode == xhttp.XHTTP1_BODY_FIXED and current.acceptsTrailers
+        auto target = current.parseTarget()
+        assert target.Form == xhttp.XHTTP_TARGET_ORIGIN and target.Flags == xhttp.XHTTP_TARGET_HAS_QUERY
+        assert (xhttp.AuthText.readWire(current.target(), target.Path) ?? b"") == b"/catalog"
+        assert (xhttp.AuthText.readWire(current.target(), target.Query) ?? b"") == b"q=tea"
+        auto authority = current.authority()
+        assert not authority.FromTarget and authority.Port == c_ushort(8080)
+        assert (current.authorityBytes(authority.FromTarget, authority.Host) ?? b"") == b"catalog.example.invalid"
+        assert (current.authorityBytes(authority.FromTarget, authority.PortText) ?? b"") == b"8080"
+        assert current.headerCount == c_size(5) and current.header("X-Blank") != null
+        assert (current.header("X-Blank") ?? b"missing") == b"" and current.header("Unknown") == null
+        auto name, value = current.headerAt(c_size(0))
+        auto sameName, sameValue = current.headerDataAt(c_size(0))
+        assert name == sameName and value == sameValue
+        auto missingName, missingValue = current.headerDataAt(current.headerCount)
+        assert missingName == null and missingValue == null
+        assert current.outputBufferValid() and current.trailerCount == c_size(0)
+
+        bytes next = b"GET /next HTTP/1.1\r\nHost: catalog.example.invalid\r\n\r\n"
+        auto ready, bodySize = exchange.feed(b"tea" + next)
+        assert ready == xhttp.XHTTP1_SERVER_FEED_COMPLETE and bodySize == c_size(3) and exchange.complete
+        assert exchange.wireBytes == uint64(head.length + 3)
+        assert current.bodyBytes == uint64(3) and (current.body() ?? b"") == b"tea"
+        assert (current.flags & xhttp.XHTTP_SERVER_REQUEST_COMPLETE) != c_uint(0)
+        auto kept = current.retain()
+        current.close()
+        exchange.next()
+        auto second, nextSize = exchange.feed(next)
+        assert second == xhttp.XHTTP1_SERVER_FEED_COMPLETE and nextSize == c_size(next.length)
+        exchange.next()
+        auto closed, empty = exchange.feed(b"", true)
+        assert closed == xhttp.XHTTP1_SERVER_FEED_CLOSED and empty == c_size(0)
+        exchange.close()
+        assert (kept.body() ?? b"") == b"tea" and kept.target() == b"/catalog?q=tea"
+        kept.close()
+    else
+        assert false
+    end
+end
+
+func checkTargetAndTrailers()
+    auto request = requestFrom(b"CONNECT [::1]:443 HTTP/1.1\r\nHost: [::1]:443\r\n\r\n")
+    auto target = request.parseTarget()
+    auto host = request.authority()
+    assert target.Form == xhttp.XHTTP_TARGET_AUTHORITY and host.FromTarget
+    assert (host.Flags & xhttp.XHTTP_AUTHORITY_IP_LITERAL) != c_uint(0) and host.Port == c_ushort(443)
+    assert (request.authorityBytes(host.FromTarget, host.Host) ?? b"") == b"::1"
+    assert (xhttp.AuthText.readWire(request.target(), target.Host.PortText) ?? b"") == b"443"
+    request.close()
+
+    bytes wire = b"POST /trail HTTP/1.1\r\nHost: example.invalid\r\nTransfer-Encoding: chunked\r\nTrailer: X-Checksum\r\n\r\n"
+    wire = wire + b"3\r\ntea\r\n0\r\nX-Checksum: ok\r\n\r\n"
+    auto chunked = requestFrom(wire)
+    assert chunked.bodyMode == xhttp.XHTTP1_BODY_CHUNKED and chunked.bodyBytes == uint64(3)
+    assert (chunked.body() ?? b"") == b"tea" and chunked.trailerCount == c_size(1)
+    assert (chunked.trailer("x-checksum") ?? b"") == b"ok"
+    auto name, value = chunked.trailerAt(c_size(0))
+    auto same, sameValue = chunked.trailerDataAt(c_size(0))
+    assert name == same and value == sameValue
+    chunked.close()
+end
+
+func checkReply()
+    auto reply = xhttp.HttpReply.open(c_ushort(201), xhttp.HttpReply.defaults())
+    assert reply.status == c_ushort(201) and reply.reason() == b"Created"
+    assert reply.headers() == null and reply.trailers() == null and reply.body() == null
+    assert reply.setReason(b"") and reply.reason() == b""
+    assert reply.setStatus(c_ushort(200)) and reply.reason() == b"OK"
+    auto editor = reply.editHeaders()
+    assert editor.add(b"X-Demo", b"one") and reply.addHeader(b"x-demo", b"two")
+    assert reply.headerCount == c_size(2) and editor.count == c_size(2)
+    assert editor.set(b"X-Demo", b"kept") and reply.headerCount == c_size(1)
+    auto existing = reply.headers()
+    assert existing != null
+    if existing != null then
+        assert (existing.firstValue("x-demo") ?? b"") == b"kept"
+    end
+    auto trailers = reply.editTrailers()
+    assert trailers.add(b"X-Sum", b"three") and reply.trailerCount == c_size(1)
+    auto name, value = reply.trailerAt(c_size(0))
+    auto fromData, fromDataValue = reply.trailerDataAt(c_size(0))
+    assert name == fromData and value == fromDataValue
+
+    auto body = xhttp.HttpBody.copy(b"tea")
+    assert reply.setBody(body)
+    body.close()
+    auto copy = reply.clone()
+    assert reply.setBytes(b"new", b"text/plain") and reply.removeTrailer("X-Sum") == c_size(1)
+    assert reply.removeHeader("X-Demo") == c_size(1) and editor.count == c_size(1)
+    reply.close()
+    auto retained = copy.body()
+    assert (copy.header("X-Demo") ?? b"") == b"kept" and (copy.trailer("X-Sum") ?? b"") == b"three"
+    copy.close()
+    if retained != null then
+        assert (retained.copyView() ?? b"") == b"tea"
+        retained.close()
+    else
+        assert false
+    end
+end
+
+func checkOutput()
+    auto request = requestFrom(b"GET / HTTP/1.1\r\nHost: example.invalid\r\n\r\n")
+    auto reply = xhttp.HttpReply.open()
+    assert reply.setBytes(b"tea", b"text/plain") and reply.addHeader(b"X-Mode", b"sample")
+    auto response = xhttp.Http1ServerResponse.open(request, reply)
+    request.close()
+    assert reply.setBytes(b"changed") and reply.removeHeader("X-Mode") == c_size(1)
+    reply.close()
+    auto first, head = response.output(c_size(14))
+    auto again, same = response.output(c_size(1))
+    assert first == xhttp.XHTTP1_SERVER_OUTPUT_DATA and again == first and head == same
+    response.outputConsume(c_size(0))
+    bytes wire = collect(response)
+    assert wire == b"HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nX-Mode: sample\r\nContent-Length: 3\r\n\r\ntea"
+    assert not response.closeConnection and not response.tunnel and not response.informational
+    response.close()
+
+    auto early = xhttp.HttpReply.open(c_ushort(103))
+    assert early.setHeader(b"Link", b"</style.css>; rel=preload")
+    auto info = xhttp.Http1ServerResponse.inform(xhttp.XHTTP_VERSION_1_1, early)
+    early.close()
+    assert info.informational and collect(info) == b"HTTP/1.1 103 Early Hints\r\nLink: </style.css>; rel=preload\r\n\r\n"
+    info.close()
+
+    auto headReply = xhttp.HttpReply.open()
+    assert headReply.addHeader(b"Content-Length", b"7")
+    auto headOnly = xhttp.Http1ServerResponse.prepare(xhttp.XHTTP_VERSION_1_1, b"HEAD", xhttp.XHTTP_SERVER_REQUEST_KEEP_ALIVE, headReply)
+    headReply.close()
+    assert collect(headOnly) == b"HTTP/1.1 200 OK\r\nContent-Length: 7\r\n\r\n"
+    headOnly.close()
+    auto tunnelReply = xhttp.HttpReply.open()
+    auto tunnel = xhttp.Http1ServerResponse.prepare(xhttp.XHTTP_VERSION_1_1, b"CONNECT", xhttp.XHTTP_SERVER_REQUEST_KEEP_ALIVE, tunnelReply)
+    tunnelReply.close()
+    assert tunnel.tunnel and collect(tunnel, xhttp.XHTTP1_SERVER_OUTPUT_TUNNEL) == b"HTTP/1.1 200 OK\r\n\r\n"
+    tunnel.close()
+end
+
+func checkAsyncOutput()
+    auto reply = xhttp.HttpReply.open()
+    auto body, producer = xhttp.openBodyStream()
+    assert reply.setBody(body)
+    body.close()
+    auto response = xhttp.Http1ServerResponse.prepare(xhttp.XHTTP_VERSION_1_1, b"GET", xhttp.XHTTP_SERVER_REQUEST_KEEP_ALIVE, reply)
+    reply.close()
+    auto head, bytesOut = response.output(c_size(4096))
+    assert head == xhttp.XHTTP1_SERVER_OUTPUT_DATA and bytesOut != null
+    response.outputConsume(c_size((bytesOut ?? b"").length))
+    auto waiting, absent = response.output(c_size(4096))
+    assert waiting == xhttp.XHTTP1_SERVER_OUTPUT_AGAIN and absent == null
+    auto ready = response.waitReadable()
+    assert producer.write(b"tea") == xhttp.XHTTP_BODY_STREAM_OK
+    producer.finish()
+    ready.waitFor(1000)
+    ready.raiseCause()
+    ready.close()
+    assert collectTail(response) == b"3\r\ntea\r\n0\r\n\r\n"
+    response.close()
+    producer.close()
+end
+
+func collectTail(xhttp.Http1ServerResponse response) as bytes
+    auto out = Buffer()
+    for i in range(20)
+        auto status, data = response.output(c_size(4096))
+        if status == xhttp.XHTTP1_SERVER_OUTPUT_DONE then
+            return out.toBytes()
+        end
+        assert status == xhttp.XHTTP1_SERVER_OUTPUT_DATA and out.append(data ?? b"")
+        response.outputConsume(c_size((data ?? b"").length))
+    end
+    throw RuntimeError "asynchronous response did not finish"
+end
+
+func main(...) as int
+    checkRequest()
+    checkTargetAndTrailers()
+    checkReply()
+    checkOutput()
+    checkAsyncOutput()
+    println("xhttp server request, reply and response state passed")
+    return 0
+end

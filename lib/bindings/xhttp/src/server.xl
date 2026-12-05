@@ -1,0 +1,238 @@
+export const c_uint XHTTP_SERVER_REQUEST_NONE = 0
+export const c_uint XHTTP_SERVER_REQUEST_KEEP_ALIVE = 1
+export const c_uint XHTTP_SERVER_REQUEST_UPGRADE = 2
+export const c_uint XHTTP_SERVER_REQUEST_EXPECT_CONTINUE = 4
+export const c_uint XHTTP_SERVER_REQUEST_STREAMED = 8
+export const c_uint XHTTP_SERVER_REQUEST_COMPLETE = 16
+export const c_uint XHTTP_SERVER_REQUEST_DISCARDED = 32
+export const c_uint XHTTP_SERVER_REQUEST_ACCEPTS_TRAILERS = 64
+
+export const c_int XHTTP_SERVER_REQUEST_ERROR_ARGUMENT = 1
+export const c_int XHTTP_SERVER_REQUEST_ERROR_STATE = 2
+export const c_int XHTTP_SERVER_REQUEST_ERROR_TARGET = 3
+export const c_int XHTTP_SERVER_REQUEST_ERROR_HEADER = 4
+export const c_int XHTTP_SERVER_REQUEST_ERROR_CONTENT_TYPE = 5
+export const c_int XHTTP_SERVER_REQUEST_ERROR_BODY = 6
+export const c_int XHTTP_SERVER_REQUEST_ERROR_QUERY = 7
+export const c_int XHTTP_SERVER_REQUEST_ERROR_FORM = 8
+export const c_int XHTTP_SERVER_REQUEST_ERROR_AUTH = 9
+
+export const c_uint XHTTP_TARGET_ORIGIN = 1
+export const c_uint XHTTP_TARGET_ABSOLUTE = 2
+export const c_uint XHTTP_TARGET_AUTHORITY = 3
+export const c_uint XHTTP_TARGET_ASTERISK = 4
+export const c_uint XHTTP_TARGET_HAS_SCHEME = 1
+export const c_uint XHTTP_TARGET_HAS_AUTHORITY = 2
+export const c_uint XHTTP_TARGET_HAS_QUERY = 4
+
+export const c_uint XHTTP_AUTHORITY_HAS_PORT = 1
+export const c_uint XHTTP_AUTHORITY_IP_LITERAL = 2
+export const c_uint XHTTP_AUTHORITY_PORT_EMPTY = 4
+export const c_uint XHTTP_AUTHORITY_PORT_VALUE = 8
+
+export const c_uint XHTTP1_BODY_NONE = 0
+export const c_uint XHTTP1_BODY_FIXED = 1
+export const c_uint XHTTP1_BODY_CHUNKED = 2
+export const c_uint XHTTP1_BODY_CLOSE = 3
+export const c_uint XHTTP1_BODY_TUNNEL = 4
+
+export const c_int XHTTP1_SERVER_FEED_ERROR = -1
+export const c_int XHTTP1_SERVER_FEED_MORE = 0
+export const c_int XHTTP1_SERVER_FEED_COMPLETE = 1
+export const c_int XHTTP1_SERVER_FEED_PAUSED = 2
+export const c_int XHTTP1_SERVER_FEED_REJECTED = 3
+export const c_int XHTTP1_SERVER_FEED_CLOSED = 4
+
+export const c_int XHTTP1_SERVER_ERROR_ARGUMENT = 1
+export const c_int XHTTP1_SERVER_ERROR_STATE = 2
+export const c_int XHTTP1_SERVER_ERROR_HEAD = 3
+export const c_int XHTTP1_SERVER_ERROR_TARGET = 4
+export const c_int XHTTP1_SERVER_ERROR_HOST = 5
+export const c_int XHTTP1_SERVER_ERROR_EXPECTATION = 6
+export const c_int XHTTP1_SERVER_ERROR_TE = 7
+export const c_int XHTTP1_SERVER_ERROR_FRAMING = 8
+export const c_int XHTTP1_SERVER_ERROR_BODY_LIMIT = 9
+export const c_int XHTTP1_SERVER_ERROR_BODY_STORAGE = 10
+export const c_int XHTTP1_SERVER_ERROR_TRAILER = 11
+export const c_int XHTTP1_SERVER_ERROR_TRAILER_STORAGE = 12
+export const c_int XHTTP1_SERVER_ERROR_HEADERS_CALLBACK = 13
+export const c_int XHTTP1_SERVER_ERROR_BODY_CALLBACK = 14
+export const c_int XHTTP1_SERVER_ERROR_COMPLETE_CALLBACK = 15
+export const c_int XHTTP1_SERVER_ERROR_UNEXPECTED_EOF = 16
+
+export const c_int XHTTP1_SERVER_OUTPUT_ERROR = -1
+export const c_int XHTTP1_SERVER_OUTPUT_AGAIN = 0
+export const c_int XHTTP1_SERVER_OUTPUT_DATA = 1
+export const c_int XHTTP1_SERVER_OUTPUT_DONE = 2
+export const c_int XHTTP1_SERVER_OUTPUT_TUNNEL = 3
+
+export const c_int XHTTP1_SERVER_RESPONSE_ERROR_ARGUMENT = 1
+export const c_int XHTTP1_SERVER_RESPONSE_ERROR_STATUS = 2
+export const c_int XHTTP1_SERVER_RESPONSE_ERROR_HEADER = 3
+export const c_int XHTTP1_SERVER_RESPONSE_ERROR_FRAMING = 4
+export const c_int XHTTP1_SERVER_RESPONSE_ERROR_TRAILER = 5
+export const c_int XHTTP1_SERVER_RESPONSE_ERROR_BODY = 6
+export const c_int XHTTP1_SERVER_RESPONSE_ERROR_LENGTH = 7
+export const c_int XHTTP1_SERVER_RESPONSE_ERROR_STATE = 8
+
+export extern "XL6XhttpServerAuthority" struct ServerAuthorityView @header("xlang_xhttp_server.h")
+    c_uint Flags
+    c_ushort Port
+    bool FromTarget
+    AuthSlice Text
+    AuthSlice Host
+    AuthSlice PortText
+end
+
+export extern "XL6XhttpServerTarget" struct ServerTargetView @header("xlang_xhttp_server.h")
+    c_uint Form
+    c_uint Flags
+    AuthSlice Text
+    AuthSlice Scheme
+    AuthSlice Authority
+    AuthSlice Path
+    AuthSlice Query
+    ServerAuthorityView Host
+end
+
+export extern "xhttpreplyconfig" struct HttpReplyConfig @header("xlang_xhttp_server.h")
+    HttpHeadersConfig Headers
+    HttpHeadersConfig Trailers
+end
+
+export extern "xhttp1serverconfig" struct Http1ServerConfig @header("xlang_xhttp_server.h")
+    Http1HeadLimits Head
+    Http1BodyLimits Body
+    bool AllowRawTransferCodings
+end
+
+extern "xrtHttpServerRequestDestroy" @header("xlang_xhttp_server.h") @no_raise @nonblocking @c_result("local_drop") func _dropServerRequest(HttpServerRequest request)
+extern "xrtHttpReplyDestroy" @header("xlang_xhttp_server.h") @no_raise @nonblocking @c_result("local_drop") func _dropServerReply(HttpReply reply)
+extern "xrtHttp1ServerExchangeDestroy" @header("xlang_xhttp_server.h") @no_raise @nonblocking @c_result("local_drop") func _dropServerExchange(Http1ServerExchange exchange)
+extern "xrtHttp1ServerResponseDestroy" @header("xlang_xhttp_server.h") @no_raise @nonblocking @c_result("local_drop") func _dropServerResponse(Http1ServerResponse response)
+
+export extern "xhttpserverrequest*" class HttpServerRequest @header("xlang_xhttp_server.h") @lifetime("owned") @policy("xl6XhttpServerRequestPolicy")
+    native point handle
+    extern "xl6XhttpServerRequestRetain" @no_raise @c_result("owned_view") @factory(1,0,_dropServerRequest) func retain() as HttpServerRequest
+    extern "xrtHttpServerRequestVersion" @no_raise @c_const(0) get version() as c_uint
+    extern "xrtHttpServerRequestMethod" @no_raise @c_const(0) @c_result("text_view") func method() as string
+    extern "xl6XhttpServerRequestTarget" @no_raise @c_const(0) @c_result("bytes_view") func target() as bytes
+    extern "xl6XhttpServerRequestParseTarget" @no_raise @c_const(0) @c_output(1,1) func parseTarget() as ServerTargetView
+    extern "xl6XhttpServerRequestAuthority" @no_raise @c_const(0) @c_output(1,1) func authority() as ServerAuthorityView
+    extern "xl6XhttpServerRequestAuthorityBytes" @no_raise @c_const(0) @c_ref(1) @c_output(3) @c_output_view(3,"bytes") func authorityBytes(bool fromTarget, AuthSlice slice) as bytes?
+    extern "xrtHttpServerRequestFlags" @no_raise @c_const(0) get flags() as c_uint
+    extern "xrtHttpServerRequestAcceptsTrailers" @no_raise @c_const(0) get acceptsTrailers() as bool
+    extern "xrtHttpServerRequestBodyMode" @no_raise @c_const(0) get bodyMode() as c_uint
+    extern "xrtHttpServerRequestContentLength" @no_raise @c_const(0) get contentLength() as uint64
+    extern "xrtHttpServerRequestBody" @no_raise @c_const(0) @c_result("bytes_view") func body() as bytes?
+    extern "xrtHttpServerRequestBodyBytes" @no_raise @c_const(0) get bodyBytes() as uint64
+    extern "xrtHttpBridgeServerRequestOutputValid" @no_raise @c_const(0) @c_span(0,"const void*","size_t") func outputBufferValid(Buffer? output=null) as bool
+    extern "xl6XhttpServerRequestHeader" @no_raise @c_const(0) @c_text_view(0) @c_result("bytes_view") func header(string name) as bytes?
+    extern "xrtHttpServerRequestHeaderCount" @no_raise @c_const(0) get headerCount() as c_size
+    extern "xl6XhttpServerRequestHeaderAt" @no_raise @c_const(0) @c_outputs(2,3) @c_status(0) @c_output_view(2,"bytes") @c_output_view(3,"bytes") func headerAt(c_size index) as (bytes?,bytes?)
+    extern "xl6XhttpServerRequestHeaderDataAt" @no_raise @c_const(0) @c_outputs(2,3) @c_status(0) @c_output_view(2,"bytes") @c_output_view(3,"bytes") func headerDataAt(c_size index) as (bytes?,bytes?)
+    extern "xl6XhttpServerRequestTrailer" @no_raise @c_const(0) @c_text_view(0) @c_result("bytes_view") func trailer(string name) as bytes?
+    extern "xrtHttpServerRequestTrailerCount" @no_raise @c_const(0) get trailerCount() as c_size
+    extern "xl6XhttpServerRequestTrailerAt" @no_raise @c_const(0) @c_outputs(2,3) @c_status(0) @c_output_view(2,"bytes") @c_output_view(3,"bytes") func trailerAt(c_size index) as (bytes?,bytes?)
+    extern "xl6XhttpServerRequestTrailerDataAt" @no_raise @c_const(0) @c_outputs(2,3) @c_status(0) @c_output_view(2,"bytes") @c_output_view(3,"bytes") func trailerDataAt(c_size index) as (bytes?,bytes?)
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "xhttpreply*" class HttpReply @header("xlang_xhttp_server.h") @lifetime("owned") @policy("xl6XhttpReplyPolicy") @scope("XL6XhttpReplyCall")
+    native point handle
+    static extern "xrtHttpReplyConfigInit" @no_raise @c_output(0) func defaults() as HttpReplyConfig
+    static extern "xl6XhttpReplyOpen" @no_raise @c_result("owned_view") @factory(1,0,_dropServerReply) func open(c_ushort status=200) as HttpReply
+    static extern "xl6XhttpReplyOpenConfig" @no_raise @c_ref(1) @c_result("owned_view") @factory(2,0,_dropServerReply) func open(c_ushort status, HttpReplyConfig config) as HttpReply
+    extern "xl6XhttpReplyClone" @no_raise @c_const(0) @c_result("owned_view") @factory(1,0,_dropServerReply) func clone() as HttpReply
+    extern "xrtHttpReplyStatus" @no_raise @c_const(0) get status() as c_ushort
+    extern "xrtHttpReplySetStatus" @no_raise func setStatus(c_ushort status) as bool
+    extern "xl6XhttpReplyReason" @no_raise @c_const(0) @c_result("bytes_view") func reason() as bytes
+    extern "xl6XhttpReplySetReason" @no_raise @c_bytes_view(0) func setReason(bytes reason) as bool
+    extern "xl6XhttpReplyAddHeader" @no_raise @c_bytes_view(0) @c_bytes_view(1) func addHeader(bytes name, bytes value) as bool
+    extern "xl6XhttpReplySetHeader" @no_raise @c_bytes_view(0) @c_bytes_view(1) func setHeader(bytes name, bytes value) as bool
+    extern "xrtHttpReplyRemoveHeader" @no_raise @c_text_view(0) func removeHeader(string name) as c_size
+    extern "xl6XhttpReplyAddTrailer" @no_raise @c_bytes_view(0) @c_bytes_view(1) func addTrailer(bytes name, bytes value) as bool
+    extern "xl6XhttpReplySetTrailer" @no_raise @c_bytes_view(0) @c_bytes_view(1) func setTrailer(bytes name, bytes value) as bool
+    extern "xrtHttpReplyRemoveTrailer" @no_raise @c_text_view(0) func removeTrailer(string name) as c_size
+    extern "xl6XhttpReplyHeader" @no_raise @c_const(0) @c_text_view(0) @c_result("bytes_view") func header(string name) as bytes?
+    extern "xrtHttpReplyHeaderCount" @no_raise @c_const(0) get headerCount() as c_size
+    extern "xl6XhttpReplyHeaderAt" @no_raise @c_const(0) @c_outputs(2,3) @c_status(0) @c_output_view(2,"bytes") @c_output_view(3,"bytes") func headerAt(c_size index) as (bytes?,bytes?)
+    extern "xl6XhttpReplyHeaderDataAt" @no_raise @c_const(0) @c_outputs(2,3) @c_status(0) @c_output_view(2,"bytes") @c_output_view(3,"bytes") func headerDataAt(c_size index) as (bytes?,bytes?)
+    extern "xl6XhttpReplyTrailer" @no_raise @c_const(0) @c_text_view(0) @c_result("bytes_view") func trailer(string name) as bytes?
+    extern "xrtHttpReplyTrailerCount" @no_raise @c_const(0) get trailerCount() as c_size
+    extern "xl6XhttpReplyTrailerAt" @no_raise @c_const(0) @c_outputs(2,3) @c_status(0) @c_output_view(2,"bytes") @c_output_view(3,"bytes") func trailerAt(c_size index) as (bytes?,bytes?)
+    extern "xl6XhttpReplyTrailerDataAt" @no_raise @c_const(0) @c_outputs(2,3) @c_status(0) @c_output_view(2,"bytes") @c_output_view(3,"bytes") func trailerDataAt(c_size index) as (bytes?,bytes?)
+    extern "xrtHttpReplyHeaders" @no_raise @c_const(0) @c_result("owner_view",0) func headers() as HttpReplyFields?
+    extern "xrtHttpReplyTrailers" @no_raise @c_const(0) @c_result("owner_view",0) func trailers() as HttpReplyFields?
+    extern "xrtHttpReplyEditHeaders" @no_raise @c_result("owner_view",0) func editHeaders() as HttpReplyFieldEditor
+    extern "xrtHttpReplyEditTrailers" @no_raise @c_result("owner_view",0) func editTrailers() as HttpReplyFieldEditor
+    extern "xrtHttpReplySetBody" @no_raise func setBody(HttpBody? body=null) as bool
+    extern "xl6XhttpReplySetBytes" @no_raise @c_bytes_view(0) @c_bytes_view(1) func setBytes(bytes data, bytes contentType=b"") as bool
+    extern "xl6XhttpReplyRetainBody" @no_raise @c_const(0) @c_result("owned_view") @factory(1,0,_dropHttpBody) func body() as HttpBody?
+    extern "xrtHttpBridgeReplyOutputValid" @no_raise @c_const(0) @c_span(0,"const void*","size_t") func outputBufferValid(Buffer? output=null) as bool
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "const xhttpheaders*" class HttpReplyFields @header("xlang_xhttp_server.h") @lifetime("owner") @owner(HttpReply) @policy("xl6XhttpReplyFieldsPolicy") @watch("XL6XhttpReplyFieldWatch")
+    native point handle
+    extern "xrtHttpHeadersCount" @no_raise get count() as c_size
+    extern "xrtHttpHeadersBytes" @no_raise get bytes() as c_size
+    extern "xl6XhttpHeaderFirstValue" @no_raise @c_text_view(0) @c_result("bytes_view") func firstValue(string name) as bytes?
+    extern "xl6XhttpHeaderAt" @no_raise @c_outputs(2,3,4) @c_status(0) @c_output_view(3,"bytes") @c_output_view(4,"bytes") func at(c_size index) as (c_int,bytes?,bytes?)
+    extern "xl6XhttpCloneHeaders" @no_raise @c_result("owned_view") @factory(1,0,_dropHttpHeaders) func clone() as HttpHeaders
+end
+
+export extern "xhttpheaders*" class HttpReplyFieldEditor @header("xlang_xhttp_server.h") @lifetime("owner") @owner(HttpReply) @policy("xl6XhttpReplyFieldsPolicy") @watch("XL6XhttpReplyFieldWatch")
+    native point handle
+    extern "xrtHttpHeadersCount" @no_raise @c_const(0) get count() as c_size
+    extern "xrtHttpHeadersBytes" @no_raise @c_const(0) get bytes() as c_size
+    extern "xl6XhttpHeaderFirstValue" @no_raise @c_const(0) @c_text_view(0) @c_result("bytes_view") func firstValue(string name) as bytes?
+    extern "xl6XhttpHeaderAt" @no_raise @c_const(0) @c_outputs(2,3,4) @c_status(0) @c_output_view(3,"bytes") @c_output_view(4,"bytes") func at(c_size index) as (c_int,bytes?,bytes?)
+    extern "xl6XhttpCloneHeaders" @no_raise @c_const(0) @c_result("owned_view") @factory(1,0,_dropHttpHeaders) func clone() as HttpHeaders
+    extern "xrtHttpHeadersClear" @no_raise func clear()
+    extern "xrtHttpHeadersReserve" @no_raise func reserve(c_size fields, c_size bytes) as bool
+    extern "xrtHttpHeadersCompact" @no_raise func compact() as bool
+    extern "xl6XhttpHeadersAdd" @no_raise @c_bytes_view(0) @c_bytes_view(1) func add(bytes name, bytes value) as bool
+    extern "xl6XhttpHeadersSet" @no_raise @c_bytes_view(0) @c_bytes_view(1) func set(bytes name, bytes value) as bool
+    extern "xrtHttpHeadersRemove" @no_raise @c_text_view(0) func remove(string name) as c_size
+end
+
+export extern "xhttp1serverexchange*" class Http1ServerExchange @header("xlang_xhttp_server.h") @lifetime("owned") @policy("xl6XhttpServerExchangePolicy")
+    native point handle
+    static extern "xrtHttp1ServerConfigInit" @no_raise @c_output(0) func defaults() as Http1ServerConfig
+    static extern "xrtHttpBridge1ServerConfigValid" @no_raise @c_ref(0) func configValid(Http1ServerConfig config) as bool
+    static extern "xl6XhttpServerExchangeOpen" @no_raise @c_null(0,"const xhttp1serverconfig*") @c_result("owned_view") @factory(1,0,_dropServerExchange) func open() as Http1ServerExchange
+    static extern "xl6XhttpServerExchangeOpen" @no_raise @c_ref(0) @c_result("owned_view") @factory(1,0,_dropServerExchange) func open(Http1ServerConfig config) as Http1ServerExchange
+    extern "xl6XhttpServerExchangeFeed" @no_raise @c_bytes_view(0) @c_outputs(-1,3) func feed(bytes input, bool endOfInput=false) as (c_int,c_size)
+    extern "xrtHttp1ServerExchangePause" @no_raise @c_result("bool_status") func pause()
+    extern "xrtHttp1ServerExchangeResume" @no_raise @c_result("bool_status") func resume()
+    extern "xrtHttp1ServerExchangeSetBodyLimit" @no_raise @c_result("bool_status") func setBodyLimit(uint64 limit)
+    extern "xrtHttp1ServerExchangeNext" @no_raise @c_result("bool_status") func next()
+    extern "xl6XhttpServerExchangeRequest" @no_raise @c_const(0) @c_result("owned_view") @factory(1,0,_dropServerRequest) func request() as HttpServerRequest?
+    extern "xl6XhttpServerExchangeHasError" @no_raise @c_const(0) get hasError() as bool
+    extern "xl6XhttpServerExchangeErrorCode" @no_raise @c_const(0) get errorCode() as c_int
+    extern "xl6XhttpServerExchangeRaiseCause" @no_raise @c_const(0) @c_result("bool_status") func raiseCause()
+    extern "xrtHttp1ServerExchangeComplete" @no_raise @c_const(0) get complete() as bool
+    extern "xrtHttp1ServerExchangePaused" @no_raise @c_const(0) get paused() as bool
+    extern "xrtHttp1ServerExchangeWireBytes" @no_raise @c_const(0) get wireBytes() as uint64
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "xhttp1serverresponse*" class Http1ServerResponse @header("xlang_xhttp_server.h") @lifetime("owned") @policy("xl6XhttpServerResponsePolicy")
+    native point handle
+    static extern "xl6XhttpServerResponseInform" @no_raise @c_const(1) @c_result("owned_view") @factory(2,0,_dropServerResponse) func inform(c_uint version, HttpReply reply) as Http1ServerResponse
+    static extern "xl6XhttpServerResponsePrepare" @no_raise @c_bytes_view(1) @c_const(3) @c_result("owned_view") @factory(4,0,_dropServerResponse) func prepare(c_uint version, bytes method, c_uint flags, HttpReply reply) as Http1ServerResponse
+    static extern "xl6XhttpServerResponseCreate" @no_raise @c_const(0) @c_const(1) @c_result("owned_view") @factory(2,0,_dropServerResponse) func open(HttpServerRequest request, HttpReply reply) as Http1ServerResponse
+    extern "xl6XhttpServerResponseOutput" @no_raise @c_outputs(2,3) @c_status(0) @c_output_view(3,"bytes") func output(c_size maxBytes) as (c_int,bytes?)
+    extern "xrtHttp1ServerResponseOutputConsume" @no_raise @c_result("bool_status") func outputConsume(c_size count)
+    extern "xl6XhttpServerResponseWait" @no_raise @c_result("owned_view") @factory(1,0,_dropHttpBodyReady) func waitReadable() as HttpBodyReady
+    extern "xl6XhttpServerResponseHasError" @no_raise @c_const(0) get hasError() as bool
+    extern "xl6XhttpServerResponseErrorCode" @no_raise @c_const(0) get errorCode() as c_int
+    extern "xl6XhttpServerResponseRaiseCause" @no_raise @c_const(0) @c_result("bool_status") func raiseCause()
+    extern "xrtHttp1ServerResponseComplete" @no_raise @c_const(0) get complete() as bool
+    extern "xrtHttp1ServerResponseClose" @no_raise @c_const(0) get closeConnection() as bool
+    extern "xrtHttp1ServerResponseTunnel" @no_raise @c_const(0) get tunnel() as bool
+    extern "xrtHttp1ServerResponseInformational" @no_raise @c_const(0) get informational() as bool
+    extern "xrtHttp1ServerResponseWireBytes" @no_raise @c_const(0) get wireBytes() as uint64
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

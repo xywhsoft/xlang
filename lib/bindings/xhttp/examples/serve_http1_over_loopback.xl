@@ -1,0 +1,86 @@
+// xl run lib/bindings/xhttp/examples/serve_http1_over_loopback.xl
+// 使用已安装的 xhttp 和本机随机回环端口，预期输出 server 200 tea。
+import xhttp
+
+func acceptRequest(TcpStream peer) as xhttp.HttpServerRequest
+    auto exchange = xhttp.Http1ServerExchange.open()
+    xhttp.HttpServerRequest? request = null
+    try
+        for attempt in range(32)
+            bytes part = peer.recv(7, 1000)
+            assert part.length > 0
+            auto status, accepted = exchange.feed(part)
+            assert accepted == c_size(part.length)
+            if status == xhttp.XHTTP1_SERVER_FEED_COMPLETE then
+                request = exchange.request()
+                break
+            else
+                assert status == xhttp.XHTTP1_SERVER_FEED_MORE
+            end
+        end
+    finally
+        exchange.close()
+    end
+    if request != null then return request end
+    throw RuntimeError "request did not complete on loopback"
+end
+
+func sendReply(TcpStream peer, xhttp.HttpServerRequest request) as c_size
+    auto reply = xhttp.HttpReply.open()
+    assert reply.setBytes(b"tea", b"text/plain")
+    auto response = xhttp.Http1ServerResponse.open(request, reply)
+    reply.close()
+    c_size sent = 0
+    try
+        for fragment in range(32)
+            auto status, next = response.output(c_size(13))
+            if status == xhttp.XHTTP1_SERVER_OUTPUT_DONE then
+                sent = c_size(response.wireBytes)
+                break
+            end
+            bytes part = next ?? b""
+            assert status == xhttp.XHTTP1_SERVER_OUTPUT_DATA and part.length > 0
+            assert peer.send(part) == NetStatus.ok
+            response.outputConsume(c_size(part.length))
+        end
+    finally
+        response.close()
+    end
+    if sent != c_size(0) then return sent end
+    throw RuntimeError "reply did not complete on loopback"
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        auto client = TcpStream(engine, listener.localAddress())
+        auto peer = listener.accept(5000)
+        try
+            assert client.wait(TcpWait.open, 5000) == NetStatus.ok
+            assert client.send(b"GET /tea HTTP/1.1\r\nHost: localhost\r\n\r\n") == NetStatus.ok
+            auto request = acceptRequest(peer)
+            assert request.method() == "GET" and request.target() == b"/tea"
+            c_size size = sendReply(peer, request)
+            request.close()
+            auto received = Buffer()
+            while c_size(received.len()) < size
+                bytes part = client.recv(int(size) - received.len(), 1000)
+                assert part.length > 0 and received.append(part)
+            end
+            assert string.contains(received.text(), "HTTP/1.1 200 OK\r\n")
+            assert string.contains(received.text(), "\r\n\r\ntea")
+        finally
+            peer.abort()
+            client.abort()
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    // 练习：把输出片段上限改成 5，确认收到的状态行和正文一致。
+    println("server 200 tea")
+    return 0
+end

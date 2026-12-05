@@ -1,0 +1,28 @@
+// xl run lib/bindings/xhttp/examples/build_http1_server_reply.xl
+// 使用已安装的 xhttp。冻结回复并逐段取出线路数据，预期输出 200 tea。
+import xhttp
+
+func main(...) as int
+    auto reply = xhttp.HttpReply.open(c_ushort(200))
+    assert reply.setBytes(b"tea", b"text/plain")
+    auto response = xhttp.Http1ServerResponse.prepare(xhttp.XHTTP_VERSION_1_1, b"GET", xhttp.XHTTP_SERVER_REQUEST_KEEP_ALIVE, reply)
+    reply.close()
+    auto wire = Buffer()
+    for fragment in range(24)
+        auto status, next = response.output(c_size(12))
+        if status == xhttp.XHTTP1_SERVER_OUTPUT_DONE then
+            assert response.complete and response.wireBytes == uint64(wire.len())
+            break
+        end
+        bytes data = next ?? b""
+        assert status == xhttp.XHTTP1_SERVER_OUTPUT_DATA and data.length > 0 and wire.append(data)
+        // 下游接受这段之后，才提交已发送的长度。
+        response.outputConsume(c_size(data.length))
+    end
+    assert response.complete and string.contains(wire.text(), "\r\nContent-Length: 3\r\n")
+    assert string.contains(wire.text(), "\r\n\r\ntea")
+    response.close()
+    // 练习：把 GET 改成 HEAD，比较产生的正文与 Content-Length。
+    println("200 tea")
+    return 0
+end

@@ -1,0 +1,25 @@
+// xl run lib/bindings/xhttp/examples/parse_http1_server_request.xl
+// 使用已安装的 xhttp。离线解析请求，预期输出 POST /catalog tea。
+import xhttp
+
+func main(...) as int
+    auto exchange = xhttp.Http1ServerExchange.open()
+    bytes head = b"POST /catalog?q=tea HTTP/1.1\r\nHost: service.example.invalid\r\nContent-Length: 3\r\n\r\n"
+    auto first, headSize = exchange.feed(head)
+    assert first == xhttp.XHTTP1_SERVER_FEED_MORE and headSize == c_size(head.length)
+    auto complete, used = exchange.feed(b"tea")
+    assert complete == xhttp.XHTTP1_SERVER_FEED_COMPLETE and used == c_size(3)
+    auto request = exchange.request()
+    exchange.close()
+    if request != null then
+        auto target = request.parseTarget()
+        assert (xhttp.AuthText.readWire(request.target(), target.Path) ?? b"") == b"/catalog"
+        assert request.method() == "POST" and (request.body() ?? b"") == b"tea"
+        request.close()
+    else
+        assert false
+    end
+    // 练习：在正文后追加下一条请求的开头，检查本次 used 仍然是 3。
+    println("POST /catalog tea")
+    return 0
+end
