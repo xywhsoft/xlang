@@ -75,6 +75,31 @@ def reuse_empty_foreign_contracts(verifier):
     return verifier
 
 
+def reuse_ordered_tree_proof(source):
+    original = function(source, 'xl6IrVerifyNodeTopology')
+    changed = replace_once(original, '    size_t i, j;\n',
+                           '    size_t i, j, linkedChildren = 0;\n'
+                           '    int parentsBeforeChildren = 1;\n')
+    changed = replace_once(changed, '        for (j = 0; j < node->childCount; ++j) {\n',
+                           '        parentsBeforeChildren &= node->parent < i + 1;\n'
+                           '        for (j = 0; j < node->childCount; ++j) {\n')
+    changed = replace_once(changed, '            marks[child - 1] = 1;\n        }\n    }\n',
+                           '            marks[child - 1] = 1;\n'
+                           '        }\n'
+                           '        linkedChildren += node->childCount;\n'
+                           '    }\n')
+    changed = replace_once(changed, '    marks[module->root - 1] = 3;\n',
+                           '    /* Unique incoming edges cover every non-root node. If every\n'
+                           '     * parent precedes its children, no parent chain can cycle. */\n'
+                           '    if (parentsBeforeChildren && linkedChildren == module->nodeCount - 1 &&\n'
+                           '        !(xlsActiveIrScan && xlsActiveIrScan->originalClassifiers)) {\n'
+                           '        xrtFree(marks);\n'
+                           '        return 1;\n'
+                           '    }\n'
+                           '    marks[module->root - 1] = 3;\n')
+    return replace_once(source, original, changed)
+
+
 def reuse_generator_close_points(source):
     refresh = function(source, 'xlsIrRefreshExitPlansOriginal')
     publish = 'module->nodes[i].generatorClosePointAbi = xl6IrGeneratorClosePointForNode(module, (XL6_IrNodeId)(i + 1));'
@@ -144,10 +169,11 @@ def derive(source,frontend,source_digest,header_digest):
     definitions = '#define '+FEATURE+' 1\n'
     if reuse:
         observed = reuse_empty_foreign_contracts(reuse_tree_proof(source, observed))
+        source = reuse_ordered_tree_proof(source)
         definitions += '#define XLS_NATIVE_IR_EMPTY_FOREIGN_CONTRACTS 1\n'
     source=source.replace(body,observed,1)
     source=source.replace(include,definitions+include,1)
-    details = dict(enabled=True, originalBodySha256=expected, reusedTreeProof=reuse,
+    details = dict(enabled=True, originalBodySha256=expected, reusedTreeProof=reuse, orderedTreeProof=reuse,
                    reusedEmptyForeignContracts=reuse,
                    scope='Native topology admission, optional indexes, and all ABI rules.')
     if reuse:

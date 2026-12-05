@@ -1,0 +1,369 @@
+{
+  "schema": 1,
+  "status": "development-verified",
+  "scope": "Ordered native IR tree admission for the pinned currency frontend",
+  "source": {
+    "path": "ide/tools/native_ir_topology_overlay.py",
+    "bytes": 10991,
+    "sha256": "cfc477823c3a11ff35738abbc162643963bbed9b8c99010c5bd936b6277c95b1"
+  },
+  "reorderedTreeFixture": {
+    "path": "ide/tests/analysis_ir_topology_test.c",
+    "bytes": 20023,
+    "sha256": "234518ca02d0dcace54493119dd6be6d3752e61477186e8e3b4f31d51250fb3f"
+  },
+  "platforms": {
+    "windows": {
+      "build": {
+        "path": "E:/xlang-lsp-0465-ordered-topology/candidate-windows-r2/build-result.json",
+        "bytes": 259706,
+        "sha256": "17a00f002e654faa4b3261c98afdccd3e88fc10a515d17ad6c0a3d91e6ee6cef"
+      },
+      "serverSha256": "bf08ae76033aa454f9d84c4ff11dd0b67c6590436094893680b15b6d37f32b8a",
+      "directComparison": {
+        "path": "E:/xlang-lsp-0465-ordered-topology/screen-windows-r2/result.json",
+        "bytes": 9027,
+        "sha256": "9650dd792c837374e761478ef02ee7136066d9cfa7b4a07a3edc2bb5282c6ebe"
+      },
+      "directThreadCpuRatios": {
+        "original-order": 0.572257322358481,
+        "reversed-order": 0.9818362983518182
+      },
+      "nativeTests": {
+        "analysis_ir_topology_test": {
+          "checks": 2252,
+          "summary": "analysis_ir_topology_test passed:2252 checks;3 modules,351 comparisons,4 guarded paths;single native topology validation,full diagnostic parity,allocation rejection,node/child and conversion ABI corruptions,statistics corruption rejection,unready/stage/cancellation guards and observer scope admission",
+          "source": {
+            "path": "ide/tests/analysis_ir_topology_test.c",
+            "bytes": 20023,
+            "sha256": "234518ca02d0dcace54493119dd6be6d3752e61477186e8e3b4f31d51250fb3f"
+          },
+          "compile": {
+            "path": "E:/xlang-lsp-0465-ordered-topology/candidate-windows-r2/native-tests-r2/build-analysis_ir_topology_test.log",
+            "bytes": 975,
+            "sha256": "26d6e30541e86755059fd919bb7af7c97f6d84019e729bc3c845853fd5a6473f"
+          },
+          "program": {
+            "path": "E:/xlang-lsp-0465-ordered-topology/candidate-windows-r2/native-tests-r2/analysis_ir_topology_test.exe",
+            "bytes": 10631658,
+            "sha256": "f361204c9ae06065481f8bc70a89fecdff1af314caca945492ef1e08c90d5871"
+          },
+          "run": {
+            "path": "E:/xlang-lsp-0465-ordered-topology/candidate-windows-r2/native-tests-r2/test-analysis_ir_topology_test.log",
+            "bytes": 303,
+            "sha256": "65320ca9982bdd00f258381d80447e8c7d76140420b9585911319bbfc02e6223"
+          }
+        },
+        "analysis_ir_scan_test": {
+          "checks": 12429,
+          "summary": "analysis_ir_scan_test passed: 12429 checks; full IR dump/reference-scan parity, cleanup/plan/call order, successful per-verification proofs, checked conversion boundaries, corrupt input rejection, tiny-budget fallback and concurrent TLS isolation.",
+          "source": {
+            "path": "ide/tests/analysis_ir_scan_test.c",
+            "bytes": 35088,
+            "sha256": "b549b588567614813c69340f6d238f10d5f934ac547572fa4993e7b84a249907"
+          },
+          "compile": {
+            "path": "E:/xlang-lsp-0465-ordered-topology/candidate-windows-r2/native-tests-r2/build-analysis_ir_scan_test.log",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "program": {
+            "path": "E:/xlang-lsp-0465-ordered-topology/candidate-windows-r2/native-tests-r2/analysis_ir_scan_test.exe",
+            "bytes": 10650389,
+            "sha256": "bebde933b5eb26ecbed7a7c8de1599891f32a43b01f096b12769290e50d49d81"
+          },
+          "run": {
+            "path": "E:/xlang-lsp-0465-ordered-topology/candidate-windows-r2/native-tests-r2/test-analysis_ir_scan_test.log",
+            "bytes": 1117,
+            "sha256": "f46fd19852d39b164aecc8879947d24ecfecf9369a63a1d561a469914d69e04d"
+          }
+        },
+        "analysis_ir_memo_test": {
+          "checks": 941,
+          "summary": "analysis_ir_memo_test passed: 941 checks;fresh complete XLIR parity,changed bodies,node/child rebasing,Unicode spans,type/binding fences,budget fallback,cancellation,held fragments and4threads.",
+          "source": {
+            "path": "ide/tests/analysis_ir_memo_test.c",
+            "bytes": 32823,
+            "sha256": "433f49cbea8c3aebff8591c0071a3423410f74093bf4d08d3aaba5a536679b64"
+          },
+          "compile": {
+            "path": "E:/xlang-lsp-0465-ordered-topology/candidate-windows-r2/native-tests-r2/build-analysis_ir_memo_test.log",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "program": {
+            "path": "E:/xlang-lsp-0465-ordered-topology/candidate-windows-r2/native-tests-r2/analysis_ir_memo_test.exe",
+            "bytes": 10651838,
+            "sha256": "ddd698893ab0ea650091da167000e92ccc58fb6873815f9b53ab2cf0779635dc"
+          },
+          "run": {
+            "path": "E:/xlang-lsp-0465-ordered-topology/candidate-windows-r2/native-tests-r2/test-analysis_ir_memo_test.log",
+            "bytes": 2988,
+            "sha256": "0f13080564d38fcd8d4cd033403b35d3416450702d2661a2a5fc1cbef0031b93"
+          }
+        },
+        "analysis_ir_persistent_fault_test": {
+          "checks": 367,
+          "summary": "analysis_ir_persistent_fault_test passed: 367 checks.",
+          "source": {
+            "path": "ide/tests/analysis_ir_persistent_fault_test.c",
+            "bytes": 10193,
+            "sha256": "1c5be5581e48a4af153b291f91641930a364004845e57950cb8f53d9f6559e4c"
+          },
+          "compile": {
+            "path": "E:/xlang-lsp-0465-ordered-topology/candidate-windows-r2/native-tests-r2/build-analysis_ir_persistent_fault_test.log",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "program": {
+            "path": "E:/xlang-lsp-0465-ordered-topology/candidate-windows-r2/native-tests-r2/analysis_ir_persistent_fault_test.exe",
+            "bytes": 10797474,
+            "sha256": "216ee4451cdfc238bd9fa08de74fdea60c1bfc4939aa2d9420f8f9978a8cf2ec"
+          },
+          "run": {
+            "path": "E:/xlang-lsp-0465-ordered-topology/candidate-windows-r2/native-tests-r2/test-analysis_ir_persistent_fault_test.log",
+            "bytes": 250,
+            "sha256": "1650479aab4b5de564471e8b8879cd7a00fa78e65dd55a505b4466c87e4f0e2b"
+          }
+        }
+      },
+      "totalNativeAssertions": 15989,
+      "protocol": {
+        "path": "E:/xlang-lsp-0465-ordered-topology/candidate-windows-r2/protocol/result.json",
+        "bytes": 7258,
+        "sha256": "6b8e8c8a6e47eac505ceb408abfadef8dd1d7d41d5b468608f3da812da81506e"
+      },
+      "protocolSuites": 9,
+      "knownResourceFailure": {
+        "path": "E:/xlang-lsp-0465-ordered-topology/candidate-windows-r2/resource-failure-pair/result.json",
+        "bytes": 9896,
+        "sha256": "543671823c3f9e65e9e012f542c37e6a757642dfe3aaaa963684d7059a47a909"
+      }
+    },
+    "linux": {
+      "build": {
+        "path": "E:/xlang-lsp-0465-ordered-topology/candidate-linux-r2/build-result.json",
+        "bytes": 221058,
+        "sha256": "7b9674a141165625d1f21a79dcd181a9082108858c4d9dc984459a74f94878b2"
+      },
+      "serverSha256": "1673361dc6e36ab0a0037044bda0927feea4a6b84899fbc85e793959630e940d",
+      "directComparison": {
+        "path": "E:/xlang-lsp-0465-ordered-topology/screen-linux-r2/result.json",
+        "bytes": 8007,
+        "sha256": "ddc82a6214114d1bd4d95a40b30329ab046438e07a8d6bb939a65d9209ae68b1"
+      },
+      "directThreadCpuRatios": {
+        "original-order": 0.5808310963340427,
+        "reversed-order": 1.0043665920298412
+      },
+      "nativeTests": {
+        "analysis_ir_topology_test": {
+          "checks": 2232,
+          "summary": "analysis_ir_topology_test passed:2232 checks;3 modules,348 comparisons,0 guarded paths;single native topology validation,full diagnostic parity,allocation rejection,node/child and conversion ABI corruptions,statistics corruption rejection,unready/stage/cancellation guards and observer scope admission",
+          "source": {
+            "path": "ide/tests/analysis_ir_topology_test.c",
+            "bytes": 20023,
+            "sha256": "234518ca02d0dcace54493119dd6be6d3752e61477186e8e3b4f31d51250fb3f"
+          },
+          "compile": {
+            "path": "E:/xlang-lsp-0465-ordered-topology/candidate-linux-r2/native-tests-r2/build-analysis_ir_topology_test.log",
+            "bytes": 1007,
+            "sha256": "b3f6db14d3fd387bb2b1dad03f02566fd97cbef666ba5ad79b4fc8eb7516ef03"
+          },
+          "program": {
+            "path": "E:/xlang-lsp-0465-ordered-topology/candidate-linux-r2/native-tests-r2/analysis_ir_topology_test",
+            "bytes": 5634664,
+            "sha256": "8b22d99ce54d9afa3ed8d0c97a331e461a73a5848d108e11a5c211c122d4ab16"
+          },
+          "run": {
+            "path": "E:/xlang-lsp-0465-ordered-topology/candidate-linux-r2/native-tests-r2/test-analysis_ir_topology_test.log",
+            "bytes": 302,
+            "sha256": "39bcac23cc2d699aea5ded1c8f5df31542dee9a52de717691fef92304d9e0b14"
+          }
+        },
+        "analysis_ir_scan_test": {
+          "checks": 12429,
+          "summary": "analysis_ir_scan_test passed: 12429 checks; full IR dump/reference-scan parity, cleanup/plan/call order, successful per-verification proofs, checked conversion boundaries, corrupt input rejection, tiny-budget fallback and concurrent TLS isolation.",
+          "source": {
+            "path": "ide/tests/analysis_ir_scan_test.c",
+            "bytes": 35088,
+            "sha256": "b549b588567614813c69340f6d238f10d5f934ac547572fa4993e7b84a249907"
+          },
+          "compile": {
+            "path": "E:/xlang-lsp-0465-ordered-topology/candidate-linux-r2/native-tests-r2/build-analysis_ir_scan_test.log",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "program": {
+            "path": "E:/xlang-lsp-0465-ordered-topology/candidate-linux-r2/native-tests-r2/analysis_ir_scan_test",
+            "bytes": 5665992,
+            "sha256": "512be2058bbce45511f066558af240f6c05dbb432daae2c2b0844e62213b4e32"
+          },
+          "run": {
+            "path": "E:/xlang-lsp-0465-ordered-topology/candidate-linux-r2/native-tests-r2/test-analysis_ir_scan_test.log",
+            "bytes": 1093,
+            "sha256": "83dd429852c7ad156efbb0cb9b2c7263aa7ec7a32ab46213d7022aea1c59bb99"
+          }
+        },
+        "analysis_ir_memo_test": {
+          "checks": 941,
+          "summary": "analysis_ir_memo_test passed: 941 checks;fresh complete XLIR parity,changed bodies,node/child rebasing,Unicode spans,type/binding fences,budget fallback,cancellation,held fragments and4threads.",
+          "source": {
+            "path": "ide/tests/analysis_ir_memo_test.c",
+            "bytes": 32823,
+            "sha256": "433f49cbea8c3aebff8591c0071a3423410f74093bf4d08d3aaba5a536679b64"
+          },
+          "compile": {
+            "path": "E:/xlang-lsp-0465-ordered-topology/candidate-linux-r2/native-tests-r2/build-analysis_ir_memo_test.log",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "program": {
+            "path": "E:/xlang-lsp-0465-ordered-topology/candidate-linux-r2/native-tests-r2/analysis_ir_memo_test",
+            "bytes": 6026144,
+            "sha256": "09528db4ebeb0f1621bec07c4f043d0895c4abc26cc977600bfa8bdd2bae0b6d"
+          },
+          "run": {
+            "path": "E:/xlang-lsp-0465-ordered-topology/candidate-linux-r2/native-tests-r2/test-analysis_ir_memo_test.log",
+            "bytes": 2947,
+            "sha256": "dd3f929ece61f6267536541cfcb31364c85a20a642145d569820db20041b6b8e"
+          }
+        },
+        "analysis_ir_persistent_fault_test": {
+          "checks": 367,
+          "summary": "analysis_ir_persistent_fault_test passed: 367 checks.",
+          "source": {
+            "path": "ide/tests/analysis_ir_persistent_fault_test.c",
+            "bytes": 10193,
+            "sha256": "1c5be5581e48a4af153b291f91641930a364004845e57950cb8f53d9f6559e4c"
+          },
+          "compile": {
+            "path": "E:/xlang-lsp-0465-ordered-topology/candidate-linux-r2/native-tests-r2/build-analysis_ir_persistent_fault_test.log",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "program": {
+            "path": "E:/xlang-lsp-0465-ordered-topology/candidate-linux-r2/native-tests-r2/analysis_ir_persistent_fault_test",
+            "bytes": 5987720,
+            "sha256": "be5574b9a49d2f0e352d07734c76b16fc8dbd96ca9356c8e62ee210a5189687e"
+          },
+          "run": {
+            "path": "E:/xlang-lsp-0465-ordered-topology/candidate-linux-r2/native-tests-r2/test-analysis_ir_persistent_fault_test.log",
+            "bytes": 247,
+            "sha256": "51ddf4624c3616147ba31961865868063dd8341902370cdc79238b7b39d349ee"
+          }
+        }
+      },
+      "totalNativeAssertions": 15969,
+      "protocol": {
+        "path": "E:/xlang-lsp-0465-ordered-topology/candidate-linux-r2/protocol/result.json",
+        "bytes": 6724,
+        "sha256": "de2770ec56a2d020123bdf3a4d5c75ede40aaa97739d725eb870f4b953063950"
+      },
+      "protocolSuites": 9,
+      "knownResourceFailure": {
+        "path": "E:/xlang-lsp-0465-ordered-topology/candidate-linux-r2/resource-failure-pair/result.json",
+        "bytes": 8133,
+        "sha256": "e0a95908c07a06e6a30651642af4cae5fa2a5e26656189a8e95db568be2c9861"
+      }
+    }
+  },
+  "windowsStdio": {
+    "summary": {
+      "path": "E:/xlang-lsp-0465-ordered-topology/windows-stdio-comparison/result.json",
+      "bytes": 290507,
+      "sha256": "1eaf0f4126b6cb3ef47d4abee1ea31b15c79a906eaa40d7eead8190fe7cc3c2d"
+    },
+    "rawProcessRows": {
+      "path": "E:/xlang-lsp-0465-ordered-topology/windows-stdio-comparison/processes.jsonl",
+      "bytes": 60981,
+      "sha256": "2bcbcbc1ccbffe9bd34161c272937a7e8fd2370a81b0dd76362861a4d8ab163e"
+    },
+    "processCount": 32,
+    "requests": 480,
+    "matchedResultsAndWork": 240,
+    "hot": {
+      "512-single-declaration/hot": {
+        "matched": 96,
+        "baseline": {
+          "samples": 96,
+          "p50": 158.5508,
+          "p95": 188.4993,
+          "maximum": 224.2657
+        },
+        "candidate": {
+          "samples": 96,
+          "p50": 153.9634,
+          "p95": 172.5236,
+          "maximum": 185.1224
+        },
+        "medianPairedWireDeltaMs": -4.77255000000001,
+        "medianPairedCheckDeltaMs": -5.0,
+        "medianPairedCycleRatio": 0.9701822982159835
+      },
+      "32-imported-literal/hot": {
+        "matched": 96,
+        "baseline": {
+          "samples": 96,
+          "p50": 10.4713,
+          "p95": 13.9362,
+          "maximum": 14.862
+        },
+        "candidate": {
+          "samples": 96,
+          "p50": 10.4748,
+          "p95": 13.3895,
+          "maximum": 17.304
+        },
+        "medianPairedWireDeltaMs": -0.3847000000000005,
+        "medianPairedCheckDeltaMs": 0.0,
+        "medianPairedCycleRatio": 0.9663268558210483
+      }
+    }
+  },
+  "windowsIde": {
+    "gui": {
+      "path": "E:/xlang-lsp-0465-ordered-topology/pair/native-gui/result.json",
+      "bytes": 320437,
+      "sha256": "40b8f5bb22146433eae2d45b9a2eca4d0bf4332ed428d0a7b03daa706466f63b"
+    },
+    "relink": {
+      "path": "E:/xlang-lsp-0465-ordered-topology/pair/relink.json",
+      "bytes": 317793,
+      "sha256": "c034e40631a959b0dc7cf05ac9633d559c9ef4917cd1e21eb2939c31aebfc390"
+    },
+    "workflow": {
+      "path": "E:/xlang-lsp-0465-ordered-topology/pair/gui-workflow.json",
+      "bytes": 841,
+      "sha256": "540daaaeeb3a3815030b40057672a29a24edd8415fe4bcfcc35e90a81cea8fba"
+    },
+    "checks": 19,
+    "input": {
+      "path": "E:/xlang-lsp-0465-ordered-topology/pair/native-gui/input_test.log",
+      "bytes": 302,
+      "sha256": "d992b451c3b31e7ddd85ed2d1da08c97c7ed3e8c1b7fb3bf5ca8fbd44164c9c0"
+    }
+  },
+  "earlierResourceFailure": {
+    "status": "preexisting-not-fixed",
+    "allocation": 62,
+    "api": "xrtCalloc",
+    "caller": "xl6IrInternAstType",
+    "attribution": {
+      "path": "E:/xlang-lsp-0465-ordered-topology/candidate-windows-r2/resource-failure-attribution/result.json",
+      "bytes": 66329,
+      "sha256": "00ecc5af724c649e2680ca7cde9398001d4722a8360820072afad2046de6f1d0"
+    },
+    "callerDisassembly": {
+      "path": "E:/xlang-lsp-0465-ordered-topology/candidate-windows-r2/resource-failure-attribution/caller-disassembly.log",
+      "bytes": 9100,
+      "sha256": "cbd75e5956e8107150267a30612779c595cfac2db8889f7cabcaab7d41cea674"
+    },
+    "effect": "Success with a missing IR type and lost TypeId/value-category facts on a node."
+  },
+  "historicalDeclarationTrace": {
+    "path": "dev/release-materials/provenance/lsp-single-declaration-ir-attribution-20261205.json",
+    "bytes": 10278,
+    "sha256": "fe3e9fdc57fdf27da982b517b7d97182c403d70d265346819f2b7ab17d91c04c"
+  }
+}

@@ -229,6 +229,21 @@ static int malformedTreeCases(void)
     return 1;
 }
 
+static int reorderedTree(void)
+{
+    XL6_IrNode nodes[]={
+        {.parent=2},
+        {.firstChild=1,.childCount=1,.parent=3},
+        {.childCount=1},
+    };
+    XL6_IrNodeId children[]={2,1};
+    const XL6_IrModule module={.root=3,.nodes=nodes,.nodeCount=3,.children=children,.childCount=2};
+    CHECK(xl6IrVerifyNodeTopology(&module,NULL));
+    nodes[1].childCount=0;
+    CHECK(!xl6IrVerifyNodeTopology(&module,NULL));
+    return 1;
+}
+
 #if defined(XLS_NATIVE_IR_BUILD_CANDIDATES) && defined(XLS_NATIVE_IR_CLASSIFIER_PREFIXES)
 #ifdef XLS_NATIVE_IR_ORDERED_INITIALIZERS
 static int initializerOrder(XL6_IrModule* module)
@@ -380,6 +395,7 @@ static int run(void)
     for(size_t i=0;i<sizeof(sources)/sizeof(*sources);++i)CHECK(corpus(sources[i]));
     CHECK(conversionAbis());
     CHECK(malformedTreeCases());
+    CHECK(reorderedTree());
 #if defined(XLS_NATIVE_IR_BUILD_CANDIDATES) && defined(XLS_NATIVE_IR_CLASSIFIER_PREFIXES)
     CHECK(loopBuildCandidates());
 #endif
