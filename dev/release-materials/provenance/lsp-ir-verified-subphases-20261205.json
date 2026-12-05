@@ -1,0 +1,740 @@
+{
+  "schema": 1,
+  "status": "diagnostic-complete",
+  "prior": {
+    "path": "D:/GIT/x-lang/dev/release-materials/provenance/lsp-imported-literal-hot-phase-20261205.json",
+    "sha256": "97023927d410c53068827c53931cb625ef49a0d938f364dc046a1a563a139f81",
+    "bytes": 19805
+  },
+  "build": {
+    "path": "E:/xlang-lsp-0443-ir-subphases/build/build-result.json",
+    "sha256": "428009fdc0a58502128571bf861c73be7331300dd2afd0164a064cf74880600a",
+    "bytes": 22812
+  },
+  "buildScript": {
+    "path": "E:/xlang-lsp-0443-ir-subphases/build.py",
+    "sha256": "a449f5b40896322af16122131d75bf5eaa510b167eb254bd8cfa47643cee8a87",
+    "bytes": 10185
+  },
+  "runScript": {
+    "path": "E:/xlang-lsp-0443-ir-subphases/run.py",
+    "sha256": "dfd1886990ecb80d87154370057ca35036c2df6909df53674683246617e0a7af",
+    "bytes": 8122
+  },
+  "raw": {
+    "path": "E:/xlang-lsp-0443-ir-subphases/diagnostic-run/result.json",
+    "sha256": "ba1056254c05ebb0ce9685887afc12b54fd39addd90d45b66405f5291859fe6e",
+    "bytes": 288002
+  },
+  "chainLog": {
+    "path": "E:/xlang-lsp-0443-ir-subphases/diagnostic-run/checked.jsonl",
+    "sha256": "8276e08b53edac73ed9fb06fe7e41b2e2358d14e33b1caa43abeecd7e14196b4",
+    "bytes": 387297
+  },
+  "initialProbeMinimumGiB": 3,
+  "minAvailableCommitGiB": 3.8701171875,
+  "minAvailablePhysicalGiB": 4.851512908935547,
+  "processes": 32,
+  "requests": 288,
+  "ordinaryBuildSha256": "ceefa89fe0e3f17e7871fcf60eb4166a22707e288eebaf78da2470ea7fdfcb60",
+  "runtimeHashes": {
+    "xl.exe": "416d22a584174fa0b05f3353a4a05063b70d80c3360d76b8bfb2efd1b9491c74",
+    "xl.dll": "ddb2897359629864baa15b45488397e9fd0741daf5069e517ff66d0ac0a9652f",
+    "xlc.dll": "0211142cc511008ba340ba205c78d20ecebb0d3947718010e212817ea04421f3",
+    "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+    "xlang_ide.exe": "4834e23d44795b86f0d150fee20d291ea8da377d0d5eee5a0dabd84d1eac93b8",
+    "xlang_ide_xge.dll": "fcff647fb16551b940f7b9191bd1abded97e0fc2c6a0383ff6999f2af3299ae9",
+    "xlang-ls.exe": "0d286214747e6e88ecb584e471d2224033333e931b324155bc8da32d15a51345"
+  },
+  "scope": "Frontend phase attribution. Timed and original executables produce equal semantic responses for both scenarios.",
+  "cases": {
+    "512-imported-literal": {
+      "cold": {
+        "stock": {
+          "wire": {
+            "samples": 8,
+            "p50": 1653.4449,
+            "p95": 2283.6628,
+            "maximum": 2283.6628
+          },
+          "check": {
+            "samples": 8,
+            "p50": 1637.0,
+            "p95": 2272,
+            "maximum": 2272
+          }
+        },
+        "probe": {
+          "wire": {
+            "samples": 8,
+            "p50": 1488.0834,
+            "p95": 2528.6274,
+            "maximum": 2528.6274
+          },
+          "check": {
+            "samples": 8,
+            "p50": 1469.0,
+            "p95": 2519,
+            "maximum": 2519
+          }
+        },
+        "completeIr": {
+          "samples": 8,
+          "p50": 336.45859999523964,
+          "p95": 513.5822000011103,
+          "maximum": 513.5822000011103
+        },
+        "phases": {
+          "ir": {
+            "rawAst": {
+              "ms": {
+                "samples": 8,
+                "p50": 173.6512999923434,
+                "p95": 330.10700000158977,
+                "maximum": 330.10700000158977
+              },
+              "slowestQuarterMedianMs": 290.09790000418434
+            },
+            "xl6IrRefreshExitPlans": {
+              "ms": {
+                "samples": 8,
+                "p50": 17.95795000361977,
+                "p95": 26.1428999947384,
+                "maximum": 26.1428999947384
+              },
+              "slowestQuarterMedianMs": 20.350899998447858
+            },
+            "statistics": {
+              "ms": {
+                "samples": 8,
+                "p50": 4.45525000395719,
+                "p95": 6.262099996092729,
+                "maximum": 6.262099996092729
+              },
+              "slowestQuarterMedianMs": 5.738599997130223
+            },
+            "verify": {
+              "ms": {
+                "samples": 8,
+                "p50": 57.02780000137864,
+                "p95": 67.26890000572894,
+                "maximum": 67.26890000572894
+              },
+              "slowestQuarterMedianMs": 62.700350004888605
+            }
+          },
+          "verify": {
+            "topology": {
+              "ms": {
+                "samples": 8,
+                "p50": 2.7400500039220788,
+                "p95": 3.0411000043386593,
+                "maximum": 3.0411000043386593
+              },
+              "slowestQuarterMedianMs": 2.745300007518381
+            },
+            "topologyIndex": {
+              "ms": {
+                "samples": 8,
+                "p50": 2.860049993614666,
+                "p95": 4.19220000912901,
+                "maximum": 4.19220000912901
+              },
+              "slowestQuarterMedianMs": 2.860049993614666
+            },
+            "typedNodeContracts": {
+              "ms": {
+                "samples": 8,
+                "p50": 19.311199997900985,
+                "p95": 23.79770000698045,
+                "maximum": 23.79770000698045
+              },
+              "slowestQuarterMedianMs": 22.04419999907259
+            },
+            "perNodeExitPlans": {
+              "ms": {
+                "samples": 8,
+                "p50": 6.923899993125815,
+                "p95": 8.346599992364645,
+                "maximum": 8.346599992364645
+              },
+              "slowestQuarterMedianMs": 8.095049997791648
+            }
+          }
+        }
+      },
+      "first": {
+        "stock": {
+          "wire": {
+            "samples": 8,
+            "p50": 339.73885,
+            "p95": 511.9893,
+            "maximum": 511.9893
+          },
+          "check": {
+            "samples": 8,
+            "p50": 328.0,
+            "p95": 502,
+            "maximum": 502
+          }
+        },
+        "probe": {
+          "wire": {
+            "samples": 8,
+            "p50": 258.7884,
+            "p95": 439.5398,
+            "maximum": 439.5398
+          },
+          "check": {
+            "samples": 8,
+            "p50": 250.5,
+            "p95": 430,
+            "maximum": 430
+          }
+        },
+        "completeIr": {
+          "samples": 8,
+          "p50": 144.77584999985993,
+          "p95": 267.282000000705,
+          "maximum": 267.282000000705
+        },
+        "phases": {
+          "ir": {
+            "rawAst": {
+              "ms": {
+                "samples": 8,
+                "p50": 36.0470500017982,
+                "p95": 58.38620000577066,
+                "maximum": 58.38620000577066
+              },
+              "slowestQuarterMedianMs": 55.743700002494734
+            },
+            "xl6IrRefreshExitPlans": {
+              "ms": {
+                "samples": 8,
+                "p50": 16.9367999988026,
+                "p95": 44.914199999766424,
+                "maximum": 44.914199999766424
+              },
+              "slowestQuarterMedianMs": 34.705250000115484
+            },
+            "statistics": {
+              "ms": {
+                "samples": 8,
+                "p50": 5.067799997050315,
+                "p95": 5.575999995926395,
+                "maximum": 5.575999995926395
+              },
+              "slowestQuarterMedianMs": 5.518400001164991
+            },
+            "verify": {
+              "ms": {
+                "samples": 8,
+                "p50": 57.65149999933783,
+                "p95": 108.76410000491887,
+                "maximum": 108.76410000491887
+              },
+              "slowestQuarterMedianMs": 101.6202999962843
+            }
+          },
+          "verify": {
+            "topology": {
+              "ms": {
+                "samples": 8,
+                "p50": 2.453549997881055,
+                "p95": 3.5977999941678718,
+                "maximum": 3.5977999941678718
+              },
+              "slowestQuarterMedianMs": 3.100449997873511
+            },
+            "topologyIndex": {
+              "ms": {
+                "samples": 8,
+                "p50": 2.5488499959465116,
+                "p95": 23.547000004327856,
+                "maximum": 23.547000004327856
+              },
+              "slowestQuarterMedianMs": 13.781749999907333
+            },
+            "typedNodeContracts": {
+              "ms": {
+                "samples": 8,
+                "p50": 20.395999992615543,
+                "p95": 29.431100003421307,
+                "maximum": 29.431100003421307
+              },
+              "slowestQuarterMedianMs": 22.38175000093179
+            },
+            "perNodeExitPlans": {
+              "ms": {
+                "samples": 8,
+                "p50": 6.486549995315727,
+                "p95": 9.766000002855435,
+                "maximum": 9.766000002855435
+              },
+              "slowestQuarterMedianMs": 7.50319999497151
+            }
+          }
+        }
+      },
+      "hot": {
+        "stock": {
+          "wire": {
+            "samples": 48,
+            "p50": 321.85445,
+            "p95": 619.8782,
+            "maximum": 643.1187
+          },
+          "check": {
+            "samples": 48,
+            "p50": 310.5,
+            "p95": 609,
+            "maximum": 619
+          }
+        },
+        "probe": {
+          "wire": {
+            "samples": 48,
+            "p50": 287.66004999999996,
+            "p95": 425.4279,
+            "maximum": 479.2229
+          },
+          "check": {
+            "samples": 48,
+            "p50": 278.5,
+            "p95": 414,
+            "maximum": 466
+          }
+        },
+        "completeIr": {
+          "samples": 48,
+          "p50": 163.932700001169,
+          "p95": 262.9410999943502,
+          "maximum": 268.1665999989491
+        },
+        "phases": {
+          "ir": {
+            "rawAst": {
+              "ms": {
+                "samples": 48,
+                "p50": 37.539400000241585,
+                "p95": 66.03479999466799,
+                "maximum": 85.94499999890104
+              },
+              "slowestQuarterMedianMs": 47.96850000275299
+            },
+            "xl6IrRefreshExitPlans": {
+              "ms": {
+                "samples": 48,
+                "p50": 17.434850007703062,
+                "p95": 38.08920001029037,
+                "maximum": 46.27180000534281
+              },
+              "slowestQuarterMedianMs": 26.87829999922542
+            },
+            "statistics": {
+              "ms": {
+                "samples": 48,
+                "p50": 5.217149999225512,
+                "p95": 10.651399992639199,
+                "maximum": 10.88750000053551
+              },
+              "slowestQuarterMedianMs": 6.915649995789863
+            },
+            "verify": {
+              "ms": {
+                "samples": 48,
+                "p50": 62.598599994089454,
+                "p95": 88.74530000321101,
+                "maximum": 98.45780000614468
+              },
+              "slowestQuarterMedianMs": 75.75650000944734
+            }
+          },
+          "verify": {
+            "topology": {
+              "ms": {
+                "samples": 48,
+                "p50": 2.7311000012559816,
+                "p95": 5.087799989269115,
+                "maximum": 6.252099992707372
+              },
+              "slowestQuarterMedianMs": 3.637650006567128
+            },
+            "topologyIndex": {
+              "ms": {
+                "samples": 48,
+                "p50": 2.7868999968632124,
+                "p95": 5.3918000048724934,
+                "maximum": 6.191899999976158
+              },
+              "slowestQuarterMedianMs": 3.2514499907847494
+            },
+            "typedNodeContracts": {
+              "ms": {
+                "samples": 48,
+                "p50": 20.766650006407872,
+                "p95": 39.9360000010347,
+                "maximum": 47.38129999896046
+              },
+              "slowestQuarterMedianMs": 25.917549995938316
+            },
+            "perNodeExitPlans": {
+              "ms": {
+                "samples": 48,
+                "p50": 7.317550000152551,
+                "p95": 14.148599992040545,
+                "maximum": 17.956499999854714
+              },
+              "slowestQuarterMedianMs": 8.704499996383674
+            }
+          }
+        }
+      }
+    },
+    "32-single-literal": {
+      "cold": {
+        "stock": {
+          "wire": {
+            "samples": 8,
+            "p50": 62.684650000000005,
+            "p95": 93.932,
+            "maximum": 93.932
+          },
+          "check": {
+            "samples": 8,
+            "p50": 61.0,
+            "p95": 92,
+            "maximum": 92
+          }
+        },
+        "probe": {
+          "wire": {
+            "samples": 8,
+            "p50": 72.26185000000001,
+            "p95": 90.1024,
+            "maximum": 90.1024
+          },
+          "check": {
+            "samples": 8,
+            "p50": 68.0,
+            "p95": 88,
+            "maximum": 88
+          }
+        },
+        "completeIr": {
+          "samples": 8,
+          "p50": 15.347449996625073,
+          "p95": 20.783600004506297,
+          "maximum": 20.783600004506297
+        },
+        "phases": {
+          "ir": {
+            "rawAst": {
+              "ms": {
+                "samples": 8,
+                "p50": 9.273499999835622,
+                "p95": 12.865600001532584,
+                "maximum": 12.865600001532584
+              },
+              "slowestQuarterMedianMs": 12.726150001981296
+            },
+            "xl6IrRefreshExitPlans": {
+              "ms": {
+                "samples": 8,
+                "p50": 0.563449997571297,
+                "p95": 0.8259000023826957,
+                "maximum": 0.8259000023826957
+              },
+              "slowestQuarterMedianMs": 0.7931500003905967
+            },
+            "statistics": {
+              "ms": {
+                "samples": 8,
+                "p50": 0.2017499937210232,
+                "p95": 0.34020000020973384,
+                "maximum": 0.34020000020973384
+              },
+              "slowestQuarterMedianMs": 0.29550000181188807
+            },
+            "verify": {
+              "ms": {
+                "samples": 8,
+                "p50": 3.2889499998418614,
+                "p95": 3.7810000067111105,
+                "maximum": 3.7810000067111105
+              },
+              "slowestQuarterMedianMs": 3.628000005846843
+            }
+          },
+          "verify": {
+            "topology": {
+              "ms": {
+                "samples": 8,
+                "p50": 0.04669999907491729,
+                "p95": 0.06969999230932444,
+                "maximum": 0.06969999230932444
+              },
+              "slowestQuarterMedianMs": 0.06954999116715044
+            },
+            "topologyIndex": {
+              "ms": {
+                "samples": 8,
+                "p50": 0.054150004871189594,
+                "p95": 0.09220000356435776,
+                "maximum": 0.09220000356435776
+              },
+              "slowestQuarterMedianMs": 0.06745000428054482
+            },
+            "typedNodeContracts": {
+              "ms": {
+                "samples": 8,
+                "p50": 1.1186499905306846,
+                "p95": 1.5805000002728775,
+                "maximum": 1.5805000002728775
+              },
+              "slowestQuarterMedianMs": 1.3147499994374812
+            },
+            "perNodeExitPlans": {
+              "ms": {
+                "samples": 8,
+                "p50": 0.4006000017398037,
+                "p95": 0.5048000020906329,
+                "maximum": 0.5048000020906329
+              },
+              "slowestQuarterMedianMs": 0.451600004453212
+            }
+          }
+        }
+      },
+      "first": {
+        "stock": {
+          "wire": {
+            "samples": 8,
+            "p50": 12.934899999999999,
+            "p95": 15.0529,
+            "maximum": 15.0529
+          },
+          "check": {
+            "samples": 8,
+            "p50": 11.5,
+            "p95": 13,
+            "maximum": 13
+          }
+        },
+        "probe": {
+          "wire": {
+            "samples": 8,
+            "p50": 16.60355,
+            "p95": 21.4401,
+            "maximum": 21.4401
+          },
+          "check": {
+            "samples": 8,
+            "p50": 13.5,
+            "p95": 20,
+            "maximum": 20
+          }
+        },
+        "completeIr": {
+          "samples": 8,
+          "p50": 6.74050000088755,
+          "p95": 8.623900008387864,
+          "maximum": 8.623900008387864
+        },
+        "phases": {
+          "ir": {
+            "rawAst": {
+              "ms": {
+                "samples": 8,
+                "p50": 1.690600001893472,
+                "p95": 2.875200007110834,
+                "maximum": 2.875200007110834
+              },
+              "slowestQuarterMedianMs": 2.3061500032781623
+            },
+            "xl6IrRefreshExitPlans": {
+              "ms": {
+                "samples": 8,
+                "p50": 0.5267499946057796,
+                "p95": 0.7677999965380877,
+                "maximum": 0.7677999965380877
+              },
+              "slowestQuarterMedianMs": 0.5267499946057796
+            },
+            "statistics": {
+              "ms": {
+                "samples": 8,
+                "p50": 0.20780000340892002,
+                "p95": 0.2502999996067956,
+                "maximum": 0.2502999996067956
+              },
+              "slowestQuarterMedianMs": 0.21150000247871503
+            },
+            "verify": {
+              "ms": {
+                "samples": 8,
+                "p50": 2.7166999934706837,
+                "p95": 3.409500000998378,
+                "maximum": 3.409500000998378
+              },
+              "slowestQuarterMedianMs": 2.5141000005532987
+            }
+          },
+          "verify": {
+            "topology": {
+              "ms": {
+                "samples": 8,
+                "p50": 0.04864999937126413,
+                "p95": 0.09459999273531139,
+                "maximum": 0.09459999273531139
+              },
+              "slowestQuarterMedianMs": 0.05200000305194408
+            },
+            "topologyIndex": {
+              "ms": {
+                "samples": 8,
+                "p50": 0.048100009735208005,
+                "p95": 0.08679999154992402,
+                "maximum": 0.08679999154992402
+              },
+              "slowestQuarterMedianMs": 0.07229999027913436
+            },
+            "typedNodeContracts": {
+              "ms": {
+                "samples": 8,
+                "p50": 1.0816499998327345,
+                "p95": 1.5545999922323972,
+                "maximum": 1.5545999922323972
+              },
+              "slowestQuarterMedianMs": 1.0349500007578172
+            },
+            "perNodeExitPlans": {
+              "ms": {
+                "samples": 8,
+                "p50": 0.3532999980961904,
+                "p95": 0.5528999899979681,
+                "maximum": 0.5528999899979681
+              },
+              "slowestQuarterMedianMs": 0.3532999980961904
+            }
+          }
+        }
+      },
+      "hot": {
+        "stock": {
+          "wire": {
+            "samples": 48,
+            "p50": 12.31845,
+            "p95": 17.1275,
+            "maximum": 18.0428
+          },
+          "check": {
+            "samples": 48,
+            "p50": 10.0,
+            "p95": 14,
+            "maximum": 15
+          }
+        },
+        "probe": {
+          "wire": {
+            "samples": 48,
+            "p50": 13.10645,
+            "p95": 22.0662,
+            "maximum": 24.5852
+          },
+          "check": {
+            "samples": 48,
+            "p50": 11.5,
+            "p95": 20,
+            "maximum": 21
+          }
+        },
+        "completeIr": {
+          "samples": 48,
+          "p50": 6.048850009392481,
+          "p95": 9.294899995438755,
+          "maximum": 13.830800002324395
+        },
+        "phases": {
+          "ir": {
+            "rawAst": {
+              "ms": {
+                "samples": 48,
+                "p50": 1.55050000466872,
+                "p95": 2.4396999942837283,
+                "maximum": 4.228799996781163
+              },
+              "slowestQuarterMedianMs": 1.9020500039914623
+            },
+            "xl6IrRefreshExitPlans": {
+              "ms": {
+                "samples": 48,
+                "p50": 0.5715499937650748,
+                "p95": 0.7787999929860234,
+                "maximum": 1.8603000062284991
+              },
+              "slowestQuarterMedianMs": 0.6291500030783936
+            },
+            "statistics": {
+              "ms": {
+                "samples": 48,
+                "p50": 0.21469999774126336,
+                "p95": 0.3375000087544322,
+                "maximum": 0.4393999988678843
+              },
+              "slowestQuarterMedianMs": 0.2345000029890798
+            },
+            "verify": {
+              "ms": {
+                "samples": 48,
+                "p50": 2.4885500097298063,
+                "p95": 3.4610999864526093,
+                "maximum": 9.81570000294596
+              },
+              "slowestQuarterMedianMs": 2.827900003467221
+            }
+          },
+          "verify": {
+            "topology": {
+              "ms": {
+                "samples": 48,
+                "p50": 0.05015000351704657,
+                "p95": 0.08290000550914556,
+                "maximum": 0.12310000602155924
+              },
+              "slowestQuarterMedianMs": 0.05094999505672604
+            },
+            "topologyIndex": {
+              "ms": {
+                "samples": 48,
+                "p50": 0.04805000207852572,
+                "p95": 0.07270000060088933,
+                "maximum": 0.07780001033097506
+              },
+              "slowestQuarterMedianMs": 0.05124999734107405
+            },
+            "typedNodeContracts": {
+              "ms": {
+                "samples": 48,
+                "p50": 1.0813499975483865,
+                "p95": 1.4924000133760273,
+                "maximum": 7.79470000998117
+              },
+              "slowestQuarterMedianMs": 1.2794499925803393
+            },
+            "perNodeExitPlans": {
+              "ms": {
+                "samples": 48,
+                "p50": 0.3431000004638918,
+                "p95": 0.749099999666214,
+                "maximum": 1.4300999901024625
+              },
+              "slowestQuarterMedianMs": 0.399349992221687
+            }
+          }
+        }
+      }
+    }
+  }
+}
