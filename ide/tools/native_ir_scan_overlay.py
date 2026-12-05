@@ -166,5 +166,5 @@ def derive_build_candidates(source: str, source_digest: str, header_digest: str,
     return '#define XLS_NATIVE_IR_BUILD_CANDIDATES 1\n#define XLS_NATIVE_IR_C_VARARG_SCAN 1\n' + source, dict(
         enabled=True, functions=[name for name, _, _ in bodies], bytes=1024 * 1024,
         cVarargAbsence=True, freshMemberAbis=True,
-        scope='One physical-order call/member/for index in the audited full module build, including implicit field names. Native filters and fallbacks retained.',
+        scope='Physical-order call, member, for-loop and cleanup candidates in one audited build scope, including implicit field names. Native filters and fallbacks retained.',
     )

@@ -13,7 +13,7 @@ static int denyBuildMask;
 static const char* topologyAllocationArgument(void);
 static void* trackTopologyCalloc(size_t count,size_t bytes,const char* expression)
 {
-    if(!strcmp(expression,"words*XLS_IR_BUILD_GROUPS")){
+    if(!strcmp(expression,"words*groups")){
         ++buildMaskCalls;if(denyBuildMask){denyBuildMask=0;return NULL;}
     }
     if(tracing && count==traceNodes && bytes==1 && !strcmp(expression,topologyAllocationArgument())){
@@ -276,7 +276,10 @@ static int loopBuildCandidates(void)
     CHECK(xrtStrBufAppend(&source,xrtStrView(
         "class CandidateBox\n string item=\"owned\"\n"
         " func implicitValue() as string\n return item\n end\n"
-        " func explicitValue() as string\n return self.item\n end\nend\n")));
+        " func explicitValue() as string\n return self.item\n end\nend\n"
+        "enum CandidateChoice\n Some(string value)\n None\nend\n"
+        "func choose(CandidateChoice item) as string\n match item\n"
+        " case Some(value)\n return value\n case None\n return \"empty\"\n end\nend\n")));
 #endif
     for(unsigned i=0;i<100;++i){
         char function[256];
@@ -315,6 +318,22 @@ static int loopBuildCandidates(void)
     xlsActiveIrBuildCandidates=&mask;
     xls_ir_build_selection members=xlsIrBuildSelect(&normal,XLS_IR_BUILD_MEMBERS);
     CHECK(members.mask && members.count==normal.nodeCount);
+    size_t cleanupCount=0,expected=0,patterns=0;
+    xls_ir_build_selection cleanup=xlsIrBuildCleanupSelect(&normal,&cleanupCount);
+    CHECK(cleanup.mask && cleanup.count==normal.nodeCount);
+    size_t next=xlsIrBuildNext(cleanup,0);
+    for(size_t i=0;i<normal.nodeCount;++i){
+        XL6_IrNodeKind kind=normal.nodes[i].kind;
+        if(kind!=XL6_IR_NODE_VALUE_DECL && kind!=XL6_IR_NODE_PATTERN)continue;
+        CHECK(next==i);
+        next=xlsIrBuildNext(cleanup,i+1);
+        patterns+=kind==XL6_IR_NODE_PATTERN;
+        ++expected;
+    }
+    CHECK(patterns && expected>patterns && cleanupCount==expected && next==normal.nodeCount);
+    const XL6_IrModule other=normal;
+    size_t otherCount=0;
+    CHECK(!xlsIrBuildCleanupSelect(&other,&otherCount).mask && !otherCount);
     size_t selected=0;
     for(size_t i=xlsIrBuildNext(members,0);i<members.count;i=xlsIrBuildNext(members,i+1)){
         const XL6_IrNode* node=&normal.nodes[i];

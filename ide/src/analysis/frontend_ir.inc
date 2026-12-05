@@ -441,20 +441,30 @@ static void xlsIrScanBuildValidated(xls_ir_scan* scan,const XL6_IrModule* module
 {
     scan->topology=1; scan->module=module; scan->nodes=module->nodes; scan->count=module->nodeCount;
     size_t count=0;
+    int countNodes=1;
+#ifdef XLS_NATIVE_IR_BUILD_CANDIDATES
+    xls_ir_build_selection cleanup={.count=module->nodeCount};
+    if(!scan->originalClassifiers)cleanup=xlsIrBuildCleanupSelect(module,&count);
+    countNodes=!cleanup.mask;
+#endif
 #ifdef XLS_NATIVE_IR_EMPTY_FOREIGN_CONTRACTS
     const int observeForeign=scan->verifying && !scan->originalClassifiers && xlsIrForeignTablesEmpty(module);
     uint64_t foreignFacts=0;
+#else
+    const int observeForeign=0;
 #endif
-    for(size_t i=0;i<module->nodeCount;++i) {
-        const XL6_IrNode* node=&module->nodes[i];
-        count+=node->kind==XL6_IR_NODE_VALUE_DECL || node->kind==XL6_IR_NODE_PATTERN;
+    if(countNodes || observeForeign) {
+        for(size_t i=0;i<module->nodeCount;++i) {
+            const XL6_IrNode* node=&module->nodes[i];
+            if(countNodes)count+=node->kind==XL6_IR_NODE_VALUE_DECL || node->kind==XL6_IR_NODE_PATTERN;
 #ifdef XLS_NATIVE_IR_EMPTY_FOREIGN_CONTRACTS
-        if(observeForeign) {
-            const XL6_ForeignCallFacts* facts=&node->foreignCall;
-            foreignFacts|=facts->valueOutput | facts->inputMappingFacts | facts->borrowedViewResult |
-                facts->inplaceOutput | facts->spanPrefixCount | facts->physicalPairs | facts->retainedCallbacks;
-        }
+            if(observeForeign) {
+                const XL6_ForeignCallFacts* facts=&node->foreignCall;
+                foreignFacts|=facts->valueOutput | facts->inputMappingFacts | facts->borrowedViewResult |
+                    facts->inplaceOutput | facts->spanPrefixCount | facts->physicalPairs | facts->retainedCallbacks;
+            }
 #endif
+        }
     }
 #ifdef XLS_NATIVE_IR_EMPTY_FOREIGN_CONTRACTS
     /* Zero rows alone cannot authenticate a missing foreign contract.
@@ -467,8 +477,13 @@ static void xlsIrScanBuildValidated(xls_ir_scan* scan,const XL6_IrModule* module
        !xrtArrayInit(&scan->all,sizeof(XL6_IrNodeId)) || !xrtArrayInit(&scan->routed,sizeof(xls_ir_candidate)) ||
        !xrtArrayReserve(&scan->all,count) || !xrtArrayReserve(&scan->routed,count)) return;
     for(size_t i=0;i<module->nodeCount;++i) {
-        const XL6_IrNode* node=&module->nodes[i];
-        if(node->kind!=XL6_IR_NODE_VALUE_DECL && node->kind!=XL6_IR_NODE_PATTERN) continue;
+#ifdef XLS_NATIVE_IR_BUILD_CANDIDATES
+        if(cleanup.mask) {
+            i=xlsIrBuildNext(cleanup,i);
+            if(i==module->nodeCount)break;
+        } else
+#endif
+        if(module->nodes[i].kind!=XL6_IR_NODE_VALUE_DECL && module->nodes[i].kind!=XL6_IR_NODE_PATTERN) continue;
         XL6_IrNodeId id=(XL6_IrNodeId)(i+1);
         xls_ir_candidate candidate={xl6IrCleanupEnclosingCallable(module,id),id};
         if(!xrtArrayPush(&scan->all,&id) || !xrtArrayPush(&scan->routed,&candidate)) return;

@@ -12,7 +12,8 @@ typedef struct xls_ir_build_candidates {
     const XL6_IrModule* module;
     const XL6_IrNode* nodes;
     uint64_t* masks;
-    size_t count, words;
+    const uint64_t* cleanup;
+    size_t count, words, cleanupCount;
     int attempted;
 } xls_ir_build_candidates;
 typedef struct xls_ir_build_selection {
@@ -28,8 +29,12 @@ static void xlsIrBuildCandidateMasks(xls_ir_build_candidates* scan,const XL6_IrM
     if(count<1024 || !module->nodes || count>module->nodeCapacity)return;
     const size_t words=count/64+(count%64!=0);
     if(words>XLS_IR_BUILD_CANDIDATE_BYTES/(XLS_IR_BUILD_GROUPS*sizeof(uint64_t)))return;
-    uint64_t* masks=xrtCalloc(words*XLS_IR_BUILD_GROUPS,sizeof(*masks));
+    const int captureCleanup=words<=XLS_IR_BUILD_CANDIDATE_BYTES/((XLS_IR_BUILD_GROUPS+1)*sizeof(uint64_t));
+    const size_t groups=XLS_IR_BUILD_GROUPS+captureCleanup;
+    uint64_t* masks=xrtCalloc(words*groups,sizeof(*masks));
     if(!masks)return;
+    uint64_t* cleanup=captureCleanup ? masks+words*XLS_IR_BUILD_GROUPS : NULL;
+    size_t cleanupCount=0;
     for(size_t i=0;i<count;++i){
         if(!(i%256) && xlsFrontendCancelPoint(XLS_CANCEL_IR_PHASE,0)){
             xrtFree(masks);
@@ -47,10 +52,15 @@ static void xlsIrBuildCandidateMasks(xls_ir_build_candidates* scan,const XL6_IrM
         case XL6_IR_NODE_LOOP:
             if(node->sourceKind==XL6_AST_FOR)masks[2*words+word]|=UINT64_C(1)<<(i%64);
             break;
+        case XL6_IR_NODE_VALUE_DECL:
+        case XL6_IR_NODE_PATTERN:
+            if(cleanup){cleanup[word]|=UINT64_C(1)<<(i%64);++cleanupCount;}
+            break;
         default: break;
         }
     }
     scan->nodes=module->nodes;scan->count=count;scan->words=words;scan->masks=masks;
+    scan->cleanup=cleanup;scan->cleanupCount=cleanupCount;
 }
 
 static xls_ir_build_selection xlsIrBuildSelect(const XL6_IrModule* module,unsigned group)
@@ -61,6 +71,19 @@ static xls_ir_build_selection xlsIrBuildSelect(const XL6_IrModule* module,unsign
     if(!scan->attempted)xlsIrBuildCandidateMasks(scan,module);
     if(scan->masks && scan->nodes==module->nodes && scan->count==module->nodeCount)
         selection.mask=scan->masks+group*scan->words;
+    return selection;
+}
+
+/* Cleanup scans can borrow an existing mask within the audited build.
+ * Standalone refresh and verification use the original node enumeration. */
+static xls_ir_build_selection xlsIrBuildCleanupSelect(const XL6_IrModule* module,size_t* count)
+{
+    const xls_ir_build_candidates* scan=xlsActiveIrBuildCandidates;
+    xls_ir_build_selection selection={.count=module->nodeCount};
+    if(scan && scan->cleanup && scan->module==module && scan->nodes==module->nodes && scan->count==module->nodeCount){
+        selection.mask=scan->cleanup;
+        *count=scan->cleanupCount;
+    }
     return selection;
 }
 

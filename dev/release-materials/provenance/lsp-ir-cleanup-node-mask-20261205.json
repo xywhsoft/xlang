@@ -1,0 +1,183 @@
+{
+  "schema": 1,
+  "status": "development-verified",
+  "scope": "Cleanup-node mask within one synchronous native IR build",
+  "predecessor": {
+    "path": "dev/release-materials/provenance/lsp-ir-currency-resource-paired-qualification-20261205.json",
+    "bytes": 5157,
+    "sha256": "e777f6f9ea0725fcce7ad77ae3ec3efe5dd092cf413cadea9fd70a6b0793ff55"
+  },
+  "generator": {
+    "path": "E:/xlang-lsp-0468-cleanup-node-mask/generator/result.json",
+    "bytes": 1559,
+    "sha256": "c08521e391cdcb08ffda490ac5ca87971101a7ecd3c1126b06c2eaecd920708c"
+  },
+  "includeSources": {
+    "frontend_ir.inc": {
+      "path": "ide/src/analysis/frontend_ir.inc",
+      "bytes": 39965,
+      "sha256": "796f8ebc29cb8eeec200d8d92ebca695171bbcab95720ced7617b734ecd72df3"
+    },
+    "frontend_ir_build_candidates.inc": {
+      "path": "ide/src/analysis/frontend_ir_build_candidates.inc",
+      "bytes": 4546,
+      "sha256": "5288fbe45c89657a26f537e30741e4d90e42cc42b86539a1a045d58f6bca555c"
+    }
+  },
+  "sourceTransform": {
+    "path": "ide/tools/native_ir_scan_overlay.py",
+    "bytes": 11439,
+    "sha256": "e7d3c13e7d650fbc56126e4113b3647d748010db7a8daede467dfbf0d8b8854a"
+  },
+  "fixtures": {
+    "path": "ide/tests/analysis_ir_topology_test.c",
+    "bytes": 21029,
+    "sha256": "ca52f8ac9147760378aa6c7c888b8c6f226069a12f09510cb0dd4a9576cbb9ca"
+  },
+  "maskBudgetBytes": 1048576,
+  "platforms": {
+    "windows": {
+      "build": {
+        "path": "E:/xlang-lsp-0468-cleanup-node-mask/candidate-windows/build-result.json",
+        "bytes": 63894,
+        "sha256": "8b6352f9bff4e213c15d43bbbfc3ce4e8b58fadcb3365502791419ecd28acf2c"
+      },
+      "serverSha256": "1ecdaf9b460508033a00626e20d653364cfe405843a9ee398f71e727961ac363",
+      "directScreen": {
+        "path": "E:/xlang-lsp-0468-cleanup-node-mask/candidate-windows/direct-screen-r2/result.json",
+        "bytes": 6647,
+        "sha256": "518c346411edd333c276ec9568a47c54ed396979a01743725ba8a61ec60d19f0"
+      },
+      "threadCpuRatio": 0.3961919473777874,
+      "native": {
+        "path": "E:/xlang-lsp-0468-cleanup-node-mask/candidate-windows/native-tests-r3/result.json",
+        "bytes": 21288,
+        "sha256": "ec15bf3f58f009cb4dc7f2a776935b7020698a442244475e29ee7a67d647130f"
+      },
+      "nativeAssertions": 22482,
+      "protocol": {
+        "path": "E:/xlang-lsp-0468-cleanup-node-mask/candidate-windows/protocol/result.json",
+        "bytes": 7240,
+        "sha256": "89634a30cd47bdbb794a620d257bb33d57b7cc17aadf740de9cc2466334467f2"
+      },
+      "protocolSuites": 9,
+      "workspace": {
+        "result": {
+          "path": "E:/xlang-lsp-0468-cleanup-node-mask/workspace-windows/workspace/result.json",
+          "bytes": 463015,
+          "sha256": "1faca022f90748335577bd95fc63bfda2dee660b9751a24e4701170744203e4a"
+        },
+        "sourceLines": 109256,
+        "roots": 17,
+        "closeCycles": 2,
+        "memberEdits": 8,
+        "rebuiltPerEdit": 1,
+        "reusedPerEdit": 16
+      }
+    },
+    "linux": {
+      "build": {
+        "path": "E:/xlang-lsp-0468-cleanup-node-mask/candidate-linux/build-result.json",
+        "bytes": 54224,
+        "sha256": "cf0560693e06eb4dbbbc3c7adcb3901e909880f6a557a55e65e0cf2519c84d4e"
+      },
+      "serverSha256": "60bb27875db316f0db9ff61e9a6234995a2f35401f5ba73347b0992b68eef9e2",
+      "directScreen": {
+        "path": "E:/xlang-lsp-0468-cleanup-node-mask/candidate-linux/direct-screen-r2/result.json",
+        "bytes": 5773,
+        "sha256": "238b6400484e3ff29f58ed46076a457209d3a1ec7f275a44cbf40bc547acf84d"
+      },
+      "threadCpuRatio": 0.37783617232795624,
+      "native": {
+        "path": "E:/xlang-lsp-0468-cleanup-node-mask/candidate-linux/native-tests-r3/result.json",
+        "bytes": 17645,
+        "sha256": "1a3f85b7671e336e6ff17dcda4b0fce0efdf02e6394ab63c02cd70acadbac159"
+      },
+      "nativeAssertions": 22462,
+      "protocol": {
+        "path": "E:/xlang-lsp-0468-cleanup-node-mask/candidate-linux/protocol/result.json",
+        "bytes": 6706,
+        "sha256": "6cd1ac1198c38fc163728ccdd32f0aeac44ab0c802049b1ced74971a6a0e7277"
+      },
+      "protocolSuites": 9,
+      "workspace": {
+        "result": {
+          "path": "E:/xlang-lsp-0468-cleanup-node-mask/workspace-linux/workspace/result.json",
+          "bytes": 1187556,
+          "sha256": "eef6fbbb818865d626b84f2c408cc359bc3bba6962e636c2d396673e4b273e5e"
+        },
+        "sourceLines": 1092488,
+        "roots": 161,
+        "closeCycles": 2,
+        "memberEdits": 8,
+        "rebuiltPerEdit": 1,
+        "reusedPerEdit": 160
+      }
+    }
+  },
+  "windowsStdio": {
+    "result": {
+      "path": "E:/xlang-lsp-0468-cleanup-node-mask/windows-stdio-comparison/result.json",
+      "bytes": 290314,
+      "sha256": "c0638a47b0573ce4f13da6dc479a78c9bbdac2d190abf5d0cda9a26801aff66b"
+    },
+    "processRows": {
+      "path": "E:/xlang-lsp-0468-cleanup-node-mask/windows-stdio-comparison/processes.jsonl",
+      "bytes": 60755,
+      "sha256": "0f3413fb93671d96115f88ee7109f2a27b681dc577012bf1e3f492a20d2e72d8"
+    },
+    "requests": 480,
+    "matchedResponsesAndWork": 240,
+    "hot": {
+      "512-imported-literal/hot": {
+        "matched": 96,
+        "baseline": {
+          "samples": 96,
+          "p50": 167.6019,
+          "p95": 181.2833,
+          "maximum": 206.9914
+        },
+        "candidate": {
+          "samples": 96,
+          "p50": 167.8483,
+          "p95": 177.734,
+          "maximum": 201.6558
+        },
+        "medianPairedWireDeltaMs": -0.0732500000000158,
+        "medianPairedCheckDeltaMs": 0.0,
+        "medianPairedCycleRatio": 0.9981921374651948
+      },
+      "32-imported-literal/hot": {
+        "matched": 96,
+        "baseline": {
+          "samples": 96,
+          "p50": 9.7112,
+          "p95": 11.1037,
+          "maximum": 22.3033
+        },
+        "candidate": {
+          "samples": 96,
+          "p50": 9.7313,
+          "p95": 10.794,
+          "maximum": 13.8159
+        },
+        "medianPairedWireDeltaMs": -0.014450000000000074,
+        "medianPairedCheckDeltaMs": 0.0,
+        "medianPairedCycleRatio": 0.9987202486959837
+      }
+    }
+  },
+  "windowsIde": {
+    "receipt": {
+      "path": "E:/xlang-lsp-0468-cleanup-node-mask/pair/native-gui/result.json",
+      "bytes": 320518,
+      "sha256": "0a6614c60a49b154121b0deae588ac97f33cb7176fc466beefa1c4dc7397520c"
+    },
+    "relink": {
+      "path": "E:/xlang-lsp-0468-cleanup-node-mask/pair/relink.json",
+      "bytes": 317795,
+      "sha256": "65c3b094b86c93ccb809fc6afd3189dee1c48468b866141135dd0551dc548967"
+    },
+    "checks": 19
+  }
+}
