@@ -368,6 +368,8 @@ Windows 和 Linux x64 各通过四组原生测试及七组定向协议回归。�
 
 Windows 正式候选对照通过 96/96 项。首轮同版本校准通过 82/84 项，两轮各完成 5,760 次请求。校准的 2,880 对请求分析工作计数一致。32 函数单文件尾注释热编辑 P95 超限 0.17 ms，512 函数导入字面量首改 P50 超限 5.71 ms。首轮记录的随包状态为 `performance-pending`。[正式对照和首轮校准](../../dev/release-materials/provenance/lsp-shifted-canonical-formal-comparison-20261205.json)
 
+同参数复验完成 5,760 次请求，通过 79/84 项。同版本的 2,880 对分析工作计数继续一致。五项超限均出现在导入场景，场景、阶段和指标的组合与首轮超限项无重叠。候选对照的 96/96 项结果与两次同版本校准均保留，随包状态为 `performance-pending`。[同版本复验](../../dev/release-materials/provenance/lsp-shifted-canonical-calibration-confirmation-20261205.json)
+
 ## Windows 同版本时延分段检查
 
 正式同版本校准的 720 对请求中，分析工作计数全部一致。在 47 项往返时延超限中，35 项的慢侧进程周期数至多高出 10%。按两侧各自的实测样本分段，23 项至少一半的额外时延落在服务端报告的检查区间内，20 项主要落在区间外。其余 4 项的检查计时无法与往返时延直接相减。

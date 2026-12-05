@@ -1,0 +1,100 @@
+{
+  "schema": 1,
+  "status": "performance-pending",
+  "sourceCommit": "8e4e94503",
+  "previousEvidenceCommit": "baeab19b4",
+  "initialComparisonAndCalibration": {
+    "path": "dev/release-materials/provenance/lsp-shifted-canonical-formal-comparison-20261205.json",
+    "bytes": 9183,
+    "sha256": "3457f8fb00e9ac7cb3c03109bc2e8a15fcecf03e4d6629d33fa297110667994e"
+  },
+  "sameVersionConfirmation": {
+    "qualification": {
+      "path": "E:/xlang-lsp-0450-shifted-canonical-types/formal-calibration-confirmation/qualification.json",
+      "bytes": 3980,
+      "sha256": "38cf519d1585ab89f6ee6e9332f9f8e0085ead468b299249c9c7095115be237e"
+    },
+    "raw": {
+      "path": "E:/xlang-lsp-0450-shifted-canonical-types/formal-calibration-confirmation/benchmark/result.json",
+      "bytes": 39944327,
+      "sha256": "8a6816ab1f9ce27bc2a96db521d59fc39772594a7ffbce6df658e274f0e40726"
+    },
+    "plan": {
+      "path": "E:/xlang-lsp-0450-shifted-canonical-types/formal-calibration-confirmation/benchmark/plan.json",
+      "bytes": 11057,
+      "sha256": "8f0ba49723f7ddbe3ebcc371072b2a88f832c69791d1c0b8e2c58df7a4ac47ee"
+    },
+    "inspectedTiming": {
+      "path": "E:/xlang-lsp-0450-shifted-canonical-types/formal-calibration-confirmation/timing-inspection.json",
+      "bytes": 8662,
+      "sha256": "47379fc2084774650f0ca751598a32d5e25177a4223d4701402632b8ac3ce91c"
+    },
+    "checks": 84,
+    "passed": 79,
+    "requests": 5760,
+    "processes": 384,
+    "minimumCommitGiB": 6.635223388671875,
+    "medianIdlePercent": 78.27859933035714,
+    "matchingWorkCounterPairs": 2880,
+    "failures": [
+      {
+        "name": "32-imported-literal/hot/wireP95",
+        "actual": 14.7514,
+        "limit": 13.531245000000002,
+        "passed": false,
+        "baseline": 12.8869,
+        "candidate": 14.7514
+      },
+      {
+        "name": "32-imported-declaration/cold/wireP50",
+        "actual": 47.0779,
+        "limit": 46.957365,
+        "passed": false,
+        "baseline": 47.0779,
+        "candidate": 44.7213,
+        "ratio": 1.05
+      },
+      {
+        "name": "512-imported-literal/hot/wireP95",
+        "actual": 224.4315,
+        "limit": 220.3677,
+        "passed": false,
+        "baseline": 209.874,
+        "candidate": 224.4315
+      },
+      {
+        "name": "512-imported-declaration/hot/cpuP50",
+        "actual": 187.5,
+        "limit": 180.46875,
+        "passed": false,
+        "baseline": 187.5,
+        "candidate": 171.875
+      },
+      {
+        "name": "512-imported-trailing-comment/hot/wireP95",
+        "actual": 139.8819,
+        "limit": 137.63799,
+        "passed": false,
+        "baseline": 139.8819,
+        "candidate": 131.0838
+      }
+    ]
+  },
+  "candidate": {
+    "path": "E:/xlang-lsp-0450-shifted-canonical-types/pair/formal-candidate.json",
+    "bytes": 2592,
+    "sha256": "da4e314a0c16cbd2209bb084fd71d0578df582c8e4bf3bed4762359f1b86ec81"
+  },
+  "candidateHashes": {
+    "xlang_ide.exe": "8b85582ce3a0327b1dc4090485ed3e2695f66165adf94404031e77206163ec84",
+    "xlang_ide_xge.dll": "fcff647fb16551b940f7b9191bd1abded97e0fc2c6a0383ff6999f2af3299ae9",
+    "xlang-ls.exe": "bba84780b26476bd0c8dba5df7dc97e6d83a33d43db918dfa5b17fd4a10268a8",
+    "gui-candidate-build-inputs.json": "2a5422f71c79bb7b0895cbb26a9e1ab72370c07aee447132ce8a6eade4d9a0ad"
+  },
+  "readiness": {
+    "path": "E:/xlang-lsp-0450-shifted-canonical-types/formal-readiness-confirmation.json",
+    "bytes": 4859,
+    "sha256": "f1d44a62a5f92cf261857f3672ac01c07ae21b603d8d0cbbb2595893dc8213b0"
+  },
+  "externalPublishPerformed": false
+}
