@@ -43,6 +43,43 @@ def share_async_declaration_walk(source):
     return source.replace(body,visit+'\n#include "analysis/frontend_ir_async.inc"',1),dict(enabled=True,sourceSha256=digest)
 
 
+def defer_name_capture_verification(source: str) -> str:
+    """Inspect the callable ancestors only for a mismatched name binding."""
+    old = """            const XL6_IrType* storageType =
+                xl6IrTypeGet(&module->types, node->storageType);
+            const XL6_IrType* sourceType=declaration ? xl6IrTypeGet(&module->types,declaration->storageType) : NULL;
+            XL6_IrNodeId currentCallable=xl6IrCleanupEnclosingCallable(module,(XL6_IrNodeId)(i+1));
+            const XL6_IrNode* callable=xl6IrNodeGet(module,currentCallable);
+            int copiedCapture=xl6IrTypeIsCOwned(sourceType) && storageType && callable &&
+                callable->sourceKind==XL6_AST_ANON_FUNC &&
+                currentCallable!=xl6IrCleanupEnclosingCallable(module,(XL6_IrNodeId)(declaration-module->nodes+1)) &&
+                storageType->cAbi==(sourceType->cAbi==XL6_IR_C_ABI_C_STRING ? XL6_IR_C_ABI_MANAGED_STRING : XL6_IR_C_ABI_MANAGED_BYTES);
+            if ( declaration != NULL && declaration->storageType != XL6_IR_TYPE_INVALID &&
+                  node->storageType != declaration->storageType && !copiedCapture ) {
+"""
+    new = """            int storageMismatch = declaration != NULL && declaration->storageType != XL6_IR_TYPE_INVALID &&
+                node->storageType != declaration->storageType;
+            const XL6_IrType* storageType = storageMismatch || node->type != node->storageType
+                ? xl6IrTypeGet(&module->types, node->storageType) : NULL;
+            if ( storageMismatch ) {
+                const XL6_IrType* sourceType = xl6IrTypeGet(&module->types, declaration->storageType);
+                XL6_IrNodeId currentCallable = xl6IrTypeIsCOwned(sourceType) && storageType
+                    ? xl6IrCleanupEnclosingCallable(module, (XL6_IrNodeId)(i + 1)) : XL6_IR_NODE_INVALID;
+                const XL6_IrNode* callable = xl6IrNodeGet(module, currentCallable);
+                if ( !callable || callable->sourceKind != XL6_AST_ANON_FUNC ||
+                     currentCallable == xl6IrCleanupEnclosingCallable(module, (XL6_IrNodeId)(declaration - module->nodes + 1)) ||
+                     storageType->cAbi != (sourceType->cAbi == XL6_IR_C_ABI_C_STRING
+                         ? XL6_IR_C_ABI_MANAGED_STRING : XL6_IR_C_ABI_MANAGED_BYTES) ) {
+"""
+    diagnostic = '                return xl6IrDiag(diags, node,\n                                 "typed XLIR name reference does not match its canonical binding storage ABI");\n            }\n'
+    for cleanup in ('', '                xrtFree(incoming);\n'):
+        tail = cleanup + diagnostic
+        if source.count(old + tail) == 1:
+            inside = ''.join('    ' + line for line in tail.splitlines(keepends=True))
+            return source.replace(old + tail, new + inside + '            }\n', 1)
+    raise ValueError('IR name binding verification changed; audit the capture exception')
+
+
 def derive(frontend:Path,output:Path,*,phases=False,ir_source=None):
     audited=index_profile(frontend)
     ast=frontend/'src/ast/xl6_ast.h'
@@ -174,6 +211,8 @@ def derive(frontend:Path,output:Path,*,phases=False,ir_source=None):
             from native_ir_topology_overlay import reuse_generator_close_points
             source=reuse_generator_close_points(source)
             topology_overlay['reusedGeneratorClosePoints']=True
+    if 'int copiedCapture=xl6IrTypeIsCOwned(sourceType)' in source:
+        source=defer_name_capture_verification(source)
     compiled.write_text(source,encoding='utf8',newline='\n')
     return selected,compiled,dict(source=str(selected),sourceSha256=hashlib.sha256(selected.read_bytes()).hexdigest(),
         baseFrontendSource=str(original),baseFrontendSourceSha256=audited[str(original)],

@@ -1,0 +1,286 @@
+{
+  "schema": 1,
+  "status": "development-verified",
+  "developmentBaseline": "6d22c1cad",
+  "installedRuntime": {
+    "path": "dev/release-materials/provenance/lsp-0137-local-delivery-20261205.json",
+    "sha256": "b3190be8414437ec51b3bdea7622a7743c3b22763b8b88ca805e8db56651682e",
+    "bytes": 3742
+  },
+  "optimizationSource": {
+    "path": "ide/tools/native_current_ir_overlay.py",
+    "sha256": "b31507c954c85838196709074bd4f4e1c12168c5b7a946502daa6a8c6f1d4df4",
+    "bytes": 17128
+  },
+  "generatorAudit": {
+    "path": "E:/xlang-lsp-0456-name-capture-verifier/generator-candidate/result.json",
+    "sha256": "4c6a3c15e1dddd0be4c3b4ef60595752128fc4a11887a3faec57784f3fca54ba",
+    "bytes": 642
+  },
+  "predicateDriver": {
+    "path": "E:/xlang-lsp-0456-name-capture-verifier/verify-predicate.py",
+    "sha256": "65b4b859f6f9c938420e2dbe195ae1fae07dc6d9ff5f0f079572e40bfc5dccd2",
+    "bytes": 7382
+  },
+  "nativeModuleFixture": {
+    "path": "E:/xlang-lsp-0456-name-capture-verifier/capture-module-r2.c",
+    "sha256": "3d95440cae75a98e457b60e9ffd744bf48a7bc94f13d9217091250b596747388",
+    "bytes": 4147
+  },
+  "platforms": {
+    "windows": {
+      "build": {
+        "path": "E:/xlang-lsp-0456-name-capture-verifier/windows/build-result.json",
+        "sha256": "9761a8e9fc672993f959f56efc972cbea7dfd828f8a625e9e6b58a0c55f50de6",
+        "bytes": 105900
+      },
+      "candidate": {
+        "path": "E:/xlang-lsp-0456-name-capture-verifier/windows/xlang-ls.exe",
+        "sha256": "4eef7239de122feae7d4bfbd7421017683a68b72ad75ae5162979c9738051fc2",
+        "bytes": 11733114
+      },
+      "tests": 5,
+      "protocol": {
+        "path": "E:/xlang-lsp-0456-name-capture-verifier/windows/protocol/result.json",
+        "sha256": "abe8f2d92eb78864023253d2162dc4fcda7d6e65fa0e9556431b8374b082fda2",
+        "bytes": 5698
+      },
+      "protocolSuites": 7,
+      "capturedPredicate": {
+        "receipt": {
+          "path": "E:/xlang-lsp-0456-name-capture-verifier/predicate-windows/result.json",
+          "sha256": "9a9b02795123cd175a9a27539e99b6881caad66a1d129d49a39e13b689b3d19e",
+          "bytes": 707
+        },
+        "observed": {
+          "comparisons": 131820,
+          "qualifiedNames": 21970,
+          "common": 1690,
+          "acceptedCaptures": 26,
+          "rejectedCaptures": 494,
+          "nullableAccepted": 40,
+          "nullableRejected": 680,
+          "baselineWalks": 44512,
+          "candidateWalks": 3120
+        }
+      },
+      "nativeModule": {
+        "receipt": {
+          "path": "E:/xlang-lsp-0456-name-capture-verifier/capture-module-r2-windows/result.json",
+          "sha256": "d0c3b4bc1980403b9344f0e50c46d02bfc2bd94262369c8771f1f89a58c602d7",
+          "bytes": 756
+        },
+        "irSha256": "4cfacab6abe0667a6bc6d2b392226a594e53851b6196cbff2c822a6377a9acbb"
+      },
+      "initialFixtureOutcomes": [
+        {
+          "receipt": {
+            "path": "E:/xlang-lsp-0456-name-capture-verifier/capture-module-windows/result.json",
+            "sha256": "247a65d530457d285f20bbc96cba2740a0cb61bd332794ae6a362327ea26e842",
+            "bytes": 632
+          },
+          "status": "failed"
+        }
+      ]
+    },
+    "linux": {
+      "build": {
+        "path": "E:/xlang-lsp-0456-name-capture-verifier/linux/build-result.json",
+        "sha256": "f3c2d12093969f5e94c6d4345e72bff38ac0e4883440ed108703c22eca46c1a1",
+        "bytes": 88911
+      },
+      "candidate": {
+        "path": "E:/xlang-lsp-0456-name-capture-verifier/linux/xlang-ls",
+        "sha256": "9feb4e51df07602b7a510149af214ac491febefa75cbf7b01d23f6fdeaff9990",
+        "bytes": 6847424
+      },
+      "tests": 5,
+      "protocol": {
+        "path": "E:/xlang-lsp-0456-name-capture-verifier/linux/protocol/result.json",
+        "sha256": "eb67b3eafaaaa6c62bdd2e0618ced29dc799289df3c2c2e5bd62e8902d36a084",
+        "bytes": 5252
+      },
+      "protocolSuites": 7,
+      "capturedPredicate": {
+        "receipt": {
+          "path": "E:/xlang-lsp-0456-name-capture-verifier/predicate-linux/result.json",
+          "sha256": "6effe3d0690f53f817ae2c10e6049ab4e41cd790c7553aace7b68378d3b4ac85",
+          "bytes": 677
+        },
+        "observed": {
+          "comparisons": 131820,
+          "qualifiedNames": 21970,
+          "common": 1690,
+          "acceptedCaptures": 26,
+          "rejectedCaptures": 494,
+          "nullableAccepted": 40,
+          "nullableRejected": 680,
+          "baselineWalks": 44512,
+          "candidateWalks": 3120
+        }
+      },
+      "nativeModule": {
+        "receipt": {
+          "path": "E:/xlang-lsp-0456-name-capture-verifier/capture-module-r2-linux/result.json",
+          "sha256": "6182c77804a9b2095dad6b284a3dc8a0001b84d38ca9fccadbd17d59d0782fcc",
+          "bytes": 738
+        },
+        "irSha256": "4cfacab6abe0667a6bc6d2b392226a594e53851b6196cbff2c822a6377a9acbb"
+      },
+      "initialFixtureOutcomes": [
+        {
+          "receipt": {
+            "path": "E:/xlang-lsp-0456-name-capture-verifier/capture-linux/result.json",
+            "sha256": "766995b372024941356b439e3ce9d1a3801d5239e4d4b88f5bf838368b74da2c",
+            "bytes": 614
+          },
+          "status": "failed"
+        },
+        {
+          "receipt": {
+            "path": "E:/xlang-lsp-0456-name-capture-verifier/capture-module-linux/result.json",
+            "sha256": "e7c4de90b9f314d3c0499826bcf83e4af3f06e543147932b62f2e70cb8133dd5",
+            "bytes": 614
+          },
+          "status": "failed"
+        }
+      ]
+    }
+  },
+  "balancedComparison": {
+    "result": {
+      "path": "E:/xlang-lsp-0456-name-capture-verifier/combined.json",
+      "sha256": "02355704006a0c0c496342fbb994833d1e7e1fac90a96dc468fbd19c07bc7b99",
+      "bytes": 6510
+    },
+    "considered": {
+      "policy": "paired forward and reversed launch order, all requests retained",
+      "gateCount": 16,
+      "failed": [],
+      "matchedResponses": 432,
+      "matchedWork": 432,
+      "requests": 864,
+      "processes": 96,
+      "timing": {
+        "512-single-declaration": {
+          "cold": {
+            "wire": {
+              "baseline": {
+                "p50": 690.7308,
+                "p95": 729.5579
+              },
+              "candidate": {
+                "p50": 674.851,
+                "p95": 735.6831
+              }
+            },
+            "medianPairedWireDeltaMs": -9.175400000000025,
+            "medianPairedCycleRatio": 0.9866328091148058
+          },
+          "first": {
+            "wire": {
+              "baseline": {
+                "p50": 311.0303,
+                "p95": 351.8024
+              },
+              "candidate": {
+                "p50": 307.2403,
+                "p95": 374.1644
+              }
+            },
+            "medianPairedWireDeltaMs": -0.5947999999999922,
+            "medianPairedCycleRatio": 0.998059913108307
+          },
+          "hot": {
+            "wire": {
+              "baseline": {
+                "p50": 144.9144,
+                "p95": 172.4562
+              },
+              "candidate": {
+                "p50": 145.7441,
+                "p95": 168.3223
+              }
+            },
+            "medianPairedWireDeltaMs": 0.3749000000000109,
+            "medianPairedCycleRatio": 1.0022931587428723
+          }
+        },
+        "512-imported-declaration": {
+          "cold": {
+            "wire": {
+              "baseline": {
+                "p50": 768.5458,
+                "p95": 820.151
+              },
+              "candidate": {
+                "p50": 766.4378,
+                "p95": 811.8463
+              }
+            },
+            "medianPairedWireDeltaMs": 3.671600000000012,
+            "medianPairedCycleRatio": 1.005583880694064
+          },
+          "first": {
+            "wire": {
+              "baseline": {
+                "p50": 325.2152,
+                "p95": 392.2375
+              },
+              "candidate": {
+                "p50": 326.085,
+                "p95": 385.2485
+              }
+            },
+            "medianPairedWireDeltaMs": -1.5570499999999754,
+            "medianPairedCycleRatio": 0.9845648628654685
+          },
+          "hot": {
+            "wire": {
+              "baseline": {
+                "p50": 162.6488,
+                "p95": 188.0977
+              },
+              "candidate": {
+                "p50": 162.1233,
+                "p95": 189.7891
+              }
+            },
+            "medianPairedWireDeltaMs": -0.7223000000000042,
+            "medianPairedCycleRatio": 0.9959675903837268
+          }
+        }
+      }
+    }
+  },
+  "probe": {
+    "build": {
+      "path": "E:/xlang-lsp-0456-name-capture-verifier/probe/build-result.json",
+      "sha256": "796c04125a5e445034b93964e188d818632381e11db13e18ca0bfd11e3e82b32",
+      "bytes": 63247
+    },
+    "result": {
+      "path": "E:/xlang-lsp-0456-name-capture-verifier/diagnostic-run/result.json",
+      "sha256": "221977bb136656512c2532f9bd868946c05dbff776adb9ac868a678f64d10896",
+      "bytes": 249340
+    },
+    "observations": 216,
+    "pairedTypedNodeContractDeltaMs": {
+      "512-single-declaration/cold": 0.007049995474517345,
+      "512-single-declaration/first": -0.13034998846706003,
+      "512-single-declaration/hot": -0.07479998748749495,
+      "512-imported-declaration/cold": 0.07515000470448285,
+      "512-imported-declaration/first": -0.16029999824240804,
+      "512-imported-declaration/hot": -0.21785001445095986
+    },
+    "pairedRawAstDeltaMs": {
+      "512-single-declaration/cold": 0.818150001578033,
+      "512-single-declaration/first": -0.19449999672360718,
+      "512-single-declaration/hot": 0.04095000622328371,
+      "512-imported-declaration/cold": -3.1256000220309943,
+      "512-imported-declaration/first": -2.367850029258989,
+      "512-imported-declaration/hot": -0.27639999461825937
+    }
+  },
+  "newCandidateReleaseStatus": "requires-full-release-qualification"
+}
