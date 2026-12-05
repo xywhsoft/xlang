@@ -1,0 +1,121 @@
+"""Build an xhttp shared provider and static archive against the matched XRT SDK."""
+
+import argparse
+from copy import deepcopy
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+
+from check_xjwt import ROOT, run, sha256
+from stage_xjwt_dynamic import exports_from_binary, write_text, xrt_imports
+from stage_xrt_source_package import stage
+
+
+HOSTED = ROOT / "lib/bindings/xhttp/hosted"
+
+
+def build(package, sdk, out):
+    out.mkdir(parents=True)
+    manifest_path = package / "xlang.package.json"
+    manifest = json.loads(manifest_path.read_bytes())
+    native = manifest["artifact"]
+    xrt = sdk / "xrt.h"
+    upstream = package / "vendor/xhttp.h"
+    xrt_sha, xhttp_sha = sha256(xrt), sha256(upstream)
+    env = dict(os.environ)
+    windows = os.name == "nt"
+    platform = "win_x64" if windows else "linux_x64"
+    flags = ["-std=gnu11", "-O2", "-Wall", "-Wextra", "-Werror", "-ffunction-sections", "-fdata-sections"]
+    if not windows:
+        flags.append("-fPIC")
+    flags += [*(f"-D{name}" for name in native["xrtModules"]), "-I", sdk, "-I", package / "include",
+              "-I", package / "native", "-I", out]
+    entry = package / "native/xhttp.c"
+    direct = out / "xhttp-direct.o"
+    run(["gcc", *flags, "-c", entry, "-o", direct], out, env)
+    defined = run(["nm", "-g", "--defined-only", direct], out, env)
+    exports = sorted(set(re.findall(r"^\w+\s+T\s+(xrt[A-Z]\w+)$", defined, re.M)))
+    if len(exports) != 95 or not {"xrtHttpHeadersGetAll", "xrtHttpAcceptLanguageLookup"}.issubset(exports):
+        raise ValueError("xhttp API surface differs from the selected 95 upstream exports")
+    imports = xrt_imports(direct, out, env)
+    allowed = set(re.findall(r"^XL6_HOST_XRT_SYMBOL\((\w+)\)$",
+                             (ROOT / "src/runtime/xl6_host_xrt_symbols.h").read_text(encoding="utf-8"), re.M))
+    if missing := sorted(set(imports) - allowed):
+        raise ValueError("resident XRT resolver lacks " + ", ".join(missing))
+    if not {"xrtMalloc", "xrtFree", "xrtSetErrorKind", "xrtHttpFieldParse"}.issubset(imports):
+        raise ValueError("xhttp lost the resident allocator, diagnostic or HTTP field parser imports")
+    write_text(out / "xhttp_host_slots.inc", "".join(f"XHTTP_HOST_SLOT({name})\n" for name in imports))
+    write_text(out / "xhttp_host_redirects.h", "".join(f"#undef {name}\n#define {name} (*host_{name})\n" for name in imports))
+    write_text(package / "include/xhttp_host_sha.h",
+               f'#define XHTTP_HOST_XRT_SHA256 "{xrt_sha}"\n#define XHTTP_HOST_XHTTP_SHA256 "{xhttp_sha}"\n')
+    shutil.copy2(HOSTED / "xhttp_native_host.h", package / "include")
+    hosted = out / "xhttp-hosted.o"
+    run(["gcc", *flags, "-c", HOSTED / "provider.c", "-o", hosted], out, env)
+    if xrt_imports(hosted, out, env):
+        raise ValueError("the dynamic provider still imports a separate XRT")
+    image = package / "native" / ("xhttp_native.dll" if windows else "libxhttp_native.so")
+    shared_exports = sorted([*exports, "xl6XhttpNativeBindV1"])
+    if windows:
+        table = out / "xhttp.def"
+        write_text(table, f"LIBRARY {image.name}\nEXPORTS\n" + "".join(f"    {name}\n" for name in shared_exports))
+        link = [table, "-Wl,--exclude-all-symbols"]
+    else:
+        table = out / "xhttp.map"
+        write_text(table, "{\n    global:\n" + "".join(f"        {name};\n" for name in shared_exports) + "    local: *;\n};\n")
+        link = [f"-Wl,-soname,{image.name}", f"-Wl,--version-script={table}", "-Wl,-z,defs"]
+    run(["gcc", "-shared", hosted, *link, "-o", image], out, env)
+    if exports_from_binary(image, out, env) != shared_exports:
+        raise ValueError("the shared image exports a different xhttp ABI")
+
+    native["cSources"].remove("native/xhttp.c")
+    native["xlSources"].append("src/host_bootstrap.xl")
+    shutil.copy2(HOSTED / "bootstrap.xl", package / "src/host_bootstrap.xl")
+    static = deepcopy(manifest)
+    static_dir = package / "native/static"
+    static_dir.mkdir()
+    archive = static_dir / "libxhttp_native.a"
+    run(["ar", "rcs", archive, direct], out, env)
+    shutil.copy2(HOSTED / "static_bootstrap.c", static_dir / "bootstrap.c")
+    static["artifact"]["cSources"] = [f"../../{source}" for source in native["cSources"]] + ["bootstrap.c"]
+    static["artifact"]["includeDirs"] = ["../../include"]
+    static["artifact"]["nativeLink"] = {"functionSections": True, "dataSections": True, "gcSections": True}
+    static["links"] = [f"./{archive.name}"]
+    static["native"] = {"linkage": "static", "platform": platform, "version": manifest["version"], "sha256": sha256(archive)}
+    variant = static_dir / "xlang.package.json"
+    write_text(variant, json.dumps(static, indent=2) + "\n")
+    native["cSources"].append("native/host_bootstrap.c")
+    native["runtimeSymbols"] = ["xl6HostXrtResolveV1"]
+    shutil.copy2(HOSTED / "bootstrap.c", package / "native/host_bootstrap.c")
+    manifest["links"] = manifest["loadlibs"] = [image.relative_to(package).as_posix()]
+    manifest["native"] = {"linkage": "dynamic", "singleton": True, "platform": platform, "version": manifest["version"],
+                          "loadName": image.name, "sha256": sha256(image),
+                          "variants": {"static": variant.relative_to(package).as_posix()}}
+    entry.unlink()
+    write_text(manifest_path, json.dumps(manifest, indent=2) + "\n")
+    if (xrt_sha, xhttp_sha) != (sha256(xrt), sha256(upstream)):
+        raise ValueError("an xhttp native input changed during artifact construction")
+    return {"platform": platform, "nativeCompiler": run(["gcc", "--version"], out, env).splitlines()[0],
+            "sdkSha256": xrt_sha, "upstreamSha256": xhttp_sha, "exports": shared_exports, "imports": imports,
+            "archiveSha256": sha256(archive), "imageSha256": sha256(image),
+            "manifestSha256": sha256(manifest_path), "variantManifestSha256": sha256(variant)}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--sdk", required=True, type=Path)
+    parser.add_argument("--package-root", required=True, type=Path)
+    parser.add_argument("--out", required=True, type=Path)
+    args = parser.parse_args()
+    if args.out.exists():
+        parser.error("use a fresh native build directory")
+    target = stage("xhttp", args.package_root.resolve())
+    out = args.out.resolve()
+    report = build(target, args.sdk.resolve(), out)
+    write_text(out / "build.json", json.dumps(report, indent=2) + "\n")
+    print(out / "build.json")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,91 @@
+"""Verify xhttp native choices with the real compiler and standalone loaders."""
+
+import argparse
+from functools import partial
+import json
+import os
+from pathlib import Path
+import shutil
+
+from check_xhttp_url import PACKAGE
+from check_xjwt import binary_imports, run, sha256
+
+
+ENGINE_NAMES = {"xl.dll", "xlc.dll", "libxl.so", "libxlc.so"}
+
+
+def check(xl, out, timeout):
+    out.mkdir(parents=True)
+    windows = os.name == "nt"
+    env = dict(os.environ)
+    env.pop("XLANG_PACKAGE_PATH", None)
+    package = xl.parent / "extlibs/xhttp"
+    manifest = json.loads((package / "xlang.package.json").read_bytes())
+    provider = (package / manifest["links"][0]).resolve()
+    variant = package / manifest["native"]["variants"]["static"]
+    static = json.loads(variant.read_bytes())
+    archive = (variant.parent / static["links"][0]).resolve()
+    if sha256(archive) != static["native"]["sha256"] or sha256(provider) != manifest["native"]["sha256"]:
+        raise ValueError("the xhttp native artifacts differ from their manifests")
+    test = PACKAGE / "test"
+    examples = package / "examples"
+    includes = ["--inc-path", test, "--inc-path", package / "include"]
+    execute = partial(run, timeout=timeout)
+    report = {"compiler": execute([xl, "--version"], out, env), "xlSha256": sha256(xl),
+              "nativeArtifacts": {path.name: sha256(path) for path in (provider, archive)},
+              "cases": {}}
+    cases = {
+        "headers-language": (test / "headers_language_contract.xl", [], "xhttp owned headers and language negotiation passed"),
+        "headers-oom": (test / "headers_allocation_failures.xl", [], "xhttp header and language allocation failure checks passed"),
+        "assemble-headers": (examples / "assemble_response_headers.xl", [],
+                             "Content-Type: text/plain\nSet-Cookie: theme=light\nSet-Cookie: compact=1"),
+        "choose-language": (examples / "choose_response_language.xl", [],
+                            "Content-Language: zh-Hant\nVary: Accept-Language"),
+        "host-contract": (test / "native_binding_contract.xl", [test / "native_binding_peer.c"],
+                          "xhttp ABI refusal and intact resident allocator passed"),
+    }
+    for name, (source, helpers, expected) in cases.items():
+        case = {"jit": {}, "standalone": {}}
+        report["cases"][name] = case
+        for mode in ("auto", "dynamic"):
+            case["jit"][mode] = execute([xl, "run", source, *helpers, *includes, "--native-linkage", mode],
+                                        out, env, expected)
+        modes = ("dynamic",) if name == "host-contract" else ("auto", "static", "dynamic")
+        for mode in modes:
+            directory = out / name / mode
+            directory.mkdir(parents=True)
+            binary = directory / ("check.exe" if windows else "check")
+            inputs = directory / "inputs.json"
+            execute([xl, "build", source, *helpers, *includes, "--native-linkage", mode,
+                     "--input-report", inputs, "-o", binary], directory, env)
+            compiled = json.loads(inputs.read_bytes())
+            dependency = provider if mode == "dynamic" else archive
+            if not compiled["complete"] or compiled.get("XLANG_PACKAGE_PATH") or not any(
+                    Path(item["path"]).resolve() == dependency and item.get("sha256", "").lower() == sha256(dependency)
+                    for item in compiled["files"]):
+                raise ValueError(f"{name} {mode} did not use the matched xhttp artifact")
+            imports = binary_imports(binary, directory, env, execute)
+            if ENGINE_NAMES.intersection(item.lower() for item in imports) or (provider.name in imports) != (mode == "dynamic"):
+                raise ValueError(f"{name} {mode} has unexpected imports {imports}")
+            active = dict(env)
+            if mode == "dynamic":
+                shutil.copy2(provider, directory / provider.name)
+                if not windows:
+                    active["LD_LIBRARY_PATH"] = str(directory)
+            case["standalone"][mode] = {"inputsSha256": sha256(inputs), "binarySha256": sha256(binary),
+                                        "imports": imports, "stdout": execute([binary], directory, active, expected)}
+        print(f"xhttp {name} qualified", flush=True)
+    (out / "report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--xl", required=True, type=Path)
+    parser.add_argument("--out", required=True, type=Path)
+    parser.add_argument("--timeout", type=int, default=120)
+    args = parser.parse_args()
+    check(args.xl.resolve(), args.out.resolve(), args.timeout)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,12 @@
+import xhttp
+
+extern "xhttpTestRejectBadHost" @header("native_binding_contract.h") @no_raise func rejectWrongHost() as bool
+
+func main(...) as int
+    assert rejectWrongHost()
+    auto headers = xhttp.HttpHeaders.parse(b"Accept-Language: en\r\n\r\n")
+    assert xhttp.HttpLanguage.quality(headers, b"en-US") == 1000
+    headers.close()
+    println("xhttp ABI refusal and intact resident allocator passed")
+    return 0
+end

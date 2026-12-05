@@ -1,0 +1,24 @@
+export extern "xhttplanguagecursor" struct HttpLanguageCursor @header("xlang_xhttp_language.h")
+    c_size Field
+    c_size Offset
+end
+
+export extern "xhttplanguagematch" struct HttpLanguageMatch @header("xlang_xhttp_language.h")
+    c_size Field
+    c_size Order
+    c_size SubtagCount
+    c_ushort Quality
+end
+
+export class HttpLanguage
+    static extern "xl6XhttpLanguageTagValid" @header("xlang_xhttp_language.h") @no_raise @c_bytes_view(0) func tagValid(bytes tag) as bool
+    static extern "xl6XhttpLanguageRangeValid" @header("xlang_xhttp_language.h") @no_raise @c_bytes_view(0) func rangeValid(bytes range) as bool
+    static extern "xl6XhttpLanguageBasicMatch" @header("xlang_xhttp_language.h") @no_raise @c_bytes_view(0) @c_bytes_view(1) func basicMatch(bytes range, bytes tag) as c_int
+    static extern "xrtHttpLanguageCursorInit" @header("xlang_xhttp_language.h") @no_raise @c_output(0) func cursor() as HttpLanguageCursor
+    static extern "xl6XhttpLanguageRangeNext" @header("xlang_xhttp_language.h") @no_raise @c_bytes_view(0) @c_outputs(2,3,4,5,6) @c_status(0) @c_output_view(6,"bytes") func rangeNext(bytes list, c_size offset=0) as (c_int,c_size,c_size,c_ushort,bytes?)
+    static extern "xl6XhttpAcceptLanguageNext" @header("xlang_xhttp_language.h") @no_raise @c_const(0) @c_ref(1) @c_outputs(2,3,4,5,6) @c_status(0) @c_output_view(6,"bytes") func next(HttpHeaders headers, HttpLanguageCursor cursor) as (c_int,HttpLanguageCursor,c_size,c_ushort,bytes?)
+    static extern "xl6XhttpAcceptLanguageMatch" @header("xlang_xhttp_language.h") @no_raise @c_const(0) @c_bytes_view(1) @c_output(2,1) func matchTag(HttpHeaders headers, bytes tag) as HttpLanguageMatch
+    static extern "xl6XhttpAcceptLanguageQuality" @header("xlang_xhttp_language.h") @no_raise @c_const(0) @c_bytes_view(1) func quality(HttpHeaders headers, bytes tag) as c_ushort
+    static extern "xl6XhttpAcceptLanguageSelect" @header("xlang_xhttp_language.h") @no_raise @c_const(0) @c_array_group(1,1,1,"size_t",2) @c_array_record(1,"xstrview") @c_array_span_field(1,"Data","Size",0,"const char*","size_t") @c_outputs(-1,3) func selectTag(HttpHeaders headers, array<bytes> tags, int count=-1) as (c_int,c_size)
+    static extern "xl6XhttpAcceptLanguageLookup" @header("xlang_xhttp_language.h") @no_raise @c_const(0) @c_array_group(1,1,1,"size_t",2) @c_array_record(1,"xstrview") @c_array_span_field(1,"Data","Size",0,"const char*","size_t") @c_outputs(-1,3) func lookup(HttpHeaders headers, array<bytes> tags, int count=-1) as (c_int,c_size)
+end

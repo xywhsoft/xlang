@@ -1,0 +1,66 @@
+import xhttp
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func sweep(func() work, func() rollback) as int
+    for budget in range(64)
+        assert failAfter(uint64(budget))
+        bool failed = false
+        bool injected = false
+        try
+            work()
+        catch Error
+            failed = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert failed == injected
+        if not failed then
+            assert budget > 0
+            return budget
+        end
+        rollback()
+    end
+    throw RuntimeError("allocation sweep never reached success")
+end
+
+func main(...) as int
+    bytes initial = b"Accept-Language: en-US, fr;q=0.5\r\nX-Trace: first\r\n\r\n"
+    auto headers = xhttp.HttpHeaders.parse(initial)
+    auto longer = b"Added: one\r\nAdded: two\r\n\r\n"
+    try
+        sweep(func()
+            auto temporary = xhttp.HttpHeaders.parse(initial)
+            temporary.close()
+        end, func()
+            assert headers.build() == initial
+        end)
+        sweep(func()
+            auto copy = headers.clone()
+            copy.close()
+        end, func()
+            assert headers.build() == initial
+        end)
+        array<bytes> tags = [b"en-US", b"fr"]
+        sweep(func()
+            auto chosen, index = xhttp.HttpLanguage.selectTag(headers, tags)
+            assert chosen == xhttp.XHTTP_NEXT_ITEM and index == 0
+        end, func()
+            assert headers.build() == initial
+        end)
+        sweep(func()
+            auto status, size = headers.addBlock(longer)
+            assert status == 1
+        end, func()
+            assert headers.build() == initial and not headers.has("added")
+        end)
+        assert headers.countName("Added") == 2
+    finally
+        headers.close()
+    end
+    println("xhttp header and language allocation failure checks passed")
+    return 0
+end

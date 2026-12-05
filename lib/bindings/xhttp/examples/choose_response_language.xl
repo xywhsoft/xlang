@@ -1,0 +1,21 @@
+// xl run lib/bindings/xhttp/examples/choose_response_language.xl
+// 需要 xhttp。预期输出 Content-Language: zh-Hant 和 Vary: Accept-Language。
+import xhttp
+
+func main(...) as int
+    auto request = xhttp.HttpHeaders.parse(b"Accept-Language: zh-Hant-TW\r\nAccept-Language: en;q=0.5\r\n\r\n")
+    auto response = xhttp.HttpHeaders.open()
+    try
+        array<bytes> supported = [b"en", b"zh-Hant"]
+        // Lookup 逐级缩短请求范围，直到匹配一个可用语言标签。
+        auto status, selected = xhttp.HttpLanguage.lookup(request, supported)
+        assert status == xhttp.XHTTP_NEXT_ITEM
+        assert response.add(b"Content-Language", supported[int(selected)])
+        assert response.add(b"Vary", b"Accept-Language")
+        println(encoding.decodeUtf8(response.build()))
+    finally
+        response.close()
+        request.close()
+    end
+    return 0
+end

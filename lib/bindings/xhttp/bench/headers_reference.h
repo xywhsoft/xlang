@@ -1,0 +1,17 @@
+#ifndef XLANG_XHTTP_HEADERS_REFERENCE_H
+#define XLANG_XHTTP_HEADERS_REFERENCE_H
+
+#include "xlang_xhttp_headers.h"
+
+typedef struct XhttpHeadersBenchResult {
+    double Seconds;
+    uint64 Allocations;
+    uint64 Reallocations;
+    uint64 Checksum;
+} XhttpHeadersBenchResult;
+
+int xhttpBenchCCold(xbytesview block, uint64 iterations, XhttpHeadersBenchResult* result);
+int xhttpBenchCValue(const xhttpheaders* headers, uint64 iterations, XhttpHeadersBenchResult* result);
+int xhttpBenchCSelect(const xhttpheaders* headers, uint64 iterations, XhttpHeadersBenchResult* result);
+
+#endif

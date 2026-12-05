@@ -1,6 +1,6 @@
-# xhttp URL、查询、表单与 HTTP 参数源码候选
+# xhttp URL、查询、表单、头字段与语言协商候选
 
-此包启用已锁定的 XRT `url`、`query`、`query_codec`、`query_params`、`form_urlencoded` 与 `url_param` 模块，复用宿主 XRT 的 HTTP 参数、HTTP Host、percent codec 和 `Buffer`。`Url` 的存储和解析结果对应上游 `xurl`，`Url.parseAuthority` 支持独立 authority。 [上游基线](../../../dev/extlibs/xrt-integration/upstream.json)
+此包启用已锁定的 XRT `url`、`query`、`query_codec`、`query_params`、`form_urlencoded`、`url_param`、`http_headers` 与 `http_language` 模块，复用宿主 XRT 的 HTTP 参数、HTTP Host、percent codec 和 `Buffer`。`Url` 的存储和解析结果对应上游 `xurl`，`Url.parseAuthority` 支持独立 authority。 [上游基线](../../../dev/extlibs/xrt-integration/upstream.json)
 
 ## 运行示例
 
@@ -89,3 +89,23 @@ python tools/check_xhttp_url.py --xl release/win_x64/xl.exe --out build/xhttp-ur
 ```
 
 脚本核对快照及二十四个常量，以 JIT 和独立 AOT 运行四组合同及分配失败检查，另外通过 JIT 运行五个示例。隔离运行树的归档验证使用 `--default-package`。正文及其他协议模块、旧包的 `QueryParams` 快照迭代、`QueryParam` 与 URL 兼容入口仍待迁移。正式运行树继续使用原有包。 [URL 验收回执](../../../dev/release-materials/provenance/xrt-xhttp-url-candidate-20261204.json) · [查询参数验收回执](../../../dev/release-materials/provenance/xrt-xhttp-query-params-candidate-20261204.json) · [原始查询与表单验收回执](../../../dev/release-materials/provenance/xrt-xhttp-query-form-candidate-20261204.json) · [HTTP 参数验收回执](../../../dev/release-materials/provenance/xrt-xhttp-parameter-candidate-20261204.json)
+
+## 头字段集合
+
+`HttpHeaders` 对应原生 `xhttpheaders`，持有各字段的名称和值，并保留原来的顺序、拼写、重复字段、空值与非 UTF-8 字节。名称匹配按 HTTP 规则忽略 ASCII 大小写。`unique` 在发现重复时传播原生错误，`firstValue` 按 `bytes?` 区分缺失和空值。`at` 与 `nth` 复制请求的字段，可在修改或关闭后保留。可变容器使用创建线程的资源策略。
+
+`parse` 解析完整字段块。`addBlock` 原子追加，非法字段与分配失败都保留原有字段。`clone` 深复制，`swap` 交换完整字段与配置。`writeInto` 可查询总长度或写入调用者的缓冲区，`build` 接管原生分配。连续的 `xrtHttpHeadersData` 借用范围用于本包的协商接口。面向语言调用方的批量借用、`xrtHttpHeadersGetAll` 的有界数组输出以及解析异常中的原生偏移仍待映射。
+
+使用 `xl run lib/bindings/xhttp/examples/assemble_response_headers.xl` 运行头字段练习。示例输出 `Content-Type: text/plain` 和两行顺序保留的 `Set-Cookie`。 [组装响应头](examples/assemble_response_headers.xl)
+
+## 语言协商
+
+`HttpLanguage` 覆盖原生的范围与标签校验、Basic Filtering、单字段和重复字段迭代、匹配详情、有效权重、按服务端偏好选择及 Lookup。游标和匹配详情保留原生数值字段，权重以千分数表示。协商读取 `HttpHeaders` 的原生连续字段，不复制输入字段。调用方的语言候选列表由编译器投影成单个原生 `xstrview` 数组。
+
+使用 `xl run lib/bindings/xhttp/examples/choose_response_language.xl` 运行协商练习。请求中的 `zh-Hant-TW` 逐级回退，响应输出 `Content-Language: zh-Hant` 和 `Vary: Accept-Language`。 [选择响应语言](examples/choose_response_language.xl)
+
+## 本机候选与成本
+
+`tools/stage_xhttp_native.py` 使用匹配 SDK 生成静态归档与动态库。Windows 和 Linux 的候选均公开 95 个所选原生函数。动态库另外公开一个绑定入口，经匹配的 ABI 见证使用宿主 XRT 的分配器、错误槽及 HTTP 原语。静态归档直接使用宿主符号。动态调用增加宿主 XRT 函数指针分发，两个在 SDK 内联声明中出现的调用复用本地转发函数。
+
+每个基准用相同二进制对比同一套 XRT 和 xhttp 下的 xlang 与手写 C，记录五组各 20,000 次操作。静态和动态候选的解析并关闭中位耗时为 C 的 2.87–3.09 倍。复用容器读取首个字段为 8.59–12.97 倍，语言选择为 1.39–1.51 倍。前两项每组增加 40,001 次分配，选择增加 20,001 次。语言层调用包含受管句柄检查，字段读取复制 16 字节样本，选择创建候选标签描述数组。 [比较与验收回执](../../../dev/release-materials/provenance/xrt-xhttp-headers-language-candidate-20261205.json)

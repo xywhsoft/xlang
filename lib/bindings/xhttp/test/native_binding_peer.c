@@ -1,0 +1,33 @@
+#include "native_binding_contract.h"
+#include <string.h>
+
+static unsigned resolved;
+
+static XL6_HostXrtFunctionV1 missingMalloc(const char* name)
+{
+    ++resolved;
+    return strcmp(name, "xrtMalloc") ? xl6HostXrtResolveV1(name) : NULL;
+}
+
+static XL6_HostXrtFunctionV1 differentMalloc(const char* name)
+{
+    return xl6HostXrtResolveV1(strcmp(name, "xrtMalloc") ? name : "xrtCalloc");
+}
+
+bool xhttpTestRejectBadHost(void)
+{
+    const XhttpNativeContract good = XHTTP_NATIVE_CONTRACT_INIT;
+    XhttpNativeContract bad = good;
+    ++bad.languageQualityOffset;
+    const char* missing = NULL;
+    if (xl6XhttpNativeBindV1(&bad, missingMalloc, &missing) != XHTTP_HOST_CONTRACT || resolved || missing)
+        return false;
+    bad = good;
+    bad.xhttpSha256 = "invalid";
+    if (xl6XhttpNativeBindV1(&bad, missingMalloc, &missing) != XHTTP_HOST_CONTRACT || resolved || missing)
+        return false;
+    if (xl6XhttpNativeBindV1(&good, missingMalloc, &missing) != XHTTP_HOST_SYMBOL || !missing || strcmp(missing, "xrtMalloc"))
+        return false;
+    if (xl6XhttpNativeBindV1(&good, differentMalloc, &missing) != XHTTP_HOST_RUNTIME || missing) return false;
+    return xl6XhttpNativeBindV1(&good, xl6HostXrtResolveV1, &missing) == XHTTP_HOST_OK && !missing;
+}

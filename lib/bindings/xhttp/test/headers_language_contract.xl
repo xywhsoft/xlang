@@ -1,0 +1,113 @@
+import xhttp
+
+func checkHeaders()
+    auto headers = xhttp.HttpHeaders.parse(b"X-Trace: abc\r\nAccept-Language: en\r\naCCept-language: fr\r\nEmpty:\r\n\r\n")
+    auto clone = headers.clone()
+    try
+        assert headers.count == 4 and headers.has("accept-language") and headers.countName("ACCEPT-LANGUAGE") == 2
+        assert (headers.firstValue("Accept-Language") ?? b"missing") == b"en"
+        assert (headers.firstValue("empty") ?? b"missing") == b""
+        assert headers.firstValue("missing") == null
+        auto nth, name, value = headers.nth("accept-language", c_size(1))
+        assert nth == xhttp.XHTTP_NEXT_ITEM and (name ?? b"") == b"aCCept-language" and (value ?? b"") == b"fr"
+        auto absent, absentName, absentValue = headers.at(c_size(40))
+        assert absent == xhttp.XHTTP_NEXT_END and absentName == null and absentValue == null
+        auto only, onlyName, onlyValue = headers.unique("x-trace")
+        assert only == xhttp.XHTTP_NEXT_ITEM and (onlyValue ?? b"") == b"abc"
+        bool duplicateRejected = false
+        try
+            headers.unique("ACCEPT-LANGUAGE")
+        catch Error
+            duplicateRejected = true
+        end
+        assert duplicateRejected
+
+        auto original = headers.build()
+        bool invalidRejected = false
+        try
+            headers.addBlock(b"Fine: yes\r\nunknown continuation\r\n\r\n")
+        catch Error
+            invalidRejected = true
+        end
+        assert invalidRejected and headers.build() == original
+        bool delimiterRejected = false
+        try
+            headers.add(b"X-Test", b"a\r\nb")
+        catch Error
+            delimiterRejected = true
+        end
+        assert delimiterRejected and headers.build() == original
+        auto added, location = headers.addBlock(b"New: one\r\n\r\n")
+        assert added == 1 and headers.count == 5
+        assert headers.set(b"Accept-Language", b"en-GB") and headers.countName("accept-language") == 1
+        assert headers.add(b"Binary", b"\xff") and (headers.firstValue("binary") ?? b"") == b"\xff"
+        assert headers.remove("new") == 1 and headers.compact()
+        assert headers.reserve(c_size(40), c_size(4000))
+        assert headers.swap(headers)
+        assert headers.swap(clone) and headers.build() == original
+        auto measured, size = headers.writeInto()
+        assert measured == 1 and int(size) == original.length
+        auto destination = Buffer(int(size))
+        assert destination.resize(int(size))
+        auto written, length = headers.writeInto(destination)
+        assert written == 1 and length == size and destination.toBytes() == original
+        clone.clear()
+        assert clone.count == 0 and clone.bytes == 0 and clone.build() == b"\r\n"
+        assert (value ?? b"") == b"fr" and (name ?? b"") == b"aCCept-language"
+    finally
+        clone.close()
+        headers.close()
+    end
+end
+
+func checkLanguage()
+    assert xhttp.HttpLanguage.tagValid(b"zh-Hant-CN") and not xhttp.HttpLanguage.tagValid(b"en_uk")
+    assert xhttp.HttpLanguage.rangeValid(b"*") and not xhttp.HttpLanguage.rangeValid(b"*`")
+    assert xhttp.HttpLanguage.basicMatch(b"en", b"en-GB") == xhttp.XHTTP_NEXT_ITEM
+    assert xhttp.HttpLanguage.basicMatch(b"en-US", b"en") == xhttp.XHTTP_NEXT_END
+    auto item, index, specificity, quality, token = xhttp.HttpLanguage.rangeNext(b",en-GB;q=0.625, fr")
+    assert item == xhttp.XHTTP_NEXT_ITEM and specificity == 2 and quality == 625 and (token ?? b"") == b"en-GB"
+    auto next, endIndex, subtag, nextQuality, second = xhttp.HttpLanguage.rangeNext(b",en-GB;q=0.625, fr", index)
+    assert next == xhttp.XHTTP_NEXT_ITEM and subtag == 1 and nextQuality == 1000 and (second ?? b"") == b"fr"
+    auto headers = xhttp.HttpHeaders.open()
+    try
+        assert xhttp.HttpLanguage.quality(headers, b"en") == 1000
+        assert headers.add(b"X-Trace", b"abc")
+        assert headers.add(b"Accept-Language", b"en-US;q=0, en;q=0.8")
+        assert headers.add(b"accept-language", b"fr-CA;q=0.9, *;q=0.1")
+        auto cursor = xhttp.HttpLanguage.cursor()
+        auto entry, firstCursor, tags, weight, first = xhttp.HttpLanguage.next(headers, cursor)
+        assert entry == xhttp.XHTTP_NEXT_ITEM and firstCursor.Field == 1 and tags == 2 and weight == 0 and (first ?? b"") == b"en-US"
+        auto advanced, secondCursor, secondTags, secondWeight, secondToken = xhttp.HttpLanguage.next(headers, firstCursor)
+        assert advanced == xhttp.XHTTP_NEXT_ITEM and secondWeight == 800 and (secondToken ?? b"") == b"en"
+        auto across, thirdCursor, thirdTags, thirdWeight, thirdToken = xhttp.HttpLanguage.next(headers, secondCursor)
+        assert across == xhttp.XHTTP_NEXT_ITEM and thirdCursor.Field == 2 and thirdWeight == 900 and (thirdToken ?? b"") == b"fr-CA"
+        auto matchResult = xhttp.HttpLanguage.matchTag(headers, b"en-US")
+        assert matchResult.Field == 1 and matchResult.Order == 0 and matchResult.SubtagCount == 2 and matchResult.Quality == 0
+        auto chosen, selected = xhttp.HttpLanguage.selectTag(headers, [b"en-GB", b"fr-CA", b"en-US"])
+        assert chosen == xhttp.XHTTP_NEXT_ITEM and selected == 1
+        auto excluded, noIndex = xhttp.HttpLanguage.selectTag(headers, [b"en-US"])
+        assert excluded == xhttp.XHTTP_NEXT_END
+        assert headers.set(b"Accept-Language", b"zh-Hant-CN, en;q=0.5")
+        auto filtered, filterIndex = xhttp.HttpLanguage.selectTag(headers, [b"en", b"zh-Hant"])
+        auto found, lookupIndex = xhttp.HttpLanguage.lookup(headers, [b"en", b"zh-Hant"])
+        assert filtered == xhttp.XHTTP_NEXT_ITEM and filterIndex == 0 and found == xhttp.XHTTP_NEXT_ITEM and lookupIndex == 1
+        assert headers.set(b"Accept-Language", b"en;q=1.1")
+        bool badQuality = false
+        try
+            xhttp.HttpLanguage.quality(headers, b"en")
+        catch Error
+            badQuality = true
+        end
+        assert badQuality
+    finally
+        headers.close()
+    end
+end
+
+func main(...) as int
+    checkHeaders()
+    checkLanguage()
+    println("xhttp owned headers and language negotiation passed")
+    return 0
+end

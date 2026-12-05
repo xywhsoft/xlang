@@ -1,0 +1,73 @@
+#include "xhttp_native_host.h"
+#include <string.h>
+
+#define XHTTP_HOST_SLOT(name) static __typeof__(&name) host_##name;
+#include "xhttp_host_slots.inc"
+#undef XHTTP_HOST_SLOT
+
+static const char* const required[] = {
+#define XHTTP_HOST_SLOT(name) #name,
+#include "xhttp_host_slots.inc"
+#undef XHTTP_HOST_SLOT
+};
+
+static int binding;
+static bool bound;
+
+int xl6XhttpNativeBindV1(const XhttpNativeContract* contract, XhttpNativeResolve resolve, const char** missing)
+{
+    static const XhttpNativeContract expected = XHTTP_NATIVE_CONTRACT_INIT;
+    if (missing) *missing = NULL;
+    if (!contract || !resolve || contract->size != expected.size || contract->revision != expected.revision ||
+        contract->target != expected.target || contract->viewSize != expected.viewSize ||
+        contract->viewLengthOffset != expected.viewLengthOffset || contract->fieldSize != expected.fieldSize ||
+        contract->fieldValueOffset != expected.fieldValueOffset || contract->urlSize != expected.urlSize ||
+        contract->urlPathOffset != expected.urlPathOffset || contract->queryPairSize != expected.queryPairSize ||
+        contract->queryConfigSize != expected.queryConfigSize || contract->formFieldSize != expected.formFieldSize ||
+        contract->headersConfigSize != expected.headersConfigSize || contract->headersMaxBytesOffset != expected.headersMaxBytesOffset ||
+        contract->languageCursorSize != expected.languageCursorSize || contract->languageMatchSize != expected.languageMatchSize ||
+        contract->languageQualityOffset != expected.languageQualityOffset || !contract->xrtSha256 || !contract->xhttpSha256 ||
+        strcmp(contract->xrtSha256, expected.xrtSha256) || strcmp(contract->xhttpSha256, expected.xhttpSha256))
+        return XHTTP_HOST_CONTRACT;
+
+    if (__atomic_exchange_n(&binding, 1, __ATOMIC_ACQUIRE) != 0) return XHTTP_HOST_BUSY;
+    XL6_HostXrtFunctionV1 addresses[sizeof(required) / sizeof(required[0])];
+    int result = XHTTP_HOST_OK;
+    for (size_t i = 0; i < sizeof(required) / sizeof(required[0]); ++i) {
+        addresses[i] = resolve(required[i]);
+        if (!addresses[i]) {
+            if (missing) *missing = required[i];
+            result = XHTTP_HOST_SYMBOL;
+            goto done;
+        }
+    }
+    size_t index = 0;
+    if (bound) {
+#define XHTTP_HOST_SLOT(name) \
+        if ((XL6_HostXrtFunctionV1)host_##name != addresses[index++]) { \
+            result = XHTTP_HOST_RUNTIME; \
+            goto done; \
+        }
+#include "xhttp_host_slots.inc"
+#undef XHTTP_HOST_SLOT
+    } else {
+#define XHTTP_HOST_SLOT(name) host_##name = (__typeof__(host_##name))addresses[index++];
+#include "xhttp_host_slots.inc"
+#undef XHTTP_HOST_SLOT
+        bound = true;
+    }
+
+done:
+    __atomic_store_n(&binding, 0, __ATOMIC_RELEASE);
+    return result;
+}
+
+/* Calls in inline SDK helpers parsed before the redirects use these local stubs. */
+bool xrtHttpTokenValid(xstrview text) { return host_xrtHttpTokenValid(text); }
+void xrtSetErrorInfo(xerrkind kind, cstr domain, int32 code, cstr message)
+{
+    host_xrtSetErrorInfo(kind, domain, code, message);
+}
+
+#include "xhttp_host_redirects.h"
+#include "xhttp.c"

@@ -1,0 +1,87 @@
+import xhttp
+
+extern "XhttpHeadersBenchResult" struct BenchResult @header("headers_reference.h")
+    c_double Seconds
+    uint64 Allocations
+    uint64 Reallocations
+    uint64 Checksum
+end
+
+extern "xmemdebugsnapshot" struct BenchHeap @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heap() as BenchHeap
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+extern "xhttpBenchCCold" @header("headers_reference.h") @no_raise @c_bytes_view(0) @c_output(2,1) func cCold(bytes block, uint64 iterations) as BenchResult
+extern "xhttpBenchCValue" @header("headers_reference.h") @no_raise @c_const(0) @c_output(2,1) func cValue(xhttp.HttpHeaders headers, uint64 iterations) as BenchResult
+extern "xhttpBenchCSelect" @header("headers_reference.h") @no_raise @c_const(0) @c_output(2,1) func cSelect(xhttp.HttpHeaders headers, uint64 iterations) as BenchResult
+
+func writePair(string phase, BenchResult reference, c_double seconds, BenchHeap before, BenchHeap after, uint64 checksum)
+    assert before.Enabled and after.Enabled and reference.Checksum == checksum
+    println(phase, "C", reference.Seconds, reference.Allocations, reference.Reallocations, reference.Checksum)
+    println(phase, "xlang", seconds, after.AllocCount - before.AllocCount, after.ReallocCount - before.ReallocCount, checksum)
+end
+
+func main(...) as int
+    bytes block = b"X-Marker: abcdefghijklmnop\r\nAccept-Language: en-US;q=0, en;q=0.8\r\nAccept-Language: fr-CA;q=0.9\r\n\r\n"
+    auto headers = xhttp.HttpHeaders.parse(block)
+    array<bytes> tags = [b"en-GB", b"fr-CA", b"en-US"]
+    int iterations = 20000
+    for sample in range(5)
+        auto cold = cCold(block, uint64(iterations))
+        auto before = heap()
+        c_double start = now()
+        uint64 checksum = uint64(0)
+        for index in range(iterations)
+            auto parsed = xhttp.HttpHeaders.parse(block)
+            checksum = checksum + uint64(parsed.count)
+            parsed.close()
+        end
+        c_double elapsed = now() - start
+        writePair("parse-close", cold, elapsed, before, heap(), checksum)
+
+        auto value = cValue(headers, uint64(iterations))
+        before = heap()
+        start = now()
+        checksum = uint64(0)
+        for index in range(iterations)
+            auto text = headers.firstValue("x-marker") ?? b""
+            checksum = checksum + uint64(text.length)
+        end
+        elapsed = now() - start
+        writePair("first-value", value, elapsed, before, heap(), checksum)
+
+        auto selected = cSelect(headers, uint64(iterations))
+        before = heap()
+        start = now()
+        checksum = uint64(0)
+        for index in range(iterations)
+            auto status, preference = xhttp.HttpLanguage.selectTag(headers, tags)
+            assert status == xhttp.XHTTP_NEXT_ITEM
+            checksum = checksum + uint64(preference)
+        end
+        elapsed = now() - start
+        writePair("select", selected, elapsed, before, heap(), checksum)
+    end
+    headers.close()
+    return 0
+end

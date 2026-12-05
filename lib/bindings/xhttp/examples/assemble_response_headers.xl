@@ -1,0 +1,18 @@
+// xl run lib/bindings/xhttp/examples/assemble_response_headers.xl
+// 需要 xhttp。输出 Content-Type 和两个 Set-Cookie 字段。
+import xhttp
+
+func main(...) as int
+    auto headers = xhttp.HttpHeaders.open()
+    try
+        assert headers.add(b"Content-Type", b"text/plain")
+        // 重复的 Set-Cookie 保持线路顺序，每个字段对应一条 Cookie。
+        assert headers.add(b"Set-Cookie", b"theme=light")
+        assert headers.add(b"Set-Cookie", b"compact=1")
+        assert headers.countName("set-cookie") == 2
+        println(encoding.decodeUtf8(headers.build()))
+    finally
+        headers.close()
+    end
+    return 0
+end

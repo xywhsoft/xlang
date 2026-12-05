@@ -1,0 +1,46 @@
+#ifndef XL6_XHTTP_NATIVE_HOST_H
+#define XL6_XHTTP_NATIVE_HOST_H
+
+#include "xlang_xhttp.h"
+#include "xhttp_host_sha.h"
+#include <__xl_runtime/xl6_host_xrt.h>
+
+typedef XL6_HostXrtFunctionV1 (*XhttpNativeResolve)(const char* name);
+
+typedef struct XhttpNativeContract {
+    uint32 size, revision, target;
+    uint32 viewSize, viewLengthOffset, fieldSize, fieldValueOffset;
+    uint32 urlSize, urlPathOffset, queryPairSize, queryConfigSize, formFieldSize;
+    uint32 headersConfigSize, headersMaxBytesOffset, languageCursorSize;
+    uint32 languageMatchSize, languageQualityOffset;
+    const char* xrtSha256;
+    const char* xhttpSha256;
+} XhttpNativeContract;
+
+#if defined(_WIN64) && defined(__x86_64__)
+#define XHTTP_HOST_TARGET 1u
+#elif defined(__linux__) && defined(__x86_64__)
+#define XHTTP_HOST_TARGET 2u
+#else
+#error "The xhttp native artifact requires a qualified target ABI"
+#endif
+
+#define XHTTP_NATIVE_CONTRACT_INIT {sizeof(XhttpNativeContract), 1u, XHTTP_HOST_TARGET, \
+    sizeof(xstrview), offsetof(xstrview, Size), sizeof(xhttpfield), offsetof(xhttpfield, Value), \
+    sizeof(xurl), offsetof(xurl, Path), sizeof(xquerypair), sizeof(xqueryparamsconfig), sizeof(xformfield), \
+    sizeof(xhttpheadersconfig), offsetof(xhttpheadersconfig, MaxBytes), sizeof(xhttplanguagecursor), \
+    sizeof(xhttplanguagematch), offsetof(xhttplanguagematch, Quality), \
+    XHTTP_HOST_XRT_SHA256, XHTTP_HOST_XHTTP_SHA256}
+
+enum {
+    XHTTP_HOST_OK = 0,
+    XHTTP_HOST_CONTRACT = -1,
+    XHTTP_HOST_SYMBOL = -2,
+    XHTTP_HOST_RUNTIME = -3,
+    XHTTP_HOST_BUSY = -4
+};
+
+int xl6XhttpNativeBindV1(const XhttpNativeContract* contract, XhttpNativeResolve resolve, const char** missing);
+int xl6XhttpRuntimeBindV1(void);
+
+#endif

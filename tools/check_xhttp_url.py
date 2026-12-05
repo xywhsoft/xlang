@@ -75,6 +75,8 @@ def verify(xl, out, default_package, timeout=120):
         "query_and_form_contract": "xhttp query and form codec checks passed",
         "http_parameter_contract": "xhttp HTTP parameter checks passed",
         "url_allocation_failures": "xhttp allocation failure checks passed",
+        "headers_language_contract": "xhttp owned headers and language negotiation passed",
+        "headers_allocation_failures": "xhttp header and language allocation failure checks passed",
     }
     for name, expected in cases.items():
         source = PACKAGE / "test" / f"{name}.xl"
@@ -108,6 +110,25 @@ def verify(xl, out, default_package, timeout=120):
     for name, expected in examples.items():
         run_command([xl, "run", package / "examples" / name], out, package_env, expected)
     evidence["examples"] = list(examples)
+    new_examples = {
+        "assemble_response_headers.xl": "Content-Type: text/plain\nSet-Cookie: theme=light\nSet-Cookie: compact=1",
+        "choose_response_language.xl": "Content-Language: zh-Hant\nVary: Accept-Language",
+    }
+    evidence["standaloneExamples"] = {}
+    for name, expected in new_examples.items():
+        source = package / "examples" / name
+        run_command([xl, "run", source], out, package_env, expected)
+        deploy = out / source.stem
+        deploy.mkdir()
+        binary = deploy / ("example.exe" if os.name == "nt" else "example")
+        report = deploy / "inputs.json"
+        run_command([xl, "build", source, "-o", binary, "--input-report", report], out, package_env)
+        inputs = json.loads(report.read_bytes())
+        files = {Path(entry["path"]).resolve() for entry in inputs["files"]}
+        if not inputs["complete"] or not {package / "xlang.package.json", header}.issubset(files):
+            raise ValueError(f"{name} did not build with the pinned xhttp package")
+        run_command([binary], deploy, base_env, expected)
+        evidence["standaloneExamples"][name] = {"inputReportSha256": sha256(report), "aotSha256": sha256(binary)}
     return evidence
 
 

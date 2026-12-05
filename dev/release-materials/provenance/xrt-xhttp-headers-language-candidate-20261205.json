@@ -1,0 +1,316 @@
+{
+  "date": "2026-12-05",
+  "scope": "xhttp owned headers, Accept-Language, and isolated dynamic/static x64 deployment",
+  "previousCandidate": {
+    "path": "dev/release-materials/provenance/xrt-xhttp-parameter-candidate-20261204.json",
+    "sha256": "75a44e559e23e9a1fd3d59762e983fa0edd808c675a7bc254916caf3202449d3"
+  },
+  "verifiedRemoteHead": "f6084d31e30d86f027f38bc8b6c2190a4c64804f",
+  "packagePin": "8ff3dda72a75c44a2b47b8305e894cd1989cade3",
+  "equalUpstreamGitObjects": {
+    "extlibs/xhttp": "e15d0d1fa61a4f74e61ae492b1c55ccaad5f0850",
+    "single/extlibs/xhttp.h": "031ada1d7d8ffa6676352d0cdd284e69f14a9a52",
+    "single/extlibs/xhttp_decl.h": "eae2231d5abbd41f7088ae705c35c6ca428822ca"
+  },
+  "upstreamGitBlobSha256": {
+    "extlibs/xhttp/include/xrt/http_headers.h": "33bef1ef5cda6cedd11f4c67298884b1d63a4cd9d6d2fe7b4dfa393351a5557d",
+    "extlibs/xhttp/include/xrt/http_language.h": "68a3b664ca1da332b401176fe1b3fca19be19ce76bfeac9ae0a9b9624600c9b4",
+    "extlibs/xhttp/config/modules.json": "4b45ea91b0028bb5e9b218d1a772ff6c3594abc195d987784a3006e8354998ae",
+    "extlibs/xhttp/src/http/http_headers.c": "04f3bad195f4c2120427a30c5d1b5036a29f9834b85a9c1422bdca1179beaa78",
+    "extlibs/xhttp/src/http/http_language.c": "fc91bc3481ba739104a2e6a0d9d3bd7d7cf5292726eed966d7a5d253b351c970",
+    "single/extlibs/xhttp.h": "2a2061efd13fcc9bf360f625766298a675fcf07c537f1e0c94b5cad159991c6a"
+  },
+  "matchedSdk": {
+    "path": "D:/GIT/x-lang/build/xmqtt-tcp-client/final/win-sdk/include/xrt.h",
+    "sha256": "420fe7cc8d307fd8981c753b05d0442282a474b58e749f15e8fdbe5244ee9384"
+  },
+  "nativeExportCount": 95,
+  "hostBindingExportCount": 1,
+  "api": {
+    "HttpHeaders": {
+      "xrtHttpHeadersConfigInit": "defaults",
+      "xrtHttpHeadersConfigValid": "configValid",
+      "xrtHttpHeadersCreate": "open",
+      "xrtHttpHeadersDestroy": "close",
+      "xrtHttpHeadersClear": "clear",
+      "xrtHttpHeadersReserve": "reserve",
+      "xrtHttpHeadersCompact": "compact",
+      "xrtHttpHeadersCount": "count",
+      "xrtHttpHeadersBytes": "bytes",
+      "xrtHttpHeadersAt": "at",
+      "xrtHttpHeadersAdd": "add",
+      "xrtHttpHeadersSet": "set",
+      "xrtHttpHeadersRemove": "remove",
+      "xrtHttpHeadersHas": "has",
+      "xrtHttpHeadersCountName": "countName",
+      "xrtHttpHeadersGet": "firstValue",
+      "xrtHttpHeadersGetUnique": "unique",
+      "xrtHttpHeadersGetNth": "nth",
+      "xrtHttpHeadersClone": "clone",
+      "xrtHttpHeadersSwap": "swap",
+      "xrtHttpHeadersAddBlock": "addBlock",
+      "xrtHttpHeadersParse": "parse",
+      "xrtHttpHeadersWrite": "writeInto",
+      "xrtHttpHeadersBuild": "build"
+    },
+    "HttpLanguage": {
+      "xrtHttpLanguageRangeValid": "rangeValid",
+      "xrtHttpLanguageTagValid": "tagValid",
+      "xrtHttpLanguageCursorInit": "cursor",
+      "xrtHttpLanguageRangeNext": "rangeNext",
+      "xrtHttpAcceptLanguageNext": "next",
+      "xrtHttpLanguageBasicMatch": "basicMatch",
+      "xrtHttpAcceptLanguageMatch": "matchTag",
+      "xrtHttpAcceptLanguageQuality": "quality",
+      "xrtHttpAcceptLanguageSelect": "selectTag",
+      "xrtHttpAcceptLanguageLookup": "lookup"
+    },
+    "nativeInternalProjection": {
+      "xrtHttpHeadersData": "passes the contiguous native table to negotiation during a checked borrow"
+    },
+    "nativeOnlyBulkOutput": [
+      "xrtHttpHeadersGetAll"
+    ],
+    "layouts": {
+      "xhttpheadersconfig": [
+        "InitialFields",
+        "InitialBytes",
+        "MaxFields",
+        "MaxName",
+        "MaxValue",
+        "MaxBytes"
+      ],
+      "xhttplanguagecursor": [
+        "Field",
+        "Offset"
+      ],
+      "xhttplanguagematch": [
+        "Field",
+        "Order",
+        "SubtagCount",
+        "Quality"
+      ],
+      "xhttplanguagerange": [
+        "Range",
+        "SubtagCount",
+        "Quality"
+      ],
+      "xhttpnext": {
+        "error": -1,
+        "end": 0,
+        "item": 1
+      }
+    }
+  },
+  "platforms": {
+    "win_x64": {
+      "compilerVersion": "xlang 0.6.2 (0x00000602)",
+      "toolchainSha256": {
+        "xl.exe": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b",
+        "xl.dll": "34e772829ced7edabc4500656e98c6c5c250267357578f869bb659505ae67cd1",
+        "xlc.dll": "3b584a52736f66bf806cf567396fde116f6a85a7deed8d592cf67fc94b2134da"
+      },
+      "nativeCompiler": "gcc (GCC) 16.2.0",
+      "loaderNativeArtifacts": {
+        "xhttp_native.dll": "c701558fa0e7f1737e9e3f8493b1f4fa9ed206ded4dd2827f1ebbd777f8319a9",
+        "libxhttp_native.a": "186bb06bab348a1c6e7825623555db5b61d118be7e337c047c53da4ef7b38bb3"
+      },
+      "nativeBuild": {
+        "path": "E:/xlang-acceptance/xhttp-headers-language-20261205/build-win-matched/build.json",
+        "sha256": "c8afa7dc20be842058e1013fa5a4fbfb6d53dfd237c2f46711ce678d0829ca2f"
+      },
+      "sourceChecks": {
+        "path": "E:/xlang-acceptance/xhttp-headers-language-20261205/verify-win/checks.json",
+        "sha256": "3fd7d0c068a95df1ce2976d00b79d48802b59208751be208943024dc3a562c00"
+      },
+      "nativeCases": {
+        "path": "E:/xlang-acceptance/xhttp-headers-language-20261205/native-verify-win-final/report.json",
+        "sha256": "fbc942acbc04683803a6fe83aceaaa51bb971054bd49198bbf2201a61fc457ec"
+      },
+      "upstreamNativeSuite": {
+        "path": "E:/xlang-acceptance/xhttp-headers-language-20261205/upstream-expanded-win-qualified/report.json",
+        "sha256": "dea01742c5543b3d11256b537a747a3cecf5f51d33404c67ce28cd3779ed061e"
+      },
+      "sharedAndBench": {
+        "path": "E:/xlang-acceptance/xhttp-headers-language-20261205/shared-bench-win/report.json",
+        "sha256": "4390cc12c02bc5ca466314acd57dfb8f79a5825f2942ca7595830516e65f3bdf"
+      },
+      "regression": {
+        "path": "E:/xlang-acceptance/xhttp-headers-language-20261205/matched-regression-win/checks.json",
+        "sha256": "e3fb49d7f23e8b4beb2284b4da154586a451e16207a22831f0feebf3c38a6fb7"
+      },
+      "packageArchive": {
+        "path": "E:/xlang-acceptance/xhttp-headers-language-20261205/xhttp-win-x64.zip",
+        "sha256": "7ef2f7492c71cf43bf271980b9fb6cff1bb9ce97c47857147c89e7f409849f7f"
+      },
+      "pairedMeasurements": {
+        "static": {
+          "parse-close": {
+            "medianRatioToC": 2.8817,
+            "cAllocations": 60000,
+            "xlangAllocations": 100001
+          },
+          "first-value": {
+            "medianRatioToC": 12.6603,
+            "cAllocations": 0,
+            "xlangAllocations": 40001
+          },
+          "select": {
+            "medianRatioToC": 1.5075,
+            "cAllocations": 0,
+            "xlangAllocations": 20001
+          }
+        },
+        "dynamic": {
+          "parse-close": {
+            "medianRatioToC": 2.866,
+            "cAllocations": 60000,
+            "xlangAllocations": 100001
+          },
+          "first-value": {
+            "medianRatioToC": 12.9689,
+            "cAllocations": 0,
+            "xlangAllocations": 40001
+          },
+          "select": {
+            "medianRatioToC": 1.4767,
+            "cAllocations": 0,
+            "xlangAllocations": 20001
+          }
+        }
+      }
+    },
+    "linux_x64": {
+      "compilerVersion": "xlang 0.6.2 (0x00000602)",
+      "toolchainSha256": {
+        "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+        "libxl.so": "68126c23a7a4c34c0328d883b40659dacc63a0767c850a188381dd0d37614e9d",
+        "libxlc.so": "10e3b8f834fc71a5bb39ff09aa3d09b7a0cf9acd7000657729e29e81303bbd9a"
+      },
+      "nativeCompiler": "gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+      "loaderNativeArtifacts": {
+        "libxhttp_native.so": "58be6e6267b74e6f339935829064d6be16f90953bbe4187818c219f1fea91140",
+        "libxhttp_native.a": "25fa774e372f85d22b5c40f1e5a3a431d15df34d5137ac702f4a0b60f9e31e04"
+      },
+      "nativeBuild": {
+        "path": "E:/xlang-acceptance/xhttp-headers-language-20261205/linux-evidence/build.json",
+        "sha256": "dc4a16c25b9659dc03a522f6a5e720daaeb9db3aa1404e1061f33193bd1d6aaa"
+      },
+      "sourceChecks": {
+        "path": "E:/xlang-acceptance/xhttp-headers-language-20261205/linux-evidence/source-checks.json",
+        "sha256": "573b4fb450710942f9ff7302099fda211f48d7b3d8d083a58a2a38761f096a47"
+      },
+      "nativeCases": {
+        "path": "E:/xlang-acceptance/xhttp-headers-language-20261205/linux-evidence/native-report.json",
+        "sha256": "9eb8ef159b58b8b98f4913b68458b74625df9049ad80a2e971ed75a138fbb18f"
+      },
+      "upstreamNativeSuite": {
+        "path": "E:/xlang-acceptance/xhttp-headers-language-20261205/linux-evidence/upstream.json",
+        "sha256": "0a02cfb8d4453dcc5b3a04b716dfe2f16e2caa28fea0b6f237715af9b5e94d3a"
+      },
+      "sharedAndBench": {
+        "path": "E:/xlang-acceptance/xhttp-headers-language-20261205/linux-evidence/shared-bench.json",
+        "sha256": "5eb8f918d5a2e00f5a91897c12b3848624fa65b80c9c6d28c9d05eefdb2241da"
+      },
+      "regression": {
+        "path": "E:/xlang-acceptance/xhttp-headers-language-20261205/linux-evidence/matched-regression.json",
+        "sha256": "4ed9e64dbe7da8e74e0e3cb67409e3e4cf78d8ad197a412bcaf963c71dea7818"
+      },
+      "packageArchive": {
+        "path": "E:/xlang-acceptance/xhttp-headers-language-20261205/xhttp-linux-x64.tar.gz",
+        "sha256": "b9c1e5471431d12cfd4519f28a930ed90b7a5fa2deeeda745269bc47a4ae0201"
+      },
+      "pairedMeasurements": {
+        "static": {
+          "parse-close": {
+            "medianRatioToC": 3.0908,
+            "cAllocations": 60000,
+            "xlangAllocations": 100001
+          },
+          "first-value": {
+            "medianRatioToC": 8.5946,
+            "cAllocations": 0,
+            "xlangAllocations": 40001
+          },
+          "select": {
+            "medianRatioToC": 1.3925,
+            "cAllocations": 0,
+            "xlangAllocations": 20001
+          }
+        },
+        "dynamic": {
+          "parse-close": {
+            "medianRatioToC": 2.9047,
+            "cAllocations": 60000,
+            "xlangAllocations": 100001
+          },
+          "first-value": {
+            "medianRatioToC": 11.8144,
+            "cAllocations": 0,
+            "xlangAllocations": 40001
+          },
+          "select": {
+            "medianRatioToC": 1.4665,
+            "cAllocations": 0,
+            "xlangAllocations": 20001
+          }
+        }
+      }
+    }
+  },
+  "pairedConditions": {
+    "iterationsPerSample": 20000,
+    "samples": 5,
+    "comparison": "Both paths execute in the same standalone AOT binary using the same host, upstream implementation and linkage mode. Resident memory-debug counting is enabled.",
+    "bridges": {
+      "parse-close": "Foreign view control and scoped count/close in addition to native parse/destroy. Both paths allocate three native blocks per iteration in this fixture.",
+      "first-value": "Checked resource call plus copying each nonempty 16-byte returned value into language storage. The native C loop reads the borrowed value length.",
+      "select": "One native descriptor array for the three prebuilt tags, a checked resource call, and two calls to obtain the existing field array/count. Field contents are not copied.",
+      "dynamic": "The provider resolves resident XRT calls through typed slots. Local stubs cover SDK inline references to xrtHttpTokenValid and xrtSetErrorInfo. Per-linkage comparisons include the same provider costs for both paths."
+    }
+  },
+  "sharedAndBenchmarkDriver": {
+    "path": "E:/xlang-acceptance/xhttp-headers-language-20261205/check_shared_and_bench.py",
+    "sha256": "0f00c8664bf13dc44f41c076be54b878c93db43c9480f7b49505b13180668cc7"
+  },
+  "nativeSuiteDriver": {
+    "path": "E:/xlang-acceptance/xhttp-headers-language-20261205/native_suite.py",
+    "sha256": "a5f8d6880a2b70605722b95042492f7392c24bda0394136acc5c306706d781b0"
+  },
+  "hostLoader": {
+    "path": "E:/xlang-acceptance/xhttp-headers-language-20261205/host.py",
+    "sha256": "1c449ba061358b1b63375035dc4bbc7abd00f755ed0570a986395ecca5d7d19b"
+  },
+  "trackedSourceGitBlobSha256": {
+    "lib/bindings/xhttp/README.md": "7b943aa1cf5bd1a2d08c14525d9a9137ba95ded3b3507b2898ac5d1cb338a5ec",
+    "lib/bindings/xhttp/bench/headers_reference.c": "034b42727584df32501975f4c0bd19726ef69f38568e92e7df6a3ff0dc0fff5d",
+    "lib/bindings/xhttp/bench/headers_reference.h": "67638a5b331b62e33bfe776f5027a54b6f746867ba5df43442dbd07aed275d7a",
+    "lib/bindings/xhttp/bench/headers_workload.xl": "6f33ad34671143241faaa3aad45cc5530b583a11935371948a5d8d37757d61c6",
+    "lib/bindings/xhttp/examples/assemble_response_headers.xl": "f1b063b4b26a8b4ba0973a2bcde3f1497c3b0db15ead8f328e2f6e6a9f44ae01",
+    "lib/bindings/xhttp/examples/choose_response_language.xl": "75f58271ce758d25061113cb324a01b1bcaa5fee21fc1acffdce513ecdf6e0d0",
+    "lib/bindings/xhttp/hosted/bootstrap.c": "5f49fa64241700233cc0e813c270716c7e7c338e12d2fd151640e6feb58d0722",
+    "lib/bindings/xhttp/hosted/bootstrap.xl": "2ed502c3273333fb2fe90db09442c423dfb1792de0c7b3882e91ad2dd72ea127",
+    "lib/bindings/xhttp/hosted/provider.c": "dc88c56b7d257c163a8a4fd829edefd780ad0c583227f74cb5981b170f248608",
+    "lib/bindings/xhttp/hosted/static_bootstrap.c": "2b39c8b4498ef896d19a3a497538623bf95c3ab3925204e9be1d538786031c57",
+    "lib/bindings/xhttp/hosted/xhttp_native_host.h": "d668df7d07b29ed4e0ba86d9e897ebd58b13c18cc81881ed771230be81fd217c",
+    "lib/bindings/xhttp/include/xlang_xhttp.h": "d4f22d8dbdaa24c5886aafe0a2a9f643a8468d8a693cab3e4f604d3d7cd5aee8",
+    "lib/bindings/xhttp/include/xlang_xhttp_headers.h": "4cbae76130f17b9d158734cdf2b6220b0dd337b4220db3b10a4e572ac070e6e2",
+    "lib/bindings/xhttp/include/xlang_xhttp_language.h": "04f2fdef2b89519df1e0ce744e930bd8789256750f992de87b2513d0e7a569f5",
+    "lib/bindings/xhttp/native/headers.c": "c9070e6035090fa9849abd59a58f6b11b4567d90b9068979fa1271451ac8bd4c",
+    "lib/bindings/xhttp/src/headers.xl": "1e1deb07e2298711d18373e6d1e6bb8a1642a3a4aa831b33373c4b1c9ef3fadb",
+    "lib/bindings/xhttp/src/language.xl": "84daa22da10d6a7ade47b00846b718456479ecb62c3398aff31b9f910203fa12",
+    "lib/bindings/xhttp/test/headers_allocation_failures.xl": "ba394a8d7d15f72bf9fbdcb249a0ad51b5f22198da9ef38af1f86f7e8521d060",
+    "lib/bindings/xhttp/test/headers_language_contract.xl": "74a65341993e0ba9cffe25c9bbb424c1aaa320d67ebabc7c84064cd10a647d01",
+    "lib/bindings/xhttp/test/native_binding_contract.h": "9430a767702a324c8a7e9560f13d37ee1b923daccaa62a4c6e1bec29becb5080",
+    "lib/bindings/xhttp/test/native_binding_contract.xl": "137f825106f75f1f6eaab18bcfd8ca0b6083af061c4cd2248aaa9328e7a1b36a",
+    "lib/bindings/xhttp/test/native_binding_peer.c": "6225b66865a0b3e74ef812a7d4829a2d8c0c139329a8e211b797aff8b8cdfe70",
+    "lib/bindings/xhttp/xlang.package.json": "e2c10e0e6db78745a52f3f1e2080c430237632f8bd56115545ed74c620da5ae0",
+    "tools/check_xhttp_native.py": "227ccbecd48c2045a76a33e3e8376ba0d94035a908d8ccf8b0231034b2d8b600",
+    "tools/check_xhttp_url.py": "21fb325cd9cf27b7606fb5832baa1c2bd2377a845d5efee042d1b47ebeffac4c",
+    "tools/stage_xhttp_native.py": "263e0c4ecf94cf8036d2c23a39041ebd9bfafd88c8ae4d402fbcd4ebd09fe32b"
+  },
+  "remaining": [
+    "Public bounded bulk field snapshots and diagnostic-bearing failure offsets.",
+    "Remaining xhttp modules, migration of legacy names and official publication."
+  ]
+}
