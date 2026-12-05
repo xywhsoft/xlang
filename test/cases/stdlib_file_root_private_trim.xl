@@ -1,0 +1,22 @@
+// Use a fresh directory so the rooted operations are independent of cwd.
+string workspace = dir.temp(prefix="xlang-private-root-")
+try
+    auto parent = file.root(workspace)
+    assert parent.path.length > 0
+    assert parent.createDir("child")
+    auto child = parent.openRoot("child")
+    auto directChild = FileRoot(parent, "child")
+    assert parent.close() and parent.close()
+    assert child.path == directChild.path
+    assert child.close() and directChild.close()
+
+    bool closed = false
+    try
+        assert parent.path.length > 0
+    catch failure
+        closed = failure.message.length > 0
+    end
+    assert closed
+finally
+    assert dir.delete(workspace)
+end

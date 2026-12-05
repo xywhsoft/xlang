@@ -923,6 +923,8 @@ int xl6IrCgenVisitResidentSymbols(const XL6_IrModule* module, XL6_DiagList* diag
                 if ((call.dateTime->result == XL6_IR_LOCAL_DATETIME_FORMAT ||
                      call.dateTime->result == XL6_IR_LOCAL_DATETIME_FROM_LOCAL) &&
                     !visitor(context, call.dateTime->operation)) return 0;
+            } else if (call.ownerKind == XL6_IR_TYPE_LOCAL_FS_ROOT) {
+                if (!visitor(context, "xl6_xrt_fs_root_destroy")) return 0;
             } else if (!call.netAddress && call.ownerKind != XL6_IR_TYPE_LOCAL_XID &&
                 !xl6IrLocalReaderBufferFactory(&call) && instruction->runtimeOp != XL6_IR_RUNTIME_LOCAL_LINES_SNAPSHOT &&
                 instruction->runtimeOp != XL6_IR_RUNTIME_LOCAL_DIR_LIST_COUNT &&

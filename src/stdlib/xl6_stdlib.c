@@ -1722,6 +1722,7 @@ static void xl6StdlibMarkSpecializationDeclarations(XL6_AstNode* root)
              xl6StdlibTextEquals(declaration->text, "Xid") ||
              xl6StdlibTextEquals(declaration->text, "PathParts") ||
              xl6StdlibTextEquals(declaration->text, "PathIterator") ||
+             xl6StdlibTextEquals(declaration->text, "FileRoot") ||
              xl6StdlibTextEquals(declaration->text, "NetAddress") ||
              xl6StdlibTextEquals(declaration->text, "NetAddressList") ||
              xl6StdlibTextEquals(declaration->text, "NetInterfaceList") ||
@@ -1759,6 +1760,7 @@ static void xl6StdlibMarkSpecializationDeclarations(XL6_AstNode* root)
                 xl6StdlibTextEquals(name, "__xl_std_pattern_compile") ||
                 xl6StdlibTextEquals(name, "__xl_std_path_parse") ||
                 xl6StdlibTextEquals(name, "__xl_std_path_components") ||
+                xl6StdlibTextEquals(name, "__xl_std_file_root") ||
                 xl6StdlibTextEquals(name, "__xl_std_net_resolve_all") ||
                 xl6StdlibTextEquals(name, "__xl_std_hash_u32") ||
                 xl6StdlibTextEquals(name, "__xl_std_hash_u32_with_seed") ||

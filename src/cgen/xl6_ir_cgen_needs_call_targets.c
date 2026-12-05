@@ -50,6 +50,16 @@ static void xl6IrCgenRequireValueCodecNeeds(XL6_IrCgenNeeds* needs,
     }
 }
 
+static void xl6IrCgenRequireFsOperation(XL6_IrCgenNeeds* needs, XL6_IrRuntimeBridgeKind kind)
+{
+    const unsigned operation = kind - XL6_IR_RUNTIME_BRIDGE_FS_FILE_OPEN;
+    const uint64_t bit = UINT64_C(1) << (operation % 64);
+    if (operation < 64) needs->fsBridgeOperations0 |= bit;
+    else if (operation < 128) needs->fsBridgeOperations1 |= bit;
+    else needs->fsBridgeOperations2 |= bit;
+    needs->needsStringRuntime = needs->needsStringViews = 1;
+}
+
 static int xl6IrCgenAnalyzeCallTargetNeeds(
     const XL6_IrModule* module, XL6_IrCgenNeeds* needs,
     XL6_DiagList* diags)
@@ -131,15 +141,9 @@ static int xl6IrCgenAnalyzeCallTargetNeeds(
         }
         if (target->runtimeBridge >= XL6_IR_RUNTIME_BRIDGE_FS_FILE_OPEN &&
             target->runtimeBridge < XL6_IR_RUNTIME_BRIDGE_FS_END) {
-            unsigned operation = target->runtimeBridge - XL6_IR_RUNTIME_BRIDGE_FS_FILE_OPEN;
-            uint64_t bit = UINT64_C(1) << (operation % 64);
-            if (operation < 64) needs->fsBridgeOperations0 |= bit;
-            else if (operation < 128) needs->fsBridgeOperations1 |= bit;
-            else needs->fsBridgeOperations2 |= bit;
+            xl6IrCgenRequireFsOperation(needs, target->runtimeBridge);
             if (xl6IrRuntimeFsBridgeNeedsXValue(target->runtimeBridge))
                 needs->needsXValueRuntime = 1;
-            needs->needsStringRuntime = 1;
-            needs->needsStringViews = 1;
             if (target->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_FS_WALK_VISIT) {
                 needs->needsForeignErrorRuntime = 1;
                 needs->needsErrorRuntime = 1;

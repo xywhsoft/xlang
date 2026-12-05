@@ -88,6 +88,8 @@ static int xl6IrCgenAnalyzeRuntimeNeeds(
                 const XL6_IrType* result = xl6IrTypeGet(&module->types, module->instructions[i].type);
                 if (result && result->cAbi == XL6_IR_C_ABI_MANAGED_STRING)
                     needs->needsStringRuntime = needs->needsStringViews = 1;
+            } else if (call.ownerKind == XL6_IR_TYPE_LOCAL_FS_ROOT) {
+                xl6IrCgenRequireFsOperation(needs, call.native->runtimeBridge);
             } else if (call.ownerKind == XL6_IR_TYPE_LOCAL_PATH_ITERATOR) {
                 needs->needsLocalPathIterator = 1;
             } else if (call.ownerKind == XL6_IR_TYPE_LOCAL_PATH_PARTS) {

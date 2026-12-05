@@ -91,7 +91,8 @@ typedef enum XL6_IrTypeKind {
     XL6_IR_TYPE_LOCAL_NET_ADDRESS_LIST,
     XL6_IR_TYPE_LOCAL_NET_INTERFACE_LIST,
     XL6_IR_TYPE_LOCAL_NET_INTERFACE,
-    XL6_IR_TYPE_LOCAL_NET_INTERFACE_ADDRESS
+    XL6_IR_TYPE_LOCAL_NET_INTERFACE_ADDRESS,
+    XL6_IR_TYPE_LOCAL_FS_ROOT
 } XL6_IrTypeKind;
 
 static inline int xl6IrTypeKindIsAggregate(XL6_IrTypeKind kind)
@@ -546,7 +547,8 @@ typedef enum XL6_IrCAbi {
     XL6_IR_C_ABI_LOCAL_XID,
     XL6_IR_C_ABI_LOCAL_XID_OPTIONAL,
     XL6_IR_C_ABI_LOCAL_NET_ADDRESS_LIST_PTR,
-    XL6_IR_C_ABI_LOCAL_NET_INTERFACE_PTR
+    XL6_IR_C_ABI_LOCAL_NET_INTERFACE_PTR,
+    XL6_IR_C_ABI_LOCAL_FS_ROOT_PTR
 } XL6_IrCAbi;
 
 /* Exact pointer-free scalar bytes can use the existing resident cell carrier.
@@ -8764,7 +8766,7 @@ static inline bool xl6IrLocalOwnerIsLeaf(XL6_IrTypeKind kind)
         kind == XL6_IR_TYPE_LOCAL_BUFFER || kind == XL6_IR_TYPE_LOCAL_UTF8_VALIDATOR ||
         kind == XL6_IR_TYPE_LOCAL_RANDOM || kind == XL6_IR_TYPE_LOCAL_PATH_PARTS ||
         kind == XL6_IR_TYPE_LOCAL_PATH_ITERATOR || kind == XL6_IR_TYPE_LOCAL_NET_ADDRESS_LIST ||
-        xl6IrLocalNetInterfaceKind(kind) ||
+        xl6IrLocalNetInterfaceKind(kind) || kind == XL6_IR_TYPE_LOCAL_FS_ROOT ||
         xl6IrLocalOwnerIsPod(kind) ||
         kind == XL6_IR_TYPE_LOCAL_SIPHASHER || xl6IrLocalRegexMatchKind(kind);
 }

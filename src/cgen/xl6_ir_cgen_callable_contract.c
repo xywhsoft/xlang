@@ -338,6 +338,7 @@ static const char* xl6IrCgenStorageReleaseFunction(
     case XL6_IR_C_ABI_LOCAL_PATH_PARTS_PTR: return "xl6_xrt_fs_path_parts_destroy";
     case XL6_IR_C_ABI_LOCAL_NET_ADDRESS_LIST_PTR: return "xl6NetAddressListDestroyV1";
     case XL6_IR_C_ABI_LOCAL_NET_INTERFACE_PTR: return xl6IrLocalNetInterfaceDestroy(type->kind);
+    case XL6_IR_C_ABI_LOCAL_FS_ROOT_PTR: return "xl6_xrt_fs_root_destroy";
     case XL6_IR_C_ABI_LOCAL_PATH_ITERATOR_PTR: return "xl6_xrt_fs_path_iter_destroy";
     case XL6_IR_C_ABI_LOCAL_BUFFER_PTR: return "xl6BufferDestroyV1";
     case XL6_IR_C_ABI_LOCAL_UTF8_VALIDATOR_PTR: return "xl6UnicodeValidatorDestroyV1";

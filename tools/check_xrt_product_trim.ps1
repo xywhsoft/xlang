@@ -1035,6 +1035,15 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "file_root_private"
+        Source = "test\cases\stdlib_file_root_private_trim.xl"
+        Required = @("XRT_MODULE_FILE_ROOT")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_", "XRT_MODULE_FILE_MAP", "XRT_MODULE_FILE_LOCK")
+        RequiredGeneratedC = @(" = xl6_xrt_fs_root_create(v", " = xl6_xrt_fs_root_open_root(v", " = xl6_xrt_fs_root_path(v", "xl6_xrt_fs_root_destroy(xlir_released)")
+        ForbiddenGeneratedC = @("xrtValue", "xl6FsRootHandlePolicyV1Get(", "xlir_xvalue_object_get_literal_native_handle(")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "net_local_address_value"
         Source = "test\cases\stdlib_net_local_address_trim.xl"
         Required = @("XRT_MODULE_NET_INTERFACE")
