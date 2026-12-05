@@ -145,6 +145,8 @@ typedef struct XhttpNativeContract {
     uint32 dispositionFlagsSize;
     uint32 formPartFlagsSize;
     uint32 formErrorCodeSize;
+    size_t sseRetryLayoutBytes;
+    const size_t* sseRetryLayout;
     const char* xrtSha256;
     const char* xhttpSha256;
 } XhttpNativeContract;
@@ -157,7 +159,41 @@ typedef struct XhttpNativeContract {
 #error "The xhttp native artifact requires a qualified target ABI"
 #endif
 
-#define XHTTP_NATIVE_CONTRACT_INIT {sizeof(XhttpNativeContract), 23u, XHTTP_HOST_TARGET, \
+#define XHTTP_LAYOUT_TYPE(Type) sizeof(Type), _Alignof(Type)
+#define XHTTP_LAYOUT_FIELD(Type, Field) offsetof(Type, Field), sizeof(((Type*)0)->Field)
+static const size_t xhttpSseRetryLayout[] = {
+    XHTTP_LAYOUT_TYPE(xhttpretryafterkind), XHTTP_LAYOUT_TYPE(xhttpretryafter),
+    XHTTP_LAYOUT_FIELD(xhttpretryafter, Kind), XHTTP_LAYOUT_FIELD(xhttpretryafter, Seconds),
+    XHTTP_LAYOUT_FIELD(xhttpretryafter, Date), XHTTP_LAYOUT_TYPE(xhttpsseeventflag),
+    XHTTP_LAYOUT_TYPE(xhttpsseresponse), XHTTP_LAYOUT_TYPE(xhttpsseparsestatus),
+    XHTTP_LAYOUT_TYPE(xhttpsseitemkind), XHTTP_LAYOUT_TYPE(xhttpsseerror), XHTTP_LAYOUT_TYPE(xutfpolicy),
+    XHTTP_LAYOUT_TYPE(xhttpsseevent), XHTTP_LAYOUT_FIELD(xhttpsseevent, Type),
+    XHTTP_LAYOUT_FIELD(xhttpsseevent, Data), XHTTP_LAYOUT_FIELD(xhttpsseevent, Id),
+    XHTTP_LAYOUT_FIELD(xhttpsseevent, Retry), XHTTP_LAYOUT_FIELD(xhttpsseevent, Flags),
+    XHTTP_LAYOUT_TYPE(xhttpsseparserconfig), XHTTP_LAYOUT_FIELD(xhttpsseparserconfig, LineLimit),
+    XHTTP_LAYOUT_FIELD(xhttpsseparserconfig, DataLimit), XHTTP_LAYOUT_FIELD(xhttpsseparserconfig, TypeLimit),
+    XHTTP_LAYOUT_FIELD(xhttpsseparserconfig, IdLimit), XHTTP_LAYOUT_FIELD(xhttpsseparserconfig, Retry),
+    XHTTP_LAYOUT_FIELD(xhttpsseparserconfig, Utf8Policy), XHTTP_LAYOUT_FIELD(xhttpsseparserconfig, EmitComments),
+    XHTTP_LAYOUT_FIELD(xhttpsseparserconfig, EmitRetry),
+    XHTTP_LAYOUT_TYPE(xhttpssemessage), XHTTP_LAYOUT_FIELD(xhttpssemessage, Type),
+    XHTTP_LAYOUT_FIELD(xhttpssemessage, Data), XHTTP_LAYOUT_FIELD(xhttpssemessage, LastEventId),
+    XHTTP_LAYOUT_FIELD(xhttpssemessage, Retry), XHTTP_LAYOUT_TYPE(xhttpsseitem),
+    XHTTP_LAYOUT_FIELD(xhttpsseitem, Kind), XHTTP_LAYOUT_FIELD(xhttpsseitem, Message),
+    XHTTP_LAYOUT_FIELD(xhttpsseitem, Comment), XHTTP_LAYOUT_FIELD(xhttpsseitem, Retry),
+    XHTTP_LAYOUT_TYPE(xhttpsseerrorinfo), XHTTP_LAYOUT_FIELD(xhttpsseerrorinfo, Code),
+    XHTTP_LAYOUT_FIELD(xhttpsseerrorinfo, Offset), XHTTP_LAYOUT_FIELD(xhttpsseerrorinfo, Line),
+    XHTTP_LAYOUT_TYPE(xhttpsseparser), XHTTP_LAYOUT_FIELD(xhttpsseparser, Config),
+    XHTTP_LAYOUT_FIELD(xhttpsseparser, Line), XHTTP_LAYOUT_FIELD(xhttpsseparser, Decoded),
+    XHTTP_LAYOUT_FIELD(xhttpsseparser, Data), XHTTP_LAYOUT_FIELD(xhttpsseparser, Type),
+    XHTTP_LAYOUT_FIELD(xhttpsseparser, Id), XHTTP_LAYOUT_FIELD(xhttpsseparser, Retry),
+    XHTTP_LAYOUT_FIELD(xhttpsseparser, Offset), XHTTP_LAYOUT_FIELD(xhttpsseparser, LineOffset),
+    XHTTP_LAYOUT_FIELD(xhttpsseparser, LineNumber), XHTTP_LAYOUT_FIELD(xhttpsseparser, State),
+    XHTTP_LAYOUT_FIELD(xhttpsseparser, Flags),
+};
+#undef XHTTP_LAYOUT_FIELD
+#undef XHTTP_LAYOUT_TYPE
+
+#define XHTTP_NATIVE_CONTRACT_INIT {sizeof(XhttpNativeContract), 24u, XHTTP_HOST_TARGET, \
     sizeof(xstrview), offsetof(xstrview, Size), sizeof(xhttpfield), offsetof(xhttpfield, Value), \
     sizeof(xurl), offsetof(xurl, Path), sizeof(xquerypair), sizeof(xqueryparamsconfig), sizeof(xformfield), \
     sizeof(xhttpheadersconfig), offsetof(xhttpheadersconfig, MaxBytes), sizeof(xhttplanguagecursor), \
@@ -313,6 +349,7 @@ typedef struct XhttpNativeContract {
     sizeof(xcontentdispositionflags), \
     sizeof(xformdatapartflags), \
     sizeof(xformdataerror), \
+    sizeof(xhttpSseRetryLayout), xhttpSseRetryLayout, \
     XHTTP_HOST_XRT_SHA256, XHTTP_HOST_XHTTP_SHA256}
 
 enum {

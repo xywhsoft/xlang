@@ -1,0 +1,106 @@
+import xhttp
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func sweep(func() work, func() afterFailure)
+    for budget in range(48)
+        bool caught = false
+        bool injected = false
+        assert failAfter(uint64(budget))
+        try
+            work()
+        catch Error
+            caught = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert caught == injected
+        if not injected then
+            assert budget > 0
+            return
+        end
+        afterFailure()
+    end
+    throw RuntimeError "allocation sweep did not reach success"
+end
+
+func checkSseSnapshots()
+    auto parser = xhttp.SseParser.open()
+    bytes wire = b"event: status\nid: 51\ndata: current\n\n"
+    try
+        auto ready = parser.read(wire)
+        assert ready.Status == xhttp.XHTTP_SSE_PARSE_ITEM
+        sweep(func()
+            auto type, data, id, comment, retry = parser.item()
+            assert (type ?? b"") == b"status" and (data ?? b"") == b"current" and (id ?? b"") == b"51"
+        end, func()
+            assert parser.lastRead().Consumed == ready.Consumed and parser.lastRead().Kind == ready.Kind
+        end)
+    finally
+        parser.close()
+    end
+end
+
+func checkParserAllocation()
+    for budget in range(24)
+        auto parser = xhttp.SseParser.open()
+        try
+            bool injected = false
+            assert failAfter(uint64(budget))
+            try
+                parser.read(b"data: an event long enough to need native parser storage\n\n")
+            catch Error
+                // Allocation in the xlang result can also fail after the parser consumes input.
+            finally
+                injected = failureTriggered()
+                clearFailure()
+            end
+            auto last = parser.lastRead()
+            if last.Error.Code == xhttp.XHTTP_SSE_ERROR_ALLOCATION then
+                assert injected and last.Status == xhttp.XHTTP_SSE_PARSE_ERROR
+                bool suppliedCause = false
+                try
+                    parser.raiseCause()
+                catch failure
+                    suppliedCause = failure.message.length > 0
+                end
+                assert suppliedCause
+                parser.reset()
+                assert parser.read(b"data: restored\n\n").Kind == xhttp.XHTTP_SSE_ITEM_EVENT
+                return
+            end
+        finally
+            parser.close()
+        end
+    end
+    throw RuntimeError "native parser allocation fault was not exercised"
+end
+
+func checkHeaderPublication()
+    bytes original = b"Accept: text/plain\r\nLast-Event-ID: old\r\n\r\n"
+    auto headers = xhttp.HttpHeaders.parse(original)
+    try
+        sweep(func()
+            xhttp.Sse.requestHeaders(headers, b"resumed")
+        end, func()
+            assert headers.build() == original
+        end)
+        assert (headers.firstValue("Last-Event-ID") ?? b"") == b"resumed"
+    finally
+        headers.close()
+    end
+    auto retry = xhttp.RetryAfter.parse(b"17")
+    sweep(func()
+        assert xhttp.RetryAfter.build(retry) == b"17"
+    end, func()
+        assert retry.Seconds == uint64(17)
+    end)
+end
+
+checkSseSnapshots()
+checkParserAllocation()
+checkHeaderPublication()
+println("xhttp SSE parser, publication and Retry-After allocation rollback passed")

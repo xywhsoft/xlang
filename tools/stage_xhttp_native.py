@@ -132,9 +132,19 @@ def build(package, sdk, out):
                     "xrtMultipartParse", "xrtMultipartPartEndWrite", "xrtMultipartPartFileNameWrite",
                     "xrtMultipartPartHeadWrite", "xrtMultipartPartNameWrite", "xrtMultipartPartWrite",
                     "xrtMultipartReaderDone", "xrtMultipartReaderInit", "xrtMultipartReaderRead",
-                    "xrtMultipartReaderReset", "xrtMultipartValidate", "xrtMultipartValidateCount"}
-    if len(exports) != 576 or not required_api.issubset(exports):
-        raise ValueError("xhttp API surface differs from the selected 576 upstream exports")
+                    "xrtMultipartReaderReset", "xrtMultipartValidate", "xrtMultipartValidateCount",
+                    "xrtHttpRetryAfterBuild", "xrtHttpRetryAfterDelay", "xrtHttpRetryAfterFields",
+                    "xrtHttpRetryAfterParse", "xrtHttpRetryAfterWrite",
+                    "xrtHttpSseCommentBuild", "xrtHttpSseCommentSize", "xrtHttpSseCommentWrite",
+                    "xrtHttpSseContentTypeValid", "xrtHttpSseEventBuild", "xrtHttpSseEventSize",
+                    "xrtHttpSseEventValid", "xrtHttpSseEventWrite", "xrtHttpSseLastEventIdValid",
+                    "xrtHttpSseParserConfigInit", "xrtHttpSseParserConfigValid", "xrtHttpSseParserCreate",
+                    "xrtHttpSseParserDestroy", "xrtHttpSseParserInit", "xrtHttpSseParserLastEventId",
+                    "xrtHttpSseParserRead", "xrtHttpSseParserReconnect", "xrtHttpSseParserReset",
+                    "xrtHttpSseParserRetry", "xrtHttpSseParserTrim", "xrtHttpSseParserUnit",
+                    "xrtHttpSseRequestHeaders", "xrtHttpSseResponseCheck", "xrtHttpSseResponseHeaders"}
+    if len(exports) != 605 or not required_api.issubset(exports):
+        raise ValueError(f"unexpected xhttp API surface: {len(exports)} exports, missing {sorted(required_api - set(exports))}")
     imports = xrt_imports(direct, out, env)
     allowed = set(re.findall(r"^XL6_HOST_XRT_SYMBOL\((\w+)\)$",
                              (ROOT / "src/runtime/xl6_host_xrt_symbols.h").read_text(encoding="utf-8"), re.M))

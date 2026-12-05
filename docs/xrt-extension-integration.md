@@ -19,7 +19,7 @@ python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref 8ff3dda72a75c44a2b47
 | 1 | `xjwt` | | 候选覆盖 24 个函数。Windows 和 Linux 统一安装包通过默认选择、显式切换、独立 AOT 与下游共享模块验收。正式交付待完成 |
 | 1 | `xoauth2` | `xjwt` | 基础源码候选覆盖 PKCE、授权码、刷新、用户资料及与 `xjwt` 的 OIDC 组合。预设、回调、完整的传输生命周期及交付待验收 |
 | 1 | `xacme` | | 最新源码已纳入仓库，核对 43 个函数和 38 个常量。Windows 和 Linux 隔离重建的运行树通过默认导入、JIT、独立 AOT 和下游共享模块验收。原生静态与动态变体、成本及正式交付待验收 |
-| 2 | `xhttp` | | 双平台静态和动态候选含 576 个原生入口。覆盖 HTTP 字段、缓存语义、正文、客户端交换和认证、服务端缓冲请求和应答、URL 编码表单，以及整包和流式 multipart、Content-Disposition、文件表单和请求适配。服务端事件、其余消息模块、旧包退役和正式运行包验收继续推进 |
+| 2 | `xhttp` | | 双平台静态和动态候选含 605 个原生入口。覆盖 HTTP 字段、缓存语义、正文、客户端交换和认证、服务端缓冲请求和应答、URL 编码表单、multipart、Retry-After 和 SSE 封包及解析。服务端会话事件、其余消息模块、旧包退役和正式运行包验收继续推进 |
 | 2 | `xhttp-policy` | `xhttp` | 独立候选含 94 个原生入口，覆盖重定向、重试、Cookie Jar、字段适配、缓存保存与复用决策、验证、更新、失效、范围片段和内存缓存。缓存响应组装、语言层自定义存储回调、Digest 和 Cookie Jar 的语言层公共后缀回调待接入 |
 | 2 | `xhttp-client` | `xhttp`, `xhttp-policy` | 上游 87 个函数中，候选提供 73 个原生入口，其中 40 个已有语言映射。覆盖高层客户端、Future、重定向、连接池、HTTPS、TLS 恢复、代理、Cookie、解压和缓存。直接 Call 回调、传输移交、共享 Resolver、重试、SSE 和旧包迁移待完成 |
 | 2 | `xhttp-server` | `xhttp` | 建独立包，核对宿主服务端能力 |
@@ -110,7 +110,9 @@ Multipart 与文件表单增加 57 个原生入口。绑定覆盖整包解析、
 
 同一独立产物内的手写 C 对照中，重复构造、排空和释放客户端耗时为 C 的 1.03–1.16 倍。进程内第一次操作为 1.08–1.23 倍。重复读取已完成 Future 并保留、查询、释放独立结果为 62.15–77.31 倍，每次多两次分配。计时从引擎启动后开始，结果路径使用已完成的回环响应。 [xlang 工作负载](../lib/bindings/xhttp-client/bench/client_workload.xl) · [手写 C 对照](../lib/bindings/xhttp-client/bench/client_reference.c) · [冷热路径数据](../dev/release-materials/provenance/xrt-xhttp-client-core-candidate-20261206.json)
 
-第二个 `xhttp-client` 候选启用 HTTPS 和上游的 TLS 票据缓存。新增回环验收覆盖证书主机名错误、两条独立连接之间的票据复用、HTTP CONNECT、SOCKS5、Cookie 处理、压缩原文和按分区存储的缓存响应。新增练习演示关闭源站后命中已有缓存。下一批的重试和 SSE 依赖 `xhttp` 的 Retry-After 和 SSE 解析接口。 [HTTPS 合同](../lib/bindings/xhttp-client/test/https_contract.xl) · [策略合同](../lib/bindings/xhttp-client/test/client_policy_contract.xl) · [缓存练习](../lib/bindings/xhttp-client/examples/reuse_cached_response.xl) · [候选与成本回执](../dev/release-materials/provenance/xrt-xhttp-client-transport-policy-candidate-20261206.json)
+第二个 `xhttp-client` 候选启用 HTTPS 和上游的 TLS 票据缓存。新增回环验收覆盖证书主机名错误、两条独立连接之间的票据复用、HTTP CONNECT、SOCKS5、Cookie 处理、压缩原文和按分区存储的缓存响应。新增练习演示关闭源站后命中已有缓存。 [HTTPS 合同](../lib/bindings/xhttp-client/test/https_contract.xl) · [策略合同](../lib/bindings/xhttp-client/test/client_policy_contract.xl) · [缓存练习](../lib/bindings/xhttp-client/examples/reuse_cached_response.xl) · [候选与成本回执](../dev/release-materials/provenance/xrt-xhttp-client-transport-policy-candidate-20261206.json)
+
+`xhttp` 候选增加 Retry-After 与 SSE 的 29 个原生入口，覆盖等待时间解析、SSE 封包、HTTP 字段和增量解析。双平台编译核对了 `xhttp-client` 剩余模块的原生依赖，全部 87 个函数均可编译，重试、SSE 会话及直接 Call 回调的语言绑定还待接入。 [等待时间练习](../lib/bindings/xhttp/examples/read_retry_after.xl) · [分块 SSE 练习](../lib/bindings/xhttp/examples/read_sse_in_chunks.xl) · [候选与成本回执](../dev/release-materials/provenance/xrt-xhttp-sse-retry-candidate-20261206.json)
 
 `xcron` 的表达式与日历候选使用原生位图、UTC 毫秒、不带时区的民用时间和有界月搜索。两端从同一源码归档默认导入，运行合同、分配失败与独立 AOT 检查，以及三个离线教学示例。成本对照分别测量编译、匹配、下一次触发和游标生命周期。旧 `crontab` 的本地秒数、时区转换和文本描述属于后续迁移范围。 [源码与教学示例](../lib/bindings/xcron/README.md) · [表达式与日历验收回执](../dev/release-materials/provenance/xrt-xcron-calendar-candidate-20261204.json)
 

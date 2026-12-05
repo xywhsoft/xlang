@@ -1,0 +1,131 @@
+import xhttp
+
+extern "XhttpSseMeasurement" struct Measurement @header("sse_retry_reference.h")
+    c_double Seconds
+    uint64 Allocations
+    uint64 Reallocations
+    uint64 Checksum
+end
+
+extern "xmemdebugsnapshot" struct Heap @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heap() as Heap
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+extern "xhttpBenchRetryAfter" @header("sse_retry_reference.h") @no_raise @c_bytes_view(0) @c_output(2,1) func cRetry(bytes field, uint64 iterations) as Measurement
+extern "xhttpBenchSseRead" @header("sse_retry_reference.h") @no_raise @c_bytes_view(0) @c_output(2,1) func cRead(bytes wire, uint64 iterations) as Measurement
+extern "xhttpBenchSseSnapshot" @header("sse_retry_reference.h") @no_raise @c_bytes_view(0) @c_output(2,1) func cSnapshot(bytes wire, uint64 iterations) as Measurement
+
+func retryLoop(bytes field, int iterations) as uint64
+    uint64 total = 0
+    for i in range(iterations)
+        total += xhttp.RetryAfter.delay(xhttp.RetryAfter.parse(field), 0)
+    end
+    return total
+end
+
+func readLoop(xhttp.SseParser parser, bytes wire, int iterations) as uint64
+    uint64 total = 0
+    for i in range(iterations)
+        parser.reconnect()
+        auto read = parser.read(wire)
+        assert read.Status == xhttp.XHTTP_SSE_PARSE_ITEM
+        total += uint64(read.Consumed) + uint64(read.Kind)
+    end
+    return total
+end
+
+func snapshotLoop(bytes wire, int iterations) as uint64
+    uint64 total = 0
+    for i in range(iterations)
+        auto parser = xhttp.SseParser.open()
+        auto read = parser.read(wire)
+        assert read.Status == xhttp.XHTTP_SSE_PARSE_ITEM
+        auto type, data, id, comment, retry = parser.item()
+        parser.close()
+        if type == null or data == null or id == null then throw RuntimeError "missing SSE benchmark fields" end
+        total += uint64(type.length + data.length + id.length) + uint64(type[0]) + uint64(data[0]) + uint64(id[0])
+    end
+    return total
+end
+
+func report(string phase, Measurement reference, c_double elapsed, Heap before, Heap after, uint64 checksum)
+    assert before.Enabled and after.Enabled and reference.Checksum == checksum
+    println(phase, "C", reference.Seconds, reference.Allocations, reference.Reallocations, checksum)
+    println(phase, "xlang", elapsed, after.AllocCount - before.AllocCount, after.ReallocCount - before.ReallocCount, checksum)
+end
+
+func compare(bytes field, bytes wire)
+    auto measurement = cRetry(field, 10000)
+    auto before = heap()
+    c_double start = now()
+    uint64 checksum = retryLoop(field, 10000)
+    c_double elapsed = now() - start
+    auto after = heap()
+    report("retry-after", measurement, elapsed, before, after, checksum)
+
+    measurement = cRead(wire, 10000)
+    auto parser = xhttp.SseParser.open()
+    assert parser.read(wire).Status == xhttp.XHTTP_SSE_PARSE_ITEM
+    before = heap()
+    start = now()
+    checksum = readLoop(parser, wire, 10000)
+    elapsed = now() - start
+    after = heap()
+    parser.close()
+    report("sse-reconnect-read", measurement, elapsed, before, after, checksum)
+
+    measurement = cSnapshot(wire, 2000)
+    before = heap()
+    start = now()
+    checksum = snapshotLoop(wire, 2000)
+    elapsed = now() - start
+    after = heap()
+    report("sse-owned-lifetime", measurement, elapsed, before, after, checksum)
+end
+
+func main(...) as int
+    bytes field = b"31"
+    bytes wire = b"event: reading\nid: 19\ndata: 0123456789012345678901234567890123456789\n\n"
+    array args = os.args()
+    if args.length == 2 then
+        string mode = string(args[1])
+        if mode == "cold-c" then
+            auto reference = cSnapshot(wire, 1)
+            println("C", reference.Seconds, reference.Allocations, reference.Reallocations, reference.Checksum)
+        else
+            assert mode == "cold-xlang"
+            auto before = heap()
+            c_double start = now()
+            uint64 checksum = snapshotLoop(wire, 1)
+            c_double elapsed = now() - start
+            auto after = heap()
+            assert before.Enabled and after.Enabled
+            println("xlang", elapsed, after.AllocCount - before.AllocCount, after.ReallocCount - before.ReallocCount, checksum)
+        end
+    else
+        for sample in range(5)
+            compare(field, wire)
+        end
+    end
+    return 0
+end

@@ -409,9 +409,20 @@ xl run lib/bindings/xhttp/examples/write_multipart_request.xl
 
 候选回执记录 Windows 与 Linux 的原生 ABI、装包还原、独立 AOT 和配对 C 基准。基准覆盖整包解析与释放、Part 描述读取、表单正文构造，以及在复用缓冲区写入字段。 [Multipart 候选回执](../../../dev/release-materials/provenance/xrt-xhttp-multipart-candidate-20261206.json) · [xlang 工作负载](bench/multipart_workload.xl) · [手写 C 对照](bench/multipart_reference.c)
 
+## Retry-After 和 Server-Sent Events
+
+`RetryAfter` 解析相对秒数或绝对 HTTP 日期。`delay` 和 `read` 返回毫秒数，日期参数沿用 XRT 的 `xtime`。`read` 区分缺失与有效字段，重复或非法字段触发原生错误。`writeInto` 可查询精确长度，缓冲区不足时返回 `0` 和所需长度，并保留缓冲区内容。
+
+`Sse` 封包数据、注释和重连字段，并设置 EventSource 的请求与响应头。`SseParser.read` 每次至多产生一项，调用方按 `Consumed` 推进输入。`item()` 按需把当前借用字段复制到独立字节值，可在复制失败后重试。`read`、`reset`、`reconnect` 和 `trim` 会结束当前借用结果。`lastRead()` 保存最近一次读取的状态、进度和诊断，`raiseCause()` 抛出原生解析错误。调用方串行操作同一个解析器。
+
+```powershell
+xl run lib/bindings/xhttp/examples/read_retry_after.xl
+xl run lib/bindings/xhttp/examples/read_sse_in_chunks.xl
+```
+
 ## 本机候选与成本
 
-`tools/stage_xhttp_native.py` 使用匹配 SDK 生成静态归档与动态库。Windows 和 Linux 的候选均公开 576 个所选原生函数。动态库另外公开一个绑定入口，经匹配的 ABI 见证使用宿主 XRT 的分配器、错误槽、并发、HTTP、Base64、压缩、Unicode 和安全随机原语。静态归档直接使用宿主符号。动态调用经过宿主 XRT 函数指针分发，部分 SDK 内联辅助函数中的宿主调用使用本地转发函数。
+`tools/stage_xhttp_native.py` 使用匹配 SDK 生成静态归档与动态库。Windows 和 Linux 的候选均公开 605 个所选原生函数。动态库另外公开一个绑定入口，经匹配的 ABI 见证使用宿主 XRT 的分配器、错误槽、并发、HTTP、Base64、压缩、Unicode 和安全随机原语。静态归档直接使用宿主符号。动态调用经过宿主 XRT 函数指针分发，部分 SDK 内联辅助函数中的宿主调用使用本地转发函数。
 
 Windows 静态归档通过包内的格式化入口使用最终编译器的 C99 `vsnprintf`。独立 AOT 已验证默认端口和大于 32 位的 `Content-Length`。
 

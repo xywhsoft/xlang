@@ -1,0 +1,162 @@
+import xhttp
+
+func filled(bytes contents) as Buffer
+    auto buffer = Buffer()
+    assert buffer.append(contents)
+    return buffer
+end
+
+func checkRetryAfter()
+    auto delay = xhttp.RetryAfter.parse(b"\t007 \t")
+    assert delay.Kind == xhttp.XHTTP_RETRY_AFTER_DELAY and delay.Seconds == uint64(7)
+    assert xhttp.RetryAfter.delay(delay, 0) == uint64(7000)
+    assert xhttp.RetryAfter.build(delay) == b"7"
+
+    auto date = xhttp.RetryAfter.parse(b"Thu, 01 Jan 1970 00:00:01 GMT")
+    int64 epoch = 62135596800000
+    assert date.Kind == xhttp.XHTTP_RETRY_AFTER_DATE and date.Date == epoch + 1000
+    assert xhttp.RetryAfter.delay(date, epoch) == uint64(1000)
+    assert xhttp.RetryAfter.delay(date, epoch + 1200) == uint64(0)
+    auto fits, count = xhttp.RetryAfter.writeInto(date)
+    assert fits == 1 and count == c_size(29)
+    auto short = filled(b"unchanged")
+    auto written, needed = xhttp.RetryAfter.writeInto(date, short)
+    assert written == 0 and needed == count and short.toBytes() == b"unchanged"
+
+    auto headers = xhttp.HttpHeaders.open()
+    try
+        auto missing, zero = xhttp.RetryAfter.read(headers, epoch)
+        assert missing == xhttp.XHTTP_NEXT_END and zero == uint64(0)
+        assert headers.add(b"Retry-After", xhttp.RetryAfter.build(date))
+        auto found, wait = xhttp.RetryAfter.read(headers, epoch)
+        assert found == xhttp.XHTTP_NEXT_ITEM and wait == uint64(1000)
+        assert headers.add(b"retry-after", b"8")
+        bool duplicate = false
+        try
+            auto ignored, span = xhttp.RetryAfter.read(headers, epoch)
+        catch failure
+            duplicate = failure.message.length > 0
+        end
+        assert duplicate and headers.countName("Retry-After") == c_size(2)
+    finally
+        headers.close()
+    end
+
+    for bad in [b"7, 8", b"-1", b"18446744073709551616", b"7\x00"]
+        bool rejected = false
+        try
+            xhttp.RetryAfter.parse(bad)
+        catch Error
+            rejected = true
+        end
+        assert rejected
+    end
+    bool overflow = false
+    try
+        xhttp.RetryAfter.delay(xhttp.RetryAfter.parse(b"18446744073709551615"), epoch)
+    catch Error
+        overflow = true
+    end
+    assert overflow
+end
+
+func checkSseFields()
+    c_uint flags = xhttp.XHTTP_SSE_EVENT_DATA | xhttp.XHTTP_SSE_EVENT_TYPE | xhttp.XHTTP_SSE_EVENT_ID | xhttp.XHTTP_SSE_EVENT_RETRY
+    bytes expected = b"id: 7\nevent: status\nretry: 40\ndata: a\ndata: b\n\n"
+    assert xhttp.Sse.eventValid(flags, b"status", b"a\nb", b"7", uint64(40))
+    assert not xhttp.Sse.eventValid(flags, b"status", b"a\rb", b"7", uint64(40))
+    assert xhttp.Sse.buildEvent(flags, b"status", b"a\nb", b"7", uint64(40)) == expected
+    assert xhttp.Sse.eventSize(flags, b"status", b"a\nb", b"7", uint64(40)) == c_size(expected.length)
+    auto event = Buffer()
+    assert event.resize(expected.length)
+    auto written, length = xhttp.Sse.eventInto(flags, b"status", b"a\nb", b"7", uint64(40), event)
+    assert written == 1 and length == c_size(expected.length) and event.toBytes() == expected
+    assert xhttp.Sse.buildEvent(xhttp.XHTTP_SSE_EVENT_DATA, b"", b"") == b"data:\n\n"
+    assert xhttp.Sse.buildComment(b"first\nsecond") == b": first\n: second\n"
+    auto query, measured = xhttp.Sse.commentInto(b"first\nsecond")
+    assert query == 1 and measured == xhttp.Sse.commentSize(b"first\nsecond")
+    auto short = filled(b"safe")
+    auto fits, needed = xhttp.Sse.commentInto(b"first\nsecond", short)
+    assert fits == 0 and needed == measured and short.toBytes() == b"safe"
+    assert not xhttp.Sse.lastEventIdValid(b"unsafe\x00")
+    assert xhttp.Sse.contentTypeValid(b"TEXT/EVENT-STREAM; charset=utf-8")
+    assert not xhttp.Sse.contentTypeValid(b"text/event-stream; bad")
+
+    auto headers = xhttp.HttpHeaders.parse(b"Accept: text/plain\r\nAccept: */*\r\nLast-Event-ID: old\r\n\r\n")
+    try
+        xhttp.Sse.requestHeaders(headers, b"new")
+        assert headers.countName("Accept") == c_size(1)
+        assert (headers.firstValue("Accept") ?? b"") == b"text/event-stream"
+        assert (headers.firstValue("Last-Event-ID") ?? b"") == b"new"
+        xhttp.Sse.requestHeaders(headers)
+        assert not headers.has("Last-Event-ID")
+        assert xhttp.Sse.responseCheck(c_ushort(200), headers) == xhttp.XHTTP_SSE_RESPONSE_REJECT
+        xhttp.Sse.responseHeaders(headers)
+        assert xhttp.Sse.responseCheck(c_ushort(200), headers) == xhttp.XHTTP_SSE_RESPONSE_OPEN
+        assert headers.add(b"Content-Type", b"text/event-stream")
+        assert xhttp.Sse.responseCheck(c_ushort(200), headers) == xhttp.XHTTP_SSE_RESPONSE_REJECT
+        assert xhttp.Sse.responseCheck(c_ushort(204)) == xhttp.XHTTP_SSE_RESPONSE_STOP
+    finally
+        headers.close()
+    end
+end
+
+func checkParser()
+    auto config = xhttp.SseParser.defaults()
+    assert config.Retry == xhttp.XHTTP_SSE_RETRY_DEFAULT and config.Utf8Policy == xhttp.XUTF_REPLACE
+    config.EmitComments = true
+    config.EmitRetry = true
+    assert xhttp.SseParser.configValid(config)
+    auto parser = xhttp.SseParser.open(config)
+    auto bom = parser.read(b"\xef\xbb")
+    assert bom.Status == xhttp.XHTTP_SSE_PARSE_MORE and bom.Consumed == c_size(2)
+    auto comment = parser.read(b"\xbf: heartbeat\r\n")
+    assert comment.Status == xhttp.XHTTP_SSE_PARSE_ITEM and comment.Kind == xhttp.XHTTP_SSE_ITEM_COMMENT
+    auto type, data, id, note, millis = parser.item()
+    assert type == null and data == null and id == null and (note ?? b"") == b"heartbeat"
+
+    auto tick = parser.read(b"retry: 55\n")
+    assert tick.Kind == xhttp.XHTTP_SSE_ITEM_RETRY and parser.retry == uint64(55)
+    auto noType, noData, noId, noComment, interval = parser.item()
+    assert noType == null and noData == null and noId == null and noComment == null and interval == uint64(55)
+
+    auto first = parser.read(b"id: 5\rdata: fir")
+    assert first.Status == xhttp.XHTTP_SSE_PARSE_MORE
+    bytes tail = b"st\r\ndata: second\r\n\r\ndata: next\n\n"
+    auto result = parser.read(tail)
+    assert result.Status == xhttp.XHTTP_SSE_PARSE_ITEM and result.Kind == xhttp.XHTTP_SSE_ITEM_EVENT
+    bytes remaining = b"\ndata: next\n\n"
+    assert result.Consumed == c_size(tail.length - remaining.length) and parser.lastRead().Consumed == result.Consumed
+    auto eventType, payload, last, absent, retry = parser.item()
+    assert (eventType ?? b"") == b"message" and (payload ?? b"") == b"first\nsecond"
+    assert (last ?? b"") == b"5" and absent == null and retry == uint64(55)
+    assert parser.read(remaining).Kind == xhttp.XHTTP_SSE_ITEM_EVENT
+    parser.trim()
+    assert (parser.lastEventId() ?? b"") == b"5"
+    parser.reconnect()
+    assert parser.retry == uint64(55) and (parser.lastEventId() ?? b"") == b"5"
+    assert parser.read(b"data: unfinished", true).Status == xhttp.XHTTP_SSE_PARSE_DONE
+    parser.reset()
+    assert parser.retry == xhttp.XHTTP_SSE_RETRY_DEFAULT and (parser.lastEventId() ?? b"") == b""
+    parser.close()
+    assert (payload ?? b"") == b"first\nsecond"
+
+    config.Utf8Policy = xhttp.XUTF_STRICT
+    auto strict = xhttp.SseParser.open(config)
+    auto invalid = strict.read(b"data: \xff\n\n")
+    assert invalid.Status == xhttp.XHTTP_SSE_PARSE_ERROR
+    assert invalid.Error.Code == xhttp.XHTTP_SSE_ERROR_UTF8 and invalid.Error.Line == c_size(1)
+    bool rethrown = false
+    try
+        strict.raiseCause()
+    catch failure
+        rethrown = failure.code == xhttp.XHTTP_SSE_ERROR_UTF8
+    end
+    assert rethrown
+    strict.close()
+end
+
+checkRetryAfter()
+checkSseFields()
+checkParser()
+println("xhttp Retry-After and SSE wire, parser and HTTP contracts passed")

@@ -148,6 +148,10 @@ def check(xl, out, timeout):
         "multipart-form-example": (examples / "parse_multipart_form.xl", [], "2\ntea\ncoffee"),
         "multipart-stream-example": (examples / "read_multipart_stream.xl", [], "drink\ntea"),
         "multipart-request-example": (examples / "write_multipart_request.xl", [], "/readings\nmultipart/form-data true"),
+        "sse-retry": (test / "sse_retry_contract.xl", [], "xhttp Retry-After and SSE wire, parser and HTTP contracts passed"),
+        "sse-retry-oom": (test / "sse_retry_failures.xl", [], "xhttp SSE parser, publication and Retry-After allocation rollback passed"),
+        "read-retry-after": (examples / "read_retry_after.xl", [], "3000 ms"),
+        "read-sse-in-chunks": (examples / "read_sse_in_chunks.xl", [], "reading temperature 7"),
         "host-contract": (test / "native_binding_contract.xl", [test / "native_binding_peer.c"],
                           "xhttp ABI refusal and intact resident allocator passed"),
     }

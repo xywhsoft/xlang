@@ -1,0 +1,16 @@
+// xl run lib/bindings/xhttp/examples/read_sse_in_chunks.xl
+// 需要 xhttp。按网络可能产生的边界拆分一个 SSE 事件，预期输出 reading temperature 7。
+import xhttp
+
+auto parser = xhttp.SseParser.open()
+try
+    // 第一段在 data 字段中间结束。输入耗尽时，解析器保留这段未完成的内容。
+    auto partial = parser.read(b"id: 7\nevent: reading\ndata: temper")
+    assert partial.Status == xhttp.XHTTP_SSE_PARSE_MORE
+    auto completed = parser.read(b"ature\n\n")
+    assert completed.Status == xhttp.XHTTP_SSE_PARSE_ITEM and completed.Kind == xhttp.XHTTP_SSE_ITEM_EVENT
+    auto event, payload, id, comment, retry = parser.item()
+    println(encoding.decodeUtf8(event ?? b""), encoding.decodeUtf8(payload ?? b""), encoding.decodeUtf8(id ?? b""))
+finally
+    parser.close()
+end

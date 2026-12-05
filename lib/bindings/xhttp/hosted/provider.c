@@ -224,6 +224,8 @@ int xl6XhttpNativeBindV1(const XhttpNativeContract* contract, XhttpNativeResolve
         contract->dispositionFlagsSize != expected.dispositionFlagsSize ||
         contract->formPartFlagsSize != expected.formPartFlagsSize ||
         contract->formErrorCodeSize != expected.formErrorCodeSize ||
+        contract->sseRetryLayoutBytes != expected.sseRetryLayoutBytes || !contract->sseRetryLayout ||
+        memcmp(contract->sseRetryLayout, expected.sseRetryLayout, expected.sseRetryLayoutBytes) ||
         !contract->xrtSha256 || !contract->xhttpSha256 ||
         strcmp(contract->xrtSha256, expected.xrtSha256) || strcmp(contract->xhttpSha256, expected.xhttpSha256))
         return XHTTP_HOST_CONTRACT;

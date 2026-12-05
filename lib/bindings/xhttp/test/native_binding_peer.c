@@ -143,6 +143,13 @@ bool xhttpTestRejectBadHost(void)
     if (xl6XhttpNativeBindV1(&bad, missingMalloc, &missing) != XHTTP_HOST_CONTRACT || resolved || missing)
         return false;
     bad = good;
+    size_t signalLayout[sizeof(xhttpSseRetryLayout) / sizeof(*xhttpSseRetryLayout)];
+    memcpy(signalLayout, good.sseRetryLayout, sizeof(signalLayout));
+    ++signalLayout[0];
+    bad.sseRetryLayout = signalLayout;
+    if (xl6XhttpNativeBindV1(&bad, missingMalloc, &missing) != XHTTP_HOST_CONTRACT || resolved || missing)
+        return false;
+    bad = good;
     bad.xhttpSha256 = "invalid";
     if (xl6XhttpNativeBindV1(&bad, missingMalloc, &missing) != XHTTP_HOST_CONTRACT || resolved || missing)
         return false;

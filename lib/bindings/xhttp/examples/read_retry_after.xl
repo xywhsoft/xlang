@@ -1,0 +1,13 @@
+// xl run lib/bindings/xhttp/examples/read_retry_after.xl
+// 需要 xhttp。演示 HTTP 503 响应字段中的相对等待时间，预期输出 3000 ms。
+import xhttp
+
+auto headers = xhttp.HttpHeaders.parse(b"Retry-After: 3\r\n\r\n")
+try
+    // 给 read 传入 XRT 时间戳。相对秒数与当前时间无关，绝对 HTTP 日期需要当前时间。
+    auto found, delayMillis = xhttp.RetryAfter.read(headers, 0)
+    assert found == xhttp.XHTTP_NEXT_ITEM
+    println(delayMillis, "ms")
+finally
+    headers.close()
+end
