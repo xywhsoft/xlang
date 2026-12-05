@@ -73,11 +73,12 @@ static int xlsEntityVersionHeader(xstrbuf* key,const xls_entity_view* view,const
 static int xlsEntityVersionGroupKey(xstrbuf* key,const XL6_IndexFact* f)
 {
  const XL6_AstNode* n=f->node;const XL6_AstNode* name=xlsEntityCallable(n) && n->childCount ? n->children[0] : NULL;
+ xrtStrBufClear(key);
  return name && name->kind==XL6_AST_NAME && name->text && *name->text && xlsEntityNumber(key,f->parent) && xlsEntityVersionText(key,name->text);
 }
 static void xlsEntityVersionsBuild(xls_entity_view* view,const XL6_IndexBuild* b)
 {
- xarray pending={0},versions={0};xmap slots={0},groups={0};size_t used=0;
+ xarray pending={0},versions={0};xmap slots={0},groups={0};xstrbuf groupKey={0};size_t used=0;
  size_t budget=xlsActiveEntityVersions ? xlsActiveEntityVersions->bytes : 8u*1024u*1024u;
  size_t count=view->symbols.Count+view->types.Count;view->versionDeclined=count;
  if(!budget || !count || count>budget/sizeof(xls_entity_version_pending) ||
@@ -99,24 +100,31 @@ static void xlsEntityVersionsBuild(xls_entity_view* view,const XL6_IndexBuild* b
   if(!(i%64) && xlsFrontendCancelPoll())goto done;
   const XL6_IndexFact* f=xlsIndexFactAt(b,i);const XL6_AstNode* n=f->node;const XL6_AstNode* name=xlsEntityCallable(n) && n->childCount ? n->children[0] : NULL;
   if(!name || !name->semanticSymbolId || !xlsEntityViewSymbol(view,name->semanticSymbolId))continue;
-  xstrbuf key={0};if(!xlsEntityVersionGroupKey(&key,f)){xrtStrBufFree(&key);goto done;}
-  xbytesview bytes={(const unsigned char*)key.Data,key.Size};uint32_t* old=xrtMapGet(&groups,bytes);int okay=1;
+  if(!xlsEntityVersionGroupKey(&groupKey,f))goto done;
+  xbytesview bytes={(const unsigned char*)groupKey.Data,groupKey.Size};uint32_t* old=xrtMapGet(&groups,bytes);int okay=1;
   if(old){if(*old!=name->semanticSymbolId)*old=0;}
-  else if(key.Size<=budget-used){okay=xrtMapSet(&groups,bytes,&name->semanticSymbolId);used+=key.Size;}else okay=0;
-  xrtStrBufFree(&key);if(!okay)goto done;
+  else if(groupKey.Size<=budget-used){okay=xrtMapSet(&groups,bytes,&name->semanticSymbolId);used+=groupKey.Size;}else okay=0;
+  if(!okay)goto done;
  }
  for(size_t i=0;i<b->count;++i){
   if(!(i%64) && xlsFrontendCancelPoll())goto done;
   const XL6_IndexFact* f=xlsIndexFactAt(b,i);const XL6_AstNode* n=f->node;
-  const XL6_AstNode* parent=f->parent && f->parent<=b->count ? xlsIndexFactAt(b,f->parent-1)->node : NULL;
-  int groupName=n->kind==XL6_AST_NAME && parent && xlsEntityCallable(parent) && parent->childCount && parent->children[0]==n;
+  const int callable=xlsEntityCallable(n);
+  uint32_t symbol=n->semanticDeclaredSymbolId;
+  if(!symbol && !f->declaredType && !callable)continue;
+  if(symbol && n->kind==XL6_AST_NAME && f->parent && f->parent<=b->count){
+   const XL6_AstNode* parent=xlsIndexFactAt(b,f->parent-1)->node;
+   if(xlsEntityCallable(parent) && parent->childCount && parent->children[0]==n)symbol=0;
+  }
+  const xls_entity_version_pending* encodedSymbol=NULL;
+  size_t encodedOffset=0,encodedSize=0;
   /* Later overload NAMEs may reference the existing group without declaring
    * it again. Observe every callable's actual bound NAME, not just the one
    * declaration occurrence. Each overload contributes exactly one header. */
-  for(unsigned item=0;item<3;++item){unsigned type=item==1;const XL6_AstNode* header=n;uint32_t native=0;
-   if(item==2){if(!xlsEntityCallable(n))continue;xstrbuf group={0};if(!xlsEntityVersionGroupKey(&group,f)){xrtStrBufFree(&group);continue;}
-    const uint32_t* bound=xrtMapConstGet(&groups,(xbytesview){(const unsigned char*)group.Data,group.Size});native=bound ? *bound : 0;xrtStrBufFree(&group);}
-   else{if(!type && groupName)continue;native=type ? f->declaredType : n->semanticDeclaredSymbolId;}
+  for(unsigned item=0;item<3;++item){unsigned type=item==1;uint32_t native=0;
+   if(item==2){if(!callable || !xlsEntityVersionGroupKey(&groupKey,f))continue;
+    const uint32_t* bound=xrtMapConstGet(&groups,(xbytesview){(const unsigned char*)groupKey.Data,groupKey.Size});native=bound ? *bound : 0;}
+   else native=type ? f->declaredType : symbol;
    uint32_t key[]={native,type};
    const size_t* at=native ? xrtMapConstGet(&slots,(xbytesview){(const unsigned char*)key,sizeof(key)}) : NULL;if(!at)continue;
    xls_entity_version_pending* p=xrtArrayGet(&pending,*at);if(p->failed)continue;
@@ -125,7 +133,17 @@ static void xlsEntityVersionsBuild(xls_entity_view* view,const XL6_IndexBuild* b
    size_t before=p->key.Capacity;
    if(!p->module){const xls_entity_version* v=xrtArrayConstGet(&versions,*at);uint64_t identity=type ? xlsEntityViewType(view,v->native) : xlsEntityViewSymbol(view,v->native);p->module=module;
     if(!xlsEntityNumber(&p->key,UINT64_C(0x786c736661637401)) || !xlsEntityNumber(&p->key,type) || !xlsEntityNumber(&p->key,identity))p->failed=1;}
-   if(!p->failed && !xlsEntityVersionHeader(&p->key,view,header,0))p->failed=1;
+   if(!p->failed){
+    size_t start=p->key.Size;
+    /* Both keys append the same checked declaration header. Keep the
+     * original encoder for a missing source or an append that cannot fit. */
+    int copied=item==2 && encodedSymbol && encodedSymbol!=p &&
+        !xlsFrontendCancelPoll() && xlsEntityBytes(&p->key,encodedSymbol->key.Data+encodedOffset,encodedSize);
+    if(!copied && !xlsEntityVersionHeader(&p->key,view,n,0))p->failed=1;
+    if(!p->failed && !item && callable){
+     encodedSymbol=p;encodedOffset=start;encodedSize=p->key.Size-start;
+    }
+   }
    size_t added=p->key.Capacity-before;if(added>budget-used)goto done;used+=added;
   }
  }
@@ -139,5 +157,6 @@ static void xlsEntityVersionsBuild(xls_entity_view* view,const XL6_IndexBuild* b
 done:
  if(!view->versions.Count){view->versionDeclined=count;view->versionSymbols=view->versionTypes=0;}
  for(size_t i=0;i<pending.Count;++i)xrtStrBufFree(&((xls_entity_version_pending*)xrtArrayGet(&pending,i))->key);
+ xrtStrBufFree(&groupKey);
  xrtArrayUnit(&pending);xrtArrayUnit(&versions);xrtMapUnit(&slots);xrtMapUnit(&groups);
 }

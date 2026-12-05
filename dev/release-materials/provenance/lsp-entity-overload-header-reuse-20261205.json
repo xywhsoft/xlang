@@ -1,0 +1,184 @@
+{
+  "schema": 1,
+  "status": "development-verified",
+  "releaseStatus": "performance-pending",
+  "candidateVersion": "0.137",
+  "source": {
+    "path": "ide/src/analysis/frontend_entity_versions.inc",
+    "size": 11092,
+    "sha256": "85299df778e5e8cfb918c47e34ba39195263fc1bfa6a49b57c5b1413ee6a2cdf"
+  },
+  "replacedArchiveMember": "xl6_sem_index.o",
+  "builds": {
+    "windows": {
+      "build": {
+        "path": "E:/xlang-lsp-0448-entity-headers/windows/build-result.json",
+        "size": 81738,
+        "sha256": "3eeea8fc4c180fc94e8f72802bf10656c1e40d8bfdc839d7eac45a4477f91272"
+      },
+      "oldMemberSha256": "6e8749257940d36e742bc5871ec8d82b4b5fbbbef86b84c3aece1aa383d73bc9",
+      "oldServerSha256": "e5f3d3a651f1bfe8705abddc1c884b462b2bf7e7a252b4bb00845a8c55588baa",
+      "newServerSha256": "5049600bfd5222d3932a04b12aedd1c68c3661d988186795f3394c8276c50b16",
+      "tests": {
+        "analysis_entity_versions_test": "analysis_entity_versions_test passed: 364 checks;typed interface identities/versions,overload and member changes,body/coordinate/globalmoves,actual IR declaration dependencies,disabled fallback,complete fresh parity and four readers after owners close",
+        "analysis_entity_binding_test": "analysis_entity_binding_test passed: 15449 checks;current compiler references,overloads,type/generic/parameter IDs,global allocation/source ordinal shifts,equal contexts,configuration isolation,unmapped shadowed locals,fresh parity and four readers after all original owners close",
+        "analysis_entity_package_key_test": "analysis_entity_package_key_test passed: 68 checks; receiver/package metadata across all header forests and original body exclusion",
+        "analysis_entity_store_test": "analysis_entity_store_test passed: 40 checks;exact context collision separation,binary keys,domain/module isolation,limits and four concurrent interning readers",
+        "analysis_ir_entity_test": "analysis_ir_entity_test passed: 143 checks;actual named IDs shift across function insertion/removal,local moves and imported header/body changes;current dependency rebind,complete fresh parity,foreign store/configuration and zero-budget fallback,four readers after all original owners close"
+      }
+    },
+    "linuxX64": {
+      "build": {
+        "path": "E:/xlang-lsp-0448-entity-headers/linux/build-result.json",
+        "size": 68377,
+        "sha256": "d82dcfea66aee4bb01c1736c216d0b3b9ecaed249b3a12ab4f8b2177a53cefae"
+      },
+      "oldMemberSha256": "4e273aa8d4ab11934f5ee883b790744428934cf81309abeb71bb7b207298a63d",
+      "oldServerSha256": "fc5fff7926469ffc085dfd93712f25b40aae851fbd7bdfa43b5d213fa5f93b53",
+      "newServerSha256": "4d82a891520a09fcdce8b8df777855a2a8b94aab02975c3d2704b42db501dd21",
+      "tests": {
+        "analysis_entity_versions_test": "analysis_entity_versions_test passed: 364 checks;typed interface identities/versions,overload and member changes,body/coordinate/globalmoves,actual IR declaration dependencies,disabled fallback,complete fresh parity and four readers after owners close",
+        "analysis_entity_binding_test": "analysis_entity_binding_test passed: 15449 checks;current compiler references,overloads,type/generic/parameter IDs,global allocation/source ordinal shifts,equal contexts,configuration isolation,unmapped shadowed locals,fresh parity and four readers after all original owners close",
+        "analysis_entity_package_key_test": "analysis_entity_package_key_test passed: 68 checks; receiver/package metadata across all header forests and original body exclusion",
+        "analysis_entity_store_test": "analysis_entity_store_test passed: 40 checks;exact context collision separation,binary keys,domain/module isolation,limits and four concurrent interning readers",
+        "analysis_ir_entity_test": "analysis_ir_entity_test passed: 143 checks;actual named IDs shift across function insertion/removal,local moves and imported header/body changes;current dependency rebind,complete fresh parity,foreign store/configuration and zero-budget fallback,four readers after all original owners close"
+      }
+    }
+  },
+  "uninstrumented": {
+    "proof": {
+      "path": "E:/xlang-lsp-0448-entity-headers/wire/summary.json",
+      "size": 6421,
+      "sha256": "b0e6d24b5140370f06b7cb51a40a8d2171d586571409b28f496477e8be304a4e"
+    },
+    "requests": 432,
+    "processes": 48,
+    "workCounterMatches": 216,
+    "gates": 16,
+    "passed": 16,
+    "hot": {
+      "512-imported-trailing-comment/hot": {
+        "wireMs": {
+          "baselineP50": 79.8712,
+          "candidateP50": 76.529,
+          "baselineP95": 92.7318,
+          "candidateP95": 84.4926,
+          "pairedMedianRatio": 0.9717319386775468,
+          "pairsFaster": 12,
+          "pairsMeasured": 12
+        }
+      },
+      "512-single-trailing-comment/hot": {
+        "wireMs": {
+          "baselineP50": 47.1696,
+          "candidateP50": 44.884550000000004,
+          "baselineP95": 59.0917,
+          "candidateP95": 54.9406,
+          "pairedMedianRatio": 0.9565949552217529,
+          "pairsFaster": 11,
+          "pairsMeasured": 12
+        }
+      }
+    }
+  },
+  "phaseProbe": {
+    "proof": {
+      "path": "E:/xlang-lsp-0448-entity-headers/profile-wire/summary.json",
+      "size": 11277,
+      "sha256": "7121802e6b77ab7a5dfc8f6aec48371adfad0e2aaf5b178de7352bdad859b832"
+    },
+    "requests": 432,
+    "processes": 48,
+    "workCounterMatches": 216,
+    "gates": 16,
+    "passed": 16,
+    "hot": {
+      "512-imported-trailing-comment/hot": {
+        "wireMs": {
+          "baselineP50": 78.0265,
+          "candidateP50": 76.18074999999999,
+          "baselineP95": 84.5206,
+          "candidateP95": 84.2734,
+          "pairedMedianRatio": 0.9792181796718298,
+          "pairsFaster": 12,
+          "pairsMeasured": 12
+        },
+        "entityMs": {
+          "baselineP50": 8.02085,
+          "candidateP50": 6.25915,
+          "baselineP95": 9.3016,
+          "candidateP95": 7.5409,
+          "pairedMedianRatio": 0.7763954749464508,
+          "pairsFaster": 12,
+          "pairsMeasured": 12
+        },
+        "entityCycles": {
+          "baselineP50": 28016520.0,
+          "candidateP50": 21837655.0,
+          "baselineP95": 32419380,
+          "candidateP95": 26345270,
+          "pairedMedianRatio": 0.7747017393623776,
+          "pairsFaster": 12,
+          "pairsMeasured": 12
+        },
+        "copiedHeaders": {
+          "baselineP50": 0.0,
+          "candidateP50": 515.0,
+          "baselineP95": 0,
+          "candidateP95": 515,
+          "pairedMedianRatio": null,
+          "pairsFaster": 0,
+          "pairsMeasured": 0
+        }
+      },
+      "512-single-trailing-comment/hot": {
+        "wireMs": {
+          "baselineP50": 46.6184,
+          "candidateP50": 45.0758,
+          "baselineP95": 52.207,
+          "candidateP95": 47.5596,
+          "pairedMedianRatio": 0.9651912015037645,
+          "pairsFaster": 12,
+          "pairsMeasured": 12
+        },
+        "entityMs": {
+          "baselineP50": 7.41925,
+          "candidateP50": 6.19225,
+          "baselineP95": 8.4694,
+          "candidateP95": 6.9461,
+          "pairedMedianRatio": 0.8276544349363371,
+          "pairsFaster": 12,
+          "pairsMeasured": 12
+        },
+        "entityCycles": {
+          "baselineP50": 25914927.5,
+          "candidateP50": 21624907.5,
+          "baselineP95": 29590365,
+          "candidateP95": 24269630,
+          "pairedMedianRatio": 0.8272360121778025,
+          "pairsFaster": 12,
+          "pairsMeasured": 12
+        },
+        "copiedHeaders": {
+          "baselineP50": 0.0,
+          "candidateP50": 515.0,
+          "baselineP95": 0,
+          "candidateP95": 515,
+          "pairedMedianRatio": null,
+          "pairsFaster": 0,
+          "pairsMeasured": 0
+        }
+      }
+    }
+  },
+  "phaseProbeBuild": {
+    "path": "E:/xlang-lsp-0448-entity-headers/profile-build-r2/result.json",
+    "size": 17552,
+    "sha256": "ecdf27134d1e65183e26288578caf44e72d0546d27c0b16687201a499cec44a5"
+  },
+  "phaseProbeCsv": {
+    "path": "E:/xlang-lsp-0448-entity-headers/profile-wire/phases.csv",
+    "size": 11880,
+    "sha256": "27fa1993b5760f83629d2360c0254d20df0804ca7efe100dce14e89395f02b36"
+  }
+}
