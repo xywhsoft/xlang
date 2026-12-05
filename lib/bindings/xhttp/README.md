@@ -295,9 +295,25 @@ xl run lib/bindings/xhttp/examples/encode_extended_filename.xl
 
 第一个示例按线路顺序打印 `Digest images, archive` 和 `Basic images`。第二个示例输出 `UTF-8'en'caf%C3%A9.txt` 并验证解码结果。 [认证字段候选回执](../../../dev/release-materials/provenance/xrt-xhttp-auth-fields-candidate-20261205.json)
 
+## Digest 线路数据
+
+`DigestChallenge`、`DigestCredentials` 和 `DigestInfo` 分别读写 challenge、完整的 Digest `Authorization` 以及 `Authentication-Info` 参数值。`readInto()` 可先用 `null` 查询所需字节数和元数据，再传入已调整长度的 Buffer。`DigestInfo.readInto()` 需要当前请求的算法作为上下文。返回记录中的 nonce count 是 `c_uint`，规范写出时使用八位小写十六进制。
+
+解码字段用偏移、长度和 `Present` 表示，使用期间由调用方保留同一个解码 Buffer 及其原内容。`Present` 区分缺失字段和长度为零的字段。`DigestText.read()` 按需取得独立字节。未知算法的 `UnknownAlgorithmName` 对应原线路字节，用 `DigestText.readWire()` 读取。已知算法名可用 `DigestFields.algorithmName()` 查询。
+
+`writeInto()` 接收独立字段，`writeFrom()` 直接借用解析记录和对应的缓冲区。两者在省略输出时查询长度，传入 Buffer 时写入其当前长度范围。缓冲区太短时，上游保留原有字节，调用方可通过查询模式取得准确容量。摘要计算及验证由后续策略模块提供。
+
+```powershell
+xl run lib/bindings/xhttp/examples/read_digest_challenge.xl
+xl run lib/bindings/xhttp/examples/read_digest_extended_username.xl
+xl run lib/bindings/xhttp/examples/write_digest_authentication_info.xl
+```
+
+三个示例分别打印 `SHA-256 catalog`、`extended username, nonce count 10` 和 `nextnonce="server-next"`。 [Digest 线路候选回执](../../../dev/release-materials/provenance/xrt-xhttp-digest-wire-candidate-20261205.json)
+
 ## 本机候选与成本
 
-`tools/stage_xhttp_native.py` 使用匹配 SDK 生成静态归档与动态库。Windows 和 Linux 的候选均公开 377 个所选原生函数。动态库另外公开一个绑定入口，经匹配的 ABI 见证使用宿主 XRT 的分配器、错误槽、并发、HTTP 和压缩原语。静态归档直接使用宿主符号。动态调用经过宿主 XRT 函数指针分发，SDK 内联辅助函数中的五个可执行宿主调用使用本地转发函数。
+`tools/stage_xhttp_native.py` 使用匹配 SDK 生成静态归档与动态库。Windows 和 Linux 的候选均公开 383 个所选原生函数。动态库另外公开一个绑定入口，经匹配的 ABI 见证使用宿主 XRT 的分配器、错误槽、并发、HTTP 和压缩原语。静态归档直接使用宿主符号。动态调用经过宿主 XRT 函数指针分发，SDK 内联辅助函数中的七个可执行宿主调用使用本地转发函数。
 
 Windows 静态归档通过包内的格式化入口使用最终编译器的 C99 `vsnprintf`。独立 AOT 已验证默认端口和大于 32 位的 `Content-Length`。
 

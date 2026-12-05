@@ -1,0 +1,82 @@
+export const c_uint XHTTP_DIGEST_CHALLENGE_HAS_DOMAIN = 1
+export const c_uint XHTTP_DIGEST_CHALLENGE_HAS_OPAQUE = 2
+export const c_uint XHTTP_DIGEST_CHALLENGE_HAS_STALE = 4
+export const c_uint XHTTP_DIGEST_CHALLENGE_STALE = 8
+export const c_uint XHTTP_DIGEST_CHALLENGE_UTF8 = 16
+export const c_uint XHTTP_DIGEST_CHALLENGE_HAS_USERHASH = 32
+export const c_uint XHTTP_DIGEST_CHALLENGE_USERHASH = 64
+export const c_uint XHTTP_DIGEST_CHALLENGE_QOP_AUTH = 128
+export const c_uint XHTTP_DIGEST_CHALLENGE_QOP_AUTH_INT = 256
+export const c_uint XHTTP_DIGEST_CHALLENGE_ALGORITHM_EXPLICIT = 512
+export const c_uint XHTTP_DIGEST_AUTH_USERNAME_EXTENDED = 1
+export const c_uint XHTTP_DIGEST_AUTH_HAS_OPAQUE = 2
+export const c_uint XHTTP_DIGEST_AUTH_HAS_USERHASH = 4
+export const c_uint XHTTP_DIGEST_AUTH_USERHASH = 8
+export const c_uint XHTTP_DIGEST_AUTH_ALGORITHM_EXPLICIT = 16
+export const c_uint XHTTP_DIGEST_INFO_HAS_NEXT_NONCE = 1
+export const c_uint XHTTP_DIGEST_INFO_HAS_RESPONSE = 2
+
+export extern "XL6XhttpDigestSlice" struct DigestSlice @header("xlang_xhttp_digest.h")
+    c_size Offset
+    c_size Length
+    bool Present
+end
+
+export extern "XL6XhttpDigestChallenge" struct DigestChallengeView @header("xlang_xhttp_digest.h")
+    c_uint Flags
+    c_uint Algorithm
+    DigestSlice Realm
+    DigestSlice Domain
+    DigestSlice Nonce
+    DigestSlice Opaque
+    DigestSlice UnknownAlgorithmName
+end
+
+export extern "XL6XhttpDigestCredentials" struct DigestCredentialsView @header("xlang_xhttp_digest.h")
+    c_uint Flags
+    c_uint Algorithm
+    c_uint Qop
+    c_uint NonceCount
+    DigestSlice Username
+    DigestSlice UsernameLanguage
+    DigestSlice Realm
+    DigestSlice Nonce
+    DigestSlice Uri
+    DigestSlice Cnonce
+    DigestSlice Response
+    DigestSlice Opaque
+    DigestSlice UnknownAlgorithmName
+end
+
+export extern "XL6XhttpDigestInfo" struct DigestInfoView @header("xlang_xhttp_digest.h")
+    c_uint Flags
+    c_uint Algorithm
+    c_uint Qop
+    c_uint NonceCount
+    DigestSlice NextNonce
+    DigestSlice Response
+    DigestSlice Cnonce
+end
+
+export class DigestText
+    static extern "xl6XhttpDigestSliceBytes" @header("xlang_xhttp_digest.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_output(3) @c_output_view(3,"bytes") func read(Buffer decoded, DigestSlice slice) as bytes?
+    static extern "xl6XhttpDigestWireSliceBytes" @header("xlang_xhttp_digest.h") @no_raise @c_bytes_view(0) @c_ref(1) @c_output(2) @c_output_view(2,"bytes") func readWire(bytes wire, DigestSlice slice) as bytes?
+end
+
+export class DigestChallenge
+    static extern "xl6XhttpDigestChallengeRead" @header("xlang_xhttp_digest.h") @no_raise @c_bytes_view(0) @c_span(1,"void*","size_t") @c_outputs(3,4) @c_status(1) func readInto(bytes wire, Buffer? decoded=null) as (c_size,DigestChallengeView)
+    static extern "xl6XhttpDigestChallengeWrite" @header("xlang_xhttp_digest.h") @no_raise @c_bytes_view(2) @c_bytes_view(3) @c_bytes_view(4) @c_bytes_view(5) @c_bytes_view(6) @c_span(7,"void*","size_t") @c_output(9,1) func writeInto(c_uint flags, c_uint algorithm, bytes realm, bytes nonce, bytes domain=b"", bytes opaque=b"", bytes algorithmName=b"", Buffer? output=null) as c_size
+    static extern "xl6XhttpDigestChallengeWriteFrom" @header("xlang_xhttp_digest.h") @no_raise @c_ref(0) @c_span(1,"const void*","size_t") @c_bytes_view(2) @c_span(3,"void*","size_t") @c_output(6,1) func writeFrom(DigestChallengeView fields, Buffer decoded, bytes wire, Buffer? output=null) as c_size
+end
+
+export class DigestCredentials
+    static extern "xl6XhttpDigestAuthRead" @header("xlang_xhttp_digest.h") @no_raise @c_bytes_view(0) @c_span(1,"void*","size_t") @c_outputs(3,4) @c_status(1) func readInto(bytes wire, Buffer? decoded=null) as (c_size,DigestCredentialsView)
+    static extern "xl6XhttpDigestAuthWrite" @header("xlang_xhttp_digest.h") @no_raise @c_bytes_view(4) @c_bytes_view(5) @c_bytes_view(6) @c_bytes_view(7) @c_bytes_view(8) @c_bytes_view(9) @c_bytes_view(10) @c_bytes_view(11) @c_bytes_view(12) @c_span(13,"void*","size_t") @c_output(15,1) func writeInto(c_uint flags, c_uint algorithm, c_uint qop, c_uint nonceCount, bytes username, bytes realm, bytes nonce, bytes uri, bytes cnonce, bytes response, bytes usernameLanguage=b"", bytes opaque=b"", bytes algorithmName=b"", Buffer? output=null) as c_size
+    static extern "xl6XhttpDigestAuthWriteFrom" @header("xlang_xhttp_digest.h") @no_raise @c_ref(0) @c_span(1,"const void*","size_t") @c_bytes_view(2) @c_span(3,"void*","size_t") @c_output(6,1) func writeFrom(DigestCredentialsView fields, Buffer decoded, bytes wire, Buffer? output=null) as c_size
+end
+
+export class DigestInfo
+    static extern "xl6XhttpDigestInfoRead" @header("xlang_xhttp_digest.h") @no_raise @c_bytes_view(0) @c_span(2,"void*","size_t") @c_outputs(4,5) @c_status(1) func readInto(bytes wire, c_uint algorithm, Buffer? decoded=null) as (c_size,DigestInfoView)
+    static extern "xl6XhttpDigestInfoWrite" @header("xlang_xhttp_digest.h") @no_raise @c_bytes_view(4) @c_bytes_view(5) @c_bytes_view(6) @c_span(7,"void*","size_t") @c_output(9,1) func writeInto(c_uint flags, c_uint algorithm, c_uint qop, c_uint nonceCount, bytes nextNonce=b"", bytes response=b"", bytes cnonce=b"", Buffer? output=null) as c_size
+    static extern "xl6XhttpDigestInfoWriteFrom" @header("xlang_xhttp_digest.h") @no_raise @c_ref(0) @c_span(1,"const void*","size_t") @c_span(2,"void*","size_t") @c_output(5,1) func writeFrom(DigestInfoView fields, Buffer decoded, Buffer? output=null) as c_size
+end

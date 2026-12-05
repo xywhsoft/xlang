@@ -51,6 +51,17 @@ typedef struct XhttpNativeContract {
     uint32 authCursorSize, authCursorFieldOffset, authCursorValueOffset;
     uint32 extValueSize, extValueCharsetOffset, extValueLanguageOffset, extValueEncodedOffset;
     uint32 authKindSize, digestAlgorithmSize, digestQopSize;
+    uint32 digestChallengeSize, digestChallengeFlagsOffset, digestChallengeAlgorithmOffset;
+    uint32 digestChallengeRealmOffset, digestChallengeDomainOffset, digestChallengeNonceOffset;
+    uint32 digestChallengeOpaqueOffset, digestChallengeAlgorithmNameOffset;
+    uint32 digestAuthSize, digestAuthFlagsOffset, digestAuthAlgorithmOffset;
+    uint32 digestAuthQopOffset, digestAuthNonceCountOffset, digestAuthUsernameOffset;
+    uint32 digestAuthUsernameLanguageOffset, digestAuthRealmOffset, digestAuthNonceOffset;
+    uint32 digestAuthUriOffset, digestAuthCnonceOffset, digestAuthResponseOffset;
+    uint32 digestAuthOpaqueOffset, digestAuthAlgorithmNameOffset;
+    uint32 digestInfoSize, digestInfoFlagsOffset, digestInfoAlgorithmOffset;
+    uint32 digestInfoQopOffset, digestInfoNonceCountOffset, digestInfoNextNonceOffset;
+    uint32 digestInfoResponseOffset, digestInfoCnonceOffset;
     const char* xrtSha256;
     const char* xhttpSha256;
 } XhttpNativeContract;
@@ -63,7 +74,7 @@ typedef struct XhttpNativeContract {
 #error "The xhttp native artifact requires a qualified target ABI"
 #endif
 
-#define XHTTP_NATIVE_CONTRACT_INIT {sizeof(XhttpNativeContract), 16u, XHTTP_HOST_TARGET, \
+#define XHTTP_NATIVE_CONTRACT_INIT {sizeof(XhttpNativeContract), 17u, XHTTP_HOST_TARGET, \
     sizeof(xstrview), offsetof(xstrview, Size), sizeof(xhttpfield), offsetof(xhttpfield, Value), \
     sizeof(xurl), offsetof(xurl, Path), sizeof(xquerypair), sizeof(xqueryparamsconfig), sizeof(xformfield), \
     sizeof(xhttpheadersconfig), offsetof(xhttpheadersconfig, MaxBytes), sizeof(xhttplanguagecursor), \
@@ -114,6 +125,21 @@ typedef struct XhttpNativeContract {
     sizeof(xhttpauthcursor), offsetof(xhttpauthcursor, FieldIndex), offsetof(xhttpauthcursor, ValueOffset), \
     sizeof(xhttpextvalue), offsetof(xhttpextvalue, Charset), offsetof(xhttpextvalue, Language), offsetof(xhttpextvalue, Encoded), \
     sizeof(xhttpauthkind), sizeof(xhttpdigestalgorithm), sizeof(xhttpdigestqop), \
+    sizeof(xhttpdigestchallenge), offsetof(xhttpdigestchallenge, Flags), \
+    offsetof(xhttpdigestchallenge, Algorithm), offsetof(xhttpdigestchallenge, Realm), \
+    offsetof(xhttpdigestchallenge, Domain), offsetof(xhttpdigestchallenge, Nonce), \
+    offsetof(xhttpdigestchallenge, Opaque), offsetof(xhttpdigestchallenge, AlgorithmName), \
+    sizeof(xhttpdigestauth), offsetof(xhttpdigestauth, Flags), \
+    offsetof(xhttpdigestauth, Algorithm), offsetof(xhttpdigestauth, Qop), \
+    offsetof(xhttpdigestauth, NonceCount), offsetof(xhttpdigestauth, Username), \
+    offsetof(xhttpdigestauth, UsernameLanguage), offsetof(xhttpdigestauth, Realm), \
+    offsetof(xhttpdigestauth, Nonce), offsetof(xhttpdigestauth, Uri), \
+    offsetof(xhttpdigestauth, Cnonce), offsetof(xhttpdigestauth, Response), \
+    offsetof(xhttpdigestauth, Opaque), offsetof(xhttpdigestauth, AlgorithmName), \
+    sizeof(xhttpdigestinfo), offsetof(xhttpdigestinfo, Flags), \
+    offsetof(xhttpdigestinfo, Algorithm), offsetof(xhttpdigestinfo, Qop), \
+    offsetof(xhttpdigestinfo, NonceCount), offsetof(xhttpdigestinfo, NextNonce), \
+    offsetof(xhttpdigestinfo, Response), offsetof(xhttpdigestinfo, Cnonce), \
     XHTTP_HOST_XRT_SHA256, XHTTP_HOST_XHTTP_SHA256}
 
 enum {

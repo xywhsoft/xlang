@@ -1,0 +1,117 @@
+import xhttp
+
+func checkChallenge()
+    bytes wire = b"Digest realm=\"the\\\" gate\", domain=\"/images\", nonce=\"server-nonce\", opaque=\"\", algorithm=Custom-Hash, qop=\"auth,auth-int\", stale=false, userhash=false, charset=UTF-8"
+    auto required, query = xhttp.DigestChallenge.readInto(wire)
+    c_uint flags = xhttp.XHTTP_DIGEST_CHALLENGE_HAS_DOMAIN | xhttp.XHTTP_DIGEST_CHALLENGE_HAS_OPAQUE | xhttp.XHTTP_DIGEST_CHALLENGE_HAS_STALE | xhttp.XHTTP_DIGEST_CHALLENGE_UTF8 | xhttp.XHTTP_DIGEST_CHALLENGE_HAS_USERHASH | xhttp.XHTTP_DIGEST_CHALLENGE_QOP_AUTH | xhttp.XHTTP_DIGEST_CHALLENGE_QOP_AUTH_INT | xhttp.XHTTP_DIGEST_CHALLENGE_ALGORITHM_EXPLICIT
+    assert query.Flags == flags and query.Algorithm == xhttp.XHTTP_DIGEST_ALGORITHM_UNKNOWN
+    assert not query.Realm.Present and not query.Nonce.Present and query.UnknownAlgorithmName.Present
+    assert (xhttp.DigestText.readWire(wire, query.UnknownAlgorithmName) ?? b"") == b"Custom-Hash"
+    auto data = Buffer(int(required))
+    assert data.resize(int(required))
+    auto used, value = xhttp.DigestChallenge.readInto(wire, data)
+    assert used == required and value.Flags == flags
+    bytes realm = xhttp.DigestText.read(data, value.Realm) ?? b""
+    bytes nonce = xhttp.DigestText.read(data, value.Nonce) ?? b""
+    bytes domain = xhttp.DigestText.read(data, value.Domain) ?? b""
+    bytes name = xhttp.DigestText.readWire(wire, value.UnknownAlgorithmName) ?? b""
+    auto opaque = xhttp.DigestText.read(data, value.Opaque)
+    assert realm == b"the\" gate" and nonce == b"server-nonce" and domain == b"/images"
+    assert value.Opaque.Present and opaque != null and opaque == b""
+
+    c_size size = xhttp.DigestChallenge.writeInto(flags, value.Algorithm, realm, nonce, domain, b"", name)
+    auto written = Buffer(int(size))
+    assert written.resize(int(size))
+    assert xhttp.DigestChallenge.writeInto(flags, value.Algorithm, realm, nonce, domain, b"", name, written) == size
+    bytes canonical = written.toBytes()
+    assert xhttp.DigestChallenge.writeFrom(value, data, wire) == size
+    assert xhttp.DigestChallenge.writeFrom(value, data, wire, written) == size and written.toBytes() == canonical
+    auto size2, result = xhttp.DigestChallenge.readInto(canonical, data)
+    assert size2 == used and result.Flags == flags and result.Realm.Offset == value.Realm.Offset
+    assert (xhttp.DigestText.readWire(canonical, result.UnknownAlgorithmName) ?? b"") == name
+    auto ignored, defaults = xhttp.DigestChallenge.readInto(b"Digest realm=\"r\", nonce=\"n\", qop=\"auth\"")
+    assert defaults.Algorithm == xhttp.XHTTP_DIGEST_ALGORITHM_MD5
+    assert (defaults.Flags & xhttp.XHTTP_DIGEST_CHALLENGE_ALGORITHM_EXPLICIT) == c_uint(0)
+    assert not defaults.UnknownAlgorithmName.Present
+end
+
+func checkCredentials()
+    bytes digest = b"0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF"
+    bytes wire = b"Digest username*=UTF-8'en'caf%C3%A9, realm=\"media\", uri=\"/docs\", algorithm=SHA-256, nonce=\"server\", nc=0000000a, cnonce=\"client\", qop=auth, response=\"" + digest + b"\", opaque=\"o\", userhash=false"
+    auto needed, query = xhttp.DigestCredentials.readInto(wire)
+    c_uint flags = xhttp.XHTTP_DIGEST_AUTH_USERNAME_EXTENDED | xhttp.XHTTP_DIGEST_AUTH_HAS_OPAQUE | xhttp.XHTTP_DIGEST_AUTH_HAS_USERHASH | xhttp.XHTTP_DIGEST_AUTH_ALGORITHM_EXPLICIT
+    assert query.Flags == flags and query.Algorithm == xhttp.XHTTP_DIGEST_ALGORITHM_SHA256
+    assert query.Qop == xhttp.XHTTP_DIGEST_QOP_AUTH and query.NonceCount == c_uint(10)
+    assert not query.Username.Present and not query.UnknownAlgorithmName.Present
+    auto decoded = Buffer(int(needed))
+    assert decoded.resize(int(needed))
+    auto used, value = xhttp.DigestCredentials.readInto(wire, decoded)
+    assert used == needed and value.Flags == flags
+    bytes user = xhttp.DigestText.read(decoded, value.Username) ?? b""
+    bytes locale = xhttp.DigestText.read(decoded, value.UsernameLanguage) ?? b""
+    bytes realm = xhttp.DigestText.read(decoded, value.Realm) ?? b""
+    bytes nonce = xhttp.DigestText.read(decoded, value.Nonce) ?? b""
+    bytes uri = xhttp.DigestText.read(decoded, value.Uri) ?? b""
+    bytes cnonce = xhttp.DigestText.read(decoded, value.Cnonce) ?? b""
+    bytes response = xhttp.DigestText.read(decoded, value.Response) ?? b""
+    bytes opaque = xhttp.DigestText.read(decoded, value.Opaque) ?? b""
+    assert user == b"caf\xC3\xA9" and locale == b"en" and realm == b"media" and nonce == b"server"
+    assert uri == b"/docs" and cnonce == b"client" and response == digest and opaque == b"o"
+
+    c_size size = xhttp.DigestCredentials.writeInto(flags, value.Algorithm, value.Qop, value.NonceCount, user, realm, nonce, uri, cnonce, response, locale, opaque)
+    auto written = Buffer(int(size))
+    assert written.resize(int(size))
+    assert xhttp.DigestCredentials.writeInto(flags, value.Algorithm, value.Qop, value.NonceCount, user, realm, nonce, uri, cnonce, response, locale, opaque, b"", written) == size
+    bytes normalized = written.toBytes()
+    assert xhttp.DigestCredentials.writeFrom(value, decoded, wire) == size
+    assert xhttp.DigestCredentials.writeFrom(value, decoded, wire, written) == size and written.toBytes() == normalized
+    auto used2, canonical = xhttp.DigestCredentials.readInto(normalized, decoded)
+    assert used2 == needed and canonical.Flags == flags and canonical.NonceCount == c_uint(10)
+    assert (xhttp.DigestText.read(decoded, canonical.Response) ?? b"") == b"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+
+    assert decoded.resize(0)
+    assert user == b"caf\xC3\xA9" and response == digest
+    bool expiredSpan = false
+    try
+        xhttp.DigestText.read(decoded, value.Username)
+    catch failure
+        expiredSpan = failure.kind == "RangeError"
+    end
+    assert expiredSpan
+end
+
+func checkInfo()
+    c_uint algorithm = xhttp.XHTTP_DIGEST_ALGORITHM_UNKNOWN
+    bytes wire = b"qop=auth-int, rspauth=\"ABCD\", cnonce=\"c\", nc=ffffffff, nextnonce=\"n\\\"ext\""
+    auto size, query = xhttp.DigestInfo.readInto(wire, algorithm)
+    c_uint flags = xhttp.XHTTP_DIGEST_INFO_HAS_NEXT_NONCE | xhttp.XHTTP_DIGEST_INFO_HAS_RESPONSE
+    assert query.Flags == flags and query.NonceCount == c_uint(4294967295) and query.Algorithm == algorithm
+    assert query.Qop == xhttp.XHTTP_DIGEST_QOP_AUTH_INT and not query.NextNonce.Present
+    auto data = Buffer(int(size))
+    assert data.resize(int(size))
+    auto used, value = xhttp.DigestInfo.readInto(wire, algorithm, data)
+    assert used == size
+    bytes nonce = xhttp.DigestText.read(data, value.NextNonce) ?? b""
+    bytes response = xhttp.DigestText.read(data, value.Response) ?? b""
+    bytes cnonce = xhttp.DigestText.read(data, value.Cnonce) ?? b""
+    assert nonce == b"n\"ext" and response == b"ABCD" and cnonce == b"c"
+    bytes expected = b"nextnonce=\"n\\\"ext\", qop=auth-int, rspauth=\"abcd\", cnonce=\"c\", nc=ffffffff"
+    c_size count = xhttp.DigestInfo.writeInto(flags, algorithm, value.Qop, value.NonceCount, nonce, response, cnonce)
+    auto output = Buffer(int(count))
+    assert output.resize(int(count))
+    assert xhttp.DigestInfo.writeInto(flags, algorithm, value.Qop, value.NonceCount, nonce, response, cnonce, output) == count
+    assert output.toBytes() == expected
+    assert xhttp.DigestInfo.writeFrom(value, data) == count
+    assert xhttp.DigestInfo.writeFrom(value, data, output) == count and output.toBytes() == expected
+    auto emptySize, empty = xhttp.DigestInfo.readInto(b"extension=ok", algorithm)
+    assert emptySize == c_size(0) and empty.Flags == c_uint(0) and not empty.Cnonce.Present
+    assert xhttp.DigestInfo.writeInto(empty.Flags, empty.Algorithm, empty.Qop, empty.NonceCount) == c_size(0)
+end
+
+func main(...) as int
+    checkChallenge()
+    checkCredentials()
+    checkInfo()
+    println("xhttp Digest challenge, credentials and authentication info passed")
+    return 0
+end

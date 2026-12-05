@@ -112,6 +112,21 @@ int xl6XhttpNativeBindV1(const XhttpNativeContract* contract, XhttpNativeResolve
         contract->extValueLanguageOffset != expected.extValueLanguageOffset ||
         contract->extValueEncodedOffset != expected.extValueEncodedOffset ||
         contract->digestAlgorithmSize != expected.digestAlgorithmSize || contract->digestQopSize != expected.digestQopSize ||
+        contract->digestChallengeSize != expected.digestChallengeSize || contract->digestChallengeFlagsOffset != expected.digestChallengeFlagsOffset ||
+        contract->digestChallengeAlgorithmOffset != expected.digestChallengeAlgorithmOffset || contract->digestChallengeRealmOffset != expected.digestChallengeRealmOffset ||
+        contract->digestChallengeDomainOffset != expected.digestChallengeDomainOffset || contract->digestChallengeNonceOffset != expected.digestChallengeNonceOffset ||
+        contract->digestChallengeOpaqueOffset != expected.digestChallengeOpaqueOffset || contract->digestChallengeAlgorithmNameOffset != expected.digestChallengeAlgorithmNameOffset ||
+        contract->digestAuthSize != expected.digestAuthSize || contract->digestAuthFlagsOffset != expected.digestAuthFlagsOffset ||
+        contract->digestAuthAlgorithmOffset != expected.digestAuthAlgorithmOffset || contract->digestAuthQopOffset != expected.digestAuthQopOffset ||
+        contract->digestAuthNonceCountOffset != expected.digestAuthNonceCountOffset || contract->digestAuthUsernameOffset != expected.digestAuthUsernameOffset ||
+        contract->digestAuthUsernameLanguageOffset != expected.digestAuthUsernameLanguageOffset || contract->digestAuthRealmOffset != expected.digestAuthRealmOffset ||
+        contract->digestAuthNonceOffset != expected.digestAuthNonceOffset || contract->digestAuthUriOffset != expected.digestAuthUriOffset ||
+        contract->digestAuthCnonceOffset != expected.digestAuthCnonceOffset || contract->digestAuthResponseOffset != expected.digestAuthResponseOffset ||
+        contract->digestAuthOpaqueOffset != expected.digestAuthOpaqueOffset || contract->digestAuthAlgorithmNameOffset != expected.digestAuthAlgorithmNameOffset ||
+        contract->digestInfoSize != expected.digestInfoSize || contract->digestInfoFlagsOffset != expected.digestInfoFlagsOffset ||
+        contract->digestInfoAlgorithmOffset != expected.digestInfoAlgorithmOffset || contract->digestInfoQopOffset != expected.digestInfoQopOffset ||
+        contract->digestInfoNonceCountOffset != expected.digestInfoNonceCountOffset || contract->digestInfoNextNonceOffset != expected.digestInfoNextNonceOffset ||
+        contract->digestInfoResponseOffset != expected.digestInfoResponseOffset || contract->digestInfoCnonceOffset != expected.digestInfoCnonceOffset ||
         !contract->xrtSha256 || !contract->xhttpSha256 ||
         strcmp(contract->xrtSha256, expected.xrtSha256) || strcmp(contract->xhttpSha256, expected.xhttpSha256))
         return XHTTP_HOST_CONTRACT;
@@ -157,6 +172,14 @@ void xrtSetErrorInfo(xerrkind kind, cstr domain, int32 code, cstr message)
 }
 xerror* xrtTakeError(void) { return host_xrtTakeError(); }
 void xrtSetErrorTake(xerror* error) { host_xrtSetErrorTake(error); }
+bool xrtHttpParamValueWrite(const xhttpparam* param, void* output, size_t capacity, size_t* size)
+{
+    return host_xrtHttpParamValueWrite(param, output, capacity, size);
+}
+bool xrtHttpQuotedWrite(xstrview value, void* output, size_t capacity, size_t* size)
+{
+    return host_xrtHttpQuotedWrite(value, output, capacity, size);
+}
 
 #include "xhttp_host_redirects.h"
 #include "xhttp.c"

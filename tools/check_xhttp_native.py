@@ -112,6 +112,11 @@ def check(xl, out, timeout):
         "auth-fields-rollback": (test / "auth_fields_failures.xl", [], "xhttp auth and extended value allocation and short-write rollback passed"),
         "authentication-challenges": (examples / "read_authentication_challenges.xl", [], "Digest images, archive\nBasic images"),
         "extended-filename": (examples / "encode_extended_filename.xl", [], "UTF-8'en'caf%C3%A9.txt"),
+        "digest-wire": (test / "digest_wire_contract.xl", [], "xhttp Digest challenge, credentials and authentication info passed"),
+        "digest-wire-rollback": (test / "digest_wire_failures.xl", [], "xhttp Digest short writes, malformed inputs and slice lifetime passed"),
+        "digest-challenge": (examples / "read_digest_challenge.xl", [], "SHA-256 catalog"),
+        "digest-extended-username": (examples / "read_digest_extended_username.xl", [], "extended username, nonce count 10"),
+        "digest-authentication-info": (examples / "write_digest_authentication_info.xl", [], "nextnonce=\"server-next\""),
         "host-contract": (test / "native_binding_contract.xl", [test / "native_binding_peer.c"],
                           "xhttp ABI refusal and intact resident allocator passed"),
     }

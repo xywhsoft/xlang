@@ -17,7 +17,7 @@ python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref 8ff3dda72a75c44a2b47
 | 1 | `xjwt` | | 候选覆盖 24 个函数。Windows 和 Linux 统一安装包通过默认选择、显式切换、独立 AOT 与下游共享模块验收。正式交付待完成 |
 | 1 | `xoauth2` | `xjwt` | 基础源码候选覆盖 PKCE、授权码、刷新、用户资料及与 `xjwt` 的 OIDC 组合。预设、回调、完整的传输生命周期及交付待验收 |
 | 1 | `xacme` | | 最新源码已纳入仓库，核对 43 个函数和 38 个常量。Windows 和 Linux 隔离重建的运行树通过默认导入、JIT、独立 AOT 和下游共享模块验收。原生静态与动态变体、成本及正式交付待验收 |
-| 2 | `xhttp` | | 双平台静态和动态候选含 377 个原生入口，覆盖 URL、查询、表单、头字段、协商、正文、客户端请求构建、HTTP/1 计划、客户端交换、Cookie、缓存字段、Vary、逐跳转发字段、ETag、条件请求、Origin、字节范围、multipart 响应、认证字段和扩展参数。服务端模块、其余消息辅助模块及正式运行包验收继续推进 |
+| 2 | `xhttp` | | 双平台静态和动态候选含 383 个原生入口，覆盖 URL、查询、表单、头字段、协商、正文、客户端请求构建、HTTP/1 计划、客户端交换、Cookie、缓存字段、Vary、逐跳转发字段、ETag、条件请求、Origin、字节范围、multipart 响应、认证字段、扩展参数和 Digest 线路数据。服务端模块、其余消息辅助模块及正式运行包验收继续推进 |
 | 2 | `xhttp-policy` | `xhttp` | 独立候选含 94 个原生入口，覆盖重定向、重试、Cookie Jar、字段适配、缓存保存与复用决策、验证、更新、失效、范围片段和内存缓存。缓存响应组装、语言层自定义存储回调、Digest 和 Cookie Jar 的语言层公共后缀回调待接入 |
 | 2 | `xhttp-client` | `xhttp`, `xhttp-policy` | 核对旧 `xhttp.client` 导入和兼容迁移 |
 | 2 | `xhttp-server` | `xhttp` | 建独立包，核对宿主服务端能力 |
@@ -89,6 +89,8 @@ Origin 解析与规范写出增加 13 个原生入口。语言接口提供来源
 自定义缓存查找的回调复现在双平台 JIT 与独立 AOT 中确认了通用拥有型输出与原生命中状态的差异。记录了命中引用回收、正常未命中被拒绝以及共享回调上下文的跟踪要求。 [回调复现](../dev/extlib_blockers/xhttp_cache_lookup_projection.md)
 
 `xhttp` 认证字段、Digest 元数据和 RFC 8187 扩展值增加 22 个原生入口。支持跨同名头字段的 challenge 迭代、带引号的参数、token68、标准算法及 qop 元数据，以及扩展参数的严格读写。 [读取认证 challenge](../lib/bindings/xhttp/examples/read_authentication_challenges.xl) · [编码扩展文件名](../lib/bindings/xhttp/examples/encode_extended_filename.xl) · [候选与成本回执](../dev/release-materials/provenance/xrt-xhttp-auth-fields-candidate-20261205.json)
+
+`xhttp` 的 Digest challenge、凭据和响应认证字段增加 6 个原生读写入口。解码直接使用调用方缓冲区，值记录保留字段位置，规范写出可直接借用原缓冲区。 [读取 Digest challenge](../lib/bindings/xhttp/examples/read_digest_challenge.xl) · [读取扩展用户名](../lib/bindings/xhttp/examples/read_digest_extended_username.xl) · [写入响应认证字段](../lib/bindings/xhttp/examples/write_digest_authentication_info.xl) · [候选与成本回执](../dev/release-materials/provenance/xrt-xhttp-digest-wire-candidate-20261205.json)
 
 `xcron` 的表达式与日历候选使用原生位图、UTC 毫秒、不带时区的民用时间和有界月搜索。两端从同一源码归档默认导入，运行合同、分配失败与独立 AOT 检查，以及三个离线教学示例。成本对照分别测量编译、匹配、下一次触发和游标生命周期。旧 `crontab` 的本地秒数、时区转换和文本描述属于后续迁移范围。 [源码与教学示例](../lib/bindings/xcron/README.md) · [表达式与日历验收回执](../dev/release-materials/provenance/xrt-xcron-calendar-candidate-20261204.json)
 

@@ -113,6 +113,8 @@ def verify(xl, out, default_package, timeout=120):
         "range_failures": "xhttp range allocation and short-write rollback passed",
         "auth_fields_contract": "xhttp authentication fields and extended values passed",
         "auth_fields_failures": "xhttp auth and extended value allocation and short-write rollback passed",
+        "digest_wire_contract": "xhttp Digest challenge, credentials and authentication info passed",
+        "digest_wire_failures": "xhttp Digest short writes, malformed inputs and slice lifetime passed",
     }
     for name, expected in cases.items():
         source = PACKAGE / "test" / f"{name}.xl"
@@ -176,6 +178,9 @@ def verify(xl, out, default_package, timeout=120):
         "build_multipart_ranges.xl": "multipart parts 2",
         "read_authentication_challenges.xl": "Digest images, archive\nBasic images",
         "encode_extended_filename.xl": "UTF-8'en'caf%C3%A9.txt",
+        "read_digest_challenge.xl": "SHA-256 catalog",
+        "read_digest_extended_username.xl": "extended username, nonce count 10",
+        "write_digest_authentication_info.xl": "nextnonce=\"server-next\"",
     }
     evidence["standaloneExamples"] = {}
     for name, expected in new_examples.items():

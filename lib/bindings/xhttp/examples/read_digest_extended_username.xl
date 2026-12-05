@@ -1,0 +1,14 @@
+// Run with xl run read_digest_extended_username.xl. The credential is a local example value.
+import xhttp
+
+bytes wire = b"Digest username*=UTF-8'en'caf%C3%A9, realm=\"catalog\", uri=\"/items\", nonce=\"example\", nc=0000000a, cnonce=\"sample\", qop=auth, response=\"0123456789abcdef0123456789abcdef\""
+auto required, summary = xhttp.DigestCredentials.readInto(wire)
+assert (summary.Flags & xhttp.XHTTP_DIGEST_AUTH_USERNAME_EXTENDED) != c_uint(0)
+
+auto decoded = Buffer(int(required))
+assert decoded.resize(int(required))
+auto used, credential = xhttp.DigestCredentials.readInto(wire, decoded)
+assert used == required
+assert (xhttp.DigestText.read(decoded, credential.Username) ?? b"") == b"caf\xC3\xA9"
+assert (xhttp.DigestText.read(decoded, credential.UsernameLanguage) ?? b"") == b"en"
+println("extended username, nonce count", credential.NonceCount)

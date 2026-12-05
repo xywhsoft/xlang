@@ -1,0 +1,140 @@
+import xhttp
+
+extern "XhttpHeadersBenchResult" struct Measurement @header("digest_wire_reference.h")
+    c_double Seconds
+    uint64 Allocations
+    uint64 Reallocations
+    uint64 Checksum
+end
+
+extern "xmemdebugsnapshot" struct Heap @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heap() as Heap
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+extern "xhttpBenchDigestQuery" @header("digest_wire_reference.h") @no_raise @c_bytes_view(0) @c_output(2,1) func cQuery(bytes wire, uint64 iterations) as Measurement
+extern "xhttpBenchDigestRead" @header("digest_wire_reference.h") @no_raise @c_bytes_view(0) @c_span(1,"void*","size_t") @c_output(4,1) func cRead(bytes wire, Buffer output, uint64 iterations) as Measurement
+extern "xhttpBenchDigestInfoRead" @header("digest_wire_reference.h") @no_raise @c_bytes_view(0) @c_span(2,"void*","size_t") @c_output(5,1) func cInfo(bytes wire, c_uint algorithm, Buffer output, uint64 iterations) as Measurement
+extern "xhttpBenchDigestRewrite" @header("digest_wire_reference.h") @no_raise @c_bytes_view(0) @c_span(1,"void*","size_t") @c_span(2,"void*","size_t") @c_output(6,1) func cRewrite(bytes wire, Buffer decoded, Buffer output, uint64 iterations) as Measurement
+extern "xhttpBenchDigestOwnedField" @header("digest_wire_reference.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_output(4,1) func cOwned(Buffer decoded, xhttp.DigestSlice field, uint64 iterations) as Measurement
+
+func record(string phase, Measurement reference, c_double elapsed, Heap before, uint64 checksum)
+    auto after = heap()
+    assert before.Enabled and after.Enabled and reference.Checksum == checksum
+    println(phase, "C", reference.Seconds, reference.Allocations, reference.Reallocations, reference.Checksum)
+    println(phase, "xlang", elapsed, after.AllocCount - before.AllocCount, after.ReallocCount - before.ReallocCount, checksum)
+end
+
+func compareChallenge(bytes wire, int iterations)
+    auto reference = cQuery(wire, uint64(iterations))
+    auto before = heap()
+    c_double start = now()
+    uint64 checksum = 0
+    for i in range(iterations)
+        auto size, fields = xhttp.DigestChallenge.readInto(wire)
+        checksum += uint64(size) + uint64(fields.Flags) + uint64(fields.Algorithm)
+    end
+    record("digest-challenge-query", reference, now() - start, before, checksum)
+end
+
+func compareCredentials(bytes wire, Buffer decoded, Buffer output, int iterations)
+    auto reference = cRead(wire, decoded, uint64(iterations))
+    auto before = heap()
+    c_double start = now()
+    uint64 checksum = 0
+    for i in range(iterations)
+        auto size, fields = xhttp.DigestCredentials.readInto(wire, decoded)
+        checksum += uint64(size) + uint64(fields.Flags) + uint64(fields.Username.Length) + uint64(fields.NonceCount)
+    end
+    record("digest-credentials-read", reference, now() - start, before, checksum)
+
+    auto parseSize, saved = xhttp.DigestCredentials.readInto(wire, decoded)
+    reference = cRewrite(wire, decoded, output, uint64(iterations))
+    before = heap()
+    start = now()
+    checksum = 0
+    for i in range(iterations)
+        checksum += uint64(xhttp.DigestCredentials.writeFrom(saved, decoded, wire, output))
+    end
+    record("digest-credentials-rewrite", reference, now() - start, before, checksum)
+
+    reference = cOwned(decoded, saved.Username, uint64(iterations))
+    before = heap()
+    start = now()
+    checksum = 0
+    for i in range(iterations)
+        auto field = xhttp.DigestText.read(decoded, saved.Username) ?? b""
+        checksum += uint64(field.length) + uint64(field[0])
+    end
+    record("digest-owned-field", reference, now() - start, before, checksum)
+end
+
+func compareInfo(bytes wire, Buffer decoded, int iterations)
+    c_uint algorithm = xhttp.XHTTP_DIGEST_ALGORITHM_MD5
+    auto reference = cInfo(wire, algorithm, decoded, uint64(iterations))
+    auto before = heap()
+    c_double start = now()
+    uint64 checksum = 0
+    for i in range(iterations)
+        auto size, fields = xhttp.DigestInfo.readInto(wire, algorithm, decoded)
+        checksum += uint64(size) + uint64(fields.Flags) + uint64(fields.NextNonce.Length) + uint64(fields.NonceCount)
+    end
+    record("digest-info-read", reference, now() - start, before, checksum)
+end
+
+func measureFirstCredentialsRead(string mode, bytes wire, Buffer decoded)
+    if mode == "cold-c" then
+        auto native = cRead(wire, decoded, 1)
+        println("C", native.Seconds, native.Allocations, native.Reallocations, native.Checksum)
+        return
+    end
+    assert mode == "cold-xlang"
+    auto before = heap()
+    c_double start = now()
+    auto size, fields = xhttp.DigestCredentials.readInto(wire, decoded)
+    uint64 checksum = uint64(size) + uint64(fields.Flags) + uint64(fields.Username.Length) + uint64(fields.NonceCount)
+    c_double elapsed = now() - start
+    auto after = heap()
+    assert before.Enabled and after.Enabled
+    println("xlang", elapsed, after.AllocCount - before.AllocCount, after.ReallocCount - before.ReallocCount, checksum)
+end
+
+func main(...) as int
+    bytes challenge = b"Digest realm=\"catalog\", nonce=\"sample\", algorithm=PrivateHash, qop=\"auth,auth-int\""
+    bytes credentials = b"Digest username*=UTF-8'en'caf%C3%A9, realm=\"catalog\", uri=\"/items\", nonce=\"example\", nc=0000000a, cnonce=\"sample\", qop=auth, response=\"0123456789abcdef0123456789abcdef\""
+    bytes info = b"nextnonce=\"next\", qop=auth, nc=00000002, cnonce=\"client\", rspauth=\"0123456789abcdef0123456789abcdef\""
+    auto decoded = Buffer(192)
+    auto output = Buffer(256)
+    assert decoded.resize(192) and output.resize(256)
+    array args = os.args()
+    if args.length == 2 then
+        measureFirstCredentialsRead(string(args[1]), credentials, decoded)
+        return 0
+    end
+    for sample in range(5)
+        compareChallenge(challenge, 20000)
+        compareCredentials(credentials, decoded, output, 20000)
+        compareInfo(info, decoded, 20000)
+    end
+    return 0
+end

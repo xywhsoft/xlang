@@ -1,0 +1,15 @@
+// Run with xl run read_digest_challenge.xl. Input is a WWW-Authenticate field value.
+import xhttp
+
+bytes wire = b"Digest realm=\"catalog\", nonce=\"example\", algorithm=SHA-256, qop=\"auth\""
+auto required, summary = xhttp.DigestChallenge.readInto(wire)
+assert (summary.Flags & xhttp.XHTTP_DIGEST_CHALLENGE_QOP_AUTH) != c_uint(0)
+
+// The first read measures; the second fills the caller's buffer and reports where each field is.
+auto decoded = Buffer(int(required))
+assert decoded.resize(int(required))
+auto used, challenge = xhttp.DigestChallenge.readInto(wire, decoded)
+assert used == required
+bytes name = xhttp.DigestFields.algorithmName(challenge.Algorithm) ?? b""
+bytes realm = xhttp.DigestText.read(decoded, challenge.Realm) ?? b""
+println(encoding.decodeUtf8(name), encoding.decodeUtf8(realm))

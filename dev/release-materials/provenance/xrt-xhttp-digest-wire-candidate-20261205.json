@@ -1,0 +1,946 @@
+{
+  "format": "xrt-xlang-extension-candidate-1",
+  "product": "xhttp",
+  "status": "qualified-local-candidate",
+  "scope": "Digest challenge, full Authorization credentials and Authentication-Info wire grammar",
+  "packagePin": "8ff3dda72a75c44a2b47b8305e894cd1989cade3",
+  "upstreamDefaultHead": "f6084d31e30d86f027f38bc8b6c2190a4c64804f",
+  "upstreamNativeTestCheckout": "d93ac3ac7290ca65c4683d47a1206a0b47f3ce93",
+  "upstreamObjectsIdenticalToPin": {
+    "extlibs/xhttp": "e15d0d1fa61a4f74e61ae492b1c55ccaad5f0850",
+    "single/extlibs/xhttp.h": "031ada1d7d8ffa6676352d0cdd284e69f14a9a52",
+    "single/extlibs/xhttp_decl.h": "eae2231d5abbd41f7088ae705c35c6ca428822ca",
+    "extlibs/xhttp-policy": "1da6e92e990f0021af766041fbe812344fe5bb61",
+    "single/extlibs/xhttp-policy.h": "a757968495de30ea222524df64cee4dd813128a0",
+    "single/extlibs/xhttp-policy_decl.h": "09dec69877f3917c1411b29ebd668db402cb15d5"
+  },
+  "upstreamSourceSha256": {
+    "LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+    "extlibs/xhttp/config/modules.json": "4b45ea91b0028bb5e9b218d1a772ff6c3594abc195d987784a3006e8354998ae",
+    "extlibs/xhttp/docs/api/http_auth.md": "3071d29410818bc7dd5152816cb522d4d1a693e0e4806822765e2af53e49ff3f",
+    "extlibs/xhttp/examples/http/auth_digest_challenge/main.c": "bbb65de9d3cde50c5e366545729c8bc4cb583115494a47c2ad053f476fcb3809",
+    "extlibs/xhttp/examples/http/auth_digest_credentials/main.c": "2be9ea589bea274b2283bf18a5115cc16642f2aa254e5ad1c05a1162842773c8",
+    "extlibs/xhttp/examples/http/auth_digest_info/main.c": "7b7eca53d82515f55e175079c90c7babbc25a6a9df3ffd8e15ca92efa3196b7e",
+    "extlibs/xhttp/include/xhttp/detail/support.h": "1d305921805735fd809ab736b1bdf5ec71a297dbd5b35c218be13c3e2a6024a1",
+    "extlibs/xhttp/include/xhttp/export.h": "62d31ab70ba08002dcd72e424841b2757d3749b72a1aadb055fcac53579f89e1",
+    "extlibs/xhttp/include/xrt/http_auth.h": "bb8ce25c49313158337bfd3d9475f7d926a7d52460a1a824b8f10f9ea95018c9",
+    "extlibs/xhttp/src/http/http_auth_digest_challenge.c": "6a4fceb61a1687db5681ad600dcc1704892f129e58605ae277f5ef7dfaba7420",
+    "extlibs/xhttp/src/http/http_auth_digest_credentials.c": "262036577f0f7ca1ea53e99c53a87796f2d7fba6256c1d7a5a0c12fca59edbb9",
+    "extlibs/xhttp/src/http/http_auth_digest_info.c": "ce1891705137985d287d0e8382b676927d67edd1edd1084896c3f8c1dfbc19d0",
+    "extlibs/xhttp/src/internal/xhttp_internal.h": "ee78accccec81f64dac845252531dc376ed402d399eaf05ce4087c69bfe4b8f3",
+    "extlibs/xhttp/src/internal/xrt_http.h": "e208345e6a1ed3f7c279f0c97c4838ac5fc062cfe89a21cf37aea7a987c3f858",
+    "extlibs/xhttp/src/internal/xrt_internal.h": "09b133047045f3b1625102a99e62c91a94fcd103dc25c22d63b1f7028d9a5bbb",
+    "extlibs/xhttp/tests/http/test_http_auth_digest_challenge.c": "7e74e2b543918537505253002fbcf5ce1d45028edece471af74110f75140a3ac",
+    "extlibs/xhttp/tests/http/test_http_auth_digest_challenge_noalloc.c": "49bad65eba4c5c6b234b5c184a292aaa926eb45d7152a7bf9bf03e5e6c2e6295",
+    "extlibs/xhttp/tests/http/test_http_auth_digest_credentials.c": "bc8e48fe89312af5645d16a8ae13dfb275d7689f2f7902c86f392cdd551dfaf3",
+    "extlibs/xhttp/tests/http/test_http_auth_digest_credentials_noalloc.c": "8ff581bcc7812b90805840ecf20e610518f8fd5dfa59787f82bf72dce4d75dcc",
+    "extlibs/xhttp/tests/http/test_http_auth_digest_info.c": "ad99a24e8336c09829a8e6e3b99fd79ee0eeac4943739630a8a61632542dcb03",
+    "extlibs/xhttp/tests/http/test_http_auth_digest_info_noalloc.c": "ebcf5c9d6a47219a84988729a964cd8ffa2892fe5a3dc666e99e476599b43dd2",
+    "extlibs/xhttp/tests/single/test_single_http_auth_digest_challenge.c": "3d68c3ea40a5d414b2cf3ada0271a3645e85a189fff2fd9c46a93f35405a1fbe",
+    "extlibs/xhttp/tests/single/test_single_http_auth_digest_credentials.c": "97f4a22eb6f3bd225f6df2b52e638cff3531c741b9453562ee8d25ade7c0fe7f",
+    "extlibs/xhttp/tests/single/test_single_http_auth_digest_info.c": "6eb893075db7e653c5d7b7ae93d6397d8ba2db90d02f0d7024b9a4aca06a0818",
+    "single/extlibs/xhttp-policy.h": "476474d3879a04b193560be4abee77426791007fbc9daceb8bd68c1b5676d338",
+    "single/extlibs/xhttp.h": "2a2061efd13fcc9bf360f625766298a675fcf07c537f1e0c94b5cad159991c6a",
+    "single/xrt.h": "fe851d14d352bf9f330b88ca5d464ff7a5f7238476a7e171560e8aa5296cf9f6"
+  },
+  "modules": {
+    "http_auth_digest_challenge": [
+      "http_auth_digest"
+    ],
+    "http_auth_digest_credentials": [
+      "http_auth_digest",
+      "http_ext_value"
+    ],
+    "http_auth_digest_info": [
+      "http_auth_digest"
+    ]
+  },
+  "nativeContractRevision": 17,
+  "nativeFunctions": 383,
+  "sharedBinderFunctions": 1,
+  "newNativeFunctions": 6,
+  "signatures": {
+    "xrtHttpDigestAuthRead": "bool xrtHttpDigestAuthRead( xstrview Value, void* pOutput, size_t iCapacity, size_t* pSize, xhttpdigestauth* pDigest )",
+    "xrtHttpDigestAuthWrite": "bool xrtHttpDigestAuthWrite( const xhttpdigestauth* pDigest, void* pOutput, size_t iCapacity, size_t* pSize )",
+    "xrtHttpDigestChallengeRead": "bool xrtHttpDigestChallengeRead( xstrview Value, void* pOutput, size_t iCapacity, size_t* pSize, xhttpdigestchallenge* pChallenge )",
+    "xrtHttpDigestChallengeWrite": "bool xrtHttpDigestChallengeWrite( const xhttpdigestchallenge* pChallenge, void* pOutput, size_t iCapacity, size_t* pSize )",
+    "xrtHttpDigestInfoRead": "bool xrtHttpDigestInfoRead( xstrview Value, xhttpdigestalgorithm Algorithm, void* pOutput, size_t iCapacity, size_t* pSize, xhttpdigestinfo* pInfo )",
+    "xrtHttpDigestInfoWrite": "bool xrtHttpDigestInfoWrite( const xhttpdigestinfo* pInfo, void* pOutput, size_t iCapacity, size_t* pSize )"
+  },
+  "languageProjections": {
+    "http_auth_digest_challenge": {
+      "xrtHttpDigestChallengeRead": [
+        "DigestChallenge.readInto"
+      ],
+      "xrtHttpDigestChallengeWrite": [
+        "DigestChallenge.writeInto",
+        "DigestChallenge.writeFrom"
+      ]
+    },
+    "http_auth_digest_credentials": {
+      "xrtHttpDigestAuthRead": [
+        "DigestCredentials.readInto"
+      ],
+      "xrtHttpDigestAuthWrite": [
+        "DigestCredentials.writeInto",
+        "DigestCredentials.writeFrom"
+      ]
+    },
+    "http_auth_digest_info": {
+      "xrtHttpDigestInfoRead": [
+        "DigestInfo.readInto"
+      ],
+      "xrtHttpDigestInfoWrite": [
+        "DigestInfo.writeInto",
+        "DigestInfo.writeFrom"
+      ]
+    }
+  },
+  "types": {
+    "xhttpdigestchallenge": {
+      "fields": {
+        "Flags": "uint32",
+        "Algorithm": "xhttpdigestalgorithm",
+        "Realm": "xstrview",
+        "Domain": "xstrview",
+        "Nonce": "xstrview",
+        "Opaque": "xstrview",
+        "AlgorithmName": "xstrview"
+      },
+      "languageType": "DigestChallengeView",
+      "fieldMap": {
+        "Flags": "Flags",
+        "Algorithm": "Algorithm",
+        "Realm": "Realm",
+        "Domain": "Domain",
+        "Nonce": "Nonce",
+        "Opaque": "Opaque",
+        "AlgorithmName": "UnknownAlgorithmName"
+      },
+      "languageFields": {
+        "Flags": "c_uint",
+        "Algorithm": "c_uint",
+        "Realm": "DigestSlice",
+        "Domain": "DigestSlice",
+        "Nonce": "DigestSlice",
+        "Opaque": "DigestSlice",
+        "UnknownAlgorithmName": "DigestSlice"
+      }
+    },
+    "xhttpdigestauth": {
+      "fields": {
+        "Flags": "uint32",
+        "Algorithm": "xhttpdigestalgorithm",
+        "Qop": "xhttpdigestqop",
+        "NonceCount": "uint32",
+        "Username": "xstrview",
+        "UsernameLanguage": "xstrview",
+        "Realm": "xstrview",
+        "Nonce": "xstrview",
+        "Uri": "xstrview",
+        "Cnonce": "xstrview",
+        "Response": "xstrview",
+        "Opaque": "xstrview",
+        "AlgorithmName": "xstrview"
+      },
+      "languageType": "DigestCredentialsView",
+      "fieldMap": {
+        "Flags": "Flags",
+        "Algorithm": "Algorithm",
+        "Qop": "Qop",
+        "NonceCount": "NonceCount",
+        "Username": "Username",
+        "UsernameLanguage": "UsernameLanguage",
+        "Realm": "Realm",
+        "Nonce": "Nonce",
+        "Uri": "Uri",
+        "Cnonce": "Cnonce",
+        "Response": "Response",
+        "Opaque": "Opaque",
+        "AlgorithmName": "UnknownAlgorithmName"
+      },
+      "languageFields": {
+        "Flags": "c_uint",
+        "Algorithm": "c_uint",
+        "Qop": "c_uint",
+        "NonceCount": "c_uint",
+        "Username": "DigestSlice",
+        "UsernameLanguage": "DigestSlice",
+        "Realm": "DigestSlice",
+        "Nonce": "DigestSlice",
+        "Uri": "DigestSlice",
+        "Cnonce": "DigestSlice",
+        "Response": "DigestSlice",
+        "Opaque": "DigestSlice",
+        "UnknownAlgorithmName": "DigestSlice"
+      }
+    },
+    "xhttpdigestinfo": {
+      "fields": {
+        "Flags": "uint32",
+        "Algorithm": "xhttpdigestalgorithm",
+        "Qop": "xhttpdigestqop",
+        "NonceCount": "uint32",
+        "NextNonce": "xstrview",
+        "Response": "xstrview",
+        "Cnonce": "xstrview"
+      },
+      "languageType": "DigestInfoView",
+      "fieldMap": {
+        "Flags": "Flags",
+        "Algorithm": "Algorithm",
+        "Qop": "Qop",
+        "NonceCount": "NonceCount",
+        "NextNonce": "NextNonce",
+        "Response": "Response",
+        "Cnonce": "Cnonce"
+      },
+      "languageFields": {
+        "Flags": "c_uint",
+        "Algorithm": "c_uint",
+        "Qop": "c_uint",
+        "NonceCount": "c_uint",
+        "NextNonce": "DigestSlice",
+        "Response": "DigestSlice",
+        "Cnonce": "DigestSlice"
+      }
+    }
+  },
+  "constants": {
+    "XHTTP_DIGEST_CHALLENGE_HAS_DOMAIN": 1,
+    "XHTTP_DIGEST_CHALLENGE_HAS_OPAQUE": 2,
+    "XHTTP_DIGEST_CHALLENGE_HAS_STALE": 4,
+    "XHTTP_DIGEST_CHALLENGE_STALE": 8,
+    "XHTTP_DIGEST_CHALLENGE_UTF8": 16,
+    "XHTTP_DIGEST_CHALLENGE_HAS_USERHASH": 32,
+    "XHTTP_DIGEST_CHALLENGE_USERHASH": 64,
+    "XHTTP_DIGEST_CHALLENGE_QOP_AUTH": 128,
+    "XHTTP_DIGEST_CHALLENGE_QOP_AUTH_INT": 256,
+    "XHTTP_DIGEST_CHALLENGE_ALGORITHM_EXPLICIT": 512,
+    "XHTTP_DIGEST_AUTH_USERNAME_EXTENDED": 1,
+    "XHTTP_DIGEST_AUTH_HAS_OPAQUE": 2,
+    "XHTTP_DIGEST_AUTH_HAS_USERHASH": 4,
+    "XHTTP_DIGEST_AUTH_USERHASH": 8,
+    "XHTTP_DIGEST_AUTH_ALGORITHM_EXPLICIT": 16,
+    "XHTTP_DIGEST_INFO_HAS_NEXT_NONCE": 1,
+    "XHTTP_DIGEST_INFO_HAS_RESPONSE": 2
+  },
+  "callbacks": [],
+  "examples": {
+    "read_digest_challenge": "SHA-256 catalog",
+    "read_digest_extended_username": "extended username, nonce count 10",
+    "write_digest_authentication_info": "nextnonce=\"server-next\""
+  },
+  "platforms": {
+    "win_x64": {
+      "nativeCompiler": "gcc (GCC) 16.2.0",
+      "languageCompiler": "xlang 0.6.2 (0x00000602)",
+      "sdkSha256": "420fe7cc8d307fd8981c753b05d0442282a474b58e749f15e8fdbe5244ee9384",
+      "toolchainSha256": {
+        "xl.exe": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b",
+        "xl.dll": "34e772829ced7edabc4500656e98c6c5c250267357578f869bb659505ae67cd1",
+        "xlc.dll": "3b584a52736f66bf806cf567396fde116f6a85a7deed8d592cf67fc94b2134da"
+      },
+      "nativeArtifacts": {
+        "xhttp_policy_native.dll": "e3a0db60329b84ee7a33ccc7152a77830b2a953e082c412f79269e3d58d42e04",
+        "libxhttp_policy_native.a": "0df6eb14cbaa7172f06793961d6430f83e76248737c1966b9ff7f2e57d6c5a43",
+        "xhttp_native.dll": "4913f9de428d83656fb8133d4ad60a0dfd65da47314a3137a39a5d2f018434f8",
+        "libxhttp_native.a": "785a3b3b0c62664be687852991c7d1648060c235c992910c37046e8a67fdbead"
+      },
+      "frozenCandidate": {
+        "path": "E:/xlang-acceptance/xhttp-digest-wire-20261205/xhttp-digest-wire-win-x64.zip",
+        "sha256": "277b5d6f4c67a805d7dfe29dd0a8451377d960c19eeb9b51ef5350ba476c9aaf"
+      },
+      "checks": {
+        "xhttpNativeCases": 70,
+        "defaultContracts": 41,
+        "defaultStandaloneExamples": 32,
+        "xhttpPolicyCases": 26,
+        "upstreamC": 6,
+        "upstreamSingleHeaders": 3,
+        "explicitStaticJit": 5
+      },
+      "reports": {
+        "httpBuild": {
+          "path": "E:/xlang-acceptance/xhttp-digest-wire-20261205/build-http-qualified-win/build.json",
+          "sha256": "206d247b1e5e3b04202c87deff3fbc035c0e1f8bebb07e9ce8d84266bf72f68e"
+        },
+        "policyBuild": {
+          "path": "E:/xlang-acceptance/xhttp-digest-wire-20261205/build-policy-win/build.json",
+          "sha256": "ee9cf67676e6cd5a60c4371cad71f578379f48b6b54dba2b3867c7b9ba14cade"
+        },
+        "nativeMatrix": {
+          "path": "E:/xlang-acceptance/xhttp-digest-wire-20261205/http-native-win/report.json",
+          "sha256": "2179a33c533995dda8f09121d7b7a23f4c3d580b9de519071db764dc9d4de861"
+        },
+        "defaultRegression": {
+          "path": "E:/xlang-acceptance/xhttp-digest-wire-20261205/http-default-win/checks.json",
+          "sha256": "cadfe7d44cf8a3adb66ced178fa89cb4a1280a5b887f30d47834a3062a79ff5b"
+        },
+        "policyRegression": {
+          "path": "E:/xlang-acceptance/xhttp-digest-wire-20261205/policy-regression-win/report.json",
+          "sha256": "084b252befb01ace669ac497b6af4a1edd83acd4462fbc13c277f1587647bca5"
+        },
+        "upstream": {
+          "path": "E:/xlang-acceptance/xhttp-digest-wire-preflight-20261205/win/report.json",
+          "sha256": "0479184636db104ba57da0ac90ffbb7bf70e413947f58e375a222e1c5b236bf4"
+        },
+        "pairedBenchAndUnload": {
+          "path": "E:/xlang-acceptance/xhttp-digest-wire-20261205/bench-isolated-win.json",
+          "sha256": "944427fc1db6ad1026a5f59d2f64e5428b24bbe24d5dddcb1b3387b00416108e"
+        },
+        "restoredArchive": {
+          "path": "E:/xlang-acceptance/xhttp-digest-wire-20261205/restore-win/report.json",
+          "sha256": "99c6487444a88c983ecbe7f1e0010126a5d66aa386d87226996185741277b2ef"
+        },
+        "statichotSamples": {
+          "path": "E:/xlang-acceptance/xhttp-digest-wire-20261205/paired-win/static/bench-isolated.log",
+          "sha256": "d3ea7e508747620c4120938cfc5bbb86e78a0bec5f7cf604ca95ae9baa659002"
+        },
+        "staticcoldSamples": {
+          "path": "E:/xlang-acceptance/xhttp-digest-wire-20261205/paired-win/static/first-credentials-read.json",
+          "sha256": "a76817a0694120c5b9f532db359156b9ed0125fb6c0fcdd72d2557e568a3d141"
+        },
+        "dynamichotSamples": {
+          "path": "E:/xlang-acceptance/xhttp-digest-wire-20261205/paired-win/dynamic/bench-isolated.log",
+          "sha256": "416154a465fe62a9e0593e0059d207fae607679191ac0950ed61fc7b7c396e69"
+        },
+        "dynamiccoldSamples": {
+          "path": "E:/xlang-acceptance/xhttp-digest-wire-20261205/paired-win/dynamic/first-credentials-read.json",
+          "sha256": "fa4df7dee9c63588d2a1f72f860cea5eac87977ff58370e60dba9733c2553b5a"
+        }
+      },
+      "benchmark": {
+        "static": {
+          "digest-challenge-query": {
+            "cNanosecondsMedian": 2361.965,
+            "xlangNanosecondsMedian": 3542.58,
+            "relativeMedian": 1.5,
+            "cAllocationsPerSample": 0,
+            "xlangAllocationsPerSample": 1,
+            "cReallocationsPerSample": 0,
+            "xlangReallocationsPerSample": 0,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 18180000
+          },
+          "digest-credentials-read": {
+            "cNanosecondsMedian": 6723.015,
+            "xlangNanosecondsMedian": 9334.86,
+            "relativeMedian": 1.388,
+            "cAllocationsPerSample": 0,
+            "xlangAllocationsPerSample": 1,
+            "cReallocationsPerSample": 0,
+            "xlangReallocationsPerSample": 0,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 1620000
+          },
+          "digest-credentials-rewrite": {
+            "cNanosecondsMedian": 1473.32,
+            "xlangNanosecondsMedian": 4143.26,
+            "relativeMedian": 2.812,
+            "cAllocationsPerSample": 0,
+            "xlangAllocationsPerSample": 1,
+            "cReallocationsPerSample": 0,
+            "xlangReallocationsPerSample": 0,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 3360000
+          },
+          "digest-owned-field": {
+            "cNanosecondsMedian": 322.25,
+            "xlangNanosecondsMedian": 2527.195,
+            "relativeMedian": 7.842,
+            "cAllocationsPerSample": 20000,
+            "xlangAllocationsPerSample": 20001,
+            "cReallocationsPerSample": 0,
+            "xlangReallocationsPerSample": 0,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 2080000
+          },
+          "digest-info-read": {
+            "cNanosecondsMedian": 2231.31,
+            "xlangNanosecondsMedian": 3796.345,
+            "relativeMedian": 1.701,
+            "cAllocationsPerSample": 0,
+            "xlangAllocationsPerSample": 1,
+            "cReallocationsPerSample": 0,
+            "xlangReallocationsPerSample": 0,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 1020000
+          }
+        },
+        "dynamic": {
+          "digest-challenge-query": {
+            "cNanosecondsMedian": 2516.31,
+            "xlangNanosecondsMedian": 4088.48,
+            "relativeMedian": 1.625,
+            "cAllocationsPerSample": 0,
+            "xlangAllocationsPerSample": 1,
+            "cReallocationsPerSample": 0,
+            "xlangReallocationsPerSample": 0,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 18180000
+          },
+          "digest-credentials-read": {
+            "cNanosecondsMedian": 6788.62,
+            "xlangNanosecondsMedian": 9055.835,
+            "relativeMedian": 1.334,
+            "cAllocationsPerSample": 0,
+            "xlangAllocationsPerSample": 1,
+            "cReallocationsPerSample": 0,
+            "xlangReallocationsPerSample": 0,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 1620000
+          },
+          "digest-credentials-rewrite": {
+            "cNanosecondsMedian": 1642.615,
+            "xlangNanosecondsMedian": 3672.295,
+            "relativeMedian": 2.236,
+            "cAllocationsPerSample": 0,
+            "xlangAllocationsPerSample": 1,
+            "cReallocationsPerSample": 0,
+            "xlangReallocationsPerSample": 0,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 3360000
+          },
+          "digest-owned-field": {
+            "cNanosecondsMedian": 404.385,
+            "xlangNanosecondsMedian": 2364.45,
+            "relativeMedian": 5.847,
+            "cAllocationsPerSample": 20000,
+            "xlangAllocationsPerSample": 20001,
+            "cReallocationsPerSample": 0,
+            "xlangReallocationsPerSample": 0,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 2080000
+          },
+          "digest-info-read": {
+            "cNanosecondsMedian": 2451.67,
+            "xlangNanosecondsMedian": 3370.68,
+            "relativeMedian": 1.375,
+            "cAllocationsPerSample": 0,
+            "xlangAllocationsPerSample": 1,
+            "cReallocationsPerSample": 0,
+            "xlangReallocationsPerSample": 0,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 1020000
+          }
+        }
+      },
+      "packageMemberSha256": {
+        "xhttp/README.md": "b710f5a8f100c66b3925b0e3876705e8a1895716e68ac6fc0f7746fbe2c522b3",
+        "xhttp/src/digest.xl": "1f51fa1cc07488470774032f5c85d2e305a129485762e7ed888aa14e3431688c",
+        "xhttp/include/xlang_xhttp_digest.h": "8e2c7b4b8e6a49da8251d5e3a62af83837b0385f4959bd3f4a01b87e3d4a0d08",
+        "xhttp/include/xlang_xhttp.h": "7d6e65e12a078da0b97aeefa3e10a0187ef61da7646fad4f7f8952546a1448d0",
+        "xhttp/vendor/xhttp.h": "2a2061efd13fcc9bf360f625766298a675fcf07c537f1e0c94b5cad159991c6a",
+        "xhttp/vendor/LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+        "xhttp/examples/read_digest_challenge.xl": "872a7de132264274663eab7157070183c4ed0a54a11dcf875b3705d91b41a938",
+        "xhttp/examples/read_digest_extended_username.xl": "e6122d61285880bd2e9944529b7983ce816dc674a8c5c483c44673ae1074d0b2",
+        "xhttp/examples/write_digest_authentication_info.xl": "56658a7f3ca3b737932c8a67ba5a09033f6679a97bd4485c552b20515fc02453",
+        "xhttp/include/xhttp_native_host.h": "86805aa09aef6426cd7dd0ce229c89c1fcb0feb4b11b90ca55c4f3f8abe2406e",
+        "xhttp/xlang.package.json": "ddbe30c492e763a7a758f10db1786d68aa8a7ab0dcb5c215bed0f16a40e3f839",
+        "xhttp/native/static/xlang.package.json": "e08c87360c42e8b0f448290b1067503abbf27d21924003394063f30a17cd833e",
+        "xhttp/native/xhttp_native.dll": "4913f9de428d83656fb8133d4ad60a0dfd65da47314a3137a39a5d2f018434f8",
+        "xhttp/native/static/libxhttp_native.a": "785a3b3b0c62664be687852991c7d1648060c235c992910c37046e8a67fdbead"
+      },
+      "firstCredentialsRead": {
+        "static": {
+          "C": {
+            "medianNanoseconds": 26500.0,
+            "rangeNanoseconds": [
+              18900.0,
+              31000.0
+            ],
+            "observedAllocations": [
+              0
+            ],
+            "observedReallocations": [
+              0
+            ],
+            "samples": 11,
+            "checksum": 81
+          },
+          "xlang": {
+            "medianNanoseconds": 24600.0,
+            "rangeNanoseconds": [
+              23600.0,
+              35100.0
+            ],
+            "observedAllocations": [
+              0
+            ],
+            "observedReallocations": [
+              0
+            ],
+            "samples": 11,
+            "checksum": 81
+          }
+        },
+        "dynamic": {
+          "C": {
+            "medianNanoseconds": 31400.0,
+            "rangeNanoseconds": [
+              28000.0,
+              40100.0
+            ],
+            "observedAllocations": [
+              0
+            ],
+            "observedReallocations": [
+              0
+            ],
+            "samples": 11,
+            "checksum": 81
+          },
+          "xlang": {
+            "medianNanoseconds": 36200.0,
+            "rangeNanoseconds": [
+              33000.0,
+              50300.0
+            ],
+            "observedAllocations": [
+              0
+            ],
+            "observedReallocations": [
+              0
+            ],
+            "samples": 11,
+            "checksum": 81
+          }
+        }
+      },
+      "comparisons": {
+        "static": {
+          "sharedConsumer": {
+            "inputsSha256": "750b853b2b7cbdee96b3a9c8cd41ac4b9b241ac470ce0907a035013f08ec221a",
+            "artifactSha256": "19c5beb02e925bebb9d8966b0d47b0c00de0bb88818a4026cf93b35becdc04d2",
+            "imports": [
+              "msvcrt.dll",
+              "kernel32.dll"
+            ],
+            "result": "xhttp shared consumer and selected provider physically unloaded"
+          },
+          "pairedBenchmark": {
+            "inputsSha256": "b47541fecb0980848144dfd9e2bf6c645f5944605330b3c67a9280331244428d",
+            "artifactSha256": "ead62eff635aac6298b88fc7812fcfc8dd7ef9d2761adf5ca391903c4d21b2e1",
+            "imports": [
+              "msvcrt.dll",
+              "kernel32.dll",
+              "SHELL32.dll"
+            ],
+            "iterations": 20000
+          }
+        },
+        "dynamic": {
+          "sharedConsumer": {
+            "inputsSha256": "929a00b55bda2536ef4f712ffa2a38f01fe95b4e69114c57e4cf044c1df24843",
+            "artifactSha256": "3faebb5788ffe2225ccc661d2efa848fd172a47c61697927044141eed824223b",
+            "imports": [
+              "msvcrt.dll",
+              "xhttp_native.dll",
+              "kernel32.dll",
+              "ucrtbase.dll"
+            ],
+            "result": "xhttp shared consumer and selected provider physically unloaded"
+          },
+          "pairedBenchmark": {
+            "inputsSha256": "2a703eea9bb3e086dcde78d9d331d907eb9655e7ea4166463ea181206a469361",
+            "artifactSha256": "f0e5d80560c79361ed3eddf238f45777c12f97896919e1ff259b667111a5c71f",
+            "imports": [
+              "msvcrt.dll",
+              "xhttp_native.dll",
+              "kernel32.dll",
+              "SHELL32.dll",
+              "ws2_32.dll",
+              "IPHLPAPI.dll",
+              "ucrtbase.dll"
+            ],
+            "iterations": 20000
+          }
+        }
+      }
+    },
+    "linux_x64": {
+      "nativeCompiler": "gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+      "languageCompiler": "xlang 0.6.2 (0x00000602)",
+      "sdkSha256": "420fe7cc8d307fd8981c753b05d0442282a474b58e749f15e8fdbe5244ee9384",
+      "toolchainSha256": {
+        "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+        "libxl.so": "68126c23a7a4c34c0328d883b40659dacc63a0767c850a188381dd0d37614e9d",
+        "libxlc.so": "10e3b8f834fc71a5bb39ff09aa3d09b7a0cf9acd7000657729e29e81303bbd9a"
+      },
+      "nativeArtifacts": {
+        "libxhttp_policy_native.so": "d911ef0cbca7e67f16b8b8741ccb2fe0f91d54e1d8a46f7a79d54a13bef126b6",
+        "libxhttp_policy_native.a": "ef7da2dff16c3513fbbc5d86ef53b23194c7afe1b51eee6681ba45248066e63f",
+        "libxhttp_native.so": "751a09602e509451296b283e21a8d34b6f8c445f62b1b462126a8add336d0a3c",
+        "libxhttp_native.a": "7b5f5d4917499669f0e3084ea0e47906f904de1cf36b6541f470f36952cc322e"
+      },
+      "frozenCandidate": {
+        "path": "E:/xlang-acceptance/xhttp-digest-wire-20261205/xhttp-digest-wire-linux-x64.tar.gz",
+        "sha256": "e8c87d56c3b22425d8306d575111a6aab3790c310e633e84c901e7ea9603efea"
+      },
+      "checks": {
+        "xhttpNativeCases": 70,
+        "defaultContracts": 41,
+        "defaultStandaloneExamples": 32,
+        "xhttpPolicyCases": 26,
+        "upstreamC": 6,
+        "upstreamSingleHeaders": 3,
+        "explicitStaticJit": 5
+      },
+      "reports": {
+        "httpBuild": {
+          "path": "E:/xlang-acceptance/xhttp-digest-wire-20261205/linux-evidence/httpBuild.json",
+          "sha256": "8eeae9f3b062c0d9a9682e8b1665138fd8ac563241e4e8cf3c203a3efe6a13a5"
+        },
+        "policyBuild": {
+          "path": "E:/xlang-acceptance/xhttp-digest-wire-20261205/linux-evidence/policyBuild.json",
+          "sha256": "277f84adb8f2432f10c84e59973ddb75720b02bf2ade9ebfa09ebe40cb20cb33"
+        },
+        "nativeMatrix": {
+          "path": "E:/xlang-acceptance/xhttp-digest-wire-20261205/linux-evidence/nativeMatrix.json",
+          "sha256": "e6b543382f40d11e8d8483b47b644bf45cf6705496715511d7cfd60f0ffd589b"
+        },
+        "defaultRegression": {
+          "path": "E:/xlang-acceptance/xhttp-digest-wire-20261205/linux-evidence/defaultRegression.json",
+          "sha256": "2b72a1b4d5ba06569940307fe11327b26bd38260e10bce7a7cadbfbadb57b44a"
+        },
+        "policyRegression": {
+          "path": "E:/xlang-acceptance/xhttp-digest-wire-20261205/linux-evidence/policyRegression.json",
+          "sha256": "19eb2a14ecfe7cea47945271f0faa98f03f07039f40b9d560a287912000b655c"
+        },
+        "upstream": {
+          "path": "E:/xlang-acceptance/xhttp-digest-wire-20261205/linux-evidence/upstream.json",
+          "sha256": "28e72a8af7b4cd859be34e4080e718c6d363076157f69afd3dc96e34235cda60"
+        },
+        "pairedBenchAndUnload": {
+          "path": "E:/xlang-acceptance/xhttp-digest-wire-20261205/linux-evidence/pairedBenchAndUnload.json",
+          "sha256": "cc8ec12c1675cafe4a2ce04c96e93e723994dd6a041767aa7e9783a6b31bcc58"
+        },
+        "restoredArchive": {
+          "path": "E:/xlang-acceptance/xhttp-digest-wire-20261205/linux-evidence/restoredArchive.json",
+          "sha256": "ef08b9de13902d9d76c41c2f12492517facb2e7fc1b899fc5c68b920b683540d"
+        },
+        "statichotSamples": {
+          "path": "E:/xlang-acceptance/xhttp-digest-wire-20261205/linux-evidence/static-bench-isolated.log",
+          "sha256": "3e33f452305137d8823570b5de5ee597ab4e0af4483df65ebe03ae83ff29369e"
+        },
+        "staticcoldSamples": {
+          "path": "E:/xlang-acceptance/xhttp-digest-wire-20261205/linux-evidence/static-first-credentials-read.json",
+          "sha256": "b622a6e32388094645782bd6b35b4537d57eee177f615579a16926a9470c04fc"
+        },
+        "dynamichotSamples": {
+          "path": "E:/xlang-acceptance/xhttp-digest-wire-20261205/linux-evidence/dynamic-bench-isolated.log",
+          "sha256": "65ada81b7ff67375a8c05c5bc215f917d4913624cd3910608e764759c5b138c4"
+        },
+        "dynamiccoldSamples": {
+          "path": "E:/xlang-acceptance/xhttp-digest-wire-20261205/linux-evidence/dynamic-first-credentials-read.json",
+          "sha256": "1d28a06417205d50b2fe093190a23b9add961c18ac06bd72b99f545c0e2216df"
+        }
+      },
+      "benchmark": {
+        "static": {
+          "digest-challenge-query": {
+            "cNanosecondsMedian": 1063.29,
+            "xlangNanosecondsMedian": 1517.75,
+            "relativeMedian": 1.427,
+            "cAllocationsPerSample": 0,
+            "xlangAllocationsPerSample": 1,
+            "cReallocationsPerSample": 0,
+            "xlangReallocationsPerSample": 0,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 18180000
+          },
+          "digest-credentials-read": {
+            "cNanosecondsMedian": 2812.395,
+            "xlangNanosecondsMedian": 3513.86,
+            "relativeMedian": 1.249,
+            "cAllocationsPerSample": 0,
+            "xlangAllocationsPerSample": 1,
+            "cReallocationsPerSample": 0,
+            "xlangReallocationsPerSample": 0,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 1620000
+          },
+          "digest-credentials-rewrite": {
+            "cNanosecondsMedian": 633.15,
+            "xlangNanosecondsMedian": 1307.53,
+            "relativeMedian": 2.065,
+            "cAllocationsPerSample": 0,
+            "xlangAllocationsPerSample": 1,
+            "cReallocationsPerSample": 0,
+            "xlangReallocationsPerSample": 0,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 3360000
+          },
+          "digest-owned-field": {
+            "cNanosecondsMedian": 76.595,
+            "xlangNanosecondsMedian": 640.6,
+            "relativeMedian": 8.363,
+            "cAllocationsPerSample": 20000,
+            "xlangAllocationsPerSample": 20001,
+            "cReallocationsPerSample": 0,
+            "xlangReallocationsPerSample": 0,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 2080000
+          },
+          "digest-info-read": {
+            "cNanosecondsMedian": 904.285,
+            "xlangNanosecondsMedian": 1543.845,
+            "relativeMedian": 1.707,
+            "cAllocationsPerSample": 0,
+            "xlangAllocationsPerSample": 1,
+            "cReallocationsPerSample": 0,
+            "xlangReallocationsPerSample": 0,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 1020000
+          }
+        },
+        "dynamic": {
+          "digest-challenge-query": {
+            "cNanosecondsMedian": 2074.43,
+            "xlangNanosecondsMedian": 2609.24,
+            "relativeMedian": 1.258,
+            "cAllocationsPerSample": 0,
+            "xlangAllocationsPerSample": 1,
+            "cReallocationsPerSample": 0,
+            "xlangReallocationsPerSample": 0,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 18180000
+          },
+          "digest-credentials-read": {
+            "cNanosecondsMedian": 5811.695,
+            "xlangNanosecondsMedian": 7358.515,
+            "relativeMedian": 1.266,
+            "cAllocationsPerSample": 0,
+            "xlangAllocationsPerSample": 1,
+            "cReallocationsPerSample": 0,
+            "xlangReallocationsPerSample": 0,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 1620000
+          },
+          "digest-credentials-rewrite": {
+            "cNanosecondsMedian": 1342.275,
+            "xlangNanosecondsMedian": 3379.245,
+            "relativeMedian": 2.518,
+            "cAllocationsPerSample": 0,
+            "xlangAllocationsPerSample": 1,
+            "cReallocationsPerSample": 0,
+            "xlangReallocationsPerSample": 0,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 3360000
+          },
+          "digest-owned-field": {
+            "cNanosecondsMedian": 301.51,
+            "xlangNanosecondsMedian": 1870.48,
+            "relativeMedian": 6.204,
+            "cAllocationsPerSample": 20000,
+            "xlangAllocationsPerSample": 20001,
+            "cReallocationsPerSample": 0,
+            "xlangReallocationsPerSample": 0,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 2080000
+          },
+          "digest-info-read": {
+            "cNanosecondsMedian": 2018.78,
+            "xlangNanosecondsMedian": 3618.785,
+            "relativeMedian": 1.793,
+            "cAllocationsPerSample": 0,
+            "xlangAllocationsPerSample": 1,
+            "cReallocationsPerSample": 0,
+            "xlangReallocationsPerSample": 0,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 1020000
+          }
+        }
+      },
+      "packageMemberSha256": {
+        "xhttp/README.md": "b710f5a8f100c66b3925b0e3876705e8a1895716e68ac6fc0f7746fbe2c522b3",
+        "xhttp/src/digest.xl": "1f51fa1cc07488470774032f5c85d2e305a129485762e7ed888aa14e3431688c",
+        "xhttp/include/xlang_xhttp_digest.h": "8e2c7b4b8e6a49da8251d5e3a62af83837b0385f4959bd3f4a01b87e3d4a0d08",
+        "xhttp/include/xlang_xhttp.h": "7d6e65e12a078da0b97aeefa3e10a0187ef61da7646fad4f7f8952546a1448d0",
+        "xhttp/vendor/xhttp.h": "2a2061efd13fcc9bf360f625766298a675fcf07c537f1e0c94b5cad159991c6a",
+        "xhttp/vendor/LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+        "xhttp/examples/read_digest_challenge.xl": "872a7de132264274663eab7157070183c4ed0a54a11dcf875b3705d91b41a938",
+        "xhttp/examples/read_digest_extended_username.xl": "e6122d61285880bd2e9944529b7983ce816dc674a8c5c483c44673ae1074d0b2",
+        "xhttp/examples/write_digest_authentication_info.xl": "56658a7f3ca3b737932c8a67ba5a09033f6679a97bd4485c552b20515fc02453",
+        "xhttp/include/xhttp_native_host.h": "86805aa09aef6426cd7dd0ce229c89c1fcb0feb4b11b90ca55c4f3f8abe2406e",
+        "xhttp/xlang.package.json": "4dcd4199aa983563e3153a7f7b8a4ee1000aa6d63fc127391dfa45520fadd58a",
+        "xhttp/native/static/xlang.package.json": "b7c20c6ba01d86d0503cf858409fdad884c8513b713c0d62c6d85f774e2aca52",
+        "xhttp/native/libxhttp_native.so": "751a09602e509451296b283e21a8d34b6f8c445f62b1b462126a8add336d0a3c",
+        "xhttp/native/static/libxhttp_native.a": "7b5f5d4917499669f0e3084ea0e47906f904de1cf36b6541f470f36952cc322e"
+      },
+      "firstCredentialsRead": {
+        "static": {
+          "C": {
+            "medianNanoseconds": 7900.0,
+            "rangeNanoseconds": [
+              5600.0,
+              8900.0
+            ],
+            "observedAllocations": [
+              0
+            ],
+            "observedReallocations": [
+              0
+            ],
+            "samples": 11,
+            "checksum": 81
+          },
+          "xlang": {
+            "medianNanoseconds": 10800.0,
+            "rangeNanoseconds": [
+              7900.0,
+              14100.0
+            ],
+            "observedAllocations": [
+              0
+            ],
+            "observedReallocations": [
+              0
+            ],
+            "samples": 11,
+            "checksum": 81
+          }
+        },
+        "dynamic": {
+          "C": {
+            "medianNanoseconds": 26300.0,
+            "rangeNanoseconds": [
+              18400.0,
+              32100.0
+            ],
+            "observedAllocations": [
+              0
+            ],
+            "observedReallocations": [
+              0
+            ],
+            "samples": 11,
+            "checksum": 81
+          },
+          "xlang": {
+            "medianNanoseconds": 29200.0,
+            "rangeNanoseconds": [
+              23000.0,
+              58700.0
+            ],
+            "observedAllocations": [
+              0
+            ],
+            "observedReallocations": [
+              0
+            ],
+            "samples": 11,
+            "checksum": 81
+          }
+        }
+      },
+      "comparisons": {
+        "static": {
+          "sharedConsumer": {
+            "inputsSha256": "f150080add96cdbbafeb136a4a60c21ebe515fd542f0ce20e9e178e039598b99",
+            "artifactSha256": "3e1392dcbd4d2974b05adb34d9b3137440824ea2906636bab3d859f9d1d22ce1",
+            "imports": [
+              "libm.so.6",
+              "libmvec.so.1",
+              "libc.so.6",
+              "ld-linux-x86-64.so.2"
+            ],
+            "result": "xhttp shared consumer and selected provider physically unloaded"
+          },
+          "pairedBenchmark": {
+            "inputsSha256": "549c8d5f93b9ef04ca2dea0a2ed3c7a9ef9d2f8210e9a17adc18729dc459bf91",
+            "artifactSha256": "6bc3d68ac3130a347b8e6fb60b75d9d61b1c9183c5c5b40d9508560e23e1e33c",
+            "imports": [
+              "libm.so.6",
+              "libmvec.so.1",
+              "libc.so.6",
+              "ld-linux-x86-64.so.2"
+            ],
+            "iterations": 20000
+          }
+        },
+        "dynamic": {
+          "sharedConsumer": {
+            "inputsSha256": "db2ef5af101926c26c6b046facdfefb8477d6e0163d4b2c1f634e7ebc97a35d0",
+            "artifactSha256": "29c6d5a0e30565096d632a3cf3d831f8f0f1a42a8a0c23b03bc67db7104c48e4",
+            "imports": [
+              "libm.so.6",
+              "libmvec.so.1",
+              "libxhttp_native.so",
+              "libc.so.6",
+              "ld-linux-x86-64.so.2"
+            ],
+            "result": "xhttp shared consumer and selected provider physically unloaded"
+          },
+          "pairedBenchmark": {
+            "inputsSha256": "86bccdf3bc34db19d8d3348bcb6de0051ec5fd687ec56f715bac9720e7549cf9",
+            "artifactSha256": "d26d427f7e62f1d909f36f5250b9e9f0d2f0b35cc5e034048118a30b3b480f12",
+            "imports": [
+              "libm.so.6",
+              "libmvec.so.1",
+              "libxhttp_native.so",
+              "libc.so.6",
+              "ld-linux-x86-64.so.2"
+            ],
+            "iterations": 20000
+          }
+        }
+      }
+    }
+  },
+  "benchmarkSamples": 5,
+  "benchmarkIterations": 20000,
+  "generatedC": {
+    "path": "E:/xlang-acceptance/xhttp-digest-wire-20261205/digest-wire-generated.c",
+    "sha256": "5b3f1e828ed8feaa3178e48b21b7635b32948f8cf3d7bb5a9a433ccd766eb2b9"
+  },
+  "trackedBindingSha256": {
+    "src/digest.xl": "1f51fa1cc07488470774032f5c85d2e305a129485762e7ed888aa14e3431688c",
+    "include/xlang_xhttp_digest.h": "8e2c7b4b8e6a49da8251d5e3a62af83837b0385f4959bd3f4a01b87e3d4a0d08",
+    "include/xlang_xhttp.h": "7d6e65e12a078da0b97aeefa3e10a0187ef61da7646fad4f7f8952546a1448d0",
+    "hosted/provider.c": "5b34a30d5f49561d134a2b474cf1184e02e2dedf7b9233eefdd7934b73c26ff2",
+    "hosted/xhttp_native_host.h": "86805aa09aef6426cd7dd0ce229c89c1fcb0feb4b11b90ca55c4f3f8abe2406e",
+    "xlang.package.json": "4916f0af796d93637bdf4edbee45036323f8c192c0dfd6694da577dcc26ecd59",
+    "test/native_binding_peer.c": "df41120ee461bde992ae2f64cc48d52a1829b54463450af25116efd1b384525f",
+    "test/digest_wire_contract.xl": "47ac9eda817a10c55dac6345c39c689dc96010ce9811053c995d5034522d2588",
+    "test/digest_wire_failures.xl": "02db4d51c4f9e6238a33671b6945b296d46996fb2a09d7a3d8d9ab26398ec5fb",
+    "bench/digest_wire_reference.c": "0d07d06c589efda4f172588a4cacd8c9c6708ce2544ef327f1f6c62be485ac30",
+    "bench/digest_wire_reference.h": "ce5864c029fc1add3ff540d0b334a144f4d55425ef8689b09c2eb4280a84c226",
+    "bench/digest_wire_workload.xl": "6846ea5c0610f0980a09f099bf2ec950e5b66d35855d74acbc102d1a3dcb8578"
+  },
+  "legacyAudit": "The pre-change tracked xlang library and teaching sources were searched for the Digest wire entry points, Authentication-Info and username*. No old xlang implementation of these APIs was found.",
+  "ownershipAndCosts": [
+    "The upstream wire parser decodes directly into the supplied Buffer. The typed output stores validated offsets and lengths, including an optional range into the original wire for an unknown algorithm token. Known names remain available via the already-bound static algorithm lookup. No field payload is copied for the parsed record.",
+    "Size-only calls return required capacity and scalar metadata. Decoded slices are absent until a Buffer is supplied. Missing and present-but-empty are distinct. The caller retains the matching input Buffer and wire, and only the explicit DigestText accessor makes an independent copy. The runtime pins the reused Buffer for the duration of the call.",
+    "writeFrom reconstructs the native stack record with range checks and uses the original bytes. Upstream performs validation, size calculation, overlap rejection and the output write. writeInto builds the same native record directly from counted byte arguments. Short output preserves the caller Buffer, while omitted output queries size.",
+    "Hot timings compare identical upstream and provider mode in one standalone binary. Native C also copies bytes for the owned-field case, and reuses the raw native parse result for canonical rewrite. Additional managed operations include Buffer span acquisition/release, range projection and reconstruction, tuple/scalar publication, counted byte conversions and error handling. Dynamic provider uses the existing resident XRT table; benchmark pairs share the same provider and dependency calls.",
+    "Allocation deltas include any per-sample setup observed by the heap counters. Separate failure tests verify a prewarmed success path under allocation injection and exercise the owned-field allocation failure.",
+    "The cold case compares one credentials decode per fresh process in alternating C and xlang launches, after both sides have already made and resized a scratch Buffer. Provider load and binding are exercised separately in the isolated shared consumer. The timer covers the decode call and its checksum after process startup and Buffer preparation. Separate contract tests exercise invalid-input exceptions."
+  ],
+  "pending": [
+    "Basic and Bearer APIs",
+    "Digest computation and verification through xhttp-policy",
+    "remaining HTTP message modules and formal runtime distribution"
+  ]
+}\n

@@ -1,0 +1,122 @@
+import xhttp
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func checkShort()
+    auto output = Buffer(1)
+    assert output.resize(1)
+    bytes saved = output.toBytes()
+    bytes hash = b"0123456789abcdef0123456789abcdef"
+    bytes challenge = b"Digest realm=\"test\", nonce=\"sample\", qop=\"auth\""
+    bytes credentials = b"Digest username=\"u\", realm=\"r\", uri=\"/\", nonce=\"n\", nc=00000001, cnonce=\"c\", qop=auth, response=\"" + hash + b"\""
+    c_uint algorithm = xhttp.XHTTP_DIGEST_ALGORITHM_MD5
+    c_uint qop = xhttp.XHTTP_DIGEST_QOP_AUTH
+    for operation in range(6)
+        bool rejected = false
+        try
+            if operation == 0 then
+                xhttp.DigestChallenge.readInto(challenge, output)
+            elseif operation == 1 then
+                xhttp.DigestCredentials.readInto(credentials, output)
+            elseif operation == 2 then
+                xhttp.DigestInfo.readInto(b"nextnonce=\"next\"", algorithm, output)
+            elseif operation == 3 then
+                xhttp.DigestChallenge.writeInto(xhttp.XHTTP_DIGEST_CHALLENGE_QOP_AUTH, algorithm, b"r", b"n", b"", b"", b"", output)
+            elseif operation == 4 then
+                xhttp.DigestCredentials.writeInto(c_uint(0), algorithm, qop, c_uint(1), b"u", b"r", b"n", b"/", b"c", hash, b"", b"", b"", output)
+            else
+                xhttp.DigestInfo.writeInto(xhttp.XHTTP_DIGEST_INFO_HAS_NEXT_NONCE, algorithm, xhttp.XHTTP_DIGEST_QOP_NONE, c_uint(0), b"next", b"", b"", output)
+            end
+        catch failure
+            rejected = failure.kind == "RangeError"
+        end
+        assert rejected and output.toBytes() == saved
+    end
+end
+
+func checkMalformed()
+    auto output = Buffer(128)
+    assert output.resize(128)
+    bytes saved = output.toBytes()
+    for operation in range(3)
+        bool rejected = false
+        try
+            if operation == 0 then
+                xhttp.DigestChallenge.readInto(b"Digest realm=\"x\", realm=\"y\", nonce=\"n\", qop=\"auth\"", output)
+            elseif operation == 1 then
+                xhttp.DigestCredentials.readInto(b"Digest username*=UTF-8'en'%ZZ, realm=\"r\", nonce=\"n\", uri=\"/\", nc=00000001, cnonce=\"c\", qop=auth, response=\"0123456789abcdef0123456789abcdef\"", output)
+            else
+                xhttp.DigestInfo.readInto(b"qop=auth, rspauth=\"0123\", cnonce=\"c\", nc=00000000", xhttp.XHTTP_DIGEST_ALGORITHM_UNKNOWN, output)
+            end
+        catch failure
+            rejected = true
+        end
+        assert rejected and output.toBytes() == saved
+    end
+end
+
+func checkAllocationAndBounds()
+    bytes wire = b"Digest realm=\"assets\", nonce=\"n\", algorithm=PrivateHash, qop=\"auth\""
+    auto need, summary = xhttp.DigestChallenge.readInto(wire)
+    auto output = Buffer(int(need))
+    assert output.resize(int(need))
+    auto used, prior = xhttp.DigestChallenge.readInto(wire, output)
+    bytes saved = output.toBytes()
+    bool failed = false
+    bool triggered = false
+    assert failAfter(uint64(0))
+    try
+        auto count, current = xhttp.DigestChallenge.readInto(wire, output)
+        assert count == used and current.Realm.Offset == prior.Realm.Offset
+    catch failure
+        failed = true
+    finally
+        triggered = failureTriggered()
+        clearFailure()
+    end
+    assert not failed and not triggered and output.toBytes() == saved
+
+    assert failAfter(uint64(0))
+    try
+        xhttp.DigestText.read(output, prior.Realm)
+    catch failure
+        failed = true
+    finally
+        triggered = failureTriggered()
+        clearFailure()
+    end
+    assert failed and triggered and output.toBytes() == saved
+
+    bool outOfBounds = false
+    try
+        xhttp.DigestText.readWire(b"x", summary.UnknownAlgorithmName)
+    catch failure
+        outOfBounds = failure.kind == "RangeError"
+    end
+    assert outOfBounds and (xhttp.DigestText.read(output, prior.Realm) ?? b"") == b"assets"
+
+    auto encoded = Buffer(128)
+    assert encoded.resize(128)
+    bytes untouched = encoded.toBytes()
+    auto corrupt = prior
+    auto outside = corrupt.Nonce
+    outside.Offset = c_size(output.toBytes().length)
+    corrupt.Nonce = outside
+    bool refused = false
+    try
+        xhttp.DigestChallenge.writeFrom(corrupt, output, wire, encoded)
+    catch failure
+        refused = failure.kind == "RangeError"
+    end
+    assert refused and encoded.toBytes() == untouched
+end
+
+func main(...) as int
+    checkShort()
+    checkMalformed()
+    checkAllocationAndBounds()
+    println("xhttp Digest short writes, malformed inputs and slice lifetime passed")
+    return 0
+end

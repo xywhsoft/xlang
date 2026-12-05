@@ -1,0 +1,15 @@
+// Run with xl run write_digest_authentication_info.xl. This field announces a replacement nonce.
+import xhttp
+
+c_uint algorithm = xhttp.XHTTP_DIGEST_ALGORITHM_SHA256
+c_uint flags = xhttp.XHTTP_DIGEST_INFO_HAS_NEXT_NONCE
+c_uint qop = xhttp.XHTTP_DIGEST_QOP_NONE
+bytes nonce = b"server-next"
+
+auto size = xhttp.DigestInfo.writeInto(flags, algorithm, qop, c_uint(0), nonce)
+auto field = Buffer(int(size))
+assert field.resize(int(size))
+assert xhttp.DigestInfo.writeInto(flags, algorithm, qop, c_uint(0), nonce, b"", b"", field) == size
+bytes wire = field.toBytes()
+assert wire == b"nextnonce=\"server-next\""
+println(encoding.decodeUtf8(wire))
