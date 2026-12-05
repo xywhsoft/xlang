@@ -100,6 +100,10 @@ def check(xl, out, timeout):
         "validator-oom": (test / "validators_failures.xl", [], "xhttp entity tag allocation and short-write rollback passed"),
         "compare-tags": (examples / "compare_entity_tags.xl", [], "cache validator W/\"revision-7\"\nweak match only"),
         "conditional-request": (examples / "evaluate_conditional_request.xl", [], "GET 304\nPUT 412"),
+        "origin": (test / "origin_contract.xl", [], "xhttp Origin address, cursor and canonical writer passed"),
+        "origin-rollback": (test / "origin_failures.xl", [], "xhttp Origin cursor and list writer rollback passed"),
+        "derive-origin": (examples / "derive_origin_from_url.xl", [], "https://app.example"),
+        "read-origin-header": (examples / "read_request_origin.xl", [], "same origin https://app.example"),
         "host-contract": (test / "native_binding_contract.xl", [test / "native_binding_peer.c"],
                           "xhttp ABI refusal and intact resident allocator passed"),
     }

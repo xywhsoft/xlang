@@ -1,0 +1,123 @@
+import xhttp
+
+extern "XhttpHeadersBenchResult" struct Measurement @header("origin_reference.h")
+    c_double Seconds
+    uint64 Allocations
+    uint64 Reallocations
+    uint64 Checksum
+end
+
+extern "xmemdebugsnapshot" struct Heap @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heap() as Heap
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+extern "xhttpBenchOriginParse" @header("origin_reference.h") @no_raise @c_bytes_view(0) @c_output(2,1) func cParse(bytes wire, uint64 iterations) as Measurement
+extern "xhttpBenchOriginSame" @header("origin_reference.h") @no_raise @c_const(0) @c_const(1) @c_output(3,1) func cSame(xhttp.Origin left, xhttp.Origin right, uint64 iterations) as Measurement
+extern "xhttpBenchOriginWrite" @header("origin_reference.h") @no_raise @c_const(0) @c_span(1,"void*","size_t") @c_output(4,1) func cWrite(xhttp.Origin origin, Buffer output, uint64 iterations) as Measurement
+extern "xhttpBenchOriginList" @header("origin_reference.h") @no_raise @c_const(0) @c_const(1) @c_span(2,"void*","size_t") @c_output(5,1) func cList(xhttp.Origin left, xhttp.Origin right, Buffer output, uint64 iterations) as Measurement
+extern "xhttpBenchOriginCursor" @header("origin_reference.h") @no_raise @c_bytes_view(0) @c_output(2,1) func cCursor(bytes wire, uint64 iterations) as Measurement
+
+func record(string phase, Measurement reference, c_double elapsed, Heap before, uint64 checksum)
+    auto after = heap()
+    assert before.Enabled and after.Enabled and reference.Checksum == checksum
+    println(phase, "C", reference.Seconds, reference.Allocations, reference.Reallocations, reference.Checksum)
+    println(phase, "xlang", elapsed, after.AllocCount - before.AllocCount, after.ReallocCount - before.ReallocCount, checksum)
+end
+
+func compareCold(bytes wire, xhttp.Origin destination, int iterations)
+    auto reference = cParse(wire, uint64(iterations))
+    auto before = heap()
+    c_double start = now()
+    uint64 checksum = 0
+    for index in range(iterations)
+        auto value = xhttp.Origin.parse(wire)
+        checksum += uint64(value.port)
+        value.close()
+    end
+    record("origin-parse-close", reference, now() - start, before, checksum)
+
+    bytes list = b"HTTPS://App.Example:443 https://other.example"
+    reference = cCursor(list, uint64(iterations))
+    before = heap()
+    start = now()
+    checksum = 0
+    for index in range(iterations)
+        auto cursor = xhttp.OriginCursor.open(list)
+        assert cursor.nextInto(destination) == xhttp.XHTTP_NEXT_ITEM
+        cursor.close()
+        checksum += uint64(destination.port)
+    end
+    record("origin-cursor-first", reference, now() - start, before, checksum)
+end
+
+func compareHot(xhttp.Origin origin, xhttp.Origin same, xhttp.Origin other, Buffer output, int iterations)
+    auto reference = cSame(origin, same, uint64(iterations))
+    auto before = heap()
+    c_double start = now()
+    uint64 checksum = 0
+    for index in range(iterations)
+        if origin.same(same) then checksum += uint64(1) end
+    end
+    record("origin-same", reference, now() - start, before, checksum)
+
+    reference = cWrite(origin, output, uint64(iterations))
+    before = heap()
+    start = now()
+    checksum = 0
+    for index in range(iterations)
+        checksum += uint64(origin.writeInto(output))
+    end
+    record("origin-write", reference, now() - start, before, checksum)
+
+    array<xhttp.Origin> values = [origin, other]
+    reference = cList(origin, other, output, uint64(iterations))
+    before = heap()
+    start = now()
+    checksum = 0
+    for index in range(iterations)
+        checksum += uint64(xhttp.Origin.writeListInto(values, -1, output))
+    end
+    record("origin-write-list", reference, now() - start, before, checksum)
+end
+
+func main(...) as int
+    bytes wire = b"HTTPS://App.Example:443"
+    auto origin = xhttp.Origin.parse(wire)
+    auto equivalent = xhttp.Origin.parse(b"https://app.example")
+    auto other = xhttp.Origin.parse(b"https://other.example")
+    auto destination = xhttp.Origin.nullOrigin()
+    auto output = Buffer(96)
+    try
+        assert output.resize(96)
+        for sample in range(5)
+            compareCold(wire, destination, 20000)
+            compareHot(origin, equivalent, other, output, 20000)
+        end
+    finally
+        destination.close()
+        other.close()
+        equivalent.close()
+        origin.close()
+    end
+    return 0
+end

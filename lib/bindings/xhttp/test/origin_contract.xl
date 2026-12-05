@@ -1,0 +1,108 @@
+import xhttp
+
+func checkIdentity()
+    auto wire = xhttp.Origin.parse(b"  HTTPS://App.Example:00443  ")
+    auto target = xhttp.Url.parse("https://app.example/path?x=1#fragment")
+    auto derived = xhttp.Origin.fromUrl(target)
+    auto unknown = xhttp.Origin.parse(b"custom://APP.Example")
+    auto explicit = xhttp.Origin.parse(b"custom://app.example:443")
+    auto opaque = xhttp.Origin.nullOrigin()
+    try
+        target.close()
+        assert wire.valid() and derived.valid()
+        assert (wire.text() ?? b"") == b"HTTPS://App.Example:00443"
+        assert wire.scheme() == b"HTTPS" and wire.authority() == b"App.Example:00443"
+        assert wire.port == c_ushort(443) and wire.portText() == b"00443"
+        assert (wire.urlFlags & c_uint(xhttp.URL_PORT_VALUE)) != c_uint(0)
+        assert derived.text() == null and derived.host() == b"app.example"
+        assert wire.same(derived) and wire.build() == b"https://app.example"
+        assert not unknown.same(explicit)
+        assert opaque.flags == xhttp.XHTTP_ORIGIN_NULL and opaque.valid()
+        assert not opaque.same(opaque) and not opaque.same(derived) and opaque.build() == b"null"
+    finally
+        opaque.close()
+        explicit.close()
+        unknown.close()
+        derived.close()
+        target.close()
+        wire.close()
+    end
+end
+
+func checkFieldAndCursor()
+    auto fields = xhttp.HttpHeaders.open()
+    auto output = xhttp.Origin.nullOrigin()
+    auto cursor = xhttp.OriginCursor.open(b"  HTTPS://First.Example: https://[2001:DB8::1]:8443  ")
+    try
+        assert xhttp.Origin.fromHeaders(fields) == null
+        assert fields.add(b"Origin", b"null")
+        auto opaque = xhttp.Origin.fromHeaders(fields)
+        assert opaque != null
+        if opaque != null then
+            try
+                assert opaque.flags == xhttp.XHTTP_ORIGIN_NULL and (opaque.text() ?? b"") == b"null"
+                assert fields.add(b"origin", b"https://duplicate.example")
+                bool duplicate = false
+                try
+                    xhttp.Origin.fromHeaders(fields)
+                catch failure
+                    duplicate = failure.domain == "xrt.core"
+                end
+                assert duplicate
+            finally
+                opaque.close()
+            end
+        end
+        assert xhttp.Origin.validate(b"https://one.example https://two.example")
+        assert cursor.nextInto(output) == xhttp.XHTTP_NEXT_ITEM
+        assert output.build() == b"https://first.example"
+        bytes? firstWire = output.text()
+        assert cursor.nextInto(output) == xhttp.XHTTP_NEXT_ITEM
+        assert (output.urlFlags & c_uint(xhttp.URL_HOST_IP_LITERAL)) != c_uint(0)
+        assert output.build() == b"https://[2001:db8::1]:8443"
+        assert cursor.nextInto(output) == xhttp.XHTTP_NEXT_END
+        cursor.close()
+        assert output.build() == b"https://[2001:db8::1]:8443" and (firstWire ?? b"") == b"HTTPS://First.Example:"
+    finally
+        cursor.close()
+        output.close()
+        fields.close()
+    end
+end
+
+func checkWriters()
+    auto one = xhttp.Origin.parse(b"HTTPS://First.Example:443")
+    auto two = xhttp.Origin.parse(b"http://SECOND.Example:008080")
+    try
+        bytes expected = b"https://first.example http://second.example:8080"
+        array<xhttp.Origin> values = [one, two]
+        c_size total = xhttp.Origin.writeListInto(values)
+        auto buffer = Buffer(int(total))
+        assert buffer.resize(int(total))
+        assert xhttp.Origin.writeListInto(values, -1, buffer) == total and buffer.toBytes() == expected
+        assert xhttp.Origin.buildList(values) == expected
+        assert xhttp.Origin.buildList(values, 1) == one.build()
+        auto single = Buffer(int(two.writeInto()))
+        assert single.resize(int(two.writeInto()))
+        assert two.writeInto(single) == c_size(single.toBytes().length)
+        assert single.toBytes() == b"http://second.example:8080"
+        bool duplicate = false
+        try
+            xhttp.Origin.buildList([one, one])
+        catch failure
+            duplicate = failure.domain == "xrt.core"
+        end
+        assert duplicate
+    finally
+        two.close()
+        one.close()
+    end
+end
+
+func main(...) as int
+    checkIdentity()
+    checkFieldAndCursor()
+    checkWriters()
+    println("xhttp Origin address, cursor and canonical writer passed")
+    return 0
+end

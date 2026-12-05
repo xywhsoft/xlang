@@ -40,6 +40,8 @@ typedef struct XhttpNativeContract {
     uint32 varyPlanSize, varyPlanJoinedOffset, varyPlanFlagsOffset;
     uint32 etagSize, etagWeakOffset, etagItemSize, etagItemTagOffset;
     uint32 representationSize, representationTagOffset, representationDateOffset;
+    uint32 originSize, originUrlOffset, originFlagsOffset;
+    uint32 originCursorSize, originCursorEndOffset, originCursorValidatedOffset;
     const char* xrtSha256;
     const char* xhttpSha256;
 } XhttpNativeContract;
@@ -52,7 +54,7 @@ typedef struct XhttpNativeContract {
 #error "The xhttp native artifact requires a qualified target ABI"
 #endif
 
-#define XHTTP_NATIVE_CONTRACT_INIT {sizeof(XhttpNativeContract), 13u, XHTTP_HOST_TARGET, \
+#define XHTTP_NATIVE_CONTRACT_INIT {sizeof(XhttpNativeContract), 14u, XHTTP_HOST_TARGET, \
     sizeof(xstrview), offsetof(xstrview, Size), sizeof(xhttpfield), offsetof(xhttpfield, Value), \
     sizeof(xurl), offsetof(xurl, Path), sizeof(xquerypair), sizeof(xqueryparamsconfig), sizeof(xformfield), \
     sizeof(xhttpheadersconfig), offsetof(xhttpheadersconfig, MaxBytes), sizeof(xhttplanguagecursor), \
@@ -92,6 +94,8 @@ typedef struct XhttpNativeContract {
     sizeof(xhttpvaryplan), offsetof(xhttpvaryplan, JoinedSize), offsetof(xhttpvaryplan, Flags), \
     sizeof(xhttpetag), offsetof(xhttpetag, Weak), sizeof(xhttpetagitem), offsetof(xhttpetagitem, Tag), \
     sizeof(xhttprepresentation), offsetof(xhttprepresentation, ETag), offsetof(xhttprepresentation, LastModified), \
+    sizeof(xhttporigin), offsetof(xhttporigin, Url), offsetof(xhttporigin, Flags), \
+    sizeof(xhttporigincursor), offsetof(xhttporigincursor, End), offsetof(xhttporigincursor, Validated), \
     XHTTP_HOST_XRT_SHA256, XHTTP_HOST_XHTTP_SHA256}
 
 enum {

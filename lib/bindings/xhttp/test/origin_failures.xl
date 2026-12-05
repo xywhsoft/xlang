@@ -1,0 +1,89 @@
+import xhttp
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func checkCursor()
+    auto output = xhttp.Origin.nullOrigin()
+    auto cursor = xhttp.OriginCursor.open(b"https://first.example https://second.example")
+    auto malformed = xhttp.OriginCursor.open(b"https://valid.example  file://bad.example")
+    try
+        bool invalid = false
+        try
+            malformed.nextInto(output)
+        catch failure
+            invalid = failure.domain == "xrt.core"
+        end
+        assert invalid and output.flags == xhttp.XHTTP_ORIGIN_NULL
+        bool rejected = false
+        bool injected = false
+        assert failAfter(uint64(0))
+        try
+            cursor.nextInto(output)
+        catch failure
+            rejected = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert injected and rejected and output.flags == xhttp.XHTTP_ORIGIN_NULL
+        assert cursor.nextInto(output) == xhttp.XHTTP_NEXT_ITEM and output.host() == b"first.example"
+        assert cursor.nextInto(output) == xhttp.XHTTP_NEXT_ITEM and output.host() == b"second.example"
+    finally
+        malformed.close()
+        cursor.close()
+        output.close()
+    end
+end
+
+func checkList()
+    auto one = xhttp.Origin.parse(b"https://one.example")
+    auto two = xhttp.Origin.parse(b"https://two.example")
+    try
+        array<xhttp.Origin> list = [one, two, one, two, one, two, one, two, one]
+        c_size required = xhttp.Origin.writeListInto(list)
+        auto small = Buffer(3)
+        assert small.resize(3)
+        auto before = small.toBytes()
+        bool shortWrite = false
+        try
+            xhttp.Origin.writeListInto(list, -1, small)
+        catch failure
+            shortWrite = failure.kind == "RangeError"
+        end
+        assert shortWrite and before == small.toBytes()
+        bool reachedSuccess = false
+        for budget in range(32)
+            bool failed = false
+            bool injected = false
+            assert failAfter(uint64(budget))
+            try
+                auto output = xhttp.Origin.buildList(list)
+                assert c_size(output.length) == required
+            catch failure
+                failed = true
+            finally
+                injected = failureTriggered()
+                clearFailure()
+            end
+            assert failed == injected
+            if not failed then
+                assert budget > 0
+                reachedSuccess = true
+                break
+            end
+        end
+        assert reachedSuccess and one.host() == b"one.example" and two.host() == b"two.example"
+    finally
+        two.close()
+        one.close()
+    end
+end
+
+func main(...) as int
+    checkCursor()
+    checkList()
+    println("xhttp Origin cursor and list writer rollback passed")
+    return 0
+end

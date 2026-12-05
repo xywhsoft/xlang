@@ -240,9 +240,28 @@ xl run lib/bindings/xhttp/examples/evaluate_conditional_request.xl
 
 两平台的静态与动态候选使用同产物手写 C 对照，各取五组 20,000 次的中位数。两边都复制解析后的标签时，xlang 为 C 的 2.94–3.90 倍。构建并接管原生结果为 1.49–1.73 倍，完整列表匹配为 1.75–1.99 倍，条件求值为 2.00–2.48 倍，`If-Range` 强标签匹配为 3.32–3.96 倍。每项整组比 C 多一次堆分配，重分配次数相同。 [验证器候选回执](../../../dev/release-materials/provenance/xrt-xhttp-validators-candidate-20261205.json)
 
+## Origin 来源
+
+`Origin.parse()` 读取单个线路值。`fromHeaders()` 读取唯一 Origin 字段，缺失时返回空引用。`fromUrl()` 提取来源三元组，结果在关闭原 URL 后仍可使用。`same()` 按上游规则比较 scheme、host 和有效端口，线路上的 `null` 始终与另一个来源不同源。 [从 URL 提取来源](examples/derive_origin_from_url.xl) · [读取请求来源](examples/read_request_origin.xl)
+
+`OriginCursor.open()` 保存历史 Origin 列表的线路字节。`nextInto()` 在首次公布项目之前验证完整列表，成功后更新调用方的结果槽和游标。结果槽拥有当前项目，关闭游标后仍可使用。失败和读取结束时保留上一次结果。
+
+`writeInto()` 和 `writeListInto()` 可查询准确字节数或写入 Buffer，短缓冲区失败时保留原内容。`build()` 和 `buildList()` 接管上游分配的规范字节。列表调用临时固定每个 Origin 的原生引用，再投影为上游需要的连续描述符数组。
+
+用已安装该包的 `xl` 从仓库根目录运行两个示例。
+
+```powershell
+xl run lib/bindings/xhttp/examples/derive_origin_from_url.xl
+xl run lib/bindings/xhttp/examples/read_request_origin.xl
+```
+
+第一个示例打印 `https://app.example`。第二个示例打印 `same origin https://app.example`。
+
+两平台的静态与动态候选使用同产物手写 C 对照，各取五组 20,000 次的中位数。拥有型解析并关闭为 C 的 5.94–7.35 倍，打开列表游标并取得首项为 3.53–4.45 倍，复用两个 Origin 比较为 2.16–2.96 倍。复用 Buffer 写出单项为 3.60–8.15 倍，写出两项列表为 6.80–10.75 倍。解析、游标和列表写出每组各多 40,001 次堆分配，比较和单项写出每组各多一次，重分配计数相同。 [Origin 候选回执](../../../dev/release-materials/provenance/xrt-xhttp-origin-candidate-20261205.json)
+
 ## 本机候选与成本
 
-`tools/stage_xhttp_native.py` 使用匹配 SDK 生成静态归档与动态库。Windows 和 Linux 的候选均公开 324 个所选原生函数。动态库另外公开一个绑定入口，经匹配的 ABI 见证使用宿主 XRT 的分配器、错误槽、并发、HTTP 和压缩原语。静态归档直接使用宿主符号。动态调用经过宿主 XRT 函数指针分发，SDK 内联辅助函数中的四个可执行宿主调用使用本地转发函数。
+`tools/stage_xhttp_native.py` 使用匹配 SDK 生成静态归档与动态库。Windows 和 Linux 的候选均公开 337 个所选原生函数。动态库另外公开一个绑定入口，经匹配的 ABI 见证使用宿主 XRT 的分配器、错误槽、并发、HTTP 和压缩原语。静态归档直接使用宿主符号。动态调用经过宿主 XRT 函数指针分发，SDK 内联辅助函数中的五个可执行宿主调用使用本地转发函数。
 
 Windows 静态归档通过包内的格式化入口使用最终编译器的 C99 `vsnprintf`。独立 AOT 已验证默认端口和大于 32 位的 `Content-Length`。
 

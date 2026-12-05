@@ -1,0 +1,15 @@
+import xhttp
+
+// The origin describes the scheme, host and port of a resource URL.
+auto resource = xhttp.Url.parse("HTTPS://App.Example:443/reports?year=2026")
+try
+    auto source = xhttp.Origin.fromUrl(resource)
+    try
+        resource.close()
+        println(encoding.decodeUtf8(source.build()))
+    finally
+        source.close()
+    end
+finally
+    resource.close()
+end

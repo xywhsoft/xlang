@@ -1,0 +1,36 @@
+export const c_uint XHTTP_ORIGIN_NULL = 1
+
+extern "xl6XhttpOriginDrop" @header("xlang_xhttp_origin.h") @no_raise @nonblocking @c_result("local_drop") func _dropOrigin(Origin value)
+extern "xl6XhttpOriginCursorDrop" @header("xlang_xhttp_origin.h") @no_raise @nonblocking @c_result("local_drop") func _dropOriginCursor(OriginCursor value)
+
+export extern "xhttporigin*" class Origin @header("xlang_xhttp_origin.h") @lifetime("owned") @policy("xl6XhttpOriginPolicy")
+    native point handle
+    static extern "xl6XhttpOriginParse" @no_raise @c_bytes_view(0) @c_result("owned_view") @factory(1,0,_dropOrigin) func parse(bytes text) as Origin
+    static extern "xl6XhttpOriginNull" @no_raise @c_result("owned_view") @factory(0,0,_dropOrigin) func nullOrigin() as Origin
+    static extern "xl6XhttpOriginFromUrl" @no_raise @c_const(0) @c_result("owned_view") @factory(1,0,_dropOrigin) func fromUrl(Url url) as Origin
+    static extern "xl6XhttpOriginFromHeaders" @no_raise @c_const(0) @c_result("owned_view") @factory(1,0,_dropOrigin) func fromHeaders(HttpHeaders headers) as Origin?
+    static extern "xl6XhttpOriginValid" @no_raise @c_bytes_view(0) @c_output(1) func validate(bytes wire) as bool
+    static extern "xl6XhttpOriginListWrite" @no_raise @c_array_group(0,0,1,"size_t",1) @c_array_input(0,0,"xhttporigin* const*","view_raw") @c_span(2,"void*","size_t") @c_output(4,1) func writeListInto(array<Origin> origins, int count=-1, Buffer? output=null) as c_size
+    static extern "xl6XhttpOriginListBuild" @no_raise @c_array_group(0,0,1,"size_t",1) @c_array_input(0,0,"xhttporigin* const*","view_raw") @c_output_bytes(2,3,"char*","size_t","xrt",0) func buildList(array<Origin> origins, int count=-1) as bytes
+
+    extern "Flags" @c_field get flags() as c_uint
+    extern "xl6XhttpOriginUrlFlags" @no_raise @c_const(0) get urlFlags() as c_uint
+    extern "xl6XhttpOriginPort" @no_raise @c_const(0) get port() as c_ushort
+    extern "xl6XhttpOriginText" @no_raise @c_const(0) @c_result("bytes_view") func text() as bytes?
+    extern "xl6XhttpOriginScheme" @no_raise @c_const(0) @c_result("bytes_view") func scheme() as bytes
+    extern "xl6XhttpOriginHost" @no_raise @c_const(0) @c_result("bytes_view") func host() as bytes
+    extern "xl6XhttpOriginAuthority" @no_raise @c_const(0) @c_result("bytes_view") func authority() as bytes
+    extern "xl6XhttpOriginPortText" @no_raise @c_const(0) @c_result("bytes_view") func portText() as bytes
+    extern "xl6XhttpOriginSame" @no_raise @c_const(0) @c_const(1) @c_output(2) func same(Origin other) as bool
+    extern "xrtHttpBridgeOriginValueValid" @no_raise @c_const(0) func valid() as bool
+    extern "xl6XhttpOriginWrite" @no_raise @c_const(0) @c_span(0,"void*","size_t") @c_output(3,1) func writeInto(Buffer? output=null) as c_size
+    extern "xl6XhttpOriginBuild" @no_raise @c_const(0) @c_output_bytes(1,2,"char*","size_t","xrt",0) func build() as bytes
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "XL6XhttpOriginCursor*" class OriginCursor @header("xlang_xhttp_origin.h") @lifetime("owned") @policy("xl6XhttpOriginCursorPolicy")
+    native point handle
+    static extern "xl6XhttpOriginCursorOpen" @no_raise @c_bytes_view(0) @c_result("owned_view") @factory(1,0,_dropOriginCursor) func open(bytes text) as OriginCursor
+    extern "xl6XhttpOriginNext" @no_raise @c_output(2) func nextInto(Origin output) as c_int
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

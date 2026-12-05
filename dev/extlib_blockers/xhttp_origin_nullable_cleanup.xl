@@ -1,0 +1,30 @@
+import xhttp
+
+auto headers = xhttp.HttpHeaders.parse(b"Origin: HTTPS://Case.Example:00443\r\n\r\n")
+auto origin = xhttp.Origin.fromHeaders(headers)
+headers.close()
+assert origin != null
+if origin != null then
+    auto second = xhttp.Origin.parse(b"https://other.example")
+    try
+        assert (origin.text() ?? b"") == b"HTTPS://Case.Example:00443"
+        assert origin.host() == b"Case.Example" and origin.portText() == b"00443"
+        assert origin.build() == b"https://case.example"
+        array<xhttp.Origin> originals = [origin,second]
+        auto buffer = Buffer(80)
+        assert buffer.resize(80)
+        auto old = buffer.toBytes()
+        second.close()
+        bool rejected = false
+        try
+            xhttp.Origin.writeListInto(originals, -1, buffer)
+        catch failure
+            rejected = true
+        end
+        assert rejected and old == buffer.toBytes()
+    finally
+        second.close()
+        origin.close()
+    end
+end
+println("xhttp Origin outlives source headers and rejects a retired list element")

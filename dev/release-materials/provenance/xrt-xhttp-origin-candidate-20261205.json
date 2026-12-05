@@ -1,0 +1,486 @@
+{
+  "format": "xrt-xlang-extension-candidate-1",
+  "product": "xhttp",
+  "status": "qualified-local-candidate",
+  "scope": "Origin parsing, tuple comparison, cursor, and canonical writers",
+  "packagePin": "8ff3dda72a75c44a2b47b8305e894cd1989cade3",
+  "upstreamDefaultHead": "f6084d31e30d86f027f38bc8b6c2190a4c64804f",
+  "upstreamObjectsIdenticalToPin": {
+    "extlibs/xhttp": "e15d0d1fa61a4f74e61ae492b1c55ccaad5f0850",
+    "single/extlibs/xhttp.h": "031ada1d7d8ffa6676352d0cdd284e69f14a9a52",
+    "single/extlibs/xhttp_decl.h": "eae2231d5abbd41f7088ae705c35c6ca428822ca",
+    "extlibs/xhttp-policy": "1da6e92e990f0021af766041fbe812344fe5bb61",
+    "single/extlibs/xhttp-policy.h": "a757968495de30ea222524df64cee4dd813128a0",
+    "single/extlibs/xhttp-policy_decl.h": "09dec69877f3917c1411b29ebd668db402cb15d5"
+  },
+  "upstreamSourceSha256": {
+    "extlibs/xhttp/include/xrt/http_origin.h": "c47375484709608419e813173579be4868e072c5ba0afd075bcb872ca5dab05b",
+    "extlibs/xhttp/include/xrt/http_bridge.h": "a58df8a06db4c3f30be16d5ee75879421411541cb8764daf6cbaa349f2acca08",
+    "extlibs/xhttp/include/xrt/url.h": "8dda64d8dd0d7952e2d2e8fcf91fe5a17c8a62dabb42ab00b770bfe93653f8f7",
+    "extlibs/xhttp/config/modules.json": "4b45ea91b0028bb5e9b218d1a772ff6c3594abc195d987784a3006e8354998ae",
+    "LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+    "extlibs/xhttp/src/http/http_origin.c": "eac9864046da8912ba697705a6a3a16f2d93eb34d6ac4d335f48df92bc48b4ae",
+    "extlibs/xhttp/src/http/http_origin_write.c": "2729cb88cd79a2564e3b2aef1f52bdbf1e31ea04972f619cd5f24971d91d4139",
+    "extlibs/xhttp/src/url/url.c": "83fb313216e19ee67a8bae65b4a05cc9e8d906e739041eb50c8837dcb5edc9b8",
+    "single/extlibs/xhttp.h": "2a2061efd13fcc9bf360f625766298a675fcf07c537f1e0c94b5cad159991c6a",
+    "single/extlibs/xhttp-policy.h": "476474d3879a04b193560be4abee77426791007fbc9daceb8bd68c1b5676d338"
+  },
+  "modules": {
+    "http_origin": [
+      "url",
+      "http_host"
+    ],
+    "http_origin_write": [
+      "http_origin"
+    ]
+  },
+  "nativeContractRevision": 14,
+  "nativeFunctions": 337,
+  "signatures": {
+    "xrtHttpBridgeOriginTupleSame": "bool xrtHttpBridgeOriginTupleSame( const xhttporigin* pLeft, const xhttporigin* pRight )",
+    "xrtHttpBridgeOriginValueValid": "bool xrtHttpBridgeOriginValueValid( const xhttporigin* pOrigin )",
+    "xrtHttpOriginBuild": "str xrtHttpOriginBuild( const xhttporigin* pOrigins, size_t iCount, size_t* pSize )",
+    "xrtHttpOriginCursorInit": "void xrtHttpOriginCursorInit( xhttporigincursor* pCursor )",
+    "xrtHttpOriginFields": "xhttpnext xrtHttpOriginFields( const xhttpfield* pFields, size_t iCount, xhttporigin* pOrigin )",
+    "xrtHttpOriginFromUrl": "bool xrtHttpOriginFromUrl( const xurl* pUrl, xhttporigin* pOrigin )",
+    "xrtHttpOriginListWrite": "bool xrtHttpOriginListWrite( const xhttporigin* pOrigins, size_t iCount, void* pOutput, size_t iCapacity, size_t* pSize )",
+    "xrtHttpOriginNext": "xhttpnext xrtHttpOriginNext( xstrview Value, xhttporigincursor* pCursor, xhttporigin* pOrigin )",
+    "xrtHttpOriginNull": "void xrtHttpOriginNull(xhttporigin* pOrigin)",
+    "xrtHttpOriginParse": "bool xrtHttpOriginParse( xstrview Text, xhttporigin* pOrigin )",
+    "xrtHttpOriginSame": "bool xrtHttpOriginSame( const xhttporigin* pLeft, const xhttporigin* pRight )",
+    "xrtHttpOriginValid": "bool xrtHttpOriginValid(xstrview Value)",
+    "xrtHttpOriginWrite": "bool xrtHttpOriginWrite( const xhttporigin* pOrigin, void* pOutput, size_t iCapacity, size_t* pSize )"
+  },
+  "languageProjections": {
+    "http_origin": {
+      "xrtHttpOriginCursorInit": "OriginCursor.open",
+      "xrtHttpOriginNull": "Origin.nullOrigin",
+      "xrtHttpOriginParse": "Origin.parse",
+      "xrtHttpOriginFromUrl": "Origin.fromUrl",
+      "xrtHttpOriginValid": "Origin.validate",
+      "xrtHttpOriginNext": "OriginCursor.nextInto",
+      "xrtHttpOriginFields": "Origin.fromHeaders",
+      "xrtHttpOriginSame": "Origin.same",
+      "xrtHttpBridgeOriginTupleSame": "Native bridge used by Origin.same after checking both operands",
+      "xrtHttpBridgeOriginValueValid": "Origin.valid"
+    },
+    "http_origin_write": {
+      "xrtHttpOriginWrite": "Origin.writeInto",
+      "xrtHttpOriginListWrite": "Origin.writeListInto",
+      "xrtHttpOriginBuild": "Origin.build and Origin.buildList"
+    }
+  },
+  "types": {
+    "xhttporigin": {
+      "fields": {
+        "Text": "xstrview",
+        "Url": "xurl",
+        "Flags": "uint32"
+      },
+      "nestedUrlFields": {
+        "Flags": "uint32",
+        "Port": "uint16",
+        "Scheme": "xstrview",
+        "Authority": "xstrview",
+        "UserInfo": "xstrview",
+        "Host": "xstrview",
+        "PortText": "xstrview",
+        "Path": "xstrview",
+        "Query": "xstrview",
+        "Fragment": "xstrview"
+      },
+      "projection": "Origin owns original wire bytes or a scheme and authority snapshot"
+    },
+    "xhttporigincursor": {
+      "fields": {
+        "Source": "const void*",
+        "Size": "size_t",
+        "Offset": "size_t",
+        "End": "size_t",
+        "Validated": "uint8"
+      },
+      "projection": "OriginCursor owns immutable wire bytes and publishes into an owned Origin slot"
+    }
+  },
+  "constants": {
+    "XHTTP_ORIGIN_NULL": 1
+  },
+  "callbacks": [],
+  "examples": {
+    "derive_origin_from_url": "https://app.example",
+    "read_request_origin": "same origin https://app.example"
+  },
+  "platforms": {
+    "win_x64": {
+      "compiler": "xlang 0.6.2 (0x00000602)",
+      "toolchainSha256": {
+        "xl.exe": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b",
+        "xl.dll": "34e772829ced7edabc4500656e98c6c5c250267357578f869bb659505ae67cd1",
+        "xlc.dll": "3b584a52736f66bf806cf567396fde116f6a85a7deed8d592cf67fc94b2134da"
+      },
+      "sdkSha256": "420fe7cc8d307fd8981c753b05d0442282a474b58e749f15e8fdbe5244ee9384",
+      "nativeArtifacts": {
+        "xhttp_policy_native.dll": "1663b6a98e7978f09e210ea8e347df6dbc527ad4547ee5c0809414e5e8dc7ec4",
+        "libxhttp_policy_native.a": "ab039b74be1891927d76720c6c421d3b599d0349a94cd0558511056e2e6b86f1",
+        "xhttp_native.dll": "8b347f104573ebe053388a7f7bd21a7921cdde5074dcb194e8fe09b43c41a528",
+        "libxhttp_native.a": "c71473f8509b1a25be4debb64fd94f05f97f9ee9d5cb0e7d2129334c2a4ce9f3"
+      },
+      "checks": {
+        "xhttpNativeCases": 57,
+        "defaultContracts": 35,
+        "defaultStandaloneExamples": 25,
+        "xhttpPolicyCases": 12,
+        "upstreamC": 6,
+        "upstreamSingleHeaders": 2,
+        "cacheValidationCPreflight": 6,
+        "explicitStaticJit": 4
+      },
+      "reports": {
+        "httpBuild": {
+          "path": "E:/xlang-acceptance/xhttp-origin-20261205/build-http-qualified-win/build.json",
+          "sha256": "e25a674b3cd1513e6454e009b80bda7c679e9832186d52e9cd737bafcce7cc2a"
+        },
+        "policyBuild": {
+          "path": "E:/xlang-acceptance/xhttp-origin-20261205/build-policy-win/build.json",
+          "sha256": "b1aa87a27c37c0b6a035cc9b1297a6ee18dd3e9ec0e633e866bf490ebb41258d"
+        },
+        "nativeMatrix": {
+          "path": "E:/xlang-acceptance/xhttp-origin-20261205/http-native-win/report.json",
+          "sha256": "5f8a02d464750e32e465f784b4782bdb9c6210616acfdcef77de9b393244f8a8"
+        },
+        "defaultRegression": {
+          "path": "E:/xlang-acceptance/xhttp-origin-20261205/http-default-win/checks.json",
+          "sha256": "1edd78675074489a1aa98edfccaab5a7ca54900003e463c67e75263eded4160e"
+        },
+        "policyRegression": {
+          "path": "E:/xlang-acceptance/xhttp-origin-20261205/policy-regression-win/report.json",
+          "sha256": "524a871a223b472e14e39577c1cc9bfbd94ca277cd2240fc02ac30e2eef2da6a"
+        },
+        "upstreamNative": {
+          "path": "E:/xlang-acceptance/xhttp-origin-20261205/upstream-win/report.json",
+          "sha256": "33281cd6e12d8f901dd2baee19de6788fb7309602a59c4c0b755bd9563c54590"
+        },
+        "pairedBenchAndUnload": {
+          "path": "E:/xlang-acceptance/xhttp-origin-20261205/shared-bench-win/report.json",
+          "sha256": "e3bbd5a64fdfd5558b7384a8a5b929ed24f9af759932ae173f68a7726562f60f"
+        },
+        "restoredArchive": {
+          "path": "E:/xlang-acceptance/xhttp-origin-20261205/restore-win/report.json",
+          "sha256": "20eece005542249e020a0e154a1feefaded3055d58b081ab3571386cfaebec3b"
+        },
+        "upstreamSingleHeaders": {
+          "path": "E:/xlang-acceptance/xhttp-origin-20261205/upstream-single-win/report.json",
+          "sha256": "a367199ddc67e16a84e1750ea4f91a4c6b378490e5cab7d5c1b0777c5015337a"
+        },
+        "cacheValidationNativePreflight": {
+          "path": "E:/xlang-acceptance/xhttp-cache-validate-preflight-20261205/win/report.json",
+          "sha256": "baf283d323bf30137b4fbdac6a668a29dad96831215b816d57b58ec3dd9ef9a0"
+        },
+        "sourceAndListLifetime": {
+          "path": "E:/xlang-acceptance/xhttp-origin-20261205/origin-life-helper-win.log",
+          "sha256": "8778c18178bf4a6af4ded54dce043f356d0aae19d87cea1671bce5ef1c43bf37"
+        },
+        "checkedCompilerDiagnostic": {
+          "path": "E:/xlang-acceptance/xhttp-origin-20261205/ownership-abi-win.json",
+          "sha256": "0f97c03635b2138eaf9e009c2aabd61a5a4940caa429ef7c08362a985b89e5c1"
+        }
+      },
+      "frozenCandidate": {
+        "path": "E:/xlang-acceptance/xhttp-origin-20261205/xhttp-origin-win-x64.zip",
+        "sha256": "dd901eebda7318d259326f4c0e64dfd45d6e35fee7cbb0cdbd97a4734ffa77a7"
+      },
+      "benchmark": {
+        "static": {
+          "origin-parse-close": {
+            "cNanosecondsMedian": 1349.81,
+            "xlangNanosecondsMedian": 9925.455,
+            "relativeMedian": 7.353,
+            "extraAllocationsPerSample": 40001,
+            "extraReallocationsPerSample": 0,
+            "checksum": 8860000
+          },
+          "origin-cursor-first": {
+            "cNanosecondsMedian": 2852.61,
+            "xlangNanosecondsMedian": 11993.015,
+            "relativeMedian": 4.204,
+            "extraAllocationsPerSample": 40001,
+            "extraReallocationsPerSample": 0,
+            "checksum": 8860000
+          },
+          "origin-same": {
+            "cNanosecondsMedian": 358.375,
+            "xlangNanosecondsMedian": 1062.43,
+            "relativeMedian": 2.965,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 20000
+          },
+          "origin-write": {
+            "cNanosecondsMedian": 304.99,
+            "xlangNanosecondsMedian": 1818.03,
+            "relativeMedian": 5.961,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 380000
+          },
+          "origin-write-list": {
+            "cNanosecondsMedian": 567.495,
+            "xlangNanosecondsMedian": 5995.19,
+            "relativeMedian": 10.564,
+            "extraAllocationsPerSample": 40001,
+            "extraReallocationsPerSample": 0,
+            "checksum": 820000
+          }
+        },
+        "dynamic": {
+          "origin-parse-close": {
+            "cNanosecondsMedian": 1476.105,
+            "xlangNanosecondsMedian": 9539.585,
+            "relativeMedian": 6.463,
+            "extraAllocationsPerSample": 40001,
+            "extraReallocationsPerSample": 0,
+            "checksum": 8860000
+          },
+          "origin-cursor-first": {
+            "cNanosecondsMedian": 2659.4,
+            "xlangNanosecondsMedian": 11841.86,
+            "relativeMedian": 4.453,
+            "extraAllocationsPerSample": 40001,
+            "extraReallocationsPerSample": 0,
+            "checksum": 8860000
+          },
+          "origin-same": {
+            "cNanosecondsMedian": 432.08,
+            "xlangNanosecondsMedian": 1191.82,
+            "relativeMedian": 2.758,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 20000
+          },
+          "origin-write": {
+            "cNanosecondsMedian": 300.345,
+            "xlangNanosecondsMedian": 2110.255,
+            "relativeMedian": 7.026,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 380000
+          },
+          "origin-write-list": {
+            "cNanosecondsMedian": 573.765,
+            "xlangNanosecondsMedian": 6168.095,
+            "relativeMedian": 10.75,
+            "extraAllocationsPerSample": 40001,
+            "extraReallocationsPerSample": 0,
+            "checksum": 820000
+          }
+        }
+      }
+    },
+    "linux_x64": {
+      "compiler": "xlang 0.6.2 (0x00000602)",
+      "toolchainSha256": {
+        "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+        "libxl.so": "68126c23a7a4c34c0328d883b40659dacc63a0767c850a188381dd0d37614e9d",
+        "libxlc.so": "10e3b8f834fc71a5bb39ff09aa3d09b7a0cf9acd7000657729e29e81303bbd9a"
+      },
+      "sdkSha256": "420fe7cc8d307fd8981c753b05d0442282a474b58e749f15e8fdbe5244ee9384",
+      "nativeArtifacts": {
+        "libxhttp_policy_native.so": "68e75d5c0971cb6aafe6ea5eb5f14e5e142225d0c985ea32dae8f15558562f95",
+        "libxhttp_policy_native.a": "d23106ec4239656e5082a7dd3a69e058daca92aa702d24358242a33a9e6d4ec6",
+        "libxhttp_native.so": "f7591faf92cb951a0dc3b3d3290a5da58980c82e115cf1551149d6e7a429f772",
+        "libxhttp_native.a": "a8043bd5999f0c591ae0956e992b3df76cbf23d7e3b3f9464ceeb7ca2583daf2"
+      },
+      "checks": {
+        "xhttpNativeCases": 57,
+        "defaultContracts": 35,
+        "defaultStandaloneExamples": 25,
+        "xhttpPolicyCases": 12,
+        "upstreamC": 6,
+        "upstreamSingleHeaders": 2,
+        "cacheValidationCPreflight": 6,
+        "explicitStaticJit": 4
+      },
+      "reports": {
+        "httpBuild": {
+          "path": "E:/xlang-acceptance/xhttp-origin-20261205/linux-evidence/httpBuild.json",
+          "sha256": "db89362d46c74165ea8f3445e95383716ba9f09478132b9d60d26188c5333b15"
+        },
+        "policyBuild": {
+          "path": "E:/xlang-acceptance/xhttp-origin-20261205/linux-evidence/policyBuild.json",
+          "sha256": "cec85c456b108191e22f0c8effbfa7c59af851a2478bec70831e84d5407b6e37"
+        },
+        "nativeMatrix": {
+          "path": "E:/xlang-acceptance/xhttp-origin-20261205/linux-evidence/nativeMatrix.json",
+          "sha256": "b3f9dc7002eec33778307009cbaa9f167a70dda5537e1bd6f780c36b8c4473b5"
+        },
+        "defaultRegression": {
+          "path": "E:/xlang-acceptance/xhttp-origin-20261205/linux-evidence/defaultRegression.json",
+          "sha256": "a46689366d246ec0a9d1579b84fd1fe0f380dbc5714c5d1376bbf79d1ae20365"
+        },
+        "policyRegression": {
+          "path": "E:/xlang-acceptance/xhttp-origin-20261205/linux-evidence/policyRegression.json",
+          "sha256": "30ee98e1c45f3ef1e8f82d01c935dfe407c89350b8fd279108810042e9b7c3fe"
+        },
+        "upstreamNative": {
+          "path": "E:/xlang-acceptance/xhttp-origin-20261205/linux-evidence/upstreamNative.json",
+          "sha256": "ca599eae02ab98d95ff2d421459b1b2e51f86d24a822c66c6de7d863dcff2df3"
+        },
+        "pairedBenchAndUnload": {
+          "path": "E:/xlang-acceptance/xhttp-origin-20261205/linux-evidence/pairedBenchAndUnload.json",
+          "sha256": "fe64b385b16615043a2ae0a4c297c7618b5e7fa4cefd5b87ecceb44ed7e5ce7f"
+        },
+        "restoredArchive": {
+          "path": "E:/xlang-acceptance/xhttp-origin-20261205/linux-evidence/restoredArchive.json",
+          "sha256": "afd3de399ed85bf6d7b39e95b862f0bc23f7c49444e4487e73ef4fd0b3eb6e17"
+        },
+        "upstreamSingleHeaders": {
+          "path": "E:/xlang-acceptance/xhttp-origin-20261205/linux-evidence/upstreamSingleHeaders.json",
+          "sha256": "2d582eca636b8e8274c39510dbf972fbd8e40d573c0f56a8925d6074998fd05e"
+        },
+        "cacheValidationNativePreflight": {
+          "path": "E:/xlang-acceptance/xhttp-origin-20261205/linux-evidence/cacheValidationNativePreflight.json",
+          "sha256": "8ea78dd937e580c070ae3c4083805d56f5604fcee53101c0007cc3cafba25b59"
+        },
+        "sourceAndListLifetime": {
+          "path": "E:/xlang-acceptance/xhttp-origin-20261205/linux-evidence/origin-life-helper-linux.log",
+          "sha256": "d7a6e031f1e924abf4d6b4a9df148fc60f6cba4d98a2efdf0f15548b3c5c5aa2"
+        },
+        "checkedCompilerDiagnostic": {
+          "path": "E:/xlang-acceptance/xhttp-origin-20261205/linux-evidence/ownership-abi-linux.json",
+          "sha256": "b8fdcaad389da86879a0e6fd8bfe578e316c04ef004114b2491b488bed2ffed6"
+        }
+      },
+      "frozenCandidate": {
+        "path": "E:/xlang-acceptance/xhttp-origin-20261205/xhttp-origin-linux-x64.tar.gz",
+        "sha256": "8d4e7e32d68b48bbcc9dcf18349b8788433e64e83501ae9c226b99bb43a7b7b9"
+      },
+      "benchmark": {
+        "static": {
+          "origin-parse-close": {
+            "cNanosecondsMedian": 535.81,
+            "xlangNanosecondsMedian": 3180.44,
+            "relativeMedian": 5.936,
+            "extraAllocationsPerSample": 40001,
+            "extraReallocationsPerSample": 0,
+            "checksum": 8860000
+          },
+          "origin-cursor-first": {
+            "cNanosecondsMedian": 1265.425,
+            "xlangNanosecondsMedian": 4472.575,
+            "relativeMedian": 3.534,
+            "extraAllocationsPerSample": 40001,
+            "extraReallocationsPerSample": 0,
+            "checksum": 8860000
+          },
+          "origin-same": {
+            "cNanosecondsMedian": 231.325,
+            "xlangNanosecondsMedian": 621.24,
+            "relativeMedian": 2.686,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 20000
+          },
+          "origin-write": {
+            "cNanosecondsMedian": 234.965,
+            "xlangNanosecondsMedian": 846.24,
+            "relativeMedian": 3.602,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 380000
+          },
+          "origin-write-list": {
+            "cNanosecondsMedian": 340.45,
+            "xlangNanosecondsMedian": 2316.21,
+            "relativeMedian": 6.803,
+            "extraAllocationsPerSample": 40001,
+            "extraReallocationsPerSample": 0,
+            "checksum": 820000
+          }
+        },
+        "dynamic": {
+          "origin-parse-close": {
+            "cNanosecondsMedian": 1249.395,
+            "xlangNanosecondsMedian": 8666.315,
+            "relativeMedian": 6.936,
+            "extraAllocationsPerSample": 40001,
+            "extraReallocationsPerSample": 0,
+            "checksum": 8860000
+          },
+          "origin-cursor-first": {
+            "cNanosecondsMedian": 2640.18,
+            "xlangNanosecondsMedian": 10684.165,
+            "relativeMedian": 4.047,
+            "extraAllocationsPerSample": 40001,
+            "extraReallocationsPerSample": 0,
+            "checksum": 8860000
+          },
+          "origin-same": {
+            "cNanosecondsMedian": 429.99,
+            "xlangNanosecondsMedian": 927.895,
+            "relativeMedian": 2.158,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 20000
+          },
+          "origin-write": {
+            "cNanosecondsMedian": 220.99,
+            "xlangNanosecondsMedian": 1801.415,
+            "relativeMedian": 8.152,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 380000
+          },
+          "origin-write-list": {
+            "cNanosecondsMedian": 534.035,
+            "xlangNanosecondsMedian": 5052.585,
+            "relativeMedian": 9.461,
+            "extraAllocationsPerSample": 40001,
+            "extraReallocationsPerSample": 0,
+            "checksum": 820000
+          }
+        }
+      }
+    }
+  },
+  "benchmarkSamples": 5,
+  "benchmarkIterations": 20000,
+  "generatedC": {
+    "path": "E:/xlang-acceptance/xhttp-origin-20261205/origin-generated.c",
+    "sha256": "cb9cc98540e6d747f0c6abb7c580022a4175ae2c0256d7da7ea2672c6973d11c"
+  },
+  "compilerObservation": {
+    "repro": {
+      "path": "D:/GIT/x-lang/dev/extlib_blockers/xhttp_origin_nullable_cleanup.xl",
+      "sha256": "b92e6818637eee35a747da6460e40e4d00ff8d618792edec218bf199f1ca1c70"
+    },
+    "verifiedAlternative": {
+      "path": "E:/xlang-acceptance/xhttp-origin-20261205/origin-life-helper.xl",
+      "sha256": "6110f77d241d9336101d639791a805f05543401dd0e31948ca1a69756842cafb"
+    },
+    "scope": "The current compiler rejects the combined nullable-control-flow, array, and exception-cleanup source form. Passing the narrowed value to a typed helper succeeds on both targets. The exact diagnostic is preserved for a separate compiler investigation."
+  },
+  "legacyAudit": {
+    "archivedHeaderUse": {
+      "path": "D:/GIT/x-lang/dev/deferred/xhttp/projects/xmonitor/xmonitor.xl",
+      "sha256": "dd5be40121b37ccff55c0a5c7826677ffb20dd451257230d6f867cd192d4f19f"
+    },
+    "deferredStatus": {
+      "path": "D:/GIT/x-lang/dev/deferred/xhttp/README.txt",
+      "sha256": "a46222e5cc7cf5b68fd596969476aca323ae485955dbe9bfaf4d27c61bcb149c"
+    },
+    "scope": "The archived example directly writes an Access-Control-Allow-Origin response header. Origin parsing and tuple comparison operate at the protocol layer; CORS policy belongs to later integration."
+  },
+  "ownershipAndCosts": [
+    "Origin.parse and fromHeaders copy the native result wire slice once into the owned record. fromUrl copies scheme and authority and rebases the borrowed component views. The source header or URL can close afterwards.",
+    "The cursor owns a copy of the list bytes. Its current Origin slot occupies independent storage and copies only the selected wire element. Native cursor progress and replacement state commit together after allocation succeeds. The end state preserves the current slot.",
+    "The same-origin and single writer benchmarks borrow resident Origin handles. Array writers pin the generated resource views and copy descriptors into a native array. The adapter stack holds eight descriptors before heap spill; payload byte storage is borrowed.",
+    "Writer builds transfer the native output allocation, and short writes preserve the caller Buffer. Callers obtain required sizes through a separate query.",
+    "The dynamic provider routes the SDK inline error-kind call through the resident XRT slot. The shared image has no undefined xrt imports."
+  ],
+  "pending": [
+    "xhttp-policy cache validation, update and invalidation",
+    "cache primary key and Vary request value matching",
+    "Range and store lifecycle",
+    "formal runtime distribution"
+  ]
+}

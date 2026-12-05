@@ -65,9 +65,13 @@ def build(package, sdk, out):
                     "xrtHttpMaxForwardsUpdate", "xrtHttpMaxForwardsWrite", "xrtHttpETagParse", "xrtHttpETagNext",
                     "xrtHttpETagStrongEqual", "xrtHttpETagWeakEqual", "xrtHttpETagListStrongHas", "xrtHttpETagListWeakHas",
                     "xrtHttpETagWrite", "xrtHttpETagBuild", "xrtHttpPreconditionsEvaluate", "xrtHttpIfRangeMatch",
-                    "xrtHttpBridgeETagParseValue", "xrtHttpBridgeETagValid", "xrtHttpBridgePreconditionInputRead"}
-    if len(exports) != 324 or not required_api.issubset(exports):
-        raise ValueError("xhttp API surface differs from the selected 324 upstream exports")
+                    "xrtHttpBridgeETagParseValue", "xrtHttpBridgeETagValid", "xrtHttpBridgePreconditionInputRead",
+                    "xrtHttpOriginCursorInit", "xrtHttpOriginNull", "xrtHttpOriginParse", "xrtHttpOriginFromUrl",
+                    "xrtHttpOriginValid", "xrtHttpOriginNext", "xrtHttpOriginFields", "xrtHttpOriginSame",
+                    "xrtHttpOriginWrite", "xrtHttpOriginListWrite", "xrtHttpOriginBuild",
+                    "xrtHttpBridgeOriginTupleSame", "xrtHttpBridgeOriginValueValid"}
+    if len(exports) != 337 or not required_api.issubset(exports):
+        raise ValueError("xhttp API surface differs from the selected 337 upstream exports")
     imports = xrt_imports(direct, out, env)
     allowed = set(re.findall(r"^XL6_HOST_XRT_SYMBOL\((\w+)\)$",
                              (ROOT / "src/runtime/xl6_host_xrt_symbols.h").read_text(encoding="utf-8"), re.M))

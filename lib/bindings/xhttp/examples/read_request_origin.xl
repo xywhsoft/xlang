@@ -1,0 +1,20 @@
+import xhttp
+
+// A parsed request origin can be compared with an application's configured origin.
+auto headers = xhttp.HttpHeaders.parse(b"Origin: https://APP.example:443\r\n\r\n")
+auto configured = xhttp.Origin.parse(b"https://app.example")
+try
+    auto supplied = xhttp.Origin.fromHeaders(headers)
+    assert supplied != null
+    if supplied != null then
+        try
+            assert supplied.same(configured)
+            println("same origin", encoding.decodeUtf8(supplied.build()))
+        finally
+            supplied.close()
+        end
+    end
+finally
+    configured.close()
+    headers.close()
+end

@@ -90,6 +90,10 @@ int xl6XhttpNativeBindV1(const XhttpNativeContract* contract, XhttpNativeResolve
         contract->representationSize != expected.representationSize ||
         contract->representationTagOffset != expected.representationTagOffset ||
         contract->representationDateOffset != expected.representationDateOffset ||
+        contract->originSize != expected.originSize || contract->originUrlOffset != expected.originUrlOffset ||
+        contract->originFlagsOffset != expected.originFlagsOffset || contract->originCursorSize != expected.originCursorSize ||
+        contract->originCursorEndOffset != expected.originCursorEndOffset ||
+        contract->originCursorValidatedOffset != expected.originCursorValidatedOffset ||
         !contract->xrtSha256 || !contract->xhttpSha256 ||
         strcmp(contract->xrtSha256, expected.xrtSha256) || strcmp(contract->xhttpSha256, expected.xhttpSha256))
         return XHTTP_HOST_CONTRACT;
@@ -128,6 +132,7 @@ done:
 
 /* Calls in inline SDK helpers parsed before the redirects use these local stubs. */
 bool xrtHttpTokenValid(xstrview text) { return host_xrtHttpTokenValid(text); }
+void xrtSetErrorKind(xerrkind kind) { host_xrtSetErrorKind(kind); }
 void xrtSetErrorInfo(xerrkind kind, cstr domain, int32 code, cstr message)
 {
     host_xrtSetErrorInfo(kind, domain, code, message);
