@@ -1728,8 +1728,8 @@ static int xl6IrLocalBinaryOutputCall(const XL6_IrModule* module, XL6_IrLocalStr
     return 0;
 }
 
-static bool xl6IrLocalDirectCall(
-    const XL6_IrModule* module, XL6_IrNodeId origin, XL6_IrLocalStreamCall* call)
+static bool xl6IrLocalCallWithGate(const XL6_IrModule* module, XL6_IrNodeId origin,
+    XL6_IrCallReceiverGate gate, XL6_IrLocalStreamCall* call)
 {
     memset(call, 0, sizeof(*call));
     call->site = xl6IrCallSiteGet(module, origin);
@@ -1737,9 +1737,15 @@ static bool xl6IrLocalDirectCall(
     return call->target && call->site->dispatchKind == XL6_IR_CALL_DISPATCH_DIRECT &&
         call->site->argumentCount == call->site->fixedParameterCount &&
         call->site->argumentCount <= XL6_IR_LOCAL_OWNER_PARAMETER_LIMIT &&
-        call->site->receiverGate == XL6_IR_CALL_RECEIVER_UNCONDITIONAL && !call->site->preparedGetter &&
+        call->site->receiverGate == gate && !call->site->preparedGetter &&
         (!call->site->receiver || call->site->receiverEvaluationIndex <= call->site->argumentCount) &&
         call->site->variadicAbi == XL6_IR_CALL_VARIADIC_NONE;
+}
+
+static bool xl6IrLocalDirectCall(
+    const XL6_IrModule* module, XL6_IrNodeId origin, XL6_IrLocalStreamCall* call)
+{
+    return xl6IrLocalCallWithGate(module, origin, XL6_IR_CALL_RECEIVER_UNCONDITIONAL, call);
 }
 
 /* Match the standard library wrapper's construction and nullable return. */
@@ -2435,10 +2441,36 @@ static bool xl6IrLocalDateTimeFromLocalCall(const XL6_IrModule* module, XL6_IrLo
     return true;
 }
 
+static XL6_IrTypeId xl6IrLocalFsDirItemType(const XL6_IrModule*, XL6_IrTypeId);
+
+/* The loop proves the receiver's presence. Keep the existing nullable
+ * string or tagged scalar carrier for the observable result of the getter. */
+static bool xl6IrLocalFsDirSafeGetter(const XL6_IrModule* module, XL6_IrNodeId origin, XL6_IrLocalStreamCall* call)
+{
+    const XL6_IrNode* node = xl6IrNodeGet(module, origin);
+    if (!node || node->sourceKind != XL6_AST_SAFE_MEMBER ||
+        node->callKind != XL6_SEM_CALL_PROPERTY_GET ||
+        !xl6IrLocalCallWithGate(module, origin, XL6_IR_CALL_RECEIVER_NULLABLE_GETTER, call) ||
+        call->site->argumentCount || call->target->parameterCount != 1 ||
+        !call->target->parameterTypes || call->target->kind != XL6_IR_CALL_TARGET_EXTERN_C)
+        return false;
+    const XL6_IrNode* receiver = xl6IrNodeGet(module, call->site->receiver);
+    const XL6_IrType* result = xl6IrTypeGet(&module->types, call->site->resultType);
+    if (!receiver || receiver->kind != XL6_IR_NODE_NAME ||
+        xl6IrLocalFsDirItemType(module, receiver->storageType) != call->target->parameterTypes[0] ||
+        !result || result->kind != XL6_IR_TYPE_NULLABLE || result->paramCount != 1 || !result->params ||
+        result->params[0] != call->target->returnType ||
+        (result->cAbi != XL6_IR_C_ABI_MANAGED_STRING && result->cAbi != XL6_IR_C_ABI_TAGGED_NULLABLE))
+        return false;
+    call->ownerKind = XL6_IR_TYPE_LOCAL_FS_INFO;
+    call->native = xl6IrLocalFsOwnerMethod(module, call);
+    return call->native != NULL;
+}
+
 int xl6IrLocalStreamCallGet(
     const XL6_IrModule* module, XL6_IrNodeId origin, XL6_IrLocalStreamCall* call)
 {
-    if (!xl6IrLocalDirectCall(module, origin, call)) return 0;
+    if (!xl6IrLocalDirectCall(module, origin, call)) return xl6IrLocalFsDirSafeGetter(module, origin, call);
     if (xl6IrLocalIoWriteFileCall(module, call) || xl6IrLocalIoCopyCall(module, call) ||
         xl6IrLocalHashCall(module, call) || xl6IrLocalDateTimeFromLocalCall(module, call)) return 1;
     size_t offset = call->site->receiver ? 1 : 0;
@@ -4043,6 +4075,10 @@ int xl6IrLocalStreamInstructionCompatible(const XL6_IrModule* module, const XL6_
         const XL6_IrNode* receiver = xl6IrNodeGet(module, call->site->receiver);
         const XL6_IrInstruction* load = xl6IrValueDefinition(module, module->operands[i->firstOperand], NULL);
         if (!receiver || !load) return 0;
+        if (call->site->receiverGate == XL6_IR_CALL_RECEIVER_NULLABLE_GETTER &&
+            (load->origin != call->site->receiver ||
+             !xl6IrLocalFsDirLoopItemStorage(module, xl6IrStorageGet(module, load->targetSymbol))))
+            return 0;
         const bool pod = xl6IrLocalOwnerIsPod(call->ownerKind);
         if (pod ? !xl6IrLocalPodValue(module, load, call->site->receiver, call->ownerKind) :
                 load->kind != XL6_IR_INSTR_LOAD) return 0;

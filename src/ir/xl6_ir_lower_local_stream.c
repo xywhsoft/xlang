@@ -610,6 +610,8 @@ static int xl6IrLowerLocalStreamMethod(XL6_IrLowerContext* ctx, XL6_IrNodeId id,
     XL6_IrLocalStreamCall call, factory;
     const XL6_IrStorage* storage;
     if (!xl6IrLowerLocalStreamReceiver(ctx, site, &storage, &factory, false)) return 0;
+    const bool safe = site->receiverGate == XL6_IR_CALL_RECEIVER_NULLABLE_GETTER;
+    if (safe && !xl6IrLocalFsDirLoopItemStorage(ctx->module, storage)) return 0;
     if (!xl6IrLocalStreamCallGet(ctx->module, id, &call) || call.site != site ||
         (!storage && call.ownerKind != xl6IrLocalOwnerResultKind(&factory))) {
         if (!storage) return 0;
@@ -630,6 +632,8 @@ static int xl6IrLowerLocalStreamMethod(XL6_IrLowerContext* ctx, XL6_IrNodeId id,
         xl6IrLowerFindTypeByCAbi(ctx->module, XL6_IR_C_ABI_BOOL);
     *result = xl6IrLowerLocalStreamCall(ctx, id, node, &call, storage,
         output, op, storage ? NULL : &factory);
+    if (*result && safe && !xl6IrLowerEmit(ctx, XL6_IR_INSTR_NULLABLE_WRAP, id, site->resultType,
+            0, result, 1, result)) return 1;
     if (*result && call.ownerKind == XL6_IR_TYPE_LOCAL_RANDOM && site->resultType && output != site->resultType)
         *result = xl6IrLowerEmitScalarConvert(ctx, id, output, site->resultType, *result);
     if (!*result) xl6IrLowerDiag(ctx, id, "XLIR cannot lower private native method");

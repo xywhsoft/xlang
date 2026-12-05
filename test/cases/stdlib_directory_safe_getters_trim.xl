@@ -1,0 +1,35 @@
+func unexpectedName() as string
+    throw ValueError "coalescing a present entry must skip the default"
+end
+
+func firstName(string directory) as string?
+    for entry in dir.open(directory, 1)
+        return entry?.name
+    end
+    return null
+end
+
+string workspace = dir.temp(prefix="xlang-directory-safe-")
+try
+    assert firstName(workspace) == null
+    assert file.writeBytes(path.join(workspace, "empty.bin"), b"")
+    assert (firstName(workspace) ?? "") == "empty.bin"
+    auto root = file.root(workspace)
+    int visited = 0
+    for index, entry in root.openDir(".", 1)
+        assert index == 0
+        string? name = entry?.name
+        uint64? size = entry?.size
+        bool? valid = entry?.validUtf8
+        int? kind = entry?.type
+        assert name != null and size != null and valid != null and kind != null
+        assert (name ?? unexpectedName()) == "empty.bin"
+        assert (size ?? uint64(9)) == uint64(0)
+        assert (valid ?? false) and (kind ?? 0) == 1
+        assert entry?.path != null
+        visited += 1
+    end
+    assert visited == 1 and root.close()
+finally
+    assert dir.delete(workspace)
+end
