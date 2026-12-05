@@ -275,6 +275,24 @@ static int corpus(const char* source,int large)
     CHECK(expected && !strcmp(actual,expected)); xrtFree(actual); xrtFree(expected);
     CHECK(initializerValidationFence(&ir));
     CHECK(compareVerify(&ir,1) && compareScopeProof(&ir,large) && compareConversions(&ir,0) && compareRegions(&ir,large));
+#ifdef XLS_NATIVE_CURRENT_CORE
+    for(size_t i=0;i<ir.nodeCount;++i) {
+        XL6_IrNode* node=&ir.nodes[i];
+        if(node->kind!=XL6_IR_NODE_YIELD) continue;
+        XL6_IrGeneratorClosePointAbi saved=node->generatorClosePointAbi;
+        CHECK(saved==XL6_IR_GENERATOR_CLOSE_POINT_YIELD_UNWIND ||
+              saved==XL6_IR_GENERATOR_CLOSE_POINT_YIELD_DRAIN_FINALLY);
+        node->generatorClosePointAbi=XL6_IR_GENERATOR_CLOSE_POINT_INVALID;
+        CHECK(compareVerify(&ir,0));
+        XL6_DiagList closePoint; xl6DiagInit(&closePoint);
+        CHECK(!xl6IrVerifyModule(&ir,&closePoint) && closePoint.count &&
+              strstr(closePoint.items[0].message,"generator close point"));
+        xl6DiagFree(&closePoint);
+        node->generatorClosePointAbi=saved;
+        CHECK(compareVerify(&ir,1));
+        break;
+    }
+#endif
     if(ir.callSiteCount) {
         size_t count=ir.callSiteCount,capacity=ir.callSiteCapacity;
         XL6_IrCallSite saved=ir.callSites[0];

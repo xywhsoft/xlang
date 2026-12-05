@@ -1,0 +1,513 @@
+{
+  "schema": 1,
+  "status": "production-change-qualified",
+  "releaseReadiness": "performance-pending",
+  "prior": {
+    "path": "D:/GIT/x-lang/dev/release-materials/provenance/lsp-ir-verified-subphases-20261205.json",
+    "sha256": "086fb172ddb495d5ff887f561a1592118472df22d3a9923df2e9d93113eab598",
+    "bytes": 22453
+  },
+  "integratedGeneration": {
+    "path": "E:/xlang-lsp-0444-generator-close-points/integrated-generation/verification.json",
+    "sha256": "c4ee97918c7d8da01e136e4d19b726d98991ec3d6b5caf08a4fc6a6fef15ce94",
+    "bytes": 642
+  },
+  "files": {
+    "windows": {
+      "files": {
+        "micro": {
+          "path": "E:/xlang-lsp-0444-generator-close-points/xlang-lsp-0444-generator-micro-win/result.json",
+          "sha256": "56d38ead5679f5c2e559f143e1d4dbf4762d7c076bd6876d654b36e1fa63c77c",
+          "bytes": 12203
+        },
+        "dense-micro-verified": {
+          "path": "E:/xlang-lsp-0444-generator-close-points/xlang-lsp-0444-generator-dense-micro-verified-win/result.json",
+          "sha256": "094df287a90f8fba9b534139aeb70ed530df2798238f11395fb57ba9293a2477",
+          "bytes": 12497
+        },
+        "parity": {
+          "path": "E:/xlang-lsp-0444-generator-close-points/xlang-lsp-0444-generator-parity-win/result.json",
+          "sha256": "d6cb73e865f4c515670ef9fe1fc27e79ac42980f781a7ff8482de673deca6401",
+          "bytes": 1298
+        },
+        "build": {
+          "path": "E:/xlang-lsp-0444-generator-close-points/xlang-lsp-0444-generator-close-points-win/build-result.json",
+          "sha256": "ba63e978670fd19bb92ffdec5ceb26de1f6c5cbfdafd0db8a887b5dccd0f4074",
+          "bytes": 88066
+        },
+        "protocol": {
+          "path": "E:/xlang-lsp-0444-generator-close-points/protocol-win/result.json",
+          "sha256": "c4929829475df0f759ba61c542793d414d8f3f5a6503e379dfa850e0488b5374",
+          "bytes": 4417
+        }
+      },
+      "nativeAssertions": {
+        "analysis_ir_scan_test": "analysis_ir_scan_test passed: 12248 checks; full IR dump/reference-scan parity, cleanup/plan/call order, successful per-verification proofs, checked conversion boundaries, corrupt input rejection, tiny-budget fallback and concurrent TLS isolation.",
+        "analysis_ir_memo_test": "analysis_ir_memo_test passed: 941 checks;fresh complete XLIR parity,changed bodies,node/child rebasing,Unicode spans,type/binding fences,budget fallback,cancellation,held fragments and4threads.",
+        "analysis_ir_derived_test": "analysis_ir_derived_test passed: 5354 checks; actual native passes,whole uncached module,edits and independent ownership"
+      },
+      "protocol": [
+        "stdio_entry",
+        "edit_cycles",
+        "incremental",
+        "module_semantics",
+        "native_analysis",
+        "persistent_ir"
+      ],
+      "generatorFixtures": [
+        {
+          "source": "D:\\GIT\\x-lang\\test\\cases\\xlir_generator_close_routes.xl",
+          "sourceSha256": "65be2fbb2ff1b0df8ada134f875949d2c5f6b8613d98409444f555756c41fad6",
+          "rows": [
+            5,
+            5,
+            4,
+            0
+          ],
+          "identicalOutputSha256": "f717708a075304477f79ea259e73ecfa77af6f53687b03a0ef5776bbe4af0c12"
+        },
+        {
+          "source": "D:\\GIT\\x-lang\\test\\cases\\xlir_generator_close_abrupt_finally.xl",
+          "sourceSha256": "e00aec43d8f0e506a9b7a8690f772c95e4812e9d60806ec743c3dc68bbddecc4",
+          "rows": [
+            3,
+            5,
+            4,
+            4
+          ],
+          "identicalOutputSha256": "637f121fbc8f930f973931cfe9e081c1754b3f94ce0fd9ab1a2e0203c4670bfc"
+        },
+        {
+          "source": "D:\\GIT\\x-lang\\test\\cases\\xlir_generator_close_catch_dispatch.xl",
+          "sourceSha256": "b207f22d30082be47a5e576e6f41898bdf062cb2cc1df3721ebb502518e35fec",
+          "rows": [
+            22,
+            4,
+            8,
+            0
+          ],
+          "identicalOutputSha256": "067c23c6a8836da44a6b1475c44b98083dea1cc10324966bfa74850a9c8596d4"
+        }
+      ],
+      "generatorCloseKinds": [
+        30,
+        14,
+        16,
+        4
+      ],
+      "ordinaryFixture": {
+        "refreshMs": {
+          "stock": 10.262349997500001,
+          "candidate": 9.834149995,
+          "pairedRatio": 0.9750444061656751,
+          "candidateWins": 7
+        },
+        "refreshWork": {
+          "stock": 35713308.75,
+          "candidate": 34311777.5,
+          "pairedRatio": 0.9746169434178743,
+          "candidateWins": 7
+        },
+        "verifyMs": {
+          "stock": 30.19055,
+          "candidate": 28.4784499975,
+          "pairedRatio": 0.9624496271120826,
+          "candidateWins": 9
+        },
+        "verifyWork": {
+          "stock": 105314693.75,
+          "candidate": 99408767.5,
+          "pairedRatio": 0.9624170024888727,
+          "candidateWins": 9
+        }
+      },
+      "generatorFixture": {
+        "refreshMs": {
+          "stock": 6.0651,
+          "candidate": 5.477774999999999,
+          "pairedRatio": 0.9665719711699394,
+          "candidateWins": 8
+        },
+        "refreshWork": {
+          "stock": 21052010.0,
+          "candidate": 19011965.0,
+          "pairedRatio": 0.9623622799331453,
+          "candidateWins": 7
+        },
+        "verifyMs": {
+          "stock": 8.099549999999999,
+          "candidate": 8.0038,
+          "pairedRatio": 0.9076183654821404,
+          "candidateWins": 9
+        },
+        "verifyWork": {
+          "stock": 27936186.25,
+          "candidate": 26738897.5,
+          "pairedRatio": 0.9106528328567591,
+          "candidateWins": 9
+        }
+      },
+      "generatorRows": [
+        18971.0,
+        12295.0,
+        7168.0
+      ]
+    },
+    "linux": {
+      "files": {
+        "micro": {
+          "path": "/var/tmp/xlang-lsp-0444-generator-micro-linux/result.json",
+          "sha256": "dfd5bcd3a2abd1507534d70f5f9f9333a3b3962577d637b8d1fdefde25e11b0d",
+          "bytes": 10854
+        },
+        "dense-micro-verified": {
+          "path": "/var/tmp/xlang-lsp-0444-generator-dense-micro-verified-linux/result.json",
+          "sha256": "3c412a0fabe47cddedc6f9434b0c9efd30d8b63594f6e4e22e711377c6b028a3",
+          "bytes": 11213
+        },
+        "parity": {
+          "path": "/var/tmp/xlang-lsp-0444-generator-parity-linux/result.json",
+          "sha256": "0d7838d3f123a89c4b6a9139e968f6f7651de242a9b91ccf300c275552e44c71",
+          "bytes": 1250
+        },
+        "build": {
+          "path": "/var/tmp/xlang-lsp-0444-generator-close-points-linux/build-result.json",
+          "sha256": "28e4119c256cf6702dd2c1f2463b44918d041b82041efc84b67781ec0de155f8",
+          "bytes": 74882
+        },
+        "protocol": {
+          "path": "/var/tmp/xlang-lsp-0444-generator-close-points-protocol/result.json",
+          "sha256": "ee7c7d790ee4a7ea07974e683fca29f95718485b1434a44e3db6fd00f83c09ef",
+          "bytes": 4068
+        }
+      },
+      "nativeAssertions": {
+        "analysis_ir_scan_test": "analysis_ir_scan_test passed: 12248 checks; full IR dump/reference-scan parity, cleanup/plan/call order, successful per-verification proofs, checked conversion boundaries, corrupt input rejection, tiny-budget fallback and concurrent TLS isolation.",
+        "analysis_ir_memo_test": "analysis_ir_memo_test passed: 941 checks;fresh complete XLIR parity,changed bodies,node/child rebasing,Unicode spans,type/binding fences,budget fallback,cancellation,held fragments and4threads.",
+        "analysis_ir_derived_test": "analysis_ir_derived_test passed: 5354 checks; actual native passes,whole uncached module,edits and independent ownership"
+      },
+      "protocol": [
+        "stdio_entry",
+        "edit_cycles",
+        "incremental",
+        "module_semantics",
+        "native_analysis",
+        "persistent_ir"
+      ],
+      "generatorFixtures": [
+        {
+          "source": "/mnt/d/GIT/x-lang/test/cases/xlir_generator_close_routes.xl",
+          "sourceSha256": "65be2fbb2ff1b0df8ada134f875949d2c5f6b8613d98409444f555756c41fad6",
+          "rows": [
+            5,
+            5,
+            4,
+            0
+          ],
+          "identicalOutputSha256": "8ac51e4767211f64f23c7c9e4383e6a37b44a727fee5c4c3e826e1b4cc357ddc"
+        },
+        {
+          "source": "/mnt/d/GIT/x-lang/test/cases/xlir_generator_close_abrupt_finally.xl",
+          "sourceSha256": "e00aec43d8f0e506a9b7a8690f772c95e4812e9d60806ec743c3dc68bbddecc4",
+          "rows": [
+            3,
+            5,
+            4,
+            4
+          ],
+          "identicalOutputSha256": "591f81742cbff1488c02bd68a75cb0c5cac401067343fcfa545c5c170591e13c"
+        },
+        {
+          "source": "/mnt/d/GIT/x-lang/test/cases/xlir_generator_close_catch_dispatch.xl",
+          "sourceSha256": "b207f22d30082be47a5e576e6f41898bdf062cb2cc1df3721ebb502518e35fec",
+          "rows": [
+            22,
+            4,
+            8,
+            0
+          ],
+          "identicalOutputSha256": "58f7225ad00f6199a249f19f18a80be37db21e69c44ecc8cc8e7da891b1c54ee"
+        }
+      ],
+      "generatorCloseKinds": [
+        30,
+        14,
+        16,
+        4
+      ],
+      "ordinaryFixture": {
+        "refreshMs": {
+          "stock": 10.633524999999999,
+          "candidate": 11.20785,
+          "pairedRatio": 1.0005377049010056,
+          "candidateWins": 6
+        },
+        "refreshWork": {
+          "stock": 10631375.0,
+          "candidate": 11206025.0,
+          "pairedRatio": 1.0005197793450027,
+          "candidateWins": 6
+        },
+        "verifyMs": {
+          "stock": 31.473750000000003,
+          "candidate": 34.210425,
+          "pairedRatio": 1.0424596142839984,
+          "candidateWins": 6
+        },
+        "verifyWork": {
+          "stock": 31470075.0,
+          "candidate": 34205950.0,
+          "pairedRatio": 1.042715016176082,
+          "candidateWins": 6
+        }
+      },
+      "generatorFixture": {
+        "refreshMs": {
+          "stock": 3.54937475,
+          "candidate": 3.32234975,
+          "pairedRatio": 0.9438998172799895,
+          "candidateWins": 8
+        },
+        "refreshWork": {
+          "stock": 3547200.0,
+          "candidate": 3320650.0,
+          "pairedRatio": 0.94392819847694,
+          "candidateWins": 8
+        },
+        "verifyMs": {
+          "stock": 7.372799745,
+          "candidate": 7.0370989999999995,
+          "pairedRatio": 0.9367977582209135,
+          "candidateWins": 8
+        },
+        "verifyWork": {
+          "stock": 7373275.0,
+          "candidate": 7038750.0,
+          "pairedRatio": 0.9370301411666757,
+          "candidateWins": 8
+        }
+      },
+      "generatorRows": [
+        18971.0,
+        12295.0,
+        7168.0
+      ]
+    }
+  },
+  "windowsProtocolPerformance": {
+    "images": {
+      "stock": {
+        "path": "F:\\CodexTestData\\xlang-lsp-0433-persistent-match-win\\xlang-ls.exe",
+        "sha256": "ceefa89fe0e3f17e7871fcf60eb4166a22707e288eebaf78da2470ea7fdfcb60"
+      },
+      "candidate": {
+        "path": "E:\\xlang-lsp-0444-generator-close-points\\xlang-lsp-0444-generator-close-points-win\\xlang-ls.exe",
+        "sha256": "e5f3d3a651f1bfe8705abddc1c884b462b2bf7e7a252b4bb00845a8c55588baa"
+      }
+    },
+    "runs": {
+      "comparison": {
+        "status": "gates-failed",
+        "passed": 30,
+        "gates": 32,
+        "failures": [
+          {
+            "name": "32-single-literal/hot/cpuP50",
+            "actual": 15.625,
+            "limit": 0.0,
+            "passed": false,
+            "baseline": 0.0
+          },
+          {
+            "name": "512-imported-literal/first/wireP50",
+            "actual": 182.6783,
+            "limit": 182.64141,
+            "passed": false,
+            "baseline": 173.9442,
+            "ratio": 1.05
+          }
+        ],
+        "hot": {
+          "32-imported-literal": {
+            "wireMs": {
+              "stock": 10.20875,
+              "candidate": 10.0083,
+              "pairedDelta": -0.22005000000000052
+            },
+            "cycles": {
+              "stock": 34614440.0,
+              "candidate": 33896345.0,
+              "pairedDelta": -822290.0
+            },
+            "checkMs": {
+              "stock": 9.0,
+              "candidate": 9.0,
+              "pairedDelta": 0.0
+            }
+          },
+          "32-single-literal": {
+            "wireMs": {
+              "stock": 8.1299,
+              "candidate": 8.01625,
+              "pairedDelta": -0.0812999999999997
+            },
+            "cycles": {
+              "stock": 27444427.5,
+              "candidate": 27060425.0,
+              "pairedDelta": -250827.5
+            },
+            "checkMs": {
+              "stock": 7.0,
+              "candidate": 7.0,
+              "pairedDelta": 0.0
+            }
+          },
+          "512-imported-literal": {
+            "wireMs": {
+              "stock": 186.752,
+              "candidate": 185.49605000000003,
+              "pairedDelta": -1.0998500000000035
+            },
+            "cycles": {
+              "stock": 641571262.5,
+              "candidate": 639259477.5,
+              "pairedDelta": -5434887.5
+            },
+            "checkMs": {
+              "stock": 180.0,
+              "candidate": 179.0,
+              "pairedDelta": -2.0
+            }
+          },
+          "512-single-literal": {
+            "wireMs": {
+              "stock": 144.6978,
+              "candidate": 150.16629999999998,
+              "pairedDelta": 2.0401999999999987
+            },
+            "cycles": {
+              "stock": 491015402.5,
+              "candidate": 513829785.0,
+              "pairedDelta": 7167807.5
+            },
+            "checkMs": {
+              "stock": 137.5,
+              "candidate": 143.5,
+              "pairedDelta": 2.0
+            }
+          }
+        },
+        "path": "E:\\xlang-lsp-0444-generator-close-points\\wire\\comparison\\result.json",
+        "sha256": "211fffeebda35770cabddb87c4084e7347ef259c3d5ded0e113e99d57d215ce7",
+        "queries": 576,
+        "processes": 64,
+        "minimumCommitGiB": 4.7513275146484375,
+        "plan": {
+          "path": "E:/xlang-lsp-0444-generator-close-points/wire/comparison/plan.json",
+          "sha256": "b0f8cd3b9d53edcc0713c3ab578f27fe54c9483500bc46598ec198e601906bea",
+          "bytes": 6325
+        }
+      },
+      "calibration": {
+        "status": "passed",
+        "passed": 28,
+        "gates": 28,
+        "failures": [],
+        "hot": {
+          "32-imported-literal": {
+            "wireMs": {
+              "stock": 9.507349999999999,
+              "candidate": 9.48025,
+              "pairedDelta": 0.02424999999999944
+            },
+            "cycles": {
+              "stock": 32184232.5,
+              "candidate": 32159435.0,
+              "pairedDelta": 2065.0
+            },
+            "checkMs": {
+              "stock": 8.0,
+              "candidate": 8.0,
+              "pairedDelta": 0.0
+            }
+          },
+          "32-single-literal": {
+            "wireMs": {
+              "stock": 7.6607,
+              "candidate": 7.8042,
+              "pairedDelta": 0.10515000000000008
+            },
+            "cycles": {
+              "stock": 25877530.0,
+              "candidate": 26307662.5,
+              "pairedDelta": 277130.0
+            },
+            "checkMs": {
+              "stock": 7.0,
+              "candidate": 7.0,
+              "pairedDelta": 0.0
+            }
+          },
+          "512-imported-literal": {
+            "wireMs": {
+              "stock": 173.54309999999998,
+              "candidate": 173.89465,
+              "pairedDelta": -0.44839999999999236
+            },
+            "cycles": {
+              "stock": 597673772.5,
+              "candidate": 598348012.5,
+              "pairedDelta": -2328567.5
+            },
+            "checkMs": {
+              "stock": 167.5,
+              "candidate": 167.0,
+              "pairedDelta": -0.5
+            }
+          },
+          "512-single-literal": {
+            "wireMs": {
+              "stock": 137.0765,
+              "candidate": 139.28654999999998,
+              "pairedDelta": 1.8084499999999935
+            },
+            "cycles": {
+              "stock": 471131062.5,
+              "candidate": 477931230.0,
+              "pairedDelta": 3814597.5
+            },
+            "checkMs": {
+              "stock": 131.0,
+              "candidate": 133.5,
+              "pairedDelta": 1.0
+            }
+          }
+        },
+        "path": "E:\\xlang-lsp-0444-generator-close-points\\wire\\calibration\\result.json",
+        "sha256": "ec9c745a37ef10d6540dae31dbb9aa34646a0c929372fd94cd82a651b5cc5076",
+        "queries": 576,
+        "processes": 64,
+        "minimumCommitGiB": 4.668315887451172,
+        "plan": {
+          "path": "E:/xlang-lsp-0444-generator-close-points/wire/calibration/plan.json",
+          "sha256": "5b633337b575b7730e42abec753c88a1cee862b2ed81ad4d14a7fac23925fae2",
+          "bytes": 6250
+        }
+      }
+    },
+    "runtimeHashes": {
+      "D:\\GIT\\x-lang\\release\\win_x64\\xlang-ls.exe": "0d286214747e6e88ecb584e471d2224033333e931b324155bc8da32d15a51345",
+      "D:\\GIT\\x-lang\\release\\win_x64\\xl.exe": "416d22a584174fa0b05f3353a4a05063b70d80c3360d76b8bfb2efd1b9491c74",
+      "D:\\GIT\\x-lang\\release\\win_x64\\xl.dll": "ddb2897359629864baa15b45488397e9fd0741daf5069e517ff66d0ac0a9652f",
+      "D:\\GIT\\x-lang\\release\\win_x64\\xlc.dll": "0211142cc511008ba340ba205c78d20ecebb0d3947718010e212817ea04421f3",
+      "D:\\GIT\\x-lang\\release\\win_x64\\xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+      "D:\\GIT\\x-lang\\release\\win_x64\\xlang_ide.exe": "4834e23d44795b86f0d150fee20d291ea8da377d0d5eee5a0dabd84d1eac93b8",
+      "D:\\GIT\\x-lang\\release\\win_x64\\xlang_ide_xge.dll": "fcff647fb16551b940f7b9191bd1abded97e0fc2c6a0383ff6999f2af3299ae9"
+    }
+  },
+  "syntheticGeneratorFixture": {
+    "path": "E:/xlang-lsp-0444-generator-close-points/dense-verified.py",
+    "sha256": "b678b75171f71ef2a2de34c406c28c0a0f248661f1133e8d280531e2f75e71e6",
+    "bytes": 4420
+  }
+}

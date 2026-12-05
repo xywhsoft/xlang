@@ -75,6 +75,51 @@ def reuse_empty_foreign_contracts(verifier):
     return verifier
 
 
+def reuse_generator_close_points(source):
+    refresh = function(source, 'xlsIrRefreshExitPlansOriginal')
+    publish = 'module->nodes[i].generatorClosePointAbi = xl6IrGeneratorClosePointForNode(module, (XL6_IrNodeId)(i + 1));'
+    append_call = 'xl6IrAppendGeneratorClosePlan(module, (XL6_IrNodeId)(i + 1))'
+    if (refresh.count(publish) != 1 or refresh.count(append_call) != 2 or
+            refresh.index(publish) > refresh.index(append_call) or
+            source.count('xl6IrAppendGeneratorClosePlan(') != 3):
+        raise ValueError('Generator close points must precede both native plan writers')
+
+    needs_plan = function(source, 'xl6IrGeneratorNodeNeedsClosePlan')
+    local = '    XL6_IrGeneratorClosePointAbi abi = xl6IrGeneratorClosePointForNode(module, id);\n'
+    predicate = replace_once(needs_plan,
+        'xl6IrGeneratorNodeNeedsClosePlan(const XL6_IrModule* module, XL6_IrNodeId id)',
+        'xlsIrGeneratorClosePointNeedsPlan(XL6_IrGeneratorClosePointAbi abi)')
+    predicate = replace_once(predicate, local, '')
+    wrapper = needs_plan[:needs_plan.index('{') + 1] + (
+        '\n    return xlsIrGeneratorClosePointNeedsPlan(xl6IrGeneratorClosePointForNode(module, id));\n}')
+    source = replace_once(source, needs_plan, predicate + '\n\n' + wrapper)
+
+    # Refresh writes every close point before appending a plan. The builder
+    # collects statistics from those points after refreshing the plans.
+    source = replace_once(source, '    if (!xl6IrGeneratorNodeNeedsClosePlan(module, origin)) return 1;',
+        '    if (!xlsIrGeneratorClosePointNeedsPlan(module->nodes[origin - 1].generatorClosePointAbi)) return 1;')
+    builder = function(source, 'xlsIrBuildModuleOriginal')
+    count = 'module->stats.exitPlanCount += xl6IrGeneratorNodeNeedsClosePlan(module, (XL6_IrNodeId)(i + 1));'
+    if builder.index('!xl6IrRefreshExitPlans(module)') > builder.index(count):
+        raise ValueError('Generator close points must be ready before collecting statistics')
+    source = replace_once(source, builder, replace_once(builder, count,
+        'module->stats.exitPlanCount += xlsIrGeneratorClosePointNeedsPlan(node->generatorClosePointAbi);'))
+
+    verifier = function(source, 'xlsIrVerifyModuleOriginal')
+    check = '        if (node->generatorClosePointAbi != xl6IrGeneratorClosePointForNode(module, (XL6_IrNodeId)(i + 1)))'
+    changed = replace_once(verifier, check,
+        '        XL6_IrGeneratorClosePointAbi closePoint = xl6IrGeneratorClosePointForNode(module, (XL6_IrNodeId)(i + 1));\n'
+        '        if (node->generatorClosePointAbi != closePoint)')
+    changed = replace_once(changed,
+        '        exits += xl6IrGeneratorNodeNeedsClosePlan(module, (XL6_IrNodeId)(i + 1));',
+        '        int needsClosePlan = xlsIrGeneratorClosePointNeedsPlan(closePoint);\n'
+        '        exits += needsClosePlan;')
+    changed = replace_once(changed,
+        'closePlans != (size_t)xl6IrGeneratorNodeNeedsClosePlan(module, (XL6_IrNodeId)(i + 1))',
+        'closePlans != (size_t)needsClosePlan')
+    return replace_once(source, verifier, changed)
+
+
 def derive(source,frontend,source_digest,header_digest):
     pins=pins_for(frontend)
     if not current_pair(source_digest,header_digest) or not current_contract(pins):

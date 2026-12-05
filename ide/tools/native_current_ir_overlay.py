@@ -170,6 +170,10 @@ def derive(frontend:Path,output:Path,*,phases=False,ir_source=None):
         if build_candidates['enabled']:
             dependency=dependency.with_name('frontend_ir_build_candidates.inc')
             audited[str(dependency)]=hashlib.sha256(dependency.read_bytes()).hexdigest()
+        if topology_overlay.get('reusedTreeProof'):
+            from native_ir_topology_overlay import reuse_generator_close_points
+            source=reuse_generator_close_points(source)
+            topology_overlay['reusedGeneratorClosePoints']=True
     compiled.write_text(source,encoding='utf8',newline='\n')
     return selected,compiled,dict(source=str(selected),sourceSha256=hashlib.sha256(selected.read_bytes()).hexdigest(),
         baseFrontendSource=str(original),baseFrontendSourceSha256=audited[str(original)],
