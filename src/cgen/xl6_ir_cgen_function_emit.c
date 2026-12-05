@@ -668,6 +668,7 @@ static int xl6IrCgenEmitArrayLoop(XL6_Output* out,const XL6_IrModule* module,
     unsigned limit=loop->branch[-2].targetSymbol;
     unsigned id=item->result;
     xl6OutputPuts("#if defined(__x86_64__) && (defined(__TINYC__) || defined(__GNUC__) || defined(__clang__))\n"
+        "    extern const int64_t* xl6ArrayPrivateI64DataV1(const xvalue*,uint64_t,uint64_t,size_t*);\n"
         "    if (",out);
     xl6IrCgenPutScalarValue(out,module,condition);
     xl6OutputPrintf(out," && xrtGetError()==NULL) {\n"

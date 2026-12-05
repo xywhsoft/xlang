@@ -296,6 +296,8 @@ if ( ([regex]::Matches($generated, "=\s*xl6ValueCloneV1\(v\d+\);")).Count -ne 10
      ([regex]::Matches($generated, "=\s*xl6CollectionCountV1\(v\d+\);")).Count -ne 12 -or
      ([regex]::Matches($generated,
         "=\s*xl6ArrayReadI64V1\(v\d+, 0x[0-9A-F]+ULL, 0x[0-9A-F]+ULL, v\d+\);")).Count -ne 13 -or
+     ([regex]::Matches($generated,
+        "extern const int64_t\* xl6ArrayPrivateI64DataV1\(const xvalue\*,uint64_t,uint64_t,size_t\*\);")).Count -ne 2 -or
      ([regex]::Matches($generated, "array_items=xl6ArrayPrivateI64DataV1\(")).Count -ne 2 -or
      ([regex]::Matches($generated, "xlir_jump_if_leaf_cleanup_empty\(array_item_\d+\);")).Count -ne 2 -or
      ([regex]::Matches($generated, "\bfor\s*\(")).Count -ne 0 -or
