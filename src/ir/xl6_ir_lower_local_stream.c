@@ -121,9 +121,17 @@ static XL6_IrValueId xl6IrLowerLocalStreamCall(
         if (!operands[parameter] || (temporary && !xl6IrLowerProtectEvaluationStorage(ctx, binding->expression,
                 temporary, operands[parameter], 0, 0))) return 0;
     }
+    const bool fileReadWrapper = xl6IrLocalFsFileRead(call) && call->forwardLiterals[2];
+    if (fileReadWrapper && call->failure) {
+        /* Evaluate in the language order before switching to the physical
+         * count, exact, offset argument order. */
+        XL6_IrValueId offsetValue = operands[1];
+        operands[1] = operands[2];
+        operands[2] = offsetValue;
+    }
     XL6_IrValueId forwarded[XL6_IR_LOCAL_OWNER_PARAMETER_LIMIT];
     const XL6_IrValueId* arguments = operands;
-    if (!sip && (omitPattern || ((call->spanArgument || call->binaryOutput || op == XL6_IR_RUNTIME_LOCAL_DIR_LIST_COUNT ||
+    if (!sip && (omitPattern || fileReadWrapper || ((call->spanArgument || call->binaryOutput || op == XL6_IR_RUNTIME_LOCAL_DIR_LIST_COUNT ||
         op == XL6_IR_RUNTIME_LOCAL_REGEX_PRESENCE || op == XL6_IR_RUNTIME_LOCAL_REGEX_OFFSETS ||
         call->native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_COPY ||
         (call->ownerKind == XL6_IR_TYPE_LOCAL_PATH_PARTS && call->forwardLiterals[1]) ||

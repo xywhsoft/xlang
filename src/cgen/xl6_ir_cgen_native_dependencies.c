@@ -373,6 +373,7 @@ int xl6IrCgenVisitNativeModules(const XL6_IrModule* module, XL6_DiagList* diags,
         !visitor(context,"XRT_MODULE_JSON_FILE")) return 0;
     if (needs.needsLocalFileReadSpan &&
         !visitor(context, xl6IrRuntimeFsBridgeModule(XL6_IR_RUNTIME_BRIDGE_FS_WHOLE_READ))) return 0;
+    if (needs.needsLocalFileHandleReadSpan && !visitor(context, "XRT_MODULE_FILE")) return 0;
     if (needs.needsLocalFileWriteSpan &&
         !visitor(context, xl6IrRuntimeFsBridgeModule(XL6_IR_RUNTIME_BRIDGE_FS_WHOLE_WRITE))) return 0;
     if (needs.needsLocalIoReadFileSpan &&
@@ -925,6 +926,7 @@ int xl6IrCgenVisitResidentSymbols(const XL6_IrModule* module, XL6_DiagList* diag
                     !visitor(context, call.dateTime->operation)) return 0;
             } else if (xl6IrLocalFsOwnerKind(call.ownerKind)) {
                 if (!visitor(context, xl6IrLocalFsOwnerDestroy(call.ownerKind))) return 0;
+                if (xl6IrLocalFsFileRead(&call) && call.failure && !visitor(context, "xl6ErrorCreateV1")) return 0;
                 if (xl6IrLocalOwnerTransform(&call) && call.resultOwnerKind != call.ownerKind &&
                     !visitor(context, xl6IrLocalFsOwnerDestroy(call.resultOwnerKind))) return 0;
             } else if (!call.netAddress && call.ownerKind != XL6_IR_TYPE_LOCAL_XID &&

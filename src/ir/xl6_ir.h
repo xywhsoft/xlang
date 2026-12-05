@@ -8723,6 +8723,12 @@ static inline const char* xl6IrLocalNetInterfaceDestroy(XL6_IrTypeKind kind)
     }
 }
 
+static inline bool xl6IrLocalFsFileRead(const XL6_IrLocalStreamCall* call)
+{
+    return call->ownerKind == XL6_IR_TYPE_LOCAL_FS_FILE && call->native &&
+        call->native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_FS_FILE_READ;
+}
+
 static inline bool xl6IrLocalFsOwnerKind(XL6_IrTypeKind kind)
 {
     return kind == XL6_IR_TYPE_LOCAL_FS_ROOT || kind == XL6_IR_TYPE_LOCAL_FS_FILE;

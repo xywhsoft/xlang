@@ -551,6 +551,18 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
                 module->operands[instruction->firstOperand + 1], instructionIndex, result);
             return 1;
         }
+        if (xl6IrLocalFsFileRead(&call)) {
+            const XL6_IrValueId* args = module->operands + instruction->firstOperand;
+            xl6OutputPrintf(out, "    v%u = (XL6_COwnedV1){0};\n", result);
+            if (call.failure) {
+                xl6OutputPrintf(out, "    bool projection_ok_%u = false;\n    if (v%u < 0) {\n", result, args[3]);
+                xl6IrCgenEmitLocalThrow(out, "RangeError", call.failure, call.message);
+                xl6OutputPrintf(out, "    } else projection_ok_%u", result);
+            } else xl6OutputPrintf(out, "    bool projection_ok_%u", result);
+            xl6OutputPrintf(out, " = %s(v%u, v%u, v%u, v%u, &v%u);\n",
+                symbol, args[0], args[1], args[2], args[3], result);
+            return 1;
+        }
         if (call.native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_FS_WHOLE_READ) {
             xl6OutputPrintf(out,
                 "    v%u = (XL6_COwnedV1){0};\n"

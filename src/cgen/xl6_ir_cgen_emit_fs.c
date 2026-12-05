@@ -12,6 +12,33 @@ static int xl6IrCgenFsSelected(const XL6_IrCgenNeeds* needs, XL6_IrRuntimeBridge
 #include "src/cgen/xl6_ir_cgen_emit_fs_tree.c"
 #include "src/cgen/xl6_ir_cgen_emit_fs_walk.c"
 #include "src/cgen/xl6_ir_cgen_emit_fs_async.c"
+/* Emit the same read and allocation sequence for both result carriers. The
+ * private handler returns ownership directly after checking the thread error. */
+static void xl6IrCgenEmitFsFileRead(XL6_Output* out, bool span)
+{
+    if (span) xl6OutputPuts(
+        "static bool xlir_fs_file_read_span(void* handle, int64_t request, bool exact, int64_t offset, XL6_COwnedV1* output)\n"
+        "{ xfile file; unsigned char* data = NULL; size_t size, done = 0; bool ok;\n", out);
+    else xl6OutputPuts(
+        "xvalue* xl6_xrt_fs_file_read(void* handle, int64_t request, bool exact, int64_t offset)\n"
+        "{ xfile file; unsigned char* data = NULL; size_t size, done = 0; bool ok; xvalue* result;\n", out);
+    const char* failure = span ? "false" : "NULL";
+    xl6OutputPrintf(out,
+        "  if (!xlir_fs_size(request, &size) || offset < -1)\n"
+        "    { if (offset < -1) xrtSetErrorKind(XERR_RANGE); return %s; }\n"
+        "  file = xlir_fs_file_get(handle); if (file == NULL) { return %s; }\n"
+        "  if (size != 0 && (data = (unsigned char*)xrtMalloc(size)) == NULL) { return %s; }\n"
+        "  if (offset >= 0) ok = exact ? xrtReadAtFull(file, (uint64_t)offset, data, size, &done)\n"
+        "      : xrtReadAt(file, (uint64_t)offset, data, size, &done);\n"
+        "  else ok = exact ? xrtReadFull(file, data, size, &done) : xrtRead(file, data, size, &done);\n"
+        "  if (!ok%s) { xrtFree(data); return %s; }\n",
+        failure, failure, failure, span ? " || xrtGetError() != NULL" : "", failure);
+    if (span) xl6OutputPuts(
+        "  *output = (XL6_COwnedV1){data, done, NULL}; return true; }\n", out);
+    else xl6OutputPuts(
+        "  result = xrtValueBytesTake(&data, done); xrtFree(data); return result; }\n", out);
+}
+
 static void xl6IrCgenEmitFsRuntime(XL6_Output* out, const XL6_IrCgenNeeds* needs)
 {
     int file = 0, info = 0, dir = 0, root = 0, map = 0, lock = 0;
@@ -25,6 +52,7 @@ static void xl6IrCgenEmitFsRuntime(XL6_Output* out, const XL6_IrCgenNeeds* needs
         if (xl6IrRuntimeFsBridgeUsesOwner(k, "xl6_xrt_fs_root_destroy")) root = 1;
     }
     file |= map | lock;
+    file |= needs->needsLocalFileHandleReadSpan;
     file |= xl6IrCgenFsSelected(needs, XL6_IR_RUNTIME_BRIDGE_FS_ASYNC_OPEN);
     xl6OutputPuts(
             "static inline bool xlir_fs_size(int64_t request, size_t* size)\n"
@@ -74,18 +102,8 @@ static void xl6IrCgenEmitFsRuntime(XL6_Output* out, const XL6_IrCgenNeeds* needs
     if (xl6IrCgenFsSelected(needs, XL6_IR_RUNTIME_BRIDGE_FS_FILE_CLOSED)) xl6OutputPuts(
             "bool xl6_xrt_fs_file_closed(void* handle)\n"
             "{ return handle == NULL || ((xlir_fs_file*)handle)->file == NULL; }\n", out);
-    if (xl6IrCgenFsSelected(needs, XL6_IR_RUNTIME_BRIDGE_FS_FILE_READ)) xl6OutputPuts(
-            "xvalue* xl6_xrt_fs_file_read(void* handle, int64_t request, bool exact, int64_t offset)\n"
-            "{ xfile file; unsigned char* data = NULL; size_t size, done = 0; bool ok; xvalue* result;\n"
-            "  if (!xlir_fs_size(request, &size) || offset < -1)\n"
-            "    { if (offset < -1) xrtSetErrorKind(XERR_RANGE); return NULL; }\n"
-            "  file = xlir_fs_file_get(handle); if (file == NULL) { return NULL; }\n"
-            "  if (size != 0 && (data = (unsigned char*)xrtMalloc(size)) == NULL) { return NULL; }\n"
-            "  if (offset >= 0) ok = exact ? xrtReadAtFull(file, (uint64_t)offset, data, size, &done)\n"
-            "      : xrtReadAt(file, (uint64_t)offset, data, size, &done);\n"
-            "  else ok = exact ? xrtReadFull(file, data, size, &done) : xrtRead(file, data, size, &done);\n"
-            "  if (!ok) { xrtFree(data); return NULL; }\n"
-            "  result = xrtValueBytesTake(&data, done); xrtFree(data); return result; }\n", out);
+    if (xl6IrCgenFsSelected(needs, XL6_IR_RUNTIME_BRIDGE_FS_FILE_READ)) xl6IrCgenEmitFsFileRead(out, false);
+    if (needs->needsLocalFileHandleReadSpan) xl6IrCgenEmitFsFileRead(out, true);
     if (xl6IrCgenFsSelected(needs, XL6_IR_RUNTIME_BRIDGE_FS_FILE_WRITE)) xl6OutputPuts(
             "int64_t xl6_xrt_fs_file_write(void* handle, const xvalue* data, int64_t limit, bool full, int64_t offset)\n"
             "{ xbytesview view; xfile file; size_t done = 0; bool ok;\n"

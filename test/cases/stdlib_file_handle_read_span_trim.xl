@@ -1,0 +1,36 @@
+// Read a short payload with both cursor-based and positioned operations.
+string workspace = dir.temp(prefix="xlang-file-read-span-")
+try
+    assert file.writeBytes(path.join(workspace, "data.bin"), b"te\0a")
+    auto folder = file.root(workspace)
+    auto input = folder.open("data.bin")
+    assert folder.close()
+    assert input.read(2).length == 2 and input.pos == uint64(2)
+    assert encoding.decodeUtf8(input.readAtExact(count=2, offset=0)) == "te"
+    assert input.pos == uint64(2)
+    bytes remainder = input.readExact(2)
+    assert remainder.length == 2 and remainder[0] == 0 and remainder[1] == 97
+    assert input.readBytes(7).length == 0
+    assert input.readNative(2, false, 0) == b"te"
+    assert input.readExact(0).length == 0
+
+    int rejected = 0
+    try
+        assert input.readAt(-1, 0).length >= 0
+        assert false
+    catch RangeError failure
+        assert failure.message == "negative file offset"
+        rejected += 1
+    end
+    try
+        assert input.readExact(1).length >= 0
+        assert false
+    catch failure
+        assert failure.message.length > 0
+        rejected += 1
+    end
+    assert rejected == 2
+    assert input.close()
+finally
+    assert dir.delete(workspace)
+end
