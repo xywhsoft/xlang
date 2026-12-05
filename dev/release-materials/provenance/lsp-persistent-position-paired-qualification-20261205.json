@@ -1,0 +1,113 @@
+{
+  "schema": 1,
+  "status": "correctness-passed",
+  "releaseStatus": "performance-pending",
+  "productionSourceCommit": "aa3bc5636",
+  "candidateVersion": "0.137",
+  "development": {
+    "path": "dev/release-materials/provenance/lsp-persistent-position-reuse-20261205.json",
+    "bytes": 53459,
+    "sha256": "bd30135a1da6fef345ecf806bc60018e92a51fd1a15a5446fab1deaa7a68ac16"
+  },
+  "windows": {
+    "candidate": {
+      "path": "E:/xlang-lsp-0460-position-release-qualification/pair/formal-candidate.json",
+      "bytes": 2653,
+      "sha256": "7fc7118a8f65b5bdaf69282db67671541327f9401a86afe32d2aca34d617ee1d"
+    },
+    "workflow": {
+      "path": "E:/xlang-lsp-0460-position-release-qualification/pair/qualification-workflow.json",
+      "bytes": 3312,
+      "sha256": "8b17d9735fbddc3f13192c122cfef540050f2c861338135f15df469f78a126ca"
+    },
+    "linkedUnits": 208,
+    "relink": {
+      "path": "E:/xlang-lsp-0460-position-release-qualification/pair/relink.json",
+      "bytes": 317821,
+      "sha256": "a07208421fbee79efb3fa6ee0403cf2d0d75837663989dc23d395d1d20c00835"
+    },
+    "candidateHashes": {
+      "xlang_ide.exe": "8b85582ce3a0327b1dc4090485ed3e2695f66165adf94404031e77206163ec84",
+      "xlang_ide_xge.dll": "fcff647fb16551b940f7b9191bd1abded97e0fc2c6a0383ff6999f2af3299ae9",
+      "xlang-ls.exe": "400163494fcdb58bddaae9f7d3f32490b4613fd0bdd4aca17bd1600fea208985",
+      "gui-candidate-build-inputs.json": "b6c90bdef202900cbd98293def772dd98e58d1141732a7467a1486f056fbb880"
+    },
+    "runtimeHashes": {
+      "xl.exe": "416d22a584174fa0b05f3353a4a05063b70d80c3360d76b8bfb2efd1b9491c74",
+      "xl.dll": "ddb2897359629864baa15b45488397e9fd0741daf5069e517ff66d0ac0a9652f",
+      "xlc.dll": "0211142cc511008ba340ba205c78d20ecebb0d3947718010e212817ea04421f3",
+      "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+      "xlang_ide_xge.dll": "fcff647fb16551b940f7b9191bd1abded97e0fc2c6a0383ff6999f2af3299ae9",
+      "xlang_ide.exe": "8b85582ce3a0327b1dc4090485ed3e2695f66165adf94404031e77206163ec84",
+      "xlang-ls.exe": "96360858b02ae68077f468bf6b79bc50831f09c9612464f66c3d22ac4bf2cf2b"
+    },
+    "gui": {
+      "path": "E:\\xlang-lsp-0460-position-release-qualification\\pair\\native-gui\\result.json",
+      "sha256": "29051448097686c7b8af53193202d252d0665fd208b32f7e1286edb01aac7690",
+      "bytes": 321571
+    },
+    "guiChecks": 19,
+    "protocol": {
+      "path": "E:\\xlang-lsp-0460-position-release-qualification\\pair\\paired-protocol\\result.json",
+      "sha256": "52ad5bc5f12233a6ef36e0407a23f76d9ab62b3ba7dca9363d1f8a007f12b428",
+      "bytes": 94864
+    },
+    "protocolGroups": 53,
+    "functional": {
+      "qualification": {
+        "path": "E:\\xlang-lsp-0460-position-release-qualification\\pair\\functional-matrix\\qualification.json",
+        "sha256": "66a071faa8ee67b9745f1191b34a3e29cc65626a30f8f9967b077d787ff8d86b",
+        "bytes": 3201
+      },
+      "queries": 1440,
+      "processes": 96
+    },
+    "workspace": {
+      "evidence": {
+        "path": "E:/xlang-lsp-0459-trailing-comment-position/candidate-windows/workspace-100k/workspace/result.json",
+        "bytes": 584109,
+        "sha256": "e430dcb180453d031e857869ab052511e878ff846933927564af232014615565"
+      },
+      "sourceLines": 109256,
+      "roots": 17,
+      "closeCycles": 2,
+      "memberEdits": 8,
+      "exit": 0,
+      "rebuiltPerEdit": [
+        1
+      ],
+      "reusedPerEdit": [
+        16
+      ],
+      "reclaimedPrivateBytes": 539848704
+    }
+  },
+  "linuxX64": {
+    "serverSha256": "872d36c7e2b5a05719eb041b66afe7a5b56fa3456a1bc31a30e9f10bb92aab30",
+    "protocol": {
+      "path": "E:/xlang-lsp-0459-trailing-comment-position/candidate-linux/full-protocol/result.json",
+      "bytes": 30122,
+      "sha256": "ce19cd5e4d1370c7c370d70bf402403109483ba53ab521a5321b68c04d0ec9c1"
+    },
+    "protocolGroups": 52,
+    "workspace": {
+      "evidence": {
+        "path": "E:/xlang-lsp-0459-trailing-comment-position/candidate-linux/workspace-1m-run/workspace/result.json",
+        "bytes": 1377234,
+        "sha256": "7f2c60267bbc7ec9e00293144d21ed9228a858168ef89763832c30bf383115fc"
+      },
+      "sourceLines": 1092488,
+      "roots": 161,
+      "closeCycles": 2,
+      "memberEdits": 8,
+      "exit": 0,
+      "rebuiltPerEdit": [
+        1
+      ],
+      "reusedPerEdit": [
+        160
+      ],
+      "reclaimedPrivateBytes": 747679744
+    }
+  }
+}
