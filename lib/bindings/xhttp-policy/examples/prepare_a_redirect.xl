@@ -1,0 +1,24 @@
+// xl run lib/bindings/xhttp-policy/examples/prepare_a_redirect.xl
+// 根据 303 和 Location 准备下一跳，预期输出 GET https://shop.example/receipt#order。
+import xhttp
+import "xhttp-policy" as policy
+
+auto request = xhttp.HttpRequest.open("POST", "https://shop.example/checkout#order")
+auto outcome = policy.RedirectOutcome.allocate()
+try
+    request.setBytes(b"item=tea", b"application/x-www-form-urlencoded")
+    auto next = policy.RedirectPolicy.request(request, c_ushort(303), "/receipt",
+        policy.RedirectPolicy.defaults().Flags, outcome)
+    if next == null then
+        outcome.raiseCause()
+        throw RuntimeError "Redirect was refused"
+    end
+    try
+        println(next.method(), next.urlText())
+    finally
+        next.close()
+    end
+finally
+    outcome.close()
+    request.close()
+end

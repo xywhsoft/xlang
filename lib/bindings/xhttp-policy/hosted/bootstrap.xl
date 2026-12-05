@@ -1,0 +1,2 @@
+extern "xl6XhttpPolicyRuntimeBindV1" @header("xhttp_policy_host.h") @no_raise @c_result("status",0) func _bindXhttpPolicyRuntime()
+_bindXhttpPolicyRuntime()

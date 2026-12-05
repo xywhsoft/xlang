@@ -18,7 +18,7 @@ python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref 8ff3dda72a75c44a2b47
 | 1 | `xoauth2` | `xjwt` | 基础源码候选覆盖 PKCE、授权码、刷新、用户资料及与 `xjwt` 的 OIDC 组合。预设、回调、完整的传输生命周期及交付待验收 |
 | 1 | `xacme` | | 最新源码已纳入仓库，核对 43 个函数和 38 个常量。Windows 和 Linux 隔离重建的运行树通过默认导入、JIT、独立 AOT 和下游共享模块验收。原生静态与动态变体、成本及正式交付待验收 |
 | 2 | `xhttp` | | 双平台静态和动态候选含 268 个原生入口，覆盖 URL、查询、表单、头字段、协商、正文、客户端请求构建、HTTP/1 计划和客户端交换。服务端模块、其余消息辅助模块及正式运行包验收继续推进 |
-| 2 | `xhttp-policy` | `xhttp` | 建独立包，核对策略覆盖 |
+| 2 | `xhttp-policy` | `xhttp` | 独立候选接入重定向与重试的五个原生入口，通过双端原生联接及所有权验收。缓存、Cookie Jar 和 Digest 等模块待接入 |
 | 2 | `xhttp-client` | `xhttp`, `xhttp-policy` | 核对旧 `xhttp.client` 导入和兼容迁移 |
 | 2 | `xhttp-server` | `xhttp` | 建独立包，核对宿主服务端能力 |
 | 2 | `xws` | | 核对旧 `xws` 的核心、连接及组功能归属 |
@@ -65,6 +65,8 @@ MIME 与媒体类型协商将候选原生入口增至 114 个。接入覆盖路�
 HTTP/1 请求准备、响应 Trailer 协商和请求 Trailer 将候选原生入口增至 208 个。应用可生成独立线路计划，检查实际目标、端点、分帧、100 Continue 和连接关闭标志，并取得冻结的请求头、终块和独立正文引用。双平台通过真实 JIT、独立 AOT、逐分配故障回滚及下游共享模块卸载验收。 [HTTP/1 线路准备与 Trailer](../lib/bindings/xhttp/README.md) · [请求计划候选回执](../dev/release-materials/provenance/xrt-xhttp-request-plan-candidate-20261205.json)
 
 原生 HTTP/1 客户端交换和响应将候选原生入口增至 268 个。`Http1Exchange` 以短写确认和分片输入推进同一个状态机，保留 100 Continue、正文就绪、连接复用和升级状态。应用可移交完成的响应，独立读取正文和 Trailer。本机 TCP 示例通过 Windows 与 Linux 的 JIT 和静态、动态独立 AOT 验收。 [HTTP/1 交换](../lib/bindings/xhttp/README.md) · [本机 TCP 示例](../lib/bindings/xhttp/examples/exchange_over_loopback_tcp.xl) · [HTTP/1 交换候选回执](../dev/release-materials/provenance/xrt-xhttp-exchange-candidate-20261205.json)
+
+`xhttp-policy` 的首个独立候选从原生状态和封顶退避开始，按 Location 构建独立的 `xhttp.HttpRequest`。覆盖跨源凭据、HTTPS 降级、重放限制和 fragment。Windows、Linux 通过静态和动态候选的所有权、分配失败和双包联接验收。 [策略候选与教学示例](../lib/bindings/xhttp-policy/README.md) · [重定向与重试候选回执](../dev/release-materials/provenance/xrt-xhttp-policy-transfer-candidate-20261205.json)
 
 `xcron` 的表达式与日历候选使用原生位图、UTC 毫秒、不带时区的民用时间和有界月搜索。两端从同一源码归档默认导入，运行合同、分配失败与独立 AOT 检查，以及三个离线教学示例。成本对照分别测量编译、匹配、下一次触发和游标生命周期。旧 `crontab` 的本地秒数、时区转换和文本描述属于后续迁移范围。 [源码与教学示例](../lib/bindings/xcron/README.md) · [表达式与日历验收回执](../dev/release-materials/provenance/xrt-xcron-calendar-candidate-20261204.json)
 

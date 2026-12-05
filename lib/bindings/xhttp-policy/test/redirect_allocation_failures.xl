@@ -1,0 +1,89 @@
+import xhttp
+import "xhttp-policy" as policy
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+extern "xmemdebugsnapshot" struct HeapSnapshot @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heapSnapshot() as HeapSnapshot
+
+func sweep(xhttp.HttpRequest source, policy.RedirectOutcome outcome)
+    bool nativeFailure = false
+    bool managedFailure = false
+    for budget in range(128)
+        bool refused = false
+        bool raised = false
+        bool injected = false
+        assert failAfter(uint64(budget))
+        try
+            auto next = policy.RedirectPolicy.request(source, c_ushort(307), "https://other.example/new",
+                c_uint(0), outcome)
+            if next != null then
+                next.close()
+            else
+                refused = true
+            end
+        catch failure
+            raised = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert injected == (refused or raised), "an allocation failure must not publish a request"
+        if refused then
+            nativeFailure = true
+            assert outcome.code == policy.XHTTP_REDIRECT_INVALID
+        end
+        if raised then managedFailure = true end
+        assert source.urlText() == "https://local.example/old#part" and source.method() == "POST"
+        assert (source.header("Authorization") ?? b"") == b"example token"
+        assert source.trailerCount == c_size(1)
+        if not injected then
+            assert nativeFailure and managedFailure, "exercise the native operation and managed admission"
+            assert outcome.code == policy.XHTTP_REDIRECT_OK and not outcome.hasCause
+            return
+        end
+    end
+    throw RuntimeError "redirect allocation sweep did not reach success"
+end
+
+auto source = xhttp.HttpRequest.open("POST", "https://local.example/old#part")
+source.setBytes(b"tea", b"text/plain")
+source.addHeader(b"Authorization", b"example token")
+source.addTrailer(b"Digest", b"test")
+auto outcome = policy.RedirectOutcome.allocate()
+try
+    sweep(source, outcome)
+    auto before = heapSnapshot()
+    assert before.Enabled
+    sweep(source, outcome)
+    auto after = heapSnapshot()
+    assert after.LiveCount == before.LiveCount and after.LiveBytes == before.LiveBytes
+    assert after.DoubleFreeCount == before.DoubleFreeCount and after.InvalidFreeCount == before.InvalidFreeCount
+finally
+    outcome.close()
+    source.close()
+end
+println("xhttp-policy redirect allocation failure and rollback passed")

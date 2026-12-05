@@ -1,0 +1,117 @@
+"""Verify the xhttp-policy candidate with real package loads and standalone binaries."""
+
+import argparse
+from functools import partial
+import json
+import os
+from pathlib import Path
+import shutil
+
+from check_xhttp_native import ENGINE_NAMES
+from check_xjwt import ROOT, binary_imports, run, sha256
+
+
+PACKAGE = ROOT / "lib/bindings/xhttp-policy"
+
+
+def artifacts(package):
+    manifest = json.loads((package / "xlang.package.json").read_bytes())
+    native = manifest["native"]
+    variant = package / native["variants"]["static"]
+    static = json.loads(variant.read_bytes())
+    choice = {
+        "dynamic": (package / manifest["links"][0]).resolve(),
+        "static": (variant.parent / static["links"][0]).resolve(),
+    }
+    if not all(file.is_relative_to(package) for file in choice.values()):
+        raise ValueError("the selected package references an artifact outside its root")
+    if sha256(choice["dynamic"]) != native["sha256"] or sha256(choice["static"]) != static["native"]["sha256"]:
+        raise ValueError("the xhttp-policy stack does not match its native manifests")
+    return choice
+
+
+def check(xl, out, timeout):
+    out.mkdir(parents=True)
+    env = dict(os.environ)
+    env.pop("XLANG_PACKAGE_PATH", None)
+    execute = partial(run, timeout=timeout)
+    peer = xl.parent / "extlibs/xhttp"
+    package = xl.parent / "extlibs/xhttp-policy"
+    policy_artifacts = artifacts(package)
+    peer_artifacts = artifacts(peer)
+    images = [policy_artifacts["dynamic"], peer_artifacts["dynamic"]]
+    image_names = {file.name.lower() for file in images}
+    cases = {
+        "transfer": (PACKAGE / "test/transfer_contract.xl", [],
+                     "xhttp-policy retry limits and redirect ownership passed"),
+        "redirect-oom": (PACKAGE / "test/redirect_allocation_failures.xl", [],
+                         "xhttp-policy redirect allocation failure and rollback passed"),
+        "retry-example": (package / "examples/choose_retry_delay.xl", [], "800"),
+        "redirect-example": (package / "examples/prepare_a_redirect.xl", [],
+                             "GET https://shop.example/receipt#order"),
+        "binding": (PACKAGE / "test/native_binding_contract.xl", [PACKAGE / "test/native_binding_peer.c"],
+                    "xhttp-policy rejects mismatched ABI and dependency addresses"),
+    }
+    report = {
+        "compiler": execute([xl, "--version"], out, env),
+        "toolchainSha256": {xl.name: sha256(xl), **{
+            name: sha256(xl.parent / name) for name in (("xl.dll", "xlc.dll") if os.name == "nt" else ("libxl.so", "libxlc.so"))
+        }},
+        "artifacts": {path.name: sha256(path) for path in [*policy_artifacts.values(), *peer_artifacts.values()]},
+        "cases": {},
+    }
+    for name, (source, native, expected) in cases.items():
+        args = [source, *native, "--inc-path", PACKAGE / "test"]
+        execute([xl, "check", *args], out, env, "ok")
+        case = {"jit": {}, "standalone": {}}
+        for mode in (("auto", "dynamic") if name == "binding" else ("auto", "static", "dynamic")):
+            case["jit"][mode] = execute([xl, "run", *args, "--native-linkage", mode], out, env, expected)
+        modes = ("dynamic",) if name == "binding" else ("auto", "static", "dynamic")
+        for mode in modes:
+            work = out / name / mode
+            work.mkdir(parents=True)
+            image = work / ("check.exe" if os.name == "nt" else "check")
+            inputs = work / "inputs.json"
+            execute([xl, "build", *args, "--native-linkage", mode, "--input-report", inputs, "-o", image], work, env)
+            compiled = json.loads(inputs.read_bytes())
+            actual = {Path(item["path"]).resolve(): item.get("sha256", "").lower() for item in compiled["files"]}
+            choice = "static" if mode == "auto" else mode
+            selected = (policy_artifacts[choice], peer_artifacts[choice])
+            if not compiled["complete"] or compiled.get("XLANG_PACKAGE_PATH") or any(
+                actual.get(file) != sha256(file) for file in selected
+            ):
+                raise ValueError(f"{name} {mode} did not select both matched extension artifacts")
+            needed = binary_imports(image, work, env, execute)
+            imports = {item.lower() for item in needed}
+            if ENGINE_NAMES & imports or (image_names & imports) != (image_names if mode == "dynamic" else set()):
+                raise ValueError(f"{name} {mode} has unexpected native imports: {needed}")
+            active = dict(env)
+            if mode == "dynamic":
+                for library in images:
+                    shutil.copy2(library, work / library.name)
+                if os.name != "nt":
+                    active["LD_LIBRARY_PATH"] = str(work)
+            case["standalone"][mode] = {
+                "imageSha256": sha256(image), "inputsSha256": sha256(inputs), "imports": needed,
+                "stdout": execute([image], work, active, expected),
+            }
+        report["cases"][name] = case
+        print(f"xhttp-policy {name} qualified", flush=True)
+    (out / "report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--xl", type=Path, required=True)
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--timeout", type=int, default=120)
+    args = parser.parse_args()
+    try:
+        check(args.xl.resolve(), args.out.resolve(), args.timeout)
+    except (OSError, ValueError, KeyError, RuntimeError) as error:
+        parser.exit(1, f"xhttp-policy verification failed: {error}\n")
+    print(args.out.resolve() / "report.json")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,8 @@
+import "xhttp-policy" as policy
+
+extern "xhttpPolicyTestNativeBinding" @header("native_binding_peer.h") @no_raise func verifyNativeBinding() as bool
+
+assert policy.RetryPolicy.statusDefault(c_ushort(503))
+assert verifyNativeBinding()
+assert policy.RedirectPolicy.defaults().MaxHops == policy.XHTTP_REDIRECT_MAX_DEFAULT
+println("xhttp-policy rejects mismatched ABI and dependency addresses")

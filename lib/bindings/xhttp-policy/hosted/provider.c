@@ -1,0 +1,73 @@
+#include "contract.h"
+#include <string.h>
+
+#define XHTTP_POLICY_HOST_SLOT(name) static __typeof__(&name) host_##name;
+#include "xhttp_policy_slots.inc"
+#undef XHTTP_POLICY_HOST_SLOT
+
+static const char* const required[] = {
+#define XHTTP_POLICY_HOST_SLOT(name) #name,
+#include "xhttp_policy_slots.inc"
+#undef XHTTP_POLICY_HOST_SLOT
+};
+
+static int binding;
+static bool bound;
+
+int xl6XhttpPolicyNativeBindV1(const XhttpPolicyContract* contract,
+    XL6_HostXrtFunctionV1 (*resolve)(const char*), const char** missing)
+{
+    static const XhttpPolicyContract expected = XHTTP_POLICY_CONTRACT_INIT;
+    if (missing) *missing = NULL;
+    if (!contract || !resolve || contract->size != expected.size || contract->revision != expected.revision ||
+        contract->target != expected.target || contract->viewSize != expected.viewSize ||
+        contract->viewSizeOffset != expected.viewSizeOffset || contract->urlSize != expected.urlSize ||
+        contract->urlHostOffset != expected.urlHostOffset || contract->urlFragmentOffset != expected.urlFragmentOffset ||
+        contract->redirectConfigSize != expected.redirectConfigSize || contract->redirectErrorSize != expected.redirectErrorSize ||
+        contract->redirectMaxHopsOffset != expected.redirectMaxHopsOffset ||
+        !contract->xrtSha256 || !contract->xhttpSha256 || !contract->policySha256 ||
+        strcmp(contract->xrtSha256, expected.xrtSha256) || strcmp(contract->xhttpSha256, expected.xhttpSha256) ||
+        strcmp(contract->policySha256, expected.policySha256))
+        return XHTTP_POLICY_HOST_CONTRACT;
+    if (__atomic_exchange_n(&binding, 1, __ATOMIC_ACQUIRE) != 0) return XHTTP_POLICY_HOST_BUSY;
+
+    XL6_HostXrtFunctionV1 addresses[sizeof(required) / sizeof(required[0])];
+    int result = XHTTP_POLICY_HOST_OK;
+    for (size_t index = 0; index < sizeof(required) / sizeof(required[0]); ++index) {
+        addresses[index] = resolve(required[index]);
+        if (!addresses[index]) {
+            if (missing) *missing = required[index];
+            result = XHTTP_POLICY_HOST_SYMBOL;
+            goto done;
+        }
+    }
+
+    size_t index = 0;
+    if (bound) {
+#define XHTTP_POLICY_HOST_SLOT(name) \
+        if ((XL6_HostXrtFunctionV1)host_##name != addresses[index++]) { \
+            result = XHTTP_POLICY_HOST_RUNTIME; \
+            goto done; \
+        }
+#include "xhttp_policy_slots.inc"
+#undef XHTTP_POLICY_HOST_SLOT
+    } else {
+#define XHTTP_POLICY_HOST_SLOT(name) host_##name = (__typeof__(host_##name))addresses[index++];
+#include "xhttp_policy_slots.inc"
+#undef XHTTP_POLICY_HOST_SLOT
+        bound = true;
+    }
+
+done:
+    __atomic_store_n(&binding, 0, __ATOMIC_RELEASE);
+    return result;
+}
+
+/* An inline SDK helper was parsed before the resident redirects. */
+void xrtSetErrorInfo(xerrkind kind, cstr domain, int32 code, cstr message)
+{
+    host_xrtSetErrorInfo(kind, domain, code, message);
+}
+
+#include "xhttp_policy_redirects.h"
+#include "xhttp_policy.c"

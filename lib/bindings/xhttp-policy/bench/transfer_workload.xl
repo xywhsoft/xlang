@@ -1,0 +1,112 @@
+import xhttp
+import "xhttp-policy" as policy
+
+extern "XhttpPolicyBenchSample" struct Sample @header("transfer_reference.h")
+    c_double Seconds
+    uint64 Allocations
+    uint64 Reallocations
+    uint64 Checksum
+end
+
+extern "xmemdebugsnapshot" struct Heap @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heap() as Heap
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+extern "xhttpPolicyBenchRetryStatus" @header("transfer_reference.h") @no_raise @c_output(1,1) func cRetryStatus(uint64 iterations) as Sample
+extern "xhttpPolicyBenchBackoff" @header("transfer_reference.h") @no_raise @c_output(1,1) func cBackoff(uint64 iterations) as Sample
+extern "xhttpPolicyBenchRedirectConfig" @header("transfer_reference.h") @no_raise @c_output(1,1) func cRedirectConfig(uint64 iterations) as Sample
+extern "xhttpPolicyBenchRedirect" @header("transfer_reference.h") @no_raise @c_const(0) @c_text_view(1) @c_output(3,1) func cRedirect(xhttp.HttpRequest source, string location, uint64 iterations) as Sample
+
+func record(string name, Sample c, c_double elapsed, Heap before, uint64 checksum)
+    auto after = heap()
+    assert before.Enabled and after.Enabled and c.Checksum == checksum
+    println(name, "C", c.Seconds, c.Allocations, c.Reallocations, c.Checksum)
+    println(name, "xlang", elapsed, after.AllocCount - before.AllocCount, after.ReallocCount - before.ReallocCount, checksum)
+end
+
+func compareScalars(int iterations)
+    auto status = cRetryStatus(uint64(iterations))
+    auto before = heap()
+    c_double start = now()
+    uint64 sum = 0
+    for index in range(iterations)
+        if policy.RetryPolicy.statusDefault(c_ushort(503)) then sum += uint64(1) end
+        if policy.RetryPolicy.statusDefault(c_ushort(404)) then sum += uint64(1) end
+    end
+    record("retry-status", status, now() - start, before, sum)
+
+    auto backoff = cBackoff(uint64(iterations))
+    before = heap()
+    start = now()
+    sum = 0
+    for index in range(iterations)
+        sum += policy.RetryPolicy.backoff(uint64(100), uint64(1600), c_uint(3))
+    end
+    record("retry-backoff", backoff, now() - start, before, sum)
+
+    auto defaults = cRedirectConfig(uint64(iterations))
+    before = heap()
+    start = now()
+    sum = 0
+    for index in range(iterations)
+        auto config = policy.RedirectPolicy.defaults()
+        sum += uint64(config.Flags) + uint64(config.MaxHops)
+    end
+    record("redirect-defaults", defaults, now() - start, before, sum)
+end
+
+func compareRedirect(int iterations, xhttp.HttpRequest source, policy.RedirectOutcome outcome, bool allocateEach)
+    string location = "https://other.example/new"
+    auto reference = cRedirect(source, location, uint64(iterations))
+    auto before = heap()
+    c_double start = now()
+    uint64 sum = 0
+    for index in range(iterations)
+        auto result = allocateEach ? policy.RedirectOutcome.allocate() : outcome
+        auto next = policy.RedirectPolicy.request(source, c_ushort(307), location, c_uint(0), result)
+        if next != null then
+            sum += uint64(result.code) + uint64(next.headerCount)
+            next.close()
+        else
+            assert false
+        end
+        if allocateEach then result.close() end
+    end
+    c_double elapsed = now() - start
+    string name = "redirect-reuse-outcome"
+    if allocateEach then name = "redirect-fresh-outcome" end
+    record(name, reference, elapsed, before, sum)
+end
+
+auto request = xhttp.HttpRequest.open("POST", "https://local.example/old#part")
+request.setBytes(b"tea", b"text/plain")
+request.addHeader(b"Authorization", b"example token")
+request.addHeader(b"X-Example", b"yes")
+auto outcome = policy.RedirectOutcome.allocate()
+for sample in range(5)
+    compareScalars(20000)
+    compareRedirect(20000, request, outcome, false)
+    compareRedirect(20000, request, outcome, true)
+end
+outcome.close()
+request.close()

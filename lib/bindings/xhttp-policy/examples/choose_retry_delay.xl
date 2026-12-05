@@ -1,0 +1,7 @@
+// xl run lib/bindings/xhttp-policy/examples/choose_retry_delay.xl
+// 以毫秒计算第 4 次尝试前的等待时间，预期输出 800。
+import "xhttp-policy" as policy
+
+if policy.RetryPolicy.statusDefault(c_ushort(503)) then
+    println(policy.RetryPolicy.backoff(uint64(100), uint64(1600), c_uint(3)))
+end

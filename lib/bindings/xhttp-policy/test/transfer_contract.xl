@@ -1,0 +1,138 @@
+import xhttp
+import "xhttp-policy" as policy
+
+func checkRetry()
+    int retriable = 0
+    int redirecting = 0
+    for code in range(65536)
+        if policy.RetryPolicy.statusDefault(c_ushort(code)) then retriable += 1 end
+        if policy.RedirectPolicy.status(c_ushort(code)) then redirecting += 1 end
+    end
+    assert retriable == 8 and redirecting == 5
+    for value in [408, 421, 425, 429, 500, 502, 503, 504]
+        assert policy.RetryPolicy.statusDefault(c_ushort(value))
+    end
+    for value in [301, 302, 303, 307, 308]
+        assert policy.RedirectPolicy.status(c_ushort(value))
+    end
+    assert policy.RetryPolicy.backoff(uint64(100), uint64(1500), c_uint(0)) == uint64(100)
+    assert policy.RetryPolicy.backoff(uint64(100), uint64(1500), c_uint(3)) == uint64(800)
+    assert policy.RetryPolicy.backoff(uint64(100), uint64(1500), c_uint(4)) == uint64(1500)
+    c_uint all = 4294967295
+    uint64 maximum = 18446744073709551615
+    assert policy.RetryPolicy.backoff(uint64(0), maximum, all) == uint64(0)
+    assert policy.RetryPolicy.backoff(uint64(1), maximum, all) == maximum
+    bool invalid = false
+    try
+        policy.RetryPolicy.backoff(uint64(2), uint64(1), c_uint(0))
+    catch failure
+        invalid = true
+    end
+    assert invalid, "invalid backoff must surface the native error"
+end
+
+func checkRedirect()
+    auto config = policy.RedirectPolicy.defaults()
+    assert config.Flags == policy.XHTTP_REDIRECT_POST_TO_GET and config.MaxHops == policy.XHTTP_REDIRECT_MAX_DEFAULT
+    auto source = xhttp.HttpRequest.open("POST", "https://local.example:443/old/page#part")
+    source.setBytes(b"tea", b"text/plain")
+    source.addHeader(b"Authorization", b"example auth")
+    source.addHeader(b"Proxy-Authorization", b"example proxy")
+    source.addHeader(b"Cookie", b"example=1")
+    source.addHeader(b"Host", b"unused.example")
+    source.addHeader(b"Expect", b"100-continue")
+    source.addTrailer(b"Digest", b"test")
+    auto outcome = policy.RedirectOutcome.allocate()
+    try
+        auto changed = policy.RedirectPolicy.request(source, c_ushort(302), "https://other.example/new",
+            config.Flags, outcome)
+        assert outcome.code == policy.XHTTP_REDIRECT_OK and not outcome.hasCause
+        if changed != null then
+            assert changed.method() == "GET" and changed.urlText() == "https://other.example/new#part"
+            assert changed.header("Authorization") == null and changed.header("Proxy-Authorization") == null
+            assert changed.header("Cookie") == null and changed.header("Host") == null
+            assert changed.header("Expect") == null and changed.header("Content-Type") == null
+            assert changed.body() == null and changed.trailerCount == c_size(0)
+            changed.close()
+        else
+            assert false
+        end
+        assert source.method() == "POST" and source.trailerCount == c_size(1)
+        assert (source.header("Authorization") ?? b"") == b"example auth"
+        auto keep = policy.RedirectPolicy.request(source, c_ushort(307), b"https://LOCAL.example/two#",
+            c_uint(0), outcome)
+        assert outcome.code == policy.XHTTP_REDIRECT_OK
+        if keep != null then
+            assert keep.urlText() == "https://LOCAL.example/two#" and keep.method() == "POST"
+            assert (keep.header("Authorization") ?? b"") == b"example auth"
+            assert (keep.header("Cookie") ?? b"") == b"example=1" and keep.header("Host") == null
+            assert (keep.trailer("Digest") ?? b"") == b"test"
+            auto body = keep.body()
+            if body != null then
+                assert (body.copyView() ?? b"") == b"tea"
+                body.close()
+            else
+                assert false
+            end
+            keep.close()
+        else
+            assert false
+        end
+        auto invalid = policy.RedirectPolicy.request(source, c_ushort(200), "/next", c_uint(0), outcome)
+        assert invalid == null and outcome.code == policy.XHTTP_REDIRECT_INVALID and outcome.hasCause
+        bool raised = false
+        try
+            outcome.raiseCause()
+        catch cause
+            raised = true
+        end
+        assert raised
+        auto downgrade = policy.RedirectPolicy.request(source, c_ushort(307), "http://local.example/two", c_uint(0), outcome)
+        assert downgrade == null and outcome.code == policy.XHTTP_REDIRECT_DOWNGRADE and not outcome.hasCause
+        c_uint flags = policy.XHTTP_REDIRECT_FORWARD_CREDENTIALS | policy.XHTTP_REDIRECT_ALLOW_DOWNGRADE
+        auto allowed = policy.RedirectPolicy.request(source, c_ushort(307), "http://local.example/two",
+            flags, outcome)
+        source.close()
+        if allowed != null then
+            assert (allowed.header("Authorization") ?? b"") == b"example auth"
+            auto plan = allowed.prepare()
+            allowed.close()
+            assert (plan.target()) == b"/two" and not plan.secure
+            plan.close()
+        else
+            assert false
+        end
+    finally
+        outcome.close()
+        source.close()
+    end
+end
+
+func checkReplay()
+    auto source = xhttp.HttpRequest.open("POST", "http://local.example/once")
+    auto outcome = policy.RedirectOutcome.allocate()
+    auto body, producer = xhttp.openBodyStream()
+    try
+        source.setBody(body)
+        auto refused = policy.RedirectPolicy.request(source, c_ushort(308), "/again", c_uint(0), outcome)
+        assert refused == null and outcome.code == policy.XHTTP_REDIRECT_REPLAY and not outcome.hasCause
+        auto allowed = policy.RedirectPolicy.request(source, c_ushort(303), "/receipt", c_uint(0), outcome)
+        if allowed != null then
+            assert allowed.method() == "GET" and allowed.body() == null
+            allowed.close()
+        else
+            assert false
+        end
+        assert not body.replayable and source.method() == "POST"
+    finally
+        source.close()
+        outcome.close()
+        body.close()
+        producer.close()
+    end
+end
+
+checkRetry()
+checkRedirect()
+checkReplay()
+println("xhttp-policy retry limits and redirect ownership passed")

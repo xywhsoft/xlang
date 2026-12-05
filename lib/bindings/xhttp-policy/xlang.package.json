@@ -1,0 +1,19 @@
+{
+  "format": "xlang-package-1",
+  "name": "xhttp-policy",
+  "version": "1.0.0",
+  "abiVersion": "1",
+  "kind": "xlang-extlib",
+  "artifact": {
+    "kind": "source",
+    "cSources": ["native/xhttp_policy.c", "native/redirect.c"],
+    "xlSources": ["src/transfer.xl"],
+    "includeDirs": ["include"],
+    "xrtModules": ["XRT_MODULE_CORE", "XRT_MODULE_HTTP"]
+  },
+  "links": [],
+  "loadlibs": [],
+  "dependencies": [
+    {"name": "xhttp", "version": "1.0.0", "abiVersion": "1"}
+  ]
+}
