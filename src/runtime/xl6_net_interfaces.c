@@ -1,6 +1,4 @@
 #include "xl6_text_value.h"
-#include "xl6_native_handle.h"
-#include "src/api/xl_foreign_error.h"
 #include <string.h>
 
 /* A returned interface is one packed native allocation, not a view retaining
@@ -82,8 +80,6 @@ bool xl6NetInterfaceIsLoopbackV1(void* raw){return xl6NetInterfaceHasFlagV1(raw,
 bool xl6NetInterfaceSupportsBroadcastV1(void* raw){return xl6NetInterfaceHasFlagV1(raw,XNET_INTERFACE_BROADCAST);}
 bool xl6NetInterfaceIsPointToPointV1(void* raw){return xl6NetInterfaceHasFlagV1(raw,XNET_INTERFACE_POINT_TO_POINT);}
 bool xl6NetInterfaceSupportsMulticastV1(void* raw){return xl6NetInterfaceHasFlagV1(raw,XNET_INTERFACE_MULTICAST);}
-xvalue* xl6NetInterfaceHardwareV1(void* raw)
-{if(!raw){xrtSetErrorKind(XERR_ARGUMENT);return NULL;}return xrtValueBytes(((const xnetinterface*)raw)->HardwareAddress);}
 void* xl6NetInterfaceAddressV1(void* raw,int64_t index)
 {
     const xnetinterface* value=raw;if(!value){xrtSetErrorKind(XERR_ARGUMENT);return NULL;}
@@ -99,6 +95,3 @@ void* xl6NetInterfaceAddressValueV1(void* raw)
 {if(!raw){xrtSetErrorKind(XERR_ARGUMENT);return NULL;}return xl6NetAddressCopyV1(&((const xnetinterfaceaddress*)raw)->Address);}
 xstrview xl6NetInterfaceAddressTextV1(void* raw)
 {if(!raw){xrtSetErrorKind(XERR_ARGUMENT);return (xstrview){NULL,0};}return xl6NetAddressTextV1(&((xnetinterfaceaddress*)raw)->Address);}
-XL6_DEFINE_NATIVE_LEAF_HANDLE_POLICY(xl6NetInterfacesHandlePolicyV1Get,xl6NetInterfacesDestroyV1)
-XL6_DEFINE_NATIVE_LEAF_HANDLE_POLICY(xl6NetInterfaceHandlePolicyV1Get,xl6NetInterfaceDestroyV1)
-XL6_DEFINE_NATIVE_LEAF_HANDLE_POLICY(xl6NetInterfaceAddressHandlePolicyV1Get,xl6NetInterfaceAddressDestroyV1)

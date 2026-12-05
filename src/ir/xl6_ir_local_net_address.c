@@ -1,3 +1,39 @@
+/* Keep existing snapshot copies and their cleanup, substituting private
+ * handles only for the exact resident factories and their verified consumers. */
+static bool xl6IrLocalNetInterfaceTransform(const XL6_IrModule* module, XL6_IrLocalStreamCall* call,
+    XL6_IrTypeId receiverType)
+{
+    static const XL6_IrLocalNetAddress address = {
+        "xl6NetInterfaceAddressValueV1", NULL, XL6_IR_LOCAL_NET_ADDRESS_INTERFACE_ADDRESS, 1
+    };
+    const XL6_IrCallTarget* target = call->target;
+    if (!call->site->receiver || target->kind != XL6_IR_CALL_TARGET_NATIVE_FACTORY || !target->cName ||
+        target->returnType != call->site->resultType || target->parameterCount != call->site->argumentCount + 1 ||
+        !target->parameterTypes || !target->parameterAbis || target->parameterAbis[0] != XL6_IR_PARAMETER_ABI_BORROW ||
+        target->resultPhysicalAbi != XL6_IR_CALL_RESULT_PHYSICAL_NATIVE_CLASS_FIELD_TAKE ||
+        target->errorPhysicalAbi != XL6_IR_CALL_ERROR_PHYSICAL_XRT_THREAD_ERROR ||
+        !xl6IrLocalReadSpanSyncContext(module, call->site->origin)) return false;
+    XL6_IrTypeKind resultKind = XL6_IR_TYPE_INVALID;
+    const bool indexed = target->parameterCount == 2;
+    if (call->ownerKind == XL6_IR_TYPE_LOCAL_NET_INTERFACE_LIST && indexed &&
+        (!strcmp(target->cName, "xl6NetInterfacesGetV1") || !strcmp(target->cName, "xl6NetInterfacesItemV1")))
+        resultKind = XL6_IR_TYPE_LOCAL_NET_INTERFACE;
+    if (call->ownerKind == XL6_IR_TYPE_LOCAL_NET_INTERFACE && indexed && !strcmp(target->cName, "xl6NetInterfaceAddressV1"))
+        resultKind = XL6_IR_TYPE_LOCAL_NET_INTERFACE_ADDRESS;
+    if (call->ownerKind == XL6_IR_TYPE_LOCAL_NET_INTERFACE_ADDRESS && !indexed && !strcmp(target->cName, address.name))
+        resultKind = XL6_IR_TYPE_LOCAL_NET_ADDRESS;
+    if (!resultKind || xl6IrLocalStreamClass(module, target->returnType) != resultKind) return false;
+    const XL6_IrClassField* result = xl6IrResidentNativeResourceField(module, target->returnType, xl6IrLocalLeafDestroy(resultKind));
+    const XL6_IrClassField* receiver = xl6IrResidentNativeResourceField(module, receiverType, xl6IrLocalLeafDestroy(call->ownerKind));
+    if (!receiver || xl6IrCallTargetNativeClassPhysicalField(module, target, 0) != receiver || !result ||
+        xl6IrCallTargetNativeClassResultField(module, target) != result ||
+        !xl6IrRuntimeDirectBridgeTargetMatches(module, target)) return false;
+    call->native = target;
+    call->resultOwnerKind = resultKind;
+    if (resultKind == XL6_IR_TYPE_LOCAL_NET_ADDRESS) call->netAddress = &address;
+    return true;
+}
+
 /* A verified list lookup copies the borrowed address into private POD storage.
  * The standard index method must forward the original receiver and index. */
 static bool xl6IrLocalNetAddressListAtCall(const XL6_IrModule* module, XL6_IrLocalStreamCall* call,

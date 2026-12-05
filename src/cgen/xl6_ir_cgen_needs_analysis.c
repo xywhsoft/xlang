@@ -109,6 +109,7 @@ static int xl6IrCgenAnalyzeReleaseNeeds(
     case XL6_IR_C_ABI_LOCAL_PATH_ITERATOR_PTR: needs->needsLocalPathIterator = 1; return 1;
     case XL6_IR_C_ABI_LOCAL_NET_ADDRESS: needs->needsLocalNetAddress = 1; return 1;
     case XL6_IR_C_ABI_LOCAL_NET_ADDRESS_LIST_PTR: return 1;
+    case XL6_IR_C_ABI_LOCAL_NET_INTERFACE_PTR: return 1;
     case XL6_IR_C_ABI_LOCAL_XID: needs->needsLocalXid = 1; return 1;
     case XL6_IR_C_ABI_LOCAL_XID_OPTIONAL: needs->needsLocalXidOptional = needs->needsLocalXid = 1; return 1;
     case XL6_IR_C_ABI_LOCAL_REGEX_PTR: needs->needsLocalRegex = 1; return 1;

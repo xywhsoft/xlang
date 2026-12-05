@@ -83,6 +83,10 @@ static int xl6IrCgenAnalyzeRuntimeNeeds(
                 if (xl6IrLocalNetAddressListAt(&call)) needs->needsLocalNetAddressListAt = 1;
             } else if (call.ownerKind == XL6_IR_TYPE_LOCAL_NET_ADDRESS_LIST) {
                 needs->needsStringRuntime = needs->needsStringViews = 1;
+            } else if (xl6IrLocalNetInterfaceKind(call.ownerKind)) {
+                const XL6_IrType* result = xl6IrTypeGet(&module->types, module->instructions[i].type);
+                if (result && result->cAbi == XL6_IR_C_ABI_MANAGED_STRING)
+                    needs->needsStringRuntime = needs->needsStringViews = 1;
             } else if (call.ownerKind == XL6_IR_TYPE_LOCAL_PATH_ITERATOR) {
                 needs->needsLocalPathIterator = 1;
             } else if (call.ownerKind == XL6_IR_TYPE_LOCAL_PATH_PARTS) {

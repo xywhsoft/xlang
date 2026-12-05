@@ -1724,6 +1724,9 @@ static void xl6StdlibMarkSpecializationDeclarations(XL6_AstNode* root)
              xl6StdlibTextEquals(declaration->text, "PathIterator") ||
              xl6StdlibTextEquals(declaration->text, "NetAddress") ||
              xl6StdlibTextEquals(declaration->text, "NetAddressList") ||
+             xl6StdlibTextEquals(declaration->text, "NetInterfaceList") ||
+             xl6StdlibTextEquals(declaration->text, "NetInterface") ||
+             xl6StdlibTextEquals(declaration->text, "NetInterfaceAddress") ||
              xl6StdlibTextEquals(declaration->text, "PathComponent") ||
              xl6StdlibTextEquals(declaration->text, "DateTime") ||
              xl6StdlibTextEquals(declaration->text, "Regex") ||

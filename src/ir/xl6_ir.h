@@ -88,7 +88,10 @@ typedef enum XL6_IrTypeKind {
     XL6_IR_TYPE_LOCAL_SIPHASHER,
     XL6_IR_TYPE_LOCAL_XID,
     XL6_IR_TYPE_LOCAL_XID_OPTIONAL,
-    XL6_IR_TYPE_LOCAL_NET_ADDRESS_LIST
+    XL6_IR_TYPE_LOCAL_NET_ADDRESS_LIST,
+    XL6_IR_TYPE_LOCAL_NET_INTERFACE_LIST,
+    XL6_IR_TYPE_LOCAL_NET_INTERFACE,
+    XL6_IR_TYPE_LOCAL_NET_INTERFACE_ADDRESS
 } XL6_IrTypeKind;
 
 static inline int xl6IrTypeKindIsAggregate(XL6_IrTypeKind kind)
@@ -542,7 +545,8 @@ typedef enum XL6_IrCAbi {
     XL6_IR_C_ABI_LOCAL_SIPHASHER_PTR,
     XL6_IR_C_ABI_LOCAL_XID,
     XL6_IR_C_ABI_LOCAL_XID_OPTIONAL,
-    XL6_IR_C_ABI_LOCAL_NET_ADDRESS_LIST_PTR
+    XL6_IR_C_ABI_LOCAL_NET_ADDRESS_LIST_PTR,
+    XL6_IR_C_ABI_LOCAL_NET_INTERFACE_PTR
 } XL6_IrCAbi;
 
 /* Exact pointer-free scalar bytes can use the existing resident cell carrier.
@@ -8525,7 +8529,8 @@ typedef enum XL6_IrLocalNetAddressResult {
     XL6_IR_LOCAL_NET_ADDRESS_TEXT,
     XL6_IR_LOCAL_NET_ADDRESS_ENDPOINT_TEXT,
     XL6_IR_LOCAL_NET_ADDRESS_BYTES,
-    XL6_IR_LOCAL_NET_ADDRESS_LIST_AT
+    XL6_IR_LOCAL_NET_ADDRESS_LIST_AT,
+    XL6_IR_LOCAL_NET_ADDRESS_INTERFACE_ADDRESS
 } XL6_IrLocalNetAddressResult;
 
 typedef struct XL6_IrLocalNetAddress {
@@ -8594,6 +8599,7 @@ typedef struct XL6_IrLocalStreamCall {
     const XL6_IrNode* failure;
     const XL6_IrNode* message;
     XL6_IrTypeKind ownerKind;
+    XL6_IrTypeKind resultOwnerKind;
     XL6_IrLocalRegexRead regexRead;
     XL6_IrLocalRegexUse regexUse;
     size_t omittedArgumentPlusOne;
@@ -8698,15 +8704,32 @@ static inline XL6_IrTypeKind xl6IrLocalRegexStorageKind(XL6_IrLocalRegexUse use)
     return use & XL6_IR_LOCAL_REGEX_USE_NAMES ? XL6_IR_TYPE_LOCAL_REGEX_NAMED : XL6_IR_TYPE_LOCAL_REGEX_OFFSETS;
 }
 
+static inline bool xl6IrLocalNetInterfaceKind(XL6_IrTypeKind kind)
+{
+    return kind == XL6_IR_TYPE_LOCAL_NET_INTERFACE_LIST || kind == XL6_IR_TYPE_LOCAL_NET_INTERFACE ||
+        kind == XL6_IR_TYPE_LOCAL_NET_INTERFACE_ADDRESS;
+}
+
+static inline const char* xl6IrLocalNetInterfaceDestroy(XL6_IrTypeKind kind)
+{
+    switch (kind) {
+    case XL6_IR_TYPE_LOCAL_NET_INTERFACE_LIST: return "xl6NetInterfacesDestroyV1";
+    case XL6_IR_TYPE_LOCAL_NET_INTERFACE: return "xl6NetInterfaceDestroyV1";
+    case XL6_IR_TYPE_LOCAL_NET_INTERFACE_ADDRESS: return "xl6NetInterfaceAddressDestroyV1";
+    default: return NULL;
+    }
+}
+
 static inline bool xl6IrLocalOwnerTransform(const XL6_IrLocalStreamCall* call)
 {
-    return xl6IrLocalNetAddressTransform(call) || xl6IrLocalSipHasherCallIsClone(call) ||
+    return call->resultOwnerKind || xl6IrLocalNetAddressTransform(call) || xl6IrLocalSipHasherCallIsClone(call) ||
         (call->ownerKind == XL6_IR_TYPE_LOCAL_NET_ADDRESS_LIST && call->site && call->site->receiver &&
          call->native && call->native->kind == XL6_IR_CALL_TARGET_NATIVE_FACTORY);
 }
 
 static inline XL6_IrTypeKind xl6IrLocalOwnerResultKind(const XL6_IrLocalStreamCall* call)
 {
+    if (call->resultOwnerKind) return call->resultOwnerKind;
     return xl6IrLocalNetAddressListAt(call) ? XL6_IR_TYPE_LOCAL_NET_ADDRESS : call->ownerKind;
 }
 
@@ -8741,6 +8764,7 @@ static inline bool xl6IrLocalOwnerIsLeaf(XL6_IrTypeKind kind)
         kind == XL6_IR_TYPE_LOCAL_BUFFER || kind == XL6_IR_TYPE_LOCAL_UTF8_VALIDATOR ||
         kind == XL6_IR_TYPE_LOCAL_RANDOM || kind == XL6_IR_TYPE_LOCAL_PATH_PARTS ||
         kind == XL6_IR_TYPE_LOCAL_PATH_ITERATOR || kind == XL6_IR_TYPE_LOCAL_NET_ADDRESS_LIST ||
+        xl6IrLocalNetInterfaceKind(kind) ||
         xl6IrLocalOwnerIsPod(kind) ||
         kind == XL6_IR_TYPE_LOCAL_SIPHASHER || xl6IrLocalRegexMatchKind(kind);
 }

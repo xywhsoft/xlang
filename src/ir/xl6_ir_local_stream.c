@@ -22,7 +22,7 @@ static const char* xl6IrLocalLeafDestroy(XL6_IrTypeKind kind)
     case XL6_IR_TYPE_LOCAL_NET_ADDRESS: return "xl6NetAddressDestroyV1";
     case XL6_IR_TYPE_LOCAL_NET_ADDRESS_LIST: return "xl6NetAddressListDestroyV1";
     case XL6_IR_TYPE_LOCAL_UTF8_VALIDATOR: return "xl6UnicodeValidatorDestroyV1";
-    default: return NULL;
+    default: return xl6IrLocalNetInterfaceDestroy(kind);
     }
 }
 
@@ -64,6 +64,9 @@ static XL6_IrTypeKind xl6IrLocalStreamClass(const XL6_IrModule* module, XL6_IrTy
     else if (strcmp(decl->text, "PathIterator") == 0) kind = XL6_IR_TYPE_LOCAL_PATH_ITERATOR;
     else if (strcmp(decl->text, "NetAddress") == 0) kind = XL6_IR_TYPE_LOCAL_NET_ADDRESS;
     else if (strcmp(decl->text, "NetAddressList") == 0) kind = XL6_IR_TYPE_LOCAL_NET_ADDRESS_LIST;
+    else if (strcmp(decl->text, "NetInterfaceList") == 0) kind = XL6_IR_TYPE_LOCAL_NET_INTERFACE_LIST;
+    else if (strcmp(decl->text, "NetInterface") == 0) kind = XL6_IR_TYPE_LOCAL_NET_INTERFACE;
+    else if (strcmp(decl->text, "NetInterfaceAddress") == 0) kind = XL6_IR_TYPE_LOCAL_NET_INTERFACE_ADDRESS;
     else if (strcmp(decl->text, "Utf8Validator") == 0) kind = XL6_IR_TYPE_LOCAL_UTF8_VALIDATOR;
     else return 0;
     const XL6_IrClassLayout* layout = xl6IrBuildClassLayoutByType(module, id);
@@ -1696,7 +1699,7 @@ static bool xl6IrLocalOwnerModuleKind(XL6_IrTypeKind kind)
         kind == XL6_IR_TYPE_LOCAL_UTF8_VALIDATOR || kind == XL6_IR_TYPE_LOCAL_DATETIME ||
         kind == XL6_IR_TYPE_LOCAL_BUFFER || kind == XL6_IR_TYPE_LOCAL_RANDOM ||
         kind == XL6_IR_TYPE_LOCAL_PATH_PARTS || kind == XL6_IR_TYPE_LOCAL_PATH_ITERATOR ||
-        kind == XL6_IR_TYPE_LOCAL_NET_ADDRESS_LIST || xl6IrLocalOwnerIsPod(kind) ||
+        kind == XL6_IR_TYPE_LOCAL_NET_ADDRESS_LIST || xl6IrLocalNetInterfaceKind(kind) || xl6IrLocalOwnerIsPod(kind) ||
         kind == XL6_IR_TYPE_LOCAL_SIPHASHER || xl6IrLocalOwnerIsStream(kind);
 }
 
@@ -2209,6 +2212,8 @@ int xl6IrLocalStreamCallGet(
     XL6_IrTypeId ownerType = offset ? call->target->parameterTypes[0] : call->site->resultType;
     call->ownerKind = xl6IrLocalStreamClass(module, ownerType);
     if (call->ownerKind == XL6_IR_TYPE_LOCAL_NET_ADDRESS_LIST && xl6IrLocalNetAddressListAtCall(module, call, ownerType))
+        return 1;
+    if (xl6IrLocalNetInterfaceKind(call->ownerKind) && xl6IrLocalNetInterfaceTransform(module, call, ownerType))
         return 1;
     if (call->ownerKind == XL6_IR_TYPE_LOCAL_NET_ADDRESS)
         return xl6IrLocalNetAddressCall(module, call, ownerType);
@@ -2923,7 +2928,8 @@ static int xl6IrLocalOwnerReceiverUse(const XL6_IrModule* module, XL6_IrNodeId r
         kind = XL6_IR_TYPE_LOCAL_XID;
     }
     if (kind == XL6_IR_TYPE_LOCAL_XID && xl6IrLocalXidSyntaxUse(module, receiver, proof)) return 1;
-    const bool listIndex = kind == XL6_IR_TYPE_LOCAL_NET_ADDRESS_LIST && parent && parent->kind == XL6_IR_NODE_INDEX;
+    const bool listIndex = (kind == XL6_IR_TYPE_LOCAL_NET_ADDRESS_LIST ||
+        kind == XL6_IR_TYPE_LOCAL_NET_INTERFACE_LIST) && parent && parent->kind == XL6_IR_NODE_INDEX;
     if (!parent || (!listIndex && parent->kind != XL6_IR_NODE_MEMBER &&
             (kind != XL6_IR_TYPE_LOCAL_BUFFER || parent->kind != XL6_IR_NODE_INDEX)) ||
         xl6IrLocalStreamChild(module, parent, 0) != receiver) return 0;
@@ -3125,6 +3131,9 @@ static const char* xl6IrLocalOwnerTypeName(XL6_IrTypeKind kind)
     case XL6_IR_TYPE_LOCAL_PATH_ITERATOR: return "local-path-iterator";
     case XL6_IR_TYPE_LOCAL_NET_ADDRESS: return "local-net-address";
     case XL6_IR_TYPE_LOCAL_NET_ADDRESS_LIST: return "local-net-address-list";
+    case XL6_IR_TYPE_LOCAL_NET_INTERFACE_LIST: return "local-net-interface-list";
+    case XL6_IR_TYPE_LOCAL_NET_INTERFACE: return "local-net-interface";
+    case XL6_IR_TYPE_LOCAL_NET_INTERFACE_ADDRESS: return "local-net-interface-address";
     case XL6_IR_TYPE_LOCAL_UTF8_VALIDATOR: return "local-utf8-validator";
     default: return NULL;
     }
@@ -3149,6 +3158,7 @@ XL6_IrTypeId xl6IrTypeInternLocalStream(XL6_IrModule* module, XL6_IrTypeKind kin
         kind == XL6_IR_TYPE_LOCAL_PATH_PARTS ? XL6_IR_C_ABI_LOCAL_PATH_PARTS_PTR :
         kind == XL6_IR_TYPE_LOCAL_PATH_ITERATOR ? XL6_IR_C_ABI_LOCAL_PATH_ITERATOR_PTR :
         kind == XL6_IR_TYPE_LOCAL_NET_ADDRESS_LIST ? XL6_IR_C_ABI_LOCAL_NET_ADDRESS_LIST_PTR :
+        xl6IrLocalNetInterfaceKind(kind) ? XL6_IR_C_ABI_LOCAL_NET_INTERFACE_PTR :
         kind == XL6_IR_TYPE_LOCAL_NET_ADDRESS ? XL6_IR_C_ABI_LOCAL_NET_ADDRESS :
         kind == XL6_IR_TYPE_LOCAL_XID ? XL6_IR_C_ABI_LOCAL_XID :
         kind == XL6_IR_TYPE_LOCAL_XID_OPTIONAL ? XL6_IR_C_ABI_LOCAL_XID_OPTIONAL :
@@ -3183,6 +3193,7 @@ static XL6_IrTypeKind xl6IrLocalStreamType(const XL6_IrTypePool* pool, XL6_IrTyp
         (type->kind == XL6_IR_TYPE_LOCAL_PATH_PARTS && type->cAbi == XL6_IR_C_ABI_LOCAL_PATH_PARTS_PTR) ||
         (type->kind == XL6_IR_TYPE_LOCAL_PATH_ITERATOR && type->cAbi == XL6_IR_C_ABI_LOCAL_PATH_ITERATOR_PTR) ||
         (type->kind == XL6_IR_TYPE_LOCAL_NET_ADDRESS_LIST && type->cAbi == XL6_IR_C_ABI_LOCAL_NET_ADDRESS_LIST_PTR) ||
+        (xl6IrLocalNetInterfaceKind(type->kind) && type->cAbi == XL6_IR_C_ABI_LOCAL_NET_INTERFACE_PTR) ||
         (type->kind == XL6_IR_TYPE_LOCAL_NET_ADDRESS && type->cAbi == XL6_IR_C_ABI_LOCAL_NET_ADDRESS) ||
         (type->kind == XL6_IR_TYPE_LOCAL_XID && type->cAbi == XL6_IR_C_ABI_LOCAL_XID) ||
         (type->kind == XL6_IR_TYPE_LOCAL_XID_OPTIONAL && type->cAbi == XL6_IR_C_ABI_LOCAL_XID_OPTIONAL) ||

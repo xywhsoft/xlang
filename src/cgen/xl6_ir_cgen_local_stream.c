@@ -18,6 +18,14 @@ static void xl6IrCgenEmitLocalNetAddress(XL6_Output* out, const XL6_IrInstructio
 {
     const unsigned result = instruction->result;
     switch (operation->result) {
+    case XL6_IR_LOCAL_NET_ADDRESS_INTERFACE_ADDRESS:
+        xl6OutputPrintf(out, "    v%u = (xnetaddr){0};\n    bool projection_ok_%u;\n"
+            "    { const xnetinterfaceaddress* entry = v%u;\n"
+            "      const xnetaddr* address = entry ? &entry->Address : NULL;\n"
+            "      projection_ok_%u = xl6NetAddressValidFamily(address) && xrtGetError() == NULL;\n"
+            "      if (projection_ok_%u) v%u = *address; }\n",
+            result, result, arguments[0], result, result, result);
+        break;
     case XL6_IR_LOCAL_NET_ADDRESS_LIST_AT:
         xl6OutputPrintf(out, "    v%u = (xnetaddr){0};\n"
             "    { const xnetaddr* address = %s(v%u, v%u);\n"
@@ -670,6 +678,7 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
             if (!ioWrite && parameter && parameter->cAbi == XL6_IR_C_ABI_MANAGED_BYTES) type = "const xvalue*";
             if (!n && call.site->receiver && call.ownerKind == XL6_IR_TYPE_LOCAL_NET_ADDRESS_LIST)
                 type = !strcmp(symbol, "xl6NetAddressListCloneV1") ? "void*" : "const void*";
+            else if (!n && call.site->receiver && xl6IrLocalNetInterfaceKind(call.ownerKind)) type = "void*";
             if (!type) return 0;
             xl6OutputPrintf(out, "%s%s", n ? ", " : "", type);
         }

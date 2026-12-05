@@ -1026,6 +1026,15 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "net_interfaces_private"
+        Source = "test\cases\stdlib_net_interfaces_private_trim.xl"
+        Required = @("XRT_MODULE_NET_INTERFACE")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_", "XRT_MODULE_NET_DNS", "XRT_MODULE_NET_SOCKET", "XRT_MODULE_NET_ENGINE")
+        RequiredGeneratedC = @(" = xl6NetInterfacesCreateV1(", " = xl6NetInterfacesGetV1(v", " = xl6NetInterfacesItemV1(v", " = xl6NetInterfaceAddressV1(v", "xl6NetInterfacesDestroyV1(xlir_released)", "xl6NetInterfaceDestroyV1(xlir_released)", "xl6NetInterfaceAddressDestroyV1(xlir_released)")
+        ForbiddenGeneratedC = @("xrtValue", "xl6NetInterfacesHandlePolicyV1Get(", "xl6NetInterfaceAddressValueV1(")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "compress_deflate_only"
         Source = "test\cases\stdlib_compress_deflate_only.xl"
         Required = @("XRT_MODULE_DEFLATE")

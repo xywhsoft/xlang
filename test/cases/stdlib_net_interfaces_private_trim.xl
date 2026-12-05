@@ -1,0 +1,35 @@
+// Query local adapters without using sockets or external services.
+auto snapshot = net.interfaces()
+assert snapshot.length == snapshot.count()
+int index = 0
+while index < snapshot.count()
+    auto byMethod = snapshot.get(index)
+    auto byIndex = snapshot[index]
+    assert byMethod.name() == byIndex.name()
+    assert byMethod.displayName() == byIndex.displayName()
+    assert byMethod.isLoopback == byIndex.isLoopback
+    assert byMethod.ipv4Index == byIndex.ipv4Index
+    int offset = 0
+    while offset < byIndex.addressCount()
+        auto entry = byIndex.address(offset)
+        auto address = entry.address()
+        assert address.family == entry.family and address.scope == entry.scope
+        assert address.port == 0 and address.text() == entry.text()
+        assert entry.prefixKnown == (entry.prefixLength != 255)
+        offset += 1
+    end
+    index += 1
+end
+assert NetInterfaceList().count() >= 0
+int rejected = 0
+try
+    auto invalid = snapshot.get(-1)
+catch RangeError failure
+    rejected += 1
+end
+try
+    auto invalid = snapshot[snapshot.count()]
+catch RangeError failure
+    rejected += 1
+end
+assert rejected == 2
