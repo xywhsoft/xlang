@@ -1,0 +1,149 @@
+{
+  "schema": 1,
+  "status": "passed",
+  "sourceCommit": "15c382a60",
+  "platform": "win_x64",
+  "memoryMeasurement": "process private committed bytes after requests",
+  "pairedQualification": {
+    "path": "dev/release-materials/provenance/lsp-ir-compact-fields-paired-qualification-20261205.json",
+    "bytes": 4968,
+    "sha256": "2e23220a7edc8f5e083803098d3e7d5c5b1699e82e67fcfdfa63685ed61df0df"
+  },
+  "localDelivery": {
+    "path": "dev/release-materials/provenance/lsp-0137-local-delivery-20261205.json",
+    "bytes": 3742,
+    "sha256": "b3190be8414437ec51b3bdea7622a7743c3b22763b8b88ca805e8db56651682e"
+  },
+  "candidateMatrix": {
+    "path": "E:/xlang-lsp-0463-decoder-release-qualification/pair/formal-candidate.json",
+    "bytes": 2645,
+    "sha256": "f0ca62a88715435ee45b4ff2895bd093689a2736568b5258322b7ccfbdf72f3c"
+  },
+  "driver": {
+    "path": "ide/tools/check_lsp_editor_soak.py",
+    "bytes": 14074,
+    "sha256": "2ab3bc19fe09263756f0d02a3a508ddd2ca68cc7a0fc4b3176fceaded2277ce2"
+  },
+  "settings": {
+    "functionsPerModule": 128,
+    "epochs": 40,
+    "secondsBetweenStarts": 4.0,
+    "automaticDiagnostics": true,
+    "backgroundWorkspaceSymbols": false,
+    "primeCursor": true,
+    "sourceLines": 7958
+  },
+  "baseline": {
+    "result": {
+      "path": "E:/xlang-lsp-0464-single-declaration-attribution/windows-editor-soak/baseline/result.json",
+      "bytes": 433393,
+      "sha256": "71be4fc9882f30b370efd25a643f58db49f4c44f28dd3fdcfbaa3064be493dcd"
+    },
+    "log": {
+      "path": "E:/xlang-lsp-0464-single-declaration-attribution/windows-editor-soak/baseline.log",
+      "bytes": 1834,
+      "sha256": "282dcbb9aa9e1c282945f9eb616370cc78ae68a55cfd2157785adcab0c13691e"
+    },
+    "serverSha256": "96360858b02ae68077f468bf6b79bc50831f09c9612464f66c3d22ac4bf2cf2b",
+    "status": "passed",
+    "processExit": 0,
+    "elapsedSeconds": 158.73399999999674,
+    "minimumAvailableCommit": 3229495296,
+    "epochs": 40,
+    "checks": 480,
+    "definitionChecks": 40,
+    "cursorInvalidations": 160,
+    "zeroRetainedDiagnosticRoots": 40,
+    "peakSampledPrivateBytes": 302456832,
+    "closedPrivateBytes": {
+      "minimum": 180428800,
+      "final": 276918272,
+      "lastTenMinimum": 195608576,
+      "lastTenMaximum": 276918272
+    }
+  },
+  "candidateInitial": {
+    "result": {
+      "path": "E:/xlang-lsp-0464-single-declaration-attribution/windows-editor-soak/candidate/result.json",
+      "bytes": 25964,
+      "sha256": "89825217b90f595f001b9df9752874bf23af061bde2fd60c3b3e385388504a77"
+    },
+    "log": {
+      "path": "E:/xlang-lsp-0464-single-declaration-attribution/windows-editor-soak/candidate.log",
+      "bytes": 1296,
+      "sha256": "689af4a18d62891e9698ff831a4cd8bed03f27314bc518e0a25f15b4c4ff34d5"
+    },
+    "serverSha256": "1bd5d0fbb3fd396ad1fd14264cc9f9167e3a13330d3e1dfaa752e32a11173d5e",
+    "status": "failed",
+    "processExit": 0,
+    "elapsedSeconds": 9.390999999974156,
+    "minimumAvailableCommit": 3177750528,
+    "epochs": 2,
+    "checks": 24,
+    "definitionChecks": 2,
+    "cursorInvalidations": 8,
+    "zeroRetainedDiagnosticRoots": 2,
+    "peakSampledPrivateBytes": 233754624,
+    "closedPrivateBytes": {
+      "minimum": 179781632,
+      "final": 189927424,
+      "lastTenMinimum": 179781632,
+      "lastTenMaximum": 189927424
+    },
+    "resourceStop": {
+      "time": 1796478960.824548,
+      "requiredGiB": 3.0,
+      "epoch": 3,
+      "phase": "repaired",
+      "length": 64,
+      "load": 78,
+      "totalPhysical": 34303627264,
+      "availablePhysical": 7271899136,
+      "totalCommit": 38598594560,
+      "availableCommit": 3177750528,
+      "totalVirtual": 140737488224256,
+      "availableVirtual": 140733069107200,
+      "availableExtended": 0
+    },
+    "error": "ResourceFloorError('system memory/commit floor: {\"time\": 1796478960.824548, \"requiredGiB\": 3.0, \"epoch\": 3, \"phase\": \"repaired\", \"length\": 64, \"load\": 78, \"totalPhysical\": 34303627264, \"availablePhysical\": 7271899136, \"totalCommit\": 38598594560, \"availableCommit\": 3177750528, \"totalVirtual\": 140737488224256, \"availableVirtual\": 140733069107200, \"availableExtended\": 0}')"
+  },
+  "candidate": {
+    "result": {
+      "path": "E:/xlang-lsp-0464-single-declaration-attribution/windows-editor-soak-candidate-r3/candidate/result.json",
+      "bytes": 435734,
+      "sha256": "78fe233574ad26ed19235c77e5b120c32e1fe158daef3d5a2f6ad155060535dd"
+    },
+    "log": {
+      "path": "E:/xlang-lsp-0464-single-declaration-attribution/windows-editor-soak-candidate-r3/candidate.log",
+      "bytes": 1834,
+      "sha256": "48772ce7788578abf7303e5e661ecd0d1a3632fd62023e342873ac7c70383086"
+    },
+    "serverSha256": "1bd5d0fbb3fd396ad1fd14264cc9f9167e3a13330d3e1dfaa752e32a11173d5e",
+    "status": "passed",
+    "processExit": 0,
+    "elapsedSeconds": 158.81200000000536,
+    "minimumAvailableCommit": 3240652800,
+    "epochs": 40,
+    "checks": 480,
+    "definitionChecks": 40,
+    "cursorInvalidations": 160,
+    "zeroRetainedDiagnosticRoots": 40,
+    "peakSampledPrivateBytes": 305676288,
+    "closedPrivateBytes": {
+      "minimum": 181108736,
+      "final": 282222592,
+      "lastTenMinimum": 198672384,
+      "lastTenMaximum": 286007296
+    }
+  },
+  "workflow": {
+    "path": "E:/xlang-lsp-0464-single-declaration-attribution/windows-editor-soak-candidate-r3/workflow.json",
+    "bytes": 1033,
+    "sha256": "b17ef157b3ddabef0b99ac60768460c06ba823b3e09a9c191e5f9ea676f6bc20"
+  },
+  "priorWindowsSoak": {
+    "path": "dev/release-materials/provenance/lsp-ir-compact-fields-windows-editor-soak-20261205.json",
+    "bytes": 6073,
+    "sha256": "e811cdb362d6ba171f3ae67650f33f36fd1ca8663bd8c5b55a09403a2b04b534"
+  }
+}
