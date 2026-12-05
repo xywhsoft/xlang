@@ -623,6 +623,22 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
             all ? "" : exact ? "true, " : "false, ", result, result, result);
         return 1;
     }
+    if (xl6IrLocalFsFileWrite(&call)) {
+        const XL6_IrValueId* args = module->operands + instruction->firstOperand;
+        const XL6_IrValueId result = instruction->result;
+        if (call.failure) {
+            xl6OutputPrintf(out, "    v%u = 0;\n    if (v%u < 0) {\n", result, args[4]);
+            xl6IrCgenEmitLocalThrow(out, "RangeError", call.failure, call.message);
+            xl6OutputPuts("    } else\n", out);
+        }
+        if (call.spanArgument)
+            xl6OutputPrintf(out, "    v%u = xlir_fs_file_write_span(v%u, (xbytesview){(const uint8*)v%u.Data, v%u.Size}, v%u, v%u, v%u);\n",
+                result, args[0], args[1], args[1], args[2], args[3], args[4]);
+        else
+            xl6OutputPrintf(out, "    v%u = xl6_xrt_fs_file_write(v%u, v%u, v%u, v%u, v%u);\n",
+                result, args[0], args[1], args[2], args[3], args[4]);
+        return 1;
+    }
     if (call.native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_FS_WHOLE_WRITE) {
         const XL6_IrValueId* args = module->operands + instruction->firstOperand;
         xl6OutputPrintf(out,

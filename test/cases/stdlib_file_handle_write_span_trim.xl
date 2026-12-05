@@ -1,0 +1,31 @@
+// Copy a binary payload through local file handles, preserving its NUL byte.
+string workspace = dir.temp(prefix="xlang-file-write-span-")
+try
+    assert file.writeBytes(path.join(workspace, "input.bin"), b"a\0b")
+    auto folder = file.root(workspace)
+    auto source = folder.open("input.bin")
+    auto output = folder.open("output.bin", 15)
+    assert folder.close()
+    assert output.writeAll(source.readExact(3)) == 3
+    assert source.close() and output.pos == uint64(3)
+
+    assert output.writeAtAll(data=b"xyz", size=1, offset=1) == 1
+    assert output.writeAt(0, b"\0", 1) == 1
+    assert output.pos == uint64(3)
+    assert output.writeNative(b"ignore", 0, false, -1) == 0
+    assert output.write(b"!", 1) == 1
+    assert output.readAtExact(0, 4) == b"\0xb!"
+    assert output.pos == uint64(4)
+
+    bool rejected = false
+    try
+        output.writeAt(-1, b"ignore")
+        assert false
+    catch RangeError failure
+        rejected = failure.message == "negative file offset"
+    end
+    assert rejected and output.pos == uint64(4)
+    assert output.close()
+finally
+    assert dir.delete(workspace)
+end

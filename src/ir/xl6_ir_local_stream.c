@@ -653,7 +653,7 @@ static const XL6_IrCallTarget* xl6IrLocalNetAddressListMethod(const XL6_IrModule
     return index && index->kind == XL6_IR_TYPE_BUILTIN && index->cAbi == XL6_IR_C_ABI_I64 ? target : NULL;
 }
 
-static const XL6_IrCallTarget* xl6IrLocalFsFileReadMethod(
+static const XL6_IrCallTarget* xl6IrLocalFsFileByteMethod(
     const XL6_IrModule*, XL6_IrLocalStreamCall*);
 
 /* Check the same anchored operation and handle borrow on both the direct
@@ -666,8 +666,8 @@ static const XL6_IrCallTarget* xl6IrLocalFsOwnerMethod(
     if (!target->parameterAbis || target->parameterAbis[0] != XL6_IR_PARAMETER_ABI_BORROW ||
         !xl6IrLocalReadSpanSyncContext(module, result->site->origin)) return NULL;
     if (result->ownerKind == XL6_IR_TYPE_LOCAL_FS_FILE) {
-        const XL6_IrCallTarget* read = xl6IrLocalFsFileReadMethod(module, result);
-        if (read) return read;
+        const XL6_IrCallTarget* io = xl6IrLocalFsFileByteMethod(module, result);
+        if (io) return io;
     }
     const XL6_IrCallTarget* native = target;
     if (target->kind == XL6_IR_CALL_TARGET_INTERNAL) {
@@ -1115,77 +1115,88 @@ static XL6_IrNodeId xl6IrLocalNegativeRangeGuard(const XL6_IrModule* module,
     return xl6IrLocalRangeBelow(module, condition, limit, target->parameterTypes[parameter], 0, 0) ? result : 0;
 }
 
-/* Read wrappers either supply a constant sequential offset or forward the
+/* Binary file wrappers either supply a constant sequential offset or forward the
  * original positioned offset after their checked negative-offset guard. */
-static const XL6_IrCallTarget* xl6IrLocalFsFileReadTarget(const XL6_IrModule* module,
+static const XL6_IrCallTarget* xl6IrLocalFsFileByteTarget(const XL6_IrModule* module,
     const XL6_IrCallTarget* target, XL6_IrTypeId fileType)
 {
-    if (target->runtimeBridge != XL6_IR_RUNTIME_BRIDGE_FS_FILE_READ ||
+    if ((target->runtimeBridge != XL6_IR_RUNTIME_BRIDGE_FS_FILE_READ &&
+         target->runtimeBridge != XL6_IR_RUNTIME_BRIDGE_FS_FILE_WRITE) ||
         target->errorPhysicalAbi != XL6_IR_CALL_ERROR_PHYSICAL_XRT_THREAD_ERROR ||
         !xl6IrRuntimeVfsBridgeTargetMatches(module, target)) return NULL;
     const XL6_IrClassField* field = xl6IrResidentNativeResourceField(module, fileType, "xl6_xrt_fs_file_destroy");
     return field && xl6IrCallTargetNativeClassPhysicalField(module, target, 0) == field ? target : NULL;
 }
 
-static const XL6_IrCallTarget* xl6IrLocalFsFileReadMethod(
+static const XL6_IrCallTarget* xl6IrLocalFsFileByteMethod(
     const XL6_IrModule* module, XL6_IrLocalStreamCall* call)
 {
     const XL6_IrCallTarget* target = call->target;
     const XL6_IrTypeId fileType = target->parameterTypes[0];
     if (target->kind == XL6_IR_CALL_TARGET_EXTERN_C)
-        return xl6IrLocalFsFileReadTarget(module, target, fileType);
-    if (target->kind != XL6_IR_CALL_TARGET_INTERNAL ||
-        (target->parameterCount != 2 && target->parameterCount != 3)) return NULL;
+        return xl6IrLocalFsFileByteTarget(module, target, fileType);
+    const XL6_IrType* result = xl6IrTypeGet(&module->types, target->returnType);
+    if (target->kind != XL6_IR_CALL_TARGET_INTERNAL || !result ||
+        (result->cAbi != XL6_IR_C_ABI_MANAGED_BYTES && result->cAbi != XL6_IR_C_ABI_I64)) return NULL;
+    const bool write = result->cAbi == XL6_IR_C_ABI_I64;
+    const size_t inputCount = write ? 2 : 1;
+    const bool positioned = target->parameterCount == inputCount + 2;
+    if (target->parameterCount != inputCount + 1 && !positioned) return NULL;
     const XL6_IrNode* decl = xl6IrNodeGet(module, target->declaration);
     const XL6_IrNode* owner = xl6IrNodeGet(module, xl6IrBuildEnclosingClass(module, target->declaration));
     const XL6_IrNode* params = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, decl, 1));
     if (!owner || !(owner->flags & XL6_AST_FLAG_STDLIB_LOCAL_OWNER) ||
         !params || params->childCount != target->parameterCount - 1) return NULL;
-    const bool positioned = target->parameterCount == 3;
     const XL6_IrNode *condition, *failure = NULL, *message = NULL;
-    const XL6_IrNode* count = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, params, positioned));
     const XL6_IrNode* offset = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, params, 0));
     const XL6_IrNodeId inner = positioned ?
         xl6IrLocalRangeGuardedReturn(module, target, &condition, &failure, &message) :
         xl6IrLocalSingleReturn(module, decl);
-    if (!count || !inner || (positioned &&
+    if (!inner || (positioned &&
         !xl6IrLocalRangeBelow(module, condition, offset, target->parameterTypes[1], 0, 0))) return NULL;
 
     XL6_IrLocalStreamCall forwarded;
-    if (!xl6IrLocalDirectCall(module, inner, &forwarded) || forwarded.site->argumentCount != 3 ||
+    if (!xl6IrLocalDirectCall(module, inner, &forwarded) || forwarded.site->argumentCount != inputCount + 2 ||
         forwarded.site->resultType != target->returnType ||
-        !xl6IrLocalFsFileReadTarget(module, forwarded.target, fileType)) return NULL;
+        forwarded.target->runtimeBridge != (write ? XL6_IR_RUNTIME_BRIDGE_FS_FILE_WRITE :
+                                                   XL6_IR_RUNTIME_BRIDGE_FS_FILE_READ) ||
+        !xl6IrLocalFsFileByteTarget(module, forwarded.target, fileType)) return NULL;
     const XL6_IrNode* self = xl6IrNodeGet(module, forwarded.site->receiver);
     if (!self || self->kind != XL6_IR_NODE_NAME || !self->text || strcmp(self->text, "self") ||
         self->storageType != fileType) return NULL;
-    const XL6_IrCallArgument* bindings[3];
-    const XL6_IrNode* values[3];
-    for (size_t p = 0; p < 3; ++p) {
+    const XL6_IrCallArgument* bindings[4];
+    const XL6_IrNode* values[4];
+    for (size_t p = 0; p < inputCount + 2; ++p) {
         bindings[p] = xl6IrCallSiteEvaluationArgument(module, forwarded.site, p);
         if (!bindings[p] || bindings[p]->source != XL6_IR_CALL_ARGUMENT_EXPLICIT || bindings[p]->parameter != p)
             return NULL;
         values[p] = xl6IrNodeGet(module, bindings[p]->expression);
         if (!values[p] || values[p]->storageType != forwarded.target->parameterTypes[p + 1]) return NULL;
     }
-    if (values[0]->kind != XL6_IR_NODE_NAME || values[0]->targetSymbol != count->symbol ||
-        target->parameterTypes[1 + positioned] != forwarded.target->parameterTypes[1] ||
-        target->parameterAbis[1 + positioned] != XL6_IR_PARAMETER_ABI_VALUE ||
-        values[1]->sourceKind != XL6_AST_BOOL || values[1]->childCount) return NULL;
+    for (size_t p = 0; p < inputCount; ++p) {
+        const XL6_IrNode* parameter = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, params, p + positioned));
+        if (!parameter || values[p]->kind != XL6_IR_NODE_NAME || values[p]->targetSymbol != parameter->symbol ||
+            target->parameterTypes[p + 1 + positioned] != forwarded.target->parameterTypes[p + 1] ||
+            target->parameterAbis[p + 1 + positioned] != forwarded.target->parameterAbis[p + 1]) return NULL;
+    }
+    if (values[inputCount]->sourceKind != XL6_AST_BOOL || values[inputCount]->childCount) return NULL;
+    const size_t offsetIndex = inputCount + 1;
+    const XL6_IrNode* actualOffset = values[offsetIndex];
     if (positioned) {
-        if (!offset || values[2]->kind != XL6_IR_NODE_NAME || values[2]->targetSymbol != offset->symbol ||
-            target->parameterTypes[1] != forwarded.target->parameterTypes[3] ||
+        if (!offset || actualOffset->kind != XL6_IR_NODE_NAME || actualOffset->targetSymbol != offset->symbol ||
+            target->parameterTypes[1] != forwarded.target->parameterTypes[offsetIndex + 1] ||
             target->parameterAbis[1] != XL6_IR_PARAMETER_ABI_VALUE) return NULL;
     } else {
         uint64_t magnitude;
         int negative;
-        if (values[2]->kind != XL6_IR_NODE_UNARY || values[2]->opcode != XL6_IR_OPCODE_NEG ||
-            values[2]->compoundOperatorSymbol || values[2]->operatorErrorAbi != XL6_IR_ERROR_ABI_NO_RAISE ||
-            !xl6IrContextualIntegerLiteralValue(module, bindings[2]->expression,
-                forwarded.target->parameterTypes[3], &magnitude, &negative) || magnitude != 1 || !negative)
+        if (actualOffset->kind != XL6_IR_NODE_UNARY || actualOffset->opcode != XL6_IR_OPCODE_NEG ||
+            actualOffset->compoundOperatorSymbol || actualOffset->operatorErrorAbi != XL6_IR_ERROR_ABI_NO_RAISE ||
+            !xl6IrContextualIntegerLiteralValue(module, bindings[offsetIndex]->expression,
+                forwarded.target->parameterTypes[offsetIndex + 1], &magnitude, &negative) || magnitude != 1 || !negative)
             return NULL;
-        call->forwardLiterals[3] = bindings[2]->expression;
+        call->forwardLiterals[offsetIndex + 1] = bindings[offsetIndex]->expression;
     }
-    call->forwardLiterals[2] = bindings[1]->expression;
+    call->forwardLiterals[inputCount + 1] = bindings[inputCount]->expression;
     call->failure = failure;
     call->message = message;
     return forwarded.target;
@@ -2484,6 +2495,7 @@ int xl6IrLocalStreamCallGet(
         return call->dateTime != NULL;
     }
     if (xl6IrLocalReaderBytesFactory(call) && !xl6IrLocalSpanArgument(module, call, 0)) return 0;
+    if (xl6IrLocalFsFileWrite(call) && !xl6IrLocalSpanArgument(module, call, call->failure ? 2 : 1)) return 0;
     if (offset && call->ownerKind == XL6_IR_TYPE_LOCAL_WRITER && call->native) {
         const XL6_IrCallTarget* span = xl6IrLocalWriterSpanTarget(module, call->native);
         if (span && xl6IrLocalSpanArgument(module, call, 1)) call->alternateSpan = span;
@@ -2769,7 +2781,7 @@ static int xl6IrLocalReadSpanArgumentUse(
         return (xl6IrLocalHashSpan(&call, 0) == id || xl6IrLocalHashSpan(&call, 1) == id) &&
             xl6IrLocalCallArgumentsAvailable(module, &call, proof);
     if (call.spanArgument != id) return 0;
-    if (!call.alternateSpan && !xl6IrLocalReaderBytesFactory(&call) &&
+    if (!call.alternateSpan && !xl6IrLocalReaderBytesFactory(&call) && !xl6IrLocalFsFileWrite(&call) &&
         call.ownerKind != XL6_IR_TYPE_LOCAL_SIPHASHER && call.ownerKind != XL6_IR_TYPE_LOCAL_XID) return 1;
     /* A boxed or escaping owner can still need the language bytes ABI. */
     if (!xl6IrLocalReadSpanSyncContext(module, call.site->origin)) return 0;
@@ -3776,7 +3788,10 @@ int xl6IrLocalStreamInstructionCompatible(const XL6_IrModule* module, const XL6_
     const bool readerBytes = xl6IrLocalReaderBytesFactory(call);
     const bool sip = call->ownerKind == XL6_IR_TYPE_LOCAL_SIPHASHER;
     const bool xid = call->ownerKind == XL6_IR_TYPE_LOCAL_XID;
-    if ((call->alternateSpan || readerBytes || ((sip || xid) && call->spanArgument)) && i->operandCount > call->spanOperand) {
+    const bool fileWrite = xl6IrLocalFsFileWrite(call);
+    if (fileWrite) call->spanOperand = 1; /* The positioned wrapper has already moved the offset. */
+    if ((call->alternateSpan || readerBytes || fileWrite || ((sip || xid) && call->spanArgument)) &&
+        i->operandCount > call->spanOperand) {
         const XL6_IrInstruction* arg = xl6IrValueDefinition(
             module, module->operands[i->firstOperand + call->spanOperand], NULL);
         const XL6_IrType* data = arg ? xl6IrTypeGet(&module->types, arg->type) : NULL;
@@ -3869,7 +3884,7 @@ int xl6IrLocalStreamInstructionCompatible(const XL6_IrModule* module, const XL6_
                 return 0;
             }
             if (arg->kind != XL6_IR_INSTR_LOAD) return 0;
-            if (sip || xid || readerBytes || xl6IrLocalWriterByteSpan(call) ||
+            if (sip || xid || readerBytes || fileWrite || xl6IrLocalWriterByteSpan(call) ||
                 call->native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_FS_WHOLE_WRITE ||
                 call->native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_WRITE_FILE) {
                 if (!physical || physical->kind != XL6_IR_TYPE_BUILTIN ||

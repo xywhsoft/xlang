@@ -39,6 +39,27 @@ static void xl6IrCgenEmitFsFileRead(XL6_Output* out, bool span)
         "  result = xrtValueBytesTake(&data, done); xrtFree(data); return result; }\n", out);
 }
 
+static void xl6IrCgenEmitFsFileWrite(XL6_Output* out, bool span)
+{
+    if (span) xl6OutputPuts(
+        "static int64_t xlir_fs_file_write_span(void* handle, xbytesview view, int64_t limit, bool full, int64_t offset)\n"
+        "{ xfile file; size_t done = 0; bool ok;\n", out);
+    else xl6OutputPuts(
+        "int64_t xl6_xrt_fs_file_write(void* handle, const xvalue* data, int64_t limit, bool full, int64_t offset)\n"
+        "{ xbytesview view; xfile file; size_t done = 0; bool ok;\n"
+        "  if (!xrtValueGetBytes(data, &view)) { xrtSetErrorKind(XERR_TYPE); return 0; }\n", out);
+    xl6OutputPuts(
+        "  if (!xlir_fs_count(limit, view.Size, &view.Size) || offset < -1)\n"
+        "    { if (offset < -1) xrtSetErrorKind(XERR_RANGE); return 0; }\n"
+        "  file = xlir_fs_file_get(handle); if (file == NULL) { return 0; }\n"
+        "  if (offset >= 0) ok = full ? xrtWriteAtFull(file, (uint64_t)offset, view.Data, view.Size, &done)\n"
+        "      : xrtWriteAt(file, (uint64_t)offset, view.Data, view.Size, &done);\n"
+        "  else ok = full ? xrtWriteFull(file, view.Data, view.Size, &done)\n"
+        "      : xrtWrite(file, view.Data, view.Size, &done);\n"
+        "  if (!ok) { return 0; }\n"
+        "  if (done > INT64_MAX) { xrtSetErrorKind(XERR_RANGE); return 0; } return (int64_t)done; }\n", out);
+}
+
 static void xl6IrCgenEmitFsRuntime(XL6_Output* out, const XL6_IrCgenNeeds* needs)
 {
     int file = 0, info = 0, dir = 0, root = 0, map = 0, lock = 0;
@@ -52,7 +73,7 @@ static void xl6IrCgenEmitFsRuntime(XL6_Output* out, const XL6_IrCgenNeeds* needs
         if (xl6IrRuntimeFsBridgeUsesOwner(k, "xl6_xrt_fs_root_destroy")) root = 1;
     }
     file |= map | lock;
-    file |= needs->needsLocalFileHandleReadSpan;
+    file |= needs->needsLocalFileHandleReadSpan | needs->needsLocalFileHandleWriteSpan;
     file |= xl6IrCgenFsSelected(needs, XL6_IR_RUNTIME_BRIDGE_FS_ASYNC_OPEN);
     xl6OutputPuts(
             "static inline bool xlir_fs_size(int64_t request, size_t* size)\n"
@@ -104,19 +125,8 @@ static void xl6IrCgenEmitFsRuntime(XL6_Output* out, const XL6_IrCgenNeeds* needs
             "{ return handle == NULL || ((xlir_fs_file*)handle)->file == NULL; }\n", out);
     if (xl6IrCgenFsSelected(needs, XL6_IR_RUNTIME_BRIDGE_FS_FILE_READ)) xl6IrCgenEmitFsFileRead(out, false);
     if (needs->needsLocalFileHandleReadSpan) xl6IrCgenEmitFsFileRead(out, true);
-    if (xl6IrCgenFsSelected(needs, XL6_IR_RUNTIME_BRIDGE_FS_FILE_WRITE)) xl6OutputPuts(
-            "int64_t xl6_xrt_fs_file_write(void* handle, const xvalue* data, int64_t limit, bool full, int64_t offset)\n"
-            "{ xbytesview view; xfile file; size_t done = 0; bool ok;\n"
-            "  if (!xrtValueGetBytes(data, &view)) { xrtSetErrorKind(XERR_TYPE); return 0; }\n"
-            "  if (!xlir_fs_count(limit, view.Size, &view.Size) || offset < -1)\n"
-            "    { if (offset < -1) xrtSetErrorKind(XERR_RANGE); return 0; }\n"
-            "  file = xlir_fs_file_get(handle); if (file == NULL) { return 0; }\n"
-            "  if (offset >= 0) ok = full ? xrtWriteAtFull(file, (uint64_t)offset, view.Data, view.Size, &done)\n"
-            "      : xrtWriteAt(file, (uint64_t)offset, view.Data, view.Size, &done);\n"
-            "  else ok = full ? xrtWriteFull(file, view.Data, view.Size, &done)\n"
-            "      : xrtWrite(file, view.Data, view.Size, &done);\n"
-            "  if (!ok) { return 0; }\n"
-            "  if (done > INT64_MAX) { xrtSetErrorKind(XERR_RANGE); return 0; } return (int64_t)done; }\n", out);
+    if (xl6IrCgenFsSelected(needs, XL6_IR_RUNTIME_BRIDGE_FS_FILE_WRITE)) xl6IrCgenEmitFsFileWrite(out, false);
+    if (needs->needsLocalFileHandleWriteSpan) xl6IrCgenEmitFsFileWrite(out, true);
     if (xl6IrCgenFsSelected(needs, XL6_IR_RUNTIME_BRIDGE_FS_FILE_WRITE_TEXT)) xl6OutputPuts(
             "int64_t xl6_xrt_fs_file_write_text(void* handle, xlir_string data, int64_t limit)\n"
             "{ xfile file; size_t size, done = 0;\n"

@@ -90,7 +90,8 @@ static XL6_IrValueId xl6IrLowerLocalStreamCall(
                 if (!operands[parameter]) return 0;
                 continue;
             }
-            if (!sip && !xid && !call->hash.symbol && !call->alternateSpan && !xl6IrLocalReaderBytesFactory(call)) return 0;
+            if (!sip && !xid && !call->hash.symbol && !call->alternateSpan &&
+                !xl6IrLocalReaderBytesFactory(call) && !xl6IrLocalFsFileWrite(call)) return 0;
         }
         const XL6_IrLocalOwnerArgument* owner = &call->ownerArguments[parameter];
         if (owner->origin) {
@@ -121,17 +122,17 @@ static XL6_IrValueId xl6IrLowerLocalStreamCall(
         if (!operands[parameter] || (temporary && !xl6IrLowerProtectEvaluationStorage(ctx, binding->expression,
                 temporary, operands[parameter], 0, 0))) return 0;
     }
-    const bool fileReadWrapper = xl6IrLocalFsFileRead(call) && call->forwardLiterals[2];
-    if (fileReadWrapper && call->failure) {
-        /* Evaluate in the language order before switching to the physical
-         * count, exact, offset argument order. */
-        XL6_IrValueId offsetValue = operands[1];
-        operands[1] = operands[2];
-        operands[2] = offsetValue;
+    const bool fileByteWrapper = (xl6IrLocalFsFileRead(call) && call->forwardLiterals[2]) ||
+        (xl6IrLocalFsFileWrite(call) && call->forwardLiterals[3]);
+    if (fileByteWrapper && call->failure) {
+        /* Evaluate in source order, then forward the positioned offset last. */
+        const XL6_IrValueId offsetValue = operands[1];
+        for (size_t p = 1; p < count; ++p) operands[p] = operands[p + 1];
+        operands[count] = offsetValue;
     }
     XL6_IrValueId forwarded[XL6_IR_LOCAL_OWNER_PARAMETER_LIMIT];
     const XL6_IrValueId* arguments = operands;
-    if (!sip && (omitPattern || fileReadWrapper || ((call->spanArgument || call->binaryOutput || op == XL6_IR_RUNTIME_LOCAL_DIR_LIST_COUNT ||
+    if (!sip && (omitPattern || fileByteWrapper || ((call->spanArgument || call->binaryOutput || op == XL6_IR_RUNTIME_LOCAL_DIR_LIST_COUNT ||
         op == XL6_IR_RUNTIME_LOCAL_REGEX_PRESENCE || op == XL6_IR_RUNTIME_LOCAL_REGEX_OFFSETS ||
         call->native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_COPY ||
         (call->ownerKind == XL6_IR_TYPE_LOCAL_PATH_PARTS && call->forwardLiterals[1]) ||
@@ -631,6 +632,7 @@ static int xl6IrLowerLocalStreamMethod(XL6_IrLowerContext* ctx, XL6_IrNodeId id,
     if (*result && call.ownerKind == XL6_IR_TYPE_LOCAL_RANDOM && site->resultType && output != site->resultType)
         *result = xl6IrLowerEmitScalarConvert(ctx, id, output, site->resultType, *result);
     if (!*result) xl6IrLowerDiag(ctx, id, "XLIR cannot lower private native method");
-    if ((call.failure && !randomText) || !site->resultType) *result = XL6_IR_VALUE_INVALID;
+    if ((call.failure && !randomText && !xl6IrLocalFsFileWrite(&call)) || !site->resultType)
+        *result = XL6_IR_VALUE_INVALID;
     return 1;
 }
