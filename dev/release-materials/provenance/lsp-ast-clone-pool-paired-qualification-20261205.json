@@ -1,0 +1,120 @@
+{
+  "schema": 1,
+  "status": "correctness-passed",
+  "releaseStatus": "performance-pending",
+  "productionSourceCommit": "46180b88b",
+  "candidateVersion": "0.137",
+  "development": {
+    "path": "dev/release-materials/provenance/lsp-ast-clone-pool-20261205.json",
+    "bytes": 38082,
+    "sha256": "36dbf82646a30b35384e318d77d8b07454f760a25573879931782d8f7bac5b10"
+  },
+  "windows": {
+    "candidate": {
+      "path": "E:/xlang-lsp-0461-node-clone-pool/qualification/pair/formal-candidate.json",
+      "bytes": 2641,
+      "sha256": "f7f73a0f2eabcb5380310a17ec871a3f0866fcb9840febd8b6bec2556a5b8a3d"
+    },
+    "workflow": {
+      "path": "E:/xlang-lsp-0461-node-clone-pool/qualification/pair/qualification-workflow.json",
+      "bytes": 2533,
+      "sha256": "d8d3b5640a413d661cca9131dd6488527989efa9d858706479c389fd5b752c8a"
+    },
+    "linkedUnits": 208,
+    "relink": {
+      "path": "E:/xlang-lsp-0461-node-clone-pool/qualification/pair/relink.json",
+      "bytes": 317821,
+      "sha256": "f9b7be24fd1949782f02aa396fcda7450867ab943aafd1b7a76dafdf57be7a81"
+    },
+    "candidateHashes": {
+      "xlang_ide.exe": "8b85582ce3a0327b1dc4090485ed3e2695f66165adf94404031e77206163ec84",
+      "xlang_ide_xge.dll": "fcff647fb16551b940f7b9191bd1abded97e0fc2c6a0383ff6999f2af3299ae9",
+      "xlang-ls.exe": "811db98d820b75e02cde1df6d3533514202ec2730d085721c8437ab771a95445",
+      "gui-candidate-build-inputs.json": "7752b93ec8eb7fd8879c284a9af203e4c049b2ca70b7e6e360bdb6ae34c62b9c"
+    },
+    "runtimeHashes": {
+      "xl.exe": "416d22a584174fa0b05f3353a4a05063b70d80c3360d76b8bfb2efd1b9491c74",
+      "xl.dll": "ddb2897359629864baa15b45488397e9fd0741daf5069e517ff66d0ac0a9652f",
+      "xlc.dll": "0211142cc511008ba340ba205c78d20ecebb0d3947718010e212817ea04421f3",
+      "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+      "xlang_ide_xge.dll": "fcff647fb16551b940f7b9191bd1abded97e0fc2c6a0383ff6999f2af3299ae9",
+      "xlang_ide.exe": "8b85582ce3a0327b1dc4090485ed3e2695f66165adf94404031e77206163ec84",
+      "xlang-ls.exe": "96360858b02ae68077f468bf6b79bc50831f09c9612464f66c3d22ac4bf2cf2b"
+    },
+    "gui": {
+      "path": "E:\\xlang-lsp-0461-node-clone-pool\\qualification\\pair\\native-gui\\result.json",
+      "sha256": "566eb6d0b18977fa950c128fa97b0856ec5228f6af093538ebe9a8e7e174a984",
+      "bytes": 321571
+    },
+    "guiChecks": 19,
+    "protocol": {
+      "path": "E:\\xlang-lsp-0461-node-clone-pool\\qualification\\pair\\paired-protocol\\result.json",
+      "sha256": "ee665d2f4bbfbe4000a48dee9ad89eddbe123bc2b5bfd84d1f992dd9e59a4111",
+      "bytes": 94864
+    },
+    "protocolGroups": 53,
+    "functional": {
+      "qualification": {
+        "path": "E:\\xlang-lsp-0461-node-clone-pool\\qualification\\pair\\functional-matrix-resumed\\qualification.json",
+        "sha256": "b3415e3ad7e36dca0d4d5653ff1b0c568984bdd0fec8f501d353702c1a9d7ae7",
+        "bytes": 3340
+      },
+      "queries": 1440,
+      "processes": 96,
+      "interrupted": {
+        "path": "E:/xlang-lsp-0461-node-clone-pool/qualification/pair/functional-matrix/qualification.json",
+        "bytes": 3600,
+        "sha256": "6a0ffb75e7d9f247023250673eb3aa812a46dc269291b4ed9b003cf678b33632"
+      },
+      "resumedProcesses": 88,
+      "resumedQueries": 1320
+    },
+    "workspace": {
+      "evidence": {
+        "path": "E:/xlang-lsp-0461-node-clone-pool/windows/workspace-100k/workspace/result.json",
+        "bytes": 543740,
+        "sha256": "6ff9cadbe374a09e8bb683d22e3fae77962f13d5e1b55131556cc4fc38ddbbe3"
+      },
+      "sourceLines": 109256,
+      "roots": 17,
+      "closeCycles": 2,
+      "memberEdits": 8,
+      "exit": 0,
+      "rebuiltPerEdit": [
+        1
+      ],
+      "reusedPerEdit": [
+        16
+      ],
+      "reclaimedPrivateBytes": 541687808
+    }
+  },
+  "linuxX64": {
+    "serverSha256": "634d14f6f1bea4f0d710ab23a6b3a6707acc6a6ece9c44983a347f44dec5adac",
+    "protocol": {
+      "path": "E:/xlang-lsp-0461-node-clone-pool/linux/full-protocol/result.json",
+      "bytes": 29082,
+      "sha256": "b37aea5ae4d95b399b798d2d82d5f32a6e5de52431a64aa0e39d77e2b7ba8ba5"
+    },
+    "protocolGroups": 52,
+    "workspace": {
+      "evidence": {
+        "path": "E:/xlang-lsp-0461-node-clone-pool/linux/workspace-1m-run/workspace/result.json",
+        "bytes": 1406394,
+        "sha256": "87c27de4feab4a10f9219c933abec225f045746ade83e397fa8817c742d8a0e0"
+      },
+      "sourceLines": 1092488,
+      "roots": 161,
+      "closeCycles": 2,
+      "memberEdits": 8,
+      "exit": 0,
+      "rebuiltPerEdit": [
+        1
+      ],
+      "reusedPerEdit": [
+        160
+      ],
+      "reclaimedPrivateBytes": 709738496
+    }
+  }
+}
