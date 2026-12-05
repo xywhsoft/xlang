@@ -209,34 +209,48 @@ try {
         ) ) {
         throw "XLIR borrowed-call provenance C is not byte-for-byte deterministic"
     }
-    $echo = @($ir.nodes | Where-Object {
-        $_.line -eq 40 -and $_.kindName -eq 'function-declaration' -and
-        $_.sourceKindName -eq 'func'
-    })
-    if ($echo.Count -ne 1) { throw 'Boxed argument consumer has no unique declaration' }
-    $target = @($ir.callTargets | Where-Object { $_.declaration -eq $echo[0].id })
-    if ($target.Count -ne 1) { throw 'Boxed argument consumer has no unique call target' }
+    # Map each consumer declaration to the expected staging of its boxed operands.
+    # The mixed and effectful calls preserve their first evaluated owner.
+    $boxedCalls = @{
+        40 = @{ 48 = @($false); 54 = @($false); 68 = @($true); 75 = @($false) }
+        88 = @{
+            96 = @($true, $false); 107 = @($true, $false)
+            115 = @($false, $false); 116 = @($false, $false); 117 = @($false, $false)
+            123 = @($false, $false); 133 = @($false, $false)
+        }
+    }
     $generated = [IO.File]::ReadAllText($generatedPath)
-    foreach ($line in @(48, 54, 68, 75)) {
-        $node = @($ir.nodes | Where-Object {
-            $_.line -eq $line -and $_.kindName -eq 'call' -and
-            $_.targetSymbol -eq $target[0].symbol
+    foreach ($consumer in $boxedCalls.GetEnumerator()) {
+        $declaration = @($ir.nodes | Where-Object {
+            $_.line -eq $consumer.Key -and $_.kindName -eq 'function-declaration' -and
+            $_.sourceKindName -eq 'func'
         })
-        if ($node.Count -ne 1) { throw "Expected one boxed source call at line $line" }
-        $call = @($instructions | Where-Object {
-            $_.origin -eq $node[0].id -and $_.kindName -eq 'call' -and
-            $_.targetSymbol -eq $target[0].symbol
-        })
-        if ($call.Count -ne 1 -or @($call[0].operands).Count -ne 2) {
-            throw "Expected one boxed XLIR call at line $line"
-        }
-        $load = Get-ValueDefinition $ir $call[0].operands[0]
-        if ($load.kindName -ne 'load' -or !$load.targetSymbol) {
-            throw "Boxed argument lost its staged LOAD at line $line"
-        }
-        # The closure replaces the captured source after its argument is evaluated.
-        if (($generated -cmatch "\bs$($load.targetSymbol)\b") -ne ($line -eq 68)) {
-            throw "Boxed argument staging differs from its lifetime proof at line $line"
+        if ($declaration.Count -ne 1) { throw "Expected one boxed consumer at line $($consumer.Key)" }
+        $target = @($ir.callTargets | Where-Object { $_.declaration -eq $declaration[0].id })
+        if ($target.Count -ne 1) { throw "Boxed consumer has no unique target at line $($consumer.Key)" }
+        foreach ($test in $consumer.Value.GetEnumerator()) {
+            $line = $test.Key
+            $node = @($ir.nodes | Where-Object {
+                $_.line -eq $line -and $_.kindName -eq 'call' -and
+                $_.targetSymbol -eq $target[0].symbol
+            })
+            if ($node.Count -ne 1) { throw "Expected one boxed source call at line $line" }
+            $call = @($instructions | Where-Object {
+                $_.origin -eq $node[0].id -and $_.kindName -eq 'call' -and
+                $_.targetSymbol -eq $target[0].symbol
+            })
+            if ($call.Count -ne 1 -or @($call[0].operands).Count -ne 1 + $test.Value.Count) {
+                throw "Expected one boxed XLIR call at line $line"
+            }
+            for ($parameter = 0; $parameter -lt $test.Value.Count; ++$parameter) {
+                $load = Get-ValueDefinition $ir $call[0].operands[$parameter]
+                if ($load.kindName -ne 'load' -or !$load.targetSymbol) {
+                    throw "Boxed argument $parameter lost its staged LOAD at line $line"
+                }
+                if (($generated -cmatch "\bs$($load.targetSymbol)\b") -ne $test.Value[$parameter]) {
+                    throw "Boxed argument $parameter staging differs from its lifetime proof at line $line"
+                }
+            }
         }
     }
     Invoke-CheckedCmd `

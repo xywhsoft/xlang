@@ -29,6 +29,11 @@ int main(void)
     xl6DeferredCleanupScheduleV1(&task);
     assert(borrowed_box_safe_point(input) == 700 && !xrtGetError());
     assert(borrowed_box_safe_point(input) == 47 && !xrtGetError());
+    assert(borrowed_group_verify() && !xrtGetError());
+    assert(borrowed_group_safe_point(input, input) == 4747 && !xrtGetError());
+    xl6DeferredCleanupScheduleV1(&task);
+    assert(borrowed_group_safe_point(input, input) == 900 && !xrtGetError());
+    assert(borrowed_group_safe_point(input, input) == 4747 && !xrtGetError());
     xrtValueRelease(input);
     xlir_module_fini();
     assert(!xrtGetError());

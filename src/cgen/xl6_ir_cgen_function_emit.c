@@ -860,14 +860,17 @@ static int xl6IrCgenEmitFunction(
             if (instruction->kind==XL6_IR_INSTR_CLEANUP_BEGIN && remaining>=4) {
                 const XL6_IrCgenArraySlot* array=xl6IrCgenPrivateArraySlot(module,
                     xl6IrStorageGet(module,instruction[1].targetSymbol));
-                if (array && array->borrowedValue &&
-                    xl6IrCgenBorrowedXvalueCleanup(module,instruction,remaining,instruction[1].targetSymbol)) {
-                    XL6_IrBlockId following=i+1<function->firstBlock+function->blockCount ? (XL6_IrBlockId)(i+2) : 0;
-                    /* A raw C caller can link the resident function without
-                     * importing the standalone queue-head data symbol. */
-                    xl6IrCgenEmitLeafCleanupBranch(out,instruction+3,following,!array->borrowedCall);
-                    j+=3;
-                    continue;
+                if (array && array->borrowedValue) {
+                    const XL6_IrInstruction* end=xl6IrCgenBorrowedXvalueCleanupEnd(module,instruction,remaining);
+                    const XL6_IrCgenValueSite* result=end ? xl6IrCgenValueSite(module,end->result) : NULL;
+                    if (result && result->stackCleanupBranch) {
+                        XL6_IrBlockId following=i+1<function->firstBlock+function->blockCount ? (XL6_IrBlockId)(i+2) : 0;
+                        /* Raw C can link the resident function without
+                         * importing the standalone queue-head data symbol. */
+                        xl6IrCgenEmitLeafCleanupBranch(out,end+1,following,!array->borrowedCall);
+                        j=(size_t)(end+1-module->instructions);
+                        continue;
+                    }
                 }
             }
             if (xl6IrCgenSingleReleaseScope(instruction,j,block->firstInstruction+block->instructionCount)) {
