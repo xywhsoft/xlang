@@ -1,0 +1,985 @@
+{
+  "schema": 1,
+  "status": "performance-pending",
+  "sourceCommit": "aa3bc5636",
+  "pairedCommit": "d0ec0181d9072f9b3f4b43601b7827e66049c823",
+  "candidateVersion": "0.137",
+  "candidateHashes": {
+    "xlang_ide.exe": "8b85582ce3a0327b1dc4090485ed3e2695f66165adf94404031e77206163ec84",
+    "xlang_ide_xge.dll": "fcff647fb16551b940f7b9191bd1abded97e0fc2c6a0383ff6999f2af3299ae9",
+    "xlang-ls.exe": "400163494fcdb58bddaae9f7d3f32490b4613fd0bdd4aca17bd1600fea208985",
+    "gui-candidate-build-inputs.json": "b6c90bdef202900cbd98293def772dd98e58d1141732a7467a1486f056fbb880"
+  },
+  "candidate": {
+    "path": "E:/xlang-lsp-0460-position-release-qualification/pair/formal-candidate.json",
+    "bytes": 2653,
+    "sha256": "7fc7118a8f65b5bdaf69282db67671541327f9401a86afe32d2aca34d617ee1d"
+  },
+  "readiness": {
+    "path": "E:/xlang-lsp-0460-position-release-qualification/formal-readiness.json",
+    "bytes": 5078,
+    "sha256": "8121819efea3d38fcfbc4f73e385fbfbe9d68699f0c9901e391f2862da5221fb"
+  },
+  "pairedQualification": {
+    "path": "dev/release-materials/provenance/lsp-persistent-position-paired-qualification-20261205.json",
+    "bytes": 4518,
+    "sha256": "96a0eb94dd8add57fb3b1ee187b5fc1dbd99f0cb576c104bf7b268143871d69e"
+  },
+  "matrices": {
+    "calibration": {
+      "status": "calibration-failed",
+      "telemetry": {
+        "path": "E:/xlang-lsp-0460-position-release-qualification/formal-calibration-resumed-1/timing-inspection.json",
+        "bytes": 10669,
+        "sha256": "7aa02dcab6bde7c6a020c0c8b94b057c38ab06bae3cc5d31fc43a1db54b13254"
+      },
+      "receipt": {
+        "path": "E:/xlang-lsp-0460-position-release-qualification/formal-calibration-resumed-1/qualification.json",
+        "bytes": 4103,
+        "sha256": "49ba63512b089e0f11ee609cdd61d75616293b3c650ab9edd33c5f97cbf8bf7d"
+      },
+      "plan": {
+        "path": "E:/xlang-lsp-0460-position-release-qualification/formal-calibration-resumed-1/benchmark/plan.json",
+        "bytes": 11289,
+        "sha256": "2a26971a1c8650b4bc159ddec28be8f69887ee6ab72aac8f5729770e3b9056d6"
+      },
+      "raw": {
+        "path": "E:/xlang-lsp-0460-position-release-qualification/formal-calibration-resumed-1/benchmark/result.json",
+        "bytes": 39789096,
+        "sha256": "93aeb7d04332ff3b16a1fe924ec7149887b07eeb3e2530750cbb288ba99106b8"
+      },
+      "passed": 79,
+      "gateCount": 84,
+      "requests": 5760,
+      "processes": 384,
+      "failures": [
+        {
+          "name": "32-single-literal/hot/wireP95",
+          "actual": 10.8567,
+          "limit": 10.0727,
+          "passed": false,
+          "baseline": 9.5727,
+          "candidate": 10.8567
+        },
+        {
+          "name": "32-single-declaration/hot/wireP95",
+          "actual": 12.338,
+          "limit": 11.313015,
+          "passed": false,
+          "baseline": 10.7743,
+          "candidate": 12.338
+        },
+        {
+          "name": "512-single-declaration/hot/wireP95",
+          "actual": 233.7406,
+          "limit": 220.76911500000003,
+          "passed": false,
+          "baseline": 233.7406,
+          "candidate": 210.2563
+        },
+        {
+          "name": "512-single-trailing-comment/hot/wireP95",
+          "actual": 56.4518,
+          "limit": 55.78482,
+          "passed": false,
+          "baseline": 56.4518,
+          "candidate": 53.1284
+        },
+        {
+          "name": "512-imported-declaration/hot/wireP95",
+          "actual": 206.3835,
+          "limit": 196.21822500000002,
+          "passed": false,
+          "baseline": 186.8745,
+          "candidate": 206.3835
+        }
+      ],
+      "minimumCommitGiB": 4.619594573974609,
+      "medianIdlePercent": 73.04153542404461,
+      "matchedRequests": 2880,
+      "matchingWorkCounterPairs": 2880,
+      "failedWireGates": [
+        {
+          "gate": {
+            "name": "32-single-literal/hot/wireP95",
+            "actual": 10.8567,
+            "limit": 10.0727,
+            "passed": false,
+            "baseline": 9.5727,
+            "candidate": 10.8567
+          },
+          "samples": {
+            "baseline": {
+              "pair": 14,
+              "generation": 4,
+              "wireMs": 9.5727,
+              "reportedCheckMs": 8,
+              "outsideReportedCheckMs": 1.5726999999999993,
+              "processCpuMs": 0.0,
+              "processCycles": 32365340,
+              "firstArmInPair": "baseline",
+              "hostIdlePercentDuringProcess": 54.54545454545455
+            },
+            "candidate": {
+              "pair": 11,
+              "generation": 5,
+              "wireMs": 10.8567,
+              "reportedCheckMs": 10,
+              "outsideReportedCheckMs": 0.8567,
+              "processCpuMs": 15.625,
+              "processCycles": 36914185,
+              "firstArmInPair": "candidate",
+              "hostIdlePercentDuringProcess": 66.66666666666667
+            }
+          },
+          "pairedShifts": {
+            "samples": 192,
+            "checkTimeSamples": 192,
+            "medianCandidateMinusBaseline": {
+              "wireMs": 0.0033000000000003027,
+              "processCycles": -6597.5,
+              "reportedCheckMs": 0.0,
+              "outsideReportedCheckMs": 0.06285000000000052
+            }
+          },
+          "pairedShiftsByFirstArm": {
+            "baseline": {
+              "samples": 96,
+              "checkTimeSamples": 96,
+              "medianCandidateMinusBaseline": {
+                "wireMs": 0.07005000000000061,
+                "processCycles": 279597.5,
+                "reportedCheckMs": 0.0,
+                "outsideReportedCheckMs": 0.054700000000000415
+              }
+            },
+            "candidate": {
+              "samples": 96,
+              "checkTimeSamples": 96,
+              "medianCandidateMinusBaseline": {
+                "wireMs": -0.051200000000000134,
+                "processCycles": -147665.0,
+                "reportedCheckMs": 0.0,
+                "outsideReportedCheckMs": 0.06285000000000052
+              }
+            }
+          }
+        },
+        {
+          "gate": {
+            "name": "32-single-declaration/hot/wireP95",
+            "actual": 12.338,
+            "limit": 11.313015,
+            "passed": false,
+            "baseline": 10.7743,
+            "candidate": 12.338
+          },
+          "samples": {
+            "baseline": {
+              "pair": 9,
+              "generation": 2,
+              "wireMs": 10.7743,
+              "reportedCheckMs": 10,
+              "outsideReportedCheckMs": 0.7743000000000002,
+              "processCpuMs": 15.625,
+              "processCycles": 36747795,
+              "firstArmInPair": "candidate",
+              "hostIdlePercentDuringProcess": 79.60526315789474
+            },
+            "candidate": {
+              "pair": 14,
+              "generation": 11,
+              "wireMs": 12.338,
+              "reportedCheckMs": 11,
+              "outsideReportedCheckMs": 1.3379999999999992,
+              "processCpuMs": 15.625,
+              "processCycles": 41688150,
+              "firstArmInPair": "baseline",
+              "hostIdlePercentDuringProcess": 75.0
+            }
+          },
+          "pairedShifts": {
+            "samples": 192,
+            "checkTimeSamples": 192,
+            "medianCandidateMinusBaseline": {
+              "wireMs": 0.15499999999999936,
+              "processCycles": 529182.5,
+              "reportedCheckMs": 0.0,
+              "outsideReportedCheckMs": 0.003449999999999065
+            }
+          },
+          "pairedShiftsByFirstArm": {
+            "baseline": {
+              "samples": 96,
+              "checkTimeSamples": 96,
+              "medianCandidateMinusBaseline": {
+                "wireMs": 0.21095000000000041,
+                "processCycles": 688397.5,
+                "reportedCheckMs": 0.0,
+                "outsideReportedCheckMs": 0.02705000000000002
+              }
+            },
+            "candidate": {
+              "samples": 96,
+              "checkTimeSamples": 96,
+              "medianCandidateMinusBaseline": {
+                "wireMs": 0.14649999999999963,
+                "processCycles": 501182.5,
+                "reportedCheckMs": 0.0,
+                "outsideReportedCheckMs": -0.002449999999999619
+              }
+            }
+          }
+        },
+        {
+          "gate": {
+            "name": "512-single-declaration/hot/wireP95",
+            "actual": 233.7406,
+            "limit": 220.76911500000003,
+            "passed": false,
+            "baseline": 233.7406,
+            "candidate": 210.2563
+          },
+          "samples": {
+            "baseline": {
+              "pair": 2,
+              "generation": 2,
+              "wireMs": 233.7406,
+              "reportedCheckMs": 226,
+              "outsideReportedCheckMs": 7.740600000000001,
+              "processCpuMs": 218.75,
+              "processCycles": 799943200,
+              "firstArmInPair": "baseline",
+              "hostIdlePercentDuringProcess": 25.28301886792453
+            },
+            "candidate": {
+              "pair": 14,
+              "generation": 2,
+              "wireMs": 210.2563,
+              "reportedCheckMs": 204,
+              "outsideReportedCheckMs": 6.25630000000001,
+              "processCpuMs": 218.75,
+              "processCycles": 726219130,
+              "firstArmInPair": "baseline",
+              "hostIdlePercentDuringProcess": 51.55601659751037
+            }
+          },
+          "pairedShifts": {
+            "samples": 192,
+            "checkTimeSamples": 192,
+            "medianCandidateMinusBaseline": {
+              "wireMs": -1.7683999999999855,
+              "processCycles": -6223105.0,
+              "reportedCheckMs": -2.0,
+              "outsideReportedCheckMs": -0.14435000000000286
+            }
+          },
+          "pairedShiftsByFirstArm": {
+            "baseline": {
+              "samples": 96,
+              "checkTimeSamples": 96,
+              "medianCandidateMinusBaseline": {
+                "wireMs": -1.644999999999996,
+                "processCycles": -5745792.5,
+                "reportedCheckMs": -1.5,
+                "outsideReportedCheckMs": -0.046899999999993724
+              }
+            },
+            "candidate": {
+              "samples": 96,
+              "checkTimeSamples": 96,
+              "medianCandidateMinusBaseline": {
+                "wireMs": -3.8394499999999994,
+                "processCycles": -12320140.0,
+                "reportedCheckMs": -3.0,
+                "outsideReportedCheckMs": -0.28035000000001276
+              }
+            }
+          }
+        },
+        {
+          "gate": {
+            "name": "512-single-trailing-comment/hot/wireP95",
+            "actual": 56.4518,
+            "limit": 55.78482,
+            "passed": false,
+            "baseline": 56.4518,
+            "candidate": 53.1284
+          },
+          "samples": {
+            "baseline": {
+              "pair": 3,
+              "generation": 13,
+              "wireMs": 56.4518,
+              "reportedCheckMs": 51,
+              "outsideReportedCheckMs": 5.451799999999999,
+              "processCpuMs": 62.5,
+              "processCycles": 188338395,
+              "firstArmInPair": "candidate",
+              "hostIdlePercentDuringProcess": 66.51904340124004
+            },
+            "candidate": {
+              "pair": 1,
+              "generation": 11,
+              "wireMs": 53.1284,
+              "reportedCheckMs": 48,
+              "outsideReportedCheckMs": 5.128399999999999,
+              "processCpuMs": 62.5,
+              "processCycles": 178330880,
+              "firstArmInPair": "candidate",
+              "hostIdlePercentDuringProcess": 66.04255319148936
+            }
+          },
+          "pairedShifts": {
+            "samples": 192,
+            "checkTimeSamples": 192,
+            "medianCandidateMinusBaseline": {
+              "wireMs": -0.16984999999999673,
+              "processCycles": -568015.0,
+              "reportedCheckMs": 0.0,
+              "outsideReportedCheckMs": 0.03820000000000334
+            }
+          },
+          "pairedShiftsByFirstArm": {
+            "baseline": {
+              "samples": 96,
+              "checkTimeSamples": 96,
+              "medianCandidateMinusBaseline": {
+                "wireMs": 0.2599499999999999,
+                "processCycles": 1068742.5,
+                "reportedCheckMs": 0.0,
+                "outsideReportedCheckMs": 0.16019999999999968
+              }
+            },
+            "candidate": {
+              "samples": 96,
+              "checkTimeSamples": 96,
+              "medianCandidateMinusBaseline": {
+                "wireMs": -0.48034999999999783,
+                "processCycles": -1868037.5,
+                "reportedCheckMs": -1.0,
+                "outsideReportedCheckMs": -0.009499999999999176
+              }
+            }
+          }
+        },
+        {
+          "gate": {
+            "name": "512-imported-declaration/hot/wireP95",
+            "actual": 206.3835,
+            "limit": 196.21822500000002,
+            "passed": false,
+            "baseline": 186.8745,
+            "candidate": 206.3835
+          },
+          "samples": {
+            "baseline": {
+              "pair": 13,
+              "generation": 2,
+              "wireMs": 186.8745,
+              "reportedCheckMs": 181,
+              "outsideReportedCheckMs": 5.874500000000012,
+              "processCpuMs": 187.5,
+              "processCycles": 643242915,
+              "firstArmInPair": "candidate",
+              "hostIdlePercentDuringProcess": 74.11265432098766
+            },
+            "candidate": {
+              "pair": 12,
+              "generation": 3,
+              "wireMs": 206.3835,
+              "reportedCheckMs": 200,
+              "outsideReportedCheckMs": 6.383499999999998,
+              "processCpuMs": 218.75,
+              "processCycles": 707798000,
+              "firstArmInPair": "baseline",
+              "hostIdlePercentDuringProcess": 57.42537313432836
+            }
+          },
+          "pairedShifts": {
+            "samples": 192,
+            "checkTimeSamples": 192,
+            "medianCandidateMinusBaseline": {
+              "wireMs": 1.0670999999999964,
+              "processCycles": 4325282.5,
+              "reportedCheckMs": 1.0,
+              "outsideReportedCheckMs": -0.05700000000000216
+            }
+          },
+          "pairedShiftsByFirstArm": {
+            "baseline": {
+              "samples": 96,
+              "checkTimeSamples": 96,
+              "medianCandidateMinusBaseline": {
+                "wireMs": 0.17355000000002008,
+                "processCycles": 493045.0,
+                "reportedCheckMs": 0.0,
+                "outsideReportedCheckMs": -0.07254999999999256
+              }
+            },
+            "candidate": {
+              "samples": 96,
+              "checkTimeSamples": 96,
+              "medianCandidateMinusBaseline": {
+                "wireMs": 3.830399999999983,
+                "processCycles": 13491223.0,
+                "reportedCheckMs": 3.5,
+                "outsideReportedCheckMs": -0.043199999999984584
+              }
+            }
+          }
+        }
+      ]
+    },
+    "comparison": {
+      "status": "gates-failed",
+      "telemetry": {
+        "path": "E:/xlang-lsp-0460-position-release-qualification/formal-comparison-resumed-1/timing-inspection.json",
+        "bytes": 6638,
+        "sha256": "8e4e316b376c7c371fe92463b9b67054741afd60ae4580f2266739f4b8d7d31d"
+      },
+      "receipt": {
+        "path": "E:/xlang-lsp-0460-position-release-qualification/formal-comparison-resumed-1/qualification.json",
+        "bytes": 3828,
+        "sha256": "e6abed0e4ede3bd48e07188965c85b76f6063155e3ca7874c1750b43719f7894"
+      },
+      "plan": {
+        "path": "E:/xlang-lsp-0460-position-release-qualification/formal-comparison-resumed-1/benchmark/plan.json",
+        "bytes": 11351,
+        "sha256": "7e6c61d97c93973d833d9c7b7977218c708e4eaa72bce4c34bbee4b004a9bcfe"
+      },
+      "raw": {
+        "path": "E:/xlang-lsp-0460-position-release-qualification/formal-comparison-resumed-1/benchmark/result.json",
+        "bytes": 40026140,
+        "sha256": "fb815685572924fa63605398f9321ebb79d38375317c1622db41f68ab1469daf"
+      },
+      "passed": 93,
+      "gateCount": 96,
+      "requests": 5760,
+      "processes": 384,
+      "failures": [
+        {
+          "name": "32-single-trailing-comment/first/wireP50",
+          "actual": 5.6542,
+          "limit": 5.509,
+          "passed": false,
+          "baseline": 5.009,
+          "ratio": 1.05
+        },
+        {
+          "name": "512-single-declaration/cold/wireP50",
+          "actual": 823.4088,
+          "limit": 821.71026,
+          "passed": false,
+          "baseline": 782.5812,
+          "ratio": 1.05
+        },
+        {
+          "name": "512-single-declaration/first/wireP50",
+          "actual": 441.0195,
+          "limit": 409.64973000000003,
+          "passed": false,
+          "baseline": 390.1426,
+          "ratio": 1.05
+        }
+      ],
+      "minimumCommitGiB": 4.484294891357422,
+      "medianIdlePercent": 66.99758146223486,
+      "matchedRequests": 2880,
+      "matchingWorkCounterPairs": 1984,
+      "failedWireGates": [
+        {
+          "gate": {
+            "name": "32-single-trailing-comment/first/wireP50",
+            "actual": 5.6542,
+            "limit": 5.509,
+            "passed": false,
+            "baseline": 5.009,
+            "ratio": 1.05
+          },
+          "samples": {
+            "baseline": {
+              "pair": 13,
+              "generation": 1,
+              "wireMs": 5.009,
+              "reportedCheckMs": 4,
+              "outsideReportedCheckMs": 1.0090000000000003,
+              "processCpuMs": 15.625,
+              "processCycles": 16596545,
+              "firstArmInPair": "candidate",
+              "hostIdlePercentDuringProcess": 72.61904761904762
+            },
+            "candidate": {
+              "pair": 3,
+              "generation": 1,
+              "wireMs": 5.6542,
+              "reportedCheckMs": 4,
+              "outsideReportedCheckMs": 1.6542000000000003,
+              "processCpuMs": 0.0,
+              "processCycles": 18846065,
+              "firstArmInPair": "candidate",
+              "hostIdlePercentDuringProcess": 71.62162162162163
+            }
+          },
+          "pairedShifts": {
+            "samples": 16,
+            "checkTimeSamples": 16,
+            "medianCandidateMinusBaseline": {
+              "wireMs": 0.20859999999999967,
+              "processCycles": 673050.0,
+              "reportedCheckMs": 0.0,
+              "outsideReportedCheckMs": -0.0011999999999998678
+            }
+          },
+          "pairedShiftsByFirstArm": {
+            "baseline": {
+              "samples": 8,
+              "checkTimeSamples": 8,
+              "medianCandidateMinusBaseline": {
+                "wireMs": 0.31194999999999995,
+                "processCycles": 1083827.5,
+                "reportedCheckMs": 0.0,
+                "outsideReportedCheckMs": -0.027550000000000185
+              }
+            },
+            "candidate": {
+              "samples": 8,
+              "checkTimeSamples": 8,
+              "medianCandidateMinusBaseline": {
+                "wireMs": 0.18979999999999997,
+                "processCycles": 626727.5,
+                "reportedCheckMs": 0.0,
+                "outsideReportedCheckMs": -0.0011999999999998678
+              }
+            }
+          }
+        },
+        {
+          "gate": {
+            "name": "512-single-declaration/cold/wireP50",
+            "actual": 823.4088,
+            "limit": 821.71026,
+            "passed": false,
+            "baseline": 782.5812,
+            "ratio": 1.05
+          },
+          "samples": {
+            "baseline": {
+              "pair": 6,
+              "generation": 0,
+              "wireMs": 782.5812,
+              "reportedCheckMs": 777,
+              "outsideReportedCheckMs": 5.581199999999967,
+              "processCpuMs": 796.875,
+              "processCycles": 2721626215,
+              "firstArmInPair": "baseline",
+              "hostIdlePercentDuringProcess": 53.51851851851852
+            },
+            "candidate": {
+              "pair": 11,
+              "generation": 0,
+              "wireMs": 823.4088,
+              "reportedCheckMs": 817,
+              "outsideReportedCheckMs": 6.408800000000042,
+              "processCpuMs": 812.5,
+              "processCycles": 2866783955,
+              "firstArmInPair": "candidate",
+              "hostIdlePercentDuringProcess": 50.2710027100271
+            }
+          },
+          "pairedShifts": {
+            "samples": 16,
+            "checkTimeSamples": 16,
+            "medianCandidateMinusBaseline": {
+              "wireMs": 8.235500000000002,
+              "processCycles": 45178070.0,
+              "reportedCheckMs": 9.5,
+              "outsideReportedCheckMs": -0.5590000000000259
+            }
+          },
+          "pairedShiftsByFirstArm": {
+            "baseline": {
+              "samples": 8,
+              "checkTimeSamples": 8,
+              "medianCandidateMinusBaseline": {
+                "wireMs": 8.235500000000002,
+                "processCycles": 45178070.0,
+                "reportedCheckMs": 9.5,
+                "outsideReportedCheckMs": 0.07530000000002701
+              }
+            },
+            "candidate": {
+              "samples": 8,
+              "checkTimeSamples": 8,
+              "medianCandidateMinusBaseline": {
+                "wireMs": 36.95674999999994,
+                "processCycles": 124233357.5,
+                "reportedCheckMs": 38.5,
+                "outsideReportedCheckMs": -0.765700000000038
+              }
+            }
+          }
+        },
+        {
+          "gate": {
+            "name": "512-single-declaration/first/wireP50",
+            "actual": 441.0195,
+            "limit": 409.64973000000003,
+            "passed": false,
+            "baseline": 390.1426,
+            "ratio": 1.05
+          },
+          "samples": {
+            "baseline": {
+              "pair": 4,
+              "generation": 1,
+              "wireMs": 390.1426,
+              "reportedCheckMs": 384,
+              "outsideReportedCheckMs": 6.142600000000016,
+              "processCpuMs": 390.625,
+              "processCycles": 1353571240,
+              "firstArmInPair": "baseline",
+              "hostIdlePercentDuringProcess": 51.05580693815988
+            },
+            "candidate": {
+              "pair": 5,
+              "generation": 1,
+              "wireMs": 441.0195,
+              "reportedCheckMs": 435,
+              "outsideReportedCheckMs": 6.019499999999994,
+              "processCpuMs": 390.625,
+              "processCycles": 1500692690,
+              "firstArmInPair": "candidate",
+              "hostIdlePercentDuringProcess": 47.682357168523176
+            }
+          },
+          "pairedShifts": {
+            "samples": 16,
+            "checkTimeSamples": 16,
+            "medianCandidateMinusBaseline": {
+              "wireMs": 27.558549999999997,
+              "processCycles": 92385527.5,
+              "reportedCheckMs": 26.0,
+              "outsideReportedCheckMs": -0.010699999999985721
+            }
+          },
+          "pairedShiftsByFirstArm": {
+            "baseline": {
+              "samples": 8,
+              "checkTimeSamples": 8,
+              "medianCandidateMinusBaseline": {
+                "wireMs": 27.558549999999997,
+                "processCycles": 92385527.5,
+                "reportedCheckMs": 26.0,
+                "outsideReportedCheckMs": 0.6347999999999843
+              }
+            },
+            "candidate": {
+              "samples": 8,
+              "checkTimeSamples": 8,
+              "medianCandidateMinusBaseline": {
+                "wireMs": 3.7141499999999894,
+                "processCycles": 35677145.0,
+                "reportedCheckMs": 4.0,
+                "outsideReportedCheckMs": -0.3965000000000032
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "admission": [
+    {
+      "evidence": {
+        "path": "E:/xlang-lsp-0460-position-release-qualification/formal-calibration-admission.json",
+        "bytes": 13980,
+        "sha256": "25b454736f184ac89a34a2c6c8ed7477fd968e08e224b984bbc5ef2dad19eae0"
+      },
+      "samples": 37,
+      "maximumCommitGiB": 4.765625
+    },
+    {
+      "evidence": {
+        "path": "E:/xlang-lsp-0460-position-release-qualification/formal-calibration-admission-r2.json",
+        "bytes": 383,
+        "sha256": "5d6c181d38c53d2364ee73855da947df350d9558a4db15b313af42ce99eb60db"
+      },
+      "samples": 1,
+      "maximumCommitGiB": 5.3938751220703125
+    },
+    {
+      "evidence": {
+        "path": "E:/xlang-lsp-0460-position-release-qualification/formal-calibration-resumed-1-admission.json",
+        "bytes": 367,
+        "sha256": "91cd6ee45bc0ad5ae50a2c55da1aefd2884655c7501fd4d9096a55ee9d80228d"
+      },
+      "samples": 1,
+      "maximumCommitGiB": 6.748378753662109
+    },
+    {
+      "evidence": {
+        "path": "E:/xlang-lsp-0460-position-release-qualification/formal-comparison-resumed-1-admission.json",
+        "bytes": 368,
+        "sha256": "b60bc0e1ff95251b201a8ccf1c25ac6b2ea07ee022759863ef390f94b1e5f269"
+      },
+      "samples": 1,
+      "maximumCommitGiB": 7.153583526611328
+    }
+  ],
+  "resumeWorkflow": {
+    "path": "E:/xlang-lsp-0460-position-release-qualification/formal-resume-workflow.json",
+    "bytes": 1000,
+    "sha256": "32154e9a7834f40435c47c984e655da2f39c6af0a568cbd776b7423aade3f478"
+  },
+  "initialInterruption": {
+    "receipt": {
+      "path": "E:/xlang-lsp-0460-position-release-qualification/formal-calibration/qualification.json",
+      "bytes": 3576,
+      "sha256": "6b14dc6b026179311f2b3241ab6fcf1b4e0c20787bc8b9b797ad7a363c25a3d6"
+    },
+    "processes": 198,
+    "requests": 2970
+  },
+  "externalPublishPerformed": false,
+  "checkWork": {
+    "comparedPairs": 2880,
+    "normalization": "ignore byte accounting of persistent IR metadata",
+    "differingFields": {}
+  },
+  "firstDeclarationInvestigation": {
+    "completeRebuildPairs": 16,
+    "exactIrHits": 0,
+    "formalSample": {
+      "gate": {
+        "name": "512-single-declaration/first/wireP50",
+        "actual": 441.0195,
+        "limit": 409.64973000000003,
+        "passed": false,
+        "baseline": 390.1426,
+        "ratio": 1.05
+      },
+      "samples": {
+        "baseline": {
+          "pair": 4,
+          "generation": 1,
+          "wireMs": 390.1426,
+          "reportedCheckMs": 384,
+          "outsideReportedCheckMs": 6.142600000000016,
+          "processCpuMs": 390.625,
+          "processCycles": 1353571240,
+          "firstArmInPair": "baseline",
+          "hostIdlePercentDuringProcess": 51.05580693815988
+        },
+        "candidate": {
+          "pair": 5,
+          "generation": 1,
+          "wireMs": 441.0195,
+          "reportedCheckMs": 435,
+          "outsideReportedCheckMs": 6.019499999999994,
+          "processCpuMs": 390.625,
+          "processCycles": 1500692690,
+          "firstArmInPair": "candidate",
+          "hostIdlePercentDuringProcess": 47.682357168523176
+        }
+      },
+      "pairedShifts": {
+        "samples": 16,
+        "checkTimeSamples": 16,
+        "medianCandidateMinusBaseline": {
+          "wireMs": 27.558549999999997,
+          "processCycles": 92385527.5,
+          "reportedCheckMs": 26.0,
+          "outsideReportedCheckMs": -0.010699999999985721
+        }
+      },
+      "pairedShiftsByFirstArm": {
+        "baseline": {
+          "samples": 8,
+          "checkTimeSamples": 8,
+          "medianCandidateMinusBaseline": {
+            "wireMs": 27.558549999999997,
+            "processCycles": 92385527.5,
+            "reportedCheckMs": 26.0,
+            "outsideReportedCheckMs": 0.6347999999999843
+          }
+        },
+        "candidate": {
+          "samples": 8,
+          "checkTimeSamples": 8,
+          "medianCandidateMinusBaseline": {
+            "wireMs": 3.7141499999999894,
+            "processCycles": 35677145.0,
+            "reportedCheckMs": 4.0,
+            "outsideReportedCheckMs": -0.3965000000000032
+          }
+        }
+      }
+    },
+    "initialTargetedPreflight": {
+      "path": "E:/xlang-lsp-0460-position-release-qualification/single-declaration-calibration/runner.log",
+      "bytes": 844,
+      "sha256": "d35b76bd8326bc06a4a70f9fff30441a7badcd3f98114fed61e66415fd763262"
+    },
+    "targetedRetry": {
+      "calibration": {
+        "admission": {
+          "path": "E:/xlang-lsp-0460-position-release-qualification/single-declaration-calibration-r2-preflight.json",
+          "bytes": 761,
+          "sha256": "e04370f7dd2b19ec69dfc2ac7edf45ee647717f9eccf79249c57f9222ffe1e4b"
+        },
+        "samples": 2,
+        "maximumCommitGiB": 5.123085021972656,
+        "result": {
+          "path": "E:/xlang-lsp-0460-position-release-qualification/single-declaration-calibration-r2/summary.json",
+          "bytes": 7397,
+          "sha256": "5b81abc3281521dcfe820fadbecec8cd53e56b90fb248cec81dc1e61d38c93fb"
+        },
+        "status": "calibration-failed",
+        "passed": 6,
+        "gates": 7,
+        "first": {
+          "distribution": {
+            "baseline": {
+              "ms": {
+                "samples": 12,
+                "p50": 359.4694,
+                "p95": 482.3076,
+                "maximum": 482.3076
+              },
+              "cpuMs": {
+                "samples": 12,
+                "p50": 375.0,
+                "p95": 468.75,
+                "maximum": 468.75
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 1247171800,
+                "p95": 1649819220,
+                "maximum": 1649819220
+              }
+            },
+            "candidate": {
+              "ms": {
+                "samples": 12,
+                "p50": 352.2092,
+                "p95": 520.8372,
+                "maximum": 520.8372
+              },
+              "cpuMs": {
+                "samples": 12,
+                "p50": 359.375,
+                "p95": 515.625,
+                "maximum": 515.625
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 1222730145,
+                "p95": 1775779880,
+                "maximum": 1775779880
+              }
+            }
+          },
+          "medianPairedWireDeltaMs": -12.448799999999977,
+          "medianPairedCheckDeltaMs": -10.5,
+          "medianPairedCycleRatio": 0.9685434329128411
+        },
+        "plan": {
+          "path": "E:/xlang-lsp-0460-position-release-qualification/single-declaration-calibration-r2/benchmark/plan.json",
+          "bytes": 4800,
+          "sha256": "1ade35e93f1ee48e189492c2052d4b3cdc4476a66fa8b7b170bccdb0cf671353"
+        },
+        "raw": {
+          "path": "E:/xlang-lsp-0460-position-release-qualification/single-declaration-calibration-r2/benchmark/result.json",
+          "bytes": 2455492,
+          "sha256": "4e605a6ed59557d5d5cff05ac4209c67e6b783dc4b36977b04ee651712f63833"
+        },
+        "log": {
+          "path": "E:/xlang-lsp-0460-position-release-qualification/single-declaration-calibration-r2/runner.log",
+          "bytes": 821,
+          "sha256": "d1e1f52000af33e2b96cce2bdc320103b2ddea4fe6915fad64faaf92f9462f9a"
+        }
+      },
+      "comparison": {
+        "admission": {
+          "path": "E:/xlang-lsp-0460-position-release-qualification/single-declaration-comparison-r2-preflight.json",
+          "bytes": 383,
+          "sha256": "4cbf908b9ea9555d7f05dbc670e9285231480583b9fed3b9c6c7495b14ced8dd"
+        },
+        "samples": 1,
+        "maximumCommitGiB": 6.377201080322266,
+        "result": {
+          "path": "E:/xlang-lsp-0460-position-release-qualification/single-declaration-comparison-r2/summary.json",
+          "bytes": 5319,
+          "sha256": "920c352f5d58c68fd0e965c6debaa6455ff1393864132c84585ce535cbe55f9c"
+        },
+        "status": "passed",
+        "passed": 8,
+        "gates": 8,
+        "first": {
+          "distribution": {
+            "baseline": {
+              "ms": {
+                "samples": 12,
+                "p50": 365.4976,
+                "p95": 425.6739,
+                "maximum": 425.6739
+              },
+              "cpuMs": {
+                "samples": 12,
+                "p50": 359.375,
+                "p95": 421.875,
+                "maximum": 421.875
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 1269411430,
+                "p95": 1447726700,
+                "maximum": 1447726700
+              }
+            },
+            "candidate": {
+              "ms": {
+                "samples": 12,
+                "p50": 350.5665,
+                "p95": 387.329,
+                "maximum": 387.329
+              },
+              "cpuMs": {
+                "samples": 12,
+                "p50": 343.75,
+                "p95": 375.0,
+                "maximum": 375.0
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 1216367565,
+                "p95": 1339989700,
+                "maximum": 1339989700
+              }
+            }
+          },
+          "medianPairedWireDeltaMs": -8.023949999999985,
+          "medianPairedCheckDeltaMs": -8.0,
+          "medianPairedCycleRatio": 0.9764523390768665
+        },
+        "plan": {
+          "path": "E:/xlang-lsp-0460-position-release-qualification/single-declaration-comparison-r2/benchmark/plan.json",
+          "bytes": 5039,
+          "sha256": "feb7817a2cdc48646f8da9d1aeb34cc5b18b14721778eb2a66efd22c9f963d9d"
+        },
+        "raw": {
+          "path": "E:/xlang-lsp-0460-position-release-qualification/single-declaration-comparison-r2/benchmark/result.json",
+          "bytes": 2451332,
+          "sha256": "fedd33f86d441d7effda9b6926970ac902bebdb9a3181adad197da523c54689c"
+        },
+        "log": {
+          "path": "E:/xlang-lsp-0460-position-release-qualification/single-declaration-comparison-r2/runner.log",
+          "bytes": 808,
+          "sha256": "a0681e69f3976e70a125edba9b12fc5e0472b1277a88c29b2812ccaebe96176a"
+        }
+      }
+    }
+  }
+}
