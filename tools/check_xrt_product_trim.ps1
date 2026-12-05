@@ -29,6 +29,15 @@ New-Item -ItemType Directory -Path $outputDir -Force | Out-Null
 
 $cases = @(
     @{
+        Name = "net_address_list_private"
+        Source = "test\cases\stdlib_net_address_list_private_trim.xl"
+        Required = @("XRT_MODULE_NET_DNS")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_", "XRT_MODULE_NET_RESOLVER", "XRT_MODULE_NET_ENGINE")
+        RequiredGeneratedC = @("= xl6NetAddressListResolveV1(v", "= xl6NetAddressListCountV1(v", "= xl6NetAddressListPortV1(v", "= xl6NetAddressListFamilyV1(v", "= xl6NetAddressListTextV1(v", "xl6NetAddressListDestroyV1(xlir_released)")
+        ForbiddenGeneratedC = @("xrtValue", "xl6NetAddressListHandlePolicyV1Get(")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "minimal"
         Source = "test\cases\cgen_basic.xl"
         Required = @()

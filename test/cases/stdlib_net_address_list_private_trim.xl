@@ -1,0 +1,42 @@
+// Literal local addresses exercise the resolver without an external DNS service.
+int order = 0
+func host() as string
+    order = order * 10 + 1
+    return "127.0.0.1"
+end
+func port() as int
+    order = order * 10 + 2
+    return 8080
+end
+
+auto addresses = net.resolveAll(port=port(), host=host(), family=4)
+assert order == 21
+assert addresses.count() == 1 and addresses.length == 1
+assert addresses.family(0) == 4 and addresses.port(0) == 8080
+assert addresses.text(0) == "127.0.0.1"
+assert NetAddressList("::1").family(0) == 6
+
+bool rejected = false
+try
+    addresses.port(-1)
+catch RangeError e
+    rejected = e.kind == "RangeError"
+end
+assert rejected
+rejected = false
+try
+    addresses.text(1)
+catch RangeError
+    rejected = true
+end
+assert rejected
+assert addresses.port(0) == 8080
+
+rejected = false
+try
+    auto invalid = net.resolveAll("127.0.0.1", 65536)
+    invalid.count()
+catch RangeError
+    rejected = true
+end
+assert rejected

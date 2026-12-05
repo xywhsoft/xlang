@@ -662,6 +662,7 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
                 xl6IrCgenType(module, call.native->parameterTypes[n]);
             const XL6_IrType* parameter = xl6IrTypeGet(&module->types, call.native->parameterTypes[n]);
             if (!ioWrite && parameter && parameter->cAbi == XL6_IR_C_ABI_MANAGED_BYTES) type = "const xvalue*";
+            if (!n && !open && call.ownerKind == XL6_IR_TYPE_LOCAL_NET_ADDRESS_LIST) type = "const void*";
             if (!type) return 0;
             xl6OutputPrintf(out, "%s%s", n ? ", " : "", type);
         }

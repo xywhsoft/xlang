@@ -20,6 +20,7 @@ static const char* xl6IrLocalLeafDestroy(XL6_IrTypeKind kind)
     case XL6_IR_TYPE_LOCAL_PATH_PARTS: return "xl6_xrt_fs_path_parts_destroy";
     case XL6_IR_TYPE_LOCAL_PATH_ITERATOR: return "xl6_xrt_fs_path_iter_destroy";
     case XL6_IR_TYPE_LOCAL_NET_ADDRESS: return "xl6NetAddressDestroyV1";
+    case XL6_IR_TYPE_LOCAL_NET_ADDRESS_LIST: return "xl6NetAddressListDestroyV1";
     case XL6_IR_TYPE_LOCAL_UTF8_VALIDATOR: return "xl6UnicodeValidatorDestroyV1";
     default: return NULL;
     }
@@ -62,6 +63,7 @@ static XL6_IrTypeKind xl6IrLocalStreamClass(const XL6_IrModule* module, XL6_IrTy
     else if (strcmp(decl->text, "PathParts") == 0) kind = XL6_IR_TYPE_LOCAL_PATH_PARTS;
     else if (strcmp(decl->text, "PathIterator") == 0) kind = XL6_IR_TYPE_LOCAL_PATH_ITERATOR;
     else if (strcmp(decl->text, "NetAddress") == 0) kind = XL6_IR_TYPE_LOCAL_NET_ADDRESS;
+    else if (strcmp(decl->text, "NetAddressList") == 0) kind = XL6_IR_TYPE_LOCAL_NET_ADDRESS_LIST;
     else if (strcmp(decl->text, "Utf8Validator") == 0) kind = XL6_IR_TYPE_LOCAL_UTF8_VALIDATOR;
     else return 0;
     const XL6_IrClassLayout* layout = xl6IrBuildClassLayoutByType(module, id);
@@ -187,6 +189,12 @@ static bool xl6IrLocalOwnerNativeFactory(
     if (xl6IrLocalOwnerIsLeaf(kind)) {
         const XL6_IrClassField* field = xl6IrResidentNativeResourceField(
             module, target->returnType, xl6IrLocalLeafDestroy(kind));
+        if (kind == XL6_IR_TYPE_LOCAL_NET_ADDRESS_LIST)
+            return field && xl6IrCallTargetNativeClassResultField(module, target) == field &&
+                target->cName && !strcmp(target->cName, "xl6NetAddressListResolveV1") &&
+                target->parameterCount == 3 && target->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_TEXT_VALUE &&
+                target->errorPhysicalAbi == XL6_IR_CALL_ERROR_PHYSICAL_FOREIGN_SCOPE &&
+                xl6IrLocalLeafArguments(module, target, firstDirect);
         if (kind == XL6_IR_TYPE_LOCAL_RANDOM)
             return field && xl6IrCallTargetNativeClassResultField(module, target) == field &&
                 (target->runtimeBridgeOperation == XL6_IR_RUNTIME_BRIDGE_OPERATION_RNG_CREATE ||
@@ -215,6 +223,7 @@ static bool xl6IrLocalOwnerNativeFactory(
 
 static bool xl6IrLocalDirectCall(const XL6_IrModule*, XL6_IrNodeId, XL6_IrLocalStreamCall*);
 static bool xl6IrLocalReadSpanSyncContext(const XL6_IrModule*, XL6_IrNodeId);
+static XL6_IrNodeId xl6IrLocalSingleReturn(const XL6_IrModule*, const XL6_IrNode*);
 
 static bool xl6IrLocalBindOwnerArgument(const XL6_IrModule* module,
     XL6_IrLocalStreamCall* call, size_t operand, XL6_IrTypeKind kind)
@@ -561,6 +570,48 @@ static bool xl6IrLocalPathIteratorMethod(const XL6_IrModule* module, const XL6_I
     return field && xl6IrCallTargetNativeClassPhysicalField(module, target, 0) == field;
 }
 
+static const XL6_IrCallTarget* xl6IrLocalNetAddressListMethod(const XL6_IrModule* module,
+    const XL6_IrCallTarget* target)
+{
+    if (!target->parameterCount || !target->parameterTypes) return NULL;
+    const XL6_IrTypeId listType = target->parameterTypes[0];
+    if (target->kind == XL6_IR_CALL_TARGET_INTERNAL) {
+        /* Only the standard length getter may forward a private list to count. */
+        const XL6_IrNode* decl = xl6IrNodeGet(module, target->declaration);
+        const XL6_IrNode* owner = xl6IrNodeGet(module, xl6IrBuildEnclosingClass(module, target->declaration));
+        XL6_IrLocalStreamCall forward;
+        if (target->parameterCount != 1 || !owner || !(owner->flags & XL6_AST_FLAG_STDLIB_LOCAL_OWNER) ||
+            !xl6IrLocalDirectCall(module, xl6IrLocalSingleReturn(module, decl), &forward) ||
+            forward.site->argumentCount || forward.site->resultType != target->returnType ||
+            !forward.target->cName || strcmp(forward.target->cName, "xl6NetAddressListCountV1")) return NULL;
+        const XL6_IrNode* self = xl6IrNodeGet(module, forward.site->receiver);
+        if (!self || self->kind != XL6_IR_NODE_NAME || !self->text || strcmp(self->text, "self") ||
+            self->storageType != listType) return NULL;
+        target = forward.target;
+    }
+    if (target->kind != XL6_IR_CALL_TARGET_EXTERN_C || target->runtimeBridge != XL6_IR_RUNTIME_BRIDGE_TEXT_VALUE ||
+        !target->cName || !target->parameterCount || !target->parameterTypes || !target->parameterAbis ||
+        target->parameterTypes[0] != listType || target->parameterAbis[0] != XL6_IR_PARAMETER_ABI_BORROW ||
+        target->resultPhysicalAbi != XL6_IR_CALL_RESULT_PHYSICAL_DIRECT ||
+        target->resultConversionAbi != XL6_IR_CALL_RESULT_CONVERSION_DIRECT) return NULL;
+    const XL6_IrClassField* field = xl6IrResidentNativeResourceField(module, listType, "xl6NetAddressListDestroyV1");
+    if (!field || xl6IrCallTargetNativeClassPhysicalField(module, target, 0) != field) return NULL;
+    const bool count = !strcmp(target->cName, "xl6NetAddressListCountV1");
+    const bool text = !strcmp(target->cName, "xl6NetAddressListTextV1");
+    const XL6_IrType* result = xl6IrTypeGet(&module->types, target->returnType);
+    if (!result || result->kind != XL6_IR_TYPE_BUILTIN ||
+        result->cAbi != (text ? XL6_IR_C_ABI_MANAGED_STRING : XL6_IR_C_ABI_I64)) return NULL;
+    if (count) return target->parameterCount == 1 && target->errorAbi == XL6_IR_ERROR_ABI_NO_RAISE &&
+        target->errorPhysicalAbi == XL6_IR_CALL_ERROR_PHYSICAL_NONE ? target : NULL;
+    if (!text && strcmp(target->cName, "xl6NetAddressListFamilyV1") &&
+        strcmp(target->cName, "xl6NetAddressListPortV1")) return NULL;
+    if (target->parameterCount != 2 || target->parameterAbis[1] != XL6_IR_PARAMETER_ABI_VALUE ||
+        !xl6IrLocalLeafArguments(module, target, 1) || target->errorAbi != XL6_IR_ERROR_ABI_MAY_RAISE ||
+        target->errorPhysicalAbi != XL6_IR_CALL_ERROR_PHYSICAL_FOREIGN_SCOPE) return NULL;
+    const XL6_IrType* index = xl6IrTypeGet(&module->types, target->parameterTypes[1]);
+    return index && index->kind == XL6_IR_TYPE_BUILTIN && index->cAbi == XL6_IR_C_ABI_I64 ? target : NULL;
+}
+
 static const XL6_IrCallTarget* xl6IrLocalStreamMethod(
     const XL6_IrModule* module, XL6_IrLocalStreamCall* result)
 {
@@ -569,6 +620,7 @@ static const XL6_IrCallTarget* xl6IrLocalStreamMethod(
     if (kind == XL6_IR_TYPE_LOCAL_RANDOM) return xl6IrLocalRandomMethod(module, result);
     if (kind == XL6_IR_TYPE_LOCAL_PATH_PARTS) return xl6IrLocalPathPartsMethod(module, result);
     if (kind == XL6_IR_TYPE_LOCAL_PATH_ITERATOR) return xl6IrLocalPathIteratorMethod(module, target) ? target : NULL;
+    if (kind == XL6_IR_TYPE_LOCAL_NET_ADDRESS_LIST) return xl6IrLocalNetAddressListMethod(module, target);
     if (xl6IrLocalOwnerIsLeaf(kind)) return xl6IrLocalLeafMethod(module, target, kind);
     if (target->kind == XL6_IR_CALL_TARGET_EXTERN_C)
         return xl6IrLocalStreamBridge(kind, target->runtimeBridge) ? target : NULL;
@@ -1625,7 +1677,7 @@ static bool xl6IrLocalOwnerBindingScope(const XL6_IrModule* module, const XL6_Ir
  * DateTime contains scalar fields, and Buffer owns its raw bytes.
  * File, standard and memory streams own their contexts without edges, as
  * do line readers that take one of those streams. Random owns inline state
- * and records only a thread ID. */
+ * and records only a thread ID. A resolved address list owns only native address values. */
 static bool xl6IrLocalOwnerModuleKind(XL6_IrTypeKind kind)
 {
     return kind == XL6_IR_TYPE_LOCAL_REGEX || xl6IrLocalRegexMatchKind(kind) ||
@@ -1633,7 +1685,8 @@ static bool xl6IrLocalOwnerModuleKind(XL6_IrTypeKind kind)
         kind == XL6_IR_TYPE_LOCAL_UTF8_VALIDATOR || kind == XL6_IR_TYPE_LOCAL_DATETIME ||
         kind == XL6_IR_TYPE_LOCAL_BUFFER || kind == XL6_IR_TYPE_LOCAL_RANDOM ||
         kind == XL6_IR_TYPE_LOCAL_PATH_PARTS || kind == XL6_IR_TYPE_LOCAL_PATH_ITERATOR ||
-        xl6IrLocalOwnerIsPod(kind) || kind == XL6_IR_TYPE_LOCAL_SIPHASHER || xl6IrLocalOwnerIsStream(kind);
+        kind == XL6_IR_TYPE_LOCAL_NET_ADDRESS_LIST || xl6IrLocalOwnerIsPod(kind) ||
+        kind == XL6_IR_TYPE_LOCAL_SIPHASHER || xl6IrLocalOwnerIsStream(kind);
 }
 
 static const XL6_IrNode* xl6IrLocalPrivateGlobalDeclaration(
@@ -3050,6 +3103,7 @@ static const char* xl6IrLocalOwnerTypeName(XL6_IrTypeKind kind)
     case XL6_IR_TYPE_LOCAL_PATH_PARTS: return "local-path-parts";
     case XL6_IR_TYPE_LOCAL_PATH_ITERATOR: return "local-path-iterator";
     case XL6_IR_TYPE_LOCAL_NET_ADDRESS: return "local-net-address";
+    case XL6_IR_TYPE_LOCAL_NET_ADDRESS_LIST: return "local-net-address-list";
     case XL6_IR_TYPE_LOCAL_UTF8_VALIDATOR: return "local-utf8-validator";
     default: return NULL;
     }
@@ -3073,6 +3127,7 @@ XL6_IrTypeId xl6IrTypeInternLocalStream(XL6_IrModule* module, XL6_IrTypeKind kin
         kind == XL6_IR_TYPE_LOCAL_SIPHASHER ? XL6_IR_C_ABI_LOCAL_SIPHASHER_PTR :
         kind == XL6_IR_TYPE_LOCAL_PATH_PARTS ? XL6_IR_C_ABI_LOCAL_PATH_PARTS_PTR :
         kind == XL6_IR_TYPE_LOCAL_PATH_ITERATOR ? XL6_IR_C_ABI_LOCAL_PATH_ITERATOR_PTR :
+        kind == XL6_IR_TYPE_LOCAL_NET_ADDRESS_LIST ? XL6_IR_C_ABI_LOCAL_NET_ADDRESS_LIST_PTR :
         kind == XL6_IR_TYPE_LOCAL_NET_ADDRESS ? XL6_IR_C_ABI_LOCAL_NET_ADDRESS :
         kind == XL6_IR_TYPE_LOCAL_XID ? XL6_IR_C_ABI_LOCAL_XID :
         kind == XL6_IR_TYPE_LOCAL_XID_OPTIONAL ? XL6_IR_C_ABI_LOCAL_XID_OPTIONAL :
@@ -3106,6 +3161,7 @@ static XL6_IrTypeKind xl6IrLocalStreamType(const XL6_IrTypePool* pool, XL6_IrTyp
         (type->kind == XL6_IR_TYPE_LOCAL_SIPHASHER && type->cAbi == XL6_IR_C_ABI_LOCAL_SIPHASHER_PTR) ||
         (type->kind == XL6_IR_TYPE_LOCAL_PATH_PARTS && type->cAbi == XL6_IR_C_ABI_LOCAL_PATH_PARTS_PTR) ||
         (type->kind == XL6_IR_TYPE_LOCAL_PATH_ITERATOR && type->cAbi == XL6_IR_C_ABI_LOCAL_PATH_ITERATOR_PTR) ||
+        (type->kind == XL6_IR_TYPE_LOCAL_NET_ADDRESS_LIST && type->cAbi == XL6_IR_C_ABI_LOCAL_NET_ADDRESS_LIST_PTR) ||
         (type->kind == XL6_IR_TYPE_LOCAL_NET_ADDRESS && type->cAbi == XL6_IR_C_ABI_LOCAL_NET_ADDRESS) ||
         (type->kind == XL6_IR_TYPE_LOCAL_XID && type->cAbi == XL6_IR_C_ABI_LOCAL_XID) ||
         (type->kind == XL6_IR_TYPE_LOCAL_XID_OPTIONAL && type->cAbi == XL6_IR_C_ABI_LOCAL_XID_OPTIONAL) ||

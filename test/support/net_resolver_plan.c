@@ -9,6 +9,11 @@ static XL6_ArtifactOwnershipPlan build(unsigned which,bool setup)
     XL6_ArtifactRuntimeSet roots={0};
     if(which==5){for(unsigned i=0;i<5;++i)assert(xl6ComponentSetAdd(roots.words,XL6_ARTIFACT_RUNTIME_COUNT,ids[i]));}
     else assert(xl6ComponentSetAdd(roots.words,XL6_ARTIFACT_RUNTIME_COUNT,ids[which]));
+    /* The C regression also exercises boxing and releases a copied address. */
+    if(which==0||which==5){
+        assert(xl6ComponentSetAdd(roots.words,XL6_ARTIFACT_RUNTIME_COUNT,XL6_ARTIFACT_OWNERSHIP_DOMAIN_NET_ADDRESS_LIST));
+        assert(xl6ComponentSetAdd(roots.words,XL6_ARTIFACT_RUNTIME_COUNT,XL6_ARTIFACT_NET_ADDRESS));
+    }
     if(setup&&which==3){
         assert(xl6ComponentSetAdd(roots.words,XL6_ARTIFACT_RUNTIME_COUNT,XL6_ARTIFACT_NET_RESOLVER_CONFIG));
         assert(xl6ComponentSetAdd(roots.words,XL6_ARTIFACT_RUNTIME_COUNT,XL6_ARTIFACT_NET_RESOLVER_STATS));

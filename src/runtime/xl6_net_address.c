@@ -5,10 +5,7 @@
 
 void* xl6NetAddressCopyV1(const xnetaddr* address)
 {
-    if(!address || (address->Family!=XNET_FAMILY_IPV4 && address->Family!=XNET_FAMILY_IPV6)){
-        xrtSetErrorKind(XERR_ARGUMENT);return NULL;
-    }
-    xnetaddr* result=xrtMalloc(sizeof(*result));if(result)*result=*address;return result;
+    return xl6NetAddressCopyRaw(address);
 }
 void* xl6NetAddressAnyV1(int64_t family,int64_t port)
 {

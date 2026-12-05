@@ -2,6 +2,17 @@
 #define XL6_NET_ADDRESS_RAW_H
 #include <string.h>
 
+static inline xnetaddr* xl6NetAddressCopyRaw(const xnetaddr* address)
+{
+    if (!address || (address->Family != XNET_FAMILY_IPV4 && address->Family != XNET_FAMILY_IPV6)) {
+        xrtSetErrorKind(XERR_ARGUMENT);
+        return NULL;
+    }
+    xnetaddr* result = xrtMalloc(sizeof(*result));
+    if (result) *result = *address;
+    return result;
+}
+
 static inline bool xl6NetAddressPortValue(int64_t value,uint16* output)
 {
     if(value<0 || value>UINT16_MAX){xrtSetErrorKind(XERR_RANGE);return false;}

@@ -80,6 +80,8 @@ static int xl6IrCgenAnalyzeRuntimeNeeds(
                     needs->needsXValueRuntime = 1;
             } else if (call.netAddress) {
                 needs->needsLocalNetAddress = 1;
+            } else if (call.ownerKind == XL6_IR_TYPE_LOCAL_NET_ADDRESS_LIST) {
+                needs->needsStringRuntime = needs->needsStringViews = 1;
             } else if (call.ownerKind == XL6_IR_TYPE_LOCAL_PATH_ITERATOR) {
                 needs->needsLocalPathIterator = 1;
             } else if (call.ownerKind == XL6_IR_TYPE_LOCAL_PATH_PARTS) {
