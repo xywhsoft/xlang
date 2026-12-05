@@ -263,10 +263,13 @@ static xls_ir_memo* xlsIrPersistentMemo(const xls_ir_memo* previous,const XL6_As
     memo->entities=xlsEntityViewRetain((xls_entity_view*)entities);return memo;
 failed:xlsFrontendIrMemoDestroy(memo);return NULL;
 }
-static xls_ir_result* xlsIrPersistentClone(const xls_ir_result* previous,const XL6_AstNode* root,size_t rawBytes,size_t limit)
+/* Called only after all exact segments match. Capture excluded foreign ASTs,
+ * and the match preserves the kinds, flags, text and shape that exclusion
+ * reads. Source positions need their separate check below. */
+static xls_ir_result* xlsIrPersistentCloneMatched(const xls_ir_result* previous,const XL6_AstNode* root,size_t rawBytes,size_t limit)
 {
 #ifdef XLS_NATIVE_FINAL_INTEROP
-    if((previous && !xlsFinalIrTablesEmpty(&previous->module)) || xlsFinalIrForeignAst(root,0))return NULL;
+    if(previous && !xlsFinalIrTablesEmpty(&previous->module))return NULL;
 #endif
     xls_ir_persistent_storage* storage=xlsIrPersistentReady(previous);
     if(!storage || storage->metadataBytes>limit || previous->module.nodeCount>SIZE_MAX/sizeof(XL6_IrNode))return NULL;
@@ -326,7 +329,7 @@ static xls_ir_result* xlsIrResultBuildPersistent(const XL6_AstNode* root,const x
     xls_ir_persistent_match match=canKey && ready && ready->metadataBytes<=limit ?
         xlsIrPersistentKeysMatch(&ready->key,root,input,limit-sizeof(xls_ir_persistent_storage)) : (xls_ir_persistent_match){0};
     if(match.previous && match.equalSegments==match.previous->segments.Count){
-        xls_ir_result* result=xlsIrPersistentClone(previous,root,rawBytes,limit);
+        xls_ir_result* result=xlsIrPersistentCloneMatched(previous,root,rawBytes,limit);
         if(result)return result;
     }
     xls_ir_persistent_keys key={0};

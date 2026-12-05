@@ -1,0 +1,319 @@
+{
+  "schema": 1,
+  "status": "verified-source-stage",
+  "releaseStatus": "performance-pending",
+  "scope": "The persistent IR clone reuses the captured foreign-AST exclusion only after all exact segments match. The old table, coordinate, budget, cancellation, and fresh-capture checks remain required.",
+  "platforms": {
+    "win": {
+      "candidate": "ceefa89fe0e3f17e7871fcf60eb4166a22707e288eebaf78da2470ea7fdfcb60",
+      "baseline": "d40c0fcdc8ad65262a7d6b87ff880d888bb340d332f710b71a2435e274d2342c",
+      "compiledIr": "d929c1d178208dcd33808cd8a5ed50120df5c8acddbe916ac9f8f28e22f60f1e",
+      "priorIr": "0872f0782fe3c0696a649c55b006b3fb9d0fafb62cbf2c9239bdc7f3865c5364",
+      "native": {
+        "analysis_ir_projection_test": 919,
+        "analysis_ir_persistent_test": 7100,
+        "analysis_ir_scan_test": 12236
+      },
+      "protocol": [
+        "completion_import_errors",
+        "diagnostic_dependencies",
+        "incremental",
+        "ir_node_view",
+        "module_semantics",
+        "native_analysis",
+        "persistent_ir"
+      ],
+      "microbenchmarks": {
+        "32": {
+          "count": 32,
+          "iterations": 32,
+          "pairs": 12,
+          "metrics": {
+            "ms": {
+              "stock": 0.133075,
+              "candidate": 0.09357499999999999,
+              "pairedDelta": -0.039375000000000014,
+              "pairedRelativePercent": -29.467990717990727,
+              "faster": 12
+            },
+            "ticks": {
+              "stock": 463890.0,
+              "candidate": 325762.5,
+              "pairedDelta": -137742.5,
+              "pairedRelativePercent": -29.527875373204143,
+              "faster": 12
+            }
+          },
+          "nodes": 6155,
+          "keyBytes": 703381,
+          "metadataBytes": 1034015
+        },
+        "512": {
+          "count": 512,
+          "iterations": 16,
+          "pairs": 12,
+          "metrics": {
+            "ms": {
+              "stock": 8.311175,
+              "candidate": 8.620000000000001,
+              "pairedDelta": 0.040950000000000486,
+              "pairedRelativePercent": 0.5154545542299553,
+              "faster": 6
+            },
+            "ticks": {
+              "stock": 29021912.5,
+              "candidate": 30081301.0,
+              "pairedDelta": 148741.25,
+              "pairedRelativePercent": 0.46403996575213924,
+              "faster": 6
+            }
+          },
+          "nodes": 97835,
+          "keyBytes": 11197522,
+          "metadataBytes": 16491055
+        }
+      },
+      "artifacts": {
+        "build": {
+          "path": "F:/CodexTestData/xlang-lsp-0433-persistent-match-win/build-result.json",
+          "sha256": "b91edc7e45e3421008a06f8e1cd6452d394fa6823331680cd4d7cbab70400736",
+          "bytes": 91264
+        },
+        "micro": {
+          "path": "F:/CodexTestData/xlang-lsp-0434-persistent-match-micro-win/summary.json",
+          "sha256": "0ec8c4beaa68086703b5999cfab58636425599f68d3e7e23291a99d6da2d1882",
+          "bytes": 7158
+        },
+        "protocol": {
+          "path": "F:/CodexTestData/xlang-lsp-0434-persistent-match-protocol-win-paired/summary.json",
+          "sha256": "44fe4b4f8b66634eee1e5bdb130243c1f0a60e0159fb03731854f0af69e33b05",
+          "bytes": 2246
+        }
+      }
+    },
+    "linux": {
+      "candidate": "9475e52b4741620f3dce4d37f74014a09b70125bb51127daa1615c3a35695bfc",
+      "baseline": "67ef2301a88f09167e33bd0e9cdf6b855c2e00aa48d02c4284f0b5b0aa7c35d3",
+      "compiledIr": "7d8925d73440ad416c1fbf99a79beeb5220a5912fd8d900d5c63f5029e08fe0d",
+      "priorIr": "c2df93edaafb35056da60e122f21e93e20c0082c68eecc31e84d9c87df904962",
+      "native": {
+        "analysis_ir_projection_test": 919,
+        "analysis_ir_persistent_test": 7100,
+        "analysis_ir_scan_test": 12236
+      },
+      "protocol": [
+        "completion_import_errors",
+        "diagnostic_dependencies",
+        "incremental",
+        "ir_node_view",
+        "module_semantics",
+        "native_analysis",
+        "persistent_ir"
+      ],
+      "microbenchmarks": {
+        "32": {
+          "count": 32,
+          "iterations": 32,
+          "pairs": 12,
+          "metrics": {
+            "ms": {
+              "stock": 0.14165,
+              "candidate": 0.103,
+              "pairedDelta": -0.037625000000000006,
+              "pairedRelativePercent": -27.022250775424958,
+              "faster": 12
+            },
+            "ticks": {
+              "stock": 140700.0,
+              "candidate": 102000.0,
+              "pairedDelta": -37525.0,
+              "pairedRelativePercent": -27.130624836366195,
+              "faster": 12
+            }
+          },
+          "nodes": 6155,
+          "keyBytes": 703165,
+          "metadataBytes": 1034015
+        },
+        "512": {
+          "count": 512,
+          "iterations": 16,
+          "pairs": 12,
+          "metrics": {
+            "ms": {
+              "stock": 9.7354,
+              "candidate": 8.838024749999999,
+              "pairedDelta": -1.5375749999999995,
+              "pairedRelativePercent": -14.042539481648447,
+              "faster": 10
+            },
+            "ticks": {
+              "stock": 9734100.0,
+              "candidate": 8826125.0,
+              "pairedDelta": -1548400.0,
+              "pairedRelativePercent": -14.160992412684092,
+              "faster": 10
+            }
+          },
+          "nodes": 97835,
+          "keyBytes": 11194426,
+          "metadataBytes": 16491055
+        }
+      },
+      "artifacts": {
+        "build": {
+          "path": "/var/tmp/xlang-lsp-0433-persistent-match-linux/build-result.json",
+          "sha256": "3429fc175ec1475c131f9bf19c7c748bb785e64635f805ce1bc8c4e36ce07b2c",
+          "bytes": 77470
+        },
+        "micro": {
+          "path": "/var/tmp/xlang-lsp-0434-persistent-match-micro-linux/summary.json",
+          "sha256": "ac04eab506c2132f1e51372dcdc40af639c01cce1cca6419c1fbe9dd6a728980",
+          "bytes": 6868
+        },
+        "protocol": {
+          "path": "/var/tmp/xlang-lsp-0434-persistent-match-protocol-linux-paired/summary.json",
+          "sha256": "65ad6ca269a13380b0a32f624a32066a291afe4725c539b991d0e9dc3d7d58c2",
+          "bytes": 2107
+        }
+      }
+    }
+  },
+  "windowsSameProcess": {
+    "scope": "Single diagnostic executable with ABBA/BAAB toggles on the same typed AST and persistent IR. Each side has identical keys and node sharing.",
+    "diagnosticSha256": "825abaa0120dae0d51c0f1d14afb237a36f7225f92c70b4cf1cb5f8d0bcf0f4e",
+    "scenes": {
+      "32": {
+        "nodes": 6155,
+        "keyBytes": 703525,
+        "metadataBytes": 1034015,
+        "runs": 16,
+        "samplesPerArm": 512,
+        "aggregate": {
+          "stockMs": 0.1335,
+          "candidateMs": 0.09292500000000001,
+          "pairedMs": -0.040850000000000004,
+          "stockCycles": 465360.0,
+          "candidateCycles": 323531.25,
+          "pairedCycles": -142782.25
+        },
+        "improvedProcesses": 16
+      },
+      "512": {
+        "nodes": 97835,
+        "keyBytes": 11199586,
+        "metadataBytes": 16491055,
+        "runs": 16,
+        "samplesPerArm": 256,
+        "aggregate": {
+          "stockMs": 8.6331,
+          "candidateMs": 6.14105,
+          "pairedMs": -2.72795,
+          "stockCycles": 30145123.5,
+          "candidateCycles": 21442400.0,
+          "pairedCycles": -9510156.25
+        },
+        "improvedProcesses": 16
+      }
+    },
+    "result": {
+      "path": "F:/CodexTestData/xlang-lsp-0435-persistent-within-process/summary.json",
+      "sha256": "437fc9a3bc2cca7b5a6733f405eca950f165c5fca149b66fc5b5e77d30b1702f",
+      "bytes": 36007
+    }
+  },
+  "windowsWire": {
+    "result": {
+      "path": "F:/CodexTestData/xlang-lsp-0434-persistent-match-wire-win/summary.json",
+      "sha256": "2a8731bafb0679a0c8e6db048ff6c9e08e6aebacc93b5715ae09251d1035e8d2",
+      "bytes": 8227
+    },
+    "modes": {
+      "calibration": {
+        "requests": 320,
+        "passedGates": 12,
+        "gates": 14,
+        "hot512": [
+          {
+            "name": "512-single-trailing-comment/hot/wireP50",
+            "actual": 55.6556,
+            "limit": 55.34655,
+            "passed": false,
+            "baseline": 55.6556,
+            "candidate": 52.711,
+            "ratio": 1.05
+          },
+          {
+            "name": "512-single-trailing-comment/hot/wireP95",
+            "actual": 82.9011,
+            "limit": 70.526295,
+            "passed": false,
+            "baseline": 67.1679,
+            "candidate": 82.9011
+          },
+          {
+            "name": "512-single-trailing-comment/hot/cpuP50",
+            "actual": 46.875,
+            "limit": 49.21875,
+            "passed": true,
+            "baseline": 46.875,
+            "candidate": 46.875
+          }
+        ],
+        "failedGates": [
+          {
+            "name": "512-single-trailing-comment/hot/wireP50",
+            "actual": 55.6556,
+            "limit": 55.34655,
+            "passed": false,
+            "baseline": 55.6556,
+            "candidate": 52.711,
+            "ratio": 1.05
+          },
+          {
+            "name": "512-single-trailing-comment/hot/wireP95",
+            "actual": 82.9011,
+            "limit": 70.526295,
+            "passed": false,
+            "baseline": 67.1679,
+            "candidate": 82.9011
+          }
+        ],
+        "sha256": "c93571a411db96ccf2ef3978fff6c74e4a3b43f2463637b21f8aa28d9ab34487",
+        "raw": "F:\\CodexTestData\\xlang-lsp-0434-persistent-match-wire-win\\calibration\\result.json"
+      },
+      "comparison": {
+        "requests": 320,
+        "passedGates": 16,
+        "gates": 16,
+        "hot512": [
+          {
+            "name": "512-single-trailing-comment/hot/wireP50",
+            "actual": 50.5694,
+            "limit": 52.744859999999996,
+            "passed": true,
+            "baseline": 50.2332,
+            "ratio": 1.05
+          },
+          {
+            "name": "512-single-trailing-comment/hot/wireP95",
+            "actual": 66.1185,
+            "limit": 70.923405,
+            "passed": true,
+            "baseline": 67.5461
+          },
+          {
+            "name": "512-single-trailing-comment/hot/cpuP50",
+            "actual": 46.875,
+            "limit": 49.21875,
+            "passed": true,
+            "baseline": 46.875
+          }
+        ],
+        "failedGates": [],
+        "sha256": "e0c6c242f60d287da5ac5872064f4c2162b3e265d14d8d79fc504e69793da306",
+        "raw": "F:\\CodexTestData\\xlang-lsp-0434-persistent-match-wire-win\\comparison\\result.json"
+      }
+    }
+  }
+}

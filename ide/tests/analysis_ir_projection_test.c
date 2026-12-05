@@ -39,6 +39,35 @@ static char* dump(const XL6_IrModule* module)
 {XL6_Output out;if(!xl6OutputOpenMemory(&out))return NULL;xl6IrDumpModuleJson(&out,module);char* text=xl6OutputHasFailed(&out)?NULL:xl6OutputTakeMemoryText(&out,NULL);xl6OutputDiscard(&out);return text;}
 static const XL6_IrType* record(const XL6_IrModule* m,int projection)
 {for(size_t i=0;i<m->types.count;++i){const XL6_IrType* t=m->types.items+i;if(t->kind==XL6_IR_TYPE_C_RECORD && t->foreignRecordAbi==(projection?XL6_IR_FOREIGN_RECORD_PROJECTED:XL6_IR_FOREIGN_RECORD_EXACT))return t;}return NULL;}
+#ifdef XLS_NATIVE_FINAL_INTEROP
+static int exactKeyChecksForeignMarkers(void)
+{
+    XL6_AstNode type={.kind=XL6_AST_TYPE,.text="int"};
+    XL6_AstNode* children[]={&type};
+    XL6_AstNode root={.kind=XL6_AST_MODULE,.children=children,.childCount=1};
+    xls_ir_persistent_keys keys={0};
+    const size_t budget=64u*1024u;
+    CHECK(!xlsFinalIrForeignAst(&root,0));
+    CHECK(xlsIrPersistentKeysBuild(&keys,&root,budget,NULL));
+    xls_ir_persistent_match exact=xlsIrPersistentKeysMatch(&keys,&root,NULL,budget);
+    CHECK(exact.previous==&keys && exact.equalSegments==keys.segments.Count);
+    const XL6_AstNode foreign[]={
+        {.kind=XL6_AST_C_RECORD,.text="int"},
+        {.kind=XL6_AST_TYPE,.text="int",.flags=XL6_AST_FLAG_FOREIGN_FIELD},
+        {.kind=XL6_AST_TYPE,.text="c_int"},
+        {.kind=XL6_AST_FIELD_ATTR,.text="c"},
+    };
+    for(size_t i=0;i<sizeof(foreign)/sizeof(*foreign);++i){
+        type=foreign[i];
+        CHECK(xlsFinalIrForeignAst(&root,0));
+        xls_ir_persistent_match changed=xlsIrPersistentKeysMatch(&keys,&root,NULL,budget);
+        CHECK(changed.previous==&keys && changed.equalSegments==1 && changed.firstDifference.Size);
+        xrtStrBufFree(&changed.firstDifference);
+    }
+    xlsIrPersistentKeysFree(&keys);
+    return 1;
+}
+#endif
 static int nativeCase(int projection)
 {
  char program[1024];snprintf(program,sizeof(program),"extern \"NativeRecord\" struct Row @header(\"record.h\") %s\n c_int value\nend\nfunc echo(Row value) as Row\n return value\nend\nfunc main(...) as int\n return 0\nend\n",projection?"@c_projection()":"");
@@ -67,6 +96,9 @@ int main(void)
 {
 #ifdef XLS_NATIVE_IR_RECORD_PROJECTION
  xrtMemStatsEnable(true);if(!xrtMemStatsEnabled())return 1;
+#ifdef XLS_NATIVE_FINAL_INTEROP
+ if(!exactKeyChecksForeignMarkers())return 1;
+#endif
  if(!typeKeys() || !ownedString() || !nativeCase(0) || !nativeCase(1))return 1;
  uint64_t live=blocks();for(size_t i=0;i<8;++i)if(!nativeCase((int)(i&1)))return 1;
  if(blocks()!=live){fprintf(stderr,"analysis_ir_projection_test: native owner blocks leaked\n");return 1;}
