@@ -1,0 +1,9 @@
+import xmqtt
+
+extern "xmqttTestSubscriptionBatchAllocation" @header("subscription_batch_fault_peer.h") @no_raise func checkBatch() as bool
+
+func main(...) as int
+    assert checkBatch(), "descriptor allocation and native startup failures leave five initial groups reusable"
+    println("xmqtt initial subscription batch allocation and rollback passed")
+    return 0
+end

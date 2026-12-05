@@ -323,8 +323,22 @@ CRC 用于检测损坏。调用方负责存储防篡改、避免回退、保存�
 ./xl.exe run extlibs/xmqtt/examples/reconnect_a_loopback_session.xl --native-linkage dynamic
 ```
 
-从配套候选包运行。Linux 使用 `./xl`。示例通过同一个回环监听器观察两代连接，输出 `online generation 1` 和 `online generation 2`。持久化重连和订阅意图恢复继续接入。 [自动重连验收与成对基准](../../../dev/release-materials/provenance/xrt-xmqtt-reconnect-client-candidate-20261205.json)
+从配套候选包运行。Linux 使用 `./xl`。示例通过同一个回环监听器观察两代连接，输出 `online generation 1` 和 `online generation 2`。 [自动重连验收与成对基准](../../../dev/release-materials/provenance/xrt-xmqtt-reconnect-client-candidate-20261205.json)
+
+### 订阅意图恢复
+
+`Reconnect.startSubscribed` 在连接前登记初始 SUBSCRIBE 报文。两个等长数组分别传入报文和可选属性，属性缺省的项填 `null`。`initialCount` 为 `-1` 时取两数组的长度。原生控制器在启动时复制每组过滤器和属性。同一过滤器后出现的版本会覆盖前一个版本，数组里的报文和属性可以在调用返回后关闭。
+
+用 `subscribeIntent` 和 `unsubscribeIntent` 在在线或离线时提交意图，报文的标识符保持为 0。返回值包含原生接纳状态和修订号，只有提交成功才产生修订号。已接纳的更新仍可能在发送之前被更新的意图覆盖。对同一过滤器持续使用意图接口，避免绕开登记表直接调用租约的订阅方法。
+
+用 `subscriptionsInfo()` 检查结算进度，用 `subscriptionInfo(filter)` 查单条过滤器。单条查询返回 `1` 表示命中，`0` 表示不存在，原生参数错误会按 xlang 的错误规则抛出。`FailOnRejected=false` 允许控制器在部分过滤器被拒绝后上线，每条过滤器仍保留拒绝原因。`SubscriptionNotify` 在原生 Worker 上运行，提供本次实际发送的有序过滤器子集和对应结果。回调内可以查询、提交新意图或请求停止。请求和结果只在回调中有效，`retainAck()` 可把只读 ACK 交给应用线程并独立关闭。
+
+```powershell
+./xl.exe run extlibs/xmqtt/examples/restore_subscriptions_after_reconnect.xl --native-linkage dynamic
+```
+
+Linux 使用 `./xl`。本机回环对端两次都报告没有旧 Session，示例输出 `confirmed weather/+ in generation 1` 和 `confirmed weather/+ in generation 2`。 [订阅恢复验收与成对基准](../../../dev/release-materials/provenance/xrt-xmqtt-subscription-recovery-candidate-20261205.json)
 
 ## 当前范围
 
-接下来的范围包括持久化重连、订阅意图恢复、已升级流的所有权交接、应用层确认相关接口核查、服务端和旧 `mqtt` 包迁移。当前 `mqtt` 运行包提供原有接口和 TCP 握手。 [原生基线回执](../../../dev/release-materials/provenance/xrt-xmqtt-wire-native-baseline-20261204.json)
+接下来的范围包括持久化重连、已升级流的所有权交接、应用层确认相关接口核查、服务端和旧 `mqtt` 包迁移。当前 `mqtt` 运行包提供原有接口和 TCP 握手。 [原生基线回执](../../../dev/release-materials/provenance/xrt-xmqtt-wire-native-baseline-20261204.json)

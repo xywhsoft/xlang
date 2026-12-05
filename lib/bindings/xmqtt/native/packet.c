@@ -11,7 +11,7 @@ struct XL6XmqttPacket {
     size_t borrowedTopics;
     xerror* readError;
     bool readFailed;
-    bool active;
+    const void* active;
     bool bankIndex;
     bool bodyReplaced;
 };
@@ -35,7 +35,7 @@ static bool allowClose(void* raw)
 static bool begin(XL6XmqttPacket* value)
 {
     if (!allowClose(value)) return false;
-    value->active = true;
+    value->active = value;
     return true;
 }
 
@@ -105,7 +105,7 @@ static bool destroy(void* raw)
     if (!begin(value)) return false;
     xrtownershipscope mutation = {0};
     if (!xrtOwnershipMutationBegin(&mutation)) {
-        value->active = false;
+        value->active = NULL;
         return false;
     }
     clearPacket(value);
@@ -185,7 +185,7 @@ bool xl6XmqttPacketStart(XL6XmqttPacket* value, xmqttpackettype type)
     xmqttpacket packet;
     bool ok = xmqttPacketInit(type, &packet) && replacePacket(value, &packet, NULL);
     if (ok) saveReadError(value, false, NULL);
-    value->active = false;
+    value->active = NULL;
     return ok;
 }
 
@@ -215,7 +215,7 @@ static inline void readPacket(XL6XmqttPacket* value, xvalue* input, xmqttdirecti
         report->ErrorKind = xrtErrorKind(value->readError);
         report->ErrorCode = xrtErrorCode(value->readError);
     }
-    value->active = false;
+    value->active = NULL;
     xrtSetErrorTake(earlier);
 }
 
@@ -451,7 +451,7 @@ static bool setBody(XL6XmqttPacket* value, const xmqttpacketbody* body, xvalue* 
     } else {
         releaseOwners(held, i);
     }
-    value->active = false;
+    value->active = NULL;
     return ok;
 }
 
@@ -526,7 +526,7 @@ bool xl6XmqttPacketAddTopic(XL6XmqttPacket* value, xvalue* filter, uint8 options
             xrtValueRelease(held);
         }
     }
-    value->active = false;
+    value->active = NULL;
     return ok;
 }
 
@@ -569,7 +569,7 @@ int xl6XmqttPacketSize5(XL6XmqttPacket* value, xmqttdirection direction, const x
     const xmqttpacket* packet = borrowProperties(&value->packet, properties, will, &borrow, &prepared);
     bool ok = packet && xmqttPacketSize5(packet, direction, config, required);
     returnProperties(&borrow);
-    value->active = false;
+    value->active = NULL;
     return ok;
 }
 
@@ -577,7 +577,7 @@ int xl6XmqttPacketSize311(XL6XmqttPacket* value, xmqttdirection direction, const
 {
     if (!begin(value)) return 0;
     bool ok = xmqttPacketSize311(&value->packet, direction, config, required);
-    value->active = false;
+    value->active = NULL;
     return ok;
 }
 
@@ -590,7 +590,7 @@ int xl6XmqttPacketWrite5(XL6XmqttPacket* value, void* output, size_t capacity, x
     const xmqttpacket* packet = borrowProperties(&value->packet, properties, will, &borrow, &prepared);
     bool ok = packet && xmqttPacketWrite5(output, capacity, packet, direction, config, written);
     returnProperties(&borrow);
-    value->active = false;
+    value->active = NULL;
     return ok;
 }
 
@@ -599,7 +599,7 @@ int xl6XmqttPacketWrite311(XL6XmqttPacket* value, void* output, size_t capacity,
 {
     if (!begin(value)) return 0;
     bool ok = xmqttPacketWrite311(output, capacity, &value->packet, direction, config, written);
-    value->active = false;
+    value->active = NULL;
     return ok;
 }
 
@@ -613,5 +613,17 @@ bool xl6XmqttPacketBorrowDescriptor(XL6XmqttPacket* value, XL6XmqttPacketLoan* l
 
 void xl6XmqttPacketEndDescriptor(XL6XmqttPacket* value)
 {
-    value->active = false;
+    value->active = NULL;
+}
+
+const xmqttpacket* xl6XmqttPacketBorrowBatch(XL6XmqttPacket* value, const void* batch)
+{
+    if (value->active != batch && !begin(value)) return NULL;
+    value->active = batch;
+    return &value->packet;
+}
+
+void xl6XmqttPacketEndBatch(XL6XmqttPacket* value, const void* batch)
+{
+    if (value->active == batch) value->active = NULL;
 }

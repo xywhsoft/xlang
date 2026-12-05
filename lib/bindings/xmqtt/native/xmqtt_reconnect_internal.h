@@ -2,6 +2,23 @@
 #define XL6_XMQTT_RECONNECT_INTERNAL_H
 
 #include "xlang_xmqtt_reconnect.h"
+
+const xmqttpacket* xl6XmqttPacketBorrowBatch(XL6XmqttPacket*, const void* batch);
+void xl6XmqttPacketEndBatch(XL6XmqttPacket*, const void* batch);
+bool xl6XmqttPropertiesBorrowBatch(XL6XmqttProperties*, const void* batch, xmqttpropertylist*);
+void xl6XmqttPropertiesEndBatch(XL6XmqttProperties*, const void* batch);
+
+typedef struct XL6XmqttSubscriptionStart {
+    const XL6XmqttSubscriptionsConfig* config;
+    const XL6XmqttInitialSubscription* initial;
+    size_t count;
+    xmqttsubscriptionsnotify notify;
+    void* data;
+    const XL6XmqttClientCallbackOwner* owner;
+} XL6XmqttSubscriptionStart;
+
+bool xl6XmqttCreateSubscribed(xnetengine*, xtaskpool*, uint64, xmqttreconnectconfig*, const xmqttpacket*,
+    const XL6XmqttSubscriptionStart*, XL6XmqttProperties*, XL6XmqttProperties*, xmqttreconnect**);
 #include <__xl_runtime/xl6_execution_resource.h>
 #include <__xl_runtime/xl6_native_handle.h>
 

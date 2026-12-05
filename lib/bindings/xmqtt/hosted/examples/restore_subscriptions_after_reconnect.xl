@@ -1,0 +1,93 @@
+import xmqtt
+
+func take(TcpStream peer, int count) as bytes
+    bytes result = b""
+    while result.length < count
+        bytes chunk = peer.recv(count - result.length, 10000)
+        assert chunk.length > 0, "complete loopback packet"
+        result = result + chunk
+    end
+    return result
+end
+
+func receive(TcpStream peer) as bytes
+    auto header = take(peer, 2)
+    assert header[1] < 128, "short teaching packet"
+    return header + take(peer, int(header[1]))
+end
+
+func acceptAndGrant(TcpListener listener, xmqtt.Packet wire) as TcpStream
+    auto peer = listener.accept(10000)
+    assert receive(peer)[0] == 0x10
+    // The loopback broker reports no previous Session. It must receive the filter again.
+    assert peer.send(Buffer(b"\x20\x03\x00\x00\x00")) == NetStatus.ok
+    bytes request = receive(peer)
+    assert wire.read5(request, xmqtt.XMQTT_CLIENT_TO_SERVER).Status == xmqtt.XMQTT_CODEC_DONE
+    assert wire.info().Type == xmqtt.XMQTT_PACKET_SUBSCRIBE and wire.copyFilter(c_size(0)) == b"weather/+"
+    auto reply = Buffer(b"\x90\x04\x00\x00\x00\x01")
+    reply[2] = request[2]
+    reply[3] = request[3]
+    assert peer.send(reply) == NetStatus.ok
+    return peer
+end
+
+func report(xmqtt.Reconnect controller, uint64 generation)
+    uint64 deadline = time.monotonic() + uint64(10000)
+    while time.monotonic() < deadline
+        auto summary = controller.subscriptionsInfo()
+        if summary.Generation == generation and summary.Synchronized then
+            auto found, filter = controller.subscriptionInfo("weather/+")
+            assert found == 1 and filter.Confirmed and filter.Reason == 1
+            println("confirmed weather/+ in generation", generation)
+            return
+        end
+        time.sleep(1)
+    end
+    throw RuntimeError("subscription did not settle")
+end
+
+// 使用配套候选包中的 xl，程序只连接本机回环端口，无需外部 MQTT 服务。
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto address = listener.localAddress()
+    auto cleanup = xmqtt.JournalPool.allocate()
+    cleanup.start(c_uint(1), c_size(8))
+    auto connect = xmqtt.Packet.open(c_size(0), c_size(0))
+    connect.start(xmqtt.XMQTT_PACKET_CONNECT)
+    xmqtt.ConnectOptions options
+    options.CleanStart = true
+    connect.setConnect(options, b"subscription-lesson")
+    auto initial = xmqtt.Packet.open(c_size(0), c_size(1))
+    initial.start(xmqtt.XMQTT_PACKET_SUBSCRIBE)
+    initial.addTopic(b"weather/+", c_uchar(1))
+    auto controller = xmqtt.Reconnect.allocate()
+
+    // 注册的是期望订阅。在完整重连过程中，原生控制器负责决定何时重发。
+    controller.startSubscribed(engine, cleanup, uint64(0), xmqtt.Reconnect.defaults(), connect,
+        xmqtt.Reconnect.subscriptionsDefaults(), [initial], [null], -1, func(xmqtt.ReconnectAttempt attempt)
+            attempt.connect(address, attempt.config())
+        end)
+    initial.close()
+    connect.close()
+
+    auto wire = xmqtt.Packet.open(c_size(1), c_size(1))
+    auto first = acceptAndGrant(listener, wire)
+    report(controller, uint64(1))
+    first.close()
+    auto second = acceptAndGrant(listener, wire)
+    report(controller, uint64(2))
+    controller.stop()
+    assert controller.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    controller.close()
+    second.close()
+    wire.close()
+    listener.close()
+    cleanup.stop()
+    assert cleanup.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    cleanup.close()
+    engine.close()
+    assert engine.wait(10000)
+    return 0
+end

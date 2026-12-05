@@ -1,0 +1,67 @@
+export extern "XL6XmqttSubscriptionsConfig" struct SubscriptionsConfig @header("xlang_xmqtt_reconnect.h")
+    c_size Size
+    c_size MaxFilters
+    c_size MaxBytes
+    c_size MaxBatch
+    int64 OperationTimeout
+    int64 RetryDelay
+    bool FailOnRejected
+end
+
+export extern "xmqttsubscriptionsinfo" struct SubscriptionsInfo @header("xlang_xmqtt_reconnect.h")
+    c_size Size
+    c_size Filters
+    c_size Desired
+    c_size Pending
+    c_size Rejected
+    c_size Bytes
+    c_size Reserved
+    c_size Watchers
+    uint64 Revision
+    uint64 SettledRevision
+    uint64 Generation
+    uint64 Requests
+    uint64 Recoveries
+    uint64 Admitted
+    uint64 Overloaded
+    uint64 AdmissionRetries
+    bool Connected
+    bool Synchronized
+    c_uint Status
+end
+
+export extern "xmqttsubscriptionintentinfo" struct SubscriptionIntentInfo @header("xlang_xmqtt_reconnect.h")
+    c_size Size
+    uint64 Revision
+    uint64 AppliedRevision
+    uint64 Generation
+    bool Desired
+    bool Pending
+    bool Confirmed
+    bool KnownPresent
+    c_uchar Options
+    c_uchar Reason
+    c_uint Status
+end
+
+export extern "const xmqttpacket*" class SubscriptionRequest @header("xlang_xmqtt_reconnect.h") @lifetime("callback")
+    native point handle
+    extern "xl6XmqttSubscriptionRequestType" @no_raise func packetType() as c_uint
+    extern "xl6XmqttSubscriptionRequestIdentifier" @no_raise func identifier() as c_ushort
+    extern "xl6XmqttSubscriptionRequestCount" @no_raise func count() as c_size
+    extern "xl6XmqttSubscriptionRequestFilter" @no_raise @c_result("bytes_view") func copyFilter(c_size index) as bytes
+    extern "xl6XmqttSubscriptionRequestOptions" @no_raise @c_output(2,1) func optionsAt(c_size index) as c_uchar
+    extern "xl6XmqttSubscriptionRequestPropertyCount" @no_raise func propertyCount() as c_size
+    extern "xl6XmqttSubscriptionRequestProperty" @no_raise @c_output(2,1) func propertyAt(c_size index) as Property
+    extern "xl6XmqttSubscriptionRequestPropertyFirst" @no_raise @c_result("bytes_view") func copyPropertyFirst(c_size index) as bytes
+    extern "xl6XmqttSubscriptionRequestPropertySecond" @no_raise @c_result("bytes_view") func copyPropertySecond(c_size index) as bytes
+end
+
+export extern "const xmqttsubscriptionresult*" class SubscriptionOutcome @header("xlang_xmqtt_reconnect.h") @lifetime("callback")
+    native point handle
+    extern "xl6XmqttSubscriptionOutcomeInfo" @no_raise @c_output(1,1) func info() as ClientSubscriptionInfo
+    extern "xl6XmqttSubscriptionOutcomeRaiseCause" @no_raise @c_result("bool_status") func raiseCause()
+    extern "xl6XmqttSubscriptionOutcomeAck" @no_raise @c_result("owned_view") @factory(1,0,_dropClientMessage) func retainAck() as ClientMessage?
+end
+
+export typedef SubscriptionNotify = func(ReconnectEvent,uint64,SubscriptionRequest,SubscriptionOutcome)

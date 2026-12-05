@@ -15,7 +15,9 @@ from check_xmqtt_wire import PACKAGE
 ENGINE_NAMES = {"xl.dll", "xlc.dll", "libxl.so", "libxlc.so"}
 
 
-def check(xl, out, timeout, static_only, durable=False, dial=False, auth=False, tls=False, websocket=False, reconnect=False):
+def check(xl, out, timeout, static_only, durable=False, dial=False, auth=False, tls=False, websocket=False, reconnect=False,
+          subscriptions=False):
+    reconnect = reconnect or subscriptions
     out.mkdir(parents=True, exist_ok=False)
     windows = os.name == "nt"
     env = dict(os.environ)
@@ -111,6 +113,18 @@ def check(xl, out, timeout, static_only, durable=False, dial=False, auth=False, 
                                      "xmqtt reconnect all transport factories and authentication gates passed"),
             "reconnect-example": (example, [], "online generation 1\nonline generation 2"),
         })
+    if subscriptions:
+        example = package / "examples/restore_subscriptions_after_reconnect.xl"
+        if example.read_bytes() != (PACKAGE / "hosted/examples" / example.name).read_bytes():
+            raise ValueError("the staged subscription recovery example differs from its source")
+        cases.update({
+            "reconnect-subscriptions": (test / "reconnect_subscription_contract.xl", [test / "tcp_client_thread_peer.c"],
+                                        "xmqtt subscription intentions, recovery, result ownership and native retirement passed"),
+            "subscription-example": (example, [],
+                                     "confirmed weather/+ in generation 1\nconfirmed weather/+ in generation 2"),
+            "subscription-batch-fault": (test / "subscription_batch_fault.xl", [test / "subscription_batch_fault_peer.c"],
+                                         "xmqtt initial subscription batch allocation and rollback passed"),
+        })
     includes = ["--inc-path", test, "--inc-path", package / "include"]
     engine = ("xl.dll", "xlc.dll") if windows else ("libxl.so", "libxlc.so")
     report = {"compiler": execute([xl, "--version"], out, env),
@@ -158,7 +172,8 @@ def check(xl, out, timeout, static_only, durable=False, dial=False, auth=False, 
             case["aot"][mode] = evidence
         print(f"MQTT TCP {name} passed", flush=True)
 
-    exported_case = ("reconnect-contract" if reconnect else "ws-contract" if websocket else "tls-contract" if tls else
+    exported_case = ("reconnect-subscriptions" if subscriptions else "reconnect-contract" if reconnect else
+                     "ws-contract" if websocket else "tls-contract" if tls else
                      "auth-contract" if auth else "dial-contract" if dial else
                      "durable-contract" if durable else "contract")
     source, helpers, expected = cases[exported_case]
@@ -247,6 +262,7 @@ if __name__ == "__main__":
     parser.add_argument("--tls", action="store_true", help="qualify TLS client factories and prior TCP cases")
     parser.add_argument("--websocket", action="store_true", help="qualify WS/WSS factories and prior TCP/TLS cases")
     parser.add_argument("--reconnect", action="store_true", help="qualify reconnect factories, leases and prior transports")
+    parser.add_argument("--subscriptions", action="store_true", help="qualify reconnect subscription recovery and prior transports")
     args = parser.parse_args()
     check(args.xl.resolve(), args.out.resolve(), args.timeout, args.static_only, args.durable, args.dial, args.auth,
-          args.tls, args.websocket, args.reconnect)
+          args.tls, args.websocket, args.reconnect, args.subscriptions)

@@ -21,6 +21,8 @@ typedef struct XL6XmqttNativeContract {
     uint32 wsConfigSize, wsPolicyAuthOffset, wsConnectSize, wsConnectFieldsOffset, wsInfoSize, wsInfoColdOffset, wsUriSize;
     uint32 reconnectConfigSize, reconnectFactoryOffset, reconnectInfoSize, reconnectGenerationOffset;
     uint32 clientLeaseSize, clientLeaseOwnerOffset;
+    uint32 subscriptionsConfigSize, subscriptionsNotifyOffset, subscriptionsPlanSize, subscriptionsPlanCountOffset;
+    uint32 subscriptionsInfoSize, subscriptionsSettledOffset, intentInfoSize, intentStatusOffset;
     const char* headerSha256;
 } XL6XmqttNativeContract;
 
@@ -32,7 +34,7 @@ typedef struct XL6XmqttNativeContract {
 #error "The xmqtt native provider requires a qualified target"
 #endif
 
-#define XL6_XMQTT_NATIVE_CONTRACT {sizeof(XL6XmqttNativeContract), 8u, XL6_XMQTT_NATIVE_TARGET, \
+#define XL6_XMQTT_NATIVE_CONTRACT {sizeof(XL6XmqttNativeContract), 9u, XL6_XMQTT_NATIVE_TARGET, \
     sizeof(xbytesview), offsetof(xbytesview, Size), sizeof(xmqttjournalconfig), \
     sizeof(xmqttjournalworkerconfig), sizeof(xmqttjournalworkerinfo), sizeof(xmqttcommitresult), \
     offsetof(xmqttcommitresult, Data), offsetof(xmqttcommitresult, Cause), sizeof(xnetaddr), \
@@ -48,7 +50,11 @@ typedef struct XL6XmqttNativeContract {
     sizeof(xmqttclientwsconnectconfig), offsetof(xmqttclientwsconnectconfig, Fields), sizeof(xmqttclientwsconnectinfo), \
     offsetof(xmqttclientwsconnectinfo, ColdBytes), sizeof(xmqttwsuri), sizeof(xmqttreconnectconfig), \
     offsetof(xmqttreconnectconfig, Factory), sizeof(xmqttreconnectinfo), offsetof(xmqttreconnectinfo, Generation), \
-    sizeof(xmqttclientlease), offsetof(xmqttclientlease, Owner), XMQTT_HOST_HEADER_SHA256}
+    sizeof(xmqttclientlease), offsetof(xmqttclientlease, Owner), sizeof(xmqttsubscriptionsconfig), \
+    offsetof(xmqttsubscriptionsconfig, Notify), sizeof(xmqttreconnectsubscriptionplan), \
+    offsetof(xmqttreconnectsubscriptionplan, Count), sizeof(xmqttsubscriptionsinfo), \
+    offsetof(xmqttsubscriptionsinfo, SettledRevision), sizeof(xmqttsubscriptionintentinfo), \
+    offsetof(xmqttsubscriptionintentinfo, Status), XMQTT_HOST_HEADER_SHA256}
 
 enum {
     XL6_XMQTT_HOST_OK = 0,

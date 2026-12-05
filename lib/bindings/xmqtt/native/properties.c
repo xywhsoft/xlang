@@ -14,7 +14,7 @@ struct XL6XmqttProperties {
     size_t inputCount;
     size_t count;
     size_t capacity;
-    bool active;
+    const void* active;
     bool readFailed;
 };
 
@@ -36,7 +36,7 @@ static bool allowClose(void* raw)
 static bool begin(XL6XmqttProperties* table)
 {
     if (!allowClose(table)) return false;
-    table->active = true;
+    table->active = table;
     return true;
 }
 
@@ -82,7 +82,7 @@ static bool destroy(void* raw)
     if (!begin(table)) return false;
     xrtownershipscope mutation = {0};
     if (!xrtOwnershipMutationBegin(&mutation)) {
-        table->active = false;
+        table->active = NULL;
         return false;
     }
     clearRows(table);
@@ -137,7 +137,7 @@ bool xl6XmqttPropertiesClear(XL6XmqttProperties* table)
         table->readError = NULL;
         table->readFailed = false;
     }
-    table->active = false;
+    table->active = NULL;
     return ok;
 }
 
@@ -193,7 +193,7 @@ void xl6XmqttPropertiesRead(XL6XmqttProperties* table, xvalue* input, xmqttprope
         report->ErrorKind = xrtErrorKind(table->readError);
         report->ErrorCode = xrtErrorCode(table->readError);
     }
-    table->active = false;
+    table->active = NULL;
     xrtSetErrorTake(earlier);
 }
 
@@ -286,7 +286,20 @@ bool xl6XmqttPropertiesBorrow(XL6XmqttProperties* table, xmqttpropertylist* rows
 
 void xl6XmqttPropertiesEndBorrow(XL6XmqttProperties* table)
 {
-    table->active = false;
+    table->active = NULL;
+}
+
+bool xl6XmqttPropertiesBorrowBatch(XL6XmqttProperties* table, const void* batch, xmqttpropertylist* rows)
+{
+    if (table->active != batch && !begin(table)) return false;
+    table->active = batch;
+    *rows = (xmqttpropertylist){table->rows, table->count};
+    return true;
+}
+
+void xl6XmqttPropertiesEndBatch(XL6XmqttProperties* table, const void* batch)
+{
+    if (table->active == batch) table->active = NULL;
 }
 
 /* Called after native validation, while the table is borrowed. Each nonzero
@@ -321,7 +334,7 @@ static bool append(XL6XmqttProperties* table, xmqttproperty property, xvalue* fi
     }
     xrtValueRelease(held.First);
     xrtValueRelease(held.Second);
-    table->active = false;
+    table->active = NULL;
     return ok;
 }
 
@@ -359,7 +372,7 @@ int xl6XmqttPropertiesSize(XL6XmqttProperties* table, xmqttpropertyscope scope, 
 {
     if (!begin(table)) return 0;
     bool ok = xmqttPropertiesSize(table->rows, table->count, scope, direction, config, required);
-    table->active = false;
+    table->active = NULL;
     return ok;
 }
 
@@ -368,6 +381,6 @@ int xl6XmqttPropertiesWrite(XL6XmqttProperties* table, void* output, size_t capa
 {
     if (!begin(table)) return 0;
     bool ok = xmqttPropertiesWrite(output, capacity, table->rows, table->count, scope, direction, config, written);
-    table->active = false;
+    table->active = NULL;
     return ok;
 }

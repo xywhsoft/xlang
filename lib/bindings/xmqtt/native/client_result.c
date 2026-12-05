@@ -1,14 +1,6 @@
 #include "xlang_xmqtt_client.h"
 #include "xmqtt_worker_internal.h"
 
-static bool nativeLeaf(const void* raw, XL6_ModuleOwnershipVisit visit, void* context)
-{
-    (void)raw;
-    (void)visit;
-    (void)context;
-    return true;
-}
-
 static bool dropMessage(void* raw) { xmqttMessageRelease(raw); return true; }
 static bool dropReady(void* raw) { xl6XmqttReadyDrop(raw); return true; }
 static bool dropAuthTicket(void* raw) { xmqttAuthRelease(raw); return true; }
@@ -16,7 +8,7 @@ static bool dropAuthTicket(void* raw) { xmqttAuthRelease(raw); return true; }
 const XL6_ForeignViewDescriptorV1 xl6XmqttMessagePolicy = {
     .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
     .family = "xmqtt.client_message", .watchAlignment = 1, .callAlignment = 1,
-    .Destroy = dropMessage, .TraceRaw = nativeLeaf
+    .Destroy = dropMessage, .flags = XL6_FOREIGN_VIEW_THREAD_NEUTRAL_LEAF
 };
 
 const XL6_ForeignViewDescriptorV1 xl6XmqttReadyPolicy = {
@@ -182,26 +174,40 @@ WRITE_MESSAGE(Puback)
 WRITE_MESSAGE(Pubrec)
 WRITE_MESSAGE(Pubcomp)
 
-int xl6XmqttSubscriptionPoll(XL6XmqttClientResult* result, XL6XmqttSubscriptionInfo* output)
+int xl6XmqttSubscriptionOutcomeInfo(const xmqttsubscriptionresult* value, XL6XmqttSubscriptionInfo* output)
 {
-    if (pending(result->future)) return 0;
-    const xmqttsubscriptionresult* value = xl6XmqttCommitResolved(result);
-    if (!value) return -1;
     *output = (XL6XmqttSubscriptionInfo){value->Status, value->AcceptedBytes, value->Identifier,
         value->Acknowledged, value->Ack != NULL, value->Cause != NULL, value->Requested, value->Granted, value->Rejected};
     return 1;
 }
 
+int xl6XmqttSubscriptionPoll(XL6XmqttClientResult* result, XL6XmqttSubscriptionInfo* output)
+{
+    if (pending(result->future)) return 0;
+    const xmqttsubscriptionresult* value = xl6XmqttCommitResolved(result);
+    return value ? xl6XmqttSubscriptionOutcomeInfo(value, output) : -1;
+}
+
+bool xl6XmqttSubscriptionOutcomeRaiseCause(const xmqttsubscriptionresult* value)
+{
+    return raiseCause(value->Cause);
+}
+
 bool xl6XmqttSubscriptionRaiseCause(XL6XmqttClientResult* result)
 {
     const xmqttsubscriptionresult* value = xl6XmqttCommitResolved(result);
-    return value && raiseCause(value->Cause);
+    return value && xl6XmqttSubscriptionOutcomeRaiseCause(value);
+}
+
+int xl6XmqttSubscriptionOutcomeAck(const xmqttsubscriptionresult* value, const xmqttmessage** output)
+{
+    return xl6XmqttMessageRetain(value->Ack, output);
 }
 
 int xl6XmqttSubscriptionAck(XL6XmqttClientResult* result, const xmqttmessage** output)
 {
     const xmqttsubscriptionresult* value = xl6XmqttCommitResolved(result);
-    return value ? xl6XmqttMessageRetain(value->Ack, output) : -1;
+    return value ? xl6XmqttSubscriptionOutcomeAck(value, output) : -1;
 }
 
 int xl6XmqttAuthResultPoll(XL6XmqttClientResult* result, XL6XmqttAuthInfo* output)

@@ -1,0 +1,131 @@
+import xmqtt
+
+extern "xmqttBenchTicks" @header("reference.h") @no_raise func ticks() as uint64
+extern "xmqttBenchFrequency" @header("reference.h") @no_raise func frequency() as uint64
+extern "xmqttBenchStartCounts" @header("reference.h") @no_raise func startCounts()
+extern "xmqttBenchPrintCounts" @header("reference.h") @no_raise func printCounts(c_int workload, c_int mode, c_int count)
+extern "xmqttBenchSubscriptionsPrepare" @header("tcp_subscriptions_reference.h") @no_raise func nativePrepare() as bool
+extern "xmqttBenchSubscriptionsStart" @header("tcp_subscriptions_reference.h") @no_raise func nativeStart() as bool
+extern "xmqttBenchSubscriptionsWaiting" @header("tcp_subscriptions_reference.h") @no_raise func nativeWaiting() as bool
+extern "xmqttBenchSubscriptionsLookup" @header("tcp_subscriptions_reference.h") @no_raise func nativeLookup(c_int count) as bool
+extern "xmqttBenchSubscriptionsSubmit" @header("tcp_subscriptions_reference.h") @no_raise func nativeSubmit(c_int count) as bool
+extern "xmqttBenchSubscriptionsRetire" @header("tcp_subscriptions_reference.h") @no_raise func nativeRetire() as bool
+extern "xmqttBenchSubscriptionsStop" @header("tcp_subscriptions_reference.h") @no_raise func nativeStop() as bool
+
+func report(c_int phase, c_int mode, c_int count, uint64 start)
+    uint64 elapsed = ticks() - start
+    printCounts(phase, mode, count)
+    println("sample", phase, mode, count, elapsed, frequency())
+end
+
+func waitOffline(xmqtt.Reconnect controller)
+    uint64 limit = time.monotonic() + uint64(10000)
+    while time.monotonic() < limit
+        auto info = controller.info()
+        if info.State == xmqtt.XMQTT_RECONNECT_WAITING and info.Attempts == uint64(1) then return end
+        time.sleep(1)
+    end
+    throw RuntimeError("controller has no deterministic offline window")
+end
+
+func cSample()
+    startCounts()
+    auto start = ticks()
+    assert nativeStart()
+    report(c_int(0), c_int(0), c_int(1), start)
+    assert nativeWaiting()
+
+    startCounts()
+    start = ticks()
+    assert nativeLookup(c_int(256))
+    report(c_int(1), c_int(0), c_int(256), start)
+
+    startCounts()
+    start = ticks()
+    assert nativeSubmit(c_int(256))
+    report(c_int(2), c_int(0), c_int(256), start)
+
+    startCounts()
+    start = ticks()
+    assert nativeRetire()
+    report(c_int(3), c_int(0), c_int(1), start)
+end
+
+func managedSample(NetEngine engine, xmqtt.JournalPool cleanup, xmqtt.Packet connect, xmqtt.Packet intent)
+    auto options = xmqtt.Reconnect.defaults()
+    options.InitialDelay = int64(30000)
+    options.MaxDelay = int64(30000)
+    options.JitterPermille = c_uint(0)
+    auto config = xmqtt.Reconnect.subscriptionsDefaults()
+    config.MaxFilters = c_size(4)
+    config.MaxBatch = c_size(4)
+    array<xmqtt.Packet> initial = [intent]
+    array<xmqtt.Properties?> initialProperties = [null]
+    xmqtt.ReconnectFactory factory = func(xmqtt.ReconnectAttempt attempt)
+        attempt.reject(xmqtt.XMQTT_STATUS_TRANSPORT)
+    end
+
+    startCounts()
+    auto start = ticks()
+    auto controller = xmqtt.Reconnect.allocate()
+    controller.startSubscribed(engine, cleanup, uint64(0), options, connect, config, initial, initialProperties, -1, factory)
+    report(c_int(0), c_int(1), c_int(1), start)
+    waitOffline(controller)
+
+    startCounts()
+    start = ticks()
+    for index in range(256)
+        auto found, info = controller.subscriptionInfo("tea/+")
+        assert found == 1 and info.Revision == uint64(1) and info.Pending and info.Options == 1
+    end
+    report(c_int(1), c_int(1), c_int(256), start)
+
+    startCounts()
+    start = ticks()
+    for index in range(256)
+        auto admission, revision = controller.subscribeIntent(intent)
+        assert admission == xmqtt.XMQTT_ADMISSION_ACCEPTED and revision == uint64(index + 2)
+    end
+    report(c_int(2), c_int(1), c_int(256), start)
+
+    startCounts()
+    start = ticks()
+    controller.stop()
+    assert controller.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    controller.close()
+    report(c_int(3), c_int(1), c_int(1), start)
+end
+
+func main(...) as int
+    assert nativePrepare()
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto cleanup = xmqtt.JournalPool.allocate()
+    cleanup.start(c_uint(1), c_size(8))
+    auto connect = xmqtt.Packet.open(c_size(0), c_size(0))
+    connect.start(xmqtt.XMQTT_PACKET_CONNECT)
+    xmqtt.ConnectOptions options
+    options.CleanStart = true
+    connect.setConnect(options, b"subscription-bench")
+    auto intent = xmqtt.Packet.open(c_size(0), c_size(1))
+    intent.start(xmqtt.XMQTT_PACKET_SUBSCRIBE)
+    intent.addTopic(b"tea/+", c_uchar(1))
+    for trial in range(8)
+        if trial % 2 == 0 then
+            cSample()
+            managedSample(engine, cleanup, connect, intent)
+        else
+            managedSample(engine, cleanup, connect, intent)
+            cSample()
+        end
+    end
+    assert nativeStop()
+    intent.close()
+    connect.close()
+    cleanup.stop()
+    assert cleanup.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    cleanup.close()
+    engine.close()
+    assert engine.wait(10000)
+    return 0
+end

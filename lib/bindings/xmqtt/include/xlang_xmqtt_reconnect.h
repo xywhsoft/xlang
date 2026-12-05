@@ -18,6 +18,17 @@ typedef struct XL6XmqttReconnectConfig {
     bool CleanStartFirstOnly;
 } XL6XmqttReconnectConfig;
 
+typedef struct XL6XmqttSubscriptionsConfig {
+    size_t Size, MaxFilters, MaxBytes, MaxBatch;
+    int64 OperationTimeout, RetryDelay;
+    bool FailOnRejected;
+} XL6XmqttSubscriptionsConfig;
+
+typedef struct XL6XmqttInitialSubscription {
+    XL6XmqttPacket* Packet;
+    XL6XmqttProperties* Properties;
+} XL6XmqttInitialSubscription;
+
 extern const XL6_ForeignViewDescriptorV1 xl6XmqttReconnectPolicy, xl6XmqttClientLeasePolicy;
 
 int xl6XmqttReconnectDefaults(XL6XmqttReconnectConfig*);
@@ -27,10 +38,39 @@ bool xl6XmqttReconnectStart(XL6XmqttReconnect*, xvalue*, XL6XmqttJournalPool*, u
     const XL6XmqttReconnectConfig*, XL6XmqttPacket*, XL6XmqttReconnectFactory, void*, const XL6XmqttClientCallbackOwner*,
     XL6XmqttProperties*, XL6XmqttProperties*, xmqttreconnectnotify, void*, const XL6XmqttClientCallbackOwner*,
     xmqttclientnotify, void*, const XL6XmqttClientCallbackOwner*);
+bool xl6XmqttReconnectStartSubscribed(XL6XmqttReconnect*, xvalue*, XL6XmqttJournalPool*, uint64,
+    const XL6XmqttReconnectConfig*, XL6XmqttPacket*, const XL6XmqttSubscriptionsConfig*,
+    const XL6XmqttInitialSubscription*, size_t, XL6XmqttReconnectFactory, void*, const XL6XmqttClientCallbackOwner*,
+    xmqttsubscriptionsnotify, void*, const XL6XmqttClientCallbackOwner*, XL6XmqttProperties*, XL6XmqttProperties*,
+    xmqttreconnectnotify, void*, const XL6XmqttClientCallbackOwner*, xmqttclientnotify, void*,
+    const XL6XmqttClientCallbackOwner*);
 int xl6XmqttReconnectInfo(XL6XmqttReconnect*, xmqttreconnectinfo*);
 int xl6XmqttReconnectEventInfo(xmqttreconnect*, xmqttreconnectinfo*);
 bool xl6XmqttReconnectStop(XL6XmqttReconnect*);
 xwaitresult xl6XmqttReconnectWaitFor(XL6XmqttReconnect*, int64);
+
+int xl6XmqttSubscriptionsDefaults(XL6XmqttSubscriptionsConfig*);
+int xl6XmqttReconnectSubscriptionsInfo(XL6XmqttReconnect*, xmqttsubscriptionsinfo*);
+int xl6XmqttReconnectSubscriptionInfo(XL6XmqttReconnect*, xstrview, xmqttsubscriptionintentinfo*);
+int xl6XmqttReconnectEventSubscriptionsInfo(xmqttreconnect*, xmqttsubscriptionsinfo*);
+int xl6XmqttReconnectEventSubscriptionInfo(xmqttreconnect*, xstrview, xmqttsubscriptionintentinfo*);
+int xl6XmqttReconnectSubscribeIntent(XL6XmqttReconnect*, XL6XmqttPacket*, XL6XmqttProperties*, uint64*);
+int xl6XmqttReconnectUnsubscribeIntent(XL6XmqttReconnect*, XL6XmqttPacket*, XL6XmqttProperties*, uint64*);
+int xl6XmqttReconnectEventSubscribeIntent(xmqttreconnect*, XL6XmqttPacket*, XL6XmqttProperties*, uint64*);
+int xl6XmqttReconnectEventUnsubscribeIntent(xmqttreconnect*, XL6XmqttPacket*, XL6XmqttProperties*, uint64*);
+
+xmqttpackettype xl6XmqttSubscriptionRequestType(const xmqttpacket*);
+uint16 xl6XmqttSubscriptionRequestIdentifier(const xmqttpacket*);
+size_t xl6XmqttSubscriptionRequestCount(const xmqttpacket*);
+xbytesview xl6XmqttSubscriptionRequestFilter(const xmqttpacket*, size_t);
+int xl6XmqttSubscriptionRequestOptions(const xmqttpacket*, size_t, uint8*);
+size_t xl6XmqttSubscriptionRequestPropertyCount(const xmqttpacket*);
+int xl6XmqttSubscriptionRequestProperty(const xmqttpacket*, size_t, XL6XmqttProperty*);
+xbytesview xl6XmqttSubscriptionRequestPropertyFirst(const xmqttpacket*, size_t);
+xbytesview xl6XmqttSubscriptionRequestPropertySecond(const xmqttpacket*, size_t);
+int xl6XmqttSubscriptionOutcomeInfo(const xmqttsubscriptionresult*, XL6XmqttSubscriptionInfo*);
+bool xl6XmqttSubscriptionOutcomeRaiseCause(const xmqttsubscriptionresult*);
+int xl6XmqttSubscriptionOutcomeAck(const xmqttsubscriptionresult*, const xmqttmessage**);
 
 int xl6XmqttReconnectAttemptConfig(XL6XmqttReconnectAttempt*, XL6XmqttClientConfig*);
 xbytesview xl6XmqttReconnectAttemptClientId(const XL6XmqttReconnectAttempt*);

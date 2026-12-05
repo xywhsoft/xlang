@@ -1,0 +1,242 @@
+import xmqtt
+
+extern "xmqttTestObserveWorker" @header("tcp_client_thread_peer.h") @no_raise func observeWorker(c_int slot) as bool
+extern "xmqttTestWaitForWorkers" @header("tcp_client_thread_peer.h") @no_raise func waitForWorkers(c_int count) as bool
+
+class Results
+    AtomicInt32 events = AtomicInt32()
+    xmqtt.SubscriptionRequest? firstRequest
+    xmqtt.SubscriptionOutcome? firstResult
+    xmqtt.ClientMessage? firstAck
+end
+
+func take(TcpStream peer, int size) as bytes
+    bytes data = b""
+    while data.length < size
+        bytes part = peer.recv(size - data.length, 10000)
+        assert part.length > 0, "complete inbound fixture frame"
+        data = data + part
+    end
+    return data
+end
+
+func frame(TcpStream peer) as bytes
+    auto head = take(peer, 2)
+    assert head[1] < 128, "short fixture packet"
+    return head + take(peer, int(head[1]))
+end
+
+func accept(TcpListener listener, bool resume) as TcpStream
+    auto peer = listener.accept(10000)
+    bytes data = frame(peer)
+    assert data[0] == 0x10 and ((data[9] & 2) == 0) == resume
+    assert peer.send(Buffer(resume ? b"\x20\x03\x01\x00\x00" : b"\x20\x03\x00\x00\x00")) == NetStatus.ok
+    return peer
+end
+
+func reply(TcpStream peer, bytes request, int reason)
+    auto answer = Buffer(b"\x90\x04\x00\x00\x00\x00")
+    if request[0] == 0xA2 then answer[0] = 0xB0 end
+    answer[2] = request[2]
+    answer[3] = request[3]
+    answer[5] = reason
+    assert peer.send(answer) == NetStatus.ok
+end
+
+func readControl(TcpStream peer, xmqtt.Packet wire, c_uint kind, bytes filter) as bytes
+    bytes request = frame(peer)
+    assert wire.read5(request, xmqtt.XMQTT_CLIENT_TO_SERVER).Status == xmqtt.XMQTT_CODEC_DONE
+    assert wire.info().Type == kind and wire.info().Identifier != 0 and wire.copyFilter(c_size(0)) == filter
+    return request
+end
+
+func waitSettled(xmqtt.Reconnect controller, uint64 generation, uint64 revision) as xmqtt.SubscriptionsInfo
+    uint64 deadline = time.monotonic() + uint64(10000)
+    while time.monotonic() < deadline
+        auto info = controller.subscriptionsInfo()
+        if info.Synchronized and info.Generation == generation and info.SettledRevision == revision then return info end
+        time.sleep(1)
+    end
+    throw RuntimeError("desired subscription revision did not settle")
+end
+
+func waitEvents(Results observed, int count)
+    uint64 deadline = time.monotonic() + uint64(10000)
+    while observed.events.load() < count and time.monotonic() < deadline
+        time.sleep(1)
+    end
+    assert observed.events.load() == count, "one callback per actual Client result"
+end
+
+func expired(Results observed)
+    assert observed.firstRequest != null and observed.firstResult != null
+    bool requestFailed = false
+    try
+        auto request = observed.firstRequest
+        if request != null then request.count() end
+    catch Error
+        requestFailed = true
+    end
+    bool resultFailed = false
+    try
+        auto outcome = observed.firstResult
+        if outcome != null then outcome.info() end
+    catch Error
+        resultFailed = true
+    end
+    assert requestFailed and resultFailed, "borrowed request and result both expire"
+end
+
+func exercise(NetEngine engine, TcpListener listener, xmqtt.JournalPool pool)
+    auto controller = xmqtt.Reconnect.allocate()
+    auto address = listener.localAddress()
+    auto lease = xmqtt.ClientLease.allocate()
+    auto observed = Results()
+    auto opening = xmqtt.Packet.open(c_size(0), c_size(0))
+    opening.start(xmqtt.XMQTT_PACKET_CONNECT)
+    xmqtt.ConnectOptions connect
+    connect.CleanStart = true
+    opening.setConnect(connect, b"subscription-contract")
+    auto connectProps = xmqtt.Properties.open(c_size(1))
+    connectProps.addNumber(xmqtt.XMQTT_PROPERTY_SESSION_EXPIRY, xmqtt.XMQTT_PROPERTY_UINT32, c_uint(60))
+    auto initial = xmqtt.Packet.open(c_size(0), c_size(2))
+    initial.start(xmqtt.XMQTT_PACKET_SUBSCRIBE)
+    initial.addTopic(b"tea/a", c_uchar(1))
+    initial.addTopic(b"tea/b", c_uchar(2))
+    auto props = xmqtt.Properties.open(c_size(2))
+    props.addNumber(xmqtt.XMQTT_PROPERTY_SUBSCRIPTION_ID, xmqtt.XMQTT_PROPERTY_VARIABLE, c_uint(42))
+    props.addPair(xmqtt.XMQTT_PROPERTY_USER, b"source", b"initial")
+    auto settings = xmqtt.Reconnect.subscriptionsDefaults()
+    assert settings.MaxFilters == c_size(1024) and settings.OperationTimeout == int64(30000)
+    settings.MaxFilters = c_size(2)
+    settings.MaxBatch = c_size(1)
+    settings.FailOnRejected = false
+    auto reconnect = xmqtt.Reconnect.defaults()
+    reconnect.InitialDelay = int64(10)
+    reconnect.MaxDelay = int64(10)
+    reconnect.JitterPermille = c_uint(0)
+    auto factoryCalls = AtomicInt32()
+    xmqtt.ReconnectFactory factory = func(xmqtt.ReconnectAttempt attempt)
+        if factoryCalls.fetchAdd(1) == 0 then assert observeWorker(c_int(0)) end
+        attempt.connect(address, attempt.config())
+    end
+    xmqtt.SubscriptionNotify notify = func(xmqtt.ReconnectEvent event, uint64 revision, xmqtt.SubscriptionRequest request, xmqtt.SubscriptionOutcome outcome)
+        auto info = outcome.info()
+        assert request.identifier() == info.Identifier and request.count() == c_size(1)
+        assert info.Acknowledged and info.Requested == c_size(1) and not info.HasCause
+        assert event.subscriptionsInfo().Generation >= uint64(1), "reentrant query on the native Worker"
+        if observed.events.load() == 0 then
+            assert revision == uint64(2) and request.packetType() == xmqtt.XMQTT_PACKET_SUBSCRIBE
+            assert request.copyFilter(c_size(0)) == b"tea/a" and request.optionsAt(c_size(0)) == 1
+            assert request.propertyCount() == c_size(2) and request.propertyAt(c_size(0)).Number == c_uint(42)
+            assert request.copyPropertyFirst(c_size(1)) == b"source" and request.copyPropertySecond(c_size(1)) == b"initial"
+            observed.firstRequest = request
+            observed.firstResult = outcome
+            observed.firstAck = outcome.retainAck()
+        end
+        observed.events.fetchAdd(1)
+    end
+
+    // A bad native plan must leave the controller and all Packet/Properties loans reusable.
+    auto invalid = settings
+    invalid.MaxBatch = c_size(3)
+    bool failed = false
+    try
+        controller.startSubscribed(engine, pool, uint64(0), reconnect, opening, invalid,
+            [initial, initial], [props, props], -1, factory, notify, connectProps)
+    catch Error
+        failed = true
+    end
+    assert failed and factoryCalls.load() == 0
+    controller.startSubscribed(engine, pool, uint64(0), reconnect, opening, settings,
+        [initial, initial], [props, props], -1, factory, notify, connectProps)
+    initial.close()
+    props.close()
+    connectProps.close()
+    opening.close()
+
+    auto wire = xmqtt.Packet.open(c_size(2), c_size(2))
+    auto peer = accept(listener, false)
+    auto first = readControl(peer, wire, xmqtt.XMQTT_PACKET_SUBSCRIBE, b"tea/a")
+    assert controller.tryAcquire(lease) == 0, "initial replay gates ONLINE"
+    reply(peer, first, 1)
+    auto second = readControl(peer, wire, xmqtt.XMQTT_PACKET_SUBSCRIBE, b"tea/b")
+    reply(peer, second, 0x87)
+    auto settled = waitSettled(controller, uint64(1), uint64(2))
+    assert settled.Filters == 2 and settled.Admitted == uint64(2) and settled.Requests == uint64(2) and settled.Rejected == 1
+    auto found, rejected = controller.subscriptionInfo("tea/b")
+    assert found == 1 and rejected.Status == xmqtt.XMQTT_STATUS_REJECTED and rejected.Reason == 0x87 and not rejected.Confirmed
+    bool invalidFilter = false
+    try
+        controller.subscriptionInfo("")
+    catch Error
+        invalidFilter = true
+    end
+    assert invalidFilter, "empty filter publishes an argument error"
+    waitEvents(observed, 2)
+    expired(observed)
+
+    auto intent = xmqtt.Packet.open(c_size(0), c_size(2))
+    intent.start(xmqtt.XMQTT_PACKET_SUBSCRIBE)
+    intent.addTopic(b"tea/c", c_uchar(0))
+    auto overload, absentRevision = controller.subscribeIntent(intent)
+    assert overload == xmqtt.XMQTT_ADMISSION_OVERLOADED and absentRevision == uint64(0)
+    assert controller.subscriptionsInfo().Revision == uint64(2), "refused input publishes no revision"
+    assert controller.tryAcquire(lease) == 1
+    peer.close()
+    assert lease.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+
+    intent.start(xmqtt.XMQTT_PACKET_UNSUBSCRIBE)
+    intent.addTopic(b"tea/a")
+    auto removed, removeRevision = controller.unsubscribeIntent(intent)
+    assert removed == xmqtt.XMQTT_ADMISSION_ACCEPTED and removeRevision == uint64(3)
+    intent.start(xmqtt.XMQTT_PACKET_SUBSCRIBE)
+    intent.addTopic(b"tea/b", c_uchar(0))
+    auto added, addRevision = controller.subscribeIntent(intent)
+    assert added == xmqtt.XMQTT_ADMISSION_ACCEPTED and addRevision == uint64(4)
+    auto blocked = xmqtt.ClientLease.allocate()
+    assert controller.tryAcquire(blocked) == 0
+    blocked.close()
+    lease.release()
+    auto next = accept(listener, true)
+    reply(next, readControl(next, wire, xmqtt.XMQTT_PACKET_UNSUBSCRIBE, b"tea/a"), 0)
+    reply(next, readControl(next, wire, xmqtt.XMQTT_PACKET_SUBSCRIBE, b"tea/b"), 0)
+    settled = waitSettled(controller, uint64(2), addRevision)
+    assert settled.Filters == 1 and settled.Desired == 1 and settled.Recoveries == uint64(1) and settled.Rejected == 0
+    auto missing, stale = controller.subscriptionInfo("tea/a")
+    auto present, current = controller.subscriptionInfo("tea/b")
+    assert missing == 0 and stale.Size == c_size(0) and present == 1 and current.Options == 0 and current.Confirmed
+    waitEvents(observed, 4)
+    controller.stop()
+    assert controller.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    auto closed, noRevision = controller.subscribeIntent(intent)
+    assert closed == xmqtt.XMQTT_ADMISSION_CLOSED and noRevision == uint64(0)
+    controller.close()
+    auto ack = observed.firstAck
+    if ack == null then throw RuntimeError("retained ACK is missing") end
+    auto reasons = ack.copyReasons()
+    assert reasons != null
+    if reasons != null then assert reasons == b"\x01", "retained ACK survives Destroy" end
+    ack.close()
+    lease.close()
+    next.close()
+    wire.close()
+    intent.close()
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto pool = xmqtt.JournalPool.allocate()
+    pool.start(c_uint(1), c_size(16))
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    exercise(engine, listener, pool)
+    listener.close()
+    pool.stop()
+    assert pool.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    pool.close()
+    engine.close()
+    assert engine.wait(10000) and waitForWorkers(c_int(1))
+    println("xmqtt subscription intentions, recovery, result ownership and native retirement passed")
+    return 0
+end

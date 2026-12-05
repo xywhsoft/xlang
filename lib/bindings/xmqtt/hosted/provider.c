@@ -46,6 +46,13 @@ int xl6XmqttNativeBindV1(const XL6XmqttNativeContract* contract, XL6XmqttNativeR
         contract->reconnectInfoSize != expected.reconnectInfoSize ||
         contract->reconnectGenerationOffset != expected.reconnectGenerationOffset ||
         contract->clientLeaseSize != expected.clientLeaseSize || contract->clientLeaseOwnerOffset != expected.clientLeaseOwnerOffset ||
+        contract->subscriptionsConfigSize != expected.subscriptionsConfigSize ||
+        contract->subscriptionsNotifyOffset != expected.subscriptionsNotifyOffset ||
+        contract->subscriptionsPlanSize != expected.subscriptionsPlanSize ||
+        contract->subscriptionsPlanCountOffset != expected.subscriptionsPlanCountOffset ||
+        contract->subscriptionsInfoSize != expected.subscriptionsInfoSize ||
+        contract->subscriptionsSettledOffset != expected.subscriptionsSettledOffset ||
+        contract->intentInfoSize != expected.intentInfoSize || contract->intentStatusOffset != expected.intentStatusOffset ||
         !contract->headerSha256 || strcmp(contract->headerSha256, expected.headerSha256)) return XL6_XMQTT_HOST_CONTRACT;
 
     if (__atomic_exchange_n(&binding, 1, __ATOMIC_ACQUIRE)) return XL6_XMQTT_HOST_BUSY;

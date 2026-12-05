@@ -9,7 +9,7 @@ struct XL6XmqttReconnect {
     XL6_ExecutionResourceV1* resolver;
     XL6XmqttReconnectFactory factory;
     void* factoryData;
-    XL6XmqttClientCallbackOwner factoryOwner, eventOwner, clientOwner;
+    XL6XmqttClientCallbackOwner factoryOwner, eventOwner, clientOwner, subscriptionOwner;
 };
 
 struct XL6XmqttClientLease {
@@ -68,6 +68,7 @@ static bool clearReconnect(XL6XmqttReconnect* controller)
         controller->resolver = NULL;
     }
     xl6XmqttDropCallback(&controller->clientOwner);
+    xl6XmqttDropCallback(&controller->subscriptionOwner);
     xl6XmqttDropCallback(&controller->eventOwner);
     xl6XmqttDropCallback(&controller->factoryOwner);
     controller->factory = NULL;
@@ -97,7 +98,7 @@ static bool noLeases(const XL6XmqttReconnect* controller)
     return !info.Leases || xl6XmqttReconnectError("release all Client leases before destroying Reconnect");
 }
 
-static bool requestReconnectClose(const void* raw)
+static bool requestReconnectClose(void* raw)
 {
     return xl6XmqttCallScopeAllowsClose(raw) && noLeases(raw);
 }
@@ -122,7 +123,7 @@ static bool traceReconnect(const void* raw, XL6_ModuleOwnershipVisit visit, void
     const XL6XmqttReconnect* controller = raw;
     return !controller->native && !controller->engineHandle && !controller->pool && !controller->resolver &&
         !controller->eventOwner.reference.Data && !controller->clientOwner.reference.Data &&
-        !controller->factoryOwner.reference.Data;
+        !controller->factoryOwner.reference.Data && !controller->subscriptionOwner.reference.Data;
 }
 
 const XL6_ForeignViewDescriptorV1 xl6XmqttReconnectPolicy = {
@@ -136,12 +137,13 @@ const XL6_ForeignViewDescriptorV1 xl6XmqttReconnectPolicy = {
         XL6_FOREIGN_VIEW_CONTINUABLE_FINALIZE
 };
 
-bool xl6XmqttReconnectStart(XL6XmqttReconnect* controller, xvalue* engine, XL6XmqttJournalPool* pool,
+static bool startReconnect(XL6XmqttReconnect* controller, xvalue* engine, XL6XmqttJournalPool* pool,
     uint64 affinity, const XL6XmqttReconnectConfig* config, XL6XmqttPacket* packet,
     XL6XmqttReconnectFactory factory, void* factoryData, const XL6XmqttClientCallbackOwner* factoryOwner,
     XL6XmqttProperties* properties, XL6XmqttProperties* will,
     xmqttreconnectnotify notify, void* notifyData, const XL6XmqttClientCallbackOwner* notifyOwner,
-    xmqttclientnotify receive, void* receiveData, const XL6XmqttClientCallbackOwner* receiveOwner)
+    xmqttclientnotify receive, void* receiveData, const XL6XmqttClientCallbackOwner* receiveOwner,
+    const XL6XmqttSubscriptionStart* subscriptions)
 {
     if (controller->native || controller->pool || !pool->native || !factory)
         return xl6XmqttReconnectError("Reconnect.start requires an empty controller and a running cleanup pool");
@@ -155,7 +157,9 @@ bool xl6XmqttReconnectStart(XL6XmqttReconnect* controller, xvalue* engine, XL6Xm
         controller->engineHandle = xrtValueRetain(xrtValueObjectGet(engine, key));
         if (controller->engineHandle && xl6XmqttHoldCallback(&controller->factoryOwner, factoryOwner) &&
             (!notify || xl6XmqttHoldCallback(&controller->eventOwner, notifyOwner)) &&
-            (!receive || xl6XmqttHoldCallback(&controller->clientOwner, receiveOwner))) {
+            (!receive || xl6XmqttHoldCallback(&controller->clientOwner, receiveOwner)) &&
+            (!subscriptions || !subscriptions->notify ||
+                xl6XmqttHoldCallback(&controller->subscriptionOwner, subscriptions->owner))) {
             xmqttreconnectconfig native = {
                 .Size = config->Size, .MaxControlBytes = config->MaxControlBytes, .MaxLeases = config->MaxLeases,
                 .MaxSessionOutgoing = config->MaxSessionOutgoing, .MaxSessionIncoming = config->MaxSessionIncoming,
@@ -181,8 +185,9 @@ bool xl6XmqttReconnectStart(XL6XmqttReconnect* controller, xvalue* engine, XL6Xm
                     controller->pool = pool;
                     controller->factory = factory;
                     controller->factoryData = factoryData;
-                    created = xmqttReconnectCreate(scope.engine, pool->native, affinity, &native, request,
-                        &controller->native);
+                    created = subscriptions ? xl6XmqttCreateSubscribed(scope.engine, pool->native, affinity, &native,
+                        request, subscriptions, properties, will, &controller->native) :
+                        xmqttReconnectCreate(scope.engine, pool->native, affinity, &native, request, &controller->native);
                 }
                 xl6XmqttEndPropertyLoans(&propertyLoans);
                 xl6XmqttPacketEndDescriptor(packet);
@@ -201,6 +206,31 @@ bool xl6XmqttReconnectStart(XL6XmqttReconnect* controller, xvalue* engine, XL6Xm
     return created && ended;
 }
 
+bool xl6XmqttReconnectStart(XL6XmqttReconnect* controller, xvalue* engine, XL6XmqttJournalPool* pool,
+    uint64 affinity, const XL6XmqttReconnectConfig* config, XL6XmqttPacket* packet,
+    XL6XmqttReconnectFactory factory, void* factoryData, const XL6XmqttClientCallbackOwner* factoryOwner,
+    XL6XmqttProperties* properties, XL6XmqttProperties* will,
+    xmqttreconnectnotify notify, void* notifyData, const XL6XmqttClientCallbackOwner* notifyOwner,
+    xmqttclientnotify receive, void* receiveData, const XL6XmqttClientCallbackOwner* receiveOwner)
+{
+    return startReconnect(controller, engine, pool, affinity, config, packet, factory, factoryData, factoryOwner,
+        properties, will, notify, notifyData, notifyOwner, receive, receiveData, receiveOwner, NULL);
+}
+
+bool xl6XmqttReconnectStartSubscribed(XL6XmqttReconnect* controller, xvalue* engine, XL6XmqttJournalPool* pool,
+    uint64 affinity, const XL6XmqttReconnectConfig* config, XL6XmqttPacket* packet,
+    const XL6XmqttSubscriptionsConfig* subscriptions, const XL6XmqttInitialSubscription* initial, size_t count,
+    XL6XmqttReconnectFactory factory, void* factoryData, const XL6XmqttClientCallbackOwner* factoryOwner,
+    xmqttsubscriptionsnotify onResult, void* resultData, const XL6XmqttClientCallbackOwner* resultOwner,
+    XL6XmqttProperties* properties, XL6XmqttProperties* will,
+    xmqttreconnectnotify notify, void* notifyData, const XL6XmqttClientCallbackOwner* notifyOwner,
+    xmqttclientnotify receive, void* receiveData, const XL6XmqttClientCallbackOwner* receiveOwner)
+{
+    const XL6XmqttSubscriptionStart start = {subscriptions, initial, count, onResult, resultData, resultOwner};
+    return startReconnect(controller, engine, pool, affinity, config, packet, factory, factoryData, factoryOwner,
+        properties, will, notify, notifyData, notifyOwner, receive, receiveData, receiveOwner, &start);
+}
+
 static bool hasController(const XL6XmqttReconnect* controller)
 {
     return controller->native || xl6XmqttReconnectError("Reconnect is not started");
@@ -215,6 +245,27 @@ int xl6XmqttReconnectEventInfo(xmqttreconnect* controller, xmqttreconnectinfo* i
 {
     return xmqttReconnectInfo(controller, info);
 }
+
+int xl6XmqttReconnectSubscriptionsInfo(XL6XmqttReconnect* controller, xmqttsubscriptionsinfo* info)
+{
+    return hasController(controller) && xmqttReconnectSubscriptionsInfo(controller->native, info);
+}
+
+int xl6XmqttReconnectSubscriptionInfo(XL6XmqttReconnect* controller, xstrview filter, xmqttsubscriptionintentinfo* info)
+{
+    return hasController(controller) ? xl6XmqttReconnectEventSubscriptionInfo(controller->native, filter, info) : -1;
+}
+
+#define XMQTT_RECONNECT_INTENT(Name) \
+int xl6XmqttReconnect##Name(XL6XmqttReconnect* controller, XL6XmqttPacket* packet, \
+    XL6XmqttProperties* properties, uint64* revision) \
+{ \
+    return hasController(controller) ? xl6XmqttReconnectEvent##Name(controller->native, packet, properties, revision) : \
+        XMQTT_ADMISSION_ERROR; \
+}
+XMQTT_RECONNECT_INTENT(SubscribeIntent)
+XMQTT_RECONNECT_INTENT(UnsubscribeIntent)
+#undef XMQTT_RECONNECT_INTENT
 
 bool xl6XmqttReconnectStop(XL6XmqttReconnect* controller)
 {
