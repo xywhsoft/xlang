@@ -1,0 +1,56 @@
+import rabbitmq
+
+func find(rabbitmq.Field table, string name) as rabbitmq.Field
+    for index in range(table.count())
+        if table.key(index) == name then return table.element(index) end
+    end
+    throw RuntimeError ("RabbitMQ connection property missing " + name)
+end
+
+func main(...) as int
+    int port = int(env.get("XLANG_RABBIT_PORT") ?? "5672")
+    string user = env.get("XLANG_RABBIT_USER") ?? "guest"
+    string password = env.get("XLANG_RABBIT_PASSWORD") ?? "guest"
+    auto options = rabbitmq.ConnectionOptions()
+    options.channelMax = uint16(2)
+    options.frameMax = 4096
+    options.heartbeat = uint16(3)
+    auto custom = rabbitmq.Field.table(["sample"], [rabbitmq.Field.boolean(true)])
+    options.clientProperties = rabbitmq.Field.table(["connection_name", "capabilities"],
+        [rabbitmq.Field.utf8("xlang configured connection"), custom])
+    auto owner = rabbitmq.connectWithOptions("127.0.0.1", port, user, password, options)
+    auto channel = owner.openChannel(2)
+    auto queue = channel.declareQueue("", false, false, true, true)
+    auto consumer = channel.consume(queue.name)
+    owner.deleteQueue(queue.name)
+    assert consumer.poll(2000) == null and consumer.state() == rabbitmq.CONSUMER_BROKER_CANCELLED
+    consumer.close()
+    auto info = owner.info()
+    auto client = info.clientProperties
+    auto server = info.serverProperties
+    if client == null or server == null then throw RuntimeError "RabbitMQ connection properties absent" end
+    assert info.channelMax == 2 and owner.channelMax() == 2 and info.frameMax == 4096 and info.heartbeat == 3
+    assert find(client, "connection_name").asText() == "xlang configured connection"
+    auto cap = find(client, "capabilities")
+    assert find(cap, "sample").asBoolean() and find(cap, "consumer_cancel_notify").asBoolean()
+    assert custom.count() == 1, "client property merge retains the caller's table"
+    channel.close()
+    owner.close()
+    assert find(server, "product").asText() == "RabbitMQ" and string.byteLen(find(server, "version").asText()) > 0
+    assert find(cap, "consumer_cancel_notify").asBoolean()
+
+    options.clientProperties = null
+    options.handshakeTimeoutMs = 40
+    int stalled = int(env.get("XLANG_RABBIT_HANDSHAKE_PORT") ?? "0")
+    if stalled > 0 then
+        bool timedOut = false
+        try
+            rabbitmq.connectWithOptions("127.0.0.1", stalled, user, password, options)
+        catch RuntimeError error
+            timedOut = string.indexOf(error.message, "timed out") >= 0
+        end
+        assert timedOut, "silent listener reaches the AMQP handshake deadline"
+    end
+    println("RabbitMQ connection options and properties ok")
+    return 0
+end

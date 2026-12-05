@@ -41,6 +41,8 @@ def main():
     parser.add_argument('--resource', type=Path, action='append', default=[])
     parser.add_argument('--system-library', action='append', default=[])
     parser.add_argument('--cxx', action='store_true')
+    parser.add_argument('--rabbitmq-tls', action='store_true',
+                        help='Build RabbitMQ TLS support against a TLS-enabled rabbitmq-c and matching OpenSSL')
     parser.add_argument('--dependency', type=Path, action='append', default=[])
     parser.add_argument('--plugin', type=Path, action='append', default=[],
                         help='Runtime-loadable MariaDB Connector/C authentication plugin')
@@ -50,6 +52,8 @@ def main():
     args = parser.parse_args()
     if args.plugin and args.name != 'mysql':
         parser.error('--plugin applies to mysql')
+    if args.rabbitmq_tls and args.name != 'rabbitmq':
+        parser.error('--rabbitmq-tls applies to rabbitmq')
     if not args.library and not args.source and not args.system_library and args.name != 'sciter':
         parser.error('Supply a native library, generated source, or platform library')
     if not all(re.fullmatch(r'[a-zA-Z0-9_+.-]+', name) for name in args.system_library):
@@ -70,6 +74,8 @@ def main():
     native_sources = [path.resolve() for path in args.source]
     if args.name == 'rabbitmq':
         native_sources.append(source / 'native/rabbitmq_fields.c')
+        if args.rabbitmq_tls:
+            native_sources.append(source / 'native/rabbitmq_tls.c')
     if args.name in ('freetype', 'libusb', 'rabbitmq', 'sciter'):
         runtime_include = (args.runtime_include or ROOT / 'release' / platform_name / 'include').resolve()
         if not (runtime_include / '__xl_runtime/xrt_decl.h').is_file():
@@ -119,6 +125,10 @@ def main():
     if windows and args.cxx:
         platform_options.append('-static-libstdc++')
     system_libraries = [f'-l{name}' for name in args.system_library]
+    if args.rabbitmq_tls:
+        platform_options.append('-DXL_RABBITMQ_TLS')
+        if not windows:
+            system_libraries.extend(('-l:libssl.so.3', '-l:libcrypto.so.3'))
     subprocess.run([*compiler, '-O2', '-Wall', '-Wextra', '-Werror', '-shared', *platform_options,
                     *include_options, str(binding), *map(str, native_sources),
                     *libraries, *system_libraries,
@@ -144,7 +154,7 @@ def main():
 
     hashes = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(native.iterdir())}
     spec = f'native/{bridge}'
-    default_versions = {'freetype': '2.17.0', 'libusb': '2.16.0', 'rabbitmq': '2.7.0',
+    default_versions = {'freetype': '2.17.0', 'libusb': '2.16.0', 'rabbitmq': '2.8.0',
                         'sciter': '2.14.0', 'webview': '2.2.0'}
     package_version = args.package_version or default_versions.get(args.name, '2.0.0')
     manifest = {
@@ -192,7 +202,7 @@ def main():
         manifest['coverage']['tests'].append('test/status.xl')
     if args.name == 'rabbitmq':
         manifest['artifact']['xlSources'].extend(('src/fields.xl', 'src/properties.xl', 'src/consumer.xl',
-                                                'src/returns.xl'))
+                                                'src/returns.xl', 'src/connection.xl'))
         manifest['coverage']['tests'].extend(('examples/routing.xl', 'test/topology.xl',
                                               'examples/channels.xl', 'test/channels.xl',
                                               'examples/publisher.xl', 'test/publisher.xl',
@@ -200,7 +210,10 @@ def main():
                                               'test/fields.xl', 'test/arguments.xl',
                                               'examples/properties.xl', 'test/properties.xl',
                                               'examples/consume.xl', 'test/consumers.xl',
-                                              'examples/returns.xl', 'test/returns.xl', 'test/recover.xl'))
+                                              'examples/returns.xl', 'test/returns.xl', 'test/recover.xl',
+                                              'test/connect_options.xl'))
+        if args.rabbitmq_tls:
+            manifest['coverage']['tests'].extend(('examples/tls.xl', 'test/tls.xl'))
     if args.name == 'sciter':
         manifest['artifact']['xlSources'].extend(('src/dom.xl', 'src/events.xl'))
         manifest['coverage']['tests'].extend(('examples/values.xl', 'test/values.xl',

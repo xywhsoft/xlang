@@ -276,6 +276,13 @@ export class Field
         return Field.copyMessageHeaders(message.nativeItem)
     end
 
+    static func _connectionInfoProperties(_ConnectionInfo info, bool server) as Field?
+        auto status, field = _connectionProperties(info.nativeConnection, c_int(server))
+        if status != 0 then throw RuntimeError _fieldError(status) end
+        if field == null then return null end
+        return Field.adopt(field)
+    end
+
     func tableHandle() as point
         self.requireKind(AMQP_FIELD_KIND_TABLE)
         return self.handle

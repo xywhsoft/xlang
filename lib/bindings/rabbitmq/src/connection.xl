@@ -1,0 +1,129 @@
+export const c_int SASL_UNDEFINED = -1
+export const c_int SASL_PLAIN = 0
+export const c_int SASL_EXTERNAL = 1
+export const c_int TLS_1_0 = 1
+export const c_int TLS_1_1 = 2
+export const c_int TLS_1_2 = 3
+export const c_int TLS_1_3 = 4
+export const c_int TLS_LATEST = 65535
+
+extern "xl_rabbit_tls_supported" @header("rabbitmq_connection_abi.h") @no_raise func _tlsSupported() as c_int
+extern "xl_rabbit_open_configured" @header("rabbitmq_connection_abi.h") @no_raise @c_pack(5,"xl_rabbit_connection_options",5,6) @c_pack_field(5,"socket_timeout_ms",5,"value") @c_pack_field(5,"handshake_timeout_ms",6,"value") @c_pack_field(5,"rpc_timeout_ms",7,"value") @c_pack_field(5,"channel_max",8,"value") @c_pack_field(5,"frame_max",9,"value") @c_pack_field(5,"heartbeat",10,"value") @c_pack(9,"xl_rabbit_tls_options",14,10) @c_pack_field(9,"enabled",14,"value") @c_pack_field(9,"verify_peer",15,"value") @c_pack_field(9,"verify_hostname",16,"value") @c_pack_field(9,"default_verify_paths",17,"value") @c_pack_field(9,"minimum_version",18,"value") @c_pack_field(9,"maximum_version",19,"value") @c_pack_field(9,"ca_file",20,"c_string") @c_pack_field(9,"certificate_file",21,"c_string") @c_pack_field(9,"key_file",22,"c_string") @c_pack_field(9,"key_password",23,"c_string") @c_span(24,"const char*","size_t") func _openConfigured(string host, c_int port, string user, string password, string vhost, c_int socketTimeout, c_int handshakeTimeout, c_int rpcTimeout, c_int channelMax, c_int frameMax, c_int heartbeat, c_int mechanism, string identity, point properties, c_int useTls, c_int verifyPeer, c_int verifyHostname, c_int defaultVerifyPaths, c_int minimumVersion, c_int maximumVersion, string? caFile, string? certificateFile, string? keyFile, string? keyPassword, bytes keyPem) as point
+extern "xl_rabbit_connection_limits" @header("rabbitmq_connection_abi.h") @no_raise @c_outputs(1,2,3) func _connectionLimits(point channel) as (c_int,c_int,c_int)
+extern "xl_rabbit_connection_properties" @header("rabbitmq_connection_abi.h") @no_raise @c_outputs(-1,2) func _connectionProperties(point channel, c_int server) as (c_int,point)
+
+export class TlsOptions
+    bool verifyPeer = true
+    bool verifyHostname = true
+    bool defaultVerifyPaths = true
+    c_int minimumVersion = TLS_1_2
+    c_int maximumVersion = TLS_LATEST
+    string? caFile
+    string? certificateFile
+    string? keyFile
+    bytes keyPem
+    string? keyPassword
+end
+
+export class ConnectionOptions
+    int socketTimeoutMs = 5000
+    int handshakeTimeoutMs = 5000
+    int rpcTimeoutMs = 5000
+    uint16 channelMax
+    int frameMax = 131072
+    uint16 heartbeat
+    c_int mechanism = SASL_PLAIN
+    string? authorizationIdentity
+    Field? clientProperties
+    TlsOptions? tls
+end
+
+export class ConnectionInfo
+    int channelMax
+    int frameMax
+    int heartbeat
+    Field? clientProperties
+    Field? serverProperties
+end
+
+class _ConnectionInfo extends ConnectionInfo
+    point nativeConnection
+end
+
+export func tlsSupported() as bool
+    return _tlsSupported() != 0
+end
+
+func _requiredPath(string? path)
+    if path != null then
+        _text(path)
+        if path == "" then throw ValueError "RabbitMQ TLS path cannot be empty" end
+    end
+end
+
+func _checkTimeout(int milliseconds)
+    if milliseconds < -1 or milliseconds > 2147483647 then throw ValueError "Invalid RabbitMQ connection timeout" end
+end
+
+func _openWithOptions(string host, int port, string user, string password, string vhost,
+    ConnectionOptions options) as point
+    _text(host)
+    _text(user)
+    _text(password)
+    _text(vhost)
+    if host == "" or port < 1 or port > 65535 then throw ValueError "Invalid RabbitMQ host or port" end
+    _checkTimeout(options.socketTimeoutMs)
+    _checkTimeout(options.handshakeTimeoutMs)
+    _checkTimeout(options.rpcTimeoutMs)
+    if options.frameMax < 0 or options.frameMax > 2147483647 or (options.frameMax != 0 and options.frameMax < 4096) then
+        throw ValueError "Invalid RabbitMQ frame maximum"
+    end
+    auto identity = options.authorizationIdentity
+    if identity != null then _text(identity) end
+    auto tls = options.tls
+    bytes keyData = b""
+    if options.mechanism == SASL_EXTERNAL then
+        if tls == null then throw ValueError "RabbitMQ EXTERNAL authentication requires TLS" end
+    elseif options.mechanism != SASL_PLAIN or identity != null then
+        throw ValueError "Invalid RabbitMQ SASL mechanism or authorization identity"
+    end
+    if tls != null then
+        _requiredPath(tls.caFile)
+        _requiredPath(tls.certificateFile)
+        _requiredPath(tls.keyFile)
+        auto keyPassword = tls.keyPassword
+        if keyPassword != null then _text(keyPassword) end
+        keyData = tls.keyPem
+        bool hasFile = tls.keyFile != null
+        bool hasBuffer = keyData.length != 0
+        if (tls.certificateFile != null) != (hasFile or hasBuffer) or (hasFile and hasBuffer) then
+            throw ValueError "RabbitMQ TLS requires a certificate file and exactly one key source"
+        end
+        if keyPassword != null and !hasFile and !hasBuffer then
+            throw ValueError "RabbitMQ TLS key password requires a client key"
+        end
+    end
+    return _openConfigured(host, c_int(port), user, password, vhost, c_int(options.socketTimeoutMs),
+        c_int(options.handshakeTimeoutMs), c_int(options.rpcTimeoutMs), c_int(options.channelMax),
+        c_int(options.frameMax), c_int(options.heartbeat), options.mechanism, identity ?? "",
+        _tableHandle(options.clientProperties), c_int(tls != null), c_int(tls?.verifyPeer ?? true),
+        c_int(tls?.verifyHostname ?? true), c_int(tls?.defaultVerifyPaths ?? true), tls?.minimumVersion ?? TLS_1_2,
+        tls?.maximumVersion ?? TLS_LATEST, tls?.caFile, tls?.certificateFile, tls?.keyFile, tls?.keyPassword,
+        keyData)
+end
+
+func _inspectConnection(point channel) as ConnectionInfo
+    auto channels, frame, heartbeat = _connectionLimits(channel)
+    auto info = _ConnectionInfo()
+    info.channelMax = int(channels)
+    info.frameMax = int(frame)
+    info.heartbeat = int(heartbeat)
+    info.nativeConnection = channel
+    try
+        info.clientProperties = Field._connectionInfoProperties(info, false)
+        info.serverProperties = Field._connectionInfoProperties(info, true)
+        return info
+    finally
+        info.nativeConnection = null
+    end
+end

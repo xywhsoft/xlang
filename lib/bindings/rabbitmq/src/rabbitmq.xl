@@ -102,7 +102,16 @@ export class Channel
         if host == "" or port < 1 or port > 65535 or timeoutMs < 1 or timeoutMs > 2147483647 then
             throw ValueError "Invalid RabbitMQ host, port or timeout"
         end
-        point conn = _open(host, c_int(port), user, password, vhost, c_int(timeoutMs))
+        self.adoptPrimary(_open(host, c_int(port), user, password, vhost, c_int(timeoutMs)))
+    end
+
+    protected func connectConfiguredPrimary(string host, int port, string user, string password, string vhost,
+        ConnectionOptions options)
+        self.primary = true
+        self.adoptPrimary(_openWithOptions(host, port, user, password, vhost, options))
+    end
+
+    private func adoptPrimary(point conn)
         if _ready(conn) == 0 then
             try
                 throw RuntimeError _error(conn)
@@ -147,6 +156,10 @@ export class Channel
 
     protected func maxChannelNumber() as int
         return int(_channelMax(self.present()))
+    end
+
+    protected func inspectPrimary() as ConnectionInfo
+        return _inspectConnection(self.checked())
     end
 
     protected func addChannel(Connection owner, int number) as Channel
@@ -461,9 +474,14 @@ export class Channel
 end
 
 export class Connection extends Channel
-    create(string host, int port, string user, string password, string vhost = "/", int timeoutMs = 5000)
+    create(string host, int port, string user, string password, string vhost = "/", int timeoutMs = 5000,
+        ConnectionOptions? options = null)
         base()
-        self.connectPrimary(host, port, user, password, vhost, timeoutMs)
+        if options == null then
+            self.connectPrimary(host, port, user, password, vhost, timeoutMs)
+        else
+            self.connectConfiguredPrimary(host, port, user, password, vhost, options)
+        end
     end
 
     func openChannel(int number = 0) as Channel
@@ -473,6 +491,15 @@ export class Connection extends Channel
     func channelMax() as int
         return self.maxChannelNumber()
     end
+
+    func info() as ConnectionInfo
+        return self.inspectPrimary()
+    end
+end
+
+export func connectWithOptions(string host, int port, string user, string password, ConnectionOptions options,
+    string vhost = "/") as Connection
+    return Connection(host, port, user, password, vhost, 5000, options)
 end
 
 export func connect(string host, int port, string user, string password, string vhost = "/", int timeoutMs = 5000) as Connection

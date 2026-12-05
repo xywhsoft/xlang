@@ -9,14 +9,20 @@
 #include <rabbitmq-c/amqp.h>
 #include <rabbitmq-c/framing.h>
 #include <rabbitmq-c/tcp_socket.h>
+#include <limits.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include "../include/rabbitmq_binding_abi.h"
+#include "../include/rabbitmq_connection_abi.h"
 #include "../include/rabbitmq_properties_abi.h"
 #include "rabbitmq_fields.h"
+#ifdef XL_RABBITMQ_TLS
+#include <rabbitmq-c/ssl_socket.h>
+#include "rabbitmq_tls.h"
+#endif
 
 #if defined(_WIN32) && defined(XL_SERVICE_BUILD_DLL)
 #define API __declspec(dllexport)
@@ -324,8 +330,142 @@ static int open_channel(RabbitChannel *channel)
     return 1;
 }
 
-API void *xl_rabbit_open(const char *host, int port, const char *user, const char *password,
-                         const char *vhost, int timeout_ms)
+static amqp_table_entry_t *find_property(const amqp_table_t *table, amqp_bytes_t name)
+{
+    for (int i = 0; i < table->num_entries; ++i) {
+        amqp_table_entry_t *entry = &table->entries[i];
+        if (entry->key.len == name.len && !memcmp(entry->key.bytes, name.bytes, name.len)) return entry;
+    }
+    return NULL;
+}
+
+static int append_property(amqp_pool_t *pool, const amqp_table_t *input,
+                           amqp_table_entry_t value, amqp_table_t *output)
+{
+    if (input->num_entries == INT_MAX) return AMQP_STATUS_INVALID_PARAMETER;
+    size_t count = (size_t)input->num_entries;
+    amqp_table_entry_t *entries = amqp_pool_alloc(pool, (count + 1) * sizeof(*entries));
+    if (!entries) return AMQP_STATUS_NO_MEMORY;
+    if (count) memcpy(entries, input->entries, count * sizeof(*entries));
+    entries[count] = value;
+    *output = (amqp_table_t){input->num_entries + 1, entries};
+    return AMQP_STATUS_OK;
+}
+
+static int prepare_client_properties(void *field, amqp_pool_t *pool, amqp_table_t *out,
+                                     amqp_table_entry_t *capabilities_entry, amqp_table_entry_t *cancellation)
+{
+    amqp_table_t requested;
+    if (!xl_rabbit_field_table(field, &requested)) return AMQP_STATUS_INVALID_PARAMETER;
+    if (!requested.num_entries) {
+        *out = (amqp_table_t){1, capabilities_entry};
+        return AMQP_STATUS_OK;
+    }
+    amqp_table_entry_t *capabilities = find_property(&requested, capabilities_entry->key);
+    if (!capabilities) return append_property(pool, &requested, *capabilities_entry, out);
+    if (capabilities->value.kind != AMQP_FIELD_KIND_TABLE) return AMQP_STATUS_INVALID_PARAMETER;
+    amqp_table_t existing = capabilities->value.value.table;
+    amqp_table_entry_t *cancel = find_property(&existing, cancellation->key);
+    if (cancel) {
+        if (cancel->value.kind != AMQP_FIELD_KIND_BOOLEAN) return AMQP_STATUS_INVALID_PARAMETER;
+        *out = requested;
+        return AMQP_STATUS_OK;
+    }
+
+    amqp_table_t merged;
+    int status = append_property(pool, &existing, *cancellation, &merged);
+    if (status != AMQP_STATUS_OK) return status;
+    size_t length = (size_t)requested.num_entries * sizeof(*requested.entries);
+    amqp_table_entry_t *entries = amqp_pool_alloc(pool, length);
+    if (!entries) return AMQP_STATUS_NO_MEMORY;
+    memcpy(entries, requested.entries, length);
+    entries[capabilities - requested.entries].value.value.table = merged;
+    *out = (amqp_table_t){requested.num_entries, entries};
+    return AMQP_STATUS_OK;
+}
+
+static amqp_rpc_reply_t login(RabbitConnection *client, const char *vhost, const char *user, const char *password,
+                              const xl_rabbit_connection_options *options, int mechanism, const char *identity,
+                              void *client_properties)
+{
+    amqp_table_entry_t cancellation = {
+        .key = amqp_cstring_bytes("consumer_cancel_notify"),
+        .value = {.kind = AMQP_FIELD_KIND_BOOLEAN, .value.boolean = 1},
+    };
+    amqp_table_entry_t capabilities = {
+        .key = amqp_cstring_bytes("capabilities"),
+        .value = {.kind = AMQP_FIELD_KIND_TABLE, .value.table = {1, &cancellation}},
+    };
+    amqp_pool_t pool;
+    init_amqp_pool(&pool, 4096);
+    amqp_table_t properties;
+    int status = prepare_client_properties(client_properties, &pool, &properties, &capabilities, &cancellation);
+    amqp_rpc_reply_t reply = {.reply_type = AMQP_RESPONSE_LIBRARY_EXCEPTION, .library_error = status};
+    if (status == AMQP_STATUS_OK) {
+        if (mechanism == AMQP_SASL_METHOD_EXTERNAL) {
+            reply = amqp_login_with_properties(client->connection, vhost, options->channel_max, options->frame_max,
+                                               options->heartbeat, &properties, AMQP_SASL_METHOD_EXTERNAL, identity);
+        } else {
+            reply = amqp_login_with_properties(client->connection, vhost, options->channel_max, options->frame_max,
+                                               options->heartbeat, &properties, AMQP_SASL_METHOD_PLAIN, user, password);
+        }
+    }
+    empty_amqp_pool(&pool);
+    return reply;
+}
+
+static int connection_setup_error(RabbitConnection *client, const char *operation, int status)
+{
+    snprintf(client->error, sizeof(client->error), "RabbitMQ %s: %s", operation, amqp_error_string2(status));
+    disconnect(client);
+    return 0;
+}
+
+API int xl_rabbit_tls_supported(void)
+{
+#ifdef XL_RABBITMQ_TLS
+    return 1;
+#else
+    return 0;
+#endif
+}
+
+static amqp_socket_t *make_socket(RabbitConnection *client, const xl_rabbit_tls_options *tls,
+                                 const char *key, size_t key_length)
+{
+    amqp_socket_t *socket = NULL;
+    if (!tls || !tls->enabled) {
+        socket = amqp_tcp_socket_new(client->connection);
+        if (!socket) transport_error(client, AMQP_STATUS_NO_MEMORY);
+        return socket;
+    }
+#ifdef XL_RABBITMQ_TLS
+    socket = amqp_ssl_socket_new(client->connection);
+    if (!socket) {
+        connection_setup_error(client, "TLS socket", AMQP_STATUS_SSL_ERROR);
+        return NULL;
+    }
+    const char *operation;
+    int status = xl_rabbit_configure_tls(socket, tls, key, key_length, &operation);
+    if (status == AMQP_STATUS_OK) return socket;
+    connection_setup_error(client, operation, status);
+#else
+    (void)key;
+    (void)key_length;
+    connection_setup_error(client, "TLS socket", AMQP_STATUS_SSL_UNIMPLEMENTED);
+#endif
+    return NULL;
+}
+
+static struct timeval timeout_value(int milliseconds)
+{
+    return (struct timeval){milliseconds / 1000, (milliseconds % 1000) * 1000};
+}
+
+static void *open_connection(const char *host, int port, const char *user, const char *password,
+                             const char *vhost, const xl_rabbit_connection_options *options, int mechanism,
+                             const char *identity, void *client_properties, const xl_rabbit_tls_options *tls,
+                             const char *key, size_t key_length, int configure_handshake)
 {
     RabbitConnection *client = calloc(1, sizeof(*client));
     if (!client) return NULL;
@@ -338,39 +478,76 @@ API void *xl_rabbit_open(const char *host, int port, const char *user, const cha
         transport_error(client, AMQP_STATUS_NO_MEMORY);
         return primary;
     }
-    amqp_socket_t *socket = amqp_tcp_socket_new(client->connection);
-    if (!socket) {
-        transport_error(client, AMQP_STATUS_NO_MEMORY);
+    if (mechanism != AMQP_SASL_METHOD_PLAIN &&
+        (mechanism != AMQP_SASL_METHOD_EXTERNAL || !tls || !tls->enabled)) {
+        connection_setup_error(client, "SASL mechanism", AMQP_STATUS_INVALID_PARAMETER);
         return primary;
     }
-    struct timeval timeout = { timeout_ms / 1000, (timeout_ms % 1000) * 1000 };
-    int rc = amqp_socket_open_noblock(socket, host, port, &timeout);
-    if (rc) {
+    amqp_socket_t *socket = make_socket(client, tls, key, key_length);
+    if (!socket) return primary;
+    struct timeval timeout = timeout_value(options->socket_timeout_ms);
+    int rc = amqp_socket_open_noblock(socket, host, port, options->socket_timeout_ms < 0 ? NULL : &timeout);
+    if (rc != AMQP_STATUS_OK) {
+        if (tls && tls->enabled) connection_setup_error(client, "TLS socket handshake", rc);
+        else transport_error(client, rc);
+        return primary;
+    }
+    timeout = timeout_value(options->rpc_timeout_ms);
+    rc = amqp_set_rpc_timeout(client->connection, options->rpc_timeout_ms < 0 ? NULL : &timeout);
+    if (rc != AMQP_STATUS_OK) {
         transport_error(client, rc);
         return primary;
     }
-    rc = amqp_set_rpc_timeout(client->connection, &timeout);
-    if (rc) {
-        transport_error(client, rc);
-        return primary;
+    if (configure_handshake) {
+        timeout = timeout_value(options->handshake_timeout_ms);
+        rc = amqp_set_handshake_timeout(client->connection, options->handshake_timeout_ms < 0 ? NULL : &timeout);
+        if (rc != AMQP_STATUS_OK) {
+            connection_setup_error(client, "AMQP handshake timeout", rc);
+            return primary;
+        }
     }
-    amqp_table_entry_t cancellation = {
-        .key = amqp_cstring_bytes("consumer_cancel_notify"),
-        .value = {.kind = AMQP_FIELD_KIND_BOOLEAN, .value.boolean = 1},
-    };
-    amqp_table_entry_t capabilities = {
-        .key = amqp_cstring_bytes("capabilities"),
-        .value = {.kind = AMQP_FIELD_KIND_TABLE, .value.table = {1, &cancellation}},
-    };
-    amqp_table_t properties = {1, &capabilities};
-    if (!report(client, NULL, amqp_login_with_properties(client->connection, vhost, 0, 131072, 0,
-                                                        &properties, AMQP_SASL_METHOD_PLAIN, user, password))) {
+    if (!report(client, NULL, login(client, vhost, user, password, options, mechanism, identity, client_properties))) {
         return primary;
     }
     int maximum = amqp_get_channel_max(client->connection);
     client->maximum = maximum > 0 ? (unsigned int)maximum : UINT16_MAX;
     open_channel(primary);
     return primary;
+}
+
+API void *xl_rabbit_open(const char *host, int port, const char *user, const char *password,
+                         const char *vhost, int timeout_ms)
+{
+    xl_rabbit_connection_options options = {
+        .socket_timeout_ms = timeout_ms, .rpc_timeout_ms = timeout_ms, .frame_max = 131072,
+    };
+    return open_connection(host, port, user, password, vhost, &options, AMQP_SASL_METHOD_PLAIN,
+                           NULL, NULL, NULL, NULL, 0, 0);
+}
+
+API void *xl_rabbit_open_configured(const char *host, int port, const char *user, const char *password,
+                                   const char *vhost, const xl_rabbit_connection_options *options, int mechanism,
+                                   const char *identity, void *client_properties, const xl_rabbit_tls_options *tls,
+                                   const char *key, size_t key_length)
+{
+    if (!options) return NULL;
+    return open_connection(host, port, user, password, vhost, options, mechanism, identity,
+                           client_properties, tls, key, key_length, 1);
+}
+
+API void xl_rabbit_connection_limits(void *handle, int *channel_max, int *frame_max, int *heartbeat)
+{
+    amqp_connection_state_t connection = ((RabbitChannel *)handle)->client->connection;
+    *channel_max = amqp_get_channel_max(connection);
+    *frame_max = amqp_get_frame_max(connection);
+    *heartbeat = amqp_get_heartbeat(connection);
+}
+
+API int xl_rabbit_connection_properties(void *handle, int server, void **out)
+{
+    amqp_connection_state_t connection = ((RabbitChannel *)handle)->client->connection;
+    amqp_table_t *table = server ? amqp_get_server_properties(connection) : amqp_get_client_properties(connection);
+    return xl_rabbit_field_snapshot_table(table, out);
 }
 
 API void xl_rabbit_close(void *handle)

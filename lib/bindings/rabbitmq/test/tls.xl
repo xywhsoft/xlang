@@ -1,0 +1,81 @@
+import rabbitmq
+
+func configuration(string fixture) as rabbitmq.ConnectionOptions
+    auto tls = rabbitmq.TlsOptions()
+    tls.caFile = path.join(fixture, "ca.pem")
+    tls.certificateFile = path.join(fixture, "client.pem")
+    tls.keyFile = path.join(fixture, "client.key")
+    tls.keyPassword = env.get("XLANG_RABBIT_TLS_KEY_PASSWORD")
+    tls.defaultVerifyPaths = false
+    tls.minimumVersion = rabbitmq.TLS_1_2
+    tls.maximumVersion = rabbitmq.TLS_1_2
+    auto options = rabbitmq.ConnectionOptions()
+    options.tls = tls
+    options.mechanism = rabbitmq.SASL_EXTERNAL
+    return options
+end
+
+func expectFailure(string host, int port, rabbitmq.ConnectionOptions options, string reason)
+    bool rejected = false
+    try
+        auto unexpected = rabbitmq.connectWithOptions(host, port, "", "", options)
+        unexpected.close()
+    catch RuntimeError error
+        rejected = string.indexOf(error.message, reason) >= 0
+    end
+    assert rejected, reason
+end
+
+func main(...) as int
+    assert rabbitmq.tlsSupported()
+    string fixture = env.get("XLANG_RABBIT_TLS_FIXTURE") ?? "."
+    int port = int(env.get("XLANG_RABBIT_TLS_PORT") ?? "5671")
+    auto options = configuration(fixture)
+    auto tls = options.tls
+    if tls == null then throw RuntimeError "RabbitMQ TLS fixture options absent" end
+    auto external = rabbitmq.connectWithOptions("localhost", port, "", "", options)
+    assert external.isOpen()
+    external.close()
+
+    tls.keyFile = null
+    tls.keyPem = file.readBytes(path.join(fixture, "client.key"))
+    auto fromMemory = rabbitmq.connectWithOptions("localhost", port, "", "", options)
+    assert fromMemory.isOpen()
+    fromMemory.close()
+    auto password = tls.keyPassword
+    tls.keyPassword = null
+    expectFailure("localhost", port, options, "TLS client certificate or key")
+    tls.keyPem = file.readBytes(path.join(fixture, "client-clear.key"))
+    auto unencrypted = rabbitmq.connectWithOptions("localhost", port, "", "", options)
+    unencrypted.close()
+
+    tls.keyPem = b""
+    tls.keyFile = path.join(fixture, "client.key")
+    expectFailure("localhost", port, options, "TLS client certificate or key")
+    tls.keyPassword = "wrong test key password"
+    expectFailure("localhost", port, options, "TLS client certificate or key")
+    tls.keyPassword = password
+    tls.caFile = path.join(fixture, "absent.pem")
+    expectFailure("localhost", port, options, "TLS CA certificate")
+    tls.caFile = path.join(fixture, "other-ca.pem")
+    expectFailure("localhost", port, options, "TLS socket handshake")
+    tls.caFile = path.join(fixture, "ca.pem")
+    expectFailure("127.0.0.1", port, options, "hostname verification failed")
+    tls.minimumVersion = rabbitmq.TLS_1_3
+    tls.maximumVersion = rabbitmq.TLS_1_3
+    expectFailure("localhost", port, options, "TLS socket handshake")
+    tls.minimumVersion = rabbitmq.TLS_1_2
+    tls.maximumVersion = rabbitmq.TLS_1_2
+
+    options.mechanism = rabbitmq.SASL_PLAIN
+    auto plain = rabbitmq.connectWithOptions("localhost", port, env.get("XLANG_RABBIT_USER") ?? "guest",
+        env.get("XLANG_RABBIT_PASSWORD") ?? "guest", options)
+    assert plain.isOpen()
+    plain.close()
+    tls.keyFile = null
+    tls.certificateFile = null
+    tls.keyPassword = null
+    expectFailure("localhost", port, options, "TLS socket handshake")
+    println("RabbitMQ mutual TLS and certificate failures ok")
+    return 0
+end

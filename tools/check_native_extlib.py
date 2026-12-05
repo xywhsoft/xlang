@@ -1,12 +1,14 @@
 """Check, run and deploy a native xlang package with its documented fixtures."""
 
 import argparse
+from contextlib import ExitStack
 import hashlib
 import json
 import os
 from pathlib import Path
 import platform
 import shutil
+import socket
 import subprocess
 import tempfile
 import uuid
@@ -122,6 +124,16 @@ def main():
     engine = [cli, *(cli.with_name(name) for name in runtime)]
     cases = CASES[args.name]
     public_headers = []
+    if args.name == 'rabbitmq':
+        coverage = metadata.get('coverage', {}).get('tests', [])
+        if 'test/connect_options.xl' in coverage:
+            cases = {**cases, 'test/connect_options.xl': 'RabbitMQ connection options and properties ok'}
+        if 'test/tls.xl' in coverage:
+            for key in ('XLANG_RABBIT_TLS_PORT', 'XLANG_RABBIT_TLS_FIXTURE', 'XLANG_RABBIT_TLS_KEY_PASSWORD'):
+                if not os.environ.get(key):
+                    parser.error(f'Set {key} for the RabbitMQ mutual TLS test service')
+            cases = {**cases, 'examples/tls.xl': 'RabbitMQ TLS example ok',
+                     'test/tls.xl': 'RabbitMQ mutual TLS and certificate failures ok'}
     if args.name == 'postgresql' and 'test/execution.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'examples/prepared_copy.xl': 'PostgreSQL prepared and COPY example ok',
                  'test/execution.xl': 'PostgreSQL extended execution ok'}
@@ -381,6 +393,8 @@ def main():
         test_fixtures.append(package / 'test/message_properties_native.c')
     if args.name == 'rabbitmq' and 'test/consumers.xl' in cases:
         test_fixtures.append(package / 'test/consumer_frames_native.c')
+    if args.name == 'rabbitmq' and 'test/tls.xl' in cases:
+        test_fixtures.append(package / 'test/tls_native.c')
     if 'test/window_configuration.xl' in cases:
         sciter_fixtures = package / 'test' / 'fixtures'
         test_fixtures.extend(sciter_fixtures / name for name in
@@ -442,7 +456,12 @@ def main():
     if args.name == 'leveldb' and 'test/leveldb_env.xl' in cases:
         environ['XLANG_LEVELDB_TEST_BASENAME'] = f'{path_prefix}renamed.bin'
 
-    with tempfile.TemporaryDirectory(prefix=f'xlang-{args.name}-test-') as directory:
+    with tempfile.TemporaryDirectory(prefix=f'xlang-{args.name}-test-') as directory, ExitStack() as fixtures:
+        if 'test/connect_options.xl' in cases:
+            stalled_peer = fixtures.enter_context(socket.socket())
+            stalled_peer.bind(('127.0.0.1', 0))
+            stalled_peer.listen(8)
+            environ['XLANG_RABBIT_HANDSHAKE_PORT'] = str(stalled_peer.getsockname()[1])
         work = Path(directory)
         for library in native.iterdir():
             shutil.copy2(library, work)

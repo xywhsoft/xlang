@@ -1,0 +1,36 @@
+#ifndef XLANG_RABBITMQ_CONNECTION_ABI_H
+#define XLANG_RABBITMQ_CONNECTION_ABI_H
+
+#include <stddef.h>
+
+typedef struct xl_rabbit_connection_options {
+    int socket_timeout_ms;
+    int handshake_timeout_ms;
+    int rpc_timeout_ms;
+    int channel_max;
+    int frame_max;
+    int heartbeat;
+} xl_rabbit_connection_options;
+
+typedef struct xl_rabbit_tls_options {
+    int enabled;
+    int verify_peer;
+    int verify_hostname;
+    int default_verify_paths;
+    int minimum_version;
+    int maximum_version;
+    const char *ca_file;
+    const char *certificate_file;
+    const char *key_file;
+    const char *key_password;
+} xl_rabbit_tls_options;
+
+int xl_rabbit_tls_supported(void);
+void *xl_rabbit_open_configured(const char *host, int port, const char *user, const char *password,
+                               const char *vhost, const xl_rabbit_connection_options *options, int mechanism,
+                               const char *identity, void *client_properties, const xl_rabbit_tls_options *tls,
+                               const char *key, size_t key_length);
+void xl_rabbit_connection_limits(void *connection, int *channel_max, int *frame_max, int *heartbeat);
+int xl_rabbit_connection_properties(void *connection, int server, void **properties);
+
+#endif

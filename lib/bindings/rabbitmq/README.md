@@ -4,6 +4,26 @@
 
 `get(queue)` 在队列无消息时返回 `null`，有消息时返回 `Delivery`。`ack(delivery.tag)` 在该连接的频道确认消息。取回的消息内容具有独立所有权。一次 `publish()` 完成意味着客户端已提交发送，broker publisher confirm 属于独立能力。
 
+## 连接选项与 TLS
+
+`connectWithOptions(host, port, user, password, options, vhost)` 接收 `ConnectionOptions`。
+它可分别设置建连、AMQP 握手和 RPC 超时，以及协商用的频道上限、帧上限和心跳。
+超时单位为毫秒，`-1` 等待到操作结束或底层连接报错。心跳单位为秒。
+`Connection.info()` 返回协商值和拥有独立寿命的客户端及服务端属性表。
+`clientProperties` 可增加或覆盖客户端属性。能力表缺少 `consumer_cancel_notify` 时自动开启它。
+
+给 `options.tls` 赋值后启用 TLS。默认检查 CA 链及主机名，允许 TLS 1.2 至 1.3，
+使用 OpenSSL 的默认信任路径，也可用 `caFile` 指定 CA 证书。
+双向 TLS 使用 `certificateFile`，并在 `keyFile` 和非空 `keyPem` 之间选择一个私钥来源。
+加密私钥使用 `keyPassword`。文件和内存私钥均由 OpenSSL 在建连时加载。
+通过 `SASL_EXTERNAL` 使用证书认证时，broker 需要配置 EXTERNAL 认证机制。
+`tlsSupported()` 返回当前包是否编入 TLS 支持。
+
+构建 TLS 包时，给 `tools/stage_service_extlib.py rabbitmq` 传入 `--rabbitmq-tls` 和匹配的
+rabbitmq-c、OpenSSL 头文件与库。Windows 包携带匹配的 OpenSSL DLL，Linux 使用系统的 OpenSSL 3 ABI。
+[RabbitMQ TLS](https://www.rabbitmq.com/docs/ssl) ·
+[RabbitMQ 认证机制](https://www.rabbitmq.com/docs/access-control#mechanisms)
+
 ## 消息属性与投递信息
 
 `publishWithProperties(exchange, routingKey, payload, properties)` 接收 `MessageProperties`。
@@ -155,3 +175,8 @@ RabbitMQ 4.0.5 接受 `requeue=true`，并对 `requeue=false` 报告协议不支
 运行 `xl run examples/returns.xl` 发布无法路由的消息，再分别读取发布确认和退回。
 `test/returns.xl` 覆盖事务提交与回滚、跨频道分流及属性往返。
 `test/recover.xl` 验证当前频道的同步与异步恢复、重新投递标签和 broker 的错误回复。
+
+`test/connect_options.xl` 验证协商值、属性快照、取消能力及握手超时。
+运行 `xl run examples/tls.xl` 使用 TLS 和证书认证收发消息。测试环境通过
+`XLANG_RABBIT_TLS_PORT`、`XLANG_RABBIT_TLS_FIXTURE` 和 `XLANG_RABBIT_TLS_KEY_PASSWORD`
+提供双向 TLS 端口、测试证书目录和测试私钥口令。`test/tls.xl` 验证加密私钥与证书失败路径。
