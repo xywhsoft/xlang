@@ -1,0 +1,120 @@
+import xhttp
+
+export const c_uint XHTTP_SERVER_RUNNING = 0
+export const c_uint XHTTP_SERVER_DRAINING = 1
+export const c_uint XHTTP_SERVER_ABORTING = 2
+export const c_uint XHTTP_SERVER_CLOSED = 3
+export const c_int XNET_RESULT_OK = 0
+export const c_int XWAIT_OK = 0
+export const c_int XWAIT_TIMEOUT = 1
+
+export extern "XL6HttpServiceConfig" struct HttpServerConfig @header("xlang_http_service.h")
+    xhttp.Http1ServerConfig Http1
+    c_size WriteSize
+    int64 HeaderTimeout
+    int64 BodyTimeout
+    int64 RequestTimeout
+    int64 IdleTimeout
+    int64 WriteTimeout
+    c_size MaxConnections
+    c_size MaxInformations
+end
+
+export extern "xhttpserverstats" struct HttpServerStats @header("xlang_http_service.h")
+    c_uint State
+    uint64 Accepted
+    uint64 Rejected
+    uint64 Requests
+    uint64 Responses
+    uint64 Informations
+    uint64 Upgraded
+    uint64 ProtocolErrors
+    int64 Timeouts
+    c_size Connections
+    c_size PeakConnections
+    c_size Endpoints
+    c_size Listeners
+    bool Secure
+end
+
+export extern "xhttpconnstats" struct HttpConnectionStats @header("xlang_http_service.h")
+    c_uint State
+    uint64 Requests
+    uint64 RequestWireBytes
+    uint64 ResponseWireBytes
+    c_size BufferedBytes
+    c_size QueuedBytes
+    bool RequestBodyPaused
+    bool RequestActive
+    bool FinalCommitted
+    bool Secure
+end
+
+extern "xl6HttpServiceDropStartup" @header("xlang_http_service.h") @no_raise @nonblocking @c_result("local_drop") func _dropServerStartup(HttpServer server)
+extern "xrtHttpServerDestroy" @header("xlang_http_service.h") @no_raise @nonblocking @c_result("local_drop") func _dropServerRef(HttpServer server)
+extern "xl6HttpServiceWaitDrop" @header("xlang_http_service.h") @no_raise @nonblocking @c_result("local_drop") func _dropServerWait(HttpServerWait future)
+extern "xl6HttpServiceRequestDrop" @header("xlang_http_service.h") @no_raise @nonblocking @c_result("local_drop") func _dropServiceRequest(xhttp.HttpServerRequest request)
+extern "xl6HttpRequestSlotDrop" @header("xlang_http_service.h") @no_raise @nonblocking @c_result("local_drop") func _dropServiceRequestSlot(HttpRequestSlot slot)
+
+export extern "xhttpserver*" class HttpServer @header("xlang_http_service.h") @lifetime("owned") @policy("xl6HttpServicePolicy")
+    native point handle
+    static extern "xl6HttpServiceConfigInit" @no_raise @c_output(0) func defaults() as HttpServerConfig
+    static extern "xl6HttpServiceStart" @no_raise @c_ref(2) @c_pack(3,"XL6HttpServiceHandlers",3,2) @c_pack_callback_group(3,"Data",4) @c_pack_field(3,"Request",3,"owned_callback") @c_pack_field(3,"Shutdown",4,"owned_callback") @c_owned_callback(3,-1,"XL6HttpServiceOwner",0) @c_owned_callback(4,-1,"XL6HttpServiceOwner",0) @c_result("owned_view") @factory(5,0,_dropServerStartup) func start(NetEngine engine, NetAddress address, HttpServerConfig config, HttpServerRequestHandler request, HttpServerShutdownHandler? shutdown=null) as HttpServer
+    extern "xl6HttpServiceRetain" @no_raise @c_result("owned_view") @factory(1,0,_dropServerRef) func retain() as HttpServer
+    extern "xl6HttpServiceState" @no_raise @c_const(0) get state() as c_uint
+    extern "xrtHttpServerSecure" @no_raise @c_const(0) get secure() as bool
+    extern "xrtHttpServerEndpointCount" @no_raise @c_const(0) get endpointCount() as c_size
+    extern "xrtHttpServerListenerCount" @no_raise @c_const(0) get listenerCount() as c_size
+    extern "xl6HttpServiceLocalPort" @no_raise @c_const(0) @c_output(2,0) func localPort(c_size endpoint=0) as c_ushort
+    extern "xl6HttpServiceStats" @no_raise @c_const(0) @c_output(1,0) func stats() as HttpServerStats
+    extern "xrtHttpServerDrain" @no_raise func drain() as bool
+    extern "xrtHttpServerAbort" @no_raise func abort() as bool
+    extern "xl6HttpServiceWait" @no_raise @c_result("owned_view") @factory(1,0,_dropServerWait) func waitAsync() as HttpServerWait
+    extern "xl6HttpServiceRaiseCause" @no_raise @c_const(0) @c_result("bool_status") func raiseCause()
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "xhttpserver*" class HttpServerControl @header("xlang_http_service.h") @lifetime("callback")
+    native point handle
+    extern "xl6HttpServiceState" @no_raise @c_const(0) get state() as c_uint
+    extern "xl6HttpServiceStats" @no_raise @c_const(0) @c_output(1,0) func stats() as HttpServerStats
+end
+
+export extern "xhttpconn*" class HttpConnection @header("xlang_http_service.h") @lifetime("callback")
+    native point handle
+    extern "xl6HttpServiceConnectionState" @no_raise @c_const(0) get state() as c_uint
+    extern "xrtHttpConnSecure" @no_raise @c_const(0) get secure() as bool
+    extern "xrtHttpConnEndpoint" @no_raise @c_const(0) get endpoint() as c_size
+    extern "xl6HttpServiceConnectionStats" @no_raise @c_const(0) @c_output(1,0) func stats() as HttpConnectionStats
+    extern "xl6HttpServiceReply" @no_raise @c_text_view(1) @c_bytes_view(2) func reply(c_ushort status, string contentType, bytes body) as c_int
+    extern "xrtHttpConnClose" @no_raise func close() as bool
+    extern "xrtHttpConnAbort" @no_raise func abort() as bool
+end
+
+export extern "const xhttpserverrequest*" class HttpRequestView @header("xlang_http_service.h") @lifetime("callback")
+    native point handle
+    extern "xl6HttpServiceRequestMethod" @no_raise @c_result("text_view") func method() as string
+    extern "xl6HttpServiceTarget" @no_raise @c_result("bytes_view") func target() as bytes
+    extern "xl6HttpServiceRequestBody" @no_raise @c_result("bytes_view") func body() as bytes?
+    extern "xl6HttpServiceRequestBodyBytes" @no_raise get bodyBytes() as uint64
+    extern "xl6HttpRequestRetainInto" @no_raise func retainInto(HttpRequestSlot slot) as bool
+end
+
+export extern "XL6HttpRequestSlot*" class HttpRequestSlot @header("xlang_http_service.h") @lifetime("owned") @policy("xl6HttpRequestSlotPolicy")
+    native point handle
+    static extern "xl6HttpRequestSlotOpen" @no_raise @c_result("owned_view") @factory(0,0,_dropServiceRequestSlot) func open() as HttpRequestSlot
+    extern "xl6HttpRequestSlotTake" @no_raise @c_result("owned_view") @factory(1,0,_dropServiceRequest) func take() as xhttp.HttpServerRequest?
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "xfuture*" class HttpServerWait @header("xlang_http_service.h") @lifetime("owned") @policy("xl6HttpServiceWaitPolicy")
+    native point handle
+    extern "xl6HttpServiceWaitState" @no_raise @c_const(0) get state() as c_int
+    extern "xl6HttpServiceWaitFor" @no_raise func waitFor(int64 timeout=-1) as c_int
+    extern "xl6HttpServiceWaitCancel" @no_raise func cancel() as bool
+    extern "xl6HttpServiceRaiseFutureError" @no_raise @c_const(0) @c_result("bool_status") func raiseCause()
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export typedef HttpServerRequestHandler = func(HttpServerControl,HttpConnection,HttpRequestView)
+export typedef HttpServerShutdownHandler = func(HttpServerControl)

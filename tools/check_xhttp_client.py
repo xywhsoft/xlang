@@ -40,20 +40,24 @@ EXAMPLES = {"get_over_loopback": "200 hello", "cancel_pending_request": "request
             "post_over_loopback": "accepted 202"}
 
 
-def verify(xl, out, source_package, timeout):
+def verify(xl, out, source_package, timeout, *, source_root=PACKAGE, peers=None, contracts=None, examples=None):
+    name = source_root.name
+    peers = PEERS if peers is None else peers
+    contracts = CONTRACTS if contracts is None else contracts
+    examples = EXAMPLES if examples is None else examples
     out.mkdir(parents=True, exist_ok=False)
     env = dict(os.environ)
     env.pop("XLANG_PACKAGE_PATH", None)
-    package = PACKAGE if source_package else xl.parent / "extlibs/xhttp-client"
+    package = source_root if source_package else xl.parent / "extlibs" / name
     compile_env = dict(env, XLANG_PACKAGE_PATH=str(BINDINGS)) if source_package else env
     execute = partial(run, timeout=timeout)
-    providers = {} if source_package else {name: artifacts(package.parent / name) for name in PEERS}
-    cases = {name: (PACKAGE / "test" / f"{name}.xl", [], expected) for name, expected in CONTRACTS.items()}
-    cases.update({name: (package / "examples" / f"{name}.xl", [], expected) for name, expected in EXAMPLES.items()})
+    providers = {} if source_package else {peer: artifacts(package.parent / peer) for peer in peers}
+    cases = {case: (source_root / "test" / f"{case}.xl", [], expected) for case, expected in contracts.items()}
+    cases.update({case: (package / "examples" / f"{case}.xl", [], expected) for case, expected in examples.items()})
     if not source_package:
-        helper = [PACKAGE / "test/native_peer.c", "--inc-path", package / "include"]
-        cases["native_binding_contract"] = (PACKAGE / "test/native_binding_contract.xl", helper,
-                                            "xhttp-client provider rejected ABI and symbol mismatches")
+        helper = [source_root / "test/native_peer.c", "--inc-path", package / "include"]
+        cases["native_binding_contract"] = (source_root / "test/native_binding_contract.xl", helper,
+                                            f"{name} provider rejected ABI and symbol mismatches")
     windows = os.name == "nt"
     report = {
         "compiler": execute([xl, "--version"], out, env),
@@ -84,7 +88,8 @@ def verify(xl, out, source_package, timeout):
             if not proof["complete"] or (not source_package and proof.get("XLANG_PACKAGE_PATH")):
                 raise ValueError(f"{name} {mode} has incomplete or overridden compiler inputs")
             if source_package:
-                expected_source = {PACKAGE / path for path in ("xlang.package.json", "native/xhttp_client.c", "vendor/xhttp-client.h")}
+                expected_source = {source_root / path for path in (
+                    "xlang.package.json", f"native/{source_root.name.replace('-', '_')}.c", f"vendor/{source_root.name}.h")}
                 if not expected_source.issubset(recorded):
                     raise ValueError(f"{name} did not compile the pinned source package")
             else:

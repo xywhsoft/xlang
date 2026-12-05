@@ -1,0 +1,129 @@
+import "xhttp-server" as server
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func reply(server.HttpServerControl runtime, server.HttpConnection connection, server.HttpRequestView request)
+    assert connection.reply(200, "text/plain", b"ok") == server.XNET_RESULT_OK
+end
+
+func finish(server.HttpServer service)
+    try
+        assert service.abort()
+        auto done = service.waitAsync()
+        try
+            assert done.waitFor(5000) == server.XWAIT_OK
+            done.raiseCause()
+        finally
+            done.close()
+        end
+    finally
+        service.close()
+    end
+end
+
+func checkAddressInUse(NetEngine engine)
+    auto config = server.HttpServer.defaults()
+    auto first = server.HttpServer.start(engine, NetAddress.loopback(4, 0), config, reply)
+    try
+        auto shutdown = sem(0, 1)
+        bool rejected = false
+        try
+            auto rejectedService = server.HttpServer.start(engine, NetAddress.loopback(4, int(first.localPort())),
+                config, reply, func(server.HttpServerControl runtime)
+                    assert shutdown.post()
+                end)
+            finish(rejectedService)
+        catch Error
+            rejected = true
+        end
+        assert rejected and not shutdown.tryWait()
+        assert first.state == server.XHTTP_SERVER_RUNNING
+    finally
+        finish(first)
+    end
+end
+
+func checkAllocation(NetEngine engine)
+    auto address = NetAddress.loopback(4, 0)
+    auto config = server.HttpServer.defaults()
+    for limit in range(160)
+        auto shutdown = sem(0, 1)
+        server.HttpServer? service = null
+        bool rejected = false
+        bool injected = false
+        assert failAfter(uint64(limit))
+        try
+            service = server.HttpServer.start(engine, address, config, reply, func(server.HttpServerControl runtime)
+                assert shutdown.post()
+            end)
+        catch Error
+            rejected = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert rejected == injected
+        if service != null then
+            finish(service)
+            assert limit > 0 and shutdown.tryWait() and not shutdown.tryWait()
+            return
+        end
+        assert not shutdown.tryWait()
+    end
+    throw RuntimeError "server allocation sweep did not reach success"
+end
+
+func checkConnectionClose(NetEngine engine, string mode)
+    auto invoked = sem(0, 1)
+    auto service = server.HttpServer.start(engine, NetAddress.loopback(4, 0), server.HttpServer.defaults(),
+        func(server.HttpServerControl runtime, server.HttpConnection connection, server.HttpRequestView request)
+            assert connection.state == c_uint(2) // XHTTP_CONN_WAITING
+            if mode == "close" then
+                assert connection.close()
+            elseif mode == "abort" then
+                assert connection.abort()
+            end
+            assert invoked.post()
+            if mode == "throw" then throw RuntimeError "intentional server callback failure" end
+        end)
+    try
+        auto peer = TcpStream(engine, NetAddress.loopback(4, int(service.localPort())))
+        try
+            assert peer.send(b"GET /failure HTTP/1.1\r\nHost: localhost\r\n\r\n") == NetStatus.ok
+            assert invoked.waitTimeout(5000)
+            if mode == "close" then
+                assert peer.recv(1, 5000).length == 0, "graceful close reaches EOF"
+            else
+                uint64 deadline = time.monotonic() + uint64(5000)
+                while peer.state != TcpStreamState.closed and time.monotonic() < deadline
+                    time.sleep(1)
+                end
+                assert peer.state == TcpStreamState.closed, "the handler aborted its connection"
+            end
+            assert service.state == server.XHTTP_SERVER_RUNNING
+        finally
+            peer.close()
+        end
+    finally
+        finish(service)
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        checkAddressInUse(engine)
+        checkAllocation(engine)
+        checkConnectionClose(engine, "close")
+        checkConnectionClose(engine, "abort")
+        checkConnectionClose(engine, "throw")
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xhttp-server start rollback, callback failure and abort passed")
+    return 0
+end

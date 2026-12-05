@@ -1,0 +1,121 @@
+#ifndef XLANG_HTTP_SERVICE_H
+#define XLANG_HTTP_SERVICE_H
+
+#include "xlang_xhttp_server_runtime.h"
+
+typedef struct XL6HttpServiceConfig {
+    xhttp1serverconfig Http1;
+    size_t WriteSize;
+    int64 HeaderTimeout, BodyTimeout, RequestTimeout, IdleTimeout, WriteTimeout;
+    size_t MaxConnections, MaxInformations;
+} XL6HttpServiceConfig;
+
+typedef struct XL6HttpServiceOwner {
+    xrtownershipref reference;
+    bool (*Hold)(const void*);
+    bool (*Drop)(const void*);
+} XL6HttpServiceOwner;
+
+typedef struct XL6HttpServiceHandlers {
+    void (*Request)(xhttpserver*, xhttpconn*, const xhttpserverrequest*, void*);
+    void (*Shutdown)(xhttpserver*, void*);
+    void* Data;
+} XL6HttpServiceHandlers;
+
+typedef struct XL6HttpRequestSlot XL6HttpRequestSlot;
+
+extern const XL6_ForeignViewDescriptorV1 xl6HttpServicePolicy;
+extern const XL6_ForeignViewDescriptorV1 xl6HttpServiceWaitPolicy;
+extern const XL6_ForeignViewDescriptorV1 xl6HttpRequestSlotPolicy;
+
+#define xl6HttpServiceWaitDrop xrtFutureDestroy
+#define xl6HttpServiceWaitFor xrtFutureWaitFor
+#define xl6HttpServiceWaitCancel xrtFutureCancel
+#define xl6HttpServiceRequestMethod xrtHttpServerRequestMethod
+#define xl6HttpServiceRequestBody xrtHttpServerRequestBody
+#define xl6HttpServiceRequestBodyBytes xrtHttpServerRequestBodyBytes
+#define xl6HttpServiceRequestDrop xrtHttpServerRequestDestroy
+
+int xl6HttpRequestSlotOpen(XL6HttpRequestSlot**);
+void xl6HttpRequestSlotDrop(XL6HttpRequestSlot*);
+int xl6HttpRequestSlotTake(XL6HttpRequestSlot*, xhttpserverrequest**);
+bool xl6HttpRequestRetainInto(const xhttpserverrequest*, XL6HttpRequestSlot*);
+
+void xl6HttpServiceConfigInit(XL6HttpServiceConfig*);
+int xl6HttpServiceStart(xvalue*, xvalue*, const XL6HttpServiceConfig*, const XL6HttpServiceHandlers*,
+    const XL6HttpServiceOwner*, xhttpserver**);
+void xl6HttpServiceDropStartup(xhttpserver*);
+
+static inline uint32 xl6HttpServiceState(const xhttpserver* service)
+{
+    return xrtHttpServerState(service);
+}
+
+static inline uint32 xl6HttpServiceConnectionState(const xhttpconn* connection)
+{
+    return xrtHttpConnState(connection);
+}
+
+static inline int xl6HttpServiceRetain(xhttpserver* service, xhttpserver** output)
+{
+    *output = xrtHttpServerRef(service);
+    return *output ? 0 : -1;
+}
+
+static inline int xl6HttpServiceLocalPort(const xhttpserver* service, size_t endpoint, uint16* port)
+{
+    xnetaddr address;
+    if (!xrtHttpServerLocal(service, endpoint, &address)) return -1;
+    *port = address.Port;
+    return 0;
+}
+
+static inline int xl6HttpServiceStats(const xhttpserver* service, xhttpserverstats* output)
+{
+    return xrtHttpServerStats(service, output) ? 0 : -1;
+}
+
+static inline int xl6HttpServiceConnectionStats(const xhttpconn* connection, xhttpconnstats* output)
+{
+    return xrtHttpConnStats(connection, output) ? 0 : -1;
+}
+
+static inline int xl6HttpServiceWait(xhttpserver* service, xfuture** output)
+{
+    *output = xrtHttpServerWaitAsync(service);
+    return *output ? 0 : -1;
+}
+
+static inline bool xl6HttpServiceRaiseFutureError(const xfuture* future)
+{
+    const xerror* error = xrtFutureError(future);
+    if (!error) return true;
+    xrtSetError(error);
+    return false;
+}
+
+static inline int xl6HttpServiceWaitState(const xfuture* future)
+{
+    return xrtFutureState(future);
+}
+
+static inline bool xl6HttpServiceRaiseCause(const xhttpserver* service)
+{
+    const xerror* error = xrtHttpServerError(service);
+    if (!error) return true;
+    xrtSetError(error);
+    return false;
+}
+
+static inline int xl6HttpServiceReply(xhttpconn* connection, uint16 status, xstrview type, xbytesview body)
+{
+    return xrtHttpConnReply(connection, status, type, body);
+}
+
+static inline xbytesview xl6HttpServiceTarget(const xhttpserverrequest* request)
+{
+    xstrview target = xrtHttpServerRequestTarget(request);
+    return (xbytesview){(const uint8*)target.Data, target.Size};
+}
+
+#endif

@@ -1,0 +1,145 @@
+import "xhttp-server" as server
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+class ObservedRequests
+    int count = 0
+    server.HttpRequestView? last = null
+    bytes payload = b""
+end
+
+func receive(TcpStream peer, string expected)
+    auto wire = Buffer()
+    while not string.contains(wire.text(), "\r\n\r\n" + expected)
+        auto data = peer.recv(96, 5000)
+        assert data.length > 0 and wire.append(data)
+    end
+    assert string.startsWith(wire.text(), "HTTP/1.1 200 OK\r\n")
+end
+
+func exchange(server.HttpServer owner, NetEngine engine)
+    auto peer = TcpStream(engine, NetAddress.loopback(4, int(owner.localPort())))
+    try
+        assert peer.send(b"GET /first HTTP/1.1\r\nHost: localhost\r\n\r\n") == NetStatus.ok
+        receive(peer, "one")
+        assert peer.send(b"POST /second HTTP/1.1\r\nHost: localhost\r\nContent-Length: 3\r\nConnection: close\r\n\r\n\x00\x11\xff") == NetStatus.ok
+        receive(peer, "two")
+    finally
+        peer.close()
+    end
+end
+
+func checkObserved(ObservedRequests seen)
+    assert seen.count == 2 and seen.payload == b"\x00\x11\xff"
+    auto expired = seen.last
+    if expired == null then throw RuntimeError "no request view was published" end
+    bool rejected = false
+    try
+        expired.method()
+    catch Error
+        rejected = true
+    end
+    assert rejected, "request views expire when the callback returns"
+end
+
+func cancelWait(server.HttpServer owner)
+    auto wait = owner.waitAsync()
+    try
+        assert wait.waitFor(0) == server.XWAIT_TIMEOUT
+        assert wait.cancel()
+        assert owner.state == server.XHTTP_SERVER_RUNNING
+    finally
+        wait.close()
+    end
+end
+
+func checkRetained(server.HttpRequestSlot slot)
+    bool rejected = false
+    assert failAfter(uint64(0))
+    try
+        auto unexpected = slot.take()
+        if unexpected != null then unexpected.close() end
+    catch Error
+        rejected = true
+    finally
+        bool injected = failureTriggered()
+        clearFailure()
+        assert injected
+    end
+    assert rejected, "failed result admission preserves the slot"
+    auto request = slot.take()
+    if request == null then throw RuntimeError "missing retained server request" end
+    try
+        assert request.method() == "POST" and request.target() == b"/second"
+        assert (request.body() ?? b"") == b"\x00\x11\xff"
+        assert request.headerCount == c_size(3)
+        assert slot.take() == null
+    finally
+        request.close()
+        slot.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto seen = ObservedRequests()
+        auto shutdown = sem(0, 1)
+        auto slot = server.HttpRequestSlot.open()
+        auto config = server.HttpServer.defaults()
+        assert config.WriteSize == c_size(16384)
+        auto service = server.HttpServer.start(engine, NetAddress.loopback(4, 0), config,
+            func(server.HttpServerControl runtime, server.HttpConnection connection, server.HttpRequestView request)
+                assert runtime.state == server.XHTTP_SERVER_RUNNING
+                assert connection.endpoint == c_size(0) and not connection.secure
+                seen.count += 1
+                seen.last = request
+                if request.target() == b"/first" then
+                    assert request.method() == "GET" and request.bodyBytes == uint64(0)
+                    assert connection.reply(200, "text/plain", b"one") == server.XNET_RESULT_OK
+                else
+                    assert request.target() == b"/second" and request.method() == "POST"
+                    assert request.bodyBytes == uint64(3)
+                    seen.payload = request.body() ?? b""
+                    assert connection.stats().RequestActive
+                    assert request.retainInto(slot) and not request.retainInto(slot)
+                    assert connection.reply(200, "text/plain", b"two") == server.XNET_RESULT_OK
+                end
+            end, func(server.HttpServerControl runtime)
+                assert runtime.state == server.XHTTP_SERVER_CLOSED
+                assert shutdown.post()
+            end)
+        auto retained = service.retain()
+        service.close()
+        try
+            assert not retained.secure and retained.endpointCount == c_size(1) and retained.listenerCount == c_size(1)
+            cancelWait(retained)
+            exchange(retained, engine)
+            assert retained.drain()
+            auto stopped = retained.waitAsync()
+            try
+                assert stopped.waitFor(5000) == server.XWAIT_OK
+                stopped.raiseCause()
+                assert shutdown.tryWait() and not shutdown.tryWait()
+                auto stats = retained.stats()
+                assert stats.State == server.XHTTP_SERVER_CLOSED and stats.Connections == c_size(0)
+                assert stats.Accepted == uint64(1) and stats.Requests == uint64(2) and stats.Responses == uint64(2)
+                checkObserved(seen)
+                retained.raiseCause()
+            finally
+                stopped.close()
+            end
+        finally
+            retained.close()
+        end
+        checkRetained(slot)
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xhttp-server keep-alive, request scope and shutdown passed")
+    return 0
+end

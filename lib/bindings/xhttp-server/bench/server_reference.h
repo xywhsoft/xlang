@@ -1,0 +1,16 @@
+#ifndef XL6_XHTTP_SERVICE_REFERENCE_H
+#define XL6_XHTTP_SERVICE_REFERENCE_H
+
+#include "xlang_xhttp_server_runtime.h"
+
+typedef struct ServiceHeap {
+    uint64 Allocations;
+    uint64 Reallocations;
+} ServiceHeap;
+
+void xhttpServiceBenchHeap(ServiceHeap* output);
+void* xhttpServiceBenchStart(xvalue* engine);
+uint16 xhttpServiceBenchPort(void* server);
+bool xhttpServiceBenchStop(void* server);
+
+#endif

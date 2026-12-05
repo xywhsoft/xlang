@@ -870,6 +870,8 @@ Event、DrawContext、原生快照和 C 字符串视图。带 owner 的声明继
 
 底层 `xrtHttp1CallTcp` 和 `xrtHttp1CallTls` 有同样的 Worker 约束，还要求在同一次成功提交中接管独占的 `xhttp1exchange`。失败时两个输入仍由调用方持有。当前 `Http1Exchange` 的拥有视图提供调用借用和关闭，关闭会销毁原生对象。这个路径需要同时提交底层流与交换对象，并在提交前准备好返回 Call 所需的受管存储。 [原生声明](../lib/bindings/xhttp-client/vendor/xhttp-client.h) · [交换对象绑定](../lib/bindings/xhttp/src/exchange.xl) · [拥有视图接口](../src/runtime/xl6_foreign_view.h)
 
+在 `xhttp-server` 请求回调内创建、提交并关闭受管 `xhttp.HttpReply` 时，Windows 和 Linux JIT 均完成 103 和 202 响应及应用关停。进程随后停在 `xlRuntimeDrainRetiringChecked`。固定正文的原生 `xrtHttpConnReply` 用例通过退役。请求引用可以在 Worker 保留后交给接收线程，再由接收线程构造受管 `HttpServerRequest`。这一移交路径通过了双平台退役验收。 [复现和候选回执](../dev/release-materials/provenance/xrt-xhttp-server-service-candidate-20261206.json)
+
 回调控制记录升级为 XL6_ForeignScopeLifetimeV2，区分 root、rootless 与 expired；
 配套 Begin／End／Make／Derive／Get／Alive／ExpireOwner 接口均为 V2。逻辑
 XL6_ForeignScopeViewV1 仍为 address/identity 两字段，没有新增逐值拥有记录。

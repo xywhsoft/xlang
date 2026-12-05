@@ -1,0 +1,85 @@
+import "xhttp-server" as server
+
+extern "ServiceHeap" struct Heap @header("server_reference.h")
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xhttpServiceBenchHeap" @header("server_reference.h") @no_raise @c_output(0) func heap() as Heap
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+extern "xhttpServiceBenchStart" @header("server_reference.h") @no_raise func cStart(NetEngine engine) as point
+extern "xhttpServiceBenchPort" @header("server_reference.h") @no_raise func cPort(point service) as c_ushort
+extern "xhttpServiceBenchStop" @header("server_reference.h") @no_raise func cStop(point service) as bool
+
+func exchange(NetEngine engine, c_ushort port) as int
+    assert port != c_ushort(0)
+    auto peer = TcpStream(engine, NetAddress.loopback(4, int(port)))
+    try
+        assert peer.send(b"GET / HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n") == NetStatus.ok
+        auto wire = Buffer()
+        while not string.contains(wire.text(), "\r\n\r\nhello")
+            bytes part = peer.recv(128, 5000)
+            assert part.length > 0 and wire.append(part)
+        end
+        assert string.startsWith(wire.text(), "HTTP/1.1 200 OK\r\n")
+        return 200
+    finally
+        peer.close()
+    end
+end
+
+func nativeSample(NetEngine engine) as int
+    auto service = cStart(engine)
+    assert service != null
+    try
+        return exchange(engine, cPort(service))
+    finally
+        assert cStop(service)
+    end
+end
+
+func reply(server.HttpServerControl runtime, server.HttpConnection connection, server.HttpRequestView request)
+    assert connection.reply(200, "text/plain", b"hello") == server.XNET_RESULT_OK
+end
+
+func languageSample(NetEngine engine) as int
+    auto service = server.HttpServer.start(engine, NetAddress.loopback(4, 0), server.HttpServer.defaults(), reply)
+    try
+        return exchange(engine, service.localPort())
+    finally
+        assert service.drain()
+        auto ended = service.waitAsync()
+        try
+            assert ended.waitFor(5000) == server.XWAIT_OK
+            ended.raiseCause()
+        finally
+            ended.close()
+            service.close()
+        end
+    end
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 3
+    bool native = string(args[1]) == "c"
+    assert native or string(args[1]) == "xlang"
+    int samples = int(args[2])
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        for index in range(samples)
+            auto before = heap()
+            c_double started = now()
+            int checksum = 0
+            if native then checksum = nativeSample(engine) else checksum = languageSample(engine) end
+            c_double elapsed = now() - started
+            auto after = heap()
+            println(elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations, checksum)
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

@@ -45,12 +45,12 @@ EXPORTS = {
 }
 
 
-def dependency(root, expected, platform, sdk_sha):
+def dependency(root, expected, platform, sdk_sha, consumer="xhttp-client"):
     name = expected["name"]
     package = root / name
     manifest = json.loads((package / MANIFEST).read_bytes())
     if any(manifest[key] != value for key, value in expected.items()):
-        raise ValueError(f"xhttp-client requires a matching {name} package")
+        raise ValueError(f"{consumer} requires a matching {name} package")
     native = manifest["native"]
     if native["platform"] != platform or native["linkage"] != "dynamic":
         raise ValueError(f"stage both native variants of {name} before xhttp-client")

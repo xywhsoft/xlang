@@ -1,0 +1,9 @@
+import "xhttp-server" as server
+
+extern "xhttpServiceRejectBadHost" @no_raise func rejectBadHost() as bool
+
+func main(...) as int
+    assert rejectBadHost()
+    println("xhttp-server provider rejected ABI and symbol mismatches")
+    return 0
+end
