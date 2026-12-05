@@ -504,6 +504,8 @@ Windows 的两组未插桩对照完成 480 次请求，240 对响应和工作计
 
 同一候选完成两平台的配套正确性验收。Windows 通过 53 组协议、19 项 IDE 检查和 1,440 次功能矩阵请求。Linux x64 通过 52 组协议检查。10.9 万行的 Windows 工作区和 109.2 万行的 Linux 工作区各完成 8 次成员编辑和两轮关闭、重开，每次编辑只重建受影响的成员。Windows PE 导入表、Linux ELF 库依赖和 GLIBC 符号版本均与各自发布版匹配。下一候选的完整性能矩阵仍待通过。[两平台配套正确性验收](../../dev/release-materials/provenance/lsp-ir-currency-resource-paired-qualification-20261205.json)
 
+Windows 和 Linux x64 分别完成 40 轮同进程编辑、关闭和重开。两侧各通过 480 次检查、补全与签名请求，40 次定义查询及 160 次旧查询失效检查。每轮关闭后诊断根归零。末十轮关闭后，Windows 私有提交内存为 188.10–260.62 MiB，Linux 私有常驻内存为 350.46 MiB。[两平台常驻编辑验收](../../dev/release-materials/provenance/lsp-ir-currency-resource-editor-soak-20261205.json)
+
 ## Windows 同版本时延分段检查
 
 正式同版本校准的 720 对请求中，分析工作计数全部一致。在 47 项往返时延超限中，35 项的慢侧进程周期数至多高出 10%。按两侧各自的实测样本分段，23 项至少一半的额外时延落在服务端报告的检查区间内，20 项主要落在区间外。其余 4 项的检查计时无法与往返时延直接相减。

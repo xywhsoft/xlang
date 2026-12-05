@@ -1,0 +1,101 @@
+{
+  "schema": 1,
+  "status": "passed",
+  "sourceCommit": "573a034ed",
+  "qualification": {
+    "path": "dev/release-materials/provenance/lsp-ir-currency-resource-paired-qualification-20261205.json",
+    "bytes": 5157,
+    "sha256": "e777f6f9ea0725fcce7ad77ae3ec3efe5dd092cf413cadea9fd70a6b0793ff55"
+  },
+  "driver": {
+    "path": "ide/tools/check_lsp_editor_soak.py",
+    "bytes": 14074,
+    "sha256": "2ab3bc19fe09263756f0d02a3a508ddd2ca68cc7a0fc4b3176fceaded2277ce2"
+  },
+  "platforms": {
+    "windows": {
+      "verified": {
+        "workflow": {
+          "path": "E:/xlang-lsp-0467-guard-release-qualification/windows-guard-editor-soak/workflow.json",
+          "bytes": 987,
+          "sha256": "a54ca400166d561b962af1df323a30003d51a0d42103f3fc97d70efa4ee88feb"
+        },
+        "result": {
+          "path": "E:/xlang-lsp-0467-guard-release-qualification/windows-guard-editor-soak/candidate/result.json",
+          "bytes": 434148,
+          "sha256": "5ebce7cf898160689d608b2106ad5436a3069d8d5a2afe78c124290d4ecabbb0"
+        },
+        "log": {
+          "path": "E:/xlang-lsp-0467-guard-release-qualification/windows-guard-editor-soak/runner.log",
+          "bytes": 1834,
+          "sha256": "cfe2bc1eae9fbe5727de2169a057ca200266248abc6418e552914c6983d4160c"
+        },
+        "status": "passed",
+        "memoryField": "private",
+        "lastTenClosedRange": [
+          197234688,
+          273281024
+        ],
+        "peakSampledBytes": 296329216,
+        "epochs": 40,
+        "requests": 480,
+        "definitionChecks": 40,
+        "cursorInvalidations": 160,
+        "zeroClosedRoots": 40,
+        "durationSeconds": 158.625,
+        "settings": {
+          "functionsPerModule": 128,
+          "epochs": 40,
+          "secondsBetweenStarts": 4.0,
+          "automaticDiagnostics": true,
+          "backgroundWorkspaceSymbols": false,
+          "primeCursor": true,
+          "sourceLines": 7958
+        }
+      },
+      "interruptedAttempts": []
+    },
+    "linux": {
+      "verified": {
+        "workflow": {
+          "path": "E:/xlang-lsp-0467-guard-release-qualification/linux-guard-editor-soak/workflow.json",
+          "bytes": 928,
+          "sha256": "fcb06a1f73de171e2825ea5dc6484f0dfde27fee98a92f8ad573b7c0f70e35e1"
+        },
+        "result": {
+          "path": "E:/xlang-lsp-0467-guard-release-qualification/linux-guard-editor-soak/candidate/result.json",
+          "bytes": 385284,
+          "sha256": "e3ae7975542d07d377a7769abbbdcd71e26144aaa359f54275f443d64c6ee393"
+        },
+        "log": {
+          "path": "E:/xlang-lsp-0467-guard-release-qualification/linux-guard-editor-soak/runner.log",
+          "bytes": 2113,
+          "sha256": "1fa5a3ab4b0992c79121f4a7204a05f726b96289be3f9958fb2ab8f369145528"
+        },
+        "status": "passed",
+        "memoryField": "privateResident",
+        "lastTenClosedRange": [
+          367484928,
+          367484928
+        ],
+        "peakSampledBytes": 370700288,
+        "epochs": 40,
+        "requests": 480,
+        "definitionChecks": 40,
+        "cursorInvalidations": 160,
+        "zeroClosedRoots": 40,
+        "durationSeconds": 158.7441679850017,
+        "settings": {
+          "functionsPerModule": 128,
+          "epochs": 40,
+          "secondsBetweenStarts": 4.0,
+          "automaticDiagnostics": true,
+          "backgroundWorkspaceSymbols": false,
+          "primeCursor": true,
+          "sourceLines": 7958
+        }
+      },
+      "interruptedAttempts": []
+    }
+  }
+}
