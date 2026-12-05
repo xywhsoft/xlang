@@ -136,7 +136,7 @@
     },
     "tls13Shutdown": {
       "path": "D:/GIT/xlang-qualification/rabbitmq-tls13/stop-broker.sh",
-      "sha256": "2d6774e31b2a7b721759931f8e5067f4f5da079c470254f77ab8cea4c27ffa7a"
+      "sha256": "a83795811fd13cdf8a1ac6d8cad18e035daf1de6debcc8c0fccdc7f83f7efa8e"
     }
   },
   "references": {
