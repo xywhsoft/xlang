@@ -7,7 +7,7 @@ import hashlib,re
 from check_native_bridge_catalog import function
 from native_c_interop_profile import pins_for,profile
 from native_ir_derived_overlay import (CLEANUP_SCAN_PAIR,CLEANUP_SCAN_CONTRACT_SHA256,
-    XGE_CALLBACK_PAIR,XGE_CALLBACK_CONTRACT_SHA256,contract_digest)
+    CURRENCY_PAIR,CURRENCY_CONTRACT_SHA256,XGE_CALLBACK_PAIR,XGE_CALLBACK_CONTRACT_SHA256,contract_digest)
 
 
 def qualify(frontend):
@@ -15,7 +15,8 @@ def qualify(frontend):
     pair=tuple(hashlib.sha256((frontend/name).read_bytes()).hexdigest()
                for name in ('src/ir/xl6_ir.c','src/ir/xl6_ir.h'))
     expected={XGE_CALLBACK_PAIR:XGE_CALLBACK_CONTRACT_SHA256,
-              CLEANUP_SCAN_PAIR:CLEANUP_SCAN_CONTRACT_SHA256}.get(pair)
+              CLEANUP_SCAN_PAIR:CLEANUP_SCAN_CONTRACT_SHA256,
+              CURRENCY_PAIR:CURRENCY_CONTRACT_SHA256}.get(pair)
     if not expected or contract_digest(pins_for(frontend))!=expected:
         return False
     profile(frontend)

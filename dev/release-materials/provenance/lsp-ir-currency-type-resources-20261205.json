@@ -1,0 +1,145 @@
+{
+  "schema": 1,
+  "status": "development-verified",
+  "scope": "Checked native type construction in the qualified currency frontend",
+  "change": {
+    "path": "ide/tools/native_ir_type_resource.py",
+    "bytes": 5707,
+    "sha256": "b68ce875c4370ce4c4d87a03bc528d2254fa4b79b44831dce7ca449bbd416109"
+  },
+  "existingGuard": {
+    "path": "ide/src/analysis/frontend_ir_type_resource.inc",
+    "bytes": 1326,
+    "sha256": "300b6f633de596e1c34737bf3ec8161bafa0cae3641a70a81d2e6febd2335b7a"
+  },
+  "reproducedFailure": {
+    "path": "dev/release-materials/provenance/lsp-ir-ordered-topology-20261205.json",
+    "bytes": 17271,
+    "sha256": "730943d0f39d86040b0016a8f82d0f20708c5b5c9d2a0b667cc210f84eafe8b0"
+  },
+  "platforms": {
+    "windows": {
+      "build": {
+        "path": "E:/xlang-lsp-0466-currency-type-resources/candidate-windows-r2/build-result.json",
+        "bytes": 284358,
+        "sha256": "954286464fd31d921a9aefdb512ae42054015fb97b53ca9302e1423be675d933"
+      },
+      "serverSha256": "d6d99f39bdb0c382dde71aa903dedc309a8400f08dd4a87a5d5b301f071cd49f",
+      "resourceTest": {
+        "path": "E:/xlang-lsp-0466-currency-type-resources/candidate-windows-r2/resource-failure-pair/result.json",
+        "bytes": 10622,
+        "sha256": "15e28d14317a765fcfb3161e51cb51060fd7535a4bdaa3014ddda33ab72c15e6"
+      },
+      "guardedFunctions": 81,
+      "guardedCallSites": 216,
+      "injectedFailures": 1249,
+      "requiredRejections": 789,
+      "resourceAssertions": 7281,
+      "native": {
+        "path": "E:/xlang-lsp-0466-currency-type-resources/candidate-windows-r2/native-tests-r2/result.json",
+        "bytes": 10657,
+        "sha256": "338b1887d7d8a287929a87f3415c320e5707463d2e66dfd6ffbb92aad7b4e473"
+      },
+      "protocol": {
+        "path": "E:/xlang-lsp-0466-currency-type-resources/candidate-windows-r2/protocol/result.json",
+        "bytes": 7321,
+        "sha256": "17819b58a90fde88811ac4f58b861991ca609e57b84cc1237c1aa9e82c6d9e21"
+      },
+      "protocolSuites": 9
+    },
+    "linux": {
+      "build": {
+        "path": "E:/xlang-lsp-0466-currency-type-resources/candidate-linux-r2/build-result.json",
+        "bytes": 245196,
+        "sha256": "306bbd35ff2c1178c2d6708c391d76a5a77a17d82f3df6d8f811e734f101874f"
+      },
+      "serverSha256": "824fc53bf7a9abad622242abde6a9dfa6f7548344b24c70b2e2879e08247dd97",
+      "resourceTest": {
+        "path": "E:/xlang-lsp-0466-currency-type-resources/candidate-linux-r2/resource-failure-pair/result.json",
+        "bytes": 8858,
+        "sha256": "e94e57170ccb670462d71ac636b610a3aac70a336801a46e88fb266dd23d3634"
+      },
+      "guardedFunctions": 81,
+      "guardedCallSites": 216,
+      "injectedFailures": 1249,
+      "requiredRejections": 789,
+      "resourceAssertions": 7281,
+      "native": {
+        "path": "E:/xlang-lsp-0466-currency-type-resources/candidate-linux-r2/native-tests-r2/result.json",
+        "bytes": 8836,
+        "sha256": "c18aec541578efa231689c683ad264c75f37ae8098cd714a94b01dcaae04df7a"
+      },
+      "protocol": {
+        "path": "E:/xlang-lsp-0466-currency-type-resources/candidate-linux-r2/protocol/result.json",
+        "bytes": 6787,
+        "sha256": "32bd3c22cb575fe1d53298a877a856b9a1ebbb88fff4ba90fc2c0019985668e0"
+      },
+      "protocolSuites": 9
+    }
+  },
+  "windowsIde": {
+    "gui": {
+      "path": "E:/xlang-lsp-0466-currency-type-resources/pair/native-gui/result.json",
+      "bytes": 321004,
+      "sha256": "1f805210c41c878de921d258bf4cd52e81534a063b4b4828ac017b353b731b45"
+    },
+    "relink": {
+      "path": "E:/xlang-lsp-0466-currency-type-resources/pair/relink.json",
+      "bytes": 317807,
+      "sha256": "81894bb947cefc7c375acb55f7c273d0a2b498de9d9b0437e0dcde33a0448929"
+    },
+    "checks": 19
+  },
+  "windowsStdio": {
+    "summary": {
+      "path": "E:/xlang-lsp-0466-currency-type-resources/windows-stdio-comparison/result.json",
+      "bytes": 290555,
+      "sha256": "85afdc61e8970a1015b2e684d5b5645022f2b458c1ce38e85ce894f41878a1c9"
+    },
+    "raw": {
+      "path": "E:/xlang-lsp-0466-currency-type-resources/windows-stdio-comparison/processes.jsonl",
+      "bytes": 61245,
+      "sha256": "ee8314876116684a4cd73622f73ac4ee4671c87c41a4687b85b492304f4b2dee"
+    },
+    "requests": 480,
+    "matchedResponsesAndWork": 240,
+    "hot": {
+      "512-single-declaration/hot": {
+        "matched": 96,
+        "baseline": {
+          "samples": 96,
+          "p50": 240.5302,
+          "p95": 319.4101,
+          "maximum": 365.2813
+        },
+        "candidate": {
+          "samples": 96,
+          "p50": 237.0867,
+          "p95": 306.2299,
+          "maximum": 347.1248
+        },
+        "medianPairedWireDeltaMs": -3.2474500000000006,
+        "medianPairedCheckDeltaMs": -4.5,
+        "medianPairedCycleRatio": 0.9922936886336711
+      },
+      "32-imported-literal/hot": {
+        "matched": 96,
+        "baseline": {
+          "samples": 96,
+          "p50": 14.908,
+          "p95": 20.9157,
+          "maximum": 41.2117
+        },
+        "candidate": {
+          "samples": 96,
+          "p50": 15.505,
+          "p95": 20.76,
+          "maximum": 35.7819
+        },
+        "medianPairedWireDeltaMs": 0.32179999999999875,
+        "medianPairedCheckDeltaMs": 0.0,
+        "medianPairedCycleRatio": 1.0181404158813918
+      }
+    }
+  }
+}
