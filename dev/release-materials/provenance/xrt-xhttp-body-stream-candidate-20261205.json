@@ -1,0 +1,299 @@
+{
+  "format": "xrt-xlang-extension-candidate-1",
+  "product": "xhttp",
+  "scope": "Bounded body stream producer with shared readiness and detached consumer",
+  "status": "qualified-local-candidate",
+  "packagePin": "8ff3dda72a75c44a2b47b8305e894cd1989cade3",
+  "upstreamDefaultHead": "f6084d31e30d86f027f38bc8b6c2190a4c64804f",
+  "upstreamObjectsIdenticalToPin": {
+    "extlibs/xhttp": "e15d0d1fa61a4f74e61ae492b1c55ccaad5f0850",
+    "single/extlibs/xhttp.h": "031ada1d7d8ffa6676352d0cdd284e69f14a9a52",
+    "single/extlibs/xhttp_decl.h": "eae2231d5abbd41f7088ae705c35c6ca428822ca"
+  },
+  "upstreamSourceSha256": {
+    "extlibs/xhttp/include/xrt/http_body_stream.h": "97be7d009b0c7e51ff460583f41e644098b6293e458aa6c4b2c53794dea37cab",
+    "extlibs/xhttp/include/xrt/http_bridge.h": "a58df8a06db4c3f30be16d5ee75879421411541cb8764daf6cbaa349f2acca08",
+    "extlibs/xhttp/src/http/http_body_stream.c": "7b2f2e470348349a6b64b1d3a9269a4dd154eec2b64eaf99eee811faf6b57a54",
+    "extlibs/xhttp/config/modules.json": "4b45ea91b0028bb5e9b218d1a772ff6c3594abc195d987784a3006e8354998ae",
+    "single/extlibs/xhttp.h": "2a2061efd13fcc9bf360f625766298a675fcf07c537f1e0c94b5cad159991c6a",
+    "LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af"
+  },
+  "upstreamModule": "XHTTP_MODULE_HTTP_BODY_STREAM",
+  "publicNativeFunctionCount": 150,
+  "residentAbiRevision": 4,
+  "additionalResidentBindingEntry": "xl6XhttpNativeBindV1",
+  "api": {
+    "xrtHttpBodyStreamConfigInit": "HttpBodyStream.defaults",
+    "xrtHttpBodyStreamConfigValid": "HttpBodyStream.configValid",
+    "xrtHttpBodyStreamCreate": "openBodyStream returns independent owned HttpBody and HttpBodyStream",
+    "xrtHttpBodyStreamRef": "HttpBodyStream.retain",
+    "xrtHttpBodyStreamDestroy": "HttpBodyStream.close and resource policy",
+    "xrtHttpBodyStreamWrite": "HttpBodyStream.write performs the native copy",
+    "xrtHttpBodyStreamWriteRef": "writeBodyStreamBytes retains immutable xvalue and transfers its lease on OK",
+    "xrtHttpBodyStreamWriteTake": "Raw C on both platforms. Managed buffer ownership move is pending.",
+    "xrtHttpBodyStreamWaitWritable": "HttpBodyStream.waitWritable publishes an owned reference to the shared generation",
+    "xrtHttpBodyStreamClose": "HttpBodyStream.finish requests EOF without dropping the handle",
+    "xrtHttpBodyStreamFail": "HttpBodyStream.fail submits the original native error and cause chain",
+    "xrtHttpBodyStreamInfo": "HttpBodyStream.info returns a native-layout snapshot",
+    "xrtHttpBridgeBodyStreamBuild": "Raw C on both platforms, used by native Write. Language writable callback span is pending."
+  },
+  "types": {
+    "xhttpbodystream": "Independent reference-counted producer. Managed handles remain creator-thread-bound.",
+    "xhttpbodystreamconfig": [
+      "MaxBytes",
+      "MaxChunks"
+    ],
+    "xhttpbodystreaminfo": [
+      "PendingBytes",
+      "PendingChunks",
+      "WrittenBytes",
+      "ReadBytes",
+      "Opened",
+      "InputClosed",
+      "ConsumerClosed",
+      "Failed"
+    ],
+    "xhttpbodystreamresult": [
+      "ERROR=-1",
+      "CLOSED=0",
+      "OK=1",
+      "AGAIN=2"
+    ],
+    "xhttpbodystreamerror": [
+      "ARGUMENT=1",
+      "CONFIG=2",
+      "LIMIT=3",
+      "STATE=4",
+      "FAILED=5",
+      "INTERNAL=6"
+    ],
+    "defaults": [
+      "MaxBytes=1048576",
+      "MaxChunks=256"
+    ],
+    "xhttpbodyreleaseproc": "Native release of an xvalue pin, with generic user release callbacks kept in the C API.",
+    "xhttpbodyfillproc": "C-only writable fill callback with borrowed storage during the native call.",
+    "xerror": "The native pointer of the passed language error is borrowed and the upstream stream attaches it as cause."
+  },
+  "bindingAndExamples": [
+    {
+      "path": "lib/bindings/xhttp/README.md",
+      "sha256": "75806986e8622edaaeb5881157a448163214f1ae05a05f0ae239a9135031069f"
+    },
+    {
+      "path": "lib/bindings/xhttp/src/body_stream.xl",
+      "sha256": "68ae0d6416c5c60fe5a8bd9d0ef67eae6cd2a4fc3dc200ba2be1f0582e794ccc"
+    },
+    {
+      "path": "lib/bindings/xhttp/include/xlang_xhttp_body_stream.h",
+      "sha256": "99a20fe85e295191e92b7aebad5d08edcf340dee3fdf35d256c33383ff6cf7c3"
+    },
+    {
+      "path": "lib/bindings/xhttp/native/body_stream.c",
+      "sha256": "81d063ccbe90b7b4406707d504d9efa96a489dbdc628954d30b8dde18eb0da2c"
+    },
+    {
+      "path": "lib/bindings/xhttp/examples/produce_streamed_body.xl",
+      "sha256": "89979647315e551cd83b6e605558edb1d639fdbe256a4092b0a4f018a72c4fb7"
+    },
+    {
+      "path": "lib/bindings/xhttp/examples/wait_for_body_stream_capacity.xl",
+      "sha256": "695641d9fdd7f336c397b18c532d1e2e6a778be037ea02d898fc2200d1365ceb"
+    }
+  ],
+  "platforms": {
+    "win_x64": {
+      "compiler": "xlang 0.6.2 (0x00000602)",
+      "toolchainSha256": {
+        "xl.exe": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b",
+        "xl.dll": "34e772829ced7edabc4500656e98c6c5c250267357578f869bb659505ae67cd1",
+        "xlc.dll": "3b584a52736f66bf806cf567396fde116f6a85a7deed8d592cf67fc94b2134da"
+      },
+      "nativeCompiler": "gcc (GCC) 16.2.0",
+      "sdkSha256": "420fe7cc8d307fd8981c753b05d0442282a474b58e749f15e8fdbe5244ee9384",
+      "package": {
+        "path": "E:/xlang-acceptance/xhttp-stream-20261205/xhttp-stream-win-x64.zip",
+        "sha256": "1a19e51513b7a775b592fabd0aa3f5b939ed6011dd54544668538af168b44e2c"
+      },
+      "archiveSha256": "051025ca8dfc95b3ca44f81e39d30889590f71e7b5040b7a7d39f8133ab9450d",
+      "sharedImageSha256": "137d1ea0f973c8566e9bf5b58a3ef13f18d5b271168467b5e52064a0aa991b03",
+      "build": {
+        "path": "E:/xlang-acceptance/xhttp-stream-20261205/build-win-final/build.json",
+        "sha256": "83ce69fcd5422741079e4982b94f1695c8800a428dd7e84a72f938133ebd1bf5"
+      },
+      "nativeCheck": {
+        "path": "E:/xlang-acceptance/xhttp-stream-20261205/verify-win-final/report.json",
+        "sha256": "8f3522409a9165edda4a394f2d2ce0e4d0378746113a3efe3b6d7443399dd2ed"
+      },
+      "regression": {
+        "path": "E:/xlang-acceptance/xhttp-stream-20261205/regression-win-final/checks.json",
+        "sha256": "eb2de67c756021a242e80397ccec4d0e36cdf3083e59fd4d034dd36b384574ab"
+      },
+      "upstreamCTest": {
+        "path": "E:/xlang-acceptance/xhttp-stream-20261205/upstream-win/report.json",
+        "sha256": "62e53a75b19b448e753c90995b998c0c576369e663d806726a377fdd4e958906"
+      },
+      "pairedMeasurementsAndSharedConsumer": {
+        "path": "E:/xlang-acceptance/xhttp-stream-20261205/shared-bench-win-final/report.json",
+        "sha256": "910e8a1f2381df6f113d6a988221ead7e37341d10d9e855a6e017b24eee2462b"
+      },
+      "pairedStreamMeasurements": {
+        "static": {
+          "stream-open-close": {
+            "medianNanosecondsPerOperationC": 1153.21,
+            "medianNanosecondsPerOperationXlang": 18216.57,
+            "medianRatioToC": 15.7964,
+            "heapAllocationsPerSampleC": 40000,
+            "heapAllocationsPerSampleXlang": 180001,
+            "checksum": 20000
+          },
+          "stream-copy-write": {
+            "medianNanosecondsPerOperationC": 894.15,
+            "medianNanosecondsPerOperationXlang": 2930.09,
+            "medianRatioToC": 3.277,
+            "heapAllocationsPerSampleC": 20000,
+            "heapAllocationsPerSampleXlang": 20001,
+            "checksum": 1960000
+          },
+          "stream-pinned-write": {
+            "medianNanosecondsPerOperationC": 961.62,
+            "medianNanosecondsPerOperationXlang": 3393.08,
+            "medianRatioToC": 3.5285,
+            "heapAllocationsPerSampleC": 20000,
+            "heapAllocationsPerSampleXlang": 20002,
+            "checksum": 1960000
+          }
+        },
+        "dynamic": {
+          "stream-open-close": {
+            "medianNanosecondsPerOperationC": 1281.81,
+            "medianNanosecondsPerOperationXlang": 21547.55,
+            "medianRatioToC": 16.8102,
+            "heapAllocationsPerSampleC": 40000,
+            "heapAllocationsPerSampleXlang": 180001,
+            "checksum": 20000
+          },
+          "stream-copy-write": {
+            "medianNanosecondsPerOperationC": 994.74,
+            "medianNanosecondsPerOperationXlang": 2903.51,
+            "medianRatioToC": 2.9189,
+            "heapAllocationsPerSampleC": 20000,
+            "heapAllocationsPerSampleXlang": 20001,
+            "checksum": 1960000
+          },
+          "stream-pinned-write": {
+            "medianNanosecondsPerOperationC": 953.54,
+            "medianNanosecondsPerOperationXlang": 3484.32,
+            "medianRatioToC": 3.6541,
+            "heapAllocationsPerSampleC": 20000,
+            "heapAllocationsPerSampleXlang": 20002,
+            "checksum": 1960000
+          }
+        }
+      }
+    },
+    "linux_x64": {
+      "compiler": "xlang 0.6.2 (0x00000602)",
+      "toolchainSha256": {
+        "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+        "libxl.so": "68126c23a7a4c34c0328d883b40659dacc63a0767c850a188381dd0d37614e9d",
+        "libxlc.so": "10e3b8f834fc71a5bb39ff09aa3d09b7a0cf9acd7000657729e29e81303bbd9a"
+      },
+      "nativeCompiler": "gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+      "sdkSha256": "420fe7cc8d307fd8981c753b05d0442282a474b58e749f15e8fdbe5244ee9384",
+      "package": {
+        "path": "E:/xlang-acceptance/xhttp-stream-20261205/xhttp-stream-linux-x64.tar.gz",
+        "sha256": "ecf49f6648ed9eab9310cfb18c41992d1067d17b2252e683b23ef3d8f72803b0"
+      },
+      "archiveSha256": "934bc0f786c7f968e9a7183d9a75d8ec654a9172a2f95e436f86298fbeb8afb1",
+      "sharedImageSha256": "5b236e6d557491dcf7c1e49ea263758fbf39e3c582acd1118d1dfd6a3e15eff2",
+      "build": {
+        "path": "E:/xlang-acceptance/xhttp-stream-20261205/linux-evidence/build.json",
+        "sha256": "4d5874fa9ff48eb8568b95b19c6a14e3f2398858b077f1cdc98490be07fa34a8"
+      },
+      "nativeCheck": {
+        "path": "E:/xlang-acceptance/xhttp-stream-20261205/linux-evidence/native-report.json",
+        "sha256": "4abd69c3dc01f57c124af49cb6ff9dcb270ef593d6f8bbc8454b3cac84cc664c"
+      },
+      "regression": {
+        "path": "E:/xlang-acceptance/xhttp-stream-20261205/linux-evidence/regression.json",
+        "sha256": "60f7a4d3e8bfda9ee0e071255fb5fd2eed5fb9549510547d42ebe16ed225ebb8"
+      },
+      "upstreamCTest": {
+        "path": "E:/xlang-acceptance/xhttp-stream-20261205/linux-evidence/upstream.json",
+        "sha256": "f5da960f3e78e50d2d9e8168edaef2b814f55361e60a69ff948f7771777d27b0"
+      },
+      "pairedMeasurementsAndSharedConsumer": {
+        "path": "E:/xlang-acceptance/xhttp-stream-20261205/linux-evidence/shared-bench.json",
+        "sha256": "ae680d498eaff20d2e610257768c418b67b13c727f98c83d532aa31cf6c0637f"
+      },
+      "pairedStreamMeasurements": {
+        "static": {
+          "stream-open-close": {
+            "medianNanosecondsPerOperationC": 385.46,
+            "medianNanosecondsPerOperationXlang": 5476.75,
+            "medianRatioToC": 14.2083,
+            "heapAllocationsPerSampleC": 40000,
+            "heapAllocationsPerSampleXlang": 180001,
+            "checksum": 20000
+          },
+          "stream-copy-write": {
+            "medianNanosecondsPerOperationC": 303.49,
+            "medianNanosecondsPerOperationXlang": 981.25,
+            "medianRatioToC": 3.2333,
+            "heapAllocationsPerSampleC": 20000,
+            "heapAllocationsPerSampleXlang": 20001,
+            "checksum": 1960000
+          },
+          "stream-pinned-write": {
+            "medianNanosecondsPerOperationC": 300.4,
+            "medianNanosecondsPerOperationXlang": 1162.85,
+            "medianRatioToC": 3.8709,
+            "heapAllocationsPerSampleC": 20000,
+            "heapAllocationsPerSampleXlang": 20002,
+            "checksum": 1960000
+          }
+        },
+        "dynamic": {
+          "stream-open-close": {
+            "medianNanosecondsPerOperationC": 1199.9,
+            "medianNanosecondsPerOperationXlang": 17634.32,
+            "medianRatioToC": 14.6966,
+            "heapAllocationsPerSampleC": 40000,
+            "heapAllocationsPerSampleXlang": 180001,
+            "checksum": 20000
+          },
+          "stream-copy-write": {
+            "medianNanosecondsPerOperationC": 1018.92,
+            "medianNanosecondsPerOperationXlang": 2355.34,
+            "medianRatioToC": 2.3116,
+            "heapAllocationsPerSampleC": 20000,
+            "heapAllocationsPerSampleXlang": 20001,
+            "checksum": 1960000
+          },
+          "stream-pinned-write": {
+            "medianNanosecondsPerOperationC": 901.19,
+            "medianNanosecondsPerOperationXlang": 2780.15,
+            "medianRatioToC": 3.085,
+            "heapAllocationsPerSampleC": 20000,
+            "heapAllocationsPerSampleXlang": 20002,
+            "checksum": 1960000
+          }
+        }
+      }
+    }
+  },
+  "measurements": {
+    "samples": 5,
+    "iterationsPerSample": 20000,
+    "comparison": "The same executable calls the same static or dynamic xhttp provider and resident XRT for native C and xlang.",
+    "cold": "Open and close both stream ends. The temporary owning pair provides all-or-nothing publication using checked single-owner factories. It adds an allocation, managed control records, and ownership bookkeeping. The original two references transfer without extra native retains.",
+    "hot": "Write, read lease, and release a 98-byte packet. The copy path copies once. The pinned path in both languages retains the value and copies no payload. The language path adds value extraction where needed, slot checks, and guarded resource/error scopes.",
+    "pending": "Writable-generation parking and cancellation costs, language-native buffer moves, and writable callback costs are outside the measured workloads."
+  },
+  "pending": [
+    "Language mapping for WriteTake and writable fill callbacks.",
+    "Language cross-thread producer and consumer transfer contract.",
+    "Canonical runtime installation and release publication."
+  ]
+}

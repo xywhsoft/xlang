@@ -1,0 +1,38 @@
+// xl run lib/bindings/xhttp/examples/wait_for_body_stream_capacity.xl
+// 容量仅够一个分块。先收到背压，再归还租约并重试，预期输出 first 和 next。
+import xhttp
+
+func main(...) as int
+    auto config = xhttp.HttpBodyStream.defaults()
+    config.MaxBytes = c_size(5)
+    config.MaxChunks = c_size(1)
+    auto body, producer = xhttp.openBodyStream(config)
+    auto reader = body.open()
+    auto chunk = xhttp.HttpBodyChunk.allocate()
+    try
+        assert producer.write(b"first") == xhttp.XHTTP_BODY_STREAM_OK
+        assert xhttp.writeBodyStreamBytes(producer, b"next") == xhttp.XHTTP_BODY_STREAM_AGAIN
+        auto writable = producer.waitWritable()
+        try
+            assert reader.nextInto(c_size(5), chunk) == xhttp.XHTTP_BODY_DATA
+            assert writable.waitFor(0) == 1 // 这一代尚未完成，租约仍计入预算。
+            println(encoding.decodeUtf8(chunk.copy() ?? b""))
+            chunk.release()
+            assert writable.waitFor(0) == 0
+            assert xhttp.writeBodyStreamBytes(producer, b"next") == xhttp.XHTTP_BODY_STREAM_OK
+        finally
+            writable.close()
+        end
+        producer.finish()
+        assert reader.nextInto(c_size(5), chunk) == xhttp.XHTTP_BODY_DATA
+        println(encoding.decodeUtf8(chunk.copy() ?? b""))
+        chunk.release()
+        assert reader.nextInto(c_size(5), chunk) == xhttp.XHTTP_BODY_EOF
+    finally
+        chunk.close()
+        reader.close()
+        producer.close()
+        body.close()
+    end
+    return 0
+end

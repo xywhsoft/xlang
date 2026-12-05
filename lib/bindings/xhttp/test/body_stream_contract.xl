@@ -1,0 +1,168 @@
+import xhttp
+
+func checkBackpressure()
+    auto config = xhttp.HttpBodyStream.defaults()
+    assert config.MaxBytes == xhttp.XHTTP_BODY_STREAM_BYTES_DEFAULT
+    assert config.MaxChunks == xhttp.XHTTP_BODY_STREAM_CHUNKS_DEFAULT
+    config.MaxBytes = c_size(6)
+    config.MaxChunks = c_size(1)
+    assert xhttp.HttpBodyStream.configValid(config)
+    auto body, producer = xhttp.openBodyStream(config)
+    auto reader = body.open()
+    auto slot = xhttp.HttpBodyChunk.allocate()
+    try
+        assert body.length == xhttp.XHTTP_BODY_UNKNOWN and not body.replayable
+        assert reader.nextInto(c_size(2), slot) == xhttp.XHTTP_BODY_AGAIN
+        auto readable = reader.waitReadable()
+        try
+            assert readable.waitFor(0) == 1
+            bytes input = b"abc" + b"def"
+            assert xhttp.writeBodyStreamBytes(producer, input) == xhttp.XHTTP_BODY_STREAM_OK
+            input = b"changed"
+            assert readable.waitFor(0) == 0
+        finally
+            readable.close()
+        end
+        assert xhttp.writeBodyStreamBytes(producer, b"x") == xhttp.XHTTP_BODY_STREAM_AGAIN
+        auto writable = producer.waitWritable()
+        auto secondWait = producer.waitWritable()
+        secondWait.close()
+        try
+            assert writable.waitFor(0) == 1
+            assert reader.nextInto(c_size(2), slot) == xhttp.XHTTP_BODY_DATA
+            assert (slot.copy() ?? b"") == b"ab"
+            slot.release()
+            assert producer.info().PendingBytes == 6 and writable.waitFor(0) == 1
+            assert reader.nextInto(c_size(4), slot) == xhttp.XHTTP_BODY_DATA
+            assert (slot.copy() ?? b"") == b"cdef" and writable.waitFor(0) == 1
+            slot.release()
+            assert writable.waitFor(0) == 0 and producer.info().PendingChunks == 0
+        finally
+            writable.close()
+        end
+        assert producer.write(b"Z") == xhttp.XHTTP_BODY_STREAM_OK
+        assert producer.write(b"y") == xhttp.XHTTP_BODY_STREAM_AGAIN
+        producer.finish()
+        producer.finish()
+        assert producer.write(b"y") == xhttp.XHTTP_BODY_STREAM_CLOSED
+        assert reader.nextInto(c_size(6), slot) == xhttp.XHTTP_BODY_DATA
+        assert (slot.copy() ?? b"") == b"Z"
+        slot.release()
+        assert reader.nextInto(c_size(6), slot) == xhttp.XHTTP_BODY_EOF
+        auto info = producer.info()
+        assert info.Opened and info.InputClosed and not info.Failed
+        assert info.WrittenBytes == 7 and info.ReadBytes == 7 and info.PendingBytes == 0
+    finally
+        slot.close()
+        reader.close()
+        producer.close()
+        body.close()
+    end
+end
+
+func checkIndependentEnds()
+    auto body, producer = xhttp.openBodyStream()
+    auto reader = body.open()
+    auto slot = xhttp.HttpBodyChunk.allocate()
+    try
+        auto other = producer.retain()
+        producer.close()
+        try
+            assert other.write(b"q") == xhttp.XHTTP_BODY_STREAM_OK
+        finally
+            other.close()
+        end
+        assert reader.nextInto(c_size(1), slot) == xhttp.XHTTP_BODY_DATA
+        slot.release()
+        assert reader.nextInto(c_size(1), slot) == xhttp.XHTTP_BODY_EOF
+    finally
+        slot.close()
+        reader.close()
+        producer.close()
+        body.close()
+    end
+
+    auto abandoned, active = xhttp.openBodyStream()
+    try
+        abandoned.close()
+        assert active.info().ConsumerClosed
+        assert active.write(b"q") == xhttp.XHTTP_BODY_STREAM_CLOSED
+    finally
+        active.close()
+        abandoned.close()
+    end
+
+    auto heldBody, heldProducer = xhttp.openBodyStream()
+    auto heldReader = heldBody.open()
+    auto heldChunk = xhttp.HttpBodyChunk.allocate()
+    try
+        assert xhttp.writeBodyStreamBytes(heldProducer, b"leased") == xhttp.XHTTP_BODY_STREAM_OK
+        assert heldReader.nextInto(c_size(6), heldChunk) == xhttp.XHTTP_BODY_DATA
+        heldReader.close()
+        assert heldProducer.info().ConsumerClosed
+        heldProducer.close()
+        heldBody.close()
+        assert (heldChunk.copy() ?? b"") == b"leased"
+        heldChunk.release()
+    finally
+        heldChunk.close()
+        heldReader.close()
+        heldProducer.close()
+        heldBody.close()
+    end
+end
+
+func checkFailure()
+    auto config = xhttp.HttpBodyStream.defaults()
+    config.MaxBytes = c_size(6)
+    config.MaxChunks = c_size(1)
+    auto body, producer = xhttp.openBodyStream(config)
+    auto reader = body.open()
+    auto slot = xhttp.HttpBodyChunk.allocate()
+    try
+        assert producer.write(b"queued") == xhttp.XHTTP_BODY_STREAM_OK
+        assert producer.write(b"x") == xhttp.XHTTP_BODY_STREAM_AGAIN
+        auto waiting = producer.waitWritable()
+        try
+            try
+                throw "fixture producer failure"
+            catch source
+                producer.fail(source)
+            end
+            assert waiting.waitFor(0) == 0
+            bool rejected = false
+            try
+                waiting.raiseCause()
+            catch failure
+                rejected = failure.code == xhttp.XHTTP_BODY_STREAM_ERROR_FAILED and failure.cause.message == "fixture producer failure"
+            end
+            assert rejected
+        finally
+            waiting.close()
+        end
+        auto info = producer.info()
+        assert info.Failed and info.PendingBytes == 0 and info.PendingChunks == 0
+        for attempt in range(2)
+            bool original = false
+            try
+                reader.nextInto(c_size(6), slot)
+            catch failure
+                original = failure.code == xhttp.XHTTP_BODY_STREAM_ERROR_FAILED and failure.cause.message == "fixture producer failure"
+            end
+            assert original and reader.hasCause and slot.copy() == null
+        end
+    finally
+        slot.close()
+        reader.close()
+        producer.close()
+        body.close()
+    end
+end
+
+func main(...) as int
+    checkBackpressure()
+    checkIndependentEnds()
+    checkFailure()
+    println("xhttp body stream backpressure, failure and ownership passed")
+    return 0
+end

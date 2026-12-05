@@ -1,4 +1,5 @@
 #include "headers_reference.h"
+#include "xlang_xhttp_body_stream.h"
 
 static void finish(double start, const xmemdebugsnapshot* before, uint64 checksum, XhttpHeadersBenchResult* result)
 {
@@ -159,4 +160,69 @@ int xhttpBenchCBodyNext(xhttpbody* body, uint64 iterations, XhttpHeadersBenchRes
     finish(start, &before, checksum, result);
     xrtHttpBodyReaderDestroy(reader);
     return 1;
+}
+
+int xhttpBenchCStreamOpen(uint64 iterations, XhttpHeadersBenchResult* result)
+{
+    xmemdebugsnapshot before;
+    xrtMemDebugSnapshot(&before);
+    double start = xrtTimer();
+    uint64 checksum = 0;
+    for (uint64 index = 0; index < iterations; ++index) {
+        xhttpbodystream* producer = NULL;
+        xhttpbody* body = xrtHttpBodyStreamCreate(NULL, &producer);
+        if (!body) return 0;
+        checksum += xrtHttpBodyLength(body) == XHTTP_BODY_UNKNOWN;
+        xrtHttpBodyStreamDestroy(producer);
+        xrtHttpBodyDestroy(body);
+    }
+    finish(start, &before, checksum, result);
+    return 1;
+}
+
+static void releaseStreamValue(void* owner, cbytes data, size_t size)
+{
+    (void)data;
+    (void)size;
+    xrtValueRelease(owner);
+}
+
+int xhttpBenchCStreamWrite(xbytesview payload, bool pinned, uint64 iterations, XhttpHeadersBenchResult* result)
+{
+    xhttpbodystream* producer = NULL;
+    xhttpbody* body = xrtHttpBodyStreamCreate(NULL, &producer);
+    if (!body) return 0;
+    xhttpbodyreader* reader = xrtHttpBodyOpen(body);
+    xvalue* value = pinned ? xrtValueBytes(payload) : NULL;
+    int success = 0;
+    if (!reader || (pinned && (!value || !xrtValueGetBytes(value, &payload)))) goto done;
+
+    xhttpbodychunk chunk = {0};
+    xmemdebugsnapshot before;
+    xrtMemDebugSnapshot(&before);
+    double start = xrtTimer();
+    uint64 checksum = 0;
+    for (uint64 index = 0; index < iterations; ++index) {
+        xhttpbodystreamresult written;
+        if (pinned) {
+            xvalue* lease = xrtValueRetain(value);
+            if (!lease) goto done;
+            written = xrtHttpBodyStreamWriteRef(producer, payload, releaseStreamValue, lease);
+            if (written != XHTTP_BODY_STREAM_OK) xrtValueRelease(lease);
+        } else {
+            written = xrtHttpBodyStreamWrite(producer, payload);
+        }
+        if (written != XHTTP_BODY_STREAM_OK || xrtHttpBodyNext(reader, payload.Size, &chunk) != XHTTP_BODY_DATA) goto done;
+        checksum += chunk.Size;
+        xrtHttpBodyChunkRelease(&chunk);
+    }
+    finish(start, &before, checksum, result);
+    success = 1;
+
+done:
+    xrtValueRelease(value);
+    xrtHttpBodyReaderDestroy(reader);
+    xrtHttpBodyStreamDestroy(producer);
+    xrtHttpBodyDestroy(body);
+    return success;
 }

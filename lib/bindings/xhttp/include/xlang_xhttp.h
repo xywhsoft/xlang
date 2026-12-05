@@ -13,6 +13,7 @@
 #define XHTTP_MODULE_HTTP_BODY
 #define XHTTP_MODULE_HTTP_BODY_ASYNC
 #define XHTTP_MODULE_HTTP_BODY_COMPOSE
+#define XHTTP_MODULE_HTTP_BODY_STREAM
 #include "../vendor/xhttp.h"
 
 #endif

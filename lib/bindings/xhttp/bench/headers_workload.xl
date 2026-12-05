@@ -41,6 +41,8 @@ extern "xhttpBenchCMediaRange" @header("headers_reference.h") @no_raise @c_bytes
 extern "xhttpBenchCAcceptSelect" @header("headers_reference.h") @no_raise @c_const(0) @c_output(2,1) func cAcceptSelect(xhttp.HttpHeaders headers, uint64 iterations) as BenchResult
 extern "xhttpBenchCBodyCopy" @header("headers_reference.h") @no_raise @c_bytes_view(0) @c_output(2,1) func cBodyCopy(bytes input, uint64 iterations) as BenchResult
 extern "xhttpBenchCBodyNext" @header("headers_reference.h") @no_raise @c_output(2,1) func cBodyNext(xhttp.HttpBody body, uint64 iterations) as BenchResult
+extern "xhttpBenchCStreamOpen" @header("headers_reference.h") @no_raise @c_output(1,1) func cStreamOpen(uint64 iterations) as BenchResult
+extern "xhttpBenchCStreamWrite" @header("headers_reference.h") @no_raise @c_bytes_view(0) @c_output(3,1) func cStreamWrite(bytes payload, bool pinned, uint64 iterations) as BenchResult
 
 func writePair(string phase, BenchResult reference, c_double seconds, BenchHeap before, BenchHeap after, uint64 checksum)
     assert before.Enabled and after.Enabled and reference.Checksum == checksum
@@ -128,6 +130,48 @@ func compareBody(int iterations, bytes small, xhttp.HttpBody large, xhttp.HttpBo
     end
 end
 
+func compareStreamOpen(int iterations)
+    auto reference = cStreamOpen(uint64(iterations))
+    auto before = heap()
+    c_double start = now()
+    uint64 checksum = uint64(0)
+    for index in range(iterations)
+        auto body, producer = xhttp.openBodyStream()
+        if body.length == xhttp.XHTTP_BODY_UNKNOWN then checksum = checksum + uint64(1) end
+        producer.close()
+        body.close()
+    end
+    c_double elapsed = now() - start
+    writePair("stream-open-close", reference, elapsed, before, heap(), checksum)
+end
+
+func compareStreamWrite(int iterations, bytes payload, bool pinned, xhttp.HttpBodyChunk slot)
+    auto reference = cStreamWrite(payload, pinned, uint64(iterations))
+    auto body, producer = xhttp.openBodyStream()
+    auto reader = body.open()
+    c_size limit = c_size(payload.length)
+    auto before = heap()
+    c_double start = now()
+    uint64 checksum = uint64(0)
+    for index in range(iterations)
+        if pinned then
+            assert xhttp.writeBodyStreamBytes(producer, payload) == xhttp.XHTTP_BODY_STREAM_OK
+        else
+            assert producer.write(payload) == xhttp.XHTTP_BODY_STREAM_OK
+        end
+        assert reader.nextInto(limit, slot) == xhttp.XHTTP_BODY_DATA
+        checksum = checksum + uint64(slot.size)
+        slot.release()
+    end
+    c_double elapsed = now() - start
+    string name = "stream-copy-write"
+    if pinned then name = "stream-pinned-write" end
+    writePair(name, reference, elapsed, before, heap(), checksum)
+    reader.close()
+    producer.close()
+    body.close()
+end
+
 func main(...) as int
     bytes block = b"X-Marker: abcdefghijklmnop\r\nAccept-Language: en-US;q=0, en;q=0.8\r\nAccept-Language: fr-CA;q=0.9\r\n\r\n"
     auto headers = xhttp.HttpHeaders.parse(block)
@@ -181,6 +225,9 @@ func main(...) as int
         writePair("select", selected, elapsed, before, heap(), checksum)
         compareMedia(iterations, media, list, mediaSlot, mediaHeaders, available)
         compareBody(iterations, block, large, chunk)
+        compareStreamOpen(iterations)
+        compareStreamWrite(iterations, block, false, chunk)
+        compareStreamWrite(iterations, block, true, chunk)
     end
     chunk.close()
     large.close()

@@ -37,6 +37,10 @@ int xl6XhttpNativeBindV1(const XhttpNativeContract* contract, XhttpNativeResolve
         contract->bodyPieceSize != expected.bodyPieceSize || contract->bodyPieceBytesOffset != expected.bodyPieceBytesOffset ||
         contract->bodyPieceBodyOffset != expected.bodyPieceBodyOffset || contract->bodyOpsSize != expected.bodyOpsSize ||
         contract->bodyReaderOpsSize != expected.bodyReaderOpsSize || contract->bodyReaderOpsWaitOffset != expected.bodyReaderOpsWaitOffset ||
+        contract->streamConfigSize != expected.streamConfigSize || contract->streamConfigChunksOffset != expected.streamConfigChunksOffset ||
+        contract->streamInfoSize != expected.streamInfoSize || contract->streamInfoWrittenOffset != expected.streamInfoWrittenOffset ||
+        contract->streamInfoReadOffset != expected.streamInfoReadOffset || contract->streamInfoOpenedOffset != expected.streamInfoOpenedOffset ||
+        contract->streamInfoFailedOffset != expected.streamInfoFailedOffset ||
         !contract->xrtSha256 || !contract->xhttpSha256 ||
         strcmp(contract->xrtSha256, expected.xrtSha256) || strcmp(contract->xhttpSha256, expected.xhttpSha256))
         return XHTTP_HOST_CONTRACT;

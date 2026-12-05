@@ -52,6 +52,11 @@ def check(xl, out, timeout):
                        "xhttp body async readiness, cancellation and source errors passed"),
         "read-body": (examples / "read_body_in_chunks.xl", [], "tea\npot\n6"),
         "compose-body": (examples / "compose_a_response_body.xl", [], "Hello, xlang!"),
+        "body-stream": (test / "body_stream_contract.xl", [], "xhttp body stream backpressure, failure and ownership passed"),
+        "body-stream-oom": (test / "body_stream_allocation_failures.xl", [],
+                            "xhttp body stream construction and write rollback passed"),
+        "produce-stream": (examples / "produce_streamed_body.xl", [], "hello\nstream"),
+        "wait-stream-capacity": (examples / "wait_for_body_stream_capacity.xl", [], "first\nnext"),
         "host-contract": (test / "native_binding_contract.xl", [test / "native_binding_peer.c"],
                           "xhttp ABI refusal and intact resident allocator passed"),
     }

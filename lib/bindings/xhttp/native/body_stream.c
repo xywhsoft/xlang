@@ -1,0 +1,94 @@
+#include "xlang_xhttp_body_stream.h"
+
+struct XL6XhttpBodyStreamPair {
+    xhttpbody* body;
+    xhttpbodystream* producer;
+};
+
+int xl6XhttpBodyStreamCreate(const xhttpbodystreamconfig* config, XL6XhttpBodyStreamPair** output)
+{
+    *output = NULL;
+    xhttpbodystream* producer = NULL;
+    xhttpbody* body = xrtHttpBodyStreamCreate(config, &producer);
+    if (!body) return -1;
+    XL6XhttpBodyStreamPair* pair = xrtMalloc(sizeof(*pair));
+    if (!pair) {
+        xerror* error = xrtTakeError();
+        xrtHttpBodyDestroy(body);
+        xrtHttpBodyStreamDestroy(producer);
+        xrtSetErrorTake(error);
+        return -1;
+    }
+    *pair = (XL6XhttpBodyStreamPair){body, producer};
+    *output = pair;
+    return 0;
+}
+
+void xl6XhttpBodyStreamPairDrop(XL6XhttpBodyStreamPair* pair)
+{
+    if (!pair) return;
+    xrtHttpBodyDestroy(pair->body);
+    xrtHttpBodyStreamDestroy(pair->producer);
+    xrtFree(pair);
+}
+
+/* The private pair owns only the endpoints still waiting for publication. */
+int xl6XhttpBodyStreamPairTakeBody(XL6XhttpBodyStreamPair* pair, xhttpbody** output)
+{
+    *output = pair->body;
+    pair->body = NULL;
+    return *output ? 0 : -1;
+}
+
+int xl6XhttpBodyStreamPairTakeProducer(XL6XhttpBodyStreamPair* pair, xhttpbodystream** output)
+{
+    *output = pair->producer;
+    pair->producer = NULL;
+    return *output ? 0 : -1;
+}
+
+int xl6XhttpBodyStreamWriteBytes(xhttpbodystream* stream, const xvalue* value)
+{
+    xbytesview data;
+    if (!xrtValueGetBytes(value, &data)) return XHTTP_BODY_STREAM_ERROR;
+    xvalue* owner = xrtValueRetain(value);
+    if (!owner) return XHTTP_BODY_STREAM_ERROR;
+    xhttpbodystreamresult result = xrtHttpBodyStreamWriteRef(
+        stream, data, xl6XhttpReleasePinnedBodyBytes, owner);
+    if (result != XHTTP_BODY_STREAM_OK) {
+        xerror* error = xrtTakeError();
+        xrtValueRelease(owner);
+        xrtSetErrorTake(error);
+    }
+    return result;
+}
+
+static bool destroyProducer(void* raw)
+{
+    xrtHttpBodyStreamDestroy(raw);
+    return true;
+}
+
+static bool destroyPair(void* raw)
+{
+    xl6XhttpBodyStreamPairDrop(raw);
+    return true;
+}
+
+const XL6_ForeignViewDescriptorV1 xl6XhttpBodyStreamPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1),
+    .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xhttp.body.stream",
+    .watchAlignment = 1,
+    .callAlignment = 1,
+    .Destroy = destroyProducer
+};
+
+const XL6_ForeignViewDescriptorV1 xl6XhttpBodyStreamPairPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1),
+    .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xhttp.body.stream.pair",
+    .watchAlignment = 1,
+    .callAlignment = 1,
+    .Destroy = destroyPair
+};

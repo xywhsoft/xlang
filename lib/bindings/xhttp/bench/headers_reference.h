@@ -20,5 +20,7 @@ int xhttpBenchCMediaRange(xbytesview input, uint64 iterations, XhttpHeadersBench
 int xhttpBenchCAcceptSelect(const xhttpheaders* headers, uint64 iterations, XhttpHeadersBenchResult* result);
 int xhttpBenchCBodyCopy(xbytesview input, uint64 iterations, XhttpHeadersBenchResult* result);
 int xhttpBenchCBodyNext(xhttpbody* body, uint64 iterations, XhttpHeadersBenchResult* result);
+int xhttpBenchCStreamOpen(uint64 iterations, XhttpHeadersBenchResult* result);
+int xhttpBenchCStreamWrite(xbytesview payload, bool pinned, uint64 iterations, XhttpHeadersBenchResult* result);
 
 #endif

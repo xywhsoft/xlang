@@ -1,0 +1,133 @@
+import xhttp
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+extern "xmemdebugsnapshot" struct HeapSnapshot @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heapSnapshot() as HeapSnapshot
+
+func checkConstruction()
+    auto config = xhttp.HttpBodyStream.defaults()
+    bool success = false
+    for budget in range(64)
+        assert failAfter(uint64(budget))
+        bool failed = false
+        bool injected = false
+        try
+            auto body, producer = xhttp.openBodyStream(config)
+            producer.close()
+            body.close()
+        catch failure
+            failed = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert failed == injected, "pair factory must fail on every injected allocation"
+        if not failed then
+            success = true
+            break
+        end
+    end
+    assert success
+    config.MaxChunks = c_size(0)
+    assert not xhttp.HttpBodyStream.configValid(config)
+    bool invalid = false
+    try
+        xhttp.openBodyStream(config)
+    catch failure
+        invalid = failure.code == xhttp.XHTTP_BODY_STREAM_ERROR_CONFIG
+    end
+    assert invalid, "creation preserves the configuration diagnostic"
+end
+
+func checkWriteRollback(bool pinned)
+    auto config = xhttp.HttpBodyStream.defaults()
+    config.MaxBytes = c_size(3)
+    config.MaxChunks = c_size(1)
+    auto body, producer = xhttp.openBodyStream(config)
+    auto reader = body.open()
+    auto slot = xhttp.HttpBodyChunk.allocate()
+    bytes payload = b"a" + b"bc"
+    try
+        assert failAfter(uint64(0))
+        bool failed = false
+        bool injected = false
+        try
+            if pinned then
+                xhttp.writeBodyStreamBytes(producer, payload)
+            else
+                producer.write(payload)
+            end
+        catch failure
+            failed = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert failed and injected
+        auto before = producer.info()
+        assert before.PendingChunks == 0 and before.PendingBytes == 0 and before.WrittenBytes == 0
+        assert not before.Failed
+        if pinned then
+            assert xhttp.writeBodyStreamBytes(producer, payload) == xhttp.XHTTP_BODY_STREAM_OK
+        else
+            assert producer.write(payload) == xhttp.XHTTP_BODY_STREAM_OK
+        end
+        assert reader.nextInto(c_size(3), slot) == xhttp.XHTTP_BODY_DATA and (slot.copy() ?? b"") == b"abc"
+        slot.release()
+        assert producer.info().PendingChunks == 0
+        bool limited = false
+        try
+            producer.write(b"long")
+        catch failure
+            limited = failure.code == xhttp.XHTTP_BODY_STREAM_ERROR_LIMIT
+        end
+        assert limited and producer.info().WrittenBytes == 3
+    finally
+        slot.close()
+        reader.close()
+        producer.close()
+        body.close()
+    end
+end
+
+func runFailureChecks()
+    checkConstruction()
+    checkWriteRollback(false)
+    checkWriteRollback(true)
+end
+
+func main(...) as int
+    runFailureChecks()
+    auto before = heapSnapshot()
+    assert before.Enabled
+    runFailureChecks()
+    auto after = heapSnapshot()
+    assert after.LiveCount == before.LiveCount and after.LiveBytes == before.LiveBytes
+    assert after.DoubleFreeCount == before.DoubleFreeCount and after.InvalidFreeCount == before.InvalidFreeCount
+    println("xhttp body stream construction and write rollback passed")
+    return 0
+end

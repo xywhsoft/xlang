@@ -12,6 +12,8 @@ extern const XL6_ForeignViewDescriptorV1 xl6XhttpBodyChunkPolicy;
 extern const XL6_ForeignViewDescriptorV1 xl6XhttpBodyReadyPolicy;
 extern const XL6_ForeignViewDescriptorV1 xl6XhttpBodyPartsPolicy;
 
+void xl6XhttpReleasePinnedBodyBytes(void*, cbytes, size_t);
+
 static inline int xl6XhttpBodyEmpty(xhttpbody** output)
 {
     *output = xrtHttpBodyEmpty();

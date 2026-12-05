@@ -1,7 +1,7 @@
 #include "xlang_xhttp_body.h"
 #include <string.h>
 
-static void releaseBodyBytes(void* owner, cbytes data, size_t size)
+void xl6XhttpReleasePinnedBodyBytes(void* owner, cbytes data, size_t size)
 {
     (void)data;
     (void)size;
@@ -15,7 +15,7 @@ int xl6XhttpBodyBorrowBytes(const xvalue* value, xhttpbody** output)
     if (!xrtValueGetBytes(value, &data)) return -1;
     xvalue* owner = xrtValueRetain(value);
     if (!owner) return -1;
-    *output = xrtHttpBodyReference(data, releaseBodyBytes, owner);
+    *output = xrtHttpBodyReference(data, xl6XhttpReleasePinnedBodyBytes, owner);
     if (*output) return 0;
     xerror* error = xrtTakeError();
     xrtValueRelease(owner);

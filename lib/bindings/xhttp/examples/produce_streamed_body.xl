@@ -1,0 +1,25 @@
+// xl run lib/bindings/xhttp/examples/produce_streamed_body.xl
+// 在本地用生产端送入两段正文，预期依次输出 hello 和 stream。
+import xhttp
+
+func main(...) as int
+    auto body, producer = xhttp.openBodyStream()
+    auto reader = body.open()
+    auto chunk = xhttp.HttpBodyChunk.allocate()
+    try
+        assert producer.write(b"hello") == xhttp.XHTTP_BODY_STREAM_OK
+        assert producer.write(b"stream") == xhttp.XHTTP_BODY_STREAM_OK
+        // 发布 EOF 后，已经入队的数据仍可按顺序读完。
+        producer.finish()
+        while reader.nextInto(c_size(64), chunk) == xhttp.XHTTP_BODY_DATA
+            println(encoding.decodeUtf8(chunk.copy() ?? b""))
+            chunk.release()
+        end
+    finally
+        chunk.close()
+        reader.close()
+        producer.close()
+        body.close()
+    end
+    return 0
+end
