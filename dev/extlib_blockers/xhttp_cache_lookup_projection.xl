@@ -1,0 +1,27 @@
+extern "LookupItem**" class LookupOutput @header("xhttp_cache_lookup_projection.h") @lifetime("callback")
+    native point handle
+    extern "xlTestLookupStore" @no_raise @c_result("status",0) func setRecord()
+end
+
+typedef Lookup = func(LookupOutput,bool) as c_int
+extern "xlTestLookupCall" @header("xhttp_cache_lookup_projection.h") @no_raise @c_sync_callback(0,-1,-1) @c_callback_owned_output(0,0,"xlTestLookupDrop") func lookup(Lookup handler, bool hit) as c_int
+extern "xlTestLookupStatus" @header("xhttp_cache_lookup_projection.h") @no_raise func status() as c_int
+extern "xlTestLookupPublished" @header("xhttp_cache_lookup_projection.h") @no_raise func published() as bool
+extern "xlTestLookupNative" @header("xhttp_cache_lookup_projection.h") @no_raise func nativeReference() as bool
+
+func query(LookupOutput output, bool hit) as c_int
+    if not hit then return c_int(0) end
+    output.setRecord()
+    return c_int(1)
+end
+
+assert nativeReference()
+assert lookup(query, true) == c_int(1) and not published()
+bool rejected = false
+try
+    lookup(query, false)
+catch failure
+    rejected = true
+end
+assert rejected and status() == c_int(-1) and not published()
+println("owned callback output discards the lookup hit and rejects the normal miss")
