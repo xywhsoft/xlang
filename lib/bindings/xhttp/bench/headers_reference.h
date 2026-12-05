@@ -22,5 +22,7 @@ int xhttpBenchCBodyCopy(xbytesview input, uint64 iterations, XhttpHeadersBenchRe
 int xhttpBenchCBodyNext(xhttpbody* body, uint64 iterations, XhttpHeadersBenchResult* result);
 int xhttpBenchCStreamOpen(uint64 iterations, XhttpHeadersBenchResult* result);
 int xhttpBenchCStreamWrite(xbytesview payload, bool pinned, uint64 iterations, XhttpHeadersBenchResult* result);
+int xhttpBenchCBodyDeflate(xhttpbody* body, uint64 iterations, XhttpHeadersBenchResult* result);
+int xhttpBenchCBodyDecode(xhttpbody* body, const xhttpheaders* headers, uint64 iterations, XhttpHeadersBenchResult* result);
 
 #endif

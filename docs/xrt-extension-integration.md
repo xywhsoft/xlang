@@ -56,6 +56,8 @@ MIME 与媒体类型协商将候选原生入口增至 114 个。接入覆盖路�
 
 流式生产端将候选原生入口增至 150 个。语言层支持一对独立的正文和生产端句柄、有界复制或借用写入、可写性 Future、已排队或在途预算、原错误链和正常 EOF。Windows 和 Linux 的候选通过 JIT、独立 AOT、失败后的堆平衡和下游共享模块卸载。生产者并发由上游线程测试验证，语言层按创建线程约束验收。原生缓冲区移交和填充回调仍待接入。 [流式正文源码与示例](../lib/bindings/xhttp/README.md) · [流式正文候选回执](../dev/release-materials/provenance/xrt-xhttp-body-stream-candidate-20261205.json)
 
+正文压缩、解压与内容编码解码将候选原生入口增至 157 个。绑定复用宿主 XRT 编解码器，覆盖 raw DEFLATE、zlib、gzip、重复字段逆序解码、未知编码回退、输出限额及异步可读性传递。Windows 和 Linux 均通过原生合同、线程与故障测试、JIT、独立 AOT 和下游共享模块卸载，并记录冷构造与热读取的手写 C 对照。 [正文编解码源码与示例](../lib/bindings/xhttp/README.md) · [正文编解码候选回执](../dev/release-materials/provenance/xrt-xhttp-body-coding-candidate-20261205.json)
+
 `xcron` 的表达式与日历候选使用原生位图、UTC 毫秒、不带时区的民用时间和有界月搜索。两端从同一源码归档默认导入，运行合同、分配失败与独立 AOT 检查，以及三个离线教学示例。成本对照分别测量编译、匹配、下一次触发和游标生命周期。旧 `crontab` 的本地秒数、时区转换和文本描述属于后续迁移范围。 [源码与教学示例](../lib/bindings/xcron/README.md) · [表达式与日历验收回执](../dev/release-materials/provenance/xrt-xcron-calendar-candidate-20261204.json)
 
 `xcron` 调度器的隔离原型复用上游七个入口。Windows 和 Linux 的独立 AOT 均通过注册、移除、回调异常、跨线程唤醒和分配失败验证。原生时钟测试覆盖最后一次触发后释放闭包。Linux 另通过默认导入的 JIT 验证。Windows 的宿主 DLL 有 `__xrtEventWaiterWaitUntil` 和 `__xrtNowWithSubMs` 导出，当前 JIT 的宿主符号表缺少这两个接口。调度器继续保存在独立补丁中，等待双端 JIT、关闭与唤醒并发、成本对照及原生产物验收。 [原型补丁](../dev/extlibs/xrt-integration/xcron-scheduler-20261204/package.patch) · [调度器原型回执](../dev/release-materials/provenance/xrt-xcron-scheduler-prototype-20261204.json)

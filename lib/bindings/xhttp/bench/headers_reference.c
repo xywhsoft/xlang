@@ -1,4 +1,5 @@
 #include "headers_reference.h"
+#include "xlang_xhttp_body_coding.h"
 #include "xlang_xhttp_body_stream.h"
 
 static void finish(double start, const xmemdebugsnapshot* before, uint64 checksum, XhttpHeadersBenchResult* result)
@@ -225,4 +226,41 @@ done:
     xrtHttpBodyStreamDestroy(producer);
     xrtHttpBodyDestroy(body);
     return success;
+}
+
+int xhttpBenchCBodyDeflate(xhttpbody* body, uint64 iterations, XhttpHeadersBenchResult* result)
+{
+    xmemdebugsnapshot before;
+    xrtMemDebugSnapshot(&before);
+    double start = xrtTimer();
+    uint64 checksum = 0;
+    for (uint64 index = 0; index < iterations; ++index) {
+        xhttpbody* compressed = xrtHttpBodyDeflate(body, NULL);
+        if (!compressed) return 0;
+        checksum += xrtHttpBodyLength(compressed) == XHTTP_BODY_UNKNOWN;
+        xrtHttpBodyDestroy(compressed);
+    }
+    finish(start, &before, checksum, result);
+    return 1;
+}
+
+int xhttpBenchCBodyDecode(xhttpbody* body, const xhttpheaders* headers, uint64 iterations, XhttpHeadersBenchResult* result)
+{
+    xmemdebugsnapshot before;
+    xrtMemDebugSnapshot(&before);
+    double start = xrtTimer();
+    uint64 checksum = 0;
+    for (uint64 index = 0; index < iterations; ++index) {
+        xhttpbody* decoded = NULL;
+        xhttpbodydecoderesult status = xrtHttpBodyDecodeFields(body,
+            xrtHttpHeadersData(headers), xrtHttpHeadersCount(headers), NULL, &decoded);
+        if (status != XHTTP_BODY_DECODE_APPLIED || !decoded) {
+            xrtHttpBodyDestroy(decoded);
+            return 0;
+        }
+        checksum += xrtHttpBodyLength(decoded) == XHTTP_BODY_UNKNOWN;
+        xrtHttpBodyDestroy(decoded);
+    }
+    finish(start, &before, checksum, result);
+    return 1;
 }

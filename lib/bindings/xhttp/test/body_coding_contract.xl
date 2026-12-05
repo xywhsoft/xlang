@@ -1,0 +1,148 @@
+import xhttp
+
+func readBody(xhttp.HttpBody body) as bytes
+    auto reader = body.open()
+    auto chunk = xhttp.HttpBodyChunk.allocate()
+    try
+        bytes output = b""
+        while true
+            auto status = reader.nextInto(c_size(5), chunk)
+            if status == xhttp.XHTTP_BODY_EOF then return output end
+            assert status == xhttp.XHTTP_BODY_DATA
+            output = output + (chunk.copy() ?? b"")
+            chunk.release()
+        end
+    finally
+        chunk.close()
+        reader.close()
+    end
+end
+
+func checkFormats(bytes input, c_uint writeFormat, c_uint readFormat)
+    auto source = xhttp.HttpBody.copy(input)
+    auto encode = xhttp.HttpBodyCoding.deflateDefaults()
+    encode.Deflate.Format = writeFormat
+    encode.ReadSize = c_size(3)
+    auto zipped = xhttp.HttpBodyCoding.deflate(source, encode)
+    source.close()
+    auto decode = xhttp.HttpBodyCoding.inflateDefaults()
+    decode.Inflate.Format = readFormat
+    decode.ReadSize = c_size(2)
+    auto plain = xhttp.HttpBodyCoding.inflate(zipped, decode)
+    zipped.close()
+    try
+        assert plain.length == xhttp.XHTTP_BODY_UNKNOWN and plain.replayable and plain.copyView() == null
+        assert readBody(plain) == input and readBody(plain) == input
+    finally
+        plain.close()
+    end
+end
+
+func checkHeaderStack(bytes input)
+    auto plain = xhttp.HttpBody.copy(input)
+    auto gzipped = xhttp.HttpBodyCoding.deflate(plain)
+    plain.close()
+    auto zlib = xhttp.HttpBodyCoding.deflateDefaults()
+    zlib.Deflate.Format = xhttp.XDEFLATE_ZLIB
+    auto wire = xhttp.HttpBodyCoding.deflate(gzipped, zlib)
+    gzipped.close()
+    auto headers = xhttp.HttpHeaders.parse(b"Content-Encoding: gzip\r\nX-Other: ignored\r\ncontent-encoding: deflate\r\n\r\n")
+    auto config = xhttp.HttpBodyCoding.decodeDefaults()
+    assert config.MaxCodings == xhttp.XHTTP_CONTENT_CODINGS_DEFAULT
+    config.MaxCodings = c_size(1)
+    bool tooMany = false
+    try
+        xhttp.HttpBodyCoding.decode(wire, headers, config)
+    catch refusal
+        tooMany = refusal.domain == "xhttp" and refusal.code == 5
+    end
+    assert tooMany
+    config.MaxCodings = c_size(2)
+    auto result = xhttp.HttpBodyCoding.decode(wire, headers, config)
+    wire.close()
+    headers.close()
+    assert result.status == xhttp.XHTTP_BODY_DECODE_APPLIED
+    auto decoded = result.body()
+    result.close()
+    try
+        assert readBody(decoded) == input and readBody(decoded) == input
+    finally
+        decoded.close()
+    end
+end
+
+func checkFallback(bytes input)
+    auto source = xhttp.HttpBody.copy(input)
+    auto unchanged = xhttp.HttpBodyCoding.decode(source, b"identity")
+    auto unsupported = xhttp.HttpBodyCoding.decode(source, b"gzip, br")
+    auto headers = xhttp.HttpHeaders.parse(b"X-Other: ignored\r\n\r\n")
+    auto absent = xhttp.HttpBodyCoding.decode(source, headers)
+    source.close()
+    headers.close()
+    try
+        assert unchanged.status == xhttp.XHTTP_BODY_DECODE_UNCHANGED
+        assert absent.status == xhttp.XHTTP_BODY_DECODE_UNCHANGED
+        assert unsupported.status == xhttp.XHTTP_BODY_DECODE_UNSUPPORTED
+        auto retained = unsupported.body()
+        try
+            assert retained.length == uint64(input.length) and readBody(retained) == input
+        finally
+            retained.close()
+        end
+    finally
+        absent.close()
+        unsupported.close()
+        unchanged.close()
+    end
+end
+
+func checkAsync(bytes input)
+    auto source, producer = xhttp.openBodyStream()
+    auto zipped = xhttp.HttpBodyCoding.deflate(source)
+    source.close()
+    auto outcome = xhttp.HttpBodyCoding.decode(zipped, b"gzip")
+    zipped.close()
+    auto plain = outcome.body()
+    outcome.close()
+    assert not plain.replayable
+    auto reader = plain.open()
+    plain.close()
+    auto chunk = xhttp.HttpBodyChunk.allocate()
+    try
+        assert reader.nextInto(c_size(5), chunk) == xhttp.XHTTP_BODY_AGAIN
+        auto ready = reader.waitReadable()
+        try
+            assert ready.waitFor(0) == 1
+            assert producer.write(input) == xhttp.XHTTP_BODY_STREAM_OK
+            producer.finish()
+            assert ready.waitFor(0) == 0
+        finally
+            ready.close()
+        end
+        bytes output = b""
+        while true
+            auto status = reader.nextInto(c_size(5), chunk)
+            if status == xhttp.XHTTP_BODY_EOF then break end
+            assert status == xhttp.XHTTP_BODY_DATA
+            output = output + (chunk.copy() ?? b"")
+            chunk.release()
+        end
+        assert output == input
+    finally
+        chunk.close()
+        reader.close()
+        producer.close()
+    end
+end
+
+func main(...) as int
+    bytes input = b"hello\x00HTTP\xff body coding"
+    checkFormats(input, xhttp.XDEFLATE_RAW, xhttp.XINFLATE_RAW)
+    checkFormats(input, xhttp.XDEFLATE_ZLIB, xhttp.XINFLATE_ZLIB)
+    checkFormats(input, xhttp.XDEFLATE_GZIP, xhttp.XINFLATE_GZIP)
+    checkHeaderStack(input)
+    checkFallback(input)
+    checkAsync(input)
+    println("xhttp body coding formats, header order and async readiness passed")
+    return 0
+end

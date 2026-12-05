@@ -1,0 +1,33 @@
+// xl run lib/bindings/xhttp/examples/decode_content_encoding.xl
+// 需要 xhttp。用本地合成的 HTTP 正文演示解码，预期输出 hello from HTTP。
+import xhttp
+
+func main(...) as int
+    auto source = xhttp.HttpBody.copy(b"hello from HTTP")
+    auto wire = xhttp.HttpBodyCoding.deflate(source)
+    source.close()
+    auto headers = xhttp.HttpHeaders.parse(b"Content-Encoding: gzip\r\n\r\n")
+    auto config = xhttp.HttpBodyCoding.decodeDefaults()
+    config.Inflate.Inflate.OutputLimit = uint64(4096)
+    auto decision = xhttp.HttpBodyCoding.decode(wire, headers, config)
+    headers.close()
+    wire.close()
+    assert decision.status == xhttp.XHTTP_BODY_DECODE_APPLIED
+    auto body = decision.body()
+    decision.close()
+    auto reader = body.open()
+    auto chunk = xhttp.HttpBodyChunk.allocate()
+    try
+        bytes text = b""
+        while reader.nextInto(c_size(64), chunk) == xhttp.XHTTP_BODY_DATA
+            text = text + (chunk.copy() ?? b"")
+            chunk.release()
+        end
+        println(encoding.decodeUtf8(text))
+    finally
+        chunk.close()
+        reader.close()
+        body.close()
+    end
+    return 0
+end

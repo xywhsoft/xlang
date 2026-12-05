@@ -43,6 +43,8 @@ extern "xhttpBenchCBodyCopy" @header("headers_reference.h") @no_raise @c_bytes_v
 extern "xhttpBenchCBodyNext" @header("headers_reference.h") @no_raise @c_output(2,1) func cBodyNext(xhttp.HttpBody body, uint64 iterations) as BenchResult
 extern "xhttpBenchCStreamOpen" @header("headers_reference.h") @no_raise @c_output(1,1) func cStreamOpen(uint64 iterations) as BenchResult
 extern "xhttpBenchCStreamWrite" @header("headers_reference.h") @no_raise @c_bytes_view(0) @c_output(3,1) func cStreamWrite(bytes payload, bool pinned, uint64 iterations) as BenchResult
+extern "xhttpBenchCBodyDeflate" @header("headers_reference.h") @no_raise @c_output(2,1) func cBodyDeflate(xhttp.HttpBody body, uint64 iterations) as BenchResult
+extern "xhttpBenchCBodyDecode" @header("headers_reference.h") @no_raise @c_const(1) @c_output(3,1) func cBodyDecode(xhttp.HttpBody body, xhttp.HttpHeaders headers, uint64 iterations) as BenchResult
 
 func writePair(string phase, BenchResult reference, c_double seconds, BenchHeap before, BenchHeap after, uint64 checksum)
     assert before.Enabled and after.Enabled and reference.Checksum == checksum
@@ -172,6 +174,52 @@ func compareStreamWrite(int iterations, bytes payload, bool pinned, xhttp.HttpBo
     body.close()
 end
 
+func compareCoding(int iterations, xhttp.HttpBody body, xhttp.HttpBody encoded, xhttp.HttpBody plain, xhttp.HttpHeaders headers, xhttp.HttpBodyChunk slot)
+    auto cold = cBodyDeflate(body, uint64(iterations))
+    auto before = heap()
+    c_double start = now()
+    uint64 checksum = uint64(0)
+    for index in range(iterations)
+        auto result = xhttp.HttpBodyCoding.deflate(body)
+        if result.length == xhttp.XHTTP_BODY_UNKNOWN then checksum = checksum + uint64(1) end
+        result.close()
+    end
+    c_double elapsed = now() - start
+    writePair("coding-deflate-cold", cold, elapsed, before, heap(), checksum)
+
+    auto decoded = cBodyDecode(encoded, headers, uint64(iterations))
+    before = heap()
+    start = now()
+    checksum = uint64(0)
+    for index in range(iterations)
+        auto choice = xhttp.HttpBodyCoding.decode(encoded, headers)
+        assert choice.status == xhttp.XHTTP_BODY_DECODE_APPLIED
+        auto result = choice.body()
+        choice.close()
+        if result.length == xhttp.XHTTP_BODY_UNKNOWN then checksum = checksum + uint64(1) end
+        result.close()
+    end
+    elapsed = now() - start
+    writePair("coding-decode-cold", decoded, elapsed, before, heap(), checksum)
+
+    auto hot = cBodyNext(plain, uint64(iterations))
+    auto reader = plain.open()
+    try
+        before = heap()
+        start = now()
+        checksum = uint64(0)
+        for index in range(iterations)
+            assert reader.nextInto(c_size(64), slot) == xhttp.XHTTP_BODY_DATA
+            checksum = checksum + uint64(slot.size)
+            slot.release()
+        end
+        elapsed = now() - start
+        writePair("coding-roundtrip-next", hot, elapsed, before, heap(), checksum)
+    finally
+        reader.close()
+    end
+end
+
 func main(...) as int
     bytes block = b"X-Marker: abcdefghijklmnop\r\nAccept-Language: en-US;q=0, en;q=0.8\r\nAccept-Language: fr-CA;q=0.9\r\n\r\n"
     auto headers = xhttp.HttpHeaders.parse(block)
@@ -188,6 +236,11 @@ func main(...) as int
     assert buffer.resize(iterations * 64)
     auto large = xhttp.borrowBodyBytes(buffer.toBytes())
     auto chunk = xhttp.HttpBodyChunk.allocate()
+    auto codingHeaders = xhttp.HttpHeaders.parse(b"Content-Encoding: gzip\r\n\r\n")
+    auto encoded = xhttp.HttpBodyCoding.deflate(large)
+    auto choice = xhttp.HttpBodyCoding.decode(encoded, codingHeaders)
+    auto restored = choice.body()
+    choice.close()
     for sample in range(5)
         auto cold = cCold(block, uint64(iterations))
         auto before = heap()
@@ -228,7 +281,11 @@ func main(...) as int
         compareStreamOpen(iterations)
         compareStreamWrite(iterations, block, false, chunk)
         compareStreamWrite(iterations, block, true, chunk)
+        compareCoding(iterations, large, encoded, restored, codingHeaders, chunk)
     end
+    restored.close()
+    encoded.close()
+    codingHeaders.close()
     chunk.close()
     large.close()
     mediaHeaders.close()

@@ -57,6 +57,12 @@ def check(xl, out, timeout):
                             "xhttp body stream construction and write rollback passed"),
         "produce-stream": (examples / "produce_streamed_body.xl", [], "hello\nstream"),
         "wait-stream-capacity": (examples / "wait_for_body_stream_capacity.xl", [], "first\nnext"),
+        "body-coding": (test / "body_coding_contract.xl", [], "xhttp body coding formats, header order and async readiness passed"),
+        "body-coding-limits": (test / "body_coding_limits.xl", [], "xhttp body coding limits and stable failures passed"),
+        "body-coding-oom": (test / "body_coding_allocation_failures.xl", [],
+                            "xhttp body coding allocation rollback and heap balance passed"),
+        "gzip-body": (examples / "gzip_a_body.xl", [], "gzip body ready"),
+        "decode-content-encoding": (examples / "decode_content_encoding.xl", [], "hello from HTTP"),
         "host-contract": (test / "native_binding_contract.xl", [test / "native_binding_peer.c"],
                           "xhttp ABI refusal and intact resident allocator passed"),
     }

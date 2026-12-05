@@ -1,0 +1,112 @@
+import xhttp
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+extern "xmemdebugsnapshot" struct HeapSnapshot @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heapSnapshot() as HeapSnapshot
+
+func sweep(func() workload)
+    bool succeeded = false
+    for budget in range(96)
+        assert failAfter(uint64(budget))
+        bool failed = false
+        bool injected = false
+        try
+            workload()
+        catch failure
+            failed = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert failed == injected, "native failure or publication failure should reach the caller"
+        if not failed then
+            succeeded = true
+            break
+        end
+    end
+    assert succeeded
+end
+
+func measure(func() workload)
+    sweep(workload)
+    auto before = heapSnapshot()
+    assert before.Enabled
+    sweep(workload)
+    auto after = heapSnapshot()
+    assert after.LiveCount == before.LiveCount and after.LiveBytes == before.LiveBytes
+    assert after.InvalidFreeCount == before.InvalidFreeCount and after.DoubleFreeCount == before.DoubleFreeCount
+end
+
+func main(...) as int
+    auto body = xhttp.HttpBody.copy(b"retained across allocation failures")
+    auto encoded = xhttp.HttpBodyCoding.deflate(body)
+    auto headers = xhttp.HttpHeaders.parse(b"Content-Encoding: gzip\r\n\r\n")
+    try
+        measure(func()
+            auto compressed = xhttp.HttpBodyCoding.deflate(body)
+            try
+                auto reader = compressed.open()
+                reader.close()
+            finally
+                compressed.close()
+            end
+        end)
+        measure(func()
+            auto result = xhttp.HttpBodyCoding.decode(encoded, headers)
+            try
+                assert result.status == xhttp.XHTTP_BODY_DECODE_APPLIED
+                auto decoded = result.body()
+                try
+                    auto reader = decoded.open()
+                    reader.close()
+                finally
+                    decoded.close()
+                end
+            finally
+                result.close()
+            end
+        end)
+        auto unchanged = xhttp.HttpBodyCoding.decode(body, b"identity")
+        try
+            measure(func()
+                auto reference = unchanged.body()
+                reference.close()
+            end)
+            auto retried = unchanged.body()
+            assert (retried.copyView() ?? b"") == b"retained across allocation failures"
+            retried.close()
+        finally
+            unchanged.close()
+        end
+    finally
+        headers.close()
+        encoded.close()
+        body.close()
+    end
+    println("xhttp body coding allocation rollback and heap balance passed")
+    return 0
+end

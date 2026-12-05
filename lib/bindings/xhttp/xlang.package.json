@@ -6,10 +6,10 @@
   "kind": "xlang-extlib",
   "artifact": {
     "kind": "source",
-    "cSources": ["native/xhttp.c", "native/url.c", "native/query_params.c", "native/query.c", "native/form.c", "native/parameter.c", "native/headers.c", "native/media.c", "native/body.c", "native/body_stream.c"],
-    "xlSources": ["src/url.xl", "src/query_params.xl", "src/query.xl", "src/form.xl", "src/parameter.xl", "src/headers.xl", "src/language.xl", "src/media.xl", "src/body.xl", "src/body_stream.xl"],
+    "cSources": ["native/xhttp.c", "native/url.c", "native/query_params.c", "native/query.c", "native/form.c", "native/parameter.c", "native/headers.c", "native/media.c", "native/body.c", "native/body_stream.c", "native/body_coding.c"],
+    "xlSources": ["src/url.xl", "src/query_params.xl", "src/query.xl", "src/form.xl", "src/parameter.xl", "src/headers.xl", "src/language.xl", "src/media.xl", "src/body.xl", "src/body_stream.xl", "src/body_coding.xl"],
     "includeDirs": ["include"],
-    "xrtModules": ["XRT_MODULE_CORE", "XRT_MODULE_HTTP_PARAM_HOST", "XRT_MODULE_CODEC_PERCENT", "XRT_MODULE_IO_BUFFER", "XRT_MODULE_ATOMIC", "XRT_MODULE_FUTURE", "XRT_MODULE_VALUE", "XRT_MODULE_MUTEX"]
+    "xrtModules": ["XRT_MODULE_CORE", "XRT_MODULE_HTTP_PARAM_HOST", "XRT_MODULE_CODEC_PERCENT", "XRT_MODULE_IO_BUFFER", "XRT_MODULE_ATOMIC", "XRT_MODULE_FUTURE", "XRT_MODULE_VALUE", "XRT_MODULE_MUTEX", "XRT_MODULE_DEFLATE", "XRT_MODULE_INFLATE", "XRT_MODULE_HTTP_ENCODING", "XRT_MODULE_HTTP"]
   },
   "links": [],
   "loadlibs": [],

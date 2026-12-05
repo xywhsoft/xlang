@@ -1,0 +1,70 @@
+import xhttp
+
+func checkReaderFailure(xhttp.HttpBody body, string domain, c_int code)
+    auto reader = body.open()
+    auto chunk = xhttp.HttpBodyChunk.allocate()
+    try
+        bool failed = false
+        try
+            for step in range(128)
+                auto status = reader.nextInto(c_size(4), chunk)
+                if status == xhttp.XHTTP_BODY_EOF then break end
+                assert status == xhttp.XHTTP_BODY_DATA
+                chunk.release()
+            end
+        catch failure
+            failed = failure.domain == domain and failure.code == code
+        end
+        assert failed and reader.hasCause and chunk.size == 0
+        for attempt in range(2)
+            failed = false
+            try
+                if attempt == 0 then
+                    reader.nextInto(c_size(4), chunk)
+                else
+                    reader.raiseCause()
+                end
+            catch failure
+                failed = failure.domain == domain and failure.code == code
+            end
+            assert failed and chunk.copy() == null
+        end
+    finally
+        chunk.close()
+        reader.close()
+    end
+end
+
+func main(...) as int
+    auto source = xhttp.HttpBody.copy(b"abcdabcdabcdabcdabcdabcdabcdabcd")
+    auto packed = xhttp.HttpBodyCoding.deflate(source)
+    auto decode = xhttp.HttpBodyCoding.inflateDefaults()
+    assert decode.Inflate.OutputLimit == xhttp.XHTTP_BODY_INFLATE_OUTPUT_DEFAULT
+    assert decode.Inflate.GzipHeaderLimit == xhttp.XINFLATE_GZIP_HEADER_DEFAULT
+    assert decode.QueueLimit == xhttp.XHTTP_BODY_INFLATE_QUEUE_DEFAULT
+    decode.Inflate.Format = xhttp.XINFLATE_GZIP
+    decode.Inflate.OutputLimit = uint64(4)
+    auto limitedInflate = xhttp.HttpBodyCoding.inflate(packed, decode)
+    packed.close()
+    checkReaderFailure(limitedInflate, "xrt.inflate", xhttp.XINFLATE_ERROR_LIMIT)
+    limitedInflate.close()
+
+    auto encode = xhttp.HttpBodyCoding.deflateDefaults()
+    assert encode.Deflate.Level == xhttp.XDEFLATE_LEVEL_DEFAULT and encode.Deflate.Format == xhttp.XDEFLATE_GZIP
+    assert encode.ReadSize == xhttp.XHTTP_BODY_DEFLATE_READ_DEFAULT and encode.QueueLimit == xhttp.XHTTP_BODY_DEFLATE_QUEUE_DEFAULT
+    encode.Deflate.OutputLimit = uint64(3)
+    auto limitedDeflate = xhttp.HttpBodyCoding.deflate(source, encode)
+    source.close()
+    checkReaderFailure(limitedDeflate, "xrt.deflate", xhttp.XDEFLATE_ERROR_LIMIT)
+    limitedDeflate.close()
+
+    auto truncated = xhttp.HttpBody.copy(b"\x1f\x8b\x08\x00")
+    decode.Inflate.OutputLimit = xhttp.XHTTP_BODY_INFLATE_OUTPUT_DEFAULT
+    auto broken = xhttp.HttpBodyCoding.inflate(truncated, decode)
+    truncated.close()
+    checkReaderFailure(broken, "xrt.inflate", xhttp.XINFLATE_ERROR_DATA)
+    broken.close()
+
+    println("xhttp body coding limits and stable failures passed")
+    return 0
+end

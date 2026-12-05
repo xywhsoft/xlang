@@ -1,0 +1,28 @@
+// xl run lib/bindings/xhttp/examples/gzip_a_body.xl
+// 需要 xhttp。预期输出 gzip body ready。
+import xhttp
+
+func main(...) as int
+    auto source = xhttp.HttpBody.copy(b"body payload")
+    auto config = xhttp.HttpBodyCoding.deflateDefaults()
+    config.Deflate.Level = c_int(3)
+    auto compressed = xhttp.HttpBodyCoding.deflate(source, config)
+    source.close()
+    auto reader = compressed.open()
+    auto chunk = xhttp.HttpBodyChunk.allocate()
+    try
+        // 默认容器是 gzip，开头两个字节为 1f 8b。继续读取可取得整个编码流。
+        assert reader.nextInto(c_size(2), chunk) == xhttp.XHTTP_BODY_DATA
+        assert (chunk.copy() ?? b"") == b"\x1f\x8b"
+        chunk.release()
+        while reader.nextInto(c_size(64), chunk) == xhttp.XHTTP_BODY_DATA
+            chunk.release()
+        end
+        println("gzip body ready")
+    finally
+        chunk.close()
+        reader.close()
+        compressed.close()
+    end
+    return 0
+end

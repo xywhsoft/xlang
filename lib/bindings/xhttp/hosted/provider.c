@@ -41,6 +41,15 @@ int xl6XhttpNativeBindV1(const XhttpNativeContract* contract, XhttpNativeResolve
         contract->streamInfoSize != expected.streamInfoSize || contract->streamInfoWrittenOffset != expected.streamInfoWrittenOffset ||
         contract->streamInfoReadOffset != expected.streamInfoReadOffset || contract->streamInfoOpenedOffset != expected.streamInfoOpenedOffset ||
         contract->streamInfoFailedOffset != expected.streamInfoFailedOffset ||
+        contract->deflateOptionsSize != expected.deflateOptionsSize || contract->deflateLevelOffset != expected.deflateLevelOffset ||
+        contract->deflateStrategyOffset != expected.deflateStrategyOffset ||
+        contract->deflateOutputOffset != expected.deflateOutputOffset || contract->deflateWindowOffset != expected.deflateWindowOffset ||
+        contract->inflateOptionsSize != expected.inflateOptionsSize || contract->inflateOutputOffset != expected.inflateOutputOffset ||
+        contract->inflateHeaderOffset != expected.inflateHeaderOffset || contract->inflateWindowOffset != expected.inflateWindowOffset ||
+        contract->deflateConfigSize != expected.deflateConfigSize || contract->deflateReadOffset != expected.deflateReadOffset ||
+        contract->deflateQueueOffset != expected.deflateQueueOffset || contract->inflateConfigSize != expected.inflateConfigSize ||
+        contract->inflateReadOffset != expected.inflateReadOffset || contract->inflateQueueOffset != expected.inflateQueueOffset ||
+        contract->decodeConfigSize != expected.decodeConfigSize || contract->decodeMaxCodingsOffset != expected.decodeMaxCodingsOffset ||
         !contract->xrtSha256 || !contract->xhttpSha256 ||
         strcmp(contract->xrtSha256, expected.xrtSha256) || strcmp(contract->xhttpSha256, expected.xhttpSha256))
         return XHTTP_HOST_CONTRACT;

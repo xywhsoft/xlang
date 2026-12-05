@@ -20,6 +20,10 @@ typedef struct XhttpNativeContract {
     uint32 bodyOpsSize, bodyReaderOpsSize, bodyReaderOpsWaitOffset;
     uint32 streamConfigSize, streamConfigChunksOffset, streamInfoSize;
     uint32 streamInfoWrittenOffset, streamInfoReadOffset, streamInfoOpenedOffset, streamInfoFailedOffset;
+    uint32 deflateOptionsSize, deflateLevelOffset, deflateStrategyOffset, deflateOutputOffset, deflateWindowOffset;
+    uint32 inflateOptionsSize, inflateOutputOffset, inflateHeaderOffset, inflateWindowOffset;
+    uint32 deflateConfigSize, deflateReadOffset, deflateQueueOffset;
+    uint32 inflateConfigSize, inflateReadOffset, inflateQueueOffset, decodeConfigSize, decodeMaxCodingsOffset;
     const char* xrtSha256;
     const char* xhttpSha256;
 } XhttpNativeContract;
@@ -32,7 +36,7 @@ typedef struct XhttpNativeContract {
 #error "The xhttp native artifact requires a qualified target ABI"
 #endif
 
-#define XHTTP_NATIVE_CONTRACT_INIT {sizeof(XhttpNativeContract), 4u, XHTTP_HOST_TARGET, \
+#define XHTTP_NATIVE_CONTRACT_INIT {sizeof(XhttpNativeContract), 5u, XHTTP_HOST_TARGET, \
     sizeof(xstrview), offsetof(xstrview, Size), sizeof(xhttpfield), offsetof(xhttpfield, Value), \
     sizeof(xurl), offsetof(xurl, Path), sizeof(xquerypair), sizeof(xqueryparamsconfig), sizeof(xformfield), \
     sizeof(xhttpheadersconfig), offsetof(xhttpheadersconfig, MaxBytes), sizeof(xhttplanguagecursor), \
@@ -46,6 +50,12 @@ typedef struct XhttpNativeContract {
     sizeof(xhttpbodystreamconfig), offsetof(xhttpbodystreamconfig, MaxChunks), sizeof(xhttpbodystreaminfo), \
     offsetof(xhttpbodystreaminfo, WrittenBytes), offsetof(xhttpbodystreaminfo, ReadBytes), \
     offsetof(xhttpbodystreaminfo, Opened), offsetof(xhttpbodystreaminfo, Failed), \
+    sizeof(xdeflateconfig), offsetof(xdeflateconfig, Level), offsetof(xdeflateconfig, Strategy), \
+    offsetof(xdeflateconfig, OutputLimit), offsetof(xdeflateconfig, WindowBits), \
+    sizeof(xinflateconfig), offsetof(xinflateconfig, OutputLimit), offsetof(xinflateconfig, GzipHeaderLimit), \
+    offsetof(xinflateconfig, WindowBits), sizeof(xhttpbodydeflateconfig), offsetof(xhttpbodydeflateconfig, ReadSize), \
+    offsetof(xhttpbodydeflateconfig, QueueLimit), sizeof(xhttpbodyinflateconfig), offsetof(xhttpbodyinflateconfig, ReadSize), \
+    offsetof(xhttpbodyinflateconfig, QueueLimit), sizeof(xhttpbodydecodeconfig), offsetof(xhttpbodydecodeconfig, MaxCodings), \
     XHTTP_HOST_XRT_SHA256, XHTTP_HOST_XHTTP_SHA256}
 
 enum {

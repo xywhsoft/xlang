@@ -83,6 +83,9 @@ def verify(xl, out, default_package, timeout=120):
         "body_allocation_failures": "xhttp body allocation failure and rollback passed",
         "body_stream_contract": "xhttp body stream backpressure, failure and ownership passed",
         "body_stream_allocation_failures": "xhttp body stream construction and write rollback passed",
+        "body_coding_contract": "xhttp body coding formats, header order and async readiness passed",
+        "body_coding_limits": "xhttp body coding limits and stable failures passed",
+        "body_coding_allocation_failures": "xhttp body coding allocation rollback and heap balance passed",
     }
     for name, expected in cases.items():
         source = PACKAGE / "test" / f"{name}.xl"
@@ -125,6 +128,8 @@ def verify(xl, out, default_package, timeout=120):
         "compose_a_response_body.xl": "Hello, xlang!",
         "produce_streamed_body.xl": "hello\nstream",
         "wait_for_body_stream_capacity.xl": "first\nnext",
+        "gzip_a_body.xl": "gzip body ready",
+        "decode_content_encoding.xl": "hello from HTTP",
     }
     evidence["standaloneExamples"] = {}
     for name, expected in new_examples.items():
