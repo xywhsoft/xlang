@@ -62,7 +62,7 @@ static XL6_IrValueId xl6IrCgenForwardLoopElement(const XL6_IrModule* module,
     return load->result;
 }
 
-static bool xl6IrCgenStackArrayCursor(const XL6_IrModule* module,const XL6_IrFunction* function,
+static bool xl6IrCgenArrayLoopCursor(const XL6_IrModule* module,const XL6_IrFunction* function,
     const XL6_IrInstruction* count,const XL6_IrInstruction* item,const XL6_IrInstruction* publish,
     const XL6_IrInstruction** fixedBound)
 {
@@ -120,7 +120,7 @@ static bool xl6IrCgenStackArrayCursor(const XL6_IrModule* module,const XL6_IrFun
             !step || step->kind!=XL6_IR_INSTR_CONST || !step->immediateText || strcmp(step->immediateText,"1LL")) return false;
     }
     if (!increment || advance!=increment+1) return false;
-    if (uniqueBound) *fixedBound=guard+1;
+    if (fixedBound && uniqueBound) *fixedBound=guard+1;
     return true;
 }
 
@@ -214,7 +214,7 @@ static void xl6IrCgenPlanStackArray(const XL6_IrModule* module,const XL6_IrFunct
         !snapshot || table->sites[snapshot->result].useCount!=1 ||
         !xl6IrCgenStackArrayCheckedUses(module,clone,2) ||
         !xl6IrCgenStackArrayCheckedUses(module,count,2) ||
-        !xl6IrCgenStackArrayCursor(module,function,count,item,publish,&fixedBound)) return;
+        !xl6IrCgenArrayLoopCursor(module,function,count,item,publish,&fixedBound)) return;
 
     const XL6_IrStorage* stage=xl6IrStorageGet(module,staged->targetSymbol);
     const XL6_IrInstruction* take=publish-1;

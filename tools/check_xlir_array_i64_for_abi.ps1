@@ -37,7 +37,7 @@ $typed = [System.IO.File]::ReadAllText(
 $arrayLoops = @($typed.nodes | Where-Object {
     $_.loopAbiName -like "xvalue-array-i64-*"
 })
-if ( $arrayLoops.Count -ne 11 -or
+if ( $arrayLoops.Count -ne 12 -or
      @($arrayLoops | Where-Object {
          $_.loopAbiName -eq "xvalue-array-i64-value" -and
          $_.loopErrorAbiName -eq "no-raise"
@@ -45,17 +45,16 @@ if ( $arrayLoops.Count -ne 11 -or
      @($arrayLoops | Where-Object {
          $_.loopAbiName -eq "xvalue-array-i64-index-value" -and
          $_.loopErrorAbiName -eq "no-raise"
-     }).Count -ne 1 ) {
+     }).Count -ne 2 ) {
     throw "Typed XLIR array<i64> loop target layout or error effect is not exact"
 }
+$i64Types = @($typed.types | Where-Object { $_.cAbi -eq 3 })
 $arrayTypes = @($typed.types | Where-Object {
     $_.kind -eq 6 -and $_.collectionAbiName -eq "array" -and
     $_.cAbi -eq 26 -and $_.ownershipAbi -eq 2 -and
-    @($_.params).Count -eq 1
+    @($_.params).Count -eq 1 -and $_.params[0] -eq $i64Types[0].id
 })
-$i64Types = @($typed.types | Where-Object { $_.cAbi -eq 3 })
-if ( $arrayTypes.Count -ne 1 -or $i64Types.Count -ne 1 -or
-     $arrayTypes[0].params[0] -ne $i64Types[0].id ) {
+if ( $arrayTypes.Count -ne 1 -or $i64Types.Count -ne 1 ) {
     throw "Typed XLIR array loop is not tied to the exact managed array<i64> ABI"
 }
 if ( @($arrayLoops | Where-Object {
@@ -66,7 +65,7 @@ if ( @($arrayLoops | Where-Object {
     }).Count -ne 0 -or
      @($arrayLoops | Where-Object {
         $_.loopResourceAbiName -eq "xvalue-shallow-snapshot-release"
-    }).Count -ne 9 -or
+    }).Count -ne 10 -or
      @($arrayLoops | Where-Object {
         $_.loopResourceAbiName -eq "xvalue-owned-iterator-release"
     }).Count -ne 2 ) {
@@ -293,10 +292,12 @@ if ( ! $dynamicGenerated.Contains("xlir_xvalue_iterator_create_checked") -or
 & $xl cgen $source --backend xlir --emit $cPath
 if ( $LASTEXITCODE -ne 0 ) { throw "XLIR array<i64> for Cgen failed" }
 $generated = [System.IO.File]::ReadAllText($cPath, [System.Text.Encoding]::UTF8)
-if ( ([regex]::Matches($generated, "=\s*xrtValueClone\(v\d+\);")).Count -ne 9 -or
-     ([regex]::Matches($generated, "=\s*xl6CollectionCountV1\(v\d+\);")).Count -ne 11 -or
+if ( ([regex]::Matches($generated, "=\s*xl6ValueCloneV1\(v\d+\);")).Count -ne 10 -or
+     ([regex]::Matches($generated, "=\s*xl6CollectionCountV1\(v\d+\);")).Count -ne 12 -or
      ([regex]::Matches($generated,
-        "=\s*xl6ArrayReadI64V1\(v\d+, 0x[0-9A-F]+ULL, 0x[0-9A-F]+ULL, v\d+\);")).Count -ne 12 -or
+        "=\s*xl6ArrayReadI64V1\(v\d+, 0x[0-9A-F]+ULL, 0x[0-9A-F]+ULL, v\d+\);")).Count -ne 13 -or
+     ([regex]::Matches($generated, "array_items=xl6ArrayPrivateI64DataV1\(")).Count -ne 2 -or
+     ([regex]::Matches($generated, "xlir_jump_if_leaf_cleanup_empty\(array_item_\d+\);")).Count -ne 2 -or
      ([regex]::Matches($generated, "\bfor\s*\(")).Count -ne 0 -or
      $generated.Contains("loopAbi") ) {
     throw "XLIR array<i64> loop C rendering is not mechanical from verified CFG"

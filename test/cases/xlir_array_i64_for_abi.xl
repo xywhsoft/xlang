@@ -42,6 +42,14 @@ func sum_named_array(array<int> values) as int
     return total
 end
 
+func sum_indexed_array(array<int> values) as int
+    int total = 0
+    for index, value in values
+        total = total + value * (index + 1)
+    end
+    return total
+end
+
 func first_named_array(array<int> values) as int
     for value in values
         return value
@@ -130,6 +138,8 @@ end
 
 array<int> parameterValues = array[10, 20, 30]
 expect(sum_named_array(parameterValues), 60)
+expect(sum_indexed_array(parameterValues), 140)
+expect(sum_indexed_array(array<int>[]), 0)
 expect(first_named_array(parameterValues), 10)
 
 array<int> effectValues = array[3, 5, 7]

@@ -1307,6 +1307,11 @@ int xl6IrCgenVisitResidentSymbols(const XL6_IrModule* module, XL6_DiagList* diag
         if (instruction->kind == XL6_IR_INSTR_RUNTIME_CALL &&
             (xl6IrArrayScalarReadRuntimeOpIs(instruction->runtimeOp) ||
              instruction->runtimeOp==XL6_IR_RUNTIME_XVALUE_ARRAY_AT_I64_STRING_COPY)) {
+            if (instruction->runtimeOp==XL6_IR_RUNTIME_XVALUE_ARRAY_AT_I64_INTEGER) {
+                const XL6_IrNode* loop=xl6IrNodeGet(module,instruction->origin);
+                if (loop && loop->loopResourceAbi==XL6_IR_LOOP_RESOURCE_XVALUE_SHALLOW_SNAPSHOT_RELEASE &&
+                    !visitor(context,"xl6ArrayPrivateI64DataV1")) return 0;
+            }
             if (!(instruction->runtimeOp==XL6_IR_RUNTIME_XVALUE_ARRAY_AT_I64_STRING_COPY ?
                     xl6IrArrayStringReadRuntimeInstructionCompatible(module,instruction) :
                     xl6IrArrayScalarReadRuntimeInstructionCompatible(module, instruction)) ||

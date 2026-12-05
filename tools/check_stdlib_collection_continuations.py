@@ -103,8 +103,8 @@ def main():
                 assert all(row['futureOutcomeAbi']==1 for row in data['instructions'] if row['kindName']=='await')
             else:
                 loops=[row for row in data['nodes'] if row['loopAbiName'].startswith('xvalue-array-i64-')]
-                assert len(loops)==11,'Expected eleven precisely typed Array loops'
-                assert sum(row['loopResourceAbiName']=='xvalue-shallow-snapshot-release' for row in loops)==9
+                assert len(loops)==12,'Expected twelve precisely typed Array loops'
+                assert sum(row['loopResourceAbiName']=='xvalue-shallow-snapshot-release' for row in loops)==10
                 assert sum(row['loopResourceAbiName']=='xvalue-owned-iterator-release' for row in loops)==2
                 instructions=data['instructions']
                 for loop in loops:
