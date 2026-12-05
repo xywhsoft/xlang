@@ -1,0 +1,325 @@
+{
+  "schema": 1,
+  "status": "development-verified",
+  "releaseStatus": "candidate-requires-full-release-qualification",
+  "baselineSourceCommit": "5371b5844",
+  "release": {
+    "path": "dev/release-materials/provenance/lsp-0137-local-delivery-20261205.json",
+    "bytes": 3742,
+    "sha256": "b3190be8414437ec51b3bdea7622a7743c3b22763b8b88ca805e8db56651682e"
+  },
+  "previousDevelopment": {
+    "path": "dev/release-materials/provenance/lsp-default-loop-verification-20261205.json",
+    "bytes": 13701,
+    "sha256": "a30c8238249c025edefd7eb80ba7958580f20001cdbff360a4bea27c01956d43"
+  },
+  "source": {
+    "path": "ide/tools/native_current_ir_overlay.py",
+    "bytes": 18823,
+    "sha256": "f891b25a71302933a63da25ce445a11a652a6da89af49366bdd409998bdbaeb2"
+  },
+  "platforms": {
+    "windows": {
+      "build": {
+        "path": "E:/xlang-lsp-0458-frontend-abi-literals/windows/build-result.json",
+        "bytes": 106056,
+        "sha256": "debbe8f4af740fadc2a3ee9e15c2a974fa7866ad864b8a697a5662fc2d55f6db"
+      },
+      "candidate": {
+        "path": "E:/xlang-lsp-0458-frontend-abi-literals/windows/xlang-ls.exe",
+        "bytes": 11731606,
+        "sha256": "207b20bbcc75a0b8fed4f57f7c61fa6a7bf7b9de8392dc01b6899604e1d309d3"
+      },
+      "nativeTests": 5,
+      "protocol": {
+        "path": "E:/xlang-lsp-0458-frontend-abi-literals/windows/protocol/result.json",
+        "bytes": 5698,
+        "sha256": "10226454028e5b47a97c0d487abbb99d3a8503b544865a898c43411859c4c5ee"
+      },
+      "protocolGroups": 7,
+      "nativeClassifier": {
+        "result": {
+          "path": "E:/xlang-lsp-0458-frontend-abi-literals/native-constant-r2-windows/result.json",
+          "bytes": 1121,
+          "sha256": "dc20f53f640466d04f11b3ee2c4f9caa4acc03ef045b9a38d470cac1fee5296f"
+        },
+        "nativeConstants": 18,
+        "equivalenceCases": 28880,
+        "registryFallbackFixture": "same deterministic stub for old and new classifiers",
+        "negativeControls": 2
+      }
+    },
+    "linux": {
+      "build": {
+        "path": "E:/xlang-lsp-0458-frontend-abi-literals/linux/build-result.json",
+        "bytes": 89065,
+        "sha256": "e8946586242277381b2d740486834bb0c33596b9c0a72f5b4f2be134cc25963b"
+      },
+      "candidate": {
+        "path": "E:/xlang-lsp-0458-frontend-abi-literals/linux/xlang-ls",
+        "bytes": 6843336,
+        "sha256": "9c548f4d635203dffae85a861694d2380b66a645dfe513595eb0f06001f03aed"
+      },
+      "nativeTests": 5,
+      "protocol": {
+        "path": "E:/xlang-lsp-0458-frontend-abi-literals/linux/protocol/result.json",
+        "bytes": 5252,
+        "sha256": "27190e7b7c05dff5eb5104ba80921a3efde3832db541ca8f7813bd8a1fa3b317"
+      },
+      "protocolGroups": 7,
+      "nativeClassifier": {
+        "result": {
+          "path": "E:/xlang-lsp-0458-frontend-abi-literals/native-constant-r2-linux/result.json",
+          "bytes": 1060,
+          "sha256": "54687be938f593825add2ba6d1f762db95f7ef6d1272c00e24e3c10a5934ad46"
+        },
+        "nativeConstants": 18,
+        "equivalenceCases": 28880,
+        "registryFallbackFixture": "same deterministic stub for old and new classifiers",
+        "negativeControls": 2
+      }
+    }
+  },
+  "generator": {
+    "result": {
+      "path": "E:/xlang-lsp-0458-frontend-abi-literals/generator-candidate/result.json",
+      "bytes": 693,
+      "sha256": "95fd5d1d654b366cfc2aeb5b7354d35a7a40ae1ccb5604ffced7c47648587778"
+    },
+    "identities": {
+      "path": "E:/xlang-lsp-0458-frontend-abi-literals/abi-literals.json",
+      "bytes": 707,
+      "sha256": "14cd463505b1d3b21abdbbd31e845be8e32ca2cddc116003a24b7d92215f7cb8"
+    },
+    "classifierCount": 2,
+    "fixedCallSites": 27
+  },
+  "endToEnd": {
+    "result": {
+      "path": "E:/xlang-lsp-0458-frontend-abi-literals/combined.json",
+      "bytes": 5584,
+      "sha256": "201b509e96df938589a2816d70240e4be8bb90a23b677e369d8de10663e4a829"
+    },
+    "summary": {
+      "policy": "paired forward and reversed launch order, all requests retained",
+      "gateCount": 16,
+      "failed": [],
+      "matchedResponses": 432,
+      "matchedWork": 432,
+      "requests": 864,
+      "processes": 96,
+      "timing": {
+        "512-single-declaration": {
+          "cold": {
+            "wire": {
+              "baseline": {
+                "p50": 665.7477,
+                "p95": 722.4755
+              },
+              "candidate": {
+                "p50": 659.4928,
+                "p95": 710.2542
+              }
+            },
+            "medianPairedWireDeltaMs": -8.236749999999972,
+            "medianPairedCycleRatio": 0.9872805462381987
+          },
+          "first": {
+            "wire": {
+              "baseline": {
+                "p50": 314.7729,
+                "p95": 362.726
+              },
+              "candidate": {
+                "p50": 312.353,
+                "p95": 348.403
+              }
+            },
+            "medianPairedWireDeltaMs": -3.2164000000000215,
+            "medianPairedCycleRatio": 0.989489573176121
+          },
+          "hot": {
+            "wire": {
+              "baseline": {
+                "p50": 143.1906,
+                "p95": 169.4343
+              },
+              "candidate": {
+                "p50": 142.852,
+                "p95": 170.7492
+              }
+            },
+            "medianPairedWireDeltaMs": -0.7313000000000045,
+            "medianPairedCycleRatio": 0.9935884184321384
+          }
+        },
+        "512-imported-declaration": {
+          "cold": {
+            "wire": {
+              "baseline": {
+                "p50": 763.9744,
+                "p95": 797.966
+              },
+              "candidate": {
+                "p50": 767.4946,
+                "p95": 818.5886
+              }
+            },
+            "medianPairedWireDeltaMs": -2.6283000000000243,
+            "medianPairedCycleRatio": 0.99641146655481
+          },
+          "first": {
+            "wire": {
+              "baseline": {
+                "p50": 325.4762,
+                "p95": 367.8555
+              },
+              "candidate": {
+                "p50": 327.9811,
+                "p95": 352.9334
+              }
+            },
+            "medianPairedWireDeltaMs": -3.3374500000000182,
+            "medianPairedCycleRatio": 0.9902237899254716
+          },
+          "hot": {
+            "wire": {
+              "baseline": {
+                "p50": 157.4389,
+                "p95": 179.5036
+              },
+              "candidate": {
+                "p50": 158.4632,
+                "p95": 185.1804
+              }
+            },
+            "medianPairedWireDeltaMs": -0.18534999999999968,
+            "medianPairedCycleRatio": 0.9991080037056059
+          }
+        }
+      }
+    },
+    "independentRuns": {
+      "sameVersion": {
+        "result": {
+          "path": "E:/xlang-lsp-0458-frontend-abi-literals/abi-literals-calibration/benchmark/result.json",
+          "bytes": 3034038,
+          "sha256": "1cc648ccd5982333df4867c1cb7dcb6e4fc8b12b726372ad0135dc0417ad72ee"
+        },
+        "plan": {
+          "path": "E:/xlang-lsp-0458-frontend-abi-literals/abi-literals-calibration/benchmark/plan.json",
+          "bytes": 5299,
+          "sha256": "55fe8e722281a9b38c78892fb102047c256d96cc606914461755037202f8da71"
+        },
+        "summary": {
+          "path": "E:/xlang-lsp-0458-frontend-abi-literals/abi-literals-calibration/summary.json",
+          "bytes": 5731,
+          "sha256": "ccd16a7567feb266dbf8e515d6b4e853846df629a6cb724f55bb988c42169ba0"
+        },
+        "status": "passed",
+        "matchedResponses": 216,
+        "matchedWork": 216,
+        "requests": 432,
+        "processes": 48,
+        "totalGates": 14,
+        "failures": []
+      },
+      "forward": {
+        "result": {
+          "path": "E:/xlang-lsp-0458-frontend-abi-literals/abi-literals-wire/benchmark/result.json",
+          "bytes": 3019708,
+          "sha256": "ffcc3d0b088d8c4c90e9ce7b5c74f9f31092b41ed3c967e597aaff6055f83b3a"
+        },
+        "plan": {
+          "path": "E:/xlang-lsp-0458-frontend-abi-literals/abi-literals-wire/benchmark/plan.json",
+          "bytes": 5517,
+          "sha256": "3659d230c2b8533fc30b1dc04ba8260b754a30dea3ec6e0cc2db9c4e944c22b2"
+        },
+        "summary": {
+          "path": "E:/xlang-lsp-0458-frontend-abi-literals/abi-literals-wire/summary.json",
+          "bytes": 7964,
+          "sha256": "28317e2191968be65526d385fdbff99255edd1fb93ddae44c7276ff4f4feb22d"
+        },
+        "status": "gates-failed",
+        "matchedResponses": 216,
+        "matchedWork": 216,
+        "requests": 432,
+        "processes": 48,
+        "totalGates": 16,
+        "failures": [
+          {
+            "name": "512-imported-declaration/hot/wireP95",
+            "actual": 192.4029,
+            "limit": 191.99460000000002,
+            "passed": false,
+            "baseline": 182.852
+          }
+        ]
+      },
+      "reversed": {
+        "result": {
+          "path": "E:/xlang-lsp-0458-frontend-abi-literals/abi-literals-reversed/benchmark/result.json",
+          "bytes": 3027848,
+          "sha256": "3a01d454412418349d18b4ca50bb499e07f310b475149a93a98d46950f03ace3"
+        },
+        "plan": {
+          "path": "E:/xlang-lsp-0458-frontend-abi-literals/abi-literals-reversed/benchmark/plan.json",
+          "bytes": 5530,
+          "sha256": "21421c5bd58a80211d84bcbf902a921fe6a4f5426067400811087554ef70f062"
+        },
+        "summary": {
+          "path": "E:/xlang-lsp-0458-frontend-abi-literals/abi-literals-reversed/summary.json",
+          "bytes": 5707,
+          "sha256": "76596ba26309beea740b1dc994bbd3f579ab63f3623bb58a878bf5af15006ca8"
+        },
+        "status": "passed",
+        "matchedResponses": 216,
+        "matchedWork": 216,
+        "requests": 432,
+        "processes": 48,
+        "totalGates": 16,
+        "failures": []
+      }
+    }
+  },
+  "instrumented": {
+    "build": {
+      "path": "E:/xlang-lsp-0458-frontend-abi-literals/probe/build-result.json",
+      "bytes": 63414,
+      "sha256": "eb7fe51fe01a60c9178131433cd899ff04fec89283965e3b7cb595f75326c3a3"
+    },
+    "result": {
+      "path": "E:/xlang-lsp-0458-frontend-abi-literals/diagnostic-run/result.json",
+      "bytes": 249255,
+      "sha256": "4d6f68548cd3340631932d656128a1c6239304092ac87681cc3dded1a886ee14"
+    },
+    "requests": 216,
+    "processes": 24,
+    "timing": {
+      "512-single-declaration/cold": {
+        "pairedTypedNodeContractsDeltaMs": -0.3186999965691939,
+        "pairedRawAstDeltaMs": -2.3972999915713444
+      },
+      "512-single-declaration/first": {
+        "pairedTypedNodeContractsDeltaMs": -0.3835500101558864,
+        "pairedRawAstDeltaMs": -0.05265000800136477
+      },
+      "512-single-declaration/hot": {
+        "pairedTypedNodeContractsDeltaMs": -0.34264998976141214,
+        "pairedRawAstDeltaMs": -0.27155001589562744
+      },
+      "512-imported-declaration/cold": {
+        "pairedTypedNodeContractsDeltaMs": -0.3445500187808648,
+        "pairedRawAstDeltaMs": 1.3521000073524192
+      },
+      "512-imported-declaration/first": {
+        "pairedTypedNodeContractsDeltaMs": -0.29164999432396144,
+        "pairedRawAstDeltaMs": -0.6746500148437917
+      },
+      "512-imported-declaration/hot": {
+        "pairedTypedNodeContractsDeltaMs": -0.31909999961499125,
+        "pairedRawAstDeltaMs": -0.3600499912863597
+      }
+    }
+  }
+}

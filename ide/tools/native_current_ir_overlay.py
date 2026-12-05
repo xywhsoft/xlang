@@ -3,6 +3,7 @@ from native_c_interop_profile import pins_for as final_active_pins
 """Audited current IR components; normal builds require the corrected phase cohort."""
 from pathlib import Path
 import hashlib
+import re
 from native_index_overlay import profile as index_profile
 from native_ir_memo_overlay import derive as raw_memo
 from native_current_retirement_profile import PINS as RETIREMENT_PINS,IR_DIGESTS as RETIREMENT_IR_DIGESTS
@@ -78,6 +79,33 @@ def defer_name_capture_verification(source: str) -> str:
             inside = ''.join('    ' + line for line in tail.splitlines(keepends=True))
             return source.replace(old + tail, new + inside + '            }\n', 1)
     raise ValueError('IR name binding verification changed; audit the capture exception')
+
+
+def fold_frontend_abi_literals(source: str, header: str) -> tuple[str, dict[str, str]]:
+    """Evaluate fixed inputs to the audited native ABI identity function."""
+    from check_native_bridge_catalog import function
+
+    expected = 'ae843f553ba8e4feda829a829c05fa5f524abafa2fc75946293f3abea012aca0'
+    if hashlib.sha256(header.encode('utf8')).hexdigest() != expected:
+        raise ValueError('Frontend ABI identity function changed; audit literal folding')
+    identities = {}
+
+    def substitute(match):
+        spelling = match[1]
+        value = 14695981039346656037
+        for byte in spelling.encode('ascii'):
+            value = ((value ^ byte) * 1099511628211) & ((1 << 64) - 1)
+        literal = f'0x{value or 1:016x}'
+        identities[spelling] = literal
+        return f'UINT64_C({literal}) /* {spelling} */'
+
+    for name in ('xl6IrIntegerTargetFromFrontend', 'xl6IrCAbiFromFrontend'):
+        body = function(source, name)
+        updated, count = re.subn(r'xl6TypeAbiIdText\("([A-Za-z0-9_.]+)"\)', substitute, body)
+        if not count:
+            raise ValueError('Frontend ABI classifier has no audited literals: ' + name)
+        source = source.replace(body, updated, 1)
+    return source, identities
 
 
 def derive(frontend:Path,output:Path,*,phases=False,ir_source=None):
@@ -217,6 +245,7 @@ def derive(frontend:Path,output:Path,*,phases=False,ir_source=None):
         from native_ir_classifier_overlay import verify_default_loop_abi
         source=verify_default_loop_abi(source)
         classifier_overlay['defaultLoopVerification']=True
+    source,frontend_abi_literals=fold_frontend_abi_literals(source,(frontend/'src/type/xl6_type_id.h').read_text(encoding='utf8'))
     compiled.write_text(source,encoding='utf8',newline='\n')
     return selected,compiled,dict(source=str(selected),sourceSha256=hashlib.sha256(selected.read_bytes()).hexdigest(),
         baseFrontendSource=str(original),baseFrontendSourceSha256=audited[str(original)],
@@ -228,6 +257,7 @@ def derive(frontend:Path,output:Path,*,phases=False,ir_source=None):
         exitRangeProduction=exit_range,
         nativePipeline=pipeline,
         asyncInvocationTraversal=async_walk,
+        frontendAbiLiterals=frontend_abi_literals,
         parameterMasks=parameter_overlay,
         classifierAdmission=classifier_overlay,
         topologyObserver=topology_overlay,
