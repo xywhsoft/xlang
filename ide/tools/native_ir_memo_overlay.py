@@ -37,6 +37,31 @@ def _stable_sibling_dispatch(body: str, source: str) -> bool:
     return body.count(_RAW_CHILD_DISPATCH) + body.count(guarded) == 1 and source.count(_RAW_NODE_GET) == 1
 
 
+def _inline_raw_children(body: str) -> str:
+    """Give each raw-builder frame room for its common small child list."""
+    declaration = '    XL6_IrNodeId* children = NULL;'
+    allocation = '    if ( sourceChildCount > 0 && (children = (XL6_IrNodeId*)xrtCalloc(sourceChildCount, sizeof(*children))) == NULL ) {'
+    release = '    xrtFree(children);\n    return id;'
+    cancelled = '    if(xlsFrontendCancelObserved()){xrtFree(children);*ok=0;return XL6_IR_NODE_INVALID;}'
+    replacements = (
+        (declaration, '    XL6_IrNodeId inlineChildren[4];\n' + declaration),
+        (allocation, '    if ( sourceChildCount > 0 &&\n'
+                     '         (children = sourceChildCount <= sizeof(inlineChildren)/sizeof(inlineChildren[0])\n'
+                     '             ? inlineChildren : (XL6_IrNodeId*)xrtCalloc(sourceChildCount, sizeof(*children))) == NULL ) {'),
+        (release, '    if (children != inlineChildren) xrtFree(children);\n    return id;'),
+    )
+    if any(body.count(old) != 1 for old, _ in replacements) or body.count(cancelled) > 1 or (
+            body.count('xrtFree(children);') != 1 + body.count(cancelled)):
+        raise ValueError('Raw IR child storage or cleanup changed; audit')
+    for old, new in replacements:
+        body = body.replace(old, new, 1)
+    return body.replace(cancelled,
+                        '    if(xlsFrontendCancelObserved()){\n'
+                        '        if(children!=inlineChildren)xrtFree(children);\n'
+                        '        *ok=0;return XL6_IR_NODE_INVALID;\n'
+                        '    }', 1)
+
+
 def derive(source: str, *, current=False) -> str:
     old = 'void xl6IrModuleFree(XL6_IrModule* module)'
     if source.count(old) != 1:
@@ -82,6 +107,8 @@ def derive(source: str, *, current=False) -> str:
         if body.count(old) != 11:
             raise ValueError('raw IR source line reads changed; audit')
         body = body.replace(old, 'xlsIrSourceLine(source)')
+        if '    size_t sourceChildCount = source ? source->childCount : 0;' in body:
+            body = _inline_raw_children(body)
     # The optional cancel check only reads the latched flag. Between direct
     # sibling calls the loop sets the child's parent and propagates failure.
     stable = '#define XLS_NATIVE_IR_STABLE_SIBLINGS 1\n' if _stable_sibling_dispatch(body, source) else ''
