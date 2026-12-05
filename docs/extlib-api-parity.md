@@ -318,6 +318,25 @@ RabbitMQ 4.0.5 实测覆盖 360,000 字节退回、发布确认与退回同源�
 [2.7.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-rabbitmq-returns-20261205.json) ·
 [RabbitMQ 4.0.5 频道实现](https://github.com/rabbitmq/rabbitmq-server/blob/v4.0.5/deps/rabbit/src/rabbit_channel.erl)
 
+### RabbitMQ 2.8.0 候选包
+
+| rabbitmq-c 入口 | xlang 调用 |
+| --- | --- |
+| `amqp_login_with_properties`、配置握手与 RPC 超时 | `connectWithOptions()`、`ConnectionOptions`，支持 PLAIN、TLS EXTERNAL、客户端属性和协议协商设置 |
+| 客户端及服务端属性、已协商的频道上限、帧上限及心跳 | `Connection.info()`，属性表以独立对象返回 |
+| TLS Socket、CA 及默认信任路径、协议版本、校验和 PEM 私钥 | `TlsOptions`、`tlsSupported()`，支持加密文件和计长内存密钥 |
+
+两平台统一使用未修改的 rabbitmq-c 0.18.1。Windows 原后端编译时关闭了 TLS，候选包改用
+OpenSSL 4.1.1。Linux 原 0.15.0 无法发送空 EXTERNAL 身份，候选包使用系统 OpenSSL 3 ABI。
+两平台保留原有后端及桥接导出，旧版 2.7.0 独立 AOT 程序换用新库后通过。
+
+Windows x64 和 Linux x64 各通过 22 个静态检查、JIT 和独立 AOT 用例及 6 项原生回归。
+独立的 TLS 1.2 与 1.3 broker 均完成了双向 TLS、证书认证和收发消息。
+测试覆盖错误 CA、主机名不匹配、版本不匹配、缺少客户端证书和错误私钥口令。
+原生夹具在释放加密 PEM 和口令后完成握手，Linux 对绑定与夹具运行内存和未定义行为检查。
+URI 解析、连接运行期超时设置、TLS 原生上下文与其余公开接口仍待接入。
+[2.8.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-rabbitmq-tls-20261205.json)
+
 ## WebView 0.12.0 的运行时公开接口
 
 | 上游入口 | xlang 调用 |
