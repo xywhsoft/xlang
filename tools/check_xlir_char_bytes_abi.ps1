@@ -166,6 +166,16 @@ $typed = [IO.File]::ReadAllText($sources[0].Typed, [Text.Encoding]::UTF8) | Conv
 $lowered = [IO.File]::ReadAllText($sources[0].Lowered, [Text.Encoding]::UTF8) | ConvertFrom-Json
 $advancedTyped = [IO.File]::ReadAllText($sources[1].Typed, [Text.Encoding]::UTF8) | ConvertFrom-Json
 $advancedLowered = [IO.File]::ReadAllText($sources[1].Lowered, [Text.Encoding]::UTF8) | ConvertFrom-Json
+$literalC = [IO.File]::ReadAllText($sources[0].C, [Text.Encoding]::UTF8)
+$managedLoopViews = [regex]::Matches($literalC, 'xbytesview (byte_view_\d+) = xlir_bytes_view_exact\(v\d+\);')
+if ($managedLoopViews.Count -ne 3 -or $literalC -cnotmatch 'projection_ok_\d+ = xlir_bytes_at\(') {
+    throw "XLIR managed bytes loops must borrow their snapshot views while standalone indexing stays checked"
+}
+foreach ($view in $managedLoopViews) {
+    if ($literalC -cnotmatch "\b$($view.Groups[1].Value)\.Data\[\(size_t\)v\d+\]") {
+        throw "XLIR managed bytes loop must load its item from the preheader view"
+    }
+}
 
 $char = Get-CanonicalType $typed "char"
 $bytes = Get-CanonicalType $typed "bytes"
@@ -218,14 +228,16 @@ $stringLoops = @($typed.nodes | Where-Object {
 $bytesLoops = @($typed.nodes | Where-Object {
     $_.loopAbiName -eq "bytes-index-value"
 })
-if ( $stringLoops.Count -ne 1 -or $bytesLoops.Count -ne 1 -or
+if ( $stringLoops.Count -ne 1 -or $bytesLoops.Count -ne 2 -or
      $stringLoops[0].loopItemAbiName -ne "char" -or
      $stringLoops[0].loopItemLifetimeAbiName -ne "trivial-replace" -or
      $stringLoops[0].loopResourceAbiName -ne "string-snapshot-release" -or
-     $bytesLoops[0].loopKeyAbiName -ne "ordinal-i64" -or
-     $bytesLoops[0].loopItemAbiName -ne "u8" -or
-     $bytesLoops[0].loopItemLifetimeAbiName -ne "trivial-replace" -or
-     $bytesLoops[0].loopResourceAbiName -ne "bytes-snapshot-release" ) {
+     @($bytesLoops | Where-Object {
+         $_.loopKeyAbiName -ne "ordinal-i64" -or
+         $_.loopItemAbiName -ne "u8" -or
+         $_.loopItemLifetimeAbiName -ne "trivial-replace" -or
+         $_.loopResourceAbiName -ne "bytes-snapshot-release"
+     }).Count -ne 0 ) {
     throw "Typed XLIR string/bytes iteration ABI is incomplete or ambiguous"
 }
 

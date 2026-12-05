@@ -1,4 +1,4 @@
-/* The primitive file byte loop has one length, a zero initial ordinal and
+/* The primitive byte loop has one length, a zero initial ordinal and
  * one increment. Match those physical operations before using its guard. */
 static bool xl6IrCgenByteLoopArgs(const XL6_IrModule* module, const XL6_IrInstruction* ins,
     XL6_IrValueId first, XL6_IrValueId second)
@@ -81,7 +81,8 @@ static bool xl6IrCgenByteLoopAdvanceSafe(const XL6_IrModule* module, const XL6_I
 }
 
 static bool xl6IrCgenByteLoopControl(const XL6_IrModule* module, const XL6_IrFunction* function,
-    XL6_IrNodeId loopId, XL6_IrBlockId body, const XL6_IrInstruction* buffer, const XL6_IrInstruction* ordinal)
+    XL6_IrNodeId loopId, XL6_IrBlockId body, const XL6_IrInstruction* buffer, const XL6_IrInstruction* ordinal,
+    XL6_IrRuntimeOp lengthOp, const XL6_IrInstruction** length)
 {
     XL6_IrBlockId guardId = body - 1, advanceId = body + 1;
     if (guardId <= function->firstBlock || advanceId > function->firstBlock + function->blockCount ||
@@ -94,8 +95,8 @@ static bool xl6IrCgenByteLoopControl(const XL6_IrModule* module, const XL6_IrFun
     const XL6_IrInstruction* advance = &module->instructions[advanceBlock->firstInstruction];
     const XL6_SymbolId cursor = ordinal->targetSymbol;
     const XL6_SymbolId limit = guard[1].targetSymbol;
-    const XL6_IrStorage* cursorSlot = xl6IrStorageGet(module, cursor);
-    const XL6_IrStorage* limitSlot = xl6IrStorageGet(module, limit);
+    const XL6_IrStorage* cursorSlot = xl6IrCgenStorageGet(module, cursor);
+    const XL6_IrStorage* limitSlot = xl6IrCgenStorageGet(module, limit);
     const XL6_IrType* integer = xl6IrTypeGet(&module->types, ordinal->type);
     if (!cursorSlot || !limitSlot || cursor == limit || !integer ||
         integer->cAbi != XL6_IR_C_ABI_I64 || integer->integerTarget != XL6_IR_INTEGER_TARGET_SIGNED_64 ||
@@ -140,7 +141,7 @@ static bool xl6IrCgenByteLoopControl(const XL6_IrModule* module, const XL6_IrFun
     }
     if (!init || init[0].kind != XL6_IR_INSTR_LOAD || init[0].targetSymbol != buffer->targetSymbol ||
         init[0].type != buffer->type || init[1].kind != XL6_IR_INSTR_RUNTIME_CALL ||
-        init[1].runtimeOp != XL6_IR_RUNTIME_CBYTES_LENGTH || init[1].type != ordinal->type ||
+        init[1].runtimeOp != lengthOp || init[1].type != ordinal->type ||
         !xl6IrCgenByteLoopArgs(module, &init[1], init[0].result, 0) ||
         init[2].kind != XL6_IR_INSTR_CONST || init[2].type != ordinal->type ||
         !init[2].immediateText || strcmp(init[2].immediateText, "0LL") != 0 ||
@@ -158,11 +159,14 @@ static bool xl6IrCgenByteLoopControl(const XL6_IrModule* module, const XL6_IrFun
         if (ins->targetSymbol == buffer->targetSymbol && ins->kind != XL6_IR_INSTR_LOAD &&
             ins->kind != XL6_IR_INSTR_STORE && ins->kind != XL6_IR_INSTR_RELEASE) return false;
     }
-    return xl6IrCgenByteLoopAdvanceSafe(module, function, preheader, guardId, body, advanceId,
-        guard[3].falseTarget, buffer->targetSymbol);
+    if (!xl6IrCgenByteLoopAdvanceSafe(module, function, preheader, guardId, body, advanceId,
+        guard[3].falseTarget, buffer->targetSymbol)) return false;
+    if (length) *length=&init[1];
+    return true;
 }
 
-static bool xl6IrCgenProveByteLoopRead(const XL6_IrModule* module, const XL6_IrInstruction* access)
+static bool xl6IrCgenProveByteLoopRead(const XL6_IrModule* module, const XL6_IrFunction* function,
+    const XL6_IrInstruction* access, const XL6_IrInstruction** length)
 {
     const XL6_IrNode* item = xl6IrNodeGet(module, access->origin);
     const XL6_IrNode* targets = item ? xl6IrNodeGet(module, item->parent) : NULL;
@@ -172,44 +176,81 @@ static bool xl6IrCgenProveByteLoopRead(const XL6_IrModule* module, const XL6_IrI
         module->children[loop->firstChild] != item->parent) return false;
 
     XL6_IrNodeId iterator = module->children[loop->firstChild + 1];
-    const XL6_IrStorage* named = xl6IrLocalReadSpanStorage(module, iterator);
-    if (!iterator || (!named && xl6IrLocalReadSpanLoopSource(module, loop) != iterator)) return false;
+    bool managed=access->runtimeOp==XL6_IR_RUNTIME_BYTES_AT;
+    const XL6_IrStorage* named = managed ? NULL : xl6IrLocalReadSpanStorage(module, iterator);
+    if (!iterator || (!managed && !named && xl6IrLocalReadSpanLoopSource(module, loop) != iterator)) return false;
 
     size_t index = (size_t)(access - module->instructions);
-    for (size_t f = 0; f < module->functionCount; ++f) {
-        const XL6_IrFunction* function = &module->functions[f];
-        if (index < function->firstInstruction ||
-            index - function->firstInstruction >= function->instructionCount) continue;
-        if (function->kind != XL6_IR_FUNCTION_USER) return false;
-        for (size_t b = function->firstBlock; b < function->firstBlock + function->blockCount; ++b) {
-            const XL6_IrBlock* block = &module->blocks[b];
-            if (index < block->firstInstruction || index - block->firstInstruction >= block->instructionCount) continue;
-            if (block->instructionCount != 4 || index != block->firstInstruction + 2) return false;
-            const XL6_IrInstruction* buffer = access - 2;
-            const XL6_IrInstruction* ordinal = access - 1;
-            const XL6_IrInstruction* test = access + 1;
-            const XL6_IrStorage* slot = xl6IrStorageGet(module, buffer->targetSymbol);
-            if (buffer->kind != XL6_IR_INSTR_LOAD || ordinal->kind != XL6_IR_INSTR_LOAD ||
-                !slot || slot->owner != function->declaration || slot->cellType || buffer->type != slot->type ||
-                (named ? slot != named : slot->declaration != targets->parent) ||
-                !xl6IrCgenByteLoopArgs(module, access, buffer->result, ordinal->result) ||
-                test->kind != XL6_IR_INSTR_ERROR_TEST || test->origin != targets->parent ||
-                !xl6IrCgenByteLoopArgs(module, test, access->result, 0)) return false;
-            return xl6IrCgenByteLoopControl(module, function, targets->parent, (XL6_IrBlockId)(b + 1), buffer, ordinal);
+    if (!function) function=xl6IrCgenInstructionOwner(module,index);
+    if (!function || function->kind!=XL6_IR_FUNCTION_USER) return false;
+    for (size_t b = function->firstBlock; b < function->firstBlock + function->blockCount; ++b) {
+        const XL6_IrBlock* block = &module->blocks[b];
+        if (index < block->firstInstruction || index - block->firstInstruction >= block->instructionCount) continue;
+        if (block->instructionCount != 4 || index != block->firstInstruction + 2) return false;
+        const XL6_IrInstruction* buffer = access - 2;
+        const XL6_IrInstruction* ordinal = access - 1;
+        const XL6_IrInstruction* test = access + 1;
+        const XL6_IrStorage* slot = xl6IrCgenStorageGet(module, buffer->targetSymbol);
+        if (buffer->kind != XL6_IR_INSTR_LOAD || ordinal->kind != XL6_IR_INSTR_LOAD ||
+            !slot || slot->owner != function->declaration || slot->cellType || buffer->type != slot->type ||
+            (named ? slot != named : slot->declaration != targets->parent) ||
+            !xl6IrCgenByteLoopArgs(module, access, buffer->result, ordinal->result) ||
+            test->kind != XL6_IR_INSTR_ERROR_TEST || test->origin != targets->parent ||
+            !xl6IrCgenByteLoopArgs(module, test, access->result, 0)) return false;
+        if (managed) {
+            const XL6_IrType* type=xl6IrTypeGet(&module->types,slot->type);
+            if (!type || type->cAbi!=XL6_IR_C_ABI_MANAGED_BYTES || slot->kind!=XL6_IR_STORAGE_LOCAL)
+                return false;
         }
-        return false;
+        return xl6IrCgenByteLoopControl(module, function, targets->parent, (XL6_IrBlockId)(b + 1), buffer, ordinal,
+            managed ? XL6_IR_RUNTIME_BYTES_LENGTH : XL6_IR_RUNTIME_CBYTES_LENGTH, length);
     }
     return false;
+}
+
+static void xl6IrCgenPlanManagedByteLoops(const XL6_IrModule* module,const XL6_IrFunction* function,
+    const XL6_IrLocalForeignPlan* localOwner)
+{
+    XL6_IrCgenValueIndex* table=xl6IrCgenActiveValues;
+    if (!table || table->module!=module) return;
+    for (size_t i=function->firstInstruction;i<function->firstInstruction+function->instructionCount;++i) {
+        const XL6_IrInstruction* access=&module->instructions[i];
+        if (access->kind!=XL6_IR_INSTR_RUNTIME_CALL || access->runtimeOp!=XL6_IR_RUNTIME_BYTES_AT) continue;
+        const XL6_IrInstruction* length=NULL;
+        if (!xl6IrCgenProveByteLoopRead(module,function,access,&length) || !length->result ||
+            table->sites[length->result].reassigned || table->sites[access->result].reassigned ||
+            xl6IrLocalForeignInstruction(localOwner,(size_t)(length-1-module->instructions))) continue;
+        if (!table->managedByteLoopViews) {
+            table->managedByteLoopViews=calloc(table->count,sizeof(*table->managedByteLoopViews));
+            if (!table->managedByteLoopViews) return;
+        }
+        /* This LOAD reads the hidden snapshot, which retains the byte shell
+         * until loop exit. The cached view borrows that same immutable payload. */
+        table->managedByteLoopViews[length->result]=length->result;
+        table->managedByteLoopViews[access->result]=length->result;
+        XL6_IrCgenValueSite* buffer=&table->sites[access[-2].result];
+        if (buffer->useCount==1 && !buffer->reassigned) buffer->unusedByteLoopLoad=true;
+    }
+}
+
+static XL6_IrValueId xl6IrCgenManagedByteLoopView(const XL6_IrModule* module,XL6_IrValueId value)
+{
+    const XL6_IrCgenValueIndex* table=xl6IrCgenActiveValues;
+    return table && table->module==module && table->managedByteLoopViews && value<table->count
+        ? table->managedByteLoopViews[value] : 0;
 }
 
 static bool xl6IrCgenBoundedByteLoopRead(const XL6_IrModule* module, const XL6_IrInstruction* access)
 {
     XL6_IrCgenValueIndex* table = xl6IrCgenActiveValues;
     if (!table || table->module != module || !access || access->kind != XL6_IR_INSTR_RUNTIME_CALL ||
-        access->runtimeOp != XL6_IR_RUNTIME_CBYTES_AT || !access->result || access->result >= table->count)
+        !access->result || access->result >= table->count)
         return false;
     XL6_IrCgenValueSite* site = &table->sites[access->result];
-    if (!site->byteLoopBounds) site->byteLoopBounds = xl6IrCgenProveByteLoopRead(module, access) ? 2 : 1;
+    if (access->runtimeOp==XL6_IR_RUNTIME_BYTES_AT)
+        return xl6IrCgenManagedByteLoopView(module,access->result)!=0;
+    if (access->runtimeOp!=XL6_IR_RUNTIME_CBYTES_AT) return false;
+    if (!site->byteLoopBounds) site->byteLoopBounds = xl6IrCgenProveByteLoopRead(module,NULL,access,NULL) ? 2 : 1;
     return site->byteLoopBounds == 2;
 }
 

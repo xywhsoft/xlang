@@ -670,6 +670,7 @@ static int xl6IrCgenEmitFunction(
     if (shortTextViews)
         localOwner=xl6IrLocalForeignOwnerPlan(module,function,rawReturns,rawEntry,
             options && options->staticNativeReadLoops);
+    if (shortTextViews) xl6IrCgenPlanManagedByteLoops(module,function,&localOwner);
     if (rawEntry && !localOwner.result.destroy && !localOwner.result.bytes) {
         free(localOwner.owners);
         return xl6IrCgenDiag(diags,module,function->declaration,"XLIR raw native return proof changed during emission");
@@ -759,7 +760,8 @@ static int xl6IrCgenEmitFunction(
             xl6OutputPrintf(out,"    int64_t stack_array_%u[%u];\n",(unsigned)instruction->result,length ? length : 1);
             continue;
         }
-        if (site && (site->scalarDepth || site->stackCleanupBranch || site->borrowedXvalueRetain || site->stackArrayOp==XL6_STACK_ARRAY_OMIT ||
+        if (site && (site->scalarDepth || site->stackCleanupBranch || site->borrowedXvalueRetain || site->unusedByteLoopLoad ||
+                     site->stackArrayOp==XL6_STACK_ARRAY_OMIT ||
                      site->stackArrayOp==XL6_STACK_ARRAY_APPEND)) continue;
         if ( instruction->result != XL6_IR_VALUE_INVALID &&
              !xl6IrCgenIsControlCarrier(module, instruction) &&

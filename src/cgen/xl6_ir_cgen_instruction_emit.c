@@ -1143,12 +1143,24 @@ static int xl6IrCgenEmitInstruction(
     const XL6_IrCgenTextValue* textValue=xl6IrCgenTextValue(module,instruction->result);
     if (textValue) return xl6IrCgenEmitTextValue(out,module,instruction,textValue);
     const XL6_IrCgenValueSite* site=xl6IrCgenValueSite(module,instruction->result);
-    if (site && (site->scalarDepth || site->borrowedXvalueRetain)) return 1;
+    if (site && (site->scalarDepth || site->borrowedXvalueRetain || site->unusedByteLoopLoad)) return 1;
     if (site && site->stackArrayOp)
         return xl6IrCgenEmitStackArrayValue(out,module,instruction,site);
-    if (xl6IrCgenBoundedByteLoopRead(module, instruction)) {
-        xl6OutputPrintf(out, "    v%u = ((const unsigned char*)v%u.Data)[(size_t)v%u];\n",
-            instruction->result, module->operands[instruction->firstOperand],
+    XL6_IrValueId byteView=instruction->runtimeOp==XL6_IR_RUNTIME_BYTES_LENGTH ||
+        instruction->runtimeOp==XL6_IR_RUNTIME_BYTES_AT
+        ? xl6IrCgenManagedByteLoopView(module,instruction->result) : 0;
+    if (byteView && instruction->runtimeOp==XL6_IR_RUNTIME_BYTES_LENGTH) {
+        unsigned id=(unsigned)instruction->result;
+        xl6OutputPrintf(out,"    xbytesview byte_view_%u = xlir_bytes_view_exact(v%u);\n"
+            "    if (byte_view_%u.Size > (size_t)INT64_MAX) abort();\n"
+            "    v%u = (int64_t)byte_view_%u.Size;\n",id,(unsigned)module->operands[instruction->firstOperand],id,id,id);
+        return !xl6OutputHasFailed(out);
+    }
+    if (byteView || xl6IrCgenBoundedByteLoopRead(module, instruction)) {
+        const char* format=byteView ? "    v%u = byte_view_%u.Data[(size_t)v%u];\n" :
+            "    v%u = ((const unsigned char*)v%u.Data)[(size_t)v%u];\n";
+        xl6OutputPrintf(out, format,instruction->result,
+            byteView ? byteView : module->operands[instruction->firstOperand],
             module->operands[instruction->firstOperand + 1]);
         return !xl6OutputHasFailed(out);
     }

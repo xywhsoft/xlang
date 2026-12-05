@@ -119,4 +119,41 @@ catch e
     invalidImplicitCharCaught = e.kind == "RangeError"
 end
 assert invalidImplicitCharCaught
+
+func sumManagedBytes(bytes input) as int
+    int sum = 0
+    for octet in input
+        sum += octet
+    end
+    return sum
+end
+
+func mutateDuringByteIteration(bytes input) as int
+    int sum = 0
+    for index, octet in input
+        if index == 0 then input[2] = 7 end
+        if index == 1 then continue end
+        if index == 3 then break end
+        sum += octet
+    end
+    assert input[2] == 7
+    return sum
+end
+
+func catchFromByteIteration(bytes input) as int
+    try
+        for octet in input
+            if octet == 255 then throw RuntimeError "managed bytes loop" end
+        end
+    catch reason
+        assert reason.message == "managed bytes loop"
+        return sumManagedBytes(input)
+    end
+    return -1
+end
+
+assert sumManagedBytes(b"") == 0
+assert sumManagedBytes(b"A\x00\xFF") == 320
+assert mutateDuringByteIteration(b"A\x00\xFFB") == 320
+assert catchFromByteIteration(b"A\x00\xFF") == 320
 println("char/bytes literals ok")

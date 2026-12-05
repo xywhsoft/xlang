@@ -18,6 +18,7 @@ typedef struct XL6_IrCgenValueSite {
     unsigned char borrowedXvalueRetain:1;
     unsigned char borrowedCallArgument:1;
     unsigned char anchoredXvalueAdd:1;
+    unsigned char unusedByteLoopLoad:1;
     uint8_t stackArrayOp;
     uint8_t stackArrayIndex;
     uint8_t scalarDepth;
@@ -63,6 +64,7 @@ typedef struct XL6_IrCgenValueIndex {
     XL6_IrCgenTextValue* textValues;
     XL6_IrCgenArraySlot* arraySlots;
     XL6_IrCgenBorrowSlot* borrowSlots;
+    XL6_IrValueId* managedByteLoopViews;
     size_t* storagePositions;
     size_t storageMask;
     size_t count;
