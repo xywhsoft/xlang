@@ -661,7 +661,7 @@ static int xl6IrCgenEmitFunction(
     bool hasLocalText=shortTextViews && xl6IrCgenPlanUnboxedText(module,function);
     size_t stackWords=0;
     bool hasPrivateArrays=shortTextViews && xl6IrCgenPlanPrivateI64Arrays(module,function,&stackWords);
-    if (shortTextViews && xl6IrCgenPlanBorrowedArrayReceivers(module,function)) {
+    if (shortTextViews && xl6IrCgenPlanBorrowedXvalueOperands(module,function)) {
         if (xl6IrCgenPlanIndexedStackArrays(module,function,&stackWords)) hasPrivateArrays=true;
     }
     if (hasPrivateArrays) xl6IrCgenPlanStackCleanupBranches(module,function);
@@ -709,7 +709,7 @@ static int xl6IrCgenEmitFunction(
               storage->kind == XL6_IR_STORAGE_TEMPORARY) &&
              storage->owner == function->declaration ) {
             const XL6_IrCgenArraySlot* array=xl6IrCgenPrivateArraySlot(module,storage);
-            if (array && (array->onStack || array->elidedScalar || array->borrowedReceiver)) continue;
+            if (array && (array->onStack || array->elidedScalar || array->borrowedValue)) continue;
             const XL6_IrCgenTextSlot* text=xl6IrCgenTextSlot(module,storage);
             if (text && text->owner && text->owner!=storage->symbol) continue;
             XL6_IrTypeId physicalType = storage->cellType !=
@@ -759,7 +759,7 @@ static int xl6IrCgenEmitFunction(
             xl6OutputPrintf(out,"    int64_t stack_array_%u[%u];\n",(unsigned)instruction->result,length ? length : 1);
             continue;
         }
-        if (site && (site->scalarDepth || site->stackCleanupBranch || site->borrowedArrayRetain || site->stackArrayOp==XL6_STACK_ARRAY_OMIT ||
+        if (site && (site->scalarDepth || site->stackCleanupBranch || site->borrowedXvalueRetain || site->stackArrayOp==XL6_STACK_ARRAY_OMIT ||
                      site->stackArrayOp==XL6_STACK_ARRAY_APPEND)) continue;
         if ( instruction->result != XL6_IR_VALUE_INVALID &&
              !xl6IrCgenIsControlCarrier(module, instruction) &&
@@ -860,10 +860,12 @@ static int xl6IrCgenEmitFunction(
             if (instruction->kind==XL6_IR_INSTR_CLEANUP_BEGIN && remaining>=4) {
                 const XL6_IrCgenArraySlot* array=xl6IrCgenPrivateArraySlot(module,
                     xl6IrStorageGet(module,instruction[1].targetSymbol));
-                if (array && array->borrowedReceiver &&
-                    xl6IrCgenArrayReceiverCleanup(module,instruction,remaining,instruction[1].targetSymbol)) {
+                if (array && array->borrowedValue &&
+                    xl6IrCgenBorrowedXvalueCleanup(module,instruction,remaining,instruction[1].targetSymbol)) {
                     XL6_IrBlockId following=i+1<function->firstBlock+function->blockCount ? (XL6_IrBlockId)(i+2) : 0;
-                    xl6IrCgenEmitLeafCleanupBranch(out,instruction+3,following);
+                    /* A raw C caller can link the resident function without
+                     * importing the standalone queue-head data symbol. */
+                    xl6IrCgenEmitLeafCleanupBranch(out,instruction+3,following,!array->borrowedCall);
                     j+=3;
                     continue;
                 }
@@ -909,7 +911,7 @@ static int xl6IrCgenEmitFunction(
                     if (result && result->stackCleanupBranch) {
                         XL6_IrBlockId following=i+1<function->firstBlock+function->blockCount
                             ? (XL6_IrBlockId)(i+2) : 0;
-                        xl6IrCgenEmitLeafCleanupBranch(out,instruction+4,following);
+                        xl6IrCgenEmitLeafCleanupBranch(out,instruction+4,following,true);
                         j+=4;
                     } else {
                         xl6OutputPrintf(out,"    v%u=xlir_complete_leaf_cleanup();\n",outcome);

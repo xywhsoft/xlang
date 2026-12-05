@@ -31,5 +31,54 @@ func main(...) as int
     assert borrowedReceiverEvaluations == 1
     assert state.calls == 3
     assert state.total == 11
+    assert borrowedLocalBox(31) == 31
+    assert borrowedFailingBox(43) == 43
+    assert borrowedCapturedBox() == 3187
     return 0
+end
+
+func echoBox(var input, int mode) as var
+    if mode < 0 then
+        throw RuntimeError "borrowed box failure"
+    end
+    return input
+end
+
+func borrowedLocalBox(var input) as int
+    var copied = echoBox(input, 0)
+    return int(copied)
+end
+
+func borrowedFailingBox(var input) as int
+    try
+        var copied = echoBox(input, -1)
+        return int(copied) + 100
+    catch reason
+        assert reason.message == "borrowed box failure"
+        return int(input)
+    end
+end
+
+func borrowedCapturedBox() as int
+    var original = 31
+    func() as int replace = func() as int
+        original = 87
+        return 0
+    end
+    var copied = echoBox(original, replace())
+    return int(copied) * 100 + int(original)
+end
+
+export "borrowed_box_safe_point" func borrowedBoxSafePoint(var input) as int
+    int continued = 0
+    try
+        var copied = echoBox(input, 0)
+        continued = 1
+        return int(copied)
+    catch reason
+        if reason.message == "queued borrowed-box cleanup" then
+            return 700 + continued
+        end
+        return -1
+    end
 end
