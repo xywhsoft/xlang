@@ -300,6 +300,24 @@ Windows x64 和 Linux x64 均在 RabbitMQ 4.0.5 上通过 16 个静态检查、J
 预取字节数、全频道预取及 `noLocal` 的实际行为仍需使用支持这些参数的 broker 验收。
 [2.6.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-rabbitmq-consumers-20261205.json)
 
+### RabbitMQ 2.7.0 候选包
+
+| rabbitmq-c 或 AMQP 入口 | xlang 调用 |
+| --- | --- |
+| `amqp_basic_publish` 的 `mandatory` 与 `immediate` | `publishWithOptions()`、`publishTrackedWithOptions()`，支持可选消息属性 |
+| `Basic.Return` 和内容帧 | `pollReturn()`、`ReturnedMessage`，保留回复码、文本、路由、消息体和属性 |
+| `amqp_basic_recover`、`Basic.RecoverAsync` | `recover()` 与 `recoverAsync()`，保留 `requeue` 标志及协议错误 |
+
+Windows x64 和 Linux x64 均通过 19 个静态检查、JIT 和独立 AOT 用例，各通过 5 项原生回归。
+RabbitMQ 4.0.5 实测覆盖 360,000 字节退回、发布确认与退回同源、事务提交才退回、频道关闭或
+后续分配失败后读取已完成的退回，以及同步和异步恢复后的新投递标签。保留 2.6.0 的 92 个原生桥接导出，
+原独立 AOT 消费示例在两平台换用新桥接库后通过。
+
+补测确认 RabbitMQ 4.0.5 在经典队列上支持全频道预取，忽略 `noLocal`，并拒绝非零预取字节数、
+`immediate=true` 和 `requeue=false`。这些是锁定 broker 的行为。连接属性、TLS 和其余公开接口仍待补齐。
+[2.7.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-rabbitmq-returns-20261205.json) ·
+[RabbitMQ 4.0.5 频道实现](https://github.com/rabbitmq/rabbitmq-server/blob/v4.0.5/deps/rabbit/src/rabbit_channel.erl)
+
 ## WebView 0.12.0 的运行时公开接口
 
 | 上游入口 | xlang 调用 |
