@@ -1,0 +1,37 @@
+// The original and each result have an independent lifetime, even when
+// XRT shares one native list between them.
+auto original = net.resolveAll("127.0.0.1", 8080, 4)
+auto duplicate = original.clone()
+auto same = duplicate.withPort(8080)
+auto changed = same.withPort(port=65535)
+assert duplicate.count() == 1 and same.length == 1
+assert original.port(0) == 8080 and same[0].port == 8080
+assert changed[0].port == 65535 and changed.family(0) == 4
+
+func readTemporary() as int
+    return NetAddressList("::1", 1234, 6).clone().withPort(0).clone()[0].port
+end
+assert readTemporary() == 0
+
+int order = 0
+func host() as string
+    order = order * 10 + 1
+    return "127.0.0.1"
+end
+func port() as int
+    order = order * 10 + 2
+    return 80
+end
+assert net.resolveAll(host()).clone().withPort(port=port()).port(0) == 80
+assert order == 12
+
+for attempt in range(0, 3)
+    bool rejected = false
+    int badPort = attempt == 0 ? -1 : attempt == 1 ? 65536 : 4294967296
+    try
+        assert original.clone().withPort(badPort).port(0) == 8080
+    catch RangeError e
+        rejected = e.kind == "RangeError"
+    end
+    assert rejected and original.port(0) == 8080
+end

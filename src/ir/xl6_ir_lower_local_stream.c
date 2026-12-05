@@ -230,15 +230,15 @@ static int xl6IrLowerLocalStreamDeclaration(XL6_IrLowerContext* ctx, XL6_IrNodeI
     }
     const XL6_IrStorage* receiver = NULL;
     XL6_IrLocalStreamCall receiverFactory;
-    const bool clone = xl6IrLocalSipHasherCallIsClone(&call);
-    if (clone && !xl6IrLowerLocalStreamReceiver(ctx, call.site, &receiver, &receiverFactory, false)) {
-        xl6IrLowerDiag(ctx, id, "XLIR cannot recover the private SipHash clone receiver");
+    const bool hasReceiver = call.site && call.site->receiver;
+    if (hasReceiver && !xl6IrLowerLocalStreamReceiver(ctx, call.site, &receiver, &receiverFactory, false)) {
+        xl6IrLowerDiag(ctx, id, "XLIR cannot recover the private native owner receiver");
         return 1;
     }
-    XL6_IrValueId value = !call.site || call.netAddress ? xl6IrLowerLocalOwnerTemporary(ctx, init, &call) :
+    XL6_IrValueId value = !call.site ? xl6IrLowerLocalOwnerTemporary(ctx, init, &call) :
         xl6IrLowerLocalStreamCall(ctx, init, xl6IrNodeGet(ctx->module, init), &call, receiver,
             type, xl6IrLocalOwnerIsLeaf(call.ownerKind) ? XL6_IR_RUNTIME_LOCAL_LEAF_CREATE :
-                XL6_IR_RUNTIME_LOCAL_STREAM_OPEN, clone && !receiver ? &receiverFactory : NULL);
+                XL6_IR_RUNTIME_LOCAL_STREAM_OPEN, hasReceiver && !receiver ? &receiverFactory : NULL);
     if (!value || !xl6IrLowerEmit(ctx, XL6_IR_INSTR_STORE, id, type, node->symbol, &value, 1, NULL))
         xl6IrLowerDiag(ctx, id, "XLIR cannot initialize local native owner storage");
     return 1;

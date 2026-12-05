@@ -589,13 +589,24 @@ static const XL6_IrCallTarget* xl6IrLocalNetAddressListMethod(const XL6_IrModule
             self->storageType != listType) return NULL;
         target = forward.target;
     }
-    if (target->kind != XL6_IR_CALL_TARGET_EXTERN_C || target->runtimeBridge != XL6_IR_RUNTIME_BRIDGE_TEXT_VALUE ||
+    if (target->runtimeBridge != XL6_IR_RUNTIME_BRIDGE_TEXT_VALUE ||
         !target->cName || !target->parameterCount || !target->parameterTypes || !target->parameterAbis ||
-        target->parameterTypes[0] != listType || target->parameterAbis[0] != XL6_IR_PARAMETER_ABI_BORROW ||
-        target->resultPhysicalAbi != XL6_IR_CALL_RESULT_PHYSICAL_DIRECT ||
-        target->resultConversionAbi != XL6_IR_CALL_RESULT_CONVERSION_DIRECT) return NULL;
+        target->parameterTypes[0] != listType || target->parameterAbis[0] != XL6_IR_PARAMETER_ABI_BORROW) return NULL;
     const XL6_IrClassField* field = xl6IrResidentNativeResourceField(module, listType, "xl6NetAddressListDestroyV1");
     if (!field || xl6IrCallTargetNativeClassPhysicalField(module, target, 0) != field) return NULL;
+    if (target->kind == XL6_IR_CALL_TARGET_NATIVE_FACTORY) {
+        const bool clone = target->parameterCount == 1 && !strcmp(target->cName, "xl6NetAddressListCloneV1");
+        const bool withPort = target->parameterCount == 2 && !strcmp(target->cName, "xl6NetAddressListWithPortV1");
+        /* The original and result own separate references even when XRT
+         * shares the same immutable list. Preserve the checked C call. */
+        return (clone || withPort) && target->returnType == listType &&
+            xl6IrCallTargetNativeClassResultField(module, target) == field &&
+            target->resultPhysicalAbi == XL6_IR_CALL_RESULT_PHYSICAL_NATIVE_CLASS_FIELD_TAKE &&
+            target->errorPhysicalAbi == XL6_IR_CALL_ERROR_PHYSICAL_FOREIGN_SCOPE &&
+            xl6IrRuntimeDirectBridgeTargetMatches(module, target) ? target : NULL;
+    }
+    if (target->kind != XL6_IR_CALL_TARGET_EXTERN_C || target->resultPhysicalAbi != XL6_IR_CALL_RESULT_PHYSICAL_DIRECT ||
+        target->resultConversionAbi != XL6_IR_CALL_RESULT_CONVERSION_DIRECT) return NULL;
     const bool count = !strcmp(target->cName, "xl6NetAddressListCountV1");
     const bool text = !strcmp(target->cName, "xl6NetAddressListTextV1");
     const XL6_IrType* result = xl6IrTypeGet(&module->types, target->returnType);

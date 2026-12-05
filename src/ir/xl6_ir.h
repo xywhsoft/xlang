@@ -8700,7 +8700,9 @@ static inline XL6_IrTypeKind xl6IrLocalRegexStorageKind(XL6_IrLocalRegexUse use)
 
 static inline bool xl6IrLocalOwnerTransform(const XL6_IrLocalStreamCall* call)
 {
-    return xl6IrLocalNetAddressTransform(call) || xl6IrLocalNetAddressListAt(call) || xl6IrLocalSipHasherCallIsClone(call);
+    return xl6IrLocalNetAddressTransform(call) || xl6IrLocalSipHasherCallIsClone(call) ||
+        (call->ownerKind == XL6_IR_TYPE_LOCAL_NET_ADDRESS_LIST && call->site && call->site->receiver &&
+         call->native && call->native->kind == XL6_IR_CALL_TARGET_NATIVE_FACTORY);
 }
 
 static inline XL6_IrTypeKind xl6IrLocalOwnerResultKind(const XL6_IrLocalStreamCall* call)
