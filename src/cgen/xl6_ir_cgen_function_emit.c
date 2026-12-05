@@ -774,6 +774,8 @@ static int xl6IrCgenEmitFunction(
                 xl6OutputPrintf(out, "    %s v%u={0};\n", type, (unsigned int)instruction->result);
             else
                 xl6OutputPrintf(out, "    %s v%u;\n", type, (unsigned int)instruction->result);
+            if (site && site->reuseByteLoopView)
+                xl6OutputPrintf(out,"    xbytesview byte_view_%u = { NULL, SIZE_MAX };\n",instruction->result);
             xl6IrCgenNativeSequenceCursorDeclaration(out,instruction);
             if (instruction->kind==XL6_IR_INSTR_RUNTIME_CALL && instruction->runtimeOp==XL6_IR_RUNTIME_XVALUE_CLONE &&
                 xl6IrCgenPrivateArrayView(module,instruction->result)) {

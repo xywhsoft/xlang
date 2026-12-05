@@ -19,7 +19,8 @@ typedef struct XL6_IrCgenValueSite {
     unsigned char borrowedCallArgument:1;
     unsigned char anchoredXvalueAdd:1;
     unsigned char unusedByteLoopLoad:1;
-    uint8_t stackArrayOp;
+    unsigned char reuseByteLoopView:1;
+    unsigned char stackArrayOp:7;
     uint8_t stackArrayIndex;
     uint8_t scalarDepth;
 } XL6_IrCgenValueSite;

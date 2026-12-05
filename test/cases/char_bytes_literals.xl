@@ -176,10 +176,59 @@ func captureDuringByteIteration(bytes input) as int
     return sum
 end
 
+func repeatManagedByteIteration(bytes input, int passes) as int
+    int sum = 0
+    for pass in range(passes)
+        for octet in input
+            sum += octet
+        end
+    end
+    return sum
+end
+
+func repeatLocalByteIteration(bytes input) as int
+    bytes data = echoBytes(input)
+    int sum = 0
+    for pass in range(2)
+        for octet in data
+            sum += octet
+        end
+    end
+    return sum
+end
+
+func rebindBetweenByteIterations(bytes input) as int
+    int sum = 0
+    for pass in range(2)
+        for octet in input
+            sum += octet
+        end
+        input = b"Z"
+    end
+    return sum
+end
+
+func recreateBetweenByteIterations(bytes input) as int
+    int sum = 0
+    for pass in range(2)
+        bytes data = pass == 0 ? input : b"Z"
+        for octet in data
+            sum += octet
+        end
+    end
+    return sum
+end
+
 assert sumManagedBytes(b"") == 0
 assert sumManagedBytes(b"A\x00\xFF") == 320
 assert mutateDuringByteIteration(b"A\x00\xFFB") == 320
 assert catchFromByteIteration(b"A\x00\xFF") == 320
 assert writeAfterByteIteration(b"A\x00\xFF") == 320
 assert captureDuringByteIteration(b"A\x00\xFF") == 320
+assert repeatManagedByteIteration(b"A\x00\xFF", 0) == 0
+assert repeatManagedByteIteration(b"", 3) == 0
+assert repeatManagedByteIteration(b"A\x00\xFF", 3) == 960
+assert repeatLocalByteIteration(b"A\x00\xFF") == 640
+assert rebindBetweenByteIterations(b"A\x00\xFF") == 410
+assert recreateBetweenByteIterations(b"A\x00\xFF") == 410
 println("char/bytes literals ok")

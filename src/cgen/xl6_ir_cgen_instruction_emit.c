@@ -1151,9 +1151,16 @@ static int xl6IrCgenEmitInstruction(
         ? xl6IrCgenManagedByteLoopView(module,instruction->result) : 0;
     if (byteView && instruction->runtimeOp==XL6_IR_RUNTIME_BYTES_LENGTH) {
         unsigned id=(unsigned)instruction->result;
-        xl6OutputPrintf(out,"    xbytesview byte_view_%u = xlir_bytes_view_exact(v%u);\n"
-            "    if (byte_view_%u.Size > (size_t)INT64_MAX) abort();\n"
-            "    v%u = (int64_t)byte_view_%u.Size;\n",id,(unsigned)module->operands[instruction->firstOperand],id,id,id);
+        unsigned owner=(unsigned)module->operands[instruction->firstOperand];
+        if (site->reuseByteLoopView)
+            xl6OutputPrintf(out,"    if (byte_view_%u.Size == SIZE_MAX) {\n"
+                "        byte_view_%u = xlir_bytes_view_exact(v%u);\n"
+                "        if (byte_view_%u.Size > (size_t)INT64_MAX) abort();\n"
+                "    }\n",id,id,owner,id);
+        else
+            xl6OutputPrintf(out,"    xbytesview byte_view_%u = xlir_bytes_view_exact(v%u);\n"
+                "    if (byte_view_%u.Size > (size_t)INT64_MAX) abort();\n",id,owner,id);
+        xl6OutputPrintf(out,"    v%u = (int64_t)byte_view_%u.Size;\n",id,id);
         return !xl6OutputHasFailed(out);
     }
     if (byteView || xl6IrCgenBoundedByteLoopRead(module, instruction)) {
