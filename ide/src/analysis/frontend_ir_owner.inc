@@ -6,6 +6,7 @@ typedef struct xls_ir_unit xls_ir_unit;
 typedef struct xls_ir_persistent_storage xls_ir_persistent_storage;
 typedef struct xls_ir_node_storage {
     xatomic32 references;
+    int positionsMatchKey;
     XL6_IrNode* nodes;
     size_t count,capacity;
 } xls_ir_node_storage;

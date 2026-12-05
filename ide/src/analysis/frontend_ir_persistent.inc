@@ -7,6 +7,8 @@ typedef struct xls_ir_persistent_segment {
     xstrbuf key;
     xls_typed_input_identity* functionOwner;
     size_t functionSlot;
+    size_t positionCount;
+    int positionDelta;
 } xls_ir_persistent_segment;
 typedef struct xls_ir_persistent_keys {xarray segments;size_t size,bytes;} xls_ir_persistent_keys;
 typedef struct xls_ir_persistent_match {
@@ -30,6 +32,14 @@ static int xlsIrPersistentKeyEncode(xstrbuf* segment,const XL6_AstNode* root,
         xlsFrontendIrAstKey(segment,slot ? root->children[slot-1] : envelope,XLS_IR_KEY_EXACT) &&
         (slot || xlsIrMemoNumber(segment,root->childCount,limit)) && segment->Capacity<=limit;
 }
+static int xlsIrPersistentSameFunction(const xls_ir_persistent_segment* cached,
+    const xls_typed_module* input,size_t index)
+{
+    if(!input || !cached->functionOwner)return 0;
+    size_t slot;
+    xls_typed_input_identity* owner=xlsTypedModuleFunctionIdentity(input,index,&slot);
+    return owner==cached->functionOwner && slot==cached->functionSlot;
+}
 static xls_ir_persistent_match xlsIrPersistentKeysMatch(const xls_ir_persistent_keys* previous,
     const XL6_AstNode* root,const xls_typed_module* input,size_t limit)
 {
@@ -40,13 +50,9 @@ static xls_ir_persistent_match xlsIrPersistentKeysMatch(const xls_ir_persistent_
     xstrbuf scratch={0};
     for(size_t i=0;i<previous->segments.Count;++i){
         const xls_ir_persistent_segment* cached=xrtArrayConstGet(&previous->segments,i);
-        if(i && input && cached->functionOwner){
-            size_t slot;
-            xls_typed_input_identity* owner=xlsTypedModuleFunctionIdentity(input,i-1,&slot);
-            if(owner==cached->functionOwner && slot==cached->functionSlot){
-                if(!xlsFrontendCancelPoint(XLS_CANCEL_IR_PHASE,1))continue;
-                xrtStrBufFree(&scratch);return (xls_ir_persistent_match){0};
-            }
+        if(i && xlsIrPersistentSameFunction(cached,input,i-1)){
+            if(!xlsFrontendCancelPoint(XLS_CANCEL_IR_PHASE,1))continue;
+            xrtStrBufFree(&scratch);return (xls_ir_persistent_match){0};
         }
         if(!xlsIrPersistentKeyEncode(&scratch,root,&envelope,i,limit)){
             xrtStrBufFree(&scratch);return (xls_ir_persistent_match){0};
@@ -125,12 +131,13 @@ static xls_ir_node_storage* xlsIrNodesRetain(xls_ir_node_storage* value)
 static void xlsIrNodesRelease(xls_ir_node_storage* value)
 {if(value && xrtAtomic32FetchSub(&value->references,1,XMEMORY_ACQ_REL)==1){xrtFree(value->nodes);xrtFree(value);}}
 
-static void xlsIrPersistentOwnNodes(xls_ir_result* result,size_t available)
+static void xlsIrPersistentOwnNodes(xls_ir_result* result,size_t available,int positionsMatchKey)
 {
     if(!result->module.nodeCount || available<sizeof(xls_ir_node_storage))return;
     xls_ir_node_storage* owner=xrtMalloc(sizeof(*owner));
     if(!owner)return;
     xrtAtomic32Init(&owner->references,1);
+    owner->positionsMatchKey=positionsMatchKey;
     owner->nodes=result->module.nodes;
     owner->count=result->module.nodeCount;
     owner->capacity=result->module.nodeCapacity;
@@ -144,26 +151,53 @@ static void xlsIrPersistentRelease(xls_ir_persistent_storage* value)
     for(size_t i=0;i<value->fragments.Count;++i)xlsIrUnitRelease(*(xls_ir_unit**)xrtArrayGet(&value->fragments,i));
     xrtArrayUnit(&value->texts);xrtArrayUnit(&value->fragments);xlsIrPersistentKeysFree(&value->key);xrtFree(value);
 }
-static int xlsIrPersistentPositions(const XL6_IrModule* module,const XL6_AstNode* node,size_t* at,size_t depth,int apply,
-    const int* lineOffsets,int delta)
+static int xlsIrPersistentNodePosition(const XL6_IrModule* module,const XL6_AstNode* node,size_t* at,int apply,int delta)
 {
-    if(!node)return 1;
-    if(depth>512 || *at>=module->nodeCount || (node->childCount && !node->children) ||
+    if(*at>=module->nodeCount || (node->childCount && !node->children) ||
        xlsFrontendCancelPoint(XLS_CANCEL_IR_NODE,0))return 0;
     XL6_IrNode* ir=&module->nodes[(*at)++];
     if(ir->sourceKind!=node->kind)return 0;
     int line=node->line ? node->line+delta : 0;
     if(apply){ir->span.line=line;ir->span.column=node->column;}
     else if(ir->span.line!=line || ir->span.column!=node->column)return 0;
+    return 1;
+}
+static int xlsIrPersistentPositions(const XL6_IrModule* module,const XL6_AstNode* node,size_t* at,size_t depth,int apply,int delta)
+{
+    if(!node)return 1;
+    if(depth>512 || !xlsIrPersistentNodePosition(module,node,at,apply,delta))return 0;
+    for(size_t i=0;i<node->childCount;++i)
+        if(!xlsIrPersistentPositions(module,node->children[i],at,depth+1,apply,delta))return 0;
+    return 1;
+}
+static int xlsIrPersistentModulePositions(const XL6_IrModule* module,const XL6_AstNode* root,int apply,
+    const int* lineOffsets,const xls_typed_module* input,const xls_ir_persistent_keys* certified,xls_ir_persistent_keys* capture)
+{
+    size_t at=0;
+    if(!xlsIrPersistentNodePosition(module,root,&at,apply,0))return 0;
 #ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
-    if(!depth && !lineOffsets && xlsActiveIrInput && xlsActiveIrInput->root==node)
+    if(!lineOffsets && xlsActiveIrInput && xlsActiveIrInput->root==root)
         lineOffsets=xlsActiveIrInput->lineOffsets;
 #endif
-    for(size_t i=0;i<node->childCount;++i){
-        int childDelta=!depth && lineOffsets ? lineOffsets[i] : delta;
-        if(!xlsIrPersistentPositions(module,node->children[i],at,depth+1,apply,lineOffsets,childDelta))return 0;
+    for(size_t i=0;i<root->childCount;++i){
+        int delta=lineOffsets ? lineOffsets[i] : 0;
+        if(certified){
+            const xls_ir_persistent_segment* slot=xrtArrayConstGet(&certified->segments,i+1);
+            /* Capture checked this exact immutable subtree with this offset.
+             * Relocated node arrays never carry the capture certificate. */
+            if(slot->positionDelta==delta && xlsIrPersistentSameFunction(slot,input,i)){
+                if(slot->positionCount>module->nodeCount-at || xlsFrontendCancelPoint(XLS_CANCEL_IR_NODE,0))return 0;
+                at+=slot->positionCount;continue;
+            }
+        }
+        size_t first=at;
+        if(!xlsIrPersistentPositions(module,root->children[i],&at,1,apply,delta))return 0;
+        if(capture){
+            xls_ir_persistent_segment* slot=xrtArrayGet(&capture->segments,i+1);
+            slot->positionCount=at-first;slot->positionDelta=delta;
+        }
     }
-    return 1;
+    return at==module->nodeCount;
 }
 static int xlsIrPersistentCapture(xls_ir_result* result,const XL6_AstNode* root,const xls_typed_module* keyInput,
     xls_ir_persistent_keys* key,size_t limit,int record)
@@ -175,8 +209,7 @@ static int xlsIrPersistentCapture(xls_ir_result* result,const XL6_AstNode* root,
      * this typed-AST owner. Never reuse their coordinates without that proof. */
     if(!key->size || !result->module.ready || result->module.instructionCount || result->persistent ||
        limit<sizeof(xls_ir_persistent_storage) || key->bytes>limit-sizeof(xls_ir_persistent_storage))return 0;
-    size_t at=0;
-    if(!xlsIrPersistentPositions(&result->module,root,&at,0,0,result->lineOffsets,0) || at!=result->module.nodeCount)return 0;
+    if(!xlsIrPersistentModulePositions(&result->module,root,0,result->lineOffsets,NULL,NULL,key))return 0;
     xls_ir_persistent_storage* value=xrtCalloc(1,sizeof(*value));if(!value)return 0;
     size_t bytes=sizeof(*value)+key->bytes;
     if(result->fragments.Capacity>(limit-bytes)/sizeof(xls_ir_unit*) || !xrtArrayInit(&value->texts,sizeof(void*)))goto failed;
@@ -212,7 +245,7 @@ static int xlsIrPersistentCapture(xls_ir_result* result,const XL6_AstNode* root,
     xls_typed_module* input=result->input;
     result->nodeStorage=NULL;
     result->persistent=value;
-    if(result->persistentWork.verified)xlsIrPersistentOwnNodes(result,limit-bytes);
+    if(result->persistentWork.verified)xlsIrPersistentOwnNodes(result,limit-bytes,1);
     if(record){
         result->persistentWork.captured=1;
         result->persistentWork.metadataBytes=bytes+(result->nodeStorage ? sizeof(*result->nodeStorage) : 0);
@@ -266,7 +299,8 @@ failed:xlsFrontendIrMemoDestroy(memo);return NULL;
 /* Called only after all exact segments match. Capture excluded foreign ASTs,
  * and the match preserves the kinds, flags, text and shape that exclusion
  * reads. Source positions need their separate check below. */
-static xls_ir_result* xlsIrPersistentCloneMatched(const xls_ir_result* previous,const XL6_AstNode* root,size_t rawBytes,size_t limit)
+static xls_ir_result* xlsIrPersistentCloneMatched(const xls_ir_result* previous,const XL6_AstNode* root,
+    const xls_typed_module* input,size_t rawBytes,size_t limit)
 {
 #ifdef XLS_NATIVE_FINAL_INTEROP
     if(previous && !xlsFinalIrTablesEmpty(&previous->module))return NULL;
@@ -280,11 +314,11 @@ static xls_ir_result* xlsIrPersistentCloneMatched(const xls_ir_result* previous,
     size_t count=previous->module.nodeCount,capacity=previous->module.nodeCapacity;
     if(capacity<count || capacity>SIZE_MAX/sizeof(XL6_IrNode))goto failed;
     const size_t available=limit-storage->metadataBytes;
-    size_t at=0;
     int shared=available>=sizeof(xls_ir_node_storage) && previous->nodeStorage &&
         previous->nodeStorage->nodes==previous->module.nodes &&
         previous->nodeStorage->count==count && previous->nodeStorage->capacity==capacity &&
-        xlsIrPersistentPositions(&previous->module,root,&at,0,0,NULL,0) && at==count;
+        xlsIrPersistentModulePositions(&previous->module,root,0,NULL,input,
+            previous->nodeStorage->positionsMatchKey && input ? &storage->key : NULL,NULL);
     if(xlsFrontendCancelObserved())goto failed;
     int verified=0;
     if(shared){
@@ -296,7 +330,7 @@ static xls_ir_result* xlsIrPersistentCloneMatched(const xls_ir_result* previous,
         if(capacity){result->module.nodes=xrtMalloc(capacity*sizeof(XL6_IrNode));if(!result->module.nodes)goto failed;}
         if(count)memcpy(result->module.nodes,previous->module.nodes,count*sizeof(XL6_IrNode));
         result->module.nodeCount=count;result->module.nodeCapacity=capacity;
-        at=0;if(!xlsIrPersistentPositions(&result->module,root,&at,0,1,NULL,0) || at!=count)goto failed;
+        if(!xlsIrPersistentModulePositions(&result->module,root,1,NULL,NULL,NULL,NULL))goto failed;
         verified=1;
 #if defined(XLS_IR_TYPED_COORDINATE_CERTIFICATE) && defined(XLS_NATIVE_IR_TOPOLOGY_OBSERVER) && !XLS_EXPERIMENTAL_IR_NODE_VIEWS
         /* The audited typed verifier uses coordinates only for diagnostics. */
@@ -307,7 +341,7 @@ static xls_ir_result* xlsIrPersistentCloneMatched(const xls_ir_result* previous,
             int okay=xl6IrVerifyModule(&result->module,&attempted) && !attempted.count;xl6DiagFree(&attempted);
             if(!okay || xlsFrontendCancelObserved())goto failed;
         }else if(xlsFrontendCancelPoint(XLS_CANCEL_IR_VERIFY,1))goto failed;
-        xlsIrPersistentOwnNodes(result,available);
+        xlsIrPersistentOwnNodes(result,available,0);
     }
     result->memo=xlsIrPersistentMemo(previous->memo,root,rawBytes);
     result->work.bytes=result->memo ? result->memo->bytes : 0;
@@ -329,7 +363,7 @@ static xls_ir_result* xlsIrResultBuildPersistent(const XL6_AstNode* root,const x
     xls_ir_persistent_match match=canKey && ready && ready->metadataBytes<=limit ?
         xlsIrPersistentKeysMatch(&ready->key,root,input,limit-sizeof(xls_ir_persistent_storage)) : (xls_ir_persistent_match){0};
     if(match.previous && match.equalSegments==match.previous->segments.Count){
-        xls_ir_result* result=xlsIrPersistentCloneMatched(previous,root,rawBytes,limit);
+        xls_ir_result* result=xlsIrPersistentCloneMatched(previous,root,input,rawBytes,limit);
         if(result)return result;
     }
     xls_ir_persistent_keys key={0};

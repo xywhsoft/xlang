@@ -1,0 +1,1846 @@
+{
+  "schema": 1,
+  "status": "development-verified",
+  "releaseStatus": "full-release-matrix-pending",
+  "baselineSourceCommit": "7a32855d4",
+  "baselineAcceptanceCommit": "f6fb24a76",
+  "previousCandidate": {
+    "path": "dev/release-materials/provenance/lsp-frontend-abi-literals-formal-comparison-20261205.json",
+    "bytes": 14986,
+    "sha256": "f447d02f01145dc6c9e3d872312628d19253f8e9380a90470e6c5fb9ba9e918c"
+  },
+  "source": {
+    "frontend_ir_owner.inc": {
+      "path": "ide/src/analysis/frontend_ir_owner.inc",
+      "bytes": 1737,
+      "sha256": "57c7202501ff10f6fa7e926bd7e1bf565a1901afe9814815cf80a5c40558a33d"
+    },
+    "frontend_ir_persistent.inc": {
+      "path": "ide/src/analysis/frontend_ir_persistent.inc",
+      "bytes": 27287,
+      "sha256": "a6f7f19d8665836b518c0763d04769c4ef5ebece50d239194f2ed37e739b82ae"
+    }
+  },
+  "nativeFixture": {
+    "path": "ide/tests/analysis_ir_node_view_test.c",
+    "bytes": 8465,
+    "sha256": "363d5c186d7d72673726adb2be4a4a41c2a51f99577d55b045934b5240491ffe"
+  },
+  "platforms": {
+    "windows": {
+      "build": {
+        "path": "E:/xlang-lsp-0459-trailing-comment-position/candidate-windows/build-result.json",
+        "bytes": 63126,
+        "sha256": "1082da8c9a4406e5fad1a6fd11d00fab5f824570f98ab7c04e722f82832ea173"
+      },
+      "image": {
+        "path": "E:/xlang-lsp-0459-trailing-comment-position/candidate-windows/xlang-ls.exe",
+        "bytes": 11732682,
+        "sha256": "400163494fcdb58bddaae9f7d3f32490b4613fd0bdd4aca17bd1600fea208985"
+      },
+      "native": {
+        "path": "E:/xlang-lsp-0459-trailing-comment-position/candidate-windows/native-tests-r3/result.json",
+        "bytes": 48904,
+        "sha256": "0723115b8e70e15c9879d3cbb76bd6b548c64bcb392394996aa65cf90e37ad12"
+      },
+      "nativeTests": 7,
+      "protocols": {
+        "path": "E:/xlang-lsp-0459-trailing-comment-position/candidate-windows/protocol/result.json",
+        "bytes": 6628,
+        "sha256": "3869b0eaa8a14d43b42597b838e431a9824210d2623d28ba6aae19d8d890d4d1"
+      },
+      "protocolGroups": 8,
+      "exactIrViewWire": {
+        "path": "E:/xlang-lsp-0459-trailing-comment-position/candidate-windows/protocol/ir_node_view/result.json",
+        "bytes": 1028490,
+        "sha256": "f7135763f6a07921e2e1e28b477b1c3b531dfcb6b4ba10785a0adde43884a131"
+      },
+      "exactIrViewRequests": 156,
+      "nodeViewAssertions": 290,
+      "knownLegacyCancel": "analysis_frontend_cancel_test:88: !cancelled && t.fired && strstr(error,\"cancelled\") && !xlsActiveFrontendCancel"
+    },
+    "linux": {
+      "build": {
+        "path": "E:/xlang-lsp-0459-trailing-comment-position/candidate-linux/build-result.json",
+        "bytes": 53349,
+        "sha256": "6c439c423e718472b32ea4a213a9ab359394528081ebae27d77e8fdeefe60d61"
+      },
+      "image": {
+        "path": "E:/xlang-lsp-0459-trailing-comment-position/candidate-linux/xlang-ls",
+        "bytes": 6843440,
+        "sha256": "872d36c7e2b5a05719eb041b66afe7a5b56fa3456a1bc31a30e9f10bb92aab30"
+      },
+      "native": {
+        "path": "E:/xlang-lsp-0459-trailing-comment-position/candidate-linux/native-tests-r3/result.json",
+        "bytes": 39597,
+        "sha256": "3ad52a143220ec1b63103ef2d649c0b543426099521db611cc5ed48a3064ff2f"
+      },
+      "nativeTests": 7,
+      "protocols": {
+        "path": "E:/xlang-lsp-0459-trailing-comment-position/candidate-linux/protocol/result.json",
+        "bytes": 6137,
+        "sha256": "a14fc9d8eeac453fd15b32658affb455d173f35889914db85ebc7c27d7184dfc"
+      },
+      "protocolGroups": 8,
+      "exactIrViewWire": {
+        "path": "E:/xlang-lsp-0459-trailing-comment-position/candidate-linux/protocol/ir_node_view/result.json",
+        "bytes": 1002969,
+        "sha256": "82503e41a5e35821758e4a81e2f8582e8e480a335e3f1db171a4c362d43841e7"
+      },
+      "exactIrViewRequests": 156,
+      "nodeViewAssertions": 290,
+      "knownLegacyCancel": "analysis_frontend_cancel_test:88: !cancelled && t.fired && strstr(error,\"cancelled\") && !xlsActiveFrontendCancel"
+    }
+  },
+  "relocationNegativeControl": {
+    "path": "E:/xlang-lsp-0459-trailing-comment-position/negative-windows/negative-result.json",
+    "bytes": 520,
+    "sha256": "e8944d03e7bcc80cc7cdbd5cdd68bf1e5764340d8a6e6eaddbdf950f8f1964e3"
+  },
+  "profiles": {
+    "before": {
+      "result": {
+        "path": "E:/xlang-lsp-0459-trailing-comment-position/probe-run/result.json",
+        "bytes": 251180,
+        "sha256": "66afb61d56e0711edeba7a48c8b4ddca2e66b66e91ca1d966a1f990df9dac06e"
+      },
+      "requests": 216,
+      "processes": 24,
+      "timings": {
+        "32-single": {
+          "medianCheckMs": 2.0,
+          "medianWireMs": 3.50555,
+          "materializedNodes": [
+            325
+          ],
+          "phases": {
+            "nodes": 6155.0,
+            "slots": 35.0,
+            "identityMatches": 33.0,
+            "encoded": 3.0,
+            "keyMatchMs": 0.0067,
+            "positionsMs": 0.06945,
+            "memoMs": 0.002
+          }
+        },
+        "512-single": {
+          "medianCheckMs": 46.5,
+          "medianWireMs": 54.1164,
+          "materializedNodes": [
+            4645
+          ],
+          "phases": {
+            "nodes": 97835.0,
+            "slots": 515.0,
+            "identityMatches": 513.0,
+            "encoded": 3.0,
+            "keyMatchMs": 0.0245,
+            "positionsMs": 3.2089,
+            "memoMs": 0.0635
+          }
+        },
+        "512-imported": {
+          "medianCheckMs": 78.0,
+          "medianWireMs": 83.07385,
+          "materializedNodes": [
+            4654
+          ],
+          "phases": {
+            "nodes": 97836.0,
+            "slots": 516.0,
+            "identityMatches": 512.0,
+            "encoded": 5.0,
+            "keyMatchMs": 0.033100000000000004,
+            "positionsMs": 7.303,
+            "memoMs": 0.06285
+          }
+        }
+      }
+    },
+    "after": {
+      "result": {
+        "path": "E:/xlang-lsp-0459-trailing-comment-position/candidate-probe-run-r2/result.json",
+        "bytes": 254321,
+        "sha256": "1d95ff3b8481ae33147826403ba482c2ed91c7adc1ba65b4ce95130d117500ab"
+      },
+      "requests": 216,
+      "processes": 24,
+      "timings": {
+        "32-single": {
+          "medianCheckMs": 2.0,
+          "medianWireMs": 3.5540000000000003,
+          "materializedNodes": [
+            325
+          ],
+          "phases": {
+            "nodes": 6155.0,
+            "slots": 35.0,
+            "identityMatches": 33.0,
+            "encoded": 3.0,
+            "keyMatchMs": 0.00665,
+            "positionsMs": 0.0012,
+            "memoMs": 0.00145,
+            "skippedNodes": 6127.0
+          }
+        },
+        "512-single": {
+          "medianCheckMs": 39.0,
+          "medianWireMs": 45.005449999999996,
+          "materializedNodes": [
+            4645
+          ],
+          "phases": {
+            "nodes": 97835.0,
+            "slots": 515.0,
+            "identityMatches": 513.0,
+            "encoded": 3.0,
+            "keyMatchMs": 0.0214,
+            "positionsMs": 0.0057,
+            "memoMs": 0.06235,
+            "skippedNodes": 97807.0
+          }
+        },
+        "512-imported": {
+          "medianCheckMs": 68.0,
+          "medianWireMs": 73.81715,
+          "materializedNodes": [
+            4654
+          ],
+          "phases": {
+            "nodes": 97836.0,
+            "slots": 516.0,
+            "identityMatches": 512.0,
+            "encoded": 5.0,
+            "keyMatchMs": 0.03085,
+            "positionsMs": 0.0059,
+            "memoMs": 0.060649999999999996,
+            "skippedNodes": 97792.0
+          }
+        }
+      }
+    }
+  },
+  "targetedTiming": {
+    "calibration": {
+      "summary": {
+        "path": "E:/xlang-lsp-0459-trailing-comment-position/wire-r2-calibration/summary.json",
+        "bytes": 22645,
+        "sha256": "488d475fb9b67cbb65782736a6dfe010b243d279a2177f78a11c635609732d7e"
+      },
+      "plan": {
+        "path": "E:/xlang-lsp-0459-trailing-comment-position/wire-r2-calibration/benchmark/plan.json",
+        "bytes": 6636,
+        "sha256": "395326a45ca08925c92a31b1656e8228ebeea2c3db9b231a417d4723622631ee"
+      },
+      "raw": {
+        "path": "E:/xlang-lsp-0459-trailing-comment-position/wire-r2-calibration/benchmark/result.json",
+        "bytes": 13266665,
+        "sha256": "c4d7202e89d6a3a7d119fd764fd940a914c6aec5c42216a299546e6ca1ad3cbc"
+      },
+      "status": "calibration-failed",
+      "gates": 28,
+      "passed": 27,
+      "requests": 1920,
+      "processes": 128,
+      "matchedExceptMetadata": 960,
+      "metadataBytesDeltas": {
+        "32-single-trailing-comment": [
+          0
+        ],
+        "32-imported-trailing-comment": [
+          0
+        ],
+        "512-single-trailing-comment": [
+          0
+        ],
+        "512-imported-trailing-comment": [
+          0
+        ]
+      },
+      "minimumCommitGiB": 5.014900207519531,
+      "failedGates": 1,
+      "cases": {
+        "32-single-trailing-comment/cold": {
+          "pairs": 16,
+          "wire": {
+            "baseline": {
+              "ms": {
+                "samples": 16,
+                "p50": 37.9619,
+                "p95": 40.5573,
+                "maximum": 40.5573
+              },
+              "cpuMs": {
+                "samples": 16,
+                "p50": 31.25,
+                "p95": 46.875,
+                "maximum": 46.875
+              },
+              "cycles": {
+                "samples": 16,
+                "p50": 131447120,
+                "p95": 140287420,
+                "maximum": 140287420
+              }
+            },
+            "candidate": {
+              "ms": {
+                "samples": 16,
+                "p50": 38.0421,
+                "p95": 39.8119,
+                "maximum": 39.8119
+              },
+              "cpuMs": {
+                "samples": 16,
+                "p50": 31.25,
+                "p95": 46.875,
+                "maximum": 46.875
+              },
+              "cycles": {
+                "samples": 16,
+                "p50": 131592720,
+                "p95": 137782575,
+                "maximum": 137782575
+              }
+            }
+          },
+          "pairedWireDeltaMs": -0.08215000000000217,
+          "pairedCycleRatio": 0.9974535920159573
+        },
+        "32-single-trailing-comment/first": {
+          "pairs": 16,
+          "wire": {
+            "baseline": {
+              "ms": {
+                "samples": 16,
+                "p50": 5.2306,
+                "p95": 5.731,
+                "maximum": 5.731
+              },
+              "cpuMs": {
+                "samples": 16,
+                "p50": 0.0,
+                "p95": 15.625,
+                "maximum": 15.625
+              },
+              "cycles": {
+                "samples": 16,
+                "p50": 17147060,
+                "p95": 19113150,
+                "maximum": 19113150
+              }
+            },
+            "candidate": {
+              "ms": {
+                "samples": 16,
+                "p50": 5.2075,
+                "p95": 5.6329,
+                "maximum": 5.6329
+              },
+              "cpuMs": {
+                "samples": 16,
+                "p50": 0.0,
+                "p95": 31.25,
+                "maximum": 31.25
+              },
+              "cycles": {
+                "samples": 16,
+                "p50": 17291750,
+                "p95": 18558680,
+                "maximum": 18558680
+              }
+            }
+          },
+          "pairedWireDeltaMs": 0.16175000000000006,
+          "pairedCycleRatio": 1.030989138190581
+        },
+        "32-single-trailing-comment/hot": {
+          "pairs": 192,
+          "wire": {
+            "baseline": {
+              "ms": {
+                "samples": 192,
+                "p50": 3.5204,
+                "p95": 3.9008,
+                "maximum": 4.3136
+              },
+              "cpuMs": {
+                "samples": 192,
+                "p50": 0.0,
+                "p95": 15.625,
+                "maximum": 15.625
+              },
+              "cycles": {
+                "samples": 192,
+                "p50": 11413710,
+                "p95": 12692960,
+                "maximum": 14056175
+              }
+            },
+            "candidate": {
+              "ms": {
+                "samples": 192,
+                "p50": 3.4454,
+                "p95": 3.8265,
+                "maximum": 4.3241
+              },
+              "cpuMs": {
+                "samples": 192,
+                "p50": 0.0,
+                "p95": 15.625,
+                "maximum": 15.625
+              },
+              "cycles": {
+                "samples": 192,
+                "p50": 11160660,
+                "p95": 12332180,
+                "maximum": 12913705
+              }
+            }
+          },
+          "pairedWireDeltaMs": -0.05155000000000021,
+          "pairedCycleRatio": 0.9856315268752365
+        },
+        "32-single-trailing-comment/exact": {
+          "pairs": 16,
+          "wire": {
+            "baseline": {
+              "ms": {
+                "samples": 16,
+                "p50": 0.3664,
+                "p95": 0.4405,
+                "maximum": 0.4405
+              },
+              "cpuMs": {
+                "samples": 16,
+                "p50": 0.0,
+                "p95": 0.0,
+                "maximum": 0.0
+              },
+              "cycles": {
+                "samples": 16,
+                "p50": 1122520,
+                "p95": 1372630,
+                "maximum": 1372630
+              }
+            },
+            "candidate": {
+              "ms": {
+                "samples": 16,
+                "p50": 0.3674,
+                "p95": 0.4425,
+                "maximum": 0.4425
+              },
+              "cpuMs": {
+                "samples": 16,
+                "p50": 0.0,
+                "p95": 15.625,
+                "maximum": 15.625
+              },
+              "cycles": {
+                "samples": 16,
+                "p50": 1111390,
+                "p95": 1378685,
+                "maximum": 1378685
+              }
+            }
+          },
+          "pairedWireDeltaMs": -0.004149999999999987,
+          "pairedCycleRatio": 0.9959772785174583
+        },
+        "32-imported-trailing-comment/cold": {
+          "pairs": 16,
+          "wire": {
+            "baseline": {
+              "ms": {
+                "samples": 16,
+                "p50": 41.7639,
+                "p95": 46.1322,
+                "maximum": 46.1322
+              },
+              "cpuMs": {
+                "samples": 16,
+                "p50": 46.875,
+                "p95": 62.5,
+                "maximum": 62.5
+              },
+              "cycles": {
+                "samples": 16,
+                "p50": 144650765,
+                "p95": 159279575,
+                "maximum": 159279575
+              }
+            },
+            "candidate": {
+              "ms": {
+                "samples": 16,
+                "p50": 42.0576,
+                "p95": 48.3513,
+                "maximum": 48.3513
+              },
+              "cpuMs": {
+                "samples": 16,
+                "p50": 46.875,
+                "p95": 62.5,
+                "maximum": 62.5
+              },
+              "cycles": {
+                "samples": 16,
+                "p50": 145810455,
+                "p95": 167477380,
+                "maximum": 167477380
+              }
+            }
+          },
+          "pairedWireDeltaMs": 0.7415500000000002,
+          "pairedCycleRatio": 1.017372471576226
+        },
+        "32-imported-trailing-comment/first": {
+          "pairs": 16,
+          "wire": {
+            "baseline": {
+              "ms": {
+                "samples": 16,
+                "p50": 7.1466,
+                "p95": 8.1341,
+                "maximum": 8.1341
+              },
+              "cpuMs": {
+                "samples": 16,
+                "p50": 0.0,
+                "p95": 15.625,
+                "maximum": 15.625
+              },
+              "cycles": {
+                "samples": 16,
+                "p50": 23961175,
+                "p95": 27293175,
+                "maximum": 27293175
+              }
+            },
+            "candidate": {
+              "ms": {
+                "samples": 16,
+                "p50": 7.1839,
+                "p95": 8.2765,
+                "maximum": 8.2765
+              },
+              "cpuMs": {
+                "samples": 16,
+                "p50": 0.0,
+                "p95": 15.625,
+                "maximum": 15.625
+              },
+              "cycles": {
+                "samples": 16,
+                "p50": 24033275,
+                "p95": 27989605,
+                "maximum": 27989605
+              }
+            }
+          },
+          "pairedWireDeltaMs": -0.04064999999999985,
+          "pairedCycleRatio": 0.9930347162475582
+        },
+        "32-imported-trailing-comment/hot": {
+          "pairs": 192,
+          "wire": {
+            "baseline": {
+              "ms": {
+                "samples": 192,
+                "p50": 5.4073,
+                "p95": 6.0856,
+                "maximum": 6.8042
+              },
+              "cpuMs": {
+                "samples": 192,
+                "p50": 0.0,
+                "p95": 15.625,
+                "maximum": 15.625
+              },
+              "cycles": {
+                "samples": 192,
+                "p50": 17906805,
+                "p95": 20406575,
+                "maximum": 22788220
+              }
+            },
+            "candidate": {
+              "ms": {
+                "samples": 192,
+                "p50": 5.3812,
+                "p95": 5.9869,
+                "maximum": 6.832
+              },
+              "cpuMs": {
+                "samples": 192,
+                "p50": 0.0,
+                "p95": 15.625,
+                "maximum": 15.625
+              },
+              "cycles": {
+                "samples": 192,
+                "p50": 17841040,
+                "p95": 20007540,
+                "maximum": 22751225
+              }
+            }
+          },
+          "pairedWireDeltaMs": 0.0003500000000000725,
+          "pairedCycleRatio": 0.998500064462275
+        },
+        "32-imported-trailing-comment/exact": {
+          "pairs": 16,
+          "wire": {
+            "baseline": {
+              "ms": {
+                "samples": 16,
+                "p50": 1.0668,
+                "p95": 1.1698,
+                "maximum": 1.1698
+              },
+              "cpuMs": {
+                "samples": 16,
+                "p50": 0.0,
+                "p95": 15.625,
+                "maximum": 15.625
+              },
+              "cycles": {
+                "samples": 16,
+                "p50": 3591420,
+                "p95": 3739050,
+                "maximum": 3739050
+              }
+            },
+            "candidate": {
+              "ms": {
+                "samples": 16,
+                "p50": 1.0812,
+                "p95": 1.1172,
+                "maximum": 1.1172
+              },
+              "cpuMs": {
+                "samples": 16,
+                "p50": 0.0,
+                "p95": 0.0,
+                "maximum": 0.0
+              },
+              "cycles": {
+                "samples": 16,
+                "p50": 3614870,
+                "p95": 3737475,
+                "maximum": 3737475
+              }
+            }
+          },
+          "pairedWireDeltaMs": 0.007499999999999951,
+          "pairedCycleRatio": 0.9946742615070664
+        },
+        "512-single-trailing-comment/cold": {
+          "pairs": 16,
+          "wire": {
+            "baseline": {
+              "ms": {
+                "samples": 16,
+                "p50": 692.4998,
+                "p95": 877.8771,
+                "maximum": 877.8771
+              },
+              "cpuMs": {
+                "samples": 16,
+                "p50": 687.5,
+                "p95": 812.5,
+                "maximum": 812.5
+              },
+              "cycles": {
+                "samples": 16,
+                "p50": 2407449170,
+                "p95": 2971683085,
+                "maximum": 2971683085
+              }
+            },
+            "candidate": {
+              "ms": {
+                "samples": 16,
+                "p50": 694.4387,
+                "p95": 851.7321,
+                "maximum": 851.7321
+              },
+              "cpuMs": {
+                "samples": 16,
+                "p50": 687.5,
+                "p95": 781.25,
+                "maximum": 781.25
+              },
+              "cycles": {
+                "samples": 16,
+                "p50": 2419006590,
+                "p95": 2841444098,
+                "maximum": 2841444098
+              }
+            }
+          },
+          "pairedWireDeltaMs": 10.290800000000047,
+          "pairedCycleRatio": 1.0116280955314876
+        },
+        "512-single-trailing-comment/first": {
+          "pairs": 16,
+          "wire": {
+            "baseline": {
+              "ms": {
+                "samples": 16,
+                "p50": 75.4696,
+                "p95": 120.9744,
+                "maximum": 120.9744
+              },
+              "cpuMs": {
+                "samples": 16,
+                "p50": 78.125,
+                "p95": 109.375,
+                "maximum": 109.375
+              },
+              "cycles": {
+                "samples": 16,
+                "p50": 253253420,
+                "p95": 374452575,
+                "maximum": 374452575
+              }
+            },
+            "candidate": {
+              "ms": {
+                "samples": 16,
+                "p50": 75.3671,
+                "p95": 165.1529,
+                "maximum": 165.1529
+              },
+              "cpuMs": {
+                "samples": 16,
+                "p50": 78.125,
+                "p95": 109.375,
+                "maximum": 109.375
+              },
+              "cycles": {
+                "samples": 16,
+                "p50": 254105460,
+                "p95": 374453730,
+                "maximum": 374453730
+              }
+            }
+          },
+          "pairedWireDeltaMs": 4.505049999999997,
+          "pairedCycleRatio": 1.0289880913636833
+        },
+        "512-single-trailing-comment/hot": {
+          "pairs": 192,
+          "wire": {
+            "baseline": {
+              "ms": {
+                "samples": 192,
+                "p50": 47.1971,
+                "p95": 57.1931,
+                "maximum": 70.0565
+              },
+              "cpuMs": {
+                "samples": 192,
+                "p50": 46.875,
+                "p95": 62.5,
+                "maximum": 62.5
+              },
+              "cycles": {
+                "samples": 192,
+                "p50": 156485840,
+                "p95": 182449470,
+                "maximum": 218738520
+              }
+            },
+            "candidate": {
+              "ms": {
+                "samples": 192,
+                "p50": 49.0875,
+                "p95": 62.5481,
+                "maximum": 79.7482
+              },
+              "cpuMs": {
+                "samples": 192,
+                "p50": 46.875,
+                "p95": 62.5,
+                "maximum": 78.125
+              },
+              "cycles": {
+                "samples": 192,
+                "p50": 161579460,
+                "p95": 208847030,
+                "maximum": 236968865
+              }
+            }
+          },
+          "pairedWireDeltaMs": 1.0204000000000022,
+          "pairedCycleRatio": 1.0236740406082212
+        },
+        "512-single-trailing-comment/exact": {
+          "pairs": 16,
+          "wire": {
+            "baseline": {
+              "ms": {
+                "samples": 16,
+                "p50": 0.5221,
+                "p95": 0.8017,
+                "maximum": 0.8017
+              },
+              "cpuMs": {
+                "samples": 16,
+                "p50": 0.0,
+                "p95": 15.625,
+                "maximum": 15.625
+              },
+              "cycles": {
+                "samples": 16,
+                "p50": 1610945,
+                "p95": 2524935,
+                "maximum": 2524935
+              }
+            },
+            "candidate": {
+              "ms": {
+                "samples": 16,
+                "p50": 0.5201,
+                "p95": 0.801,
+                "maximum": 0.801
+              },
+              "cpuMs": {
+                "samples": 16,
+                "p50": 0.0,
+                "p95": 0.0,
+                "maximum": 0.0
+              },
+              "cycles": {
+                "samples": 16,
+                "p50": 1580390,
+                "p95": 2589230,
+                "maximum": 2589230
+              }
+            }
+          },
+          "pairedWireDeltaMs": -0.005400000000000016,
+          "pairedCycleRatio": 0.977217502466354
+        },
+        "512-imported-trailing-comment/cold": {
+          "pairs": 16,
+          "wire": {
+            "baseline": {
+              "ms": {
+                "samples": 16,
+                "p50": 756.4763,
+                "p95": 816.4669,
+                "maximum": 816.4669
+              },
+              "cpuMs": {
+                "samples": 16,
+                "p50": 750.0,
+                "p95": 812.5,
+                "maximum": 812.5
+              },
+              "cycles": {
+                "samples": 16,
+                "p50": 2634796010,
+                "p95": 2843242500,
+                "maximum": 2843242500
+              }
+            },
+            "candidate": {
+              "ms": {
+                "samples": 16,
+                "p50": 751.1989,
+                "p95": 899.3432,
+                "maximum": 899.3432
+              },
+              "cpuMs": {
+                "samples": 16,
+                "p50": 750.0,
+                "p95": 859.375,
+                "maximum": 859.375
+              },
+              "cycles": {
+                "samples": 16,
+                "p50": 2615354770,
+                "p95": 3101029750,
+                "maximum": 3101029750
+              }
+            }
+          },
+          "pairedWireDeltaMs": 8.282350000000008,
+          "pairedCycleRatio": 1.0111644344148276
+        },
+        "512-imported-trailing-comment/first": {
+          "pairs": 16,
+          "wire": {
+            "baseline": {
+              "ms": {
+                "samples": 16,
+                "p50": 119.6347,
+                "p95": 140.8225,
+                "maximum": 140.8225
+              },
+              "cpuMs": {
+                "samples": 16,
+                "p50": 125.0,
+                "p95": 140.625,
+                "maximum": 140.625
+              },
+              "cycles": {
+                "samples": 16,
+                "p50": 409612385,
+                "p95": 483942060,
+                "maximum": 483942060
+              }
+            },
+            "candidate": {
+              "ms": {
+                "samples": 16,
+                "p50": 120.0859,
+                "p95": 138.4777,
+                "maximum": 138.4777
+              },
+              "cpuMs": {
+                "samples": 16,
+                "p50": 125.0,
+                "p95": 140.625,
+                "maximum": 140.625
+              },
+              "cycles": {
+                "samples": 16,
+                "p50": 411706890,
+                "p95": 476201670,
+                "maximum": 476201670
+              }
+            }
+          },
+          "pairedWireDeltaMs": 0.5337499999999977,
+          "pairedCycleRatio": 1.003928226346492
+        },
+        "512-imported-trailing-comment/hot": {
+          "pairs": 192,
+          "wire": {
+            "baseline": {
+              "ms": {
+                "samples": 192,
+                "p50": 79.6287,
+                "p95": 99.8625,
+                "maximum": 119.4367
+              },
+              "cpuMs": {
+                "samples": 192,
+                "p50": 78.125,
+                "p95": 93.75,
+                "maximum": 109.375
+              },
+              "cycles": {
+                "samples": 192,
+                "p50": 270235840,
+                "p95": 332657325,
+                "maximum": 392621215
+              }
+            },
+            "candidate": {
+              "ms": {
+                "samples": 192,
+                "p50": 79.7642,
+                "p95": 96.4468,
+                "maximum": 108.1398
+              },
+              "cpuMs": {
+                "samples": 192,
+                "p50": 78.125,
+                "p95": 93.75,
+                "maximum": 109.375
+              },
+              "cycles": {
+                "samples": 192,
+                "p50": 270438280,
+                "p95": 324937515,
+                "maximum": 355694185
+              }
+            }
+          },
+          "pairedWireDeltaMs": -0.12419999999999476,
+          "pairedCycleRatio": 0.9985211768199564
+        },
+        "512-imported-trailing-comment/exact": {
+          "pairs": 16,
+          "wire": {
+            "baseline": {
+              "ms": {
+                "samples": 16,
+                "p50": 1.2804,
+                "p95": 11.9569,
+                "maximum": 11.9569
+              },
+              "cpuMs": {
+                "samples": 16,
+                "p50": 0.0,
+                "p95": 15.625,
+                "maximum": 15.625
+              },
+              "cycles": {
+                "samples": 16,
+                "p50": 4259605,
+                "p95": 7572075,
+                "maximum": 7572075
+              }
+            },
+            "candidate": {
+              "ms": {
+                "samples": 16,
+                "p50": 1.2819,
+                "p95": 1.544,
+                "maximum": 1.544
+              },
+              "cpuMs": {
+                "samples": 16,
+                "p50": 0.0,
+                "p95": 15.625,
+                "maximum": 15.625
+              },
+              "cycles": {
+                "samples": 16,
+                "p50": 4270280,
+                "p95": 5271490,
+                "maximum": 5271490
+              }
+            }
+          },
+          "pairedWireDeltaMs": 0.013499999999999956,
+          "pairedCycleRatio": 1.0153765822319643
+        }
+      }
+    },
+    "comparison": {
+      "summary": {
+        "path": "E:/xlang-lsp-0459-trailing-comment-position/wire-r2-comparison/summary.json",
+        "bytes": 20536,
+        "sha256": "c83bf0838319783de16a8e86e86cc219fef1ce259c969f6f0f53441d0c5a1e86"
+      },
+      "plan": {
+        "path": "E:/xlang-lsp-0459-trailing-comment-position/wire-r2-comparison/benchmark/plan.json",
+        "bytes": 6870,
+        "sha256": "3b9d489475ee7deef636c063365019369b87b8b8eed6543c5fa3e9df913d8bd5"
+      },
+      "raw": {
+        "path": "E:/xlang-lsp-0459-trailing-comment-position/wire-r2-comparison/benchmark/result.json",
+        "bytes": 13257370,
+        "sha256": "c4a09e9ef73a8546a9e28a042ca9ae9556bcb48bfcf7b9d795cc48954a0fed70"
+      },
+      "status": "passed",
+      "gates": 32,
+      "passed": 32,
+      "requests": 1920,
+      "processes": 128,
+      "matchedExceptMetadata": 960,
+      "metadataBytesDeltas": {
+        "32-single-trailing-comment": [
+          0,
+          608
+        ],
+        "32-imported-trailing-comment": [
+          0,
+          608
+        ],
+        "512-single-trailing-comment": [
+          0,
+          9488
+        ],
+        "512-imported-trailing-comment": [
+          0,
+          9488
+        ]
+      },
+      "minimumCommitGiB": 5.022846221923828,
+      "failedGates": 0,
+      "cases": {
+        "32-single-trailing-comment/cold": {
+          "pairs": 16,
+          "wire": {
+            "baseline": {
+              "ms": {
+                "samples": 16,
+                "p50": 37.9814,
+                "p95": 49.2163,
+                "maximum": 49.2163
+              },
+              "cpuMs": {
+                "samples": 16,
+                "p50": 46.875,
+                "p95": 62.5,
+                "maximum": 62.5
+              },
+              "cycles": {
+                "samples": 16,
+                "p50": 131559085,
+                "p95": 170621325,
+                "maximum": 170621325
+              }
+            },
+            "candidate": {
+              "ms": {
+                "samples": 16,
+                "p50": 38.5137,
+                "p95": 56.1291,
+                "maximum": 56.1291
+              },
+              "cpuMs": {
+                "samples": 16,
+                "p50": 46.875,
+                "p95": 62.5,
+                "maximum": 62.5
+              },
+              "cycles": {
+                "samples": 16,
+                "p50": 133226170,
+                "p95": 194817000,
+                "maximum": 194817000
+              }
+            }
+          },
+          "pairedWireDeltaMs": 0.30639999999999645,
+          "pairedCycleRatio": 1.007401209413595
+        },
+        "32-single-trailing-comment/first": {
+          "pairs": 16,
+          "wire": {
+            "baseline": {
+              "ms": {
+                "samples": 16,
+                "p50": 5.3641,
+                "p95": 5.7533,
+                "maximum": 5.7533
+              },
+              "cpuMs": {
+                "samples": 16,
+                "p50": 0.0,
+                "p95": 15.625,
+                "maximum": 15.625
+              },
+              "cycles": {
+                "samples": 16,
+                "p50": 17767155,
+                "p95": 18996845,
+                "maximum": 18996845
+              }
+            },
+            "candidate": {
+              "ms": {
+                "samples": 16,
+                "p50": 5.295,
+                "p95": 5.7141,
+                "maximum": 5.7141
+              },
+              "cpuMs": {
+                "samples": 16,
+                "p50": 0.0,
+                "p95": 15.625,
+                "maximum": 15.625
+              },
+              "cycles": {
+                "samples": 16,
+                "p50": 17232530,
+                "p95": 18991945,
+                "maximum": 18991945
+              }
+            }
+          },
+          "pairedWireDeltaMs": -0.059550000000000214,
+          "pairedCycleRatio": 0.9783741494455673
+        },
+        "32-single-trailing-comment/hot": {
+          "pairs": 192,
+          "wire": {
+            "baseline": {
+              "ms": {
+                "samples": 192,
+                "p50": 3.6405,
+                "p95": 4.0041,
+                "maximum": 4.1155
+              },
+              "cpuMs": {
+                "samples": 192,
+                "p50": 0.0,
+                "p95": 15.625,
+                "maximum": 31.25
+              },
+              "cycles": {
+                "samples": 192,
+                "p50": 11831540,
+                "p95": 13208860,
+                "maximum": 13503770
+              }
+            },
+            "candidate": {
+              "ms": {
+                "samples": 192,
+                "p50": 3.5489,
+                "p95": 4.0275,
+                "maximum": 4.5002
+              },
+              "cpuMs": {
+                "samples": 192,
+                "p50": 0.0,
+                "p95": 15.625,
+                "maximum": 31.25
+              },
+              "cycles": {
+                "samples": 192,
+                "p50": 11494315,
+                "p95": 13195105,
+                "maximum": 14622230
+              }
+            }
+          },
+          "pairedWireDeltaMs": -0.04394999999999971,
+          "pairedCycleRatio": 0.9877501493440919
+        },
+        "32-single-trailing-comment/exact": {
+          "pairs": 16,
+          "wire": {
+            "baseline": {
+              "ms": {
+                "samples": 16,
+                "p50": 0.3637,
+                "p95": 0.4239,
+                "maximum": 0.4239
+              },
+              "cpuMs": {
+                "samples": 16,
+                "p50": 0.0,
+                "p95": 0.0,
+                "maximum": 0.0
+              },
+              "cycles": {
+                "samples": 16,
+                "p50": 1109640,
+                "p95": 1350510,
+                "maximum": 1350510
+              }
+            },
+            "candidate": {
+              "ms": {
+                "samples": 16,
+                "p50": 0.3775,
+                "p95": 0.4876,
+                "maximum": 0.4876
+              },
+              "cpuMs": {
+                "samples": 16,
+                "p50": 0.0,
+                "p95": 0.0,
+                "maximum": 0.0
+              },
+              "cycles": {
+                "samples": 16,
+                "p50": 1148945,
+                "p95": 1427930,
+                "maximum": 1427930
+              }
+            }
+          },
+          "pairedWireDeltaMs": 0.010799999999999976,
+          "pairedCycleRatio": 1.041033390467542
+        },
+        "32-imported-trailing-comment/cold": {
+          "pairs": 16,
+          "wire": {
+            "baseline": {
+              "ms": {
+                "samples": 16,
+                "p50": 42.2561,
+                "p95": 55.3466,
+                "maximum": 55.3466
+              },
+              "cpuMs": {
+                "samples": 16,
+                "p50": 46.875,
+                "p95": 62.5,
+                "maximum": 62.5
+              },
+              "cycles": {
+                "samples": 16,
+                "p50": 146455365,
+                "p95": 189343770,
+                "maximum": 189343770
+              }
+            },
+            "candidate": {
+              "ms": {
+                "samples": 16,
+                "p50": 42.0635,
+                "p95": 45.6169,
+                "maximum": 45.6169
+              },
+              "cpuMs": {
+                "samples": 16,
+                "p50": 46.875,
+                "p95": 46.875,
+                "maximum": 46.875
+              },
+              "cycles": {
+                "samples": 16,
+                "p50": 145858300,
+                "p95": 158136825,
+                "maximum": 158136825
+              }
+            }
+          },
+          "pairedWireDeltaMs": 0.6028500000000001,
+          "pairedCycleRatio": 1.0140667187488699
+        },
+        "32-imported-trailing-comment/first": {
+          "pairs": 16,
+          "wire": {
+            "baseline": {
+              "ms": {
+                "samples": 16,
+                "p50": 7.2094,
+                "p95": 11.2083,
+                "maximum": 11.2083
+              },
+              "cpuMs": {
+                "samples": 16,
+                "p50": 0.0,
+                "p95": 15.625,
+                "maximum": 15.625
+              },
+              "cycles": {
+                "samples": 16,
+                "p50": 24140025,
+                "p95": 38089835,
+                "maximum": 38089835
+              }
+            },
+            "candidate": {
+              "ms": {
+                "samples": 16,
+                "p50": 7.2329,
+                "p95": 10.0556,
+                "maximum": 10.0556
+              },
+              "cpuMs": {
+                "samples": 16,
+                "p50": 0.0,
+                "p95": 15.625,
+                "maximum": 15.625
+              },
+              "cycles": {
+                "samples": 16,
+                "p50": 24274565,
+                "p95": 33787705,
+                "maximum": 33787705
+              }
+            }
+          },
+          "pairedWireDeltaMs": 0.0394000000000001,
+          "pairedCycleRatio": 1.0077589444731625
+        },
+        "32-imported-trailing-comment/hot": {
+          "pairs": 192,
+          "wire": {
+            "baseline": {
+              "ms": {
+                "samples": 192,
+                "p50": 5.4509,
+                "p95": 6.5208,
+                "maximum": 10.5039
+              },
+              "cpuMs": {
+                "samples": 192,
+                "p50": 0.0,
+                "p95": 15.625,
+                "maximum": 31.25
+              },
+              "cycles": {
+                "samples": 192,
+                "p50": 18154815,
+                "p95": 21648620,
+                "maximum": 35504385
+              }
+            },
+            "candidate": {
+              "ms": {
+                "samples": 192,
+                "p50": 5.3408,
+                "p95": 6.1413,
+                "maximum": 6.7053
+              },
+              "cpuMs": {
+                "samples": 192,
+                "p50": 0.0,
+                "p95": 15.625,
+                "maximum": 31.25
+              },
+              "cycles": {
+                "samples": 192,
+                "p50": 17833760,
+                "p95": 20518225,
+                "maximum": 22576820
+              }
+            }
+          },
+          "pairedWireDeltaMs": -0.08740000000000014,
+          "pairedCycleRatio": 0.985950442401129
+        },
+        "32-imported-trailing-comment/exact": {
+          "pairs": 16,
+          "wire": {
+            "baseline": {
+              "ms": {
+                "samples": 16,
+                "p50": 1.0664,
+                "p95": 1.2313,
+                "maximum": 1.2313
+              },
+              "cpuMs": {
+                "samples": 16,
+                "p50": 0.0,
+                "p95": 0.0,
+                "maximum": 0.0
+              },
+              "cycles": {
+                "samples": 16,
+                "p50": 3596775,
+                "p95": 4088455,
+                "maximum": 4088455
+              }
+            },
+            "candidate": {
+              "ms": {
+                "samples": 16,
+                "p50": 1.0814,
+                "p95": 1.5289,
+                "maximum": 1.5289
+              },
+              "cpuMs": {
+                "samples": 16,
+                "p50": 0.0,
+                "p95": 0.0,
+                "maximum": 0.0
+              },
+              "cycles": {
+                "samples": 16,
+                "p50": 3609305,
+                "p95": 4862375,
+                "maximum": 4862375
+              }
+            }
+          },
+          "pairedWireDeltaMs": 0.015100000000000002,
+          "pairedCycleRatio": 1.0132874567099779
+        },
+        "512-single-trailing-comment/cold": {
+          "pairs": 16,
+          "wire": {
+            "baseline": {
+              "ms": {
+                "samples": 16,
+                "p50": 665.0264,
+                "p95": 685.9487,
+                "maximum": 685.9487
+              },
+              "cpuMs": {
+                "samples": 16,
+                "p50": 671.875,
+                "p95": 703.125,
+                "maximum": 703.125
+              },
+              "cycles": {
+                "samples": 16,
+                "p50": 2315167260,
+                "p95": 2386646430,
+                "maximum": 2386646430
+              }
+            },
+            "candidate": {
+              "ms": {
+                "samples": 16,
+                "p50": 667.9148,
+                "p95": 703.5435,
+                "maximum": 703.5435
+              },
+              "cpuMs": {
+                "samples": 16,
+                "p50": 656.25,
+                "p95": 703.125,
+                "maximum": 703.125
+              },
+              "cycles": {
+                "samples": 16,
+                "p50": 2325006320,
+                "p95": 2448550405,
+                "maximum": 2448550405
+              }
+            }
+          },
+          "pairedWireDeltaMs": 5.925949999999943,
+          "pairedCycleRatio": 1.0091748725141823
+        },
+        "512-single-trailing-comment/first": {
+          "pairs": 16,
+          "wire": {
+            "baseline": {
+              "ms": {
+                "samples": 16,
+                "p50": 79.2182,
+                "p95": 96.9403,
+                "maximum": 96.9403
+              },
+              "cpuMs": {
+                "samples": 16,
+                "p50": 78.125,
+                "p95": 93.75,
+                "maximum": 93.75
+              },
+              "cycles": {
+                "samples": 16,
+                "p50": 268941715,
+                "p95": 329491820,
+                "maximum": 329491820
+              }
+            },
+            "candidate": {
+              "ms": {
+                "samples": 16,
+                "p50": 72.3382,
+                "p95": 80.99,
+                "maximum": 80.99
+              },
+              "cpuMs": {
+                "samples": 16,
+                "p50": 78.125,
+                "p95": 93.75,
+                "maximum": 93.75
+              },
+              "cycles": {
+                "samples": 16,
+                "p50": 244895035,
+                "p95": 273023555,
+                "maximum": 273023555
+              }
+            }
+          },
+          "pairedWireDeltaMs": -7.530450000000002,
+          "pairedCycleRatio": 0.9078455394540879
+        },
+        "512-single-trailing-comment/hot": {
+          "pairs": 192,
+          "wire": {
+            "baseline": {
+              "ms": {
+                "samples": 192,
+                "p50": 46.0916,
+                "p95": 50.1992,
+                "maximum": 59.3069
+              },
+              "cpuMs": {
+                "samples": 192,
+                "p50": 46.875,
+                "p95": 62.5,
+                "maximum": 62.5
+              },
+              "cycles": {
+                "samples": 192,
+                "p50": 153071660,
+                "p95": 166068140,
+                "maximum": 199610845
+              }
+            },
+            "candidate": {
+              "ms": {
+                "samples": 192,
+                "p50": 43.4518,
+                "p95": 48.6424,
+                "maximum": 56.1531
+              },
+              "cpuMs": {
+                "samples": 192,
+                "p50": 46.875,
+                "p95": 62.5,
+                "maximum": 78.125
+              },
+              "cycles": {
+                "samples": 192,
+                "p50": 143954720,
+                "p95": 159894315,
+                "maximum": 187834150
+              }
+            }
+          },
+          "pairedWireDeltaMs": -2.623299999999997,
+          "pairedCycleRatio": 0.9397860149295432
+        },
+        "512-single-trailing-comment/exact": {
+          "pairs": 16,
+          "wire": {
+            "baseline": {
+              "ms": {
+                "samples": 16,
+                "p50": 0.5138,
+                "p95": 0.54,
+                "maximum": 0.54
+              },
+              "cpuMs": {
+                "samples": 16,
+                "p50": 0.0,
+                "p95": 0.0,
+                "maximum": 0.0
+              },
+              "cycles": {
+                "samples": 16,
+                "p50": 1548680,
+                "p95": 1691480,
+                "maximum": 1691480
+              }
+            },
+            "candidate": {
+              "ms": {
+                "samples": 16,
+                "p50": 0.5213,
+                "p95": 0.5839,
+                "maximum": 0.5839
+              },
+              "cpuMs": {
+                "samples": 16,
+                "p50": 0.0,
+                "p95": 0.0,
+                "maximum": 0.0
+              },
+              "cycles": {
+                "samples": 16,
+                "p50": 1586830,
+                "p95": 1704990,
+                "maximum": 1704990
+              }
+            }
+          },
+          "pairedWireDeltaMs": 0.015199999999999991,
+          "pairedCycleRatio": 1.0416750968307111
+        },
+        "512-imported-trailing-comment/cold": {
+          "pairs": 16,
+          "wire": {
+            "baseline": {
+              "ms": {
+                "samples": 16,
+                "p50": 769.1806,
+                "p95": 816.775,
+                "maximum": 816.775
+              },
+              "cpuMs": {
+                "samples": 16,
+                "p50": 765.625,
+                "p95": 812.5,
+                "maximum": 812.5
+              },
+              "cycles": {
+                "samples": 16,
+                "p50": 2678480525,
+                "p95": 2831704260,
+                "maximum": 2831704260
+              }
+            },
+            "candidate": {
+              "ms": {
+                "samples": 16,
+                "p50": 761.189,
+                "p95": 865.006,
+                "maximum": 865.006
+              },
+              "cpuMs": {
+                "samples": 16,
+                "p50": 765.625,
+                "p95": 828.125,
+                "maximum": 828.125
+              },
+              "cycles": {
+                "samples": 16,
+                "p50": 2649887625,
+                "p95": 2993504920,
+                "maximum": 2993504920
+              }
+            }
+          },
+          "pairedWireDeltaMs": -8.057700000000011,
+          "pairedCycleRatio": 0.9893027954918001
+        },
+        "512-imported-trailing-comment/first": {
+          "pairs": 16,
+          "wire": {
+            "baseline": {
+              "ms": {
+                "samples": 16,
+                "p50": 120.542,
+                "p95": 132.5167,
+                "maximum": 132.5167
+              },
+              "cpuMs": {
+                "samples": 16,
+                "p50": 109.375,
+                "p95": 140.625,
+                "maximum": 140.625
+              },
+              "cycles": {
+                "samples": 16,
+                "p50": 412683810,
+                "p95": 453177655,
+                "maximum": 453177655
+              }
+            },
+            "candidate": {
+              "ms": {
+                "samples": 16,
+                "p50": 113.3263,
+                "p95": 138.0136,
+                "maximum": 138.0136
+              },
+              "cpuMs": {
+                "samples": 16,
+                "p50": 125.0,
+                "p95": 125.0,
+                "maximum": 125.0
+              },
+              "cycles": {
+                "samples": 16,
+                "p50": 387852045,
+                "p95": 472772125,
+                "maximum": 472772125
+              }
+            }
+          },
+          "pairedWireDeltaMs": -6.455599999999997,
+          "pairedCycleRatio": 0.9447461025096827
+        },
+        "512-imported-trailing-comment/hot": {
+          "pairs": 192,
+          "wire": {
+            "baseline": {
+              "ms": {
+                "samples": 192,
+                "p50": 79.2413,
+                "p95": 89.4085,
+                "maximum": 123.194
+              },
+              "cpuMs": {
+                "samples": 192,
+                "p50": 78.125,
+                "p95": 93.75,
+                "maximum": 109.375
+              },
+              "cycles": {
+                "samples": 192,
+                "p50": 268481640,
+                "p95": 304599820,
+                "maximum": 375155970
+              }
+            },
+            "candidate": {
+              "ms": {
+                "samples": 192,
+                "p50": 72.4459,
+                "p95": 81.6377,
+                "maximum": 97.3071
+              },
+              "cpuMs": {
+                "samples": 192,
+                "p50": 78.125,
+                "p95": 78.125,
+                "maximum": 93.75
+              },
+              "cycles": {
+                "samples": 192,
+                "p50": 244975290,
+                "p95": 276865470,
+                "maximum": 330089550
+              }
+            }
+          },
+          "pairedWireDeltaMs": -6.74935,
+          "pairedCycleRatio": 0.9116690065123982
+        },
+        "512-imported-trailing-comment/exact": {
+          "pairs": 16,
+          "wire": {
+            "baseline": {
+              "ms": {
+                "samples": 16,
+                "p50": 1.279,
+                "p95": 1.3223,
+                "maximum": 1.3223
+              },
+              "cpuMs": {
+                "samples": 16,
+                "p50": 0.0,
+                "p95": 15.625,
+                "maximum": 15.625
+              },
+              "cycles": {
+                "samples": 16,
+                "p50": 4249455,
+                "p95": 4399185,
+                "maximum": 4399185
+              }
+            },
+            "candidate": {
+              "ms": {
+                "samples": 16,
+                "p50": 1.2849,
+                "p95": 2.285,
+                "maximum": 2.285
+              },
+              "cpuMs": {
+                "samples": 16,
+                "p50": 0.0,
+                "p95": 15.625,
+                "maximum": 15.625
+              },
+              "cycles": {
+                "samples": 16,
+                "p50": 4214280,
+                "p95": 6792275,
+                "maximum": 6792275
+              }
+            }
+          },
+          "pairedWireDeltaMs": 0.017800000000000038,
+          "pairedCycleRatio": 1.0061549406497605
+        }
+      }
+    }
+  },
+  "initialWindowsPreflight": {
+    "path": "E:/xlang-lsp-0459-trailing-comment-position/wire-calibration/runner.log",
+    "bytes": 844,
+    "sha256": "7bcf4273f14376d0df7a54674ade18ca86668e22c206d690c50b0195953dd2bb"
+  },
+  "linuxWorkspace": {
+    "receipt": {
+      "path": "E:/xlang-lsp-0459-trailing-comment-position/candidate-linux/workspace-1m-run/workspace/result.json",
+      "bytes": 1377234,
+      "sha256": "7f2c60267bbc7ec9e00293144d21ed9228a858168ef89763832c30bf383115fc"
+    },
+    "lines": 1092488,
+    "roots": 161,
+    "memberEdits": 8,
+    "rebuilt": 1,
+    "reused": 160,
+    "closeCycles": 2
+  },
+  "windowsWorkspace": {
+    "receipt": {
+      "path": "E:/xlang-lsp-0459-trailing-comment-position/candidate-windows/workspace-100k/workspace/result.json",
+      "bytes": 584109,
+      "sha256": "e430dcb180453d031e857869ab052511e878ff846933927564af232014615565"
+    },
+    "lines": 109256,
+    "roots": 17,
+    "memberEdits": 8,
+    "rebuilt": 1,
+    "reused": 16,
+    "closeCycles": 2
+  }
+}
