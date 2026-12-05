@@ -33,7 +33,7 @@ func main(...) as int
     assert state.total == 11
     assert borrowedLocalBox(31) == 31
     assert borrowedFailingBox(43) == 43
-    assert borrowedCapturedBox() == 3187 and borrowedArithmeticVerify()
+    assert borrowedCapturedBox() == 3187 and borrowedArithmeticVerify() and borrowedParameterVerify()
     return 0
 end
 
@@ -202,4 +202,43 @@ export "borrowed_arithmetic_failure" func borrowedArithmeticFailure(var left, va
         end
         return -1
     end
+end
+
+var borrowedParameterGlobal = null
+
+func readAfterReplacingCaller(var input, func() as int replace) as int
+    assert replace() == 1
+    return int(input["value"])
+end
+
+func writeBorrowedElement(var input) as int
+    input["value"] += 1
+    return int(input["value"])
+end
+
+func rebindParameter(var input) as int
+    input = 19
+    return int(input)
+end
+
+func captureParameter(var input) as func() as var
+    return func() as var
+        return input
+    end
+end
+
+func borrowedParameterVerify() as bool
+    borrowedParameterGlobal = {"value": 73}
+    func() as int replace = func() as int
+        borrowedParameterGlobal = null
+        return 1
+    end
+    assert readAfterReplacingCaller(borrowedParameterGlobal, replace) == 73
+    var source = {"value": 41}
+    assert writeBorrowedElement(source) == 42
+    assert rebindParameter(source) == 19 and int(source["value"]) == 42
+    func() as var later = captureParameter(source)
+    source = null
+    var returned = later()
+    return int(returned["value"]) == 42
 end

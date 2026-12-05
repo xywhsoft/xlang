@@ -278,6 +278,37 @@ try {
             }
         }
     }
+    $parameterBorrows = @{
+        144 = @($true, $true)
+        148 = @($true)
+        209 = @($true)
+        214 = @($true)
+        219 = @($false)
+        224 = @($false)
+    }
+    foreach ($test in $parameterBorrows.GetEnumerator()) {
+        $line = $test.Key
+        $decl = @($ir.nodes | Where-Object {
+            $_.line -eq $line -and $_.kindName -eq 'function-declaration' -and $_.sourceKindName -eq 'func'
+        })
+        if ($decl.Count -ne 1) { throw "Expected one parameter declaration at line $line" }
+        $target = @($ir.callTargets | Where-Object { $_.declaration -eq $decl[0].id })
+        $body = @($ir.functions | Where-Object { $_.declaration -eq $decl[0].id -and $_.kindName -eq 'user' })
+        if ($target.Count -ne 1 -or $body.Count -ne 1) { throw "Missing lowered function at line $line" }
+        $first = [int]$body[0].firstInstruction
+        $last = $first + [int]$body[0].instructionCount - 1
+        for ($parameter = 0; $parameter -lt $test.Value.Count; ++$parameter) {
+            $lifetime = $target[0].parameterLifetimes[$parameter]
+            $symbol = [uint64]$ir.functionParameters[[int]$body[0].firstParameter + $parameter]
+            $actions = @($instructions[$first..$last] | Where-Object {
+                [uint64]$_.targetSymbol -eq $symbol -and $_.kindName -ne 'load'
+            })
+            if ([bool]$lifetime.borrowReadOnly -ne $test.Value[$parameter] -or
+                ($actions.Count -eq 0) -ne $test.Value[$parameter]) {
+                throw "var parameter $parameter ownership differs from its lifetime proof at line $line"
+            }
+        }
+    }
     Invoke-CheckedCmd `
         "call test\suites\common.bat && !XL6_CGEN_CC! !XL6_CGEN_FLAGS! !XL6_CGEN_INCLUDES! -Irelease\win_x64 -Werror test\cases\xlir_borrowed_call_provenance_host.c !XL6_CGEN_LINKS! -o build\test\xlir_borrowed_call_provenance.xlir.exe && build\test\xlir_borrowed_call_provenance.xlir.exe" `
         "XLIR borrowed-call provenance strict-C/runtime gate failed"
@@ -296,4 +327,4 @@ try {
     Pop-Location
 }
 
-Write-Output "XLIR borrowed-call provenance passed for nullable callbacks, class receiver cleanup, private and captured xvalues, dynamic arithmetic, deferred failure, and strict C."
+Write-Output "XLIR borrowed-call provenance passed for nullable callbacks, class receiver cleanup, private and captured xvalues, dynamic arithmetic, read-only var parameters, deferred failure, and strict C."

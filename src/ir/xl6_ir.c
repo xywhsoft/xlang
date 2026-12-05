@@ -38172,8 +38172,11 @@ int xl6IrCallTargetParameterCanBorrowReadOnly(
     bool receiver = parameter==0 && type && type->kind==XL6_IR_TYPE_CLASS && declaration &&
         !(declaration->flags & XL6_AST_FLAG_STATIC) &&
         xl6IrBuildEnclosingClass(module,target->declaration)!=XL6_IR_NODE_INVALID;
+    /* A read-only binding can borrow a mutable xvalue referent. Writes to
+     * fields or elements do not replace the parameter's pointer. */
     if ( type == NULL ||
-         (!receiver && type->cAbi != XL6_IR_C_ABI_MANAGED_STRING && !xl6IrTypeIsCOwned(type) && !xl6IrNativeValuePlanForType(type)) ||
+         (!receiver && !xl6IrTypeIsOpenDynamicBuiltin(module, type) &&
+          type->cAbi != XL6_IR_C_ABI_MANAGED_STRING && !xl6IrTypeIsCOwned(type) && !xl6IrNativeValuePlanForType(type)) ||
          lifetime->sourceSymbol == 0 || lifetime->rebindable )
         return 0;
     for ( capture = 0; capture < module->closureCaptureCount; ++capture )
@@ -38450,6 +38453,7 @@ static int xl6IrVerifyParameterLifetime(const XL6_IrModule* module,
     for (p = 0; p < function->parameterCount; ++p) {
         XL6_SymbolId symbol = module->functionParameters[function->firstParameter + p];
         const XL6_IrStorage* parameter = xl6IrStorageGet(module, symbol);
+        bool borrowedDynamic = false;
         XL6_SymbolId cellSymbol = function->parameterCells != NULL ? function->parameterCells[p] : 0;
         size_t creations = 0, capture;
         XL6_IrTypeId expectedCell = XL6_IR_TYPE_INVALID;
@@ -38461,6 +38465,8 @@ static int xl6IrVerifyParameterLifetime(const XL6_IrModule* module,
             if (lifetime->rebindable != xl6IrIndexedParameterBindingMayRebind(module, lifetime->sourceSymbol, rebindIndex) ||
                 lifetime->borrowReadOnly != xl6IrCallTargetParameterCanBorrowReadOnly(module, target, p) ||
                 lifetime->cleanupEffect != xl6IrParameterCleanupEffect(module, target, p, lifetime->rebindable)) goto invalid;
+            borrowedDynamic = lifetime->borrowReadOnly &&
+                xl6IrTypeIsOpenDynamicBuiltin(module, xl6IrTypeGet(&module->types, parameter->type));
             if (target->parameterAbis[p] == XL6_IR_PARAMETER_ABI_BORROW && !lifetime->rebindable &&
                 xl6IrFunctionParameterBindingOwnsStorage(module, function, target, p)) {
                 size_t stores = 0;
@@ -38494,6 +38500,8 @@ static int xl6IrVerifyParameterLifetime(const XL6_IrModule* module,
         }
         for (i = function->firstInstruction; i < limit; ++i) {
             const XL6_IrInstruction* create = &module->instructions[i];
+            if (borrowedDynamic && create->targetSymbol == symbol && create->kind != XL6_IR_INSTR_LOAD)
+                goto invalid;
             if (create->kind != XL6_IR_INSTR_CELL_INIT || create->origin != parameter->declaration) continue;
             if (create->targetSymbol != cellSymbol || cellSymbol == 0 ||
                 !xl6IrParameterCellEntry(module, function, i)) goto invalid;
@@ -38624,7 +38632,7 @@ invalid:
 
 /* BORROW describes the physical call edge, not the mutability of the source
  * binding.  A user function acquires an owner only where its verified lifetime
- * contract requires one; read-only immutable-value borrows retain the caller's lifetime.
+ * contract requires one; read-only bindings can use the caller's lifetime.
  * Verify each required adaptation and terminal release here. */
 static int xl6IrVerifyBorrowedParameterOwnerAbi(
     const XL6_IrModule* module, const XL6_IrFunction* function,
