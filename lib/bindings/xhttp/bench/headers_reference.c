@@ -264,3 +264,72 @@ int xhttpBenchCBodyDecode(xhttpbody* body, const xhttpheaders* headers, uint64 i
     finish(start, &before, checksum, result);
     return 1;
 }
+
+int xhttpBenchCEncodingParse(const xhttpheaders* headers, uint64 iterations, XhttpHeadersBenchResult* result)
+{
+    const xhttpfield* fields = xrtHttpHeadersData(headers);
+    size_t count = xrtHttpHeadersCount(headers);
+    xmemdebugsnapshot before;
+    xrtMemDebugSnapshot(&before);
+    double start = xrtTimer();
+    uint64 checksum = 0;
+    for (uint64 index = 0; index < iterations; ++index) {
+        xhttpacceptencoding state;
+        if (!xrtHttpAcceptEncodingParse(fields, count, &state)) return 0;
+        checksum += state.Gzip;
+    }
+    finish(start, &before, checksum, result);
+    return 1;
+}
+
+int xhttpBenchCEncodingSelect(const xhttpacceptencoding* state, uint64 iterations, XhttpHeadersBenchResult* result)
+{
+    xmemdebugsnapshot before;
+    xrtMemDebugSnapshot(&before);
+    double start = xrtTimer();
+    uint64 checksum = 0;
+    for (uint64 index = 0; index < iterations; ++index)
+        checksum += xrtHttpAcceptEncodingSelect(state, 7u, XHTTP_CODING_NONE);
+    finish(start, &before, checksum, result);
+    return 1;
+}
+
+int xhttpBenchCEncodingNext(const xhttpheaders* headers, uint64 iterations, XhttpHeadersBenchResult* result)
+{
+    const xhttpfield* fields = xrtHttpHeadersData(headers);
+    size_t count = xrtHttpHeadersCount(headers);
+    xhttpcontentencodingcursor startCursor;
+    xrtHttpContentEncodingCursorInit(&startCursor);
+    xmemdebugsnapshot before;
+    xrtMemDebugSnapshot(&before);
+    double start = xrtTimer();
+    uint64 checksum = 0;
+    for (uint64 index = 0; index < iterations; ++index) {
+        xhttpcontentencodingcursor cursor = startCursor;
+        xhttpcontentencodingitem item;
+        if (xrtHttpContentEncodingNext(fields, count, &cursor, &item) != XHTTP_NEXT_ITEM) return 0;
+        checksum += item.Coding + item.Token.Size;
+    }
+    finish(start, &before, checksum, result);
+    return 1;
+}
+
+int xhttpBenchCEncodingWrite(const xhttpheaders* headers, uint64 iterations, XhttpHeadersBenchResult* result)
+{
+    const xhttpfield* fields = xrtHttpHeadersData(headers);
+    size_t count = xrtHttpHeadersCount(headers);
+    uint8 output[256];
+    xmemdebugsnapshot before;
+    xrtMemDebugSnapshot(&before);
+    double start = xrtTimer();
+    uint64 checksum = 0;
+    for (uint64 index = 0; index < iterations; ++index) {
+        xhttpcontentencodingplan plan;
+        size_t size;
+        if (!xrtHttpContentEncodingPlan(fields, count, &plan) ||
+            !xrtHttpContentEncodingWrite(fields, count, output, sizeof(output), &size)) return 0;
+        checksum += plan.DecoderCount + size;
+    }
+    finish(start, &before, checksum, result);
+    return 1;
+}

@@ -1,0 +1,77 @@
+import xhttp
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+extern "xmemdebugsnapshot" struct HeapSnapshot @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heapSnapshot() as HeapSnapshot
+
+func sweep(xhttp.HttpHeaders headers, xhttp.HttpContentEncodingCursor cursor)
+    bool succeeded = false
+    for budget in range(32)
+        bool failed = false
+        bool injected = false
+        assert failAfter(uint64(budget))
+        try
+            auto status, next, coding, token = xhttp.HttpEncoding.next(headers, cursor)
+            assert status == xhttp.XHTTP_NEXT_ITEM and coding == xhttp.XHTTP_CODING_GZIP
+            assert next.Field == 0 and next.Offset > 0 and (token ?? b"") == b"X-Gzip"
+        catch failure
+            failed = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert failed == injected and cursor.Field == 0 and cursor.Offset == 0
+        assert xhttp.HttpEncoding.plan(headers).DecoderCount == 1
+        if not failed then
+            assert budget > 0, "copying the token must cross a real allocation boundary"
+            succeeded = true
+            break
+        end
+    end
+    assert succeeded
+end
+
+func main(...) as int
+    auto headers = xhttp.HttpHeaders.parse(b"Content-Encoding: X-Gzip, identity\r\n\r\n")
+    auto cursor = xhttp.HttpEncoding.cursor()
+    try
+        sweep(headers, cursor)
+        auto before = heapSnapshot()
+        assert before.Enabled
+        sweep(headers, cursor)
+        auto after = heapSnapshot()
+        assert before.LiveCount == after.LiveCount and before.LiveBytes == after.LiveBytes
+        assert before.DoubleFreeCount == after.DoubleFreeCount and before.InvalidFreeCount == after.InvalidFreeCount
+        auto status, next, coding, token = xhttp.HttpEncoding.next(headers, cursor)
+        headers.close()
+        assert status == xhttp.XHTTP_NEXT_ITEM and (token ?? b"") == b"X-Gzip"
+    finally
+        headers.close()
+    end
+    println("xhttp encoding token publication rollback and heap balance passed")
+    return 0
+end

@@ -1,0 +1,380 @@
+{
+  "format": "xrt-xlang-extension-candidate-1",
+  "product": "xhttp",
+  "scope": "Accept-Encoding negotiation and Content-Encoding queries",
+  "status": "qualified-local-candidate",
+  "packagePin": "8ff3dda72a75c44a2b47b8305e894cd1989cade3",
+  "upstreamDefaultHead": "f6084d31e30d86f027f38bc8b6c2190a4c64804f",
+  "upstreamObjectsIdenticalToPin": {
+    "extlibs/xhttp": "e15d0d1fa61a4f74e61ae492b1c55ccaad5f0850",
+    "single/extlibs/xhttp.h": "031ada1d7d8ffa6676352d0cdd284e69f14a9a52",
+    "single/extlibs/xhttp_decl.h": "eae2231d5abbd41f7088ae705c35c6ca428822ca"
+  },
+  "upstreamSourceSha256": {
+    "src/http/http_encoding.c": "bbd20a04c0639525e595d96c8dae1a7ee6ed24fb671f0d3b508ab06ddcd5d859",
+    "src/http/http_content_encoding.c": "5a430d2be14739d5d5e6cf0bf63f928be8bcf17d38c534d68610e18f2bf1479e",
+    "include/xrt/http_encoding.h": "2f15cd333bdcdcf9ed6cb6c83b46f6e72bf781500839974aa891d9104f0b8a05",
+    "tests/http/test_http_encoding.c": "e815fb54fc2adc8109809ddf517c78cc5db7ab9ac0bfc5e9d477c3b78e603ab3",
+    "tests/http/test_http_encoding_noalloc.c": "af2c4edde2bfefa28f3ada3fed4bbebc9584b71eec03581c6a8f0ce548b72cf8",
+    "single/extlibs/xhttp.h": "2a2061efd13fcc9bf360f625766298a675fcf07c537f1e0c94b5cad159991c6a",
+    "LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af"
+  },
+  "residentXrtModules": [
+    "XRT_MODULE_HTTP",
+    "XRT_MODULE_HTTP_ENCODING"
+  ],
+  "publicNativeFunctionCount": 157,
+  "residentAbiRevision": 6,
+  "residentEncodingFunctionCount": 12,
+  "matchedResidentImplementation": {
+    "path": "E:/xlang-acceptance/xhttp-encoding-20261205/resident-implementation.json",
+    "sha256": "36d14acd2b4431d262602e61ac9df2c7648550b2914d33a090712ba6bb454bbe"
+  },
+  "additionalResidentBindingEntry": "xl6XhttpNativeBindV1",
+  "api": {
+    "xrtHttpAcceptEncodingInit": "HttpEncoding.acceptDefaults",
+    "xrtHttpAcceptEncodingValid": "HttpEncoding.acceptValid",
+    "xrtHttpAcceptEncodingAdd": "HttpEncoding.addAccept maps the mutable record to a committed result value",
+    "xrtHttpAcceptEncodingParse": "HttpEncoding.parseAccept borrows the contiguous native headers",
+    "xrtHttpAcceptEncodingQuality": "HttpEncoding.quality",
+    "xrtHttpAcceptEncodingSelect": "HttpEncoding.select",
+    "xrtHttpCodingName": "HttpEncoding.name copies a present static string to a language value",
+    "xrtHttpCodingParse": "HttpEncoding.parseCoding consumes a borrowed byte span",
+    "xrtHttpContentEncodingCursorInit": "HttpEncoding.cursor",
+    "xrtHttpContentEncodingNext": "HttpEncoding.next returns status, updated cursor, coding, and a copy of the borrowed token",
+    "xrtHttpContentEncodingPlan": "HttpEncoding.plan",
+    "xrtHttpContentEncodingWrite": "HttpEncoding.writeContentInto queries or writes to the caller buffer, preserving native exceptions"
+  },
+  "types": {
+    "xhttpcoding": [
+      "NONE=0",
+      "IDENTITY=1",
+      "GZIP=2",
+      "DEFLATE=4"
+    ],
+    "xhttpacceptencoding": [
+      "Gzip",
+      "Deflate",
+      "Identity",
+      "Wildcard",
+      "Flags"
+    ],
+    "xhttpacceptencodingflag": [
+      "NONE=0",
+      "PRESENT=1",
+      "GZIP=2",
+      "DEFLATE=4",
+      "IDENTITY=8",
+      "WILDCARD=16"
+    ],
+    "xhttpcontentencodingcursor": [
+      "Field",
+      "Offset"
+    ],
+    "xhttpcontentencodingitem": "Coding plus a borrowed Token. The language adapter projects both and copies the token before leaving the header borrow.",
+    "xhttpcontentencodingplan": [
+      "FieldCount",
+      "CodingCount",
+      "DecoderCount",
+      "UnknownCount",
+      "JoinedSize",
+      "Flags"
+    ],
+    "xhttpcontentencodingflag": [
+      "NONE=0",
+      "PRESENT=1",
+      "IDENTITY=2",
+      "UNKNOWN=4",
+      "LEGACY=8"
+    ],
+    "write output": "No partial writes. The checked writer preserves the native error and discards the failed call size. An explicit size query is available."
+  },
+  "bindingAndExamples": [
+    {
+      "path": "lib/bindings/xhttp/README.md",
+      "sha256": "f8fa20ccc570a52a03bcc87255e47c6b41a55a72c08f078215dafb681c865c65"
+    },
+    {
+      "path": "lib/bindings/xhttp/src/encoding.xl",
+      "sha256": "bc5aa5577316417c6a8054be250706ab0336dc78f89ae8e02783dbd2222bf8bd"
+    },
+    {
+      "path": "lib/bindings/xhttp/include/xlang_xhttp_encoding.h",
+      "sha256": "3da0ccd247085af1b4cbe89579d9c7b3af54e0c20f1c41280f5d721f4f702721"
+    },
+    {
+      "path": "lib/bindings/xhttp/examples/choose_response_encoding.xl",
+      "sha256": "b83f6f6ac7e4d7d3167a4a1f4bf9060251f0ef63b8473929af95af301f5f4439"
+    },
+    {
+      "path": "lib/bindings/xhttp/examples/inspect_content_encodings.xl",
+      "sha256": "dc42c574c86007578eb86017552c66b209fe6434d84898059d56bf868621d568"
+    }
+  ],
+  "testSources": [
+    {
+      "path": "lib/bindings/xhttp/test/encoding_contract.xl",
+      "sha256": "d04b79d47c2f029a16abae7e9c4761e40c91cf3b0a04e38f91593225f08affde"
+    },
+    {
+      "path": "lib/bindings/xhttp/test/encoding_allocation_failures.xl",
+      "sha256": "b7b258db3a7da51f41399727f292bf4d4edc48c893bd57c68bb3dd97daf5a529"
+    }
+  ],
+  "platforms": {
+    "win_x64": {
+      "compiler": "xlang 0.6.2 (0x00000602)",
+      "toolchainSha256": {
+        "xl.exe": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b",
+        "xl.dll": "34e772829ced7edabc4500656e98c6c5c250267357578f869bb659505ae67cd1",
+        "xlc.dll": "3b584a52736f66bf806cf567396fde116f6a85a7deed8d592cf67fc94b2134da"
+      },
+      "nativeCompiler": "gcc (GCC) 16.2.0",
+      "sdkSha256": "420fe7cc8d307fd8981c753b05d0442282a474b58e749f15e8fdbe5244ee9384",
+      "package": {
+        "path": "E:/xlang-acceptance/xhttp-encoding-20261205/xhttp-encoding-win-x64.zip",
+        "sha256": "65b1989bf7d24a6de3f00ce88839d743170d5e5f06e0a6d38325ef9b1d70e963"
+      },
+      "archiveSha256": "6630286a1213c15d089f4860e92af51eb4461db0c915881fcfe1237396284b7f",
+      "sharedImageSha256": "c88090b8fc83be63acdb71ed2368053cc7543f52b7a568778430a12a443fd194",
+      "build": {
+        "path": "E:/xlang-acceptance/xhttp-encoding-20261205/build-win/build.json",
+        "sha256": "7812cbdb6a8d789e59fd37832a6423d8594ac921d393063987e100ca294dd9f1"
+      },
+      "nativeCheck": {
+        "path": "E:/xlang-acceptance/xhttp-encoding-20261205/verify-win/report.json",
+        "sha256": "c799edcc967e14289676189167b0ca146aa6c8432d65a7c5cd56b75cc37a6ee1"
+      },
+      "regression": {
+        "path": "E:/xlang-acceptance/xhttp-encoding-20261205/regression-win/checks.json",
+        "sha256": "8339908162ab9ed6a127c28f61e8f3ef7c91d3d43b3c08b756e0b935c0a93ee3"
+      },
+      "upstreamCTest": {
+        "path": "E:/xlang-acceptance/xhttp-encoding-20261205/upstream-win/report.json",
+        "sha256": "bdb757d3380fe4471317ac6040761ab05b88ab6ed0e439ec9254d18008b8544a"
+      },
+      "builtinHttpCompatibility": {
+        "path": "E:/xlang-acceptance/xhttp-encoding-20261205/stdlib-http-win.log",
+        "sha256": "3a067530101acd8607fd0890e4d4cdda84e965ac718342702c6917e97aa6e791"
+      },
+      "pairedMeasurementsAndSharedConsumer": {
+        "path": "E:/xlang-acceptance/xhttp-encoding-20261205/shared-bench-win/report.json",
+        "sha256": "ff83a3d711ce119fd756467a74625ae0e996d45099e8a803559c35e82710ade6"
+      },
+      "pairedEncodingMeasurements": {
+        "static": {
+          "encoding-parse": {
+            "medianNanosecondsPerOperationC": 525.82,
+            "medianNanosecondsPerOperationXlang": 864.75,
+            "medianRatioToC": 1.6446,
+            "heapAllocationsPerSampleC": 0,
+            "heapAllocationsPerSampleXlang": 1,
+            "checksum": 16000000
+          },
+          "encoding-select": {
+            "medianNanosecondsPerOperationC": 17.85,
+            "medianNanosecondsPerOperationXlang": 417.12,
+            "medianRatioToC": 23.3749,
+            "heapAllocationsPerSampleC": 0,
+            "heapAllocationsPerSampleXlang": 1,
+            "checksum": 40000
+          },
+          "encoding-next": {
+            "medianNanosecondsPerOperationC": 301.0,
+            "medianNanosecondsPerOperationXlang": 1793.88,
+            "medianRatioToC": 5.9598,
+            "heapAllocationsPerSampleC": 0,
+            "heapAllocationsPerSampleXlang": 20001,
+            "checksum": 120000
+          },
+          "encoding-plan-write": {
+            "medianNanosecondsPerOperationC": 3531.11,
+            "medianNanosecondsPerOperationXlang": 5133.48,
+            "medianRatioToC": 1.4538,
+            "heapAllocationsPerSampleC": 0,
+            "heapAllocationsPerSampleXlang": 1,
+            "checksum": 380000
+          }
+        },
+        "dynamic": {
+          "encoding-parse": {
+            "medianNanosecondsPerOperationC": 544.77,
+            "medianNanosecondsPerOperationXlang": 823.73,
+            "medianRatioToC": 1.5121,
+            "heapAllocationsPerSampleC": 0,
+            "heapAllocationsPerSampleXlang": 1,
+            "checksum": 16000000
+          },
+          "encoding-select": {
+            "medianNanosecondsPerOperationC": 16.65,
+            "medianNanosecondsPerOperationXlang": 387.98,
+            "medianRatioToC": 23.3091,
+            "heapAllocationsPerSampleC": 0,
+            "heapAllocationsPerSampleXlang": 1,
+            "checksum": 40000
+          },
+          "encoding-next": {
+            "medianNanosecondsPerOperationC": 308.96,
+            "medianNanosecondsPerOperationXlang": 1808.15,
+            "medianRatioToC": 5.8524,
+            "heapAllocationsPerSampleC": 0,
+            "heapAllocationsPerSampleXlang": 20001,
+            "checksum": 120000
+          },
+          "encoding-plan-write": {
+            "medianNanosecondsPerOperationC": 3695.06,
+            "medianNanosecondsPerOperationXlang": 5334.18,
+            "medianRatioToC": 1.4436,
+            "heapAllocationsPerSampleC": 0,
+            "heapAllocationsPerSampleXlang": 1,
+            "checksum": 380000
+          }
+        }
+      },
+      "rawBenchSamples": {
+        "static": {
+          "path": "E:/xlang-acceptance/xhttp-encoding-20261205/shared-bench-win/static/bench.log",
+          "sha256": "3f0fcc6db5c6bed0187590478587c082fa6bc528001e6203185cd339270309cc"
+        },
+        "dynamic": {
+          "path": "E:/xlang-acceptance/xhttp-encoding-20261205/shared-bench-win/dynamic/bench.log",
+          "sha256": "a07bc88c57ec1d3fa8c40de975835d9806782813f5b8cea3e63a8c0acc32d723"
+        }
+      }
+    },
+    "linux_x64": {
+      "compiler": "xlang 0.6.2 (0x00000602)",
+      "toolchainSha256": {
+        "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+        "libxl.so": "68126c23a7a4c34c0328d883b40659dacc63a0767c850a188381dd0d37614e9d",
+        "libxlc.so": "10e3b8f834fc71a5bb39ff09aa3d09b7a0cf9acd7000657729e29e81303bbd9a"
+      },
+      "nativeCompiler": "gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+      "sdkSha256": "420fe7cc8d307fd8981c753b05d0442282a474b58e749f15e8fdbe5244ee9384",
+      "package": {
+        "path": "E:/xlang-acceptance/xhttp-encoding-20261205/xhttp-encoding-linux-x64.tar.gz",
+        "sha256": "a4885f07b010d790170adc2af5dca76ffabaca812412db80d930e7f72481f62c"
+      },
+      "archiveSha256": "4a923d9d8afa951c641155959f7638af814c58e61bbb0a18df4f4d0198abc864",
+      "sharedImageSha256": "7d7028bd683f0de117e62368dfa65fc0d64caad715e9e9649f574a5d6de9c8f3",
+      "build": {
+        "path": "E:/xlang-acceptance/xhttp-encoding-20261205/linux-evidence/build.json",
+        "sha256": "316ebf32b61d8d61bd3d7c38cb06f2ca4d408e2cd9f7d688a5bf517d2c10fe8e"
+      },
+      "nativeCheck": {
+        "path": "E:/xlang-acceptance/xhttp-encoding-20261205/linux-evidence/native-report.json",
+        "sha256": "1c1d7ecda39ed8b47b5486be44aac2be0f7c5ffa48b2c244c94e8d88539dd17f"
+      },
+      "regression": {
+        "path": "E:/xlang-acceptance/xhttp-encoding-20261205/linux-evidence/regression.json",
+        "sha256": "028e4a8f4c24bd495536f3e98decdcdd0d4c163d5102b383028ce4121d1d4439"
+      },
+      "upstreamCTest": {
+        "path": "E:/xlang-acceptance/xhttp-encoding-20261205/linux-evidence/upstream.json",
+        "sha256": "7984b14f5b3d751d076f1a6c2b0b56e1f17b5529bdc787ef5f1e77700a35c479"
+      },
+      "builtinHttpCompatibility": {
+        "path": "E:/xlang-acceptance/xhttp-encoding-20261205/stdlib-http-linux.log",
+        "sha256": "ce50e73063f67a8294a726462eef01ce614628a0a63e5881140584126ad458b6"
+      },
+      "pairedMeasurementsAndSharedConsumer": {
+        "path": "E:/xlang-acceptance/xhttp-encoding-20261205/linux-evidence/shared-bench.json",
+        "sha256": "06d8fbceebae912ecbb8126bf7f469cb0fe8ee4674e4efb8ab27c89091720eff"
+      },
+      "pairedEncodingMeasurements": {
+        "static": {
+          "encoding-parse": {
+            "medianNanosecondsPerOperationC": 160.39,
+            "medianNanosecondsPerOperationXlang": 289.87,
+            "medianRatioToC": 1.8072,
+            "heapAllocationsPerSampleC": 0,
+            "heapAllocationsPerSampleXlang": 1,
+            "checksum": 16000000
+          },
+          "encoding-select": {
+            "medianNanosecondsPerOperationC": 8.57,
+            "medianNanosecondsPerOperationXlang": 122.93,
+            "medianRatioToC": 14.3442,
+            "heapAllocationsPerSampleC": 0,
+            "heapAllocationsPerSampleXlang": 1,
+            "checksum": 40000
+          },
+          "encoding-next": {
+            "medianNanosecondsPerOperationC": 109.92,
+            "medianNanosecondsPerOperationXlang": 532.07,
+            "medianRatioToC": 4.8408,
+            "heapAllocationsPerSampleC": 0,
+            "heapAllocationsPerSampleXlang": 20001,
+            "checksum": 120000
+          },
+          "encoding-plan-write": {
+            "medianNanosecondsPerOperationC": 1284.87,
+            "medianNanosecondsPerOperationXlang": 1800.34,
+            "medianRatioToC": 1.4012,
+            "heapAllocationsPerSampleC": 0,
+            "heapAllocationsPerSampleXlang": 1,
+            "checksum": 380000
+          }
+        },
+        "dynamic": {
+          "encoding-parse": {
+            "medianNanosecondsPerOperationC": 426.08,
+            "medianNanosecondsPerOperationXlang": 679.19,
+            "medianRatioToC": 1.5941,
+            "heapAllocationsPerSampleC": 0,
+            "heapAllocationsPerSampleXlang": 1,
+            "checksum": 16000000
+          },
+          "encoding-select": {
+            "medianNanosecondsPerOperationC": 16.39,
+            "medianNanosecondsPerOperationXlang": 331.7,
+            "medianRatioToC": 20.2379,
+            "heapAllocationsPerSampleC": 0,
+            "heapAllocationsPerSampleXlang": 1,
+            "checksum": 40000
+          },
+          "encoding-next": {
+            "medianNanosecondsPerOperationC": 266.58,
+            "medianNanosecondsPerOperationXlang": 1505.05,
+            "medianRatioToC": 5.6458,
+            "heapAllocationsPerSampleC": 0,
+            "heapAllocationsPerSampleXlang": 20001,
+            "checksum": 120000
+          },
+          "encoding-plan-write": {
+            "medianNanosecondsPerOperationC": 3081.71,
+            "medianNanosecondsPerOperationXlang": 4397.96,
+            "medianRatioToC": 1.4271,
+            "heapAllocationsPerSampleC": 0,
+            "heapAllocationsPerSampleXlang": 1,
+            "checksum": 380000
+          }
+        }
+      },
+      "rawBenchSamples": {
+        "static": {
+          "path": "E:/xlang-acceptance/xhttp-encoding-20261205/linux-evidence/static-bench.log",
+          "sha256": "9fb7dfe3778fe0fc201c7b694f322d2e0b425017e7428f79f138d2f83a69e6cb"
+        },
+        "dynamic": {
+          "path": "E:/xlang-acceptance/xhttp-encoding-20261205/linux-evidence/dynamic-bench.log",
+          "sha256": "2ecc53eaaa11879a2120148492b10e892024c8a683ea8bd64ad5e51feea924ae"
+        }
+      }
+    }
+  },
+  "measurements": {
+    "samples": 5,
+    "iterationsPerSample": 20000,
+    "comparison": "The same executable calls the same static or dynamic xhttp provider and resident XRT for native C and xlang.",
+    "parse": "Parse a fresh preference state from an existing header collection, then read quality.",
+    "select": "Reuse a parsed preference state and select one of three available codings.",
+    "next": "Reuse a starting cursor to read one member. C reads the borrowed view and the language result materializes its four bytes for independent lifetime.",
+    "planWrite": "Plan the original header values and then write them into a reused 256-byte buffer. Both paths run native planning and writing. The binding checks the header and buffer handles and adapts status."
+  },
+  "pending": [
+    "Error-time publication of an auxiliary native size result in the checked compiler ABI.",
+    "Remaining HTTP modules and other XRT products outside this stage.",
+    "Canonical runtime installation and release publication."
+  ]
+}

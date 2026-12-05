@@ -45,6 +45,10 @@ extern "xhttpBenchCStreamOpen" @header("headers_reference.h") @no_raise @c_outpu
 extern "xhttpBenchCStreamWrite" @header("headers_reference.h") @no_raise @c_bytes_view(0) @c_output(3,1) func cStreamWrite(bytes payload, bool pinned, uint64 iterations) as BenchResult
 extern "xhttpBenchCBodyDeflate" @header("headers_reference.h") @no_raise @c_output(2,1) func cBodyDeflate(xhttp.HttpBody body, uint64 iterations) as BenchResult
 extern "xhttpBenchCBodyDecode" @header("headers_reference.h") @no_raise @c_const(1) @c_output(3,1) func cBodyDecode(xhttp.HttpBody body, xhttp.HttpHeaders headers, uint64 iterations) as BenchResult
+extern "xhttpBenchCEncodingParse" @header("headers_reference.h") @no_raise @c_const(0) @c_output(2,1) func cEncodingParse(xhttp.HttpHeaders headers, uint64 iterations) as BenchResult
+extern "xhttpBenchCEncodingSelect" @header("headers_reference.h") @no_raise @c_ref(0) @c_output(2,1) func cEncodingSelect(xhttp.HttpAcceptEncoding state, uint64 iterations) as BenchResult
+extern "xhttpBenchCEncodingNext" @header("headers_reference.h") @no_raise @c_const(0) @c_output(2,1) func cEncodingNext(xhttp.HttpHeaders headers, uint64 iterations) as BenchResult
+extern "xhttpBenchCEncodingWrite" @header("headers_reference.h") @no_raise @c_const(0) @c_output(2,1) func cEncodingWrite(xhttp.HttpHeaders headers, uint64 iterations) as BenchResult
 
 func writePair(string phase, BenchResult reference, c_double seconds, BenchHeap before, BenchHeap after, uint64 checksum)
     assert before.Enabled and after.Enabled and reference.Checksum == checksum
@@ -220,6 +224,55 @@ func compareCoding(int iterations, xhttp.HttpBody body, xhttp.HttpBody encoded, 
     end
 end
 
+func compareEncoding(int iterations, xhttp.HttpHeaders headers, Buffer output)
+    auto parse = cEncodingParse(headers, uint64(iterations))
+    auto before = heap()
+    c_double start = now()
+    uint64 checksum = uint64(0)
+    for index in range(iterations)
+        auto state = xhttp.HttpEncoding.parseAccept(headers)
+        checksum = checksum + uint64(state.Gzip)
+    end
+    c_double elapsed = now() - start
+    writePair("encoding-parse", parse, elapsed, before, heap(), checksum)
+
+    auto state = xhttp.HttpEncoding.parseAccept(headers)
+    auto select = cEncodingSelect(state, uint64(iterations))
+    before = heap()
+    start = now()
+    checksum = uint64(0)
+    for index in range(iterations)
+        checksum = checksum + uint64(xhttp.HttpEncoding.select(state, c_uint(7)))
+    end
+    elapsed = now() - start
+    writePair("encoding-select", select, elapsed, before, heap(), checksum)
+
+    auto next = cEncodingNext(headers, uint64(iterations))
+    auto initial = xhttp.HttpEncoding.cursor()
+    before = heap()
+    start = now()
+    checksum = uint64(0)
+    for index in range(iterations)
+        auto status, cursor, coding, token = xhttp.HttpEncoding.next(headers, initial)
+        assert status == xhttp.XHTTP_NEXT_ITEM
+        checksum = checksum + uint64(coding) + uint64((token ?? b"").length)
+    end
+    elapsed = now() - start
+    writePair("encoding-next", next, elapsed, before, heap(), checksum)
+
+    auto write = cEncodingWrite(headers, uint64(iterations))
+    before = heap()
+    start = now()
+    checksum = uint64(0)
+    for index in range(iterations)
+        auto plan = xhttp.HttpEncoding.plan(headers)
+        auto size = xhttp.HttpEncoding.writeContentInto(headers, output)
+        checksum = checksum + uint64(plan.DecoderCount) + uint64(size)
+    end
+    elapsed = now() - start
+    writePair("encoding-plan-write", write, elapsed, before, heap(), checksum)
+end
+
 func main(...) as int
     bytes block = b"X-Marker: abcdefghijklmnop\r\nAccept-Language: en-US;q=0, en;q=0.8\r\nAccept-Language: fr-CA;q=0.9\r\n\r\n"
     auto headers = xhttp.HttpHeaders.parse(block)
@@ -241,6 +294,9 @@ func main(...) as int
     auto choice = xhttp.HttpBodyCoding.decode(encoded, codingHeaders)
     auto restored = choice.body()
     choice.close()
+    auto encodingHeaders = xhttp.HttpHeaders.parse(b"Accept-Encoding: gzip;q=0.8, identity;q=0.1\r\nContent-Encoding: Gzip\r\nContent-Encoding: deflate, br\r\n\r\n")
+    auto joined = Buffer(256)
+    assert joined.resize(256)
     for sample in range(5)
         auto cold = cCold(block, uint64(iterations))
         auto before = heap()
@@ -282,7 +338,9 @@ func main(...) as int
         compareStreamWrite(iterations, block, false, chunk)
         compareStreamWrite(iterations, block, true, chunk)
         compareCoding(iterations, large, encoded, restored, codingHeaders, chunk)
+        compareEncoding(iterations, encodingHeaders, joined)
     end
+    encodingHeaders.close()
     restored.close()
     encoded.close()
     codingHeaders.close()

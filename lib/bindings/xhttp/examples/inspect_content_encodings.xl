@@ -1,0 +1,22 @@
+// xl run lib/bindings/xhttp/examples/inspect_content_encodings.xl
+// 需要 xhttp。按字段出现顺序输出 gzip、deflate、br，再报告未知编码数 1。
+import xhttp
+
+func main(...) as int
+    auto headers = xhttp.HttpHeaders.parse(b"Content-Encoding: gzip\r\nContent-Encoding: deflate, br\r\n\r\n")
+    try
+        auto plan = xhttp.HttpEncoding.plan(headers)
+        auto cursor = xhttp.HttpEncoding.cursor()
+        while true
+            auto status, next, coding, token = xhttp.HttpEncoding.next(headers, cursor)
+            if status == xhttp.XHTTP_NEXT_END then break end
+            assert status == xhttp.XHTTP_NEXT_ITEM
+            println(encoding.decodeUtf8(token ?? b""))
+            cursor = next
+        end
+        println(plan.UnknownCount)
+    finally
+        headers.close()
+    end
+    return 0
+end

@@ -1,0 +1,95 @@
+import xhttp
+
+func checkAccept()
+    auto absent = xhttp.HttpEncoding.acceptDefaults()
+    assert xhttp.HttpEncoding.acceptValid(absent) and absent.Flags == xhttp.XHTTP_ACCEPT_ENCODING_NONE
+    assert xhttp.HttpEncoding.quality(absent, xhttp.XHTTP_CODING_GZIP) == 1000
+    assert xhttp.HttpEncoding.select(absent, c_uint(7)) == xhttp.XHTTP_CODING_GZIP
+    assert xhttp.HttpEncoding.select(absent, c_uint(7), xhttp.XHTTP_CODING_DEFLATE) == xhttp.XHTTP_CODING_DEFLATE
+
+    auto empty = xhttp.HttpEncoding.addAccept(absent, b"")
+    assert empty.Flags == xhttp.XHTTP_ACCEPT_ENCODING_PRESENT
+    assert xhttp.HttpEncoding.quality(empty, xhttp.XHTTP_CODING_GZIP) == 0
+    assert xhttp.HttpEncoding.quality(empty, xhttp.XHTTP_CODING_IDENTITY) == 1000
+    assert xhttp.HttpEncoding.select(empty, c_uint(6)) == xhttp.XHTTP_CODING_NONE
+
+    auto headers = xhttp.HttpHeaders.parse(b"Accept-Encoding: gzip;q=0.1, identity;q=0\r\nX-Other: ignored\r\naccept-encoding: gzip;q=0.8, *;q=0.2, br\r\n\r\n")
+    auto offer = xhttp.HttpEncoding.parseAccept(headers)
+    headers.close()
+    assert offer.Gzip == 800 and offer.Identity == 0 and offer.Wildcard == 200
+    assert xhttp.HttpEncoding.quality(offer, xhttp.XHTTP_CODING_DEFLATE) == 200
+    assert xhttp.HttpEncoding.select(offer, c_uint(7)) == xhttp.XHTTP_CODING_GZIP
+
+    bool invalid = false
+    try
+        offer = xhttp.HttpEncoding.addAccept(offer, b"deflate;q=1, gzip;q=1.234")
+    catch failure
+        invalid = failure.domain == "xrt.core" and failure.code == 1
+    end
+    assert invalid and offer.Gzip == 800 and offer.Deflate == 0 and offer.Wildcard == 200
+    assert xhttp.HttpEncoding.parseCoding(b"X-GZIP") == xhttp.XHTTP_CODING_GZIP
+    assert xhttp.HttpEncoding.parseCoding(b"br") == xhttp.XHTTP_CODING_NONE
+    assert (xhttp.HttpEncoding.name(xhttp.XHTTP_CODING_GZIP) ?? "") == "gzip"
+    assert xhttp.HttpEncoding.name(xhttp.XHTTP_CODING_NONE) == null
+end
+
+func checkContent()
+    auto headers = xhttp.HttpHeaders.parse(b"Content-Encoding: GZip\r\nX-Other: ignored\r\ncontent-encoding: x-gzip, br, identity\r\n\r\n")
+    bytes expected = b"GZip, x-gzip, br, identity"
+    try
+        auto plan = xhttp.HttpEncoding.plan(headers)
+        assert plan.FieldCount == 2 and plan.CodingCount == 4 and plan.DecoderCount == 2 and plan.UnknownCount == 1
+        assert plan.Flags == c_uint(15) and plan.JoinedSize == c_size(expected.length)
+        auto first, cursor, coding, token = xhttp.HttpEncoding.next(headers, xhttp.HttpEncoding.cursor())
+        assert first == xhttp.XHTTP_NEXT_ITEM and coding == xhttp.XHTTP_CODING_GZIP and (token ?? b"") == b"GZip"
+        auto second, cursor2, coding2, token2 = xhttp.HttpEncoding.next(headers, cursor)
+        assert second == xhttp.XHTTP_NEXT_ITEM and cursor2.Field == 2
+        assert coding2 == xhttp.XHTTP_CODING_GZIP and (token2 ?? b"") == b"x-gzip"
+        auto third, cursor3, coding3, token3 = xhttp.HttpEncoding.next(headers, cursor2)
+        assert third == xhttp.XHTTP_NEXT_ITEM and coding3 == xhttp.XHTTP_CODING_NONE and (token3 ?? b"") == b"br"
+        auto fourth, cursor4, coding4, token4 = xhttp.HttpEncoding.next(headers, cursor3)
+        assert fourth == xhttp.XHTTP_NEXT_ITEM and coding4 == xhttp.XHTTP_CODING_IDENTITY and (token4 ?? b"") == b"identity"
+        auto last, cursor5, coding5, token5 = xhttp.HttpEncoding.next(headers, cursor4)
+        assert last == xhttp.XHTTP_NEXT_END and cursor5.Field == 3 and coding5 == xhttp.XHTTP_CODING_NONE and token5 == null
+
+        auto size = xhttp.HttpEncoding.writeContentInto(headers)
+        assert size == plan.JoinedSize
+        auto small = Buffer(4)
+        assert small.resize(4)
+        auto original = small.toBytes()
+        bool short = false
+        try
+            xhttp.HttpEncoding.writeContentInto(headers, small)
+        catch failure
+            short = failure.kind == "RangeError"
+        end
+        assert short and small.toBytes() == original
+        auto output = Buffer(int(size))
+        assert output.resize(int(size))
+        assert xhttp.HttpEncoding.writeContentInto(headers, output) == size and output.toBytes() == expected
+        headers.close()
+        assert (token2 ?? b"") == b"x-gzip" and (token3 ?? b"") == b"br"
+    finally
+        headers.close()
+    end
+
+    auto malformed = xhttp.HttpHeaders.parse(b"Content-Encoding: gzip;bad\r\n\r\n")
+    try
+        bool rejected = false
+        try
+            xhttp.HttpEncoding.plan(malformed)
+        catch failure
+            rejected = failure.domain == "xrt.core" and failure.code == 1
+        end
+        assert rejected
+    finally
+        malformed.close()
+    end
+end
+
+func main(...) as int
+    checkAccept()
+    checkContent()
+    println("xhttp encoding negotiation, ordered planning and buffer bounds passed")
+    return 0
+end

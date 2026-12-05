@@ -1,0 +1,30 @@
+// xl run lib/bindings/xhttp/examples/choose_response_encoding.xl
+// 需要 xhttp。预期输出 Content-Encoding: gzip 和 Vary: Accept-Encoding。
+import xhttp
+
+func main(...) as int
+    auto request = xhttp.HttpHeaders.parse(b"Accept-Encoding: gzip;q=1, identity;q=0.2\r\n\r\n")
+    try
+        auto offer = xhttp.HttpEncoding.parseAccept(request)
+        // 只提供应用实际支持的编码。
+        c_uint available = xhttp.XHTTP_CODING_IDENTITY | xhttp.XHTTP_CODING_GZIP
+        auto selected = xhttp.HttpEncoding.select(offer, available)
+        assert selected == xhttp.XHTTP_CODING_GZIP
+        auto content = xhttp.HttpBody.copy(b"example response")
+        try
+            auto encoded = xhttp.HttpBodyCoding.deflate(content)
+            try
+                assert encoded.length == xhttp.XHTTP_BODY_UNKNOWN
+                println("Content-Encoding: " + (xhttp.HttpEncoding.name(selected) ?? ""))
+                println("Vary: Accept-Encoding")
+            finally
+                encoded.close()
+            end
+        finally
+            content.close()
+        end
+    finally
+        request.close()
+    end
+    return 0
+end

@@ -24,5 +24,9 @@ int xhttpBenchCStreamOpen(uint64 iterations, XhttpHeadersBenchResult* result);
 int xhttpBenchCStreamWrite(xbytesview payload, bool pinned, uint64 iterations, XhttpHeadersBenchResult* result);
 int xhttpBenchCBodyDeflate(xhttpbody* body, uint64 iterations, XhttpHeadersBenchResult* result);
 int xhttpBenchCBodyDecode(xhttpbody* body, const xhttpheaders* headers, uint64 iterations, XhttpHeadersBenchResult* result);
+int xhttpBenchCEncodingParse(const xhttpheaders* headers, uint64 iterations, XhttpHeadersBenchResult* result);
+int xhttpBenchCEncodingSelect(const xhttpacceptencoding* state, uint64 iterations, XhttpHeadersBenchResult* result);
+int xhttpBenchCEncodingNext(const xhttpheaders* headers, uint64 iterations, XhttpHeadersBenchResult* result);
+int xhttpBenchCEncodingWrite(const xhttpheaders* headers, uint64 iterations, XhttpHeadersBenchResult* result);
 
 #endif

@@ -140,6 +140,16 @@ python tools/check_xhttp_url.py --xl release/win_x64/xl.exe --out build/xhttp-ur
 
 配置保留原生读块大小、待交付队列上限、压缩级别、策略和窗口参数。解压默认每层最多输出 64 MiB，内容解码默认最多处理四层编码。`inflateDefaults()` 的 `Inflate.OutputLimit` 控制单层输出上限，`decodeDefaults()` 的 `Inflate.Inflate.OutputLimit` 和 `MaxCodings` 控制每层输出和总层数。损坏、截断和超限由原生读取器报告，重试会返回同一错误。
 
+## 编码协商与字段检查
+
+`HttpEncoding.acceptDefaults()` 表示请求未发送 `Accept-Encoding`。存在但为空的字段允许 `identity`，gzip 和 deflate 的质量为零。`addAccept()` 返回合并后的值，`parseAccept()` 直接读取 `HttpHeaders` 中的重复字段。质量以千分数表示，重复编码取最高质量。用 `select()` 传入服务端实际支持的编码，可在同权重时指定偏好。 [选择响应编码](examples/choose_response_encoding.xl)
+
+`plan()` 返回字段数、编码层数、可解码层数、未知层数和合并后的字节数。`next()` 按字段出现顺序读取，保留 token 的原始字节，并将未知编码的值标记为 `XHTTP_CODING_NONE`。返回的 token 拥有自己的字节，关闭头字段后仍可使用。 [检查 Content-Encoding](examples/inspect_content_encodings.xl)
+
+`writeContentInto(headers)` 查询所需空间，传入 `Buffer` 后在现有范围写入，以逗号和空格合并字段值。空间不足会传播原生范围错误，输出内容保持原样。所需大小可用查询入口获得，异常中的附加原生大小槽仍待编译器映射。
+
+这组接口直接接收 `xhttp.HttpHeaders`。它与内置 HTTP 标准库使用同一组驻留 XRT 协商函数。
+
 ## 本机候选与成本
 
 `tools/stage_xhttp_native.py` 使用匹配 SDK 生成静态归档与动态库。Windows 和 Linux 的候选均公开 157 个所选原生函数。动态库另外公开一个绑定入口，经匹配的 ABI 见证使用宿主 XRT 的分配器、错误槽、并发、HTTP 和压缩原语。静态归档直接使用宿主符号。动态调用经过宿主 XRT 函数指针分发，SDK 内联辅助函数中的四个可执行宿主调用使用本地转发函数。
@@ -153,3 +163,5 @@ MIME 与媒体协商阶段沿用相同二进制内的手写 C 对照。对照覆
 流式阶段沿用五组各 20,000 次的手写 C 对照。构造并关闭两端的中位耗时为 C 的 14.21–16.81 倍，每组增加 140,001 次堆分配。两个原生引用直接移交给各自句柄，额外成本来自中间所有权记录、语言资源控制和错误作用域。复用两端写入、读取并归还 98 字节租约时，复制写入为 C 的 2.31–3.28 倍，每组多一次堆分配。固定字节写入为 C 的 3.08–3.87 倍，每组多两次堆分配，两边均直接借用载荷。等待、取消与关闭并发的单独成本待测量。 [流式正文候选回执](../../../dev/release-materials/provenance/xrt-xhttp-body-stream-candidate-20261205.json)
 
 编解码阶段沿用同产物、五组各 20,000 次对照。构造并关闭压缩正文为手写 C 的 5.65–9.17 倍，每组多 40,001 次堆分配。根据头字段建立解码正文并关闭为 6.12–7.11 倍，每组多 100,001 次，包含结果记录、正文引用和受管句柄。已经打开的 gzip 往返读取器每次取得并归还最多 64 字节的租约，中位耗时为 1.94–2.48 倍，整组比 C 多一次堆分配。该热路径使用 1,280,000 字节的重复载荷，两边均通过相同原生编解码器处理。 [正文编解码候选回执](../../../dev/release-materials/provenance/xrt-xhttp-body-coding-candidate-20261205.json)
+
+编码协商阶段沿用同产物、五组各 20,000 次对照。解析新的协商状态为手写 C 的 1.51–1.81 倍，规划后写入复用缓冲区为 1.40–1.45 倍，两项每组各多一次堆分配。复用状态选择编码在 xlang 中耗时 123–417 纳秒，C 为 9–18 纳秒，每组多一次堆分配。取得并复制四字节 token 为 C 的 4.84–5.96 倍，每组多 20,001 次堆分配。额外成本包括调用与错误作用域、记录投影、句柄检查及生成独立 token。 [编码协商候选回执](../../../dev/release-materials/provenance/xrt-xhttp-encoding-candidate-20261205.json)

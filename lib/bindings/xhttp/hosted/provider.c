@@ -50,6 +50,17 @@ int xl6XhttpNativeBindV1(const XhttpNativeContract* contract, XhttpNativeResolve
         contract->deflateQueueOffset != expected.deflateQueueOffset || contract->inflateConfigSize != expected.inflateConfigSize ||
         contract->inflateReadOffset != expected.inflateReadOffset || contract->inflateQueueOffset != expected.inflateQueueOffset ||
         contract->decodeConfigSize != expected.decodeConfigSize || contract->decodeMaxCodingsOffset != expected.decodeMaxCodingsOffset ||
+        contract->acceptEncodingSize != expected.acceptEncodingSize ||
+        contract->acceptEncodingIdentityOffset != expected.acceptEncodingIdentityOffset ||
+        contract->acceptEncodingWildcardOffset != expected.acceptEncodingWildcardOffset ||
+        contract->acceptEncodingFlagsOffset != expected.acceptEncodingFlagsOffset ||
+        contract->contentEncodingCursorSize != expected.contentEncodingCursorSize ||
+        contract->contentEncodingCursorPositionOffset != expected.contentEncodingCursorPositionOffset ||
+        contract->contentEncodingItemSize != expected.contentEncodingItemSize ||
+        contract->contentEncodingCodingOffset != expected.contentEncodingCodingOffset ||
+        contract->contentEncodingPlanSize != expected.contentEncodingPlanSize ||
+        contract->contentEncodingPlanJoinedOffset != expected.contentEncodingPlanJoinedOffset ||
+        contract->contentEncodingPlanFlagsOffset != expected.contentEncodingPlanFlagsOffset ||
         !contract->xrtSha256 || !contract->xhttpSha256 ||
         strcmp(contract->xrtSha256, expected.xrtSha256) || strcmp(contract->xhttpSha256, expected.xhttpSha256))
         return XHTTP_HOST_CONTRACT;

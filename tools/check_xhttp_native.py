@@ -63,6 +63,10 @@ def check(xl, out, timeout):
                             "xhttp body coding allocation rollback and heap balance passed"),
         "gzip-body": (examples / "gzip_a_body.xl", [], "gzip body ready"),
         "decode-content-encoding": (examples / "decode_content_encoding.xl", [], "hello from HTTP"),
+        "encoding": (test / "encoding_contract.xl", [], "xhttp encoding negotiation, ordered planning and buffer bounds passed"),
+        "encoding-oom": (test / "encoding_allocation_failures.xl", [], "xhttp encoding token publication rollback and heap balance passed"),
+        "choose-response-encoding": (examples / "choose_response_encoding.xl", [], "Content-Encoding: gzip\nVary: Accept-Encoding"),
+        "inspect-content-encodings": (examples / "inspect_content_encodings.xl", [], "gzip\ndeflate\nbr\n1"),
         "host-contract": (test / "native_binding_contract.xl", [test / "native_binding_peer.c"],
                           "xhttp ABI refusal and intact resident allocator passed"),
     }
