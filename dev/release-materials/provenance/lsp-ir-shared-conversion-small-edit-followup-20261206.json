@@ -1,0 +1,136 @@
+{
+  "schema": 1,
+  "status": "complete-diagnostic",
+  "sourceCommit": "cfba97a5c",
+  "formal": {
+    "path": "dev/release-materials/provenance/lsp-ir-shared-conversion-formal-qualification-20261206.json",
+    "bytes": 15303,
+    "sha256": "76927323d8ba9a480187ec75c4fb2e4fe68f3ceaf69c9263934c437906c49f3c"
+  },
+  "short": [
+    {
+      "mode": "calibration",
+      "validation": {
+        "path": "E:/xlang-lsp-0469-processor-idle/small-followup-calibration/summary.json",
+        "bytes": 2391,
+        "sha256": "e45be3e8d09fce8d622413094ed7c0ad1b2cd8999fd09e86a83a12e3b2232c6e"
+      },
+      "raw": {
+        "path": "E:/xlang-lsp-0469-processor-idle/small-followup-calibration/benchmark/result.json",
+        "bytes": 6374522,
+        "sha256": "867ce9a4b8e9680dd2f1b921562359076ddbc8cfaf95939c83d379556de4108b"
+      },
+      "plan": {
+        "path": "E:/xlang-lsp-0469-processor-idle/small-followup-calibration/benchmark/plan.json",
+        "bytes": 5198,
+        "sha256": "94b6dbe7dd403c5298febb518a722e85944deb93c5bae0a93527f4904ad4810e"
+      },
+      "log": {
+        "path": "E:/xlang-lsp-0469-processor-idle/small-followup-calibration/runner.log",
+        "bytes": 1681,
+        "sha256": "5d2f4628cb5c81f24693b3c31035f2d7b3b6934c663e006e32f9e60f4876dbb8"
+      },
+      "processes": 64,
+      "requests": 960,
+      "gates": 14,
+      "passed": 14,
+      "hotWireP95": {
+        "32-single-literal": {
+          "baseline": 8.159,
+          "candidate": 8.2876
+        },
+        "32-single-declaration": {
+          "baseline": 10.2159,
+          "candidate": 10.5023
+        }
+      }
+    },
+    {
+      "mode": "comparison",
+      "validation": {
+        "path": "E:/xlang-lsp-0469-processor-idle/small-followup-comparison/summary.json",
+        "bytes": 2390,
+        "sha256": "c4a005beb6f95efeff0c1d2816d8c5fdc2c0a4ced6e1144ddc2e30508e4c406d"
+      },
+      "raw": {
+        "path": "E:/xlang-lsp-0469-processor-idle/small-followup-comparison/benchmark/result.json",
+        "bytes": 6370527,
+        "sha256": "249e9626c15795cdd6142d50dc933d554627beb04c14a65b81f516c7cc740692"
+      },
+      "plan": {
+        "path": "E:/xlang-lsp-0469-processor-idle/small-followup-comparison/benchmark/plan.json",
+        "bytes": 5436,
+        "sha256": "855d7e904164ae1fb7674c0c4f574e05691fc403bcbc352f4dfe2287438b537b"
+      },
+      "log": {
+        "path": "E:/xlang-lsp-0469-processor-idle/small-followup-comparison/runner.log",
+        "bytes": 1680,
+        "sha256": "119cc85f981d83009ba5ac4e47a0279d393dad960dcad97d9b80e805d856d512"
+      },
+      "processes": 64,
+      "requests": 960,
+      "gates": 16,
+      "passed": 16,
+      "hotWireP95": {
+        "32-single-literal": {
+          "baseline": 8.9349,
+          "candidate": 8.6229
+        },
+        "32-single-declaration": {
+          "baseline": 11.024,
+          "candidate": 11.4831
+        }
+      }
+    }
+  ],
+  "extension": {
+    "raw": {
+      "path": "E:/xlang-lsp-0469-processor-idle/small-followup-cpu-comparison/benchmark/result.json",
+      "bytes": 56551079,
+      "sha256": "79a06edbaf940f1c3aad37921cb5877c22580dc5aa036f781d50add4fbb386fc"
+    },
+    "plan": {
+      "path": "E:/xlang-lsp-0469-processor-idle/small-followup-cpu-comparison/benchmark/plan.json",
+      "bytes": 5014,
+      "sha256": "4016bdffa2bfbc5b2d57ead7b177b845c31d3252dbedf2f68280cc709119f778"
+    },
+    "log": {
+      "path": "E:/xlang-lsp-0469-processor-idle/small-followup-cpu-comparison/runner.log",
+      "bytes": 919,
+      "sha256": "8b69000cfe1278f6bc9ee18ae32b712ba116af05f4e552ffcd50c6bbf7e4643c"
+    },
+    "extensionRequests": 8192,
+    "extensionPairs": 4096,
+    "minExtensionCpuMs": 1703.125,
+    "extensionProcessCycleRatioP50": 0.971898891577513,
+    "extensionCpuPerChangeP50": {
+      "baseline": 7.080078125,
+      "candidate": 6.8359375
+    },
+    "hotWireP95": {
+      "baseline": 8.5107,
+      "candidate": 9.3673
+    },
+    "failures": [
+      {
+        "name": "32-single-literal/hot/wireP95",
+        "actual": 9.3673,
+        "limit": 9.0107,
+        "passed": false,
+        "baseline": 8.5107
+      }
+    ],
+    "gates": 14,
+    "passed": 13
+  },
+  "sampler": {
+    "path": "E:/xlang-lsp-0469-processor-idle/small-followup.py",
+    "bytes": 5314,
+    "sha256": "59ecfcf3057f49132caaa440f6840c7e03d7ff522be12d5579ed64f4606b3c16"
+  },
+  "auditor": {
+    "path": "E:/xlang-lsp-0469-processor-idle/record-small-followup.py",
+    "bytes": 4816,
+    "sha256": "2cea29d69213a92d7bc24c561ab4a06a57f605ba1cad404d8391a1ab6ce9ca57"
+  }
+}
