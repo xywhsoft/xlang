@@ -1,0 +1,386 @@
+{
+  "schema": 1,
+  "date": "2026-12-06",
+  "status": "timing-diagnosis-complete",
+  "runtime": {
+    "path": "release/win_x64/xlang-ls.exe",
+    "bytes": 11733114,
+    "sha256": "96360858b02ae68077f468bf6b79bc50831f09c9612464f66c3d22ac4bf2cf2b"
+  },
+  "referenceFormalCalibrationCommit": "2062dc498",
+  "processorProbe": {
+    "path": "E:/xlang-lsp-0469-processor-idle/processor_idle.py",
+    "bytes": 2770,
+    "sha256": "a89e87119d8cd37793b33bdc34eb69b136ffced39c5f0207bf5de18c8facaba2"
+  },
+  "runners": [
+    {
+      "path": "E:/xlang-lsp-0469-processor-idle/diagnose.py",
+      "bytes": 2154,
+      "sha256": "ff59974593606f419057f2a9754df6ca02904acba7718b7b21a3f4ceb65a7557"
+    },
+    {
+      "path": "E:/xlang-lsp-0469-processor-idle/transport.py",
+      "bytes": 4759,
+      "sha256": "138171ee52e27037b1a06f1ce7ffd5318bc2bec50f522d61cf5c1b6045e34b4c"
+    },
+    {
+      "path": "E:/xlang-lsp-0469-processor-idle/analyze.py",
+      "bytes": 5395,
+      "sha256": "8200c7e6b5b083836e1bcdb25128d1bb677b2c4954e88accb091fe89d07fcd1e"
+    },
+    {
+      "path": "E:/xlang-lsp-0469-processor-idle/record.py",
+      "bytes": 5796,
+      "sha256": "ba83c90e8e0b052b03e7f44d94e438c662fa76280737cf963fba20d2ccf2feea"
+    }
+  ],
+  "priorTransportProbe": {
+    "path": "F:/CodexTestData/xlang-lsp-0233-calibration-transport.py",
+    "bytes": 8209,
+    "sha256": "173105026e0f44e1c8604d78126e68a2f4e68dfaa3d387e450710d8db847b557"
+  },
+  "chainOnly": {
+    "raw": {
+      "path": "E:/xlang-lsp-0469-processor-idle/calibration/result.json",
+      "bytes": 6661075,
+      "sha256": "82b94245bd7925e9808b23cfc212ab1d5419a7f843ff0fc786f3ef879eb00062"
+    },
+    "plan": {
+      "path": "E:/xlang-lsp-0469-processor-idle/calibration/plan.json",
+      "bytes": 5493,
+      "sha256": "15a928f1a0acf499ccce7c676bedc044aa82805d32c2463d12e3be2117dcd2f7"
+    },
+    "probe": {
+      "path": "E:/xlang-lsp-0469-processor-idle/processor-idle-raw.json",
+      "bytes": 160621,
+      "sha256": "e33f9ffc531d180837a62a524e0de66360204f7c450e33f7ad2c5e130a916ab3"
+    },
+    "inspection": {
+      "requests": 960,
+      "processes": 64,
+      "matchedRequests": 480,
+      "matchingWorkCounterPairs": 480,
+      "unavailableCheckTimeSamples": 0,
+      "failedGates": 2,
+      "failedWireGates": [
+        {
+          "gate": {
+            "name": "32-imported-declaration/hot/wireP95",
+            "actual": 14.8888,
+            "limit": 14.850255,
+            "passed": false,
+            "baseline": 14.1431,
+            "candidate": 14.8888
+          },
+          "samples": {
+            "baseline": {
+              "pair": 3,
+              "generation": 12,
+              "wireMs": 14.1431,
+              "reportedCheckMs": 13,
+              "outsideReportedCheckMs": 1.1431000000000004,
+              "processCpuMs": 15.625,
+              "processCycles": 48119820,
+              "firstArmInPair": "candidate",
+              "hostIdlePercentDuringProcess": 32.30769230769231
+            },
+            "candidate": {
+              "pair": 9,
+              "generation": 12,
+              "wireMs": 14.8888,
+              "reportedCheckMs": 13,
+              "outsideReportedCheckMs": 1.8887999999999998,
+              "processCpuMs": 15.625,
+              "processCycles": 50758190,
+              "firstArmInPair": "candidate",
+              "hostIdlePercentDuringProcess": 47.51381215469613
+            }
+          },
+          "pairedShifts": {
+            "samples": 192,
+            "checkTimeSamples": 192,
+            "medianCandidateMinusBaseline": {
+              "wireMs": -0.10265000000000057,
+              "processCycles": -449260.0,
+              "reportedCheckMs": 0.0,
+              "outsideReportedCheckMs": 0.001700000000000479
+            }
+          },
+          "pairedShiftsByFirstArm": {
+            "baseline": {
+              "samples": 96,
+              "checkTimeSamples": 96,
+              "medianCandidateMinusBaseline": {
+                "wireMs": -0.0461999999999998,
+                "processCycles": -344295.0,
+                "reportedCheckMs": 0.0,
+                "outsideReportedCheckMs": 0.017300000000000537
+              }
+            },
+            "candidate": {
+              "samples": 96,
+              "checkTimeSamples": 96,
+              "medianCandidateMinusBaseline": {
+                "wireMs": -0.11664999999999992,
+                "processCycles": -470557.5,
+                "reportedCheckMs": 0.0,
+                "outsideReportedCheckMs": -0.00990000000000002
+              }
+            }
+          }
+        },
+        {
+          "gate": {
+            "name": "512-imported-declaration/hot/wireP95",
+            "actual": 223.4547,
+            "limit": 220.873695,
+            "passed": false,
+            "baseline": 223.4547,
+            "candidate": 210.3559
+          },
+          "samples": {
+            "baseline": {
+              "pair": 14,
+              "generation": 5,
+              "wireMs": 223.4547,
+              "reportedCheckMs": 218,
+              "outsideReportedCheckMs": 5.4547000000000025,
+              "processCpuMs": 234.375,
+              "processCycles": 769165495,
+              "firstArmInPair": "baseline",
+              "hostIdlePercentDuringProcess": 31.86077643908969
+            },
+            "candidate": {
+              "pair": 4,
+              "generation": 12,
+              "wireMs": 210.3559,
+              "reportedCheckMs": 204,
+              "outsideReportedCheckMs": 6.355899999999991,
+              "processCpuMs": 203.125,
+              "processCycles": 725743480,
+              "firstArmInPair": "baseline",
+              "hostIdlePercentDuringProcess": 46.35885885885886
+            }
+          },
+          "pairedShifts": {
+            "samples": 192,
+            "checkTimeSamples": 192,
+            "medianCandidateMinusBaseline": {
+              "wireMs": -0.8210999999999871,
+              "processCycles": -2206435.0,
+              "reportedCheckMs": -0.5,
+              "outsideReportedCheckMs": -0.18005000000000848
+            }
+          },
+          "pairedShiftsByFirstArm": {
+            "baseline": {
+              "samples": 96,
+              "checkTimeSamples": 96,
+              "medianCandidateMinusBaseline": {
+                "wireMs": -4.331400000000002,
+                "processCycles": -13034770.0,
+                "reportedCheckMs": -4.0,
+                "outsideReportedCheckMs": -0.34584999999999866
+              }
+            },
+            "candidate": {
+              "samples": 96,
+              "checkTimeSamples": 96,
+              "medianCandidateMinusBaseline": {
+                "wireMs": 3.2816000000000116,
+                "processCycles": 10914190.0,
+                "reportedCheckMs": 3.0,
+                "outsideReportedCheckMs": -0.04560000000000741
+              }
+            }
+          }
+        }
+      ],
+      "failedCpuGates": []
+    },
+    "idleMedianPercent": {
+      "host": 46.409641064267085,
+      "server": 58.1986315330623,
+      "client": 62.88968130060943
+    },
+    "passed": 12,
+    "gates": 14,
+    "processorSamplingAnalysis": {
+      "path": "E:/xlang-lsp-0469-processor-idle/analysis.json",
+      "bytes": 70465,
+      "sha256": "a85ac6331770efe93ccb34502c7cde577a649b719bb6fb22eba00adc0c7c33dc"
+    }
+  },
+  "chainAndTransport": {
+    "raw": {
+      "path": "E:/xlang-lsp-0469-processor-idle/transport-calibration/result.json",
+      "bytes": 6710513,
+      "sha256": "8a489a842502e8b1a0ff76441d18bfcae992d5de21bb79d7dbb0ec03f084a277"
+    },
+    "plan": {
+      "path": "E:/xlang-lsp-0469-processor-idle/transport-calibration/plan.json",
+      "bytes": 5533,
+      "sha256": "a4a466ba8a3feeafd42a1bf2abf735dac4cc20d4945aeb72248e66cf7b2ffd4e"
+    },
+    "probe": {
+      "path": "E:/xlang-lsp-0469-processor-idle/transport-raw.json",
+      "bytes": 471634,
+      "sha256": "eb056b6b50a871309f39b037d62323d6fb243e5c6bed10e5537df6f0ca6b8e3f"
+    },
+    "inspection": {
+      "requests": 960,
+      "processes": 64,
+      "matchedRequests": 480,
+      "matchingWorkCounterPairs": 480,
+      "unavailableCheckTimeSamples": 0,
+      "failedGates": 0,
+      "failedWireGates": [],
+      "failedCpuGates": []
+    },
+    "idleMedianPercent": {
+      "host": 57.285353535353536,
+      "server": 63.17835310473738,
+      "client": 74.72395920200577
+    },
+    "passed": 14,
+    "gates": 14,
+    "stages": {
+      "32-imported-declaration": {
+        "normal": {
+          "requests": 384,
+          "retries": 0,
+          "median": {
+            "wireMs": 11.2195,
+            "requestEncodingMs": 0.010450000000000001,
+            "requestFlushMs": 0.0048,
+            "flushToHeaderMs": 10.8658,
+            "bodyReadMs": 0.0035,
+            "decodeMs": 0.0533,
+            "queueHandoffMs": 0.017,
+            "headerToConsumerMs": 0.0759,
+            "reportedCheckMs": 10.0,
+            "outsideReportedCheckMs": 1.3233499999999996
+          },
+          "maxima": {
+            "wireMs": 15.5136,
+            "requestEncodingMs": 0.0206,
+            "requestFlushMs": 0.0081,
+            "flushToHeaderMs": 15.1455,
+            "bodyReadMs": 0.008,
+            "decodeMs": 0.8374,
+            "queueHandoffMs": 0.0547,
+            "headerToConsumerMs": 0.8607,
+            "reportedCheckMs": 14,
+            "outsideReportedCheckMs": 2.6214999999999993
+          }
+        },
+        "slowestQuarter": {
+          "requests": 96,
+          "retries": 0,
+          "median": {
+            "wireMs": 12.2086,
+            "requestEncodingMs": 0.01075,
+            "requestFlushMs": 0.005,
+            "flushToHeaderMs": 11.81035,
+            "bodyReadMs": 0.0037,
+            "decodeMs": 0.05525,
+            "queueHandoffMs": 0.0195,
+            "headerToConsumerMs": 0.0796,
+            "reportedCheckMs": 11.0,
+            "outsideReportedCheckMs": 1.1934499999999995
+          },
+          "maxima": {
+            "wireMs": 15.5136,
+            "requestEncodingMs": 0.0206,
+            "requestFlushMs": 0.0081,
+            "flushToHeaderMs": 15.1455,
+            "bodyReadMs": 0.008,
+            "decodeMs": 0.8374,
+            "queueHandoffMs": 0.0464,
+            "headerToConsumerMs": 0.8607,
+            "reportedCheckMs": 14,
+            "outsideReportedCheckMs": 2.6214999999999993
+          }
+        },
+        "hotWireP95": {
+          "baseline": 12.9258,
+          "candidate": 13.3032
+        }
+      },
+      "512-imported-declaration": {
+        "normal": {
+          "requests": 384,
+          "retries": 0,
+          "median": {
+            "wireMs": 172.74635,
+            "requestEncodingMs": 0.0133,
+            "requestFlushMs": 0.0054,
+            "flushToHeaderMs": 170.1747,
+            "bodyReadMs": 0.0048,
+            "decodeMs": 0.0556,
+            "queueHandoffMs": 0.0227,
+            "headerToConsumerMs": 0.084,
+            "reportedCheckMs": 167.0,
+            "outsideReportedCheckMs": 6.047049999999999
+          },
+          "maxima": {
+            "wireMs": 313.6528,
+            "requestEncodingMs": 0.1138,
+            "requestFlushMs": 0.0093,
+            "flushToHeaderMs": 310.993,
+            "bodyReadMs": 0.0087,
+            "decodeMs": 0.8023,
+            "queueHandoffMs": 0.0596,
+            "headerToConsumerMs": 0.8254,
+            "reportedCheckMs": 307,
+            "outsideReportedCheckMs": 9.591700000000003
+          }
+        },
+        "slowestQuarter": {
+          "requests": 96,
+          "retries": 0,
+          "median": {
+            "wireMs": 190.58285,
+            "requestEncodingMs": 0.01385,
+            "requestFlushMs": 0.0055,
+            "flushToHeaderMs": 187.86034999999998,
+            "bodyReadMs": 0.0047,
+            "decodeMs": 0.05635,
+            "queueHandoffMs": 0.0228,
+            "headerToConsumerMs": 0.08460000000000001,
+            "reportedCheckMs": 184.0,
+            "outsideReportedCheckMs": 6.181150000000002
+          },
+          "maxima": {
+            "wireMs": 313.6528,
+            "requestEncodingMs": 0.0294,
+            "requestFlushMs": 0.0093,
+            "flushToHeaderMs": 310.993,
+            "bodyReadMs": 0.0066,
+            "decodeMs": 0.2525,
+            "queueHandoffMs": 0.0596,
+            "headerToConsumerMs": 0.2881,
+            "reportedCheckMs": 307,
+            "outsideReportedCheckMs": 9.591700000000003
+          }
+        },
+        "hotWireP95": {
+          "baseline": 205.3875,
+          "candidate": 204.1474
+        }
+      }
+    },
+    "hook": {
+      "path": "E:/xlang-lsp-0469-processor-idle/driver/check_language_snapshots.py",
+      "bytes": 23570,
+      "sha256": "729bae3f7236d1a9c2057532fa272f62a6a9420a71cf9a7c6ee59f8a85348cf3"
+    }
+  },
+  "limitations": [
+    "Per-chain CPU idle includes benchmark work and can miss short contention.",
+    "The transport probe adds client-side instrumentation.",
+    "The reported check time is quantized to whole milliseconds.",
+    "The two selected scenarios do not qualify a release."
+  ]
+}
