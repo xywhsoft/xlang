@@ -1044,6 +1044,15 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "nullable_string_equality"
+        Source = "test\cases\stdlib_nullable_string_equality_trim.xl"
+        Required = @("XRT_MODULE_STRING")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_RUNTIME_TYPE_STRING", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @(" = xlir_nullable_string_equal(v", "return xrtStrEqual(left, right)")
+        ForbiddenGeneratedC = @("xrtValue", "xl6NullableStringEqualV1(")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "directory_safe_getters"
         Source = "test\cases\stdlib_directory_safe_getters_trim.xl"
         Required = @("XRT_MODULE_DIR", "XRT_MODULE_FILE_ROOT")

@@ -1503,7 +1503,6 @@ int xl6ArtifactRuntimePlanBuildWithOptions(const XL6_IrModule* module, XL6_Artif
                 instruction->runtimeOp==XL6_IR_RUNTIME_STACK_TRY_PEEK || instruction->runtimeOp==XL6_IR_RUNTIME_STACK_TRY_PEEK_AT;
             REQUIRE(read && payload && payload->cAbi==XL6_IR_C_ABI_CLOSURE_PTR ? R(STACK_CALLABLE) : R(STACK));
         }
-        if (instruction->runtimeOp == XL6_IR_RUNTIME_NULLABLE_STRING_EQUAL) REQUIRE(R(NULLABLE_STRING));
         /* Only operations which physically consume an xrttype descriptor
          * select its immutable resident profile. Raw scalar queue/channel
          * transports and ordinary optional values need no descriptor code. */

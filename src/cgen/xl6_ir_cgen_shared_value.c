@@ -679,7 +679,7 @@ static int xl6IrCgenEmitSharedStringCompare(
         (relation = xl6IrCgenSharedStringCompareRelation(instruction->runtimeOp)) == NULL) return 0;
     if (!xl6IrCgenSharedStringCompareAbi(module, instruction)) return -1;
     if (instruction->runtimeOp == XL6_IR_RUNTIME_NULLABLE_STRING_EQUAL)
-        xl6OutputPrintf(out, "    v%u = xl6NullableStringEqualV1(v%u, v%u);\n",
+        xl6OutputPrintf(out, "    v%u = xlir_nullable_string_equal(v%u, v%u);\n",
             (unsigned int)instruction->result,
             (unsigned int)module->operands[instruction->firstOperand],
             (unsigned int)module->operands[instruction->firstOperand + 1]);

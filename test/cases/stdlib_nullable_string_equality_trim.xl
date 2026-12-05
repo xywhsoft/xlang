@@ -1,0 +1,13 @@
+func same(string? left, string? right) as bool
+    return left == right
+end
+
+func different(string? left, string? right) as bool
+    return left != right
+end
+
+assert same(null, null)
+assert same("", "") and different(null, "") and different("", null)
+assert different("a\0b", "a\0c")
+assert different("a", "a\0")
+assert same("a\0b", "a\0b")
