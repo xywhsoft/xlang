@@ -170,11 +170,25 @@ python tools/check_xhttp_url.py --xl release/win_x64/xl.exe --out build/xhttp-ur
 
 计划生成接口向 C 提供最终目标处的字段回调。语言侧的回调写入和跨调用借用可变 Trailer 容器仍待映射。
 
+## 通过传输驱动 HTTP/1 交换
+
+`Http1Exchange.open(request)` 准备请求并将该计划交给原生交换器。可传入 `defaults()` 返回的配置，分别设置报文头、字段存储、正文、Trailer 和信息响应限额。默认缓冲正文的上限为 64 MiB。请求构建器可以在打开交换后关闭。
+
+调用 `output(maxBytes)` 从交换器取得线路片段，按传输实际接受的字节数调用 `outputConsume(count)`。`XHTTP1_OUTPUT_AGAIN` 表示正文生产者暂时没有数据，可用 `outputWait()` 取得一次可读通知。`XHTTP1_OUTPUT_CONTINUE` 表示需要处理服务端的 100 Continue 或按上层超时策略调用 `allowContinue()`。语言侧的输出片段是独立字节，输出复制失败时可重新取得当前片段。
+
+`feed(input, endOfInput)` 接受任意分片，返回状态和已处理或缓冲的前缀长度。返回 `XHTTP1_FEED_ERROR` 时仍可读取该长度，通过 `raiseCause()` 传播原生诊断。只有可靠传输正常结束时才传入 `endOfInput=true`。完成或升级后，未接受的外部后缀由传输持有。已缓冲的后缀可从 `remainder()` 取得。连接复用还要求调用方检查外部剩余输入。
+
+`takeResponse()` 在完成或升级后移交响应所有权。关闭交换后，响应仍可查询状态、重复头字段、正文和 Trailer。用 `body()` 取得原始字节，用 `bodyText()` 读取原生 C 文本。头字段和 Trailer 也可以复制为独立容器。 [用本地 TCP 交换一条 HTTP/1 消息](examples/exchange_over_loopback_tcp.xl)
+
+原生 ABI 保留从预先构建的计划接管所有权、同步事件回调、借用输出及借用未完成响应的入口。语言层的计划移交、同步事件和可跨调用的借用仍需对应的所有权映射。生产客户端的 TCP/TLS 连接、池和策略位于后续 `xhttp-client` 包。
+
 ## 本机候选与成本
 
-`tools/stage_xhttp_native.py` 使用匹配 SDK 生成静态归档与动态库。Windows 和 Linux 的候选均公开 208 个所选原生函数。动态库另外公开一个绑定入口，经匹配的 ABI 见证使用宿主 XRT 的分配器、错误槽、并发、HTTP 和压缩原语。静态归档直接使用宿主符号。动态调用经过宿主 XRT 函数指针分发，SDK 内联辅助函数中的四个可执行宿主调用使用本地转发函数。
+`tools/stage_xhttp_native.py` 使用匹配 SDK 生成静态归档与动态库。Windows 和 Linux 的候选均公开 268 个所选原生函数。动态库另外公开一个绑定入口，经匹配的 ABI 见证使用宿主 XRT 的分配器、错误槽、并发、HTTP 和压缩原语。静态归档直接使用宿主符号。动态调用经过宿主 XRT 函数指针分发，SDK 内联辅助函数中的四个可执行宿主调用使用本地转发函数。
 
 Windows 静态归档通过包内的格式化入口使用最终编译器的 C99 `vsnprintf`。独立 AOT 已验证默认端口和大于 32 位的 `Content-Length`。
+
+交换阶段沿用同一二进制中五组各 20,000 次的 C 对照。准备 GET 并创建、关闭交换为手写 C 的 1.95–2.34 倍，每个样本多 40,001 次堆分配。完整内存往返涵盖请求头输出、发送确认、定长响应解析及响应所有权移交，为 2.13–2.38 倍，每个样本多 80,001 次分配。两边都复制待发送片段时为 2.58–3.85 倍，每个样本多两次分配。C 直接借用片段的对照单独记录。xlang 返回独立字节，每个样本多 20,001 次分配。 [HTTP/1 交换候选回执](../../../dev/release-materials/provenance/xrt-xhttp-exchange-candidate-20261205.json)
 
 请求计划阶段在两端的静态与动态候选上对照同一二进制中的手写 C，取五组各 20,000 次的中位数。准备并关闭带 Trailer 的 chunked 计划为 C 的 1.55–1.66 倍，每组多 40,001 次堆分配。复用计划读取端口、分帧模式及长度，三个读取合计耗时在 xlang 为 0.61–2.57 微秒，在 C 为 3.84–8.56 纳秒，整个样本多一次分配。两边都复制 142 字节请求头时，xlang 为 C 的 1.48–1.76 倍，整个样本多两次分配。C 直接借用头字节的对照单独记录，语言结果拥有独立存储，每个样本多 20,001 次分配。四项对照的重分配计数均为零。 [请求计划与 Trailer 候选回执](../../../dev/release-materials/provenance/xrt-xhttp-request-plan-candidate-20261205.json)
 

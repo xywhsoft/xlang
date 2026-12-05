@@ -78,6 +78,11 @@ def check(xl, out, timeout):
         "prepare-http1-request": (examples / "prepare_http1_request.xl", [],
                                   "POST /items HTTP/1.1\nHost: example.test\nContent-Length: 3"),
         "prepare-chunked-request": (examples / "prepare_chunked_request.xl", [], CHUNKED_EXAMPLE_OUTPUT),
+        "exchange": (test / "exchange_contract.xl", [],
+                     "xhttp HTTP/1 exchange short writes, trailers and response lifetime passed"),
+        "exchange-oom": (test / "exchange_allocation_failures.xl", [],
+                         "xhttp HTTP/1 exchange allocation failure and ownership publication passed"),
+        "exchange-loopback": (examples / "exchange_over_loopback_tcp.xl", [], "200 tea"),
         "host-contract": (test / "native_binding_contract.xl", [test / "native_binding_peer.c"],
                           "xhttp ABI refusal and intact resident allocator passed"),
     }

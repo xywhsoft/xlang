@@ -1,0 +1,40 @@
+export const c_uint XHTTP_VERSION_1_0 = 10
+export const c_uint XHTTP_VERSION_1_1 = 11
+
+export const c_uint XHTTP_RESPONSE_NONE = 0
+export const c_uint XHTTP_RESPONSE_STREAMED = 1
+export const c_uint XHTTP_RESPONSE_DECOMPRESSED = 2
+export const c_uint XHTTP_RESPONSE_UPGRADED = 4
+export const c_int XHTTP_RESPONSE_ERROR_ARGUMENT = 1
+export const c_int XHTTP_RESPONSE_ERROR_INDEX = 2
+export const c_int XHTTP_RESPONSE_ERROR_HEADER = 3
+export const c_int XHTTP_RESPONSE_ERROR_CONTENT_TYPE = 4
+export const c_int XHTTP_RESPONSE_ERROR_SET_COOKIE = 5
+export const c_int XHTTP_RESPONSE_ERROR_AUTH = 6
+
+extern "xrtHttpResponseDestroy" @header("xlang_xhttp_exchange.h") @no_raise @nonblocking @c_result("local_drop") func _dropHttpResponse(HttpResponse response)
+
+export extern "xhttpresponse*" class HttpResponse @header("xlang_xhttp_exchange.h") @lifetime("owned") @policy("xl6XhttpResponsePolicy")
+    native point handle
+    extern "xrtHttpResponseVersion" @no_raise @c_const(0) get version() as c_uint
+    extern "xrtHttpResponseStatus" @no_raise @c_const(0) get status() as c_ushort
+    extern "xrtHttpResponseSuccess" @no_raise @c_const(0) get success() as bool
+    extern "xrtHttpResponseReason" @no_raise @c_const(0) @c_result("text_view") func reason() as string?
+    extern "xrtHttpResponseFlags" @no_raise @c_const(0) get flags() as c_uint
+    extern "xrtHttpResponseHeaderCount" @no_raise @c_const(0) get headerCount() as c_size
+    extern "xl6XhttpResponseHeaderValue" @no_raise @c_const(0) @c_text_view(0) @c_result("bytes_view") func header(string name) as bytes?
+    extern "xl6XhttpResponseHeaderAt" @no_raise @c_const(0) @c_outputs(2,3) @c_status(0) @c_output_view(2,"bytes") @c_output_view(3,"bytes") func headerAt(c_size index) as (bytes?,bytes?)
+    extern "xl6XhttpResponseCopyHeaders" @no_raise @c_const(0) @c_result("owned_view") @factory(1,0,_dropHttpHeaders) func copyHeaders() as HttpHeaders?
+    extern "xrtHttpResponseTrailerCount" @no_raise @c_const(0) get trailerCount() as c_size
+    extern "xl6XhttpResponseTrailerValue" @no_raise @c_const(0) @c_text_view(0) @c_result("bytes_view") func trailer(string name) as bytes?
+    extern "xl6XhttpResponseTrailerAt" @no_raise @c_const(0) @c_outputs(2,3) @c_status(0) @c_output_view(2,"bytes") @c_output_view(3,"bytes") func trailerAt(c_size index) as (bytes?,bytes?)
+    extern "xl6XhttpResponseCopyTrailers" @no_raise @c_const(0) @c_result("owned_view") @factory(1,0,_dropHttpHeaders) func copyTrailers() as HttpHeaders?
+    extern "xrtHttpResponseBody" @no_raise @c_const(0) @c_result("bytes_view") func body() as bytes?
+    extern "xrtHttpResponseBodyBytes" @no_raise @c_const(0) get bodyBytes() as uint64
+    extern "xrtHttpResponseWireBodyBytes" @no_raise @c_const(0) get wireBodyBytes() as uint64
+    extern "xrtHttpResponseOriginalEncoding" @no_raise @c_const(0) @c_result("text_view") func originalEncoding() as string?
+    extern "xrtHttpResponseBodyText" @owned @c_const(0) func bodyText() as string
+    extern "xrtHttpResponseUrl" @no_raise @c_const(0) @c_result("text_view") func url() as string?
+    extern "xrtHttpResponseRedirects" @no_raise @c_const(0) get redirects() as c_size
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

@@ -1,0 +1,148 @@
+import xhttp
+
+func drainHeader(xhttp.Http1Exchange exchange)
+    auto status, data = exchange.output(c_size(4096))
+    assert status == xhttp.XHTTP1_OUTPUT_DATA and data != null
+    exchange.outputConsume(c_size((data ?? b"").length))
+end
+
+func verifyChunked()
+    auto request = xhttp.HttpRequest.open("POST", "https://example.test/items")
+    request.setBytes(b"tea", b"text/plain")
+    request.addHeader(b"Expect", b"100-continue")
+    request.acceptTrailers()
+    auto exchange = xhttp.Http1Exchange.open(request)
+    request.close()
+    auto status, prefix = exchange.output(c_size(8))
+    assert status == xhttp.XHTTP1_OUTPUT_DATA and (prefix ?? b"") == b"POST /it"
+    exchange.outputConsume(c_size(5))
+    auto more, suffix = exchange.output(c_size(8))
+    assert more == xhttp.XHTTP1_OUTPUT_DATA and (suffix ?? b"") == b"/items H"
+    exchange.outputConsume(c_size(8))
+    drainHeader(exchange)
+    auto waiting, absent = exchange.output(c_size(4096))
+    assert waiting == xhttp.XHTTP1_OUTPUT_CONTINUE and absent == null
+    assert not exchange.requestComplete and not exchange.hasResponse
+
+    auto headPart = b"HTTP/1.1 100 Continue\r\n"
+    auto input, accepted = exchange.feed(headPart)
+    assert input == xhttp.XHTTP1_FEED_MORE and accepted == c_size(headPart.length)
+    auto headEnd = b"\r\n"
+    auto interim, interimAccepted = exchange.feed(headEnd)
+    assert interim == xhttp.XHTTP1_FEED_MORE and interimAccepted == c_size(2)
+    assert exchange.informationalCount == c_uint(1) and not exchange.hasResponse
+    auto bodyStatus, body = exchange.output(c_size(16))
+    assert bodyStatus == xhttp.XHTTP1_OUTPUT_DATA and (body ?? b"") == b"tea"
+    exchange.outputConsume(c_size(3))
+    auto finished, empty = exchange.output(c_size(16))
+    assert finished == xhttp.XHTTP1_OUTPUT_DONE and empty == null
+    assert exchange.requestComplete and exchange.requestWireBytes > uint64(3)
+
+    exchange.pause()
+    auto paused, pausedCount = exchange.feed(b"ignored")
+    assert exchange.paused and paused == xhttp.XHTTP1_FEED_PAUSED and pausedCount == c_size(0)
+    exchange.resume()
+    auto first = b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nTrailer: Digest\r\nX-Blank:\r\n\r\n4\r\nte"
+    auto partial, firstCount = exchange.feed(first)
+    assert partial == xhttp.XHTTP1_FEED_MORE and firstCount == c_size(first.length)
+    assert exchange.hasResponse and not exchange.responseComplete
+    auto last = b"st\r\n0\r\nDigest: tea\r\n\r\n"
+    auto done, lastCount = exchange.feed(last)
+    assert done == xhttp.XHTTP1_FEED_DONE and lastCount == c_size(last.length)
+    assert exchange.responseComplete and exchange.reusable and not exchange.upgraded
+    auto response = exchange.takeResponse()
+    assert not exchange.hasResponse
+    exchange.close()
+    assert response.version == xhttp.XHTTP_VERSION_1_1 and response.status == c_ushort(200)
+    assert response.success and response.flags == xhttp.XHTTP_RESPONSE_NONE and (response.reason() ?? "") == "OK"
+    assert (response.url() ?? "") == "https://example.test/items" and response.redirects == c_size(0)
+    assert (response.body() ?? b"") == b"test" and response.bodyText() == "test"
+    assert response.bodyBytes == uint64(4) and response.wireBodyBytes == uint64(4)
+    assert response.originalEncoding() == null
+    assert (response.header("X-Blank") ?? b"absent") == b"" and response.header("X-Missing") == null
+    assert response.trailerCount == c_size(1) and (response.trailer("digest") ?? b"") == b"tea"
+    auto key, value = response.trailerAt(c_size(0))
+    assert (key ?? b"") == b"Digest" and (value ?? b"") == b"tea"
+    auto absentKey, absentValue = response.trailerAt(c_size(1))
+    assert absentKey == null and absentValue == null
+    auto snapshot = response.copyTrailers()
+    response.close()
+    if snapshot != null then
+        assert (snapshot.firstValue("Digest") ?? b"") == b"tea"
+        snapshot.close()
+    else
+        assert false
+    end
+end
+
+func verifyErrorAndUpgrade()
+    auto request = xhttp.HttpRequest.open("GET", "http://example.test/")
+    auto config = xhttp.Http1Exchange.defaults()
+    assert xhttp.Http1Exchange.configValid(config)
+    assert config.Body.MaxBody == uint64(67108864) and config.MaxInformational == c_uint(16)
+    auto failed = xhttp.Http1Exchange.open(request)
+    auto malformed = b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nx"
+    auto failedStatus, accepted = failed.feed(malformed, true)
+    assert failedStatus == xhttp.XHTTP1_FEED_ERROR and accepted == c_size(malformed.length)
+    assert failed.hasError and failed.errorCode == xhttp.XHTTP1_EXCHANGE_ERROR_RESPONSE_FRAMING
+    bool raised = false
+    try
+        failed.raiseCause()
+    catch failure
+        raised = true
+    end
+    assert raised and not failed.reusable
+    failed.close()
+    request.close()
+
+    auto tunnelRequest = xhttp.HttpRequest.open("CONNECT", "http://example.test:80")
+    auto tunnel = xhttp.Http1Exchange.open(tunnelRequest, xhttp.XHTTP1_TARGET_AUTHORITY, config)
+    tunnelRequest.close()
+    drainHeader(tunnel)
+    auto text = b"HTTP/1.1 200 Connection Established\r\n\r\n"
+    auto status, count = tunnel.feed(b"HTTP/1.1 200 Connection Established\r\n\r\nopaque")
+    assert status == xhttp.XHTTP1_FEED_UPGRADED and count == c_size(text.length)
+    assert tunnel.upgraded and tunnel.responseComplete and not tunnel.reusable
+    auto switched = tunnel.takeResponse()
+    tunnel.close()
+    assert switched.flags == xhttp.XHTTP_RESPONSE_UPGRADED and switched.bodyBytes == uint64(0)
+    switched.close()
+end
+
+func verifyStreamWait()
+    auto body, writer = xhttp.openBodyStream()
+    auto request = xhttp.HttpRequest.open("POST", "http://example.test/stream")
+    request.setBody(body)
+    auto exchange = xhttp.Http1Exchange.open(request)
+    request.close()
+    body.close()
+    drainHeader(exchange)
+    auto waiting, empty = exchange.output(c_size(32))
+    assert waiting == xhttp.XHTTP1_OUTPUT_AGAIN and empty == null
+    auto readable = exchange.outputWait()
+    assert readable.waitFor(0) == 1
+    assert writer.write(b"tea") == xhttp.XHTTP_BODY_STREAM_OK
+    assert readable.waitFor(1000) == 0
+    readable.raiseCause()
+    readable.close()
+    writer.finish()
+    writer.close()
+    bytes wire = b""
+    for i in range(4)
+        auto state, offer = exchange.output(c_size(32))
+        assert state == xhttp.XHTTP1_OUTPUT_DATA
+        bytes data = offer ?? b""
+        assert data.length > 0
+        wire = wire + data
+        exchange.outputConsume(c_size(data.length))
+    end
+    assert wire == b"3\r\ntea\r\n0\r\n\r\n"
+    auto done, absent = exchange.output(c_size(32))
+    assert done == xhttp.XHTTP1_OUTPUT_DONE and absent == null
+    exchange.close()
+end
+
+verifyChunked()
+verifyErrorAndUpgrade()
+verifyStreamWait()
+println("xhttp HTTP/1 exchange short writes, trailers and response lifetime passed")

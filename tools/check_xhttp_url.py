@@ -98,6 +98,8 @@ def verify(xl, out, default_package, timeout=120):
         "request_plan_contract": "xhttp HTTP/1 target forms, snapshots and framing validation passed",
         "request_trailers_contract": "xhttp HTTP/1 TE and frozen chunked trailers passed",
         "request_plan_allocation_failures": "xhttp HTTP/1 preparation rollback and heap balance passed",
+        "exchange_contract": "xhttp HTTP/1 exchange short writes, trailers and response lifetime passed",
+        "exchange_allocation_failures": "xhttp HTTP/1 exchange allocation failure and ownership publication passed",
     }
     for name, expected in cases.items():
         source = PACKAGE / "test" / f"{name}.xl"
@@ -148,6 +150,7 @@ def verify(xl, out, default_package, timeout=120):
         "build_form_request.xl": "/search?lang=zh-CN\nq=green+tea",
         "prepare_http1_request.xl": "POST /items HTTP/1.1\nHost: example.test\nContent-Length: 3",
         "prepare_chunked_request.xl": CHUNKED_EXAMPLE_OUTPUT,
+        "exchange_over_loopback_tcp.xl": "200 tea",
     }
     evidence["standaloneExamples"] = {}
     for name, expected in new_examples.items():

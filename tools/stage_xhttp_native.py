@@ -49,9 +49,11 @@ def build(package, sdk, out):
                     "xrtHttpBodyInflate", "xrtHttpBodyDecode", "xrtHttpBodyDecodeFields",
                     "xrtHttpRequestCreate", "xrtHttpRequestClone", "xrtHttpRequestSetQueryParams", "xrtHttpRequestSetForm",
                     "xrtHttpBridgeRequestOutputValid", "xrtHttp1RequestPrepare", "xrtHttp1RequestPlanHead",
-                    "xrtHttp1RequestAcceptTrailers", "xrtHttpRequestAddTrailer", "xrtHttpBridge1RequestPrepareField"}
-    if len(exports) != 208 or not required_api.issubset(exports):
-        raise ValueError("xhttp API surface differs from the selected 208 upstream exports")
+                    "xrtHttp1RequestAcceptTrailers", "xrtHttpRequestAddTrailer", "xrtHttpBridge1RequestPrepareField",
+                    "xrtHttp1ExchangeCreate", "xrtHttp1ExchangeOutput", "xrtHttp1ExchangeFeed",
+                    "xrtHttp1ExchangeOutputWait", "xrtHttp1ExchangeTakeResponse", "xrtHttpResponseTrailerAt"}
+    if len(exports) != 268 or not required_api.issubset(exports):
+        raise ValueError("xhttp API surface differs from the selected 268 upstream exports")
     imports = xrt_imports(direct, out, env)
     allowed = set(re.findall(r"^XL6_HOST_XRT_SYMBOL\((\w+)\)$",
                              (ROOT / "src/runtime/xl6_host_xrt_symbols.h").read_text(encoding="utf-8"), re.M))

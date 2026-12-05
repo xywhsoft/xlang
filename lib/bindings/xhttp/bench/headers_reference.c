@@ -453,3 +453,89 @@ int xhttpBenchCPlanHead(const xhttp1requestplan* plan, bool owned, uint64 iterat
     finish(start, &before, checksum, result);
     return 1;
 }
+
+static xhttp1exchange* openReferenceExchange(const xhttprequest* request)
+{
+    xhttp1requestplan* plan = xrtHttp1RequestPrepare(request, NULL);
+    if (!plan) return NULL;
+    xhttp1exchange* exchange = xrtHttp1ExchangeCreate(plan, NULL, NULL);
+    if (!exchange) xrtHttp1RequestPlanDestroy(plan);
+    return exchange;
+}
+
+int xhttpBenchCExchangeOpen(const xhttprequest* request, uint64 iterations, XhttpHeadersBenchResult* result)
+{
+    xmemdebugsnapshot before;
+    xrtMemDebugSnapshot(&before);
+    double start = xrtTimer();
+    uint64 checksum = 0;
+    for (uint64 index = 0; index < iterations; ++index) {
+        xhttp1exchange* exchange = openReferenceExchange(request);
+        if (!exchange) return 0;
+        checksum += !xrtHttp1ExchangeRequestComplete(exchange);
+        xrtHttp1ExchangeDestroy(exchange);
+    }
+    finish(start, &before, checksum, result);
+    return 1;
+}
+
+int xhttpBenchCExchangeOutput(xhttp1exchange* exchange, bool owned, uint64 iterations, XhttpHeadersBenchResult* result)
+{
+    xmemdebugsnapshot before;
+    xrtMemDebugSnapshot(&before);
+    double start = xrtTimer();
+    uint64 checksum = 0;
+    for (uint64 index = 0; index < iterations; ++index) {
+        xbytesview wire;
+        if (xrtHttp1ExchangeOutput(exchange, 64, &wire) != XHTTP1_OUTPUT_DATA) return 0;
+        if (owned) {
+            xvalue* copy = xrtValueBytes(wire);
+            if (!copy) return 0;
+            bool obtained = xrtValueGetBytes(copy, &wire);
+            checksum += wire.Size;
+            xrtValueRelease(copy);
+            if (!obtained) return 0;
+        } else {
+            checksum += wire.Size;
+        }
+    }
+    finish(start, &before, checksum, result);
+    return 1;
+}
+
+static bool roundTripReferenceExchange(xhttp1exchange* exchange, xbytesview reply, uint64* checksum)
+{
+    xbytesview wire;
+    if (xrtHttp1ExchangeOutput(exchange, 4096, &wire) != XHTTP1_OUTPUT_DATA) return false;
+    xvalue* copy = xrtValueBytes(wire);
+    if (!copy) return false;
+    bool sent = xrtValueGetBytes(copy, &wire) && xrtHttp1ExchangeOutputConsume(exchange, wire.Size);
+    xrtValueRelease(copy);
+    if (!sent || xrtHttp1ExchangeOutput(exchange, 4096, &wire) != XHTTP1_OUTPUT_DONE) return false;
+    size_t accepted;
+    if (xrtHttp1ExchangeFeed(exchange, reply, false, &accepted) != XHTTP1_FEED_DONE || accepted != reply.Size)
+        return false;
+    xhttpresponse* response = xrtHttp1ExchangeTakeResponse(exchange);
+    if (!response) return false;
+    *checksum += accepted + xrtHttpResponseStatus(response) + xrtHttpResponseBodyBytes(response);
+    xrtHttpResponseDestroy(response);
+    return true;
+}
+
+int xhttpBenchCExchangeRoundTrip(const xhttprequest* request, xbytesview reply,
+    uint64 iterations, XhttpHeadersBenchResult* result)
+{
+    xmemdebugsnapshot before;
+    xrtMemDebugSnapshot(&before);
+    double start = xrtTimer();
+    uint64 checksum = 0;
+    for (uint64 index = 0; index < iterations; ++index) {
+        xhttp1exchange* exchange = openReferenceExchange(request);
+        if (!exchange) return 0;
+        bool completed = roundTripReferenceExchange(exchange, reply, &checksum);
+        xrtHttp1ExchangeDestroy(exchange);
+        if (!completed) return 0;
+    }
+    finish(start, &before, checksum, result);
+    return 1;
+}

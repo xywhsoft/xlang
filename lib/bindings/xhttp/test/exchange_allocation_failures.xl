@@ -1,0 +1,144 @@
+import xhttp
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+extern "xmemdebugsnapshot" struct HeapSnapshot @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heapSnapshot() as HeapSnapshot
+
+const bytes RESPONSE = b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n3\r\ntea\r\n0\r\nDigest: test\r\n\r\n"
+
+func sweepOpen(xhttp.HttpRequest request)
+    for budget in range(96)
+        assert failAfter(uint64(budget))
+        bool failed = false
+        bool injected = false
+        try
+            auto exchange = xhttp.Http1Exchange.open(request)
+            exchange.close()
+        catch failure
+            failed = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert failed == injected, "opening an exchange must report native and publication failure"
+        assert request.method() == "GET" and (request.header("X-Original") ?? b"") == b"yes"
+        if not failed then return end
+    end
+    throw RuntimeError "exchange open sweep did not succeed"
+end
+
+func sweepFeed(xhttp.HttpRequest request)
+    for budget in range(96)
+        auto exchange = xhttp.Http1Exchange.open(request)
+        try
+            assert failAfter(uint64(budget))
+            c_int status = xhttp.XHTTP1_FEED_MORE
+            bool injected = false
+            try
+                auto code, accepted = exchange.feed(RESPONSE)
+                status = code
+            finally
+                injected = failureTriggered()
+                clearFailure()
+            end
+            if status == xhttp.XHTTP1_FEED_DONE then
+                assert not injected
+                auto response = exchange.takeResponse()
+                assert (response.body() ?? b"") == b"tea"
+                response.close()
+                return
+            end
+            assert status == xhttp.XHTTP1_FEED_ERROR and injected
+            assert not exchange.reusable and not exchange.responseComplete
+        finally
+            exchange.close()
+        end
+    end
+    throw RuntimeError "exchange feed sweep did not succeed"
+end
+
+func retryPublications(xhttp.HttpRequest request)
+    auto exchange = xhttp.Http1Exchange.open(request)
+    try
+        bool failed = false
+        bool injected = false
+        assert failAfter(uint64(0))
+        try
+            auto unexpected, value = exchange.output(c_size(4))
+        catch failure
+            failed = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert failed and injected, "copying an output offer must surface allocation failure"
+        auto status, output = exchange.output(c_size(4))
+        assert status == xhttp.XHTTP1_OUTPUT_DATA and (output ?? b"") == b"GET "
+        assert exchange.requestWireBytes == uint64(0)
+        exchange.outputConsume(c_size(4))
+
+        auto result, count = exchange.feed(RESPONSE)
+        assert result == xhttp.XHTTP1_FEED_DONE and count == c_size(RESPONSE.length)
+        failed = false
+        injected = false
+        assert failAfter(uint64(0))
+        try
+            auto unexpected = exchange.takeResponse()
+            unexpected.close()
+        catch failure
+            failed = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert failed and injected and exchange.hasResponse, "reserve language ownership before taking native response"
+        auto response = exchange.takeResponse()
+        assert (response.trailer("Digest") ?? b"") == b"test"
+        response.close()
+    finally
+        exchange.close()
+    end
+end
+
+auto request = xhttp.HttpRequest.open("GET", "http://example.test/oom")
+request.addHeader(b"X-Original", b"yes")
+try
+    sweepOpen(request)
+    sweepFeed(request)
+    retryPublications(request)
+    auto before = heapSnapshot()
+    assert before.Enabled
+    sweepOpen(request)
+    sweepFeed(request)
+    retryPublications(request)
+    auto after = heapSnapshot()
+    assert after.LiveCount == before.LiveCount and after.LiveBytes == before.LiveBytes
+    assert after.DoubleFreeCount == before.DoubleFreeCount and after.InvalidFreeCount == before.InvalidFreeCount
+finally
+    request.close()
+end
+println("xhttp HTTP/1 exchange allocation failure and ownership publication passed")

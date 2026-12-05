@@ -56,6 +56,9 @@ extern "xhttpBenchCRequestParams" @header("headers_reference.h") @no_raise @c_co
 extern "xhttpBenchCPlanCreate" @header("headers_reference.h") @no_raise @c_const(0) @c_output(2,1) func cPlanCreate(xhttp.HttpRequest request, uint64 iterations) as BenchResult
 extern "xhttpBenchCPlanScalars" @header("headers_reference.h") @no_raise @c_const(0) @c_output(2,1) func cPlanScalars(xhttp.Http1RequestPlan plan, uint64 iterations) as BenchResult
 extern "xhttpBenchCPlanHead" @header("headers_reference.h") @no_raise @c_const(0) @c_output(3,1) func cPlanHead(xhttp.Http1RequestPlan plan, bool owned, uint64 iterations) as BenchResult
+extern "xhttpBenchCExchangeOpen" @header("headers_reference.h") @no_raise @c_const(0) @c_output(2,1) func cExchangeOpen(xhttp.HttpRequest request, uint64 iterations) as BenchResult
+extern "xhttpBenchCExchangeOutput" @header("headers_reference.h") @no_raise @c_output(3,1) func cExchangeOutput(xhttp.Http1Exchange exchange, bool owned, uint64 iterations) as BenchResult
+extern "xhttpBenchCExchangeRoundTrip" @header("headers_reference.h") @no_raise @c_const(0) @c_bytes_view(1) @c_output(3,1) func cExchangeRoundTrip(xhttp.HttpRequest request, bytes reply, uint64 iterations) as BenchResult
 
 func writePair(string phase, BenchResult reference, c_double seconds, BenchHeap before, BenchHeap after, uint64 checksum)
     assert before.Enabled and after.Enabled and reference.Checksum == checksum
@@ -376,6 +379,62 @@ func compareRequestPlan(int iterations, xhttp.HttpRequest source, xhttp.Http1Req
     comparePlanHead(iterations, plan, true)
 end
 
+func compareExchangeOutput(int iterations, xhttp.Http1Exchange exchange, bool owned)
+    auto reference = cExchangeOutput(exchange, owned, uint64(iterations))
+    auto before = heap()
+    c_double start = now()
+    uint64 checksum = uint64(0)
+    for index in range(iterations)
+        auto status, offer = exchange.output(c_size(64))
+        assert status == xhttp.XHTTP1_OUTPUT_DATA
+        checksum = checksum + uint64((offer ?? b"").length)
+    end
+    c_double elapsed = now() - start
+    string phase = "exchange-output-borrow"
+    if owned then phase = "exchange-output-copy" end
+    writePair(phase, reference, elapsed, before, heap(), checksum)
+end
+
+func compareExchange(int iterations, xhttp.HttpRequest request, bytes reply)
+    auto cold = cExchangeOpen(request, uint64(iterations))
+    auto before = heap()
+    c_double start = now()
+    uint64 checksum = uint64(0)
+    for index in range(iterations)
+        auto exchange = xhttp.Http1Exchange.open(request)
+        if not exchange.requestComplete then checksum += uint64(1) end
+        exchange.close()
+    end
+    c_double elapsed = now() - start
+    writePair("exchange-open-close", cold, elapsed, before, heap(), checksum)
+
+    auto active = xhttp.Http1Exchange.open(request)
+    compareExchangeOutput(iterations, active, false)
+    compareExchangeOutput(iterations, active, true)
+    active.close()
+
+    auto complete = cExchangeRoundTrip(request, reply, uint64(iterations))
+    before = heap()
+    start = now()
+    checksum = uint64(0)
+    for index in range(iterations)
+        auto exchange = xhttp.Http1Exchange.open(request)
+        auto available, offer = exchange.output(c_size(4096))
+        assert available == xhttp.XHTTP1_OUTPUT_DATA
+        exchange.outputConsume(c_size((offer ?? b"").length))
+        auto sent, noOffer = exchange.output(c_size(4096))
+        assert sent == xhttp.XHTTP1_OUTPUT_DONE
+        auto done, accepted = exchange.feed(reply)
+        assert done == xhttp.XHTTP1_FEED_DONE and accepted == c_size(reply.length)
+        auto response = exchange.takeResponse()
+        checksum = checksum + uint64(accepted) + uint64(response.status) + response.bodyBytes
+        response.close()
+        exchange.close()
+    end
+    elapsed = now() - start
+    writePair("exchange-round-trip", complete, elapsed, before, heap(), checksum)
+end
+
 func main(...) as int
     bytes block = b"X-Marker: abcdefghijklmnop\r\nAccept-Language: en-US;q=0, en;q=0.8\r\nAccept-Language: fr-CA;q=0.9\r\n\r\n"
     auto headers = xhttp.HttpHeaders.parse(block)
@@ -408,6 +467,8 @@ func main(...) as int
     auto planSource = request.clone()
     assert planSource.addTrailer(b"X-Result", b"ok")
     auto plan = planSource.prepare()
+    auto exchangeRequest = xhttp.HttpRequest.open("GET", "https://example.test/bench")
+    bytes reply = b"HTTP/1.1 200 OK\r\nContent-Length: 3\r\n\r\ntea"
     for sample in range(5)
         auto cold = cCold(block, uint64(iterations))
         auto before = heap()
@@ -452,7 +513,9 @@ func main(...) as int
         compareEncoding(iterations, encodingHeaders, joined)
         compareRequest(iterations, requestUrl, request, params)
         compareRequestPlan(iterations, planSource, plan)
+        compareExchange(iterations, exchangeRequest, reply)
     end
+    exchangeRequest.close()
     plan.close()
     planSource.close()
     params.close()

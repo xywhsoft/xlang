@@ -1,0 +1,80 @@
+export const c_int XHTTP1_OUTPUT_ERROR = -1
+export const c_int XHTTP1_OUTPUT_AGAIN = 0
+export const c_int XHTTP1_OUTPUT_DATA = 1
+export const c_int XHTTP1_OUTPUT_DONE = 2
+export const c_int XHTTP1_OUTPUT_CONTINUE = 3
+
+export const c_int XHTTP1_FEED_ERROR = -1
+export const c_int XHTTP1_FEED_MORE = 0
+export const c_int XHTTP1_FEED_PAUSED = 1
+export const c_int XHTTP1_FEED_DONE = 2
+export const c_int XHTTP1_FEED_UPGRADED = 3
+
+export const c_int XHTTP1_EXCHANGE_ERROR_ARGUMENT = 1
+export const c_int XHTTP1_EXCHANGE_ERROR_STATE = 2
+export const c_int XHTTP1_EXCHANGE_ERROR_INPUT_LIMIT = 3
+export const c_int XHTTP1_EXCHANGE_ERROR_RESPONSE_HEAD = 4
+export const c_int XHTTP1_EXCHANGE_ERROR_RESPONSE_FRAMING = 5
+export const c_int XHTTP1_EXCHANGE_ERROR_INFORMATIONAL_LIMIT = 6
+export const c_int XHTTP1_EXCHANGE_ERROR_HEADER_CALLBACK = 7
+export const c_int XHTTP1_EXCHANGE_ERROR_BODY_CALLBACK = 8
+export const c_int XHTTP1_EXCHANGE_ERROR_REQUEST_BODY = 9
+export const c_int XHTTP1_EXCHANGE_ERROR_REQUEST_LENGTH = 10
+export const c_int XHTTP1_EXCHANGE_ERROR_UNEXPECTED_EOF = 11
+
+export extern "xhttp1limits" struct Http1HeadLimits @header("xlang_xhttp_exchange.h")
+    c_size MaxHead
+    c_size MaxStartLine
+    c_size MaxFieldLine
+    c_size MaxFields
+end
+
+export extern "xhttp1bodylimits" struct Http1BodyLimits @header("xlang_xhttp_exchange.h")
+    uint64 MaxBody
+    c_size MaxChunkLine
+    c_size MaxTrailer
+    c_size MaxTrailerLine
+    c_size MaxTrailers
+end
+
+export extern "xhttp1exchangeconfig" struct Http1ExchangeConfig @header("xlang_xhttp_exchange.h")
+    Http1HeadLimits Head
+    Http1BodyLimits Body
+    HttpHeadersConfig Headers
+    HttpHeadersConfig Trailers
+    c_uint MaxInformational
+    bool AllowRawTransferCodings
+end
+
+extern "xrtHttp1ExchangeDestroy" @header("xlang_xhttp_exchange.h") @no_raise @nonblocking @c_result("local_drop") func _dropHttp1Exchange(Http1Exchange exchange)
+
+export extern "xhttp1exchange*" class Http1Exchange @header("xlang_xhttp_exchange.h") @lifetime("owned") @policy("xl6XhttpExchangePolicy")
+    native point handle
+    static extern "xrtHttp1ExchangeConfigInit" @no_raise @c_output(0) func defaults() as Http1ExchangeConfig
+    static extern "xrtHttpBridge1ExchangeConfigValid" @no_raise @c_ref(0) func configValid(Http1ExchangeConfig config) as bool
+    static extern "xl6XhttpExchangeOpen" @no_raise @c_const(0) @c_null(1,"const xhttp1exchangeconfig*") @c_result("owned_view") @factory(2,0,_dropHttp1Exchange) func open(HttpRequest request) as Http1Exchange
+    static extern "xl6XhttpExchangeOpen" @no_raise @c_const(0) @c_ref(1) @c_result("owned_view") @factory(2,0,_dropHttp1Exchange) func open(HttpRequest request, Http1ExchangeConfig config) as Http1Exchange
+    static extern "xl6XhttpExchangeOpenForm" @no_raise @c_const(0) @c_ref(2) @c_result("owned_view") @factory(3,0,_dropHttp1Exchange) func open(HttpRequest request, c_uint targetForm, Http1ExchangeConfig config) as Http1Exchange
+    static extern "xl6XhttpExchangeOpenTarget" @no_raise @c_const(0) @c_bytes_view(2) @c_ref(3) @c_result("owned_view") @factory(4,0,_dropHttp1Exchange) func open(HttpRequest request, c_uint targetForm, bytes customTarget, Http1ExchangeConfig config) as Http1Exchange
+    extern "xl6XhttpExchangeOutput" @no_raise @c_outputs(2,3) @c_status(0) @c_output_view(3,"bytes") func output(c_size maxBytes) as (c_int,bytes?)
+    extern "xrtHttp1ExchangeOutputConsume" @no_raise @c_result("bool_status") func outputConsume(c_size count)
+    extern "xl6XhttpExchangeOutputWait" @no_raise @c_result("owned_view") @factory(1,0,_dropHttpBodyReady) func outputWait() as HttpBodyReady
+    extern "xrtHttp1ExchangeContinue" @no_raise @c_result("bool_status") func allowContinue()
+    extern "xrtHttp1ExchangePause" @no_raise @c_result("bool_status") func pause()
+    extern "xrtHttp1ExchangeResume" @no_raise @c_result("bool_status") func resume()
+    extern "xrtHttp1ExchangePaused" @no_raise @c_const(0) get paused() as bool
+    extern "xl6XhttpExchangeFeed" @no_raise @c_bytes_view(0) @c_outputs(-1,3) func feed(bytes input, bool endOfInput=false) as (c_int,c_size)
+    extern "xl6XhttpExchangeHasResponse" @no_raise @c_const(0) get hasResponse() as bool
+    extern "xl6XhttpExchangeTakeResponse" @no_raise @c_result("owned_view") @factory(1,0,_dropHttpResponse) func takeResponse() as HttpResponse
+    extern "xrtHttp1ExchangeRemainder" @no_raise @c_const(0) @c_result("bytes_view") func remainder() as bytes?
+    extern "xl6XhttpExchangeHasError" @no_raise @c_const(0) get hasError() as bool
+    extern "xl6XhttpExchangeErrorCode" @no_raise @c_const(0) get errorCode() as c_int
+    extern "xl6XhttpExchangeRaiseCause" @no_raise @c_const(0) @c_result("bool_status") func raiseCause()
+    extern "xrtHttp1ExchangeRequestComplete" @no_raise @c_const(0) get requestComplete() as bool
+    extern "xrtHttp1ExchangeResponseComplete" @no_raise @c_const(0) get responseComplete() as bool
+    extern "xrtHttp1ExchangeUpgraded" @no_raise @c_const(0) get upgraded() as bool
+    extern "xrtHttp1ExchangeReusable" @no_raise @c_const(0) get reusable() as bool
+    extern "xrtHttp1ExchangeInformationalCount" @no_raise @c_const(0) get informationalCount() as c_uint
+    extern "xrtHttp1ExchangeRequestWireBytes" @no_raise @c_const(0) get requestWireBytes() as uint64
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
