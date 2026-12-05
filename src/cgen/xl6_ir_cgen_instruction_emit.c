@@ -297,6 +297,17 @@ static bool xl6IrCgenBorrowStagedXvalue(const XL6_IrModule* module,
     return true;
 }
 
+static bool xl6IrCgenBorrowingArithmetic(const XL6_IrInstruction* instruction)
+{
+    /* These resident helpers borrow their inputs and return an independent
+     * xvalue. In particular, dynamic + may concatenate arrays or strings. */
+    XL6_IrRuntimeOp op=instruction->runtimeOp;
+    return instruction->operandCount==2
+        ? op>=XL6_IR_RUNTIME_XVALUE_BINARY_ADD && op<=XL6_IR_RUNTIME_XVALUE_BINARY_SHR
+        : instruction->operandCount==1 &&
+          op>=XL6_IR_RUNTIME_XVALUE_UNARY_POS && op<=XL6_IR_RUNTIME_XVALUE_UNARY_BIT_NOT;
+}
+
 /* Walk the evaluated operands and the matching cleanup releases backwards
  * through the caller's acquisition order. A later impure evaluation blocks
  * borrowing earlier operands. Already proved later operands can still use
@@ -314,6 +325,7 @@ static bool xl6IrCgenPlanBorrowedXvalueOperands(const XL6_IrModule* module,
         const XL6_IrInstruction* consumer=start+block->instructionCount-2;
         const XL6_IrInstruction* test=consumer+1;
         const XL6_IrCallTarget* target=NULL;
+        bool arrayRead=false;
         if (!consumer->result || table->sites[consumer->result].stackArrayOp ||
             table->sites[consumer->result].arrayView) continue;
         if (consumer->kind==XL6_IR_INSTR_CALL) {
@@ -321,8 +333,10 @@ static bool xl6IrCgenPlanBorrowedXvalueOperands(const XL6_IrModule* module,
             if (consumer->dispatchSlot || !target || target->kind!=XL6_IR_CALL_TARGET_INTERNAL ||
                 target->parameterCount!=consumer->operandCount || !consumer->operandCount ||
                 !target->parameterAbis || !target->parameterPhysicalAbis) continue;
-        } else if (consumer->kind!=XL6_IR_INSTR_RUNTIME_CALL || consumer->operandCount!=2 ||
-                   !xl6IrArrayScalarReadRuntimeOpIs(consumer->runtimeOp)) continue;
+        } else if (consumer->kind==XL6_IR_INSTR_RUNTIME_CALL) {
+            arrayRead=consumer->operandCount==2 && xl6IrArrayScalarReadRuntimeOpIs(consumer->runtimeOp);
+            if (!arrayRead && !xl6IrCgenBorrowingArithmetic(consumer)) continue;
+        } else continue;
 
         const XL6_IrBlock* normal=xl6IrCgenUniqueCheckedSuccess(module,function,test,consumer->result);
         if (!normal || test->falseTarget==test->trueTarget ||
@@ -330,7 +344,7 @@ static bool xl6IrCgenPlanBorrowedXvalueOperands(const XL6_IrModule* module,
             test->falseTarget>function->firstBlock+function->blockCount) continue;
         const XL6_IrInstruction* cleanup=&module->instructions[normal->firstInstruction];
         size_t cleanupCount=normal->instructionCount;
-        if (target && cleanupCount>=5 && cleanup[0].kind==XL6_IR_INSTR_STORE &&
+        if (!arrayRead && cleanupCount>=5 && cleanup[0].kind==XL6_IR_INSTR_STORE &&
             cleanup[0].operandCount==1 && module->operands[cleanup[0].firstOperand]==consumer->result &&
             cleanup[0].targetSymbol==cleanup[1].evaluationResult &&
             cleanup[0].evaluationScope==cleanup[1].errorScope) {
@@ -338,18 +352,21 @@ static bool xl6IrCgenPlanBorrowedXvalueOperands(const XL6_IrModule* module,
             --cleanupCount;
         }
         const XL6_IrInstruction* end=xl6IrCgenBorrowedXvalueCleanupEnd(module,cleanup,cleanupCount);
-        if (!end || (!target && end!=cleanup+2) ||
+        if (!end || (arrayRead && end!=cleanup+2) ||
             table->sites[end->result].reassigned || table->sites[end->result].useCount!=1) continue;
         const XL6_IrBlock* failure=&module->blocks[test->falseTarget-1];
         const XL6_IrInstruction* unwind=&module->instructions[failure->firstInstruction];
         if (failure->instructionCount<2 || unwind[0].kind!=XL6_IR_INSTR_ERROR_UNWIND_BEGIN) continue;
 
-        if (target) {
+        if (!arrayRead) {
             for (size_t p=0;p<consumer->operandCount;++p) {
                 XL6_IrCgenValueSite* site=&table->sites[module->operands[consumer->firstOperand+p]];
-                if (site->useCount==1 && site->firstUse==(size_t)(consumer-module->instructions)+1 &&
-                    target->parameterAbis[p]==XL6_IR_PARAMETER_ABI_BORROW &&
-                    target->parameterPhysicalAbis[p]==XL6_IR_CALL_PARAMETER_PHYSICAL_DIRECT)
+                if (site->useCount!=1 || site->firstUse!=(size_t)(consumer-module->instructions)+1) continue;
+                bool borrowed=target
+                    ? target->parameterAbis[p]==XL6_IR_PARAMETER_ABI_BORROW &&
+                      target->parameterPhysicalAbis[p]==XL6_IR_CALL_PARAMETER_PHYSICAL_DIRECT
+                    : xl6IrRuntimeOperandOwnership(consumer->runtimeOp,p)==XL6_IR_OPERAND_OWNERSHIP_OBSERVE;
+                if (borrowed)
                     site->borrowedCallArgument=true;
             }
         }
@@ -366,11 +383,11 @@ static bool xl6IrCgenPlanBorrowedXvalueOperands(const XL6_IrModule* module,
             const XL6_IrInstruction* input=cursor-1;
             if (input->kind!=XL6_IR_INSTR_LOAD || input->targetSymbol!=drop->targetSymbol ||
                 table->sites[input->result].useCount!=1 || table->sites[input->result].reassigned) break;
-            if (target ? !table->sites[input->result].borrowedCallArgument :
-                input->result!=module->operands[consumer->firstOperand]) break;
-            if (!xl6IrCgenBorrowStagedXvalue(module,function,table,input,target!=NULL)) break;
+            if (arrayRead ? input->result!=module->operands[consumer->firstOperand] :
+                !table->sites[input->result].borrowedCallArgument) break;
+            if (!xl6IrCgenBorrowStagedXvalue(module,function,table,input,!arrayRead)) break;
             cursor=input-3;
-            plannedArray|=!target;
+            plannedArray|=arrayRead;
         }
         if (drop==end) table->sites[end->result].stackCleanupBranch=true;
     }

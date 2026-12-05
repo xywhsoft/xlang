@@ -253,6 +253,31 @@ try {
             }
         }
     }
+    $arithmetic = @{
+        145 = @($false, $false)
+        149 = @($false)
+        153 = @($true, $false)
+        162 = @($true, $true)
+        184 = @($false, $false)
+        197 = @($false, $false)
+    }
+    foreach ($test in $arithmetic.GetEnumerator()) {
+        $line = $test.Key
+        $operation = @($instructions | Where-Object {
+            $_.sourceLine -eq $line -and $_.kindName -eq 'runtime-call' -and
+            $_.runtimeOpName -match '^xvalue-(binary|unary)-'
+        })
+        if ($operation.Count -ne 1 -or @($operation[0].operands).Count -ne $test.Value.Count) {
+            throw "Expected one boxed arithmetic operation at line $line"
+        }
+        for ($operand = 0; $operand -lt $test.Value.Count; ++$operand) {
+            $load = Get-ValueDefinition $ir $operation[0].operands[$operand]
+            if ($load.kindName -ne 'load' -or !$load.targetSymbol -or
+                ($generated -cmatch "\bs$($load.targetSymbol)\b") -ne $test.Value[$operand]) {
+                throw "Boxed arithmetic operand $operand staging differs from its lifetime proof at line $line"
+            }
+        }
+    }
     Invoke-CheckedCmd `
         "call test\suites\common.bat && !XL6_CGEN_CC! !XL6_CGEN_FLAGS! !XL6_CGEN_INCLUDES! -Irelease\win_x64 -Werror test\cases\xlir_borrowed_call_provenance_host.c !XL6_CGEN_LINKS! -o build\test\xlir_borrowed_call_provenance.xlir.exe && build\test\xlir_borrowed_call_provenance.xlir.exe" `
         "XLIR borrowed-call provenance strict-C/runtime gate failed"
@@ -271,4 +296,4 @@ try {
     Pop-Location
 }
 
-Write-Output "XLIR borrowed-call provenance passed for nullable callbacks, class receiver cleanup, private and captured xvalues, deferred failure, and strict C."
+Write-Output "XLIR borrowed-call provenance passed for nullable callbacks, class receiver cleanup, private and captured xvalues, dynamic arithmetic, deferred failure, and strict C."

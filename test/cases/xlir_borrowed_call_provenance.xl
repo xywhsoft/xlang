@@ -33,7 +33,7 @@ func main(...) as int
     assert state.total == 11
     assert borrowedLocalBox(31) == 31
     assert borrowedFailingBox(43) == 43
-    assert borrowedCapturedBox() == 3187
+    assert borrowedCapturedBox() == 3187 and borrowedArithmeticVerify()
     return 0
 end
 
@@ -136,6 +136,69 @@ export "borrowed_group_safe_point" func borrowedGroupSafePoint(var left, var rig
     catch reason
         if reason.message == "queued borrowed-box cleanup" then
             return 900 + continued
+        end
+        return -1
+    end
+end
+
+func borrowedArithmeticAdd(var left, var right) as var
+    return left + right
+end
+
+func borrowedArithmeticNegate(var input) as var
+    return -input
+end
+
+func borrowedArithmeticMixed(var input) as var
+    return borrowedGroupGlobal + input
+end
+
+func borrowedArithmeticEffect() as int
+    var captured = 31
+    func() as var replace = func() as var
+        captured = 87
+        return 42
+    end
+    var result = captured + replace()
+    assert int(captured) == 87
+    return int(result)
+end
+
+func borrowedArithmeticVerify() as bool
+    var number = 21
+    var left = "abc"
+    var right = "def"
+    var arrayLeft = [1, 2]
+    var arrayRight = [3]
+    assert int(borrowedArithmeticAdd(number, number)) == 42
+    assert int(borrowedArithmeticNegate(number)) == -21
+    assert int(borrowedArithmeticMixed(number)) == 50
+    assert string(borrowedArithmeticAdd(left, right)) == "abcdef"
+    assert json.stringify(borrowedArithmeticAdd(arrayLeft, arrayRight)) == "[1,2,3]"
+    return borrowedArithmeticEffect() == 73
+end
+
+export "borrowed_arithmetic_safe_point" func borrowedArithmeticSafePoint(var left, var right) as int
+    int continued = 0
+    try
+        var result = left + right
+        continued = 1
+        return int(result)
+    catch reason
+        if reason.message == "queued borrowed-box cleanup" then
+            return 1100 + continued
+        end
+        return -1
+    end
+end
+
+export "borrowed_arithmetic_failure" func borrowedArithmeticFailure(var left, var right) as int
+    try
+        var result = left / right
+        return int(result)
+    catch reason
+        if reason.message == "integer division by zero" then
+            return int(left) + int(right)
         end
         return -1
     end
