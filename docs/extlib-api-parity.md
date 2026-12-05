@@ -235,6 +235,25 @@ Linux 原生测试启用了地址、泄漏和未定义行为检测。2.1.0 独�
 后续继续补齐流式消费、发布者确认与退回、AMQP 参数表、消息属性和 TLS。
 [2.2.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-rabbitmq-channels-20261205.json)
 
+### RabbitMQ 2.3.0 候选包
+
+`enablePublisherConfirms()`、`publishTracked()` 和 `pollConfirmation()` 提供频道级发布确认。
+确认结果保留原生序号、接受或拒绝状态及批量标志。同步 RPC 和确认轮询收到的其他频道确认按频道保留。
+频道因 broker 错误关闭后，应用仍可取出此前收到的确认。发布者确认使用有限等候，
+超时时返回 `null`。
+[RabbitMQ 发布者确认](https://www.rabbitmq.com/docs/confirms)
+
+`beginTransaction()`、`commitTransaction()` 和 `rollbackTransaction()` 映射
+`amqp_tx_select`、`amqp_tx_commit` 和 `amqp_tx_rollback`。真实 broker 测试覆盖了
+提交前的可见性、发布回滚、确认回滚后的重新入队，以及提交确认。
+[RabbitMQ 事务语义](https://www.rabbitmq.com/docs/semantics)
+
+Windows x64 和 Linux x64 各通过 9 个静态检查、JIT 和独立 AOT 用例。
+队列溢出策略实测产生了发布拒绝确认。原生测试核对了 64 位序号、批量标志与分配失败后的确认保留，
+Linux 同时运行了地址、泄漏和未定义行为检测。2.2.0 的独立多频道示例换用新桥接库后仍通过。
+后续继续补齐发布退回、流式消费、AMQP 参数表、消息属性和 TLS。
+[2.3.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-rabbitmq-publisher-20261205.json)
+
 ## WebView 0.12.0 的运行时公开接口
 
 | 上游入口 | xlang 调用 |
