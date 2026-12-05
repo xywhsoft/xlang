@@ -1,0 +1,101 @@
+{
+  "schema": 1,
+  "status": "passed",
+  "sourceCommit": "62df2b6ca",
+  "qualification": {
+    "path": "dev/release-materials/provenance/lsp-ir-cleanup-node-mask-paired-qualification-20261205.json",
+    "bytes": 5069,
+    "sha256": "dc7ed6f92754e220f65dbbf99e93d6723723149b5543cc61cdecadc2a55bf4fa"
+  },
+  "driver": {
+    "path": "ide/tools/check_lsp_editor_soak.py",
+    "bytes": 14074,
+    "sha256": "2ab3bc19fe09263756f0d02a3a508ddd2ca68cc7a0fc4b3176fceaded2277ce2"
+  },
+  "platforms": {
+    "windows": {
+      "verified": {
+        "workflow": {
+          "path": "E:/xlang-lsp-0468-cleanup-node-mask/windows-cleanup-editor-soak/workflow.json",
+          "bytes": 962,
+          "sha256": "8da902de65c597134945430324917867d941aa94ce724c348e5835bdea6a2901"
+        },
+        "result": {
+          "path": "E:/xlang-lsp-0468-cleanup-node-mask/windows-cleanup-editor-soak/candidate/result.json",
+          "bytes": 432790,
+          "sha256": "45677e5ec6f011f4c1c8f860917710ee67b14baf0b1b22c514a74be1e495390b"
+        },
+        "log": {
+          "path": "E:/xlang-lsp-0468-cleanup-node-mask/windows-cleanup-editor-soak/runner.log",
+          "bytes": 1834,
+          "sha256": "bec5a27a030e2d18ff074e70ec11e2642363c4e13ce5030b8f31845e9887c138"
+        },
+        "status": "passed",
+        "memoryField": "private",
+        "lastTenClosedRange": [
+          197005312,
+          282161152
+        ],
+        "peakSampledBytes": 303812608,
+        "epochs": 40,
+        "requests": 480,
+        "definitionChecks": 40,
+        "cursorInvalidations": 160,
+        "zeroClosedRoots": 40,
+        "durationSeconds": 159.0,
+        "settings": {
+          "functionsPerModule": 128,
+          "epochs": 40,
+          "secondsBetweenStarts": 4.0,
+          "automaticDiagnostics": true,
+          "backgroundWorkspaceSymbols": false,
+          "primeCursor": true,
+          "sourceLines": 7958
+        }
+      },
+      "interruptedAttempts": []
+    },
+    "linux": {
+      "verified": {
+        "workflow": {
+          "path": "E:/xlang-lsp-0468-cleanup-node-mask/linux-cleanup-editor-soak/workflow.json",
+          "bytes": 903,
+          "sha256": "cf8cfe3eda1d53daead7be75e3133ba52081e3c631a4effc351588233af85b4d"
+        },
+        "result": {
+          "path": "E:/xlang-lsp-0468-cleanup-node-mask/linux-cleanup-editor-soak/candidate/result.json",
+          "bytes": 383977,
+          "sha256": "522acf5b40aa8bedaf6e338bec98b46b3faa1a8df3a478d78359a0baea8f8fc8"
+        },
+        "log": {
+          "path": "E:/xlang-lsp-0468-cleanup-node-mask/linux-cleanup-editor-soak/runner.log",
+          "bytes": 2113,
+          "sha256": "3673b7cf4c99f05727c3fe444c85f7aac52af3519d5f10a6a67ec61f96d74caa"
+        },
+        "status": "passed",
+        "memoryField": "privateResident",
+        "lastTenClosedRange": [
+          389279744,
+          389279744
+        ],
+        "peakSampledBytes": 389279744,
+        "epochs": 40,
+        "requests": 480,
+        "definitionChecks": 40,
+        "cursorInvalidations": 160,
+        "zeroClosedRoots": 40,
+        "durationSeconds": 159.61029679400963,
+        "settings": {
+          "functionsPerModule": 128,
+          "epochs": 40,
+          "secondsBetweenStarts": 4.0,
+          "automaticDiagnostics": true,
+          "backgroundWorkspaceSymbols": false,
+          "primeCursor": true,
+          "sourceLines": 7958
+        }
+      },
+      "interruptedAttempts": []
+    }
+  }
+}
