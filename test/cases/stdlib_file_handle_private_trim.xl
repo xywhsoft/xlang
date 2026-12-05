@@ -1,0 +1,36 @@
+// Keep all operations in a fresh directory. Both anchored opens borrow the
+// root during the operation and own an independent file after it returns.
+string workspace = dir.temp(prefix="xlang-private-file-")
+try
+    string filename = path.join(workspace, "sample.txt")
+    auto output = file.open(filename, 15)
+    assert output.writeText("tea") == 3
+    assert output.pos == uint64(3) and output.size == uint64(3)
+    assert output.close() and output.closed and output.close()
+
+    auto folder = file.root(workspace)
+    auto input = folder.open("sample.txt")
+    auto direct = File(folder, "sample.txt", 1, 438, 7)
+    assert folder.close()
+    assert input.readText(3) == "tea" and input.pos == uint64(3)
+    assert input.seek(0) == uint64(0)
+    assert input.readText(3) == "tea"
+    assert direct.size == uint64(3)
+    assert direct.close() and input.close()
+
+    bool closed = false
+    try
+        assert input.size == uint64(3)
+    catch RuntimeError failure
+        closed = failure.message.length > 0
+    end
+    assert closed
+
+    auto temporary = file.temp(directory=workspace, prefix="owned-")
+    string scratch = temporary.tempPath
+    assert file.exists(scratch)
+    assert temporary.close()
+    assert not file.exists(scratch)
+finally
+    assert dir.delete(workspace)
+end

@@ -679,7 +679,7 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
             if (!n && call.site->receiver && call.ownerKind == XL6_IR_TYPE_LOCAL_NET_ADDRESS_LIST)
                 type = !strcmp(symbol, "xl6NetAddressListCloneV1") ? "void*" : "const void*";
             else if (!n && call.site->receiver && (xl6IrLocalNetInterfaceKind(call.ownerKind) ||
-                call.ownerKind == XL6_IR_TYPE_LOCAL_FS_ROOT)) type = "void*";
+                xl6IrLocalFsOwnerKind(call.ownerKind))) type = "void*";
             if (!type) return 0;
             xl6OutputPrintf(out, "%s%s", n ? ", " : "", type);
         }

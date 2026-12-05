@@ -21,7 +21,8 @@ static const char* xl6IrLocalLeafDestroy(XL6_IrTypeKind kind)
     case XL6_IR_TYPE_LOCAL_PATH_ITERATOR: return "xl6_xrt_fs_path_iter_destroy";
     case XL6_IR_TYPE_LOCAL_NET_ADDRESS: return "xl6NetAddressDestroyV1";
     case XL6_IR_TYPE_LOCAL_NET_ADDRESS_LIST: return "xl6NetAddressListDestroyV1";
-    case XL6_IR_TYPE_LOCAL_FS_ROOT: return "xl6_xrt_fs_root_destroy";
+    case XL6_IR_TYPE_LOCAL_FS_ROOT:
+    case XL6_IR_TYPE_LOCAL_FS_FILE: return xl6IrLocalFsOwnerDestroy(kind);
     case XL6_IR_TYPE_LOCAL_UTF8_VALIDATOR: return "xl6UnicodeValidatorDestroyV1";
     default: return xl6IrLocalNetInterfaceDestroy(kind);
     }
@@ -64,6 +65,7 @@ static XL6_IrTypeKind xl6IrLocalStreamClass(const XL6_IrModule* module, XL6_IrTy
     else if (strcmp(decl->text, "PathParts") == 0) kind = XL6_IR_TYPE_LOCAL_PATH_PARTS;
     else if (strcmp(decl->text, "PathIterator") == 0) kind = XL6_IR_TYPE_LOCAL_PATH_ITERATOR;
     else if (strcmp(decl->text, "FileRoot") == 0) kind = XL6_IR_TYPE_LOCAL_FS_ROOT;
+    else if (strcmp(decl->text, "File") == 0) kind = XL6_IR_TYPE_LOCAL_FS_FILE;
     else if (strcmp(decl->text, "NetAddress") == 0) kind = XL6_IR_TYPE_LOCAL_NET_ADDRESS;
     else if (strcmp(decl->text, "NetAddressList") == 0) kind = XL6_IR_TYPE_LOCAL_NET_ADDRESS_LIST;
     else if (strcmp(decl->text, "NetInterfaceList") == 0) kind = XL6_IR_TYPE_LOCAL_NET_INTERFACE_LIST;
@@ -205,13 +207,21 @@ static bool xl6IrLocalOwnerNativeFactory(
                 (target->runtimeBridgeOperation == XL6_IR_RUNTIME_BRIDGE_OPERATION_RNG_CREATE ||
                  target->runtimeBridgeOperation == XL6_IR_RUNTIME_BRIDGE_OPERATION_RNG_CREATE_DEFAULT) &&
                 xl6IrLocalRandomBridgeTargetMatches(module, target);
-        if (kind == XL6_IR_TYPE_LOCAL_FS_ROOT)
-            return field && xl6IrCallTargetNativeClassResultField(module, target) == field &&
-                target->runtimeBridge == (firstDirect ? XL6_IR_RUNTIME_BRIDGE_FS_ROOT_OPEN_ROOT :
-                    XL6_IR_RUNTIME_BRIDGE_FS_ROOT_CREATE) &&
-                target->errorPhysicalAbi == XL6_IR_CALL_ERROR_PHYSICAL_XRT_THREAD_ERROR &&
-                (!firstDirect || xl6IrCallTargetNativeClassPhysicalField(module, target, 0) == field) &&
-                xl6IrRuntimeVfsBridgeTargetMatches(module, target);
+        if (xl6IrLocalFsOwnerKind(kind)) {
+            const XL6_IrRuntimeBridgeKind bridge = target->runtimeBridge;
+            const bool matches = kind == XL6_IR_TYPE_LOCAL_FS_ROOT ?
+                bridge == (firstDirect ? XL6_IR_RUNTIME_BRIDGE_FS_ROOT_OPEN_ROOT : XL6_IR_RUNTIME_BRIDGE_FS_ROOT_CREATE) :
+                firstDirect ? bridge == XL6_IR_RUNTIME_BRIDGE_FS_ROOT_OPEN_FILE :
+                bridge == XL6_IR_RUNTIME_BRIDGE_FS_FILE_OPEN || bridge == XL6_IR_RUNTIME_BRIDGE_FS_FILE_TEMP;
+            if (!matches || !field || xl6IrCallTargetNativeClassResultField(module, target) != field ||
+                target->errorPhysicalAbi != XL6_IR_CALL_ERROR_PHYSICAL_XRT_THREAD_ERROR ||
+                !xl6IrRuntimeVfsBridgeTargetMatches(module, target)) return false;
+            if (!firstDirect) return true;
+            const XL6_IrTypeId rootType = target->parameterTypes[0];
+            return xl6IrLocalStreamClass(module, rootType) == XL6_IR_TYPE_LOCAL_FS_ROOT &&
+                xl6IrCallTargetNativeClassPhysicalField(module, target, 0) ==
+                    xl6IrResidentNativeResourceField(module, rootType, xl6IrLocalFsOwnerDestroy(XL6_IR_TYPE_LOCAL_FS_ROOT));
+        }
         if (kind == XL6_IR_TYPE_LOCAL_PATH_PARTS || kind == XL6_IR_TYPE_LOCAL_PATH_ITERATOR)
             return field && xl6IrCallTargetNativeClassResultField(module, target) == field &&
                 target->runtimeBridge == (kind == XL6_IR_TYPE_LOCAL_PATH_PARTS
@@ -295,10 +305,11 @@ static const XL6_IrCallTarget* xl6IrLocalStreamFactory(
     const XL6_IrCallTarget* target = result->target;
     const XL6_IrTypeKind kind = result->ownerKind;
     if (target->kind == XL6_IR_CALL_TARGET_NATIVE_FACTORY) {
-        const bool childRoot = kind == XL6_IR_TYPE_LOCAL_FS_ROOT &&
-            target->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_FS_ROOT_OPEN_ROOT;
-        if (!xl6IrLocalOwnerNativeFactory(module, target, kind, childRoot) ||
-            (childRoot && !xl6IrLocalBindOwnerArgument(module, result, 0, kind))) return NULL;
+        const bool anchored = xl6IrLocalFsOwnerKind(kind) &&
+            (target->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_FS_ROOT_OPEN_ROOT ||
+             target->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_FS_ROOT_OPEN_FILE);
+        if (!xl6IrLocalOwnerNativeFactory(module, target, kind, anchored) ||
+            (anchored && !xl6IrLocalBindOwnerArgument(module, result, 0, XL6_IR_TYPE_LOCAL_FS_ROOT))) return NULL;
         return target;
     }
 
@@ -324,7 +335,7 @@ static const XL6_IrCallTarget* xl6IrLocalStreamFactory(
         ret->sourceKind != XL6_AST_RETURN || ret->childCount != 1 ||
         (!lines && !bufferReader && !xl6IrLocalOwnerNativeFactory(module, native, kind, 0)) || site->receiver ||
         ((lines || kind == XL6_IR_TYPE_LOCAL_PATH_PARTS || kind == XL6_IR_TYPE_LOCAL_PATH_ITERATOR ||
-          kind == XL6_IR_TYPE_LOCAL_FS_ROOT) &&
+          xl6IrLocalFsOwnerKind(kind)) &&
          (site->callKind != XL6_SEM_CALL_CONSTRUCTOR ||
           site->dispatchKind != XL6_IR_CALL_DISPATCH_DIRECT || !target->parameterTypes)) ||
         native->returnType != target->returnType || site->argumentCount != native->parameterCount ||
@@ -643,11 +654,11 @@ static const XL6_IrCallTarget* xl6IrLocalNetAddressListMethod(const XL6_IrModule
 
 /* Check the same anchored operation and handle borrow on both the direct
  * method and its single-return standard wrapper. */
-static const XL6_IrCallTarget* xl6IrLocalFsRootMethod(
+static const XL6_IrCallTarget* xl6IrLocalFsOwnerMethod(
     const XL6_IrModule* module, XL6_IrLocalStreamCall* result)
 {
     const XL6_IrCallTarget* target = result->target;
-    const XL6_IrTypeId rootType = target->parameterTypes[0];
+    const XL6_IrTypeId ownerType = target->parameterTypes[0];
     if (!target->parameterAbis || target->parameterAbis[0] != XL6_IR_PARAMETER_ABI_BORROW ||
         !xl6IrLocalReadSpanSyncContext(module, result->site->origin)) return NULL;
     const XL6_IrCallTarget* native = target;
@@ -670,14 +681,15 @@ static const XL6_IrCallTarget* xl6IrLocalFsRootMethod(
         XL6_IrNodeId receiver = site->receiver;
         if (first) {
             const XL6_IrCallArgument* arg = xl6IrCallSiteEvaluationArgument(module, site, 0);
-            if (native->runtimeBridge != XL6_IR_RUNTIME_BRIDGE_FS_ROOT_OPEN_ROOT ||
+            if ((native->runtimeBridge != XL6_IR_RUNTIME_BRIDGE_FS_ROOT_OPEN_ROOT &&
+                 native->runtimeBridge != XL6_IR_RUNTIME_BRIDGE_FS_ROOT_OPEN_FILE) ||
                 site->callKind != XL6_SEM_CALL_CONSTRUCTOR || !arg ||
                 arg->source != XL6_IR_CALL_ARGUMENT_EXPLICIT || arg->parameter != 0) return NULL;
             receiver = arg->expression;
         }
         const XL6_IrNode* self = xl6IrNodeGet(module, receiver);
         if (!self || self->kind != XL6_IR_NODE_NAME || !self->text || strcmp(self->text, "self") ||
-            self->storageType != rootType || native->parameterTypes[0] != rootType) return NULL;
+            self->storageType != ownerType || native->parameterTypes[0] != ownerType) return NULL;
         for (size_t p = 0; p < params->childCount; ++p) {
             const XL6_IrCallArgument* arg = xl6IrCallSiteEvaluationArgument(module, site, p + first);
             const XL6_IrNode* parameter = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, params, p));
@@ -689,19 +701,27 @@ static const XL6_IrCallTarget* xl6IrLocalFsRootMethod(
                 target->parameterAbis[p + 1] != native->parameterAbis[p + 1]) return NULL;
         }
     }
-    if (native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_FS_ROOT_OPEN_ROOT) {
-        if (native->returnType != rootType ||
-            !xl6IrLocalOwnerNativeFactory(module, native, XL6_IR_TYPE_LOCAL_FS_ROOT, 1)) return NULL;
-        result->resultOwnerKind = XL6_IR_TYPE_LOCAL_FS_ROOT;
+    const XL6_IrRuntimeBridgeKind bridge = native->runtimeBridge;
+    if (result->ownerKind == XL6_IR_TYPE_LOCAL_FS_ROOT &&
+        (bridge == XL6_IR_RUNTIME_BRIDGE_FS_ROOT_OPEN_ROOT || bridge == XL6_IR_RUNTIME_BRIDGE_FS_ROOT_OPEN_FILE)) {
+        const XL6_IrTypeKind output = xl6IrLocalStreamClass(module, native->returnType);
+        if (!xl6IrLocalFsOwnerKind(output) ||
+            !xl6IrLocalOwnerNativeFactory(module, native, output, 1)) return NULL;
+        result->resultOwnerKind = output;
         return native;
     }
-    if (native->kind != XL6_IR_CALL_TARGET_EXTERN_C ||
-        native->runtimeBridge < XL6_IR_RUNTIME_BRIDGE_FS_ROOT_CLOSE ||
-        native->runtimeBridge > XL6_IR_RUNTIME_BRIDGE_FS_ROOT_MODE ||
+    const bool scalar = result->ownerKind == XL6_IR_TYPE_LOCAL_FS_ROOT ?
+        bridge >= XL6_IR_RUNTIME_BRIDGE_FS_ROOT_CLOSE && bridge <= XL6_IR_RUNTIME_BRIDGE_FS_ROOT_MODE :
+        ((bridge >= XL6_IR_RUNTIME_BRIDGE_FS_FILE_CLOSE && bridge <= XL6_IR_RUNTIME_BRIDGE_FS_FILE_NATIVE &&
+          bridge != XL6_IR_RUNTIME_BRIDGE_FS_FILE_READ && bridge != XL6_IR_RUNTIME_BRIDGE_FS_FILE_WRITE) ||
+         bridge == XL6_IR_RUNTIME_BRIDGE_FS_FILE_READ_TEXT || bridge == XL6_IR_RUNTIME_BRIDGE_FS_FILE_CAPABILITIES ||
+         bridge == XL6_IR_RUNTIME_BRIDGE_FS_FILE_TEMP_PATH || bridge == XL6_IR_RUNTIME_BRIDGE_FS_FILE_TEMP_KEEP);
+    if (!scalar || native->kind != XL6_IR_CALL_TARGET_EXTERN_C ||
         native->errorPhysicalAbi != XL6_IR_CALL_ERROR_PHYSICAL_XRT_THREAD_ERROR ||
         !xl6IrRuntimeVfsBridgeTargetMatches(module, native)) return NULL;
-    const XL6_IrClassField* root = xl6IrResidentNativeResourceField(module, rootType, "xl6_xrt_fs_root_destroy");
-    return root && xl6IrCallTargetNativeClassPhysicalField(module, native, 0) == root ? native : NULL;
+    const XL6_IrClassField* owner = xl6IrResidentNativeResourceField(module, ownerType,
+        xl6IrLocalFsOwnerDestroy(result->ownerKind));
+    return owner && xl6IrCallTargetNativeClassPhysicalField(module, native, 0) == owner ? native : NULL;
 }
 
 static const XL6_IrCallTarget* xl6IrLocalStreamMethod(
@@ -713,7 +733,7 @@ static const XL6_IrCallTarget* xl6IrLocalStreamMethod(
     if (kind == XL6_IR_TYPE_LOCAL_PATH_PARTS) return xl6IrLocalPathPartsMethod(module, result);
     if (kind == XL6_IR_TYPE_LOCAL_PATH_ITERATOR) return xl6IrLocalPathIteratorMethod(module, target) ? target : NULL;
     if (kind == XL6_IR_TYPE_LOCAL_NET_ADDRESS_LIST) return xl6IrLocalNetAddressListMethod(module, target);
-    if (kind == XL6_IR_TYPE_LOCAL_FS_ROOT) return xl6IrLocalFsRootMethod(module, result);
+    if (xl6IrLocalFsOwnerKind(kind)) return xl6IrLocalFsOwnerMethod(module, result);
     if (xl6IrLocalOwnerIsLeaf(kind)) return xl6IrLocalLeafMethod(module, target, kind);
     if (target->kind == XL6_IR_CALL_TARGET_EXTERN_C)
         return xl6IrLocalStreamBridge(kind, target->runtimeBridge) ? target : NULL;
@@ -1779,7 +1799,7 @@ static bool xl6IrLocalOwnerModuleKind(XL6_IrTypeKind kind)
         kind == XL6_IR_TYPE_LOCAL_BUFFER || kind == XL6_IR_TYPE_LOCAL_RANDOM ||
         kind == XL6_IR_TYPE_LOCAL_PATH_PARTS || kind == XL6_IR_TYPE_LOCAL_PATH_ITERATOR ||
         kind == XL6_IR_TYPE_LOCAL_NET_ADDRESS_LIST || xl6IrLocalNetInterfaceKind(kind) || xl6IrLocalOwnerIsPod(kind) ||
-        kind == XL6_IR_TYPE_LOCAL_SIPHASHER || kind == XL6_IR_TYPE_LOCAL_FS_ROOT || xl6IrLocalOwnerIsStream(kind);
+        kind == XL6_IR_TYPE_LOCAL_SIPHASHER || xl6IrLocalFsOwnerKind(kind) || xl6IrLocalOwnerIsStream(kind);
 }
 
 static const XL6_IrNode* xl6IrLocalPrivateGlobalDeclaration(
@@ -3214,6 +3234,7 @@ static const char* xl6IrLocalOwnerTypeName(XL6_IrTypeKind kind)
     case XL6_IR_TYPE_LOCAL_NET_INTERFACE: return "local-net-interface";
     case XL6_IR_TYPE_LOCAL_NET_INTERFACE_ADDRESS: return "local-net-interface-address";
     case XL6_IR_TYPE_LOCAL_FS_ROOT: return "local-fs-root";
+    case XL6_IR_TYPE_LOCAL_FS_FILE: return "local-fs-file";
     case XL6_IR_TYPE_LOCAL_UTF8_VALIDATOR: return "local-utf8-validator";
     default: return NULL;
     }
@@ -3239,7 +3260,7 @@ XL6_IrTypeId xl6IrTypeInternLocalStream(XL6_IrModule* module, XL6_IrTypeKind kin
         kind == XL6_IR_TYPE_LOCAL_PATH_ITERATOR ? XL6_IR_C_ABI_LOCAL_PATH_ITERATOR_PTR :
         kind == XL6_IR_TYPE_LOCAL_NET_ADDRESS_LIST ? XL6_IR_C_ABI_LOCAL_NET_ADDRESS_LIST_PTR :
         xl6IrLocalNetInterfaceKind(kind) ? XL6_IR_C_ABI_LOCAL_NET_INTERFACE_PTR :
-        kind == XL6_IR_TYPE_LOCAL_FS_ROOT ? XL6_IR_C_ABI_LOCAL_FS_ROOT_PTR :
+        xl6IrLocalFsOwnerKind(kind) ? XL6_IR_C_ABI_LOCAL_FS_OWNER_PTR :
         kind == XL6_IR_TYPE_LOCAL_NET_ADDRESS ? XL6_IR_C_ABI_LOCAL_NET_ADDRESS :
         kind == XL6_IR_TYPE_LOCAL_XID ? XL6_IR_C_ABI_LOCAL_XID :
         kind == XL6_IR_TYPE_LOCAL_XID_OPTIONAL ? XL6_IR_C_ABI_LOCAL_XID_OPTIONAL :
@@ -3275,7 +3296,7 @@ static XL6_IrTypeKind xl6IrLocalStreamType(const XL6_IrTypePool* pool, XL6_IrTyp
         (type->kind == XL6_IR_TYPE_LOCAL_PATH_ITERATOR && type->cAbi == XL6_IR_C_ABI_LOCAL_PATH_ITERATOR_PTR) ||
         (type->kind == XL6_IR_TYPE_LOCAL_NET_ADDRESS_LIST && type->cAbi == XL6_IR_C_ABI_LOCAL_NET_ADDRESS_LIST_PTR) ||
         (xl6IrLocalNetInterfaceKind(type->kind) && type->cAbi == XL6_IR_C_ABI_LOCAL_NET_INTERFACE_PTR) ||
-        (type->kind == XL6_IR_TYPE_LOCAL_FS_ROOT && type->cAbi == XL6_IR_C_ABI_LOCAL_FS_ROOT_PTR) ||
+        (xl6IrLocalFsOwnerKind(type->kind) && type->cAbi == XL6_IR_C_ABI_LOCAL_FS_OWNER_PTR) ||
         (type->kind == XL6_IR_TYPE_LOCAL_NET_ADDRESS && type->cAbi == XL6_IR_C_ABI_LOCAL_NET_ADDRESS) ||
         (type->kind == XL6_IR_TYPE_LOCAL_XID && type->cAbi == XL6_IR_C_ABI_LOCAL_XID) ||
         (type->kind == XL6_IR_TYPE_LOCAL_XID_OPTIONAL && type->cAbi == XL6_IR_C_ABI_LOCAL_XID_OPTIONAL) ||
