@@ -1,0 +1,14 @@
+// Run with xl run encode_extended_filename.xl. Use the generated value as a filename* parameter.
+import xhttp
+
+bytes name = b"caf\xC3\xA9.txt"
+auto encoded = xhttp.HttpExtendedValue.build(b"", b"en", name)
+println(encoding.decodeUtf8(encoded))
+
+// The parsed charset and language describe the decoded bytes for the application.
+auto charset, language, payload = xhttp.HttpExtendedValue.parse(encoded)
+c_size size = xhttp.HttpExtendedValue.readInto(charset, language, payload)
+auto decoded = Buffer(int(size))
+assert decoded.resize(int(size))
+assert xhttp.HttpExtendedValue.readInto(charset, language, payload, decoded) == size
+assert decoded.toBytes() == name and charset == b"UTF-8" and language == b"en"

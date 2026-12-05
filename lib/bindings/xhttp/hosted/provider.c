@@ -104,6 +104,14 @@ int xl6XhttpNativeBindV1(const XhttpNativeContract* contract, XhttpNativeResolve
         contract->contentRangeLastOffset != expected.contentRangeLastOffset ||
         contract->contentRangeLengthOffset != expected.contentRangeLengthOffset ||
         contract->rangeFormSize != expected.rangeFormSize || contract->rangeResultSize != expected.rangeResultSize ||
+        contract->authSize != expected.authSize || contract->authSchemeOffset != expected.authSchemeOffset ||
+        contract->authDataOffset != expected.authDataOffset || contract->authKindOffset != expected.authKindOffset ||
+        contract->authCursorSize != expected.authCursorSize || contract->authCursorFieldOffset != expected.authCursorFieldOffset ||
+        contract->authCursorValueOffset != expected.authCursorValueOffset || contract->authKindSize != expected.authKindSize ||
+        contract->extValueSize != expected.extValueSize || contract->extValueCharsetOffset != expected.extValueCharsetOffset ||
+        contract->extValueLanguageOffset != expected.extValueLanguageOffset ||
+        contract->extValueEncodedOffset != expected.extValueEncodedOffset ||
+        contract->digestAlgorithmSize != expected.digestAlgorithmSize || contract->digestQopSize != expected.digestQopSize ||
         !contract->xrtSha256 || !contract->xhttpSha256 ||
         strcmp(contract->xrtSha256, expected.xrtSha256) || strcmp(contract->xhttpSha256, expected.xhttpSha256))
         return XHTTP_HOST_CONTRACT;

@@ -108,6 +108,10 @@ def check(xl, out, timeout):
         "range-rollback": (test / "range_failures.xl", [], "xhttp range allocation and short-write rollback passed"),
         "single-range-example": (examples / "apply_byte_range.xl", [], "206 Content-Range bytes 3-9/10"),
         "multipart-range-example": (examples / "build_multipart_ranges.xl", [], "multipart parts 2"),
+        "auth-fields": (test / "auth_fields_contract.xl", [], "xhttp authentication fields and extended values passed"),
+        "auth-fields-rollback": (test / "auth_fields_failures.xl", [], "xhttp auth and extended value allocation and short-write rollback passed"),
+        "authentication-challenges": (examples / "read_authentication_challenges.xl", [], "Digest images, archive\nBasic images"),
+        "extended-filename": (examples / "encode_extended_filename.xl", [], "UTF-8'en'caf%C3%A9.txt"),
         "host-contract": (test / "native_binding_contract.xl", [test / "native_binding_peer.c"],
                           "xhttp ABI refusal and intact resident allocator passed"),
     }

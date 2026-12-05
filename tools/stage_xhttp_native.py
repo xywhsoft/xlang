@@ -75,9 +75,16 @@ def build(package, sdk, out):
                     "xrtHttpContentRangeWrite", "xrtHttpContentRangeBuild", "xrtHttpRangeMultipartLength",
                     "xrtHttpRangeMultipartHeadWrite", "xrtHttpRangeMultipartEndWrite", "xrtHttpRangeMultipartCloseWrite",
                     "xrtHttpBridgeByteRangeNextValue", "xrtHttpBridgeContentRangeParseValue",
-                    "xrtHttpBridgeRangeMultipartLength", "xrtHttpBridgeRangeParseValue"}
-    if len(exports) != 355 or not required_api.issubset(exports):
-        raise ValueError("xhttp API surface differs from the selected 355 upstream exports")
+                    "xrtHttpBridgeRangeMultipartLength", "xrtHttpBridgeRangeParseValue",
+                    "xrtHttpAuthToken68Valid", "xrtHttpAuthParamNext", "xrtHttpChallengeNext", "xrtHttpAuthCursorInit",
+                    "xrtHttpFieldChallengeNext", "xrtHttpAuthParse", "xrtHttpAuthWrite", "xrtHttpAuthBuild",
+                    "xrtHttpDigestAlgorithmParse", "xrtHttpDigestAlgorithmName", "xrtHttpDigestSize",
+                    "xrtHttpDigestAlgorithmSession", "xrtHttpDigestAlgorithmSupported", "xrtHttpDigestQopParse",
+                    "xrtHttpDigestQopName", "xrtHttpBridgeDigestHexValue", "xrtHttpBridgeDigestHexViewValid",
+                    "xrtHttpBridgeDigestNonceCountWrite", "xrtHttpExtValueParse", "xrtHttpExtValueRead",
+                    "xrtHttpExtValueWrite", "xrtHttpExtValueBuild"}
+    if len(exports) != 377 or not required_api.issubset(exports):
+        raise ValueError("xhttp API surface differs from the selected 377 upstream exports")
     imports = xrt_imports(direct, out, env)
     allowed = set(re.findall(r"^XL6_HOST_XRT_SYMBOL\((\w+)\)$",
                              (ROOT / "src/runtime/xl6_host_xrt_symbols.h").read_text(encoding="utf-8"), re.M))

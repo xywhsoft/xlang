@@ -1,0 +1,130 @@
+import xhttp
+
+extern "XhttpHeadersBenchResult" struct Measurement @header("auth_fields_reference.h")
+    c_double Seconds
+    uint64 Allocations
+    uint64 Reallocations
+    uint64 Checksum
+end
+
+extern "xmemdebugsnapshot" struct Heap @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heap() as Heap
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+extern "xhttpBenchAuthParse" @header("auth_fields_reference.h") @no_raise @c_bytes_view(0) @c_output(2,1) func cAuthParse(bytes wire, uint64 iterations) as Measurement
+extern "xhttpBenchAuthWrite" @header("auth_fields_reference.h") @no_raise @c_bytes_view(0) @c_bytes_view(1) @c_span(2,"void*","size_t") @c_output(5,1) func cAuthWrite(bytes scheme, bytes data, Buffer output, uint64 iterations) as Measurement
+extern "xhttpBenchExtParse" @header("auth_fields_reference.h") @no_raise @c_bytes_view(0) @c_output(2,1) func cExtParse(bytes wire, uint64 iterations) as Measurement
+extern "xhttpBenchExtRead" @header("auth_fields_reference.h") @no_raise @c_bytes_view(0) @c_bytes_view(1) @c_bytes_view(2) @c_span(3,"void*","size_t") @c_output(6,1) func cExtRead(bytes charset, bytes language, bytes data, Buffer output, uint64 iterations) as Measurement
+extern "xhttpBenchExtBuild" @header("auth_fields_reference.h") @no_raise @c_bytes_view(0) @c_bytes_view(1) @c_output(3,1) func cExtBuild(bytes language, bytes decoded, uint64 iterations) as Measurement
+extern "xhttpBenchDigestAlgorithm" @header("auth_fields_reference.h") @no_raise @c_bytes_view(0) @c_output(2,1) func cDigestAlgorithm(bytes wire, uint64 iterations) as Measurement
+
+func record(string phase, Measurement reference, c_double elapsed, Heap before, uint64 checksum)
+    auto after = heap()
+    assert before.Enabled and after.Enabled and reference.Checksum == checksum
+    println(phase, "C", reference.Seconds, reference.Allocations, reference.Reallocations, reference.Checksum)
+    println(phase, "xlang", elapsed, after.AllocCount - before.AllocCount, after.ReallocCount - before.ReallocCount, checksum)
+end
+
+func compareAuth(bytes wire, bytes scheme, bytes data, Buffer output, int iterations)
+    auto reference = cAuthParse(wire, uint64(iterations))
+    auto before = heap()
+    c_double start = now()
+    uint64 checksum = 0
+    for i in range(iterations)
+        auto kind, name, optional = xhttp.HttpAuth.parse(wire)
+        bytes value = optional ?? b""
+        checksum += uint64(kind) + uint64(name.length + value.length) + uint64(name[0]) + uint64(value[0])
+    end
+    record("auth-parse-owned", reference, now() - start, before, checksum)
+
+    reference = cAuthWrite(scheme, data, output, uint64(iterations))
+    before = heap()
+    start = now()
+    checksum = 0
+    for i in range(iterations)
+        checksum += uint64(xhttp.HttpAuth.writeInto(scheme, data, output))
+    end
+    record("auth-write", reference, now() - start, before, checksum)
+end
+
+func compareExtended(bytes wire, bytes decoded, Buffer output, int iterations)
+    auto reference = cExtParse(wire, uint64(iterations))
+    auto before = heap()
+    c_double start = now()
+    uint64 checksum = 0
+    for i in range(iterations)
+        auto charset, language, value = xhttp.HttpExtendedValue.parse(wire)
+        checksum += uint64(charset.length + language.length + value.length)
+        checksum += uint64(charset[0]) + uint64(language[0]) + uint64(value[0])
+    end
+    record("ext-parse-owned", reference, now() - start, before, checksum)
+
+    auto charset, language, data = xhttp.HttpExtendedValue.parse(wire)
+    reference = cExtRead(charset, language, data, output, uint64(iterations))
+    before = heap()
+    start = now()
+    checksum = 0
+    for i in range(iterations)
+        checksum += uint64(xhttp.HttpExtendedValue.readInto(charset, language, data, output))
+    end
+    record("ext-read", reference, now() - start, before, checksum)
+
+    bytes defaultCharset = b""
+    reference = cExtBuild(language, decoded, uint64(iterations))
+    before = heap()
+    start = now()
+    checksum = 0
+    for i in range(iterations)
+        auto value = xhttp.HttpExtendedValue.build(defaultCharset, language, decoded)
+        checksum += uint64(value.length) + uint64(value[0])
+    end
+    record("ext-build", reference, now() - start, before, checksum)
+end
+
+func compareDigest(bytes wire, int iterations)
+    auto reference = cDigestAlgorithm(wire, uint64(iterations))
+    auto before = heap()
+    c_double start = now()
+    uint64 checksum = 0
+    for i in range(iterations)
+        checksum += uint64(xhttp.DigestFields.algorithmParse(wire))
+    end
+    record("digest-algorithm", reference, now() - start, before, checksum)
+end
+
+func main(...) as int
+    bytes scheme = b"Digest"
+    bytes data = b"realm=\"assets\", algorithm=SHA-256"
+    bytes auth = scheme + b" " + data
+    bytes filename = b"caf\xC3\xA9.txt"
+    bytes ext = b"UTF-8'en'caf%C3%A9.txt"
+    auto output = Buffer(96)
+    assert output.resize(96)
+    for sample in range(5)
+        compareAuth(auth, scheme, data, output, 20000)
+        compareExtended(ext, filename, output, 20000)
+        compareDigest(b"sha-512-256-sess", 20000)
+    end
+    return 0
+end

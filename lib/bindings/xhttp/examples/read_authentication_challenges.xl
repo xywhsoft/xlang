@@ -1,0 +1,18 @@
+// Run with xl run read_authentication_challenges.xl. It only reads local header values.
+import xhttp
+
+auto headers = xhttp.HttpHeaders.parse(b"WWW-Authenticate: Digest realm=\"images, archive\", algorithm=SHA-256\r\nWWW-Authenticate: Basic realm=\"images\"\r\n\r\n")
+try
+    auto cursor = xhttp.HttpAuth.cursor()
+    while true
+        auto step, next, kind, scheme, data = xhttp.HttpAuth.fieldChallengeNext(headers, b"WWW-Authenticate", cursor)
+        if step == xhttp.XHTTP_NEXT_END then break end
+        assert step == xhttp.XHTTP_NEXT_ITEM and kind == xhttp.XHTTP_AUTH_PARAMS
+        cursor = next
+        auto parameter, offset, flags, name, realm = xhttp.HttpAuth.paramNext(data ?? b"")
+        assert parameter == xhttp.XHTTP_NEXT_ITEM and (name ?? b"") == b"realm"
+        println(encoding.decodeUtf8(scheme ?? b""), encoding.decodeUtf8(realm ?? b""))
+    end
+finally
+    headers.close()
+end

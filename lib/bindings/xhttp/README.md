@@ -278,9 +278,26 @@ xl run lib/bindings/xhttp/examples/build_multipart_ranges.xl
 
 相同原生库的手写 C 对照覆盖独立拥有的解析结果、`Range` 构建、复用记录缓冲区的范围集合解析、multipart 长度测量和 part 头部写入。构建和测量经当前编译器投影定长记录数组，每次调用复制全部记录并分配一次临时存储。集合解析及 part 头部写入直接使用原缓冲区。两平台的耗时和分配计数收录在候选回执中。 [基准源码](bench/range_workload.xl) · [手写 C 对照](bench/range_reference.c)
 
+## HTTP 认证字段与扩展参数
+
+`HttpAuth.parse()` 严格读取一份凭据，返回 scheme、参数种类和可选数据，保留无数据、token68 及参数列表的区别。`challengeNext()` 在单个字段值内迭代，`fieldChallengeNext()` 沿 `HttpHeaders` 中同名字段的线路顺序迭代。`paramNext()` 给出参数名、值和引号标志，保留引号内部的逗号。对应返回字节可在源头字段关闭后继续使用。`writeInto()` 可先查询长度再写入调用方 Buffer，`build()` 接管上游分配的结果。
+
+`DigestFields` 读取标准算法和 qop 名称、摘要字节数，并向 Buffer 写入八位小写十六进制 nonce count。`algorithmSupported()` 查询原生构建启用的计算后端。当前候选包含 Digest 字段元数据，计算后端随后续相关模块接入。
+
+`HttpExtendedValue` 读取 RFC 8187 中的字符集、语言和编码切片。`readInto()` 把百分号转义转换为字节，应用可根据返回的字符集解释这些字节。`writeInto()` 和 `build()` 以空字符集选择 UTF-8。认证字段写入、扩展参数读写及 nonce count 写入都验证了缓冲区不足时保持原内容。
+
+从仓库根目录用已安装 `xhttp` 的 `xl` 运行两个示例。
+
+```powershell
+xl run lib/bindings/xhttp/examples/read_authentication_challenges.xl
+xl run lib/bindings/xhttp/examples/encode_extended_filename.xl
+```
+
+第一个示例按线路顺序打印 `Digest images, archive` 和 `Basic images`。第二个示例输出 `UTF-8'en'caf%C3%A9.txt` 并验证解码结果。 [认证字段候选回执](../../../dev/release-materials/provenance/xrt-xhttp-auth-fields-candidate-20261205.json)
+
 ## 本机候选与成本
 
-`tools/stage_xhttp_native.py` 使用匹配 SDK 生成静态归档与动态库。Windows 和 Linux 的候选均公开 355 个所选原生函数。动态库另外公开一个绑定入口，经匹配的 ABI 见证使用宿主 XRT 的分配器、错误槽、并发、HTTP 和压缩原语。静态归档直接使用宿主符号。动态调用经过宿主 XRT 函数指针分发，SDK 内联辅助函数中的五个可执行宿主调用使用本地转发函数。
+`tools/stage_xhttp_native.py` 使用匹配 SDK 生成静态归档与动态库。Windows 和 Linux 的候选均公开 377 个所选原生函数。动态库另外公开一个绑定入口，经匹配的 ABI 见证使用宿主 XRT 的分配器、错误槽、并发、HTTP 和压缩原语。静态归档直接使用宿主符号。动态调用经过宿主 XRT 函数指针分发，SDK 内联辅助函数中的五个可执行宿主调用使用本地转发函数。
 
 Windows 静态归档通过包内的格式化入口使用最终编译器的 C99 `vsnprintf`。独立 AOT 已验证默认端口和大于 32 位的 `Content-Length`。
 

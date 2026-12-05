@@ -1,0 +1,100 @@
+import xhttp
+
+func checkChallenges()
+    bytes list = b", Digest realm=\"apps\", nonce=\"n,1\", algorithm=SHA-256, Basic abc==, Custom,"
+    auto digest, offset, digestKind, digestName, parameters = xhttp.HttpAuth.challengeNext(list)
+    assert digest == xhttp.XHTTP_NEXT_ITEM and digestKind == xhttp.XHTTP_AUTH_PARAMS and (digestName ?? b"") == b"Digest"
+    bytes params = parameters ?? b""
+    auto prm1, pos1, flags1, name1, value1 = xhttp.HttpAuth.paramNext(params)
+    auto prm2, pos2, flags2, name2, value2 = xhttp.HttpAuth.paramNext(params, pos1)
+    auto prm3, pos3, flags3, name3, value3 = xhttp.HttpAuth.paramNext(params, pos2)
+    assert prm1 == xhttp.XHTTP_NEXT_ITEM and (value1 ?? b"") == b"apps" and (name1 ?? b"") == b"realm"
+    assert prm2 == xhttp.XHTTP_NEXT_ITEM and (flags2 & xhttp.XHTTP_PARAM_QUOTED) != c_uint(0)
+    assert (name2 ?? b"") == b"nonce" and (value2 ?? b"") == b"n,1"
+    assert prm3 == xhttp.XHTTP_NEXT_ITEM and flags3 == xhttp.XHTTP_PARAM_HAS_VALUE
+    assert (name3 ?? b"") == b"algorithm" and (value3 ?? b"") == b"SHA-256"
+    auto done, endPos, endFlags, noName, noValue = xhttp.HttpAuth.paramNext(params, pos3)
+    assert done == xhttp.XHTTP_NEXT_END and noName == null and noValue == null
+
+    auto basic, afterBasic, basicKind, basicName, token = xhttp.HttpAuth.challengeNext(list, offset)
+    auto custom, afterCustom, customKind, customName, customData = xhttp.HttpAuth.challengeNext(list, afterBasic)
+    auto endStep, last, lastKind, lastScheme, lastData = xhttp.HttpAuth.challengeNext(list, afterCustom)
+    assert basic == xhttp.XHTTP_NEXT_ITEM and basicKind == xhttp.XHTTP_AUTH_TOKEN68 and (token ?? b"") == b"abc=="
+    assert (basicName ?? b"") == b"Basic" and custom == xhttp.XHTTP_NEXT_ITEM and (customName ?? b"") == b"Custom"
+    assert customKind == xhttp.XHTTP_AUTH_NONE and customData == null and endStep == xhttp.XHTTP_NEXT_END
+    assert lastScheme == null and lastData == null
+
+    auto fields = xhttp.HttpHeaders.parse(b"WWW-Authenticate: Digest realm=\"api\", Basic abc==\r\nX-Other: Ignored\r\nwww-authenticate: Bearer opaque\r\n\r\n")
+    try
+        bytes name = b"WWW-AUTHENTICATE"
+        auto s1, c1, t1, a1, d1 = xhttp.HttpAuth.fieldChallengeNext(fields, name, xhttp.HttpAuth.cursor())
+        auto s2, c2, t2, a2, d2 = xhttp.HttpAuth.fieldChallengeNext(fields, name, c1)
+        auto s3, c3, t3, a3, d3 = xhttp.HttpAuth.fieldChallengeNext(fields, name, c2)
+        auto s4, c4, t4, a4, d4 = xhttp.HttpAuth.fieldChallengeNext(fields, name, c3)
+        assert s1 == xhttp.XHTTP_NEXT_ITEM and s2 == xhttp.XHTTP_NEXT_ITEM and s3 == xhttp.XHTTP_NEXT_ITEM
+        assert s4 == xhttp.XHTTP_NEXT_END and c3.FieldIndex > c2.FieldIndex
+        assert (a1 ?? b"") == b"Digest" and (a2 ?? b"") == b"Basic" and (a3 ?? b"") == b"Bearer"
+        fields.close()
+        assert (d1 ?? b"") == b"realm=\"api\"" and (d3 ?? b"") == b"opaque"
+    finally
+        fields.close()
+    end
+end
+
+func checkCredentials()
+    assert xhttp.HttpAuth.token68Valid(b"Az+/==") and not xhttp.HttpAuth.token68Valid(b"a=b")
+    auto kind, scheme, data = xhttp.HttpAuth.parse(b"Example")
+    assert kind == xhttp.XHTTP_AUTH_NONE and scheme == b"Example" and data == null
+    bytes wire = b"Custom a=b, title=\"x,y\""
+    auto params, custom, argument = xhttp.HttpAuth.parse(wire)
+    assert params == xhttp.XHTTP_AUTH_PARAMS and custom == b"Custom"
+    bytes raw = argument ?? b""
+    c_size size = xhttp.HttpAuth.writeInto(custom, raw)
+    auto output = Buffer(int(size))
+    assert output.resize(int(size)) and xhttp.HttpAuth.writeInto(custom, raw, output) == size
+    assert wire == output.toBytes() and xhttp.HttpAuth.build(custom, raw) == wire
+end
+
+func checkDigestMetadata()
+    auto algorithm = xhttp.DigestFields.algorithmParse(b"sha-512-256-SESS")
+    assert algorithm == xhttp.XHTTP_DIGEST_ALGORITHM_SHA512_256_SESSION
+    assert (xhttp.DigestFields.algorithmName(algorithm) ?? b"") == b"SHA-512-256-sess"
+    assert xhttp.DigestFields.algorithmSession(algorithm) and xhttp.DigestFields.size(algorithm) == c_size(32)
+    assert xhttp.DigestFields.algorithmParse(b"unknown") == xhttp.XHTTP_DIGEST_ALGORITHM_UNKNOWN
+    assert xhttp.DigestFields.algorithmName(xhttp.XHTTP_DIGEST_ALGORITHM_UNKNOWN) == null
+    assert not xhttp.DigestFields.algorithmSupported(xhttp.XHTTP_DIGEST_ALGORITHM_UNKNOWN)
+    auto qop = xhttp.DigestFields.qopParse(b"AUTH-INT")
+    assert qop == xhttp.XHTTP_DIGEST_QOP_AUTH_INT and (xhttp.DigestFields.qopName(qop) ?? b"") == b"auth-int"
+    assert xhttp.DigestFields.qopParse(b"unknown") == xhttp.XHTTP_DIGEST_QOP_NONE and xhttp.DigestFields.qopName(0) == null
+    assert xhttp.DigestFields.hexValue(c_uchar(70)) == c_int(15) and xhttp.DigestFields.hexValue(c_uchar(71)) == c_int(-1)
+    assert xhttp.DigestFields.hexValid(b"abcDEF012") and not xhttp.DigestFields.hexValid(b"")
+    auto count = Buffer(8)
+    assert count.resize(8)
+    xhttp.DigestFields.nonceCountWriteInto(c_uint(43981), count)
+    assert count.toBytes() == b"0000abcd"
+end
+
+func checkExtendedValues()
+    auto charset, language, raw = xhttp.HttpExtendedValue.parse(b"ISO-8859-1''caf%E9")
+    assert charset == b"ISO-8859-1" and language == b"" and raw == b"caf%E9"
+    c_size length = xhttp.HttpExtendedValue.readInto(charset, language, raw)
+    auto output = Buffer(int(length))
+    assert output.resize(int(length)) and xhttp.HttpExtendedValue.readInto(charset, language, raw, output) == length
+    assert output.toBytes() == b"caf\xE9"
+    bytes utf8 = b"caf\xC3\xA9"
+    bytes wire = b"UTF-8'en'caf%C3%A9"
+    assert xhttp.HttpExtendedValue.build(b"", b"en", utf8) == wire
+    c_size size = xhttp.HttpExtendedValue.writeInto(b"", b"en", utf8)
+    auto encoded = Buffer(int(size))
+    assert encoded.resize(int(size)) and xhttp.HttpExtendedValue.writeInto(b"", b"en", utf8, encoded) == size
+    assert encoded.toBytes() == wire
+end
+
+func main(...) as int
+    checkChallenges()
+    checkCredentials()
+    checkDigestMetadata()
+    checkExtendedValues()
+    println("xhttp authentication fields and extended values passed")
+    return 0
+end

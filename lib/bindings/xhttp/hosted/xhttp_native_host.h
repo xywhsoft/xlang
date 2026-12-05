@@ -47,6 +47,10 @@ typedef struct XhttpNativeContract {
     uint32 contentRangeSize, contentRangeSatisfiedOffset, contentRangeHasLengthOffset;
     uint32 contentRangeFirstOffset, contentRangeLastOffset, contentRangeLengthOffset;
     uint32 rangeFormSize, rangeResultSize;
+    uint32 authSize, authSchemeOffset, authDataOffset, authKindOffset;
+    uint32 authCursorSize, authCursorFieldOffset, authCursorValueOffset;
+    uint32 extValueSize, extValueCharsetOffset, extValueLanguageOffset, extValueEncodedOffset;
+    uint32 authKindSize, digestAlgorithmSize, digestQopSize;
     const char* xrtSha256;
     const char* xhttpSha256;
 } XhttpNativeContract;
@@ -59,7 +63,7 @@ typedef struct XhttpNativeContract {
 #error "The xhttp native artifact requires a qualified target ABI"
 #endif
 
-#define XHTTP_NATIVE_CONTRACT_INIT {sizeof(XhttpNativeContract), 15u, XHTTP_HOST_TARGET, \
+#define XHTTP_NATIVE_CONTRACT_INIT {sizeof(XhttpNativeContract), 16u, XHTTP_HOST_TARGET, \
     sizeof(xstrview), offsetof(xstrview, Size), sizeof(xhttpfield), offsetof(xhttpfield, Value), \
     sizeof(xurl), offsetof(xurl, Path), sizeof(xquerypair), sizeof(xqueryparamsconfig), sizeof(xformfield), \
     sizeof(xhttpheadersconfig), offsetof(xhttpheadersconfig, MaxBytes), sizeof(xhttplanguagecursor), \
@@ -106,6 +110,10 @@ typedef struct XhttpNativeContract {
     sizeof(xhttpcontentrange), offsetof(xhttpcontentrange, Satisfied), offsetof(xhttpcontentrange, HasLength), \
     offsetof(xhttpcontentrange, First), offsetof(xhttpcontentrange, Last), offsetof(xhttpcontentrange, Length), \
     sizeof(xhttprangespecform), sizeof(xhttprangeresult), \
+    sizeof(xhttpauth), offsetof(xhttpauth, Scheme), offsetof(xhttpauth, Data), offsetof(xhttpauth, Kind), \
+    sizeof(xhttpauthcursor), offsetof(xhttpauthcursor, FieldIndex), offsetof(xhttpauthcursor, ValueOffset), \
+    sizeof(xhttpextvalue), offsetof(xhttpextvalue, Charset), offsetof(xhttpextvalue, Language), offsetof(xhttpextvalue, Encoded), \
+    sizeof(xhttpauthkind), sizeof(xhttpdigestalgorithm), sizeof(xhttpdigestqop), \
     XHTTP_HOST_XRT_SHA256, XHTTP_HOST_XHTTP_SHA256}
 
 enum {
