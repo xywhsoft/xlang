@@ -105,8 +105,13 @@ static void xl6IrCgenPutScalarValue(XL6_Output* out,const XL6_IrModule* module,X
     }
     const XL6_IrCgenBoundedRead* read=xl6IrCgenActiveValues->boundedRead;
     if (read && read->value==value) {
-        xl6OutputPrintf(out,read->stackArray ? "(stack_array_%u[(size_t)" : "((int64_t)v%u.Data[(size_t)",
-            (unsigned)read->buffer);
+        const char* format;
+        switch (read->mode) {
+        case XL6_CGEN_BOUNDED_STACK_ARRAY: format="(stack_array_%u[(size_t)"; break;
+        case XL6_CGEN_BOUNDED_MANAGED_BYTES: format="((int64_t)byte_view_%u.Data[(size_t)"; break;
+        default: format="((int64_t)v%u.Data[(size_t)"; break;
+        }
+        xl6OutputPrintf(out,format,(unsigned)read->buffer);
         xl6IrCgenPutScalarValue(out,module,read->subscript);
         xl6OutputPuts("])",out);
         return;

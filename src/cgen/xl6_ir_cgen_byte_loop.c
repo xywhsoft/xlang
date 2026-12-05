@@ -325,11 +325,12 @@ static XL6_SymbolId xl6IrCgenBorrowByteLoopSnapshot(const XL6_IrModule* module,c
     return owner->symbol;
 }
 
-static void xl6IrCgenPlanManagedByteLoops(const XL6_IrModule* module,const XL6_IrFunction* function,
+static bool xl6IrCgenPlanManagedByteLoops(const XL6_IrModule* module,const XL6_IrFunction* function,
     const XL6_IrLocalForeignPlan* localOwner)
 {
     XL6_IrCgenValueIndex* table=xl6IrCgenActiveValues;
-    if (!table || table->module!=module) return;
+    if (!table || table->module!=module) return false;
+    bool planned=false;
     for (size_t i=function->firstInstruction;i<function->firstInstruction+function->instructionCount;++i) {
         const XL6_IrInstruction* access=&module->instructions[i];
         if (access->kind!=XL6_IR_INSTR_RUNTIME_CALL || access->runtimeOp!=XL6_IR_RUNTIME_BYTES_AT) continue;
@@ -341,7 +342,7 @@ static void xl6IrCgenPlanManagedByteLoops(const XL6_IrModule* module,const XL6_I
             xl6IrLocalForeignInstruction(localOwner,(size_t)(length-1-module->instructions))) continue;
         if (!table->managedByteLoopViews) {
             table->managedByteLoopViews=calloc(table->count,sizeof(*table->managedByteLoopViews));
-            if (!table->managedByteLoopViews) return;
+            if (!table->managedByteLoopViews) return false;
         }
         /* This LOAD reads the hidden snapshot, which retains the byte shell
          * until loop exit. The cached view borrows that same immutable payload. */
@@ -352,7 +353,9 @@ static void xl6IrCgenPlanManagedByteLoops(const XL6_IrModule* module,const XL6_I
         XL6_SymbolId owner=xl6IrCgenBorrowByteLoopSnapshot(module,function,access,setup,localOwner,table);
         if (owner && xl6IrCgenByteLoopCanReuseView(module,function,setup,owner))
             table->sites[length->result].reuseByteLoopView=true;
+        planned=true;
     }
+    return planned;
 }
 
 static XL6_IrValueId xl6IrCgenManagedByteLoopView(const XL6_IrModule* module,XL6_IrValueId value)

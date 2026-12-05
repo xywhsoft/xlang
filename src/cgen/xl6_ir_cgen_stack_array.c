@@ -34,7 +34,7 @@ static void xl6IrCgenMarkStackArrayValue(XL6_IrCgenValueIndex* table,
 /* The iterator element can disappear when it has one local scalar use.
  * Confirm that its address never escapes and that neither the load nor
  * the resulting expression crosses a write or call. */
-static XL6_IrValueId xl6IrCgenForwardStackElement(const XL6_IrModule* module,
+static XL6_IrValueId xl6IrCgenForwardLoopElement(const XL6_IrModule* module,
     const XL6_IrFunction* function,const XL6_IrBlock* continuation,XL6_IrValueId value)
 {
     const XL6_IrInstruction* binding=&module->instructions[continuation->firstInstruction];
@@ -55,7 +55,10 @@ static XL6_IrValueId xl6IrCgenForwardStackElement(const XL6_IrModule* module,
     if (!load) return 0;
     for (const XL6_IrInstruction* ins=binding+1;ins<load;++ins)
         if (!xl6IrCgenPureScalar(module,function,ins)) return 0;
-    xl6IrCgenActiveValues->arraySlots[slot-module->storages].elidedScalar=true;
+    XL6_IrCgenValueIndex* table=xl6IrCgenActiveValues;
+    if (!table->arraySlots) table->arraySlots=calloc(module->storageCount,sizeof(*table->arraySlots));
+    if (!table->arraySlots) return 0;
+    table->arraySlots[slot-module->storages].elidedScalar=true;
     return load->result;
 }
 

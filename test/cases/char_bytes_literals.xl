@@ -128,6 +128,16 @@ func sumManagedBytes(bytes input) as int
     return sum
 end
 
+func sumAndXorManagedBytes(bytes input) as int
+    int sum = 0
+    int parity = 0
+    for octet in input
+        sum += octet
+        parity = parity ^ octet
+    end
+    return sum + parity
+end
+
 func mutateDuringByteIteration(bytes input) as int
     int sum = 0
     for index, octet in input
@@ -221,6 +231,8 @@ end
 
 assert sumManagedBytes(b"") == 0
 assert sumManagedBytes(b"A\x00\xFF") == 320
+assert sumAndXorManagedBytes(b"") == 0
+assert sumAndXorManagedBytes(b"A\x00\xFF") == 510
 assert mutateDuringByteIteration(b"A\x00\xFFB") == 320
 assert catchFromByteIteration(b"A\x00\xFF") == 320
 assert writeAfterByteIteration(b"A\x00\xFF") == 320

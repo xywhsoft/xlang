@@ -225,7 +225,9 @@ static const XL6_IrBlock* xl6IrCgenBoundedReadContinuation(const XL6_IrModule* m
         test->trueTarget<=following) return NULL;
     const XL6_IrCgenValueSite* site=xl6IrCgenValueSite(module,access->result);
     bool stackArray=site && site->stackArrayOp==XL6_STACK_ARRAY_AT;
-    if (!stackArray && (!plan->owners || access->runtimeOp!=XL6_IR_RUNTIME_BYTES_AT)) return NULL;
+    XL6_IrValueId managedView=access->runtimeOp==XL6_IR_RUNTIME_BYTES_AT
+        ? xl6IrCgenManagedByteLoopView(module,access->result) : 0;
+    if (!stackArray && !managedView && (!plan->owners || access->runtimeOp!=XL6_IR_RUNTIME_BYTES_AT)) return NULL;
     const XL6_IrBlock* next=xl6IrCgenUniqueCheckedSuccess(module,function,test,access->result);
     if (!next || next->instructionCount<2) return NULL;
     size_t end=next->firstInstruction+next->instructionCount-1;
@@ -238,13 +240,19 @@ static const XL6_IrBlock* xl6IrCgenBoundedReadContinuation(const XL6_IrModule* m
             return NULL;
     }
     XL6_IrValueId buffer;
+    XL6_IrCgenBoundedReadMode mode;
     if (stackArray) {
         buffer=site->arrayView;
+        mode=XL6_CGEN_BOUNDED_STACK_ARRAY;
+    } else if (managedView) {
+        buffer=managedView;
+        mode=XL6_CGEN_BOUNDED_MANAGED_BYTES;
     } else {
         const XL6_IrInstruction* bytes=xl6IrCgenValueDefinition(module,module->operands[access->firstOperand],NULL);
         if (!xl6IrCgenRawBytesRangeIndex(module,function,access,accessIndex,bytes,plan,&buffer)) return NULL;
+        mode=XL6_CGEN_BOUNDED_RAW_BYTES;
     }
-    *read=(XL6_IrCgenBoundedRead){access->result,buffer,module->operands[access->firstOperand+1],stackArray,false};
+    *read=(XL6_IrCgenBoundedRead){access->result,buffer,module->operands[access->firstOperand+1],mode,false};
     return next;
 }
 
@@ -291,8 +299,8 @@ static void xl6IrCgenPlanBoundedReadExpr(const XL6_IrModule* module,
         }
     }
     if (!forwardRead) read->value=0;
-    else if (read->stackArray) {
-        XL6_IrValueId element=xl6IrCgenForwardStackElement(module,function,continuation,read->value);
+    else if (read->mode!=XL6_CGEN_BOUNDED_RAW_BYTES) {
+        XL6_IrValueId element=xl6IrCgenForwardLoopElement(module,function,continuation,read->value);
         if (element) {
             read->value=element;
             read->elidedBinding=true;
@@ -418,6 +426,26 @@ static XL6_IrCgenBoundedReadBlock* xl6IrCgenPlanBoundedReadBlocks(const XL6_IrMo
         plan[b].expression=read;
     }
     return plan;
+}
+
+/* A proven byte preheader has just initialized the ordinal to zero and
+ * the limit to the checked length. Test that length at its definition
+ * instead of jumping through the header and reloading both locals. */
+static bool xl6IrCgenEmitManagedByteEntry(XL6_Output* out,const XL6_IrModule* module,
+    const XL6_IrFunction* function,const XL6_IrBlock* block,const XL6_IrInstruction* jump,
+    const XL6_IrCgenBoundedReadBlock* plan)
+{
+    if (!plan || jump->kind!=XL6_IR_INSTR_JUMP || block->instructionCount<6) return false;
+    const XL6_IrInstruction* length=jump-4;
+    if (length->kind!=XL6_IR_INSTR_RUNTIME_CALL || length->runtimeOp!=XL6_IR_RUNTIME_BYTES_LENGTH ||
+        !length->result || xl6IrCgenManagedByteLoopView(module,length->result)!=length->result) return false;
+    const XL6_IrInstruction* branch=xl6IrCgenByteLoopLast(module,jump->trueTarget);
+    if (!plan[branch->trueTarget-1-function->firstBlock].continuation) return false;
+    for (const XL6_IrInstruction* ins=branch-3;ins<branch;++ins)
+        if (!xl6IrCgenForwardedScalar(module,ins->result)) return false;
+    xl6OutputPrintf(out,"    if (v%u == 0) goto b%u;\n    goto b%u;\n",length->result,
+        (unsigned)branch->falseTarget,(unsigned)branch->trueTarget);
+    return true;
 }
 
 static bool xl6IrCgenTextLoopLimit(const XL6_IrModule* module,XL6_IrValueId value)
@@ -670,7 +698,7 @@ static int xl6IrCgenEmitFunction(
     if (shortTextViews)
         localOwner=xl6IrLocalForeignOwnerPlan(module,function,rawReturns,rawEntry,
             options && options->staticNativeReadLoops);
-    if (shortTextViews) xl6IrCgenPlanManagedByteLoops(module,function,&localOwner);
+    bool hasManagedByteLoops=shortTextViews && xl6IrCgenPlanManagedByteLoops(module,function,&localOwner);
     if (rawEntry && !localOwner.result.destroy && !localOwner.result.bytes) {
         free(localOwner.owners);
         return xl6IrCgenDiag(diags,module,function->declaration,"XLIR raw native return proof changed during emission");
@@ -698,7 +726,7 @@ static int xl6IrCgenEmitFunction(
     }
     /* A native read-loop exit can emit work before the first IR instruction. */
     if (hasLocalText) xl6IrCgenPlanTextDiagnostics(module,function,readBlocks,XL6_CGEN_READ_EXIT);
-    XL6_IrCgenBoundedReadBlock* boundedReadBlocks=(localOwner.owners || hasPrivateArrays)
+    XL6_IrCgenBoundedReadBlock* boundedReadBlocks=(localOwner.owners || hasPrivateArrays || hasManagedByteLoops)
         ? xl6IrCgenPlanBoundedReadBlocks(module,function,&localOwner,readBlocks) : NULL;
     for ( i = 0; i < module->storageCount; ++i ) {
         const XL6_IrStorage* storage = &module->storages[i];
@@ -841,6 +869,8 @@ static int xl6IrCgenEmitFunction(
             if (shortTextViews && i+1<function->firstBlock+function->blockCount &&
                 j+1==block->firstInstruction+block->instructionCount) {
                 XL6_IrBlockId following=(XL6_IrBlockId)(i+2);
+                if (!readFlags && xl6IrCgenEmitManagedByteEntry(out,module,function,block,instruction,boundedReadBlocks))
+                    continue;
                 if (instruction->kind==XL6_IR_INSTR_JUMP && instruction->trueTarget==following) continue;
                 XL6_IrBlockId success=hasPrivateArrays && !retainedRead
                     ? xl6IrCgenFoldedStackCountSuccess(module,function,instruction) : 0;
