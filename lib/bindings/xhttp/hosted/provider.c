@@ -85,6 +85,11 @@ int xl6XhttpNativeBindV1(const XhttpNativeContract* contract, XhttpNativeResolve
         contract->varyItemSize != expected.varyItemSize || contract->varyItemWildcardOffset != expected.varyItemWildcardOffset ||
         contract->varyPlanSize != expected.varyPlanSize || contract->varyPlanJoinedOffset != expected.varyPlanJoinedOffset ||
         contract->varyPlanFlagsOffset != expected.varyPlanFlagsOffset ||
+        contract->etagSize != expected.etagSize || contract->etagWeakOffset != expected.etagWeakOffset ||
+        contract->etagItemSize != expected.etagItemSize || contract->etagItemTagOffset != expected.etagItemTagOffset ||
+        contract->representationSize != expected.representationSize ||
+        contract->representationTagOffset != expected.representationTagOffset ||
+        contract->representationDateOffset != expected.representationDateOffset ||
         !contract->xrtSha256 || !contract->xhttpSha256 ||
         strcmp(contract->xrtSha256, expected.xrtSha256) || strcmp(contract->xhttpSha256, expected.xhttpSha256))
         return XHTTP_HOST_CONTRACT;

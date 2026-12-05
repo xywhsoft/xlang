@@ -1,0 +1,117 @@
+import xhttp
+
+extern "XhttpHeadersBenchResult" struct Measurement @header("validators_reference.h")
+    c_double Seconds
+    uint64 Allocations
+    uint64 Reallocations
+    uint64 Checksum
+end
+
+extern "xmemdebugsnapshot" struct Heap @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heap() as Heap
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+extern "xhttpBenchTagParse" @header("validators_reference.h") @no_raise @c_bytes_view(0) @c_output(2,1) func cParse(bytes wire, uint64 iterations) as Measurement
+extern "xhttpBenchTagBuild" @header("validators_reference.h") @no_raise @c_bytes_view(0) @c_output(2,1) func cBuild(bytes opaque, uint64 iterations) as Measurement
+extern "xhttpBenchTagList" @header("validators_reference.h") @no_raise @c_bytes_view(0) @c_bytes_view(1) @c_output(3,1) func cList(bytes wire, bytes opaque, uint64 iterations) as Measurement
+extern "xhttpBenchPrecondition" @header("validators_reference.h") @no_raise @c_const(0) @c_bytes_view(1) @c_output(3,1) func cEvaluate(xhttp.HttpHeaders headers, bytes opaque, uint64 iterations) as Measurement
+extern "xhttpBenchIfRange" @header("validators_reference.h") @no_raise @c_bytes_view(0) @c_bytes_view(1) @c_output(3,1) func cIfRange(bytes wire, bytes opaque, uint64 iterations) as Measurement
+
+func record(string phase, Measurement reference, c_double elapsed, Heap before, uint64 checksum)
+    auto after = heap()
+    assert before.Enabled and after.Enabled and reference.Checksum == checksum
+    println(phase, "C", reference.Seconds, reference.Allocations, reference.Reallocations, reference.Checksum)
+    println(phase, "xlang", elapsed, after.AllocCount - before.AllocCount, after.ReallocCount - before.ReallocCount, checksum)
+end
+
+func compareTags(bytes opaque, int iterations)
+    bytes weakWire = b"W/\"revision-7\""
+    auto reference = cParse(weakWire, uint64(iterations))
+    auto before = heap()
+    c_double start = now()
+    uint64 checksum = 0
+    for index in range(iterations)
+        auto body, weak = xhttp.EntityTag.parse(weakWire)
+        checksum += uint64(body.length) + uint64(body[0])
+        if weak then checksum += uint64(1) end
+    end
+    record("etag-parse-owned", reference, now() - start, before, checksum)
+
+    reference = cBuild(opaque, uint64(iterations))
+    before = heap()
+    start = now()
+    checksum = 0
+    for index in range(iterations)
+        auto wire = xhttp.EntityTag.build(opaque, true)
+        checksum += uint64(wire.length) + uint64(wire[0])
+    end
+    record("etag-build-owned", reference, now() - start, before, checksum)
+
+    bytes validators = b"W/\"revision-7\", \"another\", \"last\""
+    reference = cList(validators, opaque, uint64(iterations))
+    before = heap()
+    start = now()
+    checksum = 0
+    for index in range(iterations)
+        if xhttp.EntityTag.listWeakHas(validators, opaque) then checksum += uint64(1) end
+    end
+    record("etag-list-match", reference, now() - start, before, checksum)
+end
+
+func compareConditions(xhttp.HttpHeaders headers, bytes opaque, int iterations)
+    auto facts = xhttp.Preconditions.representation()
+    facts.HasETag = true
+    auto reference = cEvaluate(headers, opaque, uint64(iterations))
+    bytes method = b"GET"
+    auto before = heap()
+    c_double start = now()
+    uint64 checksum = 0
+    for index in range(iterations)
+        checksum += uint64(xhttp.Preconditions.evaluate(method, headers, facts, opaque))
+    end
+    record("precondition", reference, now() - start, before, checksum)
+
+    bytes wire = b"\"revision-7\""
+    reference = cIfRange(wire, opaque, uint64(iterations))
+    before = heap()
+    start = now()
+    checksum = 0
+    for index in range(iterations)
+        if xhttp.Preconditions.ifRangeMatch(wire, facts, opaque) then checksum += uint64(1) end
+    end
+    record("if-range", reference, now() - start, before, checksum)
+end
+
+func main(...) as int
+    bytes opaque = b"revision-7"
+    auto headers = xhttp.HttpHeaders.parse(b"If-None-Match: W/\"revision-7\"\r\n\r\n")
+    try
+        for sample in range(5)
+            compareTags(opaque, 20000)
+            compareConditions(headers, opaque, 20000)
+        end
+    finally
+        headers.close()
+    end
+    return 0
+end

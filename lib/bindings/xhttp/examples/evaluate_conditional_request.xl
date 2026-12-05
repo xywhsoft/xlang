@@ -1,0 +1,17 @@
+import xhttp
+
+// If-None-Match uses a weak comparison. The same match has a different
+// response status for a retrieval and a write.
+auto incoming = xhttp.HttpHeaders.parse(b"If-None-Match: W/\"revision-7\"\r\n\r\n")
+try
+    auto current = xhttp.Preconditions.representation()
+    current.HasETag = true
+    bytes revision = b"revision-7"
+    auto read = xhttp.Preconditions.evaluate(b"GET", incoming, current, revision)
+    auto write = xhttp.Preconditions.evaluate(b"PUT", incoming, current, revision)
+    assert read == xhttp.XHTTP_PRECONDITION_NOT_MODIFIED and write == xhttp.XHTTP_PRECONDITION_FAILED
+    println("GET", read)
+    println("PUT", write)
+finally
+    incoming.close()
+end

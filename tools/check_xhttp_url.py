@@ -105,6 +105,8 @@ def verify(xl, out, default_package, timeout=120):
         "cache_field_allocation_failures": "xhttp cache directive publication failure and ownership passed",
         "vary_forward_contract": "xhttp Vary fields and forwarding decisions passed",
         "vary_forward_failures": "xhttp Vary publication and forwarding buffer rollback passed",
+        "validators_contract": "xhttp entity tags and precondition decisions passed",
+        "validators_failures": "xhttp entity tag allocation and short-write rollback passed",
     }
     for name, expected in cases.items():
         source = PACKAGE / "test" / f"{name}.xl"
@@ -160,6 +162,8 @@ def verify(xl, out, default_package, timeout=120):
         "measure_cached_response_age.xl": "age (seconds) 17\nlifetime (milliseconds) 60000",
         "inspect_vary_dimensions.xl": "Accept-Language\nAccept-Encoding",
         "prepare_forwarded_options.xl": "Accept application/json\nMax-Forwards 3",
+        "compare_entity_tags.xl": "cache validator W/\"revision-7\"\nweak match only",
+        "evaluate_conditional_request.xl": "GET 304\nPUT 412",
     }
     evidence["standaloneExamples"] = {}
     for name, expected in new_examples.items():

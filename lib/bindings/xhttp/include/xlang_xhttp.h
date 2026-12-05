@@ -34,6 +34,8 @@
 #define XHTTP_MODULE_HTTP_CACHE_TIME
 #define XHTTP_MODULE_HTTP_VARY
 #define XHTTP_MODULE_HTTP_FORWARD
+#define XHTTP_MODULE_HTTP_ETAG
+#define XHTTP_MODULE_HTTP_PRECONDITION
 #include "../vendor/xhttp.h"
 
 #endif

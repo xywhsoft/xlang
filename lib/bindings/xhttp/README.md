@@ -221,9 +221,28 @@ xl run lib/bindings/xhttp/examples/prepare_forwarded_options.xl
 
 双平台同产物 C 对照使用五组各 20,000 次。汇总 Vary 为 C 的 1.34–1.71 倍。两边都复制首个字段名时，xlang 为 2.93–3.93 倍。复用 Buffer 合并写出为 2.00–2.70 倍，判断逐跳字段为 1.58–2.19 倍。更新并写出 `Max-Forwards` 耗时为 0.58–1.51 微秒，C 为 21–26 纳秒。每组五项各比 C 多一次堆分配，重分配次数相同。 [Vary 与转发候选回执](../../../dev/release-materials/provenance/xrt-xhttp-vary-forward-candidate-20261205.json)
 
+## 实体标签与条件请求
+
+`EntityTag.parse()` 返回独立的 opaque-tag 字节和弱标签标志。`tryParse()` 遇到非法线路值时返回空引用，有效的空标签仍返回空字节。`next()` 可读取条件字段列表，区分普通标签、星号和列表结束。强比较要求两边都是强标签，弱比较只比较不透明字节。列表查找在命中后继续验证剩余条目。 [比较强弱实体标签](examples/compare_entity_tags.xl)
+
+`EntityTag.writeInto()` 可查询长度或写入调用方 Buffer，短写失败保留原内容。`build()` 将 XRT 分配的线路字节移交给 xlang，结果不含 C 结尾零字节。
+
+`Preconditions.representation()` 初始化表示事实。设置 `HasETag` 后，将标签正文和弱标签标志交给 `evaluate()` 或 `ifRangeMatch()`。修改时间使用与 `xrtNow()` 相同的 XRT `xtime` 毫秒基准。原生决策保留继续处理、304 和 412，`ifRangeMatch()` 的正常不匹配返回 false。函数只在调用期间借用请求头和标签正文。 [评估条件请求](examples/evaluate_conditional_request.xl)
+
+从仓库根目录用已安装该包的 `xl` 运行示例。
+
+```powershell
+xl run lib/bindings/xhttp/examples/compare_entity_tags.xl
+xl run lib/bindings/xhttp/examples/evaluate_conditional_request.xl
+```
+
+第一个示例打印原弱标签和 `weak match only`。第二个示例对相同验证器打印 `GET 304` 和 `PUT 412`。
+
+两平台的静态与动态候选使用同产物手写 C 对照，各取五组 20,000 次的中位数。两边都复制解析后的标签时，xlang 为 C 的 2.94–3.90 倍。构建并接管原生结果为 1.49–1.73 倍，完整列表匹配为 1.75–1.99 倍，条件求值为 2.00–2.48 倍，`If-Range` 强标签匹配为 3.32–3.96 倍。每项整组比 C 多一次堆分配，重分配次数相同。 [验证器候选回执](../../../dev/release-materials/provenance/xrt-xhttp-validators-candidate-20261205.json)
+
 ## 本机候选与成本
 
-`tools/stage_xhttp_native.py` 使用匹配 SDK 生成静态归档与动态库。Windows 和 Linux 的候选均公开 311 个所选原生函数。动态库另外公开一个绑定入口，经匹配的 ABI 见证使用宿主 XRT 的分配器、错误槽、并发、HTTP 和压缩原语。静态归档直接使用宿主符号。动态调用经过宿主 XRT 函数指针分发，SDK 内联辅助函数中的四个可执行宿主调用使用本地转发函数。
+`tools/stage_xhttp_native.py` 使用匹配 SDK 生成静态归档与动态库。Windows 和 Linux 的候选均公开 324 个所选原生函数。动态库另外公开一个绑定入口，经匹配的 ABI 见证使用宿主 XRT 的分配器、错误槽、并发、HTTP 和压缩原语。静态归档直接使用宿主符号。动态调用经过宿主 XRT 函数指针分发，SDK 内联辅助函数中的四个可执行宿主调用使用本地转发函数。
 
 Windows 静态归档通过包内的格式化入口使用最终编译器的 C99 `vsnprintf`。独立 AOT 已验证默认端口和大于 32 位的 `Content-Length`。
 

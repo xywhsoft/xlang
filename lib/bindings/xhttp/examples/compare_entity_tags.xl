@@ -1,0 +1,9 @@
+import xhttp
+
+// Weak validators can match the same opaque tag for cache revalidation.
+auto cached, weak = xhttp.EntityTag.parse(b"W/\"revision-7\"")
+auto current, strong = xhttp.EntityTag.parse(b"\"revision-7\"")
+assert xhttp.EntityTag.weakEqual(cached, weak, current, strong)
+assert not xhttp.EntityTag.strongEqual(cached, weak, current, strong)
+println("cache validator", encoding.decodeUtf8(xhttp.EntityTag.build(cached, weak)))
+println("weak match only")

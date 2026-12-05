@@ -96,6 +96,10 @@ def check(xl, out, timeout):
         "vary-dimensions": (examples / "inspect_vary_dimensions.xl", [], "Accept-Language\nAccept-Encoding"),
         "forward-options": (examples / "prepare_forwarded_options.xl", [],
                             "Accept application/json\nMax-Forwards 3"),
+        "validators": (test / "validators_contract.xl", [], "xhttp entity tags and precondition decisions passed"),
+        "validator-oom": (test / "validators_failures.xl", [], "xhttp entity tag allocation and short-write rollback passed"),
+        "compare-tags": (examples / "compare_entity_tags.xl", [], "cache validator W/\"revision-7\"\nweak match only"),
+        "conditional-request": (examples / "evaluate_conditional_request.xl", [], "GET 304\nPUT 412"),
         "host-contract": (test / "native_binding_contract.xl", [test / "native_binding_peer.c"],
                           "xhttp ABI refusal and intact resident allocator passed"),
     }

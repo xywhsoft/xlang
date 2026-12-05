@@ -1,0 +1,95 @@
+import xhttp
+
+func checkTags()
+    auto opaque, weak = xhttp.EntityTag.parse(b"W/\"rev-\x80\"")
+    assert weak and opaque == b"rev-\x80"
+    assert xhttp.EntityTag.valid(opaque, weak) and not xhttp.EntityTag.valid(b"with space")
+    assert xhttp.EntityTag.weakEqual(opaque, weak, b"rev-\x80", false)
+    assert not xhttp.EntityTag.strongEqual(opaque, weak, b"rev-\x80", false)
+    assert xhttp.EntityTag.strongEqual(opaque, false, b"rev-\x80", false)
+    assert not xhttp.EntityTag.weakEqual(opaque, weak, b"Rev-\x80", false)
+    assert xhttp.EntityTag.listWeakHas(b"\"other\", W/\"rev-\x80\"", opaque)
+    assert not xhttp.EntityTag.listStrongHas(b"\"other\", W/\"rev-\x80\"", opaque)
+    assert xhttp.EntityTag.listStrongHas(b"*", opaque, weak)
+    auto empty, strong = xhttp.EntityTag.tryParse(b"\"\"")
+    auto invalid, invalidWeak = xhttp.EntityTag.tryParse(b"w/\"bad\"")
+    assert empty != null and empty == b"" and not strong and invalid == null and not invalidWeak
+    auto starStatus, starOffset, starKind, star, starWeak = xhttp.EntityTag.next(b" * ")
+    assert starStatus == xhttp.XHTTP_NEXT_ITEM and starKind == xhttp.XHTTP_ETAG_ANY and star == null and not starWeak
+    bytes validators = b", \"\", W/\"rev-\x80\""
+    auto first, offset, kind, firstTag, firstWeak = xhttp.EntityTag.next(validators)
+    assert first == xhttp.XHTTP_NEXT_ITEM and kind == xhttp.XHTTP_ETAG_VALUE
+    assert firstTag != null and firstTag == b"" and not firstWeak
+    auto second, next, secondKind, secondTag, secondWeak = xhttp.EntityTag.next(validators, offset)
+    auto ended, finish, endKind, none, endWeak = xhttp.EntityTag.next(validators, next)
+    assert second == xhttp.XHTTP_NEXT_ITEM and secondKind == xhttp.XHTTP_ETAG_VALUE
+    assert secondWeak and (secondTag ?? b"") == opaque and ended == xhttp.XHTTP_NEXT_END and none == null
+    validators = b"replaced"
+    assert (secondTag ?? b"") == b"rev-\x80"
+    assert xhttp.EntityTag.build(opaque, weak) == b"W/\"rev-\x80\""
+    auto size = xhttp.EntityTag.writeInto(opaque, weak)
+    auto output = Buffer(int(size))
+    assert output.resize(int(size))
+    assert xhttp.EntityTag.writeInto(opaque, weak, output) == size and output.toBytes() == b"W/\"rev-\x80\""
+    bool rejected = false
+    try
+        xhttp.EntityTag.listWeakHas(b"\"rev-\x80\", bad-tail", opaque)
+    catch failure
+        rejected = failure.domain == "xrt.core"
+    end
+    assert rejected
+end
+
+func checkConditions()
+    auto current = xhttp.Preconditions.representation()
+    current.HasETag = true
+    current.HasLastModified = true
+    current.LastModifiedStrong = true
+    current.LastModified = 62135596800700
+    auto headers = xhttp.HttpHeaders.parse(b"If-Match: \"rev\"\r\nIf-Unmodified-Since: Wed, 31 Dec 1969 23:59:59 GMT\r\n\r\n")
+    try
+        xhttp.Preconditions.validate(b"PUT", headers, current, b"rev")
+        assert xhttp.Preconditions.evaluate(b"PUT", headers, current, b"rev") == xhttp.XHTTP_PRECONDITION_PROCEED
+        assert xhttp.Preconditions.evaluate(b"PUT", headers, current, b"rev", true) == xhttp.XHTTP_PRECONDITION_FAILED
+        assert headers.remove("If-Match") == 1
+        assert xhttp.Preconditions.evaluate(b"PUT", headers, current, b"rev") == xhttp.XHTTP_PRECONDITION_FAILED
+        headers.clear()
+        assert headers.add(b"If-None-Match", b"\"other\"") and headers.add(b"If-None-Match", b"W/\"rev\"")
+        assert xhttp.Preconditions.evaluate(b"GET", headers, current, b"rev") == xhttp.XHTTP_PRECONDITION_NOT_MODIFIED
+        assert xhttp.Preconditions.evaluate(b"PUT", headers, current, b"rev") == xhttp.XHTTP_PRECONDITION_FAILED
+        assert xhttp.Preconditions.evaluate(b"HEAD", headers, current, b"rev") == xhttp.XHTTP_PRECONDITION_NOT_MODIFIED
+        assert xhttp.Preconditions.evaluate(b"OPTIONS", headers, current, b"rev") == xhttp.XHTTP_PRECONDITION_PROCEED
+        headers.clear()
+        assert headers.add(b"If-Modified-Since", b"Thu, 01 Jan 1970 00:00:00 GMT")
+        assert xhttp.Preconditions.evaluate(b"GET", headers, current, b"rev") == xhttp.XHTTP_PRECONDITION_NOT_MODIFIED
+        assert headers.add(b"If-None-Match", b"\"other\"")
+        assert xhttp.Preconditions.evaluate(b"GET", headers, current, b"rev") == xhttp.XHTTP_PRECONDITION_PROCEED
+        assert headers.set(b"If-None-Match", b"\"\"")
+        assert xhttp.Preconditions.evaluate(b"GET", headers, current) == xhttp.XHTTP_PRECONDITION_NOT_MODIFIED
+        assert xhttp.Preconditions.evaluate(b"GET", headers, xhttp.Preconditions.representation(false)) == xhttp.XHTTP_PRECONDITION_PROCEED
+        assert headers.set(b"If-None-Match", b"*") and headers.add(b"If-None-Match", b"\"extra\"")
+        bool badList = false
+        try
+            xhttp.Preconditions.evaluate(b"GET", headers, current, b"rev")
+        catch failure
+            badList = failure.domain == "xrt.core"
+        end
+        assert badList
+    finally
+        headers.close()
+    end
+    assert xhttp.Preconditions.ifRangeMatch(b"\"rev\"", current, b"rev")
+    assert not xhttp.Preconditions.ifRangeMatch(b"W/\"rev\"", current, b"rev")
+    assert not xhttp.Preconditions.ifRangeMatch(b"\"rev\"", current, b"rev", true)
+    assert xhttp.Preconditions.ifRangeMatch(b"Thu, 01 Jan 1970 00:00:00 GMT", current, b"rev")
+    current.LastModifiedStrong = false
+    assert not xhttp.Preconditions.ifRangeMatch(b"Thu, 01 Jan 1970 00:00:00 GMT", current, b"rev")
+    assert not xhttp.Preconditions.ifRangeMatch(b"not a date", current, b"rev")
+end
+
+func main(...) as int
+    checkTags()
+    checkConditions()
+    println("xhttp entity tags and precondition decisions passed")
+    return 0
+end

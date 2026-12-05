@@ -1,0 +1,52 @@
+import xhttp
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func sweep(bytes wire, bool writing)
+    for budget in range(32)
+        bool threw = false
+        bool injected = false
+        assert failAfter(uint64(budget))
+        try
+            if writing then
+                auto output = xhttp.EntityTag.build(wire, true)
+                assert output == b"W/\"revision-7\""
+            else
+                auto status, next, kind, opaque, weak = xhttp.EntityTag.next(wire)
+                assert status == xhttp.XHTTP_NEXT_ITEM and weak and (opaque ?? b"") == b"revision-7"
+            end
+        catch failure
+            threw = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert threw == injected
+        if not threw then
+            assert budget > 0
+            return
+        end
+    end
+    throw RuntimeError "entity tag allocation sweep did not reach success"
+end
+
+func main(...) as int
+    bytes opaque = b"revision-" + b"7"
+    bytes wire = b"W/\"" + opaque + b"\""
+    sweep(wire, false)
+    sweep(opaque, true)
+    auto short = Buffer(3)
+    assert short.resize(3)
+    auto before = short.toBytes()
+    bool rangeFailure = false
+    try
+        xhttp.EntityTag.writeInto(opaque, true, short)
+    catch failure
+        rangeFailure = failure.kind == "RangeError"
+    end
+    assert rangeFailure and before == short.toBytes() and xhttp.EntityTag.build(opaque, true) == wire
+    println("xhttp entity tag allocation and short-write rollback passed")
+    return 0
+end
