@@ -1,0 +1,275 @@
+{
+  "schema": 1,
+  "status": "diagnostic-complete",
+  "productionSourceCommit": "8e4e94503",
+  "releaseStatus": "performance-pending",
+  "build": {
+    "path": "E:/xlang-lsp-0453-current-declaration-ir/build-qualified/build-result.json",
+    "bytes": 22938,
+    "sha256": "4f162fe9915f5cc97d5e4b4f8d51c3bbe31f167a83fcd1bd1c15f5094f976a71"
+  },
+  "raw": {
+    "path": "E:/xlang-lsp-0453-current-declaration-ir/diagnostic-run/result.json",
+    "bytes": 245138,
+    "sha256": "4955495aa5ad943e2c990925fa9559f0cae06273876c8c9623080466c0051c35"
+  },
+  "transcriptDriver": {
+    "path": "E:/xlang-lsp-0453-current-declaration-ir/run.py",
+    "bytes": 8299,
+    "sha256": "4bdf9d7183def708379073bd5513773d5625037a889e4409d8bc19a7eb721691"
+  },
+  "requests": 216,
+  "processes": 24,
+  "semanticResponsesAndWorkMatched": 108,
+  "runtime": {
+    "xl.exe": "416d22a584174fa0b05f3353a4a05063b70d80c3360d76b8bfb2efd1b9491c74",
+    "xl.dll": "ddb2897359629864baa15b45488397e9fd0741daf5069e517ff66d0ac0a9652f",
+    "xlc.dll": "0211142cc511008ba340ba205c78d20ecebb0d3947718010e212817ea04421f3",
+    "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+    "xlang_ide.exe": "4834e23d44795b86f0d150fee20d291ea8da377d0d5eee5a0dabd84d1eac93b8",
+    "xlang_ide_xge.dll": "fcff647fb16551b940f7b9191bd1abded97e0fc2c6a0383ff6999f2af3299ae9",
+    "xlang-ls.exe": "0d286214747e6e88ecb584e471d2224033333e931b324155bc8da32d15a51345"
+  },
+  "scenarios": {
+    "512-single-declaration": {
+      "first": {
+        "nativeIrP50Ms": 118.10579999291804,
+        "uninstrumentedCheckP50Ms": 320.0,
+        "instrumentedCheckP50Ms": 321.0,
+        "leadingBuildPhases": [
+          {
+            "name": "rawAst",
+            "p50": 45.70424999110401,
+            "slowestQuarterMedianMs": 43.96670000278391
+          },
+          {
+            "name": "verify",
+            "p50": 31.183799990685657,
+            "slowestQuarterMedianMs": 34.609499998623505
+          },
+          {
+            "name": "xl6IrRefreshExitPlans",
+            "p50": 9.653749992139637,
+            "slowestQuarterMedianMs": 9.637999988626689
+          },
+          {
+            "name": "xl6IrInternAsyncInvocationTypes",
+            "p50": 3.414499995415099,
+            "slowestQuarterMedianMs": 3.344900003867224
+          },
+          {
+            "name": "xlsIrBuildFreshMemberAbis",
+            "p50": 3.3645500079728663,
+            "slowestQuarterMedianMs": 3.069300000788644
+          }
+        ],
+        "leadingVerifierPhases": [
+          {
+            "name": "typedNodeContracts",
+            "p50": 10.904950002441183,
+            "slowestQuarterMedianMs": 10.881299996981397
+          },
+          {
+            "name": "perNodeExitPlans",
+            "p50": 3.720149994478561,
+            "slowestQuarterMedianMs": 3.7770000053569674
+          },
+          {
+            "name": "typesAndLayouts",
+            "p50": 3.294050009571947,
+            "slowestQuarterMedianMs": 3.4373000089544803
+          },
+          {
+            "name": "cleanupAndStorage",
+            "p50": 2.983800004585646,
+            "slowestQuarterMedianMs": 2.9491000168491155
+          },
+          {
+            "name": "tableShapes",
+            "p50": 2.0753499993588775,
+            "slowestQuarterMedianMs": 2.0348999823909253
+          }
+        ]
+      },
+      "hot": {
+        "nativeIrP50Ms": 80.98465000512078,
+        "uninstrumentedCheckP50Ms": 140.5,
+        "instrumentedCheckP50Ms": 144.5,
+        "leadingBuildPhases": [
+          {
+            "name": "verify",
+            "p50": 29.70485000696499,
+            "slowestQuarterMedianMs": 31.3462000049185
+          },
+          {
+            "name": "rawAst",
+            "p50": 16.035599997849204,
+            "slowestQuarterMedianMs": 16.07969999895431
+          },
+          {
+            "name": "xl6IrRefreshExitPlans",
+            "p50": 9.868499997537583,
+            "slowestQuarterMedianMs": 10.607500007608905
+          },
+          {
+            "name": "xlsIrBuildFreshMemberAbis",
+            "p50": 3.4619499929249287,
+            "slowestQuarterMedianMs": 3.6646999942604452
+          },
+          {
+            "name": "xl6IrBuildOwnedReadResults",
+            "p50": 3.1717500096419826,
+            "slowestQuarterMedianMs": 3.1746000167913735
+          }
+        ],
+        "leadingVerifierPhases": [
+          {
+            "name": "typedNodeContracts",
+            "p50": 10.86895000480581,
+            "slowestQuarterMedianMs": 10.927900002570823
+          },
+          {
+            "name": "perNodeExitPlans",
+            "p50": 3.4685499995248392,
+            "slowestQuarterMedianMs": 3.551700006937608
+          },
+          {
+            "name": "typesAndLayouts",
+            "p50": 3.2462499948451295,
+            "slowestQuarterMedianMs": 3.4327000030316412
+          },
+          {
+            "name": "cleanupAndStorage",
+            "p50": 2.9803000070387498,
+            "slowestQuarterMedianMs": 3.3682000066619366
+          },
+          {
+            "name": "tableShapes",
+            "p50": 2.1588000090559945,
+            "slowestQuarterMedianMs": 2.263600006699562
+          }
+        ]
+      }
+    },
+    "512-imported-declaration": {
+      "first": {
+        "nativeIrP50Ms": 113.99275000439957,
+        "uninstrumentedCheckP50Ms": 344.5,
+        "instrumentedCheckP50Ms": 324.5,
+        "leadingBuildPhases": [
+          {
+            "name": "rawAst",
+            "p50": 45.50300000119023,
+            "slowestQuarterMedianMs": 45.29979999642819
+          },
+          {
+            "name": "verify",
+            "p50": 28.888600005302578,
+            "slowestQuarterMedianMs": 29.361900000367314
+          },
+          {
+            "name": "xl6IrRefreshExitPlans",
+            "p50": 9.83994998387061,
+            "slowestQuarterMedianMs": 10.228400002233684
+          },
+          {
+            "name": "xlsIrBuildFreshMemberAbis",
+            "p50": 3.492449992336333,
+            "slowestQuarterMedianMs": 3.269000008003786
+          },
+          {
+            "name": "xl6IrInternAsyncInvocationTypes",
+            "p50": 3.294500012998469,
+            "slowestQuarterMedianMs": 3.290400025434792
+          }
+        ],
+        "leadingVerifierPhases": [
+          {
+            "name": "typedNodeContracts",
+            "p50": 11.016900010872632,
+            "slowestQuarterMedianMs": 10.985500004608184
+          },
+          {
+            "name": "perNodeExitPlans",
+            "p50": 3.427699994063005,
+            "slowestQuarterMedianMs": 3.4561000065878034
+          },
+          {
+            "name": "typesAndLayouts",
+            "p50": 3.045549994567409,
+            "slowestQuarterMedianMs": 3.041299991309643
+          },
+          {
+            "name": "cleanupAndStorage",
+            "p50": 2.877849998185411,
+            "slowestQuarterMedianMs": 2.9169999761506915
+          },
+          {
+            "name": "tableShapes",
+            "p50": 1.9530999998096377,
+            "slowestQuarterMedianMs": 2.0179999992251396
+          }
+        ]
+      },
+      "hot": {
+        "nativeIrP50Ms": 82.23094999266323,
+        "uninstrumentedCheckP50Ms": 158.0,
+        "instrumentedCheckP50Ms": 160.5,
+        "leadingBuildPhases": [
+          {
+            "name": "verify",
+            "p50": 30.07945000717882,
+            "slowestQuarterMedianMs": 34.81639997335151
+          },
+          {
+            "name": "rawAst",
+            "p50": 16.42205000098329,
+            "slowestQuarterMedianMs": 21.20620000641793
+          },
+          {
+            "name": "xl6IrRefreshExitPlans",
+            "p50": 10.180149984080344,
+            "slowestQuarterMedianMs": 12.20250001642853
+          },
+          {
+            "name": "xlsIrBuildFreshMemberAbis",
+            "p50": 3.487399997538887,
+            "slowestQuarterMedianMs": 4.990800021914765
+          },
+          {
+            "name": "xl6IrBuildOwnedReadResults",
+            "p50": 3.193699987605214,
+            "slowestQuarterMedianMs": 4.078099998878315
+          }
+        ],
+        "leadingVerifierPhases": [
+          {
+            "name": "typedNodeContracts",
+            "p50": 11.026400010450743,
+            "slowestQuarterMedianMs": 11.329500004649162
+          },
+          {
+            "name": "perNodeExitPlans",
+            "p50": 3.4366500040050596,
+            "slowestQuarterMedianMs": 3.397899999981746
+          },
+          {
+            "name": "typesAndLayouts",
+            "p50": 3.298749987152405,
+            "slowestQuarterMedianMs": 4.243000003043562
+          },
+          {
+            "name": "cleanupAndStorage",
+            "p50": 3.001249991939403,
+            "slowestQuarterMedianMs": 3.2415000023320317
+          },
+          {
+            "name": "tableShapes",
+            "p50": 2.2191500174812973,
+            "slowestQuarterMedianMs": 2.563700021710247
+          }
+        ]
+      }
+    }
+  }
+}
