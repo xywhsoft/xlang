@@ -152,8 +152,34 @@ func catchFromByteIteration(bytes input) as int
     return -1
 end
 
+func writeAfterByteIteration(bytes input) as int
+    int sum = 0
+    for octet in input
+        sum += octet
+    end
+    input[0] = 7
+    assert input[0] == 7
+    return sum
+end
+
+func captureDuringByteIteration(bytes input) as int
+    func() as int replace = func() as int
+        input = b"Z"
+        return 0
+    end
+    int sum = 0
+    for index, octet in input
+        if index == 0 then sum += replace() end
+        sum += octet
+    end
+    assert input == b"Z"
+    return sum
+end
+
 assert sumManagedBytes(b"") == 0
 assert sumManagedBytes(b"A\x00\xFF") == 320
 assert mutateDuringByteIteration(b"A\x00\xFFB") == 320
 assert catchFromByteIteration(b"A\x00\xFF") == 320
+assert writeAfterByteIteration(b"A\x00\xFF") == 320
+assert captureDuringByteIteration(b"A\x00\xFF") == 320
 println("char/bytes literals ok")

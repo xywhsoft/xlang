@@ -80,9 +80,15 @@ static bool xl6IrCgenByteLoopAdvanceSafe(const XL6_IrModule* module, const XL6_I
     return ok;
 }
 
+typedef struct XL6_IrCgenByteLoopSetup {
+    const XL6_IrInstruction* length;
+    XL6_IrBlockId preheader;
+    XL6_IrBlockId guard;
+} XL6_IrCgenByteLoopSetup;
+
 static bool xl6IrCgenByteLoopControl(const XL6_IrModule* module, const XL6_IrFunction* function,
     XL6_IrNodeId loopId, XL6_IrBlockId body, const XL6_IrInstruction* buffer, const XL6_IrInstruction* ordinal,
-    XL6_IrRuntimeOp lengthOp, const XL6_IrInstruction** length)
+    XL6_IrRuntimeOp lengthOp, XL6_IrCgenByteLoopSetup* setup)
 {
     XL6_IrBlockId guardId = body - 1, advanceId = body + 1;
     if (guardId <= function->firstBlock || advanceId > function->firstBlock + function->blockCount ||
@@ -161,12 +167,12 @@ static bool xl6IrCgenByteLoopControl(const XL6_IrModule* module, const XL6_IrFun
     }
     if (!xl6IrCgenByteLoopAdvanceSafe(module, function, preheader, guardId, body, advanceId,
         guard[3].falseTarget, buffer->targetSymbol)) return false;
-    if (length) *length=&init[1];
+    if (setup) *setup=(XL6_IrCgenByteLoopSetup){&init[1],preheader,guardId};
     return true;
 }
 
 static bool xl6IrCgenProveByteLoopRead(const XL6_IrModule* module, const XL6_IrFunction* function,
-    const XL6_IrInstruction* access, const XL6_IrInstruction** length)
+    const XL6_IrInstruction* access, XL6_IrCgenByteLoopSetup* setup)
 {
     const XL6_IrNode* item = xl6IrNodeGet(module, access->origin);
     const XL6_IrNode* targets = item ? xl6IrNodeGet(module, item->parent) : NULL;
@@ -203,9 +209,84 @@ static bool xl6IrCgenProveByteLoopRead(const XL6_IrModule* module, const XL6_IrF
                 return false;
         }
         return xl6IrCgenByteLoopControl(module, function, targets->parent, (XL6_IrBlockId)(b + 1), buffer, ordinal,
-            managed ? XL6_IR_RUNTIME_BYTES_LENGTH : XL6_IR_RUNTIME_CBYTES_LENGTH, length);
+            managed ? XL6_IR_RUNTIME_BYTES_LENGTH : XL6_IR_RUNTIME_CBYTES_LENGTH, setup);
     }
     return false;
+}
+
+/* Stop at the first snapshot drop on each path, including early exits. The
+ * original owner must remain installed until then, so a skipped drop would
+ * never have released the last reference or invoked an allocator callback. */
+static bool xl6IrCgenByteLoopOwnerStable(const XL6_IrModule* module,const XL6_IrFunction* function,
+    XL6_IrCgenByteLoopSetup setup,XL6_SymbolId owner,XL6_SymbolId snapshot)
+{
+    size_t count=function->blockCount;
+    if (count>SIZE_MAX/sizeof(size_t)) return false;
+    XL6_IrCgenByteLoopWalk walk={calloc(count,1),malloc(count*sizeof(size_t)),
+        0,function->firstBlock,count,0,0};
+    bool ok=walk.seen && walk.queue && xl6IrCgenByteLoopEnqueue(&walk,setup.guard,false);
+    for (size_t i=0;ok && i<walk.tail;++i) {
+        XL6_IrBlockId id=(XL6_IrBlockId)(function->firstBlock+walk.queue[i]/2+1);
+        if (id==setup.preheader) { ok=false; break; }
+        const XL6_IrBlock* block=&module->blocks[id-1];
+        bool dropped=false;
+        for (size_t n=0;n<block->instructionCount;++n) {
+            const XL6_IrInstruction* ins=&module->instructions[block->firstInstruction+n];
+            if (ins->targetSymbol==snapshot && ins->kind==XL6_IR_INSTR_RELEASE) { dropped=true; break; }
+            if (ins->targetSymbol==owner && ins->kind!=XL6_IR_INSTR_LOAD) { ok=false; break; }
+        }
+        if (!ok || dropped) continue;
+        const XL6_IrInstruction* last=xl6IrCgenByteLoopLast(module,id);
+        ok=last && (last->trueTarget || last->falseTarget) &&
+            xl6IrCgenByteLoopEnqueue(&walk,last->trueTarget,false) &&
+            xl6IrCgenByteLoopEnqueue(&walk,last->falseTarget,false);
+    }
+    free(walk.queue);
+    free(walk.seen);
+    return ok;
+}
+
+static void xl6IrCgenBorrowByteLoopSnapshot(const XL6_IrModule* module,const XL6_IrFunction* function,
+    const XL6_IrInstruction* access,XL6_IrCgenByteLoopSetup setup,const XL6_IrLocalForeignPlan* localOwner,
+    XL6_IrCgenValueIndex* table)
+{
+    const XL6_IrInstruction* length=setup.length;
+    const XL6_IrBlock* preheader=&module->blocks[setup.preheader-1];
+    if ((size_t)(length-module->instructions)-preheader->firstInstruction<4) return;
+    const XL6_IrInstruction* source=length-4;
+    const XL6_IrInstruction* retain=length-3;
+    const XL6_IrInstruction* store=length-2;
+    const XL6_IrStorage* owner=xl6IrCgenStorageGet(module,source->targetSymbol);
+    const XL6_IrStorage* snapshot=xl6IrCgenStorageGet(module,length[-1].targetSymbol);
+    if (!owner || !snapshot || owner==snapshot || owner->owner!=function->declaration || owner->cellType ||
+        owner->type!=snapshot->type || source->type!=owner->type || retain->type!=owner->type || store->type!=owner->type ||
+        source->kind!=XL6_IR_INSTR_LOAD || !source->result ||
+        retain->kind!=XL6_IR_INSTR_RUNTIME_CALL || retain->runtimeOp!=XL6_IR_RUNTIME_BYTES_RETAIN ||
+        !xl6IrCgenByteLoopArgs(module,retain,source->result,0) || !retain->result ||
+        table->sites[retain->result].useCount!=1 || table->sites[retain->result].reassigned ||
+        store->kind!=XL6_IR_INSTR_STORE || store->targetSymbol!=snapshot->symbol ||
+        !xl6IrCgenByteLoopArgs(module,store,retain->result,0) ||
+        table->sites[source->result].reassigned || xl6IrCgenPrivateArraySlot(module,owner) ||
+        xl6IrLocalForeignInstruction(localOwner,(size_t)(source-module->instructions))) return;
+    if (owner->kind!=XL6_IR_STORAGE_LOCAL) {
+        size_t parameter;
+        XL6_IrParameterAbi abi=xl6IrCgenStorageParameterAbi(module,owner,&parameter);
+        const XL6_IrCallTarget* target=xl6IrCallTargetGet(module,function->symbol);
+        if (owner->kind!=XL6_IR_STORAGE_PARAMETER || xl6IrCgenParameterAbiIsIndirect(abi) ||
+            !xl6IrFunctionParameterBindingOwnsStorage(module,function,target,parameter)) return;
+    }
+    if (!xl6IrCgenIndexBorrowSlots(module,table) || table->borrowSlots[owner-module->storages].mayAlias ||
+        table->borrowSlots[snapshot-module->storages].mayAlias) return;
+    for (size_t i=function->firstInstruction;i<function->firstInstruction+function->instructionCount;++i) {
+        const XL6_IrInstruction* ins=&module->instructions[i];
+        if (ins->targetSymbol==snapshot->symbol && ins!=store && ins!=length-1 && ins!=access-2 &&
+            ins->kind!=XL6_IR_INSTR_RELEASE) return;
+    }
+    if (!xl6IrCgenByteLoopOwnerStable(module,function,setup,owner->symbol,snapshot->symbol)) return;
+    if (!table->arraySlots) table->arraySlots=calloc(module->storageCount,sizeof(*table->arraySlots));
+    if (!table->arraySlots) return;
+    table->arraySlots[snapshot-module->storages].borrowedValue=source->result;
+    table->sites[retain->result].borrowedXvalueRetain=true;
 }
 
 static void xl6IrCgenPlanManagedByteLoops(const XL6_IrModule* module,const XL6_IrFunction* function,
@@ -216,8 +297,10 @@ static void xl6IrCgenPlanManagedByteLoops(const XL6_IrModule* module,const XL6_I
     for (size_t i=function->firstInstruction;i<function->firstInstruction+function->instructionCount;++i) {
         const XL6_IrInstruction* access=&module->instructions[i];
         if (access->kind!=XL6_IR_INSTR_RUNTIME_CALL || access->runtimeOp!=XL6_IR_RUNTIME_BYTES_AT) continue;
-        const XL6_IrInstruction* length=NULL;
-        if (!xl6IrCgenProveByteLoopRead(module,function,access,&length) || !length->result ||
+        XL6_IrCgenByteLoopSetup setup={0};
+        if (!xl6IrCgenProveByteLoopRead(module,function,access,&setup)) continue;
+        const XL6_IrInstruction* length=setup.length;
+        if (!length->result ||
             table->sites[length->result].reassigned || table->sites[access->result].reassigned ||
             xl6IrLocalForeignInstruction(localOwner,(size_t)(length-1-module->instructions))) continue;
         if (!table->managedByteLoopViews) {
@@ -230,6 +313,7 @@ static void xl6IrCgenPlanManagedByteLoops(const XL6_IrModule* module,const XL6_I
         table->managedByteLoopViews[access->result]=length->result;
         XL6_IrCgenValueSite* buffer=&table->sites[access[-2].result];
         if (buffer->useCount==1 && !buffer->reassigned) buffer->unusedByteLoopLoad=true;
+        xl6IrCgenBorrowByteLoopSnapshot(module,function,access,setup,localOwner,table);
     }
 }
 
