@@ -268,6 +268,22 @@ Windows x64 和 Linux x64 各通过 12 个静态检查、JIT 和独立 AOT 用�
 后续将字段表接入消息属性、连接属性和消费者参数，并继续补齐发布退回、流式消费和 TLS。
 [2.4.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-rabbitmq-fields-20261205.json)
 
+### RabbitMQ 2.5.0 候选包
+
+`MessageProperties` 映射 `amqp_basic_properties_t` 的全部 14 个属性。
+`publishWithProperties()` 和 `publishTrackedWithProperties()` 把属性交给原生发布接口。
+属性保留缺失、显式空字符串、空头表和数值零的区别。
+`Delivery` 增加交换机、路由键、剩余消息数及重新投递标志，`getAutoAck()` 接通原生自动确认。
+消息体、路由数据和头表均有独立寿命。
+[RabbitMQ 消息属性与投递信息](https://www.rabbitmq.com/docs/consumers#message-properties)
+
+Windows x64 和 Linux x64 各通过 14 个静态检查、JIT 和独立 AOT 用例。
+真实 broker 验证了 14 个属性的往返、路由信息、重新投递和文本属性的 255 字节边界。
+原生测试核对空值、全宽时间戳、头表寿命和消息体分配失败后的内存池释放。
+2.4.0 的独立队列参数示例换用新桥接库后通过。
+后续继续补齐连接属性、发布退回、流式消费与 QoS，以及 TLS。
+[2.5.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-rabbitmq-properties-20261205.json)
+
 ## WebView 0.12.0 的运行时公开接口
 
 | 上游入口 | xlang 调用 |
