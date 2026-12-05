@@ -333,3 +333,70 @@ int xhttpBenchCEncodingWrite(const xhttpheaders* headers, uint64 iterations, Xht
     finish(start, &before, checksum, result);
     return 1;
 }
+
+int xhttpBenchCRequestCreate(xstrview method, xstrview url, uint64 iterations, XhttpHeadersBenchResult* result)
+{
+    xmemdebugsnapshot before;
+    xrtMemDebugSnapshot(&before);
+    double start = xrtTimer();
+    uint64 checksum = 0;
+    for (uint64 index = 0; index < iterations; ++index) {
+        xhttprequest* request = xrtHttpRequestCreate(method, url);
+        if (!request) return 0;
+        checksum += xrtHttpRequestHeaderCount(request) + 1;
+        xrtHttpRequestDestroy(request);
+    }
+    finish(start, &before, checksum, result);
+    return 1;
+}
+
+int xhttpBenchCRequestHeader(const xhttprequest* request, uint64 iterations, XhttpHeadersBenchResult* result)
+{
+    xmemdebugsnapshot before;
+    xrtMemDebugSnapshot(&before);
+    double start = xrtTimer();
+    uint64 checksum = 0;
+    for (uint64 index = 0; index < iterations; ++index) {
+        const xhttpfield* field = xrtHttpRequestHeader(request, XRT_STR_LITERAL("X-Trace"));
+        if (!field) return 0;
+        checksum += field->Value.Size;
+    }
+    finish(start, &before, checksum, result);
+    return 1;
+}
+
+int xhttpBenchCRequestBody(const xhttprequest* request, uint64 iterations, XhttpHeadersBenchResult* result)
+{
+    xmemdebugsnapshot before;
+    xrtMemDebugSnapshot(&before);
+    double start = xrtTimer();
+    uint64 checksum = 0;
+    for (uint64 index = 0; index < iterations; ++index) {
+        xhttpbody* body = xrtHttpBodyRef(xrtHttpRequestBody(request));
+        if (!body) return 0;
+        checksum += xrtHttpBodyLength(body);
+        xrtHttpBodyDestroy(body);
+    }
+    finish(start, &before, checksum, result);
+    return 1;
+}
+
+int xhttpBenchCRequestParams(const xhttprequest* source, const xqueryparams* params, uint64 iterations, XhttpHeadersBenchResult* result)
+{
+    xhttprequest* request = xrtHttpRequestClone(source);
+    if (!request) return 0;
+    xmemdebugsnapshot before;
+    xrtMemDebugSnapshot(&before);
+    double start = xrtTimer();
+    uint64 checksum = 0;
+    for (uint64 index = 0; index < iterations; ++index) {
+        if (!xrtHttpRequestSetQueryParams(request, params) || !xrtHttpRequestSetForm(request, params)) {
+            xrtHttpRequestDestroy(request);
+            return 0;
+        }
+        checksum += xrtHttpRequestHeaderCount(request);
+    }
+    finish(start, &before, checksum, result);
+    xrtHttpRequestDestroy(request);
+    return 1;
+}

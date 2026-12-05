@@ -88,6 +88,9 @@ def verify(xl, out, default_package, timeout=120):
         "body_coding_allocation_failures": "xhttp body coding allocation rollback and heap balance passed",
         "encoding_contract": "xhttp encoding negotiation, ordered planning and buffer bounds passed",
         "encoding_allocation_failures": "xhttp encoding token publication rollback and heap balance passed",
+        "request_contract": "xhttp request URL, header limits and ownership passed",
+        "request_parameters_contract": "xhttp request query and urlencoded form passed",
+        "request_allocation_failures": "xhttp request allocation rollback and heap balance passed",
     }
     for name, expected in cases.items():
         source = PACKAGE / "test" / f"{name}.xl"
@@ -134,6 +137,8 @@ def verify(xl, out, default_package, timeout=120):
         "decode_content_encoding.xl": "hello from HTTP",
         "choose_response_encoding.xl": "Content-Encoding: gzip\nVary: Accept-Encoding",
         "inspect_content_encodings.xl": "gzip\ndeflate\nbr\n1",
+        "build_client_request.xl": "POST /items\napplication/json",
+        "build_form_request.xl": "/search?lang=zh-CN\nq=green+tea",
     }
     evidence["standaloneExamples"] = {}
     for name, expected in new_examples.items():

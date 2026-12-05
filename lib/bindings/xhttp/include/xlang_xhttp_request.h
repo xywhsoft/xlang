@@ -1,0 +1,90 @@
+#ifndef XLANG_XHTTP_REQUEST_H
+#define XLANG_XHTTP_REQUEST_H
+
+#include "xlang_xhttp_body.h"
+#include "xlang_xhttp_headers.h"
+#include "xlang_xhttp_url.h"
+
+extern const XL6_ForeignViewDescriptorV1 xl6XhttpRequestPolicy;
+
+static inline int xl6XhttpRequestCreate(xstrview method, xstrview url, xhttprequest** output)
+{
+    *output = xrtHttpRequestCreate(method, url);
+    return *output ? 0 : -1;
+}
+
+static inline int xl6XhttpRequestCreateWithHeaders(xstrview method, xstrview url,
+    const xhttpheadersconfig* config, xhttprequest** output)
+{
+    *output = xrtHttpRequestCreateWithHeaders(method, url, config);
+    return *output ? 0 : -1;
+}
+
+static inline int xl6XhttpRequestCreateFromUrl(xstrview method, const xurl* url, xhttprequest** output)
+{
+    return xl6XhttpRequestCreate(method, xl6XhttpUrlText(url), output);
+}
+
+static inline int xl6XhttpRequestClone(const xhttprequest* request, xhttprequest** output)
+{
+    *output = xrtHttpRequestClone(request);
+    return *output ? 0 : -1;
+}
+
+static inline bool xl6XhttpRequestSetParsedUrl(xhttprequest* request, const xurl* url)
+{
+    return xrtHttpRequestSetUrl(request, xl6XhttpUrlText(url));
+}
+
+static inline int xl6XhttpRequestCopyUrl(const xhttprequest* request, xurl** output)
+{
+    return xl6XhttpParseUrl(xrtHttpRequestUrlText(request), output);
+}
+
+static inline int xl6XhttpRequestTarget(const xhttprequest* request, char** text, size_t* size)
+{
+    return xl6XhttpTargetText(xrtHttpRequestUrl(request), text, size);
+}
+
+static inline bool xl6XhttpRequestAddHeader(xhttprequest* request, xbytesview name, xbytesview value)
+{
+    return xrtHttpRequestAddHeader(request, xl6XhttpBytesAsTextView(name), xl6XhttpBytesAsTextView(value));
+}
+
+static inline bool xl6XhttpRequestSetHeader(xhttprequest* request, xbytesview name, xbytesview value)
+{
+    return xrtHttpRequestSetHeader(request, xl6XhttpBytesAsTextView(name), xl6XhttpBytesAsTextView(value));
+}
+
+static inline xbytesview xl6XhttpRequestHeaderValue(const xhttprequest* request, xstrview name)
+{
+    const xhttpfield* field = xrtHttpRequestHeader(request, name);
+    return field ? xl6XhttpPresentBytes(field->Value) : (xbytesview){0};
+}
+
+static inline int xl6XhttpRequestHeaderAt(const xhttprequest* request, size_t index, xbytesview* name, xbytesview* value)
+{
+    const xhttpfield* field = xrtHttpRequestHeaderAt(request, index);
+    *name = field ? xl6XhttpPresentBytes(field->Name) : (xbytesview){0};
+    *value = field ? xl6XhttpPresentBytes(field->Value) : (xbytesview){0};
+    return 0;
+}
+
+static inline int xl6XhttpRequestCopyHeaders(xhttprequest* request, xhttpheaders** output)
+{
+    return xl6XhttpCloneHeaders(xrtHttpRequestHeaders(request), output);
+}
+
+static inline bool xl6XhttpRequestSetBytes(xhttprequest* request, xbytesview data, xbytesview contentType)
+{
+    return xrtHttpRequestSetBytes(request, data, xl6XhttpBytesAsTextView(contentType));
+}
+
+static inline int xl6XhttpRequestRetainBody(const xhttprequest* request, xhttpbody** output)
+{
+    xhttpbody* body = xrtHttpRequestBody(request);
+    *output = NULL;
+    return body ? xl6XhttpBodyRetain(body, output) : 0;
+}
+
+#endif

@@ -49,6 +49,10 @@ extern "xhttpBenchCEncodingParse" @header("headers_reference.h") @no_raise @c_co
 extern "xhttpBenchCEncodingSelect" @header("headers_reference.h") @no_raise @c_ref(0) @c_output(2,1) func cEncodingSelect(xhttp.HttpAcceptEncoding state, uint64 iterations) as BenchResult
 extern "xhttpBenchCEncodingNext" @header("headers_reference.h") @no_raise @c_const(0) @c_output(2,1) func cEncodingNext(xhttp.HttpHeaders headers, uint64 iterations) as BenchResult
 extern "xhttpBenchCEncodingWrite" @header("headers_reference.h") @no_raise @c_const(0) @c_output(2,1) func cEncodingWrite(xhttp.HttpHeaders headers, uint64 iterations) as BenchResult
+extern "xhttpBenchCRequestCreate" @header("headers_reference.h") @no_raise @c_text_view(0) @c_text_view(1) @c_output(3,1) func cRequestCreate(string method, string url, uint64 iterations) as BenchResult
+extern "xhttpBenchCRequestHeader" @header("headers_reference.h") @no_raise @c_const(0) @c_output(2,1) func cRequestHeader(xhttp.HttpRequest request, uint64 iterations) as BenchResult
+extern "xhttpBenchCRequestBody" @header("headers_reference.h") @no_raise @c_const(0) @c_output(2,1) func cRequestBody(xhttp.HttpRequest request, uint64 iterations) as BenchResult
+extern "xhttpBenchCRequestParams" @header("headers_reference.h") @no_raise @c_const(0) @c_const(1) @c_output(3,1) func cRequestParams(xhttp.HttpRequest request, xhttp.QueryParams params, uint64 iterations) as BenchResult
 
 func writePair(string phase, BenchResult reference, c_double seconds, BenchHeap before, BenchHeap after, uint64 checksum)
     assert before.Enabled and after.Enabled and reference.Checksum == checksum
@@ -273,6 +277,61 @@ func compareEncoding(int iterations, xhttp.HttpHeaders headers, Buffer output)
     writePair("encoding-plan-write", write, elapsed, before, heap(), checksum)
 end
 
+func compareRequest(int iterations, string url, xhttp.HttpRequest source, xhttp.QueryParams params)
+    auto cold = cRequestCreate("POST", url, uint64(iterations))
+    auto before = heap()
+    c_double start = now()
+    uint64 checksum = uint64(0)
+    for index in range(iterations)
+        auto request = xhttp.HttpRequest.open("POST", url)
+        checksum = checksum + uint64(request.headerCount) + uint64(1)
+        request.close()
+    end
+    c_double elapsed = now() - start
+    writePair("request-create-close", cold, elapsed, before, heap(), checksum)
+
+    auto value = cRequestHeader(source, uint64(iterations))
+    before = heap()
+    start = now()
+    checksum = uint64(0)
+    for index in range(iterations)
+        auto header = source.header("X-Trace") ?? b""
+        checksum = checksum + uint64(header.length)
+    end
+    elapsed = now() - start
+    writePair("request-header-value", value, elapsed, before, heap(), checksum)
+
+    auto retained = cRequestBody(source, uint64(iterations))
+    before = heap()
+    start = now()
+    checksum = uint64(0)
+    for index in range(iterations)
+        auto body = source.body()
+        if body != null then
+            checksum = checksum + body.length
+            body.close()
+        end
+    end
+    elapsed = now() - start
+    writePair("request-retain-body", retained, elapsed, before, heap(), checksum)
+
+    auto applied = cRequestParams(source, params, uint64(iterations))
+    auto request = source.clone()
+    try
+        before = heap()
+        start = now()
+        checksum = uint64(0)
+        for index in range(iterations)
+            assert request.setQueryParams(params) and request.setForm(params)
+            checksum = checksum + uint64(request.headerCount)
+        end
+        elapsed = now() - start
+        writePair("request-query-form", applied, elapsed, before, heap(), checksum)
+    finally
+        request.close()
+    end
+end
+
 func main(...) as int
     bytes block = b"X-Marker: abcdefghijklmnop\r\nAccept-Language: en-US;q=0, en;q=0.8\r\nAccept-Language: fr-CA;q=0.9\r\n\r\n"
     auto headers = xhttp.HttpHeaders.parse(block)
@@ -297,6 +356,11 @@ func main(...) as int
     auto encodingHeaders = xhttp.HttpHeaders.parse(b"Accept-Encoding: gzip;q=0.8, identity;q=0.1\r\nContent-Encoding: Gzip\r\nContent-Encoding: deflate, br\r\n\r\n")
     auto joined = Buffer(256)
     assert joined.resize(256)
+    string requestUrl = "https://example.test/items?old=1#part"
+    auto request = xhttp.HttpRequest.open("POST", requestUrl)
+    assert request.addHeader(b"X-Trace", b"abcd1234")
+    assert request.setBytes(b"request payload", b"text/plain")
+    auto params = xhttp.QueryParams.parse("q=a+b&tag=tea&tag=rice")
     for sample in range(5)
         auto cold = cCold(block, uint64(iterations))
         auto before = heap()
@@ -339,7 +403,10 @@ func main(...) as int
         compareStreamWrite(iterations, block, true, chunk)
         compareCoding(iterations, large, encoded, restored, codingHeaders, chunk)
         compareEncoding(iterations, encodingHeaders, joined)
+        compareRequest(iterations, requestUrl, request, params)
     end
+    params.close()
+    request.close()
     encodingHeaders.close()
     restored.close()
     encoded.close()

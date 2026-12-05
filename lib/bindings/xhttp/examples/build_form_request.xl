@@ -1,0 +1,28 @@
+// xl run lib/bindings/xhttp/examples/build_form_request.xl
+// 需要 xhttp。构建查询与表单正文，预期输出 /search?lang=zh-CN 和 q=green+tea。
+import xhttp
+
+func main(...) as int
+    auto request = xhttp.HttpRequest.open("POST", "https://example.test/search")
+    auto query = xhttp.QueryParams.createEmpty()
+    auto form = xhttp.QueryParams.createEmpty()
+    try
+        assert query.append("lang", "zh-CN") and request.setQueryParams(query)
+        assert form.append("q", "green tea") and request.setForm(form)
+        println(request.target())
+        auto body = request.body()
+        assert body != null
+        if body != null then
+            try
+                println(encoding.decodeUtf8(body.copyView() ?? b""))
+            finally
+                body.close()
+            end
+        end
+    finally
+        form.close()
+        query.close()
+        request.close()
+    end
+    return 0
+end

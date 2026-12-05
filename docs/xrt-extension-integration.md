@@ -17,7 +17,7 @@ python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref 8ff3dda72a75c44a2b47
 | 1 | `xjwt` | | 候选覆盖 24 个函数。Windows 和 Linux 统一安装包通过默认选择、显式切换、独立 AOT 与下游共享模块验收。正式交付待完成 |
 | 1 | `xoauth2` | `xjwt` | 基础源码候选覆盖 PKCE、授权码、刷新、用户资料及与 `xjwt` 的 OIDC 组合。预设、回调、完整的传输生命周期及交付待验收 |
 | 1 | `xacme` | | 最新源码已纳入仓库，核对 43 个函数和 38 个常量。Windows 和 Linux 隔离重建的运行树通过默认导入、JIT、独立 AOT 和下游共享模块验收。原生静态与动态变体、成本及正式交付待验收 |
-| 2 | `xhttp` | | 源码候选覆盖 `url` 的 16 个入口、`query_params` 的 24 个入口、原始查询和表单的 16 个入口，以及 `url_param` 和它依赖的 19 个宿主 HTTP 参数入口。头字段集合、语言协商、MIME 与媒体类型协商加入双端动态和静态候选，其余核心模块和旧包迁移继续处理 |
+| 2 | `xhttp` | | 双平台静态和动态候选含 180 个原生入口，覆盖 URL、查询、表单、头字段、协商、正文及客户端请求构建。HTTP/1 请求计划、服务端模块、收发与正式运行包验收继续推进 |
 | 2 | `xhttp-policy` | `xhttp` | 建独立包，核对策略覆盖 |
 | 2 | `xhttp-client` | `xhttp`, `xhttp-policy` | 核对旧 `xhttp.client` 导入和兼容迁移 |
 | 2 | `xhttp-server` | `xhttp` | 建独立包，核对宿主服务端能力 |
@@ -59,6 +59,8 @@ MIME 与媒体类型协商将候选原生入口增至 114 个。接入覆盖路�
 正文压缩、解压与内容编码解码将候选原生入口增至 157 个。绑定复用宿主 XRT 编解码器，覆盖 raw DEFLATE、zlib、gzip、重复字段逆序解码、未知编码回退、输出限额及异步可读性传递。Windows 和 Linux 均通过原生合同、线程与故障测试、JIT、独立 AOT 和下游共享模块卸载，并记录冷构造与热读取的手写 C 对照。 [正文编解码源码与示例](../lib/bindings/xhttp/README.md) · [正文编解码候选回执](../dev/release-materials/provenance/xrt-xhttp-body-coding-candidate-20261205.json)
 
 编码协商将 12 个驻留 XRT 入口映射到 `xhttp.HttpEncoding`，覆盖缺失与空字段、重复字段、质量与偏好、内容编码计划、游标及调用方缓冲区写入。Windows 和 Linux 均验证了 JIT、独立 AOT、token 复制失败回滚及下游共享模块卸载，也通过了内置 HTTP 标准库的字段语义回归。 [编码协商与字段检查](../lib/bindings/xhttp/README.md) · [编码协商候选回执](../dev/release-materials/provenance/xrt-xhttp-encoding-candidate-20261205.json)
+
+原生请求、查询和 URL 编码表单将候选原生入口增至 180 个。应用通过 `xhttp.HttpRequest` 构建、克隆和更新请求，并将原生 URL、头字段与正文结合起来。Windows 和 Linux 均通过原生合同、JIT、独立 AOT、逐分配故障回滚和下游共享模块卸载测试。原生 HTTP/1 计划、收发流程和跨调用借用的可变头字段对象仍待接入。 [构建客户端请求](../lib/bindings/xhttp/README.md) · [请求构建候选回执](../dev/release-materials/provenance/xrt-xhttp-request-candidate-20261205.json)
 
 `xcron` 的表达式与日历候选使用原生位图、UTC 毫秒、不带时区的民用时间和有界月搜索。两端从同一源码归档默认导入，运行合同、分配失败与独立 AOT 检查，以及三个离线教学示例。成本对照分别测量编译、匹配、下一次触发和游标生命周期。旧 `crontab` 的本地秒数、时区转换和文本描述属于后续迁移范围。 [源码与教学示例](../lib/bindings/xcron/README.md) · [表达式与日历验收回执](../dev/release-materials/provenance/xrt-xcron-calendar-candidate-20261204.json)
 

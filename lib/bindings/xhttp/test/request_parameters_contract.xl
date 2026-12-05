@@ -1,0 +1,48 @@
+import xhttp
+
+func requireBody(xhttp.HttpRequest request, bytes expected)
+    auto body = request.body()
+    assert body != null
+    if body != null then
+        try
+            assert body.replayable and body.length == uint64(expected.length)
+            assert (body.copyView() ?? b"absent") == expected
+        finally
+            body.close()
+        end
+    end
+end
+
+func main(...) as int
+    auto request = xhttp.HttpRequest.open("POST", "https://example.test/items?old=1#section")
+    auto parameters = xhttp.QueryParams.createEmpty()
+    try
+        assert parameters.append("q", "a b") and parameters.append("tag", "x/y")
+        assert parameters.append("tag", "z") and parameters.appendName("flag") and parameters.append("empty", "")
+        assert request.setQueryParams(parameters)
+        assert request.urlText() == "https://example.test/items?q=a+b&tag=x%2Fy&tag=z&flag&empty=#section"
+        assert request.target() == "/items?q=a+b&tag=x%2Fy&tag=z&flag&empty="
+        assert request.addHeader(b"Content-Type", b"text/plain")
+        assert request.addHeader(b"content-type", b"text/html")
+        assert request.setHeader(b"X-Keep", b"kept")
+        assert request.setForm(parameters)
+        assert request.headerCount == 2
+        assert (request.header("Content-Type") ?? b"") == b"application/x-www-form-urlencoded"
+        assert (request.header("X-Keep") ?? b"") == b"kept" and request.header("Content-Length") == null
+        requireBody(request, b"q=a+b&tag=x%2Fy&tag=z&flag&empty=")
+
+        parameters.clear()
+        assert request.setQueryParams(parameters)
+        assert request.urlText() == "https://example.test/items?#section" and request.target() == "/items?"
+        assert request.setForm(parameters)
+        requireBody(request, b"")
+        assert request.setBody()
+        assert request.body() == null
+        assert (request.header("Content-Type") ?? b"") == b"application/x-www-form-urlencoded"
+    finally
+        parameters.close()
+        request.close()
+    end
+    println("xhttp request query and urlencoded form passed")
+    return 0
+end

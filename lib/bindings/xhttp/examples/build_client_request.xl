@@ -1,0 +1,19 @@
+// xl run lib/bindings/xhttp/examples/build_client_request.xl
+// 需要 xhttp。离线构建带 JSON 正文的请求，预期输出 POST /items 和 application/json。
+import xhttp
+
+func main(...) as int
+    auto url = xhttp.Url.parse("https://example.test/items#notes")
+    auto request = xhttp.HttpRequest.open("POST", url)
+    url.close()
+    try
+        assert request.setHeader(b"Accept", b"application/json")
+        // 原生请求会复制这些字节并一并设置 Content-Type。
+        assert request.setBytes(b"{\"name\":\"tea\"}", b"application/json")
+        println(request.method() + " " + request.target())
+        println(encoding.decodeUtf8(request.header("Content-Type") ?? b""))
+    finally
+        request.close()
+    end
+    return 0
+end

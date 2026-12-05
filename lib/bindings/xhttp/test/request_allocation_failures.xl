@@ -1,0 +1,151 @@
+import xhttp
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+extern "xmemdebugsnapshot" struct HeapSnapshot @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heapSnapshot() as HeapSnapshot
+
+func sweep(func() workload)
+    bool succeeded = false
+    for budget in range(96)
+        assert failAfter(uint64(budget))
+        bool failed = false
+        bool injected = false
+        try
+            workload()
+        catch failure
+            failed = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert failed == injected, "native failure or publication failure should reach the caller"
+        if not failed then
+            succeeded = true
+            break
+        end
+    end
+    assert succeeded
+end
+
+func measure(func() workload)
+    sweep(workload)
+    auto before = heapSnapshot()
+    assert before.Enabled
+    sweep(workload)
+    auto after = heapSnapshot()
+    assert after.LiveCount == before.LiveCount and after.LiveBytes == before.LiveBytes
+    assert after.InvalidFreeCount == before.InvalidFreeCount and after.DoubleFreeCount == before.DoubleFreeCount
+end
+
+func retainBodyBytes(xhttp.HttpRequest request) as bytes?
+    auto body = request.body()
+    if body == null then return null end
+    try
+        return body.copyView()
+    finally
+        body.close()
+    end
+end
+
+func checkMutation(xhttp.HttpRequest previous, func(xhttp.HttpRequest) as bool update)
+    for budget in range(64)
+        auto request = previous.clone()
+        try
+            bool failed = false
+            bool injected = false
+            assert failAfter(uint64(budget))
+            try
+                assert update(request)
+            catch failure
+                failed = true
+            finally
+                injected = failureTriggered()
+                clearFailure()
+            end
+            assert failed == injected
+            if not failed then
+                assert budget > 0
+                return
+            end
+            assert request.urlText() == "https://example.test/submit?old=1#note"
+            assert (request.header("Content-Type") ?? b"") == b"text/plain"
+            assert (retainBodyBytes(request) ?? b"") == b"original"
+        finally
+            request.close()
+        end
+    end
+    throw RuntimeError "Request mutation allocation sweep did not reach success"
+end
+
+func main(...) as int
+    auto request = xhttp.HttpRequest.open("POST", "https://example.test/submit?old=1#note")
+    auto params = xhttp.QueryParams.parse("data=one+two")
+    assert request.setBytes(b"original", b"text/plain")
+    try
+        checkMutation(request, func(xhttp.HttpRequest trial) as bool
+            return trial.setQueryParams(params)
+        end)
+        checkMutation(request, func(xhttp.HttpRequest trial) as bool
+            return trial.setForm(params)
+        end)
+        checkMutation(request, func(xhttp.HttpRequest trial) as bool
+            return trial.setBytes(b"changed", b"application/json")
+        end)
+        measure(func()
+            auto created = xhttp.HttpRequest.open("POST", "https://example.test/submit?old=1#note")
+            created.close()
+        end)
+        measure(func()
+            auto clone = request.clone()
+            clone.close()
+        end)
+        measure(func()
+            auto clone = request.clone()
+            try
+                assert clone.setQueryParams(params)
+                assert clone.setForm(params)
+                auto headers = clone.copyHeaders()
+                headers.close()
+                auto url = clone.copyUrl()
+                url.close()
+                auto body = clone.body()
+                if body != null then body.close() end
+            finally
+                clone.close()
+            end
+        end)
+        assert request.setQueryParams(params) and request.setForm(params)
+        assert request.target() == "/submit?data=one+two"
+        assert (retainBodyBytes(request) ?? b"") == b"data=one+two"
+        assert (request.header("Content-Type") ?? b"") == b"application/x-www-form-urlencoded"
+    finally
+        params.close()
+        request.close()
+    end
+    println("xhttp request allocation rollback and heap balance passed")
+    return 0
+end

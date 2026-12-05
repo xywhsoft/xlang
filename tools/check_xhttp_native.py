@@ -67,6 +67,11 @@ def check(xl, out, timeout):
         "encoding-oom": (test / "encoding_allocation_failures.xl", [], "xhttp encoding token publication rollback and heap balance passed"),
         "choose-response-encoding": (examples / "choose_response_encoding.xl", [], "Content-Encoding: gzip\nVary: Accept-Encoding"),
         "inspect-content-encodings": (examples / "inspect_content_encodings.xl", [], "gzip\ndeflate\nbr\n1"),
+        "request": (test / "request_contract.xl", [], "xhttp request URL, header limits and ownership passed"),
+        "request-parameters": (test / "request_parameters_contract.xl", [], "xhttp request query and urlencoded form passed"),
+        "request-oom": (test / "request_allocation_failures.xl", [], "xhttp request allocation rollback and heap balance passed"),
+        "build-client-request": (examples / "build_client_request.xl", [], "POST /items\napplication/json"),
+        "build-form-request": (examples / "build_form_request.xl", [], "/search?lang=zh-CN\nq=green+tea"),
         "host-contract": (test / "native_binding_contract.xl", [test / "native_binding_peer.c"],
                           "xhttp ABI refusal and intact resident allocator passed"),
     }

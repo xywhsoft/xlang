@@ -1,0 +1,109 @@
+import xhttp
+
+func checkParts()
+    auto url = xhttp.Url.parse("https://example.test/items?q=tea#section")
+    auto request = xhttp.HttpRequest.open("POST", url)
+    url.close()
+    auto snapshot = request.copyUrl()
+    try
+        assert request.method() == "POST" and request.target() == "/items?q=tea"
+        assert request.urlText() == "https://example.test/items?q=tea#section" and snapshot.fragment() == "section"
+        assert request.body() == null and request.header("missing") == null
+        assert request.addHeader(b"X-Tag", b"first")
+        assert request.addHeader(b"x-tag", b"second")
+        assert request.addHeader(b"X-Empty", b"")
+        assert request.addHeader(b"X-Byte", b"\xff")
+        auto name, value = request.headerAt(c_size(1))
+        assert (name ?? b"") == b"x-tag" and (value ?? b"") == b"second"
+        auto absentName, absentValue = request.headerAt(c_size(99))
+        assert absentName == null and absentValue == null
+        assert (request.header("x-empty") ?? b"missing") == b""
+        assert (request.header("x-byte") ?? b"") == b"\xff"
+
+        auto headers = request.copyHeaders()
+        try
+            assert headers.countName("X-Tag") == 2
+            assert headers.set(b"X-Tag", b"snapshot")
+            assert (request.header("X-Tag") ?? b"") == b"first"
+            assert request.setHeader(b"X-Tag", b"current") and request.headerCount == 3
+            assert request.removeHeader("X-Empty") == 1 and request.removeHeader("missing") == 0
+        finally
+            headers.close()
+        end
+
+        bool bad = false
+        try
+            request.setMethod("bad method")
+        catch failure
+            bad = failure.domain == "http.request" and failure.code == xhttp.XHTTP_REQUEST_ERROR_METHOD
+        end
+        assert bad and request.method() == "POST"
+        bad = false
+        try
+            request.setUrl("https://user@example.test/rejected")
+        catch failure
+            bad = failure.domain == "http.request" and failure.code == xhttp.XHTTP_REQUEST_ERROR_USERINFO
+        end
+        assert bad and request.target() == "/items?q=tea"
+        auto next = xhttp.Url.parse("http://example.test/other")
+        assert request.setUrl(next) and request.setMethod("PUT")
+        next.close()
+        assert request.method() == "PUT" and request.target() == "/other"
+        assert snapshot.path() == "/items" and (value ?? b"") == b"second"
+    finally
+        snapshot.close()
+        request.close()
+    end
+end
+
+func checkOwnership()
+    auto source = xhttp.borrowBodyBytes(b"original\x00bytes")
+    auto request = xhttp.HttpRequest.open("POST", "https://example.test/")
+    assert request.setBody(source)
+    source.close()
+    assert request.setHeader(b"X-Key", b"first")
+    auto clone = request.clone()
+    try
+        assert request.setBytes(b"replacement", b"application/octet-stream")
+        assert request.setHeader(b"X-Key", b"changed")
+        auto original = clone.body()
+        assert original != null
+        if original != null then
+            clone.close()
+            assert (original.copyView() ?? b"") == b"original\x00bytes"
+            original.close()
+        end
+        assert request.setBody() and request.body() == null
+        assert (request.header("Content-Type") ?? b"") == b"application/octet-stream"
+    finally
+        clone.close()
+        request.close()
+    end
+end
+
+func checkHeaderLimits()
+    auto limits = xhttp.HttpHeaders.defaults()
+    limits.InitialFields = c_size(1)
+    limits.MaxFields = c_size(1)
+    auto request = xhttp.HttpRequest.open("GET", "https://example.test/", limits)
+    try
+        assert request.addHeader(b"X-First", b"one")
+        bool rejected = false
+        try
+            request.addHeader(b"X-Second", b"two")
+        catch failure
+            rejected = true
+        end
+        assert rejected and request.headerCount == 1 and request.header("X-Second") == null
+    finally
+        request.close()
+    end
+end
+
+func main(...) as int
+    checkParts()
+    checkOwnership()
+    checkHeaderLimits()
+    println("xhttp request URL, header limits and ownership passed")
+    return 0
+end
