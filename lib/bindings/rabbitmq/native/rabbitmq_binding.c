@@ -550,6 +550,42 @@ API int xl_rabbit_connection_properties(void *handle, int server, void **out)
     return xl_rabbit_field_snapshot_table(table, out);
 }
 
+static int timeout_milliseconds(const struct timeval *timeout)
+{
+    return timeout ? (int)((int64_t)timeout->tv_sec * 1000 + timeout->tv_usec / 1000) : -1;
+}
+
+API void xl_rabbit_connection_timeouts(void *handle, int *handshake_ms, int *rpc_ms)
+{
+    amqp_connection_state_t connection = ((RabbitChannel *)handle)->client->connection;
+    *handshake_ms = timeout_milliseconds(amqp_get_handshake_timeout(connection));
+    *rpc_ms = timeout_milliseconds(amqp_get_rpc_timeout(connection));
+}
+
+API int xl_rabbit_set_rpc_timeout(void *handle, int milliseconds)
+{
+    RabbitChannel *channel = handle;
+    struct timeval timeout = timeout_value(milliseconds);
+    return amqp_set_rpc_timeout(channel->client->connection, milliseconds < 0 ? NULL : &timeout);
+}
+
+API int xl_rabbit_connection_socket(void *handle)
+{
+    amqp_connection_state_t connection = ((RabbitChannel *)handle)->client->connection;
+    return amqp_get_sockfd(connection);
+}
+
+API int xl_rabbit_shutdown(void *handle, unsigned short reply_code)
+{
+    RabbitConnection *client = ((RabbitChannel *)handle)->client;
+    if (!client->connection) return 1;
+    if (!drain_pending(client)) return 0;
+    int closed = report(client, NULL, amqp_connection_close(client->connection, reply_code));
+    if (closed) closed = drain_pending(client);
+    disconnect(client);
+    return closed;
+}
+
 API void xl_rabbit_close(void *handle)
 {
     RabbitChannel *primary = handle;

@@ -24,6 +24,23 @@ rabbitmq-c、OpenSSL 头文件与库。Windows 包携带匹配的 OpenSSL DLL，
 [RabbitMQ TLS](https://www.rabbitmq.com/docs/ssl) ·
 [RabbitMQ 认证机制](https://www.rabbitmq.com/docs/access-control#mechanisms)
 
+## URI、运行期超时与关闭
+
+`parseUri()` 返回主机、端口、用户名、虚拟主机和 TLS 标志，口令通过 `password()` 读取。
+`ConnectionUri.defaults()` 读取 rabbitmq-c 的连接默认值。解析支持带方括号的 IPv6、转义分隔符以及
+UTF-8 百分号转义。保留原生默认值和显式空用户名、空密码或空虚拟主机的区别。
+连接参数通过 `ConnectionOptions` 传入，带查询项或片段的 URI 会返回解析错误。
+无效 URI 的错误消息不包含原始 URI。
+
+`connectUri(uri, options)` 根据 `amqp` 或 `amqps` 选择传输。省略配置的 `amqps` 使用默认的
+证书验证设置，已有的 `ConnectionOptions` 在建连时保留原值。
+`timeouts()` 按握手、RPC 的顺序返回当前超时，`setRpcTimeout(milliseconds)` 修改后续同步 RPC 的等待，
+`-1` 表示无限等待。`socketDescriptor()` 返回当前连接借用的原生描述符，其有效期随连接结束。
+`shutdown()` 发送 AMQP Connection.Close、等待 broker 响应并释放本地资源，频道和消费者随之失效。
+`close()` 继续支持直接释放。
+[RabbitMQ URI 规范](https://www.rabbitmq.com/docs/uri-spec) ·
+[rabbitmq-c 0.18.1 URI 解析器](https://github.com/alanxz/rabbitmq-c/blob/v0.18.1/librabbitmq/amqp_url.c)
+
 ## 消息属性与投递信息
 
 `publishWithProperties(exchange, routingKey, payload, properties)` 接收 `MessageProperties`。
@@ -180,3 +197,6 @@ RabbitMQ 4.0.5 接受 `requeue=true`，并对 `requeue=false` 报告协议不支
 运行 `xl run examples/tls.xl` 使用 TLS 和证书认证收发消息。测试环境通过
 `XLANG_RABBIT_TLS_PORT`、`XLANG_RABBIT_TLS_FIXTURE` 和 `XLANG_RABBIT_TLS_KEY_PASSWORD`
 提供双向 TLS 端口、测试证书目录和测试私钥口令。`test/tls.xl` 验证加密私钥与证书失败路径。
+
+运行 `xl run examples/uri.xl` 使用 URI 连接、调整 RPC 超时并正常关闭。
+`test/uri.xl` 和 `test/uri_tls.xl` 覆盖转义、协议选择、运行期超时和关闭后的资源状态。

@@ -1,0 +1,60 @@
+export const c_int AMQP_STATUS_BAD_URL = -8
+export const uint16 AMQP_REPLY_SUCCESS = 200
+
+extern "xl_rabbit_parse_uri" @header("rabbitmq_uri_abi.h") @no_raise @c_span(0,"const char*","size_t") @c_outputs(-1,2) func _parseUri(string uri) as (c_int,point)
+extern "xl_rabbit_release_uri" @header("rabbitmq_uri_abi.h") @no_raise func _releaseUri(point parsed)
+extern "xl_rabbit_uri_details" @header("rabbitmq_uri_abi.h") @no_raise @c_outputs(1,2,3,4,5,6) @c_output_view(1,"text") @c_output_view(3,"text") @c_output_view(4,"text") @c_output_view(5,"text") func _uriDetails(point parsed) as (string,c_int,string,string,string,c_int)
+extern "xl_rabbit_default_uri" @header("rabbitmq_uri_abi.h") @no_raise @c_outputs(0,1,2,3,4,5) @c_output_view(0,"text") @c_output_view(2,"text") @c_output_view(3,"text") @c_output_view(4,"text") func _defaultUri() as (string,c_int,string,string,string,c_int)
+
+export class ConnectionUri
+    string host
+    int port
+    string user
+    string vhost
+    bool tls
+    private string secret
+
+    private create(string host, c_int port, string user, string password, string vhost, c_int tls)
+        self.host = host
+        self.port = int(port)
+        self.user = user
+        self.secret = password
+        self.vhost = vhost
+        self.tls = tls != 0
+    end
+
+    func password() as string
+        return self.secret
+    end
+
+    static func defaults() as ConnectionUri
+        auto host, port, user, password, vhost, tls = _defaultUri()
+        return ConnectionUri(host, port, user, password, vhost, tls)
+    end
+
+    static func parse(string uri) as ConnectionUri
+        auto status, parsed = _parseUri(uri)
+        if status == AMQP_STATUS_BAD_URL then throw ValueError "Invalid RabbitMQ AMQP URI" end
+        if status != 0 then throw RuntimeError _fieldError(status) end
+        try
+            auto host, port, user, password, vhost, tls = _uriDetails(parsed)
+            return ConnectionUri(host, port, user, password, vhost, tls)
+        finally
+            _releaseUri(parsed)
+        end
+    end
+end
+
+export func parseUri(string uri) as ConnectionUri
+    return ConnectionUri.parse(uri)
+end
+
+export func connectUri(string uri, ConnectionOptions? configured = null) as Connection
+    auto address = parseUri(uri)
+    auto options = configured ?? ConnectionOptions()
+    if !address.tls and options.tls != null then
+        throw ValueError "RabbitMQ TLS options require an amqps URI"
+    end
+    return Connection(address.host, address.port, address.user, address.password(), address.vhost,
+        5000, options, address.tls)
+end

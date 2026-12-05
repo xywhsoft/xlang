@@ -1,0 +1,36 @@
+import rabbitmq
+
+func main(...) as int
+    string fixture = env.get("XLANG_RABBIT_TLS_FIXTURE") ?? "."
+    string tlsPort = env.get("XLANG_RABBIT_TLS_PORT") ?? "5671"
+    string tcpPort = env.get("XLANG_RABBIT_PORT") ?? "5672"
+    auto tls = rabbitmq.TlsOptions()
+    tls.caFile = path.join(fixture, "ca.pem")
+    tls.certificateFile = path.join(fixture, "client.pem")
+    tls.keyFile = path.join(fixture, "client.key")
+    tls.keyPassword = env.get("XLANG_RABBIT_TLS_KEY_PASSWORD")
+    auto options = rabbitmq.ConnectionOptions()
+    options.tls = tls
+    options.mechanism = rabbitmq.SASL_EXTERNAL
+    auto connection = rabbitmq.connectUri("amqps://localhost:" + tlsPort + "/%2F", options)
+    assert connection.isOpen()
+    connection.shutdown()
+
+    bool incompatible = false
+    try
+        rabbitmq.connectUri("amqp://127.0.0.1:" + tcpPort, options)
+    catch ValueError error
+        incompatible = string.indexOf(error.message, "require an amqps URI") >= 0
+    end
+    assert incompatible
+
+    bool refused = false
+    try
+        rabbitmq.connectUri("amqps://127.0.0.1:" + tcpPort)
+    catch RuntimeError error
+        refused = string.indexOf(error.message, "TLS socket handshake") >= 0
+    end
+    assert refused, "amqps selects TLS when options are omitted"
+    println("RabbitMQ amqps URI and transport selection ok")
+    return 0
+end

@@ -32,5 +32,9 @@ void *xl_rabbit_open_configured(const char *host, int port, const char *user, co
                                const char *key, size_t key_length);
 void xl_rabbit_connection_limits(void *connection, int *channel_max, int *frame_max, int *heartbeat);
 int xl_rabbit_connection_properties(void *connection, int server, void **properties);
+void xl_rabbit_connection_timeouts(void *connection, int *handshake_ms, int *rpc_ms);
+int xl_rabbit_set_rpc_timeout(void *connection, int milliseconds);
+int xl_rabbit_connection_socket(void *connection);
+int xl_rabbit_shutdown(void *connection, unsigned short reply_code);
 
 #endif

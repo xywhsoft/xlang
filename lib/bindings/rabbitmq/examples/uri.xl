@@ -1,0 +1,16 @@
+import rabbitmq
+
+func main(...) as int
+    string port = env.get("XLANG_RABBIT_PORT") ?? "5672"
+    auto connection = rabbitmq.connectUri("amqp://127.0.0.1:" + port + "/%2F")
+    connection.setRpcTimeout(1200)
+    auto handshake, rpc = connection.timeouts()
+    assert handshake > 0 and rpc == 1200
+    assert connection.socketDescriptor() >= 0
+    auto queue = connection.declareQueue("", false, false, true, true)
+    assert queue.name != ""
+    connection.shutdown()
+    assert !connection.isOpen()
+    println("RabbitMQ URI and graceful shutdown example ok")
+    return 0
+end

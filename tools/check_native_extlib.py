@@ -134,6 +134,11 @@ def main():
                     parser.error(f'Set {key} for the RabbitMQ mutual TLS test service')
             cases = {**cases, 'examples/tls.xl': 'RabbitMQ TLS example ok',
                      'test/tls.xl': 'RabbitMQ mutual TLS and certificate failures ok'}
+        if 'test/uri.xl' in coverage:
+            cases = {**cases, 'examples/uri.xl': 'RabbitMQ URI and graceful shutdown example ok',
+                     'test/uri.xl': 'RabbitMQ URI parsing, timeout controls and graceful shutdown ok'}
+        if 'test/uri_tls.xl' in coverage:
+            cases = {**cases, 'test/uri_tls.xl': 'RabbitMQ amqps URI and transport selection ok'}
     if args.name == 'postgresql' and 'test/execution.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'examples/prepared_copy.xl': 'PostgreSQL prepared and COPY example ok',
                  'test/execution.xl': 'PostgreSQL extended execution ok'}
@@ -395,6 +400,8 @@ def main():
         test_fixtures.append(package / 'test/consumer_frames_native.c')
     if args.name == 'rabbitmq' and 'test/tls.xl' in cases:
         test_fixtures.append(package / 'test/tls_native.c')
+    if args.name == 'rabbitmq' and 'test/uri.xl' in cases:
+        test_fixtures.append(package / 'test/uri_native.c')
     if 'test/window_configuration.xl' in cases:
         sciter_fixtures = package / 'test' / 'fixtures'
         test_fixtures.extend(sciter_fixtures / name for name in

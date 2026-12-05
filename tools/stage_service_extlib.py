@@ -73,7 +73,7 @@ def main():
     headers = [path.resolve(strict=True) for path in args.headers]
     native_sources = [path.resolve() for path in args.source]
     if args.name == 'rabbitmq':
-        native_sources.append(source / 'native/rabbitmq_fields.c')
+        native_sources.extend(source / 'native' / file for file in ('rabbitmq_fields.c', 'rabbitmq_uri.c'))
         if args.rabbitmq_tls:
             native_sources.append(source / 'native/rabbitmq_tls.c')
     if args.name in ('freetype', 'libusb', 'rabbitmq', 'sciter'):
@@ -154,7 +154,7 @@ def main():
 
     hashes = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(native.iterdir())}
     spec = f'native/{bridge}'
-    default_versions = {'freetype': '2.17.0', 'libusb': '2.16.0', 'rabbitmq': '2.8.0',
+    default_versions = {'freetype': '2.17.0', 'libusb': '2.16.0', 'rabbitmq': '2.9.0',
                         'sciter': '2.14.0', 'webview': '2.2.0'}
     package_version = args.package_version or default_versions.get(args.name, '2.0.0')
     manifest = {
@@ -202,7 +202,7 @@ def main():
         manifest['coverage']['tests'].append('test/status.xl')
     if args.name == 'rabbitmq':
         manifest['artifact']['xlSources'].extend(('src/fields.xl', 'src/properties.xl', 'src/consumer.xl',
-                                                'src/returns.xl', 'src/connection.xl'))
+                                                'src/returns.xl', 'src/connection.xl', 'src/uri.xl'))
         manifest['coverage']['tests'].extend(('examples/routing.xl', 'test/topology.xl',
                                               'examples/channels.xl', 'test/channels.xl',
                                               'examples/publisher.xl', 'test/publisher.xl',
@@ -211,9 +211,9 @@ def main():
                                               'examples/properties.xl', 'test/properties.xl',
                                               'examples/consume.xl', 'test/consumers.xl',
                                               'examples/returns.xl', 'test/returns.xl', 'test/recover.xl',
-                                              'test/connect_options.xl'))
+                                              'test/connect_options.xl', 'examples/uri.xl', 'test/uri.xl'))
         if args.rabbitmq_tls:
-            manifest['coverage']['tests'].extend(('examples/tls.xl', 'test/tls.xl'))
+            manifest['coverage']['tests'].extend(('examples/tls.xl', 'test/tls.xl', 'test/uri_tls.xl'))
     if args.name == 'sciter':
         manifest['artifact']['xlSources'].extend(('src/dom.xl', 'src/events.xl'))
         manifest['coverage']['tests'].extend(('examples/values.xl', 'test/values.xl',

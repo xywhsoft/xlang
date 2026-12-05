@@ -106,9 +106,9 @@ export class Channel
     end
 
     protected func connectConfiguredPrimary(string host, int port, string user, string password, string vhost,
-        ConnectionOptions options)
+        ConnectionOptions options, bool requireTls)
         self.primary = true
-        self.adoptPrimary(_openWithOptions(host, port, user, password, vhost, options))
+        self.adoptPrimary(_openWithOptions(host, port, user, password, vhost, options, requireTls))
     end
 
     private func adoptPrimary(point conn)
@@ -160,6 +160,32 @@ export class Channel
 
     protected func inspectPrimary() as ConnectionInfo
         return _inspectConnection(self.checked())
+    end
+
+    protected func currentTimeouts() as (int,int)
+        auto handshake, rpc = _connectionTimeouts(self.checked())
+        return int(handshake), int(rpc)
+    end
+
+    protected func changeRpcTimeout(int milliseconds)
+        _checkTimeout(milliseconds)
+        c_int status = _setRpcTimeout(self.checked(), c_int(milliseconds))
+        if status != 0 then throw RuntimeError _fieldError(status) end
+    end
+
+    protected func borrowedSocket() as int
+        return int(_connectionSocket(self.checked()))
+    end
+
+    protected func shutdownPrimary(uint16 replyCode)
+        point connection = self.handle
+        if connection == null then return end
+        self.handle = null
+        try
+            if _shutdown(connection, c_ushort(replyCode)) == 0 then throw RuntimeError _connectionError(connection) end
+        finally
+            _close(connection)
+        end
     end
 
     protected func addChannel(Connection owner, int number) as Channel
@@ -475,12 +501,12 @@ end
 
 export class Connection extends Channel
     create(string host, int port, string user, string password, string vhost = "/", int timeoutMs = 5000,
-        ConnectionOptions? options = null)
+        ConnectionOptions? options = null, bool requireTls = false)
         base()
-        if options == null then
+        if options == null and !requireTls then
             self.connectPrimary(host, port, user, password, vhost, timeoutMs)
         else
-            self.connectConfiguredPrimary(host, port, user, password, vhost, options)
+            self.connectConfiguredPrimary(host, port, user, password, vhost, options ?? ConnectionOptions(), requireTls)
         end
     end
 
@@ -494,6 +520,22 @@ export class Connection extends Channel
 
     func info() as ConnectionInfo
         return self.inspectPrimary()
+    end
+
+    func timeouts() as (int,int)
+        return self.currentTimeouts()
+    end
+
+    func setRpcTimeout(int milliseconds)
+        self.changeRpcTimeout(milliseconds)
+    end
+
+    func socketDescriptor() as int
+        return self.borrowedSocket()
+    end
+
+    func shutdown(uint16 replyCode = AMQP_REPLY_SUCCESS)
+        self.shutdownPrimary(replyCode)
     end
 end
 

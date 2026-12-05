@@ -1,0 +1,87 @@
+import rabbitmq
+
+func invalid(string address)
+    bool rejected = false
+    try
+        rabbitmq.parseUri(address)
+    catch ValueError error
+        rejected = error.message == "Invalid RabbitMQ AMQP URI"
+    end
+    assert rejected, "invalid AMQP URI returns a fixed diagnostic"
+end
+
+func main(...) as int
+    auto defaults = rabbitmq.ConnectionUri.defaults()
+    auto omitted = rabbitmq.parseUri("amqp://")
+    assert defaults.host == "localhost" and defaults.port == 5672 and defaults.vhost == "/" and !defaults.tls
+    assert omitted.host == defaults.host and omitted.port == defaults.port
+    assert omitted.user == "guest" and omitted.password() == "guest"
+    auto secure = rabbitmq.parseUri("amqps://[::1]")
+    assert secure.host == "::1" and secure.tls and secure.port == 5671
+    auto parsed = rabbitmq.parseUri("amqps://u%40x:%E7%A7%98%3A%25@[2001:db8::1]:65535/%E6%B1%89%2F%3F")
+    assert parsed.host == "2001:db8::1" and parsed.port == 65535 and parsed.user == "u@x"
+    assert parsed.password() == "秘:%" and parsed.vhost == "汉/?" and parsed.tls
+    auto empty = rabbitmq.parseUri("amqp://:@localhost/")
+    assert empty.user == "" and empty.password() == "" and empty.vhost == ""
+    assert rabbitmq.parseUri("amqp://localhost:0").port == 0
+    assert rabbitmq.parseUri("amqp://localhost/%2500").vhost == "%00"
+    invalid("")
+    invalid("http://localhost")
+    invalid("amqp://[::1")
+    invalid("amqp://localhost:65536")
+    invalid("amqp://localhost/a/b")
+    invalid("amqp://localhost/?heartbeat=2")
+    invalid("amqp://u:sample-secret@localhost/#private")
+    invalid("amqp://user:pass%00hidden@localhost")
+    invalid("amqp://localhost/%0")
+    invalid("amqp://localhost/%+0")
+    invalid("amqp://localhost/%gz")
+    invalid("amqp://lo\0calhost")
+    assert parsed.password() == "秘:%"
+
+    string port = env.get("XLANG_RABBIT_PORT") ?? "5672"
+    string endpoint = "amqp://127.0.0.1:" + port + "/%2F"
+    auto options = rabbitmq.ConnectionOptions()
+    options.handshakeTimeoutMs = 901
+    options.rpcTimeoutMs = 502
+    auto connection = rabbitmq.connectUri(endpoint, options)
+    assert connection.socketDescriptor() >= 0
+    auto handshake, rpc = connection.timeouts()
+    assert handshake == 901 and rpc == 502
+    connection.setRpcTimeout(-1)
+    auto unboundedHandshake, unboundedRpc = connection.timeouts()
+    assert unboundedHandshake == 901 and unboundedRpc == -1
+    connection.setRpcTimeout(0)
+    auto unchangedHandshake, immediateRpc = connection.timeouts()
+    assert unchangedHandshake == handshake and immediateRpc == 0
+    connection.setRpcTimeout(2000)
+    bool invalidTimeout = false
+    try
+        connection.setRpcTimeout(-2)
+    catch ValueError error
+        invalidTimeout = true
+    end
+    assert invalidTimeout
+    auto finalHandshake, finalRpc = connection.timeouts()
+    assert finalHandshake == 901 and finalRpc == 2000
+
+    auto channel = connection.openChannel()
+    auto queue = connection.declareQueue("", false, false, true, true)
+    auto consumer = channel.consume(queue.name)
+    connection.publish(queue.name, b"before close")
+    auto last = consumer.poll(2000)
+    if last == null then throw RuntimeError "RabbitMQ delivery timed out before graceful shutdown" end
+    channel.ack(last.tag)
+    connection.shutdown()
+    connection.shutdown()
+    assert !connection.isOpen() and !channel.isOpen()
+    assert consumer.state() == rabbitmq.CONSUMER_CHANNEL_CLOSED and last.body == b"before close"
+    channel.close()
+    consumer.close()
+
+    auto following = rabbitmq.connectUri(endpoint)
+    assert following.isOpen()
+    following.shutdown(rabbitmq.AMQP_REPLY_SUCCESS)
+    println("RabbitMQ URI parsing, timeout controls and graceful shutdown ok")
+    return 0
+end

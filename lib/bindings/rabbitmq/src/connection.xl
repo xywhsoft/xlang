@@ -11,6 +11,10 @@ extern "xl_rabbit_tls_supported" @header("rabbitmq_connection_abi.h") @no_raise 
 extern "xl_rabbit_open_configured" @header("rabbitmq_connection_abi.h") @no_raise @c_pack(5,"xl_rabbit_connection_options",5,6) @c_pack_field(5,"socket_timeout_ms",5,"value") @c_pack_field(5,"handshake_timeout_ms",6,"value") @c_pack_field(5,"rpc_timeout_ms",7,"value") @c_pack_field(5,"channel_max",8,"value") @c_pack_field(5,"frame_max",9,"value") @c_pack_field(5,"heartbeat",10,"value") @c_pack(9,"xl_rabbit_tls_options",14,10) @c_pack_field(9,"enabled",14,"value") @c_pack_field(9,"verify_peer",15,"value") @c_pack_field(9,"verify_hostname",16,"value") @c_pack_field(9,"default_verify_paths",17,"value") @c_pack_field(9,"minimum_version",18,"value") @c_pack_field(9,"maximum_version",19,"value") @c_pack_field(9,"ca_file",20,"c_string") @c_pack_field(9,"certificate_file",21,"c_string") @c_pack_field(9,"key_file",22,"c_string") @c_pack_field(9,"key_password",23,"c_string") @c_span(24,"const char*","size_t") func _openConfigured(string host, c_int port, string user, string password, string vhost, c_int socketTimeout, c_int handshakeTimeout, c_int rpcTimeout, c_int channelMax, c_int frameMax, c_int heartbeat, c_int mechanism, string identity, point properties, c_int useTls, c_int verifyPeer, c_int verifyHostname, c_int defaultVerifyPaths, c_int minimumVersion, c_int maximumVersion, string? caFile, string? certificateFile, string? keyFile, string? keyPassword, bytes keyPem) as point
 extern "xl_rabbit_connection_limits" @header("rabbitmq_connection_abi.h") @no_raise @c_outputs(1,2,3) func _connectionLimits(point channel) as (c_int,c_int,c_int)
 extern "xl_rabbit_connection_properties" @header("rabbitmq_connection_abi.h") @no_raise @c_outputs(-1,2) func _connectionProperties(point channel, c_int server) as (c_int,point)
+extern "xl_rabbit_connection_timeouts" @header("rabbitmq_connection_abi.h") @no_raise @c_outputs(1,2) func _connectionTimeouts(point channel) as (c_int,c_int)
+extern "xl_rabbit_set_rpc_timeout" @header("rabbitmq_connection_abi.h") @no_raise func _setRpcTimeout(point channel, c_int milliseconds) as c_int
+extern "xl_rabbit_connection_socket" @header("rabbitmq_connection_abi.h") @no_raise func _connectionSocket(point channel) as c_int
+extern "xl_rabbit_shutdown" @header("rabbitmq_connection_abi.h") @no_raise func _shutdown(point channel, c_ushort replyCode) as c_int
 
 export class TlsOptions
     bool verifyPeer = true
@@ -66,7 +70,7 @@ func _checkTimeout(int milliseconds)
 end
 
 func _openWithOptions(string host, int port, string user, string password, string vhost,
-    ConnectionOptions options) as point
+    ConnectionOptions options, bool requireTls) as point
     _text(host)
     _text(user)
     _text(password)
@@ -81,9 +85,10 @@ func _openWithOptions(string host, int port, string user, string password, strin
     auto identity = options.authorizationIdentity
     if identity != null then _text(identity) end
     auto tls = options.tls
+    bool useTls = tls != null or requireTls
     bytes keyData = b""
     if options.mechanism == SASL_EXTERNAL then
-        if tls == null then throw ValueError "RabbitMQ EXTERNAL authentication requires TLS" end
+        if !useTls then throw ValueError "RabbitMQ EXTERNAL authentication requires TLS" end
     elseif options.mechanism != SASL_PLAIN or identity != null then
         throw ValueError "Invalid RabbitMQ SASL mechanism or authorization identity"
     end
@@ -106,7 +111,7 @@ func _openWithOptions(string host, int port, string user, string password, strin
     return _openConfigured(host, c_int(port), user, password, vhost, c_int(options.socketTimeoutMs),
         c_int(options.handshakeTimeoutMs), c_int(options.rpcTimeoutMs), c_int(options.channelMax),
         c_int(options.frameMax), c_int(options.heartbeat), options.mechanism, identity ?? "",
-        _tableHandle(options.clientProperties), c_int(tls != null), c_int(tls?.verifyPeer ?? true),
+        _tableHandle(options.clientProperties), c_int(useTls), c_int(tls?.verifyPeer ?? true),
         c_int(tls?.verifyHostname ?? true), c_int(tls?.defaultVerifyPaths ?? true), tls?.minimumVersion ?? TLS_1_2,
         tls?.maximumVersion ?? TLS_LATEST, tls?.caFile, tls?.certificateFile, tls?.keyFile, tls?.keyPassword,
         keyData)
