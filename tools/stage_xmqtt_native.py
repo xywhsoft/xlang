@@ -215,10 +215,10 @@ def build_variants(package, sdk, work):
     runtime["cSources"].remove("native/xmqtt.c")
     runtime["cSources"] += ["native/journal_worker.c", "native/store_writer.c", "native/store_slot.c", "native/online_checkpoint.c",
                             "native/checkpoint_callbacks.c", "native/client.c", "native/client_result.c", "native/ws.c",
-                            "native/reconnect.c", "native/reconnect_subscriptions.c", "native/server.c"]
+                            "native/reconnect.c", "native/reconnect_subscriptions.c", "native/server.c", "native/server_transactions.c"]
     runtime["xlSources"] += ["src/journal_worker.xl", "src/store_writer.xl", "src/store_slot.xl",
                              "src/online_checkpoint.xl", "src/client.xl", "src/reconnect.xl",
-                             "src/reconnect_subscriptions.xl", "src/server.xl", "src/host_bootstrap.xl"]
+                             "src/reconnect_subscriptions.xl", "src/server.xl", "src/server_transactions.xl", "src/host_bootstrap.xl"]
     static = deepcopy(manifest)
     static_dir = package / "native/static"
     static_dir.mkdir()

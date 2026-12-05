@@ -32,6 +32,9 @@ typedef struct XL6XmqttNativeContract {
     uint32 retainedRecordSize, retainedPublishOffset, retainedTimeOffset;
     uint32 sessionRecordSize, sessionDataOffset, sessionKeySize, sessionKeyOffset, sessionDeliveryKeyOffset;
     uint32 retainedResultSize, retainedPublisherOffset, retainedTextSize, retainedTextLengthOffset;
+    uint32 sessionOperationSize, sessionResultSize, transactionSize, transactionIdOffset, transactionKeyOffset;
+    uint32 transactionRetainedOffset, transactionLifetimeOffset, transactionWillOffset;
+    uint32 transactionRecipientSize, recipientDeliveryKeyOffset, recipientPublishOffset, recipientLifetimeOffset;
     const char* headerSha256;
 } XL6XmqttNativeContract;
 
@@ -43,7 +46,7 @@ typedef struct XL6XmqttNativeContract {
 #error "The xmqtt native provider requires a qualified target"
 #endif
 
-#define XL6_XMQTT_NATIVE_CONTRACT {sizeof(XL6XmqttNativeContract), 15u, XL6_XMQTT_NATIVE_TARGET, \
+#define XL6_XMQTT_NATIVE_CONTRACT {sizeof(XL6XmqttNativeContract), 16u, XL6_XMQTT_NATIVE_TARGET, \
     sizeof(xbytesview), offsetof(xbytesview, Size), sizeof(xmqttjournalconfig), \
     sizeof(xmqttjournalworkerconfig), sizeof(xmqttjournalworkerinfo), sizeof(xmqttcommitresult), \
     offsetof(xmqttcommitresult, Data), offsetof(xmqttcommitresult, Cause), sizeof(xnetaddr), \
@@ -75,7 +78,13 @@ typedef struct XL6XmqttNativeContract {
     sizeof(xmqttserverretainedrecord), offsetof(xmqttserverretainedrecord, Publish), offsetof(xmqttserverretainedrecord, RemainingMilliseconds), \
     sizeof(xmqttserversessionrecord), offsetof(xmqttserversessionrecord, Data), sizeof(xmqttserversessionkey), \
     offsetof(xmqttserversessionrecord, Key), offsetof(xmqttserversessionrecord, DeliveryKey), sizeof(xmqttserverretainedresult), \
-    offsetof(xmqttserverretainedrecord, PublisherId), sizeof(xstrview), offsetof(xstrview, Size), XMQTT_HOST_HEADER_SHA256}
+    offsetof(xmqttserverretainedrecord, PublisherId), sizeof(xstrview), offsetof(xstrview, Size), \
+    sizeof(xmqttserversessionoperation), sizeof(xmqttserversessionresult), sizeof(xmqttservertransaction), \
+    offsetof(xmqttservertransaction, ClientId), offsetof(xmqttservertransaction, Key), offsetof(xmqttservertransaction, Retained), \
+    offsetof(xmqttservertransaction, OfflineLifetimeMs), offsetof(xmqttservertransaction, WillPublish), \
+    sizeof(xmqttservertransactionrecipient), offsetof(xmqttservertransactionrecipient, DeliveryKey), \
+    offsetof(xmqttservertransactionrecipient, Publish), offsetof(xmqttservertransactionrecipient, RemainingMilliseconds), \
+    XMQTT_HOST_HEADER_SHA256}
 
 enum {
     XL6_XMQTT_HOST_OK = 0,

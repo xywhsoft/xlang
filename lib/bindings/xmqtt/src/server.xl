@@ -218,6 +218,15 @@ export extern "XL6XmqttServer*" class Server @header("xlang_xmqtt_server.h") @li
     extern "xl6XmqttServerStop" @no_raise @c_result("bool_status") func stop()
     extern "xl6XmqttServerCloseForCheckpoint" @no_raise @c_result("bool_status") func closeForCheckpoint()
     extern "xl6XmqttServerSetRetainedCommit" @no_raise @c_owned_callback(1,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func setRetainedCommit(c_size pendingBytes, ServerRetainedSubmit submit)
+    extern "xl6XmqttServerSetSessionReset" @header("xlang_xmqtt_server_transactions.h") @no_raise @c_owned_callback(0,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func setSessionReset(ServerSessionSubmit submit)
+    extern "xl6XmqttServerSetSessionCommit" @header("xlang_xmqtt_server_transactions.h") @no_raise @c_owned_callback(0,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func setSessionCommit(ServerSessionSubmit submit)
+    extern "xl6XmqttServerSetSessionTransactions" @header("xlang_xmqtt_server_transactions.h") @no_raise @c_owned_callback(0,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func setSessionTransactions(ServerSessionSubmit submit)
+    extern "xl6XmqttServerEnableOutboundTransactions" @header("xlang_xmqtt_server_transactions.h") @no_raise @c_result("bool_status") func enableOutboundTransactions()
+    extern "xl6XmqttServerEnableQos1Transactions" @header("xlang_xmqtt_server_transactions.h") @no_raise @c_result("bool_status") func enableQos1Transactions()
+    extern "xl6XmqttServerEnableSubscriptionTransactions" @header("xlang_xmqtt_server_transactions.h") @no_raise @c_result("bool_status") func enableSubscriptionTransactions()
+    extern "xl6XmqttServerEnableSessionExpiryTransactions" @header("xlang_xmqtt_server_transactions.h") @no_raise @c_result("bool_status") func enableSessionExpiryTransactions()
+    extern "xl6XmqttServerEnableWillTransactions" @header("xlang_xmqtt_server_transactions.h") @no_raise @c_result("bool_status") func enableWillTransactions()
+    extern "xl6XmqttServerEnableRetainedTransactions" @header("xlang_xmqtt_server_transactions.h") @no_raise @c_result("bool_status") func enableRetainedTransactions()
     extern "xl6XmqttServerVisitRetained" @no_raise @c_sync_callback(0,-1,0) @c_output(3,1) func visitRetained(ServerRetainedVisit visitor) as bool
     extern "xl6XmqttServerVisitSessions" @no_raise @c_sync_callback(0,-1,0) @c_output(3,1) func visitSessions(ServerSessionVisit visitor) as bool
     extern "xl6XmqttServerRestoreRetained" @no_raise @c_array_group(1,0,4,"size_t",4) @c_array_record(1,"xmqttserverretainedrecord") @c_array_field(1,"Version",0,"value") @c_array_span_field(1,"PublisherId.Data","PublisherId.Size",1,"const char*","size_t") @c_array_span_field(1,"Publish.Data","Publish.Size",2,"const uint8_t*","size_t") @c_array_field(1,"RemainingMilliseconds",3,"value") @c_result("bool_status") func restoreRetainedColumns(array<c_uint> versions, array<bytes> publishers, array<bytes> packets, array<uint64> remainingMillis, int count=-1, uint64 elapsedMillis=0)

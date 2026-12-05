@@ -27,6 +27,7 @@ TCP_SERVER = ("start_listen", "authorize_open", "route_message", "info_snapshot"
 SERVER_AUTH = ("start_listen", "authenticate", "reauthenticate", "retire")
 SERVER_CHECKPOINT = ("create", "restore_retained", "restore_sessions", "seal_wait", "visit_fields", "visit_bytes", "copy_bytes", "retire")
 SERVER_RETAINED = ("start_listen", "sync_accept_ack", "take_duty", "async_complete_ack", "retire")
+SERVER_TRANSACTIONS = ("start_listen", "session_connect", "sub_handoff", "visit_filter", "sub_ack", "retire")
 MODES = ("handwrittenC", "xlang")
 HEAP = ("allocs", "frees", "reallocs", "liveBlocksDelta", "liveBytesDelta")
 
@@ -58,7 +59,7 @@ def samples(output, workloads):
 def bench(xl, out, continuity, writer, online_checkpoint=False, checkpoint_callbacks=False, tcp_client=False,
           static_only=False, tcp_store=False, tcp_dial=False, tcp_auth=False, tcp_tls=False, tcp_ws=False, tcp_reconnect=False,
           subscriptions=False, durable_reconnect=False, server=False, server_tls=False, server_auth=False,
-          server_checkpoint=False, server_retained=False):
+          server_checkpoint=False, server_retained=False, server_transactions=False):
     out.mkdir(parents=True, exist_ok=False)
     env = dict(os.environ)
     env.pop("XLANG_PACKAGE_PATH", None)
@@ -97,6 +98,8 @@ def bench(xl, out, continuity, writer, online_checkpoint=False, checkpoint_callb
         prefix, workloads = "tcp_subscriptions", TCP_SUBSCRIPTIONS
     elif durable_reconnect:
         prefix, workloads = "tcp_store_reconnect", TCP_STORE_RECONNECT
+    elif server_transactions:
+        prefix, workloads = "server_transactions", SERVER_TRANSACTIONS
     elif server_retained:
         prefix, workloads = "server_retained", SERVER_RETAINED
     elif server_checkpoint:
@@ -162,8 +165,9 @@ if __name__ == "__main__":
     parser.add_argument("--static-only", action="store_true", help="measure independent static AOT only")
     mode.add_argument("--server-checkpoint", action="store_true", help="compare native broker snapshot restoration and traversal")
     mode.add_argument("--server-retained", action="store_true", help="compare retained commit setup, synchronous ACK and cross-thread completion")
+    mode.add_argument("--server-transactions", action="store_true", help="compare native session commit and typed filter visits")
     args = parser.parse_args()
     bench(args.xl.resolve(), args.out.resolve(), args.continuity, args.writer, args.online_checkpoint,
           args.checkpoint_callbacks, args.tcp_client, args.static_only, args.tcp_store, args.tcp_dial, args.tcp_auth,
           args.tcp_tls, args.tcp_ws, args.tcp_reconnect, args.subscriptions, args.durable_reconnect, args.server, args.server_tls, args.server_auth,
-          args.server_checkpoint, args.server_retained)
+          args.server_checkpoint, args.server_retained, args.server_transactions)

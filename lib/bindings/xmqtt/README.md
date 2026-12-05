@@ -425,6 +425,20 @@ Linux 使用 `./xl`。示例对应用拥有的 JSON 文件执行原子写入，�
 
 Linux 使用 `./xl`。示例只允许一条待提交记录，将票据交给应用线程并原子写入文件，写入成功才确认。它随后用新 broker 和新订阅者验证恢复，输出 `acknowledged retained weather after file commit` 和 `restored retained weather for a fresh subscriber`。 [在线保留消息候选回执](../../../dev/release-materials/provenance/xrt-xmqtt-server-retained-candidate-20261205.json)
 
+### 在线会话事务
+
+创建 broker 后选择一种会话存储入口。`setSessionReset` 在新建会话前提交旧记录的删除。`setSessionCommit` 还覆盖已恢复的入站 QoS 2 标识符删除，完成后才发送 PUBCOMP。`setSessionTransactions` 提供带会话标识、协议字段及变更内容的事务入口。三者互斥，需要在恢复会话及开放监听前设置。
+
+`request.info()` 返回操作和报文标识符。完整事务还可通过 `transactionInfo()` 读取会话标识、收发阶段、时限、遗嘱和可选的保留消息变更。使用 `visitSubscriptions()` 读取每个过滤器的最终变更，使用 `visitRecipients()` 读取实际持久接收方及其投递标识。每行仅在其访问回调中有效。返回 `false` 中止遍历，遍历时保持票据有效。字段和字节复制可在请求期读取，也可在 `take()` 后从应用线程读取。完成票据后释放包装对象。放弃未完成的票据会报告 `UNKNOWN`，broker 封闭接入，应用从权威存储恢复。
+
+按存储后端支持的范围启用事务。先启用出站事务，再启用 QoS 1 事务。订阅和会话到期分别启用。保留消息与会话合并提交要求两个 hook 写入同一个权威存储。启用在线遗嘱前需配置出站及会话到期，开启保留消息的 broker 还需要开启合并提交。恢复完整事务会话时，每条 SESSION 记录需要非零会话标识。broker 关停后仍需完成已接收的票据，再等待退役及释放。
+
+```powershell
+./xl.exe run extlibs/xmqtt/examples/commit_a_mqtt_subscription_edit.xl --native-linkage dynamic
+```
+
+Linux 使用 `./xl`。示例先持久化一个会话，再校验同一会话标识并保存 `weather/+` 订阅。它使用两次真实 MQTT 操作验证文件提交前连接和订阅仍在等待，成功输出 `acknowledged weather/+ after the session file commit`。 [在线会话事务候选回执](../../../dev/release-materials/provenance/xrt-xmqtt-server-transactions-candidate-20261205.json)
+
 ## 当前范围
 
-接下来的范围包括已升级流的所有权交接、应用层确认相关接口核查、服务端的 WS/WSS、在线会话事务及保留消息和会话的合并提交，以及旧 `mqtt` 包迁移。当前 `mqtt` 运行包提供原有接口和 TCP 握手。 [原生基线回执](../../../dev/release-materials/provenance/xrt-xmqtt-wire-native-baseline-20261204.json)
+接下来的范围包括已升级流的所有权交接、应用层确认相关接口核查、服务端的 WS/WSS，以及旧 `mqtt` 包迁移。当前 `mqtt` 运行包提供原有接口和 TCP 握手。 [原生基线回执](../../../dev/release-materials/provenance/xrt-xmqtt-wire-native-baseline-20261204.json)

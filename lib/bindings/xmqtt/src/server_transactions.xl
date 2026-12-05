@@ -1,0 +1,86 @@
+export const c_uint XMQTT_SERVER_SESSION_RESET_COMMITTED = 0
+export const c_uint XMQTT_SERVER_SESSION_RESET_REJECTED = 1
+export const c_uint XMQTT_SERVER_SESSION_RESET_UNKNOWN = 2
+export const c_uint XMQTT_SERVER_SESSION_COMMITTED = 0
+export const c_uint XMQTT_SERVER_SESSION_REJECTED = 1
+export const c_uint XMQTT_SERVER_SESSION_UNKNOWN = 2
+export const c_uint XMQTT_SERVER_SESSION_DISCARD = 1
+export const c_uint XMQTT_SERVER_SESSION_FINISH_INCOMING_QOS2 = 2
+export const c_uint XMQTT_SERVER_SESSION_ACCEPT_INCOMING_QOS2 = 3
+export const c_uint XMQTT_SERVER_SESSION_SEND_OUTGOING = 4
+export const c_uint XMQTT_SERVER_SESSION_RELEASE_OUTGOING = 5
+export const c_uint XMQTT_SERVER_SESSION_FINISH_OUTGOING = 6
+export const c_uint XMQTT_SERVER_SESSION_ACCEPT_INCOMING_QOS1 = 7
+export const c_uint XMQTT_SERVER_SESSION_UPSERT_SUBSCRIPTIONS = 8
+export const c_uint XMQTT_SERVER_SESSION_REMOVE_SUBSCRIPTIONS = 9
+export const c_uint XMQTT_SERVER_SESSION_START = 10
+export const c_uint XMQTT_SERVER_SESSION_RESUME = 11
+export const c_uint XMQTT_SERVER_SESSION_CLOSE = 12
+export const c_uint XMQTT_SERVER_SESSION_PUBLISH_WILL = 13
+export const c_uint XMQTT_SERVER_SESSION_CANCEL_WILL = 14
+
+export extern "XL6XmqttServerSessionInfo" struct ServerSessionInfo @header("xlang_xmqtt_server_transactions.h")
+    c_uint Operation
+    c_ushort Identifier
+    bool HasTransaction
+end
+
+export extern "XL6XmqttServerTransactionInfo" struct ServerTransactionInfo @header("xlang_xmqtt_server_transactions.h")
+    ServerSessionKey Key
+    ServerSessionKey DeliveryKey
+    c_uint Version
+    c_uint ExpiryInterval
+    c_uchar Reason
+    c_uint OutgoingExpiry
+    c_uchar OutgoingPhase
+    uint64 OfflineLifetimeMs
+    c_double ClosedAt
+    bool EndSession
+    bool HasRetained
+    c_uint WillDelay
+    ServerRetainedInfo Retained
+end
+
+export extern "const xmqttservertransactionrecipient*" class ServerTransactionRecipient @header("xlang_xmqtt_server_transactions.h") @lifetime("callback")
+    native point handle
+    extern "Key" @c_field @no_raise get key() as ServerSessionKey
+    extern "DeliveryKey" @c_field @no_raise get deliveryKey() as ServerSessionKey
+    extern "RemainingMilliseconds" @c_field @no_raise get remainingMillis() as uint64
+    extern "xl6XmqttServerRecipientClientId" @no_raise @c_result("bytes_view") func copyClientId() as bytes
+    extern "xl6XmqttServerRecipientPublish" @no_raise @c_result("bytes_view") func copyPublish() as bytes
+end
+
+export typedef ServerTransactionRecipientVisit = func(ServerTransactionRecipient) as bool
+export typedef ServerSessionSubmit = func(ServerSessionRequest)
+
+extern "xl6XmqttServerSessionTicketRollback" @header("xlang_xmqtt_server_transactions.h") @no_raise @nonblocking @c_result("local_drop") func _dropSessionTicket(ServerSessionTicket ticket)
+
+export extern "XL6XmqttServerSessionRequest*" class ServerSessionRequest @header("xlang_xmqtt_server_transactions.h") @lifetime("callback")
+    native point handle
+    extern "xl6XmqttServerSessionRequestInfo" @no_raise @c_output(1,1) func info() as ServerSessionInfo
+    extern "xl6XmqttServerSessionRequestTransactionInfo" @no_raise @c_output(1,1) func transactionInfo() as ServerTransactionInfo
+    extern "xl6XmqttServerSessionRequestClientId" @no_raise @c_result("bytes_view") func copyClientId() as bytes
+    extern "xl6XmqttServerSessionRequestWill" @no_raise @c_result("bytes_view") func copyWillPublish() as bytes?
+    extern "xl6XmqttServerSessionRequestRetainedTopic" @no_raise @c_result("bytes_view") func copyRetainedTopic() as bytes?
+    extern "xl6XmqttServerSessionRequestRetainedPublisher" @no_raise @c_result("bytes_view") func copyRetainedPublisherId() as bytes?
+    extern "xl6XmqttServerSessionRequestRetainedPublish" @no_raise @c_result("bytes_view") func copyRetainedPublish() as bytes?
+    extern "xl6XmqttServerSessionRequestSubscriptions" @no_raise @c_sync_callback(0,-1,0) @c_output(3,1) func visitSubscriptions(ServerSessionVisit visitor) as bool
+    extern "xl6XmqttServerSessionRequestRecipients" @no_raise @c_sync_callback(0,-1,0) @c_output(3,1) func visitRecipients(ServerTransactionRecipientVisit visitor) as bool
+    extern "xl6XmqttServerSessionRequestComplete" @no_raise @c_result("bool_status") func complete(c_uint result)
+    extern "xl6XmqttServerSessionRequestTake" @no_raise @c_result("owned_view") @factory(1,1,_dropSessionTicket) func take() as ServerSessionTicket
+end
+
+export extern "XL6XmqttServerSessionTicket*" class ServerSessionTicket @header("xlang_xmqtt_server_transactions.h") @lifetime("owned") @policy("xl6XmqttServerSessionTicketPolicy")
+    native point handle
+    extern "xl6XmqttServerSessionTicketInfo" @no_raise @c_output(1,1) func info() as ServerSessionInfo
+    extern "xl6XmqttServerSessionTicketTransactionInfo" @no_raise @c_output(1,1) func transactionInfo() as ServerTransactionInfo
+    extern "xl6XmqttServerSessionTicketClientId" func copyClientId() as bytes
+    extern "xl6XmqttServerSessionTicketWill" func copyWillPublish() as bytes?
+    extern "xl6XmqttServerSessionTicketRetainedTopic" func copyRetainedTopic() as bytes?
+    extern "xl6XmqttServerSessionTicketRetainedPublisher" func copyRetainedPublisherId() as bytes?
+    extern "xl6XmqttServerSessionTicketRetainedPublish" func copyRetainedPublish() as bytes?
+    extern "xl6XmqttServerSessionTicketSubscriptions" @no_raise @c_sync_callback(0,-1,0) @c_output(3,1) func visitSubscriptions(ServerSessionVisit visitor) as bool
+    extern "xl6XmqttServerSessionTicketRecipients" @no_raise @c_sync_callback(0,-1,0) @c_output(3,1) func visitRecipients(ServerTransactionRecipientVisit visitor) as bool
+    extern "xl6XmqttServerSessionTicketComplete" @no_raise @c_result("bool_status") func complete(c_uint result)
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

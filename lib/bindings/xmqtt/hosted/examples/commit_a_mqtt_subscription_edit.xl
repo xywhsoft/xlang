@@ -1,0 +1,160 @@
+import xmqtt
+
+class Pending
+    AtomicInt32 ready = AtomicInt32()
+    xmqtt.ServerSessionTicket? ticket
+end
+
+class SessionFile
+    derive value
+    string clientId
+    string keyHigh
+    string keyLow
+    int expirySeconds
+    string filter = ""
+    int subscriptionOptions
+end
+
+func takeNext(Pending pending) as xmqtt.ServerSessionTicket
+    uint64 deadline = time.monotonic() + uint64(10000)
+    while pending.ready.load() != 2 and time.monotonic() < deadline
+        time.sleep(1)
+    end
+    assert pending.ready.load() == 2, "expected a session storage request"
+    auto ticket = pending.ticket
+    assert ticket != null
+    if ticket == null then
+        throw RuntimeError("storage request arrived with no ticket")
+    end
+    pending.ticket = null
+    pending.ready.store(0)
+    return ticket
+end
+
+func finishEdit(xmqtt.ServerSessionTicket ticket, string target, bool create)
+    bool saved = false
+    try
+        auto change = ticket.info()
+        auto fields = ticket.transactionInfo()
+        auto id = codec.base64Encode(ticket.copyClientId())
+        auto keyHigh = string(fields.Key.High)
+        auto keyLow = string(fields.Key.Low)
+        auto image = SessionFile()
+        image.clientId = id
+        image.keyHigh = keyHigh
+        image.keyLow = keyLow
+        image.expirySeconds = int(fields.ExpiryInterval)
+        if create then
+            assert change.Operation == xmqtt.XMQTT_SERVER_SESSION_DISCARD
+            assert fields.Key.High != uint64(0) or fields.Key.Low != uint64(0)
+        else
+            assert change.Operation == xmqtt.XMQTT_SERVER_SESSION_UPSERT_SUBSCRIPTIONS
+            var previous = json.parse(file.readText(target))
+            assert (previous["clientId"] as string) == id
+            assert (previous["keyHigh"] as string) == keyHigh and (previous["keyLow"] as string) == keyLow
+            image.expirySeconds = previous["expirySeconds"] as int
+            int edits = 0
+            assert ticket.visitSubscriptions(func(xmqtt.ServerSessionRecord row) as bool
+                assert row.kind == xmqtt.XMQTT_SERVER_RECORD_SUBSCRIPTION
+                assert row.copyGroup() == null
+                image.filter = codec.base64Encode(row.copyData() ?? b"")
+                image.subscriptionOptions = int(row.code)
+                edits += 1
+                return true
+            end)
+            assert edits == 1
+        end
+        saved = file.writeTextAtomic(target, json.stringify(image))
+    finally
+        // Until the atomic publication succeeds, the outcome may be uncertain.
+        if saved then
+            ticket.complete(xmqtt.XMQTT_SERVER_SESSION_COMMITTED)
+        else
+            ticket.complete(xmqtt.XMQTT_SERVER_SESSION_UNKNOWN)
+        end
+        ticket.close()
+    end
+    assert saved
+end
+
+func runClient(xmqtt.Client client, NetEngine engine, NetAddress address, Pending pending, string target)
+    auto opening = xmqtt.Packet.open(c_size(0), c_size(0))
+    opening.start(xmqtt.XMQTT_PACKET_CONNECT)
+    xmqtt.ConnectOptions connect
+    connect.CleanStart = true
+    opening.setConnect(connect, b"display")
+    auto properties = xmqtt.Properties.open(c_size(1))
+    properties.addNumber(xmqtt.XMQTT_PROPERTY_SESSION_EXPIRY, xmqtt.XMQTT_PROPERTY_UINT32, c_uint(60))
+    client.connect(engine, address, uint64(0), xmqtt.Client.defaults(), opening, properties)
+    opening.close()
+    properties.close()
+
+    auto ready = client.ready()
+    auto initial = takeNext(pending)
+    auto readyBefore, pendingConnect = ready.poll()
+    assert readyBefore == 0
+    finishEdit(initial, target, true)
+    assert ready.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    auto connected, connack = ready.poll()
+    assert connected == 1 and connack.Status == xmqtt.XMQTT_STATUS_OK
+    ready.close()
+
+    auto subscription = xmqtt.Packet.open(c_size(0), c_size(1))
+    subscription.start(xmqtt.XMQTT_PACKET_SUBSCRIBE)
+    subscription.addTopic(b"weather/+", c_uchar(1))
+    auto result = xmqtt.ClientSubscription.allocate()
+    assert client.subscribeAsync(subscription, null, result, int64(10000)) == xmqtt.XMQTT_ADMISSION_ACCEPTED
+    subscription.close()
+    auto edit = takeNext(pending)
+    auto ackBefore, pendingAck = result.poll()
+    assert ackBefore == 0
+    finishEdit(edit, target, false)
+    assert result.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    auto acknowledged, suback = result.poll()
+    assert acknowledged == 1 and suback.Acknowledged and suback.Granted == 1
+    result.close()
+    var stored = json.parse(file.readText(target))
+    assert codec.base64Decode(stored["filter"] as string) == b"weather/+"
+    assert (stored["subscriptionOptions"] as int) == 1
+    println("acknowledged weather/+ after the session file commit")
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    string directory = dir.temp(prefix="xmqtt-subscription-commit-")
+    string target = path.join(directory, "session.json")
+    auto broker = xmqtt.Server.allocate()
+    broker.start(engine, xmqtt.Server.defaults())
+    auto client = xmqtt.Client.allocate()
+    try
+        auto pending = Pending()
+        broker.setSessionTransactions(func(xmqtt.ServerSessionRequest request)
+            // The lesson uses one application-owned slot and makes one edit.
+            auto reserved, previous = pending.ready.compareExchange(0, 1)
+            if reserved then
+                try
+                    pending.ticket = request.take()
+                    pending.ready.store(2)
+                catch Error
+                    pending.ready.store(0)
+                end
+            end
+        end)
+        broker.enableSubscriptionTransactions()
+        auto port = broker.listenTcp(NetAddress.loopback(4, 0), xmqtt.Server.listenDefaults())
+        runClient(client, engine, NetAddress.loopback(4, int(port)), pending, target)
+    finally
+        client.close()
+        broker.stop()
+        assert broker.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+        broker.close()
+        engine.close()
+        assert engine.wait(10000)
+        if file.exists(target) then
+            assert file.delete(target)
+        end
+        assert dir.delete(directory)
+    end
+    return 0
+end

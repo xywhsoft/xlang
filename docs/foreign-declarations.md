@@ -864,6 +864,8 @@ Event、DrawContext、原生快照和 C 字符串视图。带 owner 的声明继
 和派生视图都在读取地址前解析当前上下文中的 epoch，回调结束后 checked 拒绝。
 需要长期保存的数据通过显式复制 API 获取。
 
+在 MQTT 回归中，Worker 上的长期回调可以嵌套同步访问器。访问器读取字段和复制字节的对照用例正常退出。在同一访问器内额外创建、初始化并关闭一个受管 `Packet` 后，Windows JIT、Windows 独立静态 AOT 和 Linux JIT 示例都完成协议交互并输出成功。Windows 两种方式的进程均未在 20 秒内退役，Linux JIT 未在 30 秒内退役。回归用例在 Worker 内直接校验字节，独立的应用线程路径负责需要受管资源的处理。根因和其他受管类型的适用范围仍待定位。 同批共享模块的常规卸载通过。重复验证仍观测到 Windows 分步退役返回 `FAILED`，Linux 静态共享进程也曾超过压力测试的等待上限。两种现象之间的关系仍待核实。 [复现及编译器回执](../dev/release-materials/provenance/xrt-xmqtt-server-transactions-candidate-20261205.json)
+
 回调控制记录升级为 XL6_ForeignScopeLifetimeV2，区分 root、rootless 与 expired；
 配套 Begin／End／Make／Derive／Get／Alive／ExpireOwner 接口均为 V2。逻辑
 XL6_ForeignScopeViewV1 仍为 address/identity 两字段，没有新增逐值拥有记录。

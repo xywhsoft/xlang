@@ -17,7 +17,8 @@ ENGINE_NAMES = {"xl.dll", "xlc.dll", "libxl.so", "libxlc.so"}
 
 def check(xl, out, timeout, static_only, durable=False, dial=False, auth=False, tls=False, websocket=False, reconnect=False,
           subscriptions=False, durable_reconnect=False, server=False, server_tls=False, server_auth=False,
-          server_checkpoint=False, server_retained=False):
+          server_checkpoint=False, server_retained=False, server_transactions=False):
+    server_retained = server_retained or server_transactions
     server_checkpoint = server_checkpoint or server_retained
     server_auth = server_auth or server_checkpoint
     server_tls = server_tls or server_auth
@@ -191,6 +192,16 @@ def check(xl, out, timeout, static_only, durable=False, dial=False, auth=False, 
             "server-retained-example": (example, [], "acknowledged retained weather after file commit\n"
                                                      "restored retained weather for a fresh subscriber"),
         })
+    if server_transactions:
+        example = package / "examples/commit_a_mqtt_subscription_edit.xl"
+        if example.read_bytes() != (PACKAGE / "hosted/examples" / example.name).read_bytes():
+            raise ValueError("the staged session transaction example differs from its source")
+        cases.update({
+            "server-transactions-contract": (test / "server_session_hooks_contract.xl",
+                                             [test / "server_fault_peer.c", test / "transaction_socket_peer.c"],
+                                             "xmqtt reset, compact commit and online transactions passed"),
+            "server-transactions-example": (example, [], "acknowledged weather/+ after the session file commit"),
+        })
     includes = ["--inc-path", test, "--inc-path", package / "include"]
     engine = ("xl.dll", "xlc.dll") if windows else ("libxl.so", "libxlc.so")
     report = {"compiler": execute([xl, "--version"], out, env),
@@ -238,7 +249,8 @@ def check(xl, out, timeout, static_only, durable=False, dial=False, auth=False, 
             case["aot"][mode] = evidence
         print(f"MQTT TCP {name} passed", flush=True)
 
-    exported_case = ("server-retained-contract" if server_retained else
+    exported_case = ("server-transactions-contract" if server_transactions else
+                     "server-retained-contract" if server_retained else
                      "server-checkpoint-contract" if server_checkpoint else
                      "server-auth-contract" if server_auth else "server-tls-contract" if server_tls else "server-contract" if server else "durable-reconnect-contract" if durable_reconnect else
                      "reconnect-subscriptions" if subscriptions else "reconnect-contract" if reconnect else
@@ -340,7 +352,8 @@ if __name__ == "__main__":
     parser.add_argument("--server-auth", action="store_true", help="qualify native broker authentication and exchange retirement")
     parser.add_argument("--server-checkpoint", action="store_true", help="qualify offline broker snapshots, restoration and prior broker cases")
     parser.add_argument("--server-retained", action="store_true", help="qualify online retained commits and prior broker cases")
+    parser.add_argument("--server-transactions", action="store_true", help="qualify online session and combined broker transactions")
     args = parser.parse_args()
     check(args.xl.resolve(), args.out.resolve(), args.timeout, args.static_only, args.durable, args.dial, args.auth,
           args.tls, args.websocket, args.reconnect, args.subscriptions, args.durable_reconnect, args.server, args.server_tls, args.server_auth,
-          args.server_checkpoint, args.server_retained)
+          args.server_checkpoint, args.server_retained, args.server_transactions)

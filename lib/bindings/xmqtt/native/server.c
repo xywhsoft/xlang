@@ -1,4 +1,5 @@
 #include "xlang_xmqtt_server.h"
+#include "xmqtt_server_transactions_internal.h"
 #include "xmqtt_reconnect_internal.h"
 #include "xmqtt_worker_internal.h"
 #include "xmqtt_tls_server_role.h"
@@ -44,6 +45,7 @@ struct XL6XmqttServer {
     XL6XmqttServerRetainedSubmit retainedSubmit;
     void* retainedData;
     XL6XmqttClientCallbackOwner retainedOwner;
+    XL6XmqttServerSessionHook sessionHook;
 };
 
 struct XL6XmqttServerConnect {
@@ -163,6 +165,7 @@ int xl6XmqttServerAllocate(XL6XmqttServer** output)
     if (!server) return -1;
     xrtAtomic32Init(&server->stopping, 0);
     xrtAtomic32Init(&server->retainedInstalled, 0);
+    xrtAtomic32Init(&server->sessionHook.installed, 0);
     xrtAtomicPtrInit(&server->listeners, NULL);
     *output = server;
     return 0;
@@ -493,10 +496,14 @@ int xl6XmqttServerVisitSessions(XL6XmqttServer* server, xmqttserversessionvisito
     return *complete || !xrtGetError();
 }
 
+static bool beforeListen(const XL6XmqttServer* server, cstr detail)
+{
+    return hasServer(server) && (!xrtAtomicPtrLoad(&server->listeners, XMEMORY_ACQUIRE) || serverError(XERR_STATE, detail));
+}
+
 static bool canRestore(const XL6XmqttServer* server)
 {
-    return hasServer(server) && (!xrtAtomicPtrLoad(&server->listeners, XMEMORY_ACQUIRE) ||
-        serverError(XERR_STATE, "restore MQTT broker checkpoint before opening a listener"));
+    return beforeListen(server, "restore MQTT broker checkpoint before opening a listener");
 }
 
 bool xl6XmqttServerRestoreRetained(XL6XmqttServer* server, const xmqttserverretainedrecord* records, size_t count,
@@ -565,6 +572,7 @@ static bool destroyServer(void* raw)
     }
     dropAuthorizers(server);
     xl6XmqttDropCallback(&server->retainedOwner);
+    xl6XmqttDropCallback(&server->sessionHook.owner);
     xl6XmqttServerRollback(server);
     return true;
 }
@@ -577,7 +585,7 @@ static bool traceServer(const void* raw, XL6_ModuleOwnershipVisit visit, void* c
     return !server->native && !xrtAtomicPtrLoad(&server->listeners, XMEMORY_ACQUIRE) &&
         !server->connectOwner.reference.Data && !server->topicOwner.reference.Data &&
         !server->auth.stepOwner.reference.Data && !server->auth.releaseOwner.reference.Data &&
-        !server->retainedOwner.reference.Data;
+        !server->retainedOwner.reference.Data && !server->sessionHook.owner.reference.Data;
 }
 
 const XL6_ForeignViewDescriptorV1 xl6XmqttServerPolicy = {
@@ -624,7 +632,7 @@ static bool submitRetained(xmqttserverretainedticket* ticket, xstrview topic,
 bool xl6XmqttServerSetRetainedCommit(XL6XmqttServer* server, size_t pendingBytes,
     XL6XmqttServerRetainedSubmit submit, void* data, const XL6XmqttClientCallbackOwner* owner)
 {
-    if (!canRestore(server)) return false;
+    if (!beforeListen(server, "configure MQTT retained commit before opening a listener")) return false;
     uint32 expected = 0;
     if (!xrtAtomic32CompareExchange(&server->retainedInstalled, &expected, 1, XMEMORY_ACQ_REL, XMEMORY_ACQUIRE))
         return serverError(XERR_STATE, "MQTT retained commit hook is already installed");
@@ -639,6 +647,93 @@ bool xl6XmqttServerSetRetainedCommit(XL6XmqttServer* server, size_t pendingBytes
     }
     xrtAtomic32Store(&server->retainedInstalled, 0, XMEMORY_RELEASE);
     return false;
+}
+
+static bool holdSessionHook(XL6XmqttServer* server, XL6XmqttServerSessionSubmit submit, void* data,
+    const XL6XmqttClientCallbackOwner* owner)
+{
+    if (!beforeListen(server, "configure MQTT session storage before opening a listener")) return false;
+    XL6XmqttServerSessionHook* hook = &server->sessionHook;
+    uint32 expected = 0;
+    if (!xrtAtomic32CompareExchange(&hook->installed, &expected, 1, XMEMORY_ACQ_REL, XMEMORY_ACQUIRE))
+        return serverError(XERR_STATE, "MQTT session storage hook is already installed");
+    if (!xl6XmqttHoldCallback(&hook->owner, owner)) {
+        xrtAtomic32Store(&hook->installed, 0, XMEMORY_RELEASE);
+        return false;
+    }
+    hook->submit = submit;
+    hook->data = data;
+    return true;
+}
+
+static bool finishSessionHook(XL6XmqttServerSessionHook* hook, bool installed)
+{
+    if (installed) return true;
+    hook->submit = NULL;
+    hook->data = NULL;
+    xl6XmqttDropCallback(&hook->owner);
+    xrtAtomic32Store(&hook->installed, 0, XMEMORY_RELEASE);
+    return false;
+}
+
+bool xl6XmqttServerSetSessionReset(XL6XmqttServer* server, XL6XmqttServerSessionSubmit submit, void* data,
+    const XL6XmqttClientCallbackOwner* owner)
+{
+    return holdSessionHook(server, submit, data, owner) &&
+        finishSessionHook(&server->sessionHook,
+            xmqttServerSetSessionReset(server->native, xl6XmqttServerSubmitReset, &server->sessionHook));
+}
+
+bool xl6XmqttServerSetSessionCommit(XL6XmqttServer* server, XL6XmqttServerSessionSubmit submit, void* data,
+    const XL6XmqttClientCallbackOwner* owner)
+{
+    return holdSessionHook(server, submit, data, owner) &&
+        finishSessionHook(&server->sessionHook,
+            xmqttServerSetSessionCommit(server->native, xl6XmqttServerSubmitSession, &server->sessionHook));
+}
+
+bool xl6XmqttServerSetSessionTransactions(XL6XmqttServer* server, XL6XmqttServerSessionSubmit submit, void* data,
+    const XL6XmqttClientCallbackOwner* owner)
+{
+    return holdSessionHook(server, submit, data, owner) &&
+        finishSessionHook(&server->sessionHook,
+            xmqttServerSetSessionTransactions(server->native, xl6XmqttServerSubmitTransaction, &server->sessionHook));
+}
+
+bool xl6XmqttServerEnableOutboundTransactions(XL6XmqttServer* server)
+{
+    return beforeListen(server, "enable MQTT transactions before opening a listener") &&
+        xmqttServerEnableOutboundTransactions(server->native);
+}
+
+bool xl6XmqttServerEnableQos1Transactions(XL6XmqttServer* server)
+{
+    return beforeListen(server, "enable MQTT transactions before opening a listener") &&
+        xmqttServerEnableQos1Transactions(server->native);
+}
+
+bool xl6XmqttServerEnableSubscriptionTransactions(XL6XmqttServer* server)
+{
+    return beforeListen(server, "enable MQTT transactions before opening a listener") &&
+        xmqttServerEnableSubscriptionTransactions(server->native);
+}
+
+bool xl6XmqttServerEnableSessionExpiryTransactions(XL6XmqttServer* server)
+{
+    return beforeListen(server, "enable MQTT transactions before opening a listener") &&
+        xmqttServerEnableSessionExpiryTransactions(server->native);
+}
+
+bool xl6XmqttServerEnableWillTransactions(XL6XmqttServer* server)
+{
+    return beforeListen(server, "enable MQTT transactions before opening a listener") &&
+        xmqttServerEnableWillTransactions(server->native);
+}
+
+bool xl6XmqttServerEnableRetainedTransactions(XL6XmqttServer* server)
+{
+    return beforeListen(server, "enable MQTT transactions before opening a listener") &&
+        xmqttServerEnableRetainedTransactions(server->native);
 }
 
 static bool activeRetained(const RetainedCommit* commit)

@@ -1,0 +1,471 @@
+import xmqtt
+
+extern "xmqttTestArmRetainedTakeFault" @header("server_fault_peer.h") @no_raise func armTakeFault(c_size budget) as bool
+extern "xmqttTestObserveRetainedTakeFault" @header("server_fault_peer.h") @no_raise func observeTakeFault() as bool
+extern "xmqttTransactionObserveWorker" @header("transaction_socket_peer.h") @no_raise func observeWorker(c_int slot) as bool
+extern "xmqttTransactionJoinWorkers" @header("transaction_socket_peer.h") @no_raise func joinWorkers() as bool
+
+extern "xmqttTransactionPeerOpen" @header("transaction_socket_peer.h") @no_raise func socketOpen(c_ushort port) as uint64
+extern "xmqttTransactionPeerSend" @header("transaction_socket_peer.h") @no_raise @c_bytes_view(1) @c_result("bool_status") func socketSend(uint64 peer, bytes data)
+extern "xmqttTransactionPeerRecv" @header("transaction_socket_peer.h") func socketRead(uint64 peer, c_size count) as bytes
+extern "xmqttTransactionPeerClose" @header("transaction_socket_peer.h") @no_raise func socketClose(uint64 peer)
+
+class Peer
+    uint64 handle = 0
+
+    func send(bytes input)
+        socketSend(self.handle, input)
+    end
+
+    func recv(int count) as bytes
+        return socketRead(self.handle, c_size(count))
+    end
+
+    func close()
+        socketClose(self.handle)
+        self.handle = uint64(0)
+    end
+end
+
+class Transfer
+    AtomicInt32 seen = AtomicInt32()
+    xmqtt.ServerSessionTicket? ticket
+end
+
+func waitFor(AtomicInt32 seen, int wanted)
+    uint64 deadline = time.monotonic() + uint64(10000)
+    while seen.load() < wanted and time.monotonic() < deadline
+        time.sleep(1)
+    end
+    assert seen.load() == wanted, "session hook notification missing"
+end
+
+func listen(xmqtt.Server broker) as c_ushort
+    return broker.listenTcp(NetAddress.loopback(4, 0), xmqtt.Server.listenDefaults())
+end
+
+func close(xmqtt.Server broker)
+    broker.stop()
+    assert broker.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    broker.close()
+end
+
+func recv(Peer peer, int count) as bytes
+    return peer.recv(count)
+end
+
+func connack(Peer peer, bool sessionPresent, c_uchar reason)
+    auto header = recv(peer, 2)
+    assert header[0] == 32 and header[1] < 128
+    auto body = recv(peer, int(header[1]))
+    assert (body[0] == 1) == sessionPresent and body[1] == reason, "wrong CONNACK"
+end
+
+func begin(c_ushort port, bytes clientId, bool clean, c_uint expiry, bytes willTopic=b"", bytes willPayload=b"") as Peer
+    auto request = xmqtt.Packet.open(c_size(0), c_size(0))
+    request.start(xmqtt.XMQTT_PACKET_CONNECT)
+    xmqtt.ConnectOptions options
+    options.CleanStart = clean
+    if willTopic.length > 0 then
+        options.HasWill = true
+        options.WillRetain = true
+        options.WillQos = c_uchar(1)
+    end
+    request.setConnect(options, clientId, willTopic, willPayload)
+    auto properties = xmqtt.Properties.open(c_size(1))
+    properties.addNumber(xmqtt.XMQTT_PROPERTY_SESSION_EXPIRY, xmqtt.XMQTT_PROPERTY_UINT32, expiry)
+    auto size = request.measure5(xmqtt.XMQTT_CLIENT_TO_SERVER, properties)
+    auto wire = Buffer(int(size))
+    assert wire.resize(int(size))
+    assert request.write5Into(wire, xmqtt.XMQTT_CLIENT_TO_SERVER, properties) == size
+    request.close()
+    properties.close()
+    auto peer = Peer()
+    peer.handle = socketOpen(port)
+    assert peer.handle != uint64(0), "independent loopback TCP peer could not connect"
+    peer.send(wire.toBytes())
+    return peer
+end
+
+func resetHook(NetEngine engine)
+    auto broker = xmqtt.Server.allocate()
+    broker.start(engine, xmqtt.Server.defaults())
+    auto transfer = Transfer()
+    auto policy = func(xmqtt.ServerSessionRequest request)
+        auto state = request.info()
+        assert state.Operation == xmqtt.XMQTT_SERVER_SESSION_DISCARD and state.Identifier == c_ushort(0)
+        auto clientId = request.copyClientId()
+        assert not state.HasTransaction and request.copyWillPublish() == null
+        if clientId == b"fresh" then
+            assert observeWorker(c_int(0))
+            assert armTakeFault(c_size(1))
+            bool failed = false
+            try
+                request.take()
+            catch Error
+                failed = true
+            end
+            assert observeTakeFault() and failed and request.copyClientId() == b"fresh"
+        else
+            assert clientId == b"uncertain"
+        end
+        transfer.ticket = request.take()
+        transfer.seen.fetchAdd(1)
+    end
+    broker.setSessionReset(policy)
+    bool duplicate = false
+    try
+        broker.setSessionCommit(policy)
+    catch Error
+        duplicate = true
+    end
+    assert duplicate
+    auto address = listen(broker)
+    auto first = begin(address, b"fresh", false, c_uint(60))
+    waitFor(transfer.seen, 1)
+    auto racing = begin(address, b"fresh", false, c_uint(60))
+    connack(racing, false, c_uchar(0x89))
+    racing.close()
+    auto ticket = transfer.ticket
+    assert ticket != null
+    if ticket != null then
+        assert ticket.copyClientId() == b"fresh" and not ticket.info().HasTransaction
+        ticket.complete(xmqtt.XMQTT_SERVER_SESSION_RESET_COMMITTED)
+        bool consumed = false
+        try
+            ticket.copyClientId()
+        catch Error
+            consumed = true
+        end
+        assert consumed
+        ticket.close()
+    end
+    connack(first, false, c_uchar(0))
+    first.close()
+
+    auto uncertain = begin(address, b"uncertain", true, c_uint(60))
+    waitFor(transfer.seen, 2)
+    auto forgotten = transfer.ticket
+    assert forgotten != null
+    if forgotten != null then
+        assert forgotten.copyClientId() == b"uncertain"
+        forgotten.close()
+    end
+    uint64 deadline = time.monotonic() + uint64(10000)
+    while not broker.info().Closing and time.monotonic() < deadline
+        time.sleep(1)
+    end
+    assert broker.info().Closing, "an uncertain reset must seal broker admission"
+    uncertain.close()
+    close(broker)
+end
+
+func compactCommit(NetEngine engine)
+    auto broker = xmqtt.Server.allocate()
+    broker.start(engine, xmqtt.Server.defaults())
+    auto transfer = Transfer()
+    broker.setSessionCommit(func(xmqtt.ServerSessionRequest request)
+        auto info = request.info()
+        assert not info.HasTransaction and info.Operation == xmqtt.XMQTT_SERVER_SESSION_FINISH_INCOMING_QOS2
+        assert info.Identifier == c_ushort(33) and request.copyClientId() == b"compact"
+        bool wrongVisit = false
+        try
+            request.visitRecipients(func(xmqtt.ServerTransactionRecipient row) as bool
+                return true
+            end)
+        catch Error
+            wrongVisit = true
+        end
+        assert wrongVisit
+        request.complete(xmqtt.XMQTT_SERVER_SESSION_COMMITTED)
+        transfer.seen.store(1)
+    end)
+    xmqtt.ServerSessionKey empty
+    empty.High = uint64(0)
+    empty.Low = uint64(0)
+    broker.restoreSessionColumns([xmqtt.XMQTT_SERVER_RECORD_SESSION,xmqtt.XMQTT_SERVER_RECORD_INCOMING_QOS2],
+        [b"compact",b""], [b"",b""], [uint64(60000),uint64(0)], [c_uint(0),c_uint(0)],
+        [c_ushort(0),c_ushort(33)], [c_uchar(5),c_uchar(0)], [empty,empty], [empty,empty])
+    auto peer = begin(listen(broker), b"compact", false, c_uint(60))
+    connack(peer, true, c_uchar(0))
+    peer.send(b"\x62\x02\x00\x21")
+    assert recv(peer, 4) == b"\x70\x02\x00\x21"
+    waitFor(transfer.seen, 1)
+    peer.close()
+    close(broker)
+end
+
+class Transactions
+    array<AtomicInt32> counts = []
+    Transfer ingress = Transfer()
+    uint64 receiverHigh = 0
+    uint64 receiverLow = 0
+end
+
+func frame(Peer peer) as (c_uchar,bytes)
+    auto header = recv(peer, 2)
+    assert header[1] < 128, "fixture packets use a one-byte length"
+    return c_uchar(header[0]), recv(peer, int(header[1]))
+end
+
+func checkAck(Peer peer, c_uchar kind, c_uchar identifier)
+    auto header, body = frame(peer)
+    assert header == kind and body[0] == 0 and body[1] == identifier, "wrong MQTT acknowledgement"
+    if kind == c_uchar(0x40) or kind == c_uchar(0x50) or kind == c_uchar(0x70) then
+        assert body.length == 2 or body[2] < 128, "negative publish acknowledgement"
+    end
+end
+
+func receipt(xmqtt.ServerTransactionRecipient receiver, Transactions evidence, bytes payload, bool retained)
+    assert receiver.copyClientId() == b"receiver"
+    auto key = receiver.key
+    auto delivery = receiver.deliveryKey
+    assert key.High == evidence.receiverHigh and key.Low == evidence.receiverLow
+    assert delivery.High != uint64(0) or delivery.Low != uint64(0)
+    assert receiver.remainingMillis == uint64(0xffffffffffffffff)
+    auto wire = receiver.copyPublish()
+    assert wire.length == 14 and wire[1] == 12 and wire[10] == 0 and wire[11] == 1
+    assert wire[13] == payload[0]
+    assert ((wire[0] & 1) != 0) == retained
+end
+
+func seeEdits(xmqtt.ServerSessionRequest request, bool adding)
+    int count = 0
+    assert request.visitSubscriptions(func(xmqtt.ServerSessionRecord row) as bool
+        assert row.kind == xmqtt.XMQTT_SERVER_RECORD_SUBSCRIPTION
+        assert (row.copyData() ?? b"") == b"sample" and row.copyGroup() == null
+        if adding then
+            assert row.code == c_uchar(2), "the final repeated filter wins"
+        end
+        count += 1
+        bool blocked = false
+        try
+            request.complete(xmqtt.XMQTT_SERVER_SESSION_COMMITTED)
+        catch Error
+            blocked = true
+        end
+        assert blocked, "the borrowed subscription row is still active"
+        return true
+    end)
+    assert count == 1
+end
+
+func submitTransaction(Transactions evidence, xmqtt.ServerSessionRequest request)
+    auto op = request.info()
+    auto fields = request.transactionInfo()
+    auto id = request.copyClientId()
+    assert op.HasTransaction and fields.Version == xmqtt.XMQTT_VERSION_5
+    evidence.counts[int(op.Operation) - 1].fetchAdd(1)
+    if op.Operation == xmqtt.XMQTT_SERVER_SESSION_START or op.Operation == xmqtt.XMQTT_SERVER_SESSION_RESUME then
+        auto key = fields.Key
+        assert key.High != uint64(0) or key.Low != uint64(0)
+        if id == b"receiver" then
+            if op.Operation == xmqtt.XMQTT_SERVER_SESSION_START then
+                assert observeWorker(c_int(1))
+                evidence.receiverHigh = key.High
+                evidence.receiverLow = key.Low
+                assert request.copyWillPublish() != null
+            else
+                assert key.High == evidence.receiverHigh and key.Low == evidence.receiverLow
+            end
+        elseif op.Operation == xmqtt.XMQTT_SERVER_SESSION_START then
+            if id == b"source" then assert observeWorker(c_int(2)) end
+            if id == b"willer" then assert observeWorker(c_int(3)) end
+        end
+    elseif op.Operation == xmqtt.XMQTT_SERVER_SESSION_CLOSE then
+        assert fields.ClosedAt > c_double(0)
+    elseif op.Operation == xmqtt.XMQTT_SERVER_SESSION_UPSERT_SUBSCRIPTIONS and id == b"receiver" then
+        seeEdits(request, true)
+    elseif op.Operation == xmqtt.XMQTT_SERVER_SESSION_REMOVE_SUBSCRIPTIONS then
+        seeEdits(request, false)
+    elseif op.Operation == xmqtt.XMQTT_SERVER_SESSION_ACCEPT_INCOMING_QOS1 then
+        assert fields.HasRetained and not fields.Retained.Remove and fields.Retained.Received > c_double(0)
+        assert (request.copyRetainedTopic() ?? b"") == b"sample" and (request.copyRetainedPublisherId() ?? b"") == b"source"
+        assert request.copyRetainedPublish() != null
+        bool full = request.visitRecipients(func(xmqtt.ServerTransactionRecipient recipient) as bool
+            receipt(recipient, evidence, b"q", false)
+            return false
+        end)
+        assert not full
+        evidence.ingress.ticket = request.take()
+        evidence.ingress.seen.store(1)
+        return
+    elseif op.Operation == xmqtt.XMQTT_SERVER_SESSION_ACCEPT_INCOMING_QOS2 then
+        assert not fields.HasRetained and request.copyRetainedTopic() == null
+        int count = 0
+        assert request.visitRecipients(func(xmqtt.ServerTransactionRecipient recipient) as bool
+            receipt(recipient, evidence, b"r", false)
+            count += 1
+            return true
+        end)
+        assert count == 1
+    elseif op.Operation == xmqtt.XMQTT_SERVER_SESSION_SEND_OUTGOING or op.Operation == xmqtt.XMQTT_SERVER_SESSION_RELEASE_OUTGOING or op.Operation == xmqtt.XMQTT_SERVER_SESSION_FINISH_OUTGOING then
+        auto key = fields.DeliveryKey
+        assert key.High != uint64(0) or key.Low != uint64(0)
+        assert id == b"receiver" and op.Identifier > c_ushort(0)
+    elseif op.Operation == xmqtt.XMQTT_SERVER_SESSION_PUBLISH_WILL then
+        assert fields.HasRetained and (request.copyRetainedTopic() ?? b"") == b"status"
+        assert (request.copyRetainedPublisherId() ?? b"") == b"willer"
+        assert request.visitRecipients(func(xmqtt.ServerTransactionRecipient recipient) as bool
+            return true
+        end)
+    end
+    request.complete(xmqtt.XMQTT_SERVER_SESSION_COMMITTED)
+end
+
+func installOnline(NetEngine engine, Transactions evidence) as xmqtt.Server
+    auto broker = xmqtt.Server.allocate()
+    broker.start(engine, xmqtt.Server.defaults())
+    bool wrongOrder = false
+    try
+        broker.enableOutboundTransactions()
+    catch Error
+        wrongOrder = true
+    end
+    assert wrongOrder
+    broker.setSessionTransactions(func(xmqtt.ServerSessionRequest request)
+        submitTransaction(evidence, request)
+    end)
+    broker.setRetainedCommit(c_size(65536), func(xmqtt.ServerRetainedRequest request)
+        throw RuntimeError("combined publication was routed to the standalone retained hook")
+    end)
+    broker.enableOutboundTransactions()
+    broker.enableQos1Transactions()
+    broker.enableSubscriptionTransactions()
+    broker.enableSessionExpiryTransactions()
+    broker.enableRetainedTransactions()
+    broker.enableWillTransactions()
+    return broker
+end
+
+func completeCombined(Transactions evidence)
+    waitFor(evidence.ingress.seen, 1)
+    auto ticket = evidence.ingress.ticket
+    evidence.ingress.ticket = null
+    assert ticket != null
+    if ticket != null then
+        assert ticket.info().Operation == xmqtt.XMQTT_SERVER_SESSION_ACCEPT_INCOMING_QOS1
+        assert ticket.transactionInfo().HasRetained and (ticket.copyRetainedTopic() ?? b"") == b"sample"
+        assert (ticket.copyRetainedPublisherId() ?? b"") == b"source" and ticket.copyRetainedPublish() != null
+        assert ticket.copyWillPublish() == null and ticket.copyClientId() == b"source"
+        int count = 0
+        assert ticket.visitRecipients(func(xmqtt.ServerTransactionRecipient recipient) as bool
+            receipt(recipient, evidence, b"q", false)
+            bool blocked = false
+            try
+                ticket.complete(xmqtt.XMQTT_SERVER_SESSION_COMMITTED)
+            catch Error
+                blocked = true
+            end
+            assert blocked, "a recipient visit prevents concurrent completion"
+            count += 1
+            return true
+        end)
+        assert count == 1
+        ticket.complete(xmqtt.XMQTT_SERVER_SESSION_COMMITTED)
+        ticket.close()
+    end
+end
+
+func deliveryId(Peer peer, bytes topic, bytes payload, c_uchar qos) as c_uchar
+    auto head = recv(peer, 2)
+    assert head[0] >> 4 == 3 and head[1] < 128
+    auto packet = xmqtt.Packet.open(c_size(0), c_size(0))
+    assert packet.read5(head + recv(peer, int(head[1])), xmqtt.XMQTT_SERVER_TO_CLIENT).Status == xmqtt.XMQTT_CODEC_DONE
+    auto decoded = packet.info()
+    assert ((int(decoded.Flags) >> 1) & 3) == int(qos)
+    assert packet.copyTopic() == topic and packet.copyPayload() == payload
+    c_uchar id = c_uchar(decoded.Identifier)
+    packet.close()
+    return id
+end
+
+func sendAck(Peer peer, c_uint kind, c_uchar id)
+    auto packet = xmqtt.Packet.open(c_size(0), c_size(0))
+    packet.start(kind)
+    c_uchar flags = 0
+    if kind == xmqtt.XMQTT_PACKET_PUBREL then flags = c_uchar(2) end
+    packet.setHeader(flags, c_ushort(id))
+    auto size = packet.measure5(xmqtt.XMQTT_CLIENT_TO_SERVER)
+    auto wire = Buffer(int(size))
+    assert wire.resize(int(size))
+    assert packet.write5Into(wire, xmqtt.XMQTT_CLIENT_TO_SERVER) == size
+    peer.send(wire.toBytes())
+    packet.close()
+end
+
+func exchangePublishes(Peer receiver, Peer source, Transactions evidence)
+    source.send(b"\x33\x0c\x00\x06sample\x00\x07\x00q")
+    completeCombined(evidence)
+    checkAck(source, c_uchar(0x40), c_uchar(7))
+    auto first = deliveryId(receiver, b"sample", b"q", c_uchar(1))
+    sendAck(receiver, xmqtt.XMQTT_PACKET_PUBACK, first)
+
+    source.send(b"\x34\x0c\x00\x06sample\x00\x08\x00r")
+    checkAck(source, c_uchar(0x50), c_uchar(8))
+    sendAck(source, xmqtt.XMQTT_PACKET_PUBREL, c_uchar(8))
+    checkAck(source, c_uchar(0x70), c_uchar(8))
+    auto second = deliveryId(receiver, b"sample", b"r", c_uchar(2))
+    sendAck(receiver, xmqtt.XMQTT_PACKET_PUBREC, second)
+    checkAck(receiver, c_uchar(0x62), second)
+    sendAck(receiver, xmqtt.XMQTT_PACKET_PUBCOMP, second)
+end
+
+func online(NetEngine engine)
+    auto evidence = Transactions()
+    for i in range(14)
+        evidence.counts.append(AtomicInt32())
+    end
+    auto broker = installOnline(engine, evidence)
+    auto address = listen(broker)
+    auto receiver = begin(address, b"receiver", true, c_uint(60), b"cancel", b"unused")
+    connack(receiver, false, c_uchar(0))
+    receiver.send(b"\x82\x15\x00\x01\x00\x00\x06sample\x01\x00\x06sample\x02")
+    checkAck(receiver, c_uchar(0x90), c_uchar(1))
+    auto source = begin(address, b"source", true, c_uint(60))
+    connack(source, false, c_uchar(0))
+    exchangePublishes(receiver, source, evidence)
+    receiver.send(b"\xa2\x0b\x00\x02\x00\x00\x06sample")
+    checkAck(receiver, c_uchar(0xb0), c_uchar(2))
+    receiver.send(b"\xe0\x00")
+    waitFor(evidence.counts[int(xmqtt.XMQTT_SERVER_SESSION_CLOSE) - 1], 1)
+    uint64 disconnected = time.monotonic() + uint64(10000)
+    while broker.info().OfflineSessions == 0 and time.monotonic() < disconnected
+        time.sleep(1)
+    end
+    assert broker.info().OfflineSessions == 1, "the receiving session must be offline before resuming"
+    receiver.close()
+    auto resumed = begin(address, b"receiver", false, c_uint(60))
+    connack(resumed, true, c_uchar(0))
+    resumed.close()
+    source.close()
+
+    auto willer = begin(address, b"willer", true, c_uint(60), b"status", b"online")
+    connack(willer, false, c_uchar(0))
+    willer.close()
+    waitFor(evidence.counts[int(xmqtt.XMQTT_SERVER_SESSION_PUBLISH_WILL) - 1], 1)
+    auto observer = begin(address, b"observer", true, c_uint(0))
+    connack(observer, false, c_uchar(0))
+    observer.send(b"\x82\x0c\x00\x03\x00\x00\x06status\x01")
+    checkAck(observer, c_uchar(0x90), c_uchar(3))
+    auto recovered = deliveryId(observer, b"status", b"online", c_uchar(1))
+    sendAck(observer, xmqtt.XMQTT_PACKET_PUBACK, recovered)
+    observer.close()
+    close(broker)
+    for i in range(14)
+        assert evidence.counts[i].load() >= 1, "missing online operation " + string(i + 1)
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    resetHook(engine)
+    compactCommit(engine)
+    online(engine)
+    engine.close()
+    assert engine.wait(10000), "network Engine did not retire"
+    assert joinWorkers(), "network Worker threads have not exited"
+    println("xmqtt reset, compact commit and online transactions passed")
+    return 0
+end

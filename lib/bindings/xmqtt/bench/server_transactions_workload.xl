@@ -1,0 +1,183 @@
+import xmqtt
+
+extern "xmqttBenchTicks" @header("reference.h") @no_raise func ticks() as uint64
+extern "xmqttBenchFrequency" @header("reference.h") @no_raise func frequency() as uint64
+extern "xmqttBenchStartCounts" @header("reference.h") @no_raise func startCounts()
+extern "xmqttBenchPrintCounts" @header("reference.h") @no_raise func printCounts(c_int phase, c_int arm, c_int count)
+extern "xmqttTransactionsBenchPrepare" @header("server_transactions_reference.h") @no_raise func nativePrepare() as bool
+extern "xmqttTransactionsBenchStart" @header("server_transactions_reference.h") @no_raise func nativeStart() as c_ushort
+extern "xmqttTransactionsBenchPending" @header("server_transactions_reference.h") @no_raise func nativePending() as bool
+extern "xmqttTransactionsBenchVisit" @header("server_transactions_reference.h") @no_raise func nativeVisit() as bool
+extern "xmqttTransactionsBenchComplete" @header("server_transactions_reference.h") @no_raise func nativeComplete() as bool
+extern "xmqttTransactionsBenchRetire" @header("server_transactions_reference.h") @no_raise func nativeRetire() as bool
+extern "xmqttTransactionsBenchShutdown" @header("server_transactions_reference.h") @no_raise func nativeShutdown() as bool
+
+class Pending
+    AtomicInt32 ready = AtomicInt32()
+    xmqtt.ServerSessionTicket? ticket
+end
+
+func startSample() as uint64
+    startCounts()
+    return ticks()
+end
+
+func report(c_int phase, c_int arm, uint64 start)
+    uint64 elapsed = ticks() - start
+    printCounts(phase, arm, c_int(1))
+    println("sample", phase, arm, 1, elapsed, frequency())
+end
+
+func read(TcpStream peer, int count) as bytes
+    bytes data = b""
+    while data.length < count
+        auto chunk = peer.recv(count - data.length, 10000)
+        assert chunk.length > 0
+        data = data + chunk
+    end
+    return data
+end
+
+func connect(NetEngine clients, c_ushort port) as TcpStream
+    auto peer = TcpStream(clients, NetAddress.loopback(4, int(port)))
+    assert peer.wait(TcpWait.open, 10000) == NetStatus.ok
+    assert peer.send(b"\x10\x17\x00\x04MQTT\x05\x02\x00\x00\x05\x11\x00\x00\x00\x3c\x00\x05bench") == NetStatus.ok
+    auto head = read(peer, 2)
+    assert head[0] == 32 and head[1] < 128
+    auto body = read(peer, int(head[1]))
+    assert body[1] == 0
+    return peer
+end
+
+func submitEdit(TcpStream peer)
+    assert peer.send(b"\x82\x15\x00\x01\x00\x00\x06sample\x01\x00\x06sample\x02") == NetStatus.ok
+end
+
+func editAck(TcpStream peer)
+    assert read(peer, 7) == b"\x90\x05\x00\x01\x00\x01\x02"
+end
+
+func nativeSample(NetEngine clients)
+    const c_int arm = 0
+    uint64 start = startSample()
+    auto port = nativeStart()
+    assert port != 0
+    report(c_int(0), arm, start)
+    start = startSample()
+    auto peer = connect(clients, port)
+    report(c_int(1), arm, start)
+    uint64 deadline = time.monotonic() + uint64(10000)
+    start = startSample()
+    submitEdit(peer)
+    while not nativePending() and time.monotonic() < deadline
+        time.sleep(1)
+    end
+    assert nativePending()
+    report(c_int(2), arm, start)
+    start = startSample()
+    assert nativeVisit()
+    report(c_int(3), arm, start)
+    start = startSample()
+    assert nativeComplete()
+    editAck(peer)
+    report(c_int(4), arm, start)
+
+    peer.close()
+    start = startSample()
+    assert nativeRetire()
+    report(c_int(5), arm, start)
+end
+
+func managedSubmit(Pending pending, xmqtt.ServerSessionRequest request)
+    auto info = request.info()
+    auto fields = request.transactionInfo()
+    assert fields.Version == xmqtt.XMQTT_VERSION_5 and (fields.Key.High != uint64(0) or fields.Key.Low != uint64(0))
+    if info.Operation == xmqtt.XMQTT_SERVER_SESSION_DISCARD then
+        assert fields.ExpiryInterval == 60
+        request.complete(xmqtt.XMQTT_SERVER_SESSION_COMMITTED)
+    else
+        assert info.Operation == xmqtt.XMQTT_SERVER_SESSION_UPSERT_SUBSCRIPTIONS and info.Identifier == 1
+        pending.ticket = request.take()
+        pending.ready.store(1)
+    end
+end
+
+func visitEdit(xmqtt.ServerSessionTicket ticket)
+    int count = 0
+    assert ticket.visitSubscriptions(func(xmqtt.ServerSessionRecord row) as bool
+        assert row.kind == xmqtt.XMQTT_SERVER_RECORD_SUBSCRIPTION and row.code == c_uchar(2)
+        assert row.copyGroup() == null and (row.copyData() ?? b"") == b"sample"
+        count += 1
+        return true
+    end)
+    assert count == 1
+end
+
+func managedSample(NetEngine clients, NetEngine servers)
+    const c_int arm = 1
+    auto pending = Pending()
+    auto submit = func(xmqtt.ServerSessionRequest request)
+        managedSubmit(pending, request)
+    end
+    uint64 start = startSample()
+    auto broker = xmqtt.Server.allocate()
+    broker.start(servers, xmqtt.Server.defaults())
+    broker.setSessionTransactions(submit)
+    broker.enableSubscriptionTransactions()
+    auto port = broker.listenTcp(NetAddress.loopback(4, 0), xmqtt.Server.listenDefaults())
+    report(c_int(0), arm, start)
+    start = startSample()
+    auto peer = connect(clients, port)
+    report(c_int(1), arm, start)
+    uint64 deadline = time.monotonic() + uint64(10000)
+    start = startSample()
+    submitEdit(peer)
+    while pending.ready.load() == 0 and time.monotonic() < deadline
+        time.sleep(1)
+    end
+    assert pending.ready.load() == 1
+    report(c_int(2), arm, start)
+    auto ticket = pending.ticket
+    pending.ticket = null
+    assert ticket != null
+    if ticket != null then
+        start = startSample()
+        visitEdit(ticket)
+        report(c_int(3), arm, start)
+        start = startSample()
+        ticket.complete(xmqtt.XMQTT_SERVER_SESSION_COMMITTED)
+        ticket.close()
+    end
+    editAck(peer)
+    report(c_int(4), arm, start)
+
+    peer.close()
+    start = startSample()
+    broker.stop()
+    assert broker.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    broker.close()
+    report(c_int(5), arm, start)
+end
+
+func main(...) as int
+    auto clients = NetEngine(NetEngineOptions().withWorkers(2))
+    clients.start()
+    auto servers = NetEngine(NetEngineOptions().withWorkers(2))
+    servers.start()
+    assert nativePrepare()
+    for i in range(8)
+        if i % 2 == 0 then
+            nativeSample(clients)
+            managedSample(clients, servers)
+        else
+            managedSample(clients, servers)
+            nativeSample(clients)
+        end
+    end
+    assert nativeShutdown()
+    clients.close()
+    assert clients.wait(10000)
+    servers.close()
+    assert servers.wait(10000)
+    return 0
+end
