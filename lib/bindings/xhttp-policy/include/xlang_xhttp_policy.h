@@ -7,6 +7,7 @@
 #define XHTTP_POLICY_MODULE_HTTP_RETRY_POLICY
 #define XHTTP_POLICY_MODULE_COOKIE_JAR
 #define XHTTP_POLICY_MODULE_COOKIE_JAR_HEADERS
+#define XHTTP_POLICY_MODULE_HTTP_CACHE_POLICY
 #include "../vendor/xhttp-policy.h"
 
 static inline int xl6XhttpRetryBackoff(uint64 base, uint64 maximum, uint32 retry, uint64* delay)

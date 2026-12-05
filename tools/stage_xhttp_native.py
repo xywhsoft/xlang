@@ -52,9 +52,16 @@ def build(package, sdk, out):
                     "xrtHttp1RequestAcceptTrailers", "xrtHttpRequestAddTrailer", "xrtHttpBridge1RequestPrepareField",
                     "xrtHttp1ExchangeCreate", "xrtHttp1ExchangeOutput", "xrtHttp1ExchangeFeed",
                     "xrtHttp1ExchangeOutputWait", "xrtHttp1ExchangeTakeResponse", "xrtHttpResponseTrailerAt",
-                    "xrtCookieNext", "xrtSetCookieParse", "xrtHttpResponseSetCookieNext"}
-    if len(exports) != 281 or not required_api.issubset(exports):
-        raise ValueError("xhttp API surface differs from the selected 281 upstream exports")
+                    "xrtCookieNext", "xrtSetCookieParse", "xrtHttpResponseSetCookieNext",
+                    "xrtHttpCacheDirectiveName", "xrtHttpCacheDirectiveParse", "xrtHttpCacheCursorInit",
+                    "xrtHttpCacheNext", "xrtHttpCacheDeltaParse", "xrtHttpCacheDeltaRead",
+                    "xrtHttpCacheControlInit", "xrtHttpCacheControlValid", "xrtHttpCacheControlAdd",
+                    "xrtHttpCacheControlParse", "xrtHttpCacheTimeInit", "xrtHttpCacheTimeValid",
+                    "xrtHttpCacheTimeParse", "xrtHttpCacheCurrentAge", "xrtHttpCacheFreshness",
+                    "xrtHttpCacheAgeValid", "xrtHttpCacheFreshnessValid", "xrtHttpCacheFresh",
+                    "xrtHttpBridgeCacheTimeAdd", "xrtHttpBridgeCacheTimeSeconds"}
+    if len(exports) != 301 or not required_api.issubset(exports):
+        raise ValueError("xhttp API surface differs from the selected 301 upstream exports")
     imports = xrt_imports(direct, out, env)
     allowed = set(re.findall(r"^XL6_HOST_XRT_SYMBOL\((\w+)\)$",
                              (ROOT / "src/runtime/xl6_host_xrt_symbols.h").read_text(encoding="utf-8"), re.M))

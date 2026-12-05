@@ -1,0 +1,17 @@
+import xhttp
+
+// The response carried an Age of 10 seconds. A 2-second response delay and
+// 5 seconds in the cache bring its current age to 17 seconds.
+auto headers = xhttp.HttpHeaders.parse(b"Date: Thu, 01 Jan 1970 00:00:00 GMT\r\nAge: 10\r\nCache-Control: max-age=60\r\n\r\n")
+try
+    auto metadata = xhttp.CacheFields.time(headers)
+    auto rules = xhttp.CacheFields.control(headers)
+    auto ageStatus, age = xhttp.CacheFields.currentAge(metadata, metadata.Date, c_double(1), c_double(3), c_double(8))
+    auto lifetimeStatus, freshness = xhttp.CacheFields.freshness(rules, metadata, metadata.Date)
+    assert ageStatus == xhttp.XHTTP_CACHE_CALC_READY and lifetimeStatus == xhttp.XHTTP_CACHE_CALC_READY
+    assert xhttp.CacheFields.fresh(age, freshness)
+    println("age (seconds)", age.CurrentAgeSeconds)
+    println("lifetime (milliseconds)", freshness.Lifetime)
+finally
+    headers.close()
+end

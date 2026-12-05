@@ -1,0 +1,68 @@
+import xhttp
+
+func checkControl()
+    auto headers = xhttp.HttpHeaders.parse(b"Cache-Control: max-age=\"60\", public\r\nVary: Accept\r\nCache-Control: max-age=90, X-Example\r\n\r\n")
+    try
+        auto original = xhttp.CacheFields.control(headers)
+        assert xhttp.CacheFields.controlValid(original) and original.MaxAge == uint64(60)
+        assert original.FieldCount == c_size(2) and original.DirectiveCount == c_size(4)
+        assert original.DuplicateDirectives == xhttp.XHTTP_CACHE_MAX_AGE and original.UnknownCount == c_size(1)
+        auto status, cursor, directive, flags, name, value = xhttp.CacheFields.next(headers, xhttp.CacheFields.cursor())
+        assert status == xhttp.XHTTP_NEXT_ITEM and directive == xhttp.XHTTP_CACHE_MAX_AGE
+        assert (name ?? b"") == b"max-age"
+        assert xhttp.CacheFields.deltaRead(name ?? b"", value ?? b"", directive, flags) == uint64(60)
+        assert xhttp.CacheFields.directiveParse("MaX-StAlE") == xhttp.XHTTP_CACHE_MAX_STALE
+        assert (xhttp.CacheFields.directiveName(xhttp.XHTTP_CACHE_NO_CACHE) ?? "") == "no-cache"
+        assert xhttp.CacheFields.directiveName(xhttp.XHTTP_CACHE_UNKNOWN) == null
+        assert xhttp.CacheFields.deltaParse(b" 9223372036854775808 ") == xhttp.XHTTP_CACHE_DELTA_MAX
+        auto extended = xhttp.CacheFields.addControl(original, b"s-maxage=30")
+        assert extended.FieldCount == c_size(3) and extended.SMaxAge == uint64(30)
+        assert original.SMaxAge == uint64(0)
+        bool rejected = false
+        try
+            xhttp.CacheFields.addControl(extended, b"max-age=\"unterminated")
+        catch failure
+            rejected = true
+        end
+        assert rejected and extended.FieldCount == c_size(3) and extended.MaxAge == uint64(60)
+    finally
+        headers.close()
+    end
+end
+
+func checkTimes()
+    auto headers = xhttp.HttpHeaders.parse(b"Date: Thu, 01 Jan 1970 00:00:00 GMT\r\nAge: 10, 20\r\nExpires: Thu, 01 Jan 1970 00:01:00 GMT\r\n\r\n")
+    try
+        auto metadata = xhttp.CacheFields.time(headers)
+        assert xhttp.CacheFields.timeValid(metadata)
+        assert metadata.Date == int64(62135596800000) and metadata.Expires - metadata.Date == int64(60000)
+        assert metadata.Age == uint64(10) and metadata.AgeMemberCount == c_size(2)
+        auto cooked, age = xhttp.CacheFields.currentAge(metadata, metadata.Date + 4000, c_double(1), c_double(3), c_double(8))
+        assert cooked == xhttp.XHTTP_CACHE_CALC_READY and xhttp.CacheFields.ageValid(age)
+        assert age.ApparentAge == uint64(4000) and age.ResponseDelay == uint64(2000)
+        assert age.CorrectedAgeValue == uint64(12000) and age.CorrectedInitialAge == uint64(12000)
+        assert age.ResidentTime == uint64(5000) and age.CurrentAge == uint64(17000) and age.CurrentAgeSeconds == uint64(17)
+        auto response = xhttp.CacheFields.addControl(xhttp.CacheFields.emptyControl(), b"max-age=60, s-maxage=15")
+        auto privateCode, privateLife = xhttp.CacheFields.freshness(response, metadata, metadata.Date)
+        auto sharedCode, sharedLife = xhttp.CacheFields.freshness(response, metadata, metadata.Date, true)
+        assert privateCode == xhttp.XHTTP_CACHE_CALC_READY and sharedCode == xhttp.XHTTP_CACHE_CALC_READY
+        assert privateLife.Source == xhttp.XHTTP_CACHE_FRESHNESS_MAX_AGE and privateLife.Lifetime == uint64(60000)
+        assert sharedLife.Source == xhttp.XHTTP_CACHE_FRESHNESS_S_MAXAGE and sharedLife.Lifetime == uint64(15000)
+        assert xhttp.CacheFields.freshnessValid(sharedLife)
+        assert xhttp.CacheFields.fresh(age, privateLife) and not xhttp.CacheFields.fresh(age, sharedLife)
+        auto absent, noLifetime = xhttp.CacheFields.freshness(xhttp.CacheFields.emptyControl(), xhttp.CacheFields.emptyTime(), metadata.Date)
+        assert absent == xhttp.XHTTP_CACHE_CALC_NONE and noLifetime.Source == xhttp.XHTTP_CACHE_FRESHNESS_NONE
+        headers.add(b"Date", b"Thu, 01 Jan 1970 00:00:01 GMT")
+        auto invalid, ignored = xhttp.CacheFields.currentAge(xhttp.CacheFields.time(headers), metadata.Date, c_double(1), c_double(3), c_double(8))
+        assert invalid == xhttp.XHTTP_CACHE_CALC_INVALID
+        uint64 largest = 18446744073709551615
+        assert xhttp.CacheFields.secondsToMilliseconds(largest) == largest
+        assert xhttp.CacheFields.addMilliseconds(largest, uint64(1)) == largest
+    finally
+        headers.close()
+    end
+end
+
+checkControl()
+checkTimes()
+println("xhttp Cache-Control, date units and freshness passed")

@@ -1,0 +1,715 @@
+{
+  "format": "xrt-xlang-extension-candidate-1",
+  "product": "xhttp-policy",
+  "scope": "Cache-Control, response age and freshness in xhttp; cache store and reuse decisions in xhttp-policy",
+  "status": "qualified-local-candidate",
+  "packagePin": "8ff3dda72a75c44a2b47b8305e894cd1989cade3",
+  "upstreamDefaultHead": "f6084d31e30d86f027f38bc8b6c2190a4c64804f",
+  "upstreamObjectsIdenticalToPin": {
+    "extlibs/xhttp": "e15d0d1fa61a4f74e61ae492b1c55ccaad5f0850",
+    "single/extlibs/xhttp.h": "031ada1d7d8ffa6676352d0cdd284e69f14a9a52",
+    "single/extlibs/xhttp_decl.h": "eae2231d5abbd41f7088ae705c35c6ca428822ca",
+    "extlibs/xhttp-policy": "1da6e92e990f0021af766041fbe812344fe5bb61",
+    "single/extlibs/xhttp-policy.h": "a757968495de30ea222524df64cee4dd813128a0",
+    "single/extlibs/xhttp-policy_decl.h": "09dec69877f3917c1411b29ebd668db402cb15d5"
+  },
+  "upstreamSourceSha256": {
+    "LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+    "extlibs/xhttp-policy/config/modules.json": "123230d8dbce8f43d928a9aad26d3969b5664281bc165be2bfed3909080370b6",
+    "extlibs/xhttp-policy/include/xrt/http_cache_policy.h": "4596407ba9f590b65efcd7a18bb2136e6717a452a899c9bd625a42d9bc5868ac",
+    "extlibs/xhttp-policy/src/http/http_cache_policy.c": "3e1f100b060a930d6f1afc63c06d6d0a2e4f9aa80d185d1910e752820e3d891a",
+    "extlibs/xhttp/config/modules.json": "4b45ea91b0028bb5e9b218d1a772ff6c3594abc195d987784a3006e8354998ae",
+    "extlibs/xhttp/include/xrt/http_bridge.h": "a58df8a06db4c3f30be16d5ee75879421411541cb8764daf6cbaa349f2acca08",
+    "extlibs/xhttp/include/xrt/http_cache.h": "a42e511b3d2c8e161b44f35385956508c254bc3b0811f7fbbfc1b4ade70ccfa3",
+    "extlibs/xhttp/include/xrt/http_cache_time.h": "152f7fb9876cb88be9dbbe83552c986711a32893560d29cf0c0991fa608eb4a9",
+    "extlibs/xhttp/src/http/http_cache.c": "f8f43f847885d5e1d3921d3c23be2aefe862bca568d4e93ddcefcdbc8ee5d8ec",
+    "extlibs/xhttp/src/http/http_cache_time.c": "a8221e8f854ccc626ae1ceef17c17d645528a9d36958f96815267396924690d7",
+    "include/xrt/time.h": "47f71ec2e25b7f6ca2d757c92dbdefd6418c90e11793b617bd7efa1d86d5665b",
+    "single/extlibs/xhttp-policy.h": "476474d3879a04b193560be4abee77426791007fbc9daceb8bd68c1b5676d338",
+    "single/extlibs/xhttp-policy_decl.h": "707f23170dd1fe7857566a2d206b92162d65e403dc11c66bf718c782ae1897dc",
+    "single/extlibs/xhttp.h": "2a2061efd13fcc9bf360f625766298a675fcf07c537f1e0c94b5cad159991c6a",
+    "single/extlibs/xhttp_decl.h": "a01a69fc4bbabc629b66cbfa851ad20f787d4f7c16b34633d0b3caa4e9eb22b5"
+  },
+  "modules": {
+    "xhttp": [
+      "http_cache",
+      "http_cache_time"
+    ],
+    "xhttp-policy": [
+      "http_cache_policy"
+    ]
+  },
+  "languageProjections": {
+    "xhttp": {
+      "xrtHttpCacheDirectiveName": "CacheFields.directiveName",
+      "xrtHttpCacheDirectiveParse": "CacheFields.directiveParse",
+      "xrtHttpCacheCursorInit": "CacheFields.cursor",
+      "xrtHttpCacheNext": "CacheFields.next",
+      "xrtHttpCacheDeltaParse": "CacheFields.deltaParse",
+      "xrtHttpCacheDeltaRead": "CacheFields.deltaRead",
+      "xrtHttpCacheControlInit": "CacheFields.emptyControl",
+      "xrtHttpCacheControlValid": "CacheFields.controlValid",
+      "xrtHttpCacheControlAdd": "CacheFields.addControl",
+      "xrtHttpCacheControlParse": "CacheFields.control (headers/request/response)",
+      "xrtHttpCacheTimeInit": "CacheFields.emptyTime",
+      "xrtHttpCacheTimeValid": "CacheFields.timeValid",
+      "xrtHttpCacheTimeParse": "CacheFields.time (headers/response)",
+      "xrtHttpCacheCurrentAge": "CacheFields.currentAge",
+      "xrtHttpCacheFreshness": "CacheFields.freshness",
+      "xrtHttpCacheAgeValid": "CacheFields.ageValid",
+      "xrtHttpCacheFreshnessValid": "CacheFields.freshnessValid",
+      "xrtHttpCacheFresh": "CacheFields.fresh",
+      "xrtHttpBridgeCacheTimeAdd": "CacheFields.addMilliseconds",
+      "xrtHttpBridgeCacheTimeSeconds": "CacheFields.secondsToMilliseconds"
+    },
+    "xhttp-policy": {
+      "xrtHttpCacheMethodDefault": "CachePolicy.methodDefault",
+      "xrtHttpCacheStatusHeuristic": "CachePolicy.statusHeuristic",
+      "xrtHttpCacheStoreInputInit": "CachePolicy.storeInput",
+      "xrtHttpCacheStorePlan": "CachePolicy.storePlan",
+      "xrtHttpCacheUseInputInit": "CachePolicy.useInput",
+      "xrtHttpCacheUsePlan": "CachePolicy.usePlan"
+    }
+  },
+  "types": {
+    "xhttp": {
+      "xhttpcachecontrol": {
+        "projection": "CacheControl",
+        "fields": {
+          "MaxAge": "uint64",
+          "MaxStale": "uint64",
+          "MinFresh": "uint64",
+          "SMaxAge": "uint64",
+          "FieldCount": "c_size",
+          "DirectiveCount": "c_size",
+          "UnknownCount": "c_size",
+          "DuplicateCount": "c_size",
+          "InvalidCount": "c_size",
+          "DuplicateDirectives": "c_uint",
+          "InvalidDirectives": "c_uint",
+          "Flags": "c_uint"
+        },
+        "upstreamFields": {
+          "MaxAge": "uint64",
+          "MaxStale": "uint64",
+          "MinFresh": "uint64",
+          "SMaxAge": "uint64",
+          "FieldCount": "size_t",
+          "DirectiveCount": "size_t",
+          "UnknownCount": "size_t",
+          "DuplicateCount": "size_t",
+          "InvalidCount": "size_t",
+          "DuplicateDirectives": "uint32",
+          "InvalidDirectives": "uint32",
+          "Flags": "uint32"
+        }
+      },
+      "xhttpcachecursor": {
+        "projection": "CacheCursor",
+        "fields": {
+          "Field": "c_size",
+          "Offset": "c_size"
+        },
+        "upstreamFields": {
+          "Field": "size_t",
+          "Offset": "size_t"
+        }
+      },
+      "xhttpcachetime": {
+        "projection": "CacheTime",
+        "fields": {
+          "Date": "int64",
+          "Expires": "int64",
+          "Age": "uint64",
+          "DateCount": "c_size",
+          "AgeCount": "c_size",
+          "AgeMemberCount": "c_size",
+          "ExpiresCount": "c_size",
+          "Flags": "c_uint"
+        },
+        "upstreamFields": {
+          "Date": "xtime",
+          "Expires": "xtime",
+          "Age": "uint64",
+          "DateCount": "size_t",
+          "AgeCount": "size_t",
+          "AgeMemberCount": "size_t",
+          "ExpiresCount": "size_t",
+          "Flags": "uint32"
+        }
+      },
+      "xhttpcacheage": {
+        "projection": "CacheAge",
+        "fields": {
+          "ApparentAge": "uint64",
+          "ResponseDelay": "uint64",
+          "CorrectedAgeValue": "uint64",
+          "CorrectedInitialAge": "uint64",
+          "ResidentTime": "uint64",
+          "CurrentAge": "uint64",
+          "CurrentAgeSeconds": "uint64"
+        },
+        "upstreamFields": {
+          "ApparentAge": "uint64",
+          "ResponseDelay": "uint64",
+          "CorrectedAgeValue": "uint64",
+          "CorrectedInitialAge": "uint64",
+          "ResidentTime": "uint64",
+          "CurrentAge": "uint64",
+          "CurrentAgeSeconds": "uint64"
+        }
+      },
+      "xhttpcachefreshness": {
+        "projection": "CacheFreshness",
+        "fields": {
+          "Lifetime": "uint64",
+          "Source": "c_uint"
+        },
+        "upstreamFields": {
+          "Lifetime": "uint64",
+          "Source": "xhttpcachefreshnesssource"
+        }
+      },
+      "xhttpcacheitem": {
+        "projection": "CacheFields.next outputs; CacheFields.deltaRead inputs",
+        "fields": {
+          "Name": "owned bytes?",
+          "Value": "owned bytes?",
+          "Directive": "c_uint",
+          "Flags": "c_uint"
+        }
+      }
+    },
+    "xhttp-policy": {
+      "XL6XhttpCacheStoreFacts": {
+        "projection": "CacheStoreFacts",
+        "fields": {
+          "Status": "c_ushort",
+          "Flags": "c_uint"
+        },
+        "upstreamFields": {
+          "Status": "uint16",
+          "Flags": "uint32"
+        },
+        "borrowedMethodParameter": "bytes, passed independently to storeInput and storePlan"
+      },
+      "xhttpcachestoreplan": {
+        "projection": "CacheStorePlan",
+        "fields": {
+          "Decision": "c_int",
+          "Actions": "c_uint",
+          "Reasons": "c_uint"
+        },
+        "upstreamFields": {
+          "Decision": "xhttpcachestoredecision",
+          "Actions": "uint32",
+          "Reasons": "uint32"
+        }
+      },
+      "xhttpcacheuseinput": {
+        "projection": "CacheUseInput",
+        "fields": {
+          "Status": "c_ushort",
+          "Flags": "c_uint"
+        },
+        "upstreamFields": {
+          "Status": "uint16",
+          "Flags": "uint32"
+        }
+      },
+      "xhttpcacheuseplan": {
+        "projection": "CacheUsePlan",
+        "fields": {
+          "StaleBy": "uint64",
+          "Decision": "c_int",
+          "Actions": "c_uint",
+          "Reasons": "c_uint"
+        },
+        "upstreamFields": {
+          "StaleBy": "uint64",
+          "Decision": "xhttpcacheusedecision",
+          "Actions": "uint32",
+          "Reasons": "uint32"
+        }
+      }
+    }
+  },
+  "constants": {
+    "xhttp": {
+      "XHTTP_CACHE_UNKNOWN": 0,
+      "XHTTP_CACHE_MAX_AGE": 1,
+      "XHTTP_CACHE_MAX_STALE": 2,
+      "XHTTP_CACHE_MIN_FRESH": 4,
+      "XHTTP_CACHE_NO_CACHE": 8,
+      "XHTTP_CACHE_NO_STORE": 16,
+      "XHTTP_CACHE_NO_TRANSFORM": 32,
+      "XHTTP_CACHE_ONLY_IF_CACHED": 64,
+      "XHTTP_CACHE_MUST_REVALIDATE": 128,
+      "XHTTP_CACHE_MUST_UNDERSTAND": 256,
+      "XHTTP_CACHE_PRIVATE": 512,
+      "XHTTP_CACHE_PROXY_REVALIDATE": 1024,
+      "XHTTP_CACHE_PUBLIC": 2048,
+      "XHTTP_CACHE_S_MAXAGE": 4096,
+      "XHTTP_CACHE_FLAG_NONE": 0,
+      "XHTTP_CACHE_PRESENT": 65536,
+      "XHTTP_CACHE_EXTENSION": 131072,
+      "XHTTP_CACHE_DUPLICATE": 262144,
+      "XHTTP_CACHE_INVALID": 524288,
+      "XHTTP_CACHE_MAX_STALE_ANY": 1048576,
+      "XHTTP_CACHE_NO_CACHE_FIELDS": 2097152,
+      "XHTTP_CACHE_PRIVATE_FIELDS": 4194304,
+      "XHTTP_CACHE_CONFLICT": 8388608,
+      "XHTTP_CACHE_DELTA_MAX": 2147483648,
+      "XHTTP_CACHE_TIME_NONE": 0,
+      "XHTTP_CACHE_TIME_DATE": 1,
+      "XHTTP_CACHE_TIME_AGE": 2,
+      "XHTTP_CACHE_TIME_EXPIRES": 4,
+      "XHTTP_CACHE_TIME_DATE_DUPLICATE": 16,
+      "XHTTP_CACHE_TIME_AGE_EXTRA": 32,
+      "XHTTP_CACHE_TIME_EXPIRES_DUPLICATE": 64,
+      "XHTTP_CACHE_TIME_DATE_INVALID": 256,
+      "XHTTP_CACHE_TIME_AGE_INVALID": 512,
+      "XHTTP_CACHE_TIME_EXPIRES_INVALID": 1024,
+      "XHTTP_CACHE_CALC_ERROR": -1,
+      "XHTTP_CACHE_CALC_NONE": 0,
+      "XHTTP_CACHE_CALC_READY": 1,
+      "XHTTP_CACHE_CALC_INVALID": 2,
+      "XHTTP_CACHE_FRESHNESS_NONE": 0,
+      "XHTTP_CACHE_FRESHNESS_S_MAXAGE": 1,
+      "XHTTP_CACHE_FRESHNESS_MAX_AGE": 2,
+      "XHTTP_CACHE_FRESHNESS_EXPIRES": 3,
+      "XHTTP_CACHE_FRESHNESS_HEURISTIC": 4,
+      "XHTTP_CACHE_FRESHNESS_EXTENSION": 5
+    },
+    "xhttp-policy": {
+      "XHTTP_CACHE_REASON_NONE": 0,
+      "XHTTP_CACHE_REASON_METHOD_UNKNOWN": 1,
+      "XHTTP_CACHE_REASON_METHOD_NOT_CACHEABLE": 2,
+      "XHTTP_CACHE_REASON_STATUS_NOT_FINAL": 4,
+      "XHTTP_CACHE_REASON_STATUS_NOT_UNDERSTOOD": 8,
+      "XHTTP_CACHE_REASON_HEADERS_INCOMPLETE": 16,
+      "XHTTP_CACHE_REASON_REQUEST_NO_STORE": 32,
+      "XHTTP_CACHE_REASON_RESPONSE_NO_STORE": 64,
+      "XHTTP_CACHE_REASON_SHARED_PRIVATE": 128,
+      "XHTTP_CACHE_REASON_AUTHORIZATION": 256,
+      "XHTTP_CACHE_REASON_NO_PERMISSION": 512,
+      "XHTTP_CACHE_REASON_POST_REQUIREMENTS": 1024,
+      "XHTTP_CACHE_REASON_PARTIAL_UNSUPPORTED": 2048,
+      "XHTTP_CACHE_REASON_RESPONSE_INCOMPLETE": 4096,
+      "XHTTP_CACHE_REASON_CANDIDATE_MISS": 8192,
+      "XHTTP_CACHE_REASON_REPRESENTATION_UNUSABLE": 16384,
+      "XHTTP_CACHE_REASON_NO_CLOCK": 32768,
+      "XHTTP_CACHE_REASON_REQUEST_REVALIDATE": 65536,
+      "XHTTP_CACHE_REASON_RESPONSE_REVALIDATE": 131072,
+      "XHTTP_CACHE_REASON_STALE": 262144,
+      "XHTTP_CACHE_REASON_ONLY_IF_CACHED": 524288,
+      "XHTTP_CACHE_REASON_DISCONNECTED": 1048576,
+      "XHTTP_CACHE_REASON_EXTENSION": 2097152,
+      "XHTTP_CACHE_STORE_NONE": 0,
+      "XHTTP_CACHE_STORE_SHARED": 1,
+      "XHTTP_CACHE_STORE_AUTHORIZATION": 2,
+      "XHTTP_CACHE_STORE_METHOD_UNDERSTOOD": 4,
+      "XHTTP_CACHE_STORE_METHOD_CACHEABLE": 8,
+      "XHTTP_CACHE_STORE_STATUS_UNDERSTOOD": 16,
+      "XHTTP_CACHE_STORE_STATUS_HEURISTIC": 32,
+      "XHTTP_CACHE_STORE_HEADERS_COMPLETE": 64,
+      "XHTTP_CACHE_STORE_RESPONSE_COMPLETE": 128,
+      "XHTTP_CACHE_STORE_RANGE_SUPPORTED": 256,
+      "XHTTP_CACHE_STORE_CONTENT_LOCATION_MATCH": 512,
+      "XHTTP_CACHE_STORE_EXTENSION": 1024,
+      "XHTTP_CACHE_STORE_EXTENSION_FRESHNESS": 2048,
+      "XHTTP_CACHE_STORE_EXTENSION_OVERRIDE": 4096,
+      "XHTTP_CACHE_STORE_ACTION_NONE": 0,
+      "XHTTP_CACHE_STORE_REMOVE_CONNECTION": 1,
+      "XHTTP_CACHE_STORE_REMOVE_PROXY": 2,
+      "XHTTP_CACHE_STORE_SEPARATE_TRAILERS": 4,
+      "XHTTP_CACHE_STORE_REMOVE_NO_CACHE": 8,
+      "XHTTP_CACHE_STORE_REMOVE_PRIVATE": 16,
+      "XHTTP_CACHE_STORE_MARK_INCOMPLETE": 32,
+      "XHTTP_CACHE_STORE_AS_200": 64,
+      "XHTTP_CACHE_STORE_IGNORE_NO_STORE": 128,
+      "XHTTP_CACHE_STORE_ERROR": -1,
+      "XHTTP_CACHE_STORE_SKIP": 0,
+      "XHTTP_CACHE_STORE_KEEP": 1,
+      "XHTTP_CACHE_USE_NONE": 0,
+      "XHTTP_CACHE_USE_SHARED": 1,
+      "XHTTP_CACHE_USE_CANDIDATE_MATCH": 2,
+      "XHTTP_CACHE_USE_REPRESENTATION": 4,
+      "XHTTP_CACHE_USE_CLOCK": 8,
+      "XHTTP_CACHE_USE_VALIDATED": 16,
+      "XHTTP_CACHE_USE_DISCONNECTED": 32,
+      "XHTTP_CACHE_USE_STALE_ALLOWED": 64,
+      "XHTTP_CACHE_USE_EXTENSION": 128,
+      "XHTTP_CACHE_USE_STATUS_UNDERSTOOD": 256,
+      "XHTTP_CACHE_USE_AUTHORIZATION": 512,
+      "XHTTP_CACHE_USE_ACTION_NONE": 0,
+      "XHTTP_CACHE_USE_SET_AGE": 1,
+      "XHTTP_CACHE_USE_REMOVE_NO_CACHE": 2,
+      "XHTTP_CACHE_USE_STALE": 4,
+      "XHTTP_CACHE_USE_EVICT": 8,
+      "XHTTP_CACHE_USE_ERROR": -1,
+      "XHTTP_CACHE_USE_FORWARD": 0,
+      "XHTTP_CACHE_USE_STORED": 1,
+      "XHTTP_CACHE_USE_VALIDATE": 2,
+      "XHTTP_CACHE_USE_GATEWAY_TIMEOUT": 3
+    }
+  },
+  "callbacks": [],
+  "dependency": {
+    "product": "xhttp",
+    "version": "1.0.0",
+    "abi": 1,
+    "contractRevisions": {
+      "xhttp": 11,
+      "xhttp-policy": 3
+    }
+  },
+  "upstreamTests": {
+    "xhttp": [
+      "http_cache",
+      "http_cache_noalloc",
+      "http_cache_time",
+      "http_cache_time_mutation",
+      "http_cache_time_noalloc"
+    ],
+    "xhttp-policy": [
+      "http_cache_policy",
+      "http_cache_policy_matrix",
+      "http_cache_policy_noalloc"
+    ]
+  },
+  "platforms": {
+    "win_x64": {
+      "evidence": {
+        "xhttpBuild": {
+          "path": "E:/xlang-acceptance/xhttp-cache-policy-20261205/build-http-win/build.json",
+          "sha256": "735775e2a719774516f740a66626dff7aa2e1cfe62dff4dc24bf19ae2eecc156"
+        },
+        "policyBuild": {
+          "path": "E:/xlang-acceptance/xhttp-cache-policy-20261205/build-policy-win/build.json",
+          "sha256": "9bc402fe50971266124a6eeca3d6e1930f03e02a13e7ecc872c60471544de307"
+        },
+        "xhttpNativeMatrix": {
+          "path": "E:/xlang-acceptance/xhttp-cache-policy-20261205/http-verify-win/report.json",
+          "sha256": "cd6d452d6a97476a03e2ec0ab054fa5aa59e49e3ba51ba46966dcbd66a382b45"
+        },
+        "policyMatrix": {
+          "path": "E:/xlang-acceptance/xhttp-cache-policy-20261205/policy-verify-win/report.json",
+          "sha256": "7c2323856c89fbfe169147d2b33d0303de483e3df3a1b892a3f4c9924834f642"
+        },
+        "defaultRegression": {
+          "path": "E:/xlang-acceptance/xhttp-cache-policy-20261205/http-regression-win/checks.json",
+          "sha256": "7201abd1ceb016b9244659764f5fc4188e8318962baa0e40ec6348dc950534f0"
+        },
+        "pairedBenchAndSharedUnload": {
+          "path": "E:/xlang-acceptance/xhttp-cache-policy-20261205/shared-bench-final-win/report.json",
+          "sha256": "b39e6d728fde9574984906cc1a2a363d2e6b56d92c35b48fa6214c60b1c68e87"
+        },
+        "upstreamTests": {
+          "path": "E:/xlang-acceptance/xhttp-cache-policy-20261205/upstream-win/report.json",
+          "sha256": "a6d5273faf8cda55538ca479568711e5c2df5eda9060596b9f5c1c308afce72f"
+        },
+        "xhttpStaticJit": {
+          "path": "E:/xlang-acceptance/xhttp-cache-policy-20261205/xhttp-static-jit-win.log",
+          "sha256": "4125b190d6fa245d9b5688d37986b1b3ecf2475d83fd2d1406ff59d3fad7ec7f"
+        },
+        "restoredArchives": {
+          "path": "E:/xlang-acceptance/xhttp-cache-policy-20261205/restore-win/report.json",
+          "sha256": "bbf09480d4926da2d1ac1636223e119d35369d6334efb59444b8f6e1a03752ff"
+        }
+      },
+      "compiler": "xlang 0.6.2 (0x00000602)",
+      "toolchainSha256": {
+        "xl.exe": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b",
+        "xl.dll": "34e772829ced7edabc4500656e98c6c5c250267357578f869bb659505ae67cd1",
+        "xlc.dll": "3b584a52736f66bf806cf567396fde116f6a85a7deed8d592cf67fc94b2134da"
+      },
+      "sdkSha256": "420fe7cc8d307fd8981c753b05d0442282a474b58e749f15e8fdbe5244ee9384",
+      "nativeArtifactSha256": {
+        "xhttp_policy_native.dll": "01c72f1bb5a4fd8faf8207f908aa00e29f2fdf47ac7460b2c419702677397bba",
+        "libxhttp_policy_native.a": "1e4323ae9915c9ed0132a284e2d1e2c5218fb1f5fe4019c0ae13371cadd6800e",
+        "xhttp_native.dll": "a0152cb6652815c9e3178acb428d99bd925238506a324f39a61b996bb782b11a",
+        "libxhttp_native.a": "218675580e7eab2628fee54fa0953492d901dff390fe6ea24b5c60bb55a312c3"
+      },
+      "frozenArchives": {
+        "xhttp": {
+          "path": "E:/xlang-acceptance/xhttp-cache-policy-20261205/xhttp-cache-win-x64.zip",
+          "sha256": "b448adfa1c5cb3969f0356f86b913fef1e545781d07e493a49e28680b165170d"
+        },
+        "xhttp-policy": {
+          "path": "E:/xlang-acceptance/xhttp-cache-policy-20261205/xhttp-policy-cache-win-x64.zip",
+          "sha256": "146e39b68056e56cf498c122cd67803bdf6adefc113f23d8676957859e2c8754"
+        }
+      },
+      "checkCounts": {
+        "xhttpNative": 45,
+        "xhttpPolicyNative": 12,
+        "defaultContracts": 29,
+        "defaultStandaloneExamples": 19,
+        "upstreamC": 8
+      },
+      "bench": {
+        "static": {
+          "cache-fields": {
+            "cNanosecondsMedian": 1503.84,
+            "xlangNanosecondsMedian": 2715.51,
+            "relativeMedian": 1.806,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 1353160000
+          },
+          "cache-age-freshness": {
+            "cNanosecondsMedian": 58.76,
+            "xlangNanosecondsMedian": 2454.745,
+            "relativeMedian": 41.776,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 1540040000
+          },
+          "cache-store-input": {
+            "cNanosecondsMedian": 157.12,
+            "xlangNanosecondsMedian": 1081.39,
+            "relativeMedian": 6.883,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 9060000
+          },
+          "cache-store-plan": {
+            "cNanosecondsMedian": 175.54,
+            "xlangNanosecondsMedian": 382.43,
+            "relativeMedian": 2.179,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 160000
+          },
+          "cache-use-plan": {
+            "cNanosecondsMedian": 59.625,
+            "xlangNanosecondsMedian": 212.33,
+            "relativeMedian": 3.561,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 40000
+          }
+        },
+        "dynamic": {
+          "cache-fields": {
+            "cNanosecondsMedian": 1665.745,
+            "xlangNanosecondsMedian": 2818.62,
+            "relativeMedian": 1.692,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 1353160000
+          },
+          "cache-age-freshness": {
+            "cNanosecondsMedian": 45.405,
+            "xlangNanosecondsMedian": 2446.94,
+            "relativeMedian": 53.891,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 1540040000
+          },
+          "cache-store-input": {
+            "cNanosecondsMedian": 155.2,
+            "xlangNanosecondsMedian": 1065.03,
+            "relativeMedian": 6.862,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 9060000
+          },
+          "cache-store-plan": {
+            "cNanosecondsMedian": 253.675,
+            "xlangNanosecondsMedian": 468.82,
+            "relativeMedian": 1.848,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 160000
+          },
+          "cache-use-plan": {
+            "cNanosecondsMedian": 64.65,
+            "xlangNanosecondsMedian": 228.775,
+            "relativeMedian": 3.539,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 40000
+          }
+        }
+      }
+    },
+    "linux_x64": {
+      "evidence": {
+        "xhttpBuild": {
+          "path": "E:/xlang-acceptance/xhttp-cache-policy-20261205/linux-evidence/xhttpBuild.json",
+          "sha256": "aa60fa21f2463bebdc6566df9822fabf07d99ef0d7332990cbc7a2a1cc11e1f5"
+        },
+        "policyBuild": {
+          "path": "E:/xlang-acceptance/xhttp-cache-policy-20261205/linux-evidence/policyBuild.json",
+          "sha256": "ae4d6b3db1c71266b5b4ee82652e35bc02a49fb38043e096e22408a1cbc670f8"
+        },
+        "xhttpNativeMatrix": {
+          "path": "E:/xlang-acceptance/xhttp-cache-policy-20261205/linux-evidence/xhttpNativeMatrix.json",
+          "sha256": "38dba545c2d23546691081f344f814b355d324728a219ec114dce7ecaf969d29"
+        },
+        "policyMatrix": {
+          "path": "E:/xlang-acceptance/xhttp-cache-policy-20261205/linux-evidence/policyMatrix.json",
+          "sha256": "67160feaab8ea1f43f9c8f052069727f06ea6de2b85e248481e08c8cd6f0cd76"
+        },
+        "defaultRegression": {
+          "path": "E:/xlang-acceptance/xhttp-cache-policy-20261205/linux-evidence/defaultRegression.json",
+          "sha256": "f7106ea12e2a85e450b987520883cbc244a31192fe829e1d98d9f3198f1d3a2f"
+        },
+        "pairedBenchAndSharedUnload": {
+          "path": "E:/xlang-acceptance/xhttp-cache-policy-20261205/linux-evidence/pairedBenchAndSharedUnload.json",
+          "sha256": "fcfa08abf061e2522177bcd4048d26ce84e62f2ae8e500fe03b83297f2dc9317"
+        },
+        "upstreamTests": {
+          "path": "E:/xlang-acceptance/xhttp-cache-policy-20261205/linux-evidence/upstreamTests.json",
+          "sha256": "5251d8b29fe4850f735399b1425ef9256f504cda046c6147055b68172a6ffdb8"
+        },
+        "xhttpStaticJit": {
+          "path": "E:/xlang-acceptance/xhttp-cache-policy-20261205/linux-evidence/xhttp-static-jit-linux.log",
+          "sha256": "3f38326edc249b872ed5c392a6da23d57dc78fa33aec5f1ae7410d3644ef2364"
+        },
+        "restoredArchives": {
+          "path": "E:/xlang-acceptance/xhttp-cache-policy-20261205/linux-evidence/restoredArchives.json",
+          "sha256": "cb119392411325db281a1fc019b8d074d9233599a1a6d9bbf85fdcaca07f4e45"
+        }
+      },
+      "compiler": "xlang 0.6.2 (0x00000602)",
+      "toolchainSha256": {
+        "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+        "libxl.so": "68126c23a7a4c34c0328d883b40659dacc63a0767c850a188381dd0d37614e9d",
+        "libxlc.so": "10e3b8f834fc71a5bb39ff09aa3d09b7a0cf9acd7000657729e29e81303bbd9a"
+      },
+      "sdkSha256": "420fe7cc8d307fd8981c753b05d0442282a474b58e749f15e8fdbe5244ee9384",
+      "nativeArtifactSha256": {
+        "libxhttp_policy_native.so": "68e75d5c0971cb6aafe6ea5eb5f14e5e142225d0c985ea32dae8f15558562f95",
+        "libxhttp_policy_native.a": "d23106ec4239656e5082a7dd3a69e058daca92aa702d24358242a33a9e6d4ec6",
+        "libxhttp_native.so": "9461be5a4216b53b202e16e5ecee5db8a9cb62033ded5ed1db004b84d9f8f5d1",
+        "libxhttp_native.a": "c3bad202dc2bb5002267c4a343660cf909996d23a8d1b864edb0bd5c459b1867"
+      },
+      "frozenArchives": {
+        "xhttp": {
+          "path": "E:/xlang-acceptance/xhttp-cache-policy-20261205/xhttp-cache-linux-x64.tar.gz",
+          "sha256": "e26b0c2b8d0133109d1117a0f583cbf95f13146c5953c3d7d63e77cf538547b8"
+        },
+        "xhttp-policy": {
+          "path": "E:/xlang-acceptance/xhttp-cache-policy-20261205/xhttp-policy-cache-linux-x64.tar.gz",
+          "sha256": "36118e6410bb18b7ae1d18d570b596f3b0b074657c507cb2ede82e4802bc8578"
+        }
+      },
+      "checkCounts": {
+        "xhttpNative": 45,
+        "xhttpPolicyNative": 12,
+        "defaultContracts": 29,
+        "defaultStandaloneExamples": 19,
+        "upstreamC": 8
+      },
+      "bench": {
+        "static": {
+          "cache-fields": {
+            "cNanosecondsMedian": 500.66,
+            "xlangNanosecondsMedian": 865.36,
+            "relativeMedian": 1.728,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 1353160000
+          },
+          "cache-age-freshness": {
+            "cNanosecondsMedian": 30.905,
+            "xlangNanosecondsMedian": 532.235,
+            "relativeMedian": 17.222,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 1540040000
+          },
+          "cache-store-input": {
+            "cNanosecondsMedian": 39.395,
+            "xlangNanosecondsMedian": 208.005,
+            "relativeMedian": 5.28,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 9060000
+          },
+          "cache-store-plan": {
+            "cNanosecondsMedian": 64.24,
+            "xlangNanosecondsMedian": 154.635,
+            "relativeMedian": 2.407,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 160000
+          },
+          "cache-use-plan": {
+            "cNanosecondsMedian": 30.195,
+            "xlangNanosecondsMedian": 98.74,
+            "relativeMedian": 3.27,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 40000
+          }
+        },
+        "dynamic": {
+          "cache-fields": {
+            "cNanosecondsMedian": 934.365,
+            "xlangNanosecondsMedian": 1496.895,
+            "relativeMedian": 1.602,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 1353160000
+          },
+          "cache-age-freshness": {
+            "cNanosecondsMedian": 33.17,
+            "xlangNanosecondsMedian": 1640.39,
+            "relativeMedian": 49.454,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 1540040000
+          },
+          "cache-store-input": {
+            "cNanosecondsMedian": 76.895,
+            "xlangNanosecondsMedian": 529.55,
+            "relativeMedian": 6.887,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 9060000
+          },
+          "cache-store-plan": {
+            "cNanosecondsMedian": 214.785,
+            "xlangNanosecondsMedian": 372.56,
+            "relativeMedian": 1.735,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 160000
+          },
+          "cache-use-plan": {
+            "cNanosecondsMedian": 62.46,
+            "xlangNanosecondsMedian": 206.77,
+            "relativeMedian": 3.31,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 40000
+          }
+        }
+      }
+    }
+  },
+  "benchIterations": 20000,
+  "benchRepeats": 5,
+  "generatedCProof": {
+    "path": "E:/xlang-acceptance/xhttp-cache-policy-20261205/cache-generated.c",
+    "sha256": "9a4220755b675074baf895876af1f15897c379bb1a5ea6981b467e09fdd86c42"
+  },
+  "behavior": [
+    "Retains duplicate and invalid field facts, explicit lifetime precedence and normal decision status values.",
+    "Date and Expires use the xtime epoch used by xrtNow. Upstream header prose says Unix epoch; HTTP-date parsing of 1970-01-01 yields 62135596800000, verified across deployments. Wire Age and monotonic clock inputs are seconds; internal durations are milliseconds.",
+    "No payload copy or structure ownership transfer in the measured clock and decision paths. The store binding rebuilds the native POD on the stack with a counted borrowed method. The managed iterator copies the returned name and value separately and preserves the incoming cursor on publication failure.",
+    "Generated calls open foreign error scopes and the header parsing path checks managed handle access. Checksums, loop and status logic are included in the measured workload. The allocation totals are whole-loop deltas."
+  ],
+  "pending": [
+    "cache key and Vary matching",
+    "validation, update and invalidation",
+    "Range and representation combination",
+    "cache backing store and client transport",
+    "Digest",
+    "public runtime distribution"
+  ]
+}

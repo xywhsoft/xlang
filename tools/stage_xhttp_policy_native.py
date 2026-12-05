@@ -24,6 +24,8 @@ EXPORTS = {
     "xrtCookieJarStoreUrl", "xrtCookieJarWrite", "xrtCookieJarBuild", "xrtCookieJarWriteUrl", "xrtCookieJarBuildUrl",
     "xrtCookieJarSnapshot", "xrtCookieSnapshotDestroy", "xrtCookieSnapshotCount", "xrtCookieSnapshotAt",
     "xrtCookieJarStoreHeaders", "xrtCookieJarApply",
+    "xrtHttpCacheMethodDefault", "xrtHttpCacheStatusHeuristic", "xrtHttpCacheStoreInputInit",
+    "xrtHttpCacheStorePlan", "xrtHttpCacheUseInputInit", "xrtHttpCacheUsePlan",
 }
 
 

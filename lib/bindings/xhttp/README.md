@@ -192,9 +192,19 @@ python tools/check_xhttp_url.py --xl release/win_x64/xl.exe --out build/xhttp-ur
 
 Set-Cookie 成本对照中，C 使用栈上借用记录，xlang 固定原输入、发布拥有型对象并关闭。双平台每次的中位耗时分别为 150–196 纳秒和 3.01–9.07 微秒。xlang 的每组 20,000 次多 60,001 次堆分配，主要涉及解析记录及受管所有权。 [Cookie 字段与 Jar 验收回执](../../../dev/release-materials/provenance/xrt-xhttp-policy-cookie-jar-candidate-20261205.json)
 
+## 缓存字段与新鲜度
+
+`CacheFields.control()` 读取头字段容器、请求或响应中的 `Cache-Control`。结果保留重复项和无效项的计数及标志。`next()` 返回游标和独立拥有的名称、值字节，关闭头字段容器后仍可读取。`addControl()` 在已有记录的副本上追加一条字段，解析失败可继续使用原记录。
+
+`CacheFields.time()` 读取 `Date`、`Age`、`Expires`。`Date`、`Expires` 和传入 `currentAge()` 的接收时间使用与 `xrtNow()` 相同的 XRT `xtime` 毫秒基准。`currentAge()` 的三个单调时钟输入以秒计，线上 `Age` 和 `CurrentAgeSeconds` 也以秒计。计算得到的年龄区间、`CurrentAge` 和新鲜期以毫秒计。`freshness()` 在共享模式优先使用有效的 `s-maxage`。计算保留上游的缺失和无效状态。
+
+先用固定时钟计算响应年龄，再将年龄和新鲜期交给策略包。 [计算缓存响应年龄](examples/measure_cached_response_age.xl) · [决定是否复用缓存响应](../xhttp-policy/examples/decide_whether_to_reuse_response.xl)
+
+两平台静态与动态候选的同产物对照中，同时解析缓存指令和时间为 C 的 1.60–1.81 倍。复用记录计算年龄和新鲜期在 xlang 中为 0.53–2.45 微秒，C 为 31–59 纳秒。每组 20,000 次的两项对照均比 C 多一次分配，重分配计数相同。 [缓存字段与决策验收回执](../../../dev/release-materials/provenance/xrt-xhttp-policy-cache-decisions-candidate-20261205.json)
+
 ## 本机候选与成本
 
-`tools/stage_xhttp_native.py` 使用匹配 SDK 生成静态归档与动态库。Windows 和 Linux 的候选均公开 281 个所选原生函数。动态库另外公开一个绑定入口，经匹配的 ABI 见证使用宿主 XRT 的分配器、错误槽、并发、HTTP 和压缩原语。静态归档直接使用宿主符号。动态调用经过宿主 XRT 函数指针分发，SDK 内联辅助函数中的四个可执行宿主调用使用本地转发函数。
+`tools/stage_xhttp_native.py` 使用匹配 SDK 生成静态归档与动态库。Windows 和 Linux 的候选均公开 301 个所选原生函数。动态库另外公开一个绑定入口，经匹配的 ABI 见证使用宿主 XRT 的分配器、错误槽、并发、HTTP 和压缩原语。静态归档直接使用宿主符号。动态调用经过宿主 XRT 函数指针分发，SDK 内联辅助函数中的四个可执行宿主调用使用本地转发函数。
 
 Windows 静态归档通过包内的格式化入口使用最终编译器的 C99 `vsnprintf`。独立 AOT 已验证默认端口和大于 32 位的 `Content-Length`。
 

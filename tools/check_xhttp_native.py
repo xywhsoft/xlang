@@ -85,6 +85,11 @@ def check(xl, out, timeout):
         "exchange-loopback": (examples / "exchange_over_loopback_tcp.xl", [], "200 tea"),
         "cookie-fields": (test / "cookie_contract.xl", [], "xhttp Cookie fields and owned Set-Cookie parsing passed"),
         "inspect-cookie": (examples / "inspect_set_cookie.xl", [], "theme dark 600"),
+        "cache-fields": (test / "cache_fields_contract.xl", [], "xhttp Cache-Control, date units and freshness passed"),
+        "cache-field-oom": (test / "cache_field_allocation_failures.xl", [],
+                            "xhttp cache directive publication failure and ownership passed"),
+        "measure-cached-response-age": (examples / "measure_cached_response_age.xl", [],
+                                        "age (seconds) 17\nlifetime (milliseconds) 60000"),
         "host-contract": (test / "native_binding_contract.xl", [test / "native_binding_peer.c"],
                           "xhttp ABI refusal and intact resident allocator passed"),
     }

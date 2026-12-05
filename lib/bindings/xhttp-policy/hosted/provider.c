@@ -36,6 +36,14 @@ int xl6XhttpPolicyNativeBindV1(const XhttpPolicyContract* contract,
         contract->cookieRequestNowOffset != expected.cookieRequestNowOffset || contract->cookieReportSize != expected.cookieReportSize ||
         contract->cookieReportRejectedOffset != expected.cookieReportRejectedOffset || contract->cookieInfoSize != expected.cookieInfoSize ||
         contract->cookieInfoNameOffset != expected.cookieInfoNameOffset || contract->cookieInfoKeyOffset != expected.cookieInfoKeyOffset ||
+        contract->cacheControlSize != expected.cacheControlSize || contract->cacheControlFlagsOffset != expected.cacheControlFlagsOffset ||
+        contract->cacheTimeSize != expected.cacheTimeSize || contract->cacheTimeFlagsOffset != expected.cacheTimeFlagsOffset ||
+        contract->cacheAgeSize != expected.cacheAgeSize || contract->cacheAgeSecondsOffset != expected.cacheAgeSecondsOffset ||
+        contract->cacheFreshnessSize != expected.cacheFreshnessSize || contract->cacheFreshnessSourceOffset != expected.cacheFreshnessSourceOffset ||
+        contract->cacheStoreInputSize != expected.cacheStoreInputSize || contract->cacheStoreInputFlagsOffset != expected.cacheStoreInputFlagsOffset ||
+        contract->cacheStorePlanSize != expected.cacheStorePlanSize || contract->cacheStorePlanReasonsOffset != expected.cacheStorePlanReasonsOffset ||
+        contract->cacheUseInputSize != expected.cacheUseInputSize || contract->cacheUseInputFlagsOffset != expected.cacheUseInputFlagsOffset ||
+        contract->cacheUsePlanSize != expected.cacheUsePlanSize || contract->cacheUsePlanReasonsOffset != expected.cacheUsePlanReasonsOffset ||
         !contract->xrtSha256 || !contract->xhttpSha256 || !contract->policySha256 ||
         strcmp(contract->xrtSha256, expected.xrtSha256) || strcmp(contract->xhttpSha256, expected.xhttpSha256) ||
         strcmp(contract->policySha256, expected.policySha256))

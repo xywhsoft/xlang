@@ -10,6 +10,91 @@ static void complete(XhttpPolicyBenchSample* sample, double start, uint64 checks
         after.ReallocCount - before->ReallocCount, checksum};
 }
 
+int xhttpPolicyBenchCacheFields(const xhttpheaders* headers, uint64 iterations, XhttpPolicyBenchSample* sample)
+{
+    xmemdebugsnapshot before;
+    xrtMemDebugSnapshot(&before);
+    double start = xrtTimer();
+    uint64 checksum = 0;
+    for (uint64 index = 0; index < iterations; ++index) {
+        xhttpcachecontrol control;
+        xhttpcachetime metadata;
+        if (!xrtHttpCacheControlParse(xrtHttpHeadersData(headers), xrtHttpHeadersCount(headers), &control) ||
+            !xrtHttpCacheTimeParse(xrtHttpHeadersData(headers), xrtHttpHeadersCount(headers), &metadata)) return 0;
+        checksum += control.MaxAge + control.Flags + metadata.Age + metadata.Flags;
+    }
+    complete(sample, start, checksum, &before);
+    return 1;
+}
+
+int xhttpPolicyBenchCacheClocks(const xhttpcachecontrol* control, const xhttpcachetime* metadata,
+    uint64 iterations, XhttpPolicyBenchSample* sample)
+{
+    xmemdebugsnapshot before;
+    xrtMemDebugSnapshot(&before);
+    double start = xrtTimer();
+    uint64 checksum = 0;
+    for (uint64 index = 0; index < iterations; ++index) {
+        xhttpcacheage age;
+        xhttpcachefreshness freshness;
+        if (xrtHttpCacheCurrentAge(metadata, metadata->Date, 1, 3, 8, &age) != XHTTP_CACHE_CALC_READY ||
+            xrtHttpCacheFreshness(control, metadata, metadata->Date, true, &freshness) != XHTTP_CACHE_CALC_READY) return 0;
+        checksum += age.CurrentAge + freshness.Lifetime + freshness.Source;
+    }
+    complete(sample, start, checksum, &before);
+    return 1;
+}
+
+int xhttpPolicyBenchCacheStoreInput(xbytesview method, uint64 iterations, XhttpPolicyBenchSample* sample)
+{
+    xmemdebugsnapshot before;
+    xrtMemDebugSnapshot(&before);
+    double start = xrtTimer();
+    uint64 checksum = 0;
+    for (uint64 index = 0; index < iterations; ++index) {
+        xhttpcachestoreinput input;
+        if (!xrtHttpCacheStoreInputInit(&input, (xstrview){(const char*)method.Data, method.Size}, 200, true)) return 0;
+        checksum += input.Status + input.Flags;
+    }
+    complete(sample, start, checksum, &before);
+    return 1;
+}
+
+int xhttpPolicyBenchCacheStorePlan(const xhttpcachecontrol* request, const xhttpcachecontrol* response,
+    const xhttpcachetime* metadata, xbytesview method, uint64 iterations, XhttpPolicyBenchSample* sample)
+{
+    xhttpcachestoreinput input;
+    if (!xrtHttpCacheStoreInputInit(&input, (xstrview){(const char*)method.Data, method.Size}, 200, true)) return 0;
+    xmemdebugsnapshot before;
+    xrtMemDebugSnapshot(&before);
+    double start = xrtTimer();
+    uint64 checksum = 0;
+    for (uint64 index = 0; index < iterations; ++index) {
+        xhttpcachestoreplan plan;
+        if (xrtHttpCacheStorePlan(request, response, metadata, &input, &plan) == XHTTP_CACHE_STORE_ERROR) return 0;
+        checksum += plan.Decision + plan.Actions + plan.Reasons;
+    }
+    complete(sample, start, checksum, &before);
+    return 1;
+}
+
+int xhttpPolicyBenchCacheUsePlan(const xhttpcachecontrol* request, const xhttpcachecontrol* response,
+    const xhttpcacheage* age, const xhttpcachefreshness* freshness, const xhttpcacheuseinput* input,
+    uint64 iterations, XhttpPolicyBenchSample* sample)
+{
+    xmemdebugsnapshot before;
+    xrtMemDebugSnapshot(&before);
+    double start = xrtTimer();
+    uint64 checksum = 0;
+    for (uint64 index = 0; index < iterations; ++index) {
+        xhttpcacheuseplan plan;
+        if (xrtHttpCacheUsePlan(request, response, age, freshness, input, &plan) == XHTTP_CACHE_USE_ERROR) return 0;
+        checksum += plan.StaleBy + plan.Decision + plan.Actions + plan.Reasons;
+    }
+    complete(sample, start, checksum, &before);
+    return 1;
+}
+
 int xhttpPolicyBenchRetryStatus(uint64 iterations, XhttpPolicyBenchSample* sample)
 {
     xmemdebugsnapshot before;

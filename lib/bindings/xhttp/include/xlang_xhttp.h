@@ -30,6 +30,8 @@
 #define XHTTP_MODULE_COOKIE
 #define XHTTP_MODULE_SET_COOKIE
 #define XHTTP_MODULE_HTTP_CLIENT_SET_COOKIE
+#define XHTTP_MODULE_HTTP_CACHE
+#define XHTTP_MODULE_HTTP_CACHE_TIME
 #include "../vendor/xhttp.h"
 
 #endif

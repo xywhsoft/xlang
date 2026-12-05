@@ -101,6 +101,8 @@ def verify(xl, out, default_package, timeout=120):
         "exchange_contract": "xhttp HTTP/1 exchange short writes, trailers and response lifetime passed",
         "exchange_allocation_failures": "xhttp HTTP/1 exchange allocation failure and ownership publication passed",
         "cookie_contract": "xhttp Cookie fields and owned Set-Cookie parsing passed",
+        "cache_fields_contract": "xhttp Cache-Control, date units and freshness passed",
+        "cache_field_allocation_failures": "xhttp cache directive publication failure and ownership passed",
     }
     for name, expected in cases.items():
         source = PACKAGE / "test" / f"{name}.xl"
@@ -153,6 +155,7 @@ def verify(xl, out, default_package, timeout=120):
         "prepare_chunked_request.xl": CHUNKED_EXAMPLE_OUTPUT,
         "exchange_over_loopback_tcp.xl": "200 tea",
         "inspect_set_cookie.xl": "theme dark 600",
+        "measure_cached_response_age.xl": "age (seconds) 17\nlifetime (milliseconds) 60000",
     }
     evidence["standaloneExamples"] = {}
     for name, expected in new_examples.items():

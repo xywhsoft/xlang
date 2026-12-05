@@ -57,6 +57,10 @@ def check(xl, out, timeout):
         "apply-cookies": (package / "examples/copy_response_cookies_to_a_request.xl", [], "theme=dark; lang=zh"),
         "cookie-psl": (PACKAGE / "test/cookie_psl_contract.xl", [PACKAGE / "test/cookie_psl_peer.c"],
                        "xhttp-policy original native public suffix callback passed"),
+        "cache-policy": (PACKAGE / "test/cache_policy_contract.xl", [],
+                         "xhttp-policy store and reuse decisions passed"),
+        "reuse-cached-response": (package / "examples/decide_whether_to_reuse_response.xl", [],
+                                  "reuse with Age 17\nvalidate before reuse"),
         "binding": (PACKAGE / "test/native_binding_contract.xl", [PACKAGE / "test/native_binding_peer.c"],
                     "xhttp-policy rejects mismatched ABI and dependency addresses"),
     }

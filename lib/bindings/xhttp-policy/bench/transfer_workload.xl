@@ -41,6 +41,11 @@ extern "xhttpPolicyBenchCookieWrite" @header("transfer_reference.h") @no_raise @
 extern "xhttpPolicyBenchCookieBuild" @header("transfer_reference.h") @no_raise @c_text_view(1) @c_output(4,1) func cCookieBuild(policy.CookieJar jar, string url, int64 now, uint64 iterations) as Sample
 extern "xhttpPolicyBenchCookieSnapshot" @header("transfer_reference.h") @no_raise @c_output(3,1) func cCookieSnapshot(policy.CookieJar jar, int64 now, uint64 iterations) as Sample
 extern "xhttpPolicyBenchSetCookieParse" @header("transfer_reference.h") @no_raise @c_bytes_view(0) @c_output(2,1) func cSetCookieParse(bytes field, uint64 iterations) as Sample
+extern "xhttpPolicyBenchCacheFields" @header("transfer_reference.h") @no_raise @c_const(0) @c_output(2,1) func cCacheFields(xhttp.HttpHeaders headers, uint64 iterations) as Sample
+extern "xhttpPolicyBenchCacheClocks" @header("transfer_reference.h") @no_raise @c_ref(0) @c_ref(1) @c_output(3,1) func cCacheClocks(xhttp.CacheControl rules, xhttp.CacheTime metadata, uint64 iterations) as Sample
+extern "xhttpPolicyBenchCacheStoreInput" @header("transfer_reference.h") @no_raise @c_bytes_view(0) @c_output(2,1) func cCacheStoreInput(bytes method, uint64 iterations) as Sample
+extern "xhttpPolicyBenchCacheStorePlan" @header("transfer_reference.h") @no_raise @c_ref(0) @c_ref(1) @c_ref(2) @c_bytes_view(3) @c_output(5,1) func cCacheStorePlan(xhttp.CacheControl request, xhttp.CacheControl response, xhttp.CacheTime metadata, bytes method, uint64 iterations) as Sample
+extern "xhttpPolicyBenchCacheUsePlan" @header("transfer_reference.h") @no_raise @c_ref(0) @c_ref(1) @c_ref(2) @c_ref(3) @c_ref(4) @c_output(6,1) func cCacheUsePlan(xhttp.CacheControl request, xhttp.CacheControl response, xhttp.CacheAge age, xhttp.CacheFreshness freshness, policy.CacheUseInput input, uint64 iterations) as Sample
 
 func record(string name, Sample c, c_double elapsed, Heap before, uint64 checksum)
     auto after = heap()
@@ -159,6 +164,70 @@ func compareCookies(int iterations, policy.CookieJar jar, string url, int64 when
     record("set-cookie-parse-owned", parsed, now() - start, before, sum)
 end
 
+func compareCache(int iterations, xhttp.HttpHeaders headers)
+    auto fields = cCacheFields(headers, uint64(iterations))
+    auto before = heap()
+    c_double start = now()
+    uint64 sum = 0
+    for index in range(iterations)
+        auto control = xhttp.CacheFields.control(headers)
+        auto metadata = xhttp.CacheFields.time(headers)
+        sum += control.MaxAge + uint64(control.Flags) + metadata.Age + uint64(metadata.Flags)
+    end
+    record("cache-fields", fields, now() - start, before, sum)
+
+    auto control = xhttp.CacheFields.control(headers)
+    auto metadata = xhttp.CacheFields.time(headers)
+    auto clocks = cCacheClocks(control, metadata, uint64(iterations))
+    before = heap()
+    start = now()
+    sum = 0
+    for index in range(iterations)
+        auto ageStatus, age = xhttp.CacheFields.currentAge(metadata, metadata.Date, c_double(1), c_double(3), c_double(8))
+        auto lifeStatus, freshness = xhttp.CacheFields.freshness(control, metadata, metadata.Date, true)
+        assert ageStatus == xhttp.XHTTP_CACHE_CALC_READY and lifeStatus == xhttp.XHTTP_CACHE_CALC_READY
+        sum += age.CurrentAge + freshness.Lifetime + uint64(freshness.Source)
+    end
+    record("cache-age-freshness", clocks, now() - start, before, sum)
+
+    bytes method = b"GET"
+    auto input = cCacheStoreInput(method, uint64(iterations))
+    before = heap()
+    start = now()
+    sum = 0
+    for index in range(iterations)
+        auto facts = policy.CachePolicy.storeInput(method, c_ushort(200), true)
+        sum += uint64(facts.Status) + uint64(facts.Flags)
+    end
+    record("cache-store-input", input, now() - start, before, sum)
+
+    auto empty = xhttp.CacheFields.emptyControl()
+    auto facts = policy.CachePolicy.storeInput(method, c_ushort(200), true)
+    auto store = cCacheStorePlan(empty, control, metadata, method, uint64(iterations))
+    before = heap()
+    start = now()
+    sum = 0
+    for index in range(iterations)
+        auto plan = policy.CachePolicy.storePlan(empty, control, metadata, method, facts)
+        sum += uint64(plan.Decision) + uint64(plan.Actions) + uint64(plan.Reasons)
+    end
+    record("cache-store-plan", store, now() - start, before, sum)
+
+    auto ageStatus, age = xhttp.CacheFields.currentAge(metadata, metadata.Date, c_double(1), c_double(3), c_double(8))
+    auto lifeStatus, freshness = xhttp.CacheFields.freshness(control, metadata, metadata.Date, true)
+    assert ageStatus == xhttp.XHTTP_CACHE_CALC_READY and lifeStatus == xhttp.XHTTP_CACHE_CALC_READY
+    auto reuse = policy.CachePolicy.useInput(c_ushort(200), true)
+    auto use = cCacheUsePlan(empty, control, age, freshness, reuse, uint64(iterations))
+    before = heap()
+    start = now()
+    sum = 0
+    for index in range(iterations)
+        auto plan = policy.CachePolicy.usePlan(empty, control, age, freshness, reuse)
+        sum += plan.StaleBy + uint64(plan.Decision) + uint64(plan.Actions) + uint64(plan.Reasons)
+    end
+    record("cache-use-plan", use, now() - start, before, sum)
+end
+
 auto request = xhttp.HttpRequest.open("POST", "https://local.example/old#part")
 request.setBytes(b"tea", b"text/plain")
 request.addHeader(b"Authorization", b"example token")
@@ -173,12 +242,15 @@ int64 when = 63835596800000
 auto first, firstReason = jar.store(c_uint(7), url, "", when, b"theme=dark; Path=/")
 auto second, secondReason = jar.store(c_uint(7), url, "", when, b"lang=zh; Path=/account")
 assert first == policy.XCOOKIE_STORE_STORED and second == policy.XCOOKIE_STORE_STORED
+auto cacheHeaders = xhttp.HttpHeaders.parse(b"Date: Thu, 01 Jan 1970 00:00:00 GMT\r\nAge: 10\r\nCache-Control: public, max-age=60\r\n\r\n")
 for sample in range(5)
     compareScalars(20000)
     compareRedirect(20000, request, outcome, false)
     compareRedirect(20000, request, outcome, true)
     compareCookies(20000, jar, url, when, size, output)
+    compareCache(20000, cacheHeaders)
 end
+cacheHeaders.close()
 size.close()
 jar.close()
 outcome.close()

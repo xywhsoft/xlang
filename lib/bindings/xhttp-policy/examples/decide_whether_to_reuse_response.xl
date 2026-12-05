@@ -1,0 +1,31 @@
+import xhttp
+import "xhttp-policy" as policy
+
+// Evaluate a complete response and a matching cache candidate offline.
+auto headers = xhttp.HttpHeaders.parse(b"Date: Thu, 01 Jan 1970 00:00:00 GMT\r\nAge: 10\r\nCache-Control: public, max-age=60\r\n\r\n")
+try
+    auto requestRules = xhttp.CacheFields.emptyControl()
+    auto responseRules = xhttp.CacheFields.control(headers)
+    auto metadata = xhttp.CacheFields.time(headers)
+    bytes method = b"GET"
+    c_ushort status = 200
+    auto facts = policy.CachePolicy.storeInput(method, status, true)
+    auto storage = policy.CachePolicy.storePlan(requestRules, responseRules, metadata, method, facts)
+    assert storage.Decision == policy.XHTTP_CACHE_STORE_KEEP
+
+    auto use = policy.CachePolicy.useInput(status, true)
+    auto lifetimeStatus, freshness = xhttp.CacheFields.freshness(responseRules, metadata, metadata.Date, true)
+    auto recentStatus, recent = xhttp.CacheFields.currentAge(metadata, metadata.Date, c_double(1), c_double(3), c_double(8))
+    assert lifetimeStatus == xhttp.XHTTP_CACHE_CALC_READY and recentStatus == xhttp.XHTTP_CACHE_CALC_READY
+    auto hit = policy.CachePolicy.usePlan(requestRules, responseRules, recent, freshness, use)
+    assert hit.Decision == policy.XHTTP_CACHE_USE_STORED
+    println("reuse with Age", recent.CurrentAgeSeconds)
+
+    auto laterStatus, later = xhttp.CacheFields.currentAge(metadata, metadata.Date, c_double(1), c_double(3), c_double(63))
+    assert laterStatus == xhttp.XHTTP_CACHE_CALC_READY
+    auto stale = policy.CachePolicy.usePlan(requestRules, responseRules, later, freshness, use)
+    assert stale.Decision == policy.XHTTP_CACHE_USE_VALIDATE
+    println("validate before reuse")
+finally
+    headers.close()
+end

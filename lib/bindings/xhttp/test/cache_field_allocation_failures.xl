@@ -1,0 +1,43 @@
+import xhttp
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func main(...) as int
+    auto headers = xhttp.HttpHeaders.parse(b"Cache-Control: max-age=60, public\r\n\r\n")
+    auto cursor = xhttp.CacheFields.cursor()
+    bool published = false
+    try
+        for budget in range(32)
+            bool failed = false
+            bool injected = false
+            assert failAfter(uint64(budget))
+            try
+                auto status, next, directive, flags, name, value = xhttp.CacheFields.next(headers, cursor)
+                assert status == xhttp.XHTTP_NEXT_ITEM and next.Offset > 0 and directive == xhttp.XHTTP_CACHE_MAX_AGE
+                assert (name ?? b"") == b"max-age" and (value ?? b"") == b"60"
+            catch failure
+                failed = true
+            finally
+                injected = failureTriggered()
+                clearFailure()
+            end
+            assert failed == injected and cursor.Field == 0 and cursor.Offset == 0
+            assert xhttp.CacheFields.control(headers).MaxAge == uint64(60)
+            if not failed then
+                assert budget >= 2
+                published = true
+                break
+            end
+        end
+        auto status, next, directive, flags, name, value = xhttp.CacheFields.next(headers, cursor)
+        headers.close()
+        assert published and status == xhttp.XHTTP_NEXT_ITEM
+        assert (name ?? b"") == b"max-age" and (value ?? b"") == b"60"
+    finally
+        headers.close()
+    end
+    println("xhttp cache directive publication failure and ownership passed")
+    return 0
+end

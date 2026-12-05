@@ -32,6 +32,10 @@ typedef struct XhttpNativeContract {
     uint32 exchangeMaxInformationalOffset, exchangeAllowRawTransferCodingsOffset;
     uint32 exchangeEventsSize, exchangeEventsBodyOffset, exchangeEventsDataOffset;
     uint32 setCookieSize, setCookieNameOffset, setCookieRawOffset, setCookieExpiresOffset, setCookieExtensionsOffset;
+    uint32 cacheControlSize, cacheControlFieldsOffset, cacheInvalidDirectivesOffset, cacheControlFlagsOffset;
+    uint32 cacheCursorSize, cacheCursorPositionOffset, cacheItemSize, cacheItemDirectiveOffset;
+    uint32 cacheTimeSize, cacheTimeFlagsOffset, cacheAgeSize, cacheAgeSecondsOffset;
+    uint32 cacheFreshnessSize, cacheFreshnessSourceOffset;
     const char* xrtSha256;
     const char* xhttpSha256;
 } XhttpNativeContract;
@@ -44,7 +48,7 @@ typedef struct XhttpNativeContract {
 #error "The xhttp native artifact requires a qualified target ABI"
 #endif
 
-#define XHTTP_NATIVE_CONTRACT_INIT {sizeof(XhttpNativeContract), 10u, XHTTP_HOST_TARGET, \
+#define XHTTP_NATIVE_CONTRACT_INIT {sizeof(XhttpNativeContract), 11u, XHTTP_HOST_TARGET, \
     sizeof(xstrview), offsetof(xstrview, Size), sizeof(xhttpfield), offsetof(xhttpfield, Value), \
     sizeof(xurl), offsetof(xurl, Path), sizeof(xquerypair), sizeof(xqueryparamsconfig), sizeof(xformfield), \
     sizeof(xhttpheadersconfig), offsetof(xhttpheadersconfig, MaxBytes), sizeof(xhttplanguagecursor), \
@@ -75,6 +79,11 @@ typedef struct XhttpNativeContract {
     offsetof(xhttp1exchangeevents, Body), offsetof(xhttp1exchangeevents, Data), \
     sizeof(xsetcookie), offsetof(xsetcookie, Name), offsetof(xsetcookie, RawAttributes), \
     offsetof(xsetcookie, Expires), offsetof(xsetcookie, Extensions), \
+    sizeof(xhttpcachecontrol), offsetof(xhttpcachecontrol, FieldCount), offsetof(xhttpcachecontrol, InvalidDirectives), \
+    offsetof(xhttpcachecontrol, Flags), sizeof(xhttpcachecursor), offsetof(xhttpcachecursor, Offset), \
+    sizeof(xhttpcacheitem), offsetof(xhttpcacheitem, Directive), sizeof(xhttpcachetime), offsetof(xhttpcachetime, Flags), \
+    sizeof(xhttpcacheage), offsetof(xhttpcacheage, CurrentAgeSeconds), \
+    sizeof(xhttpcachefreshness), offsetof(xhttpcachefreshness, Source), \
     XHTTP_HOST_XRT_SHA256, XHTTP_HOST_XHTTP_SHA256}
 
 enum {

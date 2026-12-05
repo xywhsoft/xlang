@@ -21,12 +21,16 @@ typedef struct XhttpPolicyContract {
     uint32 cookieStoreContextSize, cookieStoreUrlOffset, cookieStoreKeyOffset, cookieStoreNowOffset;
     uint32 cookieRequestContextSize, cookieRequestUrlOffset, cookieRequestKeyOffset, cookieRequestNowOffset;
     uint32 cookieReportSize, cookieReportRejectedOffset, cookieInfoSize, cookieInfoNameOffset, cookieInfoKeyOffset;
+    uint32 cacheControlSize, cacheControlFlagsOffset, cacheTimeSize, cacheTimeFlagsOffset;
+    uint32 cacheAgeSize, cacheAgeSecondsOffset, cacheFreshnessSize, cacheFreshnessSourceOffset;
+    uint32 cacheStoreInputSize, cacheStoreInputFlagsOffset, cacheStorePlanSize, cacheStorePlanReasonsOffset;
+    uint32 cacheUseInputSize, cacheUseInputFlagsOffset, cacheUsePlanSize, cacheUsePlanReasonsOffset;
     const char* xrtSha256;
     const char* xhttpSha256;
     const char* policySha256;
 } XhttpPolicyContract;
 
-#define XHTTP_POLICY_CONTRACT_INIT {sizeof(XhttpPolicyContract), 2u, XHTTP_POLICY_TARGET, \
+#define XHTTP_POLICY_CONTRACT_INIT {sizeof(XhttpPolicyContract), 3u, XHTTP_POLICY_TARGET, \
     sizeof(xstrview), offsetof(xstrview, Size), sizeof(xurl), offsetof(xurl, Host), offsetof(xurl, Fragment), \
     sizeof(xhttpredirectconfig), offsetof(xhttpredirectconfig, MaxHops), sizeof(xhttpredirecterror), \
     sizeof(xcookiejarconfig), offsetof(xcookiejarconfig, LaxUnsafeAge), offsetof(xcookiejarconfig, IsPublicSuffix), \
@@ -35,6 +39,10 @@ typedef struct XhttpPolicyContract {
     offsetof(xcookierequestcontext, URL), offsetof(xcookierequestcontext, PartitionKey), offsetof(xcookierequestcontext, Now), \
     sizeof(xcookiestorereport), offsetof(xcookiestorereport, Rejected), sizeof(xcookieinfo), \
     offsetof(xcookieinfo, Name), offsetof(xcookieinfo, PartitionKey), \
+    sizeof(xhttpcachecontrol), offsetof(xhttpcachecontrol, Flags), sizeof(xhttpcachetime), offsetof(xhttpcachetime, Flags), \
+    sizeof(xhttpcacheage), offsetof(xhttpcacheage, CurrentAgeSeconds), sizeof(xhttpcachefreshness), offsetof(xhttpcachefreshness, Source), \
+    sizeof(xhttpcachestoreinput), offsetof(xhttpcachestoreinput, Flags), sizeof(xhttpcachestoreplan), offsetof(xhttpcachestoreplan, Reasons), \
+    sizeof(xhttpcacheuseinput), offsetof(xhttpcacheuseinput, Flags), sizeof(xhttpcacheuseplan), offsetof(xhttpcacheuseplan, Reasons), \
     XHTTP_POLICY_XRT_SHA256, XHTTP_POLICY_XHTTP_SHA256, XHTTP_POLICY_SHA256}
 
 enum {

@@ -1,0 +1,110 @@
+import xhttp
+
+export const c_uint XHTTP_CACHE_REASON_NONE = 0
+export const c_uint XHTTP_CACHE_REASON_METHOD_UNKNOWN = 1
+export const c_uint XHTTP_CACHE_REASON_METHOD_NOT_CACHEABLE = 2
+export const c_uint XHTTP_CACHE_REASON_STATUS_NOT_FINAL = 4
+export const c_uint XHTTP_CACHE_REASON_STATUS_NOT_UNDERSTOOD = 8
+export const c_uint XHTTP_CACHE_REASON_HEADERS_INCOMPLETE = 16
+export const c_uint XHTTP_CACHE_REASON_REQUEST_NO_STORE = 32
+export const c_uint XHTTP_CACHE_REASON_RESPONSE_NO_STORE = 64
+export const c_uint XHTTP_CACHE_REASON_SHARED_PRIVATE = 128
+export const c_uint XHTTP_CACHE_REASON_AUTHORIZATION = 256
+export const c_uint XHTTP_CACHE_REASON_NO_PERMISSION = 512
+export const c_uint XHTTP_CACHE_REASON_POST_REQUIREMENTS = 1024
+export const c_uint XHTTP_CACHE_REASON_PARTIAL_UNSUPPORTED = 2048
+export const c_uint XHTTP_CACHE_REASON_RESPONSE_INCOMPLETE = 4096
+export const c_uint XHTTP_CACHE_REASON_CANDIDATE_MISS = 8192
+export const c_uint XHTTP_CACHE_REASON_REPRESENTATION_UNUSABLE = 16384
+export const c_uint XHTTP_CACHE_REASON_NO_CLOCK = 32768
+export const c_uint XHTTP_CACHE_REASON_REQUEST_REVALIDATE = 65536
+export const c_uint XHTTP_CACHE_REASON_RESPONSE_REVALIDATE = 131072
+export const c_uint XHTTP_CACHE_REASON_STALE = 262144
+export const c_uint XHTTP_CACHE_REASON_ONLY_IF_CACHED = 524288
+export const c_uint XHTTP_CACHE_REASON_DISCONNECTED = 1048576
+export const c_uint XHTTP_CACHE_REASON_EXTENSION = 2097152
+
+export const c_uint XHTTP_CACHE_STORE_NONE = 0
+export const c_uint XHTTP_CACHE_STORE_SHARED = 1
+export const c_uint XHTTP_CACHE_STORE_AUTHORIZATION = 2
+export const c_uint XHTTP_CACHE_STORE_METHOD_UNDERSTOOD = 4
+export const c_uint XHTTP_CACHE_STORE_METHOD_CACHEABLE = 8
+export const c_uint XHTTP_CACHE_STORE_STATUS_UNDERSTOOD = 16
+export const c_uint XHTTP_CACHE_STORE_STATUS_HEURISTIC = 32
+export const c_uint XHTTP_CACHE_STORE_HEADERS_COMPLETE = 64
+export const c_uint XHTTP_CACHE_STORE_RESPONSE_COMPLETE = 128
+export const c_uint XHTTP_CACHE_STORE_RANGE_SUPPORTED = 256
+export const c_uint XHTTP_CACHE_STORE_CONTENT_LOCATION_MATCH = 512
+export const c_uint XHTTP_CACHE_STORE_EXTENSION = 1024
+export const c_uint XHTTP_CACHE_STORE_EXTENSION_FRESHNESS = 2048
+export const c_uint XHTTP_CACHE_STORE_EXTENSION_OVERRIDE = 4096
+
+export const c_uint XHTTP_CACHE_STORE_ACTION_NONE = 0
+export const c_uint XHTTP_CACHE_STORE_REMOVE_CONNECTION = 1
+export const c_uint XHTTP_CACHE_STORE_REMOVE_PROXY = 2
+export const c_uint XHTTP_CACHE_STORE_SEPARATE_TRAILERS = 4
+export const c_uint XHTTP_CACHE_STORE_REMOVE_NO_CACHE = 8
+export const c_uint XHTTP_CACHE_STORE_REMOVE_PRIVATE = 16
+export const c_uint XHTTP_CACHE_STORE_MARK_INCOMPLETE = 32
+export const c_uint XHTTP_CACHE_STORE_AS_200 = 64
+export const c_uint XHTTP_CACHE_STORE_IGNORE_NO_STORE = 128
+
+export const c_int XHTTP_CACHE_STORE_ERROR = -1
+export const c_int XHTTP_CACHE_STORE_SKIP = 0
+export const c_int XHTTP_CACHE_STORE_KEEP = 1
+
+export const c_uint XHTTP_CACHE_USE_NONE = 0
+export const c_uint XHTTP_CACHE_USE_SHARED = 1
+export const c_uint XHTTP_CACHE_USE_CANDIDATE_MATCH = 2
+export const c_uint XHTTP_CACHE_USE_REPRESENTATION = 4
+export const c_uint XHTTP_CACHE_USE_CLOCK = 8
+export const c_uint XHTTP_CACHE_USE_VALIDATED = 16
+export const c_uint XHTTP_CACHE_USE_DISCONNECTED = 32
+export const c_uint XHTTP_CACHE_USE_STALE_ALLOWED = 64
+export const c_uint XHTTP_CACHE_USE_EXTENSION = 128
+export const c_uint XHTTP_CACHE_USE_STATUS_UNDERSTOOD = 256
+export const c_uint XHTTP_CACHE_USE_AUTHORIZATION = 512
+
+export const c_uint XHTTP_CACHE_USE_ACTION_NONE = 0
+export const c_uint XHTTP_CACHE_USE_SET_AGE = 1
+export const c_uint XHTTP_CACHE_USE_REMOVE_NO_CACHE = 2
+export const c_uint XHTTP_CACHE_USE_STALE = 4
+export const c_uint XHTTP_CACHE_USE_EVICT = 8
+
+export const c_int XHTTP_CACHE_USE_ERROR = -1
+export const c_int XHTTP_CACHE_USE_FORWARD = 0
+export const c_int XHTTP_CACHE_USE_STORED = 1
+export const c_int XHTTP_CACHE_USE_VALIDATE = 2
+export const c_int XHTTP_CACHE_USE_GATEWAY_TIMEOUT = 3
+
+export extern "XL6XhttpCacheStoreFacts" struct CacheStoreFacts @header("xlang_xhttp_cache_policy.h")
+    c_ushort Status
+    c_uint Flags
+end
+
+export extern "xhttpcachestoreplan" struct CacheStorePlan @header("xlang_xhttp_cache_policy.h")
+    c_int Decision
+    c_uint Actions
+    c_uint Reasons
+end
+
+export extern "xhttpcacheuseinput" struct CacheUseInput @header("xlang_xhttp_cache_policy.h")
+    c_ushort Status
+    c_uint Flags
+end
+
+export extern "xhttpcacheuseplan" struct CacheUsePlan @header("xlang_xhttp_cache_policy.h")
+    uint64 StaleBy
+    c_int Decision
+    c_uint Actions
+    c_uint Reasons
+end
+
+export class CachePolicy
+    static extern "xl6XhttpCacheMethodDefault" @header("xlang_xhttp_cache_policy.h") @pure @no_raise @nonblocking @c_bytes_view(0) func methodDefault(bytes method) as bool
+    static extern "xrtHttpCacheStatusHeuristic" @header("xlang_xhttp_cache_policy.h") @pure @no_raise @nonblocking func statusHeuristic(c_ushort status) as bool
+    static extern "xl6XhttpCacheStoreInputInit" @header("xlang_xhttp_cache_policy.h") @no_raise @c_bytes_view(0) @c_output(3,1) func storeInput(bytes method, c_ushort status, bool shared=false) as CacheStoreFacts
+    static extern "xl6XhttpCacheStorePlan" @header("xlang_xhttp_cache_policy.h") @no_raise @c_ref(0) @c_ref(1) @c_ref(2) @c_bytes_view(3) @c_ref(4) @c_output(5,1) func storePlan(xhttp.CacheControl request, xhttp.CacheControl response, xhttp.CacheTime metadata, bytes method, CacheStoreFacts facts) as CacheStorePlan
+    static extern "xl6XhttpCacheUseInputInit" @header("xlang_xhttp_cache_policy.h") @no_raise @c_output(0,1) func useInput(c_ushort status, bool shared=false) as CacheUseInput
+    static extern "xl6XhttpCacheUsePlan" @header("xlang_xhttp_cache_policy.h") @no_raise @c_ref(0) @c_ref(1) @c_ref(2) @c_ref(3) @c_ref(4) @c_output(5,1) func usePlan(xhttp.CacheControl request, xhttp.CacheControl response, xhttp.CacheAge age, xhttp.CacheFreshness freshness, CacheUseInput input) as CacheUsePlan
+end

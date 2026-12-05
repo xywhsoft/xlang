@@ -72,6 +72,15 @@ int xl6XhttpNativeBindV1(const XhttpNativeContract* contract, XhttpNativeResolve
         contract->setCookieSize != expected.setCookieSize || contract->setCookieNameOffset != expected.setCookieNameOffset ||
         contract->setCookieRawOffset != expected.setCookieRawOffset || contract->setCookieExpiresOffset != expected.setCookieExpiresOffset ||
         contract->setCookieExtensionsOffset != expected.setCookieExtensionsOffset ||
+        contract->cacheControlSize != expected.cacheControlSize || contract->cacheControlFieldsOffset != expected.cacheControlFieldsOffset ||
+        contract->cacheInvalidDirectivesOffset != expected.cacheInvalidDirectivesOffset ||
+        contract->cacheControlFlagsOffset != expected.cacheControlFlagsOffset ||
+        contract->cacheCursorSize != expected.cacheCursorSize || contract->cacheCursorPositionOffset != expected.cacheCursorPositionOffset ||
+        contract->cacheItemSize != expected.cacheItemSize || contract->cacheItemDirectiveOffset != expected.cacheItemDirectiveOffset ||
+        contract->cacheTimeSize != expected.cacheTimeSize || contract->cacheTimeFlagsOffset != expected.cacheTimeFlagsOffset ||
+        contract->cacheAgeSize != expected.cacheAgeSize || contract->cacheAgeSecondsOffset != expected.cacheAgeSecondsOffset ||
+        contract->cacheFreshnessSize != expected.cacheFreshnessSize ||
+        contract->cacheFreshnessSourceOffset != expected.cacheFreshnessSourceOffset ||
         !contract->xrtSha256 || !contract->xhttpSha256 ||
         strcmp(contract->xrtSha256, expected.xrtSha256) || strcmp(contract->xhttpSha256, expected.xhttpSha256))
         return XHTTP_HOST_CONTRACT;

@@ -7,7 +7,7 @@
   "artifact": {
     "kind": "source",
     "cSources": ["native/xhttp_policy.c", "native/redirect.c", "native/cookie_jar.c"],
-    "xlSources": ["src/transfer.xl", "src/cookie_jar.xl"],
+    "xlSources": ["src/transfer.xl", "src/cookie_jar.xl", "src/cache_policy.xl"],
     "includeDirs": ["include"],
     "xrtModules": ["XRT_MODULE_CORE", "XRT_MODULE_HTTP", "XRT_MODULE_MUTEX", "XRT_MODULE_TIME_TEXT"]
   },

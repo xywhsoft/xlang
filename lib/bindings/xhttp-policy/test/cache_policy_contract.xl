@@ -1,0 +1,88 @@
+import xhttp
+import "xhttp-policy" as policy
+
+func checkStore()
+    auto req = xhttp.CacheFields.emptyControl()
+    auto resp = xhttp.CacheFields.addControl(req, b"max-age=60")
+    auto times = xhttp.CacheFields.emptyTime()
+    auto getInput = policy.CachePolicy.storeInput(b"GET", c_ushort(200), true)
+    assert policy.CachePolicy.methodDefault(b"GET") and not policy.CachePolicy.methodDefault(b"DELETE")
+    assert policy.CachePolicy.statusHeuristic(c_ushort(404)) and not policy.CachePolicy.statusHeuristic(c_ushort(503))
+    auto keep = policy.CachePolicy.storePlan(req, resp, times, b"GET", getInput)
+    c_uint defaults = policy.XHTTP_CACHE_STORE_REMOVE_CONNECTION | policy.XHTTP_CACHE_STORE_REMOVE_PROXY
+    defaults = defaults | policy.XHTTP_CACHE_STORE_SEPARATE_TRAILERS
+    assert keep.Decision == policy.XHTTP_CACHE_STORE_KEEP and keep.Actions == defaults and keep.Reasons == c_uint(0)
+    auto privateResponse = xhttp.CacheFields.addControl(resp, b"private")
+    auto denied = policy.CachePolicy.storePlan(req, privateResponse, times, b"GET", getInput)
+    assert denied.Decision == policy.XHTTP_CACHE_STORE_SKIP
+    assert (denied.Reasons & policy.XHTTP_CACHE_REASON_SHARED_PRIVATE) != c_uint(0)
+    getInput.Flags = getInput.Flags | policy.XHTTP_CACHE_STORE_AUTHORIZATION
+    auto authenticated = policy.CachePolicy.storePlan(req, resp, times, b"GET", getInput)
+    assert authenticated.Decision == policy.XHTTP_CACHE_STORE_SKIP
+    assert (authenticated.Reasons & policy.XHTTP_CACHE_REASON_AUTHORIZATION) != c_uint(0)
+    assert policy.CachePolicy.storePlan(req, xhttp.CacheFields.addControl(resp, b"public"), times, b"GET", getInput).Decision == policy.XHTTP_CACHE_STORE_KEEP
+
+    auto post = policy.CachePolicy.storeInput(b"POST", c_ushort(200))
+    assert policy.CachePolicy.storePlan(req, resp, times, b"POST", post).Decision == policy.XHTTP_CACHE_STORE_SKIP
+    post.Flags = post.Flags | policy.XHTTP_CACHE_STORE_CONTENT_LOCATION_MATCH
+    assert policy.CachePolicy.storePlan(req, resp, times, b"POST", post).Decision == policy.XHTTP_CACHE_STORE_KEEP
+    auto partial = policy.CachePolicy.storeInput(b"GET", c_ushort(206))
+    auto deniedRange = policy.CachePolicy.storePlan(req, resp, times, b"GET", partial)
+    assert deniedRange.Decision == policy.XHTTP_CACHE_STORE_SKIP
+    assert (deniedRange.Reasons & policy.XHTTP_CACHE_REASON_PARTIAL_UNSUPPORTED) != c_uint(0)
+    partial.Flags = partial.Flags | policy.XHTTP_CACHE_STORE_RANGE_SUPPORTED
+    auto storeRange = policy.CachePolicy.storePlan(req, resp, times, b"GET", partial)
+    assert storeRange.Decision == policy.XHTTP_CACHE_STORE_KEEP
+    assert (storeRange.Actions & policy.XHTTP_CACHE_STORE_AS_200) != c_uint(0)
+end
+
+func checkUse()
+    auto request = xhttp.HttpRequest.open("GET", "https://example.test/recipes")
+    auto exchange = xhttp.Http1Exchange.open(request)
+    try
+        auto status, consumed = exchange.feed(b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\nCache-Control: public, max-age=60\r\nDate: Thu, 01 Jan 1970 00:00:00 GMT\r\nAge: 10\r\n\r\n")
+        assert status == xhttp.XHTTP1_FEED_DONE
+        auto response = exchange.takeResponse()
+        try
+            auto req = xhttp.CacheFields.control(request)
+            auto resp = xhttp.CacheFields.control(response)
+            auto metadata = xhttp.CacheFields.time(response)
+            auto input = policy.CachePolicy.useInput(response.status, true)
+            auto time = metadata.Date
+            auto aged, age = xhttp.CacheFields.currentAge(metadata, time, c_double(0), c_double(0), c_double(10))
+            auto ready, fresh = xhttp.CacheFields.freshness(resp, metadata, time, true)
+            assert aged == xhttp.XHTTP_CACHE_CALC_READY and ready == xhttp.XHTTP_CACHE_CALC_READY
+            auto hit = policy.CachePolicy.usePlan(req, resp, age, fresh, input)
+            assert hit.Decision == policy.XHTTP_CACHE_USE_STORED
+            assert (hit.Actions & policy.XHTTP_CACHE_USE_SET_AGE) != c_uint(0) and hit.StaleBy == uint64(0)
+            auto agedAgain, stale = xhttp.CacheFields.currentAge(metadata, time, c_double(0), c_double(0), c_double(60))
+            assert agedAgain == xhttp.XHTTP_CACHE_CALC_READY
+            auto verify = policy.CachePolicy.usePlan(req, resp, stale, fresh, input)
+            assert verify.Decision == policy.XHTTP_CACHE_USE_VALIDATE
+            auto allow = policy.CachePolicy.usePlan(xhttp.CacheFields.addControl(req, b"max-stale=10"), resp, stale, fresh, input)
+            assert allow.Decision == policy.XHTTP_CACHE_USE_STORED and allow.StaleBy == uint64(10000)
+            assert (allow.Actions & policy.XHTTP_CACHE_USE_STALE) != c_uint(0)
+            auto cachedOnly = xhttp.CacheFields.addControl(req, b"only-if-cached")
+            auto timeout = policy.CachePolicy.usePlan(cachedOnly, resp, stale, fresh, input)
+            assert timeout.Decision == policy.XHTTP_CACHE_USE_GATEWAY_TIMEOUT
+            assert (timeout.Reasons & policy.XHTTP_CACHE_REASON_ONLY_IF_CACHED) != c_uint(0)
+            input.Flags = input.Flags | c_uint(2147483648)
+            bool invalid = false
+            try
+                policy.CachePolicy.usePlan(req, resp, age, fresh, input)
+            catch failure
+                invalid = true
+            end
+            assert invalid and hit.Decision == policy.XHTTP_CACHE_USE_STORED
+        finally
+            response.close()
+        end
+    finally
+        exchange.close()
+        request.close()
+    end
+end
+
+checkStore()
+checkUse()
+println("xhttp-policy store and reuse decisions passed")
