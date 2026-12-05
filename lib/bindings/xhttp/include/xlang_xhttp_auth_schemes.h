@@ -17,6 +17,24 @@ typedef struct XL6XhttpBearerChallenge {
     XL6XhttpAuthSlice Realm, Scope, Error, ErrorDescription, ErrorUri;
 } XL6XhttpBearerChallenge;
 
+static inline XL6XhttpBasicChallenge xl6XhttpBasicChallengeView(const xhttpbasicchallenge* value,
+    const void* data, size_t size)
+{
+    return (XL6XhttpBasicChallenge){xl6XhttpAuthSlice(value->Realm, data, size), value->Utf8};
+}
+
+static inline XL6XhttpBearerChallenge xl6XhttpBearerChallengeView(const xhttpbearerchallenge* value,
+    const void* data, size_t size)
+{
+    return (XL6XhttpBearerChallenge){
+        .Flags = value->Flags, .Realm = xl6XhttpAuthSlice(value->Realm, data, size),
+        .Scope = xl6XhttpAuthSlice(value->Scope, data, size),
+        .Error = xl6XhttpAuthSlice(value->Error, data, size),
+        .ErrorDescription = xl6XhttpAuthSlice(value->ErrorDescription, data, size),
+        .ErrorUri = xl6XhttpAuthSlice(value->ErrorUri, data, size)
+    };
+}
+
 static inline int xl6XhttpBasicRead(xbytesview wire, void* output, size_t capacity,
     size_t* size, XL6XhttpBasicCredentials* result)
 {
@@ -48,7 +66,7 @@ static inline int xl6XhttpBasicChallengeRead(xbytesview wire, void* output, size
 {
     xhttpbasicchallenge value;
     if (!xrtHttpBasicChallengeRead(xl6XhttpBytesAsTextView(wire), output, capacity, size, &value)) return 0;
-    *result = (XL6XhttpBasicChallenge){xl6XhttpAuthSlice(value.Realm, output, *size), value.Utf8};
+    *result = xl6XhttpBasicChallengeView(&value, output, *size);
     return 1;
 }
 
@@ -96,13 +114,7 @@ static inline int xl6XhttpBearerChallengeRead(xbytesview wire, void* output, siz
 {
     xhttpbearerchallenge value;
     if (!xrtHttpBearerChallengeRead(xl6XhttpBytesAsTextView(wire), output, capacity, size, &value)) return 0;
-    *result = (XL6XhttpBearerChallenge){
-        .Flags = value.Flags, .Realm = xl6XhttpAuthSlice(value.Realm, output, *size),
-        .Scope = xl6XhttpAuthSlice(value.Scope, output, *size),
-        .Error = xl6XhttpAuthSlice(value.Error, output, *size),
-        .ErrorDescription = xl6XhttpAuthSlice(value.ErrorDescription, output, *size),
-        .ErrorUri = xl6XhttpAuthSlice(value.ErrorUri, output, *size)
-    };
+    *result = xl6XhttpBearerChallengeView(&value, output, *size);
     return 1;
 }
 

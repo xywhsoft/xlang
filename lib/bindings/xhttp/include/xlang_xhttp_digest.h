@@ -32,6 +32,18 @@ typedef struct XL6XhttpDigestInfo {
 #define xl6XhttpDigestSliceBytes xl6XhttpAuthSliceBytes
 #define xl6XhttpDigestWireSliceBytes xl6XhttpAuthWireSliceBytes
 
+static inline XL6XhttpDigestInfo xl6XhttpDigestInfoView(const xhttpdigestinfo* value,
+    const void* data, size_t size)
+{
+    return (XL6XhttpDigestInfo){
+        .Flags = value->Flags, .Algorithm = value->Algorithm,
+        .Qop = value->Qop, .NonceCount = value->NonceCount,
+        .NextNonce = xl6XhttpAuthSlice(value->NextNonce, data, size),
+        .Response = xl6XhttpAuthSlice(value->Response, data, size),
+        .Cnonce = xl6XhttpAuthSlice(value->Cnonce, data, size)
+    };
+}
+
 static inline int xl6XhttpDigestChallengeRead(xbytesview wire, void* data, size_t capacity,
     size_t* size, XL6XhttpDigestChallenge* output)
 {
@@ -75,12 +87,7 @@ static inline int xl6XhttpDigestInfoRead(xbytesview wire, uint32 algorithm, void
 {
     xhttpdigestinfo value;
     if (!xrtHttpDigestInfoRead(xl6XhttpBytesAsTextView(wire), algorithm, data, capacity, size, &value)) return 0;
-    *output = (XL6XhttpDigestInfo){
-        .Flags = value.Flags, .Algorithm = value.Algorithm, .Qop = value.Qop, .NonceCount = value.NonceCount,
-        .NextNonce = xl6XhttpAuthSlice(value.NextNonce, data, *size),
-        .Response = xl6XhttpAuthSlice(value.Response, data, *size),
-        .Cnonce = xl6XhttpAuthSlice(value.Cnonce, data, *size)
-    };
+    *output = xl6XhttpDigestInfoView(&value, data, *size);
     return 1;
 }
 
@@ -95,17 +102,25 @@ static inline int xl6XhttpDigestChallengeWrite(uint32 flags, uint32 algorithm, x
     return xrtHttpDigestChallengeWrite(&value, output, capacity, size);
 }
 
-static inline int xl6XhttpDigestAuthWrite(uint32 flags, uint32 algorithm, uint32 qop, uint32 nonceCount,
+static inline xhttpdigestauth xl6XhttpDigestAuthInput(uint32 flags, uint32 algorithm, uint32 qop, uint32 nonceCount,
     xbytesview username, xbytesview realm, xbytesview nonce, xbytesview uri, xbytesview cnonce, xbytesview response,
-    xbytesview usernameLanguage, xbytesview opaque, xbytesview algorithmName, void* output, size_t capacity, size_t* size)
+    xbytesview usernameLanguage, xbytesview opaque, xbytesview algorithmName)
 {
-    const xhttpdigestauth value = {
+    return (xhttpdigestauth){
         .Flags = flags, .Algorithm = algorithm, .Qop = qop, .NonceCount = nonceCount,
         .Username = xl6XhttpBytesAsTextView(username), .UsernameLanguage = xl6XhttpBytesAsTextView(usernameLanguage),
         .Realm = xl6XhttpBytesAsTextView(realm), .Nonce = xl6XhttpBytesAsTextView(nonce), .Uri = xl6XhttpBytesAsTextView(uri),
         .Cnonce = xl6XhttpBytesAsTextView(cnonce), .Response = xl6XhttpBytesAsTextView(response),
         .Opaque = xl6XhttpBytesAsTextView(opaque), .AlgorithmName = xl6XhttpBytesAsTextView(algorithmName)
     };
+}
+
+static inline int xl6XhttpDigestAuthWrite(uint32 flags, uint32 algorithm, uint32 qop, uint32 nonceCount,
+    xbytesview username, xbytesview realm, xbytesview nonce, xbytesview uri, xbytesview cnonce, xbytesview response,
+    xbytesview usernameLanguage, xbytesview opaque, xbytesview algorithmName, void* output, size_t capacity, size_t* size)
+{
+    const xhttpdigestauth value = xl6XhttpDigestAuthInput(flags, algorithm, qop, nonceCount,
+        username, realm, nonce, uri, cnonce, response, usernameLanguage, opaque, algorithmName);
     return xrtHttpDigestAuthWrite(&value, output, capacity, size);
 }
 
@@ -132,22 +147,29 @@ static inline int xl6XhttpDigestChallengeWriteFrom(const XL6XhttpDigestChallenge
     return xrtHttpDigestChallengeWrite(&value, output, capacity, size);
 }
 
+static inline bool xl6XhttpDigestAuthBorrow(const XL6XhttpDigestCredentials* fields, const void* data,
+    size_t dataSize, xbytesview wire, xhttpdigestauth* value)
+{
+    *value = (xhttpdigestauth){
+        .Flags = fields->Flags, .Algorithm = fields->Algorithm, .Qop = fields->Qop, .NonceCount = fields->NonceCount
+    };
+    return xl6XhttpAuthSliceView(data, dataSize, &fields->Username, &value->Username) &&
+        xl6XhttpAuthSliceView(data, dataSize, &fields->UsernameLanguage, &value->UsernameLanguage) &&
+        xl6XhttpAuthSliceView(data, dataSize, &fields->Realm, &value->Realm) &&
+        xl6XhttpAuthSliceView(data, dataSize, &fields->Nonce, &value->Nonce) &&
+        xl6XhttpAuthSliceView(data, dataSize, &fields->Uri, &value->Uri) &&
+        xl6XhttpAuthSliceView(data, dataSize, &fields->Cnonce, &value->Cnonce) &&
+        xl6XhttpAuthSliceView(data, dataSize, &fields->Response, &value->Response) &&
+        xl6XhttpAuthSliceView(data, dataSize, &fields->Opaque, &value->Opaque) &&
+        xl6XhttpAuthSliceView(wire.Data, wire.Size, &fields->UnknownAlgorithmName, &value->AlgorithmName);
+}
+
 static inline int xl6XhttpDigestAuthWriteFrom(const XL6XhttpDigestCredentials* fields, const void* data,
     size_t dataSize, xbytesview wire, void* output, size_t capacity, size_t* size)
 {
-    xhttpdigestauth value = {
-        .Flags = fields->Flags, .Algorithm = fields->Algorithm, .Qop = fields->Qop, .NonceCount = fields->NonceCount
-    };
-    if (!xl6XhttpAuthSliceView(data, dataSize, &fields->Username, &value.Username) ||
-        !xl6XhttpAuthSliceView(data, dataSize, &fields->UsernameLanguage, &value.UsernameLanguage) ||
-        !xl6XhttpAuthSliceView(data, dataSize, &fields->Realm, &value.Realm) ||
-        !xl6XhttpAuthSliceView(data, dataSize, &fields->Nonce, &value.Nonce) ||
-        !xl6XhttpAuthSliceView(data, dataSize, &fields->Uri, &value.Uri) ||
-        !xl6XhttpAuthSliceView(data, dataSize, &fields->Cnonce, &value.Cnonce) ||
-        !xl6XhttpAuthSliceView(data, dataSize, &fields->Response, &value.Response) ||
-        !xl6XhttpAuthSliceView(data, dataSize, &fields->Opaque, &value.Opaque) ||
-        !xl6XhttpAuthSliceView(wire.Data, wire.Size, &fields->UnknownAlgorithmName, &value.AlgorithmName)) return 0;
-    return xrtHttpDigestAuthWrite(&value, output, capacity, size);
+    xhttpdigestauth value;
+    return xl6XhttpDigestAuthBorrow(fields, data, dataSize, wire, &value) &&
+        xrtHttpDigestAuthWrite(&value, output, capacity, size);
 }
 
 static inline int xl6XhttpDigestInfoWriteFrom(const XL6XhttpDigestInfo* fields, const void* data, size_t dataSize,

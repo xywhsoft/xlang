@@ -1,0 +1,17 @@
+// xl run lib/bindings/xhttp/examples/set_client_authentication.xl
+// 使用已安装的 xhttp。构建请求并核对两类认证字段，预期输出 origin: Basic, proxy: Bearer。
+import xhttp
+
+func main(...) as int
+    auto request = xhttp.HttpRequest.open("GET", "https://service.example.invalid/catalog")
+    assert request.setBasicAuth(b"u", b"p")
+    assert request.setProxyBearerAuth(b"offline-token")
+    assert (request.header("Authorization") ?? b"") == b"Basic dTpw"
+    assert (request.header("Proxy-Authorization") ?? b"") == b"Bearer offline-token"
+    assert request.clearProxyAuth() == c_size(1)
+    assert request.header("Proxy-Authorization") == null and request.header("Authorization") != null
+    request.close()
+    // 练习：改为清除源站认证，核对代理认证字段仍可读取。
+    println("origin: Basic, proxy: Bearer")
+    return 0
+end

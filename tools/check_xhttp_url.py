@@ -117,6 +117,8 @@ def verify(xl, out, default_package, timeout=120):
         "digest_wire_failures": "xhttp Digest short writes, malformed inputs and slice lifetime passed",
         "auth_schemes_contract": "xhttp Basic and Bearer wire contracts passed",
         "auth_schemes_failures": "xhttp Basic and Bearer rollback and borrowing passed",
+        "client_auth_contract": "xhttp client authentication headers and cursors passed",
+        "client_auth_failures": "xhttp client authentication rollback, cursor and ownership passed",
     }
     for name, expected in cases.items():
         source = PACKAGE / "test" / f"{name}.xl"
@@ -186,6 +188,9 @@ def verify(xl, out, default_package, timeout=120):
         "write_basic_credentials.xl": "Basic round trip: example-reader",
         "read_bearer_credentials.xl": "Bearer token syntax accepted",
         "read_bearer_challenge.xl": "invalid_token (token expired)",
+        "set_client_authentication.xl": "origin: Basic, proxy: Bearer",
+        "read_client_challenges.xl": "catalog, proxy",
+        "read_client_digest_info.xl": "nextnonce: sample-next",
     }
     evidence["standaloneExamples"] = {}
     for name, expected in new_examples.items():

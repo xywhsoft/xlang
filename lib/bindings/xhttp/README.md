@@ -327,9 +327,25 @@ xl run lib/bindings/xhttp/examples/write_digest_authentication_info.xl
 
 三个示例分别打印 `SHA-256 catalog`、`extended username, nonce count 10` 和 `nextnonce="server-next"`。 [Digest 线路候选回执](../../../dev/release-materials/provenance/xrt-xhttp-digest-wire-candidate-20261205.json)
 
+## 客户端请求和响应认证
+
+`HttpRequest` 的 `setAuth()`、`setBasicAuth()`、`setBearerAuth()` 和 `setDigestAuth()` 原子替换源站认证字段。代理方法使用 `Proxy-Authorization`。清除方法返回删除数量，Digest 设置也可借用 `DigestCredentials.readInto()` 的字段和原始缓冲区。
+
+`HttpResponse` 用独立游标遍历源站和代理质询。通用迭代返回独立的方案名和数据字节。Basic、Bearer 和 Digest 专用迭代在查询命中时保留游标，实际解码成功后返回推进的位置，到达末尾时返回 `XHTTP_NEXT_END` 和终点游标。短缓冲的异常保留上游错误域和原因，重试可使用原游标。
+
+专用解码记录中的字段相对于调用者的 Buffer。未知 Digest 算法名留在响应头中，返回记录包含头字段索引和字节范围。需要独立副本时，在响应关闭前调用 `authFieldBytes()`。已知算法名通过 `DigestFields.algorithmName()` 取得。`digestInfo()` 和 `proxyDigestInfo()` 分别读取唯一的响应认证信息，算法来自相关请求的上下文。
+
+```powershell
+xl run lib/bindings/xhttp/examples/set_client_authentication.xl
+xl run lib/bindings/xhttp/examples/read_client_challenges.xl
+xl run lib/bindings/xhttp/examples/read_client_digest_info.xl
+```
+
+示例依次输出 `origin: Basic, proxy: Bearer`、`catalog, proxy` 和 `nextnonce: sample-next`。 [客户端认证候选回执](../../../dev/release-materials/provenance/xrt-xhttp-client-auth-candidate-20261205.json)
+
 ## 本机候选与成本
 
-`tools/stage_xhttp_native.py` 使用匹配 SDK 生成静态归档与动态库。Windows 和 Linux 的候选均公开 392 个所选原生函数。动态库另外公开一个绑定入口，经匹配的 ABI 见证使用宿主 XRT 的分配器、错误槽、并发、HTTP、Base64 和压缩原语。静态归档直接使用宿主符号。动态调用经过宿主 XRT 函数指针分发，SDK 内联辅助函数中的七个可执行宿主调用使用本地转发函数。
+`tools/stage_xhttp_native.py` 使用匹配 SDK 生成静态归档与动态库。Windows 和 Linux 的候选均公开 412 个所选原生函数。动态库另外公开一个绑定入口，经匹配的 ABI 见证使用宿主 XRT 的分配器、错误槽、并发、HTTP、Base64 和压缩原语。静态归档直接使用宿主符号。动态调用经过宿主 XRT 函数指针分发，SDK 内联辅助函数中的七个可执行宿主调用使用本地转发函数。
 
 Windows 静态归档通过包内的格式化入口使用最终编译器的 C99 `vsnprintf`。独立 AOT 已验证默认端口和大于 32 位的 `Content-Length`。
 

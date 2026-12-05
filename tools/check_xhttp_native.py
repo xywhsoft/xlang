@@ -122,6 +122,11 @@ def check(xl, out, timeout):
         "basic-credentials": (examples / "write_basic_credentials.xl", [], "Basic round trip: example-reader"),
         "bearer-credentials": (examples / "read_bearer_credentials.xl", [], "Bearer token syntax accepted"),
         "bearer-challenge": (examples / "read_bearer_challenge.xl", [], "invalid_token (token expired)"),
+        "client-auth": (test / "client_auth_contract.xl", [], "xhttp client authentication headers and cursors passed"),
+        "client-auth-rollback": (test / "client_auth_failures.xl", [], "xhttp client authentication rollback, cursor and ownership passed"),
+        "client-auth-request": (examples / "set_client_authentication.xl", [], "origin: Basic, proxy: Bearer"),
+        "client-auth-challenges": (examples / "read_client_challenges.xl", [], "catalog, proxy"),
+        "client-auth-digest-info": (examples / "read_client_digest_info.xl", [], "nextnonce: sample-next"),
         "host-contract": (test / "native_binding_contract.xl", [test / "native_binding_peer.c"],
                           "xhttp ABI refusal and intact resident allocator passed"),
     }

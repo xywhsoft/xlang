@@ -12,6 +12,21 @@ export const c_int XHTTP_RESPONSE_ERROR_CONTENT_TYPE = 4
 export const c_int XHTTP_RESPONSE_ERROR_SET_COOKIE = 5
 export const c_int XHTTP_RESPONSE_ERROR_AUTH = 6
 
+export extern "XL6XhttpResponseAuthSlice" struct ResponseAuthSlice @header("xlang_xhttp_client_auth.h")
+    c_size FieldIndex
+    DigestSlice Slice
+end
+
+export extern "XL6XhttpResponseDigestChallenge" struct ResponseDigestChallengeView @header("xlang_xhttp_client_auth.h")
+    c_uint Flags
+    c_uint Algorithm
+    DigestSlice Realm
+    DigestSlice Domain
+    DigestSlice Nonce
+    DigestSlice Opaque
+    ResponseAuthSlice UnknownAlgorithmName
+end
+
 extern "xrtHttpResponseDestroy" @header("xlang_xhttp_exchange.h") @no_raise @nonblocking @c_result("local_drop") func _dropHttpResponse(HttpResponse response)
 
 export extern "xhttpresponse*" class HttpResponse @header("xlang_xhttp_exchange.h") @lifetime("owned") @policy("xl6XhttpResponsePolicy")
@@ -25,6 +40,19 @@ export extern "xhttpresponse*" class HttpResponse @header("xlang_xhttp_exchange.
     extern "xl6XhttpResponseHeaderValue" @no_raise @c_const(0) @c_text_view(0) @c_result("bytes_view") func header(string name) as bytes?
     extern "xl6XhttpResponseHeaderAt" @no_raise @c_const(0) @c_outputs(2,3) @c_status(0) @c_output_view(2,"bytes") @c_output_view(3,"bytes") func headerAt(c_size index) as (bytes?,bytes?)
     extern "xl6XhttpResponseCopyHeaders" @no_raise @c_const(0) @c_result("owned_view") @factory(1,0,_dropHttpHeaders) func copyHeaders() as HttpHeaders?
+
+    extern "xl6XhttpResponseChallengeNext" @header("xlang_xhttp_client_auth.h") @no_raise @c_const(0) @c_ref(0) @c_outputs(2,3,4,5,6) @c_status(0) @c_output_view(5,"bytes") @c_output_view(6,"bytes") func challengeNext(HttpAuthCursor cursor) as (c_int,HttpAuthCursor,c_uint,bytes?,bytes?)
+    extern "xl6XhttpResponseBasicChallengeNext" @header("xlang_xhttp_client_auth.h") @no_raise @c_const(0) @c_ref(0) @c_span(1,"void*","size_t") @c_outputs(-1,4,5,6) func basicChallengeNext(HttpAuthCursor cursor, Buffer? decoded=null) as (c_int,HttpAuthCursor,c_size,BasicChallengeView)
+    extern "xl6XhttpResponseBearerChallengeNext" @header("xlang_xhttp_client_auth.h") @no_raise @c_const(0) @c_ref(0) @c_span(1,"void*","size_t") @c_outputs(-1,4,5,6) func bearerChallengeNext(HttpAuthCursor cursor, Buffer? decoded=null) as (c_int,HttpAuthCursor,c_size,BearerChallengeView)
+    extern "xl6XhttpResponseDigestChallengeNext" @header("xlang_xhttp_client_auth.h") @no_raise @c_const(0) @c_ref(0) @c_span(1,"void*","size_t") @c_outputs(-1,4,5,6) func digestChallengeNext(HttpAuthCursor cursor, Buffer? decoded=null) as (c_int,HttpAuthCursor,c_size,ResponseDigestChallengeView)
+    extern "xl6XhttpResponseDigestInfo" @header("xlang_xhttp_client_auth.h") @no_raise @c_const(0) @c_span(1,"void*","size_t") @c_outputs(-1,4,5) func digestInfo(c_uint algorithm, Buffer? decoded=null) as (c_int,c_size,DigestInfoView)
+    extern "xl6XhttpResponseProxyChallengeNext" @header("xlang_xhttp_client_auth.h") @no_raise @c_const(0) @c_ref(0) @c_outputs(2,3,4,5,6) @c_status(0) @c_output_view(5,"bytes") @c_output_view(6,"bytes") func proxyChallengeNext(HttpAuthCursor cursor) as (c_int,HttpAuthCursor,c_uint,bytes?,bytes?)
+    extern "xl6XhttpResponseProxyBasicChallengeNext" @header("xlang_xhttp_client_auth.h") @no_raise @c_const(0) @c_ref(0) @c_span(1,"void*","size_t") @c_outputs(-1,4,5,6) func proxyBasicChallengeNext(HttpAuthCursor cursor, Buffer? decoded=null) as (c_int,HttpAuthCursor,c_size,BasicChallengeView)
+    extern "xl6XhttpResponseProxyBearerChallengeNext" @header("xlang_xhttp_client_auth.h") @no_raise @c_const(0) @c_ref(0) @c_span(1,"void*","size_t") @c_outputs(-1,4,5,6) func proxyBearerChallengeNext(HttpAuthCursor cursor, Buffer? decoded=null) as (c_int,HttpAuthCursor,c_size,BearerChallengeView)
+    extern "xl6XhttpResponseProxyDigestChallengeNext" @header("xlang_xhttp_client_auth.h") @no_raise @c_const(0) @c_ref(0) @c_span(1,"void*","size_t") @c_outputs(-1,4,5,6) func proxyDigestChallengeNext(HttpAuthCursor cursor, Buffer? decoded=null) as (c_int,HttpAuthCursor,c_size,ResponseDigestChallengeView)
+    extern "xl6XhttpResponseProxyDigestInfo" @header("xlang_xhttp_client_auth.h") @no_raise @c_const(0) @c_span(1,"void*","size_t") @c_outputs(-1,4,5) func proxyDigestInfo(c_uint algorithm, Buffer? decoded=null) as (c_int,c_size,DigestInfoView)
+    extern "xl6XhttpResponseAuthFieldBytes" @header("xlang_xhttp_client_auth.h") @no_raise @c_const(0) @c_ref(0) @c_output(2) @c_output_view(2,"bytes") func authFieldBytes(ResponseAuthSlice slice) as bytes?
+
     extern "xrtHttpResponseTrailerCount" @no_raise @c_const(0) get trailerCount() as c_size
     extern "xl6XhttpResponseTrailerValue" @no_raise @c_const(0) @c_text_view(0) @c_result("bytes_view") func trailer(string name) as bytes?
     extern "xl6XhttpResponseTrailerAt" @no_raise @c_const(0) @c_outputs(2,3) @c_status(0) @c_output_view(2,"bytes") @c_output_view(3,"bytes") func trailerAt(c_size index) as (bytes?,bytes?)

@@ -1,0 +1,1967 @@
+{
+  "format": "xrt-xlang-extension-candidate-1",
+  "product": "xhttp",
+  "status": "qualified-local-candidate",
+  "scope": "Origin and proxy authentication fields on client requests and responses, including typed challenge cursors and Digest Authentication-Info",
+  "packagePin": "8ff3dda72a75c44a2b47b8305e894cd1989cade3",
+  "upstreamDefaultHead": "f6084d31e30d86f027f38bc8b6c2190a4c64804f",
+  "upstreamNativeTestCheckout": "d93ac3ac7290ca65c4683d47a1206a0b47f3ce93",
+  "upstreamObjectsIdenticalToPin": {
+    "extlibs/xhttp": "e15d0d1fa61a4f74e61ae492b1c55ccaad5f0850",
+    "single/extlibs/xhttp.h": "031ada1d7d8ffa6676352d0cdd284e69f14a9a52",
+    "single/extlibs/xhttp_decl.h": "eae2231d5abbd41f7088ae705c35c6ca428822ca",
+    "extlibs/xhttp-policy": "1da6e92e990f0021af766041fbe812344fe5bb61",
+    "single/extlibs/xhttp-policy.h": "a757968495de30ea222524df64cee4dd813128a0",
+    "single/extlibs/xhttp-policy_decl.h": "09dec69877f3917c1411b29ebd668db402cb15d5"
+  },
+  "upstreamSourceSha256": {
+    "LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+    "extlibs/xhttp/config/modules.json": "4b45ea91b0028bb5e9b218d1a772ff6c3594abc195d987784a3006e8354998ae",
+    "extlibs/xhttp/docs/api/http_client.md": "c14dccf7162a7cc8155a6529761a4cb77304c0debd1672e5d12422e75d16a712",
+    "extlibs/xhttp/examples/http/client_response_auth_basic/main.c": "d27daa6e17cc09ee6c0e1c3e51be87eb08c5c27fd2f087a80aea3289e479f3f3",
+    "extlibs/xhttp/examples/http/client_response_auth_bearer/main.c": "d1928b4cb9354c3a6bb1498a88fd9feba13ee87492fbfeed92899eb8ca3d5efd",
+    "extlibs/xhttp/include/xhttp/detail/support.h": "1d305921805735fd809ab736b1bdf5ec71a297dbd5b35c218be13c3e2a6024a1",
+    "extlibs/xhttp/include/xhttp/export.h": "62d31ab70ba08002dcd72e424841b2757d3749b72a1aadb055fcac53579f89e1",
+    "extlibs/xhttp/include/xrt/http_auth.h": "bb8ce25c49313158337bfd3d9475f7d926a7d52460a1a824b8f10f9ea95018c9",
+    "extlibs/xhttp/include/xrt/http_client.h": "beedcf44318ab02a4c21a822b88a09007dac454937818032db86f282825084ef",
+    "extlibs/xhttp/src/http/http_client_request_auth.c": "f79c2ae0d7ce13ea1d66d60e41ddb907d13f0a15c9ed53dc7881c358a4057a66",
+    "extlibs/xhttp/src/http/http_client_request_auth_basic.c": "8d559583211571da2e456455a372e32a74ee20e9e5b22ecc8f1efd0aea96ca64",
+    "extlibs/xhttp/src/http/http_client_request_auth_bearer.c": "dcde55f0b47781c567ee3df7c3f9dba82a1347bcdb088f754a32d61fd70055df",
+    "extlibs/xhttp/src/http/http_client_request_auth_digest.c": "0ea0152297f2264d2f312a804efa8c746bc5debd58ecb8c045a3850cd611bd8e",
+    "extlibs/xhttp/src/http/http_client_response_auth.c": "445f489aa8dbc09c28b506dd458e34c53f0f15bc023c35435d50d7c7c661bb41",
+    "extlibs/xhttp/src/http/http_client_response_auth_basic.c": "93ad12a235c0aa4c67f8472d4e19f92123e3689de75243ec904a166931d9f15b",
+    "extlibs/xhttp/src/http/http_client_response_auth_bearer.c": "a78344bea6017bb90e75829ef7ab460dbef03d2da0df93891614524759414349",
+    "extlibs/xhttp/src/http/http_client_response_auth_digest.c": "a87f2cea1e1571a9a6e77675c52f17ea819445f9914d883f2933c83520a7e030",
+    "extlibs/xhttp/src/http/http_client_response_auth_digest_info.c": "00a7862c25abe9302345a9fc1e52be6365b41b51e0d43c8facdadcdc0e1563d6",
+    "extlibs/xhttp/src/internal/xhttp_internal.h": "ee78accccec81f64dac845252531dc376ed402d399eaf05ce4087c69bfe4b8f3",
+    "extlibs/xhttp/src/internal/xrt_http.h": "e208345e6a1ed3f7c279f0c97c4838ac5fc062cfe89a21cf37aea7a987c3f858",
+    "extlibs/xhttp/src/internal/xrt_http_body.h": "97b13801aaeedd0b9ae3b63c9a749bb9f0968f209269e8c42abd575cd23ddae4",
+    "extlibs/xhttp/src/internal/xrt_http_client.h": "42f6efb16eafe0da8b8deb037264db2fc8a208134960c34fbd53649c9d813dac",
+    "extlibs/xhttp/src/internal/xrt_internal.h": "09b133047045f3b1625102a99e62c91a94fcd103dc25c22d63b1f7028d9a5bbb",
+    "extlibs/xhttp/tests/http/test_http_client_request_auth.c": "a5633c029fe49792c0b6749d0597916aa1b431dc4ea3623a3a327cbd39fd7ce7",
+    "extlibs/xhttp/tests/http/test_http_client_request_auth_basic.c": "a9a788fad4bfa5373c06288a72834fb75f61a6d7953e6d0b27ba0c9a7fd55fa0",
+    "extlibs/xhttp/tests/http/test_http_client_request_auth_bearer.c": "eea732d339d0ce7f27e4a0fcd8491bc153873afbbf4b8f42aaaf0091192d925f",
+    "extlibs/xhttp/tests/http/test_http_client_request_auth_digest.c": "e9c192c5e2d847211a07f4a3ad914c0acc17493a9925067806859c78184a0116",
+    "extlibs/xhttp/tests/http/test_http_client_response_auth.c": "99bf9b086f914a0b0612ceb13bb4c35b541f003c664f6de31e30be0719fba6d6",
+    "extlibs/xhttp/tests/http/test_http_client_response_auth_basic.c": "4fe15ecc99f6cc9e041e43ef4fda270ea7cfa0489d9f5700cc3f40ea497578d1",
+    "extlibs/xhttp/tests/http/test_http_client_response_auth_basic_noalloc.c": "3e55f19a45727cf36dc41e32145106af666e579513af0b65c67bd3ee00a257fb",
+    "extlibs/xhttp/tests/http/test_http_client_response_auth_bearer.c": "3579439f5e31901a405a96458fd9b9860acd4385835a6c07349d80bfa936b54d",
+    "extlibs/xhttp/tests/http/test_http_client_response_auth_bearer_noalloc.c": "9a734fe2b0bd715435540e66fbede91757664eb8286443ad905c63abedfddbf1",
+    "extlibs/xhttp/tests/http/test_http_client_response_auth_digest.c": "012786192b27fe4fb05358288c66d16ab350b7eaaddd7affa80524d7a249d507",
+    "extlibs/xhttp/tests/http/test_http_client_response_auth_digest_info.c": "06a057a89fe2d8c723aefa4ad3f468e3e703067b763f98ede061c5cbcbe9e932",
+    "extlibs/xhttp/tests/single/test_single_http_client_request_auth.c": "2601db5abfa1e248f44c844425ec8b2a4a37523646a6e1ca8486e684af35c59a",
+    "extlibs/xhttp/tests/single/test_single_http_client_request_auth_basic.c": "c57c7c154d1284a413667fa7c3c321f41c12e79af85a14a608eac45a9543717c",
+    "extlibs/xhttp/tests/single/test_single_http_client_request_auth_bearer.c": "d3fd9f2113d2a2d0ae0cdadcaa37bf058b1a9dff21a64f6c48b881d7ba559dcc",
+    "extlibs/xhttp/tests/single/test_single_http_client_request_auth_digest.c": "3e98955be345c41b2b84aae5e18849d1886a7873a1439d0a2d60154b38e818dd",
+    "extlibs/xhttp/tests/single/test_single_http_client_response_auth.c": "546f4ad6c06de9304ac7ba20a2274cc8988a465d5484be42de56b153cb180033",
+    "extlibs/xhttp/tests/single/test_single_http_client_response_auth_basic.c": "b2138de851a9ddeb543bbf838f8dd712cea1c6bc452bca3b5cd9d8935d560e50",
+    "extlibs/xhttp/tests/single/test_single_http_client_response_auth_bearer.c": "04cc54b2a8139832f8b03a6d75f0e231f615a44aad1814b3e5030dd51f995939",
+    "extlibs/xhttp/tests/single/test_single_http_client_response_auth_digest.c": "61689b3e98eb5e50eee3a4fe1a9b8f2f10f52814632a7d1698cbb60fa993f2f9",
+    "extlibs/xhttp/tests/single/test_single_http_client_response_auth_digest_info.c": "ea6cbaf264bf4354f8a0993428e9644129d42b4a07abc19f7f047cadee7d29f3",
+    "include/xrt/http.h": "f300be84bc3a92edc9ab1b3e9fef932cade01163eeca07691b13b61ffae84a92",
+    "single/extlibs/xhttp-policy.h": "476474d3879a04b193560be4abee77426791007fbc9daceb8bd68c1b5676d338",
+    "single/extlibs/xhttp.h": "2a2061efd13fcc9bf360f625766298a675fcf07c537f1e0c94b5cad159991c6a",
+    "single/xrt.h": "fe851d14d352bf9f330b88ca5d464ff7a5f7238476a7e171560e8aa5296cf9f6"
+  },
+  "modules": {
+    "http_client_request_auth": [
+      "http_client_request",
+      "http_auth"
+    ],
+    "http_client_request_auth_basic": [
+      "http_client_request_auth",
+      "http_auth_basic"
+    ],
+    "http_client_request_auth_bearer": [
+      "http_client_request_auth",
+      "http_auth_bearer"
+    ],
+    "http_client_request_auth_digest": [
+      "http_client_request_auth",
+      "http_auth_digest_credentials"
+    ],
+    "http_client_response_auth": [
+      "http_client_response",
+      "http_auth"
+    ],
+    "http_client_response_auth_basic": [
+      "http_client_response_auth",
+      "http_auth_basic"
+    ],
+    "http_client_response_auth_bearer": [
+      "http_client_response_auth",
+      "http_auth_bearer_challenge"
+    ],
+    "http_client_response_auth_digest": [
+      "http_client_response_auth",
+      "http_auth_digest_challenge"
+    ],
+    "http_client_response_auth_digest_info": [
+      "http_client_response_auth",
+      "http_auth_digest_info"
+    ]
+  },
+  "nativeContractRevision": 19,
+  "nativeFunctions": 412,
+  "sharedBinderFunctions": 1,
+  "newNativeFunctions": 20,
+  "signatures": {
+    "xrtHttpRequestClearAuth": "size_t xrtHttpRequestClearAuth(xhttprequest* pRequest)",
+    "xrtHttpRequestClearProxyAuth": "size_t xrtHttpRequestClearProxyAuth(xhttprequest* pRequest)",
+    "xrtHttpRequestSetAuth": "bool xrtHttpRequestSetAuth( xhttprequest* pRequest, xstrview Scheme, xstrview Data )",
+    "xrtHttpRequestSetBasicAuth": "bool xrtHttpRequestSetBasicAuth( xhttprequest* pRequest, xstrview User, xstrview Password )",
+    "xrtHttpRequestSetBearerAuth": "bool xrtHttpRequestSetBearerAuth( xhttprequest* pRequest, xstrview Token )",
+    "xrtHttpRequestSetDigestAuth": "bool xrtHttpRequestSetDigestAuth( xhttprequest* pRequest, const xhttpdigestauth* pDigest )",
+    "xrtHttpRequestSetProxyAuth": "bool xrtHttpRequestSetProxyAuth( xhttprequest* pRequest, xstrview Scheme, xstrview Data )",
+    "xrtHttpRequestSetProxyBasicAuth": "bool xrtHttpRequestSetProxyBasicAuth( xhttprequest* pRequest, xstrview User, xstrview Password )",
+    "xrtHttpRequestSetProxyBearerAuth": "bool xrtHttpRequestSetProxyBearerAuth( xhttprequest* pRequest, xstrview Token )",
+    "xrtHttpRequestSetProxyDigestAuth": "bool xrtHttpRequestSetProxyDigestAuth( xhttprequest* pRequest, const xhttpdigestauth* pDigest )",
+    "xrtHttpResponseBasicChallengeNext": "xhttpnext xrtHttpResponseBasicChallengeNext( const xhttpresponse* pResponse, xhttpauthcursor* pCursor, void* pOutput, size_t iCapacity, size_t* pSize, xhttpbasicchallenge* pChallenge )",
+    "xrtHttpResponseBearerChallengeNext": "xhttpnext xrtHttpResponseBearerChallengeNext( const xhttpresponse* pResponse, xhttpauthcursor* pCursor, void* pOutput, size_t iCapacity, size_t* pSize, xhttpbearerchallenge* pChallenge )",
+    "xrtHttpResponseChallengeNext": "xhttpnext xrtHttpResponseChallengeNext( const xhttpresponse* pResponse, xhttpauthcursor* pCursor, xhttpauth* pChallenge )",
+    "xrtHttpResponseDigestChallengeNext": "xhttpnext xrtHttpResponseDigestChallengeNext( const xhttpresponse* pResponse, xhttpauthcursor* pCursor, void* pOutput, size_t iCapacity, size_t* pSize, xhttpdigestchallenge* pChallenge )",
+    "xrtHttpResponseDigestInfo": "xhttpnext xrtHttpResponseDigestInfo( const xhttpresponse* pResponse, xhttpdigestalgorithm Algorithm, void* pOutput, size_t iCapacity, size_t* pSize, xhttpdigestinfo* pInfo )",
+    "xrtHttpResponseProxyBasicChallengeNext": "xhttpnext xrtHttpResponseProxyBasicChallengeNext( const xhttpresponse* pResponse, xhttpauthcursor* pCursor, void* pOutput, size_t iCapacity, size_t* pSize, xhttpbasicchallenge* pChallenge )",
+    "xrtHttpResponseProxyBearerChallengeNext": "xhttpnext xrtHttpResponseProxyBearerChallengeNext( const xhttpresponse* pResponse, xhttpauthcursor* pCursor, void* pOutput, size_t iCapacity, size_t* pSize, xhttpbearerchallenge* pChallenge )",
+    "xrtHttpResponseProxyChallengeNext": "xhttpnext xrtHttpResponseProxyChallengeNext( const xhttpresponse* pResponse, xhttpauthcursor* pCursor, xhttpauth* pChallenge )",
+    "xrtHttpResponseProxyDigestChallengeNext": "xhttpnext xrtHttpResponseProxyDigestChallengeNext( const xhttpresponse* pResponse, xhttpauthcursor* pCursor, void* pOutput, size_t iCapacity, size_t* pSize, xhttpdigestchallenge* pChallenge )",
+    "xrtHttpResponseProxyDigestInfo": "xhttpnext xrtHttpResponseProxyDigestInfo( const xhttpresponse* pResponse, xhttpdigestalgorithm Algorithm, void* pOutput, size_t iCapacity, size_t* pSize, xhttpdigestinfo* pInfo )"
+  },
+  "languageProjections": {
+    "http_client_request_auth": {
+      "xrtHttpRequestSetAuth": [
+        "HttpRequest.setAuth"
+      ],
+      "xrtHttpRequestSetProxyAuth": [
+        "HttpRequest.setProxyAuth"
+      ],
+      "xrtHttpRequestClearAuth": [
+        "HttpRequest.clearAuth"
+      ],
+      "xrtHttpRequestClearProxyAuth": [
+        "HttpRequest.clearProxyAuth"
+      ]
+    },
+    "http_client_request_auth_basic": {
+      "xrtHttpRequestSetBasicAuth": [
+        "HttpRequest.setBasicAuth"
+      ],
+      "xrtHttpRequestSetProxyBasicAuth": [
+        "HttpRequest.setProxyBasicAuth"
+      ]
+    },
+    "http_client_request_auth_bearer": {
+      "xrtHttpRequestSetBearerAuth": [
+        "HttpRequest.setBearerAuth"
+      ],
+      "xrtHttpRequestSetProxyBearerAuth": [
+        "HttpRequest.setProxyBearerAuth"
+      ]
+    },
+    "http_client_request_auth_digest": {
+      "xrtHttpRequestSetDigestAuth": [
+        "HttpRequest.setDigestAuth"
+      ],
+      "xrtHttpRequestSetProxyDigestAuth": [
+        "HttpRequest.setProxyDigestAuth"
+      ]
+    },
+    "http_client_response_auth": {
+      "xrtHttpResponseChallengeNext": [
+        "HttpResponse.challengeNext"
+      ],
+      "xrtHttpResponseProxyChallengeNext": [
+        "HttpResponse.proxyChallengeNext"
+      ]
+    },
+    "http_client_response_auth_basic": {
+      "xrtHttpResponseBasicChallengeNext": [
+        "HttpResponse.basicChallengeNext"
+      ],
+      "xrtHttpResponseProxyBasicChallengeNext": [
+        "HttpResponse.proxyBasicChallengeNext"
+      ]
+    },
+    "http_client_response_auth_bearer": {
+      "xrtHttpResponseBearerChallengeNext": [
+        "HttpResponse.bearerChallengeNext"
+      ],
+      "xrtHttpResponseProxyBearerChallengeNext": [
+        "HttpResponse.proxyBearerChallengeNext"
+      ]
+    },
+    "http_client_response_auth_digest": {
+      "xrtHttpResponseDigestChallengeNext": [
+        "HttpResponse.digestChallengeNext"
+      ],
+      "xrtHttpResponseProxyDigestChallengeNext": [
+        "HttpResponse.proxyDigestChallengeNext"
+      ]
+    },
+    "http_client_response_auth_digest_info": {
+      "xrtHttpResponseDigestInfo": [
+        "HttpResponse.digestInfo"
+      ],
+      "xrtHttpResponseProxyDigestInfo": [
+        "HttpResponse.proxyDigestInfo"
+      ]
+    }
+  },
+  "types": {
+    "xhttpauth": {
+      "fields": {
+        "Scheme": "xstrview",
+        "Data": "xstrview",
+        "Kind": "xhttpauthkind"
+      },
+      "languageProjection": "owned Scheme and Data byte results and Kind"
+    },
+    "xhttpauthcursor": {
+      "fields": {
+        "FieldIndex": "size_t",
+        "ValueOffset": "size_t"
+      },
+      "languageProjection": "HttpAuthCursor by value"
+    },
+    "xhttpbasicauth": {
+      "fields": {
+        "User": "xstrview",
+        "Password": "xstrview"
+      },
+      "languageProjection": "inputs are independent counted bytes"
+    },
+    "xhttpbasicchallenge": {
+      "fields": {
+        "Realm": "xstrview",
+        "Utf8": "bool"
+      },
+      "languageProjection": "BasicChallengeView"
+    },
+    "xhttpbearerchallenge": {
+      "fields": {
+        "Flags": "uint32",
+        "Realm": "xstrview",
+        "Scope": "xstrview",
+        "Error": "xstrview",
+        "ErrorDescription": "xstrview",
+        "ErrorUri": "xstrview"
+      },
+      "languageProjection": "BearerChallengeView"
+    },
+    "xhttpdigestchallenge": {
+      "fields": {
+        "Flags": "uint32",
+        "Algorithm": "xhttpdigestalgorithm",
+        "Realm": "xstrview",
+        "Domain": "xstrview",
+        "Nonce": "xstrview",
+        "Opaque": "xstrview",
+        "AlgorithmName": "xstrview"
+      },
+      "languageProjection": "ResponseDigestChallengeView"
+    },
+    "xhttpdigestauth": {
+      "fields": {
+        "Flags": "uint32",
+        "Algorithm": "xhttpdigestalgorithm",
+        "Qop": "xhttpdigestqop",
+        "NonceCount": "uint32",
+        "Username": "xstrview",
+        "UsernameLanguage": "xstrview",
+        "Realm": "xstrview",
+        "Nonce": "xstrview",
+        "Uri": "xstrview",
+        "Cnonce": "xstrview",
+        "Response": "xstrview",
+        "Opaque": "xstrview",
+        "AlgorithmName": "xstrview"
+      },
+      "languageProjection": "DigestCredentialsView plus input bytes or independent fields"
+    },
+    "xhttpdigestinfo": {
+      "fields": {
+        "Flags": "uint32",
+        "Algorithm": "xhttpdigestalgorithm",
+        "Qop": "xhttpdigestqop",
+        "NonceCount": "uint32",
+        "NextNonce": "xstrview",
+        "Response": "xstrview",
+        "Cnonce": "xstrview"
+      },
+      "languageProjection": "DigestInfoView"
+    }
+  },
+  "enums": {
+    "xhttpnext": {
+      "languageType": "c_int",
+      "constants": {
+        "XHTTP_NEXT_ERROR": -1,
+        "XHTTP_NEXT_END": 0,
+        "XHTTP_NEXT_ITEM": 1
+      }
+    },
+    "xhttpresponseerror": {
+      "languageType": "c_int",
+      "constants": {
+        "XHTTP_RESPONSE_ERROR_ARGUMENT": 1,
+        "XHTTP_RESPONSE_ERROR_INDEX": 2,
+        "XHTTP_RESPONSE_ERROR_HEADER": 3,
+        "XHTTP_RESPONSE_ERROR_CONTENT_TYPE": 4,
+        "XHTTP_RESPONSE_ERROR_SET_COOKIE": 5,
+        "XHTTP_RESPONSE_ERROR_AUTH": 6
+      }
+    }
+  },
+  "constants": {
+    "XHTTP_NEXT_ERROR": -1,
+    "XHTTP_NEXT_END": 0,
+    "XHTTP_NEXT_ITEM": 1,
+    "XHTTP_RESPONSE_ERROR_ARGUMENT": 1,
+    "XHTTP_RESPONSE_ERROR_INDEX": 2,
+    "XHTTP_RESPONSE_ERROR_HEADER": 3,
+    "XHTTP_RESPONSE_ERROR_CONTENT_TYPE": 4,
+    "XHTTP_RESPONSE_ERROR_SET_COOKIE": 5,
+    "XHTTP_RESPONSE_ERROR_AUTH": 6
+  },
+  "callbacks": [],
+  "responseAuthSlice": {
+    "owner": "same live HttpResponse",
+    "fields": {
+      "FieldIndex": "c_size",
+      "Slice": "DigestSlice"
+    },
+    "ownedExtraction": "HttpResponse.authFieldBytes"
+  },
+  "examples": {
+    "set_client_authentication": "origin: Basic, proxy: Bearer",
+    "read_client_challenges": "catalog, proxy",
+    "read_client_digest_info": "nextnonce: sample-next"
+  },
+  "platforms": {
+    "win_x64": {
+      "nativeCompiler": "gcc (GCC) 16.2.0",
+      "languageCompiler": "xlang 0.6.2 (0x00000602)",
+      "sdkSha256": "420fe7cc8d307fd8981c753b05d0442282a474b58e749f15e8fdbe5244ee9384",
+      "toolchainSha256": {
+        "xl.exe": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b",
+        "xl.dll": "34e772829ced7edabc4500656e98c6c5c250267357578f869bb659505ae67cd1",
+        "xlc.dll": "3b584a52736f66bf806cf567396fde116f6a85a7deed8d592cf67fc94b2134da"
+      },
+      "nativeArtifacts": {
+        "xhttp_policy_native.dll": "199592e47cf778bf4947eab3f964cd844cdcba7ec4bc76e29670e379d19cc3b4",
+        "libxhttp_policy_native.a": "be40c24aafc41073f9974018f2cc7af858912a25e4e167df9550ec748f49e218",
+        "xhttp_native.dll": "20fe12527301dd276bde442a559311494ef57ac3acd3dcc6755c803932794fbe",
+        "libxhttp_native.a": "0b227b99914a3d6a7cd6a59e3320101bacce8273e1c8b74d4d7a0a53ce49b984"
+      },
+      "frozenCandidate": {
+        "path": "E:/xlang-acceptance/xhttp-client-auth-20261205/xhttp-client-auth-win-x64.zip",
+        "sha256": "07bec9c6816e619b542c5df2480dac7d0ebe626e6e9762964a548d13efe30b6b"
+      },
+      "checks": {
+        "xhttpNativeCases": 80,
+        "defaultContracts": 45,
+        "defaultStandaloneExamples": 38,
+        "xhttpPolicyCases": 26,
+        "upstreamC": 11,
+        "upstreamSingleHeaders": 9,
+        "explicitStaticJit": 5,
+        "restoredJitExamplesPerMode": 3,
+        "restoredAotExamplesPerMode": 3,
+        "localTcpLinkageModes": 2
+      },
+      "reports": {
+        "httpBuild": {
+          "path": "E:/xlang-acceptance/xhttp-client-auth-20261205/build-http-win/build.json",
+          "sha256": "bf3f72468d3e3881ad6b82ae6321c9571781cc22dbf41d8df8bfca1ed1d811d5"
+        },
+        "policyBuild": {
+          "path": "E:/xlang-acceptance/xhttp-client-auth-20261205/build-policy-win/build.json",
+          "sha256": "2223912ac8612333e2f8bbd84dba8387e364d83114897b435ba32d74eabd23d7"
+        },
+        "nativeMatrix": {
+          "path": "E:/xlang-acceptance/xhttp-client-auth-20261205/http-native-win/report.json",
+          "sha256": "6a4e1e9c6f6e0cafde20cfe3fff23a62f418ca3f31abd16fe87f8151e66350ad"
+        },
+        "defaultRegression": {
+          "path": "E:/xlang-acceptance/xhttp-client-auth-20261205/http-default-win/checks.json",
+          "sha256": "2e3b959f4a1f1e66549e0ba5719e94d5731a455815b9581d788530d414eb553c"
+        },
+        "policyRegression": {
+          "path": "E:/xlang-acceptance/xhttp-client-auth-20261205/policy-regression-win/report.json",
+          "sha256": "38f11b916e4c7a8afcaff02c71a5948b19fb6cc70bc8e63285d3dc080b3f5baa"
+        },
+        "upstream": {
+          "path": "E:/xlang-acceptance/xhttp-client-auth-preflight-20261205/win/report.json",
+          "sha256": "74977607613efc43605613fbc64c41b1ab0371a664cf0fdc08bda442d0db8e3f"
+        },
+        "pairedBenchAndUnload": {
+          "path": "E:/xlang-acceptance/xhttp-client-auth-20261205/bench-isolated-win.json",
+          "sha256": "da8cd26a87ae6eff714240f24ecf3fff473145c918725fe276f3f6baaca7d759"
+        },
+        "restoredArchive": {
+          "path": "E:/xlang-acceptance/xhttp-client-auth-20261205/restore-win/report.json",
+          "sha256": "95f3f2e38d02f0e0c2ddda922215f0dd3f8040da5e39afbe31f601053c4dbf30"
+        },
+        "localTcpLoopback": {
+          "path": "E:/xlang-acceptance/xhttp-client-auth-20261205/loopback-win/report.json",
+          "sha256": "eeb1627579f510414fce78fb6b878ef49fc9552629cb4779c78575da964280c3"
+        },
+        "statichotSamples": {
+          "path": "E:/xlang-acceptance/xhttp-client-auth-20261205/paired-final-win/static/bench-isolated.log",
+          "sha256": "8967dda0ccfa5638b2608db04072b25e09a64f42ff2e9a387c9401f0f47a22d3"
+        },
+        "staticcoldSamples": {
+          "path": "E:/xlang-acceptance/xhttp-client-auth-20261205/paired-final-win/static/first-digest-query.json",
+          "sha256": "508aa6a85578668ab1d54e1992e13eabce8ade76a79dc9091aef258e92d1e51b"
+        },
+        "dynamichotSamples": {
+          "path": "E:/xlang-acceptance/xhttp-client-auth-20261205/paired-final-win/dynamic/bench-isolated.log",
+          "sha256": "b76a49c0334ac636f4d3c018e0c40110edec8ac4a98aad7ac4dde7a1a32fe369"
+        },
+        "dynamiccoldSamples": {
+          "path": "E:/xlang-acceptance/xhttp-client-auth-20261205/paired-final-win/dynamic/first-digest-query.json",
+          "sha256": "7dfe1ed0a943351a24d9231f5ec3b62e18345d4c4a08920577e1cc2d89f9ef02"
+        }
+      },
+      "benchmark": {
+        "static": {
+          "request-bearer-replace": {
+            "cNanosecondsMedian": 430.275,
+            "xlangNanosecondsMedian": 730.495,
+            "relativeMedian": 1.698,
+            "cAllocationsPerSample": 1333,
+            "xlangAllocationsPerSample": 1333,
+            "cReallocationsPerSample": 0,
+            "xlangReallocationsPerSample": 0,
+            "allocationMediansDelta": 0,
+            "cAllocationSamples": [
+              1333,
+              1334,
+              1333,
+              1333,
+              1334
+            ],
+            "xlangAllocationSamples": [
+              1333,
+              1333,
+              1334,
+              1333,
+              1333
+            ],
+            "pairedAllocationDeltas": [
+              0,
+              -1,
+              1,
+              0,
+              -1
+            ],
+            "cReallocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "xlangReallocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "extraReallocationsPerSample": 0,
+            "checksum": 20000
+          },
+          "response-basic-read": {
+            "cNanosecondsMedian": 2524.415,
+            "xlangNanosecondsMedian": 3869.575,
+            "relativeMedian": 1.533,
+            "cAllocationsPerSample": 0,
+            "xlangAllocationsPerSample": 0,
+            "cReallocationsPerSample": 0,
+            "xlangReallocationsPerSample": 0,
+            "allocationMediansDelta": 0,
+            "cAllocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "xlangAllocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "pairedAllocationDeltas": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "cReallocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "xlangReallocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "extraReallocationsPerSample": 0,
+            "checksum": 340000
+          },
+          "response-digest-query": {
+            "cNanosecondsMedian": 4569.0,
+            "xlangNanosecondsMedian": 5125.835,
+            "relativeMedian": 1.122,
+            "cAllocationsPerSample": 0,
+            "xlangAllocationsPerSample": 0,
+            "cReallocationsPerSample": 0,
+            "xlangReallocationsPerSample": 0,
+            "allocationMediansDelta": 0,
+            "cAllocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "xlangAllocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "pairedAllocationDeltas": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "cReallocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "xlangReallocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "extraReallocationsPerSample": 0,
+            "checksum": 320000
+          },
+          "response-digest-read": {
+            "cNanosecondsMedian": 4852.57,
+            "xlangNanosecondsMedian": 6298.125,
+            "relativeMedian": 1.298,
+            "cAllocationsPerSample": 0,
+            "xlangAllocationsPerSample": 0,
+            "cReallocationsPerSample": 0,
+            "xlangReallocationsPerSample": 0,
+            "allocationMediansDelta": 0,
+            "cAllocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "xlangAllocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "pairedAllocationDeltas": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "cReallocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "xlangReallocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "extraReallocationsPerSample": 0,
+            "checksum": 460000
+          },
+          "response-owned-algorithm": {
+            "cNanosecondsMedian": 331.66,
+            "xlangNanosecondsMedian": 1230.26,
+            "relativeMedian": 3.709,
+            "cAllocationsPerSample": 20000,
+            "xlangAllocationsPerSample": 20000,
+            "cReallocationsPerSample": 0,
+            "xlangReallocationsPerSample": 0,
+            "allocationMediansDelta": 0,
+            "cAllocationSamples": [
+              20000,
+              20000,
+              20000,
+              20000,
+              20000
+            ],
+            "xlangAllocationSamples": [
+              20000,
+              20000,
+              20000,
+              20000,
+              20000
+            ],
+            "pairedAllocationDeltas": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "cReallocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "xlangReallocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "extraReallocationsPerSample": 0,
+            "checksum": 1820000
+          },
+          "response-digest-info": {
+            "cNanosecondsMedian": 856.47,
+            "xlangNanosecondsMedian": 2211.245,
+            "relativeMedian": 2.582,
+            "cAllocationsPerSample": 0,
+            "xlangAllocationsPerSample": 0,
+            "cReallocationsPerSample": 0,
+            "xlangReallocationsPerSample": 0,
+            "allocationMediansDelta": 0,
+            "cAllocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "xlangAllocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "pairedAllocationDeltas": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "cReallocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "xlangReallocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "extraReallocationsPerSample": 0,
+            "checksum": 260000
+          }
+        },
+        "dynamic": {
+          "request-bearer-replace": {
+            "cNanosecondsMedian": 451.08,
+            "xlangNanosecondsMedian": 768.345,
+            "relativeMedian": 1.703,
+            "cAllocationsPerSample": 1333,
+            "xlangAllocationsPerSample": 1333,
+            "cReallocationsPerSample": 0,
+            "xlangReallocationsPerSample": 0,
+            "allocationMediansDelta": 0,
+            "cAllocationSamples": [
+              1333,
+              1334,
+              1333,
+              1333,
+              1334
+            ],
+            "xlangAllocationSamples": [
+              1333,
+              1333,
+              1334,
+              1333,
+              1333
+            ],
+            "pairedAllocationDeltas": [
+              0,
+              -1,
+              1,
+              0,
+              -1
+            ],
+            "cReallocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "xlangReallocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "extraReallocationsPerSample": 0,
+            "checksum": 20000
+          },
+          "response-basic-read": {
+            "cNanosecondsMedian": 2619.29,
+            "xlangNanosecondsMedian": 3907.055,
+            "relativeMedian": 1.492,
+            "cAllocationsPerSample": 0,
+            "xlangAllocationsPerSample": 0,
+            "cReallocationsPerSample": 0,
+            "xlangReallocationsPerSample": 0,
+            "allocationMediansDelta": 0,
+            "cAllocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "xlangAllocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "pairedAllocationDeltas": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "cReallocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "xlangReallocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "extraReallocationsPerSample": 0,
+            "checksum": 340000
+          },
+          "response-digest-query": {
+            "cNanosecondsMedian": 4875.79,
+            "xlangNanosecondsMedian": 5381.285,
+            "relativeMedian": 1.104,
+            "cAllocationsPerSample": 0,
+            "xlangAllocationsPerSample": 0,
+            "cReallocationsPerSample": 0,
+            "xlangReallocationsPerSample": 0,
+            "allocationMediansDelta": 0,
+            "cAllocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "xlangAllocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "pairedAllocationDeltas": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "cReallocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "xlangReallocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "extraReallocationsPerSample": 0,
+            "checksum": 320000
+          },
+          "response-digest-read": {
+            "cNanosecondsMedian": 5169.76,
+            "xlangNanosecondsMedian": 6264.185,
+            "relativeMedian": 1.212,
+            "cAllocationsPerSample": 0,
+            "xlangAllocationsPerSample": 0,
+            "cReallocationsPerSample": 0,
+            "xlangReallocationsPerSample": 0,
+            "allocationMediansDelta": 0,
+            "cAllocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "xlangAllocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "pairedAllocationDeltas": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "cReallocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "xlangReallocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "extraReallocationsPerSample": 0,
+            "checksum": 460000
+          },
+          "response-owned-algorithm": {
+            "cNanosecondsMedian": 308.105,
+            "xlangNanosecondsMedian": 1221.705,
+            "relativeMedian": 3.965,
+            "cAllocationsPerSample": 20000,
+            "xlangAllocationsPerSample": 20000,
+            "cReallocationsPerSample": 0,
+            "xlangReallocationsPerSample": 0,
+            "allocationMediansDelta": 0,
+            "cAllocationSamples": [
+              20000,
+              20000,
+              20000,
+              20000,
+              20000
+            ],
+            "xlangAllocationSamples": [
+              20000,
+              20000,
+              20000,
+              20000,
+              20000
+            ],
+            "pairedAllocationDeltas": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "cReallocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "xlangReallocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "extraReallocationsPerSample": 0,
+            "checksum": 1820000
+          },
+          "response-digest-info": {
+            "cNanosecondsMedian": 843.505,
+            "xlangNanosecondsMedian": 2098.015,
+            "relativeMedian": 2.487,
+            "cAllocationsPerSample": 0,
+            "xlangAllocationsPerSample": 0,
+            "cReallocationsPerSample": 0,
+            "xlangReallocationsPerSample": 0,
+            "allocationMediansDelta": 0,
+            "cAllocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "xlangAllocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "pairedAllocationDeltas": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "cReallocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "xlangReallocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "extraReallocationsPerSample": 0,
+            "checksum": 260000
+          }
+        }
+      },
+      "packageMemberSha256": {
+        "xhttp/README.md": "300dc65f6d2fada54b769503c03151ba218fa29fe3cd6f5ded4e46077338a634",
+        "xhttp/src/request.xl": "07027067fa1a53736484c6267be5d4b5ad42300ce9592b9348124ad80e8cdd78",
+        "xhttp/src/response.xl": "a43d202459fb90bbbd2b08e08389695ed0181ea3185e9eb57d860792adeb663f",
+        "xhttp/src/digest.xl": "1f51fa1cc07488470774032f5c85d2e305a129485762e7ed888aa14e3431688c",
+        "xhttp/include/xlang_xhttp_client_auth.h": "aa9efeec96240df183f51132a66e975c60a8ff39d0e491f0c26a0325041e3e55",
+        "xhttp/include/xlang_xhttp_auth_schemes.h": "cf1b38ee1ec08f16e7f74c4e0424c7f33961b16e3b5fdab0ea01d8d76ddeaba9",
+        "xhttp/include/xlang_xhttp_auth.h": "15f8e1aced43237c85d91b082b18aa28f77c9ad2aa60d96cffe0a5a91fd71902",
+        "xhttp/include/xlang_xhttp_digest.h": "41024e0d6f7620b07f2090129a700d49928f8c772892f6cb8ccef9b5832227b2",
+        "xhttp/include/xlang_xhttp.h": "df41c252777d684a1983d0de6e6f5b1fbc6b296f62846cb9bfffc19d9dd657ab",
+        "xhttp/vendor/xhttp.h": "2a2061efd13fcc9bf360f625766298a675fcf07c537f1e0c94b5cad159991c6a",
+        "xhttp/vendor/LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+        "xhttp/examples/set_client_authentication.xl": "3d804f229d8f13155d41011fe43e3c9bc088acd4bad8571240f8c4a1a9a561e6",
+        "xhttp/examples/read_client_challenges.xl": "c1d058c306090dc2d1ce3fa4f6c9bc48b0bb71522e83a4e6a6a4cf024fbe077c",
+        "xhttp/examples/read_client_digest_info.xl": "321d49b66b659c774abf3e742ae3b3d51ff6e22264db70e20b06090688dca678",
+        "xhttp/include/xhttp_native_host.h": "224f40a1dbc32f50e102220d5e14610660e3c0b0b67e2851f59abe39e613eb95",
+        "xhttp/xlang.package.json": "a6ece366792435b353e594d050954b2f00a9c017daa8440e96f9871d9c0e5642",
+        "xhttp/native/static/xlang.package.json": "436efe051fd288f8913469259940b759662dd9f01defa590b3a27df6dc3649ae",
+        "xhttp/native/xhttp_native.dll": "20fe12527301dd276bde442a559311494ef57ac3acd3dcc6755c803932794fbe",
+        "xhttp/native/static/libxhttp_native.a": "0b227b99914a3d6a7cd6a59e3320101bacce8273e1c8b74d4d7a0a53ce49b984"
+      },
+      "firstDigestQuery": {
+        "static": {
+          "C": {
+            "medianNanoseconds": 11700.0,
+            "rangeNanoseconds": [
+              11100.0,
+              16700.0
+            ],
+            "observedAllocations": [
+              0
+            ],
+            "observedReallocations": [
+              0
+            ],
+            "samples": 11,
+            "checksum": 16
+          },
+          "xlang": {
+            "medianNanoseconds": 14400.0,
+            "rangeNanoseconds": [
+              13700.0,
+              24200.0
+            ],
+            "observedAllocations": [
+              0
+            ],
+            "observedReallocations": [
+              0
+            ],
+            "samples": 11,
+            "checksum": 16
+          }
+        },
+        "dynamic": {
+          "C": {
+            "medianNanoseconds": 18600.0,
+            "rangeNanoseconds": [
+              17700.0,
+              30200.0
+            ],
+            "observedAllocations": [
+              0
+            ],
+            "observedReallocations": [
+              0
+            ],
+            "samples": 11,
+            "checksum": 16
+          },
+          "xlang": {
+            "medianNanoseconds": 22000.0,
+            "rangeNanoseconds": [
+              20100.0,
+              30200.0
+            ],
+            "observedAllocations": [
+              0
+            ],
+            "observedReallocations": [
+              0
+            ],
+            "samples": 11,
+            "checksum": 16
+          }
+        }
+      },
+      "comparisons": {
+        "static": {
+          "sharedConsumer": {
+            "inputsSha256": "50efbdc3651e6649828f7b3e7ce34bb396aace8c518c3458363a19ff630eac21",
+            "artifactSha256": "2c0605c59d48b9b21da6c2fbbcd0bb66c8f54e09e0cb3f6cf9a43f77252ad013",
+            "imports": [
+              "msvcrt.dll",
+              "kernel32.dll"
+            ],
+            "result": "xhttp shared consumer and selected provider physically unloaded"
+          },
+          "pairedBenchmark": {
+            "inputsSha256": "a877a08b4885cfe85ac53a2f4da0e5ad4d710a6611b9310015701a6416949111",
+            "artifactSha256": "30701ba947e0bca8e29edd87bb14852532508f65ced86404719e51967755d86f",
+            "imports": [
+              "msvcrt.dll",
+              "kernel32.dll",
+              "SHELL32.dll"
+            ],
+            "iterations": 20000
+          }
+        },
+        "dynamic": {
+          "sharedConsumer": {
+            "inputsSha256": "4e0b7da959de90afa509b37f0899712fd0a38a018ae59eed559356d08ebc9136",
+            "artifactSha256": "13ce78de138a4e1754ac03907cccccc5a682b17c2036302a4a621f9a428c61f7",
+            "imports": [
+              "msvcrt.dll",
+              "xhttp_native.dll",
+              "kernel32.dll",
+              "ucrtbase.dll"
+            ],
+            "result": "xhttp shared consumer and selected provider physically unloaded"
+          },
+          "pairedBenchmark": {
+            "inputsSha256": "45f1762c50edceb4ce42dfc393a1cd1264902c8eadb357b65ca02e685f0309a3",
+            "artifactSha256": "a7df6815ede082e8a139ddacd3d102289af61be73792a9479d8d42c2a6b64e49",
+            "imports": [
+              "msvcrt.dll",
+              "xhttp_native.dll",
+              "kernel32.dll",
+              "SHELL32.dll",
+              "ws2_32.dll",
+              "IPHLPAPI.dll",
+              "ucrtbase.dll"
+            ],
+            "iterations": 20000
+          }
+        }
+      }
+    },
+    "linux_x64": {
+      "nativeCompiler": "gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+      "languageCompiler": "xlang 0.6.2 (0x00000602)",
+      "sdkSha256": "420fe7cc8d307fd8981c753b05d0442282a474b58e749f15e8fdbe5244ee9384",
+      "toolchainSha256": {
+        "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+        "libxl.so": "68126c23a7a4c34c0328d883b40659dacc63a0767c850a188381dd0d37614e9d",
+        "libxlc.so": "10e3b8f834fc71a5bb39ff09aa3d09b7a0cf9acd7000657729e29e81303bbd9a"
+      },
+      "nativeArtifacts": {
+        "libxhttp_policy_native.so": "d911ef0cbca7e67f16b8b8741ccb2fe0f91d54e1d8a46f7a79d54a13bef126b6",
+        "libxhttp_policy_native.a": "ef7da2dff16c3513fbbc5d86ef53b23194c7afe1b51eee6681ba45248066e63f",
+        "libxhttp_native.so": "88bd91026865197fbff3225756339d80ffb83b342c3a076ee3a820235ffaa997",
+        "libxhttp_native.a": "069ff048f428206226738de80d52a4c8640a29f284c25452d36c26ad2daebb7f"
+      },
+      "frozenCandidate": {
+        "path": "E:/xlang-acceptance/xhttp-client-auth-20261205/xhttp-client-auth-linux-x64.tar.gz",
+        "sha256": "9248d65830a718cca21344595f19f3e6e4a7a8ff0a27d237df8b0bf9d5fa5bf1"
+      },
+      "checks": {
+        "xhttpNativeCases": 80,
+        "defaultContracts": 45,
+        "defaultStandaloneExamples": 38,
+        "xhttpPolicyCases": 26,
+        "upstreamC": 11,
+        "upstreamSingleHeaders": 9,
+        "explicitStaticJit": 5,
+        "restoredJitExamplesPerMode": 3,
+        "restoredAotExamplesPerMode": 3,
+        "localTcpLinkageModes": 2
+      },
+      "reports": {
+        "httpBuild": {
+          "path": "E:/xlang-acceptance/xhttp-client-auth-20261205/linux-evidence/httpBuild.json",
+          "sha256": "dba4e82fe298728cd6b8ec8975a2c2b7df22c8f86d8c07aea72324ec00c6c0fb"
+        },
+        "policyBuild": {
+          "path": "E:/xlang-acceptance/xhttp-client-auth-20261205/linux-evidence/policyBuild.json",
+          "sha256": "2fac7a6c2194c8a9f11534f791b7cc959a9139272c570d0ca9e0d0967051af1b"
+        },
+        "nativeMatrix": {
+          "path": "E:/xlang-acceptance/xhttp-client-auth-20261205/linux-evidence/nativeMatrix.json",
+          "sha256": "b40dfd614af26a00fec03ddd08e3082db897177b32af971b30efe8d517b55e35"
+        },
+        "defaultRegression": {
+          "path": "E:/xlang-acceptance/xhttp-client-auth-20261205/linux-evidence/defaultRegression.json",
+          "sha256": "de6263d17f8467866aac0ea415d90f49ffb41fe981d493d404db8224750505ae"
+        },
+        "policyRegression": {
+          "path": "E:/xlang-acceptance/xhttp-client-auth-20261205/linux-evidence/policyRegression.json",
+          "sha256": "b492952e22c022e70d1bae0483d39af796119e85313da6d31cfa71b5380f597f"
+        },
+        "upstream": {
+          "path": "E:/xlang-acceptance/xhttp-client-auth-20261205/linux-evidence/upstream.json",
+          "sha256": "50f93c6e0aa370100d4a32b9bbbfefcfb24d04e8a2f40ecf230f3d0c83bf3cb0"
+        },
+        "pairedBenchAndUnload": {
+          "path": "E:/xlang-acceptance/xhttp-client-auth-20261205/linux-evidence/pairedBenchAndUnload.json",
+          "sha256": "3de37d34b8605de5175f9ddaebb0d98677369fc00bd70c7b60b6b1fe0c9c7049"
+        },
+        "restoredArchive": {
+          "path": "E:/xlang-acceptance/xhttp-client-auth-20261205/linux-evidence/restoredArchive.json",
+          "sha256": "e663b3d9c7e958646021801c11231f48d9d19d7328062d2d183c659cc5bc2cb0"
+        },
+        "localTcpLoopback": {
+          "path": "E:/xlang-acceptance/xhttp-client-auth-20261205/linux-evidence/localTcpLoopback.json",
+          "sha256": "ee48a1148f5b03010212c5b3674665baa029a19e10588823c7867a83498e93c7"
+        },
+        "statichotSamples": {
+          "path": "E:/xlang-acceptance/xhttp-client-auth-20261205/linux-evidence/static-bench-isolated.log",
+          "sha256": "b4564806c4423258c20be9897d19900cdd12ad0ad17fc831e0a5d08f7a51e0b8"
+        },
+        "staticcoldSamples": {
+          "path": "E:/xlang-acceptance/xhttp-client-auth-20261205/linux-evidence/static-first-digest-query.json",
+          "sha256": "64b431fb1db46a62622785866e24d5940d51c93cbdbe5d01233b8429b3c69053"
+        },
+        "dynamichotSamples": {
+          "path": "E:/xlang-acceptance/xhttp-client-auth-20261205/linux-evidence/dynamic-bench-isolated.log",
+          "sha256": "33c65aa1f9a61f11d729da2b16e3de346343646ecac6c7bce8ccf87786057c4c"
+        },
+        "dynamiccoldSamples": {
+          "path": "E:/xlang-acceptance/xhttp-client-auth-20261205/linux-evidence/dynamic-first-digest-query.json",
+          "sha256": "1b1ee3f72dc072ea9b68b9acb3f0952c4b861a0387c1dd0d2105df5a7cdee204"
+        }
+      },
+      "benchmark": {
+        "static": {
+          "request-bearer-replace": {
+            "cNanosecondsMedian": 203.675,
+            "xlangNanosecondsMedian": 328.82,
+            "relativeMedian": 1.614,
+            "cAllocationsPerSample": 1333,
+            "xlangAllocationsPerSample": 1333,
+            "cReallocationsPerSample": 0,
+            "xlangReallocationsPerSample": 0,
+            "allocationMediansDelta": 0,
+            "cAllocationSamples": [
+              1333,
+              1334,
+              1333,
+              1333,
+              1334
+            ],
+            "xlangAllocationSamples": [
+              1333,
+              1333,
+              1334,
+              1333,
+              1333
+            ],
+            "pairedAllocationDeltas": [
+              0,
+              -1,
+              1,
+              0,
+              -1
+            ],
+            "cReallocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "xlangReallocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "extraReallocationsPerSample": 0,
+            "checksum": 20000
+          },
+          "response-basic-read": {
+            "cNanosecondsMedian": 1180.425,
+            "xlangNanosecondsMedian": 1655.095,
+            "relativeMedian": 1.402,
+            "cAllocationsPerSample": 0,
+            "xlangAllocationsPerSample": 0,
+            "cReallocationsPerSample": 0,
+            "xlangReallocationsPerSample": 0,
+            "allocationMediansDelta": 0,
+            "cAllocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "xlangAllocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "pairedAllocationDeltas": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "cReallocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "xlangReallocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "extraReallocationsPerSample": 0,
+            "checksum": 340000
+          },
+          "response-digest-query": {
+            "cNanosecondsMedian": 2088.095,
+            "xlangNanosecondsMedian": 2413.49,
+            "relativeMedian": 1.156,
+            "cAllocationsPerSample": 0,
+            "xlangAllocationsPerSample": 0,
+            "cReallocationsPerSample": 0,
+            "xlangReallocationsPerSample": 0,
+            "allocationMediansDelta": 0,
+            "cAllocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "xlangAllocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "pairedAllocationDeltas": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "cReallocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "xlangReallocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "extraReallocationsPerSample": 0,
+            "checksum": 320000
+          },
+          "response-digest-read": {
+            "cNanosecondsMedian": 2223.54,
+            "xlangNanosecondsMedian": 2724.645,
+            "relativeMedian": 1.225,
+            "cAllocationsPerSample": 0,
+            "xlangAllocationsPerSample": 0,
+            "cReallocationsPerSample": 0,
+            "xlangReallocationsPerSample": 0,
+            "allocationMediansDelta": 0,
+            "cAllocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "xlangAllocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "pairedAllocationDeltas": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "cReallocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "xlangReallocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "extraReallocationsPerSample": 0,
+            "checksum": 460000
+          },
+          "response-owned-algorithm": {
+            "cNanosecondsMedian": 75.38,
+            "xlangNanosecondsMedian": 374.485,
+            "relativeMedian": 4.968,
+            "cAllocationsPerSample": 20000,
+            "xlangAllocationsPerSample": 20000,
+            "cReallocationsPerSample": 0,
+            "xlangReallocationsPerSample": 0,
+            "allocationMediansDelta": 0,
+            "cAllocationSamples": [
+              20000,
+              20000,
+              20000,
+              20000,
+              20000
+            ],
+            "xlangAllocationSamples": [
+              20000,
+              20000,
+              20000,
+              20000,
+              20000
+            ],
+            "pairedAllocationDeltas": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "cReallocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "xlangReallocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "extraReallocationsPerSample": 0,
+            "checksum": 1820000
+          },
+          "response-digest-info": {
+            "cNanosecondsMedian": 353.725,
+            "xlangNanosecondsMedian": 826.175,
+            "relativeMedian": 2.336,
+            "cAllocationsPerSample": 0,
+            "xlangAllocationsPerSample": 0,
+            "cReallocationsPerSample": 0,
+            "xlangReallocationsPerSample": 0,
+            "allocationMediansDelta": 0,
+            "cAllocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "xlangAllocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "pairedAllocationDeltas": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "cReallocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "xlangReallocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "extraReallocationsPerSample": 0,
+            "checksum": 260000
+          }
+        },
+        "dynamic": {
+          "request-bearer-replace": {
+            "cNanosecondsMedian": 400.28,
+            "xlangNanosecondsMedian": 664.24,
+            "relativeMedian": 1.659,
+            "cAllocationsPerSample": 1333,
+            "xlangAllocationsPerSample": 1333,
+            "cReallocationsPerSample": 0,
+            "xlangReallocationsPerSample": 0,
+            "allocationMediansDelta": 0,
+            "cAllocationSamples": [
+              1333,
+              1334,
+              1333,
+              1333,
+              1334
+            ],
+            "xlangAllocationSamples": [
+              1333,
+              1333,
+              1334,
+              1333,
+              1333
+            ],
+            "pairedAllocationDeltas": [
+              0,
+              -1,
+              1,
+              0,
+              -1
+            ],
+            "cReallocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "xlangReallocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "extraReallocationsPerSample": 0,
+            "checksum": 20000
+          },
+          "response-basic-read": {
+            "cNanosecondsMedian": 2357.03,
+            "xlangNanosecondsMedian": 3502.71,
+            "relativeMedian": 1.486,
+            "cAllocationsPerSample": 0,
+            "xlangAllocationsPerSample": 0,
+            "cReallocationsPerSample": 0,
+            "xlangReallocationsPerSample": 0,
+            "allocationMediansDelta": 0,
+            "cAllocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "xlangAllocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "pairedAllocationDeltas": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "cReallocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "xlangReallocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "extraReallocationsPerSample": 0,
+            "checksum": 340000
+          },
+          "response-digest-query": {
+            "cNanosecondsMedian": 4254.145,
+            "xlangNanosecondsMedian": 4736.285,
+            "relativeMedian": 1.113,
+            "cAllocationsPerSample": 0,
+            "xlangAllocationsPerSample": 0,
+            "cReallocationsPerSample": 0,
+            "xlangReallocationsPerSample": 0,
+            "allocationMediansDelta": 0,
+            "cAllocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "xlangAllocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "pairedAllocationDeltas": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "cReallocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "xlangReallocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "extraReallocationsPerSample": 0,
+            "checksum": 320000
+          },
+          "response-digest-read": {
+            "cNanosecondsMedian": 4536.635,
+            "xlangNanosecondsMedian": 5525.035,
+            "relativeMedian": 1.218,
+            "cAllocationsPerSample": 0,
+            "xlangAllocationsPerSample": 0,
+            "cReallocationsPerSample": 0,
+            "xlangReallocationsPerSample": 0,
+            "allocationMediansDelta": 0,
+            "cAllocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "xlangAllocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "pairedAllocationDeltas": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "cReallocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "xlangReallocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "extraReallocationsPerSample": 0,
+            "checksum": 460000
+          },
+          "response-owned-algorithm": {
+            "cNanosecondsMedian": 290.745,
+            "xlangNanosecondsMedian": 1054.31,
+            "relativeMedian": 3.626,
+            "cAllocationsPerSample": 20000,
+            "xlangAllocationsPerSample": 20000,
+            "cReallocationsPerSample": 0,
+            "xlangReallocationsPerSample": 0,
+            "allocationMediansDelta": 0,
+            "cAllocationSamples": [
+              20000,
+              20000,
+              20000,
+              20000,
+              20000
+            ],
+            "xlangAllocationSamples": [
+              20000,
+              20000,
+              20000,
+              20000,
+              20000
+            ],
+            "pairedAllocationDeltas": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "cReallocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "xlangReallocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "extraReallocationsPerSample": 0,
+            "checksum": 1820000
+          },
+          "response-digest-info": {
+            "cNanosecondsMedian": 794.715,
+            "xlangNanosecondsMedian": 1896.76,
+            "relativeMedian": 2.387,
+            "cAllocationsPerSample": 0,
+            "xlangAllocationsPerSample": 0,
+            "cReallocationsPerSample": 0,
+            "xlangReallocationsPerSample": 0,
+            "allocationMediansDelta": 0,
+            "cAllocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "xlangAllocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "pairedAllocationDeltas": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "cReallocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "xlangReallocationSamples": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "extraReallocationsPerSample": 0,
+            "checksum": 260000
+          }
+        }
+      },
+      "packageMemberSha256": {
+        "xhttp/README.md": "300dc65f6d2fada54b769503c03151ba218fa29fe3cd6f5ded4e46077338a634",
+        "xhttp/src/request.xl": "07027067fa1a53736484c6267be5d4b5ad42300ce9592b9348124ad80e8cdd78",
+        "xhttp/src/response.xl": "a43d202459fb90bbbd2b08e08389695ed0181ea3185e9eb57d860792adeb663f",
+        "xhttp/src/digest.xl": "1f51fa1cc07488470774032f5c85d2e305a129485762e7ed888aa14e3431688c",
+        "xhttp/include/xlang_xhttp_client_auth.h": "aa9efeec96240df183f51132a66e975c60a8ff39d0e491f0c26a0325041e3e55",
+        "xhttp/include/xlang_xhttp_auth_schemes.h": "cf1b38ee1ec08f16e7f74c4e0424c7f33961b16e3b5fdab0ea01d8d76ddeaba9",
+        "xhttp/include/xlang_xhttp_auth.h": "15f8e1aced43237c85d91b082b18aa28f77c9ad2aa60d96cffe0a5a91fd71902",
+        "xhttp/include/xlang_xhttp_digest.h": "41024e0d6f7620b07f2090129a700d49928f8c772892f6cb8ccef9b5832227b2",
+        "xhttp/include/xlang_xhttp.h": "df41c252777d684a1983d0de6e6f5b1fbc6b296f62846cb9bfffc19d9dd657ab",
+        "xhttp/vendor/xhttp.h": "2a2061efd13fcc9bf360f625766298a675fcf07c537f1e0c94b5cad159991c6a",
+        "xhttp/vendor/LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+        "xhttp/examples/set_client_authentication.xl": "3d804f229d8f13155d41011fe43e3c9bc088acd4bad8571240f8c4a1a9a561e6",
+        "xhttp/examples/read_client_challenges.xl": "c1d058c306090dc2d1ce3fa4f6c9bc48b0bb71522e83a4e6a6a4cf024fbe077c",
+        "xhttp/examples/read_client_digest_info.xl": "321d49b66b659c774abf3e742ae3b3d51ff6e22264db70e20b06090688dca678",
+        "xhttp/include/xhttp_native_host.h": "224f40a1dbc32f50e102220d5e14610660e3c0b0b67e2851f59abe39e613eb95",
+        "xhttp/xlang.package.json": "3134ffd836d3f1ac8476e8057f64d93a16e790b6b5943f60dcb72b0adf41ae91",
+        "xhttp/native/static/xlang.package.json": "949536232b02b2250465ec755daed3350d7e059f6c3d163504177206e2e94817",
+        "xhttp/native/libxhttp_native.so": "88bd91026865197fbff3225756339d80ffb83b342c3a076ee3a820235ffaa997",
+        "xhttp/native/static/libxhttp_native.a": "069ff048f428206226738de80d52a4c8640a29f284c25452d36c26ad2daebb7f"
+      },
+      "firstDigestQuery": {
+        "static": {
+          "C": {
+            "medianNanoseconds": 5300.0,
+            "rangeNanoseconds": [
+              5000.0,
+              7000.0
+            ],
+            "observedAllocations": [
+              0
+            ],
+            "observedReallocations": [
+              0
+            ],
+            "samples": 11,
+            "checksum": 16
+          },
+          "xlang": {
+            "medianNanoseconds": 8200.0,
+            "rangeNanoseconds": [
+              4800.0,
+              31400.0
+            ],
+            "observedAllocations": [
+              0
+            ],
+            "observedReallocations": [
+              0
+            ],
+            "samples": 11,
+            "checksum": 16
+          }
+        },
+        "dynamic": {
+          "C": {
+            "medianNanoseconds": 12400.0,
+            "rangeNanoseconds": [
+              10200.0,
+              15100.0
+            ],
+            "observedAllocations": [
+              0
+            ],
+            "observedReallocations": [
+              0
+            ],
+            "samples": 11,
+            "checksum": 16
+          },
+          "xlang": {
+            "medianNanoseconds": 13600.0,
+            "rangeNanoseconds": [
+              11200.0,
+              17900.0
+            ],
+            "observedAllocations": [
+              0
+            ],
+            "observedReallocations": [
+              0
+            ],
+            "samples": 11,
+            "checksum": 16
+          }
+        }
+      },
+      "comparisons": {
+        "static": {
+          "sharedConsumer": {
+            "inputsSha256": "623764fe005795030e0b924a9ef74ae92f0a61dff40da45877e940d0bf8d3480",
+            "artifactSha256": "53ed438208328cd6bd474b9d9dd922b1cece071c3695da0d19200be82d21a05f",
+            "imports": [
+              "libm.so.6",
+              "libmvec.so.1",
+              "libc.so.6",
+              "ld-linux-x86-64.so.2"
+            ],
+            "result": "xhttp shared consumer and selected provider physically unloaded"
+          },
+          "pairedBenchmark": {
+            "inputsSha256": "7ce0b80056ada630aa2ec1cdb9e58ae873abdb777224bda86b35f29134c92c63",
+            "artifactSha256": "d1ca0b94fe0456fadf3d21d651135abc141c74a0916417e5e78f7184a7aca16b",
+            "imports": [
+              "libm.so.6",
+              "libmvec.so.1",
+              "libc.so.6",
+              "ld-linux-x86-64.so.2"
+            ],
+            "iterations": 20000
+          }
+        },
+        "dynamic": {
+          "sharedConsumer": {
+            "inputsSha256": "91463238a090b12a760717fa5d6c2781a202ba883255f1a8898235624432c6d6",
+            "artifactSha256": "173c0748492390f3f0a9c530b2479764e0bc4c3ad3efb5ab54cb6befccff8e6e",
+            "imports": [
+              "libm.so.6",
+              "libmvec.so.1",
+              "libxhttp_native.so",
+              "libc.so.6",
+              "ld-linux-x86-64.so.2"
+            ],
+            "result": "xhttp shared consumer and selected provider physically unloaded"
+          },
+          "pairedBenchmark": {
+            "inputsSha256": "642615b17af5df781ca1f6b3441ed167281bd72045ae80c7cea022fa3dcb6a7f",
+            "artifactSha256": "d8de490fef1effd1b2bc65614dae09e6819065d6d0b8814e6e95f78db4e05e85",
+            "imports": [
+              "libm.so.6",
+              "libmvec.so.1",
+              "libxhttp_native.so",
+              "libc.so.6",
+              "ld-linux-x86-64.so.2"
+            ],
+            "iterations": 20000
+          }
+        }
+      }
+    }
+  },
+  "benchmarkSamples": 5,
+  "benchmarkIterations": 20000,
+  "generatedC": {
+    "path": "E:/xlang-acceptance/xhttp-client-auth-20261205/client-auth-generated.c",
+    "sha256": "0abbbcf411115be66001f6a3fbefd6d7ca1c75c33490b64ab1a15c8c4de39650"
+  },
+  "trackedBindingSha256": {
+    "src/request.xl": "07027067fa1a53736484c6267be5d4b5ad42300ce9592b9348124ad80e8cdd78",
+    "src/response.xl": "a43d202459fb90bbbd2b08e08389695ed0181ea3185e9eb57d860792adeb663f",
+    "include/xlang_xhttp_client_auth.h": "aa9efeec96240df183f51132a66e975c60a8ff39d0e491f0c26a0325041e3e55",
+    "include/xlang_xhttp_auth_schemes.h": "cf1b38ee1ec08f16e7f74c4e0424c7f33961b16e3b5fdab0ea01d8d76ddeaba9",
+    "include/xlang_xhttp_digest.h": "41024e0d6f7620b07f2090129a700d49928f8c772892f6cb8ccef9b5832227b2",
+    "include/xlang_xhttp.h": "df41c252777d684a1983d0de6e6f5b1fbc6b296f62846cb9bfffc19d9dd657ab",
+    "hosted/provider.c": "2cd779c2d59501e9e7803dde62d3af10184bba10af60f12df87b2897a4626b1f",
+    "hosted/xhttp_native_host.h": "224f40a1dbc32f50e102220d5e14610660e3c0b0b67e2851f59abe39e613eb95",
+    "xlang.package.json": "40f26d2a2af2cc7a443db2f448ea1f68c77ea97f2a6725bd53963e09e8211f77",
+    "test/native_binding_peer.c": "bb3c37a19c48edd6d3cd71c07ec2c1b2268c0a34bdee77730f1feafefa577461",
+    "test/client_auth_contract.xl": "1ad088fcd572c33d363928ef0963ae13e3323bf2a6bf7079a87ad239dbc4fc8c",
+    "test/client_auth_failures.xl": "cb762f843a555ffe72feab544d97bbdc86b15b2e3290e73c53e10695af3f8449",
+    "test/client_auth_loopback.xl": "ff1b48bdda7803a07341ae1e956e68957d4f7b2d19f635c17c65f250ad3790e5",
+    "bench/client_auth_reference.c": "512092f7ba7a78c5bcd89ae9f36cbc765e6449ed0bcca954b5c1745043502b6c",
+    "bench/client_auth_reference.h": "fd3c6e92955d531ff4d56b774b69f4fa78be17d153e820d92a901d9dd476dddd",
+    "bench/client_auth_workload.xl": "4fcbc45ff5142d2624201126b3f0f172480560bb0d9a120b24c705990591a33e"
+  },
+  "legacyAudit": "Pre-change tracked language and teaching code includes the existing general header and wire grammar examples. The specialized client methods are additions to the same HttpRequest and HttpResponse types.",
+  "ownershipAndCosts": [
+    "The native request writers validate, prepare, erase and publish credential fields using the existing request ownership and rollback rules. The binding borrows counted inputs during the call. Typed Digest input reconstructs an aligned native record using either independent counted values or validated offsets from the parsed credentials and original input.",
+    "The response generic iterator copies scheme and data to owned byte values while the response is pinned. Explicit status and separate output slots preserve item, terminal cursor and native diagnostics. Typed challenge decoders use the caller Buffer and return scalar offsets. Both query mode on an item and a decoding error preserve the input cursor, while reaching the end publishes the native terminal cursor.",
+    "For an unknown Digest algorithm the binding maps the native borrowed token to an offset in a response-owned field. A successful filled decode checks the header indicated by the committed cursor. A size query with an unknown token checks field ranges from the input cursor because the native query preserves its position. An explicit authFieldBytes call checks the response field and slice and copies independent bytes. The native C copy benchmark retains the original borrowed token from its query outside the timer.",
+    "The hot measurements include managed handle and Buffer scopes, counted bytes conversion, record and cursor publication, bounded unknown-token lookup where applicable, and error handling. The native header container repacks its storage when it fills. The number of repacks can vary between samples. The receipt retains each sample and corresponding pair delta. The short cold query timer starts in a fresh process after response construction. Dynamic binding, load and physical retirement are verified through the shared consumer.",
+    "Request failures under allocation injection preserve both header families. Separate contracts exercise native response error domains, duplicate fields, short buffers, invalid cursor positions, unknown token lookup without allocating, independent extraction failure and retry."
+  ],
+  "pending": [
+    "HTTP server request and reply authentication adapters",
+    "Digest response calculation, verification, session and nonce policy",
+    "remaining HTTP message modules and formal runtime distribution"
+  ]
+}

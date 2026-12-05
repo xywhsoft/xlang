@@ -104,6 +104,7 @@ int xl6XhttpNativeBindV1(const XhttpNativeContract* contract, XhttpNativeResolve
         contract->contentRangeLastOffset != expected.contentRangeLastOffset ||
         contract->contentRangeLengthOffset != expected.contentRangeLengthOffset ||
         contract->rangeFormSize != expected.rangeFormSize || contract->rangeResultSize != expected.rangeResultSize ||
+        contract->nextSize != expected.nextSize ||
         contract->authSize != expected.authSize || contract->authSchemeOffset != expected.authSchemeOffset ||
         contract->authDataOffset != expected.authDataOffset || contract->authKindOffset != expected.authKindOffset ||
         contract->authCursorSize != expected.authCursorSize || contract->authCursorFieldOffset != expected.authCursorFieldOffset ||

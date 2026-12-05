@@ -1,0 +1,175 @@
+import xhttp
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func responseWith(bytes fields) as xhttp.HttpResponse
+    auto request = xhttp.HttpRequest.open("GET", "https://service.example.invalid/")
+    auto exchange = xhttp.Http1Exchange.open(request)
+    request.close()
+    auto next, head = exchange.output(c_size(4096))
+    assert next == xhttp.XHTTP1_OUTPUT_DATA and head != null
+    exchange.outputConsume(c_size((head ?? b"").length))
+    bytes wire = b"HTTP/1.1 401 Unauthorized\r\nContent-Length: 0\r\n" + fields + b"\r\n"
+    auto progress, consumed = exchange.feed(wire)
+    assert progress == xhttp.XHTTP1_FEED_DONE and consumed == c_size(wire.length)
+    auto response = exchange.takeResponse()
+    exchange.close()
+    return response
+end
+
+func checkRequestFailures()
+    auto request = xhttp.HttpRequest.open("GET", "https://service.example.invalid/")
+    assert request.setAuth(b"Example", b"original") and request.setProxyAuth(b"Example", b"original-hop")
+    auto prior = request.header("Authorization")
+    auto priorProxy = request.header("Proxy-Authorization")
+    bytes password = b"fictional"
+    for power in range(6)
+        password = password + password
+    end
+    bytes hash = b"0123456789abcdef0123456789abcdef"
+    // Each switch hits the same native replacement boundary with a different writer.
+    for operation in range(4)
+        bool rejected = false
+        bool triggered = false
+        assert failAfter(uint64(0))
+        try
+            if operation == 0 then
+                request.setAuth(b"Example", password)
+            elseif operation == 1 then
+                request.setProxyBasicAuth(b"sample", password)
+            elseif operation == 2 then
+                request.setBearerAuth(b"changed-token")
+            else
+                request.setProxyDigestAuth(c_uint(0), xhttp.XHTTP_DIGEST_ALGORITHM_MD5,
+                    xhttp.XHTTP_DIGEST_QOP_AUTH, c_uint(1), b"u", b"r", b"n", b"/", b"c", hash)
+            end
+        catch failure
+            rejected = true
+        finally
+            triggered = failureTriggered()
+            clearFailure()
+        end
+        assert rejected and triggered and request.headerCount == c_size(2)
+        assert request.header("Authorization") == prior and request.header("Proxy-Authorization") == priorProxy
+    end
+
+    bool invalid = false
+    try
+        request.setProxyBearerAuth(b"invalid token")
+    catch failure
+        invalid = failure.kind == "ValueError"
+    end
+    assert invalid and request.header("Proxy-Authorization") == priorProxy
+    assert request.setBearerAuth(b"retry") and request.setProxyBasicAuth(b"u", b"p")
+    assert (request.header("Authorization") ?? b"") == b"Bearer retry"
+    assert (request.header("Proxy-Authorization") ?? b"") == b"Basic dTpw"
+    request.close()
+end
+
+func checkResponseRollback()
+    auto response = responseWith(b"WWW-Authenticate: Basic realm=\"catalog\"\r\n" +
+        b"Proxy-Authenticate: Bearer realm=\"proxy\"\r\n" +
+        b"Authentication-Info: nextnonce=\"again\"\r\n" +
+        b"Proxy-Authentication-Info: nextnonce=\"one\"\r\n" +
+        b"Proxy-Authentication-Info: nextnonce=\"two\"\r\n")
+    auto start = xhttp.HttpAuth.cursor()
+    auto short = Buffer(1)
+    assert short.resize(1)
+    bytes saved = short.toBytes()
+    for operation in range(3)
+        bool rejected = false
+        try
+            if operation == 0 then
+                response.basicChallengeNext(start, short)
+            elseif operation == 1 then
+                response.proxyBearerChallengeNext(start, short)
+            else
+                response.digestInfo(xhttp.XHTTP_DIGEST_ALGORITHM_MD5, short)
+            end
+        catch failure
+            bool responseError = failure.domain == "xrt.http.client.response" and failure.code == xhttp.XHTTP_RESPONSE_ERROR_AUTH
+            rejected = failure.kind == "RangeError" and responseError
+        end
+        assert rejected and short.toBytes() == saved and start.FieldIndex == c_size(0) and start.ValueOffset == c_size(0)
+    end
+    bool duplicate = false
+    try
+        response.proxyDigestInfo(xhttp.XHTTP_DIGEST_ALGORITHM_MD5, short)
+    catch failure
+        duplicate = failure.domain == "xrt.http.client.response" and failure.code == xhttp.XHTTP_RESPONSE_ERROR_HEADER
+    end
+    assert duplicate and short.toBytes() == saved
+    auto invalid = start
+    invalid.FieldIndex = response.headerCount + c_size(1)
+    bool badCursor = false
+    try
+        response.challengeNext(invalid)
+    catch failure
+        badCursor = failure.domain == "xrt.http.client.response" and failure.code == xhttp.XHTTP_RESPONSE_ERROR_INDEX
+    end
+    assert badCursor
+    auto scratch = Buffer(16)
+    assert scratch.resize(16)
+    auto status, next, size, basic = response.basicChallengeNext(start, scratch)
+    assert status == xhttp.XHTTP_NEXT_ITEM and size == c_size(7)
+    assert (xhttp.AuthText.read(scratch, basic.Realm) ?? b"") == b"catalog"
+    response.close()
+end
+
+func checkResponseOwnership()
+    auto response = responseWith(b"WWW-Authenticate: Basic realm=\"other\"\r\n" +
+        b"WWW-Authenticate: Digest realm=\"docs\", nonce=\"n\", algorithm=PrivateHash, qop=\"auth\"\r\n")
+    auto start = xhttp.HttpAuth.cursor()
+    auto scratch = Buffer(32)
+    assert scratch.resize(32)
+    auto status, next, size, fields = response.digestChallengeNext(start, scratch)
+    assert status == xhttp.XHTTP_NEXT_ITEM and fields.UnknownAlgorithmName.Slice.Present
+    bytes saved = scratch.toBytes()
+    bool triggered = false
+    assert failAfter(uint64(0))
+    try
+        auto query, untouched, required, metadata = response.digestChallengeNext(start)
+        auto actual, moved, used, snapshot = response.digestChallengeNext(start, scratch)
+        assert query == xhttp.XHTTP_NEXT_ITEM and actual == xhttp.XHTTP_NEXT_ITEM and required == used
+        assert metadata.UnknownAlgorithmName.FieldIndex == snapshot.UnknownAlgorithmName.FieldIndex
+    finally
+        triggered = failureTriggered()
+        clearFailure()
+    end
+    assert not triggered and scratch.toBytes() == saved
+
+    bool failed = false
+    assert failAfter(uint64(0))
+    try
+        response.authFieldBytes(fields.UnknownAlgorithmName)
+    catch failure
+        failed = true
+    finally
+        triggered = failureTriggered()
+        clearFailure()
+    end
+    assert failed and triggered and scratch.toBytes() == saved
+    auto forged = fields.UnknownAlgorithmName
+    forged.FieldIndex = response.headerCount
+    bool outOfBounds = false
+    try
+        response.authFieldBytes(forged)
+    catch failure
+        outOfBounds = failure.kind == "RangeError"
+    end
+    assert outOfBounds
+    auto name = response.authFieldBytes(fields.UnknownAlgorithmName)
+    response.close()
+    assert (name ?? b"") == b"PrivateHash"
+    assert (xhttp.DigestText.read(scratch, fields.Realm) ?? b"") == b"docs"
+end
+
+func main(...) as int
+    checkRequestFailures()
+    checkResponseRollback()
+    checkResponseOwnership()
+    println("xhttp client authentication rollback, cursor and ownership passed")
+    return 0
+end

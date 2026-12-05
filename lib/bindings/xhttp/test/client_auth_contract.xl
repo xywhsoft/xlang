@@ -1,0 +1,153 @@
+import xhttp
+
+func fixtureResponse(bytes fields, bytes status=b"401 Unauthorized") as xhttp.HttpResponse
+    auto request = xhttp.HttpRequest.open("GET", "https://service.example.invalid/docs")
+    auto exchange = xhttp.Http1Exchange.open(request)
+    request.close()
+    auto output, requestHead = exchange.output(c_size(4096))
+    assert output == xhttp.XHTTP1_OUTPUT_DATA and requestHead != null
+    exchange.outputConsume(c_size((requestHead ?? b"").length))
+    bytes wire = b"HTTP/1.1 " + status + b"\r\nContent-Length: 0\r\n" + fields + b"\r\n"
+    auto progress, accepted = exchange.feed(wire)
+    assert progress == xhttp.XHTTP1_FEED_DONE and accepted == c_size(wire.length)
+    auto response = exchange.takeResponse()
+    exchange.close()
+    return response
+end
+
+func checkRequest()
+    auto request = xhttp.HttpRequest.open("GET", "https://service.example.invalid/docs")
+    assert request.addHeader(b"Authorization", b"Example first")
+    assert request.addHeader(b"authorization", b"Example second")
+    assert request.addHeader(b"Proxy-Authorization", b"Example proxy")
+    assert request.setAuth(b"Example", b"sample")
+    assert request.setProxyAuth(b"Private")
+    assert request.headerCount == c_size(2)
+    assert (request.header("Authorization") ?? b"") == b"Example sample"
+    assert (request.header("Proxy-Authorization") ?? b"") == b"Private"
+    assert request.setBasicAuth(b"u", b"p") and request.setProxyBasicAuth(b"", b"")
+    assert (request.header("Authorization") ?? b"") == b"Basic dTpw"
+    assert (request.header("Proxy-Authorization") ?? b"") == b"Basic Og=="
+    assert request.setBearerAuth(b"origin-token==") and request.setProxyBearerAuth(b"proxy-token")
+    assert (request.header("Authorization") ?? b"") == b"Bearer origin-token=="
+    assert (request.header("Proxy-Authorization") ?? b"") == b"Bearer proxy-token"
+
+    bytes hash = b"0123456789abcdef0123456789abcdef"
+    bytes wire = b"Digest username=\"u\", realm=\"docs\", nonce=\"n\", uri=\"/docs\", qop=auth, nc=00000001, cnonce=\"c\", response=\"" + hash + b"\""
+    auto required, query = xhttp.DigestCredentials.readInto(wire)
+    auto decoded = Buffer(int(required))
+    assert decoded.resize(int(required))
+    auto used, credentials = xhttp.DigestCredentials.readInto(wire, decoded)
+    c_size count = xhttp.DigestCredentials.writeFrom(credentials, decoded, wire)
+    auto canonical = Buffer(int(count))
+    assert canonical.resize(int(count))
+    assert xhttp.DigestCredentials.writeFrom(credentials, decoded, wire, canonical) == count
+    assert used == required
+    assert request.setDigestAuth(credentials, decoded, wire)
+    assert request.setProxyDigestAuth(c_uint(0), xhttp.XHTTP_DIGEST_ALGORITHM_MD5,
+        xhttp.XHTTP_DIGEST_QOP_AUTH, c_uint(1), b"u", b"docs", b"n", b"/docs", b"c", hash)
+    assert (request.header("Authorization") ?? b"") == canonical.toBytes()
+    assert (request.header("Proxy-Authorization") ?? b"") == canonical.toBytes()
+    assert request.setProxyDigestAuth(credentials, decoded, wire)
+    assert request.setDigestAuth(c_uint(0), xhttp.XHTTP_DIGEST_ALGORITHM_MD5,
+        xhttp.XHTTP_DIGEST_QOP_AUTH, c_uint(1), b"u", b"docs", b"n", b"/docs", b"c", hash)
+    assert (request.header("Authorization") ?? b"") == canonical.toBytes()
+    assert (request.header("Proxy-Authorization") ?? b"") == canonical.toBytes()
+
+    assert request.addHeader(b"AUTHORIZATION", b"Example redundant")
+    assert request.addHeader(b"proxy-authorization", b"Example redundant")
+    assert request.clearAuth() == c_size(2) and request.header("Authorization") == null
+    assert request.clearAuth() == c_size(0) and request.clearProxyAuth() == c_size(2)
+    assert request.clearProxyAuth() == c_size(0) and request.headerCount == c_size(0)
+    request.close()
+end
+
+func checkChallenges()
+    bytes headers = b"WWW-Authenticate: Example, Basic realm=\"front\", charset=\"UTF-8\", Bearer realm=\"\", scope=\"docs:read\"\r\n"
+    headers = headers + b"WWW-Authenticate: Digest realm=\"catalog\", nonce=\"n\", qop=\"auth\", algorithm=PrivateHash, opaque=\"\"\r\n"
+    headers = headers + b"Proxy-Authenticate: Bearer realm=\"hop\", Basic realm=\"proxy\"\r\n"
+    headers = headers + b"Proxy-Authenticate: Digest realm=\"edge\", nonce=\"p\", qop=\"auth\", algorithm=SHA-256\r\n"
+    auto response = fixtureResponse(headers)
+    auto start = xhttp.HttpAuth.cursor()
+    auto first, generalNext, kind, scheme, data = response.challengeNext(start)
+    assert first == xhttp.XHTTP_NEXT_ITEM and kind == xhttp.XHTTP_AUTH_NONE
+    assert (scheme ?? b"") == b"Example" and data == null
+    auto second, later, basicKind, basicScheme, basicData = response.challengeNext(generalNext)
+    assert second == xhttp.XHTTP_NEXT_ITEM and basicKind == xhttp.XHTTP_AUTH_PARAMS
+    assert (basicScheme ?? b"") == b"Basic" and basicData != null
+    auto proxy, proxyCursor, proxyKind, proxyScheme, proxyData = response.proxyChallengeNext(start)
+    assert proxy == xhttp.XHTTP_NEXT_ITEM and proxyKind == xhttp.XHTTP_AUTH_PARAMS
+    assert (proxyScheme ?? b"") == b"Bearer" and proxyData != null
+
+    auto scratch = Buffer(64)
+    assert scratch.resize(64)
+    auto query, queryNext, need, queryBasic = response.basicChallengeNext(start)
+    assert query == xhttp.XHTTP_NEXT_ITEM and need == c_size(5)
+    assert queryNext.FieldIndex == start.FieldIndex and queryNext.ValueOffset == start.ValueOffset
+    assert not queryBasic.Realm.Present
+    auto read, basicNext, used, basic = response.basicChallengeNext(start, scratch)
+    assert read == xhttp.XHTTP_NEXT_ITEM and used == need and basic.Utf8
+    assert (xhttp.AuthText.read(scratch, basic.Realm) ?? b"") == b"front"
+    auto ended, endCursor, endSize, absent = response.basicChallengeNext(basicNext, scratch)
+    assert ended == xhttp.XHTTP_NEXT_END and endSize == c_size(0) and not absent.Realm.Present
+    assert endCursor.FieldIndex == response.headerCount
+    auto proxyBasic, proxyBasicNext, proxyBasicSize, proxyFields = response.proxyBasicChallengeNext(start, scratch)
+    assert proxyBasic == xhttp.XHTTP_NEXT_ITEM and proxyBasicSize == c_size(5)
+    assert (xhttp.AuthText.read(scratch, proxyFields.Realm) ?? b"") == b"proxy"
+
+    auto bearer, bearerNext, bearerSize, fields = response.bearerChallengeNext(start, scratch)
+    assert bearer == xhttp.XHTTP_NEXT_ITEM and bearerSize == c_size(9)
+    assert fields.Realm.Present and xhttp.AuthText.read(scratch, fields.Realm) != null
+    assert (xhttp.AuthText.read(scratch, fields.Scope) ?? b"") == b"docs:read"
+    auto proxyBearer, proxyBearerNext, proxyBearerSize, proxyBearerFields = response.proxyBearerChallengeNext(start, scratch)
+    assert proxyBearer == xhttp.XHTTP_NEXT_ITEM and proxyBearerSize == c_size(3)
+    assert (xhttp.AuthText.read(scratch, proxyBearerFields.Realm) ?? b"") == b"hop"
+
+    auto digestQuery, digestQueryNext, digestNeed, queryDigest = response.digestChallengeNext(start)
+    assert digestQuery == xhttp.XHTTP_NEXT_ITEM and digestNeed == c_size(8)
+    assert digestQueryNext.FieldIndex == start.FieldIndex and digestQueryNext.ValueOffset == start.ValueOffset
+    assert queryDigest.Algorithm == xhttp.XHTTP_DIGEST_ALGORITHM_UNKNOWN and not queryDigest.Realm.Present
+    assert (response.authFieldBytes(queryDigest.UnknownAlgorithmName) ?? b"") == b"PrivateHash"
+    auto readDigest, digestNext, digestSize, digest = response.digestChallengeNext(start, scratch)
+    assert readDigest == xhttp.XHTTP_NEXT_ITEM and digestSize == digestNeed
+    assert digest.UnknownAlgorithmName.FieldIndex == digestNext.FieldIndex
+    assert digest.UnknownAlgorithmName.FieldIndex == queryDigest.UnknownAlgorithmName.FieldIndex
+    assert digest.UnknownAlgorithmName.Slice.Offset == queryDigest.UnknownAlgorithmName.Slice.Offset
+    assert (xhttp.DigestText.read(scratch, digest.Realm) ?? b"") == b"catalog" and digest.Opaque.Present
+    auto unknown = response.authFieldBytes(digest.UnknownAlgorithmName)
+    auto proxyDigest, proxyDigestNext, proxyDigestSize, hop = response.proxyDigestChallengeNext(start, scratch)
+    assert proxyDigest == xhttp.XHTTP_NEXT_ITEM and proxyDigestSize == c_size(5)
+    assert hop.Algorithm == xhttp.XHTTP_DIGEST_ALGORITHM_SHA256 and not hop.UnknownAlgorithmName.Slice.Present
+    assert response.authFieldBytes(hop.UnknownAlgorithmName) == null
+    auto noInfo, size, info = response.digestInfo(xhttp.XHTTP_DIGEST_ALGORITHM_MD5, scratch)
+    assert noInfo == xhttp.XHTTP_NEXT_END and size == c_size(0) and not info.NextNonce.Present
+    response.close()
+    assert (unknown ?? b"") == b"PrivateHash" and (scheme ?? b"") == b"Example"
+    assert (xhttp.DigestText.read(scratch, hop.Realm) ?? b"") == b"edge"
+end
+
+func checkDigestInfo()
+    bytes fields = b"Authentication-Info: nextnonce=\"again\"\r\nProxy-Authentication-Info: nextnonce=\"proxy-next\"\r\n"
+    auto response = fixtureResponse(fields, b"200 OK")
+    c_uint algorithm = xhttp.XHTTP_DIGEST_ALGORITHM_SHA256
+    auto status, size, query = response.digestInfo(algorithm)
+    assert status == xhttp.XHTTP_NEXT_ITEM and size == c_size(5) and query.Algorithm == algorithm
+    assert not query.NextNonce.Present
+    auto decoded = Buffer(32)
+    assert decoded.resize(32)
+    auto read, used, info = response.digestInfo(algorithm, decoded)
+    assert read == xhttp.XHTTP_NEXT_ITEM and used == size
+    assert (xhttp.DigestText.read(decoded, info.NextNonce) ?? b"") == b"again"
+    auto proxy, proxySize, result = response.proxyDigestInfo(algorithm, decoded)
+    assert proxy == xhttp.XHTTP_NEXT_ITEM and proxySize == c_size(10)
+    response.close()
+    assert (xhttp.DigestText.read(decoded, result.NextNonce) ?? b"") == b"proxy-next"
+end
+
+func main(...) as int
+    checkRequest()
+    checkChallenges()
+    checkDigestInfo()
+    println("xhttp client authentication headers and cursors passed")
+    return 0
+end

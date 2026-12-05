@@ -43,6 +43,19 @@ export extern "xhttprequest*" class HttpRequest @header("xlang_xhttp_request.h")
     extern "xl6XhttpRequestHeaderAt" @no_raise @c_const(0) @c_outputs(2,3) @c_status(0) @c_output_view(2,"bytes") @c_output_view(3,"bytes") func headerAt(c_size index) as (bytes?,bytes?)
     extern "xl6XhttpRequestCopyHeaders" @no_raise @c_result("owned_view") @factory(1,0,_dropHttpHeaders) func copyHeaders() as HttpHeaders
 
+    extern "xl6XhttpRequestSetAuth" @header("xlang_xhttp_client_auth.h") @no_raise @c_bytes_view(0) @c_bytes_view(1) func setAuth(bytes scheme, bytes data=b"") as bool
+    extern "xrtHttpRequestClearAuth" @no_raise func clearAuth() as c_size
+    extern "xl6XhttpRequestSetBasicAuth" @header("xlang_xhttp_client_auth.h") @no_raise @c_bytes_view(0) @c_bytes_view(1) func setBasicAuth(bytes user, bytes password) as bool
+    extern "xl6XhttpRequestSetBearerAuth" @header("xlang_xhttp_client_auth.h") @no_raise @c_bytes_view(0) func setBearerAuth(bytes token) as bool
+    extern "xl6XhttpRequestSetDigestAuth" @header("xlang_xhttp_client_auth.h") @no_raise @c_bytes_view(4) @c_bytes_view(5) @c_bytes_view(6) @c_bytes_view(7) @c_bytes_view(8) @c_bytes_view(9) @c_bytes_view(10) @c_bytes_view(11) @c_bytes_view(12) func setDigestAuth(c_uint flags, c_uint algorithm, c_uint qop, c_uint nonceCount, bytes username, bytes realm, bytes nonce, bytes uri, bytes cnonce, bytes response, bytes usernameLanguage=b"", bytes opaque=b"", bytes algorithmName=b"") as bool
+    extern "xl6XhttpRequestSetDigestAuthFrom" @header("xlang_xhttp_client_auth.h") @no_raise @c_ref(0) @c_span(1,"const void*","size_t") @c_bytes_view(2) func setDigestAuth(DigestCredentialsView fields, Buffer decoded, bytes wire) as bool
+    extern "xl6XhttpRequestSetProxyAuth" @header("xlang_xhttp_client_auth.h") @no_raise @c_bytes_view(0) @c_bytes_view(1) func setProxyAuth(bytes scheme, bytes data=b"") as bool
+    extern "xrtHttpRequestClearProxyAuth" @no_raise func clearProxyAuth() as c_size
+    extern "xl6XhttpRequestSetProxyBasicAuth" @header("xlang_xhttp_client_auth.h") @no_raise @c_bytes_view(0) @c_bytes_view(1) func setProxyBasicAuth(bytes user, bytes password) as bool
+    extern "xl6XhttpRequestSetProxyBearerAuth" @header("xlang_xhttp_client_auth.h") @no_raise @c_bytes_view(0) func setProxyBearerAuth(bytes token) as bool
+    extern "xl6XhttpRequestSetProxyDigestAuth" @header("xlang_xhttp_client_auth.h") @no_raise @c_bytes_view(4) @c_bytes_view(5) @c_bytes_view(6) @c_bytes_view(7) @c_bytes_view(8) @c_bytes_view(9) @c_bytes_view(10) @c_bytes_view(11) @c_bytes_view(12) func setProxyDigestAuth(c_uint flags, c_uint algorithm, c_uint qop, c_uint nonceCount, bytes username, bytes realm, bytes nonce, bytes uri, bytes cnonce, bytes response, bytes usernameLanguage=b"", bytes opaque=b"", bytes algorithmName=b"") as bool
+    extern "xl6XhttpRequestSetProxyDigestAuthFrom" @header("xlang_xhttp_client_auth.h") @no_raise @c_ref(0) @c_span(1,"const void*","size_t") @c_bytes_view(2) func setProxyDigestAuth(DigestCredentialsView fields, Buffer decoded, bytes wire) as bool
+
     extern "xrtHttpRequestSetBody" @no_raise func setBody(HttpBody? body=null) as bool
     extern "xl6XhttpRequestRetainBody" @no_raise @c_const(0) @c_result("owned_view") @factory(1,0,_dropHttpBody) func body() as HttpBody?
     extern "xl6XhttpRequestSetBytes" @no_raise @c_bytes_view(0) @c_bytes_view(1) func setBytes(bytes data, bytes contentType=b"") as bool

@@ -46,7 +46,7 @@ typedef struct XhttpNativeContract {
     uint32 byteRangeSize, byteRangeFirstOffset, byteRangeLastOffset;
     uint32 contentRangeSize, contentRangeSatisfiedOffset, contentRangeHasLengthOffset;
     uint32 contentRangeFirstOffset, contentRangeLastOffset, contentRangeLengthOffset;
-    uint32 rangeFormSize, rangeResultSize;
+    uint32 rangeFormSize, rangeResultSize, nextSize;
     uint32 authSize, authSchemeOffset, authDataOffset, authKindOffset;
     uint32 authCursorSize, authCursorFieldOffset, authCursorValueOffset;
     uint32 extValueSize, extValueCharsetOffset, extValueLanguageOffset, extValueEncodedOffset;
@@ -79,7 +79,7 @@ typedef struct XhttpNativeContract {
 #error "The xhttp native artifact requires a qualified target ABI"
 #endif
 
-#define XHTTP_NATIVE_CONTRACT_INIT {sizeof(XhttpNativeContract), 18u, XHTTP_HOST_TARGET, \
+#define XHTTP_NATIVE_CONTRACT_INIT {sizeof(XhttpNativeContract), 19u, XHTTP_HOST_TARGET, \
     sizeof(xstrview), offsetof(xstrview, Size), sizeof(xhttpfield), offsetof(xhttpfield, Value), \
     sizeof(xurl), offsetof(xurl, Path), sizeof(xquerypair), sizeof(xqueryparamsconfig), sizeof(xformfield), \
     sizeof(xhttpheadersconfig), offsetof(xhttpheadersconfig, MaxBytes), sizeof(xhttplanguagecursor), \
@@ -125,7 +125,7 @@ typedef struct XhttpNativeContract {
     sizeof(xhttpbyterange), offsetof(xhttpbyterange, First), offsetof(xhttpbyterange, Last), \
     sizeof(xhttpcontentrange), offsetof(xhttpcontentrange, Satisfied), offsetof(xhttpcontentrange, HasLength), \
     offsetof(xhttpcontentrange, First), offsetof(xhttpcontentrange, Last), offsetof(xhttpcontentrange, Length), \
-    sizeof(xhttprangespecform), sizeof(xhttprangeresult), \
+    sizeof(xhttprangespecform), sizeof(xhttprangeresult), sizeof(xhttpnext), \
     sizeof(xhttpauth), offsetof(xhttpauth, Scheme), offsetof(xhttpauth, Data), offsetof(xhttpauth, Kind), \
     sizeof(xhttpauthcursor), offsetof(xhttpauthcursor, FieldIndex), offsetof(xhttpauthcursor, ValueOffset), \
     sizeof(xhttpextvalue), offsetof(xhttpextvalue, Charset), offsetof(xhttpextvalue, Language), offsetof(xhttpextvalue, Encoded), \

@@ -1,0 +1,185 @@
+import xhttp
+
+extern "XhttpClientAuthMeasurement" struct Measurement @header("client_auth_reference.h")
+    c_double Seconds
+    uint64 Allocations
+    uint64 Reallocations
+    uint64 Checksum
+end
+
+extern "xmemdebugsnapshot" struct Heap @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heap() as Heap
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+extern "xhttpBenchRequestBearer" @header("client_auth_reference.h") @no_raise @c_bytes_view(1) @c_output(3,1) func cBearer(xhttp.HttpRequest request, bytes token, uint64 iterations) as Measurement
+extern "xhttpBenchResponseBasic" @header("client_auth_reference.h") @no_raise @c_const(0) @c_span(1,"void*","size_t") @c_output(4,1) func cBasic(xhttp.HttpResponse response, Buffer decoded, uint64 iterations) as Measurement
+extern "xhttpBenchResponseDigest" @header("client_auth_reference.h") @no_raise @c_const(0) @c_span(1,"void*","size_t") @c_output(4,1) func cDigest(xhttp.HttpResponse response, Buffer? decoded, uint64 iterations) as Measurement
+extern "xhttpBenchResponseName" @header("client_auth_reference.h") @no_raise @c_const(0) @c_output(2,1) func cName(xhttp.HttpResponse response, uint64 iterations) as Measurement
+extern "xhttpBenchResponseInfo" @header("client_auth_reference.h") @no_raise @c_const(0) @c_span(1,"void*","size_t") @c_output(4,1) func cInfo(xhttp.HttpResponse response, Buffer decoded, uint64 iterations) as Measurement
+
+func record(string phase, Measurement reference, c_double elapsed, Heap before, Heap after, uint64 checksum)
+    assert before.Enabled and after.Enabled and reference.Checksum == checksum
+    println(phase, "C", reference.Seconds, reference.Allocations, reference.Reallocations, reference.Checksum)
+    println(phase, "xlang", elapsed, after.AllocCount - before.AllocCount, after.ReallocCount - before.ReallocCount, checksum)
+end
+
+func compareRequest(xhttp.HttpRequest request, bytes token, int iterations)
+    auto reference = cBearer(request, token, uint64(iterations))
+    auto before = heap()
+    c_double start = now()
+    uint64 checksum = 0
+    for i in range(iterations)
+        assert request.setBearerAuth(token)
+        checksum += 1
+    end
+    c_double elapsed = now() - start
+    auto after = heap()
+    record("request-bearer-replace", reference, elapsed, before, after, checksum)
+end
+
+func compareBasic(xhttp.HttpResponse response, xhttp.HttpAuthCursor cursor, Buffer decoded, int iterations)
+    auto reference = cBasic(response, decoded, uint64(iterations))
+    auto before = heap()
+    c_double start = now()
+    uint64 checksum = 0
+    for i in range(iterations)
+        auto status, move, size, basic = response.basicChallengeNext(cursor, decoded)
+        assert status == xhttp.XHTTP_NEXT_ITEM
+        checksum += uint64(move.FieldIndex) + uint64(size) + uint64(basic.Realm.Length)
+        if basic.Utf8 then
+            checksum += 1
+        end
+    end
+    c_double elapsed = now() - start
+    auto after = heap()
+    record("response-basic-read", reference, elapsed, before, after, checksum)
+end
+
+func compareDigest(string phase, xhttp.HttpResponse response, xhttp.HttpAuthCursor cursor, Buffer? decoded, int iterations)
+    auto reference = cDigest(response, decoded, uint64(iterations))
+    auto before = heap()
+    c_double start = now()
+    uint64 checksum = 0
+    for i in range(iterations)
+        auto status, move, size, digest = response.digestChallengeNext(cursor, decoded)
+        assert status == xhttp.XHTTP_NEXT_ITEM
+        checksum += uint64(move.FieldIndex) + uint64(size) + uint64(digest.Algorithm)
+        checksum += uint64(digest.UnknownAlgorithmName.Slice.Length) + uint64(digest.Realm.Length)
+    end
+    c_double elapsed = now() - start
+    auto after = heap()
+    record(phase, reference, elapsed, before, after, checksum)
+end
+
+func compareName(xhttp.HttpResponse response, xhttp.HttpAuthCursor cursor, int iterations)
+    auto reference = cName(response, uint64(iterations))
+    auto status, move, size, digest = response.digestChallengeNext(cursor)
+    assert status == xhttp.XHTTP_NEXT_ITEM
+    auto before = heap()
+    c_double start = now()
+    uint64 checksum = 0
+    for i in range(iterations)
+        auto name = response.authFieldBytes(digest.UnknownAlgorithmName) ?? b""
+        checksum += uint64(name.length) + uint64(name[0])
+    end
+    c_double elapsed = now() - start
+    auto after = heap()
+    record("response-owned-algorithm", reference, elapsed, before, after, checksum)
+end
+
+func compareInfo(xhttp.HttpResponse response, Buffer decoded, int iterations)
+    auto reference = cInfo(response, decoded, uint64(iterations))
+    auto before = heap()
+    c_double start = now()
+    uint64 checksum = 0
+    for i in range(iterations)
+        auto status, size, info = response.digestInfo(xhttp.XHTTP_DIGEST_ALGORITHM_SHA256, decoded)
+        assert status == xhttp.XHTTP_NEXT_ITEM
+        checksum += uint64(size) + uint64(info.Flags) + uint64(info.NextNonce.Length)
+    end
+    c_double elapsed = now() - start
+    auto after = heap()
+    record("response-digest-info", reference, elapsed, before, after, checksum)
+end
+
+func firstDigestQuery(string mode, xhttp.HttpResponse response, xhttp.HttpAuthCursor cursor)
+    if mode == "cold-c" then
+        auto native = cDigest(response, null, 1)
+        println("C", native.Seconds, native.Allocations, native.Reallocations, native.Checksum)
+        return
+    end
+    assert mode == "cold-xlang"
+    auto before = heap()
+    c_double start = now()
+    auto status, move, size, digest = response.digestChallengeNext(cursor)
+    assert status == xhttp.XHTTP_NEXT_ITEM
+    uint64 checksum = uint64(move.FieldIndex) + uint64(size) + uint64(digest.Algorithm)
+    checksum += uint64(digest.UnknownAlgorithmName.Slice.Length) + uint64(digest.Realm.Length)
+    c_double elapsed = now() - start
+    auto after = heap()
+    assert before.Enabled and after.Enabled
+    println("xlang", elapsed, after.AllocCount - before.AllocCount, after.ReallocCount - before.ReallocCount, checksum)
+end
+
+func responseFor(xhttp.HttpRequest request) as xhttp.HttpResponse
+    auto exchange = xhttp.Http1Exchange.open(request)
+    auto progress, head = exchange.output(c_size(4096))
+    assert progress == xhttp.XHTTP1_OUTPUT_DATA and head != null
+    exchange.outputConsume(c_size((head ?? b"").length))
+    bytes wire = b"HTTP/1.1 401 Unauthorized\r\nContent-Length: 0\r\n"
+    wire = wire + b"WWW-Authenticate: Example\r\nWWW-Authenticate: Basic realm=\"catalog\", charset=\"UTF-8\"\r\n"
+    wire = wire + b"WWW-Authenticate: Digest realm=\"docs\", nonce=\"n\", algorithm=PrivateHash, qop=\"auth\"\r\n"
+    wire = wire + b"Authentication-Info: nextnonce=\"sample\"\r\n\r\n"
+    auto status, size = exchange.feed(wire)
+    assert status == xhttp.XHTTP1_FEED_DONE and size == c_size(wire.length)
+    auto response = exchange.takeResponse()
+    exchange.close()
+    return response
+end
+
+func main(...) as int
+    auto request = xhttp.HttpRequest.open("GET", "https://service.example.invalid/catalog")
+    auto response = responseFor(request)
+    auto cursor = xhttp.HttpAuth.cursor()
+    array args = os.args()
+    if args.length == 2 then
+        firstDigestQuery(string(args[1]), response, cursor)
+    else
+        bytes token = b"offline-token"
+        assert request.setBearerAuth(token)
+        auto decoded = Buffer(64)
+        assert decoded.resize(64)
+        for sample in range(5)
+            compareRequest(request, token, 20000)
+            compareBasic(response, cursor, decoded, 20000)
+            compareDigest("response-digest-query", response, cursor, null, 20000)
+            compareDigest("response-digest-read", response, cursor, decoded, 20000)
+            compareName(response, cursor, 20000)
+            compareInfo(response, decoded, 20000)
+        end
+    end
+    response.close()
+    request.close()
+    return 0
+end
