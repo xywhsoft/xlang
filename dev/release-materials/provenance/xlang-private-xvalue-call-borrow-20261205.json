@@ -1,0 +1,892 @@
+{
+  "revision": "58a2125cba5f69195d96b2e47e7bdbc7fb160b48",
+  "baseline": "8a3755d6afd1cb3e75e275ac73928fa0ce05141a",
+  "xrt": "f6084d31e30d86f027f38bc8b6c2190a4c64804f",
+  "purpose": "Reuse a private managed xvalue owner across a verified direct synchronous call with a borrowed operand and one staged cleanup.",
+  "proof": {
+    "owner": "Same ordinary synchronous function, matching xvalue type and an ordinary local or by-value managed parameter. Capture, exposed storage, indirect parameters and dispatch are outside the proof.",
+    "value": "A straight-line load, retain, store and staged load precede the checked call. Scalar-only evaluation may intervene. The temporary has one store, one load and exactly one release per outcome.",
+    "cleanup": "Use the resident leaf-completion function at the original success safe point. Any deferred failure still rolls back the pending result and propagates through the original handler. The original exceptional edge still unwinds the real owners.",
+    "cost": "One retain/release pair and a full cleanup scope per admitted call are removed. The release of the returned owner and the callee parameter lifetime remain part of the benchmark."
+  },
+  "qualification": {
+    "compiler": "Both qualification drivers use identical XRT and resident objects. The candidate relinks the archived driver with the four affected Cgen units applied to its emitter. GCC also compiles the exact worktree Cgen amalgamation.",
+    "positive": "The strict native host executes the generated program and injects a deferred failure at the borrowed-call safe point. The deferred work reenters xlang. The test requires the failure to be caught before the caller publishes success, and verifies the input can be reused afterwards.",
+    "fallback": "Captured source mutation in a later argument still reads the original value. Source-level callee failure preserves the caller input. Both runtime variants execute these fixtures through JIT.",
+    "scope": "Candidate lowered XLIR runs the nullable callback, class receiver, private xvalue and captured xvalue checks extracted from the PowerShell gate. GCC builds the strict C host against the resident DLL. Repeated C emission is byte-identical. Full delivered CLI gate and platform suite were outside this run.",
+    "controls": "The Array, async frame, generator frame and callsite evaluation C outputs are byte-identical across the pair.",
+    "compiledLoopStaticSites": {
+      "xrtValueRetain(": {
+        "baseline": 2,
+        "candidate": 1
+      },
+      "xrtValueRelease(": {
+        "baseline": 10,
+        "candidate": 8
+      },
+      "xl6ErrorScopeBegin(": {
+        "baseline": 7,
+        "candidate": 6
+      },
+      "xl6ErrorScopeCompleteLeafCleanupV1()": {
+        "baseline": 0,
+        "candidate": 1
+      }
+    },
+    "pairedModuleLogs": [
+      {
+        "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/dll-pair-0.log",
+        "sha256": "c63889e17ed5df4e74352eb49b1b9ac0e3ee672bcf2762bdee047a5e83ebf24c"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/dll-pair-1.log",
+        "sha256": "681f5a97e93d50f86be3d18819ad4ae2c83afb629bcad97ba591a51b0eb2973f"
+      }
+    ],
+    "validationLogs": [
+      {
+        "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/boxes-baseline-host-build.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/boxes-baseline-host.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/boxes-baseline-jit.log",
+        "sha256": "be3e690d76aaccc513eb2eedb289109767e20bb0d4f27fb195dc766d3e3908b9"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/boxes-candidate-host-build.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/boxes-candidate-host.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/boxes-candidate-jit.log",
+        "sha256": "be3e690d76aaccc513eb2eedb289109767e20bb0d4f27fb195dc766d3e3908b9"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/boxes-repeat.log",
+        "sha256": "b6ec61e32cf7399bb8a88b42f9a77d949e0a37df0d739345b1ad774f63157830"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/check-emission.log",
+        "sha256": "7cfc1f49ca2b238be47f12dd003dd1a075552785fc98ca66b9c1849a251b2f5a"
+      }
+    ],
+    "codeArtifacts": [
+      {
+        "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/boxes-baseline.c",
+        "sha256": "f7c35e5e2874ceb7effcde283a8e4cde5181765dbace595b55637c1914d2a3ca"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/boxes-baseline.json",
+        "sha256": "efa70d2354cb1bc392ea8e4b8c3a963edb84b590bd92d4ec528e2f951f11647d"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/boxes-candidate.c",
+        "sha256": "6ac6743e44dc0f5a7134ac4f6285309ec8f672b443518c97646bbc27498a96c6"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/boxes-candidate.json",
+        "sha256": "efa70d2354cb1bc392ea8e4b8c3a963edb84b590bd92d4ec528e2f951f11647d"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/boxes-repeat.c",
+        "sha256": "6ac6743e44dc0f5a7134ac4f6285309ec8f672b443518c97646bbc27498a96c6"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/emit-array-baseline.c",
+        "sha256": "d83ac684d7bd60e5992cc1fdae947503feee2c75d506afe227ffff7d8524e15d"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/emit-array-candidate.c",
+        "sha256": "d83ac684d7bd60e5992cc1fdae947503feee2c75d506afe227ffff7d8524e15d"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/emit-async-baseline.c",
+        "sha256": "139649b1f4527ec0bf6c6c40009b38c61e033e1b94a32e3c14b34725bd26f4f3"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/emit-async-candidate.c",
+        "sha256": "139649b1f4527ec0bf6c6c40009b38c61e033e1b94a32e3c14b34725bd26f4f3"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/emit-borrow-contract-baseline.c",
+        "sha256": "f7c35e5e2874ceb7effcde283a8e4cde5181765dbace595b55637c1914d2a3ca"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/emit-borrow-contract-candidate.c",
+        "sha256": "6ac6743e44dc0f5a7134ac4f6285309ec8f672b443518c97646bbc27498a96c6"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/emit-callsite-baseline.c",
+        "sha256": "9ba94984c0aec56a33a148d27d6c1cff4d1c375c4d7fe9facd6454aef2221898"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/emit-callsite-candidate.c",
+        "sha256": "9ba94984c0aec56a33a148d27d6c1cff4d1c375c4d7fe9facd6454aef2221898"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/emit-generator-baseline.c",
+        "sha256": "8977965bc476ef2f7663a047dfefb75590b354591936cb006a30a988df2062c2"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/emit-generator-candidate.c",
+        "sha256": "8977965bc476ef2f7663a047dfefb75590b354591936cb006a30a988df2062c2"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/emit-performance-baseline.c",
+        "sha256": "c8a7e86d8c36f7864bdd771f3c36be372650d21649912a6dab71da8177f0a227"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/emit-performance-candidate.c",
+        "sha256": "2259eb23f82f7c04977390f2bec647349467084c7714dcca1d05fa5d8172866c"
+      }
+    ],
+    "compilerLogs": [
+      {
+        "path": "F:/xlang-validation/value-string-concat-checked-unload-20261205/borrowed-xvalue-overlay-gcc.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "F:/xlang-validation/value-string-concat-checked-unload-20261205/borrowed-xvalue-exact-worktree-gcc.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ]
+  },
+  "performance": {
+    "case": "Return an independent reference to the same value. The loop releases the returned owner on each iteration. xlang includes the direct call and the language ownership and cleanup contracts. C performs one retain and release.",
+    "kinds": {
+      "0": "null singleton",
+      "1": "true singleton",
+      "2": "owned integer",
+      "3": "owned string"
+    },
+    "method": "One pinned CPU, QPC nanoseconds per iteration, median of per-process medians. ABBA then BAAB for JIT and AOT. The DLL harness runs both orderings and verifies checked retirement and physical unload.",
+    "results": {
+      "aot": {
+        "0": {
+          "baseline": {
+            "C": {
+              "medianNs": 4.279,
+              "perProcessNs": [
+                4.279,
+                4.279,
+                4.279,
+                4.279
+              ]
+            },
+            "xlang": {
+              "medianNs": 129.494,
+              "perProcessNs": [
+                132.646,
+                131.633,
+                123.896,
+                127.354
+              ]
+            }
+          },
+          "candidate": {
+            "C": {
+              "medianNs": 4.169,
+              "perProcessNs": [
+                4.054,
+                4.058,
+                4.283,
+                4.279
+              ]
+            },
+            "xlang": {
+              "medianNs": 72.065,
+              "perProcessNs": [
+                71.925,
+                68.729,
+                73.325,
+                72.204
+              ]
+            }
+          },
+          "relativeXlangReductionPercent": 44.35
+        },
+        "1": {
+          "baseline": {
+            "C": {
+              "medianNs": 4.279,
+              "perProcessNs": [
+                4.279,
+                4.283,
+                4.279,
+                4.279
+              ]
+            },
+            "xlang": {
+              "medianNs": 128.529,
+              "perProcessNs": [
+                129.688,
+                127.371,
+                134.179,
+                126.721
+              ]
+            }
+          },
+          "candidate": {
+            "C": {
+              "medianNs": 4.279,
+              "perProcessNs": [
+                4.279,
+                4.279,
+                4.279,
+                4.279
+              ]
+            },
+            "xlang": {
+              "medianNs": 72.506,
+              "perProcessNs": [
+                73.737,
+                69.513,
+                76.733,
+                71.275
+              ]
+            }
+          },
+          "relativeXlangReductionPercent": 43.59
+        },
+        "2": {
+          "baseline": {
+            "C": {
+              "medianNs": 108.617,
+              "perProcessNs": [
+                109.167,
+                108.367,
+                108.821,
+                108.412
+              ]
+            },
+            "xlang": {
+              "medianNs": 469.379,
+              "perProcessNs": [
+                462.113,
+                475.792,
+                470.492,
+                468.267
+              ]
+            }
+          },
+          "candidate": {
+            "C": {
+              "medianNs": 110.906,
+              "perProcessNs": [
+                110.646,
+                111.971,
+                111.167,
+                109.479
+              ]
+            },
+            "xlang": {
+              "medianNs": 301.408,
+              "perProcessNs": [
+                305.967,
+                300.7,
+                300.3,
+                302.117
+              ]
+            }
+          },
+          "relativeXlangReductionPercent": 35.79
+        },
+        "3": {
+          "baseline": {
+            "C": {
+              "medianNs": 108.533,
+              "perProcessNs": [
+                107.708,
+                107.396,
+                109.954,
+                109.358
+              ]
+            },
+            "xlang": {
+              "medianNs": 472.09,
+              "perProcessNs": [
+                472.346,
+                476.321,
+                471.833,
+                468.921
+              ]
+            }
+          },
+          "candidate": {
+            "C": {
+              "medianNs": 111.381,
+              "perProcessNs": [
+                111.987,
+                110.929,
+                109.912,
+                111.833
+              ]
+            },
+            "xlang": {
+              "medianNs": 302.892,
+              "perProcessNs": [
+                307.525,
+                306.788,
+                295.663,
+                298.996
+              ]
+            }
+          },
+          "relativeXlangReductionPercent": 35.84
+        }
+      },
+      "jit": {
+        "0": {
+          "baseline": {
+            "C": {
+              "medianNs": 6.081,
+              "perProcessNs": [
+                6.079,
+                6.083,
+                6.083,
+                6.079
+              ]
+            },
+            "xlang": {
+              "medianNs": 105.367,
+              "perProcessNs": [
+                112.583,
+                98.15,
+                96.162,
+                113.279
+              ]
+            }
+          },
+          "candidate": {
+            "C": {
+              "medianNs": 5.858,
+              "perProcessNs": [
+                5.858,
+                5.858,
+                5.854,
+                5.9
+              ]
+            },
+            "xlang": {
+              "medianNs": 65.556,
+              "perProcessNs": [
+                65.521,
+                72.737,
+                61.7,
+                65.592
+              ]
+            }
+          },
+          "relativeXlangReductionPercent": 37.78
+        },
+        "1": {
+          "baseline": {
+            "C": {
+              "medianNs": 6.079,
+              "perProcessNs": [
+                6.079,
+                6.079,
+                6.079,
+                6.079
+              ]
+            },
+            "xlang": {
+              "medianNs": 106.846,
+              "perProcessNs": [
+                110.138,
+                105.292,
+                95.554,
+                108.4
+              ]
+            }
+          },
+          "candidate": {
+            "C": {
+              "medianNs": 5.858,
+              "perProcessNs": [
+                5.854,
+                5.858,
+                5.858,
+                5.858
+              ]
+            },
+            "xlang": {
+              "medianNs": 62.2,
+              "perProcessNs": [
+                62.333,
+                70.721,
+                61.796,
+                62.067
+              ]
+            }
+          },
+          "relativeXlangReductionPercent": 41.79
+        },
+        "2": {
+          "baseline": {
+            "C": {
+              "medianNs": 67.494,
+              "perProcessNs": [
+                69.471,
+                66.35,
+                68.229,
+                66.758
+              ]
+            },
+            "xlang": {
+              "medianNs": 298.517,
+              "perProcessNs": [
+                307.142,
+                293.917,
+                302.55,
+                294.483
+              ]
+            }
+          },
+          "candidate": {
+            "C": {
+              "medianNs": 65.394,
+              "perProcessNs": [
+                66.721,
+                62.696,
+                64.713,
+                66.075
+              ]
+            },
+            "xlang": {
+              "medianNs": 201.085,
+              "perProcessNs": [
+                201.2,
+                200.971,
+                203.492,
+                196.146
+              ]
+            }
+          },
+          "relativeXlangReductionPercent": 32.64
+        },
+        "3": {
+          "baseline": {
+            "C": {
+              "medianNs": 67.208,
+              "perProcessNs": [
+                69.604,
+                66.433,
+                67.546,
+                66.871
+              ]
+            },
+            "xlang": {
+              "medianNs": 298.602,
+              "perProcessNs": [
+                309.404,
+                294.908,
+                302.296,
+                294.454
+              ]
+            }
+          },
+          "candidate": {
+            "C": {
+              "medianNs": 65.375,
+              "perProcessNs": [
+                66.763,
+                62.746,
+                64.696,
+                66.054
+              ]
+            },
+            "xlang": {
+              "medianNs": 200.625,
+              "perProcessNs": [
+                201.746,
+                199.504,
+                202.646,
+                195.95
+              ]
+            }
+          },
+          "relativeXlangReductionPercent": 32.81
+        }
+      },
+      "dll": {
+        "0": {
+          "baseline": {
+            "C": {
+              "medianNs": 4.056,
+              "perProcessNs": [
+                4.054,
+                4.058
+              ]
+            },
+            "xlang": {
+              "medianNs": 123.681,
+              "perProcessNs": [
+                119.425,
+                127.938
+              ]
+            }
+          },
+          "candidate": {
+            "C": {
+              "medianNs": 4.312,
+              "perProcessNs": [
+                4.279,
+                4.346
+              ]
+            },
+            "xlang": {
+              "medianNs": 73.213,
+              "perProcessNs": [
+                73.204,
+                73.221
+              ]
+            }
+          },
+          "relativeXlangReductionPercent": 40.8
+        },
+        "1": {
+          "baseline": {
+            "C": {
+              "medianNs": 4.169,
+              "perProcessNs": [
+                4.279,
+                4.058
+              ]
+            },
+            "xlang": {
+              "medianNs": 122.517,
+              "perProcessNs": [
+                125.075,
+                119.958
+              ]
+            }
+          },
+          "candidate": {
+            "C": {
+              "medianNs": 4.394,
+              "perProcessNs": [
+                4.283,
+                4.504
+              ]
+            },
+            "xlang": {
+              "medianNs": 74.652,
+              "perProcessNs": [
+                75.925,
+                73.379
+              ]
+            }
+          },
+          "relativeXlangReductionPercent": 39.07
+        },
+        "2": {
+          "baseline": {
+            "C": {
+              "medianNs": 113.485,
+              "perProcessNs": [
+                114.775,
+                112.196
+              ]
+            },
+            "xlang": {
+              "medianNs": 474.673,
+              "perProcessNs": [
+                475.0,
+                474.346
+              ]
+            }
+          },
+          "candidate": {
+            "C": {
+              "medianNs": 112.323,
+              "perProcessNs": [
+                112.912,
+                111.733
+              ]
+            },
+            "xlang": {
+              "medianNs": 302.902,
+              "perProcessNs": [
+                303.988,
+                301.817
+              ]
+            }
+          },
+          "relativeXlangReductionPercent": 36.19
+        },
+        "3": {
+          "baseline": {
+            "C": {
+              "medianNs": 113.215,
+              "perProcessNs": [
+                113.708,
+                112.721
+              ]
+            },
+            "xlang": {
+              "medianNs": 474.315,
+              "perProcessNs": [
+                474.908,
+                473.721
+              ]
+            }
+          },
+          "candidate": {
+            "C": {
+              "medianNs": 111.075,
+              "perProcessNs": [
+                111.046,
+                111.104
+              ]
+            },
+            "xlang": {
+              "medianNs": 303.335,
+              "perProcessNs": [
+                305.367,
+                301.304
+              ]
+            }
+          },
+          "relativeXlangReductionPercent": 36.05
+        }
+      }
+    },
+    "logs": [
+      {
+        "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/aot-baseline-0.log",
+        "sha256": "b9b0e96845e97587935fc24b150cea60ee78181d027bc5d09362e849d0f34690"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/aot-baseline-3.log",
+        "sha256": "224f2f7fb4385a4e0f9851b42e1fd8f6067fc759387dc88ca8fd99648895cd8e"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/aot-baseline-5.log",
+        "sha256": "b3efee114c289e67f263c60fec3672287775aaf214b51a7822d0930fb95f57a0"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/aot-baseline-6.log",
+        "sha256": "575fa4df861390ff7a68f6abd7d0f2e152228f0ae07b091bfcdcf9876dac6c9f"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/aot-baseline-build.log",
+        "sha256": "41771adff0dc5fb7de6360878eb70b515d5a0b3033505596386735e053d043f0"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/aot-candidate-1.log",
+        "sha256": "ebb2690878a82d2a5a40990d38f0f1e18fc6b027fa146d13ce990fd37d8098b0"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/aot-candidate-2.log",
+        "sha256": "ef23c2533e55b25eb651d6db9bb9ae48a5f052f1b12dd59358eb33af00028f58"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/aot-candidate-4.log",
+        "sha256": "81c8a619659d4d4e1f2d7b733845ccb14505a37aba9da4bbf2624e4234d78a69"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/aot-candidate-7.log",
+        "sha256": "4b5f3b37d01be75f0807bc98333f0b2f5aa624efe8fe1803473c4dc2b77d7be8"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/aot-candidate-build.log",
+        "sha256": "41771adff0dc5fb7de6360878eb70b515d5a0b3033505596386735e053d043f0"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/dll-baseline-build.log",
+        "sha256": "bb2bb9e35d3f8656dad28c7668c1a175620bcf890717d118d068f537c33c175b"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/dll-candidate-build.log",
+        "sha256": "bb2bb9e35d3f8656dad28c7668c1a175620bcf890717d118d068f537c33c175b"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/jit-baseline-0.log",
+        "sha256": "20fa165399c3df086dd820c9467d2ab3ff77a66bdf5a3ff7fe1bdd1ccaae2612"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/jit-baseline-3.log",
+        "sha256": "7da2944904aba2382771cb6ecf870c4e98d843e66a20c84a532bc0762ccc2b83"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/jit-baseline-5.log",
+        "sha256": "96b091c6d57c16397e52b0fd194d21c9cbe56db26e604d968b17e1ad80435b59"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/jit-baseline-6.log",
+        "sha256": "44baee8395694fe11609f8b12affcb4e0acf70156db19c7597cab2ed7cbfd231"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/jit-candidate-1.log",
+        "sha256": "7773b7b5b9bef7f282b75e9f5e8382cd0837e208422f2c25a2b1f7e541e2f4f0"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/jit-candidate-2.log",
+        "sha256": "3bb28b5e8b7712c262ac478a81963ae4bca2d355ea9c0d43ab8e93919b6d4a89"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/jit-candidate-4.log",
+        "sha256": "e7a31350fdfe57795cf41f4533d86742f8383f098e0b2c9c6463212f363b3184"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/jit-candidate-7.log",
+        "sha256": "bca1e89e743368cf43204a6570191a2b4dbc64f12d3f9480c2a2a16e8be7c548"
+      }
+    ],
+    "workload": [
+      {
+        "path": "F:/xlang-validation/xlang-trivial-xvalue-checked-lifetime-20261205/workload.xl",
+        "sha256": "f161732667783332f882f5971f579c4512d459dbad1dde50043b67eca1befa7d"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-trivial-xvalue-checked-lifetime-20261205/workload.c",
+        "sha256": "7eb5fa0d55820d6b7c6fe2ca480ccfa7ea4a6effa4c8ab2180b3ac5c1f8d6882"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-trivial-xvalue-checked-lifetime-20261205/library.xl",
+        "sha256": "59be0cee24f06a6c2de814252e3884b214e17be7a331a7a194f4f6cbfc88a3ef"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-trivial-xvalue-checked-lifetime-20261205/library.c",
+        "sha256": "7eb5fa0d55820d6b7c6fe2ca480ccfa7ea4a6effa4c8ab2180b3ac5c1f8d6882"
+      }
+    ],
+    "runtimeObjects": [
+      {
+        "path": "F:/xlang-validation/xlang-trivial-xvalue-checked-lifetime-20261205/native-native-candidate.o",
+        "sha256": "09e58e6a7456068dbb986c906cbf2ca3671ae97fb26cbdfdf644e30b083f0d4f"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-trivial-xvalue-checked-lifetime-20261205/native-shared-candidate.o",
+        "sha256": "b8973cc9d01450415fccd96e9cf66bc35093ae4ef6170b0351693dc8d7928175"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-trivial-xvalue-checked-lifetime-20261205/xvalue-lifetime-compiler.exe",
+        "sha256": "6705e38bde86d34dd9e3f47c914127f40bb65ae290aec58e1ae8f765d6275718"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-trivial-xvalue-checked-lifetime-20261205/paired.exe",
+        "sha256": "ea9538c7231d3a5185531fad47eb1ce9f73d32b4ec77586a8a328f5638f8c274"
+      }
+    ]
+  },
+  "compilerThroughput": {
+    "measurement": {
+      "case": "200 independent exported wrappers around one borrowed-var call",
+      "window": "wall time from invocation through C output",
+      "samplesMilliseconds": {
+        "baseline": [
+          665.468,
+          573.983,
+          582.574,
+          543.431
+        ],
+        "candidate": [
+          483.03,
+          548.908,
+          533.498,
+          492.715
+        ]
+      },
+      "medianMilliseconds": {
+        "baseline": 578.278,
+        "candidate": 513.106
+      },
+      "cBytes": {
+        "baseline": 883664,
+        "candidate": 783432
+      }
+    },
+    "scope": "End-to-end public source-driver Cgen timing including process startup, checked lowering and writing C. Synthetic workload concentrates the admitted optimization.",
+    "source": {
+      "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/many_borrows.xl",
+      "sha256": "bdd86fe48d2a7409aaed323d7f4771ef9d9b5fb24d94c39f78876ad345bdf70b"
+    },
+    "logs": [
+      {
+        "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/compiler-baseline-0.log",
+        "sha256": "b6ec61e32cf7399bb8a88b42f9a77d949e0a37df0d739345b1ad774f63157830"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/compiler-baseline-3.log",
+        "sha256": "b6ec61e32cf7399bb8a88b42f9a77d949e0a37df0d739345b1ad774f63157830"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/compiler-baseline-5.log",
+        "sha256": "b6ec61e32cf7399bb8a88b42f9a77d949e0a37df0d739345b1ad774f63157830"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/compiler-baseline-6.log",
+        "sha256": "b6ec61e32cf7399bb8a88b42f9a77d949e0a37df0d739345b1ad774f63157830"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/compiler-candidate-1.log",
+        "sha256": "b6ec61e32cf7399bb8a88b42f9a77d949e0a37df0d739345b1ad774f63157830"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/compiler-candidate-2.log",
+        "sha256": "b6ec61e32cf7399bb8a88b42f9a77d949e0a37df0d739345b1ad774f63157830"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/compiler-candidate-4.log",
+        "sha256": "b6ec61e32cf7399bb8a88b42f9a77d949e0a37df0d739345b1ad774f63157830"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/compiler-candidate-7.log",
+        "sha256": "b6ec61e32cf7399bb8a88b42f9a77d949e0a37df0d739345b1ad774f63157830"
+      }
+    ]
+  },
+  "xge": {
+    "scope": "The real XGE paint fixture passes JIT value, visibility and expired-lease checks in both lanes. Byte-identical emitted C makes this a functional control for the call-ownership change.",
+    "qualification": [
+      {
+        "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/paint-baseline-jit.log",
+        "sha256": "c2d707c4b9e786a91d228ea27cc7e0d7efbc488e8910c2cdb82a5cce2e1118ba"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/paint-baseline.c",
+        "sha256": "5cf46cae5aa078f57c22a0ef0f95f2723e37d1d091d2551e1d01cf0f14602ee6"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/paint-candidate-jit.log",
+        "sha256": "2ef04c120330a218cb040f286fe9cd3f24eb4ff5dfaa77a3cc3e18b4f37be865"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/paint-candidate.c",
+        "sha256": "5cf46cae5aa078f57c22a0ef0f95f2723e37d1d091d2551e1d01cf0f14602ee6"
+      }
+    ]
+  },
+  "reproduction": [
+    {
+      "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/qualification.py",
+      "sha256": "02ad48ee21fd6b964d89019c0e6fa7fdd1206e5991392b3734176576afe6c775"
+    },
+    {
+      "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/check-emission.ps1",
+      "sha256": "6a0757d83d5dca7628affda36487b1695af11d81ac3475d0c6a3cd9c95f4207e"
+    },
+    {
+      "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/report.py",
+      "sha256": "082143444e3530b4058a135bdcaaba7597b078817ddc25c20676bb919bc6f8c5"
+    },
+    {
+      "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/link.rsp",
+      "sha256": "81284af0ad17a3c24a22e304a24ae2bd750dbc2a4e1e2fef1a2a7a16168c59fa"
+    },
+    {
+      "path": "F:/xlang-validation/xlang-borrowed-xvalue-call-20261205/borrowed-xvalue-compiler.exe",
+      "sha256": "de66cf5933893a4a39556305ffeecfe0cc31b8690d578a8711c03b953e3e3458"
+    }
+  ],
+  "remainingGap": "The ordinary integer and string cases still cost roughly 2.7 to 3.1 times the direct native C control. Their call wrappers, remaining two reference pairs and checked return cleanup are in the measured interval."
+}
