@@ -9,7 +9,7 @@ static bool xl6IrCgenScalarType(const XL6_IrModule* module,XL6_IrTypeId id)
 static bool xl6IrCgenDirectScalarSlot(const XL6_IrModule* module,const XL6_IrFunction* function,
     const XL6_IrInstruction* ins)
 {
-    const XL6_IrStorage* slot=xl6IrStorageGet(module,ins->targetSymbol);
+    const XL6_IrStorage* slot=xl6IrCgenStorageGet(module,ins->targetSymbol);
     return slot && slot->owner==function->declaration && !slot->cellType && slot->type==ins->type &&
         (slot->kind==XL6_IR_STORAGE_LOCAL || slot->kind==XL6_IR_STORAGE_TEMPORARY ||
          (slot->kind==XL6_IR_STORAGE_PARAMETER &&

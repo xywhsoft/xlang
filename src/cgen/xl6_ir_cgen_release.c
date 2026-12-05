@@ -38,7 +38,7 @@ static int xl6IrCgenEmitMoveInstruction(
     const XL6_IrInstruction* instruction, size_t frameField, size_t initBit,
     bool privateXvalue, XL6_DiagList* diags)
 {
-    const XL6_IrStorage* storage = xl6IrStorageGet(module, instruction->targetSymbol);
+    const XL6_IrStorage* storage = xl6IrCgenStorageGet(module, instruction->targetSymbol);
     const XL6_IrType* type = xl6IrTypeGet(&module->types, instruction->type);
     const char* spelling = xl6IrCgenType(module, instruction->type);
     int take = instruction->kind == XL6_IR_INSTR_STORAGE_TAKE;
