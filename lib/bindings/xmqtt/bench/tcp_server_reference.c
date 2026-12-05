@@ -1,10 +1,12 @@
 #include "tcp_server_reference.h"
+#include <string.h>
 
 static xnetengine* engine;
 static xmqttserver* server;
 static xnetlistener* listener;
 static xatomic32 ingressRefs;
 static xtlsserverconfig tls;
+static xatomic32 authReleased;
 
 static xmqttserverpermission allow(xmqttversion version, const xmqttconnectpacket* packet, void* data)
 {
@@ -52,12 +54,14 @@ bool xmqttBenchServerPrepare(void)
 
 static const xrtownershipops ops = {count, trace};
 
-static uint16 start(const xnetlistenereventsownershipv1* policy)
+static uint16 start(const xnetlistenereventsownershipv1* policy, const xmqttserverauthconfig* auth)
 {
     xmqttserverconfig config;
     if (!xmqttServerConfigInit(&config)) return 0;
     config.Authorize = allow;
-    if (!xmqttServerCreate(engine, &config, &server)) return 0;
+    bool created = auth ? xmqttServerCreateAuthRequired(engine, &config, auth, &server) :
+        xmqttServerCreate(engine, &config, &server);
+    if (!created) return 0;
     xnetlistenconfig input;
     xrtNetListenConfigInit(&input);
     if (!xrtNetAddrLoopback(&input.Address, XNET_FAMILY_IPV4, 0)) return 0;
@@ -70,7 +74,7 @@ static uint16 start(const xnetlistenereventsownershipv1* policy)
 uint16 xmqttBenchServerStart(void)
 {
     static const xnetlistenereventsownershipv1 policy = {sizeof(policy), {.Accept = accept}, drop, &ops};
-    return start(&policy);
+    return start(&policy, NULL);
 }
 
 uint16 xmqttBenchServerStartTls(xtlsidentity* identity)
@@ -80,13 +84,61 @@ uint16 xmqttBenchServerStartTls(xtlsidentity* identity)
     tls.Context = xrtTlsContextCreate(NULL);
     if (!tls.Context) return 0;
     tls.Identity = xrtTlsIdentityRetain(identity);
-    uint16 port = tls.Identity ? start(&policy) : 0;
+    uint16 port = tls.Identity ? start(&policy, NULL) : 0;
     if (!port) {
         xrtTlsIdentityRelease((xtlsidentity*)tls.Identity);
         xrtTlsContextRelease((xtlscontext*)tls.Context);
         tls = (xtlsserverconfig){0};
     }
     return port;
+}
+
+static int authStage;
+
+static bool sameBytes(xbytesview bytes, const char* expected, size_t size)
+{
+    return bytes.Data && bytes.Size == size && !memcmp(bytes.Data, expected, size);
+}
+
+static xmqttserverauthdecision benchAuth(const xmqttserverauthrequest* request, void** exchange, xbytesview* reply, void* data)
+{
+    (void)data;
+    if (!sameBytes((xbytesview){(cbytes)request->Method.Data, request->Method.Size}, "bench", 5))
+        return XMQTT_SERVER_AUTH_UNSUPPORTED;
+    if ((request->Phase == XMQTT_SERVER_AUTH_CONNECT && sameBytes(request->Data, "hello", 5)) ||
+        (request->Phase == XMQTT_SERVER_AUTH_REAUTHENTICATE && sameBytes(request->Data, "refresh", 7))) {
+        *exchange = &authStage;
+        *reply = (xbytesview){(cbytes)"challenge", 9};
+        return XMQTT_SERVER_AUTH_CHALLENGE;
+    }
+    if (request->Phase == XMQTT_SERVER_AUTH_CONTINUE && *exchange == &authStage &&
+        sameBytes(request->Data, "answer", 6)) {
+        *reply = (xbytesview){(cbytes)"done", 4};
+        return XMQTT_SERVER_AUTH_ACCEPT;
+    }
+    return XMQTT_SERVER_AUTH_DENY;
+}
+
+static void benchAuthRelease(void* exchange, void* data)
+{
+    (void)data;
+    if (exchange == &authStage) xrtAtomic32FetchAdd(&authReleased, 1, XMEMORY_RELEASE);
+}
+
+uint16 xmqttBenchServerStartAuth(void)
+{
+    static const xnetlistenereventsownershipv1 policy = {sizeof(policy), {.Accept = accept}, drop, &ops};
+    xmqttserverauthconfig auth;
+    if (!xmqttServerAuthConfigInit(&auth)) return 0;
+    auth.Step = benchAuth;
+    auth.Release = benchAuthRelease;
+    xrtAtomic32Init(&authReleased, 0);
+    return start(&policy, &auth);
+}
+
+int xmqttBenchServerAuthReleased(void)
+{
+    return xrtAtomic32Load(&authReleased, XMEMORY_ACQUIRE);
 }
 
 bool xmqttBenchServerInfo(int samples, uint64 forwarded)

@@ -32,3 +32,16 @@ bool xmqttTestFailServerTlsListen(XL6XmqttServer* server, xvalue* address, const
     xrtClearError();
     return injected && !result && port == UINT16_MAX;
 }
+
+bool xmqttTestFailAuthReply(XL6XmqttServerAuthRequest* request, xvalue* value)
+{
+    if (!xrtMemDebugFailAfter(0)) return false;
+    bool stored = xl6XmqttServerAuthSetReply(request, value);
+    bool injected = xrtMemDebugFailTriggered();
+    xrtMemDebugFailClear();
+    xrtClearError();
+    xvalue* state = NULL;
+    bool clean = xl6XmqttServerAuthGetExchange(request, &state) == 0 && xrtValueType(state) == XVALUE_NULL;
+    xrtValueRelease(state);
+    return injected && !stored && clean;
+}

@@ -1,0 +1,140 @@
+import xmqtt
+
+func proof(bytes data) as xmqtt.Properties
+    auto properties = xmqtt.Properties.open(c_size(2))
+    properties.addText(xmqtt.XMQTT_PROPERTY_AUTH_METHOD, b"tea-demo")
+    properties.addBinary(xmqtt.XMQTT_PROPERTY_AUTH_DATA, data)
+    return properties
+end
+
+// The loopback exercise supplies fixed proof values to illustrate the exchange.
+func step(xmqtt.ServerAuthRequest request) as c_uint
+    if request.copyMethod() != b"tea-demo" then return xmqtt.XMQTT_SERVER_AUTH_UNSUPPORTED end
+    auto data = request.copyData() ?? b""
+    if request.phase() == xmqtt.XMQTT_SERVER_AUTH_CONNECT and data == b"hello" then
+        auto connect = request.connect()
+        if connect == null or not connect.fields().CleanStart then return xmqtt.XMQTT_SERVER_AUTH_DENY end
+        request.setExchange(1)
+        request.setReply(b"first-challenge")
+        return xmqtt.XMQTT_SERVER_AUTH_CHALLENGE
+    end
+    if request.phase() == xmqtt.XMQTT_SERVER_AUTH_REAUTHENTICATE and data == b"refresh" then
+        request.setExchange(3)
+        request.setReply(b"refresh-challenge")
+        return xmqtt.XMQTT_SERVER_AUTH_CHALLENGE
+    end
+    auto current = request.exchange()
+    if current == null then return xmqtt.XMQTT_SERVER_AUTH_DENY end
+    int round = current as int
+    if round == 1 and data == b"first-answer" then
+        request.setExchange(2)
+        request.setReply(b"second-challenge")
+        return xmqtt.XMQTT_SERVER_AUTH_CHALLENGE
+    end
+    if round == 2 and data == b"second-answer" then
+        request.setReply(b"server-proof")
+        return xmqtt.XMQTT_SERVER_AUTH_ACCEPT
+    end
+    if round == 3 and data == b"refresh-answer" then
+        request.setReply(b"refreshed-proof")
+        return xmqtt.XMQTT_SERVER_AUTH_ACCEPT
+    end
+    return xmqtt.XMQTT_SERVER_AUTH_DENY
+end
+
+func awaitTicket(xmqtt.Client client, c_uint phase, bytes expected) as xmqtt.AuthTicket
+    uint64 deadline = time.monotonic() + uint64(5000)
+    while time.monotonic() < deadline
+        auto ticket = client.takeAuth()
+        if ticket != null then
+            assert ticket.phase() == phase
+            auto message = ticket.message()
+            if message == null then throw ValueError("expected the broker proof message") end
+            bool found = false
+            for i in range(int(message.info().PropertyCount))
+                if message.propertyAt(c_size(i)).Id == xmqtt.XMQTT_PROPERTY_AUTH_DATA then
+                    assert (message.copyPropertyFirst(c_size(i)) ?? b"") == expected
+                    found = true
+                end
+            end
+            assert found
+            message.close()
+            return ticket
+        end
+        time.sleep(1)
+    end
+    throw RuntimeError("the loopback broker did not send the expected AUTH step")
+end
+
+func answer(xmqtt.Client client, xmqtt.Packet packet, bytes challenge, bytes reply)
+    auto ticket = awaitTicket(client, xmqtt.XMQTT_AUTH_CHALLENGE, challenge)
+    packet.start(xmqtt.XMQTT_PACKET_AUTH)
+    packet.setHeader(c_uchar(0), c_ushort(0), c_uchar(0x18))
+    auto properties = proof(reply)
+    assert ticket.respond(packet, properties) == xmqtt.XMQTT_ADMISSION_ACCEPTED
+    properties.close()
+    ticket.close()
+end
+
+func verifyFinal(xmqtt.Client client, c_uint phase, bytes expected)
+    auto ticket = awaitTicket(client, phase, expected)
+    assert ticket.complete(true) == xmqtt.XMQTT_ADMISSION_ACCEPTED
+    ticket.close()
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto broker = xmqtt.Server.allocate()
+    auto releases = AtomicInt32()
+    broker.startAuthRequired(engine, xmqtt.Server.defaults(), xmqtt.Server.authDefaults(), step,
+        func(xmqtt.ServerAuthExchange finished)
+            int round = finished.value() as int
+            assert round == 2 or round == 3
+            releases.fetchAdd(1)
+        end)
+    auto port = broker.listenTcp(NetAddress.loopback(4, 0), xmqtt.Server.listenDefaults())
+    auto client = xmqtt.Client.allocate()
+    auto packet = xmqtt.Packet.open(c_size(0), c_size(0))
+    packet.start(xmqtt.XMQTT_PACKET_CONNECT)
+    xmqtt.ConnectOptions connect
+    connect.CleanStart = true
+    packet.setConnect(connect, b"auth-client")
+    auto properties = proof(b"hello")
+    client.connectAuth(engine, NetAddress.loopback(4, int(port)), uint64(0), xmqtt.Client.defaults(),
+        xmqtt.Client.authDefaults(), packet, properties)
+    properties.close()
+
+    answer(client, packet, b"first-challenge", b"first-answer")
+    answer(client, packet, b"second-challenge", b"second-answer")
+    verifyFinal(client, xmqtt.XMQTT_AUTH_VERIFY_CONNECT, b"server-proof")
+    auto ready = client.ready()
+    assert ready.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK
+    auto found, status = ready.poll()
+    assert found == 1 and status.Status == xmqtt.XMQTT_STATUS_OK
+    ready.close()
+    println("broker accepted two challenge responses")
+
+    packet.setHeader(c_uchar(0), c_ushort(0), c_uchar(0x19))
+    properties = proof(b"refresh")
+    auto result = xmqtt.ClientAuthResult.allocate()
+    assert client.reauthenticateAsync(packet, properties, result, int64(5000)) == xmqtt.XMQTT_ADMISSION_ACCEPTED
+    properties.close()
+    answer(client, packet, b"refresh-challenge", b"refresh-answer")
+    verifyFinal(client, xmqtt.XMQTT_AUTH_VERIFY_REAUTH, b"refreshed-proof")
+    assert result.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK
+    auto completed, reauth = result.poll()
+    assert completed == 1 and reauth.Status == xmqtt.XMQTT_STATUS_OK
+    result.close()
+    println("broker accepted online reauthentication")
+
+    broker.stop()
+    assert broker.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK
+    assert releases.load() == 2
+    broker.close()
+    client.close()
+    packet.close()
+    engine.close()
+    assert engine.wait(5000)
+    return 0
+end

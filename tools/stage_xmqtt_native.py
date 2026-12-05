@@ -81,7 +81,7 @@ def build_variants(package, sdk, work):
         "#define XMQTT_MODULE_XMQTT_CLIENT_WS_URI_TLS\n#define XMQTT_MODULE_XMQTT_CLIENT_STORE_WS\n"
         "#define XMQTT_MODULE_XMQTT_CLIENT_WS_TLS_RESUME\n#define XMQTT_MODULE_XMQTT_RECONNECT\n"
         "#define XMQTT_MODULE_XMQTT_RECONNECT_SUBSCRIPTIONS\n#define XMQTT_MODULE_XMQTT_RECONNECT_STORE\n"
-        "#define XMQTT_MODULE_XMQTT_SERVER\n#define XMQTT_MODULE_XMQTT_SERVER_TLS\n"))
+        "#define XMQTT_MODULE_XMQTT_SERVER\n#define XMQTT_MODULE_XMQTT_SERVER_TLS\n#define XMQTT_MODULE_XMQTT_SERVER_AUTH\n"))
     examples = json.loads((package / "vendor/checkpoint-examples.json").read_bytes())
     pinned = json.loads((package / "upstream.json").read_bytes())
     if examples["revision"] != pinned["revision"] or set(examples["files"]) != {"journal_slot.h", "store_compact_online.h"}:
@@ -171,9 +171,9 @@ def build_variants(package, sdk, work):
     new_exports.update(("xmqttSubscriptionsConfigInit", "xmqttReconnectSubscribeIntent", "xmqttReconnectUnsubscribeIntent",
                         "xmqttReconnectSubscriptionsInfo", "xmqttReconnectSubscriptionInfo"))
     new_exports.update(f"xmqttServer{suffix}" for suffix in ("ConfigInit", "Create", "Attach", "Info", "Close", "WaitFor", "Destroy"))
-    new_exports.add("xmqttServerAttachTls")
-    if len(exports) != 203 or "xmqttJournalWorkerAppendAsync" not in exports or not new_exports.issubset(exports):
-        raise ValueError("the staged MQTT native API differs from the audited 203 symbols")
+    new_exports.update(("xmqttServerAttachTls", "xmqttServerAuthConfigInit", "xmqttServerCreateAuth", "xmqttServerCreateAuthRequired"))
+    if len(exports) != 206 or "xmqttJournalWorkerAppendAsync" not in exports or not new_exports.issubset(exports):
+        raise ValueError("the staged MQTT native API differs from the audited 206 symbols")
     binary = package / "native" / ("xmqtt_native.dll" if windows else "libxmqtt_native.so")
     shared_exports = sorted([*exports, "xl6XmqttNativeBindV1"])
     stack_probe = []

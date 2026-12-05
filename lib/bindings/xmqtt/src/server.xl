@@ -1,6 +1,14 @@
 export const c_uint XMQTT_SERVER_ALLOW = 0
 export const c_uint XMQTT_SERVER_DENY = 1
 export const c_uint XMQTT_SERVER_BUSY = 2
+export const c_uint XMQTT_SERVER_AUTH_CONNECT = 0
+export const c_uint XMQTT_SERVER_AUTH_REAUTHENTICATE = 1
+export const c_uint XMQTT_SERVER_AUTH_CONTINUE = 2
+export const c_uint XMQTT_SERVER_AUTH_DENY = 0
+export const c_uint XMQTT_SERVER_AUTH_ACCEPT = 1
+export const c_uint XMQTT_SERVER_AUTH_CHALLENGE = 2
+export const c_uint XMQTT_SERVER_AUTH_UNSUPPORTED = 3
+
 export const c_uint XMQTT_SERVER_MAX_PROPERTIES = 64
 export const c_uint XMQTT_SERVER_MAX_FILTERS = 128
 export const c_uint XMQTT_SERVER_MAX_WILDCARD_LEVELS = 128
@@ -29,6 +37,13 @@ export extern "XL6XmqttServerConfig" struct ServerConfig @header("xlang_xmqtt_se
     CodecConfig Codec
     bool Allow311
     c_size MaxWillBytes
+end
+
+export extern "XL6XmqttServerAuthConfig" struct ServerAuthConfig @header("xlang_xmqtt_server.h")
+    c_size Size
+    c_size MaxRounds
+    c_size MaxExchangeBytes
+    int64 ReauthTimeout
 end
 
 export extern "XL6XmqttServerListenConfig" struct ServerListenConfig @header("xlang_xmqtt_server.h")
@@ -93,6 +108,26 @@ export extern "XL6XmqttServerTopic*" class ServerTopicRequest @header("xlang_xmq
     extern "xl6XmqttServerTopicStop" @no_raise @c_const(0) @c_result("bool_status") func stop()
 end
 
+export extern "XL6XmqttServerAuthRequest*" class ServerAuthRequest @header("xlang_xmqtt_server.h") @lifetime("callback")
+    native point handle
+    extern "xl6XmqttServerAuthPhase" @no_raise @c_const(0) func phase() as c_uint
+    extern "xl6XmqttServerAuthClientId" @no_raise @c_const(0) @c_result("bytes_view") func copyClientId() as bytes
+    extern "xl6XmqttServerAuthMethod" @no_raise @c_const(0) @c_result("bytes_view") func copyMethod() as bytes
+    extern "xl6XmqttServerAuthData" @no_raise @c_const(0) @c_result("bytes_view") func copyData() as bytes?
+    extern "xl6XmqttServerAuthConnect" @no_raise @c_result("scope_view",0) func connect() as ServerConnectRequest?
+    extern "xl6XmqttServerAuthGetExchange" @no_raise @c_const(0) @c_output(1,0) @c_output_view(1,"owned_value") func exchange() as var
+    extern "xl6XmqttServerAuthSetExchange" @no_raise @c_result("bool_status") func setExchange(var value)
+    extern "xl6XmqttServerAuthSetReply" @no_raise @c_result("bool_status") func setReply(bytes value)
+    extern "xl6XmqttServerAuthOmitReply" @no_raise @c_result("bool_status") func omitReply()
+end
+
+export extern "XL6XmqttServerAuthExchange*" class ServerAuthExchange @header("xlang_xmqtt_server.h") @lifetime("callback")
+    native point handle
+    extern "xl6XmqttServerAuthExchangeValue" @no_raise @c_const(0) @c_output(1,0) @c_output_view(1,"owned_value") func value() as var
+end
+
+export typedef ServerAuthStep = func(ServerAuthRequest) as c_uint
+export typedef ServerAuthRelease = func(ServerAuthExchange)
 export typedef ServerAuthorize = func(c_uint,ServerConnectRequest) as c_uint
 export typedef ServerAuthorizeTopic = func(c_uint,ServerTopicRequest) as c_uint
 
@@ -101,9 +136,12 @@ extern "xl6XmqttServerRollback" @header("xlang_xmqtt_server.h") @no_raise @nonbl
 export extern "XL6XmqttServer*" class Server @header("xlang_xmqtt_server.h") @lifetime("owned") @policy("xl6XmqttServerPolicy") @scope("XL6XmqttCallScope")
     native point handle
     static extern "xl6XmqttServerDefaults" @no_raise @c_output(0,1) func defaults() as ServerConfig
+    static extern "xl6XmqttServerAuthDefaults" @no_raise @c_output(0,1) func authDefaults() as ServerAuthConfig
     static extern "xl6XmqttServerListenDefaults" @no_raise @c_output(0,1) func listenDefaults() as ServerListenConfig
     static extern "xl6XmqttServerAllocate" @no_raise @c_result("owned_view") @factory(0,0,_dropServer) func allocate() as Server
     extern "xl6XmqttServerStart" @no_raise @c_ref(1) @c_owned_callback(2,-1,"XL6XmqttClientCallbackOwner",1) @c_owned_callback(3,-1,"XL6XmqttClientCallbackOwner",1) @c_result("bool_status") func start(NetEngine engine, ServerConfig config, ServerAuthorize? authorize=null, ServerAuthorizeTopic? authorizeTopic=null)
+    extern "xl6XmqttServerStartAuth" @no_raise @c_ref(1) @c_ref(2) @c_owned_callback(3,-1,"XL6XmqttClientCallbackOwner",0) @c_owned_callback(4,-1,"XL6XmqttClientCallbackOwner",0) @c_owned_callback(5,-1,"XL6XmqttClientCallbackOwner",1) @c_owned_callback(6,-1,"XL6XmqttClientCallbackOwner",1) @c_result("bool_status") func startAuth(NetEngine engine, ServerConfig config, ServerAuthConfig auth, ServerAuthStep step, ServerAuthRelease? release=null, ServerAuthorize? authorize=null, ServerAuthorizeTopic? authorizeTopic=null)
+    extern "xl6XmqttServerStartAuthRequired" @no_raise @c_ref(1) @c_ref(2) @c_owned_callback(3,-1,"XL6XmqttClientCallbackOwner",0) @c_owned_callback(4,-1,"XL6XmqttClientCallbackOwner",0) @c_owned_callback(5,-1,"XL6XmqttClientCallbackOwner",1) @c_owned_callback(6,-1,"XL6XmqttClientCallbackOwner",1) @c_result("bool_status") func startAuthRequired(NetEngine engine, ServerConfig config, ServerAuthConfig auth, ServerAuthStep step, ServerAuthRelease? release=null, ServerAuthorize? authorize=null, ServerAuthorizeTopic? authorizeTopic=null)
     extern "xl6XmqttServerListenTcp" @no_raise @c_ref(1) @c_output(3,1) func listenTcp(NetAddress address, ServerListenConfig config) as c_ushort
     extern "xl6XmqttServerListenTls" @no_raise @c_ref(1) @c_output(4,1) func listenTls(NetAddress address, ServerListenConfig config, TlsServerContext tls) as c_ushort
     extern "xl6XmqttServerListenTlsWithOptions" @no_raise @c_ref(1) @c_output(5,1) func listenTls(NetAddress address, ServerListenConfig config, TlsServerContext tls, TlsStreamOptions stream) as c_ushort

@@ -19,6 +19,14 @@ typedef struct ServerTlsListener {
     bool hasOptions;
 } ServerTlsListener;
 
+typedef struct ServerAuthHandlers {
+    XL6XmqttServerAuthStep step;
+    XL6XmqttServerAuthRelease release;
+    void* stepData;
+    void* releaseData;
+    XL6XmqttClientCallbackOwner stepOwner, releaseOwner;
+} ServerAuthHandlers;
+
 struct XL6XmqttServer {
     bool active;
     xmqttserver* native;
@@ -31,6 +39,7 @@ struct XL6XmqttServer {
     void* connectData;
     void* topicData;
     XL6XmqttClientCallbackOwner connectOwner, topicOwner;
+    ServerAuthHandlers auth;
 };
 
 struct XL6XmqttServerConnect {
@@ -42,6 +51,18 @@ struct XL6XmqttServerTopic {
     XL6XmqttServer* server;
     xstrview clientId, topic;
     bool publishing;
+};
+
+struct XL6XmqttServerAuthExchange {
+    xvalue* state;
+    xvalue* reply;
+};
+
+struct XL6XmqttServerAuthRequest {
+    const xmqttserverauthrequest* native;
+    XL6XmqttServerConnect connect;
+    void** exchange;
+    xbytesview* reply;
 };
 
 static bool serverError(xerrkind kind, cstr detail)
@@ -59,6 +80,14 @@ int xl6XmqttServerDefaults(XL6XmqttServerConfig* output)
         c.MaxWildcardNodes, c.MaxRetainedTopics, c.MaxRetainedBytes, c.MaxOutgoingPublishes,
         c.MaxOutgoingPublishesPerConnection, c.MaxOutgoingPublishBytes, c.MaxIncomingPublishes,
         c.ReceiveMaximum, c.ConnectTimeout, c.Codec, c.Allow311, c.MaxWillBytes};
+    return 1;
+}
+
+int xl6XmqttServerAuthDefaults(XL6XmqttServerAuthConfig* output)
+{
+    xmqttserverauthconfig c;
+    if (!xmqttServerAuthConfigInit(&c)) return 0;
+    *output = (XL6XmqttServerAuthConfig){c.Size, c.MaxRounds, c.MaxExchangeBytes, c.ReauthTimeout};
     return 1;
 }
 
@@ -86,8 +115,36 @@ static xmqttserverpermission authorizeTopic(xmqttversion version, xstrview clien
     return server->authorizeTopic(version, &view, server->topicData);
 }
 
+static xmqttserverauthdecision authStep(const xmqttserverauthrequest* input, void** exchange, xbytesview* reply, void* raw)
+{
+    XL6XmqttServer* server = raw;
+    XL6XmqttServerAuthExchange* previous = *exchange;
+    if (previous && previous->reply) {
+        xrtValueRelease(previous->reply);
+        previous->reply = NULL;
+    }
+    XL6XmqttServerAuthRequest request = {input, {server, input->Connect}, exchange, reply};
+    return server->auth.step(&request, server->auth.stepData);
+}
+
+static void authRelease(void* raw, void* data)
+{
+    XL6XmqttServerAuthExchange* exchange = raw;
+    const XL6XmqttServer* server = data;
+    xerror* previous = xrtTakeError();
+    if (exchange->state && server->auth.release)
+        server->auth.release(exchange, server->auth.releaseData);
+    xrtValueRelease(exchange->reply);
+    xrtValueRelease(exchange->state);
+    xrtFree(exchange);
+    if (previous) xrtSetErrorTake(previous);
+}
+
 static void dropAuthorizers(XL6XmqttServer* server)
 {
+    xl6XmqttDropCallback(&server->auth.releaseOwner);
+    xl6XmqttDropCallback(&server->auth.stepOwner);
+    server->auth = (ServerAuthHandlers){0};
     xl6XmqttDropCallback(&server->topicOwner);
     xl6XmqttDropCallback(&server->connectOwner);
     server->authorize = NULL;
@@ -108,9 +165,10 @@ int xl6XmqttServerAllocate(XL6XmqttServer** output)
 
 void xl6XmqttServerRollback(XL6XmqttServer* server) { xrtFree(server); }
 
-bool xl6XmqttServerStart(XL6XmqttServer* server, xvalue* engine, const XL6XmqttServerConfig* c,
+static bool startServer(XL6XmqttServer* server, xvalue* engine, const XL6XmqttServerConfig* c,
     XL6XmqttServerAuthorize connect, void* connectData, const XL6XmqttClientCallbackOwner* connectOwner,
-    XL6XmqttServerAuthorizeTopic topic, void* topicData, const XL6XmqttClientCallbackOwner* topicOwner)
+    XL6XmqttServerAuthorizeTopic topic, void* topicData, const XL6XmqttClientCallbackOwner* topicOwner,
+    const XL6XmqttServerAuthConfig* auth, const ServerAuthHandlers* handlers, bool required)
 {
     if (server->native) return serverError(XERR_STATE, "MQTT Server is already started");
     XL6_NativeHandleAccessV1 access = {0};
@@ -119,7 +177,9 @@ bool xl6XmqttServerStart(XL6XmqttServer* server, xvalue* engine, const XL6XmqttS
     bool created = false;
     if (xl6ExecutionResourceEnterV1(access.raw, true, &scope) && scope.engine) {
         if ((!connect || xl6XmqttHoldCallback(&server->connectOwner, connectOwner)) &&
-            (!topic || xl6XmqttHoldCallback(&server->topicOwner, topicOwner))) {
+            (!topic || xl6XmqttHoldCallback(&server->topicOwner, topicOwner)) &&
+            (!handlers || (xl6XmqttHoldCallback(&server->auth.stepOwner, &handlers->stepOwner) &&
+                (!handlers->release || xl6XmqttHoldCallback(&server->auth.releaseOwner, &handlers->releaseOwner))))) {
             const xmqttserverconfig native = {
                 .Size = c->Size, .MaxConnections = c->MaxConnections, .MaxClientIdBytes = c->MaxClientIdBytes,
                 .MaxPersistentSessions = c->MaxPersistentSessions, .MaxSubscriptions = c->MaxSubscriptions,
@@ -132,8 +192,21 @@ bool xl6XmqttServerStart(XL6XmqttServer* server, xvalue* engine, const XL6XmqttS
                 .Allow311 = c->Allow311, .Authorize = connect ? authorizeConnect : NULL,
                 .AuthorizeTopic = topic ? authorizeTopic : NULL, .User = server, .MaxWillBytes = c->MaxWillBytes
             };
-            created = xmqttServerCreate(scope.engine, &native, &server->native);
+            if (auth) {
+                const xmqttserverauthconfig nativeAuth = {auth->Size, auth->MaxRounds, auth->MaxExchangeBytes,
+                    auth->ReauthTimeout, authStep, authRelease, server};
+                created = required ? xmqttServerCreateAuthRequired(scope.engine, &native, &nativeAuth, &server->native) :
+                    xmqttServerCreateAuth(scope.engine, &native, &nativeAuth, &server->native);
+            } else {
+                created = xmqttServerCreate(scope.engine, &native, &server->native);
+            }
             if (created) {
+                if (handlers) {
+                    server->auth.step = handlers->step;
+                    server->auth.stepData = handlers->stepData;
+                    server->auth.release = handlers->release;
+                    server->auth.releaseData = handlers->releaseData;
+                }
                 server->engine = scope.engine;
                 server->maxPacket = c->Codec.MaxPacketBytes;
                 server->authorize = connect;
@@ -147,6 +220,52 @@ bool xl6XmqttServerStart(XL6XmqttServer* server, xvalue* engine, const XL6XmqttS
     if (!created) dropAuthorizers(server);
     bool ended = xl6NativeHandleAccessEndV1(&access);
     return created && ended;
+}
+
+bool xl6XmqttServerStart(XL6XmqttServer* server, xvalue* engine, const XL6XmqttServerConfig* config,
+    XL6XmqttServerAuthorize connect, void* connectData, const XL6XmqttClientCallbackOwner* connectOwner,
+    XL6XmqttServerAuthorizeTopic topic, void* topicData, const XL6XmqttClientCallbackOwner* topicOwner)
+{
+    return startServer(server, engine, config, connect, connectData, connectOwner, topic, topicData, topicOwner,
+        NULL, NULL, false);
+}
+
+static bool startAuth(XL6XmqttServer* server, xvalue* engine, const XL6XmqttServerConfig* config,
+    const XL6XmqttServerAuthConfig* auth, XL6XmqttServerAuthStep step, void* stepData,
+    const XL6XmqttClientCallbackOwner* stepOwner, XL6XmqttServerAuthRelease release, void* releaseData,
+    const XL6XmqttClientCallbackOwner* releaseOwner, XL6XmqttServerAuthorize connect, void* connectData,
+    const XL6XmqttClientCallbackOwner* connectOwner, XL6XmqttServerAuthorizeTopic topic, void* topicData,
+    const XL6XmqttClientCallbackOwner* topicOwner, bool required)
+{
+    if (!auth || !step || !stepOwner || (release && !releaseOwner))
+        return serverError(XERR_ARGUMENT, "MQTT broker authentication needs a step callback");
+    ServerAuthHandlers handlers = {.step = step, .release = release, .stepData = stepData,
+        .releaseData = releaseData, .stepOwner = *stepOwner};
+    if (release) handlers.releaseOwner = *releaseOwner;
+    return startServer(server, engine, config, connect, connectData, connectOwner, topic, topicData, topicOwner,
+        auth, &handlers, required);
+}
+
+bool xl6XmqttServerStartAuth(XL6XmqttServer* server, xvalue* engine, const XL6XmqttServerConfig* config,
+    const XL6XmqttServerAuthConfig* auth, XL6XmqttServerAuthStep step, void* stepData,
+    const XL6XmqttClientCallbackOwner* stepOwner, XL6XmqttServerAuthRelease release, void* releaseData,
+    const XL6XmqttClientCallbackOwner* releaseOwner, XL6XmqttServerAuthorize connect, void* connectData,
+    const XL6XmqttClientCallbackOwner* connectOwner, XL6XmqttServerAuthorizeTopic topic, void* topicData,
+    const XL6XmqttClientCallbackOwner* topicOwner)
+{
+    return startAuth(server, engine, config, auth, step, stepData, stepOwner, release, releaseData, releaseOwner,
+        connect, connectData, connectOwner, topic, topicData, topicOwner, false);
+}
+
+bool xl6XmqttServerStartAuthRequired(XL6XmqttServer* server, xvalue* engine, const XL6XmqttServerConfig* config,
+    const XL6XmqttServerAuthConfig* auth, XL6XmqttServerAuthStep step, void* stepData,
+    const XL6XmqttClientCallbackOwner* stepOwner, XL6XmqttServerAuthRelease release, void* releaseData,
+    const XL6XmqttClientCallbackOwner* releaseOwner, XL6XmqttServerAuthorize connect, void* connectData,
+    const XL6XmqttClientCallbackOwner* connectOwner, XL6XmqttServerAuthorizeTopic topic, void* topicData,
+    const XL6XmqttClientCallbackOwner* topicOwner)
+{
+    return startAuth(server, engine, config, auth, step, stepData, stepOwner, release, releaseData, releaseOwner,
+        connect, connectData, connectOwner, topic, topicData, topicOwner, true);
 }
 
 static bool acceptTcp(xnetlistener* native, xnetstream* stream, void* data)
@@ -405,7 +524,8 @@ static bool traceServer(const void* raw, XL6_ModuleOwnershipVisit visit, void* c
     (void)context;
     const XL6XmqttServer* server = raw;
     return !server->native && !xrtAtomicPtrLoad(&server->listeners, XMEMORY_ACQUIRE) &&
-        !server->connectOwner.reference.Data && !server->topicOwner.reference.Data;
+        !server->connectOwner.reference.Data && !server->topicOwner.reference.Data &&
+        !server->auth.stepOwner.reference.Data && !server->auth.releaseOwner.reference.Data;
 }
 
 const XL6_ForeignViewDescriptorV1 xl6XmqttServerPolicy = {
@@ -471,3 +591,68 @@ xbytesview xl6XmqttServerTopicName(const XL6XmqttServerTopic* view) { return byt
 bool xl6XmqttServerTopicPublishing(const XL6XmqttServerTopic* view) { return view->publishing; }
 int xl6XmqttServerTopicInfo(const XL6XmqttServerTopic* view, xmqttserverinfo* info) { return xl6XmqttServerInfo(view->server, info); }
 bool xl6XmqttServerTopicStop(const XL6XmqttServerTopic* view) { return xl6XmqttServerStop(view->server); }
+
+xmqttserverauthphase xl6XmqttServerAuthPhase(const XL6XmqttServerAuthRequest* request)
+{ return request->native->Phase; }
+
+xbytesview xl6XmqttServerAuthClientId(const XL6XmqttServerAuthRequest* request)
+{ return bytesFromText(request->native->ClientId); }
+
+xbytesview xl6XmqttServerAuthMethod(const XL6XmqttServerAuthRequest* request)
+{ return bytesFromText(request->native->Method); }
+
+xbytesview xl6XmqttServerAuthData(const XL6XmqttServerAuthRequest* request)
+{ return request->native->Data; }
+
+XL6XmqttServerConnect* xl6XmqttServerAuthConnect(XL6XmqttServerAuthRequest* request)
+{ return request->connect.packet ? &request->connect : NULL; }
+
+static XL6XmqttServerAuthExchange* ensureAuthExchange(void** slot)
+{
+    if (!*slot) *slot = xrtCalloc(1, sizeof(XL6XmqttServerAuthExchange));
+    return *slot;
+}
+
+int xl6XmqttServerAuthExchangeValue(const XL6XmqttServerAuthExchange* exchange, xvalue** output)
+{
+    *output = exchange && exchange->state ? xrtValueRetain(exchange->state) : xrtValueNull();
+    return *output ? 0 : -1;
+}
+
+int xl6XmqttServerAuthGetExchange(const XL6XmqttServerAuthRequest* request, xvalue** output)
+{ return xl6XmqttServerAuthExchangeValue(*request->exchange, output); }
+
+bool xl6XmqttServerAuthSetExchange(XL6XmqttServerAuthRequest* request, xvalue* state)
+{
+    const bool present = state && xrtValueType(state) != XVALUE_NULL;
+    XL6XmqttServerAuthExchange* exchange = present ? ensureAuthExchange(request->exchange) : *request->exchange;
+    if (!exchange) return !present;
+    xvalue* retained = present ? xrtValueRetain(state) : NULL;
+    if (present && !retained) return false;
+    xvalue* old = exchange->state;
+    exchange->state = retained;
+    xrtValueRelease(old);
+    return true;
+}
+
+bool xl6XmqttServerAuthSetReply(XL6XmqttServerAuthRequest* request, xvalue* value)
+{
+    static const uint8 empty;
+    xbytesview view = {0};
+    const bool present = value && xrtValueType(value) != XVALUE_NULL;
+    if (present && !xrtValueGetBytes(value, &view))
+        return serverError(XERR_TYPE, "expected MQTT authentication reply bytes");
+    if (present && !view.Data) view.Data = &empty;
+    XL6XmqttServerAuthExchange* exchange = present ? ensureAuthExchange(request->exchange) : *request->exchange;
+    if (!exchange) return !present;
+    xvalue* retained = present ? xrtValueRetain(value) : NULL;
+    if (present && !retained) return false;
+    xvalue* old = exchange->reply;
+    exchange->reply = retained;
+    *request->reply = view;
+    xrtValueRelease(old);
+    return true;
+}
+
+bool xl6XmqttServerAuthOmitReply(XL6XmqttServerAuthRequest* request)
+{ return xl6XmqttServerAuthSetReply(request, NULL); }

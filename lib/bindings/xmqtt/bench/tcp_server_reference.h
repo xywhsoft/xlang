@@ -5,6 +5,8 @@
 bool xmqttBenchServerPrepare(void);
 uint16 xmqttBenchServerStart(void);
 uint16 xmqttBenchServerStartTls(xtlsidentity*);
+uint16 xmqttBenchServerStartAuth(void);
+int xmqttBenchServerAuthReleased(void);
 bool xmqttBenchServerInfo(int count, uint64 forwarded);
 bool xmqttBenchServerRetire(void);
 bool xmqttBenchServerStop(void);

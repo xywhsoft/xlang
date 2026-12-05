@@ -16,7 +16,8 @@ ENGINE_NAMES = {"xl.dll", "xlc.dll", "libxl.so", "libxlc.so"}
 
 
 def check(xl, out, timeout, static_only, durable=False, dial=False, auth=False, tls=False, websocket=False, reconnect=False,
-          subscriptions=False, durable_reconnect=False, server=False, server_tls=False):
+          subscriptions=False, durable_reconnect=False, server=False, server_tls=False, server_auth=False):
+    server_tls = server_tls or server_auth
     server = server or server_tls
     durable_reconnect = durable_reconnect or server
     subscriptions = subscriptions or durable_reconnect
@@ -156,6 +157,15 @@ def check(xl, out, timeout, static_only, durable=False, dial=False, auth=False, 
                                     "xmqtt native TLS broker verification, selector and retirement passed"),
             "server-tls-example": (example, [], "forwarded sensors/room 21 over verified TLS"),
         })
+    if server_auth:
+        example = package / "examples/run_a_broker_auth_exchange.xl"
+        if example.read_bytes() != (PACKAGE / "hosted/examples" / example.name).read_bytes():
+            raise ValueError("the staged broker auth example differs from its source")
+        cases.update({
+            "server-auth-contract": (test / "server_auth_contract.xl", [test / "server_fault_peer.c", test / "tcp_client_thread_peer.c"],
+                                     "xmqtt broker auth phases, limits, policy and exchange retirement passed"),
+            "server-auth-example": (example, [], "broker accepted two challenge responses\nbroker accepted online reauthentication"),
+        })
     includes = ["--inc-path", test, "--inc-path", package / "include"]
     engine = ("xl.dll", "xlc.dll") if windows else ("libxl.so", "libxlc.so")
     report = {"compiler": execute([xl, "--version"], out, env),
@@ -203,7 +213,7 @@ def check(xl, out, timeout, static_only, durable=False, dial=False, auth=False, 
             case["aot"][mode] = evidence
         print(f"MQTT TCP {name} passed", flush=True)
 
-    exported_case = ("server-tls-contract" if server_tls else "server-contract" if server else "durable-reconnect-contract" if durable_reconnect else
+    exported_case = ("server-auth-contract" if server_auth else "server-tls-contract" if server_tls else "server-contract" if server else "durable-reconnect-contract" if durable_reconnect else
                      "reconnect-subscriptions" if subscriptions else "reconnect-contract" if reconnect else
                      "ws-contract" if websocket else "tls-contract" if tls else
                      "auth-contract" if auth else "dial-contract" if dial else
@@ -300,6 +310,7 @@ if __name__ == "__main__":
     parser.add_argument("--durable-reconnect", action="store_true", help="qualify stored reconnect, cold recovery and composition")
     parser.add_argument("--server", action="store_true", help="qualify native TCP broker, policy callbacks and listener retirement")
     parser.add_argument("--server-tls", action="store_true", help="qualify native TLS broker, certificate policy and handshake retirement")
+    parser.add_argument("--server-auth", action="store_true", help="qualify native broker authentication and exchange retirement")
     args = parser.parse_args()
     check(args.xl.resolve(), args.out.resolve(), args.timeout, args.static_only, args.durable, args.dial, args.auth,
-          args.tls, args.websocket, args.reconnect, args.subscriptions, args.durable_reconnect, args.server, args.server_tls)
+          args.tls, args.websocket, args.reconnect, args.subscriptions, args.durable_reconnect, args.server, args.server_tls, args.server_auth)

@@ -1,0 +1,334 @@
+import xmqtt
+from "../../../../examples/learn/stdlib/21-tls/tls_lesson_identity.xl" import lessonClientContext, lessonServerContext
+
+extern "xmqttTestFailAuthReply" @header("server_fault_peer.h") @no_raise func failReply(xmqtt.ServerAuthRequest request, bytes reply) as bool
+extern "xmqttTestObserveWorker" @header("tcp_client_thread_peer.h") @no_raise func observeWorker(c_int slot) as bool
+extern "xmqttTestWaitForWorkers" @header("tcp_client_thread_peer.h") @no_raise func waitForWorkers(c_int count) as bool
+
+class ExchangeState
+    bytes owner
+    int phase
+end
+
+class Evidence
+    AtomicInt32 released = AtomicInt32()
+    AtomicInt32 calls = AtomicInt32()
+    xmqtt.ServerConnectRequest? connect
+    xmqtt.ServerAuthExchange? release
+    ExchangeState? retainedState
+end
+
+func readBytes(TcpStream peer, int count) as bytes
+    bytes data = b""
+    while data.length < count
+        auto chunk = peer.recv(count - data.length, 10000)
+        assert chunk.length > 0, "expected a complete broker control packet"
+        data = data + chunk
+    end
+    return data
+end
+
+func readPacket(TcpStream peer) as xmqtt.Packet
+    auto header = readBytes(peer, 2)
+    assert header[1] < 128
+    auto packet = xmqtt.Packet.open(c_size(8), c_size(0))
+    assert packet.read5(header + readBytes(peer, int(header[1])), xmqtt.XMQTT_SERVER_TO_CLIENT).Status == xmqtt.XMQTT_CODEC_DONE
+    return packet
+end
+
+func proof(bytes? method, bytes? data) as xmqtt.Properties
+    auto fields = xmqtt.Properties.open(c_size(2))
+    if method != null then fields.addText(xmqtt.XMQTT_PROPERTY_AUTH_METHOD, method) end
+    if data != null then fields.addBinary(xmqtt.XMQTT_PROPERTY_AUTH_DATA, data) end
+    return fields
+end
+
+func opening(bytes id) as xmqtt.Packet
+    auto packet = xmqtt.Packet.open(c_size(0), c_size(0))
+    packet.start(xmqtt.XMQTT_PACKET_CONNECT)
+    xmqtt.ConnectOptions options
+    options.CleanStart = true
+    packet.setConnect(options, id)
+    return packet
+end
+
+func sendPacket(TcpStream peer, xmqtt.Packet packet, xmqtt.Properties fields)
+    auto count = packet.measure5(xmqtt.XMQTT_CLIENT_TO_SERVER, fields)
+    auto wire = Buffer(int(count))
+    assert count > 0 and wire.resize(int(count))
+    assert packet.write5Into(wire, xmqtt.XMQTT_CLIENT_TO_SERVER, fields) == count
+    assert peer.send(wire) == NetStatus.ok
+    fields.close()
+    packet.close()
+end
+
+func connect(NetEngine engine, NetAddress address, bytes id, bytes? method, bytes? data=null) as TcpStream
+    auto peer = TcpStream(engine, address)
+    assert peer.wait(TcpWait.open, 10000) == NetStatus.ok
+    sendPacket(peer, opening(id), proof(method, data))
+    return peer
+end
+
+func auth(TcpStream peer, c_uchar reason, bytes? data=null)
+    auto packet = xmqtt.Packet.open(c_size(0), c_size(0))
+    packet.start(xmqtt.XMQTT_PACKET_AUTH)
+    packet.setHeader(c_uchar(0), c_ushort(0), reason)
+    sendPacket(peer, packet, proof(b"loopback-proof", data))
+end
+
+func expectPacket(TcpStream peer, c_uint kind, c_uchar reason, bytes? data=null)
+    auto packet = readPacket(peer)
+    auto info = packet.info()
+    assert info.Type == kind and info.Reason == reason, "native MQTT reason and control packet"
+    bool found = false
+    for i in range(int(info.PropertyCount))
+        if packet.propertyAt(c_size(i)).Id == xmqtt.XMQTT_PROPERTY_AUTH_DATA then
+            assert data != null
+            auto actual = packet.copyPropertyFirst(c_size(i))
+            assert actual != null
+            assert actual == data, "present proof bytes including explicit empty proof"
+            found = true
+        end
+    end
+    assert found == (data != null), "omitted and explicitly empty proofs are distinct"
+    packet.close()
+end
+
+func expectRelease(Evidence observed, int count)
+    uint64 until = time.monotonic() + uint64(10000)
+    while observed.released.load() < count and time.monotonic() < until
+        time.sleep(1)
+    end
+    assert observed.released.load() == count
+end
+
+func legacy(NetEngine engine, NetAddress address, bool allowed)
+    auto peer = TcpStream(engine, address)
+    assert peer.wait(TcpWait.open, 10000) == NetStatus.ok
+    assert peer.send(Buffer(b"\x10\x0d\x00\x04MQTT\x04\x02\x00\x00\x00\x01v")) == NetStatus.ok
+    bytes response = readBytes(peer, 4)
+    assert response == (allowed ? b"\x20\x02\x00\x00" : b"\x20\x02\x00\x05")
+    peer.close()
+end
+
+func optionalMode(NetEngine engine)
+    auto broker = xmqtt.Server.allocate()
+    auto config = xmqtt.Server.defaults()
+    config.Allow311 = true
+    auto unexpected = AtomicInt32()
+    broker.startAuth(engine, config, xmqtt.Server.authDefaults(), func(xmqtt.ServerAuthRequest request) as c_uint
+        unexpected.fetchAdd(1)
+        return xmqtt.XMQTT_SERVER_AUTH_UNSUPPORTED
+    end)
+    auto port = broker.listenTcp(NetAddress.loopback(4, 0), xmqtt.Server.listenDefaults())
+    auto address = NetAddress.loopback(4, int(port))
+    legacy(engine, address, true)
+    auto plain = connect(engine, address, b"plain5", null)
+    expectPacket(plain, xmqtt.XMQTT_PACKET_CONNACK, c_uchar(0))
+    assert unexpected.load() == 0
+    broker.stop()
+    assert broker.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    broker.close()
+    plain.close()
+end
+
+func serverStep(Evidence observed, xmqtt.ServerAuthRequest request) as c_uint
+    observed.calls.fetchAdd(1)
+    if request.copyMethod() != b"loopback-proof" then
+        assert request.copyData() == null and request.exchange() == null
+        return xmqtt.XMQTT_SERVER_AUTH_UNSUPPORTED
+    end
+    auto data = request.copyData()
+    auto id = request.copyClientId()
+    auto phase = request.phase()
+    if phase == xmqtt.XMQTT_SERVER_AUTH_CONNECT or phase == xmqtt.XMQTT_SERVER_AUTH_REAUTHENTICATE then
+        assert request.exchange() == null
+        if phase == xmqtt.XMQTT_SERVER_AUTH_CONNECT then
+            auto opening = request.connect()
+            assert opening != null and opening.copyClientId() == id and opening.fields().CleanStart
+            if id == b"empty" then
+                observed.connect = opening
+                assert data != null and data.length == 0
+                assert observeWorker(c_int(0))
+                assert failReply(request, b"fail allocation")
+            end
+        else
+            assert request.connect() == null and (data ?? b"") == b"refresh"
+        end
+        auto state = ExchangeState()
+        state.owner = id
+        state.phase = int(phase)
+        request.setExchange(state)
+        request.setReply(b"")
+        return xmqtt.XMQTT_SERVER_AUTH_CHALLENGE
+    end
+    assert phase == xmqtt.XMQTT_SERVER_AUTH_CONTINUE and request.connect() == null
+    auto state = request.exchange() as ExchangeState
+    assert state.owner == id
+    if id == b"quota" then return xmqtt.XMQTT_SERVER_AUTH_CHALLENGE end
+    if (data ?? b"") != b"proof" then return xmqtt.XMQTT_SERVER_AUTH_DENY end
+    if id == b"cleared" then request.setExchange(null) end
+    request.setReply(b"discarded")
+    request.omitReply()
+    return xmqtt.XMQTT_SERVER_AUTH_ACCEPT
+end
+
+func tlsMode(NetEngine engine)
+    auto broker = xmqtt.Server.allocate()
+    auto called = AtomicInt32()
+    broker.startAuthRequired(engine, xmqtt.Server.defaults(), xmqtt.Server.authDefaults(),
+        func(xmqtt.ServerAuthRequest request) as c_uint
+            assert request.phase() == xmqtt.XMQTT_SERVER_AUTH_CONNECT
+            assert request.copyMethod() == b"loopback-proof"
+            assert (request.copyData() ?? b"") == b"proof"
+            called.fetchAdd(1)
+            request.setReply(b"verified")
+            return xmqtt.XMQTT_SERVER_AUTH_ACCEPT
+        end)
+    auto port = broker.listenTls(NetAddress.loopback(4, 0), xmqtt.Server.listenDefaults(), lessonServerContext())
+    auto client = xmqtt.Client.allocate()
+    auto packet = opening(b"tls-auth")
+    auto fields = proof(b"loopback-proof", b"proof")
+    client.tlsConnectAuth(engine, NetAddress.loopback(4, int(port)), uint64(0), xmqtt.Client.defaults(),
+        xmqtt.Client.tlsDefaults(), lessonClientContext(), "localhost", "localhost", xmqtt.Client.authDefaults(), packet, fields)
+    packet.close()
+    fields.close()
+    uint64 until = time.monotonic() + uint64(10000)
+    auto ticket = client.takeAuth()
+    while ticket == null and time.monotonic() < until
+        time.sleep(1)
+        ticket = client.takeAuth()
+    end
+    assert ticket != null and ticket.phase() == xmqtt.XMQTT_AUTH_VERIFY_CONNECT
+    if ticket == null then throw RuntimeError("expected a final TLS broker authentication proof") end
+    assert ticket.complete(true) == xmqtt.XMQTT_ADMISSION_ACCEPTED
+    ticket.close()
+    auto result = client.ready()
+    assert result.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    auto available, ready = result.poll()
+    assert available == 1 and ready.Status == xmqtt.XMQTT_STATUS_OK and called.load() == 1
+    result.close()
+    broker.stop()
+    assert broker.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    broker.close()
+    client.close()
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    optionalMode(engine)
+    tlsMode(engine)
+    auto observed = Evidence()
+    auto broker = xmqtt.Server.allocate()
+    auto config = xmqtt.Server.defaults()
+    config.Allow311 = true
+    config.ConnectTimeout = int64(1000)
+    auto policy = xmqtt.Server.authDefaults()
+    assert policy.MaxRounds == c_size(32) and policy.MaxExchangeBytes == c_size(1048576)
+    assert policy.ReauthTimeout == int64(5000)
+    auto step = func(xmqtt.ServerAuthRequest request) as c_uint
+        return serverStep(observed, request)
+    end
+    policy.MaxRounds = c_size(0)
+    bool rejected = false
+    try
+        broker.startAuthRequired(engine, config, policy, step)
+    catch Error
+        rejected = true
+    end
+    assert rejected
+    policy.MaxRounds = c_size(1)
+    broker.startAuthRequired(engine, config, policy, step, func(xmqtt.ServerAuthExchange exchange)
+        auto state = exchange.value() as ExchangeState
+        assert state.owner.length > 0
+        if state.owner == b"empty" then
+            observed.release = exchange
+            observed.retainedState = state
+        end
+        observed.released.fetchAdd(1)
+    end, func(c_uint version, xmqtt.ServerConnectRequest request) as c_uint
+        if request.copyClientId() == b"policy-deny" then return xmqtt.XMQTT_SERVER_DENY end
+        return xmqtt.XMQTT_SERVER_ALLOW
+    end)
+    auto port = broker.listenTcp(NetAddress.loopback(4, 0), xmqtt.Server.listenDefaults())
+    auto address = NetAddress.loopback(4, int(port))
+    legacy(engine, address, false)
+    auto plain = connect(engine, address, b"plain5", null)
+    expectPacket(plain, xmqtt.XMQTT_PACKET_CONNACK, c_uchar(0x87))
+    auto policyDenied = connect(engine, address, b"policy-deny", b"loopback-proof")
+    expectPacket(policyDenied, xmqtt.XMQTT_PACKET_CONNACK, c_uchar(0x87))
+    assert observed.calls.load() == 0
+    auto unsupported = connect(engine, address, b"unsupported", b"unknown")
+    expectPacket(unsupported, xmqtt.XMQTT_PACKET_CONNACK, c_uchar(0x8c))
+    auto live = connect(engine, address, b"empty", b"loopback-proof", b"")
+    expectPacket(live, xmqtt.XMQTT_PACKET_AUTH, c_uchar(0x18), b"")
+    auth(live, c_uchar(0x18), b"proof")
+    expectPacket(live, xmqtt.XMQTT_PACKET_CONNACK, c_uchar(0))
+    expectRelease(observed, 1)
+
+    auth(live, c_uchar(0x19), b"refresh")
+    expectPacket(live, xmqtt.XMQTT_PACKET_AUTH, c_uchar(0x18), b"")
+    assert live.send(Buffer(b"\xc0\x00")) == NetStatus.ok
+    assert readBytes(live, 2) == b"\xd0\x00", "online activity can proceed during reauthentication"
+    auth(live, c_uchar(0x18), b"proof")
+    expectPacket(live, xmqtt.XMQTT_PACKET_AUTH, c_uchar(0))
+    expectRelease(observed, 2)
+
+    auto quota = connect(engine, address, b"quota", b"loopback-proof")
+    expectPacket(quota, xmqtt.XMQTT_PACKET_AUTH, c_uchar(0x18), b"")
+    auth(quota, c_uchar(0x18), b"proof")
+    expectPacket(quota, xmqtt.XMQTT_PACKET_CONNACK, c_uchar(0x97))
+    expectRelease(observed, 3)
+    auto denied = connect(engine, address, b"denied", b"loopback-proof")
+    expectPacket(denied, xmqtt.XMQTT_PACKET_AUTH, c_uchar(0x18), b"")
+    auth(denied, c_uchar(0x18), b"wrong")
+    expectPacket(denied, xmqtt.XMQTT_PACKET_CONNACK, c_uchar(0x87))
+    expectRelease(observed, 4)
+    auto cleared = connect(engine, address, b"cleared", b"loopback-proof")
+    expectPacket(cleared, xmqtt.XMQTT_PACKET_AUTH, c_uchar(0x18), b"")
+    auth(cleared, c_uchar(0x18), b"proof")
+    expectPacket(cleared, xmqtt.XMQTT_PACKET_CONNACK, c_uchar(0))
+    expectRelease(observed, 4)
+    auto idle = connect(engine, address, b"idle", b"loopback-proof")
+    expectPacket(idle, xmqtt.XMQTT_PACKET_AUTH, c_uchar(0x18), b"")
+    expectRelease(observed, 5)
+    assert broker.info().TimedOut >= 1
+
+    auto active = connect(engine, address, b"active", b"loopback-proof")
+    expectPacket(active, xmqtt.XMQTT_PACKET_AUTH, c_uchar(0x18), b"")
+    broker.stop()
+    assert broker.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    expectRelease(observed, 6)
+    bool expiredConnect = false
+    bool expiredRelease = false
+    try
+        auto view = observed.connect
+        if view != null then view.copyClientId() end
+    catch Error
+        expiredConnect = true
+    end
+    try
+        auto view = observed.release
+        if view != null then view.value() end
+    catch Error
+        expiredRelease = true
+    end
+    assert expiredConnect and expiredRelease
+    broker.close()
+    auto retained = observed.retainedState
+    assert retained != null and retained.owner == b"empty" and retained.phase == int(xmqtt.XMQTT_SERVER_AUTH_REAUTHENTICATE)
+    active.close()
+    idle.close()
+    cleared.close()
+    denied.close()
+    quota.close()
+    live.close()
+    unsupported.close()
+    plain.close()
+    policyDenied.close()
+    engine.close()
+    assert engine.wait(10000) and waitForWorkers(c_int(1))
+    println("xmqtt broker auth phases, limits, policy and exchange retirement passed")
+    return 0
+end

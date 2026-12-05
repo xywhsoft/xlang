@@ -6,6 +6,15 @@
 typedef struct XL6XmqttServer XL6XmqttServer;
 typedef struct XL6XmqttServerConnect XL6XmqttServerConnect;
 typedef struct XL6XmqttServerTopic XL6XmqttServerTopic;
+typedef struct XL6XmqttServerAuthRequest XL6XmqttServerAuthRequest;
+typedef struct XL6XmqttServerAuthExchange XL6XmqttServerAuthExchange;
+typedef xmqttserverauthdecision (*XL6XmqttServerAuthStep)(XL6XmqttServerAuthRequest*, void*);
+typedef void (*XL6XmqttServerAuthRelease)(XL6XmqttServerAuthExchange*, void*);
+
+typedef struct XL6XmqttServerAuthConfig {
+    size_t Size, MaxRounds, MaxExchangeBytes;
+    int64 ReauthTimeout;
+} XL6XmqttServerAuthConfig;
 typedef xmqttserverpermission (*XL6XmqttServerAuthorize)(xmqttversion, XL6XmqttServerConnect*, void*);
 typedef xmqttserverpermission (*XL6XmqttServerAuthorizeTopic)(xmqttversion, XL6XmqttServerTopic*, void*);
 
@@ -32,10 +41,21 @@ typedef struct XL6XmqttServerListenConfig {
 
 extern const XL6_ForeignViewDescriptorV1 xl6XmqttServerPolicy;
 int xl6XmqttServerDefaults(XL6XmqttServerConfig*);
+int xl6XmqttServerAuthDefaults(XL6XmqttServerAuthConfig*);
 int xl6XmqttServerListenDefaults(XL6XmqttServerListenConfig*);
 int xl6XmqttServerAllocate(XL6XmqttServer**);
 void xl6XmqttServerRollback(XL6XmqttServer*);
 bool xl6XmqttServerStart(XL6XmqttServer*, xvalue*, const XL6XmqttServerConfig*,
+    XL6XmqttServerAuthorize, void*, const XL6XmqttClientCallbackOwner*,
+    XL6XmqttServerAuthorizeTopic, void*, const XL6XmqttClientCallbackOwner*);
+bool xl6XmqttServerStartAuth(XL6XmqttServer*, xvalue*, const XL6XmqttServerConfig*, const XL6XmqttServerAuthConfig*,
+    XL6XmqttServerAuthStep, void*, const XL6XmqttClientCallbackOwner*,
+    XL6XmqttServerAuthRelease, void*, const XL6XmqttClientCallbackOwner*,
+    XL6XmqttServerAuthorize, void*, const XL6XmqttClientCallbackOwner*,
+    XL6XmqttServerAuthorizeTopic, void*, const XL6XmqttClientCallbackOwner*);
+bool xl6XmqttServerStartAuthRequired(XL6XmqttServer*, xvalue*, const XL6XmqttServerConfig*, const XL6XmqttServerAuthConfig*,
+    XL6XmqttServerAuthStep, void*, const XL6XmqttClientCallbackOwner*,
+    XL6XmqttServerAuthRelease, void*, const XL6XmqttClientCallbackOwner*,
     XL6XmqttServerAuthorize, void*, const XL6XmqttClientCallbackOwner*,
     XL6XmqttServerAuthorizeTopic, void*, const XL6XmqttClientCallbackOwner*);
 int xl6XmqttServerListenTcp(XL6XmqttServer*, xvalue*, const XL6XmqttServerListenConfig*, uint16*);
@@ -62,4 +82,14 @@ xbytesview xl6XmqttServerTopicName(const XL6XmqttServerTopic*);
 bool xl6XmqttServerTopicPublishing(const XL6XmqttServerTopic*);
 int xl6XmqttServerTopicInfo(const XL6XmqttServerTopic*, xmqttserverinfo*);
 bool xl6XmqttServerTopicStop(const XL6XmqttServerTopic*);
+xmqttserverauthphase xl6XmqttServerAuthPhase(const XL6XmqttServerAuthRequest*);
+xbytesview xl6XmqttServerAuthClientId(const XL6XmqttServerAuthRequest*);
+xbytesview xl6XmqttServerAuthMethod(const XL6XmqttServerAuthRequest*);
+xbytesview xl6XmqttServerAuthData(const XL6XmqttServerAuthRequest*);
+XL6XmqttServerConnect* xl6XmqttServerAuthConnect(XL6XmqttServerAuthRequest*);
+int xl6XmqttServerAuthGetExchange(const XL6XmqttServerAuthRequest*, xvalue**);
+bool xl6XmqttServerAuthSetExchange(XL6XmqttServerAuthRequest*, xvalue*);
+bool xl6XmqttServerAuthSetReply(XL6XmqttServerAuthRequest*, xvalue*);
+bool xl6XmqttServerAuthOmitReply(XL6XmqttServerAuthRequest*);
+int xl6XmqttServerAuthExchangeValue(const XL6XmqttServerAuthExchange*, xvalue**);
 #endif

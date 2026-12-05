@@ -377,6 +377,20 @@ Linux 使用 `./xl`。两个真实 MQTT 客户端通过本机 broker 订阅和�
 
 Linux 使用 `./xl`。示例仅绑定回环地址，使用配套信任库验证 `localhost`，输出 `forwarded sensors/room 21 over verified TLS`。普通 TCP 与 TLS 监听可共用一个 broker。`stop()` 后使用 `waitFor()` 等待所有监听及 TLS 连接退役，再用 `close()` 释放 broker 和它持有的 TLS 配置。 [TLS 服务端验收与成对基准](../../../dev/release-materials/provenance/xrt-xmqtt-tls-broker-candidate-20261205.json)
 
+### 服务端 MQTT 5 增强认证
+
+`Server.startAuth` 为带认证方法的 MQTT 5 CONNECT 启用增强认证。`Server.startAuthRequired` 要求每个连接提供认证方法，缺少方法的 MQTT 5 客户端和 MQTT 3.1.1 客户端会收到拒绝。普通 CONNECT 和主题授权仍适用。TCP 与 TLS 可以使用同一套 broker 认证策略。
+
+`Server.authDefaults()` 提供原生轮数、交换字节数和在线重新认证时限。`ServerAuthRequest.phase()` 区分首次 CONNECT、在线重新认证和后续步骤。`connect()` 在首个 CONNECT 步骤提供同一回调范围内的报文视图。应用可以用 `setExchange` 保存自己的值，用 `setExchange(null)` 清除它。原生交换完成、拒绝、超时或退役时，释放回调可读取最后保存的值。请求及释放视图只在各自回调中可用。
+
+`setReply(b"")` 发送显式空证明，`omitReply()` 省略该属性。未设置回复时也会省略。应用用 `XMQTT_SERVER_AUTH_DENY` 表示拒绝，用 `XMQTT_SERVER_AUTH_UNSUPPORTED` 表示方法不受支持。重新认证期间，现有权限仍按原生协议规则生效。
+
+```powershell
+./xl.exe run extlibs/xmqtt/examples/run_a_broker_auth_exchange.xl --native-linkage dynamic
+```
+
+Linux 使用 `./xl`。示例在本机完成两轮挑战和在线重新认证，分别输出 `broker accepted two challenge responses` 和 `broker accepted online reauthentication`。 [服务端增强认证验收与基准](../../../dev/release-materials/provenance/xrt-xmqtt-server-auth-candidate-20261205.json)
+
 ## 当前范围
 
-接下来的范围包括已升级流的所有权交接、应用层确认相关接口核查、服务端的 WS/WSS、增强认证和持久化，以及旧 `mqtt` 包迁移。当前 `mqtt` 运行包提供原有接口和 TCP 握手。 [原生基线回执](../../../dev/release-materials/provenance/xrt-xmqtt-wire-native-baseline-20261204.json)
+接下来的范围包括已升级流的所有权交接、应用层确认相关接口核查、服务端的 WS/WSS 和持久化，以及旧 `mqtt` 包迁移。当前 `mqtt` 运行包提供原有接口和 TCP 握手。 [原生基线回执](../../../dev/release-materials/provenance/xrt-xmqtt-wire-native-baseline-20261204.json)
