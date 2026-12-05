@@ -1,0 +1,127 @@
+{
+  "schema": 1,
+  "status": "correctness-passed",
+  "releaseStatus": "performance-pending",
+  "productionSourceCommit": "62df2b6ca",
+  "candidateVersion": "0.137",
+  "development": {
+    "path": "dev/release-materials/provenance/lsp-ir-cleanup-node-mask-20261205.json",
+    "bytes": 6551,
+    "sha256": "e8d2537d2e2c1cb57f6d482c23e1b26ab1a3cf44f96cc1074363f38e0daa2a06"
+  },
+  "build": {
+    "windows": {
+      "path": "E:/xlang-lsp-0468-cleanup-node-mask/candidate-windows/build-result.json",
+      "bytes": 63894,
+      "sha256": "8b6352f9bff4e213c15d43bbbfc3ce4e8b58fadcb3365502791419ecd28acf2c"
+    },
+    "linux": {
+      "path": "E:/xlang-lsp-0468-cleanup-node-mask/candidate-linux/build-result.json",
+      "bytes": 54224,
+      "sha256": "cf0560693e06eb4dbbbc3c7adcb3901e909880f6a557a55e65e0cf2519c84d4e"
+    }
+  },
+  "binaryCompatibility": {
+    "pe": {
+      "path": "E:/xlang-lsp-0468-cleanup-node-mask/pe-compatibility.json",
+      "bytes": 7708,
+      "sha256": "c722e077d7d2eb897fcfd1e240119dfab622c1f07dfe67d86930cebdc89751b7"
+    },
+    "elf": {
+      "path": "E:/xlang-lsp-0468-cleanup-node-mask/elf-compatibility.json",
+      "bytes": 774,
+      "sha256": "fe2d8261054177e66caefa2f4be1c2a0fd67390f0f8149f25c896a89d7d6ffc3"
+    }
+  },
+  "windows": {
+    "candidate": {
+      "path": "E:/xlang-lsp-0468-cleanup-node-mask/release-checks/formal-candidate.json",
+      "bytes": 2584,
+      "sha256": "1a76f002c6a74fc13f463abf2748c7341a0c52a02bdf5c4c35c7bf6f44f30855"
+    },
+    "workflow": {
+      "path": "E:/xlang-lsp-0468-cleanup-node-mask/release-checks/qualification-workflow.json",
+      "bytes": 2507,
+      "sha256": "77434db28abac217a1a4d109f26c9e58ba1042e5c8df0526bd1553cd5028722f"
+    },
+    "gui": {
+      "path": "E:\\xlang-lsp-0468-cleanup-node-mask\\pair\\native-gui\\result.json",
+      "sha256": "0a6614c60a49b154121b0deae588ac97f33cb7176fc466beefa1c4dc7397520c",
+      "bytes": 320518
+    },
+    "guiChecks": 19,
+    "ideRelink": {
+      "path": "E:/xlang-lsp-0468-cleanup-node-mask/pair/relink.json",
+      "bytes": 317795,
+      "sha256": "65c3b094b86c93ccb809fc6afd3189dee1c48468b866141135dd0551dc548967"
+    },
+    "linkedIdeUnits": 208,
+    "candidateHashes": {
+      "xlang_ide.exe": "8b85582ce3a0327b1dc4090485ed3e2695f66165adf94404031e77206163ec84",
+      "xlang_ide_xge.dll": "fcff647fb16551b940f7b9191bd1abded97e0fc2c6a0383ff6999f2af3299ae9",
+      "xlang-ls.exe": "1ecdaf9b460508033a00626e20d653364cfe405843a9ee398f71e727961ac363",
+      "gui-candidate-build-inputs.json": "8dc68261834ac7b5fc54e29608255b6e8d16ab41e0c059bf467eb7edc5755693"
+    },
+    "runtimeHashes": {
+      "xl.exe": "416d22a584174fa0b05f3353a4a05063b70d80c3360d76b8bfb2efd1b9491c74",
+      "xl.dll": "ddb2897359629864baa15b45488397e9fd0741daf5069e517ff66d0ac0a9652f",
+      "xlc.dll": "0211142cc511008ba340ba205c78d20ecebb0d3947718010e212817ea04421f3",
+      "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+      "xlang_ide_xge.dll": "fcff647fb16551b940f7b9191bd1abded97e0fc2c6a0383ff6999f2af3299ae9",
+      "xlang_ide.exe": "8b85582ce3a0327b1dc4090485ed3e2695f66165adf94404031e77206163ec84",
+      "xlang-ls.exe": "96360858b02ae68077f468bf6b79bc50831f09c9612464f66c3d22ac4bf2cf2b"
+    },
+    "protocol": {
+      "path": "E:\\xlang-lsp-0468-cleanup-node-mask\\release-checks\\paired-protocol\\result.json",
+      "sha256": "c559547a8a71951c700791b3d15a7e87c82463f9c4dd7c062062dfe23ef394e7",
+      "bytes": 94699
+    },
+    "protocolGroups": 53,
+    "functional": {
+      "qualification": {
+        "path": "E:\\xlang-lsp-0468-cleanup-node-mask\\release-checks\\functional-matrix\\qualification.json",
+        "sha256": "2ef54adc45c6c3079dd89e10a4f79a2391154292580329e2cc99c23c0d4d9ce6",
+        "bytes": 3185
+      },
+      "requests": 1440,
+      "processes": 96
+    },
+    "workspace": {
+      "result": {
+        "path": "E:/xlang-lsp-0468-cleanup-node-mask/workspace-windows/workspace/result.json",
+        "bytes": 463015,
+        "sha256": "1faca022f90748335577bd95fc63bfda2dee660b9751a24e4701170744203e4a"
+      },
+      "sourceLines": 109256,
+      "roots": 17,
+      "memberEdits": 8,
+      "closeCycles": 2,
+      "rebuiltPerEdit": 1,
+      "reusedPerEdit": 16,
+      "reclaimedPrivateBytes": 537952256
+    }
+  },
+  "linuxX64": {
+    "serverSha256": "60bb27875db316f0db9ff61e9a6234995a2f35401f5ba73347b0992b68eef9e2",
+    "protocol": {
+      "path": "E:/xlang-lsp-0468-cleanup-node-mask/full-protocol-linux/result.json",
+      "bytes": 29186,
+      "sha256": "ab76cab3fc791ecc2f983861967ef96032534b39074206281cfb09cab1b42acd"
+    },
+    "protocolGroups": 52,
+    "workspace": {
+      "result": {
+        "path": "E:/xlang-lsp-0468-cleanup-node-mask/workspace-linux/workspace/result.json",
+        "bytes": 1187556,
+        "sha256": "eef6fbbb818865d626b84f2c408cc359bc3bba6962e636c2d396673e4b273e5e"
+      },
+      "sourceLines": 1092488,
+      "roots": 161,
+      "memberEdits": 8,
+      "closeCycles": 2,
+      "rebuiltPerEdit": 1,
+      "reusedPerEdit": 160,
+      "reclaimedPrivateBytes": 743497728
+    }
+  }
+}
