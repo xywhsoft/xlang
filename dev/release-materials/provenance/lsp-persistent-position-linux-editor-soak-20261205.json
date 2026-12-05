@@ -1,0 +1,98 @@
+{
+  "schema": 1,
+  "status": "passed",
+  "scope": "Linux x64 WSL paced editor lifecycle",
+  "sourceCommit": "aa3bc5636",
+  "pairedQualification": {
+    "path": "dev/release-materials/provenance/lsp-persistent-position-paired-qualification-20261205.json",
+    "bytes": 4518,
+    "sha256": "96a0eb94dd8add57fb3b1ee187b5fc1dbd99f0cb576c104bf7b268143871d69e"
+  },
+  "driver": {
+    "path": "ide/tools/check_lsp_editor_soak.py",
+    "bytes": 14074,
+    "sha256": "2ab3bc19fe09263756f0d02a3a508ddd2ca68cc7a0fc4b3176fceaded2277ce2"
+  },
+  "workflow": {
+    "path": "E:/xlang-lsp-0460-position-release-qualification/linux-editor-soak/workflow.json",
+    "bytes": 1829,
+    "sha256": "bd6db9368477da4a85877ad890573c9ca6c697c4e87a951844826ce2d7a25605"
+  },
+  "tests": {
+    "baseline": {
+      "result": {
+        "path": "E:/xlang-lsp-0460-position-release-qualification/linux-editor-soak/baseline/result.json",
+        "bytes": 384603,
+        "sha256": "6143d3b9c32e82420db83fa126c88af59c59cb559b7d69b7e7798afc1d6f1eef"
+      },
+      "serverSha256": "3683b2c272163bcb183d8933b8499ebe3d5602f8d32cbd12ea8bbc963909c890",
+      "durationSeconds": 158.2759764049988,
+      "epochs": 40,
+      "checks": 480,
+      "definitionChecks": 40,
+      "cursorInvalidations": 160,
+      "zeroRetainedRoots": 40,
+      "settings": {
+        "functionsPerModule": 128,
+        "epochs": 40,
+        "secondsBetweenStarts": 4.0,
+        "automaticDiagnostics": true,
+        "backgroundWorkspaceSymbols": false,
+        "primeCursor": true,
+        "sourceLines": 7958
+      },
+      "peakPrivateResidentBytes": 369688576,
+      "closedPrivateResidentBytes": {
+        "initial": 323457024,
+        "final": 369688576,
+        "lastTenMin": 369688576,
+        "lastTenMax": 369688576
+      }
+    },
+    "candidate": {
+      "result": {
+        "path": "E:/xlang-lsp-0460-position-release-qualification/linux-editor-soak/candidate/result.json",
+        "bytes": 384725,
+        "sha256": "b92e9075277f3d29c0b780648a09d05922b02a0bdb864c64a8753dd6ff2f2b1c"
+      },
+      "serverSha256": "872d36c7e2b5a05719eb041b66afe7a5b56fa3456a1bc31a30e9f10bb92aab30",
+      "durationSeconds": 165.21077842199884,
+      "epochs": 40,
+      "checks": 480,
+      "definitionChecks": 40,
+      "cursorInvalidations": 160,
+      "zeroRetainedRoots": 40,
+      "settings": {
+        "functionsPerModule": 128,
+        "epochs": 40,
+        "secondsBetweenStarts": 4.0,
+        "automaticDiagnostics": true,
+        "backgroundWorkspaceSymbols": false,
+        "primeCursor": true,
+        "sourceLines": 7958
+      },
+      "peakPrivateResidentBytes": 370077696,
+      "closedPrivateResidentBytes": {
+        "initial": 319504384,
+        "final": 369569792,
+        "lastTenMin": 369569792,
+        "lastTenMax": 369569792
+      }
+    }
+  },
+  "windowsInterruption": {
+    "qualification": {
+      "path": "E:/xlang-lsp-0460-position-release-qualification/formal-calibration/qualification.json",
+      "bytes": 3576,
+      "sha256": "6b14dc6b026179311f2b3241ab6fcf1b4e0c20787bc8b9b797ad7a363c25a3d6"
+    },
+    "admission": {
+      "path": "E:/xlang-lsp-0460-position-release-qualification/formal-calibration-admission.json",
+      "bytes": 13980,
+      "sha256": "25b454736f184ac89a34a2c6c8ed7477fd968e08e224b984bbc5ef2dad19eae0"
+    },
+    "retainedProcesses": 198,
+    "retainedQueries": 2970,
+    "resourceBoundary": "pair-admission"
+  }
+}
