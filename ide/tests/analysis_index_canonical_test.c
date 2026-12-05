@@ -2,6 +2,7 @@
 #include "analysis_semantic_memo_test.c"
 #undef main
 #include "analysis/frontend_index.h"
+#include "analysis/frontend_sem.h"
 #include "analysis/function_unit.h"
 #ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
 static const XL6_AstNode* watched;
@@ -74,6 +75,10 @@ static int editingCanonical(unsigned scenario,unsigned functions,int imported)
     if(imported)CHECK(setBody(&docs[0],"import \"canonical-library.xl\" as lib\r\nfunc main(...) as int\r\n return lib.compute()\r\nend\r\n"));
     xls_index_canonical_control outer,inner;
     if(scenario==1){xlsFrontendIndexCanonicalBegin(&outer,0);xlsFrontendIndexCanonicalBegin(&inner,SIZE_MAX);}
+    /* Isolate the string owner's lifetime from the independent AST lease. */
+    xls_sem_native_control native;
+    int trackRetirement=scenario==2 && !imported;
+    if(trackRetirement)xlsFrontendSemNativeBegin(&native,0);
     xls_semantic_check* previous=NULL;uint64_t coldCalls=0;
     for(unsigned generation=0;generation<3;++generation){
         unsigned value=scenario==2 ? generation ? generation==1 ? 100 : 10000 : 0 : generation;
@@ -87,17 +92,22 @@ static int editingCanonical(unsigned scenario,unsigned functions,int imported)
         if(!generation){coldCalls=work.calls;CHECK(work.calls>0 && !work.reused && !work.valuesReused);}
         if(scenario==1 || expectNoCanonical)CHECK(!work.captured && !work.reused && !work.valuesReused && !work.retainedBytes && (scenario==4 ? work.calls>0 : work.calls==coldCalls));
         else if(generation && scenario<3){CHECK(work.reused>=functions && work.valuesReused>0 && work.calls<coldCalls/4 && semantic.functionsReused>=functions);}
-        else if(generation)CHECK(!work.reused && !work.valuesReused && (scenario==4 ? work.calls>0 : work.calls==coldCalls));
+        else if(generation && scenario==3){
+            /* Rebuild the changed default argument and retain exact peers. */
+            CHECK(work.captured>0 && work.reused>=functions && work.calls>0 && work.calls<coldCalls);
+        }
+        else if(generation)CHECK(!work.reused && !work.valuesReused && work.calls>0);
         if(scenario!=1 && !expectNoCanonical)CHECK(work.captured+work.reused>=functions && work.retainedBytes>0);
         printf("canonical-case%u-functions%u-import%d-gen%u:captured=%llu reused=%llu values=%llu calls=%llu bytes=%zu semantic=%llu\n",scenario,functions,imported,generation,
             (unsigned long long)work.captured,(unsigned long long)work.reused,(unsigned long long)work.valuesReused,(unsigned long long)work.calls,work.retainedBytes,(unsigned long long)semantic.functionsReused);
-        if(previous && scenario==2 && !imported){
+        if(previous && trackRetirement){
             const XL6_AstNode* root=xlsSemanticCheckAst(previous);watched=root->children[2];freed=0;
             CHECK(xlsSemanticCheckAst(result)->children[2]!=watched);xlsSemanticCheckDestroy(previous);previous=NULL;
             CHECK(freed==1);watched=NULL;CHECK(completeCanonical(result,docs,1));
         }
         xlsSemanticCheckDestroy(previous);previous=result;
     }
+    if(trackRetirement)xlsFrontendSemNativeEnd(&native);
     if(scenario==1){xlsFrontendIndexCanonicalEnd(&inner);xlsFrontendIndexCanonicalEnd(&outer);}
     xlsCheckSessionDestroy(session);CHECK(xlsSemanticCheckValidate(previous) && completeCanonical(previous,docs,imported ? 2 : 1));
     xls_function_unit* held=NULL;xls_index_fact* expected=NULL;size_t facts=0;
@@ -145,6 +155,8 @@ static int denseCanonical(int imported)
         printf("dense-canonical-import%d-gen%u:reused=%llu values=%llu calls=%llu final=%llu plans=%llu declined=%llu\n",imported,generation,
             (unsigned long long)work.reused,(unsigned long long)work.valuesReused,(unsigned long long)work.calls,
             (unsigned long long)final.typeReused,(unsigned long long)final.planReused,(unsigned long long)final.declined);
+        if(generation==1 && !expectNoCanonical && !expectFixedRefusal)
+            CHECK(work.reused>=511 && work.valuesReused>=65000 && work.calls<256);
         if(generation==2){
             if(expectNoCanonical)CHECK(!work.captured && !work.reused && !work.valuesReused && !work.retainedBytes);
             else if(expectFixedRefusal)CHECK(work.reused<511 && final.typeReused<511);

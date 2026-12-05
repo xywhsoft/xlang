@@ -11,6 +11,7 @@ typedef struct xls_index_canonical_scope {
     struct xls_index_canonical_scope* previous;
     XL6_IndexBuild* build;const xls_index_storage* baseline;
     const xls_sem_memo *memo,*previousMemo;const XL6_AstNode* previousRoot;
+    const XL6_IndexFact* compareTypes;
     size_t limit;xls_index_canonical_work work;
     const char* leafName;
     const char* leafCanonical;
@@ -40,6 +41,20 @@ static int xlsIndexCanonicalAdmission(const xls_index_canonical_scope* scope,siz
     (void)scope;(void)slot;(void)previous;*count=0;return 0;
 #endif
 }
+/* The matched final environment fixes alias lookup. Compare the remaining
+ * formatter input by value, including argument flags and null children. */
+static int xlsIndexCanonicalTypeEqual(const XL6_AstNode* a,const XL6_AstNode* b,size_t depth,size_t* visits)
+{
+    if(depth>=128 || !*visits)return 0;
+    --*visits;
+    if(a==b)return 1;
+    if(!a || !b || a->kind!=b->kind || a->flags!=b->flags ||
+       a->childCount!=b->childCount || (a->childCount && (!a->children || !b->children)))return 0;
+    if(a->text!=b->text && (!a->text || !b->text || strcmp(a->text,b->text)))return 0;
+    for(size_t i=0;i<a->childCount;++i)
+        if(!xlsIndexCanonicalTypeEqual(a->children[i],b->children[i],depth+1,visits))return 0;
+    return 1;
+}
 static int xlsIndexCanonicalPrepare(XL6_IndexBuild* build,XL6_IndexFact* fact)
 {
     xls_index_canonical_scope* scope=xlsIndexCanonicalScope;
@@ -48,20 +63,24 @@ static int xlsIndexCanonicalPrepare(XL6_IndexBuild* build,XL6_IndexFact* fact)
     if(storage->active>=storage->slots)return 0;
     xls_function_index_asset* chunk=&storage->chunks[storage->active];
     if(!chunk->canonicalChecked){
+        scope->compareTypes=NULL;
         chunk->canonicalChecked=1;size_t slot=storage->active-1;
         if(!xlsIndexCanonicalAdmission(scope,slot,0,&chunk->canonicalCount))return 1;
         const xls_function_index_asset* old=scope->baseline && storage->active<scope->baseline->slots ?
             &scope->baseline->chunks[storage->active] : NULL;
         size_t count=0;xls_index_canonical* owner=old ? old->canonical : NULL;
-        if(owner && owner->rows.Count==chunk->canonicalCount &&
-           xlsIndexCanonicalAdmission(scope,slot,1,&count) && count==owner->rows.Count &&
-           owner->bytes<=scope->limit-scope->work.retainedBytes){
+        if(owner && owner->rows.Count==chunk->canonicalCount && owner->bytes<=scope->limit-scope->work.retainedBytes){
+            int exact=xlsIndexCanonicalAdmission(scope,slot,1,&count) && count==owner->rows.Count;
+            int shifted=!exact && old->facts && old->count==owner->rows.Count &&
+                xlsFrontendSemMemoIndexShifted(scope->memo,build->root,scope->previousMemo,scope->previousRoot,slot);
+            if(!exact && !shifted)return 1;
             size_t metadata=sizeof(*owner)+owner->rows.Capacity*sizeof(xls_index_canonical_row);
             /* Record/canonical payload keeps the original collector's charge.
              * The independent owner and actual vector capacity are additional.
              * This is a retained-result quota,not a transient RSS promise. */
             if(metadata<=XL6_INDEX_BYTES-build->budget){
                 (void)xl6IndexBudget(build,metadata);chunk->canonical=owner;
+                if(shifted)scope->compareTypes=old->facts;
                 xrtAtomic32FetchAdd(&owner->references,1,XMEMORY_RELAXED);
                 scope->work.retainedBytes+=owner->bytes;++scope->work.reused;
             }else ++scope->work.declined;
@@ -69,7 +88,9 @@ static int xlsIndexCanonicalPrepare(XL6_IndexBuild* build,XL6_IndexFact* fact)
     }
     if(chunk->canonical){
         const xls_index_canonical_row* row=xrtArrayConstGet(&chunk->canonical->rows,chunk->count-1);
-        if(!row || row->kind!=fact->node->kind || !!row->value!=!!fact->type){
+        size_t visits=8192;
+        if(!row || row->kind!=fact->node->kind || !!row->value!=!!fact->type ||
+           (scope->compareTypes && !xlsIndexCanonicalTypeEqual(scope->compareTypes[chunk->count-1].type,fact->type,0,&visits))){
             build->error="canonical receipt shape mismatch";return 0;
         }
         fact->canonical=row->value;

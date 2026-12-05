@@ -15,6 +15,9 @@ typedef struct xls_sem_memo xls_sem_memo;
  * final output/type environment;opaque owner addresses alone prove nothing. */
 int xlsFrontendSemMemoIndexEquivalent(const xls_sem_memo*,const XL6_AstNode*,
     const xls_sem_memo*,const XL6_AstNode*,size_t,size_t*);
+/* The collector must still compare each canonical type input. */
+int xlsFrontendSemMemoIndexShifted(const xls_sem_memo*,const XL6_AstNode*,
+    const xls_sem_memo*,const XL6_AstNode*,size_t);
 /* A composed check can keep a function at its owner's immutable coordinates.
  * Index consumers place the lexical facts at this check's byte offset. */
 int xlsFrontendSemMemoHasOffsetViews(const xls_sem_memo*);

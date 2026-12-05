@@ -55,6 +55,11 @@ static int run(void)
     char* path=xrtPathAbs("canonical-guard-origin.xl");CHECK(path);
     XL6_ParseResult first,current;xl6ParseResultInit(&first);xl6ParseResultInit(&current);
     CHECK(xl6ParseSource(text,path,&first) && xl6ParseSource(text,path,&current));
+    first.root->children[0]->semanticDeclaredType=xl6AstNew(XL6_AST_TYPE,NULL);
+    current.root->children[0]->semanticDeclaredType=xl6AstNew(XL6_AST_TYPE,NULL);
+    CHECK(first.root->children[0]->semanticDeclaredType && current.root->children[0]->semanticDeclaredType);
+    CHECK((first.root->children[0]->semanticDeclaredType->text=xrtStrDup("int")) &&
+          (current.root->children[0]->semanticDeclaredType->text=xrtStrDup("int")));
     XL6_SourceReport report;xl6SourceReportInit(&report);CHECK(xl6SourceReportText(&report,path,text,strlen(text),"overlay"));
     char error[256];xls_semantic_index* plain=xlsFrontendIndexCreate(first.root,&report,error,sizeof(error));CHECK(plain);
     size_t start=0,count=0;CHECK(xlsFrontendIndexFunctionSpan(plain,first.root->children[0],&start,&count) && count>0);
@@ -97,6 +102,27 @@ static int run(void)
     for(size_t i=0;i<xlsSemanticIndexCount(reused);++i){xls_index_fact a,b;CHECK(xlsSemanticIndexFact(reused,i,&a) && xlsSemanticIndexFact(plain,i,&b) &&
         !!a.canonical==!!b.canonical && (!a.canonical || !strcmp(a.canonical,b.canonical)));}
     xlsFrontendIndexDestroy(reused);CHECK(!xlsIndexCanonicalScope && !xlsTypedIndexBuild);
+    entry->start=8;entry->end=12;entry->finalReplayed=0;entry->finalInput=&otherReceipt;
+    unit.symbols=(xls_sem_symbol_span){7,11,7,1};
+    CHECK(!xlsFrontendSemMemoIndexEquivalent(&after,current.root,&before,first.root,0,&actual));
+    CHECK(xlsFrontendSemMemoIndexShifted(&after,current.root,&before,first.root,0));
+    --entry->end;CHECK(!xlsFrontendSemMemoIndexShifted(&after,current.root,&before,first.root,0));++entry->end;
+    unit.symbols.local=0;CHECK(!xlsFrontendSemMemoIndexShifted(&after,current.root,&before,first.root,0));unit.symbols.local=1;
+    before.finalContext=&different;CHECK(!xlsFrontendSemMemoIndexShifted(&after,current.root,&before,first.root,0));before.finalContext=&context;
+    reused=xlsFrontendIndexCreateCached(current.root,&report,&after,original,&before,error,sizeof(error));
+    CHECK(reused && xlsFrontendIndexCanonicalWork(reused).reused==1 && !xlsFrontendIndexCanonicalWork(reused).fallbacks);
+    xlsFrontendIndexDestroy(reused);
+
+    xl6AstFree(current.root->children[0]->semanticDeclaredType);
+    current.root->children[0]->semanticDeclaredType=xl6AstNew(XL6_AST_TYPE,NULL);
+    CHECK(current.root->children[0]->semanticDeclaredType &&
+          (current.root->children[0]->semanticDeclaredType->text=xrtStrDup("float")));
+    reused=xlsFrontendIndexCreateCached(current.root,&report,&after,original,&before,error,sizeof(error));CHECK(reused);
+    work=xlsFrontendIndexCanonicalWork(reused);
+    xls_index_fact changedType;
+    CHECK(work.fallbacks==1 && !work.retainedBytes && xlsSemanticIndexFact(reused,start,&changedType) &&
+          changedType.canonical && !strcmp(changedType.canonical,"float"));
+    xlsFrontendIndexDestroy(reused);
     xlsFrontendIndexDestroy(original);xlsFrontendIndexDestroy(plain);xrtArrayUnit(&unit.facts);xrtArrayUnit(&before.entries);xrtArrayUnit(&after.entries);
     xl6ParseResultFree(&first);xl6ParseResultFree(&current);xl6SourceReportFree(&report);xrtFree(path);return 1;
 }

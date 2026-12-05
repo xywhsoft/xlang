@@ -1,0 +1,522 @@
+{
+  "schema": 1,
+  "status": "development-verified",
+  "releaseStatus": "performance-pending",
+  "scope": "canonical type strings after a proven local symbol interval shift",
+  "previousOptimization": {
+    "path": "dev/release-materials/provenance/lsp-first-declaration-shape-replay-20261205.json",
+    "bytes": 10163,
+    "sha256": "c17003ab174ce5045a371fc242dc7557b825a90ad5182a4ceae86bcf3928519c"
+  },
+  "sources": [
+    {
+      "path": "ide/src/analysis/frontend_sem.h",
+      "bytes": 19820,
+      "sha256": "69f9db12d33547dcdb4371d6d3832040b07718d665a0c934186ad711d29898c0"
+    },
+    {
+      "path": "ide/src/analysis/frontend_sem.inc",
+      "bytes": 93832,
+      "sha256": "511047ad73ef7c14c9d18da05a97dae0c183ce48de8572842670c0dd7fc9ea44"
+    },
+    {
+      "path": "ide/src/analysis/frontend_sem_ir.inc",
+      "bytes": 14203,
+      "sha256": "1d3883272e440a0722786e82cec51a8cde2dfb59034924c245617eba11cde9ae"
+    },
+    {
+      "path": "ide/src/analysis/frontend_index_canonical.inc",
+      "bytes": 9469,
+      "sha256": "593135eeed5f767fc334b575f4103a5e3d44b591e8bd507dabcbf899169a29d6"
+    },
+    {
+      "path": "ide/tests/analysis_index_canonical_test.c",
+      "bytes": 15333,
+      "sha256": "de2b970220c61d3290ef7bd9a79d815751e07d736e8eecda30f70725ab35182d"
+    },
+    {
+      "path": "ide/tests/analysis_index_canonical_guards_test.c",
+      "bytes": 10945,
+      "sha256": "a74b49bbf7099bc64839aae3ce062f2e75339e0f0c4e83226eef88b201239ff6"
+    }
+  ],
+  "winX64": {
+    "build": {
+      "path": "E:/xlang-lsp-0450-shifted-canonical-types/windows-r3/build-result.json",
+      "bytes": 101219,
+      "sha256": "37b9a3efea50cd2ff2c0fb378b540f2406d3a5e38090fbdf07c55c74738f2873"
+    },
+    "binary": {
+      "path": "E:/xlang-lsp-0450-shifted-canonical-types/windows-r3/xlang-ls.exe",
+      "bytes": 11733114,
+      "sha256": "bba84780b26476bd0c8dba5df7dc97e6d83a33d43db918dfa5b17fd4a10268a8"
+    },
+    "protocol": {
+      "path": "E:/xlang-lsp-0450-shifted-canonical-types/windows-r3/protocol/result.json",
+      "bytes": 5733,
+      "sha256": "97dda3070b124abe831d84cbc88c2e6032610534c7ddfe9a03b82918d54d54c2"
+    },
+    "nativeChecks": {
+      "analysis_index_canonical_test": 775409,
+      "analysis_index_canonical_guards_test": 68,
+      "analysis_semantic_memo_test": 1303,
+      "analysis_entity_versions_test": 364
+    },
+    "protocolPassed": 7
+  },
+  "linuxX64": {
+    "build": {
+      "path": "E:/xlang-lsp-0450-shifted-canonical-types/linux-r3/build-result.json",
+      "bytes": 86860,
+      "sha256": "515b590380a26cdd311414330fcf38edc8c8c02f055167038de51cebed368e26"
+    },
+    "binary": {
+      "path": "E:/xlang-lsp-0450-shifted-canonical-types/linux-r3/xlang-ls",
+      "bytes": 6847424,
+      "sha256": "4cf5b3d6e8f92f786721f976fb76ddb68866d23aef887ea923dd3917da8f07f9"
+    },
+    "protocol": {
+      "path": "E:/xlang-lsp-0450-shifted-canonical-types/linux-r3/protocol/result.json",
+      "bytes": 5287,
+      "sha256": "d5d70dc203444ca81deeae961b85014f978fc7c5b834b21226279d6ae76e2af2"
+    },
+    "nativeChecks": {
+      "analysis_index_canonical_test": 775409,
+      "analysis_index_canonical_guards_test": 68,
+      "analysis_semantic_memo_test": 1303,
+      "analysis_entity_versions_test": 364
+    },
+    "protocolPassed": 7
+  },
+  "linuxFullProtocol": {
+    "evidence": {
+      "path": "E:/xlang-lsp-0450-shifted-canonical-types/linux-r3/full-protocol/result.json",
+      "bytes": 29654,
+      "sha256": "0deac29471725300fa25142f39fcbc9db812920cc7c0aab622b0a9560397402a"
+    },
+    "protocolPassed": 52
+  },
+  "controls": {
+    "oldAstLifetime": {
+      "path": "E:/xlang-lsp-0450-shifted-canonical-types/fixture-controls/older-index-run.log",
+      "bytes": 881,
+      "sha256": "620726c86bab2e0e4b61ec94dae1448c0db27ec0746a65b218f70d69cf0c9f2b"
+    },
+    "oldDefaultArgumentAndFirstEdit": {
+      "path": "E:/xlang-lsp-0450-shifted-canonical-types/fixture-debug-runs/older-index-run.log",
+      "bytes": 2891,
+      "sha256": "bccc1e30646409d234a36c44919c29572f01e7f4b739ea853f927ba3c8579e41"
+    }
+  },
+  "windowsWire": {
+    "baseline": {
+      "path": "E:/xlang-lsp-0449-first-declaration-rebase/shape-win/xlang-ls.exe",
+      "bytes": 11731058,
+      "sha256": "1fc1732e9858b00b81b2c4d699d856f61816ea07443b01ebc3db6f6ae0c2978c"
+    },
+    "candidate": {
+      "path": "E:/xlang-lsp-0450-shifted-canonical-types/windows-r3/xlang-ls.exe",
+      "bytes": 11733114,
+      "sha256": "bba84780b26476bd0c8dba5df7dc97e6d83a33d43db918dfa5b17fd4a10268a8"
+    },
+    "summary": {
+      "path": "E:/xlang-lsp-0450-shifted-canonical-types/shifted-wire/summary.json",
+      "bytes": 7909,
+      "sha256": "b628484738c226f9abc695ce74bf0f3c9bc78314926d5849b3a0c69ff782915c"
+    },
+    "raw": {
+      "path": "E:/xlang-lsp-0450-shifted-canonical-types/shifted-wire/benchmark/result.json",
+      "bytes": 3013465,
+      "sha256": "f35fbc38877ee2108eba4d22453cbb1e81dcee6e4d12ec0b64e86cb47aff4e5a"
+    },
+    "qualification": "gates-failed",
+    "requests": 432,
+    "matchedRequests": 216,
+    "gateCount": 16,
+    "failures": [
+      {
+        "name": "512-single-declaration/hot/wireP95",
+        "actual": 175.2167,
+        "limit": 169.184505,
+        "passed": false,
+        "baseline": 161.1281
+      }
+    ],
+    "metrics": {
+      "512-single-declaration": {
+        "cold": {
+          "baseline": {
+            "wireMs": 686.8987500000001,
+            "cycles": 2390182550.0,
+            "modalMaterialization": [
+              97835
+            ],
+            "checked": [
+              515
+            ],
+            "reused": [
+              0
+            ],
+            "samples": 12,
+            "formattingCalls": [
+              7173
+            ],
+            "functionsReused": [
+              0
+            ],
+            "typeStringsReused": [
+              0
+            ],
+            "fallbacks": [
+              0
+            ]
+          },
+          "candidate": {
+            "wireMs": 685.56165,
+            "cycles": 2382486312.5,
+            "modalMaterialization": [
+              97835
+            ],
+            "checked": [
+              515
+            ],
+            "reused": [
+              0
+            ],
+            "samples": 12,
+            "formattingCalls": [
+              7173
+            ],
+            "functionsReused": [
+              0
+            ],
+            "typeStringsReused": [
+              0
+            ],
+            "fallbacks": [
+              0
+            ]
+          }
+        },
+        "first": {
+          "baseline": {
+            "wireMs": 323.0739,
+            "cycles": 1120475177.5,
+            "modalMaterialization": [
+              97840
+            ],
+            "checked": [
+              519
+            ],
+            "reused": [
+              511
+            ],
+            "samples": 12,
+            "formattingCalls": [
+              7173
+            ],
+            "functionsReused": [
+              0
+            ],
+            "typeStringsReused": [
+              0
+            ],
+            "fallbacks": [
+              0
+            ]
+          },
+          "candidate": {
+            "wireMs": 319.9184,
+            "cycles": 1109651830.0,
+            "modalMaterialization": [
+              97840
+            ],
+            "checked": [
+              519
+            ],
+            "reused": [
+              511
+            ],
+            "samples": 12,
+            "formattingCalls": [
+              7
+            ],
+            "functionsReused": [
+              511
+            ],
+            "typeStringsReused": [
+              67476
+            ],
+            "fallbacks": [
+              0
+            ]
+          }
+        },
+        "hot": {
+          "baseline": {
+            "wireMs": 143.3501,
+            "cycles": 491456437.5,
+            "modalMaterialization": [
+              4784
+            ],
+            "checked": [
+              522,
+              525,
+              528,
+              531,
+              534,
+              537
+            ],
+            "reused": [
+              1023,
+              1535,
+              2047,
+              2559,
+              3071,
+              3583
+            ],
+            "samples": 72,
+            "formattingCalls": [
+              4
+            ],
+            "functionsReused": [
+              512
+            ],
+            "typeStringsReused": [
+              67482
+            ],
+            "fallbacks": [
+              0
+            ]
+          },
+          "candidate": {
+            "wireMs": 146.844,
+            "cycles": 504214217.5,
+            "modalMaterialization": [
+              4784
+            ],
+            "checked": [
+              522,
+              525,
+              528,
+              531,
+              534,
+              537
+            ],
+            "reused": [
+              1023,
+              1535,
+              2047,
+              2559,
+              3071,
+              3583
+            ],
+            "samples": 72,
+            "formattingCalls": [
+              4
+            ],
+            "functionsReused": [
+              512
+            ],
+            "typeStringsReused": [
+              67482
+            ],
+            "fallbacks": [
+              0
+            ]
+          }
+        }
+      },
+      "512-imported-declaration": {
+        "cold": {
+          "baseline": {
+            "wireMs": 765.4583,
+            "cycles": 2664415985.0,
+            "modalMaterialization": [
+              18
+            ],
+            "checked": [
+              515
+            ],
+            "reused": [
+              0
+            ],
+            "samples": 12,
+            "formattingCalls": [
+              7173
+            ],
+            "functionsReused": [
+              0
+            ],
+            "typeStringsReused": [
+              0
+            ],
+            "fallbacks": [
+              0
+            ]
+          },
+          "candidate": {
+            "wireMs": 753.68155,
+            "cycles": 2622868220.0,
+            "modalMaterialization": [
+              18
+            ],
+            "checked": [
+              515
+            ],
+            "reused": [
+              0
+            ],
+            "samples": 12,
+            "formattingCalls": [
+              7173
+            ],
+            "functionsReused": [
+              0
+            ],
+            "typeStringsReused": [
+              0
+            ],
+            "fallbacks": [
+              0
+            ]
+          }
+        },
+        "first": {
+          "baseline": {
+            "wireMs": 318.56034999999997,
+            "cycles": 1104370575.0,
+            "modalMaterialization": [
+              97843
+            ],
+            "checked": [
+              519
+            ],
+            "reused": [
+              511
+            ],
+            "samples": 12,
+            "formattingCalls": [
+              7173
+            ],
+            "functionsReused": [
+              0
+            ],
+            "typeStringsReused": [
+              0
+            ],
+            "fallbacks": [
+              0
+            ]
+          },
+          "candidate": {
+            "wireMs": 320.84455,
+            "cycles": 1112778905.0,
+            "modalMaterialization": [
+              97843
+            ],
+            "checked": [
+              519
+            ],
+            "reused": [
+              511
+            ],
+            "samples": 12,
+            "formattingCalls": [
+              7
+            ],
+            "functionsReused": [
+              511
+            ],
+            "typeStringsReused": [
+              67476
+            ],
+            "fallbacks": [
+              0
+            ]
+          }
+        },
+        "hot": {
+          "baseline": {
+            "wireMs": 156.6045,
+            "cycles": 537595590.0,
+            "modalMaterialization": [
+              4793
+            ],
+            "checked": [
+              523,
+              527,
+              531,
+              535,
+              539,
+              543
+            ],
+            "reused": [
+              1022,
+              1533,
+              2044,
+              2555,
+              3066,
+              3577
+            ],
+            "samples": 72,
+            "formattingCalls": [
+              7
+            ],
+            "functionsReused": [
+              511
+            ],
+            "typeStringsReused": [
+              67476
+            ],
+            "fallbacks": [
+              0
+            ]
+          },
+          "candidate": {
+            "wireMs": 157.95139999999998,
+            "cycles": 543219932.5,
+            "modalMaterialization": [
+              4793
+            ],
+            "checked": [
+              523,
+              527,
+              531,
+              535,
+              539,
+              543
+            ],
+            "reused": [
+              1022,
+              1533,
+              2044,
+              2555,
+              3066,
+              3577
+            ],
+            "samples": 72,
+            "formattingCalls": [
+              7
+            ],
+            "functionsReused": [
+              511
+            ],
+            "typeStringsReused": [
+              67476
+            ],
+            "fallbacks": [
+              0
+            ]
+          }
+        }
+      }
+    }
+  },
+  "installedWinX64LanguageServer": {
+    "path": "release/win_x64/xlang-ls.exe",
+    "bytes": 11705332,
+    "sha256": "0d286214747e6e88ecb584e471d2224033333e931b324155bc8da32d15a51345"
+  },
+  "externalPublishPerformed": false
+}

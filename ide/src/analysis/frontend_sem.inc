@@ -912,6 +912,9 @@ static void xlsSemUnitRelease(xls_sem_unit* unit)
 int xlsFrontendSemMemoIndexEquivalent(const xls_sem_memo* memo,const XL6_AstNode* root,
     const xls_sem_memo* previous,const XL6_AstNode* previousRoot,size_t slot,size_t* count)
 {(void)memo;(void)root;(void)previous;(void)previousRoot;(void)slot;if(count)*count=0;return 0;}
+int xlsFrontendSemMemoIndexShifted(const xls_sem_memo* memo,const XL6_AstNode* root,
+    const xls_sem_memo* previous,const XL6_AstNode* previousRoot,size_t slot)
+{(void)memo;(void)root;(void)previous;(void)previousRoot;(void)slot;return 0;}
 int xlsFrontendSemMemoHasOffsetViews(const xls_sem_memo* memo)
 {(void)memo;return 0;}
 int64_t xlsFrontendSemMemoByteOffset(const xls_sem_memo* memo,const XL6_AstNode* root,size_t slot)
