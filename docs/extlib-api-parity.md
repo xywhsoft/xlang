@@ -284,6 +284,22 @@ Windows x64 和 Linux x64 各通过 14 个静态检查、JIT 和独立 AOT 用�
 后续继续补齐连接属性、发布退回、流式消费与 QoS，以及 TLS。
 [2.5.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-rabbitmq-properties-20261205.json)
 
+### RabbitMQ 2.6.0 候选包
+
+| rabbitmq-c 或 AMQP 入口 | xlang 调用 |
+| --- | --- |
+| `amqp_basic_consume`、`amqp_basic_consume_ok_t` | `Channel.consume()`、`Consumer.tag()`，支持 broker 分配标签、独占消费者、自动确认和字段表 |
+| `amqp_basic_qos` | `Channel.qos()`，保留预取数量、字节数及全频道标志 |
+| `amqp_basic_cancel`、broker `Basic.Cancel` | `Consumer.cancel()`、`state()` 和 `close()`，保留主动取消、broker 取消和频道关闭状态 |
+| `Basic.Deliver`、内容头与消息体帧 | `Consumer.poll()` 按频道和消费者标签分发，可继续读取上次超时前已接收的帧 |
+
+Windows x64 和 Linux x64 均在 RabbitMQ 4.0.5 上通过 16 个静态检查、JIT 和独立 AOT 用例。
+用例覆盖同频道和跨频道分流、预取计数为 1、350,000 字节的分帧二进制消息、重新投递、
+与单条获取及发布确认混用、双向取消。两个平台各通过 5 项原生回归，Linux 同时检查地址、
+泄漏和未定义行为。保留 2.5.0 的全部 84 个原生桥接导出，原版本的独立 AOT 示例换用新桥接库后通过。
+预取字节数、全频道预取及 `noLocal` 的实际行为仍需使用支持这些参数的 broker 验收。
+[2.6.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-rabbitmq-consumers-20261205.json)
+
 ## WebView 0.12.0 的运行时公开接口
 
 | 上游入口 | xlang 调用 |

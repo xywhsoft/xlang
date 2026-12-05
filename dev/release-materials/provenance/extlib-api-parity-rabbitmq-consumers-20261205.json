@@ -1,0 +1,518 @@
+{
+  "schema": 1,
+  "date": "2026-12-05",
+  "package": "rabbitmq",
+  "version": "2.6.0",
+  "status": "candidate",
+  "sourceRevision": "68ad18fecc7c29e7f91b089a13678d9aa34813d0",
+  "priorCandidate": {
+    "path": "dev/release-materials/provenance/extlib-api-parity-rabbitmq-properties-20261205.json",
+    "sha256": "53f0308be5d609b93e2d2d7e73a854ca44f224be51a476cd7b3c3cfd748aaead"
+  },
+  "sourceSha256": {
+    "lib/bindings/rabbitmq/README.md": "17965e767c5ea7e004e62384bd1add84978f65c44907c53b8b759ad6bf9c2533",
+    "lib/bindings/rabbitmq/examples/arguments.xl": "817f18dedd09f1e609cfbe122bd88f96d495238fe1953e03542234b0ad7b7202",
+    "lib/bindings/rabbitmq/examples/channels.xl": "fd52907c04e8c3f4e7284be33f329dc15eea6eafe485d33995a99ef8da92a348",
+    "lib/bindings/rabbitmq/examples/consume.xl": "32d280637f67b4a262b0e18c3c426113b21d15a3ffa902db27fb0117cda17bf7",
+    "lib/bindings/rabbitmq/examples/message.xl": "10fa45426a64d6f3e7796e2d46d1776482ffe1a42aada53ab7831278156ff931",
+    "lib/bindings/rabbitmq/examples/properties.xl": "dcb8ea61263342d8d754526f62619a4f2e5f21211cf04717f153e6fa397d885f",
+    "lib/bindings/rabbitmq/examples/publisher.xl": "57a18f01ae97f24efe782c89c4addd192d170a08a70c7d8a0f7271eece21b218",
+    "lib/bindings/rabbitmq/examples/routing.xl": "a547d8b8098faf494d0ef9d993339e419483bd6e4225aa1a93dee8a22ba8fbd1",
+    "lib/bindings/rabbitmq/include/rabbitmq_binding_abi.h": "02fa4e94df78da45c580ce8238f48b78b2e79df467f3964e386ed4f68728478a",
+    "lib/bindings/rabbitmq/include/rabbitmq_fields_abi.h": "e30c41dbf1b1be69dee8e1b08b5b56c8557c2126c5912bfa5e294034ca751c10",
+    "lib/bindings/rabbitmq/include/rabbitmq_properties_abi.h": "0310c521be86349f76666e714995946678a0628d924f9949971b7934269c2dde",
+    "lib/bindings/rabbitmq/native/rabbitmq_binding.c": "a0280f51db807719eaabdf459be54bed0ea8f654e49563ead1faa3e622b77f45",
+    "lib/bindings/rabbitmq/native/rabbitmq_fields.c": "614079753e7bdb7831191e5ba40db74f782a4da194dd4337b4110dc67f22c949",
+    "lib/bindings/rabbitmq/native/rabbitmq_fields.h": "c9365f33379875380039df8db6f58f4224354dd14a3107c6a794a99e33548083",
+    "lib/bindings/rabbitmq/src/consumer.xl": "9fd317381a780203757fb786d0f488c4b8d8f435d9fff6787822e1681811f87d",
+    "lib/bindings/rabbitmq/src/fields.xl": "db29b368ba032cfb805eac8ce20940663c9f2a5a52e8726cd1ea38e8a94a8e23",
+    "lib/bindings/rabbitmq/src/properties.xl": "5bf06bd9e15b721f1bbccfeccd7528f08492ca2318c76cbedc4837cff32f4064",
+    "lib/bindings/rabbitmq/src/rabbitmq.xl": "40658880669059fbdac9fc7bcda49dddde8d4ebbead53e612757baa753aa1ae0",
+    "lib/bindings/rabbitmq/test/arguments.xl": "d9e3784b505a396747fcfa481efd86c9414fdcd6fe6019b7999c3a882a8aa0d4",
+    "lib/bindings/rabbitmq/test/channel_lifetime_native.c": "39c9ccffef510b7599e3bac38ebe737b2bf84b73f030c302373f1594608e9334",
+    "lib/bindings/rabbitmq/test/channels.xl": "396044f98651469e540195f83ffef5bfd7e9d4d649dc1065a74453e798acf64b",
+    "lib/bindings/rabbitmq/test/consumer_frames_native.c": "b51a5d5e2f1d54f44656c79f06a8b91fd053ffba3c24e1d5a1dacfae94043ab6",
+    "lib/bindings/rabbitmq/test/consumers.xl": "c4c4137d15139869ed24bd19f0abf071bf57988d0754bde835a5be5da5d51ef9",
+    "lib/bindings/rabbitmq/test/field_codec_native.c": "dc16848c6d3e3b5df36d69fc402c5cb6a788ddbe8ac4d3c04f2a176b39217ade",
+    "lib/bindings/rabbitmq/test/fields.xl": "bb70a55bd7d0574a4470cc5fdeb5c1340f14399e1743dcee9c70e02a3f948805",
+    "lib/bindings/rabbitmq/test/integration.xl": "c31a680fd76d2ad6ee210f99ed5c946a71792d3e901bf738a42d42695bdc5c38",
+    "lib/bindings/rabbitmq/test/message_properties_native.c": "03c7288d38c4e65a1ee4a68d1d96fc6caed9051dd790d68467bfcb03b2d90a6b",
+    "lib/bindings/rabbitmq/test/properties.xl": "dde7d5b136589c4b254f36758a7c6ff169ef9f5cf1726a99a4916f12e9a1590c",
+    "lib/bindings/rabbitmq/test/publisher.xl": "383e3af24bc09f486dadd3926e5bbce769b8add6e1690d54975598f1d6c7b5ce",
+    "lib/bindings/rabbitmq/test/publisher_events_native.c": "0bc4547d9f0b54b558ce1860252406b4c989623b24004719566b7c174c7bf613",
+    "lib/bindings/rabbitmq/test/topology.xl": "8bdd479447b5e3d284de90a2d38c5a3af484a4a8bfc6e5fe53617573b12085be",
+    "lib/bindings/rabbitmq/test/transactions.xl": "ba9cd3c23462e6fa37db51ddba309ae7e89420812ddc002114c947a175bfc939",
+    "tools/check_native_extlib.py": "d399c43db8ed3d7417bcf1c7e74c27a4681cc17e61bacf2eeac60d833bf16c1f",
+    "tools/stage_service_extlib.py": "c445da38e0573c103b61e90b2b0499e449bbad1dff9d265cb841a7bcad93080c"
+  },
+  "nativeMappings": {
+    "previousNamedCalls": 41,
+    "currentNamedCalls": 48,
+    "perPlatformPublicFunctionDeclarations": 114,
+    "added": [
+      "amqp_basic_cancel",
+      "amqp_basic_consume",
+      "amqp_basic_qos",
+      "amqp_bytes_malloc",
+      "amqp_data_in_buffer",
+      "amqp_login_with_properties",
+      "amqp_pool_alloc_bytes",
+      "amqp_table_clone"
+    ],
+    "replaced": {
+      "amqp_login": "amqp_login_with_properties"
+    },
+    "streamingDelivery": {
+      "amqp_basic_consume": "Channel.consume and Consumer.tag",
+      "amqp_basic_cancel": "Consumer.cancel and Consumer.close",
+      "amqp_basic_qos": "Channel.qos",
+      "amqp_basic_deliver_t": "Delivery tag, redelivery flag, exchange, routing key and consumerTag",
+      "amqp_basic_cancel_t": "CONSUMER_BROKER_CANCELLED"
+    }
+  },
+  "broker": {
+    "host": "WSL2 loopback",
+    "version": {
+      "path": "D:/GIT/xlang-qualification/rabbitmq-consumers/broker-version.log",
+      "sha256": "068addaf717c533695a873c5b13cfe6ba31e9efe6cc6ebc98677e4d3d626c9d6"
+    },
+    "launcher": {
+      "path": "D:/GIT/xlang-qualification/rabbitmq-consumers/start-broker.sh",
+      "sha256": "d256d7556d0791fcad97266371d38eabd5d287eed5cad7e6b76ab3643622ebee"
+    },
+    "publisherRegressionPolicy": {
+      "path": "D:/GIT/xlang-qualification/rabbitmq-consumers/queue-limit-policy.log",
+      "sha256": "b0420dba0edc492ffd58a88db0218d592a246617a9e85044df81fc815335b724"
+    },
+    "shutdown": {
+      "path": "D:/GIT/xlang-qualification/rabbitmq-consumers/stop-broker.sh",
+      "sha256": "1da5becefcc504058075bcea629c0174c25be505725f26d392730f9f42a95205"
+    }
+  },
+  "references": {
+    "consumerCancellation": "https://www.rabbitmq.com/docs/consumer-cancel",
+    "consumerPrefetch": "https://www.rabbitmq.com/docs/consumer-prefetch",
+    "protocolHeader": "https://raw.githubusercontent.com/alanxz/rabbitmq-c/v0.18.1/include/rabbitmq-c/framing.h"
+  },
+  "observations": [
+    "The real broker supplied consumer tags, enforced per-consumer prefetch one, preserved delivery identities across subscriptions and channels, and sent cancellation after queue deletion.",
+    "The stream mixed 350000-byte binary body fragments with properties, publisher acknowledgements and a synchronous basic.get. The suite observed redelivery and zero-length bodies.",
+    "The frame fixture gave an incomplete message a timeout between body fragments and delivered it after resumption. It verified snapshots after disconnect and release on channel termination, text allocation failure and body allocation failure.",
+    "Sixteen static-check, JIT and independent AOT cases, five native regressions and a standalone 2.5.0 program with the new bridge passed per platform."
+  ],
+  "ownershipAndCosts": "The native decoder's method and metadata are borrowed until copied. Each decoded body fragment is copied into a vendor-owned message. Xlang copies the completed body and materializes independent properties. The consumer holds its channel, and channel retirement clears incomplete assemblies while preserving snapshots queued before retirement.",
+  "remaining": [
+    "The qualification broker exercises per-consumer count prefetch. Broker-dependent no-local, nonzero prefetch size, and global prefetch semantics were not qualified here.",
+    "Publisher returns, recover methods, additional connection properties, TLS and the remaining upstream public APIs are still pending."
+  ],
+  "qualification": {
+    "win_x64": {
+      "candidateRoot": "E:/xlang-qualification/rabbitmq-consumers/windows-qualified-v4/extlibs/rabbitmq",
+      "backendVersion": "rabbitmq-c 0.18.1 (upstream, TCP)",
+      "command": {
+        "path": "D:/GIT/xlang-qualification/rabbitmq-consumers/qualify-win.ps1",
+        "sha256": "683ca47c15466af7907fb5a568dfd1f207d445bc069fdbcff762c82a6b3b0b5b"
+      },
+      "receipt": {
+        "path": "E:/xlang-qualification/rabbitmq-consumers/windows-qualified-v4/receipt.json",
+        "sha256": "b21afaaf599ebc0e7c5ec34da3fee024a028bd0b232ae8db0876ff4b4076dd42"
+      },
+      "runtimeSha256": {
+        "xl.exe": "416d22a584174fa0b05f3353a4a05063b70d80c3360d76b8bfb2efd1b9491c74",
+        "xl.dll": "ddb2897359629864baa15b45488397e9fd0741daf5069e517ff66d0ac0a9652f",
+        "xlc.dll": "0211142cc511008ba340ba205c78d20ecebb0d3947718010e212817ea04421f3"
+      },
+      "nativeSha256": {
+        "librabbitmq.4.dll": "bb921978e938b2b5601d593887bd78907cd3b656df1d1d0dc76ad2d61b934b42",
+        "xlang_rabbitmq.dll": "e77190f8e9f18a6ed709b60a1cf1858c6d34da636434dd1edb08ee94ee811a60"
+      },
+      "manifestSha256": "9c89714cbf87ce9b7254a03bd4b0aca19721a8f9c596ab7477c31743709b3fca",
+      "publicHeaderInventory": {
+        "path": "D:/GIT/xlang-qualification/rabbitmq-topology/windows-header-inventory.json",
+        "sha256": "1e00826629d1f80dfef4a03fdfe1564b2f1dba1b8341d75967dc99faeb05dc85"
+      },
+      "bridgeExports": {
+        "preservedByName": 84,
+        "added": [
+          "xl_rabbit_consume",
+          "xl_rabbit_consumer_cancel",
+          "xl_rabbit_consumer_error",
+          "xl_rabbit_consumer_free",
+          "xl_rabbit_consumer_poll",
+          "xl_rabbit_consumer_state",
+          "xl_rabbit_consumer_tag",
+          "xl_rabbit_qos"
+        ]
+      },
+      "cases": [
+        {
+          "case": "examples/message.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/integration.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/routing.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/topology.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/channels.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/channels.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/publisher.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/publisher.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/transactions.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/arguments.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/fields.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/arguments.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/properties.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/properties.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/consume.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/consumers.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        }
+      ],
+      "nativeRegressions": {
+        "native-lifetime": {
+          "log": {
+            "path": "E:/xlang-qualification/rabbitmq-consumers/windows-qualified-v4/native-lifetime.log",
+            "sha256": "00559c3fd9bd365919e940466f69eb7b4d81b61c0cf4837426775679a2647355"
+          },
+          "program": {
+            "path": "E:/xlang-qualification/rabbitmq-consumers/windows-qualified-v4/native-lifetime.exe",
+            "sha256": "0651057fda8611962e6501b0e48de94727d060f3181e34b8916b64f06d51670b"
+          }
+        },
+        "native-publisher": {
+          "log": {
+            "path": "E:/xlang-qualification/rabbitmq-consumers/windows-qualified-v4/native-publisher.log",
+            "sha256": "9c79de0691eafdf173b388279a461227d51a5426d024e5b328d70a5166208345"
+          },
+          "program": {
+            "path": "E:/xlang-qualification/rabbitmq-consumers/windows-qualified-v4/native-publisher.exe",
+            "sha256": "fc3944c2b3bfa6c5f08ed8f10e1858b056e81d2f8180dfd2548dbeeb6d2a88eb"
+          }
+        },
+        "native-codec": {
+          "log": {
+            "path": "E:/xlang-qualification/rabbitmq-consumers/windows-qualified-v4/native-codec.log",
+            "sha256": "60765cb213e665e3813846122928352cae19ceb5aa536c971b66106e1f71a91e"
+          },
+          "program": {
+            "path": "E:/xlang-qualification/rabbitmq-consumers/windows-qualified-v4/native-codec.exe",
+            "sha256": "9645045a76dd6e168e63bb7da2a4ef13159bca195e97869d6151d45c3f00cb2c"
+          }
+        },
+        "native-property": {
+          "log": {
+            "path": "E:/xlang-qualification/rabbitmq-consumers/windows-qualified-v4/native-property.log",
+            "sha256": "055a5de114ab08a95460692d252cb1b9b4db085ffc31e7639ee30580cf274b63"
+          },
+          "program": {
+            "path": "E:/xlang-qualification/rabbitmq-consumers/windows-qualified-v4/native-property.exe",
+            "sha256": "ef908a8dafbdf0686a9fccfba7b92d42fb4117c7ea61d1ece26c7316f003aeab"
+          }
+        },
+        "native-consumer": {
+          "log": {
+            "path": "E:/xlang-qualification/rabbitmq-consumers/windows-qualified-v4/native-consumer.log",
+            "sha256": "34355a49cb5f567671186f792b43c19c2b097fccefb3e0db6e522e86693fbd03"
+          },
+          "program": {
+            "path": "E:/xlang-qualification/rabbitmq-consumers/windows-qualified-v4/native-consumer.exe",
+            "sha256": "0a0b7d55d6d3e76b47d34ea5ab5e73232754eb0c21a5cda78ccd988c27730829"
+          }
+        }
+      },
+      "nativeInstrumentation": [],
+      "standalone2_5With2_6Bridge": {
+        "log": {
+          "path": "E:/xlang-qualification/rabbitmq-consumers/windows-qualified-v4/legacy25.log",
+          "sha256": "a275ba5eb5ed0f922a36cfcff4429a75eefe20a91af9bf9456c57e8f99489c02"
+        },
+        "program": {
+          "path": "E:/xlang-qualification/rabbitmq-consumers/windows-qualified-v4/legacy25/properties.exe",
+          "sha256": "4163cbe35bbabbdc8d9c59a9685ec6ac543817bbb641f2810713ea0ed41f16ba"
+        }
+      }
+    },
+    "linux_x64": {
+      "candidateRoot": "/var/tmp/xlang-rabbit-consumers/linux-qualified-v4/extlibs/rabbitmq",
+      "backendVersion": "rabbitmq-c 0.15.0 (Ubuntu 0.15.0-1ubuntu0.26.04.2)",
+      "command": {
+        "path": "D:/GIT/xlang-qualification/rabbitmq-consumers/qualify-linux.sh",
+        "sha256": "9d4416dafdc465878c826b39d354f4201d8be623bd4de584dfbd22d8551051e2"
+      },
+      "receipt": {
+        "path": "D:/GIT/xlang-qualification/rabbitmq-consumers/linux-qualified/receipt.json",
+        "sha256": "7c7a8bc9e2ca5f49379d60f4c99073ed6afdea3399cc892366e747f7c56d2880"
+      },
+      "runtimeSha256": {
+        "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+        "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+        "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+      },
+      "nativeSha256": {
+        "librabbitmq.so.4": "e611180266c7ad589293e0b59d8d665deb567538c98458bc1969f70d17374bbb",
+        "libxlang_rabbitmq.so": "3b046b37e76f9227a324676c3c98b2fb7f1cc7c2a789fd5964aa7e850d4c1d64"
+      },
+      "manifestSha256": "f19b5ceaed2685cb317df8cc2a8b8606828f2dd3270eb9310d8ccf8333cca70f",
+      "publicHeaderInventory": {
+        "path": "D:/GIT/xlang-qualification/rabbitmq-topology/linux-header-inventory.json",
+        "sha256": "2de6988a47d558d0c086662388cb3151e448797285d1db53c132e42d42cdf866"
+      },
+      "bridgeExports": {
+        "preservedByName": 84,
+        "added": [
+          "xl_rabbit_consume",
+          "xl_rabbit_consumer_cancel",
+          "xl_rabbit_consumer_error",
+          "xl_rabbit_consumer_free",
+          "xl_rabbit_consumer_poll",
+          "xl_rabbit_consumer_state",
+          "xl_rabbit_consumer_tag",
+          "xl_rabbit_qos"
+        ]
+      },
+      "cases": [
+        {
+          "case": "examples/message.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/integration.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/routing.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/topology.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/channels.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/channels.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/publisher.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/publisher.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/transactions.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/arguments.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/fields.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/arguments.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/properties.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/properties.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/consume.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/consumers.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        }
+      ],
+      "nativeRegressions": {
+        "native-lifetime": {
+          "log": {
+            "path": "D:/GIT/xlang-qualification/rabbitmq-consumers/linux-qualified/native-lifetime.log",
+            "sha256": "bcd87383d40d1e1425606ec95f34a42490c755fb623e33825f34cfcd114efe50"
+          },
+          "program": {
+            "path": "/var/tmp/xlang-rabbit-consumers/linux-qualified-v4/native-lifetime",
+            "sha256": "d1bd21932536ef2c786f7a1c4a917b8d75759320362eb902f3fecff5ab3f6166"
+          }
+        },
+        "native-publisher": {
+          "log": {
+            "path": "D:/GIT/xlang-qualification/rabbitmq-consumers/linux-qualified/native-publisher.log",
+            "sha256": "17f655e0c449e8af6f225b22b3155530e812163ac40cd2e580fd2e90c757cd5c"
+          },
+          "program": {
+            "path": "/var/tmp/xlang-rabbit-consumers/linux-qualified-v4/native-publisher",
+            "sha256": "85d63b57f7d6b79730b939a73e69a11eceb083917f9e8e0bae9c911459dfa382"
+          }
+        },
+        "native-codec": {
+          "log": {
+            "path": "D:/GIT/xlang-qualification/rabbitmq-consumers/linux-qualified/native-codec.log",
+            "sha256": "498fdf826c58aff209f8880d6798c8e8529bb820d9ce9a247d041fe9e842c704"
+          },
+          "program": {
+            "path": "/var/tmp/xlang-rabbit-consumers/linux-qualified-v4/native-codec",
+            "sha256": "184e31453452fe396089780400d9eea9027e72b9c41fa19411407fafd1136da6"
+          }
+        },
+        "native-property": {
+          "log": {
+            "path": "D:/GIT/xlang-qualification/rabbitmq-consumers/linux-qualified/native-property.log",
+            "sha256": "156d93a27a1393c0a18d655fbeccd076cd3fb72f4989222efc45dbae0480682e"
+          },
+          "program": {
+            "path": "/var/tmp/xlang-rabbit-consumers/linux-qualified-v4/native-property",
+            "sha256": "1b1f83e60ff82b12a30bf5bf913ca9c0a165bd974396684093b20d8b24b14a6f"
+          }
+        },
+        "native-consumer": {
+          "log": {
+            "path": "D:/GIT/xlang-qualification/rabbitmq-consumers/linux-qualified/native-consumer.log",
+            "sha256": "b45767bdad4a525bdc689a4aef212d1e628cfaa5c6b8623ffae776d55397556c"
+          },
+          "program": {
+            "path": "/var/tmp/xlang-rabbit-consumers/linux-qualified-v4/native-consumer",
+            "sha256": "a3e24179be2e2ca60db3ed37af721c794b6243b2de359081a3bdae4f39046f49"
+          }
+        }
+      },
+      "nativeInstrumentation": [
+        "AddressSanitizer",
+        "LeakSanitizer",
+        "UndefinedBehaviorSanitizer"
+      ],
+      "standalone2_5With2_6Bridge": {
+        "log": {
+          "path": "D:/GIT/xlang-qualification/rabbitmq-consumers/linux-qualified/legacy25.log",
+          "sha256": "a6067f9ee2bf5602a44011c507e2803830ec79ec98a8ff5fab9cce3d95fb8bce"
+        },
+        "program": {
+          "path": "/var/tmp/xlang-rabbit-consumers/linux-qualified-v4/legacy25/properties",
+          "sha256": "a0033938620c17ac3e671af3d10e5a5aec946dc6a5822851deb5f7c9fca57fa2"
+        }
+      }
+    }
+  },
+  "distribution": {
+    "installedReleaseReplaced": false,
+    "published": false
+  }
+}
