@@ -1,0 +1,464 @@
+{
+  "format": "xrt-xlang-extension-candidate-1",
+  "product": "xhttp-policy",
+  "status": "qualified-local-candidate",
+  "scope": "Cache validation, 304 and HEAD updates, response fields and same-origin invalidation",
+  "packagePin": "8ff3dda72a75c44a2b47b8305e894cd1989cade3",
+  "upstreamDefaultHead": "f6084d31e30d86f027f38bc8b6c2190a4c64804f",
+  "upstreamObjectsIdenticalToPin": {
+    "extlibs/xhttp": "e15d0d1fa61a4f74e61ae492b1c55ccaad5f0850",
+    "single/extlibs/xhttp.h": "031ada1d7d8ffa6676352d0cdd284e69f14a9a52",
+    "single/extlibs/xhttp_decl.h": "eae2231d5abbd41f7088ae705c35c6ca428822ca",
+    "extlibs/xhttp-policy": "1da6e92e990f0021af766041fbe812344fe5bb61",
+    "single/extlibs/xhttp-policy.h": "a757968495de30ea222524df64cee4dd813128a0",
+    "single/extlibs/xhttp-policy_decl.h": "09dec69877f3917c1411b29ebd668db402cb15d5"
+  },
+  "upstreamSourceSha256": {
+    "LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+    "extlibs/xhttp-policy/config/modules.json": "123230d8dbce8f43d928a9aad26d3969b5664281bc165be2bfed3909080370b6",
+    "extlibs/xhttp-policy/include/xrt/http_cache_validate.h": "f62156552a55599ff3932f7e790139a869dc640f8515dfb41989000a189ee586",
+    "extlibs/xhttp/include/xrt/http_origin.h": "c47375484709608419e813173579be4868e072c5ba0afd075bcb872ca5dab05b",
+    "extlibs/xhttp/include/xrt/http_semantics.h": "909ce64cfae372ae5913fb931c27f776b54a464f6bd702734faef07f7ff3386b",
+    "extlibs/xhttp/include/xrt/http_bridge.h": "a58df8a06db4c3f30be16d5ee75879421411541cb8764daf6cbaa349f2acca08",
+    "extlibs/xhttp/include/xrt/http_forward.h": "eac386ca224fb90bcb318d186fbff50b8355b280ce3c012a780488d54753ff54",
+    "single/extlibs/xhttp.h": "2a2061efd13fcc9bf360f625766298a675fcf07c537f1e0c94b5cad159991c6a",
+    "single/extlibs/xhttp-policy.h": "476474d3879a04b193560be4abee77426791007fbc9daceb8bd68c1b5676d338",
+    "extlibs/xhttp-policy/src/http/http_cache_validate.c": "018522d4ac2951d3c1132a67be91ca518c4dbf11c6ce3b0033bd69e5bac17891",
+    "extlibs/xhttp-policy/src/http/http_cache_update.c": "e5c5dbc45c32d2af2cd8a6abb0209d14db647094025a536b2d3c815d672eb5bc",
+    "extlibs/xhttp-policy/src/http/http_cache_invalidate.c": "0c6c9687fd6c32aad0708c7df19907d122eb38ea60a1419d85cb3aaadc021393"
+  },
+  "nativeFunctions": 44,
+  "nativeContractRevision": 4,
+  "module": "http_cache_validate",
+  "dependencies": [
+    "http_cache_policy",
+    "http_forward",
+    "http_origin",
+    "http_precondition",
+    "url"
+  ],
+  "api": {
+    "xrtHttpCacheEntryValid": "CacheValidation.entryValid",
+    "xrtHttpCacheValidatePlan": "CacheValidation.plan",
+    "xrtHttpCacheValidateETagsWrite": "CacheValidation.writeETagsInto",
+    "xrtHttpCacheIfRangePlan": "CacheValidation.ifRange",
+    "xrtHttpCachePreconditionsEvaluate": "CacheValidation.evaluate",
+    "xrtHttpCacheValidateResult": "CacheValidation.classify",
+    "xrtHttpCache304Select": "CacheValidation.select304",
+    "xrtHttpCacheHeadPlan": "CacheValidation.head",
+    "xrtHttpCacheFieldUpdate": "CacheValidation.fieldUpdate",
+    "xrtHttpCacheFieldStore": "CacheValidation.fieldStore",
+    "xrtHttpCacheInvalidationCursorInit": "CacheInvalidation.cursor",
+    "xrtHttpCacheInvalidationNext": "CacheInvalidation.next",
+    "xrtHttpCacheInvalidationWrite": "CacheInvalidation.writeInto"
+  },
+  "signatures": {
+    "xrtHttpCacheEntryValid": "bool xrtHttpCacheEntryValid( const xhttpcacheentry* pEntry )",
+    "xrtHttpCacheValidatePlan": "xhttpcachevalidatedecision xrtHttpCacheValidatePlan( const xhttpcacheentry* pEntries, size_t iCount, bool Range, xhttpcachevalidateplan* pPlan )",
+    "xrtHttpCacheValidateETagsWrite": "bool xrtHttpCacheValidateETagsWrite( const xhttpcacheentry* pEntries, size_t iCount, bool Range, void* pOutput, size_t iCapacity, size_t* pSize )",
+    "xrtHttpCacheIfRangePlan": "xhttpcacheifrangekind xrtHttpCacheIfRangePlan( const xhttpcacheentry* pEntry, xhttpcacheifrange* pPlan )",
+    "xrtHttpCachePreconditionsEvaluate": "xhttpprecondition xrtHttpCachePreconditionsEvaluate( xstrview Method, const xhttpfield* pRequestFields, size_t iRequestCount, const xhttpcacheentry* pEntry )",
+    "xrtHttpCacheValidateResult": "xhttpcachevalidateresult xrtHttpCacheValidateResult( uint16 iStatus, bool Treat5xxAsFailure )",
+    "xrtHttpCache304Select": "xhttpcacheupdatematch xrtHttpCache304Select( const xhttpfield* pFields, size_t iFieldCount, const xhttpcacheentry* pEntries, size_t iEntryCount, size_t* pIndices, size_t iCapacity, size_t* pCount )",
+    "xrtHttpCacheHeadPlan": "xhttpcacheheaddecision xrtHttpCacheHeadPlan( uint16 iStatus, const xhttpcacheentry* pEntry, const xhttpfield* pFields, size_t iFieldCount )",
+    "xrtHttpCacheFieldUpdate": "xhttpcachefieldupdate xrtHttpCacheFieldUpdate( const xhttpfield* pFields, size_t iCount, size_t iIndex, bool Shared, uint32 iFlags )",
+    "xrtHttpCacheFieldStore": "xhttpcachefieldstore xrtHttpCacheFieldStore( const xhttpfield* pFields, size_t iCount, size_t iIndex, bool Shared, uint32 iActions )",
+    "xrtHttpCacheInvalidationCursorInit": "void xrtHttpCacheInvalidationCursorInit( xhttpcacheinvalidatecursor* pCursor )",
+    "xrtHttpCacheInvalidationNext": "xhttpnext xrtHttpCacheInvalidationNext( xstrview Method, uint16 iStatus, xstrview Target, const xhttpfield* pFields, size_t iCount, xhttpcacheinvalidatecursor* pCursor, xhttpcacheinvalidateitem* pItem )",
+    "xrtHttpCacheInvalidationWrite": "bool xrtHttpCacheInvalidationWrite( xstrview Target, const xhttpcacheinvalidateitem* pItem, void* pOutput, size_t iCapacity, size_t* pSize )"
+  },
+  "types": {
+    "xhttpcacheentry": {
+      "nativeFields": {
+        "Fields": "const xhttpfield*",
+        "FieldCount": "size_t",
+        "ResponseTime": "xtime",
+        "Flags": "uint32"
+      },
+      "projection": "Header fields borrowed from HttpHeaders plus typed time and flags"
+    },
+    "xhttpcachevalidateplan": {
+      "nativeFields": {
+        "LastModified": "xtime",
+        "EligibleCount": "size_t",
+        "ETagCount": "size_t",
+        "ETagSize": "size_t",
+        "Actions": "uint32",
+        "Decision": "xhttpcachevalidatedecision"
+      },
+      "projection": "Exact native record CacheValidatePlan"
+    },
+    "xhttpcacheifrange": {
+      "nativeFields": {
+        "ETag": "xhttpetag",
+        "Date": "xtime",
+        "Kind": "xhttpcacheifrangekind"
+      },
+      "projection": "Native kind and date, owned opaque bytes and weak flag"
+    },
+    "xhttpcacheinvalidatecursor": {
+      "nativeFields": {
+        "Field": "size_t",
+        "Target": "bool"
+      },
+      "projection": "Exact native record CacheInvalidationCursor"
+    },
+    "xhttpcacheinvalidateitem": {
+      "nativeFields": {
+        "Reference": "xstrview",
+        "Field": "size_t",
+        "Kind": "xhttpcacheinvalidatekind"
+      },
+      "projection": "Native field number and kind, owned reference bytes"
+    }
+  },
+  "constants": {
+    "XHTTP_CACHE_ENTRY_NONE": 0,
+    "XHTTP_CACHE_ENTRY_PARTIAL": 1,
+    "XHTTP_CACHE_ENTRY_RANGE_COVERED": 2,
+    "XHTTP_CACHE_VALIDATE_ACTION_NONE": 0,
+    "XHTTP_CACHE_VALIDATE_IF_NONE_MATCH": 1,
+    "XHTTP_CACHE_VALIDATE_IF_MODIFIED_SINCE": 2,
+    "XHTTP_CACHE_VALIDATE_ERROR": -1,
+    "XHTTP_CACHE_VALIDATE_NONE": 0,
+    "XHTTP_CACHE_VALIDATE_CONDITIONAL": 1,
+    "XHTTP_CACHE_IF_RANGE_ERROR": -1,
+    "XHTTP_CACHE_IF_RANGE_NONE": 0,
+    "XHTTP_CACHE_IF_RANGE_ETAG": 1,
+    "XHTTP_CACHE_IF_RANGE_DATE": 2,
+    "XHTTP_CACHE_VALIDATE_RESULT_ERROR": -1,
+    "XHTTP_CACHE_VALIDATE_RESULT_FULL": 0,
+    "XHTTP_CACHE_VALIDATE_RESULT_NOT_MODIFIED": 1,
+    "XHTTP_CACHE_VALIDATE_RESULT_SERVER_FAILURE": 2,
+    "XHTTP_CACHE_UPDATE_MATCH_ERROR": -1,
+    "XHTTP_CACHE_UPDATE_MATCH_NONE": 0,
+    "XHTTP_CACHE_UPDATE_MATCH_STRONG": 1,
+    "XHTTP_CACHE_UPDATE_MATCH_WEAK": 2,
+    "XHTTP_CACHE_UPDATE_MATCH_SINGLE": 3,
+    "XHTTP_CACHE_HEAD_ERROR": -1,
+    "XHTTP_CACHE_HEAD_IGNORE": 0,
+    "XHTTP_CACHE_HEAD_UPDATE": 1,
+    "XHTTP_CACHE_HEAD_STALE": 2,
+    "XHTTP_CACHE_UPDATE_FIELD_NONE": 0,
+    "XHTTP_CACHE_UPDATE_FIELD_DEPENDENT": 1,
+    "XHTTP_CACHE_UPDATE_FIELD_PROCESSED": 2,
+    "XHTTP_CACHE_FIELD_UPDATE_ERROR": -1,
+    "XHTTP_CACHE_FIELD_UPDATE_SKIP": 0,
+    "XHTTP_CACHE_FIELD_UPDATE_REPLACE": 1,
+    "XHTTP_CACHE_FIELD_STORE_ERROR": -1,
+    "XHTTP_CACHE_FIELD_STORE_SKIP": 0,
+    "XHTTP_CACHE_FIELD_STORE_KEEP": 1,
+    "XHTTP_CACHE_INVALIDATE_TARGET": 1,
+    "XHTTP_CACHE_INVALIDATE_LOCATION": 2,
+    "XHTTP_CACHE_INVALIDATE_CONTENT_LOCATION": 3
+  },
+  "callbacks": [],
+  "examples": {
+    "prepare_conditional_cache_request": "If-None-Match \"revision-7\"",
+    "select_304_cache_entries": "update candidate 1",
+    "list_cache_invalidation_targets": "https://example.test/items\nhttps://example.test/items/7"
+  },
+  "platforms": {
+    "win_x64": {
+      "compiler": "xlang 0.6.2 (0x00000602)",
+      "toolchainSha256": {
+        "xl.exe": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b",
+        "xl.dll": "34e772829ced7edabc4500656e98c6c5c250267357578f869bb659505ae67cd1",
+        "xlc.dll": "3b584a52736f66bf806cf567396fde116f6a85a7deed8d592cf67fc94b2134da"
+      },
+      "sdkSha256": "420fe7cc8d307fd8981c753b05d0442282a474b58e749f15e8fdbe5244ee9384",
+      "nativeArtifacts": {
+        "xhttp_policy_native.dll": "b96be07a3d2ed470201d5f2636b8bc6d86882c6e0a1f5135c69e28b7189da299",
+        "libxhttp_policy_native.a": "be014a590000b5ead23191d3609701a78a4e173a69606aaac8aa952e6f549a96",
+        "xhttp_native.dll": "8b347f104573ebe053388a7f7bd21a7921cdde5074dcb194e8fe09b43c41a528",
+        "libxhttp_native.a": "c71473f8509b1a25be4debb64fd94f05f97f9ee9d5cb0e7d2129334c2a4ce9f3"
+      },
+      "nativeCases": 17,
+      "upstreamCases": 7,
+      "reports": {
+        "policyBuild": {
+          "path": "E:/xlang-acceptance/xhttp-cache-validate-20261205/build-policy-qualified-win/build.json",
+          "sha256": "ae3430e8e89ef5ec6af0d24f3399cde3442fa1651ed7206aa2e22a808247f2df"
+        },
+        "nativeMatrix": {
+          "path": "E:/xlang-acceptance/xhttp-cache-validate-20261205/policy-verify-final-win/report.json",
+          "sha256": "d37d6e27bdc676692f34eb2b42c80279d0664b2c906f3127de4f870431bf2707"
+        },
+        "upstreamNative": {
+          "path": "E:/xlang-acceptance/xhttp-cache-validate-20261205/upstream-win/report.json",
+          "sha256": "baf283d323bf30137b4fbdac6a668a29dad96831215b816d57b58ec3dd9ef9a0"
+        },
+        "upstreamSingleHeader": {
+          "path": "E:/xlang-acceptance/xhttp-cache-validate-20261205/upstream-single-win/report.json",
+          "sha256": "0017a4edd4717a9e21655aacab64d4fd6d9c3e506723fff0347ce37d5bde0478"
+        },
+        "sharedBench": {
+          "path": "E:/xlang-acceptance/xhttp-cache-validate-20261205/shared-bench-win/report.json",
+          "sha256": "5a02d0c66be4c212ae8840a38a0f6a5362a63e19284dd10398e5d792a8feff27"
+        },
+        "restoredArchive": {
+          "path": "E:/xlang-acceptance/xhttp-cache-validate-20261205/restore-win/report.json",
+          "sha256": "23b25e1a9eb121df441cd80db0c6f9a56e56183c23348c421b52e30a4a390717"
+        }
+      },
+      "qualifiedPeerBuild": {
+        "path": "E:/xlang-acceptance/xhttp-origin-20261205/build-http-qualified-win/build.json",
+        "sha256": "e25a674b3cd1513e6454e009b80bda7c679e9832186d52e9cd737bafcce7cc2a"
+      },
+      "frozenCandidate": {
+        "path": "E:/xlang-acceptance/xhttp-cache-validate-20261205/xhttp-policy-cache-validate-win-x64.zip",
+        "sha256": "0fccdd42ca4532b058ecf9b61e80570cb6881a48c9f0e91503fc6802e520f7d7"
+      },
+      "qualifiedPeerArchive": {
+        "path": "E:/xlang-acceptance/xhttp-origin-20261205/xhttp-origin-win-x64.zip",
+        "sha256": "dd901eebda7318d259326f4c0e64dfd45d6e35fee7cbb0cdbd97a4734ffa77a7"
+      },
+      "benchmark": {
+        "static": {
+          "validation-plan": {
+            "cNanosecondsMedian": 827.965,
+            "xlangNanosecondsMedian": 5043.1,
+            "relativeMedian": 6.091,
+            "extraAllocationsPerSample": 40001,
+            "extraReallocationsPerSample": 0,
+            "checksum": 280000
+          },
+          "validation-304": {
+            "cNanosecondsMedian": 1828.42,
+            "xlangNanosecondsMedian": 7730.06,
+            "relativeMedian": 4.228,
+            "extraAllocationsPerSample": 40001,
+            "extraReallocationsPerSample": 0,
+            "checksum": 60000
+          },
+          "cached-condition": {
+            "cNanosecondsMedian": 932.325,
+            "xlangNanosecondsMedian": 1228.235,
+            "relativeMedian": 1.317,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 6080000
+          },
+          "invalidation-first-owned": {
+            "cNanosecondsMedian": 759.875,
+            "xlangNanosecondsMedian": 2614.88,
+            "relativeMedian": 3.441,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 2700000
+          },
+          "invalidation-relative-write": {
+            "cNanosecondsMedian": 499.555,
+            "xlangNanosecondsMedian": 2173.925,
+            "relativeMedian": 4.352,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 580000
+          }
+        },
+        "dynamic": {
+          "validation-plan": {
+            "cNanosecondsMedian": 812.345,
+            "xlangNanosecondsMedian": 5072.98,
+            "relativeMedian": 6.245,
+            "extraAllocationsPerSample": 40001,
+            "extraReallocationsPerSample": 0,
+            "checksum": 280000
+          },
+          "validation-304": {
+            "cNanosecondsMedian": 1675.37,
+            "xlangNanosecondsMedian": 7730.045,
+            "relativeMedian": 4.614,
+            "extraAllocationsPerSample": 40001,
+            "extraReallocationsPerSample": 0,
+            "checksum": 60000
+          },
+          "cached-condition": {
+            "cNanosecondsMedian": 681.07,
+            "xlangNanosecondsMedian": 1245.185,
+            "relativeMedian": 1.828,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 6080000
+          },
+          "invalidation-first-owned": {
+            "cNanosecondsMedian": 797.05,
+            "xlangNanosecondsMedian": 2636.69,
+            "relativeMedian": 3.308,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 2700000
+          },
+          "invalidation-relative-write": {
+            "cNanosecondsMedian": 537.665,
+            "xlangNanosecondsMedian": 2175.745,
+            "relativeMedian": 4.047,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 580000
+          }
+        }
+      }
+    },
+    "linux_x64": {
+      "compiler": "xlang 0.6.2 (0x00000602)",
+      "toolchainSha256": {
+        "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+        "libxl.so": "68126c23a7a4c34c0328d883b40659dacc63a0767c850a188381dd0d37614e9d",
+        "libxlc.so": "10e3b8f834fc71a5bb39ff09aa3d09b7a0cf9acd7000657729e29e81303bbd9a"
+      },
+      "sdkSha256": "420fe7cc8d307fd8981c753b05d0442282a474b58e749f15e8fdbe5244ee9384",
+      "nativeArtifacts": {
+        "libxhttp_policy_native.so": "47b230d0dad0edfd39ee62a88e02291d6a1ebedbf1872e91e0e93b9f07c27ff2",
+        "libxhttp_policy_native.a": "f69dc1f4a9e96a7cf105070bda495e1c1ece7f0c7c26bf6dd81994bdc219e095",
+        "libxhttp_native.so": "f7591faf92cb951a0dc3b3d3290a5da58980c82e115cf1551149d6e7a429f772",
+        "libxhttp_native.a": "a8043bd5999f0c591ae0956e992b3df76cbf23d7e3b3f9464ceeb7ca2583daf2"
+      },
+      "nativeCases": 17,
+      "upstreamCases": 7,
+      "reports": {
+        "policyBuild": {
+          "path": "E:/xlang-acceptance/xhttp-cache-validate-20261205/linux-evidence/policyBuild.json",
+          "sha256": "5cdfb6f61998d5f33bef7a9ce6e8ac661ae281a89ddc3f0ba08d8d3733e61b14"
+        },
+        "nativeMatrix": {
+          "path": "E:/xlang-acceptance/xhttp-cache-validate-20261205/linux-evidence/nativeMatrix.json",
+          "sha256": "71e33251d0e75a78ceebef770110192c7a4fbdbcaf4928694ee09bb5e911ae83"
+        },
+        "upstreamNative": {
+          "path": "E:/xlang-acceptance/xhttp-cache-validate-20261205/linux-evidence/upstreamNative.json",
+          "sha256": "8ea78dd937e580c070ae3c4083805d56f5604fcee53101c0007cc3cafba25b59"
+        },
+        "upstreamSingleHeader": {
+          "path": "E:/xlang-acceptance/xhttp-cache-validate-20261205/linux-evidence/upstreamSingleHeader.json",
+          "sha256": "5b6a14a4519b77ec46ff247c2df6f97238e3c97e935b263205b747f3b4628c61"
+        },
+        "sharedBench": {
+          "path": "E:/xlang-acceptance/xhttp-cache-validate-20261205/linux-evidence/sharedBench.json",
+          "sha256": "de7cb091a4708596a3ddefc2475c3ffd83bcfd5f302ba01ba23a849b5d11ed95"
+        },
+        "restoredArchive": {
+          "path": "E:/xlang-acceptance/xhttp-cache-validate-20261205/linux-evidence/restoredArchive.json",
+          "sha256": "fe2e42b978cef2b56a4847626616867cb50564b3802ed8a276d29eb2716a642f"
+        }
+      },
+      "qualifiedPeerBuild": {
+        "path": "E:/xlang-acceptance/xhttp-origin-20261205/linux-evidence/httpBuild.json",
+        "sha256": "db89362d46c74165ea8f3445e95383716ba9f09478132b9d60d26188c5333b15"
+      },
+      "frozenCandidate": {
+        "path": "E:/xlang-acceptance/xhttp-cache-validate-20261205/xhttp-policy-cache-validate-linux-x64.tar.gz",
+        "sha256": "c3cc14c253fdfe06a6d1d1a3c126b03951ed978e0acdc81671c497506449fb75"
+      },
+      "qualifiedPeerArchive": {
+        "path": "E:/xlang-acceptance/xhttp-origin-20261205/xhttp-origin-linux-x64.tar.gz",
+        "sha256": "8d4e7e32d68b48bbcc9dcf18349b8788433e64e83501ae9c226b99bb43a7b7b9"
+      },
+      "benchmark": {
+        "static": {
+          "validation-plan": {
+            "cNanosecondsMedian": 384.48,
+            "xlangNanosecondsMedian": 1799.185,
+            "relativeMedian": 4.68,
+            "extraAllocationsPerSample": 40001,
+            "extraReallocationsPerSample": 0,
+            "checksum": 280000
+          },
+          "validation-304": {
+            "cNanosecondsMedian": 740.45,
+            "xlangNanosecondsMedian": 2444.255,
+            "relativeMedian": 3.301,
+            "extraAllocationsPerSample": 40001,
+            "extraReallocationsPerSample": 0,
+            "checksum": 60000
+          },
+          "cached-condition": {
+            "cNanosecondsMedian": 310.075,
+            "xlangNanosecondsMedian": 614.91,
+            "relativeMedian": 1.983,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 6080000
+          },
+          "invalidation-first-owned": {
+            "cNanosecondsMedian": 385.965,
+            "xlangNanosecondsMedian": 1362.55,
+            "relativeMedian": 3.53,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 2700000
+          },
+          "invalidation-relative-write": {
+            "cNanosecondsMedian": 457.25,
+            "xlangNanosecondsMedian": 1053.04,
+            "relativeMedian": 2.303,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 580000
+          }
+        },
+        "dynamic": {
+          "validation-plan": {
+            "cNanosecondsMedian": 644.655,
+            "xlangNanosecondsMedian": 4973.38,
+            "relativeMedian": 7.715,
+            "extraAllocationsPerSample": 40001,
+            "extraReallocationsPerSample": 0,
+            "checksum": 280000
+          },
+          "validation-304": {
+            "cNanosecondsMedian": 1520.07,
+            "xlangNanosecondsMedian": 6243.135,
+            "relativeMedian": 4.107,
+            "extraAllocationsPerSample": 40001,
+            "extraReallocationsPerSample": 0,
+            "checksum": 60000
+          },
+          "cached-condition": {
+            "cNanosecondsMedian": 584.695,
+            "xlangNanosecondsMedian": 1077.855,
+            "relativeMedian": 1.843,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 6080000
+          },
+          "invalidation-first-owned": {
+            "cNanosecondsMedian": 691.355,
+            "xlangNanosecondsMedian": 2302.115,
+            "relativeMedian": 3.33,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 2700000
+          },
+          "invalidation-relative-write": {
+            "cNanosecondsMedian": 538.675,
+            "xlangNanosecondsMedian": 2005.155,
+            "relativeMedian": 3.722,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 580000
+          }
+        }
+      }
+    }
+  },
+  "benchmarkSamples": 5,
+  "benchmarkIterations": 20000,
+  "generatedC": {
+    "path": "E:/xlang-acceptance/xhttp-cache-validate-20261205/cache-validate-generated.c",
+    "sha256": "7f6ca11a978e1af93ab672a467bd439e220b5c23290ff330f1803359079dba64"
+  },
+  "projectionAndCosts": [
+    "Candidate arrays pin live HttpHeaders and their corresponding time and flag columns. The adapter projects one contiguous native descriptor array on the stack for up to eight entries, with a checked heap fallback. Header bytes are borrowed only during the call.",
+    "304 selection writes native size_t indices into the caller Buffer. Short outputs preserve existing bytes. The size query publishes the selected count before allocating a caller buffer. indexWidth and selectedIndex provide native-width sizing and checked reads.",
+    "The invalidation cursor is a POD value; publishing a borrowed candidate copies only its owned reference bytes. Failure leaves the input cursor available for retry. The relative writer uses the caller buffer directly.",
+    "The simulated relative Location used for the benchmark and failure check allocates nothing in the native writer. Allocation counts in the benchmarks are resident XRT heap counters. Fixture setup is outside the hot loops.",
+    "The policy provider directs the inline HTTP token and error helpers into the resident XRT slots. The dynamic package resolves exactly the selected xhttp peer at use time."
+  ],
+  "pending": [
+    "cache keys and Vary request value matching",
+    "cache range combination and store",
+    "Digest and remaining policy modules",
+    "formal runtime distribution"
+  ]
+}

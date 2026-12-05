@@ -44,6 +44,14 @@ int xl6XhttpPolicyNativeBindV1(const XhttpPolicyContract* contract,
         contract->cacheStorePlanSize != expected.cacheStorePlanSize || contract->cacheStorePlanReasonsOffset != expected.cacheStorePlanReasonsOffset ||
         contract->cacheUseInputSize != expected.cacheUseInputSize || contract->cacheUseInputFlagsOffset != expected.cacheUseInputFlagsOffset ||
         contract->cacheUsePlanSize != expected.cacheUsePlanSize || contract->cacheUsePlanReasonsOffset != expected.cacheUsePlanReasonsOffset ||
+        contract->cacheEntrySize != expected.cacheEntrySize || contract->cacheEntryResponseTimeOffset != expected.cacheEntryResponseTimeOffset ||
+        contract->cacheValidatePlanSize != expected.cacheValidatePlanSize ||
+        contract->cacheValidatePlanActionsOffset != expected.cacheValidatePlanActionsOffset ||
+        contract->cacheIfRangeSize != expected.cacheIfRangeSize || contract->cacheIfRangeDateOffset != expected.cacheIfRangeDateOffset ||
+        contract->cacheInvalidationCursorSize != expected.cacheInvalidationCursorSize ||
+        contract->cacheInvalidationCursorTargetOffset != expected.cacheInvalidationCursorTargetOffset ||
+        contract->cacheInvalidationItemSize != expected.cacheInvalidationItemSize ||
+        contract->cacheInvalidationItemKindOffset != expected.cacheInvalidationItemKindOffset ||
         !contract->xrtSha256 || !contract->xhttpSha256 || !contract->policySha256 ||
         strcmp(contract->xrtSha256, expected.xrtSha256) || strcmp(contract->xhttpSha256, expected.xhttpSha256) ||
         strcmp(contract->policySha256, expected.policySha256))
@@ -82,7 +90,8 @@ done:
     return result;
 }
 
-/* An inline SDK helper was parsed before the resident redirects. */
+/* These inline SDK helpers were parsed before the resident redirects. */
+bool xrtHttpTokenValid(xstrview text) { return host_xrtHttpTokenValid(text); }
 void xrtSetErrorInfo(xerrkind kind, cstr domain, int32 code, cstr message)
 {
     host_xrtSetErrorInfo(kind, domain, code, message);

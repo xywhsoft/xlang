@@ -1,0 +1,113 @@
+import xhttp
+import "xhttp-policy" as policy
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func sweep(xhttp.HttpHeaders first, xhttp.HttpHeaders second, xhttp.HttpHeaders response)
+    array<xhttp.HttpHeaders> entries = [first, second, first, second, first, second, first, second, first]
+    array<int64> times = [0, 0, 0, 0, 0, 0, 0, 0, 0]
+    array<c_uint> flags = [0, 0, 0, 0, 0, 0, 0, 0, 0]
+    auto indices = Buffer(80)
+    assert indices.resize(80)
+    auto before = indices.toBytes()
+    for budget in range(64)
+        bool failed = false
+        bool injected = false
+        assert failAfter(uint64(budget))
+        try
+            auto selection, count = policy.CacheValidation.select304(response, entries, times, flags, -1, indices)
+            assert selection == policy.XHTTP_CACHE_UPDATE_MATCH_STRONG and count == c_size(9)
+        catch failure
+            failed = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert failed == injected
+        if not failed then
+            assert budget > 0 and policy.CacheValidation.selectedIndex(indices, c_size(8)) == c_size(8)
+            return
+        end
+        assert indices.toBytes() == before
+    end
+    throw RuntimeError "cache validation allocation sweep did not reach success"
+end
+
+func checkShort(xhttp.HttpHeaders stored, xhttp.HttpHeaders response)
+    array<xhttp.HttpHeaders> entries = [stored, stored]
+    array<int64> times = [0, 0]
+    array<c_uint> flags = [0, 0]
+    auto output = Buffer(8)
+    assert output.resize(8)
+    auto before = output.toBytes()
+    bool rejected = false
+    try
+        policy.CacheValidation.select304(response, entries, times, flags, -1, output)
+    catch failure
+        rejected = failure.kind == "RangeError"
+    end
+    assert rejected and output.toBytes() == before
+end
+
+func checkInvalidationFailure(xhttp.HttpHeaders response)
+    bytes target = b"https://example.test/base/item"
+    auto initial = policy.CacheInvalidation.cursor()
+    bool failed = false
+    bool injected = false
+    assert failAfter(uint64(0))
+    try
+        auto step, cursor, field, kind, reference = policy.CacheInvalidation.next(b"POST", c_ushort(204), target, response, initial)
+        assert step == xhttp.XHTTP_NEXT_ITEM and (reference ?? b"") == target
+    catch failure
+        failed = true
+    finally
+        injected = failureTriggered()
+        clearFailure()
+    end
+    assert failed and injected and initial.Target
+    auto status, next, targetField, targetKind, targetRef = policy.CacheInvalidation.next(b"POST", c_ushort(204), target, response, initial)
+    assert status == xhttp.XHTTP_NEXT_ITEM and targetKind == policy.XHTTP_CACHE_INVALIDATE_TARGET
+    assert (targetRef ?? b"") == target
+
+    bytes reference = b"/next?q=1#part"
+    auto small = Buffer(8)
+    assert small.resize(8)
+    auto before = small.toBytes()
+    bool shortWrite = false
+    try
+        policy.CacheInvalidation.writeInto(target, reference, c_size(0), policy.XHTTP_CACHE_INVALIDATE_LOCATION, small)
+    catch failure
+        shortWrite = failure.kind == "RangeError"
+    end
+    assert shortWrite and before == small.toBytes()
+
+    auto output = Buffer(29)
+    assert output.resize(29) and failAfter(uint64(0))
+    c_size size = 0
+    try
+        size = policy.CacheInvalidation.writeInto(target, reference, c_size(0), policy.XHTTP_CACHE_INVALIDATE_LOCATION, output)
+    finally
+        injected = failureTriggered()
+        clearFailure()
+    end
+    assert not injected and size == c_size(29) and output.toBytes() == b"https://example.test/next?q=1"
+end
+
+func main(...) as int
+    auto first = xhttp.HttpHeaders.parse(b"ETag: \"same\"\r\n\r\n")
+    auto second = xhttp.HttpHeaders.parse(b"ETag: \"same\"\r\n\r\n")
+    auto response = xhttp.HttpHeaders.parse(b"ETag: \"same\"\r\n\r\n")
+    try
+        sweep(first, second, response)
+        checkShort(first, response)
+        checkInvalidationFailure(response)
+    finally
+        response.close()
+        second.close()
+        first.close()
+    end
+    println("xhttp-policy cache candidate and index writer rollback passed")
+    return 0
+end

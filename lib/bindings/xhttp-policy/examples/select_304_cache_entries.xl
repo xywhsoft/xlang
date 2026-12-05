@@ -1,0 +1,24 @@
+import xhttp
+import "xhttp-policy" as policy
+
+// A 304 with a weak ETag selects the newest matching stored response.
+auto earlier = xhttp.HttpHeaders.parse(b"ETag: \"revision-7\"\r\nDate: Thu, 01 Jan 1970 00:00:00 GMT\r\n\r\n")
+auto later = xhttp.HttpHeaders.parse(b"ETag: \"revision-7\"\r\nDate: Thu, 01 Jan 1970 00:00:02 GMT\r\n\r\n")
+auto response = xhttp.HttpHeaders.parse(b"ETag: W/\"revision-7\"\r\n\r\n")
+try
+    array<xhttp.HttpHeaders> candidates = [earlier, later]
+    array<int64> responseTimes = [62135596800000, 62135596802000]
+    array<c_uint> flags = [0, 0]
+    auto selection, count = policy.CacheValidation.select304(response, candidates, responseTimes, flags)
+    assert selection == policy.XHTTP_CACHE_UPDATE_MATCH_WEAK and count == c_size(1)
+    int size = int(count * policy.CacheValidation.indexWidth())
+    auto indices = Buffer(size)
+    assert indices.resize(size)
+    auto writtenSelection, written = policy.CacheValidation.select304(response, candidates, responseTimes, flags, -1, indices)
+    assert writtenSelection == selection and written == count
+    println("update candidate", policy.CacheValidation.selectedIndex(indices, c_size(0)))
+finally
+    response.close()
+    later.close()
+    earlier.close()
+end

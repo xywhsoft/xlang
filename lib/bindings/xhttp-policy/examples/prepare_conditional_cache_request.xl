@@ -1,0 +1,20 @@
+import xhttp
+import "xhttp-policy" as policy
+
+// These two stored responses have already been selected for the current request.
+auto original = xhttp.HttpHeaders.parse(b"ETag: \"revision-7\"\r\n\r\n")
+auto duplicate = xhttp.HttpHeaders.parse(b"ETag: W/\"revision-7\"\r\n\r\n")
+try
+    array<xhttp.HttpHeaders> candidates = [original, duplicate]
+    array<int64> responseTimes = [62135596800000, 62135596800000]
+    array<c_uint> flags = [0, 0]
+    auto plan = policy.CacheValidation.plan(candidates, responseTimes, flags)
+    assert plan.Decision == policy.XHTTP_CACHE_VALIDATE_CONDITIONAL and plan.ETagCount == c_size(1)
+    auto wire = Buffer(int(plan.ETagSize))
+    assert wire.resize(int(plan.ETagSize))
+    assert policy.CacheValidation.writeETagsInto(candidates, responseTimes, flags, -1, false, wire) == plan.ETagSize
+    println("If-None-Match", encoding.decodeUtf8(wire.toBytes()))
+finally
+    duplicate.close()
+    original.close()
+end

@@ -1,0 +1,22 @@
+import xhttp
+import "xhttp-policy" as policy
+
+// A successful POST invalidates its target and the same-origin Location.
+bytes target = b"https://example.test/items"
+auto response = xhttp.HttpHeaders.parse(b"Location: /items/7#section\r\nContent-Location: https://outside.test/items/7\r\n\r\n")
+try
+    auto cursor = policy.CacheInvalidation.cursor()
+    while true
+        auto status, next, field, kind, reference = policy.CacheInvalidation.next(b"POST", c_ushort(201), target, response, cursor)
+        if status == xhttp.XHTTP_NEXT_END then break end
+        assert status == xhttp.XHTTP_NEXT_ITEM
+        auto size = policy.CacheInvalidation.writeInto(target, reference ?? b"", field, kind)
+        auto uri = Buffer(int(size))
+        assert uri.resize(int(size))
+        assert policy.CacheInvalidation.writeInto(target, reference ?? b"", field, kind, uri) == size
+        println(encoding.decodeUtf8(uri.toBytes()))
+        cursor = next
+    end
+finally
+    response.close()
+end

@@ -42,6 +42,10 @@ bool xhttpPolicyTestNativeBinding(void)
     ++bad.cacheUsePlanReasonsOffset;
     if (xl6XhttpPolicyNativeBindV1(&bad, missingClone, &missing) != XHTTP_POLICY_HOST_CONTRACT ||
         missing || resolveCalls) return false;
+    bad = good;
+    ++bad.cacheInvalidationItemKindOffset;
+    if (xl6XhttpPolicyNativeBindV1(&bad, missingClone, &missing) != XHTTP_POLICY_HOST_CONTRACT ||
+        missing || resolveCalls) return false;
     if (xl6XhttpPolicyNativeBindV1(&good, missingClone, &missing) != XHTTP_POLICY_HOST_SYMBOL ||
         !missing || strcmp(missing, "xrtHttpRequestClone")) return false;
     if (xl6XhttpPolicyNativeBindV1(&good, incorrectClone, &missing) != XHTTP_POLICY_HOST_RUNTIME || missing)

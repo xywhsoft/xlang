@@ -25,12 +25,15 @@ typedef struct XhttpPolicyContract {
     uint32 cacheAgeSize, cacheAgeSecondsOffset, cacheFreshnessSize, cacheFreshnessSourceOffset;
     uint32 cacheStoreInputSize, cacheStoreInputFlagsOffset, cacheStorePlanSize, cacheStorePlanReasonsOffset;
     uint32 cacheUseInputSize, cacheUseInputFlagsOffset, cacheUsePlanSize, cacheUsePlanReasonsOffset;
+    uint32 cacheEntrySize, cacheEntryResponseTimeOffset, cacheValidatePlanSize, cacheValidatePlanActionsOffset;
+    uint32 cacheIfRangeSize, cacheIfRangeDateOffset, cacheInvalidationCursorSize, cacheInvalidationCursorTargetOffset;
+    uint32 cacheInvalidationItemSize, cacheInvalidationItemKindOffset;
     const char* xrtSha256;
     const char* xhttpSha256;
     const char* policySha256;
 } XhttpPolicyContract;
 
-#define XHTTP_POLICY_CONTRACT_INIT {sizeof(XhttpPolicyContract), 3u, XHTTP_POLICY_TARGET, \
+#define XHTTP_POLICY_CONTRACT_INIT {sizeof(XhttpPolicyContract), 4u, XHTTP_POLICY_TARGET, \
     sizeof(xstrview), offsetof(xstrview, Size), sizeof(xurl), offsetof(xurl, Host), offsetof(xurl, Fragment), \
     sizeof(xhttpredirectconfig), offsetof(xhttpredirectconfig, MaxHops), sizeof(xhttpredirecterror), \
     sizeof(xcookiejarconfig), offsetof(xcookiejarconfig, LaxUnsafeAge), offsetof(xcookiejarconfig, IsPublicSuffix), \
@@ -43,6 +46,9 @@ typedef struct XhttpPolicyContract {
     sizeof(xhttpcacheage), offsetof(xhttpcacheage, CurrentAgeSeconds), sizeof(xhttpcachefreshness), offsetof(xhttpcachefreshness, Source), \
     sizeof(xhttpcachestoreinput), offsetof(xhttpcachestoreinput, Flags), sizeof(xhttpcachestoreplan), offsetof(xhttpcachestoreplan, Reasons), \
     sizeof(xhttpcacheuseinput), offsetof(xhttpcacheuseinput, Flags), sizeof(xhttpcacheuseplan), offsetof(xhttpcacheuseplan, Reasons), \
+    sizeof(xhttpcacheentry), offsetof(xhttpcacheentry, ResponseTime), sizeof(xhttpcachevalidateplan), offsetof(xhttpcachevalidateplan, Actions), \
+    sizeof(xhttpcacheifrange), offsetof(xhttpcacheifrange, Date), sizeof(xhttpcacheinvalidatecursor), offsetof(xhttpcacheinvalidatecursor, Target), \
+    sizeof(xhttpcacheinvalidateitem), offsetof(xhttpcacheinvalidateitem, Kind), \
     XHTTP_POLICY_XRT_SHA256, XHTTP_POLICY_XHTTP_SHA256, XHTTP_POLICY_SHA256}
 
 enum {

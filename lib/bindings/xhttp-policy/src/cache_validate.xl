@@ -1,0 +1,91 @@
+import xhttp
+
+export const c_uint XHTTP_CACHE_ENTRY_NONE = 0
+export const c_uint XHTTP_CACHE_ENTRY_PARTIAL = 1
+export const c_uint XHTTP_CACHE_ENTRY_RANGE_COVERED = 2
+
+export const c_uint XHTTP_CACHE_VALIDATE_ACTION_NONE = 0
+export const c_uint XHTTP_CACHE_VALIDATE_IF_NONE_MATCH = 1
+export const c_uint XHTTP_CACHE_VALIDATE_IF_MODIFIED_SINCE = 2
+
+export const c_int XHTTP_CACHE_VALIDATE_ERROR = -1
+export const c_int XHTTP_CACHE_VALIDATE_NONE = 0
+export const c_int XHTTP_CACHE_VALIDATE_CONDITIONAL = 1
+
+export const c_int XHTTP_CACHE_IF_RANGE_ERROR = -1
+export const c_int XHTTP_CACHE_IF_RANGE_NONE = 0
+export const c_int XHTTP_CACHE_IF_RANGE_ETAG = 1
+export const c_int XHTTP_CACHE_IF_RANGE_DATE = 2
+
+export const c_int XHTTP_CACHE_VALIDATE_RESULT_ERROR = -1
+export const c_int XHTTP_CACHE_VALIDATE_RESULT_FULL = 0
+export const c_int XHTTP_CACHE_VALIDATE_RESULT_NOT_MODIFIED = 1
+export const c_int XHTTP_CACHE_VALIDATE_RESULT_SERVER_FAILURE = 2
+
+export const c_int XHTTP_CACHE_UPDATE_MATCH_ERROR = -1
+export const c_int XHTTP_CACHE_UPDATE_MATCH_NONE = 0
+export const c_int XHTTP_CACHE_UPDATE_MATCH_STRONG = 1
+export const c_int XHTTP_CACHE_UPDATE_MATCH_WEAK = 2
+export const c_int XHTTP_CACHE_UPDATE_MATCH_SINGLE = 3
+
+export const c_int XHTTP_CACHE_HEAD_ERROR = -1
+export const c_int XHTTP_CACHE_HEAD_IGNORE = 0
+export const c_int XHTTP_CACHE_HEAD_UPDATE = 1
+export const c_int XHTTP_CACHE_HEAD_STALE = 2
+
+export const c_uint XHTTP_CACHE_UPDATE_FIELD_NONE = 0
+export const c_uint XHTTP_CACHE_UPDATE_FIELD_DEPENDENT = 1
+export const c_uint XHTTP_CACHE_UPDATE_FIELD_PROCESSED = 2
+
+export const c_int XHTTP_CACHE_FIELD_UPDATE_ERROR = -1
+export const c_int XHTTP_CACHE_FIELD_UPDATE_SKIP = 0
+export const c_int XHTTP_CACHE_FIELD_UPDATE_REPLACE = 1
+
+export const c_int XHTTP_CACHE_FIELD_STORE_ERROR = -1
+export const c_int XHTTP_CACHE_FIELD_STORE_SKIP = 0
+export const c_int XHTTP_CACHE_FIELD_STORE_KEEP = 1
+
+export const c_int XHTTP_CACHE_INVALIDATE_TARGET = 1
+export const c_int XHTTP_CACHE_INVALIDATE_LOCATION = 2
+export const c_int XHTTP_CACHE_INVALIDATE_CONTENT_LOCATION = 3
+
+export extern "XL6XhttpCacheEntryFacts" struct CacheEntryFacts @header("xlang_xhttp_cache_validate.h")
+    int64 ResponseTime
+    c_uint Flags
+end
+
+export extern "xhttpcachevalidateplan" struct CacheValidatePlan @header("xlang_xhttp_cache_validate.h")
+    int64 LastModified
+    c_size EligibleCount
+    c_size ETagCount
+    c_size ETagSize
+    c_uint Actions
+    c_int Decision
+end
+
+export extern "xhttpcacheinvalidatecursor" struct CacheInvalidationCursor @header("xlang_xhttp_cache_validate.h")
+    c_size Field
+    bool Target
+end
+
+export class CacheValidation
+    static extern "xl6XhttpCacheEntryFacts" @header("xlang_xhttp_cache_validate.h") @no_raise @c_output(2) func entry(int64 responseTime, c_uint flags=0) as CacheEntryFacts
+    static extern "xl6XhttpCacheEntryValid" @header("xlang_xhttp_cache_validate.h") @no_raise @c_const(0) @c_ref(1) func entryValid(xhttp.HttpHeaders headers, CacheEntryFacts facts) as bool
+    static extern "xl6XhttpCacheValidatePlan" @header("xlang_xhttp_cache_validate.h") @no_raise @c_array_group(0,0,3,"size_t",3) @c_array_record(0,"XL6XhttpCacheCandidate") @c_array_field(0,"Headers",0,"view_raw") @c_array_field(0,"ResponseTime",1,"value") @c_array_field(0,"Flags",2,"value") @c_output(3) func plan(array<xhttp.HttpHeaders> entries, array<int64> responseTimes, array<c_uint> flags, int count=-1, bool range=false) as CacheValidatePlan
+    static extern "xl6XhttpCacheValidateETagsWrite" @header("xlang_xhttp_cache_validate.h") @no_raise @c_array_group(0,0,3,"size_t",3) @c_array_record(0,"XL6XhttpCacheCandidate") @c_array_field(0,"Headers",0,"view_raw") @c_array_field(0,"ResponseTime",1,"value") @c_array_field(0,"Flags",2,"value") @c_span(5,"void*","size_t") @c_output(5,1) func writeETagsInto(array<xhttp.HttpHeaders> entries, array<int64> responseTimes, array<c_uint> flags, int count=-1, bool range=false, Buffer? output=null) as c_size
+    static extern "xl6XhttpCacheIfRange" @header("xlang_xhttp_cache_validate.h") @no_raise @c_const(0) @c_ref(1) @c_outputs(2,3,4,5) @c_output_view(4,"bytes") func ifRange(xhttp.HttpHeaders headers, CacheEntryFacts facts) as (c_int,int64,bytes?,bool)
+    static extern "xl6XhttpCachePreconditions" @header("xlang_xhttp_cache_validate.h") @no_raise @c_bytes_view(0) @c_const(1) @c_const(2) @c_ref(3) @c_output(4) func evaluate(bytes method, xhttp.HttpHeaders request, xhttp.HttpHeaders stored, CacheEntryFacts facts) as c_int
+    static extern "xl6XhttpCacheValidateResult" @header("xlang_xhttp_cache_validate.h") @no_raise @c_output(2) func classify(c_ushort status, bool treat5xxAsFailure=false) as c_int
+    static extern "xl6XhttpCache304Select" @header("xlang_xhttp_cache_validate.h") @no_raise @c_const(0) @c_array_group(1,1,3,"size_t",4) @c_array_record(1,"XL6XhttpCacheCandidate") @c_array_field(1,"Headers",0,"view_raw") @c_array_field(1,"ResponseTime",1,"value") @c_array_field(1,"Flags",2,"value") @c_span(5,"void*","size_t") @c_outputs(5,6) func select304(xhttp.HttpHeaders response, array<xhttp.HttpHeaders> entries, array<int64> responseTimes, array<c_uint> flags, int count=-1, Buffer? indices=null) as (c_int,c_size)
+    static extern "xl6XhttpCacheIndexWidth" @header("xlang_xhttp_cache_validate.h") @pure @no_raise @nonblocking func indexWidth() as c_size
+    static extern "xl6XhttpCacheSelectedIndex" @header("xlang_xhttp_cache_validate.h") @no_raise @c_span(0,"const void*","size_t") @c_output(3,1) func selectedIndex(Buffer indices, c_size position) as c_size
+    static extern "xl6XhttpCacheHeadPlan" @header("xlang_xhttp_cache_validate.h") @no_raise @c_const(1) @c_ref(2) @c_const(3) @c_output(4) func head(c_ushort status, xhttp.HttpHeaders stored, CacheEntryFacts facts, xhttp.HttpHeaders response) as c_int
+    static extern "xl6XhttpCacheFieldUpdate" @header("xlang_xhttp_cache_validate.h") @no_raise @c_const(0) @c_output(4) func fieldUpdate(xhttp.HttpHeaders response, c_size index, bool shared=false, c_uint flags=0) as c_int
+    static extern "xl6XhttpCacheFieldStore" @header("xlang_xhttp_cache_validate.h") @no_raise @c_const(0) @c_output(4) func fieldStore(xhttp.HttpHeaders response, c_size index, bool shared=false, c_uint actions=0) as c_int
+end
+
+export class CacheInvalidation
+    static extern "xrtHttpCacheInvalidationCursorInit" @header("xlang_xhttp_cache_validate.h") @no_raise @c_output(0) func cursor() as CacheInvalidationCursor
+    static extern "xl6XhttpCacheInvalidationNext" @header("xlang_xhttp_cache_validate.h") @no_raise @c_bytes_view(0) @c_bytes_view(2) @c_const(3) @c_ref(4) @c_outputs(5,6,7,8,9) @c_output_view(9,"bytes") func next(bytes method, c_ushort status, bytes target, xhttp.HttpHeaders response, CacheInvalidationCursor cursor) as (c_int,CacheInvalidationCursor,c_size,c_int,bytes?)
+    static extern "xl6XhttpCacheInvalidationWrite" @header("xlang_xhttp_cache_validate.h") @no_raise @c_bytes_view(0) @c_bytes_view(1) @c_span(4,"void*","size_t") @c_output(6,1) func writeInto(bytes target, bytes reference, c_size field, c_int kind, Buffer? output=null) as c_size
+end

@@ -1,0 +1,129 @@
+import xhttp
+import "xhttp-policy" as policy
+
+func checkValidation()
+    auto first = xhttp.HttpHeaders.parse(b"ETag: \"one\"\r\nLast-Modified: Thu, 01 Jan 1970 00:00:00 GMT\r\n\r\n")
+    auto second = xhttp.HttpHeaders.parse(b"ETag: W/\"two\"\r\n\r\n")
+    auto duplicate = xhttp.HttpHeaders.parse(b"ETag: W/\"one\"\r\n\r\n")
+    auto request = xhttp.HttpHeaders.parse(b"If-Match: \"other\"\r\nIf-None-Match: W/\"one\"\r\n\r\n")
+    try
+        int64 epoch = 62135596800000
+        array<xhttp.HttpHeaders> entries = [first, second, duplicate]
+        array<int64> times = [epoch, epoch, epoch]
+        array<c_uint> flags = [0, 0, 0]
+        auto plan = policy.CacheValidation.plan(entries, times, flags)
+        assert plan.Decision == policy.XHTTP_CACHE_VALIDATE_CONDITIONAL
+        assert plan.EligibleCount == c_size(3) and plan.ETagCount == c_size(2)
+        assert plan.Actions == policy.XHTTP_CACHE_VALIDATE_IF_NONE_MATCH
+        auto size = policy.CacheValidation.writeETagsInto(entries, times, flags)
+        auto output = Buffer(int(size))
+        assert size == plan.ETagSize and output.resize(int(size))
+        assert policy.CacheValidation.writeETagsInto(entries, times, flags, -1, false, output) == size
+        assert output.toBytes() == b"\"one\", W/\"two\""
+
+        auto single = policy.CacheValidation.plan(entries, times, flags, 1)
+        assert single.Actions == c_uint(3) and single.LastModified == epoch
+        flags[0] = policy.XHTTP_CACHE_ENTRY_PARTIAL
+        flags[1] = policy.XHTTP_CACHE_ENTRY_PARTIAL | policy.XHTTP_CACHE_ENTRY_RANGE_COVERED
+        auto rangePlan = policy.CacheValidation.plan(entries, times, flags, 2, true)
+        assert rangePlan.EligibleCount == c_size(1) and rangePlan.ETagCount == c_size(1)
+        assert rangePlan.Actions == policy.XHTTP_CACHE_VALIDATE_IF_NONE_MATCH
+
+        auto entry = policy.CacheValidation.entry(epoch)
+        assert policy.CacheValidation.entryValid(first, entry)
+        auto invalid = policy.CacheValidation.entry(epoch, policy.XHTTP_CACHE_ENTRY_RANGE_COVERED)
+        assert not policy.CacheValidation.entryValid(first, invalid)
+        auto tagKind, unusedDate, opaque, weak = policy.CacheValidation.ifRange(first, entry)
+        assert tagKind == policy.XHTTP_CACHE_IF_RANGE_ETAG and not weak and (opaque ?? b"") == b"one"
+        auto weakKind, weakDate, weakOpaque, weakFlag = policy.CacheValidation.ifRange(second, entry)
+        assert weakKind == policy.XHTTP_CACHE_IF_RANGE_NONE and weakOpaque == null
+        assert policy.CacheValidation.evaluate(b"GET", request, first, entry) == xhttp.XHTTP_PRECONDITION_NOT_MODIFIED
+        assert policy.CacheValidation.evaluate(b"HEAD", request, first, entry) == xhttp.XHTTP_PRECONDITION_NOT_MODIFIED
+        assert policy.CacheValidation.evaluate(b"PUT", request, first, entry) == xhttp.XHTTP_PRECONDITION_PROCEED
+        assert policy.CacheValidation.classify(c_ushort(304)) == policy.XHTTP_CACHE_VALIDATE_RESULT_NOT_MODIFIED
+        assert policy.CacheValidation.classify(c_ushort(503)) == policy.XHTTP_CACHE_VALIDATE_RESULT_FULL
+        assert policy.CacheValidation.classify(c_ushort(503), true) == policy.XHTTP_CACHE_VALIDATE_RESULT_SERVER_FAILURE
+    finally
+        request.close()
+        duplicate.close()
+        second.close()
+        first.close()
+    end
+end
+
+func checkUpdating()
+    auto first = xhttp.HttpHeaders.parse(b"ETag: \"same\"\r\nDate: Thu, 01 Jan 1970 00:00:00 GMT\r\nContent-Length: 18\r\n\r\n")
+    auto second = xhttp.HttpHeaders.parse(b"ETag: \"same\"\r\nDate: Thu, 01 Jan 1970 00:00:02 GMT\r\nContent-Length: 18\r\n\r\n")
+    auto reply = xhttp.HttpHeaders.parse(b"ETag: \"same\"\r\n\r\n")
+    auto head = xhttp.HttpHeaders.parse(b"ETag: \"same\"\r\nContent-Length: 18\r\n\r\n")
+    auto fields = xhttp.HttpHeaders.parse(b"Connection: X-Hop\r\nX-Hop: hidden\r\nContent-Length: 99\r\nX-Note: revised\r\n\r\n")
+    try
+        int64 epoch = 62135596800000
+        array<xhttp.HttpHeaders> entries = [first, second]
+        array<int64> times = [epoch, epoch]
+        array<c_uint> flags = [0, 0]
+        auto indexBuffer = Buffer(16)
+        assert indexBuffer.resize(16)
+        auto query, expected = policy.CacheValidation.select304(reply, entries, times, flags)
+        auto strong, count = policy.CacheValidation.select304(reply, entries, times, flags, -1, indexBuffer)
+        assert query == strong and strong == policy.XHTTP_CACHE_UPDATE_MATCH_STRONG
+        assert expected == count and count == c_size(2)
+        assert policy.CacheValidation.selectedIndex(indexBuffer, c_size(0)) == c_size(0)
+        assert policy.CacheValidation.selectedIndex(indexBuffer, c_size(1)) == c_size(1)
+        assert reply.set(b"ETag", b"W/\"same\"")
+        auto weak, newest = policy.CacheValidation.select304(reply, entries, times, flags, -1, indexBuffer)
+        assert weak == policy.XHTTP_CACHE_UPDATE_MATCH_WEAK and newest == c_size(1)
+        assert policy.CacheValidation.selectedIndex(indexBuffer, c_size(0)) == c_size(1)
+
+        auto entry = policy.CacheValidation.entry(epoch)
+        assert policy.CacheValidation.head(c_ushort(200), first, entry, head) == policy.XHTTP_CACHE_HEAD_UPDATE
+        assert head.set(b"Content-Length", b"19")
+        assert policy.CacheValidation.head(c_ushort(200), first, entry, head) == policy.XHTTP_CACHE_HEAD_STALE
+        assert policy.CacheValidation.fieldUpdate(fields, c_size(1)) == policy.XHTTP_CACHE_FIELD_UPDATE_SKIP
+        assert policy.CacheValidation.fieldUpdate(fields, c_size(2)) == policy.XHTTP_CACHE_FIELD_UPDATE_SKIP
+        assert policy.CacheValidation.fieldUpdate(fields, c_size(3)) == policy.XHTTP_CACHE_FIELD_UPDATE_REPLACE
+        assert policy.CacheValidation.fieldUpdate(fields, c_size(3), false, policy.XHTTP_CACHE_UPDATE_FIELD_PROCESSED) == policy.XHTTP_CACHE_FIELD_UPDATE_SKIP
+        assert policy.CacheValidation.fieldStore(fields, c_size(1), false, policy.XHTTP_CACHE_STORE_REMOVE_CONNECTION) == policy.XHTTP_CACHE_FIELD_STORE_SKIP
+        assert policy.CacheValidation.fieldStore(fields, c_size(3), false, policy.XHTTP_CACHE_STORE_REMOVE_CONNECTION) == policy.XHTTP_CACHE_FIELD_STORE_KEEP
+    finally
+        fields.close()
+        head.close()
+        reply.close()
+        second.close()
+        first.close()
+    end
+end
+
+func checkInvalidation()
+    bytes target = b"https://example.test/base/item"
+    auto headers = xhttp.HttpHeaders.parse(b"Location: /next?q=1#part\r\nContent-Location: https://outside.test/content\r\n\r\n")
+    try
+        auto initial = policy.CacheInvalidation.cursor()
+        auto safe, ignored, noField, noKind, noReference = policy.CacheInvalidation.next(b"GET", c_ushort(204), target, headers, initial)
+        assert safe == xhttp.XHTTP_NEXT_END and noReference == null
+        auto item, cursor, targetField, targetKind, targetRef = policy.CacheInvalidation.next(b"POST", c_ushort(204), target, headers, initial)
+        assert item == xhttp.XHTTP_NEXT_ITEM and targetKind == policy.XHTTP_CACHE_INVALIDATE_TARGET
+        assert (targetRef ?? b"") == target
+        auto next, after, field, kind, reference = policy.CacheInvalidation.next(b"POST", c_ushort(204), target, headers, cursor)
+        assert next == xhttp.XHTTP_NEXT_ITEM and kind == policy.XHTTP_CACHE_INVALIDATE_LOCATION and field == c_size(0)
+        auto endStatus, done, lastField, lastKind, lastRef = policy.CacheInvalidation.next(b"POST", c_ushort(204), target, headers, after)
+        assert endStatus == xhttp.XHTTP_NEXT_END and lastRef == null
+        headers.close()
+        assert (reference ?? b"") == b"/next?q=1#part"
+        auto size = policy.CacheInvalidation.writeInto(target, reference ?? b"", field, kind)
+        auto output = Buffer(int(size))
+        assert output.resize(int(size))
+        assert policy.CacheInvalidation.writeInto(target, reference ?? b"", field, kind, output) == size
+        assert output.toBytes() == b"https://example.test/next?q=1"
+    finally
+        headers.close()
+    end
+end
+
+func main(...) as int
+    checkValidation()
+    checkUpdating()
+    checkInvalidation()
+    println("xhttp-policy validators, 304 updates and invalidation passed")
+    return 0
+end

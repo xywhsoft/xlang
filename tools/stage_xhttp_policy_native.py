@@ -26,6 +26,10 @@ EXPORTS = {
     "xrtCookieJarStoreHeaders", "xrtCookieJarApply",
     "xrtHttpCacheMethodDefault", "xrtHttpCacheStatusHeuristic", "xrtHttpCacheStoreInputInit",
     "xrtHttpCacheStorePlan", "xrtHttpCacheUseInputInit", "xrtHttpCacheUsePlan",
+    "xrtHttpCacheEntryValid", "xrtHttpCacheValidatePlan", "xrtHttpCacheValidateETagsWrite",
+    "xrtHttpCacheIfRangePlan", "xrtHttpCachePreconditionsEvaluate", "xrtHttpCacheValidateResult",
+    "xrtHttpCache304Select", "xrtHttpCacheHeadPlan", "xrtHttpCacheFieldUpdate", "xrtHttpCacheFieldStore",
+    "xrtHttpCacheInvalidationCursorInit", "xrtHttpCacheInvalidationNext", "xrtHttpCacheInvalidationWrite",
 }
 
 

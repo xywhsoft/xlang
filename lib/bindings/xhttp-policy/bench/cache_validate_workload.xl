@@ -1,0 +1,129 @@
+import xhttp
+import "xhttp-policy" as policy
+
+extern "XhttpPolicyBenchSample" struct Measurement @header("cache_validate_reference.h")
+    c_double Seconds
+    uint64 Allocations
+    uint64 Reallocations
+    uint64 Checksum
+end
+
+extern "xmemdebugsnapshot" struct Heap @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heap() as Heap
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+extern "xhttpPolicyBenchValidationPlan" @header("cache_validate_reference.h") @no_raise @c_const(0) @c_const(1) @c_output(3,1) func cPlan(xhttp.HttpHeaders first, xhttp.HttpHeaders second, uint64 iterations) as Measurement
+extern "xhttpPolicyBenchValidation304" @header("cache_validate_reference.h") @no_raise @c_const(0) @c_const(1) @c_const(2) @c_span(3,"void*","size_t") @c_output(6,1) func c304(xhttp.HttpHeaders response, xhttp.HttpHeaders first, xhttp.HttpHeaders second, Buffer indices, uint64 iterations) as Measurement
+extern "xhttpPolicyBenchCachedCondition" @header("cache_validate_reference.h") @no_raise @c_const(0) @c_const(1) @c_output(3,1) func cCondition(xhttp.HttpHeaders request, xhttp.HttpHeaders stored, uint64 iterations) as Measurement
+extern "xhttpPolicyBenchInvalidationCursor" @header("cache_validate_reference.h") @no_raise @c_const(0) @c_bytes_view(1) @c_output(3,1) func cCursor(xhttp.HttpHeaders response, bytes target, uint64 iterations) as Measurement
+extern "xhttpPolicyBenchInvalidationWrite" @header("cache_validate_reference.h") @no_raise @c_bytes_view(0) @c_bytes_view(1) @c_span(2,"void*","size_t") @c_output(5,1) func cWrite(bytes target, bytes reference, Buffer output, uint64 iterations) as Measurement
+
+func record(string phase, Measurement reference, c_double elapsed, Heap before, uint64 checksum)
+    auto after = heap()
+    assert before.Enabled and after.Enabled and reference.Checksum == checksum
+    println(phase, "C", reference.Seconds, reference.Allocations, reference.Reallocations, reference.Checksum)
+    println(phase, "xlang", elapsed, after.AllocCount - before.AllocCount, after.ReallocCount - before.ReallocCount, checksum)
+end
+
+func compareValidation(xhttp.HttpHeaders request, xhttp.HttpHeaders response, xhttp.HttpHeaders first, xhttp.HttpHeaders second, Buffer indices, int iterations)
+    array<xhttp.HttpHeaders> entries = [first, second]
+    array<int64> times = [0, 0]
+    array<c_uint> flags = [0, 0]
+    auto reference = cPlan(first, second, uint64(iterations))
+    auto before = heap()
+    c_double start = now()
+    uint64 checksum = 0
+    for index in range(iterations)
+        auto plan = policy.CacheValidation.plan(entries, times, flags)
+        checksum += uint64(plan.Actions) + uint64(plan.ETagCount) + uint64(plan.ETagSize)
+    end
+    record("validation-plan", reference, now() - start, before, checksum)
+
+    reference = c304(response, first, second, indices, uint64(iterations))
+    before = heap()
+    start = now()
+    checksum = 0
+    for index in range(iterations)
+        auto selection, count = policy.CacheValidation.select304(response, entries, times, flags, -1, indices)
+        checksum += uint64(selection) + uint64(count)
+    end
+    record("validation-304", reference, now() - start, before, checksum)
+
+    reference = cCondition(request, first, uint64(iterations))
+    auto facts = policy.CacheValidation.entry(int64(0))
+    bytes method = b"GET"
+    before = heap()
+    start = now()
+    checksum = 0
+    for index in range(iterations)
+        checksum += uint64(policy.CacheValidation.evaluate(method, request, first, facts))
+    end
+    record("cached-condition", reference, now() - start, before, checksum)
+end
+
+func compareInvalidation(xhttp.HttpHeaders response, Buffer output, int iterations)
+    bytes target = b"https://example.test/base/item"
+    bytes post = b"POST"
+    auto reference = cCursor(response, target, uint64(iterations))
+    auto before = heap()
+    c_double start = now()
+    uint64 checksum = 0
+    for index in range(iterations)
+        auto status, next, field, kind, raw = policy.CacheInvalidation.next(post, c_ushort(204), target, response, policy.CacheInvalidation.cursor())
+        assert status == xhttp.XHTTP_NEXT_ITEM
+        bytes owned = raw ?? b""
+        checksum += uint64(owned.length) + uint64(kind) + uint64(owned[0])
+    end
+    record("invalidation-first-owned", reference, now() - start, before, checksum)
+
+    bytes relative = b"/next?q=1#part"
+    reference = cWrite(target, relative, output, uint64(iterations))
+    before = heap()
+    start = now()
+    checksum = 0
+    for index in range(iterations)
+        checksum += uint64(policy.CacheInvalidation.writeInto(target, relative, c_size(0), policy.XHTTP_CACHE_INVALIDATE_LOCATION, output))
+    end
+    record("invalidation-relative-write", reference, now() - start, before, checksum)
+end
+
+func main(...) as int
+    auto first = xhttp.HttpHeaders.parse(b"ETag: \"revision-7\"\r\n\r\n")
+    auto second = xhttp.HttpHeaders.parse(b"ETag: \"revision-7\"\r\n\r\n")
+    auto response = xhttp.HttpHeaders.parse(b"ETag: \"revision-7\"\r\nLocation: /next?q=1#part\r\n\r\n")
+    auto request = xhttp.HttpHeaders.parse(b"If-None-Match: W/\"revision-7\"\r\n\r\n")
+    auto output = Buffer(96)
+    try
+        assert output.resize(96)
+        for run in range(5)
+            compareValidation(request, response, first, second, output, 20000)
+            compareInvalidation(response, output, 20000)
+        end
+    finally
+        request.close()
+        response.close()
+        second.close()
+        first.close()
+    end
+    return 0
+end
