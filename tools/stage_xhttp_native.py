@@ -38,9 +38,10 @@ def build(package, sdk, out):
     run(["gcc", *flags, "-c", entry, "-o", direct], out, env)
     defined = run(["nm", "-g", "--defined-only", direct], out, env)
     exports = sorted(set(re.findall(r"^\w+\s+T\s+(xrt[A-Z]\w+)$", defined, re.M)))
-    required_api = {"xrtHttpHeadersGetAll", "xrtHttpAcceptLanguageLookup", "xrtHttpAcceptSelect", "xrtMimeByPath"}
-    if len(exports) != 114 or not required_api.issubset(exports):
-        raise ValueError("xhttp API surface differs from the selected 114 upstream exports")
+    required_api = {"xrtHttpHeadersGetAll", "xrtHttpAcceptLanguageLookup", "xrtHttpAcceptSelect", "xrtMimeByPath",
+                    "xrtHttpBodyNext", "xrtHttpBodyReaderWait", "xrtHttpBodyCompose"}
+    if len(exports) != 137 or not required_api.issubset(exports):
+        raise ValueError("xhttp API surface differs from the selected 137 upstream exports")
     imports = xrt_imports(direct, out, env)
     allowed = set(re.findall(r"^XL6_HOST_XRT_SYMBOL\((\w+)\)$",
                              (ROOT / "src/runtime/xl6_host_xrt_symbols.h").read_text(encoding="utf-8"), re.M))

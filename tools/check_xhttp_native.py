@@ -46,6 +46,12 @@ def check(xl, out, timeout):
         "inspect-mime": (examples / "inspect_mime_type.xl", [], "application/json\njson"),
         "choose-media": (examples / "choose_response_media_type.xl", [],
                          "Content-Type: application/json\nVary: Accept"),
+        "body": (test / "body_contract.xl", [], "xhttp body ownership, reading and composition passed"),
+        "body-oom": (test / "body_allocation_failures.xl", [], "xhttp body allocation failure and rollback passed"),
+        "body-async": (test / "body_async_contract.xl", [test / "body_async_peer.c"],
+                       "xhttp body async readiness, cancellation and source errors passed"),
+        "read-body": (examples / "read_body_in_chunks.xl", [], "tea\npot\n6"),
+        "compose-body": (examples / "compose_a_response_body.xl", [], "Hello, xlang!"),
         "host-contract": (test / "native_binding_contract.xl", [test / "native_binding_peer.c"],
                           "xhttp ABI refusal and intact resident allocator passed"),
     }

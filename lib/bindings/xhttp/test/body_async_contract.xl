@@ -1,0 +1,99 @@
+import xhttp
+
+extern "xrtHttpBodyDestroy" @header("body_async_peer.h") @no_raise @nonblocking @c_result("local_drop") func dropBody(xhttp.HttpBody value)
+extern "xhttpTestBodySource" @header("body_async_peer.h") @no_raise @c_result("owned_view") @factory(1,0,dropBody) func makeBody(c_int mode) as xhttp.HttpBody
+extern "xhttpTestBodyCancellationRequested" @header("body_async_peer.h") @no_raise @c_const(0) func cancellationRequested(xhttp.HttpBodyReady ready) as bool
+
+func checkReady()
+    auto body = makeBody(c_int(0))
+    assert body.length == xhttp.XHTTP_BODY_UNKNOWN and not body.replayable and body.copyView() == null, "custom body metadata"
+    auto reader = body.open()
+    auto chunk = xhttp.HttpBodyChunk.allocate()
+    try
+        bool reopen = false
+        try
+            body.open()
+        catch Error error
+            reopen = error.code == xhttp.XHTTP_BODY_ERROR_REOPEN
+        end
+        assert reopen, "non-replayable body rejects a second open"
+        assert reader.nextInto(c_size(1), chunk) == xhttp.XHTTP_BODY_AGAIN, "source suspends"
+        auto ready = reader.waitReadable()
+        try
+            bool duplicate = false
+            try
+                reader.waitReadable()
+            catch Error
+                duplicate = true
+            end
+            assert duplicate and ready.waitFor(0) == 0, "one future per AGAIN and completion"
+            assert reader.nextInto(c_size(1), chunk) == xhttp.XHTTP_BODY_DATA, "retry reads an available byte"
+            reader.close()
+            body.close()
+            assert ready.waitFor(0) == 0 and (chunk.copy() ?? b"") == b"a", "future and chunk survive the reader"
+        finally
+            ready.close()
+        end
+    finally
+        chunk.close()
+        reader.close()
+        body.close()
+    end
+end
+
+func checkReadFailure()
+    auto body = makeBody(c_int(1))
+    auto reader = body.open()
+    auto chunk = xhttp.HttpBodyChunk.allocate()
+    try
+        assert reader.nextInto(c_size(1), chunk) == xhttp.XHTTP_BODY_AGAIN
+        auto ready = reader.waitReadable()
+        ready.close()
+        for attempt in range(3)
+            bool original = false
+            try
+                if attempt == 2 then
+                    reader.raiseCause()
+                else
+                    reader.nextInto(c_size(1), chunk)
+                end
+            catch Error error
+                original = error.domain == "test.body.source" and error.code == 72
+            end
+            assert original and reader.hasCause and reader.bytesRead == 0 and chunk.size == 0, "reader preserves the upstream error"
+        end
+    finally
+        chunk.close()
+        reader.close()
+        body.close()
+    end
+end
+
+func checkCancel()
+    auto body = makeBody(c_int(2))
+    auto reader = body.open()
+    auto chunk = xhttp.HttpBodyChunk.allocate()
+    try
+        assert reader.nextInto(c_size(1), chunk) == xhttp.XHTTP_BODY_AGAIN
+        auto ready = reader.waitReadable()
+        try
+            assert ready.waitFor(0) == 1 and not cancellationRequested(ready), "pending future times out"
+            assert ready.cancel() and cancellationRequested(ready), "cancellation requests the native token"
+            assert ready.waitFor(0) == 1, "producer still owns completion"
+        finally
+            ready.close()
+        end
+    finally
+        chunk.close()
+        reader.close()
+        body.close()
+    end
+end
+
+func main(...) as int
+    checkReady()
+    checkReadFailure()
+    checkCancel()
+    println("xhttp body async readiness, cancellation and source errors passed")
+    return 0
+end

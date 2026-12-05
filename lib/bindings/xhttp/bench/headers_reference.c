@@ -122,3 +122,41 @@ int xhttpBenchCAcceptSelect(const xhttpheaders* headers, uint64 iterations, Xhtt
     finish(start, &before, checksum, result);
     return 1;
 }
+
+int xhttpBenchCBodyCopy(xbytesview input, uint64 iterations, XhttpHeadersBenchResult* result)
+{
+    xmemdebugsnapshot before;
+    xrtMemDebugSnapshot(&before);
+    double start = xrtTimer();
+    uint64 checksum = 0;
+    for (uint64 index = 0; index < iterations; ++index) {
+        xhttpbody* body = xrtHttpBodyCopy(input);
+        if (!body) return 0;
+        checksum += xrtHttpBodyLength(body);
+        xrtHttpBodyDestroy(body);
+    }
+    finish(start, &before, checksum, result);
+    return 1;
+}
+
+int xhttpBenchCBodyNext(xhttpbody* body, uint64 iterations, XhttpHeadersBenchResult* result)
+{
+    xhttpbodyreader* reader = xrtHttpBodyOpen(body);
+    if (!reader) return 0;
+    xhttpbodychunk chunk = {0};
+    xmemdebugsnapshot before;
+    xrtMemDebugSnapshot(&before);
+    double start = xrtTimer();
+    uint64 checksum = 0;
+    for (uint64 index = 0; index < iterations; ++index) {
+        if (xrtHttpBodyNext(reader, 64, &chunk) != XHTTP_BODY_DATA) {
+            xrtHttpBodyReaderDestroy(reader);
+            return 0;
+        }
+        checksum += chunk.Size;
+        xrtHttpBodyChunkRelease(&chunk);
+    }
+    finish(start, &before, checksum, result);
+    xrtHttpBodyReaderDestroy(reader);
+    return 1;
+}

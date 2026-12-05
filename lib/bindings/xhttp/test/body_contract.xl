@@ -1,0 +1,91 @@
+import xhttp
+
+func checkFixed()
+    auto empty = xhttp.HttpBody.empty()
+    assert empty.length == 0 and empty.replayable and empty.flags == xhttp.XHTTP_BODY_REPLAYABLE
+    assert (empty.copyView() ?? b"missing") == b""
+    empty.close()
+
+    bytes input = b"a\x00b\xff"
+    auto body = xhttp.borrowBodyBytes(input)
+    auto retained = body.retain()
+    input = b"replacement"
+    auto first = body.open()
+    auto second = retained.open()
+    auto slot = xhttp.HttpBodyChunk.allocate()
+    body.close()
+    retained.close()
+    try
+        assert first.nextInto(c_size(2), slot) == xhttp.XHTTP_BODY_DATA and slot.size == 2
+        assert first.bytesRead == 2 and not first.hasCause
+        bool occupied = false
+        try
+            first.nextInto(c_size(2), slot)
+        catch Error error
+            occupied = error.domain == "xlang.xhttp.body"
+        end
+        assert occupied and first.bytesRead == 2
+        assert (slot.copy() ?? b"") == b"a\x00"
+        first.close()
+        assert (slot.copy() ?? b"") == b"a\x00"
+        slot.release()
+        slot.release()
+        assert slot.size == 0 and slot.copy() == null
+
+        auto target = Buffer(4)
+        assert target.resize(4)
+        auto status, size = second.readInto(target)
+        assert status == xhttp.XHTTP_BODY_DATA and size == 4 and target.toBytes() == b"a\x00b\xff"
+        auto done, rest = second.readInto(target)
+        assert done == xhttp.XHTTP_BODY_EOF and rest == 0 and second.bytesRead == 4
+        assert second.nextInto(c_size(1), slot) == xhttp.XHTTP_BODY_EOF
+        second.raiseCause()
+    finally
+        slot.close()
+        second.close()
+        first.close()
+    end
+end
+
+func checkComposition()
+    auto parts = xhttp.HttpBodyParts.allocate()
+    auto empty = parts.build()
+    assert (empty.copyView() ?? b"missing") == b""
+    empty.close()
+    bytes prefix = b"A"
+    assert xhttp.appendBodyBytes(parts, prefix)
+    prefix = b"changed"
+    auto child = xhttp.HttpBody.copy(b"BC")
+    assert parts.appendBody(child)
+    child.close()
+    assert xhttp.appendBodyBytes(parts, b"")
+    assert xhttp.appendBodyBytes(parts, b"D")
+    assert xhttp.appendBodyBytes(parts, b"E")
+    auto body = parts.build()
+    auto again = parts.build()
+    parts.close()
+    assert body.length == 5 and again.length == 5 and body.replayable
+    assert body.copyView() == null
+    auto reader = body.open()
+    body.close()
+    again.close()
+    auto chunk = xhttp.HttpBodyChunk.allocate()
+    try
+        bytes result = b""
+        while reader.nextInto(c_size(1), chunk) == xhttp.XHTTP_BODY_DATA
+            result = result + (chunk.copy() ?? b"")
+            chunk.release()
+        end
+        assert result == b"ABCDE" and reader.bytesRead == 5
+    finally
+        chunk.close()
+        reader.close()
+    end
+end
+
+func main(...) as int
+    checkFixed()
+    checkComposition()
+    println("xhttp body ownership, reading and composition passed")
+    return 0
+end

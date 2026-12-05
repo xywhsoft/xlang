@@ -31,7 +31,13 @@ int xl6XhttpNativeBindV1(const XhttpNativeContract* contract, XhttpNativeResolve
         contract->mediaRangeQualityOffset != expected.mediaRangeQualityOffset ||
         contract->mediaRangeParametersOffset != expected.mediaRangeParametersOffset ||
         contract->acceptCursorSize != expected.acceptCursorSize || contract->acceptMatchSize != expected.acceptMatchSize ||
-        contract->acceptMatchSpecificityOffset != expected.acceptMatchSpecificityOffset || !contract->xrtSha256 || !contract->xhttpSha256 ||
+        contract->acceptMatchSpecificityOffset != expected.acceptMatchSpecificityOffset ||
+        contract->bodyChunkSize != expected.bodyChunkSize || contract->bodyChunkLengthOffset != expected.bodyChunkLengthOffset ||
+        contract->bodyChunkReleaseOffset != expected.bodyChunkReleaseOffset || contract->bodyChunkContextOffset != expected.bodyChunkContextOffset ||
+        contract->bodyPieceSize != expected.bodyPieceSize || contract->bodyPieceBytesOffset != expected.bodyPieceBytesOffset ||
+        contract->bodyPieceBodyOffset != expected.bodyPieceBodyOffset || contract->bodyOpsSize != expected.bodyOpsSize ||
+        contract->bodyReaderOpsSize != expected.bodyReaderOpsSize || contract->bodyReaderOpsWaitOffset != expected.bodyReaderOpsWaitOffset ||
+        !contract->xrtSha256 || !contract->xhttpSha256 ||
         strcmp(contract->xrtSha256, expected.xrtSha256) || strcmp(contract->xhttpSha256, expected.xhttpSha256))
         return XHTTP_HOST_CONTRACT;
 
@@ -73,6 +79,8 @@ void xrtSetErrorInfo(xerrkind kind, cstr domain, int32 code, cstr message)
 {
     host_xrtSetErrorInfo(kind, domain, code, message);
 }
+xerror* xrtTakeError(void) { return host_xrtTakeError(); }
+void xrtSetErrorTake(xerror* error) { host_xrtSetErrorTake(error); }
 
 #include "xhttp_host_redirects.h"
 #include "xhttp.c"

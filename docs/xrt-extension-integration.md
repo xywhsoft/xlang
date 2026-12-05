@@ -52,6 +52,8 @@ python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref 8ff3dda72a75c44a2b47
 
 MIME 与媒体类型协商将候选原生入口增至 114 个。接入覆盖路径与扩展名的原生类型查询、严格媒体类型解析与写出、媒体范围复用、重复 `Accept` 字段及按服务端偏好选择。验收分开检查上游格式错误和绑定扩容失败的结果槽状态，并对静态、动态候选分别使用同一产物的手写 C 测量。 [MIME 与媒体协商候选回执](../dev/release-materials/provenance/xrt-xhttp-media-accept-candidate-20261205.json)
 
+正文核心、异步可读性与组合模块将候选原生入口增至 137 个。类型化接口覆盖固定正文、独立读取器、分块租约、调用方缓冲、可读性 Future 和字节与子正文组合。Windows 与 Linux 通过 JIT、独立 AOT、故障回滚、下游共享模块物理卸载及手写 C 对照。裸指针来源、自定义回调接管、缓冲区移交及流式生产接口仍待完成语言层接入。 [正文源码与示例](../lib/bindings/xhttp/README.md) · [正文候选回执](../dev/release-materials/provenance/xrt-xhttp-body-candidate-20261205.json)
+
 `xcron` 的表达式与日历候选使用原生位图、UTC 毫秒、不带时区的民用时间和有界月搜索。两端从同一源码归档默认导入，运行合同、分配失败与独立 AOT 检查，以及三个离线教学示例。成本对照分别测量编译、匹配、下一次触发和游标生命周期。旧 `crontab` 的本地秒数、时区转换和文本描述属于后续迁移范围。 [源码与教学示例](../lib/bindings/xcron/README.md) · [表达式与日历验收回执](../dev/release-materials/provenance/xrt-xcron-calendar-candidate-20261204.json)
 
 `xcron` 调度器的隔离原型复用上游七个入口。Windows 和 Linux 的独立 AOT 均通过注册、移除、回调异常、跨线程唤醒和分配失败验证。原生时钟测试覆盖最后一次触发后释放闭包。Linux 另通过默认导入的 JIT 验证。Windows 的宿主 DLL 有 `__xrtEventWaiterWaitUntil` 和 `__xrtNowWithSubMs` 导出，当前 JIT 的宿主符号表缺少这两个接口。调度器继续保存在独立补丁中，等待双端 JIT、关闭与唤醒并发、成本对照及原生产物验收。 [原型补丁](../dev/extlibs/xrt-integration/xcron-scheduler-20261204/package.patch) · [调度器原型回执](../dev/release-materials/provenance/xrt-xcron-scheduler-prototype-20261204.json)

@@ -1,0 +1,23 @@
+// xl run lib/bindings/xhttp/examples/read_body_in_chunks.xl
+// 固定正文可重复读取。示例每次最多取 3 字节，输出 tea、pot、6。
+import xhttp
+
+func main(...) as int
+    auto body = xhttp.HttpBody.copy(b"teapot")
+    auto reader = body.open()
+    auto chunk = xhttp.HttpBodyChunk.allocate()
+    try
+        while reader.nextInto(c_size(3), chunk) == xhttp.XHTTP_BODY_DATA
+            // 获取独立的 bytes 后归还租约，随后同一个 chunk 可继续使用。
+            bytes data = chunk.copy() ?? b""
+            chunk.release()
+            println(encoding.decodeUtf8(data))
+        end
+        println(reader.bytesRead)
+    finally
+        chunk.close()
+        reader.close()
+        body.close()
+    end
+    return 0
+end

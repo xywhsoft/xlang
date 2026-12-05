@@ -1,0 +1,36 @@
+// xl run lib/bindings/xhttp/examples/compose_a_response_body.xl
+// 用字节和已有正文拼接完整内容。预期输出 Hello, xlang!
+import xhttp
+
+func main(...) as int
+    auto parts = xhttp.HttpBodyParts.allocate()
+    auto name = xhttp.HttpBody.copy(b"xlang")
+    try
+        assert xhttp.appendBodyBytes(parts, b"Hello, ")
+        assert parts.appendBody(name)
+        assert xhttp.appendBodyBytes(parts, b"!")
+        auto body = parts.build()
+        try
+            // 组合正文可能分多次产生数据，读取到 EOF 才完整。
+            auto reader = body.open()
+            auto chunk = xhttp.HttpBodyChunk.allocate()
+            try
+                bytes message = b""
+                while reader.nextInto(c_size(128), chunk) == xhttp.XHTTP_BODY_DATA
+                    message = message + (chunk.copy() ?? b"")
+                    chunk.release()
+                end
+                println(encoding.decodeUtf8(message))
+            finally
+                chunk.close()
+                reader.close()
+            end
+        finally
+            body.close()
+        end
+    finally
+        name.close()
+        parts.close()
+    end
+    return 0
+end

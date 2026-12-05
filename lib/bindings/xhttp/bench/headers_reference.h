@@ -18,5 +18,7 @@ int xhttpBenchCMimeLookup(uint64 iterations, XhttpHeadersBenchResult* result);
 int xhttpBenchCMediaParse(xbytesview input, uint64 iterations, XhttpHeadersBenchResult* result);
 int xhttpBenchCMediaRange(xbytesview input, uint64 iterations, XhttpHeadersBenchResult* result);
 int xhttpBenchCAcceptSelect(const xhttpheaders* headers, uint64 iterations, XhttpHeadersBenchResult* result);
+int xhttpBenchCBodyCopy(xbytesview input, uint64 iterations, XhttpHeadersBenchResult* result);
+int xhttpBenchCBodyNext(xhttpbody* body, uint64 iterations, XhttpHeadersBenchResult* result);
 
 #endif

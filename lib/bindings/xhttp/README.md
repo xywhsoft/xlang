@@ -112,10 +112,24 @@ python tools/check_xhttp_url.py --xl release/win_x64/xl.exe --out build/xhttp-ur
 
 `HttpAccept` 在宿主借用范围内使用头字段集合的原生连续字段。`matchType` 返回决定权重的字段位置、顺序、参数数和具体度。`selectType` 在同权重时保留服务端候选顺序，合法的零权重不产生协议错误。 [选择响应媒体类型](examples/choose_response_media_type.xl)
 
+## 正文、读取与组合
+
+`HttpBody.empty()` 创建可重放的空正文，`HttpBody.copy(bytes)` 复制输入，`borrowBodyBytes(bytes)` 保留原有不可变字节的引用。打开同一个可重放正文会取得独立的读取器。`copyView()` 复制连续正文，空正文返回空字节，组合或自定义正文返回 null。
+
+`HttpBodyReader.nextInto(limit, chunk)` 每次最多读取指定字节数。返回 `XHTTP_BODY_DATA` 时，`HttpBodyChunk` 持有独立租约，可跨越正文和读取器关闭。用 `copy()` 得到独立字节，用 `release()` 归还租约后复用结果槽。已有租约的槽会拒绝读取，原租约和读取位置保持有效。`readInto(Buffer)` 直接使用调用方缓冲区，其元组中的长度限定此次有效数据。 [逐块读取正文](examples/read_body_in_chunks.xl)
+
+异步来源返回 `XHTTP_BODY_AGAIN` 后，可取一次 `waitReadable()`。Future 完成后重新尝试读取，来源可能再次返回 `AGAIN`。`cancel()` 向原生令牌发出取消请求，完成时机由来源决定。读取器失败后保留原诊断，可用 `hasCause` 和 `raiseCause()` 查询与传播。正文、读取器、分块、Future 和片段容器遵循创建线程约束。
+
+`HttpBodyParts` 可按任意顺序添加子正文与字节。添加字节时固定输入所有权，`build()` 由原生实现复制字节片段并持有子正文引用。构建后可以关闭输入对象和片段容器。组装继续保留子正文的可重放标志与未知长度。 [组合响应正文](examples/compose_a_response_body.xl)
+
+原生归档和共享库包含自定义来源、裸地址借用、`xrtMalloc` 缓冲区移交和自定义释放过程。xlang 的任意来源回调、原生缓冲区移交和流式生产端仍待接入。
+
 ## 本机候选与成本
 
-`tools/stage_xhttp_native.py` 使用匹配 SDK 生成静态归档与动态库。Windows 和 Linux 的候选均公开 114 个所选原生函数。动态库另外公开一个绑定入口，经匹配的 ABI 见证使用宿主 XRT 的分配器、错误槽及 HTTP 原语。静态归档直接使用宿主符号。动态调用增加宿主 XRT 函数指针分发，两个在 SDK 内联声明中出现的调用复用本地转发函数。
+`tools/stage_xhttp_native.py` 使用匹配 SDK 生成静态归档与动态库。Windows 和 Linux 的候选均公开 137 个所选原生函数。动态库另外公开一个绑定入口，经匹配的 ABI 见证使用宿主 XRT 的分配器、错误槽及 HTTP 原语。静态归档直接使用宿主符号。动态调用经过宿主 XRT 函数指针分发，SDK 内联辅助函数中的四个可执行宿主调用使用本地转发函数。
 
 头字段与语言协商阶段的基准使用相同二进制对比同一套 XRT 和 xhttp 下的 xlang 与手写 C，记录五组各 20,000 次操作。该阶段静态和动态候选的头字段解析并关闭中位耗时为 C 的 2.87–3.09 倍。复用容器读取首个字段为 8.59–12.97 倍，语言选择为 1.39–1.51 倍。前两项每组增加 40,001 次分配，选择增加 20,001 次。语言层调用包含受管句柄检查，字段读取复制 16 字节样本，选择创建候选标签描述数组。 [比较与验收回执](../../../dev/release-materials/provenance/xrt-xhttp-headers-language-candidate-20261205.json)
 
 MIME 与媒体协商阶段沿用相同二进制内的手写 C 对照。对照覆盖静态表查找、媒体类型解析与销毁、热复用媒体范围和 `Accept` 选择。静态表查找的中位耗时为每次 0.30–1.09 微秒，手写 C 为 14–17 纳秒。媒体类型解析并关闭、热复用媒体范围、`Accept` 选择的中位耗时分别为 C 的 8.23–10.86 倍、2.38–2.88 倍和 1.30–1.36 倍。热范围每组 20,000 次只观测到一次分配。成本来源包括静态结果的字符串物化、媒体类型输入复制与资源记录、热范围字段复制、以及选择时投影候选记录数组。 [MIME 与媒体协商候选回执](../../../dev/release-materials/provenance/xrt-xhttp-media-accept-candidate-20261205.json)
+
+正文阶段在两端的静态与动态候选中比较创建并关闭 98 字节正文，以及复用结果槽取得并归还 64 字节租约。各组以五次运行的中位数计，每次 20,000 个操作。创建并关闭为手写 C 的 9.26–11.19 倍，每组增加 40,001 次堆分配。热路径为 11.20–14.84 倍，整组多一次堆分配，两条路径均直接借用正文存储。热路径包含结果槽占用检查、受管资源检查和错误作用域。组合、复制分块及 Future 操作的单独成本仍待测量。 [正文候选回执](../../../dev/release-materials/provenance/xrt-xhttp-body-candidate-20261205.json)

@@ -79,6 +79,8 @@ def verify(xl, out, default_package, timeout=120):
         "headers_allocation_failures": "xhttp header and language allocation failure checks passed",
         "media_accept_contract": "xhttp MIME and Accept media negotiation passed",
         "media_allocation_failures": "xhttp media allocation failure and range rollback passed",
+        "body_contract": "xhttp body ownership, reading and composition passed",
+        "body_allocation_failures": "xhttp body allocation failure and rollback passed",
     }
     for name, expected in cases.items():
         source = PACKAGE / "test" / f"{name}.xl"
@@ -117,6 +119,8 @@ def verify(xl, out, default_package, timeout=120):
         "choose_response_language.xl": "Content-Language: zh-Hant\nVary: Accept-Language",
         "inspect_mime_type.xl": "application/json\njson",
         "choose_response_media_type.xl": "Content-Type: application/json\nVary: Accept",
+        "read_body_in_chunks.xl": "tea\npot\n6",
+        "compose_a_response_body.xl": "Hello, xlang!",
     }
     evidence["standaloneExamples"] = {}
     for name, expected in new_examples.items():

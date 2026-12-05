@@ -1,0 +1,88 @@
+import xhttp
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func checkBorrow()
+    bool success = false
+    bytes input = b"retained input"
+    for budget in range(32)
+        assert failAfter(uint64(budget))
+        bool failed = false
+        bool injected = false
+        try
+            auto body = xhttp.borrowBodyBytes(input)
+            body.close()
+        catch Error
+            failed = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert failed == injected and input == b"retained input"
+        if not failed then
+            success = true
+            break
+        end
+    end
+    assert success
+end
+
+func checkParts()
+    auto parts = xhttp.HttpBodyParts.allocate()
+    auto child = xhttp.HttpBody.copy(b"B")
+    try
+        assert xhttp.appendBodyBytes(parts, b"A")
+        assert parts.appendBody(child)
+        assert xhttp.appendBodyBytes(parts, b"C")
+        assert xhttp.appendBodyBytes(parts, b"D")
+        assert failAfter(uint64(0))
+        bool failed = false
+        bool injected = false
+        try
+            parts.appendBody(child)
+        catch Error
+            failed = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert failed and injected
+        bool success = false
+        for budget in range(64)
+            assert failAfter(uint64(budget))
+            failed = false
+            injected = false
+            try
+                auto body = parts.build()
+                assert body.length == 4
+                body.close()
+            catch Error
+                failed = true
+            finally
+                injected = failureTriggered()
+                clearFailure()
+            end
+            assert failed == injected
+            if not failed then
+                success = true
+                break
+            end
+        end
+        assert success and parts.appendBody(child)
+        auto retried = parts.build()
+        assert retried.length == 5
+        retried.close()
+    finally
+        child.close()
+        parts.close()
+    end
+end
+
+func main(...) as int
+    checkBorrow()
+    checkParts()
+    println("xhttp body allocation failure and rollback passed")
+    return 0
+end

@@ -15,6 +15,9 @@ typedef struct XhttpNativeContract {
     uint32 languageMatchSize, languageQualityOffset;
     uint32 mediaTypeSize, mediaTypeParametersOffset, mediaRangeSize, mediaRangeQualityOffset;
     uint32 mediaRangeParametersOffset, acceptCursorSize, acceptMatchSize, acceptMatchSpecificityOffset;
+    uint32 bodyChunkSize, bodyChunkLengthOffset, bodyChunkReleaseOffset, bodyChunkContextOffset;
+    uint32 bodyPieceSize, bodyPieceBytesOffset, bodyPieceBodyOffset;
+    uint32 bodyOpsSize, bodyReaderOpsSize, bodyReaderOpsWaitOffset;
     const char* xrtSha256;
     const char* xhttpSha256;
 } XhttpNativeContract;
@@ -27,14 +30,18 @@ typedef struct XhttpNativeContract {
 #error "The xhttp native artifact requires a qualified target ABI"
 #endif
 
-#define XHTTP_NATIVE_CONTRACT_INIT {sizeof(XhttpNativeContract), 2u, XHTTP_HOST_TARGET, \
+#define XHTTP_NATIVE_CONTRACT_INIT {sizeof(XhttpNativeContract), 3u, XHTTP_HOST_TARGET, \
     sizeof(xstrview), offsetof(xstrview, Size), sizeof(xhttpfield), offsetof(xhttpfield, Value), \
     sizeof(xurl), offsetof(xurl, Path), sizeof(xquerypair), sizeof(xqueryparamsconfig), sizeof(xformfield), \
     sizeof(xhttpheadersconfig), offsetof(xhttpheadersconfig, MaxBytes), sizeof(xhttplanguagecursor), \
     sizeof(xhttplanguagematch), offsetof(xhttplanguagematch, Quality), \
     sizeof(xmediatype), offsetof(xmediatype, Parameters), sizeof(xhttpmediarange), offsetof(xhttpmediarange, Quality), \
     offsetof(xhttpmediarange, Parameters), sizeof(xhttpacceptcursor), sizeof(xhttpacceptmatch), \
-    offsetof(xhttpacceptmatch, Specificity), XHTTP_HOST_XRT_SHA256, XHTTP_HOST_XHTTP_SHA256}
+    offsetof(xhttpacceptmatch, Specificity), sizeof(xhttpbodychunk), offsetof(xhttpbodychunk, Size), \
+    offsetof(xhttpbodychunk, Release), offsetof(xhttpbodychunk, Context), \
+    sizeof(xhttpbodypiece), offsetof(xhttpbodypiece, Bytes), offsetof(xhttpbodypiece, Body), \
+    sizeof(xhttpbodyops), sizeof(xhttpbodyreaderops), offsetof(xhttpbodyreaderops, Wait), \
+    XHTTP_HOST_XRT_SHA256, XHTTP_HOST_XHTTP_SHA256}
 
 enum {
     XHTTP_HOST_OK = 0,
