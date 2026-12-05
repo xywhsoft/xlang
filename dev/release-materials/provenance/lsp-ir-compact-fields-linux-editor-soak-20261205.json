@@ -1,0 +1,83 @@
+{
+  "schema": 1,
+  "status": "passed",
+  "scope": "Linux x64 WSL paced editor lifecycle",
+  "sourceCommit": "15c382a60",
+  "pairedQualification": {
+    "path": "dev/release-materials/provenance/lsp-ir-compact-fields-paired-qualification-20261205.json",
+    "bytes": 4968,
+    "sha256": "2e23220a7edc8f5e083803098d3e7d5c5b1699e82e67fcfdfa63685ed61df0df"
+  },
+  "driver": {
+    "path": "ide/tools/check_lsp_editor_soak.py",
+    "bytes": 14074,
+    "sha256": "2ab3bc19fe09263756f0d02a3a508ddd2ca68cc7a0fc4b3176fceaded2277ce2"
+  },
+  "workflow": {
+    "path": "E:/xlang-lsp-0463-decoder-release-qualification/linux-editor-soak/workflow.json",
+    "bytes": 1819,
+    "sha256": "cf436c6801e89c7c9eba4747ab3a0607748ee128aa1920766a84777b49727030"
+  },
+  "tests": {
+    "baseline": {
+      "result": {
+        "path": "E:/xlang-lsp-0463-decoder-release-qualification/linux-editor-soak/baseline/result.json",
+        "bytes": 384412,
+        "sha256": "c4156df6bf7692e2c0ca81867b59c40acd5f59227f8c098509775d2ba3cc809a"
+      },
+      "serverSha256": "3683b2c272163bcb183d8933b8499ebe3d5602f8d32cbd12ea8bbc963909c890",
+      "durationSeconds": 158.51979998098977,
+      "epochs": 40,
+      "checks": 480,
+      "definitionChecks": 40,
+      "cursorInvalidations": 160,
+      "zeroRetainedRoots": 40,
+      "settings": {
+        "functionsPerModule": 128,
+        "epochs": 40,
+        "secondsBetweenStarts": 4.0,
+        "automaticDiagnostics": true,
+        "backgroundWorkspaceSymbols": false,
+        "primeCursor": true,
+        "sourceLines": 7958
+      },
+      "peakPrivateResidentBytes": 389545984,
+      "closedPrivateResidentBytes": {
+        "initial": 323272704,
+        "final": 389545984,
+        "lastTenMin": 389545984,
+        "lastTenMax": 389545984
+      }
+    },
+    "candidate": {
+      "result": {
+        "path": "E:/xlang-lsp-0463-decoder-release-qualification/linux-editor-soak/candidate/result.json",
+        "bytes": 384587,
+        "sha256": "38c62d31a72a19c066ebc6ce642b52e23bb6e4975f78601bf72a76bcd0ecffd8"
+      },
+      "serverSha256": "7b0f798b8e71039d3e2f6300bda5d01c74fb81d8d68c33413d2892affc02cf93",
+      "durationSeconds": 160.43961117899744,
+      "epochs": 40,
+      "checks": 480,
+      "definitionChecks": 40,
+      "cursorInvalidations": 160,
+      "zeroRetainedRoots": 40,
+      "settings": {
+        "functionsPerModule": 128,
+        "epochs": 40,
+        "secondsBetweenStarts": 4.0,
+        "automaticDiagnostics": true,
+        "backgroundWorkspaceSymbols": false,
+        "primeCursor": true,
+        "sourceLines": 7958
+      },
+      "peakPrivateResidentBytes": 367837184,
+      "closedPrivateResidentBytes": {
+        "initial": 327442432,
+        "final": 367837184,
+        "lastTenMin": 367837184,
+        "lastTenMax": 367837184
+      }
+    }
+  }
+}
