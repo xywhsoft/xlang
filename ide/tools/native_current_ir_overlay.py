@@ -213,6 +213,10 @@ def derive(frontend:Path,output:Path,*,phases=False,ir_source=None):
             topology_overlay['reusedGeneratorClosePoints']=True
     if 'int copiedCapture=xl6IrTypeIsCOwned(sourceType)' in source:
         source=defer_name_capture_verification(source)
+    if classifier_overlay and classifier_overlay['enabled']:
+        from native_ir_classifier_overlay import verify_default_loop_abi
+        source=verify_default_loop_abi(source)
+        classifier_overlay['defaultLoopVerification']=True
     compiled.write_text(source,encoding='utf8',newline='\n')
     return selected,compiled,dict(source=str(selected),sourceSha256=hashlib.sha256(selected.read_bytes()).hexdigest(),
         baseFrontendSource=str(original),baseFrontendSourceSha256=audited[str(original)],

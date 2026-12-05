@@ -31,6 +31,36 @@ static int compareVerify(XL6_IrModule* ir,int accepted)
     CHECK(a==b && (accepted<0 || a==accepted) && sameDiagnostics(&indexed,&reference));
     xl6DiagFree(&indexed); xl6DiagFree(&reference); return 1;
 }
+#ifdef XLS_NATIVE_CURRENT_CORE
+static int compareDefaultLoopFields(XL6_IrModule* ir, XL6_IrNode* node)
+{
+#define CHECK_LOOP_FIELD(field) do { \
+        CHECK(node->field == 0); \
+        node->field = 1; \
+        int rejected = compareVerify(ir, 0); \
+        node->field = 0; \
+        CHECK(rejected); \
+    } while (0)
+    CHECK_LOOP_FIELD(loopAbi);
+    CHECK_LOOP_FIELD(loopErrorAbi);
+    CHECK_LOOP_FIELD(loopKeyAbi);
+    CHECK_LOOP_FIELD(loopItemAbi);
+    CHECK_LOOP_FIELD(loopKeyLifetimeAbi);
+    CHECK_LOOP_FIELD(loopItemLifetimeAbi);
+    CHECK_LOOP_FIELD(loopResourceAbi);
+    CHECK_LOOP_FIELD(loopResourceType);
+    CHECK_LOOP_FIELD(loopProtocolIterTarget);
+    CHECK_LOOP_FIELD(loopProtocolNextTarget);
+    CHECK_LOOP_FIELD(loopProtocolIterableReceiverType);
+    CHECK_LOOP_FIELD(loopProtocolIteratorReceiverType);
+    CHECK_LOOP_FIELD(loopProtocolIteratorType);
+    CHECK_LOOP_FIELD(loopProtocolNextResultType);
+    CHECK_LOOP_FIELD(loopProtocolItemType);
+    CHECK_LOOP_FIELD(loopGeneratorItemType);
+#undef CHECK_LOOP_FIELD
+    return compareVerify(ir, 1);
+}
+#endif
 static int compareCallOrigins(XL6_IrModule* ir,int accepted,const char* message)
 {
     XL6_DiagList reference; xl6DiagInit(&reference);
@@ -276,6 +306,13 @@ static int corpus(const char* source,int large)
     CHECK(initializerValidationFence(&ir));
     CHECK(compareVerify(&ir,1) && compareScopeProof(&ir,large) && compareConversions(&ir,0) && compareRegions(&ir,large));
 #ifdef XLS_NATIVE_CURRENT_CORE
+    XL6_IrNode *whileNode = NULL, *nameNode = NULL;
+    for (size_t i = 0; i < ir.nodeCount; ++i) {
+        XL6_IrNode* node = &ir.nodes[i];
+        if (!whileNode && node->kind == XL6_IR_NODE_LOOP && node->sourceKind == XL6_AST_WHILE) whileNode = node;
+        if (!nameNode && node->kind == XL6_IR_NODE_NAME && node->targetSymbol) nameNode = node;
+    }
+    if (whileNode) CHECK(nameNode && compareDefaultLoopFields(&ir,nameNode) && compareDefaultLoopFields(&ir,whileNode));
     for(size_t i=0;i<ir.nodeCount;++i) {
         XL6_IrNode* node=&ir.nodes[i];
         if(node->kind!=XL6_IR_NODE_YIELD) continue;
@@ -451,7 +488,8 @@ static int run(void)
         "enum Choice\n Some(string value)\n None\nend\nfunc chosen(Choice item) as string\n match item\n case Some(value)\n return value\n case None\n return \"empty\"\n end\nend\n",
         "func apply(func(int) as int action, int value) as int\n return action(value)\nend\nfunc run() as int\n return apply(func(int value) as int\n return value + 1\n end, 7)\nend\n",
         "func accept(array items) as int\n return int(items[0])\nend\nfunc erased() as int\n return accept([1, 2, 3])\nend\n",
-        "func accept(func() as int callback) as int\n return callback()\nend\nfunc erased(var boxed) as int\n return accept(boxed)\nend\n"
+        "func accept(func() as int callback) as int\n return callback()\nend\nfunc erased(var boxed) as int\n return accept(boxed)\nend\n",
+        "func iterate(int initial) as int\n int total = initial\n while total < 3\n total += 1\n end\n for offset in range(4)\n total += offset\n end\n return total\nend\n"
     };
     for(size_t i=0;i<sizeof(sources)/sizeof(sources[0]);++i) { printf("IR corpus %zu\n",i); CHECK(corpus(sources[i],0)); }
     xstrbuf large; xrtStrBufInit(&large);

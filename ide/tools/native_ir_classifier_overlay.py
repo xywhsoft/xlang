@@ -30,6 +30,53 @@ SPECS = (
 )
 
 
+def verify_default_loop_abi(source: str) -> str:
+    """Compare default loop fields directly on nodes the classifier rejects."""
+    body = function(source, 'xlsIrVerifyModuleOriginal')
+    declarations_begin = body.index('        XL6_IrErrorAbi expectedLoopErrorAbi;')
+    declarations_end = body.index('        /* Source spelling', declarations_begin)
+    classifier_begin = body.index('        XL6_IrLoopAbi expectedLoopAbi = xl6IrClassifyLoopAbi(')
+    classifier_end = body.index('        size_t j;', classifier_begin)
+    comparison_begin = body.index('        if ( node->loopAbi < XL6_IR_LOOP_ABI_NONE ||')
+    comparison_end = body.index(' ) {\n', comparison_begin)
+    declarations = body[declarations_begin:declarations_end]
+    classifier = body[classifier_begin:classifier_end]
+    comparison = body[comparison_begin:comparison_end]
+    digest = hashlib.sha256((declarations + classifier + comparison).encode('utf8')).hexdigest()
+    if digest != 'a77359fa6637042a36fcbb0ac91be42b882ec78b7a8cc60f0f91c24ab27067e4':
+        raise ValueError('Native verifier loop fields changed; audit non-for defaults')
+    for name, digest in (
+        ('xl6IrLoopKeyLifetimeAbi', '84aa10a7ae6ec9c826056e92743fee69b6df22ad8abecf7ab03d0fd6736361ac'),
+        ('xl6IrLoopItemLifetimeAbi', '5bfd1b5825f01f044255d761d09b335b5047ac9d88fa19e64237c43e6914253e'),
+    ):
+        if hashlib.sha256(function(source, name).encode('utf8')).hexdigest() != digest:
+            raise ValueError('Native loop lifetime defaults changed: ' + name)
+
+    default_case = '''        int loopAbiMatches;
+        if ( (node->kind != XL6_IR_NODE_LOOP || node->sourceKind != XL6_AST_FOR) &&
+             (!xlsActiveIrScan || !xlsActiveIrScan->originalClassifiers) ) {
+            _Static_assert(XL6_IR_LOOP_ABI_NONE == 0 && XL6_IR_ERROR_ABI_INVALID == 0 &&
+                XL6_IR_LOOP_KEY_NONE == 0 && XL6_IR_LOOP_ITEM_NONE == 0 &&
+                XL6_IR_LOOP_TARGET_LIFETIME_NONE == 0 && XL6_IR_LOOP_RESOURCE_NONE == 0 &&
+                XL6_IR_TYPE_INVALID == 0, "Non-for nodes have zero loop ABI fields");
+            loopAbiMatches = !(node->loopAbi | node->loopErrorAbi | node->loopKeyAbi |
+                node->loopItemAbi | node->loopKeyLifetimeAbi | node->loopItemLifetimeAbi |
+                node->loopResourceAbi | node->loopResourceType | node->loopProtocolIterTarget |
+                node->loopProtocolNextTarget | node->loopProtocolIterableReceiverType |
+                node->loopProtocolIteratorReceiverType | node->loopProtocolIteratorType |
+                node->loopProtocolNextResultType | node->loopProtocolItemType | node->loopGeneratorItemType);
+        } else {
+'''
+    native_case = ''.join('    ' + line for line in (declarations + classifier).splitlines(keepends=True))
+    original_condition = comparison.removeprefix('        if ( ')
+    original_condition = original_condition.replace('\n', '\n    ')
+    checked = (default_case + native_case + '            loopAbiMatches = !(' + original_condition +
+               ');\n        }\n        if ( !loopAbiMatches')
+    updated = (body[:declarations_begin] + body[declarations_end:classifier_begin] +
+               body[classifier_end:comparison_begin] + checked + body[comparison_end:])
+    return source.replace(body, updated, 1)
+
+
 def derive(source, frontend, source_digest, header_digest):
     if not current_pair(source_digest,header_digest) or not current_contract(pins_for(frontend)):
         return source, dict(enabled=False, scope='Unreviewed cohort; native classifiers retained')
