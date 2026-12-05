@@ -1,0 +1,59 @@
+import xhttp
+import "xhttp-client" as client
+
+export const bytes switching = b"HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: xrt-test\r\n\r\nRAW"
+
+export func makeRequest(string origin) as xhttp.HttpRequest
+    auto request = xhttp.HttpRequest.open("GET", origin + "/upgrade")
+    assert request.addHeader(b"Connection", b"Upgrade")
+    assert request.addHeader(b"Upgrade", b"xrt-test")
+    return request
+end
+
+export func checkHead(Buffer wire)
+    string head = string.lower(wire.text())
+    assert string.startsWith(head, "get /upgrade http/1.1\r\n")
+    assert string.contains(head, "\r\nconnection: upgrade\r\n")
+    assert string.contains(head, "\r\nupgrade: xrt-test\r\n")
+end
+
+export func reply(TcpStream peer)
+    auto wire = Buffer()
+    while not string.contains(wire.text(), "\r\n\r\n")
+        bytes part = peer.recv(128, 5000)
+        assert part.length > 0 and wire.append(part)
+    end
+    checkHead(wire)
+    assert peer.send(switching) == NetStatus.ok
+    assert peer.wait(TcpWait.drain, 5000) == NetStatus.ok
+end
+
+export func reply(TlsStream peer)
+    auto wire = Buffer()
+    while not string.contains(wire.text(), "\r\n\r\n")
+        bytes part = peer.recv(128, 5000)
+        assert part.length > 0 and wire.append(part)
+    end
+    checkHead(wire)
+    assert peer.send(switching, -1, 5000) == switching.length
+end
+
+export func complete(client.HttpFuture pending) as client.HttpResult
+    try
+        assert pending.waitFor(5000) == client.XWAIT_OK
+        pending.raiseCause()
+        auto result = pending.result()
+        if result == null then throw RuntimeError "missing HTTP upgrade result" end
+        assert result.upgraded and result.buffered == c_size(3)
+        auto response = result.takeResponse()
+        if response == null then throw RuntimeError "missing 101 response" end
+        try
+            assert response.status == c_ushort(101)
+        finally
+            response.close()
+        end
+        return result
+    finally
+        pending.close()
+    end
+end

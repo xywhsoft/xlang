@@ -2,21 +2,15 @@
 // 本地服务发送一条 SSE 消息。预期输出 reading 21.5 7。
 import "xhttp-client" as client
 
-func serve(TcpListener listener)
-    auto peer = listener.accept(5000)
-    try
-        auto request = Buffer()
-        while not string.contains(request.text(), "\r\n\r\n")
-            bytes part = peer.recv(128, 1000)
-            assert part.length > 0 and request.append(part)
-        end
-        assert string.startsWith(request.text(), "GET /sensor HTTP/1.1\r\n")
-        bytes wire = b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nConnection: close\r\n\r\nid: 7\nevent: reading\ndata: 21.5\n\n"
-        assert peer.send(wire) == NetStatus.ok
-        assert peer.wait(TcpWait.drain, 5000) == NetStatus.ok
-    finally
-        peer.close()
+func serve(TcpStream peer)
+    auto request = Buffer()
+    while not string.contains(request.text(), "\r\n\r\n")
+        bytes part = peer.recv(128, 1000)
+        assert part.length > 0 and request.append(part)
     end
+    assert string.startsWith(request.text(), "GET /sensor HTTP/1.1\r\n")
+    bytes wire = b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nConnection: close\r\n\r\nid: 7\nevent: reading\ndata: 21.5\n\n"
+    assert peer.send(wire) == NetStatus.ok
 end
 
 func utf8(bytes value) as string
@@ -43,8 +37,13 @@ func main(...) as int
             assert closed.post()
         end)
         try
-            serve(listener)
-            assert closed.waitTimeout(5000)
+            auto peer = listener.accept(5000)
+            try
+                serve(peer)
+                assert closed.waitTimeout(5000)
+            finally
+                peer.close()
+            end
             session.raiseCause()
             assert session.info().Messages == uint64(1)
             assert http.drain()

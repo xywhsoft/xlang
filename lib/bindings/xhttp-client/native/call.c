@@ -1,4 +1,4 @@
-#include "xlang_http_call.h"
+#include "xlang_http_upgrade.h"
 #include "client_handles.h"
 #include <__xl_runtime/xl_foreign_error.h>
 
@@ -96,14 +96,8 @@ static void done(xhttpcall* call, const xhttpcallresult* result, void* data)
     callbacks->Handlers.Done(call, &completion, callbacks->Handlers.Data);
     xerror* primary = xrtTakeError();
     xrtHttpResponseDestroy(completion.Response);
-    if (completion.Tcp) {
-        (void)xrtNetStreamAbort(completion.Tcp);
-        xrtNetStreamDestroy(completion.Tcp);
-    }
-    if (completion.Tls) {
-        (void)xrtTlsStreamAbort(completion.Tls);
-        xrtTlsStreamDestroy(completion.Tls);
-    }
+    xl6XhttpUpgradeAbortTcp(completion.Tcp);
+    xl6XhttpUpgradeAbortTls(completion.Tls);
     xrtSetErrorTake(primary);
     dropCallbacks(callbacks);
 }

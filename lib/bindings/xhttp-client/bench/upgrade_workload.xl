@@ -1,0 +1,110 @@
+import "xhttp-client" as client
+from "../test/retry_loopback.xl" import engineForRetry, retire
+from "../test/upgrade_loopback.xl" import makeRequest, reply
+
+extern "XhttpClientMeasurement" struct Measurement @header("client_reference.h")
+    c_double Seconds
+    uint64 Allocations
+    uint64 Reallocations
+    uint64 Checksum
+end
+
+extern "xhttpClientBenchHeap" @header("client_reference.h") @no_raise @c_output(0) func heap() as Measurement
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+extern "xhttpClientBenchUpgrade" @header("client_reference.h") @no_raise @c_const(0) @c_output(1,1) func nativeSample(client.HttpFuture pending) as Measurement
+
+func serve(TcpListener listener, sem release) as int
+    auto peer = listener.accept(5000)
+    try
+        reply(peer)
+        assert release.waitTimeout(5000)
+    finally
+        peer.close()
+    end
+    return 0
+end
+
+func consume(client.HttpFuture pending) as uint64
+    auto result = pending.result()
+    if result == null then throw RuntimeError "missing Upgrade result" end
+    auto stream = result.takeTcp()
+    assert result.upgraded and result.buffered == c_size(3)
+    result.close()
+    if stream == null then throw RuntimeError "missing Upgrade transport" end
+    try
+        auto read = stream.recvAsync(c_size(3))
+        try
+            assert read.waitFor(5000) == client.XWAIT_OK
+            auto data = read.result()
+            if data == null then throw RuntimeError "missing buffered protocol data" end
+            try
+                auto payload = data.copy()
+                if payload == null then throw RuntimeError "missing protocol data copy" end
+                assert payload == b"RAW"
+                return uint64(payload.length) + uint64(payload[0])
+            finally
+                data.close()
+            end
+        finally
+            read.close()
+        end
+    finally
+        assert stream.abort()
+        stream.close()
+    end
+end
+
+func languageSample(client.HttpFuture pending) as Measurement
+    auto before = heap()
+    c_double start = now()
+    uint64 checksum = consume(pending)
+    c_double elapsed = now() - start
+    auto after = heap()
+    Measurement sample
+    sample.Seconds = elapsed
+    sample.Allocations = after.Allocations - before.Allocations
+    sample.Reallocations = after.Reallocations - before.Reallocations
+    sample.Checksum = checksum
+    return sample
+end
+
+func measure(client.HttpClient http, TcpListener listener, string origin, bool native)
+    auto release = sem(0, 1)
+    auto server = task.spawn(serve, listener, release)
+    auto request = makeRequest(origin)
+    auto pending = http.doAsync(request)
+    request.close()
+    try
+        assert pending.waitFor(5000) == client.XWAIT_OK
+        pending.raiseCause()
+        Measurement sample
+        if native then sample = nativeSample(pending) else sample = languageSample(pending) end
+        println(sample.Seconds, sample.Allocations, sample.Reallocations, sample.Checksum)
+    finally
+        pending.close()
+        assert release.post() and server.wait()
+    end
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 3
+    bool native = string(args[1]) == "c"
+    assert native or string(args[1]) == "xlang"
+    int samples = int(args[2])
+    auto engine = engineForRetry()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto http = client.HttpClient.open(engine)
+    string origin = "http://127.0.0.1:" + string(listener.localAddress().port)
+    try
+        for index in range(samples)
+            measure(http, listener, origin, native)
+        end
+    finally
+        retire(http)
+        listener.close()
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

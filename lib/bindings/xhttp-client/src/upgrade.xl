@@ -1,0 +1,59 @@
+extern "xl6XhttpUpgradeSlotDrop" @header("xlang_http_upgrade.h") @no_raise @nonblocking @c_result("local_drop") func _dropHttpUpgradeSlot(HttpUpgradeSlot slot)
+extern "xl6XhttpUpgradeAbortTcp" @header("xlang_http_upgrade.h") @no_raise @nonblocking @c_result("local_drop") func _rollbackHttpUpgradeTcp(HttpUpgradeTcp stream)
+extern "xl6XhttpUpgradeAbortTls" @header("xlang_http_upgrade.h") @no_raise @nonblocking @c_result("local_drop") func _rollbackHttpUpgradeTls(HttpUpgradeTls stream)
+extern "xl6XhttpUpgradeReadDrop" @header("xlang_http_upgrade.h") @no_raise @nonblocking @c_result("local_drop") func _dropHttpUpgradeRead(HttpUpgradeRead read)
+extern "xl6XhttpUpgradeWriteDrop" @header("xlang_http_upgrade.h") @no_raise @nonblocking @c_result("local_drop") func _dropHttpUpgradeWrite(HttpUpgradeWrite write)
+extern "xl6XhttpUpgradeBytesDrop" @header("xlang_http_upgrade.h") @no_raise @nonblocking @c_result("local_drop") func _dropHttpUpgradeBytes(HttpUpgradeBytes data)
+
+export extern "XL6XhttpUpgradeSlot*" class HttpUpgradeSlot @header("xlang_http_upgrade.h") @lifetime("owned") @policy("xl6XhttpUpgradeSlotPolicy")
+    native point handle
+    static extern "xl6XhttpUpgradeSlotOpen" @no_raise @c_result("owned_view") @factory(0,0,_dropHttpUpgradeSlot) func open() as HttpUpgradeSlot
+    extern "xl6XhttpUpgradeSlotTakeTcp" @no_raise @c_result("owned_view") @factory(1,0,_rollbackHttpUpgradeTcp) func takeTcp() as HttpUpgradeTcp?
+    extern "xl6XhttpUpgradeSlotTakeTls" @no_raise @c_result("owned_view") @factory(1,0,_rollbackHttpUpgradeTls) func takeTls() as HttpUpgradeTls?
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "xnetstream*" class HttpUpgradeTcp @header("xlang_http_upgrade.h") @lifetime("owned") @policy("xl6XhttpUpgradeTcpPolicy")
+    native point handle
+    extern "xrtNetStreamAvailable" @no_raise @c_const(0) get available() as c_size
+    extern "xl6XhttpUpgradeTcpSend" @no_raise @c_bytes_view(0) func send(bytes data) as c_int
+    extern "xl6XhttpUpgradeTcpRead" @no_raise @c_result("owned_view") @factory(2,0,_dropHttpUpgradeRead) func recvAsync(c_size limit=0) as HttpUpgradeRead
+    extern "xrtNetStreamClose" @no_raise func shutdown() as bool
+    extern "xrtNetStreamAbort" @no_raise func abort() as bool
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "xtlsstream*" class HttpUpgradeTls @header("xlang_http_upgrade.h") @lifetime("owned") @policy("xl6XhttpUpgradeTlsPolicy")
+    native point handle
+    extern "xrtTlsStreamAvailable" @no_raise @c_const(0) get available() as c_size
+    extern "xl6XhttpUpgradeTlsSend" @no_raise @c_bytes_view(0) @c_result("owned_view") @factory(2,0,_dropHttpUpgradeWrite) func sendAsync(bytes data) as HttpUpgradeWrite
+    extern "xl6XhttpUpgradeTlsRead" @no_raise @c_result("owned_view") @factory(2,0,_dropHttpUpgradeRead) func recvAsync(c_size limit=0) as HttpUpgradeRead
+    extern "xrtTlsStreamClose" @no_raise func shutdown() as bool
+    extern "xrtTlsStreamAbort" @no_raise func abort() as bool
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "xfuture*" class HttpUpgradeRead @header("xlang_http_upgrade.h") @lifetime("owned") @policy("xl6XhttpUpgradeReadPolicy")
+    native point handle
+    extern "xl6XhttpUpgradeFutureState" @no_raise @c_const(0) get state() as c_int
+    extern "xrtFutureWaitFor" @no_raise func waitFor(int64 timeout=-1) as c_int
+    extern "xrtFutureCancel" @no_raise func cancel() as bool
+    extern "xl6XhttpClientRaiseFutureError" @no_raise @c_const(0) @c_result("bool_status") func raiseCause()
+    extern "xl6XhttpUpgradeReadResult" @no_raise @c_const(0) @c_result("owned_view") @factory(1,0,_dropHttpUpgradeBytes) func result() as HttpUpgradeBytes?
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "xfuture*" class HttpUpgradeWrite @header("xlang_http_upgrade.h") @lifetime("owned") @policy("xl6XhttpUpgradeWritePolicy")
+    native point handle
+    extern "xl6XhttpUpgradeFutureState" @no_raise @c_const(0) get state() as c_int
+    extern "xrtFutureWaitFor" @no_raise func waitFor(int64 timeout=-1) as c_int
+    extern "xrtFutureCancel" @no_raise func cancel() as bool
+    extern "xl6XhttpClientRaiseFutureError" @no_raise @c_const(0) @c_result("bool_status") func raiseCause()
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "xnetbytes*" class HttpUpgradeBytes @header("xlang_http_upgrade.h") @lifetime("owned") @policy("xl6XhttpUpgradeBytesPolicy")
+    native point handle
+    extern "xrtNetBytesView" @no_raise @c_const(0) @c_result("bytes_view") func copy() as bytes?
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

@@ -1,0 +1,143 @@
+import "xhttp-client" as client
+from "retry_loopback.xl" import engineForRetry, retire
+from "upgrade_loopback.xl" import makeRequest, reply, complete
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func waitClosed(TcpStream peer)
+    uint64 deadline = time.monotonic() + uint64(5000)
+    while peer.state != TcpStreamState.closed and time.monotonic() < deadline
+        time.sleep(1)
+    end
+    assert peer.state == TcpStreamState.closed, "abandoned Upgrade closed its TCP connection"
+end
+
+func checkRetainedResult(client.HttpClient http, TcpListener listener, string origin)
+    auto request = makeRequest(origin)
+    auto pending = http.doAsync(request)
+    request.close()
+    auto peer = listener.accept(5000)
+    try
+        reply(peer)
+        auto result = complete(pending)
+        bool rejected = false
+        try
+            assert failAfter(uint64(0))
+            try
+                auto unexpected = result.takeTcp()
+                if unexpected != null then
+                    assert unexpected.abort()
+                    unexpected.close()
+                end
+            catch Error
+                rejected = true
+            finally
+                bool injected = failureTriggered()
+                clearFailure()
+                assert injected
+            end
+            assert rejected and result.hasTcp, "failed view allocation preserves the original Upgrade owner"
+        finally
+            result.close()
+        end
+        waitClosed(peer)
+    finally
+        peer.close()
+    end
+end
+
+func sendToSlot(client.HttpClient http, TcpListener listener, string origin, client.HttpUpgradeSlot slot,
+    bool accepted) as TcpStream
+    auto request = makeRequest(origin)
+    auto done = sem(0, 1)
+    auto call = http.submit(request, client.HttpClient.callDefaults(),
+        func(client.HttpCallControl control, client.HttpCallCompletion result)
+            assert result.upgraded and result.transferTcp(slot) == accepted
+            assert done.post()
+        end)
+    request.close()
+    auto peer = listener.accept(5000)
+    bool returned = false
+    try
+        reply(peer)
+        assert done.waitTimeout(5000)
+        call.raiseCause()
+        returned = true
+        return peer
+    finally
+        call.close()
+        if not returned then peer.close() end
+    end
+end
+
+func checkOccupiedSlot(client.HttpClient http, TcpListener listener, string origin)
+    auto slot = client.HttpUpgradeSlot.open()
+    try
+        auto first = sendToSlot(http, listener, origin, slot, true)
+        try
+            auto second = sendToSlot(http, listener, origin, slot, false)
+            try
+                waitClosed(second)
+            finally
+                second.close()
+            end
+            bool rejected = false
+            assert failAfter(uint64(0))
+            try
+                auto unexpected = slot.takeTcp()
+                if unexpected != null then
+                    assert unexpected.abort()
+                    unexpected.close()
+                end
+            catch Error
+                rejected = true
+            finally
+                bool injected = failureTriggered()
+                clearFailure()
+                assert injected
+            end
+            assert rejected
+            auto original = slot.takeTcp()
+            if original == null then throw RuntimeError "slot lost the first Upgrade stream" end
+            try
+                assert original.send(b"1") == c_int(0)
+                assert first.recv(1, 5000) == b"1"
+                assert original.abort()
+            finally
+                original.close()
+            end
+        finally
+            first.close()
+        end
+        auto abandoned = sendToSlot(http, listener, origin, slot, true)
+        try
+            slot.close()
+            waitClosed(abandoned)
+        finally
+            abandoned.close()
+        end
+    finally
+        slot.close()
+    end
+end
+
+func main(...) as int
+    auto engine = engineForRetry()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto http = client.HttpClient.open(engine)
+    try
+        string origin = "http://127.0.0.1:" + string(listener.localAddress().port)
+        checkRetainedResult(http, listener, origin)
+        checkOccupiedSlot(http, listener, origin)
+        retire(http)
+    finally
+        http.close()
+        listener.close()
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xhttp-client Upgrade slot occupancy, allocation rollback and abandoned transport cleanup passed")
+    return 0
+end

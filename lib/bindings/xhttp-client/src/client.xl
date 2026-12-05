@@ -345,5 +345,9 @@ export extern "xhttpresult*" class HttpResult @header("xlang_http_client_api.h")
     extern "xrtHttpResultRedirects" @no_raise @c_const(0) get redirects() as c_size
     extern "xrtHttpResultUpgraded" @no_raise @c_const(0) get upgraded() as bool
     extern "xl6XhttpClientTakeResponse" @no_raise @c_result("owned_view") @factory(1,0,_dropHttpClientResponse) func takeResponse() as xhttp.HttpResponse?
+    extern "xl6XhttpResultHasTcp" @header("xlang_http_upgrade.h") @no_raise @c_const(0) get hasTcp() as bool
+    extern "xl6XhttpResultHasTls" @header("xlang_http_upgrade.h") @no_raise @c_const(0) get hasTls() as bool
+    extern "xl6XhttpResultTakeTcp" @header("xlang_http_upgrade.h") @no_raise @c_result("owned_view") @factory(1,0,_rollbackHttpUpgradeTcp) func takeTcp() as HttpUpgradeTcp?
+    extern "xl6XhttpResultTakeTls" @header("xlang_http_upgrade.h") @no_raise @c_result("owned_view") @factory(1,0,_rollbackHttpUpgradeTls) func takeTls() as HttpUpgradeTls?
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
 end

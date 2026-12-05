@@ -28,11 +28,13 @@ CONTRACTS = {
     "call_contract": "xhttp-client direct Call, streaming callbacks and response transfer passed",
     "call_failures": "xhttp-client direct Call callback causes, cancellation and allocation rollback passed",
     "call_async_body": "xhttp-client asynchronous request producer, framing and cancellation passed",
+    "upgrade_contract": "xhttp-client TCP and TLS Upgrade ownership, buffered bytes and raw I/O passed",
+    "upgrade_failures": "xhttp-client Upgrade slot occupancy, allocation rollback and abandoned transport cleanup passed",
 }
 EXAMPLES = {"get_over_loopback": "200 hello", "cancel_pending_request": "request cancelled",
             "reuse_cached_response": "200 cached", "retry_get_over_loopback": "200 ready 1",
             "receive_sse_over_loopback": "reading 21.5 7", "stream_response_body": "streamed 9 hello sse",
-            "post_generated_body": "uploaded 7"}
+            "post_generated_body": "uploaded 7", "upgrade_tcp_over_loopback": "buffered 3"}
 
 
 def verify(xl, out, source_package, timeout):

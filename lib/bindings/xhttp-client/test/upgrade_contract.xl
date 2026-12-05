@@ -1,0 +1,172 @@
+import xhttp
+import "xhttp-client" as client
+from "retry_loopback.xl" import engineForRetry, retire
+from "../../../../examples/learn/stdlib/21-tls/tls_lesson_identity.xl" import lessonClientContext, lessonServerContext
+
+from "upgrade_loopback.xl" import makeRequest, reply, complete
+
+func readRaw(client.HttpUpgradeRead pending) as bytes
+    try
+        assert pending.waitFor(5000) == client.XWAIT_OK
+        pending.raiseCause()
+        assert pending.state == client.XFUTURE_RESOLVED
+        auto result = pending.result()
+        if result == null then throw RuntimeError "missing transport bytes" end
+        pending.close()
+        try
+            return result.copy() ?? b""
+        finally
+            result.close()
+        end
+    finally
+        pending.close()
+    end
+end
+
+func checkTcp(client.HttpClient http, TcpListener listener, string origin, bool direct)
+    auto request = makeRequest(origin)
+    auto ready = sem(0, 1)
+    auto slot = client.HttpUpgradeSlot.open()
+    client.HttpFuture? future = null
+    client.HttpCall? call = null
+    if direct then
+        call = http.submit(request, client.HttpClient.callDefaults(),
+            func(client.HttpCallControl control, client.HttpCallCompletion result)
+                assert result.upgraded and result.responseStatus == c_ushort(101)
+                assert result.buffered == c_size(3) and result.transferTcp(slot)
+                assert not result.transferTcp(slot) and not result.transferTls(slot)
+                assert ready.post()
+            end)
+    else
+        future = http.doAsync(request)
+    end
+    request.close()
+    auto peer = listener.accept(5000)
+    try
+        reply(peer)
+        client.HttpUpgradeTcp? moved = null
+        if future != null then
+            auto result = complete(future)
+            try
+                auto alias = result.retain()
+                try
+                    assert result.hasTcp and not result.hasTls and result.takeTls() == null
+                    moved = result.takeTcp()
+                    assert not alias.hasTcp and alias.takeTcp() == null
+                finally
+                    alias.close()
+                end
+            finally
+                result.close()
+            end
+        else
+            assert ready.waitTimeout(5000), "TCP completion handed over its stream"
+            if call != null then call.close() end
+            moved = slot.takeTcp()
+            assert slot.takeTcp() == null and slot.takeTls() == null
+        end
+        auto stream = moved
+        if stream == null then throw RuntimeError "missing TCP Upgrade stream" end
+        try
+            assert stream.available >= c_size(3)
+            assert readRaw(stream.recvAsync(c_size(3))) == b"RAW"
+            assert stream.send(b"ACK") == c_int(0)
+            assert peer.recv(3, 5000) == b"ACK"
+            assert stream.abort()
+        finally
+            stream.close()
+        end
+    finally
+        if call != null then call.close() end
+        if future != null then future.close() end
+        slot.close()
+        peer.close()
+    end
+end
+
+func checkTls(client.HttpClient http, TlsServer listener, string origin, bool direct)
+    auto request = makeRequest(origin)
+    auto ready = sem(0, 1)
+    auto slot = client.HttpUpgradeSlot.open()
+    client.HttpFuture? future = null
+    client.HttpCall? call = null
+    if direct then
+        call = http.submit(request, client.HttpClient.callDefaults(),
+            func(client.HttpCallControl control, client.HttpCallCompletion result)
+                assert result.upgraded and result.responseStatus == c_ushort(101)
+                assert result.buffered == c_size(3) and result.transferTls(slot)
+                assert not result.transferTls(slot) and not result.transferTcp(slot)
+                assert ready.post()
+            end)
+    else
+        future = http.doAsync(request)
+    end
+    request.close()
+    auto peer = listener.accept(5000)
+    try
+        reply(peer)
+        client.HttpUpgradeTls? moved = null
+        if future != null then
+            auto result = complete(future)
+            try
+                assert result.hasTls and not result.hasTcp and result.takeTcp() == null
+                moved = result.takeTls()
+                assert not result.hasTls and result.takeTls() == null
+            finally
+                result.close()
+            end
+        else
+            assert ready.waitTimeout(5000), "TLS completion handed over its stream"
+            if call != null then call.close() end
+            moved = slot.takeTls()
+            assert slot.takeTls() == null and slot.takeTcp() == null
+        end
+        auto stream = moved
+        if stream == null then throw RuntimeError "missing TLS Upgrade stream" end
+        try
+            assert stream.available >= c_size(3)
+            assert readRaw(stream.recvAsync(c_size(3))) == b"RAW"
+            auto written = stream.sendAsync(b"ACK")
+            try
+                assert written.waitFor(5000) == client.XWAIT_OK
+                written.raiseCause()
+                assert written.state == client.XFUTURE_RESOLVED
+                assert peer.recv(3, 5000) == b"ACK"
+            finally
+                written.close()
+            end
+            assert stream.abort()
+        finally
+            stream.close()
+        end
+    finally
+        if call != null then call.close() end
+        if future != null then future.close() end
+        slot.close()
+        peer.close()
+    end
+end
+
+func main(...) as int
+    auto engine = engineForRetry()
+    auto clear = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto secure = tls.listen(engine, TcpListenOptions(NetAddress.loopback(4, 0)), lessonServerContext().withProtocols([b"http/1.1"]))
+    auto http = client.HttpClient.openTls(engine, lessonClientContext())
+    try
+        string tcpOrigin = "http://127.0.0.1:" + string(clear.localAddress().port)
+        string tlsOrigin = "https://localhost:" + string(secure.local().port)
+        checkTcp(http, clear, tcpOrigin, false)
+        checkTcp(http, clear, tcpOrigin, true)
+        checkTls(http, secure, tlsOrigin, false)
+        checkTls(http, secure, tlsOrigin, true)
+        retire(http)
+    finally
+        http.close()
+        secure.close()
+        clear.close()
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xhttp-client TCP and TLS Upgrade ownership, buffered bytes and raw I/O passed")
+    return 0
+end
