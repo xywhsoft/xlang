@@ -1,0 +1,87 @@
+export const c_int CONSUMER_ACTIVE = 0
+export const c_int CONSUMER_CANCELLED = 1
+export const c_int CONSUMER_BROKER_CANCELLED = 2
+export const c_int CONSUMER_CHANNEL_CLOSED = 3
+export const c_int CONSUMER_CLOSED = 4
+
+extern "xl_rabbit_qos" @header("rabbitmq_binding_abi.h") @no_raise func _qos(point channel, c_uint prefetchSize, c_ushort prefetchCount, c_int globalLimit) as c_int
+extern "xl_rabbit_consume" @header("rabbitmq_binding_abi.h") @no_raise func _consume(point channel, string queue, string tag, c_int noLocal, c_int noAck, c_int exclusive, point arguments) as point
+extern "xl_rabbit_consumer_tag" @header("rabbitmq_binding_abi.h") @no_raise @c_output(1) @c_output_view(1,"text") func _consumerTag(point consumer) as string
+extern "xl_rabbit_consumer_state" @header("rabbitmq_binding_abi.h") @no_raise func _consumerState(point consumer) as c_int
+extern "xl_rabbit_consumer_error" @header("rabbitmq_binding_abi.h") @no_raise func _consumerError(point consumer) as string
+extern "xl_rabbit_consumer_poll" @header("rabbitmq_binding_abi.h") @no_raise @c_outputs(-1,2) func _consumerPoll(point consumer, c_int timeoutMs) as (c_int,point)
+extern "xl_rabbit_consumer_cancel" @header("rabbitmq_binding_abi.h") @no_raise func _consumerCancel(point consumer) as c_int
+extern "xl_rabbit_consumer_free" @header("rabbitmq_binding_abi.h") @no_raise func _consumerFree(point consumer)
+
+export class Consumer
+    private point handle
+    private Channel? owner
+    private bool noAck
+
+    protected create()
+    end
+
+    protected func adopt(Channel owner, point handle, bool noAck)
+        self.owner = owner
+        self.noAck = noAck
+        self.handle = handle
+    end
+
+    destroy()
+        _consumerFree(self.handle)
+    end
+
+    private func present() as point
+        if self.handle == null then throw RuntimeError "RabbitMQ consumer is closed" end
+        return self.handle
+    end
+
+    func tag() as string
+        return _consumerTag(self.present())
+    end
+
+    func state() as c_int
+        if self.handle == null then return CONSUMER_CLOSED end
+        return _consumerState(self.handle)
+    end
+
+    func poll(int timeoutMs = 0) as Delivery?
+        if timeoutMs < 0 or timeoutMs > 2147483647 then
+            throw ValueError "Invalid RabbitMQ consumer timeout"
+        end
+        point consumer = self.present()
+        auto status, item = _consumerPoll(consumer, c_int(timeoutMs))
+        if status == 0 then return null end
+        if status < 0 then throw RuntimeError _consumerError(consumer) end
+        try
+            auto result = _IncomingMessage()
+            result.populate(item, self.noAck, _consumerTag(consumer))
+            return result
+        finally
+            _dispose(item)
+        end
+    end
+
+    func cancel()
+        point consumer = self.present()
+        if _consumerCancel(consumer) == 0 then throw RuntimeError _consumerError(consumer) end
+    end
+
+    func close()
+        point consumer = self.handle
+        if consumer == null then return end
+        self.handle = null
+        try
+            if _consumerCancel(consumer) == 0 then throw RuntimeError _consumerError(consumer) end
+        finally
+            _consumerFree(consumer)
+            self.owner = null
+        end
+    end
+end
+
+class _ChannelConsumer extends Consumer
+    create(Channel owner, point handle, bool noAck)
+        self.adopt(owner, handle, noAck)
+    end
+end

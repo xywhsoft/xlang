@@ -17,6 +17,29 @@
 消息体、投递信息和头表均由 xlang 独立持有，可在连接关闭后使用。
 [RabbitMQ 消息属性与投递信息](https://www.rabbitmq.com/docs/consumers#message-properties)
 
+## 持续消费
+
+`channel.consume(queue, tag, noAck, exclusive, noLocal, arguments)` 注册一个 AMQP 消费者。
+空标签由 broker 分配，`Consumer.tag()` 返回实际值。参数表使用 `Field.table()`。
+`channel.qos(prefetchCount, prefetchSize, globalLimit)` 设置预取，其中两个整数为协议的 16 位和
+32 位无符号值。RabbitMQ 通常按消费者应用计数，支持范围和全频道设置由 broker 决定。
+
+`Consumer.poll(timeoutMs)` 等待下一条投递，超时返回 `null`。默认 0 毫秒只推进当前可读的输入，
+分帧消息可以在下一次调用继续接收。同一连接上，消费者、发布确认和同步 RPC 共用输入。
+收到其他订阅的投递时，绑定按频道和标签存入各消费者自己的队列。
+`Delivery.consumerTag` 给出订阅标签，`hasRemainingMessages` 为假。使用该消费者所属频道
+确认手动确认的投递。启用 `noAck` 时，broker 发送后即视为已确认，应用需及时处理本地投递队列。
+
+`cancel()` 注销订阅，仍可读取已接收的投递。broker 删除队列等操作触发的取消也保留这些投递。
+读完后，`poll()` 返回 `null`，`state()` 可区分 `CONSUMER_CANCELLED` 和
+`CONSUMER_BROKER_CANCELLED`。连接或频道关闭时丢弃未收齐的消息并进入
+`CONSUMER_CHANNEL_CLOSED`，读取完已接收的投递后再调用 `poll()` 会报告关闭错误。
+`close()` 取消订阅并释放尚未取出的本地快照，随后状态为 `CONSUMER_CLOSED`。
+取消订阅后，broker 上待确认的投递仍归原频道。关闭该频道会让 broker 重新入队。
+[RabbitMQ 消费者](https://www.rabbitmq.com/docs/consumers) ·
+[RabbitMQ 预取](https://www.rabbitmq.com/docs/consumer-prefetch) ·
+[RabbitMQ 取消通知](https://www.rabbitmq.com/docs/consumer-cancel)
+
 ## 交换机与队列
 
 - `declareQueue(name, passive, durable, exclusive, autoDelete)` 返回 `QueueInfo`，包含 broker 返回的实际队列名、就绪消息数和消费者数。用空名字请求 broker 分配。队列名由 xlang 持有，后续 RPC 或连接关闭后仍可访问。
@@ -101,3 +124,7 @@
 
 运行 `xl run examples/properties.xl` 发布带内容类型与头表的消息，再以自动确认读取。
 `test/properties.xl` 验证属性和路由信息往返、自动确认、重新投递以及关闭连接后的数据寿命。
+
+运行 `xl run examples/consume.xl` 订阅队列、设置预取并手动确认消息。
+`test/consumers.xl` 混合使用多个消费者、单条获取及发布确认，覆盖分帧投递、预取、
+客户端和 broker 取消。原生 `test/consumer_frames_native.c` 检查帧间超时、快照寿命及分配失败。

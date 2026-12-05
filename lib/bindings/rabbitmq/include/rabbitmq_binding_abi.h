@@ -17,6 +17,24 @@ unsigned int xl_rabbit_channel_number(void *channel);
 unsigned int xl_rabbit_channel_max(void *connection);
 int xl_rabbit_channel_close(void *channel);
 void xl_rabbit_channel_free(void *channel);
+
+enum {
+    XL_RABBIT_CONSUMER_ACTIVE = 0,
+    XL_RABBIT_CONSUMER_CANCELLED = 1,
+    XL_RABBIT_CONSUMER_BROKER_CANCELLED = 2,
+    XL_RABBIT_CONSUMER_CHANNEL_CLOSED = 3,
+};
+
+int xl_rabbit_qos(void *channel, unsigned int prefetch_size, unsigned short prefetch_count, int global);
+void *xl_rabbit_consume(void *channel, const char *queue, const char *tag, int no_local,
+                       int no_ack, int exclusive, void *arguments);
+void xl_rabbit_consumer_tag(void *consumer, xstrview *tag);
+int xl_rabbit_consumer_state(void *consumer);
+const char *xl_rabbit_consumer_error(void *consumer);
+int xl_rabbit_consumer_poll(void *consumer, int timeout_ms, void **delivery);
+int xl_rabbit_consumer_cancel(void *consumer);
+void xl_rabbit_consumer_free(void *consumer);
+void xl_rabbit_dispose(void *delivery);
 int xl_rabbit_ack_selected(void *channel, uint64_t tag, int multiple);
 int xl_rabbit_nack(void *channel, uint64_t tag, int multiple, int requeue);
 int xl_rabbit_reject(void *channel, uint64_t tag, int requeue);

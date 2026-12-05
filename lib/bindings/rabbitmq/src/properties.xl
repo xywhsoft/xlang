@@ -56,7 +56,7 @@ end
 class _IncomingMessage extends Delivery
     point nativeItem
 
-    func populate(point native, bool automaticallyAcknowledged)
+    func populate(point native, bool automaticallyAcknowledged, string? consumerTag = null)
         self.nativeItem = native
         try
             self.tag = _tag(native)
@@ -64,6 +64,8 @@ class _IncomingMessage extends Delivery
             self.exchange = exchange
             self.routingKey = routingKey
             self.remainingMessages = remaining
+            self.hasRemainingMessages = consumerTag == null
+            self.consumerTag = consumerTag
             self.redelivered = redelivered != 0
             self.autoAcknowledged = automaticallyAcknowledged
             self.properties = self.readProperties()

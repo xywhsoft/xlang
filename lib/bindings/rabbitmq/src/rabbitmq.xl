@@ -25,7 +25,7 @@ extern "xl_rabbit_found" @no_raise func _found(point delivery) as c_int
 extern "xl_rabbit_tag" @no_raise func _tag(point delivery) as uint64
 extern "xl_rabbit_length" @no_raise func _length(point delivery) as c_size
 extern "xl_rabbit_copy_body" @no_raise func _copy(point delivery) as point
-extern "xl_rabbit_dispose" @no_raise func _dispose(point delivery)
+extern "xl_rabbit_dispose" @header("rabbitmq_binding_abi.h") @no_raise func _dispose(point delivery)
 extern "xl_rabbit_ack" @no_raise func _ack(point channel, uint64 tag) as c_int
 extern "xl_rabbit_ack_selected" @header("rabbitmq_binding_abi.h") @no_raise func _ackSelected(point channel, uint64 tag, c_int multiple) as c_int
 extern "xl_rabbit_nack" @header("rabbitmq_binding_abi.h") @no_raise func _nack(point channel, uint64 tag, c_int multiple, c_int requeue) as c_int
@@ -66,6 +66,8 @@ export class Delivery
     bool redelivered
     bool autoAcknowledged
     c_uint remainingMessages
+    bool hasRemainingMessages
+    string? consumerTag
     MessageProperties? properties
 end
 
@@ -353,6 +355,29 @@ export class Channel
     func rollbackTransaction()
         point channel = self.checked()
         if _txRollback(channel) == 0 then throw RuntimeError _error(channel) end
+    end
+
+    func qos(uint16 prefetchCount, uint32 prefetchSize = 0, bool globalLimit = false)
+        point channel = self.present()
+        if _qos(channel, c_uint(prefetchSize), c_ushort(prefetchCount), c_int(globalLimit)) == 0 then
+            throw RuntimeError _error(channel)
+        end
+    end
+
+    func consume(string queue, string tag = "", bool noAck = false, bool exclusive = false,
+        bool noLocal = false, Field? arguments = null) as Consumer
+        _queue(queue)
+        _shortString(tag)
+        point channel = self.present()
+        point consumer = _consume(channel, queue, tag, c_int(noLocal), c_int(noAck),
+            c_int(exclusive), _tableHandle(arguments))
+        if consumer == null then throw RuntimeError _error(channel) end
+        try
+            return _ChannelConsumer(self, consumer, noAck)
+        catch error
+            _consumerFree(consumer)
+            throw
+        end
     end
 
     func get(string queue) as Delivery?

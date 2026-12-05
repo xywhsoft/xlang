@@ -1,0 +1,128 @@
+import rabbitmq
+
+func receive(rabbitmq.Consumer subscription) as rabbitmq.Delivery
+    auto message = subscription.poll(2000)
+    if message == null then throw RuntimeError "RabbitMQ consumer delivery timed out" end
+    return message
+end
+
+func main(...) as int
+    auto connection = rabbitmq.connect("127.0.0.1", int(env.get("XLANG_RABBIT_PORT") ?? "5672"),
+        env.get("XLANG_RABBIT_USER") ?? "guest", env.get("XLANG_RABBIT_PASSWORD") ?? "guest")
+    auto shared = connection.openChannel()
+    auto separate = connection.openChannel()
+    auto a = connection.declareQueue("", false, false, true)
+    auto b = connection.declareQueue("", false, false, true)
+    auto c = connection.declareQueue("", false, false, true)
+    auto pull = connection.declareQueue("", false, false, true)
+    shared.qos(1)
+    auto priority = rabbitmq.Field.table(["x-priority"], [rabbitmq.Field.i32(1)])
+    auto first = shared.consume(a.name, "primary", false, false, false, priority)
+    auto second = shared.consume(b.name)
+    auto third = separate.consume(c.name, "primary", true, true)
+    assert first.tag() == "primary" and string.byteLen(second.tag()) > 0 and third.tag() == "primary"
+    assert first.state() == rabbitmq.CONSUMER_ACTIVE and second.poll() == null
+    assert connection.declareQueue(a.name, true).consumerCount == 1
+
+    bool duplicateRejected = false
+    try
+        shared.consume(b.name, first.tag())
+    catch RuntimeError error
+        duplicateRejected = string.indexOf(error.message, "already active") >= 0
+    end
+    assert duplicateRejected and shared.isOpen()
+
+    shared.enablePublisherConfirms()
+    auto properties = rabbitmq.MessageProperties()
+    properties.contentType = "application/octet-stream"
+    properties.contentEncoding = ""
+    properties.headers = rabbitmq.Field.table(["part"], [rabbitmq.Field.utf8("multi-frame")])
+    string repeated = string.repeat("字\0abc", 50000)
+    assert string.byteLen(repeated) > 262144
+    bytes large = string.bytes(repeated)
+    uint64 sent = shared.publishTrackedWithProperties("", a.name, large, properties)
+    shared.publish(b.name, b"other consumer")
+    shared.publish(c.name, b"other channel")
+    shared.publish(a.name, b"prefetch second")
+    shared.publish(pull.name, b"pulled")
+    bool confirmed = false
+    for attempt in range(5)
+        auto confirmation = shared.pollConfirmation(2000)
+        if confirmation == null then break end
+        assert confirmation.acknowledged
+        if confirmation.sequence == sent or (confirmation.multiple and confirmation.sequence > sent) then
+            confirmed = true
+            break
+        end
+    end
+    assert confirmed, "publisher confirmation covers the first send"
+
+    auto pulled = shared.getAutoAck(pull.name)
+    if pulled == null then throw RuntimeError "RabbitMQ basic.get did not return the published message" end
+    assert pulled.body == b"pulled" and pulled.hasRemainingMessages and pulled.consumerTag == null
+    auto separateDelivery = receive(third)
+    assert separateDelivery.body == b"other channel" and separateDelivery.autoAcknowledged
+    assert separateDelivery.exchange == "" and separateDelivery.routingKey == c.name
+    auto sameChannel = receive(second)
+    assert sameChannel.body == b"other consumer" and (sameChannel.consumerTag ?? "") == second.tag()
+    auto multi = receive(first)
+    assert multi.body == large and multi.routingKey == a.name and !multi.hasRemainingMessages
+    assert (multi.consumerTag ?? "") == first.tag() and !multi.autoAcknowledged and !multi.redelivered
+    auto receivedProperties = multi.properties
+    if receivedProperties == null then throw RuntimeError "RabbitMQ streamed message did not contain properties" end
+    assert (receivedProperties.contentType ?? "") == "application/octet-stream"
+    assert (receivedProperties.contentEncoding ?? "absent") == ""
+    auto headers = receivedProperties.headers
+    if headers == null then throw RuntimeError "RabbitMQ streamed message did not contain headers" end
+    assert headers.element(0).asText() == "multi-frame"
+    assert first.poll(35) == null
+    shared.nack(multi.tag)
+    auto redelivery = receive(first)
+    assert redelivery.redelivered and redelivery.body == large
+    shared.ack(redelivery.tag)
+    auto nextMessage = receive(first)
+    assert nextMessage.body == b"prefetch second"
+    shared.ack(nextMessage.tag)
+
+    shared.ack(sameChannel.tag)
+    shared.publish(b.name, b"before client cancellation")
+    assert first.poll(35) == null
+    second.cancel()
+    assert second.state() == rabbitmq.CONSUMER_CANCELLED
+    second.cancel()
+    auto inFlight = receive(second)
+    assert inFlight.body == b"before client cancellation"
+    shared.ack(inFlight.tag)
+    assert second.poll() == null and connection.declareQueue(b.name, true).consumerCount == 0
+    second.close()
+    second.close()
+    assert second.state() == rabbitmq.CONSUMER_CLOSED
+
+    first.cancel()
+    auto renewed = shared.consume(a.name, "primary")
+    connection.publish(a.name, b"")
+    auto empty = receive(renewed)
+    assert empty.body == b"" and empty.properties == null
+    shared.ack(empty.tag)
+    connection.deleteQueue(a.name)
+    assert renewed.poll(2000) == null and renewed.state() == rabbitmq.CONSUMER_BROKER_CANCELLED
+    renewed.cancel()
+    connection.publish(c.name, b"healthy")
+    assert receive(third).body == b"healthy"
+    separate.close()
+    assert third.state() == rabbitmq.CONSUMER_CHANNEL_CLOSED
+    bool closedChannel = false
+    try
+        third.poll(100)
+    catch RuntimeError error
+        closedChannel = string.indexOf(error.message, "channel is closed") >= 0
+    end
+    assert closedChannel
+    third.close()
+    renewed.close()
+    first.close()
+    connection.close()
+    assert multi.body == large and headers.element(0).asText() == "multi-frame"
+    println("RabbitMQ subscribed consumers ok")
+    return 0
+end
