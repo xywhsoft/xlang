@@ -105,6 +105,8 @@ export extern "XL6XmqttServer*" class Server @header("xlang_xmqtt_server.h") @li
     static extern "xl6XmqttServerAllocate" @no_raise @c_result("owned_view") @factory(0,0,_dropServer) func allocate() as Server
     extern "xl6XmqttServerStart" @no_raise @c_ref(1) @c_owned_callback(2,-1,"XL6XmqttClientCallbackOwner",1) @c_owned_callback(3,-1,"XL6XmqttClientCallbackOwner",1) @c_result("bool_status") func start(NetEngine engine, ServerConfig config, ServerAuthorize? authorize=null, ServerAuthorizeTopic? authorizeTopic=null)
     extern "xl6XmqttServerListenTcp" @no_raise @c_ref(1) @c_output(3,1) func listenTcp(NetAddress address, ServerListenConfig config) as c_ushort
+    extern "xl6XmqttServerListenTls" @no_raise @c_ref(1) @c_output(4,1) func listenTls(NetAddress address, ServerListenConfig config, TlsServerContext tls) as c_ushort
+    extern "xl6XmqttServerListenTlsWithOptions" @no_raise @c_ref(1) @c_output(5,1) func listenTls(NetAddress address, ServerListenConfig config, TlsServerContext tls, TlsStreamOptions stream) as c_ushort
     extern "xl6XmqttServerInfo" @no_raise @c_output(1,1) func info() as ServerInfo
     extern "xl6XmqttServerStop" @no_raise @c_result("bool_status") func stop()
     extern "xl6XmqttServerWaitFor" @no_raise func waitFor(int64 timeout=-1) as c_int

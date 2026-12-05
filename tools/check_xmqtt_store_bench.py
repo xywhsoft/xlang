@@ -54,7 +54,7 @@ def samples(output, workloads):
 
 def bench(xl, out, continuity, writer, online_checkpoint=False, checkpoint_callbacks=False, tcp_client=False,
           static_only=False, tcp_store=False, tcp_dial=False, tcp_auth=False, tcp_tls=False, tcp_ws=False, tcp_reconnect=False,
-          subscriptions=False, durable_reconnect=False, server=False):
+          subscriptions=False, durable_reconnect=False, server=False, server_tls=False):
     out.mkdir(parents=True, exist_ok=False)
     env = dict(os.environ)
     env.pop("XLANG_PACKAGE_PATH", None)
@@ -93,7 +93,7 @@ def bench(xl, out, continuity, writer, online_checkpoint=False, checkpoint_callb
         prefix, workloads = "tcp_subscriptions", TCP_SUBSCRIPTIONS
     elif durable_reconnect:
         prefix, workloads = "tcp_store_reconnect", TCP_STORE_RECONNECT
-    elif server:
+    elif server or server_tls:
         prefix, workloads = "tcp_server", TCP_SERVER
     reference = "tcp_store" if durable_reconnect else prefix
     args = [work / f"{prefix}_workload.xl", work / f"{reference}_reference.c", work / "reference.c",
@@ -115,6 +115,9 @@ def bench(xl, out, continuity, writer, online_checkpoint=False, checkpoint_callb
     if checkpoint_callbacks:
         aot.append("callbacks")
         jit.extend(["--", "callbacks"])
+    if server_tls:
+        aot.append("tls")
+        jit.extend(["--", "tls"])
     modes = (("staticAot", aot),) if static_only else (("staticAot", aot), ("dynamicJit", jit))
     for key, command in modes:
         output = run(command, out, env)
@@ -144,8 +147,9 @@ if __name__ == "__main__":
     mode.add_argument("--subscriptions", action="store_true", help="compare initial subscription groups, exact lookup, offline admission and retirement")
     mode.add_argument("--durable-reconnect", action="store_true", help="compare session transfer, durable OPEN/END and replay of a stored publish")
     mode.add_argument("--server", action="store_true", help="compare TCP broker startup, policy, routing, snapshots and retirement")
+    mode.add_argument("--server-tls", action="store_true", help="compare the native TLS broker with a verified TLS workload")
     parser.add_argument("--static-only", action="store_true", help="measure independent static AOT only")
     args = parser.parse_args()
     bench(args.xl.resolve(), args.out.resolve(), args.continuity, args.writer, args.online_checkpoint,
           args.checkpoint_callbacks, args.tcp_client, args.static_only, args.tcp_store, args.tcp_dial, args.tcp_auth,
-          args.tcp_tls, args.tcp_ws, args.tcp_reconnect, args.subscriptions, args.durable_reconnect, args.server)
+          args.tcp_tls, args.tcp_ws, args.tcp_reconnect, args.subscriptions, args.durable_reconnect, args.server, args.server_tls)

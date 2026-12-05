@@ -26,6 +26,7 @@ typedef struct XL6XmqttNativeContract {
     uint32 reconnectStorePlanSize, reconnectStoreConfigOffset, reconnectStoreFactoryOffset, reconnectStoreOffset;
     uint32 serverConfigSize, serverCodecOffset, serverTopicAuthorizeOffset, serverInfoSize, serverInfoWillOffset;
     uint32 listenerConfigSize, listenerStreamOffset, listenerOwnerSize, listenerDropOffset;
+    uint32 serverTlsConfigSize, serverTlsSelectOffset, serverTlsResumeOwnedOffset, serverTlsStreamSize, serverTlsStreamBatchOffset;
     const char* headerSha256;
 } XL6XmqttNativeContract;
 
@@ -37,7 +38,7 @@ typedef struct XL6XmqttNativeContract {
 #error "The xmqtt native provider requires a qualified target"
 #endif
 
-#define XL6_XMQTT_NATIVE_CONTRACT {sizeof(XL6XmqttNativeContract), 11u, XL6_XMQTT_NATIVE_TARGET, \
+#define XL6_XMQTT_NATIVE_CONTRACT {sizeof(XL6XmqttNativeContract), 12u, XL6_XMQTT_NATIVE_TARGET, \
     sizeof(xbytesview), offsetof(xbytesview, Size), sizeof(xmqttjournalconfig), \
     sizeof(xmqttjournalworkerconfig), sizeof(xmqttjournalworkerinfo), sizeof(xmqttcommitresult), \
     offsetof(xmqttcommitresult, Data), offsetof(xmqttcommitresult, Cause), sizeof(xnetaddr), \
@@ -62,7 +63,8 @@ typedef struct XL6XmqttNativeContract {
     offsetof(xmqttreconnectconfig, Store), sizeof(xmqttserverconfig), offsetof(xmqttserverconfig, Codec), \
     offsetof(xmqttserverconfig, AuthorizeTopic), sizeof(xmqttserverinfo), offsetof(xmqttserverinfo, WillBytes), \
     sizeof(xnetlistenconfig), offsetof(xnetlistenconfig, Stream), sizeof(xnetlistenereventsownershipv1), \
-    offsetof(xnetlistenereventsownershipv1, Drop), XMQTT_HOST_HEADER_SHA256}
+    offsetof(xnetlistenereventsownershipv1, Drop), sizeof(xtlsserverconfig), offsetof(xtlsserverconfig, Select), \
+    offsetof(xtlsserverconfig, ResumeOwnedV1), sizeof(xtlsstreamconfig), offsetof(xtlsstreamconfig, AsyncBatch), XMQTT_HOST_HEADER_SHA256}
 
 enum {
     XL6_XMQTT_HOST_OK = 0,

@@ -39,6 +39,8 @@ bool xl6XmqttServerStart(XL6XmqttServer*, xvalue*, const XL6XmqttServerConfig*,
     XL6XmqttServerAuthorize, void*, const XL6XmqttClientCallbackOwner*,
     XL6XmqttServerAuthorizeTopic, void*, const XL6XmqttClientCallbackOwner*);
 int xl6XmqttServerListenTcp(XL6XmqttServer*, xvalue*, const XL6XmqttServerListenConfig*, uint16*);
+int xl6XmqttServerListenTls(XL6XmqttServer*, xvalue*, const XL6XmqttServerListenConfig*, xvalue*, uint16*);
+int xl6XmqttServerListenTlsWithOptions(XL6XmqttServer*, xvalue*, const XL6XmqttServerListenConfig*, xvalue*, xvalue*, uint16*);
 int xl6XmqttServerInfo(XL6XmqttServer*, xmqttserverinfo*);
 bool xl6XmqttServerStop(XL6XmqttServer*);
 xwaitresult xl6XmqttServerWaitFor(XL6XmqttServer*, int64);

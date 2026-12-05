@@ -4,6 +4,7 @@ static xnetengine* engine;
 static xmqttserver* server;
 static xnetlistener* listener;
 static xatomic32 ingressRefs;
+static xtlsserverconfig tls;
 
 static xmqttserverpermission allow(xmqttversion version, const xmqttconnectpacket* packet, void* data)
 {
@@ -15,6 +16,12 @@ static bool accept(xnetlistener* input, xnetstream* stream, void* data)
 {
     (void)input; (void)data;
     return xmqttServerAttach(server, stream);
+}
+
+static bool acceptTls(xnetlistener* input, xnetstream* stream, void* data)
+{
+    (void)input; (void)data;
+    return xmqttServerAttachTls(server, stream, &tls, NULL);
 }
 
 static void drop(const void* data)
@@ -43,7 +50,9 @@ bool xmqttBenchServerPrepare(void)
     return engine && xrtNetEngineStart(engine);
 }
 
-uint16 xmqttBenchServerStart(void)
+static const xrtownershipops ops = {count, trace};
+
+static uint16 start(const xnetlistenereventsownershipv1* policy)
 {
     xmqttserverconfig config;
     if (!xmqttServerConfigInit(&config)) return 0;
@@ -52,12 +61,32 @@ uint16 xmqttBenchServerStart(void)
     xnetlistenconfig input;
     xrtNetListenConfigInit(&input);
     if (!xrtNetAddrLoopback(&input.Address, XNET_FAMILY_IPV4, 0)) return 0;
-    static const xrtownershipops ops = {count, trace};
-    static const xnetlistenereventsownershipv1 policy = {sizeof(policy), {.Accept = accept}, drop, &ops};
     xrtAtomic32Init(&ingressRefs, 2);
-    listener = xrtNetListenOwnedV1(engine, &input, &ingressRefs, &policy);
+    listener = xrtNetListenOwnedV1(engine, &input, &ingressRefs, policy);
     xnetaddr local;
     return listener && xrtNetListenerLocal(listener, &local) ? local.Port : 0;
+}
+
+uint16 xmqttBenchServerStart(void)
+{
+    static const xnetlistenereventsownershipv1 policy = {sizeof(policy), {.Accept = accept}, drop, &ops};
+    return start(&policy);
+}
+
+uint16 xmqttBenchServerStartTls(xtlsidentity* identity)
+{
+    static const xnetlistenereventsownershipv1 policy = {sizeof(policy), {.Accept = acceptTls}, drop, &ops};
+    xrtTlsServerConfigInit(&tls);
+    tls.Context = xrtTlsContextCreate(NULL);
+    if (!tls.Context) return 0;
+    tls.Identity = xrtTlsIdentityRetain(identity);
+    uint16 port = tls.Identity ? start(&policy) : 0;
+    if (!port) {
+        xrtTlsIdentityRelease((xtlsidentity*)tls.Identity);
+        xrtTlsContextRelease((xtlscontext*)tls.Context);
+        tls = (xtlsserverconfig){0};
+    }
+    return port;
 }
 
 bool xmqttBenchServerInfo(int samples, uint64 forwarded)
@@ -90,6 +119,11 @@ bool xmqttBenchServerRetire(void)
     }
     if (xmqttServerWaitFor(server, __xrtWaitRemaining(deadline)) != XWAIT_OK || !xmqttServerDestroy(server)) return false;
     xrtNetListenerDestroy(listener);
+    if (tls.Context) {
+        xrtTlsIdentityRelease((xtlsidentity*)tls.Identity);
+        xrtTlsContextRelease((xtlscontext*)tls.Context);
+        tls = (xtlsserverconfig){0};
+    }
     return true;
 }
 

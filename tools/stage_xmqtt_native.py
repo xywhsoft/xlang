@@ -18,7 +18,8 @@ from stage_xrt_source_package import stage
 HOSTED = ROOT / "lib/bindings/xmqtt/hosted"
 HOSTED_MODULES = ("XRT_MODULE_TASK_POOL", "XRT_MODULE_COND", "XRT_MODULE_NET_TCP_RETIRE", "XRT_MODULE_FUTURE",
                   "XRT_MODULE_NET_TCP_DIAL", "XRT_MODULE_TLS_STREAM_WRITE_PROGRESS", "XRT_MODULE_TLS_CLIENT_AUTH",
-                  "XRT_MODULE_TLS_CLIENT_RESUME", "XRT_MODULE_TLS_RECORD_AES", "XRT_MODULE_TLS_RECORD_CHACHA",
+                  "XRT_MODULE_TLS_CLIENT_RESUME", "XRT_MODULE_TLS_SERVER", "XRT_MODULE_TLS_STREAM_RETIRE",
+                  "XRT_MODULE_TLS_RECORD_AES", "XRT_MODULE_TLS_RECORD_CHACHA",
                   "XRT_MODULE_TLS_SCHEDULE_SHA256", "XRT_MODULE_TLS_SCHEDULE_SHA384",
                   "XRT_MODULE_TLS_KEY_EXCHANGE_X25519", "XRT_MODULE_TLS_KEY_EXCHANGE_P256",
                   "XRT_MODULE_TLS_KEY_EXCHANGE_P384", "XRT_MODULE_HTTP_TARGET", "XRT_MODULE_WEBSOCKET_UPGRADE",
@@ -31,6 +32,33 @@ def set_manifest(path, value):
     write_text(path, json.dumps(value, indent=2) + "\n")
 
 
+def write_tls_server_role(package, sdk):
+    declarations = []
+    inputs = {}
+    layouts = {
+        "xl6_tls_selector_owner.h": ("XL6_TlsSelectorOpsV1", "XL6_TlsSelectorV1"),
+        "xl6_tls_resume_lookup_owner.h": ("XL6_TlsResumeLookupOpsV1", "XL6_TlsResumeLookupV1"),
+        "xl6_tls_role_context_internal.h": ("XL6_TlsProtocolsV1", "XL6_TlsServerContextV1"),
+    }
+    for filename, types in layouts.items():
+        source = sdk / "__xl_runtime" / filename
+        body = source.read_text(encoding="utf-8")
+        authoritative = (ROOT / "src/runtime" / filename).read_text(encoding="utf-8")
+        if body != authoritative:
+            raise ValueError(f"the SDK TLS server role layout differs from this checkout: {filename}")
+        inputs[filename] = sha256(source)
+        for name in types:
+            match = re.search(r"^typedef struct " + name + r"\s*\{[^}]*\}\s*" + name + r";", body, re.M)
+            if not match:
+                raise ValueError(f"missing TLS server role declaration {name}")
+            declarations.append(match.group())
+    header = package / "include/xmqtt_tls_server_role.h"
+    write_text(header, "#ifndef XL6_XMQTT_TLS_SERVER_ROLE_H\n#define XL6_XMQTT_TLS_SERVER_ROLE_H\n"
+        "/* Exact data declarations from the matched host SDK. */\n"
+        + "\n\n".join(declarations) + "\n#endif\n")
+    return {"inputSha256": inputs, "generatedHeaderSha256": sha256(header)}
+
+
 def build_variants(package, sdk, work):
     manifest_path = package / "xlang.package.json"
     manifest = json.loads(manifest_path.read_bytes())
@@ -40,7 +68,8 @@ def build_variants(package, sdk, work):
                                   "xl6ExecutionResourceRetainV1", "xl6ExecutionResourceReleaseV1",
                                   "xl6NetEngineHandlePolicyV1Get", "xl6NetAddressHandlePolicyV1Get",
                                   "xl6NetAddressListHandlePolicyV1Get", "xl6NetResolverHandlePolicyV1Get",
-                                  "xl6ForeignNetClientVisitV1", "xl6TlsIdentityHandlePolicyV1Get"]
+                                  "xl6ForeignNetClientVisitV1", "xl6TlsIdentityHandlePolicyV1Get",
+                                  "xl6TlsServerContextHandlePolicyV1Get", "xl6TlsStreamOptionsHandlePolicyV1Get"]
     header = package / "include/xlang_xmqtt.h"
     write_text(header, header.read_text(encoding="utf-8").replace(
         "#define XMQTT_MODULE_XMQTT_JOURNAL\n",
@@ -52,7 +81,7 @@ def build_variants(package, sdk, work):
         "#define XMQTT_MODULE_XMQTT_CLIENT_WS_URI_TLS\n#define XMQTT_MODULE_XMQTT_CLIENT_STORE_WS\n"
         "#define XMQTT_MODULE_XMQTT_CLIENT_WS_TLS_RESUME\n#define XMQTT_MODULE_XMQTT_RECONNECT\n"
         "#define XMQTT_MODULE_XMQTT_RECONNECT_SUBSCRIPTIONS\n#define XMQTT_MODULE_XMQTT_RECONNECT_STORE\n"
-        "#define XMQTT_MODULE_XMQTT_SERVER\n"))
+        "#define XMQTT_MODULE_XMQTT_SERVER\n#define XMQTT_MODULE_XMQTT_SERVER_TLS\n"))
     examples = json.loads((package / "vendor/checkpoint-examples.json").read_bytes())
     pinned = json.loads((package / "upstream.json").read_bytes())
     if examples["revision"] != pinned["revision"] or set(examples["files"]) != {"journal_slot.h", "store_compact_online.h"}:
@@ -66,6 +95,7 @@ def build_variants(package, sdk, work):
         includes.mkdir()
         for name in names:
             write_text(includes / name, '#include "../xlang_xmqtt.h"\n')
+    tls_server_role = write_tls_server_role(package, sdk)
     sdk_sha = sha256(sdk / "xrt.h")
     write_text(package / "include/xmqtt_host_header_sha.h", f'#define XMQTT_HOST_HEADER_SHA256 "{sdk_sha}"\n')
     shutil.copy2(HOSTED / "xmqtt_native_host.h", package / "include/xmqtt_native_host.h")
@@ -141,8 +171,9 @@ def build_variants(package, sdk, work):
     new_exports.update(("xmqttSubscriptionsConfigInit", "xmqttReconnectSubscribeIntent", "xmqttReconnectUnsubscribeIntent",
                         "xmqttReconnectSubscriptionsInfo", "xmqttReconnectSubscriptionInfo"))
     new_exports.update(f"xmqttServer{suffix}" for suffix in ("ConfigInit", "Create", "Attach", "Info", "Close", "WaitFor", "Destroy"))
-    if len(exports) != 202 or "xmqttJournalWorkerAppendAsync" not in exports or not new_exports.issubset(exports):
-        raise ValueError("the staged MQTT native API differs from the audited 202 symbols")
+    new_exports.add("xmqttServerAttachTls")
+    if len(exports) != 203 or "xmqttJournalWorkerAppendAsync" not in exports or not new_exports.issubset(exports):
+        raise ValueError("the staged MQTT native API differs from the audited 203 symbols")
     binary = package / "native" / ("xmqtt_native.dll" if windows else "libxmqtt_native.so")
     shared_exports = sorted([*exports, "xl6XmqttNativeBindV1"])
     stack_probe = []
@@ -209,7 +240,7 @@ def build_variants(package, sdk, work):
         "platform": platform, "cc": run(["gcc", "--version"], work, env).splitlines()[0],
         "sdkXrtHeaderSha256": sdk_sha, "nativeXMqttImplementationSha256": sha256(package / "vendor/xmqtt.h"),
         "windowsStackProbe": {"sourceSha256": sha256(probe_source), "objectSha256": sha256(probe)} if windows else None,
-        "hostImports": imports, "apiExports": exports,
+        "hostImports": imports, "apiExports": exports, "sdkTlsServerRole": tls_server_role,
         "shared": {"file": relative, "sha256": sha256(binary), "manifestSha256": sha256(manifest_path)},
         "static": {"file": archive.relative_to(package).as_posix(), "sha256": sha256(archive),
                    "manifestSha256": sha256(static_path)},

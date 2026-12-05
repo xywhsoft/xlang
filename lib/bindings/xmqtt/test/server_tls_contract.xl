@@ -1,0 +1,215 @@
+import xmqtt
+from "../../../../examples/learn/stdlib/21-tls/tls_lesson_identity.xl" import lessonClientContext, lessonServerContext
+
+extern "xmqttTestFailServerTlsListen" @header("server_fault_peer.h") @no_raise @c_ref(2) func failListen(xmqtt.Server server, NetAddress address, xmqtt.ServerListenConfig config, TlsServerContext context, c_size budget) as bool
+extern "xmqttTestObserveWorker" @header("tcp_client_thread_peer.h") @no_raise func observeWorker(c_int slot) as bool
+extern "xmqttTestWaitForWorkers" @header("tcp_client_thread_peer.h") @no_raise func waitForWorkers(c_int count) as bool
+
+class Evidence
+    AtomicInt32 selected = AtomicInt32()
+    AtomicInt32 connected = AtomicInt32()
+end
+
+func selectorContext(Evidence observed) as TlsServerContext
+    auto identity = lessonServerContext().identity
+    auto context = TlsServerContext(TlsParameters(), func(TlsServerRequest hello) as TlsServerChoice?
+        if hello.serverName != b"localhost" then return null end
+        assert hello.protocolCount == 1 and hello.protocolAt(0) == b"mqtt", "selector receives the offered MQTT ALPN"
+        observed.selected.fetchAdd(1)
+        return TlsServerChoice(identity)
+    end)
+    return context.withProtocols([b"mqtt"], true)
+end
+
+func listenVerified(xmqtt.Server broker, NetAddress address, xmqtt.ServerListenConfig config, Evidence observed) as c_ushort
+    // The listener retains the role, its selector, and its protocols after this function returns.
+    return broker.listenTls(address, config, selectorContext(observed), TlsStreamOptions().withTimeoutsMillis(-1, 5000))
+end
+
+func connect(NetEngine engine, NetAddress address, bytes id, string name, string verification, c_uint version) as xmqtt.Client
+    auto request = xmqtt.Packet.open(c_size(0), c_size(0))
+    request.start(xmqtt.XMQTT_PACKET_CONNECT)
+    xmqtt.ConnectOptions connectOptions
+    connectOptions.CleanStart = true
+    request.setConnect(connectOptions, id)
+    auto config = xmqtt.Client.defaults()
+    config.Version = version
+    auto client = xmqtt.Client.allocate()
+    auto role = lessonClientContext().withProtocols([b"mqtt"])
+    client.tlsConnect(engine, address, uint64(0), config, xmqtt.Client.tlsDefaults(), role, name, verification, request)
+    request.close()
+    return client
+end
+
+func expectReady(xmqtt.Client client, c_uint expected)
+    auto ready = client.ready()
+    assert ready.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK, "client ready result completes"
+    auto available, result = ready.poll()
+    assert available == 1 and result.Status == expected, "client readiness has the expected transport status"
+    assert client.tlsResumeInfo().Established == (expected == xmqtt.XMQTT_STATUS_OK), "TLS establishment matches readiness"
+    if expected != xmqtt.XMQTT_STATUS_OK then assert result.HasCause end
+    ready.close()
+end
+
+func waitForHandshakes(xmqtt.Server broker, c_size expected)
+    uint64 until = time.monotonic() + uint64(10000)
+    while broker.info().Connections != expected and time.monotonic() < until
+        time.sleep(1)
+    end
+    assert broker.info().Connections == expected, "broker accounts for the stalled handshake"
+end
+
+class ResumeCache
+    TlsResume? credential
+    AtomicInt32 lookups = AtomicInt32()
+end
+
+func seedTicket(NetEngine engine, TlsClientContext trust, ResumeCache cache) as TlsResume
+    auto role = lessonServerContext().withProtocols([b"mqtt"], true)
+    auto listener = tls.listen(engine, TcpListenOptions(NetAddress.loopback(4, 0)), role)
+    auto client = TlsStream(engine, listener.local(), trust.withTicketCapacity(1), "localhost")
+    auto peer = listener.accept(10000)
+    assert client.waitOpen(10000)
+    auto issued = peer.issueTicket(b"broker-resume", 90)
+    assert issued.status == TlsResult.ok
+    cache.credential = issued.resume
+    uint64 until = time.monotonic() + uint64(10000)
+    while client.ticketCount(10000) == 0 and time.monotonic() < until
+        time.sleep(1)
+    end
+    auto taken = client.tryTakeTicket()
+    auto ticket = taken.resume
+    if ticket == null then throw RuntimeError("TLS ticket was not delivered to the loopback client") end
+    client.close()
+    peer.close()
+    listener.close()
+    return ticket
+end
+
+func resumeListener(xmqtt.Server broker, ResumeCache cache) as c_ushort
+    auto role = lessonServerContext().withProtocols([b"mqtt"], true).withResumeLookup(func(TlsResumeRequest request) as TlsResume?
+        assert request.serverName == b"localhost" and request.ticket == b"broker-resume"
+        cache.lookups.fetchAdd(1)
+        return cache.credential
+    end)
+    return broker.listenTls(NetAddress.loopback(4, 0), xmqtt.Server.listenDefaults(), role)
+end
+
+func expectMqtt(TlsStream client)
+    bytes connect = b"\x10\x0e\x00\x04MQTT\x05\x02\x00\x00\x00\x00\x01r"
+    assert client.send(connect, -1, 10000) == connect.length
+    bytes connack = b""
+    while connack.length < 4
+        auto chunk = client.recv(64, 10000)
+        assert chunk.length > 0
+        connack = connack + chunk
+    end
+    assert connack[0] == 0x20 and connack[3] == 0
+end
+
+func resumeHandshake(NetEngine engine)
+    auto trust = lessonClientContext().withProtocols([b"mqtt"])
+    auto cache = ResumeCache()
+    auto ticket = seedTicket(engine, trust, cache)
+    auto broker = xmqtt.Server.allocate()
+    broker.start(engine, xmqtt.Server.defaults())
+    auto port = resumeListener(broker, cache)
+    auto client = TlsStream(engine, NetAddress.loopback(4, int(port)), trust.withRequiredResume(ticket), "localhost")
+    assert client.waitOpen(10000) and client.info(10000).resumed
+    assert cache.lookups.load() == 1
+    expectMqtt(client)
+    broker.stop()
+    assert broker.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    broker.close()
+    client.close()
+end
+
+func tls12Handshake(NetEngine engine)
+    auto policy = TlsPolicy.fromPreferences([TlsVersion.v12], [TlsCipherSuite.ecdheEcdsaAes128GcmSha256],
+        [TlsGroup.p256], [TlsSignature.ecdsaP256Sha256])
+    auto parameters = TlsParameters(policy, TlsLimits())
+    auto role = lessonServerContext().withParameters(parameters)
+    auto trust = lessonClientContext().withParameters(parameters)
+    auto broker = xmqtt.Server.allocate()
+    broker.start(engine, xmqtt.Server.defaults())
+    auto port = broker.listenTls(NetAddress.loopback(4, 0), xmqtt.Server.listenDefaults(), role)
+    auto client = TlsStream(engine, NetAddress.loopback(4, int(port)), trust, "localhost")
+    assert client.waitOpen(10000) and client.info(10000).version == TlsVersion.v12, "verified TLS 1.2 negotiation"
+    expectMqtt(client)
+    broker.stop()
+    assert broker.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    broker.close()
+    client.close()
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    tls12Handshake(engine)
+    resumeHandshake(engine)
+    auto observed = Evidence()
+    auto serverSettings = xmqtt.Server.defaults()
+    serverSettings.Allow311 = true
+    auto broker = xmqtt.Server.allocate()
+    broker.start(engine, serverSettings, func(c_uint version, xmqtt.ServerConnectRequest request) as c_uint
+        assert request.copyClientId() == b"verified", "only authenticated transport reaches MQTT authorization"
+        assert version == xmqtt.XMQTT_VERSION_5 or version == xmqtt.XMQTT_VERSION_311, "MQTT protocol version is preserved"
+        assert observeWorker(c_int(0)), "CONNECT authorization runs on a joinable Worker"
+        observed.connected.fetchAdd(1)
+        return xmqtt.XMQTT_SERVER_ALLOW
+    end)
+    auto address = NetAddress.loopback(4, 0)
+    auto config = xmqtt.Server.listenDefaults()
+    auto context = lessonServerContext()
+    assert failListen(broker, address, config, context, c_size(0)), "listener context allocation rollback"
+    assert failListen(broker, address, config, context, c_size(1)), "native bind allocation rollback with a retained TLS role"
+
+    auto undersized = context.withParameters(TlsParameters(TlsPolicy(), TlsLimits(262144, 262144, 16384)))
+    bool refusedPlainLimit = false
+    try
+        broker.listenTls(address, config, undersized)
+    catch Error
+        refusedPlainLimit = true
+    end
+    assert refusedPlainLimit, "broker checks plaintext capacity before listening"
+
+    auto port = listenVerified(broker, address, config, observed)
+    auto target = NetAddress.loopback(4, int(port))
+    bool collision = false
+    try
+        broker.listenTls(target, config, context)
+    catch Error
+        collision = true
+    end
+    assert collision, "failed bind leaves the existing TLS listener live"
+    auto plainPort = broker.listenTcp(address, config)
+    assert plainPort != port, "TCP and TLS listener ports coexist"
+
+    auto wrongName = connect(engine, target, b"wrong-name", "localhost", "elsewhere.invalid", xmqtt.XMQTT_VERSION_5)
+    expectReady(wrongName, xmqtt.XMQTT_STATUS_TRANSPORT)
+    auto refusedSni = connect(engine, target, b"wrong-sni", "elsewhere.invalid", "localhost", xmqtt.XMQTT_VERSION_5)
+    expectReady(refusedSni, xmqtt.XMQTT_STATUS_TRANSPORT)
+    assert observed.connected.load() == 0, "rejected TLS peers never reach MQTT policy"
+
+    auto current = connect(engine, target, b"verified", "localhost", "localhost", xmqtt.XMQTT_VERSION_311)
+    expectReady(current, xmqtt.XMQTT_STATUS_OK)
+    assert observed.connected.load() == 1 and observed.selected.load() == 2, "valid TLS and both localhost ClientHellos reach their policies"
+    auto stalled = TcpStream(engine, target)
+    assert stalled.wait(TcpWait.open, 10000) == NetStatus.ok, "idle TCP test peer reaches the TLS listener"
+    waitForHandshakes(broker, c_size(2))
+    assert broker.info().Established == c_size(1), "pending TLS work never counts as established MQTT"
+
+    broker.stop()
+    assert broker.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK, "broker joins the incomplete TLS handshake"
+    auto retired = broker.info()
+    assert retired.Closing and retired.Connections == c_size(0) and retired.Established == c_size(0), "all ingress streams are retired"
+    broker.close()
+    wrongName.close()
+    refusedSni.close()
+    current.close()
+    stalled.close()
+    engine.close()
+    assert engine.wait(10000) and waitForWorkers(c_int(1)), "engine workers finish before unload"
+    println("xmqtt native TLS broker verification, selector and retirement passed")
+    return 0
+end

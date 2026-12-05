@@ -20,3 +20,15 @@ bool xmqttTestFailServerListen(XL6XmqttServer* server, xvalue* address, const XL
     xrtClearError();
     return injected && !result && port == UINT16_MAX;
 }
+
+bool xmqttTestFailServerTlsListen(XL6XmqttServer* server, xvalue* address, const XL6XmqttServerListenConfig* config,
+    xvalue* tls, size_t budget)
+{
+    uint16 port = UINT16_MAX;
+    if (!xrtMemDebugFailAfter(budget)) return false;
+    int result = xl6XmqttServerListenTls(server, address, config, tls, &port);
+    bool injected = xrtMemDebugFailTriggered();
+    xrtMemDebugFailClear();
+    xrtClearError();
+    return injected && !result && port == UINT16_MAX;
+}

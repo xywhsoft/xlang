@@ -367,6 +367,16 @@ Linux 使用 `./xl`。示例将未确认的 QoS 1 发布写入本机临时日志
 
 Linux 使用 `./xl`。两个真实 MQTT 客户端通过本机 broker 订阅和发布，输出 `forwarded sensors/room 21`。 [TCP broker 验收与成对基准](../../../dev/release-materials/provenance/xrt-xmqtt-tcp-broker-candidate-20261205.json)
 
+### TLS 服务端
+
+练习 TCP 服务端之后，可以用 `listenTls(address, config, tls)` 为同一 broker 增加 TLS 监听。第三个参数使用标准库 `TlsServerContext`，证书、SNI 选择器、ALPN 和会话恢复查找都沿用标准库配置。第四个参数可传入 `TlsStreamOptions`，例如为 TLS 握手设定单独时限。broker 的 MQTT CONNECT 时限包含 TLS 握手，TLS 明文缓冲上限需要覆盖 broker 的最大 MQTT 报文和一个最大 TLS 记录。
+
+```powershell
+./xl.exe run extlibs/xmqtt/examples/forward_a_local_mqtt_message_over_tls.xl --native-linkage dynamic
+```
+
+Linux 使用 `./xl`。示例仅绑定回环地址，使用配套信任库验证 `localhost`，输出 `forwarded sensors/room 21 over verified TLS`。普通 TCP 与 TLS 监听可共用一个 broker。`stop()` 后使用 `waitFor()` 等待所有监听及 TLS 连接退役，再用 `close()` 释放 broker 和它持有的 TLS 配置。 [TLS 服务端验收与成对基准](../../../dev/release-materials/provenance/xrt-xmqtt-tls-broker-candidate-20261205.json)
+
 ## 当前范围
 
-接下来的范围包括已升级流的所有权交接、应用层确认相关接口核查、服务端的 TLS、WS/WSS、增强认证和持久化，以及旧 `mqtt` 包迁移。当前 `mqtt` 运行包提供原有接口和 TCP 握手。 [原生基线回执](../../../dev/release-materials/provenance/xrt-xmqtt-wire-native-baseline-20261204.json)
+接下来的范围包括已升级流的所有权交接、应用层确认相关接口核查、服务端的 WS/WSS、增强认证和持久化，以及旧 `mqtt` 包迁移。当前 `mqtt` 运行包提供原有接口和 TCP 握手。 [原生基线回执](../../../dev/release-materials/provenance/xrt-xmqtt-wire-native-baseline-20261204.json)

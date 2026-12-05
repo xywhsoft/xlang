@@ -1,4 +1,5 @@
 import xmqtt
+from "../../../../examples/learn/stdlib/21-tls/tls_lesson_identity.xl" import lessonClientContext, lessonServerContext
 
 extern "xmqttBenchTicks" @header("reference.h") @no_raise func ticks() as uint64
 extern "xmqttBenchFrequency" @header("reference.h") @no_raise func frequency() as uint64
@@ -6,6 +7,7 @@ extern "xmqttBenchStartCounts" @header("reference.h") @no_raise func startCounts
 extern "xmqttBenchPrintCounts" @header("reference.h") @no_raise func printCounts(c_int workload, c_int mode, c_int count)
 extern "xmqttBenchServerPrepare" @header("tcp_server_reference.h") @no_raise func nativePrepare() as bool
 extern "xmqttBenchServerStart" @header("tcp_server_reference.h") @no_raise func nativeStart() as c_ushort
+extern "xmqttBenchServerStartTls" @header("tcp_server_reference.h") @no_raise func nativeStartTls(xmqtt.ClientTlsIdentity identity) as c_ushort
 extern "xmqttBenchServerInfo" @header("tcp_server_reference.h") @no_raise func nativeInfo(c_int samples, uint64 forwarded) as bool
 extern "xmqttBenchServerRetire" @header("tcp_server_reference.h") @no_raise func nativeRetire() as bool
 extern "xmqttBenchServerStop" @header("tcp_server_reference.h") @no_raise func nativeStop() as bool
@@ -16,14 +18,19 @@ func report(c_int phase, c_int mode, c_int count, uint64 start)
     println("sample", phase, mode, count, elapsed, frequency())
 end
 
-func openClient(NetEngine engine, NetAddress address, bytes id) as xmqtt.Client
+func openClient(NetEngine engine, NetAddress address, bytes id, TlsClientContext? trust) as xmqtt.Client
     auto packet = xmqtt.Packet.open(c_size(0), c_size(0))
     packet.start(xmqtt.XMQTT_PACKET_CONNECT)
     xmqtt.ConnectOptions options
     options.CleanStart = true
     packet.setConnect(options, id)
     auto client = xmqtt.Client.allocate()
-    client.connect(engine, address, uint64(0), xmqtt.Client.defaults(), packet)
+    if trust != null then
+        client.tlsConnect(engine, address, uint64(0), xmqtt.Client.defaults(), xmqtt.Client.tlsDefaults(), trust,
+            "localhost", "localhost", packet)
+    else
+        client.connect(engine, address, uint64(0), xmqtt.Client.defaults(), packet)
+    end
     packet.close()
     auto ready = client.ready()
     assert ready.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
@@ -74,17 +81,17 @@ func route(xmqtt.Client publisher, xmqtt.Client subscriber, c_int arm)
     packet.close()
 end
 
-func nativeSample(NetEngine clients)
+func nativeSample(NetEngine clients, xmqtt.ClientTlsIdentity? identity, TlsClientContext? trust)
     startCounts()
     uint64 start = ticks()
-    auto port = nativeStart()
+    auto port = identity != null ? nativeStartTls(identity) : nativeStart()
     assert port != 0
     report(c_int(0), c_int(0), c_int(1), start)
     auto address = NetAddress.loopback(4, int(port))
     startCounts()
     start = ticks()
-    auto reader = openClient(clients, address, b"benchmark-reader")
-    auto writer = openClient(clients, address, b"benchmark-sender")
+    auto reader = openClient(clients, address, b"benchmark-reader", trust)
+    auto writer = openClient(clients, address, b"benchmark-sender", trust)
     report(c_int(1), c_int(0), c_int(2), start)
     route(writer, reader, c_int(0))
 
@@ -101,7 +108,7 @@ func nativeSample(NetEngine clients)
     writer.close()
 end
 
-func managedSample(NetEngine clients, NetEngine servers)
+func managedSample(NetEngine clients, NetEngine servers, TlsIdentity? identity, TlsClientContext? trust)
     xmqtt.ServerAuthorize allow = func(c_uint version, xmqtt.ServerConnectRequest request) as c_uint
         return xmqtt.XMQTT_SERVER_ALLOW
     end
@@ -109,14 +116,16 @@ func managedSample(NetEngine clients, NetEngine servers)
     uint64 start = ticks()
     auto server = xmqtt.Server.allocate()
     server.start(servers, xmqtt.Server.defaults(), allow)
-    auto port = server.listenTcp(NetAddress.loopback(4, 0), xmqtt.Server.listenDefaults())
+    auto endpoint = NetAddress.loopback(4, 0)
+    auto config = xmqtt.Server.listenDefaults()
+    auto port = identity != null ? server.listenTls(endpoint, config, TlsServerContext(identity)) : server.listenTcp(endpoint, config)
     assert port != 0
     report(c_int(0), c_int(1), c_int(1), start)
     auto address = NetAddress.loopback(4, int(port))
     startCounts()
     start = ticks()
-    auto reader = openClient(clients, address, b"benchmark-reader")
-    auto writer = openClient(clients, address, b"benchmark-sender")
+    auto reader = openClient(clients, address, b"benchmark-reader", trust)
+    auto writer = openClient(clients, address, b"benchmark-sender", trust)
     report(c_int(1), c_int(1), c_int(2), start)
     route(writer, reader, c_int(1))
 
@@ -144,16 +153,21 @@ func main(...) as int
     auto servers = NetEngine(NetEngineOptions().withWorkers(2))
     servers.start()
     assert nativePrepare()
+    bool secure = arg.length > 1 and arg[1] == "tls"
+    TlsIdentity? identity = secure ? lessonServerContext().identity : null
+    TlsClientContext? trust = secure ? lessonClientContext() : null
+    xmqtt.ClientTlsIdentity? nativeIdentity = identity != null ? xmqtt.ClientTlsIdentity.fromIdentity(identity) : null
     for trial in range(8)
         if trial % 2 == 0 then
-            nativeSample(clients)
-            managedSample(clients, servers)
+            nativeSample(clients, nativeIdentity, trust)
+            managedSample(clients, servers, identity, trust)
         else
-            managedSample(clients, servers)
-            nativeSample(clients)
+            managedSample(clients, servers, identity, trust)
+            nativeSample(clients, nativeIdentity, trust)
         end
     end
     assert nativeStop()
+    if nativeIdentity != null then nativeIdentity.close() end
     clients.close()
     assert clients.wait(10000)
     servers.close()

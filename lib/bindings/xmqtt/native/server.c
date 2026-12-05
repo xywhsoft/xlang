@@ -1,13 +1,23 @@
 #include "xlang_xmqtt_server.h"
 #include "xmqtt_reconnect_internal.h"
 #include "xmqtt_worker_internal.h"
+#include "xmqtt_tls_server_role.h"
 
 typedef struct ServerListener {
     struct ServerListener* next;
     XL6XmqttServer* owner;
     xnetlistener* native;
     xatomic32 owners;
+    bool tls;
 } ServerListener;
+
+typedef struct ServerTlsListener {
+    ServerListener base;
+    xvalue* contextOwner;
+    xtlsserverconfig config;
+    xtlsstreamconfig options;
+    bool hasOptions;
+} ServerTlsListener;
 
 struct XL6XmqttServer {
     bool active;
@@ -146,6 +156,14 @@ static bool acceptTcp(xnetlistener* native, xnetstream* stream, void* data)
     return xmqttServerAttach(listener->owner->native, stream);
 }
 
+static bool acceptTls(xnetlistener* native, xnetstream* stream, void* data)
+{
+    (void)native;
+    ServerTlsListener* listener = data;
+    return xmqttServerAttachTls(listener->base.owner->native, stream, &listener->config,
+        listener->hasOptions ? &listener->options : NULL);
+}
+
 static void dropListenerContext(const void* raw)
 {
     ServerListener* listener = (void*)raw;
@@ -161,14 +179,16 @@ static bool countListenerContext(const void* raw, size_t* count)
 
 static bool traceListenerContext(const void* raw, xrtownershipvisitor visit, void* context)
 {
-    (void)raw;
-    (void)visit;
-    (void)context;
-    return true;
+    const ServerListener* listener = raw;
+    if (!listener->tls) return true;
+    const xvalue* owner = ((const ServerTlsListener*)listener)->contextOwner;
+    return !owner || visit(xrtValueOwnership(owner), context);
 }
 
 static const xrtownershipops listenerOps = {countListenerContext, traceListenerContext};
 static const xnetlistenereventsownershipv1 tcpAcceptPolicy = {sizeof(tcpAcceptPolicy), {.Accept = acceptTcp},
+    dropListenerContext, &listenerOps};
+static const xnetlistenereventsownershipv1 tlsAcceptPolicy = {sizeof(tlsAcceptPolicy), {.Accept = acceptTls},
     dropListenerContext, &listenerOps};
 
 static bool hasServer(const XL6XmqttServer* server)
@@ -176,28 +196,44 @@ static bool hasServer(const XL6XmqttServer* server)
     return server->native || serverError(XERR_STATE, "MQTT Server is not started");
 }
 
-int xl6XmqttServerListenTcp(XL6XmqttServer* server, xvalue* address, const XL6XmqttServerListenConfig* c, uint16* port)
+static bool prepareListener(XL6XmqttServer* server, xvalue* address, const XL6XmqttServerListenConfig* c,
+    bool tls, xnetlistenconfig* native)
 {
-    if (!hasServer(server)) return 0;
+    if (!hasServer(server)) return false;
     if (xrtAtomic32Load(&server->stopping, XMEMORY_ACQUIRE))
         return serverError(XERR_STATE, "MQTT Server is already stopped");
-    if (c->Stream.ReadLimit < server->maxPacket)
+    if (!tls && c->Stream.ReadLimit < server->maxPacket)
         return serverError(XERR_RANGE, "MQTT listener ReadLimit must cover Codec.MaxPacketBytes");
     XL6_NativeHandleAccessV1 access = {0};
-    if (!xl6XmqttBorrowNetHandle(address, xl6NetAddressHandlePolicyV1Get(), &access)) return 0;
-    const xnetlistenconfig native = {.Address = *(const xnetaddr*)access.raw, .Stream = c->Stream, .Affinity = c->Affinity,
+    if (!xl6XmqttBorrowNetHandle(address, xl6NetAddressHandlePolicyV1Get(), &access)) return false;
+    *native = (xnetlistenconfig){.Address = *(const xnetaddr*)access.raw, .Stream = c->Stream, .Affinity = c->Affinity,
         .AcceptConcurrency = c->AcceptConcurrency, .AcceptQueueLimit = c->AcceptQueueLimit, .Backlog = c->Backlog,
         .Distribution = c->Distribution, .ReuseAddress = c->ReuseAddress, .ReusePort = c->ReusePort,
         .ExclusiveAddress = c->ExclusiveAddress, .IPv6Only = c->IPv6Only};
-    if (!xl6NativeHandleAccessEndV1(&access)) return 0;
+    return xl6NativeHandleAccessEndV1(&access);
+}
 
-    ServerListener* listener = xrtCalloc(1, sizeof(*listener));
-    if (!listener) return 0;
+static void releaseListener(ServerListener* listener)
+{
+    if (listener->tls) {
+        xvalue* owner = ((ServerTlsListener*)listener)->contextOwner;
+        if (owner) {
+            xerror* previous = xrtTakeError();
+            xrtValueRelease(owner);
+            if (previous) xrtSetErrorTake(previous);
+        }
+    }
+    xrtFree(listener);
+}
+
+static int bindListener(XL6XmqttServer* server, ServerListener* listener, const xnetlistenconfig* config,
+    const xnetlistenereventsownershipv1* policy, uint16* port)
+{
     listener->owner = server;
     xrtAtomic32Init(&listener->owners, 2);
-    listener->native = xrtNetListenOwnedV1(server->engine, &native, listener, &tcpAcceptPolicy);
+    listener->native = xrtNetListenOwnedV1(server->engine, config, listener, policy);
     if (!listener->native) {
-        xrtFree(listener);
+        releaseListener(listener);
         return 0;
     }
     /* Publish before testing stop again: an early policy callback can already have stopped the server. */
@@ -213,6 +249,82 @@ int xl6XmqttServerListenTcp(XL6XmqttServer* server, xvalue* address, const XL6Xm
     if (xrtAtomic32Load(&server->stopping, XMEMORY_SEQ_CST) && !xrtNetListenerClose(listener->native)) return 0;
     *port = bound.Port;
     return 1;
+}
+
+int xl6XmqttServerListenTcp(XL6XmqttServer* server, xvalue* address, const XL6XmqttServerListenConfig* c, uint16* port)
+{
+    xnetlistenconfig native;
+    if (!prepareListener(server, address, c, false, &native)) return 0;
+    ServerListener* listener = xrtCalloc(1, sizeof(*listener));
+    return listener ? bindListener(server, listener, &native, &tcpAcceptPolicy, port) : 0;
+}
+
+static bool captureTlsConfig(ServerTlsListener* listener, size_t maxPacket, xvalue* context)
+{
+    XL6_NativeHandleAccessV1 access = {0};
+    if (!xl6XmqttBorrowNetHandle(context, xl6TlsServerContextHandlePolicyV1Get(), &access)) return false;
+    const XL6_TlsServerContextV1* role = access.raw;
+    const xtlslimits* limits = xrtTlsContextLimits(role->parameters);
+    if (!limits || limits->PlainLimit < XTLS_RECORD_PLAINTEXT_MAX ||
+        maxPacket > limits->PlainLimit - XTLS_RECORD_PLAINTEXT_MAX) {
+        serverError(XERR_ARGUMENT, "MQTT TLS plaintext limit must allow an extra record");
+    } else {
+        xtlsserverconfig* config = &listener->config;
+        xrtTlsServerConfigInit(config);
+        config->Context = role->parameters;
+        config->Identity = role->identity;
+        config->RequireProtocol = role->requireProtocol;
+        if (role->protocols) {
+            config->Protocols = role->protocols->views;
+            config->ProtocolCount = role->protocols->count;
+        }
+        if (role->selector.data) {
+            config->Select = role->selector.ops->Select;
+            config->SelectContext = role->selector.data;
+        }
+        if (role->resumeLookup.data) {
+            config->ResumeOwnedV1 = role->resumeLookup.ops->Lookup;
+            config->ResumeContext = role->resumeLookup.data;
+            config->ResumeAgeTolerance = role->resumeAgeTolerance;
+        }
+        /* The immutable role controls every borrowed field through native broker retirement. */
+        listener->contextOwner = xrtValueRetain(access.value);
+    }
+    return xl6NativeHandleAccessEndV1(&access) && listener->contextOwner;
+}
+
+static int listenTls(XL6XmqttServer* server, xvalue* address, const XL6XmqttServerListenConfig* c,
+    xvalue* context, xvalue* options, uint16* port)
+{
+    xnetlistenconfig native;
+    if (!prepareListener(server, address, c, true, &native)) return 0;
+    ServerTlsListener* listener = xrtCalloc(1, sizeof(*listener));
+    if (!listener) return 0;
+    listener->base.tls = true;
+    if (captureTlsConfig(listener, server->maxPacket, context)) {
+        if (!options) return bindListener(server, &listener->base, &native, &tlsAcceptPolicy, port);
+        XL6_NativeHandleAccessV1 access = {0};
+        if (xl6XmqttBorrowNetHandle(options, xl6TlsStreamOptionsHandlePolicyV1Get(), &access)) {
+            listener->options = *(const xtlsstreamconfig*)access.raw;
+            listener->hasOptions = true;
+            if (xl6NativeHandleAccessEndV1(&access))
+                return bindListener(server, &listener->base, &native, &tlsAcceptPolicy, port);
+        }
+    }
+    releaseListener(&listener->base);
+    return 0;
+}
+
+int xl6XmqttServerListenTls(XL6XmqttServer* server, xvalue* address, const XL6XmqttServerListenConfig* c,
+    xvalue* context, uint16* port)
+{
+    return listenTls(server, address, c, context, NULL, port);
+}
+
+int xl6XmqttServerListenTlsWithOptions(XL6XmqttServer* server, xvalue* address, const XL6XmqttServerListenConfig* c,
+    xvalue* context, xvalue* options, uint16* port)
+{
+    return listenTls(server, address, c, context, options, port);
 }
 
 int xl6XmqttServerInfo(XL6XmqttServer* server, xmqttserverinfo* info)
@@ -279,7 +391,7 @@ static bool destroyServer(void* raw)
     while (listener) {
         ServerListener* next = listener->next;
         xrtNetListenerDestroy(listener->native);
-        xrtFree(listener);
+        releaseListener(listener);
         listener = next;
     }
     dropAuthorizers(server);

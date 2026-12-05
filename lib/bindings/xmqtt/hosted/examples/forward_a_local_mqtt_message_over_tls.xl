@@ -1,0 +1,73 @@
+import xmqtt
+from "./tls_lesson_identity.xl" import lessonClientContext, lessonServerContext
+
+func verifiedClient(NetEngine engine, NetAddress address, bytes id) as xmqtt.Client
+    auto request = xmqtt.Packet.open(c_size(0), c_size(0))
+    request.start(xmqtt.XMQTT_PACKET_CONNECT)
+    xmqtt.ConnectOptions connect
+    connect.CleanStart = true
+    request.setConnect(connect, id)
+    auto client = xmqtt.Client.allocate()
+    // The fixture's certificate covers localhost. Its trust store is in the lesson helper.
+    client.tlsConnect(engine, address, uint64(0), xmqtt.Client.defaults(), xmqtt.Client.tlsDefaults(),
+        lessonClientContext(), "localhost", "localhost", request)
+    request.close()
+    auto ready = client.ready()
+    assert ready.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    auto available, result = ready.poll()
+    assert available == 1 and result.Status == xmqtt.XMQTT_STATUS_OK
+    ready.raiseCause()
+    ready.close()
+    return client
+end
+
+func receive(xmqtt.Client client) as xmqtt.ClientMessage
+    uint64 until = time.monotonic() + uint64(10000)
+    while time.monotonic() < until
+        auto message = client.takeMessage()
+        if message != null then return message end
+        time.sleep(1)
+    end
+    throw RuntimeError("the TLS broker did not forward the message")
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto broker = xmqtt.Server.allocate()
+    broker.start(engine, xmqtt.Server.defaults())
+    auto port = broker.listenTls(NetAddress.loopback(4, 0), xmqtt.Server.listenDefaults(), lessonServerContext())
+    auto address = NetAddress.loopback(4, int(port))
+
+    auto subscriber = verifiedClient(engine, address, b"display")
+    auto publisher = verifiedClient(engine, address, b"sensor")
+    auto packet = xmqtt.Packet.open(c_size(0), c_size(1))
+    packet.start(xmqtt.XMQTT_PACKET_SUBSCRIBE)
+    packet.addTopic(b"sensors/+", c_uchar(0))
+    auto subscription = xmqtt.ClientSubscription.allocate()
+    assert subscriber.subscribe(packet, null, subscription, int64(10000)) == xmqtt.XMQTT_ADMISSION_ACCEPTED
+    auto available, subscribed = subscription.poll()
+    assert available == 1 and subscribed.Acknowledged and subscribed.Granted == 1
+
+    packet.start(xmqtt.XMQTT_PACKET_PUBLISH)
+    packet.setPublish(b"sensors/room", b"21")
+    auto sent = xmqtt.ClientWrite.allocate()
+    assert publisher.publish(packet, null, sent, int64(10000)) == xmqtt.XMQTT_ADMISSION_ACCEPTED
+    auto received = receive(subscriber)
+    assert (received.copyTopic() ?? b"") == b"sensors/room" and (received.copyPayload() ?? b"") == b"21"
+    println("forwarded sensors/room 21 over verified TLS")
+
+    // Broker shutdown retires both the TCP listeners and their active TLS peers.
+    broker.stop()
+    assert broker.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    broker.close()
+    subscriber.close()
+    publisher.close()
+    received.close()
+    sent.close()
+    subscription.close()
+    packet.close()
+    engine.close()
+    assert engine.wait(10000)
+    return 0
+end

@@ -4,4 +4,5 @@
 
 bool xmqttTestFailServerCreate(XL6XmqttServer*, xvalue*, const XL6XmqttServerConfig*);
 bool xmqttTestFailServerListen(XL6XmqttServer*, xvalue*, const XL6XmqttServerListenConfig*);
+bool xmqttTestFailServerTlsListen(XL6XmqttServer*, xvalue*, const XL6XmqttServerListenConfig*, xvalue*, size_t);
 #endif
