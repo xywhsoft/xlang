@@ -23,6 +23,7 @@
 空标签由 broker 分配，`Consumer.tag()` 返回实际值。参数表使用 `Field.table()`。
 `channel.qos(prefetchCount, prefetchSize, globalLimit)` 设置预取，其中两个整数为协议的 16 位和
 32 位无符号值。RabbitMQ 通常按消费者应用计数，支持范围和全频道设置由 broker 决定。
+RabbitMQ 4.0.5 在经典队列上支持全频道预取，忽略 `noLocal`，并拒绝非零字节数预取。
 
 `Consumer.poll(timeoutMs)` 等待下一条投递，超时返回 `null`。默认 0 毫秒只推进当前可读的输入，
 分帧消息可以在下一次调用继续接收。同一连接上，消费者、发布确认和同步 RPC 共用输入。
@@ -82,6 +83,20 @@
 [RabbitMQ 频道](https://www.rabbitmq.com/docs/channels) ·
 [RabbitMQ 消息确认](https://www.rabbitmq.com/docs/confirms)
 
+## 发布退回
+
+`publishWithOptions(exchange, routingKey, payload, mandatory, immediate, properties)` 支持两个 AMQP
+发布标志与可选属性。`publishTrackedWithOptions()` 还返回发布序号。
+设置 `mandatory` 后，broker 可用 `Basic.Return` 退回无法路由的消息。
+`pollReturn(timeoutMs)` 按频道读取 `ReturnedMessage`，超时返回 `null`。
+退回记录包括回复码、回复文本、交换机、路由键、二进制消息体和原有属性，均可在频道释放后使用。
+
+退回帧没有发布序号。需要关联业务消息时，可设置 `MessageProperties.messageId` 或
+`correlationId`。RabbitMQ 先发送退回，再发送该次发布的确认。轮询任一结果时，绑定会保留另一种结果。
+broker 关闭频道前已收到的完整退回仍可读取。RabbitMQ 4.0.5 对 `immediate=true` 返回协议错误。
+[RabbitMQ 发布者](https://www.rabbitmq.com/docs/publishers) ·
+[RabbitMQ 发布者确认](https://www.rabbitmq.com/docs/confirms)
+
 ## 发布者确认与事务
 
 在频道上调用 `enablePublisherConfirms()` 后，`publishTracked(exchange, routingKey, body)`
@@ -96,6 +111,14 @@
 事务指令。事务模式持续到频道关闭，提交或回滚后可开始同一频道上的下一批操作。
 发布和确认按 broker 的事务语义处理。每个频道在事务与发布者确认之间选择一种模式。
 [RabbitMQ 事务语义](https://www.rabbitmq.com/docs/semantics)
+
+## 恢复未确认投递
+
+`recover(requeue)` 等待 `Basic.RecoverOk`，`recoverAsync(requeue)` 提交旧版异步恢复方法。
+两者作用于当前频道全部未确认消息，默认要求重新入队。重新投递使用 broker 发来的新标签。
+应用应使用重新投递的标签确认消息，已取到或已在本地排队的旧投递记录仍保留其原标签。
+RabbitMQ 4.0.5 接受 `requeue=true`，并对 `requeue=false` 报告协议不支持。
+[RabbitMQ 4.0.5 频道实现](https://github.com/rabbitmq/rabbitmq-server/blob/v4.0.5/deps/rabbit/src/rabbit_channel.erl)
 
 ## 本地范例
 
@@ -128,3 +151,7 @@
 运行 `xl run examples/consume.xl` 订阅队列、设置预取并手动确认消息。
 `test/consumers.xl` 混合使用多个消费者、单条获取及发布确认，覆盖分帧投递、预取、
 客户端和 broker 取消。原生 `test/consumer_frames_native.c` 检查帧间超时、快照寿命及分配失败。
+
+运行 `xl run examples/returns.xl` 发布无法路由的消息，再分别读取发布确认和退回。
+`test/returns.xl` 覆盖事务提交与回滚、跨频道分流及属性往返。
+`test/recover.xl` 验证当前频道的同步与异步恢复、重新投递标签和 broker 的错误回复。

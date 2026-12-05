@@ -29,6 +29,11 @@ typedef struct RabbitConsumer RabbitConsumer;
 typedef struct RabbitDelivery RabbitDelivery;
 
 typedef struct {
+    RabbitDelivery *head;
+    RabbitDelivery *tail;
+} RabbitDeliveryQueue;
+
+typedef struct {
     uint64_t sequence;
     int acknowledged;
     int multiple;
@@ -45,6 +50,7 @@ typedef struct RabbitChannel {
     struct RabbitChannel *next;
     RabbitConfirmationNode *confirm_head;
     RabbitConfirmationNode *confirm_tail;
+    RabbitDeliveryQueue returns;
     RabbitConsumer *consumers;
     RabbitConsumer *receiving;
     RabbitDelivery *incoming;
@@ -78,16 +84,39 @@ struct RabbitDelivery {
     int found;
 };
 
+typedef struct {
+    RabbitDelivery delivery;
+    uint16_t reply_code;
+    unsigned char reply_text_length;
+    char reply_text[UINT8_MAX];
+} RabbitReturnedMessage;
+
 struct RabbitConsumer {
     RabbitChannel *channel;
     RabbitConsumer *next;
-    RabbitDelivery *head;
-    RabbitDelivery *tail;
+    RabbitDeliveryQueue deliveries;
     unsigned char tag_length;
     char tag[UINT8_MAX];
     int state;
     char error[256];
 };
+
+static RabbitDelivery *take_delivery(RabbitDeliveryQueue *queue)
+{
+    RabbitDelivery *delivery = queue->head;
+    if (delivery) {
+        queue->head = delivery->next;
+        if (!queue->head) queue->tail = NULL;
+        delivery->next = NULL;
+    }
+    return delivery;
+}
+
+static void clear_deliveries(RabbitDeliveryQueue *queue)
+{
+    RabbitDelivery *delivery;
+    while ((delivery = take_delivery(queue))) xl_rabbit_dispose(delivery);
+}
 
 static void retire_consumer(RabbitConsumer *consumer, int state, const char *error)
 {
@@ -210,7 +239,7 @@ static int report(RabbitConnection *client, RabbitChannel *channel, amqp_rpc_rep
     return handle_reply(client, channel, reply, 1);
 }
 
-static int dispatch_consumer_frame(RabbitChannel *channel, const amqp_frame_t *frame);
+static int dispatch_message_frame(RabbitChannel *channel, const amqp_frame_t *frame);
 
 static int dispatch_frame(RabbitConnection *client, const amqp_frame_t *frame,
                           RabbitChannel *waiting, RabbitConfirmation *out)
@@ -231,9 +260,9 @@ static int dispatch_frame(RabbitConnection *client, const amqp_frame_t *frame,
         handle_reply(client, channel, close_reply, 0);
         return client->connection ? 0 : -1;
     }
-    if (!is_method || channel->incoming || method.id == AMQP_BASIC_DELIVER_METHOD ||
+    if (!is_method || channel->incoming || method.id == AMQP_BASIC_DELIVER_METHOD || method.id == AMQP_BASIC_RETURN_METHOD ||
         method.id == AMQP_BASIC_CANCEL_METHOD) {
-        int status = dispatch_consumer_frame(channel, frame);
+        int status = dispatch_message_frame(channel, frame);
         if (status != AMQP_STATUS_OK) {
             transport_error(client, status);
             return -1;
@@ -352,6 +381,7 @@ API void xl_rabbit_close(void *handle)
     disconnect(client);
     detach(primary);
     clear_confirmations(primary);
+    clear_deliveries(&primary->returns);
     release_connection(client);
 }
 
@@ -442,6 +472,7 @@ API void xl_rabbit_channel_free(void *handle)
     if (!channel) return;
     if (channel->open) xl_rabbit_channel_close(channel);
     clear_confirmations(channel);
+    clear_deliveries(&channel->returns);
     RabbitConnection *client = channel->client;
     free(channel);
     release_connection(client);
@@ -776,7 +807,6 @@ static RabbitConsumer *find_consumer(const RabbitChannel *channel, amqp_bytes_t 
 
 static int begin_delivery(RabbitChannel *channel, const amqp_basic_deliver_t *method)
 {
-    if (channel->incoming) return AMQP_STATUS_UNEXPECTED_STATE;
     RabbitConsumer *consumer = find_consumer(channel, method->consumer_tag);
     if (!consumer) return AMQP_STATUS_UNEXPECTED_STATE;
     RabbitDelivery *delivery = calloc(1, sizeof(*delivery));
@@ -789,6 +819,23 @@ static int begin_delivery(RabbitChannel *channel, const amqp_basic_deliver_t *me
     delivery->redelivered = method->redelivered;
     channel->incoming = delivery;
     channel->receiving = consumer;
+    channel->received = 0;
+    return AMQP_STATUS_OK;
+}
+
+static int begin_return(RabbitChannel *channel, const amqp_basic_return_t *method)
+{
+    RabbitReturnedMessage *message = calloc(1, sizeof(*message));
+    if (!message) return AMQP_STATUS_NO_MEMORY;
+    if (method->reply_text.len > sizeof(message->reply_text) ||
+        !copy_delivery_route(&message->delivery, method->exchange, method->routing_key)) {
+        free(message);
+        return AMQP_STATUS_BAD_AMQP_DATA;
+    }
+    message->reply_code = method->reply_code;
+    message->reply_text_length = (unsigned char)method->reply_text.len;
+    if (method->reply_text.len) memcpy(message->reply_text, method->reply_text.bytes, method->reply_text.len);
+    channel->incoming = &message->delivery;
     channel->received = 0;
     return AMQP_STATUS_OK;
 }
@@ -817,24 +864,27 @@ static int copy_message_properties(amqp_message_t *message, const amqp_basic_pro
     return AMQP_STATUS_OK;
 }
 
-static void finish_delivery(RabbitChannel *channel)
+static void finish_message(RabbitChannel *channel)
 {
-    RabbitConsumer *consumer = channel->receiving;
+    RabbitDeliveryQueue *queue = channel->receiving ? &channel->receiving->deliveries : &channel->returns;
     RabbitDelivery *delivery = channel->incoming;
-    if (consumer->tail) consumer->tail->next = delivery;
-    else consumer->head = delivery;
-    consumer->tail = delivery;
+    if (queue->tail) queue->tail->next = delivery;
+    else queue->head = delivery;
+    queue->tail = delivery;
     channel->incoming = NULL;
     channel->receiving = NULL;
 }
 
-static int dispatch_consumer_frame(RabbitChannel *channel, const amqp_frame_t *frame)
+static int dispatch_message_frame(RabbitChannel *channel, const amqp_frame_t *frame)
 {
     RabbitDelivery *delivery = channel->incoming;
     if (frame->frame_type == AMQP_FRAME_METHOD) {
         if (delivery) return AMQP_STATUS_UNEXPECTED_STATE;
         if (frame->payload.method.id == AMQP_BASIC_DELIVER_METHOD) {
             return begin_delivery(channel, frame->payload.method.decoded);
+        }
+        if (frame->payload.method.id == AMQP_BASIC_RETURN_METHOD) {
+            return begin_return(channel, frame->payload.method.decoded);
         }
         if (frame->payload.method.id == AMQP_BASIC_CANCEL_METHOD) {
             const amqp_basic_cancel_t *cancel = frame->payload.method.decoded;
@@ -871,7 +921,7 @@ static int dispatch_consumer_frame(RabbitChannel *channel, const amqp_frame_t *f
     } else {
         return AMQP_STATUS_UNEXPECTED_STATE;
     }
-    if (channel->received == message->body.len) finish_delivery(channel);
+    if (channel->received == message->body.len) finish_message(channel);
     return AMQP_STATUS_OK;
 }
 
@@ -945,15 +995,32 @@ API const char *xl_rabbit_consumer_error(void *handle)
     return consumer->error;
 }
 
-static RabbitDelivery *take_delivery(RabbitConsumer *consumer)
+static int pump_message_frame(RabbitConnection *client, int wait_ms)
 {
-    RabbitDelivery *delivery = consumer->head;
-    if (delivery) {
-        consumer->head = delivery->next;
-        if (!consumer->head) consumer->tail = NULL;
-        delivery->next = NULL;
+    struct timeval timeout = {wait_ms / 1000, (wait_ms % 1000) * 1000};
+    amqp_frame_t frame;
+    int status = amqp_simple_wait_frame_noblock(client->connection, &frame, &timeout);
+    if (status == AMQP_STATUS_TIMEOUT) return 0;
+    if (status != AMQP_STATUS_OK) {
+        transport_error(client, status);
+        return -1;
     }
-    return delivery;
+    return dispatch_frame(client, &frame, NULL, NULL) < 0 ? -1 : 1;
+}
+
+static const char message_clock_error[] = "Unable to read the RabbitMQ message clock";
+
+/* Return how long a following read can wait, or -1 on expiry and -2 on clock failure. */
+static int message_wait(RabbitConnection *client, uint64_t start, int timeout_ms)
+{
+    uint64_t now;
+    if (!monotonic_ms(&now)) return -2;
+    uint64_t elapsed = now - start;
+    if (!timeout_ms) {
+        return !elapsed && (amqp_frames_enqueued(client->connection) || amqp_data_in_buffer(client->connection))
+            ? 0 : -1;
+    }
+    return elapsed < (uint64_t)timeout_ms ? timeout_ms - (int)elapsed : -1;
 }
 
 API int xl_rabbit_consumer_poll(void *handle, int timeout_ms, void **out)
@@ -966,40 +1033,25 @@ API int xl_rabbit_consumer_poll(void *handle, int timeout_ms, void **out)
     }
     uint64_t start;
     if (!monotonic_ms(&start)) {
-        snprintf(consumer->error, sizeof(consumer->error), "%s", "Unable to read the RabbitMQ consumer clock");
+        snprintf(consumer->error, sizeof(consumer->error), "%s", message_clock_error);
         return -1;
     }
     int remaining = timeout_ms;
     for (;;) {
-        *out = take_delivery(consumer);
+        *out = take_delivery(&consumer->deliveries);
         if (*out) return 1;
         if (!consumer->channel) return consumer->state == XL_RABBIT_CONSUMER_CHANNEL_CLOSED ? -1 : 0;
 
         RabbitConnection *client = consumer->channel->client;
-        struct timeval timeout = {remaining / 1000, (remaining % 1000) * 1000};
-        amqp_frame_t frame;
-        int status = amqp_simple_wait_frame_noblock(client->connection, &frame, &timeout);
-        if (status == AMQP_STATUS_TIMEOUT) return 0;
-        if (status != AMQP_STATUS_OK) {
-            transport_error(client, status);
+        int pumped = pump_message_frame(client, remaining);
+        if (pumped <= 0) return pumped;
+        if (!consumer->channel || consumer->deliveries.head) continue;
+        remaining = message_wait(client, start, timeout_ms);
+        if (remaining == -2) {
+            snprintf(consumer->error, sizeof(consumer->error), "%s", message_clock_error);
             return -1;
         }
-        if (dispatch_frame(client, &frame, NULL, NULL) < 0) return -1;
-        if (!consumer->channel || consumer->head) continue;
-        uint64_t now;
-        if (!monotonic_ms(&now)) {
-            snprintf(consumer->error, sizeof(consumer->error), "%s", "Unable to read the RabbitMQ consumer clock");
-            return -1;
-        }
-        uint64_t elapsed = now - start;
-        if (timeout_ms == 0) {
-            if (elapsed || (!amqp_frames_enqueued(client->connection) && !amqp_data_in_buffer(client->connection))) {
-                return 0;
-            }
-        } else {
-            if (elapsed >= (uint64_t)timeout_ms) return 0;
-            remaining = timeout_ms - (int)elapsed;
-        }
+        if (remaining < 0) return 0;
     }
 }
 
@@ -1032,9 +1084,68 @@ API void xl_rabbit_consumer_free(void *handle)
     RabbitConsumer *consumer = handle;
     if (!consumer) return;
     xl_rabbit_consumer_cancel(consumer);
-    RabbitDelivery *delivery;
-    while ((delivery = take_delivery(consumer))) xl_rabbit_dispose(delivery);
+    clear_deliveries(&consumer->deliveries);
     free(consumer);
+}
+
+API int xl_rabbit_poll_return(void *handle, int timeout_ms, void **out)
+{
+    RabbitChannel *channel = handle;
+    RabbitConnection *client = channel->client;
+    *out = NULL;
+    if (timeout_ms < 0) {
+        local_error(channel, "RabbitMQ return timeout must be nonnegative");
+        return -1;
+    }
+    uint64_t start;
+    if (!monotonic_ms(&start)) {
+        local_error(channel, message_clock_error);
+        return -1;
+    }
+    int remaining = timeout_ms;
+    for (;;) {
+        *out = take_delivery(&channel->returns);
+        if (*out) return 1;
+        if (!channel->open || !client->connection) return -1;
+        channel->error[0] = '\0';
+        int pumped = pump_message_frame(client, remaining);
+        if (pumped <= 0) return pumped;
+        if (!channel->open || channel->returns.head) continue;
+        remaining = message_wait(client, start, timeout_ms);
+        if (remaining == -2) {
+            local_error(channel, message_clock_error);
+            return -1;
+        }
+        if (remaining < 0) return 0;
+    }
+}
+
+API void xl_rabbit_return_details(void *handle, unsigned short *reply_code, xstrview *reply_text,
+                                xstrview *exchange, xstrview *routing_key)
+{
+    const RabbitReturnedMessage *message = handle;
+    const RabbitDelivery *delivery = &message->delivery;
+    *reply_code = message->reply_code;
+    *reply_text = (xstrview){message->reply_text, message->reply_text_length};
+    *exchange = (xstrview){delivery->exchange, delivery->exchange_length};
+    *routing_key = (xstrview){delivery->routing_key, delivery->routing_key_length};
+}
+
+API int xl_rabbit_recover(void *handle, int requeue)
+{
+    RabbitChannel *channel = handle;
+    RabbitConnection *client = channel->client;
+    amqp_basic_recover(client->connection, channel->number, requeue);
+    return report(client, channel, amqp_get_rpc_reply(client->connection));
+}
+
+API int xl_rabbit_recover_async(void *handle, int requeue)
+{
+    RabbitChannel *channel = handle;
+    RabbitConnection *client = channel->client;
+    amqp_basic_recover_async_t request = {.requeue = requeue};
+    int status = amqp_send_method(client->connection, channel->number, AMQP_BASIC_RECOVER_ASYNC_METHOD, &request);
+    return status == AMQP_STATUS_OK || transport_error(client, status);
 }
 
 static int prepare_properties(const xl_rabbit_properties_input *input, void *headers, amqp_basic_properties_t *out)
@@ -1063,7 +1174,8 @@ static int prepare_properties(const xl_rabbit_properties_input *input, void *hea
 }
 
 static int publish(RabbitChannel *channel, const char *exchange, const char *routing_key,
-                   const char *data, size_t length, const amqp_basic_properties_t *properties, uint64_t *sequence)
+                   const char *data, size_t length, int mandatory, int immediate,
+                   const amqp_basic_properties_t *properties, uint64_t *sequence)
 {
     RabbitConnection *client = channel->client;
     if (channel->confirming && channel->next_sequence == 0) {
@@ -1071,7 +1183,7 @@ static int publish(RabbitChannel *channel, const char *exchange, const char *rou
     }
     amqp_bytes_t payload = { length, (void *)data };
     int rc = amqp_basic_publish(client->connection, channel->number, amqp_cstring_bytes(exchange),
-                                amqp_cstring_bytes(routing_key), 0, 0, properties, payload);
+                                amqp_cstring_bytes(routing_key), mandatory, immediate, properties, payload);
     if (rc != AMQP_STATUS_OK) return transport_error(client, rc);
     if (sequence) *sequence = channel->next_sequence;
     if (channel->confirming) ++channel->next_sequence;
@@ -1081,7 +1193,7 @@ static int publish(RabbitChannel *channel, const char *exchange, const char *rou
 API int xl_rabbit_publish_to(void *handle, const char *exchange, const char *routing_key,
                             const char *data, size_t length)
 {
-    return publish(handle, exchange, routing_key, data, length, NULL, NULL);
+    return publish(handle, exchange, routing_key, data, length, 0, 0, NULL, NULL);
 }
 
 API uint64_t xl_rabbit_publish_tracked(void *handle, const char *exchange, const char *routing_key,
@@ -1093,7 +1205,7 @@ API uint64_t xl_rabbit_publish_tracked(void *handle, const char *exchange, const
         return 0;
     }
     uint64_t sequence = 0;
-    publish(channel, exchange, routing_key, data, length, NULL, &sequence);
+    publish(channel, exchange, routing_key, data, length, 0, 0, NULL, &sequence);
     return sequence;
 }
 
@@ -1101,12 +1213,24 @@ API int xl_rabbit_publish_properties(void *handle, const char *exchange, const c
                                     const char *body, size_t length, int tracked, void *headers,
                                     const xl_rabbit_properties_input *input, uint64_t *sequence)
 {
+    return xl_rabbit_publish_options(handle, exchange, routing_key, body, length, tracked, headers,
+                                     input, 0, 0, sequence);
+}
+
+API int xl_rabbit_publish_options(void *handle, const char *exchange, const char *routing_key,
+                                 const char *body, size_t length, int tracked, void *headers,
+                                 const xl_rabbit_properties_input *input, int mandatory, int immediate,
+                                 uint64_t *sequence)
+{
     RabbitChannel *channel = handle;
     *sequence = 0;
     if (tracked && !channel->confirming) return local_error(channel, "RabbitMQ publisher confirms are not enabled");
     amqp_basic_properties_t properties;
-    if (!prepare_properties(input, headers, &properties)) return local_error(channel, "Invalid RabbitMQ message properties");
-    return publish(channel, exchange, routing_key, body, length, &properties, sequence);
+    if (!prepare_properties(input, headers, &properties)) {
+        return local_error(channel, "Invalid RabbitMQ message properties");
+    }
+    return publish(channel, exchange, routing_key, body, length, mandatory, immediate,
+                   &properties, sequence);
 }
 
 API int xl_rabbit_publish(void *handle, const char *queue, const char *data, size_t length)

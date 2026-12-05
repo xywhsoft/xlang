@@ -25,6 +25,10 @@ typedef struct xl_rabbit_properties_input {
 int xl_rabbit_publish_properties(void *channel, const char *exchange, const char *routing_key,
                                  const char *body, size_t length, int tracked, void *headers,
                                  const xl_rabbit_properties_input *input, uint64_t *sequence);
+int xl_rabbit_publish_options(void *channel, const char *exchange, const char *routing_key,
+                              const char *body, size_t length, int tracked, void *headers,
+                              const xl_rabbit_properties_input *input, int mandatory, int immediate,
+                              uint64_t *sequence);
 void *xl_rabbit_get_auto_ack(void *channel, const char *queue);
 void xl_rabbit_delivery_route(void *delivery, xstrview *exchange, xstrview *routing_key,
                               unsigned int *remaining_messages, int *redelivered);

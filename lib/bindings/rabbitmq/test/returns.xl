@@ -1,0 +1,117 @@
+import rabbitmq
+
+func connect() as rabbitmq.Connection
+    return rabbitmq.connect("127.0.0.1", int(env.get("XLANG_RABBIT_PORT") ?? "5672"),
+        env.get("XLANG_RABBIT_USER") ?? "guest", env.get("XLANG_RABBIT_PASSWORD") ?? "guest")
+end
+
+func returned(rabbitmq.Channel publisher) as rabbitmq.ReturnedMessage
+    auto result = publisher.pollReturn(2000)
+    if result == null then throw RuntimeError "Expected RabbitMQ publisher return" end
+    return result
+end
+
+func confirm(rabbitmq.Channel publisher, uint64 sequence)
+    auto result = publisher.pollConfirmation(2000)
+    if result == null then throw RuntimeError "Expected RabbitMQ publisher confirmation" end
+    assert result.acknowledged and result.sequence == sequence, "published sequence confirmed"
+end
+
+func checkProtocolImmediate(string queue)
+    auto isolated = connect()
+    isolated.publishWithOptions("", queue, b"immediate", true, true)
+    bool unsupported = false
+    try
+        isolated.pollReturn(2000)
+    catch RuntimeError error
+        unsupported = string.indexOf(error.message, "540") >= 0 and string.indexOf(error.message, "immediate=true") >= 0
+    end
+    assert unsupported, "broker reported its immediate flag limitation"
+    isolated.close()
+end
+
+func main(...) as int
+    auto connection = connect()
+    auto publisher = connection.openChannel()
+    auto other = connection.openChannel()
+    auto transaction = connection.openChannel()
+    string stem = env.get("XLANG_RABBIT_QUEUE") ?? "xlang-returns"
+    string exchange = stem + "-exchange"
+    auto queue = connection.declareQueue("", false, false, true)
+    connection.declareExchange(exchange, "direct", false, false, true)
+    connection.bindQueue(queue.name, exchange, "bound")
+    publisher.enablePublisherConfirms()
+    assert publisher.pollReturn(25) == null
+    auto consumer = connection.consume(queue.name)
+
+    string repeated = string.repeat("分\0body", 45000)
+    assert string.byteLen(repeated) > 262144
+    bytes large = string.bytes(repeated)
+    auto properties = rabbitmq.MessageProperties()
+    properties.messageId = "classify-return"
+    properties.contentEncoding = ""
+    properties.priority = uint8(0)
+    properties.headers = rabbitmq.Field.table(["marker"], [rabbitmq.Field.binary(b"a\0b")])
+    uint64 sequence = publisher.publishTrackedWithOptions(exchange, "missing.first", large, true, false, properties)
+    confirm(publisher, sequence)
+    auto original = returned(publisher)
+    assert original.body == large and original.exchange == exchange and original.routingKey == "missing.first"
+    assert original.replyCode == rabbitmq.AMQP_NO_ROUTE and original.replyText == "NO_ROUTE"
+    auto originalProperties = original.properties
+    if originalProperties == null then throw RuntimeError "RabbitMQ dropped returned properties" end
+    assert (originalProperties.messageId ?? "") == "classify-return"
+    assert (originalProperties.contentEncoding ?? "absent") == ""
+    assert (originalProperties.priority ?? uint8(1)) == uint8(0)
+    auto originalHeaders = originalProperties.headers
+    if originalHeaders == null then throw RuntimeError "RabbitMQ dropped returned headers" end
+    assert originalHeaders.element(0).asBytes() == b"a\0b"
+
+    other.publishWithOptions(exchange, "missing.second", b"", true)
+    uint64 routed = publisher.publishTrackedWithOptions(exchange, "bound", b"routed", true)
+    auto delivery = consumer.poll(2000)
+    if delivery == null then throw RuntimeError "Expected routed message" end
+    assert delivery.body == b"routed"
+    connection.ack(delivery.tag)
+    confirm(publisher, routed)
+    assert publisher.pollReturn(50) == null, "routed mandatory publication stays on its queue"
+    auto empty = returned(other)
+    assert empty.routingKey == "missing.second" and empty.body == b"" and empty.properties == null
+    uint64 dropped = publisher.publishTrackedWithOptions(exchange, "missing.dropped", b"dropped")
+    confirm(publisher, dropped)
+    assert publisher.pollReturn(25) == null, "unroutable publication without mandatory is unreturned"
+
+    transaction.beginTransaction()
+    transaction.publishWithOptions(exchange, "missing.rollback", b"discard", true)
+    transaction.rollbackTransaction()
+    assert transaction.pollReturn(25) == null, "rolled-back publication stays discarded"
+    transaction.publishWithOptions(exchange, "missing.commit", b"commit", true)
+    transaction.commitTransaction()
+    auto committed = returned(transaction)
+    assert committed.routingKey == "missing.commit" and committed.body == b"commit"
+
+    bool channelError = false
+    uint64 pending = publisher.publishTrackedWithOptions(exchange, "missing.before-close", b"saved", true)
+    confirm(publisher, pending)
+    try
+        publisher.declareQueue(stem + "-absent", true)
+    catch RuntimeError error
+        channelError = string.indexOf(error.message, "404") >= 0
+    end
+    assert channelError and !publisher.isOpen() and other.isOpen()
+    assert returned(publisher).body == b"saved", "completed return survives broker channel close"
+    bool closedReported = false
+    try
+        publisher.pollReturn()
+    catch RuntimeError error
+        closedReported = string.indexOf(error.message, "404") >= 0
+    end
+    assert closedReported
+
+    checkProtocolImmediate(queue.name)
+    consumer.close()
+    connection.deleteExchange(exchange)
+    connection.close()
+    assert original.body == large and originalHeaders.element(0).asBytes() == b"a\0b"
+    println("RabbitMQ publisher returns ok")
+    return 0
+end

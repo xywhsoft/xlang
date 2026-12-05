@@ -1,0 +1,55 @@
+import rabbitmq
+
+func connect() as rabbitmq.Connection
+    return rabbitmq.connect("127.0.0.1", int(env.get("XLANG_RABBIT_PORT") ?? "5672"),
+        env.get("XLANG_RABBIT_USER") ?? "guest", env.get("XLANG_RABBIT_PASSWORD") ?? "guest")
+end
+
+func receive(rabbitmq.Consumer consumer) as rabbitmq.Delivery
+    auto item = consumer.poll(2000)
+    if item == null then throw RuntimeError "RabbitMQ recovery delivery timed out" end
+    return item
+end
+
+func main(...) as int
+    auto connection = connect()
+    auto recovering = connection.openChannel()
+    auto unaffected = connection.openChannel()
+    auto queue = connection.declareQueue("", false, false, true)
+    auto separate = connection.declareQueue("", false, false, true)
+    recovering.qos(1)
+    auto consumer = recovering.consume(queue.name)
+    auto other = unaffected.consume(separate.name)
+    connection.publish(queue.name, b"recover")
+    connection.publish(separate.name, b"untouched")
+    auto first = receive(consumer)
+    auto neighbor = receive(other)
+    assert !first.redelivered and !neighbor.redelivered
+
+    recovering.recover()
+    auto synchronous = receive(consumer)
+    assert synchronous.body == first.body and synchronous.redelivered and synchronous.tag != first.tag
+    assert other.poll(25) == null
+    recovering.recoverAsync()
+    auto asynchronous = receive(consumer)
+    assert asynchronous.body == first.body and asynchronous.redelivered and asynchronous.tag != synchronous.tag
+    recovering.ack(asynchronous.tag)
+    unaffected.ack(neighbor.tag)
+    recovering.recover()
+    assert consumer.poll(25) == null
+    consumer.close()
+    other.close()
+    connection.close()
+
+    auto isolated = connect()
+    bool refused = false
+    try
+        isolated.recover(false)
+    catch RuntimeError error
+        refused = string.indexOf(error.message, "540") >= 0 and string.indexOf(error.message, "requeue=false") >= 0
+    end
+    assert refused, "the broker reported its non-requeue recovery limitation"
+    isolated.close()
+    println("RabbitMQ delivery recovery ok")
+    return 0
+end

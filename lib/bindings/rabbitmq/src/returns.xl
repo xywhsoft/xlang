@@ -1,0 +1,41 @@
+export const uint16 AMQP_NO_ROUTE = 312
+export const uint16 AMQP_NO_CONSUMERS = 313
+
+extern "xl_rabbit_poll_return" @header("rabbitmq_binding_abi.h") @no_raise @c_outputs(-1,2) func _pollReturn(point channel, c_int timeoutMs) as (c_int,point)
+extern "xl_rabbit_return_details" @header("rabbitmq_binding_abi.h") @no_raise @c_outputs(1,2,3,4) @c_output_view(2,"text") @c_output_view(3,"text") @c_output_view(4,"text") func _returnDetails(point message) as (c_ushort,string,string,string)
+extern "xl_rabbit_recover" @header("rabbitmq_binding_abi.h") @no_raise func _recover(point channel, c_int requeue) as c_int
+extern "xl_rabbit_recover_async" @header("rabbitmq_binding_abi.h") @no_raise func _recoverAsync(point channel, c_int requeue) as c_int
+
+export class ReturnedMessage
+    uint16 replyCode
+    string replyText
+    string exchange
+    string routingKey
+    bytes body
+    MessageProperties? properties
+end
+
+class _ReturnedMessage extends ReturnedMessage
+    point nativeItem
+end
+
+func _takeReturnedMessage(point native) as ReturnedMessage
+    try
+        auto code, text, exchange, routingKey = _returnDetails(native)
+        auto snapshot = _ReturnedMessage()
+        snapshot.replyCode = uint16(code)
+        snapshot.replyText = text
+        snapshot.exchange = exchange
+        snapshot.routingKey = routingKey
+        snapshot.nativeItem = native
+        try
+            snapshot.properties = _readMessageProperties(native, null, snapshot)
+        finally
+            snapshot.nativeItem = null
+        end
+        snapshot.body = _readMessageBody(native)
+        return snapshot
+    finally
+        _dispose(native)
+    end
+end

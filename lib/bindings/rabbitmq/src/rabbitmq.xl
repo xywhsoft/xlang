@@ -314,6 +314,29 @@ export class Channel
         return _sendWithProperties(self.checked(), exchange, routingKey, payload, properties, true)
     end
 
+    func publishWithOptions(string exchange, string routingKey, bytes payload,
+        bool mandatory = false, bool immediate = false, MessageProperties? properties = null)
+        _shortString(exchange)
+        _shortString(routingKey)
+        _sendWithProperties(self.checked(), exchange, routingKey, payload, properties, false, mandatory, immediate)
+    end
+
+    func publishTrackedWithOptions(string exchange, string routingKey, bytes payload,
+        bool mandatory = false, bool immediate = false, MessageProperties? properties = null) as uint64
+        _shortString(exchange)
+        _shortString(routingKey)
+        return _sendWithProperties(self.checked(), exchange, routingKey, payload, properties, true, mandatory, immediate)
+    end
+
+    func pollReturn(int timeoutMs = 0) as ReturnedMessage?
+        if timeoutMs < 0 or timeoutMs > 2147483647 then throw ValueError "Invalid RabbitMQ return timeout" end
+        point channel = self.present()
+        auto status, item = _pollReturn(channel, c_int(timeoutMs))
+        if status < 0 then throw RuntimeError _error(channel) end
+        if status == 0 then return null end
+        return _takeReturnedMessage(item)
+    end
+
     func enablePublisherConfirms()
         point channel = self.checked()
         if _confirmSelect(channel) == 0 then throw RuntimeError _error(channel) end
@@ -407,6 +430,16 @@ export class Channel
         if tag == uint64(0) then throw ValueError "Invalid RabbitMQ delivery tag" end
         point conn = self.checked()
         if _ack(conn, tag) == 0 then throw RuntimeError _error(conn) end
+    end
+
+    func recover(bool requeue = true)
+        point channel = self.checked()
+        if _recover(channel, c_int(requeue)) == 0 then throw RuntimeError _error(channel) end
+    end
+
+    func recoverAsync(bool requeue = true)
+        point channel = self.checked()
+        if _recoverAsync(channel, c_int(requeue)) == 0 then throw RuntimeError _error(channel) end
     end
 
     func ackMultiple(uint64 tag = 0)

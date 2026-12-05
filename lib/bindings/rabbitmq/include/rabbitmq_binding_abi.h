@@ -34,6 +34,11 @@ const char *xl_rabbit_consumer_error(void *consumer);
 int xl_rabbit_consumer_poll(void *consumer, int timeout_ms, void **delivery);
 int xl_rabbit_consumer_cancel(void *consumer);
 void xl_rabbit_consumer_free(void *consumer);
+int xl_rabbit_poll_return(void *channel, int timeout_ms, void **message);
+void xl_rabbit_return_details(void *message, unsigned short *reply_code, xstrview *reply_text,
+                             xstrview *exchange, xstrview *routing_key);
+int xl_rabbit_recover(void *channel, int requeue);
+int xl_rabbit_recover_async(void *channel, int requeue);
 void xl_rabbit_dispose(void *delivery);
 int xl_rabbit_ack_selected(void *channel, uint64_t tag, int multiple);
 int xl_rabbit_nack(void *channel, uint64_t tag, int multiple, int requeue);

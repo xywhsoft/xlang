@@ -1,0 +1,20 @@
+import rabbitmq
+
+func main(...) as int
+    auto connection = rabbitmq.connect("127.0.0.1", int(env.get("XLANG_RABBIT_PORT") ?? "5672"),
+        env.get("XLANG_RABBIT_USER") ?? "guest", env.get("XLANG_RABBIT_PASSWORD") ?? "guest")
+    string exchange = (env.get("XLANG_RABBIT_QUEUE") ?? "xlang-return-example") + "-exchange"
+    connection.declareExchange(exchange, "direct", false, false, true)
+    connection.enablePublisherConfirms()
+    uint64 sequence = connection.publishTrackedWithOptions(exchange, "unbound", b"hello", true)
+    auto confirmation = connection.pollConfirmation(2000)
+    if confirmation == null then throw RuntimeError "RabbitMQ publisher confirmation timed out" end
+    assert confirmation.acknowledged and confirmation.sequence == sequence
+    auto returned = connection.pollReturn()
+    if returned == null then throw RuntimeError "RabbitMQ did not return the unroutable message" end
+    assert returned.replyCode == rabbitmq.AMQP_NO_ROUTE and returned.body == b"hello"
+    connection.deleteExchange(exchange)
+    connection.close()
+    println("RabbitMQ publish returns example ok")
+    return 0
+end
