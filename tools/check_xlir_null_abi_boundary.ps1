@@ -540,8 +540,8 @@ if ( $sentinelUnwraps.Count -ne 1 -or $sentinelNullTests.Count -lt 2 -or
 if ( $LASTEXITCODE -ne 0 ) { throw "XLIR xvalue-sentinel coalesce Cgen failed" }
 $sentinelCoalesceGenerated = [System.IO.File]::ReadAllText($sentinelCoalesceCPath, [System.Text.Encoding]::UTF8)
 foreach ( $pattern in @(
-    'v(?<unwrap>[0-9]+) = v[0-9]+;\r?\n\s+v[0-9]+ = xrtValueRetain\(v\k<unwrap>\);',
-    '(?s)\{ xvalue\* xlir_released;\s*xvalue\* const xlir_empty = \{0\};\s*\{ const XL6_SlotWrite xlir_writes\[\] = \{\s*\{ &\(xlir_released\), &\((?<slot>s[0-9]+)\), sizeof\(xlir_released\) \},\s*\{ &\(\k<slot>\), &\(xlir_empty\), sizeof\(\k<slot>\) \},\s*\}; \(xl6SlotRuntimeV1Get\(\)->Apply\)\([^;]+; \}\s*xrtValueRelease\(xlir_released\); \}',
+    'v(?<unwrap>[0-9]+) = v[0-9]+;\r?\n\s+v[0-9]+ = v\k<unwrap> != NULL \? xrtValueRetain\(v\k<unwrap>\) : NULL;',
+    '\{ xvalue\* detached = (?<slot>s[0-9]+); \k<slot> = NULL; xrtValueRelease\(detached\); \}',
     'int64_t xlir_nullable_sentinel_var\(bool xlir_input_0\)',
     'int64_t xlir_nullable_sentinel_class\(bool xlir_input_0\)',
     'int64_t xlir_nullable_literal_coalesce\(void\)'
@@ -631,7 +631,10 @@ if ( $LASTEXITCODE -ne 0 ) { throw "XLIR null-aware assignment Cgen failed" }
 $sentinelAssignGenerated = [System.IO.File]::ReadAllText($sentinelAssignCPath, [System.Text.Encoding]::UTF8)
 foreach ( $pattern in @(
     'if \(v[0-9]+\) goto b[0-9]+; else goto b[0-9]+;',
-    '(?s)(?<old>v[0-9]+) = (?<slot>s[0-9]+);\s*\{\s*xvalue\* const xlir_empty = \{0\};\s*\{ const XL6_SlotWrite xlir_writes\[\] = \{\s*\{ &\(\k<slot>\), &\(xlir_empty\), sizeof\(\k<slot>\) \},\s*\}; \(xl6SlotRuntimeV1Get\(\)->Apply\)\([^;]+; \}\s*\}\s*\k<slot> = v[0-9]+;\s*(?<displaced>s[0-9]+) = \k<old>;\s*if \(!xl6ErrorScopeBegin\(&xlir_unwind\)\) abort\(\);\s*\{ xvalue\* xlir_released;\s*xvalue\* const xlir_empty = \{0\};\s*\{ const XL6_SlotWrite xlir_writes\[\] = \{\s*\{ &\(xlir_released\), &\(\k<displaced>\), sizeof\(xlir_released\) \},\s*\{ &\(\k<displaced>\), &\(xlir_empty\), sizeof\(\k<displaced>\) \},\s*\}; \(xl6SlotRuntimeV1Get\(\)->Apply\)\([^;]+; \}\s*xrtValueRelease\(xlir_released\); \}',
+    ('(?<old>v[0-9]+) = (?<slot>s[0-9]+);\s*\k<slot> = NULL;\s*' +
+     '\k<slot> = v[0-9]+;\s*(?<displaced>s[0-9]+) = \k<old>;\s*' +
+     'if \(!xl6ErrorScopeBegin\(&xlir_unwind\)\) abort\(\);\s*' +
+     '\{ xvalue\* detached = \k<displaced>; \k<displaced> = NULL; xrtValueRelease\(detached\); \}'),
     'int64_t xlir_nullable_sentinel_var_assign\(bool xlir_input_0\)',
     'int64_t xlir_nullable_sentinel_class_assign\(bool xlir_input_0\)',
     'int64_t xlir_nonnull_assign_if_null\(void\)'

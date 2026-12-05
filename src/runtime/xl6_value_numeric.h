@@ -8,4 +8,6 @@
 XL6_TEXT_API xvalue* xl6ValueNumericBinaryV1(const xvalue*,const xvalue*,unsigned);
 XL6_TEXT_API xvalue* xl6ValueNumericUnaryV1(const xvalue*,unsigned);
 XL6_TEXT_API xvalue* xl6ValueAddV1(const xvalue*,const xvalue*);
+/* The caller owns both input lifetimes through potentially reentrant work. */
+XL6_TEXT_API xvalue* xl6ValueAddAnchoredV1(const xvalue*,const xvalue*);
 #endif

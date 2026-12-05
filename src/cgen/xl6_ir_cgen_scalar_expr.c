@@ -9,7 +9,7 @@ static bool xl6IrCgenScalarType(const XL6_IrModule* module,XL6_IrTypeId id)
 static bool xl6IrCgenDirectScalarSlot(const XL6_IrModule* module,const XL6_IrFunction* function,
     const XL6_IrInstruction* ins)
 {
-    const XL6_IrStorage* slot=xl6IrStorageGet(module,ins->targetSymbol);
+    const XL6_IrStorage* slot=xl6IrCgenStorageGet(module,ins->targetSymbol);
     return slot && slot->owner==function->declaration && !slot->cellType && slot->type==ins->type &&
         (slot->kind==XL6_IR_STORAGE_LOCAL || slot->kind==XL6_IR_STORAGE_TEMPORARY ||
          (slot->kind==XL6_IR_STORAGE_PARAMETER &&
@@ -105,8 +105,13 @@ static void xl6IrCgenPutScalarValue(XL6_Output* out,const XL6_IrModule* module,X
     }
     const XL6_IrCgenBoundedRead* read=xl6IrCgenActiveValues->boundedRead;
     if (read && read->value==value) {
-        xl6OutputPrintf(out,read->stackArray ? "(stack_array_%u[(size_t)" : "((int64_t)v%u.Data[(size_t)",
-            (unsigned)read->buffer);
+        const char* format;
+        switch (read->mode) {
+        case XL6_CGEN_BOUNDED_STACK_ARRAY: format="(stack_array_%u[(size_t)"; break;
+        case XL6_CGEN_BOUNDED_MANAGED_BYTES: format="((int64_t)byte_view_%u.Data[(size_t)"; break;
+        default: format="((int64_t)v%u.Data[(size_t)"; break;
+        }
+        xl6OutputPrintf(out,format,(unsigned)read->buffer);
         xl6IrCgenPutScalarValue(out,module,read->subscript);
         xl6OutputPuts("])",out);
         return;

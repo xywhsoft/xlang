@@ -7,7 +7,66 @@
 
 #if defined(_WIN32)
 #include <windows.h>
+#if defined(__TINYC__) && !defined(SRWLOCK_INIT)
+/* The bundled Windows headers predate SRW locks. */
+typedef struct { PVOID Ptr; } SRWLOCK, *PSRWLOCK;
+#define SRWLOCK_INIT {0}
+void WINAPI AcquireSRWLockExclusive(PSRWLOCK lock);
+void WINAPI ReleaseSRWLockExclusive(PSRWLOCK lock);
+#endif
 static DWORD xl6_foreign_error_key = FLS_OUT_OF_INDEXES;
+static XL6_BorrowedFlsKey xl6_foreign_error_registration;
+static SRWLOCK borrowedFlsLock = SRWLOCK_INIT;
+static XL6_BorrowedFlsKey* borrowedFlsKeys;
+static bool borrowedFlsRetiring;
+
+uint32_t xl6BorrowedFlsAllocateV1(XL6_BorrowedFlsKey* key)
+{
+    DWORD index = FLS_OUT_OF_INDEXES;
+    AcquireSRWLockExclusive(&borrowedFlsLock);
+    if (!borrowedFlsRetiring && !key->registered) {
+        index = FlsAlloc(NULL);
+        if (index != FLS_OUT_OF_INDEXES) {
+            key->index = index;
+            key->registered = true;
+            key->next = borrowedFlsKeys;
+            borrowedFlsKeys = key;
+        }
+    }
+    ReleaseSRWLockExclusive(&borrowedFlsLock);
+    return index;
+}
+
+/* All registered indices were allocated with no destructor. FlsFree cannot
+ * call back into the runtime while its registry lock is held. */
+static bool freeBorrowedFlsKey(XL6_BorrowedFlsKey** link)
+{
+    XL6_BorrowedFlsKey* key = *link;
+    if (!FlsFree(key->index)) return false;
+    *link = key->next;
+    *key = (XL6_BorrowedFlsKey){0};
+    return true;
+}
+
+bool xl6BorrowedFlsFreeV1(XL6_BorrowedFlsKey* key)
+{
+    AcquireSRWLockExclusive(&borrowedFlsLock);
+    XL6_BorrowedFlsKey** link = &borrowedFlsKeys;
+    while (*link && *link != key) link = &(*link)->next;
+    bool freed = *link && freeBorrowedFlsKey(link);
+    ReleaseSRWLockExclusive(&borrowedFlsLock);
+    return freed;
+}
+
+bool xl6BorrowedFlsRetireV1(void)
+{
+    AcquireSRWLockExclusive(&borrowedFlsLock);
+    borrowedFlsRetiring = true;
+    while (borrowedFlsKeys && freeBorrowedFlsKey(&borrowedFlsKeys)) {}
+    bool retired = borrowedFlsKeys == NULL;
+    ReleaseSRWLockExclusive(&borrowedFlsLock);
+    return retired;
+}
 #else
 #include <pthread.h>
 static pthread_key_t xl6_foreign_error_key;
@@ -69,7 +128,7 @@ static bool xl6ForeignErrorKeyInit(void* data)
 #if defined(_WIN32)
     /* Match XRT's default error isolation: different Windows fibers may have
      * live native stacks on one OS thread. A plain TLS pointer aliases them. */
-    xl6_foreign_error_key = FlsAlloc(NULL);
+    xl6_foreign_error_key = xl6BorrowedFlsAllocateV1(&xl6_foreign_error_registration);
     if (xl6_foreign_error_key == FLS_OUT_OF_INDEXES) return false;
 #else
     if (pthread_key_create(&xl6_foreign_error_key, NULL) != 0) return false;

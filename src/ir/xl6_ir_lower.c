@@ -12354,7 +12354,7 @@ static int xl6IrLowerNativeSpecialIsDestroy(
 
 /* BORROW is the physical call-boundary promise: the caller keeps ownership.
  * A parameter that can be rebound or captured acquires a lexical owner at
- * entry. Proven read-only immutable-value bindings stay borrowed through this
+ * entry. Proven read-only bindings stay borrowed through this
  * synchronous activation and have no terminal release. */
 static int xl6IrLowerMaterializeBorrowedParameterOwners(
     XL6_IrLowerContext* ctx, const XL6_IrFunction* function,

@@ -418,11 +418,14 @@ static int xl6IrCgenEmitScalarRuntimeInstruction(
                     if ( instruction->immediateText != NULL || instruction->operandCount != 2 )
                         return xl6IrCgenRuntimeEmitDiag(diags, module, instruction->origin,
                                              "XLIR C emitter dynamic arithmetic ABI is unresolved");
-                    if(instruction->runtimeOp==XL6_IR_RUNTIME_XVALUE_BINARY_ADD)
-                        xl6OutputPrintf(out,"    v%u = xl6ValueAddV1(v%u, v%u);\n",
-                            (unsigned)instruction->result,(unsigned)module->operands[instruction->firstOperand],
+                    if(instruction->runtimeOp==XL6_IR_RUNTIME_XVALUE_BINARY_ADD) {
+                        const XL6_IrCgenValueSite* site=xl6IrCgenValueSite(module,instruction->result);
+                        xl6OutputPrintf(out,"    v%u = %s(v%u, v%u);\n",
+                            (unsigned)instruction->result,
+                            site && site->anchoredXvalueAdd ? "xl6ValueAddAnchoredV1" : "xl6ValueAddV1",
+                            (unsigned)module->operands[instruction->firstOperand],
                             (unsigned)module->operands[instruction->firstOperand+1]);
-                    else xl6OutputPrintf(out, "    v%u = xl6ValueNumericBinaryV1(v%u, v%u, %d);\n",
+                    } else xl6OutputPrintf(out, "    v%u = xl6ValueNumericBinaryV1(v%u, v%u, %d);\n",
                                     (unsigned int)instruction->result,
                                     (unsigned int)module->operands[instruction->firstOperand],
                                     (unsigned int)module->operands[instruction->firstOperand + 1],

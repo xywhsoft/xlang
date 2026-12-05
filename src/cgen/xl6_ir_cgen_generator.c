@@ -359,7 +359,7 @@ static int xl6IrCgenEmitGeneratorInstruction(
             frame = frameSlot != SIZE_MAX ? &module->generatorFrameSlots[frameSlot] : NULL;
             if (!xl6IrCgenEmitMoveInstruction(out, module, instruction,
                     frame != NULL ? frameSlot - machine->firstFrameSlot : SIZE_MAX,
-                    frame != NULL ? frame->initBit : SIZE_MAX, diags)) return 0;
+                    frame != NULL ? frame->initBit : SIZE_MAX, false, diags)) return 0;
         }
         break;
     case XL6_IR_INSTR_RELEASE:

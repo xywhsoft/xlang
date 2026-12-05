@@ -13978,6 +13978,10 @@ XRT_API xvalue* xrtValueFloat(double fValue);
 /* 复制字节并创建带末尾零但允许内嵌零的字符串值。 */
 XRT_API xvalue* xrtValueString(xstrview Text);
 
+/* 将两个只读字节视图直接复制到同一个带末尾零的字符串值中。
+ * 支持内嵌零和空视图；输入在调用期间须保持可读。 */
+XRT_API xvalue* xrtValueStringConcat(xstrview Left, xstrview Right);
+
 
 
 /* 接管 XRT 字符串并清空独立来源槽；来源槽不得位于被接管内存中。 */
@@ -14275,6 +14279,15 @@ typedef enum xvalueiterresult {
 	XVALUE_ITER_ITEM = 1
 } xvalueiterresult;
 
+/* Sequential insertion-order traversal within a live Object read view. The
+ * iterator owns nothing and needs no End. Start it again when a view is reopened.
+ * Keep both structs at their original addresses until iteration finishes. */
+typedef struct xvalueviewobjectiterv1 {
+	const struct xvalueviewobjectiterv1* Self;
+	const xvalueviewv1* View;
+	xmapiter Map;
+} xvalueviewobjectiterv1;
+
 /* Opaque, reference-owned snapshot cursor. Unlike the stack-compatible
  * xvalueiter, its storage and physical references can be pinned independently
  * by an ownership plan. The inline iteration state is not a second owner. */
@@ -14284,6 +14297,12 @@ typedef struct xvaluecursor xvaluecursor;
 
 XRT_EXTERN_C_BEGIN
 
+XRT_API bool xrtValueViewObjectIterBeginV1(const xvalueviewv1* pView,
+	xvalueviewobjectiterv1* pIterator);
+/* Both outputs borrow from the view. pValue is required, pKey is optional;
+ * both are cleared on END and ERROR. Advancing after END stays at END. */
+XRT_API xvalueiterresult xrtValueViewObjectIterNextV1(xvalueviewobjectiterv1* pIterator,
+	const xvalue** pValue, xstrview* pKey);
 
 
 /* 创建空的稠密动态值数组。 */
@@ -100990,26 +101009,25 @@ XRT_API bool xrtFutureCombineWaitV1(xrtownershipref ref, const void* token, xfut
 #if defined(XRT_FEATURE_VALUE)
 
 /* null 和布尔值不分配内存，统一允许 Retain 和 Release。 */
-static xvalue __xrtValueNull = {
-	.RefCount = INT32_MAX,
-	.WeakCount = INT32_MAX,
-	.Type = XVALUE_NULL,
-	.Flags = XRT_VALUE_FLAG_STATIC
+enum {
+	XRT_VALUE_SINGLETON_NULL,
+	XRT_VALUE_SINGLETON_FALSE,
+	XRT_VALUE_SINGLETON_TRUE
 };
-static xvalue __xrtValueFalse = {
-	.RefCount = INT32_MAX,
-	.WeakCount = INT32_MAX,
-	.Type = XVALUE_BOOL,
-	.Flags = XRT_VALUE_FLAG_STATIC
+static xvalue __xrtValueSingletons[] = {
+	[XRT_VALUE_SINGLETON_NULL] = {
+		.RefCount = INT32_MAX, .WeakCount = INT32_MAX,
+		.Type = XVALUE_NULL, .Flags = XRT_VALUE_FLAG_STATIC
+	},
+	[XRT_VALUE_SINGLETON_FALSE] = {
+		.RefCount = INT32_MAX, .WeakCount = INT32_MAX,
+		.Type = XVALUE_BOOL, .Flags = XRT_VALUE_FLAG_STATIC
+	},
+	[XRT_VALUE_SINGLETON_TRUE] = {
+		.RefCount = INT32_MAX, .WeakCount = INT32_MAX,
+		.Type = XVALUE_BOOL, .Flags = XRT_VALUE_FLAG_STATIC, .Data.Bool = true
+	}
 };
-static xvalue __xrtValueTrue = {
-	.RefCount = INT32_MAX,
-	.WeakCount = INT32_MAX,
-	.Type = XVALUE_BOOL,
-	.Flags = XRT_VALUE_FLAG_STATIC,
-	.Data.Bool = true
-};
-
 
 
 /* 混合整数位，避免数值哈希依赖主机字节序。 */
@@ -101347,6 +101365,19 @@ static bool __xrtValueTakeSlotValid(
 
 
 
+/* Keep blob allocation in the caller. TCC does not inline a shared allocator. */
+#define XRT_VALUE_INIT_INLINE_BLOB(value, kind, copy, size) do { \
+	memset((value), 0, sizeof(xvalue)); \
+	(value)->RefCount = 1; \
+	(value)->WeakCount = 1; \
+	(value)->Type = (uint16)(kind); \
+	(value)->Data.Blob.Data = (copy); \
+	(value)->Data.Blob.Size = (size); \
+	(copy)[size] = 0; \
+} while (0)
+
+
+
 /* 创建内联保存副本的字符串或二进制值。 */
 static xvalue* __xrtValueBlob(
 	xvaluetype Type,
@@ -101354,7 +101385,6 @@ static xvalue* __xrtValueBlob(
 	size_t iSize
 )
 {
-	size_t iAllocationSize;
 	xvalue* pValue;
 	bytes pCopy;
 
@@ -101365,22 +101395,15 @@ static xvalue* __xrtValueBlob(
 		__xrtErrorSetSizeOverflow();
 		return NULL;
 	}
-	iAllocationSize = sizeof(xvalue) + iSize + 1u;
-	pValue = (xvalue*)xrtMalloc(iAllocationSize);
+	pValue = (xvalue*)xrtMalloc(sizeof(xvalue) + iSize + 1u);
 	if ( pValue == NULL ) {
 		return NULL;
 	}
-	memset(pValue, 0, sizeof(xvalue));
-	pValue->RefCount = 1;
-	pValue->WeakCount = 1;
-	pValue->Type = (uint16)Type;
 	pCopy = (bytes)(pValue + 1);
+	XRT_VALUE_INIT_INLINE_BLOB(pValue, Type, pCopy, iSize);
 	if ( iSize != 0 ) {
 		memcpy(pCopy, pData, iSize);
 	}
-	pCopy[iSize] = 0;
-	pValue->Data.Blob.Data = pCopy;
-	pValue->Data.Blob.Size = iSize;
 	return pValue;
 }
 
@@ -101439,7 +101462,7 @@ bool __xrtValueContainerType(xvaluetype Type)
 /* 返回进程期不可变的 null 单例。 */
 XRT_API xvalue* xrtValueNull(void)
 {
-	return &__xrtValueNull;
+	return &__xrtValueSingletons[XRT_VALUE_SINGLETON_NULL];
 }
 
 
@@ -101447,7 +101470,7 @@ XRT_API xvalue* xrtValueNull(void)
 /* 返回进程期不可变的布尔单例。 */
 XRT_API xvalue* xrtValueBool(bool bValue)
 {
-	return bValue ? &__xrtValueTrue : &__xrtValueFalse;
+	return &__xrtValueSingletons[bValue ? XRT_VALUE_SINGLETON_TRUE : XRT_VALUE_SINGLETON_FALSE];
 }
 
 
@@ -101528,6 +101551,47 @@ XRT_API xvalue* xrtValueString(xstrview Text)
 {
 	return __xrtValueBlob(XVALUE_STRING, Text.Data, Text.Size);
 }
+
+
+
+/* 两段文本直接写入结果的行内负载。 */
+XRT_API xvalue* xrtValueStringConcat(xstrview Left, xstrview Right)
+{
+	xvalue* pValue;
+	bytes pCopy;
+	size_t iSize;
+
+	if ( !__xrtValueViewValid(Left.Data, Left.Size) ||
+		 !__xrtValueViewValid(Right.Data, Right.Size) ) {
+		return NULL;
+	}
+	if ( Left.Size > SIZE_MAX - Right.Size ) {
+		__xrtErrorSetSizeOverflow();
+		return NULL;
+	}
+	iSize = Left.Size + Right.Size;
+	if ( iSize > (SIZE_MAX - sizeof(xvalue) - 1u) ) {
+		__xrtErrorSetSizeOverflow();
+		return NULL;
+	}
+	pValue = (xvalue*)xrtMalloc(sizeof(xvalue) + iSize + 1u);
+	if ( pValue == NULL ) {
+		return NULL;
+	}
+	pCopy = (bytes)(pValue + 1);
+	XRT_VALUE_INIT_INLINE_BLOB(pValue, XVALUE_STRING, pCopy, iSize);
+	if ( Left.Size != 0 ) {
+		memcpy(pCopy, Left.Data, Left.Size);
+	}
+	if ( Right.Size != 0 ) {
+		memcpy(pCopy + Left.Size, Right.Data, Right.Size);
+	}
+	return pValue;
+}
+
+
+
+#undef XRT_VALUE_INIT_INLINE_BLOB
 
 
 
@@ -101937,8 +102001,20 @@ static xvalue* __xrtOwnershipBody_ValueRetain(const xvalue* pValue)
 	return (xvalue*)pValue;
 }
 
+/* 同步区域外只匹配本模块不朽值的地址。宏也使 TinyCC 将范围检查留在引用入口内。 */
+#if (defined(__GNUC__) || defined(__clang__)) && !defined(__TINYC__)
+#define XRT_VALUE_IN_SINGLETON_RANGE(iOffset) \
+	__builtin_expect((iOffset) < sizeof(__xrtValueSingletons), 0)
+#else
+#define XRT_VALUE_IN_SINGLETON_RANGE(iOffset) ((iOffset) < sizeof(__xrtValueSingletons))
+#endif
+#define XRT_VALUE_IS_SINGLETON_OFFSET(iOffset) \
+	(XRT_VALUE_IN_SINGLETON_RANGE(iOffset) && (iOffset) % sizeof(xvalue) == 0)
+
 XRT_API xvalue* xrtValueRetain(const xvalue* pValue)
 {
+	uintptr_t iOffset = (uintptr_t)pValue - (uintptr_t)__xrtValueSingletons;
+	if (XRT_VALUE_IS_SINGLETON_OFFSET(iOffset)) return (xvalue*)pValue;
 	XRT_VALUE_MUTATION_RETURN(xvalue*, __xrtOwnershipBody_ValueRetain(pValue));
 }
 
@@ -101949,7 +102025,7 @@ static void __xrtOwnershipBody_ValueRelease(xvalue* pValue, xrtownershipscope* p
 {
 	int32 iReferences;
 
-	if ( (pValue == NULL) || ((pValue->Flags & XRT_VALUE_FLAG_STATIC) != 0) ) {
+	if ( (pValue->Flags & XRT_VALUE_FLAG_STATIC) != 0 ) {
 		return;
 	}
 	if ( (pValue->Flags & (XRT_VALUE_FLAG_BUSY | XRT_VALUE_FLAG_FINALIZING)) != 0 ) {
@@ -101992,11 +102068,16 @@ static void __xrtOwnershipBody_ValueRelease(xvalue* pValue, xrtownershipscope* p
 
 XRT_API void xrtValueRelease(xvalue* pValue)
 {
+	uintptr_t iOffset = (uintptr_t)pValue - (uintptr_t)__xrtValueSingletons;
+	if (pValue == NULL || XRT_VALUE_IS_SINGLETON_OFFSET(iOffset)) return;
 	xrtownershipscope Mutation = {0};
 	if (!xrtOwnershipMutationBegin(&Mutation)) abort();
 	__xrtOwnershipBody_ValueRelease(pValue, &Mutation);
 	if (!xrtOwnershipScopeEnd(&Mutation)) abort();
 }
+
+#undef XRT_VALUE_IS_SINGLETON_OFFSET
+#undef XRT_VALUE_IN_SINGLETON_RANGE
 
 
 
@@ -115263,6 +115344,44 @@ XRT_API const xvalue* xrtValueViewFindV1(const xvalueviewv1* pView, xstrview Key
     const xvalueobjectbacking* pObject = pView->Backing;
     const xvalue* const* pSlot = xrtMapConstGet(&pObject->Items, __xrtValueObjectKey(Key));
     return pSlot ? *pSlot : NULL;
+}
+
+XRT_API bool xrtValueViewObjectIterBeginV1(const xvalueviewv1* pView,
+    xvalueviewobjectiterv1* pIterator)
+{
+    if (!pIterator) { __xrtErrorSetInvalidArgument(); return false; }
+    *pIterator = (xvalueviewobjectiterv1){0};
+    if (!__xrtValueViewValidV1(pView)) return false;
+    if (pView->Type != XVALUE_OBJECT) { __xrtErrorSetType(); return false; }
+    const xvalueobjectbacking* pObject = pView->Backing;
+    if (!xrtMapIterBegin((xmap*)&pObject->Items, &pIterator->Map)) return false;
+    pIterator->Self = pIterator;
+    pIterator->View = pView;
+    return true;
+}
+
+XRT_API xvalueiterresult xrtValueViewObjectIterNextV1(xvalueviewobjectiterv1* pIterator,
+    const xvalue** pValue, xstrview* pKey)
+{
+    if (pKey) *pKey = (xstrview){0};
+    if (!pValue) { __xrtErrorSetInvalidArgument(); return XVALUE_ITER_ERROR; }
+    *pValue = NULL;
+    if (!pIterator || pIterator->Self != pIterator) {
+        __xrtErrorSetInvalidState(); return XVALUE_ITER_ERROR;
+    }
+    const xvalueviewv1* pView = pIterator->View;
+    if (!__xrtValueViewValidV1(pView)) return XVALUE_ITER_ERROR;
+    const xvalueobjectbacking* pObject = pView->Backing;
+    if (pView->Type != XVALUE_OBJECT || pIterator->Map.Map != &pObject->Items) {
+        __xrtErrorSetInvalidState(); return XVALUE_ITER_ERROR;
+    }
+    if (!pIterator->Map.Next) return XVALUE_ITER_END;
+    xbytesview Key;
+    const xvalue* const* pSlot = xrtMapIterNext(&pIterator->Map, pKey ? &Key : NULL);
+    if (!pSlot) return XVALUE_ITER_ERROR;
+    *pValue = *pSlot;
+    if (pKey) *pKey = (xstrview){(const char*)Key.Data, Key.Size};
+    return XVALUE_ITER_ITEM;
 }
 
 /* 返回已经沿 COW 路径分离的可变 Object 子容器。 */

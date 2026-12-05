@@ -178,6 +178,9 @@ int xl6IrCgenEmitCEx(XL6_Output* out,const XL6_IrModule* module,
     int result=xl6IrCgenEmitIndexedModule(out,module,diags,options);
     xl6IrCgenActiveValues=previous;
     free(index.arraySlots);
+    free(index.borrowSlots);
+    free(index.managedByteLoopViews);
+    free(index.storagePositions);
     free(index.textValues);
     free(index.textSlots);
     free(index.sites);

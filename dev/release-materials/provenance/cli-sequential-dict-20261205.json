@@ -1,0 +1,566 @@
+{
+  "scope": "CLI extension source package cursor adoption, qualified against the same read-view runtime in both lanes.",
+  "readRuntime": "0f30276a3cc1473c3a0feaa96d322d6506d4bfc9",
+  "change": "c9046f8fa2524cd32fcaec97fe3618eb2d54d4cb",
+  "installedReleaseEdited": false,
+  "inputs": [
+    {
+      "file": "cli_native.c",
+      "baseline": {
+        "path": "F:/xlang-validation/cli-sequential-dict-20261205/baseline/extlibs/cli/cli_native.c",
+        "sha256": "fd448cf1b9ad15bf1de93cc0352e6fd38796e46b1021e5adb169c597eeefa5fa"
+      },
+      "candidate": {
+        "path": "F:/xlang-validation/cli-sequential-dict-20261205/candidate/extlibs/cli/cli_native.c",
+        "sha256": "a695c4d61ae4ebfee513bc8185fd683fd357024ee5398ab7787f782af38f675c"
+      }
+    },
+    {
+      "file": "xlang.package.json",
+      "baseline": {
+        "path": "F:/xlang-validation/cli-sequential-dict-20261205/baseline/extlibs/cli/xlang.package.json",
+        "sha256": "025b48cd5aee2811b7f47cec8828feb43101c223c3f77d640bb766849134f5fe"
+      },
+      "candidate": {
+        "path": "F:/xlang-validation/cli-sequential-dict-20261205/candidate/extlibs/cli/xlang.package.json",
+        "sha256": "64eacf8741a2b64433c6d37fc91d0d0d87bf88552f0af7d5aafc23b289954d61"
+      }
+    }
+  ],
+  "workload": "Four, 128 or 1024 options, defaults on even indices, three short tokens targeting the last declared option. Input construction and complete result verification are outside the timing loop. Each iteration parses and releases the owned result.",
+  "control": "The direct C loop uses wire Array/Object inputs. The xlang loop uses typed input handles, verified by the support package. Both call the same parser variant under the same JIT or AOT runtime and compiler settings.",
+  "language": {
+    "jit": {
+      "medianUsPerParse": {
+        "4": {
+          "baseline": {
+            "cWire": 24.525,
+            "xlangTyped": 30.377
+          },
+          "candidate": {
+            "cWire": 23.455,
+            "xlangTyped": 26.611
+          }
+        },
+        "128": {
+          "baseline": {
+            "cWire": 1625.406,
+            "xlangTyped": 2083.863
+          },
+          "candidate": {
+            "cWire": 271.95,
+            "xlangTyped": 262.975
+          }
+        },
+        "1024": {
+          "baseline": {
+            "cWire": 89229.675,
+            "xlangTyped": 113375.525
+          },
+          "candidate": {
+            "cWire": 2112.4,
+            "xlangTyped": 2001.05
+          }
+        }
+      },
+      "logs": [
+        {
+          "path": "F:/xlang-validation/cli-sequential-dict-20261205/benchmark-jit-baseline-0.log",
+          "sha256": "38b1064864c0a49e3a28fd9382b91a395d836e58540bfc1c4bcf40bb4d423c57"
+        },
+        {
+          "path": "F:/xlang-validation/cli-sequential-dict-20261205/benchmark-jit-candidate-1.log",
+          "sha256": "00d83ce368e94943ee638250cd7de72c49ce925d226cd65edddf41d46fac06f2"
+        },
+        {
+          "path": "F:/xlang-validation/cli-sequential-dict-20261205/benchmark-jit-candidate-2.log",
+          "sha256": "dae8fcb68f3159768238185239aaf4abcc6e510add6eed9a3d1896aa8cb92799"
+        },
+        {
+          "path": "F:/xlang-validation/cli-sequential-dict-20261205/benchmark-jit-baseline-3.log",
+          "sha256": "a0595507b177a0de950dea51639947568aadb5ea1181d36194454fe2bfe89af8"
+        }
+      ]
+    },
+    "dynamic": {
+      "medianUsPerParse": {
+        "4": {
+          "baseline": {
+            "cWire": 20.263,
+            "xlangTyped": 25.582
+          },
+          "candidate": {
+            "cWire": 18.812,
+            "xlangTyped": 22.087
+          }
+        },
+        "128": {
+          "baseline": {
+            "cWire": 1416.969,
+            "xlangTyped": 2034.562
+          },
+          "candidate": {
+            "cWire": 232.9,
+            "xlangTyped": 210.075
+          }
+        },
+        "1024": {
+          "baseline": {
+            "cWire": 75657.675,
+            "xlangTyped": 113149.925
+          },
+          "candidate": {
+            "cWire": 1803.025,
+            "xlangTyped": 1601.95
+          }
+        }
+      },
+      "logs": [
+        {
+          "path": "F:/xlang-validation/cli-sequential-dict-20261205/benchmark-dynamic-baseline-0.log",
+          "sha256": "5c8a2cf1ea7d14e6d12183e57e4331dcdd966f61fea6104fbeb53f6eb012fb60"
+        },
+        {
+          "path": "F:/xlang-validation/cli-sequential-dict-20261205/benchmark-dynamic-candidate-1.log",
+          "sha256": "0704e5b324cf8a5b4f37f1bdc70920992b496d00191f5abb1ea37352814b4d7e"
+        },
+        {
+          "path": "F:/xlang-validation/cli-sequential-dict-20261205/benchmark-dynamic-candidate-2.log",
+          "sha256": "9e3e251540277b7f70dfae3a93f654c5bac37bf7bb91fcdbfd18e71c16ec229e"
+        },
+        {
+          "path": "F:/xlang-validation/cli-sequential-dict-20261205/benchmark-dynamic-baseline-3.log",
+          "sha256": "83c25eac73610471cf2ce59682451f684f5ea100f5ccf046e155ea100d642272"
+        }
+      ]
+    },
+    "static": {
+      "medianUsPerParse": {
+        "4": {
+          "baseline": {
+            "cWire": 20.226,
+            "xlangTyped": 25.563
+          },
+          "candidate": {
+            "cWire": 18.681,
+            "xlangTyped": 21.864
+          }
+        },
+        "128": {
+          "baseline": {
+            "cWire": 1409.575,
+            "xlangTyped": 2038.181
+          },
+          "candidate": {
+            "cWire": 230.956,
+            "xlangTyped": 209.137
+          }
+        },
+        "1024": {
+          "baseline": {
+            "cWire": 75727.925,
+            "xlangTyped": 113529.075
+          },
+          "candidate": {
+            "cWire": 1788.2,
+            "xlangTyped": 1585.525
+          }
+        }
+      },
+      "logs": [
+        {
+          "path": "F:/xlang-validation/cli-sequential-dict-20261205/benchmark-static-baseline-0.log",
+          "sha256": "ae26b80f69e47e5559ff5761601ee2061ee48475e92723c25ae81add0e836e00"
+        },
+        {
+          "path": "F:/xlang-validation/cli-sequential-dict-20261205/benchmark-static-candidate-1.log",
+          "sha256": "91a045dd8a5288e17619623358553ff83ddd838420bed21492585335b3f236a9"
+        },
+        {
+          "path": "F:/xlang-validation/cli-sequential-dict-20261205/benchmark-static-candidate-2.log",
+          "sha256": "6ca4052417bb242aefaf375e4f89ba904069efa1673e63f0b78e517461db2ddb"
+        },
+        {
+          "path": "F:/xlang-validation/cli-sequential-dict-20261205/benchmark-static-baseline-3.log",
+          "sha256": "6340bc32eed627a36e81d5456e8c12acab0ccc98e2a60391a7584d6998b91f54"
+        }
+      ]
+    }
+  },
+  "gccSameProcess": {
+    "medianUsPerParse": {
+      "4": {
+        "wireBaseline": 6.906,
+        "wireCandidate": 6.789,
+        "typedBaseline": 7.916,
+        "typedCandidate": 7.194
+      },
+      "128": {
+        "wireBaseline": 381.99,
+        "wireCandidate": 70.924,
+        "typedBaseline": 476.957,
+        "typedCandidate": 73.023
+      },
+      "1024": {
+        "wireBaseline": 19897.75,
+        "wireCandidate": 618.95,
+        "typedBaseline": 24881.45,
+        "typedCandidate": 618.0
+      }
+    },
+    "allocationsPerParse": {
+      "4": {
+        "wireBaseline": 28,
+        "wireCandidate": 28,
+        "typedBaseline": 30,
+        "typedCandidate": 30
+      },
+      "128": {
+        "wireBaseline": 218,
+        "wireCandidate": 218,
+        "typedBaseline": 282,
+        "typedCandidate": 282
+      },
+      "1024": {
+        "wireBaseline": 1565,
+        "wireCandidate": 1565,
+        "typedBaseline": 2077,
+        "typedCandidate": 2077
+      }
+    },
+    "typedInput": "Same wire arguments and root, with authentic native string dictionaries for options and defaults.",
+    "allocationInterpretation": "Native defaults each require an owning string result. Wire defaults retain the existing owner. The cursor conversion adds no allocations within either representation.",
+    "logs": [
+      {
+        "path": "F:/xlang-validation/cli-sequential-dict-20261205/pair-timing.log",
+        "sha256": "5a26681fa83c11e620325eca7cc3b106ef9915cd38482583358565a60df94635"
+      },
+      {
+        "path": "F:/xlang-validation/cli-sequential-dict-20261205/pair-allocations.log",
+        "sha256": "f06afe8fd6a6f04bd9f7f5b897f2cb73c7a1932cdc600a415af6abd432944356"
+      }
+    ]
+  },
+  "nativeChecks": [
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/windows-candidate-test_cli.log",
+      "sha256": "342b5df5808d8173d93d4daf8f9f5955755db7981aa41337a4a23da894450d7e"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/windows-candidate-test_defaults.log",
+      "sha256": "00555308a5ac174b7ef92e4eae81fdb117d6f4a73c3bc3031eb5e4251bbdb252"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/windows-candidate-flag_lookup.log",
+      "sha256": "55cf5cf0c6f6c67256c2e9091eac5ea84d55971e9113e01d22a822117f736170"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/windows-candidate-flag-costs.log",
+      "sha256": "1ea5adda7c5645ac309ab2903a5e7e6a8e1f8522c1f956d31b7af566c31f3a6b"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/windows-candidate-basic_c.log",
+      "sha256": "c25dbc60652440eac015928bdef65e955793a51a6da00f47026d08ccf7c9eedd"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/windows-candidate-options_c.log",
+      "sha256": "4b42e72164bad44874a4b192a8e0d028ec797966cbf1256d2c996abdbb69b8ce"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/windows-candidate-flag_selection_c.log",
+      "sha256": "d5cda6b96967519982c227697347c924d8a6b80c1fe3c27a2aa8d3fd57644861"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/linux-candidate-test_cli.log",
+      "sha256": "311541f7e1f2c25577221c3b42d5f792480e7988d76efa17daeea2c07f3204ba"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/linux-candidate-test_defaults.log",
+      "sha256": "e0f404a7930819a44383d60ea792353deab94dbb919baffce6cfde9b61332cba"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/linux-candidate-flag_lookup.log",
+      "sha256": "9ba3032cd79fa1f2fc786ed93dc65d4e6c8dd7206d26b5556aeef9684c70ea8f"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/linux-candidate-flag-costs.log",
+      "sha256": "66103e591fb2f43df1e79a964133d5f2631b1e189d56506c9ec7795475e6c416"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/linux-candidate-basic_c.log",
+      "sha256": "af6ab7982b5e8299e1506cda0904d6c5a7dae27cd117c90af43bbc48bfd72995"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/linux-candidate-options_c.log",
+      "sha256": "d54a71370c70d60ef320e7250b3667e4c495de07bf3df76d9c7f741430896cee"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/linux-candidate-flag_selection_c.log",
+      "sha256": "2bd4e6b61b1556409b4e8827f56299f911a19140c361aafd49a92410f2593e87"
+    }
+  ],
+  "languageChecks": [
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/central-jit-baseline-confirm.log",
+      "sha256": "be3e690d76aaccc513eb2eedb289109767e20bb0d4f27fb195dc766d3e3908b9"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/central-jit-candidate-confirm.log",
+      "sha256": "be3e690d76aaccc513eb2eedb289109767e20bb0d4f27fb195dc766d3e3908b9"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/central-dynamic-baseline.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/central-dynamic-baseline-build.log",
+      "sha256": "ef71415db41a197fd12ed292a9e844369b9c9e9d53aca2d5e42a35074d358b79"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/central-dynamic-candidate.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/central-dynamic-candidate-build.log",
+      "sha256": "ef71415db41a197fd12ed292a9e844369b9c9e9d53aca2d5e42a35074d358b79"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/central-static-baseline.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/central-static-baseline-build.log",
+      "sha256": "ef71415db41a197fd12ed292a9e844369b9c9e9d53aca2d5e42a35074d358b79"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/central-static-candidate.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/central-static-candidate-build.log",
+      "sha256": "ef71415db41a197fd12ed292a9e844369b9c9e9d53aca2d5e42a35074d358b79"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/projection-jit-baseline-confirm.log",
+      "sha256": "f8efdea09073981783e135c482e8f7fed5619e69509b481337ba8fb6fe1b9476"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/projection-jit-candidate-confirm.log",
+      "sha256": "f8efdea09073981783e135c482e8f7fed5619e69509b481337ba8fb6fe1b9476"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/projection-dynamic-baseline.log",
+      "sha256": "fd9b0135b90e6ded7896310b8f935a41b1df845782beb662904f827f91e9bafc"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/projection-dynamic-baseline-build.log",
+      "sha256": "d4a75b1c877227824c6ef00fba1977c018ac479bad2e3661eb6d33b32cfb26bb"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/projection-dynamic-candidate.log",
+      "sha256": "fd9b0135b90e6ded7896310b8f935a41b1df845782beb662904f827f91e9bafc"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/projection-dynamic-candidate-build.log",
+      "sha256": "d4a75b1c877227824c6ef00fba1977c018ac479bad2e3661eb6d33b32cfb26bb"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/projection-static-baseline.log",
+      "sha256": "fd9b0135b90e6ded7896310b8f935a41b1df845782beb662904f827f91e9bafc"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/projection-static-baseline-build.log",
+      "sha256": "d4a75b1c877227824c6ef00fba1977c018ac479bad2e3661eb6d33b32cfb26bb"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/projection-static-candidate.log",
+      "sha256": "fd9b0135b90e6ded7896310b8f935a41b1df845782beb662904f827f91e9bafc"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/projection-static-candidate-build.log",
+      "sha256": "d4a75b1c877227824c6ef00fba1977c018ac479bad2e3661eb6d33b32cfb26bb"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/basic-jit-baseline-confirm.log",
+      "sha256": "25d30d231b03cf0aacd0cf2d7e058683d5e6c49216568287389cca9396bf95bb"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/basic-jit-candidate-confirm.log",
+      "sha256": "25d30d231b03cf0aacd0cf2d7e058683d5e6c49216568287389cca9396bf95bb"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/basic-dynamic-baseline.log",
+      "sha256": "af6ab7982b5e8299e1506cda0904d6c5a7dae27cd117c90af43bbc48bfd72995"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/basic-dynamic-baseline-build.log",
+      "sha256": "ef71415db41a197fd12ed292a9e844369b9c9e9d53aca2d5e42a35074d358b79"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/basic-dynamic-candidate.log",
+      "sha256": "af6ab7982b5e8299e1506cda0904d6c5a7dae27cd117c90af43bbc48bfd72995"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/basic-dynamic-candidate-build.log",
+      "sha256": "ef71415db41a197fd12ed292a9e844369b9c9e9d53aca2d5e42a35074d358b79"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/basic-static-baseline.log",
+      "sha256": "af6ab7982b5e8299e1506cda0904d6c5a7dae27cd117c90af43bbc48bfd72995"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/basic-static-baseline-build.log",
+      "sha256": "ef71415db41a197fd12ed292a9e844369b9c9e9d53aca2d5e42a35074d358b79"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/basic-static-candidate.log",
+      "sha256": "af6ab7982b5e8299e1506cda0904d6c5a7dae27cd117c90af43bbc48bfd72995"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/basic-static-candidate-build.log",
+      "sha256": "ef71415db41a197fd12ed292a9e844369b9c9e9d53aca2d5e42a35074d358b79"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/options-jit-baseline-confirm.log",
+      "sha256": "33b97e52d3b4df41f5f5ae97e6933809b7c582ce1d8c3a96e7f6362f3a255081"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/options-jit-candidate-confirm.log",
+      "sha256": "33b97e52d3b4df41f5f5ae97e6933809b7c582ce1d8c3a96e7f6362f3a255081"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/options-dynamic-baseline.log",
+      "sha256": "d54a71370c70d60ef320e7250b3667e4c495de07bf3df76d9c7f741430896cee"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/options-dynamic-baseline-build.log",
+      "sha256": "ef71415db41a197fd12ed292a9e844369b9c9e9d53aca2d5e42a35074d358b79"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/options-dynamic-candidate.log",
+      "sha256": "d54a71370c70d60ef320e7250b3667e4c495de07bf3df76d9c7f741430896cee"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/options-dynamic-candidate-build.log",
+      "sha256": "ef71415db41a197fd12ed292a9e844369b9c9e9d53aca2d5e42a35074d358b79"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/options-static-baseline.log",
+      "sha256": "d54a71370c70d60ef320e7250b3667e4c495de07bf3df76d9c7f741430896cee"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/options-static-baseline-build.log",
+      "sha256": "ef71415db41a197fd12ed292a9e844369b9c9e9d53aca2d5e42a35074d358b79"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/options-static-candidate.log",
+      "sha256": "d54a71370c70d60ef320e7250b3667e4c495de07bf3df76d9c7f741430896cee"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/options-static-candidate-build.log",
+      "sha256": "ef71415db41a197fd12ed292a9e844369b9c9e9d53aca2d5e42a35074d358b79"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/flag_selection-jit-baseline-confirm.log",
+      "sha256": "a37c60fb1cd2498227c5e451bc614e9550e999f7f29627bce7f3f188f1e9ffa1"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/flag_selection-jit-candidate-confirm.log",
+      "sha256": "a37c60fb1cd2498227c5e451bc614e9550e999f7f29627bce7f3f188f1e9ffa1"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/flag_selection-dynamic-baseline.log",
+      "sha256": "2bd4e6b61b1556409b4e8827f56299f911a19140c361aafd49a92410f2593e87"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/flag_selection-dynamic-baseline-build.log",
+      "sha256": "ef71415db41a197fd12ed292a9e844369b9c9e9d53aca2d5e42a35074d358b79"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/flag_selection-dynamic-candidate.log",
+      "sha256": "2bd4e6b61b1556409b4e8827f56299f911a19140c361aafd49a92410f2593e87"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/flag_selection-dynamic-candidate-build.log",
+      "sha256": "ef71415db41a197fd12ed292a9e844369b9c9e9d53aca2d5e42a35074d358b79"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/flag_selection-static-baseline.log",
+      "sha256": "2bd4e6b61b1556409b4e8827f56299f911a19140c361aafd49a92410f2593e87"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/flag_selection-static-baseline-build.log",
+      "sha256": "ef71415db41a197fd12ed292a9e844369b9c9e9d53aca2d5e42a35074d358b79"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/flag_selection-static-candidate.log",
+      "sha256": "2bd4e6b61b1556409b4e8827f56299f911a19140c361aafd49a92410f2593e87"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/flag_selection-static-candidate-build.log",
+      "sha256": "ef71415db41a197fd12ed292a9e844369b9c9e9d53aca2d5e42a35074d358b79"
+    }
+  ],
+  "jitRetry": "Initial concurrent Windows source qualification timed out with both parser variants. Serial confirmation reran the functional cases and the paired workload.",
+  "sidecarAot": {
+    "notes": "The compiler loads a full precompiled XRT object for the opaque C companion. Both projection lanes use an identical fresh object built from the native-only template in tools/precompile_builtin.py. Separate language components use the paired harness objects. Both cursor symbols were verified.",
+    "object": {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/updated-native.o",
+      "sha256": "b8e9e00287c1134127c43c174bce689871a91ae7d36916d0673740b6d8fe6f40"
+    },
+    "source": {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/updated-native.c",
+      "sha256": "bd3afa23aa82e11a30ac283d562425e7e0222fbe1160731aa4466bc117831e4f"
+    },
+    "harness": {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/../sequential-container-read-20261205/host/paired-cli-sidecar.exe",
+      "sha256": "3922be27812ab6bddb7670762c3564a5120310e1fc81ccbc2e3f4bf43a125672"
+    },
+    "oldObjectFailure": {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/projection-old-native-object.log",
+      "sha256": "ab5bfc15d91e2f2027fc9fc27ee15f3e173c04bbbfa608abbe2a4df853e3bbbe"
+    }
+  },
+  "reproduction": [
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/qualify_native.py",
+      "sha256": "0536d86df9ebe0ba9b63c6dad1e0b827f7fad8c9c18daf07dfedf10a64571988"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/qualify_language.py",
+      "sha256": "5e818b7b6d028b5237eafd2efd3059370639b559bc32ed49a9bc7bf5f0c13d65"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/qualify_pair.py",
+      "sha256": "ce23acba325a4f8321b0fa5217d3f2710c072ef763ee7faccc543656a67a0775"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/parse_pair.c",
+      "sha256": "4c68130baa40e7ad89847e1cf99b6d427520d7b33bfd9ea4112764eb35711a8b"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/refresh_sidecar.py",
+      "sha256": "0fc3c8aafa9f6f935360409bfccb326bc679339b288a9abeba98c845374c7505"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/cache_link_inputs.py",
+      "sha256": "98455161f80e9a8603dc83982779616f8d5e61b5ed84f522e1f2c733f51d52e7"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/bench/workload.xl",
+      "sha256": "b109b461e2c2b993106c86dad78cccd3307bf33f2abd8e0f6a9aa69b93d92c19"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/bench/support/api.xl",
+      "sha256": "5ec5ddd267b7194eab192bcaf2c03f1514c6f42b92c545a77e77afc4c79da08f"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/bench/support/comparison.c",
+      "sha256": "36d742a1f2f1120c03021b37616a85913a333d7981251c8c727727a16b8b56a5"
+    },
+    {
+      "path": "F:/xlang-validation/cli-sequential-dict-20261205/bench/support/xlang.package.json",
+      "sha256": "dd353e00a546bc7f0ca0f23f6c738de296bc134358cf0d727993f81af72caf99"
+    }
+  ]
+}

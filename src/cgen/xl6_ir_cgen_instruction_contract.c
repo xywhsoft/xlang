@@ -15,8 +15,12 @@ typedef struct XL6_IrCgenValueSite {
     unsigned char reassigned:1;
     unsigned char stackCleanupBranch:1;
     unsigned char byteLoopBounds:2;
-    unsigned char borrowedArrayRetain:1;
-    uint8_t stackArrayOp;
+    unsigned char borrowedXvalueRetain:1;
+    unsigned char borrowedCallArgument:1;
+    unsigned char anchoredXvalueAdd:1;
+    unsigned char unusedByteLoopLoad:1;
+    unsigned char reuseByteLoopView:1;
+    unsigned char stackArrayOp:7;
     uint8_t stackArrayIndex;
     uint8_t scalarDepth;
 } XL6_IrCgenValueSite;
@@ -24,10 +28,16 @@ typedef struct XL6_IrCgenValueSite {
 typedef struct XL6_IrCgenArraySlot {
     XL6_IrValueId iterator;
     XL6_SymbolId source;
-    XL6_IrValueId borrowedReceiver;
+    XL6_IrValueId borrowedValue;
     bool onStack;
     bool elidedScalar;
+    bool borrowedCall;
 } XL6_IrCgenArraySlot;
+
+typedef struct XL6_IrCgenBorrowSlot {
+    uint8_t uses;
+    bool mayAlias;
+} XL6_IrCgenBorrowSlot;
 
 typedef struct XL6_IrCgenTextSlot {
     size_t skipRelease;
@@ -41,9 +51,15 @@ typedef struct XL6_IrCgenTextValue {
     uint8_t operation;
 } XL6_IrCgenTextValue;
 
+typedef enum XL6_IrCgenBoundedReadMode {
+    XL6_CGEN_BOUNDED_RAW_BYTES,
+    XL6_CGEN_BOUNDED_MANAGED_BYTES,
+    XL6_CGEN_BOUNDED_STACK_ARRAY
+} XL6_IrCgenBoundedReadMode;
+
 typedef struct XL6_IrCgenBoundedRead {
     XL6_IrValueId value, buffer, subscript;
-    bool stackArray;
+    XL6_IrCgenBoundedReadMode mode;
     bool elidedBinding;
 } XL6_IrCgenBoundedRead;
 
@@ -54,6 +70,10 @@ typedef struct XL6_IrCgenValueIndex {
     XL6_IrCgenTextSlot* textSlots;
     XL6_IrCgenTextValue* textValues;
     XL6_IrCgenArraySlot* arraySlots;
+    XL6_IrCgenBorrowSlot* borrowSlots;
+    XL6_IrValueId* managedByteLoopViews;
+    size_t* storagePositions;
+    size_t storageMask;
     size_t count;
 } XL6_IrCgenValueIndex;
 
@@ -64,6 +84,48 @@ static __declspec(thread) XL6_IrCgenValueIndex* xl6IrCgenActiveValues;
 #else
 static _Thread_local XL6_IrCgenValueIndex* xl6IrCgenActiveValues;
 #endif
+
+static size_t xl6IrCgenStorageIndexSlot(const XL6_IrCgenValueIndex* index,XL6_SymbolId symbol)
+{
+    size_t slot=((uint32_t)symbol * UINT32_C(2654435761)) & index->storageMask;
+    while (index->storagePositions[slot] &&
+           index->module->storages[index->storagePositions[slot]-1].symbol!=symbol)
+        slot=(slot+1) & index->storageMask;
+    return slot;
+}
+
+static void xl6IrCgenBuildStorageIndex(XL6_IrCgenValueIndex* index)
+{
+    const XL6_IrModule* module=index->module;
+    if (!module->storages || !module->storageCount || module->storageCount>module->storageCapacity)
+        return;
+    size_t capacity=2;
+    while (module->storageCount>capacity/2) {
+        if (capacity>SIZE_MAX/2) return;
+        capacity*=2;
+    }
+    if (capacity>SIZE_MAX/sizeof(*index->storagePositions)) return;
+    index->storagePositions=calloc(capacity,sizeof(*index->storagePositions));
+    if (!index->storagePositions) return;
+    index->storageMask=capacity-1;
+    for (size_t i=0;i<module->storageCount;++i) {
+        XL6_SymbolId symbol=module->storages[i].symbol;
+        if (!symbol) continue;
+        size_t slot=xl6IrCgenStorageIndexSlot(index,symbol);
+        /* Use the same first match as the ordinary lookup. */
+        if (!index->storagePositions[slot]) index->storagePositions[slot]=i+1;
+    }
+}
+
+static const XL6_IrStorage* xl6IrCgenStorageGet(const XL6_IrModule* module,XL6_SymbolId symbol)
+{
+    if (!module || !symbol) return NULL;
+    const XL6_IrCgenValueIndex* index=xl6IrCgenActiveValues;
+    if (!index || index->module!=module || !index->storagePositions)
+        return xl6IrStorageGet(module,symbol);
+    size_t position=index->storagePositions[xl6IrCgenStorageIndexSlot(index,symbol)];
+    return position ? &module->storages[position-1] : NULL;
+}
 
 static XL6_IrCgenValueIndex xl6IrCgenBuildValueIndex(const XL6_IrModule* module)
 {
@@ -79,6 +141,7 @@ static XL6_IrCgenValueIndex xl6IrCgenBuildValueIndex(const XL6_IrModule* module)
     if (!table.sites) return table;
     table.count=max+1;
     table.module=module;
+    xl6IrCgenBuildStorageIndex(&table);
     for (size_t i=0;i<module->instructionCount;++i) {
         const XL6_IrInstruction* ins=&module->instructions[i];
         if (ins->result) {

@@ -7,7 +7,7 @@ dir|include|%XL6_EMBED_TCC_DIST%/include
 dir|include/__xl_runtime|%XL6_ROOT%/src/runtime|*.h
 file|include/__xl_runtime/xl_foreign_error.h|%XL6_ROOT%/src/api/xl_foreign_error.h
 
-file|include/xl_value_read.h|%XL6_ROOT%/release/linux_x64/include/xl_value_read.h
+file|include/xl_value_read.h|%XL6_ROOT%/src/runtime/xl6_value_read_view.h
 file|include/xrt_decl.h|%XL6_ROOT%/release/linux_x64/include/xrt_decl.h
 file|include/xl_foreign_graph.h|%XL6_ROOT%/release/linux_x64/include/xl_foreign_graph.h
 file|include/xl_foreign_net.h|%XL6_ROOT%/release/linux_x64/include/xl_foreign_net.h

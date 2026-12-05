@@ -345,6 +345,15 @@ foreach ( $resource in $itemResources ) {
     $pattern = "&\(xlir_released\), &\($escaped\), sizeof\(xlir_released\) \},\s*" +
         "\{ &\($escaped\), &\(xlir_empty\), sizeof\($escaped\) \}[\s\S]{0,400}?$drop\(xlir_released\);"
     $rendered = ([regex]::Matches($generated, $pattern)).Count
+    if ($frame.Count -eq 0) {
+        $direct = if ($drop -eq 'xrtValueRelease') {
+            [regex]::Escape("{ xvalue* detached = $slot; $slot = NULL; xrtValueRelease(detached); }")
+        } else {
+            [regex]::Escape("{ xlir_string detached=$slot; $slot=(xlir_string){0};") +
+                "\s*" + [regex]::Escape("xlir_string_drop(detached); }")
+        }
+        $rendered += ([regex]::Matches($generated, $direct)).Count
+    }
     $calls = if ($frame.Count -eq 1) {
         $helper = "xlir_async_machine_release_$($machines[0].targetSymbol)_$field"
         ([regex]::Matches($generated, ([regex]::Escape($helper) + '\(frame\);'))).Count

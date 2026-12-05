@@ -1,0 +1,250 @@
+{
+  "scope": "Terminal cleanup of callback-free Windows FLS keys in generated xlang DLL artifacts.",
+  "previousEvidence": "dev/release-materials/provenance/xlang-value-string-concat-20261205.json",
+  "revision": "334ea17a4b7ca438e0154f814aa668bb318df5a6",
+  "correction": "Previous main-thread benchmark tried FreeLibrary without xl_script_runtime_retire_checked. That invalid sequence left XRT FLS callback addresses alive after unmapping. Both old DLLs unload and exit normally using the existing terminal entry. The worker version in the previous report completed, but did not verify FLS index reclamation.",
+  "originalFailureLogs": [
+    {
+      "path": "F:/xlang-validation/value-string-concat-20261205/dll-main-thread-exit-before.log",
+      "sha256": "d9b3e5b0c510abf19cd36c753ffdd4aa5049713dbf3a1847d96a040c689de7a4"
+    },
+    {
+      "path": "F:/xlang-validation/value-string-concat-20261205/dll-main-thread-exit-after.log",
+      "sha256": "f86a443e32ac941796662bbc700175fc0a6f50e4e6eb51792d030e7768f19480"
+    }
+  ],
+  "leakWithRequiredRetirement": "The prior DLLs returned success twice from terminal retirement and were physically unmapped, yet a warmed 24-slot probe detected a missing FLS index on the first reload. The xlang error scope, foreign context and template render allocate callback-free FLS indices that the XRT registry did not own.",
+  "oldLeakLogs": [
+    {
+      "path": "F:/xlang-validation/value-string-concat-checked-unload-20261205/stress-reference-before.log",
+      "sha256": "831c0fdaa105683c0830cc21cdd7f11d228ce5556d5edbc6b4ce8c69283af643"
+    },
+    {
+      "path": "F:/xlang-validation/value-string-concat-checked-unload-20261205/stress-reference-after.log",
+      "sha256": "831c0fdaa105683c0830cc21cdd7f11d228ce5556d5edbc6b4ce8c69283af643"
+    }
+  ],
+  "fix": "The three lazy initializers use one image-resident registry with static storage. Generated Windows shared output still runs the XRT phase first, then retires borrowed xlang keys. An OS failure leaves the remaining keys registered for retry. Terminal success is idempotent.",
+  "overhead": "No change to successful FlsGetValue/FlsSetValue or error/view/template access loops. The OS FlsAlloc/FlsFree count per key is unchanged. One exclusive SRW critical section during registration or rollback, and one during terminal retirement. No added heap allocations.",
+  "reloadStress": {
+    "plain": {
+      "cycles": 48,
+      "physicalUnmap": "VirtualQuery MEM_FREE",
+      "log": {
+        "path": "F:/xlang-validation/value-string-concat-checked-unload-20261205/stress-plain.log",
+        "sha256": "c1520b85a0a56cdc16976ef34eab5459c3d4dcd495bac1586b870d57de5219df"
+      },
+      "build": {
+        "path": "F:/xlang-validation/value-string-concat-checked-unload-20261205/plain-build.log",
+        "sha256": "fa94c5ee2622b714a10e8b0ceca645ddc13422b33e29c9ad770a735101f66974"
+      }
+    },
+    "string": {
+      "cycles": 48,
+      "physicalUnmap": "VirtualQuery MEM_FREE",
+      "log": {
+        "path": "F:/xlang-validation/value-string-concat-checked-unload-20261205/stress-string.log",
+        "sha256": "c1520b85a0a56cdc16976ef34eab5459c3d4dcd495bac1586b870d57de5219df"
+      },
+      "build": {
+        "path": "F:/xlang-validation/value-string-concat-checked-unload-20261205/string-build.log",
+        "sha256": "93742c17ea79abd1645701c596c3c4759cb97282b04745d5561bf7e00925ba8a"
+      }
+    },
+    "optional": {
+      "cycles": 48,
+      "physicalUnmap": "VirtualQuery MEM_FREE",
+      "log": {
+        "path": "F:/xlang-validation/value-string-concat-checked-unload-20261205/stress-optional.log",
+        "sha256": "c1520b85a0a56cdc16976ef34eab5459c3d4dcd495bac1586b870d57de5219df"
+      },
+      "build": {
+        "path": "F:/xlang-validation/value-string-concat-checked-unload-20261205/optional-build.log",
+        "sha256": "6891adf7d34ad93c97e751326edc84ec3d89f813934d7d2f529355c69374710d"
+      }
+    }
+  },
+  "dependencyRegression": {
+    "reference": {
+      "path": "F:/xlang-validation/value-string-concat-checked-unload-20261205/dependencies-reference-reload.log",
+      "sha256": "d4c1d779db190edc3cc217f9fa299656b9364ecc92fc48b27fff0d97afa8965c"
+    },
+    "candidate": {
+      "path": "F:/xlang-validation/value-string-concat-checked-unload-20261205/dependencies-candidate-reload.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "details": "The tracked shared-dependency host runs the same initializer twice and the same computation twice within every new image. One warmup followed by eight independent unloads compares the first 16 free FLS indices."
+  },
+  "registryFaults": {
+    "checks": "Parallel key init, native allocate failure, duplicate request, failed rollback, failed terminal free, retry, idempotence and exact free counts.",
+    "gcc": {
+      "path": "F:/xlang-validation/value-string-concat-checked-unload-20261205/registry-contract.log",
+      "sha256": "c029a0ec200f724919a2042112305cdf4913605fec9042a2d022ad56b39af37e"
+    },
+    "tcc": {
+      "path": "F:/xlang-validation/value-string-concat-checked-unload-20261205/registry-contract-tcc.log",
+      "sha256": "c029a0ec200f724919a2042112305cdf4913605fec9042a2d022ad56b39af37e"
+    }
+  },
+  "linkedDllTiming": {
+    "method": "Single affinity-pinned native host loads two DLLs, runs C and xlang batches on the main thread in rotating order, verifies results, and uses checked retirement before FreeLibrary. Seventeen samples per lane and size.",
+    "concat": {
+      "reference": "pre-concat optimization",
+      "candidate": "optimized concat and FLS fix",
+      "medianNsPerConcat": {
+        "0": {
+          "cReference": 542.233,
+          "cCandidate": 530.533,
+          "xlangReference": 3168.733,
+          "xlangCandidate": 2728.767
+        },
+        "8": {
+          "cReference": 556.267,
+          "cCandidate": 535.3,
+          "xlangReference": 3212.033,
+          "xlangCandidate": 2742.667
+        },
+        "256": {
+          "cReference": 1136.667,
+          "cCandidate": 1117.1,
+          "xlangReference": 4371.033,
+          "xlangCandidate": 3331.833
+        },
+        "8192": {
+          "cReference": 1458.364,
+          "cCandidate": 1412.545,
+          "xlangReference": 4946.182,
+          "xlangCandidate": 3617.636
+        }
+      },
+      "log": {
+        "path": "F:/xlang-validation/value-string-concat-checked-unload-20261205/paired-main-concat.log",
+        "sha256": "3e13ac365ca339aca4022e26f9513ea38d4954369e27d2a077f37d7c18577888"
+      }
+    },
+    "isolateFls": {
+      "reference": "optimized concat, old FLS lifecycle",
+      "candidate": "optimized concat, new FLS lifecycle",
+      "medianNsPerConcat": {
+        "0": {
+          "cReference": 543.6,
+          "cCandidate": 529.7,
+          "xlangReference": 2774.3,
+          "xlangCandidate": 2735.833
+        },
+        "8": {
+          "cReference": 543.667,
+          "cCandidate": 536.4,
+          "xlangReference": 2775.7,
+          "xlangCandidate": 2747.067
+        },
+        "256": {
+          "cReference": 1123.133,
+          "cCandidate": 1121.233,
+          "xlangReference": 3360.033,
+          "xlangCandidate": 3334.433
+        },
+        "8192": {
+          "cReference": 1318.0,
+          "cCandidate": 1335.455,
+          "xlangReference": 3513.818,
+          "xlangCandidate": 3521.818
+        }
+      },
+      "log": {
+        "path": "F:/xlang-validation/value-string-concat-checked-unload-20261205/paired-main-lifecycle.log",
+        "sha256": "45ff2bd91ad2f6ab35cd60426752c910d5beaf13b085a739ef3f1638c9e45a8a"
+      }
+    },
+    "images": [
+      {
+        "path": "F:/xlang-validation/value-string-concat-20261205/dll-before.dll",
+        "sha256": "61f17307f646ba4f76836204d66bda0e3121fdd0f2fe313287295825a8a80035"
+      },
+      {
+        "path": "F:/xlang-validation/value-string-concat-20261205/dll-after.dll",
+        "sha256": "6987f96b5b27b0900ad9d8900cdcc8ae3def6409f598df28eeedddd02ef6d77d"
+      },
+      {
+        "path": "F:/xlang-validation/value-string-concat-checked-unload-20261205/string-candidate.dll",
+        "sha256": "dc46a67ed37785c7b97094a2cf8126afec9218d40b3cf36214cd184cf78dd3ad"
+      }
+    ]
+  },
+  "linuxScope": "GCC compilation syntax checks of the changed resident and emitter/plan source on Linux. The FLS behavior tests are Windows-only.",
+  "linuxLogs": [
+    {
+      "path": "F:/xlang-validation/value-string-concat-checked-unload-20261205/linux-xl_foreign_error.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "F:/xlang-validation/value-string-concat-checked-unload-20261205/linux-xl6_foreign_context.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "F:/xlang-validation/value-string-concat-checked-unload-20261205/linux-xl6_template_render.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "F:/xlang-validation/value-string-concat-checked-unload-20261205/linux-xl6_ir_cgen.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "F:/xlang-validation/value-string-concat-checked-unload-20261205/linux-xl6_compile_unit.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "compilerScope": "Paired Windows public source compiler with validated source overlays for the modified emitter, resident objects and artifact planner. The installed release and unrelated compiler objects were reused, and this is not a full release rebuild.",
+  "productionReleaseEdited": false,
+  "xrtChangedThisStage": false,
+  "reproduction": [
+    {
+      "path": "F:/xlang-validation/value-string-concat-checked-unload-20261205/qualification.py",
+      "sha256": "b8f90c452960c88544983e3088a16e41f38bb30a90d58de1d8d7eb0f92470e62"
+    },
+    {
+      "path": "F:/xlang-validation/value-string-concat-checked-unload-20261205/paired_main.c",
+      "sha256": "57a5f2c02c1f4c1765cc2cc1de12c1e9a5310941193d188358165f88fe2d30bc"
+    },
+    {
+      "path": "F:/xlang-validation/value-string-concat-checked-unload-20261205/reload_stress.c",
+      "sha256": "c278b81654911a49da920c7cee71fc98369167c152548836637ee7dd50d0a25e"
+    },
+    {
+      "path": "F:/xlang-validation/value-string-concat-checked-unload-20261205/registry_contract.c",
+      "sha256": "c6b327a350234cb9b79e2c7967b5e3aba4e1451f4d121b3488d2ef7c1e68be2d"
+    },
+    {
+      "path": "F:/xlang-validation/value-string-concat-checked-unload-20261205/registry_xrt.c",
+      "sha256": "eac74ad5643b47ba45f2cee9d59f405f821e44696d062342e039d69fa694675c"
+    },
+    {
+      "path": "F:/xlang-validation/value-string-concat-checked-unload-20261205/dependencies.py",
+      "sha256": "52f4c27fb634a158fdf270e18b4ab38e8b036a4bec43b5acb95c1e3b247f5dab"
+    },
+    {
+      "path": "F:/xlang-validation/value-string-concat-checked-unload-20261205/linux_syntax.py",
+      "sha256": "fec5487455c668f9351341cf0c7c3e4040b78b3005faeaf907a8bb709cb20d40"
+    },
+    {
+      "path": "F:/xlang-validation/value-string-concat-checked-unload-20261205/plain.xl",
+      "sha256": "2a4b492d3dace3e6f6d7bd494b5f4c0ec65d64dbd1f6ab492b7f4e3c5f881a71"
+    },
+    {
+      "path": "F:/xlang-validation/value-string-concat-checked-unload-20261205/optional.xl",
+      "sha256": "05a9b56011daea9157684a029ad720c8e278e93fecd613530f705a9b1fc41493"
+    },
+    {
+      "path": "F:/xlang-validation/value-string-concat-checked-unload-20261205/optional-support/probe.c",
+      "sha256": "8f057996636659dfbec5709a2c5f0980dfe6f3cb71cefc1b56e990d596a6d49f"
+    },
+    {
+      "path": "F:/xlang-validation/value-string-concat-checked-unload-20261205/optional-support/api.xl",
+      "sha256": "406fef1af6a7d84c6d46ed98fbe87a8df26974aa2029fce0e65bc23ced979528"
+    },
+    {
+      "path": "F:/xlang-validation/value-string-concat-checked-unload-20261205/optional-support/xlang.package.json",
+      "sha256": "daa35dd29eff2aa1b753dfbd5f57a7a06c3011d1d7ab29dc6654b71f4a3dcb41"
+    }
+  ]
+}

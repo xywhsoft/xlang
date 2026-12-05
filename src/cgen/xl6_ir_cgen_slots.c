@@ -50,7 +50,7 @@ static char* xl6IrCgenStoragePlace(const XL6_IrModule* module,
 static int xl6IrCgenEmitStorageCommit(XL6_Output* out,const XL6_IrModule* module,
     const XL6_IrInstruction* instruction,size_t frameField,size_t initBit,XL6_DiagList* diags)
 {
-    const XL6_IrStorage* storage=xl6IrStorageGet(module,instruction->targetSymbol);
+    const XL6_IrStorage* storage=xl6IrCgenStorageGet(module,instruction->targetSymbol);
     const char* type=storage?xl6IrCgenType(module,storage->type):NULL;
     char *place,input[32],initialized[64]; int ok;
     if (storage && storage->kind==XL6_IR_STORAGE_CAPTURE)

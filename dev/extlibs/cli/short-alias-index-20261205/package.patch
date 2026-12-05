@@ -1,0 +1,144 @@
+diff --git a/cli_native.c b/cli_native.c
+--- a/cli_native.c
++++ b/cli_native.c
+@@ -114,33 +114,6 @@
+             text.Size == name.Size &&
+             memcmp(text.Data, name.Data, text.Size) == 0) {
+             return 1;
+-        }
+-    }
+-    return 0;
+-}
+-
+-/* 短名映射返回借用的长名称视图，声明对象在解析期间保持存活。 */
+-static int xcli_short_in(XL_ValueReadV1 *mapping, char shortName,
+-    xstrview *out) {
+-    if (mapping == NULL || mapping->count == 0) return 0;
+-    xcli_object_iter cursor = {0};
+-    if (!xcli_object_begin(mapping, &cursor)) return 0;
+-    for (size_t i = 0; i < mapping->count; ++i) {
+-        xstrview key;
+-        XL_ValueBorrowV1 value;
+-        if (xcli_object_next(&cursor, &value, &key) != XVALUE_ITER_ITEM) return 0;
+-        xstrview shorts;
+-        if (!xcli_present(value) || !xcli_read_text(value, &shorts)) {
+-            continue;
+-        }
+-        {
+-            size_t j;
+-            for (j = 0; j < shorts.Size; ++j) {
+-                if (shorts.Data[j] == shortName) {
+-                    *out = key;
+-                    return 1;
+-                }
+-            }
+         }
+     }
+     return 0;
+@@ -246,10 +219,17 @@
+     return true;
+ }
+ 
+-/* 短名必须唯一，否则解析顺序会决定命中哪个选项。 */
++enum { XCLI_SHORT_OPTION = 1, XCLI_SHORT_FLAG };
++
++typedef struct xcli_short_aliases {
++    unsigned char kind[128];
++    xstrview name[128];
++} xcli_short_aliases;
++
++/* Short names are validated once. Names borrow the live specification. */
+ static bool xcli_validate_short_aliases(XL_ValueReadV1 *flags, XL_ValueReadV1 *options,
+-    XL_ValueReadV1 *shorts) {
+-    unsigned char used[128] = { 0 };
++    XL_ValueReadV1 *shorts, xcli_short_aliases *index) {
++    memset(index->kind, 0, sizeof(index->kind));
+     XL_ValueReadV1 *mappings[2] = { options, shorts };
+     size_t group;
+     size_t i;
+@@ -258,7 +238,9 @@
+             xstrview name;
+             if (xcli_read_text(xlValueReadAtV1(flags, (int64)i, NULL), &name) &&
+                 name.Size == 1u && (unsigned char)name.Data[0] < 128u) {
+-                used[(unsigned char)name.Data[0]] = 1u;
++                unsigned char c = (unsigned char)name.Data[0];
++                index->name[c] = name;
++                index->kind[c] = XCLI_SHORT_FLAG;
+             }
+             if (options != NULL &&
+                 xcli_read_has(options, name)) return false;
+@@ -280,8 +262,9 @@
+             for (j = 0; j < aliases.Size; ++j) {
+                 unsigned char c = (unsigned char)aliases.Data[j];
+                 if (c <= 0x20u || c >= 0x7fu || c == '-' || c == '=' ||
+-                    used[c]) return false;
+-                used[c] = 1u;
++                    index->kind[c]) return false;
++                index->name[c] = name;
++                index->kind[c] = group == 0 ? XCLI_SHORT_OPTION : XCLI_SHORT_FLAG;
+             }
+         }
+     }
+@@ -341,7 +324,7 @@
+     int noMoreOptions;
+     int64 positionalIndex;
+     int64 positionalCount;
+-    xstrview longName;
++    xcli_short_aliases aliases;
+ 
+     xrtClearError();
+     if (!xlValueReadBeginV1(xlValueBorrowV1(argsValue), args) ||
+@@ -372,7 +355,7 @@
+         !xcli_validate_mapping(optionsSpec, true) ||
+         !xcli_validate_mapping(shortsSpec, true) ||
+         !xcli_validate_mapping(defaultsSpec, false) ||
+-        !xcli_validate_short_aliases(flagsSpec, optionsSpec, shortsSpec)) {
++        !xcli_validate_short_aliases(flagsSpec, optionsSpec, shortsSpec, &aliases)) {
+         xcli_error("spec contains an invalid name or short alias");
+         goto fail;
+     }
+@@ -511,13 +494,13 @@
+             size_t pos = 1u;
+             int stop = 0;
+             while (!stop && pos < token.Size) {
+-                char letter = token.Data[pos];
+-                if ((unsigned char)letter < 0x21 ||
+-                    (unsigned char)letter > 0x7e) {
++                unsigned char letter = (unsigned char)token.Data[pos];
++                if (letter < 0x21 || letter > 0x7e) {
+                     if (!xcli_fail_result(result,
+                         "short option must be printable ASCII")) goto fail;
+                     stop = 2;
+-                } else if (xcli_short_in(optionsSpec, letter, &longName)) {
++                } else if (aliases.kind[letter] == XCLI_SHORT_OPTION) {
++                    xstrview longName = aliases.name[letter];
+                     if (pos + 1u < token.Size) {
+                         xstrview attached = { token.Data + pos + 1u,
+                             token.Size - pos - 1u };
+@@ -540,19 +523,14 @@
+                         if (!xcli_fail_result(result, message)) goto fail;
+                         stop = 2;
+                     }
+-                } else if (xcli_short_in(shortsSpec, letter, &longName)) {
+-                    if (!xcli_set_bool_view(flagsOut, longName, 1)) goto fail;
++                } else if (aliases.kind[letter] == XCLI_SHORT_FLAG) {
++                    if (!xcli_set_bool_view(flagsOut, aliases.name[letter], 1)) goto fail;
+                 } else {
+-                    xstrview flagName = { &letter, 1u };
+-                    if (xrtValueObjectGet(flagsOut, flagName) != NULL) {
+-                        if (!xcli_set_bool_view(flagsOut, flagName, 1)) goto fail;
+-                    } else {
+-                        char message[80];
+-                        snprintf(message, sizeof(message),
+-                            "unknown short option -%c", letter);
+-                        if (!xcli_fail_result(result, message)) goto fail;
+-                        stop = 2;
+-                    }
++                    char message[80];
++                    snprintf(message, sizeof(message),
++                        "unknown short option -%c", letter);
++                    if (!xcli_fail_result(result, message)) goto fail;
++                    stop = 2;
+                 }
+                 pos++;
+             }

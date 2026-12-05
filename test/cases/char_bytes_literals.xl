@@ -119,4 +119,128 @@ catch e
     invalidImplicitCharCaught = e.kind == "RangeError"
 end
 assert invalidImplicitCharCaught
+
+func sumManagedBytes(bytes input) as int
+    int sum = 0
+    for octet in input
+        sum += octet
+    end
+    return sum
+end
+
+func sumAndXorManagedBytes(bytes input) as int
+    int sum = 0
+    int parity = 0
+    for octet in input
+        sum += octet
+        parity = parity ^ octet
+    end
+    return sum + parity
+end
+
+func mutateDuringByteIteration(bytes input) as int
+    int sum = 0
+    for index, octet in input
+        if index == 0 then input[2] = 7 end
+        if index == 1 then continue end
+        if index == 3 then break end
+        sum += octet
+    end
+    assert input[2] == 7
+    return sum
+end
+
+func catchFromByteIteration(bytes input) as int
+    try
+        for octet in input
+            if octet == 255 then throw RuntimeError "managed bytes loop" end
+        end
+    catch reason
+        assert reason.message == "managed bytes loop"
+        return sumManagedBytes(input)
+    end
+    return -1
+end
+
+func writeAfterByteIteration(bytes input) as int
+    int sum = 0
+    for octet in input
+        sum += octet
+    end
+    input[0] = 7
+    assert input[0] == 7
+    return sum
+end
+
+func captureDuringByteIteration(bytes input) as int
+    func() as int replace = func() as int
+        input = b"Z"
+        return 0
+    end
+    int sum = 0
+    for index, octet in input
+        if index == 0 then sum += replace() end
+        sum += octet
+    end
+    assert input == b"Z"
+    return sum
+end
+
+func repeatManagedByteIteration(bytes input, int passes) as int
+    int sum = 0
+    for pass in range(passes)
+        for octet in input
+            sum += octet
+        end
+    end
+    return sum
+end
+
+func repeatLocalByteIteration(bytes input) as int
+    bytes data = echoBytes(input)
+    int sum = 0
+    for pass in range(2)
+        for octet in data
+            sum += octet
+        end
+    end
+    return sum
+end
+
+func rebindBetweenByteIterations(bytes input) as int
+    int sum = 0
+    for pass in range(2)
+        for octet in input
+            sum += octet
+        end
+        input = b"Z"
+    end
+    return sum
+end
+
+func recreateBetweenByteIterations(bytes input) as int
+    int sum = 0
+    for pass in range(2)
+        bytes data = pass == 0 ? input : b"Z"
+        for octet in data
+            sum += octet
+        end
+    end
+    return sum
+end
+
+assert sumManagedBytes(b"") == 0
+assert sumManagedBytes(b"A\x00\xFF") == 320
+assert sumAndXorManagedBytes(b"") == 0
+assert sumAndXorManagedBytes(b"A\x00\xFF") == 510
+assert mutateDuringByteIteration(b"A\x00\xFFB") == 320
+assert catchFromByteIteration(b"A\x00\xFF") == 320
+assert writeAfterByteIteration(b"A\x00\xFF") == 320
+assert captureDuringByteIteration(b"A\x00\xFF") == 320
+assert repeatManagedByteIteration(b"A\x00\xFF", 0) == 0
+assert repeatManagedByteIteration(b"", 3) == 0
+assert repeatManagedByteIteration(b"A\x00\xFF", 3) == 960
+assert repeatLocalByteIteration(b"A\x00\xFF") == 640
+assert rebindBetweenByteIterations(b"A\x00\xFF") == 410
+assert recreateBetweenByteIterations(b"A\x00\xFF") == 410
 println("char/bytes literals ok")

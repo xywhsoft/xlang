@@ -19,20 +19,27 @@ try {
     if ($c -cne [IO.File]::ReadAllText("$prefix.repeat.c")) {
         throw 'Cleanup reentry C is not deterministic'
     }
-    $detach = [regex]::Match($c,
-        'xvalue\* xlir_released;.*?\{ &\(xlir_released\), &\((?<source>s[0-9]+)\), sizeof\(xlir_released\) \},.*?\{ &\((?<cleared>s[0-9]+)\), &\(xvalue\*\)\{0\}, sizeof\(s[0-9]+\) \},.*?xl6SlotRuntimeV1Get\(\)->Apply.*?xrtValueRelease\(xlir_released\)',
-        'Singleline')
-    if (!$detach.Success -or $detach.Groups['source'].Value -ne $detach.Groups['cleared'].Value) {
-        throw 'RELEASE must detach the owner before invoking its destructor'
+    $fini = [regex]::Match($c, '(?ms)^static xlir_result_void xlir_module_fini_body\(void\)\r?\n\{.*?^\}')
+    $detach = [regex]::Match($fini.Value,
+        'xvalue\* xlir_released;\s*xvalue\* const xlir_empty = \{0\};\s*' +
+        '\{ const XL6_SlotWrite xlir_writes\[\] = \{\s*' +
+        '\{ &\(xlir_released\), &\((?<slot>s[0-9]+)\), sizeof\(xlir_released\) \},\s*' +
+        '\{ &\(\k<slot>\), &\(xlir_empty\), sizeof\(\k<slot>\) \},\s*' +
+        '\}; \(xl6SlotRuntimeV1Get\(\)->Apply\)\([^;]+; \}\s*xrtValueRelease\(xlir_released\);')
+    if (!$detach.Success -or !$c.Contains("static xvalue* $($detach.Groups['slot'].Value);")) {
+        throw 'Module cleanup must detach the global owner before invoking its destructor'
+    }
+    if ($c -notmatch '\{ xvalue\* detached = (?<slot>s[0-9]+); \k<slot> = NULL; xrtValueRelease\(detached\); \}') {
+        throw 'Private xvalue cleanup must clear the stack slot before dropping its owner'
     }
     if (!(Test-Path -LiteralPath build/test/xl.dll) -or
         (Get-FileHash release/win_x64/xl.dll).Hash -ne (Get-FileHash build/test/xl.dll).Hash) {
         Copy-Item -LiteralPath release/win_x64/xl.dll -Destination build/test/xl.dll -Force
     }
-    & gcc -std=c11 -Wall -Wextra -Werror -Wno-unused-function -Wno-unused-label -Wno-unused-variable -Wno-unused-parameter -Wno-unused-const-variable -Wno-missing-field-initializers -Ibuild/test test/cases/xlir_cleanup_detach_reentry_host.c release/win_x64/xl.dll -o "$prefix.exe"
+    & gcc -std=c11 -Wall -Wextra -Werror -Wno-unused-function -Wno-unused-label -Wno-unused-variable -Wno-unused-parameter -Wno-unused-const-variable -Wno-missing-field-initializers -Ibuild/test -Irelease/win_x64/include test/cases/xlir_cleanup_detach_reentry_host.c release/win_x64/xl.dll -o "$prefix.exe"
     if ($LASTEXITCODE -ne 0) { throw 'Cleanup reentry strict C compile failed' }
     & "$prefix.exe"
     if ($LASTEXITCODE -ne 0) { throw 'Destructor reentry observed an attached owner' }
 } finally { Pop-Location }
-Write-Output 'XLIR RELEASE passed: storage detached before destructor reentry, three init/fini cycles and deterministic strict C.'
+Write-Output 'XLIR RELEASE passed: global destructor reentry, private stack cleanup, three init/fini cycles and deterministic strict C.'
 exit 0

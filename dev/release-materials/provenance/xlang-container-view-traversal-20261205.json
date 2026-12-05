@@ -1,0 +1,244 @@
+{
+  "cpu": "AMD Ryzen 5 5600 (6 cores, 12 logical processors)",
+  "xrt": {
+    "base": "deceef42723042d198725989cdca89c9d3fdac76",
+    "change": "4d5fd5086c1276c7aac822b15d5d139a432ae460",
+    "controls": "Same insertion order, key size, scalar values and scalar read; C traverses a parallel raw xmap holding the identical xvalue pointers. Both view variants include guard and cursor setup/teardown. The allocator ledger reports zero allocations and frees during each scan batch.",
+    "platform": "Windows x64, GCC 16.2 -O2, QueryPerformanceCounter, single logical processor",
+    "medianNsPerMember": {
+      "16": {
+        "c_map": 12.436,
+        "read_at": 82.396,
+        "read_cursor": 21.525
+      },
+      "256": {
+        "c_map": 11.677,
+        "read_at": 982.157,
+        "read_cursor": 19.998
+      },
+      "4096": {
+        "c_map": 12.639,
+        "read_at": 17253.193,
+        "read_cursor": 18.544
+      }
+    },
+    "samples": {
+      "path": "F:/xlang-validation/sequential-container-read-20261205/timings-pinned.txt",
+      "sha256": "b4800797820a23d67bd08bab49b488a1a2ff7853235d876b9898485463d05706"
+    },
+    "inputs": [
+      {
+        "path": "F:/xlang-validation/sequential-container-read-20261205/compare.c",
+        "sha256": "78d374a20f9b6bf80ee0d6d798db6abd0f3de374b31e73a5fed1eb8f6a081eef"
+      },
+      {
+        "path": "F:/xlang-validation/sequential-container-read-20261205/impl.c",
+        "sha256": "52ed7dbbdce35d881d9dd52358fdac81f325657adeb62e7dfe79b2228e3987b4"
+      }
+    ],
+    "checks": [
+      {
+        "path": "F:/xlang-validation/sequential-container-read-20261205/xrt-gcc-native.log",
+        "sha256": "e8c1c9c55a972a1894501b1970b8403b9fd33b9c8632e51864bacdb701012af9"
+      },
+      {
+        "path": "F:/xlang-validation/sequential-container-read-20261205/xrt-gcc-single.log",
+        "sha256": "e8c1c9c55a972a1894501b1970b8403b9fd33b9c8632e51864bacdb701012af9"
+      },
+      {
+        "path": "F:/xlang-validation/sequential-container-read-20261205/xrt-tcc-single.log",
+        "sha256": "e8c1c9c55a972a1894501b1970b8403b9fd33b9c8632e51864bacdb701012af9"
+      },
+      {
+        "path": "F:/xlang-validation/sequential-container-read-20261205/xrt-linux-asan.log",
+        "sha256": "7cd1eea36da84e78b3988a45cc4dd1b4123ab689ac871872b3fbb606ea182bce"
+      }
+    ]
+  },
+  "xlang": {
+    "base": "ede11229817454f8c53043ad815604a1a7d0ebe8",
+    "change": "ea8356139c37a5055d7ef39efcea3e5262ccb827",
+    "scope": "Native and wire object read views. Keys and values borrow their original storage. The no-allocation failure-injection probe covers start, both traversal kinds, end, and expired view rejection.",
+    "sourceDriver": "Windows paired source driver with replacement XRT, symbol catalog, read-view object and fixture. Production distribution not rebuilt.",
+    "sharedGuard": "All scan lanes use the same pinned dict<int>; starts and steps are timed, source construction and the outer borrow are outside the timer.",
+    "fixtureModesPassed": [
+      "Windows JIT",
+      "Windows dynamic AOT",
+      "Windows static AOT"
+    ],
+    "fixtureLogs": [
+      {
+        "path": "F:/xlang-validation/sequential-container-read-20261205/read-view-jit.log",
+        "sha256": "59ff98bf078747a6b2994c5f32ac45c73abd7a1a73690370ddc482f2f4db2402"
+      },
+      {
+        "path": "F:/xlang-validation/sequential-container-read-20261205/read-view-dynamic.log",
+        "sha256": "5ced9c2bbba02c741bdee7d3e8882c539e7b151aeb879acffd82f61b79cd894a"
+      },
+      {
+        "path": "F:/xlang-validation/sequential-container-read-20261205/read-view-static.log",
+        "sha256": "5ced9c2bbba02c741bdee7d3e8882c539e7b151aeb879acffd82f61b79cd894a"
+      }
+    ],
+    "artifactBuildLogs": [
+      {
+        "path": "F:/xlang-validation/sequential-container-read-20261205/read-view-dynamic-build.log",
+        "sha256": "e92daa30becbbea6023af8ecf9600ae628be90d07cc607bbad012ef81529eac4"
+      },
+      {
+        "path": "F:/xlang-validation/sequential-container-read-20261205/read-view-static-build.log",
+        "sha256": "e92daa30becbbea6023af8ecf9600ae628be90d07cc607bbad012ef81529eac4"
+      }
+    ],
+    "verificationInputs": [
+      {
+        "path": "F:/xlang-validation/sequential-container-read-20261205/import_snapshot.py",
+        "sha256": "d52a503f6f913e85a7f4268c62e261f61e5e69d43eb42bcea191fbe6d71019f9"
+      },
+      {
+        "path": "F:/xlang-validation/sequential-container-read-20261205/qualify.py",
+        "sha256": "e8107b8e6567288636b323c071c4da5ac7d8e24f2b786a57038fcc47472342b5"
+      },
+      {
+        "path": "F:/xlang-validation/sequential-container-read-20261205/link_wsl.py",
+        "sha256": "4f4bbd7acea36719121a68c077032875e7945ee03fc9e40d08843ddd6698abf4"
+      },
+      {
+        "path": "F:/xlang-validation/sequential-container-read-20261205/host/paired-wsl.exe",
+        "sha256": "8fc06ebcb68092097801fd8166c47e76b6d242a844b485c76cc8d7ad68ff64b9"
+      }
+    ],
+    "benchmarks": {
+      "native-closure": {
+        "medianNsPerMember": {
+          "16": {
+            "c_typed_dict": 8.228,
+            "read_at": 85.381,
+            "read_cursor": 20.178
+          },
+          "256": {
+            "c_typed_dict": 7.258,
+            "read_at": 1080.533,
+            "read_cursor": 19.117
+          },
+          "4096": {
+            "c_typed_dict": 13.857,
+            "read_at": 21623.701,
+            "read_cursor": 29.832
+          }
+        },
+        "samples": {
+          "path": "F:/xlang-validation/sequential-container-read-20261205/scan-native-closure.log",
+          "sha256": "efba17dca772a7d1cc93348c57d37b82f671c4debc6d22df42366d9a97c7d6f6"
+        }
+      },
+      "jit": {
+        "medianNsPerMember": {
+          "16": {
+            "c_typed_dict": 61.854,
+            "read_at": 610.606,
+            "read_cursor": 95.73
+          },
+          "256": {
+            "c_typed_dict": 53.235,
+            "read_at": 6462.956,
+            "read_cursor": 81.656
+          },
+          "4096": {
+            "c_typed_dict": 51.113,
+            "read_at": 96725.053,
+            "read_cursor": 70.995
+          }
+        },
+        "samples": {
+          "path": "F:/xlang-validation/sequential-container-read-20261205/scan-jit.log",
+          "sha256": "e4c4c0cbba45d2be6df8f91ee0bba41c142ebd74aea66c4be4796e06f990d000"
+        }
+      },
+      "dynamic": {
+        "medianNsPerMember": {
+          "16": {
+            "c_typed_dict": 56.627,
+            "read_at": 583.547,
+            "read_cursor": 108.103
+          },
+          "256": {
+            "c_typed_dict": 46.844,
+            "read_at": 6259.549,
+            "read_cursor": 101.014
+          },
+          "4096": {
+            "c_typed_dict": 37.422,
+            "read_at": 81087.032,
+            "read_cursor": 79.3
+          }
+        },
+        "samples": {
+          "path": "F:/xlang-validation/sequential-container-read-20261205/scan-dynamic.log",
+          "sha256": "0dea917a75a63d7924c45aa2d20a01fe0425be0a32ef15dbacba08eb55d99b5e"
+        }
+      },
+      "static": {
+        "medianNsPerMember": {
+          "16": {
+            "c_typed_dict": 63.021,
+            "read_at": 665.781,
+            "read_cursor": 105.447
+          },
+          "256": {
+            "c_typed_dict": 51.867,
+            "read_at": 6238.359,
+            "read_cursor": 94.423
+          },
+          "4096": {
+            "c_typed_dict": 42.055,
+            "read_at": 77512.583,
+            "read_cursor": 77.659
+          }
+        },
+        "samples": {
+          "path": "F:/xlang-validation/sequential-container-read-20261205/scan-static.log",
+          "sha256": "ba3a3160673ec2b7109a1c90465e2e07c723122a547e43ac5eed4fc9a79da79f"
+        }
+      }
+    },
+    "inputs": [
+      {
+        "path": "F:/xlang-validation/sequential-container-read-20261205/bench/api.xl",
+        "sha256": "fd5e2c1bd21e29d92fa72e3258d49dd179dc74c507305ca73855e8259beb3125"
+      },
+      {
+        "path": "F:/xlang-validation/sequential-container-read-20261205/bench/workload.xl",
+        "sha256": "1a3d3d9b2e046794ef250da696028c55436a43cc275cd04d377ed2a976230099"
+      },
+      {
+        "path": "F:/xlang-validation/sequential-container-read-20261205/bench/scan.c",
+        "sha256": "35e0c45c56cd35bc3c38760c88551fc5d4db00b5a7f1eb5fbd057ef7610b58fb"
+      },
+      {
+        "path": "F:/xlang-validation/sequential-container-read-20261205/bench/xlang.package.json",
+        "sha256": "1b861d7b512f9383c682aa8341539b1ee7ac47bba17a8c0309fb14c5d1a0cdd5"
+      }
+    ],
+    "nativeProducer": [
+      {
+        "path": "F:/xlang-validation/sequential-container-read-20261205/native_case.c",
+        "sha256": "92c75b294bd1bfbe9768800778cb369d1cd4cada7a5176f010b5363aaa881384"
+      },
+      {
+        "path": "F:/xlang-validation/sequential-container-read-20261205/qualify_native.py",
+        "sha256": "db42d47c9534dbab66c908cc550fffef24c731e5494d3e221c21b9190f1a1ef1"
+      }
+    ],
+    "benchmarkBuildLogs": [
+      {
+        "path": "F:/xlang-validation/sequential-container-read-20261205/scan-dynamic-build.log",
+        "sha256": "e92daa30becbbea6023af8ecf9600ae628be90d07cc607bbad012ef81529eac4"
+      },
+      {
+        "path": "F:/xlang-validation/sequential-container-read-20261205/scan-static-build.log",
+        "sha256": "e92daa30becbbea6023af8ecf9600ae628be90d07cc607bbad012ef81529eac4"
+      }
+    ]
+  }
+}

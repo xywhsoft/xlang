@@ -22,6 +22,6 @@ int main(void)
             after.InvalidFreeCount==before.InvalidFreeCount && after.DoubleFreeCount==before.DoubleFreeCount &&
             after.UseAfterFreeCount==before.UseAfterFreeCount);
     }
-    puts("Array for: 11 snapshot/transfer loops, two language lifecycles and memory balance");
+    puts("Array for: 12 snapshot/transfer loops, two language lifecycles and memory balance");
     return 0;
 }

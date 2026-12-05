@@ -7,7 +7,7 @@ if ( $Root -eq "" ) { $Root = Split-Path -Parent $PSScriptRoot }
 
 $xl = Join-Path $Root "release\win_x64\xl.exe"
 $source = Join-Path $Root "test\cases\xlir_borrowed_call_provenance.xl"
-$moduleHost = Join-Path $Root "test\cases\xlir_generated_module_diagnostic_host.c"
+$moduleHost = Join-Path $Root "test\cases\xlir_borrowed_call_provenance_host.c"
 $outputDir = Join-Path $Root "build\test"
 foreach ( $path in @($xl, $source, $moduleHost) ) {
     if ( ! (Test-Path -LiteralPath $path -PathType Leaf) ) {
@@ -209,8 +209,114 @@ try {
         ) ) {
         throw "XLIR borrowed-call provenance C is not byte-for-byte deterministic"
     }
+    # Map each consumer declaration to the expected staging of its boxed operands.
+    # The mixed and effectful calls preserve their first evaluated owner.
+    $boxedCalls = @{
+        40 = @{ 48 = @($false); 54 = @($false); 68 = @($true); 75 = @($false) }
+        88 = @{
+            96 = @($true, $false); 107 = @($true, $false)
+            115 = @($false, $false); 116 = @($false, $false); 117 = @($false, $false)
+            123 = @($false, $false); 133 = @($false, $false)
+        }
+    }
+    $generated = [IO.File]::ReadAllText($generatedPath)
+    foreach ($consumer in $boxedCalls.GetEnumerator()) {
+        $declaration = @($ir.nodes | Where-Object {
+            $_.line -eq $consumer.Key -and $_.kindName -eq 'function-declaration' -and
+            $_.sourceKindName -eq 'func'
+        })
+        if ($declaration.Count -ne 1) { throw "Expected one boxed consumer at line $($consumer.Key)" }
+        $target = @($ir.callTargets | Where-Object { $_.declaration -eq $declaration[0].id })
+        if ($target.Count -ne 1) { throw "Boxed consumer has no unique target at line $($consumer.Key)" }
+        foreach ($test in $consumer.Value.GetEnumerator()) {
+            $line = $test.Key
+            $node = @($ir.nodes | Where-Object {
+                $_.line -eq $line -and $_.kindName -eq 'call' -and
+                $_.targetSymbol -eq $target[0].symbol
+            })
+            if ($node.Count -ne 1) { throw "Expected one boxed source call at line $line" }
+            $call = @($instructions | Where-Object {
+                $_.origin -eq $node[0].id -and $_.kindName -eq 'call' -and
+                $_.targetSymbol -eq $target[0].symbol
+            })
+            if ($call.Count -ne 1 -or @($call[0].operands).Count -ne 1 + $test.Value.Count) {
+                throw "Expected one boxed XLIR call at line $line"
+            }
+            for ($parameter = 0; $parameter -lt $test.Value.Count; ++$parameter) {
+                $load = Get-ValueDefinition $ir $call[0].operands[$parameter]
+                if ($load.kindName -ne 'load' -or !$load.targetSymbol) {
+                    throw "Boxed argument $parameter lost its staged LOAD at line $line"
+                }
+                if (($generated -cmatch "\bs$($load.targetSymbol)\b") -ne $test.Value[$parameter]) {
+                    throw "Boxed argument $parameter staging differs from its lifetime proof at line $line"
+                }
+            }
+        }
+    }
+    $arithmetic = @{
+        145 = @($false, $false)
+        149 = @($false)
+        153 = @($true, $false)
+        162 = @($true, $true)
+        184 = @($false, $false)
+        197 = @($false, $false)
+    }
+    foreach ($test in $arithmetic.GetEnumerator()) {
+        $line = $test.Key
+        $operation = @($instructions | Where-Object {
+            $_.sourceLine -eq $line -and $_.kindName -eq 'runtime-call' -and
+            $_.runtimeOpName -match '^xvalue-(binary|unary)-'
+        })
+        if ($operation.Count -ne 1 -or @($operation[0].operands).Count -ne $test.Value.Count) {
+            throw "Expected one boxed arithmetic operation at line $line"
+        }
+        for ($operand = 0; $operand -lt $test.Value.Count; ++$operand) {
+            $load = Get-ValueDefinition $ir $operation[0].operands[$operand]
+            if ($load.kindName -ne 'load' -or !$load.targetSymbol -or
+                ($generated -cmatch "\bs$($load.targetSymbol)\b") -ne $test.Value[$operand]) {
+                throw "Boxed arithmetic operand $operand staging differs from its lifetime proof at line $line"
+            }
+        }
+        if ($operation[0].runtimeOpName -eq 'xvalue-binary-add') {
+            $add = if ($test.Value -contains $true) { 'xl6ValueAddV1' } else { 'xl6ValueAddAnchoredV1' }
+            if ($generated -cnotmatch "\bv$($operation[0].result) = $add\(") {
+                throw "Dynamic addition at line $line selected the wrong operand lifetime contract"
+            }
+        }
+    }
+    $parameterBorrows = @{
+        144 = @($true, $true)
+        148 = @($true)
+        209 = @($true)
+        214 = @($true)
+        219 = @($false)
+        224 = @($false)
+    }
+    foreach ($test in $parameterBorrows.GetEnumerator()) {
+        $line = $test.Key
+        $decl = @($ir.nodes | Where-Object {
+            $_.line -eq $line -and $_.kindName -eq 'function-declaration' -and $_.sourceKindName -eq 'func'
+        })
+        if ($decl.Count -ne 1) { throw "Expected one parameter declaration at line $line" }
+        $target = @($ir.callTargets | Where-Object { $_.declaration -eq $decl[0].id })
+        $body = @($ir.functions | Where-Object { $_.declaration -eq $decl[0].id -and $_.kindName -eq 'user' })
+        if ($target.Count -ne 1 -or $body.Count -ne 1) { throw "Missing lowered function at line $line" }
+        $first = [int]$body[0].firstInstruction
+        $last = $first + [int]$body[0].instructionCount - 1
+        for ($parameter = 0; $parameter -lt $test.Value.Count; ++$parameter) {
+            $lifetime = $target[0].parameterLifetimes[$parameter]
+            $symbol = [uint64]$ir.functionParameters[[int]$body[0].firstParameter + $parameter]
+            $actions = @($instructions[$first..$last] | Where-Object {
+                [uint64]$_.targetSymbol -eq $symbol -and $_.kindName -ne 'load'
+            })
+            if ([bool]$lifetime.borrowReadOnly -ne $test.Value[$parameter] -or
+                ($actions.Count -eq 0) -ne $test.Value[$parameter]) {
+                throw "var parameter $parameter ownership differs from its lifetime proof at line $line"
+            }
+        }
+    }
     Invoke-CheckedCmd `
-        "call test\suites\common.bat && !XL6_CGEN_CC! !XL6_CGEN_FLAGS! !XL6_CGEN_INCLUDES! -Werror -DXLIR_GENERATED_MODULE_PREINCLUDED -include build\test\xlir_borrowed_call_provenance.xlir.c test\cases\xlir_generated_module_diagnostic_host.c !XL6_CGEN_LINKS! -o build\test\xlir_borrowed_call_provenance.xlir.exe && build\test\xlir_borrowed_call_provenance.xlir.exe" `
+        "call test\suites\common.bat && !XL6_CGEN_CC! !XL6_CGEN_FLAGS! !XL6_CGEN_INCLUDES! -Irelease\win_x64 -Werror test\cases\xlir_borrowed_call_provenance_host.c !XL6_CGEN_LINKS! -o build\test\xlir_borrowed_call_provenance.xlir.exe && build\test\xlir_borrowed_call_provenance.xlir.exe" `
         "XLIR borrowed-call provenance strict-C/runtime gate failed"
     foreach ( $integration in @(
         "extlib_hash_progress", "extlib_hash_progress_cancel"
@@ -227,4 +333,4 @@ try {
     Pop-Location
 }
 
-Write-Output "XLIR borrowed-call provenance gate passed: nullable LOAD/WRAP/CALL and UNWRAP/CLOSURE_CALL chains are verifier-visible, rvalue class receivers share one STORE/LOAD/GET/BINARY/SET SSA transaction and release once on every outcome, the canonical runtime is deterministic and strict-C clean, and hash progress integrations compile warning-free."
+Write-Output "XLIR borrowed-call provenance passed for nullable callbacks, class receiver cleanup, private and captured xvalues, dynamic arithmetic, read-only var parameters, deferred failure, and strict C."

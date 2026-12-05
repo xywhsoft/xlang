@@ -31,5 +31,214 @@ func main(...) as int
     assert borrowedReceiverEvaluations == 1
     assert state.calls == 3
     assert state.total == 11
+    assert borrowedLocalBox(31) == 31
+    assert borrowedFailingBox(43) == 43
+    assert borrowedCapturedBox() == 3187 and borrowedArithmeticVerify() and borrowedParameterVerify()
     return 0
+end
+
+func echoBox(var input, int mode) as var
+    if mode < 0 then
+        throw RuntimeError "borrowed box failure"
+    end
+    return input
+end
+
+func borrowedLocalBox(var input) as int
+    var copied = echoBox(input, 0)
+    return int(copied)
+end
+
+func borrowedFailingBox(var input) as int
+    try
+        var copied = echoBox(input, -1)
+        return int(copied) + 100
+    catch reason
+        assert reason.message == "borrowed box failure"
+        return int(input)
+    end
+end
+
+func borrowedCapturedBox() as int
+    var original = 31
+    func() as int replace = func() as int
+        original = 87
+        return 0
+    end
+    var copied = echoBox(original, replace())
+    return int(copied) * 100 + int(original)
+end
+
+export "borrowed_box_safe_point" func borrowedBoxSafePoint(var input) as int
+    int continued = 0
+    try
+        var copied = echoBox(input, 0)
+        continued = 1
+        return int(copied)
+    catch reason
+        if reason.message == "queued borrowed-box cleanup" then
+            return 700 + continued
+        end
+        return -1
+    end
+end
+
+var borrowedGroupGlobal = 29
+
+func joinBoxes(var first, var second, int mode) as var
+    if mode < 0 then
+        throw RuntimeError "borrowed pair failure"
+    end
+    return int(first) * 100 + int(second)
+end
+
+func borrowedGroupMixed(var input) as int
+    var copied = joinBoxes(borrowedGroupGlobal, input, 0)
+    return int(copied)
+end
+
+func borrowedGroupEffect() as int
+    var captured = 31
+    var stable = 42
+    func() as int replace = func() as int
+        captured = 87
+        return 0
+    end
+    var copied = joinBoxes(first = captured, mode = replace(), second = stable)
+    assert int(captured) == 87
+    return int(copied)
+end
+
+export "borrowed_group_verify" func borrowedGroupVerify() as bool
+    var left = 12
+    var right = 34
+    var distinct = joinBoxes(left, right, 0)
+    var repeated = joinBoxes(left, left, 0)
+    var reordered = joinBoxes(second = right, first = left, mode = 0)
+    assert int(distinct) == 1234 and int(repeated) == 1212
+    assert int(reordered) == 1234
+    assert borrowedGroupMixed(right) == 2934
+    assert borrowedGroupEffect() == 3142
+    try
+        var dropped = joinBoxes(left, right, -1)
+        return false
+    catch reason
+        return reason.message == "borrowed pair failure" and int(left) == 12 and int(right) == 34
+    end
+end
+
+export "borrowed_group_safe_point" func borrowedGroupSafePoint(var left, var right) as int
+    int continued = 0
+    try
+        var copied = joinBoxes(left, right, 0)
+        continued = 1
+        return int(copied)
+    catch reason
+        if reason.message == "queued borrowed-box cleanup" then
+            return 900 + continued
+        end
+        return -1
+    end
+end
+
+func borrowedArithmeticAdd(var left, var right) as var
+    return left + right
+end
+
+func borrowedArithmeticNegate(var input) as var
+    return -input
+end
+
+func borrowedArithmeticMixed(var input) as var
+    return borrowedGroupGlobal + input
+end
+
+func borrowedArithmeticEffect() as int
+    var captured = 31
+    func() as var replace = func() as var
+        captured = 87
+        return 42
+    end
+    var result = captured + replace()
+    assert int(captured) == 87
+    return int(result)
+end
+
+func borrowedArithmeticVerify() as bool
+    var number = 21
+    var left = "abc"
+    var right = "def"
+    var arrayLeft = [1, 2]
+    var arrayRight = [3]
+    assert int(borrowedArithmeticAdd(number, number)) == 42
+    assert int(borrowedArithmeticNegate(number)) == -21
+    assert int(borrowedArithmeticMixed(number)) == 50
+    assert string(borrowedArithmeticAdd(left, right)) == "abcdef"
+    assert json.stringify(borrowedArithmeticAdd(arrayLeft, arrayRight)) == "[1,2,3]"
+    return borrowedArithmeticEffect() == 73
+end
+
+export "borrowed_arithmetic_safe_point" func borrowedArithmeticSafePoint(var left, var right) as int
+    int continued = 0
+    try
+        var result = left + right
+        continued = 1
+        return int(result)
+    catch reason
+        if reason.message == "queued borrowed-box cleanup" then
+            return 1100 + continued
+        end
+        return -1
+    end
+end
+
+export "borrowed_arithmetic_failure" func borrowedArithmeticFailure(var left, var right) as int
+    try
+        var result = left / right
+        return int(result)
+    catch reason
+        if reason.message == "integer division by zero" then
+            return int(left) + int(right)
+        end
+        return -1
+    end
+end
+
+var borrowedParameterGlobal = null
+
+func readAfterReplacingCaller(var input, func() as int replace) as int
+    assert replace() == 1
+    return int(input["value"])
+end
+
+func writeBorrowedElement(var input) as int
+    input["value"] += 1
+    return int(input["value"])
+end
+
+func rebindParameter(var input) as int
+    input = 19
+    return int(input)
+end
+
+func captureParameter(var input) as func() as var
+    return func() as var
+        return input
+    end
+end
+
+func borrowedParameterVerify() as bool
+    borrowedParameterGlobal = {"value": 73}
+    func() as int replace = func() as int
+        borrowedParameterGlobal = null
+        return 1
+    end
+    assert readAfterReplacingCaller(borrowedParameterGlobal, replace) == 73
+    var source = {"value": 41}
+    assert writeBorrowedElement(source) == 42
+    assert rebindParameter(source) == 19 and int(source["value"]) == 42
+    func() as var later = captureParameter(source)
+    source = null
+    var returned = later()
+    return int(returned["value"]) == 42
 end

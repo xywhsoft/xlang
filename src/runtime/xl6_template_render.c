@@ -2,6 +2,7 @@
 #if defined(_WIN32)
 #include <windows.h>
 static DWORD contextKey=FLS_OUT_OF_INDEXES;
+static XL6_BorrowedFlsKey contextRegistration;
 #else
 #include <pthread.h>
 static pthread_key_t contextKey;
@@ -17,7 +18,7 @@ static bool contextInit(void* unused)
 {
     (void)unused;
 #if defined(_WIN32)
-    contextKey=FlsAlloc(NULL);return contextKey!=FLS_OUT_OF_INDEXES;
+    contextKey=xl6BorrowedFlsAllocateV1(&contextRegistration);return contextKey!=FLS_OUT_OF_INDEXES;
 #else
     return pthread_key_create(&contextKey,NULL)==0;
 #endif
