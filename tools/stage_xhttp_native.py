@@ -69,9 +69,15 @@ def build(package, sdk, out):
                     "xrtHttpOriginCursorInit", "xrtHttpOriginNull", "xrtHttpOriginParse", "xrtHttpOriginFromUrl",
                     "xrtHttpOriginValid", "xrtHttpOriginNext", "xrtHttpOriginFields", "xrtHttpOriginSame",
                     "xrtHttpOriginWrite", "xrtHttpOriginListWrite", "xrtHttpOriginBuild",
-                    "xrtHttpBridgeOriginTupleSame", "xrtHttpBridgeOriginValueValid"}
-    if len(exports) != 337 or not required_api.issubset(exports):
-        raise ValueError("xhttp API surface differs from the selected 337 upstream exports")
+                    "xrtHttpBridgeOriginTupleSame", "xrtHttpBridgeOriginValueValid",
+                    "xrtHttpRangeParse", "xrtHttpByteRangeNext", "xrtHttpByteRangeCount", "xrtHttpByteRangeResolve",
+                    "xrtHttpByteRangesResolve", "xrtHttpRangeWrite", "xrtHttpRangeBuild", "xrtHttpContentRangeParse",
+                    "xrtHttpContentRangeWrite", "xrtHttpContentRangeBuild", "xrtHttpRangeMultipartLength",
+                    "xrtHttpRangeMultipartHeadWrite", "xrtHttpRangeMultipartEndWrite", "xrtHttpRangeMultipartCloseWrite",
+                    "xrtHttpBridgeByteRangeNextValue", "xrtHttpBridgeContentRangeParseValue",
+                    "xrtHttpBridgeRangeMultipartLength", "xrtHttpBridgeRangeParseValue"}
+    if len(exports) != 355 or not required_api.issubset(exports):
+        raise ValueError("xhttp API surface differs from the selected 355 upstream exports")
     imports = xrt_imports(direct, out, env)
     allowed = set(re.findall(r"^XL6_HOST_XRT_SYMBOL\((\w+)\)$",
                              (ROOT / "src/runtime/xl6_host_xrt_symbols.h").read_text(encoding="utf-8"), re.M))

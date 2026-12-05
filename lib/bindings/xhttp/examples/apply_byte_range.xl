@@ -1,0 +1,17 @@
+// Run with xl run apply_byte_range.xl. The input is a Range field value.
+import xhttp
+
+auto unit, set = xhttp.ByteRanges.parse(b"bytes=3-100")
+assert unit == b"bytes"
+auto next, offset, requested = xhttp.ByteRanges.next(set)
+assert next == xhttp.XHTTP_NEXT_ITEM
+
+// The representation is ten bytes long. The last requested byte is clipped to 9.
+auto status, selected = xhttp.ByteRanges.resolve(requested, uint64(10))
+assert status == xhttp.XHTTP_RANGE_SATISFIED
+auto facts = xhttp.ContentRanges.parse(b"bytes 0-9/10")
+facts.First = selected.First
+facts.Last = selected.Last
+auto field = xhttp.ContentRanges.build(facts)
+assert field == b"bytes 3-9/10"
+println("206 Content-Range", encoding.decodeUtf8(field))

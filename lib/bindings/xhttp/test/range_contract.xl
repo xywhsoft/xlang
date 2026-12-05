@@ -1,0 +1,100 @@
+import xhttp
+
+func checkRanges()
+    // The outer parser also accepts extension units. Only the byte parser interprets the set.
+    auto unit, set = xhttp.ByteRanges.parse(b"items=1-3")
+    assert unit == b"items" and set == b"1-3"
+    auto invalid, noUnit, noSet = xhttp.ByteRanges.tryParse(b"bytes")
+    assert not invalid and noUnit == null and noSet == null
+    auto valid, byteUnit, byteSet = xhttp.ByteRanges.tryParse(b"bytes=, 3-8 , 9-, -2")
+    assert valid and (byteUnit ?? b"") == b"bytes" and (byteSet ?? b"") == b", 3-8 , 9-, -2"
+    set = byteSet ?? b""
+    assert xhttp.ByteRanges.count(set) == c_size(3)
+    auto item, offset, closed = xhttp.ByteRanges.next(set)
+    auto item2, offset2, open = xhttp.ByteRanges.next(set, offset)
+    auto item3, offset3, suffix = xhttp.ByteRanges.tryNext(set, offset2)
+    auto endStatus, endOffset, unused = xhttp.ByteRanges.next(set, offset3)
+    assert item == xhttp.XHTTP_NEXT_ITEM and closed.Form == xhttp.XHTTP_RANGE_SPEC_CLOSED
+    assert item2 == xhttp.XHTTP_NEXT_ITEM and open.Form == xhttp.XHTTP_RANGE_SPEC_OPEN
+    assert item3 == xhttp.XHTTP_NEXT_ITEM and suffix.Form == xhttp.XHTTP_RANGE_SPEC_SUFFIX
+    assert endStatus == xhttp.XHTTP_NEXT_END and endOffset == offset3
+    auto bad, badOffset, badSpec = xhttp.ByteRanges.tryNext(b"nonsense")
+    assert bad == xhttp.XHTTP_NEXT_ERROR and badOffset == c_size(8)
+    auto satisfied, clipped = xhttp.ByteRanges.resolve(closed, uint64(6))
+    auto unsatisfied, none = xhttp.ByteRanges.resolve(open, uint64(6))
+    auto empty, zero = xhttp.ByteRanges.resolve(suffix, uint64(0))
+    assert satisfied == xhttp.XHTTP_RANGE_SATISFIED and clipped.First == uint64(3) and clipped.Last == uint64(5)
+    assert unsatisfied == xhttp.XHTTP_RANGE_UNSATISFIED and empty == xhttp.XHTTP_RANGE_EMPTY
+    array<xhttp.RangeSpec> specs = [closed, open, suffix]
+    bytes expected = b"bytes=3-8, 9-, -2"
+    assert xhttp.ByteRanges.build(specs) == expected
+    assert xhttp.ByteRanges.build(specs, 1) == b"bytes=3-8"
+    c_size size = xhttp.ByteRanges.writeInto(specs)
+    auto output = Buffer(int(size))
+    assert output.resize(int(size))
+    assert xhttp.ByteRanges.writeInto(specs, -1, output) == size and output.toBytes() == expected
+
+    uint64 maximum = 18446744073709551615
+    auto largest, largestOffset, last = xhttp.ByteRanges.next(b"18446744073709551614-18446744073709551615")
+    auto clippedStatus, edge = xhttp.ByteRanges.resolve(last, maximum)
+    assert largest == xhttp.XHTTP_NEXT_ITEM and clippedStatus == xhttp.XHTTP_RANGE_SATISFIED
+    assert last.Last == maximum and edge.Last == maximum - uint64(1)
+end
+
+func checkRangeSets()
+    c_size storage = c_size(4) * xhttp.ByteRanges.recordSize()
+    auto output = Buffer(int(storage))
+    assert output.resize(int(storage))
+    auto status, count, length = xhttp.ByteRanges.resolveInto(b"7-, 0-2,2-4,50-", uint64(10), output)
+    assert status == xhttp.XHTTP_RANGE_SATISFIED and count == c_size(2) and length == uint64(8)
+    auto first = xhttp.ByteRanges.recordAt(output, c_size(0))
+    auto second = xhttp.ByteRanges.recordAt(output, c_size(1))
+    assert first.First == uint64(0) and first.Last == uint64(4)
+    assert second.First == uint64(7) and second.Last == uint64(9)
+    auto merged, mergedCount, mergedLength = xhttp.ByteRanges.resolveInto(b"7-,0-4", uint64(10), output, uint64(2))
+    assert merged == xhttp.XHTTP_RANGE_SATISFIED and mergedCount == c_size(1) and mergedLength == uint64(10)
+    bytes saved = output.toBytes()
+    auto unsatisfied, noCount, noLength = xhttp.ByteRanges.resolveInto(b"10-,99-", uint64(10), output)
+    assert unsatisfied == xhttp.XHTTP_RANGE_UNSATISFIED and noCount == c_size(0) and noLength == uint64(0)
+    auto empty, emptyCount, emptyLength = xhttp.ByteRanges.resolveInto(b"-1", uint64(0), output)
+    assert empty == xhttp.XHTTP_RANGE_EMPTY and emptyCount == c_size(0) and emptyLength == uint64(0)
+    assert output.toBytes() == saved
+end
+
+func checkContentAndMultipart()
+    auto unknown = xhttp.ContentRanges.parse(b"bytes 4-5/*")
+    auto rejected = xhttp.ContentRanges.parse(b"bytes */6")
+    assert unknown.Satisfied and not unknown.HasLength and unknown.First == uint64(4) and unknown.Last == uint64(5)
+    assert not rejected.Satisfied and rejected.HasLength and rejected.Length == uint64(6)
+    assert xhttp.ContentRanges.build(unknown) == b"bytes 4-5/*"
+    auto invalid, ignored = xhttp.ContentRanges.tryParse(b"bytes 4-6/6")
+    assert not invalid
+    c_size size = xhttp.ContentRanges.writeInto(rejected)
+    auto output = Buffer(int(size))
+    assert output.resize(int(size))
+    assert xhttp.ContentRanges.writeInto(rejected, output) == size and output.toBytes() == b"bytes */6"
+
+    auto next, offset, spec = xhttp.ByteRanges.next(b"0-1")
+    auto status, selected = xhttp.ByteRanges.resolve(spec, uint64(6))
+    bytes head = b"--a\r\nContent-Type: application/octet-stream\r\nContent-Range: bytes 0-1/6\r\n\r\n"
+    c_size written = xhttp.MultipartRanges.headWriteInto(selected, uint64(6), b"", b"a")
+    assert written == c_size(head.length)
+    auto part = Buffer(int(written))
+    assert part.resize(int(written))
+    assert xhttp.MultipartRanges.headWriteInto(selected, uint64(6), b"", b"a", part) == written
+    assert part.toBytes() == head
+    assert xhttp.MultipartRanges.endWriteInto() == c_size(2)
+    assert xhttp.MultipartRanges.closeWriteInto(b"a") == c_size(7)
+    array<xhttp.ByteRange> parts = [selected]
+    uint64 total = xhttp.MultipartRanges.length(parts, -1, uint64(6), b"", b"a")
+    assert total == uint64(head.length + 11)
+    assert total == xhttp.MultipartRanges.length(parts, 1, uint64(6), b"", b"a")
+end
+
+func main(...) as int
+    checkRanges()
+    checkRangeSets()
+    checkContentAndMultipart()
+    println("xhttp byte range resolution and multipart framing passed")
+    return 0
+end

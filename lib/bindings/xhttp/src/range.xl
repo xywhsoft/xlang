@@ -1,0 +1,54 @@
+export const c_uint XHTTP_RANGE_SPEC_CLOSED = 1
+export const c_uint XHTTP_RANGE_SPEC_OPEN = 2
+export const c_uint XHTTP_RANGE_SPEC_SUFFIX = 3
+export const c_int XHTTP_RANGE_ERROR = -1
+export const c_int XHTTP_RANGE_UNSATISFIED = 0
+export const c_int XHTTP_RANGE_SATISFIED = 1
+export const c_int XHTTP_RANGE_EMPTY = 2
+
+export extern "xhttprangespec" struct RangeSpec @header("xlang_xhttp_range.h")
+    c_uint Form
+    uint64 First
+    uint64 Last
+end
+
+export extern "xhttpbyterange" struct ByteRange @header("xlang_xhttp_range.h")
+    uint64 First
+    uint64 Last
+end
+
+export extern "xhttpcontentrange" struct ContentRange @header("xlang_xhttp_range.h")
+    bool Satisfied
+    bool HasLength
+    uint64 First
+    uint64 Last
+    uint64 Length
+end
+
+export class ByteRanges
+    static extern "xl6XhttpRangeParse" @header("xlang_xhttp_range.h") @no_raise @c_bytes_view(0) @c_outputs(1,2) @c_status(1) @c_output_view(1,"bytes") @c_output_view(2,"bytes") func parse(bytes wire) as (bytes,bytes)
+    static extern "xl6XhttpRangeTryParse" @header("xlang_xhttp_range.h") @no_raise @c_bytes_view(0) @c_outputs(1,2,3) @c_output_view(2,"bytes") @c_output_view(3,"bytes") func tryParse(bytes wire) as (bool,bytes?,bytes?)
+    static extern "xl6XhttpByteRangeNext" @header("xlang_xhttp_range.h") @no_raise @c_bytes_view(0) @c_outputs(2,3,4) func next(bytes set, c_size offset=0) as (c_int,c_size,RangeSpec)
+    static extern "xl6XhttpByteRangeTryNext" @header("xlang_xhttp_range.h") @no_raise @c_bytes_view(0) @c_outputs(2,3,4) func tryNext(bytes set, c_size offset=0) as (c_int,c_size,RangeSpec)
+    static extern "xl6XhttpByteRangeCount" @header("xlang_xhttp_range.h") @no_raise @c_bytes_view(0) @c_output(1,1) func count(bytes set) as c_size
+    static extern "xl6XhttpByteRangeResolve" @header("xlang_xhttp_range.h") @no_raise @c_ref(0) @c_outputs(2,3) func resolve(RangeSpec spec, uint64 length) as (c_int,ByteRange)
+    static extern "xl6XhttpByteRangesResolve" @header("xlang_xhttp_range.h") @no_raise @c_bytes_view(0) @c_span(2,"void*","size_t") @c_outputs(5,6,7) func resolveInto(bytes set, uint64 length, Buffer output, uint64 mergeGap=0) as (c_int,c_size,uint64)
+    static extern "xl6XhttpByteRangeRecordSize" @header("xlang_xhttp_range.h") @no_raise @pure @nonblocking func recordSize() as c_size
+    static extern "xl6XhttpByteRangeRecordAt" @header("xlang_xhttp_range.h") @no_raise @c_span(0,"const void*","size_t") @c_output(3,1) func recordAt(Buffer output, c_size index) as ByteRange
+    static extern "xl6XhttpRangeWrite" @header("xlang_xhttp_range.h") @no_raise @c_array_group(0,0,1,"size_t",1) @c_array_input(0,0,"const xhttprangespec*","value") @c_span(2,"void*","size_t") @c_output(4,1) func writeInto(array<RangeSpec> specs, int count=-1, Buffer? output=null) as c_size
+    static extern "xl6XhttpRangeBuild" @header("xlang_xhttp_range.h") @no_raise @c_array_group(0,0,1,"size_t",1) @c_array_input(0,0,"const xhttprangespec*","value") @c_output_bytes(2,3,"char*","size_t","xrt",0) func build(array<RangeSpec> specs, int count=-1) as bytes
+end
+
+export class ContentRanges
+    static extern "xl6XhttpContentRangeParse" @header("xlang_xhttp_range.h") @no_raise @c_bytes_view(0) @c_output(1,1) func parse(bytes wire) as ContentRange
+    static extern "xl6XhttpContentRangeTryParse" @header("xlang_xhttp_range.h") @no_raise @c_bytes_view(0) @c_outputs(1,2) func tryParse(bytes wire) as (bool,ContentRange)
+    static extern "xl6XhttpContentRangeWrite" @header("xlang_xhttp_range.h") @no_raise @c_ref(0) @c_span(1,"void*","size_t") @c_output(3,1) func writeInto(ContentRange range, Buffer? output=null) as c_size
+    static extern "xl6XhttpContentRangeBuild" @header("xlang_xhttp_range.h") @no_raise @c_ref(0) @c_output_bytes(1,2,"char*","size_t","xrt",0) func build(ContentRange range) as bytes
+end
+
+export class MultipartRanges
+    static extern "xl6XhttpRangeMultipartLength" @header("xlang_xhttp_range.h") @no_raise @c_array_group(0,0,1,"size_t",1) @c_array_input(0,0,"const xhttpbyterange*","value") @c_bytes_view(3) @c_bytes_view(4) @c_output(5,1) func length(array<ByteRange> ranges, int count, uint64 completeLength, bytes contentType, bytes boundary) as uint64
+    static extern "xl6XhttpRangeMultipartHeadWrite" @header("xlang_xhttp_range.h") @no_raise @c_ref(0) @c_bytes_view(2) @c_bytes_view(3) @c_span(4,"void*","size_t") @c_output(6,1) func headWriteInto(ByteRange range, uint64 completeLength, bytes contentType, bytes boundary, Buffer? output=null) as c_size
+    static extern "xl6XhttpRangeMultipartEndWrite" @header("xlang_xhttp_range.h") @no_raise @c_span(0,"void*","size_t") @c_output(2,1) func endWriteInto(Buffer? output=null) as c_size
+    static extern "xl6XhttpRangeMultipartCloseWrite" @header("xlang_xhttp_range.h") @no_raise @c_bytes_view(0) @c_span(1,"void*","size_t") @c_output(3,1) func closeWriteInto(bytes boundary, Buffer? output=null) as c_size
+end

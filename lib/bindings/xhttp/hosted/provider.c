@@ -94,6 +94,16 @@ int xl6XhttpNativeBindV1(const XhttpNativeContract* contract, XhttpNativeResolve
         contract->originFlagsOffset != expected.originFlagsOffset || contract->originCursorSize != expected.originCursorSize ||
         contract->originCursorEndOffset != expected.originCursorEndOffset ||
         contract->originCursorValidatedOffset != expected.originCursorValidatedOffset ||
+        contract->rangeSpecSize != expected.rangeSpecSize || contract->rangeSpecFormOffset != expected.rangeSpecFormOffset ||
+        contract->rangeSpecFirstOffset != expected.rangeSpecFirstOffset || contract->rangeSpecLastOffset != expected.rangeSpecLastOffset ||
+        contract->byteRangeSize != expected.byteRangeSize || contract->byteRangeFirstOffset != expected.byteRangeFirstOffset ||
+        contract->byteRangeLastOffset != expected.byteRangeLastOffset || contract->contentRangeSize != expected.contentRangeSize ||
+        contract->contentRangeSatisfiedOffset != expected.contentRangeSatisfiedOffset ||
+        contract->contentRangeHasLengthOffset != expected.contentRangeHasLengthOffset ||
+        contract->contentRangeFirstOffset != expected.contentRangeFirstOffset ||
+        contract->contentRangeLastOffset != expected.contentRangeLastOffset ||
+        contract->contentRangeLengthOffset != expected.contentRangeLengthOffset ||
+        contract->rangeFormSize != expected.rangeFormSize || contract->rangeResultSize != expected.rangeResultSize ||
         !contract->xrtSha256 || !contract->xhttpSha256 ||
         strcmp(contract->xrtSha256, expected.xrtSha256) || strcmp(contract->xhttpSha256, expected.xhttpSha256))
         return XHTTP_HOST_CONTRACT;

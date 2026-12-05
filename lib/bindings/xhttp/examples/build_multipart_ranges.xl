@@ -1,0 +1,34 @@
+// Run with xl run build_multipart_ranges.xl. The representation is abcdef.
+import xhttp
+
+func frame(xhttp.ByteRange selected, bytes payload, bytes boundary) as bytes
+    c_size headSize = xhttp.MultipartRanges.headWriteInto(selected, uint64(6), b"text/plain", boundary)
+    c_size endSize = xhttp.MultipartRanges.endWriteInto()
+    auto head = Buffer(int(headSize))
+    auto ending = Buffer(int(endSize))
+    assert head.resize(int(headSize)) and ending.resize(int(endSize))
+    assert xhttp.MultipartRanges.headWriteInto(selected, uint64(6), b"text/plain", boundary, head) == headSize
+    assert xhttp.MultipartRanges.endWriteInto(ending) == endSize
+    return head.toBytes() + payload + ending.toBytes()
+end
+
+bytes set = b"0-1,4-5"
+// Reserve one native record per requested item before resolving, even if items merge.
+c_size storage = xhttp.ByteRanges.count(set) * xhttp.ByteRanges.recordSize()
+auto ranges = Buffer(int(storage))
+assert ranges.resize(int(storage))
+auto status, count, selectedLength = xhttp.ByteRanges.resolveInto(set, uint64(6), ranges)
+assert status == xhttp.XHTTP_RANGE_SATISFIED and count == c_size(2) and selectedLength == uint64(4)
+auto first = xhttp.ByteRanges.recordAt(ranges, c_size(0))
+auto second = xhttp.ByteRanges.recordAt(ranges, c_size(1))
+
+bytes boundary = b"lesson"
+array<xhttp.ByteRange> parts = [first, second]
+uint64 length = xhttp.MultipartRanges.length(parts, -1, uint64(6), b"text/plain", boundary)
+c_size closeSize = xhttp.MultipartRanges.closeWriteInto(boundary)
+auto closing = Buffer(int(closeSize))
+assert closing.resize(int(closeSize))
+assert xhttp.MultipartRanges.closeWriteInto(boundary, closing) == closeSize
+bytes body = frame(first, b"ab", boundary) + frame(second, b"ef", boundary) + closing.toBytes()
+assert length == uint64(body.length)
+println("multipart parts", count)

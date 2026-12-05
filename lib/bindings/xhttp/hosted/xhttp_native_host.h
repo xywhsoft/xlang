@@ -42,6 +42,11 @@ typedef struct XhttpNativeContract {
     uint32 representationSize, representationTagOffset, representationDateOffset;
     uint32 originSize, originUrlOffset, originFlagsOffset;
     uint32 originCursorSize, originCursorEndOffset, originCursorValidatedOffset;
+    uint32 rangeSpecSize, rangeSpecFormOffset, rangeSpecFirstOffset, rangeSpecLastOffset;
+    uint32 byteRangeSize, byteRangeFirstOffset, byteRangeLastOffset;
+    uint32 contentRangeSize, contentRangeSatisfiedOffset, contentRangeHasLengthOffset;
+    uint32 contentRangeFirstOffset, contentRangeLastOffset, contentRangeLengthOffset;
+    uint32 rangeFormSize, rangeResultSize;
     const char* xrtSha256;
     const char* xhttpSha256;
 } XhttpNativeContract;
@@ -54,7 +59,7 @@ typedef struct XhttpNativeContract {
 #error "The xhttp native artifact requires a qualified target ABI"
 #endif
 
-#define XHTTP_NATIVE_CONTRACT_INIT {sizeof(XhttpNativeContract), 14u, XHTTP_HOST_TARGET, \
+#define XHTTP_NATIVE_CONTRACT_INIT {sizeof(XhttpNativeContract), 15u, XHTTP_HOST_TARGET, \
     sizeof(xstrview), offsetof(xstrview, Size), sizeof(xhttpfield), offsetof(xhttpfield, Value), \
     sizeof(xurl), offsetof(xurl, Path), sizeof(xquerypair), sizeof(xqueryparamsconfig), sizeof(xformfield), \
     sizeof(xhttpheadersconfig), offsetof(xhttpheadersconfig, MaxBytes), sizeof(xhttplanguagecursor), \
@@ -96,6 +101,11 @@ typedef struct XhttpNativeContract {
     sizeof(xhttprepresentation), offsetof(xhttprepresentation, ETag), offsetof(xhttprepresentation, LastModified), \
     sizeof(xhttporigin), offsetof(xhttporigin, Url), offsetof(xhttporigin, Flags), \
     sizeof(xhttporigincursor), offsetof(xhttporigincursor, End), offsetof(xhttporigincursor, Validated), \
+    sizeof(xhttprangespec), offsetof(xhttprangespec, Form), offsetof(xhttprangespec, First), offsetof(xhttprangespec, Last), \
+    sizeof(xhttpbyterange), offsetof(xhttpbyterange, First), offsetof(xhttpbyterange, Last), \
+    sizeof(xhttpcontentrange), offsetof(xhttpcontentrange, Satisfied), offsetof(xhttpcontentrange, HasLength), \
+    offsetof(xhttpcontentrange, First), offsetof(xhttpcontentrange, Last), offsetof(xhttpcontentrange, Length), \
+    sizeof(xhttprangespecform), sizeof(xhttprangeresult), \
     XHTTP_HOST_XRT_SHA256, XHTTP_HOST_XHTTP_SHA256}
 
 enum {

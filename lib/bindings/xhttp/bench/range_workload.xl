@@ -1,0 +1,122 @@
+import xhttp
+
+extern "XhttpHeadersBenchResult" struct Measurement @header("range_reference.h")
+    c_double Seconds
+    uint64 Allocations
+    uint64 Reallocations
+    uint64 Checksum
+end
+
+extern "xmemdebugsnapshot" struct Heap @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heap() as Heap
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+extern "xhttpBenchRangeParse" @header("range_reference.h") @no_raise @c_bytes_view(0) @c_output(2,1) func cParse(bytes wire, uint64 iterations) as Measurement
+extern "xhttpBenchRangeBuild" @header("range_reference.h") @no_raise @c_array_group(0,0,1,"size_t",1) @c_array_input(0,0,"const xhttprangespec*","value") @c_output(3,1) func cBuild(array<xhttp.RangeSpec> specs, int count, uint64 iterations) as Measurement
+extern "xhttpBenchRangesResolve" @header("range_reference.h") @no_raise @c_bytes_view(0) @c_span(2,"void*","size_t") @c_output(5,1) func cResolve(bytes set, uint64 length, Buffer output, uint64 iterations) as Measurement
+extern "xhttpBenchMultipartLength" @header("range_reference.h") @no_raise @c_array_group(0,0,1,"size_t",1) @c_array_input(0,0,"const xhttpbyterange*","value") @c_bytes_view(3) @c_bytes_view(4) @c_output(6,1) func cLength(array<xhttp.ByteRange> ranges, int count, uint64 length, bytes contentType, bytes boundary, uint64 iterations) as Measurement
+extern "xhttpBenchMultipartHead" @header("range_reference.h") @no_raise @c_ref(0) @c_bytes_view(2) @c_bytes_view(3) @c_span(4,"void*","size_t") @c_output(7,1) func cHead(xhttp.ByteRange selected, uint64 length, bytes contentType, bytes boundary, Buffer output, uint64 iterations) as Measurement
+
+func report(string phase, Measurement reference, c_double elapsed, Heap before, uint64 checksum)
+    auto after = heap()
+    assert before.Enabled and after.Enabled and reference.Checksum == checksum
+    println(phase, "C", reference.Seconds, reference.Allocations, reference.Reallocations, reference.Checksum)
+    println(phase, "xlang", elapsed, after.AllocCount - before.AllocCount, after.ReallocCount - before.ReallocCount, checksum)
+end
+
+func cold(bytes wire, array<xhttp.RangeSpec> specs, int iterations)
+    auto reference = cParse(wire, uint64(iterations))
+    auto before = heap()
+    c_double start = now()
+    uint64 checksum = 0
+    for i in range(iterations)
+        auto unit, set = xhttp.ByteRanges.parse(wire)
+        checksum += uint64(unit.length + set.length + int(unit[0]) + int(set[0]))
+    end
+    report("range-parse-owned", reference, now() - start, before, checksum)
+
+    reference = cBuild(specs, -1, uint64(iterations))
+    before = heap()
+    start = now()
+    checksum = 0
+    for i in range(iterations)
+        bytes field = xhttp.ByteRanges.build(specs)
+        checksum += uint64(field.length + int(field[0]))
+    end
+    report("range-build", reference, now() - start, before, checksum)
+end
+
+func hot(bytes set, Buffer records, Buffer output, array<xhttp.ByteRange> ranges, int iterations)
+    uint64 length = uint64(10)
+    bytes contentType = b"text/plain"
+    bytes boundary = b"lesson"
+    auto reference = cResolve(set, length, records, uint64(iterations))
+    auto before = heap()
+    c_double start = now()
+    uint64 checksum = 0
+    for i in range(iterations)
+        auto status, count, selected = xhttp.ByteRanges.resolveInto(set, length, records)
+        assert status == xhttp.XHTTP_RANGE_SATISFIED
+        auto first = xhttp.ByteRanges.recordAt(records, c_size(0))
+        checksum += uint64(count) + selected + first.First + first.Last
+    end
+    report("ranges-resolve", reference, now() - start, before, checksum)
+
+    reference = cLength(ranges, -1, length, contentType, boundary, uint64(iterations))
+    before = heap()
+    start = now()
+    checksum = 0
+    for i in range(iterations)
+        checksum += xhttp.MultipartRanges.length(ranges, -1, length, contentType, boundary)
+    end
+    report("multipart-length", reference, now() - start, before, checksum)
+
+    auto first = ranges[0]
+    reference = cHead(first, length, contentType, boundary, output, uint64(iterations))
+    before = heap()
+    start = now()
+    checksum = 0
+    for i in range(iterations)
+        checksum += uint64(xhttp.MultipartRanges.headWriteInto(first, length, contentType, boundary, output))
+    end
+    report("multipart-head", reference, now() - start, before, checksum)
+end
+
+func main(...) as int
+    bytes wire = b"bytes=0-2,7-"
+    auto unit, set = xhttp.ByteRanges.parse(wire)
+    auto next, offset, left = xhttp.ByteRanges.next(set)
+    auto last, offset2, right = xhttp.ByteRanges.next(set, offset)
+    auto statusA, first = xhttp.ByteRanges.resolve(left, uint64(10))
+    auto statusB, second = xhttp.ByteRanges.resolve(right, uint64(10))
+    array<xhttp.RangeSpec> specs = [left, right]
+    array<xhttp.ByteRange> ranges = [first, second]
+    auto records = Buffer(2 * int(xhttp.ByteRanges.recordSize()))
+    auto output = Buffer(96)
+    assert records.resize(2 * int(xhttp.ByteRanges.recordSize())) and output.resize(96)
+    for sample in range(5)
+        cold(wire, specs, 20000)
+        hot(set, records, output, ranges, 20000)
+    end
+    return 0
+end

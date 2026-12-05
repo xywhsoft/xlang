@@ -109,6 +109,8 @@ def verify(xl, out, default_package, timeout=120):
         "validators_failures": "xhttp entity tag allocation and short-write rollback passed",
         "origin_contract": "xhttp Origin address, cursor and canonical writer passed",
         "origin_failures": "xhttp Origin cursor and list writer rollback passed",
+        "range_contract": "xhttp byte range resolution and multipart framing passed",
+        "range_failures": "xhttp range allocation and short-write rollback passed",
     }
     for name, expected in cases.items():
         source = PACKAGE / "test" / f"{name}.xl"
@@ -168,6 +170,8 @@ def verify(xl, out, default_package, timeout=120):
         "evaluate_conditional_request.xl": "GET 304\nPUT 412",
         "derive_origin_from_url.xl": "https://app.example",
         "read_request_origin.xl": "same origin https://app.example",
+        "apply_byte_range.xl": "206 Content-Range bytes 3-9/10",
+        "build_multipart_ranges.xl": "multipart parts 2",
     }
     evidence["standaloneExamples"] = {}
     for name, expected in new_examples.items():

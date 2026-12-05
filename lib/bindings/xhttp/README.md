@@ -259,9 +259,28 @@ xl run lib/bindings/xhttp/examples/read_request_origin.xl
 
 两平台的静态与动态候选使用同产物手写 C 对照，各取五组 20,000 次的中位数。拥有型解析并关闭为 C 的 5.94–7.35 倍，打开列表游标并取得首项为 3.53–4.45 倍，复用两个 Origin 比较为 2.16–2.96 倍。复用 Buffer 写出单项为 3.60–8.15 倍，写出两项列表为 6.80–10.75 倍。解析、游标和列表写出每组各多 40,001 次堆分配，比较和单项写出每组各多一次，重分配计数相同。 [Origin 候选回执](../../../dev/release-materials/provenance/xrt-xhttp-origin-candidate-20261205.json)
 
+## 字节范围与 multipart 响应
+
+`ByteRanges.parse()` 将 `Range` 拆为范围单位和集合，返回值各自拥有字节。应用确认支持该单位后，可以用 `next()` 读取闭区间、开放区间及后缀长度。`resolve()` 按表示长度裁剪，两个有效端点均为包含式下标。普通越界返回 `XHTTP_RANGE_UNSATISFIED`，零长度表示上的非零后缀返回 `XHTTP_RANGE_EMPTY`。`tryParse()`、`tryNext()` 与 `ContentRanges.tryParse()` 用结果值报告无效线路输入。
+
+`resolveInto()` 使用调用方 `Buffer`。先用 `count()` 统计完整集合，再将 Buffer 的长度设为至少 `count * recordSize()` 字节。上游排序并合并范围，`mergeGap` 指定额外允许合并的间隔字节数。结果给出有效记录数与选中的总字节数，只读取 `recordAt()` 的前 `count` 个有效位置。使用 `writeInto()` 时，传入 `null` 或无存储的空 Buffer 可查询长度，传入有存储的 Buffer 按其当前长度写入。`build()` 接管上游分配的规范字段值。
+
+`ContentRanges` 保留满足状态、完整长度是否已知及 64 位端点。`MultipartRanges.length()` 要求按起点递增的非重叠范围。`headWriteInto()` 写入某个 part 的边界及字段，应用接着写该 part 的字节，随后写入 `endWriteInto()` 产生的 CRLF。整个正文以 `closeWriteInto()` 结束。空媒体类型使用 `application/octet-stream`。
+
+用已安装该包的 `xl` 从仓库根目录运行两个示例。
+
+```powershell
+xl run lib/bindings/xhttp/examples/apply_byte_range.xl
+xl run lib/bindings/xhttp/examples/build_multipart_ranges.xl
+```
+
+第一个示例打印 `206 Content-Range bytes 3-9/10`。第二个验证 multipart 正文和测量长度一致，并打印 `multipart parts 2`。 [字节范围候选回执](../../../dev/release-materials/provenance/xrt-xhttp-range-candidate-20261205.json)
+
+相同原生库的手写 C 对照覆盖独立拥有的解析结果、`Range` 构建、复用记录缓冲区的范围集合解析、multipart 长度测量和 part 头部写入。构建和测量经当前编译器投影定长记录数组，每次调用复制全部记录并分配一次临时存储。集合解析及 part 头部写入直接使用原缓冲区。两平台的耗时和分配计数收录在候选回执中。 [基准源码](bench/range_workload.xl) · [手写 C 对照](bench/range_reference.c)
+
 ## 本机候选与成本
 
-`tools/stage_xhttp_native.py` 使用匹配 SDK 生成静态归档与动态库。Windows 和 Linux 的候选均公开 337 个所选原生函数。动态库另外公开一个绑定入口，经匹配的 ABI 见证使用宿主 XRT 的分配器、错误槽、并发、HTTP 和压缩原语。静态归档直接使用宿主符号。动态调用经过宿主 XRT 函数指针分发，SDK 内联辅助函数中的五个可执行宿主调用使用本地转发函数。
+`tools/stage_xhttp_native.py` 使用匹配 SDK 生成静态归档与动态库。Windows 和 Linux 的候选均公开 355 个所选原生函数。动态库另外公开一个绑定入口，经匹配的 ABI 见证使用宿主 XRT 的分配器、错误槽、并发、HTTP 和压缩原语。静态归档直接使用宿主符号。动态调用经过宿主 XRT 函数指针分发，SDK 内联辅助函数中的五个可执行宿主调用使用本地转发函数。
 
 Windows 静态归档通过包内的格式化入口使用最终编译器的 C99 `vsnprintf`。独立 AOT 已验证默认端口和大于 32 位的 `Content-Length`。
 

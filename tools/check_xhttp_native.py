@@ -104,6 +104,10 @@ def check(xl, out, timeout):
         "origin-rollback": (test / "origin_failures.xl", [], "xhttp Origin cursor and list writer rollback passed"),
         "derive-origin": (examples / "derive_origin_from_url.xl", [], "https://app.example"),
         "read-origin-header": (examples / "read_request_origin.xl", [], "same origin https://app.example"),
+        "range": (test / "range_contract.xl", [], "xhttp byte range resolution and multipart framing passed"),
+        "range-rollback": (test / "range_failures.xl", [], "xhttp range allocation and short-write rollback passed"),
+        "single-range-example": (examples / "apply_byte_range.xl", [], "206 Content-Range bytes 3-9/10"),
+        "multipart-range-example": (examples / "build_multipart_ranges.xl", [], "multipart parts 2"),
         "host-contract": (test / "native_binding_contract.xl", [test / "native_binding_peer.c"],
                           "xhttp ABI refusal and intact resident allocator passed"),
     }
