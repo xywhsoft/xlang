@@ -14,6 +14,12 @@ static const char* const required[] = {
 static int binding;
 static bool bound;
 
+/* XRT's inline deadline helpers are parsed before the xmqtt call redirects.
+ * Their three calls resolve through the same resident XRT slots. */
+xerror* xrtErrorBuild(const xerrordesc* desc) { return host_xrtErrorBuild(desc); }
+void xrtSetErrorTake(xerror* error) { host_xrtSetErrorTake(error); }
+double xrtTimer(void) { return host_xrtTimer(); }
+
 int xl6XmqttNativeBindV1(const XL6XmqttNativeContract* contract, XL6XmqttNativeResolve resolve,
     const char** missing)
 {
@@ -57,6 +63,11 @@ int xl6XmqttNativeBindV1(const XL6XmqttNativeContract* contract, XL6XmqttNativeR
         contract->reconnectStoreConfigOffset != expected.reconnectStoreConfigOffset ||
         contract->reconnectStoreFactoryOffset != expected.reconnectStoreFactoryOffset ||
         contract->reconnectStoreOffset != expected.reconnectStoreOffset ||
+        contract->serverConfigSize != expected.serverConfigSize || contract->serverCodecOffset != expected.serverCodecOffset ||
+        contract->serverTopicAuthorizeOffset != expected.serverTopicAuthorizeOffset || contract->serverInfoSize != expected.serverInfoSize ||
+        contract->serverInfoWillOffset != expected.serverInfoWillOffset ||
+        contract->listenerConfigSize != expected.listenerConfigSize || contract->listenerStreamOffset != expected.listenerStreamOffset ||
+        contract->listenerOwnerSize != expected.listenerOwnerSize || contract->listenerDropOffset != expected.listenerDropOffset ||
         !contract->headerSha256 || strcmp(contract->headerSha256, expected.headerSha256)) return XL6_XMQTT_HOST_CONTRACT;
 
     if (__atomic_exchange_n(&binding, 1, __ATOMIC_ACQUIRE)) return XL6_XMQTT_HOST_BUSY;

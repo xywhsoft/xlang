@@ -16,7 +16,8 @@ ENGINE_NAMES = {"xl.dll", "xlc.dll", "libxl.so", "libxlc.so"}
 
 
 def check(xl, out, timeout, static_only, durable=False, dial=False, auth=False, tls=False, websocket=False, reconnect=False,
-          subscriptions=False, durable_reconnect=False):
+          subscriptions=False, durable_reconnect=False, server=False):
+    durable_reconnect = durable_reconnect or server
     subscriptions = subscriptions or durable_reconnect
     reconnect = reconnect or subscriptions
     out.mkdir(parents=True, exist_ok=False)
@@ -136,6 +137,15 @@ def check(xl, out, timeout, static_only, durable=False, dial=False, auth=False, 
                                            "xmqtt durable reconnect ownership, subscriptions, replay and cold recovery passed"),
             "durable-reconnect-example": (example, [], "durable reconnect replayed packet 7 in generation 2"),
         })
+    if server:
+        example = package / "examples/forward_a_local_mqtt_message.xl"
+        if example.read_bytes() != (PACKAGE / "hosted/examples" / example.name).read_bytes():
+            raise ValueError("the staged TCP broker example differs from its source")
+        cases.update({
+            "server-contract": (test / "server_contract.xl", [test / "server_fault_peer.c", test / "tcp_client_thread_peer.c"],
+                                "xmqtt native TCP server routing, policy and listener retirement passed"),
+            "server-example": (example, [], "forwarded sensors/room 21"),
+        })
     includes = ["--inc-path", test, "--inc-path", package / "include"]
     engine = ("xl.dll", "xlc.dll") if windows else ("libxl.so", "libxlc.so")
     report = {"compiler": execute([xl, "--version"], out, env),
@@ -183,7 +193,7 @@ def check(xl, out, timeout, static_only, durable=False, dial=False, auth=False, 
             case["aot"][mode] = evidence
         print(f"MQTT TCP {name} passed", flush=True)
 
-    exported_case = ("durable-reconnect-contract" if durable_reconnect else
+    exported_case = ("server-contract" if server else "durable-reconnect-contract" if durable_reconnect else
                      "reconnect-subscriptions" if subscriptions else "reconnect-contract" if reconnect else
                      "ws-contract" if websocket else "tls-contract" if tls else
                      "auth-contract" if auth else "dial-contract" if dial else
@@ -278,6 +288,7 @@ if __name__ == "__main__":
     parser.add_argument("--reconnect", action="store_true", help="qualify reconnect factories, leases and prior transports")
     parser.add_argument("--subscriptions", action="store_true", help="qualify reconnect subscription recovery and prior transports")
     parser.add_argument("--durable-reconnect", action="store_true", help="qualify stored reconnect, cold recovery and composition")
+    parser.add_argument("--server", action="store_true", help="qualify native TCP broker, policy callbacks and listener retirement")
     args = parser.parse_args()
     check(args.xl.resolve(), args.out.resolve(), args.timeout, args.static_only, args.durable, args.dial, args.auth,
-          args.tls, args.websocket, args.reconnect, args.subscriptions, args.durable_reconnect)
+          args.tls, args.websocket, args.reconnect, args.subscriptions, args.durable_reconnect, args.server)

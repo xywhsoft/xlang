@@ -1,0 +1,63 @@
+#ifndef XLANG_XMQTT_SERVER_H
+#define XLANG_XMQTT_SERVER_H
+
+#include "xlang_xmqtt_client.h"
+
+typedef struct XL6XmqttServer XL6XmqttServer;
+typedef struct XL6XmqttServerConnect XL6XmqttServerConnect;
+typedef struct XL6XmqttServerTopic XL6XmqttServerTopic;
+typedef xmqttserverpermission (*XL6XmqttServerAuthorize)(xmqttversion, XL6XmqttServerConnect*, void*);
+typedef xmqttserverpermission (*XL6XmqttServerAuthorizeTopic)(xmqttversion, XL6XmqttServerTopic*, void*);
+
+typedef struct XL6XmqttServerConfig {
+    size_t Size, MaxConnections, MaxClientIdBytes, MaxPersistentSessions;
+    size_t MaxSubscriptions, MaxSubscriptionsPerConnection, MaxSubscribersPerTopic, MaxTopicBytes;
+    size_t MaxWildcardNodes, MaxRetainedTopics, MaxRetainedBytes;
+    size_t MaxOutgoingPublishes, MaxOutgoingPublishesPerConnection, MaxOutgoingPublishBytes, MaxIncomingPublishes;
+    uint16 ReceiveMaximum;
+    int64 ConnectTimeout;
+    xmqttcodecconfig Codec;
+    bool Allow311;
+    size_t MaxWillBytes;
+} XL6XmqttServerConfig;
+
+typedef struct XL6XmqttServerListenConfig {
+    xnetstreamconfig Stream;
+    uint64 Affinity;
+    uint32 AcceptConcurrency, AcceptQueueLimit;
+    int Backlog;
+    xnetacceptdistribution Distribution;
+    bool ReuseAddress, ReusePort, ExclusiveAddress, IPv6Only;
+} XL6XmqttServerListenConfig;
+
+extern const XL6_ForeignViewDescriptorV1 xl6XmqttServerPolicy;
+int xl6XmqttServerDefaults(XL6XmqttServerConfig*);
+int xl6XmqttServerListenDefaults(XL6XmqttServerListenConfig*);
+int xl6XmqttServerAllocate(XL6XmqttServer**);
+void xl6XmqttServerRollback(XL6XmqttServer*);
+bool xl6XmqttServerStart(XL6XmqttServer*, xvalue*, const XL6XmqttServerConfig*,
+    XL6XmqttServerAuthorize, void*, const XL6XmqttClientCallbackOwner*,
+    XL6XmqttServerAuthorizeTopic, void*, const XL6XmqttClientCallbackOwner*);
+int xl6XmqttServerListenTcp(XL6XmqttServer*, xvalue*, const XL6XmqttServerListenConfig*, uint16*);
+int xl6XmqttServerInfo(XL6XmqttServer*, xmqttserverinfo*);
+bool xl6XmqttServerStop(XL6XmqttServer*);
+xwaitresult xl6XmqttServerWaitFor(XL6XmqttServer*, int64);
+
+int xl6XmqttServerConnectFields(const XL6XmqttServerConnect*, XL6XmqttConnectOptions*);
+xbytesview xl6XmqttServerConnectClientId(const XL6XmqttServerConnect*);
+xbytesview xl6XmqttServerConnectUsername(const XL6XmqttServerConnect*);
+xbytesview xl6XmqttServerConnectPassword(const XL6XmqttServerConnect*);
+xbytesview xl6XmqttServerConnectWillTopic(const XL6XmqttServerConnect*);
+xbytesview xl6XmqttServerConnectWillPayload(const XL6XmqttServerConnect*);
+size_t xl6XmqttServerConnectWillPropertyCount(const XL6XmqttServerConnect*);
+int xl6XmqttServerConnectWillProperty(const XL6XmqttServerConnect*, size_t, XL6XmqttProperty*);
+xbytesview xl6XmqttServerConnectWillPropertyFirst(const XL6XmqttServerConnect*, size_t);
+xbytesview xl6XmqttServerConnectWillPropertySecond(const XL6XmqttServerConnect*, size_t);
+int xl6XmqttServerConnectInfo(const XL6XmqttServerConnect*, xmqttserverinfo*);
+bool xl6XmqttServerConnectStop(const XL6XmqttServerConnect*);
+xbytesview xl6XmqttServerTopicClientId(const XL6XmqttServerTopic*);
+xbytesview xl6XmqttServerTopicName(const XL6XmqttServerTopic*);
+bool xl6XmqttServerTopicPublishing(const XL6XmqttServerTopic*);
+int xl6XmqttServerTopicInfo(const XL6XmqttServerTopic*, xmqttserverinfo*);
+bool xl6XmqttServerTopicStop(const XL6XmqttServerTopic*);
+#endif

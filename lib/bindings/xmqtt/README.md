@@ -353,6 +353,20 @@ Linux 使用 `./xl`。本机回环对端两次都报告没有旧 Session，示�
 
 Linux 使用 `./xl`。示例将未确认的 QoS 1 发布写入本机临时日志，断线后用同一报文标识符重放，输出 `durable reconnect replayed packet 7 in generation 2`。 [持久化重连验收与成对基准](../../../dev/release-materials/provenance/xrt-xmqtt-durable-reconnect-candidate-20261205.json)
 
+### TCP 服务端
+
+`Server.defaults()` 提供原生 broker 限额。`Server.start` 使用已有的 `NetEngine`，可选 `ServerAuthorize` 和 `ServerAuthorizeTopic` 分别处理 CONNECT 和发布、订阅策略。两个回调在连接所属 Worker 上运行，应迅速返回 ALLOW、DENY 或 BUSY。回调可读原生状态或调用请求视图的 `stop()`。请求视图只在该次回调内有效，调用方可按需复制身份、主题和 Will 字段。默认允许匿名连接。需要监听外部地址时，先提供应用授权策略。
+
+`listenTcp` 可以绑定多个 `NetAddress`，每次返回实际端口。它使用原生 XRT listener，在 Accept Worker 上由 `xmqttServerAttach` 接管流。监听器的 `Stream.ReadLimit` 应覆盖 broker 的 `Codec.MaxPacketBytes`。使用 `Allow311=true` 启用 MQTT 3.1.1，默认接受 MQTT 5。
+
+`stop()` 封闭监听入口并请求结束活跃连接。`waitFor(timeout)` 用同一个毫秒预算等待所有 listener 回调和 MQTT 连接退役，调用在 Engine Worker 外执行。完成后用 `close()` 销毁 broker，再关闭 Engine。
+
+```powershell
+./xl.exe run extlibs/xmqtt/examples/forward_a_local_mqtt_message.xl --native-linkage dynamic
+```
+
+Linux 使用 `./xl`。两个真实 MQTT 客户端通过本机 broker 订阅和发布，输出 `forwarded sensors/room 21`。 [TCP broker 验收与成对基准](../../../dev/release-materials/provenance/xrt-xmqtt-tcp-broker-candidate-20261205.json)
+
 ## 当前范围
 
-接下来的范围包括已升级流的所有权交接、应用层确认相关接口核查、服务端和旧 `mqtt` 包迁移。当前 `mqtt` 运行包提供原有接口和 TCP 握手。 [原生基线回执](../../../dev/release-materials/provenance/xrt-xmqtt-wire-native-baseline-20261204.json)
+接下来的范围包括已升级流的所有权交接、应用层确认相关接口核查、服务端的 TLS、WS/WSS、增强认证和持久化，以及旧 `mqtt` 包迁移。当前 `mqtt` 运行包提供原有接口和 TCP 握手。 [原生基线回执](../../../dev/release-materials/provenance/xrt-xmqtt-wire-native-baseline-20261204.json)

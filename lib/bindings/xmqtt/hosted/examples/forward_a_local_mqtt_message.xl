@@ -1,0 +1,71 @@
+import xmqtt
+
+func connectClient(NetEngine engine, NetAddress address, bytes id) as xmqtt.Client
+    auto packet = xmqtt.Packet.open(c_size(0), c_size(0))
+    packet.start(xmqtt.XMQTT_PACKET_CONNECT)
+    xmqtt.ConnectOptions options
+    options.CleanStart = true
+    packet.setConnect(options, id)
+    auto client = xmqtt.Client.allocate()
+    client.connect(engine, address, uint64(0), xmqtt.Client.defaults(), packet)
+    packet.close()
+    auto ready = client.ready()
+    assert ready.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    auto found, connack = ready.poll()
+    assert found == 1 and connack.Status == xmqtt.XMQTT_STATUS_OK
+    ready.close()
+    return client
+end
+
+func takeMessage(xmqtt.Client client) as xmqtt.ClientMessage
+    uint64 until = time.monotonic() + uint64(10000)
+    while time.monotonic() < until
+        auto message = client.takeMessage()
+        if message != null then return message end
+        time.sleep(1)
+    end
+    throw RuntimeError("the local broker did not forward the message")
+end
+
+// 监听只绑定回环地址。两个 xlang Client 通过真实 MQTT 连接交换消息。
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto broker = xmqtt.Server.allocate()
+    broker.start(engine, xmqtt.Server.defaults())
+    auto port = broker.listenTcp(NetAddress.loopback(4, 0), xmqtt.Server.listenDefaults())
+    auto address = NetAddress.loopback(4, int(port))
+    auto subscriber = connectClient(engine, address, b"display")
+    auto publisher = connectClient(engine, address, b"sensor")
+
+    auto packet = xmqtt.Packet.open(c_size(0), c_size(1))
+    packet.start(xmqtt.XMQTT_PACKET_SUBSCRIBE)
+    packet.addTopic(b"sensors/+", c_uchar(0))
+    auto subscription = xmqtt.ClientSubscription.allocate()
+    assert subscriber.subscribe(packet, null, subscription, int64(10000)) == xmqtt.XMQTT_ADMISSION_ACCEPTED
+    auto found, result = subscription.poll()
+    assert found == 1 and result.Acknowledged and result.Granted == 1
+
+    packet.start(xmqtt.XMQTT_PACKET_PUBLISH)
+    packet.setPublish(b"sensors/room", b"21")
+    auto sent = xmqtt.ClientWrite.allocate()
+    assert publisher.publish(packet, null, sent, int64(10000)) == xmqtt.XMQTT_ADMISSION_ACCEPTED
+    auto received = takeMessage(subscriber)
+    assert (received.copyTopic() ?? b"") == b"sensors/room" and (received.copyPayload() ?? b"") == b"21"
+    assert broker.info().Forwarded == uint64(1)
+    println("forwarded sensors/room 21")
+
+    // Stop 封闭所有监听。等待接收回调和连接退役后，再销毁 Broker。
+    broker.stop()
+    assert broker.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    broker.close()
+    subscriber.close()
+    publisher.close()
+    received.close()
+    sent.close()
+    subscription.close()
+    packet.close()
+    engine.close()
+    assert engine.wait(10000)
+    return 0
+end

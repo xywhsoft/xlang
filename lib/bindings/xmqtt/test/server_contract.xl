@@ -1,0 +1,210 @@
+import xmqtt
+
+extern "xmqttTestFailServerCreate" @header("server_fault_peer.h") @no_raise @c_ref(2) func failCreate(xmqtt.Server server, NetEngine engine, xmqtt.ServerConfig config) as bool
+extern "xmqttTestFailServerListen" @header("server_fault_peer.h") @no_raise @c_ref(2) func failListen(xmqtt.Server server, NetAddress address, xmqtt.ServerListenConfig config) as bool
+extern "xmqttTestObserveWorker" @header("tcp_client_thread_peer.h") @no_raise func observeWorker(c_int slot) as bool
+extern "xmqttTestWaitForWorkers" @header("tcp_client_thread_peer.h") @no_raise func waitForWorkers(c_int count) as bool
+
+class Evidence
+    AtomicInt32 calls = AtomicInt32()
+    AtomicInt32 legacy = AtomicInt32()
+    AtomicInt32 blocked = AtomicInt32()
+    AtomicInt32 release = AtomicInt32()
+    xmqtt.ServerConnectRequest? first
+    xmqtt.ServerTopicRequest? denied
+end
+
+func connectClient(NetEngine engine, NetAddress address, bytes id, c_uint version=xmqtt.XMQTT_VERSION_5) as xmqtt.Client
+    auto packet = xmqtt.Packet.open(c_size(0), c_size(0))
+    packet.start(xmqtt.XMQTT_PACKET_CONNECT)
+    xmqtt.ConnectOptions options
+    options.CleanStart = true
+    options.KeepAlive = c_ushort(21)
+    auto will = xmqtt.Properties.open(c_size(1))
+    if id == b"reader" then
+        options.HasUsername = true
+        options.HasPassword = true
+        options.HasWill = true
+        options.WillQos = c_uchar(1)
+        packet.setConnect(options, id, b"tea/will", b"offline", b"local", b"p\x00")
+        will.addPair(xmqtt.XMQTT_PROPERTY_USER, b"source", b"reader")
+    else
+        packet.setConnect(options, id)
+    end
+    auto config = xmqtt.Client.defaults()
+    config.Version = version
+    auto client = xmqtt.Client.allocate()
+    client.connect(engine, address, uint64(0), config, packet, null, id == b"reader" ? will : null)
+    will.close()
+    packet.close()
+    return client
+end
+
+func ready(xmqtt.Client client, c_uint status, c_uchar reason)
+    auto future = client.ready()
+    assert future.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    auto available, result = future.poll()
+    assert available == 1 and result.Status == status and result.Reason == reason
+    future.close()
+end
+
+func awaitMessage(xmqtt.Client client) as xmqtt.ClientMessage
+    uint64 until = time.monotonic() + uint64(10000)
+    while time.monotonic() < until
+        auto message = client.takeMessage()
+        if message != null then return message end
+        time.sleep(1)
+    end
+    throw RuntimeError("expected forwarded MQTT message")
+end
+
+func expired(Evidence observed)
+    bool expiredConnect = false
+    try
+        auto first = observed.first
+        if first != null then first.copyClientId() end
+    catch Error
+        expiredConnect = true
+    end
+    bool expiredTopic = false
+    try
+        auto denied = observed.denied
+        if denied != null then denied.copyTopic() end
+    catch Error
+        expiredTopic = true
+    end
+    assert expiredConnect and expiredTopic, "authorizer views expire"
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto broker = xmqtt.Server.allocate()
+    auto observed = Evidence()
+    auto settings = xmqtt.Server.defaults()
+    assert settings.MaxConnections == 1024 and settings.ConnectTimeout == int64(5000)
+    settings.Allow311 = true
+    auto options = xmqtt.Server.listenDefaults()
+    auto ephemeral = NetAddress.loopback(4, 0)
+    assert failCreate(broker, engine, settings)
+    xmqtt.ServerAuthorize authorize = func(c_uint version, xmqtt.ServerConnectRequest request) as c_uint
+        observed.calls.fetchAdd(1)
+        auto id = request.copyClientId()
+        assert request.fields().KeepAlive == 21 and request.info().Connections > 0
+        if version == xmqtt.XMQTT_VERSION_311 then observed.legacy.fetchAdd(1) end
+        if id == b"reader" then
+            assert observeWorker(c_int(0))
+            auto fields = request.fields()
+            assert fields.CleanStart and fields.HasWill and fields.HasPassword and fields.WillQos == 1
+            assert (request.copyUsername() ?? b"") == b"local" and (request.copyPassword() ?? b"") == b"p\x00"
+            assert (request.copyWillTopic() ?? b"") == b"tea/will" and (request.copyWillPayload() ?? b"") == b"offline"
+            assert request.willPropertyCount() == 1 and request.willPropertyAt(c_size(0)).Id == xmqtt.XMQTT_PROPERTY_USER
+            assert (request.copyWillPropertyFirst(c_size(0)) ?? b"") == b"source"
+            assert (request.copyWillPropertySecond(c_size(0)) ?? b"") == b"reader"
+            observed.first = request
+        elseif id == b"deny" then
+            return xmqtt.XMQTT_SERVER_DENY
+        elseif id == b"busy" then
+            return xmqtt.XMQTT_SERVER_BUSY
+        elseif id == b"seal" then
+            request.stop()
+            observed.blocked.store(1)
+            // The controlled test holds a native callback while checking retirement.
+            uint64 until = time.monotonic() + uint64(10000)
+            while observed.release.load() == 0 and time.monotonic() < until
+                time.sleep(1)
+            end
+            return xmqtt.XMQTT_SERVER_DENY
+        end
+        return xmqtt.XMQTT_SERVER_ALLOW
+    end
+    xmqtt.ServerAuthorizeTopic authorizeTopic = func(c_uint version, xmqtt.ServerTopicRequest request) as c_uint
+        assert version == xmqtt.XMQTT_VERSION_5
+        if request.copyTopic() == b"private/#" then
+            assert not request.publishing() and request.copyClientId() == b"reader"
+            assert request.info().Established >= 2
+            observed.denied = request
+            return xmqtt.XMQTT_SERVER_DENY
+        end
+        return xmqtt.XMQTT_SERVER_ALLOW
+    end
+    auto bad = settings
+    bad.MaxConnections = c_size(0)
+    bool badConfig = false
+    try
+        broker.start(engine, bad, authorize, authorizeTopic)
+    catch Error
+        badConfig = true
+    end
+    assert badConfig
+    broker.start(engine, settings, authorize, authorizeTopic)
+    assert failListen(broker, ephemeral, options)
+    auto first = NetAddress.loopback(4, int(broker.listenTcp(ephemeral, options)))
+    bool bindRejected = false
+    try
+        broker.listenTcp(first, options)
+    catch Error
+        bindRejected = true
+    end
+    assert bindRejected
+    auto second = NetAddress.loopback(4, int(broker.listenTcp(ephemeral, options)))
+    assert first.port != second.port
+
+    auto reader = connectClient(engine, first, b"reader")
+    ready(reader, xmqtt.XMQTT_STATUS_OK, c_uchar(0))
+    auto sender = connectClient(engine, second, b"sender")
+    ready(sender, xmqtt.XMQTT_STATUS_OK, c_uchar(0))
+    auto legacy = connectClient(engine, first, b"legacy", xmqtt.XMQTT_VERSION_311)
+    ready(legacy, xmqtt.XMQTT_STATUS_OK, c_uchar(0))
+    auto denied = connectClient(engine, first, b"deny")
+    ready(denied, xmqtt.XMQTT_STATUS_REJECTED, c_uchar(0x87))
+    auto busy = connectClient(engine, second, b"busy")
+    ready(busy, xmqtt.XMQTT_STATUS_REJECTED, c_uchar(0x89))
+    auto packet = xmqtt.Packet.open(c_size(0), c_size(2))
+    packet.start(xmqtt.XMQTT_PACKET_SUBSCRIBE)
+    packet.setHeader(c_uchar(2), c_ushort(11))
+    packet.addTopic(b"tea/+", c_uchar(1))
+    packet.addTopic(b"private/#", c_uchar(1))
+    auto sub = xmqtt.ClientSubscription.allocate()
+    assert reader.subscribe(packet, null, sub, int64(10000)) == xmqtt.XMQTT_ADMISSION_ACCEPTED
+    auto found, result = sub.poll()
+    assert found == 1 and result.Acknowledged and result.Granted == 1 and result.Rejected == 1
+    expired(observed)
+
+    packet.start(xmqtt.XMQTT_PACKET_PUBLISH)
+    packet.setHeader(c_uchar(2), c_ushort(7))
+    packet.setPublish(b"tea/cup", b"green")
+    auto write = xmqtt.ClientWrite.allocate()
+    assert sender.publish(packet, null, write, int64(10000)) == xmqtt.XMQTT_ADMISSION_ACCEPTED
+    auto message = awaitMessage(reader)
+    assert (message.copyTopic() ?? b"") == b"tea/cup" and (message.copyPayload() ?? b"") == b"green"
+    assert broker.info().Forwarded == uint64(1) and observed.legacy.load() == 1
+
+    auto closing = connectClient(engine, second, b"seal")
+    uint64 until = time.monotonic() + uint64(10000)
+    while observed.blocked.load() == 0 and time.monotonic() < until
+        time.sleep(1)
+    end
+    assert observed.blocked.load() == 1
+    auto pending = broker.waitFor(int64(0))
+    observed.release.store(1)
+    assert pending == xmqtt.XMQTT_WAIT_TIMEOUT
+    assert broker.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    auto finalState = broker.info()
+    assert finalState.Closing and finalState.Connections == 0 and finalState.Established == 0
+    broker.close()
+    closing.close()
+    denied.close()
+    busy.close()
+    reader.close()
+    sender.close()
+    legacy.close()
+    message.close()
+    write.close()
+    sub.close()
+    packet.close()
+    engine.close()
+    assert engine.wait(10000) and waitForWorkers(c_int(1))
+    println("xmqtt native TCP server routing, policy and listener retirement passed")
+    return 0
+end

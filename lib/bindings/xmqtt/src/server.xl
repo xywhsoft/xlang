@@ -1,0 +1,112 @@
+export const c_uint XMQTT_SERVER_ALLOW = 0
+export const c_uint XMQTT_SERVER_DENY = 1
+export const c_uint XMQTT_SERVER_BUSY = 2
+export const c_uint XMQTT_SERVER_MAX_PROPERTIES = 64
+export const c_uint XMQTT_SERVER_MAX_FILTERS = 128
+export const c_uint XMQTT_SERVER_MAX_WILDCARD_LEVELS = 128
+
+export const c_uint XMQTT_ACCEPT_ROUND_ROBIN = 0
+export const c_uint XMQTT_ACCEPT_LOCAL = 1
+
+export extern "XL6XmqttServerConfig" struct ServerConfig @header("xlang_xmqtt_server.h")
+    c_size Size
+    c_size MaxConnections
+    c_size MaxClientIdBytes
+    c_size MaxPersistentSessions
+    c_size MaxSubscriptions
+    c_size MaxSubscriptionsPerConnection
+    c_size MaxSubscribersPerTopic
+    c_size MaxTopicBytes
+    c_size MaxWildcardNodes
+    c_size MaxRetainedTopics
+    c_size MaxRetainedBytes
+    c_size MaxOutgoingPublishes
+    c_size MaxOutgoingPublishesPerConnection
+    c_size MaxOutgoingPublishBytes
+    c_size MaxIncomingPublishes
+    c_ushort ReceiveMaximum
+    int64 ConnectTimeout
+    CodecConfig Codec
+    bool Allow311
+    c_size MaxWillBytes
+end
+
+export extern "XL6XmqttServerListenConfig" struct ServerListenConfig @header("xlang_xmqtt_server.h")
+    ClientStreamConfig Stream
+    uint64 Affinity
+    c_uint AcceptConcurrency
+    c_uint AcceptQueueLimit
+    c_int Backlog
+    c_uint Distribution
+    bool ReuseAddress
+    bool ReusePort
+    bool ExclusiveAddress
+    bool IPv6Only
+end
+
+export extern "xmqttserverinfo" struct ServerInfo @header("xlang_xmqtt_server.h")
+    c_size Connections
+    c_size Established
+    c_size Subscriptions
+    c_size WildcardNodes
+    c_size PersistentSessions
+    c_size OfflineSessions
+    c_size IncomingPublishes
+    c_size OutgoingPublishes
+    c_size OutgoingPublishBytes
+    c_size RetainedTopics
+    c_size RetainedBytes
+    uint64 Accepted
+    uint64 Refused
+    uint64 TimedOut
+    uint64 Forwarded
+    uint64 DroppedDeliveries
+    uint64 RejectedPublications
+    uint64 DroppedRetained
+    uint64 OutgoingPublishOverloads
+    bool Closing
+    c_size WillBytes
+end
+
+export extern "XL6XmqttServerConnect*" class ServerConnectRequest @header("xlang_xmqtt_server.h") @lifetime("callback")
+    native point handle
+    extern "xl6XmqttServerConnectFields" @no_raise @c_const(0) @c_output(1,1) func fields() as ConnectOptions
+    extern "xl6XmqttServerConnectClientId" @no_raise @c_const(0) @c_result("bytes_view") func copyClientId() as bytes
+    extern "xl6XmqttServerConnectUsername" @no_raise @c_const(0) @c_result("bytes_view") func copyUsername() as bytes?
+    extern "xl6XmqttServerConnectPassword" @no_raise @c_const(0) @c_result("bytes_view") func copyPassword() as bytes?
+    extern "xl6XmqttServerConnectWillTopic" @no_raise @c_const(0) @c_result("bytes_view") func copyWillTopic() as bytes?
+    extern "xl6XmqttServerConnectWillPayload" @no_raise @c_const(0) @c_result("bytes_view") func copyWillPayload() as bytes?
+    extern "xl6XmqttServerConnectWillPropertyCount" @no_raise @c_const(0) func willPropertyCount() as c_size
+    extern "xl6XmqttServerConnectWillProperty" @no_raise @c_const(0) @c_output(2,1) func willPropertyAt(c_size index) as Property
+    extern "xl6XmqttServerConnectWillPropertyFirst" @no_raise @c_const(0) @c_result("bytes_view") func copyWillPropertyFirst(c_size index) as bytes?
+    extern "xl6XmqttServerConnectWillPropertySecond" @no_raise @c_const(0) @c_result("bytes_view") func copyWillPropertySecond(c_size index) as bytes?
+    extern "xl6XmqttServerConnectInfo" @no_raise @c_const(0) @c_output(1,1) func info() as ServerInfo
+    extern "xl6XmqttServerConnectStop" @no_raise @c_const(0) @c_result("bool_status") func stop()
+end
+
+export extern "XL6XmqttServerTopic*" class ServerTopicRequest @header("xlang_xmqtt_server.h") @lifetime("callback")
+    native point handle
+    extern "xl6XmqttServerTopicClientId" @no_raise @c_const(0) @c_result("bytes_view") func copyClientId() as bytes
+    extern "xl6XmqttServerTopicName" @no_raise @c_const(0) @c_result("bytes_view") func copyTopic() as bytes
+    extern "xl6XmqttServerTopicPublishing" @no_raise @c_const(0) func publishing() as bool
+    extern "xl6XmqttServerTopicInfo" @no_raise @c_const(0) @c_output(1,1) func info() as ServerInfo
+    extern "xl6XmqttServerTopicStop" @no_raise @c_const(0) @c_result("bool_status") func stop()
+end
+
+export typedef ServerAuthorize = func(c_uint,ServerConnectRequest) as c_uint
+export typedef ServerAuthorizeTopic = func(c_uint,ServerTopicRequest) as c_uint
+
+extern "xl6XmqttServerRollback" @header("xlang_xmqtt_server.h") @no_raise @nonblocking @c_result("local_drop") func _dropServer(Server server)
+
+export extern "XL6XmqttServer*" class Server @header("xlang_xmqtt_server.h") @lifetime("owned") @policy("xl6XmqttServerPolicy") @scope("XL6XmqttCallScope")
+    native point handle
+    static extern "xl6XmqttServerDefaults" @no_raise @c_output(0,1) func defaults() as ServerConfig
+    static extern "xl6XmqttServerListenDefaults" @no_raise @c_output(0,1) func listenDefaults() as ServerListenConfig
+    static extern "xl6XmqttServerAllocate" @no_raise @c_result("owned_view") @factory(0,0,_dropServer) func allocate() as Server
+    extern "xl6XmqttServerStart" @no_raise @c_ref(1) @c_owned_callback(2,-1,"XL6XmqttClientCallbackOwner",1) @c_owned_callback(3,-1,"XL6XmqttClientCallbackOwner",1) @c_result("bool_status") func start(NetEngine engine, ServerConfig config, ServerAuthorize? authorize=null, ServerAuthorizeTopic? authorizeTopic=null)
+    extern "xl6XmqttServerListenTcp" @no_raise @c_ref(1) @c_output(3,1) func listenTcp(NetAddress address, ServerListenConfig config) as c_ushort
+    extern "xl6XmqttServerInfo" @no_raise @c_output(1,1) func info() as ServerInfo
+    extern "xl6XmqttServerStop" @no_raise @c_result("bool_status") func stop()
+    extern "xl6XmqttServerWaitFor" @no_raise func waitFor(int64 timeout=-1) as c_int
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
