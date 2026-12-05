@@ -373,6 +373,22 @@ Windows x64 和 Linux x64 各通过 25 个静态检查、JIT 和独立 AOT 用�
 绑定和调度持有各自闭包，原生排队回调保存标识。窗口销毁时清理注册和
 等待调度的闭包。解绑时正在执行的回调持有独立的调用期引用。
 
+## PDF 2.1.0 候选包
+
+| PDFio 1.6.6 接口组 | xlang 调用 |
+| --- | --- |
+| 文档目录、页、对象索引和对象号 | `Document.catalog()`、`page()`、`objectCount()`、`objectAt()`、`findObject()`、`identifier()` |
+| 字典、数组、类型和矩形 | `Dictionary`、`PdfArray`、`Rectangle`，区分缺失值和 PDF null，保留二进制长度、日期和数值 |
+| 间接对象、流及权限 | `PdfObject`、`ReadStream`、`Document.permissions()`，支持读取原始或解码的流 |
+
+对象视图保持文档存活，显式关闭文档后视图失效。已经返回到 xlang 的字节仍可使用。
+PDFio 每个文档允许一个活动流，关闭文档会先关闭该流。Windows x64 与 Linux x64
+各通过 4 个静态检查、JIT 和独立 AOT 用例，以及旧版独立程序替换桥接库的兼容测试。
+原生测试覆盖内存分配失败、短读、EOF 和读错误，Linux 另外启用了 ASan、UBSan
+和泄漏检测。对象写入、完整内容绘制接口、加密写入及密码回调继续补齐。
+[PDFio 1.6.6 公开声明](https://github.com/michaelrsweet/pdfio/blob/v1.6.6/pdfio.h)
+[2.1.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-pdf-objects-20261205.json)
+
 ## Sciter 窗口与文档配置
 
 | SDK 入口 | xlang 调用 |
