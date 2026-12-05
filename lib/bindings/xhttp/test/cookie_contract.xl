@@ -1,0 +1,39 @@
+import xhttp
+
+func checkFields()
+    auto code, offset, key, value = xhttp.CookieField.next(b"lang=zh; compact=; theme=light")
+    assert code == xhttp.XCOOKIE_NEXT_ITEM and (key ?? b"") == b"lang" and (value ?? b"") == b"zh"
+    auto second, cursor, secondKey, empty = xhttp.CookieField.next(b"lang=zh; compact=; theme=light", offset)
+    assert second == xhttp.XCOOKIE_NEXT_ITEM and (secondKey ?? b"") == b"compact"
+    assert (empty ?? b"missing") == b""
+    auto third, endOffset, thirdKey, thirdValue = xhttp.CookieField.next(b"lang=zh; compact=; theme=light", cursor)
+    assert third == xhttp.XCOOKIE_NEXT_ITEM and (thirdKey ?? b"") == b"theme" and (thirdValue ?? b"") == b"light"
+    auto endCode, done, missingKey, missingValue = xhttp.CookieField.next(b"lang=zh; compact=; theme=light", endOffset)
+    assert endCode == xhttp.XCOOKIE_NEXT_END and done == endOffset and missingKey == null and missingValue == null
+end
+
+func readCookie() as xhttp.SetCookie
+    // The returned record must keep the input byte value alive after this scope.
+    bytes field = b"sid=" + b"tea; Path=/account; Max-Age=60; Secure; HttpOnly; SameSite=Strict; Priority=High; Custom="
+    return xhttp.parseSetCookie(field)
+end
+
+func checkSetCookie()
+    assert xhttp.SetCookie.validate(b"sid=tea; Path=/; Secure; SameSite=None")
+    auto cookie = readCookie()
+    assert (cookie.name() ?? b"") == b"sid" and (cookie.value() ?? b"") == b"tea"
+    assert cookie.domain() == null and (cookie.path() ?? b"") == b"/account"
+    c_uint flags = xhttp.XSET_COOKIE_HAS_PATH | xhttp.XSET_COOKIE_HAS_MAX_AGE | xhttp.XSET_COOKIE_SECURE
+    flags = flags | xhttp.XSET_COOKIE_HTTP_ONLY | xhttp.XSET_COOKIE_HAS_SAME_SITE | xhttp.XSET_COOKIE_HAS_PRIORITY
+    assert cookie.flags == flags and cookie.maxAge == int64(60)
+    assert cookie.sameSite == xhttp.XCOOKIE_SAME_SITE_STRICT and cookie.priority == xhttp.XCOOKIE_PRIORITY_HIGH
+    assert cookie.rawAttributes() != null
+    auto originalValue = cookie.value()
+    cookie.close()
+    assert (originalValue ?? b"") == b"tea"
+    assert xhttp.SetCookie.parseDate(b"Wed, 09 Jun 2021 10:18:14 GMT") == int64(63758830694000)
+end
+
+checkFields()
+checkSetCookie()
+println("xhttp Cookie fields and owned Set-Cookie parsing passed")

@@ -36,6 +36,11 @@ extern "xhttpPolicyBenchRetryStatus" @header("transfer_reference.h") @no_raise @
 extern "xhttpPolicyBenchBackoff" @header("transfer_reference.h") @no_raise @c_output(1,1) func cBackoff(uint64 iterations) as Sample
 extern "xhttpPolicyBenchRedirectConfig" @header("transfer_reference.h") @no_raise @c_output(1,1) func cRedirectConfig(uint64 iterations) as Sample
 extern "xhttpPolicyBenchRedirect" @header("transfer_reference.h") @no_raise @c_const(0) @c_text_view(1) @c_output(3,1) func cRedirect(xhttp.HttpRequest source, string location, uint64 iterations) as Sample
+extern "xhttpPolicyBenchCookieOpen" @header("transfer_reference.h") @no_raise @c_output(1,1) func cCookieOpen(uint64 iterations) as Sample
+extern "xhttpPolicyBenchCookieWrite" @header("transfer_reference.h") @no_raise @c_text_view(1) @c_output(4,1) func cCookieWrite(policy.CookieJar jar, string url, int64 now, uint64 iterations) as Sample
+extern "xhttpPolicyBenchCookieBuild" @header("transfer_reference.h") @no_raise @c_text_view(1) @c_output(4,1) func cCookieBuild(policy.CookieJar jar, string url, int64 now, uint64 iterations) as Sample
+extern "xhttpPolicyBenchCookieSnapshot" @header("transfer_reference.h") @no_raise @c_output(3,1) func cCookieSnapshot(policy.CookieJar jar, int64 now, uint64 iterations) as Sample
+extern "xhttpPolicyBenchSetCookieParse" @header("transfer_reference.h") @no_raise @c_bytes_view(0) @c_output(2,1) func cSetCookieParse(bytes field, uint64 iterations) as Sample
 
 func record(string name, Sample c, c_double elapsed, Heap before, uint64 checksum)
     auto after = heap()
@@ -98,15 +103,83 @@ func compareRedirect(int iterations, xhttp.HttpRequest source, policy.RedirectOu
     record(name, reference, elapsed, before, sum)
 end
 
+func compareCookies(int iterations, policy.CookieJar jar, string url, int64 when, policy.CookieWriteSize size, Buffer output)
+    auto created = cCookieOpen(uint64(iterations))
+    auto before = heap()
+    c_double start = now()
+    uint64 sum = 0
+    for index in range(iterations)
+        auto opened = policy.CookieJar.open()
+        sum += uint64(opened.count) + uint64(1)
+        opened.close()
+    end
+    record("cookie-open-close", created, now() - start, before, sum)
+
+    auto written = cCookieWrite(jar, url, when, uint64(iterations))
+    before = heap()
+    start = now()
+    sum = 0
+    for index in range(iterations)
+        jar.writeInto(c_uint(23), url, "", when, size, output)
+        sum += uint64(size.size)
+    end
+    record("cookie-write-into", written, now() - start, before, sum)
+
+    auto built = cCookieBuild(jar, url, when, uint64(iterations))
+    before = heap()
+    start = now()
+    sum = 0
+    for index in range(iterations)
+        auto field = jar.build(c_uint(23), url, "", when)
+        sum += uint64(field.length)
+    end
+    record("cookie-build", built, now() - start, before, sum)
+
+    auto copied = cCookieSnapshot(jar, when, uint64(iterations))
+    before = heap()
+    start = now()
+    sum = 0
+    for index in range(iterations)
+        auto snapshot = jar.snapshot(when)
+        sum += uint64(snapshot.count)
+        snapshot.close()
+    end
+    record("cookie-snapshot-close", copied, now() - start, before, sum)
+
+    bytes input = b"theme=dark; Max-Age=600; Path=/; Secure"
+    auto parsed = cSetCookieParse(input, uint64(iterations))
+    before = heap()
+    start = now()
+    sum = 0
+    for index in range(iterations)
+        auto cookie = xhttp.parseSetCookie(input)
+        sum += uint64(cookie.flags) + uint64(cookie.maxAge)
+        cookie.close()
+    end
+    record("set-cookie-parse-owned", parsed, now() - start, before, sum)
+end
+
 auto request = xhttp.HttpRequest.open("POST", "https://local.example/old#part")
 request.setBytes(b"tea", b"text/plain")
 request.addHeader(b"Authorization", b"example token")
 request.addHeader(b"X-Example", b"yes")
 auto outcome = policy.RedirectOutcome.allocate()
+auto jar = policy.CookieJar.open()
+auto size = policy.CookieWriteSize.allocate()
+auto output = Buffer(64)
+assert output.resize(64)
+string url = "https://example.test/account"
+int64 when = 63835596800000
+auto first, firstReason = jar.store(c_uint(7), url, "", when, b"theme=dark; Path=/")
+auto second, secondReason = jar.store(c_uint(7), url, "", when, b"lang=zh; Path=/account")
+assert first == policy.XCOOKIE_STORE_STORED and second == policy.XCOOKIE_STORE_STORED
 for sample in range(5)
     compareScalars(20000)
     compareRedirect(20000, request, outcome, false)
     compareRedirect(20000, request, outcome, true)
+    compareCookies(20000, jar, url, when, size, output)
 end
+size.close()
+jar.close()
 outcome.close()
 request.close()

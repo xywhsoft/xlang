@@ -17,14 +17,24 @@ typedef struct XhttpPolicyContract {
     uint32 size, revision, target;
     uint32 viewSize, viewSizeOffset, urlSize, urlHostOffset, urlFragmentOffset;
     uint32 redirectConfigSize, redirectMaxHopsOffset, redirectErrorSize;
+    uint32 jarConfigSize, jarConfigAgeOffset, jarConfigSuffixOffset, jarConfigSuffixContextOffset;
+    uint32 cookieStoreContextSize, cookieStoreUrlOffset, cookieStoreKeyOffset, cookieStoreNowOffset;
+    uint32 cookieRequestContextSize, cookieRequestUrlOffset, cookieRequestKeyOffset, cookieRequestNowOffset;
+    uint32 cookieReportSize, cookieReportRejectedOffset, cookieInfoSize, cookieInfoNameOffset, cookieInfoKeyOffset;
     const char* xrtSha256;
     const char* xhttpSha256;
     const char* policySha256;
 } XhttpPolicyContract;
 
-#define XHTTP_POLICY_CONTRACT_INIT {sizeof(XhttpPolicyContract), 1u, XHTTP_POLICY_TARGET, \
+#define XHTTP_POLICY_CONTRACT_INIT {sizeof(XhttpPolicyContract), 2u, XHTTP_POLICY_TARGET, \
     sizeof(xstrview), offsetof(xstrview, Size), sizeof(xurl), offsetof(xurl, Host), offsetof(xurl, Fragment), \
     sizeof(xhttpredirectconfig), offsetof(xhttpredirectconfig, MaxHops), sizeof(xhttpredirecterror), \
+    sizeof(xcookiejarconfig), offsetof(xcookiejarconfig, LaxUnsafeAge), offsetof(xcookiejarconfig, IsPublicSuffix), \
+    offsetof(xcookiejarconfig, PublicSuffixContext), sizeof(xcookiestorecontext), offsetof(xcookiestorecontext, URL), \
+    offsetof(xcookiestorecontext, PartitionKey), offsetof(xcookiestorecontext, Now), sizeof(xcookierequestcontext), \
+    offsetof(xcookierequestcontext, URL), offsetof(xcookierequestcontext, PartitionKey), offsetof(xcookierequestcontext, Now), \
+    sizeof(xcookiestorereport), offsetof(xcookiestorereport, Rejected), sizeof(xcookieinfo), \
+    offsetof(xcookieinfo, Name), offsetof(xcookieinfo, PartitionKey), \
     XHTTP_POLICY_XRT_SHA256, XHTTP_POLICY_XHTTP_SHA256, XHTTP_POLICY_SHA256}
 
 enum {

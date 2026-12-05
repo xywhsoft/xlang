@@ -1,0 +1,7 @@
+import "xhttp-policy" as policy
+
+extern "xhttpPolicyTestCookiePsl" @header("cookie_psl_peer.h") @no_raise func verifyCookiePsl() as bool
+
+assert policy.CookieJar.defaults().Flags == c_uint(0)
+assert verifyCookiePsl()
+println("xhttp-policy original native public suffix callback passed")

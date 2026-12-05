@@ -1,0 +1,12 @@
+// xl run lib/bindings/xhttp-policy/examples/remember_a_cookie.xl
+// 普通同站请求保存一个会话 Cookie。预期输出 theme=dark。
+import "xhttp-policy" as policy
+
+auto jar = policy.CookieJar.open()
+try
+    auto status, reject = jar.storeUrl("https://shop.example/account", b"theme=dark; Path=/; Secure")
+    assert status == policy.XCOOKIE_STORE_STORED and reject == policy.XCOOKIE_REJECT_NONE
+    println(encoding.decodeUtf8(jar.buildUrl("https://shop.example/order")))
+finally
+    jar.close()
+end

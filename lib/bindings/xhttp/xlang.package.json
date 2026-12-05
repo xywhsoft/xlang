@@ -6,10 +6,10 @@
   "kind": "xlang-extlib",
   "artifact": {
     "kind": "source",
-    "cSources": ["native/xhttp.c", "native/url.c", "native/query_params.c", "native/query.c", "native/form.c", "native/parameter.c", "native/headers.c", "native/media.c", "native/body.c", "native/body_stream.c", "native/body_coding.c", "native/request.c", "native/request_plan.c", "native/exchange.c"],
-    "xlSources": ["src/url.xl", "src/query_params.xl", "src/query.xl", "src/form.xl", "src/parameter.xl", "src/headers.xl", "src/language.xl", "src/media.xl", "src/body.xl", "src/body_stream.xl", "src/body_coding.xl", "src/encoding.xl", "src/request.xl", "src/request_plan.xl", "src/response.xl", "src/exchange.xl"],
+    "cSources": ["native/xhttp.c", "native/url.c", "native/query_params.c", "native/query.c", "native/form.c", "native/parameter.c", "native/headers.c", "native/media.c", "native/body.c", "native/body_stream.c", "native/body_coding.c", "native/request.c", "native/request_plan.c", "native/exchange.c", "native/cookie.c"],
+    "xlSources": ["src/url.xl", "src/query_params.xl", "src/query.xl", "src/form.xl", "src/parameter.xl", "src/headers.xl", "src/language.xl", "src/media.xl", "src/body.xl", "src/body_stream.xl", "src/body_coding.xl", "src/encoding.xl", "src/request.xl", "src/request_plan.xl", "src/response.xl", "src/exchange.xl", "src/cookie.xl"],
     "includeDirs": ["include"],
-    "xrtModules": ["XRT_MODULE_CORE", "XRT_MODULE_HTTP_PARAM_HOST", "XRT_MODULE_CODEC_PERCENT", "XRT_MODULE_IO_BUFFER", "XRT_MODULE_ATOMIC", "XRT_MODULE_FUTURE", "XRT_MODULE_VALUE", "XRT_MODULE_MUTEX", "XRT_MODULE_DEFLATE", "XRT_MODULE_INFLATE", "XRT_MODULE_HTTP_ENCODING", "XRT_MODULE_HTTP", "XRT_MODULE_HTTP1_BODY", "XRT_MODULE_HTTP_TARGET", "XRT_MODULE_HTTP_EXPECT", "XRT_MODULE_HTTP_TE", "XRT_MODULE_HTTP_CONNECTION"]
+    "xrtModules": ["XRT_MODULE_CORE", "XRT_MODULE_HTTP_PARAM_HOST", "XRT_MODULE_CODEC_PERCENT", "XRT_MODULE_IO_BUFFER", "XRT_MODULE_ATOMIC", "XRT_MODULE_FUTURE", "XRT_MODULE_VALUE", "XRT_MODULE_MUTEX", "XRT_MODULE_DEFLATE", "XRT_MODULE_INFLATE", "XRT_MODULE_HTTP_ENCODING", "XRT_MODULE_HTTP", "XRT_MODULE_HTTP1_BODY", "XRT_MODULE_HTTP_TARGET", "XRT_MODULE_HTTP_EXPECT", "XRT_MODULE_HTTP_TE", "XRT_MODULE_HTTP_CONNECTION", "XRT_MODULE_TIME_TEXT"]
   },
   "links": [],
   "loadlibs": [],

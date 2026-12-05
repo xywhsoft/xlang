@@ -31,6 +31,7 @@ typedef struct XhttpNativeContract {
     uint32 exchangeConfigSize, exchangeBodyOffset, exchangeHeadersOffset, exchangeTrailersOffset;
     uint32 exchangeMaxInformationalOffset, exchangeAllowRawTransferCodingsOffset;
     uint32 exchangeEventsSize, exchangeEventsBodyOffset, exchangeEventsDataOffset;
+    uint32 setCookieSize, setCookieNameOffset, setCookieRawOffset, setCookieExpiresOffset, setCookieExtensionsOffset;
     const char* xrtSha256;
     const char* xhttpSha256;
 } XhttpNativeContract;
@@ -43,7 +44,7 @@ typedef struct XhttpNativeContract {
 #error "The xhttp native artifact requires a qualified target ABI"
 #endif
 
-#define XHTTP_NATIVE_CONTRACT_INIT {sizeof(XhttpNativeContract), 9u, XHTTP_HOST_TARGET, \
+#define XHTTP_NATIVE_CONTRACT_INIT {sizeof(XhttpNativeContract), 10u, XHTTP_HOST_TARGET, \
     sizeof(xstrview), offsetof(xstrview, Size), sizeof(xhttpfield), offsetof(xhttpfield, Value), \
     sizeof(xurl), offsetof(xurl, Path), sizeof(xquerypair), sizeof(xqueryparamsconfig), sizeof(xformfield), \
     sizeof(xhttpheadersconfig), offsetof(xhttpheadersconfig, MaxBytes), sizeof(xhttplanguagecursor), \
@@ -72,6 +73,8 @@ typedef struct XhttpNativeContract {
     offsetof(xhttp1exchangeconfig, Trailers), offsetof(xhttp1exchangeconfig, MaxInformational), \
     offsetof(xhttp1exchangeconfig, AllowRawTransferCodings), sizeof(xhttp1exchangeevents), \
     offsetof(xhttp1exchangeevents, Body), offsetof(xhttp1exchangeevents, Data), \
+    sizeof(xsetcookie), offsetof(xsetcookie, Name), offsetof(xsetcookie, RawAttributes), \
+    offsetof(xsetcookie, Expires), offsetof(xsetcookie, Extensions), \
     XHTTP_HOST_XRT_SHA256, XHTTP_HOST_XHTTP_SHA256}
 
 enum {

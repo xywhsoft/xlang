@@ -1,0 +1,124 @@
+import xhttp
+import "xhttp-policy" as policy
+
+const int64 NOW = 63835596800000
+const c_uint RECEIVE = 7
+const c_uint SEND = 23
+const string URL = "https://api.example.test/account/view"
+
+func checkSelection()
+    auto config = policy.CookieJar.defaults()
+    assert config.MaxCookies == c_size(3000) and config.LaxUnsafeAge == int64(120000)
+    auto jar = policy.CookieJar.open(config)
+    auto retained = jar.retain()
+    jar.close()
+    auto size = policy.CookieWriteSize.allocate()
+    try
+        auto root, rootReject = retained.store(RECEIVE, URL, "", NOW, b"sid=root; Path=/")
+        assert root == policy.XCOOKIE_STORE_STORED and rootReject == policy.XCOOKIE_REJECT_NONE
+        auto parsed = xhttp.parseSetCookie(b"sid=account; Path=/account; Secure; HttpOnly; SameSite=Lax; Max-Age=60")
+        auto scoped, scopedReject = retained.set(RECEIVE, URL, "", NOW, parsed)
+        parsed.close()
+        assert scoped == policy.XCOOKIE_STORE_STORED and scopedReject == policy.XCOOKIE_REJECT_NONE
+        auto rejected, reason = retained.store(RECEIVE, URL, "", NOW, b"domain=yes; Domain=example.test")
+        assert rejected == policy.XCOOKIE_STORE_REJECTED and reason == policy.XCOOKIE_REJECT_PUBLIC_SUFFIX
+        assert retained.count == c_size(2)
+        assert retained.build(SEND, URL, "", NOW + 1) == b"sid=account; sid=root"
+        assert retained.build(c_uint(22), URL, "", NOW + 1) == b"sid=root"
+        assert retained.build(SEND, "https://api.example.test/elsewhere", "", NOW + 1) == b"sid=root"
+        assert retained.build(SEND, "https://other.example.test/account/view", "", NOW + 1) == b""
+
+        retained.writeInto(SEND, URL, "", NOW + 2, size)
+        assert size.size == c_size(21)
+        auto short = Buffer(1)
+        assert short.resize(1)
+        auto before = short.toBytes()
+        bool raised = false
+        try
+            retained.writeInto(SEND, URL, "", NOW + 3, size, short)
+        catch failure
+            raised = true
+        end
+        assert raised and size.size == c_size(21) and short.toBytes() == before
+        auto output = Buffer(21)
+        assert output.resize(21)
+        retained.writeInto(SEND, URL, "", NOW + 4, size, output)
+        assert size.size == c_size(21) and output.toBytes() == b"sid=account; sid=root"
+
+        auto snapshot = retained.snapshot(NOW + 5)
+        assert retained.purge(NOW + 60000) == c_size(1)
+        assert retained.count == c_size(1) and snapshot.count == c_size(2)
+        retained.close()
+        auto info, name, value, domain, path, key = snapshot.at(c_size(1))
+        assert info.Present and info.Expires == NOW + 60000 and info.Accessed == NOW + 4
+        assert (name ?? b"") == b"sid" and (value ?? b"") == b"account"
+        assert (domain ?? b"") == b"api.example.test" and (path ?? b"") == b"/account"
+        assert (key ?? b"") == b""
+        auto missing, a, b, c, d, e = snapshot.at(c_size(2))
+        assert not missing.Present and a == null and b == null and c == null and d == null and e == null
+        snapshot.close()
+    finally
+        size.close()
+        retained.close()
+    end
+end
+
+func checkPartitionAndExpiry()
+    auto jar = policy.CookieJar.open()
+    try
+        auto phase, reason = jar.store(RECEIVE, URL, "https://site.example", NOW,
+            b"part=tea; Secure; Partitioned; SameSite=None; Max-Age=9999999999")
+        assert phase == policy.XCOOKIE_STORE_STORED and reason == policy.XCOOKIE_REJECT_NONE
+        assert jar.build(SEND, URL, "https://site.example", NOW) == b"part=tea"
+        assert jar.build(SEND, URL, "https://different.example", NOW) == b""
+        auto snap = jar.snapshot(NOW)
+        auto info, name, value, domain, path, key = snap.at(c_size(0))
+        assert info.Present and info.Expires == NOW + policy.XCOOKIE_JAR_MAX_LIFETIME
+        assert (key ?? b"") == b"https://site.example"
+        snap.close()
+        auto removed, removedReason = jar.store(RECEIVE, URL, "https://site.example", NOW + 1,
+            b"part=tea; Secure; Partitioned; SameSite=None; Max-Age=0")
+        assert removed == policy.XCOOKIE_STORE_REMOVED and removedReason == policy.XCOOKIE_REJECT_NONE
+        auto ignored, ignoredReason = jar.store(RECEIVE, URL, "https://site.example", NOW + 1,
+            b"part=tea; Secure; Partitioned; SameSite=None; Max-Age=0")
+        assert ignored == policy.XCOOKIE_STORE_IGNORED and ignoredReason == policy.XCOOKIE_REJECT_NONE
+    finally
+        jar.close()
+    end
+end
+
+func checkHttpIntegration()
+    auto incoming = xhttp.HttpRequest.open("GET", URL)
+    auto exchange = xhttp.Http1Exchange.open(incoming)
+    auto jar = policy.CookieJar.open()
+    auto report = policy.CookieStoreReport.allocate()
+    try
+        auto done, consumed = exchange.feed(b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\nSet-Cookie: a=tea; Path=/\r\nSet-Cookie: b=fruit; Path=/\r\nSet-Cookie: __Secure-no=1\r\n\r\n")
+        assert done == xhttp.XHTTP1_FEED_DONE
+        auto response = exchange.takeResponse()
+        try
+            jar.storeResponse(RECEIVE, response, "", NOW, report)
+            assert report.fields == c_size(3) and report.stored == c_size(2) and report.rejected == c_size(1)
+            assert report.removed == c_size(0) and report.ignored == c_size(0)
+        finally
+            response.close()
+        end
+        incoming.addHeader(b"Cookie", b"stale=1")
+        incoming.addHeader(b"Cookie", b"stale=2")
+        jar.applyRequest(SEND, incoming, "", NOW)
+        assert (incoming.header("Cookie") ?? b"") == b"a=tea; b=fruit" and incoming.headerCount == c_size(1)
+        jar.clear()
+        jar.applyRequest(SEND, incoming, "", NOW)
+        assert incoming.header("Cookie") == null and jar.count == c_size(0)
+    finally
+        report.close()
+        jar.close()
+        exchange.close()
+        incoming.close()
+    end
+end
+
+checkSelection()
+checkPartitionAndExpiry()
+checkHttpIntegration()
+println("xhttp-policy CookieJar selection, ownership and HTTP fields passed")

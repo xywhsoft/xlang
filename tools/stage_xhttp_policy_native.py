@@ -19,6 +19,11 @@ MANIFEST = "xlang.package.json"
 EXPORTS = {
     "xrtHttpRedirectConfigInit", "xrtHttpRedirectRequest", "xrtHttpRedirectStatus",
     "xrtHttpRetryBackoff", "xrtHttpRetryStatusDefault",
+    "xrtCookieJarConfigInit", "xrtCookieJarCreate", "xrtCookieJarRetain", "xrtCookieJarRelease",
+    "xrtCookieJarClear", "xrtCookieJarCount", "xrtCookieJarPurge", "xrtCookieJarSet", "xrtCookieJarStore",
+    "xrtCookieJarStoreUrl", "xrtCookieJarWrite", "xrtCookieJarBuild", "xrtCookieJarWriteUrl", "xrtCookieJarBuildUrl",
+    "xrtCookieJarSnapshot", "xrtCookieSnapshotDestroy", "xrtCookieSnapshotCount", "xrtCookieSnapshotAt",
+    "xrtCookieJarStoreHeaders", "xrtCookieJarApply",
 }
 
 
@@ -75,7 +80,7 @@ def build(package, sdk, xhttp, out):
     run(["gcc", *flags, "-c", entry, "-o", direct], out, env)
     defined = run(["nm", "-g", "--defined-only", direct], out, env)
     if set(re.findall(r"^\w+\s+T\s+(xrt\w+)$", defined, re.M)) != EXPORTS:
-        raise ValueError("xhttp-policy exports differ from the five selected upstream functions")
+        raise ValueError("xhttp-policy exports differ from the selected upstream functions")
     host_symbols = set(re.findall(r"^XL6_HOST_XRT_SYMBOL\((\w+)\)$",
                                   (ROOT / "src/runtime/xl6_host_xrt_symbols.h").read_text(encoding="utf-8"), re.M))
     imports = set(xrt_imports(direct, out, env))

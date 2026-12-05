@@ -1,0 +1,103 @@
+import xhttp
+import "xhttp-policy" as policy
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+extern "xmemdebugsnapshot" struct HeapSnapshot @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heapSnapshot() as HeapSnapshot
+
+func sweepBatch(xhttp.HttpHeaders headers)
+    bool partial = false
+    for budget in range(96)
+        auto jar = policy.CookieJar.open()
+        auto report = policy.CookieStoreReport.allocate()
+        try
+            assert failAfter(uint64(budget))
+            bool failed = false
+            bool injected = false
+            try
+                jar.storeHeaders(c_uint(7), "https://example.test/", "", int64(1700000000000), headers, report)
+            catch failure
+                failed = true
+            finally
+                injected = failureTriggered()
+                clearFailure()
+            end
+            assert failed == injected, "batch failure must publish the native diagnostic"
+            assert report.stored == jar.count, "report and committed state have the same prefix"
+            if failed and report.stored == c_size(1) then
+                partial = true
+                assert report.fields == c_size(2)
+                assert jar.build(c_uint(23), "https://example.test/", "", int64(1700000000000)) == b"a=one"
+            end
+            if not failed then
+                assert partial and report.fields == c_size(2) and report.stored == c_size(2)
+                return
+            end
+        finally
+            report.close()
+            jar.close()
+        end
+    end
+    throw RuntimeError "cookie batch sweep did not reach success"
+end
+
+func sweepParse()
+    bytes field = b"sid=" + b"tea; Secure; Path=/"
+    for budget in range(24)
+        assert failAfter(uint64(budget))
+        bool failed = false
+        bool injected = false
+        try
+            auto cookie = xhttp.parseSetCookie(field)
+            cookie.close()
+        catch error
+            failed = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert failed == injected, "Set-Cookie parse allocation failure must reach the caller"
+        if not failed then return end
+    end
+    throw RuntimeError "Set-Cookie parse sweep did not reach success"
+end
+
+auto headers = xhttp.HttpHeaders.parse(b"Set-Cookie: a=one; Path=/\r\nSet-Cookie: b=two; Path=/\r\n\r\n")
+try
+    sweepParse()
+    sweepBatch(headers)
+    auto before = heapSnapshot()
+    assert before.Enabled
+    sweepParse()
+    sweepBatch(headers)
+    auto after = heapSnapshot()
+    assert after.LiveCount == before.LiveCount and after.LiveBytes == before.LiveBytes
+    assert after.InvalidFreeCount == before.InvalidFreeCount and after.DoubleFreeCount == before.DoubleFreeCount
+finally
+    headers.close()
+end
+println("xhttp-policy CookieJar allocation failures preserve the committed prefix")

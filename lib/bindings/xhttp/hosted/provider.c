@@ -69,6 +69,9 @@ int xl6XhttpNativeBindV1(const XhttpNativeContract* contract, XhttpNativeResolve
         contract->exchangeAllowRawTransferCodingsOffset != expected.exchangeAllowRawTransferCodingsOffset ||
         contract->exchangeEventsSize != expected.exchangeEventsSize || contract->exchangeEventsBodyOffset != expected.exchangeEventsBodyOffset ||
         contract->exchangeEventsDataOffset != expected.exchangeEventsDataOffset ||
+        contract->setCookieSize != expected.setCookieSize || contract->setCookieNameOffset != expected.setCookieNameOffset ||
+        contract->setCookieRawOffset != expected.setCookieRawOffset || contract->setCookieExpiresOffset != expected.setCookieExpiresOffset ||
+        contract->setCookieExtensionsOffset != expected.setCookieExtensionsOffset ||
         !contract->xrtSha256 || !contract->xhttpSha256 ||
         strcmp(contract->xrtSha256, expected.xrtSha256) || strcmp(contract->xhttpSha256, expected.xhttpSha256))
         return XHTTP_HOST_CONTRACT;

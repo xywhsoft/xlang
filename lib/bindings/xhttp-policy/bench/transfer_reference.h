@@ -14,5 +14,10 @@ int xhttpPolicyBenchRetryStatus(uint64 iterations, XhttpPolicyBenchSample* sampl
 int xhttpPolicyBenchBackoff(uint64 iterations, XhttpPolicyBenchSample* sample);
 int xhttpPolicyBenchRedirectConfig(uint64 iterations, XhttpPolicyBenchSample* sample);
 int xhttpPolicyBenchRedirect(const xhttprequest*, xstrview location, uint64 iterations, XhttpPolicyBenchSample* sample);
+int xhttpPolicyBenchCookieOpen(uint64 iterations, XhttpPolicyBenchSample* sample);
+int xhttpPolicyBenchCookieWrite(xcookiejar*, xstrview url, xtime now, uint64 iterations, XhttpPolicyBenchSample* sample);
+int xhttpPolicyBenchCookieBuild(xcookiejar*, xstrview url, xtime now, uint64 iterations, XhttpPolicyBenchSample* sample);
+int xhttpPolicyBenchCookieSnapshot(xcookiejar*, xtime now, uint64 iterations, XhttpPolicyBenchSample* sample);
+int xhttpPolicyBenchSetCookieParse(xbytesview input, uint64 iterations, XhttpPolicyBenchSample* sample);
 
 #endif

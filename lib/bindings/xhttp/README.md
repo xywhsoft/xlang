@@ -182,9 +182,19 @@ python tools/check_xhttp_url.py --xl release/win_x64/xl.exe --out build/xhttp-ur
 
 原生 ABI 保留从预先构建的计划接管所有权、同步事件回调、借用输出及借用未完成响应的入口。语言层的计划移交、同步事件和可跨调用的借用仍需对应的所有权映射。生产客户端的 TCP/TLS 连接、池和策略位于后续 `xhttp-client` 包。
 
+## Cookie 字段与 Set-Cookie
+
+`CookieField.next(bytes, offset)` 依次读取请求 Cookie 字段，保留空值，并以状态区分字段项与结束。返回的名称和值各自拥有字节。
+
+`parseSetCookie(bytes)` 使用上游用户代理解析规则，保留输入字节供解析结果借用。返回对象可查询存在位、SameSite、Priority 和原始属性。字段 getter 返回可以独立保存的字节。`SetCookie.validate()` 可检查服务端生成语法，`parseDate()` 返回 XRT `xtime` 毫秒值。 [读取 Set-Cookie 属性](examples/inspect_set_cookie.xl)
+
+候选提供请求 Cookie 的整段解析与写出、Set-Cookie 的结构化写出，以及逐条读取响应 Set-Cookie 的原生入口。语言层的结构化写出和原始属性游标仍待接入。Cookie 的持久化、请求选择和字段批量接收属于 [xhttp-policy](../xhttp-policy/README.md)。
+
+Set-Cookie 成本对照中，C 使用栈上借用记录，xlang 固定原输入、发布拥有型对象并关闭。双平台每次的中位耗时分别为 150–196 纳秒和 3.01–9.07 微秒。xlang 的每组 20,000 次多 60,001 次堆分配，主要涉及解析记录及受管所有权。 [Cookie 字段与 Jar 验收回执](../../../dev/release-materials/provenance/xrt-xhttp-policy-cookie-jar-candidate-20261205.json)
+
 ## 本机候选与成本
 
-`tools/stage_xhttp_native.py` 使用匹配 SDK 生成静态归档与动态库。Windows 和 Linux 的候选均公开 268 个所选原生函数。动态库另外公开一个绑定入口，经匹配的 ABI 见证使用宿主 XRT 的分配器、错误槽、并发、HTTP 和压缩原语。静态归档直接使用宿主符号。动态调用经过宿主 XRT 函数指针分发，SDK 内联辅助函数中的四个可执行宿主调用使用本地转发函数。
+`tools/stage_xhttp_native.py` 使用匹配 SDK 生成静态归档与动态库。Windows 和 Linux 的候选均公开 281 个所选原生函数。动态库另外公开一个绑定入口，经匹配的 ABI 见证使用宿主 XRT 的分配器、错误槽、并发、HTTP 和压缩原语。静态归档直接使用宿主符号。动态调用经过宿主 XRT 函数指针分发，SDK 内联辅助函数中的四个可执行宿主调用使用本地转发函数。
 
 Windows 静态归档通过包内的格式化入口使用最终编译器的 C99 `vsnprintf`。独立 AOT 已验证默认端口和大于 32 位的 `Content-Length`。
 

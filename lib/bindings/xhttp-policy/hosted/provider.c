@@ -25,6 +25,17 @@ int xl6XhttpPolicyNativeBindV1(const XhttpPolicyContract* contract,
         contract->urlHostOffset != expected.urlHostOffset || contract->urlFragmentOffset != expected.urlFragmentOffset ||
         contract->redirectConfigSize != expected.redirectConfigSize || contract->redirectErrorSize != expected.redirectErrorSize ||
         contract->redirectMaxHopsOffset != expected.redirectMaxHopsOffset ||
+        contract->jarConfigSize != expected.jarConfigSize || contract->jarConfigAgeOffset != expected.jarConfigAgeOffset ||
+        contract->jarConfigSuffixOffset != expected.jarConfigSuffixOffset ||
+        contract->jarConfigSuffixContextOffset != expected.jarConfigSuffixContextOffset ||
+        contract->cookieStoreContextSize != expected.cookieStoreContextSize || contract->cookieStoreUrlOffset != expected.cookieStoreUrlOffset ||
+        contract->cookieStoreKeyOffset != expected.cookieStoreKeyOffset || contract->cookieStoreNowOffset != expected.cookieStoreNowOffset ||
+        contract->cookieRequestContextSize != expected.cookieRequestContextSize ||
+        contract->cookieRequestUrlOffset != expected.cookieRequestUrlOffset ||
+        contract->cookieRequestKeyOffset != expected.cookieRequestKeyOffset ||
+        contract->cookieRequestNowOffset != expected.cookieRequestNowOffset || contract->cookieReportSize != expected.cookieReportSize ||
+        contract->cookieReportRejectedOffset != expected.cookieReportRejectedOffset || contract->cookieInfoSize != expected.cookieInfoSize ||
+        contract->cookieInfoNameOffset != expected.cookieInfoNameOffset || contract->cookieInfoKeyOffset != expected.cookieInfoKeyOffset ||
         !contract->xrtSha256 || !contract->xhttpSha256 || !contract->policySha256 ||
         strcmp(contract->xrtSha256, expected.xrtSha256) || strcmp(contract->xhttpSha256, expected.xhttpSha256) ||
         strcmp(contract->policySha256, expected.policySha256))

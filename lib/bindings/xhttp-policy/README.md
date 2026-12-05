@@ -12,12 +12,24 @@
 
 下一跳可传入字符串或原始字段字节。示例处理 POST 收到的 303，生成独立 GET 请求并继承 fragment。 [准备下一跳请求](examples/prepare_a_redirect.xl)
 
+## Cookie Jar
+
+`CookieJar.storeUrl()` 和 `buildUrl()` 使用当前时间和普通同站 HTTP API 语义。完整的存储和发送入口接受显式标志、URL、分区键与 XRT `xtime` 毫秒值。调用方提供 SameSite、顶层导航和安全方法事实。`set()` 可直接接收由 `xhttp.parseSetCookie()` 解析的对象。策略拒绝通过状态和原因返回，运行时错误沿用 XRT 诊断。 [保存会话 Cookie](examples/remember_a_cookie.xl)
+
+`storeHeaders()` 和 `storeResponse()` 逐条处理 Set-Cookie。`CookieStoreReport` 保留处理失败前已经提交的计数。`apply()` 和 `applyRequest()` 设置当前 Cookie 字段，选不到条目时清除已有字段。给请求或响应对象使用时，字段容器只在调用期间借用。 [从响应接收到下一跳请求](examples/copy_response_cookies_to_a_request.xl)
+
+`writeInto()` 和 `writeUrlInto()` 可以只查询大小，也可写入复用的 Buffer。`CookieWriteSize` 保留原生写入长度，缓冲区不足时仍可读取所需大小。`build()` 和 `buildUrl()` 返回拥有的字节。Jar 按原生规则匹配安全属性、分区和 Path。只有实际写出更新访问时间。
+
+`retain()` 取得独立的原生引用。`snapshot(now)` 返回拥有型快照，可以在清空或关闭 Jar 后读取。语言配置可设置限额和时间窗口。原生接口支持公共后缀回调，回调上下文由 C 调用方持有。语言层的回调生命周期映射仍待完成。
+
 ## 本地候选
 
-候选覆盖上游 `http_redirect_policy` 和 `http_retry_policy` 的五个原生函数。源码包依赖 `xhttp` 1.0.0、ABI 1。静态变体使用同一个链接图，动态变体在初始化时绑定当前程序加载的 XRT 和 `xhttp`。Windows 和 Linux 均使用同一组类型化 ABI 见证，拒绝不一致的版本契约、缺失依赖和不同地址的重复绑定。
+候选覆盖上游重定向、重试、Cookie Jar 及其字段适配的 25 个原生函数。源码包依赖 `xhttp` 1.0.0、ABI 1。静态变体使用同一个链接图，动态变体在初始化时绑定当前程序加载的 XRT 和 `xhttp`。Windows 和 Linux 均使用同一组类型化 ABI 见证，拒绝不一致的版本契约、缺失依赖和不同地址的重复绑定。
 
 `tools/stage_xhttp_policy_native.py` 接受匹配的 SDK、已放入同一包根的 `xhttp` 双变体候选和独立构建目录。`tools/check_xhttp_policy.py` 从隔离编译器的默认扩展目录验证 JIT 与独立 AOT，以及实际采用的两个原生产物。
 
 同一二进制内与手写 C 对照，取静态和动态候选各五组、每组 20,000 次的中位数。重定向复用结果槽时为 C 的 2.11–2.37 倍，每组多 40,001 次堆分配。每次新建并关闭结果槽时为 2.63–3.03 倍，每组多 100,002 次堆分配。两种重定向对照中，原生 URL 扩展的重分配次数均与 C 相同。两次重试状态判断的循环耗时在 xlang 为 224–783 纳秒，在 C 为 3.38–5.42 纳秒。生成的 C 直接调用状态判断函数，计时包含各自的循环和校验和累加。 [双平台验收与对照数据](../../../dev/release-materials/provenance/xrt-xhttp-policy-transfer-candidate-20261205.json)
 
-缓存、Cookie Jar、Digest 等策略模块继续接入。`Retry-After` 字段属于 `xhttp` 消息层，实际重试计时、重连和响应排空属于 `xhttp-client`。
+Cookie Jar 沿用同产物对照。创建并关闭 Jar 为 C 的 6.96–11.03 倍，快照创建并关闭为 8.11–9.07 倍，两项每组均多 40,001 次分配。复用输出 Buffer 写入两个 Cookie 为 3.87–4.67 倍，构建独立 Cookie 字节为 1.78–2.07 倍，两项每组均多 20,001 次分配。生成代码接管原生构建出的字节缓冲，额外开销包含字节值外壳和受管调用。 [Cookie Jar 候选验收与对照](../../../dev/release-materials/provenance/xrt-xhttp-policy-cookie-jar-candidate-20261205.json)
+
+缓存和 Digest 等策略模块继续接入。`Retry-After` 字段属于 `xhttp` 消息层，实际重试计时、重连和响应排空属于 `xhttp-client`。

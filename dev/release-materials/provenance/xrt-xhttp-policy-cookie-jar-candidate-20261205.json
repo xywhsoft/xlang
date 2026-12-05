@@ -1,0 +1,623 @@
+{
+  "generatedBytesAdoptionProof": {
+    "path": "E:/xlang-acceptance/xhttp-cookie-jar-20261205/cookie-generated.c",
+    "sha256": "ff22a00be8997c75d725117eb359c1179363a9cc44b0855da42ec4dc7853d5fb"
+  },
+  "format": "xrt-xlang-extension-candidate-1",
+  "product": "xhttp-policy",
+  "scope": "CookieJar and header adapters with original xhttp Cookie field dependencies",
+  "status": "qualified-local-candidate",
+  "packagePin": "8ff3dda72a75c44a2b47b8305e894cd1989cade3",
+  "upstreamDefaultHead": "f6084d31e30d86f027f38bc8b6c2190a4c64804f",
+  "upstreamObjectsIdenticalToPin": {
+    "extlibs/xhttp": "e15d0d1fa61a4f74e61ae492b1c55ccaad5f0850",
+    "single/extlibs/xhttp.h": "031ada1d7d8ffa6676352d0cdd284e69f14a9a52",
+    "single/extlibs/xhttp_decl.h": "eae2231d5abbd41f7088ae705c35c6ca428822ca",
+    "extlibs/xhttp-policy": "1da6e92e990f0021af766041fbe812344fe5bb61",
+    "single/extlibs/xhttp-policy.h": "a757968495de30ea222524df64cee4dd813128a0",
+    "single/extlibs/xhttp-policy_decl.h": "09dec69877f3917c1411b29ebd668db402cb15d5"
+  },
+  "upstreamSourceSha256": {
+    "LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+    "include/xrt/time.h": "47f71ec2e25b7f6ca2d757c92dbdefd6418c90e11793b617bd7efa1d86d5665b",
+    "extlibs/xhttp/include/xrt/cookie.h": "8a96fe4c544a2c2db6a3341016e1df960a5e25bfae5826773274fd88c05ba896",
+    "extlibs/xhttp/include/xrt/http_client.h": "beedcf44318ab02a4c21a822b88a09007dac454937818032db86f282825084ef",
+    "extlibs/xhttp/src/http/cookie.c": "5a5e08f5eff21bf05a6a002d3b2fcff5a72c3bd23f2eac8b66f5bf0f311e427f",
+    "extlibs/xhttp/src/http/set_cookie.c": "1604b84751ce72a9686b37797ed37eb3fdd1209377ceae315d4c2e27096df481",
+    "extlibs/xhttp/src/http/http_client_response_set_cookie.c": "ee2774418f36f9ecbd792ca547f67f109862f873c754791803db9557e56d1c8d",
+    "extlibs/xhttp-policy/include/xrt/cookie_jar.h": "7a17487acf7ff5d7d8d6114ea5a63b154cab3c0d8582a9e1a7a4b6455ece36ed",
+    "extlibs/xhttp-policy/config/modules.json": "123230d8dbce8f43d928a9aad26d3969b5664281bc165be2bfed3909080370b6",
+    "extlibs/xhttp-policy/src/http/cookie_jar.c": "78e41ef6b452bdd8442b872d6332538020866e4eb155b69275e92d523f9f1a01",
+    "extlibs/xhttp-policy/src/http/cookie_jar_headers.c": "406a28034317642c2eb2872e08a3facc00b72f19a34fbbf1e67f7b739b9c1bd7",
+    "single/extlibs/xhttp.h": "2a2061efd13fcc9bf360f625766298a675fcf07c537f1e0c94b5cad159991c6a",
+    "single/extlibs/xhttp-policy.h": "476474d3879a04b193560be4abee77426791007fbc9daceb8bd68c1b5676d338"
+  },
+  "xhttp": {
+    "modules": [
+      "cookie",
+      "set_cookie",
+      "http_client_set_cookie"
+    ],
+    "abiRevision": 10,
+    "selectedNativeEntryCount": 281,
+    "newApi": {
+      "xrtCookieNext": "CookieField.next() copies independent fields from the borrowed native result.",
+      "xrtCookieValidate": "Native C entry for complete validation with limits.",
+      "xrtCookieFind": "Native C entry for case-sensitive repeated lookup.",
+      "xrtCookieParse": "Native C entry for parsing into a caller pair array.",
+      "xrtCookieWrite": "Native C entry for writing a structured Cookie.",
+      "xrtCookieBuild": "Native C entry for building a structured Cookie.",
+      "xrtSetCookieAttributeNext": "Native C entry for scanning borrowed raw attributes.",
+      "xrtCookieDateParse": "SetCookie.parseDate() returns exact native xtime milliseconds.",
+      "xrtSetCookieValidate": "SetCookie.validate() validates server field syntax.",
+      "xrtSetCookieParse": "parseSetCookie() parses and pins the original XRT byte value for the owner lifetime.",
+      "xrtSetCookieWrite": "Native C entry for writing structured Set-Cookie fields.",
+      "xrtSetCookieBuild": "Native C entry for building structured Set-Cookie fields.",
+      "xrtHttpResponseSetCookieNext": "Native C per-field response cursor and borrowed parse."
+    },
+    "checkedConstants": {
+      "XCOOKIE_NEXT_ERROR": -1,
+      "XCOOKIE_NEXT_END": 0,
+      "XCOOKIE_NEXT_ITEM": 1,
+      "XCOOKIE_SAME_SITE_DEFAULT": 0,
+      "XCOOKIE_SAME_SITE_LAX": 1,
+      "XCOOKIE_SAME_SITE_STRICT": 2,
+      "XCOOKIE_SAME_SITE_NONE": 3,
+      "XCOOKIE_PRIORITY_UNSPECIFIED": 0,
+      "XCOOKIE_PRIORITY_LOW": 1,
+      "XCOOKIE_PRIORITY_MEDIUM": 2,
+      "XCOOKIE_PRIORITY_HIGH": 3,
+      "XSET_COOKIE_HAS_DOMAIN": 1,
+      "XSET_COOKIE_HAS_PATH": 2,
+      "XSET_COOKIE_HAS_EXPIRES": 4,
+      "XSET_COOKIE_HAS_MAX_AGE": 8,
+      "XSET_COOKIE_HAS_SAME_SITE": 16,
+      "XSET_COOKIE_SECURE": 32,
+      "XSET_COOKIE_HTTP_ONLY": 64,
+      "XSET_COOKIE_PARTITIONED": 128,
+      "XSET_COOKIE_HAS_PRIORITY": 256,
+      "XSET_COOKIE_MAX_PAIR_BYTES": 4096,
+      "XSET_COOKIE_MAX_ATTRIBUTE_VALUE": 1024
+    }
+  },
+  "xhttpPolicy": {
+    "modules": [
+      "cookie_jar",
+      "cookie_jar_headers"
+    ],
+    "abiRevision": 2,
+    "selectedNativeEntryCount": 25,
+    "newApi": {
+      "xrtCookieJarConfigInit": "CookieJar.defaults() exposes the native configuration value prefix.",
+      "xrtCookieJarCreate": "CookieJar.open() honors native defaults or copied limits.",
+      "xrtCookieJarRetain": "CookieJar.retain() admits one independent reference.",
+      "xrtCookieJarRelease": "CookieJar.close() releases its native reference.",
+      "xrtCookieJarClear": "CookieJar.clear()",
+      "xrtCookieJarCount": "CookieJar.count",
+      "xrtCookieJarPurge": "CookieJar.purge()",
+      "xrtCookieJarSet": "CookieJar.set() borrows an owned, parsed xhttp.SetCookie.",
+      "xrtCookieJarStore": "CookieJar.store() retains normal status and rejection reason.",
+      "xrtCookieJarStoreUrl": "CookieJar.storeUrl() keeps the native current-time shortcut.",
+      "xrtCookieJarWrite": "CookieJar.writeInto() publishes the needed size and checks output storage.",
+      "xrtCookieJarBuild": "CookieJar.build() returns bytes from the written native allocation.",
+      "xrtCookieJarWriteUrl": "CookieJar.writeUrlInto() uses the native shortcut.",
+      "xrtCookieJarBuildUrl": "CookieJar.buildUrl() uses the native shortcut.",
+      "xrtCookieJarSnapshot": "CookieJar.snapshot() returns an independent snapshot.",
+      "xrtCookieSnapshotDestroy": "CookieSnapshot.close()",
+      "xrtCookieSnapshotCount": "CookieSnapshot.count",
+      "xrtCookieSnapshotAt": "CookieSnapshot.at() publishes native metadata and owned field bytes.",
+      "xrtCookieJarStoreHeaders": "CookieJar.storeHeaders() and storeResponse() preserve a partial native report.",
+      "xrtCookieJarApply": "CookieJar.apply() and applyRequest() update the original fields in the call."
+    },
+    "checkedConstants": {
+      "XCOOKIE_JAR_MAX_LIFETIME": 34560000000,
+      "XCOOKIE_JAR_ALLOW_DOMAIN_WITHOUT_PSL": 1,
+      "XCOOKIE_STORE_HTTP_API": 1,
+      "XCOOKIE_STORE_HAS_NOW": 2,
+      "XCOOKIE_STORE_SAME_SITE": 4,
+      "XCOOKIE_STORE_TOP_LEVEL": 8,
+      "XCOOKIE_REQUEST_HTTP_API": 1,
+      "XCOOKIE_REQUEST_HAS_NOW": 2,
+      "XCOOKIE_REQUEST_SAME_SITE": 4,
+      "XCOOKIE_REQUEST_TOP_LEVEL": 8,
+      "XCOOKIE_REQUEST_SAFE_METHOD": 16,
+      "XCOOKIE_STORE_ERROR": -1,
+      "XCOOKIE_STORE_REJECTED": 0,
+      "XCOOKIE_STORE_STORED": 1,
+      "XCOOKIE_STORE_REMOVED": 2,
+      "XCOOKIE_STORE_IGNORED": 3,
+      "XCOOKIE_REJECT_NONE": 0,
+      "XCOOKIE_REJECT_SYNTAX": 1,
+      "XCOOKIE_REJECT_LIMIT": 2,
+      "XCOOKIE_REJECT_EMPTY": 3,
+      "XCOOKIE_REJECT_DOMAIN": 4,
+      "XCOOKIE_REJECT_PUBLIC_SUFFIX": 5,
+      "XCOOKIE_REJECT_SECURE": 6,
+      "XCOOKIE_REJECT_HTTP_ONLY": 7,
+      "XCOOKIE_REJECT_SAME_SITE": 8,
+      "XCOOKIE_REJECT_PREFIX": 9,
+      "XCOOKIE_REJECT_PARTITION": 10,
+      "XCOOKIE_REJECT_SECURE_OVERWRITE": 11,
+      "XCOOKIE_INFO_HOST_ONLY": 1,
+      "XCOOKIE_INFO_SECURE": 2,
+      "XCOOKIE_INFO_HTTP_ONLY": 4,
+      "XCOOKIE_INFO_PERSISTENT": 8,
+      "XCOOKIE_INFO_PARTITIONED": 16
+    },
+    "remainingImplementationModules": [
+      "http_auth_digest_client",
+      "http_auth_digest_md5",
+      "http_auth_digest_nonce",
+      "http_auth_digest_nonce_random",
+      "http_auth_digest_replay",
+      "http_auth_digest_session",
+      "http_auth_digest_sha2",
+      "http_auth_digest_verify",
+      "http_cache_policy",
+      "http_cache_range",
+      "http_cache_store",
+      "http_cache_validate",
+      "http_client_prepare_auth_digest_session",
+      "http_client_response_auth_digest_choose",
+      "http_client_response_auth_digest_session"
+    ]
+  },
+  "nativeTypes": {
+    "xcookiepair": "Borrowed Name and Value; xlang next results copy each view.",
+    "xcookielimits": "Native raw limits for pair count, names, values and raw bytes.",
+    "xcookieattribute": "Native borrowed Name/Value plus explicit value presence.",
+    "xsetcookie": "Parsed record pins its input XRT value. Flags and all parsed fields remain authoritative.",
+    "xcookiejar": "Owned native reference. The original store is thread-safe; retain before sharing lifetime.",
+    "xcookiejarconfig": "Family ABI witnesses check the limit prefix, public suffix function slot and context. Language exposes the value prefix.",
+    "xcookiepublicsuffixfn": "Native callback receives a borrowed lowercase ASCII domain. Caller owns its context through the last native reference. Verified in explicit JIT and AOT; managed callback is pending.",
+    "xcookiestorecontext": "Flags, counted URL and partition key, and optional explicit xtime milliseconds.",
+    "xcookierequestcontext": "Flags, counted URL and partition key, and optional explicit xtime milliseconds.",
+    "xcookiestorereport": "Caller-owned report remains readable after a partial update error.",
+    "xcookiesnapshot": "Native independent owner; alive after the originating CookieJar is released.",
+    "xcookieinfo": "Numeric flags and times copied; name, value, domain, path and key published as owned bytes."
+  },
+  "trackedInputs": [
+    {
+      "path": "lib/bindings/xhttp/README.md",
+      "sha256": "eefc0a44b60980f62d55791de92ad3d6d9814202ed695bbedb07dc831c89198d"
+    },
+    {
+      "path": "lib/bindings/xhttp/vendor/xhttp.h",
+      "sha256": "2a2061efd13fcc9bf360f625766298a675fcf07c537f1e0c94b5cad159991c6a"
+    },
+    {
+      "path": "lib/bindings/xhttp/vendor/LICENSE",
+      "sha256": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af"
+    },
+    {
+      "path": "lib/bindings/xhttp/include/xlang_xhttp_cookie.h",
+      "sha256": "091e61c71352eee6b32aad6bae3eaf51a8c2729a394aa6bac7da6061f66fc9d9"
+    },
+    {
+      "path": "lib/bindings/xhttp/native/cookie.c",
+      "sha256": "3c16d77025baf0502f7955eda95993fe8ba50ea0fd28943f7b24e2a2fb127eef"
+    },
+    {
+      "path": "lib/bindings/xhttp/src/cookie.xl",
+      "sha256": "2475dd96f46a44d8e346653a3d6bd45fe5f870aea193c670f61903ca8e9c0597"
+    },
+    {
+      "path": "lib/bindings/xhttp/examples/inspect_set_cookie.xl",
+      "sha256": "68e7f6319c1779396b0b96f83cd3a33331468456180a4f35aff063e11c460569"
+    },
+    {
+      "path": "lib/bindings/xhttp/test/cookie_contract.xl",
+      "sha256": "63305400ce3773622b79d689f33b4644d8c88b065931af2159a4ab490b20a0c6"
+    },
+    {
+      "path": "lib/bindings/xhttp/hosted/xhttp_native_host.h",
+      "sha256": "264f84a10b3551ba4348dacf0bf07ba4646aaa0e3a3a1d03dea5e0699e5c3d05"
+    },
+    {
+      "path": "lib/bindings/xhttp-policy/README.md",
+      "sha256": "25a031258092534df04f7427b233f455e0b4aafacd922561a1f0b7d6a9337e9d"
+    },
+    {
+      "path": "lib/bindings/xhttp-policy/vendor/xhttp-policy.h",
+      "sha256": "476474d3879a04b193560be4abee77426791007fbc9daceb8bd68c1b5676d338"
+    },
+    {
+      "path": "lib/bindings/xhttp-policy/vendor/LICENSE",
+      "sha256": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af"
+    },
+    {
+      "path": "lib/bindings/xhttp-policy/include/xlang_xhttp_cookie_jar.h",
+      "sha256": "e81f27d78bb76e52dfc5cb891b1d0c1c59fad734327c4714c1fb3683e58217a4"
+    },
+    {
+      "path": "lib/bindings/xhttp-policy/native/cookie_jar.c",
+      "sha256": "35abd215c17f27c7efe5d4f1198fc07c327e72a053754cadec315e1ff18cfb7b"
+    },
+    {
+      "path": "lib/bindings/xhttp-policy/src/cookie_jar.xl",
+      "sha256": "3729b88c1460d07f838c2007a9a906ed2b5f29a555243004d6a7e284ce43e399"
+    },
+    {
+      "path": "lib/bindings/xhttp-policy/examples/remember_a_cookie.xl",
+      "sha256": "799e52f2e9ded1964608563c9f534423dc8f9213c7d304b48feffcc1d53fd906"
+    },
+    {
+      "path": "lib/bindings/xhttp-policy/examples/copy_response_cookies_to_a_request.xl",
+      "sha256": "008dff8fa9834c67d6ae310f17c58ac3af7b9c2168896bec6e23ee620a4ad94b"
+    },
+    {
+      "path": "lib/bindings/xhttp-policy/test/cookie_jar_contract.xl",
+      "sha256": "8b1b1d0d03aeedc54fb1f113f7a94b08b609a142d795520f2295e7681d0c73d9"
+    },
+    {
+      "path": "lib/bindings/xhttp-policy/test/cookie_jar_allocation_failures.xl",
+      "sha256": "7db53729c8445193d144c89f0d43703f6dbb7e09e6012b25f0b14420b64fecc7"
+    },
+    {
+      "path": "lib/bindings/xhttp-policy/test/cookie_psl_contract.xl",
+      "sha256": "2f2af2e73816c6011e0d295fec6191ebe35109d98dd4a846f27122acf17b4b20"
+    },
+    {
+      "path": "lib/bindings/xhttp-policy/test/cookie_psl_peer.c",
+      "sha256": "005a9841fbff51bd17127c014255756d9bb258544fc79f1ed74358b9bb556717"
+    },
+    {
+      "path": "lib/bindings/xhttp-policy/test/cookie_psl_peer.h",
+      "sha256": "b981eab12cd6518208cf726b868451890455a7dbb7eabc78e800e3e5c8dad203"
+    },
+    {
+      "path": "lib/bindings/xhttp-policy/bench/transfer_reference.c",
+      "sha256": "e8fc38c6546398e2c0a69156ba7b50a71aa044500a75dc94e632f8103021606f"
+    },
+    {
+      "path": "lib/bindings/xhttp-policy/bench/transfer_reference.h",
+      "sha256": "30a25b54b70607f5209bb8d315e3633e2f27c2439ad67377705b3f60ad04da59"
+    },
+    {
+      "path": "lib/bindings/xhttp-policy/bench/transfer_workload.xl",
+      "sha256": "be0d281e6fa4e0bc39d4828151d1eae434dff8e69b9b0dcb1a9ff21a849bc8fb"
+    },
+    {
+      "path": "lib/bindings/xhttp-policy/hosted/contract.h",
+      "sha256": "6cdabf4c161bfe146bca516b2e5083b920924ef4c16a339c74f4e02e55c18a0b"
+    }
+  ],
+  "benchmarks": {
+    "samples": 5,
+    "iterationsPerSample": 20000,
+    "comparators": "Same process and native products for C and xlang in each artifact mode. Timing includes language loop and checksum.",
+    "cookie-open-close": "Default jar creation, count and release.",
+    "cookie-write-into": "Two seeded cookies, using the same explicit context and a reusable 64-byte output. C uses a stack size slot; xlang reuses a checked result slot.",
+    "cookie-build": "Both allocate their rendered cookie field. xlang publishes an independently owned bytes value.",
+    "cookie-snapshot-close": "Snapshot two native owned entries, read count, destroy.",
+    "set-cookie-parse-owned": "C parses into a stack record with borrowed views. xlang pins the source, publishes ownership, reads two fields and closes."
+  },
+  "platforms": {
+    "win_x64": {
+      "compiler": "xlang 0.6.2 (0x00000602)",
+      "toolchainSha256": {
+        "xl.exe": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b",
+        "xl.dll": "34e772829ced7edabc4500656e98c6c5c250267357578f869bb659505ae67cd1",
+        "xlc.dll": "3b584a52736f66bf806cf567396fde116f6a85a7deed8d592cf67fc94b2134da"
+      },
+      "sdkSha256": "420fe7cc8d307fd8981c753b05d0442282a474b58e749f15e8fdbe5244ee9384",
+      "xhttpCandidatePackage": {
+        "path": "E:/xlang-acceptance/xhttp-cookie-jar-20261205/xhttp-cookie-dependency-win-x64.zip",
+        "sha256": "56be33a19491f37744f2a6f78b6650226300642ab71593006e3eab2bfa6956fa"
+      },
+      "xhttpPolicyCandidatePackage": {
+        "path": "E:/xlang-acceptance/xhttp-cookie-jar-20261205/xhttp-policy-cookie-jar-win-x64.zip",
+        "sha256": "4c06fecb5275b58a8b6857c54f8facdc28213006c22d91c811853af7efd3800a"
+      },
+      "reports": {
+        "xhttpBuild": {
+          "path": "E:/xlang-acceptance/xhttp-cookie-jar-20261205/build-http-win/build.json",
+          "sha256": "f93b7f80346cd4b862f7d441de7aae8f45f2cbfadb3d78e34c582a492cf8726b"
+        },
+        "policyBuild": {
+          "path": "E:/xlang-acceptance/xhttp-cookie-jar-20261205/build-policy-win/build.json",
+          "sha256": "80ed816e23efe57d1c02ae4d6916dbb6ea627ec4054e18ed2c5d130087ac505b"
+        },
+        "xhttpNativeMatrix": {
+          "path": "E:/xlang-acceptance/xhttp-cookie-jar-20261205/http-verify-win/report.json",
+          "sha256": "a468042000392876a61b608f19980a55afd17b61d53815f81b9c96df518921b6"
+        },
+        "policyMatrix": {
+          "path": "E:/xlang-acceptance/xhttp-cookie-jar-20261205/policy-verify-final-win/report.json",
+          "sha256": "674a5fd9bb687ff46d9711eef39c8c671fed4cbbcedcca20213785678947645f"
+        },
+        "xhttpDefaultRegression": {
+          "path": "E:/xlang-acceptance/xhttp-cookie-jar-20261205/http-regression-win/checks.json",
+          "sha256": "0a0eba76ae08cff90f3317110884f9336426695d139ba4a148b88d456a760933"
+        },
+        "pairedBenchAndSharedUnload": {
+          "path": "E:/xlang-acceptance/xhttp-cookie-jar-20261205/shared-bench-win/report.json",
+          "sha256": "2dc5d535ce5c480296b7cba4914d5c835962785c6800e58768f35a754fcf9d51"
+        },
+        "upstreamTests": {
+          "path": "E:/xlang-acceptance/xhttp-cookie-jar-20261205/upstream-win/report.json",
+          "sha256": "a5b6217be616da1459b0e5202b55ba298781fbee41b2e88ac253ce8423596259"
+        }
+      },
+      "staticAndDynamicXhttpSha256": [
+        "2c31e3f106b15ebd4e8c53183c4e2a31221178b5eb1d5bd81b8d9138ae997d75",
+        "52b1b7c63126c4e32f35b53f17a43ac87a8a84fbfd669453241084de75f59f13"
+      ],
+      "staticAndDynamicPolicySha256": [
+        "2db63f2a65e8faf038f68d8b6d532351beefe99f740d3c0eb348d6cf021e29b8",
+        "305dbe27a2599b0e241b4dd3c662ef0365532a08439ae91c2bcdaa5adec60571"
+      ],
+      "rawBenchLogs": {
+        "static": {
+          "path": "E:/xlang-acceptance/xhttp-cookie-jar-20261205/shared-bench-win/static/bench.log",
+          "sha256": "503fb622ef387864ad9c0439866d24bbd17cf76797828948d2cff81e36206439"
+        },
+        "dynamic": {
+          "path": "E:/xlang-acceptance/xhttp-cookie-jar-20261205/shared-bench-win/dynamic/bench.log",
+          "sha256": "dedd7f46e59f056a8d1269b76a7a15c48cdd17e39831daa636e8667705577b56"
+        }
+      },
+      "measurements": {
+        "static": {
+          "cookie-open-close": {
+            "medianNanosecondsC": 629.08,
+            "medianNanosecondsXlang": 6480.12,
+            "ratioToC": 10.3009,
+            "heapAllocationsPerSampleC": 20000,
+            "heapAllocationsPerSampleXlang": 60001,
+            "nativeReallocationsPerSample": 0,
+            "checksum": 20000
+          },
+          "cookie-write-into": {
+            "medianNanosecondsC": 1000.0,
+            "medianNanosecondsXlang": 4673.2,
+            "ratioToC": 4.6732,
+            "heapAllocationsPerSampleC": 40000,
+            "heapAllocationsPerSampleXlang": 60001,
+            "nativeReallocationsPerSample": 0,
+            "checksum": 380000
+          },
+          "cookie-build": {
+            "medianNanosecondsC": 1465.74,
+            "medianNanosecondsXlang": 2613.31,
+            "ratioToC": 1.7829,
+            "heapAllocationsPerSampleC": 60000,
+            "heapAllocationsPerSampleXlang": 80001,
+            "nativeReallocationsPerSample": 0,
+            "checksum": 380000
+          },
+          "cookie-snapshot-close": {
+            "medianNanosecondsC": 762.25,
+            "medianNanosecondsXlang": 6911.15,
+            "ratioToC": 9.0668,
+            "heapAllocationsPerSampleC": 20000,
+            "heapAllocationsPerSampleXlang": 60001,
+            "nativeReallocationsPerSample": 0,
+            "checksum": 40000
+          },
+          "set-cookie-parse-owned": {
+            "medianNanosecondsC": 182.5,
+            "medianNanosecondsXlang": 8057.67,
+            "ratioToC": 44.1516,
+            "heapAllocationsPerSampleC": 0,
+            "heapAllocationsPerSampleXlang": 60001,
+            "nativeReallocationsPerSample": 0,
+            "checksum": 12840000
+          }
+        },
+        "dynamic": {
+          "cookie-open-close": {
+            "medianNanosecondsC": 680.14,
+            "medianNanosecondsXlang": 7502.17,
+            "ratioToC": 11.0303,
+            "heapAllocationsPerSampleC": 20000,
+            "heapAllocationsPerSampleXlang": 60001,
+            "nativeReallocationsPerSample": 0,
+            "checksum": 20000
+          },
+          "cookie-write-into": {
+            "medianNanosecondsC": 1077.67,
+            "medianNanosecondsXlang": 4342.64,
+            "ratioToC": 4.0297,
+            "heapAllocationsPerSampleC": 40000,
+            "heapAllocationsPerSampleXlang": 60001,
+            "nativeReallocationsPerSample": 0,
+            "checksum": 380000
+          },
+          "cookie-build": {
+            "medianNanosecondsC": 1442.33,
+            "medianNanosecondsXlang": 2988.92,
+            "ratioToC": 2.0723,
+            "heapAllocationsPerSampleC": 60000,
+            "heapAllocationsPerSampleXlang": 80001,
+            "nativeReallocationsPerSample": 0,
+            "checksum": 380000
+          },
+          "cookie-snapshot-close": {
+            "medianNanosecondsC": 1001.1,
+            "medianNanosecondsXlang": 8335.07,
+            "ratioToC": 8.3259,
+            "heapAllocationsPerSampleC": 20000,
+            "heapAllocationsPerSampleXlang": 60001,
+            "nativeReallocationsPerSample": 0,
+            "checksum": 40000
+          },
+          "set-cookie-parse-owned": {
+            "medianNanosecondsC": 185.48,
+            "medianNanosecondsXlang": 9068.89,
+            "ratioToC": 48.8942,
+            "heapAllocationsPerSampleC": 0,
+            "heapAllocationsPerSampleXlang": 60001,
+            "nativeReallocationsPerSample": 0,
+            "checksum": 12840000
+          }
+        }
+      }
+    },
+    "linux_x64": {
+      "compiler": "xlang 0.6.2 (0x00000602)",
+      "toolchainSha256": {
+        "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+        "libxl.so": "68126c23a7a4c34c0328d883b40659dacc63a0767c850a188381dd0d37614e9d",
+        "libxlc.so": "10e3b8f834fc71a5bb39ff09aa3d09b7a0cf9acd7000657729e29e81303bbd9a"
+      },
+      "sdkSha256": "420fe7cc8d307fd8981c753b05d0442282a474b58e749f15e8fdbe5244ee9384",
+      "xhttpCandidatePackage": {
+        "path": "E:/xlang-acceptance/xhttp-cookie-jar-20261205/xhttp-cookie-dependency-linux-x64.tar.gz",
+        "sha256": "a1614bc031d26146eb7a29b25b388816e7433e5c50d5e9839d4ed344c1d46fba"
+      },
+      "xhttpPolicyCandidatePackage": {
+        "path": "E:/xlang-acceptance/xhttp-cookie-jar-20261205/xhttp-policy-cookie-jar-linux-x64.tar.gz",
+        "sha256": "76451fb89dc121aaba36160401e1726777719b7cd5cc46e68f0dc5bbff249788"
+      },
+      "reports": {
+        "xhttpBuild": {
+          "path": "E:/xlang-acceptance/xhttp-cookie-jar-20261205/linux-evidence/xhttpBuild.json",
+          "sha256": "dd5814f42c6eeb03d1795ee1c705fd50f88bf973f3f5ac7969aaa87331969c3d"
+        },
+        "policyBuild": {
+          "path": "E:/xlang-acceptance/xhttp-cookie-jar-20261205/linux-evidence/policyBuild.json",
+          "sha256": "562e81b973c96b5edfa19d0ddda16a29af444f11ff0f98d9b17d9ee58deb2cfb"
+        },
+        "xhttpNativeMatrix": {
+          "path": "E:/xlang-acceptance/xhttp-cookie-jar-20261205/linux-evidence/xhttpNativeMatrix.json",
+          "sha256": "565a5614c617312680dc16bdb1fb9108142cbc137a5ab3080b08e3877097993e"
+        },
+        "policyMatrix": {
+          "path": "E:/xlang-acceptance/xhttp-cookie-jar-20261205/linux-evidence/policyMatrix.json",
+          "sha256": "8e869a175765371fea56672c218be7f08679c252da64d3f135932f4390cd8d45"
+        },
+        "xhttpDefaultRegression": {
+          "path": "E:/xlang-acceptance/xhttp-cookie-jar-20261205/linux-evidence/xhttpDefaultRegression.json",
+          "sha256": "25a61cc6d19e310d02327e7b30a45ef86e239e462d65547d28407293e4d91ce7"
+        },
+        "pairedBenchAndSharedUnload": {
+          "path": "E:/xlang-acceptance/xhttp-cookie-jar-20261205/linux-evidence/pairedBenchAndSharedUnload.json",
+          "sha256": "837e05ef08deffb83f3ec1547b81b6caf489b7b119cfe81e7a89a67b32626702"
+        },
+        "upstreamTests": {
+          "path": "E:/xlang-acceptance/xhttp-cookie-jar-20261205/linux-evidence/upstreamTests.json",
+          "sha256": "46db1c0d49931bdce23fa685d8b8c86fa3a59189e0518c4b0f906cef0001bc87"
+        }
+      },
+      "staticAndDynamicXhttpSha256": [
+        "36402caab72c271f2b7059c7731c279940a45d123483f21ca848e734d424aef1",
+        "d04f29aed4338ada5bf96ed6c95a10f47ab03d71caa4c8fed94819286da05bbc"
+      ],
+      "staticAndDynamicPolicySha256": [
+        "4aa248ad345813627e7a201e008a743bfb322a05bc18f8e0aa0d93b804976fce",
+        "8f62b0832962f78fd53c122fb4808d540c8a3a72ed107209cfece8a0b5d7916f"
+      ],
+      "rawBenchLogs": {
+        "static": {
+          "path": "E:/xlang-acceptance/xhttp-cookie-jar-20261205/linux-evidence/static-bench.log",
+          "sha256": "2ebde48e373655a65dda720b8968cb84e4a92b09a426013a5406c5b2630adbcb"
+        },
+        "dynamic": {
+          "path": "E:/xlang-acceptance/xhttp-cookie-jar-20261205/linux-evidence/dynamic-bench.log",
+          "sha256": "61f5aa9d43abe54437444d808317ff6caeeb9e3c0c7ac48bfa661dffbee523bd"
+        }
+      },
+      "measurements": {
+        "static": {
+          "cookie-open-close": {
+            "medianNanosecondsC": 235.08,
+            "medianNanosecondsXlang": 2214.62,
+            "ratioToC": 9.4207,
+            "heapAllocationsPerSampleC": 20000,
+            "heapAllocationsPerSampleXlang": 60001,
+            "nativeReallocationsPerSample": 0,
+            "checksum": 20000
+          },
+          "cookie-write-into": {
+            "medianNanosecondsC": 441.33,
+            "medianNanosecondsXlang": 1878.75,
+            "ratioToC": 4.257,
+            "heapAllocationsPerSampleC": 40000,
+            "heapAllocationsPerSampleXlang": 60001,
+            "nativeReallocationsPerSample": 0,
+            "checksum": 380000
+          },
+          "cookie-build": {
+            "medianNanosecondsC": 518.1,
+            "medianNanosecondsXlang": 1067.71,
+            "ratioToC": 2.0608,
+            "heapAllocationsPerSampleC": 60000,
+            "heapAllocationsPerSampleXlang": 80001,
+            "nativeReallocationsPerSample": 0,
+            "checksum": 380000
+          },
+          "cookie-snapshot-close": {
+            "medianNanosecondsC": 301.88,
+            "medianNanosecondsXlang": 2510.6,
+            "ratioToC": 8.3167,
+            "heapAllocationsPerSampleC": 20000,
+            "heapAllocationsPerSampleXlang": 60001,
+            "nativeReallocationsPerSample": 0,
+            "checksum": 40000
+          },
+          "set-cookie-parse-owned": {
+            "medianNanosecondsC": 195.76,
+            "medianNanosecondsXlang": 3013.31,
+            "ratioToC": 15.3929,
+            "heapAllocationsPerSampleC": 0,
+            "heapAllocationsPerSampleXlang": 60001,
+            "nativeReallocationsPerSample": 0,
+            "checksum": 12840000
+          }
+        },
+        "dynamic": {
+          "cookie-open-close": {
+            "medianNanosecondsC": 970.72,
+            "medianNanosecondsXlang": 6759.51,
+            "ratioToC": 6.9634,
+            "heapAllocationsPerSampleC": 20000,
+            "heapAllocationsPerSampleXlang": 60001,
+            "nativeReallocationsPerSample": 0,
+            "checksum": 20000
+          },
+          "cookie-write-into": {
+            "medianNanosecondsC": 975.59,
+            "medianNanosecondsXlang": 3779.08,
+            "ratioToC": 3.8737,
+            "heapAllocationsPerSampleC": 40000,
+            "heapAllocationsPerSampleXlang": 60001,
+            "nativeReallocationsPerSample": 0,
+            "checksum": 380000
+          },
+          "cookie-build": {
+            "medianNanosecondsC": 1311.78,
+            "medianNanosecondsXlang": 2602.98,
+            "ratioToC": 1.9843,
+            "heapAllocationsPerSampleC": 60000,
+            "heapAllocationsPerSampleXlang": 80001,
+            "nativeReallocationsPerSample": 0,
+            "checksum": 380000
+          },
+          "cookie-snapshot-close": {
+            "medianNanosecondsC": 787.89,
+            "medianNanosecondsXlang": 6392.86,
+            "ratioToC": 8.1139,
+            "heapAllocationsPerSampleC": 20000,
+            "heapAllocationsPerSampleXlang": 60001,
+            "nativeReallocationsPerSample": 0,
+            "checksum": 40000
+          },
+          "set-cookie-parse-owned": {
+            "medianNanosecondsC": 150.27,
+            "medianNanosecondsXlang": 8061.26,
+            "ratioToC": 53.6451,
+            "heapAllocationsPerSampleC": 0,
+            "heapAllocationsPerSampleXlang": 60001,
+            "nativeReallocationsPerSample": 0,
+            "checksum": 12840000
+          }
+        }
+      }
+    }
+  },
+  "pending": [
+    "Remaining xhttp-policy implementation modules and canonical release installation.",
+    "Managed PSL callback lifetime and language projections for raw-only Cookie and Set-Cookie APIs."
+  ]
+}

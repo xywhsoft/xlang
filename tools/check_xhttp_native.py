@@ -83,6 +83,8 @@ def check(xl, out, timeout):
         "exchange-oom": (test / "exchange_allocation_failures.xl", [],
                          "xhttp HTTP/1 exchange allocation failure and ownership publication passed"),
         "exchange-loopback": (examples / "exchange_over_loopback_tcp.xl", [], "200 tea"),
+        "cookie-fields": (test / "cookie_contract.xl", [], "xhttp Cookie fields and owned Set-Cookie parsing passed"),
+        "inspect-cookie": (examples / "inspect_set_cookie.xl", [], "theme dark 600"),
         "host-contract": (test / "native_binding_contract.xl", [test / "native_binding_peer.c"],
                           "xhttp ABI refusal and intact resident allocator passed"),
     }

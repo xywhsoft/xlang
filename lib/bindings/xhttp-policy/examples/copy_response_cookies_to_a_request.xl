@@ -1,0 +1,35 @@
+// xl run lib/bindings/xhttp-policy/examples/copy_response_cookies_to_a_request.xl
+// 用固定响应字节练习逐条接收，再为同站请求生成 Cookie。预期输出 theme=dark; lang=zh。
+import xhttp
+import "xhttp-policy" as policy
+
+auto source = xhttp.HttpRequest.open("GET", "https://shop.example/preferences")
+auto exchange = xhttp.Http1Exchange.open(source)
+auto jar = policy.CookieJar.open()
+auto report = policy.CookieStoreReport.allocate()
+try
+    auto header, length = exchange.feed(b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\nSet-Cookie: theme=dark; Path=/\r\nSet-Cookie: lang=zh; Path=/\r\n\r\n")
+    assert header == xhttp.XHTTP1_FEED_DONE
+    auto response = exchange.takeResponse()
+    int64 now = 63835596800000
+    c_uint receive = policy.XCOOKIE_STORE_HTTP_API | policy.XCOOKIE_STORE_HAS_NOW | policy.XCOOKIE_STORE_SAME_SITE
+    c_uint send = policy.XCOOKIE_REQUEST_HTTP_API | policy.XCOOKIE_REQUEST_HAS_NOW | policy.XCOOKIE_REQUEST_SAME_SITE
+    try
+        jar.storeResponse(receive, response, "", now, report)
+        assert report.stored == c_size(2)
+    finally
+        response.close()
+    end
+    auto next = xhttp.HttpRequest.open("GET", "https://shop.example/orders")
+    try
+        jar.applyRequest(send, next, "", now)
+        println(encoding.decodeUtf8(next.header("Cookie") ?? b""))
+    finally
+        next.close()
+    end
+finally
+    report.close()
+    jar.close()
+    exchange.close()
+    source.close()
+end

@@ -1,0 +1,10 @@
+// xl run lib/bindings/xhttp/examples/inspect_set_cookie.xl
+// 读取已解析属性，预期输出 theme dark 600。
+import xhttp
+
+auto cookie = xhttp.parseSetCookie(b"theme=dark; Max-Age=600; Path=/; Secure; SameSite=Lax")
+try
+    println(encoding.decodeUtf8(cookie.name() ?? b""), encoding.decodeUtf8(cookie.value() ?? b""), cookie.maxAge)
+finally
+    cookie.close()
+end
