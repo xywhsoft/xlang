@@ -1,0 +1,111 @@
+import "xhttp-client" as http
+import "xws-client" as websocket
+import "xws" as ws
+from "../examples/loopback_peer.xl" import requestHead, switchProtocol
+
+extern "WsClientHeap" struct BenchHeap @header("connect_reference.h")
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xwsClientBenchHeap" @header("connect_reference.h") @no_raise @c_output(0) func heap() as BenchHeap
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+extern "xwsClientBenchOpen" @header("connect_reference.h") @no_raise @c_text_view(1) @c_text_view(2) func reference(http.HttpClient client, string url, string protocols) as point
+extern "xwsClientBenchStatus" @header("connect_reference.h") @no_raise func status(point pending) as c_ushort
+extern "xwsClientBenchDrop" @header("connect_reference.h") @no_raise func drop(point pending)
+
+func peerUpgrade(TcpListener listener, string protocol) as TcpStream
+    auto peer = listener.accept(5000)
+    try
+        assert peer.send(switchProtocol(requestHead(peer), protocol)) == NetStatus.ok
+    catch Error
+        peer.close()
+        throw RuntimeError "loopback Upgrade failed"
+    end
+    return peer
+end
+
+func referenceSample(http.HttpClient client, TcpListener listener, string url, string protocol) as c_ushort
+    auto pending = reference(client, url, protocol)
+    assert pending != null
+    c_ushort code = c_ushort(0)
+    try
+        auto peer = peerUpgrade(listener, protocol)
+        try
+            code = status(pending)
+        finally
+            drop(pending)
+            pending = null
+            peer.close()
+        end
+    finally
+        if pending != null then drop(pending) end
+    end
+    return code
+end
+
+func languageSample(http.HttpClient client, TcpListener listener, string url, string protocol) as c_ushort
+    auto attempt = websocket.Client.connect(client, url, websocket.Client.defaults(), protocol)
+    c_ushort code = c_ushort(0)
+    try
+        auto peer = peerUpgrade(listener, protocol)
+        try
+            assert attempt.waitFor(5000) == ws.XWAIT_OK and attempt.result() == ws.XNET_RESULT_OK
+            auto connection = attempt.takeConnection()
+            if connection == null then throw RuntimeError "missing benchmark WebSocket" end
+            try
+                auto response = attempt.takeResponse()
+                if response == null then throw RuntimeError "missing benchmark Upgrade response" end
+                try
+                    code = response.status
+                finally
+                    response.close()
+                end
+            finally
+                assert connection.abort()
+                connection.close()
+            end
+        finally
+            peer.close()
+        end
+    finally
+        attempt.close()
+    end
+    return code
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 3
+    bool useC = string(args[1]) == "c"
+    int samples = int(args[2])
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            auto client = http.HttpClient.open(engine)
+            try
+                string url = "ws://127.0.0.1:" + string(listener.localAddress().port) + "/bench"
+                string protocol = "benchmark.v1"
+                for index in range(samples)
+                    auto before = heap()
+                    c_double start = now()
+                    auto code = useC ? referenceSample(client, listener, url, protocol) : languageSample(client, listener, url, protocol)
+                    c_double seconds = now() - start
+                    auto after = heap()
+                    assert code == c_ushort(101)
+                    println(seconds, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations, code)
+                end
+            finally
+                client.close()
+            end
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    return 0
+end

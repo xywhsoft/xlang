@@ -1,0 +1,79 @@
+export const c_uint XWS_CONN_OPEN = 0
+export const c_uint XWS_CONN_CLOSING = 1
+export const c_uint XWS_CONN_CLOSED = 2
+export const c_uint XWS_CONN_WAIT_WRITE = 1
+export const c_uint XWS_CONN_WAIT_DRAIN = 2
+export const c_uint XWS_CONN_WAIT_CLOSE = 3
+export const c_uint XWS_CONN_CLOSE_CLEAN = 4
+export const c_ushort XWS_CLOSE_NORMAL = 1000
+export const c_uchar XWS_OPCODE_TEXT = 1
+export const c_uchar XWS_OPCODE_BINARY = 2
+export const c_int XNET_RESULT_OK = 0
+export const c_int XNET_RESULT_CANCELLED = 5
+export const c_int XWAIT_OK = 0
+export const c_int XFUTURE_RESOLVED = 1
+
+extern "xl6XwsFutureDrop" @header("xlang_xws_connection.h") @no_raise @nonblocking @c_result("local_drop") func _dropWsFuture(ConnectionFuture future)
+
+export extern "xwsconn*" class Connection @header("xlang_xws_connection.h") @lifetime("owned") @policy("xl6XwsConnectionPolicy")
+    native point handle
+    extern "xl6XwsState" @no_raise @c_const(0) get state() as c_uint
+    extern "xl6XwsRole" @no_raise @c_const(0) get role() as c_uint
+    extern "xrtWsConnProtocol" @no_raise @c_const(0) @c_result("text_view") func protocol() as string?
+    extern "xrtWsConnAsyncBytes" @no_raise @c_const(0) get asyncBytes() as c_size
+    extern "xrtWsConnAsyncCount" @no_raise @c_const(0) get asyncCount() as c_uint
+    extern "xrtWsConnAbort" @no_raise func abort() as bool
+    extern "xl6XwsRaiseConnectionError" @no_raise @c_const(0) @c_result("bool_status") func raiseCause()
+    extern "xl6XwsWaitAsync" @no_raise @c_result("owned_view") @factory(2,0,_dropWsFuture) func waitAsync(c_uint condition) as ConnectionFuture
+    extern "xl6XwsTextAsync" @no_raise @c_text_view(0) @c_result("owned_view") @factory(2,0,_dropWsFuture) func textAsync(string text) as ConnectionFuture
+    extern "xl6XwsBinaryAsync" @no_raise @c_bytes_view(0) @c_result("owned_view") @factory(2,0,_dropWsFuture) func binaryAsync(bytes data) as ConnectionFuture
+    extern "xl6XwsCloseAsync" @no_raise @c_text_view(1) @c_result("owned_view") @factory(3,0,_dropWsFuture) func closeAsync(c_ushort code=XWS_CLOSE_NORMAL, string reason="") as ConnectionFuture
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "xfuture*" class ConnectionFuture @header("xlang_xws_connection.h") @lifetime("owned") @policy("xl6XwsFuturePolicy")
+    native point handle
+    extern "xl6XwsFutureState" @no_raise @c_const(0) get state() as c_int
+    extern "xl6XwsFutureWait" @no_raise func waitFor(int64 milliseconds=-1) as c_int
+    extern "xl6XwsFutureCancel" @no_raise func cancel() as bool
+    extern "xl6XwsRaiseFutureError" @no_raise @c_const(0) @c_result("bool_status") func raiseCause()
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "xwsconn*" class ConnectionView @header("xlang_xws_connection.h") @lifetime("callback")
+    native point handle
+    extern "xl6XwsCallbackState" @no_raise @c_const(0) get state() as c_uint
+    extern "xl6XwsCallbackRole" @no_raise @c_const(0) get role() as c_uint
+    extern "xl6XwsText" @no_raise @c_text_view(0) func text(string text) as c_int
+    extern "xl6XwsBinary" @no_raise @c_bytes_view(0) func binary(bytes data) as c_int
+    extern "xl6XwsCallbackAbort" @no_raise func abort() as bool
+end
+
+export extern "const xwsmessageinfo*" class MessageView @header("xlang_xws_connection.h") @lifetime("callback")
+    native point handle
+    extern "Flags" @c_field get flags() as c_uint
+    extern "Rsv" @c_field get rsv() as c_ushort
+    extern "Opcode" @c_field get opcode() as c_uchar
+    extern "FrameOpcode" @c_field get frameOpcode() as c_uchar
+    extern "PayloadSize" @c_field get payloadSize() as uint64
+    extern "Offset" @c_field get offset() as c_size
+end
+
+export extern "const xbytesview*" class MessageDataView @header("xlang_xws_connection.h") @lifetime("callback")
+    native point handle
+    extern "Size" @c_field get size() as c_size
+    extern "xl6XwsMessageBytes" @no_raise @c_result("bytes_view") func copy() as bytes
+end
+
+export extern "const xwsconnclose*" class CloseView @header("xlang_xws_connection.h") @lifetime("callback")
+    native point handle
+    extern "Flags" @c_field get flags() as c_uint
+    extern "LocalCode" @c_field get localCode() as c_ushort
+    extern "RemoteCode" @c_field get remoteCode() as c_ushort
+    extern "xl6XwsCloseReason" @no_raise @c_result("text_view") func reason() as string
+end
+
+export typedef MessageBegin = func(ConnectionView,MessageView)
+export typedef MessageData = func(ConnectionView,MessageDataView)
+export typedef MessageEnd = func(ConnectionView)
+export typedef Closed = func(ConnectionView,CloseView)

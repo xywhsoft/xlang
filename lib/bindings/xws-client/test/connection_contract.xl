@@ -1,0 +1,137 @@
+import "xhttp-client" as http
+import "xws-client" as websocket
+import "xws" as ws
+from "../examples/loopback_peer.xl" import switchProtocol, frame, receive
+from "../../../../examples/learn/stdlib/21-tls/tls_lesson_identity.xl" import lessonClientContext, lessonServerContext
+
+class Observed
+    AtomicInt32 completed = AtomicInt32()
+    AtomicInt32 begun = AtomicInt32()
+    AtomicInt32 ended = AtomicInt32()
+    AtomicInt32 closed = AtomicInt32()
+    Buffer body = Buffer()
+    ws.MessageDataView? expired = null
+end
+
+func finish(ws.ConnectionFuture future)
+    try
+        assert future.waitFor(5000) == ws.XWAIT_OK
+        future.raiseCause()
+        assert future.state == ws.XFUTURE_RESOLVED
+    finally
+        future.close()
+    end
+end
+
+func checkTls(http.HttpClient client, TlsServer listener)
+    auto state = Observed()
+    auto received = sem(0, 1)
+    auto stopped = sem(0, 1)
+    auto request = websocket.Client.request("wss://localhost:" + string(listener.local().port) + "/events")
+    assert request.addHeader(b"X-Loopback-Probe", b"present")
+    auto attempt = websocket.Client.connect(client, request, websocket.Client.defaults(), "telemetry.v1",
+        func(http.HttpCallControl control, websocket.Completion done)
+            assert done.result == ws.XNET_RESULT_OK and done.responseStatus == c_ushort(101)
+            assert done.error() == null
+            state.completed.fetchAdd(1)
+        end,
+        func(ws.ConnectionView connection, ws.MessageView info)
+            assert state.completed.load() == 1
+            assert connection.role == ws.XWS_ROLE_CLIENT and info.opcode == ws.XWS_OPCODE_BINARY
+            assert info.payloadSize == uint64(3)
+            state.begun.fetchAdd(1)
+        end,
+        func(ws.ConnectionView connection, ws.MessageDataView payload)
+            assert state.begun.load() == 1
+            assert state.body.append(payload.copy())
+            state.expired = payload
+        end,
+        func(ws.ConnectionView connection)
+            state.ended.fetchAdd(1)
+            assert received.post()
+        end,
+        func(ws.ConnectionView connection, ws.CloseView closing, http.HttpCallErrorView? cause)
+            assert cause == null
+            assert (closing.flags & ws.XWS_CONN_CLOSE_CLEAN) == ws.XWS_CONN_CLOSE_CLEAN
+            assert closing.localCode == ws.XWS_CLOSE_NORMAL and closing.remoteCode == ws.XWS_CLOSE_NORMAL
+            state.closed.fetchAdd(1)
+            assert stopped.post()
+        end)
+    request.close()
+    try
+        auto peer = listener.accept(5000)
+        try
+            auto transport = Http1TlsTransport(peer)
+            auto incoming = transport.readRequestHead(5000)
+            if incoming == null then throw RuntimeError "missing WSS upgrade" end
+            assert incoming.target == "/events" and (incoming.getBytes("X-Loopback-Probe") ?? b"") == b"present"
+            bytes wire = switchProtocol(incoming, "telemetry.v1") + frame(WsOpcode.binary, b"one")
+            assert peer.send(wire, -1, 5000) == wire.length
+            assert attempt.waitFor(5000) == ws.XWAIT_OK
+            attempt.raiseCause()
+            assert attempt.result() == ws.XNET_RESULT_OK
+            auto response = attempt.takeResponse()
+            auto connection = attempt.takeConnection()
+            if response == null or connection == null then throw RuntimeError "missing WSS result" end
+            assert attempt.takeResponse() == null and attempt.takeConnection() == null
+            attempt.close()
+            assert response.status == c_ushort(101)
+            response.close()
+            try
+                assert (connection.protocol() ?? "") == "telemetry.v1" and received.waitTimeout(5000)
+                assert state.begun.load() == 1 and state.ended.load() == 1 and state.body.toBytes() == b"one"
+                auto expired = state.expired
+                bool rejected = false
+                if expired != null then
+                    try
+                        expired.copy()
+                    catch Error
+                        rejected = true
+                    end
+                end
+                assert rejected, "message payload views expire at callback return"
+                finish(connection.binaryAsync(b"two"))
+                assert receive(peer, WsOpcode.binary) == b"two"
+                finish(connection.waitAsync(ws.XWS_CONN_WAIT_DRAIN))
+                finish(connection.closeAsync(ws.XWS_CLOSE_NORMAL, "done"))
+                bytes closing = frame(WsOpcode.close, receive(peer, WsOpcode.close))
+                assert peer.send(closing, -1, 5000) == closing.length
+                peer.close()
+                assert stopped.waitTimeout(5000) and state.closed.load() == 1
+                finish(connection.waitAsync(ws.XWS_CONN_WAIT_CLOSE))
+                assert connection.state == ws.XWS_CONN_CLOSED
+            finally
+                if connection.state != ws.XWS_CONN_CLOSED then assert connection.abort() end
+                connection.close()
+            end
+        finally
+            peer.close()
+        end
+    finally
+        attempt.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto listener = tls.listen(engine, TcpListenOptions(NetAddress.loopback(4, 0)),
+            lessonServerContext().withProtocols([b"http/1.1"]))
+        try
+            auto client = http.HttpClient.openTls(engine, lessonClientContext().withProtocols([b"http/1.1"]))
+            try
+                checkTls(client, listener)
+            finally
+                client.close()
+            end
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    println("xws-client WSS handoff, callback scope and clean close passed")
+    return 0
+end

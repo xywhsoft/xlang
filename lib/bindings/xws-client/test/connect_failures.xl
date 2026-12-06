@@ -1,0 +1,179 @@
+import "xhttp-client" as http
+import "xws-client" as websocket
+import "xws" as ws
+from "../examples/loopback_peer.xl" import requestHead, switchProtocol, frame
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+
+func url(TcpListener listener) as string
+    return "ws://localhost:" + string(listener.localAddress().port) + "/reject"
+end
+
+func checkInvalidAccept(http.HttpClient client, TcpListener listener)
+    auto count = AtomicInt32()
+    auto attempt = websocket.Client.connect(client, url(listener), websocket.Client.defaults(), "",
+        func(http.HttpCallControl control, websocket.Completion done)
+            assert done.result != ws.XNET_RESULT_OK and done.responseStatus == c_ushort(101)
+            auto cause = done.error()
+            if cause == null then throw RuntimeError "missing native Upgrade error" end
+            assert string.contains(encoding.decodeUtf8(cause.message()), "Accept")
+            count.fetchAdd(1)
+        end)
+    try
+        auto peer = listener.accept(5000)
+        try
+            assert requestHead(peer).target == "/reject"
+            assert peer.send(b"HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: websocket\r\nSec-WebSocket-Accept: bad\r\n\r\n") == NetStatus.ok
+            assert attempt.waitFor(5000) == ws.XWAIT_OK and attempt.result() != ws.XNET_RESULT_OK
+            bool rejected = false
+            try
+                attempt.raiseCause()
+            catch failure
+                rejected = string.contains(failure.message, "Accept")
+            end
+            assert rejected and count.load() == 1 and attempt.takeConnection() == null
+            auto response = attempt.takeResponse()
+            if response == null then throw RuntimeError "missing rejected 101 response" end
+            assert response.status == c_ushort(101)
+            response.close()
+        finally
+            peer.close()
+        end
+    finally
+        attempt.close()
+    end
+end
+
+func checkCancellation(http.HttpClient client, TcpListener listener, bool abandon)
+    auto notified = sem(0, 1)
+    auto count = AtomicInt32()
+    auto attempt = websocket.Client.connect(client, url(listener), websocket.Client.defaults(), "",
+        func(http.HttpCallControl control, websocket.Completion done)
+            assert done.result == ws.XNET_RESULT_CANCELLED
+            count.fetchAdd(1)
+            assert notified.post()
+        end)
+    try
+        auto peer = listener.accept(5000)
+        try
+            requestHead(peer)
+            assert attempt.waitFor(0) != ws.XWAIT_OK, "cancel while waiting for the HTTP response"
+            if abandon then
+                attempt.close()
+                assert notified.waitTimeout(5000)
+            else
+                assert attempt.cancel()
+                assert attempt.waitFor(5000) == ws.XWAIT_OK
+                assert attempt.result() == ws.XNET_RESULT_CANCELLED and attempt.takeConnection() == null
+            end
+            assert count.load() == 1, "a cancelled handshake completes exactly once"
+            uint64 deadline = time.monotonic() + uint64(5000)
+            auto stats = peer.snapshot()
+            while not stats.readEnded and stats.state != TcpStreamState.closed and time.monotonic() < deadline
+                time.sleep(1)
+                stats = peer.snapshot()
+            end
+            assert stats.readEnded or stats.state == TcpStreamState.closed, "the cancelled handshake releases the transport"
+        finally
+            peer.close()
+        end
+    finally
+        attempt.close()
+    end
+end
+
+func checkAllocation(http.HttpClient client, TcpListener listener)
+    auto count = AtomicInt32()
+    auto config = websocket.Client.defaults()
+    string target = url(listener)
+    websocket.ConnectDone done = func(http.HttpCallControl control, websocket.Completion result)
+        count.fetchAdd(1)
+    end
+    for limit in range(160)
+        websocket.ConnectAttempt? attempt = null
+        assert failAfter(uint64(limit))
+        try
+            attempt = websocket.Client.connect(client, target, config, "", done)
+        catch Error
+            assert count.load() == 0
+        finally
+            clearFailure()
+        end
+        if attempt != null then
+            try
+                assert limit > 0
+                assert attempt.cancel()
+                assert attempt.waitFor(5000) == ws.XWAIT_OK and count.load() == 1
+            finally
+                attempt.close()
+            end
+            return
+        end
+    end
+    throw RuntimeError "WebSocket connection allocation sweep did not reach publication"
+end
+
+func checkCallbackError(http.HttpClient client, TcpListener listener)
+    auto stopped = sem(0, 1)
+    auto attempt = websocket.Client.connect(client, url(listener), websocket.Client.defaults(), "failure.v1",
+        null, null,
+        func(ws.ConnectionView connection, ws.MessageDataView part)
+            assert part.copy() == b"reject"
+            throw RuntimeError "WebSocket message callback failed"
+        end,
+        null,
+        func(ws.ConnectionView connection, ws.CloseView closed, http.HttpCallErrorView? cause)
+            if cause == null then throw RuntimeError "missing message callback error" end
+            assert cause.message() == b"WebSocket message callback failed"
+            assert stopped.post()
+        end)
+    try
+        auto peer = listener.accept(5000)
+        try
+            auto head = requestHead(peer)
+            assert peer.send(switchProtocol(head, "failure.v1") + frame(WsOpcode.text, b"reject")) == NetStatus.ok
+            assert attempt.waitFor(5000) == ws.XWAIT_OK
+            attempt.raiseCause()
+            auto connection = attempt.takeConnection()
+            if connection == null then throw RuntimeError "expected an attached WebSocket" end
+            try
+                assert stopped.waitTimeout(5000), "message callback aborts the connection with its cause"
+                assert connection.state == ws.XWS_CONN_CLOSED
+            finally
+                connection.close()
+            end
+        finally
+            peer.close()
+        end
+    finally
+        attempt.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            auto client = http.HttpClient.open(engine)
+            try
+                checkInvalidAccept(client, listener)
+                checkCancellation(client, listener, false)
+                checkCancellation(client, listener, true)
+                checkCallbackError(client, listener)
+                checkAllocation(client, listener)
+            finally
+                client.close()
+            end
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    println("xws-client invalid Upgrade, callback errors, cancellation and allocation rollback passed")
+    return 0
+end

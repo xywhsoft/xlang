@@ -1,0 +1,3072 @@
+{
+  "format": "xrt-xlang-extension-candidate-1",
+  "status": "qualified-local-candidate",
+  "product": "xws-client",
+  "scope": "Matched xws-client native providers, WS/WSS Upgrade via the HTTP Worker and shared xws Connection",
+  "capturedAt": "2026-12-06T08:41:32+08:00",
+  "upstreamPin": "8ff3dda72a75c44a2b47b8305e894cd1989cade3",
+  "latestUpstream": "f6084d31e30d86f027f38bc8b6c2190a4c64804f",
+  "verifiedIndependentProductCount": 25,
+  "upstreamProductTrees": {
+    "xacme": "bfc1877203048528608baa4bc041377efad7bf78",
+    "xcron": "95366062aa0a8c5c2826258318e0b9497d849b18",
+    "xhttp-client": "f7db99d98999b262f2eb05956a3ee4ffd0d3d3c6",
+    "xhttp-policy": "1da6e92e990f0021af766041fbe812344fe5bb61",
+    "xhttp-server": "ce477d69b62d005dbb45592292607f585402e3f0",
+    "xhttp": "e15d0d1fa61a4f74e61ae492b1c55ccaad5f0850",
+    "ximap": "f91ae01c792df224dd7ac214b43dfb9a67576bbc",
+    "xjwt": "f02e2269adfb30d1be201602ab03abb57da1d066",
+    "xllm-session": "e4a7880e6a4834ff0cab79d2f14831e55033b519",
+    "xllm": "2f1c412b70896fb0057848640db3abb271aa670e",
+    "xmail": "14cdfceff19e1e2737a670626892c97d347b36ce",
+    "xmqtt": "c881c4714d9fab4f7d4f20c9c652cc5dc0da8672",
+    "xoauth2": "1a751b68fdd868755770e3e84edcc739d094e9b8",
+    "xpop3": "8983c0e8585b14efb10592aadce8a929a885d244",
+    "xredis": "9dad2794c698031f6de8c30e728dd567ff263ecd",
+    "xrpc": "2ba215c2462fb35240e0139b7f5f4fb9bc27d232",
+    "xrudp": "61d004f514b3fb7956e8e134ef7bf68eda567df1",
+    "xsmtp": "714fcf3eb95dd49a6cf8559adc45d80fece7df43",
+    "xssh": "6f80f8afd876104d5c6137c0fd583e0d45ec9546",
+    "xtp": "4b6a8db776f27ee91cc01414a95047f965d1722d",
+    "xwork": "71096061555367a0cf7a6e238d44aebb5c9d9541",
+    "xws-client": "225e1e415a60c7e765f58b3db6e4f58f0ef2e2f8",
+    "xws-group": "3bb1dd51650446730711fe06e53068cf058ac8c8",
+    "xws-server": "4b0c57af1a7c74fd3b41ddbffebb4118d013c117",
+    "xws": "d40867e6092ca6afe35daec9001019bad97b3baf"
+  },
+  "upstreamSourceSha256": {
+    "LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+    "single/extlibs/xws-client.h": "762e3f99e868924e37c2cb97af3076fa3c75b131078b2233f634664fa6b66eac",
+    "single/extlibs/xws-client_decl.h": "72f612fcbbf74727490c3002003e16df7218c9f168a68e59bada526f749bbac4",
+    "extlibs/xws-client/src/websocket/client.c": "7625fe163b4b40a58e8e9fd26f6e43201c7bf1fddcae8e92a69a45547c086064",
+    "extlibs/xws-client/src/websocket/client_future.c": "789ad9fad47b6481397ef991bce55c393ed703c417cabd3532caad32bfa3d936",
+    "extlibs/xws-client/src/websocket/client_result.c": "66e2a44fda4ece92383682a2d9a54af52af50cf47f692f93c199fd423113437a",
+    "extlibs/xws-client/config/modules.json": "800e64fa28383351c931dd680a45595f138bed12150604469a267a88eea69642",
+    "extlibs/xws/src/websocket/connection.c": "1f95efbede7ee967ae324e6db6bba38d9fbe1a6003f27b098837ca04ba3d8537",
+    "extlibs/xws/src/websocket/connection_future.c": "c54653f8fdddddc14776a8df4b6187d5785f28ebe93ea7f578aec59024c202e9"
+  },
+  "upstreamHeadCoreHeaderSha256": "fe851d14d352bf9f330b88ca5d464ff7a5f7238476a7e171560e8aa5296cf9f6",
+  "previousXwsCandidate": {
+    "path": "dev/release-materials/provenance/xrt-xws-native-config-candidate-20261206.json",
+    "sha256": "09b1199e829a4d2a7ded479b154f21c62f0ae44e6687429398087f182bb9107b"
+  },
+  "sourceSha256": {
+    "docs/xrt-extension-integration.md": "1ef2bf029ebeeab6fac6eb1bf36b9568323d90fd0d6ec962311106d8511c52c9",
+    "examples/learn/stdlib/21-tls/tls_lesson_identity.xl": "065ac2258efb219c7a2de85f7edb0474da5677d9b0cf98c01529f1924df96ed2",
+    "lib/bindings/xws/hosted/bind.inc": "657e866279b6e6d0d98594cf3cf3c79eb1c0c04cebe6fb2cbb7fc7eab3c1f041",
+    "lib/bindings/xws/hosted/contract.h": "1905dc864bce1ca37734ba00e9a0a4d8ca490f98935b759d4e2548d464e6db5a",
+    "lib/bindings/xws/hosted/provider.c": "aeb5be95e0ba3f47d03b125b1445493a0a74f9caba96c068e18be9796ef6a769",
+    "lib/bindings/xws/include/xlang_xws.h": "ec682e00f9c9ddd4b158906761a5659bafd313b4b07f9c1d38219d85bad4b1c5",
+    "lib/bindings/xws/include/xlang_xws_connection.h": "4b15c8443d57f2b394792671210c11e3a53c590393cf7f8366c77b4581aaff6e",
+    "lib/bindings/xws/native/connection.c": "f4ac9072c684d34b31e21872462bc0bccaba1375cc32b7605e27866ca267b1b6",
+    "lib/bindings/xws/native/xws.c": "7ee2579fe649b2430fa1772f6183531489a5b7d45780fe2dda5dee55c982cdd5",
+    "lib/bindings/xws/README.md": "ea3e2884f6bb1aa8d94b0e35fbc1e30aced52880c632b63d7e61a0d8a0222c93",
+    "lib/bindings/xws/src/connection.xl": "b04052a0fece813db29dc501d54712f86cc1831a451b9483c68ebd6aa9be4ba5",
+    "lib/bindings/xws/src/connection_config.xl": "0b68c8e312399e2753cb8a874ac14ea4bc95a86782e59d6c5165d869c546a357",
+    "lib/bindings/xws/vendor/xws.h": "cf95d9878239fc610eb51d82b9235b035981ad9887c7347c641dd16da20e7c33",
+    "lib/bindings/xws/vendor/xws_decl.h": "d086d9493f516df340aaae3cb2ee8091ad8e10999f6c7ede1b71c23fd1cdcde2",
+    "lib/bindings/xws/xlang.package.json": "5a6a0fcd4c4b9bfe15e5c393178753785af948a70d189a60c6ed3319affab1fb",
+    "lib/bindings/xws-client/bench/connect_reference.c": "1052aeb92f23ce29f5e4f4dcecd054d2d73555901813fc157e25133bb320817b",
+    "lib/bindings/xws-client/bench/connect_reference.h": "ecab18320ea34c8295932a880c63478656d5ed73641653dd31bdd4bb515f371a",
+    "lib/bindings/xws-client/bench/connect_workload.xl": "5762d3694946b9c12bd868857cfb8e6c09772249ccc264e09066ad83d1db983f",
+    "lib/bindings/xws-client/examples/connect_over_loopback.xl": "a1e5269c39cb868c331f1960c1911e6afb2de64ce8ace170bc3191520e24ddc6",
+    "lib/bindings/xws-client/examples/loopback_peer.xl": "193d2cefccf3541def754834a16b02ed7e82400c43b227708ae9baf9800714e5",
+    "lib/bindings/xws-client/hosted/bootstrap.c": "e5653436ddbe585ced383603eb0b442a7cd7ba7e062c6e2c419aef6778eb9a3c",
+    "lib/bindings/xws-client/hosted/bootstrap.xl": "ff25a2e5b5c3468a4f73e4cb67146d2df32ae53b1a141e048704499aa91fe586",
+    "lib/bindings/xws-client/hosted/contract.h": "155ad267b9baeb86f2f3eb4e1e1a491d366f93fc87d9063f09138eb8baf11420",
+    "lib/bindings/xws-client/hosted/provider.c": "9485f2f902cf27ce18b6cb3257dc27f4fb5c38a9ebd096f3069c68cbb800461f",
+    "lib/bindings/xws-client/hosted/static_bootstrap.c": "54bec0eec0c084843936e6328a7c83256865ab491eb5d30b1aa7d5975eaebea8",
+    "lib/bindings/xws-client/include/xlang_xws_client.h": "79bdb2da8b58c0ea11238413432348cc796494ce14906a9c4d0c78d6a6f40a81",
+    "lib/bindings/xws-client/include/xlang_xws_client_runtime.h": "89be40d9b161de294785aa933030306bdfbb758a1ed2785809ec2a729883f11c",
+    "lib/bindings/xws-client/native/client.c": "1401501143370891c520131c8c7eb49e0294899123bbcaa2fe0344049560e80d",
+    "lib/bindings/xws-client/native/xws_client.c": "d307dc64d736a71525406a4aa4525aef0b305960f8af90fe44a61e4d0eb09b87",
+    "lib/bindings/xws-client/README.md": "d05afa4609e1330f20db45ccb529a14994eb1c421fd7de947b51a91b38339493",
+    "lib/bindings/xws-client/src/client.xl": "ed1ee8d03e98e31f2abb704c8c9df0567b9bd20fe13fac71a47073f03fd6f68e",
+    "lib/bindings/xws-client/test/connect_failures.xl": "83d4a03ac29dc098b7eecf92fec7f2bea90b4bf4caf29d3cbf6e2d9cfd442f14",
+    "lib/bindings/xws-client/test/connection_contract.xl": "f927b07f5cb17f541b0f963964f61bcc3fa6820d0b9f23b98da2b80d2508fcc8",
+    "lib/bindings/xws-client/test/native_binding_contract.xl": "3dd36c61f83f0378ffd6598ca67d688607f6ec987297ef3b61f8cf478e2da413",
+    "lib/bindings/xws-client/test/native_peer.c": "4fe6e80286686988052187ee42a0528dd32abf2d10ac6fd1a1fe61b3c2329dbe",
+    "lib/bindings/xws-client/vendor/.gitattributes": "1f4fdc527eb84aa8f1235a35abb51d7043c123df7c8bdf239fbebb206e6b2b2c",
+    "lib/bindings/xws-client/vendor/LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+    "lib/bindings/xws-client/vendor/xws-client.h": "762e3f99e868924e37c2cb97af3076fa3c75b131078b2233f634664fa6b66eac",
+    "lib/bindings/xws-client/vendor/xws-client_decl.h": "72f612fcbbf74727490c3002003e16df7218c9f168a68e59bada526f749bbac4",
+    "lib/bindings/xws-client/xlang.package.json": "0f35d5a1d65207615fbf33464524be4d8d59b3ddd9852c598f747cc1540af77b",
+    "tools/check_xws.py": "b35c74b028bb5bdb8c0592e2da9be97240280bf0fad1a7eab671ac61d1f49b68",
+    "tools/check_xws_client.py": "c3f2f3d473d36e0c96086cc8443946d0b9e33105114a061c3b40f3a533461fd7",
+    "tools/stage_xws_native.py": "2bcf85da27a31c1561150bdeb68890a96a1a9fa0b483b911ee6def806906d990"
+  },
+  "sourceGitBlobs": {
+    "docs/xrt-extension-integration.md": "2a7b2c4028ba15b6835508b764260f388d8114ca",
+    "examples/learn/stdlib/21-tls/tls_lesson_identity.xl": "579fb9a6fbadc7368508f760255377a104468312",
+    "lib/bindings/xws/hosted/bind.inc": "3f11ba3c0224c4f98b131147999cd6ca45143f72",
+    "lib/bindings/xws/hosted/contract.h": "dd4dd7ce18c519f7c37b458fc83c1a264a5fc4cd",
+    "lib/bindings/xws/hosted/provider.c": "e73d5fd7d53ef77518640b62b79ebf3fc607bc91",
+    "lib/bindings/xws/include/xlang_xws.h": "3a670bd1fd60ca9f961aa3bcc19ccfabd44899c4",
+    "lib/bindings/xws/include/xlang_xws_connection.h": "2875333a3edc4fce01da54b9d0358e5b553f6088",
+    "lib/bindings/xws/native/connection.c": "d947192fe19556ce47a45db26b11bcccefcce66a",
+    "lib/bindings/xws/native/xws.c": "c324c5a4e19f83483f19a9e9d0ef6b9b0a00acb4",
+    "lib/bindings/xws/README.md": "7d8e5bdf8351c8571acc20f14d553a2b4ba87182",
+    "lib/bindings/xws/src/connection.xl": "bd03c770782a2a41093687c71affb176bd51ec7b",
+    "lib/bindings/xws/src/connection_config.xl": "99adaa1aa9d643d07abd0c75bfc5cadf129010a6",
+    "lib/bindings/xws/vendor/xws.h": "c623dc88ac042822cacda504261ac24a4af51add",
+    "lib/bindings/xws/vendor/xws_decl.h": "3ffdf15c5b41dfa0d0fc0a02e10397ac6529d355",
+    "lib/bindings/xws/xlang.package.json": "5b47308ac017c1349c0bf8117d8917b8280d81b5",
+    "lib/bindings/xws-client/bench/connect_reference.c": "91f42e5a2b325b32dd494c04433732e2577e67c0",
+    "lib/bindings/xws-client/bench/connect_reference.h": "cc21c68718c6972c6ff4fc27ef05af5bfa70c0de",
+    "lib/bindings/xws-client/bench/connect_workload.xl": "ed53a773f85996b3273b1104893a321059716b37",
+    "lib/bindings/xws-client/examples/connect_over_loopback.xl": "28dea4a9702c7c8e15ed1721c8d74c4c81e0eb89",
+    "lib/bindings/xws-client/examples/loopback_peer.xl": "14f3e43122835a519a2844d519e8e1ac983de097",
+    "lib/bindings/xws-client/hosted/bootstrap.c": "c93dc8403617617c638bd91e79b0ae8cb660f548",
+    "lib/bindings/xws-client/hosted/bootstrap.xl": "e4c44eaba143ad747824d87d2c3985742e79c089",
+    "lib/bindings/xws-client/hosted/contract.h": "fb9e8f82129dfae10756cdc707d48ceac53e068e",
+    "lib/bindings/xws-client/hosted/provider.c": "2b9f644d3f289f6535743b79f5da444532f94101",
+    "lib/bindings/xws-client/hosted/static_bootstrap.c": "642b25cb1fda0b39177804123ffb7170baf831db",
+    "lib/bindings/xws-client/include/xlang_xws_client.h": "1c52816b6a12a8049d0f1f5ffa00c9c54078d5ad",
+    "lib/bindings/xws-client/include/xlang_xws_client_runtime.h": "2b8d57d5cb4d9019fbb991857102e294e631156a",
+    "lib/bindings/xws-client/native/client.c": "7838311f10e9cf771a8c69e1b15616a93ac55a2e",
+    "lib/bindings/xws-client/native/xws_client.c": "bef2ba403bcb387177477cd8b9ba3ad43e28a422",
+    "lib/bindings/xws-client/README.md": "675412dbe561be47caa74c571b94efb0d5d4b5c1",
+    "lib/bindings/xws-client/src/client.xl": "e2a5f09377c222b776a2bdf944464f85be3f3661",
+    "lib/bindings/xws-client/test/connect_failures.xl": "9b6c564b56bcc9dd88e61a1ec97ee2cfd3f985ac",
+    "lib/bindings/xws-client/test/connection_contract.xl": "608fc0e9e0a8b217f5f7b8ee33a865038bf4ba3a",
+    "lib/bindings/xws-client/test/native_binding_contract.xl": "f83277a0a908dc66eb33a74aa4f8aeadda5c40f3",
+    "lib/bindings/xws-client/test/native_peer.c": "0c138fe4d308e386142d39996442bbdb90091fe2",
+    "lib/bindings/xws-client/vendor/.gitattributes": "6a5f498ea7587863315fe8996305e71b9ec781e2",
+    "lib/bindings/xws-client/vendor/LICENSE": "3059e6e20b166235980aadc6824c4736a5234e12",
+    "lib/bindings/xws-client/vendor/xws-client.h": "93a026dad973a6cbf968216409c6fe20b48adf7f",
+    "lib/bindings/xws-client/vendor/xws-client_decl.h": "e836755462d6533174f5b230216fb021d5919e22",
+    "lib/bindings/xws-client/xlang.package.json": "979b49d3e2ba658d2f2dbaa5422e384af5eec795",
+    "tools/check_xws.py": "06880cf2e2f69768594031c920d328150b0e7d9f",
+    "tools/check_xws_client.py": "2dff0fe6f57847e0f7ebf9745307a9450faa5c46",
+    "tools/stage_xws_native.py": "0117e2a79e5f208abd3139896ecb8db07001a07f"
+  },
+  "nativeFunctionCount": 17,
+  "languageFunctionCount": 1,
+  "partialLanguageFunctionCount": 3,
+  "abi": {
+    "contractRevision": 1,
+    "typesAndFields": {
+      "xwsclientconfig": [
+        "xwsconnconfig Connection",
+        "xhttpcalloptions Http",
+        "xstrview Protocols",
+        "xwsdeflate Deflate",
+        "bool EnableDeflate",
+        "bool RequireDeflate"
+      ],
+      "xwsclienthandshake": [
+        "xstrview Protocol",
+        "xwsdeflate Deflate",
+        "bool DeflateEnabled"
+      ],
+      "xwsclientresulterror": [
+        "XWS_CLIENT_RESULT_ERROR_ARGUMENT = 1",
+        "XWS_CLIENT_RESULT_ERROR_STATE"
+      ]
+    },
+    "nativeConnectCallback": "xhttpcall* pCall, xnetresult Result, xwsconn* pConnection, xhttpresponse* pResponse, const xerror* pError, ptr pData",
+    "opaque": [
+      "xwsclientresult",
+      "xwsconn",
+      "xhttpclient",
+      "xhttpcall",
+      "xhttprequest",
+      "xhttpresponse",
+      "xfuture"
+    ],
+    "configuration": "The hosted binder verifies the target, revision, layout including native options and results, exact SDK and vendor hashes for xws-client, xws, xhttp-client, xhttp and xhttp-policy. It resolves peer exports and single resident XRT symbols before installing any slots."
+  },
+  "ownership": [
+    "The upstream xrtWsConnect or xrtWsConnectRequest retains and snapshots HTTP inputs and reuses the native Worker and direct TCP/TLS handoff. The main caller never retains a borrowed standard TcpStream to simulate transfer.",
+    "The producer and language attempt hold separate native references. The manual-reset event publishes a complete result, response, connection and cause. Response and connection each move once. An unclaimed connection is aborted before releasing its caller reference.",
+    "Closing an attempt requests the native HTTP cancellation if setup is still pending. Pending worker completion retains the actual attempt and event until publication returns. Callback error status remains explicit even if no xerror can be allocated.",
+    "A separate callback owner for completion is released at completion. The event owner lasts until the native WebSocket terminal callback, or is rolled back if no connection attaches. Message views expire when the typed callback returns. Message failure aborts the connection and carries its first diagnostic to the Close handler; uncaught terminal callback failures enter the resident callback-failure mailbox.",
+    "Connection.close releases a caller reference. Explicit closeAsync or abort owns protocol/transport shutdown. Owned Future handles are closed independently."
+  ],
+  "bindingCostInventory": [
+    "The timed xlang arm includes generated checked calls, the stack projection of native defaults/options, the admitted attempt owner, an extra callback record, the two-reference handoff and managed response/connection factories. A manual-reset native event publishes and synchronizes both arms; the eager checked aliases do not add a second copy of the HTTP request, response or transport.",
+    "The explicit-length URL/protocol spans are borrowed into the direct native calls. Both arms include original HTTP preparation and the upstream copies of protocol configuration. Engine, listener and HTTP client are prepared before sample timing.",
+    "Callback closures, borrowed view epochs and materializing message data are covered by functional tests and outside the fixed no-user-callback C benchmark. Neither WSS crypto nor native Writer performance is measured in this case."
+  ],
+  "costMethod": [
+    "The same restored standalone image uses the same resident XRT and five matched providers. Both use xrtWsConnect and one literal IPv4 loopback TCP listener, accept and send a verified 101, obtain the original native result and abort/release the established connection.",
+    "Nine separate first-connection processes per arm. Warm sampling uses seven processes per arm and seven measured operations following one discarded operation in each process. Arm order alternates. Samples include real HTTP/network scheduling."
+  ],
+  "pending": [
+    "Direct xws raw TCP/TLS transport attachment without aliased runtime ownership; remaining xws Worker events, native Writer and Ref/Take buffers.",
+    "xws-client native handshake inspection, request preparation key results, and original native connect Future/result methods.",
+    "Per-message deflate and proxy language coverage, callback-specific C cost, native shared consumer physical unload, xws-group and xws-server, legacy and formal runtime installation."
+  ],
+  "generatedC": {
+    "file": "E:/xlang-acceptance/xws-client-20261206/loopback.generated.c",
+    "sha256": "39881c1dc72c2a09351d71c1d5fd238527bfacac07b738a87b5ef9075fe4cd0f"
+  },
+  "evidenceScriptsSha256": {
+    "copy_compiler.py": "40411f4a47c38b100a9c8ffc1921802dc494d17f3105ec413d3f5b8cf57a37f1",
+    "deliver.py": "cb454485c9049fd78c4d239074e500e3e75f4b5e82dd9c100028e4d37e30562f",
+    "upstream.py": "1331726831d2ffa36e221fa28b5cd79953b524d16b17b60c4fe2d0e4b9fcf362"
+  },
+  "platforms": {
+    "win_x64": {
+      "compiler": "xlang 0.6.2 (0x00000602)",
+      "compilerSha256": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b",
+      "runtimeSha256": {
+        "xl.dll": "34e772829ced7edabc4500656e98c6c5c250267357578f869bb659505ae67cd1",
+        "xlc.dll": "3b584a52736f66bf806cf567396fde116f6a85a7deed8d592cf67fc94b2134da"
+      },
+      "nativeBuild": {
+        "platform": "win_x64",
+        "compiler": "gcc (GCC) 16.2.0",
+        "sdkSha256": "420fe7cc8d307fd8981c753b05d0442282a474b58e749f15e8fdbe5244ee9384",
+        "sourceSha256": "762e3f99e868924e37c2cb97af3076fa3c75b131078b2233f634664fa6b66eac",
+        "declarationSha256": "72f612fcbbf74727490c3002003e16df7218c9f168a68e59bada526f749bbac4",
+        "exports": [
+          "xl6XwsClientNativeBindV1",
+          "xrtWsClientCheck",
+          "xrtWsClientConfigInit",
+          "xrtWsClientRequestClone",
+          "xrtWsClientRequestCreate",
+          "xrtWsClientResultConnection",
+          "xrtWsClientResultDestroy",
+          "xrtWsClientResultRef",
+          "xrtWsClientResultResponse",
+          "xrtWsClientResultTakeConnection",
+          "xrtWsClientResultTakeResponse",
+          "xrtWsConnect",
+          "xrtWsConnectAsync",
+          "xrtWsConnectRequest",
+          "xrtWsConnectRequestAsync",
+          "xrtWsConnectRequestSync",
+          "xrtWsConnectSync",
+          "xrtWsRequestCreate"
+        ],
+        "residentImports": [
+          "xrtAtomicPtrExchange",
+          "xrtAtomicPtrInit",
+          "xrtAtomicPtrLoad",
+          "xrtAtomicPtrStore",
+          "xrtCalloc",
+          "xrtErrorBuild",
+          "xrtErrorFree",
+          "xrtErrorKind",
+          "xrtErrorRef",
+          "xrtFree",
+          "xrtFutureBridgeCreate",
+          "xrtFutureBridgeFail",
+          "xrtFutureBridgePromise",
+          "xrtFutureBridgeReady",
+          "xrtFutureBridgeUnwatch",
+          "xrtFutureBridgeWait",
+          "xrtFutureBridgeWatch",
+          "xrtFutureCancel",
+          "xrtFutureDestroy",
+          "xrtFutureState",
+          "xrtFutureValue",
+          "xrtFutureWait",
+          "xrtGetError",
+          "xrtHttpFieldCount",
+          "xrtHttpFieldGetUnique",
+          "xrtHttpFieldNameEqual",
+          "xrtHttpTokenEqual",
+          "xrtHttpTokenListCount",
+          "xrtHttpTokenListHas",
+          "xrtHttpTokenValid",
+          "xrtHttpUpgradeFieldCursorInit",
+          "xrtHttpUpgradeFieldNext",
+          "xrtMalloc",
+          "xrtNetEngineCurrent",
+          "xrtNetStreamAbort",
+          "xrtNetStreamDestroy",
+          "xrtPromiseCancel",
+          "xrtPromiseClose",
+          "xrtPromiseDestroy",
+          "xrtPromiseReject",
+          "xrtPromiseResolveOwned",
+          "xrtRefRelease",
+          "xrtRefRetain",
+          "xrtSetError",
+          "xrtTakeError",
+          "xrtTlsStreamAbort",
+          "xrtTlsStreamDestroy",
+          "xrtWsAcceptValid",
+          "xrtWsDeflateInit",
+          "xrtWsDeflateIs",
+          "xrtWsDeflateOfferWrite",
+          "xrtWsDeflateResponseCheck",
+          "xrtWsDeflateResponseParse",
+          "xrtWsExtensionNext",
+          "xrtWsKeyGenerate",
+          "xrtWsKeyValid",
+          "xrtWsProtocolsHas",
+          "xrtWsProtocolsValid"
+        ],
+        "dependencyImports": {
+          "xws": [
+            "xrtWsConnAbort",
+            "xrtWsConnAttach",
+            "xrtWsConnAttachTls",
+            "xrtWsConnConfigInit",
+            "xrtWsConnConfigValid",
+            "xrtWsConnDestroy"
+          ],
+          "xhttp-client": [
+            "xrtHttpCallCancel",
+            "xrtHttpCallDestroy",
+            "xrtHttpCallOptionsInit",
+            "xrtHttpClientDo",
+            "xrtHttpClientEngine"
+          ],
+          "xhttp": [
+            "xrtHttpHeadersData",
+            "xrtHttpRequestBody",
+            "xrtHttpRequestClone",
+            "xrtHttpRequestCreate",
+            "xrtHttpRequestDestroy",
+            "xrtHttpRequestHeader",
+            "xrtHttpRequestMethod",
+            "xrtHttpRequestRemoveHeader",
+            "xrtHttpRequestSetHeader",
+            "xrtHttpRequestUrl",
+            "xrtHttpResponseBodyBytes",
+            "xrtHttpResponseDestroy",
+            "xrtHttpResponseHeaderCount",
+            "xrtHttpResponseHeaders",
+            "xrtHttpResponseStatus",
+            "xrtHttpResponseVersion",
+            "xrtUrlParse",
+            "xrtUrlSchemeIs"
+          ],
+          "xhttp-policy": []
+        },
+        "dependencySha256": {
+          "xws": {
+            "source": "cf95d9878239fc610eb51d82b9235b035981ad9887c7347c641dd16da20e7c33",
+            "dynamic": "a87f1df3f828ef9b4717aa064b21b9ff748346c48dad9208b96b9f7fcc6a38d9",
+            "static": "bd69d2600c5a57387bf83e344d47c0e88eaa742426082c5c9dbccbaf36159f6e"
+          },
+          "xhttp-client": {
+            "source": "203d5bfd0ed6c3b4085df930b96712ff65a90b1656227957bf8a8fb11e3ed952",
+            "dynamic": "0a84c9e85efdd9403df481edcf9defd193c40a5ce357711c928c46aec8d1b440",
+            "static": "5775e3f726585da0965f48e1f79d90bf8841b4d599818229df201f39e2ba73b0"
+          },
+          "xhttp": {
+            "source": "2a2061efd13fcc9bf360f625766298a675fcf07c537f1e0c94b5cad159991c6a",
+            "dynamic": "effe78f79fc13355602a8e450a4ce55763c81da9599f4780b487b0b3a1f19cf5",
+            "static": "fc026679bd6b29d10cbe2c8fb98b244094ee39262e3ea3001d5fb2717b7379b8"
+          },
+          "xhttp-policy": {
+            "source": "476474d3879a04b193560be4abee77426791007fbc9daceb8bd68c1b5676d338",
+            "dynamic": "5f0602fe3aeed018260e4b6b8086a7586aeec2ee9d0acfc7023a02cbf4453dd4",
+            "static": "4fb7905825cecfe7ca33842f5a38fc3fdcdc07b44e4484d5a17afc44e78a1293"
+          }
+        },
+        "imageSha256": "e98919d3837930b8b2e577bd37dd4b009e47e59232373faa6a3fc5c540db3c1c",
+        "archiveSha256": "8697a1a45692e067f3ae62da185fb2f5d6b9675bbab820c986a15065027910d4",
+        "manifestSha256": "3dfd02b997b802a638af8bd29b1c9f9f984b797766ed165ff366980c72d62c5f",
+        "variantManifestSha256": "e91e717b0b2738b1b8bc8226e062d6b8a3f32443ec89eee952308a79c029539a"
+      },
+      "xwsBuild": {
+        "platform": "win_x64",
+        "compiler": "gcc (GCC) 16.2.0",
+        "sdkSha256": "420fe7cc8d307fd8981c753b05d0442282a474b58e749f15e8fdbe5244ee9384",
+        "sourceSha256": "cf95d9878239fc610eb51d82b9235b035981ad9887c7347c641dd16da20e7c33",
+        "declarationSha256": "d086d9493f516df340aaae3cb2ee8091ad8e10999f6c7ede1b71c23fd1cdcde2",
+        "exports": [
+          "xl6XwsNativeBindV1",
+          "xrtWsConnAbort",
+          "xrtWsConnAsyncBytes",
+          "xrtWsConnAsyncCount",
+          "xrtWsConnAttach",
+          "xrtWsConnAttachTls",
+          "xrtWsConnBegin",
+          "xrtWsConnBeginBinary",
+          "xrtWsConnBeginBinaryCompressed",
+          "xrtWsConnBeginCompressed",
+          "xrtWsConnBeginText",
+          "xrtWsConnBeginTextCompressed",
+          "xrtWsConnBinary",
+          "xrtWsConnBinaryAsync",
+          "xrtWsConnBinaryCompressed",
+          "xrtWsConnBinaryCompressedAsync",
+          "xrtWsConnBinaryRef",
+          "xrtWsConnBinaryRefAsync",
+          "xrtWsConnBinaryTake",
+          "xrtWsConnClose",
+          "xrtWsConnCloseAsync",
+          "xrtWsConnCloseInfo",
+          "xrtWsConnConfigInit",
+          "xrtWsConnConfigValid",
+          "xrtWsConnDeflate",
+          "xrtWsConnDestroy",
+          "xrtWsConnError",
+          "xrtWsConnPause",
+          "xrtWsConnPaused",
+          "xrtWsConnPending",
+          "xrtWsConnPing",
+          "xrtWsConnPingAsync",
+          "xrtWsConnPong",
+          "xrtWsConnPongAsync",
+          "xrtWsConnProtocol",
+          "xrtWsConnRef",
+          "xrtWsConnResume",
+          "xrtWsConnRole",
+          "xrtWsConnSend",
+          "xrtWsConnSendAsync",
+          "xrtWsConnSendCompressed",
+          "xrtWsConnSendCompressedAsync",
+          "xrtWsConnSendRef",
+          "xrtWsConnSendRefAsync",
+          "xrtWsConnSendTake",
+          "xrtWsConnState",
+          "xrtWsConnTcp",
+          "xrtWsConnTcpRef",
+          "xrtWsConnText",
+          "xrtWsConnTextAsync",
+          "xrtWsConnTextCompressed",
+          "xrtWsConnTextCompressedAsync",
+          "xrtWsConnTextRef",
+          "xrtWsConnTextRefAsync",
+          "xrtWsConnTextTake",
+          "xrtWsConnTls",
+          "xrtWsConnTlsRef",
+          "xrtWsConnValid",
+          "xrtWsConnWaitAsync",
+          "xrtWsConnWorker",
+          "xrtWsConnWritable",
+          "xrtWsWriterDestroy",
+          "xrtWsWriterFinish",
+          "xrtWsWriterFinishRef",
+          "xrtWsWriterFinishTake",
+          "xrtWsWriterIsFinished",
+          "xrtWsWriterWrite",
+          "xrtWsWriterWriteRef",
+          "xrtWsWriterWriteTake"
+        ],
+        "residentImports": [
+          "xrtAtomic32CompareExchange",
+          "xrtAtomic32FetchSub",
+          "xrtAtomic32Init",
+          "xrtAtomic32Load",
+          "xrtAtomic32Store",
+          "xrtAtomic64CompareExchange",
+          "xrtAtomic64FetchAdd",
+          "xrtAtomic64FetchSub",
+          "xrtAtomic64Init",
+          "xrtAtomic64Load",
+          "xrtAtomicPtrCompareExchange",
+          "xrtAtomicPtrExchange",
+          "xrtAtomicPtrInit",
+          "xrtAtomicPtrLoad",
+          "xrtAtomicPtrStore",
+          "xrtCalloc",
+          "xrtCancelDestroy",
+          "xrtCancelTriggered",
+          "xrtCancelUnwatch",
+          "xrtCancelWatch",
+          "xrtClearError",
+          "xrtErrorBuild",
+          "xrtErrorCode",
+          "xrtErrorDomain",
+          "xrtErrorFree",
+          "xrtErrorKind",
+          "xrtErrorRef",
+          "xrtFree",
+          "xrtFutureDestroy",
+          "xrtGetError",
+          "xrtMalloc",
+          "xrtNetBufAppend",
+          "xrtNetBufClear",
+          "xrtNetBufFront",
+          "xrtNetBufInit",
+          "xrtNetBufPeek",
+          "xrtNetBufPrepend",
+          "xrtNetBufSize",
+          "xrtNetEngineAfter",
+          "xrtNetEngineTimerCancel",
+          "xrtNetEngineTimerCancelCurrent",
+          "xrtNetPost",
+          "xrtNetPostInit",
+          "xrtNetStreamAbort",
+          "xrtNetStreamBuffer",
+          "xrtNetStreamClose",
+          "xrtNetStreamConsume",
+          "xrtNetStreamDestroy",
+          "xrtNetStreamError",
+          "xrtNetStreamPause",
+          "xrtNetStreamPending",
+          "xrtNetStreamRef",
+          "xrtNetStreamResume",
+          "xrtNetStreamSendBuffer",
+          "xrtNetStreamSendRef",
+          "xrtNetStreamSendRefs",
+          "xrtNetStreamSetEvents",
+          "xrtNetStreamState",
+          "xrtNetStreamWorker",
+          "xrtNetStreamWritable",
+          "xrtNetStreamWriteLimit",
+          "xrtNetWorkerAlloc",
+          "xrtNetWorkerBufPool",
+          "xrtNetWorkerEngine",
+          "xrtNetWorkerFree",
+          "xrtNetWorkerIndex",
+          "xrtNetWorkerIsCurrent",
+          "xrtPromiseCancel",
+          "xrtPromiseCancelToken",
+          "xrtPromiseClose",
+          "xrtPromiseCreate",
+          "xrtPromiseDestroy",
+          "xrtPromiseReject",
+          "xrtPromiseResolve",
+          "xrtRealloc",
+          "xrtRefRelease",
+          "xrtRefRetain",
+          "xrtSecureRandom",
+          "xrtSetError",
+          "xrtSetErrorInfo",
+          "xrtSpinInit",
+          "xrtSpinLock",
+          "xrtSpinUnit",
+          "xrtSpinUnlock",
+          "xrtTakeError",
+          "xrtTlsStreamAbort",
+          "xrtTlsStreamBuffer",
+          "xrtTlsStreamClose",
+          "xrtTlsStreamConsume",
+          "xrtTlsStreamDestroy",
+          "xrtTlsStreamError",
+          "xrtTlsStreamPending",
+          "xrtTlsStreamRef",
+          "xrtTlsStreamSend",
+          "xrtTlsStreamSendBound",
+          "xrtTlsStreamSetEvents",
+          "xrtTlsStreamState",
+          "xrtTlsStreamTransport",
+          "xrtUtf8StateFeed",
+          "xrtUtf8StateInit",
+          "xrtUtf8Valid",
+          "xrtWsCloseParse",
+          "xrtWsCloseWrite",
+          "xrtWsDeflateDirection",
+          "xrtWsDeflateInit",
+          "xrtWsDeflateResponseWrite",
+          "xrtWsDeflaterAbort",
+          "xrtWsDeflaterBegin",
+          "xrtWsDeflaterBound",
+          "xrtWsDeflaterConfigApply",
+          "xrtWsDeflaterConfigInit",
+          "xrtWsDeflaterCreate",
+          "xrtWsDeflaterDestroy",
+          "xrtWsDeflaterEnd",
+          "xrtWsDeflaterFlush",
+          "xrtWsDeflaterWrite",
+          "xrtWsFrameConfigInit",
+          "xrtWsFrameInit",
+          "xrtWsFrameParse",
+          "xrtWsFrameWrite",
+          "xrtWsInflaterBegin",
+          "xrtWsInflaterConfigApply",
+          "xrtWsInflaterConfigInit",
+          "xrtWsInflaterCreate",
+          "xrtWsInflaterDestroy",
+          "xrtWsInflaterEnd",
+          "xrtWsInflaterWrite",
+          "xrtWsMask",
+          "xrtWsMessageConfigInit",
+          "xrtWsMessageFrameBegin",
+          "xrtWsMessageFrameEnd",
+          "xrtWsMessageInit",
+          "xrtWsMessagePayload"
+        ],
+        "dependencyImports": {},
+        "dependencySha256": {},
+        "imageSha256": "a87f1df3f828ef9b4717aa064b21b9ff748346c48dad9208b96b9f7fcc6a38d9",
+        "archiveSha256": "bd69d2600c5a57387bf83e344d47c0e88eaa742426082c5c9dbccbaf36159f6e",
+        "manifestSha256": "a9f0c71905a5a2da57068ad72279830f4f1388a6ce1b605441bdd9276eeff70a",
+        "variantManifestSha256": "f5c3dc63f8f51e502461ef7e4ba099ac15ffb675db3d8911af8b3b7c503ffee1"
+      },
+      "providers": {
+        "xhttp": {
+          "dynamic": "effe78f79fc13355602a8e450a4ce55763c81da9599f4780b487b0b3a1f19cf5",
+          "static": "fc026679bd6b29d10cbe2c8fb98b244094ee39262e3ea3001d5fb2717b7379b8"
+        },
+        "xhttp-policy": {
+          "dynamic": "5f0602fe3aeed018260e4b6b8086a7586aeec2ee9d0acfc7023a02cbf4453dd4",
+          "static": "4fb7905825cecfe7ca33842f5a38fc3fdcdc07b44e4484d5a17afc44e78a1293"
+        },
+        "xhttp-client": {
+          "dynamic": "0a84c9e85efdd9403df481edcf9defd193c40a5ce357711c928c46aec8d1b440",
+          "static": "5775e3f726585da0965f48e1f79d90bf8841b4d599818229df201f39e2ba73b0"
+        },
+        "xws": {
+          "dynamic": "a87f1df3f828ef9b4717aa064b21b9ff748346c48dad9208b96b9f7fcc6a38d9",
+          "static": "bd69d2600c5a57387bf83e344d47c0e88eaa742426082c5c9dbccbaf36159f6e"
+        },
+        "xws-client": {
+          "dynamic": "e98919d3837930b8b2e577bd37dd4b009e47e59232373faa6a3fc5c540db3c1c",
+          "static": "8697a1a45692e067f3ae62da185fb2f5d6b9675bbab820c986a15065027910d4"
+        }
+      },
+      "sourceCases": {
+        "connection_contract": {
+          "jit": {
+            "source": "xws-client WSS handoff, callback scope and clean close passed"
+          },
+          "standalone": {
+            "source": {
+              "inputsSha256": "06d52f9bf1f47b7fa82468b34c97ca58b2f84a4ef81011685805229ab9f026ef",
+              "imageSha256": "0a63a4c43c96a18f55f8da9f985918fdd1966a3474f89283e121ee2b9487964d",
+              "imports": [
+                "msvcrt.dll",
+                "ucrtbase.dll",
+                "kernel32.dll",
+                "ws2_32.dll"
+              ],
+              "stdout": "xws-client WSS handoff, callback scope and clean close passed"
+            }
+          }
+        },
+        "connect_failures": {
+          "jit": {
+            "source": "xws-client invalid Upgrade, callback errors, cancellation and allocation rollback passed"
+          },
+          "standalone": {
+            "source": {
+              "inputsSha256": "2047c7f6eedef666bd5f84c0866f6df4e8775dbf33a0724c2a2c79e8005e937f",
+              "imageSha256": "15fe368d5b5382f9aa6c1904a41ea12dd0eecff005ed56be3c8f939e17dbb639",
+              "imports": [
+                "msvcrt.dll",
+                "ucrtbase.dll",
+                "kernel32.dll",
+                "ws2_32.dll"
+              ],
+              "stdout": "xws-client invalid Upgrade, callback errors, cancellation and allocation rollback passed"
+            }
+          }
+        },
+        "connect_over_loopback": {
+          "jit": {
+            "source": "101 tea"
+          },
+          "standalone": {
+            "source": {
+              "inputsSha256": "6ce5bbe9339860777d6ef6e3d3d51de98710f6498ff12fdb52f85528005a2a2d",
+              "imageSha256": "90f257d9aa18a735cf74bd3549cdf26b65d7a69c3e63ef0ee397f6dbd88330fc",
+              "imports": [
+                "msvcrt.dll",
+                "ucrtbase.dll",
+                "kernel32.dll",
+                "ws2_32.dll"
+              ],
+              "stdout": "101 tea"
+            }
+          }
+        }
+      },
+      "nativeCases": {
+        "connection_contract": {
+          "jit": {
+            "auto": "xws-client WSS handoff, callback scope and clean close passed",
+            "dynamic": "xws-client WSS handoff, callback scope and clean close passed",
+            "static": "xws-client WSS handoff, callback scope and clean close passed"
+          },
+          "standalone": {
+            "auto": {
+              "inputsSha256": "6804e8b87018a8c511fca94deaeee166fcb994694ef5a6f36c9b57529cdcfc2d",
+              "imageSha256": "3a4dc3540b3bc04ee87a1452000f0b59b4551875913f195e9ad7f5084716749d",
+              "imports": [
+                "msvcrt.dll",
+                "ucrtbase.dll",
+                "kernel32.dll",
+                "ws2_32.dll"
+              ],
+              "stdout": "xws-client WSS handoff, callback scope and clean close passed"
+            },
+            "dynamic": {
+              "inputsSha256": "227ee47214dd15e2ae5e19140cf85e0ab087002f0e224293d499d018dfc9d910",
+              "imageSha256": "84a9c297e97d0ab30e84a06b7c89fe4b24225c59c161e2d443147665af551946",
+              "imports": [
+                "msvcrt.dll",
+                "xhttp_native.dll",
+                "xws_native.dll",
+                "xws_client_native.dll",
+                "xhttp_client_native.dll",
+                "xhttp_policy_native.dll",
+                "kernel32.dll",
+                "ws2_32.dll",
+                "ucrtbase.dll"
+              ],
+              "stdout": "xws-client WSS handoff, callback scope and clean close passed"
+            },
+            "static": {
+              "inputsSha256": "cfd0e58336513a58c209968daf1b1585fca63ac165038e163aff2679b9b31e7e",
+              "imageSha256": "3a4dc3540b3bc04ee87a1452000f0b59b4551875913f195e9ad7f5084716749d",
+              "imports": [
+                "msvcrt.dll",
+                "ucrtbase.dll",
+                "kernel32.dll",
+                "ws2_32.dll"
+              ],
+              "stdout": "xws-client WSS handoff, callback scope and clean close passed"
+            }
+          }
+        },
+        "connect_failures": {
+          "jit": {
+            "auto": "xws-client invalid Upgrade, callback errors, cancellation and allocation rollback passed",
+            "dynamic": "xws-client invalid Upgrade, callback errors, cancellation and allocation rollback passed",
+            "static": "xws-client invalid Upgrade, callback errors, cancellation and allocation rollback passed"
+          },
+          "standalone": {
+            "auto": {
+              "inputsSha256": "2b3203a54c4646bb58641d813a26b8003c4c0f79e5a4b9571a4eb92b182a6bfe",
+              "imageSha256": "4155571ff491b92390167c8818be24dad2e573662ea6e9bab280ef95d2db60db",
+              "imports": [
+                "msvcrt.dll",
+                "ucrtbase.dll",
+                "kernel32.dll",
+                "ws2_32.dll"
+              ],
+              "stdout": "xws-client invalid Upgrade, callback errors, cancellation and allocation rollback passed"
+            },
+            "dynamic": {
+              "inputsSha256": "dad4eef8f1bc92056037b3a15641b3e4271b244357b0c40829a75d9582395de6",
+              "imageSha256": "59119467cd42ef4b81636a9c4b45099ce7e3e4682a5014ce8b61f56c91e3864b",
+              "imports": [
+                "msvcrt.dll",
+                "xhttp_native.dll",
+                "xws_native.dll",
+                "xws_client_native.dll",
+                "xhttp_client_native.dll",
+                "xhttp_policy_native.dll",
+                "kernel32.dll",
+                "ws2_32.dll",
+                "ucrtbase.dll"
+              ],
+              "stdout": "xws-client invalid Upgrade, callback errors, cancellation and allocation rollback passed"
+            },
+            "static": {
+              "inputsSha256": "25fcfc1e93b4f1d348a3d8059fe754f9e3aead4d5e2e9b66be6a29c62de96548",
+              "imageSha256": "4155571ff491b92390167c8818be24dad2e573662ea6e9bab280ef95d2db60db",
+              "imports": [
+                "msvcrt.dll",
+                "ucrtbase.dll",
+                "kernel32.dll",
+                "ws2_32.dll"
+              ],
+              "stdout": "xws-client invalid Upgrade, callback errors, cancellation and allocation rollback passed"
+            }
+          }
+        },
+        "connect_over_loopback": {
+          "jit": {
+            "auto": "101 tea",
+            "dynamic": "101 tea",
+            "static": "101 tea"
+          },
+          "standalone": {
+            "auto": {
+              "inputsSha256": "1d15b9eeeba569516262558b6196a11c7b4fe004340ac9da88e817e9519fa45a",
+              "imageSha256": "62d9d05953eb12b97d61111ec8f1930e2d604a0dd3fdcd4209d94b05f3430342",
+              "imports": [
+                "msvcrt.dll",
+                "ucrtbase.dll",
+                "kernel32.dll",
+                "ws2_32.dll"
+              ],
+              "stdout": "101 tea"
+            },
+            "dynamic": {
+              "inputsSha256": "ace87504b949e599f617196a5cc125bec9b9b5a62b01b28cf8c823f4dfa6243a",
+              "imageSha256": "835cca173acb9f4ef1b173f89fd0d8131a1dbd4b18a01564b741ffbdef348a21",
+              "imports": [
+                "msvcrt.dll",
+                "xhttp_native.dll",
+                "xws_native.dll",
+                "xws_client_native.dll",
+                "xhttp_client_native.dll",
+                "xhttp_policy_native.dll",
+                "kernel32.dll",
+                "ws2_32.dll",
+                "ucrtbase.dll"
+              ],
+              "stdout": "101 tea"
+            },
+            "static": {
+              "inputsSha256": "5e0c4aa645711b6361fed3cc51fa2e4b815a8f833450af74ee0b360413d5c426",
+              "imageSha256": "62d9d05953eb12b97d61111ec8f1930e2d604a0dd3fdcd4209d94b05f3430342",
+              "imports": [
+                "msvcrt.dll",
+                "ucrtbase.dll",
+                "kernel32.dll",
+                "ws2_32.dll"
+              ],
+              "stdout": "101 tea"
+            }
+          }
+        },
+        "native_binding_contract": {
+          "jit": {
+            "auto": "xws-client provider rejected ABI and symbol mismatches",
+            "dynamic": "xws-client provider rejected ABI and symbol mismatches"
+          },
+          "standalone": {
+            "dynamic": {
+              "inputsSha256": "87659a31c2aa23a6bc622421b03065cfbaaf6c55fcec381998594d3262db9019",
+              "imageSha256": "218c65c3acd6686253b9d8b3648e6d6d9956bdc51afa6c1f33203fb90e088810",
+              "imports": [
+                "msvcrt.dll",
+                "xws_client_native.dll",
+                "xhttp_native.dll",
+                "xhttp_client_native.dll",
+                "xws_native.dll",
+                "xhttp_policy_native.dll",
+                "kernel32.dll",
+                "ws2_32.dll",
+                "IPHLPAPI.dll",
+                "SHELL32.dll",
+                "ucrtbase.dll"
+              ],
+              "stdout": "xws-client provider rejected ABI and symbol mismatches"
+            }
+          }
+        }
+      },
+      "xwsRegression": {
+        "config_contract": {
+          "jit": {
+            "auto": "xws native defaults and negotiated deflate config passed",
+            "dynamic": "xws native defaults and negotiated deflate config passed",
+            "static": "xws native defaults and negotiated deflate config passed"
+          },
+          "standalone": {
+            "auto": {
+              "inputsSha256": "79275a7759542700ecbf04e43f9bd21c15180dbc063bea488ae26cfe57d86dd0",
+              "imageSha256": "8e7d1a21deeb160ac1d8adb5b456aeb81df7d0695700adaf8fdd84cbe0483ce3",
+              "imports": [
+                "msvcrt.dll",
+                "kernel32.dll"
+              ],
+              "stdout": "xws native defaults and negotiated deflate config passed"
+            },
+            "dynamic": {
+              "inputsSha256": "a61ef5a8e7f617c37c8191ba23898eeac30a9b07055f774f2f7fcc51b8c7d196",
+              "imageSha256": "a7469be82369322e6dfcdd189bed59c97cb7cdf184c4ea7bd38e18cd48d5312f",
+              "imports": [
+                "msvcrt.dll",
+                "xws_native.dll",
+                "kernel32.dll",
+                "ws2_32.dll",
+                "ucrtbase.dll"
+              ],
+              "stdout": "xws native defaults and negotiated deflate config passed"
+            },
+            "static": {
+              "inputsSha256": "5408a5d35214d127b2bca4ee4fcd3bbb4fa2ac7c3b80672f7ff82938d7ae4b7e",
+              "imageSha256": "8e7d1a21deeb160ac1d8adb5b456aeb81df7d0695700adaf8fdd84cbe0483ce3",
+              "imports": [
+                "msvcrt.dll",
+                "kernel32.dll"
+              ],
+              "stdout": "xws native defaults and negotiated deflate config passed"
+            }
+          }
+        },
+        "config_failures": {
+          "jit": {
+            "auto": "xws invalid budgets and allocation-free validation passed",
+            "dynamic": "xws invalid budgets and allocation-free validation passed",
+            "static": "xws invalid budgets and allocation-free validation passed"
+          },
+          "standalone": {
+            "auto": {
+              "inputsSha256": "08f8d5a719dc7af887a1427d22dc3a064409e65c4c62dcb0f0d09fdf2635877f",
+              "imageSha256": "a8ba71ddea018a6b844d4916ab6574d0e3272f79a7e29fee3b070924c3efb6e9",
+              "imports": [
+                "msvcrt.dll",
+                "kernel32.dll"
+              ],
+              "stdout": "xws invalid budgets and allocation-free validation passed"
+            },
+            "dynamic": {
+              "inputsSha256": "92a4c6bb58fd3fe1e73ca06a03a662094fea470130684c1b6934e961c62cebd9",
+              "imageSha256": "5a7fecbefcc99d2f71a4c3fc4cb33fcdad151f861f43200cf727089792126c42",
+              "imports": [
+                "msvcrt.dll",
+                "xws_native.dll",
+                "kernel32.dll",
+                "ws2_32.dll",
+                "ucrtbase.dll"
+              ],
+              "stdout": "xws invalid budgets and allocation-free validation passed"
+            },
+            "static": {
+              "inputsSha256": "d79512109af879ef1a717a11ba88f726ef313820650d1e45149e0bd65e3640e2",
+              "imageSha256": "a8ba71ddea018a6b844d4916ab6574d0e3272f79a7e29fee3b070924c3efb6e9",
+              "imports": [
+                "msvcrt.dll",
+                "kernel32.dll"
+              ],
+              "stdout": "xws invalid budgets and allocation-free validation passed"
+            }
+          }
+        },
+        "configure_connection": {
+          "jit": {
+            "auto": "client 65536 16384 5000",
+            "dynamic": "client 65536 16384 5000",
+            "static": "client 65536 16384 5000"
+          },
+          "standalone": {
+            "auto": {
+              "inputsSha256": "c0ee619bbb19cc490c9c968424a9e3b45f6e10fd4b9eca76cea8c0eed536c827",
+              "imageSha256": "5d79f36d11996a879f5d24103e9d310115f17a7d6317ed25e275d09a70799ea6",
+              "imports": [
+                "msvcrt.dll",
+                "kernel32.dll"
+              ],
+              "stdout": "client 65536 16384 5000"
+            },
+            "dynamic": {
+              "inputsSha256": "a757412828071b5206cc762d7979e57fc32e6972311be6cdeae999666db10849",
+              "imageSha256": "8e1bbdb18f7f183b192a9403201449c629017b15fa308c122a1157b20b37341e",
+              "imports": [
+                "msvcrt.dll",
+                "xws_native.dll",
+                "kernel32.dll",
+                "ws2_32.dll",
+                "ucrtbase.dll"
+              ],
+              "stdout": "client 65536 16384 5000"
+            },
+            "static": {
+              "inputsSha256": "b9af54407caed42abcc1ade495bdf05478d4ac6b39d1554d78ad6dc05bc9afe5",
+              "imageSha256": "5d79f36d11996a879f5d24103e9d310115f17a7d6317ed25e275d09a70799ea6",
+              "imports": [
+                "msvcrt.dll",
+                "kernel32.dll"
+              ],
+              "stdout": "client 65536 16384 5000"
+            }
+          }
+        },
+        "configure_compressed_connection": {
+          "jit": {
+            "auto": "deflate 12 65536",
+            "dynamic": "deflate 12 65536",
+            "static": "deflate 12 65536"
+          },
+          "standalone": {
+            "auto": {
+              "inputsSha256": "f5610921949ccbac151b8cea5ca68f790a37b4851fceb812ea073e3129b7973d",
+              "imageSha256": "bf40a5bf252b45b800916ce10ee63209e5d64ec08642cbed44381d9117c6e153",
+              "imports": [
+                "msvcrt.dll",
+                "kernel32.dll"
+              ],
+              "stdout": "deflate 12 65536"
+            },
+            "dynamic": {
+              "inputsSha256": "97cc5d08582c0d45ebbd1436e82c12f1c39da9ecc2286f3cbfdd1d898cdb7bc8",
+              "imageSha256": "13f1da006460079370c345f4fbdb36faa11b09bc04f16e60e713e88c0df02782",
+              "imports": [
+                "msvcrt.dll",
+                "xws_native.dll",
+                "kernel32.dll",
+                "ws2_32.dll",
+                "ucrtbase.dll"
+              ],
+              "stdout": "deflate 12 65536"
+            },
+            "static": {
+              "inputsSha256": "c5215ec11aafc3ea41ce0c5fd60a6e8a275e9b6dddee8c4f41e63372e7043b0f",
+              "imageSha256": "bf40a5bf252b45b800916ce10ee63209e5d64ec08642cbed44381d9117c6e153",
+              "imports": [
+                "msvcrt.dll",
+                "kernel32.dll"
+              ],
+              "stdout": "deflate 12 65536"
+            }
+          }
+        },
+        "native_binding_contract": {
+          "jit": {
+            "auto": "xws provider rejected ABI and symbol mismatches",
+            "dynamic": "xws provider rejected ABI and symbol mismatches"
+          },
+          "standalone": {
+            "dynamic": {
+              "inputsSha256": "f4637aa30712f1bdae6f6aa11a00ad051aeb9b4922c740f89f5d515caf1d9ef9",
+              "imageSha256": "1a66f581cf99aa672974417485ad87d1d3831db18349fb5273cb06e2e9269232",
+              "imports": [
+                "msvcrt.dll",
+                "xws_native.dll",
+                "kernel32.dll",
+                "ws2_32.dll",
+                "IPHLPAPI.dll",
+                "SHELL32.dll",
+                "ucrtbase.dll"
+              ],
+              "stdout": "xws provider rejected ABI and symbol mismatches"
+            }
+          }
+        }
+      },
+      "xwsRegressionProviders": {
+        "xws": {
+          "dynamic": "6affc023ac6934e1175a66dbc1661de14ddf97c5c609c8e344d1e7014e89f374",
+          "static": "d6743b2933394f014a4249627ad41f66ebf62c94d8256fa0fec035b7698bac48"
+        }
+      },
+      "upstreamCases": {
+        "http_client_handoff": {
+          "sourceSha256": "4ee8fb57362e07ef13739293c3d516e1f04b0c7f02ac958a883d06ca7b4a902a",
+          "stdout": "[PASS] WebSocket HTTP client buffered handoff (callback)",
+          "imageSha256": "625efd90ca0c22830ada87157747f66d5abc539b153f2129faf9f1b993593012"
+        },
+        "http_client_future": {
+          "sourceSha256": "f1a3e16a3020ad77954457031ea623f3aabfb787de91b8048973d7282d29bf87",
+          "stdout": "[PASS] WebSocket HTTP client buffered handoff (Future)",
+          "imageSha256": "fc5850e6a3e3c4d6e67f6c825cf4d0510b59c4172b61b1d5dbcff56eaf0a3d05"
+        },
+        "http_client_invalid": {
+          "sourceSha256": "95b07260f8a82c092ce1bd981df989cf415550f34c220c6d53e5303df0fdc4cd",
+          "stdout": "[PASS] WebSocket client invalid responses (select)",
+          "imageSha256": "ad6268bc804213da9fadb4179110f1c815bb6abb557fc20d6038f828c1634357"
+        },
+        "http_client_deflate": {
+          "sourceSha256": "92efaf507aef91b8818a07eac4ff3212739503e8eabe68a21adb617f3df5ed2c",
+          "stdout": "[PASS] WebSocket HTTP client Deflate",
+          "imageSha256": "b11ebe9c44ad75f671dedd73b2215642761a93eace3013649bddfe1fb152241d"
+        },
+        "client_result": {
+          "sourceSha256": "75b359c2546a2b46128e6aafa422398ed8843875cd93f1ebaea70d8620cb845d",
+          "stdout": "[PASS] minimal WebSocket open result contract",
+          "imageSha256": "0107abcf0aaae2ac50a2968ae5e0a6ce1b4fd9d1cc821cfbd7cf027f6e8529fe"
+        },
+        "client_future_setup": {
+          "sourceSha256": "7eab20fb5c68d9dae037bb171c46594e8f417e9f781bddd91fd71d9646528fab",
+          "stdout": "[PASS] WebSocket URL setup mode=0 invalid=0 cancels=1 refs=0\n[PASS] WebSocket URL setup mode=1 invalid=0 cancels=1 refs=0\n[PASS] WebSocket URL setup mode=2 invalid=0 cancels=1 refs=0\n[PASS] WebSocket request setup mode=0 invalid=0 cancels=1 refs=0\n[PASS] WebSocket request setup mode=1 invalid=0 cancels=1 refs=0\n[PASS] WebSocket request setup mode=2 invalid=0 cancels=1 refs=0\n[PASS] WebSocket URL real Call setup OOM retired\n[PASS] WebSocket request real Call setup OOM retired",
+          "imageSha256": "f6760ddd407595fefa32a0c8acba1feb2590a5feed8dd3e91a90524e3a3cd307"
+        },
+        "http_proxy": {
+          "sourceSha256": "0db21c55ef5d491bcb4711c77cad9381dc7ff84a0c5975757f061c0a58d85bbe",
+          "stdout": "[PASS] WebSocket HTTP CONNECT proxy (select)",
+          "imageSha256": "3aacde7525c5ca6f8cee71c7eefe949a8ab6b8120121a890d4df3580239a6148"
+        },
+        "http_client_invalid_iocp": {
+          "sourceSha256": "7db66886ad7ccfac950892b912b754f7e81211a1388e7357387e8992f88226e5",
+          "stdout": "[PASS] WebSocket client invalid responses (iocp)",
+          "imageSha256": "27eec7b1727b3240e178d494bb5581ec53e641103790ec89e79d1e26abf47069"
+        },
+        "http_proxy_iocp": {
+          "sourceSha256": "5d987d096e574343281ffceadf6ec421ba3df3d51c1c2dd852d577e22cec32d7",
+          "stdout": "[PASS] WebSocket HTTP CONNECT proxy (iocp)",
+          "imageSha256": "27180baaf14d1d2d0340d43990f96528435bc13cfa23522fc7d4874ebcc41893"
+        }
+      },
+      "delivery": {
+        "archive": "E:\\xlang-acceptance\\xws-client-20261206\\verified-delivery-win\\xws-client-stack-win-x64.zip",
+        "sha256": "0532f545a5e5186ef7335f3f4cbec21a3d6ed7459600572f920e680bfcb8a7a5",
+        "restoredFiles": {
+          "xhttp/README.md": "a37e1a111526743e89fd500ec08dae5e8b9a35f3e89e9d18350c6e4536eebda6",
+          "xhttp/upstream.json": "0f0ff3b23fad68321baf20e805cba713dbc6a51b736f37e7e1f4422b39a047ea",
+          "xhttp/xlang.package.json": "2f6ff297795c1f90d918ae6d828ae25bbde4a62d6aa58259d83f394ea6b5698c",
+          "xhttp-client/README.md": "5a06170110078d31053f90d20b96f5a0e64614d9cca1141363d72c7648f007a0",
+          "xhttp-client/upstream.json": "d4221085e23cbbedd97fe3ddee7cecb84ca0ac2c66f2e038f6bed8d157b7d410",
+          "xhttp-client/xlang.package.json": "15a3b0295d57bc27c2ad5156ac975f5a66c138a60b6ebd2967464a5adccb02db",
+          "xhttp-policy/README.md": "745e81a30a957ceb8792ea4c20aceaef8e4f74f43a20032e2eb699fad272d447",
+          "xhttp-policy/upstream.json": "d2617e8f79647e7c2f04b43e4d292162d7c1f925d0e7ba1f0720e6a681606fb9",
+          "xhttp-policy/xlang.package.json": "cb2d5f3ca85f7435885606b9616d590f80e794295a8dd28a0f9be67445bea7a9",
+          "xws/README.md": "ea3e2884f6bb1aa8d94b0e35fbc1e30aced52880c632b63d7e61a0d8a0222c93",
+          "xws/upstream.json": "c3257d9eb8dd4ffde9644c92493400461ed48e192241648e0e129278996c7d85",
+          "xws/xlang.package.json": "a9f0c71905a5a2da57068ad72279830f4f1388a6ce1b605441bdd9276eeff70a",
+          "xws-client/README.md": "d05afa4609e1330f20db45ccb529a14994eb1c421fd7de947b51a91b38339493",
+          "xws-client/upstream.json": "ff7ecde82c0a6c068658366e33d0a717cffc9e149bfa38d7fbe3f6efd0712aa2",
+          "xws-client/xlang.package.json": "3dfd02b997b802a638af8bd29b1c9f9f984b797766ed165ff366980c72d62c5f",
+          "xhttp/examples/apply_byte_range.xl": "a060a695a102165e80c16d7da9f6c84f3cdd50d9f48493cda5b66ad2565aa129",
+          "xhttp/examples/assemble_response_headers.xl": "f1b063b4b26a8b4ba0973a2bcde3f1497c3b0db15ead8f328e2f6e6a9f44ae01",
+          "xhttp/examples/build_client_request.xl": "efdf55e133a2dbf836286848de7239ce5acd34200c9a3ed44fd28334732dd167",
+          "xhttp/examples/build_form_request.xl": "0feca49b6b22a5c134149eab677ebf265431a3253feb0877733d8efd618af3f4",
+          "xhttp/examples/build_http1_server_reply.xl": "2974efec6bda5bdd0ef81809c5cfbadb2bcab5488b8a2824cad9b67bc48ea199",
+          "xhttp/examples/build_multipart_ranges.xl": "2286bc741baad5ac355b4167f38b74c19d4345cc92c0a72797e9290c7511be87",
+          "xhttp/examples/build_server_auth_challenges.xl": "3b67979d08fdd09a2f67b75e5745a9f65085ca6b376bcd5cd027dc49d232f4d2",
+          "xhttp/examples/challenge_over_loopback_tcp.xl": "352625f79f7af14063ebe597c7eecbd772a8e29f2ae716a46ea3541547b27d0c",
+          "xhttp/examples/choose_response_encoding.xl": "b83f6f6ac7e4d7d3167a4a1f4bf9060251f0ef63b8473929af95af301f5f4439",
+          "xhttp/examples/choose_response_language.xl": "75f58271ce758d25061113cb324a01b1bcaa5fee21fc1acffdce513ecdf6e0d0",
+          "xhttp/examples/choose_response_media_type.xl": "35d475539a25c339761c66b989d5dd667d8c3319442de67b7afb0d699de62af7",
+          "xhttp/examples/compare_entity_tags.xl": "d164b09e910784d92a3ef47ef6532dae3a3359a5599404e1cacce63b672a31fa",
+          "xhttp/examples/compose_a_response_body.xl": "6c764a66863024e2f77abb3eadb9124847aeb71ccb0b62463882c1e33de3bbde",
+          "xhttp/examples/decode_content_encoding.xl": "1795b12689a048690a4941245a7164687748bce4affbaab426a14c1bfe57cd6a",
+          "xhttp/examples/derive_origin_from_url.xl": "547f8657cb8496222b75166f6c13bfb2d32c181b74845c252714f34b8e2f769a",
+          "xhttp/examples/encode_extended_filename.xl": "eda0c517c09301ea05c7fdb3a04105cfb593873c0f396544aaec00dcbdd29539",
+          "xhttp/examples/evaluate_conditional_request.xl": "1f05ec02299a6d73aa1a15d3956a87b3a9b7ad3ac36b4eaab97575fb22da6dcc",
+          "xhttp/examples/exchange_over_loopback_tcp.xl": "e86e7649e9438300322f4d3eb2c5e69c525019d017dde1efb240d2b49897ae91",
+          "xhttp/examples/gzip_a_body.xl": "e7f90374fc76788cb21d46930bfecd6078fff7846bfd58879d401a8b831445b1",
+          "xhttp/examples/handle_server_form_over_loopback.xl": "5f7d6a9d52064d75f2419613797c36210666ff4df2a9d3cc8ae928ed344afdf4",
+          "xhttp/examples/http_parameter_reference.xl": "de47e9cc48daa748c08ab5e2500fae1fe0617c9335fd40a8839a243272d11e2b",
+          "xhttp/examples/inspect_content_encodings.xl": "dc42c574c86007578eb86017552c66b209fe6434d84898059d56bf868621d568",
+          "xhttp/examples/inspect_mime_type.xl": "a5ffd4db2fb7cbf7220a563fd56bfa28c2ba0fd800557d80b4b3b1c0c98a6e54",
+          "xhttp/examples/inspect_set_cookie.xl": "68e7f6319c1779396b0b96f83cd3a33331468456180a4f35aff063e11c460569",
+          "xhttp/examples/inspect_vary_dimensions.xl": "662000ae8a7f46835a39cf4e8bec25be609c6fdbd6368ae4b7882cb358867989",
+          "xhttp/examples/measure_cached_response_age.xl": "61a4c9c54d19d2991185f241dfcc42c22ac99510dec1209a5d51c2e89338a854",
+          "xhttp/examples/parse_http1_server_request.xl": "265fda2f1d26877cebb2a7296d2c8688075a078383b8f6e1dd69c1d82221b1d5",
+          "xhttp/examples/parse_multipart_form.xl": "5bbdbf4f13b3104a01fb8422b830d50b739f1ada1e1303516de07fb3aa16fb6e",
+          "xhttp/examples/prepare_chunked_request.xl": "a1c6962a9ae0eee898cb6ae3d0654aa49b5d6ece63184906506472942c04c6f3",
+          "xhttp/examples/prepare_forwarded_options.xl": "95d236723aa23dfb1aea70b9c6c9ff22580ccf41b0bfbc70e4744bf468f38dbd",
+          "xhttp/examples/prepare_http1_request.xl": "37f59450131532406cd9133ccd744e6ebd28fc1b4cae59f2fd661841e3420182",
+          "xhttp/examples/produce_streamed_body.xl": "89979647315e551cd83b6e605558edb1d639fdbe256a4092b0a4f018a72c4fb7",
+          "xhttp/examples/query_and_form_encoding.xl": "615b97c990d2bb7813327adae00d7bc0d780ef2f44f615bdfadf95d470e0a935",
+          "xhttp/examples/read_authentication_challenges.xl": "a3640b847d699fd4ba243688a37acbb1f70b1620e6cd57345d9abbc122347343",
+          "xhttp/examples/read_bearer_challenge.xl": "05d54b0741e9d2e6db1bacf386c263d7fec51de6d044e6529fcaf37b6529ac5e",
+          "xhttp/examples/read_bearer_credentials.xl": "dff4d3edac6f4b1c31d1f8d44965dbcfe87dc65dadb84dbea6fe8209d56c9478",
+          "xhttp/examples/read_body_in_chunks.xl": "bea9d95e2ec67850bf6a855efc067f26ad3ea07663734b5e039ff897b369c8ed",
+          "xhttp/examples/read_client_challenges.xl": "c1d058c306090dc2d1ce3fa4f6c9bc48b0bb71522e83a4e6a6a4cf024fbe077c",
+          "xhttp/examples/read_client_digest_info.xl": "321d49b66b659c774abf3e742ae3b3d51ff6e22264db70e20b06090688dca678",
+          "xhttp/examples/read_digest_challenge.xl": "872a7de132264274663eab7157070183c4ed0a54a11dcf875b3705d91b41a938",
+          "xhttp/examples/read_digest_extended_username.xl": "e6122d61285880bd2e9944529b7983ce816dc674a8c5c483c44673ae1074d0b2",
+          "xhttp/examples/read_multipart_stream.xl": "a44c67d2c21d46b338e4337e3f39c66a8baf6d425b74ece1508e24202fec8d61",
+          "xhttp/examples/read_request_origin.xl": "36d103a957f4ac50a881f5ec9605f29212b99b65a9374cb11c91569a12f7ca81",
+          "xhttp/examples/read_retry_after.xl": "e0ddf16ed5f3101b96dea9cea9d80a0d6f11eaf88e130bc6c89806849e0ce030",
+          "xhttp/examples/read_server_basic_auth.xl": "3618073077d63313978187a440d4add9aec7091a89bcc13e6bd368b47b356c83",
+          "xhttp/examples/read_server_cookies.xl": "3410c2d624cf1f87afde788af0c3bbb1675399e0b0c1261ebea7d3c74c41f8a0",
+          "xhttp/examples/read_server_query_params.xl": "9544d7331a79592d6339c2aff38114fd349f09a2d9e77fa75b1edbbc5c0dc07c",
+          "xhttp/examples/read_sse_in_chunks.xl": "13e705345f1949635db8bc254cfa60b07c184493ce762631acb5507445e832e3",
+          "xhttp/examples/repeated_query_params.xl": "ff8742df87f7780cddcd35ca029a4fad1e3d7d1f36b7e19c56b1c5beb3751205",
+          "xhttp/examples/request_target.xl": "dd9b9311bdabd6f8f859312f709772865f3daf5a0f9cdb52a4877364ec6ea394",
+          "xhttp/examples/resolve_reference.xl": "91f5d5f603fa72ddba400b55e3036d9c202412b734b35b21454c3fb0677d8041",
+          "xhttp/examples/serve_http1_over_loopback.xl": "4a935e8fdc5143c73b14476314b05af0f57e5db2979055e498ef24a7e1c22cb5",
+          "xhttp/examples/set_client_authentication.xl": "3d804f229d8f13155d41011fe43e3c9bc088acd4bad8571240f8c4a1a9a561e6",
+          "xhttp/examples/wait_for_body_stream_capacity.xl": "695641d9fdd7f336c397b18c532d1e2e6a778be037ea02d898fc2200d1365ceb",
+          "xhttp/examples/write_basic_credentials.xl": "8c8fd70f260f709c331168496f8e42d828c63633545f8cbaa18032c12a6d1cf0",
+          "xhttp/examples/write_digest_authentication_info.xl": "56658a7f3ca3b737932c8a67ba5a09033f6679a97bd4485c552b20515fc02453",
+          "xhttp/examples/write_multipart_request.xl": "b1c6b6fd61a0e9e212ce3f2565b84b60c4c64d6278f4f369434f80754359dbed",
+          "xhttp/include/xhttp_host_sha.h": "2cbd1d1a9e7ba6ce1036c285e17f2257f28feeba9ab43b71490bd9da7e72aa5d",
+          "xhttp/include/xhttp_native_host.h": "5b4fb67b879509fbe00a80154a88fa22eddce653eeaa1611e8a7c2351f283591",
+          "xhttp/include/xlang_xhttp.h": "4625ca71e70af83f11e7c0c27448663f8ed4a247ce1e9998bbcebe920defce63",
+          "xhttp/include/xlang_xhttp_auth.h": "15f8e1aced43237c85d91b082b18aa28f77c9ad2aa60d96cffe0a5a91fd71902",
+          "xhttp/include/xlang_xhttp_auth_schemes.h": "a11734058d7b761f7aa07704717dfa1f36936030a6ff1a55dd69f107d41e038b",
+          "xhttp/include/xlang_xhttp_body.h": "9609e0dc7a10e71353c669a5a685ebd08ee79189cc1f93ed039c578c19996d28",
+          "xhttp/include/xlang_xhttp_body_coding.h": "a5cfac4c17eadfc7c9b9c184eebb1c6253fa174e1557b4b13e6c5b07160c3116",
+          "xhttp/include/xlang_xhttp_body_stream.h": "99a20fe85e295191e92b7aebad5d08edcf340dee3fdf35d256c33383ff6cf7c3",
+          "xhttp/include/xlang_xhttp_cache.h": "8df81872dd635640a8b40a11f06f67647ab7a62e05e3a9136eeaf874af4b15b2",
+          "xhttp/include/xlang_xhttp_client_auth.h": "aa9efeec96240df183f51132a66e975c60a8ff39d0e491f0c26a0325041e3e55",
+          "xhttp/include/xlang_xhttp_cookie.h": "091e61c71352eee6b32aad6bae3eaf51a8c2729a394aa6bac7da6061f66fc9d9",
+          "xhttp/include/xlang_xhttp_digest.h": "f9cab0ea71aaba037691f36fd584c1cb10a4442b329d38c5f5e9fb39ed437db4",
+          "xhttp/include/xlang_xhttp_disposition.h": "2e6492a2f3b376cacab284b777e4e33610d1807cbf64b6c75d6ce012e7a128d0",
+          "xhttp/include/xlang_xhttp_encoding.h": "3da0ccd247085af1b4cbe89579d9c7b3af54e0c20f1c41280f5d721f4f702721",
+          "xhttp/include/xlang_xhttp_exchange.h": "cbef3faa024dd79ab8f61c11cb87f42c70c26aeb917c54da5054c28c411ac38b",
+          "xhttp/include/xlang_xhttp_form.h": "204a70770a037f6ffdda8ed9b4c7a890d7f08b4740ae7ee0fd38d19e0b799031",
+          "xhttp/include/xlang_xhttp_form_data.h": "1b9d55e6f9456cf481ed1bbbabcbc77abfc6deae20f558f629cb89d3e521a14e",
+          "xhttp/include/xlang_xhttp_forward.h": "faa2d410bd33df9f1b624ec155278ad3468b350ea89542848321ac9c0ca712b9",
+          "xhttp/include/xlang_xhttp_headers.h": "4cbae76130f17b9d158734cdf2b6220b0dd337b4220db3b10a4e572ac070e6e2",
+          "xhttp/include/xlang_xhttp_language.h": "04f2fdef2b89519df1e0ce744e930bd8789256750f992de87b2513d0e7a569f5",
+          "xhttp/include/xlang_xhttp_media.h": "04c8edc87471fb647953d6b430bb409447995f9360faa9bde90c35c308d692ba",
+          "xhttp/include/xlang_xhttp_multipart.h": "9cf4963f8d23bbb92dc7381fce1b678553a8e966cf5abe03103a5fbe646f3db3",
+          "xhttp/include/xlang_xhttp_origin.h": "26533ae6b3053ca5b459375b3aad53c7124031d99c641ef31a3fff0ee38ef3c3",
+          "xhttp/include/xlang_xhttp_parameter.h": "71c14a7359259465676934bc861a750ac6aaa8966fafb58eaad124aea738c61b",
+          "xhttp/include/xlang_xhttp_query.h": "13ac009a6186a9adfa73496f1b88c2b04c3863805a08fd17faa1cb2943491554",
+          "xhttp/include/xlang_xhttp_query_params.h": "9ec6078f26b37b060fa507f65adb1a9e882f7a7078c3dbfc2e38f7dd35682526",
+          "xhttp/include/xlang_xhttp_range.h": "798bf14686b46465ffd0fc30010b13fafe5b394411d27e1872f75dd2476887c4",
+          "xhttp/include/xlang_xhttp_request.h": "c4e4074d7cd8f1bc222e5e96734aa17e509e3f59bba50e6d3733c97fdc6a0558",
+          "xhttp/include/xlang_xhttp_request_plan.h": "9032d6e7ae7b74f37696b009dcfd820f5cd631e41bcdb9bbe551a551fec7b219",
+          "xhttp/include/xlang_xhttp_retry_after.h": "1e5a8eadcb993d44b9be912320c9c759db3b69984b5b6db30ee4b5aca019ac54",
+          "xhttp/include/xlang_xhttp_server.h": "96f8d404f552b374e4702f7a878618e3ed87f6efb0d3c9efd12a9571fca98c86",
+          "xhttp/include/xlang_xhttp_server_auth.h": "83781a1f25a6706803cc5e6f1c15cabd958dd424ce33cc3fddecb0b49dc3ed04",
+          "xhttp/include/xlang_xhttp_server_fields.h": "590a10d7af1a9abb0d926337c0ccecfbc5342240dad37d1fb7cbaa6259917b14",
+          "xhttp/include/xlang_xhttp_sse.h": "23fb18e03d9ef20dd2d34284ac39b8a4f666c353faa735aab3e5e890010a19f6",
+          "xhttp/include/xlang_xhttp_url.h": "4615fa0a14959fa2ec555fa38f2da67f0defbd71e92fd02957ce5529f2b2697c",
+          "xhttp/include/xlang_xhttp_validators.h": "f7c5cbd1d86e20547da3638588422f7a79750e91fa681ecd2db9283073e90e26",
+          "xhttp/include/xlang_xhttp_vary.h": "da18a45f69f2e9fe5763b0b7c5a1ca8a1c6f70abe602591cb2264ade1133d6a6",
+          "xhttp/native/body.c": "d94deb59c073da164c121125bf770ec6bf0c4d9cf767db8460019405dddcd322",
+          "xhttp/native/body_coding.c": "e59380572d1d391d38dc146523b80988bd55a2c44f323715729b67aef823b372",
+          "xhttp/native/body_stream.c": "81d063ccbe90b7b4406707d504d9efa96a489dbdc628954d30b8dde18eb0da2c",
+          "xhttp/native/cookie.c": "3c16d77025baf0502f7955eda95993fe8ba50ea0fd28943f7b24e2a2fb127eef",
+          "xhttp/native/exchange.c": "9ef620913e850c23ec4620d262c33724f108a6be3e4b59206dd08fbce29acc89",
+          "xhttp/native/form.c": "a9ffb8d85db3746eaf1f21bcea37bf40b30cde1f01ea949dc6c3b9df1b91318d",
+          "xhttp/native/form_data.c": "f640c34efa6df4e3997b1342f0b8b29a29c41e92df229bebbb3199b7b3d7d678",
+          "xhttp/native/headers.c": "c9070e6035090fa9849abd59a58f6b11b4567d90b9068979fa1271451ac8bd4c",
+          "xhttp/native/host_bootstrap.c": "5f49fa64241700233cc0e813c270716c7e7c338e12d2fd151640e6feb58d0722",
+          "xhttp/native/media.c": "a19fd08cbeb82a5f33cfd666f0b86be5b1c2435614a36e6c03804121a55efa29",
+          "xhttp/native/multipart.c": "342f21c250c721a54c81d0242b29358f5de24f8713b64abeb2956bfdaad8b36b",
+          "xhttp/native/origin.c": "19fbd9588f067db8f0f7eebf58c31d931216b435381b1a17a1732e9295815bef",
+          "xhttp/native/parameter.c": "4c2f6aaf1785c21ea09d8f36a746a2ba24db3c64468aa8271277c20ca0a5170c",
+          "xhttp/native/query.c": "9ec052b3f8f46575c5441045651660931e68924654a97afc8ede82b372fe04ad",
+          "xhttp/native/query_params.c": "de5dea9c2b1ba4ab94caada672f39e63a23dd10671db5b19be3be174657b1bff",
+          "xhttp/native/request.c": "547f6b2207bf640aabaa73cc51613e1e97bf094f69c33ba7398f3219a6616b34",
+          "xhttp/native/request_plan.c": "6639b565a8a22f5dec02da756fe3100203c58d80c79ebf0963d6e6ec72e48109",
+          "xhttp/native/server.c": "fef5bd3ac13335a410cacf7a1d8019bfe63400a689c183c988e0b88aeda5d105",
+          "xhttp/native/sse.c": "16d556a6938c5f532bf4020ad1662d100bc3c9f4eba2b5966b58791709612095",
+          "xhttp/native/url.c": "e850cd1645ecb610f6af78009fde4115ffaf4c9ac5c2da7dfbe14f2655833088",
+          "xhttp/native/xhttp_native.dll": "effe78f79fc13355602a8e450a4ce55763c81da9599f4780b487b0b3a1f19cf5",
+          "xhttp/src/auth.xl": "c0692c47b63612f342fd343084386e0a7c313092abe892454c5fc1c1dceacce0",
+          "xhttp/src/auth_schemes.xl": "c53cca3c32137db8ea21812f8ab9c40e9a1abc7d330d70a6d61488fe8097aee4",
+          "xhttp/src/body.xl": "a41006c8967ce1ca93346d6427012b864308d122da056f5defb5ca344b734192",
+          "xhttp/src/body_coding.xl": "5fe35ec2a43125c0317afdaec3e4db64c80e923e83b37596d374f653dcfbad32",
+          "xhttp/src/body_stream.xl": "68ae0d6416c5c60fe5a8bd9d0ef67eae6cd2a4fc3dc200ba2be1f0582e794ccc",
+          "xhttp/src/cache.xl": "76538507389a45d537950150c431dddff6d0b8ce7f89724ae1413229f6313b7b",
+          "xhttp/src/cookie.xl": "2475dd96f46a44d8e346653a3d6bd45fe5f870aea193c670f61903ca8e9c0597",
+          "xhttp/src/digest.xl": "1f51fa1cc07488470774032f5c85d2e305a129485762e7ed888aa14e3431688c",
+          "xhttp/src/encoding.xl": "bc5aa5577316417c6a8054be250706ab0336dc78f89ae8e02783dbd2222bf8bd",
+          "xhttp/src/exchange.xl": "5393d7b257f0cea6a37f58c95c5388fed5f66c92366ff1da8c067e2061eaf391",
+          "xhttp/src/form.xl": "a7be589350d6d88d48e6685980e4d5ba27bb119028bc6b43eaa908a738176604",
+          "xhttp/src/form_data.xl": "c73d79e3d9776831e3e411aea4e7006d741d2591df4cbe170ff96f3a0dae47a8",
+          "xhttp/src/forward.xl": "df597977c771ac7948cf3c012f5bfc973b8415843f607083e599a5773e0c0289",
+          "xhttp/src/headers.xl": "1e1deb07e2298711d18373e6d1e6bb8a1642a3a4aa831b33373c4b1c9ef3fadb",
+          "xhttp/src/host_bootstrap.xl": "2ed502c3273333fb2fe90db09442c423dfb1792de0c7b3882e91ad2dd72ea127",
+          "xhttp/src/language.xl": "84daa22da10d6a7ade47b00846b718456479ecb62c3398aff31b9f910203fa12",
+          "xhttp/src/media.xl": "7fc0eac5798f7e5ce7d4f8723dcbfe92558770c756ea81235cb968b73db03e89",
+          "xhttp/src/multipart.xl": "2ab3aabae6265009b05e4065e852490c37c414f294c3511ff4b17bacd3c20b58",
+          "xhttp/src/origin.xl": "254ae62d3d7145c2452ed3fc7fcf90350372d57ad365df40258014a56f6e4dee",
+          "xhttp/src/parameter.xl": "7f3e6c3377e375a086a2121e3c7a7ff1be6aa7d9be1f6b63b05ff9d4651448c0",
+          "xhttp/src/query.xl": "05bc85334384f48fd2120ffa71a7cec3c3752b084c3591c6e7e88be1cc73e9be",
+          "xhttp/src/query_params.xl": "24e13cdf134703792948776779ff99a2d6adcdb2f044dfa117bd9adf977c0e62",
+          "xhttp/src/range.xl": "45c1a8d05590c2174cb7a054fea1f1fa5a1d36a667e5e16ecf43a69dc84b0d48",
+          "xhttp/src/request.xl": "e39b196fc94c16089f5c59b2b9b435bc7140558503e7da494e3bab549397c922",
+          "xhttp/src/request_plan.xl": "983cc387ebffa678e5800892a3c9a9bb5f1db37f4fd7e29650e8db7c564f62ed",
+          "xhttp/src/response.xl": "a43d202459fb90bbbd2b08e08389695ed0181ea3185e9eb57d860792adeb663f",
+          "xhttp/src/retry_after.xl": "05adcaa6b632fd6462790c04a5819d487c838fe1c1bb67844b24a1591d33ef62",
+          "xhttp/src/server.xl": "d88f15d1db56f22c2bef55f2b5ca6194760e9c6184b09f798629805f4205ef8a",
+          "xhttp/src/sse.xl": "a875cd110176aaa9604f255ca1dcafa63fa97c1d71fa793706f4139b2fdf3a51",
+          "xhttp/src/url.xl": "c3770253ccb71935c0bc4659704b3468bd08e3f0d9d7c8f930c53cc6c25dbf3e",
+          "xhttp/src/validators.xl": "17044ac34dcceb9b7eeb1746f17bb90e5d9472cbb4546b9ef6fe362fad6754de",
+          "xhttp/src/vary.xl": "e8ac7752fe0ae7ca94ec7344757f0e66a0c47ce31856986197f55a2feae5d74a",
+          "xhttp/vendor/LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+          "xhttp/vendor/xhttp.h": "2a2061efd13fcc9bf360f625766298a675fcf07c537f1e0c94b5cad159991c6a",
+          "xhttp/native/static/bootstrap.c": "2b39c8b4498ef896d19a3a497538623bf95c3ab3925204e9be1d538786031c57",
+          "xhttp/native/static/libxhttp_native.a": "fc026679bd6b29d10cbe2c8fb98b244094ee39262e3ea3001d5fb2717b7379b8",
+          "xhttp/native/static/windows_static_stdio.c": "a1d76ba8deccb3e69f476ffa85dac6b903ea82975e02d5669aae881563ffc564",
+          "xhttp/native/static/xlang.package.json": "dbc5394293eb865af6f9addc3fc795713d996e23ec171a156d649fc6a620944c",
+          "xhttp-client/examples/cancel_pending_request.xl": "c4c5a4731b3536c9dba8afd513f4cb1cce8a641a4ed9bddcc429ba9093b3573d",
+          "xhttp-client/examples/get_over_loopback.xl": "6831a3b6ec1f4730616b734f2f86532780e0516fdd4a36844040cab80f4a1346",
+          "xhttp-client/examples/post_generated_body.xl": "2894e2c8526ad054a8e461e316d38898556bbd2b93b15f3d6f6e9ec39130b5a1",
+          "xhttp-client/examples/post_over_loopback.xl": "53b70b5230fb7de590713879d12763cc7bba8c47b6c5d27b9fa2938feda4e802",
+          "xhttp-client/examples/receive_sse_over_loopback.xl": "5a714b6df2a3e5101b9ead4f102dd98329a430cc43ea1bd772b79bf901ef4320",
+          "xhttp-client/examples/retry_get_over_loopback.xl": "f88986c441b41dae4dbef24d92f99d9e385f776255674ad3c052ea5fd7a46b23",
+          "xhttp-client/examples/reuse_cached_response.xl": "5da217c1c935f45699d331f9538b30e06b78ae979760dc3ceafa75a99c0f287e",
+          "xhttp-client/examples/stream_response_body.xl": "13b363c48ca34ee5497c5f5f06adb7208674711cd9772f44056cdf2c681fea25",
+          "xhttp-client/examples/upgrade_tcp_over_loopback.xl": "fb8218030a8e29774aadb46ddbbc7daef9af269786e1456caacb74586818796d",
+          "xhttp-client/include/xhttp_client_dependency_slots.inc": "9696ed11177eed5f44f3dce5369822b9523c41fc95b02a38cc6040a3448dbb3c",
+          "xhttp-client/include/xhttp_client_host.h": "1b73987578ef1d7b113057224710e208c30cfa62479dd580fddabc974664fb4b",
+          "xhttp-client/include/xhttp_client_host_sha.h": "b99935afd94a76e5f9f9fa8e14a3cb9a0776477a1a878616a786aa4f566e7cf5",
+          "xhttp-client/include/xlang_http_call.h": "445569a208944af47a797a25b0bd3c4056474ec2acde0d3c0040959b403b8906",
+          "xhttp-client/include/xlang_http_client_api.h": "3f2fd923f68c930c05ba36f5fcc4807b03b7d19ae65b05b6b024f1642691f46b",
+          "xhttp-client/include/xlang_http_upgrade.h": "09e49f4d9c8e87407ddcff4681453aacdfbd22ab078f1ba2f8baadc0a40cda1d",
+          "xhttp-client/include/xlang_xhttp_client.h": "8d2ff16d09e70c440bd8ba61ef49759da3ba337890997ea9574b2a5f2a457319",
+          "xhttp-client/include/xlang_xhttp_sse_client.h": "98453d66555259de947a62ecc18895e782c4d569075d3dd7eecbb0e863e94a4d",
+          "xhttp-client/native/call.c": "1464b18cb60665a0333fe2fd9a0d1569e7560e5332acf49df1474002005b7435",
+          "xhttp-client/native/client.c": "04be3d22547fed16867600e882ec69b34e68ea83f2cbe129ebcfef6881a45c23",
+          "xhttp-client/native/client_handles.h": "c4bc0593753fccf9470c9a9dcee9c05e582c1f8890f75bc8271b3117f2581798",
+          "xhttp-client/native/host_bootstrap.c": "b7c447264a7e85767b933ed054e83681e01da20795f0cc09791b352c7d612bed",
+          "xhttp-client/native/sse_client.c": "8ab8642994fb620c98a761a413aeae865d5a436eeed5fe1fb1cc957825586956",
+          "xhttp-client/native/upgrade.c": "12f4984fa2b863e4a70e9ab76a7360e07f1454ee7b2c4d5647613708625b7008",
+          "xhttp-client/native/xhttp_client_native.dll": "0a84c9e85efdd9403df481edcf9defd193c40a5ce357711c928c46aec8d1b440",
+          "xhttp-client/src/call.xl": "a079d8ad6bd16f0e1a5dd98df2565e4c92469b12d2651ab1e925600356c62701",
+          "xhttp-client/src/client.xl": "634c9af12f1a7138ed9c222baca9c028c459433cbce4323f626c38431c67fdb7",
+          "xhttp-client/src/host_bootstrap.xl": "209c397b24289391348ab12a6b56645b6f16bf47d72481a90b7bcff5bd2abb2e",
+          "xhttp-client/src/sse_client.xl": "ac7a169b607751fb077ceaea39be3f062a6e0e6d2b92100624e6401331dd290d",
+          "xhttp-client/src/upgrade.xl": "a076a53a7190ce2c8047876d1389d3a042eda8cb80b783341a087025c9f39fa9",
+          "xhttp-client/vendor/LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+          "xhttp-client/vendor/xhttp-client.h": "203d5bfd0ed6c3b4085df930b96712ff65a90b1656227957bf8a8fb11e3ed952",
+          "xhttp-client/native/static/bootstrap.c": "658da982931eb93ca1b59fb8bf448804cdccf33606885d76f9cd9a75ff1b01bf",
+          "xhttp-client/native/static/libxhttp_client_native.a": "5775e3f726585da0965f48e1f79d90bf8841b4d599818229df201f39e2ba73b0",
+          "xhttp-client/native/static/xlang.package.json": "301f204e1c1b4baeb67c750f99fc77e8e7269cc0f7c4f581caec45852d414e00",
+          "xhttp-policy/examples/choose_retry_delay.xl": "5f5b395445f9c9a8fc58241da9c4531845f94240067d94e811480a39fdf1b6c5",
+          "xhttp-policy/examples/combine_cached_fragments.xl": "ac70a42b3576b0c7a2939dc527a8388165288588defdcdb97d28ac77d044ea4a",
+          "xhttp-policy/examples/copy_response_cookies_to_a_request.xl": "008dff8fa9834c67d6ae310f17c58ac3af7b9c2168896bec6e23ee620a4ad94b",
+          "xhttp-policy/examples/decide_whether_to_reuse_response.xl": "1325487a1d965e6ddb6c86ad1d895c9e55928744aabc3b3e850c412736f4eaf5",
+          "xhttp-policy/examples/find_uncached_bytes.xl": "25dd0f7e97332d543866674e6036852592d3f7201be6c8bb44e4045c0bb9e133",
+          "xhttp-policy/examples/list_cache_invalidation_targets.xl": "dc855aa5c482fedebf26ebab05506c1b2ac74182ad5e903f774c809a98530920",
+          "xhttp-policy/examples/match_vary_cache_record.xl": "b26d566ef1f7cefedcfe4f3f39c0ebde3efb424b7f849e9d77e1383869f0c7fd",
+          "xhttp-policy/examples/prepare_a_redirect.xl": "4bfcc3bae05c9b4c00a3eaa6a932b2f725d2a836776d511cd1dfb19b3e39b816",
+          "xhttp-policy/examples/prepare_conditional_cache_request.xl": "7590b2f11577f9561f97a9ec9211aa53164e9e66d64f54e95f21bbe8ef28c51d",
+          "xhttp-policy/examples/remember_a_cookie.xl": "799e52f2e9ded1964608563c9f534423dc8f9213c7d304b48feffcc1d53fd906",
+          "xhttp-policy/examples/select_304_cache_entries.xl": "822ca26792d91a90080fb0ecea8969a214e2baaf297b8997c6c092eb35969f58",
+          "xhttp-policy/examples/update_cached_version.xl": "94c6f6d52de1867f9e971f96eab091d3ec9b205db62a4621e35115d1dbe353c0",
+          "xhttp-policy/include/xhttp_policy_dependency_slots.inc": "8eaaa3ef6d1dc02b1871bb283311fa0f23d134de4ecf96b01a268eaf290c9885",
+          "xhttp-policy/include/xhttp_policy_host.h": "cbc0bc8935db7f490f0edd220f95eccef69cb8364029d6b9b9e3e41bb4ae375e",
+          "xhttp-policy/include/xhttp_policy_host_sha.h": "9743c549cdb32defa0a2e034d8c1bb01264d0f42041eafe08abacd12e2ad2424",
+          "xhttp-policy/include/xlang_xhttp_cache_policy.h": "97674a36a93e1866d5f7d0d6ce0cc266f65ca9c88eff02ba66c276f249548c28",
+          "xhttp-policy/include/xlang_xhttp_cache_range.h": "b5a6181edcc0606b6eca8fb6e76ed5f98898e27e51897477833af11f3bfaefb8",
+          "xhttp-policy/include/xlang_xhttp_cache_store.h": "0c43d578101dcd6857f2447a2b55d6e3c4bc17515d11159e2fc6c231cce6cdbc",
+          "xhttp-policy/include/xlang_xhttp_cache_validate.h": "7132552d8f06a010ed2b13e93c96e7f943d05abfc60f6069afd83ddbe74c401f",
+          "xhttp-policy/include/xlang_xhttp_cookie_jar.h": "e81f27d78bb76e52dfc5cb891b1d0c1c59fad734327c4714c1fb3683e58217a4",
+          "xhttp-policy/include/xlang_xhttp_policy.h": "e52d03953063c457bc2abb52535a64fa590227cd578098ce9313964213e86be4",
+          "xhttp-policy/include/xlang_xhttp_redirect.h": "6fa07c9bca93a6aa93ba1d7b39f989ae27f557c5b64be4274c64da298bf0dd58",
+          "xhttp-policy/native/cache_range.c": "84ea239c979d8e7f5410bf878faf689c40518200186615aa0a64c7acdaf7da4b",
+          "xhttp-policy/native/cache_store.c": "a860c485c2f66bb40de99011d8b05d7fc00a1fcc60b36cd242d6bf051e6474e1",
+          "xhttp-policy/native/cache_validate.c": "45337c0cc4cb8e285e00880bfd2d54d63e2ef936064b729e9fbb6ddb277f1944",
+          "xhttp-policy/native/cookie_jar.c": "35abd215c17f27c7efe5d4f1198fc07c327e72a053754cadec315e1ff18cfb7b",
+          "xhttp-policy/native/host_bootstrap.c": "07708123c110c5dd8540124c8427412eb9fd2fc8d1029166cce44d59d5a04a0f",
+          "xhttp-policy/native/redirect.c": "2ec1db1e4995123e34c5512f466b6a3c9ae2b533da77ad56ca15f976273b1063",
+          "xhttp-policy/native/xhttp_policy_native.dll": "5f0602fe3aeed018260e4b6b8086a7586aeec2ee9d0acfc7023a02cbf4453dd4",
+          "xhttp-policy/src/cache_policy.xl": "67c950515ce4d2fdb08c0c999ab7d576c30958ca9219345c71b8597d8d0231a7",
+          "xhttp-policy/src/cache_range.xl": "30335cd1078b4bb4ffd748dca78c5373b6933b58ffced0dc619e55bcc8107ded",
+          "xhttp-policy/src/cache_store.xl": "078c02cec1af9d2750ea1ccd5a7fcbeb5e6841c5938e821f2ed81d2685919b11",
+          "xhttp-policy/src/cache_validate.xl": "cf14b8ab3ba4b88eaeaf72a7a8389ceb6ed0cabd00e995a897ff890b5202907c",
+          "xhttp-policy/src/cookie_jar.xl": "3729b88c1460d07f838c2007a9a906ed2b5f29a555243004d6a7e284ce43e399",
+          "xhttp-policy/src/host_bootstrap.xl": "71763fd1b7906ca2920f067bfd7f0b67bb7757bcdcbef9243f071b45e6b17351",
+          "xhttp-policy/src/transfer.xl": "3bb2c732bd7b50fb996e66ce65dccfd7ee834e87a0b6e7ea80f60558f2a9f162",
+          "xhttp-policy/vendor/LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+          "xhttp-policy/vendor/xhttp-policy.h": "476474d3879a04b193560be4abee77426791007fbc9daceb8bd68c1b5676d338",
+          "xhttp-policy/native/static/bootstrap.c": "d3979462e4620d9e5c57a3e32d197468ea063ad64e404e197c78de9452bbd084",
+          "xhttp-policy/native/static/libxhttp_policy_native.a": "4fb7905825cecfe7ca33842f5a38fc3fdcdc07b44e4484d5a17afc44e78a1293",
+          "xhttp-policy/native/static/xlang.package.json": "8949ea08c691c93c80ef58bc0d9e4d64b2b8efdc0f71a0c4d7b4bef8e1246413",
+          "xws/examples/configure_compressed_connection.xl": "155f187af2f6663e61633b2480409effe8879f1db9be9cdbab24d37e2b677333",
+          "xws/examples/configure_connection.xl": "54ec0d0710ab28ac7132c1e010aa1cba687617733a1cfcd6be6f3e5550d8fb30",
+          "xws/include/xlang_xws.h": "ec682e00f9c9ddd4b158906761a5659bafd313b4b07f9c1d38219d85bad4b1c5",
+          "xws/include/xlang_xws_connection.h": "4b15c8443d57f2b394792671210c11e3a53c590393cf7f8366c77b4581aaff6e",
+          "xws/include/xws_host.h": "1905dc864bce1ca37734ba00e9a0a4d8ca490f98935b759d4e2548d464e6db5a",
+          "xws/include/xws_host_sha.h": "39e9034522c9c4b90d7536d4768f857a4e328cf80b0d340ad004c56defc84475",
+          "xws/native/connection.c": "f4ac9072c684d34b31e21872462bc0bccaba1375cc32b7605e27866ca267b1b6",
+          "xws/native/host_bootstrap.c": "a2f6481376b5118ade7abca040bbf79e0de086e09b4efda7afb72c5f7e9ce81d",
+          "xws/native/xws_native.dll": "a87f1df3f828ef9b4717aa064b21b9ff748346c48dad9208b96b9f7fcc6a38d9",
+          "xws/src/connection.xl": "b04052a0fece813db29dc501d54712f86cc1831a451b9483c68ebd6aa9be4ba5",
+          "xws/src/connection_config.xl": "0b68c8e312399e2753cb8a874ac14ea4bc95a86782e59d6c5165d869c546a357",
+          "xws/src/host_bootstrap.xl": "0f42cd6be9822581591f5729e6ed889bf6c4b8d1de90f207ebd050f099687a1f",
+          "xws/vendor/LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+          "xws/vendor/xws.h": "cf95d9878239fc610eb51d82b9235b035981ad9887c7347c641dd16da20e7c33",
+          "xws/vendor/xws_decl.h": "d086d9493f516df340aaae3cb2ee8091ad8e10999f6c7ede1b71c23fd1cdcde2",
+          "xws/native/static/bootstrap.c": "f55363f448569d01a913d83cfcf01948a978173ffd53f038f52b5d0cb5df3382",
+          "xws/native/static/libxws_native.a": "bd69d2600c5a57387bf83e344d47c0e88eaa742426082c5c9dbccbaf36159f6e",
+          "xws/native/static/xlang.package.json": "f5c3dc63f8f51e502461ef7e4ba099ac15ffb675db3d8911af8b3b7c503ffee1",
+          "xws-client/examples/connect_over_loopback.xl": "a1e5269c39cb868c331f1960c1911e6afb2de64ce8ace170bc3191520e24ddc6",
+          "xws-client/examples/loopback_peer.xl": "193d2cefccf3541def754834a16b02ed7e82400c43b227708ae9baf9800714e5",
+          "xws-client/include/xlang_xws_client.h": "79bdb2da8b58c0ea11238413432348cc796494ce14906a9c4d0c78d6a6f40a81",
+          "xws-client/include/xlang_xws_client_runtime.h": "89be40d9b161de294785aa933030306bdfbb758a1ed2785809ec2a729883f11c",
+          "xws-client/include/xws_client_dependency_slots.inc": "f0748285140c6a96f1bbe9dd41a806ae1420c403b3621235bab110a31cde3bd8",
+          "xws-client/include/xws_client_host.h": "155ad267b9baeb86f2f3eb4e1e1a491d366f93fc87d9063f09138eb8baf11420",
+          "xws-client/include/xws_client_host_sha.h": "7e8bf1b79b2baf3bb52c5938bcd2711e346ee2a5e69ce586ef79ea2bcaf0d57c",
+          "xws-client/native/client.c": "1401501143370891c520131c8c7eb49e0294899123bbcaa2fe0344049560e80d",
+          "xws-client/native/host_bootstrap.c": "e5653436ddbe585ced383603eb0b442a7cd7ba7e062c6e2c419aef6778eb9a3c",
+          "xws-client/native/xws_client_native.dll": "e98919d3837930b8b2e577bd37dd4b009e47e59232373faa6a3fc5c540db3c1c",
+          "xws-client/src/client.xl": "ed1ee8d03e98e31f2abb704c8c9df0567b9bd20fe13fac71a47073f03fd6f68e",
+          "xws-client/src/host_bootstrap.xl": "ff25a2e5b5c3468a4f73e4cb67146d2df32ae53b1a141e048704499aa91fe586",
+          "xws-client/vendor/LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+          "xws-client/vendor/xws-client.h": "762e3f99e868924e37c2cb97af3076fa3c75b131078b2233f634664fa6b66eac",
+          "xws-client/vendor/xws-client_decl.h": "72f612fcbbf74727490c3002003e16df7218c9f168a68e59bada526f749bbac4",
+          "xws-client/native/static/bootstrap.c": "54bec0eec0c084843936e6328a7c83256865ab491eb5d30b1aa7d5975eaebea8",
+          "xws-client/native/static/libxws_client_native.a": "8697a1a45692e067f3ae62da185fb2f5d6b9675bbab820c986a15065027910d4",
+          "xws-client/native/static/xlang.package.json": "e91e717b0b2738b1b8bc8226e062d6b8a3f32443ec89eee952308a79c029539a"
+        },
+        "variants": {
+          "static": {
+            "connect_over_loopback": {
+              "imageSha256": "62d9d05953eb12b97d61111ec8f1930e2d604a0dd3fdcd4209d94b05f3430342",
+              "inputReportSha256": "ca49f4f6f0f4a65b0339d85eee489c4cacfe6028229329aca9ad88c0b4658642",
+              "imports": [
+                "msvcrt.dll",
+                "ucrtbase.dll",
+                "kernel32.dll",
+                "ws2_32.dll"
+              ],
+              "stdout": "101 tea"
+            },
+            "connect_workload": {
+              "imageSha256": "19340f968b5778b8fc12ac41fcb444732c3ce43ba152cc9280c88ec383c5f725",
+              "inputReportSha256": "27703001a05720936a313011154259d9495bc529ac8f148a5cd1da949887cc4a",
+              "imports": [
+                "msvcrt.dll",
+                "ucrtbase.dll",
+                "kernel32.dll",
+                "SHELL32.dll",
+                "ws2_32.dll",
+                "IPHLPAPI.dll"
+              ],
+              "measurements": {
+                "cold": {
+                  "c": {
+                    "samples": 9,
+                    "millisecondsMedian": 1.911499974085018,
+                    "millisecondsRange": [
+                      1.4522999990731478,
+                      2.304199995705858
+                    ],
+                    "allocationsMedian": 207,
+                    "allocationsRange": [
+                      207,
+                      208
+                    ],
+                    "reallocationsMedian": 0
+                  },
+                  "xlang": {
+                    "samples": 9,
+                    "millisecondsMedian": 2.1523000032175332,
+                    "millisecondsRange": [
+                      1.699300017207861,
+                      2.6097999943885952
+                    ],
+                    "allocationsMedian": 214,
+                    "allocationsRange": [
+                      214,
+                      214
+                    ],
+                    "reallocationsMedian": 0
+                  },
+                  "allocationDelta": 7,
+                  "ratio": 1.1259743826299446
+                },
+                "warm": {
+                  "c": {
+                    "samples": 49,
+                    "millisecondsMedian": 0.8070000039879233,
+                    "millisecondsRange": [
+                      0.7003000064287335,
+                      0.9798000101000071
+                    ],
+                    "allocationsMedian": 197,
+                    "allocationsRange": [
+                      196,
+                      197
+                    ],
+                    "reallocationsMedian": 0
+                  },
+                  "xlang": {
+                    "samples": 49,
+                    "millisecondsMedian": 0.9237999911420047,
+                    "millisecondsRange": [
+                      0.7915000023785979,
+                      1.1549000046215951
+                    ],
+                    "allocationsMedian": 203,
+                    "allocationsRange": [
+                      203,
+                      203
+                    ],
+                    "reallocationsMedian": 0
+                  },
+                  "allocationDelta": 6,
+                  "ratio": 1.1447335645314685
+                }
+              }
+            }
+          },
+          "dynamic": {
+            "connect_over_loopback": {
+              "imageSha256": "835cca173acb9f4ef1b173f89fd0d8131a1dbd4b18a01564b741ffbdef348a21",
+              "inputReportSha256": "c315bb73dcd0bd1e1e2a70d8c784b6c207880ceb0f16be377aed4647e91aaa4e",
+              "imports": [
+                "msvcrt.dll",
+                "xhttp_native.dll",
+                "xws_native.dll",
+                "xws_client_native.dll",
+                "xhttp_client_native.dll",
+                "xhttp_policy_native.dll",
+                "kernel32.dll",
+                "ws2_32.dll",
+                "ucrtbase.dll"
+              ],
+              "stdout": "101 tea"
+            },
+            "connect_workload": {
+              "imageSha256": "dd51c72ab72086e83f53e93f73e5b9eef2b27e9be673a8b8317a34b42522fa4e",
+              "inputReportSha256": "b7cd3e83a0d129087d386fd861fc98367aa015e127584b2a030b099d319465b2",
+              "imports": [
+                "msvcrt.dll",
+                "xws_native.dll",
+                "xhttp_native.dll",
+                "xws_client_native.dll",
+                "xhttp_client_native.dll",
+                "xhttp_policy_native.dll",
+                "kernel32.dll",
+                "SHELL32.dll",
+                "ws2_32.dll",
+                "IPHLPAPI.dll",
+                "ucrtbase.dll"
+              ],
+              "measurements": {
+                "cold": {
+                  "c": {
+                    "samples": 9,
+                    "millisecondsMedian": 1.814799994463101,
+                    "millisecondsRange": [
+                      1.575799979036674,
+                      2.382300008321181
+                    ],
+                    "allocationsMedian": 208,
+                    "allocationsRange": [
+                      207,
+                      208
+                    ],
+                    "reallocationsMedian": 0
+                  },
+                  "xlang": {
+                    "samples": 9,
+                    "millisecondsMedian": 1.9163000106345862,
+                    "millisecondsRange": [
+                      1.6457999881822616,
+                      2.819400018779561
+                    ],
+                    "allocationsMedian": 214,
+                    "allocationsRange": [
+                      214,
+                      214
+                    ],
+                    "reallocationsMedian": 0
+                  },
+                  "allocationDelta": 6,
+                  "ratio": 1.055929037073594
+                },
+                "warm": {
+                  "c": {
+                    "samples": 49,
+                    "millisecondsMedian": 0.811200006864965,
+                    "millisecondsRange": [
+                      0.7179999956861138,
+                      1.0129000002052635
+                    ],
+                    "allocationsMedian": 197,
+                    "allocationsRange": [
+                      196,
+                      197
+                    ],
+                    "reallocationsMedian": 0
+                  },
+                  "xlang": {
+                    "samples": 49,
+                    "millisecondsMedian": 0.8116000099107623,
+                    "millisecondsRange": [
+                      0.7158999796956778,
+                      0.9183000074699521
+                    ],
+                    "allocationsMedian": 203,
+                    "allocationsRange": [
+                      203,
+                      203
+                    ],
+                    "reallocationsMedian": 0
+                  },
+                  "allocationDelta": 6,
+                  "ratio": 1.0004931003974509
+                }
+              }
+            }
+          }
+        }
+      },
+      "reportSha256": {
+        "verified-source-win/report.json": "5f086054c6e608f91bce9126294fc6b99f7f03857ef25d0eb92eb2b52d2f04bc",
+        "verified-native-win/report.json": "a36c67ce9503b771112f003e52aaf28fdcd4bb5c0fe6ab9a3ec852b84fb9c3c4",
+        "verified-client-build-win/build.json": "642057015bdffe4b2f908c072ea2162d4d0da5af14bda1f059df5f42dd7b77dd",
+        "verified-ws-build-win/build.json": "86c436b223967fcb76592824def612534ca2dc678fdc9d11d158713cd3d28d19",
+        "verified-delivery-win/report.json": "35928b07e6e7b1c3d6235fe410195d05c0b4b43553a8ca5849856b186a13a092",
+        "upstream-win/report.json": "30ef2ce5c455f2c8817152e6b073ded0c8708023951e71329197fc83d49804e0",
+        "regression-xws-win/report.json": "7f894cc12ae85e071cd2b80180905f29e748b31c2bf9abfd3fef478ff36da4ca"
+      },
+      "evidenceRoot": "E:/xlang-acceptance/xws-client-20261206"
+    },
+    "linux_x64": {
+      "compiler": "xlang 0.6.2 (0x00000602)",
+      "compilerSha256": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+      "runtimeSha256": {
+        "libxl.so": "68126c23a7a4c34c0328d883b40659dacc63a0767c850a188381dd0d37614e9d",
+        "libxlc.so": "10e3b8f834fc71a5bb39ff09aa3d09b7a0cf9acd7000657729e29e81303bbd9a"
+      },
+      "nativeBuild": {
+        "platform": "linux_x64",
+        "compiler": "gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+        "sdkSha256": "420fe7cc8d307fd8981c753b05d0442282a474b58e749f15e8fdbe5244ee9384",
+        "sourceSha256": "762e3f99e868924e37c2cb97af3076fa3c75b131078b2233f634664fa6b66eac",
+        "declarationSha256": "72f612fcbbf74727490c3002003e16df7218c9f168a68e59bada526f749bbac4",
+        "exports": [
+          "xl6XwsClientNativeBindV1",
+          "xrtWsClientCheck",
+          "xrtWsClientConfigInit",
+          "xrtWsClientRequestClone",
+          "xrtWsClientRequestCreate",
+          "xrtWsClientResultConnection",
+          "xrtWsClientResultDestroy",
+          "xrtWsClientResultRef",
+          "xrtWsClientResultResponse",
+          "xrtWsClientResultTakeConnection",
+          "xrtWsClientResultTakeResponse",
+          "xrtWsConnect",
+          "xrtWsConnectAsync",
+          "xrtWsConnectRequest",
+          "xrtWsConnectRequestAsync",
+          "xrtWsConnectRequestSync",
+          "xrtWsConnectSync",
+          "xrtWsRequestCreate"
+        ],
+        "residentImports": [
+          "xrtAtomicPtrExchange",
+          "xrtAtomicPtrInit",
+          "xrtAtomicPtrLoad",
+          "xrtAtomicPtrStore",
+          "xrtCalloc",
+          "xrtErrorBuild",
+          "xrtErrorFree",
+          "xrtErrorKind",
+          "xrtErrorRef",
+          "xrtFree",
+          "xrtFutureBridgeCreate",
+          "xrtFutureBridgeFail",
+          "xrtFutureBridgePromise",
+          "xrtFutureBridgeReady",
+          "xrtFutureBridgeUnwatch",
+          "xrtFutureBridgeWait",
+          "xrtFutureBridgeWatch",
+          "xrtFutureCancel",
+          "xrtFutureDestroy",
+          "xrtFutureState",
+          "xrtFutureValue",
+          "xrtFutureWait",
+          "xrtGetError",
+          "xrtHttpFieldCount",
+          "xrtHttpFieldGetUnique",
+          "xrtHttpFieldNameEqual",
+          "xrtHttpTokenEqual",
+          "xrtHttpTokenListCount",
+          "xrtHttpTokenListHas",
+          "xrtHttpTokenValid",
+          "xrtHttpUpgradeFieldCursorInit",
+          "xrtHttpUpgradeFieldNext",
+          "xrtMalloc",
+          "xrtNetEngineCurrent",
+          "xrtNetStreamAbort",
+          "xrtNetStreamDestroy",
+          "xrtPromiseCancel",
+          "xrtPromiseClose",
+          "xrtPromiseDestroy",
+          "xrtPromiseReject",
+          "xrtPromiseResolveOwned",
+          "xrtRefRelease",
+          "xrtRefRetain",
+          "xrtSetError",
+          "xrtTakeError",
+          "xrtTlsStreamAbort",
+          "xrtTlsStreamDestroy",
+          "xrtWsAcceptValid",
+          "xrtWsDeflateInit",
+          "xrtWsDeflateIs",
+          "xrtWsDeflateOfferWrite",
+          "xrtWsDeflateResponseCheck",
+          "xrtWsDeflateResponseParse",
+          "xrtWsExtensionNext",
+          "xrtWsKeyGenerate",
+          "xrtWsKeyValid",
+          "xrtWsProtocolsHas",
+          "xrtWsProtocolsValid"
+        ],
+        "dependencyImports": {
+          "xws": [
+            "xrtWsConnAbort",
+            "xrtWsConnAttach",
+            "xrtWsConnAttachTls",
+            "xrtWsConnConfigInit",
+            "xrtWsConnConfigValid",
+            "xrtWsConnDestroy"
+          ],
+          "xhttp-client": [
+            "xrtHttpCallCancel",
+            "xrtHttpCallDestroy",
+            "xrtHttpCallOptionsInit",
+            "xrtHttpClientDo",
+            "xrtHttpClientEngine"
+          ],
+          "xhttp": [
+            "xrtHttpHeadersData",
+            "xrtHttpRequestBody",
+            "xrtHttpRequestClone",
+            "xrtHttpRequestCreate",
+            "xrtHttpRequestDestroy",
+            "xrtHttpRequestHeader",
+            "xrtHttpRequestMethod",
+            "xrtHttpRequestRemoveHeader",
+            "xrtHttpRequestSetHeader",
+            "xrtHttpRequestUrl",
+            "xrtHttpResponseBodyBytes",
+            "xrtHttpResponseDestroy",
+            "xrtHttpResponseHeaderCount",
+            "xrtHttpResponseHeaders",
+            "xrtHttpResponseStatus",
+            "xrtHttpResponseVersion",
+            "xrtUrlParse",
+            "xrtUrlSchemeIs"
+          ],
+          "xhttp-policy": []
+        },
+        "dependencySha256": {
+          "xws": {
+            "source": "cf95d9878239fc610eb51d82b9235b035981ad9887c7347c641dd16da20e7c33",
+            "dynamic": "00344786bcc5786e09d9c4e3ef39230a352f0d852ecc687e1d34aca0ef38d235",
+            "static": "87ac80782b1e49015324a86b8e259549776b725655aada1185ba1ab4919b45c6"
+          },
+          "xhttp-client": {
+            "source": "203d5bfd0ed6c3b4085df930b96712ff65a90b1656227957bf8a8fb11e3ed952",
+            "dynamic": "972cd7a317d4310df29f46c8251aec8fbe7a3b6cd47aa25ec612b25120602e59",
+            "static": "910763f3d2a17b263607c5e812ac3f0984226cf4964e17435a4c226ff50eb503"
+          },
+          "xhttp": {
+            "source": "2a2061efd13fcc9bf360f625766298a675fcf07c537f1e0c94b5cad159991c6a",
+            "dynamic": "c45c718ce021b06b519048afa610bd747f61ed4a3971f9287d1e252015180766",
+            "static": "8ab420c4d03ba58ba3168cd86821c606bab9dc3887bcc33a8f448d873147f893"
+          },
+          "xhttp-policy": {
+            "source": "476474d3879a04b193560be4abee77426791007fbc9daceb8bd68c1b5676d338",
+            "dynamic": "d911ef0cbca7e67f16b8b8741ccb2fe0f91d54e1d8a46f7a79d54a13bef126b6",
+            "static": "ef7da2dff16c3513fbbc5d86ef53b23194c7afe1b51eee6681ba45248066e63f"
+          }
+        },
+        "imageSha256": "e53e9a803445659bbcd2df638b64163ce9ddf27772fc308720312fdb74102d38",
+        "archiveSha256": "9b4f1c84d18f484b469226a6ff9ed25937e24d9f0d6b8e6164bf065c18e65977",
+        "manifestSha256": "e87204e9641c6c4acefc31b48b53638ef3994a477b89cc534690ae4984ff3c79",
+        "variantManifestSha256": "135dedf1088c56a990d1ec5b4fa4d983ff4052536ccd0b2df7441ff1189b46b0"
+      },
+      "xwsBuild": {
+        "platform": "linux_x64",
+        "compiler": "gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+        "sdkSha256": "420fe7cc8d307fd8981c753b05d0442282a474b58e749f15e8fdbe5244ee9384",
+        "sourceSha256": "cf95d9878239fc610eb51d82b9235b035981ad9887c7347c641dd16da20e7c33",
+        "declarationSha256": "d086d9493f516df340aaae3cb2ee8091ad8e10999f6c7ede1b71c23fd1cdcde2",
+        "exports": [
+          "xl6XwsNativeBindV1",
+          "xrtWsConnAbort",
+          "xrtWsConnAsyncBytes",
+          "xrtWsConnAsyncCount",
+          "xrtWsConnAttach",
+          "xrtWsConnAttachTls",
+          "xrtWsConnBegin",
+          "xrtWsConnBeginBinary",
+          "xrtWsConnBeginBinaryCompressed",
+          "xrtWsConnBeginCompressed",
+          "xrtWsConnBeginText",
+          "xrtWsConnBeginTextCompressed",
+          "xrtWsConnBinary",
+          "xrtWsConnBinaryAsync",
+          "xrtWsConnBinaryCompressed",
+          "xrtWsConnBinaryCompressedAsync",
+          "xrtWsConnBinaryRef",
+          "xrtWsConnBinaryRefAsync",
+          "xrtWsConnBinaryTake",
+          "xrtWsConnClose",
+          "xrtWsConnCloseAsync",
+          "xrtWsConnCloseInfo",
+          "xrtWsConnConfigInit",
+          "xrtWsConnConfigValid",
+          "xrtWsConnDeflate",
+          "xrtWsConnDestroy",
+          "xrtWsConnError",
+          "xrtWsConnPause",
+          "xrtWsConnPaused",
+          "xrtWsConnPending",
+          "xrtWsConnPing",
+          "xrtWsConnPingAsync",
+          "xrtWsConnPong",
+          "xrtWsConnPongAsync",
+          "xrtWsConnProtocol",
+          "xrtWsConnRef",
+          "xrtWsConnResume",
+          "xrtWsConnRole",
+          "xrtWsConnSend",
+          "xrtWsConnSendAsync",
+          "xrtWsConnSendCompressed",
+          "xrtWsConnSendCompressedAsync",
+          "xrtWsConnSendRef",
+          "xrtWsConnSendRefAsync",
+          "xrtWsConnSendTake",
+          "xrtWsConnState",
+          "xrtWsConnTcp",
+          "xrtWsConnTcpRef",
+          "xrtWsConnText",
+          "xrtWsConnTextAsync",
+          "xrtWsConnTextCompressed",
+          "xrtWsConnTextCompressedAsync",
+          "xrtWsConnTextRef",
+          "xrtWsConnTextRefAsync",
+          "xrtWsConnTextTake",
+          "xrtWsConnTls",
+          "xrtWsConnTlsRef",
+          "xrtWsConnValid",
+          "xrtWsConnWaitAsync",
+          "xrtWsConnWorker",
+          "xrtWsConnWritable",
+          "xrtWsWriterDestroy",
+          "xrtWsWriterFinish",
+          "xrtWsWriterFinishRef",
+          "xrtWsWriterFinishTake",
+          "xrtWsWriterIsFinished",
+          "xrtWsWriterWrite",
+          "xrtWsWriterWriteRef",
+          "xrtWsWriterWriteTake"
+        ],
+        "residentImports": [
+          "xrtAtomic32CompareExchange",
+          "xrtAtomic32FetchSub",
+          "xrtAtomic32Init",
+          "xrtAtomic32Load",
+          "xrtAtomic32Store",
+          "xrtAtomic64CompareExchange",
+          "xrtAtomic64FetchAdd",
+          "xrtAtomic64FetchSub",
+          "xrtAtomic64Init",
+          "xrtAtomic64Load",
+          "xrtAtomicPtrCompareExchange",
+          "xrtAtomicPtrExchange",
+          "xrtAtomicPtrInit",
+          "xrtAtomicPtrLoad",
+          "xrtAtomicPtrStore",
+          "xrtCalloc",
+          "xrtCancelDestroy",
+          "xrtCancelTriggered",
+          "xrtCancelUnwatch",
+          "xrtCancelWatch",
+          "xrtClearError",
+          "xrtErrorBuild",
+          "xrtErrorCode",
+          "xrtErrorDomain",
+          "xrtErrorFree",
+          "xrtErrorKind",
+          "xrtErrorRef",
+          "xrtFree",
+          "xrtFutureDestroy",
+          "xrtGetError",
+          "xrtMalloc",
+          "xrtNetBufAppend",
+          "xrtNetBufClear",
+          "xrtNetBufFront",
+          "xrtNetBufInit",
+          "xrtNetBufPeek",
+          "xrtNetBufPrepend",
+          "xrtNetBufSize",
+          "xrtNetEngineAfter",
+          "xrtNetEngineTimerCancel",
+          "xrtNetEngineTimerCancelCurrent",
+          "xrtNetPost",
+          "xrtNetPostInit",
+          "xrtNetStreamAbort",
+          "xrtNetStreamBuffer",
+          "xrtNetStreamClose",
+          "xrtNetStreamConsume",
+          "xrtNetStreamDestroy",
+          "xrtNetStreamError",
+          "xrtNetStreamPause",
+          "xrtNetStreamPending",
+          "xrtNetStreamRef",
+          "xrtNetStreamResume",
+          "xrtNetStreamSendBuffer",
+          "xrtNetStreamSendRef",
+          "xrtNetStreamSendRefs",
+          "xrtNetStreamSetEvents",
+          "xrtNetStreamState",
+          "xrtNetStreamWorker",
+          "xrtNetStreamWritable",
+          "xrtNetStreamWriteLimit",
+          "xrtNetWorkerAlloc",
+          "xrtNetWorkerBufPool",
+          "xrtNetWorkerEngine",
+          "xrtNetWorkerFree",
+          "xrtNetWorkerIndex",
+          "xrtNetWorkerIsCurrent",
+          "xrtPromiseCancel",
+          "xrtPromiseCancelToken",
+          "xrtPromiseClose",
+          "xrtPromiseCreate",
+          "xrtPromiseDestroy",
+          "xrtPromiseReject",
+          "xrtPromiseResolve",
+          "xrtRealloc",
+          "xrtRefRelease",
+          "xrtRefRetain",
+          "xrtSecureRandom",
+          "xrtSetError",
+          "xrtSetErrorInfo",
+          "xrtSpinInit",
+          "xrtSpinLock",
+          "xrtSpinUnit",
+          "xrtSpinUnlock",
+          "xrtTakeError",
+          "xrtTlsStreamAbort",
+          "xrtTlsStreamBuffer",
+          "xrtTlsStreamClose",
+          "xrtTlsStreamConsume",
+          "xrtTlsStreamDestroy",
+          "xrtTlsStreamError",
+          "xrtTlsStreamPending",
+          "xrtTlsStreamRef",
+          "xrtTlsStreamSend",
+          "xrtTlsStreamSendBound",
+          "xrtTlsStreamSetEvents",
+          "xrtTlsStreamState",
+          "xrtTlsStreamTransport",
+          "xrtUtf8StateFeed",
+          "xrtUtf8StateInit",
+          "xrtUtf8Valid",
+          "xrtWsCloseParse",
+          "xrtWsCloseWrite",
+          "xrtWsDeflateDirection",
+          "xrtWsDeflateInit",
+          "xrtWsDeflateResponseWrite",
+          "xrtWsDeflaterAbort",
+          "xrtWsDeflaterBegin",
+          "xrtWsDeflaterBound",
+          "xrtWsDeflaterConfigApply",
+          "xrtWsDeflaterConfigInit",
+          "xrtWsDeflaterCreate",
+          "xrtWsDeflaterDestroy",
+          "xrtWsDeflaterEnd",
+          "xrtWsDeflaterFlush",
+          "xrtWsDeflaterWrite",
+          "xrtWsFrameConfigInit",
+          "xrtWsFrameInit",
+          "xrtWsFrameParse",
+          "xrtWsFrameWrite",
+          "xrtWsInflaterBegin",
+          "xrtWsInflaterConfigApply",
+          "xrtWsInflaterConfigInit",
+          "xrtWsInflaterCreate",
+          "xrtWsInflaterDestroy",
+          "xrtWsInflaterEnd",
+          "xrtWsInflaterWrite",
+          "xrtWsMask",
+          "xrtWsMessageConfigInit",
+          "xrtWsMessageFrameBegin",
+          "xrtWsMessageFrameEnd",
+          "xrtWsMessageInit",
+          "xrtWsMessagePayload"
+        ],
+        "dependencyImports": {},
+        "dependencySha256": {},
+        "imageSha256": "00344786bcc5786e09d9c4e3ef39230a352f0d852ecc687e1d34aca0ef38d235",
+        "archiveSha256": "87ac80782b1e49015324a86b8e259549776b725655aada1185ba1ab4919b45c6",
+        "manifestSha256": "d2d3a876c8af7322acaf7ea96607554df3a4fc5c8892b7eb5814212da149e510",
+        "variantManifestSha256": "12a8d5b814ffbec9bb161c0cd4948162ac07335c0ace576d145d1a98c6d4c15d"
+      },
+      "providers": {
+        "xhttp": {
+          "dynamic": "c45c718ce021b06b519048afa610bd747f61ed4a3971f9287d1e252015180766",
+          "static": "8ab420c4d03ba58ba3168cd86821c606bab9dc3887bcc33a8f448d873147f893"
+        },
+        "xhttp-policy": {
+          "dynamic": "d911ef0cbca7e67f16b8b8741ccb2fe0f91d54e1d8a46f7a79d54a13bef126b6",
+          "static": "ef7da2dff16c3513fbbc5d86ef53b23194c7afe1b51eee6681ba45248066e63f"
+        },
+        "xhttp-client": {
+          "dynamic": "972cd7a317d4310df29f46c8251aec8fbe7a3b6cd47aa25ec612b25120602e59",
+          "static": "910763f3d2a17b263607c5e812ac3f0984226cf4964e17435a4c226ff50eb503"
+        },
+        "xws": {
+          "dynamic": "00344786bcc5786e09d9c4e3ef39230a352f0d852ecc687e1d34aca0ef38d235",
+          "static": "87ac80782b1e49015324a86b8e259549776b725655aada1185ba1ab4919b45c6"
+        },
+        "xws-client": {
+          "dynamic": "e53e9a803445659bbcd2df638b64163ce9ddf27772fc308720312fdb74102d38",
+          "static": "9b4f1c84d18f484b469226a6ff9ed25937e24d9f0d6b8e6164bf065c18e65977"
+        }
+      },
+      "sourceCases": {
+        "connection_contract": {
+          "jit": {
+            "source": "xws-client WSS handoff, callback scope and clean close passed"
+          },
+          "standalone": {
+            "source": {
+              "inputsSha256": "1b06196b2acbb8c1fcdb9e38364d2d4b84aca0fa54f2776c9424e248965b3eea",
+              "imageSha256": "95c1d6b65fab754c85d93119d7a02dfc78697abd115676a6df8542071b18f5bf",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "xws-client WSS handoff, callback scope and clean close passed"
+            }
+          }
+        },
+        "connect_failures": {
+          "jit": {
+            "source": "xws-client invalid Upgrade, callback errors, cancellation and allocation rollback passed"
+          },
+          "standalone": {
+            "source": {
+              "inputsSha256": "273ff15154ccedf671de95f9285c611945cf67ae8595d695a8e3f2e1f9b28222",
+              "imageSha256": "20d7d1582afa76ca52eb047454e9d1aa6ebaae5f3e2361bff877be7fa1fcdce8",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "xws-client invalid Upgrade, callback errors, cancellation and allocation rollback passed"
+            }
+          }
+        },
+        "connect_over_loopback": {
+          "jit": {
+            "source": "101 tea"
+          },
+          "standalone": {
+            "source": {
+              "inputsSha256": "53bf0c9e7bb26ee074317caad70b8009035667c594a7b3dd6dfc7bbb612c1bd5",
+              "imageSha256": "eb85c7a1dedc087ef7524981fe0abf1dcfcb33580121fb93fe22fcc1e4a53877",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "101 tea"
+            }
+          }
+        }
+      },
+      "nativeCases": {
+        "connection_contract": {
+          "jit": {
+            "auto": "xws-client WSS handoff, callback scope and clean close passed",
+            "dynamic": "xws-client WSS handoff, callback scope and clean close passed",
+            "static": "xws-client WSS handoff, callback scope and clean close passed"
+          },
+          "standalone": {
+            "auto": {
+              "inputsSha256": "84a307398c23db185a34aedac93ea5028c1e53facdc4ed709c73de5413e21e30",
+              "imageSha256": "07898b7a13f22b9a05e749f9150cee2ba9012f2643c659e7a25b2fc3ae2ab7b3",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "xws-client WSS handoff, callback scope and clean close passed"
+            },
+            "dynamic": {
+              "inputsSha256": "d56e9a0111665d7309b86a862d0df1e5b210ec6d1089766c4ab6e534b3807706",
+              "imageSha256": "840582f337a033370addca28eeddde7746cd199e1507e3585f039770a39ac111",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libxhttp_client_native.so",
+                "libxhttp_native.so",
+                "libxhttp_policy_native.so",
+                "libxws_client_native.so",
+                "libxws_native.so",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "xws-client WSS handoff, callback scope and clean close passed"
+            },
+            "static": {
+              "inputsSha256": "a01e4b9d30f21ea2c3ca2e2bdc86dd459a3deba5f35989f2b9e0ba50afd94b5b",
+              "imageSha256": "07898b7a13f22b9a05e749f9150cee2ba9012f2643c659e7a25b2fc3ae2ab7b3",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "xws-client WSS handoff, callback scope and clean close passed"
+            }
+          }
+        },
+        "connect_failures": {
+          "jit": {
+            "auto": "xws-client invalid Upgrade, callback errors, cancellation and allocation rollback passed",
+            "dynamic": "xws-client invalid Upgrade, callback errors, cancellation and allocation rollback passed",
+            "static": "xws-client invalid Upgrade, callback errors, cancellation and allocation rollback passed"
+          },
+          "standalone": {
+            "auto": {
+              "inputsSha256": "1ec5215c555ad3dc2f9be72a11398eafe65e427eae03a53b2ad75ec74961bf8b",
+              "imageSha256": "84dde18bb6dab73d0ce55d162b20ba58134ffcf88834e24054c63e258292f5e7",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "xws-client invalid Upgrade, callback errors, cancellation and allocation rollback passed"
+            },
+            "dynamic": {
+              "inputsSha256": "52b405358aff39f741178d6957db71a8e031c031b4afa9e11fe9d8ab632642f2",
+              "imageSha256": "101a58f2a60be0fbf88e11f22b20e199ffbbd4482f539894bd3e33e93bcd645f",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libxhttp_client_native.so",
+                "libxhttp_native.so",
+                "libxhttp_policy_native.so",
+                "libxws_client_native.so",
+                "libxws_native.so",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "xws-client invalid Upgrade, callback errors, cancellation and allocation rollback passed"
+            },
+            "static": {
+              "inputsSha256": "1f555fbf69c5eb7861b912e62ffa943e5966ac355052a406bd687681d1e240db",
+              "imageSha256": "84dde18bb6dab73d0ce55d162b20ba58134ffcf88834e24054c63e258292f5e7",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "xws-client invalid Upgrade, callback errors, cancellation and allocation rollback passed"
+            }
+          }
+        },
+        "connect_over_loopback": {
+          "jit": {
+            "auto": "101 tea",
+            "dynamic": "101 tea",
+            "static": "101 tea"
+          },
+          "standalone": {
+            "auto": {
+              "inputsSha256": "8ca49b1fa9d32e10607ac84a1019934858ca5ba7ea6bff4d4fbea3bf43b5b4ee",
+              "imageSha256": "7fe37c3a6db89b7ee59549c71e4f6303563d74dfad6ef4207dc2d52f7efd54fd",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "101 tea"
+            },
+            "dynamic": {
+              "inputsSha256": "4c13be43bfa18a1c4d86bd2b974346fc7706f2fa9c230b1c376199719befbf8d",
+              "imageSha256": "4df27a74f1a64fdf9f77c48fc033fb9ca0f39e6796c5f616ad382975f282ec54",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libxhttp_client_native.so",
+                "libxhttp_native.so",
+                "libxhttp_policy_native.so",
+                "libxws_client_native.so",
+                "libxws_native.so",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "101 tea"
+            },
+            "static": {
+              "inputsSha256": "060543d6f7a4c38c436c45cbf6df06543de72260a7a469b989f53da6579a47f6",
+              "imageSha256": "7fe37c3a6db89b7ee59549c71e4f6303563d74dfad6ef4207dc2d52f7efd54fd",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "101 tea"
+            }
+          }
+        },
+        "native_binding_contract": {
+          "jit": {
+            "auto": "xws-client provider rejected ABI and symbol mismatches",
+            "dynamic": "xws-client provider rejected ABI and symbol mismatches"
+          },
+          "standalone": {
+            "dynamic": {
+              "inputsSha256": "779eb3b9f9ef851a2786546f00457156b296caed9d77689124213627b181b4d7",
+              "imageSha256": "598ed82188d2ee0bfa39ebb1f3a214e1ce41301da5d580be7f8c6120e79db42f",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libxws_client_native.so",
+                "libxws_native.so",
+                "libxhttp_client_native.so",
+                "libxhttp_native.so",
+                "libxhttp_policy_native.so",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "xws-client provider rejected ABI and symbol mismatches"
+            }
+          }
+        }
+      },
+      "xwsRegression": {
+        "config_contract": {
+          "jit": {
+            "auto": "xws native defaults and negotiated deflate config passed",
+            "dynamic": "xws native defaults and negotiated deflate config passed",
+            "static": "xws native defaults and negotiated deflate config passed"
+          },
+          "standalone": {
+            "auto": {
+              "inputsSha256": "621a5400c1861b9889b72a206a0d1fbb817a9c28ba8e06d7868f5be9cc53262e",
+              "imageSha256": "913e3686b5e2a215e7d84d874e07bbbc0a85d8c8d5113b8125663d7fe636ba29",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "xws native defaults and negotiated deflate config passed"
+            },
+            "dynamic": {
+              "inputsSha256": "373fd15b07cb86f76210d01b3821ef34a41eaa5eccc5405f8bfb1d7fb032a257",
+              "imageSha256": "0949c4f2c6399db2723ba52001453b628818fe55f5e064be82088f881c6b3097",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libxws_native.so",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "xws native defaults and negotiated deflate config passed"
+            },
+            "static": {
+              "inputsSha256": "762cc2e59067b4fd851fa4585f57d108224583e31702982cc40a653b87f71791",
+              "imageSha256": "913e3686b5e2a215e7d84d874e07bbbc0a85d8c8d5113b8125663d7fe636ba29",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "xws native defaults and negotiated deflate config passed"
+            }
+          }
+        },
+        "config_failures": {
+          "jit": {
+            "auto": "xws invalid budgets and allocation-free validation passed",
+            "dynamic": "xws invalid budgets and allocation-free validation passed",
+            "static": "xws invalid budgets and allocation-free validation passed"
+          },
+          "standalone": {
+            "auto": {
+              "inputsSha256": "0691cf0bd3cbb673cbc2adf09afc05fe0fe9ae6b25d49e4e7bfdbd6d87a2d7c8",
+              "imageSha256": "2af770e5b0f828a9a3d89bcd301ea3df57262b569e56a4bb6005705bb71f7c34",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "xws invalid budgets and allocation-free validation passed"
+            },
+            "dynamic": {
+              "inputsSha256": "b9748cc56b6cd69826a7dfb48998af32e5f386be57d05633b8ddbc7c31824ff6",
+              "imageSha256": "c6ac071b96ed53f9ebc495645302060d118dca04deff5174f0dcf42aa6be55b4",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libxws_native.so",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "xws invalid budgets and allocation-free validation passed"
+            },
+            "static": {
+              "inputsSha256": "3285829fec9f3adb364161d31e2912af2205b2e733f1f9bec8f579243d3e150b",
+              "imageSha256": "2af770e5b0f828a9a3d89bcd301ea3df57262b569e56a4bb6005705bb71f7c34",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "xws invalid budgets and allocation-free validation passed"
+            }
+          }
+        },
+        "configure_connection": {
+          "jit": {
+            "auto": "client 65536 16384 5000",
+            "dynamic": "client 65536 16384 5000",
+            "static": "client 65536 16384 5000"
+          },
+          "standalone": {
+            "auto": {
+              "inputsSha256": "b431105606ac8ab004b0e2d63f1b4ef062e13265e4e6de8f24f3732bf8e22ede",
+              "imageSha256": "9965529e22115f5707a0fa9c32f08c298d8518854f22435fe61e73356ac3186b",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "client 65536 16384 5000"
+            },
+            "dynamic": {
+              "inputsSha256": "867f87f973873b371f34fe51f7110a892e6ad0111fba92ffec909c59084950c8",
+              "imageSha256": "d050e209a4b5fe7792879243315a25b5400fd00d07237bbfa8f95409a2234ac9",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libxws_native.so",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "client 65536 16384 5000"
+            },
+            "static": {
+              "inputsSha256": "31689c8ebc18d07e3a33ad4af3901c146cc6a4fd1cf3294dcfc9f7f46f695feb",
+              "imageSha256": "9965529e22115f5707a0fa9c32f08c298d8518854f22435fe61e73356ac3186b",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "client 65536 16384 5000"
+            }
+          }
+        },
+        "configure_compressed_connection": {
+          "jit": {
+            "auto": "deflate 12 65536",
+            "dynamic": "deflate 12 65536",
+            "static": "deflate 12 65536"
+          },
+          "standalone": {
+            "auto": {
+              "inputsSha256": "148b29c7a8dcbc82c2132b154e6712c924342f366ab3917c73f9fe46112180cd",
+              "imageSha256": "4ee634a75cb9659efa66e84ede66965691cf52097f13a2eca694473baacee41e",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "deflate 12 65536"
+            },
+            "dynamic": {
+              "inputsSha256": "9941491d7317dbdbc7ab9e8508d5f59020aea7f872f7a65d1e5032a0ca0129e2",
+              "imageSha256": "8508e79515bb2c996084e3a2e15bee949c507eb94732cff1c8c27b6da3546f58",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libxws_native.so",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "deflate 12 65536"
+            },
+            "static": {
+              "inputsSha256": "b4fbf328a4346c4be07e32d87731d88e3578edc91423849864cbbc5e5ab60804",
+              "imageSha256": "4ee634a75cb9659efa66e84ede66965691cf52097f13a2eca694473baacee41e",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "deflate 12 65536"
+            }
+          }
+        },
+        "native_binding_contract": {
+          "jit": {
+            "auto": "xws provider rejected ABI and symbol mismatches",
+            "dynamic": "xws provider rejected ABI and symbol mismatches"
+          },
+          "standalone": {
+            "dynamic": {
+              "inputsSha256": "51941318fea1082bf748a31b27d6e2d039e1165e66b92834c464d6f991db0d1e",
+              "imageSha256": "926a076bf767d93a43117921460e5059b3db7fedc4b1e39f93b8ee8924c0ba0c",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libxws_native.so",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "xws provider rejected ABI and symbol mismatches"
+            }
+          }
+        }
+      },
+      "xwsRegressionProviders": {
+        "xws": {
+          "dynamic": "00344786bcc5786e09d9c4e3ef39230a352f0d852ecc687e1d34aca0ef38d235",
+          "static": "87ac80782b1e49015324a86b8e259549776b725655aada1185ba1ab4919b45c6"
+        }
+      },
+      "upstreamCases": {
+        "http_client_handoff": {
+          "sourceSha256": "4ee8fb57362e07ef13739293c3d516e1f04b0c7f02ac958a883d06ca7b4a902a",
+          "stdout": "[PASS] WebSocket HTTP client buffered handoff (callback)",
+          "imageSha256": "3d026d88bd62d2321205c3242ef2de3d77a3a88300cea9e3015752570a7f6a88"
+        },
+        "http_client_future": {
+          "sourceSha256": "f1a3e16a3020ad77954457031ea623f3aabfb787de91b8048973d7282d29bf87",
+          "stdout": "[PASS] WebSocket HTTP client buffered handoff (Future)",
+          "imageSha256": "da2759a3fb6b4b331b2caeccc0d2f70d9116585c8c64072764bb6879feac7f57"
+        },
+        "http_client_invalid": {
+          "sourceSha256": "95b07260f8a82c092ce1bd981df989cf415550f34c220c6d53e5303df0fdc4cd",
+          "stdout": "[PASS] WebSocket client invalid responses (select)",
+          "imageSha256": "b6c475c97367dd58f0eb3bf98a00d1dd86364e0b7b7e662cac8ff5960a61ab5b"
+        },
+        "http_client_deflate": {
+          "sourceSha256": "92efaf507aef91b8818a07eac4ff3212739503e8eabe68a21adb617f3df5ed2c",
+          "stdout": "[PASS] WebSocket HTTP client Deflate",
+          "imageSha256": "9041cdee7b27cad3f15062f8edab525061528e44605e449ca5dd5d94fda227d6"
+        },
+        "client_result": {
+          "sourceSha256": "75b359c2546a2b46128e6aafa422398ed8843875cd93f1ebaea70d8620cb845d",
+          "stdout": "[PASS] minimal WebSocket open result contract",
+          "imageSha256": "0eeded193fc6863623976f491d9ef99ad6d262ef68dba28e79cacfa0b29e1657"
+        },
+        "client_future_setup": {
+          "sourceSha256": "7eab20fb5c68d9dae037bb171c46594e8f417e9f781bddd91fd71d9646528fab",
+          "stdout": "[PASS] WebSocket URL setup mode=0 invalid=0 cancels=1 refs=0\n[PASS] WebSocket URL setup mode=1 invalid=0 cancels=1 refs=0\n[PASS] WebSocket URL setup mode=2 invalid=0 cancels=1 refs=0\n[PASS] WebSocket request setup mode=0 invalid=0 cancels=1 refs=0\n[PASS] WebSocket request setup mode=1 invalid=0 cancels=1 refs=0\n[PASS] WebSocket request setup mode=2 invalid=0 cancels=1 refs=0\n[PASS] WebSocket URL real Call setup OOM retired\n[PASS] WebSocket request real Call setup OOM retired",
+          "imageSha256": "c62e559a18a65c1367ab3717667467f85250b1a135218140fb3398a79f78a70c"
+        },
+        "http_proxy": {
+          "sourceSha256": "0db21c55ef5d491bcb4711c77cad9381dc7ff84a0c5975757f061c0a58d85bbe",
+          "stdout": "[PASS] WebSocket HTTP CONNECT proxy (select)",
+          "imageSha256": "688110895d3b4f43c8c47966b0804c1d36183267444d687efae903ed5c3af7c1"
+        }
+      },
+      "delivery": {
+        "archive": "/var/tmp/xws-client-20261206/verified-delivery-linux/xws-client-stack-linux-x64.tar.gz",
+        "sha256": "a52604bc6e2e14a06813d9704603ea615086937078fd11396061f783f9e90685",
+        "restoredFiles": {
+          "xws-client/README.md": "d05afa4609e1330f20db45ccb529a14994eb1c421fd7de947b51a91b38339493",
+          "xws-client/xlang.package.json": "e87204e9641c6c4acefc31b48b53638ef3994a477b89cc534690ae4984ff3c79",
+          "xws-client/upstream.json": "ff7ecde82c0a6c068658366e33d0a717cffc9e149bfa38d7fbe3f6efd0712aa2",
+          "xhttp/README.md": "a37e1a111526743e89fd500ec08dae5e8b9a35f3e89e9d18350c6e4536eebda6",
+          "xhttp/xlang.package.json": "65577369d6465247b69bf25b1da77e228a740ec480e22d333f6e00cffad6c8d3",
+          "xhttp/upstream.json": "0f0ff3b23fad68321baf20e805cba713dbc6a51b736f37e7e1f4422b39a047ea",
+          "xws/README.md": "ea3e2884f6bb1aa8d94b0e35fbc1e30aced52880c632b63d7e61a0d8a0222c93",
+          "xws/xlang.package.json": "d2d3a876c8af7322acaf7ea96607554df3a4fc5c8892b7eb5814212da149e510",
+          "xws/upstream.json": "c3257d9eb8dd4ffde9644c92493400461ed48e192241648e0e129278996c7d85",
+          "xhttp-client/README.md": "5a06170110078d31053f90d20b96f5a0e64614d9cca1141363d72c7648f007a0",
+          "xhttp-client/xlang.package.json": "a0ca538e363f10a23132386d16da8b7415196fbe2dfed730acbac977d7332c11",
+          "xhttp-client/upstream.json": "d4221085e23cbbedd97fe3ddee7cecb84ca0ac2c66f2e038f6bed8d157b7d410",
+          "xhttp-policy/README.md": "745e81a30a957ceb8792ea4c20aceaef8e4f74f43a20032e2eb699fad272d447",
+          "xhttp-policy/xlang.package.json": "2eed445d5a6f8a4852386abf1aec57388df611955642f336e5f905cd3de36f11",
+          "xhttp-policy/upstream.json": "d2617e8f79647e7c2f04b43e4d292162d7c1f925d0e7ba1f0720e6a681606fb9",
+          "xhttp-policy/vendor/xhttp-policy.h": "476474d3879a04b193560be4abee77426791007fbc9daceb8bd68c1b5676d338",
+          "xhttp-policy/vendor/LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+          "xhttp-policy/include/xlang_xhttp_cookie_jar.h": "e81f27d78bb76e52dfc5cb891b1d0c1c59fad734327c4714c1fb3683e58217a4",
+          "xhttp-policy/include/xlang_xhttp_cache_policy.h": "97674a36a93e1866d5f7d0d6ce0cc266f65ca9c88eff02ba66c276f249548c28",
+          "xhttp-policy/include/xhttp_policy_dependency_slots.inc": "8eaaa3ef6d1dc02b1871bb283311fa0f23d134de4ecf96b01a268eaf290c9885",
+          "xhttp-policy/include/xlang_xhttp_cache_range.h": "b5a6181edcc0606b6eca8fb6e76ed5f98898e27e51897477833af11f3bfaefb8",
+          "xhttp-policy/include/xlang_xhttp_cache_store.h": "0c43d578101dcd6857f2447a2b55d6e3c4bc17515d11159e2fc6c231cce6cdbc",
+          "xhttp-policy/include/xlang_xhttp_redirect.h": "6fa07c9bca93a6aa93ba1d7b39f989ae27f557c5b64be4274c64da298bf0dd58",
+          "xhttp-policy/include/xlang_xhttp_policy.h": "e52d03953063c457bc2abb52535a64fa590227cd578098ce9313964213e86be4",
+          "xhttp-policy/include/xhttp_policy_host.h": "cbc0bc8935db7f490f0edd220f95eccef69cb8364029d6b9b9e3e41bb4ae375e",
+          "xhttp-policy/include/xlang_xhttp_cache_validate.h": "7132552d8f06a010ed2b13e93c96e7f943d05abfc60f6069afd83ddbe74c401f",
+          "xhttp-policy/include/xhttp_policy_host_sha.h": "9743c549cdb32defa0a2e034d8c1bb01264d0f42041eafe08abacd12e2ad2424",
+          "xhttp-policy/native/cache_store.c": "a860c485c2f66bb40de99011d8b05d7fc00a1fcc60b36cd242d6bf051e6474e1",
+          "xhttp-policy/native/cache_range.c": "84ea239c979d8e7f5410bf878faf689c40518200186615aa0a64c7acdaf7da4b",
+          "xhttp-policy/native/redirect.c": "2ec1db1e4995123e34c5512f466b6a3c9ae2b533da77ad56ca15f976273b1063",
+          "xhttp-policy/native/libxhttp_policy_native.so": "d911ef0cbca7e67f16b8b8741ccb2fe0f91d54e1d8a46f7a79d54a13bef126b6",
+          "xhttp-policy/native/cookie_jar.c": "35abd215c17f27c7efe5d4f1198fc07c327e72a053754cadec315e1ff18cfb7b",
+          "xhttp-policy/native/cache_validate.c": "45337c0cc4cb8e285e00880bfd2d54d63e2ef936064b729e9fbb6ddb277f1944",
+          "xhttp-policy/native/host_bootstrap.c": "07708123c110c5dd8540124c8427412eb9fd2fc8d1029166cce44d59d5a04a0f",
+          "xhttp-policy/src/cookie_jar.xl": "3729b88c1460d07f838c2007a9a906ed2b5f29a555243004d6a7e284ce43e399",
+          "xhttp-policy/src/cache_range.xl": "30335cd1078b4bb4ffd748dca78c5373b6933b58ffced0dc619e55bcc8107ded",
+          "xhttp-policy/src/cache_policy.xl": "67c950515ce4d2fdb08c0c999ab7d576c30958ca9219345c71b8597d8d0231a7",
+          "xhttp-policy/src/cache_store.xl": "078c02cec1af9d2750ea1ccd5a7fcbeb5e6841c5938e821f2ed81d2685919b11",
+          "xhttp-policy/src/transfer.xl": "3bb2c732bd7b50fb996e66ce65dccfd7ee834e87a0b6e7ea80f60558f2a9f162",
+          "xhttp-policy/src/cache_validate.xl": "cf14b8ab3ba4b88eaeaf72a7a8389ceb6ed0cabd00e995a897ff890b5202907c",
+          "xhttp-policy/src/host_bootstrap.xl": "71763fd1b7906ca2920f067bfd7f0b67bb7757bcdcbef9243f071b45e6b17351",
+          "xhttp-policy/examples/find_uncached_bytes.xl": "25dd0f7e97332d543866674e6036852592d3f7201be6c8bb44e4045c0bb9e133",
+          "xhttp-policy/examples/decide_whether_to_reuse_response.xl": "1325487a1d965e6ddb6c86ad1d895c9e55928744aabc3b3e850c412736f4eaf5",
+          "xhttp-policy/examples/prepare_conditional_cache_request.xl": "7590b2f11577f9561f97a9ec9211aa53164e9e66d64f54e95f21bbe8ef28c51d",
+          "xhttp-policy/examples/copy_response_cookies_to_a_request.xl": "008dff8fa9834c67d6ae310f17c58ac3af7b9c2168896bec6e23ee620a4ad94b",
+          "xhttp-policy/examples/remember_a_cookie.xl": "799e52f2e9ded1964608563c9f534423dc8f9213c7d304b48feffcc1d53fd906",
+          "xhttp-policy/examples/match_vary_cache_record.xl": "b26d566ef1f7cefedcfe4f3f39c0ebde3efb424b7f849e9d77e1383869f0c7fd",
+          "xhttp-policy/examples/update_cached_version.xl": "94c6f6d52de1867f9e971f96eab091d3ec9b205db62a4621e35115d1dbe353c0",
+          "xhttp-policy/examples/list_cache_invalidation_targets.xl": "dc855aa5c482fedebf26ebab05506c1b2ac74182ad5e903f774c809a98530920",
+          "xhttp-policy/examples/combine_cached_fragments.xl": "ac70a42b3576b0c7a2939dc527a8388165288588defdcdb97d28ac77d044ea4a",
+          "xhttp-policy/examples/prepare_a_redirect.xl": "4bfcc3bae05c9b4c00a3eaa6a932b2f725d2a836776d511cd1dfb19b3e39b816",
+          "xhttp-policy/examples/choose_retry_delay.xl": "5f5b395445f9c9a8fc58241da9c4531845f94240067d94e811480a39fdf1b6c5",
+          "xhttp-policy/examples/select_304_cache_entries.xl": "822ca26792d91a90080fb0ecea8969a214e2baaf297b8997c6c092eb35969f58",
+          "xhttp-policy/native/static/xlang.package.json": "947d5f2d841cc88b6a2ff282ea0e7855d68c87075febdbbd5bed9f140fcb18d6",
+          "xhttp-policy/native/static/libxhttp_policy_native.a": "ef7da2dff16c3513fbbc5d86ef53b23194c7afe1b51eee6681ba45248066e63f",
+          "xhttp-policy/native/static/bootstrap.c": "d3979462e4620d9e5c57a3e32d197468ea063ad64e404e197c78de9452bbd084",
+          "xhttp-client/vendor/xhttp-client.h": "203d5bfd0ed6c3b4085df930b96712ff65a90b1656227957bf8a8fb11e3ed952",
+          "xhttp-client/vendor/LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+          "xhttp-client/include/xhttp_client_dependency_slots.inc": "9696ed11177eed5f44f3dce5369822b9523c41fc95b02a38cc6040a3448dbb3c",
+          "xhttp-client/include/xlang_xhttp_client.h": "8d2ff16d09e70c440bd8ba61ef49759da3ba337890997ea9574b2a5f2a457319",
+          "xhttp-client/include/xlang_http_client_api.h": "3f2fd923f68c930c05ba36f5fcc4807b03b7d19ae65b05b6b024f1642691f46b",
+          "xhttp-client/include/xlang_http_upgrade.h": "09e49f4d9c8e87407ddcff4681453aacdfbd22ab078f1ba2f8baadc0a40cda1d",
+          "xhttp-client/include/xlang_xhttp_sse_client.h": "98453d66555259de947a62ecc18895e782c4d569075d3dd7eecbb0e863e94a4d",
+          "xhttp-client/include/xlang_http_call.h": "445569a208944af47a797a25b0bd3c4056474ec2acde0d3c0040959b403b8906",
+          "xhttp-client/include/xhttp_client_host_sha.h": "b99935afd94a76e5f9f9fa8e14a3cb9a0776477a1a878616a786aa4f566e7cf5",
+          "xhttp-client/include/xhttp_client_host.h": "1b73987578ef1d7b113057224710e208c30cfa62479dd580fddabc974664fb4b",
+          "xhttp-client/native/client.c": "04be3d22547fed16867600e882ec69b34e68ea83f2cbe129ebcfef6881a45c23",
+          "xhttp-client/native/sse_client.c": "8ab8642994fb620c98a761a413aeae865d5a436eeed5fe1fb1cc957825586956",
+          "xhttp-client/native/client_handles.h": "c4bc0593753fccf9470c9a9dcee9c05e582c1f8890f75bc8271b3117f2581798",
+          "xhttp-client/native/call.c": "1464b18cb60665a0333fe2fd9a0d1569e7560e5332acf49df1474002005b7435",
+          "xhttp-client/native/upgrade.c": "12f4984fa2b863e4a70e9ab76a7360e07f1454ee7b2c4d5647613708625b7008",
+          "xhttp-client/native/libxhttp_client_native.so": "972cd7a317d4310df29f46c8251aec8fbe7a3b6cd47aa25ec612b25120602e59",
+          "xhttp-client/native/host_bootstrap.c": "b7c447264a7e85767b933ed054e83681e01da20795f0cc09791b352c7d612bed",
+          "xhttp-client/src/client.xl": "634c9af12f1a7138ed9c222baca9c028c459433cbce4323f626c38431c67fdb7",
+          "xhttp-client/src/upgrade.xl": "a076a53a7190ce2c8047876d1389d3a042eda8cb80b783341a087025c9f39fa9",
+          "xhttp-client/src/sse_client.xl": "ac7a169b607751fb077ceaea39be3f062a6e0e6d2b92100624e6401331dd290d",
+          "xhttp-client/src/call.xl": "a079d8ad6bd16f0e1a5dd98df2565e4c92469b12d2651ab1e925600356c62701",
+          "xhttp-client/src/host_bootstrap.xl": "209c397b24289391348ab12a6b56645b6f16bf47d72481a90b7bcff5bd2abb2e",
+          "xhttp-client/examples/upgrade_tcp_over_loopback.xl": "fb8218030a8e29774aadb46ddbbc7daef9af269786e1456caacb74586818796d",
+          "xhttp-client/examples/retry_get_over_loopback.xl": "f88986c441b41dae4dbef24d92f99d9e385f776255674ad3c052ea5fd7a46b23",
+          "xhttp-client/examples/post_over_loopback.xl": "53b70b5230fb7de590713879d12763cc7bba8c47b6c5d27b9fa2938feda4e802",
+          "xhttp-client/examples/receive_sse_over_loopback.xl": "5a714b6df2a3e5101b9ead4f102dd98329a430cc43ea1bd772b79bf901ef4320",
+          "xhttp-client/examples/post_generated_body.xl": "2894e2c8526ad054a8e461e316d38898556bbd2b93b15f3d6f6e9ec39130b5a1",
+          "xhttp-client/examples/stream_response_body.xl": "13b363c48ca34ee5497c5f5f06adb7208674711cd9772f44056cdf2c681fea25",
+          "xhttp-client/examples/cancel_pending_request.xl": "c4c5a4731b3536c9dba8afd513f4cb1cce8a641a4ed9bddcc429ba9093b3573d",
+          "xhttp-client/examples/reuse_cached_response.xl": "5da217c1c935f45699d331f9538b30e06b78ae979760dc3ceafa75a99c0f287e",
+          "xhttp-client/examples/get_over_loopback.xl": "6831a3b6ec1f4730616b734f2f86532780e0516fdd4a36844040cab80f4a1346",
+          "xhttp-client/native/static/xlang.package.json": "9ff0ec937c5497d1cd227b5001c4960c395961cd0bd098601f715950590d10f7",
+          "xhttp-client/native/static/libxhttp_client_native.a": "910763f3d2a17b263607c5e812ac3f0984226cf4964e17435a4c226ff50eb503",
+          "xhttp-client/native/static/bootstrap.c": "658da982931eb93ca1b59fb8bf448804cdccf33606885d76f9cd9a75ff1b01bf",
+          "xws/vendor/xws.h": "cf95d9878239fc610eb51d82b9235b035981ad9887c7347c641dd16da20e7c33",
+          "xws/vendor/xws_decl.h": "d086d9493f516df340aaae3cb2ee8091ad8e10999f6c7ede1b71c23fd1cdcde2",
+          "xws/vendor/LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+          "xws/include/xlang_xws_connection.h": "4b15c8443d57f2b394792671210c11e3a53c590393cf7f8366c77b4581aaff6e",
+          "xws/include/xlang_xws.h": "ec682e00f9c9ddd4b158906761a5659bafd313b4b07f9c1d38219d85bad4b1c5",
+          "xws/include/xws_host.h": "1905dc864bce1ca37734ba00e9a0a4d8ca490f98935b759d4e2548d464e6db5a",
+          "xws/include/xws_host_sha.h": "39e9034522c9c4b90d7536d4768f857a4e328cf80b0d340ad004c56defc84475",
+          "xws/native/libxws_native.so": "00344786bcc5786e09d9c4e3ef39230a352f0d852ecc687e1d34aca0ef38d235",
+          "xws/native/connection.c": "f4ac9072c684d34b31e21872462bc0bccaba1375cc32b7605e27866ca267b1b6",
+          "xws/native/host_bootstrap.c": "a2f6481376b5118ade7abca040bbf79e0de086e09b4efda7afb72c5f7e9ce81d",
+          "xws/src/connection_config.xl": "0b68c8e312399e2753cb8a874ac14ea4bc95a86782e59d6c5165d869c546a357",
+          "xws/src/connection.xl": "b04052a0fece813db29dc501d54712f86cc1831a451b9483c68ebd6aa9be4ba5",
+          "xws/src/host_bootstrap.xl": "0f42cd6be9822581591f5729e6ed889bf6c4b8d1de90f207ebd050f099687a1f",
+          "xws/examples/configure_connection.xl": "54ec0d0710ab28ac7132c1e010aa1cba687617733a1cfcd6be6f3e5550d8fb30",
+          "xws/examples/configure_compressed_connection.xl": "155f187af2f6663e61633b2480409effe8879f1db9be9cdbab24d37e2b677333",
+          "xws/native/static/xlang.package.json": "12a8d5b814ffbec9bb161c0cd4948162ac07335c0ace576d145d1a98c6d4c15d",
+          "xws/native/static/libxws_native.a": "87ac80782b1e49015324a86b8e259549776b725655aada1185ba1ab4919b45c6",
+          "xws/native/static/bootstrap.c": "f55363f448569d01a913d83cfcf01948a978173ffd53f038f52b5d0cb5df3382",
+          "xhttp/vendor/xhttp.h": "2a2061efd13fcc9bf360f625766298a675fcf07c537f1e0c94b5cad159991c6a",
+          "xhttp/vendor/LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+          "xhttp/include/xlang_xhttp.h": "4625ca71e70af83f11e7c0c27448663f8ed4a247ce1e9998bbcebe920defce63",
+          "xhttp/include/xlang_xhttp_vary.h": "da18a45f69f2e9fe5763b0b7c5a1ca8a1c6f70abe602591cb2264ade1133d6a6",
+          "xhttp/include/xlang_xhttp_sse.h": "23fb18e03d9ef20dd2d34284ac39b8a4f666c353faa735aab3e5e890010a19f6",
+          "xhttp/include/xlang_xhttp_body_stream.h": "99a20fe85e295191e92b7aebad5d08edcf340dee3fdf35d256c33383ff6cf7c3",
+          "xhttp/include/xlang_xhttp_request_plan.h": "9032d6e7ae7b74f37696b009dcfd820f5cd631e41bcdb9bbe551a551fec7b219",
+          "xhttp/include/xlang_xhttp_range.h": "798bf14686b46465ffd0fc30010b13fafe5b394411d27e1872f75dd2476887c4",
+          "xhttp/include/xhttp_host_sha.h": "2cbd1d1a9e7ba6ce1036c285e17f2257f28feeba9ab43b71490bd9da7e72aa5d",
+          "xhttp/include/xlang_xhttp_body_coding.h": "a5cfac4c17eadfc7c9b9c184eebb1c6253fa174e1557b4b13e6c5b07160c3116",
+          "xhttp/include/xlang_xhttp_parameter.h": "71c14a7359259465676934bc861a750ac6aaa8966fafb58eaad124aea738c61b",
+          "xhttp/include/xlang_xhttp_headers.h": "4cbae76130f17b9d158734cdf2b6220b0dd337b4220db3b10a4e572ac070e6e2",
+          "xhttp/include/xhttp_native_host.h": "5b4fb67b879509fbe00a80154a88fa22eddce653eeaa1611e8a7c2351f283591",
+          "xhttp/include/xlang_xhttp_origin.h": "26533ae6b3053ca5b459375b3aad53c7124031d99c641ef31a3fff0ee38ef3c3",
+          "xhttp/include/xlang_xhttp_form_data.h": "1b9d55e6f9456cf481ed1bbbabcbc77abfc6deae20f558f629cb89d3e521a14e",
+          "xhttp/include/xlang_xhttp_encoding.h": "3da0ccd247085af1b4cbe89579d9c7b3af54e0c20f1c41280f5d721f4f702721",
+          "xhttp/include/xlang_xhttp_client_auth.h": "aa9efeec96240df183f51132a66e975c60a8ff39d0e491f0c26a0325041e3e55",
+          "xhttp/include/xlang_xhttp_retry_after.h": "1e5a8eadcb993d44b9be912320c9c759db3b69984b5b6db30ee4b5aca019ac54",
+          "xhttp/include/xlang_xhttp_query.h": "13ac009a6186a9adfa73496f1b88c2b04c3863805a08fd17faa1cb2943491554",
+          "xhttp/include/xlang_xhttp_url.h": "4615fa0a14959fa2ec555fa38f2da67f0defbd71e92fd02957ce5529f2b2697c",
+          "xhttp/include/xlang_xhttp_exchange.h": "cbef3faa024dd79ab8f61c11cb87f42c70c26aeb917c54da5054c28c411ac38b",
+          "xhttp/include/xlang_xhttp_body.h": "9609e0dc7a10e71353c669a5a685ebd08ee79189cc1f93ed039c578c19996d28",
+          "xhttp/include/xlang_xhttp_digest.h": "f9cab0ea71aaba037691f36fd584c1cb10a4442b329d38c5f5e9fb39ed437db4",
+          "xhttp/include/xlang_xhttp_forward.h": "faa2d410bd33df9f1b624ec155278ad3468b350ea89542848321ac9c0ca712b9",
+          "xhttp/include/xlang_xhttp_server_fields.h": "590a10d7af1a9abb0d926337c0ccecfbc5342240dad37d1fb7cbaa6259917b14",
+          "xhttp/include/xlang_xhttp_validators.h": "f7c5cbd1d86e20547da3638588422f7a79750e91fa681ecd2db9283073e90e26",
+          "xhttp/include/xlang_xhttp_form.h": "204a70770a037f6ffdda8ed9b4c7a890d7f08b4740ae7ee0fd38d19e0b799031",
+          "xhttp/include/xlang_xhttp_language.h": "04f2fdef2b89519df1e0ce744e930bd8789256750f992de87b2513d0e7a569f5",
+          "xhttp/include/xlang_xhttp_request.h": "c4e4074d7cd8f1bc222e5e96734aa17e509e3f59bba50e6d3733c97fdc6a0558",
+          "xhttp/include/xlang_xhttp_server_auth.h": "83781a1f25a6706803cc5e6f1c15cabd958dd424ce33cc3fddecb0b49dc3ed04",
+          "xhttp/include/xlang_xhttp_auth.h": "15f8e1aced43237c85d91b082b18aa28f77c9ad2aa60d96cffe0a5a91fd71902",
+          "xhttp/include/xlang_xhttp_disposition.h": "2e6492a2f3b376cacab284b777e4e33610d1807cbf64b6c75d6ce012e7a128d0",
+          "xhttp/include/xlang_xhttp_cache.h": "8df81872dd635640a8b40a11f06f67647ab7a62e05e3a9136eeaf874af4b15b2",
+          "xhttp/include/xlang_xhttp_query_params.h": "9ec6078f26b37b060fa507f65adb1a9e882f7a7078c3dbfc2e38f7dd35682526",
+          "xhttp/include/xlang_xhttp_multipart.h": "9cf4963f8d23bbb92dc7381fce1b678553a8e966cf5abe03103a5fbe646f3db3",
+          "xhttp/include/xlang_xhttp_server.h": "96f8d404f552b374e4702f7a878618e3ed87f6efb0d3c9efd12a9571fca98c86",
+          "xhttp/include/xlang_xhttp_auth_schemes.h": "a11734058d7b761f7aa07704717dfa1f36936030a6ff1a55dd69f107d41e038b",
+          "xhttp/include/xlang_xhttp_cookie.h": "091e61c71352eee6b32aad6bae3eaf51a8c2729a394aa6bac7da6061f66fc9d9",
+          "xhttp/include/xlang_xhttp_media.h": "04c8edc87471fb647953d6b430bb409447995f9360faa9bde90c35c308d692ba",
+          "xhttp/native/query.c": "9ec052b3f8f46575c5441045651660931e68924654a97afc8ede82b372fe04ad",
+          "xhttp/native/query_params.c": "de5dea9c2b1ba4ab94caada672f39e63a23dd10671db5b19be3be174657b1bff",
+          "xhttp/native/multipart.c": "342f21c250c721a54c81d0242b29358f5de24f8713b64abeb2956bfdaad8b36b",
+          "xhttp/native/cookie.c": "3c16d77025baf0502f7955eda95993fe8ba50ea0fd28943f7b24e2a2fb127eef",
+          "xhttp/native/request_plan.c": "6639b565a8a22f5dec02da756fe3100203c58d80c79ebf0963d6e6ec72e48109",
+          "xhttp/native/body.c": "d94deb59c073da164c121125bf770ec6bf0c4d9cf767db8460019405dddcd322",
+          "xhttp/native/form.c": "a9ffb8d85db3746eaf1f21bcea37bf40b30cde1f01ea949dc6c3b9df1b91318d",
+          "xhttp/native/url.c": "e850cd1645ecb610f6af78009fde4115ffaf4c9ac5c2da7dfbe14f2655833088",
+          "xhttp/native/headers.c": "c9070e6035090fa9849abd59a58f6b11b4567d90b9068979fa1271451ac8bd4c",
+          "xhttp/native/body_stream.c": "81d063ccbe90b7b4406707d504d9efa96a489dbdc628954d30b8dde18eb0da2c",
+          "xhttp/native/form_data.c": "f640c34efa6df4e3997b1342f0b8b29a29c41e92df229bebbb3199b7b3d7d678",
+          "xhttp/native/body_coding.c": "e59380572d1d391d38dc146523b80988bd55a2c44f323715729b67aef823b372",
+          "xhttp/native/server.c": "fef5bd3ac13335a410cacf7a1d8019bfe63400a689c183c988e0b88aeda5d105",
+          "xhttp/native/origin.c": "19fbd9588f067db8f0f7eebf58c31d931216b435381b1a17a1732e9295815bef",
+          "xhttp/native/media.c": "a19fd08cbeb82a5f33cfd666f0b86be5b1c2435614a36e6c03804121a55efa29",
+          "xhttp/native/libxhttp_native.so": "c45c718ce021b06b519048afa610bd747f61ed4a3971f9287d1e252015180766",
+          "xhttp/native/exchange.c": "9ef620913e850c23ec4620d262c33724f108a6be3e4b59206dd08fbce29acc89",
+          "xhttp/native/request.c": "547f6b2207bf640aabaa73cc51613e1e97bf094f69c33ba7398f3219a6616b34",
+          "xhttp/native/host_bootstrap.c": "5f49fa64241700233cc0e813c270716c7e7c338e12d2fd151640e6feb58d0722",
+          "xhttp/native/parameter.c": "4c2f6aaf1785c21ea09d8f36a746a2ba24db3c64468aa8271277c20ca0a5170c",
+          "xhttp/native/sse.c": "16d556a6938c5f532bf4020ad1662d100bc3c9f4eba2b5966b58791709612095",
+          "xhttp/src/body_stream.xl": "68ae0d6416c5c60fe5a8bd9d0ef67eae6cd2a4fc3dc200ba2be1f0582e794ccc",
+          "xhttp/src/forward.xl": "df597977c771ac7948cf3c012f5bfc973b8415843f607083e599a5773e0c0289",
+          "xhttp/src/headers.xl": "1e1deb07e2298711d18373e6d1e6bb8a1642a3a4aa831b33373c4b1c9ef3fadb",
+          "xhttp/src/url.xl": "c3770253ccb71935c0bc4659704b3468bd08e3f0d9d7c8f930c53cc6c25dbf3e",
+          "xhttp/src/sse.xl": "a875cd110176aaa9604f255ca1dcafa63fa97c1d71fa793706f4139b2fdf3a51",
+          "xhttp/src/encoding.xl": "bc5aa5577316417c6a8054be250706ab0336dc78f89ae8e02783dbd2222bf8bd",
+          "xhttp/src/body.xl": "a41006c8967ce1ca93346d6427012b864308d122da056f5defb5ca344b734192",
+          "xhttp/src/form_data.xl": "c73d79e3d9776831e3e411aea4e7006d741d2591df4cbe170ff96f3a0dae47a8",
+          "xhttp/src/server.xl": "d88f15d1db56f22c2bef55f2b5ca6194760e9c6184b09f798629805f4205ef8a",
+          "xhttp/src/body_coding.xl": "5fe35ec2a43125c0317afdaec3e4db64c80e923e83b37596d374f653dcfbad32",
+          "xhttp/src/media.xl": "7fc0eac5798f7e5ce7d4f8723dcbfe92558770c756ea81235cb968b73db03e89",
+          "xhttp/src/request_plan.xl": "983cc387ebffa678e5800892a3c9a9bb5f1db37f4fd7e29650e8db7c564f62ed",
+          "xhttp/src/digest.xl": "1f51fa1cc07488470774032f5c85d2e305a129485762e7ed888aa14e3431688c",
+          "xhttp/src/form.xl": "a7be589350d6d88d48e6685980e4d5ba27bb119028bc6b43eaa908a738176604",
+          "xhttp/src/cache.xl": "76538507389a45d537950150c431dddff6d0b8ce7f89724ae1413229f6313b7b",
+          "xhttp/src/range.xl": "45c1a8d05590c2174cb7a054fea1f1fa5a1d36a667e5e16ecf43a69dc84b0d48",
+          "xhttp/src/query.xl": "05bc85334384f48fd2120ffa71a7cec3c3752b084c3591c6e7e88be1cc73e9be",
+          "xhttp/src/request.xl": "e39b196fc94c16089f5c59b2b9b435bc7140558503e7da494e3bab549397c922",
+          "xhttp/src/origin.xl": "254ae62d3d7145c2452ed3fc7fcf90350372d57ad365df40258014a56f6e4dee",
+          "xhttp/src/language.xl": "84daa22da10d6a7ade47b00846b718456479ecb62c3398aff31b9f910203fa12",
+          "xhttp/src/parameter.xl": "7f3e6c3377e375a086a2121e3c7a7ff1be6aa7d9be1f6b63b05ff9d4651448c0",
+          "xhttp/src/auth.xl": "c0692c47b63612f342fd343084386e0a7c313092abe892454c5fc1c1dceacce0",
+          "xhttp/src/response.xl": "a43d202459fb90bbbd2b08e08389695ed0181ea3185e9eb57d860792adeb663f",
+          "xhttp/src/query_params.xl": "24e13cdf134703792948776779ff99a2d6adcdb2f044dfa117bd9adf977c0e62",
+          "xhttp/src/auth_schemes.xl": "c53cca3c32137db8ea21812f8ab9c40e9a1abc7d330d70a6d61488fe8097aee4",
+          "xhttp/src/vary.xl": "e8ac7752fe0ae7ca94ec7344757f0e66a0c47ce31856986197f55a2feae5d74a",
+          "xhttp/src/multipart.xl": "2ab3aabae6265009b05e4065e852490c37c414f294c3511ff4b17bacd3c20b58",
+          "xhttp/src/exchange.xl": "5393d7b257f0cea6a37f58c95c5388fed5f66c92366ff1da8c067e2061eaf391",
+          "xhttp/src/retry_after.xl": "05adcaa6b632fd6462790c04a5819d487c838fe1c1bb67844b24a1591d33ef62",
+          "xhttp/src/validators.xl": "17044ac34dcceb9b7eeb1746f17bb90e5d9472cbb4546b9ef6fe362fad6754de",
+          "xhttp/src/host_bootstrap.xl": "2ed502c3273333fb2fe90db09442c423dfb1792de0c7b3882e91ad2dd72ea127",
+          "xhttp/src/cookie.xl": "2475dd96f46a44d8e346653a3d6bd45fe5f870aea193c670f61903ca8e9c0597",
+          "xhttp/examples/build_http1_server_reply.xl": "2974efec6bda5bdd0ef81809c5cfbadb2bcab5488b8a2824cad9b67bc48ea199",
+          "xhttp/examples/challenge_over_loopback_tcp.xl": "352625f79f7af14063ebe597c7eecbd772a8e29f2ae716a46ea3541547b27d0c",
+          "xhttp/examples/gzip_a_body.xl": "e7f90374fc76788cb21d46930bfecd6078fff7846bfd58879d401a8b831445b1",
+          "xhttp/examples/decode_content_encoding.xl": "1795b12689a048690a4941245a7164687748bce4affbaab426a14c1bfe57cd6a",
+          "xhttp/examples/inspect_content_encodings.xl": "dc42c574c86007578eb86017552c66b209fe6434d84898059d56bf868621d568",
+          "xhttp/examples/compose_a_response_body.xl": "6c764a66863024e2f77abb3eadb9124847aeb71ccb0b62463882c1e33de3bbde",
+          "xhttp/examples/read_server_basic_auth.xl": "3618073077d63313978187a440d4add9aec7091a89bcc13e6bd368b47b356c83",
+          "xhttp/examples/write_digest_authentication_info.xl": "56658a7f3ca3b737932c8a67ba5a09033f6679a97bd4485c552b20515fc02453",
+          "xhttp/examples/build_client_request.xl": "efdf55e133a2dbf836286848de7239ce5acd34200c9a3ed44fd28334732dd167",
+          "xhttp/examples/read_request_origin.xl": "36d103a957f4ac50a881f5ec9605f29212b99b65a9374cb11c91569a12f7ca81",
+          "xhttp/examples/set_client_authentication.xl": "3d804f229d8f13155d41011fe43e3c9bc088acd4bad8571240f8c4a1a9a561e6",
+          "xhttp/examples/read_bearer_challenge.xl": "05d54b0741e9d2e6db1bacf386c263d7fec51de6d044e6529fcaf37b6529ac5e",
+          "xhttp/examples/choose_response_encoding.xl": "b83f6f6ac7e4d7d3167a4a1f4bf9060251f0ef63b8473929af95af301f5f4439",
+          "xhttp/examples/build_multipart_ranges.xl": "2286bc741baad5ac355b4167f38b74c19d4345cc92c0a72797e9290c7511be87",
+          "xhttp/examples/encode_extended_filename.xl": "eda0c517c09301ea05c7fdb3a04105cfb593873c0f396544aaec00dcbdd29539",
+          "xhttp/examples/read_digest_challenge.xl": "872a7de132264274663eab7157070183c4ed0a54a11dcf875b3705d91b41a938",
+          "xhttp/examples/http_parameter_reference.xl": "de47e9cc48daa748c08ab5e2500fae1fe0617c9335fd40a8839a243272d11e2b",
+          "xhttp/examples/evaluate_conditional_request.xl": "1f05ec02299a6d73aa1a15d3956a87b3a9b7ad3ac36b4eaab97575fb22da6dcc",
+          "xhttp/examples/parse_multipart_form.xl": "5bbdbf4f13b3104a01fb8422b830d50b739f1ada1e1303516de07fb3aa16fb6e",
+          "xhttp/examples/exchange_over_loopback_tcp.xl": "e86e7649e9438300322f4d3eb2c5e69c525019d017dde1efb240d2b49897ae91",
+          "xhttp/examples/read_authentication_challenges.xl": "a3640b847d699fd4ba243688a37acbb1f70b1620e6cd57345d9abbc122347343",
+          "xhttp/examples/read_client_digest_info.xl": "321d49b66b659c774abf3e742ae3b3d51ff6e22264db70e20b06090688dca678",
+          "xhttp/examples/apply_byte_range.xl": "a060a695a102165e80c16d7da9f6c84f3cdd50d9f48493cda5b66ad2565aa129",
+          "xhttp/examples/read_server_cookies.xl": "3410c2d624cf1f87afde788af0c3bbb1675399e0b0c1261ebea7d3c74c41f8a0",
+          "xhttp/examples/read_server_query_params.xl": "9544d7331a79592d6339c2aff38114fd349f09a2d9e77fa75b1edbbc5c0dc07c",
+          "xhttp/examples/produce_streamed_body.xl": "89979647315e551cd83b6e605558edb1d639fdbe256a4092b0a4f018a72c4fb7",
+          "xhttp/examples/handle_server_form_over_loopback.xl": "5f7d6a9d52064d75f2419613797c36210666ff4df2a9d3cc8ae928ed344afdf4",
+          "xhttp/examples/read_multipart_stream.xl": "a44c67d2c21d46b338e4337e3f39c66a8baf6d425b74ece1508e24202fec8d61",
+          "xhttp/examples/parse_http1_server_request.xl": "265fda2f1d26877cebb2a7296d2c8688075a078383b8f6e1dd69c1d82221b1d5",
+          "xhttp/examples/read_bearer_credentials.xl": "dff4d3edac6f4b1c31d1f8d44965dbcfe87dc65dadb84dbea6fe8209d56c9478",
+          "xhttp/examples/inspect_set_cookie.xl": "68e7f6319c1779396b0b96f83cd3a33331468456180a4f35aff063e11c460569",
+          "xhttp/examples/inspect_vary_dimensions.xl": "662000ae8a7f46835a39cf4e8bec25be609c6fdbd6368ae4b7882cb358867989",
+          "xhttp/examples/build_form_request.xl": "0feca49b6b22a5c134149eab677ebf265431a3253feb0877733d8efd618af3f4",
+          "xhttp/examples/serve_http1_over_loopback.xl": "4a935e8fdc5143c73b14476314b05af0f57e5db2979055e498ef24a7e1c22cb5",
+          "xhttp/examples/repeated_query_params.xl": "ff8742df87f7780cddcd35ca029a4fad1e3d7d1f36b7e19c56b1c5beb3751205",
+          "xhttp/examples/wait_for_body_stream_capacity.xl": "695641d9fdd7f336c397b18c532d1e2e6a778be037ea02d898fc2200d1365ceb",
+          "xhttp/examples/inspect_mime_type.xl": "a5ffd4db2fb7cbf7220a563fd56bfa28c2ba0fd800557d80b4b3b1c0c98a6e54",
+          "xhttp/examples/read_digest_extended_username.xl": "e6122d61285880bd2e9944529b7983ce816dc674a8c5c483c44673ae1074d0b2",
+          "xhttp/examples/write_basic_credentials.xl": "8c8fd70f260f709c331168496f8e42d828c63633545f8cbaa18032c12a6d1cf0",
+          "xhttp/examples/write_multipart_request.xl": "b1c6b6fd61a0e9e212ce3f2565b84b60c4c64d6278f4f369434f80754359dbed",
+          "xhttp/examples/measure_cached_response_age.xl": "61a4c9c54d19d2991185f241dfcc42c22ac99510dec1209a5d51c2e89338a854",
+          "xhttp/examples/prepare_forwarded_options.xl": "95d236723aa23dfb1aea70b9c6c9ff22580ccf41b0bfbc70e4744bf468f38dbd",
+          "xhttp/examples/prepare_chunked_request.xl": "a1c6962a9ae0eee898cb6ae3d0654aa49b5d6ece63184906506472942c04c6f3",
+          "xhttp/examples/derive_origin_from_url.xl": "547f8657cb8496222b75166f6c13bfb2d32c181b74845c252714f34b8e2f769a",
+          "xhttp/examples/build_server_auth_challenges.xl": "3b67979d08fdd09a2f67b75e5745a9f65085ca6b376bcd5cd027dc49d232f4d2",
+          "xhttp/examples/resolve_reference.xl": "91f5d5f603fa72ddba400b55e3036d9c202412b734b35b21454c3fb0677d8041",
+          "xhttp/examples/read_body_in_chunks.xl": "bea9d95e2ec67850bf6a855efc067f26ad3ea07663734b5e039ff897b369c8ed",
+          "xhttp/examples/assemble_response_headers.xl": "f1b063b4b26a8b4ba0973a2bcde3f1497c3b0db15ead8f328e2f6e6a9f44ae01",
+          "xhttp/examples/choose_response_media_type.xl": "35d475539a25c339761c66b989d5dd667d8c3319442de67b7afb0d699de62af7",
+          "xhttp/examples/read_sse_in_chunks.xl": "13e705345f1949635db8bc254cfa60b07c184493ce762631acb5507445e832e3",
+          "xhttp/examples/compare_entity_tags.xl": "d164b09e910784d92a3ef47ef6532dae3a3359a5599404e1cacce63b672a31fa",
+          "xhttp/examples/choose_response_language.xl": "75f58271ce758d25061113cb324a01b1bcaa5fee21fc1acffdce513ecdf6e0d0",
+          "xhttp/examples/query_and_form_encoding.xl": "615b97c990d2bb7813327adae00d7bc0d780ef2f44f615bdfadf95d470e0a935",
+          "xhttp/examples/prepare_http1_request.xl": "37f59450131532406cd9133ccd744e6ebd28fc1b4cae59f2fd661841e3420182",
+          "xhttp/examples/read_client_challenges.xl": "c1d058c306090dc2d1ce3fa4f6c9bc48b0bb71522e83a4e6a6a4cf024fbe077c",
+          "xhttp/examples/request_target.xl": "dd9b9311bdabd6f8f859312f709772865f3daf5a0f9cdb52a4877364ec6ea394",
+          "xhttp/examples/read_retry_after.xl": "e0ddf16ed5f3101b96dea9cea9d80a0d6f11eaf88e130bc6c89806849e0ce030",
+          "xhttp/native/static/libxhttp_native.a": "8ab420c4d03ba58ba3168cd86821c606bab9dc3887bcc33a8f448d873147f893",
+          "xhttp/native/static/xlang.package.json": "0f4b79621484c5634290ba4def53a0687b7e57928dd37c53ecc0086246cbc7ba",
+          "xhttp/native/static/bootstrap.c": "2b39c8b4498ef896d19a3a497538623bf95c3ab3925204e9be1d538786031c57",
+          "xws-client/vendor/xws-client.h": "762e3f99e868924e37c2cb97af3076fa3c75b131078b2233f634664fa6b66eac",
+          "xws-client/vendor/LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+          "xws-client/vendor/xws-client_decl.h": "72f612fcbbf74727490c3002003e16df7218c9f168a68e59bada526f749bbac4",
+          "xws-client/include/xws_client_host.h": "155ad267b9baeb86f2f3eb4e1e1a491d366f93fc87d9063f09138eb8baf11420",
+          "xws-client/include/xlang_xws_client.h": "79bdb2da8b58c0ea11238413432348cc796494ce14906a9c4d0c78d6a6f40a81",
+          "xws-client/include/xlang_xws_client_runtime.h": "89be40d9b161de294785aa933030306bdfbb758a1ed2785809ec2a729883f11c",
+          "xws-client/include/xws_client_dependency_slots.inc": "f0748285140c6a96f1bbe9dd41a806ae1420c403b3621235bab110a31cde3bd8",
+          "xws-client/include/xws_client_host_sha.h": "7e8bf1b79b2baf3bb52c5938bcd2711e346ee2a5e69ce586ef79ea2bcaf0d57c",
+          "xws-client/native/client.c": "1401501143370891c520131c8c7eb49e0294899123bbcaa2fe0344049560e80d",
+          "xws-client/native/libxws_client_native.so": "e53e9a803445659bbcd2df638b64163ce9ddf27772fc308720312fdb74102d38",
+          "xws-client/native/host_bootstrap.c": "e5653436ddbe585ced383603eb0b442a7cd7ba7e062c6e2c419aef6778eb9a3c",
+          "xws-client/src/client.xl": "ed1ee8d03e98e31f2abb704c8c9df0567b9bd20fe13fac71a47073f03fd6f68e",
+          "xws-client/src/host_bootstrap.xl": "ff25a2e5b5c3468a4f73e4cb67146d2df32ae53b1a141e048704499aa91fe586",
+          "xws-client/examples/loopback_peer.xl": "193d2cefccf3541def754834a16b02ed7e82400c43b227708ae9baf9800714e5",
+          "xws-client/examples/connect_over_loopback.xl": "a1e5269c39cb868c331f1960c1911e6afb2de64ce8ace170bc3191520e24ddc6",
+          "xws-client/native/static/xlang.package.json": "135dedf1088c56a990d1ec5b4fa4d983ff4052536ccd0b2df7441ff1189b46b0",
+          "xws-client/native/static/libxws_client_native.a": "9b4f1c84d18f484b469226a6ff9ed25937e24d9f0d6b8e6164bf065c18e65977",
+          "xws-client/native/static/bootstrap.c": "54bec0eec0c084843936e6328a7c83256865ab491eb5d30b1aa7d5975eaebea8"
+        },
+        "variants": {
+          "static": {
+            "connect_over_loopback": {
+              "imageSha256": "7fe37c3a6db89b7ee59549c71e4f6303563d74dfad6ef4207dc2d52f7efd54fd",
+              "inputReportSha256": "47be617f1dc98e4be8cdee41c968673f363fd47016ed4d699ad51b005bb8a239",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "101 tea"
+            },
+            "connect_workload": {
+              "imageSha256": "6f812b744b3c6456e9a58bc60ec35df41e4ff1fc0b8836dc4dcc31131fa3d46a",
+              "inputReportSha256": "5d4c257db87894b46c13532dd2349020e341aecbc28b8f7d91c60d6f067b65d5",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "measurements": {
+                "cold": {
+                  "c": {
+                    "samples": 9,
+                    "millisecondsMedian": 0.7107999990694225,
+                    "millisecondsRange": [
+                      0.6482999888248742,
+                      0.9068000072147697
+                    ],
+                    "allocationsMedian": 207,
+                    "allocationsRange": [
+                      207,
+                      207
+                    ],
+                    "reallocationsMedian": 0
+                  },
+                  "xlang": {
+                    "samples": 9,
+                    "millisecondsMedian": 0.8514000073773786,
+                    "millisecondsRange": [
+                      0.7044999947538599,
+                      0.9291010064771399
+                    ],
+                    "allocationsMedian": 214,
+                    "allocationsRange": [
+                      214,
+                      214
+                    ],
+                    "reallocationsMedian": 0
+                  },
+                  "allocationDelta": 7,
+                  "ratio": 1.197805301761437
+                },
+                "warm": {
+                  "c": {
+                    "samples": 49,
+                    "millisecondsMedian": 0.447300000814721,
+                    "millisecondsRange": [
+                      0.3848000051220879,
+                      0.6004000024404377
+                    ],
+                    "allocationsMedian": 196,
+                    "allocationsRange": [
+                      196,
+                      196
+                    ],
+                    "reallocationsMedian": 0
+                  },
+                  "xlang": {
+                    "samples": 49,
+                    "millisecondsMedian": 0.4422999918460846,
+                    "millisecondsRange": [
+                      0.38150000909809023,
+                      0.6892999954288825
+                    ],
+                    "allocationsMedian": 203,
+                    "allocationsRange": [
+                      203,
+                      203
+                    ],
+                    "reallocationsMedian": 0
+                  },
+                  "allocationDelta": 7,
+                  "ratio": 0.9888217997774887
+                }
+              }
+            }
+          },
+          "dynamic": {
+            "connect_over_loopback": {
+              "imageSha256": "4df27a74f1a64fdf9f77c48fc033fb9ca0f39e6796c5f616ad382975f282ec54",
+              "inputReportSha256": "7e3f84e13f9da73cbfe5d40c71e4ec62c05c103b30e68dbd8b5b45f5554ae1e4",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libxhttp_client_native.so",
+                "libxhttp_native.so",
+                "libxhttp_policy_native.so",
+                "libxws_client_native.so",
+                "libxws_native.so",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "101 tea"
+            },
+            "connect_workload": {
+              "imageSha256": "711f70d6e276abe676c8429641ee3dda8397eee659071016de25c9c1524cf96f",
+              "inputReportSha256": "ea3db36dee7123c3ea55ce9c50e1aeba3847c1ce600e547803e810b9a75ec2bb",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libxhttp_client_native.so",
+                "libxhttp_native.so",
+                "libxhttp_policy_native.so",
+                "libxws_client_native.so",
+                "libxws_native.so",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "measurements": {
+                "cold": {
+                  "c": {
+                    "samples": 9,
+                    "millisecondsMedian": 0.9086000063689426,
+                    "millisecondsRange": [
+                      0.8470000029774383,
+                      1.0474000009708107
+                    ],
+                    "allocationsMedian": 208,
+                    "allocationsRange": [
+                      207,
+                      208
+                    ],
+                    "reallocationsMedian": 0
+                  },
+                  "xlang": {
+                    "samples": 9,
+                    "millisecondsMedian": 0.9144999930867925,
+                    "millisecondsRange": [
+                      0.866300004418008,
+                      0.9731000027386472
+                    ],
+                    "allocationsMedian": 214,
+                    "allocationsRange": [
+                      214,
+                      214
+                    ],
+                    "reallocationsMedian": 0
+                  },
+                  "allocationDelta": 6,
+                  "ratio": 1.0064934918297306
+                },
+                "warm": {
+                  "c": {
+                    "samples": 49,
+                    "millisecondsMedian": 0.64080000447575,
+                    "millisecondsRange": [
+                      0.5936000088695437,
+                      0.8174999966286123
+                    ],
+                    "allocationsMedian": 196,
+                    "allocationsRange": [
+                      196,
+                      197
+                    ],
+                    "reallocationsMedian": 0
+                  },
+                  "xlang": {
+                    "samples": 49,
+                    "millisecondsMedian": 0.6766000005882233,
+                    "millisecondsRange": [
+                      0.6203999946592376,
+                      0.9512999968137592
+                    ],
+                    "allocationsMedian": 203,
+                    "allocationsRange": [
+                      203,
+                      203
+                    ],
+                    "reallocationsMedian": 0
+                  },
+                  "allocationDelta": 7,
+                  "ratio": 1.0558676589613352
+                }
+              }
+            }
+          }
+        }
+      },
+      "reportSha256": {
+        "verified-source-linux/report.json": "366011ba5a3037a84d2e4c447f778be0e38e02f4590b59aeeb819c6cce44bc07",
+        "verified-native-linux/report.json": "2fb1db105f6ec4ca4658bac8b6cffe8d1608aa262929ac684cfff73f02ad3d63",
+        "verified-client-build-linux/build.json": "0f6e1c1bc8f4df98bd7e059718a126aa08811d0173a72d0a813d09fa24db3a77",
+        "verified-ws-build-linux/build.json": "fbecd78c03b2b616348ee42fa220b0bb6b73d46b22cc2f8e4e167a801917237e",
+        "verified-delivery-linux/report.json": "36639291526c48e82c017ef494323e3c2107ee6e0c33ac1f969c8dc743269040",
+        "upstream-linux/report.json": "11ff1a823c4c635a305e1076cb0130628c4a3c8dd75cfdcd4410a28fbe53a29d",
+        "regression-xws-linux/report.json": "fc720f0280560f6783efc7e9f4440665d314a4e1f38525d558ebf58ef074142e"
+      },
+      "evidenceRoot": "/var/tmp/xws-client-20261206"
+    }
+  },
+  "api": {
+    "xrtWsClientCheck": {
+      "nativeSignature": "bool xrtWsClientCheck( const xhttpresponse* pResponse, xstrview Key, const xwsclientconfig* pConfig, xwsclienthandshake* pHandshake )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsClientConfigInit": {
+      "nativeSignature": "void xrtWsClientConfigInit( xwsclientconfig* pConfig )",
+      "nativeImage": true,
+      "status": "partial",
+      "xlang": "Client.defaults projects connection, HTTP scalar options and compression features."
+    },
+    "xrtWsClientRequestClone": {
+      "nativeSignature": "xhttprequest* xrtWsClientRequestClone( const xhttprequest* pRequest, const xwsclientconfig* pConfig, char sKey[XWS_KEY_CAPACITY] )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsClientRequestCreate": {
+      "nativeSignature": "xhttprequest* xrtWsClientRequestCreate( xstrview Url, const xwsclientconfig* pConfig, char sKey[XWS_KEY_CAPACITY] )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsClientResultConnection": {
+      "nativeSignature": "xwsconn* xrtWsClientResultConnection( const xwsclientresult* pResult )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsClientResultDestroy": {
+      "nativeSignature": "void xrtWsClientResultDestroy( xwsclientresult* pResult )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsClientResultRef": {
+      "nativeSignature": "xwsclientresult* xrtWsClientResultRef( xwsclientresult* pResult )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsClientResultResponse": {
+      "nativeSignature": "const xhttpresponse* xrtWsClientResultResponse( const xwsclientresult* pResult )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsClientResultTakeConnection": {
+      "nativeSignature": "xwsconn* xrtWsClientResultTakeConnection( xwsclientresult* pResult )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsClientResultTakeResponse": {
+      "nativeSignature": "xhttpresponse* xrtWsClientResultTakeResponse( xwsclientresult* pResult )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsConnect": {
+      "nativeSignature": "xhttpcall* xrtWsConnect( xhttpclient* pClient, xstrview Url, const xwsclientconfig* pConfig, const xwsconnevents* pEvents, ptr pEventData, xwsconnectproc pProc, ptr pData )",
+      "nativeImage": true,
+      "status": "partial",
+      "xlang": "Client.connect URL submits the native HTTP Call and fixed native event table."
+    },
+    "xrtWsConnectAsync": {
+      "nativeSignature": "xfuture* xrtWsConnectAsync( xhttpclient* pClient, xstrview Url, const xwsclientconfig* pConfig, const xwsconnevents* pEvents, ptr pData )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsConnectRequest": {
+      "nativeSignature": "xhttpcall* xrtWsConnectRequest( xhttpclient* pClient, const xhttprequest* pRequest, const xwsclientconfig* pConfig, const xwsconnevents* pEvents, ptr pEventData, xwsconnectproc pProc, ptr pData )",
+      "nativeImage": true,
+      "status": "partial",
+      "xlang": "Client.connect custom request submits the original native clone/Upgrade path."
+    },
+    "xrtWsConnectRequestAsync": {
+      "nativeSignature": "xfuture* xrtWsConnectRequestAsync( xhttpclient* pClient, const xhttprequest* pRequest, const xwsclientconfig* pConfig, const xwsconnevents* pEvents, ptr pData )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsConnectRequestSync": {
+      "nativeSignature": "xwsclientresult* xrtWsConnectRequestSync( xhttpclient* pClient, const xhttprequest* pRequest, const xwsclientconfig* pConfig, const xwsconnevents* pEvents, ptr pData )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsConnectSync": {
+      "nativeSignature": "xwsclientresult* xrtWsConnectSync( xhttpclient* pClient, xstrview Url, const xwsclientconfig* pConfig, const xwsconnevents* pEvents, ptr pData )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsRequestCreate": {
+      "nativeSignature": "xhttprequest* xrtWsRequestCreate( xstrview Url )",
+      "nativeImage": true,
+      "status": "verified",
+      "xlang": "Client.request creates the native customizable base GET."
+    }
+  },
+  "xwsApiDelta": {
+    "xrtWsConnAttach": {
+      "nativeSignature": "xwsconn* xrtWsConnAttach( xnetstream* pStream, const xwsconnconfig* pConfig, const xwsconnevents* pEvents, ptr pData )",
+      "xlang": "Native xws-client calls Attach after the HTTP handoff. Direct raw transport is not a language entry point yet."
+    },
+    "xrtWsConnAttachTls": {
+      "nativeSignature": "xwsconn* xrtWsConnAttachTls( xtlsstream* pStream, const xwsconnconfig* pConfig, const xwsconnevents* pEvents, ptr pData )",
+      "xlang": "Native xws-client calls AttachTls after the authenticated HTTPS handoff. Direct raw transport is not a language entry point yet."
+    },
+    "xrtWsConnState": {
+      "nativeSignature": "xwsconnstate xrtWsConnState(const xwsconn* pConnection)",
+      "xlang": "Connection.state and callback ConnectionView.state"
+    },
+    "xrtWsConnRole": {
+      "nativeSignature": "xwsrole xrtWsConnRole(const xwsconn* pConnection)",
+      "xlang": "Connection.role and callback ConnectionView.role"
+    },
+    "xrtWsConnProtocol": {
+      "nativeSignature": "xstrview xrtWsConnProtocol( const xwsconn* pConnection )",
+      "xlang": "Connection.protocol preserves a missing native protocol"
+    },
+    "xrtWsConnAsyncBytes": {
+      "nativeSignature": "size_t xrtWsConnAsyncBytes(const xwsconn* pConnection)",
+      "xlang": "Connection.asyncBytes"
+    },
+    "xrtWsConnAsyncCount": {
+      "nativeSignature": "uint32 xrtWsConnAsyncCount(const xwsconn* pConnection)",
+      "xlang": "Connection.asyncCount"
+    },
+    "xrtWsConnText": {
+      "nativeSignature": "xnetresult xrtWsConnText( xwsconn* pConnection, xstrview Text )",
+      "xlang": "ConnectionView.text on the Worker"
+    },
+    "xrtWsConnBinary": {
+      "nativeSignature": "xnetresult xrtWsConnBinary( xwsconn* pConnection, xbytesview Data )",
+      "xlang": "ConnectionView.binary on the Worker"
+    },
+    "xrtWsConnWaitAsync": {
+      "nativeSignature": "xfuture* xrtWsConnWaitAsync( xwsconn* pConnection, xwsconnwait Wait )",
+      "xlang": "Connection.waitAsync for WRITE, DRAIN and CLOSE"
+    },
+    "xrtWsConnTextAsync": {
+      "nativeSignature": "xfuture* xrtWsConnTextAsync( xwsconn* pConnection, xstrview Text )",
+      "xlang": "Connection.textAsync"
+    },
+    "xrtWsConnBinaryAsync": {
+      "nativeSignature": "xfuture* xrtWsConnBinaryAsync( xwsconn* pConnection, xbytesview Data )",
+      "xlang": "Connection.binaryAsync"
+    },
+    "xrtWsConnCloseAsync": {
+      "nativeSignature": "xfuture* xrtWsConnCloseAsync( xwsconn* pConnection, uint16 iCode, xstrview Reason )",
+      "xlang": "Connection.closeAsync"
+    },
+    "xrtWsConnError": {
+      "nativeSignature": "const xerror* xrtWsConnError(const xwsconn* pConnection)",
+      "xlang": "Connection.raiseCause and the borrowed terminal cause"
+    },
+    "xrtWsConnAbort": {
+      "nativeSignature": "bool xrtWsConnAbort(xwsconn* pConnection)",
+      "xlang": "Connection.abort and callback ConnectionView.abort"
+    },
+    "xrtWsConnDestroy": {
+      "nativeSignature": "void xrtWsConnDestroy(xwsconn* pConnection)",
+      "xlang": "Connection.close or owned-view retirement releases one caller reference"
+    }
+  }
+}

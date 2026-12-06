@@ -1,0 +1,11 @@
+import "xws-client" as websocket
+
+extern "xwsClientRejectBadHost" @no_raise func rejectBadHost() as bool
+
+func main(...) as int
+    assert websocket.Client.defaults().Connection.Role == c_uint(0)
+    assert rejectBadHost()
+    assert websocket.Client.defaults().Connection.Role == c_uint(0)
+    println("xws-client provider rejected ABI and symbol mismatches")
+    return 0
+end

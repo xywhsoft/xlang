@@ -1,0 +1,45 @@
+import xhttp
+import "xhttp-client" as http
+import "xws" as ws
+
+export extern "XL6XwsClientConfig" struct ClientConfig @header("xlang_xws_client.h")
+    ws.ConnectionConfig Connection
+    http.HttpCallOptions Http
+    ws.DeflateNegotiation Deflate
+    bool EnableDeflate
+    bool RequireDeflate
+end
+
+extern "xl6XwsConnectDrop" @header("xlang_xws_client.h") @no_raise @nonblocking @c_result("local_drop") func _dropConnect(ConnectAttempt attempt)
+extern "xl6XwsDropUnpublished" @header("xlang_xws_client.h") @no_raise @nonblocking @c_result("local_drop") func _dropConnection(ws.Connection connection)
+extern "xl6XwsClientResponseDrop" @header("xlang_xws_client.h") @no_raise @nonblocking @c_result("local_drop") func _dropResponse(xhttp.HttpResponse response)
+extern "xl6XwsClientRequestDrop" @header("xlang_xws_client.h") @no_raise @nonblocking @c_result("local_drop") func _dropRequest(xhttp.HttpRequest request)
+
+export class Client
+    static extern "xl6XwsClientConfigInit" @header("xlang_xws_client.h") @no_raise @c_output(0) func defaults() as ClientConfig
+    static extern "xl6XwsClientRequest" @header("xlang_xws_client.h") @no_raise @c_text_view(0) @c_result("owned_view") @factory(1,0,_dropRequest) func request(string url) as xhttp.HttpRequest
+
+    static extern "xl6XwsClientConnect" @header("xlang_xws_client.h") @no_raise @c_text_view(1) @c_ref(2) @c_text_view(3) @c_owned_callback(4,-1,"XL6XhttpCallbackOwner",0) @c_pack(7,"XL6XwsClientHandlers",5,4) @c_pack_callback_group(7,"Data",8,"optional") @c_pack_field(7,"MessageBegin",5,"owned_callback") @c_pack_field(7,"MessageData",6,"owned_callback") @c_pack_field(7,"MessageEnd",7,"owned_callback") @c_pack_field(7,"Close",8,"owned_callback") @c_owned_callback(5,-1,"XL6XhttpCallbackOwner",0) @c_owned_callback(6,-1,"XL6XhttpCallbackOwner",0) @c_owned_callback(7,-1,"XL6XhttpCallbackOwner",0) @c_owned_callback(8,-1,"XL6XhttpCallbackOwner",0) @c_result("owned_view") @factory(9,0,_dropConnect) func connect(http.HttpClient client, string url, ClientConfig config, string protocols="", ConnectDone? done=null, ws.MessageBegin? begin=null, ws.MessageData? data=null, ws.MessageEnd? endMessage=null, ConnectionClosed? closed=null) as ConnectAttempt
+    static extern "xl6XwsClientConnectRequest" @header("xlang_xws_client.h") @no_raise @c_const(1) @c_ref(2) @c_text_view(3) @c_owned_callback(4,-1,"XL6XhttpCallbackOwner",0) @c_pack(7,"XL6XwsClientHandlers",5,4) @c_pack_callback_group(7,"Data",8,"optional") @c_pack_field(7,"MessageBegin",5,"owned_callback") @c_pack_field(7,"MessageData",6,"owned_callback") @c_pack_field(7,"MessageEnd",7,"owned_callback") @c_pack_field(7,"Close",8,"owned_callback") @c_owned_callback(5,-1,"XL6XhttpCallbackOwner",0) @c_owned_callback(6,-1,"XL6XhttpCallbackOwner",0) @c_owned_callback(7,-1,"XL6XhttpCallbackOwner",0) @c_owned_callback(8,-1,"XL6XhttpCallbackOwner",0) @c_result("owned_view") @factory(9,0,_dropConnect) func connect(http.HttpClient client, xhttp.HttpRequest request, ClientConfig config, string protocols="", ConnectDone? done=null, ws.MessageBegin? begin=null, ws.MessageData? data=null, ws.MessageEnd? endMessage=null, ConnectionClosed? closed=null) as ConnectAttempt
+end
+
+export extern "XL6XwsConnectAttempt*" class ConnectAttempt @header("xlang_xws_client.h") @lifetime("owned") @policy("xl6XwsConnectAttemptPolicy")
+    native point handle
+    extern "xl6XwsConnectWait" @no_raise func waitFor(int64 milliseconds=-1) as c_int
+    extern "xl6XwsConnectCancel" @no_raise func cancel() as bool
+    extern "xl6XwsConnectResult" @no_raise @c_const(0) @c_output(1,0) func result() as c_int
+    extern "xl6XwsConnectRaiseCause" @no_raise @c_const(0) @c_result("bool_status") func raiseCause()
+    extern "xl6XwsConnectTake" @no_raise @c_result("owned_view") @factory(1,0,_dropConnection) func takeConnection() as ws.Connection?
+    extern "xl6XwsConnectTakeResponse" @no_raise @c_result("owned_view") @factory(1,0,_dropResponse) func takeResponse() as xhttp.HttpResponse?
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "XL6XwsClientCompletion*" class Completion @header("xlang_xws_client.h") @lifetime("callback")
+    native point handle
+    extern "xl6XwsClientResult" @no_raise @c_const(0) get result() as c_int
+    extern "xl6XwsClientStatus" @no_raise @c_const(0) get responseStatus() as c_ushort
+    extern "xl6XwsClientError" @no_raise @c_const(0) @c_result("scope_view",0) func error() as http.HttpCallErrorView?
+end
+
+export typedef ConnectDone = func(http.HttpCallControl,Completion)
+export typedef ConnectionClosed = func(ws.ConnectionView,ws.CloseView,http.HttpCallErrorView?)

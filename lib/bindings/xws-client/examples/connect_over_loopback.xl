@@ -1,0 +1,86 @@
+// xl run lib/bindings/xws-client/examples/connect_over_loopback.xl
+// 预期输出 101 tea。服务端只使用回环地址与系统分配的端口。
+import "xhttp-client" as http
+import "xws-client" as websocket
+import "xws" as ws
+from "loopback_peer.xl" import requestHead, switchProtocol, frame, receive
+
+func waitOperation(ws.ConnectionFuture operation)
+    try
+        assert operation.waitFor(5000) == ws.XWAIT_OK
+        operation.raiseCause()
+        assert operation.state == ws.XFUTURE_RESOLVED
+    finally
+        operation.close()
+    end
+end
+
+func exchange(http.HttpClient httpClient, TcpListener listener)
+    auto text = Buffer()
+    auto seen = sem(0, 1)
+    string url = "ws://localhost:" + string(listener.localAddress().port) + "/tea"
+    auto attempt = websocket.Client.connect(httpClient, url, websocket.Client.defaults(), "tea.v1",
+        null, null,
+        func(ws.ConnectionView connection, ws.MessageDataView part)
+            assert text.append(part.copy())
+        end,
+        func(ws.ConnectionView connection)
+            assert seen.post()
+        end)
+    try
+        auto peer = listener.accept(5000)
+        try
+            auto request = requestHead(peer)
+            assert request.target == "/tea"
+            // 同一次写入携带 101 和首个数据帧，验证 HTTP 预读字节也交给 WebSocket。
+            assert peer.send(switchProtocol(request, "tea.v1") + frame(WsOpcode.text, b"tea")) == NetStatus.ok
+            assert attempt.waitFor(5000) == ws.XWAIT_OK
+            attempt.raiseCause()
+            auto response = attempt.takeResponse()
+            if response == null then throw RuntimeError "missing Upgrade response" end
+            assert response.status == c_ushort(101)
+            response.close()
+            auto connection = attempt.takeConnection()
+            if connection == null then throw RuntimeError "missing WebSocket connection" end
+            try
+                assert (connection.protocol() ?? "") == "tea.v1" and seen.waitTimeout(5000)
+                waitOperation(connection.textAsync(text.text()))
+                assert receive(peer, WsOpcode.text) == b"tea"
+                waitOperation(connection.closeAsync())
+                auto close = receive(peer, WsOpcode.close)
+                assert peer.send(frame(WsOpcode.close, close)) == NetStatus.ok
+                waitOperation(connection.waitAsync(ws.XWS_CONN_WAIT_CLOSE))
+                println(101, text.text())
+            finally
+                if connection.state != ws.XWS_CONN_CLOSED then assert connection.abort() end
+                connection.close()
+            end
+        finally
+            peer.close()
+        end
+    finally
+        attempt.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            auto httpClient = http.HttpClient.open(engine)
+            try
+                exchange(httpClient, listener)
+            finally
+                httpClient.close()
+            end
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    return 0
+end

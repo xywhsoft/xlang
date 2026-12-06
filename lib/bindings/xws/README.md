@@ -13,4 +13,6 @@ xl run lib/bindings/xws/examples/configure_compressed_connection.xl
 
 `ControlReserve` 在发送预算中为控制帧留出空间。客户端帧的掩码占用额外线路字节。异步队列预算与线路发送预算分别生效，超时以毫秒为单位。显式子协议只在同步校验时借用。
 
-本阶段的语言候选支持连接配置和预检。连接接管、事件、Writer 和 Future 的原生入口随候选包提供，语言所有权及传输验收继续推进。
+`xws-client` 完成握手后可取出 `xws.Connection`。在调用方可提交 `textAsync`、`binaryAsync` 和 `closeAsync`，并用 `waitAsync` 等待可写、排空或关闭。提交 Future 的完成表示传输受理，排空使用单独的等待。最后用 `close()` 释放当前引用。
+
+消息回调中的 `ConnectionView` 可直接在 Worker 上提交短消息。消息元数据、数据和关闭视图在回调返回时失效。原始 TCP/TLS 接管、Writer、引用与移交发送的语言接口继续推进。

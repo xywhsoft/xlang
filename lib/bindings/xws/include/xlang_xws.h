@@ -22,25 +22,35 @@ typedef struct XL6XwsConnectionConfig {
     bool DeflateEnabled;
 } XL6XwsConnectionConfig;
 
+static inline XL6XwsConnectionConfig xl6XwsConnectionOptions(const xwsconnconfig* config)
+{
+    return (XL6XwsConnectionConfig){
+        config->Role, config->MessageLimit, config->FrameLimit, config->SendLimit, config->ControlReserve,
+        config->CloseTimeout, config->AutoPong, config->AsyncBytesLimit, config->AsyncCountLimit, config->AsyncBatch,
+        config->Deflate, config->Inflater, config->Deflater, config->DeflateEnabled,
+    };
+}
+
 static inline void xl6XwsConfigInit(XL6XwsConnectionConfig* output)
 {
     xwsconnconfig config;
     xrtWsConnConfigInit(&config);
-    *output = (XL6XwsConnectionConfig){
-        config.Role, config.MessageLimit, config.FrameLimit, config.SendLimit, config.ControlReserve,
-        config.CloseTimeout, config.AutoPong, config.AsyncBytesLimit, config.AsyncCountLimit, config.AsyncBatch,
-        config.Deflate, config.Inflater, config.Deflater, config.DeflateEnabled,
-    };
+    *output = xl6XwsConnectionOptions(&config);
 }
 
 /* The native protocol view borrows call-site storage only. */
-static inline bool xl6XwsConfigValidWithProtocol(const XL6XwsConnectionConfig* config, xstrview protocol)
+static inline xwsconnconfig xl6XwsNativeConfig(const XL6XwsConnectionConfig* config, xstrview protocol)
 {
-    const xwsconnconfig native = {
+    return (xwsconnconfig){
         config->Role, protocol, config->MessageLimit, config->FrameLimit, config->SendLimit, config->ControlReserve,
         config->CloseTimeout, config->AutoPong, config->AsyncBytesLimit, config->AsyncCountLimit, config->AsyncBatch,
         config->Deflate, config->Inflater, config->Deflater, config->DeflateEnabled,
     };
+}
+
+static inline bool xl6XwsConfigValidWithProtocol(const XL6XwsConnectionConfig* config, xstrview protocol)
+{
+    const xwsconnconfig native = xl6XwsNativeConfig(config, protocol);
     return xrtWsConnConfigValid(&native);
 }
 

@@ -1,0 +1,75 @@
+#ifndef XLANG_XWS_CONNECTION_H
+#define XLANG_XWS_CONNECTION_H
+
+#include "xlang_xws.h"
+#include <__xl_runtime/xl6_foreign_view.h>
+
+extern const XL6_ForeignViewDescriptorV1 xl6XwsConnectionPolicy;
+extern const XL6_ForeignViewDescriptorV1 xl6XwsFuturePolicy;
+void xl6XwsDropUnpublished(xwsconn*);
+
+static inline uint32 xl6XwsState(const xwsconn* connection) { return xrtWsConnState(connection); }
+static inline uint32 xl6XwsRole(const xwsconn* connection) { return xrtWsConnRole(connection); }
+static inline int xl6XwsFutureState(const xfuture* future) { return xrtFutureState(future); }
+static inline int xl6XwsFutureWait(xfuture* future, int64 timeout) { return xrtFutureWaitFor(future, timeout); }
+#define xl6XwsFutureDrop xrtFutureDestroy
+#define xl6XwsFutureCancel xrtFutureCancel
+#define xl6XwsCallbackState xl6XwsState
+#define xl6XwsCallbackRole xl6XwsRole
+#define xl6XwsCallbackAbort xrtWsConnAbort
+
+static inline bool xl6XwsRaiseError(const xerror* error)
+{
+    if (!error) return true;
+    xrtSetError(error);
+    return false;
+}
+
+static inline bool xl6XwsRaiseConnectionError(const xwsconn* connection)
+{
+    return xl6XwsRaiseError(xrtWsConnError(connection));
+}
+
+static inline bool xl6XwsRaiseFutureError(const xfuture* future)
+{
+    return xl6XwsRaiseError(xrtFutureError(future));
+}
+
+static inline int xl6XwsText(xwsconn* connection, xstrview text)
+{
+    return xrtWsConnText(connection, text);
+}
+
+static inline int xl6XwsBinary(xwsconn* connection, xbytesview data)
+{
+    return xrtWsConnBinary(connection, data);
+}
+
+static inline int xl6XwsWaitAsync(xwsconn* connection, xwsconnwait condition, xfuture** output)
+{
+    *output = xrtWsConnWaitAsync(connection, condition);
+    return *output ? 0 : -1;
+}
+
+static inline int xl6XwsTextAsync(xwsconn* connection, xstrview text, xfuture** output)
+{
+    *output = xrtWsConnTextAsync(connection, text);
+    return *output ? 0 : -1;
+}
+
+static inline int xl6XwsBinaryAsync(xwsconn* connection, xbytesview data, xfuture** output)
+{
+    *output = xrtWsConnBinaryAsync(connection, data);
+    return *output ? 0 : -1;
+}
+
+static inline int xl6XwsCloseAsync(xwsconn* connection, uint16 code, xstrview reason, xfuture** output)
+{
+    *output = xrtWsConnCloseAsync(connection, code, reason);
+    return *output ? 0 : -1;
+}
+
+static inline xbytesview xl6XwsMessageBytes(const xbytesview* data) { return *data; }
+static inline xstrview xl6XwsCloseReason(const xwsconnclose* close) { return close->Reason; }
+
+#endif

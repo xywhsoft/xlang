@@ -1,0 +1,22 @@
+{
+  "format": "xlang-package-1",
+  "name": "xws-client",
+  "version": "1.0.0",
+  "abiVersion": "1",
+  "kind": "xlang-extlib",
+  "artifact": {
+    "kind": "source",
+    "cSources": ["native/xws_client.c", "native/client.c"],
+    "xlSources": ["src/client.xl"],
+    "includeDirs": ["include"],
+    "runtimeSymbols": ["xl6ErrorScopeBegin", "xl6ErrorScopeEnd", "xl6CallbackFailureRecordV1"],
+    "xrtModules": ["XRT_MODULE_WEBSOCKET_KEYGEN", "XRT_MODULE_HTTP_UPGRADE", "XRT_MODULE_WEBSOCKET_DEFLATE",
+      "XRT_MODULE_EVENT"]
+  },
+  "links": [],
+  "loadlibs": [],
+  "dependencies": [
+    {"name": "xws", "version": "1.0.0", "abiVersion": "1"},
+    {"name": "xhttp-client", "version": "1.0.0", "abiVersion": "1"}
+  ]
+}
