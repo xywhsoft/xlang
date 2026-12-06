@@ -1,0 +1,24 @@
+// xl run lib/bindings/xws/examples/configure_compressed_connection.xl
+// 预期输出 deflate 12 65536。本例沿用 configure_connection.xl 的连接配置。
+import "xws" as ws
+
+func main(...) as int
+    auto config = ws.ConnectionOptions.defaults()
+    config.Role = ws.XWS_ROLE_CLIENT
+    config.DeflateEnabled = true
+
+    // 假设 HTTP Upgrade 已协商出 client_max_window_bits=12。
+    // 客户端此后发送消息时使用对端接受的窗口。
+    auto negotiated = config.Deflate
+    negotiated.Flags = ws.XWS_DEFLATE_CLIENT_MAX_WINDOW
+    negotiated.ClientMaxWindowBits = c_uchar(12)
+    config.Deflate = negotiated
+
+    // 限制每条接收消息解压后的字节数。
+    auto inflater = config.Inflater
+    inflater.OutputLimit = uint64(65536)
+    config.Inflater = inflater
+    assert ws.ConnectionOptions.valid(config)
+    println("deflate", config.Deflate.ClientMaxWindowBits, config.Inflater.OutputLimit)
+    return 0
+end

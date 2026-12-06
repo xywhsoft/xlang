@@ -1,0 +1,31 @@
+import "xws" as ws
+
+func main(...) as int
+    auto config = ws.ConnectionOptions.defaults()
+    assert config.Role == ws.XWS_ROLE_SERVER
+    assert config.MessageLimit == ws.XWS_CONN_MESSAGE_LIMIT_DEFAULT
+    assert config.FrameLimit == ws.XWS_CONN_FRAME_LIMIT_DEFAULT
+    assert config.SendLimit == ws.XWS_CONN_SEND_LIMIT_DEFAULT
+    assert config.ControlReserve == ws.XWS_CONN_CONTROL_RESERVE_DEFAULT
+    assert config.CloseTimeout == ws.XWS_CONN_CLOSE_TIMEOUT_DEFAULT and config.AutoPong
+    assert config.AsyncBytesLimit == ws.XWS_CONN_ASYNC_BYTES_DEFAULT
+    assert config.AsyncCountLimit == ws.XWS_CONN_ASYNC_COUNT_DEFAULT
+    assert config.AsyncBatch == ws.XWS_CONN_ASYNC_BATCH_DEFAULT and not config.DeflateEnabled
+    assert config.Deflate.Flags == c_uint(0)
+    assert config.Deflate.ServerMaxWindowBits == c_uchar(15) and config.Deflate.ClientMaxWindowBits == c_uchar(15)
+    assert config.Inflater.WindowBits == c_uchar(15) and config.Deflater.WindowBits == c_uchar(15)
+    assert config.Inflater.OutputLimit == uint64(67108864)
+    assert config.Deflater.Level == c_int(6) and config.Deflater.OutputLimit == uint64(18446744073709551615)
+    assert ws.ConnectionOptions.valid(config)
+    config.Role = ws.XWS_ROLE_CLIENT
+    config.CloseTimeout = int64(-1)
+    config.DeflateEnabled = true
+    auto accepted = config.Deflate
+    accepted.Flags = ws.XWS_DEFLATE_SERVER_NO_CONTEXT | ws.XWS_DEFLATE_CLIENT_MAX_WINDOW
+    accepted.ClientMaxWindowBits = c_uchar(12)
+    config.Deflate = accepted
+    assert ws.ConnectionOptions.valid(config, "telemetry.v1")
+    assert config.Deflater.WindowBits == c_uchar(15), "validating a configuration does not rewrite the caller's compression settings"
+    println("xws native defaults and negotiated deflate config passed")
+    return 0
+end

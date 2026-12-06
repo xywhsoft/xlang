@@ -1,0 +1,61 @@
+export const c_uint XWS_ROLE_CLIENT = 0
+export const c_uint XWS_ROLE_SERVER = 1
+export const c_uint XWS_DEFLATE_SERVER_NO_CONTEXT = 1
+export const c_uint XWS_DEFLATE_CLIENT_NO_CONTEXT = 2
+export const c_uint XWS_DEFLATE_SERVER_MAX_WINDOW = 4
+export const c_uint XWS_DEFLATE_CLIENT_MAX_WINDOW = 8
+export const c_uint XWS_DEFLATE_CLIENT_MAX_WINDOW_ANY = 16
+
+export const c_size XWS_CONN_MESSAGE_LIMIT_DEFAULT = 1048576
+export const uint64 XWS_CONN_FRAME_LIMIT_DEFAULT = 1048576
+export const c_size XWS_CONN_SEND_LIMIT_DEFAULT = 1048576
+export const c_size XWS_CONN_CONTROL_RESERVE_DEFAULT = 512
+export const int64 XWS_CONN_CLOSE_TIMEOUT_DEFAULT = 5000
+export const c_size XWS_CONN_ASYNC_BYTES_DEFAULT = 1048576
+export const c_uint XWS_CONN_ASYNC_COUNT_DEFAULT = 1024
+export const c_uint XWS_CONN_ASYNC_BATCH_DEFAULT = 64
+
+export extern "xwsdeflate" struct DeflateNegotiation @header("xlang_xws.h")
+    c_uint Flags
+    c_uchar ServerMaxWindowBits
+    c_uchar ClientMaxWindowBits
+end
+
+export extern "xwsinflaterconfig" struct InflaterConfig @header("xlang_xws.h")
+    uint64 OutputLimit
+    c_uchar WindowBits
+    bool NoContextTakeover
+    bool Retain
+end
+
+export extern "xwsdeflaterconfig" struct DeflaterConfig @header("xlang_xws.h")
+    uint64 OutputLimit
+    c_int Level
+    c_uint Strategy
+    c_uchar WindowBits
+    bool NoContextTakeover
+    bool Retain
+end
+
+export extern "XL6XwsConnectionConfig" struct ConnectionConfig @header("xlang_xws.h")
+    c_uint Role
+    c_size MessageLimit
+    uint64 FrameLimit
+    c_size SendLimit
+    c_size ControlReserve
+    int64 CloseTimeout
+    bool AutoPong
+    c_size AsyncBytesLimit
+    c_uint AsyncCountLimit
+    c_uint AsyncBatch
+    DeflateNegotiation Deflate
+    InflaterConfig Inflater
+    DeflaterConfig Deflater
+    bool DeflateEnabled
+end
+
+export class ConnectionOptions
+    static extern "xl6XwsConfigInit" @header("xlang_xws.h") @no_raise @c_output(0) func defaults() as ConnectionConfig
+    static extern "xl6XwsConfigValid" @header("xlang_xws.h") @no_raise @c_ref(0) func valid(ConnectionConfig config) as bool
+    static extern "xl6XwsConfigValidWithProtocol" @header("xlang_xws.h") @no_raise @c_ref(0) @c_text_view(1) func valid(ConnectionConfig config, string protocol) as bool
+end

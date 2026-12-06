@@ -1,0 +1,2203 @@
+{
+  "format": "xrt-xlang-extension-candidate-1",
+  "status": "qualified-local-candidate",
+  "product": "xws",
+  "scope": "Complete native providers and typed connection configuration",
+  "capturedAt": "2026-12-06T08:00:37+08:00",
+  "upstreamPin": "8ff3dda72a75c44a2b47b8305e894cd1989cade3",
+  "latestUpstream": "f6084d31e30d86f027f38bc8b6c2190a4c64804f",
+  "verifiedIndependentProductCount": 25,
+  "upstreamArchiveText": "The example and native test sources retain the Git archive CRLF checkout bytes. Their LF-normalized bytes match the canonical Git blobs at the verified upstream HEAD.",
+  "upstreamProductTrees": {
+    "xacme": "bfc1877203048528608baa4bc041377efad7bf78",
+    "xcron": "95366062aa0a8c5c2826258318e0b9497d849b18",
+    "xhttp-client": "f7db99d98999b262f2eb05956a3ee4ffd0d3d3c6",
+    "xhttp-policy": "1da6e92e990f0021af766041fbe812344fe5bb61",
+    "xhttp-server": "ce477d69b62d005dbb45592292607f585402e3f0",
+    "xhttp": "e15d0d1fa61a4f74e61ae492b1c55ccaad5f0850",
+    "ximap": "f91ae01c792df224dd7ac214b43dfb9a67576bbc",
+    "xjwt": "f02e2269adfb30d1be201602ab03abb57da1d066",
+    "xllm-session": "e4a7880e6a4834ff0cab79d2f14831e55033b519",
+    "xllm": "2f1c412b70896fb0057848640db3abb271aa670e",
+    "xmail": "14cdfceff19e1e2737a670626892c97d347b36ce",
+    "xmqtt": "c881c4714d9fab4f7d4f20c9c652cc5dc0da8672",
+    "xoauth2": "1a751b68fdd868755770e3e84edcc739d094e9b8",
+    "xpop3": "8983c0e8585b14efb10592aadce8a929a885d244",
+    "xredis": "9dad2794c698031f6de8c30e728dd567ff263ecd",
+    "xrpc": "2ba215c2462fb35240e0139b7f5f4fb9bc27d232",
+    "xrudp": "61d004f514b3fb7956e8e134ef7bf68eda567df1",
+    "xsmtp": "714fcf3eb95dd49a6cf8559adc45d80fece7df43",
+    "xssh": "6f80f8afd876104d5c6137c0fd583e0d45ec9546",
+    "xtp": "4b6a8db776f27ee91cc01414a95047f965d1722d",
+    "xwork": "71096061555367a0cf7a6e238d44aebb5c9d9541",
+    "xws-client": "225e1e415a60c7e765f58b3db6e4f58f0ef2e2f8",
+    "xws-group": "3bb1dd51650446730711fe06e53068cf058ac8c8",
+    "xws-server": "4b0c57af1a7c74fd3b41ddbffebb4118d013c117",
+    "xws": "d40867e6092ca6afe35daec9001019bad97b3baf"
+  },
+  "upstreamSourceSha256": {
+    "LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+    "single/extlibs/xws.h": "cf95d9878239fc610eb51d82b9235b035981ad9887c7347c641dd16da20e7c33",
+    "single/extlibs/xws_decl.h": "d086d9493f516df340aaae3cb2ee8091ad8e10999f6c7ede1b71c23fd1cdcde2",
+    "single/xrt.h": "7234aad4e67b86739880471c1668f62038ace4c565a46102e28e9ae70d0be94b",
+    "extlibs/xws/config/modules.json": "48ec310dee31a516007bbb545da5f9f02dffe0d0a43f89a7d093f613c94c5511",
+    "extlibs/xws/examples/websocket/runtime_loopback/main.c": "19a7db2495c2dfc2c0251d7aad2ca293b1ab3a857fbfb4b756d1664fb0ee4f3a"
+  },
+  "upstreamHeadCoreHeaderSha256": "fe851d14d352bf9f330b88ca5d464ff7a5f7238476a7e171560e8aa5296cf9f6",
+  "sourceSha256": {
+    "docs/xrt-extension-integration.md": "f9f12d8450229264731be5ebf5e0ade70f71d249c2b70793b30db523612b0346",
+    "lib/bindings/xws/README.md": "38d39337b512a3af92c971c40193399ecb94db2fbcbe270141ec256230b2f388",
+    "lib/bindings/xws/bench/config_reference.c": "fc06059265f34af8fb4ce1d6d727ed8f8fb9677e73f4a36a12680e4931b95c2b",
+    "lib/bindings/xws/bench/config_reference.h": "ac35c409be22a5b794bed5a3922c3e9a225355266236cbd3647ab72b7240ef45",
+    "lib/bindings/xws/bench/config_workload.xl": "fa1abe0be77a7d3babbb0a5732788f43026df7889b8a10200d87753d959e0dba",
+    "lib/bindings/xws/examples/configure_compressed_connection.xl": "155f187af2f6663e61633b2480409effe8879f1db9be9cdbab24d37e2b677333",
+    "lib/bindings/xws/examples/configure_connection.xl": "54ec0d0710ab28ac7132c1e010aa1cba687617733a1cfcd6be6f3e5550d8fb30",
+    "lib/bindings/xws/hosted/bootstrap.c": "a2f6481376b5118ade7abca040bbf79e0de086e09b4efda7afb72c5f7e9ce81d",
+    "lib/bindings/xws/hosted/bootstrap.xl": "0f42cd6be9822581591f5729e6ed889bf6c4b8d1de90f207ebd050f099687a1f",
+    "lib/bindings/xws/hosted/contract.h": "1905dc864bce1ca37734ba00e9a0a4d8ca490f98935b759d4e2548d464e6db5a",
+    "lib/bindings/xws/hosted/provider.c": "f7b0c8660bf7f499221a986f9ba8b5b33e6790447e205309bc09c06b790fb4cc",
+    "lib/bindings/xws/hosted/static_bootstrap.c": "f55363f448569d01a913d83cfcf01948a978173ffd53f038f52b5d0cb5df3382",
+    "lib/bindings/xws/include/xlang_xws.h": "e485c4843d5ab28d5d60ffe8c69a692df27fae5446d089166c3037df76fc5762",
+    "lib/bindings/xws/native/xws.c": "7ee2579fe649b2430fa1772f6183531489a5b7d45780fe2dda5dee55c982cdd5",
+    "lib/bindings/xws/src/connection_config.xl": "0b68c8e312399e2753cb8a874ac14ea4bc95a86782e59d6c5165d869c546a357",
+    "lib/bindings/xws/test/config_contract.xl": "b6c17165a996abe71635b9ccfa8233f7701d041e20667492bd58ada06f6fc99c",
+    "lib/bindings/xws/test/config_failures.xl": "6df441217d7ca2548b1a92c6a59ee1f40b300569121119ec9e8b82539261454e",
+    "lib/bindings/xws/test/native_binding_contract.xl": "ed68f13a86f6f4847b310803d50086f79e3fd2cf23eb1d17a949d3a37bbfcbc5",
+    "lib/bindings/xws/test/native_peer.c": "3f4d58fe13edfc8c10897dd899417af49792e4ecd334e6fdd443a20a2d1f1309",
+    "lib/bindings/xws/vendor/.gitattributes": "991f9ce9c9af928afd8db0cbe7faf849fb6d573dd425ac9bc958fb77fb8c0797",
+    "lib/bindings/xws/vendor/LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+    "lib/bindings/xws/vendor/xws.h": "cf95d9878239fc610eb51d82b9235b035981ad9887c7347c641dd16da20e7c33",
+    "lib/bindings/xws/vendor/xws_decl.h": "d086d9493f516df340aaae3cb2ee8091ad8e10999f6c7ede1b71c23fd1cdcde2",
+    "lib/bindings/xws/xlang.package.json": "37462a62ee659193888bed29a616da40cfc9034ba64e44f18a7bc40a2af2bb1f",
+    "tools/check_xws.py": "b35c74b028bb5bdb8c0592e2da9be97240280bf0fad1a7eab671ac61d1f49b68",
+    "tools/stage_xrt_source_package.py": "b9c9741d065a8ebf5e0ce9e53d63518b3dcb5faaae18a56bfcf5acf9a296f10b",
+    "tools/stage_xws_native.py": "c701ccd8b0b06681df3832fbd2441b2f988ebe0bcd7d4d96be493ad8688bfbc1"
+  },
+  "sourceGitBlobs": {
+    "docs/xrt-extension-integration.md": "22c89b5451464f294a0c78edf1ad130b14aa33d6",
+    "lib/bindings/xws/README.md": "131ec371222611fca001eb20770ab3c24203c2f7",
+    "lib/bindings/xws/bench/config_reference.c": "0ceadeabe0fbf61217dfa733fb5862c7d3243311",
+    "lib/bindings/xws/bench/config_reference.h": "f5d97f4b2b7fe065974853c14abfc4dc0a999027",
+    "lib/bindings/xws/bench/config_workload.xl": "74aeae44c8cf659bba94ab1fbe77d138ebdb101d",
+    "lib/bindings/xws/examples/configure_compressed_connection.xl": "7cc08c55e754341464f00caaa213549bfa70d399",
+    "lib/bindings/xws/examples/configure_connection.xl": "4dbd36887eee18dfb665e15215024d916bc2fc91",
+    "lib/bindings/xws/hosted/bootstrap.c": "7cdfb6d068df1bec3bbe2f2f1410d47c1d4dd5fc",
+    "lib/bindings/xws/hosted/bootstrap.xl": "7009ada26fd3781e346f9625097e0dd536bc9ab6",
+    "lib/bindings/xws/hosted/contract.h": "dd4dd7ce18c519f7c37b458fc83c1a264a5fc4cd",
+    "lib/bindings/xws/hosted/provider.c": "da11a30db7b1385442d37e89e548a62997381b28",
+    "lib/bindings/xws/hosted/static_bootstrap.c": "f727737c1a8a9293dfab1d3f484750d96cc84b33",
+    "lib/bindings/xws/include/xlang_xws.h": "fc08bdd62f3dc693a1caae7737bf86d06c26d1ea",
+    "lib/bindings/xws/native/xws.c": "c324c5a4e19f83483f19a9e9d0ef6b9b0a00acb4",
+    "lib/bindings/xws/src/connection_config.xl": "99adaa1aa9d643d07abd0c75bfc5cadf129010a6",
+    "lib/bindings/xws/test/config_contract.xl": "31c7897f6dbce4e478d1ca398403ab76d81999fd",
+    "lib/bindings/xws/test/config_failures.xl": "8f13a26f26bc5d3fdef6cd08a3834b7395c53d6c",
+    "lib/bindings/xws/test/native_binding_contract.xl": "1ef09993fcc4608d76216cc0168a6206b59d2471",
+    "lib/bindings/xws/test/native_peer.c": "de0b3b307e641db995193e781a1a084a8e1c5536",
+    "lib/bindings/xws/vendor/.gitattributes": "76204bd62fbf405fb7ecc8304439a4569aadef8f",
+    "lib/bindings/xws/vendor/LICENSE": "3059e6e20b166235980aadc6824c4736a5234e12",
+    "lib/bindings/xws/vendor/xws.h": "c623dc88ac042822cacda504261ac24a4af51add",
+    "lib/bindings/xws/vendor/xws_decl.h": "3ffdf15c5b41dfa0d0fc0a02e10397ac6529d355",
+    "lib/bindings/xws/xlang.package.json": "58302d77942ed8cd681d38db6b63bbdec27699dd",
+    "tools/check_xws.py": "06880cf2e2f69768594031c920d328150b0e7d9f",
+    "tools/stage_xrt_source_package.py": "bd07b572f7952c8f8c0417fe3c8d588f4511e095",
+    "tools/stage_xws_native.py": "94db447b438f6c429b66a822e95b9dbb6381983e"
+  },
+  "nativeFunctionCount": 68,
+  "languageFunctionCount": 1,
+  "partialLanguageFunctionCount": 1,
+  "abi": {
+    "contractRevision": 1,
+    "upstreamNamedTypes": {
+      "xwsconnconfig": [
+        "xwsrole Role",
+        "xstrview Protocol",
+        "size_t MessageLimit",
+        "uint64 FrameLimit",
+        "size_t SendLimit",
+        "size_t ControlReserve",
+        "int64 CloseTimeout",
+        "bool AutoPong",
+        "size_t AsyncBytesLimit",
+        "uint32 AsyncCountLimit",
+        "uint32 AsyncBatch",
+        "xwsdeflate Deflate",
+        "xwsinflaterconfig Inflater",
+        "xwsdeflaterconfig Deflater",
+        "bool DeflateEnabled"
+      ],
+      "xwsconnevents": [
+        "void (*MessageBegin)( xwsconn* pConnection, const xwsmessageinfo* pInfo, ptr pData )",
+        "void (*MessageData)( xwsconn* pConnection, xbytesview Data, ptr pData )",
+        "void (*MessageEnd)( xwsconn* pConnection, ptr pData )",
+        "void (*Ping)( xwsconn* pConnection, xbytesview Payload, ptr pData )",
+        "void (*Pong)( xwsconn* pConnection, xbytesview Payload, ptr pData )",
+        "void (*Backpressure)( xwsconn* pConnection, size_t iPending, ptr pData )",
+        "void (*Writable)( xwsconn* pConnection, size_t iPending, ptr pData )",
+        "void (*Drain)( xwsconn* pConnection, ptr pData )",
+        "void (*Error)( xwsconn* pConnection, const xerror* pError, ptr pData )",
+        "void (*Close)( xwsconn* pConnection, const xwsconnclose* pClose, ptr pData )"
+      ],
+      "xwsconnclose": [
+        "uint32 Flags",
+        "xnetresult Transport",
+        "uint16 LocalCode",
+        "uint16 RemoteCode",
+        "xstrview Reason"
+      ],
+      "xwsconnstate": [
+        "XWS_CONN_OPEN = 0",
+        "XWS_CONN_CLOSING",
+        "XWS_CONN_CLOSED"
+      ],
+      "xwsconnerror": [
+        "XWS_CONN_ERROR_ARGUMENT = 1",
+        "XWS_CONN_ERROR_CONFIG",
+        "XWS_CONN_ERROR_MEMORY",
+        "XWS_CONN_ERROR_STATE",
+        "XWS_CONN_ERROR_FRAME",
+        "XWS_CONN_ERROR_MESSAGE",
+        "XWS_CONN_ERROR_RANDOM",
+        "XWS_CONN_ERROR_SEND",
+        "XWS_CONN_ERROR_LIMIT",
+        "XWS_CONN_ERROR_TRANSPORT",
+        "XWS_CONN_ERROR_TIMEOUT"
+      ],
+      "xwsconncloseflag": [
+        "XWS_CONN_CLOSE_SENT = UINT32_C(0x00000001)",
+        "XWS_CONN_CLOSE_RECEIVED = UINT32_C(0x00000002)",
+        "XWS_CONN_CLOSE_CLEAN = UINT32_C(0x00000004)",
+        "XWS_CONN_CLOSE_REMOTE = UINT32_C(0x00000008)"
+      ],
+      "xwsconnwait": [
+        "XWS_CONN_WAIT_WRITE = 1",
+        "XWS_CONN_WAIT_DRAIN",
+        "XWS_CONN_WAIT_CLOSE"
+      ]
+    },
+    "upstreamConnectionDefaults": {
+      "XWS_CONN_MESSAGE_LIMIT_DEFAULT": "((size_t)1048576u)",
+      "XWS_CONN_FRAME_LIMIT_DEFAULT": "UINT64_C(1048576)",
+      "XWS_CONN_SEND_LIMIT_DEFAULT": "((size_t)1048576u)",
+      "XWS_CONN_CONTROL_RESERVE_DEFAULT": "((size_t)512u)",
+      "XWS_CONN_CLOSE_TIMEOUT_DEFAULT": "INT64_C(5000)",
+      "XWS_CONN_ASYNC_BYTES_DEFAULT": "((size_t)1048576u)",
+      "XWS_CONN_ASYNC_COUNT_DEFAULT": "UINT32_C(1024)",
+      "XWS_CONN_ASYNC_BATCH_DEFAULT": "UINT32_C(64)"
+    },
+    "opaqueHandles": [
+      "xwsconn",
+      "xwswriter",
+      "xnetstream",
+      "xtlsstream",
+      "xnetworker",
+      "xfuture",
+      "xcancel",
+      "xerror"
+    ],
+    "matchedCore": [
+      "xstrview",
+      "xbytesview",
+      "xwsrole",
+      "xwsopcode",
+      "xnetresult",
+      "xnetref",
+      "xnetreleaseproc",
+      "xwsmessageinfo",
+      "xwsdeflate",
+      "xwsinflaterconfig",
+      "xwsdeflaterconfig"
+    ],
+    "layout": "Both providers use the same upstream implementation and the exact compiler SDK. The dynamic handshake compares platform, revision, checksums, and the size, alignment and offsets of the handshake table and callback/config records before resolving public resident symbols."
+  },
+  "ownership": [
+    "All configuration fields exposed to xlang are numeric, boolean, or nested numeric records. Optional subprotocol bytes are borrowed through one synchronous validator call. There is no pointer field in the language value.",
+    "Native Attach runs on the existing stream Worker and takes the transport only after success. Native copy, Ref, and Take have distinct ownership and acceptance rules. Ref releases exactly once after successful transfer; Take requires XRT-owned memory. The C loopback confirms three releases, two close completions and no live engine objects with both restored native providers.",
+    "The ten original connection events run on the transport Worker. Their native borrows and retention boundaries are retained in the native ABI. Their language capture, rollback and module retirement routes remain pending."
+  ],
+  "bindingCostInventory": [
+    "Native xwsConnConfigInit defaults include a borrowed Protocol span. Exposing the exact C record as a writable language value would expose that pointer. The compiler's POD projection only accepts pointer-free records. The isolated private-field probe was rejected by the parser.",
+    "The default adapter copies numeric defaults from the native stack record to a language record. The validator copies numerics and the transient native text span to a full native stack record. Each operation includes C record copy and FFI result checks. The text span has explicit length. There is no added text allocation, scan, heap operation, or synchronization in the numeric adapter.",
+    "The measurement compares the equivalent full config operations in one standalone image. It includes generated language field operations and FFI scopes. It does not isolate each individual store or measure the pending connection/Writer/Future language binding."
+  ],
+  "costMethod": [
+    "Both arms use the same provider and protocol string. Each operation initializes native defaults, sets the same role, message budget, frame budget and protocol, checks the native validator, and contributes the same frame cap to a checksum.",
+    "Cold measurements use 15 independent processes per arm, one timed operation. Warm uses 9 processes per arm, 1000 warmup operations and 100000 timed operations. The process launch and loader bootstrap are outside timing. C and xlang alternate order."
+  ],
+  "legacyInventory": {
+    "win_x64": {
+      "name": "xws",
+      "version": "1.0.0",
+      "kind": "demo6-extlib",
+      "manifestSha256": "0c03315a093788c4166fc0d2a88fce48696b7b075492d89197dd117fb0503fa9"
+    },
+    "linux_x64": {
+      "packagePresent": false
+    },
+    "status": "The installed Windows xws still combines an older connection, Writer, Future and group binding. Its group features map to xws-group. The xws replacement still needs the connection, events, Writer, Future and ownership routes before runtime activation."
+  },
+  "pending": [
+    "Type-safe connection factories and transport transfer through the real Worker, native callback lifetime and error propagation.",
+    "Connection and Writer ownership, synchronous and async copy/Ref/Take, TLS and callback shutdown contracts.",
+    "Split xws-client, xws-server and xws-group, formal runtime activation, legacy package retirement, and native consumer module unload."
+  ],
+  "evidenceScriptsSha256": {
+    "deliver.py": "f818c3732e89759b36257c6ff147e30626f36ceaeaa58471d9b85a5638e5b449",
+    "native_accept.py": "20fe7eeef6c62d624d571a3d6563653da977fac261767d17d1246918bd6af3fc",
+    "copy_compiler.py": "7fcff76456ed097e254edf04d67da99c18e15ceedb178e932d070713831ce447"
+  },
+  "platforms": {
+    "win_x64": {
+      "compiler": "xlang 0.6.2 (0x00000602)",
+      "compilerSha256": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b",
+      "runtimeSha256": {
+        "xl.dll": "34e772829ced7edabc4500656e98c6c5c250267357578f869bb659505ae67cd1",
+        "xlc.dll": "3b584a52736f66bf806cf567396fde116f6a85a7deed8d592cf67fc94b2134da"
+      },
+      "nativeBuild": {
+        "platform": "win_x64",
+        "compiler": "gcc (GCC) 16.2.0",
+        "sdkSha256": "420fe7cc8d307fd8981c753b05d0442282a474b58e749f15e8fdbe5244ee9384",
+        "sourceSha256": "cf95d9878239fc610eb51d82b9235b035981ad9887c7347c641dd16da20e7c33",
+        "declarationSha256": "d086d9493f516df340aaae3cb2ee8091ad8e10999f6c7ede1b71c23fd1cdcde2",
+        "exports": [
+          "xl6XwsNativeBindV1",
+          "xrtWsConnAbort",
+          "xrtWsConnAsyncBytes",
+          "xrtWsConnAsyncCount",
+          "xrtWsConnAttach",
+          "xrtWsConnAttachTls",
+          "xrtWsConnBegin",
+          "xrtWsConnBeginBinary",
+          "xrtWsConnBeginBinaryCompressed",
+          "xrtWsConnBeginCompressed",
+          "xrtWsConnBeginText",
+          "xrtWsConnBeginTextCompressed",
+          "xrtWsConnBinary",
+          "xrtWsConnBinaryAsync",
+          "xrtWsConnBinaryCompressed",
+          "xrtWsConnBinaryCompressedAsync",
+          "xrtWsConnBinaryRef",
+          "xrtWsConnBinaryRefAsync",
+          "xrtWsConnBinaryTake",
+          "xrtWsConnClose",
+          "xrtWsConnCloseAsync",
+          "xrtWsConnCloseInfo",
+          "xrtWsConnConfigInit",
+          "xrtWsConnConfigValid",
+          "xrtWsConnDeflate",
+          "xrtWsConnDestroy",
+          "xrtWsConnError",
+          "xrtWsConnPause",
+          "xrtWsConnPaused",
+          "xrtWsConnPending",
+          "xrtWsConnPing",
+          "xrtWsConnPingAsync",
+          "xrtWsConnPong",
+          "xrtWsConnPongAsync",
+          "xrtWsConnProtocol",
+          "xrtWsConnRef",
+          "xrtWsConnResume",
+          "xrtWsConnRole",
+          "xrtWsConnSend",
+          "xrtWsConnSendAsync",
+          "xrtWsConnSendCompressed",
+          "xrtWsConnSendCompressedAsync",
+          "xrtWsConnSendRef",
+          "xrtWsConnSendRefAsync",
+          "xrtWsConnSendTake",
+          "xrtWsConnState",
+          "xrtWsConnTcp",
+          "xrtWsConnTcpRef",
+          "xrtWsConnText",
+          "xrtWsConnTextAsync",
+          "xrtWsConnTextCompressed",
+          "xrtWsConnTextCompressedAsync",
+          "xrtWsConnTextRef",
+          "xrtWsConnTextRefAsync",
+          "xrtWsConnTextTake",
+          "xrtWsConnTls",
+          "xrtWsConnTlsRef",
+          "xrtWsConnValid",
+          "xrtWsConnWaitAsync",
+          "xrtWsConnWorker",
+          "xrtWsConnWritable",
+          "xrtWsWriterDestroy",
+          "xrtWsWriterFinish",
+          "xrtWsWriterFinishRef",
+          "xrtWsWriterFinishTake",
+          "xrtWsWriterIsFinished",
+          "xrtWsWriterWrite",
+          "xrtWsWriterWriteRef",
+          "xrtWsWriterWriteTake"
+        ],
+        "residentImports": [
+          "xrtAtomic32CompareExchange",
+          "xrtAtomic32FetchSub",
+          "xrtAtomic32Init",
+          "xrtAtomic32Load",
+          "xrtAtomic32Store",
+          "xrtAtomic64CompareExchange",
+          "xrtAtomic64FetchAdd",
+          "xrtAtomic64FetchSub",
+          "xrtAtomic64Init",
+          "xrtAtomic64Load",
+          "xrtAtomicPtrCompareExchange",
+          "xrtAtomicPtrExchange",
+          "xrtAtomicPtrInit",
+          "xrtAtomicPtrLoad",
+          "xrtAtomicPtrStore",
+          "xrtCalloc",
+          "xrtCancelDestroy",
+          "xrtCancelTriggered",
+          "xrtCancelUnwatch",
+          "xrtCancelWatch",
+          "xrtClearError",
+          "xrtErrorBuild",
+          "xrtErrorCode",
+          "xrtErrorDomain",
+          "xrtErrorFree",
+          "xrtErrorKind",
+          "xrtErrorRef",
+          "xrtFree",
+          "xrtFutureDestroy",
+          "xrtGetError",
+          "xrtMalloc",
+          "xrtNetBufAppend",
+          "xrtNetBufClear",
+          "xrtNetBufFront",
+          "xrtNetBufInit",
+          "xrtNetBufPeek",
+          "xrtNetBufPrepend",
+          "xrtNetBufSize",
+          "xrtNetEngineAfter",
+          "xrtNetEngineTimerCancel",
+          "xrtNetEngineTimerCancelCurrent",
+          "xrtNetPost",
+          "xrtNetPostInit",
+          "xrtNetStreamAbort",
+          "xrtNetStreamBuffer",
+          "xrtNetStreamClose",
+          "xrtNetStreamConsume",
+          "xrtNetStreamDestroy",
+          "xrtNetStreamError",
+          "xrtNetStreamPause",
+          "xrtNetStreamPending",
+          "xrtNetStreamRef",
+          "xrtNetStreamResume",
+          "xrtNetStreamSendBuffer",
+          "xrtNetStreamSendRef",
+          "xrtNetStreamSendRefs",
+          "xrtNetStreamSetEvents",
+          "xrtNetStreamState",
+          "xrtNetStreamWorker",
+          "xrtNetStreamWritable",
+          "xrtNetStreamWriteLimit",
+          "xrtNetWorkerAlloc",
+          "xrtNetWorkerBufPool",
+          "xrtNetWorkerEngine",
+          "xrtNetWorkerFree",
+          "xrtNetWorkerIndex",
+          "xrtNetWorkerIsCurrent",
+          "xrtPromiseCancel",
+          "xrtPromiseCancelToken",
+          "xrtPromiseClose",
+          "xrtPromiseCreate",
+          "xrtPromiseDestroy",
+          "xrtPromiseReject",
+          "xrtPromiseResolve",
+          "xrtRealloc",
+          "xrtRefRelease",
+          "xrtRefRetain",
+          "xrtSecureRandom",
+          "xrtSetError",
+          "xrtSetErrorInfo",
+          "xrtSpinInit",
+          "xrtSpinLock",
+          "xrtSpinUnit",
+          "xrtSpinUnlock",
+          "xrtTakeError",
+          "xrtTlsStreamAbort",
+          "xrtTlsStreamBuffer",
+          "xrtTlsStreamClose",
+          "xrtTlsStreamConsume",
+          "xrtTlsStreamDestroy",
+          "xrtTlsStreamError",
+          "xrtTlsStreamPending",
+          "xrtTlsStreamRef",
+          "xrtTlsStreamSend",
+          "xrtTlsStreamSendBound",
+          "xrtTlsStreamSetEvents",
+          "xrtTlsStreamState",
+          "xrtTlsStreamTransport",
+          "xrtUtf8StateFeed",
+          "xrtUtf8StateInit",
+          "xrtUtf8Valid",
+          "xrtWsCloseParse",
+          "xrtWsCloseWrite",
+          "xrtWsDeflateDirection",
+          "xrtWsDeflateInit",
+          "xrtWsDeflateResponseWrite",
+          "xrtWsDeflaterAbort",
+          "xrtWsDeflaterBegin",
+          "xrtWsDeflaterBound",
+          "xrtWsDeflaterConfigApply",
+          "xrtWsDeflaterConfigInit",
+          "xrtWsDeflaterCreate",
+          "xrtWsDeflaterDestroy",
+          "xrtWsDeflaterEnd",
+          "xrtWsDeflaterFlush",
+          "xrtWsDeflaterWrite",
+          "xrtWsFrameConfigInit",
+          "xrtWsFrameInit",
+          "xrtWsFrameParse",
+          "xrtWsFrameWrite",
+          "xrtWsInflaterBegin",
+          "xrtWsInflaterConfigApply",
+          "xrtWsInflaterConfigInit",
+          "xrtWsInflaterCreate",
+          "xrtWsInflaterDestroy",
+          "xrtWsInflaterEnd",
+          "xrtWsInflaterWrite",
+          "xrtWsMask",
+          "xrtWsMessageConfigInit",
+          "xrtWsMessageFrameBegin",
+          "xrtWsMessageFrameEnd",
+          "xrtWsMessageInit",
+          "xrtWsMessagePayload"
+        ],
+        "imageSha256": "fb1c4be6e5ef67bc36025c9eabf6e3a1a34faaf13c8c340cc8865522598c2aeb",
+        "archiveSha256": "d36ecf8d5dc9b943ea4f976e4d40a0679fbb6dec7132b683a4b8ffce92d4472a",
+        "manifestSha256": "279da6ceae1f063fdd409a31d9241edb177313535a3b2900a9a12fdf4a49be8b",
+        "variantManifestSha256": "33edb47d78e1a59ac10f5d0e5fb0abf1161ab6c7c5dcc8bde157214b9bec9a90"
+      },
+      "providers": {
+        "xws": {
+          "dynamic": "fb1c4be6e5ef67bc36025c9eabf6e3a1a34faaf13c8c340cc8865522598c2aeb",
+          "static": "d36ecf8d5dc9b943ea4f976e4d40a0679fbb6dec7132b683a4b8ffce92d4472a"
+        }
+      },
+      "sourceCases": {
+        "config_contract": {
+          "jit": {
+            "source": "xws native defaults and negotiated deflate config passed"
+          },
+          "standalone": {
+            "source": {
+              "inputsSha256": "a9a0068bc18874048ca9c4371b13010663e46e4c9476e9b06bad02f15630ff80",
+              "imageSha256": "a74cb7d3ef1ddf05c96095c4969b2a366c3ecd48ea784965d8596f97f3032193",
+              "imports": [
+                "msvcrt.dll",
+                "kernel32.dll",
+                "ws2_32.dll",
+                "ucrtbase.dll"
+              ],
+              "stdout": "xws native defaults and negotiated deflate config passed"
+            }
+          }
+        },
+        "config_failures": {
+          "jit": {
+            "source": "xws invalid budgets and allocation-free validation passed"
+          },
+          "standalone": {
+            "source": {
+              "inputsSha256": "567dc71eb9e2cb7c9c871acf4250256508ce46b1e7ad0f89b628f8c0de59d2a1",
+              "imageSha256": "dee3f5c1046f86b7cb393465c1c50864b4bef5869364dc50d77872a8e82f518a",
+              "imports": [
+                "msvcrt.dll",
+                "kernel32.dll",
+                "ws2_32.dll",
+                "ucrtbase.dll"
+              ],
+              "stdout": "xws invalid budgets and allocation-free validation passed"
+            }
+          }
+        },
+        "configure_connection": {
+          "jit": {
+            "source": "client 65536 16384 5000"
+          },
+          "standalone": {
+            "source": {
+              "inputsSha256": "03d148bd136239d2e1698d8437937d539a88554775ccf26fc04e0d9fe4e1be1c",
+              "imageSha256": "28594c2602d185d7e5f825bcd0d4c448ae55f397182ff5bf46dd320e709307bc",
+              "imports": [
+                "msvcrt.dll",
+                "kernel32.dll",
+                "ws2_32.dll",
+                "ucrtbase.dll"
+              ],
+              "stdout": "client 65536 16384 5000"
+            }
+          }
+        },
+        "configure_compressed_connection": {
+          "jit": {
+            "source": "deflate 12 65536"
+          },
+          "standalone": {
+            "source": {
+              "inputsSha256": "12bdab1919f2b4ba564ff2f2bcd3afc2e4577e00ca488f81aa00aef86285687e",
+              "imageSha256": "486a841f5bb99ccff9dda63108d62962a192e81edc557b08d686ac5a225a1d0d",
+              "imports": [
+                "msvcrt.dll",
+                "kernel32.dll",
+                "ws2_32.dll",
+                "ucrtbase.dll"
+              ],
+              "stdout": "deflate 12 65536"
+            }
+          }
+        }
+      },
+      "nativeCases": {
+        "config_contract": {
+          "jit": {
+            "auto": "xws native defaults and negotiated deflate config passed",
+            "dynamic": "xws native defaults and negotiated deflate config passed",
+            "static": "xws native defaults and negotiated deflate config passed"
+          },
+          "standalone": {
+            "auto": {
+              "inputsSha256": "4a829caa6cbd8cdeff2eedf47a1431204f8cd6a8d8d583998f89da5d1b18d909",
+              "imageSha256": "7458b3ff7cc71e631ae370efc0f8b9e64ee6d6a6b528edc81ee5c39e01dd1c84",
+              "imports": [
+                "msvcrt.dll",
+                "kernel32.dll"
+              ],
+              "stdout": "xws native defaults and negotiated deflate config passed"
+            },
+            "dynamic": {
+              "inputsSha256": "f749c6a355889c87b4ab3bb7a1a3d8859bfa929d0c0b8f9091928d8de19af762",
+              "imageSha256": "f3776538e15207ff161a5130e9794db4cc170b99dddfc9840fa97d95358f533e",
+              "imports": [
+                "msvcrt.dll",
+                "xws_native.dll",
+                "kernel32.dll",
+                "ws2_32.dll",
+                "ucrtbase.dll"
+              ],
+              "stdout": "xws native defaults and negotiated deflate config passed"
+            },
+            "static": {
+              "inputsSha256": "e7ab8d1580ffa5e48fd8744b46a24bd86713b503eef5479510da688a8c184118",
+              "imageSha256": "7458b3ff7cc71e631ae370efc0f8b9e64ee6d6a6b528edc81ee5c39e01dd1c84",
+              "imports": [
+                "msvcrt.dll",
+                "kernel32.dll"
+              ],
+              "stdout": "xws native defaults and negotiated deflate config passed"
+            }
+          }
+        },
+        "config_failures": {
+          "jit": {
+            "auto": "xws invalid budgets and allocation-free validation passed",
+            "dynamic": "xws invalid budgets and allocation-free validation passed",
+            "static": "xws invalid budgets and allocation-free validation passed"
+          },
+          "standalone": {
+            "auto": {
+              "inputsSha256": "516641d134c72291a30cc57f336500b415dde29bcf21e807d18c3bf81f141232",
+              "imageSha256": "9efebcc6a98f6acb7879243aac1c3dc98089df6b914476d77d40fe909ee43a99",
+              "imports": [
+                "msvcrt.dll",
+                "kernel32.dll"
+              ],
+              "stdout": "xws invalid budgets and allocation-free validation passed"
+            },
+            "dynamic": {
+              "inputsSha256": "c0394cc253ddb120fc858307bff30f5427efb1d971480c5a3311baef1aadf8ee",
+              "imageSha256": "c293a04aace43915be6c5f82d9ebcbad4a5d92aa0b83a65dd91bfb3c927b5512",
+              "imports": [
+                "msvcrt.dll",
+                "xws_native.dll",
+                "kernel32.dll",
+                "ws2_32.dll",
+                "ucrtbase.dll"
+              ],
+              "stdout": "xws invalid budgets and allocation-free validation passed"
+            },
+            "static": {
+              "inputsSha256": "fc7a9243b2d088e1d2f4054d499682533224856dea2ddc24b2b5e14c7a3574ef",
+              "imageSha256": "9efebcc6a98f6acb7879243aac1c3dc98089df6b914476d77d40fe909ee43a99",
+              "imports": [
+                "msvcrt.dll",
+                "kernel32.dll"
+              ],
+              "stdout": "xws invalid budgets and allocation-free validation passed"
+            }
+          }
+        },
+        "configure_connection": {
+          "jit": {
+            "auto": "client 65536 16384 5000",
+            "dynamic": "client 65536 16384 5000",
+            "static": "client 65536 16384 5000"
+          },
+          "standalone": {
+            "auto": {
+              "inputsSha256": "3979829d1197de6b0fc951e3f9a834dc4b1bd387a2f04344ed832977eaa7aa6f",
+              "imageSha256": "a3f0a26d27233a537b4c159c6866f33f96edaa73c53f56973204aefa552515c7",
+              "imports": [
+                "msvcrt.dll",
+                "kernel32.dll"
+              ],
+              "stdout": "client 65536 16384 5000"
+            },
+            "dynamic": {
+              "inputsSha256": "87385029e5a8d557bdd11f2292e190742e64e9d80ac5e0de836dd454a9933c98",
+              "imageSha256": "fcef6f5bc96641b2b2cc13dbb713a11e092162f473df858c082f43ddefe6e3bd",
+              "imports": [
+                "msvcrt.dll",
+                "xws_native.dll",
+                "kernel32.dll",
+                "ws2_32.dll",
+                "ucrtbase.dll"
+              ],
+              "stdout": "client 65536 16384 5000"
+            },
+            "static": {
+              "inputsSha256": "6385111f38f953eb32c6640c14fec54a71fdbee904cec7b351c722075b4ffb36",
+              "imageSha256": "a3f0a26d27233a537b4c159c6866f33f96edaa73c53f56973204aefa552515c7",
+              "imports": [
+                "msvcrt.dll",
+                "kernel32.dll"
+              ],
+              "stdout": "client 65536 16384 5000"
+            }
+          }
+        },
+        "configure_compressed_connection": {
+          "jit": {
+            "auto": "deflate 12 65536",
+            "dynamic": "deflate 12 65536",
+            "static": "deflate 12 65536"
+          },
+          "standalone": {
+            "auto": {
+              "inputsSha256": "25f2d48d2a900b3ce3a108c3864215ea9e44a2e0a81c428fb69936ce97f10d8f",
+              "imageSha256": "f7562c6ff0f43ea9c5a62730a5b79121e0f92d9629f792ec305b5624cb681d42",
+              "imports": [
+                "msvcrt.dll",
+                "kernel32.dll"
+              ],
+              "stdout": "deflate 12 65536"
+            },
+            "dynamic": {
+              "inputsSha256": "2630c214fee95695f4e2b605293ea76563249faebed2f4bb51c580d9dbe2058a",
+              "imageSha256": "b626cb83e4b6b53e857036b0bd3f16ce8c299a5d500c758090db0f7e09804f9a",
+              "imports": [
+                "msvcrt.dll",
+                "xws_native.dll",
+                "kernel32.dll",
+                "ws2_32.dll",
+                "ucrtbase.dll"
+              ],
+              "stdout": "deflate 12 65536"
+            },
+            "static": {
+              "inputsSha256": "ceee65dfd7b2959cb436619a3e2d7c7ab33a2b414a631c5c2b4ab7c99957d325",
+              "imageSha256": "f7562c6ff0f43ea9c5a62730a5b79121e0f92d9629f792ec305b5624cb681d42",
+              "imports": [
+                "msvcrt.dll",
+                "kernel32.dll"
+              ],
+              "stdout": "deflate 12 65536"
+            }
+          }
+        },
+        "native_binding_contract": {
+          "jit": {
+            "auto": "xws provider rejected ABI and symbol mismatches",
+            "dynamic": "xws provider rejected ABI and symbol mismatches"
+          },
+          "standalone": {
+            "dynamic": {
+              "inputsSha256": "253dd72fbee1498b5fa64fc12ebdfffcf7a4e9681b69d7954af9a666aee55d3c",
+              "imageSha256": "b02617f16e9e7080725fd38eca182a6b0b5f8524abba00ea76767d29d50e0d49",
+              "imports": [
+                "msvcrt.dll",
+                "xws_native.dll",
+                "kernel32.dll",
+                "ws2_32.dll",
+                "IPHLPAPI.dll",
+                "SHELL32.dll",
+                "ucrtbase.dll"
+              ],
+              "stdout": "xws provider rejected ABI and symbol mismatches"
+            }
+          }
+        }
+      },
+      "restoredDelivery": {
+        "archive": "E:\\xlang-acceptance\\xws-20261206\\final-delivery-win\\xws-win-x64.zip",
+        "sha256": "6d02d41a9acb9324162aebbc1f9a75fb90fbe975b43308323dc0dac36b22e8be",
+        "restoredFiles": {
+          "README.md": "38d39337b512a3af92c971c40193399ecb94db2fbcbe270141ec256230b2f388",
+          "upstream.json": "c3257d9eb8dd4ffde9644c92493400461ed48e192241648e0e129278996c7d85",
+          "xlang.package.json": "279da6ceae1f063fdd409a31d9241edb177313535a3b2900a9a12fdf4a49be8b",
+          "examples/configure_compressed_connection.xl": "155f187af2f6663e61633b2480409effe8879f1db9be9cdbab24d37e2b677333",
+          "examples/configure_connection.xl": "54ec0d0710ab28ac7132c1e010aa1cba687617733a1cfcd6be6f3e5550d8fb30",
+          "include/xlang_xws.h": "e485c4843d5ab28d5d60ffe8c69a692df27fae5446d089166c3037df76fc5762",
+          "include/xws_host.h": "1905dc864bce1ca37734ba00e9a0a4d8ca490f98935b759d4e2548d464e6db5a",
+          "include/xws_host_sha.h": "39e9034522c9c4b90d7536d4768f857a4e328cf80b0d340ad004c56defc84475",
+          "native/host_bootstrap.c": "a2f6481376b5118ade7abca040bbf79e0de086e09b4efda7afb72c5f7e9ce81d",
+          "native/xws_native.dll": "fb1c4be6e5ef67bc36025c9eabf6e3a1a34faaf13c8c340cc8865522598c2aeb",
+          "src/connection_config.xl": "0b68c8e312399e2753cb8a874ac14ea4bc95a86782e59d6c5165d869c546a357",
+          "src/host_bootstrap.xl": "0f42cd6be9822581591f5729e6ed889bf6c4b8d1de90f207ebd050f099687a1f",
+          "vendor/LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+          "vendor/xws.h": "cf95d9878239fc610eb51d82b9235b035981ad9887c7347c641dd16da20e7c33",
+          "vendor/xws_decl.h": "d086d9493f516df340aaae3cb2ee8091ad8e10999f6c7ede1b71c23fd1cdcde2",
+          "native/static/bootstrap.c": "f55363f448569d01a913d83cfcf01948a978173ffd53f038f52b5d0cb5df3382",
+          "native/static/libxws_native.a": "d36ecf8d5dc9b943ea4f976e4d40a0679fbb6dec7132b683a4b8ffce92d4472a",
+          "native/static/xlang.package.json": "33edb47d78e1a59ac10f5d0e5fb0abf1161ab6c7c5dcc8bde157214b9bec9a90"
+        },
+        "variants": {
+          "dynamic": {
+            "configure_connection": {
+              "imageSha256": "fcef6f5bc96641b2b2cc13dbb713a11e092162f473df858c082f43ddefe6e3bd",
+              "inputReportSha256": "5f0d2cbc3469e1adbfe15933599bb7111093ef3c31be7d64c77b2b733264ac27",
+              "imports": [
+                "msvcrt.dll",
+                "xws_native.dll",
+                "kernel32.dll",
+                "ws2_32.dll",
+                "ucrtbase.dll"
+              ],
+              "stdout": "client 65536 16384 5000"
+            },
+            "configure_compressed_connection": {
+              "imageSha256": "b626cb83e4b6b53e857036b0bd3f16ce8c299a5d500c758090db0f7e09804f9a",
+              "inputReportSha256": "cdc8ede7ae7e34777e722cb9202bf8b2f6fddcc56f631ebcdd4f3cf302e68698",
+              "imports": [
+                "msvcrt.dll",
+                "xws_native.dll",
+                "kernel32.dll",
+                "ws2_32.dll",
+                "ucrtbase.dll"
+              ],
+              "stdout": "deflate 12 65536"
+            },
+            "config_workload": {
+              "imageSha256": "2243b20b070a1dff77fc0425923d485324b8e98d526f71ae41b1b98551a6051a",
+              "inputReportSha256": "178a319d4ca937f39cea6ece8e64c957600a6c3df5c6b1a2b07565b1676fa5d9",
+              "imports": [
+                "msvcrt.dll",
+                "xws_native.dll",
+                "kernel32.dll",
+                "SHELL32.dll",
+                "ws2_32.dll",
+                "IPHLPAPI.dll",
+                "ucrtbase.dll"
+              ],
+              "measurements": {
+                "cold": {
+                  "c": {
+                    "nsPerOperationMedian": 6999.995093792677,
+                    "nsPerOperationRange": [
+                      6099.988240748644,
+                      16100.006178021431
+                    ],
+                    "allocationsMedian": 0,
+                    "reallocationsMedian": 0
+                  },
+                  "xlang": {
+                    "nsPerOperationMedian": 21499.989088624716,
+                    "nsPerOperationRange": [
+                      17299.98621158302,
+                      38300.000596791506
+                    ],
+                    "allocationsMedian": 0,
+                    "reallocationsMedian": 0
+                  },
+                  "processes": 15,
+                  "iterations": 1
+                },
+                "warm": {
+                  "c": {
+                    "nsPerOperationMedian": 82.75000000139698,
+                    "nsPerOperationRange": [
+                      81.72700006980449,
+                      92.57700003217906
+                    ],
+                    "allocationsMedian": 0,
+                    "reallocationsMedian": 0
+                  },
+                  "xlang": {
+                    "nsPerOperationMedian": 628.0650000553578,
+                    "nsPerOperationRange": [
+                      585.0440001813695,
+                      755.7119999546558
+                    ],
+                    "allocationsMedian": 0,
+                    "reallocationsMedian": 0
+                  },
+                  "processes": 9,
+                  "iterations": 100000
+                }
+              }
+            }
+          },
+          "static": {
+            "configure_connection": {
+              "imageSha256": "a3f0a26d27233a537b4c159c6866f33f96edaa73c53f56973204aefa552515c7",
+              "inputReportSha256": "20254621cc173579c212807653498cc29cbf3bd5e268cd3ba5d48abfed457f37",
+              "imports": [
+                "msvcrt.dll",
+                "kernel32.dll"
+              ],
+              "stdout": "client 65536 16384 5000"
+            },
+            "configure_compressed_connection": {
+              "imageSha256": "f7562c6ff0f43ea9c5a62730a5b79121e0f92d9629f792ec305b5624cb681d42",
+              "inputReportSha256": "ae7c3a730948d0bbf2ad91dc9c866988d2b8f3891e8f622f4ae254dcce3ce6d9",
+              "imports": [
+                "msvcrt.dll",
+                "kernel32.dll"
+              ],
+              "stdout": "deflate 12 65536"
+            },
+            "config_workload": {
+              "imageSha256": "77118f452a0c26e1f8275de36b0d5fb43496472960da883bebb135802bc9f0c0",
+              "inputReportSha256": "0f53c96d44bb4301c12489e7984dff521469d8e4b3e28cd5687121a421c0135e",
+              "imports": [
+                "msvcrt.dll",
+                "kernel32.dll",
+                "SHELL32.dll"
+              ],
+              "measurements": {
+                "cold": {
+                  "c": {
+                    "nsPerOperationMedian": 1200.009137392044,
+                    "nsPerOperationRange": [
+                      999.9785106629133,
+                      3900.0005926936865
+                    ],
+                    "allocationsMedian": 0,
+                    "reallocationsMedian": 0
+                  },
+                  "xlang": {
+                    "nsPerOperationMedian": 11700.00177808106,
+                    "nsPerOperationRange": [
+                      8900.00956133008,
+                      29599.9925583601
+                    ],
+                    "allocationsMedian": 0,
+                    "reallocationsMedian": 0
+                  },
+                  "processes": 15,
+                  "iterations": 1
+                },
+                "warm": {
+                  "c": {
+                    "nsPerOperationMedian": 43.42700005508959,
+                    "nsPerOperationRange": [
+                      40.73999996762723,
+                      49.832999939098954
+                    ],
+                    "allocationsMedian": 0,
+                    "reallocationsMedian": 0
+                  },
+                  "xlang": {
+                    "nsPerOperationMedian": 603.3919999026693,
+                    "nsPerOperationRange": [
+                      590.9499997505918,
+                      745.9329999983311
+                    ],
+                    "allocationsMedian": 0,
+                    "reallocationsMedian": 0
+                  },
+                  "processes": 9,
+                  "iterations": 100000
+                }
+              }
+            }
+          }
+        }
+      },
+      "restoredNativeLoopback": {
+        "upstream": "f6084d31e30d86f027f38bc8b6c2190a4c64804f",
+        "xrtHeaderSha256": "420fe7cc8d307fd8981c753b05d0442282a474b58e749f15e8fdbe5244ee9384",
+        "compiler": "gcc (GCC) 16.2.0",
+        "cases": {
+          "dynamic": {
+            "sourceSha256": "2f3ee6a18a969dae88d3cf9f6b952385554cc9d085860b71da5e6ec4f7dd5899",
+            "imageSha256": "267df350ca727c5ee7f733860dc9fa8f3d63604b13bf0d8fa10bd4be48047a9a",
+            "stdout": "[PASS] xws loopback: copy/ref/compressed Writer echoes, Pong, clean Close; releases=3 live=0",
+            "providerSha256": "fb1c4be6e5ef67bc36025c9eabf6e3a1a34faaf13c8c340cc8865522598c2aeb",
+            "upstreamExampleSha256": "d877f32b19747f08fd2f4221271b173b7e5396559712bb4684c313beb6c13ca2"
+          },
+          "static": {
+            "sourceSha256": "f3ae75640f563228695d71990f2012a7eb95ea91b1ed20f5c25952b08233c3c3",
+            "imageSha256": "752a2eaf6bf0830e1f07459b87d77e03503d4bd20e55cf51f23762adb6b1d07f",
+            "stdout": "[PASS] xws loopback: copy/ref/compressed Writer echoes, Pong, clean Close; releases=3 live=0",
+            "providerSha256": "d36ecf8d5dc9b943ea4f976e4d40a0679fbb6dec7132b683a4b8ffce92d4472a",
+            "upstreamExampleSha256": "d877f32b19747f08fd2f4221271b173b7e5396559712bb4684c313beb6c13ca2"
+          }
+        }
+      },
+      "upstreamNativeCases": {
+        "upstream": "f6084d31e30d86f027f38bc8b6c2190a4c64804f",
+        "xrtHeaderSha256": "fe851d14d352bf9f330b88ca5d464ff7a5f7238476a7e171560e8aa5296cf9f6",
+        "compiler": "gcc (GCC) 16.2.0",
+        "cases": {
+          "test_connection": {
+            "sourceSha256": "89775c54b3f401327c177b0f459877c8f4cdca77f880693f4f0dd43f83199d0a",
+            "imageSha256": "48d0f335402ff93eeaab4159ec51607d964df289381c81ed6a70fb041083faa3",
+            "stdout": "[PASS] WebSocket established TCP connection"
+          },
+          "test_connection_invalid": {
+            "sourceSha256": "07250047de959ab35d2e831a21c272ff8eda55aa2cb3e2e7931d1b030f81d87d",
+            "imageSha256": "9488e6e93e981f54fd4d8be68578b358c86347298edfe8e1a53b985539c9641c",
+            "stdout": ""
+          },
+          "test_connection_protocol": {
+            "sourceSha256": "6265acb1570c3f980887e2a0173d674bfedb8f9ef5414629ff9cbd13d1d8b78e",
+            "imageSha256": "87a4437bc05a222a0011b23c775b15b92895d4793ff831bc6fe82494baa1cd24",
+            "stdout": "[PASS] WebSocket connection protocol and Close tail matrix"
+          },
+          "test_connection_protocol_deflate": {
+            "sourceSha256": "29cf84321982c25604c584985ba3489b6bdbf9c858526a337a0c05cb3ae5b471",
+            "imageSha256": "dc59561022287c60f2cfae4fac042835ad7ba6ffe30d62310106094851b18a09",
+            "stdout": "[PASS] WebSocket connection protocol and Close tail matrix"
+          },
+          "test_connection_future": {
+            "sourceSha256": "46ed832334f89a59feaa046d5d84a2f42e7ac5e8a85796f823e44cfdf9877e34",
+            "imageSha256": "51b8ad42f8dedfab82cd7cf56d26b68c374f62a86c8ed2905a61727c671164e1",
+            "stdout": "[PASS] WebSocket connection Future select"
+          },
+          "test_connection_ref_future_oom": {
+            "sourceSha256": "1efe45a464f2a339dfb199e1ca56bfa1ddd9ef2f7aca7f87204a61b6103f418a",
+            "imageSha256": "9b7cb1eb6e7c317f1dd3ce94795bbb86ddefbb49c39602c544a58efd7c3c59de",
+            "stdout": "[PASS] WebSocket connection Future select"
+          },
+          "test_connection_tls": {
+            "sourceSha256": "637f99ec6ff317246f757e63adef1824807501d364c7c4a25b330d17567075c0",
+            "imageSha256": "5353eac6746bd162d1d4b93e7c6fd0cbf757d7671b8aac03d1a646f317b05520",
+            "stdout": "[PASS] WebSocket TLS short-write FIFO"
+          },
+          "test_connection_tls_future": {
+            "sourceSha256": "74db71049504bbe10767a29320c84bd51e9a8797a266d26d79d2273585068e32",
+            "imageSha256": "504c2b39a7bcc1836515560f4093b819b5a2ec1110b2f6ec65d0a3a2c19a3297",
+            "stdout": "[PASS] WebSocket TLS short-write FIFO"
+          },
+          "test_writer_deflate": {
+            "sourceSha256": "3694ae755eab8006703d7d240ba4cec690c622e384d0347db7f5b315eb8b2515",
+            "imageSha256": "cc214952eff24c5c9417475dfaed2a3c8fd19de4ca2612d4db76462a4971dcc3",
+            "stdout": "[PASS] WebSocket compressed Writer contract"
+          },
+          "test_writer_abandon": {
+            "sourceSha256": "e549af61ce6be67001a6419d01d61c03e51547edc01acedfeb3d2dc1452430ad",
+            "imageSha256": "01498f1238f90c293ee93e75c1e4e74c0a5fa40a2b011972116ff901666c75eb",
+            "stdout": "[PASS] WebSocket established TCP connection"
+          },
+          "test_connection_protocol_iocp": {
+            "sourceSha256": "e9f0a5c584f39b31bb2f15908b3954c5bae347c78a41242024de9f38933d295a",
+            "imageSha256": "03fe09ffcceef3d20aa4725fb95acda9cbba09b7c90fc500d9bb8ff900b4fd40",
+            "stdout": "[PASS] WebSocket connection protocol and Close tail matrix"
+          },
+          "test_connection_tls_iocp": {
+            "sourceSha256": "d33c398c36daee7a18d4a054f7e0983943f8b7c4ade964078347525809000c1e",
+            "imageSha256": "884d4d70c69f31b795420869b13c8ccc2149dd88ce808206283a6dce0ee8419b",
+            "stdout": "[PASS] WebSocket TLS short-write FIFO"
+          }
+        }
+      },
+      "reportSha256": {
+        "final-source-win/report.json": "eed7a93daaa7739a86733a0ea783b3c4f8b500bc0adcc0b78c06174f98dff431",
+        "final-native-win/report.json": "986dfcb496af0040b60f2b68e93244507c8600d40fb9bf40e4ef95c6e36993d2",
+        "final-build-win/build.json": "3dc1eb7efcc5a9cb9fd20a424b21068eae383f3796cb190e16a1415ab07ccd45",
+        "final-delivery-win/report.json": "5813dff24305e11b8e34e7b38e8897ef5c8af16b06b09a2fafb553cdb3366292",
+        "final-loopback-win/report.json": "432bb331d5a30351ddea812bb3b112592974d91bb8b07f2d100eed35b60b30ff",
+        "final-upstream-win/report.json": "a8d299022f86593f38aec2a98b3ac0079ceeac6e8a26533fb90ce849380b26f9"
+      },
+      "evidenceRoot": "E:/xlang-acceptance/xws-20261206"
+    },
+    "linux_x64": {
+      "compiler": "xlang 0.6.2 (0x00000602)",
+      "compilerSha256": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+      "runtimeSha256": {
+        "libxl.so": "68126c23a7a4c34c0328d883b40659dacc63a0767c850a188381dd0d37614e9d",
+        "libxlc.so": "10e3b8f834fc71a5bb39ff09aa3d09b7a0cf9acd7000657729e29e81303bbd9a"
+      },
+      "nativeBuild": {
+        "platform": "linux_x64",
+        "compiler": "gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+        "sdkSha256": "420fe7cc8d307fd8981c753b05d0442282a474b58e749f15e8fdbe5244ee9384",
+        "sourceSha256": "cf95d9878239fc610eb51d82b9235b035981ad9887c7347c641dd16da20e7c33",
+        "declarationSha256": "d086d9493f516df340aaae3cb2ee8091ad8e10999f6c7ede1b71c23fd1cdcde2",
+        "exports": [
+          "xl6XwsNativeBindV1",
+          "xrtWsConnAbort",
+          "xrtWsConnAsyncBytes",
+          "xrtWsConnAsyncCount",
+          "xrtWsConnAttach",
+          "xrtWsConnAttachTls",
+          "xrtWsConnBegin",
+          "xrtWsConnBeginBinary",
+          "xrtWsConnBeginBinaryCompressed",
+          "xrtWsConnBeginCompressed",
+          "xrtWsConnBeginText",
+          "xrtWsConnBeginTextCompressed",
+          "xrtWsConnBinary",
+          "xrtWsConnBinaryAsync",
+          "xrtWsConnBinaryCompressed",
+          "xrtWsConnBinaryCompressedAsync",
+          "xrtWsConnBinaryRef",
+          "xrtWsConnBinaryRefAsync",
+          "xrtWsConnBinaryTake",
+          "xrtWsConnClose",
+          "xrtWsConnCloseAsync",
+          "xrtWsConnCloseInfo",
+          "xrtWsConnConfigInit",
+          "xrtWsConnConfigValid",
+          "xrtWsConnDeflate",
+          "xrtWsConnDestroy",
+          "xrtWsConnError",
+          "xrtWsConnPause",
+          "xrtWsConnPaused",
+          "xrtWsConnPending",
+          "xrtWsConnPing",
+          "xrtWsConnPingAsync",
+          "xrtWsConnPong",
+          "xrtWsConnPongAsync",
+          "xrtWsConnProtocol",
+          "xrtWsConnRef",
+          "xrtWsConnResume",
+          "xrtWsConnRole",
+          "xrtWsConnSend",
+          "xrtWsConnSendAsync",
+          "xrtWsConnSendCompressed",
+          "xrtWsConnSendCompressedAsync",
+          "xrtWsConnSendRef",
+          "xrtWsConnSendRefAsync",
+          "xrtWsConnSendTake",
+          "xrtWsConnState",
+          "xrtWsConnTcp",
+          "xrtWsConnTcpRef",
+          "xrtWsConnText",
+          "xrtWsConnTextAsync",
+          "xrtWsConnTextCompressed",
+          "xrtWsConnTextCompressedAsync",
+          "xrtWsConnTextRef",
+          "xrtWsConnTextRefAsync",
+          "xrtWsConnTextTake",
+          "xrtWsConnTls",
+          "xrtWsConnTlsRef",
+          "xrtWsConnValid",
+          "xrtWsConnWaitAsync",
+          "xrtWsConnWorker",
+          "xrtWsConnWritable",
+          "xrtWsWriterDestroy",
+          "xrtWsWriterFinish",
+          "xrtWsWriterFinishRef",
+          "xrtWsWriterFinishTake",
+          "xrtWsWriterIsFinished",
+          "xrtWsWriterWrite",
+          "xrtWsWriterWriteRef",
+          "xrtWsWriterWriteTake"
+        ],
+        "residentImports": [
+          "xrtAtomic32CompareExchange",
+          "xrtAtomic32FetchSub",
+          "xrtAtomic32Init",
+          "xrtAtomic32Load",
+          "xrtAtomic32Store",
+          "xrtAtomic64CompareExchange",
+          "xrtAtomic64FetchAdd",
+          "xrtAtomic64FetchSub",
+          "xrtAtomic64Init",
+          "xrtAtomic64Load",
+          "xrtAtomicPtrCompareExchange",
+          "xrtAtomicPtrExchange",
+          "xrtAtomicPtrInit",
+          "xrtAtomicPtrLoad",
+          "xrtAtomicPtrStore",
+          "xrtCalloc",
+          "xrtCancelDestroy",
+          "xrtCancelTriggered",
+          "xrtCancelUnwatch",
+          "xrtCancelWatch",
+          "xrtClearError",
+          "xrtErrorBuild",
+          "xrtErrorCode",
+          "xrtErrorDomain",
+          "xrtErrorFree",
+          "xrtErrorKind",
+          "xrtErrorRef",
+          "xrtFree",
+          "xrtFutureDestroy",
+          "xrtGetError",
+          "xrtMalloc",
+          "xrtNetBufAppend",
+          "xrtNetBufClear",
+          "xrtNetBufFront",
+          "xrtNetBufInit",
+          "xrtNetBufPeek",
+          "xrtNetBufPrepend",
+          "xrtNetBufSize",
+          "xrtNetEngineAfter",
+          "xrtNetEngineTimerCancel",
+          "xrtNetEngineTimerCancelCurrent",
+          "xrtNetPost",
+          "xrtNetPostInit",
+          "xrtNetStreamAbort",
+          "xrtNetStreamBuffer",
+          "xrtNetStreamClose",
+          "xrtNetStreamConsume",
+          "xrtNetStreamDestroy",
+          "xrtNetStreamError",
+          "xrtNetStreamPause",
+          "xrtNetStreamPending",
+          "xrtNetStreamRef",
+          "xrtNetStreamResume",
+          "xrtNetStreamSendBuffer",
+          "xrtNetStreamSendRef",
+          "xrtNetStreamSendRefs",
+          "xrtNetStreamSetEvents",
+          "xrtNetStreamState",
+          "xrtNetStreamWorker",
+          "xrtNetStreamWritable",
+          "xrtNetStreamWriteLimit",
+          "xrtNetWorkerAlloc",
+          "xrtNetWorkerBufPool",
+          "xrtNetWorkerEngine",
+          "xrtNetWorkerFree",
+          "xrtNetWorkerIndex",
+          "xrtNetWorkerIsCurrent",
+          "xrtPromiseCancel",
+          "xrtPromiseCancelToken",
+          "xrtPromiseClose",
+          "xrtPromiseCreate",
+          "xrtPromiseDestroy",
+          "xrtPromiseReject",
+          "xrtPromiseResolve",
+          "xrtRealloc",
+          "xrtRefRelease",
+          "xrtRefRetain",
+          "xrtSecureRandom",
+          "xrtSetError",
+          "xrtSetErrorInfo",
+          "xrtSpinInit",
+          "xrtSpinLock",
+          "xrtSpinUnit",
+          "xrtSpinUnlock",
+          "xrtTakeError",
+          "xrtTlsStreamAbort",
+          "xrtTlsStreamBuffer",
+          "xrtTlsStreamClose",
+          "xrtTlsStreamConsume",
+          "xrtTlsStreamDestroy",
+          "xrtTlsStreamError",
+          "xrtTlsStreamPending",
+          "xrtTlsStreamRef",
+          "xrtTlsStreamSend",
+          "xrtTlsStreamSendBound",
+          "xrtTlsStreamSetEvents",
+          "xrtTlsStreamState",
+          "xrtTlsStreamTransport",
+          "xrtUtf8StateFeed",
+          "xrtUtf8StateInit",
+          "xrtUtf8Valid",
+          "xrtWsCloseParse",
+          "xrtWsCloseWrite",
+          "xrtWsDeflateDirection",
+          "xrtWsDeflateInit",
+          "xrtWsDeflateResponseWrite",
+          "xrtWsDeflaterAbort",
+          "xrtWsDeflaterBegin",
+          "xrtWsDeflaterBound",
+          "xrtWsDeflaterConfigApply",
+          "xrtWsDeflaterConfigInit",
+          "xrtWsDeflaterCreate",
+          "xrtWsDeflaterDestroy",
+          "xrtWsDeflaterEnd",
+          "xrtWsDeflaterFlush",
+          "xrtWsDeflaterWrite",
+          "xrtWsFrameConfigInit",
+          "xrtWsFrameInit",
+          "xrtWsFrameParse",
+          "xrtWsFrameWrite",
+          "xrtWsInflaterBegin",
+          "xrtWsInflaterConfigApply",
+          "xrtWsInflaterConfigInit",
+          "xrtWsInflaterCreate",
+          "xrtWsInflaterDestroy",
+          "xrtWsInflaterEnd",
+          "xrtWsInflaterWrite",
+          "xrtWsMask",
+          "xrtWsMessageConfigInit",
+          "xrtWsMessageFrameBegin",
+          "xrtWsMessageFrameEnd",
+          "xrtWsMessageInit",
+          "xrtWsMessagePayload"
+        ],
+        "imageSha256": "b7a845421b8e6598fb024f97432f123b5b829554745b8af3c8a47cc60fc1f654",
+        "archiveSha256": "87ac80782b1e49015324a86b8e259549776b725655aada1185ba1ab4919b45c6",
+        "manifestSha256": "ea7ca80f143f4ceadd5e3fd0e6fa67fea5d983031e1ba9adf451d850e7d01549",
+        "variantManifestSha256": "60c0c208926f8747e6dc9880aaf2c1553956adf5db90e294d87ccbb83f2241b5"
+      },
+      "providers": {
+        "xws": {
+          "dynamic": "b7a845421b8e6598fb024f97432f123b5b829554745b8af3c8a47cc60fc1f654",
+          "static": "87ac80782b1e49015324a86b8e259549776b725655aada1185ba1ab4919b45c6"
+        }
+      },
+      "sourceCases": {
+        "config_contract": {
+          "jit": {
+            "source": "xws native defaults and negotiated deflate config passed"
+          },
+          "standalone": {
+            "source": {
+              "inputsSha256": "b93a0bca2a63bd0fd1c18ca129319a192ea50f4009801191443595968820ba0b",
+              "imageSha256": "4a75c89a943a200e69053886ae8fbf50664850c4c631d155a38104d2399566ec",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "xws native defaults and negotiated deflate config passed"
+            }
+          }
+        },
+        "config_failures": {
+          "jit": {
+            "source": "xws invalid budgets and allocation-free validation passed"
+          },
+          "standalone": {
+            "source": {
+              "inputsSha256": "d22825a71a2826fb05d38a90b1f66495ac063bd934b369aa0c27d90067b3852c",
+              "imageSha256": "f366afaded5eda42c6a206d268670809a8d033947141d7021bbde6f96407a552",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "xws invalid budgets and allocation-free validation passed"
+            }
+          }
+        },
+        "configure_connection": {
+          "jit": {
+            "source": "client 65536 16384 5000"
+          },
+          "standalone": {
+            "source": {
+              "inputsSha256": "f3761194b62c7f867f33dd690ade1cf6efc98c675d6dfbcb662864a2c39fb5fa",
+              "imageSha256": "ae001b39f568e6e46d333e6f3d66ba0e1adf916f927fe0d115d5498d6b2ca1d6",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "client 65536 16384 5000"
+            }
+          }
+        },
+        "configure_compressed_connection": {
+          "jit": {
+            "source": "deflate 12 65536"
+          },
+          "standalone": {
+            "source": {
+              "inputsSha256": "85756a0e8d553d607a5dd3f2a2b98a953a92830a554a467682880a7bfcb7e3e8",
+              "imageSha256": "61ce5ac2b51550886118749c6ef569398b30cb37b92002280eda16878c7fc2ed",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "deflate 12 65536"
+            }
+          }
+        }
+      },
+      "nativeCases": {
+        "config_contract": {
+          "jit": {
+            "auto": "xws native defaults and negotiated deflate config passed",
+            "dynamic": "xws native defaults and negotiated deflate config passed",
+            "static": "xws native defaults and negotiated deflate config passed"
+          },
+          "standalone": {
+            "auto": {
+              "inputsSha256": "da12a620e7a44b64ba8c55f57f261c715c4a019474ecb5b395b30accbd52212a",
+              "imageSha256": "4873533c9d8bc377d094ecdd3fcf29c5731a0f80dc513be601e120dbf5b59d65",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "xws native defaults and negotiated deflate config passed"
+            },
+            "dynamic": {
+              "inputsSha256": "27cb4aa6147a28b683dc0fb5a88f234202607a38940b280c1b38d2cce567621d",
+              "imageSha256": "6253f7c29072b4fff8771227402e8b788a7d42b3872b817176be38429b343c3c",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libxws_native.so",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "xws native defaults and negotiated deflate config passed"
+            },
+            "static": {
+              "inputsSha256": "372e3949e4964abdeb0e751a739849df8ed45fca5dfe04b55f4796820158113c",
+              "imageSha256": "4873533c9d8bc377d094ecdd3fcf29c5731a0f80dc513be601e120dbf5b59d65",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "xws native defaults and negotiated deflate config passed"
+            }
+          }
+        },
+        "config_failures": {
+          "jit": {
+            "auto": "xws invalid budgets and allocation-free validation passed",
+            "dynamic": "xws invalid budgets and allocation-free validation passed",
+            "static": "xws invalid budgets and allocation-free validation passed"
+          },
+          "standalone": {
+            "auto": {
+              "inputsSha256": "6844deee12137adee77396bb93f7d6076e85ef7a8725d4edeb78b8b7e3cf3e32",
+              "imageSha256": "1b7b16c8031afdf4de92349bf5ab3d60da22a48932acb7a0c35609e954ba4979",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "xws invalid budgets and allocation-free validation passed"
+            },
+            "dynamic": {
+              "inputsSha256": "9dab50d9730723c2fcd974e45e0f565cb8950d4ac157c513e9843fbff735182c",
+              "imageSha256": "47fb7c7be4fd91247d1cc3be6ec9adaab7000c7914ddc04602fdc8d7508cf45f",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libxws_native.so",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "xws invalid budgets and allocation-free validation passed"
+            },
+            "static": {
+              "inputsSha256": "01daa111042babdc4ed6e7d4b0052dc92866ceee28f999e94c654eb1dc26766b",
+              "imageSha256": "1b7b16c8031afdf4de92349bf5ab3d60da22a48932acb7a0c35609e954ba4979",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "xws invalid budgets and allocation-free validation passed"
+            }
+          }
+        },
+        "configure_connection": {
+          "jit": {
+            "auto": "client 65536 16384 5000",
+            "dynamic": "client 65536 16384 5000",
+            "static": "client 65536 16384 5000"
+          },
+          "standalone": {
+            "auto": {
+              "inputsSha256": "b6c1013a3fac55846106e4e85920b8018de19f8d1ebd20a76b9a31e3fa7b3b3d",
+              "imageSha256": "b28db55d2fc8ba3f4bc616bc925747fc29581ba279731deec595b5c6cf86b94a",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "client 65536 16384 5000"
+            },
+            "dynamic": {
+              "inputsSha256": "10d5aa0904382349f3110121cb6e6f13c8e4c8102eec1a65437fc324aa5cc105",
+              "imageSha256": "7e6a56c2478a8fe2b387df376bec4fc23bf3f3822894a93fabee9dd0d0ae11ed",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libxws_native.so",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "client 65536 16384 5000"
+            },
+            "static": {
+              "inputsSha256": "fc1ee7896f5b6332901ef687521ac0d0d1f4906c12b8b72e27753e9b73a69670",
+              "imageSha256": "b28db55d2fc8ba3f4bc616bc925747fc29581ba279731deec595b5c6cf86b94a",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "client 65536 16384 5000"
+            }
+          }
+        },
+        "configure_compressed_connection": {
+          "jit": {
+            "auto": "deflate 12 65536",
+            "dynamic": "deflate 12 65536",
+            "static": "deflate 12 65536"
+          },
+          "standalone": {
+            "auto": {
+              "inputsSha256": "47b7a29d04a7642a4e719d198d0590dd4aa0b03da15551f480ff1742e0d6720f",
+              "imageSha256": "6ca6292e6e07ae266473ce2405aa7a981a61bfbb03a11ad9ee95f8478c61b392",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "deflate 12 65536"
+            },
+            "dynamic": {
+              "inputsSha256": "6dcbfa9ee7b0880d0ce04c978891aa831a6d9775950dd3dae877d2c5c201ca4c",
+              "imageSha256": "4c7feeb5ce4068a87790e01c55f6230ba2f64d36b5a249de385ec9baaf0e902f",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libxws_native.so",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "deflate 12 65536"
+            },
+            "static": {
+              "inputsSha256": "a0ced60c6f03538f923a59fe58fb699a2d8563db7bc4b39d9a7ea5fef437f4bd",
+              "imageSha256": "6ca6292e6e07ae266473ce2405aa7a981a61bfbb03a11ad9ee95f8478c61b392",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "deflate 12 65536"
+            }
+          }
+        },
+        "native_binding_contract": {
+          "jit": {
+            "auto": "xws provider rejected ABI and symbol mismatches",
+            "dynamic": "xws provider rejected ABI and symbol mismatches"
+          },
+          "standalone": {
+            "dynamic": {
+              "inputsSha256": "22df1a3e209e25efd12c9381418a26a540896d8ff8339a3aa4bd79377d53e42f",
+              "imageSha256": "eaf71e22b3978b93723fd095cea846bfdbaa5c05e05c01d9561887be389e145c",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libxws_native.so",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "xws provider rejected ABI and symbol mismatches"
+            }
+          }
+        }
+      },
+      "restoredDelivery": {
+        "archive": "/var/tmp/xws-20261206/final-delivery-linux/xws-linux-x64.tar.gz",
+        "sha256": "d40c4f3ee303661bb94f6243c020e0e5c1d8c4b8961d16a7a8066e76482d681e",
+        "restoredFiles": {
+          "README.md": "38d39337b512a3af92c971c40193399ecb94db2fbcbe270141ec256230b2f388",
+          "xlang.package.json": "ea7ca80f143f4ceadd5e3fd0e6fa67fea5d983031e1ba9adf451d850e7d01549",
+          "upstream.json": "c3257d9eb8dd4ffde9644c92493400461ed48e192241648e0e129278996c7d85",
+          "vendor/xws.h": "cf95d9878239fc610eb51d82b9235b035981ad9887c7347c641dd16da20e7c33",
+          "vendor/xws_decl.h": "d086d9493f516df340aaae3cb2ee8091ad8e10999f6c7ede1b71c23fd1cdcde2",
+          "vendor/LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+          "include/xlang_xws.h": "e485c4843d5ab28d5d60ffe8c69a692df27fae5446d089166c3037df76fc5762",
+          "include/xws_host.h": "1905dc864bce1ca37734ba00e9a0a4d8ca490f98935b759d4e2548d464e6db5a",
+          "include/xws_host_sha.h": "39e9034522c9c4b90d7536d4768f857a4e328cf80b0d340ad004c56defc84475",
+          "native/libxws_native.so": "b7a845421b8e6598fb024f97432f123b5b829554745b8af3c8a47cc60fc1f654",
+          "native/host_bootstrap.c": "a2f6481376b5118ade7abca040bbf79e0de086e09b4efda7afb72c5f7e9ce81d",
+          "src/connection_config.xl": "0b68c8e312399e2753cb8a874ac14ea4bc95a86782e59d6c5165d869c546a357",
+          "src/host_bootstrap.xl": "0f42cd6be9822581591f5729e6ed889bf6c4b8d1de90f207ebd050f099687a1f",
+          "examples/configure_connection.xl": "54ec0d0710ab28ac7132c1e010aa1cba687617733a1cfcd6be6f3e5550d8fb30",
+          "examples/configure_compressed_connection.xl": "155f187af2f6663e61633b2480409effe8879f1db9be9cdbab24d37e2b677333",
+          "native/static/xlang.package.json": "60c0c208926f8747e6dc9880aaf2c1553956adf5db90e294d87ccbb83f2241b5",
+          "native/static/libxws_native.a": "87ac80782b1e49015324a86b8e259549776b725655aada1185ba1ab4919b45c6",
+          "native/static/bootstrap.c": "f55363f448569d01a913d83cfcf01948a978173ffd53f038f52b5d0cb5df3382"
+        },
+        "variants": {
+          "dynamic": {
+            "configure_connection": {
+              "imageSha256": "7e6a56c2478a8fe2b387df376bec4fc23bf3f3822894a93fabee9dd0d0ae11ed",
+              "inputReportSha256": "7a5bd56dabcd9ca9b3ded44b7bf5a526d777397950ee1d61884ed0023b83eb39",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libxws_native.so",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "client 65536 16384 5000"
+            },
+            "configure_compressed_connection": {
+              "imageSha256": "4c7feeb5ce4068a87790e01c55f6230ba2f64d36b5a249de385ec9baaf0e902f",
+              "inputReportSha256": "3d56bf67f48314a0f078a692f42a2503a4232c3102ee95aed0f7e98264089455",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libxws_native.so",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "deflate 12 65536"
+            },
+            "config_workload": {
+              "imageSha256": "ae7c9d378e0d92e490d8c35f541a473da20af0902f2d3483697413ee5ca90167",
+              "inputReportSha256": "684acca8458ff36e5349ee04efb217faa0a2f617bc8e05c9f934784e8b8a0038",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libxws_native.so",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "measurements": {
+                "cold": {
+                  "c": {
+                    "nsPerOperationMedian": 699.9907782301307,
+                    "nsPerOperationRange": [
+                      599.9900167807937,
+                      1499.9968698248267
+                    ],
+                    "allocationsMedian": 0,
+                    "reallocationsMedian": 0
+                  },
+                  "xlang": {
+                    "nsPerOperationMedian": 2399.9891709536314,
+                    "nsPerOperationRange": [
+                      2299.9884095042944,
+                      4999.994416721165
+                    ],
+                    "allocationsMedian": 0,
+                    "reallocationsMedian": 0
+                  },
+                  "processes": 15,
+                  "iterations": 1
+                },
+                "warm": {
+                  "c": {
+                    "nsPerOperationMedian": 54.318000038620085,
+                    "nsPerOperationRange": [
+                      46.26300011295825,
+                      56.696999963605776
+                    ],
+                    "allocationsMedian": 0,
+                    "reallocationsMedian": 0
+                  },
+                  "xlang": {
+                    "nsPerOperationMedian": 521.5170099108946,
+                    "nsPerOperationRange": [
+                      517.3279999871738,
+                      606.5990000206511
+                    ],
+                    "allocationsMedian": 0,
+                    "reallocationsMedian": 0
+                  },
+                  "processes": 9,
+                  "iterations": 100000
+                }
+              }
+            }
+          },
+          "static": {
+            "configure_connection": {
+              "imageSha256": "b28db55d2fc8ba3f4bc616bc925747fc29581ba279731deec595b5c6cf86b94a",
+              "inputReportSha256": "3e10256b27c294ee4a651578cec0ca4392967bcd8144d7f1178e0441841ce252",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "client 65536 16384 5000"
+            },
+            "configure_compressed_connection": {
+              "imageSha256": "6ca6292e6e07ae266473ce2405aa7a981a61bfbb03a11ad9ee95f8478c61b392",
+              "inputReportSha256": "5e0c0f0fda4d23643c6603d7e669c789ec13770dcd15fc773fceb88ea128c9d5",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "deflate 12 65536"
+            },
+            "config_workload": {
+              "imageSha256": "c319dfc69956befb2548268322a608b1ed6c00a158e5d9f881ab46ac028ded4d",
+              "inputReportSha256": "efa113aff3e8d9d5c67036daec6ace721fd482aa55d90b9b45561fe9cb7a9ab9",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "measurements": {
+                "cold": {
+                  "c": {
+                    "nsPerOperationMedian": 299.98773243278265,
+                    "nsPerOperationRange": [
+                      199.98697098344564,
+                      499.98925533145666
+                    ],
+                    "allocationsMedian": 0,
+                    "reallocationsMedian": 0
+                  },
+                  "xlang": {
+                    "nsPerOperationMedian": 1399.9961083754897,
+                    "nsPerOperationRange": [
+                      1199.9945854768157,
+                      2800.006768666208
+                    ],
+                    "allocationsMedian": 0,
+                    "reallocationsMedian": 0
+                  },
+                  "processes": 15,
+                  "iterations": 1
+                },
+                "warm": {
+                  "c": {
+                    "nsPerOperationMedian": 30.743999959668145,
+                    "nsPerOperationRange": [
+                      29.652000084752217,
+                      37.38700004760176
+                    ],
+                    "allocationsMedian": 0,
+                    "reallocationsMedian": 0
+                  },
+                  "xlang": {
+                    "nsPerOperationMedian": 292.0499999891035,
+                    "nsPerOperationRange": [
+                      288.2770101132337,
+                      295.52400010288693
+                    ],
+                    "allocationsMedian": 0,
+                    "reallocationsMedian": 0
+                  },
+                  "processes": 9,
+                  "iterations": 100000
+                }
+              }
+            }
+          }
+        }
+      },
+      "restoredNativeLoopback": {
+        "upstream": "f6084d31e30d86f027f38bc8b6c2190a4c64804f",
+        "xrtHeaderSha256": "420fe7cc8d307fd8981c753b05d0442282a474b58e749f15e8fdbe5244ee9384",
+        "compiler": "gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+        "cases": {
+          "dynamic": {
+            "sourceSha256": "d942950dcea6d072d2848050fcaddc99ff5988458353a611ae25649bb8f65fcf",
+            "imageSha256": "35f02b10b7a7c59b979dffa24ddaa625c5b3cee927a88086d6c30b8caa3acba0",
+            "stdout": "[PASS] xws loopback: copy/ref/compressed Writer echoes, Pong, clean Close; releases=3 live=0",
+            "providerSha256": "b7a845421b8e6598fb024f97432f123b5b829554745b8af3c8a47cc60fc1f654",
+            "upstreamExampleSha256": "d877f32b19747f08fd2f4221271b173b7e5396559712bb4684c313beb6c13ca2"
+          },
+          "static": {
+            "sourceSha256": "1bc9f37d6a67c9613744dbea88d532c75aaa8e4569528638b49d53abb40eb4cf",
+            "imageSha256": "f12f8f5975da357c8da8ae6083a4dc9ca3316ee2038dd617313453ba653c13c3",
+            "stdout": "[PASS] xws loopback: copy/ref/compressed Writer echoes, Pong, clean Close; releases=3 live=0",
+            "providerSha256": "87ac80782b1e49015324a86b8e259549776b725655aada1185ba1ab4919b45c6",
+            "upstreamExampleSha256": "d877f32b19747f08fd2f4221271b173b7e5396559712bb4684c313beb6c13ca2"
+          }
+        }
+      },
+      "upstreamNativeCases": {
+        "upstream": "f6084d31e30d86f027f38bc8b6c2190a4c64804f",
+        "xrtHeaderSha256": "fe851d14d352bf9f330b88ca5d464ff7a5f7238476a7e171560e8aa5296cf9f6",
+        "compiler": "gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+        "cases": {
+          "test_connection": {
+            "sourceSha256": "89775c54b3f401327c177b0f459877c8f4cdca77f880693f4f0dd43f83199d0a",
+            "imageSha256": "edcea1006efc2b24c80d9b304ea9a29ebbb7a0f3297b8abd0a60dfc8e9d4ba16",
+            "stdout": "[PASS] WebSocket established TCP connection"
+          },
+          "test_connection_invalid": {
+            "sourceSha256": "07250047de959ab35d2e831a21c272ff8eda55aa2cb3e2e7931d1b030f81d87d",
+            "imageSha256": "033096ac52beb3b1113837417fe3234f393ae36701ec6c609c82d7618f7a028f",
+            "stdout": ""
+          },
+          "test_connection_protocol": {
+            "sourceSha256": "6265acb1570c3f980887e2a0173d674bfedb8f9ef5414629ff9cbd13d1d8b78e",
+            "imageSha256": "4826adeb6850711e4391303ae71085a690fba860b04e229fdb7ca5362f8005bd",
+            "stdout": "[PASS] WebSocket connection protocol and Close tail matrix"
+          },
+          "test_connection_protocol_deflate": {
+            "sourceSha256": "29cf84321982c25604c584985ba3489b6bdbf9c858526a337a0c05cb3ae5b471",
+            "imageSha256": "96c25dbbaf879b1c3beba46ceac34be1f38d2aed2635b9752b934dcc7d894584",
+            "stdout": "[PASS] WebSocket connection protocol and Close tail matrix"
+          },
+          "test_connection_future": {
+            "sourceSha256": "46ed832334f89a59feaa046d5d84a2f42e7ac5e8a85796f823e44cfdf9877e34",
+            "imageSha256": "83d5795b099d6068ea1badd143e7009cf9bfcb3b407efc81437664348affe27a",
+            "stdout": "[PASS] WebSocket connection Future select"
+          },
+          "test_connection_ref_future_oom": {
+            "sourceSha256": "1efe45a464f2a339dfb199e1ca56bfa1ddd9ef2f7aca7f87204a61b6103f418a",
+            "imageSha256": "76c81bd0c45ce9093fca4465a65345064b44ba27b962af7716f9d3ab935cab3d",
+            "stdout": "[PASS] WebSocket connection Future select"
+          },
+          "test_connection_tls": {
+            "sourceSha256": "637f99ec6ff317246f757e63adef1824807501d364c7c4a25b330d17567075c0",
+            "imageSha256": "f2c141c4657af6f548df121312087fbc8d21735937e40af5f7d3a648fcb335f7",
+            "stdout": "[PASS] WebSocket TLS short-write FIFO"
+          },
+          "test_connection_tls_future": {
+            "sourceSha256": "74db71049504bbe10767a29320c84bd51e9a8797a266d26d79d2273585068e32",
+            "imageSha256": "54b764f9490ca5570bc38ad3836df6643388539f8490cfb1857984e568952ad6",
+            "stdout": "[PASS] WebSocket TLS short-write FIFO"
+          },
+          "test_writer_deflate": {
+            "sourceSha256": "3694ae755eab8006703d7d240ba4cec690c622e384d0347db7f5b315eb8b2515",
+            "imageSha256": "e2b4d16d5dee7b3d4b11ee5aa0a49ebb18c4e31beae948e8f7f89e4c655830ff",
+            "stdout": "[PASS] WebSocket compressed Writer contract"
+          },
+          "test_writer_abandon": {
+            "sourceSha256": "e549af61ce6be67001a6419d01d61c03e51547edc01acedfeb3d2dc1452430ad",
+            "imageSha256": "0a98e8b79540932ab83cb4f67965fcb3507ced924f9fa25a4d1653108c9c8c66",
+            "stdout": "[PASS] WebSocket established TCP connection"
+          }
+        }
+      },
+      "reportSha256": {
+        "final-source-linux/report.json": "564ea806b93510ab8a52d283c673ab3bcdfe2a476adea2c122f203b0957df27a",
+        "final-native-linux/report.json": "541d6a01b812a6ef86c4b4e7d7a5625c14deaf02418c45c9064ed340416b137d",
+        "final-build-linux/build.json": "b8ff77bd183a7b9b65b10fe1ac4a3edd75e2ec4ee54cb77589c8537b3f489c51",
+        "final-delivery-linux/report.json": "f1c22bbd7ec77128381cc529ca5f0feacaffec26a2132059f396a4e87234af4d",
+        "final-loopback-linux/report.json": "92548104344fa525dbe2b2bc97eef025d3773625351f8eb7ffbc08a869338666",
+        "final-upstream-linux/report.json": "8a5fb96f8177c2255288a05f7e7c58018ef90b9b2b3990e85cb4945112d92cb9"
+      },
+      "evidenceRoot": "/var/tmp/xws-20261206"
+    }
+  },
+  "api": {
+    "xrtWsConnAbort": {
+      "nativeSignature": "bool xrtWsConnAbort(xwsconn* pConnection)",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsConnAsyncBytes": {
+      "nativeSignature": "size_t xrtWsConnAsyncBytes(const xwsconn* pConnection)",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsConnAsyncCount": {
+      "nativeSignature": "uint32 xrtWsConnAsyncCount(const xwsconn* pConnection)",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsConnAttach": {
+      "nativeSignature": "xwsconn* xrtWsConnAttach( xnetstream* pStream, const xwsconnconfig* pConfig, const xwsconnevents* pEvents, ptr pData )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsConnAttachTls": {
+      "nativeSignature": "xwsconn* xrtWsConnAttachTls( xtlsstream* pStream, const xwsconnconfig* pConfig, const xwsconnevents* pEvents, ptr pData )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsConnBegin": {
+      "nativeSignature": "xwswriter* xrtWsConnBegin( xwsconn* pConnection, xwsopcode Opcode )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsConnBeginBinary": {
+      "nativeSignature": "xwswriter* xrtWsConnBeginBinary( xwsconn* pConnection )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsConnBeginBinaryCompressed": {
+      "nativeSignature": "xwswriter* xrtWsConnBeginBinaryCompressed( xwsconn* pConnection )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsConnBeginCompressed": {
+      "nativeSignature": "xwswriter* xrtWsConnBeginCompressed( xwsconn* pConnection, xwsopcode Opcode )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsConnBeginText": {
+      "nativeSignature": "xwswriter* xrtWsConnBeginText( xwsconn* pConnection )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsConnBeginTextCompressed": {
+      "nativeSignature": "xwswriter* xrtWsConnBeginTextCompressed( xwsconn* pConnection )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsConnBinary": {
+      "nativeSignature": "xnetresult xrtWsConnBinary( xwsconn* pConnection, xbytesview Data )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsConnBinaryAsync": {
+      "nativeSignature": "xfuture* xrtWsConnBinaryAsync( xwsconn* pConnection, xbytesview Data )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsConnBinaryCompressed": {
+      "nativeSignature": "xnetresult xrtWsConnBinaryCompressed( xwsconn* pConnection, xbytesview Data )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsConnBinaryCompressedAsync": {
+      "nativeSignature": "xfuture* xrtWsConnBinaryCompressedAsync( xwsconn* pConnection, xbytesview Data )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsConnBinaryRef": {
+      "nativeSignature": "xnetresult xrtWsConnBinaryRef( xwsconn* pConnection, const xnetref* pRef )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsConnBinaryRefAsync": {
+      "nativeSignature": "xfuture* xrtWsConnBinaryRefAsync( xwsconn* pConnection, const xnetref* pRef )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsConnBinaryTake": {
+      "nativeSignature": "xnetresult xrtWsConnBinaryTake( xwsconn* pConnection, bytes pData, size_t iSize )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsConnClose": {
+      "nativeSignature": "xnetresult xrtWsConnClose( xwsconn* pConnection, uint16 iCode, xstrview Reason )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsConnCloseAsync": {
+      "nativeSignature": "xfuture* xrtWsConnCloseAsync( xwsconn* pConnection, uint16 iCode, xstrview Reason )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsConnCloseInfo": {
+      "nativeSignature": "bool xrtWsConnCloseInfo( const xwsconn* pConnection, xwsconnclose* pClose )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsConnConfigInit": {
+      "nativeSignature": "void xrtWsConnConfigInit(xwsconnconfig* pConfig)",
+      "nativeImage": true,
+      "status": "verified",
+      "xlang": "ConnectionOptions.defaults projects all numeric and nested defaults. Protocol is an empty native view."
+    },
+    "xrtWsConnConfigValid": {
+      "nativeSignature": "bool xrtWsConnConfigValid( const xwsconnconfig* pConfig )",
+      "nativeImage": true,
+      "status": "partial",
+      "xlang": "ConnectionOptions.valid(config[, protocol]) borrows optional explicit text and uses the original validator. Native arbitrary memory-range and alignment contracts remain C-only."
+    },
+    "xrtWsConnDeflate": {
+      "nativeSignature": "bool xrtWsConnDeflate( const xwsconn* pConnection, xwsdeflate* pDeflate )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsConnDestroy": {
+      "nativeSignature": "void xrtWsConnDestroy(xwsconn* pConnection)",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsConnError": {
+      "nativeSignature": "const xerror* xrtWsConnError(const xwsconn* pConnection)",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsConnPause": {
+      "nativeSignature": "void xrtWsConnPause(xwsconn* pConnection)",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsConnPaused": {
+      "nativeSignature": "bool xrtWsConnPaused(const xwsconn* pConnection)",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsConnPending": {
+      "nativeSignature": "size_t xrtWsConnPending(const xwsconn* pConnection)",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsConnPing": {
+      "nativeSignature": "xnetresult xrtWsConnPing( xwsconn* pConnection, xbytesview Payload )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsConnPingAsync": {
+      "nativeSignature": "xfuture* xrtWsConnPingAsync( xwsconn* pConnection, xbytesview Payload )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsConnPong": {
+      "nativeSignature": "xnetresult xrtWsConnPong( xwsconn* pConnection, xbytesview Payload )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsConnPongAsync": {
+      "nativeSignature": "xfuture* xrtWsConnPongAsync( xwsconn* pConnection, xbytesview Payload )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsConnProtocol": {
+      "nativeSignature": "xstrview xrtWsConnProtocol( const xwsconn* pConnection )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsConnRef": {
+      "nativeSignature": "xwsconn* xrtWsConnRef(xwsconn* pConnection)",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsConnResume": {
+      "nativeSignature": "bool xrtWsConnResume(xwsconn* pConnection)",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsConnRole": {
+      "nativeSignature": "xwsrole xrtWsConnRole(const xwsconn* pConnection)",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsConnSend": {
+      "nativeSignature": "xnetresult xrtWsConnSend( xwsconn* pConnection, xwsopcode Opcode, xbytesview Payload )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsConnSendAsync": {
+      "nativeSignature": "xfuture* xrtWsConnSendAsync( xwsconn* pConnection, xwsopcode Opcode, xbytesview Payload )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsConnSendCompressed": {
+      "nativeSignature": "xnetresult xrtWsConnSendCompressed( xwsconn* pConnection, xwsopcode Opcode, xbytesview Payload )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsConnSendCompressedAsync": {
+      "nativeSignature": "xfuture* xrtWsConnSendCompressedAsync( xwsconn* pConnection, xwsopcode Opcode, xbytesview Payload )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsConnSendRef": {
+      "nativeSignature": "xnetresult xrtWsConnSendRef( xwsconn* pConnection, xwsopcode Opcode, const xnetref* pRef )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsConnSendRefAsync": {
+      "nativeSignature": "xfuture* xrtWsConnSendRefAsync( xwsconn* pConnection, xwsopcode Opcode, const xnetref* pRef )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsConnSendTake": {
+      "nativeSignature": "xnetresult xrtWsConnSendTake( xwsconn* pConnection, xwsopcode Opcode, ptr pData, size_t iSize )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsConnState": {
+      "nativeSignature": "xwsconnstate xrtWsConnState(const xwsconn* pConnection)",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsConnTcp": {
+      "nativeSignature": "xnetstream* xrtWsConnTcp(const xwsconn* pConnection)",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsConnTcpRef": {
+      "nativeSignature": "xnetstream* xrtWsConnTcpRef(const xwsconn* pConnection)",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsConnText": {
+      "nativeSignature": "xnetresult xrtWsConnText( xwsconn* pConnection, xstrview Text )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsConnTextAsync": {
+      "nativeSignature": "xfuture* xrtWsConnTextAsync( xwsconn* pConnection, xstrview Text )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsConnTextCompressed": {
+      "nativeSignature": "xnetresult xrtWsConnTextCompressed( xwsconn* pConnection, xstrview Text )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsConnTextCompressedAsync": {
+      "nativeSignature": "xfuture* xrtWsConnTextCompressedAsync( xwsconn* pConnection, xstrview Text )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsConnTextRef": {
+      "nativeSignature": "xnetresult xrtWsConnTextRef( xwsconn* pConnection, const xnetref* pRef )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsConnTextRefAsync": {
+      "nativeSignature": "xfuture* xrtWsConnTextRefAsync( xwsconn* pConnection, const xnetref* pRef )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsConnTextTake": {
+      "nativeSignature": "xnetresult xrtWsConnTextTake( xwsconn* pConnection, str sText, size_t iSize )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsConnTls": {
+      "nativeSignature": "xtlsstream* xrtWsConnTls(const xwsconn* pConnection)",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsConnTlsRef": {
+      "nativeSignature": "xtlsstream* xrtWsConnTlsRef(const xwsconn* pConnection)",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsConnValid": {
+      "nativeSignature": "bool xrtWsConnValid(const xwsconn* pConnection)",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsConnWaitAsync": {
+      "nativeSignature": "xfuture* xrtWsConnWaitAsync( xwsconn* pConnection, xwsconnwait Wait )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsConnWorker": {
+      "nativeSignature": "xnetworker* xrtWsConnWorker(const xwsconn* pConnection)",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsConnWritable": {
+      "nativeSignature": "size_t xrtWsConnWritable(const xwsconn* pConnection)",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsWriterDestroy": {
+      "nativeSignature": "void xrtWsWriterDestroy( xwswriter* pWriter )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsWriterFinish": {
+      "nativeSignature": "xnetresult xrtWsWriterFinish( xwswriter* pWriter, xbytesview Data )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsWriterFinishRef": {
+      "nativeSignature": "xnetresult xrtWsWriterFinishRef( xwswriter* pWriter, const xnetref* pRef )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsWriterFinishTake": {
+      "nativeSignature": "xnetresult xrtWsWriterFinishTake( xwswriter* pWriter, ptr pData, size_t iSize )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsWriterIsFinished": {
+      "nativeSignature": "bool xrtWsWriterIsFinished( const xwswriter* pWriter )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsWriterWrite": {
+      "nativeSignature": "xnetresult xrtWsWriterWrite( xwswriter* pWriter, xbytesview Data )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsWriterWriteRef": {
+      "nativeSignature": "xnetresult xrtWsWriterWriteRef( xwswriter* pWriter, const xnetref* pRef )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtWsWriterWriteTake": {
+      "nativeSignature": "xnetresult xrtWsWriterWriteTake( xwswriter* pWriter, ptr pData, size_t iSize )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    }
+  }
+}

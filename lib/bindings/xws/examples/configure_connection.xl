@@ -1,0 +1,15 @@
+// xl run lib/bindings/xws/examples/configure_connection.xl
+// 预期输出 client 65536 16384 5000。本例只校验配置，不打开连接。
+import "xws" as ws
+
+func main(...) as int
+    auto config = ws.ConnectionOptions.defaults()
+    config.Role = ws.XWS_ROLE_CLIENT
+    config.MessageLimit = c_size(65536)
+    config.FrameLimit = uint64(16384)
+    config.SendLimit = c_size(262144)
+    config.ControlReserve = c_size(512)
+    assert ws.ConnectionOptions.valid(config, "telemetry.v1")
+    println("client", config.MessageLimit, config.FrameLimit, config.CloseTimeout)
+    return 0
+end

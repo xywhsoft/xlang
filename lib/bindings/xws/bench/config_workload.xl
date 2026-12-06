@@ -1,0 +1,57 @@
+import "xws" as ws
+
+extern "XwsBenchHeap" struct BenchHeap @header("config_reference.h")
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "XwsConfigBench" struct BenchResult @header("config_reference.h")
+    c_double Seconds
+    uint64 Allocations
+    uint64 Reallocations
+    uint64 Checksum
+end
+
+extern "xwsBenchHeap" @header("config_reference.h") @no_raise @c_output(0) func heap() as BenchHeap
+extern "xwsBenchConfig" @header("config_reference.h") @no_raise @c_text_view(0) @c_output(2,1) func reference(string protocol, int64 iterations) as BenchResult
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func configure(string protocol, int iterations) as BenchResult
+    auto before = heap()
+    c_double start = now()
+    uint64 checksum = uint64(0)
+    for index in range(iterations)
+        auto config = ws.ConnectionOptions.defaults()
+        config.Role = ws.XWS_ROLE_CLIENT
+        config.MessageLimit = c_size(65536)
+        config.FrameLimit = uint64(16384)
+        assert ws.ConnectionOptions.valid(config, protocol)
+        checksum = checksum + config.FrameLimit
+    end
+    c_double seconds = now() - start
+    auto after = heap()
+    auto result = BenchResult()
+    result.Seconds = seconds
+    result.Allocations = after.Allocations - before.Allocations
+    result.Reallocations = after.Reallocations - before.Reallocations
+    result.Checksum = checksum
+    return result
+end
+
+func main(...) as int
+    auto arguments = os.args()
+    assert arguments.length == 4
+    string arm = string(arguments[1])
+    int iterations = int(arguments[2])
+    string phase = string(arguments[3])
+    assert iterations > 0 and (arm == "c" or arm == "xlang")
+    string protocol = "telemetry.v1"
+    if phase == "warm" then
+        auto first = arm == "c" ? reference(protocol, int64(1000)) : configure(protocol, 1000)
+        assert first.Checksum == uint64(16384000)
+    end
+    auto result = arm == "c" ? reference(protocol, int64(iterations)) : configure(protocol, iterations)
+    assert result.Checksum == uint64(iterations) * uint64(16384)
+    println(result.Seconds, result.Allocations, result.Reallocations, result.Checksum)
+    return 0
+end

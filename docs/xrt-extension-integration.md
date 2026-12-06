@@ -23,7 +23,7 @@ python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref 8ff3dda72a75c44a2b47
 | 2 | `xhttp-policy` | `xhttp` | 独立候选含 94 个原生入口，覆盖重定向、重试、Cookie Jar、字段适配、缓存保存与复用决策、验证、更新、失效、范围片段和内存缓存。缓存响应组装、语言层自定义存储回调、Digest 和 Cookie Jar 的语言层公共后缀回调待接入 |
 | 2 | `xhttp-client` | `xhttp`, `xhttp-policy` | 候选提供上游全部 87 个原生入口，其中 70 个已有完整语言映射，Worker 和两个借用传输查询另有部分映射。覆盖高层客户端、Future、重定向、连接池、HTTPS、TLS 恢复、代理、Cookie、解压、缓存、重试、SSE 会话、直接 Call 和 GET/POST/任意方法便利提交、异步请求正文及 Upgrade 后的 TCP/TLS 移交。底层流、共享 Resolver 和旧包迁移待完成 |
 | 2 | `xhttp-server` | `xhttp` | Windows 和 Linux 的动态库和静态归档包含全部 141 个上游入口。语言候选支持单端点 HTTP/HTTPS、缓冲请求、固定正文响应、请求引用移交、关停与统计。多端点、`HttpReply` 提交、流式事件和路由仍待接入。 [HTTPS 候选回执](../dev/release-materials/provenance/xrt-xhttp-server-tls-candidate-20261206.json) |
-| 2 | `xws` | | 核对旧 `xws` 的核心、连接及组功能归属 |
+| 2 | `xws` | | 双平台静态和动态候选含全部 68 个原生入口，语言层接入连接配置和原生预检。连接接管、事件、Writer、Future 及旧包替换继续推进。 [候选回执](../dev/release-materials/provenance/xrt-xws-native-config-candidate-20261206.json) |
 | 2 | `xws-client` | `xws`, `xhttp-client` | 接入拆分后的客户端 |
 | 2 | `xws-group` | `xws` | 接入拆分后的组管理 |
 | 2 | `xws-server` | `xws`, `xhttp-server`, `xws-client` | 接入拆分后的服务端 |
@@ -149,6 +149,10 @@ HTTP Upgrade 候选在 Future 结果和直接 Call 完成回调中都能接管 T
 HTTPS 候选以原生 `xrtHttpServerStartTls` 接入 `TlsServerContext` 和可选的 `TlsStreamOptions`。上游保有握手参数和证书，绑定在关停前保有证书选择器与票据查询所需的角色对象。源码与原生包验收覆盖证书名称与 SNI 拒绝、TLS 1.3 会话恢复、TLS 1.2 无 ALPN、TLS 流视图失效、无效 ALPN、握手超时和分配失败回滚。 [HTTPS 回环示例](../lib/bindings/xhttp-server/examples/serve_https_over_loopback.xl) · [候选回执](../dev/release-materials/provenance/xrt-xhttp-server-tls-candidate-20261206.json)
 
 归档恢复后，双平台的静态和动态独立 HTTPS 示例均输出 `200 secure`。在固定证书、一次握手和 GET、固定正文、排空与释放的同产物 C 对照中，xlang 首次与预热每轮的分配中位数均多 23 次，重分配中位数相同。四种组合的耗时中位数首次为 C 的 0.990–1.019 倍，预热后为 0.980–1.025 倍。选择器、票据查询和 TLS 流查询额外成本单列于回执。 [HTTPS 验收与成本](../dev/release-materials/provenance/xrt-xhttp-server-tls-candidate-20261206.json)
+
+`xws` 复用 XRT Core 的帧、消息和握手实现。独立的连接库包含原生 TCP/TLS 接管、异步发送和分片 Writer。双平台使用同一宿主 XRT 验证原生回环的普通、引用和压缩分片发送、Pong、干净关闭及资源清理。连接配置的语言测试覆盖客户端和服务端的最小控制帧预算、最大帧长、异步队列限制、压缩协商和无分配预检。旧 Windows 包的组和广播接口归入 `xws-group` 的后续迁移。 [设置连接预算](../lib/bindings/xws/examples/configure_connection.xl) · [设置压缩窗口](../lib/bindings/xws/examples/configure_compressed_connection.xl) · [候选回执](../dev/release-materials/provenance/xrt-xws-native-config-candidate-20261206.json)
+
+同一独立产物内，对配置初始化、数值修改和原生预检，与手写 C 比较。四种平台与联接组合的分配和重分配中位数均为零。xlang 预热后每组操作的耗时中位数为 0.29–0.63 微秒，C 为 0.03–0.08 微秒。xlang 配置值只包含标量和数值记录，校验时在栈上恢复完整 C 描述符并借用子协议。 [成本与样本](../dev/release-materials/provenance/xrt-xws-native-config-candidate-20261206.json)
 
 `xcron` 的表达式与日历候选使用原生位图、UTC 毫秒、不带时区的民用时间和有界月搜索。两端从同一源码归档默认导入，运行合同、分配失败与独立 AOT 检查，以及三个离线教学示例。成本对照分别测量编译、匹配、下一次触发和游标生命周期。旧 `crontab` 的本地秒数、时区转换和文本描述属于后续迁移范围。 [源码与教学示例](../lib/bindings/xcron/README.md) · [表达式与日历验收回执](../dev/release-materials/provenance/xrt-xcron-calendar-candidate-20261204.json)
 

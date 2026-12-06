@@ -1,0 +1,2 @@
+extern "xl6XwsRuntimeBindV1" @header("xws_host.h") @no_raise @c_result("status",0) func _bindXwsRuntime()
+_bindXwsRuntime()

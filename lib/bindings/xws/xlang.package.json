@@ -1,0 +1,21 @@
+{
+  "format": "xlang-package-1",
+  "name": "xws",
+  "version": "1.0.0",
+  "abiVersion": "1",
+  "kind": "xlang-extlib",
+  "artifact": {
+    "kind": "source",
+    "cSources": ["native/xws.c"],
+    "xlSources": ["src/connection_config.xl"],
+    "includeDirs": ["include"],
+    "xrtModules": [
+      "XRT_MODULE_SPIN", "XRT_MODULE_WEBSOCKET_MESSAGE", "XRT_MODULE_RANDOM_SECURE",
+      "XRT_MODULE_NET_TCP", "XRT_MODULE_TLS_STREAM", "XRT_MODULE_WEBSOCKET_INFLATER",
+      "XRT_MODULE_WEBSOCKET_DEFLATER", "XRT_MODULE_FUTURE"
+    ]
+  },
+  "links": [],
+  "loadlibs": [],
+  "dependencies": []
+}

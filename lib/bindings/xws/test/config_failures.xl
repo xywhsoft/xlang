@@ -1,0 +1,63 @@
+import "xws" as ws
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func invalidBudgets()
+    auto config = ws.ConnectionOptions.defaults()
+    config.Role = c_uint(2)
+    assert not ws.ConnectionOptions.valid(config)
+    config.Role = ws.XWS_ROLE_SERVER
+    config.ControlReserve = c_size(3 * 127)
+    config.SendLimit = c_size(3 * 127 + 2)
+    assert ws.ConnectionOptions.valid(config)
+    config.Role = ws.XWS_ROLE_CLIENT
+    assert not ws.ConnectionOptions.valid(config)
+    config.ControlReserve = c_size(3 * 131)
+    config.SendLimit = c_size(3 * 131 + 6)
+    assert ws.ConnectionOptions.valid(config)
+    config.SendLimit = config.ControlReserve
+    assert not ws.ConnectionOptions.valid(config)
+    config.SendLimit = ws.XWS_CONN_SEND_LIMIT_DEFAULT
+    config.FrameLimit = uint64(9223372036854775808)
+    assert not ws.ConnectionOptions.valid(config)
+    config.FrameLimit = uint64(9223372036854775807)
+    assert ws.ConnectionOptions.valid(config)
+    config.MessageLimit = c_size(0)
+    assert not ws.ConnectionOptions.valid(config)
+    config.MessageLimit = ws.XWS_CONN_MESSAGE_LIMIT_DEFAULT
+    config.AsyncCountLimit = c_uint(0)
+    assert not ws.ConnectionOptions.valid(config)
+    config.AsyncCountLimit = ws.XWS_CONN_ASYNC_COUNT_DEFAULT
+    config.AsyncBatch = c_uint(0)
+    assert not ws.ConnectionOptions.valid(config)
+end
+
+func validateWithoutAllocation()
+    auto config = ws.ConnectionOptions.defaults()
+    auto deflate = config.Deflate
+    deflate.Flags = ws.XWS_DEFLATE_CLIENT_MAX_WINDOW_ANY
+    config.Deflate = deflate
+    config.DeflateEnabled = true
+    // A response cannot omit the client window value. Native validation is allocation-free for the plain configuration.
+    assert not ws.ConnectionOptions.valid(config)
+    config.DeflateEnabled = false
+    assert failAfter(uint64(0))
+    bool valid = false
+    bool injected = false
+    try
+        valid = ws.ConnectionOptions.valid(config)
+        injected = failureTriggered()
+    finally
+        clearFailure()
+    end
+    assert valid and not injected
+end
+
+func main(...) as int
+    invalidBudgets()
+    validateWithoutAllocation()
+    println("xws invalid budgets and allocation-free validation passed")
+    return 0
+end

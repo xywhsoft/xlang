@@ -1,0 +1,11 @@
+import "xws" as ws
+
+extern "xwsRejectBadHost" @no_raise func rejectsMismatches() as bool
+
+func main(...) as int
+    assert ws.ConnectionOptions.valid(ws.ConnectionOptions.defaults())
+    assert rejectsMismatches()
+    assert ws.ConnectionOptions.valid(ws.ConnectionOptions.defaults())
+    println("xws provider rejected ABI and symbol mismatches")
+    return 0
+end
