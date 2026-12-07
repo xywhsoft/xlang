@@ -25,6 +25,10 @@ static void drop(const void* opaque)
     int32_t refs=xrtRefRelease(&data->refs); if (refs<0) abort();
     if (!refs) xrtFree(data);
 }
+static bool narrowInteger(unsigned int rule)
+{
+    return rule>=XL6_VALUE_ADMIT_I8 && rule<=XL6_VALUE_ADMIT_U32 && rule!=XL6_VALUE_ADMIT_I64;
+}
 static bool slot(const void* opaque, const void* item)
 {
     const PrimitivePolicy* data=opaque;
@@ -34,7 +38,7 @@ static bool slot(const void* opaque, const void* item)
         const xstrview* text=item;
         return text->Data ? text->Size<=INT64_MAX : data->nullable && !text->Size;
     }
-    if (rule>=XL6_VALUE_ADMIT_I8 && rule<=XL6_VALUE_ADMIT_U32) {
+    if (narrowInteger(rule)) {
         if (!data->nullable) return xl6IntegerDomainV1(*(const int64_t*)item,rule);
         const XL6_NullableI64V1* value=item;
         return !value->hasValue || xl6IntegerDomainV1(value->value,rule);
@@ -44,10 +48,7 @@ static bool slot(const void* opaque, const void* item)
         const XL6_NullableCharV1* value=item;
         return !value->hasValue || xl6CharDomainV1(value->value);
     }
-    /* The remaining validated C carriers already have their exact primitive
-     * domain. Do not read nullable absent payloads or padding. f32 typed slots
-     * cannot contain extra f64 precision; erased writes use the predicate. */
-    return true;
+    return false;
 }
 static bool value(const void* opaque, const xvalue* item)
 {
@@ -61,6 +62,9 @@ static bool equivalent(const void* left, const void* right)
 }
 static bool defaultable(const void* opaque) { (void)opaque; return true; }
 static const XL6_SequenceAdmissionOpsV2 ops={retain,drop,slot,value,equivalent,defaultable,NULL,NULL};
+static const XL6_SequenceAdmissionOpsV2 physicalOps={
+    retain,drop,xl6SequenceAcceptPhysicalSlotV1,value,equivalent,defaultable,NULL,NULL
+};
 bool xl6StringArrayAdmissionV1(const XL6_SequenceAdmissionV3* policy,uint64_t element)
 {
     if(!policy||!element||policy->ops!=&ops||!policy->data||policy->elementIdentity!=element||
@@ -97,6 +101,10 @@ xvalue* xl6SequencePrimitiveCreateV1(unsigned int role,uint64_t identity, uint64
     PrimitivePolicy* data=xrtMalloc(sizeof(*data));
     if (!data) { if (!xrtGetError()) xrtSetErrorKind(XERR_MEMORY); return NULL; }
     *data=(PrimitivePolicy){.refs=1,.rule=rule,.nullable=nullable,.identity=valueIdentity};
-    XL6_SequenceAdmissionV3 admission={&ops,data,element,transfer,xl6ScalarPrimitiveDomainV1(rule),size,type,valueIdentity};
+    /* Erased writes still check the boxed domain even for exact carriers.
+     * In particular a physical f32 already has rounded precision. */
+    const XL6_SequenceAdmissionOpsV2* admissionOps=
+        narrowInteger(rule) || rule==XL6_VALUE_ADMIT_CHAR || rule==XL6_VALUE_ADMIT_STRING ? &ops : &physicalOps;
+    XL6_SequenceAdmissionV3 admission={admissionOps,data,element,transfer,xl6ScalarPrimitiveDomainV1(rule),size,type,valueIdentity};
     return xl6SequenceCreateAdmittedV1((XL6_SequenceRoleV1)role,identity,&admission);
 }

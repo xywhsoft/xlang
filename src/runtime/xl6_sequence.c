@@ -192,6 +192,11 @@ bool xl6SequenceAdmissionCopyV3(XL6_Sequence* owner, XL6_SequenceAdmissionV3* ta
     if (owner->admission.ops && !owner->admission.ops->Retain(owner->admission.data)) return false;
     *target=owner->admission; return true;
 }
+bool xl6SequenceAcceptPhysicalSlotV1(const void* policy, const void* slot)
+{
+    (void)policy;
+    return slot!=NULL;
+}
 bool xl6SequenceAdmissionTakeV3(XL6_Sequence* owner, XL6_SequenceAdmissionV3* source)
 {
     if (!policyValid(source)) { xrtSetErrorKind(XERR_ARGUMENT); return false; }
@@ -202,12 +207,18 @@ bool xl6SequenceAdmissionTakeV3(XL6_Sequence* owner, XL6_SequenceAdmissionV3* so
          source->size!=owner->size || source->type!=owner->type))) {
         xrtSetErrorKind(XERR_ARGUMENT); xl6SequenceAdmissionDropV3(source); return false;
     }
-    /* Cloned storage is allowed, but every already-owned reference must
-     * satisfy the policy before it becomes visible on this owner. */
-    if (source->ops) for (size_t i=0;i<xrtTypedArrayCount(owner->storage);++i)
-        if (!source->ops->Slot(source->data,xrtTypedArrayConstGet(owner->storage,i))) {
-            xrtSetErrorKind(XERR_TYPE); xl6SequenceAdmissionDropV3(source); return false;
+    /* The operation pin keeps the validated storage stable. Only policies
+     * with an extra logical constraint need to inspect the individual slots. */
+    if (source->ops) {
+        size_t count=xrtTypedArrayCount(owner->storage);
+        if (count && source->ops->Slot!=xl6SequenceAcceptPhysicalSlotV1) {
+            const unsigned char* slots=xrtTypedArrayConstData(owner->storage);
+            for (size_t i=0;i<count;++i)
+                if (!slots || !source->ops->Slot(source->data,slots+i*owner->size)) {
+                    xrtSetErrorKind(XERR_TYPE); xl6SequenceAdmissionDropV3(source); return false;
+                }
         }
+    }
     owner->admission=*source; *source=(XL6_SequenceAdmissionV3){0};
     if (owner->admission.ops) xrtAtomic32Store(&owner->admitted,1,XMEMORY_RELEASE);
     return true;

@@ -4,6 +4,7 @@
 #include "src/runtime/xl6_array_iterator.h"
 #include "src/runtime/xl6_stack.h"
 #include "src/runtime/xl6_ownership_plan.h"
+#include "src/runtime/xl6_value_admission_abi.h"
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -283,6 +284,42 @@ static void fault(const Spec* s,const char* operation,size_t point)
     xrtValueRelease(result); xrtValueRelease(alias); xrtValueRelease(owner); xrtValueRelease(good);
     balanced(&before); printf("operation=%s point=%zu hit=%d balanced\n",operation,point,(int)hit);
 }
+static void primitiveSnapshotAdmission(void)
+{
+    const xrttype* type=xrtTypeInt64();
+    const unsigned rules[]={XL6_VALUE_ADMIT_I64,XL6_VALUE_ADMIT_I8};
+    const int64_t values[]={1,INT64_MIN};
+    for (size_t i=0;i<sizeof(rules)/sizeof(rules[0]);++i) {
+        const uint64_t id=7001+i, element=7101+i;
+        xvalue* array=xl6SequencePrimitiveCreateV1(XL6_SEQUENCE_ARRAY_V1,id,element,
+            1,sizeof(int64_t),type,rules[i],false,element);
+        array=xl6ArrayProjectionTakeV1(array,id,element,1,sizeof(int64_t),type,NULL);
+        assert(array);
+        XL6_Sequence* owner=xl6SequenceBeginRoleV1(array,XL6_SEQUENCE_ARRAY_V1,id,
+            element,1,sizeof(int64_t),type);
+        assert(owner && xrtTypedArrayPush(xl6SequenceStorageV1(owner),&values[0]));
+        /* Native code can supply storage with the right physical layout
+         * and an invalid logical value. Reject that whenever a policy binds. */
+        assert(xrtTypedArrayPush(xl6SequenceStorageV1(owner),&values[1]));
+        xl6SequenceEndV1(owner);
+        xvalue* snapshot=xl6ValueCloneV1(array);
+        if (rules[i]==XL6_VALUE_ADMIT_I8) {
+            assert(!snapshot); error(XERR_TYPE);
+            assert(!xl6ArrayIteratorCreateV1(array,id,element,1,sizeof(int64_t),type,7201));
+            error(XERR_TYPE);
+        } else {
+            assert(snapshot && xl6SequenceAdmitsArrayV1(snapshot,id));
+            xvalue* item=xl6ArrayErasedReadV1(snapshot,1);
+            int64_t value=0;
+            assert(item && xrtValueGetInt(item,&value) && value==INT64_MIN);
+            xrtValueRelease(item);
+            assert(!xl6ArrayErasedPushV1(snapshot,xrtValueBool(true)));
+            error(XERR_TYPE);
+        }
+        xrtValueRelease(snapshot);
+        xrtValueRelease(array);
+    }
+}
 int main(int argc,char** argv)
 {
     assert(xrtMemDebugEnable(true));
@@ -290,6 +327,7 @@ int main(int argc,char** argv)
     if (argc==4) { Spec s=spec((unsigned)strtoul(argv[1],NULL,10)); fault(&s,argv[2],(size_t)strtoull(argv[3],NULL,10)); return 0; }
     assert(argc==1);
     for (unsigned i=0;i<16;++i) { Spec s=spec(i); xmemdebugsnapshot before; xrtMemDebugSnapshot(&before); vectors(&s); balanced(&before); }
-    xmemdebugsnapshot before; xrtMemDebugSnapshot(&before); graph(); deepSchema(); captureFailures(); balanced(&before);
+    xmemdebugsnapshot before; xrtMemDebugSnapshot(&before);
+    graph(); deepSchema(); captureFailures(); primitiveSnapshotAdmission(); balanced(&before);
     puts("16 nested Sequence domains, recursive schema, precise NUL text, nullable defaults, identity/role/publication and cyclic owners balanced"); return 0;
 }

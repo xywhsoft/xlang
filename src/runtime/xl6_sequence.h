@@ -57,6 +57,9 @@ typedef struct XL6_SequenceAdmissionV3 {
      * This is copied with the policy, never recovered from a type spelling. */
     uint64_t boxedIdentity;
 } XL6_SequenceAdmissionV3;
+/* Resident Slot predicate for policies whose exact physical layout already
+ * guarantees the whole logical slot domain. Boxed Value admission is separate. */
+bool xl6SequenceAcceptPhysicalSlotV1(const void*, const void*);
 /* Copy returns an owned metadata reference; Take consumes valid policies on
  * both paths (a malformed foreign descriptor remains the caller's property).
  * Binding is only allowed on an Array/Stack/Cursor with no prior policy and
