@@ -33,5 +33,16 @@
       ],
       "exitCode": 0
     }
+  ],
+  "backports": [
+    {
+      "product": "xruntime",
+      "source": "extlibs/xruntime/src/runtime/typed_array.c",
+      "base": "d93ac3ac7290ca65c4683d47a1206a0b47f3ce93",
+      "revisions": [
+        "7f25a6a3aef8a478c182f640ddb17a2a6409495b",
+        "62202e68aa78c0b5a6f4fd40efe548b97f36d100"
+      ]
+    }
   ]
 }
