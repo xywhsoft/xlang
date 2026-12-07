@@ -141,4 +141,249 @@ export class WriteStream
         if value < 0 or value > 255 then throw ValueError "PDF stream byte is out of range" end
         self.written(_outputByte(self.checked(), value))
     end
+
+    func save()
+        self.written(_save(self.checked()))
+    end
+
+    func restore()
+        self.written(_restore(self.checked()))
+    end
+
+    func closePath()
+        self.written(_closePath(self.checked()))
+    end
+
+    func endPath()
+        self.written(_endPath(self.checked()))
+    end
+
+    func stroke()
+        self.written(_stroke(self.checked()))
+    end
+
+    func endMarked()
+        self.written(_endMarked(self.checked()))
+    end
+
+    func clip(bool evenOdd = false)
+        self.written(_clip(self.checked(), evenOdd))
+    end
+
+    func fill(bool evenOdd = false)
+        self.written(_fill(self.checked(), evenOdd))
+    end
+
+    func fillAndStroke(bool evenOdd = false)
+        self.written(_fillAndStroke(self.checked(), evenOdd))
+    end
+
+    func moveTo(c_double x, c_double y)
+        self.written(_moveTo(self.checked(), checkedNumber(x), checkedNumber(y)))
+    end
+
+    func lineTo(c_double x, c_double y)
+        self.written(_lineTo(self.checked(), checkedNumber(x), checkedNumber(y)))
+    end
+
+    func curveTo(c_double x1, c_double y1, c_double x2, c_double y2, c_double x3, c_double y3)
+        self.written(_curveTo(self.checked(), checkedNumber(x1), checkedNumber(y1), checkedNumber(x2), checkedNumber(y2), checkedNumber(x3), checkedNumber(y3)))
+    end
+
+    func curveTo13(c_double x1, c_double y1, c_double x3, c_double y3)
+        self.written(_curveTo13(self.checked(), checkedNumber(x1), checkedNumber(y1), checkedNumber(x3), checkedNumber(y3)))
+    end
+
+    func curveTo23(c_double x2, c_double y2, c_double x3, c_double y3)
+        self.written(_curveTo23(self.checked(), checkedNumber(x2), checkedNumber(y2), checkedNumber(x3), checkedNumber(y3)))
+    end
+
+    func rectangle(c_double x, c_double y, c_double width, c_double height)
+        self.written(_rectangle(self.checked(), checkedNumber(x), checkedNumber(y), checkedNumber(width), checkedNumber(height)))
+    end
+
+    func rotate(c_double degrees)
+        self.written(_rotate(self.checked(), checkedNumber(degrees)))
+    end
+
+    func scale(c_double sx, c_double sy)
+        self.written(_scale(self.checked(), checkedNumber(sx), checkedNumber(sy)))
+    end
+
+    func translate(c_double tx, c_double ty)
+        self.written(_translate(self.checked(), checkedNumber(tx), checkedNumber(ty)))
+    end
+
+    func setDashPattern(c_double phase, c_double onLength, c_double offLength)
+        self.written(_setDashPattern(self.checked(), checkedNumber(phase), checkedNumber(onLength), checkedNumber(offLength)))
+    end
+
+    func setFlatness(c_double tolerance)
+        self.written(_setFlatness(self.checked(), checkedNumber(tolerance)))
+    end
+
+    func setLineWidth(c_double width)
+        self.written(_setLineWidth(self.checked(), checkedNumber(width)))
+    end
+
+    func setMiterLimit(c_double limit)
+        self.written(_setMiterLimit(self.checked(), checkedNumber(limit)))
+    end
+
+    func drawImage(string name, c_double x, c_double y, c_double width, c_double height)
+        self.written(_drawImage(self.checked(), checkedText(name), checkedNumber(x), checkedNumber(y), checkedNumber(width), checkedNumber(height)))
+    end
+
+    func beginText()
+        self.written(_beginText(self.checked()))
+    end
+
+    func endText()
+        self.written(_endText(self.checked()))
+    end
+
+    func moveTextLine(c_double tx, c_double ty)
+        self.written(_moveTextLine(self.checked(), checkedNumber(tx), checkedNumber(ty)))
+    end
+
+    func moveTextTo(c_double tx, c_double ty)
+        self.written(_moveTextTo(self.checked(), checkedNumber(tx), checkedNumber(ty)))
+    end
+
+    func textNewLine()
+        self.written(_textNewLine(self.checked()))
+    end
+
+    func textNextLine()
+        self.written(_textNextLine(self.checked()))
+    end
+
+    func showText(string text, bool unicode = false)
+        self.written(_showText(self.checked(), unicode, checkedText(text)))
+    end
+
+    func showTextOnNewLine(c_double wordSpacing, c_double characterSpacing, string text, bool unicode = false)
+        self.written(_showTextOnNewLine(self.checked(), checkedNumber(wordSpacing), checkedNumber(characterSpacing), unicode, checkedText(text)))
+    end
+
+    func setCharacterSpacing(c_double spacing)
+        self.written(_setCharacterSpacing(self.checked(), checkedNumber(spacing)))
+    end
+
+    func setTextFont(string name, c_double size)
+        self.written(_setTextFont(self.checked(), checkedText(name), checkedNumber(size)))
+    end
+
+    func setTextLeading(c_double leading)
+        self.written(_setTextLeading(self.checked(), checkedNumber(leading)))
+    end
+
+    func setTextRise(c_double rise)
+        self.written(_setTextRise(self.checked(), checkedNumber(rise)))
+    end
+
+    func setWordSpacing(c_double spacing)
+        self.written(_setWordSpacing(self.checked(), checkedNumber(spacing)))
+    end
+
+    func setTextXScaling(c_double percent)
+        self.written(_setTextXScaling(self.checked(), checkedNumber(percent)))
+    end
+
+    func setFillColorDeviceCMYK(c_double cyan, c_double magenta, c_double yellow, c_double black)
+        self.written(_setFillColorDeviceCMYK(self.checked(), checkedNumber(cyan), checkedNumber(magenta), checkedNumber(yellow), checkedNumber(black)))
+    end
+
+    func setFillColorDeviceGray(c_double gray)
+        self.written(_setFillColorDeviceGray(self.checked(), checkedNumber(gray)))
+    end
+
+    func setFillColorDeviceRGB(c_double red, c_double green, c_double blue)
+        self.written(_setFillColorDeviceRGB(self.checked(), checkedNumber(red), checkedNumber(green), checkedNumber(blue)))
+    end
+
+    func setFillColorGray(c_double gray)
+        self.written(_setFillColorGray(self.checked(), checkedNumber(gray)))
+    end
+
+    func setFillColorRGB(c_double red, c_double green, c_double blue)
+        self.written(_setFillColorRGB(self.checked(), checkedNumber(red), checkedNumber(green), checkedNumber(blue)))
+    end
+
+    func setFillColorSpace(string name)
+        self.written(_setFillColorSpace(self.checked(), checkedText(name)))
+    end
+
+    func setStrokeColorDeviceCMYK(c_double cyan, c_double magenta, c_double yellow, c_double black)
+        self.written(_setStrokeColorDeviceCMYK(self.checked(), checkedNumber(cyan), checkedNumber(magenta), checkedNumber(yellow), checkedNumber(black)))
+    end
+
+    func setStrokeColorDeviceGray(c_double gray)
+        self.written(_setStrokeColorDeviceGray(self.checked(), checkedNumber(gray)))
+    end
+
+    func setStrokeColorDeviceRGB(c_double red, c_double green, c_double blue)
+        self.written(_setStrokeColorDeviceRGB(self.checked(), checkedNumber(red), checkedNumber(green), checkedNumber(blue)))
+    end
+
+    func setStrokeColorGray(c_double gray)
+        self.written(_setStrokeColorGray(self.checked(), checkedNumber(gray)))
+    end
+
+    func setStrokeColorRGB(c_double red, c_double green, c_double blue)
+        self.written(_setStrokeColorRGB(self.checked(), checkedNumber(red), checkedNumber(green), checkedNumber(blue)))
+    end
+
+    func setStrokeColorSpace(string name)
+        self.written(_setStrokeColorSpace(self.checked(), checkedText(name)))
+    end
+
+    func beginMarked(string tag, Dictionary? properties = null)
+        auto stream = self.checked()
+        _NativePdfDict? dictionary = null
+        if properties != null then
+            auto handle = properties._linkedToStream(self.owner, self.lease)
+            if not _validDictionary(handle) then throw ValueError "PDF marked content dictionary is too deep" end
+            dictionary = handle
+        end
+        self.written(_beginMarked(stream, checkedText(tag), dictionary))
+    end
+
+    func concatMatrix(Matrix matrix)
+        self.written(_concatMatrix(self.checked(), checkedNumber(matrix.a), checkedNumber(matrix.b),
+            checkedNumber(matrix.c), checkedNumber(matrix.d), checkedNumber(matrix.e), checkedNumber(matrix.f)))
+    end
+
+    func setTextMatrix(Matrix matrix)
+        self.written(_textMatrix(self.checked(), checkedNumber(matrix.a), checkedNumber(matrix.b),
+            checkedNumber(matrix.c), checkedNumber(matrix.d), checkedNumber(matrix.e), checkedNumber(matrix.f)))
+    end
+
+    func setLineCap(c_int style)
+        if style < LINECAP_BUTT or style > LINECAP_SQUARE then throw ValueError "Invalid PDF line cap" end
+        self.written(_setLineCap(self.checked(), style))
+    end
+
+    func setLineJoin(c_int style)
+        if style < LINEJOIN_MITER or style > LINEJOIN_BEVEL then throw ValueError "Invalid PDF line join" end
+        self.written(_setLineJoin(self.checked(), style))
+    end
+
+    func setTextRenderingMode(c_int mode)
+        if mode < TEXTRENDERING_FILL or mode > TEXTRENDERING_TEXT_PATH then throw ValueError "Invalid PDF text rendering mode" end
+        self.written(_setTextRenderingMode(self.checked(), mode))
+    end
+
+    func showJustified(array<c_double> offsets, array<string?> fragments, bool unicode = false)
+        auto stream = self.checked()
+        if offsets.length != fragments.length then throw ValueError "PDF text offset and fragment counts differ" end
+        for index in range(offsets.length)
+            checkedNumber(offsets[index])
+            auto fragment = fragments[index]
+            if fragment != null then checkedText(fragment) end
+        end
+        c_int status = _showJustified(stream, unicode, offsets, fragments, offsets.length)
+        if status < 0 then throw RuntimeError "Unable to prepare PDF justified text" end
+        self.written(status != 0)
+    end
 end

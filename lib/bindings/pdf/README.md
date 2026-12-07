@@ -52,3 +52,20 @@ as supplied. `FILTER_FLATE` compresses and supplies `/FlateDecode` when the
 stream dictionary has no `/Filter`. `WriteStream.close()` finalizes the stream
 and `Document.close()` finalizes an active stream before writing the trailer.
 `examples/compose.xl` demonstrates page creation and indirect values.
+
+## Drawing and text
+
+Use the page's `WriteStream` for paths, clipping, device and selected color
+spaces, line styles, graphic state and transformations. `Matrix(a, b, c, d, e, f)`
+uses PDF operand order. Marked content accepts an optional dictionary from the
+same document. `drawImage()` draws an XObject registered with `Dictionary.addImage()`.
+
+`Document.createBaseFont()` creates and finalizes a base font. Register it on the page with
+`Dictionary.addFont()` before opening its content stream. `PdfObject.measureText()`
+returns the text advance in points. Text operations include font selection,
+position, spacing, scaling, rendering mode and `showJustified()`. The latter
+pairs text fragments with PDF `TJ` offsets, expressed in thousandths of text
+space. A null fragment applies its offset with no visible text.
+
+`examples/draw.xl` draws a filled rectangle and centers text with a measured
+base font. The drawing test checks the operators from a reopened PDF.

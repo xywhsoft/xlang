@@ -234,6 +234,15 @@ export class Document
         return self.trackObject(_newNumberObject(self._writeHandle(), checkedNumber(value)))
     end
 
+    func createBaseFont(string name) as PdfObject
+        auto font = PdfObject._borrow(self, _baseFont(self._writeHandle(), checkedText(name)))
+        if font == null then
+            self._failWrite()
+            throw RuntimeError "Unable to create PDF base font"
+        end
+        return font
+    end
+
     func createPage(Dictionary? properties = null) as WriteStream
         auto file = self._writeHandle()
         _NativePdfDict? handle = null

@@ -137,6 +137,10 @@ export class PdfObject
         return _objectSubtype(self.checked())
     end
 
+    func measureText(string text, c_double size) as c_double
+        return _measureText(self.checked(), checkedText(text), checkedNumber(size))
+    end
+
     func dictionary() as Dictionary?
         return Dictionary._borrow(self.owner, _objectDictionary(self.checked()))
     end

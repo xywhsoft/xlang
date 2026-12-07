@@ -1,0 +1,94 @@
+extern "pdfioContentSave" @header("pdf_content_abi.h") @no_raise func _save(_NativePdfStream stream) as bool
+extern "pdfioContentRestore" @header("pdf_content_abi.h") @no_raise func _restore(_NativePdfStream stream) as bool
+extern "pdfioContentPathClose" @header("pdf_content_abi.h") @no_raise func _closePath(_NativePdfStream stream) as bool
+extern "pdfioContentPathEnd" @header("pdf_content_abi.h") @no_raise func _endPath(_NativePdfStream stream) as bool
+extern "pdfioContentStroke" @header("pdf_content_abi.h") @no_raise func _stroke(_NativePdfStream stream) as bool
+extern "pdfioContentEndMarked" @header("pdf_content_abi.h") @no_raise func _endMarked(_NativePdfStream stream) as bool
+extern "pdfioContentClip" @header("pdf_content_abi.h") @no_raise func _clip(_NativePdfStream stream, bool evenOdd) as bool
+extern "pdfioContentFill" @header("pdf_content_abi.h") @no_raise func _fill(_NativePdfStream stream, bool evenOdd) as bool
+extern "pdfioContentFillAndStroke" @header("pdf_content_abi.h") @no_raise func _fillAndStroke(_NativePdfStream stream, bool evenOdd) as bool
+extern "pdfioContentPathMoveTo" @header("pdf_content_abi.h") @no_raise func _moveTo(_NativePdfStream stream, c_double x, c_double y) as bool
+extern "pdfioContentPathLineTo" @header("pdf_content_abi.h") @no_raise func _lineTo(_NativePdfStream stream, c_double x, c_double y) as bool
+extern "pdfioContentPathCurve" @header("pdf_content_abi.h") @no_raise func _curveTo(_NativePdfStream stream, c_double x1, c_double y1, c_double x2, c_double y2, c_double x3, c_double y3) as bool
+extern "pdfioContentPathCurve13" @header("pdf_content_abi.h") @no_raise func _curveTo13(_NativePdfStream stream, c_double x1, c_double y1, c_double x3, c_double y3) as bool
+extern "pdfioContentPathCurve23" @header("pdf_content_abi.h") @no_raise func _curveTo23(_NativePdfStream stream, c_double x2, c_double y2, c_double x3, c_double y3) as bool
+extern "pdfioContentPathRect" @header("pdf_content_abi.h") @no_raise func _rectangle(_NativePdfStream stream, c_double x, c_double y, c_double width, c_double height) as bool
+extern "pdfioContentMatrixRotate" @header("pdf_content_abi.h") @no_raise func _rotate(_NativePdfStream stream, c_double degrees) as bool
+extern "pdfioContentMatrixScale" @header("pdf_content_abi.h") @no_raise func _scale(_NativePdfStream stream, c_double sx, c_double sy) as bool
+extern "pdfioContentMatrixTranslate" @header("pdf_content_abi.h") @no_raise func _translate(_NativePdfStream stream, c_double tx, c_double ty) as bool
+extern "pdfioContentSetDashPattern" @header("pdf_content_abi.h") @no_raise func _setDashPattern(_NativePdfStream stream, c_double phase, c_double onLength, c_double offLength) as bool
+extern "pdfioContentSetFlatness" @header("pdf_content_abi.h") @no_raise func _setFlatness(_NativePdfStream stream, c_double tolerance) as bool
+extern "pdfioContentSetLineWidth" @header("pdf_content_abi.h") @no_raise func _setLineWidth(_NativePdfStream stream, c_double width) as bool
+extern "pdfioContentSetMiterLimit" @header("pdf_content_abi.h") @no_raise func _setMiterLimit(_NativePdfStream stream, c_double limit) as bool
+extern "pdfioContentDrawImage" @header("pdf_content_abi.h") @no_raise func _drawImage(_NativePdfStream stream, string name, c_double x, c_double y, c_double width, c_double height) as bool
+extern "pdfioContentTextBegin" @header("pdf_content_abi.h") @no_raise func _beginText(_NativePdfStream stream) as bool
+extern "pdfioContentTextEnd" @header("pdf_content_abi.h") @no_raise func _endText(_NativePdfStream stream) as bool
+extern "pdfioContentTextMoveLine" @header("pdf_content_abi.h") @no_raise func _moveTextLine(_NativePdfStream stream, c_double tx, c_double ty) as bool
+extern "pdfioContentTextMoveTo" @header("pdf_content_abi.h") @no_raise func _moveTextTo(_NativePdfStream stream, c_double tx, c_double ty) as bool
+extern "pdfioContentTextNewLine" @header("pdf_content_abi.h") @no_raise func _textNewLine(_NativePdfStream stream) as bool
+extern "pdfioContentTextNextLine" @header("pdf_content_abi.h") @no_raise func _textNextLine(_NativePdfStream stream) as bool
+extern "pdfioContentTextShow" @header("pdf_content_abi.h") @no_raise func _showText(_NativePdfStream stream, bool unicode, string text) as bool
+extern "pdfioContentTextNewLineShow" @header("pdf_content_abi.h") @no_raise func _showTextOnNewLine(_NativePdfStream stream, c_double wordSpacing, c_double characterSpacing, bool unicode, string text) as bool
+extern "pdfioContentSetTextCharacterSpacing" @header("pdf_content_abi.h") @no_raise func _setCharacterSpacing(_NativePdfStream stream, c_double spacing) as bool
+extern "pdfioContentSetTextFont" @header("pdf_content_abi.h") @no_raise func _setTextFont(_NativePdfStream stream, string name, c_double size) as bool
+extern "pdfioContentSetTextLeading" @header("pdf_content_abi.h") @no_raise func _setTextLeading(_NativePdfStream stream, c_double leading) as bool
+extern "pdfioContentSetTextRise" @header("pdf_content_abi.h") @no_raise func _setTextRise(_NativePdfStream stream, c_double rise) as bool
+extern "pdfioContentSetTextWordSpacing" @header("pdf_content_abi.h") @no_raise func _setWordSpacing(_NativePdfStream stream, c_double spacing) as bool
+extern "pdfioContentSetTextXScaling" @header("pdf_content_abi.h") @no_raise func _setTextXScaling(_NativePdfStream stream, c_double percent) as bool
+extern "pdfioContentSetFillColorDeviceCMYK" @header("pdf_content_abi.h") @no_raise func _setFillColorDeviceCMYK(_NativePdfStream stream, c_double cyan, c_double magenta, c_double yellow, c_double black) as bool
+extern "pdfioContentSetFillColorDeviceGray" @header("pdf_content_abi.h") @no_raise func _setFillColorDeviceGray(_NativePdfStream stream, c_double gray) as bool
+extern "pdfioContentSetFillColorDeviceRGB" @header("pdf_content_abi.h") @no_raise func _setFillColorDeviceRGB(_NativePdfStream stream, c_double red, c_double green, c_double blue) as bool
+extern "pdfioContentSetFillColorGray" @header("pdf_content_abi.h") @no_raise func _setFillColorGray(_NativePdfStream stream, c_double gray) as bool
+extern "pdfioContentSetFillColorRGB" @header("pdf_content_abi.h") @no_raise func _setFillColorRGB(_NativePdfStream stream, c_double red, c_double green, c_double blue) as bool
+extern "pdfioContentSetFillColorSpace" @header("pdf_content_abi.h") @no_raise func _setFillColorSpace(_NativePdfStream stream, string name) as bool
+extern "pdfioContentSetStrokeColorDeviceCMYK" @header("pdf_content_abi.h") @no_raise func _setStrokeColorDeviceCMYK(_NativePdfStream stream, c_double cyan, c_double magenta, c_double yellow, c_double black) as bool
+extern "pdfioContentSetStrokeColorDeviceGray" @header("pdf_content_abi.h") @no_raise func _setStrokeColorDeviceGray(_NativePdfStream stream, c_double gray) as bool
+extern "pdfioContentSetStrokeColorDeviceRGB" @header("pdf_content_abi.h") @no_raise func _setStrokeColorDeviceRGB(_NativePdfStream stream, c_double red, c_double green, c_double blue) as bool
+extern "pdfioContentSetStrokeColorGray" @header("pdf_content_abi.h") @no_raise func _setStrokeColorGray(_NativePdfStream stream, c_double gray) as bool
+extern "pdfioContentSetStrokeColorRGB" @header("pdf_content_abi.h") @no_raise func _setStrokeColorRGB(_NativePdfStream stream, c_double red, c_double green, c_double blue) as bool
+extern "pdfioContentSetStrokeColorSpace" @header("pdf_content_abi.h") @no_raise func _setStrokeColorSpace(_NativePdfStream stream, string name) as bool
+extern "pdfioContentBeginMarked" @header("pdf_content_abi.h") @no_raise func _beginMarked(_NativePdfStream stream, string tag, _NativePdfDict? properties) as bool
+extern "xl_pdf_concat_matrix" @header("pdf_content_abi.h") @no_raise func _concatMatrix(_NativePdfStream stream, c_double a, c_double b, c_double c, c_double d, c_double e, c_double f) as bool
+extern "xl_pdf_text_matrix" @header("pdf_content_abi.h") @no_raise func _textMatrix(_NativePdfStream stream, c_double a, c_double b, c_double c, c_double d, c_double e, c_double f) as bool
+extern "xl_pdf_line_cap" @header("pdf_content_abi.h") @no_raise func _setLineCap(_NativePdfStream stream, c_int style) as bool
+extern "xl_pdf_line_join" @header("pdf_content_abi.h") @no_raise func _setLineJoin(_NativePdfStream stream, c_int style) as bool
+extern "xl_pdf_text_rendering" @header("pdf_content_abi.h") @no_raise func _setTextRenderingMode(_NativePdfStream stream, c_int mode) as bool
+extern "xl_pdf_text_justified" @header("pdf_content_abi.h") @no_raise @c_array_group(2,2,2,"size_t",4) @c_array_input(2,0,"const double*","value") @c_array_input(2,1,"const char* const*","c_string") func _showJustified(_NativePdfStream stream, bool unicode, array<c_double> offsets, array<string?> fragments, int count) as c_int
+
+extern "pdfioFileCreateFontObjFromBase" @header("pdf_content_abi.h") @no_raise func _baseFont(_NativePdfFile file, string name) as _NativePdfObject?
+extern "pdfioPageDictAddFont" @header("pdf_content_abi.h") @no_raise func _addPageFont(_NativePdfDict dictionary, _StoredPdfString name, _NativePdfObject font) as bool
+extern "pdfioPageDictAddImage" @header("pdf_content_abi.h") @no_raise func _addPageImage(_NativePdfDict dictionary, _StoredPdfString name, _NativePdfObject image) as bool
+extern "pdfioContentTextMeasure" @header("pdf_content_abi.h") @no_raise func _measureText(_NativePdfObject font, string text, c_double size) as c_double
+
+export const c_int LINECAP_BUTT = 0
+export const c_int LINECAP_ROUND = 1
+export const c_int LINECAP_SQUARE = 2
+export const c_int LINEJOIN_MITER = 0
+export const c_int LINEJOIN_ROUND = 1
+export const c_int LINEJOIN_BEVEL = 2
+export const c_int TEXTRENDERING_FILL = 0
+export const c_int TEXTRENDERING_STROKE = 1
+export const c_int TEXTRENDERING_FILL_AND_STROKE = 2
+export const c_int TEXTRENDERING_INVISIBLE = 3
+export const c_int TEXTRENDERING_FILL_PATH = 4
+export const c_int TEXTRENDERING_STROKE_PATH = 5
+export const c_int TEXTRENDERING_FILL_AND_STROKE_PATH = 6
+export const c_int TEXTRENDERING_TEXT_PATH = 7
+
+export class Matrix
+    c_double a
+    c_double b
+    c_double c
+    c_double d
+    c_double e
+    c_double f
+
+    create(c_double a, c_double b, c_double c, c_double d, c_double e, c_double f)
+        self.a = a
+        self.b = b
+        self.c = c
+        self.d = d
+        self.e = e
+        self.f = f
+    end
+end

@@ -231,6 +231,22 @@ export class Dictionary
         return self.checked()
     end
 
+    func _linkedToStream(Document document, _PdfStreamLease lease) as _NativePdfDict
+        if self.owner != document then throw ValueError "PDF dictionary belongs to another document" end
+        self.owner._checkStream(lease)
+        return self.handle
+    end
+
+    func addFont(string name, PdfObject font)
+        auto file = self.owner._writeHandle()
+        requirePdfWrite(_addPageFont(self.handle, storedText(file, name), font._linked(self.owner)))
+    end
+
+    func addImage(string name, PdfObject image)
+        auto file = self.owner._writeHandle()
+        requirePdfWrite(_addPageImage(self.handle, storedText(file, name), image._linked(self.owner)))
+    end
+
     func size() as int
         return int(_dictSize(self.checked()))
     end

@@ -1,0 +1,27 @@
+import pdf
+
+func main(...)
+    string path = env.get("XLANG_PDF_FIXTURE") ?? "pdf-drawing.pdf"
+    auto document = pdf.create(path, "Drawing example")
+    auto properties = document.createDictionary()
+    properties.setRectangle("MediaBox", pdf.Rectangle(0, 0, 260, 180))
+    auto font = document.createBaseFont("Helvetica")
+    properties.addFont("F1", font)
+    c_double width = font.measureText("PDF graphics", 18)
+
+    auto page = document.createPage(properties)
+    page.save()
+    page.setFillColorDeviceRGB(0.125, 0.375, 0.75)
+    page.rectangle(20, 24, 220, 132)
+    page.fill()
+    page.restore()
+    page.setFillColorDeviceRGB(1, 1, 1)
+    page.beginText()
+    page.setTextFont("F1", 18)
+    page.moveTextTo((260 - width) / 2, 84)
+    page.showText("PDF graphics")
+    page.endText()
+    page.close()
+    document.close()
+    println("PDF drawing example ok")
+end

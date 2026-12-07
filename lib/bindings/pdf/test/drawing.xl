@@ -1,0 +1,146 @@
+import pdf
+
+func contains(string contents, string operation)
+    if string.indexOf(contents, operation) < 0 then throw RuntimeError "Missing PDF operator " + operation end
+end
+
+func main(...)
+    string path = env.get("XLANG_PDF_FIXTURE") ?? "pdf-drawing-test.pdf"
+    auto output = pdf.create(path, "PDF graphics")
+    auto properties = output.createDictionary()
+    auto marked = output.createDictionary()
+    marked.setText("ActualText", "Visible text")
+    auto baseFont = output.createBaseFont("Helvetica")
+    properties.addFont("F1", baseFont)
+    c_double width = baseFont.measureText("ABC", 12)
+    assert width > 20 and width < 30 and baseFont.measureText("ABC", 24) == width * 2
+
+    auto imageDict = output.createDictionary()
+    imageDict.setName("Type", "XObject")
+    imageDict.setName("Subtype", "Image")
+    imageDict.setName("ColorSpace", "DeviceRGB")
+    imageDict.setNumber("Width", 1)
+    imageDict.setNumber("Height", 1)
+    imageDict.setNumber("BitsPerComponent", 8)
+    auto image = output.createObject(imageDict)
+    auto pixels = image.createStream()
+    pixels.write(b"\xff\0\0")
+    pixels.close()
+    properties.addImage("Image1", image)
+
+    auto page = output.createPage(properties)
+    page.save()
+    page.rectangle(20, 20, 200, 160)
+    page.clip()
+    page.endPath()
+    page.rectangle(22, 22, 196, 156)
+    page.clip(true)
+    page.endPath()
+    page.concatMatrix(pdf.Matrix(1, 0, 0, 1, 2, 3))
+    page.rotate(0)
+    page.scale(1, 1)
+    page.translate(1, 1)
+    page.setFlatness(1)
+    page.setDashPattern(1, 2, 3)
+    page.setLineWidth(2)
+    page.setLineCap(pdf.LINECAP_ROUND)
+    page.setLineJoin(pdf.LINEJOIN_BEVEL)
+    page.setMiterLimit(4)
+    page.setStrokeColorDeviceGray(0.125)
+    page.setStrokeColorDeviceRGB(0.1, 0.2, 0.3)
+    page.setStrokeColorDeviceCMYK(0, 0.1, 0.2, 0.3)
+    page.setStrokeColorSpace("DeviceGray")
+    page.setStrokeColorGray(0.25)
+    page.setStrokeColorSpace("DeviceRGB")
+    page.setStrokeColorRGB(0.1, 0.2, 0.3)
+    page.setFillColorDeviceGray(0.125)
+    page.setFillColorDeviceCMYK(0, 0, 0, 0.2)
+    page.setFillColorDeviceRGB(0.3, 0.4, 0.5)
+    page.setFillColorSpace("DeviceGray")
+    page.setFillColorGray(0.75)
+    page.setFillColorSpace("DeviceRGB")
+    page.setFillColorRGB(0.2, 0.4, 0.6)
+    page.moveTo(30, 30)
+    page.lineTo(50, 30)
+    page.curveTo(60, 32, 65, 40, 70, 50)
+    page.curveTo13(73, 49, 80, 45)
+    page.curveTo23(90, 35, 92, 30)
+    page.closePath()
+    page.fillAndStroke(true)
+    page.rectangle(32, 32, 5, 5)
+    page.fillAndStroke()
+    page.rectangle(35, 35, 4, 4)
+    page.fill(true)
+    page.rectangle(36, 36, 2, 2)
+    page.fill()
+    page.moveTo(35, 37)
+    page.lineTo(42, 39)
+    page.stroke()
+    page.drawImage("Image1", 55, 120, 10, 10)
+    page.restore()
+
+    bool rejected = false
+    try
+        page.setLineCap(c_int(7))
+    catch ValueError error
+        rejected = true
+    end
+    assert rejected
+    page.beginMarked("Artifact")
+    page.endMarked()
+    page.beginMarked("Span", marked)
+    page.beginText()
+    page.setTextFont("F1", 12)
+    page.setTextMatrix(pdf.Matrix(1, 0, 0, 1, 140, 180))
+    page.setTextRenderingMode(pdf.TEXTRENDERING_FILL)
+    page.setTextXScaling(95)
+    page.setTextRise(1)
+    page.setTextLeading(12)
+    page.setWordSpacing(2)
+    page.setCharacterSpacing(1)
+    page.moveTextTo(0, 1)
+    page.showText("A(B)")
+    page.moveTextLine(1, -12)
+    page.textNewLine()
+    page.textNextLine()
+    page.showTextOnNewLine(1, 2, "new line")
+    array<c_double> offsets = [12, 24, -18, 0]
+    array<string?> fragments = ["left", null, "right", " end"]
+    array<c_double> emptyOffsets = []
+    rejected = false
+    try
+        page.showJustified(emptyOffsets, fragments)
+    catch ValueError error
+        rejected = true
+    end
+    assert rejected
+    page.showJustified(offsets, fragments)
+    page.endText()
+    page.endMarked()
+    page.close()
+    output.close()
+
+    bool closed = false
+    try
+        page.save()
+    catch RuntimeError error
+        closed = true
+    end
+    assert closed
+
+    auto document = pdf.open(path)
+    auto first = document.page(0)
+    if first == null then throw RuntimeError "Missing generated page" end
+    auto stream = first.openPageStream(0)
+    string contents = encoding.decodeUtf8(stream.read(32768))
+    stream.close()
+    array<string> required = ["q\n", "Q\n", " re\n", "W\n", "W*\n", "n\n", "1 0 0 1 2 3 cm\n", " i\n", " d\n", "2 w\n",
+        "1 J\n", "2 j\n", "4 M\n", " G\n", " RG\n", " K\n", " CS\n", " SC\n", " g\n", " rg\n", " k\n", " cs\n", " sc\n",
+        " m\n", " l\n", " c\n", " y\n", " v\n", "h\n", "B*\n", "B\n", "f*\n", "f\n", "S\n", "/Image1 Do", "/Artifact BMC", "/ActualText", "BDC", "EMC",
+        "BT\n", "ET\n", "/F1 12 Tf", "1 0 0 1 140 180 Tm\n", "0 Tr\n", " Tz\n", " Ts\n", " TL\n", " Tw\n", " Tc\n", " Td\n", " TD\n", "T*\n", "A\\(B\\)", "new line", "left", "()", "right", "]TJ"]
+    for operation in required
+        contains(contents, operation)
+    end
+    document.close()
+    println("PDF graphics, text and marked content ok")
+end

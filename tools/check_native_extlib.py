@@ -150,6 +150,9 @@ def main():
     if args.name == 'pdf' and 'test/writing.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'examples/compose.xl': 'PDF composition example ok',
                  'test/writing.xl': 'PDF object and stream writing ok'}
+    if args.name == 'pdf' and 'test/drawing.xl' in metadata.get('coverage', {}).get('tests', []):
+        cases = {**cases, 'examples/draw.xl': 'PDF drawing example ok',
+                 'test/drawing.xl': 'PDF graphics, text and marked content ok'}
     if args.name == 'postgresql' and 'test/execution.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'examples/prepared_copy.xl': 'PostgreSQL prepared and COPY example ok',
                  'test/execution.xl': 'PostgreSQL extended execution ok'}
@@ -419,6 +422,8 @@ def main():
         test_fixtures.append(package / 'test/stream_native.c')
     if args.name == 'pdf' and 'test/writing.xl' in cases:
         test_fixtures.append(package / 'test/writing_native.c')
+    if args.name == 'pdf' and 'test/drawing.xl' in cases:
+        test_fixtures.append(package / 'test/drawing_native.c')
     if 'test/window_configuration.xl' in cases:
         sciter_fixtures = package / 'test' / 'fixtures'
         test_fixtures.extend(sciter_fixtures / name for name in
