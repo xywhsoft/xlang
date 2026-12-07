@@ -1,0 +1,49 @@
+import "xhttp-server" as http
+import "xws" as ws
+
+export extern "XL6XwsServerConfig" struct ServerConfig @header("xlang_xws_server.h")
+    ws.ConnectionConfig Connection
+    bool EnableDeflate
+    bool RequireDeflate
+end
+
+export class Server
+    static extern "xl6XwsServerConfigInit" @header("xlang_xws_server.h") @no_raise @c_output(0) func defaults() as ServerConfig
+    static extern "xl6XwsServerConfigValid" @header("xlang_xws_server.h") @no_raise @c_ref(0) @c_text_view(1) func valid(ServerConfig config, string protocols="") as bool
+    static extern "xl6XwsServerCheck" @header("xlang_xws_server.h") @no_raise @c_ref(1) @c_text_view(2) @c_sync_callback(3,-1,0,"first","xlang_xws_server.h") @c_sync_callback(4,-1,0,"first","xlang_xws_server.h") @c_result("bool_status") func withHandshake(http.HttpRequestView request, ServerConfig config, string protocols, InspectHandshake inspect, InspectHandshakeError? onError=null)
+    static extern "xl6XwsServerReject" @header("xlang_xws_server.h") @no_raise func reject(http.HttpConnection connection, HandshakeErrorView reason) as c_int
+    static extern "xl6XwsServerRejectInternal" @header("xlang_xws_server.h") @no_raise func reject(http.HttpConnection connection) as c_int
+    static extern "xl6XwsUpgradeWithEvents" @header("xlang_xws_server.h") @no_raise @c_ref(1) @c_text_view(2) @c_owned_callback(3,-1,"XL6HttpServiceOwner",0) @c_pack(6,"XL6XwsServerEvents",4,10) @c_pack_callback_group(6,"Data",7,"optional") @c_pack_field(6,"MessageBegin",4,"owned_callback") @c_pack_field(6,"MessageData",5,"owned_callback") @c_pack_field(6,"MessageEnd",6,"owned_callback") @c_pack_field(6,"Ping",7,"owned_callback") @c_pack_field(6,"Pong",8,"owned_callback") @c_pack_field(6,"Backpressure",9,"owned_callback") @c_pack_field(6,"Writable",10,"owned_callback") @c_pack_field(6,"Drain",11,"owned_callback") @c_pack_field(6,"Error",12,"owned_callback") @c_pack_field(6,"Close",13,"owned_callback") @c_owned_callback(4,-1,"XL6HttpServiceOwner",0) @c_owned_callback(5,-1,"XL6HttpServiceOwner",0) @c_owned_callback(6,-1,"XL6HttpServiceOwner",0) @c_owned_callback(7,-1,"XL6HttpServiceOwner",0) @c_owned_callback(8,-1,"XL6HttpServiceOwner",0) @c_owned_callback(9,-1,"XL6HttpServiceOwner",0) @c_owned_callback(10,-1,"XL6HttpServiceOwner",0) @c_owned_callback(11,-1,"XL6HttpServiceOwner",0) @c_owned_callback(12,-1,"XL6HttpServiceOwner",0) @c_owned_callback(13,-1,"XL6HttpServiceOwner",0) func upgrade(http.HttpConnection connection, ServerConfig config, string protocols, UpgradeDone done, ws.MessageBegin? begin=null, ws.MessageData? data=null, ws.MessageEnd? endMessage=null, ws.MessageData? ping=null, ws.MessageData? pong=null, Pending? backpressure=null, Pending? writable=null, ws.MessageEnd? drain=null, ConnectionError? error=null, ws.Closed? close=null) as c_int
+end
+
+export extern "const xwsserverhandshake*" class HandshakeView @header("xlang_xws_server.h") @lifetime("callback")
+    native point handle
+    extern "xl6XwsServerHandshakeAccept" @no_raise @c_result("text_view") func accept() as string
+    extern "xl6XwsServerHandshakeProtocol" @no_raise @c_result("text_view") func protocol() as string?
+    extern "xl6XwsServerHandshakeExtensions" @no_raise @c_result("text_view") func extensions() as string?
+    extern "DeflateEnabled" @c_field get deflateEnabled() as bool
+    extern "xl6XwsServerHandshakeDeflate" @no_raise @c_output(1) func deflate() as ws.DeflateNegotiation
+end
+
+export typedef InspectHandshake = func(HandshakeView)
+export typedef InspectHandshakeError = func(HandshakeErrorView?)
+export typedef UpgradeDone = func(http.HttpConnection,UpgradeCompletion)
+export typedef Pending = func(ws.ConnectionView,c_size)
+export typedef ConnectionError = func(ws.ConnectionView,HandshakeErrorView?)
+
+export extern "const XL6XwsUpgradeCompletion*" class UpgradeCompletion @header("xlang_xws_server.h") @lifetime("callback")
+    native point handle
+    extern "Result" @c_field get result() as c_int
+    extern "Connection" @c_field @c_result("scope_view",0) get connection() as ws.ConnectionView?
+    extern "Error" @c_field @c_result("scope_view",0) get error() as HandshakeErrorView?
+end
+
+export extern "const xerror*" class HandshakeErrorView @header("xlang_xws_server.h") @lifetime("callback")
+    native point handle
+    extern "xl6XwsServerErrorKind" @no_raise get kind() as c_uint
+    extern "xrtErrorCode" @no_raise get code() as c_int
+    extern "xrtErrorDomainView" @no_raise @c_result("text_view") func domain() as string?
+    extern "xrtErrorOperationView" @no_raise @c_result("text_view") func operation() as string?
+    extern "xrtErrorMessageView" @no_raise @c_result("text_view") func message() as string?
+    extern "xrtErrorCause" @no_raise @c_result("scope_view",0) func cause() as HandshakeErrorView?
+end

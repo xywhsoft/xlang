@@ -1,0 +1,60 @@
+// 在系统分配的回环端口完成 Upgrade。预期输出 101 ready。
+import "xhttp-server" as http
+import "xws-server" as websocket
+import "xws" as ws
+import "./loopback_wire.xl" as wire
+
+func greet(TcpStream peer)
+    auto pending = WsUpgrade.client("localhost", WsClientOptions("demo.v1, demo.v2"))
+    assert peer.send(Http1.requestHead("GET", "/events", pending.headers())) == NetStatus.ok, "send the Upgrade request"
+    auto response = wire.responseHead(peer)
+    assert response.statusCode == 101, string(response.statusCode)
+    auto upgraded = pending.checkResponse(response)
+    assert upgraded.ready and upgraded.protocol == "demo.v1"
+    assert wire.take(peer, 7) == b"\x81\x05ready", "read the unmasked greeting frame"
+    println(response.statusCode, "ready")
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto config = websocket.Server.defaults()
+        auto service = http.HttpServer.start(engine, NetAddress.loopback(4, 0), http.HttpServer.defaults(),
+            func(http.HttpServerControl runtime, http.HttpConnection connection, http.HttpRequestView request)
+                assert request.target() == b"/events"
+                websocket.Server.withHandshake(request, config, "demo.v2, demo.v1", func(websocket.HandshakeView handshake)
+                    assert (handshake.protocol() ?? "") == "demo.v1"
+                end)
+                assert websocket.Server.upgrade(connection, config, "demo.v2, demo.v1",
+                    func(http.HttpConnection source, websocket.UpgradeCompletion completed)
+                        assert completed.result == ws.XNET_RESULT_OK and completed.error == null
+                        auto upgraded = completed.connection
+                        if upgraded == null then throw RuntimeError "missing upgraded connection" end
+                        assert upgraded.text("ready") == ws.XNET_RESULT_OK
+                    end) == ws.XNET_RESULT_OK
+            end)
+        try
+            auto peer = TcpStream(engine, NetAddress.loopback(4, int(service.localPort())))
+            try
+                greet(peer)
+            finally
+                peer.close()
+            end
+        finally
+            assert service.drain()
+            auto stopped = service.waitAsync()
+            try
+                assert stopped.waitFor(5000) == ws.XWAIT_OK
+                stopped.raiseCause()
+            finally
+                stopped.close()
+                service.close()
+            end
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    return 0
+end

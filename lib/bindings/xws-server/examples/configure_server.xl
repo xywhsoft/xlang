@@ -1,0 +1,12 @@
+// xl run lib/bindings/xws-server/examples/configure_server.xl
+// 预期输出 1 true
+import "xws-server" as websocket
+
+func main(...) as int
+    auto config = websocket.Server.defaults()
+    config.EnableDeflate = true
+    config.RequireDeflate = true
+    assert websocket.Server.valid(config, "chat.v1")
+    println(config.Connection.Role, config.RequireDeflate)
+    return 0
+end

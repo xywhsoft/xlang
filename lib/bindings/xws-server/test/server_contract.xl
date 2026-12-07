@@ -1,0 +1,142 @@
+import "xhttp-server" as http
+import "xws-server" as websocket
+import "xws" as ws
+import "../examples/loopback_wire.xl" as wire
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+
+func verifyUpgrade(NetEngine engine, int port, sem closed)
+    auto peer = TcpStream(engine, NetAddress.loopback(4, port))
+    try
+        auto pending = WsUpgrade.client("localhost", WsClientOptions("chat"))
+        auto head = Http1.requestHead("GET", "/early", pending.headers())
+        // This masked Text frame arrives in the same write as the request head.
+        assert peer.send(head + b"\x81\x85\x01\x02\x03\x04dcqhx") == NetStatus.ok
+        auto response = wire.responseHead(peer)
+        assert response.statusCode == 101
+        assert pending.checkResponse(response).protocol == "chat"
+        assert wire.take(peer, 12) == b"\x81\x0aecho early"
+
+        assert peer.send(b"\x89\x81\x01\x02\x03\x04i") == NetStatus.ok
+        assert wire.take(peer, 3) == b"\x8a\x01h"
+        assert peer.send(b"\x88\x82\x01\x02\x03\x04\x02\xea") == NetStatus.ok
+        assert wire.take(peer, 4) == b"\x88\x02\x03\xe8"
+    finally
+        peer.close()
+    end
+    assert closed.waitTimeout(5000)
+end
+
+func verifyRejection(NetEngine engine, int port, bytes request, int status)
+    auto peer = TcpStream(engine, NetAddress.loopback(4, port))
+    try
+        assert peer.send(request) == NetStatus.ok
+        auto response = wire.responseHead(peer)
+        assert response.statusCode == status, string(response.statusCode)
+        if status == 426 then
+            assert (response.headers().getText("Sec-WebSocket-Version") ?? "") == "13"
+        end
+    finally
+        peer.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto config = websocket.Server.defaults()
+        auto closed = sem(0, 1)
+        auto callbacks = Buffer()
+        websocket.UpgradeCompletion? expired = null
+        auto service = http.HttpServer.start(engine, NetAddress.loopback(4, 0), http.HttpServer.defaults(),
+            func(http.HttpServerControl runtime, http.HttpConnection connection, http.HttpRequestView request)
+                if request.target() != b"/early" then
+                    websocket.Server.withHandshake(request, config, "chat",
+                        func(websocket.HandshakeView valid)
+                            throw RuntimeError "invalid handshake unexpectedly accepted"
+                        end,
+                        func(websocket.HandshakeErrorView? reason)
+                            if reason == null then throw RuntimeError "missing handshake error" end
+                            assert (reason.domain() ?? "") == "xrt.websocket.handshake"
+                            assert websocket.Server.reject(connection, reason) == ws.XNET_RESULT_OK
+                        end)
+                    return
+                end
+
+                auto done = func(http.HttpConnection original, websocket.UpgradeCompletion completion)
+                    assert completion.result == ws.XNET_RESULT_OK and completion.connection != null
+                    assert expired == null
+                    expired = completion
+                end
+                bool pingReceived = false
+                for budget in range(2)
+                    bool allocationFailed = false
+                    assert failAfter(uint64(budget))
+                    try
+                        websocket.Server.upgrade(connection, config, "chat", done)
+                    catch MemoryError
+                        allocationFailed = true
+                    finally
+                        clearFailure()
+                    end
+                    assert allocationFailed and expired == null
+                end
+
+                assert websocket.Server.upgrade(connection, config, "chat", done,
+                    begin=func(ws.ConnectionView upgraded, ws.MessageView message)
+                        assert message.opcode == ws.XWS_OPCODE_TEXT and message.payloadSize == uint64(5)
+                    end,
+                    data=func(ws.ConnectionView upgraded, ws.MessageDataView bytesView)
+                        assert callbacks.append(bytesView.copy())
+                    end,
+                    endMessage=func(ws.ConnectionView upgraded)
+                        assert callbacks.toBytes() == b"early"
+                        assert upgraded.text("echo early") == ws.XNET_RESULT_OK
+                    end,
+                    ping=func(ws.ConnectionView upgraded, ws.MessageDataView payload)
+                        assert payload.copy() == b"h"
+                        pingReceived = true
+                    end,
+                    close=func(ws.ConnectionView upgraded, ws.CloseView outcome)
+                        assert pingReceived and outcome.remoteCode == ws.XWS_CLOSE_NORMAL
+                        assert closed.post()
+                    end) == ws.XNET_RESULT_OK
+            end)
+        try
+            int port = int(service.localPort())
+            verifyUpgrade(engine, port, closed)
+            auto stale = expired
+            if stale == null then throw RuntimeError "successful completion was never captured" end
+            bool wasExpired = false
+            try
+                auto state = stale.result
+            catch ValueError
+                wasExpired = true
+            end
+            assert wasExpired
+            bytes request = b" /invalid HTTP/1.1\r\nHost: localhost\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n"
+            bytes key = b"Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n"
+            bytes version = b"Sec-WebSocket-Version: 13\r\n\r\n"
+            verifyRejection(engine, port, b"POST" + request + key + version, 405)
+            verifyRejection(engine, port, b"GET" + request + key + b"Sec-WebSocket-Version: 8\r\n\r\n", 426)
+            verifyRejection(engine, port, b"GET" + request + b"Sec-WebSocket-Key: invalid\r\n" + version, 400)
+        finally
+            assert service.drain()
+            auto stopped = service.waitAsync()
+            try
+                assert stopped.waitFor(5000) == ws.XWAIT_OK
+                stopped.raiseCause()
+            finally
+                stopped.close()
+                service.close()
+            end
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    println("xws-server early frames, control frames, scoped completion, rollback and rejection passed")
+    return 0
+end

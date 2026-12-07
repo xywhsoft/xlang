@@ -1,0 +1,47 @@
+func readBytes(func(int) as bytes read, int amount) as bytes
+    auto result = Buffer()
+    while result.length < amount
+        auto part = read(amount - result.length)
+        assert part.length != 0 and result.append(part)
+    end
+    return result.toBytes()
+end
+
+func readResponseHead(func(int) as bytes read) as Http1Head
+    auto head = Buffer()
+    // A 101 can share a packet with the first frame. Leave those frame bytes unread.
+    while head.length < 8192
+        assert head.append(readBytes(read, 1))
+        auto size = head.length
+        if size >= 4 and head[size - 4] == 13 and head[size - 3] == 10 and head[size - 2] == 13 and head[size - 1] == 10
+            auto response = Http1Head.response(head.toBytes())
+            if response == null then throw RuntimeError "invalid HTTP response" end
+            return response
+        end
+    end
+    throw RuntimeError "HTTP response head exceeds 8192 bytes"
+end
+
+export func take(TcpStream peer, int amount) as bytes
+    return readBytes(func(int count) as bytes
+        return peer.recv(count, 5000)
+    end, amount)
+end
+
+export func take(TlsStream peer, int amount) as bytes
+    return readBytes(func(int count) as bytes
+        return peer.recv(count, 5000)
+    end, amount)
+end
+
+export func responseHead(TcpStream peer) as Http1Head
+    return readResponseHead(func(int count) as bytes
+        return peer.recv(count, 5000)
+    end)
+end
+
+export func responseHead(TlsStream peer) as Http1Head
+    return readResponseHead(func(int count) as bytes
+        return peer.recv(count, 5000)
+    end)
+end

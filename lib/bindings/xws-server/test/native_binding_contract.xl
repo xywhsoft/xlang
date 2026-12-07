@@ -1,0 +1,10 @@
+import "xws-server" as websocket
+
+extern "xwsServerRejectBadHost" @no_raise func rejectBadHost() as bool
+
+func main(...) as int
+    assert rejectBadHost()
+    assert websocket.Server.valid(websocket.Server.defaults())
+    println("xws-server provider rejected ABI and symbol mismatches")
+    return 0
+end

@@ -1,0 +1,79 @@
+import "xhttp-server" as http
+import "xws-server" as websocket
+import "xws" as ws
+import "../examples/loopback_wire.xl" as wire
+from "../../xhttp-server/examples/tls_lesson_identity.xl" import lessonClientContext, lessonServerContext
+
+func checkCompressedGreeting(TlsStream peer)
+    auto offer = WsDeflateOffer(WsDeflateFlags.serverNoContext)
+    auto pending = WsUpgrade.client("localhost", WsClientOptions("chat").withDeflate(offer))
+    auto request = Http1.requestHead("GET", "/secure", pending.headers())
+    assert peer.send(request, -1, 5000) == request.length
+    auto response = wire.responseHead(peer)
+    assert response.statusCode == 101
+    auto started = pending.checkResponse(response)
+    assert started.ready and started.protocol == "chat" and started.deflateEnabled
+    auto compression = started.deflateResponse()
+    if compression == null then throw RuntimeError "missing compression parameters" end
+
+    bytes header = wire.take(peer, 2)
+    assert header[0] == 0xc1 and header[1] < 126
+    auto compressed = Buffer(wire.take(peer, int(header[1])))
+    auto clear = Buffer()
+    auto inflater = WsInflater(WsInflaterConfig().withDirection(compression.direction(WsRole.client, false)))
+    inflater.begin()
+    inflater.writeInto(compressed, clear)
+    inflater.endInto(clear)
+    assert clear.text() == "ready over TLS"
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto config = websocket.Server.defaults()
+        config.EnableDeflate = true
+        config.RequireDeflate = true
+        auto service = http.HttpServer.startTls(engine, NetAddress.loopback(4, 0), http.HttpServer.defaults(),
+            lessonServerContext().withProtocols([b"http/1.1"], true),
+            func(http.HttpServerControl runtime, http.HttpConnection connection, http.HttpRequestView request)
+                auto secure = connection.tls()
+                if secure == null then throw RuntimeError "missing TLS transport" end
+                assert (secure.protocol() ?? b"") == b"http/1.1"
+                assert websocket.Server.upgrade(connection, config, "chat",
+                    func(http.HttpConnection source, websocket.UpgradeCompletion result)
+                        assert result.result == ws.XNET_RESULT_OK and result.error == null
+                        auto upgraded = result.connection
+                        if upgraded == null then throw RuntimeError "missing WSS connection" end
+                        upgraded.withCompressedWriter(ws.XWS_OPCODE_TEXT, func(ws.WriterView writer)
+                            assert writer.finish(b"ready over TLS") == ws.XNET_RESULT_OK
+                        end)
+                    end) == ws.XNET_RESULT_OK
+            end)
+        try
+            auto client = lessonClientContext().withProtocols([b"http/1.1"])
+            auto peer = TlsStream(engine, NetAddress.loopback(4, int(service.localPort())), client, "localhost")
+            try
+                assert service.secure and peer.waitOpen(5000)
+                checkCompressedGreeting(peer)
+            finally
+                peer.close()
+            end
+        finally
+            assert service.drain()
+            auto stopped = service.waitAsync()
+            try
+                assert stopped.waitFor(5000) == ws.XWAIT_OK
+                stopped.raiseCause()
+            finally
+                stopped.close()
+                service.close()
+            end
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    println("xws-server verified TLS Upgrade and permessage-deflate passed")
+    return 0
+end

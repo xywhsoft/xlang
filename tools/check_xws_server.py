@@ -1,0 +1,35 @@
+"""Verify staged xws-server with xlang and real loopback peers."""
+
+import argparse
+from pathlib import Path
+import subprocess
+
+from check_xhttp_client import BINDINGS, verify
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--xl", type=Path, required=True)
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--source", action="store_true")
+    parser.add_argument("--timeout", type=int, default=120)
+    args = parser.parse_args()
+    try:
+        verify(
+            args.xl.resolve(), args.out.resolve(), args.source, args.timeout,
+            source_root=BINDINGS / "xws-server",
+            peers=("xhttp", "xhttp-server", "xws", "xws-server"),
+            contracts={
+                "server_contract":
+                "xws-server early frames, control frames, scoped completion, rollback and rejection passed",
+                "wss_contract": "xws-server verified TLS Upgrade and permessage-deflate passed",
+            },
+            examples={"configure_server": "1 true", "upgrade_over_loopback": "101 ready"},
+        )
+    except (OSError, ValueError, KeyError, RuntimeError, subprocess.TimeoutExpired) as error:
+        parser.exit(1, f"xws-server verification failed: {error}\n")
+    print(args.out / "report.json")
+
+
+if __name__ == "__main__":
+    main()

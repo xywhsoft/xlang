@@ -1,0 +1,94 @@
+import "xhttp-server" as http
+import "xws-server" as websocket
+import "xws" as ws
+
+extern "UpgradeBenchHeap" struct BenchHeap @header("reference.h")
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xwsServerBenchHeap" @header("reference.h") @no_raise @c_output(0) func heap() as BenchHeap
+extern "xwsServerBenchUpgrade" @header("reference.h") @no_raise @c_ref(1) @c_text_view(2) func nativeUpgrade(http.HttpConnection connection, websocket.ServerConfig config, string protocols) as c_int
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func complete(http.HttpConnection source, websocket.UpgradeCompletion result)
+    assert result.result == ws.XNET_RESULT_OK and result.error == null
+    auto connection = result.connection
+    if connection == null then throw RuntimeError "missing benchmark connection" end
+    assert connection.text("ready") == ws.XNET_RESULT_OK
+end
+
+func measure(NetEngine engine, int port, int count)
+    c_double elapsed = 0.0
+    uint64 allocations = uint64(0)
+    uint64 reallocations = uint64(0)
+    auto greeting = Buffer(b"\r\n\r\n\x81\x05ready")
+    for trial in range(count)
+        auto pending = WsUpgrade.client("localhost", WsClientOptions("chat"))
+        auto request = Http1.requestHead("GET", "/measure", pending.headers())
+        auto peer = TcpStream(engine, NetAddress.loopback(4, port))
+        try
+            auto reply = Buffer(512)
+            auto before = heap()
+            c_double started = now()
+            assert peer.send(request) == NetStatus.ok
+            int endOfHeaders = -1
+            while endOfHeaders < 0
+                auto part = peer.recv(512, 5000)
+                assert part.length > 0 and reply.append(part)
+                assert reply.length <= 512
+                endOfHeaders = reply.indexOf(greeting)
+            end
+            elapsed += now() - started
+            auto after = heap()
+            allocations += after.Allocations - before.Allocations
+            reallocations += after.Reallocations - before.Reallocations
+            assert reply.length == endOfHeaders + greeting.length
+            auto response = Http1Head.response(reply, size=endOfHeaders + 4)
+            if response == null then throw RuntimeError "missing benchmark Upgrade response" end
+            assert response.statusCode == 101 and pending.checkResponse(response).protocol == "chat"
+        finally
+            peer.close()
+        end
+    end
+    println(count, elapsed, allocations, reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 3 and (args[1] == "c" or args[1] == "xlang")
+    bool native = args[1] == "c"
+    int warm = int(args[2])
+    assert warm > 0 and warm <= 1000
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto config = websocket.Server.defaults()
+        auto service = http.HttpServer.start(engine, NetAddress.loopback(4, 0), http.HttpServer.defaults(),
+            func(http.HttpServerControl runtime, http.HttpConnection connection, http.HttpRequestView request)
+                if native then
+                    assert nativeUpgrade(connection, config, "chat") == ws.XNET_RESULT_OK
+                else
+                    assert websocket.Server.upgrade(connection, config, "chat", complete) == ws.XNET_RESULT_OK
+                end
+            end)
+        try
+            measure(engine, int(service.localPort()), 1)
+            measure(engine, int(service.localPort()), warm)
+        finally
+            assert service.drain()
+            auto stopped = service.waitAsync()
+            try
+                assert stopped.waitFor(5000) == ws.XWAIT_OK
+                stopped.raiseCause()
+            finally
+                stopped.close()
+                service.close()
+            end
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    return 0
+end

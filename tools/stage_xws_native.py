@@ -18,8 +18,9 @@ from stage_xrt_source_package import BASELINE, stage
 
 BINDINGS = ROOT / "lib/bindings"
 MANIFEST = "xlang.package.json"
-NATIVE_NAMES = {"xws": "Xws", "xws-client": "XwsClient", "xws-group": "XwsGroup"}
-DEPENDENCIES = {"xws": set(), "xws-client": {"xws", "xhttp-client"}, "xws-group": {"xws"}}
+NATIVE_NAMES = {"xws": "Xws", "xws-client": "XwsClient", "xws-group": "XwsGroup", "xws-server": "XwsServer"}
+DEPENDENCIES = {"xws": set(), "xws-client": {"xws", "xhttp-client"}, "xws-group": {"xws"},
+                "xws-server": {"xws", "xhttp-server"}}
 
 
 def dependencies(root, manifest, platform, sdk_sha):
@@ -28,9 +29,12 @@ def dependencies(root, manifest, platform, sdk_sha):
     requirements = {item["name"]: item for item in manifest["dependencies"]}
     if set(requirements) != DEPENDENCIES[product] or len(requirements) != len(manifest["dependencies"]):
         raise ValueError(f"{product} declares an unexpected dependency set")
-    for name, sdk_define, source_define in (
-        ("xws", "XL6_XWS_XRT_SHA256", "XL6_XWS_SOURCE_SHA256"),
-        ("xhttp-client", "XHTTP_CLIENT_HOST_XRT_SHA256", "XHTTP_CLIENT_HOST_SHA256"),
+    for name, stamp, sdk_define, source_define, inherited_defines in (
+        ("xws", "xws_host_sha.h", "XL6_XWS_XRT_SHA256", "XL6_XWS_SOURCE_SHA256", {}),
+        ("xhttp-client", "xhttp_client_host_sha.h", "XHTTP_CLIENT_HOST_XRT_SHA256", "XHTTP_CLIENT_HOST_SHA256",
+         {"xhttp": "XHTTP_CLIENT_HOST_XHTTP_SHA256", "xhttp-policy": "XHTTP_CLIENT_HOST_POLICY_SHA256"}),
+        ("xhttp-server", "xhttp_service_host_sha.h", "XL6_XHTTP_SERVICE_XRT_SHA256", "XL6_XHTTP_SERVICE_SHA256",
+         {"xhttp": "XL6_XHTTP_SERVICE_HTTP_SHA256"}),
     ):
         if name not in requirements:
             continue
@@ -47,7 +51,7 @@ def dependencies(root, manifest, platform, sdk_sha):
         source_sha = sha256(package / "vendor" / f"{name}.h")
         known = json.loads(BASELINE.read_bytes())["products"][name]["implementationHeader"]["sha256"]
         headers = package / "include"
-        host_sha = (headers / f"{name.replace('-', '_')}_host_sha.h").read_text(encoding="utf-8")
+        host_sha = (headers / stamp).read_text(encoding="utf-8")
         if source_sha != known or f'{sdk_define} "{sdk_sha}"' not in host_sha or (
                 f'{source_define} "{source_sha}"' not in host_sha):
             raise ValueError(f"{name} was built with different public headers or XRT SDK")
@@ -56,14 +60,14 @@ def dependencies(root, manifest, platform, sdk_sha):
             raise ValueError(f"{name} load name differs from its dynamic provider")
         indexed[name] = {"include": headers, "modules": peer["artifact"]["xrtModules"], "sourceSha256": source_sha,
                          "hashes": {mode: sha256(path) for mode, path in images.items()}, "artifacts": images}
-        if name == "xhttp-client":
-            for requirement in peer["dependencies"]:
-                inherited = requirement["name"]
-                row = http_dependency(root, requirement, platform, sdk_sha, consumer="xws-client")
-                suffix = {"xhttp": "XHTTP", "xhttp-policy": "POLICY"}[inherited]
-                if f'XHTTP_CLIENT_HOST_{suffix}_SHA256 "{row["sourceSha256"]}"' not in host_sha:
-                    raise ValueError(f"xhttp-client was built with different {inherited} headers")
-                indexed[inherited] = row
+        if {item["name"] for item in peer["dependencies"]} != set(inherited_defines):
+            raise ValueError(f"{name} declares an unexpected inherited dependency set")
+        for requirement in peer["dependencies"]:
+            inherited = requirement["name"]
+            row = http_dependency(root, requirement, platform, sdk_sha, consumer=product)
+            if f'{inherited_defines[inherited]} "{row["sourceSha256"]}"' not in host_sha:
+                raise ValueError(f"{name} was built with different {inherited} headers")
+            indexed[inherited] = row
     return indexed
 
 

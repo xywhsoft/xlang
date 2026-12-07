@@ -1,0 +1,10 @@
+# xws-server
+
+`import "xws-server" as websocket` 使用原生 `xhttp-server` 处理 HTTP Upgrade。`Server.withHandshake` 在请求回调内检查握手，可读取已选子协议、接受值和压缩协商。握手视图随回调返回失效。
+
+在 HTTP 请求回调内使用 `Server.upgrade` 提交当前连接和事件处理函数。同步提交失败时，完成回调不会触发。成功时，完成回调借用已接管的连接，即使客户端把首帧与请求一起发送，消息事件也由接管后的连接处理。连接视图、消息视图和原生诊断只在各自的回调内有效，后续消息与控制帧事件由连接所属 Worker 串行处理。`Server.withHandshake` 的错误回调可用 `Server.reject` 发送原生协议错误对应的响应。
+
+1. [检查服务端配置](examples/configure_server.xl) 从默认配置开始，检查允许的子协议和原生配置。运行 `xl run lib/bindings/xws-server/examples/configure_server.xl`，预期输出 `1 true`。
+2. [完成回环握手](examples/upgrade_over_loopback.xl) 使用系统分配的回环端口，校验 101 和子协议，然后由服务端发送一条 Text 消息。运行 `xl run lib/bindings/xws-server/examples/upgrade_over_loopback.xl`，预期输出 `101 ready`。
+
+进阶用法见 [TLS 和压缩验收程序](test/wss_contract.xl)。它使用配套回环证书验证主机名和 HTTP/1.1 ALPN，并解压校验服务端发送的 WebSocket 帧。

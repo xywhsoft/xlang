@@ -1,0 +1,87 @@
+#ifndef XLANG_XWS_SERVER_H
+#define XLANG_XWS_SERVER_H
+
+#include "xlang_xws_server_runtime.h"
+#include "xlang_xws_connection.h"
+#include "xlang_http_service.h"
+
+typedef struct XL6XwsServerConfig {
+    XL6XwsConnectionConfig Connection;
+    bool EnableDeflate, RequireDeflate;
+} XL6XwsServerConfig;
+
+typedef void (*XL6XwsInspectHandshake)(ptr, const xwsserverhandshake*);
+typedef void (*XL6XwsInspectHandshakeError)(ptr, const xerror*);
+
+typedef struct XL6XwsUpgradeCompletion {
+    int Result;
+    xwsconn* Connection;
+    const xerror* Error;
+} XL6XwsUpgradeCompletion;
+
+typedef void (*XL6XwsUpgradeDone)(xhttpconn*, const XL6XwsUpgradeCompletion*, void*);
+
+typedef struct XL6XwsServerEvents {
+    void (*MessageBegin)(xwsconn*, const xwsmessageinfo*, void*);
+    void (*MessageData)(xwsconn*, const xbytesview*, void*);
+    void (*MessageEnd)(xwsconn*, void*);
+    void (*Ping)(xwsconn*, const xbytesview*, void*);
+    void (*Pong)(xwsconn*, const xbytesview*, void*);
+    void (*Backpressure)(xwsconn*, size_t, void*);
+    void (*Writable)(xwsconn*, size_t, void*);
+    void (*Drain)(xwsconn*, void*);
+    void (*Error)(xwsconn*, const xerror*, void*);
+    void (*Close)(xwsconn*, const xwsconnclose*, void*);
+    void* Data;
+} XL6XwsServerEvents;
+
+int xl6XwsUpgradeWithEvents(xhttpconn*, const XL6XwsServerConfig*, xstrview, XL6XwsUpgradeDone,
+    void*, const XL6HttpServiceOwner*, const XL6XwsServerEvents*, const XL6HttpServiceOwner*);
+bool xl6XwsServerCheck(const xhttpserverrequest*, const XL6XwsServerConfig*, xstrview,
+    XL6XwsInspectHandshake, ptr, XL6XwsInspectHandshakeError, ptr);
+
+static inline int xl6XwsServerReject(xhttpconn* connection, const xerror* error)
+{
+    return xrtWsServerReject(connection, error);
+}
+
+static inline int xl6XwsServerRejectInternal(xhttpconn* connection) { return xrtWsServerReject(connection, NULL); }
+
+static inline uint32 xl6XwsServerErrorKind(const xerror* error) { return xrtErrorKind(error); }
+
+static inline xwsserverconfig xl6XwsServerNativeConfig(const XL6XwsServerConfig* config, xstrview protocols)
+{
+    return (xwsserverconfig){.Connection = xl6XwsNativeConfig(&config->Connection, (xstrview){0}),
+        .Protocols = protocols, .EnableDeflate = config->EnableDeflate, .RequireDeflate = config->RequireDeflate};
+}
+
+static inline void xl6XwsServerConfigInit(XL6XwsServerConfig* output)
+{
+    xwsserverconfig config;
+    xrtWsServerConfigInit(&config);
+    *output = (XL6XwsServerConfig){xl6XwsConnectionOptions(&config.Connection), config.EnableDeflate, config.RequireDeflate};
+}
+
+static inline bool xl6XwsServerConfigValid(const XL6XwsServerConfig* config, xstrview protocols)
+{
+    const xwsserverconfig native = xl6XwsServerNativeConfig(config, protocols);
+    return xrtWsServerConfigValid(&native);
+}
+
+static inline xstrview xl6XwsServerHandshakeAccept(const xwsserverhandshake* value)
+{
+    return (xstrview){value->Accept, XWS_ACCEPT_SIZE};
+}
+
+static inline xstrview xl6XwsServerHandshakeProtocol(const xwsserverhandshake* value) { return value->Protocol; }
+static inline xstrview xl6XwsServerHandshakeExtensions(const xwsserverhandshake* value)
+{
+    return value->DeflateEnabled ? (xstrview){value->Extensions, strlen(value->Extensions)} : (xstrview){0};
+}
+
+static inline void xl6XwsServerHandshakeDeflate(const xwsserverhandshake* value, xwsdeflate* output)
+{
+    *output = value->Deflate;
+}
+
+#endif
