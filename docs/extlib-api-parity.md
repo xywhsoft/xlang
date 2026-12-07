@@ -455,7 +455,11 @@ Windows 的 Poppler 渲染显示拉丁重音和希腊字形，pypdf 提取结果
 `setPermissions()` 支持 AES-128 和 RC4-128 写入，保留原生权限位。`openWithPassword()`
 提供单次密码输入，`openWithPasswordProvider()` 支持原生触发的同步重试和取消。
 PDFio 1.6.6 补丁让信息字典中的十六进制日期复用上游日期解析，也恢复了加密短字符串的读取。
+Windows 和 Linux x64 各通过 14 个静态检查、JIT 和独立 AOT 用例，均用新版桥接库和 PDFio
+运行通过了 2.0.0 独立程序。pypdf 互读验证覆盖了加密、日期和权限，也发现仍需处理 PDF 1.7
+非 ASCII 信息字典文本的编码兼容。
 [PDFio 1.6.6 文件接口](https://github.com/michaelrsweet/pdfio/blob/v1.6.6/pdfio-file.c)
+[2.6.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-pdf-document-options-20261208.json)
 
 ## Sciter 窗口与文档配置
 
