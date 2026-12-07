@@ -389,6 +389,22 @@ PDFio 每个文档允许一个活动流，关闭文档会先关闭该流。Windo
 [PDFio 1.6.6 公开声明](https://github.com/michaelrsweet/pdfio/blob/v1.6.6/pdfio.h)
 [2.1.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-pdf-objects-20261205.json)
 
+### PDF 2.2.0 候选包
+
+| PDFio 1.6.6 接口组 | xlang 调用 |
+| --- | --- |
+| 数组和字典的构造、修改和删除 | `Document.createArray()`、`createDictionary()`、`PdfArray.append…()`、`Dictionary.set…()` |
+| 字典、数组、名字、字符串及数字对象 | `Document.createObject()` 及对应的类型方法，`PdfObject.finish()` 写入当前值 |
+| 页面内容和对象流 | `Document.createPage()`、`PdfObject.createStream()`、`WriteStream.write()`、`writeText()`、`putByte()` |
+
+名字、文本和键由原生文档持有。数组和字典校验所属文档，拒绝直接包含的循环；间接引用可前向引用。
+关闭文档时先关闭活动流，再写入剩余的间接对象和文件尾。对象写出后，修改其字典或数组只影响后续写入。
+Windows x64 与 Linux x64 各通过 6 个静态检查、JIT 和独立 AOT 用例，两端也通过了 2.0.0 和 2.1.0
+独立程序换用新桥接库的兼容测试。原生回归覆盖字符串所有权、直接循环和嵌套深度，Linux 启用 ASan、UBSan 和泄漏检测。
+文档与页面复制、元数据、绘制、图像、字体、加密和密码回调继续补齐。
+[PDFio 1.6.6 公开声明](https://github.com/michaelrsweet/pdfio/blob/v1.6.6/pdfio.h)
+[2.2.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-pdf-writing-20261207.json)
+
 ## Sciter 窗口与文档配置
 
 | SDK 入口 | xlang 调用 |
