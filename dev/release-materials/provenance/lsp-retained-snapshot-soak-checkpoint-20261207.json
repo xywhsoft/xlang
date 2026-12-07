@@ -1,0 +1,65 @@
+{
+  "schema": 1,
+  "pairedRegressions": {
+    "path": "dev/release-materials/provenance/lsp-retained-snapshot-paired-regressions-20261207.json",
+    "bytes": 3817,
+    "sha256": "3b91c745a47d454efe4b233f830c77689bbe730b1cf2db2d938571d4c66d9a32"
+  },
+  "linux": {
+    "status": "passed",
+    "report": {
+      "path": "F:/CodexTestData/xlang-lsp-0471-retained-source-snapshot/linux-retained-snapshot-editor-soak/candidate/result.json",
+      "bytes": 388991,
+      "sha256": "ba70d541b7d21c893526ce74b68434f8cd4f92daebcb3a4b2deea94f4ffc2ead"
+    },
+    "workflow": {
+      "path": "F:/CodexTestData/xlang-lsp-0471-retained-source-snapshot/linux-retained-snapshot-editor-soak/workflow.json",
+      "bytes": 976,
+      "sha256": "076b853d7891572519f6df8a810c457069379ea367af73b25fbeee8a5d9d6256"
+    },
+    "completedEpochs": 40,
+    "requests": 480,
+    "invalidations": 160,
+    "maxClosedRoots": 0,
+    "peakSampledPrivateResidentBytes": 391503872,
+    "lastClosedPrivateResidentBytes": 368209920,
+    "elapsedSeconds": 158.9012150230119
+  },
+  "windows": {
+    "status": "resource-interrupted",
+    "report": {
+      "path": "F:/CodexTestData/xlang-lsp-0471-retained-source-snapshot/release-checks/functional-resume/qualification.json",
+      "bytes": 3767,
+      "sha256": "ffc7483f7eb4f87903ce59211e7b3ec57d5283f4159ddc68ef9b8e025ac89cf3"
+    },
+    "admission": {
+      "path": "F:/CodexTestData/xlang-lsp-0471-retained-source-snapshot/release-checks/functional-resume-admission-r2.json",
+      "bytes": 383,
+      "sha256": "3a22eede98a5fe7ecb492f2de859fb7ff84f1ced162ef135d2c62385666e271d"
+    },
+    "completeRequests": 720,
+    "completeProcessChains": 48,
+    "expectedRequests": 1440,
+    "expectedProcessChains": 96,
+    "interruption": {
+      "time": 1796657836.8849313,
+      "requiredGiB": 3,
+      "phase": "query",
+      "case": "512-single-literal",
+      "pair": 0,
+      "variant": "baseline",
+      "generation": 1,
+      "repeat": false,
+      "length": 64,
+      "load": 80,
+      "totalPhysical": 34303627264,
+      "availablePhysical": 6729568256,
+      "totalCommit": 38598594560,
+      "availableCommit": 2913046528,
+      "totalVirtual": 140737488224256,
+      "availableVirtual": 140733040488448,
+      "availableExtended": 0
+    }
+  },
+  "releaseStatus": "performance-pending"
+}
