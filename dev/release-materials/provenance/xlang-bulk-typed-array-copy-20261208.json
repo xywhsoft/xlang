@@ -1,0 +1,396 @@
+{
+  "xlangRevision": "58815ec822226a3108ceed998078cfe6e023b681",
+  "xrtLayoutFix": "7f25a6a3aef8a478c182f640ddb17a2a6409495b",
+  "xrtBulkCopy": "62202e68aa78c0b5a6f4fd40efe548b97f36d100",
+  "previousQualification": "dev/release-materials/provenance/xlang-private-i64-array-snapshot-20261208.json",
+  "scope": {
+    "safety": "Reject inconsistent item sizes and alignments before comparing or copying nominally equal array elements. The failure was reproduced on empty arrays, avoiding access to an incompatible live element.",
+    "optimization": "After matching layouts, xruntime delegates contiguous copies without initialization, copy, or drop callbacks to xrtArrayAppend. Both operand gates remain active while the raw array grows. Self-append rebases the source after growth. Other elements use the checked callback path with rollback.",
+    "residualCosts": "The xlang loop still creates a snapshot with its own wrapper and storage, copies the raw integer span, acquires Count and view state, releases the snapshot, and checks the deferred-cleanup queue per item. The C reference performs a read-only scan in this fixed mutation-free workload.",
+    "snapshot": "An exact source-section backport into the tracked xruntime implementation. Compile and qualification use the frozen matching declaration SDK and paired Windows compiler. The active release tree already disagreed with its snapshot metadata before the change."
+  },
+  "validation": {
+    "native": "Seven tests in Windows GCC and Linux Clang with ASan/UBSan. Covers self-append with growth, empty arrays, independent clone, allocation failure, initializer rejection and rollback, and incompatible layouts. Generated upstream headers pass amalgamation consistency.",
+    "xlang": "Byte-identical generated C in both lanes. Both lanes use the same layout validation, and only the candidate includes the bulk-copy branch. Four paired DLL loads retired and unmapped successfully. Tracked snapshot hashes and compiler symbol inventory passed against the matching SDK.",
+    "assets": [
+      {
+        "path": "F:/xlang-validation/xlang-bulk-array-20261208/capture.py",
+        "sha256": "d76002ac48ae3b5597c4e087e4644135436733b29666c18de674ef4492aa0b6e"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-bulk-array-20261208/install.py",
+        "sha256": "bbda84bdc8b8e2cb37f84eb5d99724a2e1663e1d7467f715c748e3fee16e0599"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-bulk-array-20261208/xrt-layout-baseline.log",
+        "sha256": "2e03637080728d80d4f917e70bdf5f02cd692ee5ad1888daaa6b0ec648507219"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-bulk-array-20261208/xrt-layout-fixed.log",
+        "sha256": "2f6bd587997708bfc08a5418ad0d171e57a026e7835801538909dbc82fb48b84"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-bulk-array-20261208/xrt-bulk-windows.log",
+        "sha256": "ba38cda084b75f70e9205c8a22a7280fdf2730ac85466a1b1cb71998268f0518"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-bulk-array-20261208/xrt-bulk-linux-sanitizers.log",
+        "sha256": "a83849776fddbf47943162bc8358dbdaa6faa7373ea325cd9e75f6ae38daa26e"
+      }
+    ]
+  },
+  "scan": {
+    "method": "Windows x64 AMD Ryzen 5 5600, QPC pinned to one logical CPU, sizes 0, 8, 256 and 8192 signed int64 values. Eight balanced process pairs for AOT and for JIT, four paired DLL loads. The flat C reference uses a single view per batch. Both C and xlang get identical prebuilt input and checksum.",
+    "resultsByInputItems": {
+      "aot": {
+        "0": {
+          "unit": "ns per empty traversal",
+          "baselineNs": 3943.221,
+          "candidateNs": 3986.845,
+          "baselineCNs": 1.225,
+          "candidateCNs": 1.233,
+          "elapsedReductionPercent": -1.11,
+          "normalizedReductionPercent": -0.45,
+          "candidateOverHandwrittenC": 3233.451
+        },
+        "8": {
+          "unit": "ns per element",
+          "baselineNs": 742.7661,
+          "candidateNs": 652.525,
+          "baselineCNs": 1.2531,
+          "candidateCNs": 1.2485,
+          "elapsedReductionPercent": 12.15,
+          "normalizedReductionPercent": 11.82,
+          "candidateOverHandwrittenC": 522.647
+        },
+        "256": {
+          "unit": "ns per element",
+          "baselineNs": 145.7889,
+          "candidateNs": 64.9559,
+          "baselineCNs": 0.9626,
+          "candidateCNs": 0.963,
+          "elapsedReductionPercent": 55.45,
+          "normalizedReductionPercent": 55.46,
+          "candidateOverHandwrittenC": 67.451
+        },
+        "8192": {
+          "unit": "ns per element",
+          "baselineNs": 127.6216,
+          "candidateNs": 45.8027,
+          "baselineCNs": 0.9444,
+          "candidateCNs": 0.9539,
+          "elapsedReductionPercent": 64.11,
+          "normalizedReductionPercent": 64.47,
+          "candidateOverHandwrittenC": 48.016
+        }
+      },
+      "jit": {
+        "0": {
+          "unit": "ns per empty traversal",
+          "baselineNs": 2954.029,
+          "candidateNs": 2960.392,
+          "baselineCNs": 1.188,
+          "candidateCNs": 1.221,
+          "elapsedReductionPercent": -0.22,
+          "normalizedReductionPercent": 2.49,
+          "candidateOverHandwrittenC": 2424.563
+        },
+        "8": {
+          "unit": "ns per element",
+          "baselineNs": 598.0536,
+          "candidateNs": 511.2051,
+          "baselineCNs": 1.2942,
+          "candidateCNs": 1.2959,
+          "elapsedReductionPercent": 14.52,
+          "normalizedReductionPercent": 14.63,
+          "candidateOverHandwrittenC": 394.486
+        },
+        "256": {
+          "unit": "ns per element",
+          "baselineNs": 127.8999,
+          "candidateNs": 59.9182,
+          "baselineCNs": 0.9513,
+          "candidateCNs": 0.9542,
+          "elapsedReductionPercent": 53.15,
+          "normalizedReductionPercent": 53.3,
+          "candidateOverHandwrittenC": 62.793
+        },
+        "8192": {
+          "unit": "ns per element",
+          "baselineNs": 114.6491,
+          "candidateNs": 46.0401,
+          "baselineCNs": 0.9549,
+          "candidateCNs": 0.9477,
+          "elapsedReductionPercent": 59.84,
+          "normalizedReductionPercent": 59.54,
+          "candidateOverHandwrittenC": 48.58
+        }
+      },
+      "dll": {
+        "0": {
+          "unit": "ns per empty traversal",
+          "baselineNs": 4238.391,
+          "candidateNs": 4185.529,
+          "baselineCNs": 1.404,
+          "candidateCNs": 1.404,
+          "elapsedReductionPercent": 1.25,
+          "normalizedReductionPercent": 1.25,
+          "candidateOverHandwrittenC": 2981.146
+        },
+        "8": {
+          "unit": "ns per element",
+          "baselineNs": 740.9015,
+          "candidateNs": 644.1334,
+          "baselineCNs": 1.2828,
+          "candidateCNs": 1.2828,
+          "elapsedReductionPercent": 13.06,
+          "normalizedReductionPercent": 13.06,
+          "candidateOverHandwrittenC": 502.15
+        },
+        "256": {
+          "unit": "ns per element",
+          "baselineNs": 144.2638,
+          "candidateNs": 62.3057,
+          "baselineCNs": 0.9358,
+          "candidateCNs": 0.9363,
+          "elapsedReductionPercent": 56.81,
+          "normalizedReductionPercent": 56.83,
+          "candidateOverHandwrittenC": 66.546
+        },
+        "8192": {
+          "unit": "ns per element",
+          "baselineNs": 127.6511,
+          "candidateNs": 44.1915,
+          "baselineCNs": 0.9106,
+          "candidateCNs": 0.9084,
+          "elapsedReductionPercent": 65.38,
+          "normalizedReductionPercent": 65.3,
+          "candidateOverHandwrittenC": 48.646
+        }
+      }
+    },
+    "assets": [
+      {
+        "path": "F:/xlang-validation/xlang-bulk-array-20261208/qualification.py",
+        "sha256": "94f22ea554851604e72a452b8a28de3fc9f17cdfd03b015743c1df5aabd4f8f8"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-bulk-array-20261208/measurements.py",
+        "sha256": "6db52ceca2f60b934a98deb7cd074adf371ed6f31afb1c41c358f432839fe35a"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-bulk-array-20261208/measurements.json",
+        "sha256": "8841032bc8246a73cf7aa070d120ca793bee85a31eaa5347a51b3c3f27555e3c"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-bulk-array-20261208/workload.xl",
+        "sha256": "1c8479972fd645c7f86b9c0c110ac536191aa21dab9466612436966b1cee80b0"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-bulk-array-20261208/library.xl",
+        "sha256": "26a89fe36edba96656c358bbc5bc71a9842ba9919f6afd528bf9e9b8c1e34e59"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-bulk-array-20261208/api.xl",
+        "sha256": "6c1fe862f1646316ef2ce9778e477e2eec875cdc0f1bb318e1ceddbed09b2e2c"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-bulk-array-20261208/xlang.package.json",
+        "sha256": "2898d02dc0fee46ca54473d0a1bdcdf4264b2c4aca679ae35dc4b7f5ec16d72c"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-bulk-array-20261208/reference.c",
+        "sha256": "237d3a7386d2a5a68fc7922416d78c3401385f9f8fef5c594a82c002ab8204b8"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-bulk-array-20261208/reference.h",
+        "sha256": "ab73f61d514269f6d10e62cc20626b0105cb8a363eb7fc569709d5682ce99a52"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-bulk-array-20261208/dll_host.c",
+        "sha256": "da0972f231300c03b25adc47a3b99eec777ae834df63c7325d4a10a892eee35b"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-bulk-array-20261208/runtime-baseline.h",
+        "sha256": "2096979008b43b4fe5b155c39c62291bc89e4f2077b4a1f2981e0730a05cf3fe"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-bulk-array-20261208/runtime-candidate.h",
+        "sha256": "6f8d5bfd50ed1a0fe2613183b90585b8d5fd96dd96a08ec0ba328cf0a3ddde55"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-bulk-array-20261208/runtime-baseline-compiler.exe",
+        "sha256": "69d6df5b970ab2df8cb6aaa6eaf4e232ecfd11a4f06cf1678c55c5e976247df7"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-bulk-array-20261208/runtime-candidate-compiler.exe",
+        "sha256": "e7201de891c8b7218299f95d19ed562252c6a6305a3c2e5d04538ac47469a166"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-bulk-array-20261208/native-baseline.o",
+        "sha256": "07c90745d279c12bc542936b3fa7533f714c0ad8be1da9ef8da894a24e499c9b"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-bulk-array-20261208/native-candidate.o",
+        "sha256": "467e0e43d71b0557e493dc304ecd0761fb433407abbb98ff111516d9e72af3b5"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-bulk-array-20261208/shared-baseline.o",
+        "sha256": "0e28113500293a26b02efcdbe2237519973f9b861eee40672e16bf319a14339b"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-bulk-array-20261208/shared-candidate.o",
+        "sha256": "83a8bd083d1fbb65fd992fa84643ed3ee7fd4c33c73aca8f37f153aae99c07b7"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-bulk-array-20261208/aot-baseline.exe",
+        "sha256": "99ae3ef015ac47084e8288b50dafcadc9e4399733b2913b3dbe64b3862389183"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-bulk-array-20261208/aot-candidate.exe",
+        "sha256": "a4c276b11fbd192464809a933569f976da5b7368b606260c73adb457e0525be8"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-bulk-array-20261208/dll-baseline.dll",
+        "sha256": "e2d07b611ea2ae4db38d80f5e7285a3cf4af517e9e8682afa29c1145bbf3c9da"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-bulk-array-20261208/dll-candidate.dll",
+        "sha256": "bf887738a91d71e18dfe82455fa2d5ada959eff9d8982ce07d41dc7bae404ac4"
+      }
+    ]
+  },
+  "breakdown": {
+    "method": "Exploratory JIT phase measurement with the same resident runtimes. Ten repetitions at 8192 integers and 80 snapshots. The C helpers isolate clone and release at the xvalue and raw xtypedarray boundaries. Values are ns per element. Timer calls bracket each C snapshot, while the xlang scan is timed across all 80 passes.",
+    "results": {
+      "baseline": {
+        "scan": 112.885,
+        "xvalueCloneAndDrop": 111.801,
+        "rawTypedArrayCloneAndDrop": 68.431
+      },
+      "candidate": {
+        "scan": 46.571,
+        "xvalueCloneAndDrop": 45.312,
+        "rawTypedArrayCloneAndDrop": 1.171
+      }
+    },
+    "assets": [
+      {
+        "path": "F:/xlang-validation/xlang-bulk-array-20261208/breakdown/main.xl",
+        "sha256": "27229f1e0fa2232bcc25c13bbab6e14a40ae7c4b5d6025f5a06f60140af227cb"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-bulk-array-20261208/breakdown/reference.c",
+        "sha256": "9ee3f9c22cc4638a32f9e70b9fe6b89b3ba73034fb36bfee6316b089f5bf88fb"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-bulk-array-20261208/breakdown-baseline.log",
+        "sha256": "3aa9228740b6d2f802f581d553e0261069a3f6bab43022dffdb278ccf44fd151"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-bulk-array-20261208/breakdown-candidate.log",
+        "sha256": "c3c29bbd9bc2342fa24d4065d4cefb1d2645daae16413052f0b6c19e5853870d"
+      }
+    ]
+  },
+  "xge": {
+    "method": "Identical XGE SVG path export and octet packing, followed by 128 scans of the resulting array. Four interleaved process pairs in JIT, alternating the C and xlang readings within each process. End-to-end timing includes export, packing and scan. Only the xruntime snapshot implementation differs between paired drivers.",
+    "results": {
+      "svgPayloadBytes": 383,
+      "arrayItems": 383,
+      "scansPerBatch": 128,
+      "checksum": 2413696,
+      "lanes": {
+        "baseline": {
+          "processMediansUs": [
+            {
+              "C": 613.9,
+              "xlang": 7453.6
+            },
+            {
+              "C": 617.9,
+              "xlang": 7524.1
+            },
+            {
+              "C": 607.8,
+              "xlang": 7449.5
+            },
+            {
+              "C": 610.7,
+              "xlang": 7502.1
+            }
+          ],
+          "medianUs": {
+            "C": 612.3,
+            "xlang": 7477.85
+          }
+        },
+        "candidate": {
+          "processMediansUs": [
+            {
+              "C": 635.1,
+              "xlang": 3303.3
+            },
+            {
+              "C": 668.7,
+              "xlang": 3491.8
+            },
+            {
+              "C": 626.6,
+              "xlang": 3395.1
+            },
+            {
+              "C": 618.5,
+              "xlang": 3245.9
+            }
+          ],
+          "medianUs": {
+            "C": 630.85,
+            "xlang": 3349.2
+          }
+        }
+      },
+      "elapsedReductionPercent": 55.21,
+      "normalizedReductionPercent": 56.53,
+      "candidateOverC": 5.309
+    },
+    "assets": [
+      {
+        "path": "F:/xlang-validation/xlang-bulk-array-20261208/xge.xl",
+        "sha256": "77b450e70fb3023cbfe3be70bcb814b4fda8c173caaa7313879d8de705614c19"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-bulk-array-20261208/xge-baseline-0.log",
+        "sha256": "9569b53545f8e87dcfed8d0546cb4e56e884c91905a52e883950283f121f63ce"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-bulk-array-20261208/xge-baseline-1.log",
+        "sha256": "f637947b0e5af579491ddfa3c1ddbf7c659b8e0b34d01355d06821fa8db75afd"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-bulk-array-20261208/xge-baseline-2.log",
+        "sha256": "1e5629dcf82cf053d3abd610a28b6e1f09c505f9b284701c99e1bfc7167fe1f5"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-bulk-array-20261208/xge-baseline-3.log",
+        "sha256": "b6d1c582bc701fb01d36d439baea9e159aa717bf77e2a322964550e745a23e8b"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-bulk-array-20261208/xge-candidate-0.log",
+        "sha256": "12531a746e887d664a33a85ae59c175d8ebc2bd775116d5a0dd0b397e2fe38de"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-bulk-array-20261208/xge-candidate-1.log",
+        "sha256": "7500b2afe366e5c553ceaddac0c1a144742ba2edd8f0f59d91ec04bfdd091051"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-bulk-array-20261208/xge-candidate-2.log",
+        "sha256": "378bb897ba642e8d86a2dd579c5526db90d897003f66ba6d4b2d9d6215745cbd"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-bulk-array-20261208/xge-candidate-3.log",
+        "sha256": "22b247c365d2d556b606c71d22414f548a73fb8625d621b0b85b262524f72a88"
+      }
+    ]
+  }
+}
