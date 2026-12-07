@@ -1,0 +1,144 @@
+extern "const char*" class _StoredPdfString @header("pdf_bridge.h") @lifetime("caller")
+    native point handle
+end
+
+extern "pdfioArrayCreate" @header("pdf_bridge.h") @no_raise func _newArray(_NativePdfFile file) as _NativePdfArray?
+extern "pdfioDictCreate" @header("pdf_bridge.h") @no_raise func _newDictionary(_NativePdfFile file) as _NativePdfDict?
+extern "pdfioFileCreateObj" @header("pdf_bridge.h") @no_raise func _newDictObject(_NativePdfFile file, _NativePdfDict dictionary) as _NativePdfObject?
+extern "pdfioFileCreateArrayObj" @header("pdf_bridge.h") @no_raise func _newArrayObject(_NativePdfFile file, _NativePdfArray items) as _NativePdfObject?
+extern "pdfioFileCreateNameObj" @header("pdf_bridge.h") @no_raise func _newNameObject(_NativePdfFile file, string value) as _NativePdfObject?
+extern "pdfioFileCreateStringObj" @header("pdf_bridge.h") @no_raise func _newStringObject(_NativePdfFile file, string value) as _NativePdfObject?
+extern "pdfioFileCreateNumberObj" @header("pdf_bridge.h") @no_raise func _newNumberObject(_NativePdfFile file, c_double value) as _NativePdfObject?
+extern "pdfioFileCreatePage" @header("pdf_bridge.h") @no_raise func _newPage(_NativePdfFile file, _NativePdfDict? properties) as _NativePdfStream?
+extern "pdfioObjClose" @header("pdf_bridge.h") @no_raise func _finishObject(_NativePdfObject object) as bool
+extern "xl_pdf_valid_object" @header("pdf_bridge.h") @no_raise func _validObject(_NativePdfObject object) as bool
+extern "xl_pdf_valid_dict" @header("pdf_bridge.h") @no_raise func _validDictionary(_NativePdfDict dictionary) as bool
+extern "xl_pdf_create_stream" @header("pdf_bridge.h") @no_raise func _newObjectStream(_NativePdfObject object, c_int filter) as _NativePdfStream?
+extern "xl_pdf_intern" @header("pdf_bridge.h") @no_raise func _internText(_NativePdfFile file, string value) as _StoredPdfString?
+extern "pdfioStreamWrite" @header("pdf_bridge.h") @no_raise @c_span(1,"const void*","size_t") func _outputBytes(_NativePdfStream stream, bytes value) as bool
+extern "pdfioStreamPuts" @header("pdf_bridge.h") @no_raise func _outputText(_NativePdfStream stream, string value) as bool
+extern "pdfioStreamPutChar" @header("pdf_bridge.h") @no_raise func _outputByte(_NativePdfStream stream, c_int value) as bool
+extern "xl_pdf_append_array" @header("pdf_bridge.h") @no_raise func _appendArray(_NativePdfArray items, _NativePdfArray value) as c_int
+extern "xl_pdf_append_dict" @header("pdf_bridge.h") @no_raise func _appendDict(_NativePdfArray items, _NativePdfDict value) as c_int
+extern "pdfioArrayAppendObj" @header("pdf_bridge.h") @no_raise func _appendObj(_NativePdfArray items, _NativePdfObject value) as bool
+extern "xl_pdf_append_date" @header("pdf_bridge.h") @no_raise func _appendDate(_NativePdfArray items, int64 value) as bool
+extern "pdfioArrayAppendNumber" @header("pdf_bridge.h") @no_raise func _appendNumber(_NativePdfArray items, c_double value) as bool
+extern "pdfioArrayAppendBoolean" @header("pdf_bridge.h") @no_raise func _appendBoolean(_NativePdfArray items, bool value) as bool
+extern "pdfioArrayAppendString" @header("pdf_bridge.h") @no_raise func _appendString(_NativePdfArray items, _StoredPdfString value) as bool
+extern "pdfioArrayAppendName" @header("pdf_bridge.h") @no_raise func _appendName(_NativePdfArray items, _StoredPdfString value) as bool
+extern "xl_pdf_append_binary" @header("pdf_bridge.h") @no_raise @c_span(1,"const void*","size_t") func _appendBinary(_NativePdfArray items, bytes value) as bool
+extern "xl_pdf_set_array" @header("pdf_bridge.h") @no_raise func _setArray(_NativePdfDict dictionary, _StoredPdfString key, _NativePdfArray value) as c_int
+extern "xl_pdf_set_dict" @header("pdf_bridge.h") @no_raise func _setDict(_NativePdfDict dictionary, _StoredPdfString key, _NativePdfDict value) as c_int
+extern "pdfioDictSetObj" @header("pdf_bridge.h") @no_raise func _setObj(_NativePdfDict dictionary, _StoredPdfString key, _NativePdfObject value) as bool
+extern "xl_pdf_set_date" @header("pdf_bridge.h") @no_raise func _setDate(_NativePdfDict dictionary, _StoredPdfString key, int64 value) as bool
+extern "pdfioDictSetNumber" @header("pdf_bridge.h") @no_raise func _setNumber(_NativePdfDict dictionary, _StoredPdfString key, c_double value) as bool
+extern "pdfioDictSetBoolean" @header("pdf_bridge.h") @no_raise func _setBoolean(_NativePdfDict dictionary, _StoredPdfString key, bool value) as bool
+extern "pdfioDictSetString" @header("pdf_bridge.h") @no_raise func _setString(_NativePdfDict dictionary, _StoredPdfString key, _StoredPdfString value) as bool
+extern "pdfioDictSetName" @header("pdf_bridge.h") @no_raise func _setName(_NativePdfDict dictionary, _StoredPdfString key, _StoredPdfString value) as bool
+extern "xl_pdf_set_binary" @header("pdf_bridge.h") @no_raise @c_span(2,"const void*","size_t") func _setBinary(_NativePdfDict dictionary, _StoredPdfString key, bytes value) as bool
+extern "pdfioDictSetNull" @header("pdf_bridge.h") @no_raise func _setNull(_NativePdfDict dictionary, _StoredPdfString key) as bool
+extern "pdfioDictClear" @header("pdf_bridge.h") @no_raise func _clearKey(_NativePdfDict dictionary, string key) as bool
+extern "pdfioArrayRemove" @header("pdf_bridge.h") @no_raise func _removeItem(_NativePdfArray items, c_size index) as bool
+extern "xl_pdf_set_rect" @header("pdf_bridge.h") @no_raise func _setRect(_NativePdfFile file, _NativePdfDict dictionary, _StoredPdfString key, c_double x1, c_double y1, c_double x2, c_double y2) as bool
+
+export const c_int FILTER_NONE = 0
+export const c_int FILTER_ASCIIHEX = 1
+export const c_int FILTER_ASCII85 = 2
+export const c_int FILTER_CCITTFAX = 3
+export const c_int FILTER_CRYPT = 4
+export const c_int FILTER_DCT = 5
+export const c_int FILTER_FLATE = 6
+export const c_int FILTER_JBIG2 = 7
+export const c_int FILTER_JPX = 8
+export const c_int FILTER_LZW = 9
+export const c_int FILTER_RUNLENGTH = 10
+
+func storedText(_NativePdfFile file, string value) as _StoredPdfString
+    auto stored = _internText(file, checkedText(value))
+    if stored == null then throw RuntimeError "Unable to retain PDF string" end
+    return stored
+end
+
+func checkedNumber(c_double value) as c_double
+    if not math.isFinite(float(value)) then throw ValueError "PDF number must be finite" end
+    return value
+end
+
+func requirePdfWrite(bool ok)
+    if not ok then throw RuntimeError "Unable to modify PDF value" end
+end
+
+func requirePdfLink(c_int status)
+    if status < 0 then throw ValueError "PDF direct container graph is cyclic or too deep" end
+    requirePdfWrite(status != 0)
+end
+
+class _PdfPendingObject
+    _NativePdfObject handle
+    bool pending = true
+
+    create(_NativePdfObject handle)
+        self.handle = handle
+    end
+
+    func finish() as bool
+        if not self.pending then return true end
+        self.pending = false
+        return _finishObject(self.handle)
+    end
+end
+
+export class WriteStream
+    private Document owner
+    private _PdfStreamLease lease
+    private bool opened = false
+
+    private create(Document owner, _PdfStreamLease lease)
+        self.owner = owner
+        self.lease = lease
+        self.opened = true
+    end
+
+    static func _adopt(Document owner, _PdfStreamLease lease) as WriteStream
+        return WriteStream(owner, lease)
+    end
+
+    destroy()
+        if self.opened then self.owner._releaseStream(self.lease) end
+    end
+
+    func close()
+        if not self.opened then return end
+        self.opened = false
+        if not self.owner._releaseStream(self.lease) then throw RuntimeError "Unable to close PDF write stream" end
+    end
+
+    private func checked() as _NativePdfStream
+        if not self.opened then throw RuntimeError "PDF write stream is closed" end
+        self.owner._checkStream(self.lease)
+        self.owner._checkWriteResult()
+        return self.lease.handle
+    end
+
+    private func written(bool ok)
+        if not ok then
+            self.owner._failWrite()
+            throw RuntimeError "Unable to write PDF stream"
+        end
+    end
+
+    func write(bytes value)
+        auto stream = self.checked()
+        if value != b"" then self.written(_outputBytes(stream, value)) end
+    end
+
+    func writeText(string value)
+        auto stream = self.checked()
+        if value != "" then self.written(_outputText(stream, checkedText(value))) end
+    end
+
+    func putByte(c_int value)
+        if value < 0 or value > 255 then throw ValueError "PDF stream byte is out of range" end
+        self.written(_outputByte(self.checked(), value))
+    end
+end

@@ -14,9 +14,11 @@ end
 
 export class Document
     private _NativePdfFile file
-    private _PdfStreamLease? activeReadStream = null
+    private _PdfStreamLease? activeStream = null
+    private array<_PdfPendingObject> pendingObjects = []
     private bool opened = false
     private bool writing
+    private bool writeFailed = false
 
     create(string path, bool write=false, string title="")
         if path == "" then throw ValueError "PDF path is empty" end
@@ -33,9 +35,7 @@ export class Document
     end
 
     destroy()
-        auto lease = self.activeReadStream
-        if lease != null then _streamClose(lease.handle) end
-        if self.opened then _close(self.file) end
+        if self.opened then self.finalize() end
     end
 
     private func checked() as _NativePdfFile
@@ -43,23 +43,38 @@ export class Document
         return self.file
     end
 
-    private func idle() as _NativePdfFile
+    func _graphHandle() as _NativePdfFile
         auto file = self.checked()
-        if self.activeReadStream != null then throw RuntimeError "A PDF content stream is already open" end
+        if self.activeStream != null then throw RuntimeError "A PDF content stream is already open" end
         return file
     end
 
     func _readGraphHandle() as _NativePdfFile
-        auto file = self.idle()
+        auto file = self._graphHandle()
         if self.writing then throw RuntimeError "PDF object inspection requires a document opened for reading" end
         return file
+    end
+
+    func _writeHandle() as _NativePdfFile
+        auto file = self._graphHandle()
+        if not self.writing then throw RuntimeError "PDF document is read-only" end
+        self._checkWriteResult()
+        return file
+    end
+
+    func _checkWriteResult()
+        if self.writeFailed then throw RuntimeError "PDF document has a prior write error" end
+    end
+
+    func _failWrite()
+        self.writeFailed = true
     end
 
     func _adoptReadStream(_NativePdfStream stream) as ReadStream
         try
             auto lease = _PdfStreamLease(stream)
             auto result = ReadStream._adopt(self, lease)
-            self.activeReadStream = lease
+            self.activeStream = lease
             return result
         catch error
             _streamClose(stream)
@@ -67,30 +82,56 @@ export class Document
         end
     end
 
-    func _releaseReadStream(_PdfStreamLease lease) as bool
-        _PdfStreamLease? requested = lease
-        if self.activeReadStream != requested then return true end
-        self.activeReadStream = null
-        return _streamClose(lease.handle)
+    func _adoptWriteStream(_NativePdfStream stream) as WriteStream
+        try
+            auto lease = _PdfStreamLease(stream)
+            auto result = WriteStream._adopt(self, lease)
+            self.activeStream = lease
+            return result
+        catch error
+            if not _streamClose(stream) then self._failWrite() end
+            throw
+        end
     end
 
-    func _checkReadStream(_PdfStreamLease lease)
+    func _releaseStream(_PdfStreamLease lease) as bool
+        _PdfStreamLease? requested = lease
+        if self.activeStream != requested then return true end
+        self.activeStream = null
+        bool closed = _streamClose(lease.handle)
+        if not closed and self.writing then self._failWrite() end
+        return closed
+    end
+
+    func _checkStream(_PdfStreamLease lease)
         self.checked()
         _PdfStreamLease? requested = lease
-        if self.activeReadStream != requested then throw RuntimeError "PDF read stream is closed" end
+        if self.activeStream != requested then throw RuntimeError "PDF stream is closed" end
+    end
+
+    private func finalize() as bool
+        auto lease = self.activeStream
+        bool streamClosed = lease == null or self._releaseStream(lease)
+        if self.writing and not self.writeFailed then
+            for item in self.pendingObjects
+                if item.pending and (not _validObject(item.handle) or not item.finish()) then
+                    self._failWrite()
+                    break
+                end
+            end
+        end
+        self.opened = false
+        bool fileClosed = _close(self.file) != 0
+        return streamClosed and fileClosed and not self.writeFailed
     end
 
     func close()
         if not self.opened then return end
-        auto lease = self.activeReadStream
-        bool streamClosed = lease == null or self._releaseReadStream(lease)
-        self.opened = false
-        bool fileClosed = _close(self.file) != 0
-        if not streamClosed or not fileClosed then throw RuntimeError "Unable to finalize PDF" end
+        if not self.finalize() then throw RuntimeError "Unable to finalize PDF" end
     end
 
     func title() as string
-        return _title(self.idle())
+        return _title(self._graphHandle())
     end
 
     func version() as string
@@ -102,7 +143,7 @@ export class Document
     end
 
     func pageExtent(int index, bool vertical=false) as c_double
-        auto file = self.idle()
+        auto file = self._graphHandle()
         if index < 0 or index >= int(_pages(file)) then throw ValueError "PDF page index out of range" end
         c_double extent = _extent(file, c_size(index), c_int(int(vertical)))
         if extent < 0 then throw RuntimeError "PDF page has no valid media box" end
@@ -142,12 +183,71 @@ export class Document
     end
 
     func addTextPage(string text, c_double width=612, c_double height=792)
-        auto file = self.idle()
-        if not self.writing then throw RuntimeError "PDF document is read-only" end
+        auto file = self._writeHandle()
         if width <= 0 or height <= 0 then throw ValueError "Invalid PDF page size" end
         if _textPage(file, width, height, checkedText(text)) == 0 then
             throw RuntimeError "Unable to write PDF page"
         end
+    end
+
+    func createArray() as PdfArray
+        auto result = PdfArray._borrow(self, _newArray(self._writeHandle()))
+        if result == null then throw RuntimeError "Unable to create PDF array" end
+        return result
+    end
+
+    func createDictionary() as Dictionary
+        auto result = Dictionary._borrow(self, _newDictionary(self._writeHandle()))
+        if result == null then throw RuntimeError "Unable to create PDF dictionary" end
+        return result
+    end
+
+    private func trackObject(_NativePdfObject? handle) as PdfObject
+        if handle == null then throw RuntimeError "Unable to create PDF object" end
+        try
+            auto pending = _PdfPendingObject(handle)
+            self.pendingObjects.append(pending)
+            return PdfObject._created(self, pending)
+        catch error
+            self._failWrite()
+            throw
+        end
+    end
+
+    func createObject(Dictionary dictionary) as PdfObject
+        return self.trackObject(_newDictObject(self._writeHandle(), dictionary._linked(self)))
+    end
+
+    func createArrayObject(PdfArray items) as PdfObject
+        return self.trackObject(_newArrayObject(self._writeHandle(), items._linked(self)))
+    end
+
+    func createNameObject(string value) as PdfObject
+        return self.trackObject(_newNameObject(self._writeHandle(), checkedText(value)))
+    end
+
+    func createStringObject(string value) as PdfObject
+        return self.trackObject(_newStringObject(self._writeHandle(), checkedText(value)))
+    end
+
+    func createNumberObject(c_double value) as PdfObject
+        return self.trackObject(_newNumberObject(self._writeHandle(), checkedNumber(value)))
+    end
+
+    func createPage(Dictionary? properties = null) as WriteStream
+        auto file = self._writeHandle()
+        _NativePdfDict? handle = null
+        if properties != null then
+            auto dictionary = properties._linked(self)
+            if not _validDictionary(dictionary) then throw ValueError "PDF page dictionary is too deep" end
+            handle = dictionary
+        end
+        auto stream = _newPage(file, handle)
+        if stream == null then
+            self._failWrite()
+            throw RuntimeError "Unable to create PDF page"
+        end
+        return self._adoptWriteStream(stream)
     end
 end
 

@@ -43,20 +43,20 @@ export class ReadStream
     end
 
     destroy()
-        if self.opened then self.owner._releaseReadStream(self.lease) end
+        if self.opened then self.owner._releaseStream(self.lease) end
     end
 
     func close()
         if not self.opened then return end
         self.opened = false
-        if not self.owner._releaseReadStream(self.lease) then
+        if not self.owner._releaseStream(self.lease) then
             throw RuntimeError "Unable to close PDF read stream"
         end
     end
 
     private func checked() as _NativePdfStream
         if not self.opened then throw RuntimeError "PDF read stream is closed" end
-        self.owner._checkReadStream(self.lease)
+        self.owner._checkStream(self.lease)
         return self.lease.handle
     end
 

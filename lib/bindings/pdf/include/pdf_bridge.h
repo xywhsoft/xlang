@@ -26,4 +26,19 @@ int xl_pdf_stream_read(pdfio_stream_t *stream, size_t wanted, void **data, size_
 int xl_pdf_stream_peek(pdfio_stream_t *stream, size_t wanted, void **data, size_t *length);
 void xl_pdf_free_bytes(void *data);
 
+const char *xl_pdf_intern(pdfio_file_t *file, const char *value);
+bool xl_pdf_append_binary(pdfio_array_t *array, const void *data, size_t length);
+bool xl_pdf_set_binary(pdfio_dict_t *dict, const char *key, const void *data, size_t length);
+bool xl_pdf_append_date(pdfio_array_t *array, int64_t seconds);
+bool xl_pdf_set_date(pdfio_dict_t *dict, const char *key, int64_t seconds);
+bool xl_pdf_set_rect(pdfio_file_t *file, pdfio_dict_t *dict, const char *key,
+                     double x1, double y1, double x2, double y2);
+int xl_pdf_append_array(pdfio_array_t *array, pdfio_array_t *value);
+int xl_pdf_append_dict(pdfio_array_t *array, pdfio_dict_t *value);
+int xl_pdf_set_array(pdfio_dict_t *dict, const char *key, pdfio_array_t *value);
+int xl_pdf_set_dict(pdfio_dict_t *dict, const char *key, pdfio_dict_t *value);
+bool xl_pdf_valid_dict(pdfio_dict_t *dict);
+bool xl_pdf_valid_object(pdfio_obj_t *object);
+pdfio_stream_t *xl_pdf_create_stream(pdfio_obj_t *object, int compression);
+
 #endif

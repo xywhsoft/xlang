@@ -50,6 +50,7 @@ end
 export class PdfObject
     private Document owner
     private _NativePdfObject handle
+    private _PdfPendingObject? writeState = null
 
     private create(Document owner, _NativePdfObject handle)
         self.owner = owner
@@ -61,9 +62,53 @@ export class PdfObject
         return PdfObject(owner, handle)
     end
 
+    static func _created(Document owner, _PdfPendingObject pending) as PdfObject
+        auto result = PdfObject(owner, pending.handle)
+        result.writeState = pending
+        return result
+    end
+
     private func checked() as _NativePdfObject
-        self.owner._readGraphHandle()
+        self.owner._graphHandle()
         return self.handle
+    end
+
+    func _linked(Document document) as _NativePdfObject
+        if self.owner != document then throw ValueError "PDF object belongs to another document" end
+        return self.checked()
+    end
+
+    private func writable() as _PdfPendingObject
+        self.owner._writeHandle()
+        auto state = self.writeState
+        if state == null then throw RuntimeError "PDF object was borrowed for inspection" end
+        return state
+    end
+
+    func finish()
+        auto state = self.writable()
+        if not state.pending then return end
+        if not _validObject(self.handle) then throw ValueError "PDF object graph is too deep" end
+        if not state.finish() then
+            self.owner._failWrite()
+            throw RuntimeError "Unable to finalize PDF object"
+        end
+    end
+
+    func createStream(c_int filter = FILTER_NONE) as WriteStream
+        auto state = self.writable()
+        if not state.pending then throw RuntimeError "PDF object is already written" end
+        if filter != FILTER_NONE and filter != FILTER_FLATE then throw ValueError "PDFio cannot write the requested filter" end
+        auto dictionary = _objectDictionary(self.handle)
+        if dictionary == null then throw ValueError "PDF stream requires a dictionary object" end
+        if not _validDictionary(dictionary) then throw ValueError "PDF object graph is too deep" end
+        auto stream = _newObjectStream(self.handle, filter)
+        if stream == null then
+            self.owner._failWrite()
+            throw RuntimeError "Unable to create PDF object stream"
+        end
+        state.pending = false
+        return self.owner._adoptWriteStream(stream)
     end
 
     func number() as int
@@ -105,14 +150,16 @@ export class PdfObject
     end
 
     func openPageStream(int index, bool decode = true) as ReadStream
-        auto handle = self.checked()
+        self.owner._readGraphHandle()
+        auto handle = self.handle
         auto stream = _openPageStream(handle, checkedIndex(index, _pageStreamCount(handle), "page stream"), decode)
         if stream == null then throw RuntimeError "Unable to open PDF page stream" end
         return self.owner._adoptReadStream(stream)
     end
 
     func openStream(bool decode = true) as ReadStream
-        auto stream = _openObjectStream(self.checked(), decode)
+        self.owner._readGraphHandle()
+        auto stream = _openObjectStream(self.handle, decode)
         if stream == null then throw RuntimeError "Unable to open PDF object stream" end
         return self.owner._adoptReadStream(stream)
     end

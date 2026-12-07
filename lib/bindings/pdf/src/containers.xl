@@ -74,8 +74,13 @@ export class PdfArray
     end
 
     private func checked() as _NativePdfArray
-        self.owner._readGraphHandle()
+        self.owner._graphHandle()
         return self.handle
+    end
+
+    func _linked(Document document) as _NativePdfArray
+        if self.owner != document then throw ValueError "PDF array belongs to another document" end
+        return self.checked()
     end
 
     func size() as int
@@ -146,6 +151,60 @@ export class PdfArray
         auto position = checkedIndex(index, _arraySize(handle), "array")
         return PdfObject._borrow(self.owner, _arrayObj(handle, position))
     end
+
+    func remove(int index)
+        self.owner._writeHandle()
+        requirePdfWrite(_removeItem(self.handle, checkedIndex(index, _arraySize(self.handle), "array")))
+    end
+
+    func appendBinary(bytes value)
+        if value == b"" then
+            self.appendText("")
+            return
+        end
+        self.owner._writeHandle()
+        requirePdfWrite(_appendBinary(self.handle, value))
+    end
+
+    func appendBoolean(bool value)
+        self.owner._writeHandle()
+        requirePdfWrite(_appendBoolean(self.handle, value))
+    end
+
+    func appendDate(int64 value)
+        self.owner._writeHandle()
+        requirePdfWrite(_appendDate(self.handle, value))
+    end
+
+    func appendNumber(c_double value)
+        self.owner._writeHandle()
+        requirePdfWrite(_appendNumber(self.handle, checkedNumber(value)))
+    end
+
+    func appendText(string value)
+        auto file = self.owner._writeHandle()
+        requirePdfWrite(_appendString(self.handle, storedText(file, value)))
+    end
+
+    func appendName(string value)
+        auto file = self.owner._writeHandle()
+        requirePdfWrite(_appendName(self.handle, storedText(file, value)))
+    end
+
+    func appendArray(PdfArray value)
+        self.owner._writeHandle()
+        requirePdfLink(_appendArray(self.handle, value._linked(self.owner)))
+    end
+
+    func appendDictionary(Dictionary value)
+        self.owner._writeHandle()
+        requirePdfLink(_appendDict(self.handle, value._linked(self.owner)))
+    end
+
+    func appendObject(PdfObject value)
+        self.owner._writeHandle()
+        requirePdfWrite(_appendObj(self.handle, value._linked(self.owner)))
+    end
 end
 
 export class Dictionary
@@ -163,8 +222,13 @@ export class Dictionary
     end
 
     private func checked() as _NativePdfDict
-        self.owner._readGraphHandle()
+        self.owner._graphHandle()
         return self.handle
+    end
+
+    func _linked(Document document) as _NativePdfDict
+        if self.owner != document then throw ValueError "PDF dictionary belongs to another document" end
+        return self.checked()
     end
 
     func size() as int
@@ -245,5 +309,70 @@ export class Dictionary
         auto handle = self.checked()
         auto position = checkedText(key)
         return PdfObject._borrow(self.owner, _dictObj(handle, position))
+    end
+
+    func clear(string key) as bool
+        self.owner._writeHandle()
+        return _clearKey(self.handle, checkedText(key))
+    end
+
+    func setBinary(string key, bytes value)
+        if value == b"" then
+            self.setText(key, "")
+            return
+        end
+        auto file = self.owner._writeHandle()
+        requirePdfWrite(_setBinary(self.handle, storedText(file, key), value))
+    end
+
+    func setRectangle(string key, Rectangle value)
+        auto file = self.owner._writeHandle()
+        requirePdfWrite(_setRect(file, self.handle, storedText(file, key),
+            checkedNumber(value.x1), checkedNumber(value.y1), checkedNumber(value.x2), checkedNumber(value.y2)))
+    end
+
+    func setBoolean(string key, bool value)
+        auto file = self.owner._writeHandle()
+        requirePdfWrite(_setBoolean(self.handle, storedText(file, key), value))
+    end
+
+    func setDate(string key, int64 value)
+        auto file = self.owner._writeHandle()
+        requirePdfWrite(_setDate(self.handle, storedText(file, key), value))
+    end
+
+    func setNumber(string key, c_double value)
+        auto file = self.owner._writeHandle()
+        requirePdfWrite(_setNumber(self.handle, storedText(file, key), checkedNumber(value)))
+    end
+
+    func setText(string key, string value)
+        auto file = self.owner._writeHandle()
+        requirePdfWrite(_setString(self.handle, storedText(file, key), storedText(file, value)))
+    end
+
+    func setName(string key, string value)
+        auto file = self.owner._writeHandle()
+        requirePdfWrite(_setName(self.handle, storedText(file, key), storedText(file, value)))
+    end
+
+    func setArray(string key, PdfArray value)
+        auto file = self.owner._writeHandle()
+        requirePdfLink(_setArray(self.handle, storedText(file, key), value._linked(self.owner)))
+    end
+
+    func setDictionary(string key, Dictionary value)
+        auto file = self.owner._writeHandle()
+        requirePdfLink(_setDict(self.handle, storedText(file, key), value._linked(self.owner)))
+    end
+
+    func setObject(string key, PdfObject value)
+        auto file = self.owner._writeHandle()
+        requirePdfWrite(_setObj(self.handle, storedText(file, key), value._linked(self.owner)))
+    end
+
+    func setNull(string key)
+        auto file = self.owner._writeHandle()
+        requirePdfWrite(_setNull(self.handle, storedText(file, key)))
     end
 end

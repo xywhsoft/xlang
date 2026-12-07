@@ -101,6 +101,7 @@ def main():
                               and (path / 'pdfio-content.h').is_file()), None)
         if pdfio_headers is None or len(args.library) != 1:
             parser.error('Supply the matching PDFio include root and one PDFio runtime library')
+        native_sources.append(source / 'native/pdf_write.c')
     if len({bridge, *(path.name for path in runtime)}) != len(runtime) + 1:
         parser.error('Duplicate runtime file name')
     if len({path.name for path in args.notice}) != len(notices):
@@ -162,7 +163,7 @@ def main():
 
     hashes = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(native.iterdir())}
     spec = f'native/{bridge}'
-    default_versions = {'freetype': '2.17.0', 'libusb': '2.16.0', 'pdf': '2.1.0', 'rabbitmq': '2.9.0',
+    default_versions = {'freetype': '2.17.0', 'libusb': '2.16.0', 'pdf': '2.2.0', 'rabbitmq': '2.9.0',
                         'sciter': '2.14.0', 'webview': '2.2.0'}
     package_version = args.package_version or default_versions.get(args.name, '2.0.0')
     manifest = {
@@ -209,8 +210,9 @@ def main():
     if args.name == 'webview':
         manifest['coverage']['tests'].append('test/status.xl')
     if args.name == 'pdf':
-        manifest['artifact']['xlSources'].extend(('src/objects.xl', 'src/containers.xl', 'src/streams.xl'))
-        manifest['coverage']['tests'].append('test/object_graph.xl')
+        manifest['artifact']['xlSources'].extend(('src/objects.xl', 'src/containers.xl', 'src/streams.xl',
+                                                 'src/writing.xl'))
+        manifest['coverage']['tests'].extend(('test/object_graph.xl', 'test/writing.xl'))
         vendor_link = f'native/{args.library[0].name}'
         manifest['links'].append(vendor_link)
         manifest['loadlibs'].append(vendor_link)

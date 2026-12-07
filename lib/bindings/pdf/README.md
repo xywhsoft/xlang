@@ -30,3 +30,25 @@ stream. Coordinate concurrent operations on a document in the caller.
 `examples/inspect.xl` reads a page's media box and its decoded stream.
 `test/object_graph.xl` creates a PDF with a cross-reference table and exercises
 the graph, binary values and stream ownership.
+
+## Writing objects and streams
+
+Create arrays and dictionaries with `Document.createArray()` and
+`createDictionary()`. They belong to the writer that created them. Insert
+typed values with `append…` and `set…`. Name strings, text and keys are retained
+by the native document. An empty binary string is written as an empty PDF string.
+Direct containment accepts acyclic graphs within PDFio's nesting limit.
+Indirect objects can refer to each other, including forward references.
+
+Use `createObject()`, `createArrayObject()`, `createNameObject()`,
+`createStringObject()` or `createNumberObject()` to create a numbered object.
+Call `finish()` to write its current value or let `Document.close()` write
+pending objects. Changes made to containers after their object is written
+do not update its on-disk value.
+
+Use `Document.createPage()` for a page's content stream and
+`PdfObject.createStream()` for a stream object. `FILTER_NONE` writes bytes
+as supplied. `FILTER_FLATE` compresses and supplies `/FlateDecode` when the
+stream dictionary has no `/Filter`. `WriteStream.close()` finalizes the stream
+and `Document.close()` finalizes an active stream before writing the trailer.
+`examples/compose.xl` demonstrates page creation and indirect values.

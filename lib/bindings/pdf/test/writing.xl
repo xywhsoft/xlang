@@ -1,0 +1,163 @@
+import pdf
+
+func main(...)
+    string path = env.get("XLANG_PDF_FIXTURE") ?? "pdf-writing-test.pdf"
+    auto document = pdf.create(path, "PDF writer")
+    auto other = pdf.create(path + ".other", "Other")
+    auto otherArray = other.createArray()
+    auto otherObject = other.createNameObject("Foreign")
+    auto arrayValue = document.createArray()
+    auto properties = document.createDictionary()
+    auto nested = document.createDictionary()
+    nested.setText("Title", "temporary value " + string(arrayValue.size()))
+    nested.setNumber("Replace", 0)
+    nested.setBinary("Replace", b"\0\xff")
+    nested.setDate("Created", int64(1704164645))
+    nested.setNull("Nil")
+    nested.setBoolean("Flag", false)
+    nested.setName("Flavor", "Sample")
+    nested.setBinary("Empty", b"")
+    nested.setText("Removed", "gone")
+    assert nested.clear("Removed") and not nested.clear("Removed")
+    arrayValue.appendName("First")
+    arrayValue.appendText("remove this")
+    arrayValue.remove(1)
+    arrayValue.appendDate(int64(1704164645))
+    arrayValue.appendBoolean(true)
+    arrayValue.appendNumber(-9.75)
+    arrayValue.appendBinary(b"\0A\xff")
+    arrayValue.appendBinary(b"")
+    arrayValue.appendDictionary(nested)
+    auto inner = document.createArray()
+    inner.appendText("nested array")
+    arrayValue.appendArray(inner)
+
+    bool cycle = false
+    try
+        nested.setArray("Cycle", arrayValue)
+    catch ValueError error
+        cycle = true
+    end
+    assert cycle and nested.typeAt("Cycle") == pdf.VALUE_NONE
+    bool foreignArray = false
+    bool foreignObject = false
+    try
+        properties.setArray("Foreign", otherArray)
+    catch ValueError error
+        foreignArray = true
+    end
+    try
+        arrayValue.appendObject(otherObject)
+    catch ValueError error
+        foreignObject = true
+    end
+    assert foreignArray and foreignObject
+    auto defaultPage = other.createPage()
+    defaultPage.writeText("q\nQ\n")
+    defaultPage.close()
+    other.close()
+
+    auto nameObject = document.createNameObject("Referenced")
+    auto textObject = document.createStringObject("Indirect text")
+    auto numberObject = document.createNumberObject(-4.25)
+    arrayValue.appendObject(nameObject)
+    properties.setObject("TextValue", textObject)
+    properties.setObject("NumberValue", numberObject)
+    auto dataObject = document.createArrayObject(arrayValue)
+    properties.setObject("Examples", dataObject)
+    properties.setDictionary("Nested", nested)
+    properties.setRectangle("MediaBox", pdf.Rectangle(5, 7, 305, 407))
+    dataObject.finish()
+    dataObject.finish()
+
+    auto streamDictionary = document.createDictionary()
+    streamDictionary.setName("Type", "ExampleData")
+    auto streamObject = document.createObject(streamDictionary)
+    properties.setObject("Payload", streamObject)
+    bool unsupportedFilter = false
+    try
+        streamObject.createStream(pdf.FILTER_DCT)
+    catch ValueError error
+        unsupportedFilter = true
+    end
+    assert unsupportedFilter
+    auto payload = streamObject.createStream(pdf.FILTER_FLATE)
+    payload.write(b"")
+    payload.write(b"\0A\xff")
+    payload.putByte(c_int(10))
+    bool busy = false
+    try
+        document.createPage(properties)
+    catch RuntimeError error
+        busy = true
+    end
+    assert busy
+    payload.close()
+    payload.close()
+
+    auto rawDictionary = document.createDictionary()
+    auto rawObject = document.createObject(rawDictionary)
+    properties.setObject("RawData", rawObject)
+    auto rawPayload = rawObject.createStream()
+    rawPayload.write(b"plain\0binary")
+    rawPayload.close()
+
+    auto content = document.createPage(properties)
+    content.writeText("q\n")
+    content.write(b"10 10 75 40 re S\nQ\n")
+    document.close()
+    content.close()
+    bool closed = false
+    try
+        arrayValue.appendNumber(0)
+    catch RuntimeError error
+        closed = true
+    end
+    assert closed
+
+    auto input = pdf.open(path)
+    auto page = input.page(0)
+    if page == null then throw RuntimeError "Missing page" end
+    assert input.pageExtent(0) == 300 and input.pageExtent(0, true) == 400
+    auto pageDict = page.dictionary()
+    if pageDict == null then throw RuntimeError "Missing page dictionary" end
+    auto dict = pageDict.dictionary("Nested")
+    auto valuesObject = pageDict.objectValue("Examples")
+    auto payloadObject = pageDict.objectValue("Payload")
+    assert pageDict.objectValue("TextValue") != null and pageDict.objectValue("NumberValue") != null
+    if dict == null or valuesObject == null or payloadObject == null then throw RuntimeError "Missing object values" end
+    assert (dict.text("Title") ?? "") == "temporary value 0"
+    assert (dict.binary("Replace") ?? b"") == b"\0\xff"
+    assert (dict.date("Created") ?? int64(0)) == int64(1704164645)
+    assert dict.typeAt("Nil") == pdf.VALUE_NULL and (dict.boolean("Flag") ?? true) == false
+    assert (dict.name("Flavor") ?? "") == "Sample" and (dict.binary("Empty") ?? b"absent") == b""
+    auto items = valuesObject.arrayValue()
+    if items == null then throw RuntimeError "Missing array" end
+    assert items.size() == 9 and (items.name(0) ?? "") == "First"
+    assert (items.date(1) ?? int64(0)) == int64(1704164645) and (items.boolean(2) ?? false)
+    assert (items.number(3) ?? 0.0) == -9.75 and (items.binary(4) ?? b"") == b"\0A\xff"
+    assert (items.binary(5) ?? b"absent") == b"" and items.dictionary(6) != null and items.arrayValue(7) != null
+    auto name = items.objectValue(8)
+    if name == null then throw RuntimeError "Missing deferred object" end
+    assert (name.name() ?? "") == "Referenced"
+    bool readOnly = false
+    try
+        dict.setNull("Nil")
+    catch RuntimeError error
+        readOnly = true
+    end
+    assert readOnly
+    auto reader = payloadObject.openStream()
+    assert reader.read(12) == b"\0A\xff\n"
+    reader.close()
+    auto plainObject = pageDict.objectValue("RawData")
+    if plainObject == null then throw RuntimeError "Missing raw stream" end
+    auto plain = plainObject.openStream(false)
+    assert plain.read(20) == b"plain\0binary"
+    plain.close()
+    auto pageReader = page.openPageStream(0)
+    assert pageReader.read(2) == b"q\n"
+    input.close()
+    pageReader.close()
+    println("PDF object and stream writing ok")
+end

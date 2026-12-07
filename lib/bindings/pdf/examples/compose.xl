@@ -1,0 +1,24 @@
+import pdf
+
+func main(...)
+    string path = env.get("XLANG_PDF_FIXTURE") ?? "pdf-composition.pdf"
+    auto document = pdf.create(path, "Composed PDF")
+    auto page = document.createDictionary()
+    page.setRectangle("MediaBox", pdf.Rectangle(0, 0, 300, 240))
+    auto marks = document.createArray()
+    marks.appendName("Example")
+    marks.appendNumber(2.5)
+    auto reference = document.createArrayObject(marks)
+    page.setObject("ExampleValues", reference)
+    reference.finish()
+
+    auto stream = document.createPage(page)
+    stream.writeText("q\n10 10 75 40 re S\nQ\n")
+    stream.close()
+    document.close()
+
+    auto reopened = pdf.open(path)
+    assert reopened.pageCount() == 1 and reopened.pageExtent(0) == 300
+    reopened.close()
+    println("PDF composition example ok")
+end
