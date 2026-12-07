@@ -53,7 +53,7 @@ static int sourceStamp(xide_document_store* store,uint64_t epoch,xide_model_erro
 struct xide_document_baseline {volatile int32 references;xide_text_file file;};
 xide_document_baseline* xideDocumentRetainBaseline(xide_document* document)
 {
-    if(!document || !document->open || !document->baseline.raw || !document->baseline.text || document->baseline.rawLength>16u*1024u*1024u) return NULL;
+    if(!document || !document->open || !document->baseline.raw || !document->baseline.text || document->baseline.rawLength>xideTextFileLimit(document->path)) return NULL;
     if(!document->baselineLease) {
         xide_document_baseline* lease=xrtCalloc(1,sizeof(*lease));
         if(!lease) return NULL;
@@ -200,7 +200,7 @@ static xide_document* xideDocumentOpenImpl(xide_document_store* store,const char
 }
 static xide_document* xideDocumentOpenPreparedImpl(xide_document_store* store,const char* path,xide_text_file* snapshot,xide_model_error* error)
 {
- if(!store || !path || !snapshot || !snapshot->raw || !snapshot->text || snapshot->rawLength>16u*1024u*1024u){failure(error,XIDE_MODEL_INVALID,"Invalid prepared document.");return NULL;}
+ if(!store || !path || !snapshot || !snapshot->raw || !snapshot->text || snapshot->rawLength>xideTextFileLimit(path)){failure(error,XIDE_MODEL_INVALID,"Invalid prepared document.");return NULL;}
  char* resolved=xidePathResolve(NULL,path);if(!resolved){failure(error,XIDE_MODEL_INVALID,"Invalid prepared path.");return NULL;}
  if(xideDocumentsFind(store,resolved)){free(resolved);failure(error,XIDE_MODEL_CONFLICT,"Prepared target is already open.");return NULL;}
  xide_model_error protectionError={0};xide_task_stage* reference=xideTaskStageProtectPath(resolved,&protectionError);if(protectionError.code){if(error)*error=protectionError;free(resolved);return NULL;}

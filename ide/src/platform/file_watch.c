@@ -3,6 +3,7 @@
 #endif
 #include "platform/file_watch.h"
 #include "platform/path.h"
+#include "platform/text_file.h"
 #include <windows.h>
 #include <stdlib.h>
 #include <stdio.h>
@@ -10,7 +11,6 @@
 #define MAX_TARGETS 20000u
 #define MAX_EVENTS 4096u
 #define MAX_BYTES (128u*1024u*1024u)
-#define BODY_LIMIT (16u*1024u*1024u)
 #define SOURCE_NAMES_LIMIT (4u*1024u*1024u)
 #define CONTROL_KEY ((ULONG_PTR)1)
 typedef struct directory directory;
@@ -302,7 +302,7 @@ static uint64_t setTargets(xide_file_watch* w,const xide_watch_target* specs,siz
     if(count && !next.items) { fail(e,XIDE_MODEL_MEMORY,"Cannot copy file monitor targets."); return 0; }
     for(size_t i=0;i<count;++i) {
         for(size_t j=0;j<i;++j) if(specs[i].token==specs[j].token) { clearBatch(&next); fail(e,XIDE_MODEL_INVALID,"Duplicate file monitor token."); return 0; }
-        if(!specs[i].token || !specs[i].path || specs[i].limit>BODY_LIMIT || !(next.items[i].path=xidePathResolve(NULL,specs[i].path))) { clearBatch(&next); fail(e,XIDE_MODEL_INVALID,"Invalid file monitor token, path or read limit."); return 0; }
+        if(!specs[i].token || !specs[i].path || specs[i].limit>xideTextFileLimit(specs[i].path) || !(next.items[i].path=xidePathResolve(NULL,specs[i].path))) { clearBatch(&next); fail(e,XIDE_MODEL_INVALID,"Invalid file monitor token, path or read limit."); return 0; }
         next.items[i].spec=specs[i]; next.items[i].spec.path=next.items[i].path;
     }
     EnterCriticalSection(&w->mutex);

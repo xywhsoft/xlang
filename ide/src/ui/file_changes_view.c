@@ -76,7 +76,7 @@ static void preview(xide_app* app)
         }
         xuiCodeEditSetText(v->controls[XIDE_CHANGES_LOCAL],combined ? combined : local); free(combined); xrtFree(draftText); xrtValueRelease(draft); xrtFree(text); xrtValueRelease(root);
         xideConfigureEditorLanguage(v->controls[XIDE_CHANGES_LOCAL],language); xideConfigureEditorLanguage(v->controls[XIDE_CHANGES_DISK],language);
-        xide_text_file f={0}; v->valid=c->snapshot.state==XIDE_WATCH_READY && xideTextFileDecode(c->snapshot.bytes,c->snapshot.length,&f,&e);
+        xide_text_file f={0}; v->valid=c->snapshot.state==XIDE_WATCH_READY && xideTextFileDecodeLimit(c->snapshot.bytes,c->snapshot.length,xideTextFileLimit(c->snapshot.path),&f,&e);
         xuiCodeEditSetText(v->controls[XIDE_CHANGES_DISK],v->valid ? f.text : e.message[0] ? e.message : c->reason); xideTextFileClear(&f);
         v->sequence=c->snapshot.sequence; v->localSignature=localSignature(app,c); message(v,c->reason);
     } else message(v,"当前没有待处理磁盘变化。后台继续监视已命名文档、清单和工程引用。");

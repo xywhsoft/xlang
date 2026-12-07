@@ -11,11 +11,11 @@
 #include "ui/language_view.h"
 #include "ui/completion_view.h"
 #include "platform/path.h"
+#include "platform/text_file.h"
 #include <windows.h>
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
-#define LIMIT (16u*1024u*1024u)
 #define PENDING_BYTES (128u*1024u*1024u)
 #define PENDING_COUNT 4096u
 enum { DOCUMENT=1,WORKSPACE=2,PROJECT=4,FILE_ENTRY=8 };
@@ -43,10 +43,11 @@ static void removeChange(xide_file_sync* s,size_t i)
 static int addTarget(xide_file_sync* s,const char* path,int roles,uint64_t documentId)
 {
     if(!path || !*path) return 1;
-    for(size_t i=0;i<s->count;++i) if(!_stricmp(s->targets[i].path,path)) { s->targets[i].roles|=roles; if(documentId) s->targets[i].documentId=documentId; if(roles&(DOCUMENT|WORKSPACE|PROJECT)) s->targets[i].target.limit=LIMIT; return 1; }
+    size_t limit=roles&(DOCUMENT|WORKSPACE|PROJECT) ? xideTextFileLimit(path) : 0;
+    for(size_t i=0;i<s->count;++i) if(!_stricmp(s->targets[i].path,path)) { s->targets[i].roles|=roles; if(documentId) s->targets[i].documentId=documentId; if(limit) s->targets[i].target.limit=limit; return 1; }
     if(s->count==s->capacity) { size_t cap=s->capacity ? s->capacity*2 : 64; subscription* p=realloc(s->targets,cap*sizeof(*p)); if(!p) return 0; s->targets=p; s->capacity=cap; }
     char* p=copy(path); if(!p) return 0;
-    s->targets[s->count++]=(subscription){.target={++s->nextToken,p,roles&(DOCUMENT|WORKSPACE|PROJECT) ? LIMIT : 0},.path=p,.documentId=documentId,.documentEpoch=s->documentEpoch,.roles=roles}; return 1;
+    s->targets[s->count++]=(subscription){.target={++s->nextToken,p,limit},.path=p,.documentId=documentId,.documentEpoch=s->documentEpoch,.roles=roles}; return 1;
 }
 static subscription* targetByToken(xide_file_sync* s,uint64_t token)
 { for(size_t i=0;i<s->count;++i) if(s->targets[i].target.token==token) return &s->targets[i]; return NULL; }
@@ -108,14 +109,14 @@ static int apply(xide_app* app,const subscription* t,const xide_watch_event* e,i
     if(xideDocumentsSourcesHeld(&app->documents) || t->documentEpoch!=xideDocumentsSourceEpoch(&app->documents))return fail(error,XIDE_MODEL_CONFLICT,"File snapshot predates a document source transaction.");
     xide_document* d=t->documentId ? documentById(app,t->documentId) : NULL;
     if(e->state!=XIDE_WATCH_READY) {
-        const char* message=e->state==XIDE_WATCH_MISSING ? "File was removed or moved on disk; the local contents and project reference are retained." : e->state==XIDE_WATCH_TOO_LARGE ? "File exceeds the 16 MiB background read limit; the local contents are retained." : e->state==XIDE_WATCH_DIRECTORY ? "The watched file path now names a directory." : e->state==XIDE_WATCH_UNSTABLE ? "The file changed during reading; waiting for a stable disk snapshot." : "Cannot read the disk file; the local contents are retained.";
+        const char* message=e->state==XIDE_WATCH_MISSING ? "File was removed or moved on disk; the local contents and project reference are retained." : e->state==XIDE_WATCH_TOO_LARGE ? "File exceeds its background read limit; the local contents are retained." : e->state==XIDE_WATCH_DIRECTORY ? "The watched file path now names a directory." : e->state==XIDE_WATCH_UNSTABLE ? "The file changed during reading; waiting for a stable disk snapshot." : "Cannot read the disk file; the local contents are retained.";
         return fail(error,XIDE_MODEL_CONFLICT,message);
     }
     int different=d && (e->length!=d->baseline.rawLength || (e->length && memcmp(e->bytes,d->baseline.raw,e->length)));
     if(different && d->dirty && !discard) return fail(error,XIDE_MODEL_CONFLICT,"Disk contents changed while this document has unsaved edits. Keep local edits, compare or explicitly reload.");
     if(isManifest(app,e->path)) { xvalue* root=json(e->bytes,e->length,error); if(!root) return 0; int okay=coordinate(app,e->path,root,discard,1,error); xrtValueRelease(root); if(!okay) return 0; }
     if(different) {
-        xide_text_file loaded={0}; if(!xideTextFileDecode(e->bytes,e->length,&loaded,error)) return 0;
+        xide_text_file loaded={0}; if(!xideTextFileDecodeLimit(e->bytes,e->length,t->target.limit,&loaded,error)) return 0;
         int okay=xideDocumentAcceptExternal(d,&loaded,discard,t->documentEpoch,error); xideTextFileClear(&loaded); return okay;
     }
     if(d) d->externalState=0;

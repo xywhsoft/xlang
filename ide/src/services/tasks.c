@@ -2,6 +2,7 @@
 #include "services/resource_inputs.h"
 #include "services/build_inputs.h"
 #include "platform/path.h"
+#include "platform/text_file.h"
 #include "platform/file_io.h"
 #include "platform/task_stage.h"
 #include <windows.h>
@@ -13,7 +14,6 @@
 #include <ctype.h>
 #define LOG_LIMIT (1024u*1024u)
 #define RING_INITIAL 4096u
-#define INPUT_FILE_LIMIT (16u*1024u*1024u)
 #define INPUT_TOTAL_LIMIT (128u*1024u*1024u)
 typedef struct ring { unsigned char* bytes; size_t start,count,capacity; uint64_t base; } ring;
 typedef struct input_file { char* path; unsigned char* baseline; size_t size; int required,reportedOnly; } input_file;
@@ -183,7 +183,7 @@ static int captureInputs(xide_task* task,int compare)
         if(input->reportedOnly) continue;
         if(!compare && input->baseline) { total+=input->size; continue; }
         if(!input->required && !input->baseline && !xidePathExists(input->path)) continue;
-        unsigned char* bytes=xideIoReadAllLimit(input->path,INPUT_FILE_LIMIT,&size);
+        unsigned char* bytes=xideIoReadAllLimit(input->path,xideTextFileLimit(input->path),&size);
         if(!bytes) { setFailure(task,"Unable to read build input: %s",input->path); return 0; }
         if(compare) {
             int equal=input->baseline && size==input->size && !memcmp(bytes,input->baseline,size); xrtFree(bytes);

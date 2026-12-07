@@ -1,6 +1,7 @@
 #include "platform/text_file.h"
 #include "platform/path.h"
 #include "platform/utf8.h"
+#include "designer/uid/uidesign.h"
 #include <limits.h>
 #include <stdlib.h>
 #include <stdio.h>
@@ -15,20 +16,36 @@ void xideTextFileClear(xide_text_file* file)
     if(!file) return;
     free(file->raw); free(file->text); memset(file,0,sizeof(*file));
 }
+size_t xideTextFileLimit(const char* path)
+{
+    static const char suffix[]=".xform.json";
+    const char* name=path ? xidePathFilename(path) : "";
+    size_t size=strlen(name), extension=sizeof(suffix)-1;
+    return size>extension && xrtStrCaseEqual(xrtStrView(name+size-extension),xrtStrView(suffix))
+        ? UID_MAX_DOCUMENT_BYTES : XIDE_TEXT_FILE_LIMIT;
+}
 int xideTextFileRead(const char* path,xide_text_file* file,xide_model_error* error)
+{
+    return xideTextFileReadLimit(path,xideTextFileLimit(path),file,error);
+}
+int xideTextFileReadLimit(const char* path,size_t limit,xide_text_file* file,xide_model_error* error)
 {
     /* File errors are reported through the IDE model. Keep them out of the
        caller's XRT error slot, including when session restore handles them. */
     xerror* previous=xrtTakeError();
     char* native=path ? xidePathNativeUtf8(path) : NULL; size_t size=0;
-    unsigned char* data=native ? xrtFileReadAllLimit(native,16u*1024u*1024u,&size) : NULL; free(native);
-    int okay=data ? xideTextFileDecode(data,size,file,error) : failure(error,XIDE_MODEL_IO,"Unable to read text file.");
+    unsigned char* data=native ? xrtFileReadAllLimit(native,limit,&size) : NULL; free(native);
+    int okay=data ? xideTextFileDecodeLimit(data,size,limit,file,error) : failure(error,XIDE_MODEL_IO,"Unable to read text file within its size limit.");
     xrtFree(data); xrtSetErrorTake(previous); return okay;
 }
 int xideTextFileDecode(const unsigned char* data,size_t size,xide_text_file* file,xide_model_error* error)
 {
+    return xideTextFileDecodeLimit(data,size,XIDE_TEXT_FILE_LIMIT,file,error);
+}
+int xideTextFileDecodeLimit(const unsigned char* data,size_t size,size_t limit,xide_text_file* file,xide_model_error* error)
+{
     xide_text_file loaded={0};
-    if(!data || !file || size>16u*1024u*1024u) return failure(error,XIDE_MODEL_INVALID,"Invalid text data or text exceeds the 16 MiB limit.");
+    if(!data || !file || size>limit) return failure(error,XIDE_MODEL_INVALID,"Invalid text data or text exceeds its size limit.");
     size_t start=size>=3 && !memcmp(data,"\xef\xbb\xbf",3) ? 3 : 0;
     if(memchr(data+start,0,size-start) || (size>start && !xidePlatformUtf8((const char*)data+start,size-start))) {
         return failure(error,XIDE_MODEL_INVALID,"Only UTF-8 text files are supported; binary, UTF-16 and invalid UTF-8 files are rejected.");

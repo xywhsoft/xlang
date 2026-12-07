@@ -2,6 +2,7 @@
 #include "platform/recovery_backup.h"
 #include "platform/state_file.h"
 #include "platform/path.h"
+#include "designer/uid/uidesign.h"
 #include <stddef.h>
 #include <stdlib.h>
 #include <stdio.h>
@@ -165,13 +166,13 @@ int xideRecoveryRead(xide_recovery_guard* g,const char* ref,xide_text_file* out,
     if(!g || !g->lockHandle || !ref) return fail(e,XIDE_MODEL_INVALID,"Preview requires a checkpoint lock.");
     HANDLE parents[3]={INVALID_HANDLE_VALUE,INVALID_HANDLE_VALUE,INVALID_HANDLE_VALUE};
     char* path=child(g->directory,ref,parents); HANDLE h=path ? openOrdinary(path,GENERIC_READ) : INVALID_HANDLE_VALUE; free(path); LARGE_INTEGER size={0};
-    int okay=h!=INVALID_HANDLE_VALUE && GetFileSizeEx(h,&size) && size.QuadPart>=0 && size.QuadPart<=16*1024*1024;
+    int okay=h!=INVALID_HANDLE_VALUE && GetFileSizeEx(h,&size) && size.QuadPart>=0 && size.QuadPart<=UID_MAX_DOCUMENT_BYTES;
     unsigned char* raw=okay ? malloc((size_t)size.QuadPart+1) : NULL; if(!raw) okay=0; size_t used=0;
     while(okay && used<(size_t)size.QuadPart) { DWORD read=0; okay=ReadFile(h,raw+used,(DWORD)((size_t)size.QuadPart-used),&read,NULL) && read>0; used+=read; }
     if(h!=INVALID_HANDLE_VALUE) CloseHandle(h);
-    if(okay) { raw[used]=0; okay=xideTextFileDecode(raw,used,out,e); }
+    if(okay) { raw[used]=0; okay=xideTextFileDecodeLimit(raw,used,UID_MAX_DOCUMENT_BYTES,out,e); }
     for(int i=0;i<3;++i) if(parents[i]!=INVALID_HANDLE_VALUE) CloseHandle(parents[i]);
-    free(raw); return okay ? 1 : fail(e,XIDE_MODEL_IO,"Cannot preview this snapshot; only ordinary UTF-8 files up to 16 MiB are supported.");
+    free(raw); return okay ? 1 : fail(e,XIDE_MODEL_IO,"Cannot preview this snapshot as a bounded ordinary UTF-8 file.");
 }
 static int renameHandle(HANDLE h,const char* destination)
 {
