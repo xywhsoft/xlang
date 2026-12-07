@@ -1,0 +1,411 @@
+{
+  "schema": 1,
+  "date": "2026-12-08",
+  "status": "candidate",
+  "package": "pdf",
+  "packageVersion": "2.4.0",
+  "sourceRevision": "4cee9434615af566ba618a4987064aa79153d4c5",
+  "previousQualification": "dev/release-materials/provenance/extlib-api-parity-pdf-drawing-20261208.json",
+  "upstream": {
+    "version": "1.6.6",
+    "archive": "https://codeload.github.com/michaelrsweet/pdfio/tar.gz/refs/tags/v1.6.6",
+    "archive_sha256": "c721924fb506705235ffea2d1b34fdec8108188caa480f1904a8ef5921bbf5d5",
+    "mapped_resource_exports": [
+      "pdfioArrayCreateColorFromICCObj",
+      "pdfioArrayCreateColorFromMatrix",
+      "pdfioArrayCreateColorFromPalette",
+      "pdfioArrayCreateColorFromPrimaries",
+      "pdfioArrayCreateColorFromStandard",
+      "pdfioFileAddOutputIntent",
+      "pdfioFileCreateICCObjFromData",
+      "pdfioFileCreateICCObjFromFile",
+      "pdfioFileCreateImageObjFromData",
+      "pdfioFileCreateImageObjFromFile",
+      "pdfioImageGetBytesPerLine",
+      "pdfioImageGetHeight",
+      "pdfioImageGetWidth",
+      "pdfioPageDictAddColorSpace"
+    ]
+  },
+  "scope": [
+    "standard, calibrated, indexed and ICC color spaces",
+    "page color registration without cycles",
+    "ICC from data and UTF-8 paths, and catalog output intent",
+    "PNG and JPEG from UTF-8 paths",
+    "raw image samples, separate soft mask, dimensions and row byte lengths"
+  ],
+  "qualifications": {
+    "win_x64": {
+      "compiler": "GCC 16.2.0",
+      "qualification": {
+        "package": "pdf",
+        "platform": "win_x64",
+        "backend_version": "PDFio 1.6.6",
+        "installed_resolver": false,
+        "runtime_sha256": {
+          "xl.exe": "416d22a584174fa0b05f3353a4a05063b70d80c3360d76b8bfb2efd1b9491c74",
+          "xl.dll": "ddb2897359629864baa15b45488397e9fd0741daf5069e517ff66d0ac0a9652f",
+          "xlc.dll": "0211142cc511008ba340ba205c78d20ecebb0d3947718010e212817ea04421f3"
+        },
+        "manifest_sha256": "0f68bfc332873bc2613bf5db332d6a38da4028f36fa3fe8f259b417c00181c99",
+        "native_sha256": {
+          "pdfio1.dll": "9cd7d277230e72d453a400b4aa24db16520b58cf7161e84998a918cc0dd77b19",
+          "xlang_pdf.dll": "42edf85a24890b4809f49437d8653877b522bb1b24b69bdbb7f9ede039c2402c",
+          "zlib1.dll": "aa658771fb152b095eda1614d8bde798efb92324b6f4a0c99c743cd96b67ac90"
+        },
+        "resource_sha256": {},
+        "fixture_sha256": {
+          "test/stream_native.c": "ab99cca5e87688f36b240df71a86eac46366db4c7203d09e02decda9827cd8fd",
+          "test/writing_native.c": "e8dd7f068f9142aaa55be99ba0bdf31f9f49f82bd4ce5b9d923125e875b4bc72",
+          "test/drawing_native.c": "29cefa376d741318e8238faefd7d1495c23970fa7cfa85d1ad0d2edede31ff59",
+          "test/resources_native.c": "633d4beb195d19ed5916658a5af9db6f04e1f600b967236475246fa4f557d81a"
+        },
+        "source_sha256": {
+          "src/containers.xl": "c2d46fa1e6ed70d8e729a71d3426c2224b97d51541adc590d4b77373ed35d9f2",
+          "src/content.xl": "fdcd4b3f0f9a89e3e56b6e49b7289cf6125481c12006f1f9a8842c94a2ef4a78",
+          "src/objects.xl": "b22010d6157479c78eae89923479e32baafdda391e56eba11a8b3ddeb313d387",
+          "src/pdf.xl": "bfd46709a69b2f7e1371ef1a56a7065f7f4ad1e0812646053cbb686b684a6049",
+          "src/resources.xl": "9d42bd93e742427bd54fdf7724cc93c4a06defe4e4ae9eaacac53727f61c350f",
+          "src/streams.xl": "6d25e34a70b162a3c7c53f6363ba528cef46da290fdd609abf234ddfc8ace12e",
+          "src/writing.xl": "9e5ed1a4e547a9570e6f1ff1aed2d70541b97152dd107c4d05682cef152890b3",
+          "examples/document.xl": "c728f3c723833017dc0b3ba546d01f0e357e02bdb2f35336306cdabc86d7fb15",
+          "test/integration.xl": "da6319a2dcac262617f0f6f593e3f9de5ede211f49fe8a4d79cd7dcf71cff9f2",
+          "examples/inspect.xl": "40fb1b006314633782183c52a666e35c051e85faf44243a7ecffe2929e039420",
+          "test/object_graph.xl": "5420ba279187ea01e73b34a20e6fad5b936ad39c163893c8aa7ae638adabb5aa",
+          "examples/compose.xl": "1071c2c0b544ce24b6d6977db44125e4e07a9d2743254dc130f613c0d0eb41f1",
+          "test/writing.xl": "3ff7e035c3705f99792fe73f287340c8d1d7af109c622035f96c0916daaeed0e",
+          "examples/draw.xl": "de9373fb764b014f5ef93828593e6475642d47344bf55b49845b7d1d2255d617",
+          "test/drawing.xl": "4420e063aec24b0b3b510003529b94dd95f9852633d414503a1882da388b1e0d",
+          "examples/image.xl": "337bd3749bbbf5cc4b55f97853ec856740b00d4569d1401f6fe5423b018a7b10",
+          "test/resources.xl": "ade59de5d1949692d1dc71075fa55435f0975a46b218c60269d4bc9ab2950e20"
+        },
+        "results": [
+          {
+            "case": "examples/document.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/integration.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/inspect.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/object_graph.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/compose.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/writing.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/draw.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/drawing.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/image.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/resources.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          }
+        ],
+        "header_sha256": {
+          "include/pdf_bridge.h": "e9960ef3676ab681e798ac7245e491819874ef739bb3d5219b43ea13f1c92a4f",
+          "include/pdf_content_abi.h": "9934d63f8993188825db034cf0f6725cb919650d4b8d113b18d23f0e50a26ed5",
+          "include/pdf_resource_abi.h": "34b7ab5ce56e06eba2030e729cfbde0d1eb1a0b93ec81c18c698fcb853604f6d",
+          "include/pdfio-content.h": "fc7b8bd0fefb99be0d058cc4607301136b89233122139f0e4a2d05a4c5540d8e",
+          "include/pdfio.h": "8faea3206b1f8e0e4e59a540f789ee58a5507273a79964e105702b3a9f038751"
+        }
+      },
+      "retained_2_3_0_bridge_exports": [
+        "xl_pdf_append_array",
+        "xl_pdf_append_binary",
+        "xl_pdf_append_date",
+        "xl_pdf_append_dict",
+        "xl_pdf_array_binary",
+        "xl_pdf_array_date",
+        "xl_pdf_array_type",
+        "xl_pdf_close",
+        "xl_pdf_concat_matrix",
+        "xl_pdf_create",
+        "xl_pdf_create_stream",
+        "xl_pdf_dict_binary",
+        "xl_pdf_dict_date",
+        "xl_pdf_dict_rect",
+        "xl_pdf_dict_type",
+        "xl_pdf_extent",
+        "xl_pdf_free_bytes",
+        "xl_pdf_intern",
+        "xl_pdf_line_cap",
+        "xl_pdf_line_join",
+        "xl_pdf_open",
+        "xl_pdf_pages",
+        "xl_pdf_permissions",
+        "xl_pdf_set_array",
+        "xl_pdf_set_binary",
+        "xl_pdf_set_date",
+        "xl_pdf_set_dict",
+        "xl_pdf_set_rect",
+        "xl_pdf_stream_peek",
+        "xl_pdf_stream_read",
+        "xl_pdf_text_justified",
+        "xl_pdf_text_matrix",
+        "xl_pdf_text_page",
+        "xl_pdf_text_rendering",
+        "xl_pdf_title",
+        "xl_pdf_valid_dict",
+        "xl_pdf_valid_object",
+        "xl_pdf_version"
+      ],
+      "additional_bridge_exports": [
+        "xl_pdf_add_color_space",
+        "xl_pdf_color_matrix",
+        "xl_pdf_color_palette",
+        "xl_pdf_color_standard",
+        "xl_pdf_icc_data",
+        "xl_pdf_image_data",
+        "xl_pdf_image_row_bytes",
+        "xl_pdf_output_intent"
+      ],
+      "standalone_2_0_0_and_2_3_0_with_replacement_bridge": true,
+      "native_size_color_geometry_and_graph_bounds": true,
+      "native_fixture_sanitizers": [],
+      "evidence_sha256": {
+        "legacy.log": "4ac6057b53c5df7f7b5387502260f41ada0ae9a5ecf14d31df43e692c79f8b34",
+        "legacy-23.log": "bc8c2b9bca6f8c62e98909e286c9d1f47bc06bb77fb6220ab37ff750d8a9e0e5",
+        "stream-native.log": "620257ddb0a0cef1dac043e8c4785eacdc472fa59ea15fca5a7c1a0c49896843",
+        "resources-native.log": "832d873263fc1add731f17272f3392cf06af0d9fcef9382780b584adda1226d5",
+        "receipt.json": "c683fd29b242d35992082d0e7635be0ca79c68363d7626606d8dc38b4df03aa1",
+        "prior-exports.log": "46e0282f306821f187822b599a00078276cf43f2002c94a9bd35e929cefc2b15",
+        "prior23-exports.log": "c1051a9588b338b1b7376fdf3b2e19fcc0c6a908ea67b48e3be61cb8ecd4454c",
+        "exports.log": "13bc65b150ed8ee7bfe194cc755e0329621ba922f80478003db2c920795ef7e7",
+        "vendor-exports.log": "1e34174bc2ee12efa761275f374e3ee3891ca089b86ee74aebf66d49c65ae2c0"
+      }
+    },
+    "linux_x64": {
+      "compiler": "GCC 15.2.0 on Ubuntu under WSL",
+      "qualification": {
+        "package": "pdf",
+        "platform": "linux_x64",
+        "backend_version": "PDFio 1.6.6",
+        "installed_resolver": false,
+        "runtime_sha256": {
+          "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+          "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+          "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+        },
+        "manifest_sha256": "5dfb820c2edf13ed7e385929329329b88c57e6e63b1518bee58a828237a83571",
+        "native_sha256": {
+          "libpdfio.so.1": "02df20e1d7d3b789f0f58a135f5ae025b0bd33583aa109aa408fad5ebf3cf392",
+          "libxlang_pdf.so": "b82e0a8e0fe27e205d6e4395d17a5254993ae03550b5d362659de311ccb1d3ef"
+        },
+        "resource_sha256": {},
+        "fixture_sha256": {
+          "test/stream_native.c": "ab99cca5e87688f36b240df71a86eac46366db4c7203d09e02decda9827cd8fd",
+          "test/writing_native.c": "e8dd7f068f9142aaa55be99ba0bdf31f9f49f82bd4ce5b9d923125e875b4bc72",
+          "test/drawing_native.c": "29cefa376d741318e8238faefd7d1495c23970fa7cfa85d1ad0d2edede31ff59",
+          "test/resources_native.c": "633d4beb195d19ed5916658a5af9db6f04e1f600b967236475246fa4f557d81a"
+        },
+        "source_sha256": {
+          "src/containers.xl": "c2d46fa1e6ed70d8e729a71d3426c2224b97d51541adc590d4b77373ed35d9f2",
+          "src/content.xl": "fdcd4b3f0f9a89e3e56b6e49b7289cf6125481c12006f1f9a8842c94a2ef4a78",
+          "src/objects.xl": "b22010d6157479c78eae89923479e32baafdda391e56eba11a8b3ddeb313d387",
+          "src/pdf.xl": "bfd46709a69b2f7e1371ef1a56a7065f7f4ad1e0812646053cbb686b684a6049",
+          "src/resources.xl": "9d42bd93e742427bd54fdf7724cc93c4a06defe4e4ae9eaacac53727f61c350f",
+          "src/streams.xl": "6d25e34a70b162a3c7c53f6363ba528cef46da290fdd609abf234ddfc8ace12e",
+          "src/writing.xl": "9e5ed1a4e547a9570e6f1ff1aed2d70541b97152dd107c4d05682cef152890b3",
+          "examples/document.xl": "c728f3c723833017dc0b3ba546d01f0e357e02bdb2f35336306cdabc86d7fb15",
+          "test/integration.xl": "da6319a2dcac262617f0f6f593e3f9de5ede211f49fe8a4d79cd7dcf71cff9f2",
+          "examples/inspect.xl": "40fb1b006314633782183c52a666e35c051e85faf44243a7ecffe2929e039420",
+          "test/object_graph.xl": "5420ba279187ea01e73b34a20e6fad5b936ad39c163893c8aa7ae638adabb5aa",
+          "examples/compose.xl": "1071c2c0b544ce24b6d6977db44125e4e07a9d2743254dc130f613c0d0eb41f1",
+          "test/writing.xl": "3ff7e035c3705f99792fe73f287340c8d1d7af109c622035f96c0916daaeed0e",
+          "examples/draw.xl": "de9373fb764b014f5ef93828593e6475642d47344bf55b49845b7d1d2255d617",
+          "test/drawing.xl": "4420e063aec24b0b3b510003529b94dd95f9852633d414503a1882da388b1e0d",
+          "examples/image.xl": "337bd3749bbbf5cc4b55f97853ec856740b00d4569d1401f6fe5423b018a7b10",
+          "test/resources.xl": "ade59de5d1949692d1dc71075fa55435f0975a46b218c60269d4bc9ab2950e20"
+        },
+        "results": [
+          {
+            "case": "examples/document.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/integration.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/inspect.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/object_graph.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/compose.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/writing.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/draw.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/drawing.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/image.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/resources.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          }
+        ],
+        "header_sha256": {
+          "include/pdf_bridge.h": "e9960ef3676ab681e798ac7245e491819874ef739bb3d5219b43ea13f1c92a4f",
+          "include/pdf_content_abi.h": "9934d63f8993188825db034cf0f6725cb919650d4b8d113b18d23f0e50a26ed5",
+          "include/pdf_resource_abi.h": "34b7ab5ce56e06eba2030e729cfbde0d1eb1a0b93ec81c18c698fcb853604f6d",
+          "include/pdfio-content.h": "fc7b8bd0fefb99be0d058cc4607301136b89233122139f0e4a2d05a4c5540d8e",
+          "include/pdfio.h": "8faea3206b1f8e0e4e59a540f789ee58a5507273a79964e105702b3a9f038751"
+        }
+      },
+      "retained_2_3_0_bridge_exports": [
+        "xl_pdf_append_array",
+        "xl_pdf_append_binary",
+        "xl_pdf_append_date",
+        "xl_pdf_append_dict",
+        "xl_pdf_array_binary",
+        "xl_pdf_array_date",
+        "xl_pdf_array_type",
+        "xl_pdf_close",
+        "xl_pdf_concat_matrix",
+        "xl_pdf_create",
+        "xl_pdf_create_stream",
+        "xl_pdf_dict_binary",
+        "xl_pdf_dict_date",
+        "xl_pdf_dict_rect",
+        "xl_pdf_dict_type",
+        "xl_pdf_extent",
+        "xl_pdf_free_bytes",
+        "xl_pdf_intern",
+        "xl_pdf_line_cap",
+        "xl_pdf_line_join",
+        "xl_pdf_open",
+        "xl_pdf_pages",
+        "xl_pdf_permissions",
+        "xl_pdf_set_array",
+        "xl_pdf_set_binary",
+        "xl_pdf_set_date",
+        "xl_pdf_set_dict",
+        "xl_pdf_set_rect",
+        "xl_pdf_stream_peek",
+        "xl_pdf_stream_read",
+        "xl_pdf_text_justified",
+        "xl_pdf_text_matrix",
+        "xl_pdf_text_page",
+        "xl_pdf_text_rendering",
+        "xl_pdf_title",
+        "xl_pdf_valid_dict",
+        "xl_pdf_valid_object",
+        "xl_pdf_version"
+      ],
+      "additional_bridge_exports": [
+        "xl_pdf_add_color_space",
+        "xl_pdf_color_matrix",
+        "xl_pdf_color_palette",
+        "xl_pdf_color_standard",
+        "xl_pdf_icc_data",
+        "xl_pdf_image_data",
+        "xl_pdf_image_row_bytes",
+        "xl_pdf_output_intent"
+      ],
+      "standalone_2_0_0_and_2_3_0_with_replacement_bridge": true,
+      "native_size_color_geometry_and_graph_bounds": true,
+      "native_fixture_sanitizers": [
+        "ASan",
+        "UBSan",
+        "leaks"
+      ],
+      "evidence_sha256": {
+        "legacy.log": "524fc815be48728bf78d267ab77c0aaea493f3b009dc5ed2d570c1f0d084db47",
+        "legacy-23.log": "8c4e3d525e492a8def3401b3772dc70d3f784882a638fd17537ed6178ab0da96",
+        "stream-native.log": "be5bf8f62d24aa8c2e0860344416cd36d1efe8324a114e940e0440d212d3e398",
+        "resources-native.log": "fb2688b8cbc84adae3b2cee86b4c43a270e387a1ae5c643d812483a2b80b08e9",
+        "receipt.json": "9cabf28bd7aeaa1806388efabea43d6dc234189bbb9d8a4594271144bad5297f",
+        "prior-exports.log": "092bd3a69e34a7aca974360c4758f9020ca91342dca492f4dc692e819158d3f2",
+        "prior23-exports.log": "c113d79befcd2a494b2cf3b084c36e1b008cbaff84e7b83cb670c7c8a0211ada",
+        "exports.log": "89919e0251f365dc2708ef5a10be3eb169844428b91bdba963636c32d0bd3e76",
+        "vendor-exports.log": "388f0f756c31485e1aaef43f0b4026fc5140a01c121fcacd5a7d4ee851df642d"
+      }
+    }
+  },
+  "native_source_sha256": {
+    "native/pdf_resources.c": "d6e2ef0b0f37c93845eeaf0b8125288a16b2957cd557113315a46cc9705014bb",
+    "native/pdf_write.c": "ae6cf87d07be5ba40a44a8d737938bb74d367324180eb188904a5f0c7d100c06",
+    "test/resources_native.c": "633d4beb195d19ed5916658a5af9db6f04e1f600b967236475246fa4f557d81a"
+  },
+  "remaining": [
+    "Font embedding and variadic content helpers.",
+    "Document copying, metadata, password and output callbacks and encryption.",
+    "The PDFio backend was uninstrumented; the Linux sanitizers instrumented the fixtures and bridge code under test.",
+    "Candidate qualification only. No runtime publication."
+  ]
+}

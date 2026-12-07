@@ -418,6 +418,22 @@ Windows 和 Linux x64 各通过 8 个静态检查、JIT 和独立 AOT 用例，�
 [PDFio 1.6.6 内容接口](https://github.com/michaelrsweet/pdfio/blob/v1.6.6/pdfio-content.h)
 [2.3.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-pdf-drawing-20261208.json)
 
+### PDF 2.4.0 候选包
+
+| PDFio 1.6.6 接口组 | xlang 调用 |
+| --- | --- |
+| 五种颜色空间构造与页面注册 | `createStandardColorSpace()`、`createMatrixColorSpace()`、`createPrimaryColorSpace()`、`createPaletteColorSpace()`、`createIccColorSpace()` 和 `Dictionary.addColorSpace()` |
+| ICC 数据、文件及输出意图 | `createIccProfile()`、`createIccProfileFile()`、`addOutputIntent()` |
+| 图像数据、PNG/JPEG 文件和行尺寸 | `createImage()`、`createImageFile()`、`PdfObject.imageWidth()`、`imageHeight()`、`imageRowBytes()` |
+
+原始图像检查行长度与缓冲区范围，并保留 PDFio PNG 预测器的列宽上限。透明度由软蒙版保存。
+图像及 ICC 文件接口使用同批 PDFio 运行库，资源归所属文档持有。
+Windows 和 Linux x64 各通过 10 个静态检查、JIT 和独立 AOT 用例，包含中文路径的 PNG、JPEG、ICC 文件，
+以及 RGBA 像素、软蒙版、索引色和配置字节回读。2.0.0 和 2.3.0 独立程序换用新桥接库后均通过。
+原生回归覆盖图像大小、宽行计算和资源循环。Linux 使用 ASan、UBSan 和泄漏检测。
+[PDFio 1.6.6 资源接口](https://github.com/michaelrsweet/pdfio/blob/v1.6.6/pdfio-content.h)
+[2.4.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-pdf-resources-20261208.json)
+
 ## Sciter 窗口与文档配置
 
 | SDK 入口 | xlang 调用 |
