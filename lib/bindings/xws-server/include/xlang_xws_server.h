@@ -15,6 +15,12 @@ typedef void (*XL6XwsInspectHandshake)(ptr, const xwsserverhandshake*);
 typedef void (*XL6XwsInspectHandshakeError)(ptr, const xerror*);
 typedef void (*XL6XwsEditHeaders)(ptr, xhttpheaders*);
 typedef void (*XL6XwsInspectReply)(ptr, const xhttpreply*);
+typedef bool (*XL6XwsSelectDeflate)(ptr, const xwsdeflate*, xwsdeflate*);
+
+typedef struct XL6XwsDeflatePolicy {
+    XL6XwsSelectDeflate select;
+    ptr data;
+} XL6XwsDeflatePolicy;
 
 typedef struct XL6XwsUpgradeCompletion {
     int Result;
@@ -39,19 +45,22 @@ typedef struct XL6XwsServerEvents {
 } XL6XwsServerEvents;
 
 int xl6XwsUpgradeWithEvents(xhttpconn*, const XL6XwsServerConfig*, xstrview, XL6XwsUpgradeDone,
-    void*, const XL6HttpServiceOwner*, const XL6XwsServerEvents*, const XL6HttpServiceOwner*);
+    void*, const XL6HttpServiceOwner*, const XL6XwsServerEvents*, const XL6HttpServiceOwner*, XL6XwsSelectDeflate, ptr);
 int xl6XwsUpgradeAcceptWithEvents(xhttpconn*, const XL6XwsServerConfig*, xstrview,
     const xwsserverhandshake*, const xhttpheaders*, XL6XwsUpgradeDone,
     void*, const XL6HttpServiceOwner*, const XL6XwsServerEvents*, const XL6HttpServiceOwner*);
 bool xl6XwsServerCheck(const xhttpserverrequest*, const XL6XwsServerConfig*, xstrview,
-    XL6XwsInspectHandshake, ptr, XL6XwsInspectHandshakeError, ptr);
+    XL6XwsInspectHandshake, ptr, XL6XwsInspectHandshakeError, ptr, XL6XwsSelectDeflate, ptr);
 bool xl6XwsServerWithHeaders(XL6XwsEditHeaders, ptr);
 bool xl6XwsServerWithReply(const xwsserverhandshake*, XL6XwsInspectReply, ptr);
 
+bool xl6XwsServerSelectDeflate(const xwsdeflate*, xwsdeflate*, ptr);
+
 static inline bool xl6XwsServerCheckRequest(const xhttpserverrequest* request, const XL6XwsServerConfig* config,
-    xstrview protocols, XL6XwsInspectHandshake inspect, ptr data, XL6XwsInspectHandshakeError onError, ptr errorData)
+    xstrview protocols, XL6XwsInspectHandshake inspect, ptr data, XL6XwsInspectHandshakeError onError, ptr errorData,
+    XL6XwsSelectDeflate select, ptr deflateData)
 {
-    return xl6XwsServerCheck(request, config, protocols, inspect, data, onError, errorData);
+    return xl6XwsServerCheck(request, config, protocols, inspect, data, onError, errorData, select, deflateData);
 }
 
 static inline int xl6XwsServerReject(xhttpconn* connection, const xerror* error)
@@ -74,6 +83,16 @@ static inline xwsserverconfig xl6XwsServerNativeConfig(const XL6XwsServerConfig*
     return (xwsserverconfig){.Connection = xl6XwsNativeConfig(&config->Connection, (xstrview){0}),
         .Protocols = protocols, .EnableDeflate = config->EnableDeflate, .RequireDeflate = config->RequireDeflate};
 }
+
+static inline void xl6XwsServerSetDeflatePolicy(xwsserverconfig* config, XL6XwsDeflatePolicy* policy)
+{
+    if (!policy->select) return;
+    config->AcceptDeflate = xl6XwsServerSelectDeflate;
+    config->DeflateData = policy;
+}
+
+static inline void xl6XwsServerDeflateParameters(const xwsdeflate* value, xwsdeflate* output) { *output = *value; }
+static inline void xl6XwsServerDeflateReplace(xwsdeflate* output, const xwsdeflate* value) { *output = *value; }
 
 static inline void xl6XwsServerConfigInit(XL6XwsServerConfig* output)
 {

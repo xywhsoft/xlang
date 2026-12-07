@@ -1,0 +1,198 @@
+import "xhttp-server" as http
+import "xws" as ws
+import "xws-server" as websocket
+import "../examples/loopback_wire.xl" as wire
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+
+func complete(http.HttpConnection source, websocket.UpgradeCompletion result)
+    assert result.result == ws.XNET_RESULT_OK and result.error == null
+    auto upgraded = result.connection
+    if upgraded == null then throw RuntimeError "missing upgraded connection" end
+    assert upgraded.text("ready") == ws.XNET_RESULT_OK
+end
+
+func decline(websocket.DeflateOfferView offered, websocket.DeflateResponseEditor proposed) as bool
+    assert offered.parameters().ServerMaxWindowBits == c_uchar(13)
+    assert proposed.parameters().ServerMaxWindowBits == c_uchar(13)
+    return false
+end
+
+func invalidWindow(websocket.DeflateOfferView offered, websocket.DeflateResponseEditor proposed) as bool
+    auto parameters = proposed.parameters()
+    parameters.ServerMaxWindowBits = c_uchar(14)
+    proposed.replace(parameters)
+    return true
+end
+
+func raisePolicyError(websocket.DeflateOfferView offered, websocket.DeflateResponseEditor proposed) as bool
+    throw ValueError "deflate policy application error"
+end
+
+func rejectInvalidHandshake(http.HttpConnection connection, http.HttpRequestView request, websocket.ServerConfig config,
+    websocket.DeflatePolicy policy, string message)
+    websocket.Server.withHandshake(request, config, "chat", func(websocket.HandshakeView handshake)
+        throw RuntimeError "invalid compression policy unexpectedly accepted"
+    end,
+    onError=func(websocket.HandshakeErrorView? error)
+        if error == null then throw RuntimeError "missing native handshake diagnostic" end
+        assert (error.domain() ?? "") == "xrt.websocket.handshake"
+        assert string.contains(error.message() ?? "", message)
+        assert websocket.Server.reject(connection, error) == ws.XNET_RESULT_OK
+    end, selectDeflate=policy)
+end
+
+func rejectRaisedPolicy(http.HttpConnection connection, http.HttpRequestView request, websocket.ServerConfig config)
+    bool inspected = false
+    bool caught = false
+    try
+        websocket.Server.withHandshake(request, config, "chat", func(websocket.HandshakeView handshake)
+            throw RuntimeError "policy exception allowed a handshake"
+        end,
+        onError=func(websocket.HandshakeErrorView? error)
+            if error == null then throw RuntimeError "missing policy exception diagnostic" end
+            assert (error.domain() ?? "") == "xrt.websocket.handshake"
+            assert string.contains(error.message() ?? "", "policy failed")
+            auto cause = error.cause()
+            if cause == null then throw RuntimeError "missing original policy exception" end
+            assert (cause.message() ?? "") == "deflate policy application error"
+            assert websocket.Server.reject(connection, error) == ws.XNET_RESULT_OK
+            inspected = true
+        end, selectDeflate=raisePolicyError)
+    catch ValueError error
+        assert error.message == "deflate policy application error"
+        caught = true
+    end
+    assert inspected and caught
+end
+
+func checkDecline(http.HttpConnection connection, websocket.ServerConfig config)
+    websocket.DeflateOfferView? savedOffer = null
+    websocket.DeflateResponseEditor? savedResponse = null
+    assert websocket.Server.upgrade(connection, config, "chat", complete,
+        selectDeflate=func(websocket.DeflateOfferView offered, websocket.DeflateResponseEditor proposed) as bool
+            savedOffer = offered
+            savedResponse = proposed
+            return decline(offered, proposed)
+        end) == ws.XNET_RESULT_OK
+    auto expiredOffer = savedOffer
+    auto expiredResponse = savedResponse
+    if expiredOffer == null or expiredResponse == null then throw RuntimeError "policy did not receive its views" end
+    auto replacement = config.Connection.Deflate
+    bool offerExpired = false
+    bool responseExpired = false
+    try
+        auto unused = expiredOffer.parameters()
+    catch ValueError
+        offerExpired = true
+    end
+    try
+        expiredResponse.replace(replacement)
+    catch ValueError
+        responseExpired = true
+    end
+    assert offerExpired and responseExpired
+end
+
+func checkPolicyAllocationFailure(http.HttpConnection connection, websocket.ServerConfig config)
+    bool armed = false
+    bool caught = false
+    try
+        websocket.Server.upgrade(connection, config, "chat", complete,
+            selectDeflate=func(websocket.DeflateOfferView offered, websocket.DeflateResponseEditor proposed) as bool
+                armed = failAfter(uint64(0))
+                assert armed
+                throw ValueError "policy exception under allocation failure"
+            end)
+    catch Error
+        caught = true
+    finally
+        clearFailure()
+    end
+    assert armed and caught
+    assert connection.reply(503, "text/plain", b"") == ws.XNET_RESULT_OK
+end
+
+func checkPeer(NetEngine engine, int port, string path, int expectedStatus, bool sendsOffer=true)
+    auto peer = TcpStream(engine, NetAddress.loopback(4, port))
+    try
+        auto options = WsClientOptions("chat")
+        if sendsOffer then options = options.withDeflate(WsDeflateOffer(WsDeflateFlags.serverMaxWindow, 13)) end
+        auto pending = WsUpgrade.client("localhost", options)
+        assert peer.send(Http1.requestHead("GET", path, pending.headers())) == NetStatus.ok
+        auto response = wire.responseHead(peer)
+        assert response.statusCode == expectedStatus, path + ": " + string(response.statusCode)
+        if expectedStatus == 101 then
+            auto confirmed = pending.checkResponse(response)
+            assert confirmed.ready and not confirmed.deflateEnabled
+            assert wire.take(peer, 7) == b"\x81\x05ready"
+        end
+    finally
+        peer.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto optional = websocket.Server.defaults()
+        optional.EnableDeflate = true
+        auto required = optional
+        required.RequireDeflate = true
+        auto service = http.HttpServer.start(engine, NetAddress.loopback(4, 0), http.HttpServer.defaults(),
+            func(http.HttpServerControl runtime, http.HttpConnection connection, http.HttpRequestView request)
+                auto target = request.target()
+                if target == b"/decline" then
+                    checkDecline(connection, optional)
+                elseif target == b"/no-offer" then
+                    assert websocket.Server.upgrade(connection, optional, "chat", complete,
+                        selectDeflate=raisePolicyError) == ws.XNET_RESULT_OK
+                elseif target == b"/required" then
+                    rejectInvalidHandshake(connection, request, required, decline, "declined a required offer")
+                elseif target == b"/invalid" then
+                    rejectInvalidHandshake(connection, request, optional, invalidWindow, "produced an invalid response")
+                elseif target == b"/raised" then
+                    rejectRaisedPolicy(connection, request, optional)
+                elseif target == b"/upgrade-raised" then
+                    bool caught = false
+                    try
+                        websocket.Server.upgrade(connection, optional, "chat", complete, selectDeflate=raisePolicyError)
+                    catch ValueError error
+                        assert error.message == "deflate policy application error"
+                        caught = true
+                    end
+                    assert caught
+                    assert connection.reply(422, "text/plain", b"") == ws.XNET_RESULT_OK
+                elseif target == b"/oom-policy" then
+                    checkPolicyAllocationFailure(connection, optional)
+                end
+            end)
+        try
+            int port = int(service.localPort())
+            checkPeer(engine, port, "/decline", 101)
+            checkPeer(engine, port, "/no-offer", 101, false)
+            checkPeer(engine, port, "/required", 400)
+            checkPeer(engine, port, "/invalid", 400)
+            checkPeer(engine, port, "/raised", 500)
+            checkPeer(engine, port, "/upgrade-raised", 422)
+            checkPeer(engine, port, "/oom-policy", 503)
+        finally
+            assert service.drain()
+            auto stopped = service.waitAsync()
+            try
+                assert stopped.waitFor(5000) == ws.XWAIT_OK
+                stopped.raiseCause()
+            finally
+                stopped.close()
+                service.close()
+            end
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    println("xws-server deflate policy decline, required negotiation, scoped views and callback errors passed")
+    return 0
+end

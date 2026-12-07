@@ -5,7 +5,7 @@ import "../examples/loopback_wire.xl" as wire
 from "../../xhttp-server/examples/tls_lesson_identity.xl" import lessonClientContext, lessonServerContext
 
 func checkCompressedGreeting(TlsStream peer)
-    auto offer = WsDeflateOffer(WsDeflateFlags.serverNoContext)
+    auto offer = WsDeflateOffer(WsDeflateFlags.serverNoContext | WsDeflateFlags.serverMaxWindow, 13)
     auto pending = WsUpgrade.client("localhost", WsClientOptions("chat").withDeflate(offer))
     auto request = Http1.requestHead("GET", "/secure", pending.headers())
     assert peer.send(request, -1, 5000) == request.length
@@ -15,6 +15,7 @@ func checkCompressedGreeting(TlsStream peer)
     assert started.ready and started.protocol == "chat" and started.deflateEnabled
     auto compression = started.deflateResponse()
     if compression == null then throw RuntimeError "missing compression parameters" end
+    assert compression.serverWindowBits == 12
 
     bytes header = wire.take(peer, 2)
     assert header[0] == 0xc1 and header[1] < 126
@@ -48,6 +49,18 @@ func main(...) as int
                         upgraded.withCompressedWriter(ws.XWS_OPCODE_TEXT, func(ws.WriterView writer)
                             assert writer.finish(b"ready over TLS") == ws.XNET_RESULT_OK
                         end)
+                    end,
+                    selectDeflate=func(websocket.DeflateOfferView offer, websocket.DeflateResponseEditor response) as bool
+                        assert offer.parameters().ServerMaxWindowBits == c_uchar(13)
+                        try
+                            throw ValueError "recovered policy error"
+                        catch ValueError error
+                            assert error.message == "recovered policy error"
+                        end
+                        auto selected = response.parameters()
+                        selected.ServerMaxWindowBits = c_uchar(12)
+                        response.replace(selected)
+                        return true
                     end) == ws.XNET_RESULT_OK
             end)
         try

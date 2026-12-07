@@ -1,0 +1,43 @@
+// 解析一份本机生成的 Upgrade 请求，把服务端压缩窗口限制为 12 位。
+// 预期输出 13 12。
+import "xws-server" as websocket
+import "xws" as ws
+import "xhttp" as http
+
+func selectWindow(websocket.DeflateOfferView offer, websocket.DeflateResponseEditor response) as bool
+    auto offered = offer.parameters()
+    if (offered.Flags & ws.XWS_DEFLATE_SERVER_MAX_WINDOW) == c_uint(0) then
+        return false
+    end
+    auto selected = response.parameters()
+    if selected.ServerMaxWindowBits > c_uchar(12) then selected.ServerMaxWindowBits = c_uchar(12) end
+    response.replace(selected)
+    return true
+end
+
+func main(...) as int
+    auto offer = WsDeflateOffer(WsDeflateFlags.serverMaxWindow, 13)
+    auto client = WsUpgrade.client("localhost", WsClientOptions("chat").withDeflate(offer))
+    auto exchange = http.Http1ServerExchange.open()
+    try
+        auto state, consumed = exchange.feed(Http1.requestHead("GET", "/chat", client.headers()))
+        assert state == http.XHTTP1_SERVER_FEED_COMPLETE
+        auto request = exchange.request()
+        if request == null then throw RuntimeError "missing Upgrade request" end
+        try
+            auto config = websocket.Server.defaults()
+            config.EnableDeflate = true
+            websocket.Server.withHandshake(request, config, "chat", func(websocket.RequestHandshakeView handshake)
+                assert handshake.deflateEnabled
+                auto decision = handshake.deflate()
+                assert decision.ServerMaxWindowBits == c_uchar(12)
+                println(offer.serverWindowBits, decision.ServerMaxWindowBits)
+            end, selectDeflate=selectWindow)
+        finally
+            request.close()
+        end
+    finally
+        exchange.close()
+    end
+    return 0
+end

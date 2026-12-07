@@ -1,0 +1,81 @@
+import "xhttp" as http
+import "xws" as ws
+import "xws-server" as websocket
+
+extern "UpgradeBenchHeap" struct BenchHeap @header("reference.h")
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xwsServerBenchHeap" @header("reference.h") @no_raise @c_output(0) func heap() as BenchHeap
+extern "xwsServerBenchNegotiate" @header("reference.h") @no_raise @c_const(0) @c_ref(1) @c_text_view(2) func nativeNegotiate(http.HttpServerRequest request, websocket.ServerConfig config, string protocols, c_int count, bool withPolicy) as bool
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func parseRequest() as http.HttpServerRequest
+    auto offer = WsDeflateOffer(WsDeflateFlags.serverMaxWindow, 13)
+    auto pending = WsUpgrade.client("localhost", WsClientOptions("chat").withDeflate(offer))
+    auto exchange = http.Http1ServerExchange.open()
+    try
+        auto state, consumed = exchange.feed(Http1.requestHead("GET", "/chat", pending.headers()))
+        assert state == http.XHTTP1_SERVER_FEED_COMPLETE
+        auto request = exchange.request()
+        if request != null then return request end
+    finally
+        exchange.close()
+    end
+    throw RuntimeError "missing parsed Upgrade request"
+end
+
+func limitWindow(websocket.DeflateOfferView offer, websocket.DeflateResponseEditor response) as bool
+    if (offer.parameters().Flags & ws.XWS_DEFLATE_SERVER_MAX_WINDOW) == c_uint(0) then return false end
+    auto selected = response.parameters()
+    if selected.ServerMaxWindowBits > c_uchar(12) then selected.ServerMaxWindowBits = c_uchar(12) end
+    response.replace(selected)
+    return true
+end
+
+func checkHandshake(websocket.RequestHandshakeView handshake)
+    assert handshake.deflateEnabled and handshake.deflate().ServerMaxWindowBits == c_uchar(12)
+end
+
+func checkDefaultHandshake(websocket.RequestHandshakeView handshake)
+    assert handshake.deflateEnabled and handshake.deflate().ServerMaxWindowBits == c_uchar(13)
+end
+
+func measure(http.HttpServerRequest request, websocket.ServerConfig config, bool native, int count, bool withPolicy)
+    auto before = heap()
+    c_double startTime = now()
+    if native then
+        assert nativeNegotiate(request, config, "chat", c_int(count), withPolicy)
+    elseif withPolicy then
+        for iteration in range(count)
+            websocket.Server.withHandshake(request, config, "chat", checkHandshake, selectDeflate=limitWindow)
+        end
+    else
+        for iteration in range(count)
+            websocket.Server.withHandshake(request, config, "chat", checkDefaultHandshake)
+        end
+    end
+    c_double elapsed = now() - startTime
+    auto after = heap()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert (args.length == 3 or (args.length == 4 and args[3] == "default")) and (args[1] == "c" or args[1] == "xlang")
+    int warm = int(args[2])
+    assert warm > 0 and warm <= 10000
+    auto request = parseRequest()
+    try
+        auto config = websocket.Server.defaults()
+        config.EnableDeflate = true
+        bool native = args[1] == "c"
+        bool withPolicy = args.length == 3
+        measure(request, config, native, 1, withPolicy)
+        measure(request, config, native, warm, withPolicy)
+    finally
+        request.close()
+    end
+    return 0
+end

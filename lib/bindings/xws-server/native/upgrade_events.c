@@ -181,12 +181,14 @@ static int finishSubmission(UpgradeCallbacks* state, int result)
 
 int xl6XwsUpgradeWithEvents(xhttpconn* connection, const XL6XwsServerConfig* config, xstrview protocols,
     XL6XwsUpgradeDone done, void* doneData, const XL6HttpServiceOwner* doneOwner,
-    const XL6XwsServerEvents* callbacks, const XL6HttpServiceOwner* eventOwner)
+    const XL6XwsServerEvents* callbacks, const XL6HttpServiceOwner* eventOwner, XL6XwsSelectDeflate select, ptr deflateData)
 {
     xwsconnevents events;
     UpgradeCallbacks* state = prepareCallbacks(&events, done, doneData, doneOwner, callbacks, eventOwner);
     if (!state) return XNET_RESULT_ERROR;
-    const xwsserverconfig native = xl6XwsServerNativeConfig(config, protocols);
+    xwsserverconfig native = xl6XwsServerNativeConfig(config, protocols);
+    XL6XwsDeflatePolicy policy = {select, deflateData};
+    xl6XwsServerSetDeflatePolicy(&native, &policy);
     int result = xrtWsUpgrade(connection, &native, state->eventsPending ? &events : NULL, state, completeUpgrade, state);
     return finishSubmission(state, result);
 }

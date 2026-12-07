@@ -58,3 +58,25 @@ bool xwsServerBenchReply(const xhttpserverrequest* request, const XL6XwsServerCo
     }
     return true;
 }
+
+static bool limitWindow(const xwsdeflate* offer, xwsdeflate* response, ptr data)
+{
+    (void)data;
+    if (!(offer->Flags & XWS_DEFLATE_SERVER_MAX_WINDOW)) return false;
+    if (response->ServerMaxWindowBits > 12) response->ServerMaxWindowBits = 12;
+    return true;
+}
+
+bool xwsServerBenchNegotiate(const xhttpserverrequest* request, const XL6XwsServerConfig* config,
+    xstrview protocols, int count, bool withPolicy)
+{
+    xwsserverconfig native = xl6XwsServerNativeConfig(config, protocols);
+    native.AcceptDeflate = withPolicy ? limitWindow : NULL;
+    uint8 window = withPolicy ? 12 : 13;
+    for (int i = 0; i < count; ++i) {
+        xwsserverhandshake handshake;
+        if (!xrtWsServerCheck(request, &native, &handshake) ||
+            !handshake.DeflateEnabled || handshake.Deflate.ServerMaxWindowBits != window) return false;
+    }
+    return true;
+}
