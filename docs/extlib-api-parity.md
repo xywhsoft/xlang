@@ -405,6 +405,19 @@ Windows x64 与 Linux x64 各通过 6 个静态检查、JIT 和独立 AOT 用例
 [PDFio 1.6.6 公开声明](https://github.com/michaelrsweet/pdfio/blob/v1.6.6/pdfio.h)
 [2.2.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-pdf-writing-20261207.json)
 
+### PDF 2.3.0 候选包
+
+`WriteStream` 提供路径、裁剪、描边与填充、颜色、图形状态与变换、图像对象绘制和标记内容。
+文字接口支持字体选择、定位、字距、渲染模式和 `TJ` 片段。`Document.createBaseFont()` 与
+`Dictionary.addFont()` 可绑定基础字体，`PdfObject.measureText()` 可测量文字宽度。
+
+PDFio 1.6.6 声明了 59 个 `pdfioContent*` 入口，本阶段映射 57 个。两个接受 C 可变参数的格式化
+文字入口待补齐。颜色空间资源构造、嵌入字库、图像构造和其余文档接口继续验收。
+Windows 和 Linux x64 各通过 8 个静态检查、JIT 和独立 AOT 用例，以及 2.0.0、2.2.0 独立程序
+替换桥接库的回归。原生测试覆盖了字距片段的分配失败路径。Windows 用 Poppler 独立渲染了示例和绘制测试。
+[PDFio 1.6.6 内容接口](https://github.com/michaelrsweet/pdfio/blob/v1.6.6/pdfio-content.h)
+[2.3.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-pdf-drawing-20261208.json)
+
 ## Sciter 窗口与文档配置
 
 | SDK 入口 | xlang 调用 |
