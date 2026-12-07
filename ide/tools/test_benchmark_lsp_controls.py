@@ -441,6 +441,50 @@ class ReleaseMatrixReceiptTests(unittest.TestCase):
         self.assertEqual(cpu['processCyclesP50'], {'baseline': 2000000, 'candidate': 2010000})
         self.assertEqual(cpu['pairedCycleDeltaP50'], 10000)
 
+    def test_inspection_verifies_continuous_cpu_windows_and_keeps_wire_gates(self):
+        self.matrix('comparison')
+        case = '32-single-literal'
+        cases = {case: self.plan['cases'][case]}
+        generations = self.plan['generations']
+        self.plan.update(cases=cases, caseGenerations={case: generations}, cpuInteractionChains=True,
+                         smallCpuExtension=16, expectedCpuQueries=64)
+        queries = [row for row in self.queries if row['case'] == case]
+        processes = [row for row in self.processes if row['case'] == case]
+        extensions = []
+        for row in queries:
+            if row['variant'] == 'candidate' and row['phase'] == 'hot' and row['generation'] == 13:
+                row['ms'] = 6.0
+            if row['phase'] == 'exact':
+                for generation in range(14, 30):
+                    extensions.append(dict(row, phase='cpu-extension', generation=generation,
+                                           result=dict(row['result'], version=generation + 1)))
+        for process in processes:
+            extension_ms = 1024 if process['pair'] == 0 else 1040
+            process.update(cpuCadenceChain=dict(cpuMs=13, cycles=13000, queries=13),
+                           cpuExtensionChain=dict(cpuMs=extension_ms, cycles=16000, queries=16),
+                           cpuChain=dict(cpuMs=extension_ms + 13, cycles=29000, queries=29,
+                                         interveningExactQueries=1))
+        ratios = {32: 1.05}
+        summary, gates = evaluate(queries + extensions, cases, ratios, processes)
+        _, short_gates = evaluate(queries, cases, ratios)
+        result = dict(queries=queries, cpuQueries=extensions, processes=processes, summary=summary, gates=gates,
+                      status='gates-failed', failedGates=1,
+                      perQueryCpuDiagnostics=[gate for gate in short_gates if gate['name'].endswith('/hot/cpuP50')])
+        report = inspect_calibration(self.plan, result, 'comparison')
+        self.assertEqual(report['failedWireGates'][0]['gate']['name'], case + '/hot/wireP95')
+        cpu = report['cpuInteractionChains']
+        self.assertEqual(cpu['matchedExtensionRequests'], 32)
+        self.assertTrue(all(gate['passed'] for gate in cpu['gates']))
+        self.assertEqual(cpu['windows'][case]['extension']['candidate']['cpuPerChangeP50'], 64)
+
+        extensions.append(extensions[0])
+        with self.assertRaisesRegex(ValueError, 'Incomplete CPU extension requests'):
+            inspect_calibration(self.plan, result, 'comparison')
+        extensions.pop()
+        processes[0]['cpuChain']['cpuMs'] -= 1
+        with self.assertRaisesRegex(ValueError, 'does not contain both windows'):
+            inspect_calibration(self.plan, result, 'comparison')
+
     def add_affinity(self):
         self.plan['cpuAffinity'] = dict(serverMask=0x30, clientMask=0x4)
         masks = {key: dict(processMask=mask, systemMask=0xff)

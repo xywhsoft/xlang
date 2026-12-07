@@ -1,0 +1,118 @@
+{
+  "schema": 1,
+  "status": "verified-diagnostic-tool",
+  "historical": {
+    "calibration": {
+      "replayed": {
+        "path": "E:/xlang-lsp-0470-inspection-20261207/legacy-calibration-v2.json",
+        "sha256": "1f2703fe6ffecd6826cc0bfe844d82e098089bd8f40c35d08507b37f7291ac16",
+        "bytes": 16710
+      },
+      "archived": {
+        "path": "E:/xlang-lsp-0469-processor-idle/formal-calibration-2/timing-inspection.json",
+        "sha256": "1f2703fe6ffecd6826cc0bfe844d82e098089bd8f40c35d08507b37f7291ac16",
+        "bytes": 16710
+      }
+    },
+    "comparison": {
+      "replayed": {
+        "path": "E:/xlang-lsp-0470-inspection-20261207/legacy-comparison-v2.json",
+        "sha256": "2b7b0d4b426056960e63141cbed2c0470e9325bae445ab656445e3439da66fc8",
+        "bytes": 4978
+      },
+      "archived": {
+        "path": "E:/xlang-lsp-0469-processor-idle/formal-comparison-1/timing-inspection.json",
+        "sha256": "2b7b0d4b426056960e63141cbed2c0470e9325bae445ab656445e3439da66fc8",
+        "bytes": 4978
+      }
+    }
+  },
+  "inspection": {
+    "path": "E:/xlang-lsp-0470-inspection-20261207/long-chain-v2.json",
+    "sha256": "266c47f4ed561e1667b9159af6d67db40e8c9c8c5cdc60ebc28d25a47b4593a2",
+    "bytes": 5126
+  },
+  "inputs": {
+    "plan": "E:\\xlang-lsp-0469-processor-idle\\small-followup-cpu-comparison\\benchmark\\plan.json",
+    "planSha256": "4016bdffa2bfbc5b2d57ead7b177b845c31d3252dbedf2f68280cc709119f778",
+    "result": "E:\\xlang-lsp-0469-processor-idle\\small-followup-cpu-comparison\\benchmark\\result.json",
+    "resultSha256": "79a06edbaf940f1c3aad37921cb5877c22580dc5aa036f781d50add4fbb386fc"
+  },
+  "requests": 480,
+  "extensionRequests": 8192,
+  "matchedExtensionRequests": 4096,
+  "extensionWindows": {
+    "baseline": {
+      "processes": 16,
+      "minimumCpuMs": 1703.125,
+      "cpuPerChangeP50": 7.080078125,
+      "cyclesPerChangeP50": 24492697.44140625
+    },
+    "candidate": {
+      "processes": 16,
+      "minimumCpuMs": 1703.125,
+      "cpuPerChangeP50": 6.8359375,
+      "cyclesPerChangeP50": 23650851.6015625
+    }
+  },
+  "failedWire": {
+    "name": "32-single-literal/hot/wireP95",
+    "actual": 9.3673,
+    "limit": 9.0107,
+    "passed": false,
+    "baseline": 8.5107
+  },
+  "precisionGates": [
+    {
+      "name": "32-single-literal/baseline/cpuPrecisionFloor",
+      "actual": 1750.0,
+      "minimum": 1000,
+      "passed": true
+    },
+    {
+      "name": "32-single-literal/candidate/cpuPrecisionFloor",
+      "actual": 1781.25,
+      "minimum": 1000,
+      "passed": true
+    },
+    {
+      "name": "32-single-literal/interaction/cpuPerChangeP50",
+      "actual": 6.912174721189591,
+      "limit": 7.440752788104089,
+      "passed": true,
+      "baseline": 7.086431226765799
+    },
+    {
+      "name": "32-single-literal/cadence/cpuPerChangeP50",
+      "actual": 7.211538461538462,
+      "limit": 7.572115384615385,
+      "passed": true,
+      "baseline": 7.211538461538462
+    },
+    {
+      "name": "32-single-literal/baseline/extensionCpuPrecisionFloor",
+      "actual": 1703.125,
+      "minimum": 1000,
+      "passed": true
+    },
+    {
+      "name": "32-single-literal/candidate/extensionCpuPrecisionFloor",
+      "actual": 1703.125,
+      "minimum": 1000,
+      "passed": true
+    },
+    {
+      "name": "32-single-literal/extension/cpuPerChangeP50",
+      "actual": 6.8359375,
+      "limit": 7.43408203125,
+      "passed": true,
+      "baseline": 7.080078125
+    }
+  ],
+  "unitTests": 61,
+  "source": {
+    "path": "ide/tools/inspect_lsp_calibration.py",
+    "sha256": "cf8877c3871fa5776af007a78e06584f9cddcc812b2f33bc91a4af7601467b7f",
+    "bytes": 15493
+  }
+}
