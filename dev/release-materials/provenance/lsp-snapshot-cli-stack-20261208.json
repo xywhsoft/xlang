@@ -1,0 +1,116 @@
+{
+  "schema": 1,
+  "status": "development-verified",
+  "source": {
+    "path": "ide/src/services/language_snapshot.c",
+    "bytes": 89503,
+    "sha256": "66c7fb36a9957974a353120e8cb5082fe495a97ab047845878cf80248f83a978"
+  },
+  "platforms": {
+    "windows": {
+      "program": {
+        "path": "F:/CodexTestData/xlang-lsp-0472-snapshot-cli-frame/windows/xlang-ls.exe",
+        "bytes": 11743878,
+        "sha256": "258404067823c933b315c96f93a789365cc0430d1c1655c42d7c7f1b593807dd"
+      },
+      "build": {
+        "path": "F:/CodexTestData/xlang-lsp-0472-snapshot-cli-frame/windows/build.json",
+        "bytes": 50420,
+        "sha256": "69aaddacf1aa8d0e3c78cf981b08cae7cf4544444c674e77c72c4eed695c0ea3"
+      },
+      "tests": {
+        "path": "F:/CodexTestData/xlang-lsp-0472-snapshot-cli-frame/windows/tests-r2/result.json",
+        "bytes": 12157,
+        "sha256": "023b57787d688a3f7831949fbaf31c2b15a8780db0d1cd5687628827edfc053a"
+      },
+      "nativeAssertions": 173,
+      "explicitCliOracle": {
+        "path": "F:/CodexTestData/xlang-lsp-0472-snapshot-cli-frame/windows/cli-oracle/result.json",
+        "bytes": 8571,
+        "sha256": "02d7e8832a14ef9cb5dcf3b6b62bd7d7ad31d45110db561c4bdc4222e2343f6c"
+      },
+      "explicitCliScenarios": [
+        "unsavedImportError",
+        "unsavedImportRepair",
+        "completion",
+        "completionAfterEdit"
+      ],
+      "cBridge": {
+        "status": "passed",
+        "report": {
+          "path": "F:/CodexTestData/xlang-lsp-0472-snapshot-cli-frame/windows/c-bridge/result.json",
+          "bytes": 329,
+          "sha256": "aea63c650b00fcc3eec4f5ca059bb79e21c7630e40ecc4dacf8f7595e2624d0c"
+        }
+      },
+      "nativeSnapshotStack": {
+        "previousBytes": 93792,
+        "currentBytes": 19712,
+        "removedBytes": 74080,
+        "compilerHelperBytes": 86592
+      }
+    },
+    "linux": {
+      "program": {
+        "path": "F:/CodexTestData/xlang-lsp-0472-snapshot-cli-frame/linux/xlang-ls",
+        "bytes": 6856120,
+        "sha256": "f3393814726e81c50983da851e6b082d4e54a3c3af3e4773fa7af5f61780c1dc"
+      },
+      "build": {
+        "path": "F:/CodexTestData/xlang-lsp-0472-snapshot-cli-frame/linux/build.json",
+        "bytes": 42299,
+        "sha256": "c134bff5f1ea8934b0a5f8b182548cf34fd39c44ef8cabe9e1be2ba4ee024c82"
+      },
+      "tests": {
+        "path": "F:/CodexTestData/xlang-lsp-0472-snapshot-cli-frame/linux/tests-r2/result.json",
+        "bytes": 10033,
+        "sha256": "8f10f7b3040f41accb1923066eef0842efc848046644ac398a0bc12566b6e626"
+      },
+      "nativeAssertions": 173,
+      "explicitCliOracle": {
+        "path": "F:/CodexTestData/xlang-lsp-0472-snapshot-cli-frame/linux/cli-oracle/result.json",
+        "bytes": 8320,
+        "sha256": "7a9ddc15f03589d3a645053fc8e3b9ef29c76b4cbdc8d05f0407c5ffa4827925"
+      },
+      "explicitCliScenarios": [
+        "unsavedImportError",
+        "unsavedImportRepair",
+        "completion",
+        "completionAfterEdit"
+      ],
+      "cBridge": {
+        "status": "unqualified",
+        "directExitCodes": {
+          "path": "F:/CodexTestData/xlang-lsp-0472-snapshot-cli-frame/linux/c-bridge-r4/exit-codes.json",
+          "bytes": 39,
+          "sha256": "89016de72c779b1de7c1c466d5b40fc245c52263f37415bf57b60a3275c8ac03"
+        },
+        "stockDebuggerReport": {
+          "path": "F:/CodexTestData/xlang-lsp-0472-snapshot-cli-frame/linux/c-bridge-r2/stock-gdb.log",
+          "bytes": 23644312,
+          "sha256": "a1daf4b671ce440256deb39dd446f063a53e813eb1261ad7f3d6233ca85a8777"
+        }
+      },
+      "nativeSnapshotStack": {
+        "previousBytes": 40368,
+        "currentBytes": 19488,
+        "removedBytes": 20880,
+        "compilerHelperBytes": 21120
+      }
+    }
+  },
+  "ide": {
+    "relink": {
+      "path": "F:/CodexTestData/xlang-lsp-0472-snapshot-cli-frame/pair/relink.json",
+      "bytes": 331694,
+      "sha256": "1fd539251aecbfa51669364c0fec04fcfe1268ee55cb202cc4d4fcd60c36284d"
+    },
+    "report": {
+      "path": "F:/CodexTestData/xlang-lsp-0472-snapshot-cli-frame/pair/native-gui/result.json",
+      "bytes": 321814,
+      "sha256": "7b07b43a5c274aa4138c88a0106902488b2cf06a567521626e186a2fd624f747"
+    },
+    "checks": 19
+  },
+  "formalPerformance": "pending"
+}

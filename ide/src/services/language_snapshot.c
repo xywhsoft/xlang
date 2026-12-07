@@ -954,28 +954,30 @@ done:
  xlsSemanticStringFree(json);xrtValueRelease(raw);xrtValueRelease(result);clearGraph(&graph);xlsSignatureRelease(signature);return okay;
 }
 #endif
-int xideLanguageSnapshotRun(xide_language_check* q,xvalue** output,xide_model_error* e)
+typedef struct snapshot_files {
+ char* temporary;
+ char* paths[64];
+ snapshot_lease leases[64];
+ size_t count;
+} snapshot_files;
+
+/* Keep the compiler argument array off the native analysis stack. */
+#if defined(_MSC_VER)
+__declspec(noinline)
+#elif defined(__GNUC__) || defined(__clang__)
+__attribute__((noinline))
+#endif
+static int runSnapshotCompiler(xide_language_check* q,xide_toolchain_stamp* stamp,snapshot_files* files,
+ int* indexed,char** json,int* code,xide_model_error* e)
 {
- xide_toolchain_stamp stamp={0}; xide_toolchain_profile profile={0}; source_graph graph={0}; char *help=NULL,*json=NULL,*temp=NULL,*files[64]={0}; int indexed=0; xvalue *raw=NULL,*result=NULL;
-#ifdef XLS_COMPILER_XRT
- xls_semantic_check* nativeCheck=NULL;
- xls_semantic_completion* nativeCompletion=NULL;
-#endif
- snapshot_lease leases[64]; for(size_t i=0;i<64;++i) leases[i]=INVALID_SNAPSHOT_LEASE;
- char cursor[32]; snprintf(cursor,sizeof(cursor),"%d",q->queryOffset);
- const char* args[2560]={"check",q->path,"--json","--source-report"}; size_t count=4; int code=0,success=0; bool okay=false; double began=xrtTimer();
- if(cancelled(q) || !capturePackage(q,e)) goto done;
- q->packagePathCaptured=1;
-#ifdef XLS_COMPILER_XRT
- if(q->nativeSemantic) {
-  if(q->signatureMode)return nativeSignatureRun(q,output,e);
-  if(q->nativeBridge || !nativeAnalysis(q,&json,&code,&nativeCheck,&nativeCompletion,e)) goto done;
-  indexed=q->queryPath==NULL;
-  goto analysed;
- }
-#endif
- if(!xideToolchainCapture(q->compiler,&stamp,e)) goto done;
- const char* helpArgs[]={"--help"}; if(!xideLanguageCheckRunCompiler(q,helpArgs,1,65535,&help,&code,e) || code!=0 || !xideToolchainObserve(q->cache,q->compiler,q->directory,&stamp,help,strlen(help),&profile,e)) goto done;
+ xide_toolchain_profile profile={0};
+ char* help=NULL;
+ int success=0;
+ char cursor[32];
+ const char* args[2560]={"check",q->path,"--json","--source-report"};
+ size_t count=4;
+ if(!xideToolchainCapture(q->compiler,stamp,e)) goto done;
+ const char* helpArgs[]={"--help"}; if(!xideLanguageCheckRunCompiler(q,helpArgs,1,65535,&help,code,e) || *code!=0 || !xideToolchainObserve(q->cache,q->compiler,q->directory,stamp,help,strlen(help),&profile,e)) goto done;
  uint32_t required=XIDE_TOOL_CHECK_JSON|XIDE_TOOL_CHECK_OVERLAY|XIDE_TOOL_CHECK_SOURCE_REPORT;
  if(!q->nativeBridge && (!(profile.commands&XIDE_TOOL_CHECK) || (profile.options&required)!=required)) { fail(e,"编译器未声明 check 的 JSON、源码覆盖和来源报告；全文快照检查不可用。"); goto done; }
  if(q->nativeBridge) {
@@ -985,19 +987,50 @@ int xideLanguageSnapshotRun(xide_language_check* q,xvalue** output,xide_model_er
   for(size_t i=0;i<q->bridgeArgCount;++i) args[count++]=q->bridgeArgs[i];
  } else if(q->queryPath) {
   if(!(profile.options&XIDE_TOOL_CHECK_COMPLETION)) { fail(e,"编译器未声明 --completion-at；语义补全不可用。"); goto done; }
+  snprintf(cursor,sizeof(cursor),"%d",q->queryOffset);
   args[count++]="--completion-at"; args[count++]=q->queryPath; args[count++]=cursor;
- } else indexed=(profile.options&XIDE_TOOL_CHECK_SEMANTIC_INDEX)!=0;
- if(indexed) args[3]="--semantic-index";
- temp=temporary(e); if(!temp) goto done;
+ } else *indexed=(profile.options&XIDE_TOOL_CHECK_SEMANTIC_INDEX)!=0;
+ if(*indexed) args[3]="--semantic-index";
+ files->temporary=temporary(e); if(!files->temporary) goto done;
  for(size_t i=0;i<q->snapshotCount;++i) {
-  size_t capacity=strlen(temp)+32; files[i]=malloc(capacity); if(files[i]) snprintf(files[i],capacity,SNAPSHOT_NAME,temp,i);
+  size_t capacity=strlen(files->temporary)+32;
+  char* path=malloc(capacity);
+  files->paths[i]=path;
+  files->leases[i]=INVALID_SNAPSHOT_LEASE;
+  files->count=i+1;
+  if(path) snprintf(path,capacity,SNAPSHOT_NAME,files->temporary,i);
   const char* text=q->snapshots[i].text;
-  if(cancelled(q) || !files[i] || (leases[i]=writeSnapshot(q,files[i],text,e))==INVALID_SNAPSHOT_LEASE) { if(!e->code) fail(e,"无法写入检查专用的临时快照。"); goto done; }
-  args[count++]="--source-overlay"; args[count++]=q->snapshots[i].path; args[count++]=files[i];
+  if(cancelled(q) || !path || (files->leases[i]=writeSnapshot(q,path,text,e))==INVALID_SNAPSHOT_LEASE) { if(!e->code) fail(e,"无法写入检查专用的临时快照。"); goto done; }
+  args[count++]="--source-overlay"; args[count++]=q->snapshots[i].path; args[count++]=path;
  }
- if(!xideLanguageCheckRunCompiler(q,args,count,q->nativeBridge ? 80u*1024u*1024u : indexed || q->queryPath ? 12u*1024u*1024u : OUTPUT_LIMIT,&json,&code,e)) goto done;
+ success=xideLanguageCheckRunCompiler(q,args,count,q->nativeBridge ? 80u*1024u*1024u : *indexed || q->queryPath ? 12u*1024u*1024u : OUTPUT_LIMIT,json,code,e);
+done:
+ free(help);
+ xideToolchainProfileClear(&profile);
+ return success;
+}
+
+int xideLanguageSnapshotRun(xide_language_check* q,xvalue** output,xide_model_error* e)
+{
+ xide_toolchain_stamp stamp={0}; source_graph graph={0}; snapshot_files files;
+ files.temporary=NULL; files.count=0;
+ char* json=NULL; xvalue *raw=NULL,*result=NULL;
+ int indexed=0,code=0,success=0; bool okay=false; double began=xrtTimer();
 #ifdef XLS_COMPILER_XRT
-analysed:
+ xls_semantic_check* nativeCheck=NULL;
+ xls_semantic_completion* nativeCompletion=NULL;
+#endif
+ if(cancelled(q) || !capturePackage(q,e)) goto done;
+ q->packagePathCaptured=1;
+#ifdef XLS_COMPILER_XRT
+ if(q->nativeSemantic) {
+  if(q->signatureMode)return nativeSignatureRun(q,output,e);
+  if(q->nativeBridge || !nativeAnalysis(q,&json,&code,&nativeCheck,&nativeCompletion,e)) goto done;
+  indexed=q->queryPath==NULL;
+ } else
+#endif
+ if(!runSnapshotCompiler(q,&stamp,&files,&indexed,&json,&code,e)) goto done;
+#ifdef XLS_COMPILER_XRT
  graph.checked=xlsSemanticCheckRetain(nativeCheck);
  graph.completed=xlsSemanticCompletionRetain(nativeCompletion);
 #endif
@@ -1318,7 +1351,7 @@ done:
  xlsSemanticCheckDestroy(nativeCheck);
  xlsSemanticCompletionDestroy(nativeCompletion);
 #endif
- for(size_t i=0;i<q->snapshotCount;++i) { releaseSnapshot(leases[i],files[i]); free(files[i]); }
- releaseTemporary(temp);
- clearGraph(&graph); xrtValueRelease(raw); xrtValueRelease(result); free(help); free(json); xideToolchainProfileClear(&profile); return success;
+ for(size_t i=0;i<files.count;++i) { releaseSnapshot(files.leases[i],files.paths[i]); free(files.paths[i]); }
+ releaseTemporary(files.temporary);
+ clearGraph(&graph); xrtValueRelease(raw); xrtValueRelease(result); free(json); return success;
 }
