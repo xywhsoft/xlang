@@ -591,6 +591,14 @@ focus enters the nested Panel from the form and wraps inside it.
 [Verification record](F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-tab-order-result.json)
 [Nested scope regression](F:/CodexBuilds/xide-tab-scope-20261207/delivery.json)
 
+NumericInput and TagInput use their native entry for focusability, Tab
+eligibility, order and IME mode. The property inspector reads the entry's
+defaults and canvas Tab badges remain on the authored controls. The regression
+orders the entries on the canvas, checks undo and redo, reopens the form, and
+sends Tab and Shift+Tab to the generated runtime. It also checks that an
+excluded TagInput stays out of the focus cycle.
+[Compound input regression](F:/CodexBuilds/xide-inner-input-focus-20261207/delivery.json)
+
 The current Windows gallery opens 483 specialized routes through the native
 inspector, including all 88 complex routes in the standalone registry. It
 checks 482 unchanged Apply operations, edits long Markdown, and saves and

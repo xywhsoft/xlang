@@ -2512,7 +2512,7 @@ static void initial_caption(const uid_editor *e,const uid_node_info *node,uid_va
 
 static int native_focus_default(const uid_editor *e,uid_id id,const char *key,uid_value *value) {
     if (strcmp(key,"common.focusable") && strcmp(key,"common.tabStop")) return 0;
-    xui_widget widget=uid_scene_common_widget(e->scene,id);
+    xui_widget widget=uidCommonFocusWidget(e->document,id,uid_scene_common_widget(e->scene,id));
     if (!widget) return 0;
     /* Design previews use the control defaults for these two flags. */
     *value=uidBool(!strcmp(key,"common.focusable") ? xuiWidgetGetFocusable(widget) : xuiWidgetGetTabStop(widget));
@@ -6687,7 +6687,7 @@ static int start_tab_order(uid_editor *e) {
     int ranks[UID_MAX_NODES], count=0;
     for (int i=0;i<e->scene->count;++i) {
         uid_id node=e->scene->items[i].id;
-        xui_widget widget=uid_scene_common_widget(e->scene,node);
+        xui_widget widget=uidCommonFocusWidget(e->document,node,uid_scene_common_widget(e->scene,node));
         if (!xuiWidgetGetEffectiveVisible(widget) || !xuiWidgetGetEffectiveEnabled(widget) ||
             !authored_tab_path(e->document,node)) continue;
         uid_value focus=uidBool(0), stop=uidBool(0);

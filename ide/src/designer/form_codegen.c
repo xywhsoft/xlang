@@ -1857,17 +1857,17 @@ static void emitCacheStateHelper(source_buffer *source)
 }
 
 static void emitCommonProperties(source_buffer *source,const uid_document *doc,uid_id id,
-                                 const char *widget,const char *name,const char *indent)
+                                 const char *widget,const char *focus,const char *name,const char *indent)
 {
     if (!uidCommonUses(doc,id)) return;
 #define HAS(KEY) uidLayoutHas(doc,id,KEY)
 #define N(KEY,DEF) numberValue(doc,id,KEY,DEF)
-#define INPUT(KEY,LABEL,KIND,DEF,MIN,MAX,METHOD,STATUS) \
+#define INPUT(KEY,LABEL,KIND,DEF,MIN,MAX,METHOD,STATUS,FOCUS) \
     if (HAS(KEY)) append(source,STATUS ? "%sassert %s.set" #METHOD "(c_int(%d))==0\n" : \
-        "%s%s.set" #METHOD "(c_int(%d))\n",indent,widget,(int)N(KEY,DEF));
+        "%s%s.set" #METHOD "(c_int(%d))\n",indent,FOCUS ? focus : widget,(int)N(KEY,DEF));
     UID_COMMON_INPUT(INPUT)
 #undef INPUT
-    if (HAS("common.imeMode")) append(source,"%s%s.setImeMode(c_int(%d))\n",indent,widget,(int)N("common.imeMode",2));
+    if (HAS("common.imeMode")) append(source,"%s%s.setImeMode(c_int(%d))\n",indent,focus,(int)N("common.imeMode",2));
     if (uidCommonHasTooltip(doc,id)) {
         const char *text=textValue(doc,id,"common.tooltipText");
         if (*text) {
@@ -1945,14 +1945,22 @@ static void emitCommonProperties(source_buffer *source,const uid_document *doc,u
 static void emitManagedCommon(source_buffer *source,const uid_document *doc,const uid_node_info *node,const char *accessor)
 {
     if (!uidCommonUses(doc,node->id)) return;
-    char widget[UID_ID_CAPACITY+24],suffix[UID_ID_CAPACITY+16];
+    char widget[UID_ID_CAPACITY+24],suffix[UID_ID_CAPACITY+16],input[UID_ID_CAPACITY+24];
     snprintf(widget,sizeof(widget),"common_widget_%s",node->name);
     snprintf(suffix,sizeof(suffix),"control_%s",node->name);
     if (accessor)
         append(source,"  auto %s=self.control_%s.%s() as Widget\n",widget,node->name,accessor);
     else
         append(source,"  Widget %s=self.control_%s\n",widget,node->name);
-    emitCommonProperties(source,doc,node->id,widget,suffix,"  ");
+    const char *focus=widget;
+    if (uidCommonHasFocusInput(node->type) &&
+        (uidLayoutHas(doc,node->id,"common.focusable") || uidLayoutHas(doc,node->id,"common.tabStop") ||
+         uidLayoutHas(doc,node->id,"common.tabIndex") || uidLayoutHas(doc,node->id,"common.imeMode"))) {
+        snprintf(input,sizeof(input),"focus_input_%s",node->name);
+        append(source,"  auto %s=self.control_%s.getInputWidget() as Widget\n",input,node->name);
+        focus=input;
+    }
+    emitCommonProperties(source,doc,node->id,widget,focus,suffix,"  ");
 }
 
 
@@ -1983,7 +1991,7 @@ static void emitToast(source_buffer* source, const uid_document* document, const
             "  while toast_slot_%s<xui.XUI_TOAST_VISIBLE_CAPACITY\n"
             "   auto %s=self.control_%s.itemWidget(toast_slot_%s) as Widget\n",
             name,name,slot,name,name);
-        emitCommonProperties(source,document,node->id,slot,slot,"   ");
+        emitCommonProperties(source,document,node->id,slot,slot,slot,"   ");
         append(source,"   toast_slot_%s=toast_slot_%s+c_int(1)\n  end\n",name,name);
     }
 }
@@ -5305,7 +5313,7 @@ int xideFormGenerate(const uid_snapshot* snapshot, const char* stem, xide_form_s
     append(&designer, "  assert root.setVisible(c_int(%d))==0\n  assert root.setEnabled(c_int(%d))==0\n",
            numberValue(document, root, "visible", 1) != 0, numberValue(document, root, "enabled", 1) != 0);
     emitNodeLayout(&designer,document,&form,"root");
-    emitCommonProperties(&designer,document,root,"root","root","  ");
+    emitCommonProperties(&designer,document,root,"root","root","root","  ");
     emitRootFactories(&designer,document,&form,factoryRoots,loadImage,needsAssets,NULL);
     if (needsWindow) emitWindowStartup(&designer,document);
     if (needsInitialViewport || needsCodeFindWindow || needsInventorySplit || needsPickerPopup)

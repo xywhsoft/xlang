@@ -1,5 +1,6 @@
 #include "uid_common.h"
 #include "uid_internal.h"
+#include "uid_input_fields.h"
 #include "uid_layout.h"
 #include "xrt.h"
 #include <ctype.h>
@@ -71,7 +72,7 @@ static int rows_value(const uid_document *doc,uid_id id,const uid_value *value,v
     DESCR(KEY,LABEL,GROUP,UID_NUMBER,DEF,0,MAX,NULL,NULL,0,UID_MULTIEDIT|UID_INTEGER,NULL,NULL)
 #define ENUM(KEY,LABEL,GROUP,DEF,V) \
     DESCR(KEY,LABEL,GROUP,UID_NUMBER,DEF,0,INT_MAX,NULL,V,COUNT(V),UID_MULTIEDIT|UID_INTEGER,NULL,NULL)
-#define INPUT(KEY,LABEL,KIND,DEF,MIN,MAX,METHOD,STATUS) \
+#define INPUT(KEY,LABEL,KIND,DEF,MIN,MAX,METHOD,STATUS,FOCUS) \
     DESCR(KEY,LABEL,"输入与焦点",KIND,DEF,MIN,MAX,NULL,NULL,0,UID_MULTIEDIT|(KIND==UID_NUMBER?UID_INTEGER:0),NULL,NULL),
 #define TIP "工具提示"
 #define STYLE "样式"
@@ -492,16 +493,33 @@ int uidCommonApplyStyles(xui_widget w,const uid_document *doc,uid_id id,
     return previewCount ? xuiWidgetSetInlineStyle(w,previewStyles,previewCount) : UID_OK;
 }
 
+int uidCommonHasFocusInput(const char *type)
+{
+    int input=uidInputKind(type);
+    return input==UID_INPUT_NUMBER || input==UID_INPUT_TAGS;
+}
+
+xui_widget uidCommonFocusWidget(const uid_document *doc,uid_id id,xui_widget widget)
+{
+    const uid_node_i *node=uid_node(doc,id);
+    if (!node || !widget) return widget;
+    int input=uidInputKind(node->type);
+    if (input==UID_INPUT_NUMBER) return xuiNumericInputGetInputWidget(widget);
+    if (input==UID_INPUT_TAGS) return xuiTagInputGetInputWidget(widget);
+    return widget;
+}
+
 int uidCommonApply(xui_widget w,const uid_document *doc,uid_id id,float zoom,int design,
                    const xui_style_property_t *previewStyles,int previewCount)
 {
     if (!w || (!previewCount && !uidCommonUses(doc,id))) return UID_OK;
-#define INPUT(KEY,LABEL,KIND,DEF,MIN,MAX,METHOD,STATUS) \
+    xui_widget focus=uidCommonFocusWidget(doc,id,w);
+#define INPUT(KEY,LABEL,KIND,DEF,MIN,MAX,METHOD,STATUS,FOCUS) \
     if (uidLayoutHas(doc,id,KEY) && (!design || (strcmp(KEY,"common.focusable") && strcmp(KEY,"common.tabStop")))) \
-        TRY(xuiWidgetSet##METHOD(w,(int)uid_num(doc,id,KEY,DEF)));
+        TRY(xuiWidgetSet##METHOD(FOCUS ? focus : w,(int)uid_num(doc,id,KEY,DEF)));
     UID_COMMON_INPUT(INPUT)
 #undef INPUT
-    if (uidLayoutHas(doc,id,"common.imeMode")) TRY(xuiWidgetSetImeMode(w,(int)uid_num(doc,id,"common.imeMode",2)));
+    if (uidLayoutHas(doc,id,"common.imeMode")) TRY(xuiWidgetSetImeMode(focus,(int)uid_num(doc,id,"common.imeMode",2)));
     if (uidCommonHasTooltip(doc,id)) {
         const char *text=uid_text(doc,id,"common.tooltipText","");
         if (*text) {

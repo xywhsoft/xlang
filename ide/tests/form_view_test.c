@@ -5615,6 +5615,8 @@ static int testAdvancedInputs(xide_app* app,uid_context* registry,const char* di
     uid_tag_items tags={0};
     uid_input_titles titles={0};
     xide_text_file file={0};
+    uid_snapshot *focusSnapshot=NULL;
+    uid_preview *focusPreview=NULL;
     char *json=NULL;
     size_t size=0;
     int passed=0;
@@ -5628,15 +5630,19 @@ static int testAdvancedInputs(xide_app* app,uid_context* registry,const char* di
           uidAddNode(model,"xui.tagInput",root,"content",&cappedTags)==UID_OK);
     const uid_change properties[]={
         {tag,"x",uidNumber(24)},{tag,"y",uidNumber(40)},{tag,"width",uidNumber(146)},{tag,"height",uidNumber(98)},
+        {tag,"common.tabIndex",uidNumber(12)},{tag,"common.imeMode",uidNumber(XUI_IME_ENABLED)},
         {tag,"behavior.maxTags",uidNumber(4)},{tag,"metrics.tagHeight",uidNumber(27)},{tag,"text.maxLength",uidNumber(12)},
         {tag,"data.tags",uidArray("[\"  ,;  \",\"e\\u0301\\u0301\\u0301\\u0301\\u0301\\u0301\\u0301\",\"alpha\",\"beta\",\";\"]")},
         {tag,"appearance.tagBackgroundColor",uidColor(0xEAFBF7FFu)},
         {cappedTags,"x",uidNumber(190)},{cappedTags,"y",uidNumber(40)},
         {cappedTags,"behavior.maxTags",uidNumber(2)},
+        {cappedTags,"common.tabStop",uidBool(0)},{cappedTags,"common.focusable",uidBool(0)},
         {cappedTags,"data.tags",uidArray("[\";\",\"one\",\"two\",\"overflow\"]")},
         {num,"x",uidNumber(24)},{num,"y",uidNumber(143)},{num,"width",uidNumber(220)},{num,"height",uidNumber(40)},
+        {num,"common.tabIndex",uidNumber(22)},{num,"common.imeMode",uidNumber(XUI_IME_DISABLED)},
         {num,"metrics.spinnerWidth",uidNumber(31)},{num,"text.placeholder",uidString("输入数量")},
         {body,"x",uidNumber(24)},{body,"y",uidNumber(185)},{body,"width",uidNumber(590)},{body,"height",uidNumber(225)},
+        {body,"common.tabIndex",uidNumber(4)},
         {body,"behavior.lineNumbers",uidBool(1)},{body,"metrics.lineNumberWidth",uidNumber(54)},
         {label,"x",uidNumber(24)},{label,"y",uidNumber(437)},{label,"width",uidNumber(320)},{label,"text",uidString("等待输入")}};
     CHECK(uidSetProperties(model,properties,sizeof(properties)/sizeof(*properties))==UID_OK &&
@@ -5657,6 +5663,18 @@ static int testAdvancedInputs(xide_app* app,uid_context* registry,const char* di
     CHECK(findButton(app->panels[XIDE_FORM_TOOLBOX],buttonType,"TagInput") &&
           findButton(app->panels[XIDE_FORM_TOOLBOX],buttonType,"NumericInput") &&
           findButton(app->panels[XIDE_FORM_TOOLBOX],buttonType,"TextEdit"));
+    xui_widget numeric=findType(canvas,numType);
+    CHECK(clickWidget(app,numeric,10,10) && xuiPropertyGridGetBool(grid,xuiPropertyGridFindProperty(grid,"common.focusable"),0) &&
+          xuiPropertyGridGetBool(grid,xuiPropertyGridFindProperty(grid,"common.tabStop"),0));
+    CHECK(chooseCanvasContextItem(app,findType(canvas,numType),(xui_rect_t){10,10,1,1},"设置 Tab 顺序"));
+    CHECK(clickWidget(app,findType(canvas,numType),10,10));
+    CHECK(xuiInputKeyDown(app->context,XUI_KEY_ENTER,0)==XUI_OK &&
+          xuiInputKeyUp(app->context,XUI_KEY_ENTER,0)==XUI_OK && settle(app));
+    CHECK(xuiWidgetGetTabIndex(xuiNumericInputGetInputWidget(findType(canvas,numType)))==1 &&
+          xuiWidgetGetTabIndex(xuiTagInputGetInputWidget(findType(canvas,tagType)))==3);
+    CHECK(xideFormViewUndo(document,0) && settle(app) &&
+          xuiWidgetGetTabIndex(xuiNumericInputGetInputWidget(findType(canvas,numType)))==22 &&
+          xideFormViewUndo(document,1) && settle(app));
     xui_widget widget=findType(canvas,tagType);
     CHECK(widget && xuiTagInputGetTagCount(widget)==2 && !strcmp(xuiTagInputGetTag(widget,0),"alpha") &&
           !strcmp(xuiTagInputGetTag(widget,1),"beta"));
@@ -5791,6 +5809,17 @@ static int testAdvancedInputs(xide_app* app,uid_context* registry,const char* di
     canvas=xuiWidgetGetParent(xideFormViewFocus(app->activeDocument));
     CHECK(textEditSelectionIs(findType(canvas,bodyType),13,18));
     CHECK(xideTextFileRead(path,&file,&error) && uidDocumentLoad(registry,file.text,strlen(file.text),&restored)==UID_OK);
+    CHECK(uidSnapshotCreate(restored,&focusSnapshot)==UID_OK &&
+          uidPreviewCreate(registry,focusSnapshot,app->context,xuiGetRootWidget(app->context),
+                           app->uiFont,NULL,&focusPreview)==UID_OK);
+    xui_widget numberInput=xuiNumericInputGetInputWidget(uidPreviewNodeWidget(focusPreview,num));
+    xui_widget tagEntry=xuiTagInputGetInputWidget(uidPreviewNodeWidget(focusPreview,tag));
+    xui_widget skippedEntry=xuiTagInputGetInputWidget(uidPreviewNodeWidget(focusPreview,cappedTags));
+    CHECK(xuiWidgetGetTabIndex(numberInput)==1 && xuiWidgetGetImeMode(numberInput)==XUI_IME_DISABLED &&
+          xuiWidgetGetTabIndex(tagEntry)==3 && xuiWidgetGetImeMode(tagEntry)==XUI_IME_ENABLED &&
+          !xuiWidgetGetFocusable(skippedEntry) && !xuiWidgetGetTabStop(skippedEntry));
+    uidPreviewDestroy(focusPreview);
+    focusPreview=NULL;
     uid_value value;
     CHECK(uidTagItemsGet(restored,tag,&tags)==UID_OK && tags.count==5 && !strcmp(tags.items[0],"  ,;  ") &&
           !strcmp(tags.items[1],combined) && !strcmp(tags.items[2],"alpha") && !strcmp(tags.items[3],"画布 | 二") &&
@@ -5842,6 +5871,8 @@ cleanup:
     if (!passed && failure) *failure=error;
     uidTagItemsClear(&tags);
     uidInputTitlesClear(&titles);
+    if (focusPreview) uidPreviewDestroy(focusPreview);
+    if (focusSnapshot) uidSnapshotDestroy(focusSnapshot);
     if (restored) uidDocumentDestroy(restored);
     if (model) uidDocumentDestroy(model);
     xideTextFileClear(&file);
@@ -5867,6 +5898,17 @@ static int runAdvancedInputProject(xide_app *app,const char *directory,const cha
         "   assert (tags.getText() as string)==\"初稿\" and tags.getMaxLength()==12, \"independent initial text\"\n"
         "   auto cappedTags=form.control_tagInput2\n"
         "   assert cappedTags.getTagCount()==2 and (cappedTags.getTag(c_int(0)) as string)==\"one\" and (cappedTags.getTag(c_int(1)) as string)==\"two\", \"native limit counts only visible tags\"\n"
+        "   auto numberEntry=numeric.getInputWidget() as Widget\n"
+        "   auto tagEntry=tags.getInputWidget() as Widget\n"
+        "   auto skippedEntry=cappedTags.getInputWidget() as Widget\n"
+        "   assert numberEntry.getTabIndex()==1 and numberEntry.getImeMode()==0, \"numeric input focus settings\"\n"
+        "   assert tagEntry.getTabIndex()==3 and tagEntry.getImeMode()==1, \"tag input focus settings\"\n"
+        "   assert skippedEntry.getTabStop()==0 and skippedEntry.getFocusable()==0, \"skipped tag entry\"\n"
+        "   assert ui.setFocusWidget(tagEntry)==0\n"
+        "   assert ui.inputKeyDown(xui.XUI_KEY_TAB,c_uint(0))==0 and ui.inputKeyUp(xui.XUI_KEY_TAB,c_uint(0))==0\n"
+        "   assert ui.dispatchPendingEvents()==0 and (ui.getFocusWidget() as Widget).getTabIndex()==1, \"Tab wraps to the numeric input\"\n"
+        "   assert ui.inputKeyDown(xui.XUI_KEY_TAB,c_uint(xui.XUI_MOD_SHIFT))==0 and ui.inputKeyUp(xui.XUI_KEY_TAB,c_uint(0))==0\n"
+        "   assert ui.dispatchPendingEvents()==0 and (ui.getFocusWidget() as Widget).getTabIndex()==3, \"Shift Tab wraps to the tag input\"\n"
         "   auto borderWidth, tagHeight=tags.getVisualMetrics()\n"
         "   assert tags.getMaxTags()==4 and tagHeight==c_float(27), \"tag count and height\"\n"
         "   assert (inputMenuTitle(tags.getInputWidget() as Widget,xui.XUI_INPUT_MENU_COPY) as string)==\"复制标签\", \"tag context menu\"\n"

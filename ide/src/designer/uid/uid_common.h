@@ -8,12 +8,12 @@
 enum { UID_COMMON_CLASSES, UID_COMMON_STYLES, UID_COMMON_CACHE };
 
 #define UID_COMMON_INPUT(F) \
-    F("common.hitTestVisible","参与命中测试",UID_BOOL,1,0,1,HitTestVisible,1) \
-    F("common.focusable","允许获得焦点",UID_BOOL,0,0,1,Focusable,1) \
-    F("common.tabStop","允许 Tab 导航",UID_BOOL,0,0,1,TabStop,0) \
-    F("common.tabIndex","Tab 顺序",UID_NUMBER,0,0,INT_MAX,TabIndex,1) \
-    F("common.focusScope","独立焦点范围",UID_BOOL,0,0,1,FocusScope,0) \
-    F("common.dragEnabled","允许接收拖动事件",UID_BOOL,0,0,1,DragEnabled,0)
+    F("common.hitTestVisible","参与命中测试",UID_BOOL,1,0,1,HitTestVisible,1,0) \
+    F("common.focusable","允许获得焦点",UID_BOOL,0,0,1,Focusable,1,1) \
+    F("common.tabStop","允许 Tab 导航",UID_BOOL,0,0,1,TabStop,0,1) \
+    F("common.tabIndex","Tab 顺序",UID_NUMBER,0,0,INT_MAX,TabIndex,1,1) \
+    F("common.focusScope","独立焦点范围",UID_BOOL,0,0,1,FocusScope,0,0) \
+    F("common.dragEnabled","允许接收拖动事件",UID_BOOL,0,0,1,DragEnabled,0,0)
 
 #define UID_CACHE_FIELDS(F) \
     F("cache.policy",iPolicy,int,c_int,uidNumber) \
@@ -60,6 +60,8 @@ int uidCommonHasCache(const uid_document *,uid_id);
 uid_cache_flag_overrides uidCommonCacheFlags(const uid_document *,uid_id);
 int uidCommonCacheProperty(xui_widget,const char *key,uid_value *);
 int uidCommonCacheCount(const uid_document *,uid_id,const uid_common_rows *,int nativeCount);
+int uidCommonHasFocusInput(const char *type);
+xui_widget uidCommonFocusWidget(const uid_document *,uid_id,xui_widget);
 int uidCommonApplyStyles(xui_widget,const uid_document *,uid_id,
                          const xui_style_property_t *previewStyles,int previewCount);
 int uidCommonApply(xui_widget,const uid_document *,uid_id,float zoom,int design,
