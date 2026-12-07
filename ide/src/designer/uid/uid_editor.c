@@ -2966,15 +2966,33 @@ typedef struct section_drop_target {
     xui_rect_t indicator;
 } section_drop_target;
 
+static int dock_index_for_id(xui_widget dock, int id) {
+    if (!dock || id<=0) return -1;
+    for (int i=0;i<xuiDockPanelGetWindowCount(dock);++i)
+        if ((intptr_t)xuiDockPanelGetWindowUserData(dock,i)==id) return i;
+    return -1;
+}
+
 static section_drop_target section_drop_header(uid_editor *e, float x, float y, uid_id dragged) {
     uid_id owner=hit(e,x,y,0,dragged);
     for (const uid_node_i *node=uid_node(e->document,owner);node;node=uid_node(e->document,node->parent)) {
         int kind=uidSectionKind(node->type);
         int carousel=kind==UID_SECTION_CAROUSEL;
-        if (!carousel && (node->id!=owner || (kind!=UID_SECTION_TABS && kind!=UID_SECTION_ACCORDION))) continue;
+        int dock=dragged && !strcmp(node->type,"xui.dockPanel");
+        if (!carousel && (node->id!=owner || (!dock && kind!=UID_SECTION_TABS && kind!=UID_SECTION_ACCORDION))) continue;
         xui_widget widget=uidEditorNodeWidget(e,node->id);
         if (!visible_at(widget,x,y)) continue;
         xui_rect_t world=xuiWidgetGetWorldRect(widget),indicator={0};
+        if (dock) {
+            xui_dock_hit_t target={.iSize=sizeof(target)};
+            if (xuiDockPanelHitTest(widget,x-world.fX,y-world.fY,&target)==XUI_OK &&
+                (target.iType==XUI_DOCK_PANEL_HIT_PANE_TAB || target.iType==XUI_DOCK_PANEL_HIT_PANE_TAB_CLOSE ||
+                 target.iType==XUI_DOCK_PANEL_HIT_AUTO_HIDE)) {
+                int member=(int)(intptr_t)xuiDockPanelGetWindowUserData(widget,target.iWindow);
+                if (member>0) return (section_drop_target){node->id,OUTLINE_DOCK_WINDOW,member,target.iWindow,widget,target.tRect};
+            }
+            continue;
+        }
         int index=carousel ? uidCarouselIndicatorAt(widget,x-world.fX,y-world.fY,&indicator) :
             section_header_index(widget,kind,x-world.fX,y-world.fY);
         if (index<0) continue;
@@ -3070,6 +3088,16 @@ static int reorder_sections(uid_editor *e, float x, float y) {
 
 static int apply_section_drop_preview(xui_widget widget, const section_drop_preview *preview) {
     if (!widget) return XUI_OK;
+    if (preview->kind==OUTLINE_DOCK_WINDOW) {
+        int index=preview->count ? dock_index_for_id(widget,preview->members[0]) : -1;
+        xui_dock_window_info_t info={.iSize=sizeof(info)};
+        if (index<0 || xuiDockPanelGetWindowInfo(widget,index,&info)!=XUI_OK) return XUI_OK;
+        if (info.iState==XUI_DOCK_PANEL_WINDOW_AUTO_HIDE)
+            return xuiDockPanelExpandAutoHideWindow(widget,index);
+        if (info.iState==XUI_DOCK_PANEL_WINDOW_DOCKED)
+            return xuiDockPanelSetPaneActiveWindow(widget,info.iPane,index);
+        return XUI_OK;
+    }
     for (int i=0;i<preview->count;++i) {
         int index=section_index_for_id(widget,preview->kind,preview->members[i]);
         if (index<0) continue;
@@ -3092,16 +3120,24 @@ static int track_section_drop(uid_editor *e, uid_id dragged, float x, float y) {
     if (!target.member) return XUI_OK;
     int tabs=target.kind==UID_SECTION_TABS;
     int carousel=target.kind==UID_SECTION_CAROUSEL;
-    if (tabs ? xuiTabsGetSelected(target.widget)==target.index : carousel ? xuiCarouselGetCurrent(target.widget)==target.index :
-        xuiAccordionIsExpanded(target.widget,target.index))
-        return XUI_OK;
-    uid_sections sections;
-    int result=uidSectionsGet(e->document,target.owner,target.kind,&sections);
-    if (result) return result;
-    int index=uidSectionIndex(&sections,target.member);
-    int enabled=index>=0 && sections.items[index].enabled;
-    uidSectionsClear(&sections);
-    if (!enabled) return XUI_OK;
+    int dock=target.kind==OUTLINE_DOCK_WINDOW;
+    if (dock) {
+        xui_dock_window_info_t info={.iSize=sizeof(info)};
+        if (xuiDockPanelGetWindowInfo(target.widget,target.index,&info)!=XUI_OK) return UID_INVALID;
+        if (info.iState==XUI_DOCK_PANEL_WINDOW_AUTO_HIDE ?
+            xuiDockPanelGetAutoHideExpandedWindow(target.widget)==target.index :
+            xuiDockPanelGetPaneActiveWindow(target.widget,info.iPane)==target.index) return XUI_OK;
+    } else {
+        if (tabs ? xuiTabsGetSelected(target.widget)==target.index : carousel ? xuiCarouselGetCurrent(target.widget)==target.index :
+            xuiAccordionIsExpanded(target.widget,target.index)) return XUI_OK;
+        uid_sections sections;
+        int result=uidSectionsGet(e->document,target.owner,target.kind,&sections);
+        if (result) return result;
+        int index=uidSectionIndex(&sections,target.member);
+        int enabled=index>=0 && sections.items[index].enabled;
+        uidSectionsClear(&sections);
+        if (!enabled) return XUI_OK;
+    }
 
     int owner_index=0;
     while (owner_index<e->drop_preview_count && e->drop_previews[owner_index].owner!=target.owner) ++owner_index;
@@ -3111,11 +3147,11 @@ static int track_section_drop(uid_editor *e, uid_id dragged, float x, float y) {
         *preview=(section_drop_preview){.owner=target.owner,.kind=target.kind};
         ++e->drop_preview_count;
     }
-    if (tabs || carousel || xuiAccordionGetMode(target.widget)==XUI_ACCORDION_MODE_SINGLE) preview->count=0;
+    if (tabs || carousel || dock || xuiAccordionGetMode(target.widget)==XUI_ACCORDION_MODE_SINGLE) preview->count=0;
     if (tabs) preview->tab_scroll=xuiTabsGetScroll(target.widget);
     if (preview->count==UID_MAX_ACCORDION_SECTIONS) return UID_INVALID;
     preview->members[preview->count++]=target.member;
-    result=apply_section_drop_preview(target.widget,preview);
+    int result=apply_section_drop_preview(target.widget,preview);
     return result==XUI_OK ? xuiLayout(e->host.xui) : result;
 }
 
@@ -3129,20 +3165,15 @@ static xui_rect_t section_drop_guide(uid_editor *e) {
         if (!widget) continue;
         for (int j=preview->count-1;j>=0;--j) {
             int member=preview->members[j];
-            int index=section_index_for_id(widget,preview->kind,member);
+            int dock=preview->kind==OUTLINE_DOCK_WINDOW;
+            int index=dock ? dock_index_for_id(widget,member) : section_index_for_id(widget,preview->kind,member);
             if (index<0) continue;
-            xui_rect_t rect=visible_rect(section_client(widget,preview->kind,index));
+            xui_widget client=dock ? xuiDockPanelGetWindowClient(widget,index) : section_client(widget,preview->kind,index);
+            xui_rect_t rect=visible_rect(client);
             if (contains_positive(rect,x,y) || (header.owner==preview->owner && header.member==member)) return rect;
         }
     }
     return (xui_rect_t){0};
-}
-
-static int dock_index_for_id(xui_widget dock, int id) {
-    if (!dock || id<=0) return -1;
-    for (int i=0;i<xuiDockPanelGetWindowCount(dock);++i)
-        if ((intptr_t)xuiDockPanelGetWindowUserData(dock,i)==id) return i;
-    return -1;
 }
 
 static xui_widget outline_part_widget(const uid_editor *e, xui_widget owner) {
@@ -7878,6 +7909,7 @@ static int canvas_event(xui_widget w, const xui_event_t *event, void *u) {
                 if (r) (void)uidCancel(e->document);
                 else r=uidCommit(e->document);
             }
+            if (e->drop_preview_count) e->refresh=1;
             e->drop_preview_count=0;
             clear_drop_tracks(e);
             report(e, r);

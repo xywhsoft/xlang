@@ -20428,10 +20428,106 @@ cleanup:
     return passed;
 }
 
+static int dropInDockClient(xide_app *app,xui_widget client)
+{
+    xui_rect_t rect=xuiWidgetGetWorldRect(client);
+    int x=rect.fX+rect.fW/2,y=rect.fY+rect.fH/2;
+    return rect.fW>40 && rect.fH>40 &&
+        xuiInputPointerMove(app->context,x,y,XUI_POINTER_BUTTON_LEFT)==XUI_OK && settle(app) &&
+        xuiInputPointerUp(app->context,x,y,XUI_POINTER_BUTTON_LEFT,0)==XUI_OK && settle(app);
+}
+
+static int testDockDrop(xide_app *app,uid_context *registry,const char *directory,xide_model_error *failure)
+{
+    xide_model_error error={0};
+    uid_document *model=NULL;
+    char *path=xidePathResolve(directory,"DockDropForm.xform.json"),*json=NULL;
+    size_t length=0;
+    int passed=0;
+    uid_id dockId,manual,host,managed;
+    CHECK(path && uidDocumentCreate(registry,"DockDropForm",&model)==UID_OK);
+    uid_id root=uidDocumentRoot(model);
+    CHECK(uidAddNode(model,"xui.dockPanel",root,"content",&dockId)==UID_OK &&
+          uidAddNode(model,"xui.button",root,"content",&manual)==UID_OK &&
+          uidAddNode(model,"xui.panel",root,"content",&host)==UID_OK &&
+          uidAddNode(model,"xui.button",host,"content",&managed)==UID_OK);
+    const uid_change properties[]={
+        {dockId,"x",uidNumber(240)},{dockId,"y",uidNumber(80)},
+        {dockId,"width",uidNumber(440)},{dockId,"height",uidNumber(315)},
+        {dockId,"windows",uidArray("[{\"id\":10,\"title\":\"Start\",\"region\":0,\"active\":true,\"closable\":false},"
+            "{\"id\":17,\"title\":\"Destination\",\"region\":0,\"active\":false,\"closable\":false},"
+            "{\"id\":29,\"title\":\"Auto hide\",\"region\":1,\"state\":1,\"active\":false,\"closable\":false}]")},
+        {manual,"text",uidString("手动布局控件")},{manual,"x",uidNumber(28)},{manual,"y",uidNumber(36)},
+        {manual,"width",uidNumber(126)},{manual,"height",uidNumber(34)},
+        {host,"x",uidNumber(28)},{host,"y",uidNumber(115)},{host,"width",uidNumber(168)},
+        {host,"height",uidNumber(140)},{host,"layout.type",uidNumber(XUI_LAYOUT_ROW)},
+        {managed,"text",uidString("托管布局控件")},{managed,"width",uidNumber(126)},{managed,"height",uidNumber(34)}
+    };
+    CHECK(uidSetProperties(model,properties,sizeof(properties)/sizeof(*properties))==UID_OK &&
+          uidDocumentSerialize(model,&json,&length)==UID_OK &&
+          xideIoWriteAtomic(path,(xbytesview){(cbytes)json,length}) && xideEditorOpen(app,path,&error) && settle(app));
+    xide_document *document=app->activeDocument;
+    xui_widget canvas=xuiWidgetGetParent(xideFormViewFocus(document));
+    xui_widget_type docks=xuiDockPanelGetType(app->context);
+    xui_widget dock=findType(canvas,docks);
+    xui_dock_window_info_t target={.iSize=sizeof(target)};
+    CHECK(dock && xuiDockPanelGetWindowInfo(dock,1,&target)==XUI_OK &&
+          xuiDockPanelGetPaneActiveWindow(dock,target.iPane)==0 && target.tTabRect.fW>0);
+    xui_dock_hit_t hit={.iSize=sizeof(hit)};
+    CHECK(xuiDockPanelHitTest(dock,target.tTabRect.fX+target.tTabRect.fW/2,
+                             target.tTabRect.fY+target.tTabRect.fH/2,&hit)==XUI_OK &&
+          hit.iType==XUI_DOCK_PANEL_HIT_PANE_TAB && hit.iWindow==1);
+    CHECK(pressSectionDrag(app,xuiWidgetGetWorldRect(placementButton(app,canvas,"手动布局控件"))) &&
+          xuiGetPointerCapture(app->context)==xideFormViewFocus(document));
+    CHECK(hoverSectionHeader(app,findType(canvas,docks),target.tTabRect,0));
+    CHECK(xuiDockPanelGetPaneActiveWindow(findType(canvas,docks),target.iPane)==1);
+    dock=findType(canvas,docks);
+    CHECK(xuiDockPanelGetWindowInfo(dock,1,&target)==XUI_OK &&
+          hoverSectionHeader(app,dock,target.tTabRect,1) && !document->dirty);
+    dock=findType(canvas,docks);
+    CHECK(xuiDockPanelGetPaneActiveWindow(dock,target.iPane)==0 &&
+          pressSectionDrag(app,xuiWidgetGetWorldRect(placementButton(app,canvas,"手动布局控件"))));
+    dock=findType(canvas,docks);
+    CHECK(xuiDockPanelGetWindowInfo(dock,1,&target)==XUI_OK && hoverSectionHeader(app,dock,target.tTabRect,0));
+    dock=findType(canvas,docks);
+    CHECK(dropInDockClient(app,xuiDockPanelGetWindowClient(dock,1)) &&
+          placementButton(app,xuiDockPanelGetWindowClient(findType(canvas,docks),1),"手动布局控件"));
+    CHECK(xideFormViewUndo(document,0) && settle(app) && !document->dirty &&
+          xideFormViewUndo(document,1) && settle(app));
+
+    CHECK(pressSectionDrag(app,xuiWidgetGetWorldRect(placementButton(app,canvas,"托管布局控件"))));
+    dock=findType(canvas,docks);
+    CHECK(xuiDockPanelGetWindowInfo(dock,2,&target)==XUI_OK &&
+          hoverSectionHeader(app,dock,target.tAutoHideRect,0));
+    dock=findType(canvas,docks);
+    CHECK(xuiDockPanelGetAutoHideExpandedWindow(dock)==2 &&
+          dropInDockClient(app,xuiDockPanelGetWindowClient(dock,2)) &&
+          placementButton(app,xuiDockPanelGetWindowClient(findType(canvas,docks),2),"托管布局控件"));
+    CHECK(xideFormViewUndo(document,0) && settle(app) &&
+          xideFormViewUndo(document,1) && settle(app) &&
+          xideFormViewSave(app,document,&error) && xideEditorClose(app,document,0,&error) &&
+          xideEditorOpen(app,path,&error) && settle(app));
+    canvas=xuiWidgetGetParent(xideFormViewFocus(app->activeDocument));
+    dock=findType(canvas,docks);
+    CHECK(xuiDockPanelGetWindowInfo(dock,1,&target)==XUI_OK && xuiDockPanelGetPaneActiveWindow(dock,target.iPane)==0 &&
+          xuiDockPanelGetAutoHideExpandedWindow(dock)<0 &&
+          findType(xuiDockPanelGetWindowClient(dock,1),xuiButtonGetType(app->context)) &&
+          findType(xuiDockPanelGetWindowClient(dock,2),xuiButtonGetType(app->context)));
+    puts("DockPanel canvas drop: tab and auto-hide reveal, header cancel, undo/redo and reopen passed.");
+    passed=1;
+cleanup:
+    if (!passed && failure) *failure=error;
+    if (model) uidDocumentDestroy(model);
+    uidFree(json);
+    free(path);
+    return passed;
+}
+
 static int runDockMoveProject(xide_app *app,const char *directory,const char *compiler,xide_model_error *error)
 {
     static const char program[]=
         "import xge\nimport xui\nfrom xui import Widget\nfrom \"./DockMoveForm.events.g.xl\" import buildForm\n"
+        "from \"./DockDropForm.events.g.xl\" import buildForm as buildDropForm\n"
         "xge.init(c_int(960),c_int(650),\"Dock move F5\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_GAME_LOOP)\ntry\n"
         " xge.run(func() as c_int\n  auto proxy=xui.createProxy()\n  auto ui=xui.create(proxy)\n  try\n"
         "   auto root=ui.widget()\n   assert ui.setRootWidget(root)==0\n   ui.setViewportSize(c_int(960),c_int(650))\n"
@@ -20444,16 +20540,25 @@ static int runDockMoveProject(xide_app *app,const char *directory,const char *co
         "   assert (form.control_label2.getParent() as Widget)==panelClient\n"
         "   assert (form.control_label2.getText() as string)==\"嵌套子控件\"\n"
         "   assert (form.control_label3.getParent() as Widget)==(dock.getWindowClient(c_int(2)) as Widget)\n"
+        "   auto dropRoot=ui.widget()\n   assert ui.setRootWidget(dropRoot)==0 and dropRoot.setRect(rect)==0\n"
+        "   auto dropped=buildDropForm(ui,dropRoot)\n   assert ui.layout()==0\n"
+        "   auto dropDock=dropped.control_dock1\n"
+        "   assert (dropped.control_button1.getParent() as Widget)==(dropDock.getWindowClient(c_int(1)) as Widget)\n"
+        "   assert (dropped.control_button2.getParent() as Widget)==(dropDock.getWindowClient(c_int(2)) as Widget)\n"
+        "   assert (dropDock.getWindowClient(c_int(0)) as Widget).getEffectiveVisible()!=0\n"
+        "   assert dropped.control_button1.getEffectiveVisible()==0 and dropped.control_button2.getEffectiveVisible()==0\n"
+        "   assert dropDock.getAutoHideExpandedWindow()<0, \"auto-hide startup state preserved\"\n"
         "   println(\"FORM_F5_NATIVE_DOCK_MOVE\")\n  finally\n   ui.close()\n   proxy.close()\n  end\n"
         "  return c_int(1)\n end)\nfinally\n xge.setFrameCallback(null)\n xge.unit()\nend\n";
-    char *form=xidePathResolve(directory,"DockMoveForm.xform.json");
+    char *form=xidePathResolve(directory,"DockMoveForm.xform.json"),*dropForm=xidePathResolve(directory,"DockDropForm.xform.json");
     char *entry=xidePathResolve(directory,"dock-move-main.xl"),*manifest=xidePathResolve(directory,"DockMoveTest.xlp");
     xide_project project={0};
-    int okay=form && entry && manifest && xideIoWriteAtomic(entry,(xbytesview){(cbytes)program,sizeof(program)-1}) &&
+    int okay=form && dropForm && entry && manifest && xideIoWriteAtomic(entry,(xbytesview){(cbytes)program,sizeof(program)-1}) &&
         xideProjectCreate(&project,manifest,"Dock move F5",entry,error) && xideProjectAddFile(&project,form,"text",error) &&
+        xideProjectAddFile(&project,dropForm,"text",error) &&
         xideProjectSave(&project,NULL,error) && xideWorkspaceOpen(app,manifest,1,error) && xideEditorOpen(app,form,error);
     xideProjectClear(&project);
-    free(form); free(entry); free(manifest);
+    free(form); free(dropForm); free(entry); free(manifest);
     if (!okay) return 0;
     xideTaskViewAdoptCompiler(app,xidePathResolve(NULL,compiler));
     return settle(app) && xideActionQuery(app,XIDE_ACTION_RUN).enabled &&
@@ -22468,6 +22573,7 @@ static int designGraphicsFrame(void *data)
         CHECK(!fixture->compiler || runDockLayoutProject(&app,fixture->directory,fixture->compiler,&error,0));
     } else if (fixture->kind==DESIGN_GRAPHICS_DOCK_MOVE) {
         CHECK(testDockMoveChildren(&app,fixture->registry,fixture->directory,&error));
+        CHECK(testDockDrop(&app,fixture->registry,fixture->directory,&error));
         CHECK(!fixture->compiler || runDockMoveProject(&app,fixture->directory,fixture->compiler,&error));
     } else if (fixture->kind==DESIGN_GRAPHICS_DOCK_WINDOW_ORIGINS) {
         CHECK(testDockWindowOrigins(&app,fixture->registry,fixture->directory));

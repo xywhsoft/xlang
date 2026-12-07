@@ -81,6 +81,12 @@ matches all 88 XGE complex properties to editors opened by the native fixture.
 The toolbox fixture places, saves and reopens all 62 controls, and F5 runs their
 generated form.
 
+The December 8 fixture opens 493 property routes, including all 88 specialized
+routes in the current XGE registry. It verifies unchanged Apply on 492 form
+snapshots and edits, undoes, redoes and reopens the long Markdown fixture.
+The toolbox fixture places all 62 controls and runs the saved form.
+[Toolbox and inspector verification](F:/CodexBuilds/xide-dock-drop-20261208/gallery-delivery.json)
+
 When a selection has different values for a shared scalar property, click
 **多个值…** to open the batch editor. Boolean and enum fields use a dropdown.
 The enum list contains values supported by every selected control. Color
@@ -910,6 +916,14 @@ nested divider ownership, dragging in both axes, an undersized dock that
 cannot resize its panes, floating title and corner drags, 60% zoom, undo and
 redo, and saving and reopening. `f5-evidence.json` identifies the matching
 form and generated files used by the F5 project.
+
+Dragging a control over a DockPanel tab or auto-hide strip temporarily reveals
+the destination. Drop inside the revealed client to move the control by its
+stable window ID. Releasing over the header cancels the drag. The native
+fixture checks manual and managed source layouts, undo, redo and reopening.
+F5 checks both child hosts and the authored startup tab and collapsed strip.
+[DockPanel drop verification](F:/CodexBuilds/xide-dock-drop-20261208/delivery.json)
+
 ListView row and DockPanel caption and tab editing are qualified in
 `F:/CodexBuilds/xlang-ide-ui-canvas-members-247442cd4/candidate/canvas-member-evidence.json`.
 The native and F5 fixtures verify the edited multiline list text, the window
