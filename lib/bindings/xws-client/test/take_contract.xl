@@ -1,0 +1,89 @@
+import "xhttp-client" as http
+import "xws-client" as websocket
+import "xws" as ws
+from "../examples/loopback_peer.xl" import requestHead, switchProtocol, frame, receive
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+
+func exercise(http.HttpClient client, TcpListener listener)
+    auto first = Buffer(b"part")
+    auto last = Buffer(b"\xff")
+    auto one = Buffer(b"next")
+    auto alias = first
+    int capacity = first.capacity()
+    auto finished = sem(0, 1)
+    string url = "ws://127.0.0.1:" + string(listener.localAddress().port) + "/take"
+    auto attempt = websocket.Client.connect(client, url, websocket.Client.defaults(), "", null, null, null,
+        func(ws.ConnectionView connection)
+            connection.withWriter(ws.XWS_OPCODE_TEXT, func(ws.WriterView writer)
+                bool rejected = false
+                assert failAfter(uint64(0))
+                try
+                    rejected = writer.writeTake(first) == ws.XNET_RESULT_ERROR
+                catch MemoryError
+                    rejected = true
+                finally
+                    clearFailure()
+                end
+                assert rejected and first.capacity() == capacity and first.toBytes() == b"part"
+                assert writer.writeTake(first) == ws.XNET_RESULT_OK
+                assert alias.length == 0 and alias.capacity() == 0
+                assert alias.append(b"reused")
+
+                rejected = false
+                try
+                    writer.finishTake(last)
+                catch failure
+                    rejected = string.contains(failure.message, "UTF-8")
+                end
+                assert rejected and last.toBytes() == b"\xff" and not writer.finished
+                last.clear()
+                assert last.append(b"end")
+                assert writer.finishTake(last) == ws.XNET_RESULT_OK
+                assert writer.finished and last.length == 0 and last.capacity() == 0
+            end)
+            assert connection.sendTake(ws.XWS_OPCODE_BINARY, one) == ws.XNET_RESULT_OK
+            assert one.length == 0 and finished.post()
+        end)
+    try
+        auto peer = listener.accept(5000)
+        try
+            assert peer.send(switchProtocol(requestHead(peer), "") + frame(WsOpcode.text, b"go")) == NetStatus.ok
+            assert attempt.waitFor(5000) == ws.XWAIT_OK
+            attempt.raiseCause()
+            assert finished.waitTimeout(5000)
+            assert receive(peer, WsOpcode.text, false) == b"part"
+            assert receive(peer, WsOpcode.continuation) == b"end"
+            assert receive(peer, WsOpcode.binary) == b"next"
+            assert first.toBytes() == b"reused"
+        finally
+            peer.close()
+        end
+    finally
+        attempt.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            auto client = http.HttpClient.open(engine)
+            try
+                exercise(client, listener)
+            finally
+                client.close()
+            end
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    println("xws Buffer transfer, rollback and alias reuse passed")
+    return 0
+end

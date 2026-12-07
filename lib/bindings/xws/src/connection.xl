@@ -48,6 +48,7 @@ export extern "xwsconn*" class ConnectionView @header("xlang_xws_connection.h") 
     extern "xl6XwsCallbackRole" @no_raise @c_const(0) get role() as c_uint
     extern "xl6XwsText" @no_raise @c_text_view(0) func text(string text) as c_int
     extern "xl6XwsBinary" @no_raise @c_bytes_view(0) func binary(bytes data) as c_int
+    extern "xl6XwsSendTake" @no_raise func sendTake(c_uchar opcode, Buffer data) as c_int
     extern "xl6XwsWithWriter" @no_raise @c_sync_callback(1,-1,0,"first","xlang_xws_connection.h") @c_result("bool_status") func withWriter(c_uchar opcode,WriteMessage write)
     extern "xl6XwsWithCompressedWriter" @no_raise @c_sync_callback(1,-1,0,"first","xlang_xws_connection.h") @c_result("bool_status") func withCompressedWriter(c_uchar opcode,WriteMessage write)
     extern "xl6XwsCallbackAbort" @no_raise func abort() as bool
@@ -58,6 +59,8 @@ export extern "XL6XwsWriter*" class WriterView @header("xlang_xws_connection.h")
     extern "xl6XwsWriterFinished" @no_raise @c_const(0) get finished() as bool
     extern "xl6XwsWriterWrite" @no_raise @c_bytes_view(0) func write(bytes part) as c_int
     extern "xl6XwsWriterFinish" @no_raise @c_bytes_view(0) func finish(bytes last=b"") as c_int
+    extern "xl6XwsWriterWriteTake" @no_raise func writeTake(Buffer part) as c_int
+    extern "xl6XwsWriterFinishTake" @no_raise func finishTake(Buffer last) as c_int
 end
 
 export extern "const xwsmessageinfo*" class MessageView @header("xlang_xws_connection.h") @lifetime("callback")

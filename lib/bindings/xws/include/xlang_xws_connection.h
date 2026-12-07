@@ -15,6 +15,9 @@ bool xl6XwsWithCompressedWriter(xwsconn*, uint8, XL6XwsWriteMessage, ptr);
 bool xl6XwsWriterFinished(const XL6XwsWriter*);
 int xl6XwsWriterWrite(XL6XwsWriter*, xbytesview);
 int xl6XwsWriterFinish(XL6XwsWriter*, xbytesview);
+int xl6XwsWriterWriteTake(XL6XwsWriter*, xvalue*);
+int xl6XwsWriterFinishTake(XL6XwsWriter*, xvalue*);
+int xl6XwsSendTake(xwsconn*, uint8, xvalue*);
 
 static inline uint32 xl6XwsState(const xwsconn* connection) { return xrtWsConnState(connection); }
 static inline uint32 xl6XwsRole(const xwsconn* connection) { return xrtWsConnRole(connection); }

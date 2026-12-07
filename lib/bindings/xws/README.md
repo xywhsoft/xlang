@@ -21,4 +21,8 @@ xl run lib/bindings/xws/examples/configure_compressed_connection.xl
 
 `finish` 成功后立即释放原生 Writer，回调内可继续打开下一条消息。`WriterView` 在回调返回时失效。回调离开时仍有已发分片且消息未结束，原生连接以 1011 关闭，关闭提交失败时中止连接。原生 `AGAIN` 保留当前 Writer 状态，可在回调期间重试。
 
-运行 [回环发送示例](../xws-client/examples/send_fragments.xl)。原始 TCP/TLS 接管、跨回调的 Writer 生命周期以及引用与移交发送的语言接口继续推进。
+运行 [回环发送示例](../xws-client/examples/send_fragments.xl)。
+
+`ConnectionView.sendTake` 和 `WriterView.writeTake`、`finishTake` 接管整个非空 `Buffer`。原生受理后，源缓冲区及其别名都变空，可以重新填装。失败和背压保留原来的数据与容量。对于空的最终分片，调用 `finish()`。掩码、TLS 和压缩仍按原生协议路径处理。
+
+原始 TCP/TLS 接管、跨回调的 Writer 生命周期和 `NetBytes` 引用发送的语言接口继续推进。

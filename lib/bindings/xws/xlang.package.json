@@ -9,6 +9,7 @@
     "cSources": ["native/xws.c", "native/connection.c"],
     "xlSources": ["src/connection_config.xl", "src/connection.xl"],
     "includeDirs": ["include"],
+    "runtimeSymbols": ["xl6BufferHandlePolicyV1Get", "xl6NativeHandleAccessBeginV1", "xl6NativeHandleAccessEndV1"],
     "xrtModules": [
       "XRT_MODULE_SPIN", "XRT_MODULE_WEBSOCKET_MESSAGE", "XRT_MODULE_RANDOM_SECURE",
       "XRT_MODULE_NET_TCP", "XRT_MODULE_TLS_STREAM", "XRT_MODULE_WEBSOCKET_INFLATER",

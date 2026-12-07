@@ -1,4 +1,6 @@
 #include "xlang_xws_connection.h"
+#include <__xl_runtime/xl6_native_handle.h>
+#include <stdlib.h>
 
 static bool destroyConnection(void* raw)
 {
@@ -74,6 +76,72 @@ int xl6XwsWriterFinish(XL6XwsWriter* writer, xbytesview part)
     }
     int result = xrtWsWriterFinish(writer->native, part);
     /* The next Begin can reuse the same native storage. */
+    if (result == XNET_RESULT_OK) dropWriter(writer);
+    return result;
+}
+
+typedef struct BufferTransfer {
+    XL6_NativeHandleAccessV1 access;
+    xrtownershipscope mutation;
+} BufferTransfer;
+
+static xbuffer* startBufferTransfer(xvalue* value, BufferTransfer* transfer)
+{
+    xvalue* handle = xrtValueObjectGet(value, XRT_STR_LITERAL("handle"));
+    if (!xl6NativeHandleAccessBeginV1(handle, xl6BufferHandlePolicyV1Get(),
+            XL6_NATIVE_HANDLE_ACCESS_WRITE_SPAN_V1, &transfer->access)) return NULL;
+    if (xrtOwnershipMutationBegin(&transfer->mutation)) return transfer->access.raw;
+    xerror* primary = xrtTakeError();
+    (void)xl6NativeHandleAccessEndV1(&transfer->access);
+    if (primary) xrtSetErrorTake(primary);
+    return NULL;
+}
+
+static void completeBufferTransfer(BufferTransfer* transfer, xnetresult result)
+{
+    /* Like TcpStream.sendMove, publish and empty the source in one mutation. */
+    if (result == XNET_RESULT_OK) *(xbuffer*)transfer->access.raw = (xbuffer){0};
+    if (!xrtOwnershipScopeEnd(&transfer->mutation)) abort();
+    xerror* primary = xrtTakeError();
+    (void)xl6NativeHandleAccessEndV1(&transfer->access);
+    if (primary) xrtSetErrorTake(primary);
+}
+
+int xl6XwsSendTake(xwsconn* connection, uint8 opcode, xvalue* value)
+{
+    BufferTransfer transfer = {0};
+    xbuffer* buffer = startBufferTransfer(value, &transfer);
+    if (!buffer) return XNET_RESULT_ERROR;
+    xnetresult result = xrtWsConnSendTake(connection, opcode, buffer->Data, buffer->Size);
+    completeBufferTransfer(&transfer, result);
+    return result;
+}
+
+int xl6XwsWriterWriteTake(XL6XwsWriter* writer, xvalue* value)
+{
+    if (!writer->native) {
+        xrtSetErrorKind(XERR_STATE);
+        return XNET_RESULT_ERROR;
+    }
+    BufferTransfer transfer = {0};
+    xbuffer* buffer = startBufferTransfer(value, &transfer);
+    if (!buffer) return XNET_RESULT_ERROR;
+    xnetresult result = xrtWsWriterWriteTake(writer->native, buffer->Data, buffer->Size);
+    completeBufferTransfer(&transfer, result);
+    return result;
+}
+
+int xl6XwsWriterFinishTake(XL6XwsWriter* writer, xvalue* value)
+{
+    if (!writer->native) {
+        xrtSetErrorKind(XERR_STATE);
+        return XNET_RESULT_ERROR;
+    }
+    BufferTransfer transfer = {0};
+    xbuffer* buffer = startBufferTransfer(value, &transfer);
+    if (!buffer) return XNET_RESULT_ERROR;
+    xnetresult result = xrtWsWriterFinishTake(writer->native, buffer->Data, buffer->Size);
+    completeBufferTransfer(&transfer, result);
     if (result == XNET_RESULT_OK) dropWriter(writer);
     return result;
 }
