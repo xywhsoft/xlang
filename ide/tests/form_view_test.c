@@ -6513,10 +6513,70 @@ cleanup:
     return passed;
 }
 
-static int runPickersProject(xide_app *app,const char *directory,const char *compiler,xide_model_error *error)
+static int writePickerStartupForm(xide_app *app,uid_context *registry,const char *path)
+{
+    xide_model_error error={0};
+    uid_document *model=NULL;
+    uid_snapshot *snapshot=NULL;
+    uid_preview *preview=NULL;
+    char *json=NULL;
+    size_t size=0;
+    int passed=0;
+    uid_id color,disabled,date,hidden,cascader,column,label,combo;
+    CHECK(uidDocumentCreate(registry,"PickerStartup",&model)==UID_OK);
+    uid_id root=uidDocumentRoot(model);
+    CHECK(uidAddNode(model,"xui.panel",root,"content",&disabled)==UID_OK &&
+          uidAddNode(model,"xui.colorPicker",disabled,"content",&color)==UID_OK &&
+          uidAddNode(model,"xui.datePicker",disabled,"content",&date)==UID_OK &&
+          uidAddNode(model,"xui.panel",root,"content",&hidden)==UID_OK &&
+          uidAddNode(model,"xui.cascader",hidden,"content",&cascader)==UID_OK &&
+          uidAddNode(model,"xui.panel",root,"content",&column)==UID_OK &&
+          uidAddNode(model,"xui.label",column,"content",&label)==UID_OK &&
+          uidAddNode(model,"xui.comboBox",column,"content",&combo)==UID_OK);
+    const uid_change properties[]={
+        {disabled,"enabled",uidBool(0)},{color,"behavior.open",uidBool(1)},{date,"behavior.open",uidBool(1)},
+        {hidden,"visible",uidBool(0)},{cascader,"behavior.open",uidBool(1)},
+        {column,"x",uidNumber(42)},{column,"y",uidNumber(95)},{column,"width",uidNumber(350)},
+        {column,"height",uidNumber(220)},{column,"layout.type",uidNumber(XUI_LAYOUT_COLUMN)},
+        {column,"layout.paddingTop",uidNumber(12)},{column,"layout.gap",uidNumber(9)},
+        {label,"height",uidNumber(33)},{combo,"x",uidNumber(81)},{combo,"y",uidNumber(141)},
+        {combo,"behavior.open",uidBool(1)}};
+    CHECK(uidSetProperties(model,properties,sizeof(properties)/sizeof(*properties))==UID_OK &&
+          uidDocumentSerialize(model,&json,&size)==UID_OK &&
+          xideIoWriteAtomic(path,(xbytesview){(cbytes)json,size}) &&
+          uidSnapshotCreate(model,&snapshot)==UID_OK &&
+          uidPreviewCreate(registry,snapshot,app->context,xuiGetRootWidget(app->context),
+                           app->uiFont,NULL,&preview)==UID_OK);
+    CHECK(!xuiColorPickerIsOpen(uidPreviewNodeWidget(preview,color)) &&
+          !xuiDatePickerIsOpen(uidPreviewNodeWidget(preview,date)) &&
+          !xuiCascaderIsOpen(uidPreviewNodeWidget(preview,cascader)) &&
+          xuiComboBoxIsOpen(uidPreviewNodeWidget(preview,combo)));
+    passed=1;
+cleanup:
+    if (preview) uidPreviewDestroy(preview);
+    if (snapshot) uidSnapshotDestroy(snapshot);
+    if (model) uidDocumentDestroy(model);
+    uidFree(json);
+    return passed;
+}
+
+static int runPickersProject(xide_app *app,uid_context *registry,const char *directory,const char *compiler,xide_model_error *error)
 {
     static const char program[]=
         "import xge\nimport xui\nfrom xui import Widget\nfrom \"./PickerForm.events.g.xl\" import buildForm\n"
+        "from \"./PickerStartup.events.g.xl\" import buildForm as buildStartup\n"
+        "func checkStartup(xui.Context ui)\n"
+        " auto root=ui.widget()\n assert ui.setRootWidget(root)==0\n"
+        " auto bounds=xui.Rect()\n bounds.fW=c_int(800)\n bounds.fH=c_int(540)\n assert root.setRect(bounds)==0\n"
+        " auto form=buildStartup(ui,root)\n"
+        " assert form.control_colorPicker1.isOpen()==0, \"disabled parent bars startup color popup\"\n"
+        " assert form.control_datePicker1.isOpen()==0, \"disabled parent bars startup calendar\"\n"
+        " assert form.control_cascader1.isOpen()==0, \"hidden parent bars startup cascader\"\n"
+        " auto combo=form.control_comboBox1\n"
+        " auto label=form.control_label1.getRect()\n"
+        " assert combo.isOpen()==1 and combo.getRect().fY==label.fY+label.fH+c_int(9), \"combo opens at its position in the column\"\n"
+        " combo.closePopup()\n assert combo.isOpen()==0\n"
+        "end\n"
         "func clickAt(xui.Context ui,Widget panel,xui.Rect hit)\n"
         " auto bounds=panel.getWorldRect()\n auto x=c_int(bounds.fX+hit.fX+hit.fW/2)\n auto y=c_int(bounds.fY+hit.fY+hit.fH/2)\n"
         " assert hit.fW>0 and hit.fH>0\n assert ui.inputPointerMove(x,y,c_uint(0))==0\n"
@@ -6524,7 +6584,8 @@ static int runPickersProject(xide_app *app,const char *directory,const char *com
         " assert ui.inputPointerUp(x,y,c_int(1),c_uint(0))==0 and ui.dispatchPendingEvents()==0\nend\n"
         "xge.init(c_int(800),c_int(540),\"Pickers F5\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_GAME_LOOP)\ntry\n"
         " xge.run(func() as c_int\n  auto proxy=xui.createProxy()\n  auto ui=xui.create(proxy)\n  try\n"
-        "   auto root=ui.widget()\n   assert ui.setRootWidget(root)==0\n   ui.setViewportSize(c_int(800),c_int(540))\n"
+        "   ui.setViewportSize(c_int(800),c_int(540))\n   checkStartup(ui)\n"
+        "   auto root=ui.widget()\n   assert ui.setRootWidget(root)==0\n"
         "   auto rect=xui.Rect()\n   rect.fW=c_int(800)\n   rect.fH=c_int(540)\n   assert root.setRect(rect)==0\n"
         "   auto form=buildForm(ui,root)\n   assert ui.layout()==0\n"
         "   auto color=form.control_colorPicker1\n   auto date=form.control_datePicker1\n"
@@ -6551,15 +6612,18 @@ static int runPickersProject(xide_app *app,const char *directory,const char *com
         "   assert (changedStart!=first or changedEnd!=last) and (form.control_label1.getText() as string)==\"日期事件\", \"native calendar callback\"\n"
         "   println(\"FORM_F5_NATIVE_PICKERS\")\n  finally\n   ui.close()\n   proxy.close()\n  end\n"
         "  return c_int(1)\n end)\nfinally\n xge.setFrameCallback(null)\n xge.unit()\nend\n";
-    char *form=xidePathResolve(directory,"PickerForm.xform.json"),*entry=xidePathResolve(directory,"pickers-main.xl"),
+    char *form=xidePathResolve(directory,"PickerForm.xform.json"),*startup=xidePathResolve(directory,"PickerStartup.xform.json"),
+        *entry=xidePathResolve(directory,"pickers-main.xl"),
         *manifest=xidePathResolve(directory,"PickerTest.xlp");
     xide_project project={0};
-    int okay=form && entry && manifest && xideIoWriteAtomic(entry,(xbytesview){(cbytes)program,sizeof(program)-1}) &&
+    int okay=form && startup && entry && manifest && writePickerStartupForm(app,registry,startup) &&
+        xideIoWriteAtomic(entry,(xbytesview){(cbytes)program,sizeof(program)-1}) &&
         xideProjectCreate(&project,manifest,"Pickers F5",entry,error) &&
-        xideProjectAddFile(&project,form,"text",error) && xideProjectSave(&project,NULL,error) &&
+        xideProjectAddFile(&project,form,"text",error) && xideProjectAddFile(&project,startup,"text",error) &&
+        xideProjectSave(&project,NULL,error) &&
         xideWorkspaceOpen(app,manifest,1,error) && xideEditorOpen(app,form,error);
     xideProjectClear(&project);
-    free(form); free(entry); free(manifest);
+    free(form); free(startup); free(entry); free(manifest);
     if (!okay) return 0;
     xideTaskViewAdoptCompiler(app,xidePathResolve(NULL,compiler));
     return settle(app) && xideActionQuery(app,XIDE_ACTION_RUN).enabled &&
@@ -22466,7 +22530,7 @@ static int designGraphicsFrame(void *data)
         CHECK(!fixture->compiler || runComboProject(&app,fixture->directory,fixture->compiler,&error));
     } else if (fixture->kind==DESIGN_GRAPHICS_PICKERS) {
         CHECK(testPickers(&app,fixture->registry,fixture->directory,&error));
-        CHECK(!fixture->compiler || runPickersProject(&app,fixture->directory,fixture->compiler,&error));
+        CHECK(!fixture->compiler || runPickersProject(&app,fixture->registry,fixture->directory,fixture->compiler,&error));
     } else if (fixture->kind==DESIGN_GRAPHICS_LIST) {
         CHECK(testListView(&app,fixture->registry,NULL,fixture->directory));
         CHECK(!fixture->compiler || runListProject(&app,fixture->directory,fixture->compiler,&error));

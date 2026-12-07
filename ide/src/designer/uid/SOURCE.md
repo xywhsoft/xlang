@@ -196,6 +196,21 @@ pass with that pair. The active compiler working tree differs in 35 pinned
 frontend inputs. The Release candidate uses the audited frontend snapshot.
 [Verification record](F:/CodexBuilds/xide-source-lsp-20261206/designer-source-lsp-delivery.json)
 
+ColorPicker, DatePicker, Cascader and ComboBox apply their authored startup
+popup state after form layout and floating-window placement. Both the native
+preview and generated form check the effective visibility and enabled state
+through the native parent chain. The F5 regression opens a ComboBox below a
+sibling in a column with an authored gap. It checks the arranged position
+before an extra layout pass and checks that disabled or hidden branches keep
+their pickers closed.
+[Verification record](F:/CodexBuilds/xide-picker-startup-20261207/startup-delivery.json)
+
+The current XGE registry and inspector were preprocessed and compared against
+the compiled IDE registry. All 62 XGE controls, 1,627 control-specific property
+keys and 88 specialized editor registrations have IDE counterparts. The
+comparison also covers shared layout, widget and font registrations.
+[Registry comparison](F:/CodexBuilds/xide-picker-startup-20261207/schema/results.json)
+
 When a legacy UIDesign v1 container configures a single table track in its
 native client and omits the target index, the importer records track 0. Generic
 widget layout still defaults to the widget's outer table cell. The nested

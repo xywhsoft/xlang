@@ -3604,10 +3604,8 @@ int uid_scene_open_pickers(uid_preview *scene)
         if ((!color && !date && !cascader && !combo && !inventory && !code) ||
             !uid_num(document,item->id,open,0) ||
             !uid_num(document,item->id,"visible",1) ||
-            !xuiWidgetGetEffectiveVisible(item->widget)) continue;
-        int enabled=scene->design || code || inventory ?
-            xuiWidgetGetEffectiveEnabled(item->widget) : uid_num(document,item->id,"enabled",1)!=0;
-        if (!enabled) continue;
+            !xuiWidgetGetEffectiveVisible(item->widget) ||
+            !xuiWidgetGetEffectiveEnabled(item->widget)) continue;
         if (!arranged) {
             int result=xuiLayout(scene->xui);
             if (result) return result;

@@ -4463,6 +4463,14 @@ static void emitButtonFields(source_buffer *source,const uid_document *doc,const
 #undef N
 }
 
+static int pickerOpensAtStartup(const uid_document* document,const uid_node_info* node)
+{
+    return (!strcmp(node->type,"xui.colorPicker") || !strcmp(node->type,"xui.datePicker") ||
+        !strcmp(node->type,"xui.cascader") || !strcmp(node->type,"xui.comboBox")) &&
+        numberValue(document,node->id,"behavior.open",0) &&
+        numberValue(document,node->id,"visible",1) && numberValue(document,node->id,"enabled",1);
+}
+
 static void emitControls(source_buffer* source, const uid_document* document, const uid_node_info* parent, const char* loadImage,uid_id onlyChild)
 {
     uid_node_info node;
@@ -4655,11 +4663,6 @@ static void emitControls(source_buffer* source, const uid_document* document, co
         if (kind==UID_SECTION_TABS) {
             double offset=numberValue(document,node.id,"value.scrollX",0);
             if (offset<=0) append(source,"  self.control_%s.setScroll(c_float(%.9g))\n",node.name,offset);
-        }
-        if ((colorPicker || datePicker || cascader || combo) && visible && numberValue(document,node.id,"enabled",1) && numberValue(document,node.id,"behavior.open",0)) {
-            append(source,"  auto color_host_%s=self.control_%s.getParent() as Widget\n",node.name,node.name);
-            append(source,"  assert color_host_%s.arrangeChild(self.control_%s,bounds_%s)==0\n",node.name,node.name,node.name);
-            append(source,"  self.control_%s.open()\n",node.name);
         }
         if (message) emitMessages(source,document,&node);
         if (timeline) emitTimeline(source,document,&node);
@@ -4872,7 +4875,7 @@ int xideFormGenerate(const uid_snapshot* snapshot, const char* stem, xide_form_s
     int needsWindowAnchorLayout=0,needsDockWindowAnchor=0;
     int needsPopup=0, needsPopupLabels=0, needsToastClick=0, needsMsgBox=0, needsFileDialog=0, needsFilePathEditor=0;
     int needsTagMenus=0, needsNumeric=0, needsTextFind=0, needsColorPicker=0, needsCodeFind=0, needsCodeFindWindow=0;
-    int needsInventorySplit=0, needsInitialViewport=0;
+    int needsInventorySplit=0, needsInitialViewport=0, needsPickerPopup=0;
     int needsMessages=0, needsMessageFile=0, needsTimeline=0, needsPropertyGrid=0, needsTerminal=0;
     int needsFlow=0, needsCacheStateHelper=0;
     uid_node_info node;
@@ -5032,8 +5035,10 @@ int xideFormGenerate(const uid_snapshot* snapshot, const char* stem, xide_form_s
                 *textValue(document,node.id,"data.sourcePath")!=0;
         }
         if (colorPicker || datePicker || cascader || combo) {
+            int opens=pickerOpensAtStartup(document,&node);
             needsColorPicker|=colorPicker;
-            needsWidgetImport|=numberValue(document,node.id,"behavior.open",0)!=0;
+            needsPickerPopup|=opens;
+            needsWidgetImport|=opens;
         }
         int selection=uidSelectionKind(node.type);
         if (selection==UID_SELECTION_CHECKBOX || selection==UID_SELECTION_RADIO || selection==UID_SELECTION_TOGGLE ||
@@ -5303,12 +5308,14 @@ int xideFormGenerate(const uid_snapshot* snapshot, const char* stem, xide_form_s
     emitCommonProperties(&designer,document,root,"root","root","  ");
     emitRootFactories(&designer,document,&form,factoryRoots,loadImage,needsAssets,NULL);
     if (needsWindow) emitWindowStartup(&designer,document);
-    if (needsInitialViewport || needsCodeFindWindow || needsInventorySplit)
+    if (needsInitialViewport || needsCodeFindWindow || needsInventorySplit || needsPickerPopup)
         append(&designer,"  assert ui.layout()==0\n");
-    if (needsInitialViewport) {
+    if (needsInitialViewport || needsPickerPopup) {
         append(&designer,"  Widget? scroll_form_widget=root\n"
             "  if root.getParent()==null and ui.getRootWidget()!=scroll_form_widget then\n"
             "   assert root.arrange(root.getRect())==0\n  end\n");
+    }
+    if (needsInitialViewport) {
         for (int i=0;i<uidNodeCount(document);++i) {
             if (uidNodeAt(document,i,&node)!=UID_OK) continue;
             if (!strcmp(node.type,"xui.terminal")) {
@@ -5364,9 +5371,14 @@ int xideFormGenerate(const uid_snapshot* snapshot, const char* stem, xide_form_s
             else append(&designer,"  self.control_%s.setScroll(c_float(%.9g))\n",node.name,offset);
         }
     }
-    if (needsCodeFindWindow || needsInventorySplit) {
+    if (needsCodeFindWindow || needsInventorySplit || needsPickerPopup) {
         for (int i=0;i<uidNodeCount(document);++i) {
             if (uidNodeAt(document,i,&node)!=UID_OK) continue;
+            if (pickerOpensAtStartup(document,&node)) {
+                append(&designer,"  if self.control_%s.getEffectiveVisible()!=0 and self.control_%s.getEffectiveEnabled()!=0 then\n"
+                    "   assert self.control_%s.open()==0\n  end\n",node.name,node.name,node.name);
+                continue;
+            }
             if (!strcmp(node.type,"xui.inventoryGrid")) {
                 emitInventorySplitStartup(&designer,document,&node);
                 continue;
