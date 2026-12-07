@@ -50,8 +50,11 @@ typedef struct xide_editor_position {
 
 enum xide_window_id {
     XIDE_COMMANDS, XIDE_WORKSPACE, XIDE_PROPERTIES, XIDE_HOME,
-    XIDE_HELP, XIDE_PROBLEMS, XIDE_OUTPUT, XIDE_TERMINAL, XIDE_TASKS, XIDE_OUTLINE, XIDE_USAGES, XIDE_CALLS, XIDE_WINDOW_COUNT
+    XIDE_HELP, XIDE_PROBLEMS, XIDE_OUTPUT, XIDE_TERMINAL, XIDE_TASKS, XIDE_OUTLINE, XIDE_USAGES, XIDE_CALLS,
+    XIDE_FORM_TOOLBOX, XIDE_FORM_TREE, XIDE_FORM_PROPERTIES, XIDE_WINDOW_COUNT
 };
+enum xide_layout_preference { XIDE_LAYOUT_AUTO, XIDE_LAYOUT_PIN_UI, XIDE_LAYOUT_PIN_CODE };
+enum xide_layout_mode { XIDE_LAYOUT_CODE, XIDE_LAYOUT_UI, XIDE_LAYOUT_MODE_COUNT };
 typedef struct xide_app {
     xide_source_jobs sourceJobs;
     xide_dialog* dialogs;
@@ -97,6 +100,7 @@ typedef struct xide_app {
     xide_document_store documents;
     xui_code_find_scope editorFindScope;
     xide_document *activeDocument,*reopenDocument;
+    struct uid_clipboard* formClipboard;
     xide_editor_position editorPosition;
     char editorStatus[256];
     xui_widget_event_proc dockFocusHandler,dockBlurHandler;
@@ -111,6 +115,9 @@ typedef struct xide_app {
     xui_widget helpTitle, helpDescription, helpSignature, helpParameters, helpReturn, helpExample;
     xui_widget panels[XIDE_WINDOW_COUNT];
     int windows[XIDE_WINDOW_COUNT], documentPane, helpPane, workspacePane, propertyPane;
+    xvalue* workbenchLayouts[XIDE_LAYOUT_MODE_COUNT];
+    int workbenchMode, workbenchPreference;
+    uint64_t workbenchLayoutRevision;
     int viewportWidth, viewportHeight, theme, selectedCommand, frames, maxFrames, hidden;
     uint64_t completionSwapDeadline;
     int completionSwapInterval, completionSwapUnavailable, completionSwapExpired;

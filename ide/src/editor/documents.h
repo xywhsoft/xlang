@@ -22,6 +22,7 @@ typedef struct xide_document {
     xide_document_baseline* baselineLease;
     xide_task_stage* stageReference;
     xui_widget editor; /* XUI owns this widget and its text/undo document. */
+    struct xide_form_view* formView; /* Owner: the IDE form view layer. */
     int window,open,dirty,suppressChange,languageOverride,externalState;
     uint32_t findVersion; /* UI-only baseline for shared find results. */
     xvalue* cAnalysisContext; /* Project/source association from verified C navigation. */

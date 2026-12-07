@@ -36,6 +36,14 @@ static int wordIn(const char* text, int start, int end, const char* const* words
     for (size_t i = 0; i < count; ++i) if (word(text, start, end, words[i])) return 1;
     return 0;
 }
+int xideXlangReservedWord(const char* name)
+{
+    size_t length=name ? strlen(name) : 0;
+    if (!length || length>INT_MAX) return 0;
+    int end=(int)length;
+    return wordIn(name,0,end,keywords,sizeof(keywords)/sizeof(*keywords)) ||
+        wordIn(name,0,end,types,sizeof(types)/sizeof(*types));
+}
 static int directive(const char* text, int length, int offset, const char* name)
 {
     int i = offset;

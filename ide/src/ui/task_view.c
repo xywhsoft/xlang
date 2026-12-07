@@ -267,6 +267,8 @@ void xideTaskViewPoll(xide_app* app)
         if(view->automatic==view->selected && (info.phase==XIDE_TASK_RUN || info.ran || info.phase==XIDE_TASK_TEST || info.tested) && !view->autoTerminal) { show(app,XIDE_TERMINAL); xuiLayout(app->context); xuiSetFocusWidget(app->context,view->terminal); view->autoTerminal=1; }
         if(view->automatic==view->selected && info.phase==XIDE_TASK_DONE && !view->autoInputProblems) {
             view->autoInputProblems=1;
+            if(app->workbenchMode==XIDE_LAYOUT_UI && info.state==XIDE_TASK_FAILED && !view->autoTerminal)
+                (void)show(app,XIDE_OUTPUT);
             if(info.invalidated) for(size_t i=0;i<xideTaskDiagnosticCount(view->selected);++i) {
                 xide_diagnostic diagnostic={0}; int copied=xideTaskDiagnostic(view->selected,i,&diagnostic);
                 int pending=copied && diagnostic.kind==XIDE_DIAGNOSTIC_UNSAVED_INPUT; xideDiagnosticClear(&diagnostic);
@@ -332,7 +334,9 @@ int xideTaskViewAction(xide_app* app,int action)
         for(size_t i=0;i<app->documents.count;++i) { xide_document* d=app->documents.items[i]; if(d->open && d->dirty && d->path) pending.items[pending.count++]=d->path; }
         xide_task* task=xideTasksBuildFileGuarded(app->tasks,document->path,view->compiler,run,&pending,&error); free(pending.items);
         if(!task) { report(app,error.message); app->taskExit=1; return 1; }
-        xideTaskViewSelect(app,task); view->automatic=task; view->autoTerminal=0; view->autoInputProblems=0; app->taskExit=0; show(app,XIDE_OUTPUT); xgeRenderRequest(); return 1;
+        xideTaskViewSelect(app,task); view->automatic=task; view->autoTerminal=0; view->autoInputProblems=0; app->taskExit=0;
+        if(app->workbenchMode!=XIDE_LAYOUT_UI) show(app,XIDE_OUTPUT);
+        xgeRenderRequest(); return 1;
     }
     if(!project || !project->available || (!test && !view->compiler)) { report(app,test ? "请选择可用项目并配置测试程序。" : "请选择可用项目和 xlang 编译器；运行还需要设置启动项目。"); app->taskExit=1; return 1; }
     char* selected=malloc(strlen(project->id)+1);
@@ -356,7 +360,9 @@ int xideTaskViewAction(xide_app* app,int action)
     xide_task* task=test ? xideTasksTest(app->tasks,project,configuration,&error) : xideTasksBuildGuarded(app->tasks,project,configuration,view->compiler,run,&pending,&error);
     free(pending.items);free(configuration);
     if(!task) { report(app,error.message); app->taskExit=1; return 1; }
-    xideTaskViewSelect(app,task); view->automatic=task; view->autoTerminal=0; view->autoInputProblems=0; app->taskExit=0; show(app,XIDE_OUTPUT); xgeRenderRequest(); return 1;
+    xideTaskViewSelect(app,task); view->automatic=task; view->autoTerminal=0; view->autoInputProblems=0; app->taskExit=0;
+    if(app->workbenchMode!=XIDE_LAYOUT_UI) show(app,XIDE_OUTPUT);
+    xgeRenderRequest(); return 1;
 }
 
 void xideTaskViewAdoptCompiler(xide_app* app,char* compiler)

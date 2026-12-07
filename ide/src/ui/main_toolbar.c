@@ -6,6 +6,7 @@
 #include "ui/workspace_view.h"
 #include "ui/task_view.h"
 #include "ui/editor_view.h"
+#include "ui/form_view.h"
 #include "platform/path.h"
 #include "theme/theme.h"
 #include <math.h>
@@ -13,10 +14,19 @@
 #include <stdlib.h>
 #include <string.h>
 #define TRY(call) do { int r_=(call);if(r_!=XUI_OK)return r_; } while(0)
-enum menu_kind { MENU_SAVE,MENU_TARGET,MENU_CONFIG,MENU_CONTEXT,MENU_STOP,MENU_TASKS,MENU_MORE,MENU_LANGUAGE };
+enum menu_kind { MENU_SAVE,MENU_TARGET,MENU_CONFIG,MENU_CONTEXT,MENU_STOP,MENU_TASKS,MENU_MORE,MENU_LANGUAGE,MENU_CONTEXT_OVERFLOW,MENU_ARRANGE };
+static const int contextualActions[]={
+    XIDE_ACTION_FORM_DESIGN,XIDE_ACTION_FORM_LAYOUT,XIDE_ACTION_FORM_EVENTS,XIDE_ACTION_FORM_BUSINESS,
+    XIDE_ACTION_FORM_UNDO,XIDE_ACTION_FORM_REDO,XIDE_ACTION_FORM_ARRANGE,
+    XIDE_ACTION_FORM_ZOOM_IN,XIDE_ACTION_FORM_ZOOM_OUT,XIDE_ACTION_FORM_SNAP,
+    XIDE_ACTION_EDITOR_FIND,XIDE_ACTION_DEFINITION,XIDE_ACTION_FIND_REFERENCES,XIDE_ACTION_EDITOR_GOTO
+};
+#define CONTEXT_ACTION_COUNT (sizeof(contextualActions)/sizeof(*contextualActions))
 typedef struct choice { int action,mode;char *project,*configuration;uint64_t task; } choice;
 struct xide_main_toolbar {
     xui_widget controls[XIDE_TB_COUNT],menu;
+    xui_widget contextual[CONTEXT_ACTION_COUNT],overflow;
+    int contextShown[CONTEXT_ACTION_COUNT];
     xui_surface icons[9];float iconScale;
     choice* choices;size_t count,capacity;
     int layoutMode;
@@ -117,7 +127,8 @@ static int addAction(xide_app* app,int action)
 {
     if(!action)return addChoice(app,"",XUI_MENU_ITEM_SEPARATOR,0,0,(choice){0});
     const xide_action_info* info=xideActionFind(action);xide_action_state state=xideActionQuery(app,action);
-    return info ? addChoice(app,info->title,XUI_MENU_ITEM_NORMAL,state.enabled,0,(choice){.action=action}) : XUI_ERROR_INVALID_ARGUMENT;
+    return info ? addChoice(app,info->title,action==XIDE_ACTION_FORM_SNAP ? XUI_MENU_ITEM_CHECK : XUI_MENU_ITEM_NORMAL,
+        state.enabled,state.checked,(choice){.action=action}) : XUI_ERROR_INVALID_ARGUMENT;
 }
 static int targetChoices(xide_app* app)
 {
@@ -174,6 +185,17 @@ static int openMenu(xide_app* app,int kind,xui_widget owner)
     else if(kind==MENU_STOP || kind==MENU_TASKS)TRY(taskChoices(app,kind==MENU_STOP));
     else if(kind==MENU_LANGUAGE) {
         const int items[]={XIDE_ACTION_LANGUAGE_C,XIDE_ACTION_LANGUAGE_XLANG,XIDE_ACTION_LANGUAGE_JSON,XIDE_ACTION_LANGUAGE_XLON,XIDE_ACTION_LANGUAGE_JSONL,XIDE_ACTION_LANGUAGE_XLONL,XIDE_ACTION_LANGUAGE_TEXT};for(size_t i=0;i<sizeof(items)/sizeof(*items);++i)TRY(addAction(app,items[i]));
+    } else if(kind==MENU_ARRANGE) {
+        const int items[]={
+            XIDE_ACTION_FORM_ALIGN_LEFT,XIDE_ACTION_FORM_ALIGN_CENTER,XIDE_ACTION_FORM_ALIGN_RIGHT,
+            XIDE_ACTION_FORM_ALIGN_TOP,XIDE_ACTION_FORM_ALIGN_MIDDLE,XIDE_ACTION_FORM_ALIGN_BOTTOM,0,
+            XIDE_ACTION_FORM_DISTRIBUTE_H,XIDE_ACTION_FORM_DISTRIBUTE_V,0,
+            XIDE_ACTION_FORM_BRING_FORWARD,XIDE_ACTION_FORM_SEND_BACKWARD
+        };
+        for(size_t i=0;i<sizeof(items)/sizeof(*items);++i)TRY(addAction(app,items[i]));
+    } else if(kind==MENU_CONTEXT_OVERFLOW) {
+        for(size_t i=0;i<CONTEXT_ACTION_COUNT;++i) if(v->contextShown[i] && !xuiWidgetGetVisible(v->contextual[i]))
+            TRY(addAction(app,contextualActions[i]));
     } else {
         const int hidden[]={XIDE_TB_NEW,XIDE_TB_OPEN,XIDE_TB_SAVE,XIDE_TB_BUILD,XIDE_TB_TEST};int added=0;
         for(int i=0;i<5;++i)if(!xuiWidgetGetVisible(v->controls[hidden[i]])) { TRY(addAction(app,actions[hidden[i]]));if(hidden[i]==XIDE_TB_SAVE)TRY(addAction(app,XIDE_ACTION_SAVE_ALL_FILES));++added; }
@@ -198,7 +220,13 @@ static void selected(xui_widget widget,int index,int value,void* user)
 }
 static void clicked(xui_widget widget,void* user)
 {
-    xide_app* app=user;xide_main_toolbar* v=app->mainToolbar;int i=0;while(i<XIDE_TB_COUNT && widget!=v->controls[i])++i;if(i==XIDE_TB_COUNT)return;
+    xide_app* app=user;xide_main_toolbar* v=app->mainToolbar;
+    if(widget==v->overflow) {
+        int result=openMenu(app,MENU_CONTEXT_OVERFLOW,widget);
+        if(result!=XUI_OK) app->frameError=result;
+        return;
+    }
+    int i=0;while(i<XIDE_TB_COUNT && widget!=v->controls[i])++i;if(i==XIDE_TB_COUNT)return;
     if(i==XIDE_TB_TASKS && !xideTaskViewCompiler(app)) { xideActionExecute(app,XIDE_ACTION_COMPILER);return; }
     const int menus[XIDE_TB_COUNT]={-1,-1,-1,MENU_SAVE,MENU_TARGET,MENU_CONFIG,MENU_CONTEXT,-1,-1,-1,-1,MENU_STOP,MENU_TASKS,MENU_MORE};
     if(menus[i]>=0) { int result=openMenu(app,menus[i],widget);if(result!=XUI_OK)app->frameError=result; }
@@ -221,6 +249,17 @@ int xideMainToolbarCreate(xide_app* app)
         TRY(tokenStyle(v->controls[i],i==XIDE_TB_RUN ? "ide.accent" : i==XIDE_TB_STOP ? "ide.error" : "ide.text",i==XIDE_TB_RUN ? "ide.selection" : i>=XIDE_TB_TARGET && i<=XIDE_TB_CONTEXT ? "ide.field" : "ide.bg"));
         v->iconEnabled[i]=-1;
     }
+    for(size_t i=0;i<CONTEXT_ACTION_COUNT;++i) {
+        const xide_action_info* info=xideActionFind(contextualActions[i]);
+        xui_button_desc_t desc={.iSize=sizeof(desc),.pFont=app->uiFont,.sText=info->toolbarTitle ? info->toolbarTitle : info->title};
+        TRY(xuiButtonCreate(app->context,&v->contextual[i],&desc));
+        TRY(xuiWidgetAddChild(app->toolbar,v->contextual[i]));
+        TRY(xideActionsButton(app,v->contextual[i],info->id));
+    }
+    xui_button_desc_t overflow={.iSize=sizeof(overflow),.pFont=app->uiFont,.sText="更多 ▾"};
+    TRY(xuiButtonCreate(app->context,&v->overflow,&overflow));
+    TRY(xuiWidgetAddChild(app->toolbar,v->overflow));
+    TRY(xuiButtonSetClick(v->overflow,clicked,app));
     xui_menu_desc_t menu={0};menu.iSize=sizeof(menu);menu.pFont=app->uiFont;menu.pOwner=app->toolbar;
     TRY(xuiMenuCreate(app->context,&v->menu,&menu));TRY(xuiMenuSetSelect(v->menu,selected,app));
     return XUI_OK;
@@ -274,10 +313,51 @@ static void place(xui_widget widget,float* x,float y,float width,float height,fl
 {
     xuiWidgetSetRect(widget,(xui_rect_t){*x,y,width,height});*x+=width+gap;
 }
+int xideMainToolbarContextHeight(xide_app* app)
+{
+    return app->activeDocument && app->activeDocument->open ? xideUiHeight(app,36) : 0;
+}
+
+static void layoutContext(xide_app* app,float width,int commonHeight,float scale)
+{
+    xide_main_toolbar* v=app->mainToolbar;
+    int shown=xideMainToolbarContextHeight(app)>0;
+    int ui=app->workbenchMode==XIDE_LAYOUT_UI;
+    int related=shown && xideFormActionAvailable(app,XIDE_ACTION_FORM_DESIGN);
+    int design=shown && xideFormViewIsDesign(app->activeDocument);
+    int code=shown && !app->activeDocument->formView;
+    float total=0,gap=4*scale,x=8*scale;
+    float widths[CONTEXT_ACTION_COUNT];
+    for(size_t i=0;i<CONTEXT_ACTION_COUNT;++i) {
+        int id=contextualActions[i];
+        int navigation=id>=XIDE_ACTION_FORM_DESIGN && id<=XIDE_ACTION_FORM_BUSINESS;
+        int designCommand=id>=XIDE_ACTION_FORM_UNDO && id<=XIDE_ACTION_FORM_ARRANGE;
+        v->contextShown[i]=shown && (navigation ? related : designCommand ? ui : !ui && code);
+        widths[i]=(designCommand ? 70 : 94)*scale;
+        if(v->contextShown[i]) total+=widths[i]+gap;
+    }
+    float overflowWidth=76*scale,available=width-x-8*scale;
+    int overflow=shown && total>available;
+    if(overflow) available-=overflowWidth+gap;
+    for(size_t i=0;i<CONTEXT_ACTION_COUNT;++i) {
+        xui_widget button=v->contextual[i];
+        int visible=v->contextShown[i] && widths[i]+gap<=available;
+        if(xuiWidgetGetVisible(button)!=visible) xuiWidgetSetVisible(button,visible);
+        if(!visible) continue;
+        int id=contextualActions[i];
+        if(id==XIDE_ACTION_FORM_DESIGN) label(button,design ? "设计" : "返回设计");
+        if(id==XIDE_ACTION_FORM_SNAP) label(button,xideFormActionChecked(app,id) ? "吸附开" : "吸附关");
+        place(button,&x,commonHeight+2*scale,widths[i],30*scale,gap);
+        available-=widths[i]+gap;
+    }
+    if(xuiWidgetGetVisible(v->overflow)!=overflow) xuiWidgetSetVisible(v->overflow,overflow);
+    if(overflow) place(v->overflow,&x,commonHeight+2*scale,overflowWidth,30*scale,gap);
+}
 void xideMainToolbarLayout(xide_app* app)
 {
     xide_main_toolbar* v=app->mainToolbar;if(!v)return;
-    float scale=xideUiFontScale(app),width=xuiWidgetGetRect(app->toolbar).fW,height=xuiWidgetGetRect(app->toolbar).fH;
+    float scale=xideUiFontScale(app),width=xuiWidgetGetRect(app->toolbar).fW;
+    int height=xideUiHeight(app,40);
     int mode=width>=1120*scale ? 0 : width>=880*scale ? 1 : 2;v->layoutMode=mode;
     for(int i=0;i<XIDE_TB_COUNT;++i) {
         int visible=1;
@@ -310,9 +390,18 @@ void xideMainToolbarLayout(xide_app* app)
     for(int i=0;i<XIDE_TB_COUNT;++i)xuiButtonSetIconLayout(v->controls[i],XUI_BUTTON_ICON_LEFT,i==XIDE_TB_SAVE_MENU || i==XIDE_TB_STOP_MENU ? icon*0.65f:icon,5*scale);
     const int captions[]={XIDE_TB_TARGET,XIDE_TB_CONFIGURATION,XIDE_TB_CONTEXT,XIDE_TB_TASKS};
     for(int n=0;n<4;++n)fitted(app,captions[n],v->captions[captions[n]]);
+    layoutContext(app,width,height,scale);
 }
 int xideMainToolbarAction(xide_app* app,int action)
 {
+    if(action==XIDE_ACTION_FORM_ARRANGE) {
+        xide_main_toolbar* v=app->mainToolbar;
+        if(!v) return 0;
+        for(size_t i=0;i<CONTEXT_ACTION_COUNT;++i) if(contextualActions[i]==action) {
+            xui_widget button=v->contextual[i];
+            return openMenu(app,MENU_ARRANGE,xuiWidgetGetVisible(button) ? button : v->overflow)==XUI_OK;
+        }
+    }
     if(action==XIDE_ACTION_TARGET_CONFIGURATIONS) {
         xide_execution_context context;xideExecutionResolve(app,0,&context);
         return context.project && xideConfigurationViewOpenProject(app,context.project->id);

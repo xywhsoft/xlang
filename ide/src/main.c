@@ -1,4 +1,5 @@
 #include "app/xide_app.h"
+#include "ui/form_view.h"
 #include "theme/theme.h"
 #include "platform/startup_alias.h"
 #include "platform/path.h"
@@ -63,7 +64,7 @@ static int parseArguments(xide_app* app, int argc, char** argv)
             const char* path=argv[i]; positional=1;
             if(xidePathHasExtension(path,".xlw") && !app->workspacePath && !app->projectPath) app->workspacePath=path;
             else if(xidePathHasExtension(path,".xlp") && !app->workspacePath && !app->projectPath) app->projectPath=path;
-            else if((xidePathHasExtension(path,".c") || xidePathHasExtension(path,".xl")) && !app->initialFile) app->initialFile=path;
+            else if((xidePathHasExtension(path,".c") || xidePathHasExtension(path,".xl") || xideFormViewPath(path)) && !app->initialFile) app->initialFile=path;
             else return -1;
         } else return -1;
     }

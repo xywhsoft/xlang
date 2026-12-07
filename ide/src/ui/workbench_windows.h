@@ -9,4 +9,5 @@ int xideWorkbenchRevealHelp(xide_app*);
 int xideWorkbenchRevealBottom(xide_app*,int window);
 int xideWorkbenchWindowForAction(int action);
 int xideWorkbenchWindowAction(int window);
+void xideWorkbenchPollLayout(xide_app* app);
 #endif

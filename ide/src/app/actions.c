@@ -9,6 +9,7 @@
 #include "ui/completion_view.h"
 #include "app/xide_app.h"
 #include "ui/editor_view.h"
+#include "ui/form_view.h"
 #include "ui/find_view.h"
 #include "services/ui_font.h"
 #include "ui/workspace_view.h"
@@ -36,7 +37,7 @@
 #include <string.h>
 enum requirement { WORKBENCH, WORKSPACE_VIEW, WORKSPACE, RECENT, IMPORT_VIEW, PROJECT, AVAILABLE_PROJECT, REFERENCES, RESOURCES, NEW_RESOURCE, ADD_FILE, REMOVE_FILE, RENAME_SELECTED_FILE, MIGRATE_PROJECT, PROPERTIES,
     DOCUMENTS, DOCUMENT, NAMED_DOCUMENT, RENAME_DOCUMENT, DIRTY_DOCUMENTS, UNDO, REDO, WRITABLE_DOCUMENT, SELECTED_TEXT, WRITABLE_SELECTION, NONEMPTY_DOCUMENT, LINE_COMMENT, COMPLETION, SIGNATURE, GOTO_VIEW, BUILD, RUN, BUILD_FILE, TEST, STOP, INPUT, TASK_VIEW, FONT_VIEW, RECOVERY_VIEW, CHANGES_VIEW, TOOLCHAIN_VIEW, SAVED_CHECK, CURRENT_CHECK, CANCEL_CHECK, DEFINITION, TYPE_DEFINITION, IMPLEMENTATION, HOVER, SOURCE_DECLARATION, SOURCE_DOCUMENT, FIND_REFERENCES, WORKSPACE_SYMBOLS, CALL_HIERARCHY, TYPE_HIERARCHY };
-enum check_kind { NO_CHECK, THEME_CHECK, LANGUAGE_CHECK, STARTUP_CHECK, WINDOW_CHECK };
+enum check_kind { NO_CHECK, THEME_CHECK, LANGUAGE_CHECK, STARTUP_CHECK, WINDOW_CHECK, LAYOUT_CHECK, FORM_CHECK };
 typedef struct action_def { xide_action_info info; enum requirement need; enum check_kind check; int (*execute)(xide_app*,int); } action_def;
 static int fontAction(xide_app* a,int id) { return xideSettingsViewAction(a,id); }
 static int recoveryAction(xide_app* a,int id) { (void)id; return xideRecoveryViewOpen(a); }
@@ -56,9 +57,12 @@ static int contextHelp(xide_app* a,int id) {(void)id;return xideCatalogFollowNow
 #define W(id,name,title,need) A(id,name,title,NULL,NULL,0,0,XIDE_SHORTCUT_GLOBAL,0,need,NO_CHECK,xideWorkspaceAction)
 #define E(id,name,title,chord,key,mods,need,scope,cmd) A(id,name,title,NULL,chord,key,mods,scope,cmd,need,NO_CHECK,xideEditorAction)
 #define V(id,name,title) A(id,name,title,NULL,NULL,0,0,XIDE_SHORTCUT_GLOBAL,0,WORKBENCH,WINDOW_CHECK,xideWorkbenchAction)
+#define L(id,name,title) A(id,name,title,NULL,NULL,0,0,XIDE_SHORTCUT_GLOBAL,0,WORKBENCH,LAYOUT_CHECK,xideWorkbenchAction)
+#define F(id,name,title,check) A(id,name,title,title,NULL,0,0,XIDE_SHORTCUT_GLOBAL,0,WORKBENCH,check,xideFormAction)
 static const action_def definitions[]={
     A(XIDE_ACTION_NEW,"file.new","新建…","新建","Ctrl+N",'N',XUI_MOD_CTRL,XIDE_SHORTCUT_GLOBAL,0,WORKBENCH,NO_CHECK,xideNewOpenAction),
     A(XIDE_ACTION_OPEN,"file.open","打开…","打开","Ctrl+O",'O',XUI_MOD_CTRL,XIDE_SHORTCUT_GLOBAL,0,WORKBENCH,NO_CHECK,xideNewOpenAction),
+    A(XIDE_ACTION_IMPORT_FORM,"file.importForm","导入 XGE 旧界面…",NULL,NULL,0,0,XIDE_SHORTCUT_GLOBAL,0,WORKBENCH,NO_CHECK,xideFormImportAction),
     A(XIDE_ACTION_SETTINGS_ASSOCIATIONS,"settings.associations","文件关联…",NULL,NULL,0,0,XIDE_SHORTCUT_GLOBAL,0,WORKBENCH,NO_CHECK,xideAssociationViewAction),
     A(XIDE_ACTION_SETTINGS,"settings.open","全部设置…",NULL,"Ctrl+,",188,XUI_MOD_CTRL,XIDE_SHORTCUT_GLOBAL,0,WORKBENCH,NO_CHECK,xideSettingsViewAction),
     A(XIDE_ACTION_SETTINGS_EDITOR,"settings.editor","编辑器设置…",NULL,NULL,0,0,XIDE_SHORTCUT_GLOBAL,0,WORKBENCH,NO_CHECK,xideSettingsViewAction),
@@ -70,7 +74,30 @@ static const action_def definitions[]={
     A(XIDE_ACTION_ABOUT,"help.about","关于 xlang…",NULL,NULL,0,0,XIDE_SHORTCUT_GLOBAL,0,WORKBENCH,NO_CHECK,aboutAction),
     A(XIDE_ACTION_UPDATE_CHECK,"help.checkUpdates","检查更新…",NULL,NULL,0,0,XIDE_SHORTCUT_GLOBAL,0,WORKBENCH,NO_CHECK,xideUpdateAction),
     A(XIDE_ACTION_UPDATE_REPAIR,"help.repairInstallation","更新／修复安装…",NULL,NULL,0,0,XIDE_SHORTCUT_GLOBAL,0,WORKBENCH,NO_CHECK,xideUpdateAction),
-    A(XIDE_ACTION_RESET,"view.resetLayout","恢复默认布局","恢复布局",NULL,0,0,XIDE_SHORTCUT_GLOBAL,0,WORKBENCH,NO_CHECK,xideWorkbenchAction),
+    A(XIDE_ACTION_RESET,"view.resetLayout","重置当前布局","恢复布局",NULL,0,0,XIDE_SHORTCUT_GLOBAL,0,WORKBENCH,NO_CHECK,xideWorkbenchAction),
+    L(XIDE_ACTION_LAYOUT_AUTO,"view.layout.auto","自动切换布局"),
+    L(XIDE_ACTION_LAYOUT_UI,"view.layout.ui","固定 UI 布局"),
+    L(XIDE_ACTION_LAYOUT_CODE,"view.layout.code","固定代码布局"),
+    F(XIDE_ACTION_FORM_DESIGN,"form.design","返回设计",NO_CHECK),
+    F(XIDE_ACTION_FORM_LAYOUT,"form.layoutSource","生成布局",NO_CHECK),
+    F(XIDE_ACTION_FORM_EVENTS,"form.eventSource","生成事件",NO_CHECK),
+    F(XIDE_ACTION_FORM_BUSINESS,"form.businessSource","业务代码",NO_CHECK),
+    F(XIDE_ACTION_FORM_UNDO,"form.undo","撤销",NO_CHECK),
+    F(XIDE_ACTION_FORM_REDO,"form.redo","重做",NO_CHECK),
+    F(XIDE_ACTION_FORM_ALIGN_LEFT,"form.alignLeft","左对齐",NO_CHECK),
+    F(XIDE_ACTION_FORM_ALIGN_TOP,"form.alignTop","顶对齐",NO_CHECK),
+    F(XIDE_ACTION_FORM_ZOOM_IN,"form.zoomIn","放大",NO_CHECK),
+    F(XIDE_ACTION_FORM_ZOOM_OUT,"form.zoomOut","缩小",NO_CHECK),
+    F(XIDE_ACTION_FORM_SNAP,"form.snap","吸附",FORM_CHECK),
+    F(XIDE_ACTION_FORM_ALIGN_CENTER,"form.alignCenter","水平居中",NO_CHECK),
+    F(XIDE_ACTION_FORM_ALIGN_RIGHT,"form.alignRight","右对齐",NO_CHECK),
+    F(XIDE_ACTION_FORM_ALIGN_MIDDLE,"form.alignMiddle","垂直居中",NO_CHECK),
+    F(XIDE_ACTION_FORM_ALIGN_BOTTOM,"form.alignBottom","底对齐",NO_CHECK),
+    F(XIDE_ACTION_FORM_DISTRIBUTE_H,"form.distributeHorizontal","水平等距",NO_CHECK),
+    F(XIDE_ACTION_FORM_DISTRIBUTE_V,"form.distributeVertical","垂直等距",NO_CHECK),
+    F(XIDE_ACTION_FORM_BRING_FORWARD,"form.bringForward","前移一位",NO_CHECK),
+    F(XIDE_ACTION_FORM_SEND_BACKWARD,"form.sendBackward","后移一位",NO_CHECK),
+    A(XIDE_ACTION_FORM_ARRANGE,"form.arrange","排列","排列 ▾",NULL,0,0,XIDE_SHORTCUT_GLOBAL,0,WORKBENCH,NO_CHECK,xideMainToolbarAction),
     A(XIDE_ACTION_ONLINE_TUTORIAL,"help.tutorial","在线教程",NULL,NULL,0,0,XIDE_SHORTCUT_GLOBAL,0,WORKBENCH,NO_CHECK,xideHomeAction),
     A(XIDE_ACTION_HOME_OPEN_RECENT,"home.openRecent","打开历史记录",NULL,NULL,0,0,XIDE_SHORTCUT_GLOBAL,0,WORKBENCH,NO_CHECK,xideHomeAction),
     A(XIDE_ACTION_HOME_CLEAR,"home.clearRecent","清空历史记录",NULL,NULL,0,0,XIDE_SHORTCUT_GLOBAL,0,WORKBENCH,NO_CHECK,xideHomeAction),
@@ -87,6 +114,9 @@ static const action_def definitions[]={
     V(XIDE_ACTION_VIEW_OUTLINE,"view.outline","文档大纲"),
     V(XIDE_ACTION_VIEW_USAGES,"view.references","引用与实现"),
     V(XIDE_ACTION_VIEW_CALLS,"view.calls","层级"),
+    V(XIDE_ACTION_VIEW_FORM_TOOLBOX,"view.formToolbox","工具箱"),
+    V(XIDE_ACTION_VIEW_FORM_TREE,"view.formTree","控件树"),
+    V(XIDE_ACTION_VIEW_FORM_PROPERTIES,"view.formProperties","控件属性"),
     A(XIDE_ACTION_THEME_CLASSIC,"view.theme.classic","经典浅色",NULL,NULL,0,0,XIDE_SHORTCUT_GLOBAL,0,WORKBENCH,THEME_CHECK,xideWorkbenchAction),
     A(XIDE_ACTION_THEME_GRAPHITE,"view.theme.graphite","石墨深色",NULL,NULL,0,0,XIDE_SHORTCUT_GLOBAL,0,WORKBENCH,THEME_CHECK,xideWorkbenchAction),
     A(XIDE_ACTION_THEME_PAPER,"view.theme.paper","暖纸白",NULL,NULL,0,0,XIDE_SHORTCUT_GLOBAL,0,WORKBENCH,THEME_CHECK,xideWorkbenchAction),
@@ -198,7 +228,7 @@ static const action_def* definition(int id) { for(size_t i=0;i<xideActionCount()
 const xide_action_info* xideActionFind(int id) { const action_def* d=definition(id); return d ? &d->info : NULL; }
 const xide_action_info* xideActionNamed(const char* name) { if(name) for(size_t i=0;i<xideActionCount();++i) if(!strcmp(name,definitions[i].info.name)) return &definitions[i].info; return NULL; }
 int xideActionsHasOtherModal(xide_app* a)
-{ return a && ( xideSymbolRenameIsModal(a) || xideLanguageViewWorkspaceSymbolsIsOpen(a) || xideDialogIsOpen(xideHomeNewWindow(a)) || xideAssociationViewIsOpen(a) || xideSettingsViewIsOpen(a) || xideAboutViewIsOpen(a) || xideFileDialogBusy(a) || xideMessageBusy(a) || xideCatalogSourceIsOpen(a) || xideGotoViewIsOpen(a) || xideToolchainViewIsOpen(a) || xideResourceViewIsOpen(a) || xideImportViewIsOpen(a) || xideRenameViewIsOpen(a) || xideRenameViewHasPending(a) || xideTemplateViewIsOpen(a) || xideReferencesViewIsOpen(a) || xideConfigurationViewIsOpen(a) || xideFontViewIsOpen(a) || xideRecoveryViewIsOpen(a) || xideFileChangesViewIsOpen(a)); }
+{ return a && (xideFormViewsHasModal(a) || xideSymbolRenameIsModal(a) || xideLanguageViewWorkspaceSymbolsIsOpen(a) || xideDialogIsOpen(xideHomeNewWindow(a)) || xideAssociationViewIsOpen(a) || xideSettingsViewIsOpen(a) || xideAboutViewIsOpen(a) || xideFileDialogBusy(a) || xideMessageBusy(a) || xideCatalogSourceIsOpen(a) || xideGotoViewIsOpen(a) || xideToolchainViewIsOpen(a) || xideResourceViewIsOpen(a) || xideImportViewIsOpen(a) || xideRenameViewIsOpen(a) || xideRenameViewHasPending(a) || xideTemplateViewIsOpen(a) || xideReferencesViewIsOpen(a) || xideConfigurationViewIsOpen(a) || xideFontViewIsOpen(a) || xideRecoveryViewIsOpen(a) || xideFileChangesViewIsOpen(a)); }
 int xideActionsHasModal(xide_app* a)
 { return a && (xideUpdateIsModal(a) || xideActionsHasOtherModal(a)); }
 const char* xideActionLanguage(int id)
@@ -226,10 +256,18 @@ xide_action_state xideActionQuery(xide_app* a,int id)
     else if(d->check==LANGUAGE_CHECK && doc) { const char* mode=xideActionLanguage(id);state.checked=mode && !strcmp(doc->language,mode); }
     else if(d->check==STARTUP_CHECK) state.checked=project && startup==project;
     else if(d->check==WINDOW_CHECK) state.checked=windowState>0;
+    else if(d->check==LAYOUT_CHECK) state.checked=a->workbenchPreference==id-XIDE_ACTION_LAYOUT_AUTO;
+    else if(d->check==FORM_CHECK) state.checked=xideFormActionChecked(a,id);
     int templateCreate=id==XIDE_ACTION_TEMPLATE_CREATE && xideTemplateViewIsOpen(a) && !xideMessageBusy(a) && !xideFileDialogBusy(a);
     if(!xideSymbolRenameAllowsAction(a,id)){state.reason="符号修改正在应用或等待恢复；收尾后可继续保存、文件操作和构建";return state;}
     if(id!=XIDE_ACTION_STOP && id!=XIDE_ACTION_STOP_ALL && !templateCreate && xideActionsHasModal(a)) { state.reason="请先完成或关闭当前设置窗口"; return state; }
     if(id==XIDE_ACTION_RENAME_SYMBOL){state.enabled=xideSymbolRenameCanOpen(a);state.reason=state.enabled?NULL:"请将光标放在已同步的可编辑 .xl 文件中，并使用支持符号重命名的语言服务";return state;}
+    if((id>=XIDE_ACTION_FORM_DESIGN && id<=XIDE_ACTION_FORM_BUSINESS) ||
+       (id>=XIDE_ACTION_FORM_UNDO && id<=XIDE_ACTION_FORM_ARRANGE)) {
+        state.enabled=xideFormActionAvailable(a,id);
+        state.reason=state.enabled ? NULL : "当前窗体不可执行此命令";
+        return state;
+    }
     if(id==XIDE_ACTION_QUICK_FIX) {
         state.enabled=xideLanguageViewCanQuickFix(a);
         state.reason=state.enabled?NULL:"请在可编辑的 .xl 文件中使用支持快速修复的语言服务";
@@ -378,7 +416,7 @@ int xideActionsMenu(xide_app* app,xui_widget menu,const int* ids,size_t count)
         const action_def* d=definition(ids[i]); if(!d) return XUI_ERROR_INVALID_ARGUMENT;
         items[i].sText=d->info.title; items[i].sShortcut=d->info.shortcut; items[i].iValue=ids[i];
         if(ids[i]==XIDE_ACTION_OPEN_RECENT){if(!app->actions->recentMenu){xui_menu_desc_t desc={0};desc.iSize=sizeof(desc);desc.pFont=app->uiFont;desc.pOwner=menu;int result=xuiMenuCreate(app->context,&app->actions->recentMenu,&desc);if(result!=XUI_OK)return result;result=xuiMenuSetSelect(app->actions->recentMenu,recentSelected,app);if(result!=XUI_OK)return result;}items[i].pSubmenu=app->actions->recentMenu;recentRefresh(app);}
-        items[i].iType=d->check==NO_CHECK ? XUI_MENU_ITEM_NORMAL : (d->check==STARTUP_CHECK || d->check==WINDOW_CHECK) ? XUI_MENU_ITEM_CHECK : XUI_MENU_ITEM_RADIO;
+        items[i].iType=d->check==NO_CHECK ? XUI_MENU_ITEM_NORMAL : (d->check==STARTUP_CHECK || d->check==WINDOW_CHECK || d->check==FORM_CHECK) ? XUI_MENU_ITEM_CHECK : XUI_MENU_ITEM_RADIO;
         if(items[i].pSubmenu)items[i].iType=XUI_MENU_ITEM_SUBMENU;
     }
     int ret=xuiMenuSetItems(menu,items,(int)count);

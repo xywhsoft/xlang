@@ -10,6 +10,7 @@ int xideMainToolbarCreate(xide_app* app);
 void xideMainToolbarDestroy(xide_app* app);
 int xideMainToolbarRefresh(xide_app* app);
 void xideMainToolbarLayout(xide_app* app);
+int xideMainToolbarContextHeight(xide_app* app);
 int xideMainToolbarAction(xide_app* app,int action);
 xui_widget xideMainToolbarControl(xide_app* app,int control);
 xui_widget xideMainToolbarMenu(xide_app* app);

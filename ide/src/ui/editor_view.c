@@ -1,6 +1,7 @@
 #include "ui/home_view.h"
 #include "ui/workbench_windows.h"
 #include "ui/editor_view.h"
+#include "ui/form_view.h"
 #include "ui/find_view.h"
 #include "services/preferences.h"
 #include "ui/language_view.h"
@@ -29,6 +30,9 @@ static void report(xide_app* app,const char* text)
 }
 static char* choosePath(xide_app* app,int save,xide_document* document)
 {
+    if(save && document && document->formView)
+        return xideMessageChoosePath(app,XUI_FILE_DIALOG_MODE_SAVE_FILE,"窗体另存为","窗体设计|*.xform.json",
+            document->path,"xform.json",xideMessageDocumentKey(document,70,0),document->id);
     const char* extension=!document || !strcmp(document->language,"text")?"txt":!strcmp(document->language,"xlang")?"xl":document->language;
     return xideMessageChoosePath(app,save ? XUI_FILE_DIALOG_MODE_SAVE_FILE : XUI_FILE_DIALOG_MODE_OPEN_FILE,
         save ? "保存文件" : "打开文件","源代码和文本|*.xl;*.c;*.h;*.txt;*.json;*.xlon;*.jsonl;*.xlonl|结构化数据|*.json;*.xlon;*.jsonl;*.xlonl|所有文件|*.*",
@@ -38,13 +42,24 @@ static char* choosePath(xide_app* app,int save,xide_document* document)
 static int saveDocument(xide_app* app,xide_document* document,int saveAs)
 {
     if(!document || !document->open) return 0;
+    xide_model_error error={0};
+    if(document->formView && !saveAs) {
+        int okay=xideFormViewSave(app,document,&error);
+        if(!okay) report(app,error.message);
+        return okay;
+    }
+    if(!xideFormViewFlush(document,&error)) { report(app,error.message); return 0; }
     char* path=saveAs || !document->path ? xideMessageSavePath(app,document->id) : NULL;
     if((saveAs || !document->path) && !path) {
         path=choosePath(app,1,document);
         if(path && !xideMessageRememberSavePath(app,document->id,path)) { free(path);return 0; }
     }
     if((saveAs || !document->path) && !path) return 0;
-    int flags=path ? XIDE_DOCUMENT_OVERWRITE_TARGET : 0; xide_model_error error={0};
+    if(document->formView && saveAs) {
+        int okay=xideFormViewCopyAs(app,document,path,&error);
+        free(path);if(!okay)report(app,error.message);return okay;
+    }
+    int flags=path ? XIDE_DOCUMENT_OVERWRITE_TARGET : 0;
     int result=xideDocumentSave(document,path,flags,&error);
     if(!result && error.code==XIDE_MODEL_CONFLICT && document->path && (!path || xidePathEqual(path,document->path)) && xideDocumentCheckExternal(document) && xideMessageConfirm(app,"覆盖磁盘文件","保存目标在磁盘上发生变化。是否覆盖磁盘内容？",XUI_MSGBOX_BUTTON_YES_NO,xideMessageDocumentKey(document,1,1))==XUI_MSGBOX_RESULT_YES)
         result=xideDocumentSave(document,path,flags|XIDE_DOCUMENT_OVERWRITE_EXTERNAL,&error);
@@ -52,20 +67,33 @@ static int saveDocument(xide_app* app,xide_document* document,int saveAs)
     return result;
 }
 int xideEditorSaveForTask(xide_app* app,xide_document* document)
-{ return document && document->open && ((!document->dirty && document->path) || saveDocument(app,document,0)); }
+{
+    if(!document || !document->open) return 0;
+    xide_model_error error={0};
+    if(!xideFormViewFlush(document,&error)) { report(app,error.message); return 0; }
+    return (!document->dirty && document->path) || saveDocument(app,document,0);
+}
 int xideEditorSaveForProject(xide_app* app,const xide_project* project)
 {
+    for(size_t i=0;i<project->files.count;++i) {
+        xide_model_error error={0};
+        if(!xideFormCheckProjectFile(app,project->files.items[i].path,&error)) { report(app,error.message); return 0; }
+    }
     /* A manifest save can replace the workspace project array. Collect identities first. */
     char* root=xidePathDirectory(project->manifest); size_t* related=app->documents.count ? calloc(app->documents.count,sizeof(*related)) : NULL;
     if(!root || (app->documents.count && !related)) { free(root); free(related); return 0; }
     size_t length=strlen(root),count=0;
     for(size_t i=0;i<app->documents.count;++i) {
         xide_document* document=app->documents.items[i];
-        if(!document->open || !document->dirty || !document->path) continue;
+        if(!document->open || !document->path) continue;
         int include=xidePathEqual(document->path,project->manifest) || xidePathEqual(document->path,project->entry);
         if(!include && !_strnicmp(document->path,root,length) && document->path[length]=='/') include=1;
         for(size_t j=0;j<project->files.count && !include;++j) include=xidePathEqual(document->path,project->files.items[j].path);
-        if(include) related[count++]=i;
+        if(include) {
+            xide_model_error error={0};
+            if(!xideFormViewFlush(document,&error)) { free(root); free(related); report(app,error.message); return 0; }
+            if(document->dirty || document->formView) related[count++]=i;
+        }
     }
     free(root); int okay=1;
     for(size_t i=0;i<count && okay;++i) okay=saveDocument(app,app->documents.items[related[i]],0);
@@ -157,6 +185,13 @@ static void activated(xui_widget widget,int pane,int previous,int current,void* 
     /* Dock notifications are deferred. Ignore an event superseded by a later activation. */
     if(xuiDockPanelGetPaneActiveWindow(app->dock,pane)!=current) return;
     xide_document* document=byWindow(app,current);
+    if((document || current==app->windows[XIDE_HOME]) && !xideFormViewCanLeave(app,document)) {
+        xide_document* active=app->activeDocument;
+        xui_dock_window_info_t info={.iSize=sizeof(info)};
+        if(xuiDockPanelGetWindowInfo(app->dock,active->window,&info)==XUI_OK && info.iState==XUI_DOCK_PANEL_WINDOW_DOCKED)
+            (void)xuiDockPanelSetPaneActiveWindow(app->dock,info.iPane,active->window);
+        return;
+    }
     if(document) app->activeDocument=document;
     else if(current==app->windows[XIDE_HOME]) app->activeDocument=NULL;
     xideActionsRefresh(app);
@@ -194,10 +229,11 @@ int xideEditorShow(xide_app* app,xide_document* document)
         TRY(xuiDockPanelAddWindow(app->dock,document->title,document->editor,&document->window));
         TRY(xuiDockPanelSetWindowFlags(app->dock,document->window,1,1));
     }
+    TRY(xideFormViewShow(app,document));
     xui_dock_window_info_t info={0}; info.iSize=sizeof(info);
     TRY(xuiDockPanelGetWindowInfo(app->dock,document->window,&info));
     if(info.iState==XUI_DOCK_PANEL_WINDOW_FLOATING) {
-        app->activeDocument=document; TRY(xuiLayout(app->context)); TRY(xuiSetFocusWidget(app->context,document->editor)); documentChanged(document,app); return XUI_OK;
+        app->activeDocument=document; TRY(xuiLayout(app->context)); TRY(xuiSetFocusWidget(app->context,xideFormViewFocus(document))); documentChanged(document,app); return XUI_OK;
     }
     int pane=dockedPane(app,document->window);
     if(pane<0) {
@@ -211,11 +247,15 @@ int xideEditorShow(xide_app* app,xide_document* document)
         }
     }
     app->documentPane=pane; TRY(xuiDockPanelSetPaneActiveWindow(app->dock,pane,document->window));
-    app->activeDocument=document; TRY(applyTheme(app,document->editor)); TRY(xuiLayout(app->context)); TRY(xuiSetFocusWidget(app->context,document->editor));
+    app->activeDocument=document; TRY(applyTheme(app,document->editor)); TRY(xuiLayout(app->context)); TRY(xuiSetFocusWidget(app->context,xideFormViewFocus(document)));
     documentChanged(document,app); return XUI_OK;
 }
 int xideEditorOpen(xide_app* app,const char* path,xide_model_error* error)
 {
+    if(!xideFormViewCanLeave(app,xideDocumentsFind(&app->documents,path))) {
+        if(error) { error->code=XIDE_MODEL_CONFLICT; snprintf(error->message,sizeof(error->message),"请先完成当前窗体的属性编辑。"); }
+        return 0;
+    }
     xide_document* document=xideDocumentOpen(&app->documents,path,error);
     if(!document) return 0;
     if(xideEditorShow(app,document)!=XUI_OK) {
@@ -232,6 +272,7 @@ int xideEditorClose(xide_app* app,xide_document* document,int discardChanges,xid
     xide_document* previous=app->activeDocument;
     int window=document->window;
     if(!xideDocumentClose(document,discardChanges,error)) return 0;
+    xideFormViewClose(app,document);
     xide_document* next=NULL;
     if(previous && previous!=document && previous->open) next=previous;
     for(size_t i=0;!next && i<app->documents.count;++i) if(app->documents.items[i]->open) { next=app->documents.items[i]; break; }
@@ -244,6 +285,8 @@ int xideEditorClose(xide_app* app,xide_document* document,int discardChanges,xid
 }
 static int confirmDocument(xide_app* app,xide_document* document)
 {
+    xide_model_error error={0};
+    if(!xideFormViewFlush(document,&error)) { report(app,error.message); return 0; }
     if(!document->dirty) return 1;
     size_t length=strlen(document->title)+100; char* text=malloc(length);
     if(!text) return 0;
@@ -393,6 +436,8 @@ int xideEditorAction(xide_app* app,int action)
     const xide_action_info* definition=xideActionFind(action);
     if(!xideActionLanguage(action) && (action<XIDE_ACTION_SAVE_FILE || action>XIDE_ACTION_EDITOR_COMPLETE) && (action<XIDE_ACTION_EDITOR_CUT || action>XIDE_ACTION_EDITOR_COMMENT)) return 0;
     xide_model_error error={0}; xide_document* document=app->activeDocument; char* path=NULL; int ok=1;
+    if(document && (action==XIDE_ACTION_EDITOR_UNDO || action==XIDE_ACTION_EDITOR_REDO) &&
+       xideFormViewUndo(document,action==XIDE_ACTION_EDITOR_REDO)) return 1;
     if(action==XIDE_ACTION_SAVE_ALL_FILES) {
         for(size_t i=0;i<app->documents.count;++i) if(app->documents.items[i]->open && app->documents.items[i]->dirty && !saveDocument(app,app->documents.items[i],0)) break;
     } else if(document && document->open) {

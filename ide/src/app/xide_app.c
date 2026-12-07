@@ -13,6 +13,8 @@
 #include "theme/theme.h"
 #include "ui/workspace_view.h"
 #include "ui/editor_view.h"
+#include "ui/form_view.h"
+#include "designer/uid/uidesign_xui.h"
 #include "ui/task_view.h"
 #include "ui/main_toolbar.h"
 #include "services/execution_target.h"
@@ -170,10 +172,17 @@ void xideAppDestroy(xide_app* app)
     free(app->documentFontPath);app->documentFontPath=NULL;
     xideSettingsClear(&app->preferences); free(app->codeFontPath); app->codeFontPath=NULL; free(app->uiFontPath); app->uiFontPath=NULL;
     xideSessionDestroy(app); free(app->projectSessionPath); app->projectSessionPath=NULL;
+    for(int i=0;i<XIDE_LAYOUT_MODE_COUNT;++i) {
+        xrtValueRelease(app->workbenchLayouts[i]); app->workbenchLayouts[i]=NULL;
+    }
     xideTasksDestroy(app->tasks); app->tasks=NULL;
     xideImportViewDestroy(app);
     xuiCodeFindScopeDestroy(app->editorFindScope); app->editorFindScope=NULL;
-    if (app->context) { xideMessageDestroy(app); xideDialogDestroyAll(app); xideDocumentsClear(&app->documents); xuiDestroy(app->context); }
+    if (app->context) {
+        for(size_t i=0;i<app->documents.count;++i) xideFormViewClose(app,app->documents.items[i]);
+        xideMessageDestroy(app); xideDialogDestroyAll(app); xideDocumentsClear(&app->documents); xuiDestroy(app->context);
+    }
+    uidClipboardDestroy(app->formClipboard); app->formClipboard=NULL;
     xideSettingsViewDestroy(app);
     xideActionsDestroy(app);
     xideAboutViewDestroy(app);
@@ -224,7 +233,7 @@ static int frame(void* user)
         app->viewportWidth = width; app->viewportHeight = height;
         TRY(xuiInputViewport(app->context, (float)width, (float)height));
     }
-    TRY(xidePlatformHandleInput(app)); TRY(xuiDispatchPendingEvents(app->context)); xideFileDialogPoll(app); xideMessagePoll(app); xideSettingsViewPoll(app); xideEditorPoll(app); xideFileSyncPoll(app); xideFileChangesViewPoll(app); xideTaskViewPoll(app); xideLanguageViewPoll(app);
+    TRY(xidePlatformHandleInput(app)); TRY(xuiDispatchPendingEvents(app->context)); xideFormViewsPoll(app); xideFileDialogPoll(app); xideMessagePoll(app); xideSettingsViewPoll(app); xideEditorPoll(app); xideFileSyncPoll(app); xideFileChangesViewPoll(app); xideTaskViewPoll(app); xideLanguageViewPoll(app);
 #if XIDE_ENABLE_C_LSP
  xideCLanguageViewPoll(app);
 #endif
@@ -237,7 +246,7 @@ static int frame(void* user)
         app->initialChapterRequested=0;
     }
     xideCatalogViewAfterLayout(app); TRY(xuiLayout(app->context));
-    xideSessionAfterLayout(app); xideSessionPoll(app);
+    xideFormViewsAfterLayout(app); xideSessionAfterLayout(app); xideSessionPoll(app);
     TRY(xuiUpdate(app->context, xgeGetDelta()));
     /* Workers can finish while layout/update runs. Take already-ready work
        before drawing instead of adding a display interval to each handoff.

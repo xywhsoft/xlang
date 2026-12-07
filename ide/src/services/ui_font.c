@@ -111,6 +111,7 @@ static int bind(xide_app* app,xui_widget widget,xui_font previous,xui_font repla
     else if(type==xuiWidgetFindType(app->context,"listview")) { current=xuiListViewGetFont(widget); setter=xuiListViewSetFont; }
     else if(type==xuiWidgetFindType(app->context,"treeview")) { current=xuiTreeViewGetFont(widget); setter=xuiTreeViewSetFont; }
     else if(type==xuiWidgetFindType(app->context,"tableview")) { current=xuiTableViewGetFont(widget); setter=xuiTableViewSetFont; }
+    else if(type==xuiWidgetFindType(app->context,"propertygrid")) { current=xuiPropertyGridGetFont(widget); setter=xuiPropertyGridSetFont; }
     else if(type==xuiWidgetFindType(app->context,"combobox")) { current=xuiComboBoxGetFont(widget); setter=xuiComboBoxSetFont; }
     else if(type==xuiWidgetFindType(app->context,"menu")) { current=xuiMenuGetFont(widget); setter=xuiMenuSetFont; }
     else if(type==xuiWidgetFindType(app->context,"menubar")) { current=xuiMenuBarGetFont(widget); setter=xuiMenuBarSetFont; }

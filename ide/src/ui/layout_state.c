@@ -5,7 +5,7 @@
 #include <string.h>
 #include <stdio.h>
 #include <math.h>
-static const char* ids[]={"commands","workspace","properties","home","command_help","problems","build_output","terminal","tasks","outline","usages","call_hierarchy"};
+static const char* ids[]={"commands","workspace","properties","home","command_help","problems","build_output","terminal","tasks","outline","usages","call_hierarchy","form_toolbox","form_tree","form_properties"};
 _Static_assert(sizeof(ids)/sizeof(ids[0])==XIDE_WINDOW_COUNT,"Every IDE panel needs a stable layout ID.");
 static xstrview sv(const char* s) { return (xstrview){s,strlen(s)}; }
 static xvalue* get(const xvalue* v,const char* key) { return xideMetaField(v,sv(key)); }
@@ -190,5 +190,192 @@ int xideLayoutRestore(xide_app* app,const xvalue* state,xide_model_error* error)
     if(app->activeDocument && app->activeDocument->open) {
         xui_dock_window_info_t info={0}; info.iSize=sizeof(info); xuiDockPanelGetWindowInfo(app->dock,app->activeDocument->window,&info); if(info.iPane>=0) app->documentPane=info.iPane;
     }
+    return 1;
+}
+
+static int toolId(const xvalue* value)
+{
+    const char* id=text(value);
+    if(!id) return 0;
+    for(int i=0;i<XIDE_WINDOW_COUNT;++i) if(i!=XIDE_HOME && !strcmp(id,ids[i])) return 1;
+    return 0;
+}
+
+static xvalue* joinBranches(xvalue** documents,xvalue** tools)
+{
+    xvalue* root=xrtValueObject();
+    if(!root || !xrtValueObjectSetNew(root,sv("type"),xrtValueString(sv("split"))) ||
+       !xrtValueObjectSetNew(root,sv("axis"),xrtValueString(sv("vertical"))) ||
+       !xrtValueObjectSetNew(root,sv("ratio"),xrtValueFloat(0.72)) ||
+       !take(root,"first",documents) || !take(root,"second",tools)) {
+        xrtValueRelease(root); return NULL;
+    }
+    return root;
+}
+
+/* Replace the profile's first document position with the live document tree.
+   Retain the split ratios surrounding the tool windows. */
+static xvalue* filterTree(const xvalue* source,int tools,int depth,xvalue** insertion)
+{
+    if(xrtValueIs(source,XVALUE_NULL)) return xrtValueNull();
+    const char* type=text(get(source,"type"));
+    if(!type || depth>64) return NULL;
+    if(!strcmp(type,"split")) {
+        xvalue* first=filterTree(get(source,"first"),tools,depth+1,insertion);
+        xvalue* second=filterTree(get(source,"second"),tools,depth+1,insertion);
+        xvalue* split=NULL;
+        if(first && second) {
+            if(xrtValueIs(first,XVALUE_NULL)) { split=second; second=NULL; }
+            else if(xrtValueIs(second,XVALUE_NULL)) { split=first; first=NULL; }
+            else {
+                split=xrtValueDeepClone(source);
+                if(!split || !take(split,"first",&first) || !take(split,"second",&second)) { xrtValueRelease(split); split=NULL; }
+            }
+        }
+        xrtValueRelease(first); xrtValueRelease(second); return split;
+    }
+    const xvalue* original=get(source,"tabs");
+    if(strcmp(type,"pane") || !xrtValueIs(original,XVALUE_ARRAY) || xideMetaCount(original)>10000) return NULL;
+    xvalue *tabs=xrtValueArray(),*pane=NULL;
+    const xvalue* active=get(source,"active"); int keepActive=0,hadDocuments=0;
+    if(!tabs) return NULL;
+    for(size_t i=0;i<xideMetaCount(original);++i) {
+        const xvalue* id=xrtValueArrayGet(original,i);
+        int isTool=toolId(id);
+        hadDocuments|=!isTool;
+        if(isTool!=tools) continue;
+        if(!xrtValueArrayAppendNew(tabs,xrtValueDeepClone(id))) goto done;
+        keepActive|=xrtValueEqual(id,active);
+    }
+    if(!xideMetaCount(tabs)) {
+        if(insertion && *insertion && hadDocuments) { pane=*insertion; *insertion=NULL; }
+        else pane=xrtValueNull();
+        goto done;
+    }
+    if(!keepActive) active=xrtValueArrayGet(tabs,0);
+    pane=xrtValueDeepClone(source);
+    if(!pane || !xrtValueObjectSetNew(pane,sv("active"),xrtValueDeepClone(active)) || !take(pane,"tabs",&tabs)) {
+        xrtValueRelease(pane); pane=NULL;
+    }
+    if(pane && insertion && *insertion && hadDocuments) {
+        const char* kind=text(get(*insertion,"type"));
+        if(kind && !strcmp(kind,"pane")) {
+            xvalue* liveTabs=get(*insertion,"tabs");
+            const xvalue* toolTabs=get(pane,"tabs");
+            for(size_t i=0;i<xideMetaCount(toolTabs);++i) {
+                if(!xrtValueArrayAppendNew(liveTabs,xrtValueDeepClone(xrtValueArrayGet(toolTabs,i)))) {
+                    xrtValueRelease(pane); pane=NULL; goto done;
+                }
+            }
+            xrtValueRelease(pane); pane=*insertion; *insertion=NULL;
+        } else {
+            xvalue* toolsPane=pane;
+            pane=joinBranches(insertion,&toolsPane);
+            xrtValueRelease(toolsPane);
+        }
+    }
+done:
+    xrtValueRelease(tabs); return pane;
+}
+
+static const xvalue* findRegion(const xvalue* layout,const char* name)
+{
+    const xvalue* regions=get(layout,"regions");
+    for(size_t i=0;name && i<xideMetaCount(regions);++i) {
+        const xvalue* region=xrtValueArrayGet(regions,i);
+        const char* kind=text(get(region,"kind"));
+        if(kind && !strcmp(kind,name)) return region;
+    }
+    return NULL;
+}
+
+static xvalue* combineRegion(const xvalue* current,const xvalue* profile)
+{
+    xvalue *docs=filterTree(get(current,"root"),0,0,NULL),*root=NULL,*region=NULL;
+    if(!docs) goto done;
+    int hasDocuments=!xrtValueIs(docs,XVALUE_NULL);
+    root=filterTree(get(profile,"root"),1,0,hasDocuments ? &docs : NULL);
+    if(!root) goto done;
+    int profileEmpty=xrtValueIs(root,XVALUE_NULL);
+    region=xrtValueDeepClone(hasDocuments && profileEmpty ? current : profile);
+    if(!region) goto done;
+    if(hasDocuments && docs) {
+        if(profileEmpty) { xrtValueRelease(root); root=docs; docs=NULL; }
+        else {
+            xvalue* tools=root;
+            root=joinBranches(&docs,&tools);
+            xrtValueRelease(tools);
+            if(!root) goto bad;
+        }
+    }
+    if(!take(region,"root",&root)) goto bad;
+    goto done;
+bad:
+    xrtValueRelease(region); region=NULL;
+done:
+    xrtValueRelease(root); xrtValueRelease(docs); return region;
+}
+
+static int mergeWindows(xvalue* out,const xvalue* source,int tools)
+{
+    if(!xrtValueIs(source,XVALUE_ARRAY) || xideMetaCount(source)>10000) return 0;
+    for(size_t i=0;i<xideMetaCount(source);++i) {
+        const xvalue* entry=xrtValueArrayGet(source,i);
+        if(toolId(get(entry,"id"))==tools && !xrtValueArrayAppendNew(out,xrtValueDeepClone(entry))) return 0;
+    }
+    return 1;
+}
+
+xvalue* xideLayoutWithTools(const xvalue* current,const xvalue* profile)
+{
+    xvalue *result=xrtValueDeepClone(current),*regions=xrtValueArray();
+    const xvalue* source=get(current,"regions");
+    int okay=result && regions && xideMetaCount(source)==5;
+    for(size_t i=0;okay && i<5;++i) {
+        const xvalue* region=xrtValueArrayGet(source,i);
+        const xvalue* match=findRegion(profile,text(get(region,"kind")));
+        xvalue* combined=match ? combineRegion(region,match) : NULL;
+        okay=combined && xrtValueArrayAppendNew(regions,combined);
+    }
+    if(okay) okay=take(result,"regions",&regions);
+    const char* const fields[]={"windows","floating"};
+    for(int i=0;okay && i<2;++i) {
+        xvalue* windows=xrtValueArray();
+        okay=windows && mergeWindows(windows,get(current,fields[i]),0) &&
+            mergeWindows(windows,get(profile,fields[i]),1) && take(result,fields[i],&windows);
+        xrtValueRelease(windows);
+    }
+    xrtValueRelease(regions);
+    if(!okay) { xrtValueRelease(result); return NULL; }
+    return result;
+}
+
+xvalue* xideLayoutCaptureSession(xide_app* app,xide_model_error* error)
+{
+    xvalue* state=xideLayoutCapture(app,error);
+    if(!state) return NULL;
+    int inactive=1-app->workbenchMode;
+    xvalue* profile=app->workbenchLayouts[inactive] ? xrtValueDeepClone(app->workbenchLayouts[inactive]) : xrtValueNull();
+    if(!profile || !take(state,"inactiveWorkbench",&profile) ||
+       !xrtValueObjectSetNew(state,sv("workbenchMode"),xrtValueInt(app->workbenchMode)) ||
+       !xrtValueObjectSetNew(state,sv("workbenchPreference"),xrtValueInt(app->workbenchPreference))) {
+        xrtValueRelease(profile); xrtValueRelease(state); fail(error,"Cannot capture workbench layouts."); return NULL;
+    }
+    return state;
+}
+
+int xideLayoutRestoreSession(xide_app* app,const xvalue* state,xide_model_error* error)
+{
+    if(!xideLayoutRestore(app,state,error)) return 0;
+    int mode=0,preference=0;
+    (void)number(get(state,"workbenchMode"),&mode);
+    (void)number(get(state,"workbenchPreference"),&preference);
+    app->workbenchMode=mode==XIDE_LAYOUT_UI ? XIDE_LAYOUT_UI : XIDE_LAYOUT_CODE;
+    app->workbenchPreference=preference<=XIDE_LAYOUT_PIN_CODE ? preference : XIDE_LAYOUT_AUTO;
+    for(int i=0;i<XIDE_LAYOUT_MODE_COUNT;++i) {
+        xrtValueRelease(app->workbenchLayouts[i]); app->workbenchLayouts[i]=NULL;
+    }
+    const xvalue* other=get(state,"inactiveWorkbench");
+    if(xrtValueIs(other,XVALUE_OBJECT)) app->workbenchLayouts[1-app->workbenchMode]=xrtValueDeepClone(other);
     return 1;
 }

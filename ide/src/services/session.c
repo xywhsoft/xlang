@@ -18,6 +18,7 @@
 #include "ui/layout_state.h"
 #include "ui/workspace_view.h"
 #include "ui/editor_view.h"
+#include "ui/form_view.h"
 #include "ui/rename_view.h"
 #include "ui/catalog_view.h"
 #include "theme/theme.h"
@@ -79,6 +80,7 @@ static uint64_t current(xide_app* app)
     uint64_t h=UINT64_C(1469598103934665603);
     h=hashText(h,app->workspaceModel.manifest); h=hashText(h,app->projectSessionPath); h=hashText(h,app->selectedProject);
     h=hash(h,&app->theme,sizeof(app->theme)); int layout=xuiDockPanelGetLayoutChangeCount(app->dock); h=hash(h,&layout,sizeof(layout));
+    h=hash(h,&app->workbenchLayoutRevision,sizeof(app->workbenchLayoutRevision));
     h=hashText(h,xuiEditGetText(xideCatalogSearchWidget(app)));
     if(app->selectedCommand>=0 && (size_t)app->selectedCommand<app->catalog.count) h=hashText(h,app->catalog.entries[app->selectedCommand].id);
     if(app->activeDocument) h=hashText(h,app->activeDocument->sessionId);
@@ -220,7 +222,7 @@ static char* snapshot(xide_session* s,const char* id,const char* kind,const unsi
     char* path=xideRecoveryPath(s->directory,relative,error); if(!path) return NULL;
     if(xidePathExists(path)) {
         char* native=xidePathNativeUtf8(path); size_t size=0;
-        unsigned char* old=native ? xrtFileReadAllLimit(native,16u*1024u*1024u+4u,&size) : NULL; free(native);
+        unsigned char* old=native ? xrtFileReadAllLimit(native,length ? length : 1,&size) : NULL; free(native);
         int same=old && size==length && (!length || !memcmp(old,bytes,length)); xrtFree(old);
         if(same) { free(path); return copy(relative); }
         free(path); char* unique=xideCreateId("snap"); if(!unique) return NULL;
@@ -265,8 +267,9 @@ static xvalue* captureDocument(xide_app* app,xide_document* d,int cleanExit,size
     if(d->cAnalysisContext) okay=okay && xideDocumentCContextValid(d->cAnalysisContext) && set(entry,"cAnalysisContext",xrtValueDeepClone(d->cAnalysisContext));
     free(path); xrtValueObjectRemove(entry,sv("recoveryText")); xrtValueObjectRemove(entry,sv("recoveryBaseline"));
     if(okay && (!d->path || (d->dirty && !cleanExit))) {
-        size_t length=strlen(content); *recoveryBytes+=length+d->baseline.rawLength;
-        if(length>16u*1024u*1024u || *recoveryBytes>128u*1024u*1024u) { fail(error,XIDE_MODEL_INVALID,"Recovery snapshot exceeds the current 128 MiB budget."); okay=0; }
+        size_t length=strlen(content),limit=xideTextFileLimit(d->path);
+        *recoveryBytes+=length+d->baseline.rawLength;
+        if(length>limit || d->baseline.rawLength>limit || *recoveryBytes>128u*1024u*1024u) { fail(error,XIDE_MODEL_INVALID,"Recovery snapshot exceeds the document or total size limit."); okay=0; }
         char* body=okay ? snapshot(s,d->sessionId,"text",(const unsigned char*)content,length,error) : NULL;
         char* baseline=body ? snapshot(s,d->sessionId,"base",d->baseline.raw,d->baseline.rawLength,error) : NULL;
         okay=body && baseline && setText(entry,"recoveryText",body) && setText(entry,"recoveryBaseline",baseline); free(body); free(baseline);
@@ -358,7 +361,7 @@ static int checkpointLocked(xide_app* app,int cleanExit,xide_model_error* error,
     xrtValueRelease(docs); xrtValueRelease(configs);
     free(activePath); free(ownerPath);
     if(okay && s->layoutReady) {
-        xvalue *layout=xrtValueDeepClone(s->layout.source),*states=xrtValueArray(),*state=xrtValueObject(),*dock=xideLayoutCapture(app,error); char* generation=xideCreateId("layout");
+        xvalue *layout=xrtValueDeepClone(s->layout.source),*states=xrtValueArray(),*state=xrtValueObject(),*dock=xideLayoutCaptureSession(app,error); char* generation=xideCreateId("layout");
         const xvalue* previous=layoutState(s,string(s->metadata.source,"layoutGeneration",""));
         if(dock && previous) { xvalue* merged=preserveFields(dock,get(previous,"dock"),0); xrtValueRelease(dock); dock=merged; }
         okay=layout && states && state && dock && generation && setText(layout,"format","xlang-ide-layout-1") && setText(state,"id",generation) && take(state,"dock",&dock) && append(states,&state);
@@ -551,7 +554,8 @@ static int restoreDocument(xide_app* app,const xvalue* entry)
     const char* language=string(entry,"language",path ? xideLanguageForPath(path) : "text");
     if(get(entry,"recoveryText")) {
         char* bodyPath=xideRecoveryPath(s->directory,string(entry,"recoveryText",""),&error),*basePath=xideRecoveryPath(s->directory,string(entry,"recoveryBaseline",""),&error); xide_text_file body={0},baseline={0};
-        if(bodyPath && basePath && xideTextFileRead(bodyPath,&body,&error) && xideTextFileRead(basePath,&baseline,&error))
+        size_t limit=xideTextFileLimit(path);
+        if(bodyPath && basePath && xideTextFileReadLimit(bodyPath,limit,&body,&error) && xideTextFileReadLimit(basePath,limit,&baseline,&error))
             d=xideDocumentRecover(&app->documents,path,string(entry,"title",path ? xidePathFilename(path) : "恢复的未命名文件"),language,&baseline,body.text,documentEpoch,&error);
         free(bodyPath); free(basePath); xideTextFileClear(&body); xideTextFileClear(&baseline);
     } else if(path) d=xideDocumentOpen(&app->documents,path,&error);
@@ -707,11 +711,11 @@ static void restore(xide_app* app)
     xideReadingRestore(app,get(root,"reading"),0);
     const xvalue* layout=s->layoutReady ? layoutState(s,string(root,"layoutGeneration","")) : NULL;
     const xvalue* dock=layout ? get(layout,"dock") : xideMigrationJournalDock(s->migrationJournal,string(root,"layoutGeneration",""));
-    xide_model_error error={0}; if(dock && !xideLayoutRestore(app,dock,&error)) { s->layoutReady=0; report(app,error.message); }
+    xide_model_error error={0}; if(dock && !xideLayoutRestoreSession(app,dock,&error)) { s->layoutReady=0; report(app,error.message); }
     if(active) {
         app->activeDocument=active; xui_dock_window_info_t info={0}; info.iSize=sizeof(info); xuiDockPanelGetWindowInfo(app->dock,active->window,&info);
         if(info.iState==XUI_DOCK_PANEL_WINDOW_HIDDEN) xideEditorShow(app,active);
-        else xuiSetFocusWidget(app->context,active->editor);
+        else xuiSetFocusWidget(app->context,xideFormViewFocus(active));
     } else if(xideWorkbenchWindowVisible(app,XIDE_HOME)>0) {
         xui_dock_window_info_t home={0};home.iSize=sizeof(home);
         int selected=xuiDockPanelGetWindowInfo(app->dock,app->windows[XIDE_HOME],&home)==XUI_OK &&
