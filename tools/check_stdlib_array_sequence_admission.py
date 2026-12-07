@@ -10,6 +10,7 @@ import re
 import shutil
 import subprocess
 import sys
+from runtime_layout import runtime_directory
 
 def digest(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -17,10 +18,12 @@ def digest(path: Path) -> str:
 def main() -> int:
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--out',type=Path,required=True)
+    parser.add_argument('--sdk-directory',type=Path,help='Use declarations from a matching platform SDK')
     parser.add_argument('--sanitize',action='store_true')
     parser.add_argument('--shared',action='store_true',help='Real product ABI; sanitizer instruments host only')
     args=parser.parse_args()
     root=Path(__file__).resolve().parents[1]; out=args.out.resolve()
+    sdk=args.sdk_directory.resolve() if args.sdk_directory else runtime_directory(root)
     cc,nm=shutil.which('gcc'),shutil.which('nm')
     objdump=shutil.which('objdump') if args.shared and os.name=='nt' else None
     if out.exists() or not cc or not nm or (args.sanitize and os.name=='nt') or (args.shared and os.name=='nt' and not objdump):
@@ -31,13 +34,15 @@ def main() -> int:
         'src/runtime/xl6_array_reference_value.c','src/runtime/xl6_array_erased.c',
         'src/runtime/xl6_array_sequence_admission.c','src/runtime/xl6_array_primitive_admission.c',
         'src/runtime/xl6_array_reference_admission.c','src/runtime/xl6_value_admission.c',
-        'src/runtime/xl6_string_type.c','src/runtime/xl6_nullable_string.c','src/runtime/xl6_ownership_plan.c']
+        'src/runtime/xl6_string_type.c','src/runtime/xl6_nullable_string.c','src/runtime/xl6_ownership_plan.c',
+        'src/runtime/xl6_code_lease.c','src/runtime/xl6_foreign_context.c',
+        'src/runtime/xl6_foreign_callback_scope.c','src/runtime/xl6_callback_failure.c']
     sources.append('src/api/xl_foreign_error.c')
-    product=root/('release/win_x64/xl.dll' if os.name=='nt' else 'release/libxl.so')
+    product=sdk/('xl.dll' if os.name=='nt' else 'libxl.so')
     files={Path(__file__),Path(cc),Path(nm),Path(sys.executable),root/'lib/xrt/xrt.h',root/'lib/xruntime/xruntime.h'}
     files.update(root/name for name in sources)
     files.add(root/'src/api/xl_foreign_error.h')
-    for directory in ['src/runtime','release/include']: files.update((root/directory).rglob('*.h'))
+    for directory in (root/'src/runtime',sdk/'include'): files.update(directory.rglob('*.h'))
     if args.shared:
         files.add(product)
         if objdump: files.add(Path(objdump))
@@ -49,7 +54,8 @@ def main() -> int:
     out.mkdir(parents=True)
     if args.shared and os.name=='nt': shutil.copy2(product,out/'xl.dll')
     env=dict(os.environ)
-    flags=['-std=c11','-Wall','-Wextra','-Werror','-DXL6_TEST_ERASED_STACK','-I.','-Irelease','-Irelease/include']
+    flags=['-std=c11','-Wall','-Wextra','-Werror','-DXL6_TEST_ERASED_STACK','-I.',
+        '-I'+str(sdk),'-I'+str(sdk/'include')]
     links=[] if os.name=='nt' else ['-pthread','-lm']
     if os.name!='nt': flags+=['-D_GNU_SOURCE']
     if args.sanitize:
@@ -68,7 +74,7 @@ def main() -> int:
             selected,linked=sources,links
             if args.shared:
                 selected=[host]
-                linked=[str(product)] if os.name=='nt' else ['-Lrelease','-lxl','-Wl,-rpath,'+str(root/'release'),*links]
+                linked=[str(product)] if os.name=='nt' else [str(product),'-Wl,-rpath,'+str(sdk),*links]
             run(lane+'.build',[cc,*flags,f'-O{level}',*selected,*linked,'-o',str(binary)],timeout=180)
             symbols=run(lane+'.symbols',([objdump,'-p',str(product)] if objdump else
                 [nm,*(['-D'] if args.shared else []),'--defined-only',str(product if args.shared else binary)]))
