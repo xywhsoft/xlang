@@ -1,0 +1,18 @@
+import pdf
+
+func main(...)
+    string path = env.get("XLANG_PDF_FIXTURE") ?? "document-options.pdf"
+    auto output = pdf.create(path, "Project notes")
+    assert output.setPermissions(pdf.PERMISSION_ALL, pdf.ENCRYPTION_AES_128, "example-owner", "example-reader")
+    output.setAuthor("Project team")
+    output.setLanguage("en-US")
+    output.addTextPage("Review notes")
+    output.close()
+
+    auto document = pdf.openWithPassword(path, "example-reader")
+    assert document.title() == "Project notes"
+    assert (document.author() ?? "") == "Project team"
+    assert (document.language() ?? "") == "en-US"
+    document.close()
+    println("PDF encrypted metadata example ok")
+end

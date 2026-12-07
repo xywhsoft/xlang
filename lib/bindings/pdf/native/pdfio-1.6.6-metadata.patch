@@ -1,0 +1,64 @@
+--- a/pdfio-dict.c
++++ b/pdfio-dict.c
+@@ -542 +542 @@
+-  else if (value && value->type == PDFIO_VALTYPE_BINARY && value->value.binary.datalen > 3 && value->value.binary.datalen < 4096)
++  else if (value && value->type == PDFIO_VALTYPE_BINARY && value->value.binary.datalen < 4096)
+--- a/pdfio-file.c
++++ b/pdfio-file.c
+@@ -23,0 +24 @@
++static time_t		get_info_date(pdfio_file_t *pdf, const char *key);
+@@ -870 +871 @@
+-  return (pdf && pdf->info_obj ? pdfioDictGetDate(pdfioObjGetDict(pdf->info_obj), "CreationDate") : 0);
++  return (get_info_date(pdf, "CreationDate"));
+@@ -933 +934 @@
+-  return (pdf && pdf->info_obj ? pdfioDictGetDate(pdfioObjGetDict(pdf->info_obj), "ModDate") : 0);
++  return (get_info_date(pdf, "ModDate"));
+@@ -1740,0 +1742,17 @@
++}
++
++
++//
++// 'get_info_date()' - Get a date value, including dates stored as hex strings.
++//
++
++static time_t
++get_info_date(pdfio_file_t *pdf, const char *key)
++{
++  pdfio_dict_t *dict = pdf && pdf->info_obj ? pdfioObjGetDict(pdf->info_obj) : NULL;
++
++  if (pdfioDictGetType(dict, key) == PDFIO_VALTYPE_DATE)
++    return (pdfioDictGetDate(dict, key));
++
++  const char *text = pdfioDictGetString(dict, key);
++  return (text ? _pdfioValueParseDate(text) : 0);
+--- a/pdfio-private.h
++++ b/pdfio-private.h
+@@ -443,0 +444 @@
++extern time_t		_pdfioValueParseDate(const char *s) _PDFIO_INTERNAL;
+--- a/pdfio-value.c
++++ b/pdfio-value.c
+@@ -17 +16,0 @@
+-static time_t	get_date_time(const char *s);
+@@ -216 +215 @@
+-	  if ((timeval = get_date_time((char *)utf8)) != 0)
++	  if ((timeval = _pdfioValueParseDate((char *)utf8)) != 0)
+@@ -228 +227 @@
+-        else if ((timeval = get_date_time((char *)temp)) != 0)
++        else if ((timeval = _pdfioValueParseDate((char *)temp)) != 0)
+@@ -407 +406 @@
+-    if ((timeval = get_date_time(token + 1)) != 0)
++    if ((timeval = _pdfioValueParseDate(token + 1)) != 0)
+@@ -809,5 +808,5 @@
+-// 'get_date_time()' - Convert PDF date/time value to time_t.
+-//
+-
+-static time_t				// O - Time in seconds or `0` for none
+-get_date_time(const char *s)		// I - PDF date/time value
++// '_pdfioValueParseDate()' - Convert PDF date/time value to time_t.
++//
++
++time_t					// O - Time in seconds or `0` for none
++_pdfioValueParseDate(const char *s)		// I - PDF date/time value
+@@ -821 +820 @@
+-  PDFIO_DEBUG("get_date_time(s=\"%s\")\n", s);
++  PDFIO_DEBUG("_pdfioValueParseDate(s=\"%s\")\n", s);

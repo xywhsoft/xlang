@@ -446,6 +446,17 @@ Windows 的 Poppler 渲染显示拉丁重音和希腊字形，pypdf 提取结果
 [PDFio 1.6.6 字体接口](https://github.com/michaelrsweet/pdfio/blob/v1.6.6/pdfio-content.h)
 [2.5.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-pdf-fonts-20261208.json)
 
+### PDF 2.6.0 候选包
+
+新增文档标题、作者、创建工具、关键词、语言、来源文件名、生成工具、主题和时间字段的读取，
+以及 PDFio 支持的对应写入接口。`titleValue()` 保留缺失值，`title()` 继续提供空串回退。
+语言标签由 PDF 文档持有。日期沿用 PDFio 的 Unix 秒和缺失值约定。
+
+`setPermissions()` 支持 AES-128 和 RC4-128 写入，保留原生权限位。`openWithPassword()`
+提供单次密码输入，`openWithPasswordProvider()` 支持原生触发的同步重试和取消。
+PDFio 1.6.6 补丁让信息字典中的十六进制日期复用上游日期解析，也恢复了加密短字符串的读取。
+[PDFio 1.6.6 文件接口](https://github.com/michaelrsweet/pdfio/blob/v1.6.6/pdfio-file.c)
+
 ## Sciter 窗口与文档配置
 
 | SDK 入口 | xlang 调用 |

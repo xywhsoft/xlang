@@ -1,0 +1,148 @@
+import pdf
+
+func writeMetadata(pdf.Document document, string region)
+    // The catalog is written after this local string goes out of scope.
+    string language = "fr-" + region
+    document.setLanguage(language)
+    document.setTitle("Résumé des essais")
+    document.setAuthor("Renée")
+    document.setCreator("XL")
+    document.setKeywords("")
+    document.setSubject("Métadonnées")
+    document.setCreationDate(1700000000)
+    document.setModificationDate(1700000042)
+end
+
+func expectMetadata(pdf.Document document, string path)
+    assert (document.filename() ?? "") == path
+    assert (document.titleValue() ?? "") == "Résumé des essais"
+    assert (document.author() ?? "") == "Renée"
+    assert (document.creator() ?? "") == "XL"
+    assert (document.keywords() ?? "absent") == ""
+    assert (document.subject() ?? "") == "Métadonnées"
+    assert (document.language() ?? "") == "fr-CA"
+    assert document.creationDate() == 1700000000
+    assert document.modificationDate() == 1700000042
+    assert document.producer() != null
+end
+
+func writeProtected(string path, c_int encryption, c_int permissionBits)
+    auto document = pdf.create(path)
+    assert document.author() == null
+    assert document.language() == null
+    assert document.modificationDate() == 0
+    assert not document.setPermissions(permissionBits, pdf.ENCRYPTION_RC4_40)
+    assert not document.setPermissions(permissionBits, pdf.ENCRYPTION_AES_256)
+    assert document.setPermissions(permissionBits, encryption, "owner-test", "reader-test")
+    assert not document.setPermissions(permissionBits, encryption, "other-owner", "other-reader")
+    writeMetadata(document, "CA")
+    expectMetadata(document, path)
+    document.addTextPage("Encrypted page")
+    bool invalidDate = false
+    try
+        document.setModificationDate(253402300800)
+    catch ValueError error
+        invalidDate = true
+    end
+    assert invalidDate and document.modificationDate() == 1700000042
+    document.close()
+end
+
+func expectProtected(pdf.Document document, string path, c_int encryption, c_int permissionBits)
+    expectMetadata(document, path)
+    auto flags, algorithm = document.permissions()
+    assert algorithm == encryption and flags == permissionBits
+    auto page = document.page(0)
+    if page == null then throw RuntimeError "Missing protected page" end
+    auto stream = page.openPageStream(0)
+    assert stream.read(256) != b""
+    stream.close()
+    bool readOnly = false
+    try
+        document.setTitle("unwritable")
+    catch RuntimeError error
+        readOnly = true
+    end
+    assert readOnly
+    document.close()
+end
+
+func checkEncrypted(string path, c_int encryption)
+    // Reserved PDF permission bits plus permission to print.
+    c_int permissionBits = -3900
+    writeProtected(path, encryption, permissionBits)
+
+    bool missingPassword = false
+    try
+        pdf.open(path)
+    catch RuntimeError error
+        missingPassword = true
+    end
+    assert missingPassword
+
+    bool wrongPassword = false
+    try
+        pdf.openWithPassword(path, "wrong")
+    catch RuntimeError error
+        wrongPassword = true
+    end
+    assert wrongPassword
+
+    expectProtected(pdf.openWithPassword(path, "reader-test"), path, encryption, permissionBits)
+    expectProtected(pdf.openWithPassword(path, "owner-test"), path, encryption, permissionBits)
+
+    int calls = 0
+    auto fromCallback = pdf.openWithPasswordProvider(path, func(string filename, int attempt) as string?
+        assert filename == path
+        calls += 1
+        assert attempt == calls
+        if attempt == 1 then return "wrong-first-attempt" end
+        return "reader-test"
+    end)
+    assert calls == 2
+    expectProtected(fromCallback, path, encryption, permissionBits)
+
+    calls = 0
+    bool canceled = false
+    try
+        pdf.openWithPasswordProvider(path, func(string filename, int attempt) as string?
+            calls += 1
+            return null
+        end)
+    catch RuntimeError error
+        canceled = true
+    end
+    assert canceled and calls == 1
+end
+
+func main(...)
+    string path = env.get("XLANG_PDF_FIXTURE") ?? "document-options-test.pdf"
+    checkEncrypted(path, pdf.ENCRYPTION_AES_128)
+    checkEncrypted(path + ".rc4.pdf", pdf.ENCRYPTION_RC4_128)
+
+    string plainPath = path + ".plain.pdf"
+    auto plainOutput = pdf.create(plainPath)
+    assert plainOutput.setPermissions(pdf.PERMISSION_ALL, pdf.ENCRYPTION_NONE)
+    writeMetadata(plainOutput, "CA")
+    plainOutput.addTextPage("Plain metadata")
+    plainOutput.close()
+    auto plain = pdf.open(plainPath)
+    expectMetadata(plain, plainPath)
+    plain.close()
+
+    string blankPath = path + ".blank.pdf"
+    auto output = pdf.create(blankPath)
+    assert output.setPermissions(pdf.PERMISSION_ALL, pdf.ENCRYPTION_AES_128, "owner-only")
+    output.addTextPage("Blank user password")
+    output.close()
+    int calls = 0
+    auto blank = pdf.openWithPasswordProvider(blankPath, func(string filename, int attempt) as string?
+        calls += 1
+        return null
+    end)
+    assert calls == 0 and blank.pageCount() == 1
+    auto flags, algorithm = blank.permissions()
+    assert flags == pdf.PERMISSION_ALL and algorithm == pdf.ENCRYPTION_AES_128
+    blank.close()
+    println("PDF metadata, passwords and permissions ok")
+end

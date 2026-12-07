@@ -162,6 +162,9 @@ def main():
         pdf_font_fixture = package / 'resources/OpenSans-Regular.ttf'
         if not pdf_font_fixture.is_file() or not (package / 'resources/OpenSans-LICENSE.txt').is_file():
             parser.error('Stage OpenSans-Regular.ttf and OpenSans-LICENSE.txt from the locked PDFio testfiles with --resource')
+    if args.name == 'pdf' and 'test/document_options.xl' in metadata.get('coverage', {}).get('tests', []):
+        cases = {**cases, 'examples/document_options.xl': 'PDF encrypted metadata example ok',
+                 'test/document_options.xl': 'PDF metadata, passwords and permissions ok'}
     if args.name == 'postgresql' and 'test/execution.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'examples/prepared_copy.xl': 'PostgreSQL prepared and COPY example ok',
                  'test/execution.xl': 'PostgreSQL extended execution ok'}

@@ -108,3 +108,31 @@ and embedded from memory because the linked TrueType loader uses narrow paths.
 distribution. To stage the font tests, pass that distribution's
 `testfiles/OpenSans-Regular.ttf` and `testfiles/OpenSans-LICENSE.txt` as
 `--resource` inputs to `tools/stage_service_extlib.py`.
+
+## Document metadata and passwords
+
+Read the author, creator, keywords, language, filename, producer, subject and
+title through `Document`. Optional fields preserve the distinction between an
+absent value and an empty string. `title()` keeps its historical empty-string
+fallback. Use `titleValue()` for the optional title. Metadata setters require a
+document opened for writing. `creationDate()` and `modificationDate()` use UTC
+Unix seconds. A value of zero also represents an absent date in PDFio. Setters
+accept dates from the Unix epoch through the platform's four-digit year range.
+
+Call `setPermissions()` before creating any numbered objects or pages. Its
+return value reports whether PDFio accepted the configuration. The locked
+backend writes AES-128 and RC4-128. `ENCRYPTION_NONE` leaves the existing
+configuration in place. Permission bits are passed through to PDFio unchanged.
+The permission flags in an encrypted file are advisory downstream.
+
+`openWithPassword()` supplies a single candidate. `openWithPasswordProvider()`
+invokes a synchronous provider with the filename and a one-based request
+number. Return a password string to continue or `null` to stop. PDFio tries
+the blank password first and controls retries. Its supported encryption
+handlers use the first 32 password bytes. The bridge's temporary native
+password storage is cleared when the open call returns.
+
+`examples/document_options.xl` creates a protected document and opens it with
+the reader password. Build the backend from the pinned archive with the
+[SDK preparation tool](../../../tools/prepare_pdfio_sdk.py) so encrypted
+document dates and short metadata strings round-trip on PDFio 1.6.6.

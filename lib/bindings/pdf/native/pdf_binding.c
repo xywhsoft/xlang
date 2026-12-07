@@ -1,6 +1,8 @@
 #include <math.h>
+#include <string.h>
 #include <pdfio-content.h>
 #include "../include/pdf_bridge.h"
+#include "../include/pdf_document_abi.h"
 
 #ifdef XL_SERVICE_BUILD_DLL
 #define XL_EXPORT __declspec(dllexport)
@@ -19,6 +21,92 @@ static bool quiet_error(pdfio_file_t *file, const char *message, void *context)
 XL_EXPORT pdfio_file_t *xl_pdf_open(const char *path)
 {
     return pdfioFileOpen(path, NULL, NULL, quiet_error, NULL);
+}
+
+struct XlPdfPasswordAttempt {
+    char value[33];
+};
+
+typedef struct {
+    XlPdfPasswordProvider provider;
+    void *context;
+    XlPdfPasswordAttempt attempt;
+    int number;
+} PasswordRequest;
+
+static void clear_password(XlPdfPasswordAttempt *attempt)
+{
+    volatile char *value = attempt->value;
+    for (size_t i = 0; i < sizeof(attempt->value); ++i) value[i] = '\0';
+}
+
+XL_EXPORT void xl_pdf_password_assign(XlPdfPasswordAttempt *attempt, const char *password)
+{
+    /* The locked PDFio security handlers use at most 32 password bytes. */
+    size_t length = 0;
+    while (length < sizeof(attempt->value) - 1 && password[length] != '\0') ++length;
+    memcpy(attempt->value, password, length);
+    attempt->value[length] = '\0';
+}
+
+static const char *request_password(void *data, const char *filename)
+{
+    (void)filename;
+    PasswordRequest *request = data;
+    clear_password(&request->attempt);
+    if (!request->provider(request->context, &request->attempt, ++request->number)) return NULL;
+    return request->attempt.value;
+}
+
+XL_EXPORT pdfio_file_t *xl_pdf_open_with_password(const char *path, XlPdfPasswordProvider provider, void *context)
+{
+    if (!provider) return xl_pdf_open(path);
+    PasswordRequest request = {.provider = provider, .context = context};
+    pdfio_file_t *file = pdfioFileOpen(path, request_password, &request, quiet_error, NULL);
+    clear_password(&request.attempt);
+    return file;
+}
+
+XL_EXPORT bool xl_pdf_set_permissions(pdfio_file_t *file, int permissions, int encryption,
+                                      const XlPdfPasswords *passwords)
+{
+    return pdfioFileSetPermissions(file, permissions, (pdfio_encryption_t)encryption,
+                                    passwords->owner, passwords->user);
+}
+
+XL_EXPORT int64_t xl_pdf_creation_date(pdfio_file_t *file) { return pdfioFileGetCreationDate(file); }
+XL_EXPORT int64_t xl_pdf_modification_date(pdfio_file_t *file) { return pdfioFileGetModificationDate(file); }
+
+static bool valid_metadata_date(int64_t seconds)
+{
+    if (seconds < 0 || seconds > INT64_C(253402300799) || (int64_t)(time_t)seconds != seconds) return false;
+#ifdef _WIN32
+    time_t timestamp = (time_t)seconds;
+    struct tm utc;
+    if (gmtime_s(&utc, &timestamp) != 0) return false;
+#endif
+    return true;
+}
+
+XL_EXPORT bool xl_pdf_set_creation_date(pdfio_file_t *file, int64_t seconds)
+{
+    if (!valid_metadata_date(seconds)) return false;
+    pdfioFileSetCreationDate(file, (time_t)seconds);
+    return true;
+}
+
+XL_EXPORT bool xl_pdf_set_modification_date(pdfio_file_t *file, int64_t seconds)
+{
+    if (!valid_metadata_date(seconds)) return false;
+    pdfioFileSetModificationDate(file, (time_t)seconds);
+    return true;
+}
+
+XL_EXPORT bool xl_pdf_set_language(pdfio_file_t *file, const char *language)
+{
+    /* PDFio's language setter borrows its input until the catalog is written. */
+    const char *stored = pdfioStringCreate(file, language);
+    return stored && pdfioDictSetString(pdfioFileGetCatalog(file), "Lang", stored);
 }
 
 XL_EXPORT pdfio_file_t *xl_pdf_create(const char *path, const char *title)

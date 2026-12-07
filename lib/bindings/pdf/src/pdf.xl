@@ -21,14 +21,18 @@ export class Document
     private bool writing
     private bool writeFailed = false
 
-    create(string path, bool write=false, string title="")
+    create(string path, bool write=false, string title="", PasswordProvider? passwordProvider=null)
         if path == "" then throw ValueError "PDF path is empty" end
+        path = checkedText(path)
         self.writing = write
         _NativePdfFile? handle = null
         if write then
-            handle = _create(checkedText(path), checkedText(title))
+            if passwordProvider != null then throw ValueError "PDF password provider requires a document opened for reading" end
+            handle = _create(path, checkedText(title))
+        elseif passwordProvider != null then
+            handle = openPasswordDocument(path, passwordProvider)
         else
-            handle = _open(checkedText(path))
+            handle = _open(path)
         end
         if handle == null then throw RuntimeError "Unable to open PDF " + path end
         self.file = handle
@@ -137,6 +141,80 @@ export class Document
         return _title(self._graphHandle())
     end
 
+    func titleValue() as string?
+        return _getTitle(self._graphHandle())
+    end
+
+    func author() as string?
+        return _getAuthor(self._graphHandle())
+    end
+
+    func creator() as string?
+        return _getCreator(self._graphHandle())
+    end
+
+    func keywords() as string?
+        return _getKeywords(self._graphHandle())
+    end
+
+    func language() as string?
+        return _getLanguage(self._graphHandle())
+    end
+
+    func filename() as string?
+        return _getFilename(self.checked())
+    end
+
+    func producer() as string?
+        return _getProducer(self._graphHandle())
+    end
+
+    func subject() as string?
+        return _getSubject(self._graphHandle())
+    end
+
+    func creationDate() as int64
+        return _creationDate(self._graphHandle())
+    end
+
+    func modificationDate() as int64
+        return _modificationDate(self._graphHandle())
+    end
+
+    func setTitle(string value)
+        _setTitle(self._writeHandle(), checkedText(value))
+    end
+
+    func setAuthor(string value)
+        _setAuthor(self._writeHandle(), checkedText(value))
+    end
+
+    func setCreator(string value)
+        _setCreator(self._writeHandle(), checkedText(value))
+    end
+
+    func setKeywords(string value)
+        _setKeywords(self._writeHandle(), checkedText(value))
+    end
+
+    func setLanguage(string value)
+        if not _setLanguage(self._writeHandle(), checkedText(value)) then
+            throw RuntimeError "Unable to write PDF language metadata"
+        end
+    end
+
+    func setSubject(string value)
+        _setSubject(self._writeHandle(), checkedText(value))
+    end
+
+    func setCreationDate(int64 seconds)
+        if not _setCreationDate(self._writeHandle(), seconds) then throw ValueError "PDF creation date is out of range" end
+    end
+
+    func setModificationDate(int64 seconds)
+        if not _setModificationDate(self._writeHandle(), seconds) then throw ValueError "PDF modification date is out of range" end
+    end
+
     func version() as string
         return _version(self.checked())
     end
@@ -183,6 +261,14 @@ export class Document
 
     func permissions() as (c_int,c_int)
         return _filePermissions(self._readGraphHandle())
+    end
+
+    func setPermissions(c_int permissions, c_int encryption, string? ownerPassword=null, string? userPassword=null) as bool
+        auto file = self._writeHandle()
+        if encryption != ENCRYPTION_NONE and encryption != ENCRYPTION_RC4_128 and encryption != ENCRYPTION_AES_128 then
+            return false
+        end
+        return _setPermissions(file, permissions, encryption, optionalPdfText(ownerPassword), optionalPdfText(userPassword))
     end
 
     func addTextPage(string text, c_double width=612, c_double height=792)
@@ -397,6 +483,18 @@ end
 
 export func open(string path) as Document
     return Document(path)
+end
+
+export func openWithPasswordProvider(string path, PasswordProvider provider) as Document
+    return Document(path, false, "", provider)
+end
+
+export func openWithPassword(string path, string password) as Document
+    password = checkedText(password)
+    return openWithPasswordProvider(path, func(string filename, int attempt) as string?
+        if attempt == 1 then return password end
+        return null
+    end)
 end
 
 export func create(string path, string title="") as Document

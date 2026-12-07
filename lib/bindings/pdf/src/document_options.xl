@@ -1,0 +1,40 @@
+extern "XlPdfPasswordAttempt*" class _PdfPasswordAttempt @header("pdf_document_abi.h") @lifetime("callback")
+    native point handle
+end
+
+export typedef PasswordProvider = func(string, int) as string?
+typedef _NativePasswordProvider = func(_PdfPasswordAttempt, c_int) as c_int
+
+extern "xl_pdf_open_with_password" @header("pdf_document_abi.h") @no_raise @c_sync_callback(1,-1,0,"first","pdf_document_abi.h") func _openPassword(string path, _NativePasswordProvider provider) as _NativePdfFile?
+extern "xl_pdf_password_assign" @header("pdf_document_abi.h") @no_raise func _assignPassword(_PdfPasswordAttempt attempt, string password)
+extern "xl_pdf_set_permissions" @header("pdf_document_abi.h") @no_raise @c_pack(3,"XlPdfPasswords",3,2) @c_pack_field(3,"owner",3,"c_string") @c_pack_field(3,"user",4,"c_string") func _setPermissions(_NativePdfFile file, c_int permissions, c_int encryption, string? owner, string? user) as bool
+
+extern "pdfioFileGetAuthor" @header("pdf_document_abi.h") @no_raise @c_result("cstring") func _getAuthor(_NativePdfFile file) as string?
+extern "pdfioFileGetCreator" @header("pdf_document_abi.h") @no_raise @c_result("cstring") func _getCreator(_NativePdfFile file) as string?
+extern "pdfioFileGetKeywords" @header("pdf_document_abi.h") @no_raise @c_result("cstring") func _getKeywords(_NativePdfFile file) as string?
+extern "pdfioFileGetLanguage" @header("pdf_document_abi.h") @no_raise @c_result("cstring") func _getLanguage(_NativePdfFile file) as string?
+extern "pdfioFileGetName" @header("pdf_document_abi.h") @no_raise @c_result("cstring") func _getFilename(_NativePdfFile file) as string?
+extern "pdfioFileGetProducer" @header("pdf_document_abi.h") @no_raise @c_result("cstring") func _getProducer(_NativePdfFile file) as string?
+extern "pdfioFileGetSubject" @header("pdf_document_abi.h") @no_raise @c_result("cstring") func _getSubject(_NativePdfFile file) as string?
+extern "pdfioFileGetTitle" @header("pdf_document_abi.h") @no_raise @c_result("cstring") func _getTitle(_NativePdfFile file) as string?
+extern "xl_pdf_creation_date" @header("pdf_document_abi.h") @no_raise func _creationDate(_NativePdfFile file) as int64
+extern "xl_pdf_modification_date" @header("pdf_document_abi.h") @no_raise func _modificationDate(_NativePdfFile file) as int64
+
+extern "pdfioFileSetAuthor" @header("pdf_document_abi.h") @no_raise func _setAuthor(_NativePdfFile file, string value)
+extern "pdfioFileSetCreator" @header("pdf_document_abi.h") @no_raise func _setCreator(_NativePdfFile file, string value)
+extern "pdfioFileSetKeywords" @header("pdf_document_abi.h") @no_raise func _setKeywords(_NativePdfFile file, string value)
+extern "pdfioFileSetSubject" @header("pdf_document_abi.h") @no_raise func _setSubject(_NativePdfFile file, string value)
+extern "pdfioFileSetTitle" @header("pdf_document_abi.h") @no_raise func _setTitle(_NativePdfFile file, string value)
+extern "xl_pdf_set_language" @header("pdf_document_abi.h") @no_raise func _setLanguage(_NativePdfFile file, string value) as bool
+extern "xl_pdf_set_creation_date" @header("pdf_document_abi.h") @no_raise func _setCreationDate(_NativePdfFile file, int64 value) as bool
+extern "xl_pdf_set_modification_date" @header("pdf_document_abi.h") @no_raise func _setModificationDate(_NativePdfFile file, int64 value) as bool
+
+func openPasswordDocument(string path, PasswordProvider provider) as _NativePdfFile?
+    _NativePasswordProvider callback = func(_PdfPasswordAttempt attempt, c_int number) as c_int
+        auto password = provider(path, int(number))
+        if password == null then return 0 end
+        _assignPassword(attempt, checkedText(password))
+        return 1
+    end
+    return _openPassword(path, callback)
+end

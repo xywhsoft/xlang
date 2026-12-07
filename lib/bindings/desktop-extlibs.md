@@ -42,7 +42,10 @@ Sciter qualification engines. C++ compilation uses `--cxx`.
   source archive and apply the two pinned patches. They correct runtime
   dictionary loading, isolated TextRank results and the empty stop-word
   file error path.
-- For PDFio, configure and build the shared library on Linux. On MinGW
+- For PDFio 2.6.0 and later, prepare the PDFio v1.6.6 sources with
+  `python tools/prepare_pdfio_sdk.py --archive /path/to/pdfio-1.6.6.tar.gz --output /path/to/pdfio-sdk`.
+  The tool verifies the archive and applies the document metadata patch.
+  Configure and build the shared library on Linux. On MinGW
   Windows build the PDFio `pdfio-*.c` units and `ttf.c` with the upstream
   export file `pdfio1.def` and zlib. Compile the `pdfio-*.c` units with
   `-include lib/bindings/pdf/native/pdfio_windows_file.h` and include
