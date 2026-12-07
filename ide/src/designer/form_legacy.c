@@ -2002,16 +2002,20 @@ static int convertSelection(uid_document *target,const legacy_node *node,int kin
 
 static int convertCombo(uid_document *target,const legacy_node *node)
 {
+    /* Standalone UIDesign assigns the default options their zero-based row indices. */
+    static const char defaults[]=
+        "[{\"text\":\"Item 1\",\"value\":0},{\"text\":\"Item 2\",\"value\":1},{\"text\":\"Item 3\",\"value\":2}]";
     uid_combo_items items={0};
-    const char *cursor=property(node,"data.items");
+    const char *encoded=property(node,"data.items");
+    const char *cursor=encoded;
     int selected=barInteger(property(node,"data.selected"),0);
-    int value=barInteger(property(node,"data.selectedValue"),cursor ? 0 : 1);
+    int value=barInteger(property(node,"data.selectedValue"),0);
     int result=UID_OK, preferred=-1;
-    if (!cursor) result=uidComboItemsRead(UID_COMBO_ITEMS,&items);
-    else {
+    if (cursor) {
         char line[UID_MAX_TEXT+1],*cells[6];
         int escaped=beginRows(&cursor), count=0;
         while ((count=nextRow(&cursor,escaped,line,cells,6))>0) {
+            trimPlainFields(cells,count,escaped);
             if (!*cells[0]) continue;
             if (items.count==XUI_COMBOBOX_ITEM_CAPACITY) { result=UID_LIMIT; break; }
             int separator=!strcmp(cells[0],"-") || !_stricmp(cells[0],"separator") ||
@@ -2030,6 +2034,8 @@ static int convertCombo(uid_document *target,const legacy_node *node)
         }
         if (!result && count<0) result=UID_LIMIT;
     }
+    if (!result && !items.count && (!encoded || *encoded))
+        result=uidComboItemsRead(defaults,&items);
     if (preferred>=0) {
         selected=preferred;
         value=items.items[preferred].iValue;

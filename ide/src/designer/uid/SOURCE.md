@@ -742,6 +742,12 @@ and re-enabling the selected item, explicit Clear, Cancel, undo and redo,
 legacy import, reopening, and the selection read by the F5 program.
 [Verification record](F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-combo-pending-selection-result.json)
 
+Importing a standalone ComboBox with implicit options preserves the three
+enabled sample items and their values 0, 1 and 2. An explicitly empty list
+imports as empty. Plain option fields follow the standalone whitespace rules.
+The fixture reopens both kinds of imported list and runs them through F5.
+[Legacy ComboBox default verification](F:/CodexBuilds/xide-default-fidelity-20261208/delivery.json)
+
 Typing in the ComboBox option form refreshes the native dropdown and option
 list while preserving the active field and caret. The list labels the
 initial option. The preview keeps the last valid draft while a signed number

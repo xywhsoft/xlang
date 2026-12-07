@@ -7468,14 +7468,19 @@ static int testCombo(xide_app *app,uid_context *registry,const char *directory,x
     static const char legacy[]=
         "{\"format\":\"xui.uidesign\",\"version\":1,\"model\":{\"nodes\":["
         "{\"id\":7,\"type\":\"combobox\",\"parentId\":0,\"rect\":{\"x\":24,\"y\":22,\"w\":240,\"h\":37},"
-        "\"properties\":[{\"id\":\"data.items\",\"value\":\"First|off|true|18|4\\nseparator\\n第二项|yes|active|-72|9|false\"},"
+        "\"properties\":[{\"id\":\"data.items\",\"value\":\" First | off | true | 18 | 4 \\n separator \\n 第二项 | yes | active | -72 | 9 | false \"},"
         "{\"id\":\"behavior.useValue\",\"value\":\"on\"},{\"id\":\"data.selectedValue\",\"value\":\"18\"},"
         "{\"id\":\"data.menuTitles\",\"value\":\"copy|复制旧选项\"},{\"id\":\"metrics.itemHeight\",\"value\":\"0\"}]},"
         "{\"id\":8,\"type\":\"combobox\",\"parentId\":0,\"rect\":{\"x\":24,\"y\":90,\"w\":240,\"h\":37},"
         "\"properties\":[{\"id\":\"data.items\",\"value\":\"\"}]},"
         "{\"id\":9,\"type\":\"combobox\",\"parentId\":0,\"rect\":{\"x\":24,\"y\":144,\"w\":240,\"h\":37},"
         "\"properties\":[{\"id\":\"data.items\",\"value\":\"以后可用|off|false|-91\"},"
-        "{\"id\":\"behavior.useValue\",\"value\":\"true\"},{\"id\":\"data.selectedValue\",\"value\":\"-91\"}]}]}}";
+        "{\"id\":\"behavior.useValue\",\"value\":\"true\"},{\"id\":\"data.selectedValue\",\"value\":\"-91\"}]},"
+        "{\"id\":10,\"type\":\"combobox\",\"parentId\":0,\"rect\":{\"x\":24,\"y\":200,\"w\":240,\"h\":37},"
+        "\"properties\":[{\"id\":\"behavior.useValue\",\"value\":\"true\"}]},"
+        "{\"id\":11,\"type\":\"combobox\",\"parentId\":0,\"rect\":{\"x\":24,\"y\":252,\"w\":240,\"h\":37},"
+        "\"properties\":[{\"id\":\"data.items\",\"value\":\"   \\n  | enabled  \"},"
+        "{\"id\":\"behavior.useValue\",\"value\":\"true\"},{\"id\":\"data.selectedValue\",\"value\":\"2\"}]}]}}";
     xide_model_error error={0};
     char *path=xidePathResolve(directory,"ComboForm.xform.json"),*logic=xidePathResolve(directory,"ComboForm.xl");
     char *legacyPath=xidePathResolve(directory,"legacy-combo.uidesign.json"),*target=xidePathResolve(directory,"ImportedCombo.xform.json");
@@ -7686,10 +7691,19 @@ static int testCombo(xide_app *app,uid_context *registry,const char *directory,x
           xideLegacyFormImport(&app->documents,legacyPath,target,&error) &&
           xideTextFileRead(target,&file,&error) && uidDocumentLoad(registry,file.text,strlen(file.text),&restored)==UID_OK);
     uid_node_info imported;
+    for (int i=4;i<=5;++i) {
+        CHECK(uidNodeAt(restored,i,&imported)==UID_OK &&
+              uidComboItemsGet(restored,imported.id,&items)==UID_OK && items.count==3);
+        for (int row=0;row<items.count;++row)
+            CHECK(items.items[row].iValue==row && items.items[row].bEnabled);
+        CHECK(uidComboInitial(restored,imported.id,&items)==(i==4 ? 0 : 2));
+        uidComboItemsClear(&items);
+    }
     CHECK(uidNodeAt(restored,1,&imported)==UID_OK && !strcmp(imported.type,"xui.comboBox") &&
           uidComboItemsGet(restored,imported.id,&items)==UID_OK && items.count==3 &&
           uidComboInitial(restored,imported.id,&items)==2 && items.items[1].bSeparator &&
-          !items.items[0].bEnabled && items.items[2].iIcon==9 &&
+          !items.items[0].bEnabled && !strcmp(items.items[0].sText,"First") &&
+          !strcmp(items.items[2].sText,"第二项") && items.items[2].iIcon==9 &&
           uidInputTitlesGet(restored,imported.id,&titles)==UID_OK && titles.text[XUI_INPUT_MENU_COPY] &&
           !strcmp(titles.text[XUI_INPUT_MENU_COPY],"复制旧选项") && uidComboRowHeight(restored,imported.id,1)==24);
     uidComboItemsClear(&items);
@@ -7718,6 +7732,7 @@ static int runComboProject(xide_app *app,const char *directory,const char *compi
 {
     static const char program[]=
         "import xge\nimport xui\nfrom xui import Widget\nfrom \"./ComboForm.events.g.xl\" import buildForm\n"
+        "from \"./ImportedCombo.events.g.xl\" import buildForm as buildImportedCombo\n"
         "extern \"xuiMenuGetItemRect\" @header(\"xge3_runtime.h\") @no_raise func menuItemRect(Widget menu,c_int index) as xui.Rect\n"
         "func clickAt(xui.Context ui,Widget panel,xui.Rect hit)\n"
         " auto bounds=panel.getWorldRect()\n auto x=c_int(bounds.fX+hit.fX+hit.fW/2)\n auto y=c_int(bounds.fY+hit.fY+hit.fH/2)\n"
@@ -7757,17 +7772,27 @@ static int runComboProject(xide_app *app,const char *directory,const char *compi
         "   auto menu=edit.getMenuWidget() as Widget\n"
         "   clickAt(ui,menu,menuItemRect(menu,c_int(1)))\n"
         "   assert edit.getSelected()==1 and (form.control_label1.getText() as string)==\"选择事件\", \"native selection event\"\n"
+        "   auto importedRoot=ui.widget()\n   assert importedRoot.setRect(rect)==0\n   assert root.addChild(importedRoot)==0\n"
+        "   auto imported=buildImportedCombo(ui,importedRoot)\n   assert ui.layout()==0\n"
+        "   auto legacyDefault=imported.control_comboBox4\n   auto legacyFallback=imported.control_comboBox5\n"
+        "   assert legacyDefault.getItemCount()==3 and legacyDefault.getSelected()==0 and legacyDefault.getSelectedValue()==0, \"legacy defaults start at value zero\"\n"
+        "   auto lastTitle,lastValue,lastEnabled,lastSeparator,lastIcon=legacyDefault.getItem(c_int(2))\n"
+        "   assert lastTitle==\"Item 3\" and lastValue==2 and lastEnabled==1 and lastSeparator==0, \"legacy default third option stays enabled\"\n"
+        "   assert legacyFallback.getSelected()==2 and legacyFallback.getSelectedValue()==2, \"legacy fallback preserves the configured value\"\n"
+        "   assert imported.control_comboBox2.getItemCount()==0, \"explicitly empty legacy ComboBox stays empty\"\n"
         "   println(\"FORM_F5_NATIVE_COMBO\")\n  finally\n   ui.close()\n   proxy.close()\n  end\n"
         "  return c_int(1)\n end)\nfinally\n xge.setFrameCallback(null)\n xge.unit()\nend\n";
-    char *form=xidePathResolve(directory,"ComboForm.xform.json"),*entry=xidePathResolve(directory,"combo-main.xl"),
+    char *form=xidePathResolve(directory,"ComboForm.xform.json"),*imported=xidePathResolve(directory,"ImportedCombo.xform.json"),
+        *entry=xidePathResolve(directory,"combo-main.xl"),
         *manifest=xidePathResolve(directory,"ComboTest.xlp");
     xide_project project={0};
-    int okay=form && entry && manifest && xideIoWriteAtomic(entry,(xbytesview){(cbytes)program,sizeof(program)-1}) &&
+    int okay=form && imported && entry && manifest && xideIoWriteAtomic(entry,(xbytesview){(cbytes)program,sizeof(program)-1}) &&
         xideProjectCreate(&project,manifest,"ComboBox F5",entry,error) &&
-        xideProjectAddFile(&project,form,"text",error) && xideProjectSave(&project,NULL,error) &&
+        xideProjectAddFile(&project,form,"text",error) && xideProjectAddFile(&project,imported,"text",error) &&
+        xideProjectSave(&project,NULL,error) &&
         xideWorkspaceOpen(app,manifest,1,error) && xideEditorOpen(app,form,error);
     xideProjectClear(&project);
-    free(form); free(entry); free(manifest);
+    free(form); free(imported); free(entry); free(manifest);
     if (!okay) return 0;
     xideTaskViewAdoptCompiler(app,xidePathResolve(NULL,compiler));
     return settle(app) && xideActionQuery(app,XIDE_ACTION_RUN).enabled &&
