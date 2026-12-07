@@ -17,7 +17,11 @@ FUNCTION = re.compile(
     r"\bXRT_API\s+[^;{}]*?\b(xrt[A-Za-z0-9_]*)\s*\([^;{}]*\)\s*;",
     re.DOTALL,
 )
-EXTENSION_LINK_FUNCTION = re.compile(r"\bXRT_API\s+[^;{}]*?\b(__xrtNetEngineSchedule)\s*\([^;{}]*\)\s*;")
+# XRT declares these detail functions for separately linked extensions.
+EXTENSION_LINK_FUNCTION = re.compile(
+    r"\bXRT_API\s+[^;{}]*?\b(__xrtNetEngineSchedule|__xrtFutureWaitUntil(?:Cancel)?)"
+    r"\s*\([^;{}]*\)\s*;"
+)
 
 
 def _declarations(header: Path) -> str:
@@ -59,7 +63,6 @@ def _render(*headers: Path) -> str:
     names: set[str] = set()
     for header in headers:
         owned = set(_api_names(header))
-        # This separately declared absolute timer is an extension link ABI.
         owned.update(EXTENSION_LINK_FUNCTION.findall(_declarations(header)))
         overlap = names & owned
         if overlap:
