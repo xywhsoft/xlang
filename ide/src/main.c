@@ -1,5 +1,6 @@
 #include "app/xide_app.h"
 #include "ui/form_view.h"
+#include "ui/form_preview.h"
 #include "theme/theme.h"
 #include "platform/startup_alias.h"
 #include "platform/path.h"
@@ -20,6 +21,7 @@ static int parseArguments(xide_app* app, int argc, char** argv)
     int positional=0;
     for (int i = 1; i < argc; ++i) {
         if (!strcmp(argv[i], "--help")) {
+            puts("  --preview-form PATH [--size WIDTH HEIGHT]  open a standalone form preview");
             puts("xlang IDE development workbench\n  [file.c|file.xl|project.xlp|workspace.xlw]  open a build target\n  --size WIDTH HEIGHT  initial window size\n  --dpi-scale N  diagnostic render scale (0.5-8)\n  --frames N  bounded render smoke test\n  --hidden    hide this program's smoke-test window\n  --screenshot PATH.png  capture the final bounded frame\n  --workspace PATH.xlw  open a workspace\n  --project PATH.xlp    open a standalone project\n  --open-file PATH  open an editable UTF-8 file\n  --select-project ID   initially selected project\n  --catalog PATH.json  use an explicit command catalog\n  --command ID         initially selected command help\n  --help-chapter N      initially scroll to a help chapter (0-based)\n  --command-search TEXT filter command catalog\n  --compiler PATH.exe  select xlang toolchain\n" XIDE_C_SERVER_HELP "  --settings PATH.json  use an explicit preferences file\n  --session-root PATH  isolate session and recovery storage\n  --diagnostic-root PATH  isolate fatal error reports\n  --no-session         disable session restore and persistence\n  --no-auto-diagnostics use explicit xlang checks\n  --configuration ID   select project build configuration\n  --show-settings open unified settings\n  --font-settings open diagnostic code font preferences\n  --ui-font-settings open interface font preferences\n  --recovery-manager open session and recovery manager\n  --edit-configurations open selected project configuration editor\n  --task build|run|build-file|run-file|test  start a task\n  --wait-task          wait up to 30s before bounded render exits\n  --theme classic-light|graphite-dark|warm-white|ocean"); return 1;
         }
         if (!strcmp(argv[i], "--hidden")) app->hidden = 1;
@@ -94,6 +96,8 @@ int main(void)
 {
     xide_app app = {0};int argc=0,automated=0,exitCode=0;char** argv=utf8Arguments(&argc);
     if(!argv) { xideFailureSet(&app.failure,XIDE_FAILURE_ARGUMENTS,"Win32",ERROR_NOT_ENOUGH_MEMORY,"Unable to read UTF-8 startup arguments.","utf8Arguments"); exitCode=1;goto report; }
+    int preview=xideFormPreviewCommand(argc,argv);
+    if(preview>=0) { exitCode=preview; goto report; }
     /* Detect automation and its isolated log directory even when parsing stops
        at an earlier invalid argument. No dialog is allowed to stall a gate. */
     for(int i=1;i<argc;++i) {

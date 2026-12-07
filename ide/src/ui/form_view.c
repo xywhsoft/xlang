@@ -1,5 +1,6 @@
 #include "designer/uid/uid_selection.h"
 #include "ui/form_view.h"
+#include "ui/form_preview.h"
 #include "ui/editor_view.h"
 #include "ui/form_list_view.h"
 #include "ui/form_table_view.h"
@@ -968,7 +969,7 @@ static const char* relatedProjectForm(const xide_app* app)
 
 int xideFormActionAvailable(xide_app* app, int action)
 {
-    if (action == XIDE_ACTION_FORM_ARRANGE)
+    if (action == XIDE_ACTION_FORM_ARRANGE || action == XIDE_ACTION_FORM_PREVIEW)
         return xideFormViewIsDesign(app->activeDocument);
     if (action >= XIDE_ACTION_FORM_UNDO && action <= XIDE_ACTION_FORM_SEND_BACKWARD)
         return xideFormViewIsDesign(app->activeDocument) &&
@@ -987,6 +988,16 @@ int xideFormActionChecked(xide_app* app, int action)
 
 int xideFormAction(xide_app* app, int action)
 {
+    if (action==XIDE_ACTION_FORM_PREVIEW) {
+        if (!xideFormActionAvailable(app,action)) return 0;
+        struct xide_form_view* view=app->activeDocument->formView;
+        if (uidEditorFlushPendingEdits(view->editor)!=UID_OK) return 0;
+        char* directory=xidePathDirectory(view->document->path);
+        int started=directory && xideFormPreviewLaunch(view->model,directory);
+        free(directory);
+        if (!started) xideMessageShow(app,"预览窗体","无法打开窗体预览。",XUI_MSGBOX_ICON_ERROR);
+        return started;
+    }
     if (action >= XIDE_ACTION_FORM_UNDO && action <= XIDE_ACTION_FORM_SEND_BACKWARD)
         return xideFormActionAvailable(app, action) &&
             uidEditorRunCommand(app->activeDocument->formView->editor, action - XIDE_ACTION_FORM_UNDO) == UID_OK;

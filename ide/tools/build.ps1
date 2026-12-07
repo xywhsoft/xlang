@@ -123,6 +123,7 @@ $sources += 'src\ui\form_common_view.c'
 $sources += 'src\ui\form_layout_view.c'
 $sources += 'src\ui\form_scroll_viewport.c'
 $sources += 'src\ui\form_text_view.c'
+$sources += 'src\ui\form_preview.c'
 $sources += 'src\ui\form_batch_view.c'
 $sources += @('src\designer\uid\uid_core.c','src\designer\uid\uid_json.c','src\designer\uid\uid_dock_layout.c','src\designer\uid\uid_codegen.c',
     'src\designer\uid\uid_xui_runtime.c','src\designer\uid\uid_file_dialog.c','src\designer\uid\uid_input_fields.c','src\designer\uid\uid_navigation.c','src\designer\uid\uid_picker.c','src\designer\uid\uid_cascader.c','src\designer\uid\uid_combo.c','src\designer\uid\uid_selection.c','src\designer\uid\uid_panel.c','src\designer\uid\uid_label.c','src\designer\uid\uid_message.c','src\designer\uid\uid_timeline.c','src\designer\uid\uid_property_grid.c','src\designer\uid\uid_terminal.c','src\designer\uid\uid_markdown.c','src\designer\uid\uid_code_edit.c','src\designer\uid\uid_game.c','src\designer\uid\uid_graph.c','src\designer\uid\uid_workflow.c','src\designer\uid\uid_editor.c','src\designer\form_codegen.c',

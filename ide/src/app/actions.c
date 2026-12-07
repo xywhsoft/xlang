@@ -82,6 +82,7 @@ static const action_def definitions[]={
     F(XIDE_ACTION_FORM_LAYOUT,"form.layoutSource","生成布局",NO_CHECK),
     F(XIDE_ACTION_FORM_EVENTS,"form.eventSource","生成事件",NO_CHECK),
     F(XIDE_ACTION_FORM_BUSINESS,"form.businessSource","业务代码",NO_CHECK),
+    F(XIDE_ACTION_FORM_PREVIEW,"form.preview","预览窗体",NO_CHECK),
     F(XIDE_ACTION_FORM_UNDO,"form.undo","撤销",NO_CHECK),
     F(XIDE_ACTION_FORM_REDO,"form.redo","重做",NO_CHECK),
     F(XIDE_ACTION_FORM_ALIGN_LEFT,"form.alignLeft","左对齐",NO_CHECK),
@@ -263,7 +264,7 @@ xide_action_state xideActionQuery(xide_app* a,int id)
     if(id!=XIDE_ACTION_STOP && id!=XIDE_ACTION_STOP_ALL && !templateCreate && xideActionsHasModal(a)) { state.reason="请先完成或关闭当前设置窗口"; return state; }
     if(id==XIDE_ACTION_RENAME_SYMBOL){state.enabled=xideSymbolRenameCanOpen(a);state.reason=state.enabled?NULL:"请将光标放在已同步的可编辑 .xl 文件中，并使用支持符号重命名的语言服务";return state;}
     if((id>=XIDE_ACTION_FORM_DESIGN && id<=XIDE_ACTION_FORM_BUSINESS) ||
-       (id>=XIDE_ACTION_FORM_UNDO && id<=XIDE_ACTION_FORM_ARRANGE)) {
+       (id>=XIDE_ACTION_FORM_UNDO && id<=XIDE_ACTION_FORM_ARRANGE) || id==XIDE_ACTION_FORM_PREVIEW) {
         state.enabled=xideFormActionAvailable(a,id);
         state.reason=state.enabled ? NULL : "当前窗体不可执行此命令";
         return state;

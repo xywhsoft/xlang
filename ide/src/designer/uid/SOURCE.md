@@ -87,6 +87,15 @@ snapshots and edits, undoes, redoes and reopens the long Markdown fixture.
 The toolbox fixture places all 62 controls and runs the saved form.
 [Toolbox and inspector verification](F:/CodexBuilds/xide-dock-drop-20261208/gallery-delivery.json)
 
+The design toolbar opens **预览窗体** as a separate native window using a
+snapshot of the current design. It requests the authored dimensions and
+arranges the same preview instance when its client size changes. Relative
+assets resolve from the original form directory. The command-line preview
+accepts `--preview-form PATH --size WIDTH HEIGHT` for a saved design, with each
+dimension between 8 and 4096. The F5 command builds and runs the generated
+xlang modules and business handlers.
+[Resizable preview verification](F:/CodexBuilds/xide-form-preview-20261208/delivery.json)
+
 When a selection has different values for a shared scalar property, click
 **多个值…** to open the batch editor. Boolean and enum fields use a dropdown.
 The enum list contains values supported by every selected control. Color

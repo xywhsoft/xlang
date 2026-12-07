@@ -16,7 +16,7 @@
 #define TRY(call) do { int r_=(call);if(r_!=XUI_OK)return r_; } while(0)
 enum menu_kind { MENU_SAVE,MENU_TARGET,MENU_CONFIG,MENU_CONTEXT,MENU_STOP,MENU_TASKS,MENU_MORE,MENU_LANGUAGE,MENU_CONTEXT_OVERFLOW,MENU_ARRANGE };
 static const int contextualActions[]={
-    XIDE_ACTION_FORM_DESIGN,XIDE_ACTION_FORM_LAYOUT,XIDE_ACTION_FORM_EVENTS,XIDE_ACTION_FORM_BUSINESS,
+    XIDE_ACTION_FORM_DESIGN,XIDE_ACTION_FORM_PREVIEW,XIDE_ACTION_FORM_LAYOUT,XIDE_ACTION_FORM_EVENTS,XIDE_ACTION_FORM_BUSINESS,
     XIDE_ACTION_FORM_UNDO,XIDE_ACTION_FORM_REDO,XIDE_ACTION_FORM_ARRANGE,
     XIDE_ACTION_FORM_ZOOM_IN,XIDE_ACTION_FORM_ZOOM_OUT,XIDE_ACTION_FORM_SNAP,
     XIDE_ACTION_EDITOR_FIND,XIDE_ACTION_DEFINITION,XIDE_ACTION_FIND_REFERENCES,XIDE_ACTION_EDITOR_GOTO
@@ -332,7 +332,8 @@ static void layoutContext(xide_app* app,float width,int commonHeight,float scale
         int id=contextualActions[i];
         int navigation=id>=XIDE_ACTION_FORM_DESIGN && id<=XIDE_ACTION_FORM_BUSINESS;
         int designCommand=id>=XIDE_ACTION_FORM_UNDO && id<=XIDE_ACTION_FORM_ARRANGE;
-        v->contextShown[i]=shown && (navigation ? related : designCommand ? ui : !ui && code);
+        v->contextShown[i]=shown && (id==XIDE_ACTION_FORM_PREVIEW ? design :
+                                    navigation ? related : designCommand ? ui : !ui && code);
         widths[i]=(designCommand ? 70 : 94)*scale;
         if(v->contextShown[i]) total+=widths[i]+gap;
     }
