@@ -434,6 +434,18 @@ Windows 和 Linux x64 各通过 10 个静态检查、JIT 和独立 AOT 用例，
 [PDFio 1.6.6 资源接口](https://github.com/michaelrsweet/pdfio/blob/v1.6.6/pdfio-content.h)
 [2.4.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-pdf-resources-20261208.json)
 
+### PDF 2.5.0 候选包
+
+`Document.createFont()` 和 `createFontFile()` 映射 PDFio 的 TrueType/OpenType 内存及文件嵌入接口。
+Unicode 模式使用复合字体和 `ToUnicode` 映射，单字节模式使用 WinAnsi。原生文档销毁字体后，
+绑定再释放嵌入内存字体时保留的字节。Windows 非 ASCII 路径交由 xlang 读取，随后走内存嵌入入口。
+测试字体和许可证来自锁定的 PDFio 1.6.6 源码归档。
+Windows 和 Linux x64 各通过 12 个静态检查、JIT 和独立 AOT 用例。重新打开后逐字节核对字体流，
+也验证了 2.0.0、2.4.0 独立程序的桥接库替换，以及内存分配失败和作用域退出时的清理。
+Windows 的 Poppler 渲染显示拉丁重音和希腊字形，pypdf 提取结果与原文一致。
+[PDFio 1.6.6 字体接口](https://github.com/michaelrsweet/pdfio/blob/v1.6.6/pdfio-content.h)
+[2.5.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-pdf-fonts-20261208.json)
+
 ## Sciter 窗口与文档配置
 
 | SDK 入口 | xlang 调用 |
