@@ -6657,8 +6657,8 @@ static xui_widget tab_scope(const uid_editor *e,xui_widget widget) {
     return root;
 }
 
-static xui_widget next_tab_widget(xui_widget scope,xui_widget widget) {
-    if (widget==scope || !xuiWidgetGetFocusScope(widget)) {
+static xui_widget next_tab_widget(xui_widget scope,xui_widget widget,int descend) {
+    if (descend) {
         xui_widget child=xuiWidgetGetFirstChild(widget);
         if (child) return child;
     }
@@ -6699,9 +6699,14 @@ static int start_tab_order(uid_editor *e) {
     }
     tab_order_edit *order=&e->tab_order;
     order->count=0;
-    for (xui_widget w=scope;w;w=next_tab_widget(scope,w)) {
-        /* A nested scope is edited separately, starting from one of its controls. */
-        if (w!=scope && xuiWidgetGetFocusScope(w)) continue;
+    xui_widget_type window=xuiWindowGetType(e->host.xui), popup=xuiPopupGetType(e->host.xui);
+    xui_widget next=NULL;
+    for (xui_widget w=scope;w;w=next) {
+        xui_widget_type type=xuiWidgetGetType(w);
+        /* The canvas embeds these branches. Runtime puts them on the overlay. */
+        int detached=w!=scope && (type==window || type==popup);
+        next=next_tab_widget(scope,w,!detached);
+        if (detached) continue;
         for (int i=0;i<count;++i) {
             if (widgets[i]!=w) continue;
             int rank=xuiWidgetGetTabIndex(w);

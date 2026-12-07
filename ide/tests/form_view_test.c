@@ -15367,11 +15367,13 @@ static int tabOrderMatches(xide_app *app,xui_widget canvas,int applied)
 {
     xui_widget first=placementButton(app,canvas,"输入一"), second=placementButton(app,canvas,"输入二"),
                third=placementButton(app,canvas,"输入三"), disabled=placementButton(app,canvas,"禁用"),
-               skipped=placementButton(app,canvas,"跳过"), nested=placementButton(app,canvas,"范围内");
-    return first && second && third && disabled && skipped && nested &&
+               skipped=placementButton(app,canvas,"跳过"), nested=placementButton(app,canvas,"范围内"),
+               nestedSecond=placementButton(app,canvas,"范围二"), floating=placementButton(app,canvas,"浮动窗内");
+    return first && second && third && disabled && skipped && nested && nestedSecond && floating &&
         xuiWidgetGetTabIndex(first)==(applied ? 2 : 9) && xuiWidgetGetTabIndex(second)==(applied ? 3 : 0) &&
         xuiWidgetGetTabIndex(third)==(applied ? 1 : 0) && xuiWidgetGetTabIndex(disabled)==31 &&
-        xuiWidgetGetTabIndex(skipped)==32 && xuiWidgetGetTabIndex(nested)==4;
+        xuiWidgetGetTabIndex(skipped)==32 && xuiWidgetGetTabIndex(nested)==4 &&
+        xuiWidgetGetTabIndex(nestedSecond)==(applied ? 5 : 7) && xuiWidgetGetTabIndex(floating)==6;
 }
 
 static int testTabOrder(xide_app *app,uid_context *registry,const char *directory,xide_model_error *failure)
@@ -15382,12 +15384,18 @@ static int testTabOrder(xide_app *app,uid_context *registry,const char *director
     size_t length=0;
     int passed=0;
     CHECK(path && uidDocumentCreate(registry,"TabOrder",&model)==UID_OK);
-    uid_id root=uidDocumentRoot(model), scope;
+    uid_id root=uidDocumentRoot(model), scope, window, floating;
     CHECK(uidAddNode(model,"xui.panel",root,"content",&scope)==UID_OK &&
-          uidRenameNode(model,scope,"tabScope")==UID_OK);
+          uidRenameNode(model,scope,"tabScope")==UID_OK &&
+          uidAddNode(model,"xui.window",root,"content",&window)==UID_OK &&
+          uidAddNode(model,"xui.button",window,"content",&floating)==UID_OK &&
+          uidRenameNode(model,floating,"tabFloating")==UID_OK);
     const uid_change panel[]={{scope,"text",uidString("独立焦点范围")},{scope,"x",uidNumber(36)},
         {scope,"y",uidNumber(140)},{scope,"width",uidNumber(344)},{scope,"height",uidNumber(156)},
-        {scope,"common.focusScope",uidBool(1)}};
+        {scope,"common.focusScope",uidBool(1)},{root,"common.focusScope",uidBool(1)},
+        {window,"x",uidNumber(400)},{window,"y",uidNumber(140)},{window,"width",uidNumber(242)},
+        {window,"height",uidNumber(156)},{floating,"x",uidNumber(20)},{floating,"y",uidNumber(18)},
+        {floating,"text",uidString("浮动窗内")},{floating,"common.tabIndex",uidNumber(6)}};
     CHECK(uidSetProperties(model,panel,(int)(sizeof(panel)/sizeof(*panel)))==UID_OK);
     const char *const names[]={"tabA","tabB","tabC","tabDisabled","tabSkipped","tabNested","tabNestedSecond"};
     const char *const labels[]={"输入一","输入二","输入三","禁用","跳过","范围内","范围二"};
@@ -15426,12 +15434,18 @@ static int testTabOrder(xide_app *app,uid_context *registry,const char *director
                   xuiInputKeyUp(app->context,XUI_KEY_TAB,0)==XUI_OK && settle(app) &&
                   xuiInputKeyDown(app->context,XUI_KEY_SPACE,0)==XUI_OK &&
                   xuiInputKeyUp(app->context,XUI_KEY_SPACE,0)==XUI_OK && settle(app));
+            CHECK(clickWidget(app,placementButton(app,canvas,"输入一"),-1,-1) &&
+                  clickWidget(app,placementButton(app,canvas,"输入二"),-1,-1));
         } else CHECK(clickWidget(app,placementButton(app,canvas,"输入三"),-1,-1));
+        CHECK(clickWidget(app,placementButton(app,canvas,"范围内"),-1,-1) &&
+              clickWidget(app,placementButton(app,canvas,"浮动窗内"),-1,-1));
         CHECK(!document->dirty && tabOrderMatches(app,canvas,0));
         xui_rect_t third=xuiWidgetGetWorldRect(placementButton(app,canvas,"输入三"));
         xui_rect_t nested=xuiWidgetGetWorldRect(placementButton(app,canvas,"范围内"));
-        CHECK(placementGuidePixels(app,third.fX+7,third.fY+8)>0 &&
-              placementGuidePixels(app,nested.fX+7,nested.fY+8)==0);
+        xui_rect_t windowChild=xuiWidgetGetWorldRect(placementButton(app,canvas,"浮动窗内"));
+        CHECK(placementGuidePixels(app,third.fX+7,third.fY+8)>0);
+        CHECK(placementGuidePixels(app,nested.fX+7,nested.fY+8)>0);
+        CHECK(placementGuidePixels(app,windowChild.fX+7,windowChild.fY+8)==0);
         int key=apply ? XUI_KEY_ENTER : XUI_KEY_ESCAPE;
         CHECK(xuiInputKeyDown(app->context,key,0)==XUI_OK && xuiInputKeyUp(app->context,key,0)==XUI_OK &&
               settle(app) && tabOrderMatches(app,canvas,apply));
@@ -15442,7 +15456,7 @@ static int testTabOrder(xide_app *app,uid_context *registry,const char *director
           xideEditorOpen(app,path,&error) && settle(app));
     canvas=xuiWidgetGetParent(xideFormViewFocus(app->activeDocument));
     CHECK(tabOrderMatches(app,canvas,1));
-    puts("Tab order: native defaults, separate focus scope, draft, cancel, undo/redo and reopen passed.");
+    puts("Tab order: native defaults, nested scope, floating window, draft, cancel, undo/redo and reopen passed.");
     passed=1;
 cleanup:
     if (!passed && failure) *failure=error;
@@ -15527,6 +15541,10 @@ static int runCommonProject(xide_app *app,const char *directory,const char *comp
         "   assert ui.inputKeyDown(xui.XUI_KEY_TAB,c_uint(xui.XUI_MOD_SHIFT))==0 and ui.inputKeyUp(xui.XUI_KEY_TAB,c_uint(0))==0\n"
         "   assert ui.dispatchPendingEvents()==0\n"
         "   assert (focusedCaption(focusedWidget(ui) as Widget) ?? \"\")==\"输入一\"\n"
+        "   assert focusWidget(ui,traversal.control_tabB)==0\n"
+        "   assert ui.inputKeyDown(xui.XUI_KEY_TAB,c_uint(0))==0 and ui.inputKeyUp(xui.XUI_KEY_TAB,c_uint(0))==0\n"
+        "   assert ui.dispatchPendingEvents()==0\n"
+        "   assert (focusedCaption(focusedWidget(ui) as Widget) ?? \"\")==\"范围内\", \"outer Tab enters a nested scope\"\n"
         "   assert focusWidget(ui,traversal.control_tabNestedSecond)==0\n"
         "   assert ui.inputKeyDown(xui.XUI_KEY_TAB,c_uint(0))==0 and ui.inputKeyUp(xui.XUI_KEY_TAB,c_uint(0))==0\n"
         "   assert ui.dispatchPendingEvents()==0\n"

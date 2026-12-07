@@ -582,10 +582,14 @@ The canvas context menu can show and edit Tab order for the current focus
 scope. Click the controls in order, or use Tab to highlight one and Space
 to assign its position. Enter applies the order in one undo step and Esc
 discards it. The inspector displays each control's native focus and Tab
-defaults for values the form leaves implicit. Select a control inside a
-nested focus scope to edit that scope. The F5 fixture sends forward and
-reverse Tab input and checks the focused controls.
+defaults for values the form leaves implicit. A form's order includes controls
+in its attached nested scopes, as native Tab can enter them from outside.
+Select a control inside a nested scope to edit that scope. Floating Window
+and Popup branches use the runtime overlay, so their controls stay out of the
+form's order. The F5 fixture sends forward and reverse Tab and checks that
+focus enters the nested Panel from the form and wraps inside it.
 [Verification record](F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-tab-order-result.json)
+[Nested scope regression](F:/CodexBuilds/xide-tab-scope-20261207/delivery.json)
 
 The current Windows gallery opens 483 specialized routes through the native
 inspector, including all 88 complex routes in the standalone registry. It
