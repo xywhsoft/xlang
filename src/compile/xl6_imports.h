@@ -21,6 +21,7 @@ typedef struct XL6_ImportPackageInfo {
     char* dir;
     XL6_PackageStringList dependencies;
     size_t nativeDependencyCount; /* Immutable declared prefix; source imports append later. */
+    size_t staticLinkBegin, staticLinkCount; /* Unique link inputs contributed by this static manifest. */
     XL6_PackageStringList requiredNativeFeatures;
     XL6_PackageStringList providedNativeFeatures;
     char* featureSource;

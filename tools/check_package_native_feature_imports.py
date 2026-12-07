@@ -66,6 +66,20 @@ def main():
         selected['native']['features']=['GPU3D'];path.write_text(json.dumps(selected)+'\n')
         run(opt+'-aot-selects-enabled',[exe,entry,3,1])
         empty=package('consumer');put(empty);run(opt+'-legacy-no-requirements',[exe,entry,0,1])
+        # A source-only package can carry the native dependency edge. Regular
+        # link names retain their slots when the archives change order.
+        archive_entry=out/'archive-order.xl'
+        archive_entry.write_text('import provider\nimport unrelated\nimport consumer\nfunc main(...) as int\n return 0\nend\n')
+        archive_provider=package('provider');archive_provider.update(native=dict(linkage='static'),links=['./provider.a'])
+        archive_consumer=package('consumer',dependencies=['bridge'])
+        archive_consumer.update(native=dict(linkage='static'),links=['./consumer.a','./support.lib'])
+        ordinary=package('unrelated');ordinary['links']=['ordinary']
+        for item in(archive_provider,archive_consumer,bridge,ordinary):put(item)
+        run(opt+'-archive-dependency-order',
+            [exe,archive_entry,1,1,'consumer.a','ordinary','support.lib','provider.a'])
+        cycle=copy.deepcopy(archive_provider);cycle['dependencies']=[dependency('consumer')];put(cycle)
+        run(opt+'-archive-cycle-discovery-order',
+            [exe,archive_entry,1,1,'provider.a','consumer.a','support.lib','ordinary'])
     report.update(complete=True,inputsUnchanged=all(sha(k)==v for k,v in inputs.items()));report['passed']=report['inputsUnchanged'];save();assert report['passed']
 
 

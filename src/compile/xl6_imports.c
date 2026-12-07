@@ -440,6 +440,90 @@ static int xl6ImportsAppendPackagePath(XL6_PackageStringList* list, const char* 
     return xl6ImportsStringListAppendUnique(list, path);
 }
 
+static size_t xl6ImportsPackageIndex(const XL6_ImportDeps* deps, const char* name)
+{
+    size_t n = 0;
+    while (n < deps->packageInfoCount && strcmp(deps->packageInfos[n].name, name)) ++n;
+    return n;
+}
+
+static int xl6ImportsIsStaticArchive(const char* link)
+{
+    return xl6ImportsEndsWithNoCase(link, ".a") || xl6ImportsEndsWithNoCase(link, ".lib");
+}
+
+/* An archive is lazily searched when it is added to TCC. A package's
+ * references may only become visible when a member of its own archive is
+ * loaded. Visit consumers before declared providers, regardless of the
+ * order in which the source first named their packages. Leave ordinary
+ * link inputs and unrelated unowned archives in their original slots. */
+static int xl6ImportsOrderStaticArchives(XL6_ImportDeps* deps)
+{
+    size_t archives = 0;
+    const size_t count = deps->packageInfoCount;
+    for (size_t p = 0; p < count; ++p) {
+        const XL6_ImportPackageInfo* package = &deps->packageInfos[p];
+        for (size_t i = 0; i < package->staticLinkCount; ++i)
+            archives += xl6ImportsIsStaticArchive(deps->links.items[package->staticLinkBegin + i]);
+    }
+    if (archives < 2 || count < 2) return 1;
+
+    size_t* incoming = xrtCalloc(count, sizeof(*incoming));
+    char** ordered = xrtCalloc(archives, sizeof(*ordered));
+    if (!incoming || !ordered) {
+        xrtFree(incoming);
+        xrtFree(ordered);
+        return 0;
+    }
+    for (size_t p = 0; p < count; ++p) {
+        const XL6_ImportPackageInfo* package = &deps->packageInfos[p];
+        for (size_t d = 0; d < package->nativeDependencyCount; ++d) {
+            size_t provider = xl6ImportsPackageIndex(deps, package->dependencies.items[d]);
+            if (provider < count && provider != p) ++incoming[provider];
+        }
+    }
+
+    size_t filled = 0;
+    for (size_t emitted = 0; emitted < count; ++emitted) {
+        size_t p = 0;
+        while (p < count && incoming[p] != 0) ++p;
+        if (p == count) break;
+        incoming[p] = SIZE_MAX;
+        const XL6_ImportPackageInfo* package = &deps->packageInfos[p];
+        for (size_t i = 0; i < package->staticLinkCount; ++i) {
+            char* link = deps->links.items[package->staticLinkBegin + i];
+            if (xl6ImportsIsStaticArchive(link)) ordered[filled++] = link;
+        }
+        for (size_t d = 0; d < package->nativeDependencyCount; ++d) {
+            size_t provider = xl6ImportsPackageIndex(deps, package->dependencies.items[d]);
+            if (provider < count && incoming[provider] != SIZE_MAX) --incoming[provider];
+        }
+    }
+
+    /* Preserve discovery order for an unsorted native cycle and the
+     * providers it still blocks. A single archive pass cannot order that cycle. */
+    for (size_t p = 0; filled < archives && p < count; ++p) {
+        if (incoming[p] == SIZE_MAX) continue;
+        const XL6_ImportPackageInfo* package = &deps->packageInfos[p];
+        for (size_t i = 0; i < package->staticLinkCount; ++i) {
+            char* link = deps->links.items[package->staticLinkBegin + i];
+            if (xl6ImportsIsStaticArchive(link)) ordered[filled++] = link;
+        }
+    }
+    size_t position = 0;
+    for (size_t p = 0; p < count; ++p) {
+        const XL6_ImportPackageInfo* package = &deps->packageInfos[p];
+        for (size_t i = 0; i < package->staticLinkCount; ++i) {
+            size_t index = package->staticLinkBegin + i;
+            if (xl6ImportsIsStaticArchive(deps->links.items[index]))
+                deps->links.items[index] = ordered[position++];
+        }
+    }
+    xrtFree(incoming);
+    xrtFree(ordered);
+    return 1;
+}
+
 static int xl6ImportsDepsAddPackageId(XL6_ImportDeps* deps, const char* packageId)
 {
     char** newItems;
@@ -547,10 +631,9 @@ static int xl6ImportsCollectEffectiveManifestDeps(
     }
     if (manifest->nativeInfo.linkage || manifest->links.count)
         deps->selectedNativeLinkage |= 1u << manifest->nativeInfo.linkage;
-    int knownPackage = 0;
-    for (size_t p = 0; p < deps->packageInfoCount; ++p)
-        if (!strcmp(deps->packageInfos[p].name, manifest->name)) knownPackage = 1;
-    if (!knownPackage) {
+    size_t packageIndex = xl6ImportsPackageIndex(deps, manifest->name);
+    int newPackage = packageIndex == deps->packageInfoCount;
+    if (newPackage) {
         XL6_ImportPackageInfo info = {0};
         info.name = xrtStrDup(manifest->name); info.version = xrtStrDup(manifest->version);
         info.abiVersion = xrtStrDup(manifest->abiVersion); info.dir = xrtPathAbs(manifest->dir);
@@ -610,10 +693,15 @@ static int xl6ImportsCollectEffectiveManifestDeps(
                 importNode ? importNode->column : 0, "conflicting or unavailable package C source group");
             return 0;
         }
+    size_t firstLink = deps->links.count;
     for ( i = 0; i < manifest->links.count; ++i ) {
         if ( !xl6ImportsAppendPackagePath(&deps->links, manifest->dir, manifest->links.items[i], 0) ) {
             return 0;
         }
+    }
+    if (newPackage && manifest->nativeInfo.linkage == XL6_NATIVE_SELECT_STATIC) {
+        deps->packageInfos[packageIndex].staticLinkBegin = firstLink;
+        deps->packageInfos[packageIndex].staticLinkCount = deps->links.count - firstLink;
     }
     for ( i = 0; i < manifest->loadlibs.count; ++i ) {
         if ( !xl6ImportsAppendPackagePath(&deps->loadlibs, manifest->dir, manifest->loadlibs.items[i], 0) ) {
@@ -3210,6 +3298,10 @@ int xl6ImportsExpandModule(XL6_AstNode* root, const char* sourcePath, XL6_DiagLi
     }
     if (ok && deps->nativeFeatureDepth == 1)
         ok = xl6ImportsValidateNativeFeatures(deps, diags);
+    if (ok && deps->nativeFeatureDepth == 1 && !xl6ImportsOrderStaticArchives(deps)) {
+        xl6DiagAdd(diags, 1, 1, "cannot order static native package archives");
+        ok = 0;
+    }
     --deps->nativeFeatureDepth;
     xl6ImportsNameMapFree(&directImports);
     xl6ImportsSymbolTableFree(&symbols);

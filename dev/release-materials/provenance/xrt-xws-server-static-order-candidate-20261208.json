@@ -1,0 +1,299 @@
+{
+  "format": "xrt-xlang-extension-candidate-1",
+  "status": "qualified-local-candidate",
+  "product": "xws-server",
+  "scope": "Declared static native package dependency order for xws-server and its providers",
+  "capturedAt": "2026-12-08T01:13:34+08:00",
+  "latestUpstream": "d93ac3ac7290ca65c4683d47a1206a0b47f3ce93",
+  "upstreamProductTree": "4b0c57af1a7c74fd3b41ddbffebb4118d013c117",
+  "baselineCandidate": {
+    "path": "dev/release-materials/provenance/xrt-xws-server-deflate-candidate-20261208.json",
+    "sha256": "f2aaadccae1da976bb7db29ca3e216c9bbf132fa557bbf0977beadc0b6142b58"
+  },
+  "compilerSourceBase": {
+    "win": "E:/xlang-acceptance/xws-group-20261207/compiler-src-win",
+    "linux": "/var/tmp/xws-group-20261207/compiler-src-linux",
+    "previousQualification": {
+      "path": "dev/release-materials/provenance/xrt-xws-group-candidate-20261207.json",
+      "sha256": "963ce49ef82675e52a2c0ca068379bf163c24b49872be1f60cfbe85914a27de8"
+    },
+    "overlaidFiles": [
+      "src/compile/xl6_imports.c",
+      "src/compile/xl6_imports.h"
+    ],
+    "recipe": {
+      "path": "E:/xlang-acceptance/static-archive-order-20261208/build_compiler.py",
+      "sha256": "f4bc33fbbf40b161942a0fa75536691d9b157d037b2ffbc9189e86420701757f"
+    },
+    "windowsFreshCompilerRecipe": {
+      "path": "E:/xlang-acceptance/static-archive-order-20261208/build_xlc_win.py",
+      "sha256": "26d61811dffd411546685c973f53e12d6ec84e2512d7acddb8e6646cdb9060ff"
+    },
+    "windowsFreshCompilerLog": {
+      "path": "E:/xlang-acceptance/static-archive-order-20261208/build-xlc-win.log",
+      "sha256": "62c487261b3a8d13c108d32c1f0dada16ab43604df8c2c7623796ecda0a5a95f"
+    },
+    "linuxFreshCompilerRecipe": {
+      "path": "E:/xlang-acceptance/static-archive-order-20261208/relink_linux.py",
+      "sha256": "9d57a80ddea0773447c79c4e99796644b6282503e7dee360bd49be3c281df24f"
+    },
+    "linuxParallelCompiler": {
+      "path": "E:/xlang-acceptance/static-archive-order-20261208/gcc-parallel.py",
+      "sha256": "416c67442c638ca2d913df18d2d7d0224d7438f42678b4ebf70671c48a7932c0"
+    },
+    "windowsCompilerReplay": "The first Windows build retained the prior compiler DLL bytes. Each compiler input was rebuilt with the frozen response options and linked to a previously absent output path. Windows validation staged this new DLL along with the rebuilt runtime DLL."
+  },
+  "sourceSha256": {
+    "src/compile/xl6_imports.c": "a00de396e8f8371f003e822e2809bc6687b1de4e5e35ceb6abf9a0aaefc9cbc0",
+    "src/compile/xl6_imports.h": "28ccbf62944a6c493374c189025ae350351a63ea64372f2febe7fc2352ba24dd",
+    "test/cases/package_native_features_import.c": "6f75c171cfb50e601ce53a759ed2f7a62f13c18ede31aff27a0563d5d791b79a",
+    "tools/check_package_native_feature_imports.py": "fcf552a0db7744b17b3ab1d6d22f35113d531041a52c2ef18053f8c16aba5b5d",
+    "lib/bindings/xws-server/examples/select_deflate_window.xl": "90f208e5c161c61b65fc16859e67beb0764b85f6b8d29c8675fbc996e741f59b",
+    "tools/check_xws_server.py": "38151a9c18b898e5f0b8eb574407193edc7bf43bfe48d7af369d54b44f802700",
+    "tools/check_xhttp_client.py": "0e0bd96e4768cc72efbed3464d64c11dd7851defe0500c794d941e12bf05b9d5"
+  },
+  "reproductionScripts": [
+    {
+      "path": "E:/xlang-acceptance/static-archive-order-20261208/verify_stack.py",
+      "sha256": "1337674b777a0549e54316217d494ce5dd53db4c30eb4a0aa253bb2857a3cb32"
+    },
+    {
+      "path": "E:/xlang-acceptance/static-archive-order-20261208/check_runtime.py",
+      "sha256": "b43078c536ab75771aed99e48ba30f069c1e51d793d8360eb24f4c9df31ba199"
+    },
+    {
+      "path": "E:/xlang-acceptance/xws-server-deflate-20261207/restore_deflate.py",
+      "sha256": "8da2c6858550331f122f1860def76481c4bd1cd087707e2092d3e2bbe8b7692c"
+    }
+  ],
+  "originalProgram": {
+    "path": "E:/xlang-acceptance/xws-server-deflate-20261207/trace/provider_first.xl",
+    "sha256": "90f208e5c161c61b65fc16859e67beb0764b85f6b8d29c8675fbc996e741f59b"
+  },
+  "alternateOrderProgram": {
+    "path": "E:/xlang-acceptance/xws-server-deflate-20261207/trace/import_order.xl",
+    "sha256": "51b232060770c24860b9041bd6b8138b710bee42f830d1cac259ad207d9ce3a6"
+  },
+  "archiveOrdering": [
+    "libxws_server_native.a",
+    "libxws_native.a",
+    "libxhttp_server_native.a",
+    "libxhttp_native.a"
+  ],
+  "scopeNotes": [
+    "Archive selection respects declared native dependencies after source import expansion. Direct link names and link inputs outside the selected static manifests retain their slots.",
+    "The frontend regression covers ordering through a source-only package, a mixed archive and ordinary link list, and preservation of discovery order among packages blocked by a native dependency cycle.",
+    "The change runs during compilation. The native providers are byte identical to the checked deflate candidate. Its C/xlang measurements and other evidence remain in the baseline receipt.",
+    "The previous provider-first lesson is restored byte for byte and runs using default, explicit static and explicit dynamic staged linkage."
+  ],
+  "shippingDelivery": false,
+  "platforms": {
+    "win": {
+      "compiler": "xlang 0.6.2 (0x00000602)",
+      "compilerSha256": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b",
+      "toolchainSha256": {
+        "xl.dll": "554b2268415446a6dfa404e8769460419e10663a4250ebdd1a7cb45f9017b412",
+        "xlc.dll": "3fb949326f5167b36dae9cac7c42565be3afddbf8cd4ba2d1e3c273945b468e4"
+      },
+      "providersSha256": {
+        "xhttp": {
+          "dynamic": "effe78f79fc13355602a8e450a4ce55763c81da9599f4780b487b0b3a1f19cf5",
+          "static": "fc026679bd6b29d10cbe2c8fb98b244094ee39262e3ea3001d5fb2717b7379b8"
+        },
+        "xhttp-server": {
+          "dynamic": "fee64bb486c2fbb34891ea4bd9ad41fc48465e2e7fbec4ed6ddb118776a00074",
+          "static": "5008327792f8b37bdef2a77c40e45e557e09008b71043324fbff5d29d0115641"
+        },
+        "xws": {
+          "dynamic": "20e1af89a8f498b0f0ca059a6db7dbc8d1b45d4e4df315652da3fa62eacdcf61",
+          "static": "c29f09724238eac1bd8146125720e736b25c6e32a7591c627e244892144ce659"
+        },
+        "xws-server": {
+          "dynamic": "7dcbe09bfcb75d21d39a72aea4167f8097908062ba5ff27e755d129b6c038c46",
+          "static": "5d2872bdcd0090d26d917a1750e4d52d964f30d74b41fe939aafe62975bcd047"
+        }
+      },
+      "sdkSha256": "420fe7cc8d307fd8981c753b05d0442282a474b58e749f15e8fdbe5244ee9384",
+      "frontendCount": 22,
+      "exactJit": {
+        "provider_first-static": {
+          "stdout": "13 12",
+          "sourceSha256": "90f208e5c161c61b65fc16859e67beb0764b85f6b8d29c8675fbc996e741f59b"
+        },
+        "provider_first-dynamic": {
+          "stdout": "13 12",
+          "sourceSha256": "90f208e5c161c61b65fc16859e67beb0764b85f6b8d29c8675fbc996e741f59b"
+        },
+        "import_order-static": {
+          "stdout": "13 12",
+          "sourceSha256": "51b232060770c24860b9041bd6b8138b710bee42f830d1cac259ad207d9ce3a6"
+        },
+        "import_order-dynamic": {
+          "stdout": "13 12",
+          "sourceSha256": "51b232060770c24860b9041bd6b8138b710bee42f830d1cac259ad207d9ce3a6"
+        }
+      },
+      "qualifiedStagedCases": 9,
+      "qualifiedSourceCases": 8,
+      "restoredArchive": {
+        "path": "C:\\Users\\Administrator\\xlang-acceptance\\static-archive-order-20261208\\restored-win\\xws-server-stack-win-x64.zip",
+        "sha256": "612cb89babcb19c15c531c4f63880fda656533c1f0f68bd0910a61c9e27fdabb",
+        "fileCount": 224
+      },
+      "evidence": {
+        "oldStaticJit": {
+          "path": "E:/xlang-acceptance/xws-server-deflate-20261207/trace/archive-order-repeat-win.json",
+          "sha256": "dfef4cc9a2b25a0caeda52e339f398a8589821b359f31d354b013ca9fe1915bf"
+        },
+        "baselineProviders": {
+          "path": "E:/xlang-acceptance/xws-server-deflate-20261207/verified-native-win/report.json",
+          "sha256": "eaaa5a5af2a475da276129b3d7e2f690312c2d8d65a6544ae4705cad89d4ad88"
+        },
+        "exactFrontendOrder": {
+          "path": "E:/xlang-acceptance/static-archive-order-20261208/frontend-xws-win.txt",
+          "sha256": "1fb1dc2d5be91723b0ba66f07053d33263417bfb11c874334103912f9490207b"
+        },
+        "compilerBuild": {
+          "path": "E:/xlang-acceptance/static-archive-order-20261208/build-win.log",
+          "sha256": "23f8f8f9c45969e345dbb5ec4a516c1c3ff8dc23f5508e704a113dd3979fb2f5"
+        },
+        "frontend": {
+          "path": "E:/xlang-acceptance/static-archive-order-20261208/frontend-win-final/results.json",
+          "sha256": "05ea2dd174c4bd1f3ccbcc544c6a8da96626a724acd1fb3da32aff3e4641a4ce"
+        },
+        "exactJit": {
+          "path": "C:/Users/Administrator/xlang-acceptance/static-archive-order-20261208/verified-win/jit-order.json",
+          "sha256": "28421f36a4c1a7abe8d2dc70dcae976fc53147aff896dec3a92c29f07972cc56"
+        },
+        "stagedStack": {
+          "path": "C:/Users/Administrator/xlang-acceptance/static-archive-order-20261208/stack-win/report.json",
+          "sha256": "c5b17d6b26b297b7c2e4dcf4897b48145cdf76e1e6a7273e604e8a354eb3fa4f"
+        },
+        "sourceStack": {
+          "path": "C:/Users/Administrator/xlang-acceptance/static-archive-order-20261208/source-win/report.json",
+          "sha256": "dd5ce9777077e57402df917cd14c4b3a131636a716785239e383722195ff7a09"
+        },
+        "restoredStack": {
+          "path": "C:/Users/Administrator/xlang-acceptance/static-archive-order-20261208/restored-win/report.json",
+          "sha256": "b8eb39e90636108349cc900ad76ccc2dd6471bbacbbc58a9d4aefb93bb75a236"
+        },
+        "restoredFileHashes": {
+          "path": "C:/Users/Administrator/xlang-acceptance/static-archive-order-20261208/restored-win/files.json",
+          "sha256": "03a7859d80102a7295660e8e6e6a812b26e7965d9caa7a71bb23296b4b8523bb"
+        }
+      }
+    },
+    "linux": {
+      "compiler": "xlang 0.6.2 (0x00000602)",
+      "compilerSha256": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+      "toolchainSha256": {
+        "libxl.so": "21f3e6d6feae3fdc85e0f523bf453ce8b0b0485cf92fc3c017f364ac560d9c84",
+        "libxlc.so": "10790cf590668193e3e87e65b5cd26228bf67348eb4c7728e7d5523725a5cad3"
+      },
+      "providersSha256": {
+        "xhttp": {
+          "dynamic": "c45c718ce021b06b519048afa610bd747f61ed4a3971f9287d1e252015180766",
+          "static": "8ab420c4d03ba58ba3168cd86821c606bab9dc3887bcc33a8f448d873147f893"
+        },
+        "xhttp-server": {
+          "dynamic": "7e057264bfbd8644131e344a5562f7f2167aaa0e49d2132a5d9835601dee4490",
+          "static": "4403717dd9c734084453ca90b18bc14d2cfc4e37771175ced05ea17322717a72"
+        },
+        "xws": {
+          "dynamic": "00344786bcc5786e09d9c4e3ef39230a352f0d852ecc687e1d34aca0ef38d235",
+          "static": "87ac80782b1e49015324a86b8e259549776b725655aada1185ba1ab4919b45c6"
+        },
+        "xws-server": {
+          "dynamic": "228bc549c4f722e71d6ae5a93029d7325897541ddd4050e17da4cec99a6eb6e4",
+          "static": "a60cb7843cda821525537f033764f5d26be9ba32df3f9efac9657784b8bcdc6c"
+        }
+      },
+      "sdkSha256": "420fe7cc8d307fd8981c753b05d0442282a474b58e749f15e8fdbe5244ee9384",
+      "frontendCount": 22,
+      "exactJit": {
+        "provider_first-static": {
+          "stdout": "13 12",
+          "sourceSha256": "90f208e5c161c61b65fc16859e67beb0764b85f6b8d29c8675fbc996e741f59b"
+        },
+        "provider_first-dynamic": {
+          "stdout": "13 12",
+          "sourceSha256": "90f208e5c161c61b65fc16859e67beb0764b85f6b8d29c8675fbc996e741f59b"
+        },
+        "import_order-static": {
+          "stdout": "13 12",
+          "sourceSha256": "51b232060770c24860b9041bd6b8138b710bee42f830d1cac259ad207d9ce3a6"
+        },
+        "import_order-dynamic": {
+          "stdout": "13 12",
+          "sourceSha256": "51b232060770c24860b9041bd6b8138b710bee42f830d1cac259ad207d9ce3a6"
+        }
+      },
+      "qualifiedStagedCases": 9,
+      "qualifiedSourceCases": 8,
+      "restoredArchive": {
+        "path": "/var/tmp/static-archive-order-20261208/restored-linux/xws-server-stack-linux-x64.tar.gz",
+        "sha256": "c319e045fd7d680098e5eb7379684d71d7fd37285c37f1b63dcc963e3788cacb",
+        "fileCount": 223
+      },
+      "evidence": {
+        "oldStaticJit": {
+          "path": "E:/xlang-acceptance/xws-server-deflate-20261207/trace/archive-order-repeat-linux.json",
+          "sha256": "acfb1b3da654f7e46b3fa06d472c3677a1ab21d7e28310e8ac25d8061bef460c"
+        },
+        "baselineProviders": {
+          "path": "E:/xlang-acceptance/xws-server-deflate-20261207/linux-evidence/verified-native-linux/report.json",
+          "sha256": "fdf17177a73d3ac2744bb88f4b40a7635dcc65a8834773361a8b61d878d3f258"
+        },
+        "exactFrontendOrder": {
+          "path": "E:/xlang-acceptance/static-archive-order-20261208/frontend-xws-linux.txt",
+          "sha256": "1fb1dc2d5be91723b0ba66f07053d33263417bfb11c874334103912f9490207b"
+        },
+        "compilerBuild": {
+          "path": "E:/xlang-acceptance/static-archive-order-20261208/linux-evidence/linux-relink.log",
+          "sha256": "7aafccc9b97595c8d85113c690d483367dd5a2e471e12184ec6bf15bd0982970",
+          "originalPath": "/var/tmp/static-archive-order-20261208/linux-relink.log"
+        },
+        "frontend": {
+          "path": "E:/xlang-acceptance/static-archive-order-20261208/linux-evidence/frontend-linux-final/results.json",
+          "sha256": "90423abe57f7e16944906d4f7e6aed79a5130c5302d1450ecc202972d8b480ab",
+          "originalPath": "/var/tmp/static-archive-order-20261208/frontend-linux-final/results.json"
+        },
+        "exactJit": {
+          "path": "E:/xlang-acceptance/static-archive-order-20261208/linux-evidence/verified-linux/jit-order.json",
+          "sha256": "fba6c1c898105c323848bbf4aca679d0b57d861863b39940eac189a19d60566a",
+          "originalPath": "/var/tmp/static-archive-order-20261208/verified-linux/jit-order.json"
+        },
+        "stagedStack": {
+          "path": "E:/xlang-acceptance/static-archive-order-20261208/linux-evidence/stack-linux/report.json",
+          "sha256": "24258afd7470bc150259dd13ad58c89ff4055a3d6c099306a25fb192b5b3de77",
+          "originalPath": "/var/tmp/static-archive-order-20261208/stack-linux/report.json"
+        },
+        "sourceStack": {
+          "path": "E:/xlang-acceptance/static-archive-order-20261208/linux-evidence/source-linux/report.json",
+          "sha256": "a88cccb6257cee9508ce252496ec3288233651101691fb65ec9de91bc9f3ade3",
+          "originalPath": "/var/tmp/static-archive-order-20261208/source-linux/report.json"
+        },
+        "restoredStack": {
+          "path": "E:/xlang-acceptance/static-archive-order-20261208/linux-evidence/restored-linux/report.json",
+          "sha256": "804f2d8c6a5cfb2e8425196969a06c6569aca9b1ebe715cff1b6fdefd7b86202",
+          "originalPath": "/var/tmp/static-archive-order-20261208/restored-linux/report.json"
+        },
+        "restoredFileHashes": {
+          "path": "E:/xlang-acceptance/static-archive-order-20261208/linux-evidence/restored-linux/files.json",
+          "sha256": "a1e5fccbe37f5ac3eae0da22b870818be61d63a53838c3f7f37c372153d1233e",
+          "originalPath": "/var/tmp/static-archive-order-20261208/restored-linux/files.json"
+        },
+        "reusedCompilerAssets": {
+          "path": "E:/xlang-acceptance/static-archive-order-20261208/linux-evidence/linux-reused-assets.json",
+          "sha256": "f8d60e52cc33e0a49e100c96a5472469f94f912fef0f1557b7b559f3088d4adc",
+          "originalPath": "/var/tmp/static-archive-order-20261208/linux-reused-assets.json"
+        }
+      }
+    }
+  },
+  "remaining": [
+    "Bind fixed WebSocket routing after the HTTP server Router handoff is qualified.",
+    "Bind the owning Upgrade Future and result including cancellation and abandoned result handling.",
+    "Install and qualify the final production xlang runtime and extension package stack."
+  ]
+}

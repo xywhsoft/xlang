@@ -1,8 +1,8 @@
 // 解析一份本机生成的 Upgrade 请求，把服务端压缩窗口限制为 12 位。
 // 预期输出 13 12。
-import "xws-server" as websocket
-import "xws" as ws
 import "xhttp" as http
+import "xws" as ws
+import "xws-server" as websocket
 
 func selectWindow(websocket.DeflateOfferView offer, websocket.DeflateResponseEditor response) as bool
     auto offered = offer.parameters()
