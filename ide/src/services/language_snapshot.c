@@ -292,11 +292,15 @@ static int nativeAnalysis(xide_language_check* q,char** json,int* code,xls_seman
   if(cancelled(q)) return 0;
   return fail(e,"Retained source paths resolve to the same physical file.");
  }
+ int retained=retainedNative(q);
  xls_semantic_input inputs[64];
- for(size_t i=0;i<q->snapshotCount;++i) inputs[i]=(xls_semantic_input){q->snapshots[i].path,q->snapshots[i].text,strlen(q->snapshots[i].text)};
+ if(!retained) {
+  for(size_t i=0;i<q->snapshotCount;++i)
+   inputs[i]=(xls_semantic_input){q->snapshots[i].path,q->snapshots[i].text,strlen(q->snapshots[i].text)};
+ }
  size_t size=0; char* report=NULL;
  if(q->queryPath) {
-  xls_semantic_completion* result=retainedNative(q) ? retainedCompletion(q,e) : xlsSemanticCompletionCreateInContext(q->context,q->path,q->queryPath,(size_t)q->queryOffset,
+  xls_semantic_completion* result=retained ? retainedCompletion(q,e) : xlsSemanticCompletionCreateInContext(q->context,q->path,q->queryPath,(size_t)q->queryOffset,
    inputs,q->snapshotCount,nativeCancelled,q,e->message,sizeof(e->message));
   if(!result) { e->code=XIDE_MODEL_INVALID; return 0; }
   q->entryParseWork=xlsSemanticCompletionEntryWork(result);
@@ -305,7 +309,7 @@ static int nativeAnalysis(xide_language_check* q,char** json,int* code,xls_seman
   report=xlsSemanticCompletionJsonCancellable(result,&size,nativeCancelled,q);
   *code=xlsSemanticCompletionInfo(result).available ? 0 : 1;
  } else {
-  xls_semantic_check* result=retainedNative(q) ? retainedCheck(q,e) :
+  xls_semantic_check* result=retained ? retainedCheck(q,e) :
    xlsSemanticCheckCreateInContext(q->context,q->path,inputs,q->snapshotCount,1,nativeCancelled,q,e->message,sizeof(e->message));
   if(!result) { e->code=XIDE_MODEL_INVALID; return 0; }
   *checked=result;

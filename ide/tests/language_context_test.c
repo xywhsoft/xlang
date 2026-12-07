@@ -139,6 +139,13 @@ static int run(void)
  xideLanguageCheckDestroy(first);xideLanguageCheckDestroy(second);
  /* A cursor without a retained actor still uses the same explicit context. */
  first=start(ca,cache,compiler,a,NULL,entry,queryText,1);CHECK(first);ac=ready(first);CHECK(items(ac,"alpha","beta"));xrtValueRelease(ac);xideLanguageCheckDestroy(first);
+ /* The copied native check must still read the supplied unsaved entry. */
+ xide_language_snapshot copied={entry,"func main(...) as int\n return \"wrong type\"\nend\n",73};
+ first=xideLanguageCheckStartSnapshotsEx(cache,compiler,a,entry,&copied,1,&captureOptions,&error);CHECK(first);
+ ac=ready(first);bool copiedOkay=true;int64_t version=0;
+ CHECK(ac && xrtValueGetBool(get(ac,"ok"),&copiedOkay) && !copiedOkay &&
+       xrtValueGetInt(get(ac,"version"),&version) && version==73 && xrtValueCount(get(ac,"diagnostics"))==1);
+ xrtValueRelease(ac);xideLanguageCheckDestroy(first);
  CHECK(!start(ca,cache,compiler,b,actor,entry,text,0));
  xls_context_spec unsupported=*xlsContextSpec(ca);const char* include="C:/unsupported";unsupported.lists[XLS_CONTEXT_INCLUDES]=(xls_context_strings){&include,1};
  xls_context* invalid=xlsContextCreate(&unsupported,4096,NULL);CHECK(invalid && !start(invalid,cache,compiler,a,actor,entry,text,0));xlsContextRelease(invalid);
