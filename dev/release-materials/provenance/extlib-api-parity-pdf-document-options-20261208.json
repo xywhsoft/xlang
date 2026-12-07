@@ -15,10 +15,18 @@
     "patch": "lib/bindings/pdf/native/pdfio-1.6.6-metadata.patch",
     "patch_sha256": "b192d9cfb497ba0a26c3e0d641f836b5e71bbe84d20ecad7946000df698af088",
     "patched_source_sha256": {
-      "pdfio-file.c": "6d5738a78a51acff2794de9d12b2738cbb620514f6c5320e0a494cba2f9dade2",
-      "pdfio-dict.c": "b4e993f72c7dd082824ccba53e6d24c7a459dc93bb494696ee7b6c4758d90feb",
-      "pdfio-value.c": "eda7fbd32285cc14859afb23d575462f396590147dc68e34dbbe7c7e42c40bcc",
-      "pdfio-private.h": "f20676ffe66a33729af5fcb21a802673ae57a58330e3e8626726cf039547fb08"
+      "win_x64_crlf": {
+        "pdfio-file.c": "6d5738a78a51acff2794de9d12b2738cbb620514f6c5320e0a494cba2f9dade2",
+        "pdfio-dict.c": "b4e993f72c7dd082824ccba53e6d24c7a459dc93bb494696ee7b6c4758d90feb",
+        "pdfio-value.c": "eda7fbd32285cc14859afb23d575462f396590147dc68e34dbbe7c7e42c40bcc",
+        "pdfio-private.h": "f20676ffe66a33729af5fcb21a802673ae57a58330e3e8626726cf039547fb08"
+      },
+      "linux_x64_lf": {
+        "pdfio-file.c": "7fdf05a403420d62c782c2590315911ee5692b9915b0f565681b9e077f1fd834",
+        "pdfio-dict.c": "9d244aa4e40769527e73d564888df4fa13b47a43e844f72ee4ed3f1442d56b3e",
+        "pdfio-value.c": "d41cc918e7a3b101cf27c33ed252077b393243ad18b640575a77343986e6964b",
+        "pdfio-private.h": "176ef72234c70f8c8c8913bf02c57fa0ccb55d8c64d6080cc4c91d713f3023c8"
+      }
     }
   },
   "scope": [
