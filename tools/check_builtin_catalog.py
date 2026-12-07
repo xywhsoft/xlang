@@ -27,6 +27,7 @@ def main():
     # More than 32 decoded blocks ensures real eviction, then revisit the first.
     for i in range(40):add("include/block%02d.h"%i,bytes([i])*262144)
     add("include/large.h",bytes(range(256))*3000)
+    add("include/__xl_runtime/xrt.h",b"compiler implementation")
     add("__xl_objects/hidden.o",b"private object")
     object_data=bytes(range(256))*100
     add("__xl_objects/static-compiler/src/example.c.o",object_data)
@@ -34,6 +35,10 @@ def main():
     add("__xl_objects/shared-compiler/src/example.c.o",bytes(object_variant))
     add("__xl_objects/shared-runtime/src/example.c.o",bytes(object_variant))
     catalog=out/"catalog.c";write_catalog(catalog,resources,args.pack_tool.resolve(),9,False,"solid",262144)
+    old_sdk=out/"previous-sdk/include/__xl_runtime"
+    old_sdk.mkdir(parents=True,exist_ok=True)
+    for name in ("xrt.h","xruntime.h","xrt_decl.h"):
+        (old_sdk/name).write_bytes(b"installed SDK")
     rows="\n".join('{"%s",%du,UINT64_C(%d)},'%(c_string(name),size,hash_value) for name,size,hash_value in expected)
     probe=out/"probe.c"
     probe.write_text(r'''#include "tcc_builtin_vfs.h"
@@ -46,9 +51,18 @@ def main():
 static const struct {const char* name;size_t size;uint64_t hash;} expected[]={
 '''+rows+r'''};
 static uint64_t hash(const unsigned char* p,size_t n){uint64_t h=UINT64_C(1469598103934665603);while(n--){h^=*p++;h*=UINT64_C(1099511628211);}return h;}
+static void assert_resource(const char* path,const char* expected){
+    char data[64];size_t length=strlen(expected);
+    int fd=tcc_vfs_open(path,O_RDONLY);assert(fd>=0);
+    assert(tcc_vfs_read(fd,data,sizeof(data))==(int)length&&!memcmp(data,expected,length));
+    assert(!tcc_vfs_close(fd));
+    FILE* file=tcc_vfs_fopen(path,"rb");assert(file);
+    assert(fread(data,1,sizeof(data),file)==length&&!memcmp(data,expected,length));
+    assert(!tcc_vfs_fclose(file));
+}
 int main(int argc,char** argv){
     size_t i,n=0;unsigned char* data;int fd;char byte;
-    assert(argc==2);int held=tcc_vfs_open("include/block00.h",O_RDONLY);assert(held>=0);
+    assert(argc==5);int held=tcc_vfs_open("include/block00.h",O_RDONLY);assert(held>=0);
     for(i=0;i<sizeof(expected)/sizeof(expected[0]);++i){
         assert(tcc_vfs_read_builtin(expected[i].name,NULL,0,&n)&&n==expected[i].size);
         data=malloc(n?n:1);assert(data);
@@ -63,6 +77,11 @@ int main(int argc,char** argv){
     assert(tcc_vfs_mount_memory("__xl_objects/hidden.o","shadow",6));
     fd=tcc_vfs_open("__xl_objects/hidden.o",O_RDONLY);assert(fd>=0);
     char fixed[14]={0};assert(tcc_vfs_read(fd,fixed,13)==13&&!memcmp(fixed,"private object",13));assert(!tcc_vfs_close(fd));
+    assert_resource(argv[2],"compiler implementation");
+    assert(tcc_vfs_mount_memory(argv[2],"shadow",6));
+    assert_resource(argv[2],"compiler implementation");
+    assert_resource(argv[3],"installed SDK");
+    assert_resource(argv[4],"installed SDK");
     assert(!tcc_vfs_read_builtin("include/nul.h",&byte,1,&n)&&errno==ENOSPC&&n==4);
     assert(tcc_vfs_write_catalog_source(1,NULL,0,&n));char* source=malloc(n+1);assert(source);
     assert(!tcc_vfs_write_catalog_source(1,source,n,&n)&&errno==ENOSPC);
@@ -77,7 +96,7 @@ int main(int argc,char** argv){
     for i in range(2):
         exe=out/("probe"+str(i)+".exe");generated=out/("nested"+str(i)+".c")
         run([args.cc,*flags,probe,catalog,root/"lib/tcc/tcc_builtin_vfs.c",root/"lib/tcc/tcc_utf8_io.c",root/"lib/lzma/LzmaDec.c","-o",exe],root)
-        output.append(run([exe,generated],out));catalog=generated
+        output.append(run([exe,generated,old_sdk/"xrt.h",old_sdk/"xruntime.h",old_sdk/"xrt_decl.h"],out));catalog=generated
     report=dict(Complete=True,Resources=len(resources),Output=output,GeneratedSha256=hashlib.sha256(catalog.read_bytes()).hexdigest())
     (out/"results.json").write_text(json.dumps(report,indent=2),encoding="utf-8");print(output[-1],end="")
 if __name__=="__main__":main()
