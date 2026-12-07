@@ -1,0 +1,64 @@
+import "xhttp" as http
+import "xws-server" as websocket
+
+extern "UpgradeBenchHeap" struct BenchHeap @header("reference.h")
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xwsServerBenchHeap" @header("reference.h") @no_raise @c_output(0) func heap() as BenchHeap
+extern "xwsServerBenchReply" @header("reference.h") @no_raise @c_const(0) @c_ref(1) @c_text_view(2) func nativeReply(http.HttpServerRequest request, websocket.ServerConfig config, string protocols, c_int count) as bool
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func parseRequest() as http.HttpServerRequest
+    bytes raw = b"GET /chat HTTP/1.1\r\nHost: localhost\r\nConnection: Upgrade\r\nUpgrade: websocket\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Protocol: chat\r\n\r\n"
+    auto exchange = http.Http1ServerExchange.open()
+    try
+        auto state, consumed = exchange.feed(raw)
+        assert state == http.XHTTP1_SERVER_FEED_COMPLETE and consumed == c_size(raw.length)
+        auto request = exchange.request()
+        if request != null then return request end
+    finally
+        exchange.close()
+    end
+    throw RuntimeError "missing parsed Upgrade request"
+end
+
+func measure(http.HttpServerRequest request, websocket.ServerConfig config, bool native, int count)
+    auto before = heap()
+    c_double startTime = now()
+    if native then
+        assert nativeReply(request, config, "chat", c_int(count))
+    else
+        websocket.Server.withHandshake(request, config, "chat", func(websocket.RequestHandshakeView handshake)
+            for index in range(count)
+                auto reply = handshake.reply()
+                try
+                    assert reply.status == c_ushort(101)
+                finally
+                    reply.close()
+                end
+            end
+        end)
+    end
+    c_double elapsed = now() - startTime
+    auto after = heap()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 3 and (args[1] == "c" or args[1] == "xlang")
+    int warm = int(args[2])
+    assert warm > 0 and warm <= 10000
+    auto request = parseRequest()
+    try
+        auto config = websocket.Server.defaults()
+        bool native = args[1] == "c"
+        measure(request, config, native, 1)
+        measure(request, config, native, warm)
+    finally
+        request.close()
+    end
+    return 0
+end

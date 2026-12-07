@@ -1,0 +1,60 @@
+// 在本机回环完成握手，并在 101 响应中附加应用的请求标识。
+// 预期输出 101 demo-42。
+import "xhttp-server" as http
+import "xws" as ws
+import "xws-server" as websocket
+import "./loopback_wire.xl" as wire
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto config = websocket.Server.defaults()
+        auto service = http.HttpServer.start(engine, NetAddress.loopback(4, 0), http.HttpServer.defaults(),
+            func(http.HttpServerControl runtime, http.HttpConnection connection, http.HttpRequestView request)
+                websocket.Server.withHandshake(request, config, "demo", func(websocket.HandshakeView handshake)
+                    assert (handshake.protocol() ?? "") == "demo"
+                    websocket.Server.withHeaders(func(websocket.UpgradeHeaders headers)
+                        assert headers.add(b"x-request-id", b"demo-42")
+                        assert websocket.Server.upgradeAccept(connection, config, "demo", handshake, headers,
+                            func(http.HttpConnection source, websocket.UpgradeCompletion upgrade)
+                                assert upgrade.result == ws.XNET_RESULT_OK
+                                auto upgraded = upgrade.connection
+                                if upgraded == null then throw RuntimeError "missing upgraded connection" end
+                                assert upgraded.text("ready") == ws.XNET_RESULT_OK
+                            end) == ws.XNET_RESULT_OK
+                        // XRT snapshots the response headers before the editor closes.
+                    end)
+                end)
+            end)
+        try
+            auto peer = TcpStream(engine, NetAddress.loopback(4, int(service.localPort())))
+            try
+                auto pending = WsUpgrade.client("localhost", WsClientOptions("demo"))
+                assert peer.send(Http1.requestHead("GET", "/events", pending.headers())) == NetStatus.ok
+                auto response = wire.responseHead(peer)
+                assert pending.checkResponse(response).protocol == "demo"
+                auto requestId = response.headers().getText("x-request-id") ?? ""
+                assert response.statusCode == 101 and requestId == "demo-42"
+                assert wire.take(peer, 7) == b"\x81\x05ready"
+                println(response.statusCode, requestId)
+            finally
+                peer.close()
+            end
+        finally
+            assert service.drain()
+            auto stopped = service.waitAsync()
+            try
+                assert stopped.waitFor(5000) == ws.XWAIT_OK
+                stopped.raiseCause()
+            finally
+                stopped.close()
+                service.close()
+            end
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    return 0
+end

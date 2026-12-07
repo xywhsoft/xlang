@@ -16,3 +16,21 @@ bool xl6XwsServerCheck(const xhttpserverrequest* request, const XL6XwsServerConf
     xrtErrorFree(error);
     return true;
 }
+
+bool xl6XwsServerWithHeaders(XL6XwsEditHeaders edit, ptr data)
+{
+    xhttpheaders* headers = xrtHttpHeadersCreate(NULL);
+    if (!headers) return false;
+    edit(data, headers);
+    xrtHttpHeadersDestroy(headers);
+    return true;
+}
+
+bool xl6XwsServerWithReply(const xwsserverhandshake* handshake, XL6XwsInspectReply inspect, ptr data)
+{
+    xhttpreply* reply = xrtWsServerReply(handshake);
+    if (!reply) return false;
+    inspect(data, reply);
+    xrtHttpReplyDestroy(reply);
+    return true;
+}

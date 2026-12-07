@@ -7,5 +7,7 @@ typedef struct UpgradeBenchHeap { uint64 Allocations, Reallocations; } UpgradeBe
 
 void xwsServerBenchHeap(UpgradeBenchHeap*);
 int xwsServerBenchUpgrade(xhttpconn*, const XL6XwsServerConfig*, xstrview);
+int xwsServerBenchUpgradeAccept(xhttpconn*, const xhttpserverrequest*, const XL6XwsServerConfig*, xstrview);
+bool xwsServerBenchReply(const xhttpserverrequest*, const XL6XwsServerConfig*, xstrview, int);
 
 #endif

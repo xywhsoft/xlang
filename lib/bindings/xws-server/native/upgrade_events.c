@@ -129,41 +129,43 @@ static void completeUpgrade(xhttpconn* http, xnetresult result, xwsconn* connect
 }
 #undef XWS_EVENT_DISPATCH
 
-int xl6XwsUpgradeWithEvents(xhttpconn* connection, const XL6XwsServerConfig* config, xstrview protocols,
+static UpgradeCallbacks* prepareCallbacks(xwsconnevents* events,
     XL6XwsUpgradeDone done, void* doneData, const XL6HttpServiceOwner* doneOwner,
     const XL6XwsServerEvents* callbacks, const XL6HttpServiceOwner* eventOwner)
 {
     UpgradeCallbacks* state = xrtCalloc(1, sizeof(*state));
-    if (!state) return XNET_RESULT_ERROR;
+    if (!state) return NULL;
     if (!doneOwner->Hold(doneOwner->reference.Data)) {
         xrtFree(state);
-        return XNET_RESULT_ERROR;
+        return NULL;
     }
     state->references = 1;
     state->done = done;
     state->doneData = doneData;
     state->doneOwner = *doneOwner;
-    xwsconnevents events = {0};
     if (eventOwner && eventOwner->reference.Data) {
         if (!eventOwner->Hold(eventOwner->reference.Data)) {
             xerror* primary = xrtTakeError();
             (void)doneOwner->Drop(doneOwner->reference.Data);
             releaseCallbacks(state);
             xrtSetErrorTake(primary);
-            return XNET_RESULT_ERROR;
+            return NULL;
         }
         state->references = 2;
         state->eventsPending = true;
         state->events = *callbacks;
         state->eventOwner = *eventOwner;
-        events = (xwsconnevents){.MessageBegin = callbacks->MessageBegin ? messageBegin : NULL,
+        *events = (xwsconnevents){.MessageBegin = callbacks->MessageBegin ? messageBegin : NULL,
             .MessageData = callbacks->MessageData ? messageData : NULL, .MessageEnd = callbacks->MessageEnd ? messageEnd : NULL,
             .Ping = callbacks->Ping ? ping : NULL, .Pong = callbacks->Pong ? pong : NULL,
             .Backpressure = callbacks->Backpressure ? backpressure : NULL, .Writable = callbacks->Writable ? writable : NULL,
             .Drain = callbacks->Drain ? drain : NULL, .Error = callbacks->Error ? connectionError : NULL, .Close = closeConnection};
     }
-    const xwsserverconfig native = xl6XwsServerNativeConfig(config, protocols);
-    int result = xrtWsUpgrade(connection, &native, state->eventsPending ? &events : NULL, state, completeUpgrade, state);
+    return state;
+}
+
+static int finishSubmission(UpgradeCallbacks* state, int result)
+{
     if (result == XNET_RESULT_OK) {
         // The upstream null optional-header lookup may leave a diagnostic after accepting the request.
         xrtErrorFree(xrtTakeError());
@@ -175,4 +177,30 @@ int xl6XwsUpgradeWithEvents(xhttpconn* connection, const XL6XwsServerConfig* con
     releaseCallbacks(state);
     xrtSetErrorTake(primary);
     return result;
+}
+
+int xl6XwsUpgradeWithEvents(xhttpconn* connection, const XL6XwsServerConfig* config, xstrview protocols,
+    XL6XwsUpgradeDone done, void* doneData, const XL6HttpServiceOwner* doneOwner,
+    const XL6XwsServerEvents* callbacks, const XL6HttpServiceOwner* eventOwner)
+{
+    xwsconnevents events;
+    UpgradeCallbacks* state = prepareCallbacks(&events, done, doneData, doneOwner, callbacks, eventOwner);
+    if (!state) return XNET_RESULT_ERROR;
+    const xwsserverconfig native = xl6XwsServerNativeConfig(config, protocols);
+    int result = xrtWsUpgrade(connection, &native, state->eventsPending ? &events : NULL, state, completeUpgrade, state);
+    return finishSubmission(state, result);
+}
+
+int xl6XwsUpgradeAcceptWithEvents(xhttpconn* connection, const XL6XwsServerConfig* config, xstrview protocols,
+    const xwsserverhandshake* handshake, const xhttpheaders* headers, XL6XwsUpgradeDone done,
+    void* doneData, const XL6HttpServiceOwner* doneOwner, const XL6XwsServerEvents* callbacks,
+    const XL6HttpServiceOwner* eventOwner)
+{
+    xwsconnevents events;
+    UpgradeCallbacks* state = prepareCallbacks(&events, done, doneData, doneOwner, callbacks, eventOwner);
+    if (!state) return XNET_RESULT_ERROR;
+    const xwsserverconfig native = xl6XwsServerNativeConfig(config, protocols);
+    int result = xrtWsUpgradeAccept(connection, &native, handshake, headers, state->eventsPending ? &events : NULL,
+        state, completeUpgrade, state);
+    return finishSubmission(state, result);
 }

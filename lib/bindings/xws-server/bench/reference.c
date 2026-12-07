@@ -25,3 +25,36 @@ int xwsServerBenchUpgrade(xhttpconn* connection, const XL6XwsServerConfig* confi
     if (result == XNET_RESULT_OK) xrtErrorFree(xrtTakeError());
     return result;
 }
+
+int xwsServerBenchUpgradeAccept(xhttpconn* connection, const xhttpserverrequest* request,
+    const XL6XwsServerConfig* config, xstrview protocols)
+{
+    const xwsserverconfig native = xl6XwsServerNativeConfig(config, protocols);
+    xwsserverhandshake handshake;
+    if (!xrtWsServerCheck(request, &native, &handshake)) return XNET_RESULT_ERROR;
+    xhttpheaders* headers = xrtHttpHeadersCreate(NULL);
+    if (!headers) return XNET_RESULT_ERROR;
+    int result = XNET_RESULT_ERROR;
+    if (xrtHttpHeadersAdd(headers, XRT_STR_LITERAL("x-bench"), XRT_STR_LITERAL("checked"))) {
+        result = xrtWsUpgradeAccept(connection, &native, &handshake, headers, NULL, NULL, complete, NULL);
+    }
+    xrtHttpHeadersDestroy(headers);
+    if (result == XNET_RESULT_OK) xrtErrorFree(xrtTakeError());
+    return result;
+}
+
+bool xwsServerBenchReply(const xhttpserverrequest* request, const XL6XwsServerConfig* config,
+    xstrview protocols, int count)
+{
+    const xwsserverconfig native = xl6XwsServerNativeConfig(config, protocols);
+    xwsserverhandshake handshake;
+    if (!xrtWsServerCheck(request, &native, &handshake)) return false;
+    for (int i = 0; i < count; ++i) {
+        xhttpreply* reply = xrtWsServerReply(&handshake);
+        if (!reply) return false;
+        bool switching = xrtHttpReplyStatus(reply) == 101;
+        xrtHttpReplyDestroy(reply);
+        if (!switching) return false;
+    }
+    return true;
+}

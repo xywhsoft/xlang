@@ -9,6 +9,7 @@ end
 
 extern "xwsServerBenchHeap" @header("reference.h") @no_raise @c_output(0) func heap() as BenchHeap
 extern "xwsServerBenchUpgrade" @header("reference.h") @no_raise @c_ref(1) @c_text_view(2) func nativeUpgrade(http.HttpConnection connection, websocket.ServerConfig config, string protocols) as c_int
+extern "xwsServerBenchUpgradeAccept" @header("reference.h") @no_raise @c_ref(2) @c_text_view(3) func nativeUpgradeAccept(http.HttpConnection connection, http.HttpRequestView request, websocket.ServerConfig config, string protocols) as c_int
 extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
 
 func complete(http.HttpConnection source, websocket.UpgradeCompletion result)
@@ -18,7 +19,20 @@ func complete(http.HttpConnection source, websocket.UpgradeCompletion result)
     assert connection.text("ready") == ws.XNET_RESULT_OK
 end
 
-func measure(NetEngine engine, int port, int count)
+func checkedUpgrade(http.HttpConnection connection, http.HttpRequestView request, websocket.ServerConfig config, bool native)
+    if native then
+        assert nativeUpgradeAccept(connection, request, config, "chat") == ws.XNET_RESULT_OK
+        return
+    end
+    websocket.Server.withHandshake(request, config, "chat", func(websocket.HandshakeView handshake)
+        websocket.Server.withHeaders(func(websocket.UpgradeHeaders headers)
+            assert headers.add(b"x-bench", b"checked")
+            assert websocket.Server.upgradeAccept(connection, config, "chat", handshake, headers, complete) == ws.XNET_RESULT_OK
+        end)
+    end)
+end
+
+func measure(NetEngine engine, int port, int count, bool checked)
     c_double elapsed = 0.0
     uint64 allocations = uint64(0)
     uint64 reallocations = uint64(0)
@@ -47,6 +61,7 @@ func measure(NetEngine engine, int port, int count)
             auto response = Http1Head.response(reply, size=endOfHeaders + 4)
             if response == null then throw RuntimeError "missing benchmark Upgrade response" end
             assert response.statusCode == 101 and pending.checkResponse(response).protocol == "chat"
+            if checked then assert (response.getText("x-bench") ?? "") == "checked" end
         finally
             peer.close()
         end
@@ -56,8 +71,9 @@ end
 
 func main(...) as int
     auto args = os.args()
-    assert args.length == 3 and (args[1] == "c" or args[1] == "xlang")
+    assert (args.length == 3 or (args.length == 4 and args[3] == "accept")) and (args[1] == "c" or args[1] == "xlang")
     bool native = args[1] == "c"
+    bool checked = args.length == 4
     int warm = int(args[2])
     assert warm > 0 and warm <= 1000
     auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
@@ -66,15 +82,17 @@ func main(...) as int
         auto config = websocket.Server.defaults()
         auto service = http.HttpServer.start(engine, NetAddress.loopback(4, 0), http.HttpServer.defaults(),
             func(http.HttpServerControl runtime, http.HttpConnection connection, http.HttpRequestView request)
-                if native then
+                if checked then
+                    checkedUpgrade(connection, request, config, native)
+                elseif native then
                     assert nativeUpgrade(connection, config, "chat") == ws.XNET_RESULT_OK
                 else
                     assert websocket.Server.upgrade(connection, config, "chat", complete) == ws.XNET_RESULT_OK
                 end
             end)
         try
-            measure(engine, int(service.localPort()), 1)
-            measure(engine, int(service.localPort()), warm)
+            measure(engine, int(service.localPort()), 1, checked)
+            measure(engine, int(service.localPort()), warm, checked)
         finally
             assert service.drain()
             auto stopped = service.waitAsync()

@@ -4,6 +4,7 @@
 #include "xlang_xws_server_runtime.h"
 #include "xlang_xws_connection.h"
 #include "xlang_http_service.h"
+#include "xlang_xhttp_server.h"
 
 typedef struct XL6XwsServerConfig {
     XL6XwsConnectionConfig Connection;
@@ -12,6 +13,8 @@ typedef struct XL6XwsServerConfig {
 
 typedef void (*XL6XwsInspectHandshake)(ptr, const xwsserverhandshake*);
 typedef void (*XL6XwsInspectHandshakeError)(ptr, const xerror*);
+typedef void (*XL6XwsEditHeaders)(ptr, xhttpheaders*);
+typedef void (*XL6XwsInspectReply)(ptr, const xhttpreply*);
 
 typedef struct XL6XwsUpgradeCompletion {
     int Result;
@@ -37,8 +40,19 @@ typedef struct XL6XwsServerEvents {
 
 int xl6XwsUpgradeWithEvents(xhttpconn*, const XL6XwsServerConfig*, xstrview, XL6XwsUpgradeDone,
     void*, const XL6HttpServiceOwner*, const XL6XwsServerEvents*, const XL6HttpServiceOwner*);
+int xl6XwsUpgradeAcceptWithEvents(xhttpconn*, const XL6XwsServerConfig*, xstrview,
+    const xwsserverhandshake*, const xhttpheaders*, XL6XwsUpgradeDone,
+    void*, const XL6HttpServiceOwner*, const XL6XwsServerEvents*, const XL6HttpServiceOwner*);
 bool xl6XwsServerCheck(const xhttpserverrequest*, const XL6XwsServerConfig*, xstrview,
     XL6XwsInspectHandshake, ptr, XL6XwsInspectHandshakeError, ptr);
+bool xl6XwsServerWithHeaders(XL6XwsEditHeaders, ptr);
+bool xl6XwsServerWithReply(const xwsserverhandshake*, XL6XwsInspectReply, ptr);
+
+static inline bool xl6XwsServerCheckRequest(const xhttpserverrequest* request, const XL6XwsServerConfig* config,
+    xstrview protocols, XL6XwsInspectHandshake inspect, ptr data, XL6XwsInspectHandshakeError onError, ptr errorData)
+{
+    return xl6XwsServerCheck(request, config, protocols, inspect, data, onError, errorData);
+}
 
 static inline int xl6XwsServerReject(xhttpconn* connection, const xerror* error)
 {
@@ -46,6 +60,12 @@ static inline int xl6XwsServerReject(xhttpconn* connection, const xerror* error)
 }
 
 static inline int xl6XwsServerRejectInternal(xhttpconn* connection) { return xrtWsServerReject(connection, NULL); }
+
+static inline int xl6XwsServerReply(const xwsserverhandshake* handshake, xhttpreply** reply)
+{
+    *reply = xrtWsServerReply(handshake);
+    return *reply ? 0 : -1;
+}
 
 static inline uint32 xl6XwsServerErrorKind(const xerror* error) { return xrtErrorKind(error); }
 

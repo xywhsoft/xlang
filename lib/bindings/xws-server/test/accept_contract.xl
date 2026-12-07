@@ -1,0 +1,177 @@
+import "xhttp" as wireHttp
+import "xhttp-server" as http
+import "xws" as ws
+import "xws-server" as websocket
+import "../examples/loopback_wire.xl" as wire
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+
+func checkOwnedReply(websocket.ServerConfig config)
+    bytes raw = b"GET /chat HTTP/1.1\r\nHost: localhost\r\nConnection: Upgrade\r\nUpgrade: websocket\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Protocol: chat\r\n\r\n"
+    auto exchange = wireHttp.Http1ServerExchange.open()
+    wireHttp.HttpReply? reply = null
+    try
+        auto state, consumed = exchange.feed(raw)
+        assert state == wireHttp.XHTTP1_SERVER_FEED_COMPLETE and consumed == c_size(raw.length)
+        auto request = exchange.request()
+        if request == null then throw RuntimeError "missing parsed Upgrade request" end
+        try
+            websocket.Server.withHandshake(request, config, "chat", func(websocket.RequestHandshakeView verified)
+                reply = verified.reply()
+            end)
+        finally
+            request.close()
+        end
+    finally
+        exchange.close()
+    end
+    auto owned = reply
+    if owned == null then throw RuntimeError "missing owned 101 reply" end
+    try
+        assert owned.status == c_ushort(101)
+        assert (owned.header("Sec-WebSocket-Accept") ?? b"") == b"s3pPLMBiTxaQ9kYGzzhZRbK+xOo="
+        assert (owned.header("Sec-WebSocket-Protocol") ?? b"") == b"chat"
+        assert owned.addHeader(b"x-application", b"local")
+    finally
+        owned.close()
+    end
+end
+
+func complete(http.HttpConnection source, websocket.UpgradeCompletion result)
+    assert result.result == ws.XNET_RESULT_OK and result.error == null
+    auto upgraded = result.connection
+    if upgraded == null then throw RuntimeError "missing connection after prechecked Upgrade" end
+    assert upgraded.text("ready") == ws.XNET_RESULT_OK
+end
+
+func receiveMessage(ws.ConnectionView connection, ws.MessageDataView data)
+    assert data.copy() == b"hi"
+    assert connection.text("received") == ws.XNET_RESULT_OK
+end
+
+func rejectProtectedHeader(http.HttpConnection connection, websocket.ServerConfig config, websocket.HandshakeView handshake,
+    websocket.UpgradeHeaders fields, bytes name)
+    assert fields.add(name, b"replacement")
+    bool refused = false
+    try
+        websocket.Server.upgradeAccept(connection, config, "chat", handshake, fields, complete)
+    catch ValueError
+        refused = true
+    end
+    assert refused
+end
+
+func checkFailureRollback(http.HttpConnection connection, websocket.ServerConfig config, websocket.HandshakeView handshake,
+    websocket.UpgradeHeaders fields)
+    for budget in range(2)
+        bool allocationFailed = false
+        assert failAfter(uint64(budget))
+        try
+            websocket.Server.upgradeAccept(connection, config, "chat", handshake, fields, complete)
+        catch MemoryError
+            allocationFailed = true
+        finally
+            clearFailure()
+        end
+        assert allocationFailed
+    end
+end
+
+func accept(http.HttpConnection connection, http.HttpRequestView request, websocket.ServerConfig config)
+    websocket.Server.withHandshake(request, config, "chat", func(websocket.HandshakeView verified)
+        websocket.UpgradeReplyView? saved = null
+        verified.withReply(func(websocket.UpgradeReplyView preview)
+            assert preview.status == c_ushort(101)
+            assert (preview.header("Sec-WebSocket-Protocol") ?? b"") == b"chat"
+            saved = preview
+        end)
+        auto stale = saved
+        if stale == null then throw RuntimeError "missing Reply preview" end
+        bool expired = false
+        try
+            auto status = stale.status
+        catch ValueError
+            expired = true
+        end
+        assert expired
+
+        if request.target() == b"/empty" then
+            assert websocket.Server.upgradeAccept(connection, config, "chat", verified, null, complete,
+                data=receiveMessage) == ws.XNET_RESULT_OK
+            return
+        end
+
+        websocket.Server.withHeaders(func(websocket.UpgradeHeaders fields)
+            rejectProtectedHeader(connection, config, verified, fields, b"Connection")
+            assert fields.remove("Connection") == c_size(1)
+            rejectProtectedHeader(connection, config, verified, fields, b"Upgrade")
+            assert fields.remove("Upgrade") == c_size(1)
+            rejectProtectedHeader(connection, config, verified, fields, b"sEc-WeBsOcKeT-App")
+            assert fields.remove("Sec-WebSocket-App") == c_size(1)
+            rejectProtectedHeader(connection, config, verified, fields, b"Content-Length")
+            assert fields.remove("Content-Length") == c_size(1)
+            rejectProtectedHeader(connection, config, verified, fields, b"Transfer-Encoding")
+            assert fields.remove("Transfer-Encoding") == c_size(1)
+            rejectProtectedHeader(connection, config, verified, fields, b"Trailer")
+            assert fields.remove("Trailer") == c_size(1)
+
+            assert fields.add(b"set-cookie", b"first=1")
+            assert fields.add(b"set-cookie", b"second=2")
+            checkFailureRollback(connection, config, verified, fields)
+            assert websocket.Server.upgradeAccept(connection, config, "chat", verified, fields, complete,
+                data=receiveMessage) == ws.XNET_RESULT_OK
+            // Mutating the source after submission must leave the native response unchanged.
+            assert fields.remove("Set-Cookie") == c_size(2)
+        end)
+    end)
+end
+
+func checkPeer(NetEngine engine, int port, string path, int cookies)
+    auto peer = TcpStream(engine, NetAddress.loopback(4, port))
+    try
+        auto pending = WsUpgrade.client("localhost", WsClientOptions("chat"))
+        assert peer.send(Http1.requestHead("GET", path, pending.headers())) == NetStatus.ok
+        auto response = wire.responseHead(peer)
+        assert response.statusCode == 101 and pending.checkResponse(response).protocol == "chat"
+        assert response.headers().count("set-cookie") == cookies
+        assert wire.take(peer, 7) == b"\x81\x05ready"
+        assert peer.send(b"\x81\x82\x01\x02\x03\x04ik") == NetStatus.ok
+        assert wire.take(peer, 10) == b"\x81\x08received"
+    finally
+        peer.close()
+    end
+end
+
+func main(...) as int
+    auto config = websocket.Server.defaults()
+    checkOwnedReply(config)
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto service = http.HttpServer.start(engine, NetAddress.loopback(4, 0), http.HttpServer.defaults(),
+            func(http.HttpServerControl runtime, http.HttpConnection connection, http.HttpRequestView request)
+                accept(connection, request, config)
+            end)
+        try
+            int port = int(service.localPort())
+            checkPeer(engine, port, "/fields", 2)
+            checkPeer(engine, port, "/empty", 0)
+        finally
+            assert service.drain()
+            auto stopped = service.waitAsync()
+            try
+                assert stopped.waitFor(5000) == ws.XWAIT_OK
+                stopped.raiseCause()
+            finally
+                stopped.close()
+                service.close()
+            end
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    println("xws-server owned Reply, protected headers, snapshot and Upgrade rollback passed")
+    return 0
+end
