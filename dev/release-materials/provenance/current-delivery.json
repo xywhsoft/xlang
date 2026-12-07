@@ -8161,5 +8161,930 @@
     },
     "functionalAcceptancePassed": true,
     "externalPublishPerformed": false
+  },
+  "ideUiDesignerDateRange": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-range-4a0fabc1e/current-runtime/installation/result.json",
+    "bytes": 2936,
+    "sha256": "a311a27651e57aff2a86b24cc8403a0a377261fc90ef1fa06a1bdbedd292dd4c"
+  },
+  "ideUiLayoutHostOverflow": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-layout-overflow-01a22adb/installed/result.json",
+    "bytes": 6235,
+    "sha256": "a5cda0fc784415baa678c7c82aa0ab50d07ce2223f7a532810b8be14c00e11cd"
+  },
+  "ideUiNamedContainerSlots": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-named-slots-01a22adb/installed/result.json",
+    "bytes": 8725,
+    "sha256": "6a3a31faf0e72f22cfabd405c840310541af1685f801afcb13e169871894afc1"
+  },
+  "ideUiToastTypeStyle": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-toast-type-01a22adb/verified/result.json",
+    "sha256": "74dea88aa5a1342e8f7fff6b8803e0285a835ccb5c3d3f82195dca460d085cba",
+    "bytes": 11025
+  },
+  "ideUiUncachedPaint": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-uncached-01a22adb/verified/result.json",
+    "sha256": "2f2bcc5963b29fcfbb5d3f7a978d1dadbd342782289316778067a8279bef7d15",
+    "bytes": 9842
+  },
+  "ideUiCacheOverrides": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-cache-override-01a22adb/verified/result.json",
+    "sha256": "a5f38c44e6e9dc24bdc1f219e7ca730ca98304d397f19fd0b160ff74e04a2b31",
+    "bytes": 6433
+  },
+  "ideUiCacheBudget": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-cache-budget-01a22adb/final/verified/result.json",
+    "sha256": "0bf4aaa0123033a2d26de231767868c249a90df4b19153261c59fe8141dedcc6",
+    "bytes": 8669
+  },
+  "ideUiCacheStates": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-cache-states-01a22adb/verified/result.json",
+    "sha256": "2d19ee7024d79fdd4c7a521b4de64b4b6a8a76a0b8116877d1129bbe2ebf630f",
+    "bytes": 7037
+  },
+  "ideUiCommonRows": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-common-rows-01a22adb/verified/result.json",
+    "sha256": "a5ea038142b84e13261cbbaf7b89b253fe18d8c5cb600ad7ff7bd321a8beced3",
+    "bytes": 7185
+  },
+  "ideUiCacheSlotRange": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-cache-large-slots-01a22adb/final/verified/result.json",
+    "sha256": "27aaffa2011723f1847cef589d1193560ed5198dd1871a61b3fdc73680f4ca21",
+    "bytes": 9319
+  },
+  "ideUiPropertyPrecision": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-property-precision-01a22adb/final/verified/result.json",
+    "sha256": "1f543b8c9e9f582cc1d1e2b79a16ea621943b69823074243e6615fc2becf8c77",
+    "bytes": 6716
+  },
+  "ideUiSpecializedPrecision": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-specialized-precision-01a22adb/verified/result.json",
+    "sha256": "ec5226903a870766ad324aa9aed45de284ed53434f2cb411ab1e2ee00216da83",
+    "bytes": 11603
+  },
+  "ideUiPropertyGridPrecision": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-property-grid-precision-01a22adb/verified/result.json",
+    "sha256": "5104be8c9333be84e4aa914f993c0850c19f800e4b062b8aa7d1df7f1972efbd",
+    "bytes": 5989
+  },
+  "ideUiNativeIntegers": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-native-integers-verified-01a22adb/final/verified/result.json",
+    "sha256": "dad10819b74aee07de3f951e33a5056ec6016435be2ab0c0e9065467067016ba",
+    "bytes": 12546
+  },
+  "ideUiControlPropertyInventory": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/xge-property-schema-complete.json",
+    "sha256": "bea375012cac50224598b1c987b834777ed516c314223f82548ded8fac9dc793",
+    "bytes": 474190
+  },
+  "ideUiInspectorCoverage": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/native-inspector-result.json",
+    "sha256": "38fdb2d760331bf8c4be637a376ad20f32bc365d70f057f019bdeccf82728a8e",
+    "bytes": 38132
+  },
+  "ideUiDocumentModeAndFocusDiagnostics": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/document-mode-and-focus-result.json",
+    "sha256": "62a632d3344854b04a4ce7430a63f32821a6aa86a0ceb08287a553fc635f6b1d",
+    "bytes": 8236
+  },
+  "ideUiControlFactoryExperiment": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/control-factory-experiment.json",
+    "sha256": "da97cd10c81ba8c10b1970cc286ee61a1ce87f79d83d87b2b821a0ffda5c793c",
+    "bytes": 4954
+  },
+  "ideUiNativeLayoutImport": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/native-layout-import-result.json",
+    "sha256": "6cfbf98ec3fe1fd4de3749f6f2940b3cbf630309bd6d7fd74ef30a608437cb8f",
+    "bytes": 6619
+  },
+  "ideUiDesignerTestRunner": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-test-runner-result.json",
+    "sha256": "a1a3fcb87e6be77bf1c422819305c9802a37e32adbfbb846c998501795ee3c10",
+    "bytes": 2225
+  },
+  "ideUiLegacyGraphCollections": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/legacy-graph-collections-result.json",
+    "sha256": "efd051d346a3c770bc17a6ab68893dfa8b882431bd92b4aa45579ff7da720b20",
+    "bytes": 4989
+  },
+  "ideUiLegacySiblingOrder": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/legacy-sibling-order-result.json",
+    "sha256": "79513e53c062690c97ae17f419ff981f5d5636db19f39934ad6099e243b6b81c",
+    "bytes": 3411
+  },
+  "ideUiNativeGalleryGroups": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/native-gallery-groups-result.json",
+    "sha256": "c95b47f332fa28b19afc34874af390a00c2f652e01e68265fd002368c580bd84",
+    "bytes": 29871
+  },
+  "ideUiLongEventHandlers": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/long-event-handler-result.json",
+    "sha256": "246149d3d1cde5376b8c1f7d604399147e5904f4782d64d15cf0852557fa3a6e",
+    "bytes": 4061
+  },
+  "ideUiBusinessCompanionRecovery": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-business-companion-result.json",
+    "sha256": "f48f1910898becae3e1062ef843416815bb03c12e18aab4cd423f486de8e8758",
+    "bytes": 2970
+  },
+  "ideUiUnchangedPropertyApply": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-apply-unchanged-result.json",
+    "sha256": "0df88e9e36f4bbd140ff53b6c85fbe50253ac5be15188ae70cc7eb198b96dc6c",
+    "bytes": 13570
+  },
+  "ideUiFractionalFontApply": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-fractional-font-apply-result.json",
+    "sha256": "872d271352c49b45e53224eff7f731c7891374fad012da0e4200d0cf64ed10b1",
+    "bytes": 3216
+  },
+  "ideUiAllUnchangedPropertyRoutes": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-unchanged-all-routes-result.json",
+    "sha256": "811b07c0ffb217b9d929d213d190d98bffc2e2ad9b41696e36571d3760deb7b7",
+    "bytes": 22894
+  },
+  "ideUiTypedControlFactoryF5": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-control-factories-f5-result.json",
+    "sha256": "e29643d80119ea30dd8483759c8c0f40db099444503a8d0c1bffd80d2b4a0344",
+    "bytes": 17345
+  },
+  "ideUiTypedCodeAndGraphRows": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-code-workflow-validation-result.json",
+    "sha256": "53ed83837d557c63f588a480cb5712e48ce10d845ef7cbdf87935543d4243b70",
+    "bytes": 15731
+  },
+  "ideUiChartViewportBrushAuthoring": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-chart-viewport-result.json",
+    "sha256": "ce43cf3cc0ff57c26b3a6639e6c6c66b686855614f2139b7e638020c5776a43f",
+    "bytes": 14550
+  },
+  "ideUiListTableSelectionReferences": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-selection-references-result.json",
+    "sha256": "c991e62fd1370aeeeabba713fe17cbec8779226f0d4b6af6b59d023842fbc071",
+    "bytes": 11739
+  },
+  "ideUiNativeTableSelectionPicker": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-table-selection-picker-result.json",
+    "sha256": "a579c34dcc4943133b78940db3becaf80f2bb7c3117f67f3784e2abd911bad56",
+    "bytes": 15902
+  },
+  "ideUiLegacyCollectionFidelity": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-legacy-collection-fidelity-result.json",
+    "sha256": "ffa6b8cce01fd89dbc3cc17176d13470de08fcfdc281f18daf2245f6135dadf8",
+    "bytes": 10048
+  },
+  "ideUiLegacyContainerFidelity": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-legacy-container-fidelity-result.json",
+    "sha256": "bfe2921e367630bf663016216d487cf779706b44373d99f69c3bf4b981570d95",
+    "bytes": 10258
+  },
+  "ideUiLegacyDockDefinitions": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-legacy-dock-definitions-result.json",
+    "sha256": "564f330e78b563b0144bf83f51cf7d78c673b6363e6f40edb7b94a1387833005",
+    "bytes": 13662
+  },
+  "ideUiDockGroupNames": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-dock-group-names-result.json",
+    "sha256": "f6ba47f0f747014c9548932a639d41c506ca62518676066580c055f6dfc9b97b",
+    "bytes": 12055
+  },
+  "ideUiDockActivePane": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-dock-active-pane-result.json",
+    "sha256": "bb03f75b4ab549478cbf77cb515b56539e74916cb84110aba4d9f54fed67513b",
+    "bytes": 12882
+  },
+  "ideUiLegacySectionFidelity": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-legacy-section-fidelity-result.json",
+    "sha256": "18bbee995f606ca83be0c6504ab03fca9760190e2c186c061f182933ec2e444a",
+    "bytes": 12695
+  },
+  "ideUiTabIconCropFidelity": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-tab-icon-crop-fidelity-result.json",
+    "sha256": "09bb070cdc2886fa61745b4b87c1996b74bb9b878416c4a92f53c07058648160",
+    "bytes": 15826
+  },
+  "ideUiCascaderViewportReveal": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-cascader-viewport-reveal-result.json",
+    "sha256": "d8a85c3fd762deb684ae99d6aff26afc8245eeb6d5e16fba830e878da5cbe108",
+    "bytes": 13534
+  },
+  "ideUiIntegratedWindowsCandidate": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/integrated-windows-ide-designer-result.json",
+    "sha256": "0e6a6a23e5d1a1a8f311b552da32919a3a174e7334987b0da7b851b199ef24d1",
+    "bytes": 18223
+  },
+  "ideUiTableColumnNativePreview": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-table-column-preview-result.json",
+    "sha256": "b2f5efa43a9d8621825f425ad43dd0ae5dd9aa02c37cf0a7b2fc9084194aa5e1",
+    "bytes": 8732
+  },
+  "ideUiTableSharedDraft": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-table-shared-draft-result.json",
+    "sha256": "2f1b1b96514fe61c5166bc05a06357ab84edbe1155d42446004950898884c6b6",
+    "bytes": 9327
+  },
+  "ideUiSplitPaneOutlineInspector": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-split-pane-outline-inspector-result.json",
+    "sha256": "348e39c57607b173414c21a09a96035ff5ea6e8effde8d532f6497bf8127c290",
+    "bytes": 9221
+  },
+  "ideUiSectionOutlineInspector": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-section-outline-inspector-result.json",
+    "sha256": "afc76d99bd304e48708d1996f6ef680b683d33aee1421bf48e1ef043a8b65823",
+    "bytes": 10205
+  },
+  "ideUiDockOutlineInspector": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-dock-outline-inspector-result.json",
+    "sha256": "fe38f442efbb36f9e178983c24c344f9b684c02c1387a3987b3e87a826623673",
+    "bytes": 11518
+  },
+  "ideUiTableOutlineInspector": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-table-outline-inspector-result.json",
+    "sha256": "fddad899bed3957d005bd451fff539921ed21ce5a0fab138eefb6059ea37ea18",
+    "bytes": 11542
+  },
+  "ideUiSectionDropHover": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-section-drop-hover-result.json",
+    "sha256": "f56caef62c030c9e60ac4a16d0c37051a89747bb3cee89f9d0d35562a698f700",
+    "bytes": 8158
+  },
+  "ideUiWindowSectionOrigins": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-window-section-origins-result.json",
+    "sha256": "b7b1841f14e40f9f010fd832b4d6242da8b86ef5b8beb09219a725249f98cf15",
+    "bytes": 8802
+  },
+  "ideUiXuiAuthoredRectangle": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-xui-authored-rectangle-result.json",
+    "sha256": "3e60e05cfe538c18bc94802db449a744829e7e84b90ca1ad39cc68699461821f",
+    "bytes": 8202
+  },
+  "ideUiDockWindowOrigins": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-dock-window-origins-result.json",
+    "sha256": "10fb8a6d0d46d69de669b7ff49d8a03097e16aafcd107d619f8532c5857b5d14",
+    "bytes": 12091
+  },
+  "ideUiMenuCanvasRows": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-menu-canvas-rows-result.json",
+    "sha256": "345010adf5cce7708fb9666720f989f1c1d790649af3e3ca0ab83ef50311ac4c",
+    "bytes": 9164
+  },
+  "xgeUiMenuAndPickerPreview": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/xge-uidesign-menu-picker-preview-result.json",
+    "sha256": "37db7448908a8065ab91333b80b73065816f380cf74274fb11c3a49a53a65fdb",
+    "bytes": 4630
+  },
+  "ideUiCodeEditAuthoredFind": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-code-edit-authored-find-result.json",
+    "sha256": "d20f591881d6a31d39b8c6b30d40d356e1431d4078684c986d75e86278ac0b0b",
+    "bytes": 7375
+  },
+  "ideUiInventorySplitPreview": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-inventory-split-preview-result.json",
+    "sha256": "0c2267a72ddd13ec0608c77f089fd4a4ef1ba435caea57a4564221fa3370836a",
+    "bytes": 8446
+  },
+  "ideUiTabsManagedScroll": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-tabs-managed-scroll-result.json",
+    "sha256": "4f62e0bc1d429a9a3cdd07ca1c1d1d4c123d58ac7547c445fa379e645f75c14d",
+    "bytes": 6984
+  },
+  "ideUiTabsFirstRevealScroll": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-tabs-first-reveal-scroll-result.json",
+    "sha256": "f9b9595a8af4e0f0ce391e6a436f726e557bb66f07bc002a2a73fe3f7ed213ab",
+    "bytes": 6649
+  },
+  "ideUiManagedCollectionScroll": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-managed-collection-scroll-result.json",
+    "sha256": "373b5fd4eba3d082496830b0eb8147e63a21eda9fa7b65b11ce8acdd2bfb8f07",
+    "bytes": 9118
+  },
+  "ideUiCodeEditManagedScroll": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-code-edit-managed-scroll-result.json",
+    "sha256": "ece13bbdae34e1c909168fc1859d133bd2fbe01f7e8366c2fc9c99c3af7eb0ee",
+    "bytes": 7920
+  },
+  "ideUiMessageManagedScroll": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-message-managed-scroll-result.json",
+    "sha256": "33f475e7fe097720675b1b4bd336a780fc397bf1403d8d4be075bbd5200512c5",
+    "bytes": 9231
+  },
+  "ideUiTextTimelineStartupViewports": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-text-timeline-startup-viewports-result.json",
+    "sha256": "ad0f53c7a84560b5306fcd4a4fb62e9ad378b220e367354600a77284bbd5dd8d",
+    "bytes": 9132
+  },
+  "ideUiPropertyTerminalStartupViewports": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-property-terminal-startup-viewports-result.json",
+    "sha256": "8abc15823206cbc699ec5e92a2f0196d92c26b7d0ef9bc6f1d499af6ec85d6c4",
+    "bytes": 9427
+  },
+  "ideUiTableGridInheritedStyle": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-table-grid-inherited-style-result.json",
+    "sha256": "62daf1d68d1c3ebfd9d00e26105e720930833e702e5f99dc1437a56b531b0de4",
+    "bytes": 6494
+  },
+  "ideUiTooltipEditor": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-tooltip-editor-result.json",
+    "sha256": "3df7578c2324d11403ee85eeb686a70c403ced098903c88a7bff8e1105d8708f",
+    "bytes": 5151
+  },
+  "ideUiInlineStyleFullText": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-inline-style-full-text-result.json",
+    "sha256": "f6b384a2aae2771a60eb1eb21c98d3ddfbcf91f543df79beebe38666b286cae3",
+    "bytes": 6279
+  },
+  "ideUiLegacyTableFullRecords": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-legacy-table-full-records-result.json",
+    "sha256": "00a2d1c50c444b06666e7d9fcc76f1cbebe1d0bc54a0ecb18856197a1674308c",
+    "bytes": 4915
+  },
+  "ideUiLegacyTableRuleOptions": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-legacy-table-rule-options-result.json",
+    "sha256": "6978207510d283bff8a205fd716b8fd26153dd5a22c9ee82afde9e3c4d5a58a4",
+    "bytes": 5390
+  },
+  "ideUiTableEnumText": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-table-enum-text-result.json",
+    "sha256": "daaabd2e7665c6c257426e5c42068860b5f6cad67f97ed2866e9f932817cbeb3",
+    "bytes": 8128
+  },
+  "ideUiTableEvents": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-table-events-result.json",
+    "sha256": "2afc04562eb360cbcef65dc5e5d8239904c1ce2481618496b6607f8c8cbdeb7d",
+    "bytes": 8140
+  },
+  "ideUiTableHeaderEvents": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-table-header-events-result.json",
+    "sha256": "faff6c65d2a2e4fa1a6ca2f6d1f0a438be59e5a3de8bf8eb46225d26fe056cc7",
+    "bytes": 8001
+  },
+  "ideUiGridValidation": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-grid-validation-result.json",
+    "sha256": "5231d0724f354a22bf0c41e7f12695cc882d90c81fe1a7a3a11d1a640f55ef21",
+    "bytes": 11790
+  },
+  "ideUiGridActions": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-grid-actions-result.json",
+    "sha256": "d42e7d5b7ff79c8744c091d04559f66acd5973727e0499b409e332ea2bd4a4cb",
+    "bytes": 8096
+  },
+  "ideUiChartSymbols": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-chart-symbols-result.json",
+    "sha256": "f53d3981aead673b74b9fd9e9d70cfd6227ba91bea82ceb28a3cf4e59edeabf8",
+    "bytes": 9711
+  },
+  "ideUiCombinedTableRules": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-combined-table-rule-result.json",
+    "sha256": "ba490a94ea5c2f31ed8ac5272d44cea527017b223d324f791449350b63127541",
+    "bytes": 8169
+  },
+  "ideUiBasicInputSelection": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-basic-controls-input-selection-result.json",
+    "sha256": "23363392821ce2329854362b801c90638e5159aa8fb58a8361875b116ef3f6b6",
+    "bytes": 14632
+  },
+  "ideUiTextEditFindRange": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-textedit-find-range-result.json",
+    "sha256": "94ec6f9f9c64c80dee864257d1d8d246171f381b9a9bc184f67051156aea9d8a",
+    "bytes": 9374
+  },
+  "ideUiCodeEditFindRange": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-codeedit-find-range-result.json",
+    "sha256": "9388b1b7054b336998ba8682f95f44eda3478f813d2d442c5f4c7567d2e7798f",
+    "bytes": 10489
+  },
+  "ideUiTreeViewCanvasNode": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-treeview-canvas-node-result.json",
+    "sha256": "9a4226858e437bb956f3999401915ca82b27fc49b7df7fa177a363ea56b84066",
+    "bytes": 10102
+  },
+  "ideUiTreeViewCanvasReparent": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-treeview-canvas-reparent-result.json",
+    "sha256": "6174dbec53011f9aa4995df0dc2ae51a7ef046f9b1ef1c7f3e6268da62ef819c",
+    "bytes": 8398
+  },
+  "ideUiTreeViewCanvasDecorations": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-treeview-canvas-decoration-result.json",
+    "sha256": "c8ff2d8ff454be4cd0d61f665236db702e8f498935fc6822330ba3732b8f859f",
+    "bytes": 11159
+  },
+  "ideUiDropdownCanvasSelection": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-dropdown-canvas-selection-result.json",
+    "sha256": "0121463ec24ec29dacec7f2834282a36c5e06164447e8ca22143d37ac189bb3c",
+    "bytes": 16029
+  },
+  "ideUiColorDateCanvasSelection": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-color-date-canvas-selection-result.json",
+    "sha256": "7c4c0a46eb1242ea4fd089aba8380153bf7a2bddbfd34bd36fc810c3d5280697",
+    "bytes": 10997
+  },
+  "ideUiListCanvasSelection": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-list-canvas-selection-result.json",
+    "sha256": "8078e0460b9919303f23b31815935413713b07bf15f3de39a3447562de4f3648",
+    "bytes": 10566
+  },
+  "ideUiTableCanvasSelection": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-table-canvas-selection-result.json",
+    "sha256": "3ccb95e5434da09e65983a98acfd3d3a9fac617c8129125877bad1dc2f05a9e6",
+    "bytes": 10448
+  },
+  "ideUiTreeCanvasSelection": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-tree-canvas-selection-result.json",
+    "sha256": "7115f967457cb7b0ad440cf07aefac043467d8715f8f8fbdf2015c05c5128668",
+    "bytes": 11969
+  },
+  "ideUiCurrentXgeSchemaCheck": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/current-xge-designer-schema-recheck-20261205.json",
+    "sha256": "71bced7b4cd4faf7cbeb6c6732da273ceea7683075fbe1713d398009fbb37380",
+    "bytes": 4519
+  },
+  "ideUiLiveFontPreview": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-live-font-preview-result.json",
+    "sha256": "1bef6b64817025f4983fb54519ac446180031044dd7e028ff7a906bba7931706",
+    "bytes": 12001
+  },
+  "ideUiToolboxGallery": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-toolbox-gallery-result.json",
+    "sha256": "eaf2cee9308222aa2c0e75b502d0cc1de7fa24aff5d74837aa13a350b12b0e41",
+    "bytes": 9176
+  },
+  "ideUiLegacyClientLayoutTracks": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-legacy-client-layout-tracks-result.json",
+    "sha256": "f2c20cffaedc1b053b654e068c94a8d69eb534c662f50b1130921d35b5261142",
+    "bytes": 7571
+  },
+  "ideUiLegacyPixelProperties": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-legacy-pixel-properties-result.json",
+    "sha256": "d67a3b987a5a37a8cc339d3588990b0e8d847207422cbb3bafb1778079f204bc",
+    "bytes": 8500
+  },
+  "ideUiTableTrackReset": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-table-track-reset-result.json",
+    "sha256": "9cfa68950ace09fd976757345c9d71ccad3ad35ece0da5649e9134a5460e33c2",
+    "bytes": 7596
+  },
+  "ideUiManagedLayoutDrop": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-managed-layout-drop-result.json",
+    "sha256": "b1c6dc1fbbbd3805915e42dee7994b08dd41585539298b11d77fd63306208b94",
+    "bytes": 7274
+  },
+  "ideUiManagedPaste": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-managed-paste-result.json",
+    "sha256": "f89b3c91876fd942d1a2a9335e763775a6452ddaebf5b0d5fa36ea40ab7f7a50",
+    "bytes": 7269
+  },
+  "ideUiManagedDropPreview": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-managed-drop-preview-result.json",
+    "sha256": "4ec5e5158f85d8019fa1f3eba408a8031527632dc7ba079258616aaf47799a29",
+    "bytes": 8103
+  },
+  "ideUiDockChildEditing": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-dock-child-editing-result.json",
+    "sha256": "af4b09eaef7561bb8815047fd4f45acc5064c388c56dfe5f6f283f3991e6d204",
+    "bytes": 8391
+  },
+  "ideUiTooltipAnchorDrag": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-tooltip-anchor-drag-result.json",
+    "sha256": "d66233e7e4448ac31e2c06571121b2bdc8c661e46f7f9ff5402a7991d1caafbb",
+    "bytes": 7748
+  },
+  "ideUiFlowPlacement": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-flow-placement-result.json",
+    "sha256": "e61cd96a1cd4e4b54019e1e56b5ad74574847cf093c94fc0a2651d5204625148",
+    "bytes": 9837
+  },
+  "ideUiTabOrder": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-tab-order-result.json",
+    "sha256": "f5a1d764d19c778d8dc35eabcfc54950fce35723e7df9ab45d48b16ffcf0abee",
+    "bytes": 7576
+  },
+  "ideUiCurrentGalleryWorkflowLists": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-current-gallery-workflow-lists-result.json",
+    "sha256": "9098ead074616c60ef439bbcf588f5dc9caceafb45b24e97544fb2bc98a34cc6",
+    "bytes": 12082
+  },
+  "ideUiWorkflowPortReferences": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-workflow-port-reference-result.json",
+    "sha256": "9f89fde55695f09406518a749ef3aa7a4e206e8fe848d47b50baba3388f96b26",
+    "bytes": 12564
+  },
+  "ideUiWorkflowPortLocation": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-workflow-port-location-result.json",
+    "sha256": "7850677336ab8ec3b345a3b690a172367faf785a11298372554e270ff7ebc95f",
+    "bytes": 15057
+  },
+  "ideUiJoystickAxisAndPropertyAudit": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-joystick-axis-and-property-audit-result.json",
+    "sha256": "62ab83a2082d174580f95cc82ad1f3d99dbcaa667e95545261cdf4b0b126812b",
+    "bytes": 16695
+  },
+  "ideUiTerminalHorizontalScroll": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-terminal-horizontal-scroll-result.json",
+    "sha256": "dbb3849ff61252d6a75078926249b7df382587ae690163e23e9387dfb8a3f4fa",
+    "bytes": 16565
+  },
+  "ideUiFullStaticXrtResolution": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-full-static-xrt-resolution-result.json",
+    "sha256": "95c1af2c5da5dcf855e52240e292218600835cd73f072abd9d51cc8cb960b0cc",
+    "bytes": 10513
+  },
+  "ideUiGraphDefaultRouteAndMatchedStatic": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-edge-route-and-matched-static-result.json",
+    "sha256": "9f210a9289db41e6399fd7de38b45ad7cf36c6543a7a5e3c0e390dfd79958bd2",
+    "bytes": 19887
+  },
+  "ideUiComboPendingSelection": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-combo-pending-selection-result.json",
+    "sha256": "c6f887b89740991f759efea695896f07fc00ed5fa9c134aac643a304edf61e93",
+    "bytes": 6417
+  },
+  "ideUiListPendingSelection": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-list-pending-selection-result.json",
+    "sha256": "d14222bfef4eeb777e16a8f8f2be1152fa8c646b80e367999ede242473f4cb7e",
+    "bytes": 8655
+  },
+  "ideUiOrderedPlacement": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-ordered-placement-result.json",
+    "sha256": "ac5397286868d4094fcaf16eeaba396c05a5fd369c3b0ba15b65c889bdc608f7",
+    "bytes": 6852
+  },
+  "ideUiNestedPlacement": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-nested-placement-result.json",
+    "sha256": "2f795ed3f6dc046d3e53e947fc9035f1592bfcb7903b47fb2dec0222c5098427",
+    "bytes": 9426
+  },
+  "ideUiFloatingDockPlacement": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-floating-dock-placement-result.json",
+    "sha256": "c3ccd4c4bff2dedf345cc3e4d49e6c6077d01cea7fc66878ce49e6ed8599621d",
+    "bytes": 9979
+  },
+  "ideUiDockWindowEntry": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-dock-window-entry-result.json",
+    "sha256": "d8dcc062cb66db39c1074f30a97c7d813111a29cf200ce5941170f3b512a5610",
+    "bytes": 10237
+  },
+  "ideUiSectionEntry": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-section-entry-result.json",
+    "sha256": "8d26186f369335cd82300cce6427fb5ce03b8e781efea2897a8b85027d671743",
+    "bytes": 12980
+  },
+  "ideUiSectionLivePreview": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-section-live-preview-result.json",
+    "sha256": "3e6399e8dc9aa07e886e1f3994a5c975115a890305a0adecab2c74f25235eb9d",
+    "bytes": 12904
+  },
+  "ideUiTabStartupClose": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-tab-startup-close-result.json",
+    "sha256": "6a5fe1156883a6d27c1e5e79fa109cd0d4c38b3ed87255deea5961fb2744a7f5",
+    "bytes": 15217
+  },
+  "ideUiSectionHeaderDrag": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-header-drag-result.json",
+    "sha256": "dcb3a6aeefe2ed64b7b569907a7fbb1e20b2d33d25ed977d44fff99e93b94a49",
+    "bytes": 14156
+  },
+  "ideUiCarouselIndicators": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-carousel-indicators-result.json",
+    "sha256": "93c39412ee3e38ed9a0dc79adf59482ef33c6530f49860d694b130b2d2b2949e",
+    "bytes": 13499
+  },
+  "ideUiTableCellTarget": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-table-cell-target-result.json",
+    "sha256": "cd04036d3334631a6ad4d0a9031f22c8cbfbd6cf88916e7ad7aa41344aac8723",
+    "bytes": 12936
+  },
+  "ideUiTableCellRules": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-table-cell-rules-result.json",
+    "sha256": "33a8b6331d57d77f544d3f12b4de23871568069a60ff8b9390726d8906215ddb",
+    "bytes": 12159
+  },
+  "ideUiTableCanvasMerge": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-table-canvas-merge-result.json",
+    "sha256": "922108e4535590a326ff1fd0e905b35c0c7c5517350d8b4e4699a74882a0600d",
+    "bytes": 12183
+  },
+  "ideUiGraphCanvasProperties": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-graph-canvas-properties-result.json",
+    "sha256": "4b3971bae9dbf3e809c87164baac765868a4cf2e680d62545391e98c65805e3d",
+    "bytes": 13832
+  },
+  "ideUiChartCanvasPoints": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-chart-canvas-points-result.json",
+    "sha256": "cea501140e4d0a58a66ec2fc3042e53a4e362fe6d6fa5dbabb24af9982cc1d43",
+    "bytes": 12250
+  },
+  "ideUiTimelineCanvasRecords": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-timeline-canvas-records-result.json",
+    "sha256": "035af103374f86fb6dc40638229fa34a8e869bd03f007056add59ab3f91c82fb",
+    "bytes": 13008
+  },
+  "ideUiInventoryCanvasSlots": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-inventory-canvas-slots-result.json",
+    "sha256": "a8d900bef3bf1ffd7aac8f1c36b5d5e2a86960cc25f5487e2434c1ce51b9a8ac",
+    "bytes": 14435
+  },
+  "ideUiBarCanvasItems": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-bar-canvas-items-result.json",
+    "sha256": "9762273b9e74e348dbb30d8698872da253a4e555fb3344e392fd9a9a4a16e339",
+    "bytes": 14118
+  },
+  "ideUiMessageCanvasRows": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-message-canvas-rows-result.json",
+    "sha256": "392f88fb781fc7770d5d965d91fca4f046f41bc7acfe5d9b61e5951845f9203d",
+    "bytes": 13249
+  },
+  "ideUiBreadcrumbCanvas": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-breadcrumb-canvas-result.json",
+    "sha256": "f9f31ae57ce7c7ababad400da645456635599c4d25731760c2bfe995de89f18a",
+    "bytes": 13499
+  },
+  "ideUiTagCanvas": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-tag-canvas-result.json",
+    "sha256": "6a94797cfccef0f4e9a1cb79304343b19f1031b44f631f18af13a19c184039b2",
+    "bytes": 16284
+  },
+  "ideUiMsgBoxCanvas": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-msgbox-canvas-result.json",
+    "sha256": "8da635401df01118f27b1b3a74013fa0f0d460c6b75d198202b370e6a4ee566f",
+    "bytes": 15951
+  },
+  "ideUiFileDialogCanvas": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-file-dialog-canvas-result.json",
+    "sha256": "985c0764c8bb677739b7a4d4fa4c1009470207811213c3044f60fd5fb6f31e17",
+    "bytes": 16059
+  },
+  "ideUiToastCanvas": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-toast-canvas-result.json",
+    "sha256": "a221b294d1f6df9ae62240b0abb50dd4e6bb9811736a8cbcb1afc6446fb84b4d",
+    "bytes": 15810
+  },
+  "ideUiPopupLabels": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-popup-labels-result.json",
+    "sha256": "51294affc990b0b9f20c40e1666e83f9c64cf84bad135def4c9639d76543eb97",
+    "bytes": 15724
+  },
+  "ideUiStepCanvas": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-step-canvas-result.json",
+    "sha256": "35ace08c3296174eabf56a38ed0c590d4e16957bbd52c57ac3e0d1ae6277b54d",
+    "bytes": 15198
+  },
+  "ideUiProgressCanvas": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-progress-canvas-result.json",
+    "sha256": "9d6e1ce01e542bdecf5dd0b567e6cacd1be97827ac6562f994d85253e4c0bb00",
+    "bytes": 14452
+  },
+  "ideUiCanvasCommands": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-canvas-commands-result.json",
+    "sha256": "1b26db424593be910f789e433c448571767f5d96fdc66c92939f24a6c626abf3",
+    "bytes": 16618
+  },
+  "ideUiImageDestination": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-image-destination-result.json",
+    "sha256": "47f71f8ed7796e9768cc4a97f546af95540b9b9b351eca1be17f262ec716eef3",
+    "bytes": 13962
+  },
+  "ideUiQrEncoding": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-qr-encoding-result.json",
+    "sha256": "6973e57ec52cfecc0bd17d055aa4876c856bd813c6885906fce2a52b33b15522",
+    "bytes": 14591
+  },
+  "ideUiScalarCanvas": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-scalar-canvas-result.json",
+    "sha256": "34a95ded52b77bd40f84344ba021fa76082927299cb4bb47e360f1925e646114",
+    "bytes": 16605
+  },
+  "ideUiChartPointDrag": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-chart-point-drag-result.json",
+    "sha256": "4e30eef7c7bd11741a79cdadf9aba424d988c4982b8ba5f6cb0443949eaeb57a",
+    "bytes": 15780
+  },
+  "ideUiLeafPadding": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-leaf-padding-result.json",
+    "sha256": "6f6101e23954da00fac46e20b30be8adbd4c6311b8e433503df9ebdd76062e62",
+    "bytes": 16850
+  },
+  "ideUiSubmenuAppearance": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-submenu-appearance-result.json",
+    "sha256": "da9ce5428b8d7c26840df8944320662e3dcb013ff34aff0545a1e105cc4b203c",
+    "bytes": 17361
+  },
+  "ideUiMenuBarDropdown": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-menubar-dropdown-result.json",
+    "sha256": "493eb7e6cf519c3d37fa94a7f9c0941a2d28948755ef3053972ae58d7ba37142",
+    "bytes": 17030
+  },
+  "ideUiOverlayLayoutAnchors": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-overlay-layout-anchors-result.json",
+    "sha256": "e14d2c9fdc3fff03679ee9d06b9823aa282b3379fe222b9a0e2ba0cfbfec8451",
+    "bytes": 16999
+  },
+  "ideUiPopupContentLayout": {
+    "path": "F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-popup-content-layout-result.json",
+    "sha256": "765f5e938beb7bb069e27a7c6e81fa42e0ae48cc5b7e95b5eafb6e91cdd03522",
+    "bytes": 16061
+  },
+  "ideUiWorkbenchEntry": {
+    "path": "F:/CodexBuilds/xide-designer-live-entry-20261206/workbench-entry-result.json",
+    "sha256": "b422b414cb47351d20596522899ee315ff114b371f858fbcd16a7a9f594514df",
+    "bytes": 20664
+  },
+  "ideUiDefaultSdk": {
+    "path": "F:/CodexBuilds/xide-designer-default-sdk-20261206/default-sdk-result.json",
+    "sha256": "0cfc9d8ae7497f627126c5ca05f81a217c074bc841fbf48a885c97b4043a28a6",
+    "bytes": 5527
+  },
+  "ideUiRuntimePackageCompatibility": {
+    "path": "F:/CodexBuilds/xide-designer-package-matrix-20261206/package-compatibility-result.json",
+    "sha256": "ba15a4e69f9c3504717e56aee0ce03a03ed39019823b0d6df8c56e32c433c5e4",
+    "bytes": 7636
+  },
+  "ideUiNativePackagePair": {
+    "path": "F:/CodexBuilds/xide-designer-package-matrix-20261206/native-package-pair-result.json",
+    "sha256": "408c593cbbf859009319a34115a3d29ec42eca07ecedb9d74efcfb79a16543b0",
+    "bytes": 2518
+  },
+  "ideUiFullPackageDefaultRun": {
+    "path": "F:/CodexBuilds/xide-designer-package-matrix-20261206/full-package-workbench/result.json",
+    "sha256": "db4164879a6c15bc20914b26f55045d327701fc5cbd1ed3713430803378b2d24",
+    "bytes": 1408
+  },
+  "ideUiCatalogQualifiedWorkbench": {
+    "path": "F:/CodexBuilds/xide-designer-package-matrix-20261206/catalog-qualified-designer-result.json",
+    "sha256": "a6fbd461ff9e3d0fc855add9105fa6d6f7b4a12ce48da240377aa979df95435e",
+    "bytes": 9634
+  },
+  "ideUiCodeEditRedo": {
+    "path": "F:/CodexBuilds/xide-codeedit-redo-20261206/codeedit-redo-delivery.json",
+    "sha256": "00fbe16237a43c30f631ca14c5f57025ae372c1f04a427edf4e57ebac7ab64e3",
+    "bytes": 1628
+  },
+  "ideUiTableTrackResize": {
+    "path": "F:/CodexBuilds/xide-table-track-resize-20261206/candidate-r4/table-track-resize-delivery.json",
+    "sha256": "44d9c07b998fadf7fccbc3414436e4c1e9863b1392db246c16ac28a826e27169",
+    "bytes": 3815
+  },
+  "ideUiCanvasTableTrackResize": {
+    "path": "F:/CodexBuilds/xide-table-canvas-20261206/candidate-r2/table-canvas-delivery.json",
+    "sha256": "362589c5c62ed2d22bfc4501d1a8d0a1fb01ba8fd103c0420c68a914689c1ac6",
+    "bytes": 4578
+  },
+  "ideUiCanvasEventMenu": {
+    "path": "F:/CodexBuilds/xide-canvas-events-20261206/candidate-r2/canvas-event-delivery.json",
+    "sha256": "53185ec7f7f5741b6027fd484ad22854b80e73ea441534ccd8893e2959bb7125",
+    "bytes": 4631
+  },
+  "ideUiUIDesignShellProjectImport": {
+    "path": "F:/CodexBuilds/xide-uidesign-project-import-20261206/candidate-r3/uidesign-project-import-delivery.json",
+    "sha256": "1573352bbf8e307c30c13d72cfcefcc6fb1d560e12041e6b850d689da743d3d1",
+    "bytes": 5227
+  },
+  "ideUiContainerSlotRemoval": {
+    "path": "F:/CodexBuilds/xide-container-slot-removal-20261206/candidate-r1/container-slot-removal-delivery.json",
+    "sha256": "6ae304a25c9a2fe55326a5e4872897b142b35779310565f0ed0cf44751142f30",
+    "bytes": 5186
+  },
+  "ideUiBatchProperties": {
+    "path": "F:/CodexBuilds/xide-batch-properties-20261206/candidate-r2/batch-properties-delivery.json",
+    "sha256": "f7d69991d0bfd7e3482e3e7e296da5eeb006584b5a87934c70d1a96d13a473f5",
+    "bytes": 5779
+  },
+  "ideUiLegacyDocumentSize": {
+    "path": "F:/CodexBuilds/xide-legacy-document-boundary-20261207/legacy-document-delivery.json",
+    "sha256": "8708d956d5499af1972a093721659ebd151eeeb3928b9bf74cf6d3e1f57349a8",
+    "bytes": 8982
+  },
+  "ideUiLegacyNodeAndHistory": {
+    "path": "F:/CodexBuilds/xide-large-form-history-20261207/form-migration-delivery.json",
+    "sha256": "5d7d5915bc66f73dd1f3dacda17a4731cd97f22a78777278cbc71747c2907966",
+    "bytes": 5837
+  },
+  "ideUiFormCopyImports": {
+    "path": "F:/CodexBuilds/xide-form-copy-imports-20261207/form-copy-imports-delivery.json",
+    "sha256": "f8973fa4241e597f2dc4feb143e450eeb1a6a610e54685404b58b2dcab8e3c28",
+    "bytes": 4974
+  },
+  "ideUiShellArchiveSaveAs": {
+    "path": "F:/CodexBuilds/xide-shell-copy-archive-20261207/shell-archive-delivery.json",
+    "sha256": "9c6c1ae7873c71858dcf85e95e542091421ecb5bd3d0d65ea572de576c0bf324",
+    "bytes": 6667
+  },
+  "ideUiTableTrackPreviewFit": {
+    "path": "F:/CodexBuilds/xide-track-preview-fit-20261207/track-preview-delivery.json",
+    "sha256": "571d9172fbd3285be1e13a7be928a5c1ee6fa87bdae996161af63a701267d6e0",
+    "bytes": 4993
+  },
+  "ideUiComboLiveOptions": {
+    "path": "F:/CodexBuilds/xide-combo-live-options-20261207/combo-live-options-delivery.json",
+    "sha256": "88c62dac061585e3b40a77e5a5cc80358673cbefe271f22573c3880449eb4099",
+    "bytes": 3055
+  },
+  "ideUiLiveCollectionPreviews": {
+    "path": "F:/CodexBuilds/xide-live-collection-previews-20261207/collection-preview-delivery.json",
+    "sha256": "910cf71569f82bacc2ec4871e692c6df087963274cc064b1560926375db971d8",
+    "bytes": 8574
+  },
+  "ideUiLiveMenuBarPreviews": {
+    "path": "F:/CodexBuilds/xide-live-menu-bars-20261207/menu-bar-preview-delivery.json",
+    "sha256": "e8eced9729ad89094e8063b72b452e3f8121cf383ec996b152899a610d81f710",
+    "bytes": 7174
+  },
+  "ideUiDockRegionPreviewAndSplitValidation": {
+    "path": "F:/CodexBuilds/xide-dock-region-preview-1796630584/container-preview-delivery.json",
+    "sha256": "2686b88ce5660ef0b149ab9ef88cc61376dab263bd5cde47bcd4cd95f7f19211",
+    "bytes": 6471
+  },
+  "ideUiTableAssetCells": {
+    "path": "F:/CodexBuilds/xide-table-assets-1796631819/table-assets-delivery.json",
+    "sha256": "ba428f1a8b6e1b7ff315b6ebf092e953f7aac01eec6a83bd88b00236087a58c8",
+    "bytes": 6793
+  },
+  "ideUiFileFilterRules": {
+    "path": "F:/CodexBuilds/xide-table-filter-rules-1796633273/file-filter-delivery.json",
+    "sha256": "76b7eca35b6dfc286a4f6cf181fc17fd7fa613c47646ac46d1a2c02881847ac9",
+    "bytes": 7160
+  },
+  "ideUiFileDialogFormats": {
+    "path": "F:/CodexBuilds/xide-file-dialog-formats-1796635192/file-dialog-formats-delivery.json",
+    "sha256": "93940b934ec8561535d2d2f5bc34f742b751e63f8ff737105ad925702ab577f8",
+    "bytes": 6431
+  },
+  "ideUiPropertyGridAssets": {
+    "path": "F:/CodexBuilds/xide-property-grid-assets-1796636006/property-grid-assets-delivery.json",
+    "sha256": "686e69a05e6a1de9bca761116eb307c28964f8b0daa667ac7fb31244123fb5f0",
+    "bytes": 7861
+  },
+  "ideUiGridAssetRebaseAndRegistry": {
+    "path": "F:/CodexBuilds/xide-migration-audit-1796636799/grid-asset-rebase-delivery.json",
+    "sha256": "c2961355682c6fb147ab618b26bbc29e058b8f03b3c098b9d691c81314447497",
+    "bytes": 9692
+  },
+  "ideUiTableTrackOrder": {
+    "path": "F:/CodexBuilds/xide-table-track-order-1796638161/table-track-order-delivery.json",
+    "sha256": "c07d6bf7203e0b99b377b928b63e49b93ae08afdb2296c4214e2ac99c5307206",
+    "bytes": 6112
+  },
+  "ideUiAutomaticTableTracks": {
+    "path": "F:/CodexBuilds/xide-automatic-table-tracks-1796639892065/automatic-table-tracks-delivery.json",
+    "sha256": "5362f6d4a886165221f892916a39d9ba6f0eb7bdd5328c2a20e9f85c4e1c535c",
+    "bytes": 5148
+  },
+  "ideUiNormalReleasePair": {
+    "path": "F:/CodexBuilds/xide-designer-release-pair-1796640638368/designer-normal-release-delivery.json",
+    "sha256": "26370c4b0fec8cf2852781b50dc0cf76c51092808eaec65bc10306b788bbd1a9",
+    "bytes": 11183
+  },
+  "ideUiTableTrackStructure": {
+    "path": "F:/CodexBuilds/xide-table-track-structure-1796641804436/table-track-structure-delivery.json",
+    "sha256": "a62de9d57c944f6b66902856b728187d8057f210c2603d4d69c51efad751f876",
+    "bytes": 4745
+  },
+  "ideUiScrollViewport": {
+    "path": "F:/CodexBuilds/xide-scroll-viewport-1796643016516/scroll-viewport-delivery.json",
+    "sha256": "fc24d24cd52262aa4e1d6eae9b6d291f599527948f8acfc108a959f18abd970c",
+    "bytes": 4260
+  },
+  "ideUiScrollViewControls": {
+    "path": "F:/CodexBuilds/xide-scroll-view-controls-1796644229641/scroll-view-controls-delivery.json",
+    "sha256": "96a99111703f1a0eab139d6272141167de1d1cc707c099c6f3f1e53264906ab1",
+    "bytes": 3929
+  },
+  "ideUiCanvasMargins": {
+    "path": "F:/CodexBuilds/xide-canvas-margins-1796644766935/canvas-margins-delivery.json",
+    "sha256": "2e9e76bff3f58660eb7a9bbf6594a7c3d0c84a84339571d16ba8e192fa97d976",
+    "bytes": 3900
+  },
+  "ideUiManagedChildSizing": {
+    "path": "F:/CodexBuilds/xide-managed-child-sizing-1796645506698/managed-child-sizing-delivery.json",
+    "sha256": "ba52eddaaa46fa8cf350f990f84a8b7c068924dbc9f41ac869f6eeb40d611a41",
+    "bytes": 3947
+  },
+  "ideUiManagedStacking": {
+    "path": "F:/CodexBuilds/xide-managed-stacking-1796646110996/managed-stacking-delivery.json",
+    "sha256": "d4e67a8ceddab6090301d03f948c5ed3b2eb81199a88d2e780b2c52a0f1cf115",
+    "bytes": 3949
+  },
+  "ideUiStartupVisibility": {
+    "path": "F:/CodexBuilds/xide-startup-visibility-1796647050028/startup-visibility-delivery.json",
+    "sha256": "89eef78e67916baf23e997f351d39f8aed064d97a7426744e46f244a1719aa5b",
+    "bytes": 4973
+  },
+  "ideUiStartupEnabled": {
+    "path": "F:/CodexBuilds/xide-startup-enabled-1796648118081/startup-enabled-delivery.json",
+    "sha256": "1bbd042050c832ada2e79a3a33fd7789dd3d89eb51f580bc940c6a5e37698891",
+    "bytes": 3256
+  },
+  "ideUiOverlayStartup": {
+    "path": "F:/CodexBuilds/xide-overlay-startup-1796648642174/overlay-startup-delivery.json",
+    "sha256": "e31dcc7311b830a5e8864291478267bb61ccc18d9526cbf231b9dc8215f2ca3d",
+    "bytes": 5300
+  },
+  "ideUiNativeArtworkTests": {
+    "path": "F:/CodexBuilds/xide-qr-workspace-1796649288865/native-artwork-tests-delivery.json",
+    "sha256": "40436f7eb77cb7396d525dab881b0ad91f0cae02828e92853c87453d59ad46c6",
+    "bytes": 5023
+  },
+  "ideUiSourceLanguageServer": {
+    "path": "F:/CodexBuilds/xide-source-lsp-20261206/designer-source-lsp-delivery.json",
+    "sha256": "81b31b9bdad67ce93728c8527e02be31d08b018f2e4feb61fe8a5f9fa8368ec5",
+    "bytes": 4026
   }
 }
