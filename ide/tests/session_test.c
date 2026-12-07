@@ -1,6 +1,7 @@
 #include "services/session.h"
 #include "ui/layout_state.h"
 #include "ui/workspace_view.h"
+#include "ui/workbench_windows.h"
 #include "ui/editor_view.h"
 #include "ui/catalog_view.h"
 #include "catalog_ready.h"
@@ -137,6 +138,18 @@ int main(int argc,char** argv)
     CHECK(start(&app,storage,manifest,0) && settle(&app)); first=xideDocumentsFind(&app.documents,a);
     CHECK(first && !strcmp(xuiCodeEditGetText(first->editor),recovered) && windowState(&app,app.windows[XIDE_COMMANDS],XUI_DOCK_PANEL_WINDOW_AUTO_HIDE));
     CHECK(xideStateOpen(&state,metadata,"xlang-ide-session-1",&error) && get(state.source,"future")); xideStateClear(&state);
+    CHECK(xideActionExecute(&app,XIDE_ACTION_LAYOUT_UI)==XIDE_ACTION_DISPATCHED && app.workbenchMode==XIDE_LAYOUT_UI);
+    CHECK(!xideWorkbenchToggleWindow(&app,XIDE_FORM_TREE) &&
+          !xuiDockPanelFloatWindow(app.dock,app.windows[XIDE_FORM_PROPERTIES],(xui_rect_t){300,150,340,350}));
+    CHECK(settle(&app) && xideSessionSave(&app,0,&error)); xideAppDestroy(&app);
+    CHECK(start(&app,storage,manifest,0) && settle(&app));
+    first=xideDocumentsFind(&app.documents,a);
+    CHECK(first && first->dirty && app.workbenchMode==XIDE_LAYOUT_UI && app.workbenchPreference==XIDE_LAYOUT_PIN_UI);
+    CHECK(windowState(&app,app.windows[XIDE_FORM_TREE],XUI_DOCK_PANEL_WINDOW_HIDDEN) &&
+          windowState(&app,app.windows[XIDE_FORM_PROPERTIES],XUI_DOCK_PANEL_WINDOW_FLOATING));
+    CHECK(xideActionExecute(&app,XIDE_ACTION_LAYOUT_AUTO)==XIDE_ACTION_DISPATCHED && settle(&app));
+    CHECK(first->open && first->dirty && !strcmp(xuiCodeEditGetText(first->editor),recovered) &&
+          app.workbenchMode==XIDE_LAYOUT_CODE && windowState(&app,app.windows[XIDE_COMMANDS],XUI_DOCK_PANEL_WINDOW_AUTO_HIDE));
     // Same directory, different workspace; restore original only when returning.
     CHECK(xideWorkspaceOpen(&app,other,0,&error) && !app.activeDocument && strcmp(xideSessionDirectory(&app),directory));
     CHECK(xideEditorOpen(&app,b,&error) && xideSessionSave(&app,0,&error));

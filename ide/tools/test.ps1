@@ -158,9 +158,12 @@ if ($CompilerPath) {
 }
 & python -X utf8 (Join-Path $PSScriptRoot 'check_sdk_backgrounds.py') --fixture (Join-Path $releaseRoot 'sdk_background_view_test.exe') --output (Join-Path $testRoot ('sdk-background-pixels-'+[Guid]::NewGuid().ToString('N')))
 if ($LASTEXITCODE -ne 0) { throw 'SDK background indicator pixel gate failed.' }
-foreach ($fixture in @(@('analysis_context_test','analysis-context'),@('analysis_project_context_test','analysis-project-context'),@('lsp_receive_test','lsp-receive'),@('completion_result_test','completion-result'),@('sync_view_test','sync-view'),@('sync_plan_test','sync-plan'),@('sdk_background_index_test','sdk-background-index'),@('sdk_background_layout_test','sdk-background-layout'),@('highlight_result_test','highlight-result'),@('editor_lsp_coordinates_test','editor-lsp-coordinates'),@('document_sync_test','document-sync'),@('analysis_text_test','analysis-text'),@('file_dialog_test','file-dialogs'),@('dialog_message_test','dialog-message-ui'),@('modal_open_latency_test','modal-open-latency'),@('dialog_layout_test','dialog-layout-ui'),@('catalog_source_view_test','catalog-source-ui'),@('startup_stage_test','startup-stage'),@('state_repair_test','state-repairs'),@('global_recovery_view_test','global-recovery-ui'),@('c_input_trace_test','c-input-trace'),@('c_record_layout_test','c-record-layout'),@('c_input_directory_test','c-input-directories'),@('model_test','models'),@('workspace_view_test','workspace-ui'),@('document_test','documents'),@('editor_view_test','editor-ui'),@('editor_minimap_test','editor-minimap'),@('toolbar_test','toolbar'),@('process_test','processes'),@('task_view_test','task-ui'),@('task_responsiveness_test','task-responsiveness'),@('task_pending_input_view_test','task-pending-input-ui'),@('standalone_task_test','standalone-tasks'),@('project_test_test','project-tests'),@('project_test_view_test','project-test-ui'),@('configuration_test','configurations'),@('settings_test','settings'),@('recent_history_test','recent-history'),@('home_view_test','home'),@('settings_view_test','settings-view'),@('dock_tabs_view_test','dock-tabs-view'),@('dock_windows_view_test','dock-windows-view'),@('catalog_test','catalog'),@('catalog_follow_test','catalog-follow'),@('help_document_test','help'),@('help_render_test','help-render'),@('help_viewport_test','help-viewport'),@('state_test','state'),@('session_test','sessions'),@('input_test','input'),@('font_test','fonts'),@('window_test','windows'),@('dpi_test','dpi'),@('ui_font_test','ui-fonts'),@('reading_test','reading'),@('recovery_test','recovery'),@('migration_store_test','migration-store'),@('recovery_backup_test','recovery-backups'),@('recovery_view_test','recovery-ui'),@('file_watch_test','file-watch'),@('file_sync_test','file-sync'),@('file_changes_view_test','file-changes-ui'),@('actions_test','actions'),@('find_view_test','find-ui'),@('find_follow_view_test','find-follow-ui'),@('find_escape_test','find-escapes'),@('find_options_view_test','find-options-ui'),@('find_boundaries_test','find-boundaries'),@('find_boundary_view_test','find-boundaries-ui'),@('goto_view_test','goto-ui'),@('references_test','references'),@('template_test','templates'),@('template_view_test','template-ui'),@('file_rebind_test','file-rebind'),@('rename_test','rename'),@('tree_rename_test','tree-rename'),@('resource_rebind_test','resource-rename'),@('project_migration_test','project-migration'),@('project_migration_view_test','project-migration-ui'),@('legacy_import_test','legacy-import'),@('import_view_test','legacy-import-ui'),@('resource_view_test','resources-ui'),@('resource_creation_test','resource-create-ui'),@('toolchain_test','toolchains-ui'),@('symbol_view_test','language-symbol-ui'),@('definition_view_test','language-definition-ui'),@('snapshot_view_test','language-snapshot-ui'),@('snapshot_check_test','language-snapshots'),@('lsp_test','language-protocol'),@('language_view_test','language-ui'))) {
+& (Join-Path $releaseRoot 'form_codegen_test.exe')
+if ($LASTEXITCODE -ne 0) { throw 'Form source generation and repeat-load fixture failed.' }
+foreach ($fixture in @(@('form_view_test','form-designer'),@('analysis_context_test','analysis-context'),@('analysis_project_context_test','analysis-project-context'),@('lsp_receive_test','lsp-receive'),@('completion_result_test','completion-result'),@('sync_view_test','sync-view'),@('sync_plan_test','sync-plan'),@('sdk_background_index_test','sdk-background-index'),@('sdk_background_layout_test','sdk-background-layout'),@('highlight_result_test','highlight-result'),@('editor_lsp_coordinates_test','editor-lsp-coordinates'),@('document_sync_test','document-sync'),@('analysis_text_test','analysis-text'),@('file_dialog_test','file-dialogs'),@('dialog_message_test','dialog-message-ui'),@('modal_open_latency_test','modal-open-latency'),@('dialog_layout_test','dialog-layout-ui'),@('catalog_source_view_test','catalog-source-ui'),@('startup_stage_test','startup-stage'),@('state_repair_test','state-repairs'),@('global_recovery_view_test','global-recovery-ui'),@('c_input_trace_test','c-input-trace'),@('c_record_layout_test','c-record-layout'),@('c_input_directory_test','c-input-directories'),@('model_test','models'),@('workspace_view_test','workspace-ui'),@('document_test','documents'),@('editor_view_test','editor-ui'),@('editor_minimap_test','editor-minimap'),@('toolbar_test','toolbar'),@('process_test','processes'),@('task_view_test','task-ui'),@('task_responsiveness_test','task-responsiveness'),@('task_pending_input_view_test','task-pending-input-ui'),@('standalone_task_test','standalone-tasks'),@('project_test_test','project-tests'),@('project_test_view_test','project-test-ui'),@('configuration_test','configurations'),@('settings_test','settings'),@('recent_history_test','recent-history'),@('home_view_test','home'),@('settings_view_test','settings-view'),@('dock_tabs_view_test','dock-tabs-view'),@('dock_windows_view_test','dock-windows-view'),@('catalog_test','catalog'),@('catalog_follow_test','catalog-follow'),@('help_document_test','help'),@('help_render_test','help-render'),@('help_viewport_test','help-viewport'),@('state_test','state'),@('session_test','sessions'),@('input_test','input'),@('font_test','fonts'),@('window_test','windows'),@('dpi_test','dpi'),@('ui_font_test','ui-fonts'),@('reading_test','reading'),@('recovery_test','recovery'),@('migration_store_test','migration-store'),@('recovery_backup_test','recovery-backups'),@('recovery_view_test','recovery-ui'),@('file_watch_test','file-watch'),@('file_sync_test','file-sync'),@('file_changes_view_test','file-changes-ui'),@('actions_test','actions'),@('find_view_test','find-ui'),@('find_follow_view_test','find-follow-ui'),@('find_escape_test','find-escapes'),@('find_options_view_test','find-options-ui'),@('find_boundaries_test','find-boundaries'),@('find_boundary_view_test','find-boundaries-ui'),@('goto_view_test','goto-ui'),@('references_test','references'),@('template_test','templates'),@('template_view_test','template-ui'),@('file_rebind_test','file-rebind'),@('rename_test','rename'),@('tree_rename_test','tree-rename'),@('resource_rebind_test','resource-rename'),@('project_migration_test','project-migration'),@('project_migration_view_test','project-migration-ui'),@('legacy_import_test','legacy-import'),@('import_view_test','legacy-import-ui'),@('resource_view_test','resources-ui'),@('resource_creation_test','resource-create-ui'),@('toolchain_test','toolchains-ui'),@('symbol_view_test','language-symbol-ui'),@('definition_view_test','language-definition-ui'),@('snapshot_view_test','language-snapshot-ui'),@('snapshot_check_test','language-snapshots'),@('lsp_test','language-protocol'),@('language_view_test','language-ui'))) {
     if (-not $EnableCLsp -and $fixture[0] -in @('c_input_trace_test','c_record_layout_test','c_input_directory_test')) { continue }
     $fixtureArguments=@((Join-Path $testRoot $fixture[1]))
+    if ($fixture[0] -eq 'form_view_test' -and $CompilerPath) { $fixtureArguments += $CompilerPath }
     if ($fixture[0] -in @('task_pending_input_view_test','standalone_task_test')) {
         if (-not $BuildInputCompilerPath) { Write-Output 'Actual pending build input UI gate omitted: BuildInputCompilerPath was not supplied.'; continue }
         $fixtureArguments += $BuildInputCompilerPath
@@ -188,6 +191,83 @@ foreach ($fixture in @(@('analysis_context_test','analysis-context'),@('analysis
     }
     if ($nativeExit -ne 0) { throw "$($fixture[0]) failed with native exit code $nativeExit." }
 }
+# Windows PowerShell drops empty native arguments unless the quotes are passed explicitly.
+$noFormCompiler = if (-not $PSNativeCommandArgumentPassing -or $PSNativeCommandArgumentPassing -eq 'Legacy') { '""' } else { '' }
+$layoutCompiler = if ($CompilerPath) { $CompilerPath } else { $noFormCompiler }
+& (Join-Path $releaseRoot 'form_view_test.exe') (Join-Path $testRoot 'form-native-layout') $layoutCompiler 'layout'
+if ($LASTEXITCODE -ne 0) { throw 'Native form layout, track editors and legacy import gate failed.' }
+& (Join-Path $releaseRoot 'form_view_test.exe') (Join-Path $testRoot 'form-canvas-spacing') $layoutCompiler 'canvas-spacing'
+if ($LASTEXITCODE -ne 0) { throw 'Native canvas padding and gap editing gate failed.' }
+& (Join-Path $releaseRoot 'form_view_test.exe') (Join-Path $testRoot 'form-child-placement') $layoutCompiler 'child-placement'
+if ($LASTEXITCODE -ne 0) { throw 'Native canvas child ordering and placement gate failed.' }
+& (Join-Path $releaseRoot 'form_view_test.exe') (Join-Path $testRoot 'form-canvas-clipboard') $layoutCompiler 'canvas-clipboard'
+if ($LASTEXITCODE -ne 0) { throw 'Native canvas clipboard, history and cross-form assets gate failed.' }
+& (Join-Path $releaseRoot 'form_view_test.exe') (Join-Path $testRoot 'form-canvas-arrange') $layoutCompiler 'canvas-arrange'
+if ($LASTEXITCODE -ne 0) { throw 'Native canvas alignment, distribution and stacking gate failed.' }
+& (Join-Path $releaseRoot 'form_view_test.exe') (Join-Path $testRoot 'form-canvas-stacking') $layoutCompiler 'canvas-stacking'
+if ($LASTEXITCODE -ne 0) { throw 'Native canvas Z, paint and selection order gate failed.' }
+& (Join-Path $releaseRoot 'form_view_test.exe') (Join-Path $testRoot 'form-all-controls') $noFormCompiler 'all-controls'
+if ($LASTEXITCODE -ne 0) { throw 'Native all-control inspector and long Markdown gate failed.' }
+& (Join-Path $releaseRoot 'form_view_test.exe') (Join-Path $testRoot 'form-toolbox-gallery') $layoutCompiler 'toolbox-gallery'
+if ($LASTEXITCODE -ne 0) { throw 'Native toolbox placement and form reload gate failed.' }
+& (Join-Path $releaseRoot 'form_view_test.exe') (Join-Path $testRoot 'form-markdown') $layoutCompiler 'markdown'
+if ($LASTEXITCODE -ne 0) { throw 'Native Markdown display mode, zoom and editor gate failed.' }
+& (Join-Path $releaseRoot 'form_view_test.exe') (Join-Path $testRoot 'form-full-text') $noFormCompiler 'full-text'
+if ($LASTEXITCODE -ne 0) { throw 'Native expanded text property editing gate failed.' }
+& (Join-Path $releaseRoot 'form_view_test.exe') (Join-Path $testRoot 'form-common-properties') $layoutCompiler 'common'
+if ($LASTEXITCODE -ne 0) { throw 'Native widget style, input, cache and font gate failed.' }
+& (Join-Path $releaseRoot 'form_view_test.exe') (Join-Path $testRoot 'form-button-artwork') $layoutCompiler 'button-art'
+if ($LASTEXITCODE -ne 0) { throw 'Native Button state artwork, crop editor and click routing gate failed.' }
+& (Join-Path $releaseRoot 'form_view_test.exe') (Join-Path $testRoot 'form-single-input') $layoutCompiler 'single-input'
+if ($LASTEXITCODE -ne 0) { throw 'Native Input decoration, edit-menu and generated form gate failed.' }
+& (Join-Path $releaseRoot 'form_view_test.exe') (Join-Path $testRoot 'form-checkbox-indicator') $layoutCompiler 'checkbox'
+if ($LASTEXITCODE -ne 0) { throw 'Native CheckBox appearance, crop editor and click event gate failed.' }
+& (Join-Path $releaseRoot 'form_view_test.exe') (Join-Path $testRoot 'form-panel-appearance') $layoutCompiler 'panel'
+if ($LASTEXITCODE -ne 0) { throw 'Native Panel artwork, appearance and client-layout gate failed.' }
+& (Join-Path $releaseRoot 'form_view_test.exe') (Join-Path $testRoot 'form-label-typography') $layoutCompiler 'label'
+if ($LASTEXITCODE -ne 0) { throw 'Native Label typography and multiline layout gate failed.' }
+& (Join-Path $releaseRoot 'form_view_test.exe') (Join-Path $testRoot 'form-container-mappings') $layoutCompiler 'container-mappings'
+if ($LASTEXITCODE -ne 0) { throw 'Native SplitLayout and DockPanel migration gate failed.' }
+& (Join-Path $releaseRoot 'form_view_test.exe') (Join-Path $testRoot 'form-table-authoring') $layoutCompiler 'table-authoring'
+if ($LASTEXITCODE -ne 0) { throw 'Native TableView and TableGrid canvas authoring gate failed.' }
+& (Join-Path $releaseRoot 'form_view_test.exe') (Join-Path $testRoot 'form-table-canvas-selection') $layoutCompiler 'table-canvas-selection'
+if ($LASTEXITCODE -ne 0) { throw 'Native table canvas selection, cell styles and scoped editor rules gate failed.' }
+& (Join-Path $releaseRoot 'form_view_test.exe') (Join-Path $testRoot 'form-flow-canvas') $layoutCompiler 'flow'
+if ($LASTEXITCODE -ne 0) { throw 'Native FlowGraph canvas targeting, graph editing and generated form gate failed.' }
+& (Join-Path $releaseRoot 'form_view_test.exe') (Join-Path $testRoot 'form-workflow-canvas') $layoutCompiler 'workflow'
+if ($LASTEXITCODE -ne 0) { throw 'Native Workflow canvas targeting, type ports and generated form gate failed.' }
+& (Join-Path $releaseRoot 'form_view_test.exe') (Join-Path $testRoot 'form-chart-canvas') $layoutCompiler 'chart'
+if ($LASTEXITCODE -ne 0) { throw 'Native Chart canvas targeting, point editing and generated form gate failed.' }
+& (Join-Path $releaseRoot 'form_view_test.exe') (Join-Path $testRoot 'form-timeline-canvas') $layoutCompiler 'timeline'
+if ($LASTEXITCODE -ne 0) { throw 'Native TimeLineView canvas targeting, layer, frame and span gate failed.' }
+& (Join-Path $releaseRoot 'form_view_test.exe') (Join-Path $testRoot 'form-inventory-canvas') $layoutCompiler 'game'
+if ($LASTEXITCODE -ne 0) { throw 'Native game controls, inventory slot targeting and generated form gate failed.' }
+& (Join-Path $releaseRoot 'form_view_test.exe') (Join-Path $testRoot 'form-bar-canvas') $layoutCompiler 'bars'
+if ($LASTEXITCODE -ne 0) { throw 'Native Toolbar and StatusBar canvas items and generated form gate failed.' }
+& (Join-Path $releaseRoot 'form_view_test.exe') (Join-Path $testRoot 'form-message-canvas') $layoutCompiler 'messages'
+if ($LASTEXITCODE -ne 0) { throw 'Native MessageList canvas rows, sources and generated form gate failed.' }
+& (Join-Path $releaseRoot 'form_view_test.exe') (Join-Path $testRoot 'form-msgbox-canvas') $layoutCompiler 'msgbox'
+if ($LASTEXITCODE -ne 0) { throw 'Native MsgBox canvas parts, property forms and generated dialog gate failed.' }
+& (Join-Path $releaseRoot 'form_view_test.exe') (Join-Path $testRoot 'form-file-dialog-canvas') $layoutCompiler 'file-dialog'
+if ($LASTEXITCODE -ne 0) { throw 'FileDialog canvas targeting, startup fields and native generated dialog gate failed.' }
+& (Join-Path $releaseRoot 'form_view_test.exe') (Join-Path $testRoot 'form-toast-canvas') $layoutCompiler 'toast-colors'
+if ($LASTEXITCODE -ne 0) { throw 'Toast canvas targeting, precise queue authoring and native promotion gate failed.' }
+& (Join-Path $releaseRoot 'form_view_test.exe') (Join-Path $testRoot 'form-popup-labels') $layoutCompiler 'popup'
+if ($LASTEXITCODE -ne 0) { throw 'Popup label targeting, canvas drag and generated placement gate failed.' }
+& (Join-Path $releaseRoot 'form_view_test.exe') (Join-Path $testRoot 'form-menus') $layoutCompiler 'menus'
+if ($LASTEXITCODE -ne 0) { throw 'Menu hierarchy, submenu appearance and generated command gate failed.' }
+& (Join-Path $releaseRoot 'form_view_test.exe') (Join-Path $testRoot 'form-display-canvas') $layoutCompiler 'window'
+if ($LASTEXITCODE -ne 0) { throw 'Window and display-control editing, artwork previews and generated form gate failed.' }
+& (Join-Path $releaseRoot 'form_view_test.exe') (Join-Path $testRoot 'form-scalar-canvas') $layoutCompiler 'scalar-canvas'
+if ($LASTEXITCODE -ne 0) { throw 'Slider, RangeSlider and ScrollBar canvas authoring or generated form gate failed.' }
+& (Join-Path $releaseRoot 'form_view_test.exe') (Join-Path $testRoot 'form-navigation-canvas') $layoutCompiler 'section-entry'
+if ($LASTEXITCODE -ne 0) { throw 'Native section and Breadcrumb canvas editing and generated form gate failed.' }
+& (Join-Path $releaseRoot 'form_view_test.exe') (Join-Path $testRoot 'form-advanced-inputs') $layoutCompiler 'inputs'
+if ($LASTEXITCODE -ne 0) { throw 'Native TagInput canvas and advanced input generated form gate failed.' }
+& (Join-Path $releaseRoot 'form_view_test.exe') (Join-Path $testRoot 'form-dock-snapshot') $layoutCompiler 'dock-state'
+if ($LASTEXITCODE -ne 0) { throw 'Native DockPanel snapshot editing gate failed.' }
+& (Join-Path $releaseRoot 'form_view_test.exe') (Join-Path $testRoot 'form-dock-authoring') $layoutCompiler 'dock-authoring'
+if ($LASTEXITCODE -ne 0) { throw 'Native DockPanel canvas authoring gate failed.' }
 $workdirArguments=@('--fixture',(Join-Path $releaseRoot 'process_workdir_test.exe'),'--output',(Join-Path $testRoot 'process-workdir'))
 if ($BuildInputCompilerPath) { $workdirArguments += @('--ide',(Join-Path $releaseRoot 'xlang_ide.exe'),'--compiler',$BuildInputCompilerPath) }
 & python -X utf8 (Join-Path $PSScriptRoot 'check_process_workdir.py') @workdirArguments
