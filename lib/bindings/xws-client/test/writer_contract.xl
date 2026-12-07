@@ -1,0 +1,171 @@
+import "xhttp-client" as http
+import "xws-client" as websocket
+import "xws" as ws
+from "../examples/loopback_peer.xl" import requestHead, frame, receive
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+
+class Observed
+    ws.WriterView? escaped = null
+    sem finished = sem(0, 1)
+end
+
+func exerciseWriter(ws.ConnectionView connection, Observed seen)
+    bool rejected = false
+    try
+        connection.withWriter(c_uchar(9), func(ws.WriterView writer)
+            assert false, "a control opcode cannot start a Writer"
+        end)
+    catch failure
+        rejected = string.contains(failure.message, "opcode")
+    end
+    assert rejected
+    rejected = false
+    try
+        connection.withWriter(ws.XWS_OPCODE_BINARY, func(ws.WriterView writer)
+            throw ValueError "writer callback failure"
+        end)
+    catch failure
+        rejected = failure.message == "writer callback failure"
+    end
+    assert rejected and connection.state == ws.XWS_CONN_OPEN
+
+    connection.withWriter(ws.XWS_OPCODE_TEXT, func(ws.WriterView writer)
+        seen.escaped = writer
+        assert not writer.finished
+        bytes payload = b"never sent"
+        bool failed = false
+        assert failAfter(uint64(0))
+        try
+            failed = writer.write(payload) == ws.XNET_RESULT_ERROR
+        catch MemoryError
+            failed = true
+        finally
+            clearFailure()
+        end
+        assert failed
+        assert writer.write(b"\xe4") == ws.XNET_RESULT_OK
+        bool invalidUtf8 = false
+        try
+            writer.finish(b"!")
+        catch failure
+            invalidUtf8 = string.contains(failure.message, "UTF-8")
+        end
+        assert invalidUtf8 and not writer.finished
+        assert writer.finish(b"\xbd\xa0") == ws.XNET_RESULT_OK and writer.finished
+
+        connection.withWriter(ws.XWS_OPCODE_BINARY, func(ws.WriterView next)
+            bool rejected = false
+            try
+                writer.write(b"stale")
+            catch Error
+                rejected = true
+            end
+            assert rejected
+            assert next.finish() == ws.XNET_RESULT_OK
+        end)
+    end)
+
+    connection.withCompressedWriter(ws.XWS_OPCODE_BINARY, func(ws.WriterView writer)
+        assert writer.write(b"compressed ") == ws.XNET_RESULT_OK
+        assert writer.finish(b"message") == ws.XNET_RESULT_OK
+    end)
+    auto finished = seen.finished
+    assert finished.post()
+end
+
+func runCase(http.HttpClient client, TcpListener listener, bool abandon)
+    auto seen = Observed()
+    auto config = websocket.Client.defaults()
+    config.EnableDeflate = true
+    config.RequireDeflate = true
+    string url = "ws://localhost:" + string(listener.localAddress().port) + "/writer"
+    auto attempt = websocket.Client.connect(client, url, config, "", null, null, null,
+        func(ws.ConnectionView connection)
+            if abandon then
+                bool rejected = false
+                try
+                    connection.withWriter(ws.XWS_OPCODE_BINARY, func(ws.WriterView writer)
+                        assert writer.write(b"partial") == ws.XNET_RESULT_OK
+                        throw ValueError "abandoned fragment"
+                    end)
+                catch failure
+                    rejected = failure.message == "abandoned fragment"
+                end
+                assert rejected
+                auto finished = seen.finished
+                assert finished.post()
+            else
+                exerciseWriter(connection, seen)
+            end
+        end)
+    try
+        auto peer = listener.accept(5000)
+        try
+            auto request = requestHead(peer)
+            auto upgrade = WsUpgrade.server(request, WsServerOptions("", true))
+            auto deflate = upgrade.deflateResponse()
+            if deflate == null then throw RuntimeError "missing negotiated compression" end
+            bytes response = Http1.responseHead(101, "Switching Protocols", upgrade.headers())
+            assert peer.send(response + frame(WsOpcode.binary, b"go")) == NetStatus.ok
+            assert attempt.waitFor(5000) == ws.XWAIT_OK
+            attempt.raiseCause()
+            auto finished = seen.finished
+            assert finished.waitTimeout(5000)
+            if abandon then
+                assert receive(peer, WsOpcode.binary, false) == b"partial"
+                assert receive(peer, WsOpcode.close) == b"\x03\xf3message writer abandoned"
+            else
+                assert receive(peer, WsOpcode.text, false) == b"\xe4"
+                assert receive(peer, WsOpcode.continuation) == b"\xbd\xa0"
+                assert receive(peer, WsOpcode.binary) == b""
+                auto inflater = WsInflater(WsInflaterConfig().withDirection(deflate.direction(WsRole.server, false)))
+                auto output = Buffer()
+                inflater.begin()
+                inflater.writeInto(receive(peer, WsOpcode.binary, false, true), output)
+                inflater.writeInto(receive(peer, WsOpcode.continuation), output)
+                inflater.endInto(output)
+                assert output.toBytes() == b"compressed message"
+                auto expired = seen.escaped
+                bool rejected = false
+                if expired != null then
+                    try
+                        expired.finish(b"stale")
+                    catch Error
+                        rejected = true
+                    end
+                end
+                assert rejected
+            end
+        finally
+            peer.close()
+        end
+    finally
+        attempt.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            auto client = http.HttpClient.open(engine)
+            try
+                runCase(client, listener, false)
+                runCase(client, listener, true)
+            finally
+                client.close()
+            end
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    println("xws Writer framing, UTF-8, compression, rollback and callback lifetime passed")
+    return 0
+end

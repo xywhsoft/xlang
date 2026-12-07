@@ -20,7 +20,8 @@ def main():
                contracts={
                    "connection_contract": "xws-client WSS handoff, callback scope and clean close passed",
                    "connect_failures": "xws-client invalid Upgrade, callback errors, cancellation and allocation rollback passed",
-               }, examples={"connect_over_loopback": "101 tea"})
+                   "writer_contract": "xws Writer framing, UTF-8, compression, rollback and callback lifetime passed",
+               }, examples={"connect_over_loopback": "101 tea", "send_fragments": "hello, WebSocket"})
     except (OSError, ValueError, KeyError, RuntimeError, subprocess.TimeoutExpired) as error:
         parser.exit(1, f"xws-client verification failed: {error}\n")
     print(args.out / "report.json")

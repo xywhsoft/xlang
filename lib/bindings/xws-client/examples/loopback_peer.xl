@@ -24,21 +24,23 @@ func take(func(int) as bytes read, int amount) as bytes
     return result.toBytes()
 end
 
-func receiveUsing(func(int) as bytes read, WsOpcode opcode) as bytes
+func receiveUsing(func(int) as bytes read, WsOpcode opcode, bool final=true, bool compressed=false) as bytes
     auto header = take(read, 2)
     assert (header[1] & 0x7f) < 126, "the loopback exercise uses short frames"
-    auto parsed = WsFrame.parse(header + take(read, 4), WsFrameConfig(uint64(125), WsMaskPolicy.required))
+    auto allowed = compressed ? WsFrameFlags.rsv1 : WsFrameFlags.none
+    auto parsed = WsFrame.parse(header + take(read, 4), WsFrameConfig(uint64(125), WsMaskPolicy.required, allowed))
     if parsed == null then throw RuntimeError "missing WebSocket frame header" end
-    assert parsed.opcode == opcode and parsed.final
+    assert parsed.opcode == opcode and parsed.final == final
+    assert (parsed.flags & WsFrameFlags.rsv1) == allowed
     auto body = Buffer(take(read, int(parsed.payloadSize)))
     WsFrame.applyMask(body, parsed.mask)
     return body.toBytes()
 end
 
-export func receive(TcpStream peer, WsOpcode opcode) as bytes
+export func receive(TcpStream peer, WsOpcode opcode, bool final=true, bool compressed=false) as bytes
     return receiveUsing(func(int amount) as bytes
         return peer.recv(amount, 5000)
-    end, opcode)
+    end, opcode, final, compressed)
 end
 
 export func receive(TlsStream peer, WsOpcode opcode) as bytes

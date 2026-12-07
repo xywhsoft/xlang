@@ -15,4 +15,10 @@ xl run lib/bindings/xws/examples/configure_compressed_connection.xl
 
 `xws-client` 完成握手后可取出 `xws.Connection`。在调用方可提交 `textAsync`、`binaryAsync` 和 `closeAsync`，并用 `waitAsync` 等待可写、排空或关闭。提交 Future 的完成表示传输受理，排空使用单独的等待。最后用 `close()` 释放当前引用。
 
-消息回调中的 `ConnectionView` 可直接在 Worker 上提交短消息。消息元数据、数据和关闭视图在回调返回时失效。原始 TCP/TLS 接管、Writer、引用与移交发送的语言接口继续推进。
+## 在 Worker 上发送分片
+
+消息回调中的 `ConnectionView` 可直接提交短消息。`withWriter(opcode, callback)` 在同一 Worker 上打开一条出站文本或二进制消息，`withCompressedWriter` 使用已协商的 `permessage-deflate`。回调内调用 `WriterView.write` 发送非最终分片，再调用 `finish` 结束消息。文本的 UTF-8 验证跨分片进行，`finish()` 可以发送空的最终分片。
+
+`finish` 成功后立即释放原生 Writer，回调内可继续打开下一条消息。`WriterView` 在回调返回时失效。回调离开时仍有已发分片且消息未结束，原生连接以 1011 关闭，关闭提交失败时中止连接。原生 `AGAIN` 保留当前 Writer 状态，可在回调期间重试。
+
+运行 [回环发送示例](../xws-client/examples/send_fragments.xl)。原始 TCP/TLS 接管、跨回调的 Writer 生命周期以及引用与移交发送的语言接口继续推进。

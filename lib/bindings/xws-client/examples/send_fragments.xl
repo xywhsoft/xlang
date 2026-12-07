@@ -1,0 +1,57 @@
+// xl run send_fragments.xl
+// 需要 xws-client、xhttp-client 及其配套依赖。预期输出 hello, WebSocket
+import "xhttp-client" as http
+import "xws-client" as websocket
+import "xws" as ws
+from "loopback_peer.xl" import requestHead, switchProtocol, frame, receive
+
+func sendGreeting(ws.ConnectionView connection)
+    // 收到一条消息后，仍在同一连接的 Worker 上发送两个分片。
+    connection.withWriter(ws.XWS_OPCODE_TEXT, func(ws.WriterView writer)
+        assert writer.write(b"hello, ") == ws.XNET_RESULT_OK
+        assert writer.finish(b"WebSocket") == ws.XNET_RESULT_OK
+    end)
+end
+
+func exchange(http.HttpClient client, TcpListener listener)
+    string url = "ws://localhost:" + string(listener.localAddress().port) + "/greeting"
+    auto attempt = websocket.Client.connect(client, url, websocket.Client.defaults(), "", null, null, null, sendGreeting)
+    try
+        auto peer = listener.accept(5000)
+        try
+            auto request = requestHead(peer)
+            assert peer.send(switchProtocol(request, "") + frame(WsOpcode.text, b"start")) == NetStatus.ok
+            assert attempt.waitFor(5000) == ws.XWAIT_OK
+            attempt.raiseCause()
+            bytes first = receive(peer, WsOpcode.text, false)
+            bytes last = receive(peer, WsOpcode.continuation)
+            println(encoding.decodeUtf8(first + last))
+        finally
+            peer.close()
+        end
+    finally
+        attempt.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            auto client = http.HttpClient.open(engine)
+            try
+                exchange(client, listener)
+            finally
+                client.close()
+            end
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    return 0
+end

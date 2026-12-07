@@ -1,0 +1,89 @@
+import "xhttp-client" as http
+import "xws-client" as websocket
+import "xws" as ws
+from "../examples/loopback_peer.xl" import requestHead, switchProtocol, frame, receive
+
+extern "xwsBenchWriteBatch" @header("writer_reference.h") @no_raise func writeBatch(ws.ConnectionView connection, c_int repetitions) as bool
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+extern "xwsBenchHeap" @header("writer_reference.h") @no_raise @c_output(0) func heap() as BenchHeap
+
+extern "XwsWriterBenchHeap" struct BenchHeap @header("writer_reference.h")
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+func sample(ws.ConnectionView connection, ws.WriteMessage fragments, bool useC, int repetitions)
+    auto before = heap()
+    c_double start = now()
+    if useC then
+        assert writeBatch(connection, c_int(repetitions))
+    else
+        for index in range(repetitions)
+            connection.withWriter(ws.XWS_OPCODE_BINARY, fragments)
+        end
+    end
+    c_double elapsed = now() - start
+    auto after = heap()
+    println(repetitions, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func run(http.HttpClient client, TcpListener listener, bool useC, int warm)
+    auto sent = sem(0, 1)
+    bytes first = b"first part"
+    bytes last = b"last part"
+    ws.WriteMessage fragments = func(ws.WriterView writer)
+        assert writer.write(first) == ws.XNET_RESULT_OK
+        assert writer.finish(last) == ws.XNET_RESULT_OK
+    end
+    string url = "ws://127.0.0.1:" + string(listener.localAddress().port) + "/writer-bench"
+    auto attempt = websocket.Client.connect(client, url, websocket.Client.defaults(), "", null, null, null,
+        func(ws.ConnectionView connection)
+            sample(connection, fragments, useC, 1)
+            sample(connection, fragments, useC, warm)
+            assert sent.post()
+        end)
+    try
+        auto peer = listener.accept(5000)
+        try
+            assert peer.send(switchProtocol(requestHead(peer), "") + frame(WsOpcode.text, b"start")) == NetStatus.ok
+            assert attempt.waitFor(5000) == ws.XWAIT_OK
+            attempt.raiseCause()
+            assert sent.waitTimeout(5000)
+            for index in range(warm + 1)
+                assert receive(peer, WsOpcode.binary, false) == b"first part"
+                assert receive(peer, WsOpcode.continuation) == b"last part"
+            end
+        finally
+            peer.close()
+        end
+    finally
+        attempt.close()
+    end
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 3
+    bool useC = string(args[1]) == "c"
+    int warm = int(args[2])
+    assert warm > 0 and warm <= 1000
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            auto client = http.HttpClient.open(engine)
+            try
+                run(client, listener, useC, warm)
+            finally
+                client.close()
+            end
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    return 0
+end

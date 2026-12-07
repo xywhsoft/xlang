@@ -8,6 +8,14 @@ extern const XL6_ForeignViewDescriptorV1 xl6XwsConnectionPolicy;
 extern const XL6_ForeignViewDescriptorV1 xl6XwsFuturePolicy;
 void xl6XwsDropUnpublished(xwsconn*);
 
+typedef struct XL6XwsWriter XL6XwsWriter;
+typedef void (*XL6XwsWriteMessage)(ptr, XL6XwsWriter*);
+bool xl6XwsWithWriter(xwsconn*, uint8, XL6XwsWriteMessage, ptr);
+bool xl6XwsWithCompressedWriter(xwsconn*, uint8, XL6XwsWriteMessage, ptr);
+bool xl6XwsWriterFinished(const XL6XwsWriter*);
+int xl6XwsWriterWrite(XL6XwsWriter*, xbytesview);
+int xl6XwsWriterFinish(XL6XwsWriter*, xbytesview);
+
 static inline uint32 xl6XwsState(const xwsconn* connection) { return xrtWsConnState(connection); }
 static inline uint32 xl6XwsRole(const xwsconn* connection) { return xrtWsConnRole(connection); }
 static inline int xl6XwsFutureState(const xfuture* future) { return xrtFutureState(future); }

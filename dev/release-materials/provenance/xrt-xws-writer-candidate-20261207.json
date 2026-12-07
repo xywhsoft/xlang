@@ -1,0 +1,601 @@
+{
+  "format": "xrt-xlang-extension-candidate-1",
+  "status": "qualified-local-candidate",
+  "product": "xws",
+  "scope": "Copied uncompressed and permessage-deflate outbound Writer on the connection Worker",
+  "capturedAt": "2026-12-07T21:36:07+08:00",
+  "upstreamPin": "8ff3dda72a75c44a2b47b8305e894cd1989cade3",
+  "latestUpstream": "d93ac3ac7290ca65c4683d47a1206a0b47f3ce93",
+  "verifiedIndependentProductCount": 25,
+  "upstreamChangedProductTrees": {
+    "xhttp": "d8a3e23bc79f1ef43d301f24402cf7dae01da654"
+  },
+  "upstreamChange": "xhttp test-only allocator lifetime correction. All 25 public implementation and declaration header digests match the catalog.",
+  "upstreamSourceSha256": {
+    "single/extlibs/xws.h": "cf95d9878239fc610eb51d82b9235b035981ad9887c7347c641dd16da20e7c33",
+    "single/extlibs/xws_decl.h": "d086d9493f516df340aaae3cb2ee8091ad8e10999f6c7ede1b71c23fd1cdcde2",
+    "extlibs/xws/src/websocket/writer.c": "418d6799ce68ba4bc019e158e76e4166ba5ccf04c3b2f547b64c953d9032f2d8",
+    "extlibs/xws/src/websocket/connection_ref.c": "41de7ca28674435a72438ea59fe3ffacb7f08cddfd3f85acac9465d67c1802bd",
+    "extlibs/xws/src/websocket/connection_future.c": "c54653f8fdddddc14776a8df4b6187d5785f28ebe93ea7f578aec59024c202e9"
+  },
+  "coreManifest": {
+    "baseline": {
+      "path": "config/modules.json",
+      "sha256": "b2151fdd005aa2b69b37adb75b2d2676224c6a0912ba2b3bcb1a9db6238a415e"
+    },
+    "latest": {
+      "path": "config/modules.json",
+      "sha256": "a1bb65f362c27c5ffdb4fc6deee8ae9e30e5c8f2b898b2fbf626a0a121681e38"
+    }
+  },
+  "previousConnectionCandidate": {
+    "path": "dev/release-materials/provenance/xrt-xws-client-connect-candidate-20261206.json",
+    "sha256": "e57d0f72d0d7983f7304273c7d854dbc3a963b31ac42a0d0bd98ee2b438b2ea3"
+  },
+  "sourceSha256": {
+    "docs/xrt-extension-integration.md": "fe684926d651fc1d773e93530a1812129c8f2190df0cee5c97d950d931130029",
+    "lib/bindings/xws-client/README.md": "ab0bc451ae2cacfbad5fce2b933a5a250d759917f3e5adf75e272f8c41598857",
+    "lib/bindings/xws-client/bench/writer_reference.c": "aeec8465eb03d7f849c856db07e2ed073b84e928d79498f70c833965016bfff8",
+    "lib/bindings/xws-client/bench/writer_reference.h": "3281ce09134fbaf64c50831c18f4c6476d4206c54d1ed5ace3dfb15cc9ac1d29",
+    "lib/bindings/xws-client/bench/writer_workload.xl": "c4033b32a1554f7812cf4e6040c7b57d80fe1ce4752f4311351012d7dfb25c18",
+    "lib/bindings/xws-client/examples/loopback_peer.xl": "938604d821d90095e8cfddab47723559e7c6a9eec51e43bb9ead066e57f4fc18",
+    "lib/bindings/xws-client/examples/send_fragments.xl": "6d0c1667e546158e1d89eca2a1ad872a076c4d79e68efdbb66ba97da7fbd1766",
+    "lib/bindings/xws-client/test/writer_contract.xl": "b9eee74831294fd97382044932f04ae480e6b4a7f04445b49dde502cec7c3d6b",
+    "lib/bindings/xws/README.md": "93ed118a0a12d2dec0cbca2e279732062862ea5473eb0359470cc64d322e75cb",
+    "lib/bindings/xws/include/xlang_xws_connection.h": "1e9615fe0e15dba7b5eabcada6c559bc267fe21c72d2eac53553677fdc3d88f8",
+    "lib/bindings/xws/native/connection.c": "be5ded46a439784c2b3de7f205c0986ace011041d7ba757b543e78f70a2e701e",
+    "lib/bindings/xws/src/connection.xl": "0df1d6b30c5e560830aea37ef1b603dddd58d4399ec5dfd98f2c991e8fb4e161",
+    "tools/check_xws_client.py": "11e9d68ec274e9bee1e3621912f0241bd29e3001ba2edffb7c98f2701f57d3c3",
+    "tools/check_xws_writer_delivery.py": "e8b67783e9c17bd51018bbb09df8a062beb893de4f694e5a38a3377761ea1acf"
+  },
+  "mapping": {
+    "xrtWsConnBegin": "ConnectionView.withWriter",
+    "xrtWsConnBeginCompressed": "ConnectionView.withCompressedWriter",
+    "xrtWsWriterWrite": "WriterView.write",
+    "xrtWsWriterFinish": "WriterView.finish",
+    "xrtWsWriterDestroy": "Same-Worker cleanup on accepted finish and on callback exit, with native diagnostics preserved",
+    "WriterView.finished": "Local detached-state check after the successful native finish immediately destroys the embedded Writer"
+  },
+  "verifiedSemantics": [
+    "Client masking, Text/Binary/Continuation opcodes, FIN, empty final frame and permessage-deflate RSV1/decode",
+    "UTF-8 split across frames, invalid UTF-8 rejected and retry retains the partial UTF-8 state",
+    "Injected allocation failure leaves framing state unchanged",
+    "Invalid control opcode and closure error, abandon before any fragment retains the connection",
+    "Callback error after the first fragment produces upstream Close 1011 on wire",
+    "Finished Writer rejects mutation when the next Writer reuses storage and escaped WriterView fails checked admission"
+  ],
+  "performanceMethod": {
+    "workload": "Same restored provider and two masked Binary frames carrying the same immutable 10+9 byte input. One new connection per sample. The language and handwritten C begin/write/finish/destroy on the same Worker; both wire frames are checked for every message.",
+    "capture": "xrtTimer and process-wide XRT allocation/reallocation snapshots around the submission loop, peer parsing after Worker signals. 9 alternating process pairs per platform/linkage, first message cold, 120 subsequent messages warm. Includes native masking, transport acceptance and the tested bridge. Excludes program startup, handshake, reusable closure creation and retirement.",
+    "mechanics": "The bridge has an extra synchronous checked callback, callback epoch access, bytes-view admission, error bookkeeping and local finish cleanup. Both use identical native frame copying and client masking with no added payload copy by the adaptation. Report only XRT allocations observed in this workload."
+  },
+  "pending": [
+    "Reference and take submissions, transport ownership transfer, and a Writer journey spanning Worker callbacks",
+    "Dedicated downstream shared-module unload with outstanding network ownership",
+    "Full Writer API coverage, hot-path overhead review and shipping runtime installation"
+  ],
+  "platforms": {
+    "win": {
+      "compiler": "xlang 0.6.2 (0x00000602)",
+      "compilerSha256": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b",
+      "toolchainSha256": {
+        "xl.dll": "34e772829ced7edabc4500656e98c6c5c250267357578f869bb659505ae67cd1",
+        "xlc.dll": "3b584a52736f66bf806cf567396fde116f6a85a7deed8d592cf67fc94b2134da"
+      },
+      "providersSha256": {
+        "xhttp": {
+          "dynamic": "effe78f79fc13355602a8e450a4ce55763c81da9599f4780b487b0b3a1f19cf5",
+          "static": "fc026679bd6b29d10cbe2c8fb98b244094ee39262e3ea3001d5fb2717b7379b8"
+        },
+        "xhttp-policy": {
+          "dynamic": "5f0602fe3aeed018260e4b6b8086a7586aeec2ee9d0acfc7023a02cbf4453dd4",
+          "static": "4fb7905825cecfe7ca33842f5a38fc3fdcdc07b44e4484d5a17afc44e78a1293"
+        },
+        "xhttp-client": {
+          "dynamic": "0a84c9e85efdd9403df481edcf9defd193c40a5ce357711c928c46aec8d1b440",
+          "static": "5775e3f726585da0965f48e1f79d90bf8841b4d599818229df201f39e2ba73b0"
+        },
+        "xws": {
+          "dynamic": "c631bcf7c3d5893b39dc697c32ca1088e628dec4d8ddde8311233d01660bc664",
+          "static": "835f191f31d53217ca9bc69f67b06db63dd7865913c5fed803d3442bebb9cf2f"
+        },
+        "xws-client": {
+          "dynamic": "90f882febb2ebd765d3140dfdfc5993b5c216007727c07e7dba3b26321a6d605",
+          "static": "451ea52de418a5ab43572c12587251efd0490e7434a2af61c6c677ee8a0ebbe2"
+        }
+      },
+      "sdkSha256": "420fe7cc8d307fd8981c753b05d0442282a474b58e749f15e8fdbe5244ee9384",
+      "nativeBuilds": {
+        "win-xws": {
+          "path": "E:/xlang-acceptance/xws-writer-20261206/win-xws/build.json",
+          "sha256": "71c88026ca3dd11c8aaca5c59bcf64b771dbdbe738fa6c9ac44069bb715974c7"
+        },
+        "win-client": {
+          "path": "E:/xlang-acceptance/xws-writer-20261206/win-client/build.json",
+          "sha256": "c31cf5a6b7eceda309557bdcca63916c21d28393f8114ce1f1e47f5c78c0054e"
+        }
+      },
+      "reports": {
+        "check-win": {
+          "path": "E:/xlang-acceptance/xws-writer-20261206/check-win/report.json",
+          "sha256": "967e16a20551f49d36c4d55f8ba0a411a506545bd618250437105fbceacb3d1f"
+        },
+        "source-win": {
+          "path": "E:/xlang-acceptance/xws-writer-20261206/source-win/report.json",
+          "sha256": "7fd71be7d5c291a61e2298d16d698c59b707f3590a2c98b4a4f4132531d24ed6"
+        },
+        "final-delivery-win": {
+          "path": "E:/xlang-acceptance/xws-writer-20261206/final-delivery-win/report.json",
+          "sha256": "6262aa964bb6e2d333cac5718c622e5d3050301c5a38f414f3ec6f1dc4fd0ed8"
+        }
+      },
+      "writerVerification": {
+        "jit": [
+          "auto",
+          "dynamic",
+          "static"
+        ],
+        "standalone": [
+          "auto",
+          "dynamic",
+          "static"
+        ],
+        "sourceJit": true,
+        "sourceStandalone": true
+      },
+      "delivery": {
+        "archive": "E:\\xlang-acceptance\\xws-writer-20261206\\final-delivery-win\\xws-writer-win-x64.zip",
+        "sha256": "c2f4898eb2bf4361d4d0118dbeb2a59969f9befa53ae81754a38799203162a87",
+        "restoredFileCount": 280,
+        "variants": {
+          "static": {
+            "send_fragments": {
+              "imageSha256": "58cdd786a207672e6b3201952fdf4cef6b86ff9754cd3ed3cc3755449e828829",
+              "inputsSha256": "4cfe49f6652b1ed6b6d8bd6689ef9035a4faf316ede715fbd0dcbac5f2955523",
+              "imports": [
+                "msvcrt.dll",
+                "ucrtbase.dll",
+                "kernel32.dll",
+                "ws2_32.dll"
+              ],
+              "stdout": "hello, WebSocket"
+            },
+            "writer_workload": {
+              "imageSha256": "092bcdb8ff55d5027eeb7d6c6f4aeef72d28b6fbc3d1453092828594a33560e9",
+              "inputsSha256": "dc01123cd7ee13ba539247af6debbb7772fbefb619be0a249b2159825a042491",
+              "imports": [
+                "msvcrt.dll",
+                "ucrtbase.dll",
+                "kernel32.dll",
+                "SHELL32.dll",
+                "ws2_32.dll",
+                "IPHLPAPI.dll"
+              ],
+              "samplesSha256": "9b1167e9e0cc278f9b00aaf374b8094ea462fff078818851d83d19552620e37d",
+              "measurements": {
+                "cold": {
+                  "c": {
+                    "samples": 9,
+                    "medianMicrosecondsPerMessage": 51.799986977130175,
+                    "microsecondsRange": [
+                      42.29997284710407,
+                      54.60000829771161
+                    ],
+                    "medianAllocationsPerMessage": 4.0,
+                    "allocationRange": [
+                      4.0,
+                      4.0
+                    ],
+                    "medianReallocationsPerMessage": 0.0
+                  },
+                  "xlang": {
+                    "samples": 9,
+                    "medianMicrosecondsPerMessage": 57.09996912628412,
+                    "microsecondsRange": [
+                      46.50000482797623,
+                      59.699988923966885
+                    ],
+                    "medianAllocationsPerMessage": 4.0,
+                    "allocationRange": [
+                      4.0,
+                      4.0
+                    ],
+                    "medianReallocationsPerMessage": 0.0
+                  }
+                },
+                "warm": {
+                  "c": {
+                    "samples": 9,
+                    "medianMicrosecondsPerMessage": 22.51250019374614,
+                    "microsecondsRange": [
+                      21.468333337300766,
+                      23.739166984645028
+                    ],
+                    "medianAllocationsPerMessage": 4.0,
+                    "allocationRange": [
+                      4.0,
+                      4.0
+                    ],
+                    "medianReallocationsPerMessage": 0.0
+                  },
+                  "xlang": {
+                    "samples": 9,
+                    "medianMicrosecondsPerMessage": 26.2808331171982,
+                    "microsecondsRange": [
+                      24.08833339965592,
+                      30.328333377838135
+                    ],
+                    "medianAllocationsPerMessage": 4.0,
+                    "allocationRange": [
+                      4.0,
+                      4.0
+                    ],
+                    "medianReallocationsPerMessage": 0.0
+                  }
+                }
+              }
+            }
+          },
+          "dynamic": {
+            "send_fragments": {
+              "imageSha256": "bddfbecb69a8cb752f6e7fcaa2f09ff8d36ef5aefaface5fa329c4e9330aedf8",
+              "inputsSha256": "28fa4ffd6ad1997284c095acc75616a1482d04de707ec880b57e08d68f0c001e",
+              "imports": [
+                "msvcrt.dll",
+                "xws_client_native.dll",
+                "xhttp_client_native.dll",
+                "xhttp_native.dll",
+                "xhttp_policy_native.dll",
+                "xws_native.dll",
+                "kernel32.dll",
+                "ws2_32.dll",
+                "ucrtbase.dll"
+              ],
+              "stdout": "hello, WebSocket"
+            },
+            "writer_workload": {
+              "imageSha256": "edf4ed5a86fb82b789b835bb8aee31022c087ae86e47eae40a8413a6bd7f6da6",
+              "inputsSha256": "55f1960d734b9aab52fc8723693ab72a7f883813281042d425c7613733450201",
+              "imports": [
+                "msvcrt.dll",
+                "xws_client_native.dll",
+                "xhttp_client_native.dll",
+                "xhttp_native.dll",
+                "xhttp_policy_native.dll",
+                "xws_native.dll",
+                "kernel32.dll",
+                "SHELL32.dll",
+                "ws2_32.dll",
+                "IPHLPAPI.dll",
+                "ucrtbase.dll"
+              ],
+              "samplesSha256": "675dd18c9ecbf1b64a7505ac42badf75e41cd19c07194a74485981ff19b2e3bd",
+              "measurements": {
+                "cold": {
+                  "c": {
+                    "samples": 9,
+                    "medianMicrosecondsPerMessage": 43.49998198449612,
+                    "microsecondsRange": [
+                      41.40002420172095,
+                      60.89999806135893
+                    ],
+                    "medianAllocationsPerMessage": 4.0,
+                    "allocationRange": [
+                      4.0,
+                      4.0
+                    ],
+                    "medianReallocationsPerMessage": 0.0
+                  },
+                  "xlang": {
+                    "samples": 9,
+                    "medianMicrosecondsPerMessage": 52.799994591623545,
+                    "microsecondsRange": [
+                      47.70001396536827,
+                      68.6999992467463
+                    ],
+                    "medianAllocationsPerMessage": 4.0,
+                    "allocationRange": [
+                      4.0,
+                      4.0
+                    ],
+                    "medianReallocationsPerMessage": 0.0
+                  }
+                },
+                "warm": {
+                  "c": {
+                    "samples": 9,
+                    "medianMicrosecondsPerMessage": 22.75583295462032,
+                    "microsecondsRange": [
+                      21.038333458515506,
+                      28.219999997721363
+                    ],
+                    "medianAllocationsPerMessage": 4.0,
+                    "allocationRange": [
+                      4.0,
+                      4.0
+                    ],
+                    "medianReallocationsPerMessage": 0.0
+                  },
+                  "xlang": {
+                    "samples": 9,
+                    "medianMicrosecondsPerMessage": 25.37666684171806,
+                    "microsecondsRange": [
+                      23.945833284718294,
+                      29.26499970878164
+                    ],
+                    "medianAllocationsPerMessage": 4.0,
+                    "allocationRange": [
+                      4.0,
+                      4.0
+                    ],
+                    "medianReallocationsPerMessage": 0.0
+                  }
+                }
+              }
+            }
+          }
+        },
+        "restoredFilesSha256": "40c930fdd8f73dd168074fb226130b705021ccf22e6dbaaf1ad3d1548c7392c8"
+      }
+    },
+    "linux": {
+      "compiler": "xlang 0.6.2 (0x00000602)",
+      "compilerSha256": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+      "toolchainSha256": {
+        "libxl.so": "68126c23a7a4c34c0328d883b40659dacc63a0767c850a188381dd0d37614e9d",
+        "libxlc.so": "10e3b8f834fc71a5bb39ff09aa3d09b7a0cf9acd7000657729e29e81303bbd9a"
+      },
+      "providersSha256": {
+        "xhttp": {
+          "dynamic": "c45c718ce021b06b519048afa610bd747f61ed4a3971f9287d1e252015180766",
+          "static": "8ab420c4d03ba58ba3168cd86821c606bab9dc3887bcc33a8f448d873147f893"
+        },
+        "xhttp-policy": {
+          "dynamic": "d911ef0cbca7e67f16b8b8741ccb2fe0f91d54e1d8a46f7a79d54a13bef126b6",
+          "static": "ef7da2dff16c3513fbbc5d86ef53b23194c7afe1b51eee6681ba45248066e63f"
+        },
+        "xhttp-client": {
+          "dynamic": "972cd7a317d4310df29f46c8251aec8fbe7a3b6cd47aa25ec612b25120602e59",
+          "static": "910763f3d2a17b263607c5e812ac3f0984226cf4964e17435a4c226ff50eb503"
+        },
+        "xws": {
+          "dynamic": "00344786bcc5786e09d9c4e3ef39230a352f0d852ecc687e1d34aca0ef38d235",
+          "static": "87ac80782b1e49015324a86b8e259549776b725655aada1185ba1ab4919b45c6"
+        },
+        "xws-client": {
+          "dynamic": "e53e9a803445659bbcd2df638b64163ce9ddf27772fc308720312fdb74102d38",
+          "static": "9b4f1c84d18f484b469226a6ff9ed25937e24d9f0d6b8e6164bf065c18e65977"
+        }
+      },
+      "sdkSha256": "420fe7cc8d307fd8981c753b05d0442282a474b58e749f15e8fdbe5244ee9384",
+      "nativeBuilds": {
+        "linux-xws1": {
+          "path": "/var/tmp/xws-writer-20261206/linux-xws1/build.json",
+          "sha256": "fbecd78c03b2b616348ee42fa220b0bb6b73d46b22cc2f8e4e167a801917237e"
+        },
+        "linux-client": {
+          "path": "/var/tmp/xws-writer-20261206/linux-client/build.json",
+          "sha256": "0f6e1c1bc8f4df98bd7e059718a126aa08811d0173a72d0a813d09fa24db3a77"
+        }
+      },
+      "reports": {
+        "check-linux": {
+          "path": "/var/tmp/xws-writer-20261206/check-linux/report.json",
+          "sha256": "f542f6a7a14cd9ad132164537e7dff61cd5d9d368b91ca3f918b9f1400856e35"
+        },
+        "source-linux": {
+          "path": "/var/tmp/xws-writer-20261206/source-linux/report.json",
+          "sha256": "e2cf00d9870cb74da0c8d515a4b6c02300f258451b71181ccd1cfb41918a004f"
+        },
+        "final-delivery-linux": {
+          "path": "/var/tmp/xws-writer-20261206/final-delivery-linux/report.json",
+          "sha256": "0dec91e93d929cd8c7955928ddf2c8b60880254f726cf1d6565340509f39bd9f"
+        }
+      },
+      "writerVerification": {
+        "jit": [
+          "auto",
+          "dynamic",
+          "static"
+        ],
+        "standalone": [
+          "auto",
+          "dynamic",
+          "static"
+        ],
+        "sourceJit": true,
+        "sourceStandalone": true
+      },
+      "delivery": {
+        "archive": "/var/tmp/xws-writer-20261206/final-delivery-linux/xws-writer-linux-x64.tar.gz",
+        "sha256": "7109d8340996964b926f9795e6480eaaa0cf6b7ca30d7e03c941023b202f5218",
+        "restoredFileCount": 280,
+        "variants": {
+          "static": {
+            "send_fragments": {
+              "imageSha256": "49bdfcb89cd182f45089bc5830e13bd7ea0ddbe33356810bf167a69cf4753d5d",
+              "inputsSha256": "3a90496646483f46c5f3a1f45f6a6e16c6af6ef455b7786e21a4541c98706edb",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "hello, WebSocket"
+            },
+            "writer_workload": {
+              "imageSha256": "0bb5c578591c20b6dd6809a270add73442461856fed66bdc5ab14ecae1b1de64",
+              "inputsSha256": "b3d7fb15f5c237f5cd0b3f52323b28d282169a431fe1d1291c712036b127e159",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "samplesSha256": "010a444fd452c41534a2cdbcdbb80b5bab275615f026687272ab19b5d92cd5c8",
+              "measurements": {
+                "cold": {
+                  "c": {
+                    "samples": 9,
+                    "medianMicrosecondsPerMessage": 25.19998815841973,
+                    "microsecondsRange": [
+                      19.800005247816443,
+                      67.09998706355691
+                    ],
+                    "medianAllocationsPerMessage": 4.0,
+                    "allocationRange": [
+                      4.0,
+                      4.0
+                    ],
+                    "medianReallocationsPerMessage": 0.0
+                  },
+                  "xlang": {
+                    "samples": 9,
+                    "medianMicrosecondsPerMessage": 25.299988919869065,
+                    "microsecondsRange": [
+                      20.800012862309813,
+                      26.299996534362435
+                    ],
+                    "medianAllocationsPerMessage": 4.0,
+                    "allocationRange": [
+                      4.0,
+                      4.0
+                    ],
+                    "medianReallocationsPerMessage": 0.0
+                  }
+                },
+                "warm": {
+                  "c": {
+                    "samples": 9,
+                    "medianMicrosecondsPerMessage": 5.708333386185889,
+                    "microsecondsRange": [
+                      4.530833151269083,
+                      7.615833358916764
+                    ],
+                    "medianAllocationsPerMessage": 4.0,
+                    "allocationRange": [
+                      4.0,
+                      4.0
+                    ],
+                    "medianReallocationsPerMessage": 0.0
+                  },
+                  "xlang": {
+                    "samples": 9,
+                    "medianMicrosecondsPerMessage": 6.014166622965907,
+                    "microsecondsRange": [
+                      5.36666654321986,
+                      7.180833442059035
+                    ],
+                    "medianAllocationsPerMessage": 4.0,
+                    "allocationRange": [
+                      4.0,
+                      4.0
+                    ],
+                    "medianReallocationsPerMessage": 0.0
+                  }
+                }
+              }
+            }
+          },
+          "dynamic": {
+            "send_fragments": {
+              "imageSha256": "616139cbbfeff07be664b8e09407e90397c3a2494be0356b17c00a3610ecea2c",
+              "inputsSha256": "5f0f9f0e24ddcf3f1cc9557cbf4f80ce3eb4febbbd056668e9fe2aaff2e412f1",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libxhttp_client_native.so",
+                "libxhttp_native.so",
+                "libxhttp_policy_native.so",
+                "libxws_client_native.so",
+                "libxws_native.so",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "hello, WebSocket"
+            },
+            "writer_workload": {
+              "imageSha256": "e73bcc32bc34bacb07a40bcedf7a5cedf6c2a7765b438e7a4a92ecaf0739a0b2",
+              "inputsSha256": "5c2359c4af590139c6ba4dcc5794d766d9a9b0a95c125de0a1159b300c4b762f",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libxhttp_client_native.so",
+                "libxhttp_native.so",
+                "libxhttp_policy_native.so",
+                "libxws_client_native.so",
+                "libxws_native.so",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "samplesSha256": "b40059707a4ae79e6557ef6b948ea68f3ebaf13f2ddf46b02b0cf5c954094908",
+              "measurements": {
+                "cold": {
+                  "c": {
+                    "samples": 9,
+                    "medianMicrosecondsPerMessage": 39.1000066883862,
+                    "microsecondsRange": [
+                      33.29999162815511,
+                      43.70001261122525
+                    ],
+                    "medianAllocationsPerMessage": 4.0,
+                    "allocationRange": [
+                      4.0,
+                      4.0
+                    ],
+                    "medianReallocationsPerMessage": 0.0
+                  },
+                  "xlang": {
+                    "samples": 9,
+                    "medianMicrosecondsPerMessage": 41.89999890513718,
+                    "microsecondsRange": [
+                      40.300015825778246,
+                      63.799991039559245
+                    ],
+                    "medianAllocationsPerMessage": 4.0,
+                    "allocationRange": [
+                      4.0,
+                      4.0
+                    ],
+                    "medianReallocationsPerMessage": 0.0
+                  }
+                },
+                "warm": {
+                  "c": {
+                    "samples": 9,
+                    "medianMicrosecondsPerMessage": 13.498333525300646,
+                    "microsecondsRange": [
+                      11.72333310629862,
+                      14.752500040534263
+                    ],
+                    "medianAllocationsPerMessage": 4.0,
+                    "allocationRange": [
+                      4.0,
+                      4.0
+                    ],
+                    "medianReallocationsPerMessage": 0.0
+                  },
+                  "xlang": {
+                    "samples": 9,
+                    "medianMicrosecondsPerMessage": 16.076666603718575,
+                    "microsecondsRange": [
+                      13.49916662244747,
+                      17.654999828664586
+                    ],
+                    "medianAllocationsPerMessage": 4.0,
+                    "allocationRange": [
+                      4.0,
+                      4.0
+                    ],
+                    "medianReallocationsPerMessage": 0.0
+                  }
+                }
+              }
+            }
+          }
+        },
+        "restoredFilesSha256": "198582603be8e29d26fe0bf60049f98f3d5d3c311b2e48b817eec26aa7a65c8b"
+      }
+    }
+  }
+}
