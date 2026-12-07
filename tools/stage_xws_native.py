@@ -1,4 +1,4 @@
-"""Stage the pinned xws extension as matched static and dynamic providers."""
+"""Stage pinned WebSocket extensions as matched static and dynamic providers."""
 
 import argparse
 from copy import deepcopy
@@ -18,28 +18,32 @@ from stage_xrt_source_package import BASELINE, stage
 
 BINDINGS = ROOT / "lib/bindings"
 MANIFEST = "xlang.package.json"
-NATIVE_NAMES = {"xws": "Xws", "xws-client": "XwsClient"}
+NATIVE_NAMES = {"xws": "Xws", "xws-client": "XwsClient", "xws-group": "XwsGroup"}
+DEPENDENCIES = {"xws": set(), "xws-client": {"xws", "xhttp-client"}, "xws-group": {"xws"}}
 
 
 def dependencies(root, manifest, platform, sdk_sha):
-    if not manifest["dependencies"]:
-        return {}
+    product = manifest["name"]
     indexed = {}
     requirements = {item["name"]: item for item in manifest["dependencies"]}
+    if set(requirements) != DEPENDENCIES[product] or len(requirements) != len(manifest["dependencies"]):
+        raise ValueError(f"{product} declares an unexpected dependency set")
     for name, sdk_define, source_define in (
         ("xws", "XL6_XWS_XRT_SHA256", "XL6_XWS_SOURCE_SHA256"),
         ("xhttp-client", "XHTTP_CLIENT_HOST_XRT_SHA256", "XHTTP_CLIENT_HOST_SHA256"),
     ):
+        if name not in requirements:
+            continue
         package = root / name
         peer = json.loads((package / MANIFEST).read_bytes())
         if any(peer[key] != value for key, value in requirements[name].items()):
-            raise ValueError(f"xws-client requires a matching {name} package")
+            raise ValueError(f"{product} requires a matching {name} package")
         native = peer["native"]
         entry = package / native["variants"]["static"]
         static = json.loads(entry.read_bytes())["native"]
         if any(row["platform"] != platform or row["version"] != peer["version"] for row in (native, static)) or (
             native["linkage"], static["linkage"]) != ("dynamic", "static"):
-            raise ValueError(f"xws-client requires both matched variants of {name}")
+            raise ValueError(f"{product} requires both matched variants of {name}")
         source_sha = sha256(package / "vendor" / f"{name}.h")
         known = json.loads(BASELINE.read_bytes())["products"][name]["implementationHeader"]["sha256"]
         headers = package / "include"
@@ -143,6 +147,8 @@ def build(package, sdk, out, root):
         table = out / f"{stem}.map"
         write_text(table, "{\n    global:\n" + "".join(f"        {name};\n" for name in exports) + "    local: *;\n};\n")
         link = [f"-Wl,-soname,{image.name}", f"-Wl,--version-script={table}", "-Wl,-z,defs"]
+        if name == "xws-group":
+            link.append("-lm")
     run(["gcc", "-shared", hosted, *link, "-o", image], out, env)
     if exports_from_binary(image, out, env) != exports:
         raise ValueError("xws dynamic provider exposes an unexpected surface")

@@ -1,0 +1,55 @@
+import "xhttp-client" as http
+import "xws-client" as websocket
+import "xws" as ws
+from "../../xws-client/examples/loopback_peer.xl" import requestHead, switchProtocol, receive
+
+export class LoopbackMember
+    ws.Connection connection
+    TcpStream peer
+
+    create(ws.Connection connection, TcpStream peer)
+        self.connection = connection
+        self.peer = peer
+    end
+
+    func receiveFrame(WsOpcode opcode) as bytes
+        return receive(peer, opcode)
+    end
+
+    func close()
+        try
+            if connection.state != ws.XWS_CONN_CLOSED then assert connection.abort() end
+            connection.close()
+        finally
+            peer.close()
+        end
+    end
+end
+
+export func connectMember(http.HttpClient client, TcpListener listener, string protocol, c_size asyncBytes=c_size(1048576)) as LoopbackMember
+    auto config = websocket.Client.defaults()
+    config.Connection.AsyncBytesLimit = asyncBytes
+    string address = "ws://127.0.0.1:" + string(listener.localAddress().port) + "/group"
+    auto attempt = websocket.Client.connect(client, address, config, protocol)
+    try
+        auto peer = listener.accept(5000)
+        bool transferred = false
+        try
+            assert peer.send(switchProtocol(requestHead(peer), protocol)) == NetStatus.ok
+            assert attempt.waitFor(5000) == ws.XWAIT_OK
+            attempt.raiseCause()
+            auto response = attempt.takeResponse()
+            if response == null then throw RuntimeError "missing WebSocket Upgrade response" end
+            response.close()
+            auto connection = attempt.takeConnection()
+            if connection == null then throw RuntimeError "missing WebSocket connection" end
+            auto member = LoopbackMember(connection, peer)
+            transferred = true
+            return member
+        finally
+            if not transferred then peer.close() end
+        end
+    finally
+        attempt.close()
+    end
+end

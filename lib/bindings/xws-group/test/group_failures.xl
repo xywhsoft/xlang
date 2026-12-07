@@ -1,0 +1,65 @@
+import "xws" as ws
+import "xws-group" as groups
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+
+func checkSnapshot(groups.Group group)
+    groups.GroupSnapshot? snapshot = null
+    assert failAfter(uint64(0))
+    try
+        snapshot = group.snapshot()
+    catch MemoryError
+    finally
+        clearFailure()
+    end
+    assert snapshot == null and group.count == c_size(0)
+    auto valid = group.snapshot()
+    try
+        bool refused = false
+        try
+            valid.retainMember(c_size(0))
+        catch RangeError
+            refused = true
+        end
+        assert refused
+    finally
+        valid.close()
+    end
+end
+
+func checkOperations(groups.Group group)
+    bytes body = b"test"
+    for budget in range(80)
+        groups.GroupOperation? attempt = null
+        assert failAfter(uint64(budget))
+        try
+            attempt = group.binaryAsync(body)
+        catch MemoryError
+        finally
+            clearFailure()
+        end
+        if attempt != null then
+            try
+                assert budget > 0 and attempt.waitFor(0) == ws.XWAIT_OK and attempt.count == c_size(0)
+                return
+            finally
+                attempt.close()
+            end
+        end
+        assert group.count == c_size(0)
+    end
+    throw RuntimeError "allocation sweep never reached group operation success"
+end
+
+func main(...) as int
+    auto group = groups.Group.open()
+    try
+        checkSnapshot(group)
+        checkOperations(group)
+    finally
+        group.close()
+    end
+    println("xws-group allocation rollback and index bounds passed")
+    return 0
+end

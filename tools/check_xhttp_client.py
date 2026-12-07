@@ -40,7 +40,8 @@ EXAMPLES = {"get_over_loopback": "200 hello", "cancel_pending_request": "request
             "post_over_loopback": "accepted 202"}
 
 
-def verify(xl, out, source_package, timeout, *, source_root=PACKAGE, peers=None, contracts=None, examples=None):
+def verify(xl, out, source_package, timeout, *, source_root=PACKAGE, peers=None, contracts=None, examples=None,
+           check_binding=True):
     name = source_root.name
     peers = PEERS if peers is None else peers
     contracts = CONTRACTS if contracts is None else contracts
@@ -54,7 +55,7 @@ def verify(xl, out, source_package, timeout, *, source_root=PACKAGE, peers=None,
     providers = {} if source_package else {peer: artifacts(package.parent / peer) for peer in peers}
     cases = {case: (source_root / "test" / f"{case}.xl", [], expected) for case, expected in contracts.items()}
     cases.update({case: (package / "examples" / f"{case}.xl", [], expected) for case, expected in examples.items()})
-    if not source_package:
+    if not source_package and check_binding:
         helper = [source_root / "test/native_peer.c", "--inc-path", package / "include"]
         cases["native_binding_contract"] = (source_root / "test/native_binding_contract.xl", helper,
                                             f"{name} provider rejected ABI and symbol mismatches")

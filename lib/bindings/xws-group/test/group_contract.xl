@@ -1,0 +1,197 @@
+import concurrent
+import "xhttp-client" as http
+import "xws" as ws
+import "xws-group" as groups
+from "../examples/loopback_members.xl" import LoopbackMember, connectMember
+
+class CapturedResult
+    groups.ResultView? slot = null
+    groups.ResultErrorView? cause = null
+    ws.ConnectionView? member = null
+end
+
+func checkMembership(LoopbackMember first, LoopbackMember second)
+    auto group = groups.Group.open(c_size(1))
+    try
+        auto retained = group.retain()
+        try
+            retained.add(first.connection)
+            group.add(first.connection)
+            assert group.has(first.connection) and group.count == c_size(1) and group.limit == c_size(1)
+            bool refused = false
+            try
+                group.add(second.connection)
+            catch Error
+                refused = true
+            end
+            assert refused and not group.has(second.connection)
+            auto snapshot = group.snapshot()
+            try
+                auto captured = CapturedResult()
+                snapshot.withMember(c_size(0), func(ws.ConnectionView member)
+                    assert member.state == ws.XWS_CONN_OPEN
+                    captured.member = member
+                end)
+                auto independent = snapshot.retainMember(c_size(0))
+                try
+                    assert group.remove(first.connection) and not group.remove(first.connection)
+                    group.seal()
+                    assert group.sealed and retained.sealed
+                    retained.close()
+                    assert snapshot.count == c_size(1) and (independent.protocol() ?? "") == "one"
+                    snapshot.close()
+                    refused = false
+                    auto member = captured.member
+                    if member != null then
+                        try
+                            auto state = member.state
+                        catch Error
+                            refused = true
+                        end
+                    end
+                    assert refused and independent.state == ws.XWS_CONN_OPEN
+                finally
+                    independent.close()
+                end
+            finally
+                snapshot.close()
+            end
+        finally
+            retained.close()
+        end
+    finally
+        group.close()
+    end
+end
+
+func checkPartial(groups.Group group, LoopbackMember first)
+    auto operation = group.textAsync("hello")
+    try
+        assert operation.count == c_size(2) and operation.accepted == c_size(1) and operation.rejected == c_size(1)
+        auto retained = operation.retain()
+        try
+            assert retained.waitFor(5000) == ws.XWAIT_OK and retained.doneCount == c_size(2)
+            auto finished = operation.future()
+            try
+                assert finished.state == ws.XFUTURE_RESOLVED
+            finally
+                finished.close()
+            end
+            auto item = operation.itemFuture(c_size(0))
+            if item == null then throw RuntimeError "missing accepted member Future" end
+            try
+                assert item.state == ws.XFUTURE_RESOLVED
+            finally
+                item.close()
+            end
+            assert operation.itemFuture(c_size(1)) == null
+            assert first.receiveFrame(WsOpcode.text) == b"hello"
+
+            auto captured = CapturedResult()
+            operation.withResult(c_size(1), func(groups.ResultView result)
+                assert result.state == groups.XWS_GROUP_OP_REJECTED
+                auto connection = result.connection
+                assert connection.state == ws.XWS_CONN_OPEN
+                auto error = result.error
+                if error == null then throw RuntimeError "missing member rejection cause" end
+                assert string.contains(error.message() ?? "", "hard byte limit")
+                captured.slot = result
+                captured.cause = error
+            end)
+            auto stale = captured.slot
+            auto oldCause = captured.cause
+            int refusals = 0
+            if stale != null then
+                try
+                    auto state = stale.state
+                catch Error
+                    refusals += 1
+                end
+            end
+            if oldCause != null then
+                try
+                    oldCause.message()
+                catch Error
+                    refusals += 1
+                end
+            end
+            try
+                operation.withResult(c_size(2), func(groups.ResultView result)
+                    assert false, "out-of-range access cannot run the callback"
+                end)
+            catch RangeError
+                refusals += 1
+            end
+            assert refusals == 3
+        finally
+            retained.close()
+        end
+    finally
+        operation.close()
+    end
+end
+
+func checkCancellation(groups.Group group)
+    auto pending = group.waitAsync(ws.XWS_CONN_WAIT_CLOSE)
+    try
+        assert pending.waitFor(0) == c_int(1), "the group is still waiting for close"
+        auto stop = CancellationSource()
+        auto token = stop.token
+        assert stop.cancel()
+        assert pending.waitForCancel(5000, token) == c_int(2)
+        assert pending.doneCount == c_size(0)
+        assert pending.cancel() == c_size(2)
+        assert pending.waitFor(5000) == ws.XWAIT_OK and pending.doneCount == c_size(2)
+        pending.withResult(c_size(0), func(groups.ResultView result)
+            assert result.state == groups.XWS_GROUP_OP_CANCELLED
+        end)
+    finally
+        pending.close()
+    end
+end
+
+func exercise(LoopbackMember first, LoopbackMember second)
+    checkMembership(first, second)
+    auto group = groups.Group.open()
+    try
+        group.add(first.connection)
+        group.add(second.connection)
+        checkPartial(group, first)
+        checkCancellation(group)
+    finally
+        group.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            auto client = http.HttpClient.open(engine)
+            try
+                auto first = connectMember(client, listener, "one")
+                try
+                    auto second = connectMember(client, listener, "two", c_size(2))
+                    try
+                        exercise(first, second)
+                    finally
+                        second.close()
+                    end
+                finally
+                    first.close()
+                end
+            finally
+                client.close()
+            end
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    println("xws-group snapshots, partial broadcast, scoped results and cancellation passed")
+    return 0
+end

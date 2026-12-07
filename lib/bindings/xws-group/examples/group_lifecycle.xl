@@ -1,0 +1,26 @@
+// xl run lib/bindings/xws-group/examples/group_lifecycle.xl
+// 预期输出 0 0 true
+import "xws-group" as groups
+import "xws" as ws
+
+func main(...) as int
+    auto group = groups.Group.open(c_size(4))
+    try
+        auto snapshot = group.snapshot()
+        try
+            group.seal()
+            auto operation = group.textAsync("ready")
+            try
+                assert operation.waitFor(1000) == ws.XWAIT_OK
+                println(snapshot.count, operation.doneCount, group.sealed)
+            finally
+                operation.close()
+            end
+        finally
+            snapshot.close()
+        end
+    finally
+        group.close()
+    end
+    return 0
+end

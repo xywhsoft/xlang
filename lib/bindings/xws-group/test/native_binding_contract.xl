@@ -1,0 +1,14 @@
+import "xws-group" as groups
+
+extern "xwsGroupRejectBadHost" @no_raise func rejectBadHost() as bool
+
+func main(...) as int
+    auto group = groups.Group.open()
+    try
+        assert rejectBadHost() and group.count == c_size(0)
+    finally
+        group.close()
+    end
+    println("xws-group provider rejected ABI and symbol mismatches")
+    return 0
+end

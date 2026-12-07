@@ -1,0 +1,64 @@
+// xl run lib/bindings/xws-group/examples/broadcast_over_loopback.xl
+// 需要配套 xws-client 与 HTTP 客户端包。预期输出 2 ready
+import "xhttp-client" as http
+import "xws" as ws
+import "xws-group" as groups
+from "loopback_members.xl" import LoopbackMember, connectMember
+
+func announce(LoopbackMember first, LoopbackMember second)
+    auto group = groups.Group.open(c_size(2))
+    try
+        group.add(first.connection)
+        group.add(second.connection)
+        auto operation = group.textAsync("ready")
+        try
+            // 广播使用提交时的成员快照，之后清空组不会取消已受理的发送。
+            assert group.clear() == c_size(2)
+            assert operation.waitFor(5000) == ws.XWAIT_OK and operation.doneCount == c_size(2)
+            for index in range(2)
+                operation.withResult(c_size(index), func(groups.ResultView result)
+                    assert result.state == groups.XWS_GROUP_OP_RESOLVED and result.error == null
+                end)
+            end
+            assert first.receiveFrame(WsOpcode.text) == b"ready"
+            assert second.receiveFrame(WsOpcode.text) == b"ready"
+            println(operation.doneCount, "ready")
+        finally
+            operation.close()
+        end
+    finally
+        group.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            auto client = http.HttpClient.open(engine)
+            try
+                auto first = connectMember(client, listener, "first")
+                try
+                    auto second = connectMember(client, listener, "second")
+                    try
+                        announce(first, second)
+                    finally
+                        second.close()
+                    end
+                finally
+                    first.close()
+                end
+            finally
+                client.close()
+            end
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    return 0
+end

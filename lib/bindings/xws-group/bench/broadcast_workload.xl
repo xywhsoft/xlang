@@ -1,0 +1,97 @@
+import "xhttp-client" as http
+import "xws" as ws
+import "xws-group" as groups
+from "../examples/loopback_members.xl" import LoopbackMember, connectMember
+
+extern "GroupBenchHeap" struct BenchHeap @header("reference.h")
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xwsGroupBenchBatch" @header("reference.h") @no_raise @c_text_view(1) func nativeBatch(groups.Group group, string text, c_int repetitions) as bool
+extern "xwsGroupBenchHeap" @header("reference.h") @no_raise @c_output(0) func heap() as BenchHeap
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func inspect(groups.ResultView result)
+    assert result.state == groups.XWS_GROUP_OP_RESOLVED and result.error == null
+end
+
+func languageBatch(groups.Group group, string text, int repetitions)
+    for message in range(repetitions)
+        auto operation = group.textAsync(text)
+        try
+            assert operation.waitFor(5000) == ws.XWAIT_OK
+            operation.withResult(c_size(0), inspect)
+            operation.withResult(c_size(1), inspect)
+        finally
+            operation.close()
+        end
+    end
+end
+
+func measure(groups.Group group, LoopbackMember first, LoopbackMember second, bool native, int repetitions)
+    string text = "native fanout"
+    auto before = heap()
+    c_double started = now()
+    if native then
+        assert nativeBatch(group, text, c_int(repetitions))
+    else
+        languageBatch(group, text, repetitions)
+    end
+    c_double seconds = now() - started
+    auto after = heap()
+    for message in range(repetitions)
+        assert first.receiveFrame(WsOpcode.text) == b"native fanout"
+        assert second.receiveFrame(WsOpcode.text) == b"native fanout"
+    end
+    println(repetitions, seconds, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func benchmark(LoopbackMember first, LoopbackMember second, bool native, int warm)
+    auto group = groups.Group.open(c_size(2))
+    try
+        group.add(first.connection)
+        group.add(second.connection)
+        measure(group, first, second, native, 1)
+        measure(group, first, second, native, warm)
+    finally
+        group.close()
+    end
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 3
+    bool native = string(args[1]) == "c"
+    int warm = int(args[2])
+    assert warm > 0 and warm <= 1000
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            auto client = http.HttpClient.open(engine)
+            try
+                auto first = connectMember(client, listener, "first")
+                try
+                    auto second = connectMember(client, listener, "second")
+                    try
+                        benchmark(first, second, native, warm)
+                    finally
+                        second.close()
+                    end
+                finally
+                    first.close()
+                end
+            finally
+                client.close()
+            end
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    return 0
+end

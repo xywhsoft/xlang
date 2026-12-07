@@ -1,0 +1,34 @@
+"""Verify staged xws-group with the real xlang toolchain and loopback peers."""
+
+import argparse
+from pathlib import Path
+import subprocess
+
+from check_xhttp_client import BINDINGS, verify
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--xl", type=Path, required=True)
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--source", action="store_true")
+    parser.add_argument("--timeout", type=int, default=120)
+    args = parser.parse_args()
+    xl, out = args.xl.resolve(), args.out.resolve()
+    try:
+        out.mkdir(parents=True)
+        package = BINDINGS / "xws-group"
+        verify(xl, out / "group", args.source, args.timeout, source_root=package, peers=("xws", "xws-group"),
+               contracts={"group_failures": "xws-group allocation rollback and index bounds passed"},
+               examples={"group_lifecycle": "0 0 true"})
+        verify(xl, out / "loopback", args.source, args.timeout, source_root=package,
+               peers=("xhttp", "xhttp-policy", "xhttp-client", "xws", "xws-client", "xws-group"),
+               contracts={"group_contract": "xws-group snapshots, partial broadcast, scoped results and cancellation passed"},
+               examples={"broadcast_over_loopback": "2 ready"}, check_binding=False)
+    except (OSError, ValueError, KeyError, RuntimeError, subprocess.TimeoutExpired) as error:
+        parser.exit(1, f"xws-group verification failed: {error}\n")
+    print(out)
+
+
+if __name__ == "__main__":
+    main()

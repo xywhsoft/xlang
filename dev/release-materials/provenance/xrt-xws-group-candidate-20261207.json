@@ -1,0 +1,675 @@
+{
+  "format": "xrt-xlang-extension-candidate-1",
+  "status": "qualified-local-candidate",
+  "capturedAt": "2026-12-07T22:25:49+08:00",
+  "product": "xws-group",
+  "scope": "Matched xws-group native providers, typed group management, snapshots, copied fanout and per-member completion",
+  "upstreamPin": "8ff3dda72a75c44a2b47b8305e894cd1989cade3",
+  "latestUpstream": "d93ac3ac7290ca65c4683d47a1206a0b47f3ce93",
+  "upstreamProductTree": "3bb1dd51650446730711fe06e53068cf058ac8c8",
+  "upstreamSourceSha256": {
+    "single/extlibs/xws-group.h": "39e6f72d5c3975072019dbda83f9d63258b6441b31b764e7b976be9dad804a1f",
+    "single/extlibs/xws-group_decl.h": "0c62c95159e8c0f4869be1997968e75e5dd4d85e6bad9a1a0011780387faef4f",
+    "extlibs/xws-group/src/websocket/group.c": "6438e5da242e240755bd1cea94b63cd66b027d79b37bdaa4005b69aba2984059",
+    "extlibs/xws-group/src/websocket/group_future.c": "69ec9d1c8cf6269b141f12bc64d30b4ef1c55e35badd544bafd6fcfef2d0a2c0",
+    "extlibs/xws-group/src/websocket/group_broadcast.c": "e9f18563be6bf72b6004482dddd89153d385675258f8a678d14a2d5ff2d051c8",
+    "extlibs/xws-group/config/modules.json": "7d55e1be614adc5b50cdb0a2b73b9f0f4157b6302921f171d6023321f70910b6",
+    "extlibs/xws-group/include/xrt/detail/xws_group_wait.h": "3774b186fdbfbc6ed7d507c891ee80443d1fb2fdcdcf20886c94a1b2bf324cf2"
+  },
+  "xwsDependencyCandidate": {
+    "path": "dev/release-materials/provenance/xrt-xws-take-candidate-20261207.json",
+    "sha256": "ffd7bba1c7996cec76f6b7a90441522717cd9fbeec1ae2f347e6a337bc7adf4b"
+  },
+  "sourceSha256": {
+    "docs/xrt-extension-integration.md": "1b4e75be5c51b51566c2506b2363532711c33363e15dea9adb870b1d9ded7967",
+    "lib/bindings/xws-group/bench/broadcast_workload.xl": "009644242ab9e0b69a9591b97463b8d69e39a712932a9d5e0887bda9a6f16e01",
+    "lib/bindings/xws-group/bench/reference.c": "f30bac7e9398bac0e24d5032d67a2cc8832a88fd54ca0e66c159a42b382b23de",
+    "lib/bindings/xws-group/bench/reference.h": "933c0f183de92f4369e3916c03a71408f26731e51d51bffc2ba3fe5ba415df98",
+    "lib/bindings/xws-group/examples/broadcast_over_loopback.xl": "441f66f7f3d3944f8ce0de8c1e60eaf6e4b33f89da14408f2cd8f5331bd7d3f9",
+    "lib/bindings/xws-group/examples/group_lifecycle.xl": "33adb54ad9428fcdb7fe1df54d11d2c9cb0822a08e8f3ef5383b6c6bec41929c",
+    "lib/bindings/xws-group/examples/loopback_members.xl": "85424bd6d7b7b5ee371bb21df86bca117ee54b89e36ac6cc884a6da17b3ea60d",
+    "lib/bindings/xws-group/hosted/bootstrap.c": "a3a7d77fe8692ab3d984d74effce23b4ce847b4aa05d279892a08a8a8cc6ccad",
+    "lib/bindings/xws-group/hosted/bootstrap.xl": "a31affed0c35623c7868cd736c34d0f023ad58d21689ca4c7bcec6a7a8aa38c6",
+    "lib/bindings/xws-group/hosted/contract.h": "13f85bc2b0c1c8274a3066ca67a29182afba25633b5586fefcdf1d2209af70c4",
+    "lib/bindings/xws-group/hosted/provider.c": "a037ade442e5397b1c8a9c95fa0afead0e5d61528110225b9fd5428e23d3b5ca",
+    "lib/bindings/xws-group/hosted/static_bootstrap.c": "16b761ed3bc4a5ab875b9daff4e54bb4480872cc7ad6b2bbf9d28466d1f643b8",
+    "lib/bindings/xws-group/include/xlang_xws_group.h": "52692f1a1e35e6988fbac6c3ece8e3456daf9d81c9a0d39514121e4a74942cae",
+    "lib/bindings/xws-group/include/xlang_xws_group_runtime.h": "3a5ba00d5891cb0853aea1c6193514fd04f74e156ca6147fb0b1cd2cffb8e64d",
+    "lib/bindings/xws-group/native/group.c": "3629fa86e2d0f34ac8003fb1e2de9a4f5b17608d0ffb39afa615a15f10a1749b",
+    "lib/bindings/xws-group/native/xws_group.c": "9518b8c0d9ce7ec90f8b0ae5e9435e1b1c794d6b87ecc3493a6893cbdcc78fa3",
+    "lib/bindings/xws-group/README.md": "317c6e8fe45d51aadad24a45595888683949489178d0721aab0230eeafbc2c19",
+    "lib/bindings/xws-group/src/group.xl": "db64cafc2c33f8565cce1a75f81dca4fb443504febeb6a05c424cf44ddee578f",
+    "lib/bindings/xws-group/test/group_contract.xl": "158d446585ea61e8f017bfcd9b9d0cd4c7ae24f05fffdbd56e535bea3c500bfe",
+    "lib/bindings/xws-group/test/group_failures.xl": "61a8e4938a52f12415c62b61744962c7ce85c06447927f7e82f25433d9015fab",
+    "lib/bindings/xws-group/test/native_binding_contract.xl": "27bb7302d57759e85059ac16ceedea5ae5b2f83f149e80c37b95288e3801af36",
+    "lib/bindings/xws-group/test/native_peer.c": "3f48486bc81e7760129c0e5e2d313ae6345e3cc5956135fa65700f7ce8ac8c91",
+    "lib/bindings/xws-group/vendor/.gitattributes": "7e715dc029c2142f21394312a4887e26adffd74562990eac556203d5f6c22159",
+    "lib/bindings/xws-group/vendor/LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+    "lib/bindings/xws-group/vendor/xws-group.h": "39e6f72d5c3975072019dbda83f9d63258b6441b31b764e7b976be9dad804a1f",
+    "lib/bindings/xws-group/vendor/xws-group_decl.h": "0c62c95159e8c0f4869be1997968e75e5dd4d85e6bad9a1a0011780387faef4f",
+    "lib/bindings/xws-group/xlang.package.json": "2804a200aa3140cfd2a626b8e576fa4260fcc17e7bb6ccf50d7e9d2f915acb29",
+    "tools/check_xhttp_client.py": "0e0bd96e4768cc72efbed3464d64c11dd7851defe0500c794d941e12bf05b9d5",
+    "tools/check_xws_group.py": "9718e89591bf52870d95fa49c22754da9ac3df93f2672fa8ae02a5f63c16c68d",
+    "tools/stage_xws_native.py": "d00a64e06d7ca68524172410ed9ffb7ab9e62bad85d6956ada701681c3ee2477"
+  },
+  "extensionLinkSymbols": {
+    "qualifiedByCommit": "016e08401",
+    "providerSelection": "XRT_FEATURE_FUTURE",
+    "symbols": [
+      "__xrtFutureWaitUntil",
+      "__xrtFutureWaitUntilCancel"
+    ],
+    "notes": "The upstream header declares these detail functions for separately linked extensions. The group provider also forwards XRT's inlined timer and error helpers to the resident symbols without changing the deadline arithmetic."
+  },
+  "mappedSemantics": [
+    "Group counts, hard cap, idempotent membership, sealing, detach and reference-only destruction",
+    "Stable member snapshot with a scoped borrow and optional explicit independent Connection reference",
+    "Text and Binary copy fanout, Ping, Pong, Close and shared waiting",
+    "Result contains native state, member and structured error under a callback epoch. Sync-rejected item Future is null.",
+    "Aggregate and item Future ownership, timeout and token-triggered wait cancellation, plus cancellation propagation to pending member operations"
+  ],
+  "runtimeObservation": {
+    "path": "E:/xlang-acceptance/xws-group-20261207/cancellation-fls.log",
+    "sha256": "c2ea59c13b63b7e3d1914790628d79d1eb5c8b2dabd0482f3c92231adcaec3bb",
+    "status": "legacy-explicit-loadlib-diagnostic",
+    "detail": "The old Windows compiler could execute source JIT only with the extra xl.dll symbol import. The cancelled run printed its success marker, then RtlProcessFlsData called the prior FlsAlloc callback address after that DLL was gone. This workaround is excluded from qualification.",
+    "normalDynamicSmoke": "Rebuilt Windows and Linux hosts completed group_contract in dynamic JIT using their resident link catalogs."
+  },
+  "performanceMethod": {
+    "workload": "Same two real masked WebSocket peers and same native copied Text broadcast. Both read both native slots, await, release and check each peer's payload for each message.",
+    "capture": "Nine alternating C/xlang process pairs, one cold operation and 48 warm operations per process. Wall time and process-wide XRT allocations, excluding HTTP Upgrade, group setup, wire validation and process retirement.",
+    "bridgeCosts": "xlang adds the owning GroupOperation wrapper, checked foreign access and two synchronous result closures and epoch conversions. Neither path adds a language payload copy at submission. Timing includes Worker scheduling and native copies; process-wide counter differences do not locate individual allocations."
+  },
+  "workspaceSdk": "Default release/ snapshot check reported stale XRT metadata. Both isolated compiler roots passed their full snapshot checks before acceptance.",
+  "remaining": [
+    "Language ownership for xrtWsGroupSendRefAsync, xrtWsGroupTextRefAsync and xrtWsGroupBinaryRefAsync",
+    "Dedicated dynamic consumer unloading with pending retained plain-server payloads and equivalent raw-reference cost coverage",
+    "Approval/reduction of the measured checked bridge cost, legacy retirement and production installation"
+  ],
+  "platforms": {
+    "win": {
+      "toolchainSha256": {
+        "staticProbe": {
+          "xl.exe": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b",
+          "xl.dll": "34e772829ced7edabc4500656e98c6c5c250267357578f869bb659505ae67cd1",
+          "xlc.dll": "3b584a52736f66bf806cf567396fde116f6a85a7deed8d592cf67fc94b2134da"
+        },
+        "residentLink": {
+          "xl.exe": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b",
+          "xl.dll": "260670d50a09768ea97cff28e07da4d88e02a1ada3ccfe1cf8b10b87d6ea10cd",
+          "xlc.dll": "1938d0cd15d1b935109d82af8c4048ae5c74ae5364b7d8bab6d6b25e3a9b4a3f"
+        }
+      },
+      "nativeCompiler": "gcc (GCC) 16.2.0",
+      "sdkSha256": "420fe7cc8d307fd8981c753b05d0442282a474b58e749f15e8fdbe5244ee9384",
+      "nativeImageSha256": "e076d10fe2d4bc800ddd741d09ffce0b05af65ead3ce05261495b7f80d5f85be",
+      "staticArchiveSha256": "09b7c45db3c523c3319bf462aec72eae01271357d46d2fcdc3cef7b3e5f91c41",
+      "publicNativeFunctionCount": 38,
+      "dependencySha256": {
+        "xws": {
+          "source": "cf95d9878239fc610eb51d82b9235b035981ad9887c7347c641dd16da20e7c33",
+          "dynamic": "20e1af89a8f498b0f0ca059a6db7dbc8d1b45d4e4df315652da3fa62eacdcf61",
+          "static": "c29f09724238eac1bd8146125720e736b25c6e32a7591c627e244892144ce659"
+        }
+      },
+      "compilerSha256": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b",
+      "residentLinkCompilerSha256": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b",
+      "reports": {
+        "source": {
+          "path": "E:/xlang-acceptance/xws-group-20261207/standalone-proof/report.json",
+          "sha256": "0611bf73a781d40afe82851f2695b2004f27905a94a985a6d8c52f47818dd759"
+        },
+        "native": {
+          "path": "E:/xlang-acceptance/xws-group-20261207/qualified-win-group/build.json",
+          "sha256": "7e951f8a4128e93b83184b18ce6528f9b0cd8c0bc453700c7243cb076b5d7b69"
+        },
+        "upstream": {
+          "path": "E:/xlang-acceptance/xws-group-20261207/upstream-win2/report.json",
+          "sha256": "5e48ba3d0db5f70b01ca5e253a5d99f797e42bfd950b25cecffd826899c6638e"
+        },
+        "benchStatic": {
+          "path": "E:/xlang-acceptance/xws-group-20261207/bench-static-win/report.json",
+          "sha256": "fb65ce3cd99f5b3c4fd55fa32dd97d9684b1e09460ccaaa8291ef3e064aaa266"
+        },
+        "benchDynamic": {
+          "path": "E:/xlang-acceptance/xws-group-20261207/bench-dynamic-win/report.json",
+          "sha256": "55544802d55b2f96ecfcbae3774e8a19a0a83e10ecf5feb76b586efebb2beed1"
+        },
+        "delivery": {
+          "path": "E:/xlang-acceptance/xws-group-20261207/delivery-win/report.json",
+          "sha256": "4cc57f83201336571bc2da830e24cd77b88f2a9acae45686612153f87208e507"
+        },
+        "nativeIsolated": {
+          "path": "E:/xlang-acceptance/xws-group-20261207/acceptance-win/group/report.json",
+          "sha256": "7331752a0ed200f42d4f01c544114d488b4ac33b95b29e3b6ef29b61ad93dbcf"
+        },
+        "nativeLoopback": {
+          "path": "E:/xlang-acceptance/xws-group-20261207/acceptance-win/loopback/report.json",
+          "sha256": "27052b005e847e86907b7eb9071752346fdbc9b3b2108108817143d28e3a8abd"
+        },
+        "sourceIsolated": {
+          "path": "E:/xlang-acceptance/xws-group-20261207/source-win/group/report.json",
+          "sha256": "7de1bca79541c9c8bfc1591471b202103f318864c9f5c8274cd2254424189e40"
+        },
+        "sourceLoopback": {
+          "path": "E:/xlang-acceptance/xws-group-20261207/source-win/loopback/report.json",
+          "sha256": "64c0ce56b655099b77a5a26cd5e952536e36f6887e2a93c356abc83944093375"
+        }
+      },
+      "verifiedStandalone": {
+        "source": {
+          "imagePath": "E:\\xlang-acceptance\\xws-group-20261207\\group-source-win.exe",
+          "imageSha256": "9433f1de3fad2299b54ca82ff6986ffb8875f91db86f874372c6a6bacb1c1830",
+          "inputsPath": "E:\\xlang-acceptance\\xws-group-20261207\\group-source-win-inputs.json",
+          "inputsSha256": "c0def02300e433b368bd29fa675c7264ea3a2838759bafdf4e825c18b6e7eb7a",
+          "imports": [
+            "msvcrt.dll",
+            "ucrtbase.dll",
+            "kernel32.dll",
+            "ws2_32.dll"
+          ],
+          "stdout": "xws-group snapshots, partial broadcast, scoped results and cancellation passed"
+        },
+        "static-native": {
+          "imagePath": "E:\\xlang-acceptance\\xws-group-20261207\\static-probe-win\\contract.exe",
+          "imageSha256": "203fafe43bfb48d8583ec177eef053dee2ddcee0e9cd832c98d0ae6c68dfba29",
+          "inputsPath": "E:\\xlang-acceptance\\xws-group-20261207\\static-probe-win\\inputs.json",
+          "inputsSha256": "bbf3234bf909b2ec373676662fb026b543e4d0eedb5dddc9c896c725830af633",
+          "imports": [
+            "msvcrt.dll",
+            "ucrtbase.dll",
+            "kernel32.dll",
+            "ws2_32.dll"
+          ],
+          "stdout": "xws-group snapshots, partial broadcast, scoped results and cancellation passed"
+        }
+      },
+      "performance": {
+        "benchStatic": {
+          "imageSha256": "f4ec507d95ea87f98fb418366a69900078bcf01f17e2606d3c295f13a3a36966",
+          "inputsSha256": "f0ef0587f7a1176399e40a202910cfde5793fd5e0f5dba03da1d8567762eadca",
+          "samplesSha256": "f1ab8ed1b986936b758b216e955d77b2f68621a47121ac707cd72f5c7e92e9a1",
+          "imports": [
+            "msvcrt.dll",
+            "ucrtbase.dll",
+            "kernel32.dll",
+            "SHELL32.dll",
+            "ws2_32.dll",
+            "IPHLPAPI.dll"
+          ],
+          "measurements": {
+            "cold": {
+              "c": {
+                "samples": 9,
+                "medianMicroseconds": 109.30001735687256,
+                "microsecondsRange": [
+                  90.89999366551638,
+                  128.49998893216252
+                ],
+                "medianAllocations": 19.0,
+                "allocationRange": [
+                  19.0,
+                  20.0
+                ],
+                "medianReallocations": 0.0
+              },
+              "xlang": {
+                "samples": 9,
+                "medianMicroseconds": 135.99998783320189,
+                "microsecondsRange": [
+                  130.3000026382506,
+                  178.1000173650682
+                ],
+                "medianAllocations": 26.0,
+                "allocationRange": [
+                  26.0,
+                  26.0
+                ],
+                "medianReallocations": 0.0
+              }
+            },
+            "warm": {
+              "c": {
+                "samples": 9,
+                "medianMicroseconds": 70.32708284289886,
+                "microsecondsRange": [
+                  64.75208404784401,
+                  91.1083334358409
+                ],
+                "medianAllocations": 21.916666666666668,
+                "allocationRange": [
+                  21.916666666666668,
+                  21.9375
+                ],
+                "medianReallocations": 0.0
+              },
+              "xlang": {
+                "samples": 9,
+                "medianMicroseconds": 89.29791632302415,
+                "microsecondsRange": [
+                  85.79374965241489,
+                  102.31041596853174
+                ],
+                "medianAllocations": 27.958333333333332,
+                "allocationRange": [
+                  27.958333333333332,
+                  27.958333333333332
+                ],
+                "medianReallocations": 0.0
+              }
+            }
+          },
+          "compilerSha256": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b"
+        },
+        "benchDynamic": {
+          "imageSha256": "846b7354c64facd55d6822d19756df17ec0de6fd0700553bd050bfed16cb381d",
+          "inputsSha256": "942d512978bf1c655a68b9ea7c04cbc4a1dc399dc8abe53b2981aa87109a060b",
+          "samplesSha256": "b00cbfc6d2d092760ae012f71499ea9b95542ae0a82645df704076b2ed162ffb",
+          "imports": [
+            "msvcrt.dll",
+            "xws_group_native.dll",
+            "xws_native.dll",
+            "xws_client_native.dll",
+            "xhttp_client_native.dll",
+            "xhttp_native.dll",
+            "xhttp_policy_native.dll",
+            "kernel32.dll",
+            "SHELL32.dll",
+            "ws2_32.dll",
+            "IPHLPAPI.dll",
+            "ucrtbase.dll"
+          ],
+          "measurements": {
+            "cold": {
+              "c": {
+                "samples": 9,
+                "medianMicroseconds": 107.89994848892093,
+                "microsecondsRange": [
+                  96.79998038336635,
+                  138.90000991523266
+                ],
+                "medianAllocations": 19.0,
+                "allocationRange": [
+                  19.0,
+                  20.0
+                ],
+                "medianReallocations": 0.0
+              },
+              "xlang": {
+                "samples": 9,
+                "medianMicroseconds": 138.80000915378332,
+                "microsecondsRange": [
+                  120.40004367008805,
+                  156.4000267535448
+                ],
+                "medianAllocations": 26.0,
+                "allocationRange": [
+                  26.0,
+                  26.0
+                ],
+                "medianReallocations": 0.0
+              }
+            },
+            "warm": {
+              "c": {
+                "samples": 9,
+                "medianMicroseconds": 66.04791754701485,
+                "microsecondsRange": [
+                  65.1500001064657,
+                  72.03749919426627
+                ],
+                "medianAllocations": 21.916666666666668,
+                "allocationRange": [
+                  21.916666666666668,
+                  21.916666666666668
+                ],
+                "medianReallocations": 0.0
+              },
+              "xlang": {
+                "samples": 9,
+                "medianMicroseconds": 92.21666671995384,
+                "microsecondsRange": [
+                  87.46041567064822,
+                  101.58541651132207
+                ],
+                "medianAllocations": 27.958333333333332,
+                "allocationRange": [
+                  27.958333333333332,
+                  27.958333333333332
+                ],
+                "medianReallocations": 0.0
+              }
+            }
+          },
+          "compilerSha256": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b"
+        }
+      },
+      "restoredDelivery": {
+        "archive": "E:\\xlang-acceptance\\xws-group-20261207\\delivery-win\\xws-group-stack-win-x64.zip",
+        "archiveSha256": "a71c4fd34ebe3cb77f42ee835cc1cbeede699435d74b9218e5a87314704c1388",
+        "restoredFileCount": 302,
+        "restoredFilesSha256": "09eb29f9bdabdc089dce657d07baeed99d0b55efbd1fe1dbf0b5203be34d63c0",
+        "variants": {
+          "static": {
+            "inputsSha256": "dfd15d98ccae53f5bbc3a672b785268c6bacc8d85b2da0f315d81f298fd9e361",
+            "imageSha256": "7ffadc8247a424ba45dcf5eceed8eb9f882dad25813aa3444f320fde22ea3ab1",
+            "imports": [
+              "msvcrt.dll",
+              "ucrtbase.dll",
+              "kernel32.dll",
+              "ws2_32.dll"
+            ],
+            "stdout": "2 ready"
+          },
+          "dynamic": {
+            "inputsSha256": "5cb7044ac0f494786ca0bb7f16e7ed1234cf5107328d6059638b7fc0cb3f51fe",
+            "imageSha256": "cc69e22ef45a1abf80594718e29cf6bc98b9ac10df5d9636a8e0d22644e3296f",
+            "imports": [
+              "msvcrt.dll",
+              "xws_group_native.dll",
+              "xws_native.dll",
+              "xws_client_native.dll",
+              "xhttp_client_native.dll",
+              "xhttp_native.dll",
+              "xhttp_policy_native.dll",
+              "kernel32.dll",
+              "ws2_32.dll",
+              "ucrtbase.dll"
+            ],
+            "stdout": "2 ready"
+          }
+        }
+      }
+    },
+    "linux": {
+      "toolchainSha256": {
+        "staticProbe": {
+          "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+          "libxl.so": "68126c23a7a4c34c0328d883b40659dacc63a0767c850a188381dd0d37614e9d",
+          "libxlc.so": "10e3b8f834fc71a5bb39ff09aa3d09b7a0cf9acd7000657729e29e81303bbd9a"
+        },
+        "residentLink": {
+          "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+          "libxl.so": "440339a40a1e88b9e102f4812dd280b03f2544c93036dc3f5cd1838ac29aff99",
+          "libxlc.so": "ff446084c1aab2c64b2df0c55961eeda8e5d224872407c7410e537b24d66b896"
+        }
+      },
+      "nativeCompiler": "gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+      "sdkSha256": "420fe7cc8d307fd8981c753b05d0442282a474b58e749f15e8fdbe5244ee9384",
+      "nativeImageSha256": "a761cf1bcd577f92567d3da6b8dc0f403150af34b89c4dad1e0cd913a1f5dcbb",
+      "staticArchiveSha256": "b5f44532e3ef890e5add687a5863eb82e9fd4ee85653b8fbdeb91c79d7a4f81d",
+      "publicNativeFunctionCount": 38,
+      "dependencySha256": {
+        "xws": {
+          "source": "cf95d9878239fc610eb51d82b9235b035981ad9887c7347c641dd16da20e7c33",
+          "dynamic": "00344786bcc5786e09d9c4e3ef39230a352f0d852ecc687e1d34aca0ef38d235",
+          "static": "87ac80782b1e49015324a86b8e259549776b725655aada1185ba1ab4919b45c6"
+        }
+      },
+      "compilerSha256": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+      "residentLinkCompilerSha256": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+      "reports": {
+        "source": {
+          "path": "/var/tmp/xws-group-20261207/standalone-proof/report.json",
+          "sha256": "45da6313d1135a96d9ac3db679a6ca5bd04c8aa8476b56ad2354b92548787961"
+        },
+        "native": {
+          "path": "/var/tmp/xws-group-20261207/qualified-linux-group/build.json",
+          "sha256": "559c633b6a8964d918882f297bc89b2d29f0bf037f644a887bf2c59472bc8558"
+        },
+        "upstream": {
+          "path": "/var/tmp/xws-group-20261207/upstream-linux2/report.json",
+          "sha256": "05120df1b0a2f2b1b1e58df38b6936878f72147935d2ad8825637897949f3fd7"
+        },
+        "benchStatic": {
+          "path": "/var/tmp/xws-group-20261207/bench-static-linux/report.json",
+          "sha256": "8b98a99f6ab1345875d762bee6c08cf3b2aec09564257acad343fb25585a4bd9"
+        },
+        "benchDynamic": {
+          "path": "/var/tmp/xws-group-20261207/bench-dynamic-linux/report.json",
+          "sha256": "dae1188fb1d9b40d95c6534771394586855dfdd047bf5da85ee485b23f90e119"
+        },
+        "delivery": {
+          "path": "/var/tmp/xws-group-20261207/delivery-linux/report.json",
+          "sha256": "893b541e3fb77b2a193e1211f044f79d0936dd5a8576b5f523ba8b597ee4a6ae"
+        },
+        "nativeIsolated": {
+          "path": "/var/tmp/xws-group-20261207/acceptance-linux/group/report.json",
+          "sha256": "abcdeef139da48020d9b964071b8f3474d1243418f8a79f479876b5bfb9420b1"
+        },
+        "nativeLoopback": {
+          "path": "/var/tmp/xws-group-20261207/acceptance-linux/loopback/report.json",
+          "sha256": "30a5dc40698bee5051e3088b74f2fdb8ed92bfc48b13edde7948b079b16bfed4"
+        },
+        "sourceIsolated": {
+          "path": "/var/tmp/xws-group-20261207/source-linux/group/report.json",
+          "sha256": "ff133662b2a7a77ae175ac12ea88e8b61e2d10e2e04a8ea5ccf668d57f17f04d"
+        },
+        "sourceLoopback": {
+          "path": "/var/tmp/xws-group-20261207/source-linux/loopback/report.json",
+          "sha256": "8541b78a8454a703bc91a6baa049d411464befc077672ae3059876d5dad37a24"
+        }
+      },
+      "verifiedStandalone": {
+        "source": {
+          "imagePath": "/var/tmp/xws-group-20261207/group-source-linux",
+          "imageSha256": "4a49b78e74cdac96ed58145ab733cc17e5c5cff89cf85cd71a60025a5db284e7",
+          "inputsPath": "/var/tmp/xws-group-20261207/group-source-linux-inputs.json",
+          "inputsSha256": "853934f6413f11199f6da02697024e3a335a71662c222c1580c77e771982d7dc",
+          "imports": [
+            "libm.so.6",
+            "libmvec.so.1",
+            "libc.so.6",
+            "ld-linux-x86-64.so.2"
+          ],
+          "stdout": "xws-group snapshots, partial broadcast, scoped results and cancellation passed"
+        },
+        "static-native": {
+          "imagePath": "/var/tmp/xws-group-20261207/static-probe-linux/contract",
+          "imageSha256": "71d07ca776dd47c451cc583127e282c68f349b0f0ffc76ae51d1f33bc0a9dc20",
+          "inputsPath": "/var/tmp/xws-group-20261207/static-probe-linux/inputs.json",
+          "inputsSha256": "f60c423edff97fdbbf7024b8e852c1907d29a80155a6ecbcb8a07c9a427b8b1b",
+          "imports": [
+            "libm.so.6",
+            "libmvec.so.1",
+            "libc.so.6",
+            "ld-linux-x86-64.so.2"
+          ],
+          "stdout": "xws-group snapshots, partial broadcast, scoped results and cancellation passed"
+        }
+      },
+      "performance": {
+        "benchStatic": {
+          "imageSha256": "b3ed390914c2cfbb322ee1573820f03f919aa1120b005af1f5bdfbb2477e8a7b",
+          "inputsSha256": "a2d2f68748437f70a2cd9d882db8977963ae36424bcae9ef8e02030d29b5de37",
+          "samplesSha256": "8c1920664c0b405b0c6d8a4c89862f4f14042355870cf1c9ce7b147371149929",
+          "imports": [
+            "libm.so.6",
+            "libmvec.so.1",
+            "libc.so.6",
+            "ld-linux-x86-64.so.2"
+          ],
+          "measurements": {
+            "cold": {
+              "c": {
+                "samples": 9,
+                "medianMicroseconds": 110.39999662898481,
+                "microsecondsRange": [
+                  90.29998909682035,
+                  120.49998622387648
+                ],
+                "medianAllocations": 19.0,
+                "allocationRange": [
+                  19.0,
+                  20.0
+                ],
+                "medianReallocations": 0.0
+              },
+              "xlang": {
+                "samples": 9,
+                "medianMicroseconds": 122.50000145286322,
+                "microsecondsRange": [
+                  101.09998402185738,
+                  246.59998598508537
+                ],
+                "medianAllocations": 26.0,
+                "allocationRange": [
+                  26.0,
+                  26.0
+                ],
+                "medianReallocations": 0.0
+              }
+            },
+            "warm": {
+              "c": {
+                "samples": 9,
+                "medianMicroseconds": 75.77291641306753,
+                "microsecondsRange": [
+                  70.2124998497311,
+                  101.78125012316741
+                ],
+                "medianAllocations": 21.916666666666668,
+                "allocationRange": [
+                  21.916666666666668,
+                  21.916666666666668
+                ],
+                "medianReallocations": 0.0
+              },
+              "xlang": {
+                "samples": 9,
+                "medianMicroseconds": 100.50208341757146,
+                "microsecondsRange": [
+                  81.17500025643191,
+                  266.74166656448506
+                ],
+                "medianAllocations": 27.916666666666668,
+                "allocationRange": [
+                  27.916666666666668,
+                  27.958333333333332
+                ],
+                "medianReallocations": 0.0
+              }
+            }
+          },
+          "compilerSha256": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862"
+        },
+        "benchDynamic": {
+          "imageSha256": "93706b83e7494adc6b30759ce2442100fe998f611b703bdabeed712ad8652d2b",
+          "inputsSha256": "0e593736c26ad473bcef2d202fd83e7459a0935f23b029608e6f839b8e0ef6a6",
+          "samplesSha256": "19b179c6c5c6e57d390119ed0fb66c233c1bc88e1fdcf788793c33740bbfe97d",
+          "imports": [
+            "libm.so.6",
+            "libmvec.so.1",
+            "libxhttp_client_native.so",
+            "libxhttp_native.so",
+            "libxhttp_policy_native.so",
+            "libxws_native.so",
+            "libxws_group_native.so",
+            "libxws_client_native.so",
+            "libc.so.6",
+            "ld-linux-x86-64.so.2"
+          ],
+          "measurements": {
+            "cold": {
+              "c": {
+                "samples": 9,
+                "medianMicroseconds": 177.20001051202416,
+                "microsecondsRange": [
+                  156.90000145696104,
+                  199.20000340789557
+                ],
+                "medianAllocations": 20.0,
+                "allocationRange": [
+                  19.0,
+                  20.0
+                ],
+                "medianReallocations": 0.0
+              },
+              "xlang": {
+                "samples": 9,
+                "medianMicroseconds": 208.3999861497432,
+                "microsecondsRange": [
+                  181.0999820008874,
+                  329.1999746579677
+                ],
+                "medianAllocations": 26.0,
+                "allocationRange": [
+                  26.0,
+                  26.0
+                ],
+                "medianReallocations": 0.0
+              }
+            },
+            "warm": {
+              "c": {
+                "samples": 9,
+                "medianMicroseconds": 157.96458380161008,
+                "microsecondsRange": [
+                  135.85208337948038,
+                  198.64374977866342
+                ],
+                "medianAllocations": 21.958333333333332,
+                "allocationRange": [
+                  21.916666666666668,
+                  21.958333333333332
+                ],
+                "medianReallocations": 0.0
+              },
+              "xlang": {
+                "samples": 9,
+                "medianMicroseconds": 192.6124999348152,
+                "microsecondsRange": [
+                  158.56250017047083,
+                  252.73127115118163
+                ],
+                "medianAllocations": 27.958333333333332,
+                "allocationRange": [
+                  27.291666666666668,
+                  27.958333333333332
+                ],
+                "medianReallocations": 0.0
+              }
+            }
+          },
+          "compilerSha256": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862"
+        }
+      },
+      "restoredDelivery": {
+        "archive": "/var/tmp/xws-group-20261207/delivery-linux/xws-group-stack-linux-x64.tar.gz",
+        "archiveSha256": "39ab81124aa22d2efdad2f10cae9cb4227733241263b61867249ba019327e9f0",
+        "restoredFileCount": 301,
+        "restoredFilesSha256": "4a4e4507f2d0634aea5615025fbd3322aa305bf083f3bb7c024ca45a159551e3",
+        "variants": {
+          "static": {
+            "inputsSha256": "e7526d2908047f8901572bc848867f5b23ab1ffe780ea701d5add412e6593e7f",
+            "imageSha256": "e5fc79a584065d5577ba52bf407c47529d7148247d7e1f8e2eca8db136829143",
+            "imports": [
+              "libm.so.6",
+              "libmvec.so.1",
+              "libc.so.6",
+              "ld-linux-x86-64.so.2"
+            ],
+            "stdout": "2 ready"
+          },
+          "dynamic": {
+            "inputsSha256": "6d17c36a8096faba7c0cbcc940a4fd07bd57eb70ae5b80b939e45a820f274b02",
+            "imageSha256": "0297896e08ec62c5f3f5bd34c5081818ff4be526c5671f1a4539d33230e44f58",
+            "imports": [
+              "libm.so.6",
+              "libmvec.so.1",
+              "libxhttp_client_native.so",
+              "libxhttp_native.so",
+              "libxhttp_policy_native.so",
+              "libxws_native.so",
+              "libxws_group_native.so",
+              "libxws_client_native.so",
+              "libc.so.6",
+              "ld-linux-x86-64.so.2"
+            ],
+            "stdout": "2 ready"
+          }
+        }
+      }
+    }
+  }
+}

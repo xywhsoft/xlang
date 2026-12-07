@@ -1,0 +1,2 @@
+extern "xl6XwsGroupRuntimeBindV1" @header("xws_group_host.h") @no_raise @c_result("status",0) func _bindWsGroupRuntime()
+_bindWsGroupRuntime()
