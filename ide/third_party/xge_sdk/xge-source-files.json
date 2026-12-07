@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "root": "F:\\CodexBuilds\\xide-codeedit-redo-20261206\\native-ide-source",
+  "root": "F:\\CodexBuilds\\xide-combo-focus-20261208\\native-ide-source",
   "files": [
     {
       "path": "config/includes.rsp",
@@ -13892,7 +13892,7 @@
     },
     {
       "path": "src/xui/controls/xui_combobox.c",
-      "sha256": "a799138ddea739099344c879fc9b25818d450050568b869325df6a7abab8ceca"
+      "sha256": "511c0370d68ce6409f4d828d34e05d3dea9bb1fcc60509bea914f6c222a5a696"
     },
     {
       "path": "src/xui/controls/xui_combobox_internal.h",
@@ -15371,6 +15371,6 @@
       "sha256": "128d2491713f5102ff07461ceb7c2511edae25f5aa8bddc1e6d5afd1e7873632"
     }
   ],
-  "sourceManifestSha256": "0a7a4b72b3b3b0a1bb60c5b49cb584fb2de4871f187486ede4610465eda57d5e",
+  "sourceManifestSha256": "592ab8ebe2d9f198bedb87b621464a653a01989cd5bc31e0cd5f08ba07426618",
   "fullSourceTreeNotIncludedInConsumerSdk": true
 }
