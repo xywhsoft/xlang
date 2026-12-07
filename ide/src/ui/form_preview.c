@@ -14,11 +14,11 @@
 #include <string.h>
 #include <windows.h>
 
-/* Preview sizes use the same bounds as Form width and height. */
-enum { PREVIEW_MIN_SIZE=8, PREVIEW_MAX_SIZE=4096, PREVIEW_PATH_BYTES=131072 };
+enum { PREVIEW_PATH_BYTES=131072 };
 
 typedef struct preview_packet {
     uint32_t documentBytes, directoryBytes;
+    int32_t width, height;
 } preview_packet;
 
 typedef struct form_preview {
@@ -62,11 +62,19 @@ static int launchPreviewProcess(HANDLE mapping,size_t bytes)
     return started;
 }
 
-int xideFormPreviewLaunch(const uid_document* document,const char* assetDirectory)
+static int validSize(int width,int height)
+{
+    return (!width && !height) ||
+        (width>=XIDE_FORM_PREVIEW_MIN_SIZE && width<=XIDE_FORM_PREVIEW_MAX_SIZE &&
+         height>=XIDE_FORM_PREVIEW_MIN_SIZE && height<=XIDE_FORM_PREVIEW_MAX_SIZE);
+}
+
+int xideFormPreviewLaunch(const uid_document* document,const char* assetDirectory,int width,int height)
 {
     char* json=NULL;
     size_t length=0;
-    if (!assetDirectory || uidDocumentSerialize(document,&json,&length)!=UID_OK) return 0;
+    if (!validSize(width,height) || !assetDirectory ||
+        uidDocumentSerialize(document,&json,&length)!=UID_OK) return 0;
     size_t directoryBytes=strlen(assetDirectory)+1;
     int started=0;
     if (length<=UID_MAX_DOCUMENT_BYTES && directoryBytes<=PREVIEW_PATH_BYTES) {
@@ -76,7 +84,7 @@ int xideFormPreviewLaunch(const uid_document* document,const char* assetDirector
         if (mapping) {
             preview_packet* packet=MapViewOfFile(mapping,FILE_MAP_WRITE,0,0,bytes);
             if (packet) {
-                *packet=(preview_packet){(uint32_t)length,(uint32_t)directoryBytes};
+                *packet=(preview_packet){(uint32_t)length,(uint32_t)directoryBytes,width,height};
                 char* data=(char*)(packet+1);
                 memcpy(data,json,length);
                 memcpy(data+length,assetDirectory,directoryBytes);
@@ -196,8 +204,8 @@ static int showPreview(const char* json,size_t length,const char* assets,int wid
         if (!width && uidGetProperty(preview.document,root,"width",&authored)==UID_OK) width=(int)authored.number;
         if (!height && uidGetProperty(preview.document,root,"height",&authored)==UID_OK) height=(int)authored.number;
         xge_desc_t desc={0};
-        desc.iWidth=width>PREVIEW_MIN_SIZE ? width : PREVIEW_MIN_SIZE;
-        desc.iHeight=height>PREVIEW_MIN_SIZE ? height : PREVIEW_MIN_SIZE;
+        desc.iWidth=width>XIDE_FORM_PREVIEW_MIN_SIZE ? width : XIDE_FORM_PREVIEW_MIN_SIZE;
+        desc.iHeight=height>XIDE_FORM_PREVIEW_MIN_SIZE ? height : XIDE_FORM_PREVIEW_MIN_SIZE;
         if (hidden) {
             /* Use the requested render size even when the native backend clamps its window. */
             preview.offscreenWidth=desc.iWidth;
@@ -251,11 +259,12 @@ static int previewMemory(int argc,char** argv)
     int status=2;
     if (packet->documentBytes && packet->documentBytes<=UID_MAX_DOCUMENT_BYTES &&
         packet->directoryBytes && packet->directoryBytes<=PREVIEW_PATH_BYTES &&
+        validSize(packet->width,packet->height) &&
         sizeof(*packet)+(size_t)packet->documentBytes+packet->directoryBytes==bytes) {
         const char* json=(const char*)(packet+1);
         const char* assets=json+packet->documentBytes;
         if (!assets[packet->directoryBytes-1])
-            status=showPreview(json,packet->documentBytes,assets,0,0,0,0,NULL);
+            status=showPreview(json,packet->documentBytes,assets,packet->width,packet->height,0,0,NULL);
     }
     UnmapViewOfFile(packet);
     return status;
@@ -272,8 +281,8 @@ int xideFormPreviewCommand(int argc,char** argv)
     const char* screenshot=NULL;
     for (int i=3;i<argc;++i) {
         if (!strcmp(argv[i],"--size") && i+2<argc) {
-            if (!parseNumber(argv[++i],PREVIEW_MAX_SIZE,&width) || width<PREVIEW_MIN_SIZE ||
-                !parseNumber(argv[++i],PREVIEW_MAX_SIZE,&height) || height<PREVIEW_MIN_SIZE) return 2;
+            if (!parseNumber(argv[++i],XIDE_FORM_PREVIEW_MAX_SIZE,&width) || width<XIDE_FORM_PREVIEW_MIN_SIZE ||
+                !parseNumber(argv[++i],XIDE_FORM_PREVIEW_MAX_SIZE,&height) || height<XIDE_FORM_PREVIEW_MIN_SIZE) return 2;
         } else if (!strcmp(argv[i],"--frames") && i+1<argc) {
             if (!parseNumber(argv[++i],10000,&frames) || !frames) return 2;
         } else if (!strcmp(argv[i],"--hidden")) hidden=1;

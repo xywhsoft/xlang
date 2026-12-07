@@ -96,6 +96,11 @@ dimension between 8 and 4096. The F5 command builds and runs the generated
 xlang modules and business handlers.
 [Resizable preview verification](F:/CodexBuilds/xide-form-preview-20261208/delivery.json)
 
+Open **预览尺寸…** for the 480 × 600 and 1280 × 720 presets. Each preset
+opens a preview directly. The width and height fields start at the current
+form dimensions. Use **按此尺寸预览** to open a custom size from those fields.
+[Size dialog verification](F:/CodexBuilds/xide-preview-sizes-20261208/delivery.json)
+
 When a selection has different values for a shared scalar property, click
 **多个值…** to open the batch editor. Boolean and enum fields use a dropdown.
 The enum list contains values supported by every selected control. Color

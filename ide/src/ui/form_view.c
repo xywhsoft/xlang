@@ -1,6 +1,7 @@
 #include "designer/uid/uid_selection.h"
 #include "ui/form_view.h"
 #include "ui/form_preview.h"
+#include "ui/dialog.h"
 #include "ui/editor_view.h"
 #include "ui/form_list_view.h"
 #include "ui/form_table_view.h"
@@ -109,6 +110,7 @@ struct xide_form_view {
     xide_form_input_view* inputs[XIDE_INPUT_FORMS];
     xide_form_input_decoration_view* inputDecorations;
     xide_form_dock_view* dockSettings[XIDE_DOCK_FORM_COUNT];
+    xui_widget previewSizeDialog, previewDimensions[2];
     xui_widget parent;
     xui_widget source;
     xui_font previewFonts[FORM_PREVIEW_MAX_FONT_SIZE + 1];
@@ -415,6 +417,7 @@ static int editProperty(uid_document* model, const uid_id* nodes, int count,
 
 static int propertyEditorOpen(const struct xide_form_view* view)
 {
+    if (xideDialogIsOpen(view->previewSizeDialog)) return 1;
     for (int i=0;i<UID_FILE_PARTS;++i)
         if (xideFormFileDialogViewIsOpen(view->fileDialogs[i])) return 1;
     for (int i=0;i<XIDE_INPUT_FORMS;++i)
@@ -787,6 +790,7 @@ static int createContents(xide_app* app, xide_document* document, struct xide_fo
 
 static void destroy(struct xide_form_view* view)
 {
+    xideDialogDestroy(view->previewSizeDialog);
     xideFormListViewDestroy(view->list);
     xideFormListViewDestroy(view->steps);
     xideFormTableEditorDestroy(view->table);
@@ -969,7 +973,7 @@ static const char* relatedProjectForm(const xide_app* app)
 
 int xideFormActionAvailable(xide_app* app, int action)
 {
-    if (action == XIDE_ACTION_FORM_ARRANGE || action == XIDE_ACTION_FORM_PREVIEW)
+    if (action >= XIDE_ACTION_FORM_ARRANGE && action <= XIDE_ACTION_FORM_PREVIEW_SIZE)
         return xideFormViewIsDesign(app->activeDocument);
     if (action >= XIDE_ACTION_FORM_UNDO && action <= XIDE_ACTION_FORM_SEND_BACKWARD)
         return xideFormViewIsDesign(app->activeDocument) &&
@@ -986,17 +990,122 @@ int xideFormActionChecked(xide_app* app, int action)
         app->activeDocument->formView->mode == action - XIDE_ACTION_FORM_DESIGN;
 }
 
+static int startFormPreview(struct xide_form_view* view,int width,int height)
+{
+    if (uidEditorFlushPendingEdits(view->editor)!=UID_OK) return 0;
+    char* directory=xidePathDirectory(view->document->path);
+    int started=directory && xideFormPreviewLaunch(view->model,directory,width,height);
+    free(directory);
+    if (!started) xideMessageShow(view->app,"预览窗体","无法打开窗体预览。",XUI_MSGBOX_ICON_ERROR);
+    return started;
+}
+
+static void cancelPreviewSize(xui_widget widget,void* user)
+{
+    struct xide_form_view* view=user;
+    (void)widget;
+    (void)xideDialogSetOpen(view->previewSizeDialog,0);
+}
+
+static void previewAtSize(struct xide_form_view* view,int width,int height)
+{
+    if (startFormPreview(view,width,height)) cancelPreviewSize(NULL,view);
+}
+
+static void previewNarrow(xui_widget widget,void* user)
+{
+    (void)widget;
+    previewAtSize(user,480,600);
+}
+
+static void previewWide(xui_widget widget,void* user)
+{
+    (void)widget;
+    previewAtSize(user,1280,720);
+}
+
+static void previewCustom(xui_widget widget,void* user)
+{
+    struct xide_form_view* view=user;
+    (void)widget;
+    int dimensions[2];
+    for (size_t i=0;i<2;++i) {
+        xui_widget field=view->previewDimensions[i];
+        if (xuiNumericInputCommit(field)!=XUI_OK || xuiNumericInputGetError(field)) {
+            (void)xuiSetFocusWidget(view->app->context,xuiNumericInputGetInputWidget(field));
+            return;
+        }
+        dimensions[i]=(int)xuiNumericInputGetValue(field);
+    }
+    previewAtSize(view,dimensions[0],dimensions[1]);
+}
+
+static int createPreviewSizeDialog(struct xide_form_view* view)
+{
+    xide_app* app=view->app;
+    xui_widget dialog=NULL, fields[2]={0}, buttons[4]={0};
+    const char* labels[]={"宽度（像素）","高度（像素）"};
+    const char* titles[]={"480 × 600","1280 × 720","取消","按此尺寸预览"};
+    const xui_widget_action_proc handlers[]={previewNarrow,previewWide,cancelPreviewSize,previewCustom};
+    const xui_numeric_input_desc_t number={.iSize=sizeof(number),.pFont=app->uiFont,.bInteger=1,
+        .fMin=XIDE_FORM_PREVIEW_MIN_SIZE,.fMax=XIDE_FORM_PREVIEW_MAX_SIZE,.fStep=1};
+    int result=xideDialogCreate(app,&dialog,"窗体预览尺寸",372,244,12);
+    if (!result) result=xideDialogFormBegin(dialog,300,194);
+    if (!result) result=xideDialogFormText(dialog,"预设预览");
+    for (size_t i=0;!result && i<4;++i) {
+        const xui_button_desc_t desc={.iSize=sizeof(desc),.pFont=app->uiFont,.sText=titles[i]};
+        result=xuiButtonCreate(app->context,&buttons[i],&desc);
+        if (!result) result=xuiButtonSetClick(buttons[i],handlers[i],view);
+    }
+    if (!result) result=xideDialogFormRow(dialog,buttons,2,30,0);
+    for (size_t i=0;!result && i<2;++i) {
+        result=xuiNumericInputCreate(app->context,&fields[i],&number);
+        if (!result) result=xuiWidgetSetAccessibleName(xuiNumericInputGetInputWidget(fields[i]),labels[i]);
+        if (!result) result=xideDialogFormField(dialog,labels[i],fields[i],NULL,NULL);
+    }
+    if (!result) result=xideDialogFormActions(dialog,buttons+2,2);
+    if (!result) result=xuiWidgetSetDefaultAction(dialog,previewCustom,view);
+    if (!result) result=xideDialogFormEnd(dialog);
+    if (result) {
+        for (size_t i=0;i<4;++i)
+            if (buttons[i] && !xuiWidgetGetParent(buttons[i])) xuiWidgetDestroy(buttons[i]);
+        for (size_t i=0;i<2;++i)
+            if (fields[i] && !xuiWidgetGetParent(fields[i])) xuiWidgetDestroy(fields[i]);
+        xideDialogDestroy(dialog);
+        return result;
+    }
+    view->previewSizeDialog=dialog;
+    memcpy(view->previewDimensions,fields,sizeof(fields));
+    return XUI_OK;
+}
+
+static int openPreviewSize(struct xide_form_view* view)
+{
+    if (uidEditorFlushPendingEdits(view->editor)!=UID_OK) return 0;
+    int result=view->previewSizeDialog ? XUI_OK : createPreviewSizeDialog(view);
+    const char* keys[]={"width","height"};
+    uid_id root=uidDocumentRoot(view->model);
+    for (size_t i=0;!result && i<2;++i) {
+        uid_value value;
+        result=uidGetProperty(view->model,root,keys[i],&value);
+        if (!result) result=xuiNumericInputSetValue(view->previewDimensions[i],(int)value.number);
+    }
+    if (!result) result=xideDialogSetFocusRestore(view->previewSizeDialog,xuiGetFocusWidget(view->app->context));
+    if (!result) result=xideDialogSetOpen(view->previewSizeDialog,1);
+    if (!result) {
+        xui_widget width=xuiNumericInputGetInputWidget(view->previewDimensions[0]);
+        (void)xuiSetFocusWidget(view->app->context,width);
+        (void)xuiInputSetSelection(width,0,(int)strlen(xuiInputGetText(width)));
+    } else xideMessageShow(view->app,"预览窗体","无法打开尺寸设置。",XUI_MSGBOX_ICON_ERROR);
+    return result==XUI_OK;
+}
+
 int xideFormAction(xide_app* app, int action)
 {
-    if (action==XIDE_ACTION_FORM_PREVIEW) {
+    if (action==XIDE_ACTION_FORM_PREVIEW || action==XIDE_ACTION_FORM_PREVIEW_SIZE) {
         if (!xideFormActionAvailable(app,action)) return 0;
         struct xide_form_view* view=app->activeDocument->formView;
-        if (uidEditorFlushPendingEdits(view->editor)!=UID_OK) return 0;
-        char* directory=xidePathDirectory(view->document->path);
-        int started=directory && xideFormPreviewLaunch(view->model,directory);
-        free(directory);
-        if (!started) xideMessageShow(app,"预览窗体","无法打开窗体预览。",XUI_MSGBOX_ICON_ERROR);
-        return started;
+        return action==XIDE_ACTION_FORM_PREVIEW_SIZE ? openPreviewSize(view) : startFormPreview(view,0,0);
     }
     if (action >= XIDE_ACTION_FORM_UNDO && action <= XIDE_ACTION_FORM_SEND_BACKWARD)
         return xideFormActionAvailable(app, action) &&
