@@ -15,7 +15,7 @@ static int wait(xide_template_job* job){ULONGLONG until=GetTickCount64()+30000;w
 int main(int argc,char** argv){
     xide_source_jobs sourceJobs={0};
     xide_model_error error={0};if(argc!=3&&argc!=4)return 2;CHECK(xideIoCreateDirectories(argv[1]));
-    xide_template_registry registry={0};CHECK(xideTemplateRegistryLoad(&registry,NULL,&error)&&registry.count==XIDE_TEMPLATE_BUILTIN_COUNT&&registry.items[0].kind==XIDE_TEMPLATE_PROJECT&&registry.items[4].kind==XIDE_TEMPLATE_FILE);xideTemplateRegistryClear(&registry);
+    xide_template_registry registry={0};CHECK(xideTemplateRegistryLoad(&registry,NULL,&error)&&registry.count==XIDE_TEMPLATE_BUILTIN_COUNT&&registry.items[0].kind==XIDE_TEMPLATE_PROJECT&&registry.items[xideProjectTemplateCount()].kind==XIDE_TEMPLATE_FILE);xideTemplateRegistryClear(&registry);
     xvalue* descriptions=xrtJsonParse(sv("[{\"id\":\"custom.enabled\",\"type\":\"boolean\",\"label\":\"开启\",\"default\":true},{\"id\":\"custom.number\",\"type\":\"integer\",\"label\":\"数量\",\"required\":true,\"min\":1,\"max\":9},{\"id\":\"custom.hidden\",\"type\":\"text\",\"label\":\"隐藏\",\"required\":true,\"visibleWhen\":{\"field\":\"custom.enabled\",\"equals\":true}}]"));
     xvalue* values=xrtJsonParse(sv("{\"custom.enabled\":false,\"custom.number\":3,\"custom.hidden\":\"ignored\"}")),*validated=NULL;
     CHECK(descriptions&&values&&xideTemplateFieldsValidate(descriptions,values,&validated,&error));CHECK(xrtValueCount(validated)==2&&!xrtValueObjectGet(validated,sv("custom.hidden")));xrtValueRelease(validated);validated=NULL;

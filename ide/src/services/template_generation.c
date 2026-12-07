@@ -1,5 +1,6 @@
 #define _WIN32_WINNT 0x0601
 #include "services/template_generation.h"
+#include "designer/form_codegen.h"
 #include "platform/file_io.h"
 #include "platform/path.h"
 #include "platform/process.h"
@@ -69,7 +70,20 @@ static int addOutput(template_output** files,size_t* count,const char* path,cons
 }
 static int collect(xide_template_job* j,xvalue* plan,template_output** files,size_t* count){
     const xide_project_template* builtin=j->definition.builtin&&j->definition.kind==XIDE_TEMPLATE_PROJECT ? xideProjectTemplateFind(j->definition.id):NULL;
-    if(builtin){for(size_t i=0;i<builtin->fileCount;++i)if(!addOutput(files,count,builtin->files[i].path,(const unsigned char*)builtin->files[i].content,strlen(builtin->files[i].content),builtin->files[i].kind))return failure(j,"无法准备内置文件：%s",builtin->files[i].path);return 1;}
+    if(builtin) {
+        xide_form_seed seed={0};
+        if(!strcmp(builtin->id,"form") && xideFormSeedCreate(&seed)!=UID_OK)
+            return failure(j,"无法生成初始窗体。");
+        int okay=1;
+        for(size_t i=0;i<builtin->fileCount && okay;++i) {
+            const xide_template_file* file=&builtin->files[i];
+            const char* content=file->content ? file->content : xideFormSeedContent(&seed,file->path);
+            if(!content || !addOutput(files,count,file->path,(const unsigned char*)content,strlen(content),file->kind))
+                okay=failure(j,"无法准备内置文件：%s",file->path);
+        }
+        xideFormSeedClear(&seed);
+        return okay;
+    }
     xvalue* list=plan ? get(plan,"files"):j->definition.files;if(!list||!xrtValueIs(list,XVALUE_ARRAY)||!xrtValueCount(list))return failure(j,"生成计划必须包含 files 数组。");
     size_t total=0;
     for(size_t i=0;i<xrtValueCount(list);++i){xvalue* f=xrtValueArrayGet(list,i);const char* target=xideTemplateString(f,"path",""),*source=xideTemplateString(f,"source",""),*kind=xideTemplateString(f,"kind","text");

@@ -1,5 +1,6 @@
 #define _WIN32_WINNT 0x0601
 #include "services/project_templates.h"
+#include "designer/form_codegen.h"
 #include "platform/path.h"
 #include <windows.h>
 #include <stddef.h>
@@ -26,11 +27,102 @@ static const xide_template_file dllFiles[]={
  {"main.xl","xlang","// 纯导出模块，由宿主加载；无需应用 main。\nexport \"xlang_add\" func add(c_int left, c_int right) as c_int\n    return left + right\nend\n"},
  {".gitignore","text","build/\n"},{"README.md","text","# xlang 动态库\n\n使用 IDE 的 F7 构建 DLL，由 C 或其他宿主加载。导出 xlang_add，C 声明为 int xlang_add(int left, int right)。\n\n动态库没有独立运行入口；构建目录为 build/。\n"}
 };
+static const xide_template_file formFiles[]={
+ {"main.xl","xlang",
+  "import xge\nimport xui\nfrom xui import Font, Surface\nfrom \"./MainForm.designer.xl\" import formTitle, formWidth, formHeight\nfrom \"./MainForm.events.g.xl\" import buildForm\n\n"
+  "func main(...) as int\n"
+  "    xge.init(c_int(formWidth()),c_int(formHeight()),formTitle())\n"
+  "    try\n"
+  "        auto ui=xui.create()\n"
+  "        auto root=ui.widget()\n"
+  "        assert ui.setRootWidget(root)==0\n"
+  "        xui.Surface? target=null\n"
+  "        xui.Font? font=null\n"
+  "        int width=0\n"
+  "        int height=0\n"
+  "        bool ready=false\n"
+  "        try\n"
+  "            xge.run(func() as c_int\n"
+  "                assert xge.begin()==0\n"
+  "                int w=int(xge.getWidth())\n"
+  "                int h=int(xge.getHeight())\n"
+  "                if w<=0 or h<=0 then\n"
+  "                    assert xge.nativeEnd()==0\n"
+  "                    return c_int(0)\n"
+  "                end\n"
+  "                auto bounds=xui.Rect()\n"
+  "                bounds.fW=c_int(w)\n"
+  "                bounds.fH=c_int(h)\n"
+  "                ui.setViewportSize(c_int(w),c_int(h))\n"
+  "                assert root.setRect(bounds)==0\n"
+  "                if not ready then\n"
+  "                    string fontPath=\"\"\n"
+  "                    auto windows=env.get(\"WINDIR\")\n"
+  "                    if windows!=null then\n"
+  "                        for family in [\"Fonts/msyh.ttc\",\"Fonts/segoeui.ttf\"]\n"
+  "                            auto candidate=path.join(windows as string,family)\n"
+  "                            if file.exists(candidate) then\n"
+  "                                fontPath=candidate\n"
+  "                                break\n"
+  "                            end\n"
+  "                        end\n"
+  "                    end\n"
+  "                    if fontPath!=\"\" then\n"
+  "                        font=ui.loadFont(fontPath,c_float(18),c_uint(xui.XUI_FONT_FORMAT_TTF))\n"
+  "                        ui.setDefaultFont(font)\n"
+  "                    end\n"
+  "                    buildForm(ui,root)\n"
+  "                    ready=true\n"
+  "                end\n"
+  "                if target==null or w!=width or h!=height then\n"
+  "                    if target!=null then\n"
+  "                        auto previous=target as Surface\n"
+  "                        previous.close()\n"
+  "                    end\n"
+  "                    target=ui.createSurfaceRGBA(c_int(w),c_int(h),flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))\n"
+  "                    width=w\n"
+  "                    height=h\n"
+  "                end\n"
+  "                assert ui.proxyXgePumpInput()==0\n"
+  "                assert ui.dispatchPendingEvents()==0\n"
+  "                assert ui.layout()==0\n"
+  "                assert ui.update(xge.getDelta())==0\n"
+  "                ui.clearSurface(target,0xF4F6FAFF)\n"
+  "                assert ui.invalidateAll()==0\n"
+  "                ui.render(target as Surface)\n"
+  "                ui.drawSurface(target as Surface,bounds,bounds,0xFFFFFFFF,c_uint(xui.XUI_SURFACE_DRAW_SCREEN_SPACE))\n"
+  "                assert xge.nativeEnd()==0\n"
+  "                return c_int(0)\n"
+  "            end)\n"
+  "        finally\n"
+  "            xge.setFrameCallback(null)\n"
+  "            if target!=null then\n"
+  "                auto previous=target as Surface\n"
+  "                previous.close()\n"
+  "            end\n"
+  "            ui.close()\n"
+  "            if font!=null then\n"
+  "                auto loadedFont=font as Font\n"
+  "                loadedFont.close()\n"
+  "            end\n"
+  "        end\n"
+  "    finally\n"
+  "        xge.unit()\n"
+  "    end\n"
+  "    return 0\n"
+  "end\n"},
+ {"MainForm.xform.json","text",NULL},
+ {"MainForm.designer.xl","xlang",NULL},
+ {"MainForm.events.g.xl","xlang",NULL},
+ {"MainForm.xl","xlang","import xui\nfrom \"./MainForm.designer.xl\" import FormControls\n\n// 双击设计画布上的控件即可添加事件。\n"},
+ {".gitignore","text","build/\n"}
+};
 static const xide_project_template definitions[]={
  {"blank","空白 xlang 应用","生成最小 main 入口与开发配置，适合从头编写应用。","exe",blankFiles,sizeof(blankFiles)/sizeof(*blankFiles)},
  {"console","xlang 控制台应用","生成可直接运行的 Hello, xlang! 示例。","exe",consoleFiles,sizeof(consoleFiles)/sizeof(*consoleFiles)},
  {"mixed-c","C / xlang 混合工程","生成调用 C 函数的 xlang 入口、C 源文件和头文件，使用一致的 c_int ABI。","exe",mixedFiles,sizeof(mixedFiles)/sizeof(*mixedFiles)},
- {"dll","xlang 动态库","生成可由宿主调用的 C ABI 导出函数和 DLL 构建配置。","dll",dllFiles,sizeof(dllFiles)/sizeof(*dllFiles)}
+ {"dll","xlang 动态库","生成可由宿主调用的 C ABI 导出函数和 DLL 构建配置。","dll",dllFiles,sizeof(dllFiles)/sizeof(*dllFiles)},
+ {"form","xlang 窗体应用","在内置设计器中绘制 MainForm，双击控件编辑事件，按 F5 运行。","exe",formFiles,sizeof(formFiles)/sizeof(*formFiles)}
 };
 struct xide_template_plan { char *parent,*directory,*manifestText; xide_project project; const xide_project_template* definition; int committed; };
 static int fail(xide_model_error* e,int code,const char* s) { if(e) { e->code=code; snprintf(e->message,sizeof(e->message),"%s",s); } return 0; }
@@ -134,7 +226,19 @@ int xideTemplatePlanCommit(xide_workspace* workspace,xide_template_plan* p,int s
  HANDLE stageHandle=INVALID_HANDLE_VALUE,files[8]; BY_HANDLE_FILE_INFORMATION identities[8]={{0}}; int closed[8]={0},stageCreated=0; for(size_t i=0;i<8;++i) files[i]=INVALID_HANDLE_VALUE;
  char *stage=NULL; const char* phase="锁定父目录"; int okay=parentHandle!=INVALID_HANDLE_VALUE;
  if(okay) { phase="创建暂存目录"; char* id=xideCreateId(".xide-new"); stage=id ? xidePathResolve(p->parent,id) : NULL; free(id); wchar_t* w=stage ? native(stage) : NULL; okay=w && CreateDirectoryW(w,NULL); stageCreated=okay; if(okay) stageHandle=CreateFileW(w,DELETE|FILE_READ_ATTRIBUTES,FILE_SHARE_READ|FILE_SHARE_WRITE,NULL,OPEN_EXISTING,FILE_FLAG_BACKUP_SEMANTICS|FILE_FLAG_OPEN_REPARSE_POINT,NULL); free(w); okay=okay && stageHandle!=INVALID_HANDLE_VALUE; }
- for(size_t i=0;okay && i<p->definition->fileCount;++i) { phase="写入生成文件"; char* path=xidePathResolve(stage,p->definition->files[i].path); okay=path && writeNew(path,p->definition->files[i].content,&files[i]); free(path); }
+ xide_form_seed form={0};
+ if(okay && !strcmp(p->definition->id,"form")) {
+  phase="生成初始窗体"; okay=xideFormSeedCreate(&form)==UID_OK;
+ }
+ for(size_t i=0;okay && i<p->definition->fileCount;++i) {
+  phase="写入生成文件";
+  const xide_template_file* file=&p->definition->files[i];
+  const char* content=file->content ? file->content : xideFormSeedContent(&form,file->path);
+  char* path=xidePathResolve(stage,file->path);
+  okay=path && content && writeNew(path,content,&files[i]);
+  free(path);
+ }
+ xideFormSeedClear(&form);
  if(okay) { phase="写入项目清单"; char* path=xidePathResolve(stage,"project.xlp"); okay=path && writeNew(path,p->manifestText,&files[p->definition->fileCount]); free(path); }
  if(okay) {
   phase="完成生成文件";

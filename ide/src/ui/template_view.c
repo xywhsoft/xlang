@@ -6,6 +6,7 @@
 #include "ui/file_dialog.h"
 #include "ui/workspace_view.h"
 #include "ui/editor_view.h"
+#include "ui/form_view.h"
 #include "ui/reading_state.h"
 #include "services/template_generation.h"
 #include "services/ui_font.h"
@@ -134,7 +135,19 @@ static void publishJob(xide_app* a){
         if(!okay)snprintf(error.message,sizeof(error.message),"工程已生成，但当前工作空间已变化，未自动关联：%s",xideTemplateJobProject(v->job));
         else if(v->jobMode==2){okay=xideWorkspaceAddProject(&a->workspaceModel,xideTemplateJobProject(v->job),NULL,&error);if(okay){xide_project* p=&a->workspaceModel.projects[a->workspaceModel.projectCount-1];if(v->jobStartup)okay=xideWorkspaceSetStartup(&a->workspaceModel,p->id,&error);xideWorkspaceViewRefresh(a);xideWorkspaceViewSelectProject(a,p->id);}}
         else {a->sessionSwitchConfirmed=1;const char* workspace=xideTemplateJobWorkspace(v->job);okay=xideWorkspaceOpen(a,*workspace ? workspace:xideTemplateJobProject(v->job),!*workspace,&error);a->sessionSwitchConfirmed=0;}
-        if(okay){xide_project* project=xideWorkspaceFindProject(&a->workspaceModel,a->selectedProject);if(project)xideEditorOpen(a,project->entry,&error);const char* artifact=xideTemplateJobWorkspace(v->job);xideHomeRemember(a,*artifact ? artifact:xideTemplateJobProject(v->job));}
+        if(okay) {
+            xide_project* project=xideWorkspaceFindProject(&a->workspaceModel,a->selectedProject);
+            if(project) {
+                const char* first=project->entry;
+                if(!strcmp(v->definition.id,"form"))
+                    for(size_t i=0;i<project->files.count;++i) {
+                        if(xideFormViewPath(project->files.items[i].path)) { first=project->files.items[i].path; break; }
+                    }
+                xideEditorOpen(a,first,&error);
+            }
+            const char* artifact=xideTemplateJobWorkspace(v->job);
+            xideHomeRemember(a,*artifact ? artifact:xideTemplateJobProject(v->job));
+        }
     }else if(okay){xide_document* doc=xideDocumentNew(&a->documents,v->definition.language,&error);okay=doc&&xideEditorShow(a,doc)==XUI_OK;if(okay)okay=xuiCodeEditSetText(doc->editor,xideTemplateJobText(v->job))==XUI_OK;if(!okay&&doc)xideEditorClose(a,doc,1,NULL);}
     if(okay){message(v,"创建完成。");xideDialogSetOpen(v->window,0);}else if(v->cancelRequested)message(v,v->completed ? "创建已取消。已生成的文件仍保留，未自动打开或关联。":"创建已取消。");else message(v,*error.message ? error.message:xideTemplateJobError(v->job));
     const xvalue* errors=xideTemplateJobFieldErrors(v->job);if(errors){for(size_t i=0;i<v->fieldCount;++i){const char* text=xideTemplateString(errors,v->fields[i].id,"");if(*text){xuiLabelSetText(v->fields[i].error,text);xuiWidgetSetVisible(v->fields[i].error,1);}}}

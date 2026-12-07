@@ -1,6 +1,7 @@
 #include "app/xide_app.h"
 #include "ui/home_view.h"
 #include "ui/template_view.h"
+#include "ui/form_view.h"
 #include "ui/editor_view.h"
 #include "ui/workspace_view.h"
 #include "ui/dialog.h"
@@ -46,9 +47,9 @@ static int run(void* raw){
     CHECK(activateMenu(&a,a.fileMenu,0)&&xideDialogIsOpen(xideHomeNewWindow(&a))&&click(&a,xideHomeControl(&a,XIDE_HOME_CANCEL)));
     CHECK(click(&a,xideMainToolbarControl(&a,XIDE_TB_NEW))&&xideDialogIsOpen(xideHomeNewWindow(&a))&&click(&a,xideHomeControl(&a,XIDE_HOME_CANCEL)));
     CHECK(key(&a,'N',XUI_MOD_CTRL)&&xideDialogIsOpen(xideHomeNewWindow(&a))&&click(&a,xideHomeControl(&a,XIDE_HOME_CANCEL)));
-    CHECK(activateMenu(&a,a.fileMenu,1)&&xideFileDialogCurrent(&a)&&!strcmp(xuiFileDialogGetFilterPattern(xideFileDialogCurrent(&a),0),"*.xlw;*.xlp;*.xl;*.c"));CHECK(xuiFileDialogCancel(xideFileDialogCurrent(&a))==XUI_OK&&settle(&a));
+    CHECK(activateMenu(&a,a.fileMenu,1)&&xideFileDialogCurrent(&a)&&!strcmp(xuiFileDialogGetFilterPattern(xideFileDialogCurrent(&a),0),"*.xlw;*.xlp;*.xl;*.c;*.xform.json"));CHECK(xuiFileDialogCancel(xideFileDialogCurrent(&a))==XUI_OK&&settle(&a));
     CHECK(click(&a,xideHomeControl(&a,XIDE_HOME_NEW))&&xideDialogIsOpen(xideHomeNewWindow(&a)));
-    CHECK(xuiTreeViewGetSelected(xideHomeControl(&a,XIDE_HOME_CATEGORY))==2&&xuiListViewGetItemCount(xideHomeControl(&a,XIDE_HOME_TEMPLATES))==4);
+    CHECK(xuiTreeViewGetSelected(xideHomeControl(&a,XIDE_HOME_CATEGORY))==2&&xuiListViewGetItemCount(xideHomeControl(&a,XIDE_HOME_TEMPLATES))==(int)xideProjectTemplateCount());
     CHECK(strstr(xuiListViewGetItemText(xideHomeControl(&a,XIDE_HOME_TEMPLATES),0),"控制台"));CHECK(xuiListViewGetItemHeight(xideHomeControl(&a,XIDE_HOME_TEMPLATES))>=96*xideUiFontScale(&a));CHECK(shot(&a,raw,"templates-project.png"));
     CHECK(buttonFits(&a,xideHomeControl(&a,XIDE_HOME_CREATE)));CHECK(websiteClick(&a,1)&&!websiteOpens);CHECK(websiteClick(&a,0)&&websiteOpens==1&&!wcscmp(openedWebsite,L"https://xcompiler.com/book/index.html")&&xideDialogIsOpen(xideHomeNewWindow(&a))&&!xideTemplateViewIsOpen(&a));
     CHECK(category(&a,3)&&settle(&a)&&xuiListViewGetItemCount(xideHomeControl(&a,XIDE_HOME_TEMPLATES))==2);CHECK(shot(&a,raw,"templates-files.png"));
@@ -72,6 +73,12 @@ static int run(void* raw){
     CHECK(xuiEditSetText(xideTemplateViewControl(&a,XIDE_TEMPLATE_NAME),"加入当前")==XUI_OK&&xideTemplateViewRefresh(&a)&&settle(&a));CHECK(shot(&a,raw,"project-current-workspace.png"));CHECK(button(&a,XIDE_TEMPLATE_CREATE)&&finish(&a)&&a.workspaceModel.projectCount==2&&a.workspaceModel.dirty);
     CHECK(xideTemplateRegistryLoad(&registry,NULL,&error));xide_template_definition custom={0};CHECK(xideTemplateDefinitionCopy(&custom,&registry.items[0]));xrtValueRelease(custom.fields);const char* customFields="[{\"id\":\"custom.extra\",\"type\":\"text\",\"label\":\"自定义字段\",\"default\":\"中文值\"},{\"id\":\"custom.count\",\"type\":\"integer\",\"label\":\"数量\",\"default\":3},{\"id\":\"custom.enabled\",\"type\":\"boolean\",\"label\":\"启用\",\"default\":false},{\"id\":\"custom.dependent\",\"type\":\"multiline\",\"label\":\"说明\",\"visibleWhen\":{\"field\":\"custom.enabled\",\"equals\":true}}]";custom.fields=xrtJsonParse((xstrview){customFields,strlen(customFields)});
     free(custom.id);custom.id=malloc(24);CHECK(custom.id);strcpy(custom.id,"example.fields");CHECK(xideTemplateViewOpenDefinition(&a,&custom)&&settle(&a));CHECK(xideTemplateViewField(&a,"custom.extra")&&!strcmp(xuiEditGetText(xideTemplateViewField(&a,"custom.extra")),"中文值"));CHECK(!xuiWidgetGetVisible(xideTemplateViewField(&a,"custom.dependent")));CHECK(xuiCheckBoxSetChecked(xideTemplateViewField(&a,"custom.enabled"),1)==XUI_OK&&xideTemplateViewRefresh(&a)&&settle(&a));CHECK(xuiWidgetGetVisible(xideTemplateViewField(&a,"custom.dependent"))&&xuiTextEditSetText(xideTemplateViewField(&a,"custom.dependent"),"两行\n中文说明")==XUI_OK&&settle(&a));{xui_rect_t area=xuiWidgetGetWorldRect(xideTemplateViewField(&a,"custom.dependent"));CHECK(area.fW>200&&area.fH>=80);CHECK(xuiWidgetGetCachePolicy(xideTemplateViewField(&a,"custom.dependent")).iPolicy!=XUI_CACHE_POLICY_NONE);}CHECK(shot(&a,raw,"project-custom-fields.png"));CHECK(button(&a,XIDE_TEMPLATE_CANCEL));xideTemplateDefinitionClear(&custom);
+    CHECK(xideWorkspaceSaveAll(&a,workspace,&error));
+    const xide_template_definition* formTemplate=NULL;
+    for(size_t i=0;i<registry.count;++i)if(!strcmp(registry.items[i].id,"form"))formTemplate=&registry.items[i];
+    CHECK(formTemplate&&xideTemplateViewOpenDefinition(&a,formTemplate)&&settle(&a));
+    CHECK(xuiEditSetText(xideTemplateViewControl(&a,XIDE_TEMPLATE_NAME),"窗体验收")==XUI_OK&&xideTemplateViewRefresh(&a)&&settle(&a));
+    CHECK(button(&a,XIDE_TEMPLATE_CREATE)&&finish(&a)&&a.activeDocument&&a.activeDocument->formView&&xideFormViewPath(a.activeDocument->path));
     CHECK(xideWorkspaceSaveAll(&a,workspace,&error));
     CHECK(xideActionExecute(&a,XIDE_ACTION_VIEW_HOME)==XIDE_ACTION_DISPATCHED&&settle(&a));CHECK(xuiDockPanelHideWindow(a.dock,a.windows[XIDE_HOME])==XUI_OK&&settle(&a)&&!xideWorkbenchWindowVisible(&a,XIDE_HOME));
     CHECK(click(&a,xideMainToolbarControl(&a,XIDE_TB_NEW))&&xideDialogIsOpen(xideHomeNewWindow(&a))&&category(&a,4)&&settle(&a));CHECK(xuiListViewGetItemCount(xideHomeControl(&a,XIDE_HOME_TEMPLATES))==1&&!strcmp(xuiListViewGetItemText(xideHomeControl(&a,XIDE_HOME_TEMPLATES),0),"空白工作空间"));CHECK(shot(&a,raw,"templates-workspace.png"));

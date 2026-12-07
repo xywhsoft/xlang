@@ -111,8 +111,8 @@ static int loadOne(xide_template_registry* r,const char* root,xide_model_error* 
 static int compare(const void* aa,const void* bb){const xide_template_definition *a=aa,*b=bb;return strcmp(a->id,b->id);}
 static int loadRegistry(xide_template_registry* r,const char* userRoot,xide_model_error* e) {
     memset(r,0,sizeof(*r));if(e)memset(e,0,sizeof(*e));
-    const char* icons[]={"blank","console","mixed","dll"};
-    for(size_t i=0;i<xideProjectTemplateCount();++i){const xide_project_template* p=xideProjectTemplateAt(i);xide_template_definition d={0};d.id=(char*)p->id;d.title=(char*)p->title;d.description=(char*)p->description;d.author="xlang";d.version="1.0.0";d.website="https://xcompiler.com/book/index.html";d.icon=(char*)icons[i];d.builtin=1;d.kind=XIDE_TEMPLATE_PROJECT;if(!append(r,&d))goto memory;}
+    const char* icons[]={"blank","console","mixed","dll","blank"};
+    for(size_t i=0;i<xideProjectTemplateCount();++i){const xide_project_template* p=xideProjectTemplateAt(i);xide_template_definition d={0};d.id=(char*)p->id;d.title=(char*)p->title;d.description=(char*)p->description;d.author="xlang";d.version="1.0.0";d.website="https://xcompiler.com/book/index.html";d.icon=(char*)(i<sizeof(icons)/sizeof(*icons) ? icons[i] : "blank");d.builtin=1;d.kind=XIDE_TEMPLATE_PROJECT;if(!append(r,&d))goto memory;}
     for(int i=0;i<2;++i){xide_template_definition d={0};d.id=i ? "builtin.file.c":"builtin.file.xlang";d.title=i ? "C 文件（.c）":"xlang 文件（.xl）";d.description=i ? "创建独立的 C 文件（.c）；保存时选择文件名与位置。":"创建独立的 xlang 文件（.xl）；保存时选择文件名与位置。";d.author="xlang";d.version="1.0.0";d.website="https://xcompiler.com/book/index.html";d.icon=i ? "c-source":"script";d.language=i ? "c":"xlang";d.builtin=1;if(!append(r,&d))goto memory;}
     {xide_template_definition d={0};d.id="builtin.workspace.blank";d.kind=XIDE_TEMPLATE_WORKSPACE;d.builtin=1;d.title="空白工作空间";d.description="创建用于组织多个工程的空白工作空间，不附带工程。";d.author="xlang";d.version="1.0.0";d.website="https://xcompiler.com/book/index.html";d.icon="workspace";if(!append(r,&d))goto memory;}
     if(!userRoot||!xidePathExists(userRoot))return 1;
