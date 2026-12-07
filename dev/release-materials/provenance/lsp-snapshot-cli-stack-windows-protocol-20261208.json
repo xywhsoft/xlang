@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "status": "paired-protocol-passed",
+  "sourceCommit": "006cda8fc",
+  "sourceStage": {
+    "path": "D:/GIT/x-lang/dev/release-materials/provenance/lsp-snapshot-cli-stack-20261208.json",
+    "sha256": "f6220d90ad94f0720c307e244045f6451349b80e3927f6b4b43742fc25858a16",
+    "bytes": 4362
+  },
+  "pair": {
+    "path": "F:/CodexTestData/xlang-lsp-0472-snapshot-cli-frame/pair/pair-input.json",
+    "sha256": "39e10c4a2057ec5c774bd3171a309801973e9fd94add98f021ca4983d580dc37",
+    "bytes": 1282
+  },
+  "gui": {
+    "path": "F:/CodexTestData/xlang-lsp-0472-snapshot-cli-frame/pair/native-gui/result.json",
+    "sha256": "7b07b43a5c274aa4138c88a0106902488b2cf06a567521626e186a2fd624f747",
+    "bytes": 321814
+  },
+  "protocol": {
+    "path": "F:/CodexTestData/xlang-lsp-0472-snapshot-cli-frame/release-checks/paired-protocol/result.json",
+    "sha256": "76de25498e028bcfb3b27c09d2607da63872e05482735433cc5c7cc0a42eb9b8",
+    "bytes": 95579
+  },
+  "protocolGroups": 53,
+  "program": {
+    "path": "F:/CodexTestData/xlang-lsp-0472-snapshot-cli-frame/pair/images/xlang-ls.exe",
+    "sha256": "258404067823c933b315c96f93a789365cc0430d1c1655c42d7c7f1b593807dd",
+    "bytes": 11743878
+  },
+  "releaseStatus": "performance-pending"
+}

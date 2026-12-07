@@ -558,6 +558,8 @@ Linux x64 的同一程序通过 40 轮单进程编辑耐久测试，共完成 48
 
 命令行参数数组和工具链探测移到独立函数。GCC 生成的快照分析入口栈用量在 Windows 从 93,792 降至 19,712 字节，在 Linux x64 从 40,368 降至 19,488 字节。两平台各通过 173 项原生断言、三组协议回归，并对照基线和真实编译器验证四项显式命令行诊断与补全场景。Windows 通过未保存 xlang 导出的 C ABI 桥接对照，并用重编译的快照模块通过 19 项 IDE 联调。Linux 的独立 C ABI 桥接测试在基线和候选直接运行时均触发段错误，仍需单独定位。正式端到端性能验收待完成。[栈用量与兼容性验收](../../dev/release-materials/provenance/lsp-snapshot-cli-stack-20261208.json)
 
+Windows 配套候选随后通过 53 组完整协议回归，包括用同一配套 XGE 验证语义高亮解码。首轮正式性能验收仍待可用提交额度达到启动门槛。[Windows 配套协议验收](../../dev/release-materials/provenance/lsp-snapshot-cli-stack-windows-protocol-20261208.json)
+
 Linux 桥接崩溃发生在工具链缓存析构。使用 `xrtMutexInit` 初始化的内嵌互斥锁需要用 `xrtMutexUnit` 结束生命周期。本次同步修正了工具链、POSIX 子进程、语言检查任务和服务退出路径。修复后的测试程序连续六次完成真实 C ABI 桥接与清理，语言服务连续十二次完成 CLI 诊断、shutdown 和 exit。173 项原生断言与三组定向协议回归通过。[Linux 清理路径验收](../../dev/release-materials/provenance/lsp-linux-lock-teardown-20261208.json)
 
 修复后的同一 Linux x64 程序通过 52 组协议回归和 1,092,488 行工作区测试。161 个入口中，八次编辑各重建一个入口并复用其他 160 个入口，两轮关闭重开通过。40 轮编辑耐久测试完成 480 次请求和 160 次光标结果失效检查，每轮关闭后诊断根归零。ELF 的共享库和 GLIBC 版本要求与本地随包版本一致。[Linux 完整功能验收](../../dev/release-materials/provenance/lsp-linux-lock-teardown-qualification-20261208.json)
