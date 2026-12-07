@@ -1,0 +1,160 @@
+{
+  "schema": 1,
+  "status": "paired-development-verified",
+  "source": {
+    "path": "ide/src/services/language_snapshot.c",
+    "bytes": 89284,
+    "sha256": "6a1638221078b6df10c58492c7844bfbf309e31db9be0f346a34af3ed02c1854"
+  },
+  "platforms": {
+    "windows": {
+      "program": {
+        "path": "F:/CodexTestData/xlang-lsp-0474-retained-graph-width/windows/xlang-ls.exe",
+        "bytes": 11743630,
+        "sha256": "567dcda0969d193a3240fafd57ea3c4885f1b62111ceb0144c2b2fe91dafe6d5"
+      },
+      "reports": {
+        "build": {
+          "path": "F:/CodexTestData/xlang-lsp-0474-retained-graph-width/windows/build.json",
+          "bytes": 44181,
+          "sha256": "578aff5b4fc1d1efcfa88ee59f0c3d7ceac2aa46008343cbf56923053f3b25f9"
+        },
+        "nativeTests": {
+          "path": "F:/CodexTestData/xlang-lsp-0474-retained-graph-width/windows/tests-r2/result.json",
+          "bytes": 12181,
+          "sha256": "0446dba290ff251a3ec65535a6e096d5a6ced6072114eb6f117165145f0aeb91"
+        },
+        "positions": {
+          "path": "F:/CodexTestData/xlang-lsp-0474-retained-graph-width/windows/bom-positions/result.json",
+          "bytes": 13440,
+          "sha256": "cd008f1a31be2e798789d6eaf28cbb8f37930168f72d260ec8a271fa2a7fd064"
+        },
+        "compatibility": {
+          "path": "F:/CodexTestData/xlang-lsp-0474-retained-graph-width/pe-compatibility.json",
+          "bytes": 7721,
+          "sha256": "f7d9099ed37227a6a77a53c4b0373075fc7750de57ee9df64d68927294a2bc27"
+        }
+      },
+      "bomAndUtf16Checks": 16,
+      "nativeAssertions": 173,
+      "lengthProbe": {
+        "report": {
+          "path": "F:/CodexTestData/xlang-lsp-0474-retained-graph-width/windows/length-probe/result.json",
+          "bytes": 1491,
+          "sha256": "34df03dbd6c70cd5cd9cf5dc841d8f44d7346504096c22ca4c3921378d7d1569"
+        },
+        "stats": {
+          "stock": {
+            "retained": {
+              "scans": 18,
+              "bytes": 1414
+            },
+            "copied": {
+              "scans": 2,
+              "bytes": 94
+            }
+          },
+          "candidate": {
+            "retained": {
+              "scans": 0,
+              "bytes": 0
+            },
+            "copied": {
+              "scans": 1,
+              "bytes": 47
+            }
+          }
+        }
+      },
+      "fullProtocol": {
+        "groups": 53,
+        "report": {
+          "path": "F:/CodexTestData/xlang-lsp-0474-retained-graph-width/release-checks/paired-protocol/result.json",
+          "bytes": 95699,
+          "sha256": "4b4ce5cbcb5d7e1e323ae3497c538030f323318bf247785592a5c6f37961f674"
+        }
+      },
+      "workspace": {
+        "path": "F:/CodexTestData/xlang-lsp-0474-retained-graph-width/workspace-windows/workspace/result.json",
+        "bytes": 643822,
+        "sha256": "8fc81553c0280511efca4df2835ff53d8c86b7b8fd82807f231db261ba3a8cd3"
+      },
+      "functionalMatrix": {
+        "path": "F:/CodexTestData/xlang-lsp-0474-retained-graph-width/functional-matrix/qualification.json",
+        "bytes": 3207,
+        "sha256": "c23be91faee0ba729716a6fc4c89da88226876b4d70df505332ae3dde8668793"
+      }
+    },
+    "linux": {
+      "program": {
+        "path": "F:/CodexTestData/xlang-lsp-0474-retained-graph-width/linux/xlang-ls",
+        "bytes": 6856080,
+        "sha256": "8186cf1ece45cdefe066b7d751da6fdad5d2e3015ebcf041429dd8609aa4d80e"
+      },
+      "reports": {
+        "build": {
+          "path": "F:/CodexTestData/xlang-lsp-0474-retained-graph-width/linux/build.json",
+          "bytes": 37192,
+          "sha256": "5da84be7468d1461bad30b2aaa2c6b89741643fc6aa8850fac6793373a38bbff"
+        },
+        "nativeTests": {
+          "path": "F:/CodexTestData/xlang-lsp-0474-retained-graph-width/linux/tests-r2/result.json",
+          "bytes": 10071,
+          "sha256": "537601043d628f1e7a5870f5ad2f077484637eaa99f8aabbe7642ba0a12e6443"
+        },
+        "positions": {
+          "path": "F:/CodexTestData/xlang-lsp-0474-retained-graph-width/linux/bom-positions/result.json",
+          "bytes": 13075,
+          "sha256": "9349322be617a3b29cbd92ea5799c525910ecbfa2a7754db4304c351630742a7"
+        },
+        "compatibility": {
+          "path": "F:/CodexTestData/xlang-lsp-0474-retained-graph-width/elf-compatibility.json",
+          "bytes": 985,
+          "sha256": "140950fd7c51cd343e3ee1bd84c39781bbc2f33ffbbe83c60a4d4baa86d21baa"
+        }
+      },
+      "bomAndUtf16Checks": 16,
+      "nativeAssertions": 173,
+      "lengthProbe": {
+        "report": {
+          "path": "F:/CodexTestData/xlang-lsp-0474-retained-graph-width/linux/length-probe/result.json",
+          "bytes": 1422,
+          "sha256": "43c47add5284584add13d05a8ead96de13429df7e654805fdb614f914abb6a3a"
+        },
+        "stats": {
+          "stock": {
+            "retained": {
+              "scans": 18,
+              "bytes": 1414
+            },
+            "copied": {
+              "scans": 2,
+              "bytes": 94
+            }
+          },
+          "candidate": {
+            "retained": {
+              "scans": 0,
+              "bytes": 0
+            },
+            "copied": {
+              "scans": 1,
+              "bytes": 47
+            }
+          }
+        }
+      }
+    }
+  },
+  "windowsGui": {
+    "path": "F:/CodexTestData/xlang-lsp-0474-retained-graph-width/pair/native-gui/result.json",
+    "bytes": 322036,
+    "sha256": "49d82f8638607b65e0af7b1f269c4be32b194a68c5b31ed6e96617b05a1fa145"
+  },
+  "windowsPair": {
+    "path": "F:/CodexTestData/xlang-lsp-0474-retained-graph-width/pair/pair-input.json",
+    "bytes": 1284,
+    "sha256": "6f651e6e5ac8c13ebbd59a8e4c18a76c4b0763480ff7c66d96ea9165eff87499"
+  },
+  "releaseStatus": "performance-pending"
+}

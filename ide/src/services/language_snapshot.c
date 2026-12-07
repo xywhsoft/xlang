@@ -36,7 +36,7 @@ static int nativeCancelled(void* user);
 #define GRAPH_LIMIT (64u*1024u*1024u)
 #define GRAPH_FILES 512u
 #define OUTPUT_LIMIT (4u*1024u*1024u)
-typedef struct source_item { char *path,*text; const char* original; const xvalue* report; int overlay,borrowed; } source_item;
+typedef struct source_item { char *path,*text; const char* original; const xvalue* report; int overlay; bool borrowed,bomPrefix; } source_item;
 typedef struct source_graph { source_item* items; size_t count,bytes; const xvalue* resolution;
 #ifdef XLS_COMPILER_XRT
  xls_semantic_check* checked;
@@ -646,21 +646,29 @@ static int loadGraph(xide_language_check* q,const xvalue* raw,source_graph* g,xi
   if(cancelled(q) || !origin || !integer(get(item,"kind"),&kind,1,3) || !integer(get(item,"textSize"),&size,0,FILE_LIMIT) || !integer(get(item,"rawSize"),&rawSize,0,FILE_LIMIT) || (size_t)size>GRAPH_LIMIT-g->bytes) return fail(e,"源码报告字段或总容量无效。");
   if(!strcmp(origin,"disk") && xideReceiptMetadataSchema(get(item,"metadata"))!=schema) return fail(e,"Disk metadata does not match its source report schema.");
   int overlay=sourceItem->overlay,borrowed=0; char* text=NULL; const char* original=NULL;
+  const char* submitted=overlay>=0 ? q->snapshots[overlay].text : NULL;
+  size_t submittedSize;
+#ifdef XLS_COMPILER_XRT
+  xls_text* owner=overlay>=0 ? overlayOwner(q,(size_t)overlay) : NULL;
+  submittedSize=owner ? xlsTextSize(owner) : submitted ? strlen(submitted) : 0;
+#else
+  submittedSize=submitted ? strlen(submitted) : 0;
+#endif
+  size_t bom=submittedSize>=3 && !memcmp(submitted,"\xef\xbb\xbf",3) ? 3 : 0;
+  sourceItem->bomPrefix=bom!=0;
   int needsNormalized=1;
 #ifdef XLS_COMPILER_XRT
   if(g->checked || g->completed || g->signature) {
    xls_input_source source={0};
    const char* path=string(get(item,"path"));
    if(path && capturedSource(g,i,path,origin,item,size,rawSize,kind,&source)) {
-    const char* submitted=overlay>=0 ? q->snapshots[overlay].text : NULL; size_t submittedSize=submitted ? strlen(submitted) : 0;
-    size_t bom=submittedSize>=3 && !memcmp(submitted,"\xef\xbb\xbf",3) ? 3 : 0;
     int matches=overlay>=0 ? !strcmp(origin,"overlay") && (kind&1) && source.rawSize==source.size &&
-     source.size==submittedSize-bom && !memcmp(source.text,submitted+bom,source.size) : !strcmp(origin,"disk");
+     source.size==submittedSize-bom && (source.text==submitted+bom || !memcmp(source.text,submitted+bom,source.size)) : !strcmp(origin,"disk");
     if(matches) {
      /* Disk inputs still need normalized text for the graph guard. Native
         completion uses original offsets. An empty check can obtain the
         diagnostic proof directly from its retained overlay. */
-     needsNormalized=overlay<0 || (!g->completed && !(emptyNativeCheck && overlayOwner(q,(size_t)overlay)));
+     needsNormalized=overlay<0 || (!g->completed && !(emptyNativeCheck && owner));
      if(needsNormalized) text=normalized(submitted ? submitted : source.text,submitted ? submittedSize : source.size);
      original=source.text; borrowed=1;
     }
@@ -668,7 +676,6 @@ static int loadGraph(xide_language_check* q,const xvalue* raw,source_graph* g,xi
   } else
 #endif
   if(!strcmp(origin,"overlay")) {
-   const char* submitted=overlay>=0 ? q->snapshots[overlay].text : ""; size_t submittedSize=strlen(submitted),bom=submittedSize>=3 && !memcmp(submitted,"\xef\xbb\xbf",3) ? 3 : 0;
    /* CLI reads the UTF-8 snapshot file after removing its BOM. The report
       hashes that actual compiler input; LSP positions retain the open BOM. */
    if(overlay>=0 && (kind&1) && size==(int64)(submittedSize-bom) && rawSize==size && overlayHash(submitted+bom,(size_t)size,get(item,"textSha256"),get(item,"rawSha256"))) { text=normalized(submitted,submittedSize); if(text) { char* owned=malloc((size_t)size+1); if(owned) memcpy(owned,submitted+bom,(size_t)size+1); original=owned; } }
@@ -817,7 +824,7 @@ static int buildDiagnostics(xide_language_check* q,const xvalue* raw,source_grap
   const xvalue* d=xrtValueArrayGet(list,i); const char* file=string(get(d,"file")); char* resolved=file ? xidePathResolveLexical(q->directory,file) : NULL; source_item* source=NULL; xvalue* target=NULL;
   for(size_t j=0;resolved && j<g->count;++j) if(xidePathLexicalEqual(resolved,g->items[j].path)) { source=&g->items[j]; break; }
   for(size_t j=0;source && j<xrtValueCount(groups);++j) { xvalue* item=xrtValueArrayGet(groups,j); if(xidePathLexicalEqual(source->path,string(get(item,"path")))) { target=get(item,"diagnostics"); break; } }
-  xvalue* item=source && target ? diagnostic(source->text,source->path,d,source->overlay>=0 && strlen(source->text)>=3 && !memcmp(source->text,"\xef\xbb\xbf",3)) : NULL; free(resolved);
+  xvalue* item=source && target ? diagnostic(source->text,source->path,d,source->bomPrefix) : NULL; free(resolved);
   okay=!cancelled(q) && item && xrtValueArrayAppend(target,item) && xrtValueArrayAppend(flat,item); xrtValueRelease(item);
  }
  if(okay) okay=xrtValueObjectSet(result,sv("documents"),groups) && xrtValueObjectSet(result,sv("diagnostics"),flat);
@@ -1060,7 +1067,7 @@ int xideLanguageSnapshotRun(xide_language_check* q,xvalue** output,xide_model_er
   for(size_t i=0;i<graph.count;++i) {
    int64 kind=0;int overlay=graph.items[i].overlay;xrtValueGetInt(get(graph.items[i].report,"kind"),&kind);
    versions[i]=overlay>=0 ? q->snapshots[overlay].version : 0;
-   sources[i]=(xide_semantic_source){graph.items[i].path,graph.items[i].original,(int)kind,overlay>=0 && strlen(q->snapshots[overlay].text)>=3 && !memcmp(q->snapshots[overlay].text,"\xef\xbb\xbf",3) ? 1 : 0};
+   sources[i]=(xide_semantic_source){graph.items[i].path,graph.items[i].original,(int)kind,graph.items[i].bomPrefix};
   }
   xide_model_error mapError={0};xvalue* bindings=xideCBridgeMapBindings(get(bridge,"declarationMap"),string(get(bridge,"declarations")),sources,get(get(raw,"sourceReport"),"files"),versions,graph.count,&mapError);
   /* Optional navigation failure keeps verified ordinary ABI analysis usable. */
@@ -1112,7 +1119,7 @@ int xideLanguageSnapshotRun(xide_language_check* q,xvalue** output,xide_model_er
   }
   if(okay) {
    xide_semantic_source sources[512];
-   for(size_t i=0;i<graph.count;++i) { int64 kind=0; xrtValueGetInt(get(graph.items[i].report,"kind"),&kind); sources[i]=(xide_semantic_source){graph.items[i].path,graph.items[i].original,(int)kind,graph.items[i].overlay>=0 && strlen(q->snapshots[graph.items[i].overlay].text)>=3 && !memcmp(q->snapshots[graph.items[i].overlay].text,"\xef\xbb\xbf",3) ? 1 : 0}; }
+   for(size_t i=0;i<graph.count;++i) { int64 kind=0; xrtValueGetInt(get(graph.items[i].report,"kind"),&kind); sources[i]=(xide_semantic_source){graph.items[i].path,graph.items[i].original,(int)kind,graph.items[i].bomPrefix}; }
 #ifdef XLS_COMPILER_XRT
    if(q->typeGraphMode){
     /* Validate closed-document coordinates while the original source exists.
