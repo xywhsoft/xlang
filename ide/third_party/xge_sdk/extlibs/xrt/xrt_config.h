@@ -20,6 +20,9 @@
 #define XRT_MODULE_BUFFER
 #define XRT_MODULE_CODEC_BASE64
 #define XRT_MODULE_COND
+/* PNG writing uses stb's documented compression hook and this shared codec;
+ * its unchecked private stretchy-buffer compressor is not compiled. */
+#define XRT_MODULE_DEFLATE
 #define XRT_MODULE_ERROR_FORMAT
 #define XRT_MODULE_FILE_WHOLE
 #define XRT_MODULE_MAP
@@ -33,7 +36,7 @@
 #define XRT_MODULE_THREAD
 #define XRT_MODULE_TIME_TEXT
 
-#if XGE_ENABLE_XUI
+#if XGE_ENABLE_XUI || XGE_ENABLE_SHAPE_EX
 	#define XRT_MODULE_NUMBER_FORMAT
 #endif
 
@@ -71,6 +74,9 @@
 	#include "extlibs/xwork/include/xwork/features.h"
 	#include "extlibs/xllm-session/include/xllm-session/features.h"
 	#include "extlibs/xllm/include/xllm/features.h"
+	#include "extlibs/xhttp-client/include/xhttp-client/features.h"
+	#include "extlibs/xhttp-policy/include/xhttp-policy/features.h"
+	#include "extlibs/xhttp/include/xhttp/features.h"
 	#define XRT_MODULE_CODEC_HEX
 	#define XRT_MODULE_CODEC_PERCENT
 	#define XRT_MODULE_FILE_TEMP

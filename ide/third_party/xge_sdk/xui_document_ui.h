@@ -7,6 +7,8 @@ extern "C" {
 #endif
 
 typedef struct xui_document_renderer_t* xui_document_renderer;
+typedef struct xui_doc_range_rects_t* xui_document_range_rects;
+typedef struct xui_doc_web_provider_t* xui_doc_web_provider;
 /* Callback-period output. SetFont takes a real native Font owner; the consumer
  * moves that owner before disposing the automatic record. Never copy a live
  * record or keep its borrowed backend identity after its callback period. */
@@ -94,7 +96,9 @@ typedef struct xui_doc_image_load_limits_t {
     uint64_t iMaxEncodedBytes;
     uint64_t iMaxPixels;
 } xui_doc_image_load_limits_t;
-/* Decode host-supplied image bytes into a named XUI resource. */
+/* Decode host-supplied image bytes into a named XUI resource. The optional
+ * output borrows the new Context entry. Errors and a cleanup callback that
+ * removes or replaces that entry leave the output NULL. */
 #if XUI_ENABLE_DOCUMENT_VIEW
 XUI_API int xuiDocumentImageResourceLoadMemory(xui_context context, const char* resource_name,
     const void* encoded, uint64_t encoded_bytes, const xui_doc_image_load_limits_t* limits,
@@ -102,6 +106,11 @@ XUI_API int xuiDocumentImageResourceLoadMemory(xui_context context, const char* 
 /* Load a host-authorized image file into a named XUI resource. */
 XUI_API int xuiDocumentImageResourceLoadFile(xui_context context, const char* resource_name,
     const char* authorized_path, const xui_doc_image_load_limits_t* limits, xui_resource* out);
+/* Status-only forms skip observation of the published entry. */
+XUI_API int xuiDocumentImageResourceLoadMemoryStatus(xui_context context, const char* resource_name,
+    const void* encoded, uint64_t encoded_bytes, const xui_doc_image_load_limits_t* limits);
+XUI_API int xuiDocumentImageResourceLoadFileStatus(xui_context context, const char* resource_name,
+    const char* authorized_path, const xui_doc_image_load_limits_t* limits);
 #endif
 /* XGE decodes the explicitly authorized local file on a worker. Requests are
  * queued per context: at most 4 workers, 64 outstanding requests and 64 MiB
@@ -121,8 +130,13 @@ XUI_API int xuiDocumentImageResourceLoadFileAsync(xui_context context, const cha
 XUI_API int xuiDocumentImageResourceLoadMemoryAsync(xui_context context, const char* resource_name,
     const void* encoded, uint64_t encoded_bytes, const xui_doc_image_load_limits_t* limits,
     xui_doc_image_request* out);
-/* Publish a completed image request on the XUI owner thread. */
+/* Publish a completed image request on the XUI owner thread. The optional
+ * output borrows the current Context entry for this ticket's generation.
+ * A later replacement or removal leaves a successful ticket with no entry.
+ * Failure clears the output. */
 XUI_API int xuiDocumentImageResourcePoll(xui_doc_image_request request, xui_resource* out);
+/* Same polling and status contract, without an output or registry lookup. */
+XUI_API int xuiDocumentImageResourcePollStatus(xui_doc_image_request request);
 /* Cancel an outstanding image request. */
 XUI_API int xuiDocumentImageResourceCancel(xui_doc_image_request request);
 /* Logical close is nonblocking. The Context retains pending worker/storage;
@@ -152,6 +166,8 @@ XUI_API int xuiDocumentImageResourceGetAsyncStats(xui_context context, xui_doc_i
 XUI_API int xuiDocumentRendererCreate(xui_context context, const xui_doc_renderer_desc_t* desc, xui_document_renderer* out);
 XUI_API int xuiDocumentFontOutputInit(xui_document_renderer renderer,xui_doc_font_output_t* output);
 XUI_API int xuiDocumentFontOutputSetFont(xui_doc_font_output_t* output,xui_font font);
+/* Clear the selection while keeping the callback output ready for reuse. */
+XUI_API int xuiDocumentFontOutputClear(xui_doc_font_output_t* output);
 XUI_API xui_font xuiDocumentFontOutputGetFont(const xui_doc_font_output_t* output); /* borrowed */
 XUI_API int xuiDocumentFontOutputDisposeChecked(xui_doc_font_output_t* output);
 /* Independent owning callback slots. Font: 0 fallback, 1 selected, negative
@@ -162,6 +178,14 @@ XUI_API int xuiDocumentRendererSetObjectMeasureOwned(xui_document_renderer rende
     xui_doc_object_measure_owned_proc callback,void* user,const xui_callback_owner_t* owner);
 XUI_API int xuiDocumentRendererSetObjectDrawOwned(xui_document_renderer renderer,
     xui_doc_object_draw_owned_proc callback,void* user,const xui_callback_owner_t* owner);
+#if XUI_ENABLE_WEBVIEW
+/* Attach both browser object operations from a provider in the same Context.
+ * NULL detaches it. Closure or replacement invalidates cached object geometry.
+ * A provider attachment and custom object callbacks are mutually exclusive.
+ * The Context still owns the provider and the caller still drives its Update. */
+XUI_API int xuiDocumentRendererSetWebProvider(xui_document_renderer renderer,
+    xui_doc_web_provider provider);
+#endif
 /* Release renderer layout and its retained snapshot. */
 XUI_API void xuiDocumentRendererRelease(xui_document_renderer renderer);
 /* Logical close request: no native owner is consumed; existing metadata
@@ -249,6 +273,19 @@ XUI_API int xuiDocumentRendererGetLineRange(xui_document_renderer renderer,
 XUI_API int xuiDocumentRendererGetRangeRects(xui_document_renderer renderer,
     const xui_doc_range_t* range, xui_doc_rect_t* rects,
     uint64_t capacity, uint64_t* total);
+/* Collect all rectangles from one layout query on an owned snapshot.
+ * The immutable geometry can outlive the renderer and snapshot. */
+XUI_API int xuiDocumentRendererCollectRangeRects(xui_document_renderer renderer,
+    const xui_doc_range_t* range, xui_document_range_rects* out);
+XUI_API int xuiDocumentRangeRectsAddRef(xui_document_range_rects rectangles);
+XUI_API int xuiDocumentRangeRectsShareOwned(xui_document_range_rects rectangles,
+    xui_document_range_rects* out);
+XUI_API int xuiDocumentRangeRectsReleaseOwnerChecked(xui_document_range_rects rectangles,
+    bool* consumed);
+XUI_API int xuiDocumentRangeRectsReleaseChecked(xui_document_range_rects rectangles);
+XUI_API xrtownershipref xuiDocumentRangeRectsOwnership(xui_document_range_rects rectangles);
+XUI_API int xuiDocumentRangeRectsGetEntries(xui_document_range_rects rectangles,
+    const xui_doc_rect_t** entries, size_t* count);
 /* Draw visible content, selection and objects in the supplied clip. */
 XUI_API int xuiDocumentRendererDraw(xui_document_renderer renderer, xui_draw_context draw, double origin_x, double origin_y,
     xui_rect_t clip, const xui_doc_range_t* selection, uint32_t selection_color);
@@ -264,7 +301,6 @@ XUI_API int xuiDocumentRendererGetStats(xui_document_renderer renderer, xui_doc_
  * closure, and parent/Context closure also retires it. Returned handles do not
  * outlive that Context. The worker uses a one-pixel
  * visible host slot to keep WebView2 rendering while capturing full viewport. */
-typedef struct xui_doc_web_provider_t* xui_doc_web_provider;
 typedef void (*xui_doc_web_invalidate_proc)(void* user);
 typedef struct xui_doc_web_provider_desc_t {
     uint32_t iSize;
@@ -315,6 +351,17 @@ typedef struct xui_doc_web_provider_stats_t {
 #if XUI_ENABLE_WEBVIEW
 XUI_API int xuiDocumentWebProviderGetStats(xui_doc_web_provider provider,
     xui_doc_web_provider_stats_t* out);
+/* Request or measure a browser-backed object. A pending or unsupported object
+ * returns XUI_OK with ready=false and zero geometry. On failure, no outputs
+ * are written. */
+XUI_API int xuiDocumentWebProviderMeasureObject(xui_doc_web_provider provider,
+    xui_document_snapshot snapshot, xui_doc_node_id node, float width, float zoom,
+    bool* ready, xui_vec2_t* size, float* baseline);
+/* Draw a cached object through an active owned draw session from the same
+ * Proxy. A cache miss or unsupported object returns XUI_OK with drawn=false. */
+XUI_API int xuiDocumentWebProviderDrawObject(xui_doc_web_provider provider,
+    xui_document_snapshot snapshot, xui_doc_node_id node, xui_draw_context draw,
+    xui_rect_t bounds, bool* drawn);
 /* Measure a browser-backed formula or diagram object. */
 XUI_API int xuiDocumentWebObjectMeasure(xui_document_snapshot snapshot,
     xui_doc_node_id node, float width, float zoom, xui_vec2_t* size,
@@ -420,6 +467,10 @@ XUI_API int xuiDocumentViewGetScroll(xui_widget view, double* x, double* y);
 XUI_API int xuiDocumentViewSetZoom(xui_widget view, float zoom);
 /* Select visual, source or live Markdown view mode. */
 XUI_API int xuiDocumentViewSetMode(xui_widget view, uint32_t mode);
+#if XUI_ENABLE_WEBVIEW
+/* Attach a same-Context provider to this View or derived Editor. NULL detaches. */
+XUI_API int xuiDocumentViewSetWebProvider(xui_widget view, xui_doc_web_provider provider);
+#endif
 /* Explicit provider invalidation; named surface changes refresh on the next update. */
 XUI_API int xuiDocumentViewInvalidateObjects(xui_widget view);
 /* Rebuild the renderer after external font metrics change; preserve the
@@ -497,6 +548,11 @@ typedef struct xui_message_document_desc_t {
 #if XUI_ENABLE_MESSAGE_LIST
 XUI_API int xuiMessageListSetNodeDocument(xui_widget list, const char* message_id,
     const xui_message_document_desc_t* desc);
+#if XUI_ENABLE_WEBVIEW
+/* Attach to an existing Document binding. Rebinding the message clears it. */
+XUI_API int xuiMessageListSetNodeWebProvider(xui_widget list, const char* message_id,
+    xui_doc_web_provider provider);
+#endif
 XUI_API int xuiMessageListSetNodeDocumentActivateOwned(xui_widget list, const char* message_id, xui_doc_view_activate_owned_proc callback, void* user, const xui_callback_owner_t* owner);
 XUI_API int xuiMessageListSetNodeDocumentTaskToggleOwned(xui_widget list, const char* message_id, xui_doc_task_toggle_proc callback, void* user, const xui_callback_owner_t* owner);
 /* Return the Document bound to one MessageList item. */

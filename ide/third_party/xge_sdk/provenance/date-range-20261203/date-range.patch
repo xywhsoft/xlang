@@ -1,0 +1,71 @@
+diff --git a/src/xui/controls/xui_table_grid.c b/src/xui/controls/xui_table_grid.c
+index 11bf80ff..58b8312f 100644
+--- a/src/xui/controls/xui_table_grid.c
++++ b/src/xui/controls/xui_table_grid.c
+@@ -794,6 +794,25 @@ static xtime __xuiTableGridParseDateValue(const char* sText, int iType, const ch
+ 	return xrtNow();
+ }
+ 
++static int __xuiTableGridParseDateRange(const char* sText, const char* sFormat, const char* sSeparator,
++	xtime* pStart, xtime* pEnd)
++{
++	char sStart[XUI_TABLE_GRID_VALUE_CAPACITY];
++	const size_t iSeparatorLength = strlen(sSeparator);
++	const char* sEnd = sText + strlen(sText);
++	/* A separator may also occur inside a formatted endpoint, such as '-' in a date. */
++	for ( const char* sSplit = sText + 1; sSplit < sEnd; ++sSplit ) {
++		const size_t iStartLength = (size_t)(sSplit - sText);
++		if ( iStartLength >= sizeof(sStart) || (size_t)(sEnd - sSplit) <= iSeparatorLength ||
++		     strncmp(sSplit, sSeparator, iSeparatorLength) != 0 ) continue;
++		memcpy(sStart, sText, iStartLength);
++		sStart[iStartLength] = '\0';
++		if ( xuiXrtTryTimeParse(sStart, sFormat, pStart) &&
++		     xuiXrtTryTimeParse(sSplit + iSeparatorLength, sFormat, pEnd) ) return 1;
++	}
++	return 0;
++}
++
+ static const char* __xuiTableGridCurrentEditorValue(xui_table_grid_data_t* pData, char* sBuffer, int iCapacity)
+ {
+ 	const char* sText;
+@@ -1325,7 +1344,8 @@ static int __xuiTableGridBeginDateEdit(xui_widget pWidget, xui_table_grid_data_t
+ 	const char* sFormat;
+ 	int iMode;
+ 	int iRet;
+-	xtime tValue;
++	xtime tStart;
++	xtime tEnd;
+ 
+ 	if ( (pWidget == NULL) || (pData == NULL) || (pData->pDate == NULL) ) return 0;
+ 	iMode = pData->tEditorConfig.bDateModeSet ? pData->tEditorConfig.iDateMode : __xuiTableGridDateModeForType(iType);
+@@ -1338,16 +1358,21 @@ static int __xuiTableGridBeginDateEdit(xui_widget pWidget, xui_table_grid_data_t
+ 		pData->tEditorConfig.sRangeSeparator != NULL ? pData->tEditorConfig.sRangeSeparator : " - ");
+ 	if ( iRet == XUI_OK ) iRet = xuiDatePickerSetDefaultRangeSpan(pData->pDate,
+ 		pData->tEditorConfig.tDefaultRangeSpan);
+-	if ( iRet == XUI_OK && (pData->tEditorConfig.bDateHasMin || pData->tEditorConfig.bDateHasMax) ) {
+-		iRet = xuiDatePickerSetLimits(pData->pDate,
+-			pData->tEditorConfig.bDateHasMin ? pData->tEditorConfig.tDateMin : 0,
+-			pData->tEditorConfig.bDateHasMax ? pData->tEditorConfig.tDateMax : (xtime)XRT_TIME_DAY * (xtime)365242);
+-	} else if ( iRet == XUI_OK ) {
+-		iRet = xuiDatePickerClearLimits(pData->pDate);
+-	}
++	if ( iRet == XUI_OK ) iRet = xuiDatePickerSetLimitRange(pData->pDate,
++		pData->tEditorConfig.bDateHasMin, pData->tEditorConfig.tDateMin,
++		pData->tEditorConfig.bDateHasMax, pData->tEditorConfig.tDateMax);
+ 	if ( iRet != XUI_OK ) return 0;
+-	tValue = __xuiTableGridParseDateValue(sText, iType, sFormat);
+-	iRet = xuiDatePickerSetValue(pData->pDate, tValue);
++	sFormat = xuiDatePickerGetFormat(pData->pDate);
++	if ( (sText == NULL || sText[0] == '\0') && pData->tEditorConfig.bNullable ) {
++		iRet = xuiDatePickerClearValue(pData->pDate);
++	} else if ( sText != NULL && sText[0] != '\0' &&
++	            (iMode == XUI_DATE_PICKER_MODE_DATE_RANGE || iMode == XUI_DATE_PICKER_MODE_TIME_RANGE ||
++	             iMode == XUI_DATE_PICKER_MODE_DATETIME_RANGE) &&
++	            __xuiTableGridParseDateRange(sText, sFormat, xuiDatePickerGetRangeSeparator(pData->pDate), &tStart, &tEnd) ) {
++		iRet = xuiDatePickerSetRangeValue(pData->pDate, tStart, tEnd);
++	} else {
++		iRet = xuiDatePickerSetValue(pData->pDate, __xuiTableGridParseDateValue(sText, iType, sFormat));
++	}
+ 	if ( iRet != XUI_OK || __xuiTableGridPlaceEditor(pWidget, pData, pData->pDate, tRect) != XUI_OK ) return 0;
+ 	pData->iActiveEditor = XUI_TABLE_GRID_EDITOR_DATE;
+ 	if ( xuiSetFocusWidget(xuiWidgetGetContext(pWidget), pData->pDate) != XUI_OK ) {

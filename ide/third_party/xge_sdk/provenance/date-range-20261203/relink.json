@@ -1,0 +1,26 @@
+{
+  "baselineDllSha256": "4d4aa16176f54fa3770ff1f7e09372391a70a324e2c53750d62c7d4646b985f2",
+  "normalizedBaselineByteIdentical": true,
+  "dllSha256": "fcff647fb16551b940f7b9191bd1abded97e0fc2c6a0383ff6999f2af3299ae9",
+  "originalObject": "3b8b1c08e85ca78c31018d9569a5cb0fb0fe12911fd0c0b401e6715fe83940fe",
+  "patchedObject": "dc519e543fd140e4a2c76ab9f787cc290f495ec1b3335898795b6b0e71dd3127",
+  "retainedImportLibrarySha256": "ad4d2caf0c621a39fcdc926cee2684aed6822580d0a133f24cb9cfa15a4c8ddc",
+  "exactExportOrdinals": 8145,
+  "runtimeDependencies": [
+    "DWrite.dll",
+    "GDI32.dll",
+    "IMM32.dll",
+    "KERNEL32.dll",
+    "msvcrt.dll",
+    "ole32.dll",
+    "OLEAUT32.dll",
+    "SHELL32.dll",
+    "USER32.dll",
+    "WS2_32.dll"
+  ],
+  "linkObjects": 352,
+  "patchSha256": "04f43621a0b963549ee6aa51306194302f5d6cab8ce0466feae465489e208584",
+  "sourceSha256": "5c56ba65982439261d5986684f49cf776908190667fa72f453ebb457b141fb45",
+  "relinkDirectory": "F:\\CodexBuilds\\xlang-ide-ui-range-4a0fabc1e\\current-runtime",
+  "sourceDependenciesPrivateHeader": "Alternative private header; byte-identical baseline object required"
+}

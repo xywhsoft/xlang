@@ -15,12 +15,19 @@ typedef struct xui_document_t* xui_document;
 typedef struct xui_doc_snapshot_t* xui_document_snapshot;
 typedef struct xui_doc_transaction_t* xui_document_transaction;
 typedef struct xui_doc_change_set_t* xui_document_change_set;
+typedef struct xui_doc_matches_t* xui_document_matches;
+typedef struct xui_doc_markdown_losses_t* xui_document_markdown_losses;
 typedef struct xui_doc_prepare_t* xui_document_prepare;
 typedef struct xui_doc_fragment_t* xui_document_fragment;
 typedef struct xui_doc_source_index_t* xui_document_source_index;
 typedef uint64_t xui_doc_node_id;
 #define XUI_DOCUMENT_ROOT UINT64_C(1)
 #define XUI_DOCUMENT_APPEND UINT64_MAX
+/* Public char** exports are independent resident-XRT allocations. Release
+ * through xuiDocumentFreeBuffer; a matched host may also adopt the complete
+ * allocation with xrtFree-compatible ownership. This does not change custom
+ * document-object allocators or borrowed snapshot slices. */
+#define XUI_DOCUMENT_EXPORT_XRT_ALLOCATOR 1u
 
 enum xui_doc_profile {
     XUI_DOCUMENT_RICH = 1,
@@ -450,6 +457,29 @@ typedef struct xui_doc_attributes_t {
      * results borrow storage until that snapshot is released. */
     const char* sLanguage;
 } xui_doc_attributes_t;
+/* Pointer-free attributes for the counted node attribute interface. The two
+ * strings of xui_doc_node_attributes_view_t are separate from these values. */
+typedef struct xui_doc_node_attributes_t {
+    uint32_t iMarks;
+    uint32_t iFlags;
+    uint32_t iHeadingLevel;
+    uint32_t iAlignment;
+    uint32_t iRowSpan;
+    uint32_t iColumnSpan;
+    uint64_t iListStart;
+    uint32_t iTextColor;
+    uint32_t iBackgroundColor;
+    float fFontSize;
+    float fWidth;
+    float fHeight;
+    float fParagraphSpacing;
+} xui_doc_node_attributes_t;
+typedef struct xui_doc_node_attributes_view_t {
+    xui_doc_node_attributes_t tValues;
+    const char* sFontFamily;
+    size_t iFontFamilyBytes;   /* At most 63 UTF-8 bytes and no embedded NUL. */
+    const char* sLanguage;    /* Optional NUL-terminated BCP 47 string. */
+} xui_doc_node_attributes_view_t;
 enum xui_doc_text_style_field {
     XUI_DOC_TEXT_STYLE_COLOR = 1u,
     XUI_DOC_TEXT_STYLE_BACKGROUND = 2u,
@@ -716,6 +746,8 @@ XUI_API uint64_t xuiDocumentSnapshotGetIdentity(xui_document_snapshot snapshot);
 XUI_API uint64_t xuiDocumentSnapshotGetRevision(xui_document_snapshot snapshot);
 /* Read a node by stable ID from this snapshot. */
 XUI_API int xuiDocumentSnapshotGetNode(xui_document_snapshot snapshot, xui_doc_node_id id, xui_doc_node_info_t* out);
+/* Strings borrow immutable snapshot data. Font family is also terminated. */
+XUI_API int xuiDocumentSnapshotGetNodeAttributes(xui_document_snapshot snapshot, xui_doc_node_id id, xui_doc_node_attributes_view_t* out);
 /* Read a parent's child ID by zero-based index. */
 XUI_API int xuiDocumentSnapshotGetChild(xui_document_snapshot snapshot, xui_doc_node_id parent, uint64_t index, xui_doc_node_id* out);
 /* Ordered text-to-source segments. Unknown source endpoints are UINT64_MAX. */
@@ -878,6 +910,17 @@ XUI_API int xuiDocumentOpenFileOwned(const char* path, uint32_t format, const xu
 XUI_API int xuiDocumentSnapshotAnalyzeMarkdownConversion(
     xui_document_snapshot snapshot, uint32_t dialect,
     xui_doc_markdown_loss_t* losses, uint64_t capacity, uint64_t* total);
+/* An owned result from one analysis of a default-provenance Rich snapshot.
+ * Its immutable records remain valid while the result is retained. */
+XUI_API int xuiDocumentSnapshotCollectMarkdownLosses(
+    xui_document_snapshot snapshot, uint32_t dialect, xui_document_markdown_losses* out);
+XUI_API int xuiDocumentMarkdownLossesAddRef(xui_document_markdown_losses losses);
+XUI_API int xuiDocumentMarkdownLossesShareOwned(xui_document_markdown_losses losses, xui_document_markdown_losses* out);
+XUI_API int xuiDocumentMarkdownLossesReleaseOwnerChecked(xui_document_markdown_losses losses, bool* consumed);
+XUI_API int xuiDocumentMarkdownLossesReleaseChecked(xui_document_markdown_losses losses);
+XUI_API xrtownershipref xuiDocumentMarkdownLossesOwnership(xui_document_markdown_losses losses);
+XUI_API int xuiDocumentMarkdownLossesGetEntries(xui_document_markdown_losses losses,
+    const xui_doc_markdown_loss_t** entries, size_t* count);
 /* Explicit lossless Rich -> Markdown conversion. On any reported loss or
  * semantic round-trip mismatch, returns UNREPRESENTABLE and no document.
  * The independent result is clean, editable and retains its Markdown source. */
@@ -906,8 +949,13 @@ XUI_API int xuiDocumentSnapshotConvertToRich(
 XUI_API int xuiDocumentBeginTransaction(xui_document document, const xui_doc_txn_desc_t* desc, xui_document_transaction* out);
 /* Read a node from the current transaction draft. */
 XUI_API int xuiDocumentTxnGetNode(xui_document_transaction transaction, xui_doc_node_id id, xui_doc_node_info_t* out);
+/* Strings borrow the current draft until it is edited or released. */
+XUI_API int xuiDocumentTxnGetNodeAttributes(xui_document_transaction transaction, xui_doc_node_id id, xui_doc_node_attributes_view_t* out);
 /* Insert a schema-valid node into the transaction draft. */
 XUI_API int xuiDocumentTxnInsertNode(xui_document_transaction transaction, xui_doc_node_id parent, uint64_t child_index, const xui_doc_node_desc_t* desc, xui_doc_node_id* out);
+/* The separate attributes view replaces desc->tAttributes. All data is
+ * admitted by the ordinary insert transaction. */
+XUI_API int xuiDocumentTxnInsertNodeWithAttributes(xui_document_transaction transaction, xui_doc_node_id parent, uint64_t child_index, const xui_doc_node_attributes_view_t* attributes, const xui_doc_node_desc_t* desc, xui_doc_node_id* out);
 /* Copy one complete subtree from a retained snapshot into this transaction.
  * Every copied node receives a new ID in the target document; the source
  * snapshot stays unchanged. The root is not a copyable subtree. Markdown
@@ -980,6 +1028,7 @@ XUI_API int xuiDocumentTxnMoveNode(xui_document_transaction transaction, xui_doc
 XUI_API int xuiDocumentTxnReplaceText(xui_document_transaction transaction, xui_doc_node_id node, uint64_t start, uint64_t end, const char* utf8, uint64_t bytes);
 /* Replace a node's semantic and presentation attributes. */
 XUI_API int xuiDocumentTxnSetAttributes(xui_document_transaction transaction, xui_doc_node_id node, const xui_doc_attributes_t* attributes);
+XUI_API int xuiDocumentTxnSetNodeAttributes(xui_document_transaction transaction, xui_doc_node_id node, const xui_doc_node_attributes_view_t* attributes);
 /* Set a node's resource, info and title strings. */
 XUI_API int xuiDocumentTxnSetResource(xui_document_transaction transaction, xui_doc_node_id node, const char* resource, const char* info, const char* title);
 /* Replaces an extension's opaque payload and version in one root transaction. */
@@ -1174,6 +1223,18 @@ XUI_API int xuiDocumentSnapshotFindEx(xui_document_snapshot snapshot, uint32_t d
     const char* pattern, uint64_t pattern_bytes, uint32_t flags,
     const xui_doc_range_t* scope, xui_doc_range_t* matches,
     uint64_t capacity, uint64_t* total);
+/* All non-overlapping results from one search of a default-provenance
+ * snapshot. The immutable ranges retain their original revision identity. */
+XUI_API int xuiDocumentSnapshotFindOwned(xui_document_snapshot snapshot, uint32_t domain,
+    const char* pattern, uint64_t pattern_bytes, uint32_t flags,
+    const xui_doc_range_t* scope, xui_document_matches* out);
+XUI_API int xuiDocumentMatchesAddRef(xui_document_matches matches);
+XUI_API int xuiDocumentMatchesShareOwned(xui_document_matches matches, xui_document_matches* out);
+XUI_API int xuiDocumentMatchesReleaseOwnerChecked(xui_document_matches matches, bool* consumed);
+XUI_API int xuiDocumentMatchesReleaseChecked(xui_document_matches matches);
+XUI_API xrtownershipref xuiDocumentMatchesOwnership(xui_document_matches matches);
+XUI_API int xuiDocumentMatchesGetRanges(xui_document_matches matches,
+    const xui_doc_range_t** ranges, size_t* count);
 /* Replace every match in one atomic root transaction. An unsupported structural
  * boundary poisons the entire transaction; no partial replacement is published. */
 XUI_API int xuiDocumentTxnReplaceAll(xui_document_transaction transaction,
@@ -1436,6 +1497,10 @@ XUI_API void xuiDocumentChangeSetRetain(xui_document_change_set change);
 XUI_API void xuiDocumentChangeSetRelease(xui_document_change_set change);
 /* Read a committed change set's operations and revisions. */
 XUI_API int xuiDocumentChangeSetGetInfo(xui_document_change_set change, xui_doc_change_info_t* out);
+/* Borrow the contiguous, immutable operation array. An owning reference to
+ * the change set keeps both the array and its elements alive. */
+XUI_API int xuiDocumentChangeSetGetOperations(xui_document_change_set change,
+    const xui_doc_operation_t** operations, size_t* count);
 /* Input and output may alias. Semantic positions follow semantic operations;
  * SOURCE positions follow byte patches. Only exact mappings return EXACT. */
 XUI_API int xuiDocumentMapPosition(xui_document_change_set change, const xui_doc_position_t* before, xui_doc_position_t* after, int* mapping);

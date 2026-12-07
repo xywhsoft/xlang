@@ -222,6 +222,9 @@ typedef enum xui_text_id_t {
 	XUI_TR_RICH_DELETE_COLUMN,
 	XUI_TR_RICH_MERGE_CELLS,
 	XUI_TR_RICH_SPLIT_CELL,
+	/* File dialog icon commands. */
+	XUI_TR_FILE_UP_ONE_LEVEL,
+	XUI_TR_FILE_REFRESH,
 	XUI_TR_COUNT
 } xui_text_id_t;
 
@@ -230,6 +233,11 @@ typedef struct xui_language_text_t {
 	char* sText;
 	int bOwned;
 } xui_language_text_t;
+
+typedef struct xui_language_text_view_t {
+    int iTextId;
+    const char* sText;
+} xui_language_text_view_t;
 
 #define XUI_COLOR_RGBA(r, g, b, a)	((((uint32_t)(r) & 0xFFu) << 24) | (((uint32_t)(g) & 0xFFu) << 16) | (((uint32_t)(b) & 0xFFu) << 8) | ((uint32_t)(a) & 0xFFu))
 #define XUI_COLOR_WHITE			XUI_COLOR_RGBA(255, 255, 255, 255)
@@ -345,6 +353,9 @@ typedef struct xui_language_text_t {
 
 #define XUI_CACHE_UPDATE_ALL_STATES	0x00000001u
 #define XUI_CACHE_CLEAR_ON_UPDATE	0x00000002u
+/* With NONE, xuiRender paints the current state into a frame-only surface.
+ * Cached-only APIs still expose no surface, and children are drawn in stack order. */
+#define XUI_CACHE_DRAW_UNCACHED		0x00000008u
 #define XUI_CACHE_PINNED		0x00000004u
 
 #define XUI_WIDGET_TYPE_DEFAULT_LAYOUT		0x00000001u
@@ -353,6 +364,8 @@ typedef struct xui_language_text_t {
 #define XUI_WIDGET_TYPE_UPDATE_ON_INACTIVE	0x00000004u
 /* Runs onPreparePaint every frame even when the widget subtree is otherwise clean. */
 #define XUI_WIDGET_TYPE_PREPARE_FRAME_DEPENDENT	0x00000008u
+/* One inherited, Context-traced XRT value slot per instance. */
+#define XUI_WIDGET_TYPE_MANAGED_STATE		0x00000010u
 
 #define XUI_RESOURCE_SURFACE		1
 #define XUI_RESOURCE_FONT		2
@@ -1110,6 +1123,7 @@ typedef struct xui_language_text_t {
 #define XUI_CHART_BAR_HORIZONTAL	1
 #define XUI_CHART_PIE_NORMAL		0
 #define XUI_CHART_PIE_ROSE		1
+#define XUI_CHART_SYMBOL_NONE		0
 #define XUI_CHART_SYMBOL_CIRCLE		1
 #define XUI_CHART_SYMBOL_RECT		2
 #define XUI_CHART_SYMBOL_TRIANGLE	3
@@ -1592,6 +1606,11 @@ typedef struct xui_language_text_t {
 #define XUI_CODE_DIAGNOSTIC_WARNING	2
 #define XUI_CODE_DIAGNOSTIC_INFO	3
 #define XUI_CODE_DIAGNOSTIC_HINT	4
+
+#define XUI_CODE_LINE_CHANGE_NONE	0
+#define XUI_CODE_LINE_CHANGE_MODIFIED	1
+#define XUI_CODE_LINE_CHANGE_ADDED	2
+#define XUI_CODE_LINE_CHANGE_DELETED	3
 
 #define XUI_CODE_MARGIN_LINE_NUMBER	1
 #define XUI_CODE_MARGIN_MARKER		2
@@ -2097,6 +2116,7 @@ typedef struct xui_context_t xui_context_t;
 typedef struct xui_language_t xui_language_t;
 typedef struct xui_widget_t xui_widget_t;
 typedef struct xui_widget_type_t xui_widget_type_t;
+typedef struct xui_widget_callback_snapshot_t xui_widget_callback_snapshot_t;
 typedef struct xui_draw_context_t xui_draw_context_t;
 typedef struct xui_input_decoration_t xui_input_decoration_t;
 typedef struct xui_animation_object_t xui_animation_object_t;
@@ -2106,6 +2126,7 @@ typedef struct xui_msgtip_t xui_msgtip_t;
 typedef struct xui_toast_t xui_toast_t;
 typedef struct xui_tree_view_node_t xui_tree_view_node_t;
 typedef struct xui_tree_view_node_output_t xui_tree_view_node_output_t;
+typedef struct xui_tree_view_value_output_t xui_tree_view_value_output_t;
 typedef struct xui_table_view_column_t xui_table_view_column_t;
 typedef struct xui_table_view_row_t xui_table_view_row_t;
 typedef struct xui_table_view_cell_t xui_table_view_cell_t;
@@ -2151,10 +2172,12 @@ typedef struct xui_code_regex_rule_t xui_code_regex_rule_t;
 typedef struct xui_code_fold_range_t xui_code_fold_range_t;
 typedef struct xui_code_layout_desc_t xui_code_layout_desc_t;
 typedef struct xui_code_layout_line_t xui_code_layout_line_t;
+typedef struct xui_code_layout_snapshot_t* xui_code_layout_snapshot;
 typedef struct xui_code_hit_t xui_code_hit_t;
 typedef struct xui_code_edit_text_hit_t xui_code_edit_text_hit_t;
 typedef struct xui_code_search_result_t xui_code_search_result_t;
 typedef struct xui_find_result_t xui_find_result_t;
+typedef struct xui_find_matches_t xui_find_matches_t;
 typedef struct xui_find_options_t xui_find_options_t;
 typedef struct xui_code_find_result_t xui_code_find_result_t;
 typedef struct xui_code_marker_t xui_code_marker_t;
@@ -2182,6 +2205,7 @@ typedef struct xui_code_signature_help_t xui_code_signature_help_t;
 typedef struct xui_code_text_edit_t xui_code_text_edit_t;
 typedef struct xui_code_input_event_t xui_code_input_event_t;
 typedef struct xui_code_input_action_t xui_code_input_action_t;
+typedef struct xui_code_input_response_t xui_code_input_response_t;
 typedef struct xui_code_placeholder_t xui_code_placeholder_t;
 typedef struct xui_code_margin_desc_t xui_code_margin_desc_t;
 typedef struct xui_code_margin_info_t xui_code_margin_info_t;
@@ -2440,6 +2464,40 @@ typedef struct xui_workflow_node_type_desc_t {
 	xui_workflow_validate_proc onValidate;
 	void* pValidateUser;
 } xui_workflow_node_type_desc_t;
+
+/* The node and output are valid only during this call on the model thread.
+ * The callbacks run once per invocation. Operations on the same Workflow or
+ * its Graph report Busy while either callback is running. */
+typedef struct xui_workflow_callback_node_t {
+	const char* sId;
+	const char* sType;
+} xui_workflow_callback_node_t;
+typedef struct xui_workflow_callback_config_t {
+	xvalue* pConfig; /* Read-only borrowed value. */
+} xui_workflow_callback_config_t;
+typedef struct xui_workflow_port_output_t xui_workflow_port_output_t;
+typedef struct xui_workflow_diagnostic_output_t xui_workflow_diagnostic_output_t;
+typedef int (*xui_workflow_write_ports_proc)(const xui_workflow_callback_node_t* pNode,
+	xui_workflow_port_output_t* pOutput, void* pUser);
+typedef int (*xui_workflow_write_diagnostics_proc)(const xui_workflow_callback_node_t* pNode,
+	xui_workflow_diagnostic_output_t* pOutput, void* pUser);
+typedef struct xui_workflow_owned_node_type_desc_t {
+	uint32_t iSize;
+	const char* sId;
+	int iVersion;
+	const char* sTitle;
+	const char* sCategory;
+	const char* sDescription;
+	const char* sIcon;
+	const xui_flow_port_desc_t* pInputs;
+	int iInputCount;
+	const xui_flow_port_desc_t* pOutputs;
+	int iOutputCount;
+	xvalue* pConfigSchema;
+	xui_workflow_write_ports_proc onDynamicPorts;
+	xui_workflow_write_diagnostics_proc onValidate;
+	void* pUser;
+} xui_workflow_owned_node_type_desc_t;
 
 typedef struct xui_workflow_node_library_item_t {
 	uint32_t iSize;
@@ -2744,6 +2802,11 @@ struct xui_code_diagnostic_hit_t {
 	xui_code_diagnostic_t tDiagnostic;
 };
 
+static inline const xui_code_diagnostic_t* xuiCodeDiagnosticHitDetails(const xui_code_diagnostic_hit_t* hit)
+{
+	return hit != NULL ? &hit->tDiagnostic : NULL;
+}
+
 #define XUI_CODE_VIRTUAL_TEXT_INLINE_COMPLETION 1
 
 struct xui_code_virtual_text_t {
@@ -2784,6 +2847,63 @@ struct xui_code_language_t {
 	int iRegexRuleCount;
 	void* pUser;
 };
+
+typedef struct xui_code_language_extension_t {
+	const char* sExtension;
+} xui_code_language_extension_t;
+
+/* Language metadata for an external token source or the built-in C lexer.
+ * The registry copies the descriptor's strings and extension list. */
+typedef struct xui_code_plain_language_t {
+    uint32_t iSize;
+    const char* sId;
+    const char* sName;
+    const char* sLineComment;
+    const char* sBlockCommentStart;
+    const char* sBlockCommentEnd;
+    const xui_code_language_extension_t* pExtensions;
+    int iExtensionCount;
+    int iLexerType;
+} xui_code_plain_language_t;
+
+/* Declarative language. The registry copies the descriptor's strings and arrays. */
+typedef struct xui_code_regex_language_t {
+	uint32_t iSize;
+	const char* sId;
+	const char* sName;
+	const char* sLineComment;
+	const char* sBlockCommentStart;
+	const char* sBlockCommentEnd;
+	const xui_code_language_extension_t* pExtensions;
+	int iExtensionCount;
+	const xui_code_regex_rule_t* pRegexRules;
+	int iRegexRuleCount;
+} xui_code_regex_language_t;
+
+typedef struct xui_code_token_output_t xui_code_token_output_t;
+typedef struct xui_code_fold_output_t xui_code_fold_output_t;
+typedef int (*xui_code_lex_output_proc)(xui_code_document_t* pDocument, int iStartLine, int iEndLine,
+	xui_code_token_output_t* pOutput, void* pUser);
+typedef int (*xui_code_fold_output_proc)(xui_code_document_t* pDocument, xui_code_fold_output_t* pOutput, void* pUser);
+
+/* Bounded writer callbacks receive a document and output for the invocation. */
+typedef struct xui_code_callback_language_t {
+	uint32_t iSize;
+	const char* sId;
+	const char* sName;
+	const char* sLineComment;
+	const char* sBlockCommentStart;
+	const char* sBlockCommentEnd;
+	const xui_code_language_extension_t* pExtensions;
+	int iExtensionCount;
+	xui_code_lex_output_proc onLex;
+	xui_code_fold_output_proc onFold;
+	void* pUser;
+	/* Optional tail. Positive count copies the rules into the registry.
+	 * A custom lexer takes precedence when both are supplied. */
+	const xui_code_regex_rule_t* pRegexRules;
+	int iRegexRuleCount;
+} xui_code_callback_language_t;
 
 struct xui_code_completion_item_t {
 	uint32_t iSize;
@@ -2880,15 +3000,28 @@ struct xui_code_placeholder_t {
 	uint32_t iFlags;
 };
 
+typedef struct xui_code_completion_reply_t xui_code_completion_reply_t;
+typedef int (*xui_code_completion_reply_proc)(xui_widget_t* pWidget, int iOffset, xui_code_completion_reply_t* pReply, void* pUser);
+typedef struct xui_code_hover_reply_t xui_code_hover_reply_t;
+typedef int (*xui_code_hover_reply_proc)(xui_widget_t* pWidget, int iOffset, xui_code_hover_reply_t* pReply, void* pUser);
+typedef struct xui_code_signature_reply_t xui_code_signature_reply_t;
+typedef int (*xui_code_signature_reply_proc)(xui_widget_t* pWidget, int iOffset, xui_code_signature_reply_t* pReply, void* pUser);
 typedef int (*xui_code_completion_proc)(xui_widget_t* pWidget, int iOffset, const char* sPrefix, xui_code_completion_item_t* pItems, int iItemCapacity, int* pItemCount, void* pUser);
 typedef int (*xui_code_hover_proc)(xui_widget_t* pWidget, int iOffset, xui_code_hover_t* pHover, void* pUser);
 typedef void (*xui_code_diagnostic_hover_proc)(xui_widget_t* pWidget, const xui_code_diagnostic_hit_t* pHit, void* pUser);
 typedef int (*xui_code_signature_proc)(xui_widget_t* pWidget, int iOffset, xui_code_signature_help_t* pHelp, void* pUser);
 typedef int (*xui_code_input_proc)(xui_widget_t* pWidget, const xui_code_input_event_t* pEvent, xui_code_input_action_t* pAction, void* pUser);
+typedef int (*xui_code_input_owned_proc)(xui_widget_t* pWidget, const xui_code_input_event_t* pEvent, xui_code_input_response_t* pAction, void* pUser);
 typedef int (*xui_code_command_proc)(xui_widget_t* pWidget, int iCommand, const void* pCommandData, int* pHandled, void* pUser);
 typedef int (*xui_code_command_enabled_proc)(xui_widget_t* pWidget, int iCommand, int* pEnabled, void* pUser);
+/* Scalar command results. Return XUI_ERROR_UNSUPPORTED to defer. */
+typedef int (*xui_code_editor_command_proc)(xui_widget_t* pWidget, int iCommand, int* pResult, void* pUser);
+typedef struct xui_code_command_input_t xui_code_command_input_t;
+typedef int (*xui_code_value_command_proc)(xui_widget_t* pWidget, int iCommand,
+    const xui_code_command_input_t* pInput, int* pHandled, void* pUser);
 typedef void (*xui_code_document_change_proc)(xui_code_document_t* pDocument, xui_code_range_t tRange, uint32_t iVersion, void* pUser);
 typedef void (*xui_code_find_activate_proc)(xui_code_find_scope_t* pScope, xui_widget_t* pEditor, const xui_code_find_result_t* pResult, void* pUser);
+typedef int (*xui_code_find_activate_owned_proc)(xui_code_find_scope_t* pScope, xui_widget_t* pEditor, const xui_code_find_result_t* pResult, void* pUser);
 typedef int (*xui_code_margin_render_proc)(xui_widget_t* pWidget, int iMarginId, int iLine, xui_draw_context_t* pDraw, xui_rect_t tRect, void* pUser);
 typedef int (*xui_code_margin_event_proc)(xui_widget_t* pWidget, int iMarginId, int iLine, int iEvent, xui_rect_t tRect, void* pUser);
 
@@ -2924,6 +3057,20 @@ struct xui_code_margin_hit_t {
 	int iLine;
 	xui_rect_t tRect;
 };
+
+/* Pointer-free metadata; safe to copy independently of callback storage. */
+typedef struct xui_code_margin_state_t {
+	uint32_t iSize;
+	int iId, iKind;
+	float fWidth;
+	uint32_t iFlags;
+} xui_code_margin_state_t;
+
+typedef struct xui_code_margin_geometry_t {
+	xui_code_margin_state_t tState;
+	xui_rect_t tRect;
+} xui_code_margin_geometry_t;
+typedef struct xui_code_margin_layout_t xui_code_margin_layout_t;
 
 struct xui_code_style_t {
 	uint32_t iSize;
@@ -3037,12 +3184,18 @@ typedef int (*xui_list_view_item_proc)(xui_widget_t* pWidget, int iIndex, xui_dr
 /* UI-thread, read-only provider. Text is borrowed until the next provider call;
  * NULL means empty. Do not mutate/destroy the list from this callback. */
 typedef const char* (*xui_list_view_text_proc)(xui_widget_t* pWidget, int iIndex, void* pUser);
+/* Transfers an XRT-owned UTF-8 span. Non-NULL Data stores Size bytes and a
+ * trailing NUL at Data[Size]. {NULL,0} supplies an empty label. */
+typedef xstrview (*xui_list_view_text_owned_proc)(xui_widget_t* pWidget, int iIndex, void* pUser);
 /* MessageList event callbacks run synchronously on the UI thread and may
  * mutate or destroy the list or its context. pEvent and pEvent->pNode are
- * borrowed only for the duration of the callback. */
+ * borrowed only for the duration of the callback. The node descriptor and
+ * its text remain a snapshot throughout the callback, including after a
+ * nested event, replacement, or destruction. pNode may be NULL. */
 typedef void (*xui_message_list_event_proc)(xui_widget_t* pWidget, const xui_message_list_event_t* pEvent, void* pUser);
-/* The node snapshot is read-only and borrowed for this synchronous render
- * call. Mutating or destroying the list safely aborts the current render. */
+/* The read-only node descriptor and its text remain valid throughout this
+ * synchronous callback. Mutating or destroying the list safely aborts the
+ * current render. */
 typedef int (*xui_message_list_node_renderer_proc)(xui_widget_t* pWidget, int iIndex, const xui_message_node_t* pNode, xui_draw_context_t* pDraw, xui_rect_t tRect, int iState, void* pUser);
 /* TreeView callbacks run on the UI thread. Selection and context callbacks may
  * destroy the widget or its context. */
@@ -3070,7 +3223,11 @@ typedef xstrview (*xui_table_view_cell_text_owned_proc)(xui_widget_t* pWidget, i
 typedef int (*xui_table_view_cell_render_owned_proc)(xui_widget_t* pWidget, int iRow, int iColumn, const xui_table_view_cell_output_t* pCell, xui_draw_context_t* pDraw, xui_rect_t tRect, int iState, void* pUser);
 typedef int (*xui_table_view_cell_proc)(xui_widget_t* pWidget, int iRow, int iColumn, xui_table_view_cell_t* pCell, void* pUser);
 typedef int (*xui_table_view_format_proc)(xui_widget_t* pWidget, int iRow, int iColumn, const xui_table_view_cell_t* pCell, char* sBuffer, int iCapacity, void* pUser);
+typedef struct xui_table_view_format_output_t xui_table_view_format_output_t;
+typedef int (*xui_table_view_format_owned_proc)(xui_widget_t* pWidget, int iRow, int iColumn, const xui_table_view_cell_t* pCell, xui_table_view_format_output_t* pOutput, void* pUser);
 typedef int (*xui_table_view_cell_renderer_proc)(xui_widget_t* pWidget, int iRow, int iColumn, const xui_table_view_cell_t* pCell, xui_draw_context_t* pDraw, xui_rect_t tRect, int iState, void* pUser);
+typedef struct xui_table_column_setup_t xui_table_column_setup_t;
+typedef int (*xui_table_column_setup_proc)(xui_table_column_setup_t* pSetup, void* pUser);
 typedef int (*xui_table_view_header_renderer_proc)(xui_widget_t* pWidget, int iColumn, const xui_table_view_column_t* pColumn, xui_draw_context_t* pDraw, xui_rect_t tRect, int iState, void* pUser);
 typedef void (*xui_table_view_sort_proc)(xui_widget_t* pWidget, int iColumn, int bDescending, void* pUser);
 typedef void (*xui_table_view_select_proc)(xui_widget_t* pWidget, int iRow, int iColumn, int iSelectionMode, void* pUser);
@@ -3138,6 +3295,7 @@ typedef int (*xui_statusbar_context_proc)(xui_widget_t* pWidget, int iIndex, int
  * the chart or its context. Context hit data is a read-only snapshot borrowed
  * only for the callback duration. */
 typedef int (*xui_chart_tooltip_proc)(xui_widget_t* pWidget, int iSeries, int iItem, char* sBuffer, int iCapacity, void* pUser);
+typedef xstrview (*xui_chart_tooltip_owned_proc)(xui_widget_t* pWidget, int iSeries, int iItem, void* pUser);
 typedef int (*xui_chart_context_proc)(xui_widget_t* pWidget, const xui_chart_hit_t* pHit, float fX, float fY, void* pUser);
 typedef int (*xui_tag_input_context_proc)(xui_widget_t* pWidget, int iIndex, float fX, float fY, void* pUser);
 typedef int (*xui_flow_context_proc)(xui_widget_t* pWidget, const xui_flow_hit_t* pHit, float fX, float fY, void* pUser);
@@ -3154,8 +3312,12 @@ typedef int (*xui_inventory_drag_proc)(xui_widget_t* pWidget, int iSlot, void* p
 typedef int (*xui_inventory_drop_proc)(xui_widget_t* pWidget, int iFromSlot, int iToSlot, int iDropMode, void* pUser);
 typedef void (*xui_inventory_split_proc)(xui_widget_t* pWidget, int iSlot, int iCount, void* pUser);
 typedef int (*xui_inventory_tooltip_proc)(xui_widget_t* pWidget, int iSlot, const xui_inventory_slot_t* pSlot, char* sBuffer, int iCapacity, void* pUser);
+/* 返回同一 XRT 分配的文本所有权；由控件复制并释放。 */
+typedef xstrview (*xui_inventory_tooltip_owned_proc)(xui_widget_t* pWidget, int iSlot, const xui_inventory_slot_t* pSlot, void* pUser);
 typedef int (*xui_inventory_slot_render_proc)(xui_widget_t* pWidget, int iSlot, const xui_inventory_slot_t* pSlot, xui_draw_context_t* pDraw, xui_rect_t tRect, uint32_t iState, void* pUser);
 typedef int (*xui_inventory_animation_render_proc)(xui_widget_t* pWidget, int iSlot, const xui_inventory_slot_t* pSlot, xui_animation_object_t* pAnimation, xui_draw_context_t* pDraw, xui_rect_t tRect, uint32_t iState, uint32_t iFlags, uint32_t iTint, void* pUser);
+/* 动画绘制层使用槽位数据和回调环境，无需应用私有的动画指针。 */
+typedef int (*xui_inventory_animation_layer_proc)(xui_widget_t* pWidget, int iSlot, const xui_inventory_slot_t* pSlot, xui_draw_context_t* pDraw, xui_rect_t tRect, uint32_t iState, uint32_t iFlags, uint32_t iTint, void* pUser);
 /* Filter/compare callbacks receive const snapshots. They may mutate or destroy the grid; the operation then aborts safely. */
 typedef int (*xui_inventory_filter_proc)(xui_widget_t* pWidget, int iSlot, const xui_inventory_slot_t* pSlot, void* pUser);
 typedef int (*xui_inventory_compare_proc)(xui_widget_t* pWidget, int iSlotA, const xui_inventory_slot_t* pSlotA, int iSlotB, const xui_inventory_slot_t* pSlotB, void* pUser);
@@ -3171,12 +3333,16 @@ typedef void (*xui_cascader_change_proc)(xui_widget_t* pWidget, int iLeafIndex, 
 typedef void (*xui_color_picker_change_proc)(xui_widget_t* pWidget, uint32_t iColor, void* pUser);
 typedef void (*xui_icon_picker_change_proc)(xui_widget_t* pWidget, uint32_t iOldId, uint32_t iNewId, void* pUser);
 typedef int (*xui_icon_picker_format_proc)(xui_widget_t* pWidget, xui_icon_t* pIcon, char* sBuffer, int iCapacity, void* pUser);
+/* Returns caller-owned XRT text, released with xrtFree by the Picker. A
+ * missing span is empty. The display remains a bounded C-string preview. */
+typedef xstrview (*xui_icon_picker_text_owned_proc)(xui_widget_t* pWidget, xui_icon_t* pIcon, void* pUser);
 typedef void (*xui_date_picker_proc)(xui_widget_t* pWidget, xtime tStart, xtime tEnd, int iMode, void* pUser);
 typedef void (*xui_input_change_proc)(xui_widget_t* pWidget, const char* sText, void* pUser);
 typedef struct xui_edit_event_t {
 	uint32_t iSize;
 	int iType;
-	/* Document-backed controls may leave sText NULL; iTextSize remains authoritative. */
+	/* The managed callback can report a byte count without exposing a text
+	 * pointer. Legacy callbacks use zero when no text pointer is provided. */
 	const char* sText;
 	int iTextSize;
 	int iSelectionStart;
@@ -3196,6 +3362,7 @@ typedef void (*xui_text_edit_change_proc)(xui_widget_t* pWidget, const char* sTe
 typedef void (*xui_numeric_input_change_proc)(xui_widget_t* pWidget, float fValue, void* pUser);
 typedef void (*xui_numeric_input_error_proc)(xui_widget_t* pWidget, int bError, void* pUser);
 typedef int (*xui_numeric_input_format_proc)(float fValue, char* sBuffer, int iCapacity, void* pUser);
+typedef xstrview (*xui_numeric_input_text_owned_proc)(float fValue, void* pUser);
 
 /* 输入框装饰描述（图标/按钮/间距）。 */
 typedef struct xui_input_decoration_desc_t {
@@ -3693,6 +3860,47 @@ typedef struct xui_inventory_slot_query_t {
 	xui_inventory_compare_proc onCompare;
 	void* pCompareUser;
 } xui_inventory_slot_query_t;
+
+/* Data that can be edited without replacing the slot's icon or animation. */
+typedef struct xui_inventory_slot_settings_t {
+	int iSlotId;
+	int iItemId;
+	int iCount;
+	int iMaxCount;
+	int iSlotType;
+	int iItemType;
+	uint32_t iFlags;
+	uint32_t iQualityColor;
+	float fCooldownRate;
+	float fDurabilityRate;
+} xui_inventory_slot_settings_t;
+
+typedef struct xui_inventory_slot_content_t {
+	xui_inventory_slot_settings_t tSettings;
+	/* The setter copies both strings. Getter pointers are borrowed until the
+	 * next slot mutation or grid destruction. */
+	const char* sText;
+	const char* sHotkey;
+} xui_inventory_slot_content_t;
+
+/* Complete editable slot descriptor. The setter copies the strings and uses
+ * the same icon ownership rule as SetSlotIcon. Getter pointers are borrowed
+ * until the next slot mutation or grid destruction. The legacy animation
+ * object is supplied by the C caller and is unaffected by descriptor edits. */
+typedef struct xui_inventory_slot_desc_t {
+	uint32_t iSize;
+	xui_inventory_slot_settings_t tSettings;
+	const char* sText;
+	const char* sHotkey;
+	struct xui_surface_t* pIcon;
+	xui_rect_t tIconSrc;
+	uint32_t iIconTint;
+	uint32_t iAnimationFlags;
+	float fAnimationScale;
+	uint32_t iAnimationTint;
+} xui_inventory_slot_desc_t;
+
+typedef struct xui_inventory_indices_t* xui_inventory_indices;
 
 typedef struct xui_inventory_gamepad_profile_t {
 	uint32_t iSize;
@@ -4544,6 +4752,25 @@ struct xui_tree_view_node_t {
 	void* pUser;
 };
 
+/* Tree node values. Depth and child presence describe the resolved hierarchy;
+ * the setter derives them from the order and parent IDs. */
+typedef struct xui_tree_node_state_t {
+	int iId;
+	int iParent;
+	int iDepth;
+	int bExpanded;
+	int bEnabled;
+	int bHasChildren;
+	int bIconReserved;
+	int bCheckReserved;
+	int bChecked;
+} xui_tree_node_state_t;
+
+typedef struct xui_tree_node_desc_t {
+	xui_tree_node_state_t tState;
+	const char* sText;
+} xui_tree_node_desc_t;
+
 /* Owning adapter output. Initialize once, never bit-copy a live record, and
  * Dispose after use. _tText is PRIVATE owned XRT storage; bindings must hide
  * it. Text access goes through SetText/GetText, not writable pointer fields. */
@@ -4616,6 +4843,33 @@ struct xui_table_view_column_t {
 	void* pRenderUser;
 	xui_rect_t tRect;
 };
+
+/* Values accepted by the descriptor setters. The same fields are reported
+ * by the getters after the table has resolved its native column defaults. */
+typedef struct xui_table_column_settings_t {
+	int iId;
+	float fWidth;
+	float fMinWidth;
+	float fMaxWidth;
+	int bVisible;
+	int bVisibleSet;
+	int bResizable;
+	int bResizableSet;
+	int iAlign;
+	int iType;
+	int bHasStyle;
+	uint32_t iBackgroundColor;
+	uint32_t iTextColor;
+	uint32_t iGridColor;
+} xui_table_column_settings_t;
+
+typedef struct xui_table_column_desc_t {
+	xui_table_column_settings_t tSettings;
+	const char* sId;
+	const char* sTitle;
+	/* Computed geometry returned by the getter. Setters ignore this field. */
+	xui_rect_t tRect;
+} xui_table_column_desc_t;
 
 struct xui_table_view_row_t {
 	float fHeight;
@@ -4858,6 +5112,28 @@ struct xui_timeline_layer_t {
 	uint32_t iColor;
 	void* pUser;
 };
+
+/* 借用文本仅在当前图层或区间保持不变期间有效。 */
+typedef struct xui_timeline_layer_desc_t {
+	int iId;
+	const char* sName;
+	int bVisible;
+	int bLocked;
+	int bSelected;
+	float fHeight;
+	uint32_t iColor;
+} xui_timeline_layer_desc_t;
+
+typedef struct xui_timeline_span_desc_t {
+	int iLayer;
+	int iId;
+	int iStartFrame;
+	int iEndFrame;
+	int iType;
+	const char* sCustomType;
+	const char* sLabel;
+	uint32_t iColor;
+} xui_timeline_span_desc_t;
 
 struct xui_timeline_selection_t {
 	int iLayer;
@@ -5334,6 +5610,12 @@ typedef struct xui_cascader_item_t {
 	void* pUser;
 } xui_cascader_item_t;
 
+/* 选中路径的值快照。只有 arrValues[0..iDepth) 属于当前选择。 */
+typedef struct xui_cascader_path_t {
+	int iDepth;
+	int arrValues[XUI_CASCADER_PATH_CAPACITY];
+} xui_cascader_path_t;
+
 /* 级联选择器创建描述。 */
 typedef struct xui_cascader_desc_t {
 	uint32_t iSize;
@@ -5780,6 +6062,43 @@ typedef struct xui_accessibility_event_t {
 typedef int (*xui_accessible_count_proc)(xui_widget_t* pWidget, void* pUser);
 typedef int (*xui_accessible_get_proc)(xui_widget_t* pWidget, int iIndex, xui_accessible_node_t* pNode, void* pUser);
 typedef int (*xui_accessible_action_proc)(xui_widget_t* pWidget, uint64_t iNodeId, int iAction, const void* pData, void* pUser);
+typedef struct xui_accessible_node_output_t xui_accessible_node_output_t;
+typedef struct xui_accessible_node_values_t {
+	uint64_t iId, iParentId;
+	int iRole;
+	uint32_t iState;
+	xui_rect_t tBounds;
+	int iTextStart, iTextEnd, iLevel, iRow, iColumn, iRowCount, iColumnCount;
+	uint32_t iActions;
+	xui_accessible_range_t tRange;
+} xui_accessible_node_values_t;
+typedef struct xui_accessible_node_text_t {
+	const char* sName;
+	const char* sValue;
+	const char* sDescription;
+} xui_accessible_node_text_t;
+
+/* Callback-only snapshot of a standard action payload. */
+#define XUI_ACCESSIBLE_PAYLOAD_NONE 0
+#define XUI_ACCESSIBLE_PAYLOAD_SELECTION 1
+#define XUI_ACCESSIBLE_PAYLOAD_NUMBER 2
+#define XUI_ACCESSIBLE_PAYLOAD_TEXT 3
+typedef struct xui_accessible_action_data_t {
+	int iKind;
+	int iAnchor, iCaret;
+	double fNumber;
+	const char* sText;
+} xui_accessible_action_data_t;
+
+typedef int (*xui_accessible_node_owned_proc)(xui_widget pWidget, int iIndex, xui_accessible_node_output_t* pOutput, void* pUser);
+typedef int (*xui_accessible_action_owned_proc)(xui_widget pWidget, uint64_t iNodeId, int iAction, const xui_accessible_action_data_t* pData, void* pUser);
+typedef struct xui_accessible_provider_desc_t {
+	uint32_t iSize;
+	xui_accessible_count_proc onCount;
+	xui_accessible_node_owned_proc onNode;
+	xui_accessible_action_owned_proc onAction;
+	void* pUser;
+} xui_accessible_provider_desc_t;
 typedef void (*xui_accessibility_event_proc)(xui_context_t* pContext, xui_widget_t* pWidget,
 	const xui_accessibility_event_t* pEvent, void* pUser);
 
@@ -5880,7 +6199,43 @@ typedef struct xui_tooltip_desc_t {
 	void* pUser;
 } xui_tooltip_desc_t;
 
+typedef struct xui_tooltip_placement_t {
+	int iAnchor;
+	int bCustomAnchorRect;
+	xui_rect_t tAnchorRect;
+	float fOffsetX;
+	float fOffsetY;
+	float fDelay;
+	int bFollowCursor;
+} xui_tooltip_placement_t;
+
+typedef struct xui_tooltip_info_t {
+	uint32_t iSize;
+	int iType;
+	const char* sText;
+	xui_tooltip_placement_t tPlacement;
+} xui_tooltip_info_t;
+
+typedef struct xui_custom_tooltip_desc_t {
+	uint32_t iSize;
+	xui_tooltip_placement_t tPlacement;
+	xui_tooltip_measure_proc onMeasure;
+	xui_tooltip_paint_proc onPaint;
+	void* pUser;
+} xui_custom_tooltip_desc_t;
+
 typedef int (*xui_tooltip_resolve_proc)(xui_context pContext, xui_widget pWidget, xui_tooltip_desc_t* pDesc, void* pUser);
+
+typedef struct xui_tooltip_reply_t xui_tooltip_reply_t;
+typedef int (*xui_tooltip_reply_proc)(xui_context pContext, xui_widget pWidget, xui_tooltip_reply_t* pReply, void* pUser);
+
+typedef struct xui_tooltip_resolver_desc_t {
+	uint32_t iSize;
+	xui_tooltip_reply_proc onResolve;
+	xui_tooltip_measure_proc onMeasure;
+	xui_tooltip_paint_proc onPaint;
+	void* pUser;
+} xui_tooltip_resolver_desc_t;
 
 #define XUI_EVENT_TEXT_CAPACITY 4096
 
@@ -6301,6 +6656,14 @@ XUI_API int xuiCreateEx(const xui_context_desc_t* pDesc, xui_context* ppContext)
  * Raw userdata/array/provider pointers and raw callbacks are not made owning
  * by this constructor; use their documented Owned registrations where present. */
 XUI_API int xuiCreateOwned(xui_proxy pProxy, xui_context* ppContext);
+/* Default XGE Context. SVG document loading is selected by the icon factory. */
+XUI_API int xuiCreateXge(xui_context* ppContext);
+XUI_API int xuiContextXgeLoadFont(xui_context pContext, xui_font* ppFont, const char* sPath, float fSize, uint32_t iFlags);
+XUI_API int xuiContextXgeCreateSurfaceRGBA(xui_context pContext, xui_surface* ppSurface, int iWidth, int iHeight,
+    const void* pPixels, int iStride, uint32_t iFlags);
+XUI_API int xuiContextXgeClearSurface(xui_context pContext, xui_surface pTarget, uint32_t iColor);
+XUI_API int xuiContextXgeDrawSurface(xui_context pContext, xui_surface pSurface, xui_rect_t tSrc,
+    xui_rect_t tDst, uint32_t iColor, uint32_t iFlags);
 /* Managed-context variant with an explicit system-font policy descriptor. */
 XUI_API int xuiCreateOwnedEx(xui_proxy pProxy, const xui_context_desc_t* pDesc, xui_context* ppContext);
 XUI_API xui_proxy xuiGetProxyOwned(xui_context pContext);
@@ -6320,9 +6683,9 @@ XUI_API int xuiClipboardCopyDataWithTransfer(xui_context context,xui_data_object
     const xn_transfer_services_v1* services);
 /* 销毁上下文及全部控件树。 */
 XUI_API void xuiDestroy(xui_context pContext);
-/* Accepted logical close consumes the context owner even when physical cleanup
- * fails. A surrounding operation can defer that cleanup; its enclosing Scope
- * reports the failure at its physical tail. Rejected calls consume nothing. */
+/* Logical close stops new work. When cleanup has to wait, the Context owner
+ * remains with the caller and pConsumed stays false. Retry on the owning
+ * thread. A checked failure and owner consumption are independent outcomes. */
 XUI_API int xuiDestroyOwnerChecked(xui_context pContext, bool* pConsumed);
 XUI_API int xuiDestroyChecked(xui_context pContext);
 /* Watch logical destruction, before user destructors and physical free.
@@ -6331,6 +6694,10 @@ XUI_API int xuiDestroyChecked(xui_context pContext);
  * A watch is weak: it neither owns the native object nor retains pUser/code.
  * The caller must keep callback code/data resident until detach/notification. */
 XUI_API int xuiContextLifetimeWatch(xui_context pContext, xui_lifetime_link_t* pLink,
+	xui_lifetime_invalidate_proc onInvalidate, void* pUser);
+/* Weak owner-directory watch. Fires when checked retirement consumes the
+ * Context owner, after all retryable cleanup and before storage is freed. */
+XUI_API int xuiContextRetirementWatch(xui_context pContext, xui_lifetime_link_t* pLink,
 	xui_lifetime_invalidate_proc onInvalidate, void* pUser);
 XUI_API int xuiWidgetLifetimeWatch(xui_widget pWidget, xui_lifetime_link_t* pLink,
 	xui_lifetime_invalidate_proc onInvalidate, void* pUser);
@@ -6349,11 +6716,23 @@ XUI_API void xuiLifetimeUnwatch(xui_lifetime_link_t* pLink);
  * is a no-op. Balance every successful Begin on all exits; End executes user
  * code and rejects reentry on the same ending token. */
 XUI_API int xuiCallScopeBegin(xui_context pContext, xui_call_scope_t* pScope);
+/* Managed foreign-view glue uses this entry. During a guarded retained callback
+ * it may claim the callback's single lifetime scope; other scoped operations
+ * into that Context are refused until the callback returns. */
+XUI_API int xuiCallScopeBeginManaged(xui_context pContext, xui_call_scope_t* pScope);
 XUI_API int xuiCallScopeEnd(xui_call_scope_t* pScope);
 /* 注册错误回调（全部框架错误的统一出口）。 */
 XUI_API int xuiSetErrorCallback(xui_context pContext, xui_error_proc onError, void* pUser);
+/* Owned registration retains one real owner before publication. Replacement,
+ * clearing and Context destruction consume it. The selected callback remains
+ * alive through self-replacement/clear and recursive errors remain suppressed.
+ * Native callbacks are creator-thread synchronous. Error text/widget pointers
+ * are borrowed for this call only; copy text before returning. */
+XUI_API int xuiSetErrorCallbackOwned(xui_context pContext, xui_error_proc onError, void* pUser, const xui_callback_owner_t* pOwner);
 /* 注册无障碍事件回调（平台桥接消费）。 */
 XUI_API int xuiSetAccessibilityEventCallback(xui_context pContext, xui_accessibility_event_proc onEvent, void* pUser);
+/* Shared owner is held through publication and active notification snapshots. */
+XUI_API int xuiSetAccessibilityEventCallbackOwned(xui_context pContext, xui_accessibility_event_proc onEvent, void* pUser, const xui_callback_owner_t* pOwner);
 /* 主动上报错误（走上下文错误回调链）。 */
 XUI_API int xuiReportError(xui_context pContext, const xui_error_info_t* pError);
 /* 设置进程级默认语言（新上下文继承）。 */
@@ -6382,6 +6761,31 @@ XUI_API xarray* xuiGetLanguageTextArray(xui_language pLanguage);
 XUI_API const char* xuiGetLanguageCode(xui_language pLanguage);
 /* 读取语言显示名。 */
 XUI_API const char* xuiGetLanguageName(xui_language pLanguage);
+/* Context-owned language observation. Notifications precede freeing strings
+ * or slots; observer storage is caller-owned and allocates nothing. */
+XUI_API int xuiLanguageLifetimeWatch(xui_language pLanguage, xui_lifetime_link_t* pLink,
+    xui_lifetime_invalidate_proc onInvalidate, void* pUser);
+/* Factory rollback for a newly created custom pack. Built-in, active or
+ * fallback-referenced packs are rejected unchanged. Removed is independent
+ * of a later checked call-scope failure; dropping a language view never calls
+ * this operation. Normal pack lifetime remains the owning Context's lifetime. */
+XUI_API int xuiLanguageRollbackCreate(xui_language pLanguage, bool* pRemoved);
+/* Read the pack's own slots, without translation/fallback or exposing its
+ * mutable xarray. Text is borrowed until mutation/Context release. NULL is an
+ * unset/invalid slot; a present empty string is distinct. IDs are one-based. */
+XUI_API uint64_t xuiLanguageGetTextCount(xui_language pLanguage);
+XUI_API const char* xuiLanguageGetText(xui_language pLanguage, int iTextId);
+/* Zero-based position within the pack's own slots. An unset slot succeeds
+ * with NULL text. The string is borrowed until slot mutation or Context close.
+ * Failure leaves the output unchanged. */
+XUI_API int xuiLanguageGetTextAt(xui_language pLanguage, uint64_t iIndex,
+    xui_language_text_view_t* pOutput);
+XUI_API xui_context xuiLanguageGetContext(xui_language pLanguage);
+/* Status/output creation for managed callers. A non-NULL output transfers a
+ * new Context registry entry even on checked tail failure; failed publication
+ * uses RollbackCreate. Code/name are copied, fallback follows CreateLanguage. */
+XUI_API int xuiCreateLanguageOwned(xui_context pContext, const char* sCode,
+    const char* sName, int iFallbackLanguageId, xui_language* pLanguage);
 /* 按文本 id 取当前语言译文（无翻译回落默认语言）。 */
 XUI_API const char* xuiTranslate(xui_context pContext, int iTextId);
 /* 绑定渲染代理（xuiCreate 后、渲染前调用；引擎适配见 xuiProxyXge）。 */
@@ -6401,8 +6805,24 @@ typedef bool (*xui_proxy_payload_ready_proc)(const void* pPayload);
 #define XUI_PROXY_OWNED_ANYTHREAD_FINALIZE UINT32_C(1)
 XUI_API int xuiProxyCreateOwnedEx(const xui_proxy_t* pSource, const xui_callback_owner_t* pBackendOwner, uint32_t iFlags, xui_proxy* ppProxy);
 XUI_API int xuiProxyCreateOwned(const xui_proxy_t* pSource, const xui_callback_owner_t* pBackendOwner, xui_proxy* ppProxy);
+/* The three destruction slots in pSource are semantic hooks for this
+ * Proxy's value-owned resources. The published table's corresponding slots
+ * consume the native owner, deferring a busy dependency to the Proxy queue.
+ * Hooks run once on the creator thread, with the backend value still live. */
+XUI_API int xuiProxyCreateCustomOwned(const xui_proxy_t* pSource, const xui_callback_owner_t* pBackendOwner, xui_proxy* ppProxy);
+/* Stable dimensions for the pointer-only RGBA read ABI of a custom
+ * value-owned Surface. The first successful descriptor fixes the extent;
+ * subsequent conflicting descriptors fail before any pixels are accessed. */
+typedef struct xui_surface_read_extent_t {
+	int iWidth;
+	int iHeight;
+} xui_surface_read_extent_t;
+XUI_API int xuiProxyGetSurfaceReadExtent(xui_proxy pProxy, xui_surface pSurface, xui_surface_read_extent_t* pExtent);
 XUI_API int xuiProxyXgeCreate(xui_proxy* ppProxy);
 XUI_API int xuiProxyAddRef(xui_proxy pProxy);
+/* Share APIs transfer one independent owner on the resource's creator
+ * thread. The output is NULL on failure. */
+XUI_API int xuiProxyShareOwned(xui_proxy pProxy, xui_proxy* ppShared);
 XUI_API int xuiProxyReleaseOwnerChecked(xui_proxy pProxy, bool* pConsumed);
 XUI_API xrtownershipref xuiProxyOwnership(xui_proxy pProxy);
 XUI_API bool xuiProxyIsOwned(const xui_proxy_t* pProxy);
@@ -6417,8 +6837,32 @@ XUI_API int xuiSurfaceCreateOwned(xui_proxy pProxy, size_t iPayloadSize, xui_pro
 typedef struct xui_draw_scope_t {const void* _pSelf; xui_draw_context _pDraw;} xui_draw_scope_t;
 XUI_API int xuiDrawCreateOwned(xui_proxy pProxy, xui_surface pTarget, size_t iPayloadSize, xui_proxy_payload_finalize_proc onEnd, xui_draw_context* ppDraw, void** ppPayload);
 XUI_API int xuiDrawCreateOwnedEx(xui_proxy pProxy, xui_surface pTarget, size_t iPayloadSize, xui_proxy_payload_finalize_proc onEnd, xui_proxy_payload_ready_proc onCanEnd, xui_draw_context* ppDraw, void** ppPayload);
+/* Custom providers can store one retained XRT value in the same resource
+ * allocation. The value is a real ownership edge and is released on semantic
+ * retirement. These resources confine value access and retirement to the
+ * creating thread. Get transfers an independent reference, possibly NULL. */
+XUI_API int xuiSurfaceCreateWithValueOwned(xui_proxy pProxy, const xvalue* pValue, xui_surface* ppSurface);
+XUI_API int xuiFontCreateWithValueOwned(xui_proxy pProxy, const xvalue* pValue, xui_font* ppFont);
+XUI_API int xuiDrawCreateWithValueOwned(xui_proxy pProxy, const xvalue* pValue, xui_surface pTarget, xui_draw_context* ppDraw);
+/* These setters initialize an empty callback output slot. On successful
+ * publication the caller takes the usual owner. Before publication, Rollback
+ * consumes that owner on the creator thread, even if retirement must wait.
+ * Drain retries one pending batch on a live, independently owned Proxy.
+ * A C owner must drain before releasing its last external Proxy reference. */
+XUI_API int xuiSurfaceStageCallbackOutput(xui_surface* ppSurface, xui_proxy pProxy, const xvalue* pValue);
+XUI_API int xuiFontStageCallbackOutput(xui_font* ppFont, xui_proxy pProxy, const xvalue* pValue);
+XUI_API int xuiDrawStageCallbackOutput(xui_draw_context* ppDraw, xui_proxy pProxy, const xvalue* pValue, xui_surface pTarget);
+XUI_API void xuiSurfaceRollbackCallbackOutput(xui_surface pSurface);
+XUI_API void xuiFontRollbackCallbackOutput(xui_font pFont);
+XUI_API void xuiDrawRollbackCallbackOutput(xui_draw_context pDraw);
+XUI_API int xuiProxyDrainCallbackRollbacks(xui_proxy pProxy);
+XUI_API int xuiSurfaceGetValueOwned(xui_surface pSurface, xvalue** ppValue);
+XUI_API int xuiFontGetValueOwned(xui_font pFont, xvalue** ppValue);
+XUI_API int xuiDrawGetValueOwned(xui_draw_context pDraw, xvalue** ppValue);
 XUI_API int xuiDrawEndChecked(xui_draw_context pDraw);
 XUI_API int xuiDrawAddRef(xui_draw_context pDraw);
+/* A shared view is the same session; End affects every view. */
+XUI_API int xuiDrawShareOwned(xui_draw_context pDraw, xui_draw_context* ppShared);
 XUI_API int xuiDrawReleaseOwnerChecked(xui_draw_context pDraw, bool* pConsumed);
 XUI_API int xuiDrawReleaseChecked(xui_draw_context pDraw);
 XUI_API int xuiDrawCallScopeBegin(xui_draw_context pDraw, xui_draw_scope_t* pScope);
@@ -6428,10 +6872,12 @@ XUI_API xui_proxy xuiDrawGetProxy(xui_draw_context pDraw); /* borrowed; NULL aft
 XUI_API xui_surface xuiDrawGetTarget(xui_draw_context pDraw); /* borrowed; NULL after End */
 XUI_API xrtownershipref xuiDrawOwnership(xui_draw_context pDraw);
 XUI_API int xuiFontAddRef(xui_font pFont);
+XUI_API int xuiFontShareOwned(xui_font pFont, xui_font* ppShared);
 XUI_API int xuiFontReleaseOwnerChecked(xui_font pFont, bool* pConsumed);
 XUI_API xui_proxy xuiFontGetProxy(xui_font pFont); /* borrowed, exact capability */
 XUI_API xrtownershipref xuiFontOwnership(xui_font pFont);
 XUI_API int xuiSurfaceAddRef(xui_surface pSurface);
+XUI_API int xuiSurfaceShareOwned(xui_surface pSurface, xui_surface* ppShared);
 XUI_API int xuiSurfaceReleaseOwnerChecked(xui_surface pSurface, bool* pConsumed);
 XUI_API xui_proxy xuiSurfaceGetProxy(xui_surface pSurface);
 XUI_API xrtownershipref xuiSurfaceOwnership(xui_surface pSurface);
@@ -6628,8 +7074,13 @@ XUI_API void xuiClearFonts(xui_context pContext);
 /* 注册命名资源（surface/纹理等，按名全局可查）。同名且描述完全一致时幂等；
  * 替换仍被外部引用的资源或复用其拥有型句柄时返回 XUI_ERROR_INVALID_STATE。 */
 XUI_API int xuiResourceSet(xui_context pContext, xui_resource* ppResource, const xui_resource_desc_t* pDesc);
+/* The Context retains its own reference to a compatible managed resource. */
+XUI_API int xuiResourceSetSurface(xui_context pContext, const char* sName, xui_surface pSurface);
+XUI_API int xuiResourceSetFont(xui_context pContext, const char* sName, xui_font pFont);
 /* 按名查找资源；不存在返回 NULL。 */
 XUI_API xui_resource xuiResourceFind(xui_context pContext, const char* sName);
+/* Watches expire before resource release callbacks on replacement, removal or Context destruction. */
+XUI_API int xuiResourceLifetimeWatch(xui_resource pResource, xui_lifetime_link_t* pLink, xui_lifetime_invalidate_proc onInvalidate, void* pUser);
 /* 移除资源注册并释放注册表引用；仍有外部引用时返回 XUI_ERROR_INVALID_STATE。 */
 XUI_API int xuiResourceRemove(xui_resource pResource);
 /* 标记资源内容已变更；修订号会传递到全部直接和间接依赖资源。 */
@@ -6640,6 +7091,9 @@ XUI_API const char* xuiResourceGetName(xui_resource pResource);
 XUI_API int xuiResourceGetKind(xui_resource pResource);
 /* 读取资源底层句柄（按种类解释）。 */
 XUI_API void* xuiResourceGetHandle(xui_resource pResource);
+/* Borrowed managed resources. A wrong kind or an unmanaged handle yields NULL. */
+XUI_API xui_surface xuiResourceGetSurface(xui_resource pResource);
+XUI_API xui_font xuiResourceGetFont(xui_resource pResource);
 /* 读取资源修订号。 */
 XUI_API uint32_t xuiResourceGetGeneration(xui_resource pResource);
 /* Changes after a successful Set/Remove/Touch, including surface replacement.
@@ -6651,6 +7105,17 @@ XUI_API int xuiResourceAddRef(xui_resource pResource);
 XUI_API int xuiResourceRelease(xui_resource pResource);
 /* 读取资源引用计数。 */
 XUI_API int xuiResourceGetRefCount(xui_resource pResource);
+/* A reference prevents registry replacement/removal until release. Closing
+ * the Context invalidates the reference. Use and release it on its creator thread. */
+typedef struct xui_resource_reference_t xui_resource_reference_t;
+XUI_API int xuiResourceRetainReference(xui_resource pResource, xui_resource_reference_t** ppReference);
+XUI_API bool xuiResourceReferenceIsLive(const xui_resource_reference_t* pReference);
+XUI_API int xuiResourceReferenceReleaseOwnerChecked(xui_resource_reference_t* pReference, bool* pConsumed);
+XUI_API int xuiResourceReferenceRelease(xui_resource_reference_t* pReference);
+/* Reserve the registry entry only for this synchronous callback. It may
+ * request Context close. The reservation ends before deferred destruction. */
+typedef int (*xui_resource_reservation_proc)(void* pUser);
+XUI_API int xuiResourceWithReservation(xui_resource pResource, xui_resource_reservation_proc onVisit, void* pUser);
 /* 声明资源依赖（依赖失效会传递到本资源及其依赖方）。 */
 XUI_API int xuiResourceAddDependency(xui_resource pResource, xui_resource pDependency);
 /* 清空依赖声明。 */
@@ -6682,8 +7147,14 @@ XUI_API xui_icon_category xuiIconCategoryGetAt(xui_context pContext, int iIndex)
 XUI_API int xuiIconCategoryAddRef(xui_icon_category pCategory);
 /* 类别引用计数减一，归零时释放。 */
 XUI_API int xuiIconCategoryRelease(xui_icon_category pCategory);
+/* Remove only this object's registry owner. Explicit AddRef references remain
+ * caller-owned. accepted stays true if a later finalizer reports failure. */
+XUI_API int xuiIconCategoryRemoveOwnerChecked(xui_icon_category pCategory, bool* pAccepted);
 /* 读取类别引用计数。 */
 XUI_API int xuiIconCategoryGetRefCount(xui_icon_category pCategory);
+/* Observers detach before physical destruction, including Context shutdown.
+ * Storage belongs to the caller until invalidation or xuiLifetimeUnwatch. */
+XUI_API int xuiIconCategoryLifetimeWatch(xui_icon_category pCategory, xui_lifetime_link_t* pLink, xui_lifetime_invalidate_proc onInvalidate, void* pUser);
 /* 读取类别名。 */
 XUI_API const char* xuiIconCategoryGetName(xui_icon_category pCategory);
 /* 读取类别修订号（内容变更自增，驱动缓存失效）。 */
@@ -6717,12 +7188,32 @@ XUI_API int xuiIconAddRasterFile(xui_icon_category pCategory, const char* sName,
 XUI_API int xuiIconAddRasterMemory(xui_icon_category pCategory, const char* sName, const void* pData, int iSize, const xui_icon_desc_t* pDesc, xui_icon* ppIcon);
 /* 以 surface 子区域添加图标。 */
 XUI_API int xuiIconAddSurface(xui_icon_category pCategory, const char* sName, xui_surface pSurface, xui_rect_t tSource, uint32_t iSurfaceFlags, const xui_icon_desc_t* pDesc, xui_icon* ppIcon);
+/* Register an icon using a compatible owned Surface, retaining a separate
+ * reference. Both the caller and the icon keep their own references. */
+XUI_API int xuiIconAddSurfaceShared(xui_icon_category pCategory, const char* sName, xui_surface pSurface, xui_rect_t tSource, const xui_icon_desc_t* pDesc, xui_icon* ppIcon);
 /* 以资源对象子区域添加图标。 */
 XUI_API int xuiIconAddResource(xui_icon_category pCategory, const char* sName, xui_resource pResource, xui_rect_t tSource, const xui_icon_desc_t* pDesc, xui_icon* ppIcon);
 /* 添加别名图标（指向既有图标；别名链深度上限 32）。 */
 XUI_API int xuiIconAddAlias(xui_icon_category pCategory, const char* sName, xui_icon pTarget, const xui_icon_desc_t* pDesc, xui_icon* ppIcon);
 /* 添加自绘图标（注册绘制回调）。 */
 XUI_API int xuiIconAddCustom(xui_icon_category pCategory, const char* sName, const xui_icon_custom_desc_t* pCustom, const xui_icon_desc_t* pDesc, xui_icon* ppIcon);
+/* Immutable owned custom callback group. Each callback has independent user
+ * data/owner; an absent callback must have no owner. All owners are acquired
+ * transactionally before publication and traced from the actual Context.
+ * Draw is required. Active Icon operations retain the complete group through
+ * the callback return/output tail. Destroy runs once before the four owners
+ * are dropped, including when physical deletion follows Context close.
+ * Callback arguments remain borrowed for that invocation. Failure before
+ * publication does not invoke Destroy; post-publication retirement/rollback
+ * does. A checked cleanup failure can accompany a non-NULL published result;
+ * native callers must remove that partial result. Expiry before return yields
+ * NULL/INVALID_STATE. Cleanup never retries a consuming Drop. */
+XUI_API int xuiIconAddCustomOwned(xui_icon_category pCategory, const char* sName,
+    xui_icon_custom_draw_proc onDraw, void* pDrawUser, const xui_callback_owner_t* pDrawOwner,
+    xui_icon_custom_measure_proc onMeasure, void* pMeasureUser, const xui_callback_owner_t* pMeasureOwner,
+    xui_icon_custom_prepare_proc onPrepare, void* pPrepareUser, const xui_callback_owner_t* pPrepareOwner,
+    xui_icon_custom_destroy_proc onDestroy, void* pDestroyUser, const xui_callback_owner_t* pDestroyOwner,
+    const xui_icon_desc_t* pDesc, xui_icon* ppIcon);
 /* 按名查找图标（解析别名）；不存在返回 NULL。 */
 XUI_API xui_icon xuiIconFind(xui_icon_category pCategory, const char* sName);
 /* 按图标 id 查找；不存在返回 NULL。 */
@@ -6737,8 +7228,12 @@ XUI_API void xuiIconClear(xui_icon_category pCategory);
 XUI_API int xuiIconAddRef(xui_icon pIcon);
 /* 图标引用计数减一，归零时释放。 */
 XUI_API int xuiIconRelease(xui_icon pIcon);
+XUI_API int xuiIconRemoveOwnerChecked(xui_icon pIcon, bool* pAccepted);
 /* 读取图标引用计数。 */
 XUI_API int xuiIconGetRefCount(xui_icon pIcon);
+/* Invalidation precedes the custom finalizer. Read-only metadata remains
+ * readable in onDestroy; retaining or watching that dying Icon is rejected. */
+XUI_API int xuiIconLifetimeWatch(xui_icon pIcon, xui_lifetime_link_t* pLink, xui_lifetime_invalidate_proc onInvalidate, void* pUser);
 /* 读取图标 id。 */
 XUI_API xui_icon_id xuiIconGetId(xui_icon pIcon);
 /* 读取图标名。 */
@@ -6753,6 +7248,22 @@ XUI_API int xuiIconGetSourceType(xui_icon pIcon);
 XUI_API uint32_t xuiIconGetGeneration(xui_icon pIcon);
 /* 读取图标用户指针。 */
 XUI_API void* xuiIconGetUser(xui_icon pIcon);
+/* XRT data belongs to the individual live Icon, including an alias. This
+ * slot is separate from the borrowed C descriptor user pointer. NULL clears
+ * it. The getter transfers one reference and leaves the output NULL on error.
+ * During Context shutdown the slot is retired before native icon callbacks. */
+XUI_API int xuiIconSetUserValue(xui_icon pIcon, xvalue* pValue);
+XUI_API int xuiIconGetUserValue(xui_icon pIcon, xvalue** ppValue);
+XUI_API uint32_t xuiIconGetFlags(xui_icon pIcon);
+/* References retain the native carrier after unregistration. Context teardown
+ * still invalidates the reference, which remains safe to release. These
+ * references do not own the Context and are used on their creating thread. */
+typedef struct xui_icon_reference_t xui_icon_reference_t;
+XUI_API int xuiIconRetainReference(xui_icon pIcon, xui_icon_reference_t** ppReference);
+XUI_API int xuiIconCategoryRetainReference(xui_icon_category pCategory, xui_icon_reference_t** ppReference);
+XUI_API bool xuiIconReferenceIsLive(const xui_icon_reference_t* pReference);
+XUI_API int xuiIconReferenceReleaseOwnerChecked(xui_icon_reference_t* pReference, bool* pConsumed);
+XUI_API int xuiIconReferenceRelease(xui_icon_reference_t* pReference);
 /* 更新图标元数据（显示名/标签等）。 */
 XUI_API int xuiIconSetMetadata(xui_icon pIcon, const xui_icon_desc_t* pDesc);
 /* 提升图标缓存热度（LRU 保活）。 */
@@ -6789,6 +7300,11 @@ XUI_API const char* xuiVectorIconGetName(int iIndex);
 XUI_API int xuiPainterBegin(xui_context pContext, xui_surface pTarget, xui_painter* ppPainter);
 /* 结束绘制会话并冲刷批命令。 */
 XUI_API int xuiPainterEnd(xui_painter pPainter);
+/* Visit a painter for an active owned Draw and its Context on the creator
+ * thread. Both must use the same Proxy. The Painter is valid only during
+ * the visitor. The caller keeps its ownership of the Draw. */
+typedef int (*xui_painter_visit_proc)(xui_painter pPainter, void* pUser);
+XUI_API int xuiPainterVisit(xui_context pContext, xui_draw_context pDraw, xui_painter_visit_proc onPaint, void* pUser);
 /* 取绘制上下文（命令式绘图入口）。 */
 XUI_API xui_draw_context xuiPainterGetDrawContext(xui_painter pPainter);
 /* 以颜色清除矩形区域。 */
@@ -6890,8 +7406,14 @@ XUI_API int xuiInputImeCompositionEx(xui_context pContext, const xui_ime_composi
 XUI_API int xuiInputViewport(xui_context pContext, int iWidth, int iHeight);
 /* 通知 DPI 变更（级联尺寸与缓存失效）。 */
 XUI_API int xuiInputDpi(xui_context pContext, float fDpiScale);
-/* 轮询一个待处理事件（外接事件循环用）；无事件返回非零。 */
+/* 无事件返回 0，取出一个事件返回 1，失败返回负错误码。 */
 XUI_API int xuiPollEvent(xui_context pContext, xui_event_t* pEvent);
+typedef int (*xui_event_visit_proc)(const xui_event_t* pEvent, void* pUser);
+/* Consume at most one queued event. The view is valid only in the visitor.
+ * A failing visitor still consumes the event and leaves pVisited unchanged.
+ * An empty queue succeeds with false and never invokes the visitor. */
+XUI_API int xuiPollEventVisit(xui_context pContext, xui_event_visit_proc onEvent,
+    void* pUser, bool* pVisited);
 /* 清空事件队列。 */
 XUI_API void xuiClearEvents(xui_context pContext);
 /* Directly dispatched text and IME events are validated against the xui_event_t
@@ -6925,6 +7447,12 @@ XUI_API xui_widget xuiGetPointerCaptureEx(xui_context pContext, uint64_t iPointe
 XUI_API int xuiFocusNext(xui_context pContext, int iForward);
 /* 注册全局热键（键+修饰 → 回调）。 */
 XUI_API int xuiHotKeyRegister(xui_context pContext, xui_widget pWidget, int iKey, uint32_t iModifiers, xui_widget_event_proc onEvent, void* pUser);
+/* The registration owns the callback; the Widget remains weak. Key routing
+ * pins every selected registration before calling any handler. Reentrant
+ * replacement/unregister/clear cannot expire a selected callback. Raw and
+ * command replacement also release previous owned callbacks. NULL callback
+ * preserves the native Widget HOTKEY-event route; use Unregister to remove it. */
+XUI_API int xuiHotKeyRegisterOwned(xui_context pContext, xui_widget pWidget, int iKey, uint32_t iModifiers, xui_widget_event_proc onEvent, void* pUser, const xui_callback_owner_t* pOwner);
 /* 注册热键到命令派发。 */
 XUI_API int xuiHotKeyRegisterCommand(xui_context pContext, xui_widget pWidget, int iKey, uint32_t iModifiers, int iCommand, const char* sCommand, void* pData);
 /* 注销一处热键。 */
@@ -6944,6 +7472,19 @@ XUI_API int xuiTextLayoutDestroyOwnerChecked(xui_text_layout pLayout,bool* pCons
 XUI_API int xuiTextLayoutDestroyChecked(xui_text_layout pLayout);
 XUI_API int xuiTextLayoutRequestClose(xui_text_layout pLayout);
 XUI_API xui_context xuiTextLayoutGetContext(xui_text_layout pLayout);
+/* A zeroed, creator-thread scope protects the layout until End. Reading its
+ * Context pins that Context until End. Other layout calls need no Context pin
+ * from this scope. An expired Context returns NULL. An invalid lookup
+ * publishes a checked XRT error. */
+typedef struct xui_text_layout_context_scope_t {
+    xui_text_layout pLayout;
+    struct xui_text_layout_context_scope_t* pPrevious;
+    struct xui_text_layout_context_scope_t* pNext;
+    xui_call_scope_t tContext;
+} xui_text_layout_context_scope_t;
+XUI_API int xuiTextLayoutContextScopeBegin(xui_text_layout pLayout,xui_text_layout_context_scope_t* pScope);
+XUI_API int xuiTextLayoutContextScopeEnd(xui_text_layout_context_scope_t* pScope);
+XUI_API xui_context xuiTextLayoutGetScopedContext(xui_text_layout pLayout);
 XUI_API bool xuiTextLayoutOwnershipBusy(xui_text_layout pLayout);
 XUI_API bool xuiTextLayoutTraceOwnership(xui_text_layout pLayout,xrtownershipvisitor onVisit,void* pUser);
 /* Only actual unique destruction consumes this watch; Context expiry merely
@@ -6952,6 +7493,15 @@ XUI_API int xuiTextLayoutLifetimeWatch(xui_text_layout pLayout,xui_lifetime_link
 
 /* 以新描述重置布局（复用对象）。 */
 XUI_API int xuiTextLayoutReset(xui_text_layout pLayout, const xui_text_layout_desc_t* pDesc);
+/* Refresh DPI once and read checked state. Any output may be NULL; failure
+ * leaves all state outputs unchanged. Scalar legacy getters below keep their
+ * original zero-on-failure ABI. */
+XUI_API int xuiTextLayoutGetState(xui_text_layout pLayout, xui_vec2_t* pSize, int* pLineCount, int* pTruncated);
+/* Borrow complete source bytes, including embedded NUL, after the same checked
+ * DPI refresh. Output is cleared on failure; the view lasts until reset,
+ * another DPI rebuild or destruction. Caller keeps the layout alive, reads on
+ * its creating thread and excludes mutations while using the borrowed view. */
+XUI_API int xuiTextLayoutGetTextView(xui_text_layout pLayout, xstrview* pView);
 /* 读取布局内容尺寸。 */
 XUI_API xui_vec2_t xuiTextLayoutGetSize(xui_text_layout pLayout);
 /* 读取布局行数。 */
@@ -6971,7 +7521,12 @@ XUI_API int xuiTextShape(xui_context pContext, const xui_text_item_t* pTextItem,
 /* These lifetime APIs accept only the owned factory's record handle.
  * Raw stack records continue to use xuiTextShapeFreeChecked. */
 XUI_API int xuiTextShapeCreateOwned(xui_proxy pProxy, const xui_text_item_t* pTextItem, const xui_text_shape_t** ppShape);
+/* Shapes with the Context's bound Proxy and cached capabilities. A non-NULL
+ * output owns a shape reference even if the Context scope reports an error. */
+XUI_API int xuiContextTextShapeCreateOwned(xui_context pContext, const xui_text_item_t* pTextItem,
+    const xui_text_shape_t** ppShape);
 XUI_API int xuiTextShapeAddRef(const xui_text_shape_t* pShape);
+XUI_API int xuiTextShapeShareOwned(const xui_text_shape_t* pShape, const xui_text_shape_t** ppShared);
 XUI_API int xuiTextShapeReleaseOwnerChecked(const xui_text_shape_t* pShape, bool* pConsumed);
 XUI_API int xuiTextShapeReleaseChecked(const xui_text_shape_t* pShape);
 XUI_API xui_proxy xuiTextShapeGetProxy(const xui_text_shape_t* pShape);
@@ -6981,6 +7536,13 @@ XUI_API int xuiTextShapeGetClusters(const xui_text_shape_t* pShape, const xui_te
 XUI_API int xuiTextShapeGetCarets(const xui_text_shape_t* pShape, const xui_text_caret_t** ppCarets, size_t* pCount);
 XUI_API int xuiTextShapeGetCluster(const xui_text_shape_t* pShape, size_t iIndex, xui_text_cluster_t* pCluster);
 XUI_API int xuiTextShapeGetCaret(const xui_text_shape_t* pShape, size_t iIndex, xui_text_caret_t* pCaret);
+/* Installs application paint during shaping, once, and retains one value by
+ * identity. Treat the retained data as immutable while in use. iRetainedBytes
+ * accounts for additional private payload storage, excluding shared resources. */
+XUI_API int xuiTextShapeAttachPaintValue(xui_text_shape_t* pShape, const xvalue* pValue, size_t iRetainedBytes);
+/* Returns an independent reference on the creating thread. An empty shape
+ * returns NULL; opaque paint from another provider returns UNSUPPORTED. */
+XUI_API int xuiTextShapeGetPaintValueOwned(const xui_text_shape_t* pShape, xvalue** ppValue);
 /* 释放整形输出的字形序列。 */
 /* Checked cleanup always frees clusters/carets. A consumed paint is cleared
  * even on failure; an unconsumed paint and its hooks remain for explicit retry.
@@ -7544,8 +8106,14 @@ XUI_API int xuiChartSetTooltipVisible(xui_widget pWidget, int bVisible);
 XUI_API int xuiChartGetTooltipVisible(xui_widget pWidget);
 /* 注册自定义提示内容回调。 */
 XUI_API int xuiChartSetTooltipCallback(xui_widget pWidget, xui_chart_tooltip_proc onTooltip, void* pUser);
+/* The callback transfers XRT-allocated counted UTF-8. Empty text selects the
+ * default tooltip. The display uses at most 127 bytes at a UTF-8 boundary. */
+XUI_API int xuiChartSetTooltipCallbackOwned(xui_widget pWidget, xui_chart_tooltip_owned_proc onTooltip,
+	void* pUser, const xui_callback_owner_t* pOwner);
 /* 注册右键回调。 */
 XUI_API int xuiChartSetContextMenu(xui_widget pWidget, xui_chart_context_proc onContext, void* pUser);
+XUI_API int xuiChartSetContextMenuOwned(xui_widget pWidget, xui_chart_context_proc onContext,
+	void* pUser, const xui_callback_owner_t* pOwner);
 /* 设置内边距。 */
 XUI_API int xuiChartSetPadding(xui_widget pWidget, xui_thickness_t tPadding);
 /* 读取内边距。 */
@@ -7655,12 +8223,33 @@ XUI_API int xuiCodeDocumentDestroyOwnerChecked(xui_code_document pDocument, bool
 XUI_API int xuiCodeDocumentDestroyChecked(xui_code_document pDocument);
 XUI_API bool xuiCodeDocumentOwnershipBusy(xui_code_document pDocument);
 XUI_API int xuiCodeDocumentLifetimeWatch(xui_code_document pDocument, xui_lifetime_link_t* pLink, xui_lifetime_invalidate_proc onInvalidate, void* pUser);
+/* Internal CodeEdit documents expire at the owning widget's logical close. */
+XUI_API int xuiCodeDocumentEditorLifetimeWatch(xui_code_document document, xui_lifetime_link_t* link, xui_lifetime_invalidate_proc invalidate, void* user);
+/* Address-stable, zero-initialized read/callback lifetime protection. These
+ * scopes pin the actual unique Document (and its observed Context if any),
+ * without setting its writer flag or inventing a reference count. A consumed
+ * owner is physically released only after the final native scope ends. */
+typedef struct xui_code_document_scope_t {
+    struct xui_code_document_scope_t* pSelf;
+    xui_code_document pDocument;
+    xui_context pContext;
+    xui_call_scope_t tContext;
+} xui_code_document_scope_t;
+XUI_API int xuiCodeDocumentCallBegin(xui_code_document pDocument, xui_code_document_scope_t* pScope);
+XUI_API int xuiCodeDocumentCallEnd(xui_code_document_scope_t* pScope);
+/* Pure owner-thread frozen graph enumeration. Internal edit observers are
+ * weak native relationships; an installed owned change callback is an edge. */
+XUI_API bool xuiCodeDocumentTraceOwnership(xui_code_document pDocument,xrtownershipvisitor onVisit,void* pUser);
 /* 整体替换文档内容（清空撤销历史）。 */
 XUI_API int xuiCodeDocumentSetText(xui_code_document pDocument, const char* sText);
 /* 以指定字节长度替换文档内容（支持内嵌 NUL）。 */
 XUI_API int xuiCodeDocumentSetTextLength(xui_code_document pDocument, const char* sText, int iLength);
 /* 读取全文（NUL 结尾；文档持有，勿改）。 */
 XUI_API const char* xuiCodeDocumentGetText(xui_code_document pDocument);
+/* Read a borrowed complete byte-length view, including embedded NUL. Failure
+ * returns status with a zeroed view; empty text is present with Size == 0.
+ * The view remains valid until the document is mutated or released. */
+XUI_API int xuiCodeDocumentGetTextView(xui_code_document pDocument, xstrview* pView);
 /* 读取指定偏移的单字节。 */
 XUI_API int xuiCodeDocumentGetByte(xui_code_document pDocument, int iOffset, char* pByte);
 /* 拷贝区间文本到调用方缓冲；容量不足时输出所需长度。 */
@@ -7691,6 +8280,10 @@ XUI_API int xuiCodeDocumentBeginEdit(xui_code_document pDocument);
 XUI_API int xuiCodeDocumentEndEdit(xui_code_document pDocument);
 /* 注册文档变更回调。 */
 XUI_API int xuiCodeDocumentSetChangeCallback(xui_code_document pDocument, xui_code_document_change_proc onChange, void* pUser);
+/* Hold before publication, preserve the old slot on admission failure, and
+ * snapshot the selected callback owner through its complete dispatch tail.
+ * Passing NULL owner retains the legacy borrowed C callback contract. */
+XUI_API int xuiCodeDocumentSetChangeCallbackOwned(xui_code_document pDocument, xui_code_document_change_proc onChange, void* pUser, const xui_callback_owner_t* pOwner);
 /* 撤销上一次编辑。 */
 XUI_API int xuiCodeDocumentUndo(xui_code_document pDocument);
 /* 重做上一次撤销。 */
@@ -7731,6 +8324,10 @@ XUI_API int xuiCodeDocumentBatchPrepare(const xui_code_document_batch_item_t* pI
     size_t iCount,size_t iBudget,xui_code_document_batch* ppBatch);
 XUI_API int xuiCodeDocumentBatchCommit(xui_code_document_batch pBatch,bool* pCommitted);
 XUI_API int xuiCodeDocumentBatchDestroy(xui_code_document_batch pBatch);
+/* Owner-thread query. The result survives observer and cleanup errors after publication. */
+XUI_API int xuiCodeDocumentBatchGetCommitted(xui_code_document_batch pBatch, bool* pCommitted);
+/* Retirement may inspect readiness only on the creator thread. */
+XUI_API bool xuiCodeDocumentBatchOwnershipBusy(xui_code_document_batch pBatch);
 
 /* Split preparation. Capture/Describe run on the owner and copy metadata only;
  * Capture ignores the legacy item's Before/After fields. Describe outputs a
@@ -7775,6 +8372,27 @@ XUI_API int xuiCodeDocumentBatchStage(const xui_code_document_batch_layout_t* pL
 XUI_API int xuiCodeDocumentBatchAccept(xui_code_document_batch pBatch,
     xui_code_document_batch_payload pPayload,bool* pTaken);
 XUI_API void xuiCodeDocumentBatchPayloadDestroy(xui_code_document_batch_payload pPayload);
+
+/* Detached description for managed callers. It holds no document references.
+ * Read and stage on any thread while the caller keeps the snapshot alive. A
+ * zero stage budget inherits the captured limit. */
+typedef struct xui_code_document_batch_snapshot_t* xui_code_document_batch_snapshot;
+XUI_API int xuiCodeDocumentBatchDescribeSnapshot(xui_code_document_batch pBatch,
+    xui_code_document_batch_snapshot* ppSnapshot);
+XUI_API void xuiCodeDocumentBatchSnapshotDestroy(xui_code_document_batch_snapshot pSnapshot);
+XUI_API int xuiCodeDocumentBatchSnapshotGetLayout(xui_code_document_batch_snapshot pSnapshot,
+    xui_code_document_batch_layout_t* pLayout);
+XUI_API int xuiCodeDocumentBatchSnapshotGetSource(xui_code_document_batch_snapshot pSnapshot,
+    size_t iIndex, xui_code_document_batch_source_t* pSource);
+XUI_API int xuiCodeDocumentBatchSnapshotStage(xui_code_document_batch_snapshot pSnapshot,
+    const xui_code_document_batch_text_t* pTexts, size_t iCount, size_t iBudget,
+    int (*cancelled)(void*), void* pUser, xui_code_document_batch_payload* ppPayload);
+/* Move the rows and keep the payload shell alive. Query WasTaken even after
+ * an error. An accepted shell cannot be accepted again and must be destroyed
+ * once. The caller must keep the shell alive throughout every call. */
+XUI_API int xuiCodeDocumentBatchAcceptPayload(xui_code_document_batch pBatch,
+    xui_code_document_batch_payload pPayload);
+XUI_API bool xuiCodeDocumentBatchPayloadWasTaken(xui_code_document_batch_payload pPayload);
 
 /* Optional synchronous host gates; callbacks/user are borrowed for Commit only.
  * beforePublish runs after toolkit preflight, may refuse without publication,
@@ -7822,6 +8440,15 @@ XUI_API int xuiCodeFoldCBuildDocumentRanges(xui_code_document pDocument, xui_cod
 XUI_API int xuiCodeFoldBuildVisibleLines(int iLineCount, const xui_code_fold_range_t* pRanges, int iRangeCount, int* pVisibleLines, int iVisibleCapacity, int* pVisibleCount);
 /* 布局视口相交行（含换行/制表投影），*pLineCount 返回总数，可能大于容量。 */
 XUI_API int xuiCodeLayoutBuildVisibleLines(const xui_code_layout_desc_t* pDesc, xui_code_layout_line_t* pLines, int iLineCapacity, int* pLineCount, xui_vec2_t* pContentSize, xui_rect_t* pTextRect);
+/* 一次布局收集完整可见行。结果不再引用文档或折叠区间；失败时返回空快照。 */
+XUI_API int xuiCodeLayoutCapture(const xui_code_layout_desc_t* pDesc, xui_code_layout_snapshot* ppSnapshot);
+XUI_API int xuiCodeLayoutSnapshotAddRef(xui_code_layout_snapshot pSnapshot);
+XUI_API void xuiCodeLayoutSnapshotRelease(xui_code_layout_snapshot pSnapshot);
+XUI_API int xuiCodeLayoutSnapshotGetGeometry(const struct xui_code_layout_snapshot_t* pSnapshot,
+	xui_vec2_t* pContentSize, xui_rect_t* pTextRect);
+/* 行数组只读，借用到最后一份快照引用释放为止。 */
+XUI_API int xuiCodeLayoutSnapshotGetLines(const struct xui_code_layout_snapshot_t* pSnapshot,
+	const xui_code_layout_line_t** ppLines, size_t* piCount);
 /* 布局空间命中测试（坐标转行/列/偏移）。 */
 XUI_API int xuiCodeLayoutHitTest(const xui_code_layout_desc_t* pDesc, float fX, float fY, xui_code_hit_t* pHit);
 /* 计算指定行/列的光标矩形。 */
@@ -7834,8 +8461,22 @@ XUI_API int xuiCodeLayoutGetCaretRect(const xui_code_layout_desc_t* pDesc, int i
  * 未定义的 flags 位会返回 XUI_ERROR_INVALID_ARGUMENT。 */
 #if XUI_ENABLE_FIND
 XUI_API int xuiFindText(const char* sText, int iTextLength, const char* sPattern, int iStartOffset, int iRangeStart, int iRangeEnd, uint32_t iFlags, xui_find_result_t* pResult, char* sError, int iErrorCapacity);
+/* Counted search with 1 for a match, 0 for a miss, or a negative error. */
+XUI_API int xuiFindLocateText(const char* sText, int iTextLength, const char* sPattern,
+    int iStartOffset, int iRangeStart, int iRangeEnd, uint32_t iFlags,
+    xui_find_result_t* pResult, char* sError, int iErrorCapacity);
 /* 收集区间内全部非重叠匹配；pResultCount 返回总数，可大于 iResultCapacity。 */
 XUI_API int xuiFindCollectText(const char* sText, int iTextLength, const char* sPattern, int iRangeStart, int iRangeEnd, uint32_t iFlags, xui_find_result_t* pResults, int iResultCapacity, int* pResultCount, char* sError, int iErrorCapacity);
+/* Search once. Keep at most iLimit matches (-1 keeps all) and record the
+ * total. The immutable snapshot owns its records, independently of sText. */
+XUI_API int xuiFindCollectMatches(const char* sText, int iTextLength, const char* sPattern,
+    int iRangeStart, int iRangeEnd, uint32_t iFlags, int iLimit,
+    xui_find_matches_t** ppMatches, char* sError, int iErrorCapacity);
+XUI_API int xuiFindMatchesAddRef(xui_find_matches_t* pMatches);
+XUI_API void xuiFindMatchesRelease(xui_find_matches_t* pMatches);
+XUI_API int xuiFindMatchesCount(const xui_find_matches_t* pMatches);
+XUI_API int xuiFindMatchesGet(const xui_find_matches_t* pMatches,
+    const xui_find_result_t** ppResults, size_t* pCount);
 /* 全部替换；*psOutput 输出新文本（FindFreeText 释放）。 */
 XUI_API int xuiFindReplaceAllText(const char* sText, int iTextLength, const char* sPattern, const char* sReplacement, int iRangeStart, int iRangeEnd, uint32_t iFlags, char** psOutput, int* pOutputLength, int* pReplaceCount, char* sError, int iErrorCapacity);
 /* 为单次匹配构建替换文本；正则分组引用支持 $0..$9 和 \0..\9，
@@ -7851,6 +8492,20 @@ XUI_API void xuiFindFreeText(char* sText);
 XUI_API int xuiCodeFindScopeCreate(xui_code_find_scope* ppScope);
 /* 释放查找域。 */
 XUI_API void xuiCodeFindScopeDestroy(xui_code_find_scope pScope);
+/* The owner is consumed even when cleanup reports a callback failure. An
+ * active call delays physical destruction until the outermost call ends. */
+XUI_API int xuiCodeFindScopeDestroyOwnerChecked(xui_code_find_scope pScope, bool* pConsumed);
+XUI_API int xuiCodeFindScopeDestroyChecked(xui_code_find_scope pScope);
+XUI_API int xuiCodeFindScopeLifetimeWatch(xui_code_find_scope pScope, xui_lifetime_link_t* pLink,
+    xui_lifetime_invalidate_proc onInvalidate, void* pUser);
+typedef struct xui_code_find_scope_call_t {
+    const void* pSelf;
+    xui_code_find_scope pScope;
+} xui_code_find_scope_call_t;
+XUI_API int xuiCodeFindScopeCallBegin(xui_code_find_scope pScope, xui_code_find_scope_call_t* pCall);
+XUI_API int xuiCodeFindScopeCallEnd(xui_code_find_scope_call_t* pCall);
+XUI_API bool xuiCodeFindScopeTraceOwnership(xui_code_find_scope pScope, xrtownershipvisitor onVisit, void* pUser);
+XUI_API bool xuiCodeFindScopeOwnershipBusy(xui_code_find_scope pScope);
 /* 移除域内全部编辑器。 */
 XUI_API int xuiCodeFindScopeClearEditors(xui_code_find_scope pScope);
 /* 添加编辑器到查找域。 */
@@ -7865,16 +8520,29 @@ XUI_API int xuiCodeFindScopeRemoveEditor(xui_code_find_scope pScope, xui_widget 
 XUI_API int xuiCodeFindScopeGetEditorCount(xui_code_find_scope pScope);
 /* 按索引取编辑器控件。 */
 XUI_API xui_widget xuiCodeFindScopeGetEditor(xui_code_find_scope pScope, int iIndex);
+/* Checked scope getters run on the UI thread. Borrowed results belong to the
+ * supplied context. An absent result succeeds with NULL. A different context
+ * fails with INVALID_ARGUMENT, a retiring context or widget with INVALID_STATE.
+ * The output is cleared on failure. */
+XUI_API int xuiCodeFindScopeGetEditorChecked(xui_code_find_scope pScope, xui_context pContext, int iIndex, xui_widget* ppEditor);
 /* 按索引取编辑器显示名。 */
 XUI_API const char* xuiCodeFindScopeGetEditorName(xui_code_find_scope pScope, int iIndex);
 /* 注册结果激活回调（跳转到匹配处）。 */
 XUI_API int xuiCodeFindScopeSetActivate(xui_code_find_scope pScope, xui_code_find_activate_proc onActivate, void* pUser);
+/* A non-null callback requires an owner and returns XUI_OK or an XUI error.
+ * The scope holds one reference, and dispatch holds a second until return.
+ * pResult is a stable snapshot valid for the duration of the callback. */
+XUI_API int xuiCodeFindScopeSetActivateOwned(xui_code_find_scope pScope,
+    xui_code_find_activate_owned_proc onActivate, void* pUser, const xui_callback_owner_t* pOwner);
+/* Borrow the preview for the lifetime of this result record. */
+XUI_API int xuiCodeFindResultGetPreviewView(const xui_code_find_result_t* pResult, xstrview* pPreview);
 /* 全域查找（选项含正则/大小写/全词）；返回命中总数。 */
 XUI_API int xuiCodeFindScopeFindAll(xui_code_find_scope pScope, const xui_find_options_t* pOptions, int* pResultCount);
 /* 读取上次全域查找结果数。 */
 XUI_API int xuiCodeFindScopeGetResultCount(xui_code_find_scope pScope);
 /* 按索引输出查找结果。 */
 XUI_API int xuiCodeFindScopeGetResult(xui_code_find_scope pScope, int iIndex, xui_code_find_result_t* pResult);
+XUI_API int xuiCodeFindScopeGetResultEditorChecked(xui_code_find_scope pScope, xui_context pContext, int iIndex, xui_widget* ppEditor);
 /* 按索引取结果所属编辑器名。 */
 XUI_API const char* xuiCodeFindScopeGetResultEditorName(xui_code_find_scope pScope, int iIndex);
 /* 激活（跳转到）指定结果。 */
@@ -7884,6 +8552,8 @@ XUI_API int xuiCodeFindScopeActivateResult(xui_code_find_scope pScope, int iInde
 XUI_API int xuiCodeFindScopeSetActiveEditor(xui_code_find_scope pScope, xui_widget pEditor);
 XUI_API xui_widget xuiCodeFindScopeGetActiveEditor(xui_code_find_scope pScope);
 XUI_API xui_widget xuiCodeFindScopeGetFindWindow(xui_code_find_scope pScope);
+XUI_API int xuiCodeFindScopeGetActiveEditorChecked(xui_code_find_scope pScope, xui_context pContext, xui_widget* ppEditor);
+XUI_API int xuiCodeFindScopeGetFindWindowChecked(xui_code_find_scope pScope, xui_context pContext, xui_widget* ppWindow);
 /* Navigate the open shared window; replace operations remain current-editor only. */
 XUI_API int xuiCodeFindScopeFindNext(xui_code_find_scope pScope, int bPrevious);
 /* Rebuild current native results after host-side membership/name changes. */
@@ -7896,6 +8566,13 @@ XUI_API int xuiCodeSearchFindPlainRange(xui_code_document pDocument, const char*
 XUI_API int xuiCodeSearchFindRegex(xui_code_document pDocument, const char* sPattern, int iStartOffset, uint32_t iFlags, xui_code_search_result_t* pResult, char* sError, int iErrorCapacity);
 /* 正则在限定区间内查找。 */
 XUI_API int xuiCodeSearchFindRegexRange(xui_code_document pDocument, const char* sPattern, int iStartOffset, int iRangeStart, int iRangeEnd, uint32_t iFlags, xui_code_search_result_t* pResult, char* sError, int iErrorCapacity);
+/* Checked search results: 1 for a match, 0 for a miss, or a negative error.
+ * A negative range end means the document end. A miss clears the result. */
+XUI_API int xuiCodeSearchLocatePlain(xui_code_document pDocument, const char* sPattern,
+    int iStartOffset, int iRangeStart, int iRangeEnd, uint32_t iFlags, xui_code_range_t* pRange);
+XUI_API int xuiCodeSearchLocateRegex(xui_code_document pDocument, const char* sPattern,
+    int iStartOffset, int iRangeStart, int iRangeEnd, uint32_t iFlags,
+    xui_code_search_result_t* pResult, char* sError, int iErrorCapacity);
 /* 纯文本全部替换；*pReplaceCount 输出替换数。 */
 XUI_API int xuiCodeSearchReplaceAllPlain(xui_code_document pDocument, const char* sPattern, const char* sReplacement, uint32_t iFlags, int* pReplaceCount);
 /* 正则全部替换（支持分组引用）；失败输出原因。 */
@@ -7910,8 +8587,13 @@ XUI_API int xuiCodeSearchMarkAllRegex(xui_code_document pDocument, xui_code_anno
 XUI_API int xuiCodeAnnotationStoreCreate(xui_code_annotation_store* ppStore);
 /* 释放注释存储。 */
 XUI_API void xuiCodeAnnotationStoreDestroy(xui_code_annotation_store pStore);
+/* An editor owns its store. Only the editor can destroy that store. */
+XUI_API int xuiCodeAnnotationStoreDestroyChecked(xui_code_annotation_store pStore);
 /* 清空全部注释。 */
 XUI_API void xuiCodeAnnotationStoreClear(xui_code_annotation_store pStore);
+XUI_API int xuiCodeAnnotationStoreClearChecked(xui_code_annotation_store pStore);
+XUI_API int xuiCodeAnnotationEditorLifetimeWatch(xui_code_annotation_store pStore,
+    xui_lifetime_link_t* pLink, xui_lifetime_invalidate_proc invalidate, void* pUser);
 /* 在行上设置标记（断点/书签类，带提示文本）。 */
 XUI_API int xuiCodeAnnotationSetMarker(xui_code_annotation_store pStore, int iLine, int iMarker, uint32_t iFlags, const char* sTooltip, uintptr_t iUserData);
 /* 清除行上指定标记。 */
@@ -7944,16 +8626,69 @@ XUI_API int xuiCodeAnnotationGetDiagnosticsInRange(xui_code_annotation_store pSt
 XUI_API uint32_t xuiCodeAnnotationGetDiagnosticVersion(xui_code_annotation_store pStore);
 /* 编辑后平移注释区间（半开区间；保留未编辑前后缀并保持标记随文本移动）。 */
 XUI_API int xuiCodeAnnotationTrackEdit(xui_code_annotation_store pStore, int iStartOffset, int iEndOffset, int iNewEndOffset, int iStartLine, int iEndLine, int iNewEndLine);
+
+/* Immutable query results retain their own text and remain usable on the
+ * creating thread after the store is mutated or destroyed. Borrowed text from
+ * a snapshot lives as long as that snapshot. Diagnostic indices identify the
+ * source set at capture. */
+typedef struct xui_code_annotation_snapshot_t* xui_code_annotation_snapshot;
+typedef struct xui_code_diagnostic_capture_t {
+    xui_code_diagnostic_t tDiagnostic;
+    int iSourceIndex;
+} xui_code_diagnostic_capture_t;
+XUI_API int xuiCodeAnnotationCaptureMarkers(xui_code_annotation_store pStore, int iLine,
+    xui_code_annotation_snapshot* ppSnapshot);
+XUI_API int xuiCodeAnnotationCaptureIndicatorsAt(xui_code_annotation_store pStore, int iOffset,
+    xui_code_annotation_snapshot* ppSnapshot);
+XUI_API int xuiCodeAnnotationCaptureDiagnosticsAt(xui_code_annotation_store pStore, int iOffset,
+    xui_code_annotation_snapshot* ppSnapshot);
+XUI_API int xuiCodeAnnotationCaptureDiagnosticsInRange(xui_code_annotation_store pStore, int iStart,
+    int iEnd, xui_code_annotation_snapshot* ppSnapshot);
+XUI_API void xuiCodeAnnotationSnapshotDestroy(xui_code_annotation_snapshot pSnapshot);
+XUI_API int xuiCodeAnnotationSnapshotGetCount(xui_code_annotation_snapshot pSnapshot);
+XUI_API int xuiCodeAnnotationSnapshotGetMarker(xui_code_annotation_snapshot pSnapshot, int iIndex,
+    xui_code_marker_t* pMarker);
+XUI_API int xuiCodeAnnotationSnapshotGetIndicator(xui_code_annotation_snapshot pSnapshot, int iIndex,
+    xui_code_indicator_t* pIndicator);
+XUI_API int xuiCodeAnnotationSnapshotGetDiagnostic(xui_code_annotation_snapshot pSnapshot, int iIndex,
+    xui_code_diagnostic_capture_t* pDiagnostic);
 /* 创建语言注册表。 */
 XUI_API int xuiCodeLanguageRegistryCreate(xui_code_language_registry* ppRegistry);
 /* 释放语言注册表。 */
 XUI_API void xuiCodeLanguageRegistryDestroy(xui_code_language_registry pRegistry);
+/* An editor-owned registry cannot be destroyed independently. */
+XUI_API int xuiCodeLanguageRegistryDestroyChecked(xui_code_language_registry pRegistry);
+XUI_API int xuiCodeLanguageRegistryDestroyOwnerChecked(xui_code_language_registry pRegistry, bool* pConsumed);
+XUI_API bool xuiCodeLanguageRegistryOwnershipBusy(xui_code_language_registry pRegistry);
+XUI_API bool xuiCodeLanguageRegistryTraceOwnership(xui_code_language_registry pRegistry, xrtownershipvisitor onVisit, void* pUser);
 /* 清空已注册语言。 */
 XUI_API void xuiCodeLanguageRegistryClear(xui_code_language_registry pRegistry);
+XUI_API int xuiCodeLanguageRegistryClearChecked(xui_code_language_registry pRegistry);
+XUI_API int xuiCodeLanguageRegistryEditorLifetimeWatch(xui_code_language_registry pRegistry,
+    xui_lifetime_link_t* pLink, xui_lifetime_invalidate_proc invalidate, void* pUser);
 /* 装入内建语言（当前仅 C）。 */
 XUI_API int xuiCodeLanguageRegistryLoadDefaults(xui_code_language_registry pRegistry);
 /* 注册一门语言（深拷贝字符串、扩展名及正则规则；回调与 pUser 由调用方持有）。 */
 XUI_API int xuiCodeLanguageRegistryRegister(xui_code_language_registry pRegistry, const xui_code_language_t* pLanguage);
+/* Holds the callback owner through replacement, clear or destruction.
+   Once a registry holds callback owners, it is confined to their thread.
+   Returned language definitions remain borrowed until registry mutation. */
+XUI_API int xuiCodeLanguageRegistryRegisterOwned(xui_code_language_registry pRegistry,
+	const xui_code_language_t* pLanguage, const xui_callback_owner_t* pOwner);
+/* The descriptor can contain a lexer, a folder, regex rules, or any combination.
+ * Both callbacks share pUser and pOwner. Older descriptors omit the regex tail. */
+XUI_API int xuiCodeLanguageRegistryRegisterCallbacks(xui_code_language_registry pRegistry,
+	const xui_code_callback_language_t* pLanguage, const xui_callback_owner_t* pOwner);
+/* Requires a full descriptor with at least one regex rule. Callbacks are optional. */
+XUI_API int xuiCodeLanguageRegistryRegisterRegexCallbacks(xui_code_language_registry pRegistry,
+	const xui_code_callback_language_t* pLanguage, const xui_callback_owner_t* pOwner);
+XUI_API int xuiCodeTokenOutputGetCapacity(const xui_code_token_output_t* pOutput);
+XUI_API int xuiCodeTokenOutputAppend(xui_code_token_output_t* pOutput, xui_code_token_t tToken);
+/* iLexerType must be XUI_CODE_LEXER_EXTERNAL or XUI_CODE_LEXER_BUILTIN_C. */
+XUI_API int xuiCodeLanguageRegistryRegisterPlain(xui_code_language_registry pRegistry,
+    const xui_code_plain_language_t* pLanguage);
+XUI_API int xuiCodeLanguageRegistryRegisterRegex(xui_code_language_registry pRegistry,
+    const xui_code_regex_language_t* pLanguage);
 /* 读取已注册语言数。 */
 XUI_API int xuiCodeLanguageRegistryGetCount(xui_code_language_registry pRegistry);
 /* 按索引输出语言定义；其中的指针由注册表持有，替换、Clear 或 Destroy 后失效。 */
@@ -7962,16 +8697,34 @@ XUI_API int xuiCodeLanguageRegistryGet(xui_code_language_registry pRegistry, int
 XUI_API int xuiCodeLanguageRegistryFind(xui_code_language_registry pRegistry, const char* sId, xui_code_language_t* pLanguage);
 /* 按文件扩展名匹配语言；输出定义中的指针生命周期同注册表。 */
 XUI_API int xuiCodeLanguageRegistryFindByExtension(xui_code_language_registry pRegistry, const char* sExtension, xui_code_language_t* pLanguage);
+/* Borrowed text is valid until a registry mutation. Indexes start at zero. */
+XUI_API int xuiCodeLanguageRegistryGetExtension(xui_code_language_registry pRegistry,
+    int iLanguage, int iExtension, const char** psExtension);
+XUI_API int xuiCodeLanguageRegistryGetRegexRule(xui_code_language_registry pRegistry,
+    int iLanguage, int iRule, xui_code_regex_rule_t* pRule);
 /* 按语言定义对文档区间做词法分析。 */
 XUI_API int xuiCodeLanguageLex(const xui_code_language_t* pLanguage, xui_code_document pDocument, int iStartLine, int iEndLine, xui_code_token_t* pTokens, int iTokenCapacity, int* pTokenCount, char* sError, int iErrorCapacity);
 /* 按语言定义构建折叠区间。 */
 XUI_API int xuiCodeLanguageFold(const xui_code_language_t* pLanguage, xui_code_document pDocument, xui_code_fold_range_t* pRanges, int iRangeCapacity, int* pRangeCount);
+/* Execute a registered language with its document pinned for the call.
+   Registry mutation, retirement and recursive execution return BUSY during callbacks.
+   Counts include all results even when only a prefix fits. On error the count is zero. */
+XUI_API int xuiCodeLanguageRegistryLex(xui_code_language_registry pRegistry, const char* sId,
+	xui_code_document pDocument, int iStartLine, int iEndLine, xui_code_token_t* pTokens, int iTokenCapacity,
+	int* pTokenCount, char* sError, int iErrorCapacity);
+XUI_API int xuiCodeLanguageRegistryFold(xui_code_language_registry pRegistry, const char* sId,
+	xui_code_document pDocument, xui_code_fold_range_t* pRanges, int iRangeCapacity, int* pRangeCount);
 /* 创建 token 缓冲（带文本版本号的词法缓存）。 */
 XUI_API int xuiCodeTokenBufferCreate(xui_code_token_buffer* ppBuffer);
 /* 释放 token 缓冲。 */
 XUI_API void xuiCodeTokenBufferDestroy(xui_code_token_buffer pBuffer);
+/* An editor owns its token buffer and controls destruction. */
+XUI_API int xuiCodeTokenBufferDestroyChecked(xui_code_token_buffer pBuffer);
 /* 清空缓存 token。 */
 XUI_API void xuiCodeTokenBufferClear(xui_code_token_buffer pBuffer);
+XUI_API int xuiCodeTokenBufferClearChecked(xui_code_token_buffer pBuffer);
+XUI_API int xuiCodeTokenBufferEditorLifetimeWatch(xui_code_token_buffer pBuffer,
+    xui_lifetime_link_t* pLink, xui_lifetime_invalidate_proc invalidate, void* pUser);
 /* 以全量 token 覆盖缓存（记录文本版本）。 */
 XUI_API int xuiCodeTokenBufferSet(xui_code_token_buffer pBuffer, const xui_code_token_t* pTokens, int iTokenCount, uint32_t iTextVersion);
 /* 以指定窗口的升序 token 替换缓存；token 必须完全位于该窗口内。 */
@@ -7988,18 +8741,44 @@ XUI_API int xuiCodeTokenBufferGetTokens(xui_code_token_buffer pBuffer, uint32_t 
 /* 输出缓存中与半开区间相交的 token；容量可为 0 以只查询总数，
  * pTokenCount 返回命中总数且可能大于输出容量。 */
 XUI_API int xuiCodeTokenBufferGetTokensInRange(xui_code_token_buffer pBuffer, uint32_t iTextVersion, int iStart, int iEnd, xui_code_token_t* pTokens, int iTokenCapacity, int* pTokenCount);
+/* Read-only capture on the creating thread. Token storage remains valid until
+ * the final capture reference is released, even after buffer edits or close. */
+typedef struct xui_code_token_snapshot_t* xui_code_token_snapshot;
+XUI_API int xuiCodeTokenBufferCapture(xui_code_token_buffer pBuffer, uint32_t iTextVersion,
+    xui_code_token_snapshot* ppSnapshot);
+XUI_API int xuiCodeTokenBufferCaptureInRange(xui_code_token_buffer pBuffer, uint32_t iTextVersion,
+    int iStart, int iEnd, xui_code_token_snapshot* ppSnapshot);
+XUI_API int xuiCodeTokenSnapshotAddRef(xui_code_token_snapshot pSnapshot);
+XUI_API void xuiCodeTokenSnapshotDestroy(xui_code_token_snapshot pSnapshot);
+XUI_API int xuiCodeTokenSnapshotGetRange(const struct xui_code_token_snapshot_t* pSnapshot,
+    uint32_t* pTextVersion, int* pStart, int* pEnd);
+XUI_API int xuiCodeTokenSnapshotGetTokens(const struct xui_code_token_snapshot_t* pSnapshot,
+    const xui_code_token_t** ppTokens, size_t* pCount);
 /* 创建折叠状态（展开/折叠记录）。 */
 XUI_API int xuiCodeFoldStateCreate(xui_code_fold_state* ppState);
 /* 释放折叠状态。 */
 XUI_API void xuiCodeFoldStateDestroy(xui_code_fold_state pState);
+/* An attached fold state belongs to its editor and cannot be freed independently. */
+XUI_API int xuiCodeFoldStateDestroyChecked(xui_code_fold_state pState);
+XUI_API int xuiCodeFoldStateEditorLifetimeWatch(xui_code_fold_state pState,
+    xui_lifetime_link_t* link, xui_lifetime_invalidate_proc invalidate, void* user);
 /* 清空折叠记录与范围。 */
 XUI_API void xuiCodeFoldStateClear(xui_code_fold_state pState);
+XUI_API int xuiCodeFoldStateClearChecked(xui_code_fold_state pState);
 /* 设置折叠区间集合（来自 Fold 构建）。 */
 XUI_API int xuiCodeFoldStateSetRanges(xui_code_fold_state pState, const xui_code_fold_range_t* pRanges, int iRangeCount);
 /* 编辑后平移折叠区间（行级）。 */
 XUI_API int xuiCodeFoldStateTrackEdit(xui_code_fold_state pState, int iStartLine, int iEndLine, int iNewEndLine);
 /* 以回调提供折叠范围并重建状态；几何位置不变的区间保留折叠状态。 */
 XUI_API int xuiCodeFoldStateBuildFromProvider(xui_code_fold_state pState, xui_code_document pDocument, xui_code_fold_proc onFold, void* pUser);
+/* A bounded output for one synchronous fold callback. Append counts every
+   range and writes only the prefix that fits. The callback can be repeated
+   to fill storage. Rebuilding or mutating the same fold state returns BUSY.
+   The Document is pinned; changing it during the callback rejects the result. */
+XUI_API int xuiCodeFoldOutputGetCapacity(const xui_code_fold_output_t* pOutput);
+XUI_API int xuiCodeFoldOutputAppend(xui_code_fold_output_t* pOutput, xui_code_fold_range_t tRange);
+XUI_API int xuiCodeFoldStateBuildFromCallback(xui_code_fold_state pState, xui_code_document pDocument,
+	xui_code_fold_output_proc onFold, void* pUser);
 /* 读取折叠区间数。 */
 XUI_API int xuiCodeFoldStateGetCount(xui_code_fold_state pState);
 /* 按索引输出折叠区间。 */
@@ -8027,6 +8806,31 @@ XUI_API int xuiCodeFoldStateBuildVisibleLines(xui_code_fold_state pState, int iL
  * 补全回调返回的数量不得超过 iItemCapacity；每个返回描述必须设置有效 iSize。 */
 /* 创建语言服务提供者集合（补全/悬停/签名/命令）。 */
 XUI_API int xuiCodeProviderSetCreate(xui_code_provider_set* ppProviders);
+/* Unique owner. CodeEditGetProviders returns a borrow, not a second destroy
+ * right. Active, address-stable scopes delay physical free after consumption.
+ * A standalone set can be handed to another thread under external
+ * synchronization; overlapping calls on different threads return BUSY.
+ * Embedded sets additionally follow their editor's Context call scope. */
+XUI_API int xuiCodeProviderSetDestroyOwnerChecked(xui_code_provider_set pProviders,bool* pConsumed);
+XUI_API int xuiCodeProviderSetDestroyChecked(xui_code_provider_set pProviders);
+XUI_API int xuiCodeProviderSetClearChecked(xui_code_provider_set pProviders);
+XUI_API bool xuiCodeProviderSetOwnershipBusy(xui_code_provider_set pProviders);
+XUI_API int xuiCodeProviderSetLifetimeWatch(xui_code_provider_set pProviders,xui_lifetime_link_t* pLink,xui_lifetime_invalidate_proc onInvalidate,void* pUser);
+typedef struct xui_code_provider_scope_t {
+    struct xui_code_provider_scope_t* pSelf;
+    xui_code_provider_set pProviders;
+    xui_context pContext;
+    xui_call_scope_t tContext;
+    struct xui_code_provider_scope_t* _pPrevious;
+    struct xui_code_provider_scope_t* _pNext;
+    void* _pSlots[5];
+    uint64_t _iGeneration;
+} xui_code_provider_scope_t;
+XUI_API int xuiCodeProviderSetCallBegin(xui_code_provider_set pProviders,xui_code_provider_scope_t* pScope);
+XUI_API int xuiCodeProviderSetCallEnd(xui_code_provider_scope_t* pScope);
+/* Trace exactly the declared owned callback references when quiescent.
+ * Legacy callbacks/user pointers remain externally owned. */
+XUI_API bool xuiCodeProviderSetTraceOwnership(xui_code_provider_set pProviders,xrtownershipvisitor onVisit,void* pUser);
 /* 释放提供者集合。 */
 XUI_API void xuiCodeProviderSetDestroy(xui_code_provider_set pProviders);
 /* 移除全部提供者回调。 */
@@ -8041,6 +8845,44 @@ XUI_API int xuiCodeProviderSetSignature(xui_code_provider_set pProviders, xui_co
 XUI_API int xuiCodeProviderSetCommand(xui_code_provider_set pProviders, xui_code_command_proc onCommand, void* pUser);
 /* 注册命令可用性查询回调。 */
 XUI_API int xuiCodeProviderSetCommandEnabled(xui_code_provider_set pProviders, xui_code_command_enabled_proc onEnabled, void* pUser);
+/* Independent immutable slots. Non-NULL callbacks hold one owner reference;
+ * replacement, clear and destroy detach before Drop. Active scopes pin exact
+ * slots without per-invocation owner Hold. NULL clears that role, including a
+ * legacy raw callback. The owner must support the requesting/cleanup thread.
+ * Strings/arrays remain the C provider's responsibility, not deep-copied here.
+ * Owned completion/hover/signature requests require an enclosing CallBegin
+ * scope; their selected owner remains pinned there until the next request of
+ * that role or CallEnd. Consumers must copy/use borrowed data before that end.
+ * Scalar command/enabled requests need no additional caller scope. */
+XUI_API int xuiCodeProviderSetCompletionOwned(xui_code_provider_set pProviders,xui_code_completion_proc onComplete,void* pUser,const xui_callback_owner_t* pOwner);
+XUI_API int xuiCodeProviderSetHoverOwned(xui_code_provider_set pProviders,xui_code_hover_proc onHover,void* pUser,const xui_callback_owner_t* pOwner);
+XUI_API int xuiCodeProviderSetSignatureOwned(xui_code_provider_set pProviders,xui_code_signature_proc onSignature,void* pUser,const xui_callback_owner_t* pOwner);
+XUI_API int xuiCodeProviderSetCommandOwned(xui_code_provider_set pProviders,xui_code_command_proc onCommand,void* pUser,const xui_callback_owner_t* pOwner);
+XUI_API int xuiCodeProviderSetCommandEnabledOwned(xui_code_provider_set pProviders,xui_code_command_enabled_proc onEnabled,void* pUser,const xui_callback_owner_t* pOwner);
+/* Typed command handler for callers that do not pass an opaque command payload. */
+XUI_API int xuiCodeProviderSetCommandHandlerOwned(xui_code_provider_set providers,
+    xui_code_editor_command_proc callback, void* user, const xui_callback_owner_t* owner);
+/* Uses the same command slot and owner contract as the other command setters.
+ * The input is valid only during execution. The value getter returns a
+ * borrowed reference. Retain it before storing it beyond the callback. */
+XUI_API int xuiCodeProviderSetValueCommandOwned(xui_code_provider_set providers,
+    xui_code_value_command_proc callback, void* user, const xui_callback_owner_t* owner);
+XUI_API const xvalue* xuiCodeCommandInputGetValue(const xui_code_command_input_t* input);
+/* Transactional native replies. The reply pointer and its input views are
+ * valid only during the callback. Copying helpers preserve the preceding reply
+ * on failure. Owned results live in the requesting scope until that scope
+ * ends or a successful reply replaces its result for the same role.
+ * The previous raw callback interfaces still take borrowed C results. */
+XUI_API const char* xuiCodeCompletionReplyGetPrefix(const xui_code_completion_reply_t* reply);
+XUI_API int xuiCodeCompletionReplyGetRemaining(const xui_code_completion_reply_t* reply);
+XUI_API int xuiCodeCompletionReplyAppendItems(xui_code_completion_reply_t* reply, const xui_code_completion_item_t* items, int count);
+XUI_API int xuiCodeCompletionReplyAppendItem(xui_code_completion_reply_t* reply, const xui_code_completion_item_t* item);
+XUI_API int xuiCodeHoverReplySet(xui_code_hover_reply_t* reply, const xui_code_hover_t* hover);
+XUI_API int xuiCodeSignatureReplySet(xui_code_signature_reply_t* reply, const xui_code_signature_help_t* help);
+XUI_API int xuiCodeProviderSetCompletionReplyOwned(xui_code_provider_set pProviders, xui_code_completion_reply_proc callback, void* user, const xui_callback_owner_t* owner);
+XUI_API int xuiCodeProviderSetHoverReplyOwned(xui_code_provider_set pProviders, xui_code_hover_reply_proc callback, void* user, const xui_callback_owner_t* owner);
+XUI_API int xuiCodeProviderSetSignatureReplyOwned(xui_code_provider_set pProviders, xui_code_signature_reply_proc callback, void* user, const xui_callback_owner_t* owner);
+
 /* 请求指定前缀的补全项（同步调用注册的提供者）。pItems 在回调前清零，
  * 每个槽位的 iSize 会预置为当前结构大小。 */
 XUI_API int xuiCodeProviderRequestCompletion(xui_code_provider_set pProviders, xui_widget pWidget, int iOffset, const char* sPrefix, xui_code_completion_item_t* pItems, int iItemCapacity, int* pItemCount);
@@ -8052,12 +8894,83 @@ XUI_API int xuiCodeProviderRequestSignature(xui_code_provider_set pProviders, xu
 XUI_API int xuiCodeProviderCanExecuteCommand(xui_code_provider_set pProviders, xui_widget pWidget, int iCommand, int* pEnabled);
 /* 执行命令；*pHandled 输出是否被提供者消费。 */
 XUI_API int xuiCodeProviderExecuteCommand(xui_code_provider_set pProviders, xui_widget pWidget, int iCommand, const void* pCommandData, int* pHandled);
+/* A non-NULL XRT value is delivered only to a value command provider.
+ * Passing NULL also supports legacy command providers. The caller keeps
+ * the payload valid through this synchronous call. */
+XUI_API int xuiCodeProviderExecuteCommandValue(xui_code_provider_set providers, xui_widget widget,
+    int command, const xvalue* payload, int* handled);
+/* Independent replies from the typed providers. Legacy borrowed callbacks
+ * return UNSUPPORTED. Result records borrow from the returned snapshot until
+ * Destroy. A successful result remains valid after a provider clear or close. */
+typedef struct xui_code_completion_snapshot_t* xui_code_completion_snapshot;
+typedef struct xui_code_hover_snapshot_t* xui_code_hover_snapshot;
+typedef struct xui_code_signature_snapshot_t* xui_code_signature_snapshot;
+XUI_API int xuiCodeProviderCaptureCompletion(xui_code_provider_set providers, xui_widget widget,
+    int offset, const char* prefix, int capacity, xui_code_completion_snapshot* output);
+XUI_API void xuiCodeCompletionSnapshotDestroy(xui_code_completion_snapshot snapshot);
+XUI_API int xuiCodeCompletionSnapshotGetCount(const struct xui_code_completion_snapshot_t* snapshot);
+XUI_API int xuiCodeCompletionSnapshotGetItem(const struct xui_code_completion_snapshot_t* snapshot,
+    int index, xui_code_completion_item_t* output);
+XUI_API int xuiCodeProviderCaptureHover(xui_code_provider_set providers, xui_widget widget,
+    int offset, xui_code_hover_snapshot* output);
+XUI_API void xuiCodeHoverSnapshotDestroy(xui_code_hover_snapshot snapshot);
+XUI_API int xuiCodeHoverSnapshotGetInfo(const struct xui_code_hover_snapshot_t* snapshot,
+    xui_code_hover_t* output);
+XUI_API int xuiCodeProviderCaptureSignature(xui_code_provider_set providers, xui_widget widget,
+    int offset, xui_code_signature_snapshot* output);
+XUI_API void xuiCodeSignatureSnapshotDestroy(xui_code_signature_snapshot snapshot);
+XUI_API int xuiCodeSignatureSnapshotGetInfo(const struct xui_code_signature_snapshot_t* snapshot,
+    xui_code_signature_help_t* output);
+XUI_API int xuiCodeSignatureSnapshotGetParameter(const struct xui_code_signature_snapshot_t* snapshot,
+    int index, xui_code_signature_parameter_t* output);
 /* 创建边栏（行号/标记/折叠/诊断栏）模型。 */
 XUI_API int xuiCodeMarginModelCreate(xui_code_margin_model* ppModel);
 /* 释放边栏模型。 */
 XUI_API void xuiCodeMarginModelDestroy(xui_code_margin_model pModel);
+/* Unique model owner; GetMargins is a borrow, not a second destroy right.
+ * Owner consumption invalidates reads immediately; physical free waits for
+ * address-stable native scopes. No shared/Attach ownership is introduced. */
+XUI_API int xuiCodeMarginModelDestroyOwnerChecked(xui_code_margin_model pModel,bool* pConsumed);
+XUI_API int xuiCodeMarginModelDestroyChecked(xui_code_margin_model pModel);
+XUI_API bool xuiCodeMarginModelOwnershipBusy(xui_code_margin_model pModel);
+XUI_API int xuiCodeMarginModelLifetimeWatch(xui_code_margin_model pModel,xui_lifetime_link_t* pLink,xui_lifetime_invalidate_proc onInvalidate,void* pUser);
+/* Observe the owning CodeEdit. The link is invalidated at logical widget close. */
+XUI_API int xuiCodeMarginModelEditorLifetimeWatch(xui_code_margin_model pModel, xui_lifetime_link_t* pLink, xui_lifetime_invalidate_proc onInvalidate, void* pUser);
+
+typedef struct xui_code_margin_scope_t {
+    struct xui_code_margin_scope_t* pSelf;
+    xui_code_margin_model pModel;
+    xui_context pContext;
+    xui_call_scope_t tContext;
+} xui_code_margin_scope_t;
+XUI_API int xuiCodeMarginModelCallBegin(xui_code_margin_model pModel,xui_code_margin_scope_t* pScope);
+XUI_API int xuiCodeMarginModelCallEnd(xui_code_margin_scope_t* pScope);
+XUI_API bool xuiCodeMarginModelTraceOwnership(xui_code_margin_model pModel,xrtownershipvisitor onVisit,void* pUser);
+XUI_API int xuiCodeMarginModelClearChecked(xui_code_margin_model pModel);
+/* Each non-NULL callback owns one independent owner reference. Replacement,
+ * removal and clear detach before Drop; in-flight native snapshots retain the
+ * old slot until its final invocation/frame returns. NULL clears that role.
+ * Legacy Get/Layout refuse owned slots rather than export borrowed closures. */
+XUI_API int xuiCodeMarginModelSetRenderCallbackOwned(xui_code_margin_model pModel,int iId,xui_code_margin_render_proc onRender,void* pUser,const xui_callback_owner_t* pOwner);
+XUI_API int xuiCodeMarginModelSetEventCallbackOwned(xui_code_margin_model pModel,int iId,xui_code_margin_event_proc onEvent,void* pUser,const xui_callback_owner_t* pOwner);
+XUI_API int xuiCodeMarginModelGetState(xui_code_margin_model pModel,int iIndex,xui_code_margin_state_t* pState);
+
 /* 移除全部边栏。 */
 XUI_API void xuiCodeMarginModelClear(xui_code_margin_model pModel);
+/* Numeric geometry queries remain valid with owned callbacks installed.
+ * FindHit clears the output and returns OK with iId == 0 outside a margin. */
+XUI_API int xuiCodeMarginModelMeasureLayout(xui_code_margin_model pModel, xui_rect_t tViewport, int* pCount, xui_rect_t* pTextRect);
+XUI_API int xuiCodeMarginModelFindHit(xui_code_margin_model pModel, xui_rect_t tViewport, float fX, float fY, float fLineHeight, float fScrollY, xui_code_margin_hit_t* pHit);
+/* Capture a pointer-free layout. -1 keeps all visible margins. A nonnegative
+ * limit keeps a prefix. State always reports the total visible count and full
+ * text rectangle. Entries stay valid while the caller owns a layout reference.
+ * Serialize reference operations if the layout is used by multiple threads. */
+XUI_API int xuiCodeMarginModelCaptureLayout(xui_code_margin_model model, xui_rect_t viewport, int limit, xui_code_margin_layout_t** out);
+XUI_API int xuiCodeMarginLayoutAddRef(xui_code_margin_layout_t* layout);
+XUI_API void xuiCodeMarginLayoutRelease(xui_code_margin_layout_t* layout);
+XUI_API int xuiCodeMarginLayoutGetState(const xui_code_margin_layout_t* layout, int* total, xui_rect_t* text);
+XUI_API int xuiCodeMarginLayoutGetEntries(const xui_code_margin_layout_t* layout, const xui_code_margin_geometry_t** entries, size_t* count);
+
 /* 按开关组合装入默认边栏（行号/标记/折叠/诊断）。 */
 XUI_API int xuiCodeMarginModelLoadDefaults(xui_code_margin_model pModel, int bLineNumber, int bMarker, int bFold, int bDiagnostic);
 /* 添加或按 id 替换自定义边栏；描述按值复制，回调和 pUser 不转移所有权。 */
@@ -8084,6 +8997,9 @@ XUI_API int xuiCodeMarginModelHitTest(xui_code_margin_model pModel, xui_rect_t t
 XUI_API int xuiCodeSelectionCreate(xui_code_selection_model* ppSelection);
 /* 释放选区模型。 */
 XUI_API void xuiCodeSelectionDestroy(xui_code_selection_model pSelection);
+/* A raw borrowed editor selection cannot be destroyed independently. */
+XUI_API int xuiCodeSelectionDestroyChecked(xui_code_selection_model selection);
+XUI_API int xuiCodeSelectionEditorLifetimeWatch(xui_code_selection_model selection, xui_lifetime_link_t* link, xui_lifetime_invalidate_proc invalidate, void* user);
 /* 清空全部选区。 */
 XUI_API void xuiCodeSelectionClear(xui_code_selection_model pSelection);
 /* 以锚点/光标设置主选区。 */
@@ -8146,9 +9062,18 @@ XUI_API int xuiCodeThemeMapTokenKind(xui_code_theme pTheme, int iTokenKind, int 
 XUI_API int xuiCodeThemeGetTokenStyle(xui_code_theme pTheme, int iTokenKind, xui_code_style_t* pStyle);
 /* 复制主题内容。 */
 XUI_API int xuiCodeThemeCopy(xui_code_theme pDst, xui_code_theme pSrc);
+/* Create an independent copy of all styles and token mappings. */
+XUI_API int xuiCodeThemeClone(xui_code_theme source, xui_code_theme* out);
+/* Observe the lifetime of a borrowed editor theme on its creator thread. */
+XUI_API int xuiCodeThemeEditorLifetimeWatch(xui_code_theme theme, xui_lifetime_link_t* link,
+	xui_lifetime_invalidate_proc invalidate, void* user);
 /* 创建按键-命令映射表。 */
 XUI_API int xuiCodeCommandMapCreate(xui_code_command_map* ppMap);
 /* 释放映射表。 */
+/* A CodeEdit command map follows the widget's logical lifetime. */
+XUI_API int xuiCodeCommandMapDestroyChecked(xui_code_command_map map);
+XUI_API int xuiCodeCommandMapEditorLifetimeWatch(xui_code_command_map map, xui_lifetime_link_t* link,
+    xui_lifetime_invalidate_proc invalidate, void* user);
 XUI_API void xuiCodeCommandMapDestroy(xui_code_command_map pMap);
 /* 装入默认编辑器键位。 */
 XUI_API int xuiCodeCommandMapLoadDefaults(xui_code_command_map pMap);
@@ -8172,6 +9097,8 @@ XUI_API int xuiCodeEditCreate(xui_context pContext, xui_widget* ppWidget, const 
 /* 取内部代码文档（编辑器持有）。 */
 XUI_API xui_code_document xuiCodeEditGetDocument(xui_widget pWidget);
 /* 输出当前选区（锚点/光标偏移）。 */
+/* The document callback is anchored to the editor and survives release of a borrowed view. */
+XUI_API int xuiCodeEditSetDocumentChangeCallbackOwned(xui_widget pWidget, xui_code_document_change_proc onChange, void* pUser, const xui_callback_owner_t* pOwner);
 XUI_API xui_code_selection_model xuiCodeEditGetSelection(xui_widget pWidget);
 /* 输出当前语法配色主题。 */
 XUI_API xui_code_theme xuiCodeEditGetTheme(xui_widget pWidget);
@@ -8182,22 +9109,61 @@ XUI_API int xuiCodeEditSetStyle(xui_widget pWidget, int iStyleId, const xui_code
 /* O(1) callback/user switch: repaint only; lexical cache and layout are intact.
  * NULL callback uninstalls and clears user. Getter requires at least one output. */
 XUI_API int xuiCodeEditSetTokenStyleResolver(xui_widget pWidget, xui_code_token_style_proc onStyle, void* pUser);
+/* Own a resolver until replaced or until the editor closes. Scoped calls
+ * into this context return Busy during invocation; the borrowed document
+ * supports read-only inspection and the style id is writable for this call. */
+XUI_API int xuiCodeEditSetTokenStyleResolverOwned(xui_widget pWidget, xui_code_token_style_proc onStyle, void* pUser, const xui_callback_owner_t* pOwner);
+XUI_API bool xuiCodeEditHasTokenStyleResolver(xui_widget pWidget);
 XUI_API int xuiCodeEditGetTokenStyleResolver(xui_widget pWidget, xui_code_token_style_proc* pStyle, void** pUser);
-/* 取折叠状态（展开/折叠记录，编辑器持有）。 */
+XUI_API int xuiCodeEditCaptureTokenStyleResolver(xui_widget widget, xui_widget_callback_snapshot_t** output);
+/* 取折叠状态（展开/折叠记录，编辑器持有）。修改会刷新编辑器布局。 */
 XUI_API xui_code_fold_state xuiCodeEditGetFoldState(xui_widget pWidget);
 /* 取注释存储（标记/指示器/诊断，编辑器持有）。 */
 XUI_API xui_code_annotation_store xuiCodeEditGetAnnotations(xui_widget pWidget);
+/* Mark matches in this editor's own document and store. */
+XUI_API int xuiCodeEditMarkAllPlain(xui_widget widget, const char* pattern,
+    uint32_t flags, int indicator, int* matches);
+XUI_API int xuiCodeEditMarkAllRegex(xui_widget widget, const char* pattern,
+    uint32_t flags, int indicator, int* matches, char* error, int errorCapacity);
 /* 命中测试偏移处诊断。 */
 XUI_API int xuiCodeEditHitTestDiagnostic(xui_widget pWidget, float fX, float fY, xui_code_diagnostic_hit_t* pHit);
+/* Publish a complete diagnostic set for the given document version. A stale
+ * version or failed allocation leaves the previous set intact. */
+XUI_API int xuiCodeEditApplyDiagnostics(xui_widget widget, uint32_t documentVersion, const xui_code_diagnostic_t* diagnostics, int count);
+XUI_API int xuiCodeEditGetDocumentVersion(xui_widget widget, uint32_t* version);
+XUI_API int xuiCodeEditGetDiagnosticCount(xui_widget widget);
+XUI_API int xuiCodeEditGetDiagnostic(xui_widget widget, int index, xui_code_diagnostic_t* diagnostic);
+/* Hit-test context coordinates. A miss succeeds with iIndex == -1.
+ * Diagnostic strings are borrowed until the next diagnostic mutation. */
+XUI_API int xuiCodeEditFindDiagnostic(xui_widget widget, float x, float y, xui_code_diagnostic_hit_t* hit);
 /* 注册诊断悬停提示回调。 */
+/* The hit and its text remain valid through the invocation; NULL means leave.
+ * Replacement publishes the new handler before notifying the old handler. */
+XUI_API int xuiCodeEditSetCompletionProviderOwned(xui_widget pWidget, xui_code_completion_reply_proc callback, void* user, const xui_callback_owner_t* owner);
+XUI_API int xuiCodeEditSetHoverProviderOwned(xui_widget pWidget, xui_code_hover_reply_proc callback, void* user, const xui_callback_owner_t* owner);
+XUI_API int xuiCodeEditSetSignatureProviderOwned(xui_widget pWidget, xui_code_signature_reply_proc callback, void* user, const xui_callback_owner_t* owner);
 XUI_API int xuiCodeEditSetDiagnosticHover(xui_widget pWidget, xui_code_diagnostic_hover_proc onHover, void* pUser);
+XUI_API int xuiCodeEditSetDiagnosticHoverOwned(xui_widget pWidget, xui_code_diagnostic_hover_proc onHover, void* pUser, const xui_callback_owner_t* pOwner);
 /* 取 token 缓冲（词法缓存，编辑器持有）。 */
 XUI_API xui_code_token_buffer xuiCodeEditGetTokenBuffer(xui_widget pWidget);
 /* 取语言服务提供者集合（编辑器持有）。 */
 XUI_API xui_code_provider_set xuiCodeEditGetProviders(xui_widget pWidget);
 /* 取边栏模型（行号/标记/折叠栏，编辑器持有）。 */
 XUI_API xui_code_margin_model xuiCodeEditGetMargins(xui_widget pWidget);
+/* The callbacks are installed on the editor's margin model. */
+XUI_API int xuiCodeEditSetMarginRenderCallbackOwned(xui_widget pWidget, int iId, xui_code_margin_render_proc onRender, void* pUser, const xui_callback_owner_t* pOwner);
+XUI_API int xuiCodeEditSetMarginEventCallbackOwned(xui_widget pWidget, int iId, xui_code_margin_event_proc onEvent, void* pUser, const xui_callback_owner_t* pOwner);
 /* 取键位映射表（编辑器持有）。 */
+/* These callbacks use the command ID only. Legacy C providers retain their
+ * arbitrary command data. An enabled provider can defer to the native default.
+ * A false decision prevents editor dispatch from running the command. */
+XUI_API int xuiCodeEditSetCommandProviderOwned(xui_widget widget,
+    xui_code_editor_command_proc callback, void* user, const xui_callback_owner_t* owner);
+XUI_API int xuiCodeEditSetCommandEnabledProviderOwned(xui_widget widget,
+    xui_code_editor_command_proc callback, void* user, const xui_callback_owner_t* owner);
+XUI_API int xuiCodeEditQueryCommandEnabled(xui_widget widget, int command, bool* hasDecision, bool* enabled);
+/* False means disabled or unhandled. Native failures are returned separately. */
+XUI_API int xuiCodeEditExecuteCommand(xui_widget widget, int command, bool* handled);
 XUI_API xui_code_command_map xuiCodeEditGetCommandMap(xui_widget pWidget);
 /* 取语言注册表（编辑器持有）。 */
 XUI_API xui_code_language_registry xuiCodeEditGetLanguageRegistry(xui_widget pWidget);
@@ -8223,8 +9189,20 @@ XUI_API int xuiCodeEditSetTextLength(xui_widget pWidget, const char* sText, int 
 XUI_API int xuiCodeEditLoadTextFile(xui_widget pWidget, const char* sPath, int iCharset);
 /* 读取全文（编辑器持有）。 */
 XUI_API const char* xuiCodeEditGetText(xui_widget pWidget);
+/* Complete text snapshot view and checked native status; no strlen truncation.
+ * Borrowed data follows the editor/document mutation and lifetime rules. */
+XUI_API int xuiCodeEditGetTextView(xui_widget pWidget, xstrview* pView);
 /* 注册输入拦截回调（外部输入法/补全引擎用）。 */
 XUI_API int xuiCodeEditSetInputHandler(xui_widget pWidget, xui_code_input_proc onInput, void* pUser);
+/* PREVIEW can consume input. PREVIEW and COMMITTED can prepare edits, caret
+ * and assist actions. The event and response are valid for the invocation.
+ * The response owns proposed replacements until the editor consumes them.
+ * Scoped reentry into this Context is Busy during the handler. */
+XUI_API int xuiCodeEditSetInputHandlerOwned(xui_widget pWidget, xui_code_input_owned_proc onInput, void* pUser, const xui_callback_owner_t* pOwner);
+XUI_API uint32_t xuiCodeInputResponseGetFlags(const xui_code_input_response_t* response);
+XUI_API int xuiCodeInputResponseSetFlags(xui_code_input_response_t* response, uint32_t flags);
+XUI_API int xuiCodeInputResponseSetEdits(xui_code_input_response_t* response, const xui_code_text_edit_t* edits, int count);
+XUI_API int xuiCodeInputResponseSetSelection(xui_code_input_response_t* response, int anchor, int caret);
 /* 批量应用文本编辑（多光标/重排序安全）。 */
 XUI_API int xuiCodeEditApplyTextEdits(xui_widget pWidget, const xui_code_text_edit_t* pEdits, int iEditCount, int iSelectionAnchor, int iSelectionCaret);
 /* 设置内联补全建议（AI ghost text）。 */
@@ -8255,6 +9233,9 @@ XUI_API int xuiCodeEditGetCompletionCount(xui_widget pWidget);
 XUI_API int xuiCodeEditGetCompletionSelected(xui_widget pWidget);
 /* 取补全弹层控件；未打开返回 NULL。 */
 XUI_API xui_widget xuiCodeEditGetCompletionPopupWidget(xui_widget pWidget);
+/* Reads the document version and UTF-8 caret offset for a completion request.
+ * A multi-selection or a nonempty selection cannot start a request. */
+XUI_API int xuiCodeEditGetCompletionPosition(xui_widget pWidget, uint32_t* pDocumentVersion, int* pOffset);
 /* 批量替换补全条目（提供者填充用）。 */
 XUI_API int xuiCodeEditApplyCompletionItems(xui_widget pWidget, uint32_t iDocumentVersion,
 	int iOffset, const xui_code_completion_item_t* pItems, int iItemCount);
@@ -8271,6 +9252,12 @@ XUI_API int xuiCodeEditCloseSignatureHelp(xui_widget pWidget);
 /* 签名帮助是否打开。 */
 XUI_API int xuiCodeEditIsSignatureHelpOpen(xui_widget pWidget);
 /* 在偏移处显示悬浮提示。 */
+/* Ask the installed hover provider and show its answer at a document byte offset.
+ * An offset of -1 uses the caret. */
+XUI_API int xuiCodeEditRequestHoverHint(xui_widget pWidget, int offset);
+/* Optional mouse dwell in seconds. Disabled by default. Zero fires on the next update. */
+XUI_API int xuiCodeEditSetHoverOptions(xui_widget pWidget, bool enabled, float delay);
+XUI_API int xuiCodeEditGetHoverOptions(xui_widget pWidget, bool* enabled, float* delay);
 XUI_API int xuiCodeEditShowHint(xui_widget pWidget, const xui_code_hover_t* pHint);
 /* 关闭悬浮提示。 */
 XUI_API int xuiCodeEditCloseHint(xui_widget pWidget);
@@ -8295,14 +9282,20 @@ XUI_API int xuiCodeEditClearPlaceholders(xui_widget pWidget);
 XUI_API int xuiCodeEditMovePlaceholder(xui_widget pWidget, int iDirection);
 /* 读取活动占位片段索引。 */
 XUI_API int xuiCodeEditGetActivePlaceholder(xui_widget pWidget, xui_code_placeholder_t* pPlaceholder);
-/* 设置跨编辑器查找域。 */
+/* Join or leave a shared find scope. A failed join preserves the old scope.
+ * Both scopes and the editor must be usable on the calling UI thread. */
 XUI_API int xuiCodeEditSetFindScope(xui_widget pWidget, xui_code_find_scope pScope);
-/* 读取查找域。 */
+/* Borrow the current scope on the UI thread. */
 XUI_API xui_code_find_scope xuiCodeEditGetFindScope(xui_widget pWidget);
+/* Verify the editor's Context before borrowing. An unattached editor returns
+ * NULL. Invalid inputs or a retiring scope also report an XRT error. */
+XUI_API xui_code_find_scope xuiContextGetCodeFindScope(xui_context pContext, xui_widget pWidget);
 /* 打开内建查找窗口。 */
 XUI_API int xuiCodeEditOpenFind(xui_widget pWidget);
 /* 打开查找替换窗口。 */
 XUI_API int xuiCodeEditOpenReplace(xui_widget pWidget);
+/* Opens the window with explicit inputs and displays the editor's existing find results. */
+XUI_API int xuiCodeEditOpenFindWithOptions(xui_widget pWidget, int bReplace, const xui_find_options_t* pOptions);
 /* 取查找窗口控件；未创建返回 NULL。 */
 XUI_API xui_widget xuiCodeEditGetFindWindow(xui_widget pWidget);
 /* 全文查找并高亮。 */
@@ -8333,8 +9326,19 @@ XUI_API int xuiCodeEditIsReadonly(xui_widget pWidget);
 XUI_API int xuiCodeEditSetDefaultMargins(xui_widget pWidget, int bShowLineNumbers, int bShowMarkerMargin, int bShowFoldMargin, int bShowDiagnosticMargin);
 /* 输出默认边栏开关状态。 */
 XUI_API int xuiCodeEditGetDefaultMargins(xui_widget pWidget, int* pShowLineNumbers, int* pShowMarkerMargin, int* pShowFoldMargin, int* pShowDiagnosticMargin);
+/* 设置行号栏布局；自动宽度按最大行号测量，水平内边距作用于左右两侧。
+ * iTextAlign 接受 XUI_TEXT_ALIGN_LEFT/CENTER/RIGHT，默认自动宽度、2px、右对齐。 */
+XUI_API int xuiCodeEditSetLineNumberLayout(xui_widget pWidget, int bAutoWidth, float fHorizontalPadding, uint32_t iTextAlign);
+/* 输出行号栏布局；全部输出均可为 NULL，但至少提供一个。 */
+XUI_API int xuiCodeEditGetLineNumberLayout(xui_widget pWidget, int* pAutoWidth, float* pHorizontalPadding, uint32_t* pTextAlign);
+/* 输出指定行相对当前保存点的变化类型（XUI_CODE_LINE_CHANGE_*）。 */
+XUI_API int xuiCodeEditGetLineChange(xui_widget pWidget, int iLine, int* pChange);
+/* 清除 Change 边栏的逐行变化记录，不修改文档内容或脏状态。 */
+XUI_API int xuiCodeEditClearLineChanges(xui_widget pWidget);
 /* 取滚动模型（编辑器持有）。 */
 XUI_API xui_scroll_model_t* xuiCodeEditGetScrollModel(xui_widget pWidget);
+/* 输出当前布局的滚动模型值；失败时保留输出参数。 */
+XUI_API int xuiCodeEditGetScrollSnapshot(xui_widget pWidget, xui_scroll_model_t* pSnapshot);
 /* 取水平滚动条控件；不可见返回 NULL。 */
 XUI_API xui_widget xuiCodeEditGetHScrollBarWidget(xui_widget pWidget);
 /* 取垂直滚动条控件；不可见返回 NULL。 */
@@ -8395,6 +9399,13 @@ XUI_API const char* xuiCodeEditGetLastError(xui_widget pWidget);
 XUI_API uint32_t xuiEditGetCapabilities(xui_widget pWidget);
 /* 注册编辑事件回调（文本变更/光标移动等，编辑适配器协议）。 */
 XUI_API int xuiEditSetEvent(xui_widget pWidget, xui_edit_event_proc onEvent, void* pUser);
+/* Keeps the callback owner alive during notification, including replacement.
+ * Capture copies available text before entering the callback. The event and
+ * captured pointer expire on return. NULL text can still carry a byte count. */
+XUI_API int xuiEditSetEventOwned(xui_widget widget, bool captureText, xui_edit_event_proc callback,
+	void* user, const xui_callback_owner_t* owner);
+/* Read only captured text. Missing text returns a null, empty view. */
+XUI_API int xuiEditEventGetTextView(const xui_edit_event_t* event, xstrview* output);
 /* 覆盖编辑行为（制表宽度/自动换行等）。 */
 XUI_API int xuiEditSetBehavior(xui_widget pWidget, const xui_edit_behavior_t* pBehavior);
 /* 输出编辑行为。 */
@@ -8403,6 +9414,10 @@ XUI_API int xuiEditGetBehavior(xui_widget pWidget, xui_edit_behavior_t* pBehavio
 XUI_API int xuiEditSetText(xui_widget pWidget, const char* sText);
 /* 读取全文（控件持有）。 */
 XUI_API const char* xuiEditGetText(xui_widget pWidget);
+/* Borrowed text with explicit extent and status. CodeEdit delegates preserve
+ * embedded NUL; controls whose edit adapter is C-string based retain that
+ * adapter contract. Unsupported targets yield an absent view (NULL, 0). */
+XUI_API int xuiEditGetTextView(xui_widget pWidget, xstrview* pView);
 /* 设置选区区间。 */
 XUI_API int xuiEditSetSelection(xui_widget pWidget, int iStart, int iEnd);
 /* 输出选区区间。 */
@@ -8519,10 +9534,17 @@ XUI_API int xuiInputSetBorderWidth(xui_widget pWidget, float fBorderWidth);
 XUI_API float xuiInputGetBorderWidth(xui_widget pWidget);
 /* 添加侧边装饰（图标/按钮/矢量图）；*ppDecoration 可空输出句柄。 */
 XUI_API int xuiInputDecorationAdd(xui_widget pWidget, int iSide, xui_input_decoration* ppDecoration, const xui_input_decoration_desc_t* pDesc);
+/* The Input owns the decoration. The owned forms keep a compatible managed
+ * Surface and one shared callback owner until replacement or removal. */
+XUI_API int xuiInputDecorationAddOwned(xui_widget pWidget, int iSide, xui_input_decoration* ppDecoration,
+	const xui_input_decoration_desc_t* pDesc, const xui_callback_owner_t* pOwner);
 /* 覆盖装饰描述。 */
 XUI_API int xuiInputDecorationSet(xui_widget pWidget, xui_input_decoration pDecoration, const xui_input_decoration_desc_t* pDesc);
+XUI_API int xuiInputDecorationSetOwned(xui_widget pWidget, xui_input_decoration pDecoration,
+	const xui_input_decoration_desc_t* pDesc, const xui_callback_owner_t* pOwner);
 /* 移除装饰。 */
 XUI_API int xuiInputDecorationRemove(xui_widget pWidget, xui_input_decoration pDecoration);
+XUI_API int xuiInputDecorationRemoveFromOwner(xui_input_decoration pDecoration);
 /* 清空指定侧全部装饰。 */
 XUI_API int xuiInputDecorationClear(xui_widget pWidget, int iSide);
 /* 读取指定侧装饰数。 */
@@ -8533,6 +9555,14 @@ XUI_API xui_input_decoration xuiInputDecorationGetAt(xui_widget pWidget, int iSi
 XUI_API int xuiInputDecorationGetDesc(xui_widget pWidget, xui_input_decoration pDecoration, xui_input_decoration_desc_t* pDesc);
 /* 读取装饰矩形。 */
 XUI_API xui_rect_t xuiInputDecorationGetRect(xui_widget pWidget, xui_input_decoration pDecoration);
+/* Invalidated before removal or Widget destruction, on the UI thread. */
+XUI_API int xuiInputDecorationLifetimeWatch(xui_input_decoration pDecoration,
+	xui_lifetime_link_t* pLink, xui_lifetime_invalidate_proc onInvalidate, void* pUser);
+/* Read the widget-local bounds from the most recent Input layout. */
+XUI_API int xuiInputDecorationGetBounds(xui_input_decoration pDecoration, xui_rect_t* pRect);
+/* A synchronous description. Callback slots and borrowed legacy Surfaces
+ * are omitted. Text and managed Surface remain valid within the call scope. */
+XUI_API int xuiInputDecorationDescribe(xui_input_decoration pDecoration, xui_input_decoration_desc_t* pDesc);
 /* 按命令 id 设置右键菜单标题。 */
 XUI_API int xuiInputSetMenuTitle(xui_widget pWidget, int iCommand, const char* sTitle);
 /* 按命令 id 读取菜单标题。 */
@@ -8635,6 +9665,10 @@ XUI_API int xuiNumericInputSetErrorChange(xui_widget pWidget, xui_numeric_input_
 XUI_API int xuiNumericInputSetErrorChangeOwned(xui_widget pWidget, xui_numeric_input_error_proc onError, void* pUser, const xui_callback_owner_t* pOwner);
 /* 注册显示格式化回调（单位/千分位）；同步调用，回调可销毁控件或上下文。 */
 XUI_API int xuiNumericInputSetFormatter(xui_widget pWidget, xui_numeric_input_format_proc onFormat, void* pUser);
+/* Transfers an XRT-allocated UTF-8 result to the control. At most 95 bytes,
+ * without embedded NUL. NULL callback restores the default formatter. A
+ * formatter cannot reenter formatting or edit the text of the same control. */
+XUI_API int xuiNumericInputSetFormatterOwned(xui_widget pWidget, xui_numeric_input_text_owned_proc onFormat, void* pUser, const xui_callback_owner_t* pOwner);
 /* 设置值范围（钳制当前值）。 */
 XUI_API int xuiNumericInputSetRange(xui_widget pWidget, float fMin, float fMax);
 /* 输出值范围。 */
@@ -8805,6 +9839,8 @@ XUI_API int xuiTextEditCanUndo(xui_widget pWidget);
 XUI_API int xuiTextEditCanRedo(xui_widget pWidget);
 /* 取滚动模型。 */
 XUI_API xui_scroll_model_t* xuiTextEditGetScrollModel(xui_widget pWidget);
+/* 输出当前布局的滚动模型值；失败时保留输出参数。 */
+XUI_API int xuiTextEditGetScrollSnapshot(xui_widget pWidget, xui_scroll_model_t* pSnapshot);
 /* 取内部水平滚动条控件；始终返回实例，可见性用 xuiWidgetGetVisible 查询。 */
 XUI_API xui_widget xuiTextEditGetHScrollBarWidget(xui_widget pWidget);
 /* 取内部垂直滚动条控件；始终返回实例，可见性用 xuiWidgetGetVisible 查询。 */
@@ -9612,6 +10648,14 @@ XUI_API int xuiInventoryGridGetSlotCount(xui_widget pWidget);
 XUI_API int xuiInventoryGridSetSlot(xui_widget pWidget, int iSlot, const xui_inventory_slot_t* pSlot);
 /* 输出槽位内容。 */
 XUI_API int xuiInventoryGridGetSlot(xui_widget pWidget, int iSlot, xui_inventory_slot_t* pSlot);
+XUI_API int xuiInventoryGridSetSlotContent(xui_widget pWidget, int iSlot, const xui_inventory_slot_content_t* pContent);
+XUI_API int xuiInventoryGridGetSlotContent(xui_widget pWidget, int iSlot, xui_inventory_slot_content_t* pContent);
+XUI_API int xuiInventoryGridSetSlotDescriptor(xui_widget pWidget, int iSlot, const xui_inventory_slot_desc_t* pDesc);
+XUI_API int xuiInventoryGridGetSlotDescriptor(xui_widget pWidget, int iSlot, xui_inventory_slot_desc_t* pDesc);
+/* 绑定拥有式 Proxy 的网格保留图标引用；旧式借用 Proxy 的网格沿用 C 借用规则。 */
+XUI_API int xuiInventoryGridSetSlotIcon(xui_widget pWidget, int iSlot, xui_surface pIcon, xui_rect_t tSource, uint32_t iTint);
+/* 输出图标由网格借出。需要独立使用时调用 xuiSurfaceAddRef。 */
+XUI_API int xuiInventoryGridGetSlotIcon(xui_widget pWidget, int iSlot, xui_surface* pIcon, xui_rect_t* pSource, uint32_t* pTint);
 /* 清空指定槽位。 */
 XUI_API int xuiInventoryGridClearSlot(xui_widget pWidget, int iSlot);
 /* 清空全部槽位。 */
@@ -9642,6 +10686,13 @@ XUI_API int xuiInventoryGridSetColors(xui_widget pWidget, const xui_inventory_gr
 XUI_API int xuiInventoryGridGetColors(xui_widget pWidget, xui_inventory_grid_colors_t* pColors);
 /* 取滚动模型（控件持有）。 */
 XUI_API xui_scroll_model_t* xuiInventoryGridGetScrollModel(xui_widget pWidget);
+/* 复制按当前控件布局同步后的滚动模型，输出独立于网格。 */
+XUI_API int xuiInventoryGridGetScrollSnapshot(xui_widget pWidget, xui_scroll_model_t* pSnapshot);
+/* 更新滚动偏移并自动限制在有效范围内。 */
+XUI_API int xuiInventoryGridSetScrollOffset(xui_widget pWidget, float fX, float fY);
+XUI_API int xuiInventoryGridScrollBy(xui_widget pWidget, float fDeltaX, float fDeltaY);
+/* 矩形采用滚动内容坐标。 */
+XUI_API int xuiInventoryGridEnsureContentRectVisible(xui_widget pWidget, xui_rect_t tContentRect);
 /* 输出槽位矩形。 */
 XUI_API int xuiInventoryGridGetSlotRect(xui_widget pWidget, int iSlot, xui_rect_t* pRect);
 /* 坐标命中测试（槽位/角标/分页符）。 */
@@ -9658,6 +10709,16 @@ XUI_API int xuiInventoryGridGetLastPaintSlotCount(xui_widget pWidget);
 XUI_API int xuiInventoryGridQuerySlots(xui_widget pWidget, const xui_inventory_slot_query_t* pQuery, int* arrSlots, int iSlotCapacity, int* pSlotCount);
 /* 对槽位数组排序（模式/自定义比较器）。 */
 XUI_API int xuiInventoryGridSortSlots(xui_widget pWidget, int* arrSlots, int iSlotCount, int iSortMode, uint32_t iFlags, xui_inventory_compare_proc onCompare, void* pUser);
+
+/* The result owns immutable indices. They are positions in the grid at the
+ * start of the call and stay readable after the grid changes or closes. */
+XUI_API int xuiInventoryGridQuerySlotsOwned(xui_widget pWidget, const xui_inventory_slot_query_t* pQuery,
+	xui_inventory_indices* pOut);
+XUI_API int xuiInventoryGridSortSlotsOwned(xui_widget pWidget, const int* arrSlots, int iSlotCount,
+	int iSortMode, uint32_t iFlags, xui_inventory_compare_proc onCompare, void* pUser, xui_inventory_indices* pOut);
+XUI_API int xuiInventoryIndicesAddRef(xui_inventory_indices pIndices);
+XUI_API void xuiInventoryIndicesRelease(xui_inventory_indices pIndices);
+XUI_API int xuiInventoryIndicesGet(xui_inventory_indices pIndices, const int** ppSlots, size_t* pCount);
 /* 设置手柄导航配置。 */
 XUI_API int xuiInventoryGridSetGamepadProfile(xui_widget pWidget, const xui_inventory_gamepad_profile_t* pProfile);
 /* 输出手柄导航配置。 */
@@ -9675,8 +10736,10 @@ XUI_API int xuiInventoryGridSetContextCallback(xui_widget pWidget, xui_inventory
 XUI_API int xuiInventoryGridSetContextCallbackOwned(xui_widget pWidget, xui_inventory_context_proc onContext, void* pUser, const xui_callback_owner_t* pOwner);
 /* 注册拖出回调。 */
 XUI_API int xuiInventoryGridSetDragCallback(xui_widget pWidget, xui_inventory_drag_proc onDrag, void* pUser);
+XUI_API int xuiInventoryGridSetDragCallbackOwned(xui_widget pWidget, xui_inventory_drag_proc onDrag, void* pUser, const xui_callback_owner_t* pOwner);
 /* 注册放置回调。 */
 XUI_API int xuiInventoryGridSetDropCallback(xui_widget pWidget, xui_inventory_drop_proc onDrop, void* pUser);
+XUI_API int xuiInventoryGridSetDropCallbackOwned(xui_widget pWidget, xui_inventory_drop_proc onDrop, void* pUser, const xui_callback_owner_t* pOwner);
 /* 注册拆分堆叠回调。 */
 XUI_API int xuiInventoryGridSetSplitCallback(xui_widget pWidget, xui_inventory_split_proc onSplit, void* pUser);
 XUI_API int xuiInventoryGridSetSplitCallbackOwned(xui_widget pWidget, xui_inventory_split_proc onSplit, void* pUser, const xui_callback_owner_t* pOwner);
@@ -9686,10 +10749,13 @@ XUI_API int xuiInventoryGridSetTooltipVisible(xui_widget pWidget, int bVisible);
 XUI_API int xuiInventoryGridGetTooltipVisible(xui_widget pWidget);
 /* 注册物品提示内容回调。 */
 XUI_API int xuiInventoryGridSetTooltipCallback(xui_widget pWidget, xui_inventory_tooltip_proc onTooltip, void* pUser);
+XUI_API int xuiInventoryGridSetTooltipCallbackOwned(xui_widget pWidget, xui_inventory_tooltip_owned_proc onTooltip, void* pUser, const xui_callback_owner_t* pOwner);
 /* 注册槽位自绘回调（覆盖默认物品绘制）。 */
 XUI_API int xuiInventoryGridSetRenderCallback(xui_widget pWidget, xui_inventory_slot_render_proc onRender, void* pUser);
+XUI_API int xuiInventoryGridSetRenderCallbackOwned(xui_widget pWidget, xui_inventory_slot_render_proc onRender, void* pUser, const xui_callback_owner_t* pOwner);
 /* 注册槽位动画层自绘回调。 */
 XUI_API int xuiInventoryGridSetAnimationRenderCallback(xui_widget pWidget, xui_inventory_animation_render_proc onRender, void* pUser);
+XUI_API int xuiInventoryGridSetAnimationLayerOwned(xui_widget pWidget, xui_inventory_animation_layer_proc onRender, void* pUser, const xui_callback_owner_t* pOwner);
 /* 打开堆叠拆分弹窗。 */
 XUI_API int xuiInventoryGridOpenSplitPopup(xui_widget pWidget, int iSlot, float fX, float fY);
 /* 提交拆分数量。 */
@@ -9708,6 +10774,16 @@ XUI_API int xuiInventoryGridGetSplitSlot(xui_widget pWidget);
 XUI_API int xuiInventoryGridGetSplitCount(xui_widget pWidget);
 /* 为槽位设置动画对象（含缩放/着色）。 */
 XUI_API int xuiInventoryGridSetSlotAnimation(xui_widget pWidget, int iSlot, xui_animation_object_t* pAnimation, uint32_t iFlags, float fScale, uint32_t iTint);
+/* Per-slot drawing takes precedence over the grid animation renderer.
+ * Passing NULL removes the slot animation. Style-only updates keep it. */
+XUI_API int xuiInventoryGridSetSlotAnimationLayerOwned(xui_widget pWidget, int iSlot,
+	xui_inventory_animation_layer_proc onRender, void* pUser, const xui_callback_owner_t* pOwner,
+	uint32_t iFlags, float fScale, uint32_t iTint);
+XUI_API int xuiInventoryGridGetSlotAnimationLayer(xui_widget pWidget, int iSlot, int* pHasRenderer,
+	uint32_t* pFlags, float* pScale, uint32_t* pTint);
+/* 设置由绘制回调提供的动画层，保留该槽位已有的 C 动画指针。 */
+XUI_API int xuiInventoryGridSetSlotAnimationStyle(xui_widget pWidget, int iSlot, uint32_t iFlags, float fScale, uint32_t iTint);
+XUI_API int xuiInventoryGridGetSlotAnimationStyle(xui_widget pWidget, int iSlot, int* pActive, uint32_t* pFlags, float* pScale, uint32_t* pTint);
 /* 输出槽位动画对象与参数。 */
 XUI_API xui_animation_object_t* xuiInventoryGridGetSlotAnimation(xui_widget pWidget, int iSlot, uint32_t* pFlags, float* pScale, uint32_t* pTint);
 /* 清除槽位动画。 */
@@ -9775,9 +10851,10 @@ XUI_API int xuiTerminalGetColors(xui_widget pWidget, uint32_t* pBackground, uint
 XUI_API int xuiTerminalSetLigaturesEnabled(xui_widget pWidget, int bEnabled);
 /* 读取连字开关。 */
 XUI_API int xuiTerminalGetLigaturesEnabled(xui_widget pWidget);
-/* 按当前尺寸重算行列数（触发 resize 回调）。 */
+/* 按当前尺寸重算行列数（应用后触发 resize 回调）。 */
 XUI_API int xuiTerminalFit(xui_widget pWidget);
-/* 直接设置行列数。 */
+/* 设置行列数。ConPTY 有待处理输出时，由后续更新排空旧尺寸的输出后应用；
+ * 查询在应用前仍返回旧行列数，期间重复请求以最后一次为准。 */
 XUI_API int xuiTerminalResize(xui_widget pWidget, int iColumns, int iRows);
 /* 读取列数。 */
 XUI_API int xuiTerminalGetColumns(xui_widget pWidget);
@@ -9798,9 +10875,14 @@ XUI_API int xuiTerminalSetTitleCallbackOwned(xui_widget pWidget, xui_terminal_ti
 XUI_API int xuiTerminalSetLinkCallback(xui_widget pWidget, xui_terminal_link_proc onLink, void* pUser);
 XUI_API int xuiTerminalSetLinkCallbackOwned(xui_widget pWidget, xui_terminal_link_proc onLink, void* pUser, const xui_callback_owner_t* pOwner);
 #endif
-/* 注册内嵌图像回调；当前终端后端尚不支持 Sixel/iTerm2，返回 XUI_ERROR_UNSUPPORTED。 */
+/* Receives Sixel and iTerm2 inline image commands while processing output.
+ * The callback receives zero-based cell coordinates and encoded text.
+ * Options and payload are NUL-terminated and valid only during the callback.
+ * The widget leaves decoding, placement and drawing to the callback. */
 #if XUI_ENABLE_TERMINAL
 XUI_API int xuiTerminalSetImageCallback(xui_widget pWidget, xui_terminal_image_proc onImage, void* pUser);
+XUI_API int xuiTerminalSetImageCallbackOwned(xui_widget pWidget, xui_terminal_image_proc onImage,
+	void* pUser, const xui_callback_owner_t* pOwner);
 #endif
 /* 设置 256 色调色板项。 */
 #if XUI_ENABLE_TERMINAL
@@ -9809,6 +10891,14 @@ XUI_API int xuiTerminalSetPalette(xui_widget pWidget, int iIndex, uint32_t iColo
 XUI_API uint32_t xuiTerminalGetPalette(xui_widget pWidget, int iIndex);
 /* 取滚动模型（控件持有）。 */
 XUI_API xui_scroll_model_t* xuiTerminalGetScrollModel(xui_widget pWidget);
+/* 输出当前滚动模型值，快照独立于终端。 */
+XUI_API int xuiTerminalGetScrollSnapshot(xui_widget pWidget, xui_scroll_model_t* pSnapshot);
+/* 以像素设置绝对纵向偏移（0 为回滚区顶部），或在当前偏移上增减。 */
+#define XUI_TERMINAL_HAS_SCROLL_POSITION 1
+/* Set a pixel offset on both axes. The legacy vertical setter preserves X. */
+XUI_API int xuiTerminalSetScrollPosition(xui_widget pWidget, float fOffsetX, float fOffsetY);
+XUI_API int xuiTerminalSetScrollOffset(xui_widget pWidget, float fOffsetY);
+XUI_API int xuiTerminalScrollBy(xui_widget pWidget, float fDeltaY);
 /* 按列/行输出单元格（字符与属性，测试用）。 */
 XUI_API int xuiTerminalGetCell(xui_widget pWidget, int iColumn, int iRow, xui_terminal_cell_t* pCell);
 /* 开关括号粘贴模式（回传加转义包裹）。 */
@@ -9865,12 +10955,27 @@ XUI_API int xuiTerminalDetachSession(xui_widget pWidget);
 XUI_API xui_terminal_session_t* xuiTerminalCreateFakeSession(const xui_terminal_session_desc_t* pDesc);
 /* 创建子进程会话（管道接通 stdin/stdout）；Windows 专用。 */
 XUI_API xui_terminal_session_t* xuiTerminalCreateProcessSession(const xui_terminal_process_desc_t* pDesc);
+/* Managed sessions are creator-thread resources. The attachment remains weak:
+ * the caller keeps its owned session alive and either side may end the link.
+ * Owned factories reject raw callback fields. Register callbacks separately. */
+XUI_API int xuiTerminalCreateFakeSessionOwned(xui_terminal_session_t** ppSession, const xui_terminal_session_desc_t* pDesc);
+XUI_API int xuiTerminalCreateProcessSessionOwned(xui_terminal_session_t** ppSession, const xui_terminal_process_desc_t* pDesc);
+XUI_API int xuiTerminalSessionShareOwned(xui_terminal_session_t* pSession, xui_terminal_session_t** ppSession);
+XUI_API int xuiTerminalSessionReleaseOwnerChecked(xui_terminal_session_t* pSession, bool* pConsumed);
+XUI_API xrtownershipref xuiTerminalSessionOwnership(xui_terminal_session_t* pSession);
+XUI_API const xrtownershipadapterv1* xuiTerminalSessionOwnershipAdapterV1(xrtownershipref tRef);
+XUI_API const xrtownershippreparationv1* xuiTerminalSessionOwnershipPreparationV1(xrtownershipref tRef);
+XUI_API const xrtownershipquiescencev1* xuiTerminalSessionOwnershipQuiescenceV1(xrtownershipref tRef);
+XUI_API const xrtownershipfinishv2* xuiTerminalSessionOwnershipCompletionV2(xrtownershipref tRef);
+XUI_API const xrtownershipfinalizationv1* xuiTerminalSessionOwnershipFinalizationV1(xrtownershipref tRef);
+XUI_API bool xuiTerminalSessionOwnershipReadReady(xrtownershipref tRef);
 #endif
 /* 按 SSH 描述拼装命令行。返回所需字节数（不含 NUL）；缓冲不足时仍返回所需长度，并保证非空缓冲以 NUL 结尾。 */
 #if XUI_ENABLE_TERMINAL
 XUI_API int xuiTerminalBuildSshCommand(const xui_terminal_ssh_desc_t* pDesc, char* sBuffer, int iCapacity);
 /* 创建 SSH 远程会话（经 ssh 命令管道）。 */
 XUI_API xui_terminal_session_t* xuiTerminalCreateSshSession(const xui_terminal_ssh_desc_t* pDesc);
+XUI_API int xuiTerminalCreateSshSessionOwned(xui_terminal_session_t** ppSession, const xui_terminal_ssh_desc_t* pDesc);
 #endif
 /* 销毁会话（终止进程/管道）。 */
 #if XUI_ENABLE_TERMINAL
@@ -9887,6 +10992,8 @@ XUI_API int xuiTerminalSessionTerminate(xui_terminal_session_t* pSession);
 XUI_API int xuiTerminalSessionResize(xui_terminal_session_t* pSession, int iColumns, int iRows);
 /* 注册会话尺寸回调。 */
 XUI_API int xuiTerminalSessionSetResizeCallback(xui_terminal_session_t* pSession, xui_terminal_session_resize_proc onResize, void* pUser);
+XUI_API int xuiTerminalSessionSetResizeCallbackOwned(xui_terminal_session_t* pSession,
+	xui_terminal_session_resize_proc onResize, void* pUser, const xui_callback_owner_t* pOwner);
 /* 读取变更计数（测试用）。 */
 XUI_API int xuiTerminalGetChangeCount(xui_widget pWidget);
 /* 输出运行统计（解析量/绘制量，诊断用）。 */
@@ -9957,6 +11064,10 @@ XUI_API xui_rect_t xuiSplitLayoutGetDividerLayoutRect(xui_widget pWidget, int iI
 XUI_API xui_rect_t xuiSplitLayoutGetDividerVisualRect(xui_widget pWidget, int iIndex);
 /* 读取分割条命中矩形。 */
 XUI_API xui_rect_t xuiSplitLayoutGetDividerHitRect(xui_widget pWidget, int iIndex);
+/* Returns the permitted divider start coordinates along the layout axis, in widget-local units. */
+XUI_API int xuiSplitLayoutGetDividerLimits(xui_widget widget, int divider, float* minimum, float* maximum);
+/* Moves a divider to a widget-local axis coordinate using the same constraints as pointer dragging. */
+XUI_API int xuiSplitLayoutSetDividerPosition(xui_widget widget, int divider, float position);
 /* 读取拖拽阴影矩形。 */
 XUI_API xui_rect_t xuiSplitLayoutGetShadowRect(xui_widget pWidget);
 /* 读取悬停分割条索引（无则 -1）。 */
@@ -9978,6 +11089,9 @@ XUI_API int xuiTabsSetSelect(xui_widget pWidget, xui_tabs_select_proc onSelect, 
 XUI_API int xuiTabsSetSelectOwned(xui_widget pWidget, xui_tabs_select_proc onSelect, void* pUser, const xui_callback_owner_t* pOwner);
 /* 注册页签关闭回调；bCloseButtons 控制显示关闭钮。控件不自动删除页面，回调可调用 xuiTabsRemovePage。 */
 XUI_API int xuiTabsSetClose(xui_widget pWidget, xui_tabs_close_proc onClose, int bCloseButtons, void* pUser);
+/* The owned callback runs inside the native pointer dispatch scope. */
+XUI_API int xuiTabsSetCloseOwned(xui_widget widget, bool closeButtons, xui_tabs_close_proc callback,
+    void* user, const xui_callback_owner_t* owner);
 /* 注册页签右键回调。 */
 XUI_API int xuiTabsSetContextMenu(xui_widget pWidget, xui_tabs_context_proc onContext, void* pUser);
 XUI_API int xuiTabsSetContextMenuOwned(xui_widget pWidget, xui_tabs_context_proc onContext, void* pUser, const xui_callback_owner_t* pOwner);
@@ -10360,6 +11474,11 @@ XUI_API xui_widget xuiDockPanelGetWindowPinButtonWidget(xui_widget pWidget, int 
 XUI_API int xuiDockPanelSetWindowUserData(xui_widget pWidget, int iWindow, void* pUser);
 /* 读取窗口用户指针。 */
 XUI_API void* xuiDockPanelGetWindowUserData(xui_widget pWidget, int iWindow);
+/* The retained XRT value follows the window through layout changes. It is
+ * separate from the C user pointer and the serialized layout. NULL clears a
+ * value; the getter returns one owned reference or NULL. */
+XUI_API int xuiDockPanelSetWindowValue(xui_widget pWidget, int iWindow, xvalue* pValue);
+XUI_API int xuiDockPanelGetWindowValue(xui_widget pWidget, int iWindow, xvalue** ppValue);
 /* 设置借用字体；DockPanel 使用期间调用方须保持字体有效。 */
 XUI_API int xuiDockPanelSetFont(xui_widget pWidget, xui_font pFont);
 /* 读取字体。 */
@@ -10719,6 +11838,9 @@ XUI_API int xuiMsgTipGetChangeCount(xui_msgtip pTip);
 /* 创建 Toast 通知中心（多实例排队，覆盖层显示）；失败时总会清空 *ppToast。 */
 #if XUI_ENABLE_TOAST
 XUI_API int xuiToastCreate(xui_context pContext, xui_toast* ppToast, const xui_toast_desc_t* pDesc);
+/* 创建普通的 toast-item 样式预览控件。调用方可设置绘制回调并按普通控件管理其生命周期。 */
+#define XUI_HAS_TOAST_PREVIEW_WIDGET 1
+XUI_API int xuiToastCreatePreviewWidget(xui_context pContext, xui_widget* ppWidget);
 /* 释放通知中心。 */
 XUI_API void xuiToastDestroy(xui_toast pToast);
 XUI_API int xuiToastDestroyOwnerChecked(xui_toast pToast, bool* pConsumed);
@@ -10802,6 +11924,12 @@ XUI_API int xuiScrollModelGetOffset(const xui_scroll_model_t* pModel, float* pOf
 XUI_API int xuiScrollModelGetMaxOffset(const xui_scroll_model_t* pModel, float* pMaxX, float* pMaxY);
 /* 滚动到内容矩形可见（不足则最小滚动）。 */
 XUI_API int xuiScrollModelEnsureRectVisible(xui_scroll_model_t* pModel, xui_rect_t tContentRect);
+/* 值接口沿用原地操作的校验和钳制规则。成功时写出新模型，失败时保留输出。 */
+XUI_API int xuiScrollModelWithViewport(const xui_scroll_model_t* pModel, xui_rect_t tViewport, xui_scroll_model_t* pResult);
+XUI_API int xuiScrollModelWithContentSize(const xui_scroll_model_t* pModel, float fWidth, float fHeight, xui_scroll_model_t* pResult);
+XUI_API int xuiScrollModelWithOffset(const xui_scroll_model_t* pModel, float fOffsetX, float fOffsetY, xui_scroll_model_t* pResult);
+XUI_API int xuiScrollModelScrolledBy(const xui_scroll_model_t* pModel, float fDeltaX, float fDeltaY, xui_scroll_model_t* pResult);
+XUI_API int xuiScrollModelWithRectVisible(const xui_scroll_model_t* pModel, xui_rect_t tContentRect, xui_scroll_model_t* pResult);
 /* 屏幕坐标转视口坐标；非法坐标返回零向量。 */
 XUI_API xui_vec2_t xuiScrollModelScreenToViewport(const xui_scroll_model_t* pModel, float fX, float fY);
 /* 视口坐标转内容坐标（加偏移）；非法坐标返回零向量。 */
@@ -10824,6 +11952,8 @@ XUI_API int xuiScrollFrameSetChange(xui_widget pWidget, xui_scroll_frame_change_
 XUI_API int xuiScrollFrameSetChangeOwned(xui_widget pWidget, xui_scroll_frame_change_proc onChange, void* pUser, const xui_callback_owner_t* pOwner);
 /* 取内嵌滚动模型（借用指针；不要释放，修改滚动状态应优先使用 ScrollFrame API）。 */
 XUI_API xui_scroll_model_t* xuiScrollFrameGetModel(xui_widget pWidget);
+/* 复制当前已提交的滚动模型，不触发布局。 */
+XUI_API int xuiScrollFrameGetScrollSnapshot(xui_widget pWidget, xui_scroll_model_t* pSnapshot);
 /* 取视口子控件（借用句柄；由 ScrollFrame 持有，不得销毁或迁移）。 */
 XUI_API xui_widget xuiScrollFrameGetViewportWidget(xui_widget pWidget);
 /* 取水平滚动条控件（借用句柄；隐藏时仍返回内部控件，不得销毁或迁移）。 */
@@ -10926,6 +12056,8 @@ XUI_API xui_widget xuiScrollViewGetContentWidget(xui_widget pWidget);
 XUI_API xui_widget xuiScrollViewGetViewportWidget(xui_widget pWidget);
 /* 取滚动模型（借用指针；不要释放，修改滚动状态应优先使用 ScrollView API）。 */
 XUI_API xui_scroll_model_t* xuiScrollViewGetModel(xui_widget pWidget);
+/* 复制内部 ScrollFrame 当前已提交的滚动模型，不触发布局。 */
+XUI_API int xuiScrollViewGetScrollSnapshot(xui_widget pWidget, xui_scroll_model_t* pSnapshot);
 /* 设置内容尺寸。 */
 XUI_API int xuiScrollViewSetContentSize(xui_widget pWidget, float fWidth, float fHeight);
 /* 输出内容尺寸。 */
@@ -11005,6 +12137,8 @@ XUI_API xui_widget xuiCanvasGetFrameWidget(xui_widget pWidget);
 XUI_API xui_widget xuiCanvasGetViewportWidget(xui_widget pWidget);
 /* 取滚动模型（坐标变换用）。返回借用指针，修改 Canvas/Frame 后应重新获取。 */
 XUI_API xui_scroll_model_t* xuiCanvasGetModel(xui_widget pWidget);
+/* Copy the committed scroll model on the Context thread without running layout. */
+XUI_API int xuiCanvasGetScrollSnapshot(xui_widget pWidget, xui_scroll_model_t* pSnapshot);
 /* 取画布缓存位图 surface（绘制目标）；首次调用可能延迟创建。
  * 返回借用句柄，生命周期由 Canvas 管理，尺寸变化后旧句柄立即失效。 */
 XUI_API xui_surface xuiCanvasGetSurface(xui_widget pWidget);
@@ -11080,11 +12214,13 @@ XUI_API int xuiListViewSetSelect(xui_widget pWidget, xui_list_view_select_proc o
 XUI_API int xuiListViewSetSelectOwned(xui_widget pWidget, xui_list_view_select_proc onSelect, void* pUser, const xui_callback_owner_t* pOwner);
 /* 注册条目激活回调（双击、Enter 或无障碍 Activate）；回调可销毁 ListView 或其 Context。 */
 XUI_API int xuiListViewSetActivate(xui_widget pWidget, xui_list_view_activate_proc onActivate, void* pUser);
+XUI_API int xuiListViewSetActivateOwned(xui_widget pWidget, xui_list_view_activate_proc onActivate, void* pUser, const xui_callback_owner_t* pOwner);
 /* 注册条目右键回调；回调可销毁 ListView 或其 Context。 */
 XUI_API int xuiListViewSetContextMenu(xui_widget pWidget, xui_list_view_context_proc onContext, void* pUser);
 XUI_API int xuiListViewSetContextMenuOwned(xui_widget pWidget, xui_list_view_context_proc onContext, void* pUser, const xui_callback_owner_t* pOwner);
 /* 注册条目自绘回调（覆盖默认绘制）；允许回调销毁控件，修改列表会终止当前绘制批次。 */
 XUI_API int xuiListViewSetItemRenderer(xui_widget pWidget, xui_list_view_item_proc onRender, void* pUser);
+XUI_API int xuiListViewSetItemRendererOwned(xui_widget pWidget, xui_list_view_item_proc onRender, void* pUser, const xui_callback_owner_t* pOwner);
 /* 以字符串数组批量设置条目。 */
 XUI_API int xuiListViewSetItems(xui_widget pWidget, const char** arrItems, int iCount);
 /* Virtual rows: no per-row text/storage allocation in single-selection mode.
@@ -11095,12 +12231,21 @@ XUI_API int xuiListViewSetItems(xui_widget pWidget, const char** arrItems, int i
  * allocated only on demand. Switching from owned SetItems releases its old
  * copied strings synchronously. */
 XUI_API int xuiListViewSetVirtualItems(xui_widget pWidget, int iCount, xui_list_view_text_proc onText, void* pUser);
+/* Retains the provider owner until replacement or list destruction. A NULL
+ * provider supplies empty labels. Recursive reads from the active provider
+ * report Busy. A provider may replace the source or close the widget. */
+XUI_API int xuiListViewSetVirtualItemsOwned(xui_widget pWidget, int iCount, xui_list_view_text_owned_proc onText,
+	void* pUser, const xui_callback_owner_t* pOwner);
 /* 按位数组设置条目启用状态。 */
 XUI_API int xuiListViewSetEnabledItems(xui_widget pWidget, const int* arrEnabled, int iCount);
 /* 读取条目数。 */
 XUI_API int xuiListViewGetItemCount(xui_widget pWidget);
-/* 按索引读取条目文本。 */
+/* 按索引读取条目文本。For an owned provider the returned C string is valid
+ * until the next legacy text read, source replacement or widget destruction. */
 XUI_API const char* xuiListViewGetItemText(xui_widget pWidget, int iIndex);
+/* Returns an XRT-owned, terminated UTF-8 span; release *psText with xrtFree.
+ * Invalid indices report INVALID_ARGUMENT. Failure clears both outputs. */
+XUI_API int xuiListViewGetItemTextOwned(xui_widget pWidget, int iIndex, char** psText, size_t* piSize);
 /* 按索引查询启用状态。 */
 XUI_API int xuiListViewIsItemEnabled(xui_widget pWidget, int iIndex);
 /* 设置字体。 */
@@ -11126,6 +12271,19 @@ XUI_API int xuiListViewGetSelectionMode(xui_widget pWidget);
 /* 绑定外部多选缓冲；有效容量必须不小于当前条目数。缓冲为借用资源，
  * 解除绑定时当前选择会复制回内部存储。NULL 或 iCount==0 表示解除绑定。 */
 XUI_API int xuiListViewSetSelectionBuffer(xui_widget pWidget, int* arrSelected, int iCount);
+/* 固定容量的受管选择缓冲。引用可跨线程释放，选择状态只能在创建线程读取。
+ * 同一缓冲只能绑定一个 ListView。解绑后仍可读取最后一次绑定时的状态。 */
+typedef struct xui_list_selection_buffer_t* xui_list_selection_buffer;
+XUI_API int xuiListSelectionBufferCreate(xui_list_selection_buffer* ppBuffer, int iCapacity);
+XUI_API int xuiListSelectionBufferAddRef(xui_list_selection_buffer pBuffer);
+XUI_API void xuiListSelectionBufferRelease(xui_list_selection_buffer pBuffer);
+XUI_API int xuiListSelectionBufferGetCapacity(xui_list_selection_buffer pBuffer);
+/* 返回 0/1 或负错误码。容量内未在列表中使用的位置返回 0。 */
+XUI_API int xuiListSelectionBufferGet(xui_list_selection_buffer pBuffer, int iIndex);
+/* 控件保留独立引用。NULL 恢复内部存储，保留列表当前的选择。 */
+XUI_API int xuiListViewSetSelectionBufferOwned(xui_widget pWidget, xui_list_selection_buffer pBuffer);
+/* 返回借用指针。需要在调用方持有独立引用时使用 AddRef。 */
+XUI_API xui_list_selection_buffer xuiListViewGetSelectionBufferOwned(xui_widget pWidget);
 /* 清空选择。 */
 XUI_API int xuiListViewClearSelection(xui_widget pWidget);
 /* 设置条目选中态（多选模式）。 */
@@ -11160,6 +12318,8 @@ XUI_API xui_widget xuiListViewGetFrameWidget(xui_widget pWidget);
 XUI_API xui_widget xuiListViewGetViewportWidget(xui_widget pWidget);
 /* 取滚动模型（借用指针，不得释放）。 */
 XUI_API xui_scroll_model_t* xuiListViewGetModel(xui_widget pWidget);
+/* Copy the committed scroll model on the Context thread without running layout. */
+XUI_API int xuiListViewGetScrollSnapshot(xui_widget pWidget, xui_scroll_model_t* pSnapshot);
 /* 读取视口矩形。 */
 XUI_API xui_rect_t xuiListViewGetViewportRect(xui_widget pWidget);
 /* 读取条目矩形。 */
@@ -11209,6 +12369,8 @@ XUI_API int xuiMessageListClear(xui_widget pWidget);
 XUI_API int xuiMessageListGetNodeCount(xui_widget pWidget);
 /* 按索引输出消息描述。返回指针由当前控件所有，在当前控件的下一次查询或修改前有效。 */
 XUI_API const xui_message_node_t* xuiMessageListGetNode(xui_widget pWidget, int iIndex);
+/* 输出当前节点描述。文本仍由控件拥有；无效参数不修改输出。 */
+XUI_API int xuiMessageListGetNodeDescriptor(xui_widget pWidget, int iIndex, xui_message_node_t* pNode);
 /* 设置选中消息索引。 */
 XUI_API int xuiMessageListSetSelected(xui_widget pWidget, int iIndex);
 /* 读取选中索引（未选 -1）。 */
@@ -11282,11 +12444,14 @@ XUI_API int xuiTreeViewSetContextMenu(xui_widget pWidget, xui_tree_view_context_
 XUI_API int xuiTreeViewSetContextMenuOwned(xui_widget pWidget, xui_tree_view_context_proc onContext, void* pUser, const xui_callback_owner_t* pOwner);
 /* 注册行自绘回调。 */
 XUI_API int xuiTreeViewSetItemRenderer(xui_widget pWidget, xui_tree_view_item_proc onRender, void* pUser);
+/* The scoped node snapshot remains readable even if the painter replaces the tree. */
+XUI_API int xuiTreeViewSetItemRendererOwned(xui_widget pWidget, xui_tree_view_item_proc onRender, void* pUser, const xui_callback_owner_t* pOwner);
 /* Optional icon-only painter: the native tree retains row, disclosure, text and
  * focus rendering and hit testing. Return 1 when painted, 0 for the default icon,
  * or a negative XUI error. The callback/user must remain alive until unbound. */
 typedef int (*xui_tree_view_icon_proc)(xui_widget pWidget, int iNodeId, xui_draw_context pDraw, xui_rect_t tRect, int iState, void* pUser);
 XUI_API int xuiTreeViewSetIconRenderer(xui_widget pWidget, xui_tree_view_icon_proc onRender, void* pUser);
+XUI_API int xuiTreeViewSetIconRendererOwned(xui_widget pWidget, xui_tree_view_icon_proc onRender, void* pUser, const xui_callback_owner_t* pOwner);
 /* 设置数据适配器（总节点数 + 按索引读取节点描述）。回调绑定成功后立即刷新；
  * 刷新失败时保留绑定，调用方可修正数据后重试 xuiTreeViewRefreshAdapter。 */
 XUI_API int xuiTreeViewSetAdapter(xui_widget pWidget, xui_tree_view_count_proc onCount, xui_tree_view_node_proc onNode, void* pUser);
@@ -11306,6 +12471,14 @@ XUI_API void xuiTreeViewNodeOutputDispose(xui_tree_view_node_output_t* pOutput);
 XUI_API int xuiTreeViewSetAdapterOwned(xui_widget pWidget,
     xui_tree_view_count_proc onCount, void* pCountUser, const xui_callback_owner_t* pCountOwner,
     xui_tree_view_node_owned_proc onNode, void* pNodeUser, const xui_callback_owner_t* pNodeOwner);
+/* The extra value output has the same callback lifetime as the node output.
+ * Set retains a reference, NULL clears it, and refresh transfers it with the row. */
+typedef int (*xui_tree_view_node_data_proc)(xui_widget pWidget, int iIndex,
+    xui_tree_view_node_output_t* pNode, xui_tree_view_value_output_t* pValue, void* pUser);
+XUI_API int xuiTreeViewValueOutputSet(xui_tree_view_value_output_t* pOutput, xvalue* pValue);
+XUI_API int xuiTreeViewSetDataAdapterOwned(xui_widget pWidget,
+    xui_tree_view_count_proc onCount, void* pCountUser, const xui_callback_owner_t* pCountOwner,
+    xui_tree_view_node_data_proc onNode, void* pNodeUser, const xui_callback_owner_t* pNodeOwner);
 /* Adapter reads observe the old tree until commit. Reentrant refresh/rebind or
  * a callback invalidating the tree aborts with XUI_ERROR_INVALID_STATE. */
 XUI_API int xuiTreeViewRefreshAdapter(xui_widget pWidget);
@@ -11313,6 +12486,19 @@ XUI_API int xuiTreeViewRefreshAdapter(xui_widget pWidget);
 XUI_API int xuiTreeViewClear(xui_widget pWidget);
 /* 以扁平数组（id/父 id）批量设置节点。 */
 XUI_API int xuiTreeViewSetNodes(xui_widget pWidget, const xui_tree_view_node_t* pNodes, int iCount);
+/* Replaces the tree from parent-first descriptors and owns its text copy. */
+XUI_API int xuiTreeViewSetNodeDescriptors(xui_widget pWidget, const xui_tree_node_desc_t* pNodes, int iCount);
+/* pValues is an XRT array of iCount values or NULL. Nodes and values publish together. */
+XUI_API int xuiTreeViewSetNodeDescriptorsWithValues(xui_widget pWidget, const xui_tree_node_desc_t* pNodes,
+    int iCount, xvalue* pValues);
+/* The value is independent of the raw pUser field. NULL clears it and Get
+ * returns one owned reference. Replacing the tree retires the previous values. */
+XUI_API int xuiTreeViewSetNodeValue(xui_widget pWidget, int iNodeId, xvalue* pValue);
+XUI_API int xuiTreeViewGetNodeValue(xui_widget pWidget, int iNodeId, xvalue** ppValue);
+/* Returns node values and text borrowed until the next tree replacement or destruction. */
+XUI_API int xuiTreeViewGetNodeDescriptor(xui_widget pWidget, int iIndex, xui_tree_node_desc_t* pNode);
+XUI_API int xuiTreeViewGetNodeDescriptorById(xui_widget pWidget, int iNodeId, xui_tree_node_desc_t* pNode);
+XUI_API int xuiTreeViewGetVisibleNodeDescriptor(xui_widget pWidget, int iVisible, xui_tree_node_desc_t* pNode);
 /* 追加节点（指定 id 与父 id）。 */
 XUI_API int xuiTreeViewAddNode(xui_widget pWidget, int iId, int iParentId, const char* sText);
 /* 读取节点总数。 */
@@ -11387,12 +12573,20 @@ XUI_API xui_widget xuiTreeViewGetFrameWidget(xui_widget pWidget);
 XUI_API xui_widget xuiTreeViewGetViewportWidget(xui_widget pWidget);
 /* 取滚动模型（借用指针，由 TreeView 所有，控件销毁后失效）。 */
 XUI_API xui_scroll_model_t* xuiTreeViewGetModel(xui_widget pWidget);
+/* Copy the scroll model into caller storage. The snapshot survives the widget. */
+XUI_API int xuiTreeViewGetScrollSnapshot(xui_widget pWidget, xui_scroll_model_t* pSnapshot);
 /* 读取视口矩形。 */
 XUI_API xui_rect_t xuiTreeViewGetViewportRect(xui_widget pWidget);
 /* 可见行号转矩形。 */
 XUI_API xui_rect_t xuiTreeViewGetItemRect(xui_widget pWidget, int iVisible);
 /* 坐标命中可见行。 */
 XUI_API int xuiTreeViewGetItemAt(xui_widget pWidget, float fX, float fY);
+#define XUI_TREE_VIEW_HIT_NONE      0
+#define XUI_TREE_VIEW_HIT_ROW       1
+#define XUI_TREE_VIEW_HIT_EXPANDER  2
+#define XUI_TREE_VIEW_HIT_CHECKBOX  3
+/* 命中控件局部坐标内的可见区域，可选输出稳定节点 ID（未命中为 -1）。禁用节点仍可命中。 */
+XUI_API int xuiTreeViewHitTest(xui_widget pWidget, float fX, float fY, int* pNodeId);
 /* 读取悬停行（无则 -1）。 */
 XUI_API int xuiTreeViewGetHoverIndex(xui_widget pWidget);
 /* 读取焦点行。 */
@@ -11412,6 +12606,18 @@ XUI_API int xuiTableViewCreate(xui_context pContext, xui_widget* ppWidget, const
 XUI_API int xuiTableViewSetColumns(xui_widget pWidget, const xui_table_view_column_t* arrColumns, int iCount);
 /* Copies descriptor and sId/sTitle text. Callback/user pointer lifetimes remain caller-owned. */
 XUI_API int xuiTableViewSetColumnsCopy(xui_widget pWidget, const xui_table_view_column_t* arrColumns, int iCount);
+/* Replace columns, copying the ID and title strings before returning. */
+XUI_API int xuiTableViewSetColumnDescriptors(xui_widget pWidget, const xui_table_column_desc_t* pColumns, int iCount);
+/* Configure projected callbacks once, against the relative indices of pColumns.
+ * The setup pointer expires at callback return. A prepublication failure
+ * leaves the old columns and callbacks installed. The callback returns XUI_OK
+ * to commit. Same-table column replacement/registration during setup is Busy. */
+XUI_API int xuiTableViewSetColumnDescriptorsWithCallbacks(xui_widget pWidget, const xui_table_column_desc_t* pColumns, int iCount, xui_table_column_setup_proc onSetup, void* pUser);
+XUI_API int xuiTableColumnSetupSetFormatter(xui_table_column_setup_t* pSetup, int iColumn, xui_table_view_format_owned_proc onFormat, void* pUser, const xui_callback_owner_t* pOwner);
+XUI_API int xuiTableColumnSetupSetRenderer(xui_table_column_setup_t* pSetup, int iColumn, xui_table_view_cell_renderer_proc onRender, void* pUser, const xui_callback_owner_t* pOwner);
+/* Copy scalar settings and geometry. The text pointers are borrowed until
+ * the next column replacement or widget destruction. */
+XUI_API int xuiTableViewGetColumnDescriptor(xui_widget pWidget, int iColumn, xui_table_column_desc_t* pColumn);
 /* 批量设置行数据（立即模式，结构内容会复制）。 */
 XUI_API int xuiTableViewSetRows(xui_widget pWidget, const xui_table_view_row_t* arrRows, int iCount);
 /* 设置虚拟化适配器（count + cell 回调，按需取值）。回调在调用线程同步执行；
@@ -11428,6 +12634,8 @@ XUI_API int xuiTableViewSetRows(xui_widget pWidget, const xui_table_view_row_t* 
 XUI_API void xuiTableViewCellOutputInit(xui_table_view_cell_output_t* pCell);
 XUI_API int xuiTableViewCellOutputCreate(xui_table_view_cell_output_t** ppCell);
 XUI_API int xuiTableViewCellOutputAddRef(xui_table_view_cell_output_t* pCell);
+/* Shares the heap cell on its creator thread. The new owner closes independently. */
+XUI_API int xuiTableViewCellOutputShareOwned(xui_table_view_cell_output_t* pCell, xui_table_view_cell_output_t** ppCell);
 XUI_API int xuiTableViewCellOutputReleaseChecked(xui_table_view_cell_output_t* pCell);
 /* pConsumed is independent caller storage; true means one owner was consumed,
  * including final cleanup failure without a diagnostic. False is retryable. */
@@ -11451,6 +12659,19 @@ XUI_API const xrtownershipquiescencev1* xuiTableViewCellOutputOwnershipQuiescenc
 XUI_API bool xuiTableViewCellOutputBusy(const xui_table_view_cell_output_t* pCell);
 XUI_API bool xuiTableViewCellOutputCanRetire(const xui_table_view_cell_output_t* pCell);
 XUI_API int xuiTableViewCellOutputLifetimeWatch(xui_table_view_cell_output_t* pCell, xui_lifetime_link_t* pLink, xui_lifetime_invalidate_proc onInvalidate, void* pUser);
+typedef struct xui_table_cell_reference_t xui_table_cell_reference_t;
+/* Observe a heap cell without retaining it. The observer is creator-thread
+ * confined and may be released before or after the cell retires. */
+XUI_API int xuiTableViewCellOutputWatchReference(xui_table_view_cell_output_t* pCell,
+    xui_table_cell_reference_t** ppReference);
+XUI_API bool xuiTableCellReferenceIsLive(const xui_table_cell_reference_t* pReference);
+/* Acquire one cell owner, or return success and NULL after retirement. A
+ * living cell claimed by the ownership collector reports Busy. */
+XUI_API int xuiTableCellReferenceLockOwned(const xui_table_cell_reference_t* pReference,
+    xui_table_view_cell_output_t** ppCell);
+XUI_API int xuiTableCellReferenceReleaseOwnerChecked(xui_table_cell_reference_t* pReference,
+    bool* pConsumed);
+XUI_API int xuiTableCellReferenceRelease(xui_table_cell_reference_t* pReference);
 /* Zero-initialized, address-stable, caller-owned token. Never copy a live token. */
 typedef struct xui_table_cell_scope_t {
     xui_table_view_cell_output_t* pCell;
@@ -11474,7 +12695,7 @@ XUI_API int xuiTableViewSetAdapterOwned(xui_widget pWidget,
  * intact. Cleanup failure can follow a committed replacement. */
 XUI_API int xuiTableViewGetCellOwned(xui_widget pWidget, int iRow, int iColumn, xui_table_view_cell_output_t* pCell);
 XUI_API int xuiTableViewSetAdapter(xui_widget pWidget, xui_table_view_count_proc onCount, xui_table_view_cell_proc onCell, void* pUser);
-/* 数据源变更后请求重取（行数变化）。 */
+/* 同 xuiTableViewRefresh：重新读取适配器数据，包括行数及合并范围。 */
 XUI_API int xuiTableViewRefreshAdapter(xui_widget pWidget);
 /* 注册排序回调（同一表头按下并抬起时触发；回调可销毁控件或上下文）。 */
 XUI_API int xuiTableViewSetSort(xui_widget pWidget, xui_table_view_sort_proc onSort, void* pUser);
@@ -11496,10 +12717,22 @@ XUI_API int xuiTableViewSetMergeProvider(xui_widget pWidget, xui_table_view_merg
 XUI_API int xuiTableViewSetMergeProviderOwned(xui_widget pWidget, xui_table_view_merge_proc onMerge, void* pUser, const xui_callback_owner_t* pOwner);
 /* 注册表头自绘回调；传入列描述仅在回调期间有效，回调可销毁控件或上下文。 */
 XUI_API int xuiTableViewSetHeaderRenderer(xui_widget pWidget, xui_table_view_header_renderer_proc onRender, void* pUser);
+/* Owns the callback through paint. The column and its strings are valid until the callback returns. */
+XUI_API int xuiTableViewSetHeaderRendererOwned(xui_widget pWidget, xui_table_view_header_renderer_proc onRender, void* pUser, const xui_callback_owner_t* pOwner);
 /* 注册单元格自绘回调（覆盖默认文本绘制）；传入单元格仅在回调期间有效，回调可销毁控件或上下文。 */
 XUI_API int xuiTableViewSetCellRenderer(xui_widget pWidget, xui_table_view_cell_renderer_proc onRender, void* pUser);
+/* Owns the callback until replaced or destroyed. Cell and draw views are valid during dispatch. */
+XUI_API int xuiTableViewSetCellRendererOwned(xui_widget pWidget, xui_table_view_cell_renderer_proc onRender, void* pUser, const xui_callback_owner_t* pOwner);
 /* 按列注册文本格式化回调；同步调用，输出缓冲仅在本次回调内有效。 */
 XUI_API int xuiTableViewSetColumnFormatter(xui_widget pWidget, int iColumn, xui_table_view_format_proc onFormat, void* pUser);
+/* The callback and its owner live until replaced, columns change, or the widget closes.
+ * A negative result fails the current read or render. Cell and output views expire on return. */
+XUI_API int xuiTableViewSetColumnFormatterOwned(xui_widget pWidget, int iColumn, xui_table_view_format_owned_proc onFormat, void* pUser, const xui_callback_owner_t* pOwner);
+/* Copies into the current bounded native text buffer and keeps truncated UTF-8 complete. */
+XUI_API int xuiTableViewFormatOutputSetText(xui_table_view_format_output_t* pOutput, xstrview tText);
+/* Column painting runs after the cell renderer and before the table renderer. Return
+ * zero to continue or a positive value if handled. Column replacement retires it. */
+XUI_API int xuiTableViewSetColumnRendererOwned(xui_widget pWidget, int iColumn, xui_table_view_cell_renderer_proc onRender, void* pUser, const xui_callback_owner_t* pOwner);
 /* 设置字体。 */
 XUI_API int xuiTableViewSetFont(xui_widget pWidget, xui_font pFont);
 /* 读取字体。 */
@@ -11558,6 +12791,8 @@ XUI_API xui_widget xuiTableViewGetViewportWidget(xui_widget pWidget);
 XUI_API xui_widget xuiTableViewGetBodyWidget(xui_widget pWidget);
 /* 取滚动模型（借用指针，由 TableView 所有，控件销毁后失效）。 */
 XUI_API xui_scroll_model_t* xuiTableViewGetModel(xui_widget pWidget);
+/* Copy the scroll model into caller storage. The snapshot survives the widget. */
+XUI_API int xuiTableViewGetScrollSnapshot(xui_widget pWidget, xui_scroll_model_t* pSnapshot);
 /* 读取视口矩形。 */
 XUI_API xui_rect_t xuiTableViewGetViewportRect(xui_widget pWidget);
 /* 坐标命中单元格。 */
@@ -11574,7 +12809,8 @@ XUI_API int xuiTableViewSetDisabledTextColor(xui_widget pWidget, uint32_t iColor
 XUI_API int xuiTableViewSetScrollbarColors(xui_widget pWidget, uint32_t iTrack, uint32_t iThumb, uint32_t iHover, uint32_t iActive, uint32_t iFocus, uint32_t iDisabled);
 /* 批量输出滚动条六色。 */
 XUI_API int xuiTableViewGetScrollbarColors(xui_widget pWidget, uint32_t* pTrack, uint32_t* pThumb, uint32_t* pHover, uint32_t* pActive, uint32_t* pFocus, uint32_t* pDisabled);
-/* 请求重绘（数据内容变化）。 */
+/* 发布数据或合并范围变更并请求重绘。同数量的适配器刷新会使已有的虚拟单元格
+ * 辅助功能身份失效，表根不变；行数增加视为纯追加，保留原有位置的身份。 */
 XUI_API int xuiTableViewRefresh(xui_widget pWidget);
 /* 滚动到单元格可见。 */
 XUI_API int xuiTableViewEnsureCellVisible(xui_widget pWidget, int iRow, int iColumn);
@@ -11604,6 +12840,13 @@ XUI_API xui_widget xuiTableGridGetTableView(xui_widget pWidget);
 XUI_API int xuiTableGridSetColumns(xui_widget pWidget, const xui_table_view_column_t* arrColumns, int iCount);
 /* Copies descriptor and sId/sTitle text. Callback/user pointer lifetimes remain caller-owned. */
 XUI_API int xuiTableGridSetColumnsCopy(xui_widget pWidget, const xui_table_view_column_t* arrColumns, int iCount);
+/* Replace columns, copying the ID and title strings before returning. */
+XUI_API int xuiTableGridSetColumnDescriptors(xui_widget pWidget, const xui_table_column_desc_t* pColumns, int iCount);
+/* Use the same owned column configuration after ending any active edit. */
+XUI_API int xuiTableGridSetColumnDescriptorsWithCallbacks(xui_widget pWidget, const xui_table_column_desc_t* pColumns, int iCount, xui_table_column_setup_proc onSetup, void* pUser);
+/* Copy scalar settings and geometry. The text pointers are borrowed until
+ * the next column replacement or widget destruction. */
+XUI_API int xuiTableGridGetColumnDescriptor(xui_widget pWidget, int iColumn, xui_table_column_desc_t* pColumn);
 /* 批量设置行数据。 */
 XUI_API int xuiTableGridSetRows(xui_widget pWidget, const xui_table_view_row_t* arrRows, int iCount);
 /* 设置虚拟化适配器（行数 + 单元格取值 + 写回）。 */
@@ -11701,6 +12944,8 @@ XUI_API xui_widget xuiTimeLineViewGetFrameWidget(xui_widget pWidget);
 XUI_API xui_widget xuiTimeLineViewGetViewportWidget(xui_widget pWidget);
 /* 取滚动模型（借用指针，控件销毁后失效）。 */
 XUI_API xui_scroll_model_t* xuiTimeLineViewGetModel(xui_widget pWidget);
+/* Copy the complete scroll state. The snapshot is independent of the view. */
+XUI_API int xuiTimeLineViewGetScrollSnapshot(xui_widget pWidget, xui_scroll_model_t* pSnapshot);
 /* 清空全部图层与帧。 */
 XUI_API int xuiTimeLineViewClear(xui_widget pWidget);
 /* 设置字体；NULL 恢复上下文默认字体，字体对象由调用方持有。 */
@@ -11749,6 +12994,8 @@ XUI_API int xuiTimeLineViewMoveLayer(xui_widget pWidget, int iLayer, int iToLaye
 XUI_API int xuiTimeLineViewGetLayerCount(xui_widget pWidget);
 /* 按索引输出图层描述。 */
 XUI_API int xuiTimeLineViewGetLayer(xui_widget pWidget, int iLayer, xui_timeline_layer_t* pLayer);
+/* 读取图层标量和借用名称；无效参数不修改输出。 */
+XUI_API int xuiTimeLineViewGetLayerDescriptor(xui_widget pWidget, int iLayer, xui_timeline_layer_desc_t* pLayer);
 /* 设置图层名。 */
 XUI_API int xuiTimeLineViewSetLayerName(xui_widget pWidget, int iLayer, const char* sName);
 /* 读取图层名；返回借用字符串，图层变更或控件销毁后失效。 */
@@ -11791,6 +13038,8 @@ XUI_API int xuiTimeLineViewRemoveSpan(xui_widget pWidget, int iSpanId);
 XUI_API int xuiTimeLineViewSetSpan(xui_widget pWidget, int iSpanId, int iStartFrame, int iEndFrame, int iType, const char* sLabel);
 /* 按 id 输出区间描述。 */
 XUI_API int xuiTimeLineViewGetSpan(xui_widget pWidget, int iSpanId, xui_timeline_span_t* pSpan);
+/* 读取区间标量和借用文本；无效参数不修改输出。 */
+XUI_API int xuiTimeLineViewGetSpanDescriptor(xui_widget pWidget, int iSpanId, xui_timeline_span_desc_t* pSpan);
 /* 设置区间色。 */
 XUI_API int xuiTimeLineViewSetSpanColor(xui_widget pWidget, int iSpanId, uint32_t iColor);
 /* 设置区间自定义类型名。 */
@@ -11799,6 +13048,15 @@ XUI_API int xuiTimeLineViewSetSpanCustomType(xui_widget pWidget, int iSpanId, co
 XUI_API int xuiTimeLineViewSetSpanUserData(xui_widget pWidget, int iSpanId, void* pUser);
 /* 读取区间用户指针。 */
 XUI_API void* xuiTimeLineViewGetSpanUserData(xui_widget pWidget, int iSpanId);
+/* Independent, retained XRT values. NULL clears a slot; getters return one owned
+ * reference or NULL. Tracks and spans follow the native record lifetime.
+ * Setting a frame value requires an existing frame record. */
+XUI_API int xuiTimeLineViewSetLayerValue(xui_widget pWidget, int iLayer, xvalue* pValue);
+XUI_API int xuiTimeLineViewGetLayerValue(xui_widget pWidget, int iLayer, xvalue** ppValue);
+XUI_API int xuiTimeLineViewSetFrameValue(xui_widget pWidget, int iLayer, int iFrame, xvalue* pValue);
+XUI_API int xuiTimeLineViewGetFrameValue(xui_widget pWidget, int iLayer, int iFrame, xvalue** ppValue);
+XUI_API int xuiTimeLineViewSetSpanValue(xui_widget pWidget, int iSpanId, xvalue* pValue);
+XUI_API int xuiTimeLineViewGetSpanValue(xui_widget pWidget, int iSpanId, xvalue** ppValue);
 /* 清空帧选择集。 */
 XUI_API int xuiTimeLineViewClearSelection(xui_widget pWidget);
 /* 设置帧选中态。 */
@@ -11844,6 +13102,15 @@ XUI_API int xuiTimeLineViewSetSelectionChange(xui_widget pWidget, xui_timeline_s
 XUI_API int xuiTimeLineViewSetSelectionChangeOwned(xui_widget pWidget, xui_timeline_selection_proc onSelection, void* pUser, const xui_callback_owner_t* pOwner);
 /* 注册图层/标尺/帧/区间自绘回调（返回非 0 全量覆盖默认绘制）。回调参数均为只读借用快照。 */
 XUI_API int xuiTimeLineViewSetRenderers(xui_widget pWidget, xui_timeline_layer_renderer_proc onLayer, xui_timeline_ruler_renderer_proc onRuler, xui_timeline_frame_renderer_proc onFrame, xui_timeline_span_renderer_proc onSpan, void* pUser);
+/* Registers all four renderers as one update. Each installed renderer owns
+ * its callback environment when supplied. Records are read-only snapshots
+ * valid during the callback. A nonzero return handles default drawing;
+ * failures from callback or owner cleanup reach the active render scope. */
+XUI_API int xuiTimeLineViewSetRenderersOwned(xui_widget pWidget,
+    xui_timeline_layer_renderer_proc onLayer, void* pLayerUser, const xui_callback_owner_t* pLayerOwner,
+    xui_timeline_ruler_renderer_proc onRuler, void* pRulerUser, const xui_callback_owner_t* pRulerOwner,
+    xui_timeline_frame_renderer_proc onFrame, void* pFrameUser, const xui_callback_owner_t* pFrameOwner,
+    xui_timeline_span_renderer_proc onSpan, void* pSpanUser, const xui_callback_owner_t* pSpanOwner);
 /* 以结构体批量设置颜色组。 */
 XUI_API int xuiTimeLineViewSetColors(xui_widget pWidget, const xui_timeline_view_colors_t* pColors);
 /* 输出颜色组。 */
@@ -11936,14 +13203,19 @@ XUI_API int xuiPropertyGridGetPropertyFlags(xui_widget pWidget, int iProperty);
 XUI_API int xuiPropertyGridSetEditorConfig(xui_widget pWidget, int iProperty, const xui_table_grid_editor_config_t* pConfig);
 /* 为属性注册自绘回调。 */
 XUI_API int xuiPropertyGridSetRenderer(xui_widget pWidget, int iProperty, xui_property_grid_render_proc onRender, void* pUser);
+XUI_API int xuiPropertyGridSetRendererOwned(xui_widget pWidget, int iProperty, xui_property_grid_render_proc onRender, void* pUser, const xui_callback_owner_t* pOwner);
 /* 为属性注册动作回调（按钮型属性）。 */
 XUI_API int xuiPropertyGridSetAction(xui_widget pWidget, int iProperty, xui_property_grid_action_proc onAction, void* pUser);
+XUI_API int xuiPropertyGridSetActionOwned(xui_widget pWidget, int iProperty, xui_property_grid_action_proc onAction, void* pUser, const xui_callback_owner_t* pOwner);
 /* 是否在编辑态。 */
 XUI_API int xuiPropertyGridIsEditing(xui_widget pWidget);
 /* 进入属性编辑态。 */
 XUI_API int xuiPropertyGridBeginEdit(xui_widget pWidget, int iProperty);
+/* Checked editing returns 0/1 for rejection/acceptance and a negative status for failure. */
+XUI_API int xuiPropertyGridBeginEditChecked(xui_widget widget, int property);
 /* 结束编辑；bCommit 为真提交。 */
 XUI_API int xuiPropertyGridEndEdit(xui_widget pWidget, int bCommit);
+XUI_API int xuiPropertyGridEndEditChecked(xui_widget widget, int commit);
 /* 设置借用字体；调用方须保证字体生命周期覆盖控件使用期。 */
 XUI_API int xuiPropertyGridSetFont(xui_widget pWidget, xui_font pFont);
 /* 读取字体。 */
@@ -11973,13 +13245,16 @@ XUI_API int xuiPropertyGridSetSelect(xui_widget pWidget, xui_property_grid_selec
 XUI_API int xuiPropertyGridSetSelectOwned(xui_widget pWidget, xui_property_grid_select_proc onSelect, void* pUser, const xui_callback_owner_t* pOwner);
 /* 注册值校验回调。 */
 XUI_API int xuiPropertyGridSetValidate(xui_widget pWidget, xui_property_grid_validate_proc onValidate, void* pUser);
+XUI_API int xuiPropertyGridSetValidateOwned(xui_widget pWidget, xui_property_grid_validate_proc onValidate, void* pUser, const xui_callback_owner_t* pOwner);
 /* 注册值变更回调。 */
 XUI_API int xuiPropertyGridSetChange(xui_widget pWidget, xui_property_grid_change_proc onChange, void* pUser);
 XUI_API int xuiPropertyGridSetChangeOwned(xui_widget pWidget, xui_property_grid_change_proc onChange, void* pUser, const xui_callback_owner_t* pOwner);
 /* 注册全局动作回调（缺省动作兜底）。 */
 XUI_API int xuiPropertyGridSetGlobalAction(xui_widget pWidget, xui_property_grid_action_proc onAction, void* pUser);
+XUI_API int xuiPropertyGridSetGlobalActionOwned(xui_widget pWidget, xui_property_grid_action_proc onAction, void* pUser, const xui_callback_owner_t* pOwner);
 /* 注册全局自绘回调（缺省绘制兜底）。 */
 XUI_API int xuiPropertyGridSetGlobalRenderer(xui_widget pWidget, xui_property_grid_render_proc onRender, void* pUser);
+XUI_API int xuiPropertyGridSetGlobalRendererOwned(xui_widget pWidget, xui_property_grid_render_proc onRender, void* pUser, const xui_callback_owner_t* pOwner);
 /* 注册右键回调。 */
 XUI_API int xuiPropertyGridSetContextMenu(xui_widget pWidget, xui_property_grid_context_proc onContext, void* pUser);
 XUI_API int xuiPropertyGridSetContextMenuOwned(xui_widget pWidget, xui_property_grid_context_proc onContext, void* pUser, const xui_callback_owner_t* pOwner);
@@ -12091,6 +13366,8 @@ XUI_API xui_widget xuiPopupGetViewportWidget(xui_widget pWidget);
 XUI_API xui_widget xuiPopupGetContentWidget(xui_widget pWidget);
 /* 取滚动模型（借用指针，Popup 销毁后失效）。 */
 XUI_API xui_scroll_model_t* xuiPopupGetModel(xui_widget pWidget);
+/* Copy the committed scroll model on the Context thread without running layout. */
+XUI_API int xuiPopupGetScrollSnapshot(xui_widget pWidget, xui_scroll_model_t* pSnapshot);
 /* 读取弹层实际显示矩形。 */
 XUI_API xui_rect_t xuiPopupGetPopupRect(xui_widget pWidget);
 /* 读取视口矩形。 */
@@ -12126,6 +13403,8 @@ XUI_API int xuiMenuClear(xui_widget pWidget);
 XUI_API int xuiMenuGetItemCount(xui_widget pWidget);
 /* 按索引输出菜单项描述（借用指针；下次修改菜单项或销毁菜单后失效）。 */
 XUI_API const xui_menu_item_t* xuiMenuGetItem(xui_widget pWidget, int iIndex);
+/* Copies the item descriptor. Pointer fields remain borrowed. Failure leaves the output unchanged. */
+XUI_API int xuiMenuGetItemDescriptor(xui_widget pWidget, int iIndex, xui_menu_item_t* pItem);
 /* 读取菜单项矩形。 */
 XUI_API xui_rect_t xuiMenuGetItemRect(xui_widget pWidget, int iIndex);
 /* 按掩码设置菜单项状态位（禁用/勾选）。 */
@@ -12188,6 +13467,8 @@ XUI_API int xuiMenuBarClear(xui_widget pWidget);
 XUI_API int xuiMenuBarGetItemCount(xui_widget pWidget);
 /* 按索引输出项描述（借用指针，设置/清空项或销毁菜单栏后失效）。 */
 XUI_API const xui_menubar_item_t* xuiMenuBarGetItem(xui_widget pWidget, int iIndex);
+/* Copies the item descriptor. Pointer fields remain borrowed. Failure leaves the output unchanged. */
+XUI_API int xuiMenuBarGetItemDescriptor(xui_widget pWidget, int iIndex, xui_menubar_item_t* pItem);
 /* 读取项矩形。 */
 XUI_API xui_rect_t xuiMenuBarGetItemRect(xui_widget pWidget, int iIndex);
 /* 按索引绑定同一上下文中的下拉 Menu（借用句柄；Menu 销毁时自动清空并禁用该项）。 */
@@ -12248,6 +13529,9 @@ XUI_API int xuiToolbarSetContextMenu(xui_widget pWidget, xui_toolbar_context_pro
 XUI_API int xuiToolbarSetContextMenuOwned(xui_widget pWidget, xui_toolbar_context_proc onContext, void* pUser, const xui_callback_owner_t* pOwner);
 /* 启用溢出收纳（窄空间折叠进菜单）；回调可销毁 Toolbar 或其 Context。 */
 XUI_API int xuiToolbarSetOverflow(xui_widget pWidget, int bEnabled, float fButtonSize, xui_toolbar_overflow_proc onOverflow, void* pUser);
+/* Hold the callback and its owner until replacement or toolbar destruction.
+ * Dispatch pins the selected owner until the callback returns. */
+XUI_API int xuiToolbarSetOverflowOwned(xui_widget pWidget, int bEnabled, float fButtonSize, xui_toolbar_overflow_proc onOverflow, void* pUser, const xui_callback_owner_t* pOwner);
 /* 读取溢出开关。 */
 XUI_API int xuiToolbarIsOverflowEnabled(xui_widget pWidget);
 /* 批量设置工具项；Toolbar 复制 sText/sTooltip，pIcon/pUser 仍由调用方管理，输入 tRect 被忽略。 */
@@ -12262,6 +13546,8 @@ XUI_API int xuiToolbarClear(xui_widget pWidget);
 XUI_API int xuiToolbarGetItemCount(xui_widget pWidget);
 /* 按索引输出工具项描述。 */
 XUI_API const xui_toolbar_item_t* xuiToolbarGetItem(xui_widget pWidget, int iIndex);
+/* Copies the item descriptor. Pointer fields remain borrowed. Failure leaves the output unchanged. */
+XUI_API int xuiToolbarGetItemDescriptor(xui_widget pWidget, int iIndex, xui_toolbar_item_t* pItem);
 /* 读取工具项矩形。 */
 XUI_API xui_rect_t xuiToolbarGetItemRect(xui_widget pWidget, int iIndex);
 /* 坐标命中工具项。 */
@@ -12354,6 +13640,8 @@ XUI_API int xuiStatusBarClear(xui_widget pWidget);
 XUI_API int xuiStatusBarGetItemCount(xui_widget pWidget);
 /* 按索引输出只读条目描述；返回指针由控件持有，后续修改可能使其失效。 */
 XUI_API const xui_statusbar_item_t* xuiStatusBarGetItem(xui_widget pWidget, int iIndex);
+/* Copies the item descriptor. Pointer fields remain borrowed. Failure leaves the output unchanged. */
+XUI_API int xuiStatusBarGetItemDescriptor(xui_widget pWidget, int iIndex, xui_statusbar_item_t* pItem);
 /* 读取条目矩形。 */
 XUI_API xui_rect_t xuiStatusBarGetItemRect(xui_widget pWidget, int iIndex);
 /* 坐标命中条目索引。 */
@@ -12428,6 +13716,9 @@ XUI_API int xuiComboBoxSetEnabledItems(xui_widget pWidget, const int* arrEnabled
 XUI_API int xuiComboBoxGetItemCount(xui_widget pWidget);
 /* 按索引输出只读选项描述；返回指针由控件持有，后续数据更新会使其失效。 */
 XUI_API const xui_combobox_item_t* xuiComboBoxGetItem(xui_widget pWidget, int iIndex);
+/* 复制选项描述。文本为非 NULL 的借用字符串，在控件数据更新前有效。
+ * pUser 仍由应用持有。无效索引或输出指针返回 XUI_ERROR_INVALID_ARGUMENT。 */
+XUI_API int xuiComboBoxGetItemDescriptor(xui_widget pWidget, int iIndex, xui_combobox_item_t* pItem);
 /* 按索引读取控件持有的只读文本；后续数据更新会使其失效。 */
 XUI_API const char* xuiComboBoxGetItemText(xui_widget pWidget, int iIndex);
 /* 按索引读取选项业务值。 */
@@ -12551,12 +13842,16 @@ XUI_API int xuiCascaderSetItems(xui_widget pWidget, const xui_cascader_item_t* p
 XUI_API int xuiCascaderGetItemCount(xui_widget pWidget);
 /* 按索引输出选项描述；返回借用指针，在下次 SetItems 或控件销毁后失效。 */
 XUI_API const xui_cascader_item_t* xuiCascaderGetItem(xui_widget pWidget, int iIndex);
+/* 输出描述的值副本。文本和 pUser 仍由原条目拥有或借用，失败时保留输出。 */
+XUI_API int xuiCascaderGetItemDescriptor(xui_widget pWidget, int iIndex, xui_cascader_item_t* pItem);
 /* 按各级值数组设置选中路径。路径上的各项必须启用；未开启“任意层级可选”时
  * 末项必须为叶子。校验失败时保留原选择和交互状态。 */
 XUI_API int xuiCascaderSetSelectedPath(xui_widget pWidget, const int* arrValues, int iDepth);
 /* 输出选中路径值数组；返回实际深度。arrValues 可为 NULL 以查询深度；容量不足时
  * 写入可容纳的前缀，返回值仍为完整深度。 */
 XUI_API int xuiCascaderGetSelectedPath(xui_widget pWidget, int* arrValues, int iCapacity);
+/* 输出独立路径，未使用的值为零；失败时保留输出。 */
+XUI_API int xuiCascaderGetSelectedPathSnapshot(xui_widget pWidget, xui_cascader_path_t* pPath);
 /* 读取选中深度。 */
 XUI_API int xuiCascaderGetSelectedDepth(xui_widget pWidget);
 /* 读取选中末级项索引（未选返回 -1）。 */
@@ -12774,6 +14069,11 @@ XUI_API int xuiIconPickerSetChange(xui_widget pWidget, xui_icon_picker_change_pr
 XUI_API int xuiIconPickerSetChangeOwned(xui_widget pWidget, xui_icon_picker_change_proc onChange, void* pUser, const xui_callback_owner_t* pOwner);
 /* 注册显示文本格式化回调；回调在绘制期间同步执行，仅应写入给定缓冲区。 */
 XUI_API int xuiIconPickerSetFormatter(xui_widget pWidget, xui_icon_picker_format_proc onFormat, void* pUser);
+/* The callback owner is held through invocation and preview copying. Switching
+ * either formatter kind atomically replaces the other kind. Owned text must
+ * use this engine's XRT allocator; preview keeps at most 255 bytes, trims an
+ * incomplete UTF-8 tail and ends at the first embedded NUL. */
+XUI_API int xuiIconPickerSetFormatterOwned(xui_widget pWidget, xui_icon_picker_text_owned_proc onFormat, void* pUser, const xui_callback_owner_t* pOwner);
 /* 设置同一 xui_context 内的图标类别（控件持有引用；重复设置同一类别不会清除选择）。 */
 XUI_API int xuiIconPickerSetCategory(xui_widget pWidget, xui_icon_category pCategory);
 /* 读取图标类别（借用句柄，不增加引用计数）。 */
@@ -13037,13 +14337,25 @@ XUI_API xui_widget xuiGetRootWidget(xui_context pContext);
 
 /* 取全局唯一控件基类型（所有类型的最终祖先）。 */
 XUI_API xui_widget_type xuiWidgetGetBaseType(void);
+/* Acquire the base type through a live Context for an observed type view. */
+XUI_API xui_widget_type xuiContextGetBaseWidgetType(xui_context pContext);
 /* 注册控件类型（pDesc 声明父类型与虚函数表）；*ppType 输出类型句柄。 */
 XUI_API int xuiWidgetRegisterType(xui_context pContext, xui_widget_type* ppType, const xui_widget_type_desc_t* pDesc);
+/* Retains one traced callback group for an owned Context. Init/Destroy receive
+ * native type data and the descriptor userdata. Other inherited virtuals use
+ * the declaring type's userdata. Callback-free descriptors accept no owner.
+ * A late failure may return a live output that requires checked unregister. */
+XUI_API int xuiWidgetRegisterTypeOwned(xui_context pContext, xui_widget_type* ppType,
+    const xui_widget_type_desc_t* pDesc, const xui_callback_owner_t* pOwner);
 /* Configure before the first live instance; the tracer's native code must
  * remain resident with the context. This does not itself own any userdata. */
 XUI_API int xuiWidgetTypeSetOwnershipTrace(xui_widget_type pType, xui_widget_type_ownership_trace_proc onTrace);
 /* 注销控件类型（类型未被实例引用时方可成功）。 */
 XUI_API int xuiWidgetUnregisterType(xui_widget_type pType);
+/* Watches expire before a context-owned type is freed. The immutable global
+ * base type accepts an empty link without attaching it to any shared list. */
+XUI_API int xuiWidgetTypeLifetimeWatch(xui_widget_type pType, xui_lifetime_link_t* pLink,
+    xui_lifetime_invalidate_proc onInvalidate, void* pUser);
 /* 按类型名查找已注册类型；未注册返回 NULL。 */
 XUI_API xui_widget_type xuiWidgetFindType(xui_context pContext, const char* sName);
 /* 读取类型名。 */
@@ -13052,6 +14364,12 @@ XUI_API const char* xuiWidgetTypeGetName(xui_widget_type pType);
 XUI_API xui_widget_type xuiWidgetTypeGetParent(xui_widget_type pType);
 /* 读取类型级用户数据（虚函数表附属）。 */
 XUI_API void* xuiWidgetTypeGetUserData(xui_widget_type pType);
+/* Each Context-local type can retain an XRT value independently of the
+ * descriptor's borrowed callback user pointer and every instance's state.
+ * NULL clears the slot. The getter transfers one reference or returns NULL
+ * for an empty slot. The process-wide base type is read-only. */
+XUI_API int xuiWidgetTypeSetUserValue(xui_widget_type pType, xvalue* pValue);
+XUI_API int xuiWidgetTypeGetUserValue(xui_widget_type pType, xvalue** ppValue);
 
 /* 创建基类型控件实例（未挂父级）；无 widget 级引用计数，
  * 生命周期由 context 持有，包括尚未挂树、已移出父级的实例。
@@ -13075,10 +14393,20 @@ XUI_API xui_widget_type xuiWidgetGetType(xui_widget pWidget);
 XUI_API int xuiWidgetIsType(xui_widget pWidget, xui_widget_type pType);
 /* 取该类型私有数据块（未匹配类型时返回 NULL）。 */
 XUI_API void* xuiWidgetGetTypeData(xui_widget pWidget);
+/* Managed state uses the owned Context's creator thread. Set retains the
+ * supplied identity, and NULL clears it. Replacing a busy value returns Busy.
+ * Get transfers one retained result and accepts reads in the type destructor.
+ * Writes are rejected once widget destruction has been requested. */
+XUI_API int xuiWidgetSetInstanceState(xui_widget pWidget, xvalue* pValue);
+XUI_API int xuiWidgetGetInstanceState(xui_widget pWidget, xvalue** ppValue);
 /* 设置实例用户指针。 */
 XUI_API void xuiWidgetSetUserData(xui_widget pWidget, void* pUser);
 /* 读取实例用户指针。 */
 XUI_API void* xuiWidgetGetUserData(xui_widget pWidget);
+/* The value is independent of the raw user pointer and managed instance state.
+ * Set retains it, NULL clears it, and Get transfers one retained reference. */
+XUI_API int xuiWidgetSetUserValue(xui_widget pWidget, xvalue* pValue);
+XUI_API int xuiWidgetGetUserValue(xui_widget pWidget, xvalue** ppValue);
 
 /* 追加尚无父级的子控件；迁移现有子控件须先调用 xuiWidgetRemoveFromParent。此后由本控件持有。 */
 XUI_API int xuiWidgetAddChild(xui_widget pParent, xui_widget pChild);
@@ -13135,6 +14463,24 @@ XUI_API int xuiWidgetSetLayoutCompleteCallback(xui_widget pWidget, xui_widget_la
 XUI_API int xuiWidgetSetLayoutCompleteCallbackOwned(xui_widget pWidget, xui_widget_layout_complete_proc onComplete, void* pUser, const xui_callback_owner_t* pOwner);
 /* 输出布局完成回调与用户指针。 */
 XUI_API int xuiWidgetGetLayoutCompleteCallback(xui_widget pWidget, xui_widget_layout_complete_proc* pComplete, void** ppUser);
+
+/* Snapshot an instance's registered callback and its owner independently of
+ * the source Widget. An empty slot returns XUI_OK and NULL. A borrowed C
+ * registration without an owner returns XUI_ERROR_UNSUPPORTED. Snapshots
+ * can be installed on this thread and reused until released. */
+XUI_API int xuiWidgetCaptureContentMeasureCallback(xui_widget widget, xui_widget_callback_snapshot_t** output);
+XUI_API int xuiWidgetCaptureLayoutPrepareCallback(xui_widget widget, xui_widget_callback_snapshot_t** output);
+XUI_API int xuiWidgetCaptureLayoutChildrenCallback(xui_widget widget, xui_widget_callback_snapshot_t** output);
+XUI_API int xuiWidgetCaptureLayoutCompleteCallback(xui_widget widget, xui_widget_callback_snapshot_t** output);
+XUI_API int xuiWidgetCaptureImeCandidateRect(xui_widget widget, xui_widget_callback_snapshot_t** output);
+XUI_API int xuiWidgetCaptureCursorQueryCallback(xui_widget widget, xui_widget_callback_snapshot_t** output);
+XUI_API int xuiWidgetCaptureCacheRenderCallback(xui_widget widget, xui_widget_callback_snapshot_t** output);
+XUI_API int xuiWidgetCallbackSnapshotInstall(xui_widget_callback_snapshot_t* snapshot, xui_widget widget);
+XUI_API int xuiWidgetCallbackSnapshotReleaseOwnerChecked(xui_widget_callback_snapshot_t* snapshot, bool* consumed);
+XUI_API int xuiWidgetCallbackSnapshotRelease(xui_widget_callback_snapshot_t* snapshot);
+XUI_API bool xuiWidgetCallbackSnapshotTraceOwnership(const xui_widget_callback_snapshot_t* snapshot,
+    xrtownershipvisitor visit, void* user);
+XUI_API bool xuiWidgetCallbackSnapshotOwnershipBusy(const xui_widget_callback_snapshot_t* snapshot);
 /* 以约束尺寸测量内容（触发内容测量回调）。 */
 XUI_API int xuiWidgetMeasureContent(xui_widget pWidget, xui_vec2_t tConstraint, xui_vec2_t* pContentSize);
 /* 设置容器布局类型（XUI_LAYOUT_ 枚举）。 */
@@ -13287,6 +14633,13 @@ XUI_API int xuiWidgetGetImeCandidateRect(xui_widget pWidget, xui_widget_ime_rect
 /* 注册无障碍节点提供回调（count/get/action 三件套）。 */
 XUI_API int xuiWidgetSetAccessibilityProvider(xui_widget pWidget, xui_accessible_count_proc onCount,
 	xui_accessible_get_proc onGet, xui_accessible_action_proc onAction, void* pUser);
+/* Count and node callbacks are paired. A NULL or empty descriptor clears the
+ * registration. Text in a successful node reply is copied and stays readable
+ * until the next successful provider query, replacement or widget destruction. */
+XUI_API int xuiWidgetSetAccessibilityProviderOwned(xui_widget pWidget,
+	const xui_accessible_provider_desc_t* pDesc, const xui_callback_owner_t* pOwner);
+XUI_API int xuiAccessibleNodeOutputSet(xui_accessible_node_output_t* pOutput,
+	const xui_accessible_node_values_t* pValues, const xui_accessible_node_text_t* pText);
 /* 设置无障碍名称。 */
 XUI_API int xuiWidgetSetAccessibleName(xui_widget pWidget, const char* sName);
 /* 读取无障碍名称。 */
@@ -13297,6 +14650,7 @@ XUI_API int xuiWidgetSetAccessibleDescription(xui_widget pWidget, const char* sD
 XUI_API const char* xuiWidgetGetAccessibleDescription(xui_widget pWidget);
 /* 读取无障碍子节点数量。 */
 XUI_API int xuiWidgetGetAccessibleNodeCount(xui_widget pWidget);
+XUI_API int xuiWidgetGetAccessibleNodeCountChecked(xui_widget pWidget);
 /* Every ordinary widget exposes one local node (id 1). Enumerate the physical
  * tree with the Widget parent/child APIs; provider node ids remain widget-local.
  * Strings are borrowed until the next widget/provider mutation. Queries which
@@ -13308,6 +14662,9 @@ XUI_API int xuiWidgetGetAccessibleNodeCount(xui_widget pWidget);
 XUI_API int xuiWidgetGetAccessibleNode(xui_widget pWidget, int iIndex, xui_accessible_node_t* pNode);
 /* 对指定无障碍节点执行动作（激活/聚焦/取值等）。 */
 XUI_API int xuiWidgetPerformAccessibleAction(xui_widget pWidget, uint64_t iNodeId, int iAction, const void* pData);
+XUI_API int xuiWidgetPerformAccessibleSelection(xui_widget pWidget, uint64_t iNodeId, int iAnchor, int iCaret);
+XUI_API int xuiWidgetSetAccessibleTextValue(xui_widget pWidget, uint64_t iNodeId, const char* sText);
+XUI_API int xuiWidgetSetAccessibleNumberValue(xui_widget pWidget, uint64_t iNodeId, double fNumber);
 /* 读取无障碍树修订号（变更自增）。 */
 XUI_API uint32_t xuiWidgetGetAccessibilityRevision(xui_widget pWidget);
 /* 主动通知无障碍事件（如名称变更）。 */
@@ -13353,10 +14710,31 @@ XUI_API int xuiWidgetGetCursorQueryCallback(xui_widget pWidget, xui_widget_curso
 XUI_API int xuiQueryCursor(xui_context pContext, int iX, int iY);
 /* 以纯文本设置工具提示。 */
 XUI_API int xuiWidgetSetTooltipText(xui_widget pWidget, const char* sText);
+/* The default placement uses the Context's interaction delay policy. */
+XUI_API xui_tooltip_placement_t xuiTooltipPlacementDefault(void);
+/* Copies text and placement. A NULL placement selects native defaults; an
+ * empty or NULL text clears the tooltip. No callbacks are registered. */
+XUI_API int xuiWidgetSetTextTooltip(xui_widget pWidget, const char* sText,
+	const xui_tooltip_placement_t* pPlacement);
+/* Both callbacks share one owner. Registration retains it until replacement,
+ * clear or widget destruction; dispatch holds it across each callback. */
+XUI_API int xuiWidgetSetCustomTooltipOwned(xui_widget pWidget, const xui_custom_tooltip_desc_t* pDesc,
+	const xui_callback_owner_t* pOwner);
+/* Read configured metadata without running the resolver. sText is borrowed
+ * until the next tooltip mutation or widget destruction. Failure writes nothing. */
+XUI_API int xuiWidgetGetTooltipInfo(xui_widget pWidget, xui_tooltip_info_t* pInfo);
 /* 以完整描述设置工具提示（文本/延迟/样式）。 */
 XUI_API int xuiWidgetSetTooltip(xui_widget pWidget, const xui_tooltip_desc_t* pDesc);
 /* 注册延迟解析回调（显示时才生成提示内容）。 */
 XUI_API int xuiWidgetSetTooltipResolver(xui_widget pWidget, xui_tooltip_resolve_proc onResolve, void* pUser);
+/* XUI_OK accepts the reply. An untouched reply means no tooltip. The custom
+ * callbacks are optional as a pair; all callbacks share the retained owner. */
+XUI_API int xuiWidgetSetTooltipResolverOwned(xui_widget pWidget, const xui_tooltip_resolver_desc_t* pDesc,
+	const xui_callback_owner_t* pOwner);
+/* Replies are valid only during resolution. Text is UTF-8 without embedded
+ * NUL. Empty text clears the reply. NULL placement selects native defaults. */
+XUI_API int xuiTooltipReplySetText(xui_tooltip_reply_t* pReply, xstrview tText, const xui_tooltip_placement_t* pPlacement);
+XUI_API int xuiTooltipReplySetCustom(xui_tooltip_reply_t* pReply, const xui_tooltip_placement_t* pPlacement);
 /* 移除工具提示。 */
 XUI_API int xuiWidgetClearTooltip(xui_widget pWidget);
 /* 读取工具提示描述；未设置返回 NULL。 */
@@ -13462,6 +14840,10 @@ XUI_API int xuiWidgetRenderTree(xui_widget pWidget, xui_surface pTarget);
 XUI_API int xuiDebugWidgetInspect(xui_widget pWidget, xui_debug_widget_info_t* pInfo);
 /* 坐标命中控件并输出其调试信息。 */
 XUI_API xui_widget xuiDebugWidgetInspectAt(xui_context pContext, float fX, float fY, xui_debug_widget_info_t* pInfo);
+/* A miss succeeds with null handles and zero facts. On failure pInfo is
+ * unchanged. Returned handles are borrowed from the Context. */
+XUI_API int xuiDebugWidgetInspectAtChecked(xui_context pContext, float fX, float fY,
+    uint32_t iFlags, xui_debug_widget_info_t* pInfo);
 /* 导出控件树文本快照到缓冲。 */
 XUI_API int xuiDebugWidgetTreeDump(xui_context pContext, xui_widget pRoot, char* sBuffer, int iCapacity);
 /* 导出布局状态文本快照。 */
@@ -13470,11 +14852,35 @@ XUI_API int xuiDebugLayoutSnapshot(xui_context pContext, char* sBuffer, int iCap
 XUI_API int xuiDebugEventTrace(xui_context pContext, const xui_event_t* pEvent, char* sBuffer, int iCapacity);
 #endif
 
-/* 创建空流程图模型（节点/端口/边）。 */
+/* 创建空流程图模型（节点/端口/边）。
+ * Model operations require creator-thread/external serialization. While a
+ * model-owned config Clone/Drop runs, ordinary reentry into that same model
+ * returns XUI_ERROR_BUSY before reading arguments or changing outputs/history.
+ * Independent models remain usable. Count/find/boolean-int queries may thus
+ * return a negative Busy status. Prefer checked variants for void/uint queries. */
 #if XUI_ENABLE_FLOW_GRAPH
 XUI_API int xuiFlowGraphCreate(xui_flow_graph* ppGraph);
+/* Shared origins have creator-affine operations and explicit owning refs.
+ * Share writes its output only on success. Releasing one owner never
+ * invalidates another. Callbacks keep the model busy; cleanup consumption is
+ * independent of a reported callback failure. The last reference frees it.
+ * Legacy Create remains a unique, externally serialized C origin. */
+XUI_API int xuiFlowGraphCreateOwned(xui_flow_graph* output);
+XUI_API int xuiFlowGraphShareOwned(xui_flow_graph source,xui_flow_graph* output);
+XUI_API bool xuiFlowGraphIsOwned(xui_flow_graph graph);
+XUI_API int xuiFlowGraphReleaseOwnerChecked(xui_flow_graph graph,bool* consumed);
+XUI_API int xuiFlowGraphReleaseChecked(xui_flow_graph graph);
+XUI_API xrtownershipref xuiFlowGraphOwnership(xui_flow_graph graph);
+XUI_API const xrtownershipadapterv1* xuiFlowGraphOwnershipAdapterV1(xrtownershipref ref);
+XUI_API const xrtownershippreparationv1* xuiFlowGraphOwnershipPreparationV1(xrtownershipref ref);
+XUI_API const xrtownershipquiescencev1* xuiFlowGraphOwnershipQuiescenceV1(xrtownershipref ref);
+XUI_API const xrtownershipfinishv2* xuiFlowGraphOwnershipCompletionV2(xrtownershipref ref);
+XUI_API const xrtownershipfinalizationv1* xuiFlowGraphOwnershipFinalizationV1(xrtownershipref ref);
+XUI_API bool xuiFlowGraphOwnershipReadReady(xrtownershipref ref);
 /* 释放流程图模型。 */
 XUI_API void xuiFlowGraphDestroy(xui_flow_graph pGraph);
+/* Busy leaves the model alive; NULL is a successful no-op. No allocation. */
+XUI_API int xuiFlowGraphDestroyChecked(xui_flow_graph pGraph);
 /* Frozen, read-only owning slots in the uniquely owned native model: current
  * node configs and all undo/redo snapshots, including delete-selection groups.
  * The visitor receives each actual xvalue reference once; repeated targets are
@@ -13507,6 +14913,9 @@ XUI_API int xuiFlowGraphGetEdgeCount(xui_flow_graph pGraph);
 XUI_API int xuiFlowGraphGetNodePortCount(xui_flow_graph pGraph, int iNode);
 /* 读取模型修订号（任何变更自增）。 */
 XUI_API uint32_t xuiFlowGraphGetRevision(xui_flow_graph pGraph);
+/* Checked queries preserve *pRevision on failure and allocate no error object.
+ * Legacy uint queries return zero on Busy and set an XRT execution error. */
+XUI_API int xuiFlowGraphGetRevisionChecked(xui_flow_graph pGraph, uint32_t* pRevision);
 /* 按索引输出节点信息。 */
 XUI_API int xuiFlowGraphGetNode(xui_flow_graph pGraph, int iNode, xui_flow_node_info_t* pInfo);
 /* 输出端口信息。 */
@@ -13527,8 +14936,12 @@ XUI_API int xuiFlowGraphSetEdgeRunState(xui_flow_graph pGraph, const char* sId, 
 XUI_API int xuiFlowGraphSetEdgeRoute(xui_flow_graph pGraph, const char* sId, int iRouteStyle, float fRouteBias, float fSourceOffset, float fTargetOffset);
 /* 设置节点配置（xvalue 树）。 */
 XUI_API int xuiFlowGraphSetNodeConfig(xui_flow_graph pGraph, const char* sId, xvalue* pConfig);
+/* Retains the exact value identity instead of DeepClone. Caller aliases can mutate it. */
+XUI_API int xuiFlowGraphSetNodeConfigShared(xui_flow_graph pGraph, const char* sId, xvalue* pConfig);
 /* 输出节点配置深拷贝；调用方使用后需 xrtValueRelease。 */
 XUI_API int xuiFlowGraphGetNodeConfig(xui_flow_graph pGraph, const char* sId, xvalue** ppConfig);
+/* Retains the exact value identity instead of DeepClone. Caller aliases can mutate it. */
+XUI_API int xuiFlowGraphGetNodeConfigShared(xui_flow_graph pGraph, const char* sId, xvalue** ppConfig);
 /* 命令式添加节点（入撤销栈）。 */
 XUI_API int xuiFlowGraphCommandAddNode(xui_flow_graph pGraph, const xui_flow_node_desc_t* pDesc, int* pIndex);
 /* 命令式移除节点。 */
@@ -13541,6 +14954,8 @@ XUI_API int xuiFlowGraphCommandRecordMoveNode(xui_flow_graph pGraph, const char*
 XUI_API int xuiFlowGraphCommandRecordMoveNodes(xui_flow_graph pGraph, const xui_flow_move_node_record_t* pRecords, int iRecordCount);
 /* 命令式设置节点配置。 */
 XUI_API int xuiFlowGraphCommandSetNodeConfig(xui_flow_graph pGraph, const char* sId, xvalue* pConfig);
+/* Retains the exact value identity instead of DeepClone. Caller aliases can mutate it. */
+XUI_API int xuiFlowGraphCommandSetNodeConfigShared(xui_flow_graph pGraph, const char* sId, xvalue* pConfig);
 /* 命令式添加连线。 */
 XUI_API int xuiFlowGraphCommandAddEdge(xui_flow_graph pGraph, const xui_flow_edge_desc_t* pDesc, int* pIndex);
 /* 命令式移除连线。 */
@@ -13563,6 +14978,7 @@ XUI_API int xuiFlowGraphMarkClean(xui_flow_graph pGraph);
 XUI_API int xuiFlowGraphIsDirty(xui_flow_graph pGraph);
 /* 读取保存基线修订号。 */
 XUI_API uint32_t xuiFlowGraphGetCleanRevision(xui_flow_graph pGraph);
+XUI_API int xuiFlowGraphGetCleanRevisionChecked(xui_flow_graph pGraph, uint32_t* pRevision);
 /* 生成唯一节点 id 写入缓冲。 */
 XUI_API int xuiFlowGraphMakeNodeId(xui_flow_graph pGraph, char* sBuffer, int iCapacity);
 /* 生成唯一连线 id。 */
@@ -13609,10 +15025,18 @@ XUI_API int xuiFlowGraphGetEdgeDiagnosticCount(xui_flow_graph pGraph, const char
 XUI_API xui_widget_type xuiFlowGraphGetType(xui_context pContext);
 /* 创建流程图画布控件（渲染 + 交互）。 */
 XUI_API int xuiFlowGraphWidgetCreate(xui_context pContext, xui_widget* ppWidget, const xui_flow_graph_desc_t* pDesc);
+/* The canvas retains pGraph; NULL creates an owned model. bOwnGraph must be 0. */
+XUI_API int xuiFlowGraphWidgetCreateShared(xui_context pContext, xui_widget* ppWidget, const xui_flow_graph_desc_t* pDesc);
 /* 取绑定的流程图模型。 */
 XUI_API xui_flow_graph xuiFlowGraphWidgetGetGraph(xui_widget pWidget);
 /* 绑定非 NULL 模型；bOwnGraph 为真时模型由控件接管销毁。切换前会取消并回滚活动拖拽。 */
 XUI_API int xuiFlowGraphWidgetSetGraph(xui_widget pWidget, xui_flow_graph pGraph, int bOwnGraph);
+/* Share one independent model reference. A uniquely owned widget slot can be
+ * promoted by GetGraphOwned; a borrowed legacy slot cannot be promoted here.
+ * SetGraphShared retains its own reference and never consumes the caller's.
+ * Cleanup failure may be reported after the new slot has been installed. */
+XUI_API int xuiFlowGraphWidgetGetGraphOwned(xui_widget widget,xui_flow_graph* output);
+XUI_API int xuiFlowGraphWidgetSetGraphShared(xui_widget widget,xui_flow_graph graph);
 /* 注册画布右键回调。 */
 XUI_API int xuiFlowGraphWidgetSetContextMenu(xui_widget pWidget, xui_flow_context_proc onContext, void* pUser);
 XUI_API int xuiFlowGraphWidgetSetContextMenuOwned(xui_widget pWidget, xui_flow_context_proc onContext, void* pUser, const xui_callback_owner_t* pOwner);
@@ -13629,8 +15053,17 @@ XUI_API int xuiFlowGraphWidgetSelectAt(xui_widget pWidget, float fX, float fY, x
 XUI_API xui_widget_type xuiWorkflowGetType(xui_context pContext);
 /* 创建工作流编辑器画布（包装流程图画布）。 */
 XUI_API int xuiWorkflowWidgetCreate(xui_context pContext, xui_widget* ppWidget, const xui_workflow_desc_t* pDesc);
+/* The canvas retains pWorkflow; NULL creates an owned model. bOwnWorkflow must be 0. */
+XUI_API int xuiWorkflowWidgetCreateShared(xui_context pContext, xui_widget* ppWidget, const xui_workflow_desc_t* pDesc);
 /* 取绑定的工作流模型。 */
 XUI_API xui_workflow xuiWorkflowWidgetGetWorkflow(xui_widget pWidget);
+/* Acquires an independent reference, promoting an owned unique slot once.
+ * A borrowed unique slot cannot be promoted. Output changes on success only. */
+XUI_API int xuiWorkflowWidgetGetWorkflowOwned(xui_widget widget,xui_workflow* output);
+/* The canvas retains its own model reference. A failure in retiring the old
+ * model can be reported after the new slot is installed. Any unconsumed old
+ * reference remains traced and is retried before another handoff or destroy. */
+XUI_API int xuiWorkflowWidgetSetWorkflowShared(xui_widget widget,xui_workflow workflow);
 /* 绑定模型；bOwnWorkflow 为真时由控件接管销毁。 */
 XUI_API int xuiWorkflowWidgetSetWorkflow(xui_widget pWidget, xui_workflow pWorkflow, int bOwnWorkflow);
 /* 注册画布右键回调。 */
@@ -13639,11 +15072,35 @@ XUI_API int xuiWorkflowWidgetSetContextMenuOwned(xui_widget pWidget, xui_flow_co
 /* 取内部流程图画布控件。 */
 XUI_API xui_widget xuiWorkflowWidgetGetCanvas(xui_widget pWidget);
 
-/* 创建空工作流模型（节点类型/变量/诊断，包装流程图）。 */
+/* 创建空工作流模型（节点类型/变量/诊断，包装流程图）。
+ * During this workflow's graph-config Clone/Drop, all existing-workflow int
+ * entrypoints return XUI_ERROR_BUSY before touching inputs/outputs. Staged
+ * graph replacement retains the logical destination's callback identity.
+ * Legacy Destroy/GetGraph refuse reentry and report Busy through XRT without
+ * replacing an existing error. Independent workflows remain usable. */
 XUI_API int xuiWorkflowCreate(xui_workflow* ppWorkflow);
+/* Shared workflows own an independent shared graph reference. Every view
+ * releases one real reference; a graph acquired with GetGraphOwned survives
+ * the workflow. Operations are creator-affine. Outputs change on success only,
+ * except CreateOwned initializes its output to NULL. Cleanup consumption is
+ * independent of callback errors. Legacy Create remains uniquely owned C. */
+XUI_API int xuiWorkflowCreateOwned(xui_workflow* output);
+XUI_API int xuiWorkflowShareOwned(xui_workflow source,xui_workflow* output);
+XUI_API bool xuiWorkflowIsOwned(xui_workflow workflow);
+XUI_API int xuiWorkflowReleaseOwnerChecked(xui_workflow workflow,bool* consumed);
+XUI_API int xuiWorkflowReleaseChecked(xui_workflow workflow);
+XUI_API int xuiWorkflowDestroyChecked(xui_workflow pWorkflow);
+XUI_API int xuiWorkflowGetGraphOwned(xui_workflow workflow,xui_flow_graph* output);
+XUI_API xrtownershipref xuiWorkflowOwnership(xui_workflow workflow);
+XUI_API const xrtownershipadapterv1* xuiWorkflowOwnershipAdapterV1(xrtownershipref ref);
+XUI_API const xrtownershippreparationv1* xuiWorkflowOwnershipPreparationV1(xrtownershipref ref);
+XUI_API const xrtownershipquiescencev1* xuiWorkflowOwnershipQuiescenceV1(xrtownershipref ref);
+XUI_API const xrtownershipfinishv2* xuiWorkflowOwnershipCompletionV2(xrtownershipref ref);
+XUI_API const xrtownershipfinalizationv1* xuiWorkflowOwnershipFinalizationV1(xrtownershipref ref);
+XUI_API bool xuiWorkflowOwnershipReadReady(xrtownershipref ref);
 /* 释放工作流模型。 */
 XUI_API void xuiWorkflowDestroy(xui_workflow pWorkflow);
-/* Includes the workflow's uniquely owned graph, registered config schemas and
+/* Includes the workflow's owning graph slot, registered config schemas and
  * variable defaults. Same frozen/quiescent contract as the graph tracer. */
 XUI_API bool xuiWorkflowTraceOwnedValues(xui_workflow pWorkflow, xrtownershipvisitor onVisit, void* pUser);
 /* 取底层流程图模型。 */
@@ -13652,8 +15109,23 @@ XUI_API xui_flow_graph xuiWorkflowGetGraph(xui_workflow pWorkflow);
 XUI_API int xuiWorkflowConfigSchemaCreate(xvalue** ppSchema);
 /* 向 schema 追加字段定义。 */
 XUI_API int xuiWorkflowConfigSchemaAddField(xvalue* pSchema, const xui_workflow_config_field_desc_t* pDesc);
+/* Retains default/options/children; caller supplies independently isolated data when required. */
+XUI_API int xuiWorkflowConfigSchemaAddFieldShared(xvalue* pSchema, const xui_workflow_config_field_desc_t* pDesc);
 /* 注册节点类型（含端口/配置 schema）；描述内容由工作流深拷贝。 */
 XUI_API int xuiWorkflowRegisterNodeType(xui_workflow pWorkflow, const xui_workflow_node_type_desc_t* pDesc, int* pIndex);
+/* Retains the exact value identity instead of DeepClone. Caller aliases can mutate it. */
+XUI_API int xuiWorkflowRegisterNodeTypeShared(xui_workflow pWorkflow, const xui_workflow_node_type_desc_t* pDesc, int* pIndex);
+/* Requires an owned Workflow. Retains the schema and one shared callback
+ * owner. The owner is traced with the model and dropped during finalization.
+ * Failed registration leaves the registry untouched. */
+XUI_API int xuiWorkflowRegisterNodeTypeOwned(xui_workflow pWorkflow, const xui_workflow_owned_node_type_desc_t* pDesc,
+	const xui_callback_owner_t* pOwner, int* pIndex);
+/* Borrowed, read-only config for this callback. NULL denotes absent config. */
+XUI_API int xuiWorkflowCallbackConfig(const xui_workflow_callback_node_t* pNode, xui_workflow_callback_config_t* pConfig);
+/* Appends a copied row. The first append failure rejects the callback result
+ * even if the callback handles the local error and returns XUI_OK. */
+XUI_API int xuiWorkflowPortOutputAppend(xui_workflow_port_output_t* pOutput, const xui_flow_port_desc_t* pPort);
+XUI_API int xuiWorkflowDiagnosticOutputAppend(xui_workflow_diagnostic_output_t* pOutput, const xui_flow_diagnostic_desc_t* pDiagnostic);
 /* 按类型 id 查索引；不存在返回 -1。 */
 XUI_API int xuiWorkflowFindNodeType(xui_workflow pWorkflow, const char* sId);
 /* 读取已注册类型数。 */
@@ -13680,16 +15152,25 @@ XUI_API int xuiWorkflowCreateDefaultConfig(xui_workflow pWorkflow, const char* s
 XUI_API int xuiWorkflowValidateConfig(xui_workflow pWorkflow, const char* sType, xvalue* pConfig, int* pDiagnosticCount);
 /* 校验配置并输出诊断明细数组。 */
 XUI_API int xuiWorkflowValidateConfigEx(xui_workflow pWorkflow, const char* sType, xvalue* pConfig, xui_workflow_config_diagnostic_t* pDiagnostics, int iDiagnosticCapacity, int* pDiagnosticCount);
+/* Returns an owned array of {path, code, message} records. The independent
+ * report includes all issues and preserves schema order. */
+XUI_API int xuiWorkflowCollectConfigDiagnostics(xui_workflow workflow, const char* type, xvalue* config, xvalue** output);
 /* 校验整图（连通性/类型匹配）；返回诊断数。 */
 XUI_API int xuiWorkflowValidateGraph(xui_workflow pWorkflow, int* pDiagnosticCount);
 /* 设置节点配置（经 schema 校验）。 */
 XUI_API int xuiWorkflowSetNodeConfig(xui_workflow pWorkflow, const char* sId, xvalue* pConfig);
+/* Shared value identity; metadata, validation and atomic update behavior are unchanged. */
+XUI_API int xuiWorkflowSetNodeConfigShared(xui_workflow pWorkflow, const char* sId, xvalue* pConfig);
 /* 输出节点配置深拷贝；调用方使用后需 xrtValueRelease。 */
 XUI_API int xuiWorkflowGetNodeConfig(xui_workflow pWorkflow, const char* sId, xvalue** ppConfig);
+/* Shared value identity; metadata, validation and atomic update behavior are unchanged. */
+XUI_API int xuiWorkflowGetNodeConfigShared(xui_workflow pWorkflow, const char* sId, xvalue** ppConfig);
 /* 生成唯一变量 id。 */
 XUI_API int xuiWorkflowMakeVariableId(xui_workflow pWorkflow, char* sBuffer, int iCapacity);
 /* 添加工作流变量；描述内容与默认值由工作流深拷贝。 */
 XUI_API int xuiWorkflowAddVariable(xui_workflow pWorkflow, const xui_workflow_variable_desc_t* pDesc, int* pIndex);
+/* Retains the exact value identity instead of DeepClone. Caller aliases can mutate it. */
+XUI_API int xuiWorkflowAddVariableShared(xui_workflow pWorkflow, const xui_workflow_variable_desc_t* pDesc, int* pIndex);
 /* 按变量 id 查索引；不存在返回 -1。 */
 XUI_API int xuiWorkflowFindVariable(xui_workflow pWorkflow, const char* sId);
 /* 读取变量数。 */
@@ -13698,8 +15179,14 @@ XUI_API int xuiWorkflowGetVariableCount(xui_workflow pWorkflow);
 XUI_API int xuiWorkflowGetVariable(xui_workflow pWorkflow, int iIndex, xui_workflow_variable_desc_t* pDesc);
 /* 序列化为 xvalue 树；*ppValue 需 xvalue 释放。 */
 XUI_API int xuiWorkflowToXValue(xui_workflow pWorkflow, xvalue** ppValue);
+/* Assembles a fresh XSON envelope that retains the configuration/default
+ * values. Snapshot the returned tree before exposing it as isolated data. */
+XUI_API int xuiWorkflowToXValueShared(xui_workflow workflow, xvalue** output);
 /* 从 xvalue 树反序列化（替换当前内容）；兼容缺少格式头的旧文档，若提供格式头则必须为 v1。 */
 XUI_API int xuiWorkflowLoadXValue(xui_workflow pWorkflow, xvalue* pValue);
+/* Keeps node configurations and variable defaults by reference in the
+ * staged model. Callers can pass an isolated snapshot to avoid cloning. */
+XUI_API int xuiWorkflowLoadXValueShared(xui_workflow workflow, xvalue* input);
 /* 保存为 XSON 文件。 */
 XUI_API int xuiWorkflowSaveXSONFile(xui_workflow pWorkflow, const char* sPath);
 /* 从 XSON 文件加载。 */
