@@ -1953,7 +1953,7 @@ static void emitManagedCommon(source_buffer *source,const uid_document *doc,cons
     else
         append(source,"  Widget %s=self.control_%s\n",widget,node->name);
     const char *focus=widget;
-    if (uidCommonHasFocusInput(node->type) &&
+    if (uidCommonHasFocusInput(doc,node->id) &&
         (uidLayoutHas(doc,node->id,"common.focusable") || uidLayoutHas(doc,node->id,"common.tabStop") ||
          uidLayoutHas(doc,node->id,"common.tabIndex") || uidLayoutHas(doc,node->id,"common.imeMode"))) {
         snprintf(input,sizeof(input),"focus_input_%s",node->name);

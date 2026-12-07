@@ -599,6 +599,15 @@ sends Tab and Shift+Tab to the generated runtime. It also checks that an
 excluded TagInput stays out of the focus cycle.
 [Compound input regression](F:/CodexBuilds/xide-inner-input-focus-20261207/delivery.json)
 
+Editable ComboBox uses the same native entry for focus properties. Select-only
+ComboBox uses the control itself. The matched XGE SDK preserves authored
+focusability and Tab eligibility when a ComboBox is enabled, shown, hidden,
+or opened. The IDE regression edits and saves the Tab order and verifies
+forward and reverse navigation around an excluded editable ComboBox after
+enabling it. The generated form also runs with the matched static and hosted
+native packages.
+[ComboBox focus verification](F:/CodexBuilds/xide-combo-focus-20261208/delivery.json)
+
 The current Windows gallery opens 483 specialized routes through the native
 inspector, including all 88 complex routes in the standalone registry. It
 checks 482 unchanged Apply operations, edits long Markdown, and saves and

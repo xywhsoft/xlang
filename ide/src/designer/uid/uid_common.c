@@ -493,20 +493,30 @@ int uidCommonApplyStyles(xui_widget w,const uid_document *doc,uid_id id,
     return previewCount ? xuiWidgetSetInlineStyle(w,previewStyles,previewCount) : UID_OK;
 }
 
-int uidCommonHasFocusInput(const char *type)
+typedef xui_widget (*uid_focus_input_getter)(xui_widget);
+
+static uid_focus_input_getter focus_input_getter(const uid_document *doc,uid_id id)
 {
-    int input=uidInputKind(type);
-    return input==UID_INPUT_NUMBER || input==UID_INPUT_TAGS;
+    const uid_node_i *node=uid_node(doc,id);
+    if (!node) return NULL;
+    int input=uidInputKind(node->type);
+    if (input==UID_INPUT_NUMBER) return xuiNumericInputGetInputWidget;
+    if (input==UID_INPUT_TAGS) return xuiTagInputGetInputWidget;
+    if (!strcmp(node->type,"xui.comboBox") &&
+        uid_num(doc,id,"behavior.mode",XUI_COMBOBOX_MODE_SELECT)==XUI_COMBOBOX_MODE_EDIT)
+        return xuiComboBoxGetInputWidget;
+    return NULL;
+}
+
+int uidCommonHasFocusInput(const uid_document *doc,uid_id id)
+{
+    return focus_input_getter(doc,id)!=NULL;
 }
 
 xui_widget uidCommonFocusWidget(const uid_document *doc,uid_id id,xui_widget widget)
 {
-    const uid_node_i *node=uid_node(doc,id);
-    if (!node || !widget) return widget;
-    int input=uidInputKind(node->type);
-    if (input==UID_INPUT_NUMBER) return xuiNumericInputGetInputWidget(widget);
-    if (input==UID_INPUT_TAGS) return xuiTagInputGetInputWidget(widget);
-    return widget;
+    uid_focus_input_getter get_input=focus_input_getter(doc,id);
+    return widget && get_input ? get_input(widget) : widget;
 }
 
 int uidCommonApply(xui_widget w,const uid_document *doc,uid_id id,float zoom,int design,

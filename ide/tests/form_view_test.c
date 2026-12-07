@@ -7480,29 +7480,38 @@ static int testCombo(xide_app *app,uid_context *registry,const char *directory,x
     char *path=xidePathResolve(directory,"ComboForm.xform.json"),*logic=xidePathResolve(directory,"ComboForm.xl");
     char *legacyPath=xidePathResolve(directory,"legacy-combo.uidesign.json"),*target=xidePathResolve(directory,"ImportedCombo.xform.json");
     uid_document *model=NULL,*restored=NULL;
+    uid_snapshot *focusSnapshot=NULL;
+    uid_preview *focusPreview=NULL;
     uid_combo_items items={0};
     uid_input_titles titles={0};
     xide_text_file file={0};
     char *json=NULL;
     size_t size=0;
     int passed=0;
-    uid_id combo,edit,pending,label;
+    uid_id combo,edit,pending,label,skipped;
     CHECK(path && logic && legacyPath && target && uidDocumentCreate(registry,"ComboForm",&model)==UID_OK);
     uid_id root=uidDocumentRoot(model);
     CHECK(uidAddNode(model,"xui.comboBox",root,"content",&combo)==UID_OK &&
           uidAddNode(model,"xui.comboBox",root,"content",&edit)==UID_OK &&
           uidAddNode(model,"xui.comboBox",root,"content",&pending)==UID_OK &&
-          uidAddNode(model,"xui.label",root,"content",&label)==UID_OK);
+          uidAddNode(model,"xui.label",root,"content",&label)==UID_OK &&
+          uidAddNode(model,"xui.comboBox",root,"content",&skipped)==UID_OK);
     const uid_change properties[]={
         {combo,"x",uidNumber(24)},{combo,"y",uidNumber(68)},{combo,"width",uidNumber(267)},{combo,"height",uidNumber(38)},
         {combo,"metrics.itemHeight",uidNumber(28)},{combo,"metrics.popupMaxHeight",uidNumber(183)},
+        {combo,"common.tabIndex",uidNumber(12)},
         {combo,"appearance.popupHoverColor",uidColor(0x476D82FFu)},
         {edit,"x",uidNumber(24)},{edit,"y",uidNumber(245)},{edit,"width",uidNumber(280)},{edit,"height",uidNumber(38)},
         {edit,"behavior.mode",uidNumber(XUI_COMBOBOX_MODE_EDIT)},{edit,"text.inputText",uidString("编辑")},
         {edit,"text.maxLength",uidNumber(20)},{edit,"text.placeholder",uidString("搜索选项")},
+        {edit,"common.tabIndex",uidNumber(22)},{edit,"common.imeMode",uidNumber(XUI_IME_ENABLED)},
         {pending,"x",uidNumber(24)},{pending,"y",uidNumber(325)},{pending,"width",uidNumber(280)},{pending,"height",uidNumber(38)},
         {pending,"data.items",uidArray("[{\"text\":\"以后可用\",\"value\":-91,\"enabled\":false},{\"text\":\"备用选项\",\"value\":12,\"enabled\":true}]")},
         {pending,"behavior.useValue",uidBool(1)},{pending,"data.selectedValue",uidNumber(-91)},{pending,"data.selected",uidNumber(1)},
+        {pending,"common.tabStop",uidBool(0)},
+        {skipped,"x",uidNumber(430)},{skipped,"y",uidNumber(245)},
+        {skipped,"behavior.mode",uidNumber(XUI_COMBOBOX_MODE_EDIT)},{skipped,"enabled",uidBool(0)},
+        {skipped,"common.focusable",uidBool(0)},{skipped,"common.tabStop",uidBool(0)},
         {label,"x",uidNumber(25)},{label,"y",uidNumber(400)},{label,"text",uidString("等待操作")}};
     CHECK(uidSetProperties(model,properties,sizeof(properties)/sizeof(*properties))==UID_OK &&
           uidSetBinding(model,edit,"selectionChanged","on_comboBox2_selectionChanged")==UID_OK &&
@@ -7522,6 +7531,19 @@ static int testCombo(xide_app *app,uid_context *registry,const char *directory,x
         inputType=xuiInputGetType(app->context),textType=xuiTextEditGetType(app->context),
         checkType=xuiCheckBoxGetType(app->context),buttonType=xuiButtonGetType(app->context);
     CHECK(findButton(app->panels[XIDE_FORM_TOOLBOX],buttonType,"ComboBox"));
+    xui_widget editable=xuiWidgetGetNextSibling(findType(canvas,type));
+    CHECK(clickWidget(app,editable,8,9) && xuiPropertyGridGetBool(grid,xuiPropertyGridFindProperty(grid,"common.focusable"),0) &&
+          xuiPropertyGridGetBool(grid,xuiPropertyGridFindProperty(grid,"common.tabStop"),0));
+    CHECK(chooseCanvasContextItem(app,xuiWidgetGetNextSibling(findType(canvas,type)),(xui_rect_t){8,9,1,1},"设置 Tab 顺序") &&
+          clickWidget(app,xuiWidgetGetNextSibling(findType(canvas,type)),8,9) &&
+          xuiInputKeyDown(app->context,XUI_KEY_ENTER,0)==XUI_OK &&
+          xuiInputKeyUp(app->context,XUI_KEY_ENTER,0)==XUI_OK && settle(app));
+    editable=xuiWidgetGetNextSibling(findType(canvas,type));
+    CHECK(xuiWidgetGetTabIndex(xuiComboBoxGetInputWidget(editable))==1 &&
+          xuiWidgetGetTabIndex(findType(canvas,type))==2);
+    CHECK(xideFormViewUndo(document,0) && settle(app) &&
+          xuiWidgetGetTabIndex(xuiComboBoxGetInputWidget(xuiWidgetGetNextSibling(findType(canvas,type))))==22 &&
+          xideFormViewUndo(document,1) && settle(app) && xideFormViewSave(app,document,&error));
     xui_widget widget=findType(canvas,type);
     CHECK(widget && xuiComboBoxGetItemCount(widget)==3 && xuiComboBoxGetSelected(widget)==0 &&
           clickWidget(app,widget,8,9) && settle(app));
@@ -7635,6 +7657,15 @@ static int testCombo(xide_app *app,uid_context *registry,const char *directory,x
     puts("ComboBox canvas choice: disabled separator, by-value choice, editable text, preview open and undo/redo passed.");
     CHECK(xideFormViewSave(app,document,&error) && xideEditorClose(app,document,0,&error) && xideEditorOpen(app,path,&error) && settle(app));
     CHECK(xideTextFileRead(path,&file,&error) && uidDocumentLoad(registry,file.text,strlen(file.text),&restored)==UID_OK);
+    CHECK(uidSnapshotCreate(restored,&focusSnapshot)==UID_OK &&
+          uidPreviewCreate(registry,focusSnapshot,app->context,xuiGetRootWidget(app->context),
+                           app->uiFont,NULL,&focusPreview)==UID_OK);
+    xui_widget skippedCombo=uidPreviewNodeWidget(focusPreview,skipped);
+    xui_widget skippedInput=xuiComboBoxGetInputWidget(skippedCombo);
+    CHECK(xuiWidgetSetEnabled(skippedCombo,1)==XUI_OK && xuiDispatchPendingEvents(app->context)==XUI_OK &&
+          !xuiWidgetGetFocusable(skippedInput) && !xuiWidgetGetTabStop(skippedInput));
+    uidPreviewDestroy(focusPreview);
+    focusPreview=NULL;
     CHECK(uidComboItemsGet(restored,combo,&items)==UID_OK && items.count==4 &&
           uidComboInitial(restored,combo,&items)==1 && items.items[3].bSeparator &&
           uidInputTitlesGet(restored,edit,&titles)==UID_OK && titles.text[XUI_INPUT_MENU_COPY] &&
@@ -7673,6 +7704,8 @@ cleanup:
     if (!passed && failure) *failure=error;
     uidComboItemsClear(&items);
     uidInputTitlesClear(&titles);
+    if (focusPreview) uidPreviewDestroy(focusPreview);
+    if (focusSnapshot) uidSnapshotDestroy(focusSnapshot);
     if (restored) uidDocumentDestroy(restored);
     if (model) uidDocumentDestroy(model);
     xideTextFileClear(&file);
@@ -7703,6 +7736,17 @@ static int runComboProject(xide_app *app,const char *directory,const char *compi
         "   auto separatorTitle,sepValue,sepEnabled,separated,sepIcon=combo.getItem(c_int(3))\n"
         "   assert separated==1 and sepEnabled==0 and combo.getPopupMaxHeight()==c_float(183), \"separator and popup height\"\n"
         "   assert combo.isOpen()==1, \"popup open on startup\"\n   combo.closePopup()\n"
+        "   auto entry=edit.getInputWidget() as Widget\n"
+        "   assert entry.getTabIndex()==1 and entry.getImeMode()==1 and combo.getTabIndex()==2, \"authored ComboBox order\"\n"
+        "   auto excluded=form.control_comboBox4\n"
+        "   auto excludedEntry=excluded.getInputWidget() as Widget\n"
+        "   assert excluded.setEnabled(c_int(1))==0 and ui.dispatchPendingEvents()==0\n"
+        "   assert excludedEntry.getFocusable()==0 and excludedEntry.getTabStop()==0, \"excluded input after enabling\"\n"
+        "   assert ui.setFocusWidget(combo)==0\n"
+        "   assert ui.inputKeyDown(xui.XUI_KEY_TAB,c_uint(0))==0 and ui.inputKeyUp(xui.XUI_KEY_TAB,c_uint(0))==0\n"
+        "   assert ui.dispatchPendingEvents()==0 and (ui.getFocusWidget() as Widget).getTabIndex()==1, \"Tab wraps to editable ComboBox input\"\n"
+        "   assert ui.inputKeyDown(xui.XUI_KEY_TAB,c_uint(xui.XUI_MOD_SHIFT))==0 and ui.inputKeyUp(xui.XUI_KEY_TAB,c_uint(0))==0\n"
+        "   assert ui.dispatchPendingEvents()==0 and (ui.getFocusWidget() as Widget).getTabIndex()==2, \"Shift Tab skips excluded ComboBox inputs\"\n"
         "   assert edit.getSelected()==0 and (edit.getText() as string)==\"Item 1\" and edit.getMaxLength()==20, \"canvas-authored editable text\"\n"
         "   auto pending=form.control_comboBox3\n"
         "   assert pending.getSelected()==0 and pending.getSelectedValue()==-91, \"retained initial value selected after enabling its option\"\n"
