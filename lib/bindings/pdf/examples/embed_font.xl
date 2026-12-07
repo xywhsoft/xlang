@@ -1,0 +1,22 @@
+import pdf
+
+func main(...)
+    string source = env.get("XLANG_PDF_FONT_FIXTURE") ?? "OpenSans-Regular.ttf"
+    string output = env.get("XLANG_PDF_FIXTURE") ?? "pdf-embedded-font.pdf"
+    auto document = pdf.create(output, "Embedded Open Sans")
+    auto properties = document.createDictionary()
+    properties.setRectangle("MediaBox", pdf.Rectangle(0, 0, 320, 180))
+    auto font = document.createFontFile(source)
+    properties.addFont("Embedded", font)
+    string caption = "Café · Ελληνικά"
+    c_double width = font.measureText(caption, 20)
+    auto page = document.createPage(properties)
+    page.beginText()
+    page.setTextFont("Embedded", 20)
+    page.moveTextTo((320 - width) / 2, 84)
+    page.showText(caption, true)
+    page.endText()
+    page.close()
+    document.close()
+    println("PDF embedded font example ok")
+end

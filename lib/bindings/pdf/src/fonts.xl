@@ -1,0 +1,18 @@
+extern "xl_pdf_font_sources_create" @header("pdf_font_abi.h") @no_raise func _newFontSources() as point
+extern "xl_pdf_font_sources_destroy" @header("pdf_font_abi.h") @no_raise func _dropFontSources(point sources)
+extern "xl_pdf_font_data" @header("pdf_font_abi.h") @no_raise @c_span(2,"const void*","size_t") func _fontData(_NativePdfFile file, point sources, bytes data, bool unicode) as _NativePdfObject?
+extern "pdfioFileCreateFontObjFromFile" @header("pdf_font_abi.h") @no_raise func _fontFile(_NativePdfFile file, string path, bool unicode) as _NativePdfObject?
+
+func _readFontFile(string path) as bytes
+    bytes data = file.readBytes(path)
+    if data == b"" then throw RuntimeError "Unable to read PDF font " + path end
+    return data
+end
+
+class _PdfFontSources
+    point handle
+
+    create(point handle)
+        self.handle = handle
+    end
+end

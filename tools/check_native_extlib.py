@@ -156,6 +156,12 @@ def main():
     if args.name == 'pdf' and 'test/resources.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'examples/image.xl': 'PDF image example ok',
                  'test/resources.xl': 'PDF images, color spaces and ICC profiles ok'}
+    if args.name == 'pdf' and 'test/fonts.xl' in metadata.get('coverage', {}).get('tests', []):
+        cases = {**cases, 'examples/embed_font.xl': 'PDF embedded font example ok',
+                 'test/fonts.xl': 'PDF font embedding and retained source bytes ok'}
+        pdf_font_fixture = package / 'resources/OpenSans-Regular.ttf'
+        if not pdf_font_fixture.is_file() or not (package / 'resources/OpenSans-LICENSE.txt').is_file():
+            parser.error('Stage OpenSans-Regular.ttf and OpenSans-LICENSE.txt from the locked PDFio testfiles with --resource')
     if args.name == 'postgresql' and 'test/execution.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'examples/prepared_copy.xl': 'PostgreSQL prepared and COPY example ok',
                  'test/execution.xl': 'PostgreSQL extended execution ok'}
@@ -429,6 +435,8 @@ def main():
         test_fixtures.append(package / 'test/drawing_native.c')
     if args.name == 'pdf' and 'test/resources.xl' in cases:
         test_fixtures.append(package / 'test/resources_native.c')
+    if args.name == 'pdf' and 'test/fonts.xl' in cases:
+        test_fixtures.append(package / 'test/fonts_native.c')
     if 'test/window_configuration.xl' in cases:
         sciter_fixtures = package / 'test' / 'fixtures'
         test_fixtures.extend(sciter_fixtures / name for name in
@@ -502,6 +510,12 @@ def main():
         deploy_env = environ.copy()
         deploy_env.pop('XLANG_PACKAGE_PATH', None)
         deploy_env[library_path] = str(work)
+        if args.name == 'pdf' and 'test/fonts.xl' in cases:
+            for name, key in (('OpenSans-Regular.ttf', 'XLANG_PDF_FONT_FIXTURE'),
+                              ('字体.ttf', 'XLANG_PDF_UNICODE_FONT_FIXTURE')):
+                fixture = work / name
+                shutil.copy2(pdf_font_fixture, fixture)
+                environ[key] = deploy_env[key] = str(fixture)
         if args.name == 'sciter':
             deployed_engines = work / 'resources'
             shutil.copytree(package / 'resources', deployed_engines)

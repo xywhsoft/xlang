@@ -1,0 +1,127 @@
+import pdf
+
+func embedMemory(pdf.Document document, string path) as pdf.PdfObject
+    bytes input = file.readBytes(path)
+    assert input.length > 90000
+    return document.createFont(input)
+end
+
+func fontDictionary(pdf.PdfObject font) as pdf.Dictionary
+    auto dictionary = font.dictionary()
+    if dictionary == null then throw RuntimeError "Missing PDF font dictionary" end
+    return dictionary
+end
+
+func checkFontFile(pdf.Dictionary font, bytes original)
+    auto descriptor = font.objectValue("FontDescriptor")
+    if descriptor == null then throw RuntimeError "Missing PDF font descriptor" end
+    auto descriptorDictionary = fontDictionary(descriptor)
+    auto embedded = descriptorDictionary.objectValue("FontFile2")
+    if embedded == null then throw RuntimeError "Missing embedded TrueType data" end
+    auto stream = embedded.openStream()
+    auto data = Buffer(original.length)
+    while data.len() < original.length
+        cbytes chunk = stream.read(16384)
+        if chunk == b"" then break end
+        assert data.append(chunk)
+    end
+    assert data.toBytes() == original
+    assert stream.read(1) == b""
+    stream.close()
+end
+
+func main(...)
+    string originalPath = env.get("XLANG_PDF_FONT_FIXTURE") ?? "OpenSans-Regular.ttf"
+    string unicodePath = env.get("XLANG_PDF_UNICODE_FONT_FIXTURE") ?? originalPath
+    string path = env.get("XLANG_PDF_FIXTURE") ?? "pdf-fonts-test.pdf"
+    auto output = pdf.create(path, "Embedded fonts")
+    auto properties = output.createDictionary()
+
+    bool missing = false
+    try
+        output.createFontFile(originalPath + ".missing")
+    catch RuntimeError error
+        missing = true
+    end
+    bool malformed = false
+    try
+        output.createFont(b"Not a TrueType font")
+    catch RuntimeError error
+        malformed = true
+    end
+    assert missing and malformed
+
+    auto unicodeFont = embedMemory(output, originalPath)
+    auto latinFont = output.createFontFile(originalPath, false)
+    auto pathFont = output.createFontFile(unicodePath)
+    c_double unicodeWidth = unicodeFont.measureText("Café", 14)
+    assert unicodeWidth > 20 and unicodeWidth < 40
+    assert latinFont.measureText("Café", 14) == unicodeWidth
+    assert pathFont.measureText("Ελλάδα", 14) > 0
+    properties.addFont("Unicode", unicodeFont)
+    properties.addFont("WinAnsi", latinFont)
+    properties.addFont("Filename", pathFont)
+    auto content = output.createPage(properties)
+    content.beginText()
+    content.setTextFont("Unicode", 14)
+    content.moveTextTo(32, 650)
+    content.showText("Café", true)
+    content.setTextFont("WinAnsi", 12)
+    content.moveTextTo(0, -24)
+    content.showText("Café")
+    content.setTextFont("Filename", 14)
+    content.moveTextTo(0, -24)
+    content.showText("Ελλάδα", true)
+    content.endText()
+    content.close()
+    output.close()
+    output.close()
+
+    bool closed = false
+    try
+        unicodeFont.measureText("Café", 14)
+    catch RuntimeError error
+        closed = true
+    end
+    assert closed
+
+    bytes original = file.readBytes(originalPath)
+    auto input = pdf.open(path)
+    auto page = input.page(0)
+    if page == null then throw RuntimeError "Missing generated page" end
+    auto pageDictionary = fontDictionary(page)
+    auto resources = pageDictionary.dictionary("Resources")
+    if resources == null then throw RuntimeError "Missing page resources" end
+    auto fonts = resources.dictionary("Font")
+    if fonts == null then throw RuntimeError "Missing page fonts" end
+    auto first = fonts.objectValue("Unicode")
+    auto second = fonts.objectValue("WinAnsi")
+    auto third = fonts.objectValue("Filename")
+    if first == null or second == null or third == null then throw RuntimeError "Missing embedded font objects" end
+    assert (first.subtype() ?? "") == "Type0" and (second.subtype() ?? "") == "TrueType"
+    assert (third.subtype() ?? "") == "Type0"
+    auto composite = fontDictionary(first)
+    auto map = composite.objectValue("ToUnicode")
+    auto descendants = composite.arrayValue("DescendantFonts")
+    if map == null or descendants == null then throw RuntimeError "Missing Unicode character mapping" end
+    assert descendants.size() == 1 and (composite.name("Encoding") ?? "") == "Identity-H"
+    auto descendant = descendants.objectValue(0)
+    if descendant == null then throw RuntimeError "Missing CID font" end
+    checkFontFile(fontDictionary(descendant), original)
+    checkFontFile(fontDictionary(second), original)
+    auto pathDictionary = fontDictionary(third)
+    auto fromFile = pathDictionary.arrayValue("DescendantFonts")
+    if fromFile == null then throw RuntimeError "Missing file font descendants" end
+    auto pathDescendant = fromFile.objectValue(0)
+    if pathDescendant == null then throw RuntimeError "Missing file CID font" end
+    checkFontFile(fontDictionary(pathDescendant), original)
+    auto instructions = page.openPageStream(0)
+    string operators = codec.hexEncode(instructions.read(4096))
+    assert string.indexOf(operators, codec.hexEncode("/Unicode 14 Tf")) >= 0
+    assert string.indexOf(operators, codec.hexEncode("/WinAnsi 12 Tf")) >= 0
+    assert string.indexOf(operators, codec.hexEncode("00430061006600E9")) >= 0
+    assert string.indexOf(operators, codec.hexEncode(b"Caf\xe9")) >= 0
+    instructions.close()
+    input.close()
+    println("PDF font embedding and retained source bytes ok")
+end

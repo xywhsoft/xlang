@@ -90,3 +90,21 @@ duplicate name. `createIccProfile()` and `createIccProfileFile()` embed ICC data
 and `addOutputIntent()` associates a profile with the document's output intent.
 
 `examples/image.xl` creates and draws a two-color indexed image from bytes.
+
+## Embedded fonts
+
+`Document.createFont()` embeds TrueType/OpenType data from `bytes`.
+`createFontFile()` accepts the same formats from a file. Both default to
+Unicode. Pass `false` to use PDFio's single-byte WinAnsi encoding. Register the
+font with `Dictionary.addFont()` and use the same encoding when calling
+`WriteStream.showText()`. Measure text on the created font before opening a
+page stream.
+
+The document owns one copy of each embedded memory font until PDFio releases
+the font on document close. Windows non-ASCII file paths are read through xlang
+and embedded from memory because the linked TrueType loader uses narrow paths.
+
+`examples/embed_font.xl` uses the Open Sans fixture from the PDFio 1.6.6
+distribution. To stage the font tests, pass that distribution's
+`testfiles/OpenSans-Regular.ttf` and `testfiles/OpenSans-LICENSE.txt` as
+`--resource` inputs to `tools/stage_service_extlib.py`.

@@ -16,6 +16,7 @@ export class Document
     private _NativePdfFile file
     private _PdfStreamLease? activeStream = null
     private array<_PdfPendingObject> pendingObjects = []
+    private _PdfFontSources? fontSources = null
     private bool opened = false
     private bool writing
     private bool writeFailed = false
@@ -122,6 +123,8 @@ export class Document
         end
         self.opened = false
         bool fileClosed = _close(self.file) != 0
+        auto sources = self.fontSources
+        if sources != null then _dropFontSources(sources.handle) end
         return streamClosed and fileClosed and not self.writeFailed
     end
 
@@ -241,6 +244,40 @@ export class Document
             throw RuntimeError "Unable to create PDF base font"
         end
         return font
+    end
+
+    private func retainFonts() as point
+        auto retained = self.fontSources
+        if retained != null then return retained.handle end
+        point sources = _newFontSources()
+        if sources == null then throw RuntimeError "Unable to allocate PDF font storage" end
+        try
+            self.fontSources = _PdfFontSources(sources)
+        catch error
+            _dropFontSources(sources)
+            throw
+        end
+        return sources
+    end
+
+    func createFont(bytes data, bool unicode = true) as PdfObject
+        auto file = self._writeHandle()
+        if data == b"" then throw ValueError "PDF font data is empty" end
+        c_size count = _fileObjectCount(file)
+        auto font = _fontData(file, self.retainFonts(), data, unicode)
+        return self.resourceObject(file, font, count, "Unable to embed PDF font data")
+    end
+
+    func createFontFile(string path, bool unicode = true) as PdfObject
+        auto handle = self._writeHandle()
+        checkedText(path)
+        if os.platform() == "windows" and string.byteLen(path) != string.len(path) then
+            // PDFio's TrueType loader uses the narrow CRT open call on this platform.
+            return self.createFont(_readFontFile(path), unicode)
+        end
+        c_size count = _fileObjectCount(handle)
+        auto font = _fontFile(handle, path, unicode)
+        return self.resourceObject(handle, font, count, "Unable to load PDF font " + path)
     end
 
     private func colorArray(_NativePdfArray? handle) as PdfArray
