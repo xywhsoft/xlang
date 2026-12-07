@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "status": "linux-functional-qualification-passed",
+  "sourceCommit": "43912255a",
+  "server": {
+    "path": "F:/CodexTestData/xlang-lsp-0473-linux-lock-teardown/linux/xlang-ls",
+    "bytes": 6856080,
+    "sha256": "be960ed9c046e1417158509db706f7c5708a0ee219f4e89980dcd11a76dddffd"
+  },
+  "runs": {
+    "protocol": {
+      "path": "F:/CodexTestData/xlang-lsp-0473-linux-lock-teardown/full-protocol-linux/result.json",
+      "bytes": 30018,
+      "sha256": "d8c998ceb94e598b727983b10d0c71d559ea68eb09dfe192cc2492e4459e3298"
+    },
+    "workspace": {
+      "path": "F:/CodexTestData/xlang-lsp-0473-linux-lock-teardown/workspace-linux/workspace/result.json",
+      "bytes": 1429796,
+      "sha256": "51f1547e933fad8c0c5ea9acc83c3bc5397386708eb184e0814f141ec05ba5e1"
+    },
+    "editingSoak": {
+      "path": "F:/CodexTestData/xlang-lsp-0473-linux-lock-teardown/linux-retained-snapshot-editor-soak/candidate/result.json",
+      "bytes": 388204,
+      "sha256": "6898f8e38c74c07d82d27f201f98fdc3c61b0550d397fffd54741ae71d8366b8"
+    },
+    "elf": {
+      "path": "F:/CodexTestData/xlang-lsp-0473-linux-lock-teardown/elf-compatibility.json",
+      "bytes": 780,
+      "sha256": "56a7738f176fbb06c705d27dca5a7af8e5203e6073546c80a32687c32c3e6416"
+    }
+  },
+  "qualification": {
+    "protocolGroups": 52,
+    "sourceLines": 1092488,
+    "roots": 161,
+    "memberEdits": 8,
+    "closeCycles": 2,
+    "soakEpochs": 40,
+    "soakRequests": 480,
+    "invalidations": 160
+  },
+  "releaseStatus": "performance-pending"
+}
