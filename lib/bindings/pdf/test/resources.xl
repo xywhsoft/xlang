@@ -1,0 +1,174 @@
+import pdf
+
+func profileFixture(string path) as bytes
+    auto seed = pdf.create(path, "ICC seed")
+    auto cmyk = seed.createStandardColorSpace(4, pdf.COLOR_CGATS001)
+    assert (cmyk.name(0) ?? "") == "ICCBased"
+    auto builtIn = cmyk.objectValue(1)
+    if builtIn == null then throw RuntimeError "Missing PDFio built-in profile" end
+    int number = builtIn.number()
+    seed.addTextPage("Profile source")
+    seed.close()
+    auto input = pdf.open(path)
+    auto profile = input.findObject(number)
+    if profile == null then throw RuntimeError "Missing profile object" end
+    auto stream = profile.openStream()
+    bytes data = stream.read(32768)
+    stream.close()
+    input.close()
+    assert data.length > 128
+    return data
+end
+
+func main(...)
+    string path = env.get("XLANG_PDF_FIXTURE") ?? "pdf-resources-test.pdf"
+    string pngPath = path + "-图像.png"
+    string jpegPath = path + "-照片.jpg"
+    string iccPath = path + "-颜色.icc"
+    // These 2x2 files represent red, green, blue and black samples.
+    bytes png = codec.base64Decode("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGP4z8DAAMJgAgAZ9AL+q0FWvAAAAABJRU5ErkJggg==")
+    bytes jpeg = codec.base64Decode("/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAACAAIDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAf/xAAcEAACAgIDAAAAAAAAAAAAAAABAgADBAUGIVH/xAAUAQEAAAAAAAAAAAAAAAAAAAAG/8QAGxEAAQQDAAAAAAAAAAAAAAAAAAECM3EDBLH/2gAMAwEAAhEDEQA/AIpZyDdV2MibfPVFJCquS4AHg7iIh7NK61CuxM+16f/Z")
+    bytes profile = profileFixture(path + ".seed")
+    assert file.writeBytes(pngPath, png) and file.writeBytes(jpegPath, jpeg) and file.writeBytes(iccPath, profile)
+
+    auto writer = pdf.create(path, "Image resources")
+    auto properties = writer.createDictionary()
+    auto palette = writer.createPaletteColorSpace(b"\xff\0\0\0\xff\0")
+    assert (palette.name(0) ?? "") == "Indexed"
+    assert (palette.number(2) ?? -1.0) == 1
+    assert (palette.binary(3) ?? b"") == b"\xff\0\0\0\xff\0"
+
+    auto srgb = writer.createStandardColorSpace(3)
+    auto gray = writer.createStandardColorSpace(1, pdf.COLOR_ADOBE)
+    auto p3 = writer.createStandardColorSpace(3, pdf.COLOR_P3_D65)
+    assert (srgb.name(0) ?? "") == "CalRGB" and (gray.name(0) ?? "") == "CalGray"
+    assert (p3.name(0) ?? "") == "CalRGB"
+    array<c_double> matrix = [1, 2, 3, 4, 5, 6, 7, 8, 9]
+    array<c_double> white = [0.95, 1, 1.09]
+    auto calibrated = writer.createMatrixColorSpace(3, 2.2, matrix, white)
+    auto calibration = calibrated.dictionary(1)
+    if calibration == null then throw RuntimeError "Missing calibrated color dictionary" end
+    auto xyz = calibration.arrayValue("Matrix")
+    auto whitePoint = calibration.arrayValue("WhitePoint")
+    if xyz == null or whitePoint == null then throw RuntimeError "Missing matrix or white point" end
+    assert (xyz.number(1) ?? 0.0) == 4 and (xyz.number(3) ?? 0.0) == 2
+    assert (whitePoint.number(2) ?? 0.0) == 1.09
+    auto primary = writer.createPrimaryColorSpace(3, 2.2, 0.3127, 0.3290, 0.64, 0.33, 0.30, 0.60, 0.15, 0.06)
+    assert (primary.name(0) ?? "") == "CalRGB"
+
+    bool missing = false
+    try
+        writer.createImageFile(path + ".missing")
+    catch RuntimeError error
+        missing = true
+    end
+    bool wrongSize = false
+    try
+        writer.createImage(b"\xff\0", 2, 2, 3)
+    catch ValueError error
+        wrongSize = true
+    end
+    assert missing and wrongSize
+
+    auto memoryProfile = writer.createIccProfile(profile, 4)
+    auto fileProfile = writer.createIccProfileFile(iccPath, 4)
+    int memoryNumber = memoryProfile.number()
+    int fileNumber = fileProfile.number()
+    auto icc = writer.createIccColorSpace(memoryProfile)
+    assert (icc.name(0) ?? "") == "ICCBased"
+    writer.addOutputIntent("GTS_PDFA1", null, "CGATS001", null, "ICC example", fileProfile)
+    writer.addOutputIntent("GTS_PDFA1", "This duplicate is ignored")
+    assert properties.addColorSpace("RegisteredRGB", srgb)
+    assert not properties.addColorSpace("RegisteredRGB", primary)
+    assert properties.addColorSpace("RegisteredICC", icc)
+    auto cycle = writer.createArray()
+    cycle.appendDictionary(properties)
+    bool cyclic = false
+    try
+        properties.addColorSpace("Cycle", cycle)
+    catch ValueError error
+        cyclic = true
+    end
+    assert cyclic
+
+    auto rgba = writer.createImage(b"\xff\0\0\x10\0\xff\0\xff\0\0\xff\x80\0\0\0\0", 2, 2, 3, srgb, true, true)
+    auto indexed = writer.createImage(b"\0\x01\x01\0", 2, 2, 1, palette)
+    auto pngImage = writer.createImageFile(pngPath)
+    auto jpegImage = writer.createImageFile(jpegPath, true)
+    assert rgba.imageWidth() == 2 and rgba.imageHeight() == 2 and rgba.imageRowBytes() == c_size(6)
+    properties.addImage("RGBA", rgba)
+    properties.addImage("Indexed", indexed)
+    properties.addImage("PNG", pngImage)
+    properties.addImage("JPEG", jpegImage)
+    auto page = writer.createPage(properties)
+    page.drawImage("RGBA", 0, 0, 50, 50)
+    page.drawImage("Indexed", 50, 0, 50, 50)
+    page.drawImage("PNG", 0, 50, 50, 50)
+    page.drawImage("JPEG", 50, 50, 50, 50)
+    page.close()
+    writer.close()
+
+    auto input = pdf.open(path)
+    auto first = input.page(0)
+    if first == null then throw RuntimeError "Missing page" end
+    auto dict = first.dictionary()
+    if dict == null then throw RuntimeError "Missing page dictionary" end
+    auto resources = dict.dictionary("Resources")
+    if resources == null then throw RuntimeError "Missing image resources" end
+    auto spaces = resources.dictionary("ColorSpace")
+    auto images = resources.dictionary("XObject")
+    if spaces == null or images == null then throw RuntimeError "Missing color spaces or XObjects" end
+    assert spaces.arrayValue("RegisteredRGB") != null and spaces.arrayValue("RegisteredICC") != null
+    auto rgbaObject = images.objectValue("RGBA")
+    auto indexedObject = images.objectValue("Indexed")
+    auto pngObject = images.objectValue("PNG")
+    auto jpegObject = images.objectValue("JPEG")
+    if rgbaObject == null or indexedObject == null or pngObject == null or jpegObject == null then
+        throw RuntimeError "Missing image object"
+    end
+    assert pngObject.imageWidth() == 2 and pngObject.imageHeight() == 2 and pngObject.imageRowBytes() == c_size(6)
+    assert jpegObject.imageWidth() == 2 and jpegObject.imageHeight() == 2 and jpegObject.imageRowBytes() == c_size(6)
+    assert rgbaObject.imageRowBytes() == c_size(6) and indexedObject.imageRowBytes() == c_size(2)
+    auto rgbaDict = rgbaObject.dictionary()
+    if rgbaDict == null then throw RuntimeError "Missing RGB image dictionary" end
+    auto mask = rgbaDict.objectValue("SMask")
+    if mask == null then throw RuntimeError "Missing alpha mask" end
+    assert (rgbaDict.boolean("Interpolate") ?? false) and mask.imageRowBytes() == c_size(2)
+    auto rgbStream = rgbaObject.openStream()
+    assert rgbStream.read(6) == b"\xff\0\0\0\xff\0" and rgbStream.read(6) == b"\0\0\xff\0\0\0"
+    rgbStream.close()
+    auto alpha = mask.openStream()
+    assert alpha.read(2) == b"\x10\xff" and alpha.read(2) == b"\x80\0"
+    alpha.close()
+    auto indices = indexedObject.openStream()
+    assert indices.read(2) == b"\0\x01" and indices.read(2) == b"\x01\0"
+    indices.close()
+    auto pngStream = pngObject.openStream()
+    assert pngStream.read(6) == b"\xff\0\0\0\xff\0" and pngStream.read(6) == b"\0\0\xff\0\0\0"
+    pngStream.close()
+    auto jpegStream = jpegObject.openStream(false)
+    assert jpegStream.read(32768) == jpeg
+    jpegStream.close()
+
+    auto catalog = input.catalog()
+    if catalog == null then throw RuntimeError "Missing document catalog" end
+    auto intents = catalog.arrayValue("OutputIntents")
+    if intents == null then throw RuntimeError "Missing PDF output intents" end
+    assert intents.size() == 1
+    auto intent = intents.dictionary(0)
+    if intent == null then throw RuntimeError "Missing output intent" end
+    assert (intent.text("Info") ?? "") == "ICC example" and intent.typeAt("OutputCondition") == pdf.VALUE_NONE
+    auto destination = intent.objectValue("DestOutputProfile")
+    if destination == null then throw RuntimeError "Missing destination profile" end
+    assert destination.number() == fileNumber
+    auto memory = input.findObject(memoryNumber)
+    if memory == null then throw RuntimeError "Missing memory profile" end
+    auto memoryStream = memory.openStream()
+    assert memoryStream.read(32768) == profile
+    memoryStream.close()
+    auto fileStream = destination.openStream()
+    assert fileStream.read(32768) == profile
+    fileStream.close()
+    input.close()
+    println("PDF images, color spaces and ICC profiles ok")
+end

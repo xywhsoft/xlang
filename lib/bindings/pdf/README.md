@@ -69,3 +69,24 @@ space. A null fragment applies its offset with no visible text.
 
 `examples/draw.xl` draws a filled rectangle and centers text with a measured
 base font. The drawing test checks the operators from a reopened PDF.
+
+## Image and color resources
+
+`Document.createImage()` accepts tightly packed, row-major 8-bit pixels with
+one, three or four color components and an optional extra alpha byte per pixel.
+Supply exactly `width * height * (components + alpha)` bytes. PDFio's predictor
+accepts images up to 65,536 columns. `createImageFile()` uses PDFio's PNG and JPEG
+readers. Register the resulting object with `Dictionary.addImage()` before
+drawing it. The image object's width, height and decoded row byte count are
+available through `imageWidth()`, `imageHeight()` and `imageRowBytes()`.
+
+Create an indexed RGB palette with `createPaletteColorSpace()`. Use
+`createStandardColorSpace()`, `createMatrixColorSpace()`,
+`createPrimaryColorSpace()` or `createIccColorSpace()` for calibrated color.
+The matrix helper takes nine values in row-major order and three white-point
+coordinates, with an empty vector to omit either input. Register named spaces
+with `Dictionary.addColorSpace()`, which returns false if PDFio declines a
+duplicate name. `createIccProfile()` and `createIccProfileFile()` embed ICC data,
+and `addOutputIntent()` associates a profile with the document's output intent.
+
+`examples/image.xl` creates and draws a two-color indexed image from bytes.

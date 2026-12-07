@@ -1,0 +1,16 @@
+import pdf
+
+func main(...)
+    string path = env.get("XLANG_PDF_FIXTURE") ?? "pdf-image.pdf"
+    auto document = pdf.create(path, "Image and palette")
+    auto palette = document.createPaletteColorSpace(b"\xff\x40\0\0\x90\xff")
+    auto image = document.createImage(b"\0\x01\x01\0", 2, 2, 1, palette)
+    auto properties = document.createDictionary()
+    properties.setRectangle("MediaBox", pdf.Rectangle(0, 0, 144, 144))
+    properties.addImage("Swatches", image)
+    auto page = document.createPage(properties)
+    page.drawImage("Swatches", 16, 16, 112, 112)
+    page.close()
+    document.close()
+    println("PDF image example ok")
+end

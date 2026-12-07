@@ -141,6 +141,22 @@ export class PdfObject
         return _measureText(self.checked(), checkedText(text), checkedNumber(size))
     end
 
+    func imageWidth() as c_double
+        auto handle = self.checked()
+        if _objectDictionary(handle) == null then return 0 end
+        return _imageWidth(handle)
+    end
+
+    func imageHeight() as c_double
+        auto handle = self.checked()
+        if _objectDictionary(handle) == null then return 0 end
+        return _imageHeight(handle)
+    end
+
+    func imageRowBytes() as c_size
+        return _imageRowBytes(self.checked())
+    end
+
     func dictionary() as Dictionary?
         return Dictionary._borrow(self.owner, _objectDictionary(self.checked()))
     end

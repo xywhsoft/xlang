@@ -1,4 +1,4 @@
-#include "../include/pdf_bridge.h"
+#include "../include/pdf_resource_abi.h"
 
 #ifdef XL_SERVICE_BUILD_DLL
 #define XL_EXPORT __declspec(dllexport)
@@ -102,6 +102,32 @@ XL_EXPORT int xl_pdf_set_dict(pdfio_dict_t *dict, const char *key, pdfio_dict_t 
 XL_EXPORT bool xl_pdf_valid_dict(pdfio_dict_t *dict)
 {
     return valid_container((PdfContainer){.dict = dict}, (PdfContainer){0}, 32);
+}
+
+XL_EXPORT int xl_pdf_add_color_space(pdfio_dict_t *page, const char *name, pdfio_array_t *color)
+{
+    pdfio_dict_t *resources = pdfioDictGetDict(page, "Resources");
+    pdfio_dict_t *spaces = pdfioDictGetDict(resources, "ColorSpace");
+    PdfContainer child = {.array = color};
+    if (!valid_container(child, (PdfContainer){.dict = page}, 29) ||
+        (resources && !valid_container(child, (PdfContainer){.dict = resources}, 29)) ||
+        (spaces && !valid_container(child, (PdfContainer){.dict = spaces}, 29))) return -1;
+    return pdfioPageDictAddColorSpace(page, name, color);
+}
+
+XL_EXPORT int xl_pdf_image_data(pdfio_file_t *file, const void *data, size_t length, size_t width, size_t height,
+                                size_t components, pdfio_array_t *color, bool alpha, bool interpolate,
+                                pdfio_obj_t **image)
+{
+    *image = NULL;
+    if (!data || !width || width > 65536 || !height || (components != 1 && components != 3 && components != 4))
+        return -1;
+    /* The PNG predictor in PDFio reads one row of at most 65536 columns. */
+    size_t stride = width * (components + (size_t)alpha);
+    if (length % stride || length / stride != height ||
+        !valid_container((PdfContainer){.array = color}, (PdfContainer){0}, 31)) return -1;
+    *image = pdfioFileCreateImageObjFromData(file, data, width, height, components, color, alpha, interpolate);
+    return *image != NULL;
 }
 
 XL_EXPORT bool xl_pdf_valid_object(pdfio_obj_t *object)

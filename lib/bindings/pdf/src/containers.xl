@@ -247,6 +247,13 @@ export class Dictionary
         requirePdfWrite(_addPageImage(self.handle, storedText(file, name), image._linked(self.owner)))
     end
 
+    func addColorSpace(string name, PdfArray colorSpace) as bool
+        auto file = self.owner._writeHandle()
+        c_int status = _addColorSpace(self.handle, storedText(file, name), colorSpace._linked(self.owner))
+        if status < 0 then throw ValueError "PDF color space creates a cyclic or too deep graph" end
+        return status != 0
+    end
+
     func size() as int
         return int(_dictSize(self.checked()))
     end

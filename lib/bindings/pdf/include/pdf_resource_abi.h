@@ -1,0 +1,26 @@
+#ifndef XL_PDF_RESOURCE_ABI_H
+#define XL_PDF_RESOURCE_ABI_H
+
+#include "pdf_content_abi.h"
+
+typedef struct XlPdfOutputIntent {
+    const char *subtype;
+    const char *condition;
+    const char *identifier;
+    const char *registry;
+    const char *title;
+} XlPdfOutputIntent;
+
+pdfio_array_t *xl_pdf_color_matrix(pdfio_file_t *file, size_t components, double gamma,
+                                  const double *matrix, size_t matrix_count,
+                                  const double *white_point, size_t white_count);
+pdfio_array_t *xl_pdf_color_palette(pdfio_file_t *file, const void *rgb, size_t length);
+pdfio_array_t *xl_pdf_color_standard(pdfio_file_t *file, size_t components, int standard);
+int xl_pdf_add_color_space(pdfio_dict_t *page, const char *name, pdfio_array_t *color);
+pdfio_obj_t *xl_pdf_icc_data(pdfio_file_t *file, const void *data, size_t length, size_t components);
+void xl_pdf_output_intent(pdfio_file_t *file, const XlPdfOutputIntent *intent, pdfio_obj_t *profile);
+int xl_pdf_image_data(pdfio_file_t *file, const void *data, size_t length, size_t width, size_t height,
+                      size_t components, pdfio_array_t *color, bool alpha, bool interpolate, pdfio_obj_t **image);
+size_t xl_pdf_image_row_bytes(pdfio_obj_t *image);
+
+#endif

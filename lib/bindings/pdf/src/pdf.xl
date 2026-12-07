@@ -243,6 +243,104 @@ export class Document
         return font
     end
 
+    private func colorArray(_NativePdfArray? handle) as PdfArray
+        auto result = PdfArray._borrow(self, handle)
+        if result == null then throw RuntimeError "Unable to create PDF color space" end
+        return result
+    end
+
+    func createStandardColorSpace(int components, c_int standard = COLOR_SRGB) as PdfArray
+        auto file = self._writeHandle()
+        if standard < COLOR_ADOBE or standard > COLOR_CGATS001 then throw ValueError "Unknown PDF standard color space" end
+        if (standard == COLOR_CGATS001) != (components == 4) then
+            throw ValueError "PDF CGATS001 requires four components and RGB standards require one or three"
+        end
+        return self.colorArray(_standardColor(file, checkedComponents(components), standard))
+    end
+
+    func createMatrixColorSpace(int components, c_double gamma,
+        array<c_double> matrix = [], array<c_double> whitePoint = []) as PdfArray
+        auto file = self._writeHandle()
+        checkedColorVector(matrix, 9)
+        checkedColorVector(whitePoint, 3)
+        return self.colorArray(_matrixColor(file, checkedCalibratedColor(components, gamma), gamma,
+            matrix, matrix.length, whitePoint, whitePoint.length))
+    end
+
+    func createPrimaryColorSpace(int components, c_double gamma, c_double wx, c_double wy,
+        c_double rx, c_double ry, c_double gx, c_double gy, c_double bx, c_double by) as PdfArray
+        auto file = self._writeHandle()
+        return self.colorArray(_primaryColor(file, checkedCalibratedColor(components, gamma), gamma,
+            checkedNumber(wx), checkedNumber(wy), checkedNumber(rx), checkedNumber(ry),
+            checkedNumber(gx), checkedNumber(gy), checkedNumber(bx), checkedNumber(by)))
+    end
+
+    func createPaletteColorSpace(bytes rgb) as PdfArray
+        auto file = self._writeHandle()
+        if rgb.length == 0 or rgb.length % 3 != 0 or rgb.length / 3 > 256 then
+            throw ValueError "PDF color palette requires 1 to 256 RGB triples"
+        end
+        return self.colorArray(_paletteColor(file, rgb))
+    end
+
+    func createIccColorSpace(PdfObject profile) as PdfArray
+        return self.colorArray(_iccColor(self._writeHandle(), profile._linked(self)))
+    end
+
+    private func resourceObject(_NativePdfFile file, _NativePdfObject? handle, c_size count, string description) as PdfObject
+        if handle == null then
+            if _fileObjectCount(file) != count then self._failWrite() end
+            throw RuntimeError description
+        end
+        auto result = PdfObject._borrow(self, handle)
+        if result == null then throw RuntimeError description end
+        return result
+    end
+
+    func createIccProfile(bytes data, int components) as PdfObject
+        auto file = self._writeHandle()
+        if data == b"" then throw ValueError "PDF ICC profile data is empty" end
+        c_size count = _fileObjectCount(file)
+        auto profile = _iccData(file, data, checkedComponents(components))
+        return self.resourceObject(file, profile, count, "Unable to write PDF ICC profile")
+    end
+
+    func createIccProfileFile(string path, int components) as PdfObject
+        auto file = self._writeHandle()
+        c_size count = _fileObjectCount(file)
+        auto profile = _iccFile(file, checkedText(path), checkedComponents(components))
+        return self.resourceObject(file, profile, count, "Unable to load PDF ICC profile " + path)
+    end
+
+    func addOutputIntent(string subtype, string? condition = null, string? identifier = null,
+        string? registry = null, string? title = null, PdfObject? profile = null)
+        auto file = self._writeHandle()
+        _NativePdfObject? handle = null
+        if profile != null then handle = profile._linked(self) end
+        _outputIntent(file, checkedText(subtype), optionalPdfText(condition), optionalPdfText(identifier),
+            optionalPdfText(registry), optionalPdfText(title), handle)
+    end
+
+    func createImage(bytes pixels, int width, int height, int components, PdfArray? colorSpace = null,
+        bool alpha = false, bool interpolate = false) as PdfObject
+        auto file = self._writeHandle()
+        if width < 1 or height < 1 then throw ValueError "PDF image dimensions must be positive" end
+        _NativePdfArray? color = null
+        if colorSpace != null then color = colorSpace._linked(self) end
+        c_size count = _fileObjectCount(file)
+        auto status, image = _imageData(file, pixels, c_size(width), c_size(height), checkedComponents(components),
+            color, alpha, interpolate)
+        if status < 0 then throw ValueError "PDF image dimensions, byte count, or color space are invalid" end
+        return self.resourceObject(file, image, count, "Unable to write PDF image data")
+    end
+
+    func createImageFile(string path, bool interpolate = false) as PdfObject
+        auto file = self._writeHandle()
+        c_size count = _fileObjectCount(file)
+        auto image = _imageFile(file, checkedText(path), interpolate)
+        return self.resourceObject(file, image, count, "Unable to load PDF image " + path)
+    end
+
     func createPage(Dictionary? properties = null) as WriteStream
         auto file = self._writeHandle()
         _NativePdfDict? handle = null
