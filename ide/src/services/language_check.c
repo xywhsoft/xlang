@@ -289,7 +289,7 @@ static xide_language_check* newCheck(void)
  if(!xrtMutexInit(&q->lock)){free(q);return NULL;}
  xrtAtomic32Init(&q->cancel,0);
  q->stopEvent=xrtEventCreate(false,false);
- if(!q->stopEvent){xrtMutexDestroy(&q->lock);free(q);return NULL;}
+ if(!q->stopEvent){xideCheckLockDestroy(&q->lock);free(q);return NULL;}
 #endif
  return q;
 }

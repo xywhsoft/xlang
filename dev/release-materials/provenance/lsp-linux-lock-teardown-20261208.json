@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "status": "linux-teardown-passed",
+  "server": {
+    "path": "F:/CodexTestData/xlang-lsp-0473-linux-lock-teardown/linux/xlang-ls",
+    "bytes": 6856080,
+    "sha256": "be960ed9c046e1417158509db706f7c5708a0ee219f4e89980dcd11a76dddffd"
+  },
+  "build": {
+    "path": "F:/CodexTestData/xlang-lsp-0473-linux-lock-teardown/linux/build.json",
+    "bytes": 73859,
+    "sha256": "b74bd3bc19753cf5546e56d8d02b93005784b1cd38a9357bcf73a663463eef8b"
+  },
+  "teardown": {
+    "path": "F:/CodexTestData/xlang-lsp-0473-linux-lock-teardown/linux/teardown/result.json",
+    "bytes": 2049,
+    "sha256": "eafd4bed8e52f7273038638ef656193d3f23d858b325eb42954a4057d424891d"
+  },
+  "targetedProtocol": {
+    "path": "F:/CodexTestData/xlang-lsp-0473-linux-lock-teardown/linux/tests-r2/result.json",
+    "bytes": 10058,
+    "sha256": "4ad4566e2be0e706d964dd17e3872fca655636f8cc20f4e656ab64825c399c3d"
+  },
+  "bridgeRuns": 6,
+  "cleanStdioExits": 12,
+  "nativeAssertions": 173,
+  "diagnosis": {
+    "path": "F:/CodexTestData/xlang-lsp-0472-snapshot-cli-frame/linux/c-bridge-points/stock-gdb.log",
+    "bytes": 23643081,
+    "sha256": "3230340acf8dcccb5b778f4202e8efb1bef9d6cf739f3e11aa47585097a38adc"
+  },
+  "olderReleaseComparison": {
+    "path": "dev/release-materials/provenance/lsp-snapshot-cli-stack-20261208.json",
+    "bytes": 4362,
+    "sha256": "f6220d90ad94f0720c307e244045f6451349b80e3927f6b4b43742fc25858a16"
+  }
+}

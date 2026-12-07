@@ -538,6 +538,6 @@ void xideProcessDestroy(xide_process* process)
     free(process->out.bytes);
     free(process->err.bytes);
     free(process->in.bytes);
-    xrtMutexDestroy(&process->lock);
+    xrtMutexUnit(&process->lock);
     free(process);
 }

@@ -17,7 +17,7 @@ typedef HANDLE xide_check_event;
 typedef xevent* xide_check_event;
 #define xideCheckLock xrtMutexLock
 #define xideCheckUnlock xrtMutexUnlock
-#define xideCheckLockDestroy xrtMutexDestroy
+#define xideCheckLockDestroy xrtMutexUnit
 #define xideCheckEventSet xrtEventSet
 #define xideCheckNavigationEvent(q) ((q)->stopEvent)
 static inline uint64_t xideCheckClock(void) { return (uint64_t)(xrtTimer()*1000); }

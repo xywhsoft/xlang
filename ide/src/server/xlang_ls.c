@@ -1590,7 +1590,7 @@ int main(int argc,char** argv)
  if(s.event) { CloseHandle(s.event); } DeleteCriticalSection(&s.lock);
 #else
  if(s.event)xrtEventDestroy(s.event);
- xrtMutexDestroy(&s.lock);
+ xrtMutexUnit(&s.lock);
 #endif
  free(s.compiler); free(s.directory); return s.writeFailed ? 2 : s.exitCode;
 }

@@ -33,7 +33,7 @@ static int initializeMutex(QUERY_MUTEX* lock) { InitializeCriticalSection(lock);
 #define QUERY_WORKER_RESULT int32
 #define queryLock xrtMutexLock
 #define queryUnlock xrtMutexUnlock
-#define queryMutexDestroy xrtMutexDestroy
+#define queryMutexDestroy xrtMutexUnit
 #define validHelpUtf8(text, length) xrtUtf8Valid((xstrview){text,length},NULL)
 static int initializeMutex(QUERY_MUTEX* lock) { return xrtMutexInit(lock); }
 static uint64_t queryTick(void) { return (uint64_t)(xrtTimer()*1000); }
