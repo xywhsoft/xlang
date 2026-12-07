@@ -1,0 +1,54 @@
+func sum_appended(int count, int passes) as int
+    array<int> values = array<int>[]
+    for i in range(count)
+        assert values.append(i - 2)
+    end
+    int total = 0
+    for pass in range(passes)
+        for item in values
+            total += item
+        end
+        // A later traversal must see any growth after this one ends.
+        assert values.append(pass + 7)
+    end
+    return total
+end
+
+func sum_while_mutating() as int
+    array<int> values = array<int>[]
+    for i in range(1, 4)
+        assert values.append(i)
+    end
+    int total = 0
+    for item in values
+        total += item
+        if item == 1
+            values[1] = 10
+            assert values.append(11)
+        end
+    end
+    assert values[1] == 10 and values.length == 4
+    return total
+end
+
+func count_values(array<int> values) as int
+    return values.length
+end
+
+func sum_after_call(int count) as int
+    array<int> values = array<int>[]
+    for i in range(count)
+        assert values.append(i)
+    end
+    int total = count_values(values)
+    for item in values
+        total += item
+    end
+    return total
+end
+
+assert sum_appended(0, 0) == 0
+assert sum_appended(0, 3) == 22
+assert sum_appended(8, 3) == 58
+assert sum_while_mutating() == 6
+assert sum_after_call(4) == 10

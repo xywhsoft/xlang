@@ -11,6 +11,7 @@ if ( $Root -eq "" ) {
 
 $xl = Join-Path $Root "release\win_x64\xl.exe"
 $source = Join-Path $Root "test\cases\xlir_array_i64_for_abi.xl"
+$privateSource = Join-Path $Root "test\cases\cgen_xlir_array_i64_private_snapshot.xl"
 $rejectSource = Join-Path $Root "test\cases\cgen_xlir_array_i64_for_escape_reject.xl"
 $compatSource = Join-Path $Root "test\cases\cgen_export_typed_container_abi.xl"
 $hostSource = Join-Path $Root "test\cases\xlir_array_i64_for_snapshot_host.c"
@@ -20,9 +21,10 @@ $loweredJsonPath = Join-Path $outputDir "xlir_array_i64_for_abi.lowered.json"
 $rejectTypedJsonPath = Join-Path $outputDir "xlir_array_i64_for_escape_reject.typed.json"
 $rejectCPath = Join-Path $outputDir "xlir_array_i64_for_escape_reject.c"
 $cPath = Join-Path $outputDir "xlir_array_i64_for_abi_generated.c"
+$privateCPath = Join-Path $outputDir "xlir_array_i64_private_snapshot.c"
 $compatCPath = Join-Path $outputDir "cgen_export_typed_container_abi_xlir.c"
 
-foreach ( $path in @($xl, $source, $rejectSource, $compatSource, $hostSource) ) {
+foreach ( $path in @($xl, $source, $privateSource, $rejectSource, $compatSource, $hostSource) ) {
     if ( ! (Test-Path -LiteralPath $path -PathType Leaf) ) {
         throw "XLIR array<i64> for ABI gate input is missing: $path"
     }
@@ -340,6 +342,17 @@ foreach ( $loopId in $loopIds ) {
 if ( $LASTEXITCODE -ne 0 ) {
     throw "XLIR established exported array<int> parameter loop compatibility Cgen failed"
 }
+
+& $xl cgen $privateSource --backend xlir --emit $privateCPath
+if ( $LASTEXITCODE -ne 0 ) { throw 'Private integer array snapshot Cgen failed' }
+$privateGenerated = [System.IO.File]::ReadAllText($privateCPath, [System.Text.Encoding]::UTF8)
+if ( ([regex]::Matches($privateGenerated, "v\d+ = xrtValueRetain\(v\d+\);")).Count -ne 1 -or
+     ([regex]::Matches($privateGenerated, "v\d+ = xl6ValueCloneV1\(v\d+\);")).Count -ne 2 -or
+     ([regex]::Matches($privateGenerated, "array_items=xl6ArrayPrivateI64DataV1\(")).Count -ne 2 ) {
+    throw 'Only the private read-only integer array loop may replace its clone with a retained reference'
+}
+& $xl run $privateSource --backend xlir
+if ( $LASTEXITCODE -ne 0 ) { throw 'Private integer array snapshot runtime checks failed' }
 
 $continuationOutput = Join-Path $outputDir ("array-language-lifetimes-" + [Guid]::NewGuid().ToString('N'))
 & python (Join-Path $Root 'tools\check_stdlib_collection_continuations.py') --array-only --out $continuationOutput

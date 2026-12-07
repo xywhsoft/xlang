@@ -1146,6 +1146,11 @@ static int xl6IrCgenEmitInstruction(
     if (site && (site->scalarDepth || site->borrowedXvalueRetain || site->unusedByteLoopLoad)) return 1;
     if (site && site->stackArrayOp)
         return xl6IrCgenEmitStackArrayValue(out,module,instruction,site);
+    if (site && site->retainArraySnapshot) {
+        xl6OutputPrintf(out,"    v%u = xrtValueRetain(v%u);\n",
+            (unsigned)instruction->result,(unsigned)module->operands[instruction->firstOperand]);
+        return !xl6OutputHasFailed(out);
+    }
     XL6_IrValueId byteView=instruction->runtimeOp==XL6_IR_RUNTIME_BYTES_LENGTH ||
         instruction->runtimeOp==XL6_IR_RUNTIME_BYTES_AT
         ? xl6IrCgenManagedByteLoopView(module,instruction->result) : 0;
