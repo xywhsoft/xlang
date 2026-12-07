@@ -1,0 +1,40 @@
+// Run as a static executable against the XGE/XUI package.
+import xge
+import xui
+from xui import Surface
+
+extern "xgeGraphicsOwnedResourceCount" @header("xge3_runtime.h") @no_raise func graphicsOwners() as uint64
+
+func main(...) as int
+    for pass in range(2)
+        xge.init(32,32,"XUI owned default backend",xge.XGE_INIT_OFFSCREEN,xge.XGE_RUN_GAME_LOOP)
+        auto ui=xui.create()
+        assert graphicsOwners()==1
+        xui.Surface? held=null
+        try
+            xge.run(func() as c_int
+                held=ui.createSurfaceRGBA(8,8,flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
+                assert held!=null
+                xge.quit()
+                return c_int(0)
+            end)
+            assert held!=null
+        finally
+            xge.setFrameCallback(null)
+            ui.close()
+        end
+        assert graphicsOwners()==1
+        bool busy=false
+        try
+            xge.unit()
+        catch error
+            busy=true
+        end
+        assert busy
+        auto surface=held as Surface
+        surface.close()
+        assert graphicsOwners()==0
+        xge.unit()
+    end
+    return 0
+end

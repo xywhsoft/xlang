@@ -1,6 +1,6 @@
 # Native artifact selection
 
-`xl build` and the IDE build/run workflow use the same compiler policy. The IDE builds an executable before running it. No `XLANG_PACKAGE_PATH` override is needed for the shipped Windows XGE/XUI SDK.
+`xl build` and the IDE build/run workflow use the same native artifact selection policy. The IDE builds an executable before running it. The shipped Windows XGE/XUI SDK can be used with the default package search paths.
 
 ```powershell
 ./release/win_x64/xl.exe build ./release/win_x64/examples/xui/button.xl -o button.exe

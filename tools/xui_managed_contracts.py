@@ -132,6 +132,16 @@ METHODS = {'xuiResourceFind': ['xui_resource xuiResourceFind(xui_context pContex
                             'Context',
                             ['extern "xuiCreateLanguageOwned" @no_raise @c_cstr(0) @c_cstr(1) @c_result("owner_view",0) '
                              '@factory(4,0,rollbackLanguage) func createLanguage(string code,string name,c_int fallback=0) as Language']],
+ 'xuiCreateXge': ['int xuiCreateXge(xui_context* ppContext)',
+    None, ['export extern "xuiCreateXge" @no_raise @c_result("owned_view") @factory(0,0,rollback) func create() as Context']],
+ 'xuiContextXgeLoadFont': ['int xuiContextXgeLoadFont(xui_context pContext, xui_font* ppFont, const char* sPath, float fSize, uint32_t iFlags)',
+    'Context', ['extern "xuiContextXgeLoadFont" @no_raise @c_cstr(0) @c_result("owned_view") @factory(1,0,rollbackFont) func loadFont(string path,c_float size,c_uint flags=0) as Font']],
+ 'xuiContextXgeCreateSurfaceRGBA': ['int xuiContextXgeCreateSurfaceRGBA(xui_context pContext, xui_surface* ppSurface, int iWidth, int iHeight, const void* pPixels, int iStride, uint32_t iFlags)',
+    'Context', ['extern "xuiContextXgeCreateSurfaceRGBA" @no_raise @c_result("owned_view") @factory(1,0,rollbackSurface) @c_region(4,"read","2","3","5",4,"nullable") func createSurfaceRGBA(c_int width,c_int height,bytes? pixels=null,c_int stride=0,c_uint flags=0) as Surface']],
+ 'xuiContextXgeClearSurface': ['int xuiContextXgeClearSurface(xui_context pContext, xui_surface pTarget, uint32_t iColor)',
+    'Context', ['extern "xuiContextXgeClearSurface" @no_raise @c_result("status",0) func clearSurface(Surface? target,c_uint color)']],
+ 'xuiContextXgeDrawSurface': ['int xuiContextXgeDrawSurface(xui_context pContext, xui_surface pSurface, xui_rect_t tSrc, xui_rect_t tDst, uint32_t iColor, uint32_t iFlags)',
+    'Context', ['extern "xuiContextXgeDrawSurface" @no_raise @c_result("status",0) func drawSurface(Surface surface,Rect source,Rect destination,c_uint color,c_uint flags=0)']],
  'xuiCreateOwnedEx': ['int xuiCreateOwnedEx(xui_proxy pProxy, const xui_context_desc_t* pDesc, xui_context* ppContext)',
                       None,
                       ['export extern "xuiCreateOwnedEx" @header("xge3_runtime.h") @no_raise @c_result("owned_view") '
@@ -2002,6 +2012,9 @@ METHODS.update({
     'xuiTerminalGetScrollSnapshot': (
         'int xuiTerminalGetScrollSnapshot(xui_widget pWidget, xui_scroll_model_t* pSnapshot)',
         'Terminal', ['extern "xuiTerminalGetScrollSnapshot" @no_raise @c_output(1,0) func scrollSnapshot() as ScrollModel']),
+    'xuiTerminalSetScrollPosition': (
+        'int xuiTerminalSetScrollPosition(xui_widget pWidget, float fOffsetX, float fOffsetY)',
+        'Terminal', ['extern "xuiTerminalSetScrollPosition" @no_raise @c_result("status",0) func setScrollPosition(c_float x,c_float y)']),
     'xuiTerminalSetScrollOffset': (
         'int xuiTerminalSetScrollOffset(xui_widget pWidget, float fOffsetY)',
         'Terminal', ['extern "xuiTerminalSetScrollOffset" @no_raise @c_result("status",0) func setScrollOffset(c_float y)']),

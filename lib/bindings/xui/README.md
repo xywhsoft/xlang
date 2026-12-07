@@ -4,6 +4,18 @@
 matching `_xge_native` SDK, the engine DLL/SO and the language's XRT. Package
 version `3.0.0`, ABI `2`, does not change the native `XUI_VERSION_*` constants.
 
+Use `xui.create()` for an application with the default XGE backend. Its
+`Context` provides `loadFont`, `createSurfaceRGBA`, `clearSurface`, and
+`drawSurface`. A font or surface keeps its backend alive until its final
+owner closes it. Release those resources before calling `xge.unit()`.
+Use `xui.create(proxy)` for a supplied backend.
+
+The static default Context links the SVG document loader through
+`addSvgFile` or `addSvgMemory`. To use the built-in color emoji pack on this
+path, call `xge.loadBuiltinEmojiPack()` and pass the result to
+`xge.setDefaultEmojiPack()`. The existing XGE Proxy still enables the
+automatic pack. Ordinary text uses the installed font by default.
+
 Start learning with [the examples guide](examples/README.md) and
 [button.xl](examples/button.xl). Lessons use top-level initialization callbacks;
 the shared window loop is ordinary source in `examples/_window.xl`.
