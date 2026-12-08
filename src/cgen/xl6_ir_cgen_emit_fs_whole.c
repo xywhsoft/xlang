@@ -1,18 +1,48 @@
 /* Length-bearing whole-file and native management contracts. */
 static void xl6IrCgenEmitFsWholeRuntime(XL6_Output* out, const XL6_IrCgenNeeds* needs)
 {
+    if (needs->needsLocalFileReadSpan ||
+        xl6IrCgenFsSelected(needs, XL6_IR_RUNTIME_BRIDGE_FS_WHOLE_READ)) xl6OutputPuts(
+        "static void xlir_fs_read_add_path(const char* name)\n"
+        "{\n"
+        "    xerror* original = xrtTakeError();\n"
+        "    if (original == NULL) return;\n"
+        "    xerrordescview desc = {xrtErrorKind(original), xrtErrorCode(original),\n"
+        "        xrtErrorSystemCode(original), xrtErrorDomainView(original),\n"
+        "        xrtErrorOperationView(original), xrtErrorMessageView(original),\n"
+        "        xrtErrorDataView(original), xrtErrorCause(original)};\n"
+        "    xerrorlocationview location = {xrtErrorFileView(original), xrtErrorLine(original),\n"
+        "        xrtErrorColumn(original)};\n"
+        "    xstrview path = xrtStrView(name);\n"
+        "    xerror* enriched = NULL;\n"
+        "    if (desc.Message.Size <= SIZE_MAX - 3 && path.Size <= SIZE_MAX - 3 - desc.Message.Size) {\n"
+        "        size_t size = desc.Message.Size + path.Size + 3;\n"
+        "        char* message = (char*)xrtMalloc(size);\n"
+        "        if (message != NULL) {\n"
+        "            if (desc.Message.Size) memcpy(message, desc.Message.Data, desc.Message.Size);\n"
+        "            memcpy(message + desc.Message.Size, \" [\", 2);\n"
+        "            memcpy(message + desc.Message.Size + 2, path.Data, path.Size);\n"
+        "            message[size - 1] = ']';\n"
+        "            desc.Message = (xstrview){message, size};\n"
+        "            enriched = xrtErrorBuildViewAt(&desc, &location);\n"
+        "            xrtFree(message);\n"
+        "        }\n"
+        "    }\n"
+        "    if (enriched != NULL) { xrtErrorFree(original); original = enriched; }\n"
+        "    xrtSetErrorTake(original);\n"
+        "}\n", out);
     if (needs->needsLocalFileReadSpan) xl6OutputPuts(
         "static bool xlir_fs_whole_read_span(xlir_string path, int64_t limit, XL6_COwnedV1* output)\n"
         "{ const char* name = xlir_string_cstr(path); size_t maximum, size = 0; unsigned char* data;\n"
         "  if (name == NULL || !xlir_fs_size(limit,&maximum)) return false;\n"
-        "  data = xrtFileReadAllLimit(name,maximum,&size); if (data == NULL) return false;\n"
+        "  data = xrtFileReadAllLimit(name,maximum,&size); if (data == NULL) { xlir_fs_read_add_path(name); return false; }\n"
         "  if (xrtGetError() != NULL) { xrtFree(data); return false; }\n"
         "  *output = (XL6_COwnedV1){data,size,NULL}; return true; }\n", out);
     if (xl6IrCgenFsSelected(needs, XL6_IR_RUNTIME_BRIDGE_FS_WHOLE_READ)) xl6OutputPuts(
         "xvalue* xl6_xrt_fs_whole_read(xlir_string path, int64_t limit)\n"
         "{ const char* name = xlir_string_cstr(path); size_t maximum, size = 0; unsigned char* data; xvalue* result;\n"
         "  if (name == NULL || !xlir_fs_size(limit,&maximum)) { return NULL; }\n"
-        "  data = xrtFileReadAllLimit(name,maximum,&size); if (data == NULL) { return NULL; }\n"
+        "  data = xrtFileReadAllLimit(name,maximum,&size); if (data == NULL) { xlir_fs_read_add_path(name); return NULL; }\n"
         "  result = xrtValueBytesTake(&data,size); xrtFree(data); return result; }\n", out);
     static const char writeView[] =
         "  if (!xlir_fs_count(size,view.Size,&view.Size)) { return false; }\n"
