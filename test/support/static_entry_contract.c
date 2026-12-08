@@ -33,7 +33,8 @@ int main(int argc,char** argv)
     XL6_Output output;size_t length;assert(xl6OutputOpenMemory(&output));
     assert(xl6IrCgenEmitCEx(&output,&unit.ir,&unit.parse.diags,&options));
     char* text=xl6OutputTakeMemoryText(&output,&length);assert(length && strstr(text,"int main("));
-    assert((strstr(text,"xl6StaticModuleDrainV1(xlir_entry_module)")!=NULL)==managed);xrtFree(text);
+    assert((strstr(text,"ok ? xl6StaticModuleDrainForV1(xlir_entry_module, -1)")!=NULL)==managed);
+    assert((strstr(text,": xl6StaticModuleDrainV1(xlir_entry_module)")!=NULL)==managed);xrtFree(text);
     reject(&unit.ir,NULL);
     XL6_IrCgenEntryContractV1 invalid=entry;invalid.size=0;reject(&unit.ir,&invalid);
     const char* bad[]={"not a C identifier"};invalid=entry;invalid.domains=bad;invalid.domainCount=1;

@@ -89,7 +89,10 @@ static int xl6IrCgenEmitStaticEntry(XL6_Output* out,const XL6_IrModule* module,c
     if(module->abi.retirementAbi==XL6_IR_MODULE_RETIREMENT_RETRYABLE_SERVICES_V4)
         xl6OutputPuts("        if (xlir_module_prepare_resources(true, true) != XL6_MODULE_PREPARE_READY) { xl6ErrorScopeCaptureFailure(&cleanup); goto entry_cleanup_done; }\n",out);
     xl6OutputPuts(
-        "        XL6_StaticModuleResultV1 retired = xl6StaticModuleDrainForV1(xlir_entry_module, -1);\n"
+        // On an uncaught error, a native root may be waiting for cleanup that
+        // the application can no longer perform. Do not wait for that root.
+        "        XL6_StaticModuleResultV1 retired = ok ? xl6StaticModuleDrainForV1(xlir_entry_module, -1)\n"
+        "                                            : xl6StaticModuleDrainV1(xlir_entry_module);\n"
         "        if (!retired.ready || !retired.ok) xl6ErrorScopeCaptureFailure(&cleanup);\n"
         "        if (retired.ready && !xl6StaticModuleDestroyV1(&xlir_entry_module)) xl6ErrorScopeCaptureFailure(&cleanup);\n"
         "    }\n",out);
