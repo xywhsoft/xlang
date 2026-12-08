@@ -76,11 +76,11 @@ bool xl6ErrorKindIsV1(const xerror* error, const char* expected)
     }
     return false;
 }
-xerror* xl6ErrorCreateV1(const char* kind, xstrview text, int32_t line, int32_t column)
+xerror* xl6ErrorCreateAtV1(const char* kind, xstrview text, const char* file, int32_t line, int32_t column)
 {
     xerrordescview desc = { nativeKind(kind), 0, 0, {"xlang", 5}, {"throw", 5},
         text, xrtStrView(kind ? kind : ""), NULL };
-    xerrorlocationview location = {{"", 0}, line, column};
+    xerrorlocationview location = {xrtStrView(file != NULL ? file : ""), line, column};
     xerror* error = xrtErrorBuildViewAt(&desc, &location);
     if (!error) {
         error = xrtTakeError();
@@ -88,6 +88,8 @@ xerror* xl6ErrorCreateV1(const char* kind, xstrview text, int32_t line, int32_t 
     }
     return error;
 }
+xerror* xl6ErrorCreateV1(const char* kind, xstrview text, int32_t line, int32_t column)
+{ return xl6ErrorCreateAtV1(kind, text, NULL, line, column); }
 xstrview xl6ErrorMessageCopyV1(const xerror* error)
 { return xl6TextCopy(xrtErrorMessageView(error)); }
 xstrview xl6ErrorDomainCopyV1(const xerror* error)

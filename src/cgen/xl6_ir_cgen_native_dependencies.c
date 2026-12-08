@@ -838,7 +838,8 @@ int xl6IrCgenVisitResidentSymbols(const XL6_IrModule* module, XL6_DiagList* diag
          (options && options->emitMainWrapper && !visitor(context,"xl6ArrayOsArgvCreateV1")))) return 0;
     /* All Error text operations share one resident immutable-error provider.
      * This is a verified emission need, not a scan of generated C tokens. */
-    if (needs.needsErrorRuntime && !visitor(context,"xl6ErrorCreateV1")) return 0;
+    if (needs.needsErrorRuntime &&
+        (!visitor(context,"xl6ErrorCreateV1") || !visitor(context,"xl6ErrorCreateAtV1"))) return 0;
     if (needs.needsXValueDynamicCollectionRuntime && !visitor(context,"xl6DynamicCollectionCallTakeV1")) return 0;
     for (size_t i=0;i<module->persistenceProjectSchemaCount;++i)
         if (module->persistenceProjectSchemas[i].dynamicDestroySymbol &&

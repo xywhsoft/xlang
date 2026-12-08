@@ -33,8 +33,7 @@ try
     throw ValueError "a\0你"
 catch e
     assert e.message == "a\0你", "core line 35"
-    // Current throw ABI stores line/column; source file is explicitly absent.
-    assert e.file == "", "optional error file"
+    assert string.contains(e.file, ".xl"), "throw source file"
     assert e.line > 0, "core line 37"
     assert e.cause == null, "core line 38"
     assert e.domain == "xlang", "core line 39"

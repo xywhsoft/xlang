@@ -16,7 +16,7 @@ func checkText(string text) as bool
         assert textFromError(failure) == text
         assert failure.kind == "ValueError" and failure.domain == "xlang"
         assert failure.operation == "throw" and failure.data == "ValueError"
-        assert failure.file == ""
+        assert string.contains(failure.file, ".xl")
         assert failure.line > 0 and failure.column > 0
         var dynamic = failure
         assert string(dynamic) == text

@@ -52,7 +52,7 @@ try
 catch ValueError error
     assert error.message == "tag retired"
     assert error.kind == "ValueError"
-    assert error.file == ""
+    assert string.contains(error.file, ".xl")
     assert error.domain == "xlang"
     assert error.operation == "throw"
     assert error.data == "ValueError"

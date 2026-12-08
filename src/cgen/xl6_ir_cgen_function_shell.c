@@ -160,6 +160,7 @@ static int xl6IrCgenEmitHostBindings(
         return xl6IrCgenDiag(diags, module, XL6_IR_NODE_INVALID,
                              "XLIR C emitter host entry ABI is unresolved");
     xl6OutputPuts(
+        "#include <stdio.h>\n"
         "#ifndef XLIR_XRT_DECLARATIONS\n"
         "typedef enum xconsolestream { XCONSOLE_STDOUT = 1, XCONSOLE_STDERR } xconsolestream;\n"
         "extern const xerror* xrtGetError(void);\n"
@@ -173,7 +174,7 @@ static int xl6IrCgenEmitHostBindings(
         "{ return xrtGetError() != NULL; }\n\n"
         "XLIR_C_API void xl_script_print_uncaught(void)\n"
         "{\n"
-        "    const xerror* error = xrtGetError();\n"
+        "    xerror* error = xrtTakeError();\n"
         "    if (error != NULL) {\n"
         "        (void)xrtConsoleWrite(XCONSOLE_STDERR, xrtStrView(\"uncaught xlang error: \"));\n",
         out);
@@ -184,7 +185,19 @@ static int xl6IrCgenEmitHostBindings(
             out);
     xl6OutputPuts(
         "        (void)xrtConsoleWriteLine(XCONSOLE_STDERR, xrtErrorMessageView(error));\n"
+        "        int line = xrtErrorLine(error), column = xrtErrorColumn(error);\n"
+        "        if (line > 0) {\n"
+        "            xstrview file = xrtErrorFileView(error);\n"
+        "            char position[48];\n"
+        "            int length = snprintf(position, sizeof(position), \":%d:%d\", line, column);\n"
+        "            if (length > 0 && (size_t)length < sizeof(position)) {\n"
+        "                (void)xrtConsoleWrite(XCONSOLE_STDERR, xrtStrView(\"  at \"));\n"
+        "                (void)xrtConsoleWrite(XCONSOLE_STDERR, file.Size ? file : xrtStrView(\"<source>\"));\n"
+        "                (void)xrtConsoleWriteLine(XCONSOLE_STDERR, (xstrview){position, (size_t)length});\n"
+        "            }\n"
+        "        }\n"
         "    }\n"
+        "    xrtSetErrorTake(error);\n"
         "}\n\n"
         "XLIR_C_API void xl_script_clear_error(void)\n"
         "{ xrtClearError(); }\n\n"

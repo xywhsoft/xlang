@@ -8,7 +8,7 @@ func main(...) as int
         if e.kind != "ValueError" then
             return 2
         end
-        if e.file != "" then
+        if not string.contains(e.file, "xlir_error_location_abi.xl") then
             return 3
         end
         if e.line <= 0 or e.column <= 0 then

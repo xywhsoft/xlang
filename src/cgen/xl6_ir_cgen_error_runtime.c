@@ -134,6 +134,8 @@ static int xl6IrCgenErrorStateInstructionAbi(
     }
 }
 
+static void xl6IrCgenEmitCStringLiteral(XL6_Output* out, const char* text);
+
 /* Ownership transfers are identical in all execution modes. Control-flow
  * branches and frame placement remain explicit machine-program facts. */
 static int xl6IrCgenEmitErrorStateInstruction(
@@ -182,17 +184,21 @@ static int xl6IrCgenEmitErrorStateInstruction(
     case XL6_IR_INSTR_ERROR_CLEAR:
         xl6OutputPuts("    xrtClearError();\n", out);
         break;
-    case XL6_IR_INSTR_ERROR_RAISE:
+    case XL6_IR_INSTR_ERROR_RAISE: {
+        const XL6_IrNode* origin = xl6IrNodeGet(module, instruction->origin);
+        const char* file = origin != NULL ? origin->errorSourcePath : NULL;
+        xl6OutputPrintf(out, "    xrtSetErrorTake(xl6ErrorCreateAtV1(%s, ", instruction->immediateText);
         if (instruction->operandCount == 0)
-            xl6OutputPrintf(out, "    xrtSetErrorTake(xlir_error_create_at(%s, %s, %d, %d));\n",
-                instruction->immediateText, instruction->immediateText,
-                instruction->sourceSpan.line, instruction->sourceSpan.column);
+            xl6OutputPrintf(out, "xrtStrView(%s), ", instruction->immediateText);
         else
-            xl6OutputPrintf(out, "    xrtSetErrorTake(xl6ErrorCreateV1(%s, v%u, %d, %d));\n    xlir_string_drop(v%u);\n",
-                instruction->immediateText, (unsigned int)module->operands[instruction->firstOperand],
-                instruction->sourceSpan.line, instruction->sourceSpan.column,
+            xl6OutputPrintf(out, "v%u, ", (unsigned int)module->operands[instruction->firstOperand]);
+        xl6IrCgenEmitCStringLiteral(out, file != NULL ? file : "");
+        xl6OutputPrintf(out, ", %d, %d));\n", instruction->sourceSpan.line, instruction->sourceSpan.column);
+        if (instruction->operandCount != 0)
+            xl6OutputPrintf(out, "    xlir_string_drop(v%u);\n",
                 (unsigned int)module->operands[instruction->firstOperand]);
         break;
+    }
     default: return 0;
     }
     return !xl6OutputHasFailed(out);

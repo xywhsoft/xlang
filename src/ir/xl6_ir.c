@@ -2602,6 +2602,9 @@ void xl6IrModuleFree(XL6_IrModule* module)
         xrtFree(p->interfaceData); xrtFree(p->entries); xrtFree(p->dependencies);
     }
     xrtFree(module->compiledPackages);
+    for (i = 0; i < module->errorSourcePathCount; ++i)
+        xrtFree(module->errorSourcePaths[i]);
+    xrtFree(module->errorSourcePaths);
     for ( i = 0; i < module->nodeCount; ++i ) {
         xrtFree(module->nodes[i].text);
         xrtFree(module->nodes[i].compiledPackageLink);
@@ -4938,6 +4941,25 @@ static XL6_IrNodeId xl6IrBuildAstNode(
     node->ownership = xl6IrOwnershipFromSemantic(source->semanticOwnership);
     node->ownershipPlanned = source->semanticOwnership != XL6_SEM_OWNERSHIP_NONE;
     node->span.line = source->line; node->span.column = source->column;
+    if (source->kind == XL6_AST_ASSERT || source->kind == XL6_AST_THROW) {
+        const char* path = xl6AstSourcePath(source);
+        if (path != NULL && *path != '\0') {
+            size_t i = 0;
+            while (i < module->errorSourcePathCount && strcmp(path, module->errorSourcePaths[i]) != 0)
+                ++i;
+            if (i == module->errorSourcePathCount) {
+                if (!xl6IrGrow((void**)&module->errorSourcePaths, &module->errorSourcePathCapacity,
+                        module->errorSourcePathCount, sizeof(*module->errorSourcePaths)) ||
+                    (module->errorSourcePaths[i] = xrtStrDup(path)) == NULL) {
+                    xl6DiagAddFile(diags, path, source->line, source->column, "cannot retain runtime error location");
+                    *ok = 0;
+                    return XL6_IR_NODE_INVALID;
+                }
+                ++module->errorSourcePathCount;
+            }
+            node->errorSourcePath = module->errorSourcePaths[i];
+        }
+    }
     if ( source->text != NULL && (node->text = xrtStrDupN(source->text, strlen(source->text))) == NULL ) {
         xl6DiagAdd(diags, source->line, source->column, "typed XLIR text arena is out of memory"); *ok = 0; return XL6_IR_NODE_INVALID;
     }

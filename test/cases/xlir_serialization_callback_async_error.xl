@@ -28,7 +28,7 @@ async func recoveringVisit() as int
         assert e.kind == "ValueError"
         assert e.message > "a" and e.message >= "a"
         assert e.message < "z" and e.message <= "z"
-        assert e.file == ""
+        assert string.contains(e.file, ".xl")
         assert e.line > 0 and e.column > 0
         assert e.code >= 0 and e.systemCode == 0
         assert e.domain == "xlang" and e.operation == "throw"

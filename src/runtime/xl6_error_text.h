@@ -5,6 +5,7 @@
 /* Kind is a terminated language error identifier. Text is an exact borrowed
  * span, copied synchronously by immutable XRT Error; no input is retained.
  * Returns an owned error, including the actual construction failure error. */
+XL6_TEXT_API xerror* xl6ErrorCreateAtV1(const char* kind, xstrview text, const char* file, int32_t line, int32_t column);
 XL6_TEXT_API xerror* xl6ErrorCreateV1(const char* kind, xstrview text, int32_t line, int32_t column);
 /* Exact owned string copies; {NULL,0} on failure, current error preserved.
  * NULL Error observes an empty text, matching the native accessor contract. */

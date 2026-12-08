@@ -3544,6 +3544,7 @@ typedef struct XL6_IrNode {
     size_t firstChild;
     size_t childCount;
     XL6_IrSpan span;
+    const char* errorSourcePath; /* Interned in this module. */
 } XL6_IrNode;
 
 /* The lowered form uses CFG blocks and SSA-like result values.  These are
@@ -6947,6 +6948,9 @@ typedef struct XL6_IrSymbolBinding {
 } XL6_IrSymbolBinding;
 
 typedef struct XL6_IrModule {
+    char** errorSourcePaths;
+    size_t errorSourcePathCount;
+    size_t errorSourcePathCapacity;
     XL6_IrCompiledPackage* compiledPackages;
     size_t compiledPackageCount;
     XL6_IrStage stage;

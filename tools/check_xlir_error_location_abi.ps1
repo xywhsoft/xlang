@@ -74,7 +74,7 @@ foreach ( $required in @(
     }
 }
 if ( $generated -notmatch
-     'xl6ErrorCreateV1\("ValueError", v[0-9]+, [1-9][0-9]*, [1-9][0-9]*\)' ) {
+     'xl6ErrorCreateAtV1\("ValueError", v[0-9]+, "[^"]*xlir_error_location_abi\.xl", [1-9][0-9]*, [1-9][0-9]*\)' ) {
     throw "XLIR Error C emission did not preserve the verified throw source position"
 }
 
