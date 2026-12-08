@@ -1,0 +1,22 @@
+// JIT and AOT must report the failing load and exit nonzero without waiting
+// for the native owner to disappear after an unsuccessful xge.unit().
+import xge
+
+func main(...) as int
+    xge.init(320, 240, "Uncaught audio failure", c_int(xge.XGE_INIT_OFFSCREEN))
+    auto font = xge.loadSystemFont(c_int(0), c_float(16))
+    try
+        assert xge.audioInit() == xge.XGE_OK
+        try
+            println("loading missing audio")
+            auto sound = xge.loadSound("__xlang_missing_cleanup_fixture__/missing.wav")
+            sound.close()
+        finally
+            xge.audioUnit()
+        end
+    finally
+        xge.unit()
+    end
+    font.close()
+    return 0
+end
