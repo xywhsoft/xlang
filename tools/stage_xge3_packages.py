@@ -18,6 +18,22 @@ def sha(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
+def stage_xrt_config(source, destination):
+    """Keep module selections already supplied by the host compiler."""
+    lines = source.read_bytes().splitlines(keepends=True)
+    output = []
+    for line in lines:
+        declaration = re.fullmatch(rb"([ \t]*)#define (XRT_MODULE_[A-Z0-9_]+)[ \t]*(\r?\n)", line)
+        if declaration:
+            indent, name, newline = declaration.groups()
+            guard = indent + b"#ifndef " + name + newline
+            if not output or output[-1] != guard:
+                output.extend((guard, line, indent + b"#endif" + newline))
+                continue
+        output.append(line)
+    destination.write_bytes(b"".join(output))
+
+
 def public_abi_inputs(root):
     paths = sorted(path.relative_to(root).as_posix() for path in (root / "include").glob("*.h"))
     paths.append("extlibs/xrt/xrt.h")
@@ -153,7 +169,7 @@ def main():
     # full runtime header. This is a declaration-only forwarding include.
     xrt_include = target / "include/extlibs/xrt"
     xrt_include.mkdir(parents=True)
-    shutil.copy2(xrt_config, xrt_include / xrt_config.name)
+    stage_xrt_config(xrt_config, xrt_include / xrt_config.name)
     (xrt_include / "xrt.h").write_text(
         "/* Shared host XRT declarations; no private implementation. */\n#include <xrt_decl.h>\n", encoding="utf-8")
     shutil.copy2(binary, target / "native" / binary.name)

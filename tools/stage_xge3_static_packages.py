@@ -6,6 +6,7 @@ catalog; multiple module witnesses for one symbol are a conjunction.
 """
 from pathlib import Path
 import argparse,hashlib,json,re,shutil
+from stage_xge3_packages import stage_xrt_config
 from xge3_browser_sdk import browser_inputs, engine_runtime_inputs, stage_browser
 
 def sha(path):return hashlib.sha256(Path(path).read_bytes()).hexdigest()
@@ -54,7 +55,7 @@ def main():
     inputs={str(v):sha(v)for v in [Path(__file__).resolve(),Path(__file__).with_name('xge3_browser_sdk.py'),catalog,root/'lib/xrt/xrt.h',build/'build-report.json',archive]}
     if classification:inputs.update(classification['dllInputs'])
     headers=list((native/'include').glob('*.h'))
-    for path in [*headers,native/'extlibs/xrt/xrt_config.h',build/'xge_build_config.h',build/'xge_static_xrt_contract.h']:inputs[str(path)]=sha(path)
+    for path in [Path(__file__).with_name('stage_xge3_packages.py'),*headers,native/'extlibs/xrt/xrt_config.h',build/'xge_build_config.h',build/'xge_static_xrt_contract.h']:inputs[str(path)]=sha(path)
     for name,folder in source_paths.items():
         for path in folder.rglob('*'):
             if path.is_file()and not(name=='xge'and path.relative_to(folder).parts[0]in('three_d','debug')):inputs[str(path)]=sha(path)
@@ -65,7 +66,7 @@ def main():
     private=out/'_xge_native';target=private/'include';native_dir=private/'native';native_dir.mkdir()
     for path in [*headers,build/'xge_build_config.h',build/'xge_static_xrt_contract.h']:shutil.copy2(path,target/path.name)
     config=target/'xge_build_config.h';content=config.read_text(encoding='utf-8');guard='#if !defined(XL6_NATIVE_LINK_SCHEMA) || XL6_NATIVE_LINK_SCHEMA != 1\n#error "Static XGE requires matching native-link compiler schema 1"\n#endif\n';config.write_text(guard+content,encoding='utf-8',newline='\n')
-    xrt=target/'extlibs/xrt';xrt.mkdir(parents=True,exist_ok=True);shutil.copy2(native/'extlibs/xrt/xrt_config.h',xrt/'xrt_config.h')
+    xrt=target/'extlibs/xrt';xrt.mkdir(parents=True,exist_ok=True);stage_xrt_config(native/'extlibs/xrt/xrt_config.h',xrt/'xrt_config.h')
     (xrt/'xrt.h').write_text('/* Sole program XRT declarations; no private implementation. */\n#include <xrt_decl.h>\n',encoding='utf-8',newline='\n')
     shutil.copy2(archive,native_dir/archive.name);links=['native/'+archive.name]
     if a.include_shell_resource and metadata.get('resource'):
