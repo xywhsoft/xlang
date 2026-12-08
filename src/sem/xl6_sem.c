@@ -12136,6 +12136,13 @@ static int xl6SemCheckCall(XL6_SemContext* ctx, XL6_AstNode* node)
             xl6SemErrorNode(ctx, node, message);
             ok = 0;
         }
+        if (receiverType != NULL && xl6TextEquals(receiverType->text, "string")) {
+            char message[512];
+            snprintf(message, sizeof(message), "string has no callable member '%s'",
+                member->text != NULL ? member->text : "");
+            xl6SemErrorNode(ctx, member, message);
+            ok = 0;
+        }
         xl6AstFree(receiverType);
     }
     if(func && xl6SemFuncIsGeneric(func)) {
