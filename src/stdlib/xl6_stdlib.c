@@ -892,7 +892,7 @@ static int xl6StdlibRewriteRefsScoped(
             if ( xl6StdlibNamespaceExists(ns) &&
                  !xl6StdlibIsCompilerIntrinsicMember(ns, node->text) ) {
                 if ( diags != NULL ) {
-                    xl6DiagAdd(diags, node->line, node->column, "standard library namespace has no such symbol");
+                    xl6DiagAddFile(diags, xl6AstSourcePath(node), node->line, node->column, "standard library namespace has no such symbol");
                 }
                 return 0;
             }
