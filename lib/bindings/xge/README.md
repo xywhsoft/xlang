@@ -20,6 +20,14 @@ and negative to report failure. `dispatchFrame` permits an explicit event loop.
 These are owned native callbacks, not a synchronous-callback approximation of
 `xgeRun`. `unit()` maps to `xgeUnitChecked`.
 
+Audio loaders such as `loadSound`, `loadMusic`, and `openAudioStream` resolve
+relative paths from the executable directory. For `xl run` this is the directory
+containing `xl.exe`. For an AOT program it is the application's executable
+directory. `file.exists()` resolves relative paths from the working directory.
+To load a working-directory asset in both modes, pass an absolute path such
+as `path.join(os.cwd(), "assets/tone.wav")`. XGE logs the full path it tried
+when opening the audio file fails.
+
 `getBuildInfo()` initializes the native record's `size` through the compiler's
 `c_output_size` contract and returns the exact value record. It requires a
 compiler containing that declaration contract.
