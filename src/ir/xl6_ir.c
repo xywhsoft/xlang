@@ -12008,14 +12008,34 @@ XL6_IrStringConversionAbi xl6IrClassifyStringConversionAbi(
     case XL6_IR_C_ABI_CHAR_U32:
         return XL6_IR_STRING_CONVERSION_CHAR_VALUE;
     case XL6_IR_C_ABI_BOOL:
+    case XL6_IR_C_ABI_C_BOOL:
         return XL6_IR_STRING_CONVERSION_BOOL_VALUE;
     case XL6_IR_C_ABI_I64:
+    case XL6_IR_C_ABI_C_CHAR:
+    case XL6_IR_C_ABI_C_SCHAR:
+    case XL6_IR_C_ABI_C_SHORT:
+    case XL6_IR_C_ABI_C_INT:
+    case XL6_IR_C_ABI_C_LONG:
+    case XL6_IR_C_ABI_C_LONGLONG:
+    case XL6_IR_C_ABI_C_SSIZE:
+    case XL6_IR_C_ABI_C_PTRDIFF:
+    case XL6_IR_C_ABI_C_INTPTR:
+    case XL6_IR_C_ABI_C_WCHAR:
         return XL6_IR_STRING_CONVERSION_I64_VALUE;
     case XL6_IR_C_ABI_U64:
+    case XL6_IR_C_ABI_C_UCHAR:
+    case XL6_IR_C_ABI_C_USHORT:
+    case XL6_IR_C_ABI_C_UINT:
+    case XL6_IR_C_ABI_C_ULONG:
+    case XL6_IR_C_ABI_C_ULONGLONG:
+    case XL6_IR_C_ABI_C_SIZE:
+    case XL6_IR_C_ABI_C_UINTPTR:
         return XL6_IR_STRING_CONVERSION_U64_VALUE;
     case XL6_IR_C_ABI_F64:
+    case XL6_IR_C_ABI_C_DOUBLE:
         return XL6_IR_STRING_CONVERSION_F64_VALUE;
     case XL6_IR_C_ABI_F32:
+    case XL6_IR_C_ABI_C_FLOAT:
         return XL6_IR_STRING_CONVERSION_F32_VALUE;
     case XL6_IR_C_ABI_TIME_I64:
         return XL6_IR_STRING_CONVERSION_TIME_VALUE;

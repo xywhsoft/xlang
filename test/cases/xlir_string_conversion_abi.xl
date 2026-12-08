@@ -36,3 +36,10 @@ assert string(type(record)) == "StringRecord", "type values must use the module 
 CustomText custom = CustomText(9)
 assert string(custom) == "CustomText(9)", "string(class) must call the exact explicit protocol target"
 assert custom.toString() == "CustomText(9)", "member sugar must call the exact explicit protocol target"
+
+c_int nativeInteger = c_int(-42)
+c_float nativeFloat = c_float(2.5)
+c_ulonglong nativeUnsigned = c_ulonglong(uint64(18446744073709551615))
+assert string(nativeInteger) == "-42"
+assert string(nativeFloat) == "2.5"
+assert string(nativeUnsigned) == "18446744073709551615"

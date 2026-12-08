@@ -3076,6 +3076,7 @@ static XL6_IrValueId xl6IrLowerConvertValueToString(
 {
     XL6_IrTypeId expectedClass;
     XL6_IrRuntimeOp operation = XL6_IR_RUNTIME_NONE;
+    XL6_IrCAbi carrier = XL6_IR_C_ABI_UNSUPPORTED;
     const XL6_IrClassLayout* layout = NULL;
     const XL6_IrCallTarget* target = NULL;
     XL6_IrValueId result = XL6_IR_VALUE_INVALID;
@@ -3087,18 +3088,15 @@ static XL6_IrValueId xl6IrLowerConvertValueToString(
         classType != expectedClass) return XL6_IR_VALUE_INVALID;
     switch (abi) {
     case XL6_IR_STRING_CONVERSION_CHAR_VALUE: operation = XL6_IR_RUNTIME_CHAR_TO_STRING; break;
-    case XL6_IR_STRING_CONVERSION_BOOL_VALUE: operation = XL6_IR_RUNTIME_BOOL_TO_STRING; break;
-    case XL6_IR_STRING_CONVERSION_I64_VALUE: operation = XL6_IR_RUNTIME_I64_TO_STRING; break;
-    case XL6_IR_STRING_CONVERSION_U64_VALUE: operation = XL6_IR_RUNTIME_U64_TO_STRING; break;
-    case XL6_IR_STRING_CONVERSION_F64_VALUE: operation = XL6_IR_RUNTIME_F64_TO_STRING; break;
-    case XL6_IR_STRING_CONVERSION_F32_VALUE: {
-        XL6_IrTypeId wide = xl6IrLowerFindTypeByCAbi(ctx->module, XL6_IR_C_ABI_F64);
-        if (wide == XL6_IR_TYPE_INVALID) return XL6_IR_VALUE_INVALID;
-        operand = xl6IrLowerEmitScalarConvert(ctx, origin, sourceType, wide, operand);
-        if (operand == XL6_IR_VALUE_INVALID) return operand;
-        operation = XL6_IR_RUNTIME_F64_TO_STRING;
-        break;
-    }
+    case XL6_IR_STRING_CONVERSION_BOOL_VALUE:
+        operation = XL6_IR_RUNTIME_BOOL_TO_STRING; carrier = XL6_IR_C_ABI_BOOL; break;
+    case XL6_IR_STRING_CONVERSION_I64_VALUE:
+        operation = XL6_IR_RUNTIME_I64_TO_STRING; carrier = XL6_IR_C_ABI_I64; break;
+    case XL6_IR_STRING_CONVERSION_U64_VALUE:
+        operation = XL6_IR_RUNTIME_U64_TO_STRING; carrier = XL6_IR_C_ABI_U64; break;
+    case XL6_IR_STRING_CONVERSION_F64_VALUE:
+    case XL6_IR_STRING_CONVERSION_F32_VALUE:
+        operation = XL6_IR_RUNTIME_F64_TO_STRING; carrier = XL6_IR_C_ABI_F64; break;
     case XL6_IR_STRING_CONVERSION_TIME_VALUE: operation = XL6_IR_RUNTIME_TIME_TO_STRING; break;
     case XL6_IR_STRING_CONVERSION_BORROW_XVALUE: operation = XL6_IR_RUNTIME_XVALUE_TO_STRING; break;
     case XL6_IR_STRING_CONVERSION_BORROW_STRING_COPY: operation = XL6_IR_RUNTIME_STRING_COPY; break;
@@ -3120,6 +3118,14 @@ static XL6_IrValueId xl6IrLowerConvertValueToString(
             return XL6_IR_VALUE_INVALID;
         break;
     default: return XL6_IR_VALUE_INVALID;
+    }
+    /* Convert foreign scalars to the exact language carrier expected by the
+     * formatter. Use unsigned widening for unsigned C integers. */
+    if (carrier != XL6_IR_C_ABI_UNSUPPORTED &&
+        xl6IrTypeGet(&ctx->module->types, sourceType)->cAbi != carrier) {
+        XL6_IrTypeId type = xl6IrLowerFindTypeByCAbi(ctx->module, carrier);
+        operand = xl6IrLowerEmitScalarConvert(ctx, origin, sourceType, type, operand);
+        if (operand == XL6_IR_VALUE_INVALID) return operand;
     }
     /* Copying an already-evaluated borrowed string has no intervening user
      * call; avoid creating a second stabilization copy for that one operand. */
