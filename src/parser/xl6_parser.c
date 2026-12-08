@@ -7668,7 +7668,7 @@ static void yy_syntax_error(
 /************ Begin %syntax_error code ****************************************/
 #line 1059 "xl6_parser.y"
 
-    xl6PDiag(ctx, &TOKEN, "语法错误");
+    xl6ParseSyntaxError(ctx, &TOKEN);
 #line 7503 "xl6_parser.c"
 /************ End %syntax_error code ******************************************/
   xl6ParseARG_STORE /* Suppress warning about unused %extra_argument variable */

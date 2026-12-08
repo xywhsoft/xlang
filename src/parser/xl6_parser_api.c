@@ -1807,6 +1807,23 @@ static int xl6ParserCompletionToken(XL6_ParseTokenStream* stream,const char* raw
  stream->tokens[chosen]=token;stream->parserKinds[chosen]=XL6PG_IDENT;return 1;
 }
 
+void xl6ParseSyntaxError(XL6_ParseContext* ctx, const XL6_Token* token)
+{
+    if (ctx == NULL) return;
+    ctx->hadError = 1;
+    if (ctx->diags == NULL) return;
+    const char* message = "语法错误";
+    const XL6_Token* first = ctx->lineStart;
+    if (first != NULL && first->startLine == token->startLine &&
+        first->kind == XL6_TK_IDENT && first->len == 4 && memcmp(first->text, "elif", 4) == 0) {
+        token = first;
+        message = "条件分支使用 elseif";
+    } else if (token->text != NULL && token->len == 3 && memcmp(token->text, "end", 3) == 0) {
+        message = "关键字 end 不能用在此语法位置";
+    }
+    xl6DiagAdd(ctx->diags, token->startLine, token->startColumn, message);
+}
+
 static int xl6ParseSourceInternal(const char* source,const char* fileName,XL6_ParseResult* result,XL6_CompletionQuery* query)
 {
     XL6_Lexer lexer;
@@ -1848,6 +1865,8 @@ static int xl6ParseSourceInternal(const char* source,const char* fileName,XL6_Pa
             if ( stream.tokens[i].kind == XL6_TK_EOF ) {
                 break;
             }
+            if (ctx.lineStart == NULL || ctx.lineStart->startLine != stream.tokens[i].startLine)
+                ctx.lineStart = &stream.tokens[i];
             xl6Parse(parser, stream.parserKinds[i], stream.tokens[i], &ctx);
             if ( ctx.hadError ) {
                 ok = 0;

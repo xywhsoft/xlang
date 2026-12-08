@@ -1057,7 +1057,7 @@ static XL6_AstNode* xl6PWithFlags(XL6_AstNode* node, unsigned int flags)
 }
 
 %syntax_error {
-    xl6PDiag(ctx, &TOKEN, "语法错误");
+    xl6ParseSyntaxError(ctx, &TOKEN);
 }
 
 %parse_failure {

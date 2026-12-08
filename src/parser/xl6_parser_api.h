@@ -13,7 +13,10 @@ typedef struct XL6_ParseContext {
     XL6_AstNode* root;
     XL6_DiagList* diags;
     int hadError;
+    const XL6_Token* lineStart;
 } XL6_ParseContext;
+
+void xl6ParseSyntaxError(XL6_ParseContext* ctx, const XL6_Token* token);
 
 void xl6ParseResultInit(XL6_ParseResult* result);
 void xl6ParseResultFree(XL6_ParseResult* result);
