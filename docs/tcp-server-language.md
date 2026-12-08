@@ -45,8 +45,8 @@ assert engine.wait(5000)
 - `acceptUntil(deadline)`。
 - `acceptUntilCancel(deadline, cancel)`。
 
-返回拥有的 `TcpStream`；取消、超时和关闭使用 checked 错误。毫秒只用于语言超时参数，
-显式期限保持 `time.clock()` 的微秒单调绝对时钟。阻塞调用复用 XRT 的 Worker 检查，
+返回拥有的 `TcpStream`；取消、超时和关闭使用 checked 错误。相对超时和绝对期限均使用毫秒，
+绝对期限与 `time.clock()` 使用同一单调时钟。阻塞调用复用 XRT 的 Worker 检查，
 不在所属 Engine Worker 上偷偷阻塞。`accept(0)` 仍是 checked 同步接受，不冒充无分配 poll。
 
 异步接受：`acceptAsync`、`acceptAsyncCancel`、`acceptAsyncUntil`、`acceptAsyncUntilCancel`，

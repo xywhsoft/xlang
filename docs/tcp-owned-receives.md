@@ -14,14 +14,14 @@
 
 同步返回 `NetBytes`，异步返回 `future<NetBytes>`。maxBytes 必须为正，接收最多
 这个字节数，不承诺填满；应用协议需要自行组装完整消息。数据不解释 UTF-8 或 NUL。
-相对超时单位为毫秒；Until 使用与 `time.clock()` 一致的绝对微秒时间。
+相对超时单位为毫秒；Until 使用与 `time.clock()` 一致的绝对单调毫秒时间。
 
 EOF 返回长度为 0 的独立拥有块，与现行 `recv()` 的空 bytes 规则一致。
 取消、超时和分配／资源错误分别 checked 报告，不冒充 EOF。流关闭前已提交的等待
 会完成并排空；不能把取消、异常或装箱失败解释成 TCP 输入完全没有被消费。
 
 ```xlang
-NetBytes packet = await source.recvOwnedAsyncUntil(time.clock() + uint64(5000000))
+NetBytes packet = await source.recvOwnedAsyncUntil(time.clock() + uint64(5000))
 assert target.sendRef(packet) == NetStatus.ok
 ```
 

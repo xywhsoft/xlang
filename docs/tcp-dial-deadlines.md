@@ -21,14 +21,14 @@ dialUntilCancel(engine, addresses [, options], deadline, cancel)
 ```
 
 异步返回 `future<TcpStream>`，同步直接返回已打开的 `TcpStream`。`cancel` 是 CancellationToken，不接受 CancellationSource 代替。
-`deadline` 为与 `time.clock()` 相同单调时钟域的绝对微秒 `uint64`，不是毫秒或墙上时间。
+`deadline` 为与 `time.clock()` 相同单调时钟域的绝对毫秒 `uint64`，以单调时钟为基准。
 `0` 已到期，`UINT64_MAX` 表示无限。相对连接超时仍由 TcpDialOptions.withTimeoutMillis 控制；
 原生连接超时和本次绝对期限都会保留，较早生效的失败／中断按实际交付边界处理。
 缺省 options 直接使用原生默认配置，不创建临时语言对象。
 
 ```xlang
 auto cancellation = CancellationSource()
-uint64 due = time.clock() + uint64(5000000)
+uint64 due = time.clock() + uint64(5000)
 TcpStream stream = await tcp.dialAsyncUntilCancel(engine, addresses, due, cancellation.token)
 ```
 
