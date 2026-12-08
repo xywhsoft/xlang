@@ -16295,6 +16295,21 @@ static int xl6SemCheckBinaryExpr(XL6_SemContext* ctx, XL6_AstNode* node)
     } else {
         ok = xl6SemCheckChildrenExpr(ctx, node);
     }
+    if (ok && node != NULL && node->childCount == 2) {
+        for (size_t i = 0; i < 2; ++i) {
+            XL6_AstNode* operand = node->children[i];
+            if (operand->kind != XL6_AST_CALL) continue;
+            XL6_AstNode* owned = NULL;
+            const XL6_AstNode* returns = xl6SemCallReturnTypesEx(ctx, operand, &owned);
+            bool noValue = returns != NULL && (returns->childCount == 0 ||
+                (returns->childCount == 1 && xl6TextEquals(returns->children[0]->text, "void")));
+            xl6AstFree(owned);
+            if (noValue) {
+                xl6SemErrorNode(ctx, operand, "call returns no value and cannot be used as an operator operand");
+                return 0;
+            }
+        }
+    }
     if (node && node->childCount == 2 && !xl6TextEquals(node->text, "??") &&
         !xl6TextEquals(node->text, "in")) {
         const char* left = xl6SemExprStaticTypeName(ctx, node->children[0]);
