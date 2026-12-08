@@ -377,6 +377,7 @@ void xl6AstFree(XL6_AstNode* node)
     xl6AstFree(node->semanticDeclaredType);
     xrtFree(node->compiledPackageLink);
     xrtFree(node->text);
+    xrtFree(node->diagnosticName);
     xrtFree(node->literalData);
     xrtFree(node->doc);
     xl6AstReleaseSource(node->source);

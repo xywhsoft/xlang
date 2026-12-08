@@ -16305,7 +16305,16 @@ static int xl6SemCheckBinaryExpr(XL6_SemContext* ctx, XL6_AstNode* node)
                 (returns->childCount == 1 && xl6TextEquals(returns->children[0]->text, "void")));
             xl6AstFree(owned);
             if (noValue) {
-                xl6SemErrorNode(ctx, operand, "call returns no value and cannot be used as an operator operand");
+                const XL6_AstNode* callee=operand->children[0];
+                const char* name=callee->diagnosticName ? callee->diagnosticName : callee->text;
+                char message[512];
+                if (name && *name && strncmp(name,"__xl6_",6)!=0)
+                    snprintf(message,sizeof(message),
+                        "%s() returns no value and cannot be an operand of '%s'",name,node->text);
+                else
+                    snprintf(message,sizeof(message),
+                        "call returns no value and cannot be an operand of '%s'",node->text);
+                xl6SemErrorNode(ctx, operand, message);
                 return 0;
             }
         }

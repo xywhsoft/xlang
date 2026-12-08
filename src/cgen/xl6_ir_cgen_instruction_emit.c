@@ -1577,6 +1577,7 @@ static int xl6IrCgenEmitInstruction(
                     xl6OutputPuts(");\n", out);
                     break;
                 }
+                xl6IrCgenEmitSuspendedErrorNote(out,module,instruction,indirect,SIZE_MAX,SIZE_MAX);
                 if ( !xl6IrCgenEmitSymbolRelease(out, module, instruction->type,
                          instruction->targetSymbol, indirect) )
                     return xl6IrCgenDiag(diags, module, instruction->origin,

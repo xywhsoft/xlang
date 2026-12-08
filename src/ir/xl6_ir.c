@@ -4941,7 +4941,9 @@ static XL6_IrNodeId xl6IrBuildAstNode(
     node->ownership = xl6IrOwnershipFromSemantic(source->semanticOwnership);
     node->ownershipPlanned = source->semanticOwnership != XL6_SEM_OWNERSHIP_NONE;
     node->span.line = source->line; node->span.column = source->column;
-    if (source->kind == XL6_AST_ASSERT || source->kind == XL6_AST_THROW) {
+    if (source->kind == XL6_AST_ASSERT || source->kind == XL6_AST_THROW ||
+        (source->kind == XL6_AST_BINARY && source->text &&
+         (!strcmp(source->text,"<<") || !strcmp(source->text,">>")))) {
         const char* path = xl6AstSourcePath(source);
         if (path != NULL && *path != '\0') {
             size_t i = 0;

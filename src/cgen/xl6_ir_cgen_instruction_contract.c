@@ -990,6 +990,20 @@ static int xl6IrCgenRuntimeCheckedIntegerArithmeticAbi(
             instruction->integerTarget,instruction->type,left->type,right->type);
 }
 
+static void xl6IrCgenEmitCStringLiteral(XL6_Output* out,const char* text);
+
+static void xl6IrCgenEmitArithmeticErrorSource(XL6_Output* out,const XL6_IrModule* module,
+    const XL6_IrInstruction* instruction,bool native)
+{
+    const XL6_IrNode* origin=xl6IrNodeGet(module,instruction->origin);
+    if (!origin || !origin->errorSourcePath) return;
+    if(native)xl6OutputPrintf(out,"    if (!projection_ok_%u) ",(unsigned)instruction->result);
+    else xl6OutputPuts("    if (xrtGetError() != NULL) ",out);
+    xl6OutputPuts("xl6ErrorAttachSourceV1(",out);
+    xl6IrCgenEmitCStringLiteral(out,origin->errorSourcePath);
+    xl6OutputPrintf(out,", %d, %d);\n",instruction->sourceSpan.line,instruction->sourceSpan.column);
+}
+
 static int xl6IrCgenEmitCheckedIntegerArithmetic(
     XL6_Output* out, const XL6_IrModule* module,
     const XL6_IrInstruction* instruction)
@@ -1033,6 +1047,7 @@ static int xl6IrCgenEmitCheckedIntegerArithmetic(
             (unsigned)module->operands[instruction->firstOperand],shift ? "(uint64_t)":"",
             (unsigned)module->operands[instruction->firstOperand+1],op,
             instruction->sourceSpan.line,instruction->sourceSpan.column,(unsigned)instruction->result);
+        xl6IrCgenEmitArithmeticErrorSource(out,module,instruction,true);
         return !xl6OutputHasFailed(out);
     }
     helper = instruction->integerTarget == XL6_IR_INTEGER_TARGET_UNSIGNED_64
@@ -1046,6 +1061,7 @@ static int xl6IrCgenEmitCheckedIntegerArithmetic(
         (unsigned int)module->operands[instruction->firstOperand + 1],
         operation, (int)instruction->integerTarget,
         instruction->sourceSpan.line, instruction->sourceSpan.column);
+    xl6IrCgenEmitArithmeticErrorSource(out,module,instruction,false);
     return !xl6OutputHasFailed(out);
 }
 

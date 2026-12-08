@@ -266,6 +266,7 @@ static int xlVisitDefaultTccApiSymbols(XL_ApiSymbolVisit visit, void* user)
          !visit(user, "xlRuntimeInit", (const void*)xlRuntimeInit) ||
          !visit(user, "xlRuntimeUnit", (const void*)xlRuntimeUnit) ||
          !visit(user, "xlRuntimeDrainRetiringChecked", (const void*)xlRuntimeDrainRetiringChecked) ||
+         !visit(user, "xlRuntimeDrainRetiringReportV1", (const void*)xlRuntimeDrainRetiringReportV1) ||
          !visit(user, "xlCreateContext", (const void*)xlCreateContext) ||
          !visit(user, "xlImportCompiledPackage", (const void*)xlImportCompiledPackage) ||
          !visit(user, "xlFindCompiledPackage", (const void*)xlFindCompiledPackage) ||
@@ -299,6 +300,7 @@ static int xlVisitDefaultTccApiSymbols(XL_ApiSymbolVisit visit, void* user)
          !visit(user, "xlModuleGetSymbol", (const void*)xlModuleGetSymbol) ||
          !visit(user, "xlDestroyModule", (const void*)xlDestroyModule) ||
          !visit(user, "xlGetLastError", (const void*)xlGetLastError) ||
+         !visit(user, "xlLastErrorWasReportedV1", (const void*)xlLastErrorWasReportedV1) ||
          !visit(user, "xlClearLastError", (const void*)xlClearLastError) ||
          !visit(user, "xlGetLastExitCode", (const void*)xlGetLastExitCode) ) {
         return 0;
@@ -781,6 +783,7 @@ static int xlVisitDefaultTccApiSymbols(XL_ApiSymbolVisit visit, void* user)
         !visit(user, "xl6CodeFinalizerBind", (const void*)xl6CodeFinalizerBind)) return 0;
     if ( !visit(user, "xl6ErrorScopeBegin", (const void*)xl6ErrorScopeBegin) ||
          !visit(user, "xl6ErrorScopeBeginCleanup", (const void*)xl6ErrorScopeBeginCleanup) ||
+         !visit(user, "xl6ErrorScopeNoteCleanupV1", (const void*)xl6ErrorScopeNoteCleanupV1) ||
          !visit(user, "xl6ErrorScopeEnd", (const void*)xl6ErrorScopeEnd) ||
          !visit(user, "xl6ErrorScopeEndAtSafePointV1", (const void*)xl6ErrorScopeEndAtSafePointV1) ||
          !visit(user, "xl6ErrorScopeCompleteLeafCleanupV1", (const void*)xl6ErrorScopeCompleteLeafCleanupV1) ||

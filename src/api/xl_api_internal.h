@@ -27,6 +27,10 @@ XL_API const xl6_protocol_witness* xl6ProtocolLookup(
     unsigned int protocolTypeId,
     unsigned int concreteTypeId);
 
+/* CLI/compiler handoff. The public last-error text is available either way. */
+XL_API int xlLastErrorWasReportedV1(const XL_Context* ctx);
+XL_API XL_RuntimeDrainResult xlRuntimeDrainRetiringReportV1(long long milliseconds, const char** reason);
+
 struct XLC_Context;
 
 typedef enum XLC_Backend {

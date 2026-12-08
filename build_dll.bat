@@ -540,6 +540,8 @@ rem Keep the physical SDK header in sync with the version embedded in the DLLs.
 if not exist "%XL6_RELEASE_DIR%\include\__xl_runtime" mkdir "%XL6_RELEASE_DIR%\include\__xl_runtime"
 copy /y "src\runtime\xl6_error_text.h" "%XL6_RELEASE_DIR%\include\__xl_runtime\xl6_error_text.h" >nul
 if errorlevel 1 exit /b 1
+copy /y "src\api\xl_foreign_error.h" "%XL6_RELEASE_DIR%\include\__xl_runtime\xl_foreign_error.h" >nul
+if errorlevel 1 exit /b 1
 
 echo DEMO6 xl.dll/xlc.dll build ok: "%XL6_RELEASE_DIR%\xl.dll" "%XL6_RELEASE_DIR%\xlc.dll"
 exit /b 0

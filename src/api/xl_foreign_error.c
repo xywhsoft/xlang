@@ -306,6 +306,40 @@ XL6_FOREIGN_API void xl6ErrorScopeCaptureFailure(xl6_error_scope* scope)
     scope->failed = true;
 }
 
+XL6_FOREIGN_API void xl6ErrorScopeNoteCleanupV1(xl6_error_scope* scope,const xerror* original)
+{
+    static const char suffix[]=".cleanup";
+    static const char label[]="\n  cleanup also failed: ";
+    if(!original || !scope->pending || scope->pending==original) return;
+    xerror* secondary=scope->pending;
+    xstrview domain=xrtErrorDomainView(secondary);
+    if(domain.Size<=sizeof(suffix)-1 ||
+        memcmp(domain.Data+domain.Size-(sizeof(suffix)-1),suffix,sizeof(suffix)-1)!=0) return;
+
+    xerror* ambient=xrtTakeError();
+    xstrview message=xrtErrorMessageView(original), detail=xrtErrorMessageView(secondary);
+    const size_t labelSize=sizeof(label)-1;
+    xerror* combined=NULL;
+    if(message.Size<=SIZE_MAX-labelSize && detail.Size<=SIZE_MAX-message.Size-labelSize){
+        size_t size=message.Size+labelSize+detail.Size;
+        char* buffer=xrtMalloc(size);
+        if(buffer){
+            if(message.Size)memcpy(buffer,message.Data,message.Size);
+            memcpy(buffer+message.Size,label,labelSize);
+            if(detail.Size)memcpy(buffer+message.Size+labelSize,detail.Data,detail.Size);
+            xerrordescview description={xrtErrorKind(original),xrtErrorCode(original),xrtErrorSystemCode(original),
+                xrtErrorDomainView(original),xrtErrorOperationView(original),{buffer,size},
+                xrtErrorDataView(original),xrtErrorCause(original)};
+            xerrorlocationview location={xrtErrorFileView(original),xrtErrorLine(original),xrtErrorColumn(original)};
+            combined=xrtErrorBuildViewAt(&description,&location);
+            xrtFree(buffer);
+        }
+    }
+    scope->pending=combined ? combined : xrtErrorRef(original);
+    xrtErrorFree(secondary);
+    xrtSetErrorTake(ambient);
+}
+
 static void xl6ErrorScopeRecordFailure(xl6_error_scope* scope,xerror* original)
 {
     if (scope != NULL && !scope->failed) {

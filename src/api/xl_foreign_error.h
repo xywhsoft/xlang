@@ -88,6 +88,11 @@ XL6_FOREIGN_API bool xl6ErrorScopeCompleteLeafCleanupV1(void);
  * Every step must still run: this operation never performs control transfer. */
 XL6_FOREIGN_API void xl6ErrorScopeCaptureFailure(xl6_error_scope* scope);
 
+/* In an exceptional finally, a native diagnostic from a *.cleanup domain
+ * is a secondary cleanup failure. Preserve the suspended original.
+ * Both arguments are borrowed; the pending slot keeps its own error ref. */
+XL6_FOREIGN_API void xl6ErrorScopeNoteCleanupV1(xl6_error_scope* scope,const xerror* original);
+
 /* Consumes a failed result at a void native callback boundary (e.g. an object
  * finalizer). Publishes the ORIGINAL diagnostic and propagates failure only
  * to the immediate enclosing scope. Do not use on an ordinary language error

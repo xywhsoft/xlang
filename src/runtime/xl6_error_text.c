@@ -90,6 +90,22 @@ xerror* xl6ErrorCreateAtV1(const char* kind, xstrview text, const char* file, in
 }
 xerror* xl6ErrorCreateV1(const char* kind, xstrview text, int32_t line, int32_t column)
 { return xl6ErrorCreateAtV1(kind, text, NULL, line, column); }
+void xl6ErrorAttachSourceV1(const char* file,int32_t line,int32_t column)
+{
+    const xerror* current=xrtGetError();
+    if(!current || !file || !*file || xrtErrorFileView(current).Size) return;
+    xerror* original=xrtTakeError();
+    xerrordescview desc={xrtErrorKind(original),xrtErrorCode(original),xrtErrorSystemCode(original),
+        xrtErrorDomainView(original),xrtErrorOperationView(original),xrtErrorMessageView(original),
+        xrtErrorDataView(original),xrtErrorCause(original)};
+    xerrorlocationview location={xrtStrView(file),line,column};
+    xerror* located=xrtErrorBuildViewAt(&desc,&location);
+    if(located){
+        xrtSetErrorTake(located);
+        xrtErrorFree(original);
+    }else xrtSetErrorTake(original);
+}
+
 xstrview xl6ErrorMessageCopyV1(const xerror* error)
 { return xl6TextCopy(xrtErrorMessageView(error)); }
 xstrview xl6ErrorDomainCopyV1(const xerror* error)

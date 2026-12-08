@@ -1,8 +1,8 @@
 """Rebuild only the CLI shell over a verified complete compiler runtime.
 
-Prove the previous failed-entry busy-owner hang, bounded failed exits, preserved
-normal/nonzero exits and unchanged successful wait selection. Does not rebuild
-compiler/runtime/VFS or install a release; no graphics or network tests.
+Verify bounded busy-owner exits, the retirement diagnostic, and normal/nonzero
+exit policies against the matching compiler runtime. An optional pre-fix CLI
+reproduces the original hang. No graphics or network tests are involved.
 """
 from pathlib import Path
 import argparse
@@ -20,6 +20,8 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     for n in ('root', 'compiler', 'compiler-report', 'out'):
         p.add_argument('--' + n, type=Path, required=True)
+    p.add_argument('--pre-fix-compiler', type=Path,
+        help='Optional historical CLI that hangs on the busy-owner case')
     a = p.parse_args()
     root, compiler, build, out = [v.resolve() for v in (a.root, a.compiler, a.compiler_report, a.out)]
     metadata = verify_full_compiler(build, compiler)
@@ -34,6 +36,8 @@ def main():
         ('cli_busy_error.xl', 'cli_busy_error.h', 'cli_busy_error_native.c', 'cli_retire_policy.c')]
     products = ('xl.exe', 'xl.dll', 'xlc.dll') if windows else ('xl', 'libxl.so', 'libxlc.so')
     files += [compiler.parent / n for n in products]
+    if a.pre_fix_compiler:
+        files.append(a.pre_fix_compiler.resolve())
     inputs = {str(v): sha(v) for v in files}
     out.mkdir(parents=True, exist_ok=False)
     env = {k: v for k, v in os.environ.items() if not k.startswith('XL6_') and k != 'XLANG_PACKAGE_PATH'}
@@ -93,10 +97,9 @@ def main():
         path.write_text('func main(...) as int\n ' + body + '\nend\n')
         controls[name] = path
         inputs[str(path)] = sha(path)
-    # The immutable baseline remains unmodified; it reads the exact same test
-    # headers/native owner as the patched shell. A timeout is the expected red.
-    run('baseline-busy-error', [compiler, 'run', source, native, *inc],
-        timeout=3, should_timeout=True)
+    if a.pre_fix_compiler:
+        run('baseline-busy-error', [a.pre_fix_compiler.resolve(), 'run', source, native, *inc],
+            timeout=3, should_timeout=True)
     for opt in ('O0', 'O2'):
         runtime = out / opt
         runtime.mkdir()
@@ -121,12 +124,15 @@ def main():
         for turn in range(2):
             data = run(opt + '-busy-error-' + str(turn), [cli, 'run', source, native, *inc],
                 expected=1, marker=b'CLI primary failure', timeout=10, environment=candidate_env)
-            assert b'runtime retirement incomplete or failed' in data
+            assert b'runtime retirement deferred: modules remain retained' in data
+            assert data.count(b'uncaught xlang error:') == 1
         for name, code, marker in (('success', 0, b'CLI_SUCCESS_OK'),
             ('nonzero', 7, b'CLI_NONZERO_OK'), ('ordinary-error', 1, b'ordinary CLI failure')):
             data = run(opt + '-' + name, [cli, 'run', controls[name], *inc], expected=code,
                 marker=marker, timeout=10, environment=candidate_env)
-            assert b'runtime retirement incomplete or failed' not in data
+            assert b'runtime retirement ' not in data
+            if name == 'ordinary-error':
+                assert data.count(b'uncaught xlang error:') == 1
         assert all(sha(runtime / n) == metadata['products'][n]['sha256'] for n in products[1:])
     verify_full_compiler(build, compiler)
     report.update(complete=True, passed=True, inputsUnchanged=all(sha(v) == h for v, h in inputs.items()))

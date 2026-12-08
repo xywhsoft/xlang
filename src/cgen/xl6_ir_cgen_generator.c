@@ -374,18 +374,23 @@ static int xl6IrCgenEmitGeneratorInstruction(
             if ( frameSlot != SIZE_MAX ) {
                 const XL6_IrContinuationFrameSlot* frame =
                     &module->generatorFrameSlots[frameSlot];
+                xl6IrCgenEmitSuspendedErrorNote(out,module,instruction,0,
+                    frameSlot-machine->firstFrameSlot,frame->initBit);
                 if ( !xl6IrCgenEmitFrameRelease(out, module, frame->type,
                          frame->destroyAbi, frameSlot - machine->firstFrameSlot,
                          frame->initBit) )
                     return xl6IrCgenDiag(diags, module, instruction->origin,
                         "XLIR generator frame release has no exact lifetime ABI");
-            } else if ( (xl6IrCgenGeneratorLocalStorage(module, machine, function,
+            } else {
+                xl6IrCgenEmitSuspendedErrorNote(out,module,instruction,0,SIZE_MAX,SIZE_MAX);
+                if ( (xl6IrCgenGeneratorLocalStorage(module, machine, function,
                             instruction->targetSymbol) == NULL &&
                          xl6IrCgenSharedStorage(module, instruction->targetSymbol) == NULL) ||
                         !xl6IrCgenEmitSymbolRelease(out, module, instruction->type,
                             instruction->targetSymbol, 0) )
                 return xl6IrCgenDiag(diags, module, instruction->origin,
                     "XLIR generator release has no local binding");
+            }
         }
         break;
     case XL6_IR_INSTR_BINARY:

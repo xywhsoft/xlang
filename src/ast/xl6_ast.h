@@ -191,6 +191,7 @@ typedef struct XL6_AstNode {
     XL6_AstKind kind;
     unsigned int flags;
     char* text;
+    char* diagnosticName; /* Source spelling of a rewritten qualified name. */
     /* Decoded literal payload. `text` retains source spelling for diagnostics;
      * lowering consumes only this explicit-length buffer for string/bytes and
      * `literalScalar` for char, so embedded NUL never falls back to strlen. */

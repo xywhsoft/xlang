@@ -143,6 +143,7 @@ struct XL_Context {
     char* tccLibtcc1Path;
     int saveTemps;
     char* lastError;
+    int lastErrorReported;
     int lastExitCode;
     XL_StringList includePaths;
     XL_StringList libraryPaths;
@@ -321,6 +322,7 @@ static void xlSetError(XL_Context* ctx, const char* text)
         return;
     }
     xrtFree(ctx->lastError);
+    ctx->lastErrorReported = 0;
     ctx->lastError = xlDupText(text != NULL && text[0] != '\0' ? text : "xlang api error");
 }
 
@@ -2374,6 +2376,7 @@ static int xlCheckScriptActiveError(XL_Context* ctx, TCCState* state)
     if (ctx != NULL && ctx->lastError == NULL) {
         xerror* original = xrtTakeError();
         xlSetError2(ctx, "uncaught xlang error", original != NULL ? xrtErrorMessage(original) : NULL);
+        ctx->lastErrorReported = printUncaught != NULL;
         xrtClearError(); xrtSetErrorTake(original);
     }
     if ( printUncaught != NULL ) {
@@ -2878,6 +2881,7 @@ static void xlClearLastErrorUnlocked(XL_Context* ctx)
     }
     xrtFree(ctx->lastError);
     ctx->lastError = NULL;
+    ctx->lastErrorReported = 0;
     ctx->lastExitCode = 0;
 }
 
@@ -3518,11 +3522,18 @@ static void xlCollectRetiringModulesUnlocked(void)
 }
 
 XL_RuntimeDrainResult xlRuntimeDrainRetiringChecked(long long milliseconds)
+{ return xlRuntimeDrainRetiringReportV1(milliseconds,NULL); }
+
+XL_API XL_RuntimeDrainResult xlRuntimeDrainRetiringReportV1(long long milliseconds,const char** reason)
 {
+    if(reason)*reason="retirement has not reached a safe boundary";
     xl6_error_scope scope={0};bool ready=false;
     if(!xl6ErrorScopeBegin(&scope))return (XL_RuntimeDrainResult){0,0};
     if(milliseconds< -1){xrtSetErrorKind(XERR_ARGUMENT);xl6ErrorScopeCaptureFailure(&scope);goto drain_end;}
-    if(xl6ForeignCallbackActiveV1())goto drain_end;
+    if(xl6ForeignCallbackActiveV1()){
+        if(reason)*reason="a native callback is still executing";
+        goto drain_end;
+    }
     /* This explicit host operation requires native publishers to be stopped
      * and joined, as well as no further language entries. A different thread's
      * arbitrary checked boundary cannot certify a native DLL's return tail.
@@ -3571,7 +3582,14 @@ XL_RuntimeDrainResult xlRuntimeDrainRetiringChecked(long long milliseconds)
             ready=xl__retiringModules==NULL;
         }
         xlApiUnlock();
-        if(ready || reentry || recovery || nativeTailBusy || (milliseconds>=0 && xl6DeadlineExpiredV1(deadline)))break;
+        if(ready || reentry || recovery || nativeTailBusy || (milliseconds>=0 && xl6DeadlineExpiredV1(deadline))){
+            if(reason)*reason=ready ? NULL : recovery ? "module cleanup or ownership retirement failed" :
+                reentry ? "the current thread is inside a retirement callback" :
+                nativeTailBusy ? "native code still holds an active return path" :
+                active ? "a retirement driver is still active" :
+                "modules remain retained by live resources, callbacks or code references";
+            break;
+        }
         xrtThreadYield();
     }
 drain_end:;
@@ -6375,6 +6393,9 @@ XL_API int xlcGetLastExitCode(XLC_Context* ctx)
     return ctx != NULL ? xlGetLastExitCode(ctx->runtime) : 0;
 }
 #endif
+
+XL_API int xlLastErrorWasReportedV1(const XL_Context* ctx)
+{ return ctx != NULL && ctx->lastErrorReported; }
 
 const char* xlGetLastError(XL_Context* ctx)
 {

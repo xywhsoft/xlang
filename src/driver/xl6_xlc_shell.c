@@ -7,6 +7,9 @@
 #include <stdlib.h>
 #include <string.h>
 
+XL_API int xlLastErrorWasReportedV1(const XL_Context* ctx);
+XL_API XL_RuntimeDrainResult xlRuntimeDrainRetiringReportV1(long long milliseconds, const char** reason);
+
 #ifdef _WIN32
 #include <windows.h>
 #include <shellapi.h>
@@ -1554,7 +1557,7 @@ static int xlcShellRunRunCommand(int argc, char** argv)
     if (!ok) xlcShellRunFailed = 1;
     rc = ok ? xlcGetLastExitCode(ctx) : 1;
     xlcShellReportKeptTemps();
-    if ( !ok ) {
+    if ( !ok && !xlLastErrorWasReportedV1(xlcRuntimeContext(ctx)) ) {
         const char* errorText = xlcGetLastError(ctx);
         if ( errorText != NULL && errorText[0] != '\0' ) {
             xl6ConsolePrintf(XL6_CONSOLE_STDERR, "%s\n", errorText);
@@ -1600,7 +1603,7 @@ static int xlcShellRunC(int argc, char** argv)
     if (!ok) xlcShellRunFailed = 1;
     rc = ok ? xlGetLastExitCode(runtime) : 1;
     xlcShellReportKeptTemps();
-    if ( !ok ) {
+    if ( !ok && !xlLastErrorWasReportedV1(runtime) ) {
         const char* errorText = runtime != NULL ? xlGetLastError(runtime) : xlcGetLastError(ctx);
         if ( errorText != NULL && errorText[0] != '\0' ) {
             xl6ConsolePrintf(XL6_CONSOLE_STDERR, "%s\n", errorText);
@@ -1967,9 +1970,14 @@ int xlcShellMain(int argc, char** argv)
 
 static int xlcShellRetireModules(int code)
 {
-    XL_RuntimeDrainResult drained=xlRuntimeDrainRetiringChecked(xlcShellRunFailed ? 0 : -1);
+    const char* reason=NULL;
+    XL_RuntimeDrainResult drained=xlRuntimeDrainRetiringReportV1(xlcShellRunFailed ? 0 : -1,&reason);
     if(!drained.ready || !drained.ok){
-        xl6ConsolePrintf(XL6_CONSOLE_STDERR,"runtime retirement incomplete or failed\n");
+        const xerror* error=!drained.ok ? xrtGetError() : NULL;
+        const char* detail=error!=NULL ? xrtErrorMessage(error) : NULL;
+        xl6ConsolePrintf(XL6_CONSOLE_STDERR,"runtime retirement %s: %s\n",
+            drained.ok ? "deferred" : "failed",detail && *detail ? detail :
+            reason ? reason : "module cleanup returned a failure");
         if(!code)code=1;
     }
     return code;

@@ -365,6 +365,8 @@ static int xl6IrCgenEmitAsyncMachineInstruction(
                 module, machine, function, instruction->targetSymbol);
             const XL6_IrType* type = xl6IrTypeGet(&module->types, instruction->type);
             if (storage == NULL) storage = xl6IrCgenSharedStorage(module, instruction->targetSymbol);
+            xl6IrCgenEmitSuspendedErrorNote(out,module,instruction,0,
+                frame ? frameSlot-machine->firstFrameSlot : SIZE_MAX,frame ? frame->initBit : SIZE_MAX);
             if ( frame != NULL ) {
                 /* Each verified physical field has one typed detach/drop
                  * helper. Repeating its slot-write temporaries at every

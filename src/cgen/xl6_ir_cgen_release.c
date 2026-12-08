@@ -209,6 +209,27 @@ static int xl6IrCgenEmitProductInstruction(
     return !xl6OutputHasFailed(out);
 }
 
+static bool xl6IrCgenReleaseHasSuspendedError(const XL6_IrModule* module,const XL6_IrInstruction* instruction)
+{
+    return instruction->kind==XL6_IR_INSTR_RELEASE && instruction->pendingException &&
+        instruction->errorScope && instruction->errorScope<=module->instructionCount &&
+        module->instructions[instruction->errorScope-1].kind==XL6_IR_INSTR_ERROR_UNWIND_BEGIN;
+}
+
+static void xl6IrCgenEmitSuspendedErrorNote(XL6_Output* out,const XL6_IrModule* module,
+    const XL6_IrInstruction* instruction,int indirect,size_t field,size_t initBit)
+{
+    if(!xl6IrCgenReleaseHasSuspendedError(module,instruction)) return;
+    if(field!=SIZE_MAX){
+        xl6OutputPrintf(out,"    if (frame->i%lu) xl6ErrorScopeNoteCleanupV1(&xlir_unwind, frame->f%lu);\n",
+            (unsigned long)initBit,(unsigned long)field);
+        return;
+    }
+    xl6OutputPrintf(out,"    xl6ErrorScopeNoteCleanupV1(&xlir_unwind, %s",indirect ? "*" : "");
+    xl6IrCgenPutStorageName(out,module,instruction->targetSymbol);
+    xl6OutputPuts(");\n",out);
+}
+
 static int xl6IrCgenEmitSymbolRelease(
     XL6_Output* out, const XL6_IrModule* module, XL6_IrTypeId type,
     XL6_SymbolId symbol, int indirect)

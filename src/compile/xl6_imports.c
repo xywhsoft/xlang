@@ -1803,9 +1803,12 @@ static int xl6ImportsRewriteNamesScoped(
         }
         internalName = xl6ImportsNameMapFind(map, node->text);
         if ( internalName != NULL ) {
-            xrtFree(node->text);
-            node->text = xl6ImportsDupText(internalName);
-            return node->text != NULL;
+            char* rewritten = xl6ImportsDupText(internalName);
+            if (rewritten == NULL) return 0;
+            if (!node->diagnosticName) node->diagnosticName = node->text;
+            else xrtFree(node->text);
+            node->text = rewritten;
+            return 1;
         }
         dottedName = xl6ImportsNameMapRewriteDotted(map, node->text);
         if ( dottedName != NULL ) {
@@ -2694,12 +2697,16 @@ static int xl6ImportsLoadOne(
     return 0;
 }
 
-static void xl6ImportsRewriteMemberToName(XL6_AstNode* node, const char* name)
+static int xl6ImportsRewriteMemberToName(XL6_AstNode* node, const char* name)
 {
-    size_t i;
-
-    if ( node == NULL || name == NULL ) {
-        return;
+    const char* parts[64];
+    size_t i, count=0;
+    if (!node || !name || !xl6ImportsCollectMemberParts(node,parts,XL6_ARRAY_COUNT(parts),&count))
+        return 0;
+    char* display=xl6ImportsJoinParts(parts,count);
+    char* internal=xl6ImportsDupText(name);
+    if (!display || !internal) {
+        xrtFree(display);xrtFree(internal);return 0;
     }
     for ( i = 0; i < node->childCount; ++i ) {
         xl6AstFree(node->children[i]);
@@ -2710,7 +2717,9 @@ static void xl6ImportsRewriteMemberToName(XL6_AstNode* node, const char* name)
     node->childCount = 0;
     node->childCapacity = 0;
     node->kind = XL6_AST_NAME;
-    node->text = xl6ImportsDupText(name);
+    node->text = internal;
+    node->diagnosticName = display;
+    return 1;
 }
 
 static int xl6ImportsTryRewriteQualifiedNamespaceRef(
@@ -2777,9 +2786,9 @@ static int xl6ImportsTryRewriteQualifiedNamespaceRef(
         xrtFree(ns);
         return 0;
     }
-    xl6ImportsRewriteMemberToName(node, symbol->internalName);
+    int rewritten=xl6ImportsRewriteMemberToName(node,symbol->internalName);
     xrtFree(ns);
-    return node->text != NULL;
+    return rewritten;
 }
 
 static int xl6ImportsTryRewriteQualifiedTypeRef(
@@ -3013,8 +3022,7 @@ static int xl6ImportsRewriteNamespaceRefsScoped(
                 }
                 return 0;
             }
-            xl6ImportsRewriteMemberToName(node, symbol->internalName);
-            return node->text != NULL;
+            return xl6ImportsRewriteMemberToName(node,symbol->internalName);
         }
         if ( xl6ImportsNamespaceExists(symbols, ns) ) {
             const XL6_ImportNamespace* nsInfo = xl6ImportsFindNamespace(symbols, ns);
