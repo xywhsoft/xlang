@@ -12393,6 +12393,47 @@ static int xl6SemCheckGenericInstant(XL6_SemContext* ctx, XL6_AstNode* node)
     return ok;
 }
 
+/* Brackets can denote a typed literal or indexing. The parser cannot
+ * determine whether the prefix denotes a lexically bound value. */
+static int xl6SemResolveBracketValue(XL6_SemContext* ctx, XL6_AstNode* node)
+{
+    if (node->kind != XL6_AST_TYPED_LITERAL || node->childCount != 1 ||
+        (!xl6TextEquals(node->text, "list") && !xl6TextEquals(node->text, "array")))
+        return 1;
+    XL6_AstNode* payload = node->children[0];
+    if (payload->kind != XL6_AST_ARRAY_LITERAL || payload->childCount == 0)
+        return 1;
+    const XL6_Symbol* symbol = xl6ScopeFind(ctx->scope, node->text);
+    if (symbol == NULL || symbol->kind == XL6_SYM_FUNC)
+        return 1;
+
+    XL6_AstNode* receiver = xl6AstNewText(XL6_AST_NAME, node->text, strlen(node->text), NULL);
+    if (receiver == NULL || receiver->text == NULL || node->childCapacity < 2) {
+        xl6AstFree(receiver);
+        xl6SemErrorNode(ctx, node, "out of memory while resolving index expression");
+        return 0;
+    }
+    xl6AstCopySource(receiver, node);
+    receiver->line = node->line;
+    receiver->column = node->column;
+    receiver->range = receiver->tokenRange = node->tokenRange;
+    if (payload->childCount == 1) {
+        XL6_AstNode* index = payload->children[0];
+        payload->childCount = 0;
+        xl6AstFree(payload);
+        payload = index;
+    } else {
+        payload->kind = XL6_AST_LIST;
+    }
+    node->kind = XL6_AST_INDEX;
+    node->children[0] = receiver;
+    node->children[1] = payload;
+    node->childCount = 2;
+    xl6AstFree(node->inferredType);
+    node->inferredType = NULL;
+    return 1;
+}
+
 static int xl6SemCheckTypedLiteral(XL6_SemContext* ctx, XL6_AstNode* node)
 {
     XL6_AstNode* literal;
@@ -14865,7 +14906,7 @@ static XL6_AstNode* xl6SemInferAutoTypeNode(XL6_SemContext* ctx, XL6_AstNode* ex
     XL6_AstNode* result;
     const XL6_TypeInfo* typeInfo;
 
-    if ( expr == NULL ) {
+    if ( expr == NULL || !xl6SemResolveBracketValue(ctx, expr) ) {
         return NULL;
     }
     if ( expr->kind == XL6_AST_NAME ) {
@@ -17720,6 +17761,7 @@ static int xl6SemCheckExprRaw(XL6_SemContext* ctx, XL6_AstNode* node)
     if ( node == NULL ) {
         return 1;
     }
+    if (!xl6SemResolveBracketValue(ctx, node)) return 0;
 
     switch ( node->kind ) {
     case XL6_AST_NAME:
