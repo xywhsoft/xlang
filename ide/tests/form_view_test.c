@@ -9014,6 +9014,78 @@ cleanup:
     return 0;
 }
 
+static int testImportedGridDraftLimits(xide_app *app,const char *path,uid_id node,xide_model_error *failure)
+{
+    char valid[XUI_PROPERTY_GRID_VALUE_CAPACITY],initial[sizeof(valid)],oversized[sizeof(valid)+1];
+    char description[XUI_PROPERTY_GRID_DESCRIPTION_CAPACITY+1];
+    static const char tail[]="\xE4\xB8\xAD";
+    memset(valid,'a',sizeof(valid)-sizeof(tail));
+    memcpy(valid+sizeof(valid)-sizeof(tail),tail,sizeof(tail));
+    valid[40]='\n';
+    memcpy(initial,valid,sizeof(valid));
+    initial[0]='d';
+    memcpy(oversized,valid,sizeof(valid)-1);
+    oversized[sizeof(valid)-1]='!';
+    oversized[sizeof(valid)]=0;
+    memset(description,'x',sizeof(description)-1);
+    description[sizeof(description)-1]=0;
+
+    xide_model_error error={0};
+    xide_document *document=app->activeDocument;
+    xui_widget_type grid=xuiPropertyGridGetType(app->context),buttons=xuiButtonGetType(app->context);
+    xui_widget_type labels=xuiLabelGetType(app->context),textType=xuiTextEditGetType(app->context);
+    CHECK(document && !document->dirty && selectOutlineNode(app,node));
+    xui_widget inspector=findType(app->panels[XIDE_FORM_PROPERTIES],grid);
+    CHECK(beginProperty(app,inspector,xuiPropertyGridFindProperty(inspector,"data.properties")) && settle(app));
+    xui_widget dialog=xuiOverlayTop(app->context);
+    xui_widget preview=findNamed(dialog,grid,"原生属性网格预览"),detail=findNamed(dialog,grid,"属性定义");
+    xui_widget feedback=findNamed(dialog,labels,"属性网格编辑状态");
+    CHECK(preview && detail && chooseGridDefinition(app,dialog,"Memo"));
+    int memo=xuiPropertyGridFindProperty(preview,"general.memo");
+    int reset=xuiPropertyGridFindProperty(detail,"default");
+    int help=xuiPropertyGridFindProperty(detail,"description");
+    CHECK(memo>=0 && reset>=0 && help>=0 && gridOptionValuesAre(detail,"旧值","重置值"));
+    CHECK(beginProperty(app,preview,memo) && settle(app));
+    xui_widget editor=xuiGetFocusWidget(app->context);
+    CHECK(editor && xuiWidgetIsType(editor,textType) && xuiTextEditSetText(editor,oversized)==XUI_OK);
+    CHECK(xuiPropertyGridEndEdit(preview,1)==0 && xuiPropertyGridIsEditing(preview) &&
+          !strcmp(xuiTextEditGetText(editor),oversized) && !strcmp(xuiPropertyGridGetValue(preview,memo),"旧值") &&
+          gridOptionValuesAre(detail,"旧值","重置值") && !document->dirty &&
+          feedback && strstr(xuiLabelGetText(feedback),"初始值最多支持 1023"));
+    CHECK(xuiTextEditSetText(editor,valid)==XUI_OK && xuiPropertyGridEndEdit(preview,1)>0 && settle(app) &&
+          !strcmp(xuiPropertyGridGetValue(preview,memo),valid) && gridOptionValuesAre(detail,valid,"重置值") &&
+          !*xuiLabelGetText(feedback));
+    CHECK(beginProperty(app,detail,reset) && settle(app));
+    editor=xuiGetFocusWidget(app->context);
+    CHECK(editor && xuiWidgetIsType(editor,textType) && xuiTextEditSetText(editor,oversized)==XUI_OK &&
+          xuiPropertyGridEndEdit(detail,1)==0 && gridOptionValuesAre(detail,valid,"重置值") &&
+          strstr(xuiLabelGetText(feedback),"重置默认值最多支持 1023") &&
+          xuiTextEditSetText(editor,initial)==XUI_OK && xuiPropertyGridEndEdit(detail,1)>0 && settle(app) &&
+          gridOptionValuesAre(detail,valid,initial));
+    CHECK(beginProperty(app,detail,help) && settle(app));
+    editor=xuiGetFocusWidget(app->context);
+    CHECK(editor && xuiWidgetIsType(editor,textType) && xuiTextEditSetText(editor,description)==XUI_OK &&
+          xuiPropertyGridEndEdit(detail,1)==0 && strstr(xuiLabelGetText(feedback),"说明最多支持 255") &&
+          xuiPropertyGridEndEdit(detail,0)>0 && !strcmp(xuiPropertyGridGetValue(detail,help),"旧说明"));
+    CHECK(clickWidget(app,findButton(dialog,buttons,"应用"),-1,-1) && settle(app) && document->dirty &&
+          xideFormViewUndo(document,0) && settle(app) && !document->dirty &&
+          xideFormViewUndo(document,1) && settle(app) && document->dirty && xideFormViewSave(app,document,&error) &&
+          xideEditorClose(app,document,0,&error) && xideEditorOpen(app,path,&error) && settle(app));
+    CHECK(selectOutlineNode(app,node));
+    inspector=findType(app->panels[XIDE_FORM_PROPERTIES],grid);
+    CHECK(beginProperty(app,inspector,xuiPropertyGridFindProperty(inspector,"data.properties")) && settle(app));
+    dialog=xuiOverlayTop(app->context);
+    detail=findNamed(dialog,grid,"属性定义");
+    CHECK(detail && chooseGridDefinition(app,dialog,"Memo") && gridOptionValuesAre(detail,valid,initial) &&
+          !strcmp(xuiPropertyGridGetValue(detail,xuiPropertyGridFindProperty(detail,"description")),"旧说明") &&
+          clickWidget(app,findButton(dialog,buttons,"取消"),-1,-1) && settle(app) && !app->activeDocument->dirty);
+    puts("PropertyGrid draft limits: full UTF-8 drafts, rejection messages, independent initial and default, history and reload passed.");
+    return 1;
+cleanup:
+    if (failure) *failure=error;
+    return 0;
+}
+
 static int testPropertyGridValues(xide_app *app,xui_widget dialog,xui_widget detail)
 {
     xide_model_error error={0};
@@ -9115,7 +9187,8 @@ static int testPropertyGrid(xide_app *app,uid_context *registry,const char *dire
         "General.Title=包含\\\\|符号|text|描述|默认|readonly,dirty|general.title|true\\n"
         "Runtime|Workers|8|int|数量|4||runtime.workers|false||2|16|2|0\\n"
         "General|Tone|20|enum|色调|10||general.tone|true|Light,Dark,Blue|||||||||||||||||10,20,30|true,true,false|1|true|20\\n"
-        "General|Environment|预发布|enum|部署环境|正式||general.environment|true|预发布,正式,预发布\"},"
+        "General|Environment|预发布|enum|部署环境|正式||general.environment|true|预发布,正式,预发布\\n"
+        "General|Memo|旧值|textarea|旧说明|重置值||general.memo|true\"},"
         "{\"id\":\"data.selected\",\"value\":\"2\"},{\"id\":\"appearance.nameBackgroundColor\",\"value\":\"#DAEFE2\"}]}]}}";
     xide_model_error error={0};
     char *path=xidePathResolve(directory,"PropertyForm.xform.json"),*logic=xidePathResolve(directory,"PropertyForm.xl");
@@ -9298,7 +9371,7 @@ static int testPropertyGrid(xide_app *app,uid_context *registry,const char *dire
           xideTextFileRead(target,&file,&error) && uidDocumentLoad(registry,file.text,strlen(file.text),&restored)==UID_OK);
     uid_node_info imported;
     CHECK(uidNodeAt(restored,1,&imported)==UID_OK && !strcmp(imported.type,"xui.propertyGrid") &&
-          uidGridDataGet(restored,imported.id,&data)==UID_OK && data->category_count==3 && data->property_count==4 &&
+          uidGridDataGet(restored,imported.id,&data)==UID_OK && data->category_count==3 && data->property_count==5 &&
           !data->categories[0].expanded && !strcmp(data->properties[0].value,"包含|符号") &&
           (data->properties[0].flags&(XUI_PROPERTY_FLAG_READONLY|XUI_PROPERTY_FLAG_DIRTY))==
               (XUI_PROPERTY_FLAG_READONLY|XUI_PROPERTY_FLAG_DIRTY) &&
@@ -9306,6 +9379,7 @@ static int testPropertyGrid(xide_app *app,uid_context *registry,const char *dire
           data->properties[2].editor.choice_count==3 && data->properties[2].editor.choices[1].value==20 &&
           !data->properties[2].editor.choices[2].enabled);
     CHECK(testImportedGridOptionValues(app,target,imported.id,&error));
+    CHECK(testImportedGridDraftLimits(app,target,imported.id,&error));
     passed=1;
 cleanup:
     if (!passed && failure) *failure=error;
@@ -9340,6 +9414,8 @@ static int runPropertyGridProject(xide_app *app,const char *directory,const char
         "extern \"xuiNumericInputGetRange\" @header(\"xge3_runtime.h\") @no_raise @c_outputs(1,2) @c_status(0) func numericRange(Widget editor) as (c_float,c_float)\n"
         "extern \"xuiNumericInputGetStep\" @header(\"xge3_runtime.h\") @no_raise func numericStep(Widget editor) as c_float\n"
         "extern \"xuiNumericInputStep\" @header(\"xge3_runtime.h\") @no_raise func stepNumber(Widget editor,c_int direction) as c_int\n"
+        "extern \"xuiTextEditGetText\" @header(\"xge3_runtime.h\") @no_raise @c_result(\"cstring\") func draftText(Widget editor) as string?\n"
+        "extern \"xuiTextEditSetText\" @header(\"xge3_runtime.h\") @no_raise @c_cstr(1) func setDraft(Widget editor,string text) as c_int\n"
         "func editorPart(xui.PropertyGrid grid,string name) as Widget\n"
         " auto table=grid.getTableGrid() as Widget\n"
         " Widget? child=table.getFirstChild()\n"
@@ -9439,6 +9515,22 @@ static int runPropertyGridProject(xide_app *app,const char *directory,const char
         "   migrated.setValue(environment,\"正式版本 | 发布\")\n   assert migrated.beginEdit(environment)>0\n"
         "   assert selectedOption(editorPart(migrated,\"combobox\"))==1 and migrated.endEdit(c_int(0))>0\n"
         "   println(\"FORM_F5_PROPERTY_GRID_OPTION_REFERENCES\")\n"
+        "   auto memo=migrated.findProperty(\"general.memo\")\n"
+        "   auto memoRow=showProperty(ui,migrated,memo)\n"
+        "   auto suffix=string.repeat(\"a\",39)+\"\\n\"+string.repeat(\"a\",979)+\"中\"\n"
+        "   auto saved=\"a\"+suffix\n"
+        "   assert string.byteLen(saved)==1023 and (migrated.getValue(memo) as string)==saved\n"
+        "   assert memoRow>=0 and migrated.beginEdit(memo)>0\n"
+        "   auto editor=ui.getFocusWidget() as Widget\n"
+        "   assert editor.widgetType().getName()==\"textedit\" and (draftText(editor) as string)==saved\n"
+        "   auto replacement=\"z\"+suffix\n   auto oversized=replacement+\"!\"\n"
+        "   assert setDraft(editor,oversized)==0\n"
+        "   assert migrated.endEdit(c_int(1))==0, \"oversized runtime property draft is rejected\"\n"
+        "   assert migrated.isEditing()==1 and (draftText(editor) as string)==oversized and (migrated.getValue(memo) as string)==saved\n"
+        "   assert setDraft(editor,replacement)==0 and migrated.endEdit(c_int(1))==1\n"
+        "   assert (migrated.getValue(memo) as string)==replacement and migrated.beginEdit(memo)>0\n"
+        "   assert (draftText(editor) as string)==replacement and migrated.endEdit(c_int(0))>0\n"
+        "   println(\"FORM_F5_PROPERTY_GRID_TEXT_LIMITS\")\n"
         "   println(\"FORM_F5_NATIVE_PROPERTY_GRID\")\n  finally\n   ui.close()\n   proxy.close()\n  end\n"
         "  return c_int(1)\n end)\nfinally\n xge.setFrameCallback(null)\n xge.unit()\nend\n";
     char *form=xidePathResolve(directory,"PropertyForm.xform.json"),*entry=xidePathResolve(directory,"property-main.xl");
