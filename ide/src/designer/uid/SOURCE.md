@@ -1547,6 +1547,18 @@ integer value and applies the numeric rule on the next legacy record. The
 verification record is
 `F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-legacy-table-rule-options-result.json`.
 
+The IDE's UIDesign v1 importer accepts numeric control type IDs when the
+type name is absent, empty or non-text. It reads integer-valued JSON numbers
+for IDs and rectangles, and interprets numeric visibility, enabled and checked
+flags as zero or nonzero. The regression compares 186 representations across
+all 62 controls against the standalone reader and checks nine rejected inputs.
+The 7,272 existing property cases produce byte-identical converted forms.
+The native canvas fixture edits an imported nested CheckBox and verifies
+undo, redo and reopening. F5 checks the edited caption and the original flags
+in the generated form with both XGE runtime configurations. The verification
+record is
+`F:/CodexBuilds/xide-legacy-v1-types-20261209/delivery.json`.
+
 The TableGrid rule form places the rule operations and the option, palette
 and text editors above the rule details. If the current edit removes a row
 or column, the same undoable edit removes the rules scoped to that item.
