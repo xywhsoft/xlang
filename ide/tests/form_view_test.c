@@ -9164,7 +9164,14 @@ static int testPropertyGrid(xide_app *app,uid_context *registry,const char *dire
     CHECK(editor && clickWidget(app,findButton(rules,buttons,"添加选项"),-1,-1) &&
           authorOption(app,editor,0,"调试 | 本机") &&
           clickWidget(app,findButton(rules,buttons,"添加选项"),-1,-1) &&
-          authorOption(app,editor,1,"发布") &&
+          authorOption(app,editor,1,"发布"));
+    xui_widget choiceTable=xuiTableGridGetTableView(editor);
+    CHECK(tableCellEquals(editor,1,3,"false"));
+    CHECK(clickTableCell(app,choiceTable,1,3) && settle(app) && tableCellEquals(editor,1,3,"true") &&
+          clickTableCell(app,choiceTable,1,3) && settle(app) && tableCellEquals(editor,1,3,"false") &&
+          clickTableCell(app,choiceTable,0,3) && settle(app) && tableCellEquals(editor,0,3,"true") &&
+          clickTableCell(app,choiceTable,1,3) && settle(app) && tableCellEquals(editor,0,3,"false") &&
+          tableCellEquals(editor,1,3,"true") &&
           clickWidget(app,findButton(rules,buttons,"应用"),-1,-1) && settle(app));
     CHECK(xuiOverlayTop(app->context)==dialog && xuiPropertyGridFindProperty(preview,"build.mode")>=0 &&
           clickWidget(app,findButton(dialog,buttons,"设为初始选中"),-1,-1) &&
@@ -9192,6 +9199,7 @@ static int testPropertyGrid(xide_app *app,uid_context *registry,const char *dire
           uidDocumentLoad(registry,file.text,strlen(file.text),&restored)==UID_OK);
     CHECK(uidGridDataGet(restored,id,&data)==UID_OK && data->category_count==4 && data->property_count==10 &&
           !strcmp(data->categories[3].name,"构建输出") && data->properties[9].editor.choice_count==2 &&
+          (data->properties[9].editor.present&UID_EDIT_SELECTED) && data->properties[9].editor.selected==1 &&
           !strcmp(data->properties[9].editor.choices[0].text,"调试 | 本机") && uidGridLayout(restored,id,1).selection==9 &&
           xidePathEqual(data->properties[7].value,attachment) && !strcmp(data->properties[7].initial,"属性资料.txt") &&
           xidePathEqual(data->properties[8].value,image) && !strcmp(data->properties[8].initial,"属性图案.png") &&
@@ -9236,6 +9244,7 @@ static int runPropertyGridProject(xide_app *app,const char *directory,const char
         "extern \"xuiTableViewGetCellRect\" @header(\"xge3_runtime.h\") @no_raise @c_output(3,0) func cellRect(Widget table,c_int row,c_int column) as xui.Rect\n"
         "extern \"xuiTableViewEnsureCellVisible\" @header(\"xge3_runtime.h\") @no_raise func ensureCell(Widget table,c_int row,c_int column) as c_int\n"
         "extern \"xuiComboBoxGetItemCount\" @header(\"xge3_runtime.h\") @no_raise func optionCount(Widget editor) as c_int\n"
+        "extern \"xuiComboBoxGetSelected\" @header(\"xge3_runtime.h\") @no_raise func selectedOption(Widget editor) as c_int\n"
         "extern \"xuiComboBoxGetItemText\" @header(\"xge3_runtime.h\") @no_raise @c_result(\"cstring\") func optionText(Widget editor,c_int index) as string?\n"
         "extern \"xuiColorPickerGetAlphaEnabled\" @header(\"xge3_runtime.h\") @no_raise func editorAlpha(Widget editor) as c_int\n"
         "extern \"xuiColorPickerGetPaletteCount\" @header(\"xge3_runtime.h\") @no_raise func paletteCount(Widget editor) as c_int\n"
@@ -9279,7 +9288,9 @@ static int runPropertyGridProject(xide_app *app,const char *directory,const char
         "   println(\"FORM_F5_NATIVE_PROPERTY_GRID_ASSETS\")\n"
         "   auto mode=grid.findProperty(\"build.mode\")\n   assert showProperty(ui,grid,mode)>=0 and grid.beginEdit(mode)>0\n"
         "   auto combo=editorPart(grid,\"combobox\")\n"
-        "   assert optionCount(combo)==2 and (optionText(combo,c_int(0)) as string)==\"调试 | 本机\" and (optionText(combo,c_int(1)) as string)==\"发布\", \"authored native enum\"\n   grid.endEdit(c_int(0))\n"
+        "   assert optionCount(combo)==2 and (optionText(combo,c_int(0)) as string)==\"调试 | 本机\" and (optionText(combo,c_int(1)) as string)==\"发布\", \"authored native enum\"\n"
+        "   assert selectedOption(combo)==1, \"default PropertyGrid enum row selected on the designer\"\n"
+        "   grid.endEdit(c_int(0))\n   println(\"FORM_F5_PROPERTY_GRID_DEFAULT_OPTION\")\n"
         "   auto background=grid.findProperty(\"appearance.background\")\n"
         "   assert grid.getColor(background,c_uint(0))==c_uint(0x346FB97A), \"authored initial RGBA value\"\n"
         "   assert showProperty(ui,grid,background)>=0 and grid.beginEdit(background)>0\n"
@@ -17488,10 +17499,18 @@ static int testTableRecordPrecision(xide_app *app,xui_widget canvas,xui_widget_t
         !authorTableColor(app,editor,0,0,0x317ED679u) ||
         !clickWidget(app,findButton(dialog,buttons,"返回规则"),-1,-1) ||
         !clickTableCell(app,rules,1,0) || !clickWidget(app,findButton(dialog,buttons,"编辑选项"),-1,-1) ||
+        !tableCellEquals(editor,0,3,"true") || xuiTableGridBeginEdit(editor,1,3)>0 || xuiTableGridBeginEdit(editor,2,3)>0 ||
         !authorTableInteger(app,editor,0,"2147483647") ||
+        !tableCellEquals(editor,2,3,"true") || !clickTableCell(app,xuiTableGridGetTableView(editor),0,3) ||
+        !settle(app) || !tableCellEquals(editor,0,3,"true") || !tableCellEquals(editor,2,3,"false") ||
+        !clickTableCell(app,xuiTableGridGetTableView(editor),0,3) || !settle(app) || !tableCellEquals(editor,0,3,"false") ||
+        !clickTableCell(app,xuiTableGridGetTableView(editor),0,3) || !settle(app) || !tableCellEquals(editor,0,3,"true") ||
         !clickWidget(app,findButton(dialog,buttons,"返回规则"),-1,-1) || !settle(app)) return 0;
-    row=tableRowNamed(xuiTableGridGetTableView(editor),"默认选项值");
-    return row>=0 && authorTableInteger(app,editor,row,"2147483647") &&
+    xui_widget fields=xuiTableGridGetTableView(editor);
+    row=tableRowNamed(fields,"默认选项值");
+    int matching=tableRowNamed(fields,"使用选项值");
+    return row>=0 && matching>=0 && tableCellEquals(editor,row,1,"2147483647") &&
+        tableCellEquals(editor,matching,1,"开启") &&
         clickWidget(app,findButton(dialog,buttons,"应用"),-1,-1) && settle(app) && !xideFormViewsHasModal(app);
 }
 
@@ -19235,7 +19254,8 @@ static int testTableAuthoring(xide_app *app,uid_context *registry,const char *di
         {viewId,"columns",uidArray(columns)},
         {viewId,"rows",uidArray(rows)},
         {gridNode.id,"editorConfigs",uidArray("[{\"type\":9,\"alpha\":false,\"palette\":[287454207]},"
-            "{\"type\":8,\"choices\":[{\"text\":\"初始选项\",\"value\":31,\"enabled\":true}],"
+            "{\"type\":8,\"choices\":[{\"text\":\"初始选项\",\"value\":31,\"enabled\":true},"
+            "{\"text\":\"不可用\",\"value\":42,\"enabled\":false},{\"text\":\"重复值\",\"value\":31,\"enabled\":true}],"
             "\"useValue\":true,\"selectedValue\":31},{\"type\":3,\"minimum\":0,\"step\":1}]")}
     };
     CHECK(uidSetProperties(model,setup,(int)(sizeof(setup)/sizeof(*setup)))==UID_OK &&
@@ -19525,6 +19545,7 @@ static int runTableAuthoringProject(xide_app *app,const char *directory,const ch
         "   auto choice=editorWidget(native,\"combobox\")\n"
         "   assert editorItemValue(choice,c_int(0))==2147483647 and editorSelectedValue(choice)==2147483647, \"exact option value\"\n"
         "   assert native.endEdit(c_int(0))==1\n"
+        "   println(\"FORM_F5_TABLE_GRID_DEFAULT_OPTION\")\n"
         "   auto orderForm=buildOrderForm(ui,root)\n   assert ui.layout()==0\n"
         "   auto ordered=orderForm.control_table1\n   auto row,column=ordered.getSelectedCell()\n"
         "   assert row==1 and column==0 and ordered.getColumnCount()==2 and ordered.getRowCount()==2, \"initial cell followed its record\"\n"

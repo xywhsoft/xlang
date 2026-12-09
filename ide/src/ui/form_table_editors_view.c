@@ -190,6 +190,44 @@ static int needsFullText(const char *text)
     return text && (strlen(text)>=XUI_TABLE_GRID_VALUE_CAPACITY || strpbrk(text,"\r\n")!=NULL);
 }
 
+static int selectsByValue(const uid_table_editor_rule *rule)
+{
+    return (rule->present&UID_EDIT_USE_VALUE) && rule->use_value;
+}
+
+static int choiceForValue(const uid_table_editor_rule *rule,int value)
+{
+    for (int i=0;i<rule->choice_count;++i)
+        if (rule->choices[i].enabled && rule->choices[i].value==value) return i;
+    return -1;
+}
+
+static int canSetDefault(const uid_table_editor_rule *rule,int row)
+{
+    return rule->choices[row].enabled &&
+        (!selectsByValue(rule) || choiceForValue(rule,rule->choices[row].value)==row);
+}
+
+static int isDefault(const uid_table_editor_rule *rule,int row)
+{
+    if (selectsByValue(rule))
+        return (rule->present&UID_EDIT_SELECTED_VALUE) && choiceForValue(rule,rule->selected_value)==row;
+    return (rule->present&UID_EDIT_SELECTED) && rule->selected==row && rule->choices[row].enabled;
+}
+
+static void setDefault(uid_table_editor_rule *rule,int row,int selected)
+{
+    int byValue=selectsByValue(rule);
+    unsigned flag=byValue ? UID_EDIT_SELECTED_VALUE : UID_EDIT_SELECTED;
+    if (!selected) {
+        rule->present&=~flag;
+        return;
+    }
+    if (byValue) rule->selected_value=rule->choices[row].value;
+    else rule->selected=row;
+    rule->present|=flag;
+}
+
 static int detailsCell(xui_widget widget, int row, int column, xui_table_view_cell_t* cell, void* user)
 {
     xide_form_table_editors_view* view=user;
@@ -206,6 +244,11 @@ static int detailsCell(xui_widget widget, int row, int column, xui_table_view_ce
         }
         else if (column==1) { snprintf(text,capacity,"%d",choice->value); }
         else if (column==2) { cell->iType=XUI_TABLE_CELL_TYPE_BOOL; cell->sText=choice->enabled ? "true" : "false"; }
+        else if (column==3) {
+            cell->iType=XUI_TABLE_CELL_TYPE_BOOL;
+            cell->sText=isDefault(rule,row) ? "true" : "false";
+            cell->bReadOnly=!canSetDefault(rule,row);
+        }
         else return 0;
         return 1;
     }
@@ -321,6 +364,8 @@ static int validateField(xui_widget widget, int row, int column, const char* tex
     int id=view->mode==RULE_FIELDS ? view->fields[row] : -1;
     if (view->mode==RULE_FIELDS && column!=1) return 0;
     if (id==FILE_FILTER) return 0;
+    if (view->mode==CHOICES && column==3)
+        return canSetDefault(rule,row) && (!strcmp(text,"true") || !strcmp(text,"false"));
     if (type==XUI_TABLE_CELL_TYPE_ENUM) {
         const char* const* options;
         int selected;
@@ -814,7 +859,8 @@ static void writeField(xui_widget widget, int row, int column, const char* text,
     } else if (!column) {
         if (replaceText(&rule->choices[row].text,text)!=UID_OK) { status(view,"无法保存选项文字。"); return; }
     } else if (column==1) rule->choices[row].value=(int)strtol(text,NULL,10);
-    else rule->choices[row].enabled=!strcmp(text,"true");
+    else if (column==2) rule->choices[row].enabled=!strcmp(text,"true");
+    else setDefault(rule,row,!strcmp(text,"true"));
     updateFields(view);
 }
 
@@ -877,13 +923,15 @@ static int editFullCell(xui_widget widget,int row,int column,const xui_table_vie
 static int showMode(xide_form_table_editors_view* view, int mode)
 {
     static const xui_table_view_column_t fields[]={ {.sTitle="属性",.fWidth=160}, {.sTitle="值",.fWidth=202} };
-    static const xui_table_view_column_t choices[]={ {.sTitle="选项",.fWidth=180}, {.sTitle="值",.fWidth=82}, {.sTitle="可用",.fWidth=82} };
+    static const xui_table_view_column_t choices[]={ {.sTitle="选项",.fWidth=150}, {.sTitle="值",.fWidth=76},
+        {.sTitle="可用",.fWidth=58}, {.sTitle="默认",.fWidth=62} };
     static const xui_table_view_column_t colors[]={ {.sTitle="调色板",.fWidth=350} };
     const xui_table_view_column_t* headings=mode==CHOICES ? choices : mode==PALETTE ? colors : fields;
-    int count=mode==CHOICES ? 3 : mode==PALETTE ? 1 : 2;
+    int count=mode==CHOICES ? 4 : mode==PALETTE ? 1 : 2;
     int previous=view->mode;
     view->mode=mode;
     if (xuiTableGridSetColumnsCopy(view->details,headings,count)!=XUI_OK) { view->mode=previous; return 0; }
+    (void)xuiTableGridSetEditMode(view->details,mode==CHOICES ? XUI_TABLE_GRID_EDIT_QUICK : XUI_TABLE_GRID_EDIT_DISPLAY);
     (void)xuiButtonSetText(view->buttons[OPTIONS],mode==CHOICES ? "返回规则" : "编辑选项");
     (void)xuiButtonSetText(view->buttons[COLORS],mode==PALETTE ? "返回规则" : "编辑调色板");
     const char* addRule=view->cellRow ? "添加单元格规则" : "添加规则";
@@ -895,7 +943,7 @@ static int showMode(xide_form_table_editors_view* view, int mode)
         snprintf(message,sizeof(message),"第 %d 行，第 %d 列。规则从上到下应用，列设置最后生效。",
                  scopedIndex(view,ROW,view->cellRow),scopedIndex(view,COLUMN,view->cellColumn));
         status(view,message);
-    } else status(view,mode==CHOICES ? "按顺序编辑选项、对应值和可用状态。" :
+    } else status(view,mode==CHOICES ? "勾选一行可设为默认项。按值匹配时，重复值采用第一个可用选项。" :
                          mode==PALETTE ? "点击颜色打开取色器。" : view->single ? "" : "规则从上到下应用，列设置最后生效。");
     return 1;
 }
