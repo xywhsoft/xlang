@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "root": "F:\\CodexBuilds\\xide-table-runtime-empty-enum-20261209\\native-ide-source",
+  "root": "F:\\CodexBuilds\\xide-table-full-text-runtime-20261209\\native-ide-source",
   "files": [
     {
       "path": "config/includes.rsp",
@@ -14044,7 +14044,7 @@
     },
     {
       "path": "src/xui/controls/xui_table_grid.c",
-      "sha256": "cd5b619396d643b1d679b71bfe94875cc705680c5d53d12ad4d03a0232350ff2"
+      "sha256": "dcd6125993d13d1429d9c5fbfbcdd2757fbf39e748e9ba34174368c8a3a1c25f"
     },
     {
       "path": "src/xui/controls/xui_table_grid_config_output.c",
@@ -15371,6 +15371,6 @@
       "sha256": "128d2491713f5102ff07461ceb7c2511edae25f5aa8bddc1e6d5afd1e7873632"
     }
   ],
-  "sourceManifestSha256": "d472c7f38915813c5145c9c838b574337c84913d454c074771f4ecb38cf0628c",
+  "sourceManifestSha256": "a0def5840652855ff445d66c7e8420b5af8d7f64b2fd9f89c8325736dd842a91",
   "fullSourceTreeNotIncludedInConsumerSdk": true
 }
