@@ -89,7 +89,8 @@ struct xide_form_table_editors_view {
     uid_table_rows rows;
     int cellRow, cellColumn, cellType;
     int selected, mode, fieldCount, fields[FIELDS],single;
-    uid_table_editor_rule *targetRule;
+    uid_grid_property *targetProperty;
+    char propertyValue[XUI_PROPERTY_GRID_VALUE_CAPACITY],propertyDefault[XUI_PROPERTY_GRID_VALUE_CAPACITY];
     void (*applied)(void *);
     void *applyUser;
     const char* rowLabels[UID_MAX_TABLE_ROWS+1];
@@ -226,6 +227,40 @@ static void setDefault(uid_table_editor_rule *rule,int row,int selected)
     if (byValue) rule->selected_value=rule->choices[row].value;
     else rule->selected=row;
     rule->present|=flag;
+}
+
+enum { PROPERTY_VALUE=1, PROPERTY_DEFAULT=2, EDITOR_DEFAULT=4 };
+
+static int propertyMatchesChoice(const char *text,const uid_table_editor_choice *choice,int byValue)
+{
+    if (!byValue) return !strcmp(text,choice->text);
+    int64_t value;
+    return uidCommonParseInteger(text,INT_MIN,INT_MAX,&value) && value==choice->value;
+}
+
+static int linkedPropertyValues(const xide_form_table_editors_view *view,const uid_table_editor_rule *rule,
+                                int row,int byValue)
+{
+    if (!view->targetProperty || selectsByValue(rule)!=byValue) return 0;
+    const uid_table_editor_choice *choice=&rule->choices[row];
+    /* Keep the stored key when another option still offers it. */
+    for (int i=0;i<rule->choice_count;++i) {
+        if (i==row) continue;
+        const uid_table_editor_choice *other=&rule->choices[i];
+        if (byValue ? other->value==choice->value : !strcmp(other->text,choice->text)) return 0;
+    }
+    int linked=0;
+    if (propertyMatchesChoice(view->propertyValue,choice,byValue)) linked|=PROPERTY_VALUE;
+    if (propertyMatchesChoice(view->propertyDefault,choice,byValue)) linked|=PROPERTY_DEFAULT;
+    if (byValue && (rule->present&UID_EDIT_SELECTED_VALUE) && rule->selected_value==choice->value)
+        linked|=EDITOR_DEFAULT;
+    return linked;
+}
+
+static void updatePropertyValues(xide_form_table_editors_view *view,int linked,const char *text)
+{
+    if (linked&PROPERTY_VALUE) strcpy(view->propertyValue,text);
+    if (linked&PROPERTY_DEFAULT) strcpy(view->propertyDefault,text);
 }
 
 static int detailsCell(xui_widget widget, int row, int column, xui_table_view_cell_t* cell, void* user)
@@ -388,6 +423,11 @@ static int validateField(xui_widget widget, int row, int column, const char* tex
     if (type==XUI_TABLE_CELL_TYPE_COLOR) return uidCommonParseColor(text,NULL);
     if (view->mode==CHOICES && column==1) return uidCommonParseInteger(text,INT_MIN,INT_MAX,NULL);
     if (id==SELECTED_VALUE) return !*text || uidCommonParseInteger(text,INT_MIN,INT_MAX,NULL);
+    if (view->mode==CHOICES && column==0 && strlen(text)>=sizeof(view->propertyValue) &&
+        linkedPropertyValues(view,rule,row,0)) {
+        status(view,"此选项用于初始值或重置默认值，文字最多支持 1023 个 UTF-8 字节。");
+        return 0;
+    }
     return view->mode!=CHOICES || column!=0 || *text;
 }
 
@@ -432,6 +472,28 @@ static int replaceText(char **target,const char *text)
     free(*target);
     *target=copy;
     return UID_OK;
+}
+
+static int writeChoiceLabel(xide_form_table_editors_view *view,uid_table_editor_rule *rule,int row,const char *text)
+{
+    int linked=linkedPropertyValues(view,rule,row,0);
+    int result=replaceText(&rule->choices[row].text,text);
+    if (result==UID_OK && linked) updatePropertyValues(view,linked,rule->choices[row].text);
+    return result;
+}
+
+static void writeChoiceValue(xide_form_table_editors_view *view,uid_table_editor_rule *rule,int row,int value)
+{
+    uid_table_editor_choice *choice=&rule->choices[row];
+    if (value==choice->value) return;
+    int linked=linkedPropertyValues(view,rule,row,1);
+    choice->value=value;
+    if (linked&(PROPERTY_VALUE|PROPERTY_DEFAULT)) {
+        char text[24];
+        snprintf(text,sizeof(text),"%d",value);
+        updatePropertyValues(view,linked,text);
+    }
+    if (linked&EDITOR_DEFAULT) rule->selected_value=value;
 }
 
 static file_filter_group* currentFilter(file_filter_editor* editor)
@@ -857,8 +919,8 @@ static void writeField(xui_widget widget, int row, int column, const char* text,
     } else if (view->mode==PALETTE) {
         (void)uidCommonParseColor(text,&rule->palette[row]);
     } else if (!column) {
-        if (replaceText(&rule->choices[row].text,text)!=UID_OK) { status(view,"无法保存选项文字。"); return; }
-    } else if (column==1) rule->choices[row].value=(int)strtol(text,NULL,10);
+        if (writeChoiceLabel(view,rule,row,text)!=UID_OK) { status(view,"无法保存选项文字。"); return; }
+    } else if (column==1) writeChoiceValue(view,rule,row,(int)strtol(text,NULL,10));
     else if (column==2) rule->choices[row].enabled=!strcmp(text,"true");
     else setDefault(rule,row,!strcmp(text,"true"));
     updateFields(view);
@@ -891,7 +953,8 @@ static int applyFullText(const char *text,void *user)
     char **target=textTarget(view,view->textRow,column,&title);
     if (!target || !validateField(view->details,view->textRow,column,text,XUI_TABLE_CELL_TYPE_TEXT,view))
         return UID_INVALID;
-    int result=replaceText(target,text);
+    int result=view->mode==CHOICES ? writeChoiceLabel(view,selectedRule(view),view->textRow,text)
+                                   : replaceText(target,text);
     if (result==UID_OK) updateFields(view);
     return result;
 }
@@ -1053,9 +1116,12 @@ static void handleAction(xui_widget widget, void* user)
     if (view->single) {
         uid_table_editor_rule *rule=selectedRule(view);
         if (!rule || !uidTableEditorRuleValid(rule)) { status(view,"请检查数值、日期和选项范围。"); return; }
-        uidTableEditorRuleClear(view->targetRule);
-        *view->targetRule=*rule;
-        view->targetRule->type=-1;
+        uid_grid_property *property=view->targetProperty;
+        uidTableEditorRuleClear(&property->editor);
+        property->editor=*rule;
+        property->editor.type=-1;
+        strcpy(property->value,view->propertyValue);
+        strcpy(property->initial,view->propertyDefault);
         view->rules.count=0;
         (void)xideDialogSetOpen(view->window,0);
         if (view->applied) view->applied(view->applyUser);
@@ -1210,7 +1276,7 @@ int xideFormTableEditorsViewOpen(xide_form_table_editors_view** owner, xide_app*
 }
 
 int xideFormPropertyValueEditorOpen(xide_form_table_editors_view **owner,xide_app *app,
-                                   uid_table_editor_rule *target,int type,xui_widget focus,
+                                   uid_grid_property *property,xui_widget focus,
                                    void (*applied)(void *),void *user)
 {
     xide_form_table_editors_view *view=*owner;
@@ -1224,12 +1290,14 @@ int xideFormPropertyValueEditorOpen(xide_form_table_editors_view **owner,xide_ap
     if (xideFormTableEditorsViewIsOpen(view)) return UID_BUSY;
     (void)xuiTableGridEndEdit(view->details,0);
     uidTableEditorRulesClear(&view->rules);
-    int result=uidTableEditorRuleCopy(target,&view->rules.items[0]);
+    int result=uidTableEditorRuleCopy(&property->editor,&view->rules.items[0]);
     if (result) return result;
     view->rules.count=1;
-    view->rules.items[0].type=type;
+    view->rules.items[0].type=property->type;
     view->selected=0;
-    view->targetRule=target;
+    view->targetProperty=property;
+    strcpy(view->propertyValue,property->value);
+    strcpy(view->propertyDefault,property->initial);
     view->applied=applied;
     view->applyUser=user;
     if (!showMode(view,RULE_FIELDS)) return UID_ERROR;

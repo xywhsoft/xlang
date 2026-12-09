@@ -8905,9 +8905,9 @@ static int authorTableColor(xide_app *app,xui_widget grid,int row,int column,uin
     return picker && xuiColorPickerSetColor(picker,rgba)==XUI_OK && xuiTableGridEndEdit(grid,1)>0 && settle(app);
 }
 
-static int authorOption(xide_app *app,xui_widget table,int row,const char *text)
+static int authorOption(xide_app *app,xui_widget table,int row,int column,const char *text)
 {
-    if (xuiTableGridBeginEdit(table,row,0)<=0 || !settle(app)) return 0;
+    if (xuiTableGridBeginEdit(table,row,column)<=0 || !settle(app)) return 0;
     xui_widget input=xuiGetFocusWidget(app->context);
     return input && xuiWidgetGetType(input)==xuiInputGetType(app->context) &&
         xuiInputSetText(input,text)==XUI_OK && xuiTableGridEndEdit(table,1)>0 && settle(app);
@@ -8930,6 +8930,87 @@ static int chooseGridDefinition(xide_app *app,xui_widget dialog,const char *name
             return xuiTreeViewEnsureVisible(tree,entry->iId)==XUI_OK && settle(app) &&
                 clickLocalRect(app,tree,xuiTreeViewGetItemRect(tree,row),1);
     }
+    return 0;
+}
+
+static xui_widget openGridOptions(xide_app *app,xui_widget dialog)
+{
+    xui_widget_type buttons=xuiButtonGetType(app->context);
+    if (!clickWidget(app,findButton(dialog,buttons,"编辑器配置"),-1,-1) || !settle(app)) return NULL;
+    xui_widget rules=xuiOverlayTop(app->context);
+    if (!rules || rules==dialog || !clickWidget(app,findButton(rules,buttons,"编辑选项"),-1,-1) || !settle(app)) return NULL;
+    return findVisibleType(rules,xuiTableGridGetType(app->context));
+}
+
+static int gridOptionValuesAre(xui_widget detail,const char *value,const char *initial)
+{
+    const char *stored=xuiPropertyGridGetValue(detail,xuiPropertyGridFindProperty(detail,"value"));
+    const char *reset=xuiPropertyGridGetValue(detail,xuiPropertyGridFindProperty(detail,"default"));
+    return stored && reset && !strcmp(stored,value) && !strcmp(reset,initial);
+}
+
+static int testImportedGridOptionValues(xide_app *app,const char *path,uid_id node,xide_model_error *failure)
+{
+    xide_model_error error={0};
+    CHECK(xideEditorOpen(app,path,&error) && settle(app) && selectOutlineNode(app,node));
+    xide_document *document=app->activeDocument;
+    xui_widget canvas=xuiWidgetGetParent(xideFormViewFocus(document));
+    xui_widget_type grid=xuiPropertyGridGetType(app->context),buttons=xuiButtonGetType(app->context);
+    xui_widget inspector=findType(app->panels[XIDE_FORM_PROPERTIES],grid);
+    CHECK(beginProperty(app,inspector,xuiPropertyGridFindProperty(inspector,"data.properties")) && settle(app));
+    xui_widget dialog=xuiOverlayTop(app->context),detail=findNamed(dialog,grid,"属性定义");
+    CHECK(detail && chooseGridDefinition(app,dialog,"Environment") && gridOptionValuesAre(detail,"预发布","正式"));
+    xui_widget options=openGridOptions(app,dialog),rules=xuiOverlayTop(app->context);
+    CHECK(options && authorOption(app,options,1,0,"临时改名") &&
+          clickWidget(app,findButton(rules,buttons,"取消"),-1,-1) && settle(app) && gridOptionValuesAre(detail,"预发布","正式"));
+
+    options=openGridOptions(app,dialog);
+    rules=xuiOverlayTop(app->context);
+    CHECK(options && authorOption(app,options,0,0,"预发布镜像") &&
+          xuiTableViewSetSelectedRow(xuiTableGridGetTableView(options),1)==XUI_OK &&
+          clickWidget(app,findButton(rules,buttons,"编辑全文"),-1,-1) && settle(app));
+    xui_widget textDialog=xuiOverlayTop(app->context),text=findType(textDialog,xuiTextEditGetType(app->context));
+    CHECK(textDialog!=rules && text && xuiTextEditSetText(text,"正式版本 | 发布")==XUI_OK &&
+          clickWidget(app,findButton(textDialog,buttons,"应用"),-1,-1) && settle(app) &&
+          clickWidget(app,findButton(rules,buttons,"应用"),-1,-1) && settle(app));
+    CHECK(gridOptionValuesAre(detail,"预发布","正式版本 | 发布"));
+
+    options=openGridOptions(app,dialog);
+    rules=xuiOverlayTop(app->context);
+    CHECK(options && authorOption(app,options,2,0,"预发布 | Canary"));
+    CHECK(clickWidget(app,findButton(rules,buttons,"应用"),-1,-1) && settle(app));
+    CHECK(gridOptionValuesAre(detail,"预发布 | Canary","正式版本 | 发布"));
+    CHECK(chooseGridDefinition(app,dialog,"✓  Tone"));
+
+    options=openGridOptions(app,dialog);
+    rules=xuiOverlayTop(app->context);
+    CHECK(options && authorOption(app,options,0,1,"2147483647") && authorOption(app,options,1,1,"-2147483648") &&
+          tableCellEquals(options,1,3,"true") && clickWidget(app,findButton(rules,buttons,"应用"),-1,-1) && settle(app) &&
+          gridOptionValuesAre(detail,"-2147483648","2147483647") && !document->dirty &&
+          clickWidget(app,findButton(dialog,buttons,"应用"),-1,-1) && settle(app) && document->dirty);
+    CHECK(xideFormViewUndo(document,0) && settle(app) && !document->dirty);
+    xui_widget widget=findType(canvas,grid);
+    CHECK(widget && xuiPropertyGridGetInt(widget,xuiPropertyGridFindProperty(widget,"general.tone"),0)==20 &&
+          !strcmp(xuiPropertyGridGetValue(widget,xuiPropertyGridFindProperty(widget,"general.environment")),"预发布") &&
+          xideFormViewUndo(document,1) && settle(app) && xideFormViewSave(app,document,&error) &&
+          xideEditorClose(app,document,0,&error) && xideEditorOpen(app,path,&error) && settle(app));
+    canvas=xuiWidgetGetParent(xideFormViewFocus(app->activeDocument));
+    widget=findType(canvas,grid);
+    CHECK(widget && xuiPropertyGridGetInt(widget,xuiPropertyGridFindProperty(widget,"general.tone"),0)==INT_MIN &&
+          !strcmp(xuiPropertyGridGetValue(widget,xuiPropertyGridFindProperty(widget,"general.environment")),"预发布 | Canary"));
+    CHECK(selectOutlineNode(app,node));
+    inspector=findType(app->panels[XIDE_FORM_PROPERTIES],grid);
+    CHECK(beginProperty(app,inspector,xuiPropertyGridFindProperty(inspector,"data.properties")) && settle(app));
+    dialog=xuiOverlayTop(app->context);
+    detail=findNamed(dialog,grid,"属性定义");
+    CHECK(detail && chooseGridDefinition(app,dialog,"Environment") &&
+          gridOptionValuesAre(detail,"预发布 | Canary","正式版本 | 发布") &&
+          chooseGridDefinition(app,dialog,"✓  Tone") && gridOptionValuesAre(detail,"-2147483648","2147483647") &&
+          clickWidget(app,findButton(dialog,buttons,"取消"),-1,-1) && settle(app) && !app->activeDocument->dirty);
+    puts("PropertyGrid option edits: imported labels and signed values, independent reset values, duplicate keys, cancel, undo/redo and reopen passed.");
+    return 1;
+cleanup:
+    if (failure) *failure=error;
     return 0;
 }
 
@@ -9033,7 +9114,8 @@ static int testPropertyGrid(xide_app *app,uid_context *registry,const char *dire
         "\"properties\":[{\"id\":\"data.properties\",\"value\":\"@uidesign:cells:1\\n[Empty|false]\\n"
         "General.Title=包含\\\\|符号|text|描述|默认|readonly,dirty|general.title|true\\n"
         "Runtime|Workers|8|int|数量|4||runtime.workers|false||2|16|2|0\\n"
-        "General|Tone|20|enum|色调|10||general.tone|true|Light,Dark,Blue|||||||||||||||||10,20,30|true,true,false|1|true|20\"},"
+        "General|Tone|20|enum|色调|10||general.tone|true|Light,Dark,Blue|||||||||||||||||10,20,30|true,true,false|1|true|20\\n"
+        "General|Environment|预发布|enum|部署环境|正式||general.environment|true|预发布,正式,预发布\"},"
         "{\"id\":\"data.selected\",\"value\":\"2\"},{\"id\":\"appearance.nameBackgroundColor\",\"value\":\"#DAEFE2\"}]}]}}";
     xide_model_error error={0};
     char *path=xidePathResolve(directory,"PropertyForm.xform.json"),*logic=xidePathResolve(directory,"PropertyForm.xl");
@@ -9162,9 +9244,9 @@ static int testPropertyGrid(xide_app *app,uid_context *registry,const char *dire
     CHECK(rules && rules!=dialog && clickWidget(app,findButton(rules,buttons,"编辑选项"),-1,-1));
     xui_widget editor=findType(rules,xuiTableGridGetType(app->context));
     CHECK(editor && clickWidget(app,findButton(rules,buttons,"添加选项"),-1,-1) &&
-          authorOption(app,editor,0,"调试 | 本机") &&
+          authorOption(app,editor,0,0,"调试 | 本机") &&
           clickWidget(app,findButton(rules,buttons,"添加选项"),-1,-1) &&
-          authorOption(app,editor,1,"发布"));
+          authorOption(app,editor,1,0,"发布"));
     xui_widget choiceTable=xuiTableGridGetTableView(editor);
     CHECK(tableCellEquals(editor,1,3,"false"));
     CHECK(clickTableCell(app,choiceTable,1,3) && settle(app) && tableCellEquals(editor,1,3,"true") &&
@@ -9216,13 +9298,14 @@ static int testPropertyGrid(xide_app *app,uid_context *registry,const char *dire
           xideTextFileRead(target,&file,&error) && uidDocumentLoad(registry,file.text,strlen(file.text),&restored)==UID_OK);
     uid_node_info imported;
     CHECK(uidNodeAt(restored,1,&imported)==UID_OK && !strcmp(imported.type,"xui.propertyGrid") &&
-          uidGridDataGet(restored,imported.id,&data)==UID_OK && data->category_count==3 && data->property_count==3 &&
+          uidGridDataGet(restored,imported.id,&data)==UID_OK && data->category_count==3 && data->property_count==4 &&
           !data->categories[0].expanded && !strcmp(data->properties[0].value,"包含|符号") &&
           (data->properties[0].flags&(XUI_PROPERTY_FLAG_READONLY|XUI_PROPERTY_FLAG_DIRTY))==
               (XUI_PROPERTY_FLAG_READONLY|XUI_PROPERTY_FLAG_DIRTY) &&
           data->properties[1].editor.numbers.minimum==2 && data->properties[1].editor.numbers.maximum==16 &&
           data->properties[2].editor.choice_count==3 && data->properties[2].editor.choices[1].value==20 &&
           !data->properties[2].editor.choices[2].enabled);
+    CHECK(testImportedGridOptionValues(app,target,imported.id,&error));
     passed=1;
 cleanup:
     if (!passed && failure) *failure=error;
@@ -9241,6 +9324,7 @@ static int runPropertyGridProject(xide_app *app,const char *directory,const char
 {
     static const char program[]=
         "import xge\nimport xui\nfrom xui import Widget\nfrom \"./PropertyForm.events.g.xl\" import buildForm\n"
+        "from \"./ImportedPropertyGrid.events.g.xl\" import buildForm as buildImportedPropertyGrid\n"
         "extern \"xuiTableViewGetCellRect\" @header(\"xge3_runtime.h\") @no_raise @c_output(3,0) func cellRect(Widget table,c_int row,c_int column) as xui.Rect\n"
         "extern \"xuiTableViewEnsureCellVisible\" @header(\"xge3_runtime.h\") @no_raise func ensureCell(Widget table,c_int row,c_int column) as c_int\n"
         "extern \"xuiComboBoxGetItemCount\" @header(\"xge3_runtime.h\") @no_raise func optionCount(Widget editor) as c_int\n"
@@ -9340,17 +9424,34 @@ static int runPropertyGridProject(xide_app *app,const char *directory,const char
         "   assert ui.inputPointerUp(x,y,c_int(1),c_uint(0))==0 and ui.dispatchPendingEvents()==0\n"
         "   assert grid.getBool(checkbox,c_int(1))==0 and (form.control_label1.getText() as string)==\"布尔值事件\", \"native boolean change\"\n"
         "   assert (form.control_label2.getText() as string)==\"选中事件\", \"native selection callback\"\n"
+        "   auto importedRoot=ui.widget()\n   assert ui.setRootWidget(importedRoot)==0 and importedRoot.setRect(rect)==0\n"
+        "   auto imported=buildImportedPropertyGrid(ui,importedRoot)\n   assert ui.layout()==0\n"
+        "   auto migrated=imported.control_propertyGrid1\n"
+        "   auto tone=migrated.findProperty(\"general.tone\")\n   auto environment=migrated.findProperty(\"general.environment\")\n"
+        "   assert migrated.getInt(tone,c_int(0))==c_int(-2147483647-1), \"imported numeric option keeps its updated value\"\n"
+        "   assert showProperty(ui,migrated,tone)>=0 and migrated.beginEdit(tone)>0\n"
+        "   assert selectedOption(editorPart(migrated,\"combobox\"))==1 and migrated.endEdit(c_int(0))>0\n"
+        "   assert migrated.setInt(tone,c_int(2147483647))==0 and migrated.beginEdit(tone)>0\n"
+        "   assert selectedOption(editorPart(migrated,\"combobox\"))==0 and migrated.endEdit(c_int(0))>0\n"
+        "   assert (migrated.getValue(environment) as string)==\"预发布 | Canary\", \"imported named option keeps its updated label\"\n"
+        "   assert showProperty(ui,migrated,environment)>=0 and migrated.beginEdit(environment)>0\n"
+        "   assert selectedOption(editorPart(migrated,\"combobox\"))==2 and migrated.endEdit(c_int(0))>0\n"
+        "   migrated.setValue(environment,\"正式版本 | 发布\")\n   assert migrated.beginEdit(environment)>0\n"
+        "   assert selectedOption(editorPart(migrated,\"combobox\"))==1 and migrated.endEdit(c_int(0))>0\n"
+        "   println(\"FORM_F5_PROPERTY_GRID_OPTION_REFERENCES\")\n"
         "   println(\"FORM_F5_NATIVE_PROPERTY_GRID\")\n  finally\n   ui.close()\n   proxy.close()\n  end\n"
         "  return c_int(1)\n end)\nfinally\n xge.setFrameCallback(null)\n xge.unit()\nend\n";
     char *form=xidePathResolve(directory,"PropertyForm.xform.json"),*entry=xidePathResolve(directory,"property-main.xl");
+    char *imported=xidePathResolve(directory,"ImportedPropertyGrid.xform.json");
     char *manifest=xidePathResolve(directory,"PropertyTest.xlp");
     xide_project project={0};
-    int okay=form && entry && manifest && xideIoWriteAtomic(entry,(xbytesview){(cbytes)program,sizeof(program)-1}) &&
+    int okay=form && entry && imported && manifest && xideIoWriteAtomic(entry,(xbytesview){(cbytes)program,sizeof(program)-1}) &&
         xideProjectCreate(&project,manifest,"PropertyGrid F5",entry,error) &&
-        xideProjectAddFile(&project,form,"text",error) && xideProjectSave(&project,NULL,error) &&
+        xideProjectAddFile(&project,form,"text",error) && xideProjectAddFile(&project,imported,"text",error) &&
+        xideProjectSave(&project,NULL,error) &&
         xideWorkspaceOpen(app,manifest,1,error) && xideEditorOpen(app,form,error);
     xideProjectClear(&project);
-    free(form); free(entry); free(manifest);
+    free(form); free(entry); free(imported); free(manifest);
     if (!okay) return 0;
     xideTaskViewAdoptCompiler(app,xidePathResolve(NULL,compiler));
     return settle(app) && xideActionQuery(app,XIDE_ACTION_RUN).enabled &&

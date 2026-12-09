@@ -494,7 +494,7 @@ static void action(xui_widget widget,void *user)
     if (id==APPLY) { apply(view); return; }
     if (id==CONFIGURE) {
         uid_grid_property *p=currentProperty(view);
-        if (p && xideFormPropertyValueEditorOpen(&view->valueEditor,view->app,&p->editor,p->type,widget,editorApplied,view))
+        if (p && xideFormPropertyValueEditorOpen(&view->valueEditor,view->app,p,widget,editorApplied,view))
             status(view,"无法打开值编辑器配置。");
         return;
     }
