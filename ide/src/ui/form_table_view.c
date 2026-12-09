@@ -140,6 +140,28 @@ static int rowCellKind(int type, int grid)
     return tableCellKinds[type];
 }
 
+static int configureRowEditor(const xide_form_table_view* view,int row,int column,int type,
+                              xui_table_grid_editor_config_t* config,xui_combobox_item_t* choices)
+{
+    if (!view->tableGrid || view->merges || row<0 || row>=view->rows->count ||
+        column<0 || column>=view->columns.count) return 0;
+    const uid_table_column* item=&view->columns.items[column];
+    return uidTableEditorsConfigure(view->editors,&item->editor,view->rows->items[row].id,item->id,
+                                     type,config,choices);
+}
+
+static int sampleCellKind(const xide_form_table_view* view,int row,int column,int kind)
+{
+    int type=rowCellKind(kind,view->tableGrid);
+    if (type!=XUI_TABLE_CELL_TYPE_ENUM) return type;
+    xui_table_grid_editor_config_t config={0};
+    xui_combobox_item_t choices[UID_MAX_TABLE_EDITOR_ITEMS];
+    if (configureRowEditor(view,row,column,type,&config,choices))
+        for (int i=0;i<config.iEnumItemCount;++i)
+            if (choices[i].bEnabled) return type;
+    return XUI_TABLE_CELL_TYPE_TEXT;
+}
+
 static void useFullTextEditor(xui_table_view_cell_t* cell)
 {
     if (cell->iType==XUI_TABLE_CELL_TYPE_TEXTAREA ||
@@ -238,7 +260,7 @@ static int readCell(xui_widget widget, int row, int column, xui_table_view_cell_
         const uid_table_style* style=uidTableStyleFind(&view->cellStyles,view->rows->items[row].id,item->id);
         if (style && style->type>=0) kind=style->type;
         *cell = (xui_table_view_cell_t){.sText=uidTableRowText(&view->rows->items[row],item->id),
-            .iType=view->merges ? tableCellKinds[kind] : rowCellKind(kind,view->tableGrid)};
+            .iType=view->merges ? tableCellKinds[kind] : sampleCellKind(view,row,column,kind)};
         if (view->merges) {
             cell->bReadOnly = 1;
             for (int i = 0; i < view->merges->count; ++i) {
@@ -311,10 +333,7 @@ static int configure(xui_widget widget, int row, int column, int type,
     }
     if (view->rows) {
         if (view->merges || column<0 || column>=view->columns.count) return 0;
-        const uid_table_column* item=&view->columns.items[column];
-        int configured=view->tableGrid &&
-            uidTableEditorsConfigure(view->editors,&item->editor,view->rows->items[row].id,item->id,
-                                     type,config,view->editorChoices);
+        int configured=configureRowEditor(view,row,column,type,config,view->editorChoices);
         if (type==XUI_TABLE_CELL_TYPE_COLOR) {
             config->bAlphaEnabled=1;
             return 1;

@@ -18305,7 +18305,7 @@ static char *legacyRuleTableFixture(const char *options,const char *initialLabel
     static const char fixture[]=
         "{\"format\":\"xui.uidesign\",\"version\":1,\"model\":{\"nodes\":["
         "{\"id\":1,\"type\":\"tablegrid\",\"parentId\":0,\"rect\":{\"x\":18,\"y\":20,\"w\":420,\"h\":160},\"properties\":["
-        "{\"id\":\"data.columns\",\"value\":\"Decision|140|enum|decision\\nQuantity|100|int|quantity\\nLabel|135|enum|label\"},"
+        "{\"id\":\"data.columns\",\"value\":\"Decision|140|enum|decision\\nQuantity|100|int|quantity\\nLabel|135|enum|label\\nDeferred|135|enum|deferred\"},"
         "{\"id\":\"data.rows\",\"value\":\"\"},{\"id\":\"data.editorConfigs\",\"value\":\"\"}]}]}}";
     const char *fields[25]={[0]="-1",[1]="0",[2]="enum",[3]=options,
         [20]="-2147483648,2147483646,2147483647",[21]="false,true,true",[22]="1",[23]="true",[24]="2147483646"};
@@ -18325,9 +18325,17 @@ static char *legacyRuleTableFixture(const char *options,const char *initialLabel
             fields[1]="2"; fields[21]="true,true,true"; fields[22]=""; fields[23]="false"; fields[24]="";
         }
     }
-    char rows[UID_MAX_TEXT+128];
-    int rowLength=snprintf(rows,sizeof(rows),"@uidesign:cells:1\n2147483646|8|%.*s",
-                           (int)strcspn(initialLabel,","),initialLabel);
+    const char *disabled[25]={[0]="1",[1]="3",[2]="enum",[3]="待启用",
+        [20]="-42",[21]="false",[22]="0",[23]="true",[24]="-42"};
+    for (size_t i=0;i<sizeof(disabled)/sizeof(*disabled);++i) {
+        int n=snprintf(rule+used,sizeof(rule)-used,"%c%s",i ? '|' : '\n',disabled[i] ? disabled[i] : "");
+        if (n<0 || (size_t)n>=sizeof(rule)-used) return NULL;
+        used+=(size_t)n;
+    }
+    char rows[2*UID_MAX_TEXT+256];
+    int labelLength=(int)strcspn(initialLabel,",");
+    int rowLength=snprintf(rows,sizeof(rows),"@uidesign:cells:1\n2147483646|8|%.*s|%.*s\n2147483646|8|最终选项|-42",
+                           labelLength,initialLabel,labelLength,initialLabel);
     if (rowLength<0 || (size_t)rowLength>=sizeof(rows)) return NULL;
     xvalue *root=xrtJsonParse((xstrview){fixture,sizeof(fixture)-1});
     xvalue *model=root ? xrtValueObjectEdit(root,XRT_STR_LITERAL("model")) : NULL;
@@ -18340,6 +18348,40 @@ static char *legacyRuleTableFixture(const char *options,const char *initialLabel
         xrtValueString((xstrview){rule,strlen(rule)})) ? xrtJsonStringify(root,false,length) : NULL;
     xrtValueRelease(root);
     return json;
+}
+
+static int testDeferredEnumSamples(xide_app *app,const char *path,const char *initial,const char *edited,
+                                   xide_model_error *failure)
+{
+    xide_model_error error={0};
+    xui_widget_type grids=xuiTableGridGetType(app->context),buttons=xuiButtonGetType(app->context);
+    for (int phase=0;phase<3;++phase) {
+        xide_document *document=app->activeDocument;
+        xui_widget canvas=xuiWidgetGetParent(xideFormViewFocus(document));
+        xui_widget properties=findType(app->panels[XIDE_FORM_PROPERTIES],xuiPropertyGridGetType(app->context));
+        CHECK(clickWidget(app,findType(canvas,grids),20,32) &&
+              beginProperty(app,properties,xuiPropertyGridFindProperty(properties,"rows")) && settle(app));
+        xui_widget dialog=xuiOverlayTop(app->context),editor=findVisibleType(dialog,grids);
+        CHECK(editor && editTableDraftText(app,dialog,editor,0,3,phase==2 ? edited : initial,edited,NULL));
+        CHECK(xuiTableGridBeginEdit(editor,1,3)>0 && settle(app));
+        xui_widget input=xuiGetFocusWidget(app->context);
+        CHECK(input && xuiWidgetGetType(input)==xuiInputGetType(app->context) &&
+              !strcmp(xuiInputGetText(input),phase==2 ? "-2147483648" : "-42") &&
+              xuiInputSetText(input,"-2147483648")==XUI_OK && xuiTableGridEndEdit(editor,1)>0 && settle(app));
+        CHECK(tableCellEquals(editor,0,3,edited) && tableCellEquals(editor,1,3,"-2147483648") &&
+              tableCellEquals(editor,0,0,"2147483647") && !document->dirty);
+        CHECK(clickWidget(app,findButton(dialog,buttons,phase==0 ? "取消" : "应用"),-1,-1) && settle(app));
+        if (phase==1) {
+            CHECK(document->dirty && xideFormViewUndo(document,0) && settle(app) && !document->dirty &&
+                  xideFormViewUndo(document,1) && settle(app) && xideFormViewSave(app,document,&error) &&
+                  xideEditorClose(app,document,0,&error) && xideEditorOpen(app,path,&error) && settle(app));
+        } else CHECK(!document->dirty);
+    }
+    puts("TableGrid deferred enum samples: full label and disabled-rule value, cancel, undo/redo and reopen passed.");
+    return 1;
+cleanup:
+    if (failure) *failure=error;
+    return 0;
 }
 
 static int testLegacyTableRuleOptions(xide_app *app,const char *directory,xide_model_error *failure)
@@ -18427,6 +18469,7 @@ static int testLegacyTableRuleOptions(xide_app *app,const char *directory,xide_m
         }
     }
     puts("TableGrid sample enum: saved value wins over the configured default after undo/redo and reopen.");
+    CHECK(testDeferredEnumSamples(app,form,first,edited,&error));
     passed=1;
 cleanup:
     if (!passed && failure) *failure=error;
@@ -19736,7 +19779,14 @@ static int runTableAuthoringProject(xide_app *app,const char *directory,const ch
         "    ruleData.getCell(c_int(0),c_int(2),ruleCell)\n"
         "    assert (ruleCell.text() as string)==string.repeat(\"n\",count)+optionTail, \"committed full enum label\"\n"
         "    assert ruleGrid.beginEdit(c_int(0),c_int(2))==1 and editorSelectedIndex(labels)==1 and ruleGrid.endEdit(c_int(0))==1\n"
+        "    auto deferred,deferredKey,deferredTitle,deferredRect=ruleData.getColumn(c_int(3))\n"
+        "    assert deferred.iType==xui.XUI_TABLE_CELL_TYPE_ENUM, \"deferred sample keeps its authored column type\"\n"
+        "    ruleData.getCell(c_int(0),c_int(3),ruleCell)\n"
+        "    assert (ruleCell.text() as string)==string.repeat(\"q\",count)+optionTail, \"full sample without a rule\"\n"
+        "    ruleData.getCell(c_int(1),c_int(3),ruleCell)\n"
+        "    assert ruleCell.text()==\"-2147483648\", \"full integer sample with disabled options\"\n"
         "   finally\n    ruleCell.close()\n   end\n"
+        "   println(\"FORM_F5_TABLE_GRID_DEFERRED_ENUM_SAMPLE\")\n"
         "   println(\"FORM_F5_LEGACY_TABLE_ENUM_TEXT\")\n"
         "   println(\"FORM_F5_LEGACY_TABLE_RULE_OPTIONS\")\n"
         "   auto sections=buildSectionsForm(ui,root)\n   assert ui.layout()==0\n"
