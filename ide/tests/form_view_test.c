@@ -15672,12 +15672,77 @@ cleanup:
     return passed;
 }
 
+static int testSplitTabOrder(xide_app *app,uid_context *registry,const char *directory,xide_model_error *failure)
+{
+    static const char panes[]=
+        "[{\"id\":1,\"title\":\"左\",\"mode\":0,\"weight\":1,\"fixed\":0,\"minimum\":0,\"maximum\":0},"
+        "{\"id\":2,\"title\":\"中\",\"mode\":0,\"weight\":1,\"fixed\":0,\"minimum\":0,\"maximum\":0},"
+        "{\"id\":3,\"title\":\"右\",\"mode\":0,\"weight\":1,\"fixed\":0,\"minimum\":0,\"maximum\":0}]";
+    xide_model_error error={0};
+    uid_document *model=NULL;
+    char *path=xidePathResolve(directory,"SplitFocus.xform.json"),*json=NULL;
+    size_t bytes=0;
+    int passed=0;
+    uid_id before,split,excluded,after;
+    CHECK(path && uidDocumentCreate(registry,"SplitFocus",&model)==UID_OK);
+    uid_id root=uidDocumentRoot(model);
+    CHECK(uidAddNode(model,"xui.button",root,"content",&before)==UID_OK &&
+          uidAddNode(model,"xui.splitLayout",root,"content",&split)==UID_OK &&
+          uidAddNode(model,"xui.splitLayout",root,"content",&excluded)==UID_OK &&
+          uidAddNode(model,"xui.button",root,"content",&after)==UID_OK);
+    const uid_change values[]={
+        {root,"common.focusScope",uidBool(1)},
+        {before,"text",uidString("分隔线之前")},{before,"x",uidNumber(20)},
+        {before,"y",uidNumber(18)},{before,"common.tabIndex",uidNumber(10)},
+        {split,"panes",uidArray(panes)},{split,"x",uidNumber(20)},{split,"y",uidNumber(84)},
+        {split,"width",uidNumber(300)},{split,"height",uidNumber(120)},
+        {split,"common.tabIndex",uidNumber(30)},{split,"common.imeMode",uidNumber(XUI_IME_DISABLED)},
+        {excluded,"panes",uidArray(panes)},{excluded,"x",uidNumber(20)},{excluded,"y",uidNumber(228)},
+        {excluded,"width",uidNumber(300)},{excluded,"height",uidNumber(120)},
+        {excluded,"common.tabIndex",uidNumber(12)},{excluded,"common.tabStop",uidBool(0)},
+        {excluded,"common.focusable",uidBool(0)},
+        {after,"text",uidString("分隔线之后")},{after,"x",uidNumber(350)},
+        {after,"y",uidNumber(18)},{after,"common.tabIndex",uidNumber(40)}
+    };
+    CHECK(uidSetProperties(model,values,(int)(sizeof(values)/sizeof(*values)))==UID_OK &&
+          uidDocumentSerialize(model,&json,&bytes)==UID_OK &&
+          xideIoWriteAtomic(path,(xbytesview){(cbytes)json,bytes}) &&
+          xideEditorOpen(app,path,&error) && settle(app));
+    xide_document *document=app->activeDocument;
+    CHECK(xideFormViewSave(app,document,&error) && selectOutlineNode(app,split));
+    xui_widget inspector=findType(app->panels[XIDE_FORM_PROPERTIES],xuiPropertyGridGetType(app->context));
+    CHECK(inspector && !xuiPropertyGridGetBool(inspector,xuiPropertyGridFindProperty(inspector,"common.focusable"),1) &&
+          xuiPropertyGridGetBool(inspector,xuiPropertyGridFindProperty(inspector,"common.tabStop"),0));
+    xui_widget canvas=xuiWidgetGetParent(xideFormViewFocus(document));
+    xui_widget button=placementButton(app,canvas,"分隔线之前");
+    CHECK(chooseCanvasContextItem(app,button,(xui_rect_t){14,8,1,1},"设置 Tab 顺序"));
+    xui_widget view=findType(canvas,xuiSplitLayoutGetType(app->context));
+    CHECK(clickWidget(app,view,8,8) && settle(app));
+    CHECK(xuiInputKeyDown(app->context,XUI_KEY_ENTER,0)==XUI_OK &&
+          xuiInputKeyUp(app->context,XUI_KEY_ENTER,0)==XUI_OK && settle(app) && document->dirty);
+    CHECK(xideFormViewUndo(document,0) && settle(app) && !document->dirty &&
+          xideFormViewUndo(document,1) && settle(app) && document->dirty);
+    CHECK(xideFormViewSave(app,document,&error) && xideEditorClose(app,document,0,&error) &&
+          xideEditorOpen(app,path,&error) && settle(app) && selectOutlineNode(app,split));
+    inspector=findType(app->panels[XIDE_FORM_PROPERTIES],xuiPropertyGridGetType(app->context));
+    CHECK(inspector && xuiPropertyGridGetFloat(inspector,xuiPropertyGridFindProperty(inspector,"common.tabIndex"),-1)==1);
+    puts("SplitLayout focus: native defaults, canvas ordering, undo/redo and reopening passed.");
+    passed=1;
+cleanup:
+    if (!passed && failure) *failure=error;
+    if (model) uidDocumentDestroy(model);
+    uidFree(json);
+    free(path);
+    return passed;
+}
+
 static int runCommonProject(xide_app *app,const char *directory,const char *compiler,xide_model_error *error)
 {
     static const char program[]=
         "import xge\nimport xui\nfrom xui import Context, Font, Widget\nfrom \"./CommonForm.events.g.xl\" import buildForm\n"
         "from \"./TabOrder.events.g.xl\" import buildForm as buildTabForm\n"
         "from \"./TableFocus.events.g.xl\" import buildForm as buildTableFocus\n"
+        "from \"./SplitFocus.events.g.xl\" import buildForm as buildSplitFocus\n"
         "extern \"xuiSetFocusWidget\" @header(\"xge3_runtime.h\") @no_raise func focusWidget(Context ui, Widget control) as c_int\n"
         "extern \"xuiGetFocusWidget\" @header(\"xge3_runtime.h\") @no_raise @c_result(\"owner_view\",0) func focusedWidget(Context ui) as Widget?\n"
         "extern \"xuiButtonGetText\" @header(\"xge3_runtime.h\") @no_raise @c_result(\"cstring\") func focusedCaption(Widget control) as string?\n"
@@ -15774,6 +15839,33 @@ static int runCommonProject(xide_app *app,const char *directory,const char *comp
         "   assert ui.inputKeyDown(xui.XUI_KEY_TAB,c_uint(xui.XUI_MOD_SHIFT))==0 and ui.inputKeyUp(xui.XUI_KEY_TAB,c_uint(0))==0\n"
         "   assert ui.dispatchPendingEvents()==0 and (focusedWidget(ui) as Widget).getTabIndex()==3, \"Shift Tab returns to the PropertyGrid body\"\n"
         "   println(\"FORM_F5_NATIVE_TABLE_FOCUS\")\n"
+        "   auto splitRoot=ui.widget()\n   assert root.addChild(splitRoot)==0 and splitRoot.setRect(rect)==0\n"
+        "   auto splits=buildSplitFocus(ui,splitRoot)\n   assert ui.layout()==0\n"
+        "   auto active=splits.control_split1\n   auto excluded=splits.control_split2\n"
+        "   Widget activeWidget=active\n"
+        "   array<xui.SplitLayout> authoredSplits=[active,excluded]\n   for layout in authoredSplits\n"
+        "    array<Widget> panes=[]\n    for index in range(0,3)\n"
+        "     panes.push(layout.getPaneWidget(c_int(index)) as Widget)\n    end\n"
+        "    int dividerCount=0\n    auto child=layout.getFirstChild()\n    while child!=null\n"
+        "     auto handle=child as Widget\n"
+        "     if handle!=panes[0] and handle!=panes[1] and handle!=panes[2] then\n"
+        "      dividerCount=dividerCount+1\n      if layout==active then\n"
+        "       assert handle.getTabIndex()==1 and handle.getTabStop()==1 and handle.getImeMode()==xui.XUI_IME_DISABLED\n"
+        "      else\n       assert handle.getTabIndex()==12 and handle.getTabStop()==0 and handle.getFocusable()==1\n      end\n"
+        "     end\n     child=handle.getNextSibling()\n    end\n    assert dividerCount==2 and layout.getTabIndex()==0\n   end\n"
+        "   assert focusWidget(ui,splits.control_button2)==0\n"
+        "   assert ui.inputKeyDown(xui.XUI_KEY_TAB,c_uint(0))==0 and ui.inputKeyUp(xui.XUI_KEY_TAB,c_uint(0))==0\n"
+        "   assert ui.dispatchPendingEvents()==0\n   auto firstHandle=focusedWidget(ui) as Widget\n"
+        "   assert (firstHandle.getParent() as Widget)==activeWidget and firstHandle.getTabIndex()==1\n"
+        "   assert ui.inputKeyDown(xui.XUI_KEY_TAB,c_uint(0))==0 and ui.inputKeyUp(xui.XUI_KEY_TAB,c_uint(0))==0\n"
+        "   assert ui.dispatchPendingEvents()==0\n   auto secondHandle=focusedWidget(ui) as Widget\n"
+        "   assert secondHandle!=firstHandle and (secondHandle.getParent() as Widget)==activeWidget and secondHandle.getTabIndex()==1\n"
+        "   assert ui.inputKeyDown(xui.XUI_KEY_TAB,c_uint(xui.XUI_MOD_SHIFT))==0 and ui.inputKeyUp(xui.XUI_KEY_TAB,c_uint(0))==0\n"
+        "   assert ui.dispatchPendingEvents()==0 and (focusedWidget(ui) as Widget)==firstHandle\n"
+        "   auto splitChanges=active.getChangeCount()\n"
+        "   assert ui.inputKeyDown(xui.XUI_KEY_RIGHT,c_uint(0))==0 and ui.inputKeyUp(xui.XUI_KEY_RIGHT,c_uint(0))==0\n"
+        "   assert ui.dispatchPendingEvents()==0 and active.getChangeCount()>splitChanges, \"focused divider resizes by keyboard\"\n"
+        "   println(\"FORM_F5_NATIVE_SPLIT_FOCUS\")\n"
         "   println(\"FORM_F5_NATIVE_COMMON\")\n"
         "  finally\n   ui.close()\n   if namedFont!=null then\n    (namedFont as Font).close()\n   end\n"
         "   if defaultFont!=null then\n    (defaultFont as Font).close()\n   end\n   proxy.close()\n  end\n"
@@ -22797,6 +22889,7 @@ static int designGraphicsFrame(void *data)
         CHECK(testButtonArtwork(&app,fixture->registry,fixture->directory,&error));
         CHECK(!fixture->compiler || runButtonArtworkProject(&app,fixture->directory,fixture->compiler,&error));
     } else if (fixture->kind==DESIGN_GRAPHICS_COMMON) {
+        CHECK(testSplitTabOrder(&app,fixture->registry,fixture->directory,&error));
         CHECK(testTableTabOrder(&app,fixture->registry,fixture->directory,&error));
         CHECK(testCommonProperties(&app,fixture->registry,fixture->directory,&error));
         CHECK(testCommonUnchangedApply(&app,fixture->registry,fixture->directory,&error));

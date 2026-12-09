@@ -53,8 +53,10 @@
 typedef struct source_buffer {
     xbuffer bytes;
     int failed;
-    int legacyTableFocus;
+    int version;
 } source_buffer;
+
+enum { FORM_CURRENT, FORM_BEFORE_SPLIT_FOCUS, FORM_BEFORE_TABLE_FOCUS };
 
 static void appendBytes(source_buffer* source, const char* text, size_t size)
 {
@@ -1858,18 +1860,29 @@ static void emitCacheStateHelper(source_buffer *source)
         " end\nend\n");
 }
 
+static void emitCommonInput(source_buffer *source,const uid_document *doc,uid_id id,
+                            const char *widget,const char *focus,const char *indent,int split)
+{
+#define INPUT(KEY,LABEL,KIND,DEF,MIN,MAX,METHOD,STATUS,FOCUS) \
+    { \
+        const char *target=FOCUS && !(split && !strcmp(KEY,"common.focusable")) ? focus : widget; \
+        if (target && uidLayoutHas(doc,id,KEY)) \
+            append(source,STATUS ? "%sassert %s.set" #METHOD "(c_int(%d))==0\n" : \
+                "%s%s.set" #METHOD "(c_int(%d))\n",indent,target,(int)numberValue(doc,id,KEY,DEF)); \
+    }
+    UID_COMMON_INPUT(INPUT)
+#undef INPUT
+    if (focus && uidLayoutHas(doc,id,"common.imeMode"))
+        append(source,"%s%s.setImeMode(c_int(%d))\n",indent,focus,(int)numberValue(doc,id,"common.imeMode",2));
+}
+
 static void emitCommonProperties(source_buffer *source,const uid_document *doc,uid_id id,
                                  const char *widget,const char *focus,const char *name,const char *indent)
 {
     if (!uidCommonUses(doc,id)) return;
 #define HAS(KEY) uidLayoutHas(doc,id,KEY)
 #define N(KEY,DEF) numberValue(doc,id,KEY,DEF)
-#define INPUT(KEY,LABEL,KIND,DEF,MIN,MAX,METHOD,STATUS,FOCUS) \
-    if (HAS(KEY)) append(source,STATUS ? "%sassert %s.set" #METHOD "(c_int(%d))==0\n" : \
-        "%s%s.set" #METHOD "(c_int(%d))\n",indent,FOCUS ? focus : widget,(int)N(KEY,DEF));
-    UID_COMMON_INPUT(INPUT)
-#undef INPUT
-    if (HAS("common.imeMode")) append(source,"%s%s.setImeMode(c_int(%d))\n",indent,focus,(int)N("common.imeMode",2));
+    emitCommonInput(source,doc,id,widget,focus,indent,!focus);
     if (uidCommonHasTooltip(doc,id)) {
         const char *text=textValue(doc,id,"common.tooltipText");
         if (*text) {
@@ -1944,6 +1957,23 @@ static void emitCommonProperties(source_buffer *source,const uid_document *doc,u
 #undef N
 }
 
+static void emitSplitFocus(source_buffer *source,const uid_document *doc,const uid_node_info *node)
+{
+    if (!uidLayoutHas(doc,node->id,"common.tabStop") && !uidLayoutHas(doc,node->id,"common.tabIndex") &&
+        !uidLayoutHas(doc,node->id,"common.imeMode")) return;
+    const char *name=node->name;
+    char divider[UID_ID_CAPACITY+16];
+    snprintf(divider,sizeof(divider),"divider_%s",name);
+    append(source,"  auto part_%s=self.control_%s.getFirstChild()\n  while part_%s!=null\n",name,name,name);
+    append(source,"   auto %s=part_%s as Widget\n   bool isPane_%s=false\n",divider,name,name);
+    append(source,"   for i in range(0,int(self.control_%s.getPaneCount()))\n",name);
+    append(source,"    if (self.control_%s.getPaneWidget(c_int(i)) as Widget)==%s then\n     isPane_%s=true\n     break\n    end\n   end\n",
+           name,divider,name);
+    append(source,"   if !isPane_%s then\n",name);
+    emitCommonInput(source,doc,node->id,NULL,divider,"    ",1);
+    append(source,"   end\n   part_%s=%s.getNextSibling()\n  end\n",name,divider);
+}
+
 static void emitManagedCommon(source_buffer *source,const uid_document *doc,const uid_node_info *node,const char *accessor)
 {
     if (!uidCommonUses(doc,node->id)) return;
@@ -1957,14 +1987,14 @@ static void emitManagedCommon(source_buffer *source,const uid_document *doc,cons
     const char *focus=widget;
     const char *part=uidCommonFocusAccessor(doc,node->id);
     int tablePart=part && !strcmp(part,"getTableView");
-    if (part && !(tablePart && source->legacyTableFocus) &&
-        (uidLayoutHas(doc,node->id,"common.focusable") || uidLayoutHas(doc,node->id,"common.tabStop") ||
-         uidLayoutHas(doc,node->id,"common.tabIndex") || uidLayoutHas(doc,node->id,"common.imeMode"))) {
+    int split=source->version==FORM_CURRENT && uidCommonUsesSplitDividers(doc,node->id);
+    if (part && !(tablePart && source->version>=FORM_BEFORE_TABLE_FOCUS) && uidCommonHasFocus(doc,node->id)) {
         snprintf(input,sizeof(input),"focus_%s_%s",tablePart ? "view" : "input",node->name);
         append(source,"  auto %s=self.control_%s.%s() as Widget\n",input,node->name,part);
         focus=input;
     }
-    emitCommonProperties(source,doc,node->id,widget,focus,suffix,"  ");
+    emitCommonProperties(source,doc,node->id,widget,split ? NULL : focus,suffix,"  ");
+    if (split) emitSplitFocus(source,doc,node);
 }
 
 
@@ -4833,7 +4863,7 @@ static void emitRootFactories(source_buffer *out,const uid_document *doc,const u
         for (int j=0;j<count;++j)
             append(out,"%s%s%s",j ? "," : "",fields[j].native ? "xui." : "",fields[j].type);
         append(out,"%s\n",count>1 ? ")" : "");
-        source_buffer body={.legacyTableFocus=out->legacyTableFocus};
+        source_buffer body={.version=out->version};
         if (!xrtBufferInit(&body.bytes)) { out->failed=1; return; }
         emitControls(&body,doc,root,loadImage,node.id);
         if (!emitFactoryBody(NULL,&body,fields,count)) {
@@ -4871,7 +4901,7 @@ static int gridEventUsesTableView(const char* type,const char* event)
            !strcmp(event,"sortChanged") || !strcmp(event,"columnResized"));
 }
 
-static int generateForm(const uid_snapshot* snapshot,const char* stem,xide_form_sources* out,int legacyTableFocus)
+static int generateForm(const uid_snapshot* snapshot,const char* stem,xide_form_sources* out,int version)
 {
     if (!out || !snapshot || !xideFormStemValid(stem)) return UID_INVALID;
     *out = (xide_form_sources){0};
@@ -5110,8 +5140,7 @@ static int generateForm(const uid_snapshot* snapshot,const char* stem,xide_form_
     uid_node_info form;
     uid_id factoryRoots[UID_MAX_NODES];
     if (uidNodeGet(document,root,&form)!=UID_OK || !indexFactoryRoots(document,root,factoryRoots)) return UID_INVALID;
-    source_buffer designer = {.legacyTableFocus=legacyTableFocus}, events = {0},
-                  factories = {.legacyTableFocus=legacyTableFocus};
+    source_buffer designer = {.version=version}, events = {0}, factories = {.version=version};
     if (!xrtBufferInit(&designer.bytes)) return UID_ERROR;
     if (!xrtBufferInit(&events.bytes)) { xrtBufferUnit(&designer.bytes); return UID_ERROR; }
     if (!xrtBufferInit(&factories.bytes)) {
@@ -5560,12 +5589,18 @@ static int generateForm(const uid_snapshot* snapshot,const char* stem,xide_form_
 
 int xideFormGenerate(const uid_snapshot* snapshot,const char* stem,xide_form_sources* out)
 {
-    return generateForm(snapshot,stem,out,0);
+    return generateForm(snapshot,stem,out,FORM_CURRENT);
 }
 
-int xideFormGenerateBeforeTableFocus(const uid_snapshot* snapshot,const char* stem,xide_form_sources* out)
+int xideFormDesignerMatchesPrevious(const uid_snapshot* snapshot,const char* stem,const char* text)
 {
-    return generateForm(snapshot,stem,out,1);
+    for (int version=FORM_BEFORE_SPLIT_FOCUS;version<=FORM_BEFORE_TABLE_FOCUS;++version) {
+        xide_form_sources previous={0};
+        int matches=generateForm(snapshot,stem,&previous,version)==UID_OK && !strcmp(previous.designer,text);
+        xideFormSourcesClear(&previous);
+        if (matches) return 1;
+    }
+    return 0;
 }
 
 int xideFormSeedCreate(xide_form_seed* seed)

@@ -641,6 +641,15 @@ keyboard and mouse, checks undo, redo and reopening, and verifies the saved
 form's forward and reverse Tab sequence through F5.
 [Tab badge verification](F:/CodexBuilds/xide-tab-pointer-20261209/delivery.json)
 
+SplitLayout exposes one canvas Tab-order badge for its dividers. Each divider
+receives the authored Tab eligibility, order and IME mode. Dividers with the
+same order are visited in native order. The focusability setting applies to
+the SplitLayout container. The regression verifies a three-pane split
+and a second split excluded from Tab navigation, including keyboard resizing
+through F5. It also verifies regeneration from the previous designer output
+and preservation of externally edited source.
+[SplitLayout focus verification](F:/CodexBuilds/xide-split-focus-20261209/delivery.json)
+
 The current Windows gallery opens 483 specialized routes through the native
 inspector, including all 88 complex routes in the standalone registry. It
 checks 482 unchanged Apply operations, edits long Markdown, and saves and

@@ -522,8 +522,35 @@ const char *uidCommonFocusAccessor(const uid_document *doc,uid_id id)
     return part ? part->accessor : NULL;
 }
 
+int uidCommonHasFocus(const uid_document *doc,uid_id id)
+{
+    return uidLayoutHas(doc,id,"common.focusable") || uidLayoutHas(doc,id,"common.tabStop") ||
+           uidLayoutHas(doc,id,"common.tabIndex") || uidLayoutHas(doc,id,"common.imeMode");
+}
+
+int uidCommonUsesSplitDividers(const uid_document *doc,uid_id id)
+{
+    const uid_node_i *node=uid_node(doc,id);
+    return node && !strcmp(node->type,"xui.splitLayout");
+}
+
+static xui_widget next_split_divider(xui_widget split,xui_widget previous)
+{
+    int panes=xuiSplitLayoutGetPaneCount(split);
+    /* Direct children of a designed split are its panes and dividers.
+       Authored controls are attached inside the panes. */
+    xui_widget part=previous ? xuiWidgetGetNextSibling(previous) : xuiWidgetGetFirstChild(split);
+    for (;part;part=xuiWidgetGetNextSibling(part)) {
+        int i=0;
+        while (i<panes && xuiSplitLayoutGetPaneWidget(split,i)!=part) ++i;
+        if (i==panes) return part;
+    }
+    return NULL;
+}
+
 xui_widget uidCommonFocusWidget(const uid_document *doc,uid_id id,xui_widget widget)
 {
+    if (widget && uidCommonUsesSplitDividers(doc,id)) return next_split_divider(widget,NULL);
     const uid_focus_part *part=focus_part(doc,id);
     return widget && part ? part->get(widget) : widget;
 }
@@ -532,13 +559,25 @@ int uidCommonApply(xui_widget w,const uid_document *doc,uid_id id,float zoom,int
                    const xui_style_property_t *previewStyles,int previewCount)
 {
     if (!w || (!previewCount && !uidCommonUses(doc,id))) return UID_OK;
-    xui_widget focus=uidCommonFocusWidget(doc,id,w);
+    int split=uidCommonUsesSplitDividers(doc,id);
 #define INPUT(KEY,LABEL,KIND,DEF,MIN,MAX,METHOD,STATUS,FOCUS) \
-    if (uidLayoutHas(doc,id,KEY) && (!design || (strcmp(KEY,"common.focusable") && strcmp(KEY,"common.tabStop")))) \
-        TRY(xuiWidgetSet##METHOD(FOCUS ? focus : w,(int)uid_num(doc,id,KEY,DEF)));
+    if ((!FOCUS || (split && !design && !strcmp(KEY,"common.focusable"))) && uidLayoutHas(doc,id,KEY)) \
+        TRY(xuiWidgetSet##METHOD(w,(int)uid_num(doc,id,KEY,DEF)));
     UID_COMMON_INPUT(INPUT)
 #undef INPUT
-    if (uidLayoutHas(doc,id,"common.imeMode")) TRY(xuiWidgetSetImeMode(focus,(int)uid_num(doc,id,"common.imeMode",2)));
+    if (uidCommonHasFocus(doc,id)) {
+        for (xui_widget focus=uidCommonFocusWidget(doc,id,w);focus;
+             focus=split ? next_split_divider(w,focus) : NULL) {
+#define INPUT(KEY,LABEL,KIND,DEF,MIN,MAX,METHOD,STATUS,FOCUS) \
+            if (FOCUS && !(split && !strcmp(KEY,"common.focusable")) && uidLayoutHas(doc,id,KEY) && \
+                (!design || (strcmp(KEY,"common.focusable") && strcmp(KEY,"common.tabStop")))) \
+                TRY(xuiWidgetSet##METHOD(focus,(int)uid_num(doc,id,KEY,DEF)));
+            UID_COMMON_INPUT(INPUT)
+#undef INPUT
+            if (uidLayoutHas(doc,id,"common.imeMode"))
+                TRY(xuiWidgetSetImeMode(focus,(int)uid_num(doc,id,"common.imeMode",2)));
+        }
+    }
     if (uidCommonHasTooltip(doc,id)) {
         const char *text=uid_text(doc,id,"common.tooltipText","");
         if (*text) {

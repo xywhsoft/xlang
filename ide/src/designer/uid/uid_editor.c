@@ -2512,10 +2512,13 @@ static void initial_caption(const uid_editor *e,const uid_node_info *node,uid_va
 
 static int native_focus_default(const uid_editor *e,uid_id id,const char *key,uid_value *value) {
     if (strcmp(key,"common.focusable") && strcmp(key,"common.tabStop")) return 0;
-    xui_widget widget=uidCommonFocusWidget(e->document,id,uid_scene_common_widget(e->scene,id));
+    int focusable=!strcmp(key,"common.focusable");
+    xui_widget widget=uid_scene_common_widget(e->scene,id);
+    if (!focusable || !uidCommonUsesSplitDividers(e->document,id))
+        widget=uidCommonFocusWidget(e->document,id,widget);
     if (!widget) return 0;
     /* Design previews use the control defaults for these two flags. */
-    *value=uidBool(!strcmp(key,"common.focusable") ? xuiWidgetGetFocusable(widget) : xuiWidgetGetTabStop(widget));
+    *value=uidBool(focusable ? xuiWidgetGetFocusable(widget) : xuiWidgetGetTabStop(widget));
     return 1;
 }
 
@@ -6722,7 +6725,8 @@ static int start_tab_order(uid_editor *e) {
         if (!xuiWidgetGetEffectiveVisible(widget) || !xuiWidgetGetEffectiveEnabled(widget) ||
             !authored_tab_path(e->document,node)) continue;
         uid_value focus=uidBool(0), stop=uidBool(0);
-        grid_property_value(e,node,"common.focusable",&focus);
+        if (uidCommonUsesSplitDividers(e->document,node)) focus=uidBool(xuiWidgetGetFocusable(widget));
+        else grid_property_value(e,node,"common.focusable",&focus);
         grid_property_value(e,node,"common.tabStop",&stop);
         if (!focus.number || !stop.number) continue;
         ids[count]=node;

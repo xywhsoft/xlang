@@ -1212,15 +1212,13 @@ static int prepareDesignerOutput(xide_form_output* output,xide_app* app,const ch
     if (xideFormOutputPrepare(output,store,path,".designer.xl",previous,next,error)) return 1;
     if (!baseline || !output->changed || !output->original.text) return 0;
 
-    xide_form_sources legacy={0};
-    int prepared=0;
-    if (xideFormGenerateBeforeTableFocus(baseline,stem,&legacy)==UID_OK &&
-        !strcmp(legacy.designer,output->original.text)) {
-        xideFormOutputClear(output);
-        prepared=xideFormOutputPrepare(output,store,path,".designer.xl",legacy.designer,next,error);
-        if (prepared && error) *error=(xide_model_error){0};
-    }
-    xideFormSourcesClear(&legacy);
+    if (!xideFormDesignerMatchesPrevious(baseline,stem,output->original.text)) return 0;
+    /* Use the verified bytes as the baseline for the second read. */
+    xide_form_output verified=*output;
+    *output=(xide_form_output){0};
+    int prepared=xideFormOutputPrepare(output,store,path,".designer.xl",verified.original.text,next,error);
+    xideFormOutputClear(&verified);
+    if (prepared && error) *error=(xide_model_error){0};
     return prepared;
 }
 
