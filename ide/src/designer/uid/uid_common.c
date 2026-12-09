@@ -1,6 +1,5 @@
 #include "uid_common.h"
 #include "uid_internal.h"
-#include "uid_input_fields.h"
 #include "uid_layout.h"
 #include "xrt.h"
 #include <ctype.h>
@@ -493,30 +492,40 @@ int uidCommonApplyStyles(xui_widget w,const uid_document *doc,uid_id id,
     return previewCount ? xuiWidgetSetInlineStyle(w,previewStyles,previewCount) : UID_OK;
 }
 
-typedef xui_widget (*uid_focus_input_getter)(xui_widget);
+typedef struct uid_focus_part {
+    const char *type, *accessor;
+    xui_widget (*get)(xui_widget);
+} uid_focus_part;
 
-static uid_focus_input_getter focus_input_getter(const uid_document *doc,uid_id id)
+static const uid_focus_part *focus_part(const uid_document *doc,uid_id id)
 {
+    static const uid_focus_part parts[]={
+        {"xui.numericInput","getInputWidget",xuiNumericInputGetInputWidget},
+        {"xui.tagInput","getInputWidget",xuiTagInputGetInputWidget},
+        {"xui.comboBox","getInputWidget",xuiComboBoxGetInputWidget},
+        {"xui.tableGrid","getTableView",xuiTableGridGetTableView},
+        {"xui.propertyGrid","getTableView",xuiPropertyGridGetTableView}
+    };
     const uid_node_i *node=uid_node(doc,id);
     if (!node) return NULL;
-    int input=uidInputKind(node->type);
-    if (input==UID_INPUT_NUMBER) return xuiNumericInputGetInputWidget;
-    if (input==UID_INPUT_TAGS) return xuiTagInputGetInputWidget;
     if (!strcmp(node->type,"xui.comboBox") &&
-        uid_num(doc,id,"behavior.mode",XUI_COMBOBOX_MODE_SELECT)==XUI_COMBOBOX_MODE_EDIT)
-        return xuiComboBoxGetInputWidget;
+        uid_num(doc,id,"behavior.mode",XUI_COMBOBOX_MODE_SELECT)!=XUI_COMBOBOX_MODE_EDIT)
+        return NULL;
+    for (size_t i=0;i<sizeof(parts)/sizeof(*parts);++i)
+        if (!strcmp(node->type,parts[i].type)) return &parts[i];
     return NULL;
 }
 
-int uidCommonHasFocusInput(const uid_document *doc,uid_id id)
+const char *uidCommonFocusAccessor(const uid_document *doc,uid_id id)
 {
-    return focus_input_getter(doc,id)!=NULL;
+    const uid_focus_part *part=focus_part(doc,id);
+    return part ? part->accessor : NULL;
 }
 
 xui_widget uidCommonFocusWidget(const uid_document *doc,uid_id id,xui_widget widget)
 {
-    uid_focus_input_getter get_input=focus_input_getter(doc,id);
-    return widget && get_input ? get_input(widget) : widget;
+    const uid_focus_part *part=focus_part(doc,id);
+    return widget && part ? part->get(widget) : widget;
 }
 
 int uidCommonApply(xui_widget w,const uid_document *doc,uid_id id,float zoom,int design,

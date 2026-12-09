@@ -628,6 +628,13 @@ enabling it. The generated form also runs with the matched static and hosted
 native packages.
 [ComboBox focus verification](F:/CodexBuilds/xide-combo-focus-20261208/delivery.json)
 
+TableGrid and PropertyGrid use the native TableView for focusability, Tab
+eligibility, order and IME mode. The form inspector reads the native
+defaults. Canvas ordering is undoable and persists when the form reopens.
+The IDE recognizes untouched designer files emitted before this focus
+mapping and checks the complete file before regeneration.
+[Table focus verification](F:/CodexBuilds/xide-table-focus-20261209/delivery.json)
+
 The current Windows gallery opens 483 specialized routes through the native
 inspector, including all 88 complex routes in the standalone registry. It
 checks 482 unchanged Apply operations, edits long Markdown, and saves and

@@ -10,6 +10,8 @@ typedef struct xide_form_sources {
 
 /* The two outputs contain UTF-8 source and are published together on success. */
 int xideFormGenerate(const uid_snapshot* snapshot, const char* stem, xide_form_sources* out);
+/* Regenerate the previous table-focus output to recognize untouched generated files. */
+int xideFormGenerateBeforeTableFocus(const uid_snapshot*,const char* stem,xide_form_sources*);
 void xideFormSourcesClear(xide_form_sources* sources);
 
 typedef struct xide_form_seed {

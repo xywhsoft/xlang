@@ -53,6 +53,7 @@
 typedef struct source_buffer {
     xbuffer bytes;
     int failed;
+    int legacyTableFocus;
 } source_buffer;
 
 static void appendBytes(source_buffer* source, const char* text, size_t size)
@@ -1954,11 +1955,13 @@ static void emitManagedCommon(source_buffer *source,const uid_document *doc,cons
     else
         append(source,"  Widget %s=self.control_%s\n",widget,node->name);
     const char *focus=widget;
-    if (uidCommonHasFocusInput(doc,node->id) &&
+    const char *part=uidCommonFocusAccessor(doc,node->id);
+    int tablePart=part && !strcmp(part,"getTableView");
+    if (part && !(tablePart && source->legacyTableFocus) &&
         (uidLayoutHas(doc,node->id,"common.focusable") || uidLayoutHas(doc,node->id,"common.tabStop") ||
          uidLayoutHas(doc,node->id,"common.tabIndex") || uidLayoutHas(doc,node->id,"common.imeMode"))) {
-        snprintf(input,sizeof(input),"focus_input_%s",node->name);
-        append(source,"  auto %s=self.control_%s.getInputWidget() as Widget\n",input,node->name);
+        snprintf(input,sizeof(input),"focus_%s_%s",tablePart ? "view" : "input",node->name);
+        append(source,"  auto %s=self.control_%s.%s() as Widget\n",input,node->name,part);
         focus=input;
     }
     emitCommonProperties(source,doc,node->id,widget,focus,suffix,"  ");
@@ -4830,7 +4833,7 @@ static void emitRootFactories(source_buffer *out,const uid_document *doc,const u
         for (int j=0;j<count;++j)
             append(out,"%s%s%s",j ? "," : "",fields[j].native ? "xui." : "",fields[j].type);
         append(out,"%s\n",count>1 ? ")" : "");
-        source_buffer body={0};
+        source_buffer body={.legacyTableFocus=out->legacyTableFocus};
         if (!xrtBufferInit(&body.bytes)) { out->failed=1; return; }
         emitControls(&body,doc,root,loadImage,node.id);
         if (!emitFactoryBody(NULL,&body,fields,count)) {
@@ -4868,7 +4871,7 @@ static int gridEventUsesTableView(const char* type,const char* event)
            !strcmp(event,"sortChanged") || !strcmp(event,"columnResized"));
 }
 
-int xideFormGenerate(const uid_snapshot* snapshot, const char* stem, xide_form_sources* out)
+static int generateForm(const uid_snapshot* snapshot,const char* stem,xide_form_sources* out,int legacyTableFocus)
 {
     if (!out || !snapshot || !xideFormStemValid(stem)) return UID_INVALID;
     *out = (xide_form_sources){0};
@@ -5107,7 +5110,8 @@ int xideFormGenerate(const uid_snapshot* snapshot, const char* stem, xide_form_s
     uid_node_info form;
     uid_id factoryRoots[UID_MAX_NODES];
     if (uidNodeGet(document,root,&form)!=UID_OK || !indexFactoryRoots(document,root,factoryRoots)) return UID_INVALID;
-    source_buffer designer = {0}, events = {0}, factories = {0};
+    source_buffer designer = {.legacyTableFocus=legacyTableFocus}, events = {0},
+                  factories = {.legacyTableFocus=legacyTableFocus};
     if (!xrtBufferInit(&designer.bytes)) return UID_ERROR;
     if (!xrtBufferInit(&events.bytes)) { xrtBufferUnit(&designer.bytes); return UID_ERROR; }
     if (!xrtBufferInit(&factories.bytes)) {
@@ -5552,6 +5556,16 @@ int xideFormGenerate(const uid_snapshot* snapshot, const char* stem, xide_form_s
     if (out->designer && out->events) return UID_OK;
     xideFormSourcesClear(out);
     return UID_ERROR;
+}
+
+int xideFormGenerate(const uid_snapshot* snapshot,const char* stem,xide_form_sources* out)
+{
+    return generateForm(snapshot,stem,out,0);
+}
+
+int xideFormGenerateBeforeTableFocus(const uid_snapshot* snapshot,const char* stem,xide_form_sources* out)
+{
+    return generateForm(snapshot,stem,out,1);
 }
 
 int xideFormSeedCreate(xide_form_seed* seed)

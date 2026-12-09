@@ -1204,6 +1204,26 @@ static int guardFormSave(xide_app* app, xide_form_save_guard* guard, const char*
         xideFormSaveJournalRecover(guard, path, &app->documents, error));
 }
 
+static int prepareDesignerOutput(xide_form_output* output,xide_app* app,const char* path,const char* stem,
+                                const uid_snapshot* baseline,const char* previous,const char* next,
+                                xide_model_error* error)
+{
+    xide_document_store* store=&app->documents;
+    if (xideFormOutputPrepare(output,store,path,".designer.xl",previous,next,error)) return 1;
+    if (!baseline || !output->changed || !output->original.text) return 0;
+
+    xide_form_sources legacy={0};
+    int prepared=0;
+    if (xideFormGenerateBeforeTableFocus(baseline,stem,&legacy)==UID_OK &&
+        !strcmp(legacy.designer,output->original.text)) {
+        xideFormOutputClear(output);
+        prepared=xideFormOutputPrepare(output,store,path,".designer.xl",legacy.designer,next,error);
+        if (prepared && error) *error=(xide_model_error){0};
+    }
+    xideFormSourcesClear(&legacy);
+    return prepared;
+}
+
 static int saveFormView(xide_app* app, xide_document* document, xide_model_error* error)
 {
     struct xide_form_view* view = document->formView;
@@ -1232,7 +1252,7 @@ static int saveFormView(xide_app* app, xide_document* document, xide_model_error
             uidSnapshotCreate(saved, &baseline) == UID_OK)
             (void)xideFormGenerate(baseline, stem, &previous);
         int prepared = (!xideFormSaveJournalPending(document->path) || guardFormSave(app, &guard, document->path, error)) &&
-            xideFormOutputPrepare(&outputs[0], &app->documents, document->path, ".designer.xl", previous.designer, current.designer, error) &&
+            prepareDesignerOutput(&outputs[0],app,document->path,stem,baseline,previous.designer,current.designer,error) &&
             xideFormOutputPrepare(&outputs[1], &app->documents, document->path, ".events.g.xl", previous.events, current.events, error);
         if (prepared && (document->dirty || outputs[0].changed || outputs[1].changed))
             prepared = guardFormSave(app, &guard, document->path, error) &&
@@ -1365,7 +1385,7 @@ static int checkProjectForm(xide_app* app, const char* path, xide_model_error* e
     if (okay && (!xideFileSnapshotInspect(path, &current, error) || !xideFileSnapshotEqual(&baseline, &current)))
         okay = formError(error, XIDE_MODEL_CONFLICT, "项目窗体在构建准备期间发生变化，请重试。");
     int prepared = okay &&
-        xideFormOutputPrepare(&outputs[0], &app->documents, path, ".designer.xl", sources.designer, sources.designer, error) &&
+        prepareDesignerOutput(&outputs[0],app,path,stem,snapshot,sources.designer,sources.designer,error) &&
         xideFormOutputPrepare(&outputs[1], &app->documents, path, ".events.g.xl", sources.events, sources.events, error);
     if (prepared && (outputs[0].changed || outputs[1].changed)) {
         prepared = guardFormSave(app, &guard, path, error);

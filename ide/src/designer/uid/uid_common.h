@@ -60,7 +60,7 @@ int uidCommonHasCache(const uid_document *,uid_id);
 uid_cache_flag_overrides uidCommonCacheFlags(const uid_document *,uid_id);
 int uidCommonCacheProperty(xui_widget,const char *key,uid_value *);
 int uidCommonCacheCount(const uid_document *,uid_id,const uid_common_rows *,int nativeCount);
-int uidCommonHasFocusInput(const uid_document *,uid_id);
+const char *uidCommonFocusAccessor(const uid_document *,uid_id);
 xui_widget uidCommonFocusWidget(const uid_document *,uid_id,xui_widget);
 int uidCommonApplyStyles(xui_widget,const uid_document *,uid_id,
                          const xui_style_property_t *previewStyles,int previewCount);

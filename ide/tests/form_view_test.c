@@ -15579,11 +15579,93 @@ cleanup:
     return passed;
 }
 
+static int tableTabOrderMatches(xide_app *app,xui_widget canvas,int applied)
+{
+    xui_widget button=placementButton(app,canvas,"表格之前");
+    xui_widget grid=findType(canvas,xuiTableGridGetType(app->context));
+    xui_widget properties=findType(canvas,xuiPropertyGridGetType(app->context));
+    xui_widget gridBody=grid ? xuiTableGridGetTableView(grid) : NULL;
+    xui_widget propertyBody=properties ? xuiPropertyGridGetTableView(properties) : NULL;
+    return button && gridBody && propertyBody &&
+        xuiWidgetGetTabIndex(button)==(applied ? 2 : 10) &&
+        xuiWidgetGetTabIndex(gridBody)==(applied ? 1 : 30) &&
+        xuiWidgetGetTabIndex(propertyBody)==(applied ? 3 : 20) &&
+        xuiWidgetGetTabIndex(grid)==0 && xuiWidgetGetTabIndex(properties)==0;
+}
+
+static int testTableTabOrder(xide_app *app,uid_context *registry,const char *directory,xide_model_error *failure)
+{
+    xide_model_error error={0};
+    uid_document *model=NULL;
+    char *path=xidePathResolve(directory,"TableFocus.xform.json"),*json=NULL;
+    size_t bytes=0;
+    int passed=0;
+    uid_id button,grid,properties,skipped;
+    CHECK(path && uidDocumentCreate(registry,"TableFocus",&model)==UID_OK);
+    uid_id root=uidDocumentRoot(model);
+    CHECK(uidAddNode(model,"xui.button",root,"content",&button)==UID_OK &&
+          uidAddNode(model,"xui.tableGrid",root,"content",&grid)==UID_OK &&
+          uidAddNode(model,"xui.propertyGrid",root,"content",&properties)==UID_OK &&
+          uidAddNode(model,"xui.tableGrid",root,"content",&skipped)==UID_OK);
+    const uid_change values[]={
+        {root,"common.focusScope",uidBool(1)},
+        {button,"text",uidString("表格之前")},{button,"x",uidNumber(20)},
+        {button,"y",uidNumber(18)},{button,"common.tabIndex",uidNumber(10)},
+        {grid,"x",uidNumber(20)},{grid,"y",uidNumber(84)},{grid,"width",uidNumber(220)},
+        {grid,"height",uidNumber(148)},{grid,"common.tabIndex",uidNumber(30)},
+        {grid,"common.imeMode",uidNumber(XUI_IME_ENABLED)},
+        {properties,"x",uidNumber(270)},{properties,"y",uidNumber(84)},{properties,"width",uidNumber(220)},
+        {properties,"height",uidNumber(148)},{properties,"common.tabIndex",uidNumber(20)},
+        {skipped,"x",uidNumber(20)},{skipped,"y",uidNumber(268)},{skipped,"width",uidNumber(220)},
+        {skipped,"height",uidNumber(100)},{skipped,"common.tabIndex",uidNumber(73)},
+        {skipped,"common.focusable",uidBool(0)},{skipped,"common.tabStop",uidBool(0)}
+    };
+    CHECK(uidSetProperties(model,values,(int)(sizeof(values)/sizeof(*values)))==UID_OK &&
+          uidDocumentSerialize(model,&json,&bytes)==UID_OK &&
+          xideIoWriteAtomic(path,(xbytesview){(cbytes)json,bytes}) &&
+          xideEditorOpen(app,path,&error) && settle(app));
+    xide_document *document=app->activeDocument;
+    CHECK(xideFormViewSave(app,document,&error));
+    xui_widget canvas=xuiWidgetGetParent(xideFormViewFocus(document));
+    CHECK(tableTabOrderMatches(app,canvas,0));
+    xui_widget inspector=findType(app->panels[XIDE_FORM_PROPERTIES],xuiPropertyGridGetType(app->context));
+    const uid_id tables[]={grid,properties};
+    for (size_t i=0;i<2;++i) {
+        CHECK(inspector && selectOutlineNode(app,tables[i]));
+        CHECK(xuiPropertyGridGetBool(inspector,xuiPropertyGridFindProperty(inspector,"common.focusable"),0) &&
+              xuiPropertyGridGetBool(inspector,xuiPropertyGridFindProperty(inspector,"common.tabStop"),0));
+    }
+    xui_widget first=placementButton(app,canvas,"表格之前");
+    CHECK(chooseCanvasContextItem(app,first,(xui_rect_t){14,8,1,1},"设置 Tab 顺序"));
+    CHECK(xuiInputKeyDown(app->context,XUI_KEY_TAB,XUI_MOD_SHIFT)==XUI_OK &&
+          xuiInputKeyUp(app->context,XUI_KEY_TAB,0)==XUI_OK && settle(app) &&
+          xuiInputKeyDown(app->context,XUI_KEY_SPACE,0)==XUI_OK &&
+          xuiInputKeyUp(app->context,XUI_KEY_SPACE,0)==XUI_OK && settle(app));
+    CHECK(xuiInputKeyDown(app->context,XUI_KEY_ENTER,0)==XUI_OK &&
+          xuiInputKeyUp(app->context,XUI_KEY_ENTER,0)==XUI_OK && settle(app) &&
+          document->dirty && tableTabOrderMatches(app,canvas,1));
+    CHECK(xideFormViewUndo(document,0) && settle(app) && tableTabOrderMatches(app,canvas,0));
+    CHECK(xideFormViewUndo(document,1) && settle(app) && tableTabOrderMatches(app,canvas,1));
+    CHECK(xideFormViewSave(app,document,&error) && xideEditorClose(app,document,0,&error) &&
+          xideEditorOpen(app,path,&error) && settle(app));
+    canvas=xuiWidgetGetParent(xideFormViewFocus(app->activeDocument));
+    CHECK(tableTabOrderMatches(app,canvas,1));
+    puts("Table focus: native inspector defaults, canvas Tab order, undo/redo and reopening passed.");
+    passed=1;
+cleanup:
+    if (!passed && failure) *failure=error;
+    if (model) uidDocumentDestroy(model);
+    uidFree(json);
+    free(path);
+    return passed;
+}
+
 static int runCommonProject(xide_app *app,const char *directory,const char *compiler,xide_model_error *error)
 {
     static const char program[]=
         "import xge\nimport xui\nfrom xui import Context, Font, Widget\nfrom \"./CommonForm.events.g.xl\" import buildForm\n"
         "from \"./TabOrder.events.g.xl\" import buildForm as buildTabForm\n"
+        "from \"./TableFocus.events.g.xl\" import buildForm as buildTableFocus\n"
         "extern \"xuiSetFocusWidget\" @header(\"xge3_runtime.h\") @no_raise func focusWidget(Context ui, Widget control) as c_int\n"
         "extern \"xuiGetFocusWidget\" @header(\"xge3_runtime.h\") @no_raise @c_result(\"owner_view\",0) func focusedWidget(Context ui) as Widget?\n"
         "extern \"xuiButtonGetText\" @header(\"xge3_runtime.h\") @no_raise @c_result(\"cstring\") func focusedCaption(Widget control) as string?\n"
@@ -15662,6 +15744,24 @@ static int runCommonProject(xide_app *app,const char *directory,const char *comp
         "   assert ui.inputKeyDown(xui.XUI_KEY_TAB,c_uint(0))==0 and ui.inputKeyUp(xui.XUI_KEY_TAB,c_uint(0))==0\n"
         "   assert ui.dispatchPendingEvents()==0\n"
         "   assert (focusedCaption(focusedWidget(ui) as Widget) ?? \"\")==\"范围内\"\n"
+        "   auto tableRoot=ui.widget()\n   assert root.addChild(tableRoot)==0 and tableRoot.setRect(rect)==0\n"
+        "   auto tables=buildTableFocus(ui,tableRoot)\n   assert ui.layout()==0\n"
+        "   auto gridBody=tables.control_grid1.getTableView() as Widget\n"
+        "   auto propertyBody=tables.control_propertyGrid1.getTableView() as Widget\n"
+        "   auto skipped=tables.control_grid2.getTableView() as Widget\n"
+        "   assert gridBody.getTabIndex()==1 and gridBody.getImeMode()==xui.XUI_IME_ENABLED and propertyBody.getTabIndex()==3\n"
+        "   assert tables.control_grid1.getTabIndex()==0 and tables.control_propertyGrid1.getTabIndex()==0\n"
+        "   assert skipped.getTabIndex()==73 and skipped.getFocusable()==0 and skipped.getTabStop()==0\n"
+        "   assert focusWidget(ui,gridBody)==0\n"
+        "   assert ui.inputKeyDown(xui.XUI_KEY_TAB,c_uint(0))==0 and ui.inputKeyUp(xui.XUI_KEY_TAB,c_uint(0))==0\n"
+        "   assert ui.dispatchPendingEvents()==0 and (focusedWidget(ui) as Widget).getTabIndex()==2, \"Tab leaves the TableGrid body\"\n"
+        "   assert ui.inputKeyDown(xui.XUI_KEY_TAB,c_uint(0))==0 and ui.inputKeyUp(xui.XUI_KEY_TAB,c_uint(0))==0\n"
+        "   assert ui.dispatchPendingEvents()==0 and (focusedWidget(ui) as Widget).getTabIndex()==3, \"Tab enters the PropertyGrid body\"\n"
+        "   assert ui.inputKeyDown(xui.XUI_KEY_TAB,c_uint(0))==0 and ui.inputKeyUp(xui.XUI_KEY_TAB,c_uint(0))==0\n"
+        "   assert ui.dispatchPendingEvents()==0 and (focusedWidget(ui) as Widget).getTabIndex()==1, \"Tab returns to the TableGrid body past the excluded table\"\n"
+        "   assert ui.inputKeyDown(xui.XUI_KEY_TAB,c_uint(xui.XUI_MOD_SHIFT))==0 and ui.inputKeyUp(xui.XUI_KEY_TAB,c_uint(0))==0\n"
+        "   assert ui.dispatchPendingEvents()==0 and (focusedWidget(ui) as Widget).getTabIndex()==3, \"Shift Tab returns to the PropertyGrid body\"\n"
+        "   println(\"FORM_F5_NATIVE_TABLE_FOCUS\")\n"
         "   println(\"FORM_F5_NATIVE_COMMON\")\n"
         "  finally\n   ui.close()\n   if namedFont!=null then\n    (namedFont as Font).close()\n   end\n"
         "   if defaultFont!=null then\n    (defaultFont as Font).close()\n   end\n   proxy.close()\n  end\n"
@@ -22685,6 +22785,7 @@ static int designGraphicsFrame(void *data)
         CHECK(testButtonArtwork(&app,fixture->registry,fixture->directory,&error));
         CHECK(!fixture->compiler || runButtonArtworkProject(&app,fixture->directory,fixture->compiler,&error));
     } else if (fixture->kind==DESIGN_GRAPHICS_COMMON) {
+        CHECK(testTableTabOrder(&app,fixture->registry,fixture->directory,&error));
         CHECK(testCommonProperties(&app,fixture->registry,fixture->directory,&error));
         CHECK(testCommonUnchangedApply(&app,fixture->registry,fixture->directory,&error));
         CHECK(testLegacyCommonCapacity(&app,fixture->directory,&error));
