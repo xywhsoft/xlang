@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "root": "F:\\CodexBuilds\\xide-split-focusable-20261209\\native-ide-source",
+  "root": "F:\\CodexBuilds\\xide-legacy-fill-20261209\\native-ide-source",
   "files": [
     {
       "path": "config/includes.rsp",
@@ -4788,7 +4788,7 @@
     },
     {
       "path": "include/xui.h",
-      "sha256": "28c391cc0c27b1c4d403ccf56433cc3921845760a6ea73a79b450decf28aedf2"
+      "sha256": "56cb54c7058eb798bc46020f86f145da1fd0c69689a2214a54d4e10e0925980d"
     },
     {
       "path": "include/xui_config.h",
@@ -14180,7 +14180,7 @@
     },
     {
       "path": "src/xui/core/xui_layout.c",
-      "sha256": "c649ad470043d3ae6b358a8e5696d1fe86668e0a2e784ae60a1a88ef2fd82551"
+      "sha256": "c1ff2ad6520b5ef1b4cc167ed6c62adbf3713ec18a129480bac75d0f7aa35aeb"
     },
     {
       "path": "src/xui/core/xui_owned_manager.c",
@@ -14292,7 +14292,7 @@
     },
     {
       "path": "src/xui/core/xui_widget.c",
-      "sha256": "7628493d6c467fb9cde315df81f610f5502a82ada883463f734d7e50e38011e9"
+      "sha256": "4545188218de3752225495e6ab5104d28f60c086de75b9fa016975d1b2cac3d5"
     },
     {
       "path": "src/xui/core/xui_widget_callback_snapshot_internal.h",
@@ -15371,6 +15371,6 @@
       "sha256": "128d2491713f5102ff07461ceb7c2511edae25f5aa8bddc1e6d5afd1e7873632"
     }
   ],
-  "sourceManifestSha256": "893bc8c18a52d6e1894c81b6270c971254ce8ad3a5604b56e8e7fb221d4da159",
+  "sourceManifestSha256": "7e9d3d076306b680eabaec10af03a896bd160435e528cd718688ee3bf4af617b",
   "fullSourceTreeNotIncludedInConsumerSdk": true
 }

@@ -1641,6 +1641,9 @@ typedef struct xui_language_text_view_t {
 #define XUI_LAYOUT_TABLE		5
 #define XUI_LAYOUT_DOCK		6
 #define XUI_LAYOUT_GRID		7
+/* Keep manual child positions. XUI_SIZE_FILL extends that axis from its
+   requested offset to the container's content edge. */
+#define XUI_LAYOUT_MANUAL_FILL		8
 
 #define XUI_SIZE_FIXED			0
 #define XUI_SIZE_CONTENT		1
