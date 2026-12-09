@@ -8004,10 +8004,85 @@ cleanup:
     return passed;
 }
 
+static int testRadioTabPolicy(xide_app *app,uid_context *registry,const char *directory,xide_model_error *failure)
+{
+    xide_model_error error={0};
+    char *path=xidePathResolve(directory,"RadioPolicy.xform.json"),*json=NULL;
+    uid_document *model=NULL,*restored=NULL;
+    xide_text_file file={0};
+    size_t bytes=0;
+    int passed=0;
+    uid_id first,closed,group,radio,card,last;
+    CHECK(path && uidDocumentCreate(registry,"RadioPolicy",&model)==UID_OK);
+    uid_id root=uidDocumentRoot(model);
+    CHECK(uidAddNode(model,"xui.button",root,"content",&first)==UID_OK &&
+          uidAddNode(model,"xui.radioGroup",root,"content",&closed)==UID_OK &&
+          uidAddNode(model,"xui.radioGroup",root,"content",&group)==UID_OK &&
+          uidAddNode(model,"xui.radio",group,"content",&radio)==UID_OK &&
+          uidAddNode(model,"xui.checkCard",group,"content",&card)==UID_OK &&
+          uidAddNode(model,"xui.button",root,"content",&last)==UID_OK);
+    const uid_change values[]={
+        {root,"common.focusScope",uidBool(1)},
+        {first,"text",uidString("组前")},{first,"x",uidNumber(30)},{first,"y",uidNumber(25)},
+        {first,"common.tabIndex",uidNumber(10)},
+        {closed,"x",uidNumber(30)},{closed,"y",uidNumber(98)},{closed,"width",uidNumber(450)},
+        {closed,"behavior.orientation",uidNumber(XUI_ORIENTATION_HORIZONTAL)},
+        {closed,"common.tabIndex",uidNumber(20)},
+        {group,"x",uidNumber(30)},{group,"y",uidNumber(223)},{group,"width",uidNumber(450)},
+        {group,"behavior.orientation",uidNumber(XUI_ORIENTATION_HORIZONTAL)},
+        {group,"data.selected",uidNumber(0)},{group,"common.tabIndex",uidNumber(30)},
+        {radio,"text",uidString("可用鼠标选择")},{radio,"height",uidNumber(42)},
+        {card,"width",uidNumber(110)},{card,"height",uidNumber(55)},
+        {last,"text",uidString("组后")},{last,"x",uidNumber(250)},{last,"y",uidNumber(25)},
+        {last,"common.tabIndex",uidNumber(50)}
+    };
+    CHECK(uidSetProperties(model,values,sizeof(values)/sizeof(*values))==UID_OK &&
+          uidDocumentSerialize(model,&json,&bytes)==UID_OK && xideIoWriteAtomic(path,(xbytesview){(cbytes)json,bytes}) &&
+          xideEditorOpen(app,path,&error) && settle(app));
+    xide_document *document=app->activeDocument;
+    CHECK(xideFormViewSave(app,document,&error));
+    xui_widget canvas=xuiWidgetGetParent(xideFormViewFocus(document));
+    xui_widget grid=findType(app->panels[XIDE_FORM_PROPERTIES],xuiPropertyGridGetType(app->context));
+    CHECK(grid && selectOutlineNode(app,card));
+    int option=xuiPropertyGridFindProperty(grid,"common.tabStop");
+    CHECK(option>=0 && xuiPropertyGridGetBool(grid,option,0));
+    CHECK(selectOutlineNode(app,closed));
+    int groupTab=xuiPropertyGridFindProperty(grid,"common.tabStop");
+    CHECK(groupTab>=0 && xuiPropertyGridGetBool(grid,groupTab,0) && beginProperty(app,grid,groupTab) && settle(app));
+    CHECK(selectOutlineNode(app,radio));
+    option=xuiPropertyGridFindProperty(grid,"common.tabStop");
+    CHECK(option>=0 && xuiPropertyGridGetBool(grid,option,0) && beginProperty(app,grid,option) && settle(app));
+    xui_widget button=findButton(canvas,xuiButtonGetType(app->context),"组前");
+    CHECK(chooseCanvasContextItem(app,button,(xui_rect_t){14,8,1,1},"设置 Tab 顺序") &&
+          textEditKey(app,XUI_KEY_TAB,XUI_MOD_SHIFT,1) && textEditKey(app,XUI_KEY_SPACE,0,1) &&
+          textEditKey(app,XUI_KEY_ENTER,0,1) && xideFormViewUndo(document,0) && settle(app) &&
+          xideFormViewUndo(document,1) && settle(app));
+    CHECK(xideFormViewSave(app,document,&error) && xideEditorClose(app,document,0,&error) &&
+          xideEditorOpen(app,path,&error) && settle(app) && xideTextFileRead(path,&file,&error) &&
+          uidDocumentLoad(registry,file.text,strlen(file.text),&restored)==UID_OK);
+    uid_value value;
+    CHECK(uidGetProperty(restored,closed,"common.tabStop",&value)==UID_OK && value.number==0 &&
+          uidGetProperty(restored,radio,"common.tabStop",&value)==UID_OK && value.number==0 &&
+          uidGetProperty(restored,closed,"common.tabIndex",&value)==UID_OK && value.number==20 &&
+          uidGetProperty(restored,group,"common.tabIndex",&value)==UID_OK && value.number==3 &&
+          uidGetProperty(restored,last,"common.tabIndex",&value)==UID_OK && value.number==1);
+    puts("RadioGroup Tab policy: option defaults, authored exclusion, canvas order and reopening passed.");
+    passed=1;
+cleanup:
+    if (!passed && failure) *failure=error;
+    if (restored) uidDocumentDestroy(restored);
+    if (model) uidDocumentDestroy(model);
+    xideTextFileClear(&file);
+    uidFree(json);
+    free(path);
+    return passed;
+}
+
 static int runSelectionProject(xide_app *app,const char *directory,const char *compiler,xide_model_error *error)
 {
     static const char program[]=
         "import xge\nimport xui\nfrom xui import Widget, Surface\nfrom \"./SelectionForm.events.g.xl\" import buildForm\n"
+        "from \"./RadioPolicy.events.g.xl\" import buildForm as buildPolicyForm\n"
         "extern \"xuiRadioGetText\" @header(\"xge3_runtime.h\") @no_raise @c_result(\"cstring\") func radioCaption(Widget radio) as string?\n"
         "func key(xui.Context ui,c_int code,c_uint modifiers=0)\n"
         " assert ui.inputKeyDown(code,modifiers)==0 and ui.inputKeyUp(code,c_uint(0))==0\n"
@@ -8059,6 +8134,27 @@ static int runSelectionProject(xide_app *app,const char *directory,const char *c
         "   Widget generatedWidget=generated\n"
         "   assert fallback!=nextOption and (fallback.getParent() as Widget)==generatedWidget and fallback.getTabIndex()==3\n"
         "   println(\"FORM_F5_NATIVE_RADIO_GROUP_ORDER\")\n"
+        "   auto policyRoot=ui.widget()\n   assert root.addChild(policyRoot)==0 and policyRoot.setRect(rect)==0\n"
+        "   auto policy=buildPolicyForm(ui,policyRoot)\n   assert ui.layout()==0\n"
+        "   auto closedGroup=policy.control_radioGroup1\n   auto previous=closedGroup.getSelectedWidget() as Widget\n"
+        "   assert ui.setFocusWidget(previous)==0 and previous.getTabStop()==0\n"
+        "   key(ui,xui.XUI_KEY_RIGHT)\n   auto moved=closedGroup.getSelectedWidget() as Widget\n"
+        "   assert moved!=previous and (ui.getFocusWidget() as Widget)==moved and moved.getTabStop()==0\n"
+        "   assert moved.setEnabled(c_int(0))==0\n   auto child=closedGroup.getFirstChild()\n"
+        "   while child!=null\n    auto option=child as Widget\n    assert option.getTabStop()==0\n"
+        "    child=option.getNextSibling()\n   end\n"
+        "   Widget beforeGroup=policy.control_button1\n   Widget afterGroup=policy.control_button2\n"
+        "   Widget optedOut=policy.control_radio1\n   Widget eligible=policy.control_checkCard1\n"
+        "   assert policy.control_radioGroup2.getSelectedIndex()==0 and optedOut.getTabStop()==0 and eligible.getTabStop()==1\n"
+        "   assert ui.setFocusWidget(beforeGroup)==0\n   key(ui,xui.XUI_KEY_TAB)\n"
+        "   assert (ui.getFocusWidget() as Widget)==eligible\n"
+        "   assert policy.control_radioGroup2.setSelectedIndex(c_int(1))==0\n"
+        "   hit.fX=c_int(9)\n   hit.fY=c_int(12)\n   clickAt(ui,optedOut,hit)\n"
+        "   assert policy.control_radioGroup2.getSelectedIndex()==0 and optedOut.getTabStop()==0\n"
+        "   assert ui.setFocusWidget(eligible)==0\n   key(ui,xui.XUI_KEY_TAB)\n"
+        "   assert (ui.getFocusWidget() as Widget)==afterGroup\n"
+        "   key(ui,xui.XUI_KEY_TAB,c_uint(xui.XUI_MOD_SHIFT))\n   assert (ui.getFocusWidget() as Widget)==eligible\n"
+        "   println(\"FORM_F5_NATIVE_RADIO_TAB_POLICY\")\n"
         "   println(\"FORM_F5_NATIVE_SELECTION\")\n  finally\n   ui.close()\n   proxy.close()\n  end\n"
         "  return c_int(1)\n end)\nfinally\n xge.setFrameCallback(null)\n xge.unit()\nend\n";
     char *form=xidePathResolve(directory,"SelectionForm.xform.json"),*entry=xidePathResolve(directory,"selection-main.xl"),
@@ -23020,6 +23116,7 @@ static int designGraphicsFrame(void *data)
         CHECK(!fixture->compiler || runListProject(&app,fixture->directory,fixture->compiler,&error));
     } else if (fixture->kind==DESIGN_GRAPHICS_SELECTION) {
         CHECK(testSelection(&app,fixture->registry,fixture->directory,&error));
+        CHECK(testRadioTabPolicy(&app,fixture->registry,fixture->directory,&error));
         CHECK(!fixture->compiler || runSelectionProject(&app,fixture->directory,fixture->compiler,&error));
     } else if (fixture->kind==DESIGN_GRAPHICS_WORKFLOW) {
         CHECK(testWorkflow(&app,fixture->registry,fixture->directory,&error));

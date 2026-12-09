@@ -2510,9 +2510,20 @@ static void initial_caption(const uid_editor *e,const uid_node_info *node,uid_va
     if (value.number!=initial.number) item->iFlags|=XUI_PROPERTY_FLAG_DIRTY;
 }
 
+static int is_radio_group_option(const uid_document *doc,const uid_node_i *node) {
+    if (!node || !uidSelectionMember(node->type)) return 0;
+    const uid_node_i *parent=uid_node(doc,node->parent);
+    return parent && uidSelectionKind(parent->type)==UID_SELECTION_GROUP;
+}
+
 static int native_focus_default(const uid_editor *e,uid_id id,const char *key,uid_value *value) {
     if (strcmp(key,"common.focusable") && strcmp(key,"common.tabStop")) return 0;
     int focusable=!strcmp(key,"common.focusable");
+    if (!focusable && is_radio_group_option(e->document,uid_node(e->document,id))) {
+        /* The option is eligible by default, even while another option owns the group entry. */
+        *value=uidBool(1);
+        return 1;
+    }
     xui_widget widget=uid_scene_common_widget(e->scene,id);
     if (!focusable || !uidCommonUsesSplitDividers(e->document,id))
         widget=uidCommonFocusWidget(e->document,id,widget);
@@ -6715,14 +6726,17 @@ static int radio_group_option_can_tab(const uid_editor *e,xui_widget option) {
     for (int i=0;i<e->scene->count;++i) {
         const uid_instance *item=&e->scene->items[i];
         if (item->widget!=option) continue;
-        uid_value focus=uidBool(0);
+        uid_value focus=uidBool(0),stop=uidBool(0);
         grid_property_value(e,item->id,"common.focusable",&focus);
-        return focus.number && authored_tab_path(e->document,item->id);
+        grid_property_value(e,item->id,"common.tabStop",&stop);
+        return focus.number && stop.number && authored_tab_path(e->document,item->id);
     }
     return xuiWidgetGetFocusable(option);
 }
 
-static xui_widget radio_group_tab_entry(const uid_editor *e,xui_widget group) {
+static xui_widget radio_group_tab_entry(const uid_editor *e,uid_id id,xui_widget group) {
+    if (uidLayoutHas(e->document,id,"common.tabStop") &&
+        !uid_num(e->document,id,"common.tabStop",1)) return NULL;
     xui_widget selected=xuiRadioGroupGetSelectedWidget(group);
     if (radio_group_option_can_tab(e,selected)) return selected;
     for (xui_widget option=NULL;(option=uidSelectionNextMember(group,option));)
@@ -6742,12 +6756,10 @@ static int start_tab_order(uid_editor *e) {
     for (int i=0;i<e->scene->count;++i) {
         uid_id node=e->scene->items[i].id;
         const uid_node_i *model=uid_node(e->document,node);
-        const uid_node_i *parent=uid_node(e->document,model->parent);
-        if (parent && uidSelectionKind(parent->type)==UID_SELECTION_GROUP && uidSelectionMember(model->type))
-            continue;
+        if (!model || is_radio_group_option(e->document,model)) continue;
         int radioGroup=uidSelectionKind(model->type)==UID_SELECTION_GROUP;
         xui_widget common=uid_scene_common_widget(e->scene,node);
-        xui_widget widget=radioGroup ? radio_group_tab_entry(e,common) :
+        xui_widget widget=radioGroup ? radio_group_tab_entry(e,node,common) :
             uidCommonFocusWidget(e->document,node,common);
         if (!xuiWidgetGetEffectiveVisible(widget) || !xuiWidgetGetEffectiveEnabled(widget) ||
             !authored_tab_path(e->document,node)) continue;

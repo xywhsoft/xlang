@@ -658,6 +658,13 @@ reopening, upgrading older generated source and running the saved form through
 F5. Member-specific orders apply when the group has no explicit order.
 [RadioGroup Tab verification](F:/CodexBuilds/xide-radio-group-order-20261209/delivery.json)
 
+Turning off Tab navigation for a RadioGroup removes its entry from the canvas
+order and the running form. An individual Radio or CheckCard can also opt
+out. XGE preserves that option's setting when selection or availability
+changes and uses an eligible option for the group entry. Mouse and arrow-key
+selection still work. The matched SDK carries XGE change `4c881e77`.
+[RadioGroup Tab eligibility verification](F:/CodexBuilds/xide-radio-tab-policy-20261209/delivery.json)
+
 The current Windows gallery opens 483 specialized routes through the native
 inspector, including all 88 complex routes in the standalone registry. It
 checks 482 unchanged Apply operations, edits long Markdown, and saves and
