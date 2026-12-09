@@ -87,6 +87,12 @@ snapshots and edits, undoes, redoes and reopens the long Markdown fixture.
 The toolbox fixture places all 62 controls and runs the saved form.
 [Toolbox and inspector verification](F:/CodexBuilds/xide-dock-drop-20261208/gallery-delivery.json)
 
+The December 9 audit matches the current standalone XGE registry and
+inspector files to the earlier audited sources. The compiled IDE registry
+includes custom editors for eight content-size and offset properties on
+ScrollFrame and ScrollView.
+[Registry recheck](F:/CodexBuilds/xide-table-full-text-runtime-20261209/registry-recheck/result.json)
+
 The design toolbar opens **预览窗体** as a separate native window using a
 snapshot of the current design. It requests the authored dimensions and
 arranges the same preview instance when its client size changes. Relative
@@ -1676,6 +1682,15 @@ value with borrowed and owned cell data. The generated form opens the
 It also confirms an unselected integer enum and reads the original signed
 value back from the table.
 [Verification record](F:/CodexBuilds/xide-table-runtime-empty-enum-20261209/delivery.json)
+
+TableGrid opens single-line text in its inline input. Multiline text and
+explicit TextArea cells use the native text area. Both editors open and
+commit the full value for borrowed and owned cell data. The IDE fixture
+saves and reopens 4,096-byte multiline samples. F5 verifies cancellation
+and commit on imported multiline text, edits an explicit TextArea value,
+and expands a short inline value before reopening it. It also checks the
+disabled sample and the tooltip on the edited legacy cell.
+[Verification record](F:/CodexBuilds/xide-table-full-text-runtime-20261209/delivery.json)
 
 The canvas selection fixture verifies merge anchors, hidden columns,
 disabled targets, release outside the table, undo and redo, and reopening.
