@@ -1570,6 +1570,21 @@ Tabs and Accordion collections, an empty table, and a rowless table with its
 default columns.
 [Verification record](F:/CodexBuilds/xide-legacy-empty-values-20261209/delivery.json)
 
+UIDesign v1 imports start with the standalone 900 × 600 artboard and expand
+to include larger top-level extents within the form size limit. Control
+rectangles permit a one-pixel width or height for import, native preview and
+canvas resizing. The importer resolves missing padding sides and gaps on
+Panel clients, Window clients and Tabs pages to zero, as the standalone
+designer does. Authored spacing values remain in effect.
+
+The differential matches the standalone reader on 248 thin rectangle cases
+across all 62 controls. The 7,272 existing import cases differ only in the
+artboard dimensions and inherited client spacing. The canvas fixture resizes
+a one-pixel separator, verifies undo and redo, and reopens the form. F5 checks
+both thin axes, the generated default viewport and the three content hosts
+with embedded and hosted XGE packages.
+[Verification record](F:/CodexBuilds/xide-legacy-artboard-20261209/delivery.json)
+
 The TableGrid rule form places the rule operations and the option, palette
 and text editors above the rule details. If the current edit removes a row
 or column, the same undoable edit removes the rules scoped to that item.
