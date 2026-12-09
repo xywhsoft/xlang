@@ -18251,7 +18251,7 @@ static int testLegacyFullTableRecords(xide_app *app,const char *directory,xide_m
         memcpy(escaped[i],expected[i],fill);
         memcpy(escaped[i]+fill,escapedTail,sizeof(escapedTail));
     }
-    snprintf(columns,sizeof(columns),"%s%s|140|text|description|true|true|left|24|0\n状态|120|text|status",marker,escaped[0]);
+    snprintf(columns,sizeof(columns),"%s%s|140|textarea|description|true|true|left|24|0\n状态|120|text|status",marker,escaped[0]);
     snprintf(rows,sizeof(rows),"%s%s|%s\n尾行|第二列",marker,escaped[1],escaped[2]);
     snprintf(styles,sizeof(styles),"%s0|1|text|%s|1|1|false|false|false|true|#417CB28C",marker,escaped[3]);
     xvalue *model=xrtValueObjectEdit(root,XRT_STR_LITERAL("model"));
@@ -18281,7 +18281,7 @@ static int testLegacyFullTableRecords(xide_app *app,const char *directory,xide_m
             xui_widget table=tables[i];
             CHECK(table && xuiTableViewGetColumnCount(table)==2 && xuiTableViewGetRowCount(table)==2);
             const xui_table_view_column_t *column=xuiTableViewGetColumn(table,0);
-            CHECK(column && column->sTitle && column->sId &&
+            CHECK(column && column->iType==XUI_TABLE_CELL_TYPE_TEXTAREA && column->sTitle && column->sId &&
                   !strcmp(column->sTitle,expected[0]) && !strcmp(column->sId,"description"));
             CHECK(tableViewCellEquals(table,0,0,expected[1]) && tableViewCellEquals(table,0,1,expected[2]) &&
                   tableViewCellEquals(table,1,0,"尾行") && tableViewCellEquals(table,1,1,"第二列") &&
@@ -19628,6 +19628,7 @@ static int runTableAuthoringProject(xide_app *app,const char *directory,const ch
         "extern \"xuiComboBoxGetSelectedValue\" @header(\"xge3_runtime.h\") @no_raise func editorSelectedValue(Widget editor) as c_int\n"
         "extern \"xuiNumericInputSetText\" @header(\"xge3_runtime.h\") @no_raise @c_cstr(1) func setNumber(Widget editor,string value) as c_int\n"
         "extern \"xuiInputSetText\" @header(\"xge3_runtime.h\") @no_raise @c_cstr(1) func setTextDraft(Widget editor,string value) as c_int\n"
+        "extern \"xuiInputGetText\" @header(\"xge3_runtime.h\") @no_raise @c_result(\"cstring\") func inputText(Widget editor) as string?\n"
         "extern \"xuiTextEditGetText\" @header(\"xge3_runtime.h\") @no_raise @c_result(\"cstring\") func fullText(Widget editor) as string?\n"
         "extern \"xuiTextEditSetText\" @header(\"xge3_runtime.h\") @no_raise @c_cstr(1) func setFullText(Widget editor,string value) as c_int\n"
         "extern \"xuiNumericInputStep\" @header(\"xge3_runtime.h\") @no_raise func stepNumber(Widget editor,c_int direction) as c_int\n"
@@ -19668,6 +19669,39 @@ static int runTableAuthoringProject(xide_app *app,const char *directory,const ch
         "  table.getCell(c_int(1),c_int(1),cell)\n"
         "  assert cell.text()==\"第二列\", \"legacy record after full-width cells\"\n"
         " finally\n  cell.close()\n end\nend\n"
+        "func checkLegacyGridTextEditors(xui.Context ui,TableGrid grid)\n"
+        " auto table=xui.tableView(grid) as TableViewPart\n"
+        " auto column,key,title,bounds=table.getColumn(c_int(0))\n"
+        " assert column.iType==xui.XUI_TABLE_CELL_TYPE_TEXTAREA\n"
+        " auto cell=xui.createTableCell()\n try\n"
+        "  table.getCell(c_int(0),c_int(1),cell)\n  auto multiline=cell.text() as string\n"
+        "  auto savedTooltip=cell.tooltip() as string\n"
+        "  assert reveal(table,c_int(0),c_int(1))==0\n"
+        "  assert grid.beginEdit(c_int(0),c_int(1))==1, \"open the full saved TableGrid text\"\n"
+        "  auto popup=ui.getFocusWidget() as Widget\n"
+        "  assert popup.widgetType().getName()==\"textedit\" and (fullText(popup) as string)==multiline\n"
+        "  auto editedText=multiline+\"新增\"\n"
+        "  assert setFullText(popup,editedText)==0 and grid.endEdit(c_int(0))==1\n"
+        "  table.getCell(c_int(0),c_int(1),cell)\n  assert (cell.text() as string)==multiline\n"
+        "  assert grid.beginEdit(c_int(0),c_int(1))==1 and setFullText(popup,editedText)==0\n"
+        "  assert grid.endEdit(c_int(1))==1\n"
+        "  table.getCell(c_int(0),c_int(1),cell)\n  assert (cell.text() as string)==editedText and cell.tooltip()==savedTooltip\n"
+        "  table.getCell(c_int(0),c_int(0),cell)\n  auto saved=cell.text() as string\n"
+        "  assert reveal(table,c_int(0),c_int(0))==0 and grid.beginEdit(c_int(0),c_int(0))==1\n"
+        "  auto area=ui.getFocusWidget() as Widget\n"
+        "  assert area.widgetType().getName()==\"textedit\" and (fullText(area) as string)==saved\n"
+        "  auto updated=saved+\"!\"\n"
+        "  assert setFullText(area,updated)==0 and grid.endEdit(c_int(1))==1\n"
+        "  table.getCell(c_int(0),c_int(0),cell)\n  assert (cell.text() as string)==updated\n"
+        "  assert reveal(table,c_int(1),c_int(1))==0 and grid.beginEdit(c_int(1),c_int(1))==1\n"
+        "  auto line=ui.getFocusWidget() as Widget\n"
+        "  assert line.widgetType().getName()==\"input\" and (inputText(line) as string)==\"第二列\"\n"
+        "  auto expanded=string.repeat(\"x\",4096)+\"中文\"\n"
+        "  assert setTextDraft(line,expanded)==0 and grid.endEdit(c_int(1))==1\n"
+        "  assert grid.beginEdit(c_int(1),c_int(1))==1 and (inputText(line) as string)==expanded\n"
+        "  assert grid.endEdit(c_int(0))==1\n"
+        "  table.getCell(c_int(1),c_int(1),cell)\n  assert (cell.text() as string)==expanded\n"
+        " finally\n  cell.close()\n end\nend\n"
         "xge.init(c_int(960),c_int(650),\"Table canvas F5\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_GAME_LOOP)\ntry\n"
         " xge.run(func() as c_int\n  auto proxy=xui.createProxy()\n  auto ui=xui.create(proxy)\n  try\n"
         "   auto root=ui.widget()\n   assert ui.setRootWidget(root)==0\n   ui.setViewportSize(c_int(960),c_int(650))\n"
@@ -19701,6 +19735,8 @@ static int runTableAuthoringProject(xide_app *app,const char *directory,const ch
         "    assert detail.iId==19 and (detailTitle as string)==authored\n"
         "    grid.getCell(c_int(0),c_int(1),cell)\n"
         "    assert (cell.text() as string)==authored and cell.tooltip()==authored\n"
+        "    assert reveal(grid,c_int(0),c_int(1))==0\n"
+        "    assert native.beginEdit(c_int(0),c_int(1))==0, \"the disabled sample stays disabled\"\n"
         "    grid.getCell(c_int(0),c_int(2),cell)\n"
         "    assert cell.text()==\"#477DAB95\", \"authored sample alpha\"\n"
         "    grid.getCell(c_int(0),c_int(3),cell)\n"
@@ -19744,6 +19780,8 @@ static int runTableAuthoringProject(xide_app *app,const char *directory,const ch
         "   auto full=buildFullTables(ui,root)\n   assert ui.layout()==0\n"
         "   checkFullLegacyTable(full.control_table1)\n"
         "   checkFullLegacyTable(fullLegacyGridView(full.control_grid1))\n"
+        "   checkLegacyGridTextEditors(ui,full.control_grid1)\n"
+        "   println(\"FORM_F5_TABLE_GRID_FULL_TEXT\")\n"
         "   println(\"FORM_F5_LEGACY_FULL_TABLES\")\n"
         "   auto rules=buildRuleTable(ui,root)\n   assert ui.layout()==0\n"
         "   auto ruleGrid=rules.control_grid1\n"
