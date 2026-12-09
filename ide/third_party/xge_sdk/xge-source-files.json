@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "root": "F:\\CodexBuilds\\xide-table-full-text-runtime-20261209\\native-ide-source",
+  "root": "F:\\CodexBuilds\\xide-property-grid-draft-limits-20261209\\native-ide-source",
   "files": [
     {
       "path": "config/includes.rsp",
@@ -13988,7 +13988,7 @@
     },
     {
       "path": "src/xui/controls/xui_property_grid.c",
-      "sha256": "b2eccd84d42ab3ef096a68569aa424ede38a90b9602c391c43c2d0152c379b8a"
+      "sha256": "4a29e9b98215e62e56ea93ad68e16e9fa64c5a837c4cab13da3a7f63347d95ec"
     },
     {
       "path": "src/xui/controls/xui_qrcode.c",
@@ -15371,6 +15371,6 @@
       "sha256": "128d2491713f5102ff07461ceb7c2511edae25f5aa8bddc1e6d5afd1e7873632"
     }
   ],
-  "sourceManifestSha256": "a0def5840652855ff445d66c7e8420b5af8d7f64b2fd9f89c8325736dd842a91",
+  "sourceManifestSha256": "f896f0fc5431f32174e2c2c0b6c39b2240583d25450340211da860bf9c5924b7",
   "fullSourceTreeNotIncludedInConsumerSdk": true
 }
