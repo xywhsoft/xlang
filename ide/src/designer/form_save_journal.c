@@ -63,11 +63,11 @@ static int readHash(const xvalue* object, const char* key, unsigned char out[32]
 
 static char* cacheFile(const char* form, const char* suffix)
 {
-    char stem[UID_ID_CAPACITY];
+    char stem[XIDE_FORM_STEM_CAPACITY];
     if (!xideFormStem(form, stem)) return NULL;
     char* base = xidePathDirectory(form);
     char* cache = base ? xidePathResolve(base, ".xlang-ide/forms") : NULL;
-    char name[UID_ID_CAPACITY + 12];
+    char name[XIDE_FORM_STEM_CAPACITY + 12];
     snprintf(name, sizeof(name), "%s%s", stem, suffix);
     char* path = cache ? xidePathResolve(cache, name) : NULL;
     free(cache);

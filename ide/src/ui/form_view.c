@@ -134,7 +134,7 @@ struct xide_form_view {
 
 int xideFormViewPath(const char* path)
 {
-    char stem[UID_ID_CAPACITY];
+    char stem[XIDE_FORM_STEM_CAPACITY];
     return xideFormStem(path, stem);
 }
 
@@ -477,7 +477,7 @@ static xide_document* openEventBusiness(struct xide_form_view* view, const uid_d
     xide_document* business = xideDocumentOpen(store, path, &error);
     if (business || xidePathExists(path) || xideDocumentsSourcesHeld(store) || formHasBindings(model)) return business;
 
-    char stem[UID_ID_CAPACITY], source[UID_ID_CAPACITY + 80];
+    char stem[XIDE_FORM_STEM_CAPACITY], source[XIDE_FORM_STEM_CAPACITY + 80];
     if (!xideFormStem(view->document->path, stem)) return NULL;
     snprintf(source, sizeof(source), "import xui\nfrom \"./%s.designer.xl\" import FormControls\n", stem);
     xide_form_output output = {0};
@@ -540,7 +540,7 @@ static void showCode(const char* handler, void* user)
     int result = XUI_ERROR_INVALID_STATE;
     if (view->business && view->business->open && view->business->revision == view->businessRevision &&
         !strcmp(view->handler, handler)) {
-        char stem[UID_ID_CAPACITY];
+        char stem[XIDE_FORM_STEM_CAPACITY];
         if (!view->appendHandler) result = XUI_OK;
         else if (xideFormStem(view->document->path, stem))
             result = xideFormEventAppend(view->business, stem, handler, view->pendingEvent, &view->bodyOffset);
@@ -571,7 +571,7 @@ static int selectView(struct xide_form_view* view, int mode)
         return opened;
     }
     if (mode) {
-        char stem[UID_ID_CAPACITY];
+        char stem[XIDE_FORM_STEM_CAPACITY];
         uid_snapshot* snapshot = NULL;
         xide_form_sources generated = {0};
         int result = UID_INVALID;
@@ -1212,7 +1212,7 @@ static int saveFormView(xide_app* app, xide_document* document, xide_model_error
         return formError(error, XIDE_MODEL_CONFLICT, "源码事务正在处理文件，暂时无法保存窗体。");
     if (document->revision != view->textRevision || xideDocumentCheckExternal(document))
         return formError(error, XIDE_MODEL_CONFLICT, "磁盘上的窗体已改变。请先检查差异并重新加载。");
-    char stem[UID_ID_CAPACITY];
+    char stem[XIDE_FORM_STEM_CAPACITY];
     if (!xideFormStem(document->path, stem))
         return formError(error, XIDE_MODEL_INVALID, "无法确定窗体模块名称。");
 
@@ -1280,9 +1280,9 @@ int xideFormViewCopyAs(xide_app* app, xide_document* document, const char* desti
 {
     if (!document->formView || !xideFormViewFlush(document, error)) return 0;
     if (xidePathEqual(document->path, destination)) return xideFormViewSave(app, document, error);
-    char before[UID_ID_CAPACITY], after[UID_ID_CAPACITY];
+    char before[XIDE_FORM_STEM_CAPACITY], after[XIDE_FORM_STEM_CAPACITY];
     if (!xideFormStem(document->path, before) || !xideFormStem(destination, after))
-        return formError(error, XIDE_MODEL_INVALID, "请选择以英文字母或下划线开头的 .xform.json 文件名。");
+        return formError(error, XIDE_MODEL_INVALID, "请选择有效的 .xform.json 文件名。");
     struct xide_form_view* view = document->formView;
     if (document->revision != view->textRevision)
         return formError(error, XIDE_MODEL_CONFLICT, "窗体正文有未合并的修改，请重新加载后再另存。");
@@ -1311,7 +1311,7 @@ int xideFormViewCopyAs(xide_app* app, xide_document* document, const char* desti
         okay = opened;
     }
     const char* source = NULL;
-    char blank[512];
+    char blank[2*XIDE_FORM_STEM_CAPACITY+512];
     if (okay && business && business->open) {
         businessText = xideFormCopyBusiness(business, destination, before, after, archive.raw!=NULL, error);
         if (!businessText) okay = 0;
@@ -1319,7 +1319,7 @@ int xideFormViewCopyAs(xide_app* app, xide_document* document, const char* desti
     } else if (okay) {
         if (formHasBindings(uidSnapshotDocument(snapshot)))
             okay = formError(error, XIDE_MODEL_CONFLICT, "窗体绑定了事件，但配套业务文件缺失。");
-        char note[256]={0};
+        char note[XIDE_FORM_STEM_CAPACITY+256]={0};
         if (okay && archive.raw && !xideFormLegacyNotice(after,note,sizeof(note)))
             okay=formError(error,XIDE_MODEL_INVALID,"无法生成原 C 业务源码的引用。");
         snprintf(blank,sizeof(blank),"import xui\nfrom \"./%s.designer.xl\" import FormControls\n%s%s%s",after,
@@ -1341,7 +1341,7 @@ int xideFormViewCopyAs(xide_app* app, xide_document* document, const char* desti
 
 static int checkProjectForm(xide_app* app, const char* path, xide_model_error* error)
 {
-    char stem[UID_ID_CAPACITY];
+    char stem[XIDE_FORM_STEM_CAPACITY];
     if (!xideFormStem(path, stem)) return 1;
     xide_document* document = xideDocumentsFind(&app->documents, path);
     if (document && document->open && document->formView) return 1;

@@ -1,4 +1,5 @@
 #include "designer/form_codegen.h"
+#include "designer/form_events.h"
 #include "designer/form_types.h"
 #include "designer/uid/uid_scalar_controls.h"
 #include "designer/uid/uid_hyperlink_fields.h"
@@ -4869,7 +4870,7 @@ static int gridEventUsesTableView(const char* type,const char* event)
 
 int xideFormGenerate(const uid_snapshot* snapshot, const char* stem, xide_form_sources* out)
 {
-    if (!out || !snapshot || !stem || !uidIdentifierValid(stem)) return UID_INVALID;
+    if (!out || !snapshot || !xideFormStemValid(stem)) return UID_INVALID;
     *out = (xide_form_sources){0};
     const uid_document* document = uidSnapshotDocument(snapshot);
     uid_id root = uidDocumentRoot(document);

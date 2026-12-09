@@ -4297,12 +4297,12 @@ static int componentBusiness(uid_document* form, const char* stem, int hasArchiv
     xbuffer output;
     int initialized=xrtBufferInit(&output);
     if (!initialized) result=UID_ERROR;
-    char header[512];
+    char header[XIDE_FORM_STEM_CAPACITY+128];
     int length=snprintf(header,sizeof(header),"import xui\nfrom \"./%s.designer.xl\" import FormControls\n",stem);
     if (!result && (length<0 || (size_t)length>=sizeof(header) ||
         !xrtBufferAppend(&output,(xbytesview){(cbytes)header,(size_t)length}))) result=UID_ERROR;
     if (!result && hasArchive) {
-        char note[256];
+        char note[XIDE_FORM_STEM_CAPACITY+256];
         int used=xideFormLegacyNotice(stem,note,sizeof(note));
         if (!used || !xrtBufferAppend(&output,(xbytesview){(cbytes)"\n",1}) ||
             !xrtBufferAppend(&output,(xbytesview){(cbytes)note,(size_t)used}) ||
@@ -4383,7 +4383,7 @@ static int convertLegacyForm(const char* json, size_t size, const char* stem, co
 {
     *converted = NULL;
     *sources = (xide_form_sources){0};
-    if (!json || !size || size > UID_MAX_DOCUMENT_BYTES || memchr(json, 0, size) || !uidIdentifierValid(stem))
+    if (!json || !size || size > UID_MAX_DOCUMENT_BYTES || memchr(json, 0, size) || !xideFormStemValid(stem))
         return failure(error, XIDE_MODEL_INVALID, "请提供有效的旧设计文件和窗体名称。", 0);
     xvalue* root = xrtJsonParse((xstrview){json, size});
     xvalue* list = field(field(root, "model"), "nodes");
@@ -4431,7 +4431,8 @@ static int convertLegacyForm(const char* json, size_t size, const char* stem, co
     char* encoded = NULL;
     int width = 800, height = 480;
     valid = valid && uidContextCreate(&registry) == UID_OK && uidRegisterBuiltins(registry) == UID_OK &&
-        uidDocumentCreate(registry, stem, &target) == UID_OK && uidBegin(target, "Import legacy form") == UID_OK;
+        uidDocumentCreate(registry, uidIdentifierValid(stem) ? stem : "ImportedForm", &target) == UID_OK &&
+        uidBegin(target, "Import legacy form") == UID_OK;
     for (int done = 0; valid && done < count;) {
         int previous = done;
         for (int i = 0; valid && i < count; ++i) {
@@ -4501,9 +4502,9 @@ static int readBundleLength(const char** cursor, const char* end, size_t limit, 
 static int importLegacyForm(xide_document_store* store, const char* source, const char* destination,
                             xide_model_error* error)
 {
-    char stem[UID_ID_CAPACITY];
+    char stem[XIDE_FORM_STEM_CAPACITY];
     if (!store || !source || !destination || !xideFormStem(destination, stem) || xidePathEqual(source, destination))
-        return failure(error, XIDE_MODEL_INVALID, "请选择一个新的 .xform.json 文件。文件名须以英文字母或下划线开头。", 0);
+        return failure(error, XIDE_MODEL_INVALID, "请选择一个有效的新 .xform.json 文件。", 0);
     if (xideDocumentsSourcesHeld(store))
         return failure(error, XIDE_MODEL_CONFLICT, "源码事务正在处理文件，暂时无法导入窗体。", 0);
     xide_text_file original = {0};
@@ -4528,7 +4529,7 @@ static int importLegacyForm(xide_document_store* store, const char* source, cons
     char *json=NULL,*logic=NULL;
     xide_form_sources generated = {0};
     int okay=convertLegacyForm(design,designSize,stem,source,destination,archived!=NULL,&json,&generated,&logic,error);
-    char business[320];
+    char business[XIDE_FORM_STEM_CAPACITY+320];
     snprintf(business, sizeof(business),
              "import xui\nfrom \"./%s.designer.xl\" import FormControls\n\n// 双击设计画布上的控件即可添加事件。\n", stem);
     if (okay) okay=xideFormPublishNew(store,destination,json,&generated,logic ? logic : business,archived,error);

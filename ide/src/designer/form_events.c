@@ -1,6 +1,7 @@
 #include "designer/form_events.h"
 #include "lang/languages.h"
 #include "platform/path.h"
+#include "platform/utf8.h"
 #include <ctype.h>
 #include <limits.h>
 #include <stdio.h>
@@ -9,20 +10,31 @@
 
 static const char formExtension[] = ".xform.json";
 
-int xideFormStem(const char* path, char stem[UID_ID_CAPACITY])
+int xideFormStemValid(const char* stem)
+{
+    if (!stem || !*stem) return 0;
+    size_t length = strlen(stem);
+    if (length >= XIDE_FORM_STEM_CAPACITY || !xidePlatformUtf8(stem,length)) return 0;
+    /* Keep the filename a single component that is safe in generated imports. */
+    for (const unsigned char* p=(const unsigned char*)stem; *p; ++p)
+        if (*p<32 || strchr("<>:\"/\\|?*",*p)) return 0;
+    return 1;
+}
+
+int xideFormStem(const char* path, char stem[XIDE_FORM_STEM_CAPACITY])
 {
     if (!path) return 0;
     const char* name = xidePathFilename(path);
     size_t length = strlen(name), suffix = sizeof(formExtension) - 1;
-    if (length <= suffix || length - suffix >= UID_ID_CAPACITY || _stricmp(name + length - suffix, formExtension)) return 0;
+    if (length <= suffix || length - suffix >= XIDE_FORM_STEM_CAPACITY || _stricmp(name + length - suffix, formExtension)) return 0;
     memcpy(stem, name, length - suffix);
     stem[length - suffix] = 0;
-    return uidIdentifierValid(stem);
+    return xideFormStemValid(stem);
 }
 
 char* xideFormSibling(const char* path, const char* suffix)
 {
-    char stem[UID_ID_CAPACITY], name[UID_ID_CAPACITY + 32];
+    char stem[XIDE_FORM_STEM_CAPACITY], name[XIDE_FORM_STEM_CAPACITY + 32];
     if (!xideFormStem(path, stem)) return NULL;
     int length = snprintf(name, sizeof(name), "%s%s", stem, suffix);
     if (length < 0 || (size_t)length >= sizeof(name)) return NULL;
@@ -143,7 +155,7 @@ static int formModule(const char* path,const char* directory,const char* stem)
     if (!matching) return -1;
     const char* name=xidePathFilename(path);
     for (int i=0;i<(int)(sizeof(formModuleSuffixes)/sizeof(*formModuleSuffixes));++i) {
-        char filename[UID_ID_CAPACITY+24];
+        char filename[XIDE_FORM_STEM_CAPACITY+24];
         int size=snprintf(filename,sizeof(filename),"%s%s",stem,formModuleSuffixes[i]);
         if (size<3 || (size_t)size>=sizeof(filename)) continue;
         if (!_stricmp(filename,name)) return i;
@@ -225,7 +237,7 @@ static int copyModule(xbuffer* output,const char* text,const xui_code_token_t* t
     if (!absolute) { okay=0; goto done; }
     int generated=formModule(absolute,from,beforeStem);
     int package=0;
-    char companion[UID_ID_CAPACITY+28];
+    char companion[XIDE_FORM_STEM_CAPACITY+28];
     if (generated>=0) {
         snprintf(companion,sizeof(companion),"./%s%s",afterStem,formModuleSuffixes[generated]);
     } else {
@@ -270,7 +282,7 @@ char* xideFormCopyBusiness(xide_document* document, const char* destination,
     char* from=xidePathDirectory(document->path),*to=xidePathDirectory(destination);
     int okay=from && to && lexBusiness(document,&text,&tokens,&count)==XUI_OK;
     int moved=okay && !xidePathLexicalEqual(from,to);
-    char oldNotice[256],newNotice[256];
+    char oldNotice[XIDE_FORM_STEM_CAPACITY+256],newNotice[XIDE_FORM_STEM_CAPACITY+256];
     if (okay && hasArchive)
         okay=xideFormLegacyNotice(beforeStem,oldNotice,sizeof(oldNotice)) &&
             xideFormLegacyNotice(afterStem,newNotice,sizeof(newNotice));
@@ -315,7 +327,7 @@ char* xideFormCopyBusiness(xide_document* document, const char* destination,
 int xideFormFormatEventStub(const char* stem, const char* handler, const xide_form_control* control,
                            char* stub, size_t capacity, int* bodyOffset)
 {
-    if (!stub || !capacity || !control || (stem && !uidIdentifierValid(stem)) || !uidIdentifierValid(handler))
+    if (!stub || !capacity || !control || (stem && !xideFormStemValid(stem)) || !uidIdentifierValid(handler))
         return XUI_ERROR_INVALID_ARGUMENT;
     const char* sender=xideFormEventSender(control);
     const xide_form_event_argument* arguments=control->eventArguments;
@@ -343,10 +355,10 @@ int xideFormFormatEventStub(const char* stem, const char* handler, const xide_fo
 int xideFormEventAppend(xide_document* document, const char* stem, const char* handler,
                         const xide_form_control* control, int* bodyOffset)
 {
-    if (!document || !uidIdentifierValid(stem) || !bodyOffset) return XUI_ERROR_INVALID_ARGUMENT;
+    if (!document || !xideFormStemValid(stem) || !bodyOffset) return XUI_ERROR_INVALID_ARGUMENT;
     xui_code_document core=xuiCodeEditGetDocument(document->editor);
     int end=xuiCodeDocumentGetLength(core), offset;
-    char stub[512];
+    char stub[XIDE_FORM_STEM_CAPACITY+512];
     int status=xideFormFormatEventStub(end ? NULL : stem,handler,control,stub,sizeof(stub),&offset);
     if (status!=XUI_OK) return status;
     if (end<0 || end>INT_MAX-(int)strlen(stub)) return XUI_ERROR_BUFFER_TOO_SMALL;

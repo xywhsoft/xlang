@@ -1590,6 +1590,13 @@ compiler receipt identifies the original modules and the working-directory
 dependency used by the copied handler.
 [Verification record](F:/CodexBuilds/xide-form-copy-imports-20261207/form-copy-imports-delivery.json)
 
+Form filenames support UTF-8 and spaces. Generated layout, event and business
+files use the same filename stem in quoted imports. Standalone version 1
+imports use that stem as the caption while keeping a valid model identifier.
+The native fixtures save and reopen a copied TableGrid with a bound handler,
+import a ComboBox form, and compile and run both using their Unicode filenames.
+[Form filename verification](F:/CodexBuilds/xide-unicode-form-paths-20261209/delivery.json)
+
 DocumentView and DocumentEditor qualification is in
 `E:/CodexBuilds/xlang-ide-ui-markdown-9dced51c7/candidate/verified-final/`.
 `property-coverage.json` identifies the matched registry and the seven

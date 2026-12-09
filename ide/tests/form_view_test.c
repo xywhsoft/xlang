@@ -7483,7 +7483,7 @@ static int testCombo(xide_app *app,uid_context *registry,const char *directory,x
         "{\"id\":\"behavior.useValue\",\"value\":\"true\"},{\"id\":\"data.selectedValue\",\"value\":\"2\"}]}]}}";
     xide_model_error error={0};
     char *path=xidePathResolve(directory,"ComboForm.xform.json"),*logic=xidePathResolve(directory,"ComboForm.xl");
-    char *legacyPath=xidePathResolve(directory,"legacy-combo.uidesign.json"),*target=xidePathResolve(directory,"ImportedCombo.xform.json");
+    char *legacyPath=xidePathResolve(directory,"legacy-combo.uidesign.json"),*target=xidePathResolve(directory,"导入 组合框.xform.json");
     uid_document *model=NULL,*restored=NULL;
     uid_snapshot *focusSnapshot=NULL;
     uid_preview *focusPreview=NULL;
@@ -7713,6 +7713,8 @@ static int testCombo(xide_app *app,uid_context *registry,const char *directory,x
           uidComboInitial(restored,imported.id,&items)==-1 &&
           uidGetProperty(restored,imported.id,"data.selectedValue",&saved)==UID_OK && saved.number==-91 &&
           uidGetProperty(restored,imported.id,"data.noSelection",&saved)==UID_OK && saved.number==0);
+    CHECK(xideEditorOpen(app,target,&error) && settle(app) && xideFormViewIsDesign(app->activeDocument));
+    CHECK(xideFormViewSave(app,app->activeDocument,&error));
     passed=1;
 cleanup:
     if (!passed && failure) *failure=error;
@@ -7732,7 +7734,7 @@ static int runComboProject(xide_app *app,const char *directory,const char *compi
 {
     static const char program[]=
         "import xge\nimport xui\nfrom xui import Widget\nfrom \"./ComboForm.events.g.xl\" import buildForm\n"
-        "from \"./ImportedCombo.events.g.xl\" import buildForm as buildImportedCombo\n"
+        "from \"./导入 组合框.events.g.xl\" import buildForm as buildImportedCombo\n"
         "extern \"xuiMenuGetItemRect\" @header(\"xge3_runtime.h\") @no_raise func menuItemRect(Widget menu,c_int index) as xui.Rect\n"
         "func clickAt(xui.Context ui,Widget panel,xui.Rect hit)\n"
         " auto bounds=panel.getWorldRect()\n auto x=c_int(bounds.fX+hit.fX+hit.fW/2)\n auto y=c_int(bounds.fY+hit.fY+hit.fH/2)\n"
@@ -7782,7 +7784,7 @@ static int runComboProject(xide_app *app,const char *directory,const char *compi
         "   assert imported.control_comboBox2.getItemCount()==0, \"explicitly empty legacy ComboBox stays empty\"\n"
         "   println(\"FORM_F5_NATIVE_COMBO\")\n  finally\n   ui.close()\n   proxy.close()\n  end\n"
         "  return c_int(1)\n end)\nfinally\n xge.setFrameCallback(null)\n xge.unit()\nend\n";
-    char *form=xidePathResolve(directory,"ComboForm.xform.json"),*imported=xidePathResolve(directory,"ImportedCombo.xform.json"),
+    char *form=xidePathResolve(directory,"ComboForm.xform.json"),*imported=xidePathResolve(directory,"导入 组合框.xform.json"),
         *entry=xidePathResolve(directory,"combo-main.xl"),
         *manifest=xidePathResolve(directory,"ComboTest.xlp");
     xide_project project={0};
@@ -19260,7 +19262,7 @@ static int runTableAuthoringProject(xide_app *app,const char *directory,const ch
 static int testCopyEditorImports(xide_app *app,uid_context *registry,const char *directory,xide_model_error *failure)
 {
     static const char imports[]=
-        "import xui\nfrom \"./Original.designer.xl\" import FormControls\n"
+        "import xui\nfrom \"./1号 原窗体.designer.xl\" import FormControls\n"
         "from \"./业务辅助.xl\" import labelFor\nimport \"./path_helpers.xl\" as paths\nimport \"./prefix\"\n"
         "from \"./fallback.xl\" import suffix\n"
         "// from \"./业务辅助.xl\" import keepComment\n"
@@ -19283,9 +19285,9 @@ static int testCopyEditorImports(xide_app *app,uid_context *registry,const char 
     uid_document* layout=NULL;
     uid_id grid=0;
     char *serialized=NULL,*folder=xidePathResolve(directory,"original"),*copies=xidePathResolve(directory,"copies/nested"),
-         *source=xidePathResolve(directory,"original/Original.xform.json"),
-         *business=xidePathResolve(directory,"original/Original.xl"),*target=xidePathResolve(directory,"copies/nested/Copied.xform.json"),
-         *targetBusiness=xidePathResolve(directory,"copies/nested/Copied.xl"),*dependencies=xidePathResolve(directory,"original/deps"),
+         *source=xidePathResolve(directory,"original/1号 原窗体.xform.json"),
+         *business=xidePathResolve(directory,"original/1号 原窗体.xl"),*target=xidePathResolve(directory,"copies/nested/副本 表格.xform.json"),
+         *targetBusiness=xidePathResolve(directory,"copies/nested/副本 表格.xl"),*dependencies=xidePathResolve(directory,"original/deps"),
          *blocked=xidePathResolve(directory,"copies/nested/Blocked.xform.json"),*blockedLayout=xidePathResolve(directory,"copies/nested/Blocked.designer.xl");
     int passed=0;
     CHECK(folder && copies && source && business && target && targetBusiness && dependencies && blocked && blockedLayout &&
@@ -19303,7 +19305,7 @@ static int testCopyEditorImports(xide_app *app,uid_context *registry,const char 
           xideIoWriteAtomic(business,(xbytesview){(cbytes)imports,sizeof(imports)-1}) && xideEditorOpen(app,source,&error) && settle(app) &&
           xideFormViewSave(app,app->activeDocument,&error));
     CHECK(xideFormViewCopyAs(app,app->activeDocument,target,&error) && settle(app) && xideTextFileRead(targetBusiness,&text,&error));
-    CHECK(strstr(text.text,"from \"./Copied.designer.xl\" import FormControls") &&
+    CHECK(strstr(text.text,"from \"./副本 表格.designer.xl\" import FormControls") &&
           strstr(text.text,"from \"../../original/业务辅助.xl\" import labelFor") &&
           strstr(text.text,"import \"../../original/path_helpers.xl\" as paths") &&
           strstr(text.text,"import \"../../original/prefix\" as prefix") && strstr(text.text,"from \"./fallback.xl\" import suffix") &&
@@ -19332,7 +19334,7 @@ cleanup:
 static int runCopyEditorProject(xide_app *app,const char *directory,const char *compiler,xide_model_error *error)
 {
     static const char program[]=
-        "import xge\nimport xui\nfrom \"./Copied.events.g.xl\" import buildForm\n"
+        "import xge\nimport xui\nfrom \"./副本 表格.events.g.xl\" import buildForm\n"
         "extern \"xuiTableGridGetTableView\" @header(\"xge3_runtime.h\") @no_raise @c_result(\"owner_view\",0) func actionGridView(xui.TableGrid grid) as xui.TableView\n"
         "xge.init(c_int(800),c_int(480),\"Copied editor\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_MANUAL)\n"
         "try\n auto proxy=xui.createProxy()\n auto ui=xui.create(proxy)\n try\n"
@@ -19343,7 +19345,7 @@ static int runCopyEditorProject(xide_app *app,const char *directory,const char *
         "   assert cell.text()==\"工作区/项目/脚本.xl | 已选\"\n  finally\n   cell.close()\n  end\n"
         "  println(\"FORM_F5_COPIED_TABLE_EDITOR\")\n finally\n  ui.close()\n  proxy.close()\n end\nfinally\n xge.unit()\nend\n";
     char* folder=xidePathResolve(directory,"copies/nested");
-    char *form=folder ? xidePathResolve(folder,"Copied.xform.json") : NULL,
+    char *form=folder ? xidePathResolve(folder,"副本 表格.xform.json") : NULL,
          *entry=folder ? xidePathResolve(folder,"copy-main.xl") : NULL,
          *manifest=folder ? xidePathResolve(folder,"CopyEditor.xlp") : NULL;
     xide_project project={0};
