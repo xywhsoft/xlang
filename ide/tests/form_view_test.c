@@ -18404,6 +18404,29 @@ static int testLegacyTableRuleOptions(xide_app *app,const char *directory,xide_m
         }
     }
     puts("Legacy TableGrid editor options: full labels, values, enabled flags, graphical edit, undo, redo and reopen passed.");
+    for (int reopened=0;reopened<=1;++reopened) {
+        xide_document *document=app->activeDocument;
+        xui_widget canvas=xuiWidgetGetParent(xideFormViewFocus(document));
+        xui_widget properties=findType(app->panels[XIDE_FORM_PROPERTIES],xuiPropertyGridGetType(app->context));
+        CHECK(clickWidget(app,findType(canvas,grids),20,32) &&
+              beginProperty(app,properties,xuiPropertyGridFindProperty(properties,"rows")) && settle(app));
+        xui_widget dialog=xuiOverlayTop(app->context),editor=findVisibleType(dialog,grids);
+        CHECK(editor && xuiTableGridBeginEdit(editor,0,0)>0 && settle(app));
+        xui_widget choice=findType(editor,xuiComboBoxGetType(app->context));
+        CHECK(choice && xuiComboBoxGetSelectedValue(choice)==(reopened ? INT_MAX : INT_MAX-1));
+        if (!reopened) {
+            CHECK(xuiComboBoxSetSelected(choice,2)==XUI_OK && xuiTableGridEndEdit(editor,1)>0 && settle(app) &&
+                  tableCellEquals(editor,0,0,"2147483647") &&
+                  clickWidget(app,findButton(dialog,buttons,"应用"),-1,-1) && settle(app) &&
+                  xideFormViewUndo(document,0) && settle(app) && !document->dirty &&
+                  xideFormViewUndo(document,1) && settle(app) && xideFormViewSave(app,document,&error) &&
+                  xideEditorClose(app,document,0,&error) && xideEditorOpen(app,form,&error) && settle(app));
+        } else {
+            CHECK(xuiTableGridEndEdit(editor,1)>0 && settle(app) && tableCellEquals(editor,0,0,"2147483647") &&
+                  clickWidget(app,findButton(dialog,buttons,"应用"),-1,-1) && settle(app) && !document->dirty);
+        }
+    }
+    puts("TableGrid sample enum: saved value wins over the configured default after undo/redo and reopen.");
     passed=1;
 cleanup:
     if (!passed && failure) *failure=error;
@@ -19688,8 +19711,13 @@ static int runTableAuthoringProject(xide_app *app,const char *directory,const ch
         "   assert (editorItemText(options,c_int(1)) as string)==string.repeat(\"q\",count)+optionTail, \"reopened graphical option edit\"\n"
         "   assert editorItemValue(options,c_int(0))==c_int(-2147483647-1) and editorItemEnabled(options,c_int(0))==0\n"
         "   assert editorItemValue(options,c_int(1))==2147483646 and editorItemEnabled(options,c_int(1))==1\n"
-        "   assert editorSelectedValue(options)==2147483646 and selectEditorItem(options,c_int(2))==0\n"
+        "   assert editorSelectedValue(options)==2147483647, \"saved integer option wins over the fallback\"\n"
+        "   assert selectEditorItem(options,c_int(1))==0 and ruleGrid.endEdit(c_int(1))==1\n"
+        "   assert ruleGrid.beginEdit(c_int(0),c_int(0))==1 and editorSelectedValue(options)==2147483646\n"
+        "   assert selectEditorItem(options,c_int(2))==0 and ruleGrid.endEdit(c_int(1))==1\n"
+        "   assert ruleGrid.beginEdit(c_int(0),c_int(0))==1 and editorSelectedValue(options)==2147483647\n"
         "   assert ruleGrid.endEdit(c_int(1))==1\n"
+        "   println(\"FORM_F5_TABLE_GRID_SAVED_ENUM\")\n"
         "   auto ruleCell=xui.createTableCell()\n   try\n"
         "    ruleData.getCell(c_int(0),c_int(0),ruleCell)\n    assert ruleCell.text()==\"2147483647\", \"committed enum value\"\n"
         "    assert reveal(ruleData,c_int(0),c_int(1))==0 and ruleGrid.beginEdit(c_int(0),c_int(1))==1\n"
