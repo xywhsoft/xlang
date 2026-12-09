@@ -1619,6 +1619,16 @@ exercises the generated table and its typed editor events. The verification
 record is
 `F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-combined-table-rule-result.json`.
 
+In the TableGrid and PropertyGrid option forms, click the **默认** checkbox
+on a row to make it the configured default. Click it again to clear the
+configured default for the current matching mode. The form keeps the chosen
+matching mode and stores either the option index or its integer value.
+Disabled options cannot be chosen. Value matching uses the first enabled
+row with that value, as the native ComboBox does. The fixtures exercise
+both matching modes, duplicate values, history and reopening. The generated
+forms verify the option selected by the native editor in both link modes.
+[Verification record](F:/CodexBuilds/xide-enum-default-20261209/delivery.json)
+
 When TableGrid stores the option label, the native editor matches the entire
 cell text against the options and submits the complete label to validation
 and change callbacks. The fixture uses two 4,096-byte labels that differ near
