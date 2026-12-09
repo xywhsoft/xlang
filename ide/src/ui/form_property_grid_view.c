@@ -293,6 +293,27 @@ static void previewSelected(xui_widget widget,int row,const char *id,void *user)
     if (row>=0) chooseEntry(user,PROPERTY_NODE+row);
 }
 
+static int textFits(xide_form_property_grid_view *view,const char *text,size_t capacity,const char *field)
+{
+    if (strlen(text)<capacity) {
+        status(view,"");
+        return 1;
+    }
+    char message[128];
+    snprintf(message,sizeof(message),"%s最多支持 %zu 个 UTF-8 字节，请缩短后再确认。",field,capacity-1);
+    status(view,message);
+    return 0;
+}
+
+static int previewValid(xui_widget widget,int row,const char *id,const char *value,int type,void *user)
+{
+    (void)widget;
+    (void)row;
+    (void)id;
+    (void)type;
+    return textFits(user,value,XUI_PROPERTY_GRID_VALUE_CAPACITY,"初始值");
+}
+
 static void previewChanged(xui_widget widget,int row,const char *id,const char *value,int type,void *user)
 {
     (void)widget;
@@ -316,9 +337,10 @@ static int detailValid(xui_widget widget,int row,const char *key,const char *tex
         return *text && strlen(text)<XUI_PROPERTY_GRID_ID_CAPACITY &&
             (exists<0 || exists==(p ? view->item : view->category));
     }
-    if (!strcmp(key,"description")) return strlen(text)<XUI_PROPERTY_GRID_DESCRIPTION_CAPACITY;
-    if (!strcmp(key,"value") || !strcmp(key,"default")) {
-        if (strlen(text)>=XUI_PROPERTY_GRID_VALUE_CAPACITY) return 0;
+    if (!strcmp(key,"description")) return textFits(view,text,XUI_PROPERTY_GRID_DESCRIPTION_CAPACITY,"说明");
+    int isDefault=!strcmp(key,"default");
+    if (!strcmp(key,"value") || isDefault) {
+        if (!textFits(view,text,XUI_PROPERTY_GRID_VALUE_CAPACITY,isDefault ? "重置默认值" : "初始值")) return 0;
         if (p && p->type==UID_COLUMN_INTEGER && type==XUI_TABLE_CELL_TYPE_TEXT && *text)
             return validInteger(&p->editor.numbers,text);
     }
@@ -517,6 +539,7 @@ static int build(xide_form_property_grid_view *view)
     TRY(uidGridCreate(context,font,&view->preview));
     TRY(xuiWidgetSetAccessibleName(view->preview,"原生属性网格预览"));
     TRY(xuiPropertyGridSetSelect(view->preview,previewSelected,view));
+    TRY(xuiPropertyGridSetValidate(view->preview,previewValid,view));
     TRY(xuiPropertyGridSetChange(view->preview,previewChanged,view));
     TRY(xuiPropertyGridSetGlobalAction(view->preview,editAsset,view));
     TRY(xideDialogFormBlock(view->window,view->preview,200,1));
@@ -562,6 +585,7 @@ static int build(xide_form_property_grid_view *view)
     TRY(xideDialogFormRow(view->window,view->actions+CONFIGURE,3,30,0));
     xui_label_desc_t label={.iSize=sizeof(label),.pFont=font,.sText=""};
     TRY(xuiLabelCreate(context,&view->status,&label));
+    TRY(xuiWidgetSetAccessibleName(view->status,"属性网格编辑状态"));
     TRY(xideDialogFormBlock(view->window,view->status,22,0));
     TRY(xideDialogFormActions(view->window,view->actions+CANCEL,2));
     return xideDialogFormEnd(view->window);
