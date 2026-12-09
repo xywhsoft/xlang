@@ -9,7 +9,7 @@ enum { UID_LAYOUT_PLACE = 1, UID_LAYOUT_CONTENT = 2 };
 enum { UID_LAYOUT_INTEGER, UID_LAYOUT_FACTOR, UID_LAYOUT_PIXEL, UID_LAYOUT_MAXIMUM, UID_LAYOUT_MARGIN, UID_LAYOUT_PADDING };
 
 #define UID_LAYOUT_FIELDS(F) \
-    F(CONTENT,INTEGER,iLayoutType,"layout.type","布局方式",0,0,7,layoutTypes) \
+    F(CONTENT,INTEGER,iLayoutType,"layout.type","布局方式",0,0,XUI_LAYOUT_MANUAL_FILL,layoutTypes) \
     F(PLACE,INTEGER,iWidthMode,"layout.widthMode","宽度模式",0,0,2,sizeModes) \
     F(PLACE,INTEGER,iHeightMode,"layout.heightMode","高度模式",0,0,2,sizeModes) \
     F(PLACE,INTEGER,iFlowMode,"layout.flowMode","流式参与方式",0,0,4,flowModes) \

@@ -568,6 +568,20 @@ static int size_layout_kind(uid_editor *e,uid_id id,xui_widget *host) {
     return XUI_LAYOUT_MANUAL;
 }
 
+enum { RESIZE_WIDTH = 1, RESIZE_HEIGHT = 2 };
+
+static int manual_resize_axes(xui_widget widget) {
+    int axes=RESIZE_WIDTH|RESIZE_HEIGHT;
+    xui_widget parent=widget ? xuiWidgetGetParent(widget) : NULL;
+    int width,height;
+    if (parent && xuiWidgetGetLayoutType(parent)==XUI_LAYOUT_MANUAL_FILL &&
+        xuiWidgetGetSizeMode(widget,&width,&height)==XUI_OK) {
+        if (width==XUI_SIZE_FILL) axes&=~RESIZE_WIDTH;
+        if (height==XUI_SIZE_FILL) axes&=~RESIZE_HEIGHT;
+    }
+    return axes;
+}
+
 static xui_rect_t child_size_handle(uid_editor *e,uid_id id,xui_widget widget,int vertical) {
     const uid_node_i *node=uid_node(e->document,id);
     if (!node || !uidLayoutCanPlace(node->type)) return (xui_rect_t){0};
@@ -1379,7 +1393,8 @@ static int overlay_paint(xui_widget w, xui_draw_context draw, uint32_t state, vo
                 e->proxy.drawRectFill(&e->proxy,draw,handle,0x1974D2FFu);
             }
         }
-        if (!e->selected_part && resize_visible && (managed==XUI_LAYOUT_TABLE || (managed==XUI_LAYOUT_MANUAL && (!window ||
+        if (!e->selected_part && resize_visible && (managed==XUI_LAYOUT_TABLE ||
+            (managed==XUI_LAYOUT_MANUAL && manual_resize_axes(item) && (!window ||
             (xuiWindowIsResizable(item) && !xuiWindowIsMaximized(item) && !xuiWindowIsCollapsed(item) &&
              (xuiWindowGetResizeEdges(item)&(XUI_WINDOW_EDGE_RIGHT|XUI_WINDOW_EDGE_BOTTOM))==
                  (XUI_WINDOW_EDGE_RIGHT|XUI_WINDOW_EDGE_BOTTOM))))))
@@ -1718,7 +1733,9 @@ static int manual_selection(const uid_editor *e, int minimum) {
     if (!primary || !primary->parent) return 0;
     xui_widget first = uidEditorNodeWidget(e, primary->id);
     xui_widget host = first ? xuiWidgetGetParent(first) : NULL;
-    if (!host || xuiWidgetGetLayoutType(host) != XUI_LAYOUT_MANUAL) return 0;
+    if (!host) return 0;
+    int layout=xuiWidgetGetLayoutType(host);
+    if (layout!=XUI_LAYOUT_MANUAL && layout!=XUI_LAYOUT_MANUAL_FILL) return 0;
     for (int i = 0; i < e->selection_count; ++i) {
         const uid_node_i *node = uid_node(e->document, e->selected[i]);
         xui_widget widget = uidEditorNodeWidget(e, e->selected[i]);
@@ -6289,6 +6306,9 @@ static uint32_t window_edges_at(uid_editor *e, xui_widget widget, xui_rect_t r, 
     inset=fmaxf(2,inset*e->zoom);
     float handle=(r.fW>=18 && r.fH>=18) ? 4 : 0;
     uint32_t edges=xuiWindowGetResizeEdges(widget);
+    int axes=manual_resize_axes(widget);
+    if (!(axes&RESIZE_WIDTH)) edges&=~(XUI_WINDOW_EDGE_LEFT|XUI_WINDOW_EDGE_RIGHT);
+    if (!(axes&RESIZE_HEIGHT)) edges&=~(XUI_WINDOW_EDGE_TOP|XUI_WINDOW_EDGE_BOTTOM);
     int corner=x>=r.fX+r.fW-handle && y>=r.fY+r.fH-handle &&
         (edges&(XUI_WINDOW_EDGE_RIGHT|XUI_WINDOW_EDGE_BOTTOM))==(XUI_WINDOW_EDGE_RIGHT|XUI_WINDOW_EDGE_BOTTOM);
     if (corner && !xuiWindowIsCollapsed(widget)) return XUI_WINDOW_EDGE_RIGHT|XUI_WINDOW_EDGE_BOTTOM;
@@ -7776,9 +7796,10 @@ static int canvas_event(xui_widget w, const xui_event_t *event, void *u) {
                 invalidate(e);
                 return XUI_EVENT_DISPATCH_STOP;
             }
-            rect = xuiWidgetGetWorldRect(uidEditorNodeWidget(e, id));
+            xui_widget hit_widget=uidEditorNodeWidget(e,id);
+            rect = xuiWidgetGetWorldRect(hit_widget);
             e->resize = managed!=XUI_LAYOUT_DOCK && managed!=XUI_LAYOUT_FLOW &&
-                        size_layout_kind(e,id,NULL)!=XUI_LAYOUT_OVERLAY &&
+                        size_layout_kind(e,id,NULL)!=XUI_LAYOUT_OVERLAY && manual_resize_axes(hit_widget) &&
                         abs(event->fX - (rect.fX + rect.fW)) <= 9 &&
                         abs(event->fY - (rect.fY + rect.fH)) <= 9;
             int tree_view=hit_node && !strcmp(hit_node->type,"xui.treeView");
@@ -7890,8 +7911,9 @@ static int canvas_event(xui_widget w, const xui_event_t *event, void *u) {
                 rect = e->starts[i];
                 if (e->resize) {
                     int minimum = id == uidDocumentRoot(e->document) ? UID_MIN_FORM_SIZE : UID_MIN_CONTROL_SIZE;
-                    rect.fW = (int)fmaxf(minimum, rect.fW + dx);
-                    rect.fH = (int)fmaxf(minimum, rect.fH + dy);
+                    int axes=manual_resize_axes(uidEditorNodeWidget(e,id));
+                    if (axes&RESIZE_WIDTH) rect.fW = (int)fmaxf(minimum, rect.fW + dx);
+                    if (axes&RESIZE_HEIGHT) rect.fH = (int)fmaxf(minimum, rect.fH + dy);
                 } else if (id != uidDocumentRoot(e->document)) {
                     rect.fX += (int)dx;
                     rect.fY += (int)dy;

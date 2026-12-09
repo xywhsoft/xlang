@@ -4080,10 +4080,6 @@ static int convertProperties(uid_document* target, legacy_node* node, int* formW
     int result = UID_OK;
     for (int i = 0; result == UID_OK && i < 4; ++i)
         result = uidSetProperty(target, node->converted, current[i], uidNumber(coordinates[i]));
-    if (!node->parent && result == UID_OK) {
-        if (coordinates[0] + coordinates[2] > *formWidth) *formWidth = coordinates[0] + coordinates[2];
-        if (coordinates[1] + coordinates[3] > *formHeight) *formHeight = coordinates[1] + coordinates[3];
-    }
     const struct { const char* key; int fallback; } flags[] = {{"visible", 1}, {"enabled", 1}, {"checked", 0}};
     int selection=uidSelectionKind(node->type);
     int count=selection && selection!=UID_SELECTION_GROUP ? 3 : 2;
@@ -4092,6 +4088,17 @@ static int convertProperties(uid_document* target, legacy_node* node, int* formW
         result = uidSetProperty(target, node->converted, flags[i].key, uidBool(state));
     }
     if (result==UID_OK) result=convertLayout(target,node);
+    if (!node->parent && result == UID_OK) {
+        uid_value mode;
+        int fillWidth = uidGetProperty(target,node->converted,"layout.widthMode",&mode)==UID_OK &&
+            mode.kind==UID_NUMBER && mode.number==XUI_SIZE_FILL;
+        int fillHeight = uidGetProperty(target,node->converted,"layout.heightMode",&mode)==UID_OK &&
+            mode.kind==UID_NUMBER && mode.number==XUI_SIZE_FILL;
+        if (!fillWidth && coordinates[0] + coordinates[2] > *formWidth) *formWidth = coordinates[0] + coordinates[2];
+        if (!fillHeight && coordinates[1] + coordinates[3] > *formHeight) *formHeight = coordinates[1] + coordinates[3];
+        if (fillWidth || fillHeight)
+            result=uidSetProperty(target,uidDocumentRoot(target),"layout.type",uidNumber(XUI_LAYOUT_MANUAL_FILL));
+    }
     if (result==UID_OK) result=convertCommon(target,node);
     if (result==UID_OK && !strcmp(node->type,"xui.button")) result=convertButton(target,node);
     if (result==UID_OK) {

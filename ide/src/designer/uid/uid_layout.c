@@ -4,7 +4,7 @@
 
 #define COUNT(ARRAY) ((int)(sizeof(ARRAY)/sizeof((ARRAY)[0])))
 static const uid_choice layoutTypes[]={{"自由",0},{"叠放",1},{"水平排列",2},{"垂直排列",3},
-    {"流式",4},{"表格",5},{"停靠",6},{"网格",7}};
+    {"流式",4},{"表格",5},{"停靠",6},{"网格",7},{"固定位置，按轴填充",XUI_LAYOUT_MANUAL_FILL}};
 static const uid_choice sizeModes[]={{"固定",0},{"适应内容",1},{"填充",2}};
 static const uid_choice flowModes[]={{"块",0},{"行内",1},{"行内块",2},{"不参与",3},{"绝对定位",4}};
 static const uid_choice dockModes[]={{"无",0},{"左",1},{"上",2},{"右",3},{"下",4},{"填充",5}};
