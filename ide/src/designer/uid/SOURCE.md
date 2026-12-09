@@ -1585,6 +1585,20 @@ both thin axes, the generated default viewport and the three content hosts
 with embedded and hosted XGE packages.
 [Verification record](F:/CodexBuilds/xide-legacy-artboard-20261209/delivery.json)
 
+UIDesign v1 imports with top-level Fill properties select the IDE's
+fixed-position layout with axial filling. A filled axis follows the current
+viewport from its requested coordinate. The original fixed dimensions remain
+available when editing either size mode. The native layout also lets the IDE
+preview and the generated application use the same placement rules. Forms
+using this layout require an XGE runtime with `XUI_LAYOUT_MANUAL_FILL`.
+
+The import matrix covers four axis combinations for all 62 control types.
+The native layout test checks signed offsets, margins, mixed axes, fixed
+siblings and viewport sizes below a child's origin. The IDE fixture moves
+the filled control on the canvas, edits its fixed axis, exercises history, and
+reopens the form before testing three viewports through F5.
+[Verification record](F:/CodexBuilds/xide-legacy-fill-20261209/delivery.json)
+
 The TableGrid rule form places the rule operations and the option, palette
 and text editors above the rule details. If the current edit removes a row
 or column, the same undoable edit removes the rules scoped to that item.
