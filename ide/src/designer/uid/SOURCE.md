@@ -1658,6 +1658,15 @@ programs confirm that an unchanged edit retains the value and that a committed
 option reopens correctly.
 [Verification record](F:/CodexBuilds/xide-table-value-reopen-20261209/delivery.json)
 
+The TableGrid sample editor resolves the option list for each cell. If no
+rule supplies choices or every matching choice is disabled, use the text
+field for the sample value. A long or multiline value opens the full-text
+editor. The generated enum column uses the authored editor rules.
+The legacy fixture edits a 4,096-byte sample and an exact
+signed integer, exercises cancellation and history, and reopens both values.
+The generated form checks the text, integer and column type.
+[Verification record](F:/CodexBuilds/xide-table-draft-enum-20261209/delivery.json)
+
 The canvas selection fixture verifies merge anchors, hidden columns,
 disabled targets, release outside the table, undo and redo, and reopening.
 F5 reads the authored cell on TableView and the authored row on TableGrid
