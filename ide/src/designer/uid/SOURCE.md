@@ -429,6 +429,15 @@ an overlay containing a right-aligned control, finds it at its new location,
 and verifies the selected control's startup rectangle in the F5 program.
 [Verification record](F:/CodexBuilds/xide-scroll-view-controls-1796644229641/scroll-view-controls-delivery.json)
 
+The ScrollFrame map shows fixed children inside the blue viewport rectangle.
+Moving the rectangle preserves their positions relative to the viewport. The
+detached native frame clips the markers and rearranges its children as the
+draft content size changes which scrollbars are visible. The fixture reads
+the rendered pixels before and during a drag, after Escape and after an edge
+control becomes visible. F5 and the dynamically linked build both verify
+that a child retains its native bounds when the runtime scroll offset changes.
+[Verification record](F:/CodexBuilds/xide-scroll-frame-map-20261209/delivery.json)
+
 Drawing from the toolbox and moving a control between hosts now apply the
 layout at the canvas drop point. Table drops use the native track extents,
 including unequal track sizes. An empty axis divides its available space for
