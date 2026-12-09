@@ -1646,6 +1646,16 @@ dropdowns at the updated options, and the compiled source contains both
 updated reset defaults.
 [Verification record](F:/CodexBuilds/xide-property-option-references-20261209/delivery.json)
 
+The PropertyGrid definition form and its live preview retain an oversized
+draft so it can be corrected or cancelled. The form shows the UTF-8 byte
+limit for the initial value, reset default and description. The generated
+PropertyGrid rejects a draft above its value capacity before a write or
+change event. The fixture repairs a rejected draft at the 1,023-byte limit
+and verifies independent initial and default values through history, reload
+and code generation. F5 exercises the rejected and accepted edits on the
+running form.
+[Verification record](F:/CodexBuilds/xide-property-grid-draft-limits-20261209/delivery.json)
+
 When TableGrid stores the option label, the native editor matches the entire
 cell text against the options and submits the complete label to validation
 and change callbacks. The fixture uses two 4,096-byte labels that differ near
