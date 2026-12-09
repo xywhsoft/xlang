@@ -6710,6 +6710,26 @@ static int authored_tab_path(const uid_document *doc,uid_id id) {
     return 1;
 }
 
+static int radio_group_option_can_tab(const uid_editor *e,xui_widget option) {
+    if (!option || !xuiWidgetGetEffectiveEnabled(option) || !xuiWidgetGetEffectiveVisible(option)) return 0;
+    for (int i=0;i<e->scene->count;++i) {
+        const uid_instance *item=&e->scene->items[i];
+        if (item->widget!=option) continue;
+        uid_value focus=uidBool(0);
+        grid_property_value(e,item->id,"common.focusable",&focus);
+        return focus.number && authored_tab_path(e->document,item->id);
+    }
+    return xuiWidgetGetFocusable(option);
+}
+
+static xui_widget radio_group_tab_entry(const uid_editor *e,xui_widget group) {
+    xui_widget selected=xuiRadioGroupGetSelectedWidget(group);
+    if (radio_group_option_can_tab(e,selected)) return selected;
+    for (xui_widget option=NULL;(option=uidSelectionNextMember(group,option));)
+        if (radio_group_option_can_tab(e,option)) return option;
+    return NULL;
+}
+
 static int start_tab_order(uid_editor *e) {
     int result=uidEditorFlushPendingEdits(e);
     if (result) return result;
@@ -6721,14 +6741,23 @@ static int start_tab_order(uid_editor *e) {
     int ranks[UID_MAX_NODES], count=0;
     for (int i=0;i<e->scene->count;++i) {
         uid_id node=e->scene->items[i].id;
-        xui_widget widget=uidCommonFocusWidget(e->document,node,uid_scene_common_widget(e->scene,node));
+        const uid_node_i *model=uid_node(e->document,node);
+        const uid_node_i *parent=uid_node(e->document,model->parent);
+        if (parent && uidSelectionKind(parent->type)==UID_SELECTION_GROUP && uidSelectionMember(model->type))
+            continue;
+        int radioGroup=uidSelectionKind(model->type)==UID_SELECTION_GROUP;
+        xui_widget common=uid_scene_common_widget(e->scene,node);
+        xui_widget widget=radioGroup ? radio_group_tab_entry(e,common) :
+            uidCommonFocusWidget(e->document,node,common);
         if (!xuiWidgetGetEffectiveVisible(widget) || !xuiWidgetGetEffectiveEnabled(widget) ||
             !authored_tab_path(e->document,node)) continue;
-        uid_value focus=uidBool(0), stop=uidBool(0);
-        if (uidCommonUsesSplitDividers(e->document,node)) focus=uidBool(xuiWidgetGetFocusable(widget));
-        else grid_property_value(e,node,"common.focusable",&focus);
-        grid_property_value(e,node,"common.tabStop",&stop);
-        if (!focus.number || !stop.number) continue;
+        if (!radioGroup) {
+            uid_value focus=uidBool(0), stop=uidBool(0);
+            if (uidCommonUsesSplitDividers(e->document,node)) focus=uidBool(xuiWidgetGetFocusable(widget));
+            else grid_property_value(e,node,"common.focusable",&focus);
+            grid_property_value(e,node,"common.tabStop",&stop);
+            if (!focus.number || !stop.number) continue;
+        }
         ids[count]=node;
         widgets[count++]=widget;
     }

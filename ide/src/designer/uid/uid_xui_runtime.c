@@ -3188,9 +3188,18 @@ static int finish_scene_selection(uid_preview *scene)
     for (int i=0;i<scene->count;++i) {
         uid_instance *item=&scene->items[i];
         const uid_node_i *node=uid_node(doc,item->id);
-        if (uidSelectionKind(node->type)!=UID_SELECTION_GROUP || !uidSelectionHasChildren(doc,item->id)) continue;
-        int result=uidSelectionSelectMember(item->widget,(int)uid_num(doc,item->id,"data.selected",0));
-        if (result) return result;
+        if (uidSelectionKind(node->type)!=UID_SELECTION_GROUP) continue;
+        if (uidSelectionHasChildren(doc,item->id)) {
+            int result=uidSelectionSelectMember(item->widget,(int)uid_num(doc,item->id,"data.selected",0));
+            if (result) return result;
+        }
+        if (uidLayoutHas(doc,item->id,"common.tabIndex")) {
+            int rank=(int)uid_num(doc,item->id,"common.tabIndex",0);
+            for (xui_widget option=NULL;(option=uidSelectionNextMember(item->widget,option));) {
+                int result=xuiWidgetSetTabIndex(option,rank);
+                if (result) return result;
+            }
+        }
     }
     if (scene->design) return UID_OK;
     for (int i=0;i<scene->count;++i) {

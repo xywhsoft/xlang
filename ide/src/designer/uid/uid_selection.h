@@ -76,5 +76,6 @@ int uidSelectionOptionsGet(const uid_document *doc,uid_id id,uid_list_rows *rows
 int uidSelectionOptionsIndex(const uid_document *doc,uid_id id,const uid_list_rows *rows);
 int uidSelectionAddOptions(xui_widget group,xui_font font,const uid_document *doc,uid_id id,float zoom,xui_surface image);
 int uidSelectionSelectMember(xui_widget group,int index);
+xui_widget uidSelectionNextMember(xui_widget group,xui_widget previous);
 
 #endif

@@ -650,6 +650,14 @@ through F5. It also verifies regeneration from the previous designer output
 and preservation of externally edited source.
 [SplitLayout focus verification](F:/CodexBuilds/xide-split-focus-20261209/delivery.json)
 
+RadioGroup appears once in canvas Tab ordering. Its explicit order is used
+for each option, including Radio and CheckCard children, so the selected
+option carries the same Tab position after arrow-key navigation or a change
+in availability. The fixture covers both option sources, undo and redo,
+reopening, upgrading older generated source and running the saved form through
+F5. Member-specific orders apply when the group has no explicit order.
+[RadioGroup Tab verification](F:/CodexBuilds/xide-radio-group-order-20261209/delivery.json)
+
 The current Windows gallery opens 483 specialized routes through the native
 inspector, including all 88 complex routes in the standalone registry. It
 checks 482 unchanged Apply operations, edits long Markdown, and saves and

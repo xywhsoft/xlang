@@ -7848,18 +7848,23 @@ static int testSelection(xide_app *app,uid_context *registry,const char *directo
           uidAddNode(model,"xui.label",card,"content",&child)==UID_OK &&
           uidAddNode(model,"xui.label",root,"content",&label)==UID_OK);
     const uid_change properties[]={
+        {root,"common.focusScope",uidBool(1)},
         {radio,"x",uidNumber(26)},{radio,"y",uidNumber(35)},{radio,"width",uidNumber(190)},{radio,"height",uidNumber(36)},
+        {radio,"common.tabIndex",uidNumber(10)},
         {radio,"text",uidString("图形单选")},{radio,"metrics.indicatorSize",uidNumber(22)},
         {radio,"appearance.accentColor",uidColor(0x37AE7BFFu)},
         {toggle,"x",uidNumber(26)},{toggle,"y",uidNumber(101)},{toggle,"width",uidNumber(205)},{toggle,"height",uidNumber(42)},
         {toggle,"text",uidString("显示通知")},{toggle,"checked",uidBool(1)},{toggle,"metrics.trackWidth",uidNumber(66)},
         {toggle,"text.uncheckedText",uidString("关")},{toggle,"text.checkedText",uidString("开")},
         {toggle,"metrics.thumbSize",uidNumber(0)},
+        {toggle,"common.tabIndex",uidNumber(30)},
         {listGroup,"x",uidNumber(320)},{listGroup,"y",uidNumber(38)},{listGroup,"width",uidNumber(427)},{listGroup,"height",uidNumber(88)},
         {listGroup,"behavior.orientation",uidNumber(XUI_ORIENTATION_HORIZONTAL)},{listGroup,"metrics.gap",uidNumber(11)},
+        {listGroup,"common.tabIndex",uidNumber(20)},
         {group,"x",uidNumber(28)},{group,"y",uidNumber(194)},{group,"width",uidNumber(557)},{group,"height",uidNumber(148)},
         {group,"behavior.orientation",uidNumber(XUI_ORIENTATION_HORIZONTAL)},{group,"metrics.gap",uidNumber(17)},
         {group,"data.selected",uidNumber(1)},
+        {group,"common.tabIndex",uidNumber(40)},{member,"common.tabIndex",uidNumber(70)},
         {member,"width",uidNumber(142)},{member,"height",uidNumber(48)},{member,"text",uidString("普通选项")},
         {card,"width",uidNumber(235)},{card,"height",uidNumber(102)},
         {card,"metrics.paddingLeft",uidNumber(23)},{card,"metrics.cornerSize",uidNumber(21)},
@@ -7874,6 +7879,7 @@ static int testSelection(xide_app *app,uid_context *registry,const char *directo
           xideIoWriteAtomic(logic,(xbytesview){(cbytes)business,sizeof(business)-1}));
     CHECK(xideEditorOpen(app,path,&error) && settle(app));
     xide_document *document=app->activeDocument;
+    CHECK(xideFormViewSave(app,document,&error));
     xui_widget canvas=xuiWidgetGetParent(xideFormViewFocus(document));
     xui_widget grid=findType(app->panels[XIDE_FORM_PROPERTIES],xuiPropertyGridGetType(app->context));
     xui_widget_type radioType=xuiRadioGetType(app->context),toggleType=xuiToggleGetType(app->context),
@@ -7941,11 +7947,27 @@ static int testSelection(xide_app *app,uid_context *registry,const char *directo
     CHECK(clickWidget(app,radioChild,9,23) && settle(app));
     cardWidget=findType(canvas,cardType);
     CHECK(!xuiCheckCardGetChecked(cardWidget) && xuiRadioGroupGetSelectedIndex(xuiWidgetGetParent(cardWidget))==0);
+    authored=xuiWidgetGetParent(cardWidget);
+    CHECK(xuiWidgetGetTabIndex(xuiRadioGroupGetSelectedWidget(findType(canvas,groupType)))==20 &&
+          xuiWidgetGetTabIndex(xuiRadioGroupGetSelectedWidget(authored))==40);
+    widget=findType(canvas,radioType);
+    CHECK(chooseCanvasContextItem(app,widget,(xui_rect_t){58,14,1,1},"设置 Tab 顺序") &&
+          textEditKey(app,XUI_KEY_TAB,XUI_MOD_SHIFT,1) && textEditKey(app,XUI_KEY_SPACE,0,1) &&
+          textEditKey(app,XUI_KEY_ENTER,0,1));
+    authored=xuiWidgetGetParent(findType(canvas,cardType));
+    CHECK(xuiWidgetGetTabIndex(xuiRadioGroupGetSelectedWidget(authored))==1 &&
+          xuiWidgetGetTabIndex(xuiRadioGroupGetSelectedWidget(findType(canvas,groupType)))==3);
+    CHECK(xideFormViewUndo(document,0) && settle(app) &&
+          xuiWidgetGetTabIndex(xuiRadioGroupGetSelectedWidget(xuiWidgetGetParent(findType(canvas,cardType))))==40 &&
+          xideFormViewUndo(document,1) && settle(app));
     CHECK(xideFormViewSave(app,document,&error) && xideEditorClose(app,document,0,&error) && xideEditorOpen(app,path,&error) && settle(app));
     CHECK(xideTextFileRead(path,&file,&error) && uidDocumentLoad(registry,file.text,strlen(file.text),&restored)==UID_OK);
     uid_value stored;
     CHECK(uidSelectionOptionsGet(restored,listGroup,&rows)==UID_OK && rows.count==4 && !strcmp(rows.items[2].text,"追加 | A") &&
           uidSelectionOptionsIndex(restored,listGroup,&rows)==2 &&
+          uidGetProperty(restored,group,"common.tabIndex",&stored)==UID_OK && stored.number==1 &&
+          uidGetProperty(restored,listGroup,"common.tabIndex",&stored)==UID_OK && stored.number==3 &&
+          uidGetProperty(restored,member,"common.tabIndex",&stored)==UID_OK && stored.number==70 &&
           uidGetProperty(restored,group,"data.selected",&stored)==UID_OK && stored.number==0 &&
           uidGetProperty(restored,radio,"data.indicatorSource",&stored)==UID_OK && !strcmp(stored.text,"tab-icon.png"));
     xui_rect_t crops[2];
@@ -7987,6 +8009,9 @@ static int runSelectionProject(xide_app *app,const char *directory,const char *c
     static const char program[]=
         "import xge\nimport xui\nfrom xui import Widget, Surface\nfrom \"./SelectionForm.events.g.xl\" import buildForm\n"
         "extern \"xuiRadioGetText\" @header(\"xge3_runtime.h\") @no_raise @c_result(\"cstring\") func radioCaption(Widget radio) as string?\n"
+        "func key(xui.Context ui,c_int code,c_uint modifiers=0)\n"
+        " assert ui.inputKeyDown(code,modifiers)==0 and ui.inputKeyUp(code,c_uint(0))==0\n"
+        " assert ui.dispatchPendingEvents()==0\nend\n"
         "func clickAt(xui.Context ui,Widget panel,xui.Rect hit)\n"
         " auto bounds=panel.getWorldRect()\n auto x=c_int(bounds.fX+hit.fX+hit.fW/2)\n auto y=c_int(bounds.fY+hit.fY+hit.fH/2)\n"
         " assert hit.fW>0 and hit.fH>0\n assert ui.inputPointerMove(x,y,c_uint(0))==0\n"
@@ -8018,6 +8043,22 @@ static int runSelectionProject(xide_app *app,const char *directory,const char *c
         "   hit.fX=card.getRect().fW-c_int(18)\n   hit.fY=c_int(8)\n   clickAt(ui,card,hit)\n"
         "   assert card.getChecked()==1 and authored.getSelectedIndex()==1 and form.control_radio2.getChecked()==0, \"native exclusivity\"\n"
         "   assert (form.control_label1.getText() as string)==\"卡片事件\" and (form.control_label2.getText() as string)==\"互斥组事件\", \"card and group callbacks\"\n"
+        "   Widget first=radio\n   Widget last=toggle\n   Widget secondOption=card\n"
+        "   assert last.getTabIndex()==4 and first.getTabIndex()==2 and secondOption.getTabIndex()==1\n"
+        "   ui.setFocusWidget(last)\n   key(ui,xui.XUI_KEY_TAB)\n"
+        "   assert (ui.getFocusWidget() as Widget)==secondOption, \"Tab enters the authored group on its selected card\"\n"
+        "   key(ui,xui.XUI_KEY_LEFT)\n   Widget firstOption=form.control_radio2\n"
+        "   assert authored.getSelectedIndex()==0 and (ui.getFocusWidget() as Widget)==firstOption and firstOption.getTabIndex()==1\n"
+        "   key(ui,xui.XUI_KEY_TAB)\n   assert (ui.getFocusWidget() as Widget)==first\n"
+        "   key(ui,xui.XUI_KEY_TAB)\n   assert (ui.getFocusWidget() as Widget)==selectedRadio and selectedRadio.getTabIndex()==3\n"
+        "   key(ui,xui.XUI_KEY_RIGHT)\n   auto nextOption=generated.getSelectedWidget() as Widget\n"
+        "   assert nextOption!=selectedRadio and (ui.getFocusWidget() as Widget)==nextOption and nextOption.getTabIndex()==3\n"
+        "   key(ui,xui.XUI_KEY_TAB)\n   assert (ui.getFocusWidget() as Widget)==last\n"
+        "   nextOption.setEnabled(c_int(0))\n   key(ui,xui.XUI_KEY_TAB,c_uint(xui.XUI_MOD_SHIFT))\n"
+        "   auto fallback=ui.getFocusWidget() as Widget\n"
+        "   Widget generatedWidget=generated\n"
+        "   assert fallback!=nextOption and (fallback.getParent() as Widget)==generatedWidget and fallback.getTabIndex()==3\n"
+        "   println(\"FORM_F5_NATIVE_RADIO_GROUP_ORDER\")\n"
         "   println(\"FORM_F5_NATIVE_SELECTION\")\n  finally\n   ui.close()\n   proxy.close()\n  end\n"
         "  return c_int(1)\n end)\nfinally\n xge.setFrameCallback(null)\n xge.unit()\nend\n";
     char *form=xidePathResolve(directory,"SelectionForm.xform.json"),*entry=xidePathResolve(directory,"selection-main.xl"),

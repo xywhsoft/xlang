@@ -56,7 +56,7 @@ typedef struct source_buffer {
     int version;
 } source_buffer;
 
-enum { FORM_CURRENT, FORM_BEFORE_SPLIT_FOCUS, FORM_BEFORE_TABLE_FOCUS };
+enum { FORM_CURRENT, FORM_BEFORE_GROUP_ORDER, FORM_BEFORE_SPLIT_FOCUS, FORM_BEFORE_TABLE_FOCUS };
 
 static void appendBytes(source_buffer* source, const char* text, size_t size)
 {
@@ -1987,7 +1987,7 @@ static void emitManagedCommon(source_buffer *source,const uid_document *doc,cons
     const char *focus=widget;
     const char *part=uidCommonFocusAccessor(doc,node->id);
     int tablePart=part && !strcmp(part,"getTableView");
-    int split=source->version==FORM_CURRENT && uidCommonUsesSplitDividers(doc,node->id);
+    int split=source->version<FORM_BEFORE_SPLIT_FOCUS && uidCommonUsesSplitDividers(doc,node->id);
     if (part && !(tablePart && source->version>=FORM_BEFORE_TABLE_FOCUS) && uidCommonHasFocus(doc,node->id)) {
         snprintf(input,sizeof(input),"focus_%s_%s",tablePart ? "view" : "input",node->name);
         append(source,"  auto %s=self.control_%s.%s() as Widget\n",input,node->name,part);
@@ -2697,6 +2697,13 @@ static void emitCheckboxFields(source_buffer *source,const uid_document *documen
 #undef HAS
 }
 
+static void emitRadioGroupTabIndex(source_buffer *source,const uid_document *doc,uid_id group,const char *option)
+{
+    if (source->version<FORM_BEFORE_GROUP_ORDER && uidLayoutHas(doc,group,"common.tabIndex"))
+        append(source,"  assert %s.setTabIndex(c_int(%d))==0\n",option,
+               (int)numberValue(doc,group,"common.tabIndex",0));
+}
+
 static void emitSelection(source_buffer *source,const uid_document *document,const uid_node_info *node,int kind,const char *loadImage)
 {
     uid_id id=node->id;
@@ -2769,6 +2776,7 @@ static void emitSelection(source_buffer *source,const uid_document *document,con
             append(source,")\n");
             emitRadioProperties(source,document,id,option,1);
             append(source,"  assert %s.setEnabled(c_int(%d))==0\n",option,rows.items[i].enabled);
+            emitRadioGroupTabIndex(source,document,id,option);
         }
         if (rows.count && (authored || size!=18))
             append(source,"  if optionFont_%s!=null then\n   auto sized=optionFont_%s as Font\n   sized.close()\n  end\n",name,name);
@@ -4713,6 +4721,11 @@ static void emitControls(source_buffer* source, const uid_document* document, co
         if (!strcmp(node.type,"xui.virtualJoystick")) emitJoystick(source,document,&node,loadImage);
         if (!strcmp(node.type,"xui.inventoryGrid")) emitInventory(source,document,&node,loadImage);
         emitManagedCommon(source,document,&node,NULL);
+        if (uidSelectionKind(parent->type)==UID_SELECTION_GROUP && uidSelectionMember(node.type)) {
+            char option[UID_ID_CAPACITY+24];
+            snprintf(option,sizeof(option),"%s%s",instance,node.name);
+            emitRadioGroupTabIndex(source,document,parent->id,option);
+        }
         if (control->container) emitControls(source, document, &node,loadImage,0);
         if (selection==UID_SELECTION_GROUP && uidSelectionHasChildren(document,node.id))
             append(source,"  assert self.control_%s.setSelectedIndex(c_int(%d))==0\n",
@@ -5594,7 +5607,7 @@ int xideFormGenerate(const uid_snapshot* snapshot,const char* stem,xide_form_sou
 
 int xideFormDesignerMatchesPrevious(const uid_snapshot* snapshot,const char* stem,const char* text)
 {
-    for (int version=FORM_BEFORE_SPLIT_FOCUS;version<=FORM_BEFORE_TABLE_FOCUS;++version) {
+    for (int version=FORM_BEFORE_GROUP_ORDER;version<=FORM_BEFORE_TABLE_FOCUS;++version) {
         xide_form_sources previous={0};
         int matches=generateForm(snapshot,stem,&previous,version)==UID_OK && !strcmp(previous.designer,text);
         xideFormSourcesClear(&previous);

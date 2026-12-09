@@ -268,13 +268,22 @@ int uidSelectionAddOptions(xui_widget group,xui_font font,const uid_document *do
     return result;
 }
 
-int uidSelectionSelectMember(xui_widget group,int index)
+xui_widget uidSelectionNextMember(xui_widget group,xui_widget previous)
 {
     xui_context context=xuiWidgetGetContext(group);
     xui_widget_type radio=xuiRadioGetType(context),card=xuiCheckCardGetType(context);
-    for (xui_widget child=xuiWidgetGetFirstChild(group);index>=0 && child;child=xuiWidgetGetNextSibling(child)) {
+    xui_widget child=previous ? xuiWidgetGetNextSibling(previous) : xuiWidgetGetFirstChild(group);
+    for (;child;child=xuiWidgetGetNextSibling(child)) {
         xui_widget_type type=xuiWidgetGetType(child);
-        if ((type==radio || type==card) && index--==0)
+        if (type==radio || type==card) return child;
+    }
+    return NULL;
+}
+
+int uidSelectionSelectMember(xui_widget group,int index)
+{
+    for (xui_widget child=NULL;index>=0 && (child=uidSelectionNextMember(group,child));) {
+        if (index--==0)
             return xuiRadioGroupSetSelectedWidget(group,child);
     }
     return xuiRadioGroupSetSelectedIndex(group,-1);
