@@ -38,9 +38,9 @@ struct xide_form_scroll_viewport {
     int width,height;
     xui_scroll_model_t scroll;
     uid_preview *preview;
-    xui_widget previewHost,previewView;
+    xui_widget previewHost,previewScroll,previewContent;
     viewport_child *children;
-    int childCount,childLayoutReady;
+    int childCount,childLayoutReady,fixedChildren;
     viewport_drag drag;
     int syncing;
 };
@@ -82,14 +82,13 @@ static void create_child_preview(xide_form_scroll_viewport *v,const uid_editor *
     v->children=calloc((size_t)v->childCount,sizeof(*v->children));
     if (!v->children || xuiWidgetCreate(v->app->context,&v->previewHost)!=XUI_OK ||
         uidEditorCreateBranchPreview(editor,v->node,v->previewHost,&v->preview)!=UID_OK) return;
-    v->previewView=uidPreviewNodeWidget(v->preview,v->node);
-    xui_widget host=xuiScrollViewGetContentWidget(v->previewView);
-    if (!host || xuiWidgetSetVisible(v->previewView,1)!=XUI_OK ||
-        xuiWidgetSetRect(v->previewView,(xui_rect_t){0,0,v->width,v->height})!=XUI_OK ||
-        xuiScrollViewSetOffset(v->previewView,0,0)!=XUI_OK) {
-        v->previewView=NULL;
-        return;
-    }
+    xui_widget scroll=uidPreviewNodeWidget(v->preview,v->node);
+    xui_widget host=v->fixedChildren ? xuiScrollFrameGetViewportWidget(scroll) : xuiScrollViewGetContentWidget(scroll);
+    if (!host || xuiWidgetSetVisible(scroll,1)!=XUI_OK ||
+        xuiWidgetSetRect(scroll,(xui_rect_t){0,0,v->width,v->height})!=XUI_OK ||
+        (!v->fixedChildren && xuiScrollViewSetOffset(scroll,0,0)!=XUI_OK)) return;
+    v->previewScroll=scroll;
+    v->previewContent=host;
     int index=0;
     for (int i=0;i<count;++i) {
         if (uidNodeAt(v->document,i,&node)!=UID_OK || !direct_child(&node,v->node)) continue;
@@ -108,11 +107,12 @@ static void create_child_preview(xide_form_scroll_viewport *v,const uid_editor *
 static void layout_children(xide_form_scroll_viewport *v)
 {
     v->childLayoutReady=0;
-    if (!v->previewView ||
-        xuiScrollViewSetContentSize(v->previewView,v->scroll.fContentWidth,v->scroll.fContentHeight)!=XUI_OK ||
-        xuiWidgetArrange(v->previewHost,(xui_rect_t){0,0,v->width,v->height})!=XUI_OK) return;
-    xui_widget host=xuiScrollViewGetContentWidget(v->previewView);
-    xui_rect_t content=xuiWidgetGetWorldRect(host);
+    if (!v->previewScroll) return;
+    float width=v->scroll.fContentWidth,height=v->scroll.fContentHeight;
+    int result=v->fixedChildren ? xuiScrollFrameSetContentSize(v->previewScroll,width,height)
+                                : xuiScrollViewSetContentSize(v->previewScroll,width,height);
+    if (result!=XUI_OK || xuiWidgetArrange(v->previewHost,(xui_rect_t){0,0,v->width,v->height})!=XUI_OK) return;
+    xui_rect_t content=xuiWidgetGetWorldRect(v->previewContent);
     for (int i=0;i<v->childCount;++i) {
         viewport_child *child=&v->children[i];
         child->bounds=(xui_rect_t){0};
@@ -190,7 +190,7 @@ static int paint_overview(xui_widget widget,xui_draw_context draw,uint32_t state
     for (int i=0;v->childLayoutReady && !result && i<v->childCount;++i) {
         viewport_child *child=&v->children[i];
         if (child->bounds.fW<=0 || child->bounds.fH<=0) continue;
-        xui_rect_t marker=marker_rect(child->bounds,region,scale);
+        xui_rect_t marker=marker_rect(child->bounds,v->fixedChildren ? visible : region,scale);
         result=proxy->drawRectFill(proxy,draw,marker,0xEDF3FBFFu);
         if (!result) result=proxy->drawRectStroke(proxy,draw,marker,1,0x657D9AFFu);
         if (!result && proxy->drawText && v->app->uiFont && marker.fW>=28 && marker.fH>=17) {
@@ -261,7 +261,7 @@ static int overview_input(xui_widget widget,const xui_event_t *event,void *user)
         if (!point_in(visible,x,y)) {
             xui_scroll_model_t model=v->scroll;
             float targetX=(x-region.fX)/scale,targetY=(y-region.fY)/scale;
-            for (int i=v->childCount-1;v->childLayoutReady && i>=0;--i) {
+            for (int i=v->childCount-1;!v->fixedChildren && v->childLayoutReady && i>=0;--i) {
                 xui_rect_t bounds=v->children[i].bounds;
                 if (bounds.fW<=0 || bounds.fH<=0 || !point_in(marker_rect(bounds,region,scale),x,y)) continue;
                 targetX=bounds.fX+bounds.fW/2.0f;
@@ -350,9 +350,11 @@ static int build(xide_form_scroll_viewport *v)
     TRY(xideDialogCreate(v->app,&v->window,"内容与初始视口",580,540,14));
     TRY(xideDialogSetCancel(v->window,cancel_view,v));
     TRY(xideDialogFormBegin(v->window,530,480));
-    TRY(xideDialogFormText(v->window,v->previewView
-        ? "蓝框为启动时的可见区域。拖动蓝框，或点击内容中的控件定位。"
-        : "蓝框为启动时的可见区域。拖动蓝框或点击内容区可调整起点。"));
+    const char *hint="蓝框为启动时的可见区域。拖动蓝框或点击内容区可调整起点。";
+    if (v->previewScroll) hint=v->fixedChildren
+        ? "视口内的控件固定在蓝框中。拖动蓝框或点击内容区可调整起点。"
+        : "蓝框为启动时的可见区域。拖动蓝框，或点击内容中的控件定位。";
+    TRY(xideDialogFormText(v->window,hint));
     TRY(xuiWidgetCreate(context,&v->overview));
     TRY(xuiWidgetSetAccessibleName(v->overview,"视口总览"));
     TRY(xuiWidgetSetFocusable(v->overview,1));
@@ -401,6 +403,7 @@ int xideFormScrollViewportOpen(xide_form_scroll_viewport **owner,xide_app *app,u
     float zoom=uidEditorZoom(editor);
     xui_widget source=uidEditorNodeWidget(editor,node),frame=source;
     int view=source && xuiWidgetGetType(source)==xuiScrollViewGetType(app->context);
+    v->fixedChildren=!view;
     if (view) frame=xuiScrollViewGetFrameWidget(source);
     xui_rect_t bounds=frame ? xuiWidgetGetContentRect(frame) : (xui_rect_t){0};
     v->width=lround(bounds.fW>0 ? bounds.fW/(double)zoom : number(v,"width",260));
@@ -418,7 +421,7 @@ int xideFormScrollViewportOpen(xide_form_scroll_viewport **owner,xide_app *app,u
     int result=xuiScrollFrameCreate(app->context,&v->probe,&desc);
     if (!result && (desc.fScrollbarSize==0 || desc.fMinThumbSize==0))
         result=xuiScrollFrameSetMetrics(v->probe,desc.fScrollbarSize,desc.fMinThumbSize,desc.fButtonSize);
-    if (!result && view) create_child_preview(v,editor);
+    if (!result && source) create_child_preview(v,editor);
     if (!result) result=build(v);
     if (!result) result=measure_overview(v);
     if (!result) result=xideDialogSetFocusRestore(v->window,focus);

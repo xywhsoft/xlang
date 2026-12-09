@@ -11789,6 +11789,27 @@ static xui_rect_t scrollOverviewRegion(xui_widget overview,float width,float hei
         outer.fY+inner.fY+(inner.fH-height*scale)/2,width*scale,height*scale};
 }
 
+static uint32_t scrollOverviewColor(xide_app *app,xui_widget overview,int x,int y)
+{
+    if (xuiRenderPrepare(app->context)!=XUI_OK) return 0;
+    xui_surface surface=xuiWidgetGetCacheSurface(overview,0);
+    xui_surface_desc_t desc={0};
+    xui_rect_t outer=xuiWidgetGetWorldRect(overview);
+    x-=outer.fX;
+    y-=outer.fY;
+    if (!surface || app->proxy.surfaceGetDesc(&app->proxy,surface,&desc)!=XUI_OK ||
+        x<0 || x>=desc.iWidth || y<0 || y>=desc.iHeight) return 0;
+    unsigned char *pixels=malloc((size_t)desc.iWidth*desc.iHeight*4);
+    if (!pixels) return 0;
+    uint32_t color=0;
+    if (app->proxy.surfaceReadRGBA(&app->proxy,surface,pixels,desc.iWidth*4)==XUI_OK) {
+        const unsigned char *p=pixels+((size_t)y*desc.iWidth+x)*4;
+        color=XUI_COLOR_RGBA(p[0],p[1],p[2],p[3]);
+    }
+    free(pixels);
+    return color;
+}
+
 static int testScrollViewport(xide_app *app,uid_context *registry,const char *directory,xide_model_error *failure)
 {
     xide_model_error error={0};
@@ -11798,10 +11819,11 @@ static int testScrollViewport(xide_app *app,uid_context *registry,const char *di
     size_t size=0;
     int passed=0;
     CHECK(path && uidDocumentCreate(registry,"ScrollViewport",&form)==UID_OK);
-    uid_id root=uidDocumentRoot(form),frameNode,viewNode,child,viewChild,leading,hidden;
+    uid_id root=uidDocumentRoot(form),frameNode,viewNode,child,fixed,viewChild,leading,hidden;
     CHECK(uidAddNode(form,"xui.scrollFrame",root,"content",&frameNode)==UID_OK && uidRenameNode(form,frameNode,"editorFrame")==UID_OK &&
           uidAddNode(form,"xui.scrollView",root,"content",&viewNode)==UID_OK && uidRenameNode(form,viewNode,"editorView")==UID_OK &&
           uidAddNode(form,"xui.button",frameNode,"content",&child)==UID_OK && uidRenameNode(form,child,"endButton")==UID_OK &&
+          uidAddNode(form,"xui.label",frameNode,"content",&fixed)==UID_OK && uidRenameNode(form,fixed,"fixedLabel")==UID_OK &&
           uidAddNode(form,"xui.label",viewNode,"content",&leading)==UID_OK && uidRenameNode(form,leading,"overviewTitle")==UID_OK &&
           uidAddNode(form,"xui.button",viewNode,"content",&viewChild)==UID_OK && uidRenameNode(form,viewChild,"details")==UID_OK &&
           uidAddNode(form,"xui.label",viewNode,"content",&hidden)==UID_OK && uidRenameNode(form,hidden,"hiddenMarker")==UID_OK);
@@ -11809,8 +11831,10 @@ static int testScrollViewport(xide_app *app,uid_context *registry,const char *di
         {frameNode,"x",uidNumber(24)},{frameNode,"y",uidNumber(28)},{frameNode,"width",uidNumber(250)},
         {frameNode,"height",uidNumber(168)},{frameNode,"metrics.contentWidth",uidNumber(520)},
         {frameNode,"metrics.contentHeight",uidNumber(340)},{frameNode,"value.offsetX",uidNumber(20)},
-        {frameNode,"value.offsetY",uidNumber(30)},{child,"x",uidNumber(430)},{child,"y",uidNumber(270)},
+        {frameNode,"value.offsetY",uidNumber(30)},{child,"x",uidNumber(242)},{child,"y",uidNumber(84)},
         {child,"text",uidString("末尾控件")},
+        {fixed,"x",uidNumber(24)},{fixed,"y",uidNumber(25)},{fixed,"width",uidNumber(35)},
+        {fixed,"height",uidNumber(26)},{fixed,"text",uidString("固定控件")},
         {viewNode,"x",uidNumber(300)},{viewNode,"y",uidNumber(28)},{viewNode,"width",uidNumber(240)},
         {viewNode,"height",uidNumber(170)},{viewNode,"metrics.contentWidth",uidNumber(410)},
         {viewNode,"metrics.contentHeight",uidNumber(280)},{viewNode,"value.offsetX",uidNumber(500)},
@@ -11842,12 +11866,17 @@ static int testScrollViewport(xide_app *app,uid_context *registry,const char *di
     CHECK(overview && offsetX && offsetY && xuiNumericInputGetValue(offsetX)==20 && xuiNumericInputGetValue(offsetY)==30);
     xui_rect_t map=scrollOverviewRegion(overview,520,340);
     float scale=map.fW/520.0f;
+    int markerX=map.fX+(20+34)*scale,markerY=map.fY+(30+35)*scale;
+    CHECK(scrollOverviewColor(app,overview,markerX,markerY)==0xEDF3FBFFu);
+    CHECK(scrollOverviewColor(app,overview,map.fX+(20+246)*scale,map.fY+(30+92)*scale)==0xEEF2F7FFu);
     int x=map.fX+(20+viewport.fW/2)*scale,y=map.fY+(30+viewport.fH/2)*scale;
     CHECK(xuiInputPointerMove(app->context,x,y,0)==XUI_OK &&
           xuiInputPointerDown(app->context,x,y,XUI_POINTER_BUTTON_LEFT,XUI_POINTER_BUTTON_LEFT)==XUI_OK && settle(app) &&
           xuiGetPointerCapture(app->context)==overview &&
           xuiInputPointerMove(app->context,x+32,y+28,XUI_POINTER_BUTTON_LEFT)==XUI_OK && settle(app) &&
           xuiNumericInputGetValue(offsetX)>20 && xuiNumericInputGetValue(offsetY)>30 && !document->dirty);
+    CHECK(scrollOverviewColor(app,overview,markerX+32,markerY+28)==0xEDF3FBFFu &&
+          scrollOverviewColor(app,overview,markerX,markerY)!=0xEDF3FBFFu);
     CHECK(xuiInputPointerMove(app->context,x,y,XUI_POINTER_BUTTON_LEFT)==XUI_OK && settle(app) &&
           xuiNumericInputGetValue(offsetX)==20 && xuiNumericInputGetValue(offsetY)==30 &&
           xuiInputPointerMove(app->context,x+22,y+15,XUI_POINTER_BUTTON_LEFT)==XUI_OK && settle(app) &&
@@ -11855,8 +11884,19 @@ static int testScrollViewport(xide_app *app,uid_context *registry,const char *di
           settle(app) && xuiOverlayTop(app->context)==dialog && !xuiGetPointerCapture(app->context) &&
           xuiInputPointerUp(app->context,x+22,y+15,XUI_POINTER_BUTTON_LEFT,0)==XUI_OK &&
           xuiNumericInputGetValue(offsetX)==20 && xuiNumericInputGetValue(offsetY)==30);
+    CHECK(scrollOverviewColor(app,overview,markerX,markerY)==0xEDF3FBFFu);
     xui_widget width=findNamed(dialog,numbers,"内容宽度");
-    CHECK(width && xuiNumericInputStep(width,1)==XUI_OK && xuiNumericInputStep(width,1)==XUI_OK && settle(app));
+    xui_widget height=findNamed(dialog,numbers,"内容高度");
+    CHECK(width && height);
+    xui_widget widthInput=xuiNumericInputGetInputWidget(width),heightInput=xuiNumericInputGetInputWidget(height);
+    CHECK(xuiInputSetText(widthInput,"245")==XUI_OK && xuiNumericInputCommit(width)==XUI_OK &&
+          xuiInputSetText(heightInput,"160")==XUI_OK && xuiNumericInputCommit(height)==XUI_OK && settle(app));
+    map=scrollOverviewRegion(overview,250,168);
+    scale=map.fW/250.0f;
+    CHECK(scrollOverviewColor(app,overview,map.fX+246*scale,map.fY+92*scale)==0xEDF3FBFFu && !document->dirty);
+    CHECK(xuiInputSetText(widthInput,"520")==XUI_OK && xuiNumericInputCommit(width)==XUI_OK &&
+          xuiInputSetText(heightInput,"340")==XUI_OK && xuiNumericInputCommit(height)==XUI_OK &&
+          xuiNumericInputStep(width,1)==XUI_OK && xuiNumericInputStep(width,1)==XUI_OK && settle(app));
     map=scrollOverviewRegion(overview,522,340);
     CHECK(clickAt(app,map.fX+map.fW-3,map.fY+map.fH-3,1) && settle(app));
     if (xuiNumericInputGetValue(offsetX)!=522-viewport.fW || xuiNumericInputGetValue(offsetY)!=340-viewport.fH)
@@ -11915,7 +11955,7 @@ static int testScrollViewport(xide_app *app,uid_context *registry,const char *di
           uidGetProperty(restored,frameNode,"value.offsetY",&value)==UID_OK && value.number==actualY &&
           uidGetProperty(restored,viewNode,"value.offsetX",&value)==UID_OK && value.number==178 &&
           uidGetProperty(restored,viewNode,"value.offsetY",&value)==UID_OK && value.number==118);
-    puts("Scroll viewport: child markers, managed layout reflow, native clamp, cancel, undo/redo, zoom and reopen passed.");
+    puts("Scroll viewport: fixed and scrolling child markers, native clipping and reflow, drag cancel, undo/redo, zoom and reopen passed.");
     passed=1;
 cleanup:
     if (!passed && failure) *failure=error;
@@ -12125,6 +12165,13 @@ static int runLayoutProject(xide_app *app,const char *directory,const char *comp
         "   assert details.fX+details.fW<=viewPort.fX+viewPort.fW and details.fY+details.fH<=viewPort.fY+viewPort.fH, \"selected control appears inside the startup viewport\"\n"
         "   auto nativeChild=scrolling.control_endButton.getParent() as Widget\n"
         "   assert nativeChild==(frame.getViewportWidget() as Widget), \"native scroll frame child host\"\n"
+        "   auto fixed=scrolling.control_fixedLabel.getWorldRect()\n"
+        "   auto framePort=nativeChild.getWorldRect()\n"
+        "   assert fixed.fX==framePort.fX+24 and fixed.fY==framePort.fY+25, \"fixed child starts at viewport coordinates\"\n"
+        "   assert frame.setOffset(c_float(0),c_float(0))==0 and ui.layout()==0\n"
+        "   auto afterScroll=scrolling.control_fixedLabel.getWorldRect()\n"
+        "   assert fixed.fX==afterScroll.fX and fixed.fY==afterScroll.fY and fixed.fW==afterScroll.fW and fixed.fH==afterScroll.fH, \"scroll offset keeps viewport children fixed\"\n"
+        "   println(\"FORM_F5_FIXED_SCROLL_FRAME_CHILD\")\n"
         "   auto visibility=buildStartupVisibility(ui,importedRoot)\n   assert ui.layout()==0\n"
         "   auto firstVisible=visibility.control_button1.getWorldRect()\n"
         "   auto nextVisible=visibility.control_button3.getWorldRect()\n"
