@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "root": "F:\\CodexBuilds\\xide-combo-focus-20261208\\native-ide-source",
+  "root": "F:\\CodexBuilds\\xide-radio-tab-policy-20261209\\native-ide-source",
   "files": [
     {
       "path": "config/includes.rsp",
@@ -13884,7 +13884,7 @@
     },
     {
       "path": "src/xui/controls/xui_choice_internal.h",
-      "sha256": "b2b8312483a66fe3191e59a4cf6d8ccf3aea9d9a2d5f08b3935c34c1dabb13e8"
+      "sha256": "b6902f430200a5d91abf9334763614539b0db98ad8d158a6c2aa700d6116b2b7"
     },
     {
       "path": "src/xui/controls/xui_color_picker.c",
@@ -13996,7 +13996,7 @@
     },
     {
       "path": "src/xui/controls/xui_radio.c",
-      "sha256": "d45b65730a3de551bc400d0a39eb2e7b5b0bb461d5785a2b71618c309d21ee7d"
+      "sha256": "c65274bc8cb5bf8752c8d26689580544b43a2b1c7704a1f95e004806ee7de1f6"
     },
     {
       "path": "src/xui/controls/xui_range_slider.c",
@@ -14164,7 +14164,7 @@
     },
     {
       "path": "src/xui/core/xui_input.c",
-      "sha256": "803edfbc8748ceaf94f5d64fe2af0c440d8e6c200d251d220f2ea39a24202ff7"
+      "sha256": "a6af9504a287d6e666c4200f00533819c0b77766c2840b049fe2fbc784d6f6bd"
     },
     {
       "path": "src/xui/core/xui_input_bidi.inl",
@@ -14292,7 +14292,7 @@
     },
     {
       "path": "src/xui/core/xui_widget.c",
-      "sha256": "b1e84b40b4b7afc14fd9d0c1105f0d7a912965ad57929ef5068c495cf653206f"
+      "sha256": "7628493d6c467fb9cde315df81f610f5502a82ada883463f734d7e50e38011e9"
     },
     {
       "path": "src/xui/core/xui_widget_callback_snapshot_internal.h",
@@ -15371,6 +15371,6 @@
       "sha256": "128d2491713f5102ff07461ceb7c2511edae25f5aa8bddc1e6d5afd1e7873632"
     }
   ],
-  "sourceManifestSha256": "592ab8ebe2d9f198bedb87b621464a653a01989cd5bc31e0cd5f08ba07426618",
+  "sourceManifestSha256": "5a4795d8e26ab633f0907234d8ab85b87e33ee649fd348c535f0319e34613a96",
   "fullSourceTreeNotIncludedInConsumerSdk": true
 }
