@@ -118,7 +118,11 @@ static const char* property(const legacy_node* node, const char* key)
     for (size_t i = 0; i < xrtValueCount(properties); ++i) {
         xvalue* row = xrtValueArrayAt(properties, i);
         const char* id = text(field(row, "id"));
-        if (id && !strcmp(id, key)) return text(field(row, "value"));
+        if (id && !strcmp(id, key)) {
+            /* UIDesign v1 treats a property row without a value as empty. */
+            const xvalue* value = field(row, "value");
+            return value ? text(value) : "";
+        }
     }
     return NULL;
 }

@@ -17991,7 +17991,9 @@ static int testLegacyCollectionImport(xide_app* app,const char* directory,xide_m
         "{\"id\":44,\"type\":\"listview\",\"parentId\":0,\"rect\":{\"x\":510,\"y\":202,\"w\":225,\"h\":155},"
         "\"properties\":[{\"id\":\"data.selected\",\"value\":\"2\"}]},"
         "{\"id\":45,\"type\":\"tableview\",\"parentId\":0,\"rect\":{\"x\":18,\"y\":340,\"w\":460,\"h\":100},"
-        "\"properties\":[{\"id\":\"data.columns\",\"value\":\"\"},{\"id\":\"data.rows\",\"value\":\"\"}]}]}}";
+        "\"properties\":[{\"id\":\"data.columns\"},{\"id\":\"data.rows\",\"value\":\"\"}]},"
+        "{\"id\":46,\"type\":\"tableview\",\"parentId\":0,\"rect\":{\"x\":18,\"y\":450,\"w\":460,\"h\":100},"
+        "\"properties\":[{\"id\":\"data.rows\"}]}]}}";
     xide_model_error error={0};
     char* input=xidePathResolve(directory,"Collections.uidesign.json");
     char* form=xidePathResolve(directory,"LegacyCollections.xform.json");
@@ -18008,6 +18010,12 @@ static int testLegacyCollectionImport(xide_app* app,const char* directory,xide_m
     CHECK(xuiTableViewGetColumnWidth(table,1)==121);
     CHECK(tableViewCellEquals(table,1,2,"30"));
     CHECK(tableSelection(table,0,-1));
+    xui_widget rowsOnly=xuiWidgetGetLastChild(xuiWidgetGetParent(table));
+    xui_widget emptyTable=xuiWidgetGetPrevSibling(rowsOnly);
+    CHECK(rowsOnly && xuiWidgetGetType(rowsOnly)==tableType &&
+          xuiTableViewGetColumnCount(rowsOnly)==3 && xuiTableViewGetRowCount(rowsOnly)==0);
+    CHECK(emptyTable && xuiWidgetGetType(emptyTable)==tableType &&
+          xuiTableViewGetColumnCount(emptyTable)==0 && xuiTableViewGetRowCount(emptyTable)==0);
     xui_widget grid=xuiTableGridGetTableView(findType(canvas,gridType));
     CHECK(grid && xuiTableViewGetColumnCount(grid)==6 && xuiTableViewGetRowCount(grid)==1 &&
           !strcmp(xuiTableViewGetColumn(grid,1)->sTitle,"Border Colour") &&
@@ -18035,6 +18043,10 @@ static int testLegacyCollectionImport(xide_app* app,const char* directory,xide_m
           xideEditorOpen(app,form,&error) && settle(app));
     canvas=xuiWidgetGetParent(xideFormViewFocus(app->activeDocument));
     CHECK(xuiListViewIsItemSelected(findType(canvas,listType),1));
+    rowsOnly=xuiWidgetGetLastChild(xuiWidgetGetParent(findType(canvas,tableType)));
+    emptyTable=xuiWidgetGetPrevSibling(rowsOnly);
+    CHECK(rowsOnly && xuiTableViewGetColumnCount(rowsOnly)==3 && xuiTableViewGetRowCount(rowsOnly)==0 &&
+          emptyTable && xuiTableViewGetColumnCount(emptyTable)==0 && xuiTableViewGetRowCount(emptyTable)==0);
     puts("Legacy table collections retained runtime defaults, inferred types, escaped text and dormant list selection.");
     passed=1;
 cleanup:
@@ -19480,6 +19492,7 @@ static int runTableAuthoringProject(xide_app *app,const char *directory,const ch
         "   auto sparse=legacy.control_table1\n"
         "   assert sparse.getColumnCount()==3 and sparse.getRowCount()==3 and sparse.getColumnWidth(c_int(1))==c_float(121), \"XGE table defaults\"\n"
         "   assert legacy.control_table2.getColumnCount()==0 and legacy.control_table2.getRowCount()==0, \"explicitly empty table\"\n"
+        "   assert legacy.control_table3.getColumnCount()==3 and legacy.control_table3.getRowCount()==0, \"empty rows keep default columns\"\n"
         "   auto importedGrid=xui.tableView(legacy.control_grid1) as TableViewPart\n"
         "   auto colourSetting,colourId,colourTitle,colourRect=importedGrid.getColumn(c_int(1))\n"
         "   auto boolSetting,boolId,boolTitle,boolRect=importedGrid.getColumn(c_int(2))\n"
@@ -19828,9 +19841,9 @@ static int testContainerMappings(xide_app *app,uid_context *registry,const char 
         "{\"id\":15,\"type\":\"accordion\",\"parentId\":0,\"rect\":{\"x\":690,\"y\":390,\"w\":180,\"h\":130},"
         "\"properties\":[{\"id\":\"data.sections\",\"value\":\" Archive | false | true | -5 \\r\\n Details | true | false | 552 \"}]},"
         "{\"id\":16,\"type\":\"tabs\",\"parentId\":0,\"rect\":{\"x\":900,\"y\":390,\"w\":100,\"h\":80},"
-        "\"properties\":[{\"id\":\"data.items\",\"value\":\"\"}]},"
+        "\"properties\":[{\"id\":\"data.items\"}]},"
         "{\"id\":17,\"type\":\"accordion\",\"parentId\":0,\"rect\":{\"x\":900,\"y\":480,\"w\":100,\"h\":80},"
-        "\"properties\":[{\"id\":\"data.sections\",\"value\":\"\"}]}]}}";
+        "\"properties\":[{\"id\":\"data.sections\"}]}]}}";
     xide_model_error error={0};
     xide_text_file file={0};
     uid_document *imported=NULL;
@@ -20078,6 +20091,17 @@ static int testContainerMappings(xide_app *app,uid_context *registry,const char 
     dialog=xuiOverlayTop(app->context);
     CHECK(xuiInputSetText(xuiNumericInputGetInputWidget(findNamed(dialog,numbers,"左侧")),"44")==XUI_OK &&
           clickWidget(app,findButton(dialog,buttons,"取消"),-1,-1) && !xideFormViewsHasModal(app));
+    uid_id emptyTabs=uidNodeFindName(imported,"tabs3");
+    CHECK(selectOutlineNode(app,emptyTabs) && beginProperty(app,grid,xuiPropertyGridFindProperty(grid,"pages")) && settle(app));
+    dialog=xuiOverlayTop(app->context);
+    xui_widget emptyPreview=findNamed(dialog,tabsType,"Tabs 页面预览");
+    CHECK(emptyPreview && xuiTabsGetItemCount(emptyPreview)==0 &&
+          clickWidget(app,findButton(dialog,buttons,"添加页面"),-1,-1) && settle(app) && xuiTabsGetItemCount(emptyPreview)==1);
+    CHECK(clickWidget(app,findButton(dialog,buttons,"应用"),-1,-1) && settle(app) &&
+          outlineMember(tree,emptyTabs,"新页面"));
+    CHECK(xideFormViewUndo(document,0) && settle(app) && !outlineMember(tree,emptyTabs,"新页面") &&
+          xideFormViewUndo(document,1) && settle(app) && outlineMember(tree,emptyTabs,"新页面") &&
+          xideFormViewUndo(document,0) && settle(app) && !outlineMember(tree,emptyTabs,"新页面"));
     CHECK(xideFormViewSave(app,document,&error) && xideEditorClose(app,document,0,&error) &&
           xideEditorOpen(app,path,&error) && settle(app));
     document=app->activeDocument;
