@@ -1,0 +1,1939 @@
+{
+  "schemaVersion": 2,
+  "profile": "xlang-ide-xge3-matched-set",
+  "version": "3.0.0",
+  "policy": {
+    "runtimeOwner": "xge.dll",
+    "xrtLinkage": "shared",
+    "replaceAsMatchedSetOnly": true
+  },
+  "buildDefines": [
+    "XGE_XRT_PROFILE_IDE"
+  ],
+  "xrtDirectory": "extlibs/xrt",
+  "xrtDeclarationMode": "upstream",
+  "configurationHeader": "xge_build_config.h",
+  "requiredXrtModules": [
+    "XRT_MODULE_CODEC_BASE64",
+    "XRT_MODULE_CODEC_HEX",
+    "XRT_MODULE_CODEC_PERCENT",
+    "XRT_MODULE_FILE_TEMP",
+    "XRT_MODULE_PROCESS_RUN",
+    "XRT_MODULE_SEM",
+    "XRT_MODULE_XID",
+    "XRT_MODULE_NET_TCP_DIAL_SYNC",
+    "XRT_MODULE_TLS_STREAM_DIAL_FUTURE",
+    "XRT_MODULE_TLS_STREAM_FUTURE",
+    "XRT_MODULE_TLS_VERIFY",
+    "XRT_MODULE_X509_STORE_SYSTEM",
+    "XRT_MODULE_HTTP1_BODY",
+    "XRT_MODULE_CRYPTO_SHA256"
+  ],
+  "requiredExports": [
+    "xgeRenderRequestAfter",
+    "xuiCodeEditSetCompletionOptions",
+    "xuiCodeProviderSetCompletion",
+    "xuiEditSetBehavior",
+    "xuiEditSetEvent",
+    "xuiOverlayAttach",
+    "xuiGetPointerCapture",
+    "xuiReleasePointerCapture",
+    "xuiSetPointerCapture",
+    "xuiSetPointerCaptureEx",
+    "xuiWidgetSetCacheRenderCallback",
+    "xuiWidgetSetDock",
+    "xuiWidgetSetLayoutType",
+    "xuiWidgetSetSizeMode",
+    "xuiStyleBeginUpdate",
+    "xuiStyleEndUpdate",
+    "xuiStyleSetDefault",
+    "xuiStyleSetToken",
+    "xuiStyleFindProperty",
+    "xuiWidgetAddStyleClass",
+    "xrtBase64Encode",
+    "xrtHexEncode",
+    "xrtPercentEncodeNew",
+    "xrtFileTemp",
+    "xrtProcessRun",
+    "xrtSemCreate",
+    "xrtXidMake",
+    "xrtNetConnect",
+    "xrtTlsDialAsync",
+    "xrtTlsStreamSendAsync",
+    "xrtTlsVerifierCreate",
+    "xrtX509StoreSystem",
+    "xrtHttp1BodyRead",
+    "xrtSha256Init",
+    "xuiDockPanelSetTabScrollButtonsVisible",
+    "xuiDockPanelGetTabScrollButtonsVisible",
+    "xuiDockPanelGetPaneTabScrollRects",
+    "xuiCodeFindScopeSetActiveEditor",
+    "xuiCodeFindScopeGetActiveEditor",
+    "xuiCodeFindScopeGetFindWindow",
+    "xuiCodeFindScopeFindNext",
+    "xuiCodeFindScopeRefresh",
+    "xuiTerminalSetNewlineMode",
+    "xuiTerminalGetNewlineMode",
+    "xuiTreeViewSetIconRenderer",
+    "xuiCodeEditSetTokenStyleResolver",
+    "xuiCodeEditGetTokenStyleResolver",
+    "xuiCodeDocumentBatchPrepare",
+    "xuiCodeDocumentBatchCommit",
+    "xuiCodeDocumentBatchDestroy",
+    "xuiCodeDocumentBatchCapture",
+    "xuiCodeDocumentBatchDescribe",
+    "xuiCodeDocumentBatchStage",
+    "xuiCodeDocumentBatchAccept",
+    "xuiCodeDocumentBatchPayloadDestroy",
+    "xuiCodeDocumentBatchCommitChecked"
+  ],
+  "privateCandidate": true,
+  "formalRelease": false,
+  "provenance": {
+    "sourceCommit": "51a90795b2c559cf5600fbc572d8cd0e395342f2",
+    "sourceWorktreeDirty": true,
+    "sourceFreeze": "provenance/xge3-5a4795d8e26a-c8a99d397457-25bafe8a/source-freeze.json",
+    "sourceFreezeSha256": "5a4795d8e26ab633f0907234d8ab85b87e33ee649fd348c535f0319e34613a96",
+    "sourceBuildReport": "provenance/xge3-5a4795d8e26a-c8a99d397457-25bafe8a/source-build-report.json",
+    "sourceBuildReportSha256": "c8a99d397457c250cd376d531a16aa2e5ab2c1b84300b3ac19e2c8cb67b883aa",
+    "proxyVersion": 18,
+    "publicAbiSchema": 2,
+    "publicAbiFingerprint": "401fa18a3cbbd3cb",
+    "xrt": {
+      "source_repository": "D:\\GIT\\xrt",
+      "source_branch": "master",
+      "source_commit": "d93ac3ac7290ca65c4683d47a1206a0b47f3ce93",
+      "source_worktree_dirty": false,
+      "source_snapshot_sha256": "75ae2a7a398b263518c11ab73d36fe4f3d9a9b8a47fa14b4539237386a311498",
+      "header_sha256": "fe851d14d352bf9f330b88ca5d464ff7a5f7238476a7e171560e8aa5296cf9f6",
+      "declaration_header_sha256": "1c9ab24d2cf2f04f6e23c9ebb7b428844d2e29f748352b3ec7b39764ef64eab5",
+      "generation": "tools/amalgamate.py in isolated source snapshot",
+      "text_eol": "lf",
+      "snapshot_mode": "immutable_base_with_explicit_overlays",
+      "overlay_files": {},
+      "requested_extensions": [
+        "xllm",
+        "xllm-session",
+        "xwork"
+      ],
+      "extensions": [
+        "xllm",
+        "xllm-session",
+        "xhttp",
+        "xhttp-policy",
+        "xhttp-client",
+        "xwork"
+      ]
+    }
+  },
+  "files": [
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/include/xhttp/detail/support.h",
+      "sha256": "1d305921805735fd809ab736b1bdf5ec71a297dbd5b35c218be13c3e2a6024a1"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/include/xhttp/export.h",
+      "sha256": "62d31ab70ba08002dcd72e424841b2757d3749b72a1aadb055fcac53579f89e1"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/include/xhttp/features.h",
+      "sha256": "9765818178025be6afde38113844db321db8ea43da6e024f101206a4f31905bc"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/include/xhttp.h",
+      "sha256": "d5439dbc78b6a690ee012964ba0fcbb2b9b9ba89f03fc33491c19f4b9a9cebbe"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/include/xrt/cookie.h",
+      "sha256": "8a96fe4c544a2c2db6a3341016e1df960a5e25bfae5826773274fd88c05ba896"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/include/xrt/form.h",
+      "sha256": "dfe1e0e683818c3725ae76b960e8889ec62e8773ce673f728a242491a0a8325b"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/include/xrt/form_data.h",
+      "sha256": "43daef9cd2871ea408556a9f56de61c99479fb171084b363beeb0dd8e8f47c4e"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/include/xrt/http_accept.h",
+      "sha256": "8884d69836b47f5465ae8852bbc123a39f89eb35718b4f603457f3496d13a672"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/include/xrt/http_auth.h",
+      "sha256": "bb8ce25c49313158337bfd3d9475f7d926a7d52460a1a824b8f10f9ea95018c9"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/include/xrt/http_body.h",
+      "sha256": "1599bdaba6fd96dfd65d8f29fbf4ad0e6960929e507a1d8a93b6f5c5f280f84f"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/include/xrt/http_body_compose.h",
+      "sha256": "c92b7d7ef3e4a90f8532a09c270dda9068d429ffe8dcb1cd9d6c9a0ec7f4c248"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/include/xrt/http_body_decode.h",
+      "sha256": "06e2bf1dce78dbfff5da621f1724b028cf94cfcbccf5cc666bfcc2d5f72ff263"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/include/xrt/http_body_deflate.h",
+      "sha256": "cf56b3b1ead188a28b990901f7cd768c636e7d2c3143c165a166267ec0130c30"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/include/xrt/http_body_inflate.h",
+      "sha256": "d5433d6c75163527d04cc6d326889352bbedac83b9c24188942999cd8c29a805"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/include/xrt/http_body_stream.h",
+      "sha256": "97be7d009b0c7e51ff460583f41e644098b6293e458aa6c4b2c53794dea37cab"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/include/xrt/http_bridge.h",
+      "sha256": "a58df8a06db4c3f30be16d5ee75879421411541cb8764daf6cbaa349f2acca08"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/include/xrt/http_cache.h",
+      "sha256": "a42e511b3d2c8e161b44f35385956508c254bc3b0811f7fbbfc1b4ade70ccfa3"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/include/xrt/http_cache_status.h",
+      "sha256": "f35ccec498c4f0253dd19939d4254db030e804e7be08e36305768c8b4ea66476"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/include/xrt/http_cache_time.h",
+      "sha256": "152f7fb9876cb88be9dbbe83552c986711a32893560d29cf0c0991fa608eb4a9"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/include/xrt/http_client.h",
+      "sha256": "beedcf44318ab02a4c21a822b88a09007dac454937818032db86f282825084ef"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/include/xrt/http_content_disposition.h",
+      "sha256": "2552e90a93c4ae64b37103c5f3bc6047024210a9a14b668c1e8ea721a0456ca1"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/include/xrt/http_digest.h",
+      "sha256": "5315966c27336d7c42c81d804207efd1c4be0350e45a45a7bd0cd3923a9f3dd7"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/include/xrt/http_exchange.h",
+      "sha256": "4f67196090a9682f51f7eb550e3fdda628a0f11a42fbc0fe208d06ca3d933e0b"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/include/xrt/http_exchange_async.h",
+      "sha256": "a19246a5533c83f4d785208df021b087fce86f95ae1b9747ac9c807f436c4ed2"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/include/xrt/http_ext_value.h",
+      "sha256": "e16435cb555c44db11c311560e3036e4fda00e83abaaa180f60bab90900f6a8c"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/include/xrt/http_forward.h",
+      "sha256": "eac386ca224fb90bcb318d186fbff50b8355b280ce3c012a780488d54753ff54"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/include/xrt/http_forwarded.h",
+      "sha256": "57a358ab5f33932719f9354ce5e4e25a3ccaa8209397ccf982437ec81906f2fc"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/include/xrt/http_headers.h",
+      "sha256": "33bef1ef5cda6cedd11f4c67298884b1d63a4cd9d6d2fe7b4dfa393351a5557d"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/include/xrt/http_language.h",
+      "sha256": "68a3b664ca1da332b401176fe1b3fca19be19ce76bfeac9ae0a9b9624600c9b4"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/include/xrt/http_link.h",
+      "sha256": "47588d7dccc542fcaade7fbedba0f4799242936cda49217cf14fd5fbbea1d29f"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/include/xrt/http_origin.h",
+      "sha256": "c47375484709608419e813173579be4868e072c5ba0afd075bcb872ca5dab05b"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/include/xrt/http_priority.h",
+      "sha256": "d349dfe21a7c1486e307c845fc4776ea66d0c7f2dc46189a42da98945f2a7157"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/include/xrt/http_proxy_status.h",
+      "sha256": "4bea0bd640595ac76c285d716a379cc983ef2fb4127dd1b6100bed425ef2223b"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/include/xrt/http_retry.h",
+      "sha256": "30d0d7f99309ceee0eba3e34a0704201ac6c17ac2998b8a6ef63302df134c67f"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/include/xrt/http_semantics.h",
+      "sha256": "909ce64cfae372ae5913fb931c27f776b54a464f6bd702734faef07f7ff3386b"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/include/xrt/http_server.h",
+      "sha256": "fc0fe46f421a6877b0b88bc3a6618256839ca892d44704f675db7b1464a60c05"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/include/xrt/http_server_exchange.h",
+      "sha256": "e901669baf64425770321c22d212b44ccedd10e691515580a62ba8b8a5bb0efc"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/include/xrt/http_server_response_async.h",
+      "sha256": "68a0ea94770bae168f5ccf96549783678c6d3b8f73b28889a06f54cd6efe2d28"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/include/xrt/http_sse.h",
+      "sha256": "7e1fb21bbba246f558f4a2e69f33817914e60b6b507e5c60009bfa7d29abc810"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/include/xrt/http_structured.h",
+      "sha256": "43a1add879dc3c483b37eb896beeb52b273a9931acece8adfcbfbffee69034cb"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/include/xrt/http_vary.h",
+      "sha256": "f0df627c99ab2ea69c76ee049f9177328b576281554c41eb3dfd984cda542f76"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/include/xrt/http_via.h",
+      "sha256": "f86aad13e98204421ab9b75be5b90d378c2dc5d2ea8e03f3d570011cf9d9952f"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/include/xrt/mime.h",
+      "sha256": "b37934ca8d143c95ba6209fc96226cf90c73d4e7ce543eebe226eea46ce42ec5"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/include/xrt/multipart.h",
+      "sha256": "0d4549e3ec1087ab1b1ef261c8992ff06f460fa7ed62197d0e6cb12674483f99"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/include/xrt/query.h",
+      "sha256": "9790a524c9beec3b9dfbb2ca88137eaa33fe3435d9110d1ddadb1e3efa48d911"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/include/xrt/query_params.h",
+      "sha256": "9f5764944339af46a27f5cf33b3da583d3ded04b72cdde7cd09afe13c5d9c944"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/include/xrt/url.h",
+      "sha256": "8dda64d8dd0d7952e2d2e8fcf91fe5a17c8a62dabb42ab00b770bfe93653f8f7"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/src/internal/xhttp_internal.h",
+      "sha256": "ee78accccec81f64dac845252531dc376ed402d399eaf05ce4087c69bfe4b8f3"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/src/internal/xrt_codec.h",
+      "sha256": "e6045a71836c9c92cc8efc4ef6e15e26f14dfdc8ffdb6407835c0c4741474ddc"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/src/internal/xrt_cookie.h",
+      "sha256": "fdd151c9f0defad12efe79dcfaacb99576aef0e851e900c1d016573494ff1df7"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/src/internal/xrt_form.h",
+      "sha256": "0ffad5b0eb6ed0c2c0f2c5c7d1511d56563a5b086fdf424e36b163564bda62d6"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/src/internal/xrt_form_data.h",
+      "sha256": "4ff332808db39bf8168152765a25c239bffe4c1bd8416d6646343429e103449d"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/src/internal/xrt_http.h",
+      "sha256": "e208345e6a1ed3f7c279f0c97c4838ac5fc062cfe89a21cf37aea7a987c3f858"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/src/internal/xrt_http_body.h",
+      "sha256": "97b13801aaeedd0b9ae3b63c9a749bb9f0968f209269e8c42abd575cd23ddae4"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/src/internal/xrt_http_body_stream.h",
+      "sha256": "49ada79d5b5e5c0a3a5feacb63234f3c178880f80cc78e6429bae0a2cf4c8530"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/src/internal/xrt_http_body_transform.h",
+      "sha256": "ed0ac222dd7403adcc5c86b767e000ad0f5b9db2df39c1e38cf787b37927c08d"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/src/internal/xrt_http_cache.h",
+      "sha256": "33a7bb4515f8ee9c36693276202c41150738f4774dafd291d72c8f3b4bbc6831"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/src/internal/xrt_http_client.h",
+      "sha256": "42f6efb16eafe0da8b8deb037264db2fc8a208134960c34fbd53649c9d813dac"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/src/internal/xrt_http_exchange.h",
+      "sha256": "395d930810f603392abd8b4993ced0f7f8fc9e93f626e9dc040d85cde57f187e"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/src/internal/xrt_http_link.h",
+      "sha256": "e030e6d02d78ad16093ac7e3611ee6f6869f5ad35866139d3fe4d20ce076b726"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/src/internal/xrt_http_origin.h",
+      "sha256": "3e621672b5e7f92c3d0fcb786c96e452856cf5421332d02a0bfe98b1231cf412"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/src/internal/xrt_http_semantics.h",
+      "sha256": "ed5c5b13a1d6594885665b24162f00ff2b4ea42e0403cadd1091b63b46f5afab"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/src/internal/xrt_http_server.h",
+      "sha256": "5b21b6110448ceb155af494e3bf01c0cb47aa16cf4ff982b51ed3d7836754953"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/src/internal/xrt_http_structured_status.h",
+      "sha256": "dd363b11bcff2759389b0bd2b2064544fe1d8392949724d1e256b1cc85c21e48"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/src/internal/xrt_internal.h",
+      "sha256": "09b133047045f3b1625102a99e62c91a94fcd103dc25c22d63b1f7028d9a5bbb"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/src/internal/xrt_mime.h",
+      "sha256": "bcffca51b212eac2a6a87175406ee99861c1e685a1439dbf32fbaf2144ec4474"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/src/internal/xrt_query.h",
+      "sha256": "a89e12510376c2261fce80953e7e7dd70e1f313890e5692dbefb3948392501ba"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/src/internal/xrt_query_codec.h",
+      "sha256": "e9c18b39757fa62b4bdc70e5149d11bfc038d2415d9effd3e248f08dec882c65"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/src/internal/xrt_query_params.h",
+      "sha256": "6db4679dc020fa55b2ca3dc5e01fd7c418d60c9d3dcfd48bb627f3945f0bccb3"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp/src/internal/xrt_url.h",
+      "sha256": "2de30a9cd9988854693935be56e89e86e6aa417c050b2fda8866424e102642a6"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp-client/include/xhttp-client/export.h",
+      "sha256": "652a3c85d5795ba04d498f8c231e30c873551cb84a696fa55d45fd381b457faf"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp-client/include/xhttp-client/features.h",
+      "sha256": "ba5a4defd6715238bb12ae432b5c31528dc9edfc3a746310776b49ab0e4a0641"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp-client/include/xhttp-client.h",
+      "sha256": "92c752a8d7e4908c44f6c2ace6e8671855f6762cbca3e109ddaed00f311d5657"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp-client/include/xrt/http_client_easy.h",
+      "sha256": "ba1ea3e08cd87d6a78318b3af75ac47adf18ad0b573d1a960542f0f958b7e4af"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp-client/include/xrt/http_client_future.h",
+      "sha256": "9ea45e160b5ceb986d52211d9f5c310ac9b33e60add8edc933bc4afb4feba48e"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp-client/include/xrt/http_client_runtime.h",
+      "sha256": "e8186c61253cc847534b3a04f91eb1f1def72edeef3e041a270b6ad8d5836b74"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp-client/include/xrt/http_client_stream.h",
+      "sha256": "73c5ddfa6edbcfd86f2ff0078d64dcee4d631db5ec2301d0047b108ff9d05310"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp-client/include/xrt/http_sse_client.h",
+      "sha256": "6c9514335087c5c387ab33b51f236a711abe3409583b4f6da158ac62ff2f7e6d"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp-client/src/internal/xhttp_internal.h",
+      "sha256": "4c8001fc99eb45d2739c75772ed844f3fcd9ae6a2ada6a0bbf00aa1601a7b99c"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp-client/src/internal/xrt_http_cache_range.h",
+      "sha256": "380259b25b844c7dc6fce6e3791c0307285618d5ea3841cba5ba802c6389ea12"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp-client/src/internal/xrt_http_cache_store.h",
+      "sha256": "75d806d061db5257acb2abbf5fbf37698332432b63f9a1db5d7ce01b69cfd136"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp-client/src/internal/xrt_http_client_easy.h",
+      "sha256": "5b914ad9d411d29a000560ad87acf4d703dbb8d29bbc3be671f1bc878eec458e"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp-client/src/internal/xrt_http_client_runtime.h",
+      "sha256": "9477269d33c72e6ebbf4471f7e670b8493d5eb4170b3f4f1c455bd79160c3630"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp-client/src/internal/xrt_http_client_stream.h",
+      "sha256": "0369dee446a96a7e382694bf9fac0a32ec85845422f74a28b2008ddbd2330cad"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp-client/src/internal/xrt_http_exchange.h",
+      "sha256": "1ef7206c20a7cacc1be286d753bb2d31eb28fbcd86cd634106d5740f50573bbd"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp-client/src/internal/xrt_http_sse_client.h",
+      "sha256": "73697dbda6a756dbc5177564aef3d2e9f5bae73a4d616140e47d7f77f289966e"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp-client/src/internal/xrt_internal.h",
+      "sha256": "09b133047045f3b1625102a99e62c91a94fcd103dc25c22d63b1f7028d9a5bbb"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp-client/src/internal/xrt_url.h",
+      "sha256": "75b48ced6a9166713e99a09eac26b73cacd72b50efd2f43d1c7eb9580d010ef1"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp-policy/include/xhttp-policy/export.h",
+      "sha256": "0d54a35cc035ca200782031b0f066e9eae122f06384dfb7590a6ae0420567f37"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp-policy/include/xhttp-policy/features.h",
+      "sha256": "f58b9be6447410d5deed45aa616d201d81bae51b7edeb2a545c270525a2a5c6f"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp-policy/include/xhttp-policy.h",
+      "sha256": "dc2fd477c5d62a48e7966fdca0838443201e07868cac94e182893618a32ff7fe"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp-policy/include/xrt/cookie_jar.h",
+      "sha256": "7a17487acf7ff5d7d8d6114ea5a63b154cab3c0d8582a9e1a7a4b6455ece36ed"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp-policy/include/xrt/http_auth_policy.h",
+      "sha256": "79a2efcce698414d47b01ae7eb72e6b61c9cff4e0aa6cb55f79da98b57f33d1b"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp-policy/include/xrt/http_cache_policy.h",
+      "sha256": "4596407ba9f590b65efcd7a18bb2136e6717a452a899c9bd625a42d9bc5868ac"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp-policy/include/xrt/http_cache_range.h",
+      "sha256": "02a12782312b09fb853adf3c66215ce3e4038be7a079db101b41efb1c157c71c"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp-policy/include/xrt/http_cache_store.h",
+      "sha256": "707b8d335067ef29938a301f0915d8751d7ff6a726dca0301a44e14eb28c4ff5"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp-policy/include/xrt/http_cache_validate.h",
+      "sha256": "f62156552a55599ff3932f7e790139a869dc640f8515dfb41989000a189ee586"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp-policy/include/xrt/http_client_policy.h",
+      "sha256": "8add8c4dcb07722179b2c58787a4e7a3d65e0d0a54fde4021cb018f3d57f3ba3"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp-policy/include/xrt/http_redirect_policy.h",
+      "sha256": "6f56fe3871cf62ca58e5f1c1801316ffdfb8901e2f111935461a3ea740f856e0"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp-policy/include/xrt/http_retry_policy.h",
+      "sha256": "03167a4f89a3cd0742ae3442c6878a4a674fa1d0369ab5cd57211687f3884daa"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp-policy/src/internal/xhttp_internal.h",
+      "sha256": "4a261d62465b718d10a7096fe38159c2156f2d8bfeda1bb81dc39e7ef9e111fd"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp-policy/src/internal/xrt_cookie.h",
+      "sha256": "6397779e1dfe90104f30fba7610ae3cc429673b5ba3cd8aa7765349a4fd49117"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp-policy/src/internal/xrt_cookie_jar.h",
+      "sha256": "b8f3e69f380d275bab0f132fcea9562512a9b9a6ab3147c2b06a3e74b507fb45"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp-policy/src/internal/xrt_http.h",
+      "sha256": "c327d0fe3404cfd79a3f6142f52bd5b3aa7549c3790af9ca604618d4029025d2"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp-policy/src/internal/xrt_http_cache.h",
+      "sha256": "fb76884c735f4b72df76d15a686a6521792f9a8ab46467bc4d4b2efa1ab96486"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp-policy/src/internal/xrt_http_cache_range.h",
+      "sha256": "fbd6dab0617be1d2002dc543539a826cd840c5e86f60aa70d88916e06655e7e0"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp-policy/src/internal/xrt_http_cache_store.h",
+      "sha256": "79f443088d944e9217dc98b446811987d36dfded96710a710337f09acc894702"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp-policy/src/internal/xrt_http_cache_validate.h",
+      "sha256": "7db4e1850bda4696157ec9a1f420e48c3c583b53342f1c494bf2e4f3e6f6b1d2"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp-policy/src/internal/xrt_http_client.h",
+      "sha256": "b2bb231826328354b2e388cc40c2c113c661b125bf30999c535cc2671a77b304"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp-policy/src/internal/xrt_http_origin.h",
+      "sha256": "398f41ca8f52d2b4636a74ee9d8c35342422ce409c874cc612453e6f20d9ad68"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp-policy/src/internal/xrt_http_semantics.h",
+      "sha256": "6978cb2bb6c73f2297c1696ed129bccfaf811212da9767544fa166386fbbaea3"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp-policy/src/internal/xrt_internal.h",
+      "sha256": "09b133047045f3b1625102a99e62c91a94fcd103dc25c22d63b1f7028d9a5bbb"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xhttp-policy/src/internal/xrt_url.h",
+      "sha256": "b106697a67ab56fb2caeb787323c324d2752a04ba538887891a2be859221e4be"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xllm/include/xllm/api.h",
+      "sha256": "1a7d4b2994f651402541eff7a5c2873a761551b20f177bd0100e368053dc06aa"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xllm/include/xllm/executor.h",
+      "sha256": "babacc395e0a21002645c75b8903fb4ef483a142e765fed34747e8186df64ad0"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xllm/include/xllm/features.h",
+      "sha256": "7dd6e93551c51f4874ab7b7ecc8ff89bf167c694ed633e1ae862750d0f3bb8c1"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xllm/include/xllm.h",
+      "sha256": "53921f2b7888eaea36a91cb014c482de2260b2f21c98c299138783b21fcd4ab1"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xllm/src/internal/xllm_internal.h",
+      "sha256": "de4bfa34d9c15b90e6d972b7fe3bd25137722684a2fa4c990d4c9b1447254344"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xllm/src/internal/xllm_proxy_future.h",
+      "sha256": "30b0d6f6c2e01a5bf00a8411fe1047078139c31c71b667d6646dec7087f32749"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xllm/src/internal/xllm_time.h",
+      "sha256": "7e739502f3bdca3c631799e468cf86d3806cf70c354c1ff40de33c16d405ecfe"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xllm-session/include/xllm-session/api.h",
+      "sha256": "0eb7044a35c74601dbecb83c171aac3d35330cadb14bebe407c036ebac74860d"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xllm-session/include/xllm-session/features.h",
+      "sha256": "51b0589079de4cf70e111f3d2855df682b44e7d9c9ce2b703d98b38476199dee"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xllm-session/include/xllm-session.h",
+      "sha256": "df6bc5bdee305d163e38874252f6d58d4542c67bcb24384c89a56a59a88cda97"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xllm-session/src/internal/xllm_session_internal.h",
+      "sha256": "13ef82e6be2450385aa0a831cec6f8fa9d05aa36e9b2d2b3b7990c228f00b7bf"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xwork/include/xwork/api.h",
+      "sha256": "b582f11f7d71209c7ec658d33f3ad4577bfe926a2375da47457573a1a1171b5d"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xwork/include/xwork/features.h",
+      "sha256": "055c8fe2d3a7b45a15f08429f0f35c610d927bfd79b4503cd5aafd66aed7d0f2"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xwork/include/xwork.h",
+      "sha256": "b5683a0fac630c60f51d95bf728b9031aa99a4d05fcc81ba642e2110bcc82c02"
+    },
+    {
+      "path": "extlibs/xrt/extlibs/xwork/src/internal/xwork_internal.h",
+      "sha256": "618c4ed6a3f4e0a110504aa7bb2d1a5ba589c4231605f6be13b20446c295cd52"
+    },
+    {
+      "path": "extlibs/xrt/upstream.json",
+      "sha256": "a6295cb6e305c63114fad732988bf7dccca3a8749b15737ee0d5c4c67e96685e"
+    },
+    {
+      "path": "extlibs/xrt/xrt.h",
+      "sha256": "1c9ab24d2cf2f04f6e23c9ebb7b428844d2e29f748352b3ec7b39764ef64eab5"
+    },
+    {
+      "path": "extlibs/xrt/xrt_config.h",
+      "sha256": "3f9e457889c53f3a26ee9a81ef49e88cfa5c880906bef0d70dbe3eb4d1af9dda"
+    },
+    {
+      "path": "provenance/compatibility-patches/diff/extlibs/sokol/sokol_app.h.diff",
+      "sha256": "652f6b352350dfefe4ca732602ebdb32ae9a41c0cd729509cf190610dd4023ec"
+    },
+    {
+      "path": "provenance/compatibility-patches/diff/extlibs/xrt/xrt.h.diff",
+      "sha256": "5489edbe8dbdb1bcc715e069fbe034842e7a7e3c0b8c4b3e15c6d5e94077bb4d"
+    },
+    {
+      "path": "provenance/compatibility-patches/diff/include/xge.h.diff",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "provenance/compatibility-patches/diff/include/xui.h.diff",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "provenance/compatibility-patches/diff/src/xge/core/xge_core.c.diff",
+      "sha256": "50a939cc2efbe8bd9c57488b054f68517d0d79c9ce5a07fcf687922f43b89fc4"
+    },
+    {
+      "path": "provenance/compatibility-patches/diff/src/xge/core/xge_impl.c.diff",
+      "sha256": "88db7f6fbd2c32b722e1037606f89fe24b0eeeef47aa27ce0204e07328254420"
+    },
+    {
+      "path": "provenance/compatibility-patches/diff/src/xge/input/xge_data_object.c.diff",
+      "sha256": "afd500d516f143581d66b87678a8549e7c66d946a874e823b880fd2177ace98c"
+    },
+    {
+      "path": "provenance/compatibility-patches/diff/src/xge/text/xge_system_font.c.diff",
+      "sha256": "360bb89341e788c38a72e4bef5436d4a6bcc10e03326675405cc998e559c9ced"
+    },
+    {
+      "path": "provenance/compatibility-patches/diff/src/xui/accessibility/xui_accessibility.c.diff",
+      "sha256": "acd38e6d07033c3dc9cc9b445e79f64c9aa2927d0fbfe80357493fb111e4e067"
+    },
+    {
+      "path": "provenance/compatibility-patches/diff/src/xui/code/xui_code_document.c.diff",
+      "sha256": "a4b91e917a74cab88be7bade8e281e02d46cbf1325faaad7d0a14ae6b6d2e6ac"
+    },
+    {
+      "path": "provenance/compatibility-patches/diff/src/xui/code/xui_code_edit.c.diff",
+      "sha256": "fee3098189dccc0409a5f0722f90e847b37e8da0b0228277f4240b91f236a599"
+    },
+    {
+      "path": "provenance/compatibility-patches/diff/src/xui/controls/xui_message_list.c.diff",
+      "sha256": "c172025e1d76ff6feaf44d5a5f999636875da23263c7fe63c7a2236820ee531a"
+    },
+    {
+      "path": "provenance/compatibility-patches/diff/src/xui/controls/xui_table_view.c.diff",
+      "sha256": "7dd557156c4ae31427744db36329230f96f74bfebb4766da94eed1d46f2f0bdb"
+    },
+    {
+      "path": "provenance/compatibility-patches/diff/src/xui/controls/xui_tree_view.c.diff",
+      "sha256": "62f4a4ca816939544cc003d84c14f299e89005ebd9b6ea24ee7bd232b1b3719c"
+    },
+    {
+      "path": "provenance/compatibility-patches/diff/src/xui/core/xui_core.c.diff",
+      "sha256": "7ec96ac2bfb5c87edb99c593c0bdd15883e3f0314ecba612dc2c4836b49c67b9"
+    },
+    {
+      "path": "provenance/compatibility-patches/diff/src/xui/core/xui_internal.h.diff",
+      "sha256": "72059860e7f6012c1b870e8557657333420edb98fd16266130bde059df090b59"
+    },
+    {
+      "path": "provenance/compatibility-patches/diff/src/xui/core/xui_owned_resource_slots.c.diff",
+      "sha256": "32eb9aad1e08f66bc13f0b9cb2569894bf4d6c41e3ba3985a9fde7d20b407928"
+    },
+    {
+      "path": "provenance/compatibility-patches/diff/src/xui/core/xui_proxy_xge.c.diff",
+      "sha256": "1f41627e5df33f055b5eb936eed7bcd67793accafd607abd70b6a23495f44875"
+    },
+    {
+      "path": "provenance/compatibility-patches/diff/src/xui/core/xui_text_edit.c.diff",
+      "sha256": "38c1127001cc51801b38978ed95660bfb5b7f0ef5ed483c5980fee8fe33d4210"
+    },
+    {
+      "path": "provenance/compatibility-patches/diff/src/xui/core/xui_widget.c.diff",
+      "sha256": "e67170b06093980f1a8ba463c479a9e443d2599e77fb358fe986ca7484e997fa"
+    },
+    {
+      "path": "provenance/compatibility-patches/diff/tools/build/build.py.diff",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "provenance/compatibility-patches/patch-manifest.json",
+      "sha256": "0bd32e3bdf09fef54395d878798be434d982f96be910f79a69d9f8fa785fc234"
+    },
+    {
+      "path": "provenance/compatibility-patches/payload/extlibs/sokol/sokol_app.h",
+      "sha256": "7d725c8f3b5eb52a9dba4f5ba1c9d6cbc603a2f5c5dc712a8f0fa3b4dd5378e2"
+    },
+    {
+      "path": "provenance/compatibility-patches/payload/extlibs/xrt/xrt.h",
+      "sha256": "41bc24579f4b3207b0434755ca23dd06481af90c05f71e9b365848cf9a7c12d1"
+    },
+    {
+      "path": "provenance/compatibility-patches/payload/include/xge.h",
+      "sha256": "1821696314a82530f0fb06290a9ef4483083881444ebf1d00fc362a4426c68a5"
+    },
+    {
+      "path": "provenance/compatibility-patches/payload/include/xui.h",
+      "sha256": "7277659690681a8221370b9ce4b50ec7932ee1d45f597df9c6d285544b2b3a90"
+    },
+    {
+      "path": "provenance/compatibility-patches/payload/src/xge/core/xge_core.c",
+      "sha256": "b87d72adc887352629ccba72bbfb642276fc68e64d283eb77391c0cc23acdf0b"
+    },
+    {
+      "path": "provenance/compatibility-patches/payload/src/xge/core/xge_impl.c",
+      "sha256": "07fb8b684e7d2d48cb24da2dca23b9038e998e95f7e72da15b095ea9036fbcee"
+    },
+    {
+      "path": "provenance/compatibility-patches/payload/src/xge/input/xge_data_object.c",
+      "sha256": "be4c725faff9d5c2c5b2d533bb3d06ed0b02e2587f5e297d85013a820927586a"
+    },
+    {
+      "path": "provenance/compatibility-patches/payload/src/xge/text/xge_system_font.c",
+      "sha256": "12e0c3fe224b5f5bd6a0f88d578c7415c25f74572e359659156c531195e358cc"
+    },
+    {
+      "path": "provenance/compatibility-patches/payload/src/xui/accessibility/xui_accessibility.c",
+      "sha256": "fda385249bc2ca9d6fb1141059c4eb203ec13dfc417014bcfbff2c3620156737"
+    },
+    {
+      "path": "provenance/compatibility-patches/payload/src/xui/code/xui_code_document.c",
+      "sha256": "1ba4aaab2dbc0567b07c756b1813023f44a8124e20b4d66038c4a0e82a194ed1"
+    },
+    {
+      "path": "provenance/compatibility-patches/payload/src/xui/code/xui_code_edit.c",
+      "sha256": "b5fcf8a4cdb5fe082eecdb9c1720e5b72bd42a6d09dbc2724792eabd7d0c8b40"
+    },
+    {
+      "path": "provenance/compatibility-patches/payload/src/xui/controls/xui_message_list.c",
+      "sha256": "212d887196589d4203d9feefb84f5e37b830fa0b58b6642ab722f9ffc87dbc73"
+    },
+    {
+      "path": "provenance/compatibility-patches/payload/src/xui/controls/xui_table_view.c",
+      "sha256": "2eca10781dac61e8b8bd3c54ac5919868183f643269c874f7e3276bb5c64caef"
+    },
+    {
+      "path": "provenance/compatibility-patches/payload/src/xui/controls/xui_tree_view.c",
+      "sha256": "8fbe4f9172772e6af043e59926c47f32f2748d9d24ee0c58775270072d0b1272"
+    },
+    {
+      "path": "provenance/compatibility-patches/payload/src/xui/core/xui_core.c",
+      "sha256": "fcf6ec3137ec6fe7722f434a8fdc1a0c21e918c8aecec5e1bb158cb61230ebe7"
+    },
+    {
+      "path": "provenance/compatibility-patches/payload/src/xui/core/xui_internal.h",
+      "sha256": "3864af59ebaa9d2c5e773190831335955fc57fa096bc1df521825c6395567709"
+    },
+    {
+      "path": "provenance/compatibility-patches/payload/src/xui/core/xui_owned_resource_slots.c",
+      "sha256": "beeb92ae8b7cd719297f83868d6454ce21fdd3f566368f2fad988efd891287ba"
+    },
+    {
+      "path": "provenance/compatibility-patches/payload/src/xui/core/xui_proxy_xge.c",
+      "sha256": "ff980ed8bdaab15940de653fbb3c76a3eda03d3fa5863dffd1373b32d17cfb13"
+    },
+    {
+      "path": "provenance/compatibility-patches/payload/src/xui/core/xui_text_edit.c",
+      "sha256": "e9b4d0544509465a78c5048ec13651cb1c28a3dfc6ce57629aa8c83953330d9f"
+    },
+    {
+      "path": "provenance/compatibility-patches/payload/src/xui/core/xui_widget.c",
+      "sha256": "b5ba15633c03615f95e614b3b80795921cfc053c0cab99d8f4910a830253e6f9"
+    },
+    {
+      "path": "provenance/compatibility-patches/payload/tools/build/build.py",
+      "sha256": "754840e4a884f5d24e73cfa1e2b16a111ecd906d3354a207dd77b9a00dfe41dd"
+    },
+    {
+      "path": "provenance/compatibility-patches/upstream.json",
+      "sha256": "31451c4e78a4359dcd809394873231369108208b23e63f93e21df9bfa960de6a"
+    },
+    {
+      "path": "provenance/compatibility-patches/upstream.json.patch",
+      "sha256": "132c3fbf36b554c61d69629f4e56dc7011057a1b34f3ca4891f7e20de96c3ee1"
+    },
+    {
+      "path": "provenance/compatibility-patches/xrt.h",
+      "sha256": "095a852f390a83e7adef52e8e456634298f40245b7a36ec1e55b138e91143e16"
+    },
+    {
+      "path": "provenance/compatibility-patches/xrt.h.patch",
+      "sha256": "2437a75331c1804bffb1bcbd389c126b42583b909dfef2a4a60e90ff3e2c676c"
+    },
+    {
+      "path": "provenance/compatibility-patches/xui_code_annotation.c",
+      "sha256": "3bd2b3e67c77d6915aa2df0b5df62451e88ca1d025cb7dddc42eaf619d3f4105"
+    },
+    {
+      "path": "provenance/compatibility-patches/xui_code_annotation.patch",
+      "sha256": "d2609097c5ae55cfaf398657623966704d5d006d289f8b99dbb4b59e3e44c33a"
+    },
+    {
+      "path": "provenance/compatibility-patches/xui_code_edit.c",
+      "sha256": "943ae32753216072fc348b4eae6deb52c1441f8b1da85e0b977fa68c4b57d401"
+    },
+    {
+      "path": "provenance/compatibility-patches/xui_code_edit.patch",
+      "sha256": "8ae0baa90cb05400d4b949276a3efc55845c94e56b3705f3f9dbe5b352409b64"
+    },
+    {
+      "path": "provenance/compatibility-patches/xui_find.c",
+      "sha256": "119950af38e3d0d1617d1b666d2d046b7b2d8d360e0cf60b99b8b7aa91983832"
+    },
+    {
+      "path": "provenance/compatibility-patches/xui_find.patch",
+      "sha256": "b61f2531267809547ffdbaff64e8ab2587ac4ff3990bff7c7b59ebbbf4e5d0c0"
+    },
+    {
+      "path": "provenance/date-range-20261203/date-range.patch",
+      "sha256": "04f43621a0b963549ee6aa51306194302f5d6cab8ce0466feae465489e208584"
+    },
+    {
+      "path": "provenance/date-range-20261203/parent-sdk-manifest.json",
+      "sha256": "7ce2272d9f8e6f5a42a2528c739e5dd2c402821eba087a7691172aa77fa3c5e6"
+    },
+    {
+      "path": "provenance/date-range-20261203/parent-xge-source-files.json",
+      "sha256": "f55d695bc2925a012728c85d81266427aca722e7655fa009b2dab8ed09f7ac15"
+    },
+    {
+      "path": "provenance/date-range-20261203/relink.json",
+      "sha256": "901db42f75bc75aa08d8dc95c76df895c8ba11f614bead61b74fd00c3cab6576"
+    },
+    {
+      "path": "provenance/date-range-20261203/xui_table_grid.c",
+      "sha256": "5c56ba65982439261d5986684f49cf776908190667fa72f453ebb457b141fb45"
+    },
+    {
+      "path": "provenance/parent-sdk-manifest.json",
+      "sha256": "e35eda1f6f8f28437204fa565d5ee7949b35feeb639b7e6d36db4cb559e3b30f"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-087c300340c8/compatibility-patches/diff/extlibs/sokol/sokol_app.h.diff",
+      "sha256": "d2451492311ec3326deb8ddf4897a7066bcb3c4802cc22d9059eb674dc59afe1"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-087c300340c8/compatibility-patches/diff/extlibs/xrt/xrt.h.diff",
+      "sha256": "579ef4175cc2ffa1d8c1cc952f3c7df02ba8ee0babe896ac8277c771710bbac2"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-087c300340c8/compatibility-patches/diff/include/xge.h.diff",
+      "sha256": "53173e90552d55139b82027177445f992eaf0f040ebcfb148d632397a7bc9483"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-087c300340c8/compatibility-patches/diff/include/xui.h.diff",
+      "sha256": "398205df397ad16c8ea21ba55d7d52c0125973989d0efb9be05d0b153da46bdd"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-087c300340c8/compatibility-patches/diff/src/xge/core/xge_core.c.diff",
+      "sha256": "e76b5fa9d8f5f50b2b858d7591174b4b555e34a2ebe7a2504284940f24e3c279"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-087c300340c8/compatibility-patches/diff/src/xge/core/xge_impl.c.diff",
+      "sha256": "d79979ac20502cc26e7bf58d65f564e653954dab94c5d19cb51b277f5d2566ee"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-087c300340c8/compatibility-patches/diff/src/xui/code/xui_code_document.c.diff",
+      "sha256": "a93d8dd3e1ea80f0b66c767be08b9cc000bd0e93dde0f581b4553e3b97ae9ef2"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-087c300340c8/compatibility-patches/diff/src/xui/code/xui_code_edit.c.diff",
+      "sha256": "fee3098189dccc0409a5f0722f90e847b37e8da0b0228277f4240b91f236a599"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-087c300340c8/compatibility-patches/diff/src/xui/controls/xui_table_view.c.diff",
+      "sha256": "d43540425dc291cd18cb024a9e4a68867af9cebd522558e80231eb4f192090b7"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-087c300340c8/compatibility-patches/diff/src/xui/controls/xui_tree_view.c.diff",
+      "sha256": "5a3d61c10ea8a41ca6381df2adf10f76e946b0cdb20989c4e0b1ed4dc8fc2632"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-087c300340c8/compatibility-patches/diff/tools/build/build.py.diff",
+      "sha256": "2a584dcb4855967fb6d9b7b6863f22f7a437f05d9d138da3ff119782fa48fe6d"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-087c300340c8/compatibility-patches/patch-manifest.json",
+      "sha256": "d2eca254b37841b29f294d5f0bd015c891115010dfa63756ee8e7a292a70ca5f"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-087c300340c8/compatibility-patches/payload/extlibs/sokol/sokol_app.h",
+      "sha256": "7d725c8f3b5eb52a9dba4f5ba1c9d6cbc603a2f5c5dc712a8f0fa3b4dd5378e2"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-087c300340c8/compatibility-patches/payload/extlibs/xrt/xrt.h",
+      "sha256": "41bc24579f4b3207b0434755ca23dd06481af90c05f71e9b365848cf9a7c12d1"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-087c300340c8/compatibility-patches/payload/include/xge.h",
+      "sha256": "1821696314a82530f0fb06290a9ef4483083881444ebf1d00fc362a4426c68a5"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-087c300340c8/compatibility-patches/payload/include/xui.h",
+      "sha256": "7e01f668823cbd2198d030fe3407f0811e38185a0b3655cc6bf93ce5e6523e2f"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-087c300340c8/compatibility-patches/payload/src/xge/core/xge_core.c",
+      "sha256": "b87d72adc887352629ccba72bbfb642276fc68e64d283eb77391c0cc23acdf0b"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-087c300340c8/compatibility-patches/payload/src/xge/core/xge_impl.c",
+      "sha256": "07fb8b684e7d2d48cb24da2dca23b9038e998e95f7e72da15b095ea9036fbcee"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-087c300340c8/compatibility-patches/payload/src/xui/code/xui_code_document.c",
+      "sha256": "91f09ba62af2f40674b34431cf8c4229db78ff621c7fadc658dfbf9645b1dcc7"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-087c300340c8/compatibility-patches/payload/src/xui/code/xui_code_edit.c",
+      "sha256": "b5fcf8a4cdb5fe082eecdb9c1720e5b72bd42a6d09dbc2724792eabd7d0c8b40"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-087c300340c8/compatibility-patches/payload/src/xui/controls/xui_table_view.c",
+      "sha256": "2eca10781dac61e8b8bd3c54ac5919868183f643269c874f7e3276bb5c64caef"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-087c300340c8/compatibility-patches/payload/src/xui/controls/xui_tree_view.c",
+      "sha256": "8fbe4f9172772e6af043e59926c47f32f2748d9d24ee0c58775270072d0b1272"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-087c300340c8/compatibility-patches/payload/tools/build/build.py",
+      "sha256": "754840e4a884f5d24e73cfa1e2b16a111ecd906d3354a207dd77b9a00dfe41dd"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-087c300340c8/parent-sdk-manifest.json",
+      "sha256": "31ee0f8b704049f530829dd032b8fdbbb91e4f4f43bb8540b9e233b2ee1abbbd"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-087c300340c8/source-build-manifest.json",
+      "sha256": "d659f5fd4070ceb921e23401b466f27aa0a15884e399eefe07baa660dc5eee9e"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-087c300340c8/source-build-report.json",
+      "sha256": "95c570666603e845aa1114e101595f5120bd2af14797ec0d6238721f1b9d5d9d"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-087c300340c8/xrt-declarations.json",
+      "sha256": "76835d98e81b4f56507ca2845ba782c0ba147c9bbe00543578aabb534a6a141e"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-2c4a203361ee/compatibility-patches/diff/extlibs/sokol/sokol_app.h.diff",
+      "sha256": "652f6b352350dfefe4ca732602ebdb32ae9a41c0cd729509cf190610dd4023ec"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-2c4a203361ee/compatibility-patches/diff/extlibs/xrt/xrt.h.diff",
+      "sha256": "5489edbe8dbdb1bcc715e069fbe034842e7a7e3c0b8c4b3e15c6d5e94077bb4d"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-2c4a203361ee/compatibility-patches/diff/include/xge.h.diff",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-2c4a203361ee/compatibility-patches/diff/include/xui.h.diff",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-2c4a203361ee/compatibility-patches/diff/src/xge/core/xge_core.c.diff",
+      "sha256": "50a939cc2efbe8bd9c57488b054f68517d0d79c9ce5a07fcf687922f43b89fc4"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-2c4a203361ee/compatibility-patches/diff/src/xge/core/xge_impl.c.diff",
+      "sha256": "88db7f6fbd2c32b722e1037606f89fe24b0eeeef47aa27ce0204e07328254420"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-2c4a203361ee/compatibility-patches/diff/src/xui/controls/xui_table_view.c.diff",
+      "sha256": "7dd557156c4ae31427744db36329230f96f74bfebb4766da94eed1d46f2f0bdb"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-2c4a203361ee/compatibility-patches/diff/tools/build/build.py.diff",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-2c4a203361ee/compatibility-patches/patch-manifest.json",
+      "sha256": "038093897f8a7756b5111a5f995303673f667b5a09f930f169b67a5c33827354"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-2c4a203361ee/compatibility-patches/payload/extlibs/sokol/sokol_app.h",
+      "sha256": "7d725c8f3b5eb52a9dba4f5ba1c9d6cbc603a2f5c5dc712a8f0fa3b4dd5378e2"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-2c4a203361ee/compatibility-patches/payload/extlibs/xrt/xrt.h",
+      "sha256": "41bc24579f4b3207b0434755ca23dd06481af90c05f71e9b365848cf9a7c12d1"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-2c4a203361ee/compatibility-patches/payload/include/xge.h",
+      "sha256": "1821696314a82530f0fb06290a9ef4483083881444ebf1d00fc362a4426c68a5"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-2c4a203361ee/compatibility-patches/payload/include/xui.h",
+      "sha256": "1cbae03fcb6ee4d6d4a74da941a42bb9e05e73ffc3f76fad4f79574fe34069b3"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-2c4a203361ee/compatibility-patches/payload/src/xge/core/xge_core.c",
+      "sha256": "b87d72adc887352629ccba72bbfb642276fc68e64d283eb77391c0cc23acdf0b"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-2c4a203361ee/compatibility-patches/payload/src/xge/core/xge_impl.c",
+      "sha256": "07fb8b684e7d2d48cb24da2dca23b9038e998e95f7e72da15b095ea9036fbcee"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-2c4a203361ee/compatibility-patches/payload/src/xui/controls/xui_table_view.c",
+      "sha256": "2eca10781dac61e8b8bd3c54ac5919868183f643269c874f7e3276bb5c64caef"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-2c4a203361ee/compatibility-patches/payload/tools/build/build.py",
+      "sha256": "754840e4a884f5d24e73cfa1e2b16a111ecd906d3354a207dd77b9a00dfe41dd"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-2c4a203361ee/parent-sdk-manifest.json",
+      "sha256": "c0fbd47f95fafe863fae241ece7d4654d3908f5efb6b3ab2a1b678cb59b79f93"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-2c4a203361ee/source-build-manifest.json",
+      "sha256": "2afce80ad86c7baf861d980ad1f3713b1e59366f6ebb2b5af4587f704ea1025d"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-2c4a203361ee/source-build-report.json",
+      "sha256": "1e1ee996688d157c7a50414ee6c64f1a811215600a6774c50803d67479195a02"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-2c4a203361ee/xrt-declarations.json",
+      "sha256": "76835d98e81b4f56507ca2845ba782c0ba147c9bbe00543578aabb534a6a141e"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-431e42320088/compatibility-patches/diff/extlibs/sokol/sokol_app.h.diff",
+      "sha256": "652f6b352350dfefe4ca732602ebdb32ae9a41c0cd729509cf190610dd4023ec"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-431e42320088/compatibility-patches/diff/extlibs/xrt/xrt.h.diff",
+      "sha256": "5489edbe8dbdb1bcc715e069fbe034842e7a7e3c0b8c4b3e15c6d5e94077bb4d"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-431e42320088/compatibility-patches/diff/include/xge.h.diff",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-431e42320088/compatibility-patches/diff/include/xui.h.diff",
+      "sha256": "bc85472483a8d052c40d597cd212947338bc9041dcefcd4a745a21017df800f1"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-431e42320088/compatibility-patches/diff/src/xge/core/xge_core.c.diff",
+      "sha256": "50a939cc2efbe8bd9c57488b054f68517d0d79c9ce5a07fcf687922f43b89fc4"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-431e42320088/compatibility-patches/diff/src/xge/core/xge_impl.c.diff",
+      "sha256": "88db7f6fbd2c32b722e1037606f89fe24b0eeeef47aa27ce0204e07328254420"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-431e42320088/compatibility-patches/diff/src/xui/controls/xui_table_view.c.diff",
+      "sha256": "7dd557156c4ae31427744db36329230f96f74bfebb4766da94eed1d46f2f0bdb"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-431e42320088/compatibility-patches/diff/src/xui/controls/xui_tree_view.c.diff",
+      "sha256": "62f4a4ca816939544cc003d84c14f299e89005ebd9b6ea24ee7bd232b1b3719c"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-431e42320088/compatibility-patches/diff/tools/build/build.py.diff",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-431e42320088/compatibility-patches/patch-manifest.json",
+      "sha256": "f3c876a56dc4197af3eb24e28fd61b2a0bab10fea7013734b3e75dc873fd89c2"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-431e42320088/compatibility-patches/payload/extlibs/sokol/sokol_app.h",
+      "sha256": "7d725c8f3b5eb52a9dba4f5ba1c9d6cbc603a2f5c5dc712a8f0fa3b4dd5378e2"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-431e42320088/compatibility-patches/payload/extlibs/xrt/xrt.h",
+      "sha256": "41bc24579f4b3207b0434755ca23dd06481af90c05f71e9b365848cf9a7c12d1"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-431e42320088/compatibility-patches/payload/include/xge.h",
+      "sha256": "1821696314a82530f0fb06290a9ef4483083881444ebf1d00fc362a4426c68a5"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-431e42320088/compatibility-patches/payload/include/xui.h",
+      "sha256": "b0f048522b1e2c19d65bfa68f04c4ce066f3c4762f4ab54c1df3341732537893"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-431e42320088/compatibility-patches/payload/src/xge/core/xge_core.c",
+      "sha256": "b87d72adc887352629ccba72bbfb642276fc68e64d283eb77391c0cc23acdf0b"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-431e42320088/compatibility-patches/payload/src/xge/core/xge_impl.c",
+      "sha256": "07fb8b684e7d2d48cb24da2dca23b9038e998e95f7e72da15b095ea9036fbcee"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-431e42320088/compatibility-patches/payload/src/xui/controls/xui_table_view.c",
+      "sha256": "2eca10781dac61e8b8bd3c54ac5919868183f643269c874f7e3276bb5c64caef"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-431e42320088/compatibility-patches/payload/src/xui/controls/xui_tree_view.c",
+      "sha256": "8fbe4f9172772e6af043e59926c47f32f2748d9d24ee0c58775270072d0b1272"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-431e42320088/compatibility-patches/payload/tools/build/build.py",
+      "sha256": "754840e4a884f5d24e73cfa1e2b16a111ecd906d3354a207dd77b9a00dfe41dd"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-431e42320088/parent-sdk-manifest.json",
+      "sha256": "e675c7b210511c91b6c150f08e2ef71f3fb73dc296a33091f550c2906f43cc11"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-431e42320088/source-build-manifest.json",
+      "sha256": "48e5a225aef28a0c48497b22539cfcc1ddf526ccc8770b76da3ebb4460aee0f7"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-431e42320088/source-build-report.json",
+      "sha256": "8953cb6c58f98b9bcf35deda5d2aa46c76b52e1f88f20405cc77169511cc307d"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-431e42320088/xrt-declarations.json",
+      "sha256": "76835d98e81b4f56507ca2845ba782c0ba147c9bbe00543578aabb534a6a141e"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-49cb3961efc3/compatibility-patches/diff/extlibs/sokol/sokol_app.h.diff",
+      "sha256": "d2451492311ec3326deb8ddf4897a7066bcb3c4802cc22d9059eb674dc59afe1"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-49cb3961efc3/compatibility-patches/diff/extlibs/xrt/xrt.h.diff",
+      "sha256": "579ef4175cc2ffa1d8c1cc952f3c7df02ba8ee0babe896ac8277c771710bbac2"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-49cb3961efc3/compatibility-patches/diff/include/xge.h.diff",
+      "sha256": "53173e90552d55139b82027177445f992eaf0f040ebcfb148d632397a7bc9483"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-49cb3961efc3/compatibility-patches/diff/include/xui.h.diff",
+      "sha256": "dd30e5da8c161b7865b815ee84dc30f89a1c0e80b30e62d0faaf7e3d12656b98"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-49cb3961efc3/compatibility-patches/diff/src/xge/core/xge_core.c.diff",
+      "sha256": "e76b5fa9d8f5f50b2b858d7591174b4b555e34a2ebe7a2504284940f24e3c279"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-49cb3961efc3/compatibility-patches/diff/src/xge/core/xge_impl.c.diff",
+      "sha256": "d79979ac20502cc26e7bf58d65f564e653954dab94c5d19cb51b277f5d2566ee"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-49cb3961efc3/compatibility-patches/diff/src/xui/code/xui_code_document.c.diff",
+      "sha256": "a4b91e917a74cab88be7bade8e281e02d46cbf1325faaad7d0a14ae6b6d2e6ac"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-49cb3961efc3/compatibility-patches/diff/src/xui/code/xui_code_edit.c.diff",
+      "sha256": "fee3098189dccc0409a5f0722f90e847b37e8da0b0228277f4240b91f236a599"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-49cb3961efc3/compatibility-patches/diff/src/xui/controls/xui_table_view.c.diff",
+      "sha256": "d43540425dc291cd18cb024a9e4a68867af9cebd522558e80231eb4f192090b7"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-49cb3961efc3/compatibility-patches/diff/src/xui/controls/xui_tree_view.c.diff",
+      "sha256": "5a3d61c10ea8a41ca6381df2adf10f76e946b0cdb20989c4e0b1ed4dc8fc2632"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-49cb3961efc3/compatibility-patches/diff/tools/build/build.py.diff",
+      "sha256": "2a584dcb4855967fb6d9b7b6863f22f7a437f05d9d138da3ff119782fa48fe6d"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-49cb3961efc3/compatibility-patches/patch-manifest.json",
+      "sha256": "86bcf9a619dc38ee2f9f538b10f6dcf9350051d50c98ebbc756e3b7b6d2b3764"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-49cb3961efc3/compatibility-patches/payload/extlibs/sokol/sokol_app.h",
+      "sha256": "7d725c8f3b5eb52a9dba4f5ba1c9d6cbc603a2f5c5dc712a8f0fa3b4dd5378e2"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-49cb3961efc3/compatibility-patches/payload/extlibs/xrt/xrt.h",
+      "sha256": "41bc24579f4b3207b0434755ca23dd06481af90c05f71e9b365848cf9a7c12d1"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-49cb3961efc3/compatibility-patches/payload/include/xge.h",
+      "sha256": "1821696314a82530f0fb06290a9ef4483083881444ebf1d00fc362a4426c68a5"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-49cb3961efc3/compatibility-patches/payload/include/xui.h",
+      "sha256": "add105cdd4708a924e7e254e9bb87906d48fedcc11ed4f3275760e53886887ce"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-49cb3961efc3/compatibility-patches/payload/src/xge/core/xge_core.c",
+      "sha256": "b87d72adc887352629ccba72bbfb642276fc68e64d283eb77391c0cc23acdf0b"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-49cb3961efc3/compatibility-patches/payload/src/xge/core/xge_impl.c",
+      "sha256": "07fb8b684e7d2d48cb24da2dca23b9038e998e95f7e72da15b095ea9036fbcee"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-49cb3961efc3/compatibility-patches/payload/src/xui/code/xui_code_document.c",
+      "sha256": "1ba4aaab2dbc0567b07c756b1813023f44a8124e20b4d66038c4a0e82a194ed1"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-49cb3961efc3/compatibility-patches/payload/src/xui/code/xui_code_edit.c",
+      "sha256": "b5fcf8a4cdb5fe082eecdb9c1720e5b72bd42a6d09dbc2724792eabd7d0c8b40"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-49cb3961efc3/compatibility-patches/payload/src/xui/controls/xui_table_view.c",
+      "sha256": "2eca10781dac61e8b8bd3c54ac5919868183f643269c874f7e3276bb5c64caef"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-49cb3961efc3/compatibility-patches/payload/src/xui/controls/xui_tree_view.c",
+      "sha256": "8fbe4f9172772e6af043e59926c47f32f2748d9d24ee0c58775270072d0b1272"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-49cb3961efc3/compatibility-patches/payload/tools/build/build.py",
+      "sha256": "754840e4a884f5d24e73cfa1e2b16a111ecd906d3354a207dd77b9a00dfe41dd"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-49cb3961efc3/parent-sdk-manifest.json",
+      "sha256": "efaff6a957c7acc9dae9f569d10e1f80aca317139b4399dfad393158421bb895"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-49cb3961efc3/source-build-manifest.json",
+      "sha256": "73a8507012f5ce3812e190c11f3729b5cd8bfbde2af518281794a7c4c83464af"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-49cb3961efc3/source-build-report.json",
+      "sha256": "a87d1aba8df9f75faf3f491e8c665f668ac8c401124f25ee8f643152d35cc344"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-49cb3961efc3/xrt-declarations.json",
+      "sha256": "76835d98e81b4f56507ca2845ba782c0ba147c9bbe00543578aabb534a6a141e"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-919a9f0b7953/compatibility-patches/diff/extlibs/sokol/sokol_app.h.diff",
+      "sha256": "d2451492311ec3326deb8ddf4897a7066bcb3c4802cc22d9059eb674dc59afe1"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-919a9f0b7953/compatibility-patches/diff/extlibs/xrt/xrt.h.diff",
+      "sha256": "579ef4175cc2ffa1d8c1cc952f3c7df02ba8ee0babe896ac8277c771710bbac2"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-919a9f0b7953/compatibility-patches/diff/include/xge.h.diff",
+      "sha256": "53173e90552d55139b82027177445f992eaf0f040ebcfb148d632397a7bc9483"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-919a9f0b7953/compatibility-patches/diff/include/xui.h.diff",
+      "sha256": "aaa98c4c02386172b495cfd92c20fb94ea101431a5af2c71cc3786cd5ba762a0"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-919a9f0b7953/compatibility-patches/diff/src/xge/core/xge_core.c.diff",
+      "sha256": "e76b5fa9d8f5f50b2b858d7591174b4b555e34a2ebe7a2504284940f24e3c279"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-919a9f0b7953/compatibility-patches/diff/src/xge/core/xge_impl.c.diff",
+      "sha256": "d79979ac20502cc26e7bf58d65f564e653954dab94c5d19cb51b277f5d2566ee"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-919a9f0b7953/compatibility-patches/diff/src/xui/code/xui_code_edit.c.diff",
+      "sha256": "fee3098189dccc0409a5f0722f90e847b37e8da0b0228277f4240b91f236a599"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-919a9f0b7953/compatibility-patches/diff/src/xui/controls/xui_table_view.c.diff",
+      "sha256": "d43540425dc291cd18cb024a9e4a68867af9cebd522558e80231eb4f192090b7"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-919a9f0b7953/compatibility-patches/diff/src/xui/controls/xui_tree_view.c.diff",
+      "sha256": "5a3d61c10ea8a41ca6381df2adf10f76e946b0cdb20989c4e0b1ed4dc8fc2632"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-919a9f0b7953/compatibility-patches/diff/tools/build/build.py.diff",
+      "sha256": "2a584dcb4855967fb6d9b7b6863f22f7a437f05d9d138da3ff119782fa48fe6d"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-919a9f0b7953/compatibility-patches/patch-manifest.json",
+      "sha256": "f9384a28b6ad84c3341e0bba9e17eab331f25f0df163421409852747a6daa74b"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-919a9f0b7953/compatibility-patches/payload/extlibs/sokol/sokol_app.h",
+      "sha256": "7d725c8f3b5eb52a9dba4f5ba1c9d6cbc603a2f5c5dc712a8f0fa3b4dd5378e2"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-919a9f0b7953/compatibility-patches/payload/extlibs/xrt/xrt.h",
+      "sha256": "41bc24579f4b3207b0434755ca23dd06481af90c05f71e9b365848cf9a7c12d1"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-919a9f0b7953/compatibility-patches/payload/include/xge.h",
+      "sha256": "1821696314a82530f0fb06290a9ef4483083881444ebf1d00fc362a4426c68a5"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-919a9f0b7953/compatibility-patches/payload/include/xui.h",
+      "sha256": "370b099644ed49ae21e0d8c7b12d326d3c6c6195c75ce6a71ee0b35f32eb0414"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-919a9f0b7953/compatibility-patches/payload/src/xge/core/xge_core.c",
+      "sha256": "b87d72adc887352629ccba72bbfb642276fc68e64d283eb77391c0cc23acdf0b"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-919a9f0b7953/compatibility-patches/payload/src/xge/core/xge_impl.c",
+      "sha256": "07fb8b684e7d2d48cb24da2dca23b9038e998e95f7e72da15b095ea9036fbcee"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-919a9f0b7953/compatibility-patches/payload/src/xui/code/xui_code_edit.c",
+      "sha256": "b5fcf8a4cdb5fe082eecdb9c1720e5b72bd42a6d09dbc2724792eabd7d0c8b40"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-919a9f0b7953/compatibility-patches/payload/src/xui/controls/xui_table_view.c",
+      "sha256": "2eca10781dac61e8b8bd3c54ac5919868183f643269c874f7e3276bb5c64caef"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-919a9f0b7953/compatibility-patches/payload/src/xui/controls/xui_tree_view.c",
+      "sha256": "8fbe4f9172772e6af043e59926c47f32f2748d9d24ee0c58775270072d0b1272"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-919a9f0b7953/compatibility-patches/payload/tools/build/build.py",
+      "sha256": "754840e4a884f5d24e73cfa1e2b16a111ecd906d3354a207dd77b9a00dfe41dd"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-919a9f0b7953/parent-sdk-manifest.json",
+      "sha256": "223a64f59ef77701f4729e87b328bd4509300df1e46bf015f2487e5803ab926c"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-919a9f0b7953/source-build-manifest.json",
+      "sha256": "75bc16fec833617c4b31dcd89c634c4f9035114ecc23b386b013de9c1acf0977"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-919a9f0b7953/source-build-report.json",
+      "sha256": "5cf116d084a015421c3f1b2da0a77b53a6a7df0312f8f9a36a0501da1a119473"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-919a9f0b7953/xrt-declarations.json",
+      "sha256": "76835d98e81b4f56507ca2845ba782c0ba147c9bbe00543578aabb534a6a141e"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-f199ab3e43c3/compatibility-patches/diff/extlibs/sokol/sokol_app.h.diff",
+      "sha256": "652f6b352350dfefe4ca732602ebdb32ae9a41c0cd729509cf190610dd4023ec"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-f199ab3e43c3/compatibility-patches/diff/extlibs/xrt/xrt.h.diff",
+      "sha256": "5489edbe8dbdb1bcc715e069fbe034842e7a7e3c0b8c4b3e15c6d5e94077bb4d"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-f199ab3e43c3/compatibility-patches/diff/include/xge.h.diff",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-f199ab3e43c3/compatibility-patches/diff/include/xui.h.diff",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-f199ab3e43c3/compatibility-patches/diff/src/xge/core/xge_core.c.diff",
+      "sha256": "50a939cc2efbe8bd9c57488b054f68517d0d79c9ce5a07fcf687922f43b89fc4"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-f199ab3e43c3/compatibility-patches/diff/src/xge/core/xge_impl.c.diff",
+      "sha256": "88db7f6fbd2c32b722e1037606f89fe24b0eeeef47aa27ce0204e07328254420"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-f199ab3e43c3/compatibility-patches/diff/tools/build/build.py.diff",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-f199ab3e43c3/compatibility-patches/patch-manifest.json",
+      "sha256": "459728abd5b513a8b5d32001fb44903cc90d404cf9b284df68fa05ceb4658632"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-f199ab3e43c3/compatibility-patches/payload/extlibs/sokol/sokol_app.h",
+      "sha256": "7d725c8f3b5eb52a9dba4f5ba1c9d6cbc603a2f5c5dc712a8f0fa3b4dd5378e2"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-f199ab3e43c3/compatibility-patches/payload/extlibs/xrt/xrt.h",
+      "sha256": "41bc24579f4b3207b0434755ca23dd06481af90c05f71e9b365848cf9a7c12d1"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-f199ab3e43c3/compatibility-patches/payload/include/xge.h",
+      "sha256": "1821696314a82530f0fb06290a9ef4483083881444ebf1d00fc362a4426c68a5"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-f199ab3e43c3/compatibility-patches/payload/include/xui.h",
+      "sha256": "1cbae03fcb6ee4d6d4a74da941a42bb9e05e73ffc3f76fad4f79574fe34069b3"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-f199ab3e43c3/compatibility-patches/payload/src/xge/core/xge_core.c",
+      "sha256": "b87d72adc887352629ccba72bbfb642276fc68e64d283eb77391c0cc23acdf0b"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-f199ab3e43c3/compatibility-patches/payload/src/xge/core/xge_impl.c",
+      "sha256": "07fb8b684e7d2d48cb24da2dca23b9038e998e95f7e72da15b095ea9036fbcee"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-f199ab3e43c3/compatibility-patches/payload/tools/build/build.py",
+      "sha256": "754840e4a884f5d24e73cfa1e2b16a111ecd906d3354a207dd77b9a00dfe41dd"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-f199ab3e43c3/parent-sdk-manifest.json",
+      "sha256": "5b00307ed19f288b7ca1d084ee4c4fd5aa5f5ac7819c7d7e0ea3c51c0b505e6f"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-f199ab3e43c3/source-build-manifest.json",
+      "sha256": "3ec6d22140cf244d0220f7824ed1f4be987a86f8ec0696df592e92c8623d27cf"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-f199ab3e43c3/source-build-report.json",
+      "sha256": "ae1983f1b88b5d91cde14191ba721108001994a18501363fde1f9c87744ca651"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-f199ab3e43c3/xrt-declarations.json",
+      "sha256": "76835d98e81b4f56507ca2845ba782c0ba147c9bbe00543578aabb534a6a141e"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-f8d4593bb4ba/compatibility-patches/diff/extlibs/sokol/sokol_app.h.diff",
+      "sha256": "d2451492311ec3326deb8ddf4897a7066bcb3c4802cc22d9059eb674dc59afe1"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-f8d4593bb4ba/compatibility-patches/diff/extlibs/xrt/xrt.h.diff",
+      "sha256": "579ef4175cc2ffa1d8c1cc952f3c7df02ba8ee0babe896ac8277c771710bbac2"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-f8d4593bb4ba/compatibility-patches/diff/include/xge.h.diff",
+      "sha256": "53173e90552d55139b82027177445f992eaf0f040ebcfb148d632397a7bc9483"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-f8d4593bb4ba/compatibility-patches/diff/include/xui.h.diff",
+      "sha256": "398205df397ad16c8ea21ba55d7d52c0125973989d0efb9be05d0b153da46bdd"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-f8d4593bb4ba/compatibility-patches/diff/src/xge/core/xge_core.c.diff",
+      "sha256": "e76b5fa9d8f5f50b2b858d7591174b4b555e34a2ebe7a2504284940f24e3c279"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-f8d4593bb4ba/compatibility-patches/diff/src/xge/core/xge_impl.c.diff",
+      "sha256": "d79979ac20502cc26e7bf58d65f564e653954dab94c5d19cb51b277f5d2566ee"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-f8d4593bb4ba/compatibility-patches/diff/src/xui/code/xui_code_document.c.diff",
+      "sha256": "a93d8dd3e1ea80f0b66c767be08b9cc000bd0e93dde0f581b4553e3b97ae9ef2"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-f8d4593bb4ba/compatibility-patches/diff/src/xui/code/xui_code_edit.c.diff",
+      "sha256": "d9675c19f697f071de3229b1ff90e27fbfb71bf75ab1f6208b82bd684999dc26"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-f8d4593bb4ba/compatibility-patches/diff/src/xui/controls/xui_message_list.c.diff",
+      "sha256": "c172025e1d76ff6feaf44d5a5f999636875da23263c7fe63c7a2236820ee531a"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-f8d4593bb4ba/compatibility-patches/diff/src/xui/controls/xui_table_view.c.diff",
+      "sha256": "d43540425dc291cd18cb024a9e4a68867af9cebd522558e80231eb4f192090b7"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-f8d4593bb4ba/compatibility-patches/diff/src/xui/controls/xui_tree_view.c.diff",
+      "sha256": "5a3d61c10ea8a41ca6381df2adf10f76e946b0cdb20989c4e0b1ed4dc8fc2632"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-f8d4593bb4ba/compatibility-patches/diff/src/xui/core/xui_internal.h.diff",
+      "sha256": "66272adfcffd16f10588911aac0f3359dc5ed53026d8a0345e6457dba061078a"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-f8d4593bb4ba/compatibility-patches/diff/src/xui/core/xui_text_edit.c.diff",
+      "sha256": "38c1127001cc51801b38978ed95660bfb5b7f0ef5ed483c5980fee8fe33d4210"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-f8d4593bb4ba/compatibility-patches/diff/src/xui/core/xui_widget.c.diff",
+      "sha256": "c151cc9f777a41bc955fac8347ee6fa1eb53540257afb0ce1b3b1a2a2a234697"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-f8d4593bb4ba/compatibility-patches/diff/tools/build/build.py.diff",
+      "sha256": "fa5f2de1de444e5a603cdda865711d1edff1d6930179875f2cdf504bcb4da8dd"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-f8d4593bb4ba/compatibility-patches/patch-manifest.json",
+      "sha256": "e7bed990908836da565da838e01dd47c9375b92cbe955400f6ac87ed91f929c3"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-f8d4593bb4ba/compatibility-patches/payload/extlibs/sokol/sokol_app.h",
+      "sha256": "7d725c8f3b5eb52a9dba4f5ba1c9d6cbc603a2f5c5dc712a8f0fa3b4dd5378e2"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-f8d4593bb4ba/compatibility-patches/payload/extlibs/xrt/xrt.h",
+      "sha256": "41bc24579f4b3207b0434755ca23dd06481af90c05f71e9b365848cf9a7c12d1"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-f8d4593bb4ba/compatibility-patches/payload/include/xge.h",
+      "sha256": "1821696314a82530f0fb06290a9ef4483083881444ebf1d00fc362a4426c68a5"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-f8d4593bb4ba/compatibility-patches/payload/include/xui.h",
+      "sha256": "7e01f668823cbd2198d030fe3407f0811e38185a0b3655cc6bf93ce5e6523e2f"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-f8d4593bb4ba/compatibility-patches/payload/src/xge/core/xge_core.c",
+      "sha256": "b87d72adc887352629ccba72bbfb642276fc68e64d283eb77391c0cc23acdf0b"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-f8d4593bb4ba/compatibility-patches/payload/src/xge/core/xge_impl.c",
+      "sha256": "07fb8b684e7d2d48cb24da2dca23b9038e998e95f7e72da15b095ea9036fbcee"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-f8d4593bb4ba/compatibility-patches/payload/src/xui/code/xui_code_document.c",
+      "sha256": "91f09ba62af2f40674b34431cf8c4229db78ff621c7fadc658dfbf9645b1dcc7"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-f8d4593bb4ba/compatibility-patches/payload/src/xui/code/xui_code_edit.c",
+      "sha256": "4f8b6f18b219aeaf89957033920bc5e9962b7797b2d66fa8aef83255ee796331"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-f8d4593bb4ba/compatibility-patches/payload/src/xui/controls/xui_message_list.c",
+      "sha256": "212d887196589d4203d9feefb84f5e37b830fa0b58b6642ab722f9ffc87dbc73"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-f8d4593bb4ba/compatibility-patches/payload/src/xui/controls/xui_table_view.c",
+      "sha256": "2eca10781dac61e8b8bd3c54ac5919868183f643269c874f7e3276bb5c64caef"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-f8d4593bb4ba/compatibility-patches/payload/src/xui/controls/xui_tree_view.c",
+      "sha256": "8fbe4f9172772e6af043e59926c47f32f2748d9d24ee0c58775270072d0b1272"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-f8d4593bb4ba/compatibility-patches/payload/src/xui/core/xui_internal.h",
+      "sha256": "be5b71c9a5f910723a41c9e429edff4709113eabea59f42eebd19ee5c39e7481"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-f8d4593bb4ba/compatibility-patches/payload/src/xui/core/xui_text_edit.c",
+      "sha256": "e9b4d0544509465a78c5048ec13651cb1c28a3dfc6ce57629aa8c83953330d9f"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-f8d4593bb4ba/compatibility-patches/payload/src/xui/core/xui_widget.c",
+      "sha256": "2114b4449e06778fafccc4872c23f622acfe4fff7bd55e07a379375deb21beac"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-f8d4593bb4ba/compatibility-patches/payload/tools/build/build.py",
+      "sha256": "5db5a93e77dbc39e7520f83d7dba02edd1d4c3c74f1574a8cffe0ed59d7719f7"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-f8d4593bb4ba/parent-sdk-manifest.json",
+      "sha256": "6910e3f1327f9a72e376f6a48bda0d0fef33bea7f84429da3206a618afc78b88"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-f8d4593bb4ba/source-build-manifest.json",
+      "sha256": "1ca98412f305e25b3f9c33bb19385fd26262fb470abe11a7107bdfadcaf2b71e"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-f8d4593bb4ba/source-build-report.json",
+      "sha256": "4cb1a2bcd7b4355ed11be812f0f4ddb222e332ecdee5bed4096b3c98ea9ccac6"
+    },
+    {
+      "path": "provenance/source-2174bf5b8e68-f8d4593bb4ba/xrt-declarations.json",
+      "sha256": "76835d98e81b4f56507ca2845ba782c0ba147c9bbe00543578aabb534a6a141e"
+    },
+    {
+      "path": "provenance/source-67d124505aa9-3cd9d0a16b0b/compatibility-patches/diff/extlibs/sokol/sokol_app.h.diff",
+      "sha256": "652f6b352350dfefe4ca732602ebdb32ae9a41c0cd729509cf190610dd4023ec"
+    },
+    {
+      "path": "provenance/source-67d124505aa9-3cd9d0a16b0b/compatibility-patches/diff/extlibs/xrt/xrt.h.diff",
+      "sha256": "5489edbe8dbdb1bcc715e069fbe034842e7a7e3c0b8c4b3e15c6d5e94077bb4d"
+    },
+    {
+      "path": "provenance/source-67d124505aa9-3cd9d0a16b0b/compatibility-patches/diff/include/xge.h.diff",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "provenance/source-67d124505aa9-3cd9d0a16b0b/compatibility-patches/diff/include/xui.h.diff",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "provenance/source-67d124505aa9-3cd9d0a16b0b/compatibility-patches/diff/src/xge/core/xge_core.c.diff",
+      "sha256": "50a939cc2efbe8bd9c57488b054f68517d0d79c9ce5a07fcf687922f43b89fc4"
+    },
+    {
+      "path": "provenance/source-67d124505aa9-3cd9d0a16b0b/compatibility-patches/diff/src/xge/core/xge_impl.c.diff",
+      "sha256": "88db7f6fbd2c32b722e1037606f89fe24b0eeeef47aa27ce0204e07328254420"
+    },
+    {
+      "path": "provenance/source-67d124505aa9-3cd9d0a16b0b/compatibility-patches/diff/tools/build/build.py.diff",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "provenance/source-67d124505aa9-3cd9d0a16b0b/compatibility-patches/patch-manifest.json",
+      "sha256": "a5dda250924ee24caf9987c1bc69d5169a286aa13c162d930caf29b9533a8a13"
+    },
+    {
+      "path": "provenance/source-67d124505aa9-3cd9d0a16b0b/compatibility-patches/payload/extlibs/sokol/sokol_app.h",
+      "sha256": "7d725c8f3b5eb52a9dba4f5ba1c9d6cbc603a2f5c5dc712a8f0fa3b4dd5378e2"
+    },
+    {
+      "path": "provenance/source-67d124505aa9-3cd9d0a16b0b/compatibility-patches/payload/extlibs/xrt/xrt.h",
+      "sha256": "41bc24579f4b3207b0434755ca23dd06481af90c05f71e9b365848cf9a7c12d1"
+    },
+    {
+      "path": "provenance/source-67d124505aa9-3cd9d0a16b0b/compatibility-patches/payload/include/xge.h",
+      "sha256": "1821696314a82530f0fb06290a9ef4483083881444ebf1d00fc362a4426c68a5"
+    },
+    {
+      "path": "provenance/source-67d124505aa9-3cd9d0a16b0b/compatibility-patches/payload/include/xui.h",
+      "sha256": "1cbae03fcb6ee4d6d4a74da941a42bb9e05e73ffc3f76fad4f79574fe34069b3"
+    },
+    {
+      "path": "provenance/source-67d124505aa9-3cd9d0a16b0b/compatibility-patches/payload/src/xge/core/xge_core.c",
+      "sha256": "b87d72adc887352629ccba72bbfb642276fc68e64d283eb77391c0cc23acdf0b"
+    },
+    {
+      "path": "provenance/source-67d124505aa9-3cd9d0a16b0b/compatibility-patches/payload/src/xge/core/xge_impl.c",
+      "sha256": "07fb8b684e7d2d48cb24da2dca23b9038e998e95f7e72da15b095ea9036fbcee"
+    },
+    {
+      "path": "provenance/source-67d124505aa9-3cd9d0a16b0b/compatibility-patches/payload/tools/build/build.py",
+      "sha256": "754840e4a884f5d24e73cfa1e2b16a111ecd906d3354a207dd77b9a00dfe41dd"
+    },
+    {
+      "path": "provenance/source-67d124505aa9-3cd9d0a16b0b/parent-sdk-manifest.json",
+      "sha256": "5dbc812cb3f4bdcdd563aa1f3ce6832b47f650aac931590d2ab1e70d56d889b9"
+    },
+    {
+      "path": "provenance/source-67d124505aa9-3cd9d0a16b0b/source-build-manifest.json",
+      "sha256": "63612243a13d796a93787e4ee70215af0231c050a1065b1a56c8e72f8b82e173"
+    },
+    {
+      "path": "provenance/source-67d124505aa9-3cd9d0a16b0b/source-build-report.json",
+      "sha256": "65d05ffa566760e5bcffed82eed536232ea211193916e6db1a2cf04b25945aae"
+    },
+    {
+      "path": "provenance/source-67d124505aa9-3cd9d0a16b0b/xrt-declarations.json",
+      "sha256": "76835d98e81b4f56507ca2845ba782c0ba147c9bbe00543578aabb534a6a141e"
+    },
+    {
+      "path": "provenance/source-build-manifest.json",
+      "sha256": "5d12ce228878a9f990297d665143e2d84745ab9df22710fbf5a94708ea232d24"
+    },
+    {
+      "path": "provenance/source-build-report.json",
+      "sha256": "5dfb404668a8337e9708830d82c4c14403b9871bbe5bddce68394a2395dc3825"
+    },
+    {
+      "path": "provenance/wgl-context-v1/overlay.json",
+      "sha256": "74eff350628fd5be9c302198d46127d89d4be842257b64179170cb02e7fbe4a2"
+    },
+    {
+      "path": "provenance/wgl-context-v1/parent-sdk_manifest.json",
+      "sha256": "2d540fd86eabc6ba5f2012fbecfa0f10d60d2e482eb6c2c72d0cf1cc39a1ae4c"
+    },
+    {
+      "path": "provenance/wgl-context-v1/parent-source-build-manifest.json",
+      "sha256": "d46e4a963c1b7349d46504f4c5d768658d39254b70f9933b335d5b9cd6b922b3"
+    },
+    {
+      "path": "provenance/wgl-context-v1/parent-source-build-report.json",
+      "sha256": "0fbd0a39bd646f45b8ca032b3e341397c1c3821632ad4e88c2a46a0fd549b248"
+    },
+    {
+      "path": "provenance/wgl-context-v1/parent-xge-source-files.json",
+      "sha256": "d46e4a963c1b7349d46504f4c5d768658d39254b70f9933b335d5b9cd6b922b3"
+    },
+    {
+      "path": "provenance/wgl-context-v1/sokol_app.h.patch",
+      "sha256": "098d66ee4a6d90f714e686122f34af611ae16a7ba28ff469a166d95a4354d9a5"
+    },
+    {
+      "path": "provenance/wgl-context-v1/source-freeze.json",
+      "sha256": "b15be9bc5f0ed55f75105b9d64bd8a477353da7163fcfdbe577f6e8ae3658efd"
+    },
+    {
+      "path": "provenance/wgl-context-v1/upstream-build-report.json",
+      "sha256": "9fd16eb1fd3340ff678bcc8af1b97da7d5502996d3fbddf8a904e7f458fe9d7e"
+    },
+    {
+      "path": "provenance/wgl-context-v1/wgl_context_overlay.py",
+      "sha256": "eebaa6a0cd79e9130188e0451193413120c2ca8ec7cb34cc19cfdc5cb4580469"
+    },
+    {
+      "path": "provenance/wgl-context-v1/xge_core.c.patch",
+      "sha256": "51813d71334522269d11301ab5b1fc0c4afcd25fcb8eeafabb78a44b9918c87c"
+    },
+    {
+      "path": "provenance/wgl-context-v1/xge_impl.c.patch",
+      "sha256": "2b8d18bbc012c9601c0058580f5accbd5d91ec55c23e12645c4319be02c2afac"
+    },
+    {
+      "path": "provenance/xge3-0a7a4b72b3b3-e73010182413-dcf11d2e/parent-sdk-manifest.json",
+      "sha256": "dcf11d2e3786f83f1488ce7993c00c6ead310975da0d3fd461f91599b301a2f9"
+    },
+    {
+      "path": "provenance/xge3-0a7a4b72b3b3-e73010182413-dcf11d2e/parent-xge-source-files.json",
+      "sha256": "10afb0beed0c849d74ec481bd529493a63ecdeea47592c80b5f8ee2d7f73ec3d"
+    },
+    {
+      "path": "provenance/xge3-0a7a4b72b3b3-e73010182413-dcf11d2e/source-build-report.json",
+      "sha256": "e730101824130809d964c796a7b3839e01932f03e3b1d608fc0aa7fcc3acf348"
+    },
+    {
+      "path": "provenance/xge3-0a7a4b72b3b3-e73010182413-dcf11d2e/source-freeze.json",
+      "sha256": "0a7a4b72b3b3b0a1bb60c5b49cb584fb2de4871f187486ede4610465eda57d5e"
+    },
+    {
+      "path": "provenance/xge3-3e6e77f6c445-c6acff776a02-142d9fd1/parent-sdk-manifest.json",
+      "sha256": "142d9fd10e13c810c8b45679c171af5d93c2de212579238cc31fe8120f7097d6"
+    },
+    {
+      "path": "provenance/xge3-3e6e77f6c445-c6acff776a02-142d9fd1/parent-xge-source-files.json",
+      "sha256": "908d5a067047b45249c0cf8368203279d0eb6d118bf8dc7cc0996bb1527d395d"
+    },
+    {
+      "path": "provenance/xge3-3e6e77f6c445-c6acff776a02-142d9fd1/source-build-report.json",
+      "sha256": "c6acff776a02098580b00562ba98e89f3f26309f2db4b5cf58809c4587d77b3e"
+    },
+    {
+      "path": "provenance/xge3-3e6e77f6c445-c6acff776a02-142d9fd1/source-freeze.json",
+      "sha256": "3e6e77f6c445225b0370cf2e638f6c664d442ca277b47156cbdd580c8563faf6"
+    },
+    {
+      "path": "provenance/xge3-4fe557426d33-83b8c377aba1-ab36bf1e/parent-sdk-manifest.json",
+      "sha256": "ab36bf1effbe19e5793d301caeffa4811f3f3de6580e9c5348813a581acbad74"
+    },
+    {
+      "path": "provenance/xge3-4fe557426d33-83b8c377aba1-ab36bf1e/parent-xge-source-files.json",
+      "sha256": "8722861b3f5254f475892cca97c0c023d431546d17942dc9f1f7df738d8a29ae"
+    },
+    {
+      "path": "provenance/xge3-4fe557426d33-83b8c377aba1-ab36bf1e/source-build-report.json",
+      "sha256": "83b8c377aba1ee747ec15e5565544d9a2c006ee6bea0b7959c4cddda65b2db9e"
+    },
+    {
+      "path": "provenance/xge3-4fe557426d33-83b8c377aba1-ab36bf1e/source-freeze.json",
+      "sha256": "4fe557426d33594969aff5075bfe6a588855045da44e213977b75d139f18aec9"
+    },
+    {
+      "path": "provenance/xge3-592ab8ebe2d9-ffb83586db09-49a8e06d/parent-sdk-manifest.json",
+      "sha256": "49a8e06df72069f6aa599ec9a91aaeb181e58ce36772c78f209b629071414793"
+    },
+    {
+      "path": "provenance/xge3-592ab8ebe2d9-ffb83586db09-49a8e06d/parent-xge-source-files.json",
+      "sha256": "d738154d9e1ece2d19dbbd4022fd3b43afad0ed28e96d2957b2022b06a13d3d6"
+    },
+    {
+      "path": "provenance/xge3-592ab8ebe2d9-ffb83586db09-49a8e06d/source-build-report.json",
+      "sha256": "ffb83586db09c6847f786e12fe75e29a5f2ebb48063689d20b0afd4c0bde61c4"
+    },
+    {
+      "path": "provenance/xge3-592ab8ebe2d9-ffb83586db09-49a8e06d/source-freeze.json",
+      "sha256": "592ab8ebe2d9f198bedb87b621464a653a01989cd5bc31e0cd5f08ba07426618"
+    },
+    {
+      "path": "provenance/xge3-5a4795d8e26a-c8a99d397457-25bafe8a/parent-sdk-manifest.json",
+      "sha256": "25bafe8afb151e7c5456eef2bc7ea73cf823811c33d4be52772cdf93f3d163b1"
+    },
+    {
+      "path": "provenance/xge3-5a4795d8e26a-c8a99d397457-25bafe8a/parent-xge-source-files.json",
+      "sha256": "4b904ec83162269e0624c0b745f2aed345c858e6398983deac675ffd100436b0"
+    },
+    {
+      "path": "provenance/xge3-5a4795d8e26a-c8a99d397457-25bafe8a/source-build-report.json",
+      "sha256": "c8a99d397457c250cd376d531a16aa2e5ab2c1b84300b3ac19e2c8cb67b883aa"
+    },
+    {
+      "path": "provenance/xge3-5a4795d8e26a-c8a99d397457-25bafe8a/source-freeze.json",
+      "sha256": "5a4795d8e26ab633f0907234d8ab85b87e33ee649fd348c535f0319e34613a96"
+    },
+    {
+      "path": "provenance/xge3-a1d5d7182585-07c71ed98b07-7cfd44c4/parent-sdk-manifest.json",
+      "sha256": "7cfd44c411b3fb7a0d4269b8ac53d628e4a90486f054b7308ec7a36e280c1c4e"
+    },
+    {
+      "path": "provenance/xge3-a1d5d7182585-07c71ed98b07-7cfd44c4/parent-xge-source-files.json",
+      "sha256": "f11420e4976f2ef30712c9c24c155408fe583c30412322d285b0070f22893d71"
+    },
+    {
+      "path": "provenance/xge3-a1d5d7182585-07c71ed98b07-7cfd44c4/source-build-report.json",
+      "sha256": "07c71ed98b0718cc850e65732836b97faa349701028838f6a51d3e36b12f5339"
+    },
+    {
+      "path": "provenance/xge3-a1d5d7182585-07c71ed98b07-7cfd44c4/source-freeze.json",
+      "sha256": "a1d5d71825850126be8056b15742ae97303d52ee9209195290ca0b90b3578eec"
+    },
+    {
+      "path": "provenance/xge3-a85b294bbd96-944bf531d214-791e74e8/parent-sdk-manifest.json",
+      "sha256": "791e74e8b9e73523984a5362b35f8bce3d8da594b27e338c632334da29e98bbf"
+    },
+    {
+      "path": "provenance/xge3-a85b294bbd96-944bf531d214-791e74e8/parent-xge-source-files.json",
+      "sha256": "8ea2d8cac46b225d16cd41d476efaf21d620820abbc3c14573b896caa89a8c10"
+    },
+    {
+      "path": "provenance/xge3-a85b294bbd96-944bf531d214-791e74e8/source-build-report.json",
+      "sha256": "944bf531d21461e0e961c17731454b173b76ebf23b9b323b7171f014b0378649"
+    },
+    {
+      "path": "provenance/xge3-a85b294bbd96-944bf531d214-791e74e8/source-freeze.json",
+      "sha256": "a85b294bbd960918899c7daadd57a6d9c3b728dbf98d9d49580d290a7790c177"
+    },
+    {
+      "path": "provenance/xge3-b7448f677f30-de566735d237-5dd21a4e/parent-sdk-manifest.json",
+      "sha256": "5dd21a4ec09528ce0b678a10b19852961a6035fa26a425650d49820ef831fece"
+    },
+    {
+      "path": "provenance/xge3-b7448f677f30-de566735d237-5dd21a4e/parent-xge-source-files.json",
+      "sha256": "15972a71d1d8d1dba35835a53d538e175d2f00010d6bc3ed58d5d91b31090d35"
+    },
+    {
+      "path": "provenance/xge3-b7448f677f30-de566735d237-5dd21a4e/source-build-report.json",
+      "sha256": "de566735d2371160088c1b4a1c05576383d28a0a6842ef4033b27a79c4da49ce"
+    },
+    {
+      "path": "provenance/xge3-b7448f677f30-de566735d237-5dd21a4e/source-freeze.json",
+      "sha256": "b7448f677f308e1bddf361b19197b52def5000972887fa18b4d5d1749506770c"
+    },
+    {
+      "path": "provenance/xge3-ee1fc1f35022-21f1f065cbb7-6826e5c1/parent-sdk-manifest.json",
+      "sha256": "6826e5c1ecc95720e53d3eb5657c25d4c8a4e9eae19b2b6f74485c0d5f96f6eb"
+    },
+    {
+      "path": "provenance/xge3-ee1fc1f35022-21f1f065cbb7-6826e5c1/parent-xge-source-files.json",
+      "sha256": "32f8a8f4b24206b3f9fc2accb3733557366e58f9bc732add89568667256224f1"
+    },
+    {
+      "path": "provenance/xge3-ee1fc1f35022-21f1f065cbb7-6826e5c1/source-build-report.json",
+      "sha256": "21f1f065cbb758541d725e28cbc50e128f2f92f34aad0e6dae8754789ec10f45"
+    },
+    {
+      "path": "provenance/xge3-ee1fc1f35022-21f1f065cbb7-6826e5c1/source-freeze.json",
+      "sha256": "ee1fc1f350225528aee48e35aa9473c8ec85b25aaf9e34f3afcde0cd7a9c4e25"
+    },
+    {
+      "path": "provenance/xge3-fae207bfd008-4571776e365a-dbfdb8d2/parent-sdk-manifest.json",
+      "sha256": "dbfdb8d223b20e3acd657a81e92ccd8c85023b2b30ae47d8e5a1212c3aae0d44"
+    },
+    {
+      "path": "provenance/xge3-fae207bfd008-4571776e365a-dbfdb8d2/parent-xge-source-files.json",
+      "sha256": "aacd0c1f9d09c20438fc61c800b0ec5e95ccd98ee970b3fa2e45e01bff31266f"
+    },
+    {
+      "path": "provenance/xge3-fae207bfd008-4571776e365a-dbfdb8d2/source-build-report.json",
+      "sha256": "4571776e365a999f71f1a3c999af126d57050d7d93cd151e7a8e8362abe9f74e"
+    },
+    {
+      "path": "provenance/xge3-fae207bfd008-4571776e365a-dbfdb8d2/source-freeze.json",
+      "sha256": "fae207bfd00833b6ce4f0bb64d3cc97366423c0727e098568803a3a29aef5cc2"
+    },
+    {
+      "path": "provenance/xrt-declarations.json",
+      "sha256": "76835d98e81b4f56507ca2845ba782c0ba147c9bbe00543578aabb534a6a141e"
+    },
+    {
+      "path": "xge-source-files.json",
+      "sha256": "40a1b2fbd17404a169c5ce76f2bcb6d159fb5ae906bf92987a51d86b25c29977"
+    },
+    {
+      "path": "xge.dll",
+      "sha256": "b091ee1ee5b37fd6a244ab2890fe1299f13e3339a3c45d703586894757f5b3a7"
+    },
+    {
+      "path": "xge.h",
+      "sha256": "08d9975a9dfc006fb19cf91d2e00d3479743548a28e80f50a8d5b96e0cbf5f2e"
+    },
+    {
+      "path": "xge.lib",
+      "sha256": "6a7928a0975fb1f5030a354966a696669006905aaa5bebdac62006587cfe8454"
+    },
+    {
+      "path": "xge_build_config.h",
+      "sha256": "fe6297fd2317d4ff4984eec17ae80053e3fdd3a8d3aba7e4a862cb2793ee687d"
+    },
+    {
+      "path": "xge_config.h",
+      "sha256": "4c812ea0173e6dde0eb2bbd28fa3d5422b1611a5b5090150573ccb1c382de1f5"
+    },
+    {
+      "path": "xge_host_xrt.h",
+      "sha256": "5e43dc2cff98741941c1be6d02832d6cf34256521c94975e4fe96fd411e7b60f"
+    },
+    {
+      "path": "xnative_transfer.h",
+      "sha256": "620fe84af1c7c5f40006a65a4ca4435a5d62f2fd500b345514829e27c08dff6f"
+    },
+    {
+      "path": "xui.h",
+      "sha256": "28c391cc0c27b1c4d403ccf56433cc3921845760a6ea73a79b450decf28aedf2"
+    },
+    {
+      "path": "xui_config.h",
+      "sha256": "735eb9adf7a85f28902454478f96984f91b2b3971d00deefa28dc8df06ecbfad"
+    },
+    {
+      "path": "xui_document.h",
+      "sha256": "ed43d60aa1dedb167aff20177c02478813b0f28bf5083758e288df9f07572693"
+    },
+    {
+      "path": "xui_document_ui.h",
+      "sha256": "f71b81ba01d0cee4fd17a3b1286b94eed83e3809fb05b00c0c5e36309f238775"
+    }
+  ]
+}

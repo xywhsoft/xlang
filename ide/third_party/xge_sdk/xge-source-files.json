@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "root": "F:\\CodexBuilds\\xide-radio-tab-policy-20261209\\native-ide-source",
+  "root": "F:\\CodexBuilds\\xide-split-focusable-20261209\\native-ide-source",
   "files": [
     {
       "path": "config/includes.rsp",
@@ -14028,7 +14028,7 @@
     },
     {
       "path": "src/xui/controls/xui_split_layout.c",
-      "sha256": "ee2cf86f083b025e721733f8075c9e6316d91524626e4bbf96fcdcaf7ab76533"
+      "sha256": "be27197b02c37d5cfa170dc4ed9dc84e32551ccd80331ef201ba4c8d6e3f0656"
     },
     {
       "path": "src/xui/controls/xui_statusbar.c",
@@ -15371,6 +15371,6 @@
       "sha256": "128d2491713f5102ff07461ceb7c2511edae25f5aa8bddc1e6d5afd1e7873632"
     }
   ],
-  "sourceManifestSha256": "5a4795d8e26ab633f0907234d8ab85b87e33ee649fd348c535f0319e34613a96",
+  "sourceManifestSha256": "893bc8c18a52d6e1894c81b6270c971254ce8ad3a5604b56e8e7fb221d4da159",
   "fullSourceTreeNotIncludedInConsumerSdk": true
 }

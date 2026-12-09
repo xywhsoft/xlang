@@ -92,10 +92,10 @@
   "provenance": {
     "sourceCommit": "51a90795b2c559cf5600fbc572d8cd0e395342f2",
     "sourceWorktreeDirty": true,
-    "sourceFreeze": "provenance/xge3-5a4795d8e26a-c8a99d397457-25bafe8a/source-freeze.json",
-    "sourceFreezeSha256": "5a4795d8e26ab633f0907234d8ab85b87e33ee649fd348c535f0319e34613a96",
-    "sourceBuildReport": "provenance/xge3-5a4795d8e26a-c8a99d397457-25bafe8a/source-build-report.json",
-    "sourceBuildReportSha256": "c8a99d397457c250cd376d531a16aa2e5ab2c1b84300b3ac19e2c8cb67b883aa",
+    "sourceFreeze": "provenance/xge3-893bc8c18a52-192f87b24407-6304b3f2/source-freeze.json",
+    "sourceFreezeSha256": "893bc8c18a52d6e1894c81b6270c971254ce8ad3a5604b56e8e7fb221d4da159",
+    "sourceBuildReport": "provenance/xge3-893bc8c18a52-192f87b24407-6304b3f2/source-build-report.json",
+    "sourceBuildReportSha256": "192f87b24407b34706df0257e789fd400c0fba86f47bd5b860cecb682b241353",
     "proxyVersion": 18,
     "publicAbiSchema": 2,
     "publicAbiFingerprint": "401fa18a3cbbd3cb",
@@ -1804,6 +1804,22 @@
       "sha256": "5a4795d8e26ab633f0907234d8ab85b87e33ee649fd348c535f0319e34613a96"
     },
     {
+      "path": "provenance/xge3-893bc8c18a52-192f87b24407-6304b3f2/parent-sdk-manifest.json",
+      "sha256": "6304b3f22e0e05061547bdf0ce1c79f075ea06d3a59fb6f452fb82373466fc5f"
+    },
+    {
+      "path": "provenance/xge3-893bc8c18a52-192f87b24407-6304b3f2/parent-xge-source-files.json",
+      "sha256": "40a1b2fbd17404a169c5ce76f2bcb6d159fb5ae906bf92987a51d86b25c29977"
+    },
+    {
+      "path": "provenance/xge3-893bc8c18a52-192f87b24407-6304b3f2/source-build-report.json",
+      "sha256": "192f87b24407b34706df0257e789fd400c0fba86f47bd5b860cecb682b241353"
+    },
+    {
+      "path": "provenance/xge3-893bc8c18a52-192f87b24407-6304b3f2/source-freeze.json",
+      "sha256": "893bc8c18a52d6e1894c81b6270c971254ce8ad3a5604b56e8e7fb221d4da159"
+    },
+    {
       "path": "provenance/xge3-a1d5d7182585-07c71ed98b07-7cfd44c4/parent-sdk-manifest.json",
       "sha256": "7cfd44c411b3fb7a0d4269b8ac53d628e4a90486f054b7308ec7a36e280c1c4e"
     },
@@ -1889,11 +1905,11 @@
     },
     {
       "path": "xge-source-files.json",
-      "sha256": "40a1b2fbd17404a169c5ce76f2bcb6d159fb5ae906bf92987a51d86b25c29977"
+      "sha256": "54756b96b3494a586ab05cf7effcd69d55b86a83f44b599b2bfcfd1511235820"
     },
     {
       "path": "xge.dll",
-      "sha256": "b091ee1ee5b37fd6a244ab2890fe1299f13e3339a3c45d703586894757f5b3a7"
+      "sha256": "0d7a4052ef6f6139dc7dd37d9e20354cd96f87db6e8dd42d5def9bc051ab4aa9"
     },
     {
       "path": "xge.h",
@@ -1901,7 +1917,7 @@
     },
     {
       "path": "xge.lib",
-      "sha256": "6a7928a0975fb1f5030a354966a696669006905aaa5bebdac62006587cfe8454"
+      "sha256": "00c2aed19e526524378a37c788c5ab41d55979e78e58408684294bf830c200e1"
     },
     {
       "path": "xge_build_config.h",
