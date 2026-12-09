@@ -2524,9 +2524,7 @@ static int native_focus_default(const uid_editor *e,uid_id id,const char *key,ui
         *value=uidBool(1);
         return 1;
     }
-    xui_widget widget=uid_scene_common_widget(e->scene,id);
-    if (!focusable || !uidCommonUsesSplitDividers(e->document,id))
-        widget=uidCommonFocusWidget(e->document,id,widget);
+    xui_widget widget=uidCommonFocusWidget(e->document,id,uid_scene_common_widget(e->scene,id));
     if (!widget) return 0;
     /* Design previews use the control defaults for these two flags. */
     *value=uidBool(focusable ? xuiWidgetGetFocusable(widget) : xuiWidgetGetTabStop(widget));
@@ -6765,8 +6763,7 @@ static int start_tab_order(uid_editor *e) {
             !authored_tab_path(e->document,node)) continue;
         if (!radioGroup) {
             uid_value focus=uidBool(0), stop=uidBool(0);
-            if (uidCommonUsesSplitDividers(e->document,node)) focus=uidBool(xuiWidgetGetFocusable(widget));
-            else grid_property_value(e,node,"common.focusable",&focus);
+            grid_property_value(e,node,"common.focusable",&focus);
             grid_property_value(e,node,"common.tabStop",&stop);
             if (!focus.number || !stop.number) continue;
         }

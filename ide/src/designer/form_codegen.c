@@ -56,7 +56,7 @@ typedef struct source_buffer {
     int version;
 } source_buffer;
 
-enum { FORM_CURRENT, FORM_BEFORE_GROUP_ORDER, FORM_BEFORE_SPLIT_FOCUS, FORM_BEFORE_TABLE_FOCUS };
+enum { FORM_CURRENT, FORM_BEFORE_SPLIT_FOCUSABLE, FORM_BEFORE_GROUP_ORDER, FORM_BEFORE_SPLIT_FOCUS, FORM_BEFORE_TABLE_FOCUS };
 
 static void appendBytes(source_buffer* source, const char* text, size_t size)
 {
@@ -1861,11 +1861,11 @@ static void emitCacheStateHelper(source_buffer *source)
 }
 
 static void emitCommonInput(source_buffer *source,const uid_document *doc,uid_id id,
-                            const char *widget,const char *focus,const char *indent,int split)
+                            const char *widget,const char *focus,const char *indent,int legacySplitFocus)
 {
 #define INPUT(KEY,LABEL,KIND,DEF,MIN,MAX,METHOD,STATUS,FOCUS) \
     { \
-        const char *target=FOCUS && !(split && !strcmp(KEY,"common.focusable")) ? focus : widget; \
+        const char *target=FOCUS && !(legacySplitFocus && !strcmp(KEY,"common.focusable")) ? focus : widget; \
         if (target && uidLayoutHas(doc,id,KEY)) \
             append(source,STATUS ? "%sassert %s.set" #METHOD "(c_int(%d))==0\n" : \
                 "%s%s.set" #METHOD "(c_int(%d))\n",indent,target,(int)numberValue(doc,id,KEY,DEF)); \
@@ -1882,7 +1882,7 @@ static void emitCommonProperties(source_buffer *source,const uid_document *doc,u
     if (!uidCommonUses(doc,id)) return;
 #define HAS(KEY) uidLayoutHas(doc,id,KEY)
 #define N(KEY,DEF) numberValue(doc,id,KEY,DEF)
-    emitCommonInput(source,doc,id,widget,focus,indent,!focus);
+    emitCommonInput(source,doc,id,widget,focus,indent,!focus && source->version>=FORM_BEFORE_SPLIT_FOCUSABLE);
     if (uidCommonHasTooltip(doc,id)) {
         const char *text=textValue(doc,id,"common.tooltipText");
         if (*text) {
@@ -1959,8 +1959,9 @@ static void emitCommonProperties(source_buffer *source,const uid_document *doc,u
 
 static void emitSplitFocus(source_buffer *source,const uid_document *doc,const uid_node_info *node)
 {
+    int legacy=source->version>=FORM_BEFORE_SPLIT_FOCUSABLE;
     if (!uidLayoutHas(doc,node->id,"common.tabStop") && !uidLayoutHas(doc,node->id,"common.tabIndex") &&
-        !uidLayoutHas(doc,node->id,"common.imeMode")) return;
+        !uidLayoutHas(doc,node->id,"common.imeMode") && (legacy || !uidLayoutHas(doc,node->id,"common.focusable"))) return;
     const char *name=node->name;
     char divider[UID_ID_CAPACITY+16];
     snprintf(divider,sizeof(divider),"divider_%s",name);
@@ -1970,7 +1971,7 @@ static void emitSplitFocus(source_buffer *source,const uid_document *doc,const u
     append(source,"    if (self.control_%s.getPaneWidget(c_int(i)) as Widget)==%s then\n     isPane_%s=true\n     break\n    end\n   end\n",
            name,divider,name);
     append(source,"   if !isPane_%s then\n",name);
-    emitCommonInput(source,doc,node->id,NULL,divider,"    ",1);
+    emitCommonInput(source,doc,node->id,NULL,divider,"    ",legacy);
     append(source,"   end\n   part_%s=%s.getNextSibling()\n  end\n",name,divider);
 }
 
@@ -5607,7 +5608,7 @@ int xideFormGenerate(const uid_snapshot* snapshot,const char* stem,xide_form_sou
 
 int xideFormDesignerMatchesPrevious(const uid_snapshot* snapshot,const char* stem,const char* text)
 {
-    for (int version=FORM_BEFORE_GROUP_ORDER;version<=FORM_BEFORE_TABLE_FOCUS;++version) {
+    for (int version=FORM_BEFORE_SPLIT_FOCUSABLE;version<=FORM_BEFORE_TABLE_FOCUS;++version) {
         xide_form_sources previous={0};
         int matches=generateForm(snapshot,stem,&previous,version)==UID_OK && !strcmp(previous.designer,text);
         xideFormSourcesClear(&previous);

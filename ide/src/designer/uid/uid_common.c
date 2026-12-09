@@ -561,7 +561,7 @@ int uidCommonApply(xui_widget w,const uid_document *doc,uid_id id,float zoom,int
     if (!w || (!previewCount && !uidCommonUses(doc,id))) return UID_OK;
     int split=uidCommonUsesSplitDividers(doc,id);
 #define INPUT(KEY,LABEL,KIND,DEF,MIN,MAX,METHOD,STATUS,FOCUS) \
-    if ((!FOCUS || (split && !design && !strcmp(KEY,"common.focusable"))) && uidLayoutHas(doc,id,KEY)) \
+    if (!FOCUS && uidLayoutHas(doc,id,KEY)) \
         TRY(xuiWidgetSet##METHOD(w,(int)uid_num(doc,id,KEY,DEF)));
     UID_COMMON_INPUT(INPUT)
 #undef INPUT
@@ -569,7 +569,7 @@ int uidCommonApply(xui_widget w,const uid_document *doc,uid_id id,float zoom,int
         for (xui_widget focus=uidCommonFocusWidget(doc,id,w);focus;
              focus=split ? next_split_divider(w,focus) : NULL) {
 #define INPUT(KEY,LABEL,KIND,DEF,MIN,MAX,METHOD,STATUS,FOCUS) \
-            if (FOCUS && !(split && !strcmp(KEY,"common.focusable")) && uidLayoutHas(doc,id,KEY) && \
+            if (FOCUS && uidLayoutHas(doc,id,KEY) && \
                 (!design || (strcmp(KEY,"common.focusable") && strcmp(KEY,"common.tabStop")))) \
                 TRY(xuiWidgetSet##METHOD(focus,(int)uid_num(doc,id,KEY,DEF)));
             UID_COMMON_INPUT(INPUT)

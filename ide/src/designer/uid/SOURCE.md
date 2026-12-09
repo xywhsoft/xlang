@@ -643,12 +643,18 @@ form's forward and reverse Tab sequence through F5.
 
 SplitLayout exposes one canvas Tab-order badge for its dividers. Each divider
 receives the authored Tab eligibility, order and IME mode. Dividers with the
-same order are visited in native order. The focusability setting applies to
-the SplitLayout container. The regression verifies a three-pane split
-and a second split excluded from Tab navigation, including keyboard resizing
-through F5. It also verifies regeneration from the previous designer output
-and preservation of externally edited source.
+same order are visited in native order. The regression verifies a three-pane
+split and a second split excluded from Tab navigation, including keyboard
+resizing through F5.
 [SplitLayout focus verification](F:/CodexBuilds/xide-split-focus-20261209/delivery.json)
+
+The focusability setting applies to the dividers. Clearing it removes their
+keyboard focus and their accessibility focus action. Users can resize those
+dividers by dragging or with accessibility actions. The Windows fixtures
+verify separate focusability and Tab eligibility settings, preview and F5,
+upgrading older generated source, and preserving externally edited source. The matched SDK
+carries XGE change `f579ee00`.
+[SplitLayout focus and drag verification](F:/CodexBuilds/xide-split-focusable-20261209/delivery.json)
 
 RadioGroup appears once in canvas Tab ordering. Its explicit order is used
 for each option, including Radio and CheckCard children, so the selected
