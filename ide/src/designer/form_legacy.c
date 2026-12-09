@@ -55,6 +55,9 @@
  * carry a component form and a separate C source body. */
 #define LEGACY_V1_DOCUMENT_BYTES (16u * 1024u * 1024u)
 #define LEGACY_SHELL_CODE_BYTES (1024u * 1024u)
+/* The standalone UIDesign v1 artboard and default preview use these dimensions. */
+#define LEGACY_V1_ARTBOARD_WIDTH 900
+#define LEGACY_V1_ARTBOARD_HEIGHT 600
 
 typedef struct legacy_node {
     const xvalue* source;
@@ -3840,9 +3843,11 @@ static int convertClientTrackIndices(uid_document *target,const legacy_node *nod
 static int convertLayout(uid_document *target,const legacy_node *node)
 {
     if (!uidLayoutCanPlace(node->type)) return UID_OK;
-    /* UIDesign v1 applied zero for missing padding sides. These four controls
-       have nonzero XUI constructor defaults that would otherwise take over. */
-    int zeroPadding=!strcmp(node->type,"xui.button") || !strcmp(node->type,"xui.checkbox") ||
+    /* UIDesign v1 cleared unspecified padding and gap on these content hosts. */
+    int zeroClientSpacing=!strcmp(node->type,"xui.panel") || !strcmp(node->type,"xui.window") ||
+        !strcmp(node->type,"xui.tabs");
+    /* The standalone widget layout also cleared the four controls' own padding. */
+    int zeroPadding=zeroClientSpacing || !strcmp(node->type,"xui.button") || !strcmp(node->type,"xui.checkbox") ||
         !strcmp(node->type,"xui.radio") || !strcmp(node->type,"xui.toggle");
     int count;
     const uid_property_desc *all=uidLayoutProperties(&count);
@@ -3851,7 +3856,8 @@ static int convertLayout(uid_document *target,const legacy_node *node)
         const char *key=field->id;
         if (uidLayoutIsSlot(key)) continue;
         const char *text=property(node,key);
-        if (!text && zeroPadding && !strncmp(key,"layout.padding",14)) text="0";
+        if (!text && ((zeroPadding && !strncmp(key,"layout.padding",14)) ||
+            (zeroClientSpacing && !strcmp(key,"layout.gap")))) text="0";
         if (!text) continue;
         int result;
         if (field->initial.kind==UID_ARRAY) result=convertLayoutTracks(target,node->converted,key,text);
@@ -4493,7 +4499,7 @@ static int convertLegacyForm(const char* json, size_t size, const char* stem, co
     uid_snapshot* snapshot = NULL;
     char* initial = NULL;
     char* encoded = NULL;
-    int width = 800, height = 480;
+    int width = LEGACY_V1_ARTBOARD_WIDTH, height = LEGACY_V1_ARTBOARD_HEIGHT;
     valid = valid && uidContextCreate(&registry) == UID_OK && uidRegisterBuiltins(registry) == UID_OK &&
         uidDocumentCreate(registry, uidIdentifierValid(stem) ? stem : "ImportedForm", &target) == UID_OK &&
         uidBegin(target, "Import legacy form") == UID_OK;

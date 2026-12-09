@@ -530,8 +530,10 @@ double uid_num(const uid_document *d, uid_id id, const char *key, double v) {
        into platform integer geometry by the placeholder renderer. */
     if ((!strcmp(key, "x") || !strcmp(key, "y")) && (x.number < -8192 || x.number > 8192))
         return v;
-    if ((!strcmp(key, "width") || !strcmp(key, "height")) && (x.number < 8 || x.number > 4096))
-        return v;
+    if (!strcmp(key, "width") || !strcmp(key, "height")) {
+        int minimum = id == uidDocumentRoot(d) ? UID_MIN_FORM_SIZE : UID_MIN_CONTROL_SIZE;
+        if (x.number < minimum || x.number > 4096) return v;
+    }
     if (!strcmp(key, "fontSize") && (x.number < 10 || x.number > 96))
         return v;
     return x.number;
@@ -2175,8 +2177,8 @@ static int register_scalar_controls(uid_context *c) {
             {.id="name",.name="(Name)",.category="标识",.description="生成代码中使用的控件名称。",.initial={UID_STRING,0,""}}, \
             SCALAR_NUMBER(x,"x","X","布局",0,-8192,8192) \
             SCALAR_NUMBER(y,"y","Y","布局",0,-8192,8192) \
-            SCALAR_NUMBER(w,"width","宽度","布局",WIDTH,8,4096) \
-            SCALAR_NUMBER(h,"height","高度","布局",HEIGHT,8,4096) \
+            SCALAR_NUMBER(w,"width","宽度","布局",WIDTH,UID_MIN_CONTROL_SIZE,4096) \
+            SCALAR_NUMBER(h,"height","高度","布局",HEIGHT,UID_MIN_CONTROL_SIZE,4096) \
             SCALAR_BOOL(visible,"visible","运行时初始可见",1) \
             SCALAR_BOOL(enabled,"enabled","运行时初始启用",1)
 #define CONTROL(TYPE, ID, LEGACY, LABEL, PREFIX, WIDTH, HEIGHT, XL_DESC, C_DESC, XL_CREATE, C_CREATE, FIELDS, CHANGE) \
@@ -3070,7 +3072,7 @@ int uidRegisterBuiltins(uid_context *c) {
                        : i == 7 ? 240
                        : i == 2 || i == 10 ? 140
                                 : 180),
-             8, 4096, UID_MULTIEDIT);
+             i == 0 ? UID_MIN_FORM_SIZE : UID_MIN_CONTROL_SIZE, 4096, UID_MULTIEDIT);
         PROP("height", "Height", "Layout", "Design height, independent of canvas zoom.",
              uidNumber(i == 0   ? 480
                        : i == 1 || i == 6 || i == 8 || i == 11 || i == 13 ? 180
@@ -3080,7 +3082,7 @@ int uidRegisterBuiltins(uid_context *c) {
                        : i == 12 ? 160
                        : i == 10 ? 26
                                 : 36),
-             8, 4096, UID_MULTIEDIT);
+             i == 0 ? UID_MIN_FORM_SIZE : UID_MIN_CONTROL_SIZE, 4096, UID_MULTIEDIT);
         if (i < 6) {
             PROP("text", "Text", "Appearance", "Displayed text / form title.",
              uidString(i == 0   ? "New Form"

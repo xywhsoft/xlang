@@ -6083,7 +6083,7 @@ static int track_dock_size(uid_editor *e,layout_child_drag *drag,float x,float y
     if (drag->start_dock==XUI_DOCK_RIGHT || drag->start_dock==XUI_DOCK_BOTTOM) delta=-delta;
     xui_vec2_t preferred=drag->initial_preferred;
     int explicit_preferred=(height ? preferred.fY : preferred.fX)>0;
-    int minimum=explicit_preferred ? 1 : 8, maximum=explicit_preferred ? 262144 : 4096;
+    int minimum=UID_MIN_CONTROL_SIZE, maximum=explicit_preferred ? 262144 : 4096;
     if (fabsf(delta)>=1) {
         float size=(float)lround((original+delta)/drag->zoom);
         size=fmaxf(minimum,fminf(maximum,size))*drag->zoom;
@@ -7889,8 +7889,9 @@ static int canvas_event(xui_widget w, const xui_event_t *event, void *u) {
                     continue;
                 rect = e->starts[i];
                 if (e->resize) {
-                    rect.fW = (int)fmaxf(8, rect.fW + dx);
-                    rect.fH = (int)fmaxf(8, rect.fH + dy);
+                    int minimum = id == uidDocumentRoot(e->document) ? UID_MIN_FORM_SIZE : UID_MIN_CONTROL_SIZE;
+                    rect.fW = (int)fmaxf(minimum, rect.fW + dx);
+                    rect.fH = (int)fmaxf(minimum, rect.fH + dy);
                 } else if (id != uidDocumentRoot(e->document)) {
                     rect.fX += (int)dx;
                     rect.fY += (int)dy;

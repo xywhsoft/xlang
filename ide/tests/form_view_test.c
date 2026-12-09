@@ -23346,12 +23346,23 @@ static int testLegacyV1Nodes(xide_app* app, uid_context* registry, const char* d
         "\"text\":\"Numeric checkbox\",\"checked\":-1.5,\"visible\":0.5,\"enabled\":0},"
         "{\"id\":5,\"type\":\"checkbox\",\"typeId\":2,\"parentId\":9,\"rect\":{\"x\":17,\"y\":59,\"w\":132,\"h\":30},"
         "\"text\":\"Named checkbox\",\"checked\":0,\"visible\":-0.0,\"enabled\":-4},"
-        "{\"id\":9,\"type\":\"\",\"typeId\":12.0,\"parentId\":0,\"rect\":{\"x\":35,\"y\":41,\"w\":330,\"h\":220}}]}}";
+        "{\"id\":9,\"type\":\"\",\"typeId\":12.0,\"parentId\":0,\"rect\":{\"x\":35,\"y\":41,\"w\":330,\"h\":220}},"
+        "{\"id\":10,\"type\":\"separator\",\"parentId\":9,\"rect\":{\"x\":17,\"y\":98,\"w\":132,\"h\":1}},"
+        "{\"id\":11,\"type\":\"separator\",\"parentId\":9,\"rect\":{\"x\":170,\"y\":19,\"w\":1,\"h\":112},"
+        "\"properties\":[{\"id\":\"behavior.orientation\",\"value\":\"1\"}]},"
+        "{\"id\":12,\"type\":\"window\",\"parentId\":0,\"rect\":{\"x\":415,\"y\":45,\"w\":280,\"h\":180},"
+        "\"properties\":[{\"id\":\"layout.paddingLeft\",\"value\":\"3\"},{\"id\":\"layout.type\",\"value\":\"2\"}]},"
+        "{\"id\":13,\"type\":\"label\",\"parentId\":12,\"rect\":{\"x\":10,\"y\":12,\"w\":72,\"h\":24},\"text\":\"Window child\"},"
+        "{\"id\":14,\"type\":\"tabs\",\"parentId\":0,\"rect\":{\"x\":415,\"y\":285,\"w\":280,\"h\":210},"
+        "\"properties\":[{\"id\":\"data.items\",\"value\":\"First|true\"}]},"
+        "{\"id\":15,\"type\":\"label\",\"parentId\":14,\"rect\":{\"x\":10,\"y\":12,\"w\":72,\"h\":24},\"text\":\"Tabs child\"} ]}}";
     static const char program[] =
         "import xge\nimport xui\nfrom xui import Widget\nfrom \"./LegacyNodes.events.g.xl\" import buildForm\n"
-        "xge.init(c_int(800),c_int(480),\"Legacy nodes\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_MANUAL)\n"
+        "from \"./LegacyNodes.designer.xl\" import formWidth, formHeight\n"
+        "assert formWidth()==900 and formHeight()==600, \"legacy default artboard\"\n"
+        "xge.init(c_int(formWidth()),c_int(formHeight()),\"Legacy nodes\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_MANUAL)\n"
         "try\n auto proxy=xui.createProxy()\n auto ui=xui.create(proxy)\n try\n"
-        "  auto root=ui.widget()\n  assert ui.setRootWidget(root)==0\n  ui.setViewportSize(c_int(800),c_int(480))\n"
+        "  auto root=ui.widget()\n  assert ui.setRootWidget(root)==0\n  ui.setViewportSize(c_int(formWidth()),c_int(formHeight()))\n"
         "  auto form=buildForm(ui,root)\n  assert ui.layout()==0\n"
         "  auto host=form.control_panel1.getClientWidget() as Widget\n"
         "  auto first=form.control_checkBox1\n  auto second=form.control_checkBox2\n"
@@ -23359,6 +23370,19 @@ static int testLegacyV1Nodes(xide_app* app, uid_context* registry, const char* d
         "  assert first.getChecked()==1 and first.getVisible()==1 and first.getEnabled()==0\n"
         "  assert second.getChecked()==0 and second.getVisible()==0 and second.getEnabled()==1\n"
         "  assert (first.getText() as string)==\"Edited checkbox\"\n"
+        "  auto separator=form.control_separator1\n  auto vertical=form.control_separator2\n"
+        "  assert (separator.getParent() as Widget)==host and (vertical.getParent() as Widget)==host\n"
+        "  auto line=separator.getRect()\n  auto column=vertical.getRect()\n"
+        "  assert line.fX==17 and line.fY==98 and line.fW==148 and line.fH==1, \"horizontal separator geometry\"\n"
+        "  assert column.fX==170 and column.fY==19 and column.fW==1 and column.fH==112, \"vertical separator geometry\"\n"
+        "  auto window=form.control_window1.getClientWidget() as Widget\n"
+        "  auto page=form.control_tabs1.getPageWidget(c_int(0)) as Widget\n"
+        "  auto windowLayout=window.getLayout()\n  auto pageLayout=page.getLayout()\n"
+        "  assert windowLayout.fGap==0 and windowLayout.tPadding.fLeft==3 and windowLayout.tPadding.fTop==0"
+        " and windowLayout.tPadding.fRight==0 and windowLayout.tPadding.fBottom==0, \"window client spacing\"\n"
+        "  assert pageLayout.fGap==0 and pageLayout.tPadding.fLeft==0 and pageLayout.tPadding.fTop==0"
+        " and pageLayout.tPadding.fRight==0 and pageLayout.tPadding.fBottom==0, \"tab page spacing\"\n"
+        "  assert form.control_label2.getRect().fX==10 and form.control_label2.getRect().fY==12, \"tab child placement\"\n"
         "  println(\"FORM_F5_LEGACY_V1_NODES\")\n finally\n  ui.close()\n  proxy.close()\n end\nfinally\n xge.unit()\nend\n";
     xide_model_error error={0};
     xide_text_file saved={0};
@@ -23379,8 +23403,11 @@ static int testLegacyV1Nodes(xide_app* app, uid_context* registry, const char* d
           uidDocumentLoad(registry,saved.text,strlen(saved.text),&model)==UID_OK);
     uid_id owner=uidNodeFindName(model,"panel1");
     uid_id first=uidNodeFindName(model,"checkBox1"),second=uidNodeFindName(model,"checkBox2");
+    uid_id separator=uidNodeFindName(model,"separator1"),root=uidDocumentRoot(model);
     uid_node_info node;
     uid_value x,y,width,height;
+    CHECK(uidGetProperty(model,root,"width",&width)==UID_OK && width.number==900 &&
+          uidGetProperty(model,root,"height",&height)==UID_OK && height.number==600);
     CHECK(owner && first && second && uidNodeGet(model,first,&node)==UID_OK && node.parent==owner &&
           uidNodeGet(model,second,&node)==UID_OK && node.parent==owner);
     CHECK(uidGetProperty(model,first,"x",&x)==UID_OK && x.number==17 &&
@@ -23395,9 +23422,29 @@ static int testLegacyV1Nodes(xide_app* app, uid_context* registry, const char* d
           !strcmp(xuiPropertyGridGetValue(grid,xuiPropertyGridFindProperty(grid,"text")),"Numeric checkbox"));
     CHECK(xideFormViewUndo(document,1) && settle(app) && selectOutlineNode(app,first) &&
           !strcmp(xuiPropertyGridGetValue(grid,xuiPropertyGridFindProperty(grid,"text")),"Edited checkbox"));
+    CHECK(separator && selectOutlineNode(app,separator) && settle(app));
+    xui_widget canvas=xuiWidgetGetParent(xideFormViewFocus(document));
+    xui_widget_type separatorType=xuiSeparatorGetType(app->context);
+    xui_widget line=findType(canvas,separatorType);
+    CHECK(line);
+    xui_rect_t bounds=xuiWidgetGetWorldRect(line);
+    CHECK(bounds.fW==132 && bounds.fH==1 &&
+          dragPointer(app,bounds.fX+bounds.fW-1,bounds.fY,bounds.fX+bounds.fW+15,bounds.fY));
+    bounds=xuiWidgetGetRect(findType(canvas,separatorType));
+    CHECK(bounds.fW==148 && bounds.fH==1);
+    CHECK(xideFormViewUndo(document,0) && settle(app));
+    bounds=xuiWidgetGetRect(findType(canvas,separatorType));
+    CHECK(bounds.fW==132 && bounds.fH==1);
+    CHECK(xideFormViewUndo(document,1) && settle(app));
     CHECK(xideFormViewSave(app,document,&error) && xideEditorClose(app,document,0,&error) &&
           xideEditorOpen(app,target,&error) && settle(app));
-    xui_widget canvas=xuiWidgetGetParent(xideFormViewFocus(app->activeDocument));
+    canvas=xuiWidgetGetParent(xideFormViewFocus(app->activeDocument));
+    line=findType(canvas,separatorType);
+    bounds=xuiWidgetGetRect(line);
+    CHECK(line && bounds.fX==17 && bounds.fY==98 && bounds.fW==148 && bounds.fH==1);
+    xui_widget vertical=xuiWidgetGetNextSibling(line);
+    CHECK(vertical && xuiWidgetGetType(vertical)==separatorType &&
+          xuiWidgetGetRect(vertical).fW==1 && xuiWidgetGetRect(vertical).fH==112);
     xui_widget panel=findType(canvas,xuiPanelGetType(app->context));
     CHECK(panel);
     xui_widget lead=xuiWidgetGetFirstChild(xuiPanelGetClientWidget(panel));
@@ -23415,7 +23462,7 @@ static int testLegacyV1Nodes(xide_app* app, uid_context* registry, const char* d
               xuiInputKeyDown(app->context,XUI_KEY_F5,0)==XUI_OK && xuiInputKeyUp(app->context,XUI_KEY_F5,0)==XUI_OK &&
               settle(app) && awaitFormRun(app,xideTaskViewSelected(app),"FORM_F5_LEGACY_V1_NODES"));
     }
-    puts("Legacy v1 node types, numeric flags, canvas, history and reopening passed.");
+    puts("Legacy v1 node types, numeric flags, artboard, separators, client spacing, history and reopening passed.");
     passed=1;
 cleanup:
     if (!passed && failure) *failure=error;

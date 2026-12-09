@@ -9,6 +9,8 @@
 #define UID_HISTORY 32
 #define UID_HISTORY_BYTES (32u * 1024u * 1024u)
 #define UID_MAX_ARRAY_BYTES (512u * 1024u)
+#define UID_MIN_CONTROL_SIZE 1
+#define UID_MIN_FORM_SIZE 8
 typedef struct uid_prop_i {
     char id[UID_ID_CAPACITY];
     uid_value value;
