@@ -1667,6 +1667,16 @@ signed integer, exercises cancellation and history, and reopens both values.
 The generated form checks the text, integer and column type.
 [Verification record](F:/CodexBuilds/xide-table-draft-enum-20261209/delivery.json)
 
+In the generated TableGrid, confirming an open dropdown with no selection
+preserves the existing cell value. If the cell has no configured choices and
+no custom picker handles it, long or multiline values open in the native text
+area. Native tests cover validation, cancellation, and editing the entire
+value with borrowed and owned cell data. The generated form opens the
+4,096-byte value, confirms it unchanged, then commits a longer replacement.
+It also confirms an unselected integer enum and reads the original signed
+value back from the table.
+[Verification record](F:/CodexBuilds/xide-table-runtime-empty-enum-20261209/delivery.json)
+
 The canvas selection fixture verifies merge anchors, hidden columns,
 disabled targets, release outside the table, undo and redo, and reopening.
 F5 reads the authored cell on TableView and the authored row on TableGrid
