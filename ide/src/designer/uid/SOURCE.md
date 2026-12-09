@@ -1649,6 +1649,15 @@ The generated form runs both label-based and integer-value rules through F5.
 The verification record is
 `F:/CodexBuilds/xlang-ide-ui-all-controls-01a22adb/verified/designer-table-enum-text-result.json`.
 
+When TableGrid stores integer option values, reopening a cell selects its
+saved enabled option. The rule default applies when the saved value is empty,
+invalid, disabled, or absent from the list. The native test checks an enabled
+override and the signed integer limits. The IDE fixture edits and reopens an
+imported sample cell with a value different from the rule default. Generated
+programs confirm that an unchanged edit retains the value and that a committed
+option reopens correctly.
+[Verification record](F:/CodexBuilds/xide-table-value-reopen-20261209/delivery.json)
+
 The canvas selection fixture verifies merge anchors, hidden columns,
 disabled targets, release outside the table, undo and redo, and reopening.
 F5 reads the authored cell on TableView and the authored row on TableGrid
