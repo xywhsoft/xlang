@@ -22929,7 +22929,7 @@ enum { DESIGN_GRAPHICS_MARKDOWN, DESIGN_GRAPHICS_CODE_EDIT, DESIGN_GRAPHICS_GAME
        DESIGN_GRAPHICS_CASCADER, DESIGN_GRAPHICS_COMBO, DESIGN_GRAPHICS_PICKERS, DESIGN_GRAPHICS_LIST, DESIGN_GRAPHICS_SELECTION,
        DESIGN_GRAPHICS_PROPERTY_GRID, DESIGN_GRAPHICS_NAMED_SLOTS, DESIGN_GRAPHICS_SLOT_REMOVAL,
        DESIGN_GRAPHICS_BATCH_PROPERTIES, DESIGN_GRAPHICS_LEGACY_CAPACITY, DESIGN_GRAPHICS_LEGACY_BYTES,
-       DESIGN_GRAPHICS_LEGACY_ARCHIVE, DESIGN_GRAPHICS_TOAST,
+       DESIGN_GRAPHICS_LEGACY_ARCHIVE, DESIGN_GRAPHICS_LEGACY_V1, DESIGN_GRAPHICS_TOAST,
        DESIGN_GRAPHICS_TAB_ICON_CROP, DESIGN_GRAPHICS_SECTION_DROP, DESIGN_GRAPHICS_SECTION_ENTRY, DESIGN_GRAPHICS_DOCK_WINDOW_ORIGINS,
        DESIGN_GRAPHICS_MENUS, DESIGN_GRAPHICS_MESSAGES, DESIGN_GRAPHICS_STARTUP_VIEWPORTS, DESIGN_GRAPHICS_CHART, DESIGN_GRAPHICS_TIMELINE,
        DESIGN_GRAPHICS_ADVANCED_INPUTS, DESIGN_GRAPHICS_BARS, DESIGN_GRAPHICS_MSGBOX, DESIGN_GRAPHICS_FILE_DIALOG,
@@ -22941,6 +22941,9 @@ typedef struct design_graphics_fixture {
     xide_model_error *failure;
     int kind,started,passed;
 } design_graphics_fixture;
+
+static int testLegacyV1Nodes(xide_app* app, uid_context* registry, const char* directory,
+                             const char* compiler, xide_model_error* failure);
 
 static int designGraphicsFrame(void *data)
 {
@@ -23095,6 +23098,8 @@ static int designGraphicsFrame(void *data)
     } else if (fixture->kind==DESIGN_GRAPHICS_BATCH_PROPERTIES) {
         CHECK(testBatchProperties(&app,fixture->registry,fixture->directory,&error));
         CHECK(!fixture->compiler || runBatchPropertiesProject(&app,fixture->directory,fixture->compiler,&error));
+    } else if (fixture->kind==DESIGN_GRAPHICS_LEGACY_V1) {
+        CHECK(testLegacyV1Nodes(&app,fixture->registry,fixture->directory,fixture->compiler,&error));
     } else if (fixture->kind==DESIGN_GRAPHICS_LEGACY_CAPACITY || fixture->kind==DESIGN_GRAPHICS_LEGACY_BYTES ||
                fixture->kind==DESIGN_GRAPHICS_LEGACY_ARCHIVE) {
         enum legacy_capacity_fixture variant=LEGACY_CONTROL_COUNT;
@@ -23305,6 +23310,95 @@ cleanup:
     free(businessPath);
     free(backupPath);
     free(eventPath);
+    return passed;
+}
+
+static int testLegacyV1Nodes(xide_app* app, uid_context* registry, const char* directory,
+                             const char* compiler, xide_model_error* failure)
+{
+    static const char original[] =
+        "{\"format\":\"xui.uidesign\",\"version\":1.0,\"model\":{\"nodes\":["
+        "{\"id\":4.0,\"typeId\":5,\"parentId\":9.0,\"rect\":{\"x\":17.0,\"y\":19,\"w\":132,\"h\":30.0},"
+        "\"text\":\"Numeric checkbox\",\"checked\":-1.5,\"visible\":0.5,\"enabled\":0},"
+        "{\"id\":5,\"type\":\"checkbox\",\"typeId\":2,\"parentId\":9,\"rect\":{\"x\":17,\"y\":59,\"w\":132,\"h\":30},"
+        "\"text\":\"Named checkbox\",\"checked\":0,\"visible\":-0.0,\"enabled\":-4},"
+        "{\"id\":9,\"type\":\"\",\"typeId\":12.0,\"parentId\":0,\"rect\":{\"x\":35,\"y\":41,\"w\":330,\"h\":220}}]}}";
+    static const char program[] =
+        "import xge\nimport xui\nfrom xui import Widget\nfrom \"./LegacyNodes.events.g.xl\" import buildForm\n"
+        "xge.init(c_int(800),c_int(480),\"Legacy nodes\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_MANUAL)\n"
+        "try\n auto proxy=xui.createProxy()\n auto ui=xui.create(proxy)\n try\n"
+        "  auto root=ui.widget()\n  assert ui.setRootWidget(root)==0\n  ui.setViewportSize(c_int(800),c_int(480))\n"
+        "  auto form=buildForm(ui,root)\n  assert ui.layout()==0\n"
+        "  auto host=form.control_panel1.getClientWidget() as Widget\n"
+        "  auto first=form.control_checkBox1\n  auto second=form.control_checkBox2\n"
+        "  assert (first.getParent() as Widget)==host and (second.getParent() as Widget)==host\n"
+        "  assert first.getChecked()==1 and first.getVisible()==1 and first.getEnabled()==0\n"
+        "  assert second.getChecked()==0 and second.getVisible()==0 and second.getEnabled()==1\n"
+        "  assert (first.getText() as string)==\"Edited checkbox\"\n"
+        "  println(\"FORM_F5_LEGACY_V1_NODES\")\n finally\n  ui.close()\n  proxy.close()\n end\nfinally\n xge.unit()\nend\n";
+    xide_model_error error={0};
+    xide_text_file saved={0};
+    uid_document* model=NULL;
+    xide_project project={0};
+    char* source=xidePathResolve(directory,"LegacyNodes.uidesign.json");
+    char* target=xidePathResolve(directory,"LegacyNodes.xform.json");
+    char* entry=xidePathResolve(directory,"legacy-nodes-main.xl");
+    char* manifest=xidePathResolve(directory,"LegacyNodes.xlp");
+    int passed=0;
+    CHECK(source && target && entry && manifest);
+    CHECK(xideIoWriteAtomic(source,(xbytesview){(cbytes)original,sizeof(original)-1}) &&
+          xideLegacyFormImport(&app->documents,source,target,&error));
+    CHECK(xideTextFileRead(source,&saved,&error) && saved.rawLength==sizeof(original)-1 &&
+          !memcmp(saved.raw,original,sizeof(original)-1));
+    xideTextFileClear(&saved);
+    CHECK(xideTextFileRead(target,&saved,&error) &&
+          uidDocumentLoad(registry,saved.text,strlen(saved.text),&model)==UID_OK);
+    uid_id owner=uidNodeFindName(model,"panel1");
+    uid_id first=uidNodeFindName(model,"checkBox1"),second=uidNodeFindName(model,"checkBox2");
+    uid_node_info node;
+    uid_value x,y,width,height;
+    CHECK(owner && first && second && uidNodeGet(model,first,&node)==UID_OK && node.parent==owner &&
+          uidNodeGet(model,second,&node)==UID_OK && node.parent==owner);
+    CHECK(uidGetProperty(model,first,"x",&x)==UID_OK && x.number==17 &&
+          uidGetProperty(model,first,"y",&y)==UID_OK && y.number==19 &&
+          uidGetProperty(model,first,"width",&width)==UID_OK && width.number==132 &&
+          uidGetProperty(model,first,"height",&height)==UID_OK && height.number==30);
+    CHECK(xideEditorOpen(app,target,&error) && settle(app) && selectOutlineNode(app,first));
+    xide_document* document=app->activeDocument;
+    xui_widget grid=findType(app->panels[XIDE_FORM_PROPERTIES],xuiPropertyGridGetType(app->context));
+    CHECK(grid && authorGridText(app,grid,"text","Edited checkbox"));
+    CHECK(xideFormViewUndo(document,0) && settle(app) && selectOutlineNode(app,first) &&
+          !strcmp(xuiPropertyGridGetValue(grid,xuiPropertyGridFindProperty(grid,"text")),"Numeric checkbox"));
+    CHECK(xideFormViewUndo(document,1) && settle(app) && selectOutlineNode(app,first) &&
+          !strcmp(xuiPropertyGridGetValue(grid,xuiPropertyGridFindProperty(grid,"text")),"Edited checkbox"));
+    CHECK(xideFormViewSave(app,document,&error) && xideEditorClose(app,document,0,&error) &&
+          xideEditorOpen(app,target,&error) && settle(app));
+    xui_widget canvas=xuiWidgetGetParent(xideFormViewFocus(app->activeDocument));
+    xui_widget panel=findType(canvas,xuiPanelGetType(app->context));
+    CHECK(panel);
+    xui_widget lead=xuiWidgetGetFirstChild(xuiPanelGetClientWidget(panel));
+    xui_widget tail=lead ? xuiWidgetGetNextSibling(lead) : NULL;
+    CHECK(lead && tail && xuiCheckBoxGetChecked(lead) && xuiWidgetGetVisible(lead) && !xuiWidgetGetEnabled(lead) &&
+          !xuiCheckBoxGetChecked(tail) && !xuiWidgetGetVisible(tail) && xuiWidgetGetEnabled(tail) &&
+          !strcmp(xuiCheckBoxGetText(lead),"Edited checkbox"));
+    if (compiler && *compiler) {
+        CHECK(xideIoWriteAtomic(entry,(xbytesview){(cbytes)program,sizeof(program)-1}) &&
+              xideProjectCreate(&project,manifest,"Legacy v1 nodes",entry,&error) &&
+              xideProjectAddFile(&project,target,"text",&error) && xideProjectSave(&project,NULL,&error) &&
+              xideWorkspaceOpen(app,manifest,1,&error) && xideEditorOpen(app,target,&error));
+        xideTaskViewAdoptCompiler(app,xidePathResolve(NULL,compiler));
+        CHECK(settle(app) && xideActionQuery(app,XIDE_ACTION_RUN).enabled &&
+              xuiInputKeyDown(app->context,XUI_KEY_F5,0)==XUI_OK && xuiInputKeyUp(app->context,XUI_KEY_F5,0)==XUI_OK &&
+              settle(app) && awaitFormRun(app,xideTaskViewSelected(app),"FORM_F5_LEGACY_V1_NODES"));
+    }
+    puts("Legacy v1 node types, numeric flags, canvas, history and reopening passed.");
+    passed=1;
+cleanup:
+    if (!passed && failure) *failure=error;
+    xideProjectClear(&project);
+    uidDocumentDestroy(model);
+    xideTextFileClear(&saved);
+    free(source); free(target); free(entry); free(manifest);
     return passed;
 }
 
@@ -23801,7 +23895,8 @@ int main(int argc, char** argv)
     uid_id button = 0, split = 0, list = 0, table = 0;
     uid_id separator = 0, scroll = 0, slider = 0, range = 0;
     int passed = 0;
-    CHECK(argc==2 || argc==3 || (argc==4 && (!strcmp(argv[3],"named-slots") || !strcmp(argv[3],"slot-removal") || !strcmp(argv[3],"batch-properties") || !strcmp(argv[3],"legacy-capacity") || !strcmp(argv[3],"legacy-bytes") || !strcmp(argv[3],"legacy-archive") || !strcmp(argv[3],"canvas-clipboard") || !strcmp(argv[3],"canvas-arrange") || !strcmp(argv[3],"full-text") || !strcmp(argv[3],"uidesign-shell") ||
+    CHECK(argc==2 || argc==3 || (argc==4 && (!strcmp(argv[3],"legacy-v1") ||
+          !strcmp(argv[3],"named-slots") || !strcmp(argv[3],"slot-removal") || !strcmp(argv[3],"batch-properties") || !strcmp(argv[3],"legacy-capacity") || !strcmp(argv[3],"legacy-bytes") || !strcmp(argv[3],"legacy-archive") || !strcmp(argv[3],"canvas-clipboard") || !strcmp(argv[3],"canvas-arrange") || !strcmp(argv[3],"full-text") || !strcmp(argv[3],"uidesign-shell") ||
           !strcmp(argv[3],"canvas-stacking") || !strcmp(argv[3],"property-routing") || !strcmp(argv[3],"all-controls") ||
           !strcmp(argv[3],"toolbox-gallery") ||
           !strcmp(argv[3],"toast-colors") || !strcmp(argv[3],"tab-icon-crop") || !strcmp(argv[3],"section-drop") ||
@@ -23990,6 +24085,11 @@ int main(int argc, char** argv)
     }
     if (argc==4 && !strcmp(argv[3],"batch-properties")) {
         CHECK(designGraphicsFixture(registry,argv[1],*argv[2] ? argv[2] : NULL,DESIGN_GRAPHICS_BATCH_PROPERTIES,&error));
+        passed=1;
+        goto cleanup;
+    }
+    if (argc==4 && !strcmp(argv[3],"legacy-v1")) {
+        CHECK(designGraphicsFixture(registry,argv[1],argv[2],DESIGN_GRAPHICS_LEGACY_V1,&error));
         passed=1;
         goto cleanup;
     }
@@ -24756,6 +24856,7 @@ int main(int argc, char** argv)
     xideTextFileClear(&generated);
     CHECK(externalPreserved);
     CHECK(testLegacyImport(&app, registry, argv[1], &error));
+    CHECK(testLegacyV1Nodes(&app,registry,argv[1],NULL,&error));
     CHECK(testLongEventNames(&app, registry, argv[1], &error));
     CHECK(testSaveRecovery(&app, registry, argv[1], &error));
     CHECK(designGraphicsFixture(registry,argv[1],NULL,DESIGN_GRAPHICS_MARKDOWN,&error));

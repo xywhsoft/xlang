@@ -76,10 +76,40 @@ static const char* text(const xvalue* value)
 
 static int integer(const xvalue* object, const char* key, int* out)
 {
-    int64 value;
-    if (!xrtValueGetInt(field(object, key), &value) || value < INT_MIN || value > INT_MAX) return 0;
-    *out = (int)value;
+    const xvalue* value = field(object, key);
+    if (value && xrtValueType(value) == XVALUE_FLOAT) {
+        double number;
+        if (!xrtValueGetFloat(value, &number) || !isfinite(number) || number < INT_MIN || number > INT_MAX ||
+            trunc(number) != number) return 0;
+        *out = (int)number;
+    } else {
+        int64 number;
+        if (!xrtValueGetInt(value, &number) || number < INT_MIN || number > INT_MAX) return 0;
+        *out = (int)number;
+    }
     return 1;
+}
+
+static int nodeFlag(const xvalue* node, const char* key, int fallback)
+{
+    const xvalue* value = field(node, key);
+    if (!value) return fallback;
+    switch (xrtValueType(value)) {
+    case XVALUE_BOOL: {
+        bool state;
+        return xrtValueGetBool(value, &state) ? state : fallback;
+    }
+    case XVALUE_INT: {
+        int64 state;
+        return xrtValueGetInt(value, &state) ? state != 0 : fallback;
+    }
+    case XVALUE_FLOAT: {
+        double state;
+        return xrtValueGetFloat(value, &state) ? state != 0.0 : fallback;
+    }
+    default:
+        return fallback;
+    }
 }
 
 static const char* property(const legacy_node* node, const char* key)
@@ -126,51 +156,82 @@ static int boolean(const char* value, int fallback)
     return fallback;
 }
 
-static const char* controlType(const char* legacy)
+static const char* controlType(const xvalue* node)
 {
+    /* Stable UIDesign v1 typeId values from ui_design_node_type_t. */
     static const struct { const char* old; const char* current; } types[] = {
-        {"widget", "xui.widget"}, {"panel", "xui.panel"}, {"label", "xui.label"},
-        {"input", "xui.input"}, {"button", "xui.button"}, {"checkbox", "xui.checkbox"},
-        {"split_layout", "xui.splitLayout"}, {"listview", "xui.listView"},
-        {"tablegrid", "xui.tableGrid"}, {"tableview", "xui.tableView"}, {"dock_panel", "xui.dockPanel"},
-        {"hyperlink", "xui.hyperlink"}, {"treeview", "xui.treeView"},
-        {"tabs","xui.tabs"},{"accordion","xui.accordion"},{"window","xui.window"},
-        {"progress","xui.progress"},{"step_bar","xui.stepBar"},{"qrcode","xui.qrCode"},{"image","xui.image"},
-        {"canvas","xui.canvas"},
-        {"chart","xui.chart"},
-        {"toolbar","xui.toolbar"},{"statusbar","xui.statusBar"},
-        {"menubar","xui.menuBar"},{"menu","xui.menu"},
-        {"popup","xui.popup"},
-        {"msgtip","xui.msgTip"},
-        {"toast","xui.toast"},
-        {"msgbox","xui.msgBox"},
-        {"file_dialog","xui.fileDialog"},
-        {"radio","xui.radio"},{"toggle","xui.toggle"},{"check_card","xui.checkCard"},{"radio_group","xui.radioGroup"},
-        {"combobox","xui.comboBox"},
-        {"cascader","xui.cascader"},{"message_list","xui.messageList"},{"timeline_view","xui.timeLineView"},{"property_grid","xui.propertyGrid"},
-        {"color_picker","xui.colorPicker"},
-        {"date_picker","xui.datePicker"},
-        {"page","xui.page"},
-        {"carousel","xui.carousel"},
-        {"breadcrumb","xui.breadcrumb"},
-        {"tag_input","xui.tagInput"},
-        {"numeric_input","xui.numericInput"},
-        {"text_edit","xui.textEdit"},{"terminal","xui.terminal"},
-        {"document_view","xui.documentView"},{"document_editor","xui.documentEditor"},
-        {"code_edit","xui.codeEdit"},
-        {"virtual_joystick","xui.virtualJoystick"},{"inventory_grid","xui.inventoryGrid"},{"flow_graph","xui.flowGraph"},
-        {"workflow","xui.workflow"},
-#define CONTROL(TYPE, ID, LEGACY, LABEL, PREFIX, WIDTH, HEIGHT, XL_DESC, C_DESC, XL_CREATE, C_CREATE, FIELDS, CHANGE) \
-        {LEGACY, ID},
-        UID_SCALAR_CONTROLS(CONTROL)
-#undef CONTROL
-#define CONTROL(TYPE, ID, LEGACY, NAME, DESC, CREATE, HOST, XL_HOST) {LEGACY, ID},
-        UID_SCROLL_CONTROLS(CONTROL)
-#undef CONTROL
+        [1] = {"widget", "xui.widget"},
+        [2] = {"label", "xui.label"},
+        [3] = {"hyperlink", "xui.hyperlink"},
+        [4] = {"button", "xui.button"},
+        [5] = {"checkbox", "xui.checkbox"},
+        [6] = {"radio", "xui.radio"},
+        [7] = {"toggle", "xui.toggle"},
+        [8] = {"input", "xui.input"},
+        [9] = {"tag_input", "xui.tagInput"},
+        [10] = {"numeric_input", "xui.numericInput"},
+        [11] = {"text_edit", "xui.textEdit"},
+        [12] = {"panel", "xui.panel"},
+        [13] = {"separator", "xui.separator"},
+        [14] = {"progress", "xui.progress"},
+        [15] = {"step_bar", "xui.stepBar"},
+        [16] = {"chart", "xui.chart"},
+        [17] = {"scrollbar", "xui.scrollBar"},
+        [18] = {"slider", "xui.slider"},
+        [19] = {"range_slider", "xui.rangeSlider"},
+        [20] = {"page", "xui.page"},
+        [21] = {"carousel", "xui.carousel"},
+        [22] = {"combobox", "xui.comboBox"},
+        [23] = {"listview", "xui.listView"},
+        [24] = {"treeview", "xui.treeView"},
+        [25] = {"tableview", "xui.tableView"},
+        [26] = {"tablegrid", "xui.tableGrid"},
+        [27] = {"qrcode", "xui.qrCode"},
+        [28] = {"image", "xui.image"},
+        [29] = {"breadcrumb", "xui.breadcrumb"},
+        [30] = {"check_card", "xui.checkCard"},
+        [31] = {"radio_group", "xui.radioGroup"},
+        [32] = {"virtual_joystick", "xui.virtualJoystick"},
+        [33] = {"inventory_grid", "xui.inventoryGrid"},
+        [34] = {"terminal", "xui.terminal"},
+        [35] = {"split_layout", "xui.splitLayout"},
+        [36] = {"tabs", "xui.tabs"},
+        [37] = {"accordion", "xui.accordion"},
+        [38] = {"window", "xui.window"},
+        [39] = {"scroll_frame", "xui.scrollFrame"},
+        [40] = {"scroll_view", "xui.scrollView"},
+        [41] = {"canvas", "xui.canvas"},
+        [42] = {"message_list", "xui.messageList"},
+        [43] = {"timeline_view", "xui.timeLineView"},
+        [44] = {"property_grid", "xui.propertyGrid"},
+        [45] = {"menubar", "xui.menuBar"},
+        [46] = {"toolbar", "xui.toolbar"},
+        [47] = {"statusbar", "xui.statusBar"},
+        [48] = {"dock_panel", "xui.dockPanel"},
+        [49] = {"popup", "xui.popup"},
+        [50] = {"menu", "xui.menu"},
+        [51] = {"msgbox", "xui.msgBox"},
+        [52] = {"file_dialog", "xui.fileDialog"},
+        [53] = {"msgtip", "xui.msgTip"},
+        [54] = {"toast", "xui.toast"},
+        [55] = {"cascader", "xui.cascader"},
+        [56] = {"color_picker", "xui.colorPicker"},
+        [57] = {"date_picker", "xui.datePicker"},
+        [58] = {"code_edit", "xui.codeEdit"},
+        [59] = {"flow_graph", "xui.flowGraph"},
+        [60] = {"workflow", "xui.workflow"},
+        [61] = {"document_view", "xui.documentView"},
+        [62] = {"document_editor", "xui.documentEditor"},
     };
-    for (size_t i = 0; legacy && i < sizeof(types) / sizeof(types[0]); ++i)
-        if (!strcmp(legacy, types[i].old)) return types[i].current;
-    return NULL;
+    const size_t count = sizeof(types) / sizeof(types[0]);
+    const char* legacy = text(field(node, "type"));
+    if (legacy && *legacy) {
+        for (size_t i = 1; i < count; ++i)
+            if (types[i].old && !strcmp(legacy, types[i].old)) return types[i].current;
+        return NULL;
+    }
+    int id;
+    return integer(node, "typeId", &id) && id > 0 && (size_t)id < count ? types[id].current : NULL;
 }
 
 static int failure(xide_model_error* error, int code, const char* message, int node)
@@ -4017,8 +4078,7 @@ static int convertProperties(uid_document* target, legacy_node* node, int* formW
     int selection=uidSelectionKind(node->type);
     int count=selection && selection!=UID_SELECTION_GROUP ? 3 : 2;
     for (int i = 0; result == UID_OK && i < count; ++i) {
-        bool value;
-        int state = xrtValueGetBool(field(node->source, flags[i].key), &value) ? value : flags[i].fallback;
+        int state = nodeFlag(node->source, flags[i].key, flags[i].fallback);
         result = uidSetProperty(target, node->converted, flags[i].key, uidBool(state));
     }
     if (result==UID_OK) result=convertLayout(target,node);
@@ -4415,7 +4475,7 @@ static int convertLegacyForm(const char* json, size_t size, const char* stem, co
                 integer(node->source, "parentId", &node->parent) && node->parent >= 0;
         failedNode = node->id;
         if (!valid) break;
-        node->type = controlType(text(field(node->source, "type")));
+        node->type = controlType(node->source);
         if (!node->type) { valid = 0; message = "当前窗体设计器还不支持该控件类型。"; }
         for (int j = i - 1; j >= 0; --j) {
             if (nodes[j].parent == node->parent) {
