@@ -15614,7 +15614,7 @@ static int testTableTabOrder(xide_app *app,uid_context *registry,const char *dir
         {grid,"x",uidNumber(20)},{grid,"y",uidNumber(84)},{grid,"width",uidNumber(220)},
         {grid,"height",uidNumber(148)},{grid,"common.tabIndex",uidNumber(30)},
         {grid,"common.imeMode",uidNumber(XUI_IME_ENABLED)},
-        {properties,"x",uidNumber(270)},{properties,"y",uidNumber(84)},{properties,"width",uidNumber(220)},
+        {properties,"x",uidNumber(30)},{properties,"y",uidNumber(84)},{properties,"width",uidNumber(220)},
         {properties,"height",uidNumber(148)},{properties,"common.tabIndex",uidNumber(20)},
         {skipped,"x",uidNumber(20)},{skipped,"y",uidNumber(268)},{skipped,"width",uidNumber(220)},
         {skipped,"height",uidNumber(100)},{skipped,"common.tabIndex",uidNumber(73)},
@@ -15645,12 +15645,24 @@ static int testTableTabOrder(xide_app *app,uid_context *registry,const char *dir
           xuiInputKeyUp(app->context,XUI_KEY_ENTER,0)==XUI_OK && settle(app) &&
           document->dirty && tableTabOrderMatches(app,canvas,1));
     CHECK(xideFormViewUndo(document,0) && settle(app) && tableTabOrderMatches(app,canvas,0));
+    first=placementButton(app,canvas,"表格之前");
+    CHECK(chooseCanvasContextItem(app,first,(xui_rect_t){14,8,1,1},"设置 Tab 顺序"));
+    xui_widget propertyGrid=findType(canvas,xuiPropertyGridGetType(app->context));
+    xui_widget tableGrid=findType(canvas,xuiTableGridGetType(app->context));
+    xui_rect_t propertyBounds=xuiWidgetGetWorldRect(propertyGrid),tableBounds=xuiWidgetGetWorldRect(tableGrid);
+    CHECK(propertyBounds.fX==tableBounds.fX+10 && propertyBounds.fY==tableBounds.fY);
+    /* Both badges cover this point, with TableGrid painted over PropertyGrid. */
+    CHECK(clickWidget(app,propertyGrid,8,8) && settle(app));
+    CHECK(xuiInputKeyDown(app->context,XUI_KEY_ENTER,0)==XUI_OK &&
+          xuiInputKeyUp(app->context,XUI_KEY_ENTER,0)==XUI_OK && settle(app) &&
+          document->dirty && tableTabOrderMatches(app,canvas,1));
+    CHECK(xideFormViewUndo(document,0) && settle(app) && tableTabOrderMatches(app,canvas,0));
     CHECK(xideFormViewUndo(document,1) && settle(app) && tableTabOrderMatches(app,canvas,1));
     CHECK(xideFormViewSave(app,document,&error) && xideEditorClose(app,document,0,&error) &&
           xideEditorOpen(app,path,&error) && settle(app));
     canvas=xuiWidgetGetParent(xideFormViewFocus(app->activeDocument));
     CHECK(tableTabOrderMatches(app,canvas,1));
-    puts("Table focus: native inspector defaults, canvas Tab order, undo/redo and reopening passed.");
+    puts("Table focus: inspector defaults, keyboard and overlapping Tab badges, undo/redo and reopening passed.");
     passed=1;
 cleanup:
     if (!passed && failure) *failure=error;

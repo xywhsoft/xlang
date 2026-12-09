@@ -635,6 +635,12 @@ The IDE recognizes untouched designer files emitted before this focus
 mapping and checks the complete file before regeneration.
 [Table focus verification](F:/CodexBuilds/xide-table-focus-20261209/delivery.json)
 
+Clicking overlapping Tab badges selects the topmost painted badge. The
+Windows fixture orders overlapping TableGrid and PropertyGrid controls by
+keyboard and mouse, checks undo, redo and reopening, and verifies the saved
+form's forward and reverse Tab sequence through F5.
+[Tab badge verification](F:/CodexBuilds/xide-tab-pointer-20261209/delivery.json)
+
 The current Windows gallery opens 483 specialized routes through the native
 inspector, including all 88 complex routes in the standalone registry. It
 checks 482 unchanged Apply operations, edits long Markdown, and saves and

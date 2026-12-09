@@ -6812,9 +6812,16 @@ static int tab_order_input(uid_editor *e,const xui_event_t *event) {
     }
     if (event->iType==XUI_EVENT_POINTER_DOWN && event->iButton==XUI_POINTER_BUTTON_LEFT) {
         float x=event->fX,y=event->fY;
+        /* Badges are painted over the controls, with the last badge on top. */
+        for (int i=order->count-1;i>=0;--i) {
+            if (contains_positive(tab_badge(e,order->nodes[i]),x,y)) {
+                assign_tab_stop(e,i);
+                return XUI_EVENT_DISPATCH_STOP;
+            }
+        }
         uid_id id=hit(e,x,y,0,0);
         for (int i=0;i<order->count;++i) {
-            if (order->nodes[i]==id || contains_positive(tab_badge(e,order->nodes[i]),x,y)) {
+            if (order->nodes[i]==id) {
                 assign_tab_stop(e,i);
                 break;
             }
