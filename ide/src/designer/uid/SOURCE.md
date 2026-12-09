@@ -1629,6 +1629,17 @@ both matching modes, duplicate values, history and reopening. The generated
 forms verify the option selected by the native editor in both link modes.
 [Verification record](F:/CodexBuilds/xide-enum-default-20261209/delivery.json)
 
+In the PropertyGrid editor, changing an option's label or integer value
+updates the initial value and reset default that refer to that option in the
+current matching mode. When another option still has the original label
+or value, the saved reference continues to use it. The updates belong to
+the property draft and apply or undo with the option edits. The fixture
+imports both matching modes from UIDesign, exercises inline and full-text
+editing, and reopens the saved values. The generated form opens the actual
+dropdowns at the updated options, and the compiled source contains both
+updated reset defaults.
+[Verification record](F:/CodexBuilds/xide-property-option-references-20261209/delivery.json)
+
 When TableGrid stores the option label, the native editor matches the entire
 cell text against the options and submits the complete label to validation
 and change callbacks. The fixture uses two 4,096-byte labels that differ near
