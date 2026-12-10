@@ -412,11 +412,12 @@ static char* diskText(xide_language_check* q,const char* path,const xvalue* item
  * UTF8 bytes across chunks. XRT supplies all encoding and digest primitives.
  * This proves the same metadata, identity, hashes and strict text convention
  * as ReadDiskProof; it is not a name pin, byte lock or source-write authority. */
-static int diskProofValid(xide_language_check* q,const char* path,const xvalue* item,xide_model_error* e)
+static int verifyDiskProof(xide_language_check* q,const char* path,const xvalue* item,
+ const char* captured,xide_model_error* e)
 {
- int memo=q->proofMemo?xideLanguageProofMemoMatch(q->proofMemo,item,NULL,e):0;if(memo)return memo>0;
  int64 rawSize=0,textSize=0;
  if(!integer(get(item,"rawSize"),&rawSize,0,FILE_LIMIT) || !integer(get(item,"textSize"),&textSize,0,FILE_LIMIT))return fail(e,"源码报告长度无效。");
+ const char* failure="磁盘输入与编译器使用的源码摘要、身份或编码不一致。";
  unsigned char block[65540],rawDigest[32],textDigest[32],extra;xfileinfo first,last,named;
  xsha256 rawHash,textHash;xrtSha256Init(&rawHash);xrtSha256Init(&textHash);
  xfile file=cancelled(q)?NULL:xideIoOpen(path,XFILE_READ);size_t at=0,bom=0,pending=0,probe=0;
@@ -424,9 +425,20 @@ static int diskProofValid(xide_language_check* q,const char* path,const xvalue* 
  while(okay && at<(size_t)rawSize){
   size_t want=(size_t)rawSize-at;if(want>65536)want=65536;size_t got=0;unsigned char* bytes=block+pending;
   okay=!cancelled(q) && xrtReadFull(file,bytes,want,&got) && got==want;if(!okay)break;
-  size_t skip=!at && got>=3 && !memcmp(bytes,"\xef\xbb\xbf",3)?3:0;if(!at)bom=skip;
-  okay=xrtSha256Update(&rawHash,bytes,got) && (!bom || xrtSha256Update(&textHash,bytes+skip,got-skip)) && !memchr(bytes+skip,0,got-skip);
-  size_t length=pending+got-skip,error=0;unsigned char* text=block+skip;pending=0;
+  size_t skip=0;
+  if(!at) {
+   if(got>=3 && !memcmp(bytes,"\xef\xbb\xbf",3))bom=skip=3;
+   okay=(size_t)rawSize-bom==(size_t)textSize;
+   if(!okay)break;
+  }
+  size_t payload=got-skip;
+  if(captured && memcmp(bytes+skip,captured+(at+skip-bom),payload)) {
+   failure="检查期间磁盘源码已变化。";
+   okay=0;
+   break;
+  }
+  okay=xrtSha256Update(&rawHash,bytes,got) && (!bom || xrtSha256Update(&textHash,bytes+skip,payload)) && !memchr(bytes+skip,0,payload);
+  size_t length=pending+payload,error=0;unsigned char* text=block+skip;pending=0;
   if(okay && !xrtUtf8Valid((xstrview){(const char*)text,length},&error)){
    size_t read=0;uint32 scalar=0;
    if(error>=length || length-error>3 || xrtUtf8Decode((xstrview){(const char*)text+error,length-error},&scalar,&read)!=XUTF_MORE)okay=0;
@@ -438,7 +450,12 @@ static int diskProofValid(xide_language_check* q,const char* path,const xvalue* 
   xideIoReceiptFileStat(file,&last) && infoEqual(&first,&last) && xideIoReceiptStat(path,&named) && infoEqual(&first,&named) &&
   xrtSha256Final(&rawHash,rawDigest) && digestEqual(rawDigest,get(item,"rawSha256")) && (!bom || xrtSha256Final(&textHash,textDigest)) && digestEqual(bom?textDigest:rawDigest,get(item,"textSha256"));
  if(file && !xrtClose(file))okay=0;
- return okay && !cancelled(q) ? (!q->proofMemo || xideLanguageProofMemoRemember(q->proofMemo,item,NULL,e)) : fail(e,"磁盘输入与编译器使用的源码摘要、身份或编码不一致。");
+ return okay && !cancelled(q) ? 1 : fail(e,failure);
+}
+static int diskProofValid(xide_language_check* q,const char* path,const xvalue* item,xide_model_error* e)
+{
+ int memo=q->proofMemo?xideLanguageProofMemoMatch(q->proofMemo,item,NULL,e):0;if(memo)return memo>0;
+ return verifyDiskProof(q,path,item,NULL,e) && (!q->proofMemo || xideLanguageProofMemoRemember(q->proofMemo,item,NULL,e));
 }
 int xideLanguageCheckPackagePath(char** out,xide_model_error* e)
 {
@@ -715,8 +732,9 @@ static int validateGraph(xide_language_check* q,source_graph* g,xide_model_error
 {
  for(size_t i=0;i<g->count;++i) {
   source_item* item=&g->items[i]; if(item->overlay>=0) continue;
-  char* text=diskText(q,item->path,item->report,NULL,e); if(!text) return 0;
-  int same=!strcmp(text,item->text); free(text); if(!same) return fail(e,"检查期间磁盘源码已变化。");
+  /* The graph owns the post-BOM bytes used to derive its normalized text.
+     Compare during a fresh read; a memoized proof cannot establish freshness. */
+  if(!verifyDiskProof(q,item->path,item->report,item->original,e)) return 0;
  }
  /* loadGraph verified the immutable report's structure and path identities.
     Only the live environment and file presence can change before publication. */

@@ -5,11 +5,15 @@
 #include "platform/path.h"
 static unsigned fixtureHashes;
 static unsigned fixturePathKeys;
+static size_t fixtureStreamBytes;
 static bool snapshotHash(const void* data,size_t size,void* digest)
 { ++fixtureHashes; return xrtSha256(data,size,digest); }
+static bool snapshotHashUpdate(xsha256* hash,const void* data,size_t size)
+{ fixtureStreamBytes+=size; return xrtSha256Update(hash,data,size); }
 static xide_path_key* snapshotPathKey(const char* path)
 { ++fixturePathKeys; return xidePathLexicalKey(path); }
 #define xrtSha256 snapshotHash
+#define xrtSha256Update snapshotHashUpdate
 #ifdef _WIN32
 #undef xidePathLexicalKey
 #endif
@@ -17,6 +21,7 @@ static xide_path_key* snapshotPathKey(const char* path)
 #include "../src/services/language_snapshot.c"
 #undef xidePathLexicalKey
 #undef xrtSha256
+#undef xrtSha256Update
 
 static unsigned fixtureChecks;
 #define CHECK(v) do { ++fixtureChecks; if(!(v)) { fprintf(stderr,"snapshot_report_test:%d: %s\n",__LINE__,#v); return 0; } } while(0)
@@ -78,7 +83,7 @@ static int fixtureCaptured(int cursor)
  char root[160];snprintf(root,sizeof(root),"build/snapshot-captured-%llu-%llu",(unsigned long long)xrtThreadCurrentId(),(unsigned long long)xlsTestClockMicros());
  char *directory=xrtPathAbs(root),*path=directory ? xrtPathJoin(directory,"entry.xl") : NULL,*dep=directory ? xrtPathJoin(directory,"snapshot_view_dep.xl") : NULL;
  CHECK(directory && path && dep && xrtDirCreateAll(directory));
- const char* dependency="\xef\xbb\xbf" "export func value() as int\r\n return 42\r\nend\r\n";
+ const char* dependency="\xef\xbb\xbf" "export func value() as int\r\n return 42\nend\r";
  const char* entry="\xef\xbb\xbf// 中文😀\r\nimport snapshot_view_dep\r\nfunc main(...) as int\r\n return snapshot_view_dep.value()\r\nend\r\n";
  CHECK(xrtFileWriteAtomic(dep,(xbytesview){(const unsigned char*)dependency,strlen(dependency)}));
  xls_semantic_input input={path,entry,strlen(entry)};char message[256];
@@ -92,6 +97,8 @@ static int fixtureCaptured(int cursor)
  xide_language_snapshot snapshot={path,entry,9};xide_language_check q={.path=path,.snapshots=&snapshot,.snapshotCount=1,.nativeSemantic=1};xide_model_error error={0};
  CHECK(xideLanguageCheckPackagePath(&q.packagePath,&error));
  source_graph plain={0};fixtureHashes=0;CHECK(loadGraph(&q,valid,&plain,&error) && fixtureHashes>0);
+ fixtureHashes=0;fixtureStreamBytes=0;
+ CHECK(validateGraph(&q,&plain,&error) && !fixtureHashes && fixtureStreamBytes==2*strlen(dependency)-3);
  const char* wrong="0000000000000000000000000000000000000000000000000000000000000000";
  for(int mode=0;mode<13;++mode) {
   xvalue* raw=xrtValueDeepClone(valid);CHECK(raw);
@@ -124,7 +131,19 @@ static int fixtureCaptured(int cursor)
     else CHECK(graph.items[i].text && !strcmp(graph.items[i].text,plain.items[i].text));
     CHECK(!strcmp(graph.items[i].original,plain.items[i].original));
    }
-   CHECK(validateGraph(&q,&graph,&error) && (cursor ? xlsSemanticCompletionValidate(completed) : xlsSemanticCheckValidate(checked)));
+   fixtureHashes=0;fixtureStreamBytes=0;
+   CHECK(validateGraph(&q,&graph,&error) && !fixtureHashes && fixtureStreamBytes==2*strlen(dependency)-3);
+   CHECK(cursor ? xlsSemanticCompletionValidate(completed) : xlsSemanticCheckValidate(checked));
+   source_item* disk=&graph.items[1];
+   const char* saved=disk->original;
+   char* different=malloc(strlen(saved)+1);CHECK(different);
+   strcpy(different,saved);
+   /* Match the original size and normalized text, but change the captured bytes. */
+   char* lineEnd=strstr(different,"42\n");CHECK(lineEnd);lineEnd[2]='\r';
+   disk->original=different;
+   CHECK(!validateGraph(&q,&graph,&error) && error.code);
+   disk->original=saved;free(different);
+   memset(&error,0,sizeof(error));CHECK(validateGraph(&q,&graph,&error));
   }
   clearGraph(&graph);xrtValueRelease(raw);
  }

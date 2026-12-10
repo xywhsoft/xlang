@@ -1,0 +1,73 @@
+{
+  "schema": 1,
+  "status": "targeted-qualification-passed",
+  "source": {
+    "path": "ide/src/services/language_snapshot.c",
+    "sha256": "9f3059ada18dec6e03f6a9cde34a2b36c4ca3349737aa41cba0e021970c30fd8",
+    "bytes": 90255
+  },
+  "fixtures": [
+    {
+      "path": "ide/tests/snapshot_report_test.c",
+      "sha256": "5d17005c5617644826d884e4386230dd82ced08d3761bce3c2ad00e69f40c323",
+      "bytes": 20148
+    },
+    {
+      "path": "ide/tests/language_disk_guard_test.c",
+      "sha256": "112792a41f2f91c6ce4e244d78cd9fd1ecee08c981a97667c2d4c722c845fa53",
+      "bytes": 10110
+    }
+  ],
+  "serializedProofDigestsStillVerified": 2,
+  "rawBytesCompared": true,
+  "platforms": {
+    "windows": {
+      "binary": {
+        "path": "F:/CodexTestData/xlang-lsp-0479-disk-publication-stream/windows/xlang-ls.exe",
+        "sha256": "fe120c49b511c1cecb5b4d6d08b34a222dea3fd2698d878296ac3a596fba9500",
+        "bytes": 11744414
+      },
+      "build": {
+        "path": "F:/CodexTestData/xlang-lsp-0479-disk-publication-stream/windows/build.json",
+        "sha256": "1d74d96655e5b9c62a527f6589315b536c59b93be599560fb065d68e41a85000",
+        "bytes": 44244
+      },
+      "tests": {
+        "path": "F:/CodexTestData/xlang-lsp-0479-disk-publication-stream/windows/proof-tests/result.json",
+        "sha256": "e81ea7cf55bf0ceca9fbaae83d9a971fc479a24098b586c27ecc528dcb9bef89",
+        "bytes": 1824
+      },
+      "snapshotChecks": 5574,
+      "loaderCompatibility": {
+        "path": "F:/CodexTestData/xlang-lsp-0479-disk-publication-stream/pe-compatibility.json",
+        "sha256": "f62ebaf6aca9cdb8e6d44c0c81158f1824c9b8ceb650d7a3b4448bc37c091e25",
+        "bytes": 7724
+      },
+      "diskChecks": 758,
+      "maximumPublicationReadBytes": 65536
+    },
+    "linux": {
+      "binary": {
+        "path": "F:/CodexTestData/xlang-lsp-0479-disk-publication-stream/linux/xlang-ls",
+        "sha256": "e389a3f26deb70cf89cd50945fb3d21e7f04e902eb6f78312871f51f45d1a19b",
+        "bytes": 6856136
+      },
+      "build": {
+        "path": "F:/CodexTestData/xlang-lsp-0479-disk-publication-stream/linux/build.json",
+        "sha256": "fd2f7f978c43c32844c8ec2c861a513cf117c96cc35109fdeebbcb6e4d689409",
+        "bytes": 37249
+      },
+      "tests": {
+        "path": "F:/CodexTestData/xlang-lsp-0479-disk-publication-stream/linux/proof-tests/result.json",
+        "sha256": "d0b828678e08081bcf286c4ed680d68aea61765a76af81293a6d886a29606045",
+        "bytes": 1326
+      },
+      "snapshotChecks": 5574,
+      "loaderCompatibility": {
+        "path": "F:/CodexTestData/xlang-lsp-0479-disk-publication-stream/elf-compatibility.json",
+        "sha256": "162fee18c55dfdcaf58dbcd690edf95a85c5ef57196ca7bdc72c1e5cf83098a9",
+        "bytes": 784
+      }
+    }
+  }
+}

@@ -75,7 +75,13 @@ static int run(const char* root)
  CHECK(writeBytes(path,body,large));reset();CHECK(!diskProofValid(&q,path,row,&e));xrtValueRelease(row);row=proof(path,body,large,1);CHECK(row);
  /* The production guard calls this reader, skips overlays and keeps its
   * original package/candidate guards. No normalization allocation survives. */
- q.guardFiles=xrtValueArray();q.guardResolution=xrtValueObject();q.nativeSemantic=1;CHECK(q.guardFiles&&q.guardResolution&&xrtValueArrayAppend(q.guardFiles,row)&&put(q.guardResolution,"probes",xrtValueArray())&&xideLanguageCheckPackagePath(&q.packagePath,&e));reset();observing=1;okay=xideLanguageSnapshotGuard(&q,&e);observing=0;CHECK(okay&&bytesRead==large&&maxAllocation<=65536&&hashBytes==large);free(q.packagePath);xrtValueRelease(q.guardFiles);xrtValueRelease(q.guardResolution);xrtValueRelease(row);free(body);free(path);
+ q.guardFiles=xrtValueArray();q.guardResolution=xrtValueObject();q.nativeSemantic=1;CHECK(q.guardFiles&&q.guardResolution&&xrtValueArrayAppend(q.guardFiles,row)&&put(q.guardResolution,"probes",xrtValueArray())&&xideLanguageCheckPackagePath(&q.packagePath,&e));reset();observing=1;okay=xideLanguageSnapshotGuard(&q,&e);observing=0;CHECK(okay&&bytesRead==large&&maxAllocation<=65536&&hashBytes==large);
+ /* The pre-publication path compares captured bytes while streaming the proof. */
+ source_item item={.path=path,.text=body,.original=body,.report=row,.overlay=-1};
+ source_graph graph={.items=&item,.count=1,.resolution=q.guardResolution};
+ reset();observing=1;okay=validateGraph(&q,&graph,&e);observing=0;
+ CHECK(okay&&bytesRead==large&&reads==128&&maxRead<=65536&&maxAllocation<=65536&&hashBytes==large);
+ free(q.packagePath);xrtValueRelease(q.guardFiles);xrtValueRelease(q.guardResolution);xrtValueRelease(row);free(body);free(path);
  printf("PASS streaming disk guard: %u checks; 8MiB/128 bounded reads, %zu cancellation points, every failed/short read, schema1/2, UTF8/BOM boundary oracle, exact raw/post-BOM digest, no producer body allocation, one digest without BOM, metadata/identity and real guard consumer\n",checks,polls);return 1;
 }
 int main(int argc,char** argv){if(argc!=2||!xideIoCreateDirectories(argv[1]))return 2;return run(argv[1])?0:1;}
