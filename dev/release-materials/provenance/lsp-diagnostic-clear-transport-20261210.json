@@ -1,0 +1,113 @@
+{
+  "schema": 1,
+  "status": "performance-pending",
+  "sourceCommit": "010ea73dbf07f45aa1593f65388e51359908ffaf",
+  "implementation": {
+    "path": "dev/release-materials/provenance/lsp-diagnostic-clear-dedup-20261210.json",
+    "sha256": "11fd88f866efbb5dd68045959e4aa6375cf94dae735d70a428162caed04143f6",
+    "bytes": 3038
+  },
+  "windows": {
+    "candidate": {
+      "path": "F:/CodexTestData/xlang-lsp-0478-diagnostic-clear-fallback/pair/formal-candidate.json",
+      "sha256": "c02fd4730198ea05beb33b9f4f5cb408d1b9e2ad7fc7f182271fa56e3f437a78",
+      "bytes": 2689
+    },
+    "guiChecks": 19,
+    "protocolGroups": 53,
+    "workspaceLines": 109256,
+    "checks": 1440,
+    "soak": {
+      "receipt": {
+        "path": "F:/CodexTestData/xlang-lsp-0478-diagnostic-clear-fallback/windows-retained-snapshot-editor-soak/candidate/result.json",
+        "sha256": "a4b1ad2cba522d69941b257b6d660e313802a3a24d4d63606339ce64587372b3",
+        "bytes": 438161
+      },
+      "epochs": 40,
+      "requests": 480,
+      "invalidations": 160
+    }
+  },
+  "linux": {
+    "protocol": {
+      "path": "F:/CodexTestData/xlang-lsp-0478-diagnostic-clear-fallback/full-protocol-linux/result.json",
+      "sha256": "20c1717aa218672cf9229f78f643f6234ed28405c1e2ee6d571f37e628371af0",
+      "bytes": 30330
+    },
+    "protocolGroups": 52,
+    "workspace": {
+      "path": "F:/CodexTestData/xlang-lsp-0478-diagnostic-clear-fallback/workspace-linux/workspace/result.json",
+      "sha256": "880e16c19b47086f5634cf5da5b580f77fe7d2e897be2cf1a2afc75b01cc7750",
+      "bytes": 1487409
+    },
+    "workspaceLines": 1092488,
+    "roots": 161,
+    "soak": {
+      "receipt": {
+        "path": "F:/CodexTestData/xlang-lsp-0478-diagnostic-clear-fallback/linux-retained-snapshot-editor-soak/candidate/result.json",
+        "sha256": "582efbb5df24df5429931c7ed84a69d5beb52fa6002b83713a6d8767aa56d68b",
+        "bytes": 389175
+      },
+      "epochs": 40,
+      "requests": 480,
+      "invalidations": 160
+    }
+  },
+  "notificationContrast": {
+    "receipt": {
+      "path": "F:/CodexTestData/xlang-lsp-0478-diagnostic-clear-fallback/targeted-receipt.json",
+      "sha256": "13a5b4e4a26839264665035b4099b18b45605dbf83f12ee71c8b2503d931a6c2",
+      "bytes": 2050
+    },
+    "counts": {
+      "edits": 312,
+      "stockNotifications": 1560,
+      "candidateNotifications": 1248
+    }
+  },
+  "focusedOrdinary": {
+    "raw": {
+      "path": "F:/CodexTestData/xlang-lsp-0478-diagnostic-clear-fallback/targeted-timing/result.json",
+      "sha256": "c13cffb102a890fb06bfb87decb24237c3613b60d3b2fe0bd553a6a3b2a00d1d",
+      "bytes": 5095691
+    },
+    "attribution": {
+      "path": "F:/CodexTestData/xlang-lsp-0478-diagnostic-clear-fallback/targeted-timing-attribution.json",
+      "sha256": "4dc394859ab67c263bfa6469a54cb1a34071d9724b94509ee858651f78c97fff",
+      "bytes": 2575
+    },
+    "requests": 720,
+    "workCounterPairs": 360,
+    "failed": {
+      "name": "32-imported-trailing-comment/hot/wireP95",
+      "actual": 7.1985,
+      "limit": 6.322,
+      "passed": false,
+      "baseline": 5.822
+    }
+  },
+  "transportProbe": {
+    "raw": {
+      "path": "F:/CodexTestData/xlang-lsp-0478-diagnostic-clear-fallback/transport-calibration/result.json",
+      "sha256": "de972b425da9fe2c6478904704eaa2e225db838db03278b81de9a740bfcd44d7",
+      "bytes": 1005155
+    },
+    "runner": {
+      "path": "F:/CodexTestData/xlang-lsp-0478-diagnostic-clear-fallback/transport-probe.py",
+      "sha256": "d10c9d504f7452de6e06fe089a45418996f6d7a551142eed051dbf43af740a74",
+      "bytes": 9076
+    },
+    "requests": 960,
+    "processes": 64,
+    "p95": {
+      "same-image": {
+        "baseline": 6.4427,
+        "candidate": 6.7738
+      },
+      "candidate": {
+        "baseline": 5.8738,
+        "candidate": 6.1343
+      }
+    }
+  }
+}
