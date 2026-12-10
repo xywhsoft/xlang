@@ -1,0 +1,76 @@
+{
+  "schema": 1,
+  "status": "diagnostics-complete",
+  "formal": {
+    "path": "dev/release-materials/provenance/lsp-retained-graph-current-engine-performance-20261210.json",
+    "bytes": 7887,
+    "sha256": "3e02181daf254a933a59d8f5d03596362e3d9f29450da9267d213e480e375982"
+  },
+  "stageChain": {
+    "path": "F:/CodexTestData/xlang-lsp-0475-current-engine-20261210/stage-chain.json",
+    "bytes": 1523,
+    "sha256": "e6af772cd060ef64333a32921c630a8e5a5582fc875e17e11cae9dac91eab065"
+  },
+  "stageRegistration": {
+    "path": "F:/CodexTestData/xlang-lsp-0475-current-engine-20261210/stage-chain-registered.json",
+    "bytes": 1315,
+    "sha256": "1439b9dd0fcfec8e9c9670b13f61fbf03245107198d77134d8b2796f89c97507"
+  },
+  "stages": [
+    {
+      "changedFrom": "shipped",
+      "changedTo": "cleanup",
+      "requests": 720,
+      "hotP95Ms": [
+        7.104,
+        7.3373
+      ],
+      "pairedMedianMs": -0.06689999999999996,
+      "pairedMedianCycles": -288330.0,
+      "report": {
+        "path": "F:/CodexTestData/xlang-lsp-0475-current-engine-20261210/stage-shipped-cleanup/result.json",
+        "bytes": 5099300,
+        "sha256": "5cfe6fff86441c0d6b2126f3580f2cba3fcd7c609973c136aa5c2c58f65a96a6"
+      }
+    },
+    {
+      "changedFrom": "cleanup",
+      "changedTo": "conversion",
+      "requests": 720,
+      "hotP95Ms": [
+        6.1462,
+        6.3764
+      ],
+      "pairedMedianMs": 0.029249999999999776,
+      "pairedMedianCycles": 123602.5,
+      "report": {
+        "path": "F:/CodexTestData/xlang-lsp-0475-current-engine-20261210/stage-cleanup-conversion/result.json",
+        "bytes": 5110392,
+        "sha256": "10425c83b3fcbe61da81ccb4179b7d01291d39e74e48849dafc0aea8f7f6cd54"
+      }
+    },
+    {
+      "changedFrom": "conversion",
+      "changedTo": "frame",
+      "requests": 720,
+      "hotP95Ms": [
+        6.2261,
+        5.9937
+      ],
+      "pairedMedianMs": -0.020050000000000345,
+      "pairedMedianCycles": -93642.5,
+      "report": {
+        "path": "F:/CodexTestData/xlang-lsp-0475-current-engine-20261210/stage-conversion-frame/result.json",
+        "bytes": 5102997,
+        "sha256": "519d376b9aa76857fa97d4d5bc2003848c7d5b4489ac90825f1444c22861895e"
+      }
+    }
+  ],
+  "phases": {
+    "path": "F:/CodexTestData/xlang-lsp-0475-current-engine-20261210/imported-comment-phases/recovered-result.json",
+    "bytes": 5629,
+    "sha256": "f5947860268f84e4d26d7b94d7fea87e566d9813bf6cfec326e51ef2cd3f71c2"
+  },
+  "instrumentedRequests": 480,
+  "releaseStatus": "performance-pending"
+}
