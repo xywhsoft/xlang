@@ -1,0 +1,234 @@
+{
+  "schema": 1,
+  "status": "performance-pending",
+  "sourceCommit": "64c1d43536ff978f272219794a22ed9aaa7740ce",
+  "implementation": {
+    "path": "dev/release-materials/provenance/lsp-disk-publication-stream-20261210.json",
+    "sha256": "7b2aa8f59b61a509caba4a22e4f1fefc549891416df17003384f0225ad658f2e",
+    "bytes": 2750
+  },
+  "windows": {
+    "pairedCorrectness": {
+      "path": "F:/CodexTestData/xlang-lsp-0479-disk-publication-stream/pair/formal-candidate.json",
+      "sha256": "476817e91e9a3c852cd6546011ae6bd16a61519831cc3eeebc3d34cb21ed0297",
+      "bytes": 2677
+    },
+    "protocolGroups": 53,
+    "guiChecks": 19,
+    "functionalRequests": 1440,
+    "workspaceLines": 109256,
+    "soak": {
+      "result": {
+        "path": "F:/CodexTestData/xlang-lsp-0479-disk-publication-stream/windows-retained-snapshot-editor-soak/candidate/result.json",
+        "sha256": "b83e92a4c05f990c48ff4967593dd825917a45b371ad95b09d56458b262d7507",
+        "bytes": 437916
+      },
+      "epochs": 40,
+      "requests": 480,
+      "invalidations": 160
+    }
+  },
+  "linux": {
+    "protocol": {
+      "path": "F:/CodexTestData/xlang-lsp-0479-disk-publication-stream/full-protocol-linux/result.json",
+      "sha256": "2afd734b3197cb07489777a9f3ec0de500e40de6d650e85485bcea6581062ed9",
+      "bytes": 30226
+    },
+    "protocolGroups": 52,
+    "workspace": {
+      "path": "F:/CodexTestData/xlang-lsp-0479-disk-publication-stream/workspace-linux/workspace/result.json",
+      "sha256": "c9a4595fbbea344bb7e05c6357d928b7530cf814fdd3c0fc3da3ca40ded41e12",
+      "bytes": 1360687
+    },
+    "workspaceLines": 1092488,
+    "roots": 161,
+    "memberEdits": 8,
+    "closeCycles": 2,
+    "soak": {
+      "result": {
+        "path": "F:/CodexTestData/xlang-lsp-0479-disk-publication-stream/linux-retained-snapshot-editor-soak/candidate/result.json",
+        "sha256": "4b650f322d2fc695e9aba572a191dea60f629819c4db52803913cd208017caa0",
+        "bytes": 388851
+      },
+      "epochs": 40,
+      "requests": 480,
+      "invalidations": 160
+    }
+  },
+  "publicationProof": {
+    "result": {
+      "path": "F:/CodexTestData/xlang-lsp-0479-disk-publication-stream/publication-benchmark/result.json",
+      "sha256": "081be5b14ad328a75997173477f5baabf7bfc1eac17651dec2b23c04b9f9238f",
+      "bytes": 4734
+    },
+    "driver": {
+      "path": "F:/CodexTestData/xlang-lsp-0479-disk-publication-stream/bench-publication.c",
+      "sha256": "c8c69a1c94d1590fd49602c5373bf30f4ac2c165a526fa50cc5e2b6ad5a22c00",
+      "bytes": 1827
+    },
+    "runner": {
+      "path": "F:/CodexTestData/xlang-lsp-0479-disk-publication-stream/measure-proof.py",
+      "sha256": "9b955d53dc29174171566bb49ff4a61a7073f169633c34f423160f3a0ca9119d",
+      "bytes": 2603
+    },
+    "requests": 768,
+    "summary": {
+      "1024-ascii": {
+        "stock": {
+          "samples": 64,
+          "p50": 0.0763,
+          "p95": 0.1037,
+          "hashedBytes": 2048,
+          "allocations": 2,
+          "largestAllocation": 1025
+        },
+        "candidate": {
+          "samples": 64,
+          "p50": 0.0742,
+          "p95": 0.1118,
+          "hashedBytes": 1024,
+          "allocations": 0,
+          "largestAllocation": 0
+        }
+      },
+      "1024-bom": {
+        "stock": {
+          "samples": 64,
+          "p50": 0.0686,
+          "p95": 0.0745,
+          "hashedBytes": 2045,
+          "allocations": 2,
+          "largestAllocation": 1025
+        },
+        "candidate": {
+          "samples": 64,
+          "p50": 0.0685,
+          "p95": 0.1287,
+          "hashedBytes": 2045,
+          "allocations": 0,
+          "largestAllocation": 0
+        }
+      },
+      "1048576-ascii": {
+        "stock": {
+          "samples": 64,
+          "p50": 8.3435,
+          "p95": 14.4796,
+          "hashedBytes": 2097152,
+          "allocations": 2,
+          "largestAllocation": 1048577
+        },
+        "candidate": {
+          "samples": 64,
+          "p50": 4.2839,
+          "p95": 7.5167,
+          "hashedBytes": 1048576,
+          "allocations": 0,
+          "largestAllocation": 0
+        }
+      },
+      "1048576-bom": {
+        "stock": {
+          "samples": 64,
+          "p50": 8.6568,
+          "p95": 16.6802,
+          "hashedBytes": 2097149,
+          "allocations": 2,
+          "largestAllocation": 1048577
+        },
+        "candidate": {
+          "samples": 64,
+          "p50": 8.2425,
+          "p95": 11.2726,
+          "hashedBytes": 2097149,
+          "allocations": 0,
+          "largestAllocation": 0
+        }
+      },
+      "8388608-ascii": {
+        "stock": {
+          "samples": 64,
+          "p50": 70.5941,
+          "p95": 90.1542,
+          "hashedBytes": 16777216,
+          "allocations": 2,
+          "largestAllocation": 8388609
+        },
+        "candidate": {
+          "samples": 64,
+          "p50": 34.4772,
+          "p95": 47.1441,
+          "hashedBytes": 8388608,
+          "allocations": 0,
+          "largestAllocation": 0
+        }
+      },
+      "8388608-bom": {
+        "stock": {
+          "samples": 64,
+          "p50": 73.7751,
+          "p95": 90.1903,
+          "hashedBytes": 16777213,
+          "allocations": 2,
+          "largestAllocation": 8388609
+        },
+        "candidate": {
+          "samples": 64,
+          "p50": 71.4172,
+          "p95": 83.783,
+          "hashedBytes": 16777213,
+          "allocations": 0,
+          "largestAllocation": 0
+        }
+      }
+    }
+  },
+  "diskDependencyEdit": {
+    "result": {
+      "path": "F:/CodexTestData/xlang-lsp-0479-disk-publication-stream/disk-edit-benchmark/result.json",
+      "sha256": "b898511124137fbd11b94f6e93aa3b107e036cee8ff45c25bf88c5566807e3e5",
+      "bytes": 296695
+    },
+    "runner": {
+      "path": "F:/CodexTestData/xlang-lsp-0479-disk-publication-stream/measure-disk-lsp.py",
+      "sha256": "76ad7b7d3cf51e6da43817758c882499d38c89891a0ee76389cbd2481d285a24",
+      "bytes": 6686
+    },
+    "requests": 384,
+    "processes": 32,
+    "summary": {
+      "ascii": {
+        "stock": {
+          "hotP50": 48.016549999999995,
+          "hotP95": 50.0692,
+          "checkP50": 47.0,
+          "cyclesP50": 167087795.0,
+          "samples": 72
+        },
+        "candidate": {
+          "hotP50": 43.9822,
+          "hotP95": 46.8825,
+          "checkP50": 43.0,
+          "cyclesP50": 152981202.5,
+          "samples": 72
+        }
+      },
+      "mixed-bom": {
+        "stock": {
+          "hotP50": 48.9837,
+          "hotP95": 51.7683,
+          "checkP50": 48.0,
+          "cyclesP50": 170402925.0,
+          "samples": 72
+        },
+        "candidate": {
+          "hotP50": 48.3999,
+          "hotP95": 55.0391,
+          "checkP50": 47.0,
+          "cyclesP50": 168383547.5,
+          "samples": 72
+        }
+      }
+    }
+  }
+}
