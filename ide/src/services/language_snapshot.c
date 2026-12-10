@@ -694,6 +694,23 @@ static int loadGraph(xide_language_check* q,const xvalue* raw,source_graph* g,xi
 #endif
  return valid ? 1 : fail(e,*e->message ? "入口或导入候选报告无法验证。" : "源码报告缺少覆盖后的入口。");
 }
+static int resolutionProbesCurrent(xide_language_check* q,const xvalue* report,
+ const char** changedProbe,const char* message,xide_model_error* e)
+{
+ const xvalue* probes=get(report,"probes");
+ size_t count=xrtValueCount(probes);
+ for(size_t i=0;i<count;++i) {
+  if(cancelled(q)) return 0;
+  const xvalue* probe=xrtValueArrayGet(probes,i); bool exists=false;
+  const char* path=string(get(probe,"path"));
+  if(!path || !xrtValueGetBool(get(probe,"exists"),&exists) || (xrtFileExists((char*)path)!=0)!=exists) {
+   if(changedProbe)*changedProbe=path;
+   return fail(e,message);
+  }
+ }
+ return 1;
+}
+
 static int validateGraph(xide_language_check* q,source_graph* g,xide_model_error* e)
 {
  for(size_t i=0;i<g->count;++i) {
@@ -701,27 +718,15 @@ static int validateGraph(xide_language_check* q,source_graph* g,xide_model_error
   char* text=diskText(q,item->path,item->report,NULL,e); if(!text) return 0;
   int same=!strcmp(text,item->text); free(text); if(!same) return fail(e,"检查期间磁盘源码已变化。");
  }
- int valid=resolution(q,g->resolution,e);
+ /* loadGraph verified the immutable report's structure and path identities.
+    Only the live environment and file presence can change before publication. */
+ int valid=packageCurrent(q,e,"检查期间包搜索环境已变化。") &&
+  resolutionProbesCurrent(q,g->resolution,NULL,"导入候选的文件状态已变化或报告无效。",e);
 #ifdef XLS_COMPILER_XRT
  if(valid && (g->checked || g->completed || g->signature)) {xls_inputs inputs;valid=capturedInputs(g,&inputs);if(!valid) fail(e,"原生输入视图已永久失效。");}
 #endif
  return valid;
 }
-static int resolutionProbesCurrent(xide_language_check* q,const char** changedProbe,xide_model_error* e)
-{
- const xvalue* probes=get(q->guardResolution,"probes");
- for(size_t i=0;i<xrtValueCount(probes);++i) {
-  if(cancelled(q)) return 0;
-  const xvalue* probe=xrtValueArrayGet(probes,i); bool exists=false;
-  const char* path=string(get(probe,"path"));xrtValueGetBool(get(probe,"exists"),&exists);
-  if((xrtFileExists((char*)path)!=0)!=exists) {
-   if(changedProbe)*changedProbe=path;
-   return fail(e,"发布后导入候选的普通文件状态已变化。");
-  }
- }
- return 1;
-}
-
 /* Reports were fully validated on capture. Retain owned reports, not graph
    text or borrowed JSON. Each disk input is read/hash-checked again, including
    manifests and same-byte identity replacement; overlays remain caller-owned. */
@@ -734,12 +739,12 @@ int xideLanguageSnapshotGuardWithProbe(xide_language_check* q,const char** chang
   if(!diskProofValid(q,string(get(item,"path")),item,e)) {
    /* A selected manifest may be both an actual input and a resolution probe.
       Preserve the original read failure and report any observed probe change. */
-   if(changedProbe) { xide_model_error ignored={0}; resolutionProbesCurrent(q,changedProbe,&ignored); }
+   if(changedProbe) { xide_model_error ignored={0}; resolutionProbesCurrent(q,q->guardResolution,changedProbe,"发布后导入候选的普通文件状态已变化。",&ignored); }
    return 0;
   }
  }
  if(!packageCurrent(q,e,"发布后包搜索环境已变化。")) return 0;
- return resolutionProbesCurrent(q,changedProbe,e) && !cancelled(q) &&
+ return resolutionProbesCurrent(q,q->guardResolution,changedProbe,"发布后导入候选的普通文件状态已变化。",e) && !cancelled(q) &&
   (q->nativeSemantic || xideToolchainValidate(q->compiler,&q->guardToolchain,e));
 }
 int xideLanguageSnapshotGuard(xide_language_check* q,xide_model_error* e)

@@ -1,0 +1,103 @@
+{
+  "schema": 1,
+  "status": "targeted-qualification-passed",
+  "source": {
+    "path": "ide/src/services/language_snapshot.c",
+    "sha256": "8597495bdfc059b5dd5f576165eed8837d75c3231b32c7ea14936bda306854cb"
+  },
+  "fixture": {
+    "path": "ide/tests/snapshot_report_test.c",
+    "sha256": "fd29d694456b55d7dc9cc7d4e529ae2abcf20d36011a4bcb9d8e1b0ce82de77f"
+  },
+  "previousSourceCommit": "2355a61de",
+  "probePaths": 4096,
+  "repeatPathKeys": {
+    "baseline": 4096,
+    "candidate": 0
+  },
+  "rejectCandidateFileCreatedAfterCapture": true,
+  "platforms": {
+    "windows": {
+      "binary": {
+        "path": "F:/CodexTestData/xlang-lsp-0476-snapshot-probe-revalidation/windows/xlang-ls.exe",
+        "sha256": "1a90827076a1859fb60f0fefca5f4e84408bcf17881165185823e0419eac89ff",
+        "bytes": 11743630
+      },
+      "build": {
+        "path": "F:/CodexTestData/xlang-lsp-0476-snapshot-probe-revalidation/windows/build.json",
+        "sha256": "957774b6b766ffda91f8afa9e3976bc3b1fa1f77d6d3df04296026a33a1098fc",
+        "bytes": 44229
+      },
+      "snapshot": {
+        "path": "F:/CodexTestData/xlang-lsp-0476-snapshot-probe-revalidation/windows/snapshot-boundary/result.json",
+        "sha256": "ead85ce259080b5795d1fde4cf2a33b0206097fe2e998d753cd0e223d8b2320d",
+        "bytes": 909
+      },
+      "snapshotChecks": 5562,
+      "context": {
+        "path": "F:/CodexTestData/xlang-lsp-0476-snapshot-probe-revalidation/windows/tests-r2/result.json",
+        "sha256": "58458e3ad6cf2d7817a6ff6d781503adb7c2aa82b447fc0b25ac0a25991393b7",
+        "bytes": 12265
+      },
+      "contextChecks": 173,
+      "protocol": {
+        "path": "F:/CodexTestData/xlang-lsp-0476-snapshot-probe-revalidation/pair/paired-protocol/result.json",
+        "sha256": "0faaf6d3b39365f0ea3ca6ff569c1e16367347cda79a156e750979609be9f5f4",
+        "bytes": 95548
+      },
+      "protocolGroups": 53,
+      "loaderCompatibility": {
+        "path": "F:/CodexTestData/xlang-lsp-0476-snapshot-probe-revalidation/pe-compatibility.json",
+        "sha256": "e68ec6aef28f3e420643173da661f175ce2b619f872182dd2abf3126d43dbde7",
+        "bytes": 7728
+      },
+      "gui": {
+        "path": "F:/CodexTestData/xlang-lsp-0476-snapshot-probe-revalidation/pair/native-gui/result.json",
+        "sha256": "c22a0f9064948852fbf78b32336387087dbaad14c57fd1c4b4083e27b55561c5",
+        "bytes": 322687
+      },
+      "pair": {
+        "path": "F:/CodexTestData/xlang-lsp-0476-snapshot-probe-revalidation/pair/pair-input.json",
+        "sha256": "c764133814589acf4b6a01ead3ec2220859fe32fa651f43feefb58281d80aa69",
+        "bytes": 1291
+      },
+      "guiChecks": 19
+    },
+    "linux": {
+      "binary": {
+        "path": "F:/CodexTestData/xlang-lsp-0476-snapshot-probe-revalidation/linux/xlang-ls",
+        "sha256": "d1bed795e1af927f8f6c6481e17ce7b2b00b66bb0d0e5060bd85e441e53f3bf6",
+        "bytes": 6856080
+      },
+      "build": {
+        "path": "F:/CodexTestData/xlang-lsp-0476-snapshot-probe-revalidation/linux/build.json",
+        "sha256": "8c0602046da417e943ac01628d7e8289d66d878bb8e3859a8fc57e97845f799e",
+        "bytes": 37240
+      },
+      "snapshot": {
+        "path": "F:/CodexTestData/xlang-lsp-0476-snapshot-probe-revalidation/linux/snapshot-boundary/result.json",
+        "sha256": "de17f2cf6c7de02fec987579c65223c45ac289f5a383f5e495bd631feaaf69e7",
+        "bytes": 888
+      },
+      "snapshotChecks": 5562,
+      "context": {
+        "path": "F:/CodexTestData/xlang-lsp-0476-snapshot-probe-revalidation/linux/tests-r2/result.json",
+        "sha256": "ff5b922d849f1b29c6d5bd55fa733545c30f9e347d38ecc0eed63bde17dce16b",
+        "bytes": 10155
+      },
+      "contextChecks": 173,
+      "protocol": {
+        "path": "F:/CodexTestData/xlang-lsp-0476-snapshot-probe-revalidation/full-protocol-linux/result.json",
+        "sha256": "618b131c43d76d2d343f4c55bdf5cad3839bcc4d059da220dd566d56bee7dd6f",
+        "bytes": 30434
+      },
+      "protocolGroups": 52,
+      "loaderCompatibility": {
+        "path": "F:/CodexTestData/xlang-lsp-0476-snapshot-probe-revalidation/elf-compatibility.json",
+        "sha256": "4e6817f7e8872d500aceb42f01b286f254de0aa3dbafa6250dc720b16bfa3662",
+        "bytes": 788
+      }
+    }
+  },
+  "releaseStatus": "performance-pending"
+}

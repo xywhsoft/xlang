@@ -217,16 +217,58 @@ static int fixtureWideResolution(void)
  xide_language_check q={.externalCancel=fixtureCancelled,.externalUser=&cancel};xide_model_error e={0};CHECK(xideLanguageCheckPackagePath(&q.packagePath,&e));
  char* directory=xrtPathAbs("snapshot-wide-missing");CHECK(directory && !xrtFileExists(directory));
  for(size_t i=0;i<4096;++i){char path[1024];snprintf(path,sizeof(path),"%s/candidate-%05zu.xl",directory,i);xvalue* probe=xrtValueObject();CHECK(probe && put(probe,"path",xrtValueString(sv(path))) && put(probe,"exists",xrtValueBool(false)) && xrtValueArrayAppend(probes,probe));xrtValueRelease(probe);}
- CHECK(resolution(&q,report,&e));
+ fixturePathKeys=0;
+ CHECK(resolution(&q,report,&e) && fixturePathKeys==4096);
+ source_graph graph={.resolution=report};
+ fixturePathKeys=0;
+ CHECK(validateGraph(&q,&graph,&e) && fixturePathKeys==0);
  xvalue* last=xrtValueArrayGet(probes,4095);CHECK(put(last,"exists",xrtValueBool(true)) && !resolution(&q,report,&e) && put(last,"exists",xrtValueBool(false)));
  const char* first=string(get(xrtValueArrayGet(probes,0),"path"));CHECK(first && put(last,"path",xrtValueString(sv(first))) && !resolution(&q,report,&e));
  cancel=1;CHECK(!resolution(&q,report,&e));cancel=0;
  CHECK(put(last,"path",xrtValueString(sv("relative.xl"))) && !resolution(&q,report,&e));
  free(q.packagePath);xrtFree(directory);xrtValueRelease(raw);return 1;
 }
+
+static int fixtureResolutionChangeBeforePublication(void)
+{
+ char name[128];
+ snprintf(name,sizeof(name),"snapshot-probe-%llu-%llu.xl",
+  (unsigned long long)xrtThreadCurrentId(),(unsigned long long)xlsTestClockMicros());
+ char* path=xrtPathAbs(name);
+ char* entry=xrtPathAbs("snapshot-probe-entry.xl");
+ CHECK(path && entry && !xrtFileExists(path));
+ const char* text="func main(...) as int\n return 0\nend\n";
+ xide_language_snapshot input={entry,text,7};
+ xide_language_check q={.path=entry,.snapshots=&input,.snapshotCount=1};
+ xide_model_error e={0};
+ CHECK(xideLanguageCheckPackagePath(&q.packagePath,&e));
+ xvalue *raw=fixtureReport(entry,text),*probe=xrtValueObject();
+ CHECK(raw && probe && put(probe,"path",xrtValueString(sv(path))) &&
+  put(probe,"exists",xrtValueBool(false)) &&
+  xrtValueArrayAppend(get(get(raw,"resolutionReport"),"probes"),probe));
+ xrtValueRelease(probe);
+
+ source_graph graph={0};
+ CHECK(loadGraph(&q,raw,&graph,&e));
+ CHECK(xrtFileWriteAtomic(path,(xbytesview){(const unsigned char*)text,strlen(text)}));
+ fixturePathKeys=0;
+ int valid=validateGraph(&q,&graph,&e);
+ CHECK(xrtFileDelete(path));
+ CHECK(!valid && e.code && fixturePathKeys==0);
+ memset(&e,0,sizeof(e));
+ CHECK(validateGraph(&q,&graph,&e));
+
+ clearGraph(&graph);
+ xrtValueRelease(raw);
+ free(q.packagePath);
+ xrtFree(path);
+ xrtFree(entry);
+ return 1;
+}
+
 int main(void)
 {
- if(!fixtureGraphPaths() || !fixtureWideResolution() || !fixtureSource("","") || !fixtureSource("func main(...) as int\n return 0\nend\n","func main(...) as int\n return 0\nend\n") ||
+ if(!fixtureGraphPaths() || !fixtureWideResolution() || !fixtureResolutionChangeBeforePublication() || !fixtureSource("","") || !fixtureSource("func main(...) as int\n return 0\nend\n","func main(...) as int\n return 0\nend\n") ||
     !fixtureSource("\xef\xbb\xbf// 中文😀\r\nfunc main(...) as int\r return 0\r\nend\n","\xef\xbb\xbf// 中文😀\nfunc main(...) as int\n return 0\nend\n")) return 1;
  xstrbuf large;xrtStrBufInit(&large);
  while(large.Size<1024u*1024u) if(!xrtStrBufAppend(&large,sv("// 中文😀 unchanged source bytes\n"))) return 1;
