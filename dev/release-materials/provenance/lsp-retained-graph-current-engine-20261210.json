@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "status": "paired-correctness-passed",
+  "sourceCommit": "2355a61de",
+  "runtimeChange": {
+    "path": "F:/CodexTestData/xlang-lsp-0475-current-engine-20261210/engine-change.json",
+    "sha256": "ad9f792209d65af5dd36b976cdc297e20e912f35a6704d51f32a96469a653618",
+    "bytes": 1529
+  },
+  "oldCheckpoint": {
+    "path": "F:/CodexTestData/xlang-lsp-0474-retained-graph-width/formal-comparison/checkpoint-recovery.json",
+    "sha256": "03f8acaa2cd1ecc896388c7ffab5f8c575072831f86312383cc068f865e5d743",
+    "bytes": 2121
+  },
+  "retainedOldRequests": 5190,
+  "retainedOldProcesses": 346,
+  "oldRequestsUsedInCurrentQualification": 0,
+  "windows": {
+    "candidate": {
+      "path": "F:/CodexTestData/xlang-lsp-0475-current-engine-20261210/formal-candidate.json",
+      "sha256": "ac10639e00917bdc2c395e94a8faf418b7c27ad581baf52303a7f0cfc86d6777",
+      "bytes": 2644
+    },
+    "guiChecks": 19,
+    "protocolGroups": 53,
+    "functionalRequests": 1440,
+    "workspaceLines": 109256
+  },
+  "linux": {
+    "protocol": {
+      "path": "F:/CodexTestData/xlang-lsp-0474-retained-graph-width/full-protocol-linux/result.json",
+      "sha256": "b8f6dae8a39b469bd269dbca44932615d249706df65b74a3a3968632d5917f31",
+      "bytes": 30070
+    },
+    "program": {
+      "path": "F:/CodexTestData/xlang-lsp-0474-retained-graph-width/linux/xlang-ls",
+      "sha256": "8186cf1ece45cdefe066b7d751da6fdad5d2e3015ebcf041429dd8609aa4d80e",
+      "bytes": 6856080
+    },
+    "protocolGroups": 52
+  },
+  "releaseStatus": "performance-pending"
+}
