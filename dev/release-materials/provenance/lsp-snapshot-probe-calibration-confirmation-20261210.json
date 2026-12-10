@@ -1,0 +1,69 @@
+{
+  "schema": 1,
+  "status": "performance-pending",
+  "sourceCommit": "45a4d68d99e46941ab73d2db1109a49731869f86",
+  "initialQualification": {
+    "path": "dev/release-materials/provenance/lsp-snapshot-probe-paired-qualification-20261210.json",
+    "sha256": "47ae454144fa3a7da8f173609d0c5e01f8bdb5b48648cd7dc04c265df1eba1b7",
+    "bytes": 7097
+  },
+  "candidate": {
+    "path": "F:/CodexTestData/xlang-lsp-0476-snapshot-probe-revalidation/pair/formal-candidate.json",
+    "sha256": "4e3b9a00b996d9daf092376bc02287494ad9d8087a03ee9880c35d4fb727328d",
+    "bytes": 2701
+  },
+  "readiness": {
+    "path": "F:/CodexTestData/xlang-lsp-0476-snapshot-probe-revalidation/pair/readiness-confirmation.json",
+    "sha256": "5e52bea3b9305aacf0cd2698747364f43fa5366a03e4f3025ef6191820c63f08",
+    "bytes": 4848
+  },
+  "qualification": {
+    "path": "F:/CodexTestData/xlang-lsp-0476-snapshot-probe-revalidation/pair/formal-calibration-confirmation/qualification.json",
+    "sha256": "c57d51c36a7c1f4afd3449cc42a57b826811645ead7ebe0af49650b8b50ab0e0",
+    "bytes": 3854
+  },
+  "inputPlan": {
+    "path": "F:/CodexTestData/xlang-lsp-0476-snapshot-probe-revalidation/pair/formal-calibration-confirmation/benchmark/plan.json",
+    "sha256": "72c6384c2c48e4d4524aef0d604320852155e07671e6d8bbee272afc9613d572",
+    "bytes": 11507
+  },
+  "raw": {
+    "path": "F:/CodexTestData/xlang-lsp-0476-snapshot-probe-revalidation/pair/formal-calibration-confirmation/benchmark/result.json",
+    "sha256": "6c9e4235629bc22c61dc87e1888d4bebbd6b7272334fb73cd144fb2e971d8a49",
+    "bytes": 40574063
+  },
+  "attribution": {
+    "path": "F:/CodexTestData/xlang-lsp-0476-snapshot-probe-revalidation/pair/calibration-confirmation-attribution.json",
+    "sha256": "6e59322f85889bfe099d4cb0253468eea3c01b7a3c9845c1839eb81e9b9c23ae",
+    "bytes": 2680
+  },
+  "requests": 5760,
+  "processes": 384,
+  "matchedWorkCounterPairs": 2880,
+  "passed": 83,
+  "gates": 84,
+  "failed": [
+    {
+      "name": "32-imported-trailing-comment/hot/wireP95",
+      "actual": 6.5574,
+      "limit": 6.5409,
+      "passed": false,
+      "baseline": 6.0409,
+      "candidate": 6.5574
+    }
+  ],
+  "minimumAvailableCommitGiB": 12.7633056640625,
+  "installedProtectedFiles": {
+    "release/win_x64/xl.exe": "4a035e0425f4e0b3dc555a656d4448aec09a4daa27e150d37c2f2240eccff5fe",
+    "release/win_x64/xl.dll": "c13c10e4e84b005a87eaf645c0a0df3ce4dab78b74e91a88a982b8cd7948dcf2",
+    "release/win_x64/xlc.dll": "af5c0763285f6094dfb6f977674be92ecabe9a70ee9fae08f5299a63e7fc4cbf",
+    "release/win_x64/xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+    "release/win_x64/xlang_ide_xge.dll": "fcff647fb16551b940f7b9191bd1abded97e0fc2c6a0383ff6999f2af3299ae9",
+    "release/win_x64/xlang_ide.exe": "8b85582ce3a0327b1dc4090485ed3e2695f66165adf94404031e77206163ec84",
+    "release/win_x64/xlang-ls.exe": "96360858b02ae68077f468bf6b79bc50831f09c9612464f66c3d22ac4bf2cf2b",
+    "release/linux_x64/xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+    "release/linux_x64/libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+    "release/linux_x64/libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907",
+    "release/linux_x64/xlang-ls": "3683b2c272163bcb183d8933b8499ebe3d5602f8d32cbd12ea8bbc963909c890"
+  }
+}
