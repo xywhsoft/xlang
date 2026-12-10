@@ -1,0 +1,73 @@
+{
+  "schema": 1,
+  "status": "targeted-qualification-passed",
+  "source": {
+    "path": "ide/src/server/xlang_ls.c",
+    "sha256": "796604e42ccc9b5e4020dc9bad55e4afdafb7b37064d1f46a619bdbc76396fb9",
+    "bytes": 119135
+  },
+  "protocolTest": {
+    "path": "ide/tools/check_lsp_native_analysis.py",
+    "sha256": "889c13faa6513e84b252dde2a4ad79fbc4bf995e68f882e316e10683e9d8ebab",
+    "bytes": 15909
+  },
+  "previousCommit": "b9dbe4ec3",
+  "platforms": {
+    "windows": {
+      "server": {
+        "path": "F:/CodexTestData/xlang-lsp-0478-diagnostic-clear-fallback/windows/xlang-ls.exe",
+        "sha256": "770767fe8ae2b26c28ee3760d0dc47e954bdd3275bc5fbd3c14f664da33c71c7",
+        "bytes": 11744186
+      },
+      "build": {
+        "path": "F:/CodexTestData/xlang-lsp-0478-diagnostic-clear-fallback/windows/build.json",
+        "sha256": "162d9a5099b1b049a306376205f42b61b6e15cf7544b37f6792a8e5b0b86301c",
+        "bytes": 39140
+      },
+      "protocolContrast": {
+        "path": "F:/CodexTestData/xlang-lsp-0478-diagnostic-clear-fallback/windows/protocol-boundary/result.json",
+        "sha256": "c7bf882f23ca793fff358288e0032ed5326ede9f2ab59678a4c409fd1eab0527",
+        "bytes": 748
+      },
+      "candidateProtocol": {
+        "path": "F:/CodexTestData/xlang-lsp-0478-diagnostic-clear-fallback/windows/protocol-boundary/candidate/result.json",
+        "sha256": "907b8b8665c6365c287e47b64952c69cea620c068fe66e9eb29bef85f65f7016",
+        "bytes": 434931
+      },
+      "nativeAnalysisCases": 16,
+      "compatibility": {
+        "path": "F:/CodexTestData/xlang-lsp-0478-diagnostic-clear-fallback/pe-compatibility.json",
+        "sha256": "d8c8751175bf0ec3370e9399c2ed275530ff2c8054a1c24f23c56deaf7e3d49d",
+        "bytes": 7726
+      }
+    },
+    "linux": {
+      "server": {
+        "path": "F:/CodexTestData/xlang-lsp-0478-diagnostic-clear-fallback/linux/xlang-ls",
+        "sha256": "68cfb566679167fde3958e7046c87207be2e4bd381c6e45f84ca64e20ef2bb18",
+        "bytes": 6856096
+      },
+      "build": {
+        "path": "F:/CodexTestData/xlang-lsp-0478-diagnostic-clear-fallback/linux/build.json",
+        "sha256": "6d0d12e2020484a12b45205c63b18f63fd4039d2f3fffa05a7a1290aca57d0ea",
+        "bytes": 33634
+      },
+      "protocolContrast": {
+        "path": "F:/CodexTestData/xlang-lsp-0478-diagnostic-clear-fallback/linux/protocol-boundary/result.json",
+        "sha256": "c34c268bfa11c61ef0456f1bb94494e22c5e489a503358b01a7035bd5dba5791",
+        "bytes": 730
+      },
+      "candidateProtocol": {
+        "path": "F:/CodexTestData/xlang-lsp-0478-diagnostic-clear-fallback/linux/protocol-boundary/candidate/result.json",
+        "sha256": "a6273de8a9ab20b55146f11e5c3ec0017623f292ccdd389c5b2db8578ea894b4",
+        "bytes": 427719
+      },
+      "nativeAnalysisCases": 16,
+      "compatibility": {
+        "path": "F:/CodexTestData/xlang-lsp-0478-diagnostic-clear-fallback/elf-compatibility.json",
+        "sha256": "43c86346515b8c584e2d9882c459e0a0c2dc8e686212a5672465c8c7345735f6",
+        "bytes": 786
+      }
+    }
+  }
+}

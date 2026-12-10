@@ -100,6 +100,15 @@ def main():
                 assert message['params']['checkId'] == batch and message['params']['reason'], message
                 return
 
+    def notifications_before_reply(c):
+        nonlocal request_id
+        request_id += 1
+        c.send('xlang/testBarrier', {}, request_id)
+        reply, messages = c.reply(request_id)
+        assert reply.get('error', {}).get('code') == -32601, reply
+        return [message['params'] for message in messages
+                if message.get('method') == 'textDocument/publishDiagnostics']
+
     try:
         main = 'import dep\nfunc main(...) as int\n return dep.value()\nend\n'
         bad = 'export func value() as int\n string 中文 = "😀"; int x = missingName\n return 7\nend\n'
@@ -116,6 +125,12 @@ def main():
         assert not compiler.exists() and not dep.exists()
         done('native-unsaved-dependency-diagnostics-utf16-without-compiler')
         c.change(dep, good, 28)
+        edited = notifications_before_reply(c)
+        assert sorted(edited, key=lambda row: row['uri']) == [
+            dict(uri=dep.as_uri(), version=28, diagnostics=[]),
+            dict(uri=entry.as_uri(), version=11, diagnostics=[]),
+        ], edited
+        done('edit-clears-each-published-uri-once-with-current-version')
         value, batch, _ = check(c, 11, 0, 'checked')
         definition = query(c, 'definition', text=main, marker='value', batch=batch, version=11)
         assert definition['result'] == dict(uri=dep.as_uri(), range=dict(
@@ -131,6 +146,16 @@ def main():
         _, batch, _ = check(c, 11, 0)
         assert 'result' in query(c, 'definition', text=main, marker='value', batch=batch)
         done('edit-revokes-old-native-index-and-fresh-check-recovers')
+        c.send('textDocument/didClose', dict(textDocument=dict(uri=dep.as_uri())))
+        closed = notifications_before_reply(c)
+        assert sorted(closed, key=lambda row: row['uri']) == [
+            dict(uri=dep.as_uri(), version=29, diagnostics=[]),
+            dict(uri=entry.as_uri(), version=11, diagnostics=[]),
+        ], closed
+        c.open(extra, good, 1)
+        c.change(extra, good + '\n', 2)
+        assert notifications_before_reply(c) == [dict(uri=extra.as_uri(), version=2, diagnostics=[])]
+        done('close-clears-published-and-edit-clears-unchecked-documents')
         c.stop()
 
         c = client()

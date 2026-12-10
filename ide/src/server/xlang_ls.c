@@ -211,17 +211,30 @@ static void publishUri(server* s,const char* uri,const xvalue* version,xvalue* d
 }
 static void publish(server* s,document* d,xvalue* diagnostics)
 { xvalue* version=xrtValueInt(d->version); publishUri(s,d->uri,version,diagnostics); xrtValueRelease(version); }
-static void clearPublished(server* s)
+static int find(server* s,const char* uri) { if(uri) for(int i=0;i<DOC_LIMIT;++i) if(s->docs[i].uri && !strcmp(s->docs[i].uri,uri)) return i; return -1; }
+static void clearPublishedAndDocument(server* s,document* changed)
 {
  if(s->guard) { s->guardCancelled=1; xideLanguageCheckCancel(s->guard); }
- if(!s->publishedGroups) return;
- for(size_t i=0;i<xrtValueCount(s->publishedGroups);++i) {
-  const xvalue* group=xrtValueArrayGet(s->publishedGroups,i); const char* uri=string(get(group,"uri")); xvalue* version=NULL;
-  for(int j=0;j<DOC_LIMIT;++j) if(s->docs[j].uri && !strcmp(s->docs[j].uri,uri)) { version=xrtValueInt(s->docs[j].version); break; }
-  publishUri(s,uri,version,NULL); xrtValueRelease(version);
+ if(!s->publishedGroups) {
+  if(changed)publish(s,changed,NULL);
+  return;
+ }
+ size_t count=xrtValueCount(s->publishedGroups);
+ for(size_t i=0;i<count;++i) {
+  const xvalue* group=xrtValueArrayGet(s->publishedGroups,i);
+  const char* uri=string(get(group,"uri"));
+  int index=find(s,uri);
+  if(index<0) publishUri(s,uri,NULL,NULL);
+  else {
+   document* published=&s->docs[index];
+   publish(s,published,NULL);
+   if(changed==published)changed=NULL;
+  }
  }
  xrtValueRelease(s->publishedGroups); s->publishedGroups=NULL;
+ if(changed)publish(s,changed,NULL);
 }
+static void clearPublished(server* s) { clearPublishedAndDocument(s,NULL); }
 static int publishSnapshot(server* s,const xvalue* result)
 {
  const xvalue* documents=get(result,"documents"); xvalue* groups=xrtValueArray(); if(!documents || !groups) { xrtValueRelease(groups); return 0; }
@@ -239,7 +252,6 @@ static int publishSnapshot(server* s,const xvalue* result)
 }
 static void cancel(server* s,int code,const char* reason)
 { if(s->check) { s->cancelCode=code; s->cancelReason=reason; xideLanguageCheckCancel(s->check); } }
-static int find(server* s,const char* uri) { if(uri) for(int i=0;i<DOC_LIMIT;++i) if(s->docs[i].uri && !strcmp(s->docs[i].uri,uri)) return i; return -1; }
 static void clearDocument(server* s,int i)
 {
  s->pullRevision[i]=s->pullAnswered[i]=s->pullNotified[i]=0;
@@ -817,7 +829,7 @@ static void documents(server* s,const char* method,const xvalue* params)
   cancelCompletion(s,-32800,"Document closed.",1);cancelSignature(s,-32800,"Document closed.",1);
   if(s->check && (s->snapshotMode || s->checkDocument==i))cancel(s,-32800,"Document closed.");
   if(s->pending==i)s->pending=-1;
-  clearPublished(s);publish(s,d,NULL);++s->generation;diagnosticInput(s,-1,d->path,1);clearDocument(s,i);
+  clearPublishedAndDocument(s,d);++s->generation;diagnosticInput(s,-1,d->path,1);clearDocument(s,i);
   s->diagnosticDue[i]=0;s->diagnosticFailed[i]=0;retireClosedEditors(s);return;
  }
  if(!strcmp(method,"textDocument/didChange")) {
@@ -846,7 +858,7 @@ static void documents(server* s,const char* method,const xvalue* params)
   cancelCompletion(s,-32801,"Open-document cursor content changed.",1);cancelSignature(s,-32801,"Open-document cursor content changed.",1);
   cancelNative(s,i,-32801,"Native analysis document changed.");
   cancelSemantic(s,i,-32801,"Semantic analysis document changed.");
-  s->textBytes=s->textBytes-xlsTextSize(d->content)+xlsTextSize(content); xlsTextRelease(d->content); d->content=content; d->text=xlsTextData(content); d->version=version; d->generation=++s->generation;++s->inputSerial; clearPublished(s); publish(s,d,NULL); diagnosticInput(s,i,d->path,0); return;
+  s->textBytes=s->textBytes-xlsTextSize(d->content)+xlsTextSize(content); xlsTextRelease(d->content); d->content=content; d->text=xlsTextData(content); d->version=version; d->generation=++s->generation;++s->inputSerial; clearPublishedAndDocument(s,d); diagnosticInput(s,i,d->path,0); return;
  }
  if(!strcmp(method,"textDocument/didSave")) {
   const xvalue* supplied=get(params,"text");xstrview text={0};
