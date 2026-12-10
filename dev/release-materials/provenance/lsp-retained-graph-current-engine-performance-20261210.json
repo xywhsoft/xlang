@@ -1,0 +1,212 @@
+{
+  "schema": 1,
+  "releaseStatus": "performance-pending",
+  "correctness": {
+    "path": "dev/release-materials/provenance/lsp-retained-graph-current-engine-20261210.json",
+    "sha256": "759e7c016acd4093460803b47d8b8e8b54bc1cd9dc66776e2a05ec5778656b7c",
+    "bytes": 1580
+  },
+  "readiness": {
+    "path": "F:/CodexTestData/xlang-lsp-0475-current-engine-20261210/readiness.json",
+    "sha256": "7cf7ddc478504f77fcb2ebc81929736b166b3b5d0a2e89857e0b42150b929c63",
+    "bytes": 4787
+  },
+  "candidate": {
+    "path": "F:/CodexTestData/xlang-lsp-0475-current-engine-20261210/formal-candidate.json",
+    "sha256": "ac10639e00917bdc2c395e94a8faf418b7c27ad581baf52303a7f0cfc86d6777",
+    "bytes": 2644
+  },
+  "formal": {
+    "comparison": {
+      "result": {
+        "path": "F:/CodexTestData/xlang-lsp-0475-current-engine-20261210/formal-comparison/benchmark/result.json",
+        "sha256": "9fa98af14ed66c0429bd7ffa66dc34eb13be6db105abb1ecb0dc92641d033deb",
+        "bytes": 39958216
+      },
+      "plan": {
+        "path": "F:/CodexTestData/xlang-lsp-0475-current-engine-20261210/formal-comparison/benchmark/plan.json",
+        "sha256": "b4a4291a43400efe801cb77a8f285a2bf5b3c583b0994c029b70d142a6db767b",
+        "bytes": 11315
+      },
+      "requests": 5760,
+      "passedGates": 95,
+      "totalGates": 96,
+      "p95Ms": {
+        "baseline": 5.9743,
+        "candidate": 7.0405
+      },
+      "failed": [
+        {
+          "name": "32-imported-trailing-comment/hot/wireP95",
+          "actual": 7.0405,
+          "limit": 6.4743,
+          "passed": false,
+          "baseline": 5.9743
+        }
+      ],
+      "qualification": {
+        "path": "F:/CodexTestData/xlang-lsp-0475-current-engine-20261210/formal-comparison/qualification.json",
+        "sha256": "135190c2025ca556c894d4cc87b3202fc05ae585e3734c360bf2d87e105dee0c",
+        "bytes": 3728
+      },
+      "attribution": {
+        "path": "F:/CodexTestData/xlang-lsp-0475-current-engine-20261210/formal-comparison-attribution.json",
+        "sha256": "8b40e2a4e5be4b35d020b21b9a9ff1027fb90a3b1ffd9ca36921a4a38f8d37fb",
+        "bytes": 2597
+      },
+      "minimumAvailableCommitGiB": 11.5186767578125
+    },
+    "calibration": {
+      "result": {
+        "path": "F:/CodexTestData/xlang-lsp-0475-current-engine-20261210/formal-calibration/benchmark/result.json",
+        "sha256": "a3adb81bdc090fe01c96fa6a1f4a73ad3d71bd77528b2d357a0f833923bf1845",
+        "bytes": 39985506
+      },
+      "plan": {
+        "path": "F:/CodexTestData/xlang-lsp-0475-current-engine-20261210/formal-calibration/benchmark/plan.json",
+        "sha256": "a49ea5c361d27abddb301116e70989a46283d73bf4d8277607bd7e6be9eb2fc0",
+        "bytes": 11093
+      },
+      "requests": 5760,
+      "passedGates": 83,
+      "totalGates": 84,
+      "p95Ms": {
+        "baseline": 6.3254,
+        "candidate": 6.1161
+      },
+      "failed": [
+        {
+          "name": "512-imported-declaration/hot/cpuP50",
+          "actual": 171.875,
+          "limit": 164.0625,
+          "passed": false,
+          "baseline": 171.875,
+          "candidate": 156.25
+        }
+      ],
+      "qualification": {
+        "path": "F:/CodexTestData/xlang-lsp-0475-current-engine-20261210/formal-calibration/qualification.json",
+        "sha256": "0dcf5667a54e3192bee6f2a68806b4625494c43ac2cd06c7ab5546f6596eee11",
+        "bytes": 3818
+      },
+      "attribution": {
+        "path": "F:/CodexTestData/xlang-lsp-0475-current-engine-20261210/formal-calibration-attribution.json",
+        "sha256": "a324e17054e87aaa078cb95805c69fbf62a14c7e877156d8b5f4a7ee9e8b06c7",
+        "bytes": 1153
+      },
+      "minimumAvailableCommitGiB": 12.824775695800781
+    }
+  },
+  "diagnostics": {
+    "sameVersionTail": {
+      "result": {
+        "path": "F:/CodexTestData/xlang-lsp-0475-current-engine-20261210/target-aa/result.json",
+        "sha256": "15eb8a203578e41738582c0e05f927a1187413edd4cf246ec58baa577bb38932",
+        "bytes": 5054976
+      },
+      "plan": {
+        "path": "F:/CodexTestData/xlang-lsp-0475-current-engine-20261210/target-aa/plan.json",
+        "sha256": "708bc2cbebe092c34fb93572373376a32aa0e626748279cd5cf7080f0049c582",
+        "bytes": 4945
+      },
+      "requests": 720,
+      "passedGates": 7,
+      "totalGates": 7,
+      "p95Ms": {
+        "baseline": 6.0242,
+        "candidate": 5.9741
+      },
+      "failed": [],
+      "attribution": {
+        "path": "F:/CodexTestData/xlang-lsp-0475-current-engine-20261210/target-aa-attribution.json",
+        "sha256": "fef2167e5d0ea7b5c1a7f51c0aa4fad26542ac645eedabe2066720a9603b72b7",
+        "bytes": 592
+      }
+    },
+    "releaseVersusCandidateTail": {
+      "result": {
+        "path": "F:/CodexTestData/xlang-lsp-0475-current-engine-20261210/target-ab/result.json",
+        "sha256": "d322dd44e9257a2b595520eb9c1de5ab60f88e27076e34efd32cae1f75513c0b",
+        "bytes": 5054901
+      },
+      "plan": {
+        "path": "F:/CodexTestData/xlang-lsp-0475-current-engine-20261210/target-ab/plan.json",
+        "sha256": "c6df47238d2333b60947a125a8c27c89b7218904ca8edb7bc42f4e16fbe288d2",
+        "bytes": 5185
+      },
+      "requests": 720,
+      "passedGates": 7,
+      "totalGates": 8,
+      "p95Ms": {
+        "baseline": 6.2254,
+        "candidate": 6.7857
+      },
+      "failed": [
+        {
+          "name": "32-imported-trailing-comment/hot/wireP95",
+          "actual": 6.7857,
+          "limit": 6.7254,
+          "passed": false,
+          "baseline": 6.2254
+        }
+      ],
+      "attribution": {
+        "path": "F:/CodexTestData/xlang-lsp-0475-current-engine-20261210/target-ab-attribution.json",
+        "sha256": "fac6c7af08971e6e1e54cdf2a9d404f2a6503a2b27fb2f78979eafaef0f14893",
+        "bytes": 2563
+      }
+    },
+    "sourceWidthOnly": {
+      "result": {
+        "path": "F:/CodexTestData/xlang-lsp-0475-current-engine-20261210/isolate-snapshot/result.json",
+        "sha256": "40d6546e8128a2ee4735935abaf94877b297b4d1f6aad0ca401a0621fd9e77be",
+        "bytes": 117169928
+      },
+      "plan": {
+        "path": "F:/CodexTestData/xlang-lsp-0475-current-engine-20261210/isolate-snapshot/plan.json",
+        "sha256": "70087b67994ac00d7aff249765d17b7e4073106301bbb3c7eb7b73e6f8eefa0a",
+        "bytes": 5251
+      },
+      "requests": 480,
+      "passedGates": 14,
+      "totalGates": 14,
+      "p95Ms": {
+        "baseline": 5.863,
+        "candidate": 6.0716
+      },
+      "failed": [],
+      "attribution": {
+        "path": "F:/CodexTestData/xlang-lsp-0475-current-engine-20261210/isolate-snapshot-attribution.json",
+        "sha256": "00bdbfb98a48e9dacc4225f9715436e7bbb967c8d0134794c40551df4d2b2eb7",
+        "bytes": 3290
+      },
+      "extensionRequests": 16384
+    },
+    "sameVersionContinuousCpu": {
+      "result": {
+        "path": "F:/CodexTestData/xlang-lsp-0475-current-engine-20261210/isolate-cpu-sampling/result.json",
+        "sha256": "25e0c62d899a8a5a48f70a203909cfeea53ec63c77216cac66e79802c113e90b",
+        "bytes": 1714044
+      },
+      "plan": {
+        "path": "F:/CodexTestData/xlang-lsp-0475-current-engine-20261210/isolate-cpu-sampling/plan.json",
+        "sha256": "d0248ba642d9d84cd732645648fba444011bb364f3c2154c949e433378f6acfc",
+        "bytes": 4955
+      },
+      "requests": 240,
+      "passedGates": 9,
+      "totalGates": 9,
+      "p95Ms": {
+        "baseline": 180.9375,
+        "candidate": 182.0816
+      },
+      "failed": [],
+      "attribution": {
+        "path": "F:/CodexTestData/xlang-lsp-0475-current-engine-20261210/isolate-cpu-sampling-attribution.json",
+        "sha256": "37b8a5ab438167e062fa3eeea4bf9d473ecad44780d230f29ea574f0668d30b6",
+        "bytes": 2123
+      },
+      "extensionRequests": 0
+    }
+  }
+}
