@@ -90,6 +90,7 @@ export extern "xhttpconn*" class HttpConnection @header("xlang_http_service.h") 
     extern "xrtHttpConnEndpoint" @no_raise @c_const(0) get endpoint() as c_size
     extern "xl6HttpServiceConnectionStats" @no_raise @c_const(0) @c_output(1,0) func stats() as HttpConnectionStats
     extern "xl6HttpServiceReply" @no_raise @c_text_view(1) @c_bytes_view(2) func reply(c_ushort status, string contentType, bytes body) as c_int
+    extern "xl6HttpServiceReplyWithHeaders" @no_raise @c_text_view(1) @c_bytes_view(2) @c_text_view(3) func reply(c_ushort status, string contentType, bytes body, string headers) as c_int
     extern "xrtHttpConnClose" @no_raise func close() as bool
     extern "xrtHttpConnAbort" @no_raise func abort() as bool
 end
@@ -107,6 +108,7 @@ export extern "const xhttpserverrequest*" class HttpRequestView @header("xlang_h
     extern "xl6HttpServiceTarget" @no_raise @c_result("bytes_view") func target() as bytes
     extern "xl6HttpServiceRequestBody" @no_raise @c_result("bytes_view") func body() as bytes?
     extern "xl6HttpServiceRequestBodyBytes" @no_raise get bodyBytes() as uint64
+    extern "xl6HttpServiceRequestHeader" @no_raise @c_text_view(0) @c_result("bytes_view") func header(string name) as bytes?
     extern "xl6HttpRequestRetainInto" @no_raise func retainInto(HttpRequestSlot slot) as bool
 end
 

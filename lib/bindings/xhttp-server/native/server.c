@@ -49,7 +49,30 @@ static void request(xhttpserver* server, xhttpconn* connection, const xhttpserve
         if (result.ok) return;
         xrtErrorFree(result.error);
     }
-    (void)xrtHttpConnAbort(connection);
+    static const uint8 body[] = "Internal Server Error";
+    if (xrtHttpConnReply(connection, 500, XRT_STR_LITERAL("text/plain; charset=utf-8"),
+                         (xbytesview){body, sizeof(body) - 1}) != XNET_RESULT_OK) {
+        /* An already committed response cannot be replaced by a 500. */
+        (void)xrtHttpConnAbort(connection);
+    }
+}
+
+int xl6HttpServiceReplyWithHeaders(xhttpconn* connection, uint16 status, xstrview type,
+    xbytesview body, xstrview headers)
+{
+    if (!headers.Size) return xrtHttpConnReply(connection, status, type, body);
+    xhttpreply* reply = xrtHttpReplyCreate(status);
+    if (!reply) return XNET_RESULT_ERROR;
+    xhttpheaders* fields = xrtHttpReplyEditHeaders(reply);
+    int result = XNET_RESULT_ERROR;
+    if (fields && xrtHttpHeadersAddBlock(fields, headers, NULL) &&
+        xrtHttpReplySetBytes(reply, body, type)) {
+        result = xrtHttpConnRespond(connection, reply);
+    }
+    xerror* error = xrtTakeError();
+    xrtHttpReplyDestroy(reply);
+    if (error) xrtSetErrorTake(error);
+    return result;
 }
 
 static void shutdownService(xhttpserver* server, void* data)

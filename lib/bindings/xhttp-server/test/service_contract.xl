@@ -10,20 +10,21 @@ class ObservedRequests
     bytes payload = b""
 end
 
-func receive(TcpStream peer, string expected)
+func receive(TcpStream peer, string expected, string expectedHeader = "")
     auto wire = Buffer()
     while not string.contains(wire.text(), "\r\n\r\n" + expected)
         auto data = peer.recv(96, 5000)
         assert data.length > 0 and wire.append(data)
     end
     assert string.startsWith(wire.text(), "HTTP/1.1 200 OK\r\n")
+    assert expectedHeader == "" or string.contains(wire.text(), expectedHeader)
 end
 
 func exchange(server.HttpServer owner, NetEngine engine)
     auto peer = TcpStream(engine, NetAddress.loopback(4, int(owner.localPort())))
     try
-        assert peer.send(b"GET /first HTTP/1.1\r\nHost: localhost\r\n\r\n") == NetStatus.ok
-        receive(peer, "one")
+        assert peer.send(b"GET /first HTTP/1.1\r\nHost: localhost\r\nX-Contract: request\r\n\r\n") == NetStatus.ok
+        receive(peer, "one", "X-Contract: response\r\n")
         assert peer.send(b"POST /second HTTP/1.1\r\nHost: localhost\r\nContent-Length: 3\r\nConnection: close\r\n\r\n\x00\x11\xff") == NetStatus.ok
         receive(peer, "two")
     finally
@@ -99,7 +100,12 @@ func main(...) as int
                 seen.last = request
                 if request.target() == b"/first" then
                     assert request.method() == "GET" and request.bodyBytes == uint64(0)
-                    assert connection.reply(200, "text/plain", b"one") == server.XNET_RESULT_OK
+                    bytes? found = request.header("x-contract")
+                    if found == null then throw RuntimeError "header missing" end
+                    bytes value = found
+                    assert value == b"request"
+                    assert request.header("x-absent") == null
+                    assert connection.reply(200, "text/plain", b"one", "X-Contract: response\r\n\r\n") == server.XNET_RESULT_OK
                 else
                     assert request.target() == b"/second" and request.method() == "POST"
                     assert request.bodyBytes == uint64(3)

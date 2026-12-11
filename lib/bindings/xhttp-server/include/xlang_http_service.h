@@ -115,6 +115,14 @@ static inline int xl6HttpServiceReply(xhttpconn* connection, uint16 status, xstr
     return xrtHttpConnReply(connection, status, type, body);
 }
 
+int xl6HttpServiceReplyWithHeaders(xhttpconn*, uint16, xstrview, xbytesview, xstrview);
+
+static inline xbytesview xl6HttpServiceRequestHeader(const xhttpserverrequest* request, xstrview name)
+{
+    const xhttpfield* field = xrtHttpServerRequestHeader(request, name);
+    return field ? (xbytesview){(const uint8*)field->Value.Data, field->Value.Size} : (xbytesview){0};
+}
+
 static inline xbytesview xl6HttpServiceTarget(const xhttpserverrequest* request)
 {
     xstrview target = xrtHttpServerRequestTarget(request);
