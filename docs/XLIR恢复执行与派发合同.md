@@ -520,9 +520,9 @@ Cgen 仅按已封闭合同调用驻留 `xl6ContinuationExecutorCreateFixedV1`。
 
 - `XLIR_CONTINUATION_WORKERS` 控制固定线程数；默认 0 交由 runtime 选择
   `min(capacity, 4)`，是可配置的保守部署默认值，不宣称探测了 CPU 数量。
-- `XLIR_CONTINUATION_CAPACITY` 仍独立限制并存根任务（默认 256），不是
-  worker 数。需要更高的任务容量时显式调大；挂起任务只保留帧和 ticket，
-  不因此扩充 OS 线程。首个 `await` 前的同步启动前缀仍在调用者执行。
+- `XLIR_CONTINUATION_CAPACITY` 可显式限制并存的续体票据。普通构建按需接纳票据，
+  挂起任务只保留帧和票据，worker 数仍独立配置。定时器服务默认保留 256 的独立限额。
+  首个 `await` 前的同步启动前缀仍在调用者执行。
 - `Commit`、`Ready`、`TransportReleased` 全到齐才进入既有就绪队列；
   producer 只通知，不执行 await 恢复 CFG。后继复用原根准入，Close 后仍可
   完成已经接受的任务。所有物理 cleanup/code-owner 尾部保持 checked join。

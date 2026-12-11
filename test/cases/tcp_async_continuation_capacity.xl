@@ -1,0 +1,69 @@
+// Each connection parks both an async function and its recvAsync continuation.
+class Ctx
+    NetEngine? engine = null
+    NetAddress? addr = null
+    array<TcpStream> peers = []
+end
+
+async func hold(Ctx c, int idx) as int
+    NetEngine? ge = c.engine
+    if ge == null then
+        return -100
+    end
+    NetEngine eng = ge
+    NetAddress? ga = c.addr
+    if ga == null then
+        return -101
+    end
+    NetAddress addr = ga
+    TcpStream stream = TcpStream(eng, addr)
+    if stream.wait(TcpWait.open, 5000) != NetStatus.ok then
+        return -1
+    end
+    bytes chunk = await stream.recvAsync(4096)
+    stream.close()
+    if chunk.length == 0 then
+        return idx
+    end
+    return -2
+end
+
+async func run(int n) as int
+    NetEngine engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    TcpListener listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    Ctx c = Ctx()
+    c.engine = engine
+    c.addr = listener.localAddress()
+    array<future<int>> futs = []
+    int i = 0
+    while i < n
+        // 先起任务（任务在第一个 await 前同步跑到 recvAsync 之前），再 accept 对端，保证连接建立
+        future<int> f = hold(c, i)
+        futs.append(f)
+        TcpStream peer = listener.accept(5000)
+        c.peers.append(peer)
+        i += 1
+    end
+    time.sleep(500)
+    int ok = 0
+    for peer in c.peers
+        peer.close()
+    end
+    for f in futs
+        int r = await f
+        if r >= 0 then
+            ok += 1
+        end
+    end
+    println("n=", n, " finished_ok=", ok)
+    listener.close()
+    engine.close()
+    engine.wait(5000)
+    if ok == n then
+        return 0
+    end
+    return 1
+end
+
+assert await run(200) == 0

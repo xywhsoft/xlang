@@ -74,12 +74,16 @@ static int xl6IrCgenEmitIndexedModule(XL6_Output* out, const XL6_IrModule* modul
             "#include <__xl_runtime/xl6_runtime_services.h>\n"
             "#include <__xl_runtime/xl6_continuation_future.h>\n"
             "/* Deployment resource policy, not a language type/effect inference. */\n"
-            "#ifndef XLIR_CONTINUATION_CAPACITY\n#define XLIR_CONTINUATION_CAPACITY 256\n#endif\n"
+            /* Tickets are linked into the executor on demand. A parked async
+             * task and the callback which completes its I/O use separate tickets. */
+            "#ifndef XLIR_CONTINUATION_CAPACITY\n#define XLIR_CONTINUATION_CAPACITY SIZE_MAX\n"
+            "#define XLIR_DEFAULT_DEADLINE_CAPACITY 256\n"
+            "#else\n#define XLIR_DEFAULT_DEADLINE_CAPACITY XLIR_CONTINUATION_CAPACITY\n#endif\n"
             "#ifndef XLIR_CONTINUATION_WORKERS\n#define XLIR_CONTINUATION_WORKERS 0\n#endif\n"
             "static XL6_ContinuationExecutor* xlir_continuation_executor;\n",out);
         if(module->abi.deadlineOwnershipAbi==XL6_IR_MODULE_DEADLINE_OWNERSHIP_RESIDENT_BINDINGS_JOIN_V1)
             xl6OutputPuts("#include <__xl_runtime/xl6_deadline_module_abi.h>\n"
-                "#ifndef XLIR_DEADLINE_CAPACITY\n#define XLIR_DEADLINE_CAPACITY XLIR_CONTINUATION_CAPACITY\n#endif\n"
+                "#ifndef XLIR_DEADLINE_CAPACITY\n#define XLIR_DEADLINE_CAPACITY XLIR_DEFAULT_DEADLINE_CAPACITY\n#endif\n"
                 "static XL6_DeadlineServiceV1* xlir_deadline_source;\n",out);
         xl6OutputPuts(
             "static int xlir_continuation_quiesce(bool wait)\n"
