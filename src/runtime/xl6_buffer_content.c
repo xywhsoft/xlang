@@ -65,7 +65,9 @@ bool xl6BufferRemoveV1(void* raw, int64_t offset, int64_t count)
         xrtSetErrorKind(XERR_RANGE);
         return false;
     }
-    return xrtBufferRemove(buffer, (size_t)offset, count < 0 ? available : (size_t)count);
+    size_t removed = count < 0 ? available : (size_t)count;
+    if (removed == 0) return true;
+    return xrtBufferRemove(buffer, (size_t)offset, removed);
 }
 
 void* xl6BufferFromBytesSpanV1(xbytesview input,int64_t size)

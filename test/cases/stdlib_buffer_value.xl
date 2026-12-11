@@ -25,6 +25,10 @@ assert copied.insert(0, "你好", 3)
 assert copied.text() == "你ZQ\0xy你Z\0"
 assert copied.insert(3, copied, 3)
 assert copied.text() == "你你ZQ\0xy你Z\0"
+Buffer empty = Buffer()
+assert empty.remove(0, 0)
+assert empty.remove(0)
+assert copied.remove(copied.len(), 0)
 assert copied.remove(3, 3)
 assert copied.remove(3)
 assert copied.text() == "你"
