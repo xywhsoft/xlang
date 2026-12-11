@@ -1,3 +1,4 @@
+#include "src/common/xl6_compiler_tls.h"
 #include "src/cgen/xl6_ir_cgen.h"
 #include "src/cgen/xl6_cgen_buffer.h"
 #include "src/cgen/xl6_cgen_dir.h"

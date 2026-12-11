@@ -178,9 +178,9 @@ int xl6IrCgenEmitCEx(XL6_Output* out,const XL6_IrModule* module,
 {
     XL6_IrCgenValueIndex* previous=xl6IrCgenActiveValues;
     XL6_IrCgenValueIndex index=xl6IrCgenBuildValueIndex(module);
-    if (index.sites) xl6IrCgenActiveValues=&index;
+    bool installed = index.sites && xl6IrCgenSetActiveValues(&index);
     int result=xl6IrCgenEmitIndexedModule(out,module,diags,options);
-    xl6IrCgenActiveValues=previous;
+    if (installed && !xl6IrCgenSetActiveValues(previous)) abort();
     free(index.arraySlots);
     free(index.borrowSlots);
     free(index.managedByteLoopViews);

@@ -1,4 +1,5 @@
 #include "src/ir/xl6_ir.h"
+#include "src/common/xl6_compiler_tls.h"
 #include "src/runtime/xl6_nominal_admission_abi.h"
 #include "src/runtime/xl6_integer_convert_abi.h"
 
@@ -36,7 +37,8 @@ typedef struct XL6_IrCallSitePosition {
 
 typedef struct XL6_IrReadIndex {
     const XL6_IrModule* module;
-    const struct XL6_IrReadIndex* previous;
+    struct XL6_IrReadIndex* previous;
+    bool installed;
     uint32* valuePositions;
     XL6_IrValueId valueLimit;
     XL6_IrCallSitePosition* callSitePositions;
@@ -45,10 +47,19 @@ typedef struct XL6_IrReadIndex {
     int nativeSpecialsIndexed;
 } XL6_IrReadIndex;
 
-#if defined(_MSC_VER)
-static __declspec(thread) const XL6_IrReadIndex* xl6IrActiveReadIndex;
+#if defined(_WIN32) && defined(__TINYC__)
+static XL6_CompilerTls xl6IrReadTls;
+#define xl6IrActiveReadIndex ((XL6_IrReadIndex*)xl6CompilerTlsGet(&xl6IrReadTls))
+static bool xl6IrSetReadIndex(XL6_IrReadIndex* index)
+{ return xl6CompilerTlsSet(&xl6IrReadTls, index); }
 #else
-static _Thread_local const XL6_IrReadIndex* xl6IrActiveReadIndex;
+#if defined(_MSC_VER)
+static __declspec(thread) XL6_IrReadIndex* xl6IrActiveReadIndex;
+#else
+static _Thread_local XL6_IrReadIndex* xl6IrActiveReadIndex;
+#endif
+static bool xl6IrSetReadIndex(XL6_IrReadIndex* index)
+{ xl6IrActiveReadIndex = index; return true; }
 #endif
 
 static int xl6IrIsNativeSpecialCandidate(const XL6_IrNode* node)
@@ -127,12 +138,12 @@ static void xl6IrOpenReadIndex(XL6_IrReadIndex* index, const XL6_IrModule* modul
         xl6IrIndexCallSites(index, module);
     }
     index->previous = xl6IrActiveReadIndex;
-    xl6IrActiveReadIndex = index;
+    index->installed = xl6IrSetReadIndex(index);
 }
 
 static void xl6IrCloseReadIndex(const XL6_IrReadIndex* index)
 {
-    xl6IrActiveReadIndex = index->previous;
+    if (index->installed && !xl6IrSetReadIndex(index->previous)) abort();
     free(index->callSitePositions);
     free(index->valuePositions);
     free(index->nativeSpecials);
@@ -23644,10 +23655,19 @@ const XL6_IrStorage* xl6IrStorageGet(const XL6_IrModule* module, XL6_SymbolId sy
     return NULL;
 }
 
+#if defined(_WIN32) && defined(__TINYC__)
+static XL6_CompilerTls xl6IrCallTargetTls;
+#define xl6IrActiveCallTargetIndex ((XL6_IrCallTargetIndex*)xl6CompilerTlsGet(&xl6IrCallTargetTls))
+static bool xl6IrSetCallTargetIndex(XL6_IrCallTargetIndex* index)
+{ return xl6CompilerTlsSet(&xl6IrCallTargetTls, index); }
+#else
 #if defined(_MSC_VER)
 static __declspec(thread) XL6_IrCallTargetIndex* xl6IrActiveCallTargetIndex;
 #else
 static _Thread_local XL6_IrCallTargetIndex* xl6IrActiveCallTargetIndex;
+#endif
+static bool xl6IrSetCallTargetIndex(XL6_IrCallTargetIndex* index)
+{ xl6IrActiveCallTargetIndex = index; return true; }
 #endif
 
 static size_t xl6IrCallTargetIndexSlot(const XL6_IrCallTargetIndex* index, XL6_SymbolId symbol)
@@ -23664,7 +23684,7 @@ void xl6IrOpenCallTargetIndex(XL6_IrCallTargetIndex* index, const XL6_IrModule* 
 {
     memset(index, 0, sizeof(*index));
     index->previous = xl6IrActiveCallTargetIndex;
-    xl6IrActiveCallTargetIndex = index;
+    if (!xl6IrSetCallTargetIndex(index)) return;
     index->module = module;
     if (!module || !module->callTargets || !module->callTargetCount ||
         module->callTargetCount > module->callTargetCapacity) return;
@@ -23692,7 +23712,7 @@ void xl6IrOpenCallTargetIndex(XL6_IrCallTargetIndex* index, const XL6_IrModule* 
 void xl6IrCloseCallTargetIndex(XL6_IrCallTargetIndex* index)
 {
     if (xl6IrActiveCallTargetIndex != index) return;
-    xl6IrActiveCallTargetIndex = index->previous;
+    if (!xl6IrSetCallTargetIndex(index->previous)) abort();
     free(index->positions);
 }
 

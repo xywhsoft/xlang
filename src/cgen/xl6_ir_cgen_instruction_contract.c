@@ -80,10 +80,19 @@ typedef struct XL6_IrCgenValueIndex {
 
 /* Emission is synchronous. The caller restores the previous index after a
  * nested emission, and concurrent callers each keep their own index. */
+#if defined(_WIN32) && defined(__TINYC__)
+static XL6_CompilerTls xl6IrCgenTls;
+#define xl6IrCgenActiveValues ((XL6_IrCgenValueIndex*)xl6CompilerTlsGet(&xl6IrCgenTls))
+static bool xl6IrCgenSetActiveValues(XL6_IrCgenValueIndex* index)
+{ return xl6CompilerTlsSet(&xl6IrCgenTls, index); }
+#else
 #if defined(_MSC_VER)
 static __declspec(thread) XL6_IrCgenValueIndex* xl6IrCgenActiveValues;
 #else
 static _Thread_local XL6_IrCgenValueIndex* xl6IrCgenActiveValues;
+#endif
+static bool xl6IrCgenSetActiveValues(XL6_IrCgenValueIndex* index)
+{ xl6IrCgenActiveValues = index; return true; }
 #endif
 
 static size_t xl6IrCgenStorageIndexSlot(const XL6_IrCgenValueIndex* index,XL6_SymbolId symbol)
