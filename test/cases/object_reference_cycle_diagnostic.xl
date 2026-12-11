@@ -1,0 +1,25 @@
+class Node
+    Node? next = null
+end
+
+func main(...) as int
+    Node a = Node()
+    Node b = Node()
+    b.next = a
+    int rejected = 0
+    try
+        a.next = b
+    catch ValueError e
+        assert string.contains(e.message, "reference cycle")
+        rejected += 1
+    end
+    try
+        a.next = a
+    catch ValueError e
+        assert string.contains(e.message, "reference cycle")
+        rejected += 1
+    end
+    assert rejected == 2
+    assert a.next == null
+    return 0
+end

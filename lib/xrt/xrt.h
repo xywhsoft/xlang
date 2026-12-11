@@ -69284,6 +69284,7 @@ static xerror __xrtProtocolErrorStatic = XRT_STATIC_ERROR(XERR_PROTOCOL, 1, "xrt
 static xerror __xrtInvalidArgumentError = XRT_STATIC_ERROR(XERR_ARGUMENT, 1, "xrt.core", "validate", "invalid argument");
 static xerror __xrtTypeError = XRT_STATIC_ERROR(XERR_TYPE, 1, "xrt.core", "type", "value has an incompatible type");
 static xerror __xrtValueError = XRT_STATIC_ERROR(XERR_VALUE, 1, "xrt.core", "value", "value is not valid for this operation");
+static xerror __xrtValueCycleError = XRT_STATIC_ERROR(XERR_VALUE, 1, "xrt.core", "value", "storing this value would create a reference cycle");
 static xerror __xrtInvalidStateError = XRT_STATIC_ERROR(XERR_STATE, 1, "xrt.core", "state", "operation is not valid in the current state");
 static xerror __xrtSizeOverflowError = XRT_STATIC_ERROR(XERR_RANGE, 1, "xrt.memory", "size", "memory size overflow");
 static xerror __xrtRangeError = XRT_STATIC_ERROR(XERR_RANGE, 2, "xrt.core", "index", "index or range is out of bounds");
@@ -113330,7 +113331,7 @@ static bool __xrtValuePrepareStore(xvalue* pTarget, const xvalue* pItem)
 		NULL
 	);
 	if ( Result == XVALUE_CONTAINS_YES ) {
-		__xrtErrorSetValue();
+		__xrtErrorSetOwned(&__xrtValueCycleError);
 	}
 	return Result == XVALUE_CONTAINS_NO;
 }
@@ -115790,7 +115791,7 @@ XRT_API xvalueobjectfieldsresultv1 xrtValueObjectFieldsCommitV2(
 		xvaluecontainsresult Cycle = __xrtValueContains(ppFields[i]->Prepared, &Contains, 0);
 		if (Contains.OverflowReady) xrtSetUnit(&Contains.Overflow);
 		if (Cycle != XVALUE_CONTAINS_NO) {
-			if (Cycle == XVALUE_CONTAINS_YES) __xrtErrorSetValue();
+			if (Cycle == XVALUE_CONTAINS_YES) __xrtErrorSetOwned(&__xrtValueCycleError);
 			goto done;
 		}
 	}
