@@ -20,7 +20,11 @@ int64_t xl6TcpStreamWaitV1(void* receiver,int64_t condition,int64_t millis)
         xl6TcpFailedV1();return XNET_RESULT_ERROR;
     }
     XL6_TcpScopeV1 scope={0};if(!xl6TcpEnterV1(receiver,XL6_EXECUTION_TCP_STREAM_V1,false,&scope))return XNET_RESULT_ERROR;
-    bool ok=xrtNetStreamWait(scope.stream,(xnetstreamwait)condition,xl6DeadlineRemainingMillisecondsV1(deadline),NULL);
+    /* An immediate poll must see bytes already in the receive buffer even
+     * when there is no time for the worker to dispatch a new wait. */
+    bool ready=millis==0 && condition==XNET_STREAM_WAIT_READ &&
+        xrtNetStreamState(scope.stream)==XNET_STREAM_OPEN && xrtNetStreamAvailable(scope.stream)>0;
+    bool ok=ready || xrtNetStreamWait(scope.stream,(xnetstreamwait)condition,xl6DeadlineRemainingMillisecondsV1(deadline),NULL);
     xl6ExecutionTcpLeaveInternalV1(&scope);if(ok)return XNET_RESULT_OK;
     xerrkind kind=xrtErrorKind(xrtGetError());
     if(kind==XERR_TIMEOUT||kind==XERR_CLOSED||kind==XERR_CANCELLED){

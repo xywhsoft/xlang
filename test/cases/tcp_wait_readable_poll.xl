@@ -1,0 +1,23 @@
+func main(...) as int
+    NetEngine engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    TcpListener listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    TcpStream stream = TcpStream(engine, listener.localAddress())
+    assert stream.wait(TcpWait.open, 5000) == NetStatus.ok
+    TcpStream peer = listener.accept(5000)
+
+    assert stream.wait(TcpWait.readable, 25) == NetStatus.timeout
+    assert peer.send(b"x") == NetStatus.ok
+    assert stream.wait(TcpWait.readable, 1000) == NetStatus.ok
+    assert stream.wait(TcpWait.readable, 0) == NetStatus.ok
+    assert stream.recv(1, 1000) == b"x"
+
+    peer.close()
+    assert stream.wait(TcpWait.readable, 1000) == NetStatus.closed
+    assert stream.recv(1, 1000) == b""
+    stream.close()
+    listener.close()
+    engine.close()
+    engine.wait(5000)
+    return 0
+end

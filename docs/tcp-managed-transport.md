@@ -16,7 +16,9 @@
 - `state`、`available`、`pendingSend`、`writeLimit`、`writable`、`localAddress()`、`remoteAddress()`、`snapshot()`：明确类型的状态、背压指标、独立地址及统计快照。
 
 同步超时单位为毫秒，-1 表示无限等待，0 表示真实的立即期限。
-即使连接已经打开，原生等待也可能仍需 Worker 处理就绪通知，因此 0 不承诺成功。
+对于已打开的流，`wait(TcpWait.readable, 0)` 可以立即看到已进入接收缓冲区的数据。
+仍待 Worker 处理的网络事件可能超出这次立即期限。
+读循环应在 `NetStatus.closed` 时结束，并根据自己的期限决定是否重试 `NetStatus.timeout`。
 XRT 内部期限 ABI 仍为固定快照的 uint64 微秒／xdeadline，不混用上游新的 double 毫秒布局。
 同步方法保留 XRT 的同 Worker 阻塞拒绝规则；异步语言工作线程不应执行长时间同步阻塞。
 
