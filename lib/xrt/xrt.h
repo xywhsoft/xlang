@@ -46118,6 +46118,10 @@ static inline void __xrtSpinUnlock(xrt_spinlock* pLock)
 		(void)pthread_mutex_unlock(&pLock->Mutex);
 	#elif defined(_MSC_VER)
 		(void)_InterlockedExchange((volatile long*)&pLock->Value, 0);
+	#elif defined(__TINYC__) && defined(_WIN64) && defined(__x86_64__)
+		/* An aligned x86-64 store releases the lock. The compiler barrier
+		 * keeps protected accesses on this side of the store. */
+		__asm__ volatile ("movl $0, %0" : "=m"(pLock->Value) :: "memory");
 	#elif defined(__TINYC__) && (defined(_WIN32) || defined(_WIN64))
 		(void)InterlockedExchange((volatile LONG*)&pLock->Value, 0);
 	#else
@@ -46127,11 +46131,22 @@ static inline void __xrtSpinUnlock(xrt_spinlock* pLock)
 
 
 
+/* On x86-64 a load of a naturally aligned atomic operand needs no locked RMW.
+ * The memory clobber constrains TinyCC; sequential stores still use exchange. */
+#if defined(__TINYC__) && defined(_WIN64) && defined(__x86_64__)
+#define XRT_TCC_ACQUIRE_LOAD(Instruction, Result, Source) \
+	__asm__ volatile (Instruction " %1, %0" : "=r"(Result) : "m"(Source) : "memory")
+#endif
+
 /* 原子读取 32 位引用计数。 */
 static inline int32 __xrtAtomicRefLoad(const volatile int32* pValue)
 {
 	#if defined(_MSC_VER)
 		return (int32)_InterlockedCompareExchange((volatile long*)pValue, 0, 0);
+	#elif defined(XRT_TCC_ACQUIRE_LOAD)
+		int32 iActual;
+		XRT_TCC_ACQUIRE_LOAD("movl", iActual, *pValue);
+		return iActual;
 	#elif defined(__TINYC__) && (defined(_WIN32) || defined(_WIN64))
 		return (int32)InterlockedCompareExchange((volatile LONG*)pValue, 0, 0);
 	#elif defined(__TINYC__) && (defined(__x86_64__) || defined(_M_X64))
@@ -46910,6 +46925,11 @@ static inline uint32 __xrtAtomic32LoadValue(
 {
 	#if (defined(__GNUC__) || defined(__clang__)) && !defined(__TINYC__)
 		return __atomic_load_n(pValue, __xrtAtomicOrder(iOrder));
+	#elif defined(XRT_TCC_ACQUIRE_LOAD)
+		uint32 iActual;
+		(void)iOrder;
+		XRT_TCC_ACQUIRE_LOAD("movl", iActual, *pValue);
+		return iActual;
 	#else
 		return __xrtAtomic32CompareValue(
 			(volatile uint32*)pValue,
@@ -47145,6 +47165,11 @@ static inline uint64 __xrtAtomic64LoadValue(
 			__xrtAtomic64AlignedConst(pValue),
 			__xrtAtomicOrder(iOrder)
 		);
+	#elif defined(XRT_TCC_ACQUIRE_LOAD)
+		uint64 iActual;
+		(void)iOrder;
+		XRT_TCC_ACQUIRE_LOAD("movq", iActual, *pValue);
+		return iActual;
 	#else
 		return __xrtAtomic64CompareValue(
 			(volatile uint64*)pValue,
@@ -47380,6 +47405,11 @@ static inline ptr __xrtAtomicPtrLoadValue(
 {
 	#if (defined(__GNUC__) || defined(__clang__)) && !defined(__TINYC__)
 		return __atomic_load_n(pValue, __xrtAtomicOrder(iOrder));
+	#elif defined(XRT_TCC_ACQUIRE_LOAD)
+		ptr pActual;
+		(void)iOrder;
+		XRT_TCC_ACQUIRE_LOAD("movq", pActual, *pValue);
+		return pActual;
 	#else
 		return __xrtAtomicPtrCompareValue(
 			(ptr volatile*)pValue,
@@ -47392,6 +47422,8 @@ static inline ptr __xrtAtomicPtrLoadValue(
 }
 
 
+
+#undef XRT_TCC_ACQUIRE_LOAD
 
 /* 交换原始原子指针并返回旧值。 */
 static inline ptr __xrtAtomicPtrExchangeValue(

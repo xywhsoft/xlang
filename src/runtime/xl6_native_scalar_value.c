@@ -8,6 +8,20 @@ bool xl6ValueReadNativeScalarV1(const xvalue* source, unsigned int profile, uint
     if (!type || !identity || !output || type->Size > sizeof(uint64_t)) {
         xrtSetErrorKind(XERR_ARGUMENT); return false;
     }
+    if (type->Kind==XRT_TYPE_FLOAT) {
+        double number;
+        if (!xl6CScalarIdentityMatchesV1(type,identity,source) ||
+            xrtValueType(source)!=XVALUE_FLOAT || !xl6CScalarFloatPayloadV1(type,source,&number)) {
+            xrtSetErrorKind(XERR_TYPE); return false;
+        }
+        /* The profile is a builtin float. Admission already proved a
+         * lossless conversion, and the caller may provide an unaligned slot. */
+        if (profile==XL6_NATIVE_SCALAR_FLOAT) {
+            float narrowed=(float)number;
+            memcpy(output,&narrowed,sizeof(narrowed));
+        } else memcpy(output,&number,sizeof(number));
+        return true;
+    }
     if (!xl6CScalarValueV1(type, identity, source)) { xrtSetErrorKind(XERR_TYPE); return false; }
     XL6_NativeScalarScratchV1 temporary = {0};
     if (!xrtValueToTyped(source, type, &temporary, NULL)) return false;
@@ -37,7 +51,10 @@ xvalue* xl6ValueBoxNativeScalarV1(const void* source, unsigned int profile, uint
     }
     if (!xl6CScalarSlotV1(type, source)) { xrtSetErrorKind(XERR_TYPE); return NULL; }
     XL6_NativeScalarScratchV1 temporary = {0}; memcpy(&temporary, source, type->Size);
-    xvalue* value = xrtValueFromTyped(type, &temporary, NULL);
+    xvalue* value;
+    if (profile==XL6_NATIVE_SCALAR_FLOAT) value=xrtValueFloat((double)temporary.f32);
+    else if (profile==XL6_NATIVE_SCALAR_DOUBLE) value=xrtValueFloat(temporary.f64);
+    else value=xrtValueFromTyped(type,&temporary,NULL);
     uint32_t domain=xl6CScalarDomainTagV1(type);
     if (!value || xrtValueType(value) == XVALUE_BOOL || (domain?
         xrtValueScalarDomainBindV1(value,identity,domain):xrtValueTypeIdBind(value, identity))) return value;

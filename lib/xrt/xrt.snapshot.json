@@ -3,8 +3,8 @@
   "product": "xrt",
   "implementation": {
     "source": "xrt/single/xrt.h",
-    "sha256": "331A243A161EEBD49D1D4CCB6D74638DCF1D58CB0445C250F90FC30D2932FDE8",
-    "bytes": 9330527
+    "sha256": "49E1BD4EE17935B32B76941672FE4A88954EE7688E4500419BDEBF771AC5B6C5",
+    "bytes": 9331734
   },
   "declarations": {
     "source": "xrt/single/xrt_decl.h",

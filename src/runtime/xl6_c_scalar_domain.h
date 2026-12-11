@@ -55,12 +55,22 @@ static inline bool xl6CScalarUnsignedDomainV1(uint64_t number,size_t size)
     default: return false;
     }
 }
-static inline bool xl6CScalarValueV1(const xrttype* type,uint64_t identity,const xvalue* item)
+static inline bool xl6CScalarIdentityMatchesV1(const xrttype* type,uint64_t identity,const xvalue* item)
 {
     if (!item) return false;
     uint64_t actual=xrtValueTypeId(item);
-    if (actual && actual!=identity) return false;
-    if(actual && xrtValueScalarDomainV1(item)!=xl6CScalarDomainTagV1(type)) return false;
+    /* An unbound unsigned value has no reflected type identity. */
+    if (!actual) return type->Kind!=XRT_TYPE_TYPE;
+    return actual==identity && xrtValueScalarDomainV1(item)==xl6CScalarDomainTagV1(type);
+}
+static inline bool xl6CScalarFloatPayloadV1(const xrttype* type,const xvalue* item,double* number)
+{
+    return xrtValueGetFloat(item,number) &&
+        (type==xrtTypeFloat64() || xl6Float32DomainV1(*number));
+}
+static inline bool xl6CScalarValueV1(const xrttype* type,uint64_t identity,const xvalue* item)
+{
+    if (!xl6CScalarIdentityMatchesV1(type,identity,item)) return false;
     xvaluetype tag=xrtValueType(item);
     switch (type->Kind) {
     /* Raw C interop may supply an unbound pointer. A typed collection
@@ -73,7 +83,6 @@ static inline bool xl6CScalarValueV1(const xrttype* type,uint64_t identity,const
         return tag==XVALUE_INT && xrtValueGetInt(item,&number) && xl6CScalarSignedDomainV1(number,type->Size);
     }
     case XRT_TYPE_TYPE:
-        if (!actual) return false; /* Raw UInt is not a type value. */
         /* fall through */
     case XRT_TYPE_UNSIGNED_INT: {
         uint64_t number;
@@ -81,8 +90,7 @@ static inline bool xl6CScalarValueV1(const xrttype* type,uint64_t identity,const
     }
     case XRT_TYPE_FLOAT: {
         double number;
-        return tag==XVALUE_FLOAT && xrtValueGetFloat(item,&number) &&
-            (type==xrtTypeFloat64() || xl6Float32DomainV1(number));
+        return tag==XVALUE_FLOAT && xl6CScalarFloatPayloadV1(type,item,&number);
     }
     default: return false;
     }
