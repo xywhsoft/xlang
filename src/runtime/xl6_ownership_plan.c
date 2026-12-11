@@ -388,7 +388,7 @@ XL6_OwnershipStepResult xl6OwnershipPlanFinalizeStepV1(XL6_OwnershipPlan* plan,b
      * Index+initial count therefore bounds a turn without admitting a new
      * callback-created peer or invoking a waiting peer twice. */
     size_t initial=plan->count;bool waiting=false,progressed=false;
-    for(size_t index=0;index<initial;++index){
+    for(size_t index=0;index<initial;){
         xrtownershipscope freeze={0};
         if(!freeze_begin(plan->boundary,&freeze)){result=(waiting||progressed)?XL6_OWNERSHIP_STEP_WAITING:XL6_OWNERSHIP_STEP_BUSY;goto done;}
         XL6_OwnershipPlanResult status=rebuild(plan);
@@ -397,14 +397,21 @@ XL6_OwnershipStepResult xl6OwnershipPlanFinalizeStepV1(XL6_OwnershipPlan* plan,b
         if(!continuing && status!=XL6_OWNERSHIP_PLAN_FINALIZERS){
             freeze_end(plan->boundary,&freeze);goto done;
         }
-        PlanNode* node=&plan->nodes[index];
-        bool invoke=node->held && node->claimed && !node->reachable && !node->finalized;
-        if(continuing)invoke=invoke && node->finalization && node->finalizationStarted;
-        if(invoke && node->finalization && !node->finalization->CanStep(node->ref.Data,plan)){
-            invoke=false;waiting=true;
+        /* Skipping an ineligible node does not mutate the ownership graph.
+         * Only refresh after actually running a semantic finalization step. */
+        PlanNode* node=NULL;
+        while(index<initial){
+            PlanNode* candidate=&plan->nodes[index++];
+            bool invoke=candidate->held && candidate->claimed && !candidate->reachable && !candidate->finalized;
+            if(continuing)invoke=invoke && candidate->finalization && candidate->finalizationStarted;
+            if(invoke && candidate->finalization && !candidate->finalization->CanStep(candidate->ref.Data,plan)){
+                invoke=false;waiting=true;
+            }
+            if(invoke){node=candidate;break;}
+            if(continuing)waiting=true;
         }
         freeze_end(plan->boundary,&freeze);
-        if(!invoke){if(continuing)waiting=true;continue;}
+        if(!node)break;
         xl6_error_scope errors={0};
         if(!xl6ErrorScopeBegin(&errors)){result=XL6_OWNERSHIP_STEP_ERROR;goto done;}
         plan->running=true;

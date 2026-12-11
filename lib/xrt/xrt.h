@@ -112732,6 +112732,9 @@ const xrtownershipadapterv1* __xrtValueObjectOwnershipAdapterV1(xrtownershipref 
 	static const xrtownershipadapterv1 Object = {sizeof(Object),
 		__xrtValueBackingAdapterHold, __xrtValueBackingAdapterDrop, __xrtValueBackingAdapterClaim,
 		__xrtValueBackingAdapterRestore, __xrtValueObjectAdapterFinalize, __xrtValueBackingAdapterClear, __xrtValueObjectAdapterFinish};
+	static const xrtownershipadapterv1 ObjectWithoutFinalizer = {sizeof(ObjectWithoutFinalizer),
+		__xrtValueBackingAdapterHold, __xrtValueBackingAdapterDrop, __xrtValueBackingAdapterClaim,
+		__xrtValueBackingAdapterRestore, NULL, __xrtValueBackingAdapterClear, __xrtValueObjectAdapterFinish};
 	static const xrtownershipadapterv1 Lifetime = {sizeof(Lifetime),
 		__xrtValueLifetimeAdapterHold, __xrtValueLifetimeAdapterDrop, __xrtValueLifetimeAdapterClaim,
 		__xrtValueLifetimeAdapterRestore, NULL, __xrtValueLifetimeAdapterClear, NULL};
@@ -112748,7 +112751,9 @@ const xrtownershipadapterv1* __xrtValueObjectOwnershipAdapterV1(xrtownershipref 
 			(pObject->Base.Flags & (XRT_VALUE_BACKING_FINALIZING | XRT_VALUE_BACKING_OWNERSHIP_CLEARED)) != 0 ||
 			pObject->OwnershipPolicy != pPolicy || pObject->FinalizerPrepared ||
 			!__xrtValueObjectPolicyCallbacks(pObject, pPolicy) || pObject->Lifetime->OwnershipPolicy != pPolicy) return NULL;
-		return &Object;
+		/* Keep the adapter stable after finalization disarms the callback.
+		 * Both variants still finish the backing's code lifetime. */
+		return pObject->FinalizerBound ? &Object : &ObjectWithoutFinalizer;
 	}
 	return NULL;
 }

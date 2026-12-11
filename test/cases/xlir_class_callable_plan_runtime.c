@@ -215,6 +215,31 @@ static void plan_fault(unsigned point,bool commit)
     else{assert(result==XL6_OWNERSHIP_PLAN_READY && xl6OwnershipPlanFinish(plan));abort_plan(plan);}
     assert(calls==1);xrtValueRelease(weak);current=NULL;receiver=NULL;balance(&before);
 }
+static void ordinary_class(void)
+{
+    xmemdebugsnapshot before;
+    xrtMemDebugSnapshot(&before);
+    unsigned ownersFreed=freed;
+    ClassOwner* owner=xrtCalloc(1,sizeof(*owner));
+    assert(owner);
+    owner->refs=1;
+    owner->descriptor=(XL6_CodeOwnerGraph){{sizeof(owner->descriptor),owner,acquire,release},
+        0x584C36434F574E31ULL,&owner_ops};
+    owner->roots=xl6ClassRuntimeV2Get()->Create(&owner->descriptor.base,NULL);
+    assert(owner->roots);
+    owner->roots=xl6ClassRuntimeV2Get()->CommitTake(owner->roots);
+    assert(owner->roots);
+    owner->closed=true;
+    release(owner);
+
+    XL6_OwnershipPlan* plan=NULL;
+    assert(xl6OwnershipPlanTryCreate((xrtownershipref){owner,&owner_ops},resolve,NULL,&plan)==XL6_OWNERSHIP_PLAN_READY);
+    assert(xl6OwnershipPlanTryCommit(plan)==XL6_OWNERSHIP_PLAN_READY);
+    assert(xl6OwnershipPlanFinish(plan));
+    abort_plan(plan);
+    assert(freed==ownersFreed+1);
+    balance(&before);
+}
 static unsigned legacy_finalized,legacy_traced;
 static bool poison_trace(const void* data,xrtownershipvisitor visitor,void* context)
 { (void)data;(void)visitor;(void)context;++legacy_traced;abort(); }
@@ -266,6 +291,7 @@ int main(void)
     for(unsigned point=0;point<48;++point){plan_fault(point,false);plan_fault(point,true);}
     invalid_policies();for(unsigned round=0;round<50;++round)active_native();
     assert(transactions==450 && freed==546 && finalizations==546 && late_finalizations==50 && faults>0 && !legacy_traced);
+    ordinary_class();
     printf("Class/callable plans: 450 exact physical graphs, 546 once-only receiver finalizers, 50 late duties, 96 preparation/commit probes with %u real failures, 50 native active pre-trace refusals; real COW aliases, weak quarantine, diagnostic-free failure, immutable error causes, child publication and abort preserve state; zero live delta\n",faults);
     return 0;
 }
