@@ -1491,25 +1491,15 @@ static int xl6ParserQualifiedDeclTypeEnd(
         return 1;
     }
     if ( end < stream->count && stream->tokens[end].kind == XL6_TK_LT ) {
-        size_t cursor = end;
-        int depth = 0;
-
-        while ( cursor < stream->count ) {
-            if ( stream->tokens[cursor].kind == XL6_TK_LT ) {
-                depth += 1;
-            } else if ( stream->tokens[cursor].kind == XL6_TK_GT ) {
-                depth -= 1;
-                if ( depth == 0 ) {
-                    cursor += 1;
-                    break;
-                }
-            } else if ( stream->tokens[cursor].kind == XL6_TK_SEP ||
-                        stream->tokens[cursor].kind == XL6_TK_EOF ) {
-                return 0;
-            }
-            cursor += 1;
+        size_t cursor;
+        /* A balanced angle pair can also span two comparisons. Require
+         * actual type arguments before folding a qualified declaration. */
+        if ( !xl6ParserMatchTypeList(stream, end + 1, &cursor) ||
+             cursor >= stream->count || stream->tokens[cursor].kind != XL6_TK_GT ) {
+            return 0;
         }
-        if ( depth == 0 && cursor < stream->count &&
+        cursor += 1;
+        if ( cursor < stream->count &&
              (xl6ParserIsNameToken(&stream->tokens[cursor]) ||
               (cursor + 1 < stream->count &&
                stream->tokens[cursor].kind == XL6_TK_QUESTION &&

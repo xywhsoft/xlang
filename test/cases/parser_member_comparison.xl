@@ -1,0 +1,12 @@
+class Bounds
+    int value = 0
+end
+
+func main(...) as int
+    Bounds bound = Bounds()
+    int maximum = 10
+    assert not (bound.value < 0 or bound.value > maximum)
+    bound.value = 11
+    assert (bound.value < 0) or (bound.value > maximum)
+    return 0
+end
