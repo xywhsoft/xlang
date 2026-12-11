@@ -1,0 +1,114 @@
+{
+  "schema": 1,
+  "status": "correctness-passed",
+  "serverVersion": "0.137",
+  "sources": {
+    "ide/src/services/language_snapshot.c": "b09ed45833fd3417cfbe65e4a4a43bfcdf42e1a027eb98b407dcb7868271c7c2",
+    "ide/tests/snapshot_report_test.c": "5cf1a9bae44f3d74e99b340cca0310dbfb90495a2f653e74b944f71cdd79563e"
+  },
+  "native": {
+    "windows": {
+      "server": {
+        "path": "F:/CodexTestData/xlang-lsp-0480-disk-diagnostic-digest/windows/xlang-ls.exe",
+        "sha256": "ed2c3d8bb33e1b89312962a410025e14721eed35ba684fa1003ae40dff6e5c16",
+        "bytes": 11745414
+      },
+      "build": {
+        "path": "F:/CodexTestData/xlang-lsp-0480-disk-diagnostic-digest/windows/build.json",
+        "sha256": "2add714a9e665177cf15d18d65f6e430374966e2fc046d6df0f688c16aff86cc",
+        "bytes": 44226
+      },
+      "sourceReports": {
+        "path": "F:/CodexTestData/xlang-lsp-0480-disk-diagnostic-digest/windows/proof-tests/result.json",
+        "sha256": "acfca04e05ae19ee2ce5ff14d75f7bcd61bfecdafc9fffecea140494c8efad35",
+        "bytes": 1590
+      },
+      "checks": 5728,
+      "rejectedControls": [
+        "previous",
+        "incorrect-cr-digest-reuse"
+      ]
+    },
+    "linux": {
+      "server": {
+        "path": "F:/CodexTestData/xlang-lsp-0480-disk-diagnostic-digest/linux/xlang-ls",
+        "sha256": "1c3dd27a6285fc138cd23dd8415f15cb0814e717654dc47febf69f9e8468a1ae",
+        "bytes": 6856224
+      },
+      "build": {
+        "path": "F:/CodexTestData/xlang-lsp-0480-disk-diagnostic-digest/linux/build.json",
+        "sha256": "bbf2b0c9e26c8e51c02fe8d582e8442c57f9123f25690aef0bbee56cf7f8b095",
+        "bytes": 37231
+      },
+      "sourceReports": {
+        "path": "F:/CodexTestData/xlang-lsp-0480-disk-diagnostic-digest/linux/proof-tests/result.json",
+        "sha256": "e037994a79058a91684c538ea3df1b85cb3b868c1f9cc4d6f7e49345248aa603",
+        "bytes": 1326
+      },
+      "checks": 5728,
+      "rejectedControls": [
+        "previous",
+        "incorrect-cr-digest-reuse"
+      ]
+    }
+  },
+  "compatibility": {
+    "windows": {
+      "path": "F:/CodexTestData/xlang-lsp-0480-disk-diagnostic-digest/pe-compatibility.json",
+      "sha256": "e62a7fd6f86e2cd4ca0ae27148aa77ed02d55709ea972f7f8b7a26d8ecea99a6",
+      "bytes": 7723
+    },
+    "linux": {
+      "path": "F:/CodexTestData/xlang-lsp-0480-disk-diagnostic-digest/elf-compatibility.json",
+      "sha256": "f0830c7c788c6d161b1d7301e70ab58f4b7152c59138127b80c0ded82e41dab2",
+      "bytes": 783
+    }
+  },
+  "paired": {
+    "windowsEngine": {
+      "path": "F:/CodexTestData/xlang-lsp-0480-disk-diagnostic-digest/pair/engine-change.json",
+      "sha256": "0836975312abb398dfcf77a93847b1fd99c104fb882ff4bb5dbaf43363e8d782",
+      "bytes": 1290
+    },
+    "pairManifest": {
+      "path": "F:/CodexTestData/xlang-lsp-0480-disk-diagnostic-digest/pair/pair-input.json",
+      "sha256": "fe44ca73f422c94aa25ce80ba5c437d7fc97cbd2849c8ece64d18f53f8da08b6",
+      "bytes": 1286
+    },
+    "guiImage": {
+      "path": "F:/CodexTestData/xlang-lsp-0480-disk-diagnostic-digest/pair/images/xlang_ide.exe",
+      "sha256": "6871fbe562f110cc7d7ea337e15a9b02622f12542d0e590571a95e64db5410fa",
+      "bytes": 4827714
+    },
+    "guiRelink": {
+      "path": "F:/CodexTestData/xlang-lsp-0480-disk-diagnostic-digest/pair/relink.json",
+      "sha256": "1f8642799fc2f148dfb71b7a769218d5aa91f0c27b97dfa9d35ac7a2c6d3af75",
+      "bytes": 355626
+    },
+    "windowsNativeDiskChecks": 758,
+    "windowsProtocolSuites": 53,
+    "linuxProtocolSuites": 52,
+    "windowsGuiChecks": 19,
+    "gui": {
+      "path": "F:/CodexTestData/xlang-lsp-0480-disk-diagnostic-digest/pair/native-gui/result.json",
+      "sha256": "19f4744ef9a251e78a17ece70dfc06daa358ccb604555e54abac9bfc9278439d",
+      "bytes": 322222
+    },
+    "windowsProtocol": {
+      "path": "F:/CodexTestData/xlang-lsp-0480-disk-diagnostic-digest/pair/paired-protocol/result.json",
+      "sha256": "779c9d92c3409a74d81a76e4ef191969f87afbe362af5fb6ea5551361185f784",
+      "bytes": 95263
+    },
+    "linuxProtocol": {
+      "path": "F:/CodexTestData/xlang-lsp-0480-disk-diagnostic-digest/full-protocol-linux/result.json",
+      "sha256": "3f25f92c8b965c7b8e1dd11551a1f5080917f29fc85d774c54568b0096287fec",
+      "bytes": 30174
+    },
+    "windowsFunctionalMatrix": {
+      "path": "F:/CodexTestData/xlang-lsp-0480-disk-diagnostic-digest/pair/functional-matrix/qualification.json",
+      "sha256": "fb6b5da77c33b8f8de46705b90a5765a43b8a224503d3b327e5ad70460b0ce06",
+      "bytes": 3216
+    },
+    "windowsFunctionalRequests": 1440
+  }
+}

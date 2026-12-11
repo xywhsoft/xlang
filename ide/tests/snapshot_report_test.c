@@ -78,6 +78,66 @@ static int fixtureSource(const char* text,const char* normalizedText)
  free(q.packagePath);xrtValueRelease(valid);xrtFree(path);return 1;
 }
 #ifdef XLS_COMPILER_XRT
+static int fixtureDiskGroups(void)
+{
+ struct { const char* raw; const char* text; bool unchanged; } cases[]={
+  {"", "", true},
+  {"\xef\xbb\xbf", "", true},
+  {"// LF\n", "// LF\n", true},
+  {"\xef\xbb\xbf// 中文😀\n", "// 中文😀\n", true},
+  {"// CR\r", "// CR\n", false},
+  {"\xef\xbb\xbf// 中文😀\r\n// mixed\r// LF\n", "// 中文😀\n// mixed\n// LF\n", false},
+ };
+ char name[128];
+ snprintf(name,sizeof(name),"build/snapshot-disk-groups-%llu-%llu",
+  (unsigned long long)xrtThreadCurrentId(),(unsigned long long)xlsTestClockMicros());
+ char* directory=xrtPathAbs(name);
+ CHECK(directory && xrtDirCreateAll(directory));
+ char* entry=xrtPathJoin(directory,"main.xl");
+ char* dep=xrtPathJoin(directory,"disk_group_dep.xl");
+ CHECK(entry && dep);
+ const char* body="import disk_group_dep\nfunc main(...) as int\n return 0\nend\n";
+ xide_language_snapshot snapshot={entry,body,1};
+ xls_semantic_input input={entry,body,strlen(body)};
+ xide_language_check q={.path=entry,.snapshots=&snapshot,.snapshotCount=1,.nativeSemantic=1};
+ xide_model_error error={0};
+ CHECK(xideLanguageCheckPackagePath(&q.packagePath,&error));
+
+ for(size_t i=0;i<sizeof(cases)/sizeof(*cases);++i) {
+  CHECK(xrtFileWriteAtomic(dep,(xbytesview){(const unsigned char*)cases[i].raw,strlen(cases[i].raw)}));
+  char message[256];
+  xls_semantic_check* checked=xlsSemanticCheckCreate(entry,&input,1,1,NULL,NULL,message,sizeof(message));
+  CHECK(checked && xlsSemanticCheckInfo(checked).accepted);
+  char* json=xlsSemanticCheckReportJson(checked,NULL);
+  CHECK(json);
+  xvalue* raw=xrtJsonParse(sv(json));xlsSemanticStringFree(json);
+  CHECK(raw);
+  unsigned char sha[32];size_t length=strlen(cases[i].text);
+  CHECK(xrtSha256(cases[i].text,length,sha));
+  for(int native=0;native<2;++native) {
+   source_graph graph={.checked=native ? xlsSemanticCheckRetain(checked) : NULL};
+   CHECK(loadGraph(&q,raw,&graph,&error) && graph.count==2);
+   source_item* disk=&graph.items[graph.items[0].overlay<0 ? 0 : 1];
+   CHECK(disk->overlay<0 && !strcmp(disk->text,cases[i].text));
+   CHECK((disk->text==disk->original)==cases[i].unchanged);
+   xvalue* result=xrtValueObject();CHECK(result);
+   fixtureHashes=0;
+   CHECK(buildDiagnostics(&q,raw,&graph,result,&error));
+   CHECK(fixtureHashes==(cases[i].unchanged ? 1u : 2u));
+   CHECK(validateGraph(&q,&graph,&error));
+   const xvalue* group=xrtValueArrayGet(get(result,"documents"),1);
+   int64 size=-1;
+   CHECK(formatted(get(group,"origin"),"disk") && xrtValueEqual(get(group,"input"),disk->report));
+   CHECK(xrtValueGetInt(get(group,"normalizedSize"),&size) && size==(int64)length);
+   CHECK(digestEqual(sha,get(group,"normalizedSha256")));
+   xrtValueRelease(result);clearGraph(&graph);
+  }
+  xrtValueRelease(raw);xlsSemanticCheckDestroy(checked);
+ }
+ CHECK(xrtFileDelete(dep));
+ free(q.packagePath);xrtFree(dep);xrtFree(entry);xrtFree(directory);
+ return 1;
+}
 static int fixtureCaptured(int cursor)
 {
  char root[160];snprintf(root,sizeof(root),"build/snapshot-captured-%llu-%llu",(unsigned long long)xrtThreadCurrentId(),(unsigned long long)xlsTestClockMicros());
@@ -294,7 +354,7 @@ int main(void)
  if(!fixtureSource(large.Data,large.Data)) return 1;
  xrtStrBufFree(&large);
 #ifdef XLS_COMPILER_XRT
- if(!fixtureCaptured(0) || !fixtureCaptured(1)) return 1;
+ if(!fixtureDiskGroups() || !fixtureCaptured(0) || !fixtureCaptured(1)) return 1;
 #endif
  printf("snapshot_report_test passed: %u checks; real overlay graph boundary, both digest fields independently required, differing/equal forged digests, schema/path/size/origin rejection, empty/ASCII/BOM/CRLF/Unicode/1MiB and exact retained bytes.\n",fixtureChecks);return 0;
 }

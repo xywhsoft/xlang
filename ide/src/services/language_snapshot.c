@@ -36,7 +36,8 @@ static int nativeCancelled(void* user);
 #define GRAPH_LIMIT (64u*1024u*1024u)
 #define GRAPH_FILES 512u
 #define OUTPUT_LIMIT (4u*1024u*1024u)
-typedef struct source_item { char *path,*text; const char* original; const xvalue* report; int overlay; bool borrowed,bomPrefix; } source_item;
+/* A disk source without CR can share its post-BOM bytes with the text view. */
+typedef struct source_item { char* path; const char *text,*original; const xvalue* report; int overlay; bool borrowed,bomPrefix; } source_item;
 typedef struct source_graph { source_item* items; size_t count,bytes; const xvalue* resolution;
 #ifdef XLS_COMPILER_XRT
  xls_semantic_check* checked;
@@ -378,10 +379,10 @@ static char* normalized(const char* text,size_t size)
  for(size_t i=0;i<size;++i) { if(text[i]=='\r') { if(i+1<size && text[i+1]=='\n') ++i; out[at++]='\n'; } else out[at++]=text[i]; }
  out[at]=0; return out;
 }
-char* xideLanguageReadDiskProof(const char* path,const xvalue* item,int (*stop)(void*),void* user,char** original,xide_model_error* e)
+static char* readDiskSource(const char* path,const xvalue* item,int (*stop)(void*),void* user,
+ size_t* length,size_t* prefix,xide_model_error* e)
 {
- if(original) *original=NULL;
- int64 rawSize=0,textSize=0; xfileinfo first,last,named; unsigned char probe; size_t done=0,probeSize=0,bom=0; char *raw=NULL,*text=NULL;
+ int64 rawSize=0,textSize=0; xfileinfo first,last,named; unsigned char probe; size_t done=0,probeSize=0,bom=0; char* raw=NULL;
  if(!integer(get(item,"rawSize"),&rawSize,0,FILE_LIMIT) || !integer(get(item,"textSize"),&textSize,0,FILE_LIMIT)) { fail(e,"源码报告长度无效。"); return NULL; }
  xfile file=xideIoOpen(path,XFILE_READ);
  int okay=file && xideIoReceiptFileStat(file,&first) && infoEqual(&first,&first) && first.Size==(uint64)rawSize && metadata(item,&first);
@@ -392,8 +393,19 @@ char* xideLanguageReadDiskProof(const char* path,const xvalue* item,int (*stop)(
   raw[done]=0; if(done>=3 && !memcmp(raw,"\xef\xbb\xbf",3)) bom=3;
   okay=done-bom==(size_t)textSize && !memchr(raw+bom,0,done-bom) && (!(done-bom) || xidePlatformUtf8((const char*)raw+bom,done-bom)) && hash(raw+bom,done-bom,get(item,"textSha256"));
  }
- if(okay && (!stop || !stop(user))) { text=normalized(raw+bom,done-bom); if(text && original) { memmove(raw,raw+bom,done-bom+1); *original=raw; raw=NULL; } }
- free(raw); if(!text) fail(e,"磁盘输入与编译器使用的源码摘要、身份或编码不一致。"); return text;
+ if(!okay || (stop && stop(user))) { free(raw); fail(e,"磁盘输入与编译器使用的源码摘要、身份或编码不一致。"); return NULL; }
+ *length=done-bom;*prefix=bom;return raw;
+}
+char* xideLanguageReadDiskProof(const char* path,const xvalue* item,int (*stop)(void*),void* user,char** original,xide_model_error* e)
+{
+ if(original) *original=NULL;
+ size_t length=0,bom=0;
+ char* raw=readDiskSource(path,item,stop,user,&length,&bom,e); if(!raw)return NULL;
+ char* text=normalized(raw+bom,length);
+ if(text && original) { if(bom)memmove(raw,raw+bom,length+1); *original=raw; }
+ else free(raw);
+ if(!text)fail(e,"磁盘输入与编译器使用的源码摘要、身份或编码不一致。");
+ return text;
 }
 int xideLanguageReadDiskSnapshot(const char* path,const xvalue* input,int (*stop)(void*),void* user,xide_text_file* snapshot,xide_model_error* e)
 {
@@ -405,8 +417,6 @@ int xideLanguageReadDiskSnapshot(const char* path,const xvalue* input,int (*stop
  if(stop && stop(user)){free(text);free(original);return fail(e,"磁盘快照已取消。");}xideTextFileClear(snapshot);*snapshot=(xide_text_file){.raw=(unsigned char*)original,.rawLength=(size_t)raw,.text=text,.bom=bom,.eol=crlf>lf && crlf>=cr?XIDE_TEXT_EOL_CRLF:cr>lf?XIDE_TEXT_EOL_CR:XIDE_TEXT_EOL_LF};return 1;
 }
 static int diskProofCancelled(void* user) {return cancelled(user);}
-static char* diskText(xide_language_check* q,const char* path,const xvalue* item,char** original,xide_model_error* e)
-{return xideLanguageReadDiskProof(path,item,diskProofCancelled,q,original,e);}
 /* Read-only revalidation never needs a retained/normalized source body. Hash
  * raw and post-BOM bytes during one bounded read, keeping at most three pending
  * UTF8 bytes across chunks. XRT supplies all encoding and digest primitives.
@@ -536,7 +546,12 @@ resolutionDone:
 #include "services/language_snapshot_import.inc"
 static void clearGraph(source_graph* g)
 {
- for(size_t i=0;i<g->count;++i) { free(g->items[i].path); free(g->items[i].text); if(!g->items[i].borrowed) free((char*)g->items[i].original); }
+ for(size_t i=0;i<g->count;++i) {
+  source_item* item=&g->items[i];
+  free(item->path);
+  if(item->text!=item->original)free((char*)item->text);
+  if(!item->borrowed)free((char*)item->original);
+ }
  free(g->items);
 #ifdef XLS_COMPILER_XRT
  xlsSemanticCheckDestroy(g->checked);
@@ -662,7 +677,7 @@ static int loadGraph(xide_language_check* q,const xvalue* raw,source_graph* g,xi
   const xvalue* item=sourceItem->report; const char* origin=string(get(item,"origin")); int64 size=0,rawSize=0,kind=0;
   if(cancelled(q) || !origin || !integer(get(item,"kind"),&kind,1,3) || !integer(get(item,"textSize"),&size,0,FILE_LIMIT) || !integer(get(item,"rawSize"),&rawSize,0,FILE_LIMIT) || (size_t)size>GRAPH_LIMIT-g->bytes) return fail(e,"源码报告字段或总容量无效。");
   if(!strcmp(origin,"disk") && xideReceiptMetadataSchema(get(item,"metadata"))!=schema) return fail(e,"Disk metadata does not match its source report schema.");
-  int overlay=sourceItem->overlay,borrowed=0; char* text=NULL; const char* original=NULL;
+  int overlay=sourceItem->overlay,borrowed=0; const char *text=NULL,*original=NULL;
   const char* submitted=overlay>=0 ? q->snapshots[overlay].text : NULL;
   size_t submittedSize;
 #ifdef XLS_COMPILER_XRT
@@ -682,11 +697,10 @@ static int loadGraph(xide_language_check* q,const xvalue* raw,source_graph* g,xi
     int matches=overlay>=0 ? !strcmp(origin,"overlay") && (kind&1) && source.rawSize==source.size &&
      source.size==submittedSize-bom && (source.text==submitted+bom || !memcmp(source.text,submitted+bom,source.size)) : !strcmp(origin,"disk");
     if(matches) {
-     /* Disk inputs still need normalized text for the graph guard. Native
-        completion uses original offsets. An empty check can obtain the
-        diagnostic proof directly from its retained overlay. */
+     /* Native completion uses original offsets. An empty check can obtain
+        the diagnostic proof directly from its retained overlay. */
      needsNormalized=overlay<0 || (!g->completed && !(emptyNativeCheck && owner));
-     if(needsNormalized) text=normalized(submitted ? submitted : source.text,submitted ? submittedSize : source.size);
+     if(overlay>=0 && needsNormalized) text=normalized(submitted,submittedSize);
      original=source.text; borrowed=1;
     }
    }
@@ -696,9 +710,16 @@ static int loadGraph(xide_language_check* q,const xvalue* raw,source_graph* g,xi
    /* CLI reads the UTF-8 snapshot file after removing its BOM. The report
       hashes that actual compiler input; LSP positions retain the open BOM. */
    if(overlay>=0 && (kind&1) && size==(int64)(submittedSize-bom) && rawSize==size && overlayHash(submitted+bom,(size_t)size,get(item,"textSha256"),get(item,"rawSha256"))) { text=normalized(submitted,submittedSize); if(text) { char* owned=malloc((size_t)size+1); if(owned) memcpy(owned,submitted+bom,(size_t)size+1); original=owned; } }
-  } else if(!strcmp(origin,"disk") && overlay<0) { char* owned=NULL; text=diskText(q,sourceItem->path,item,&owned,e); original=owned; }
-  if((needsNormalized && !text) || !original) { free(text); if(!borrowed) free((char*)original); if(!e->code) fail(e,"源码报告与提交的文档覆盖不一致。"); return 0; }
-  sourceItem->text=text; sourceItem->original=original; sourceItem->borrowed=borrowed; g->bytes+=(size_t)size;
+  } else if(!strcmp(origin,"disk") && overlay<0) {
+   size_t length=0,prefix=0;
+   char* owned=readDiskSource(sourceItem->path,item,diskProofCancelled,q,&length,&prefix,e);
+   if(owned && prefix)memmove(owned,owned+prefix,length+1);
+   original=owned;
+  }
+  if(overlay<0 && original) text=memchr(original,'\r',(size_t)size) ? normalized(original,(size_t)size) : original;
+  sourceItem->text=text; sourceItem->original=original; sourceItem->borrowed=borrowed;
+  if((needsNormalized && !text) || !original) { if(!e->code) fail(e,"源码报告与提交的文档覆盖不一致。"); return 0; }
+  g->bytes+=(size_t)size;
   if(i==entryIndex && (overlay>=0 || q->nativeBridge
 #ifdef XLS_COMPILER_XRT
     || q->configuredEntry
@@ -782,19 +803,33 @@ static xvalue* diagnostic(const char* text,const char* file,const xvalue* raw,in
  if(okay) okay=put(out,"file",xrtValueString(sv(file))) && put(out,"severity",xrtValueInt(1)) && put(out,"message",xrtValueString(sv(message))) && put(out,"source",xrtValueString(sv("xlang document snapshots")));
  xrtValueRelease(range); if(!okay) { xrtValueRelease(out); out=NULL; } return out;
 }
+static xvalue* groupFromHex(const char* path,size_t length,xstrview hex,int version,const xvalue* disk)
+{
+ xvalue* out=xrtValueObject(); int okay=out && put(out,"path",xrtValueString(sv(path))) && put(out,"diagnostics",xrtValueArray()) && put(out,"origin",xrtValueString(sv(disk ? "disk" : "overlay"))) && put(out,"normalizedSize",xrtValueInt((int64)length)) && put(out,"normalizedSha256",xrtValueString(hex)) && (disk ? put(out,"input",xrtValueDeepClone(disk)) : put(out,"version",xrtValueInt(version)));
+ if(!okay) { xrtValueRelease(out); return NULL; } return out;
+}
 static xvalue* groupFromDigest(const char* path,size_t length,const unsigned char digest[32],int version,const xvalue* disk)
 {
  static const char digits[]="0123456789abcdef";
- char hex[65];
+ char hex[64];
  for(size_t i=0;i<32;++i){hex[2*i]=digits[digest[i]>>4];hex[2*i+1]=digits[digest[i]&15];}
- hex[64]=0;
- xvalue* out=xrtValueObject(); int okay=out && put(out,"path",xrtValueString(sv(path))) && put(out,"diagnostics",xrtValueArray()) && put(out,"origin",xrtValueString(sv(disk ? "disk" : "overlay"))) && put(out,"normalizedSize",xrtValueInt((int64)length)) && put(out,"normalizedSha256",xrtValueString(sv(hex))) && (disk ? put(out,"input",xrtValueDeepClone(disk)) : put(out,"version",xrtValueInt(version)));
- if(!okay) { xrtValueRelease(out); return NULL; } return out;
+ return groupFromHex(path,length,(xstrview){hex,sizeof(hex)},version,disk);
 }
 static xvalue* group(const char* path,const char* text,int version,const xvalue* disk)
 {
  unsigned char digest[32];size_t length=strlen(text);
  return xrtSha256(text,length,digest) ? groupFromDigest(path,length,digest,version,disk) : NULL;
+}
+static xvalue* diskGroup(const source_item* source)
+{
+ if(source->text!=source->original) return group(source->path,source->text,0,source->report);
+ /* loadGraph authenticated the post-BOM text and its digest. The shared
+    view means line ending normalization did not change any of those bytes. */
+ int64 size=0;
+ xstrview hex={0};
+ return integer(get(source->report,"textSize"),&size,0,FILE_LIMIT) &&
+  xrtValueGetString(get(source->report,"textSha256"),&hex) && hex.Size==64 ?
+  groupFromHex(source->path,(size_t)size,hex,0,source->report) : NULL;
 }
 static xvalue* overlayGroup(xide_language_check* q,size_t index,const char* path,const char* text)
 {
@@ -839,8 +874,7 @@ static int buildDiagnostics(xide_language_check* q,const xvalue* raw,source_grap
  }
  for(size_t i=0;okay && i<g->count;++i) if(q->workspaceDiagnosticMode || g->items[i].overlay<0) {
   const source_item* source=g->items+i;int overlay=source->overlay;
-  xvalue* item=overlay>=0 ? overlayGroup(q,(size_t)overlay,source->path,source->text) :
-                            group(source->path,source->text,0,source->report);
+  xvalue* item=overlay>=0 ? overlayGroup(q,(size_t)overlay,source->path,source->text) : diskGroup(source);
   okay=item && xrtValueArrayAppend(groups,item);xrtValueRelease(item);
  }
  for(size_t i=0;okay && i<xrtValueCount(list);++i) {
