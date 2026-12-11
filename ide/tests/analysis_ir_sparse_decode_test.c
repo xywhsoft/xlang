@@ -1,9 +1,18 @@
 #include "analysis/frontend_internal.h"
 #include <stdio.h>
 #ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
+#include "analysis/index_entities.h"
+static unsigned nativeSymbolLookups;
+static uint32_t observeNativeSymbol(const xls_entity_view* entities,uint64_t identity)
+{
+ ++nativeSymbolLookups;
+ return xlsEntityViewNativeSymbol(entities,identity);
+}
 /* Resolve the exact generated IR TU from this build. The fixture's object
  * precedes the core archive and never enters the core or server. */
+#define xlsEntityViewNativeSymbol observeNativeSymbol
 #include "xl6_ir.c"
+#undef xlsEntityViewNativeSymbol
 static unsigned sparseChecks;
 #define CHECK(v) do{++sparseChecks;if(!(v)){fprintf(stderr,"analysis_ir_sparse_decode_test:%d:%s\n",__LINE__,#v);return 0;}}while(0)
 static uint64_t sparseRandom=UINT64_C(0x9e3779b97f4a7c15);
@@ -413,6 +422,42 @@ static int foreignBindings(void)
   CHECK(result.symbol==input.symbol && result.targetSymbol==newLocal.symbol);
   CHECK(result.foreignCall.rollbackSymbol==current && result.constructorReceiverSymbol==current && !result.compiledPackageLink);
  }
+ unit.nodes=1;unit.data=bytes;
+ xls_ir_dependency dependency={.symbol=1,.local=2};
+ xls_ir_write write={.symbol=1,.binding=1,.local=2};
+ CHECK(xrtArrayInit(&unit.dependencies,sizeof(dependency)) && xrtArrayPush(&unit.dependencies,&dependency));
+ CHECK(xrtArrayInit(&unit.writes,sizeof(write)) && xrtArrayPush(&unit.writes,&write));
+ XL6_AstNode sourceNode={.kind=input.sourceKind};
+ const xls_entity_view* views[]={oldView,currentView};
+ const XL6_SymbolId ids[]={old,current};
+ for(size_t i=0;i<sizeof(views)/sizeof(*views);++i){
+  XL6_IrModule module;
+  xl6IrModuleInit(&module);
+  nativeSymbolLookups=0;
+  CHECK(xlsIrMemoRestore(&unit,&module,&sourceNode,&newLocals,views[i])==1);
+  CHECK(nativeSymbolLookups==1 && module.nodeCount==1);
+  CHECK(module.nodes[0].constructorReceiverSymbol==ids[i] && module.nodes[0].foreignCall.rollbackSymbol==ids[i]);
+  CHECK(ids[i]<module.symbolNodeCapacity && module.symbolNodes[ids[i]]==1);
+  xl6IrModuleFree(&module);
+ }
+ xls_ir_global* global=xrtArrayGet(&unit.globals,0);
+ xls_ir_global saved=*global;
+ uint64_t version=xlsEntityViewSymbolVersion(currentView,current);
+ CHECK(version);
+ global->version=version^UINT64_C(0x8000000000000000);
+ XL6_IrModule rejectedModule;
+ xl6IrModuleInit(&rejectedModule);
+ CHECK(!xlsIrMemoRestore(&unit,&rejectedModule,&sourceNode,&newLocals,currentView) && !rejectedModule.nodeCount);
+ xl6IrModuleFree(&rejectedModule);
+ *global=saved;
+
+ for(size_t i=1;i<=XLS_IR_RESTORE_GLOBALS;++i)CHECK(xrtArrayPush(&unit.globals,&saved));
+ XL6_SymbolId resolved[XLS_IR_RESTORE_GLOBALS]={0},symbol=0;
+ nativeSymbolLookups=0;
+ CHECK(xlsIrMemoResolve(&unit,currentView,&newLocals,XLS_IR_RESTORE_GLOBALS+1,2,&symbol,resolved) && symbol==current);
+ CHECK(xlsIrMemoResolve(&unit,currentView,&newLocals,XLS_IR_RESTORE_GLOBALS+1,2,&symbol,resolved) && symbol==current);
+ CHECK(nativeSymbolLookups==2 && !xlsIrMemoResolve(&unit,currentView,&newLocals,0,2,&symbol,resolved));
+
  uint64_t words;memcpy(&words,bytes.Data,sizeof(words));size_t tag=sizeof(words);
  for(;words;words&=words-1)tag+=sizeof(words);
  CHECK(tag<bytes.Size && !(bytes.Data[tag]&(1u<<3)));
@@ -420,6 +465,7 @@ static int foreignBindings(void)
  xls_ir_reader bad={(const unsigned char*)bytes.Data,0,bytes.Size};XL6_IrNode rejected={0};
  CHECK(!xlsIrMemoDecodeNode(&bad,&rejected,1,&newLocals,&unit,currentView));
  CHECK(!rejected.text && !rejected.literalData && !rejected.compiledPackageLink);
+ xrtArrayUnit(&unit.dependencies);xrtArrayUnit(&unit.writes);
  xrtArrayUnit(&oldLocals.sorted);xrtArrayUnit(&newLocals.order);
  xrtStrBufFree(&bytes);xrtMapUnit(&capture.globals);xrtArrayUnit(&unit.globals);
  xlsSemanticCheckDestroy(before);xlsSemanticCheckDestroy(after);xlsCheckSessionDestroy(session);xlsTextRelease(a);xlsTextRelease(b);

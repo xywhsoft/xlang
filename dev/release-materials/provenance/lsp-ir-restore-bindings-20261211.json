@@ -1,0 +1,348 @@
+{
+  "schema": 1,
+  "status": "correctness-passed",
+  "serverVersion": "0.137",
+  "sourceFiles": {
+    "ide/src/analysis/frontend_ir_memo.inc": "c5a33dcea7a423f51c554bc7814b93df4058e8ee7c628b3ba082c71629e1bdba",
+    "ide/tests/analysis_ir_sparse_decode_test.c": "8477eacf88a5342c2c9f03a5386b98f91cc86e4cce0128661060383cf431bf39"
+  },
+  "platforms": {
+    "windows": {
+      "server": {
+        "path": "F:/CodexTestData/xlang-lsp-0482-ir-restore-bindings/windows/xlang-ls.exe",
+        "sha256": "7c93497c35e1ebae703cd8b88fead6b0671568fa57dc193701ef193681b3dfe2",
+        "bytes": 11746454
+      },
+      "build": {
+        "path": "F:/CodexTestData/xlang-lsp-0482-ir-restore-bindings/windows/build.json",
+        "sha256": "638dbb0679cb1eaeb23c970c0f4cf75c61fc565dc811c661da93bf10c47c5053",
+        "bytes": 66616
+      },
+      "native": {
+        "path": "F:/CodexTestData/xlang-lsp-0482-ir-restore-bindings/windows/restore-tests/result.json",
+        "sha256": "e7add6f71e0dd41b1931f67033efe11d0359a28d2007c90a1f9a3a1acb3e7857",
+        "bytes": 1126
+      },
+      "assertions": 133087,
+      "compatibility": {
+        "path": "F:/CodexTestData/xlang-lsp-0482-ir-restore-bindings/pe-compatibility.json",
+        "sha256": "5779c30427571f0b09427a191d467d9e07d7c1d5e9566da75e8f9d681f366d6c",
+        "bytes": 7720
+      }
+    },
+    "linux": {
+      "server": {
+        "path": "F:/CodexTestData/xlang-lsp-0482-ir-restore-bindings/linux/xlang-ls",
+        "sha256": "8317bf63c39541991d9de13a2f79630f1df71fbc572a357835693c448e8c02aa",
+        "bytes": 6856224
+      },
+      "build": {
+        "path": "F:/CodexTestData/xlang-lsp-0482-ir-restore-bindings/linux/build.json",
+        "sha256": "1f5cb44897a9cf26e0f19d173d4b99b3206e8a6cd2b2361709b3f819879efc38",
+        "bytes": 56350
+      },
+      "native": {
+        "path": "F:/CodexTestData/xlang-lsp-0482-ir-restore-bindings/linux/restore-tests/result.json",
+        "sha256": "88ddd63b6f1080a7e783ff9ec31a4a90d4b0c66939062502b5754f94cd7ca3e8",
+        "bytes": 1105
+      },
+      "assertions": 133087,
+      "compatibility": {
+        "path": "F:/CodexTestData/xlang-lsp-0482-ir-restore-bindings/elf-compatibility.json",
+        "sha256": "52be3a1f329f57886296eb1ec706e20eee8132f8dd80060d1fcc1976f0f1012f",
+        "bytes": 780
+      }
+    }
+  },
+  "integration": {
+    "pair": {
+      "path": "F:/CodexTestData/xlang-lsp-0482-ir-restore-bindings/pair/pair-input.json",
+      "sha256": "809432f19a4152d11e666acb1d66c8fce4b8013be47e3e3e0a22d09a8efcfad9",
+      "bytes": 1283
+    },
+    "gui": {
+      "path": "F:/CodexTestData/xlang-lsp-0482-ir-restore-bindings/pair/native-gui/result.json",
+      "sha256": "2f90ef6d65e0d37c479e741d0e1e6242f969509acce6ac7bc7e20e2bf9628703",
+      "bytes": 321979
+    },
+    "guiRelink": {
+      "path": "F:/CodexTestData/xlang-lsp-0482-ir-restore-bindings/pair/relink.json",
+      "sha256": "3654b463de90a31c68a94439e5f5bc3663ebf67d2912d9d65f31ebce4b6706d1",
+      "bytes": 326005
+    },
+    "guiChecks": 19,
+    "windowsProtocol": {
+      "path": "F:/CodexTestData/xlang-lsp-0482-ir-restore-bindings/pair/paired-protocol/result.json",
+      "sha256": "440b512eb96dca94f4c82b4d127b9ea53bd2d6a3f7334d17c847afe4aed58f3a",
+      "bytes": 95098
+    },
+    "windowsSuites": 53,
+    "linuxProtocol": {
+      "path": "F:/CodexTestData/xlang-lsp-0482-ir-restore-bindings/full-protocol-linux/result.json",
+      "sha256": "bf566916d3ac25162d3d5961cdfeba1db823105d6c49fd5edbf1e22a7033f34a",
+      "bytes": 30018
+    },
+    "linuxSuites": 52
+  },
+  "observations": {
+    "record": {
+      "path": "F:/CodexTestData/xlang-lsp-0482-ir-restore-bindings/binding-observations/result.json",
+      "sha256": "e9ccf4f625c07bcc9c4d53a38b999c582833100b706659f6f997d3152328b628",
+      "bytes": 11895
+    },
+    "requests": 18,
+    "lookups": {
+      "1": {
+        "old": {
+          "identity": 0,
+          "version": 21705,
+          "processes": 1,
+          "stderrHash": "e6fa181435e7d7abf71e43d3bc9baf5ede537e43dc43a26976ea06fc224e64bc"
+        },
+        "new": {
+          "identity": 0,
+          "version": 21705,
+          "processes": 1,
+          "stderrHash": "e6fa181435e7d7abf71e43d3bc9baf5ede537e43dc43a26976ea06fc224e64bc"
+        }
+      },
+      "8": {
+        "old": {
+          "identity": 158921,
+          "version": 180794,
+          "processes": 1,
+          "stderrHash": "5ea2e612fa0596bb6983bf4170f2a6927d11bed64a811d64d84640dc8666ecd6"
+        },
+        "new": {
+          "identity": 10724,
+          "version": 32597,
+          "processes": 1,
+          "stderrHash": "8433a56c7f4604af4592c7d247149c7196ab96f5e80daa58d1c8a7ea99886b37"
+        }
+      }
+    }
+  },
+  "directionalTiming": {
+    "record": {
+      "path": "F:/CodexTestData/xlang-lsp-0482-ir-restore-bindings/restore-timing/result.json",
+      "sha256": "4c61c40383b4c4f32c317b70c56afb6a63e864149e48cc08f0f3ea85b9727e1c",
+      "bytes": 11369
+    },
+    "raw": {
+      "path": "F:/CodexTestData/xlang-lsp-0482-ir-restore-bindings/restore-timing/benchmark/result.json",
+      "sha256": "0904155c0036ea1e8b7f2fcfa4ef7af149b16df4fcdd6e7dbb3aebb3d5341187",
+      "bytes": 9624859
+    },
+    "comparison": "passed",
+    "requests": 1440,
+    "processes": 96,
+    "gates": [
+      {
+        "name": "32-single-literal/cold/wireP50",
+        "actual": 38.8004,
+        "limit": 40.647600000000004,
+        "passed": true,
+        "baseline": 38.712,
+        "ratio": 1.05
+      },
+      {
+        "name": "32-single-literal/first/wireP50",
+        "actual": 7.9012,
+        "limit": 8.4384,
+        "passed": true,
+        "baseline": 7.9384,
+        "ratio": 1.05
+      },
+      {
+        "name": "32-single-literal/hot/wireP50",
+        "actual": 7.4948,
+        "limit": 8.0017,
+        "passed": true,
+        "baseline": 7.5017,
+        "ratio": 1.05
+      },
+      {
+        "name": "32-single-literal/hot/wireP95",
+        "actual": 8.2651,
+        "limit": 8.8372,
+        "passed": true,
+        "baseline": 8.3372
+      },
+      {
+        "name": "32-single-literal/hot/cpuP50",
+        "actual": 0.0,
+        "limit": 0.0,
+        "passed": true,
+        "baseline": 0.0
+      },
+      {
+        "name": "32-single-literal/exact/wireP50",
+        "actual": 0.3974,
+        "limit": 0.8919,
+        "passed": true,
+        "baseline": 0.3919,
+        "ratio": 1.05
+      },
+      {
+        "name": "32-single-literal/exact/absoluteP50",
+        "actual": 0.3974,
+        "limit": 10,
+        "passed": true
+      },
+      {
+        "name": "32-single-literal/privateExtra",
+        "actual": -12288,
+        "limit": 201326592,
+        "passed": true,
+        "baseline": 25063424,
+        "candidate": 25051136
+      },
+      {
+        "name": "512-single-literal/cold/wireP50",
+        "actual": 654.9709,
+        "limit": 691.363155,
+        "passed": true,
+        "baseline": 658.4411,
+        "ratio": 1.05
+      },
+      {
+        "name": "512-single-literal/first/wireP50",
+        "actual": 131.1563,
+        "limit": 133.09002,
+        "passed": true,
+        "baseline": 126.7524,
+        "ratio": 1.05
+      },
+      {
+        "name": "512-single-literal/hot/wireP50",
+        "actual": 129.2793,
+        "limit": 135.07494,
+        "passed": true,
+        "baseline": 128.6428,
+        "ratio": 1.05
+      },
+      {
+        "name": "512-single-literal/hot/wireP95",
+        "actual": 148.4588,
+        "limit": 154.78344,
+        "passed": true,
+        "baseline": 147.4128
+      },
+      {
+        "name": "512-single-literal/hot/cpuP50",
+        "actual": 125.0,
+        "limit": 131.25,
+        "passed": true,
+        "baseline": 125.0
+      },
+      {
+        "name": "512-single-literal/exact/wireP50",
+        "actual": 0.4872,
+        "limit": 0.9893000000000001,
+        "passed": true,
+        "baseline": 0.4893,
+        "ratio": 1.05
+      },
+      {
+        "name": "512-single-literal/exact/absoluteP50",
+        "actual": 0.4872,
+        "limit": 10,
+        "passed": true
+      },
+      {
+        "name": "512-single-literal/privateExtra",
+        "actual": -8192,
+        "limit": 201326592,
+        "passed": true,
+        "baseline": 306933760,
+        "candidate": 306925568
+      }
+    ],
+    "hot": {
+      "32-single-literal": {
+        "baseline": {
+          "ms": {
+            "samples": 288,
+            "p50": 7.5017,
+            "p95": 8.3372,
+            "maximum": 19.1783
+          },
+          "cpuMs": {
+            "samples": 288,
+            "p50": 0.0,
+            "p95": 15.625,
+            "maximum": 31.25
+          },
+          "cycles": {
+            "samples": 288,
+            "p50": 25217920,
+            "p95": 28130935,
+            "maximum": 65811935
+          }
+        },
+        "candidate": {
+          "ms": {
+            "samples": 288,
+            "p50": 7.4948,
+            "p95": 8.2651,
+            "maximum": 22.2647
+          },
+          "cpuMs": {
+            "samples": 288,
+            "p50": 0.0,
+            "p95": 15.625,
+            "maximum": 31.25
+          },
+          "cycles": {
+            "samples": 288,
+            "p50": 25211970,
+            "p95": 27865635,
+            "maximum": 76560785
+          }
+        }
+      },
+      "512-single-literal": {
+        "baseline": {
+          "ms": {
+            "samples": 288,
+            "p50": 128.6428,
+            "p95": 147.4128,
+            "maximum": 180.2506
+          },
+          "cpuMs": {
+            "samples": 288,
+            "p50": 125.0,
+            "p95": 140.625,
+            "maximum": 171.875
+          },
+          "cycles": {
+            "samples": 288,
+            "p50": 439642840,
+            "p95": 505175055,
+            "maximum": 617882614
+          }
+        },
+        "candidate": {
+          "ms": {
+            "samples": 288,
+            "p50": 129.2793,
+            "p95": 148.4588,
+            "maximum": 164.5426
+          },
+          "cpuMs": {
+            "samples": 288,
+            "p50": 125.0,
+            "p95": 156.25,
+            "maximum": 156.25
+          },
+          "cycles": {
+            "samples": 288,
+            "p50": 441487690,
+            "p95": 509444145,
+            "maximum": 564921105
+          }
+        }
+      }
+    }
+  }
+}

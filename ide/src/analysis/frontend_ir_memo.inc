@@ -330,14 +330,23 @@ static int xlsIrMemoSymbol(xls_ir_capture* capture,XL6_SymbolId symbol,XL6_Symbo
     if(!old && (capture->unit->globals.Count>=65536 || !xrtArrayPush(&capture->unit->globals,&value) || !xrtMapSet(&capture->globals,bytes,&slot)))return 0;
     *key=slot;*kind=2;return 1;
 }
+#define XLS_IR_RESTORE_GLOBALS 16u
 static int xlsIrMemoResolve(const xls_ir_unit* unit,const xls_entity_view* entities,
-    const xls_lexical_symbols* symbols,XL6_SymbolId key,int kind,XL6_SymbolId* symbol)
+    const xls_lexical_symbols* symbols,XL6_SymbolId key,int kind,XL6_SymbolId* symbol,
+    XL6_SymbolId* resolvedGlobals)
 {
-    if(kind==2){const xls_ir_global* id=key ? xrtArrayConstGet(&unit->globals,key-1) : NULL;*symbol=id ? xlsEntityViewNativeSymbol(entities,id->identity) : 0;
+    if(kind==2){
+        XL6_SymbolId* slot=resolvedGlobals && key && key<=XLS_IR_RESTORE_GLOBALS ? &resolvedGlobals[key-1] : NULL;
+        if(slot && *slot){*symbol=*slot;return 1;}
+        const xls_ir_global* id=key ? xrtArrayConstGet(&unit->globals,key-1) : NULL;
+        *symbol=id ? xlsEntityViewNativeSymbol(entities,id->identity) : 0;
         uint64_t version=xlsEntityViewSymbolVersion(entities,*symbol);
         /* Optional version absence falls back to every original complete AST,
          * type-prefix and current binding proof. A proven mismatch must reject. */
-        return *symbol && (!id->version || !version || id->version==version);}
+        if(!*symbol || (id->version && version && id->version!=version))return 0;
+        if(slot)*slot=*symbol;
+        return 1;
+    }
     return (kind==0 || kind==1) && xlsLexicalSymbolResolve(symbols,key,kind,symbol);
 }
 static int xlsIrFunctionCompare(const void* a,const void* b)
@@ -500,7 +509,7 @@ static int xlsIrMemoEncodeNode(xstrbuf* data,const XL6_IrNode* in,size_t limit,x
 #endif
         ;
 }
-typedef struct xls_ir_reader {const unsigned char* data;size_t at,size;} xls_ir_reader;
+typedef struct xls_ir_reader {const unsigned char* data;size_t at,size;XL6_SymbolId* resolvedGlobals;} xls_ir_reader;
 static int xlsIrSourceLine(const XL6_AstNode* node);
 static int xlsIrMemoReadNumber(xls_ir_reader* r,uint64_t* value)
 {
@@ -603,12 +612,12 @@ static int xlsIrMemoDecodeNode(xls_ir_reader* r,XL6_IrNode* out,int borrow,const
 #ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
         for(uint64_t tagged=locals|globals;tagged;tagged&=tagged-1){
             unsigned i=xlsIrMemoWordBit(tagged);
-            if(!xlsIrMemoResolve(unit,entities,symbols,*fields[i],(globals&(UINT64_C(1)<<i)) ? 2 : 1,fields[i]))return 0;
+            if(!xlsIrMemoResolve(unit,entities,symbols,*fields[i],(globals&(UINT64_C(1)<<i)) ? 2 : 1,fields[i],r->resolvedGlobals))return 0;
         }
 #else
         for(unsigned i=0;i<XLS_IR_SYMBOL_FIELDS;++i){
             uint64_t bit=UINT64_C(1)<<i;
-            if(((locals|globals)&bit) && !xlsIrMemoResolve(unit,entities,symbols,*fields[i],(globals&bit) ? 2 : 1,fields[i]))return 0;
+            if(((locals|globals)&bit) && !xlsIrMemoResolve(unit,entities,symbols,*fields[i],(globals&bit) ? 2 : 1,fields[i],r->resolvedGlobals))return 0;
         }
 #endif
     }
@@ -655,11 +664,12 @@ static int xlsIrMemoDecodePlace(const xls_ir_unit* unit,xls_ir_reader* reader,XL
         if(!xlsIrMemoDecodePlace(unit,reader,module,source->children[i],at,touched,depth+1,borrow,symbols,entities))return 0;
     return 1;
 }
-static int xlsIrMemoDependencies(const xls_ir_unit* unit,const XL6_IrModule* module,const xls_lexical_symbols* symbols,const xls_entity_view* entities)
+static int xlsIrMemoDependencies(const xls_ir_unit* unit,const XL6_IrModule* module,const xls_lexical_symbols* symbols,
+    const xls_entity_view* entities,XL6_SymbolId* resolvedGlobals)
 {
     for(size_t i=0;i<unit->dependencies.Count;++i){
         const xls_ir_dependency* d=xrtArrayConstGet(&unit->dependencies,i);
-        XL6_SymbolId symbol;if(!xlsIrMemoResolve(unit,entities,symbols,d->symbol,d->local,&symbol))return 0;
+        XL6_SymbolId symbol;if(!xlsIrMemoResolve(unit,entities,symbols,d->symbol,d->local,&symbol,resolvedGlobals))return 0;
         XL6_IrNodeId binding=symbol<module->symbolNodeCapacity ? module->symbolNodes[symbol] : 0;
         const XL6_IrNode* n=xl6IrNodeGet(module,binding);
         if(!!n!=!!d->binding || (n && (n->type!=d->type || n->storageType!=d->storage)))return 0;
@@ -669,9 +679,12 @@ static int xlsIrMemoDependencies(const xls_ir_unit* unit,const XL6_IrModule* mod
 static XL6_IrNodeId xlsIrMemoRestore(const xls_ir_unit* unit,XL6_IrModule* module,const XL6_AstNode* source,const xls_lexical_symbols* symbols,const xls_entity_view* entities)
 {
     size_t at=0,touched=0,start=module->nodeCount;XL6_IrNodeId result=0;
-    xls_ir_reader reader={(const unsigned char*)unit->data.Data,0,unit->data.Size};
+    /* These native IDs belong only to this unit and the current immutable
+     * entity view. Dependencies, node decoding and writes share their proof. */
+    XL6_SymbolId resolvedGlobals[XLS_IR_RESTORE_GLOBALS]={0};
+    xls_ir_reader reader={(const unsigned char*)unit->data.Data,0,unit->data.Size,resolvedGlobals};
     if(!unit->nodes || unit->nodes>UINT32_MAX-start || unit->children>SIZE_MAX-module->childCount ||
-       !xlsIrMemoDependencies(unit,module,symbols,entities))return 0;
+       !xlsIrMemoDependencies(unit,module,symbols,entities,resolvedGlobals))return 0;
     while(start+unit->nodes>module->nodeCapacity)
         if(!xl6IrGrow((void**)&module->nodes,&module->nodeCapacity,module->nodeCapacity,sizeof(*module->nodes)))return 0;
     while(module->childCount+unit->children>module->childCapacity)
@@ -687,7 +700,7 @@ static XL6_IrNodeId xlsIrMemoRestore(const xls_ir_unit* unit,XL6_IrModule* modul
     }
     for(size_t i=0;i<unit->writes.Count;++i){
         const xls_ir_write* write=xrtArrayConstGet(&unit->writes,i);
-        XL6_SymbolId symbol;if(!xlsIrMemoResolve(unit,entities,symbols,write->symbol,write->local,&symbol))goto failed;
+        XL6_SymbolId symbol;if(!xlsIrMemoResolve(unit,entities,symbols,write->symbol,write->local,&symbol,resolvedGlobals))goto failed;
         if(write->binding<=unit->startNode || write->binding>unit->startNode+unit->nodes ||
            !xl6IrEnsureSymbolSlot(module,symbol))goto failed;
     }
@@ -699,7 +712,7 @@ static XL6_IrNodeId xlsIrMemoRestore(const xls_ir_unit* unit,XL6_IrModule* modul
         const xls_ir_write* write=xrtArrayConstGet(&unit->writes,i);
         /* Every slot was resolved against this same immutable table before
          * publication. Replay has no allocation or fallible lookup. */
-        XL6_SymbolId symbol=0;(void)xlsIrMemoResolve(unit,entities,symbols,write->symbol,write->local,&symbol);
+        XL6_SymbolId symbol=0;(void)xlsIrMemoResolve(unit,entities,symbols,write->symbol,write->local,&symbol,resolvedGlobals);
         module->symbolNodes[symbol]=(XL6_IrNodeId)(start+write->binding-unit->startNode);
     }
     result=(XL6_IrNodeId)(start+1);return result;
