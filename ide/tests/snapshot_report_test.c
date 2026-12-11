@@ -78,6 +78,61 @@ static int fixtureSource(const char* text,const char* normalizedText)
  free(q.packagePath);xrtValueRelease(valid);xrtFree(path);return 1;
 }
 #ifdef XLS_COMPILER_XRT
+#include "analysis/frontend_context.h"
+#include "src/compile/xl6_source_report.h"
+typedef struct { size_t polls,stop; } fixture_native_recheck;
+static int cancelNativeRecheck(void* user)
+{
+ fixture_native_recheck* check=user;
+ return ++check->polls==check->stop;
+}
+static int fixtureNativeRecheck(void)
+{
+ char name[128];
+ snprintf(name,sizeof(name),"build/native-disk-recheck-%llu-%llu",
+  (unsigned long long)xrtThreadCurrentId(),(unsigned long long)xlsTestClockMicros());
+ char* directory=xrtPathAbs(name);
+ CHECK(directory && xrtDirCreateAll(directory));
+ char* path=xrtPathJoin(directory,"source.xl");
+ size_t large=3*65536u+7;
+ unsigned char* body=malloc(large);
+ CHECK(path && body);
+
+ for(int bom=0;bom<2;++bom) for(int empty=0;empty<2;++empty) {
+  size_t prefix=bom ? 3u : 0u, size=empty ? prefix : large;
+  memset(body,'x',size);
+  if(bom)memcpy(body,"\xef\xbb\xbf",prefix);
+  if(!empty)memcpy(body+65535,"\xf0\x9f\x98\x80",4);
+  CHECK(xrtFileWriteAtomic(path,(xbytesview){body,size}));
+  XL6_SourceReport report;
+  xl6SourceReportInit(&report);
+  size_t captured=0;
+  char* text=xl6SourceReportReadText(&report,path,XL6_SOURCE_REPORT_SOURCE,&captured);
+  CHECK(text && captured==size-prefix && !memcmp(text,body+prefix,captured));
+  xrtFree(text);
+
+  fixture_native_recheck check={0};
+  CHECK(xlsFrontendValidateReport(&report,cancelNativeRecheck,&check)==1);
+  size_t polls=check.polls;
+  CHECK(polls>=(size+65535)/65536+2);
+  for(size_t stop=1;stop<=polls;++stop) {
+   check=(fixture_native_recheck){.stop=stop};
+   CHECK(xlsFrontendValidateReport(&report,cancelNativeRecheck,&check)==-1);
+   CHECK(report.complete && check.polls==stop && xl6SourceReportValidate(&report));
+  }
+
+  if(!empty) {
+   /* Leave the actual file, metadata, and both digests intact. Only the
+      last captured byte differs, so revalidation must compare the body. */
+   report.items[0].text[captured-1]='y';
+   CHECK(!xl6SourceReportValidate(&report) && !report.complete);
+  }
+  xl6SourceReportFree(&report);
+ }
+ CHECK(xrtFileDelete(path));
+ free(body);xrtFree(path);xrtFree(directory);
+ return 1;
+}
 static int fixtureDiskGroups(void)
 {
  struct { const char* raw; const char* text; bool unchanged; } cases[]={
@@ -354,7 +409,7 @@ int main(void)
  if(!fixtureSource(large.Data,large.Data)) return 1;
  xrtStrBufFree(&large);
 #ifdef XLS_COMPILER_XRT
- if(!fixtureDiskGroups() || !fixtureCaptured(0) || !fixtureCaptured(1)) return 1;
+ if(!fixtureNativeRecheck() || !fixtureDiskGroups() || !fixtureCaptured(0) || !fixtureCaptured(1)) return 1;
 #endif
  printf("snapshot_report_test passed: %u checks; real overlay graph boundary, both digest fields independently required, differing/equal forged digests, schema/path/size/origin rejection, empty/ASCII/BOM/CRLF/Unicode/1MiB and exact retained bytes.\n",fixtureChecks);return 0;
 }

@@ -72,7 +72,6 @@ def cancellable_report_validation(source: str) -> str:
     checkpoints = (
         '        if ((xrtFileExists(probe->path) != 0) != probe->exists)',
         '        char* value = xlsFrontendContextPackagePath();',
-        '        raw = xl6ReportReadRaw(item->path, &info, &size);',
     )
     for checkpoint in checkpoints:
         if validation.count(checkpoint) != 1:
@@ -83,9 +82,69 @@ def cancellable_report_validation(source: str) -> str:
         raise ValueError('shared source report validation result changed')
     validation = validation.replace(signature, 'int xlsFrontendValidateReport(XL6_SourceReport* report,\n'
         '                              int (*cancelled)(void*),void* user)', 1)
+    reread = '''        xfileinfo info;
+        size_t size;
+        unsigned char hash[32];
+        char* raw;
+        int ok;
+        if (strcmp(item->origin, "disk")) continue;
+        raw = xl6ReportReadRaw(item->path, &info, &size);
+        ok = raw && size == item->rawSize && xl6ReportInfoEqual(&item->info, &info) &&
+             xrtSha256(raw, size, hash) && !memcmp(item->rawSha256, hash, 32);
+        xrtFree(raw);
+        if (!ok) return xl6ReportFail(report, item->path, "source file changed during analysis");'''
+    if validation.count(reread) != 1:
+        raise ValueError('shared source report disk comparison changed')
+    validation = validation.replace(reread, '''        if (strcmp(item->origin, "disk")) continue;
+        int state = xlsReportDiskCurrent(item, cancelled, user);
+        if (state < 0) return -1;
+        if (!state) return xl6ReportFail(report, item->path, "source file changed during analysis");''', 1)
     validation = validation.removesuffix(success) + '    return cancelled && cancelled(user) ? -1 : 1;\n}\n\n'
+    disk = r'''/* The report owns strict UTF-8 bytes and the original byte count.
+ * Exact equality of that body and its BOM proves the captured raw input.
+ * Keep the same handle and named-path checks around a fresh bounded read. */
+static int xlsReportDiskCurrent(const XL6_SourceReportItem* item,
+                                int (*cancelled)(void*), void* user)
+{
+    if (cancelled && cancelled(user)) return -1;
+    if (!item->text || item->rawSize > XL6_SOURCE_REPORT_FILE_BYTES || item->size > item->rawSize)
+        return 0;
+    size_t bom = item->rawSize - item->size;
+    if (bom != 0 && bom != 3) return 0;
+
+    xfile file = xrtOpen(item->path, XFILE_READ);
+    xfileinfo first, last, named;
+    int current = file && xrtFileStat(file, &first) && first.Size == item->rawSize &&
+                  xl6ReportInfoEqual(&item->info, &first);
+    unsigned char block[65536], extra;
+    size_t at = 0, got = 0;
+    while (current > 0 && at < item->rawSize) {
+        if (cancelled && cancelled(user)) { current = -1; break; }
+        size_t want = item->rawSize - at;
+        if (want > sizeof(block)) want = sizeof(block);
+        if (!xrtReadFull(file, block, want, &got) || got != want) { current = 0; break; }
+
+        size_t skip = 0;
+        if (!at) {
+            if (got >= 3 && !memcmp(block, "\xef\xbb\xbf", 3)) skip = 3;
+            if (skip != bom) { current = 0; break; }
+        }
+        current = !memcmp(block + skip, item->text + (at + skip - bom), got - skip);
+        at += got;
+    }
+    if (current > 0) {
+        if (cancelled && cancelled(user)) current = -1;
+        else current = xrtRead(file, &extra, 1, &got) && !got &&
+             xrtFileStat(file, &last) && xl6ReportInfoEqual(&first, &last) &&
+             xrtPathStat(item->path, true, &named) && xl6ReportInfoEqual(&first, &named);
+    }
+    if (file && !xrtClose(file) && current > 0) current = 0;
+    return current;
+}
+
+'''
     wrapper = signature + '\n{\n    return xlsFrontendValidateReport(report, NULL, NULL);\n}\n\n'
-    return source[:start] + validation + wrapper + source[end:]
+    return source[:start] + disk + validation + wrapper + source[end:]
 
 
 def skip_empty_namespace_walk(source: str) -> str:

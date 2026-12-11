@@ -1,0 +1,97 @@
+{
+  "schema": 1,
+  "status": "correctness-passed",
+  "serverVersion": "0.137",
+  "sources": {
+    "ide/tools/native_context_overlay.py": "b866d9ba20ea9d1d3f60c5932c4c6de57a8558edc3d605d808ec1a45a46fe1b9",
+    "ide/tests/snapshot_report_test.c": "bd28bd225336ea7d561c9475d2dbfb7d94f2e9f54a1aabd83c06223d61fca1c9"
+  },
+  "builds": {
+    "windows": {
+      "server": {
+        "path": "F:/CodexTestData/xlang-lsp-0481-native-disk-recheck/windows/xlang-ls.exe",
+        "sha256": "330bcd2cb3150f7ddb7b54e57d41ee31c319f4f92f0b6f7ff632beb01de83260",
+        "bytes": 11746454
+      },
+      "build": {
+        "path": "F:/CodexTestData/xlang-lsp-0481-native-disk-recheck/windows/build.json",
+        "sha256": "b7d8cf00f09a93416efbcb58f881f443d52321ed4957ff898f91a738c47217cf",
+        "bytes": 30957
+      },
+      "native": {
+        "path": "F:/CodexTestData/xlang-lsp-0481-native-disk-recheck/windows/test-source-recheck/result.json",
+        "sha256": "13f079e44e169d55326fb9af59bf283071ac7a500b5cb68bd0b203edc89f494e",
+        "bytes": 1586
+      },
+      "generator": {
+        "path": "F:/CodexTestData/xlang-lsp-0481-native-disk-recheck/windows/normal-generator-v2/result.json",
+        "sha256": "88b4cd7d3542cb670149f6e1d2d0b63a41e434df8fb9b9a38c663bcf87edd022",
+        "bytes": 651498
+      },
+      "nativeSourceAssertions": 5791,
+      "compatibility": {
+        "path": "F:/CodexTestData/xlang-lsp-0481-native-disk-recheck/pe-compatibility.json",
+        "sha256": "659d75f51f27fef3afdba87629b215b9d91c21226279234f34bcfcbb6aa71fd6",
+        "bytes": 7720
+      }
+    },
+    "linux": {
+      "server": {
+        "path": "F:/CodexTestData/xlang-lsp-0481-native-disk-recheck/linux/xlang-ls",
+        "sha256": "7d648069b041cc7ca41305fc0dd1e6b8cba69c2277ff24ef8821197fdbee7167",
+        "bytes": 6856224
+      },
+      "build": {
+        "path": "F:/CodexTestData/xlang-lsp-0481-native-disk-recheck/linux/build.json",
+        "sha256": "3c905cb3db19ffd50c9268211c3e57c133527c97431aad2a1e44c702f7c553a3",
+        "bytes": 25754
+      },
+      "native": {
+        "path": "F:/CodexTestData/xlang-lsp-0481-native-disk-recheck/linux/test-source-recheck/result.json",
+        "sha256": "da093ec96860d562370f6791fd12cbad94c339e82a92d534ea1c6c14bcf4e0a4",
+        "bytes": 1558
+      },
+      "generator": {
+        "path": "F:/CodexTestData/xlang-lsp-0481-native-disk-recheck/linux/normal-generator-v2/result.json",
+        "sha256": "daff77029498f14374bef7ab8b2248ce9c5a2b10ea1a29c0d5d02edc102694c6",
+        "bytes": 552065
+      },
+      "nativeSourceAssertions": 5791,
+      "compatibility": {
+        "path": "F:/CodexTestData/xlang-lsp-0481-native-disk-recheck/elf-compatibility.json",
+        "sha256": "0cdd6f82a0232b9b47b3c39f66651745e99a7edcf91d129f5129556e9a696c44",
+        "bytes": 780
+      }
+    }
+  },
+  "paired": {
+    "pair": {
+      "path": "F:/CodexTestData/xlang-lsp-0481-native-disk-recheck/pair/pair-input.json",
+      "sha256": "1bcadcde534dda7374798ca4e2671ae0f7c723d3a16476c6c4ee7d72d0e9ac05",
+      "bytes": 1283
+    },
+    "windowsProtocol": {
+      "path": "F:/CodexTestData/xlang-lsp-0481-native-disk-recheck/pair/paired-protocol/result.json",
+      "sha256": "2aaa3c382209e7cd2833d9e76bac6e91f18df168fb82c83473a127ec2a9bfee3",
+      "bytes": 95098
+    },
+    "linuxProtocol": {
+      "path": "F:/CodexTestData/xlang-lsp-0481-native-disk-recheck/full-protocol-linux/result.json",
+      "sha256": "805db3ae9e19bec010e5454a52cba01cedb0a64341519729941e3331e3ea8053",
+      "bytes": 30018
+    },
+    "gui": {
+      "path": "F:/CodexTestData/xlang-lsp-0481-native-disk-recheck/pair/native-gui/result.json",
+      "sha256": "11bb0db49859319d168a5285fa35c88a4e8a1f6b84ff26aa0d91c1f865787801",
+      "bytes": 321979
+    },
+    "guiRebuild": {
+      "path": "F:/CodexTestData/xlang-lsp-0481-native-disk-recheck/pair/relink.json",
+      "sha256": "eee2a686997e28fe29c0ab733937fbc17e0a43bc6597b16aa1f0e9fcb024cd72",
+      "bytes": 326005
+    },
+    "windowsProtocolSuites": 53,
+    "linuxProtocolSuites": 52,
+    "windowsGuiChecks": 19
+  }
+}
