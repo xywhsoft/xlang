@@ -117,16 +117,38 @@ def main():
         reply, _ = c.reply(rid); assert reply.get('error', {}).get('code') == -32800, reply
         assert symbols(c, 'Payload number') == [field]
         done('queued-edit-watcher-and-explicit-cancellation-fences')
-        c.request += 50; ids = list(range(c.request-39, c.request+1))
-        c.batch([*[dict(jsonrpc='2.0', method='workspace/symbol', params=dict(query=''), id=i) for i in ids], change(4)])
+        before = c.call('xlang/inputState')
+        c.request += 40; ids = range(c.request-39, c.request+1)
+        c.request += 1; fence_id = c.request
+        c.batch([*[dict(jsonrpc='2.0', method='workspace/symbol', params=dict(query=''), id=i) for i in ids],
+                 change(4), dict(jsonrpc='2.0', method='xlang/inputState', params={}, id=fence_id)])
+        # The reader can deliver a prefix of the batch before it reads didChange.
+        # Accept current results until an invalidation or the state reply proves the edit ran.
         replies = {}
-        while len(replies) < len(ids):
+        after = None
+        saturated = invalidated = completed = 0
+        while len(replies) < len(ids) or after is None:
             value = c.next()
-            if value.get('id') in ids: assert value['id'] not in replies; replies[value['id']] = value
-        codes = [v.get('error', {}).get('code') for v in replies.values()]
-        assert -32603 in codes and -32801 in codes and all(code in (-32603, -32801) for code in codes), replies
+            request_id = value.get('id')
+            if request_id == fence_id:
+                assert after is None and 'result' in value, value
+                after = value['result']
+                assert after['sha256'] != before['sha256'] and int(after['generation']) == int(before['generation']) + 1, value
+            elif request_id in ids:
+                assert request_id not in replies, value
+                replies[request_id] = value
+                if 'result' in value:
+                    assert not invalidated and after is None and value['result'] == rows, value
+                    completed += 1
+                elif value.get('error', {}).get('code') == -32801:
+                    invalidated += 1
+                else:
+                    assert value.get('error') == dict(code=-32603, message='Workspace symbol request queue is full.'), value
+                    saturated += 1
+        assert saturated and invalidated, replies
         assert symbols(c, 'Payload number') == [field]
-        done('bounded-request-queue-no-late-success-and-recovery'); c.stop()
+        done('bounded-request-queue-no-late-success-and-recovery',
+             saturated=saturated, invalidated=invalidated, completedBeforeEdit=completed); c.stop()
 
         c = client(packet(), rich=True); assert next(r for r in symbols(c) if r['name'] == 'T')['kind'] == 26
         assert all('range' in r['location'] for r in symbols(c))
