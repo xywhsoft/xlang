@@ -11,7 +11,13 @@ static bool destroyResponse(void* raw) { xrtHttp1ServerResponseDestroy(raw); ret
         .family = "xhttp." label, .watchAlignment = 1, .callAlignment = 1, .Destroy = destroy \
     }
 
-SERVER_POLICY(xl6XhttpServerRequestPolicy, "server.request", destroyRequest);
+/* A retained request has an atomic reference count and owns only its copied
+ * data. An HTTP worker may exit before the host drains deferred closes. */
+const XL6_ForeignViewDescriptorV1 xl6XhttpServerRequestPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xhttp.server.request", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = destroyRequest, .flags = XL6_FOREIGN_VIEW_THREAD_NEUTRAL_LEAF
+};
 SERVER_POLICY(xl6XhttpServerExchangePolicy, "server.exchange", destroyExchange);
 SERVER_POLICY(xl6XhttpServerResponsePolicy, "server.response", destroyResponse);
 

@@ -105,6 +105,22 @@ func main(...) as int
                     bytes value = found
                     assert value == b"request"
                     assert request.header("x-absent") == null
+                    auto localSlot = server.HttpRequestSlot.open()
+                    try
+                        assert request.retainInto(localSlot)
+                        auto localRequest = localSlot.take()
+                        if localRequest == null then throw RuntimeError "missing callback-owned request" end
+                        try
+                            bytes? header = localRequest.header("X-Contract")
+                            if header == null then throw RuntimeError "retained request header missing" end
+                            bytes retainedValue = header
+                            assert retainedValue == b"request"
+                        finally
+                            localRequest.close()
+                        end
+                    finally
+                        localSlot.close()
+                    end
                     assert connection.reply(200, "text/plain", b"one", "X-Contract: response\r\n\r\n") == server.XNET_RESULT_OK
                 else
                     assert request.target() == b"/second" and request.method() == "POST"
