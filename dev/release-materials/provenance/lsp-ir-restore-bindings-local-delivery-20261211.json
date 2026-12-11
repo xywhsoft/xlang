@@ -1,0 +1,86 @@
+{
+  "schema": 1,
+  "status": "installed-locally",
+  "languageServerVersion": "0.137",
+  "sourceCommit": "8df04691058dadc1602d0f46bd315a0d80c17e42",
+  "qualification": {
+    "path": "dev/release-materials/provenance/lsp-ir-restore-bindings-performance-20261211.json",
+    "sha256": "944a69d6d15e8eb1d959781cb2c6190aaeade328a2a49caa545152a21f3647e9",
+    "bytes": 7939
+  },
+  "pairedCorrectness": {
+    "path": "dev/release-materials/provenance/lsp-ir-restore-bindings-20261211.json",
+    "sha256": "a20ea37e80a68f263d8ccbec2a9871a2067a8925c751f3321507099e10022f92",
+    "bytes": 10206
+  },
+  "readiness": {
+    "path": "F:/CodexTestData/xlang-lsp-0482-ir-restore-bindings/pair/readiness-confirmation.json",
+    "sha256": "e96297f48ad994af3ff343b4c65e5a617af71d8c21973031ec14e6916c2a8158",
+    "bytes": 4698
+  },
+  "beforeDeliveryIndex": {
+    "path": "F:/CodexTestData/xlang-lsp-0482-ir-restore-bindings/local-install/previous-current-delivery.json",
+    "sha256": "afe789f0ba3bee3ec20b2cd1f35d6047ff101f2c8689f8004ab2be299c6b4f9d",
+    "bytes": 436195
+  },
+  "windows": {
+    "runtime": "release/win_x64",
+    "programs": {
+      "xlang-ls.exe": {
+        "path": "release/win_x64/xlang-ls.exe",
+        "sha256": "7c93497c35e1ebae703cd8b88fead6b0671568fa57dc193701ef193681b3dfe2",
+        "bytes": 11746454
+      },
+      "xlang_ide.exe": {
+        "path": "release/win_x64/xlang_ide.exe",
+        "sha256": "6871fbe562f110cc7d7ea337e15a9b02622f12542d0e590571a95e64db5410fa",
+        "bytes": 4827714
+      }
+    },
+    "matchedRuntime": {
+      "xl.exe": "4a035e0425f4e0b3dc555a656d4448aec09a4daa27e150d37c2f2240eccff5fe",
+      "xl.dll": "2406ef6dc702810adb73235dbc2b7ec85ce36ffd69a98cf0f569ed234d91f800",
+      "xlc.dll": "da7c982e5a5ef52bcd4188d385fe9a2483f121f07e61c1d29fa5fc7dfbc735d6",
+      "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+      "xlang_ide_xge.dll": "fcff647fb16551b940f7b9191bd1abded97e0fc2c6a0383ff6999f2af3299ae9"
+    },
+    "installation": {
+      "path": "F:/CodexTestData/xlang-lsp-0482-ir-restore-bindings/local-install/windows-install.json",
+      "sha256": "27d45f5cd0cccab2a0dbfe55c5082f9eb0004ccbbe926f8025ed3916dfe3becd",
+      "bytes": 6935
+    },
+    "installedProtocolGroups": 3,
+    "guiChecks": 19,
+    "installedRenders": [
+      "c",
+      "xl"
+    ],
+    "observedLanguageServer": {
+      "name": "xlang-ls.exe",
+      "image": "D:/GIT/x-lang/release/win_x64/xlang-ls.exe",
+      "pid": 60828
+    }
+  },
+  "linuxX64": {
+    "runtime": "release/linux_x64",
+    "program": {
+      "path": "release/linux_x64/xlang-ls",
+      "sha256": "8317bf63c39541991d9de13a2f79630f1df71fbc572a357835693c448e8c02aa",
+      "bytes": 6856224
+    },
+    "preservedEngine": {
+      "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+      "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+      "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+    },
+    "installation": {
+      "path": "F:/CodexTestData/xlang-lsp-0482-ir-restore-bindings/local-install/linux-install.json",
+      "sha256": "3daad931fb77badeb6b645cae99abb0109d52aeacc3df1196f1427aa4bb6d6d9",
+      "bytes": 3328
+    },
+    "installedProtocolGroups": 3,
+    "protocolGroups": 52,
+    "workspaceLines": 1092488
+  },
+  "externalPublishPerformed": false
+}
