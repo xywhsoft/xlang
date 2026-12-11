@@ -904,6 +904,8 @@ process.success(string command, int timeoutMs = -1, int size = -1) as bool
 process.terminalSupported() as bool
 ```
 
+`process.startFile()` and `os.startFile()` open pipes for the child's standard input, output and error streams. Drain both output pipes while the child runs if you need to capture output. If the parent leaves a pipe unread, the child blocks when that pipe fills. Use `process.cmd()` and configure `process.stdioInherit` or `process.stdioNull` on streams you do not capture.
+
 ## random
 
 ```text
