@@ -55,7 +55,8 @@ catch RangeError e
 end
 try
     memory.reportJson(0)
-catch e
+catch RangeError e
+    assert e.message == "memory report exceeds the output limit of 0 bytes"
     rejected += 1
 end
 assert rejected == 2

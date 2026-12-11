@@ -1,11 +1,17 @@
 #include "xl6_text_internal.h"
 #include "xl6_foundation_abi.h"
+#include <stdio.h>
 
 typedef struct ReportOutput { xbuffer buffer; size_t limit; } ReportOutput;
 static bool write_report(xbytesview bytes, void* user)
 {
     ReportOutput* out = user;
-    if (bytes.Size > out->limit - out->buffer.Size) { xrtSetErrorKind(XERR_RANGE); return false; }
+    if (bytes.Size > out->limit - out->buffer.Size) {
+        char message[96];
+        snprintf(message, sizeof(message), "memory report exceeds the output limit of %zu bytes", out->limit);
+        xrtSetErrorInfo(XERR_RANGE, "xlang.memory", XERR_RANGE, message);
+        return false;
+    }
     return xrtBufferAppend(&out->buffer, bytes);
 }
 static xstrview report(xmemdebugreportformat format, int64_t limit)
