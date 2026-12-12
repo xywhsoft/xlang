@@ -3,7 +3,7 @@ import argparse
 import hashlib
 import json
 import math
-from collections import defaultdict
+from collections import Counter, defaultdict
 from itertools import chain
 from pathlib import Path
 from statistics import median
@@ -56,6 +56,34 @@ def observed_cpu_step_ms(rows):
             return None
         step = math.gcd(step, ticks)
     return step / 10_000 if step else None
+
+
+def hot_cpu_samples(rows):
+    """Describe the ordinary hot requests, without adding time between them.
+
+    The release gate uses the lower nearest-rank median. On a coarse clock,
+    a few readings crossing its rank can move that median by a whole tick.
+    The sum of the sampled intervals is distinct from a continuous window.
+    """
+    samples = len(rows)
+    cpu = [row['cpuMs'] for row in rows]
+    p50 = distribution(cpu)['p50']
+    rank = (samples + 1) // 2
+    below = sum(value < p50 for value in cpu)
+    through = below + cpu.count(p50)
+    total = math.fsum(cpu)
+    return dict(samples=samples, zeroCpuSamples=cpu.count(0), cpuP50Ms=p50,
+                medianRank=rank, equalRanks=[below + 1, through],
+                sampledCpuTotalMs=total, sampledCpuMeanMs=total / samples,
+                processCyclesP50=distribution(row['cycles'] for row in rows)['p50'],
+                processCyclesTotal=sum(row['cycles'] for row in rows))
+
+
+def wire_tail(rows, limit, rank):
+    """Show the concentration of all observations above the original limit."""
+    per_pair = Counter(row['pair'] for row in rows if row['ms'] > limit)
+    return dict(samples=len(rows), allowedAboveLimit=len(rows) - rank,
+                aboveLimit=sum(per_pair.values()), aboveLimitByPair=dict(sorted(per_pair.items())))
 
 
 def cpu_chain_evidence(processes, queries, extensions):
@@ -212,10 +240,12 @@ def analyze(plan, result, mode='calibration'):
         if metric not in ('wireP50', 'wireP95'):
             continue
         quantile = int(metric[-2:]) / 100
-        rows = {}
+        rows, tails = {}, {}
         for variant in VARIANTS:
             ranked = sorted(groups[case, phase, variant], key=lambda q: q['ms'])
-            rows[variant] = sample(ranked[math.ceil(len(ranked) * quantile) - 1])
+            rank = math.ceil(len(ranked) * quantile)
+            rows[variant] = sample(ranked[rank - 1])
+            tails[variant] = wire_tail(ranked, gate['limit'], rank)
             rows[variant]['firstArmInPair'] = first_arms[case, rows[variant]['pair']]
             if host_idle:
                 rows[variant]['hostIdlePercentDuringProcess'] = host_idle[case, rows[variant]['pair'], variant]
@@ -224,13 +254,18 @@ def analyze(plan, result, mode='calibration'):
         by_order = {arm: paired_shifts(pair for pair in pairs_for_gate
                                       if first_arms[case, pair['baseline']['pair']] == arm)
                     for arm in VARIANTS}
-        failures.append(dict(gate=gate, samples=rows, pairedShifts=paired_shifts(pairs_for_gate),
+        failures.append(dict(gate=gate, samples=rows, tails=tails, pairedShifts=paired_shifts(pairs_for_gate),
                              pairedShiftsByFirstArm=by_order))
     same_work = sum(work_counters(pair['baseline']) == work_counters(pair['candidate'])
                     for pair in matched.values())
     report = dict(requests=len(queries), processes=len(processes), matchedRequests=len(matched),
                   matchingWorkCounterPairs=same_work, unavailableCheckTimeSamples=invalid_check_times,
                   failedGates=len(failed), failedWireGates=failures, failedCpuGates=cpu_failures)
+    report['hotCpuSamples'] = {
+        case: dict(observedStepMs=observed_cpu_step_ms(chain.from_iterable(
+            groups[case, 'hot', arm] for arm in VARIANTS)),
+            **{arm: hot_cpu_samples(groups[case, 'hot', arm]) for arm in VARIANTS})
+        for case in cases}
     if cpu_interaction:
         _, short_gates = evaluate(queries, cases, ratios, repeatability=repeatability)
         diagnostics = [gate for gate in short_gates if gate['name'].endswith('/hot/cpuP50')]

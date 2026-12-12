@@ -385,6 +385,9 @@ class ReleaseMatrixReceiptTests(unittest.TestCase):
         self.assertEqual(failure['samples']['candidate']['firstArmInPair'], 'baseline')
         self.assertEqual(failure['pairedShifts']['samples'], 2)
         self.assertEqual(failure['pairedShifts']['checkTimeSamples'], 1)
+        self.assertEqual(failure['tails']['candidate'], dict(samples=2, allowedAboveLimit=1,
+                         aboveLimit=2, aboveLimitByPair={0: 1, 1: 1}))
+        self.assertEqual(failure['tails']['baseline']['aboveLimit'], 0)
         self.assertEqual(failure['pairedShifts']['medianCandidateMinusBaseline']['reportedCheckMs'], 19)
         by_order = failure['pairedShiftsByFirstArm']
         self.assertEqual(by_order['baseline']['samples'], 1)
@@ -469,6 +472,37 @@ class ReleaseMatrixReceiptTests(unittest.TestCase):
         self.assertEqual(cpu['cpuMedianGapMs'], 15.625)
         self.assertEqual(cpu['processCyclesP50'], {'baseline': 2000000, 'candidate': 2010000})
         self.assertEqual(cpu['pairedCycleDeltaP50'], 10000)
+
+    def test_cpu_rank_crossing_and_slow_pairs_leave_original_gates_intact(self):
+        self.prepare_calibration_inspection()
+        case = '32-single-literal'
+        for arm, zeros in [('baseline', 12), ('candidate', 11)]:
+            edits = [q for q in self.queries if q['case'] == case and q['variant'] == arm and q['phase'] == 'hot']
+            for i, row in enumerate(edits):
+                row.update(cpuMs=0 if i < zeros else 15.625, cycles=200)
+                if arm == 'candidate' and i < 3:
+                    row['ms'] = 12
+                elif i == 3:
+                    row['ms'] = 4.5  # Equal to the P95 limit, not over it.
+        self.refresh_gates()
+        self.result['status'] = 'calibration-failed'
+        original = json.dumps(self.result)
+        report = inspect_calibration(self.plan, self.result)
+        self.assertEqual(json.dumps(self.result), original)
+        self.assertEqual(report['failedGates'], 2)
+        hot = report['hotCpuSamples'][case]
+        self.assertEqual(hot['observedStepMs'], 15.625)
+        a, b = hot['baseline'], hot['candidate']
+        self.assertEqual((a['medianRank'], a['equalRanks'], b['equalRanks']), (12, [1, 12], [12, 24]))
+        self.assertEqual((a['cpuP50Ms'], b['cpuP50Ms']), (0, 15.625))
+        self.assertEqual((a['zeroCpuSamples'], b['zeroCpuSamples']), (12, 11))
+        self.assertEqual(a['sampledCpuTotalMs'], 12 * 15.625)
+        self.assertEqual(b['sampledCpuMeanMs'], 13 * 15.625 / 24)
+        self.assertEqual(a['processCyclesTotal'], 24 * 200)
+        self.assertEqual(b['processCyclesP50'], 200)
+        failure, = report['failedWireGates']
+        self.assertEqual(failure['tails']['candidate'], dict(samples=24, allowedAboveLimit=1,
+                         aboveLimit=3, aboveLimitByPair={0: 3}))
 
     def test_inspection_verifies_continuous_cpu_windows_and_keeps_wire_gates(self):
         self.matrix('comparison')
