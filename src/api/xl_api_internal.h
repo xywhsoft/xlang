@@ -50,6 +50,7 @@ void xlcDestroyContext(struct XLC_Context* ctx);
 int xlcSetWorkDir(struct XLC_Context* ctx, const char* path);
 int xlcSetTempDir(struct XLC_Context* ctx, const char* path);
 int xlcSetSaveTemps(struct XLC_Context* ctx, int enabled);
+int xlcSetAotXrtCompiler(struct XLC_Context* ctx, const char* compiler, const char* support);
 int xlcSetBackend(struct XLC_Context* ctx, XLC_Backend backend);
 int xlcSetNativeLinkage(struct XLC_Context* ctx, XLC_NativeLinkage linkage);
 int xlcAddIncludePath(struct XLC_Context* ctx, const char* path);

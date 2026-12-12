@@ -7,6 +7,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+XLC_API int xlcSetAotXrtCompiler(XLC_Context* ctx, const char* compiler, const char* support);
+
 XL_API int xlLastErrorWasReportedV1(const XL_Context* ctx);
 XL_API XL_RuntimeDrainResult xlRuntimeDrainRetiringReportV1(long long milliseconds, const char** reason);
 
@@ -35,6 +37,14 @@ static void xlcShellReportKeptTemps(void)
     if ( xlcShellKeptTempDir[0] != '\0' ) {
         xl6ConsolePrintf(XL6_CONSOLE_STDERR, "temporary files kept: %s\n", xlcShellKeptTempDir);
     }
+}
+
+static void xlcShellPrintBuildOptimizationHelp(void)
+{
+    xl6ConsolePuts(XL6_CONSOLE_STDOUT,
+        "  xl build <file.xl|file.xlp> --xrt-cc <gcc.exe> --xrt-support <archive.a> [-o output]\n"
+        "    Windows x64: compile the selected native runtime with MinGW GCC -O2.\n"
+        "    Both tool paths must be absolute.\n");
 }
 
 static void xlcShellPrintHelp(void)
@@ -1077,6 +1087,8 @@ static int xlcShellOptionTakesValue(const char* arg)
            xlcShellTextEquals(arg, "--emit") ||
            xlcShellTextEquals(arg, "--backend") ||
            xlcShellTextEquals(arg, "--native-linkage") ||
+           xlcShellTextEquals(arg, "--xrt-cc") ||
+           xlcShellTextEquals(arg, "--xrt-support") ||
            xlcShellTextEquals(arg, "--emit-header") ||
            xlcShellTextEquals(arg, "--dump-dir") ||
            xlcShellTextEquals(arg, "--format") ||
@@ -1296,6 +1308,18 @@ static XLC_Context* xlcShellCreateContext(int argc, char** argv)
         options.tempDir = tempDir;
         snprintf(xlcShellKeptTempDir, sizeof(xlcShellKeptTempDir), "%s", tempDir);
     }
+    const char* xrtCompiler = xlcShellFindValue(argc, argv, "--xrt-cc", 3);
+    const char* xrtSupport = xlcShellFindValue(argc, argv, "--xrt-support", 3);
+    if ((xlcShellHasFlag(argc, argv, "--xrt-cc") ||
+         xlcShellHasFlag(argc, argv, "--xrt-support")) &&
+        (!xlcShellTextEquals(command, "build") || !xrtCompiler || !xrtSupport ||
+         xlcShellHasFlag(argc, argv, "--static") || xlcShellHasFlag(argc, argv, "--shared") ||
+         xlcShellHasFlag(argc, argv, "-shared") ||
+         xlcShellIsCSourcePath(xlcShellFileArg(argc, argv)))) {
+        xl6ConsolePuts(XL6_CONSOLE_STDERR,
+            "--xrt-cc and --xrt-support must be used together for an xlang executable build\n");
+        return NULL;
+    }
     ctx = xlcCreateContext(&options);
     if ( ctx == NULL ) {
         xl6ConsolePrintf(XL6_CONSOLE_STDERR, "cannot create xlc context\n");
@@ -1304,7 +1328,8 @@ static XLC_Context* xlcShellCreateContext(int argc, char** argv)
     if (xlcShellFindValue(argc,argv,"--input-report",3) && !xlcBeginInputReport(ctx)) {
         xl6ConsolePrintf(XL6_CONSOLE_STDERR,"%s\n",xlcGetLastError(ctx)); xlcDestroyContext(ctx); return NULL;
     }
-    if ( !xlcShellApplyContextOptions(ctx, argc, argv) ) {
+    if ((xrtCompiler && !xlcSetAotXrtCompiler(ctx, xrtCompiler, xrtSupport)) ||
+        !xlcShellApplyContextOptions(ctx, argc, argv)) {
         xl6ConsolePrintf(XL6_CONSOLE_STDERR, "%s\n", xlcGetLastError(ctx));
         xlcDestroyContext(ctx);
         return NULL;
@@ -1965,6 +1990,7 @@ int xlcShellMain(int argc, char** argv)
     if ( xlcShellTextEquals(cmd, "build") ) {
         if ( argc == 3 && (xlcShellTextEquals(argv[2], "--help") || xlcShellTextEquals(argv[2], "-h")) ) {
             xlcShellPrintHelp();
+            xlcShellPrintBuildOptimizationHelp();
             return 0;
         }
         if ( xlcShellIsCSourcePath(xlcShellFileArg(argc, argv)) ) {

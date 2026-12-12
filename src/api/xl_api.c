@@ -141,6 +141,8 @@ struct XL_Context {
     char* tccWinapiIncludePath;
     char* tccLibSearchPath;
     char* tccLibtcc1Path;
+    char* aotXrtCompiler;
+    char* aotXrtSupport;
     int saveTemps;
     char* lastError;
     int lastErrorReported;
@@ -192,6 +194,7 @@ XL_API void xlcDestroyContext(XLC_Context* ctx);
 XL_API int xlcSetWorkDir(XLC_Context* ctx, const char* path);
 XL_API int xlcSetTempDir(XLC_Context* ctx, const char* path);
 XL_API int xlcSetSaveTemps(XLC_Context* ctx, int enabled);
+XL_API int xlcSetAotXrtCompiler(XLC_Context* ctx, const char* compiler, const char* support);
 XL_API int xlcSetBackend(XLC_Context* ctx, XLC_Backend backend);
 XL_API int xlcSetNativeLinkage(XLC_Context* ctx, XLC_NativeLinkage linkage);
 XL_API int xlcAddIncludePath(XLC_Context* ctx, const char* path);
@@ -1620,6 +1623,92 @@ static int xlSaveTempTextByName(XL_Context* ctx, const char* fileName, const cha
     return ok;
 }
 
+#if XL_ENABLE_EXE_COMPILER && defined(_WIN64) && defined(XL_STATIC_TCC_VFS)
+static int xlExportAotXrtHeader(const char* directory, const char* name)
+{
+    char virtualPath[128];
+    size_t size = 0;
+    snprintf(virtualPath, sizeof(virtualPath), "include/__xl_runtime/%s", name);
+    if (!tcc_vfs_read_builtin(virtualPath, NULL, 0, &size) || !size) return 0;
+    char* path = xrtPathJoin(directory, name);
+    unsigned char* bytes = xrtMalloc(size);
+    int ok = path && bytes && tcc_vfs_read_builtin(virtualPath, bytes, size, &size) &&
+        xrtFileWriteAll(path, (xbytesview){bytes, size});
+    xrtFree(bytes);
+    xrtFree(path);
+    return ok;
+}
+
+static int xlCompileAotXrtWithGcc(XL_Context* ctx, TCCState* tcc, const char* source)
+{
+    char* directory = xrtDirTemp(NULL, "xl-aot-xrt-", NULL);
+    char* headers = directory ? xrtPathJoin(directory, "__xl_runtime") : NULL;
+    char* input = directory ? xrtPathJoin(directory, "xl6_xrt_impl.c") : NULL;
+    char* output = directory ? xrtPathJoin(directory, "xl6_xrt_impl.o") : NULL;
+    xprocessresult result = {0};
+    int ok = 0;
+
+    if (!headers || !input || !output || !xrtDirCreate(headers) ||
+        !xlExportAotXrtHeader(headers, "xrt.h") ||
+        !xlExportAotXrtHeader(headers, "xruntime.h") ||
+        !xlExportAotXrtHeader(headers, "xruntime_features.h")) {
+        xlSetError(ctx, "cannot prepare the matched XRT headers for GCC");
+        goto finish;
+    }
+    if (!xlWriteTempTextFile(ctx, input, source)) goto finish;
+
+    const char* args[] = {"-m64", "-std=c11", "-O2", "-fno-lto",
+        "-ffunction-sections", "-fdata-sections", "-DWIN32_LEAN_AND_MEAN",
+        "-D_CRT_SECURE_NO_WARNINGS", "-I", directory, "-c", input, "-o", output};
+    xprocessconfig config;
+    xprocessrunoptions options;
+    xrtProcessConfigInit(&config);
+    xrtProcessRunOptionsInit(&options);
+    config.Program = ctx->aotXrtCompiler;
+    config.Args = args;
+    config.ArgCount = sizeof(args) / sizeof(args[0]);
+    config.HideWindow = true;
+    options.Timeout = 300000;
+    options.StdoutLimit = options.StderrLimit = 64 * 1024;
+    options.Overflow = XPROCESS_OVERFLOW_KEEP_FIRST;
+    if (!xrtProcessRun(&config, &options, &result)) {
+        xlSetError2(ctx, "cannot run the XRT compiler", ctx->aotXrtCompiler);
+        goto finish;
+    }
+    if (result.Wait == XWAIT_TIMEOUT) {
+        xlSetError(ctx, "GCC timed out while compiling the selected XRT runtime");
+        goto finish;
+    }
+    if (!xrtProcessResultSuccess(&result)) {
+        char detail[800];
+        int length = result.StderrSize < sizeof(detail) - 40 ? (int)result.StderrSize : (int)sizeof(detail) - 40;
+        snprintf(detail, sizeof(detail), "exit code %d%s%.*s", result.Status.Code,
+            length ? "\n" : "", length, length ? (const char*)result.Stderr : "");
+        xlSetError2(ctx, "GCC failed to compile the selected XRT runtime", detail);
+        goto finish;
+    }
+    if (!xrtFileExists(output)) {
+        xlSetError2(ctx, "the XRT compiler returned success without producing an object", ctx->aotXrtCompiler);
+        goto finish;
+    }
+    if (xl__tcc.tcc_add_file(tcc, output) != 0 ||
+        xl__tcc.tcc_add_file(tcc, ctx->aotXrtSupport) != 0) {
+        if (!ctx->lastError) xlSetError(ctx, "cannot link the GCC XRT runtime and support archive");
+        goto finish;
+    }
+    ok = 1;
+
+finish:
+    xrtProcessResultUnit(&result);
+    if (directory) (void)xrtDirRemoveAll(directory);
+    xrtFree(output);
+    xrtFree(input);
+    xrtFree(headers);
+    xrtFree(directory);
+    return ok;
+}
+#endif
+
 typedef struct XL_CHeaderBindings {
     xvalue* records;
     size_t namesBytes;
@@ -2683,6 +2772,13 @@ static int xlCompileUnitToExternalOutputWithC(
     if ( !xlAddEmbeddedXlangRuntimeSources(ctx, s, unit, outputType) ) {
         goto cleanup;
     }
+    if (ctx->aotXrtCompiler &&
+        (outputType != TCC_OUTPUT_EXE ||
+         xl6XrtTrimRequiresFull(&unit->importDeps, cSourceFiles ? cSourceFiles->count : 0) ||
+         xl6XrtTrimNeedsGeneratedRuntime(&unit->importDeps, &artifactRuntime))) {
+        xlSetError(ctx, "--xrt-cc requires an executable with a standalone, trimmed XRT runtime");
+        goto cleanup;
+    }
     if(xl6XrtTrimRequiresFull(&unit->importDeps,cSourceFiles?cSourceFiles->count:0) &&
        !xl6XrtTrimNeedsGeneratedRuntime(&unit->importDeps,&artifactRuntime)) {
         if(!xlAddNativeObject(s,outputType)) {
@@ -2701,6 +2797,11 @@ static int xlCompileUnitToExternalOutputWithC(
     if ( !xlSaveTempTextByName(ctx, "xl6_xrt_impl.c", runtimeSource) ) {
         goto cleanup;
     }
+#if defined(_WIN64) && defined(XL_STATIC_TCC_VFS)
+    if (ctx->aotXrtCompiler) {
+        if (!xlCompileAotXrtWithGcc(ctx, s, runtimeSource)) goto cleanup;
+    } else
+#endif
 	if ( !xlTccCompileSourceText(ctx, s, XL_TCC_VFS_XRT_C, runtimeSource, "cannot compile selected XRT/xruntime product") ) {
         goto cleanup;
     }
@@ -4286,6 +4387,8 @@ static void xlDestroyContextUnlocked(XL_Context* ctx)
     xrtFree(ctx->tccWinapiIncludePath);
     xrtFree(ctx->tccLibSearchPath);
     xrtFree(ctx->tccLibtcc1Path);
+    xrtFree(ctx->aotXrtCompiler);
+    xrtFree(ctx->aotXrtSupport);
     xrtFree(ctx->lastError);
     xlStringListFree(&ctx->includePaths);
     xlCompiledPackagesFree(&ctx->compiledPackages);
@@ -5424,6 +5527,42 @@ XL_API int xlcSetNativeLinkage(XLC_Context* ctx, XLC_NativeLinkage linkage)
     }
     xlApiUnlock();
     return 1;
+}
+
+XL_API int xlcSetAotXrtCompiler(XLC_Context* ctx, const char* compiler, const char* support)
+{
+    if (!ctx || !ctx->runtime) return 0;
+    XL_Context* runtime = ctx->runtime;
+    xlApiLock();
+    xlClearLastErrorUnlocked(runtime);
+#if defined(_WIN64) && defined(XL_STATIC_TCC_VFS)
+    if (!compiler || !support || !xrtPathIsAbs(compiler) || !xrtPathIsAbs(support) ||
+        !xrtFileExists(compiler) || !xrtFileExists(support)) {
+        xlSetError(runtime, "--xrt-cc and --xrt-support require existing absolute file paths");
+    } else if (runtime->buildInputs) {
+        xlSetError(runtime, "--xrt-cc cannot be combined with --input-report");
+    } else {
+        char* nextCompiler = xlDupText(compiler);
+        char* nextSupport = xlDupText(support);
+        if (nextCompiler && nextSupport) {
+            xrtFree(runtime->aotXrtCompiler);
+            xrtFree(runtime->aotXrtSupport);
+            runtime->aotXrtCompiler = nextCompiler;
+            runtime->aotXrtSupport = nextSupport;
+            xlApiUnlock();
+            return 1;
+        }
+        xrtFree(nextCompiler);
+        xrtFree(nextSupport);
+        xlSetError(runtime, "cannot store the GCC XRT toolchain paths");
+    }
+#else
+    (void)compiler;
+    (void)support;
+    xlSetError(runtime, "--xrt-cc requires the Windows x64 compiler with embedded SDK headers");
+#endif
+    xlApiUnlock();
+    return 0;
 }
 
 XL_API int xlcSetBackend(XLC_Context* ctx, XLC_Backend backend)
