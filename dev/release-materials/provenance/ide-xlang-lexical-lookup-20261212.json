@@ -1,0 +1,299 @@
+{
+  "schema": 1,
+  "status": "gui-candidate-verified",
+  "sourceFiles": [
+    {
+      "path": "ide/src/lang/languages.c",
+      "sha256": "b1f8cc799e2a0d57708a7ab7b0d09a23076910a847697cceffacf186d4da0d00",
+      "bytes": 24167
+    },
+    {
+      "path": "ide/tests/language_refresh_test.c",
+      "sha256": "92a78e3a8cc9a52e387afe4a963a616d8bcd51405039ba0f0b53b3fb9f0c40b4",
+      "bytes": 10872
+    }
+  ],
+  "installedLanguageServerSha256": "7c93497c35e1ebae703cd8b88fead6b0671568fa57dc193701ef193681b3dfe2",
+  "testedIdeSha256": "6b6c46edb5531da9180db1de88ddcc22b5054b6b5d4f8d51b1d62e29263f30c2",
+  "baselineLanguageObjectSha256": "4b96f4512a0480d62b80ba99b8b880b104aaa8ac6166fc0b84bacb1a968ed0b5",
+  "candidateLanguageObjectSha256": "6fd407aa737d392466ce854d6863146db8a87e9615682c5f286332ef2a5cc0c9",
+  "commonCatalogObjectSha256": "93db5f566748113d759db1e84534cbe60b661923da2473ca3979461f9d90f418",
+  "unchangedWordClassifications": 104,
+  "nativeTests": {
+    "baseline-language-refresh": {
+      "path": "F:/CodexTestData/xlang-lsp-0485-editor-lexical-hotpath/candidate/baseline-language-refresh.log",
+      "sha256": "2bee5da619b6c292f3b91ee6a98c5e0d0e6d76188cd1203ab992e6cafa8fbadc",
+      "bytes": 293
+    },
+    "baseline-language": {
+      "path": "F:/CodexTestData/xlang-lsp-0485-editor-lexical-hotpath/candidate/baseline-language.log",
+      "sha256": "c190ce869518fb92629f8220bcf13f8b814b7b13994e09b79f223ebfbaaed85f",
+      "bytes": 158
+    },
+    "candidate-language-refresh": {
+      "path": "F:/CodexTestData/xlang-lsp-0485-editor-lexical-hotpath/candidate/candidate-language-refresh.log",
+      "sha256": "4080049a3c3a4e0687aec6b394c697d39e61a7621d6fff28b9e37d0ca7ad2bca",
+      "bytes": 293
+    },
+    "candidate-language": {
+      "path": "F:/CodexTestData/xlang-lsp-0485-editor-lexical-hotpath/candidate/candidate-language.log",
+      "sha256": "c190ce869518fb92629f8220bcf13f8b814b7b13994e09b79f223ebfbaaed85f",
+      "bytes": 158
+    }
+  },
+  "pairedInput": {
+    "path": "F:/CodexTestData/xlang-lsp-0485-editor-lexical-hotpath/gui-pair/pair-input.json",
+    "sha256": "b64b8646cc0e7d532cbb693881d9468e51312d2ec43d00702ce4e7dfd7da3235",
+    "bytes": 1313
+  },
+  "guiQualification": {
+    "path": "F:/CodexTestData/xlang-lsp-0485-editor-lexical-hotpath/gui-pair/qualification/result.json",
+    "sha256": "d3b6e6e78006133e87d9e7f275b2cec318d52285460e80d88c0e382cebda5eed",
+    "bytes": 322765
+  },
+  "guiChecks": 19,
+  "instrumentedInput": {
+    "baseline": {
+      "evidence": {
+        "path": "F:/CodexTestData/xlang-lsp-0485-editor-lexical-hotpath/profile/result.json",
+        "sha256": "e25f8953a8377632b81cffe8ea23161a7c541ca1de840b155369050b05b6e7f7",
+        "bytes": 28386
+      },
+      "measurements": {
+        "8192": {
+          "inputMs": {
+            "samples": 24,
+            "p50": 1.7758,
+            "p95": 2.3487
+          },
+          "lexerMs": {
+            "samples": 24,
+            "p50": 0.41135,
+            "p95": 0.5561
+          },
+          "tokenBufferMs": {
+            "samples": 24,
+            "p50": 0.006500000000000001,
+            "p95": 0.009
+          },
+          "foldMs": {
+            "samples": 24,
+            "p50": 0.05985,
+            "p95": 0.0823
+          },
+          "tokens": {
+            "samples": 24,
+            "p50": 1847.0,
+            "p95": 1847
+          }
+        },
+        "1048576": {
+          "inputMs": {
+            "samples": 24,
+            "p50": 30.4547,
+            "p95": 35.4139
+          },
+          "lexerMs": {
+            "samples": 24,
+            "p50": 22.617449999999998,
+            "p95": 25.5856
+          },
+          "tokenBufferMs": {
+            "samples": 24,
+            "p50": 0.30755,
+            "p95": 0.5736
+          },
+          "foldMs": {
+            "samples": 24,
+            "p50": 3.21895,
+            "p95": 4.1205
+          },
+          "tokens": {
+            "samples": 24,
+            "p50": 104818.0,
+            "p95": 104818
+          }
+        }
+      }
+    },
+    "candidate": {
+      "evidence": {
+        "path": "F:/CodexTestData/xlang-lsp-0485-editor-lexical-hotpath/profile-candidate/result.json",
+        "sha256": "bb5762736667b1ea86679e3adbeb95118a05aa358179fceea3430b45dcac883d",
+        "bytes": 28507
+      },
+      "measurements": {
+        "8192": {
+          "inputMs": {
+            "samples": 24,
+            "p50": 1.3352499999999998,
+            "p95": 1.7067
+          },
+          "lexerMs": {
+            "samples": 24,
+            "p50": 0.10545,
+            "p95": 0.1364
+          },
+          "tokenBufferMs": {
+            "samples": 24,
+            "p50": 0.00615,
+            "p95": 0.0093
+          },
+          "foldMs": {
+            "samples": 24,
+            "p50": 0.05285,
+            "p95": 0.1015
+          },
+          "tokens": {
+            "samples": 24,
+            "p50": 1847.0,
+            "p95": 1847
+          }
+        },
+        "1048576": {
+          "inputMs": {
+            "samples": 24,
+            "p50": 15.90805,
+            "p95": 19.1144
+          },
+          "lexerMs": {
+            "samples": 24,
+            "p50": 7.4998000000000005,
+            "p95": 8.2779
+          },
+          "tokenBufferMs": {
+            "samples": 24,
+            "p50": 0.37849999999999995,
+            "p95": 0.5003
+          },
+          "foldMs": {
+            "samples": 24,
+            "p50": 3.4461,
+            "p95": 4.0667
+          },
+          "tokens": {
+            "samples": 24,
+            "p50": 104818.0,
+            "p95": 104818
+          }
+        }
+      }
+    }
+  },
+  "completionFrames": {
+    "evidence": {
+      "path": "F:/CodexTestData/xlang-lsp-0485-editor-lexical-hotpath/candidate/result.json",
+      "sha256": "1e0c2696a2e6f730f0ae8592147fba6a8631183d5c2e3e8dcdf67e0c5f89d9dd",
+      "bytes": 187614
+    },
+    "order": "ABBA",
+    "scope": "Input to render submission",
+    "cases": {
+      "8192-auto": {
+        "baseline": {
+          "input": {
+            "samples": 48,
+            "p50Ms": 1.4959500000000001,
+            "p95Ms": 1.6337
+          },
+          "renderSubmission": {
+            "samples": 48,
+            "p50Ms": 8.65575,
+            "p95Ms": 12.083
+          }
+        },
+        "candidate": {
+          "input": {
+            "samples": 48,
+            "p50Ms": 1.24755,
+            "p95Ms": 2.4007
+          },
+          "renderSubmission": {
+            "samples": 48,
+            "p50Ms": 9.9426,
+            "p95Ms": 14.8239
+          }
+        }
+      },
+      "8192-forced": {
+        "baseline": {
+          "input": {
+            "samples": 48,
+            "p50Ms": 1.4113,
+            "p95Ms": 1.628
+          },
+          "renderSubmission": {
+            "samples": 48,
+            "p50Ms": 10.22505,
+            "p95Ms": 12.2087
+          }
+        },
+        "candidate": {
+          "input": {
+            "samples": 48,
+            "p50Ms": 1.19305,
+            "p95Ms": 1.6314
+          },
+          "renderSubmission": {
+            "samples": 48,
+            "p50Ms": 9.9891,
+            "p95Ms": 12.5997
+          }
+        }
+      },
+      "1048576-auto": {
+        "baseline": {
+          "input": {
+            "samples": 48,
+            "p50Ms": 23.80255,
+            "p95Ms": 32.1774
+          },
+          "renderSubmission": {
+            "samples": 48,
+            "p50Ms": 58.84775,
+            "p95Ms": 71.8245
+          }
+        },
+        "candidate": {
+          "input": {
+            "samples": 48,
+            "p50Ms": 11.5485,
+            "p95Ms": 16.493
+          },
+          "renderSubmission": {
+            "samples": 48,
+            "p50Ms": 46.0605,
+            "p95Ms": 56.7649
+          }
+        }
+      },
+      "1048576-forced": {
+        "baseline": {
+          "input": {
+            "samples": 48,
+            "p50Ms": 23.228949999999998,
+            "p95Ms": 33.1001
+          },
+          "renderSubmission": {
+            "samples": 48,
+            "p50Ms": 60.140649999999994,
+            "p95Ms": 80.6995
+          }
+        },
+        "candidate": {
+          "input": {
+            "samples": 48,
+            "p50Ms": 12.08785,
+            "p95Ms": 18.2866
+          },
+          "renderSubmission": {
+            "samples": 48,
+            "p50Ms": 47.36109999999999,
+            "p95Ms": 56.608
+          }
+        }
+      }
+    },
+    "largeFileReferenceP95Ms": 50
+  }
+}

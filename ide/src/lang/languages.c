@@ -8,23 +8,43 @@
 
 /* Keywords follow src/lexer/xl6_lexer.l. This is lexical highlighting,
  * not a parser or a replacement for compiler diagnostics. All offsets are UTF-8 bytes. */
-static const char* const keywords[] = {
-    "null", "true", "false", "func", "const", "var", "auto", "typedef", "as",
-    "if", "then", "else", "elseif", "end", "for", "in", "is", "while", "do",
-    "break", "continue", "return", "async", "await", "yield", "try", "catch",
-    "finally", "throw", "assert", "import", "from", "export", "extern", "include",
-    "define", "class", "protocol", "enum", "extends", "union", "derive", "get",
-    "let", "public", "private", "protected", "static", "override", "final",
-    "virtual", "native", "c_vararg", "c_callback", "match", "case", "and", "or", "not"
+typedef struct xlang_word {
+    const char* text;
+    int length;
+    int kind;
+} xlang_word;
+
+#define KEYWORD(text) {text,sizeof(text)-1,XUI_CODE_TOKEN_KEYWORD}
+#define TYPE_WORD(text) {text,sizeof(text)-1,XUI_CODE_TOKEN_TYPE}
+/* Sorted by length, then by text. Lookups compare bytes only for entries
+ * of the requested length. The table requires no initialization. */
+static const xlang_word xlangWords[] = {
+    KEYWORD("as"), KEYWORD("do"), KEYWORD("if"), KEYWORD("in"), KEYWORD("is"), KEYWORD("or"),
+    KEYWORD("and"), KEYWORD("end"), KEYWORD("for"), KEYWORD("get"), TYPE_WORD("int"), KEYWORD("let"),
+    KEYWORD("not"), TYPE_WORD("set"), KEYWORD("try"), KEYWORD("var"), KEYWORD("auto"),
+    TYPE_WORD("bool"), KEYWORD("case"), TYPE_WORD("dict"), KEYWORD("else"), KEYWORD("enum"),
+    KEYWORD("from"), KEYWORD("func"), TYPE_WORD("int8"), TYPE_WORD("list"), KEYWORD("null"),
+    TYPE_WORD("task"), KEYWORD("then"), TYPE_WORD("time"), KEYWORD("true"), TYPE_WORD("type"),
+    TYPE_WORD("void"), TYPE_WORD("array"), KEYWORD("async"), KEYWORD("await"), KEYWORD("break"),
+    TYPE_WORD("bytes"), TYPE_WORD("c_int"), KEYWORD("catch"), KEYWORD("class"), KEYWORD("const"),
+    KEYWORD("false"), KEYWORD("final"), TYPE_WORD("float"), TYPE_WORD("int16"), TYPE_WORD("int32"),
+    TYPE_WORD("int64"), KEYWORD("match"), TYPE_WORD("point"), KEYWORD("throw"), TYPE_WORD("uint8"),
+    KEYWORD("union"), KEYWORD("while"), KEYWORD("yield"), KEYWORD("assert"), TYPE_WORD("c_bool"),
+    TYPE_WORD("c_char"), TYPE_WORD("c_long"), TYPE_WORD("c_size"), TYPE_WORD("c_uint"),
+    KEYWORD("define"), KEYWORD("derive"), KEYWORD("elseif"), KEYWORD("export"), KEYWORD("extern"),
+    KEYWORD("import"), KEYWORD("native"), TYPE_WORD("object"), KEYWORD("public"), KEYWORD("return"),
+    KEYWORD("static"), TYPE_WORD("string"), TYPE_WORD("uint16"), TYPE_WORD("uint32"),
+    TYPE_WORD("uint64"), TYPE_WORD("c_float"), TYPE_WORD("c_schar"), TYPE_WORD("c_short"),
+    TYPE_WORD("c_ssize"), TYPE_WORD("c_uchar"), TYPE_WORD("c_ulong"), TYPE_WORD("c_wchar"),
+    KEYWORD("extends"), KEYWORD("finally"), TYPE_WORD("float32"), TYPE_WORD("float64"),
+    KEYWORD("include"), KEYWORD("private"), KEYWORD("typedef"), KEYWORD("virtual"),
+    TYPE_WORD("c_double"), TYPE_WORD("c_intptr"), TYPE_WORD("c_ushort"), KEYWORD("c_vararg"),
+    KEYWORD("continue"), KEYWORD("override"), KEYWORD("protocol"), TYPE_WORD("c_ptrdiff"),
+    TYPE_WORD("c_uintptr"), KEYWORD("protected"), KEYWORD("c_callback"), TYPE_WORD("c_longlong"),
+    TYPE_WORD("c_ulonglong")
 };
-static const char* const types[] = {
-    "void", "bool", "int", "int8", "uint8", "int16", "uint16", "int32", "uint32",
-    "int64", "uint64", "float", "float32", "float64", "string", "bytes", "time",
-    "point", "type", "array", "list", "set", "dict", "object", "task",
-    "c_char", "c_schar", "c_uchar", "c_short", "c_ushort", "c_int", "c_uint",
-    "c_long", "c_ulong", "c_longlong", "c_ulonglong", "c_size", "c_ssize",
-    "c_ptrdiff", "c_intptr", "c_uintptr", "c_bool", "c_float", "c_double", "c_wchar"
-};
+#undef TYPE_WORD
+#undef KEYWORD
 static int identStart(unsigned char c) { return isalpha(c) || c == '_' || c >= 0x80; }
 static int ident(unsigned char c) { return identStart(c) || isdigit(c); }
 static int word(const char* text, int start, int end, const char* name)
@@ -36,13 +56,25 @@ static int wordIn(const char* text, int start, int end, const char* const* words
     for (size_t i = 0; i < count; ++i) if (word(text, start, end, words[i])) return 1;
     return 0;
 }
+static int xlangWordKind(const char* text, int length)
+{
+    size_t low=0, high=sizeof(xlangWords)/sizeof(*xlangWords);
+    if (length < xlangWords[0].length || length > xlangWords[high-1].length) return XUI_CODE_TOKEN_IDENTIFIER;
+    while (low < high) {
+        size_t mid=low+(high-low)/2;
+        const xlang_word* entry=xlangWords+mid;
+        int order=length-entry->length;
+        if (!order) order=memcmp(text,entry->text,(size_t)length);
+        if (!order) return entry->kind;
+        if (order < 0) high=mid;
+        else low=mid+1;
+    }
+    return XUI_CODE_TOKEN_IDENTIFIER;
+}
 int xideXlangReservedWord(const char* name)
 {
     size_t length=name ? strlen(name) : 0;
-    if (!length || length>INT_MAX) return 0;
-    int end=(int)length;
-    return wordIn(name,0,end,keywords,sizeof(keywords)/sizeof(*keywords)) ||
-        wordIn(name,0,end,types,sizeof(types)/sizeof(*types));
+    return length<=INT_MAX && xlangWordKind(name,(int)length)!=XUI_CODE_TOKEN_IDENTIFIER;
 }
 static int directive(const char* text, int length, int offset, const char* name)
 {
@@ -138,8 +170,7 @@ static int xlangLexInto(xui_code_document_t* document, int startLine, int endLin
             i = numberEnd(text, length, i); kind = XUI_CODE_TOKEN_NUMBER;
         } else if (identStart(c)) {
             ++i; while (i < length && ident((unsigned char)text[i])) ++i;
-            kind = wordIn(text, start, i, keywords, sizeof(keywords) / sizeof(*keywords)) ? XUI_CODE_TOKEN_KEYWORD :
-                   wordIn(text, start, i, types, sizeof(types) / sizeof(*types)) ? XUI_CODE_TOKEN_TYPE : XUI_CODE_TOKEN_IDENTIFIER;
+            kind = xlangWordKind(text + start, i - start);
         } else {
             ++i; if (strchr("()[]{}", c)) kind = XUI_CODE_TOKEN_BRACE;
         }

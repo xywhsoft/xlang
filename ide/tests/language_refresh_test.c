@@ -25,6 +25,27 @@ static bool arrayAppend(xarray* array,const void* items,size_t count)
 #undef xrtArrayAppend
 #define CHECK(e) do{++checks;if(!(e)){fprintf(stderr,"language_refresh:%d %s\n",__LINE__,#e);return 0;}}while(0)
 
+static int reservedWords(void)
+{
+    const size_t count=sizeof(xlangWords)/sizeof(*xlangWords);
+    for(size_t i=0;i<count;++i) {
+        const xlang_word* entry=xlangWords+i;
+        CHECK((size_t)entry->length==strlen(entry->text));
+        if(i) {
+            const xlang_word* previous=entry-1;
+            CHECK(previous->length<entry->length ||
+                  (previous->length==entry->length && strcmp(previous->text,entry->text)<0));
+        }
+        CHECK(xlangWordKind(entry->text,entry->length)==entry->kind);
+        CHECK(xideXlangReservedWord(entry->text));
+    }
+    CHECK(!xideXlangReservedWord(NULL) && !xideXlangReservedWord(""));
+    CHECK(!xideXlangReservedWord("Return") && !xideXlangReservedWord("func2") &&
+          !xideXlangReservedWord("func_") && !xideXlangReservedWord("c_uint中文"));
+    CHECK(xlangWordKind("if_extra",2)==XUI_CODE_TOKEN_KEYWORD);
+    return 1;
+}
+
 static int equivalent(xui_widget editor)
 {
     xui_code_document document=xuiCodeEditGetDocument(editor);xui_code_language_t language={0};
@@ -123,7 +144,7 @@ static int customProvider(xui_widget editor)
 int main(void)
 {
     xui_context context=NULL;xui_widget editor=NULL;int okay=xuiCreate(&context)==XUI_OK && xuiCodeEditCreate(context,&editor,NULL)==XUI_OK;
-    if(okay) okay=xideRegisterLanguages(xuiCodeEditGetLanguageRegistry(editor))==XUI_OK && refreshCases(editor) && collapseAndSwitch(editor) && allocationFailures(editor) && customProvider(editor);
+    if(okay) okay=reservedWords() && xideRegisterLanguages(xuiCodeEditGetLanguageRegistry(editor))==XUI_OK && refreshCases(editor) && collapseAndSwitch(editor) && allocationFailures(editor) && customProvider(editor);
     if(context) xuiDestroy(context);
     if(okay) printf("language_refresh_test passed: %zu checks; single lexical pass/body access bound, full-cache/provider equivalence, empty/Unicode/CRLF/CR/multiline/incomplete/1MiB, collapse preservation and moved expansion, raw language switch, custom providers, all XRT array-operation failures and recovery.\n",checks);
     return okay ? 0 : 1;
