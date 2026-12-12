@@ -7,9 +7,42 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-/* Include the real controller only to inspect exact adopted identity/ranges.
- * Every measured input, poll, layout and draw uses the real application frame. */
+#include "services/language_client.h"
+#include "services/completion_result.h"
+/* Record the actual client admission and transport handoff in this fixture
+ * only. Every input, poll, decode, layout and draw still runs normally. */
+static int frameSend(xide_language_client*,const xvalue*,xide_model_error*);
+static int frameReceive(xvalue*,size_t,void*);
+#define xideLanguageClientSend frameSend
+#define xideCompletionDecoderReceiveOwned frameReceive
 #include "../src/ui/completion_view.c"
+#undef xideCompletionDecoderReceiveOwned
+#undef xideLanguageClientSend
+
+/* One client and one in-flight completion. The reader accesses only atomic
+ * fields and the message it owns, never a widget or the fixture. */
+static volatile LONG frameRequest;
+static volatile LONGLONG frameReceived;
+static LONGLONG frameSent;
+static int frameSend(xide_language_client* client,const xvalue* message,xide_model_error* error)
+{
+ const char* method=cvmethod(message);int id=0;
+ if(method && !strcmp(method,"textDocument/completion") && cvnumber(cvget(message,"id"),&id)){
+  LARGE_INTEGER t;
+  InterlockedExchange64(&frameReceived,0);
+  InterlockedExchange(&frameRequest,id);
+  QueryPerformanceCounter(&t);frameSent=t.QuadPart;
+ }
+ return xideLanguageClientSend(client,message,error);
+}
+static int frameReceive(xvalue* message,size_t bytes,void* decoder)
+{
+ LARGE_INTEGER t;QueryPerformanceCounter(&t);int id=0;
+ if(cvnumber(cvget(message,"id"),&id) && id>0 && id==InterlockedCompareExchange(&frameRequest,0,0) &&
+    !cvget(message,"method") && cvget(message,"result"))
+  InterlockedCompareExchange64(&frameReceived,t.QuadPart,0);
+ return xideCompletionDecoderReceiveOwned(message,bytes,decoder);
+}
 typedef struct fixture {
  const char *root,*compiler,*expectedName;HDESK desktop;xide_app app;xide_document* document;
  int failed,started,phase,sample,mode,modeIndex,samples,reverse,offset,frames,checks,revision,words,inputOffset,rangeEnd,insertChar,helpers;uint64_t deadline;
@@ -70,7 +103,16 @@ static int frame(void* user)
  else if(f->phase==4 && v->ready && v->result && has(v,f->expectedName) && xuiCodeEditIsCompletionOpen(editor)) {
   CHECK(v->nativeBackend && v->document==f->document && v->id==f->document->id && v->count==1 && v->version==xuiCodeDocumentGetVersion(document) && v->start==f->offset-2 && v->end==f->rangeEnd && !strcmp(xuiCodeEditGetText(editor),f->source));
   double cpu=cpuNow();CHECK(cpu>=f->cpuAt && f->cpuAt>=0);
-  printf("{\"mode\":%d,\"sample\":%d,\"bytes\":%zu,\"candidate\":\"%s\",\"wordViewScenario\":%d,\"helperFunctions\":%d,\"queryPrefix\":\"%s\",\"documentVersion\":%u,\"dpiScale\":%.6f,\"inputMs\":%.6f,\"renderSubmittedMs\":%.6f,\"maxFrameMs\":%.6f,\"totalFrameMs\":%.6f,\"maxCallbackGapMs\":%.6f,\"guiCpuMs\":%.6f,\"frames\":%d}\n",f->mode,f->sample,strlen(f->source),f->expectedName,f->words,f->helpers,f->words && (f->revision&1) ? "zzRe" : "zzR",v->version,app->dpiScale,f->inputMs,after-f->inputAt,f->peakFrame,f->totalFrame,f->peakGap,cpu-f->cpuAt,f->frames);fflush(stdout);
+  int request=0,snapshotMs=0;
+  CHECK(v->decoded && cvnumber(cvget(v->decoded->message,"id"),&request) && request>0 &&
+        request==v->request && request==InterlockedCompareExchange(&frameRequest,0,0));
+  CHECK(cvnumber(cvget(v->result,"durationMs"),&snapshotMs));
+  double sent=1000.0*(double)frameSent/f->frequency.QuadPart;
+  double received=1000.0*(double)InterlockedCompareExchange64(&frameReceived,0,0)/f->frequency.QuadPart;
+  CHECK(f->inputAt<=sent && sent<=received && received<=after);
+  printf("{\"requestId\":%d,\"inputToSendMs\":%.6f,\"sendToReceiveMs\":%.6f,\"snapshotMs\":%d,\"receiveToRenderMs\":%.6f,",
+         request,sent-f->inputAt,received-sent,snapshotMs,after-received);
+  printf("\"mode\":%d,\"sample\":%d,\"bytes\":%zu,\"candidate\":\"%s\",\"wordViewScenario\":%d,\"helperFunctions\":%d,\"queryPrefix\":\"%s\",\"documentVersion\":%u,\"dpiScale\":%.6f,\"inputMs\":%.6f,\"renderSubmittedMs\":%.6f,\"maxFrameMs\":%.6f,\"totalFrameMs\":%.6f,\"maxCallbackGapMs\":%.6f,\"guiCpuMs\":%.6f,\"frames\":%d}\n",f->mode,f->sample,strlen(f->source),f->expectedName,f->words,f->helpers,f->words && (f->revision&1) ? "zzRe" : "zzR",v->version,app->dpiScale,f->inputMs,after-f->inputAt,f->peakFrame,f->totalFrame,f->peakGap,cpu-f->cpuAt,f->frames);fflush(stdout);
   if(f->sample==0){char leaf[50];snprintf(leaf,sizeof(leaf),"mode-%d.png",f->mode);char* path=xidePathResolve(f->root,leaf);CHECK(path && xideAppCapture(app,path)==XGE_OK);free(path);}
   if(++f->sample==f->samples){f->sample=0;if(++f->modeIndex==2){f->phase=5;xgeRenderRequest();return XGE_OK;}f->mode=f->reverse ? 0 : 1;}
   f->phase=2;xgeRenderRequest();

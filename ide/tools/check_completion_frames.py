@@ -21,6 +21,34 @@ def distribution(values):
             "p95": ordered[math.ceil(.95 * len(ordered)) - 1], "maximum": max(ordered)}
 
 
+FRAME_PHASES = ("inputToSendMs", "sendToReceiveMs", "receiveToRenderMs")
+
+
+def check_phases(samples, required):
+    """Validate the split on each request before aggregating any percentiles."""
+    timed = any(key in row for row in samples for key in (*FRAME_PHASES, "snapshotMs", "requestId"))
+    if not timed and not required:
+        return False  # Uninstrumented archived fixtures.
+    previous = 0
+    for row in samples:
+        request = row.get("requestId")
+        if type(request) is not int or request <= previous:
+            raise ValueError("missing or out-of-order completion request ID")
+        previous = request
+        if any(type(row.get(key)) not in (int, float) or not math.isfinite(row[key]) or row[key] < 0
+               for key in FRAME_PHASES):
+            raise ValueError("missing or invalid frame phases")
+        if abs(sum(row[key] for key in FRAME_PHASES) - row["renderSubmittedMs"]) > .00001:
+            raise ValueError("frame phases do not cover the measured interval")
+        snapshot = row.get("snapshotMs")
+        if type(snapshot) is not int or not 0 <= snapshot <= row["sendToReceiveMs"] + .001:
+            raise ValueError("invalid server snapshot interval")
+        # durationMs truncates a wall-clock interval to whole milliseconds.
+        # The remainder also includes queued work, scheduling and message I/O.
+        row["outsideSnapshotMs"] = max(0, row["sendToReceiveMs"] - snapshot)
+    return True
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--fixture", required=True, type=Path)
@@ -30,6 +58,7 @@ def main():
     parser.add_argument("--rounds", type=int, default=2, help="alternate auto/forced order each round")
     parser.add_argument("--bytes", type=int, nargs="+", default=[8192])
     parser.add_argument("--max-render-p95-ms", type=float, help="optional explicit performance gate")
+    parser.add_argument("--require-phases", action="store_true", help="require per-request client and server timing")
     parser.add_argument("--word-view", action="store_true", help="alternate token-only prefix edits; declarations stay exact")
     parser.add_argument("--shared-source", type=Path, help="stable source identity across independent frame runs; requires --word-view")
     args = parser.parse_args()
@@ -80,7 +109,7 @@ def main():
         "host": {"platform": platform.platform(), "machine": platform.machine(),
                  "processor": platform.processor(), "logicalCpus": os.cpu_count()},
         "runs": [], "summary": [], "maxRenderP95Ms": args.max_render_p95_ms,
-        "targetPassed": None,
+        "targetPassed": None, "phaseTiming": None,
     }
     report = root / "result.json"
 
@@ -141,21 +170,32 @@ def main():
                         raise RuntimeError("missing helper-function workload")
                 if len(samples) != 2 * args.samples or len(run["images"]) != 2:
                     raise RuntimeError("incomplete frame samples or screenshots")
+                timed = check_phases(samples, args.require_phases)
+                if evidence["phaseTiming"] is not None and timed != evidence["phaseTiming"]:
+                    raise RuntimeError("inconsistent timing coverage across runs")
+                evidence["phaseTiming"] = timed
                 print(name, "verified", len(samples), "frame samples", flush=True)
                 if args.shared_source:
                     value = digest(args.shared_source)
                     if str(args.shared_source) in protected and protected[str(args.shared_source)] != value:
                         raise RuntimeError("shared source bytes changed")
                     protected[str(args.shared_source)] = value
+        metrics = ("inputMs", "renderSubmittedMs", "maxFrameMs", "totalFrameMs",
+                   "maxCallbackGapMs", "guiCpuMs", "frames")
+        if evidence["phaseTiming"]:
+            metrics += (*FRAME_PHASES, "snapshotMs", "outsideSnapshotMs")
+            evidence["phaseScope"] = (
+                "Input to client send, send to parsed reply on the transport reader, then render submission. "
+                "Server snapshot duration is nested inside send to receive and truncated to integer ms. "
+                "The per-request remainder includes scheduling, queued work, encoding, I/O and parsing. "
+                "It cannot identify a single cause.")
         for size in args.bytes:
             for mode in (0, 1):
                 rows = [s for r in evidence["runs"] if r["requestedBytes"] == size
                         for s in r["samples"] if s["mode"] == mode]
                 evidence["summary"].append({"requestedBytes": size, "bytes": rows[0]["bytes"],
                     "mode": "auto" if mode == 0 else "forced", "metrics": {
-                        metric: distribution([s[metric] for s in rows]) for metric in
-                        ("inputMs", "renderSubmittedMs", "maxFrameMs", "totalFrameMs",
-                         "maxCallbackGapMs", "guiCpuMs", "frames")}})
+                        metric: distribution([s[metric] for s in rows]) for metric in metrics}})
         if any(digest(p) != value for p, value in protected.items()):
             raise RuntimeError("fixture/server/SDK changed during measurement")
         evidence["status"] = "measured"
