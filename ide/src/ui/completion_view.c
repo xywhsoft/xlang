@@ -530,6 +530,13 @@ static int cvEvent(xui_widget widget,const xui_event_t* event,void* user)
  int deletion=v && d && d->editor==widget && (v->wanted || v->repeatEditor==widget) && event->iType==XUI_EVENT_KEY_DOWN && !event->iModifiers && (event->iKey==XUI_KEY_BACKSPACE || event->iKey==XUI_KEY_DELETE);
  uint64_t id=deletion ? d->id : 0;uint32_t version=deletion ? xuiCodeDocumentGetVersion(xuiCodeEditGetDocument(widget)) : 0;
  int dismiss=event->iType!=XUI_EVENT_KEY_DOWN;
+ /* If typing closed the hint before its blur arrived, XUI can clear
+    pRelated. Preserve only a queued edit shared by both features at the
+    still-focused caret. The editor's own blur handler still runs. */
+ if(v && event->iType==XUI_EVENT_BLUR && !event->pRelated && v->repeatEditor==widget &&
+    v->signature.pending && v->signature.document==d && v->signature.id==v->repeatId &&
+    v->signature.offset==v->repeatOffset && xuiGetFocusWidget(b->app->context)==widget && svcontext(v,1))
+  dismiss=0;
  if(event->iType==XUI_EVENT_KEY_DOWN) dismiss=event->iKey==XUI_KEY_ESCAPE || event->iKey==XUI_KEY_LEFT || event->iKey==XUI_KEY_RIGHT || event->iKey==XUI_KEY_HOME || event->iKey==XUI_KEY_END || ((event->iModifiers&XUI_MOD_CTRL) && event->iKey!=XUI_KEY_SPACE);
  if(v && dismiss && v->document && v->document->editor==widget) cvdismiss(v);
  int result=index>=0 && b->handlers[index] ? b->handlers[index](widget,event,b->users[index]) : XUI_OK;

@@ -55,10 +55,26 @@ static int verify(void* user)
  CHECK(xuiInputTextEx(app.context,'s',NULL)==XUI_OK && xuiDispatchPendingEvents(app.context)==XUI_OK && app.completionView->repeatEditor==d->editor);
  CHECK(character(&app,'(') && waitHint(&app) && s->result->items[s->selected].activeParameter==0);
  CHECK(!app.completionView->wanted && app.completionView->decodeSerial==serial);
- CHECK(settle(&app));
+ /* Do not drain the focus events queued by the just-opened hint first. */
  CHECK(xuiInputTextEx(app.context,'x',NULL)==XUI_OK && xuiDispatchPendingEvents(app.context)==XUI_OK && app.completionView->repeatEditor==d->editor);
  CHECK(character(&app,',') && waitHint(&app) && s->result->items[s->selected].activeParameter==1);
  CHECK(!app.completionView->wanted && app.completionView->decodeSerial==serial);
+ /* The first argument letter must produce real local candidates even when
+    it closes the previous hint before its delayed blur is dispatched. */
+ const char* firstLetter="func plus(int left) as int\n return left\nend\nfunc main(...) as int\n int zzLocal=7\n return plus)\nend\n";
+ CHECK(prepare(&app,d,firstLetter,"return plus",11) && character(&app,'(') && waitHint(&app));
+ CHECK(character(&app,'z'));
+ uint64_t deadline=GetTickCount64()+10000;
+ while(app.completionView->wanted && !app.completionView->ready && GetTickCount64()<deadline){CHECK(settle(&app));Sleep(2);}
+ CHECK(app.completionView->ready && app.completionView->count==1 && !strcmp(app.completionView->items[0].sLabel,"zzLocal"));
+ CHECK(xuiCodeEditIsCompletionOpen(d->editor) && xuiGetFocusWidget(app.context)==d->editor);
+ CHECK(key(&app,XUI_KEY_TAB,0) && strstr(xuiCodeEditGetText(d->editor),"return plus(zzLocal"));
+ CHECK(prepare(&app,d,firstLetter,"return plus",11) && character(&app,'(') && waitHint(&app));
+ serial=app.completionView->decodeSerial;
+ CHECK(xuiInputTextEx(app.context,'z',NULL)==XUI_OK && xuiDispatchPendingEvents(app.context)==XUI_OK && app.completionView->repeatEditor==d->editor);
+ CHECK(xuiSetFocusWidget(app.context,app.workspace)==XUI_OK && idle(&app,60));
+ CHECK(!app.completionView->repeatEditor && !app.completionView->wanted && app.completionView->decodeSerial==serial);
+ CHECK(!s->wanted && !xuiCodeEditIsCompletionOpen(d->editor) && !xideSignatureViewIsOpen(&app));
  CHECK(prepare(&app,d,plain,"return plus",11) && character(&app,'(') && waitHint(&app));
  CHECK(s->result->items[s->selected].activeParameter==0 && character(&app,'7') && character(&app,',') && waitHint(&app));
  CHECK(s->result->items[s->selected].activeParameter==1 && character(&app,'\"') && character(&app,0x4e2d) && waitHint(&app));
