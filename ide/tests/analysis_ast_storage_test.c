@@ -1,5 +1,6 @@
 
 #include "analysis/ast_clone.h"
+#include "analysis/ast_tree_release.h"
 #include "analysis/completion_session.h"
 #include "analysis/frontend_internal.h"
 #include "src/parser/xl6_parser_api.h"
@@ -77,6 +78,56 @@ static int cloneNodeBudget(void)
  CHECK(second && second->xlsStorage==storage && !growth && xlsAstStorageWork(storage).pages==1);
  xlsAstStorageFreeNode(first);xlsAstStorageFreeNode(second);
  xlsAstStorageUnpin(storage);CHECK(live()==baseline);return 1;
+}
+static int treeReleaseCases(void)
+{
+    uint64 baseline=live();
+    CHECK(!xlsAstStorageFreeTree(NULL));
+    XL6_AstNode* heap=xl6AstNewText(XL6_AST_NAME,"heap",4,NULL);CHECK(heap);
+    CHECK(!xlsAstStorageFreeTree(heap) && live()==baseline);
+    enum { SMALL, PINNED, FULL, PARTIAL };
+    for(unsigned mode=SMALL;mode<=PARTIAL;++mode){
+        xls_ast_storage* pool=xlsAstStorageCreate(1024u*1024u);CHECK(pool);
+        XL6_AstNode* root=xlsAstStorageNode(pool,SIZE_MAX);CHECK(root);
+        unsigned children=mode==SMALL ? 3 : 260;
+        for(unsigned i=0;i<children;++i){
+            XL6_AstNode* child=xlsAstStorageNode(pool,SIZE_MAX);CHECK(child);
+            child->text=xrtStrDupN("child",5);CHECK(child->text);
+            xl6AstAddChild(root,child);CHECK(root->childCount==i+1);
+        }
+        /* Releasing a mixed forest must still run ordinary destructors. */
+        xls_ast_storage* other=xlsAstStorageCreate(1024u*1024u);CHECK(other);
+        root->inferredType=xlsAstStorageNode(other,SIZE_MAX);CHECK(root->inferredType);
+        xlsAstStorageUnpin(other);
+        root->semanticDeclaredType=xl6AstNewText(XL6_AST_NAME,"type",4,NULL);
+        CHECK(root->semanticDeclaredType && xl6AstSetSourceTree(root,"/memory/release.xl"));
+        XL6_AstNode* survivor=NULL;
+        if(mode==PARTIAL){
+            /* A retained edge in the first page and another root in the
+             * last page must survive reclamation of the intervening pages. */
+            survivor=xlsAstStorageNode(pool,SIZE_MAX);CHECK(survivor);
+            survivor->inferredType=root->children[0];
+            survivor->inferredType->xlsLeafReferences=2;
+        }
+        if(mode!=PINNED)xlsAstStorageUnpin(pool);
+        xmemstats before,after;xrtMemStatsGet(&before);
+        size_t slots=xlsAstStorageFreeTree(root);
+        xrtMemStatsGet(&after);
+        CHECK(after.BlockAllocCalls==before.BlockAllocCalls);
+        CHECK(slots==(mode==FULL ? children+1 : 0));
+        if(mode==PINNED){
+            XL6_AstNode* next=xlsAstStorageNode(pool,SIZE_MAX);CHECK(next);
+            xlsAstStorageUnpin(pool);xl6AstFree(next);
+        }
+        if(survivor){
+            XL6_AstNode* leaf=survivor->inferredType;
+            CHECK(leaf->xlsLeafReferences==1 && same(leaf->text,"child"));
+            CHECK(leaf->source && same(leaf->source->path,"/memory/release.xl"));
+            xl6AstFree(survivor);
+        }
+        CHECK(live()==baseline);
+    }
+    return 1;
 }
 static int cloneCases(const XL6_AstNode* input)
 {
@@ -157,7 +208,7 @@ static int run(void)
 {
  const char* source="func helper<T>(T value) as T\n return value\nend\nclass Box\n string value\nend\nfunc main(...) as int\n string local = \"a\\0😀\"\n auto box = Box()\n int result=helper::<int>(7)\n return result\nend\n";
  XL6_ParseResult parsed;xl6ParseResultInit(&parsed);CHECK(xl6ParseSource(source,"/memory/pool中文.xl",&parsed) && xl6StdlibExpandModule(parsed.root,&parsed.diags) && xl6SemCheckModuleWithIndex(parsed.root,&parsed.diags,"pool",1));
- CHECK(cloneNodeBudget());CHECK(cloneCases(parsed.root));xls_ast_pool_work work;XL6_AstNode* pooled=xlsAstClonePooled(parsed.root,NULL,NULL,NULL,SIZE_MAX,&work,NULL);CHECK(pooled);
+ CHECK(cloneNodeBudget());CHECK(treeReleaseCases());CHECK(cloneCases(parsed.root));xls_ast_pool_work work;XL6_AstNode* pooled=xlsAstClonePooled(parsed.root,NULL,NULL,NULL,SIZE_MAX,&work,NULL);CHECK(pooled);
  reader values[4];xthread* threads[4];for(unsigned i=0;i<4;++i){values[i]=(reader){pooled,0};threads[i]=xrtThreadCreate(readCopies,&values[i],0);CHECK(threads[i]);}for(unsigned i=0;i<4;++i){CHECK(xrtThreadWait(threads[i])==XWAIT_OK && values[i].okay);xrtThreadDestroy(threads[i]);}xl6AstFree(pooled);xl6ParseResultFree(&parsed);
  CHECK(semanticCases());CHECK(rollbackPositions());return 1;
 }

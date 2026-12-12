@@ -1,4 +1,5 @@
 #include "analysis/semantic.h"
+#include "analysis/ast_tree_release.h"
 #include "analysis/check_cursor_seed.h"
 #include "analysis/frontend_overlay.h"
 #include "analysis/frontend_context.h"
@@ -87,6 +88,8 @@ void xlsSemanticCompletionDestroy(xls_semantic_completion* r)
     wordQueryFree(r);
     xlsCompletionPoolFree(&r->pool);
     xlsFrontendSemTailDestroy(r->tail);
+    xlsAstStorageFreeTree(r->parse.root);
+    r->parse.root=NULL;
     xl6ParseResultFree(&r->parse);
     xl6ImportDepsFree(&r->deps);
     xlsFrontendOverlayClear(&r->overlay,r->inputOwner);xlsInputBatchDestroy(r->inputOwner);
