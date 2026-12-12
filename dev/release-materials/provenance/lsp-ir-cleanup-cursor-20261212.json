@@ -1,0 +1,448 @@
+{
+  "schema": 1,
+  "commit": "ecd03fa6b64f566a4c66bce69517b7fb53a61862",
+  "status": "functional-results-passed",
+  "published": false,
+  "installedUnchanged": true,
+  "purpose": "Predecessor queries during native IR cleanup plan production and verification. Thread-local index cursor, no new heap storage. Changes private scan state only.",
+  "source": [
+    {
+      "path": "ide/src/analysis/frontend_ir.inc",
+      "bytes": 40485,
+      "sha256": "1c049476480dad43d8f5a6a265a2ce9418b9387db4b451db967b4c0bb8b08cee"
+    },
+    {
+      "path": "ide/tests/analysis_ir_topology_test.c",
+      "bytes": 23458,
+      "sha256": "6531817afa40f091f89f2f08f447ba8c9f65a08b95bafe326abc58c75cc43114"
+    }
+  ],
+  "build": "Matched prior core with exactly xl6_ir.o replaced. Both stock object hashes reproduced. Windows GUI relinked from previously qualified objects. No wholesale rebuild of concurrent tree changes.",
+  "timing": "Shared host. Pre-change phase attribution via instrumented Windows build. Replay times are per lookup on recorded walks, with no allocator or compiler work in that interval. End-to-end timings use uninstrumented binaries and alternating order; response facts and logical analysis counters matched. These checks do not qualify the formal matrix.",
+  "attribution": {
+    "server": "adeaa01385f5050103c6fdc28bcb92b83de5d50360b159e868292d9ab710f13e",
+    "phaseProtocolRequests": 120,
+    "irProtocolRequests": 180,
+    "hotIrMedianMs": {
+      "32-single-declaration/hot": 3.5156000521965325,
+      "512-single-declaration/hot": 85.53719997871667,
+      "512-imported-literal/hot": 95.57549998862669
+    }
+  },
+  "replay": [
+    {
+      "case": "32",
+      "phase": "build",
+      "requests": 1003,
+      "shortcuts": 483,
+      "originalSearchIterations": 5086,
+      "candidateSearchIterations": 2635,
+      "legacyNsPerLookup": 31.24800598205384,
+      "candidateNsPerLookup": 4.095712861415753,
+      "repeats": 200
+    },
+    {
+      "case": "32",
+      "phase": "verify",
+      "requests": 1003,
+      "shortcuts": 483,
+      "originalSearchIterations": 5086,
+      "candidateSearchIterations": 2635,
+      "legacyNsPerLookup": 48.27716849451645,
+      "candidateNsPerLookup": 8.507976071784647,
+      "repeats": 200
+    },
+    {
+      "case": "512",
+      "phase": "build",
+      "requests": 15883,
+      "shortcuts": 7683,
+      "originalSearchIterations": 143018,
+      "candidateSearchIterations": 73835,
+      "legacyNsPerLookup": 60.816354205512425,
+      "candidateNsPerLookup": 9.789615408830922,
+      "repeats": 13
+    },
+    {
+      "case": "512",
+      "phase": "verify",
+      "requests": 15883,
+      "shortcuts": 7683,
+      "originalSearchIterations": 143018,
+      "candidateSearchIterations": 73835,
+      "legacyNsPerLookup": 70.7776577763356,
+      "candidateNsPerLookup": 8.878869037529242,
+      "repeats": 13
+    },
+    {
+      "case": "144 locals",
+      "phase": "build",
+      "requests": 31901,
+      "shortcuts": 31464,
+      "originalSearchIterations": 231478,
+      "candidateSearchIterations": 3159,
+      "legacyNsPerLookup": 48.77321355801654,
+      "candidateNsPerLookup": 3.9172529298230687,
+      "repeats": 7
+    },
+    {
+      "case": "144 locals",
+      "phase": "verify",
+      "requests": 31901,
+      "shortcuts": 31464,
+      "originalSearchIterations": 231478,
+      "candidateSearchIterations": 3159,
+      "legacyNsPerLookup": 52.98557591118952,
+      "candidateNsPerLookup": 3.7750719860998534,
+      "repeats": 7
+    }
+  ],
+  "platforms": {
+    "windows": {
+      "previous": "adeaa01385f5050103c6fdc28bcb92b83de5d50360b159e868292d9ab710f13e",
+      "candidate": "2d33ac08c437731128bd9adc2306c2a4acf020b8e9053ac2db0d15b5f605a602",
+      "stockObject": "3ba1a1cd98ecd8d255923cbf6379cf0f73a920f2715c0651365b5a644dbdb5c1",
+      "candidateObject": "4ae700638e78107c690927efa639dd935a26a49f934250de84372083e1e51936",
+      "native": {
+        "scan": "analysis_ir_scan_test passed: 12429 checks; full IR dump/reference-scan parity, cleanup/plan/call order, successful per-verification proofs, checked conversion boundaries, corrupt input rejection, tiny-budget fallback and concurrent TLS isolation.",
+        "plan_direct": "analysis_ir_plan_direct_test passed: 8902 checks;original enumeration,quota/allocator fallback,native original diagnostics/IR identity,corruption/recovery,concurrent independent verifier scopes and balanced storage",
+        "persistent_fault": "analysis_ir_persistent_fault_test passed: 367 checks.",
+        "topology": "analysis_ir_topology_test passed:2916 checks;3 modules,351 comparisons,4 guarded paths;single native topology validation,full diagnostic parity,allocation rejection,node/child and conversion ABI corruptions,statistics corruption rejection,unready/stage/cancellation guards and observer scope admission"
+      },
+      "protocolGroups": 53,
+      "queries": 1040,
+      "editsMs": {
+        "small-decl": {
+          "hot": {
+            "baseline": {
+              "samples": 144,
+              "p50": 11.4891,
+              "p95": 13.5759,
+              "maximum": 16.2071
+            },
+            "candidate": {
+              "samples": 144,
+              "p50": 11.1699,
+              "p95": 13.2699,
+              "maximum": 14.8233
+            }
+          },
+          "processes": 24,
+          "requests": 408,
+          "sha256": "96f1e670935db2b38aecb68ad8e820db9d4e8152d2c990246ac53f6c2689de92"
+        },
+        "locals": {
+          "hot": {
+            "baseline": {
+              "samples": 192,
+              "p50": 23.528950000000002,
+              "p95": 26.9466,
+              "maximum": 37.3699
+            },
+            "candidate": {
+              "samples": 192,
+              "p50": 19.94775,
+              "p95": 24.6562,
+              "maximum": 34.7859
+            }
+          },
+          "processes": 32,
+          "requests": 544,
+          "sha256": "0cd940c6891529cd310decdc4233c5ad3848cf614203b35a0a59cc6f37de5408"
+        },
+        "large-decl": {
+          "hot": {
+            "baseline": {
+              "samples": 24,
+              "p50": 179.3259,
+              "p95": 214.106,
+              "maximum": 228.9049
+            },
+            "candidate": {
+              "samples": 24,
+              "p50": 175.98995000000002,
+              "p95": 198.9603,
+              "maximum": 215.9732
+            }
+          },
+          "processes": 8,
+          "requests": 88,
+          "sha256": "aaae80eb3160adf729ff5c68162368830e030c22b0ae4d7914e5de16d94e8b52"
+        }
+      }
+    },
+    "linux": {
+      "previous": "bd36d6020718803cabb71e4d92115546f8ae3d4be93e5b107fd7ef5b6601804a",
+      "candidate": "d21e7b752685f4ac1da2912c9db9d065f33af69fe57793d82a7a03aeb1baa003",
+      "stockObject": "0e91599cb16a3544e8882e32eacd52f5e3e4f8369dc587973762ccc62b222275",
+      "candidateObject": "00a8a1e4ed6e300169b8e036f4a22d8bf6869292f3d8a29247ac5038b3de2f24",
+      "native": {
+        "scan": "analysis_ir_scan_test passed: 12429 checks; full IR dump/reference-scan parity, cleanup/plan/call order, successful per-verification proofs, checked conversion boundaries, corrupt input rejection, tiny-budget fallback and concurrent TLS isolation.",
+        "plan_direct": "analysis_ir_plan_direct_test passed: 8902 checks;original enumeration,quota/allocator fallback,native original diagnostics/IR identity,corruption/recovery,concurrent independent verifier scopes and balanced storage",
+        "persistent_fault": "analysis_ir_persistent_fault_test passed: 367 checks.",
+        "topology": "analysis_ir_topology_test passed:2896 checks;3 modules,348 comparisons,0 guarded paths;single native topology validation,full diagnostic parity,allocation rejection,node/child and conversion ABI corruptions,statistics corruption rejection,unready/stage/cancellation guards and observer scope admission"
+      },
+      "protocolGroups": 52,
+      "queries": 1040,
+      "editsMs": {
+        "small-decl": {
+          "hot": {
+            "baseline": {
+              "samples": 144,
+              "p50": 10.9531,
+              "p95": 15.3619,
+              "maximum": 21.2288
+            },
+            "candidate": {
+              "samples": 144,
+              "p50": 11.0415,
+              "p95": 15.0926,
+              "maximum": 18.2764
+            }
+          },
+          "processes": 24,
+          "requests": 408,
+          "sha256": "bf0a14588458ba7a72064124b236b3869970331c8e981c347ccc31a7a4ee8a75"
+        },
+        "locals": {
+          "hot": {
+            "baseline": {
+              "samples": 192,
+              "p50": 20.7436505,
+              "p95": 30.022897,
+              "maximum": 36.278496
+            },
+            "candidate": {
+              "samples": 192,
+              "p50": 17.304698000000002,
+              "p95": 23.658803,
+              "maximum": 26.202897
+            }
+          },
+          "processes": 32,
+          "requests": 544,
+          "sha256": "1c77418bbb252c2fb8897aca5ed21aacade7bf0f9df1c1aafea6009b82af0a1d"
+        },
+        "large-decl": {
+          "hot": {
+            "baseline": {
+              "samples": 24,
+              "p50": 203.895645,
+              "p95": 242.50813,
+              "maximum": 248.344348
+            },
+            "candidate": {
+              "samples": 24,
+              "p50": 194.2134095,
+              "p95": 230.275,
+              "maximum": 275.713642
+            }
+          },
+          "processes": 8,
+          "requests": 88,
+          "sha256": "fc9b3dfb3517942d7a767be3c94a5cfae982e1ff5ae4e3402fdf1fb1802fea32"
+        }
+      }
+    }
+  },
+  "windows": {
+    "gui": 19,
+    "matrixQueries": 1440,
+    "matrixProcesses": 96,
+    "workspace": {
+      "sourceLines": 109256,
+      "roots": 17,
+      "closeCycles": 2,
+      "requireReclamation": true,
+      "requireIdleTrim": true,
+      "reclaimedPrivateBytes": 541732864
+    },
+    "installed": {
+      "xl.exe": "4a035e0425f4e0b3dc555a656d4448aec09a4daa27e150d37c2f2240eccff5fe",
+      "xl.dll": "2406ef6dc702810adb73235dbc2b7ec85ce36ffd69a98cf0f569ed234d91f800",
+      "xlc.dll": "da7c982e5a5ef52bcd4188d385fe9a2483f121f07e61c1d29fa5fc7dfbc735d6",
+      "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+      "xlang_ide_xge.dll": "fcff647fb16551b940f7b9191bd1abded97e0fc2c6a0383ff6999f2af3299ae9",
+      "xlang_ide.exe": "6871fbe562f110cc7d7ea337e15a9b02622f12542d0e590571a95e64db5410fa",
+      "xlang-ls.exe": "7c93497c35e1ebae703cd8b88fead6b0671568fa57dc193701ef193681b3dfe2"
+    },
+    "candidate": {
+      "xlang_ide.exe": "86f047ea3415bc8cedab271078740fe1582024bc7afb2b239fa503e903de966e",
+      "xlang_ide_xge.dll": "fcff647fb16551b940f7b9191bd1abded97e0fc2c6a0383ff6999f2af3299ae9",
+      "xlang-ls.exe": "2d33ac08c437731128bd9adc2306c2a4acf020b8e9053ac2db0d15b5f605a602",
+      "gui-candidate-build-inputs.json": "626582a5b77ffd50b303d92ccd5e937d9230ff28e4a23f4f3ff2c1ab5a20c9cf"
+    }
+  },
+  "evidence": [
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0492-static-edit/cursor/pair/formal-candidate.json",
+      "bytes": 2639,
+      "sha256": "40c992cbba5afe7f59b302e7957eb81e24ca643aaed677215c567818e526dd4c"
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0492-static-edit/cursor/pair/functional-matrix/qualification.json",
+      "bytes": 3210,
+      "sha256": "8ae9ec043d99f1de8840d3df38556fa6ba348c3f9ab4248e8208b3b5dc304bd6"
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0492-static-edit/cursor/pair/gui/result.json",
+      "bytes": 321592,
+      "sha256": "9ff900f0a3e7f3e9251b5a9ec927504712ebcc9b534b705a9904fb8a411b8ff7"
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0492-static-edit/cursor/pair/protocol/result.json",
+      "bytes": 94743,
+      "sha256": "5b9e18f2e93913462d0980736e8b20e7ba2ebbc02391648c4d7197a5eafc5b20"
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0492-static-edit/cursor/pair/workspace/result.json",
+      "bytes": 587195,
+      "sha256": "194985da37a4062c323b8c38fa00519c0b03f261b52c757260f1d151aa3c9be2"
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0492-static-edit/cursor/linux/full-protocol-linux/result.json",
+      "bytes": 30278,
+      "sha256": "14849f4c469034d3e8679a9a57251383510c7c15279ec0b770fc212be4891349"
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0492-static-edit/cursor/windows/trace/result.json",
+      "bytes": 2122,
+      "sha256": "e955558923c07f03321f6926c7359bf3463b6242711bfa75ecec8b0f4da46803"
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0492-static-edit/cursor/windows/trace/build.json",
+      "bytes": 4513,
+      "sha256": "ba2e76e0263a5d22b296ecaa1bcecc6f3e07bafaa507d1f28bf039b0d9a91862"
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0492-static-edit/phase/result.json",
+      "bytes": 234823,
+      "sha256": "34bc2e94c2dadb38c25c3ea7a7e82bc52f8fde65c1d2e8ff98261a2218df5c4e"
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0492-static-edit/ir-diagnostic-run/result.json",
+      "bytes": 274108,
+      "sha256": "86868c25ee6ff976f9cfca4d19cda287db2181f4822081ca5746c65c641cdccd"
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0492-static-edit/cursor/windows/build.json",
+      "bytes": 63543,
+      "sha256": "f4f5f9b8eae6ea26501bdf66820ba026bfe7d58f89412f21fbd4222704279d8f"
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0492-static-edit/cursor/windows/native/result.json",
+      "bytes": 85965,
+      "sha256": "90449ddf0d2ddbc3010e11731fef8e88951bae1659b2dbf5464c7eb12d8eef15"
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0492-static-edit/cursor/windows/edits/receipt.json",
+      "bytes": 3256,
+      "sha256": "bae201c7aafc1e83ed031a53a929d8da4a9c035a6feabbdda74d3d1623ed12c6"
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0492-static-edit/cursor/windows/edits/small-decl/result.json",
+      "bytes": 130325,
+      "sha256": "96f1e670935db2b38aecb68ad8e820db9d4e8152d2c990246ac53f6c2689de92"
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0492-static-edit/cursor/windows/edits/locals/result.json",
+      "bytes": 147547,
+      "sha256": "0cd940c6891529cd310decdc4233c5ad3848cf614203b35a0a59cc6f37de5408"
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0492-static-edit/cursor/windows/edits/large-decl/result.json",
+      "bytes": 61919,
+      "sha256": "aaae80eb3160adf729ff5c68162368830e030c22b0ae4d7914e5de16d94e8b52"
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0492-static-edit/cursor/linux/build.json",
+      "bytes": 57232,
+      "sha256": "523cb1a756ac97d0b6e5a0094d68a3035e2631fb35db049aa1d9a4b305c28853"
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0492-static-edit/cursor/linux/native/result.json",
+      "bytes": 73069,
+      "sha256": "359ed33d86c8b2254812934dc397e71a4807b1566bd544e1c182b4570fc87b5c"
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0492-static-edit/cursor/linux/edits/receipt.json",
+      "bytes": 3162,
+      "sha256": "4f8ce1eee68aa56795df041bdfd936e07b4bd4d599c70b369a013094deb53c96"
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0492-static-edit/cursor/linux/edits/small-decl/result.json",
+      "bytes": 123897,
+      "sha256": "bf0a14588458ba7a72064124b236b3869970331c8e981c347ccc31a7a4ee8a75"
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0492-static-edit/cursor/linux/edits/locals/result.json",
+      "bytes": 141234,
+      "sha256": "1c77418bbb252c2fb8897aca5ed21aacade7bf0f9df1c1aafea6009b82af0a1d"
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0492-static-edit/cursor/linux/edits/large-decl/result.json",
+      "bytes": 59385,
+      "sha256": "fc9b3dfb3517942d7a767be3c94a5cfae982e1ff5ae4e3402fdf1fb1802fea32"
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0492-static-edit/build-ir.py",
+      "bytes": 10562,
+      "sha256": "04a62a1ed10dda71edf8be3f5297a84c1db86fd03e75e6cc3c1a6526b20b0914"
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0492-static-edit/build.py",
+      "bytes": 3698,
+      "sha256": "66547e6d7b903367f0e7fd5d2d611b91e28fb0b6d0e55b3197068919d0d6b11f"
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0492-static-edit/exercise.py",
+      "bytes": 4666,
+      "sha256": "cfafe982f38f4de47900c868a221359e13ed67f67a5bf004404b0997fa776a21"
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0492-static-edit/linux-protocol.py",
+      "bytes": 2665,
+      "sha256": "ce35a0e78f4c5ec67050d1ec297712528f4f9e2fb103947b7ba77cb60ff1f41f"
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0492-static-edit/make-ir.py",
+      "bytes": 1287,
+      "sha256": "cbbc6590b6e114d288f30cb93ea2dfa909c157b1a0680179382d188613eedb1c"
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0492-static-edit/native.py",
+      "bytes": 2804,
+      "sha256": "c4322bccedb251879dafd6879fa9693b18300be472b030a63749df747825e62e"
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0492-static-edit/pair.py",
+      "bytes": 3057,
+      "sha256": "3b4fdac03dbe02ebf34ea764bfe4819c75be4dd7d0157a65a96e8f7eee329788"
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0492-static-edit/phase.py",
+      "bytes": 3216,
+      "sha256": "1fa9186cdf5e0085265f01e33a614604b1e9c4bdf2895d720d15698f377d1294"
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0492-static-edit/qualification.py",
+      "bytes": 4074,
+      "sha256": "a3e530e3de9d77cd9417a168a2234df1d2080ac39885cc62b1210841fc73b54b"
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0492-static-edit/replay.py",
+      "bytes": 1521,
+      "sha256": "673d64e3e3031ed1d370fe86a7e3a5882a08540c45fcb2cee641744add064094"
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0492-static-edit/run-ir.py",
+      "bytes": 8427,
+      "sha256": "32f4dfd380245f175a54fcff20dba69580c709a8df15040aa1e5baec2bfd985b"
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0492-static-edit/trace.py",
+      "bytes": 5119,
+      "sha256": "a6fe291d620a5703c2b509e58fa9490696d2509a0b3de2cf2c48171b69cc99e7"
+    }
+  ]
+}
