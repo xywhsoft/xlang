@@ -201,6 +201,42 @@ static int pipeline(void)
  xrtFree(directory);xrtFree(entry);xrtFree(dep);xrtFree(project);return 1;
 }
 #if XLS_IR_EXPRESSION_TABLES
+/* Every magnitude in the proposed small positive operand domain, on both
+ * sides of an operator. Keep the native verifier and a fresh full check
+ * independent of any reuse decision reported by the incremental builder. */
+static int integerOperandPipeline(void)
+{
+ char* entry=xrtPathAbs("small-operands.xl");CHECK(entry);
+ xls_worker* w=xlsWorkerCreate(NULL,4);CHECK(w);
+ unsigned reused=0;
+ for(unsigned value=0;value<=128;++value){
+  xstrbuf b={0};
+  CHECK(xrtStrBufAppend(&b,xrtStrView("\xef\xbb\xbf// 参数😀\r\nfunc identity(int v) as int\r\n return v\r\nend\r\n")));
+  for(unsigned i=0;i<12;++i)
+   CHECK(xrtStrBufAppendFormat(&b,"func helper_%u(int v) as int\r\n return identity(v)+%u\r\nend\r\n",i,i));
+  CHECK(xrtStrBufAppendFormat(&b,"func lhs(int v) as int\r\n return %u-identity(v)\r\nend\r\n"
+       "func rhs(int v) as int\r\n return identity(v)+%u\r\nend\r\n"
+       "func product(int v) as int\r\n return v*%u\r\nend\r\n"
+       "func main(...) as int\r\n return lhs(1)+rhs(2)+product(3)\r\nend\r\n",value,value,value));
+  xls_analysis_document doc={"entry",entry,xlsTextCreate(b.Data,b.Size,1024u*1024u,NULL),1,value+1};
+  CHECK(doc.text);
+  fixture_result r=query(w,CHECK_KIND,NULL,&doc,1,"entry","entry");
+  CHECK(r.state==XLS_QUERY_READY && xlsSemanticCheckInfo(r.check).accepted && !badKeys);
+  if(expressionWork.tablesShared && expressionEdits==3)++reused;
+  const XL6_IrModule* ir=xlsSemanticCheckIr(r.check);CHECK(ir && xl6IrVerifyModule(ir,NULL));
+  xls_semantic_input input={entry,b.Data,b.Size};
+  xls_semantic_check* fresh=xlsSemanticCheckCreateInContext(NULL,entry,&input,1,1,NULL,NULL,NULL,0);
+  CHECK(fresh && xlsSemanticCheckInfo(fresh).accepted);
+  char* actual=inputDump(ir);char* expected=inputDump(xlsSemanticCheckIr(fresh));
+  CHECK(actual && expected && !strcmp(actual,expected));
+  xrtFree(expected);xrtFree(actual);xlsSemanticCheckDestroy(fresh);
+  releaseResult(&r);xlsTextRelease(doc.text);xrtStrBufFree(&b);
+ }
+ xlsWorkerDestroy(w);xrtFree(entry);
+ printf("small magnitudes: 129 full IR comparisons, %u shared table edits\n",reused);
+ CHECK(reused==128);
+ return 1;
+}
 static int expressionPipeline(void)
 {
  /* Edits move between functions and include a matching coordinate-only
@@ -391,7 +427,7 @@ int main(void)
 {
  if(!projections() || !borrowedKeys() || !inputFaults() || !pipeline() || !retainedProofBudget())return 1;
 #if XLS_IR_EXPRESSION_TABLES
- if(!expressionPipeline() || expressionFailures!=3)return 1;
+ if(!expressionPipeline() || expressionFailures!=3 || !integerOperandPipeline())return 1;
 #endif
  printf("analysis_ir_input_test passed: %u checks,%u complete canonical key oracles;actual checked pipeline and fresh full IR/AST/diagnostics,negative entity and lexical/domain/identity guards,bounded queries,real allocation failures and borrowed key ownership,held owners\n",checks,keyOracles);return 0;
 }
