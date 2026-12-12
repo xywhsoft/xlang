@@ -1,0 +1,303 @@
+{
+  "schema": 1,
+  "status": "performance-pending",
+  "sourceCommit": "b2b2d6963d0dfb42ec93c974ae7d5fd80ef27e50",
+  "priorEvidence": {
+    "path": "D:/GIT/x-lang/dev/release-materials/provenance/lsp-open-call-performance-20261213.json",
+    "sha256": "366e30c1199f3fff6ac94fb6cfae1dce75b88b38d3baee16bce516fc26655486",
+    "bytes": 33958
+  },
+  "functional": {
+    "path": "D:/GIT/x-lang/dev/release-materials/provenance/lsp-open-call-20261213.json",
+    "sha256": "6dfdd1c49521283b6139d95305e6479b5d7065fd0fc8d87c444b9bad0a4758ab",
+    "bytes": 19299
+  },
+  "method": "One independent complete comparison after a single 15.625 ms CPU median step at rank 192 of 384. Keep the first 95/96 result. Same binary pair, controls, CPU masks, samples and verifier. No further retries or pooling. Require all 96 comparison gates, the unmodified 84/84 calibration, all 14400 matching work and response pairs, and at most 5 percent increase in the 512-single-literal hot CPU mean, cycle median and cycle total in BOTH comparisons.",
+  "registration": {
+    "path": "F:/CodexTestData/xlang-lsp-0502-open-call/formal/independent-comparison/registration.json",
+    "sha256": "0bb53397d16221a07f3a0c5a4a4ed2df13a4bc4a80a500d04762f64e96e13fa8",
+    "bytes": 2294
+  },
+  "preflight": {
+    "path": "F:/CodexTestData/xlang-lsp-0502-open-call/formal/independent-comparison/preflight.json",
+    "sha256": "5daaec40bfe461de6e8d6a328f8478e146e14301c538c387caaad50fca78959b",
+    "bytes": 327
+  },
+  "candidateReport": {
+    "path": "F:/CodexTestData/xlang-lsp-0502-open-call/pair/formal-candidate.json",
+    "sha256": "e900c4b295e8acf81c8f7226a9d22d934935d5e53871d074783ed327eb47ae59",
+    "bytes": 2579
+  },
+  "readiness": {
+    "path": "F:/CodexTestData/xlang-lsp-0502-open-call/formal/independent-comparison/readiness.json",
+    "sha256": "33019d6adc5d1fff1bb4e55a285f6b793e4ce54127eacb5f2595880367194232",
+    "bytes": 4714
+  },
+  "programs": {
+    "xlang_ide.exe": "bad05cb8334962462cf6a163e351f97a1768c51e62613e4f0fdbd58729d20b1c",
+    "xlang_ide_xge.dll": "fcff647fb16551b940f7b9191bd1abded97e0fc2c6a0383ff6999f2af3299ae9",
+    "xlang-ls.exe": "8ffbce651aad4852393ee1e112f1bd65b8cde21a6e1373d40982cda190c43769",
+    "gui-candidate-build-inputs.json": "5cc5b493ecd921611aaac45f36eedf2111e5b9bcf59ccd521780e705381d37fc"
+  },
+  "installedAtCheck": {
+    "xl.exe": "4a035e0425f4e0b3dc555a656d4448aec09a4daa27e150d37c2f2240eccff5fe",
+    "xl.dll": "2406ef6dc702810adb73235dbc2b7ec85ce36ffd69a98cf0f569ed234d91f800",
+    "xlc.dll": "da7c982e5a5ef52bcd4188d385fe9a2483f121f07e61c1d29fa5fc7dfbc735d6",
+    "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+    "xlang_ide_xge.dll": "fcff647fb16551b940f7b9191bd1abded97e0fc2c6a0383ff6999f2af3299ae9",
+    "xlang_ide.exe": "86f047ea3415bc8cedab271078740fe1582024bc7afb2b239fa503e903de966e",
+    "xlang-ls.exe": "9a0d390e027f7a52a84dc5a04c376e92fa13cd6ec79b1314d4ad1482699247ae"
+  },
+  "externalPublishPerformed": false,
+  "sameImageControl": {
+    "receipt": {
+      "path": "F:/CodexTestData/xlang-lsp-0502-open-call/formal/calibration/qualification.json",
+      "sha256": "6ac59594e2218da2b122e69451b1c1ae0ee2e8fba6a5a216faf0426874837044",
+      "bytes": 3795
+    },
+    "passed": 84,
+    "total": 84,
+    "matched": 14400,
+    "matchingWork": 14400
+  },
+  "comparison": {
+    "receipt": {
+      "path": "F:/CodexTestData/xlang-lsp-0502-open-call/formal/independent-comparison/comparison/qualification.json",
+      "sha256": "6b3fd6cb04aa96d57d68699ae13a114c1bc8f8740ad3600053736b607bd94a8d",
+      "bytes": 3783
+    },
+    "diagnostics": {
+      "path": "F:/CodexTestData/xlang-lsp-0502-open-call/formal/independent-comparison/diagnostics.json",
+      "sha256": "99e5dac383f11df5fab252c340cb305051391a910c1ae24ae09f7ae29569e531",
+      "bytes": 10825
+    },
+    "host": {
+      "policy": "windows-system-filetime-v1",
+      "samples": 1920,
+      "belowClockResolution": 0,
+      "minimumIdlePercent": 35.714285714285715,
+      "medianIdlePercent": 71.70651762827248,
+      "maximumIdlePercent": 83.75
+    },
+    "queries": 28800,
+    "processes": 1920,
+    "passed": 95,
+    "total": 96,
+    "matched": 14400,
+    "matchingWork": 14400,
+    "failed": [
+      "512-imported-literal/hot/cpuP50"
+    ],
+    "priorMissesAndNewMisses": {
+      "512-single-literal/hot/cpuP50": {
+        "name": "512-single-literal/hot/cpuP50",
+        "actual": 93.75,
+        "limit": 98.4375,
+        "passed": true,
+        "baseline": 93.75
+      },
+      "512-imported-literal/hot/cpuP50": {
+        "name": "512-imported-literal/hot/cpuP50",
+        "actual": 125.0,
+        "limit": 114.84375,
+        "passed": false,
+        "baseline": 109.375
+      }
+    },
+    "wire": [],
+    "cpu": [
+      {
+        "gate": {
+          "name": "512-imported-literal/hot/cpuP50",
+          "actual": 125.0,
+          "limit": 114.84375,
+          "passed": false,
+          "baseline": 109.375
+        },
+        "observedCpuStepMs": 15.625,
+        "cpuMedianGapMs": 15.625,
+        "processCyclesP50": {
+          "baseline": 407169910,
+          "candidate": 409654105
+        },
+        "pairedCycleDeltaP50": 2252880.0,
+        "zeroCpuSamples": {
+          "baseline": 0,
+          "candidate": 0
+        }
+      }
+    ]
+  },
+  "extraChecks": {
+    "ready": false,
+    "formal": "performance-pending",
+    "results": {
+      "sampledCpuMeanMs": 1.0094295143800094,
+      "processCyclesP50": 1.0105907931121145,
+      "processCyclesTotal": 1.0078747462909368
+    },
+    "first": {
+      "sampledCpuMeanMs": 1.0163226116178588,
+      "processCyclesP50": 1.0100047218879031,
+      "processCyclesTotal": 1.0125344430144834
+    }
+  },
+  "decision": {
+    "path": "F:/CodexTestData/xlang-lsp-0502-open-call/formal/independent-comparison/decision.json",
+    "sha256": "997c2f21fd59102a96a1eeba068ab6ee912cab564a0b70a2392fd4abccedbda0",
+    "bytes": 360
+  },
+  "samples": {
+    "512-single-literal": {
+      "wire": {
+        "baseline": {
+          "p50": 88.2145,
+          "p95": 96.6834
+        },
+        "candidate": {
+          "p50": 89.1465,
+          "p95": 96.2455
+        }
+      },
+      "cpu": {
+        "observedStepMs": 15.625,
+        "baseline": {
+          "samples": 384,
+          "zeroCpuSamples": 0,
+          "cpuP50Ms": 93.75,
+          "medianRank": 192,
+          "equalRanks": [
+            185,
+            382
+          ],
+          "sampledCpuTotalMs": 33140.625,
+          "sampledCpuMeanMs": 86.3037109375,
+          "processCyclesP50": 298446015,
+          "processCyclesTotal": 116165995856
+        },
+        "candidate": {
+          "samples": 384,
+          "zeroCpuSamples": 0,
+          "cpuP50Ms": 93.75,
+          "medianRank": 192,
+          "equalRanks": [
+            168,
+            380
+          ],
+          "sampledCpuTotalMs": 33453.125,
+          "sampledCpuMeanMs": 87.11751302083333,
+          "processCyclesP50": 301606795,
+          "processCyclesTotal": 117080773601
+        }
+      },
+      "initialCpu": {
+        "observedStepMs": 15.625,
+        "baseline": {
+          "samples": 384,
+          "zeroCpuSamples": 0,
+          "cpuP50Ms": 78.125,
+          "medianRank": 192,
+          "equalRanks": [
+            1,
+            221
+          ],
+          "sampledCpuTotalMs": 32546.875,
+          "sampledCpuMeanMs": 84.75748697916667,
+          "processCyclesP50": 295750350,
+          "processCyclesTotal": 114235886696
+        },
+        "candidate": {
+          "samples": 384,
+          "zeroCpuSamples": 0,
+          "cpuP50Ms": 93.75,
+          "medianRank": 192,
+          "equalRanks": [
+            190,
+            382
+          ],
+          "sampledCpuTotalMs": 33078.125,
+          "sampledCpuMeanMs": 86.14095052083333,
+          "processCyclesP50": 298709250,
+          "processCyclesTotal": 115667769908
+        }
+      }
+    },
+    "512-imported-literal": {
+      "wire": {
+        "baseline": {
+          "p50": 119.2968,
+          "p95": 128.462
+        },
+        "candidate": {
+          "p50": 119.9986,
+          "p95": 128.5818
+        }
+      },
+      "cpu": {
+        "observedStepMs": 15.625,
+        "baseline": {
+          "samples": 384,
+          "zeroCpuSamples": 0,
+          "cpuP50Ms": 109.375,
+          "medianRank": 192,
+          "equalRanks": [
+            1,
+            196
+          ],
+          "sampledCpuTotalMs": 44968.75,
+          "sampledCpuMeanMs": 117.10611979166667,
+          "processCyclesP50": 407169910,
+          "processCyclesTotal": 157812029864
+        },
+        "candidate": {
+          "samples": 384,
+          "zeroCpuSamples": 0,
+          "cpuP50Ms": 125.0,
+          "medianRank": 192,
+          "equalRanks": [
+            161,
+            380
+          ],
+          "sampledCpuTotalMs": 45562.5,
+          "sampledCpuMeanMs": 118.65234375,
+          "processCyclesP50": 409654105,
+          "processCyclesTotal": 158838932666
+        }
+      },
+      "initialCpu": {
+        "observedStepMs": 15.625,
+        "baseline": {
+          "samples": 384,
+          "zeroCpuSamples": 0,
+          "cpuP50Ms": 125.0,
+          "medianRank": 192,
+          "equalRanks": [
+            178,
+            377
+          ],
+          "sampledCpuTotalMs": 45343.75,
+          "sampledCpuMeanMs": 118.08268229166667,
+          "processCyclesP50": 407209355,
+          "processCyclesTotal": 158197530961
+        },
+        "candidate": {
+          "samples": 384,
+          "zeroCpuSamples": 0,
+          "cpuP50Ms": 125.0,
+          "medianRank": 192,
+          "equalRanks": [
+            160,
+            376
+          ],
+          "sampledCpuTotalMs": 45656.25,
+          "sampledCpuMeanMs": 118.896484375,
+          "processCyclesP50": 410442970,
+          "processCyclesTotal": 159645070864
+        }
+      }
+    }
+  },
+  "installed": false,
+  "installedVersion": "0.138",
+  "candidateVersion": "0.139"
+}
