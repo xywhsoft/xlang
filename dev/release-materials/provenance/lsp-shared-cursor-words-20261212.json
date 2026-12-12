@@ -1,0 +1,323 @@
+{
+  "schema": 1,
+  "status": "functional-results-passed",
+  "sourceCommit": "70595783442dda3ceba11994f77d686bb138e827",
+  "inputs": [
+    {
+      "path": "ide/src/analysis/syntax.c",
+      "bytes": 27954,
+      "sha256": "1f961c2adc9d13cf103a6a37a983d3b1c76b0f1d1a12c6f8d2216f6696625e8c"
+    },
+    {
+      "path": "ide/src/analysis/syntax_cursor_word.inc",
+      "bytes": 11664,
+      "sha256": "07783bd19280eff596354c17d834956ed61de048f8487e47db4121d56e30a27c"
+    },
+    {
+      "path": "ide/tests/analysis_syntax_storage_test.c",
+      "bytes": 24017,
+      "sha256": "4c0ecdfbc9bc51082e22c6f453ed05623b5fc9431043ad48b24b3fa04ded3eb9"
+    }
+  ],
+  "scope": "Immutable cursor chunks with bounded coordinates. Size and cancellation count logical nodes including reused declarations. All ambiguous mappings retain the full walk.",
+  "comparison": "Same 0487 IDE, compiler, SDK and dependencies. Only syntax.o changed relative to the 0483 server. The installed release is the separate reference for the functional matrix.",
+  "releaseChanged": false,
+  "serverVersion": "0.137",
+  "formalCandidate": {
+    "path": "F:/CodexTestData/xlang-lsp-0488-cursor-word-shared/pair/formal-candidate.json",
+    "bytes": 2640,
+    "sha256": "bbbb9f182b3db2604633d6c287a8ad7308549f64bc906744f6ff03e00d10342a"
+  },
+  "windowsGui": 19,
+  "workspace": {
+    "sourceLines": 109256,
+    "roots": 17,
+    "edits": 8,
+    "closeCycles": 2
+  },
+  "functional": {
+    "queries": 1440,
+    "processes": 96
+  },
+  "runtime": {
+    "xl.exe": "4a035e0425f4e0b3dc555a656d4448aec09a4daa27e150d37c2f2240eccff5fe",
+    "xl.dll": "2406ef6dc702810adb73235dbc2b7ec85ce36ffd69a98cf0f569ed234d91f800",
+    "xlc.dll": "da7c982e5a5ef52bcd4188d385fe9a2483f121f07e61c1d29fa5fc7dfbc735d6",
+    "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+    "xlang_ide_xge.dll": "fcff647fb16551b940f7b9191bd1abded97e0fc2c6a0383ff6999f2af3299ae9",
+    "xlang_ide.exe": "6871fbe562f110cc7d7ea337e15a9b02622f12542d0e590571a95e64db5410fa",
+    "xlang-ls.exe": "7c93497c35e1ebae703cd8b88fead6b0671568fa57dc193701ef193681b3dfe2"
+  },
+  "gui": "8afe1801a18a704dc3d2589edbc89009a06fa80451ff6866528c8c80df59c87e",
+  "relink": {
+    "path": "F:/CodexTestData/xlang-lsp-0488-cursor-word-shared/pair/relink.json",
+    "bytes": 319822,
+    "sha256": "05708c5ed27fd5a69a755e07b061c434bf29d5ae64a027f667adfd8e9c12ada6"
+  },
+  "timingScope": "ABBA twice over stdio. Each process measures one didOpen and 32 alternating insert/delete edits, including transport to the first matching completion reply. Identical visible results and counters. Four cold observations per image only.",
+  "platforms": {
+    "windows": {
+      "build": {
+        "path": "F:/CodexTestData/xlang-lsp-0488-cursor-word-shared/windows/build.json",
+        "bytes": 40766,
+        "sha256": "4940c50442a1791d691bd5905007c6d17e4a84b52b41d7993ce392b67566fff3"
+      },
+      "baseline": "ad7ea1f4344e194e27e50a5cb1d15603a4bae4db4a9632b47acbdb9a42e1b8df",
+      "candidate": "4c6cb001166ac37351da4f401d772bdc0635e7cc01ad119f4766010f57a07b71",
+      "nativeReceipt": {
+        "path": "F:/CodexTestData/xlang-lsp-0488-cursor-word-shared/windows/tests/receipt.json",
+        "bytes": 55681,
+        "sha256": "a2603db80bb7ad4b7b20dd3863f36233a18d60dcc439c0e44e1065a209a13f40"
+      },
+      "nativeChecks": {
+        "syntax_storage": 671,
+        "cursor_syntax": 2306,
+        "completion_session": 1389,
+        "completion_unit": 2306,
+        "incremental_syntax": 1181,
+        "incremental_check": 3062
+      },
+      "completionReceipt": {
+        "path": "F:/CodexTestData/xlang-lsp-0488-cursor-word-shared/windows/stdio/receipt.json",
+        "bytes": 14484,
+        "sha256": "c117d3485606840210f4161e615c24aec888d79f6e7b959cd5fd3bd57db21eb8"
+      },
+      "completionCases": 152,
+      "additionalCompletionFactsQueries": 36,
+      "fullProtocol": {
+        "path": "F:/CodexTestData/xlang-lsp-0488-cursor-word-shared/pair/paired-protocol/result.json",
+        "bytes": 95091,
+        "sha256": "8c4e9b76c5035a05425e18601aaaf4d607d865db2a211af229c47d7f7747b554"
+      },
+      "protocolGroups": 53,
+      "wordEdits": {
+        "path": "F:/CodexTestData/xlang-lsp-0488-cursor-word-shared/windows/word-comparison/result.json",
+        "bytes": 106082,
+        "sha256": "3e064e05bd45b37a7bf57caee4d540df0b07db73d5c1ead18c4521c893c7591c"
+      },
+      "wordFixtureBytes": 1048567,
+      "logicalNodesPerEdit": 90127,
+      "timing": {
+        "stock-cold": {
+          "samples": 4,
+          "p50Ms": 513.3278,
+          "p95Ms": 529.557,
+          "maxMs": 529.557
+        },
+        "stock-edit": {
+          "samples": 128,
+          "p50Ms": 18.553350000000002,
+          "p95Ms": 23.3267,
+          "maxMs": 49.2664
+        },
+        "next-cold": {
+          "samples": 4,
+          "p50Ms": 523.2929,
+          "p95Ms": 544.5235,
+          "maxMs": 544.5235
+        },
+        "next-edit": {
+          "samples": 128,
+          "p50Ms": 2.9959,
+          "p95Ms": 4.6649,
+          "maxMs": 25.4643
+        }
+      }
+    },
+    "linux": {
+      "build": {
+        "path": "F:/CodexTestData/xlang-lsp-0488-cursor-word-shared/linux/build.json",
+        "bytes": 34402,
+        "sha256": "e72ad841909e0a2e5b119c21126fa7437448871a4953592caa298a200555510c"
+      },
+      "baseline": "50768116fac952a04d0aa9c3d2299207d83a4d3ac9528986ba55c607e923a99d",
+      "candidate": "f0ef633c5398a31479cb7230a1754c0fd9dc0450f90eb2edacea3c51d20c71b1",
+      "nativeReceipt": {
+        "path": "F:/CodexTestData/xlang-lsp-0488-cursor-word-shared/linux/tests/receipt.json",
+        "bytes": 51859,
+        "sha256": "c26950e1deb0846a2091be9a2414bab582b66bb71a28e9322cf6385756c0d5ae"
+      },
+      "nativeChecks": {
+        "syntax_storage": 671,
+        "cursor_syntax": 2306,
+        "completion_session": 1389,
+        "completion_unit": 2306,
+        "incremental_syntax": 1181,
+        "incremental_check": 3062
+      },
+      "completionReceipt": {
+        "path": "F:/CodexTestData/xlang-lsp-0488-cursor-word-shared/linux/tests/receipt.json",
+        "bytes": 51859,
+        "sha256": "c26950e1deb0846a2091be9a2414bab582b66bb71a28e9322cf6385756c0d5ae"
+      },
+      "completionCases": 152,
+      "additionalCompletionFactsQueries": 36,
+      "fullProtocol": {
+        "path": "F:/CodexTestData/xlang-lsp-0488-cursor-word-shared/full-protocol-linux/result.json",
+        "bytes": 29966,
+        "sha256": "04c093f18a8a5de4bd37ab114881dd82554cc3331ce8ceaf9a667e9f3e36d4e5"
+      },
+      "protocolGroups": 52,
+      "wordEdits": {
+        "path": "F:/CodexTestData/xlang-lsp-0488-cursor-word-shared/linux/word-comparison/result.json",
+        "bytes": 101821,
+        "sha256": "80a97a72f006289c544c307bc91cebae5e689815752c4974b644672cae8c1c14"
+      },
+      "wordFixtureBytes": 1048567,
+      "logicalNodesPerEdit": 90127,
+      "timing": {
+        "stock-cold": {
+          "samples": 4,
+          "p50Ms": 600.6047705,
+          "p95Ms": 629.093726,
+          "maxMs": 629.093726
+        },
+        "stock-edit": {
+          "samples": 128,
+          "p50Ms": 20.3974545,
+          "p95Ms": 23.855105,
+          "maxMs": 42.715008
+        },
+        "next-cold": {
+          "samples": 4,
+          "p50Ms": 589.237918,
+          "p95Ms": 661.986632,
+          "maxMs": 661.986632
+        },
+        "next-edit": {
+          "samples": 128,
+          "p50Ms": 2.0968,
+          "p95Ms": 4.377301,
+          "maxMs": 25.683805
+        }
+      }
+    }
+  },
+  "frames": {
+    "result": {
+      "path": "F:/CodexTestData/xlang-lsp-0488-cursor-word-shared/frames/result.json",
+      "bytes": 8285,
+      "sha256": "46346e6cb7f987d84be5e0d0de8e35637a8606de73cb060a51cd299811f9db25"
+    },
+    "scope": "Same hidden Windows IDE frame fixture, warm servers, ABBA, shared path. Input through render submission, excluding desktop composition. Small document and tail regressions retained.",
+    "summary": {
+      "1048576-auto-next": {
+        "sendToReceive": {
+          "samples": 32,
+          "p50Ms": 4.853,
+          "p95Ms": 25.983400000000003
+        },
+        "renderSubmitted": {
+          "samples": 32,
+          "p50Ms": 33.567099999999996,
+          "p95Ms": 52.6958
+        }
+      },
+      "1048576-auto-stock": {
+        "sendToReceive": {
+          "samples": 32,
+          "p50Ms": 23.0763,
+          "p95Ms": 45.1254
+        },
+        "renderSubmitted": {
+          "samples": 32,
+          "p50Ms": 51.5018,
+          "p95Ms": 73.9912
+        }
+      },
+      "1048576-forced-next": {
+        "sendToReceive": {
+          "samples": 32,
+          "p50Ms": 5.459300000000001,
+          "p95Ms": 7.164200000000001
+        },
+        "renderSubmitted": {
+          "samples": 32,
+          "p50Ms": 34.490700000000004,
+          "p95Ms": 41.5774
+        }
+      },
+      "1048576-forced-stock": {
+        "sendToReceive": {
+          "samples": 32,
+          "p50Ms": 23.35765,
+          "p95Ms": 26.319499999999998
+        },
+        "renderSubmitted": {
+          "samples": 32,
+          "p50Ms": 52.7993,
+          "p95Ms": 67.6285
+        }
+      },
+      "8192-auto-next": {
+        "sendToReceive": {
+          "samples": 32,
+          "p50Ms": 1.4637500000000003,
+          "p95Ms": 2.5896
+        },
+        "renderSubmitted": {
+          "samples": 32,
+          "p50Ms": 12.4028,
+          "p95Ms": 15.2899
+        }
+      },
+      "8192-auto-stock": {
+        "sendToReceive": {
+          "samples": 32,
+          "p50Ms": 1.7028500000000002,
+          "p95Ms": 2.8215
+        },
+        "renderSubmitted": {
+          "samples": 32,
+          "p50Ms": 10.93365,
+          "p95Ms": 12.3798
+        }
+      },
+      "8192-forced-next": {
+        "sendToReceive": {
+          "samples": 32,
+          "p50Ms": 1.3708500000000003,
+          "p95Ms": 1.9104000000000005
+        },
+        "renderSubmitted": {
+          "samples": 32,
+          "p50Ms": 12.8027,
+          "p95Ms": 15.0186
+        }
+      },
+      "8192-forced-stock": {
+        "sendToReceive": {
+          "samples": 32,
+          "p50Ms": 1.7037999999999998,
+          "p95Ms": 2.4655999999999993
+        },
+        "renderSubmitted": {
+          "samples": 32,
+          "p50Ms": 12.70035,
+          "p95Ms": 16.001
+        }
+      }
+    }
+  },
+  "windowsProbe": {
+    "stock": {
+      "probe": {
+        "path": "F:/CodexTestData/xlang-lsp-0488-cursor-word-shared/windows-stock/trace.json",
+        "bytes": 28679,
+        "sha256": "72cf71a443e7a6e102a9e72d39fd55c4db3414b1b3f11cac5f77f7851fbb92b9"
+      },
+      "samples": 9,
+      "proofMedianMs": 15.0154
+    },
+    "next": {
+      "probe": {
+        "path": "F:/CodexTestData/xlang-lsp-0488-cursor-word-shared/windows-next/trace.json",
+        "bytes": 28663,
+        "sha256": "48c2ac32a04ea1c2d4e113fe1d2960c2184bcb81691a0c56964f9bdcab0c0d40"
+      },
+      "samples": 9,
+      "proofMedianMs": 0.3
+    }
+  },
+  "releaseAssessment": "Targeted completion measurements and functional checks only. Release matrix timing is assessed separately. The 1 MiB automatic render P95 exceeded 50 ms."
+}
