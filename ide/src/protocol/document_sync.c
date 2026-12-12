@@ -43,7 +43,7 @@ static sync_entry* find(const xarray* entries,const char* uri)
     }
     return NULL;
 }
-static sync_entry* createEntry(const xls_sync_document* document,sync_entry* previous,int* clock)
+static sync_entry* createEntry(const xls_sync_document* document,sync_entry* previous,int* clock,xls_text_edit* delta)
 {
     sync_entry* entry=xrtMalloc(sizeof(*entry));
     if(!entry) return NULL;
@@ -56,15 +56,19 @@ static sync_entry* createEntry(const xls_sync_document* document,sync_entry* pre
     else if(!xlsInputStateUri(entry->uri,entry->uriHash)) { release(entry); return NULL; }
     entry->identity=document->identity; entry->revision=document->revision;
     int same=previous && previous->identity==document->identity;
-    if(same && xlsTextSize(previous->text)==document->length &&
+    if(same && delta) {
+        entry->text=xlsTextUpdateFromBytes(previous->text,document->text,document->length,TEXT_LIMIT,delta);
+    } else if(same && xlsTextSize(previous->text)==document->length &&
         !memcmp(xlsTextData(previous->text),document->text,document->length)) {
-        entry->text=xlsTextRetain(previous->text); entry->version=previous->version;
-    } else {
+        entry->text=xlsTextRetain(previous->text);
+    } else entry->text=xlsTextCreate(document->text,document->length,TEXT_LIMIT,NULL);
+    if(!entry->text) { release(entry); return NULL; }
+
+    if(same && entry->text==previous->text) entry->version=previous->version;
+    else {
         if((clock && *clock==INT_MAX) || (!clock && same && previous->version==INT_MAX)) { release(entry); return NULL; }
         entry->version=clock ? ++*clock : same ? previous->version+1 : 1;
-        entry->text=xlsTextCreate(document->text,document->length,TEXT_LIMIT,NULL);
     }
-    if(!entry->text) { release(entry); return NULL; }
     return entry;
 }
 
@@ -131,7 +135,7 @@ static xvalue* position(xls_position at)
         !put(result,"character",xrtValueInt((int64)at.character))) { xrtValueRelease(result); return NULL; }
     return result;
 }
-static int plan(xarray* messages,const char* method,sync_entry* entry,sync_entry* previous,int kind)
+static int plan(xarray* messages,const char* method,sync_entry* entry,const xls_text_edit* delta)
 {
     xvalue *params=xrtValueObject(),*document=xrtValueObject(),*changes=NULL,*change=NULL,*range=NULL;
     int okay=params && document && put(document,"uri",xrtValueString(sv(entry->uri)));
@@ -143,15 +147,16 @@ static int plan(xarray* messages,const char* method,sync_entry* entry,sync_entry
             put(document,"text",xrtValueString((xstrview){xlsTextData(entry->text),bytes}));
     } else if(okay && !strcmp(method,"textDocument/didChange")) {
         changes=xrtValueArray(); change=xrtValueObject();
-        xls_text_edit delta={0};
-        if(kind==2) {
+        xstrview text={xlsTextData(entry->text),xlsTextSize(entry->text)};
+        if(delta) {
             range=xrtValueObject();
-            okay=range && xlsTextDiff(previous->text,entry->text,&delta)==1 &&
-                put(range,"start",position(delta.start)) && put(range,"end",position(delta.end)) &&
+            okay=range && delta->hasRange &&
+                put(range,"start",position(delta->start)) && put(range,"end",position(delta->end)) &&
                 xrtValueObjectSet(change,sv("range"),range);
-        } else { delta.text=xlsTextData(entry->text); delta.length=xlsTextSize(entry->text); }
-        bytes=delta.length;
-        okay=okay && changes && change && put(change,"text",xrtValueString((xstrview){delta.text,delta.length})) &&
+            text=(xstrview){delta->text,delta->length};
+        }
+        bytes=text.Size;
+        okay=okay && changes && change && put(change,"text",xrtValueString(text)) &&
             xrtValueArrayAppend(changes,change) && xrtValueObjectSet(params,sv("contentChanges"),changes);
     }
     okay=okay && xrtValueObjectSet(params,sv("textDocument"),document);
@@ -166,6 +171,7 @@ int xlsSyncUpdate(xls_sync* sync,const xls_sync_document* documents,size_t count
 {
     if(!sync || sync->failed || !emit || count>DOC_LIMIT || (count && !documents)) return 0;
     xarray next={0},messages={0}; size_t total=0; int okay=0,nextVersion=sync->nextVersion;
+    xls_text_edit deltas[DOC_LIMIT];
     if(!xrtArrayInit(&next,sizeof(sync_entry*)) || !xrtArrayInit(&messages,sizeof(sync_message))) goto finished;
     for(size_t i=0;i<count;++i) {
         const xls_sync_document* document=&documents[i];
@@ -174,20 +180,22 @@ int xlsSyncUpdate(xls_sync* sync,const xls_sync_document* documents,size_t count
             !xrtUtf8Valid(sv(document->uri),NULL) || find(&next,document->uri)) goto finished;
         total+=document->length;
         sync_entry* old=find(&sync->entries,document->uri);
+        xls_text_edit* delta=sync->kind==2 ? &deltas[i] : NULL;
         sync_entry* entry=old && old->identity==document->identity && old->revision==document->revision ?
-            retain(old) : createEntry(document,old,sync->monotonic ? &nextVersion : NULL);
+            retain(old) : createEntry(document,old,sync->monotonic ? &nextVersion : NULL,delta);
         if(!entry) goto finished;
         if(xlsTextSize(entry->text)!=document->length || !xrtArrayPush(&next,&entry)) { release(entry); goto finished; }
     }
     for(size_t i=0;i<sync->entries.Count;++i) {
         sync_entry* old=*(sync_entry**)xrtArrayGet(&sync->entries,i),*entry=find(&next,old->uri);
-        if((!entry || old->identity!=entry->identity) && !plan(&messages,"textDocument/didClose",old,NULL,sync->kind)) goto finished;
+        if((!entry || old->identity!=entry->identity) && !plan(&messages,"textDocument/didClose",old,NULL)) goto finished;
     }
     for(size_t i=0;i<next.Count;++i) {
         sync_entry* entry=*(sync_entry**)xrtArrayGet(&next,i),*old=find(&sync->entries,entry->uri);
         if(!old || entry->identity!=old->identity) {
-            if(!plan(&messages,"textDocument/didOpen",entry,NULL,sync->kind)) goto finished;
-        } else if(entry->text!=old->text && !plan(&messages,"textDocument/didChange",entry,old,sync->kind)) goto finished;
+            if(!plan(&messages,"textDocument/didOpen",entry,NULL)) goto finished;
+        } else if(entry->text!=old->text &&
+            !plan(&messages,"textDocument/didChange",entry,sync->kind==2 ? &deltas[i] : NULL)) goto finished;
     }
     for(size_t i=0;i<messages.Count;++i) {
         sync_message* message=xrtArrayGet(&messages,i);

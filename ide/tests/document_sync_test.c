@@ -131,6 +131,10 @@ int main(void)
     clear(&target); ++docs[0].revision;
     CHECK(xlsSyncUpdate(sync,docs,2,emit,&target) && !target.calls && xlsSyncVersion(sync,docs[0].uri)==2);
     CHECK(xlsSyncInputState(sync,digest,&online) && !strcmp(digest,after));
+    xls_sync_document invalid=docs[0];
+    invalid.text="A\xf0\x9fZ\r\n"; invalid.length=strlen(invalid.text); ++invalid.revision;
+    CHECK(!xlsSyncUpdate(sync,&invalid,1,emit,&target) && !target.calls && xlsSyncVersion(sync,docs[0].uri)==2);
+    CHECK(xlsSyncInputState(sync,digest,&online) && online==2 && !strcmp(digest,after));
     docs[0].identity=99;
     CHECK(xlsSyncUpdate(sync,docs,2,emit,&target) && target.messages.Count==2 && xlsSyncVersion(sync,docs[0].uri)==1);
     CHECK(xlsSyncInputState(sync,digest,&online) && !strcmp(digest,before)); /* bindings alone deliberately exclude body/model identity */
@@ -191,12 +195,37 @@ int main(void)
         CHECK(old && next && changed==(strcmp(cases[i],cases[j])!=0));
         xls_text* applied=xlsTextApply(old,&edit,changed ? 1 : 0,4096,NULL);
         CHECK(applied && !strcmp(xlsTextData(applied),cases[j]) && !strcmp(xlsTextData(old),cases[i]));
+        xls_text_edit delta={0};
+        xls_text* updated=xlsTextUpdateFromBytes(old,cases[j],strlen(cases[j]),4096,&delta);
+        CHECK(updated && (updated!=old)==changed && !strcmp(xlsTextData(updated),cases[j]));
+        CHECK(xlsTextLines(updated)==xlsTextLines(next) && delta.hasRange==changed);
+        if(changed) {
+            CHECK(delta.length==edit.length && !memcmp(delta.text,edit.text,edit.length));
+            CHECK(delta.start.line==edit.start.line && delta.start.character==edit.start.character);
+            CHECK(delta.end.line==edit.end.line && delta.end.character==edit.end.character);
+        }
+        for(size_t at=0;at<=strlen(cases[j]);++at) {
+            xls_position actual={0},expected={0};
+            int valid=xlsTextPosition(next,at,&expected);
+            CHECK(xlsTextPosition(updated,at,&actual)==valid);
+            if(valid) CHECK(actual.line==expected.line && actual.character==expected.character);
+        }
         for(size_t at=0;at<=strlen(cases[i]);++at) {
             xls_position position={0}; size_t offset=999;
             if(xlsTextPosition(old,at,&position)) CHECK(xlsTextOffset(old,position,&offset) && offset==at);
         }
-        xlsTextRelease(old); xlsTextRelease(next); xlsTextRelease(applied);
+        xlsTextRelease(old); xlsTextRelease(next); xlsTextRelease(applied); xlsTextRelease(updated);
     }
+    xls_text* utf8=xlsTextCreate("a😀b",6,4096,NULL);
+    const struct {const char* text;size_t length;} invalidBytes[]={
+        {"a\0b",3},{"a\xf0\x9f" "b",4},{"a\x80" "b",3},{"a\xed\xa0\x80" "b",5},{"a😀b",4},
+    };
+    CHECK(utf8);
+    for(size_t i=0;i<sizeof(invalidBytes)/sizeof(*invalidBytes);++i) {
+        xls_text_edit delta={0};
+        CHECK(!xlsTextUpdateFromBytes(utf8,invalidBytes[i].text,invalidBytes[i].length,4096,&delta) && !delta.hasRange);
+    }
+    xlsTextRelease(utf8);
     clear(&target); xrtArrayUnit(&target.messages);
     printf("document_sync_test passed: %d checks; retained revisions, delta/full modes, Unicode/CRLF alignment, atomic validation, document identity, bounded URI/version receipts and failed transport isolation.\n",checks);
     return 0;

@@ -1,0 +1,427 @@
+{
+  "schema": 1,
+  "status": "gui-candidate-verified",
+  "sourceFiles": [
+    {
+      "path": "ide/src/analysis/text.c",
+      "sha256": "40a595d1a401bcc0e7ef64954300488e9a7bd354cad4a0522f64908682096428",
+      "bytes": 19590
+    },
+    {
+      "path": "ide/src/analysis/text.h",
+      "sha256": "341a0ed34b72c197ce6dd67de65f8fe0c632ee5e3ce0dad2eccee8b7b8a8e19b",
+      "bytes": 3447
+    },
+    {
+      "path": "ide/src/protocol/document_sync.c",
+      "sha256": "9e0c85ed2ea69a8b9e120d5c767c959fcdb832d74e29aa37beff8cea211929e1",
+      "bytes": 10710
+    },
+    {
+      "path": "ide/tests/document_sync_test.c",
+      "sha256": "da37cc4ea76a3e75db0125d9f3d868525d9288d8a9949f6eb93794a1013a6619",
+      "bytes": 16474
+    },
+    {
+      "path": "ide/tests/analysis_text_test.c",
+      "sha256": "15c798677f5bcf91986eccafcb6a20364cad49a89ebbe69ec2adcd546b6a6aa8",
+      "bytes": 20033
+    },
+    {
+      "path": "ide/tests/sync_plan_test.c",
+      "sha256": "1d45ccc6e7c7afb331094e6dc70277ea3a3694bfb5cbfd5014bc7fae6b59b7c7",
+      "bytes": 13654
+    }
+  ],
+  "runtime": {
+    "xl.exe": "4a035e0425f4e0b3dc555a656d4448aec09a4daa27e150d37c2f2240eccff5fe",
+    "xl.dll": "2406ef6dc702810adb73235dbc2b7ec85ce36ffd69a98cf0f569ed234d91f800",
+    "xlc.dll": "da7c982e5a5ef52bcd4188d385fe9a2483f121f07e61c1d29fa5fc7dfbc735d6",
+    "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+    "xlang_ide_xge.dll": "fcff647fb16551b940f7b9191bd1abded97e0fc2c6a0383ff6999f2af3299ae9",
+    "xlang_ide.exe": "6871fbe562f110cc7d7ea337e15a9b02622f12542d0e590571a95e64db5410fa",
+    "xlang-ls.exe": "7c93497c35e1ebae703cd8b88fead6b0671568fa57dc193701ef193681b3dfe2"
+  },
+  "testedIdeSha256": "8afe1801a18a704dc3d2589edbc89009a06fa80451ff6866528c8c80df59c87e",
+  "isolatedPhaseTrace": {
+    "evidence": {
+      "path": "F:/CodexTestData/xlang-lsp-0487-completion-critical-path/trace/result.json",
+      "sha256": "99a34da4083a77d38405baa19cf9f1bbf3aedb283ef49818c265d0f1e2beb3db",
+      "bytes": 383059
+    },
+    "samplesPerCase": 32,
+    "largeFile": {
+      "1048576-0": {
+        "input": {
+          "samples": 32,
+          "p50Ms": 10.381450000000001,
+          "p95Ms": 14.8962
+        },
+        "beforeCapture": {
+          "samples": 32,
+          "p50Ms": 0.11555000000000071,
+          "p95Ms": 0.1424000000000003
+        },
+        "capture": {
+          "samples": 32,
+          "p50Ms": 0.3169999999999993,
+          "p95Ms": 0.47850000000000037
+        },
+        "submitToReady": {
+          "samples": 32,
+          "p50Ms": 6.0612,
+          "p95Ms": 8.2963
+        },
+        "readyToSend": {
+          "samples": 32,
+          "p50Ms": 0.014599999999997948,
+          "p95Ms": 0.020199999999999108
+        },
+        "sendToReceive": {
+          "samples": 32,
+          "p50Ms": 19.415550000000003,
+          "p95Ms": 23.847099999999998
+        },
+        "receiveToApply": {
+          "samples": 32,
+          "p50Ms": 0.6108000000000011,
+          "p95Ms": 1.544000000000004
+        },
+        "showPopup": {
+          "samples": 32,
+          "p50Ms": 0.8119499999999995,
+          "p95Ms": 1.1622999999999948
+        },
+        "popupToRender": {
+          "samples": 32,
+          "p50Ms": 5.170000000000002,
+          "p95Ms": 9.347499999999997
+        },
+        "renderSubmitted": {
+          "samples": 32,
+          "p50Ms": 43.22585,
+          "p95Ms": 48.8431
+        }
+      },
+      "1048576-1": {
+        "input": {
+          "samples": 32,
+          "p50Ms": 11.0204,
+          "p95Ms": 15.843
+        },
+        "beforeCapture": {
+          "samples": 32,
+          "p50Ms": 0.6571999999999996,
+          "p95Ms": 0.8290000000000006
+        },
+        "capture": {
+          "samples": 32,
+          "p50Ms": 0.32349999999999923,
+          "p95Ms": 0.4764999999999997
+        },
+        "submitToReady": {
+          "samples": 32,
+          "p50Ms": 5.3058,
+          "p95Ms": 7.460800000000001
+        },
+        "readyToSend": {
+          "samples": 32,
+          "p50Ms": 0.01544999999999952,
+          "p95Ms": 0.02149999999999963
+        },
+        "sendToReceive": {
+          "samples": 32,
+          "p50Ms": 19.1497,
+          "p95Ms": 25.036399999999997
+        },
+        "receiveToApply": {
+          "samples": 32,
+          "p50Ms": 0.7706999999999979,
+          "p95Ms": 3.2494999999999976
+        },
+        "showPopup": {
+          "samples": 32,
+          "p50Ms": 0.8641499999999986,
+          "p95Ms": 2.0076000000000036
+        },
+        "popupToRender": {
+          "samples": 32,
+          "p50Ms": 5.601700000000001,
+          "p95Ms": 7.942200000000007
+        },
+        "renderSubmitted": {
+          "samples": 32,
+          "p50Ms": 44.7291,
+          "p95Ms": 56.1898
+        }
+      }
+    }
+  },
+  "instrumentedComparison": {
+    "order": "ABBA",
+    "samplesPerSideAndCase": 32,
+    "evidence": {
+      "path": "F:/CodexTestData/xlang-lsp-0487-completion-critical-path/comparison-direct/result.json",
+      "sha256": "d46e48873fce7aeb2188b7577e21fc8dc81924af72be942a4c6bff5d562ecbae",
+      "bytes": 138700
+    },
+    "measurements": {
+      "8192-0-baseline": {
+        "input": {
+          "samples": 32,
+          "p50Ms": 1.29915,
+          "p95Ms": 2.0374
+        },
+        "submitToReady": {
+          "samples": 32,
+          "p50Ms": 1.4524499999999998,
+          "p95Ms": 2.1355999999999997
+        },
+        "sendToReceive": {
+          "samples": 32,
+          "p50Ms": 1.6635499999999999,
+          "p95Ms": 2.4810000000000003
+        },
+        "renderSubmitted": {
+          "samples": 32,
+          "p50Ms": 10.597850000000001,
+          "p95Ms": 12.3461
+        }
+      },
+      "8192-0-candidate": {
+        "input": {
+          "samples": 32,
+          "p50Ms": 1.20275,
+          "p95Ms": 1.9473
+        },
+        "submitToReady": {
+          "samples": 32,
+          "p50Ms": 1.2975499999999998,
+          "p95Ms": 1.9432999999999998
+        },
+        "sendToReceive": {
+          "samples": 32,
+          "p50Ms": 1.4984499999999998,
+          "p95Ms": 2.4488000000000003
+        },
+        "renderSubmitted": {
+          "samples": 32,
+          "p50Ms": 9.9374,
+          "p95Ms": 12.1794
+        }
+      },
+      "8192-1-baseline": {
+        "input": {
+          "samples": 32,
+          "p50Ms": 1.1418,
+          "p95Ms": 2.0102
+        },
+        "submitToReady": {
+          "samples": 32,
+          "p50Ms": 1.30125,
+          "p95Ms": 2.0005999999999995
+        },
+        "sendToReceive": {
+          "samples": 32,
+          "p50Ms": 1.5906500000000003,
+          "p95Ms": 2.1704
+        },
+        "renderSubmitted": {
+          "samples": 32,
+          "p50Ms": 10.2281,
+          "p95Ms": 12.8956
+        }
+      },
+      "8192-1-candidate": {
+        "input": {
+          "samples": 32,
+          "p50Ms": 1.2352500000000002,
+          "p95Ms": 1.9134
+        },
+        "submitToReady": {
+          "samples": 32,
+          "p50Ms": 1.4286500000000002,
+          "p95Ms": 1.9645999999999995
+        },
+        "sendToReceive": {
+          "samples": 32,
+          "p50Ms": 1.6102,
+          "p95Ms": 1.9708999999999999
+        },
+        "renderSubmitted": {
+          "samples": 32,
+          "p50Ms": 10.29515,
+          "p95Ms": 12.7626
+        }
+      },
+      "1048576-0-baseline": {
+        "input": {
+          "samples": 32,
+          "p50Ms": 12.33175,
+          "p95Ms": 17.0071
+        },
+        "submitToReady": {
+          "samples": 32,
+          "p50Ms": 5.9596,
+          "p95Ms": 9.8628
+        },
+        "sendToReceive": {
+          "samples": 32,
+          "p50Ms": 21.58455,
+          "p95Ms": 40.4002
+        },
+        "renderSubmitted": {
+          "samples": 32,
+          "p50Ms": 47.89535,
+          "p95Ms": 69.6315
+        }
+      },
+      "1048576-0-candidate": {
+        "input": {
+          "samples": 32,
+          "p50Ms": 11.69125,
+          "p95Ms": 17.2598
+        },
+        "submitToReady": {
+          "samples": 32,
+          "p50Ms": 2.030900000000001,
+          "p95Ms": 2.9579000000000004
+        },
+        "sendToReceive": {
+          "samples": 32,
+          "p50Ms": 21.41835,
+          "p95Ms": 40.0869
+        },
+        "renderSubmitted": {
+          "samples": 32,
+          "p50Ms": 44.7269,
+          "p95Ms": 63.7799
+        }
+      },
+      "1048576-1-baseline": {
+        "input": {
+          "samples": 32,
+          "p50Ms": 13.219899999999999,
+          "p95Ms": 18.0654
+        },
+        "submitToReady": {
+          "samples": 32,
+          "p50Ms": 7.093850000000001,
+          "p95Ms": 9.443300000000002
+        },
+        "sendToReceive": {
+          "samples": 32,
+          "p50Ms": 22.58585,
+          "p95Ms": 29.2549
+        },
+        "renderSubmitted": {
+          "samples": 32,
+          "p50Ms": 52.34465,
+          "p95Ms": 60.3196
+        }
+      },
+      "1048576-1-candidate": {
+        "input": {
+          "samples": 32,
+          "p50Ms": 12.5668,
+          "p95Ms": 18.3925
+        },
+        "submitToReady": {
+          "samples": 32,
+          "p50Ms": 2.036150000000001,
+          "p95Ms": 3.0214999999999996
+        },
+        "sendToReceive": {
+          "samples": 32,
+          "p50Ms": 21.858800000000002,
+          "p95Ms": 25.9394
+        },
+        "renderSubmitted": {
+          "samples": 32,
+          "p50Ms": 46.51585,
+          "p95Ms": 53.7544
+        }
+      }
+    }
+  },
+  "nativeWindows": {
+    "document_sync_test": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexTestData/xlang-lsp-0487-completion-critical-path/comparison-direct/document_sync_test.log",
+        "sha256": "82f2e59f24f866a98bd691f6ba9e0d2c89addf46759979c7a0270bab58ae4053",
+        "bytes": 202
+      },
+      "result": "document_sync_test passed: 2811 checks; retained revisions, delta/full modes, Unicode/CRLF alignment, atomic validation, document identity, bounded URI/version receipts and failed transport isolation."
+    },
+    "analysis_text_test": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexTestData/xlang-lsp-0487-completion-critical-path/comparison-direct/analysis_text_test.log",
+        "sha256": "c2eac8bb01e7fb0b54f691576706e4f298bdea1a40aa550ba398489779fc73eb",
+        "bytes": 156
+      },
+      "result": "analysis_text_test passed: 3955613 checks; immutable XRT-backed snapshots, ordered atomic UTF-16 edits, Unicode/CRLF/BOM, bounds and flat snapshot parity."
+    },
+    "sync_plan_test": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexTestData/xlang-lsp-0487-completion-critical-path/comparison-direct/sync_plan_test.log",
+        "sha256": "9a65e83558c613d35e7082a443bf1eaf440cd84e3fe93863208c866030697a6d",
+        "bytes": 206
+      },
+      "result": "sync_plan_test passed: 78 checks; atomic prepared batches, bounded gated worker slots, cancellation, exact delta/receipt/version parity, immutable ownership/retirement and off-owner watched-file encoding."
+    }
+  },
+  "linux": {
+    "log": {
+      "path": "F:/CodexTestData/xlang-lsp-0487-completion-critical-path/linux-native.log",
+      "sha256": "c7e562c97c01042ff6a82e0d9e29ede60c7fafa292fedd7e845f5dd770eaa5a5",
+      "bytes": 1466
+    },
+    "tests": [
+      "document_sync_test passed: 2811 checks; retained revisions, delta/full modes, Unicode/CRLF alignment, atomic validation, document identity, bounded URI/version receipts and failed transport isolation.",
+      "analysis_text_test passed: 3955845 checks; immutable XRT-backed snapshots, ordered atomic UTF-16 edits, Unicode/CRLF/BOM, bounds and flat snapshot parity."
+    ]
+  },
+  "gui": {
+    "boundInput": {
+      "path": "F:/CodexTestData/xlang-lsp-0487-completion-critical-path/qualification/pair-input.json",
+      "sha256": "14e57b471d0e2edadcb1e2a817aae6b446fdbeef59295a27e2584106a7a0923f",
+      "bytes": 1320
+    },
+    "result": {
+      "path": "F:/CodexTestData/xlang-lsp-0487-completion-critical-path/qualification/gui/result.json",
+      "sha256": "1683acaa5ff3cfe69348c7dadc7dd6df99547ae21420f78c737766c8c55182e8",
+      "bytes": 322834
+    },
+    "checks": 19,
+    "additionalSyncView": {
+      "baseline": {
+        "exit": 1,
+        "log": {
+          "path": "F:/CodexTestData/xlang-lsp-0487-completion-critical-path/qualification/baseline-sync-view.log",
+          "sha256": "2a61fcbd91217a4004793ba540fd3c47168e057669bf98b7e38f6d93aa20343c",
+          "bytes": 275
+        },
+        "assertion": [
+          "75",
+          "point(&app,xl,use) && waitHighlights(&app,2) && v->syncSerial>token && v->receiptReady && xlsSyncVersion(v->sync,uri)==1 && marked(xl,declaration,HIGHLIGHT_INDICATOR)==1"
+        ]
+      },
+      "candidate": {
+        "exit": 1,
+        "log": {
+          "path": "F:/CodexTestData/xlang-lsp-0487-completion-critical-path/qualification/candidate-sync-view.log",
+          "sha256": "2a61fcbd91217a4004793ba540fd3c47168e057669bf98b7e38f6d93aa20343c",
+          "bytes": 275
+        },
+        "assertion": [
+          "75",
+          "point(&app,xl,use) && waitHighlights(&app,2) && v->syncSerial>token && v->receiptReady && xlsSyncVersion(v->sync,uri)==1 && marked(xl,declaration,HIGHLIGHT_INDICATOR)==1"
+        ]
+      }
+    }
+  },
+  "scope": "Client snapshot sync and GUI; the language-server executable is the common installed 0.137 baseline."
+}

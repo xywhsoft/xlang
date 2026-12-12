@@ -294,6 +294,15 @@ int xlsTextCompilerPosition(const xls_text* text, size_t offset, int* line, int*
 
 #include "analysis/text_span.h"
 
+static int spanEdit(const xls_text* base, const char* right, xls_text_span span, xls_text_edit* edit)
+{
+    if(!xlsTextPosition(base,span.start,&edit->start) || !xlsTextPosition(base,span.beforeEnd,&edit->end)) return 0;
+    edit->hasRange=1;
+    edit->text=right+span.start;
+    edit->length=span.afterEnd-span.start;
+    return 1;
+}
+
 int xlsTextDiff(const xls_text* base, const xls_text* updated, xls_text_edit* edit)
 {
     if(!base || !updated || !edit) return -1;
@@ -301,9 +310,7 @@ int xlsTextDiff(const xls_text* base, const xls_text* updated, xls_text_edit* ed
     const char *left=xlsTextData(base),*right=xlsTextData(updated);
     xls_text_span span;int changed=xlsTextSpanDiff(left,xlsTextSize(base),right,xlsTextSize(updated),NULL,NULL,&span);
     if(changed<=0)return changed;
-    if(!xlsTextPosition(base,span.start,&edit->start) || !xlsTextPosition(base,span.beforeEnd,&edit->end)) return -1;
-    edit->hasRange=1; edit->text=right+span.start; edit->length=span.afterEnd-span.start;
-    return 1;
+    return spanEdit(base,right,span,edit) ? 1 : -1;
 }
 
 static int bufferOffset(const xstrbuf* buffer, const xarray* prefix, xls_position position, size_t* offset)
@@ -379,22 +386,49 @@ static int indexSingleEdit(xls_text* result, const xls_text* base, size_t start,
     return 1;
 }
 
+static xls_text* spliceText(const xls_text* base, size_t start, size_t end, xstrview insert)
+{
+    const char* before=xlsTextData(base);
+    size_t suffix=base->bytes.Size-end;
+    xls_text* result=allocateText();
+    if(result && xrtStrBufReserve(&result->bytes,start+insert.Size+suffix) &&
+       xrtStrBufAppend(&result->bytes,(xstrview){before,start}) &&
+       xrtStrBufAppend(&result->bytes,insert) &&
+       xrtStrBufAppend(&result->bytes,(xstrview){before+end,suffix}) &&
+       indexSingleEdit(result,base,start,end,insert.Size)) return result;
+    xlsTextRelease(result);
+    return NULL;
+}
+
 static xls_text* applySingle(const xls_text* base, const xls_text_edit* edit, size_t limit, enum xls_text_error* error)
 {
     if(!edit->hasRange && !edit->hasRangeLength) return xlsTextCreate(edit->text,edit->length,limit,error);
     size_t start,end;
     if(!editBounds(base,edit,NULL,limit,&start,&end,error)) return NULL;
-    const char* before=xlsTextData(base);
-    size_t suffix=base->bytes.Size-end;
-    xls_text* result=allocateText();
-    if(result && xrtStrBufReserve(&result->bytes,start+edit->length+suffix) &&
-       xrtStrBufAppend(&result->bytes,(xstrview){before,start}) &&
-       xrtStrBufAppend(&result->bytes,(xstrview){edit->text ? edit->text : "",edit->length}) &&
-       xrtStrBufAppend(&result->bytes,(xstrview){before+end,suffix}) &&
-       indexSingleEdit(result,base,start,end,edit->length)) return result;
-    xlsTextRelease(result);
-    setError(error,XLS_TEXT_MEMORY);
-    return NULL;
+    xls_text* result=spliceText(base,start,end,(xstrview){edit->text ? edit->text : "",edit->length});
+    if(!result) setError(error,XLS_TEXT_MEMORY);
+    return result;
+}
+
+xls_text* xlsTextUpdateFromBytes(xls_text* base, const char* text, size_t length,
+                                size_t limit, xls_text_edit* edit)
+{
+    if(edit) *edit=(xls_text_edit){0};
+    if(!base || !edit || (!text && length) || length>limit || xlsTextSize(base)>limit || limit==SIZE_MAX) return NULL;
+    const char* right=text ? text : "";
+    xls_text_span span;
+    int changed=xlsTextSpanDiff(xlsTextData(base),xlsTextSize(base),right,length,NULL,NULL,&span);
+    if(!changed) return xlsTextRetain(base);
+
+    /* Matching bytes agree with the validated base at scalar boundaries.
+     * Validate the changed span before splicing its bytes and line starts. */
+    xls_text_edit change={0};
+    if(changed<0 || !spanEdit(base,right,span,&change) || !valid(change.text,change.length)) return NULL;
+    xls_text* updated=spliceText(base,span.start,span.beforeEnd,(xstrview){change.text,change.length});
+    if(!updated) return NULL;
+    change.text=xlsTextData(updated)+span.start;
+    *edit=change;
+    return updated;
 }
 
 xls_text* xlsTextApply(const xls_text* base, const xls_text_edit* edits, size_t count,

@@ -50,6 +50,10 @@ int xlsTextCompilerPosition(const xls_text* text, size_t offset, int* line, int*
 /* One scalar/CRLF-aligned edit. Result borrows updated text until it is released.
  * Returns 1 for a change, 0 for identical content, -1 for invalid arguments. */
 int xlsTextDiff(const xls_text* base, const xls_text* updated, xls_text_edit* edit);
+/* Reconcile a new byte snapshot against base. On success, edit borrows the
+ * one changed range from the owned result, or is empty if base is retained. */
+xls_text* xlsTextUpdateFromBytes(xls_text* base, const char* text, size_t length,
+                                size_t limit, xls_text_edit* edit);
 /* Changes are sequential against the preceding change's output. Failure leaves
  * base unchanged. An empty change batch retains base. Returned result is owned.
  * M1 copies the text and rebuilds its line index; this is not semantic reuse. */
