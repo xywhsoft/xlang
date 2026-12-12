@@ -72,7 +72,11 @@ static int run(void* user)
  suppressHighlights(v);CHECK(prepareSymbols(&app) && holdPlan(v));
  uint64_t session=v->highlightSession;xideLanguageViewStop(&app);CHECK(v->highlightSession!=session && !v->client && !v->sync && !v->syncMode && !v->receiptReady);
  uint64_t retireUntil=GetTickCount64()+5000;do {pollSyncPlan(&app);if(v->syncReady) Sleep(1);}while(v->syncReady && GetTickCount64()<retireUntil);CHECK(!v->syncReady);
- CHECK(point(&app,xl,use) && waitHighlights(&app,2) && v->syncSerial>token && v->receiptReady && xlsSyncVersion(v->sync,uri)==1 && marked(xl,declaration,HIGHLIGHT_INDICATOR)==1);
+ CHECK(point(&app,xl,use) && settle(&app) && automaticPaused(v) && !v->client && !v->highlightAt);
+ CHECK(prepareSymbols(&app) && !automaticPaused(v) && waitHighlights(&app,2) && v->syncSerial>token &&
+       v->receiptReady && xlsSyncVersion(v->sync,uri)==1 && marked(xl,declaration,HIGHLIGHT_INDICATOR)==1);
+ xls_text* current=xlsSyncRetainText(v->sync,uri,1);CHECK(current && !strcmp(xlsTextData(current),xuiCodeEditGetText(xl->editor)));
+ xlsTextRelease(current);
  CHECK(xuiCodeDocumentReplace(document,2,3,"d")==XUI_OK && settle(&app) && xideActionExecute(&app,XIDE_ACTION_CHECK_CURRENT)==XIDE_ACTION_DISPATCHED && v->syncMode==1 && v->busy && !v->requestId);
  CHECK(xideActionExecute(&app,XIDE_ACTION_CANCEL_CHECK)==XIDE_ACTION_DISPATCHED && !v->busy && !v->syncMode && !v->requestId && !v->receiptReady);
  CHECK(xideActionExecute(&app,XIDE_ACTION_CHECK_CURRENT)==XIDE_ACTION_DISPATCHED && waitChecked(&app) && v->snapshotResult && !v->syncMode && !xideLanguageViewDiagnosticCount(&app));
