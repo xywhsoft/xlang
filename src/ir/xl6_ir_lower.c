@@ -23036,7 +23036,8 @@ static XL6_IrValueId xl6IrLowerProtocolIteratorFor(
         xl6IrLowerLoopSourceIsOwnedTemporary(iterable);
     if ( targets == NULL || targets->kind != XL6_IR_NODE_LIST ||
          targets->childCount != (hasIndex ? 2u : 1u) || iterable == NULL ||
-         (!stableBorrowedSource && !ownedTemporarySource) ||
+         (!stableBorrowedSource && !ownedTemporarySource &&
+          !xl6IrLoopSourceIsBorrowedField(ctx->module, iterable)) ||
          (iterableType = xl6IrTypeGet(
               &ctx->module->types, iterable->storageType)) == NULL ||
          iterableType->kind != XL6_IR_TYPE_CLASS ||

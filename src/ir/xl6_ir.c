@@ -20942,6 +20942,18 @@ static XL6_IrTypeId xl6IrFindCanonicalBoolType(
     return found;
 }
 
+int xl6IrLoopSourceIsBorrowedField(const XL6_IrModule* module, const XL6_IrNode* source)
+{
+    if (!source || source->memberAbi != XL6_IR_MEMBER_ABI_CLASS_FIELD_XVALUE_BORROW ||
+        source->childCount != 1) return 0;
+    const XL6_IrNode* receiver = xl6IrNodeGet(module, module->children[source->firstChild]);
+    /* Keep the field's holder alive through the synchronous __iter__ call.
+     * Only the owning cursor produced by that call survives into the body. */
+    return receiver && receiver->kind == XL6_IR_NODE_NAME && receiver->symbol &&
+        receiver->targetSymbol == receiver->symbol &&
+        receiver->valueCategory != XL6_IR_VALUE_RVALUE;
+}
+
 static int xl6IrResolveLoopProtocol(
     const XL6_IrModule* module, const XL6_IrNode* node,
     XL6_IrResolvedLoopProtocol* resolved, int requireNextProduct)
@@ -20972,7 +20984,8 @@ static int xl6IrResolveLoopProtocol(
     if ( targets == NULL || targets->kind != XL6_IR_NODE_LIST ||
          (targets->childCount != 1 && targets->childCount != 2) ||
          iterable == NULL ||
-         (!stableBorrowedSource && !ownedTemporarySource) ||
+         (!stableBorrowedSource && !ownedTemporarySource &&
+          !xl6IrLoopSourceIsBorrowedField(module, iterable)) ||
          (iterableType = xl6IrTypeGet(
               &module->types, iterable->storageType)) == NULL ||
          iterableType->kind != XL6_IR_TYPE_CLASS ||

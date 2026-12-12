@@ -7416,6 +7416,7 @@ int xl6IrRefreshOperatorAbis(XL6_IrModule* module);
  * replace template method identities with monomorphic call targets.  Rebuild
  * the complete loop execution/resource contract at that lowering boundary. */
 int xl6IrRefreshLoopAbis(XL6_IrModule* module);
+int xl6IrLoopSourceIsBorrowedField(const XL6_IrModule* module, const XL6_IrNode* source);
 XL6_IrLoopSourceAcquisitionAbi xl6IrLoopSourceAcquisition(
     const XL6_IrModule* module, const XL6_IrNode* source);
 /* Rebuild declaration initializers and contextual conversion effects from
