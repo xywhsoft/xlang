@@ -1,0 +1,314 @@
+{
+  "schema": 1,
+  "status": "performance-pending",
+  "sourceCommit": "f0d0b5852904f84c174e172133e840b8bbe728c2",
+  "priorCorrectness": {
+    "path": "dev/release-materials/provenance/lsp-ir-lexical-restore-20261212.json",
+    "sha256": "219bcd888957a055214336c6426336901328b3eb5eb38b04829233905a9562e4",
+    "bytes": 12518
+  },
+  "formalCandidate": {
+    "path": "F:/CodexTestData/xlang-lsp-0483-ir-lexical-restore/pair/formal-candidate.json",
+    "sha256": "5bac4a0dd66639b0f33d7a0745e8afbae01107b181ee9fb2a9e8f855ef250245",
+    "bytes": 2647
+  },
+  "readiness": {
+    "path": "F:/CodexTestData/xlang-lsp-0483-ir-lexical-restore/pair/readiness-confirmation.json",
+    "sha256": "b6e7939a4ca8180b14914b04f70b9fda4ff9afceace2d64658d9f7f79c2fffda",
+    "bytes": 4958
+  },
+  "calibrationDiagnostics": {
+    "path": "F:/CodexTestData/xlang-lsp-0483-ir-lexical-restore/pair/calibration-diagnostics.json",
+    "sha256": "95f446d4fa700006e33efb73e78bf38449012da98086ff551b020ac2d76fefed",
+    "bytes": 18725,
+    "repeatedGateFailures": [],
+    "sameIrFragmentCountersInExceededScenarios": true
+  },
+  "installedBaseline": {
+    "xl.exe": "4a035e0425f4e0b3dc555a656d4448aec09a4daa27e150d37c2f2240eccff5fe",
+    "xl.dll": "2406ef6dc702810adb73235dbc2b7ec85ce36ffd69a98cf0f569ed234d91f800",
+    "xlc.dll": "da7c982e5a5ef52bcd4188d385fe9a2483f121f07e61c1d29fa5fc7dfbc735d6",
+    "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+    "xlang_ide_xge.dll": "fcff647fb16551b940f7b9191bd1abded97e0fc2c6a0383ff6999f2af3299ae9",
+    "xlang_ide.exe": "6871fbe562f110cc7d7ea337e15a9b02622f12542d0e590571a95e64db5410fa",
+    "xlang-ls.exe": "7c93497c35e1ebae703cd8b88fead6b0671568fa57dc193701ef193681b3dfe2"
+  },
+  "candidate": {
+    "xlang_ide.exe": "6871fbe562f110cc7d7ea337e15a9b02622f12542d0e590571a95e64db5410fa",
+    "xlang_ide_xge.dll": "fcff647fb16551b940f7b9191bd1abded97e0fc2c6a0383ff6999f2af3299ae9",
+    "xlang-ls.exe": "ad7ea1f4344e194e27e50a5cb1d15603a4bae4db4a9632b47acbdb9a42e1b8df",
+    "gui-candidate-build-inputs.json": "8a5b5944bde83a475c930960071fb480809592e6dd36f16e0f821eda1eb31249"
+  },
+  "windowsComparison": {
+    "status": "performance-matrix-passed",
+    "gatesPassed": 96,
+    "gatesTotal": 96,
+    "failed": [],
+    "queries": 5760,
+    "processes": 384,
+    "minimumAvailableCommitGiB": 10.789207458496094,
+    "receipt": {
+      "path": "F:/CodexTestData/xlang-lsp-0483-ir-lexical-restore/pair/formal-comparison/qualification.json",
+      "sha256": "e1deb92fc1c4cb02c059c9bf70e4fe70e7f4efc7ba29053fb37452d92d3cf14b",
+      "bytes": 3699
+    },
+    "benchmark": {
+      "path": "F:/CodexTestData/xlang-lsp-0483-ir-lexical-restore/pair/formal-comparison/benchmark/result.json",
+      "sha256": "95fcc92e2e0fcf3e70e978306df020c11009a9ff2b768b76277afd6aaadc3d2b",
+      "bytes": 39962772
+    }
+  },
+  "windowsCalibrations": [
+    {
+      "status": "calibration-failed",
+      "gatesPassed": 79,
+      "gatesTotal": 84,
+      "failed": [
+        "32-imported-trailing-comment/hot/wireP95",
+        "512-single-literal/hot/wireP95",
+        "512-single-declaration/hot/wireP95",
+        "512-single-declaration/hot/cpuP50",
+        "512-single-trailing-comment/hot/wireP95"
+      ],
+      "queries": 5760,
+      "processes": 384,
+      "minimumAvailableCommitGiB": 10.304191589355469,
+      "receipt": {
+        "path": "F:/CodexTestData/xlang-lsp-0483-ir-lexical-restore/pair/formal-calibration/qualification.json",
+        "sha256": "973ea69302e08a5637df2ccf656a4e6577754955d73209bfb887405dd39e2c95",
+        "bytes": 3970
+      },
+      "benchmark": {
+        "path": "F:/CodexTestData/xlang-lsp-0483-ir-lexical-restore/pair/formal-calibration/benchmark/result.json",
+        "sha256": "cf278da73ec28d79be2f94345101851037e249989d5bd48f7e8ae5dd57ce9504",
+        "bytes": 39989485
+      }
+    },
+    {
+      "status": "calibration-failed",
+      "gatesPassed": 79,
+      "gatesTotal": 84,
+      "failed": [
+        "32-imported-literal/hot/wireP95",
+        "32-imported-declaration/hot/wireP95",
+        "512-imported-literal/hot/wireP95",
+        "512-imported-declaration/first/wireP50",
+        "512-imported-declaration/hot/wireP95"
+      ],
+      "queries": 5760,
+      "processes": 384,
+      "minimumAvailableCommitGiB": 8.642112731933594,
+      "receipt": {
+        "path": "F:/CodexTestData/xlang-lsp-0483-ir-lexical-restore/pair/formal-calibration-confirmation/qualification.json",
+        "sha256": "e5d9480accd6815f3bd3a665cf9fdf7b2032c1f5b02152fe0621deaf09d03eb0",
+        "bytes": 4004
+      },
+      "benchmark": {
+        "path": "F:/CodexTestData/xlang-lsp-0483-ir-lexical-restore/pair/formal-calibration-confirmation/benchmark/result.json",
+        "sha256": "24529375640863c2581f81dedec603e723cf943640ee37513274b10a26a44e18",
+        "bytes": 40334826
+      }
+    }
+  ],
+  "comparisonGatesAlsoFailedInFirstCalibration": [],
+  "windowsHotEdits": {
+    "32-single-literal": {
+      "baseline": {
+        "wireP50Ms": 7.6605,
+        "wireP95Ms": 8.6929,
+        "cpuCyclesP50": 25746945
+      },
+      "candidate": {
+        "wireP50Ms": 7.6696,
+        "wireP95Ms": 8.7343,
+        "cpuCyclesP50": 25771130
+      }
+    },
+    "32-single-declaration": {
+      "baseline": {
+        "wireP50Ms": 9.2382,
+        "wireP95Ms": 11.6007,
+        "cpuCyclesP50": 31242225
+      },
+      "candidate": {
+        "wireP50Ms": 9.2922,
+        "wireP95Ms": 10.8682,
+        "cpuCyclesP50": 31401370
+      }
+    },
+    "32-single-trailing-comment": {
+      "baseline": {
+        "wireP50Ms": 3.5892,
+        "wireP95Ms": 3.9902,
+        "cpuCyclesP50": 11644500
+      },
+      "candidate": {
+        "wireP50Ms": 3.6026,
+        "wireP95Ms": 4.0321,
+        "cpuCyclesP50": 11756815
+      }
+    },
+    "32-imported-literal": {
+      "baseline": {
+        "wireP50Ms": 9.7586,
+        "wireP95Ms": 12.7993,
+        "cpuCyclesP50": 32978575
+      },
+      "candidate": {
+        "wireP50Ms": 9.5815,
+        "wireP95Ms": 10.8444,
+        "cpuCyclesP50": 32383750
+      }
+    },
+    "32-imported-declaration": {
+      "baseline": {
+        "wireP50Ms": 10.7946,
+        "wireP95Ms": 12.3924,
+        "cpuCyclesP50": 36616230
+      },
+      "candidate": {
+        "wireP50Ms": 10.865,
+        "wireP95Ms": 12.5676,
+        "cpuCyclesP50": 36838865
+      }
+    },
+    "32-imported-trailing-comment": {
+      "baseline": {
+        "wireP50Ms": 5.5184,
+        "wireP95Ms": 6.2937,
+        "cpuCyclesP50": 18282005
+      },
+      "candidate": {
+        "wireP50Ms": 5.4833,
+        "wireP95Ms": 6.0438,
+        "cpuCyclesP50": 18238710
+      }
+    },
+    "512-single-literal": {
+      "baseline": {
+        "wireP50Ms": 136.3643,
+        "wireP95Ms": 163.238,
+        "cpuCyclesP50": 465053155
+      },
+      "candidate": {
+        "wireP50Ms": 133.0044,
+        "wireP95Ms": 156.8082,
+        "cpuCyclesP50": 455466585
+      }
+    },
+    "512-single-declaration": {
+      "baseline": {
+        "wireP50Ms": 149.1048,
+        "wireP95Ms": 174.4736,
+        "cpuCyclesP50": 510166965
+      },
+      "candidate": {
+        "wireP50Ms": 146.2241,
+        "wireP95Ms": 163.5956,
+        "cpuCyclesP50": 501198460
+      }
+    },
+    "512-single-trailing-comment": {
+      "baseline": {
+        "wireP50Ms": 46.2565,
+        "wireP95Ms": 50.9804,
+        "cpuCyclesP50": 152267325
+      },
+      "candidate": {
+        "wireP50Ms": 46.635,
+        "wireP95Ms": 53.2179,
+        "cpuCyclesP50": 153332095
+      }
+    },
+    "512-imported-literal": {
+      "baseline": {
+        "wireP50Ms": 172.4047,
+        "wireP95Ms": 211.0222,
+        "cpuCyclesP50": 591102155
+      },
+      "candidate": {
+        "wireP50Ms": 169.1575,
+        "wireP95Ms": 193.8419,
+        "cpuCyclesP50": 581027580
+      }
+    },
+    "512-imported-declaration": {
+      "baseline": {
+        "wireP50Ms": 160.2595,
+        "wireP95Ms": 183.4938,
+        "cpuCyclesP50": 547967630
+      },
+      "candidate": {
+        "wireP50Ms": 160.6898,
+        "wireP95Ms": 180.1786,
+        "cpuCyclesP50": 549636045
+      }
+    },
+    "512-imported-trailing-comment": {
+      "baseline": {
+        "wireP50Ms": 74.5086,
+        "wireP95Ms": 80.1091,
+        "cpuCyclesP50": 250485935
+      },
+      "candidate": {
+        "wireP50Ms": 75.1667,
+        "wireP95Ms": 82.1119,
+        "cpuCyclesP50": 253014580
+      }
+    }
+  },
+  "comparisonSensitivity": {
+    "result": {
+      "path": "F:/CodexTestData/xlang-lsp-0483-ir-lexical-restore/pair/comparison-sensitivity.json",
+      "sha256": "f90715dc60779b550dd229e84ad968ebd6b8993546e16282f978f44cb4e28304",
+      "bytes": 2185
+    },
+    "trials": 192,
+    "sensitiveGates": 1,
+    "sensitiveTrials": 8
+  },
+  "extendedWorkspaceAndSoak": {
+    "windows": {
+      "candidate": {
+        "path": "F:/CodexTestData/xlang-lsp-0483-ir-lexical-restore/windows/xlang-ls.exe",
+        "sha256": "ad7ea1f4344e194e27e50a5cb1d15603a4bae4db4a9632b47acbdb9a42e1b8df",
+        "bytes": 11746966
+      },
+      "workspace": {
+        "path": "F:/CodexTestData/xlang-lsp-0483-ir-lexical-restore/windows-workspace-million/workspace/result.json",
+        "sha256": "1406b16a980a89eb662c7ba6ec1c37fa4a22fe000f67b6ed9e4be32e922f9968",
+        "bytes": 4088069
+      },
+      "lines": 1092488,
+      "roots": 161,
+      "closeReopenCycles": 2,
+      "soak": {
+        "path": "F:/CodexTestData/xlang-lsp-0483-ir-lexical-restore/windows-retained-snapshot-editor-soak/workflow.json",
+        "sha256": "cab1563b3e2259dc22bf065c0a4ce0c0560b9242dcc2035bf69733a766d68513",
+        "bytes": 1020
+      },
+      "editEpochs": 40
+    },
+    "linux": {
+      "candidate": {
+        "path": "F:/CodexTestData/xlang-lsp-0483-ir-lexical-restore/linux/xlang-ls",
+        "sha256": "50768116fac952a04d0aa9c3d2299207d83a4d3ac9528986ba55c607e923a99d",
+        "bytes": 6856224
+      },
+      "workspace": {
+        "path": "F:/CodexTestData/xlang-lsp-0483-ir-lexical-restore/linux-workspace-million/workspace/result.json",
+        "sha256": "d308af8aa518b3faadcc265e6a45d20d159019a8b89213eada9c08187c9cc85e",
+        "bytes": 1508700
+      },
+      "lines": 1092488,
+      "roots": 161,
+      "closeReopenCycles": 2,
+      "soak": {
+        "path": "F:/CodexTestData/xlang-lsp-0483-ir-lexical-restore/linux-retained-snapshot-editor-soak/workflow.json",
+        "sha256": "bd21c82f8e0f94f9fa7128362460c873b1023413526206581615f07ad0dab14b",
+        "bytes": 958
+      },
+      "editEpochs": 40
+    }
+  }
+}
