@@ -20,6 +20,7 @@ typedef struct syntax_unit {
     int line,column;
     size_t storageBytes;
     int storageKnown;
+    uint32_t cursorNodes;
 } syntax_unit;
 typedef struct placement { syntax_unit* unit; size_t offset; int line,column; } placement;
 typedef struct syntax_view { xmutex lock; XL6_AstNode* root; } syntax_view;
@@ -100,6 +101,7 @@ static xls_syntax* allocate(const char* path,xls_text* text)
     return s;
 failed: xlsSyntaxRelease(s); return NULL;
 }
+static uint32_t cursorUnitNodes(const placement* p,int cursorLine);
 static int decompose(xls_syntax* s)
 {
     XL6_AstNode* root=s->parse.root;
@@ -119,6 +121,8 @@ static int decompose(xls_syntax* s)
         /* Exact complete data is written before publication. Unsupported
          * forests keep the existing generic accounting and uncached path. */
         if(measured){u->storageBytes=measured;u->storageKnown=1;}
+        if(s->cursor==1 && s->incremental && u->offset<=size && u->size<=size-u->offset)
+            u->cursorNodes=cursorUnitNodes(&p,s->cursorRange.startLine);
         root->children[i]=NULL;
         if(!node->range.known || u->offset<previous || u->size>size || u->offset>size-u->size) s->incremental=0;
         previous=u->offset+u->size;

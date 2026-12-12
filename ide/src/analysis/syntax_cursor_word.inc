@@ -1,5 +1,47 @@
 /* Read immutable parser chunks directly, placing values only on the stack. */
 #include "analysis/cursor_word_view.h"
+#define CURSOR_WORD_LIMIT 262144u
+/* Prove the original placement once, before publication. Every known byte
+ * range must stay inside the chunk and every mapped point on its lines.
+ * Unknown ranges and zero node lines are left untouched by placeNode. */
+static int cursorUnitTree(const XL6_AstNode* node,const placement* p,int last,size_t depth,uint32_t* count)
+{
+    if(!node)return 1;
+    if(depth>TREE_DEPTH || *count>=CURSOR_WORD_LIMIT || (node->childCount && !node->children))return 0;
+    XL6_AstRange r;
+    int line,column;
+    if(!mapRange(node->range,p,&r) || (r.known && (r.startLine>last || r.endLine>last)) ||
+       !mapRange(node->tokenRange,p,&r) || (r.known && (r.startLine>last || r.endLine>last)) ||
+       (node->line && (!mapPoint(node->line,node->column,p,&line,&column) || line>last)))return 0;
+    ++*count;
+    for(size_t i=0;i<node->childCount;++i)
+        if(!cursorUnitTree(node->children[i],p,last,depth+1,count))return 0;
+    return cursorUnitTree(node->inferredType,p,last,depth+1,count) &&
+        cursorUnitTree(node->semanticDeclaredType,p,last,depth+1,count);
+}
+static uint32_t cursorUnitNodes(const placement* p,int cursorLine)
+{
+    const XL6_AstRange* r=&p->unit->node->range;
+    uint32_t count=0;
+    if(!r->known || r->startLine<1 || r->startColumn<1 || r->endLine<r->startLine ||
+       (r->startLine<=cursorLine && cursorLine<=r->endLine))return 0;
+    return cursorUnitTree(p->unit->node,p,r->endLine,1,&count) ? count : 0;
+}
+/* Only identical immutable chunks qualify. A suffix may have moved by the
+ * exact byte delta of the word, but neither lines nor columns may shift. */
+static uint32_t cursorSharedNodes(const placement* a,const placement* b,const xls_cursor_word_view* e,
+    size_t oldSize,size_t newSize)
+{
+    if(!a || !b || a->unit!=b->unit)return 0;
+    const syntax_unit* u=a->unit;
+    if(!u->cursorNodes || a->line!=u->line || b->line!=u->line || a->column!=u->column || b->column!=u->column ||
+       a->offset>oldSize || u->size>oldSize-a->offset || b->offset>newSize || u->size>newSize-b->offset)return 0;
+    if(u->node->range.endLine<e->before.startLine && a->offset+u->size<=e->before.startOffset &&
+       b->offset==a->offset)return u->cursorNodes;
+    if(u->line>e->before.endLine && a->offset>=e->before.endOffset && b->offset>=e->after.endOffset &&
+       a->offset-e->before.endOffset==b->offset-e->after.endOffset)return u->cursorNodes;
+    return 0;
+}
 static int cursorWordText(const char* a,const char* b)
 {return a && b ? !strcmp(a,b) : a==b;}
 static int cursorWordOffset(const xls_cursor_word_view* e,size_t in,size_t* out)
@@ -42,7 +84,7 @@ static int cursorWordNode(const XL6_AstNode* a,const placement* ap,const XL6_Ast
     xls_cursor_word_view* e,size_t depth,int (*cancelled)(void*),void* user,int module)
 {
     if(!a || !b)return a==b;
-    if(depth>512 || e->nodes>=262144 || ((e->nodes++&63u)==0 && cancelled && cancelled(user)))return 0;
+    if(depth>TREE_DEPTH || e->nodes>=CURSOR_WORD_LIMIT || ((e->nodes++&63u)==0 && cancelled && cancelled(user)))return 0;
     XL6_AstNode left=*a,right=*b;XL6_AstRange range,token;int column;
     if((ap && !placeNode(a,&left,(void*)ap)) || (bp && !placeNode(b,&right,(void*)bp)))return 0;
 #define XLS_CURSOR_SAME(field) if(left.field!=right.field)return 0
@@ -95,12 +137,22 @@ int xlsSyntaxCursorWordProof(const xls_syntax* old,const xls_syntax* next,xls_cu
     for(size_t i=0;i<oldCount;++i){
         const placement* ap=old->units.Count ? xrtArrayConstGet(&old->units,i) : NULL;
         const placement* bp=next->units.Count ? xrtArrayConstGet(&next->units,i) : NULL;
+        uint32_t shared=cursorSharedNodes(ap,bp,&e,oldSize,newSize);
+        if(shared && shared<=CURSOR_WORD_LIMIT-e.nodes){
+            /* Keep the exact logical node budget and cancellation cadence. */
+            uint64_t end=e.nodes+shared;
+            if(cancelled)for(uint64_t i=(e.nodes+63u)&~UINT64_C(63);i<end;i+=64)
+                if(cancelled(user))return 0;
+            e.nodes=end;
+            continue;
+        }
         const XL6_AstNode* an=ap ? ap->unit->node : old->parse.root->children[i];
         const XL6_AstNode* bn=bp ? bp->unit->node : next->parse.root->children[i];
         if(!cursorWordNode(an,ap,bn,bp,&e,1,cancelled,user,0))return 0;
     }
     e.prefix=b+e.after.startOffset;e.prefixSize=next->cursorOffset-e.after.startOffset;*out=e;return 1;
 }
+#undef CURSOR_WORD_LIMIT
 int xlsSyntaxCursorRetainedBytes(const xls_syntax* s,size_t limit,size_t* bytes)
 {
     if(bytes)*bytes=0;

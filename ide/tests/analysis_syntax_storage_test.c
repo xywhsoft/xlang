@@ -260,6 +260,79 @@ static int run(void)
     CHECK(!maps && !invalidLifetime && !strcmp(xlsTextData(text),source));xlsTextRelease(text);xlsTextRelease(next);
     printf("Syntax storage seams: adopt=%zu,update=%zu,measure=%zu; actual map calls independently failed/recovered\n",adoptCalls,updateCalls,measureCalls);return 1;
 }
+typedef struct cursor_polls {size_t calls,stop;} cursor_polls;
+static int stopCursor(void* user)
+{
+    cursor_polls* polls=user;
+    return ++polls->calls==polls->stop;
+}
+static int cursorSharedProof(void)
+{
+#define TERMS "+1+2+3+4+5+6+7+8+9+10"
+#define PREFIX "\xef\xbb\xbf// 中文 😀\r\nfunc before() as int\r\n return 0" TERMS TERMS TERMS TERMS "\r\nend\r\n" \
+    "func edited() as int\r\n int result = 7\r\n return "
+#define SUFFIX "\r\nend\r\nfunc after() as int\r\n return 0" TERMS TERMS TERMS TERMS "\r\nend\r\n"
+    const char* source=PREFIX "res" SUFFIX;
+    const char* changed=PREFIX "result" SUFFIX;
+    char* path=xrtPathAbs("cursor-shared-proof.xl");CHECK(path);
+    xls_text *ta=xlsTextCreate(source,strlen(source),4096,NULL),*tb=xlsTextCreate(changed,strlen(changed),4096,NULL);
+    CHECK(ta && tb);
+    XL6_CompletionQuery qa={.path=path,.offset=strlen(PREFIX "res")-3};
+    XL6_CompletionQuery qb={.path=path,.offset=strlen(PREFIX "result")-3};
+#undef PREFIX
+#undef SUFFIX
+#undef TERMS
+    xls_parse_work work={0};
+    xls_syntax* a=privateCursor(path,ta,NULL,&qa,&work);
+    xls_syntax* b=privateCursor(path,tb,a,&qb,&work);
+    CHECK(a && b && a->accepted && b->accepted && work.reused==2 && work.fragments==1);
+    placement *prefix=xrtArrayGet(&a->units,0),*suffix=xrtArrayGet(&a->units,2);
+    placement *first=xrtArrayGet(&b->units,0),*last=xrtArrayGet(&b->units,2);
+    xls_cursor_word_view view,reference;
+    cursor_polls polls={0};
+    CHECK(privateExtraxlsSyntaxCursorWordProof(a,b,&view,stopCursor,&polls));
+    uint32_t left=cursorSharedNodes(prefix,first,&view,strlen(source)-3,strlen(changed)-3);
+    uint32_t right=cursorSharedNodes(suffix,last,&view,strlen(source)-3,strlen(changed)-3);
+    CHECK(left>64 && right>64 && view.nodes>left+right && polls.calls==(view.nodes+63)/64);
+    for(size_t i=1;i<=polls.calls;++i){
+        cursor_polls stop={.stop=i};
+        CHECK(!privateExtraxlsSyntaxCursorWordProof(a,b,&reference,stopCursor,&stop));
+        CHECK(stop.calls==i && !reference.nodes && !reference.prefix);
+    }
+    /* Only the fixture owns these generations. Disable both summaries to
+     * compare the complete node walk, then force boundary failures. */
+    prefix->unit->cursorNodes=suffix->unit->cursorNodes=0;
+    cursor_polls full={0};
+    CHECK(privateExtraxlsSyntaxCursorWordProof(a,b,&reference,stopCursor,&full));
+    CHECK(full.calls==polls.calls && view.nodes==reference.nodes && view.prefix==reference.prefix &&
+        view.prefixSize==reference.prefixSize && view.offset==reference.offset &&
+        cursorWordRangeEqual(&view.before,&reference.before) && cursorWordRangeEqual(&view.after,&reference.after));
+    prefix->unit->cursorNodes=left;suffix->unit->cursorNodes=right;
+    CHECK(privateExtraxlsSyntaxCursorWordProof(b,a,&reference,NULL,NULL) && reference.nodes==view.nodes);
+    --last->offset;
+    CHECK(!privateExtraxlsSyntaxCursorWordProof(a,b,&reference,NULL,NULL));
+    ++last->offset;++first->column;
+    CHECK(!privateExtraxlsSyntaxCursorWordProof(a,b,&reference,NULL,NULL));
+    --first->column;
+    CHECK(!cursorUnitNodes(prefix,prefix->line));
+    XL6_AstNode* node=prefix->unit->node;
+    XL6_AstNode bad={.line=view.before.startLine,.column=1};
+    CHECK(!node->semanticDeclaredType);
+    node->semanticDeclaredType=&bad;
+    CHECK(!cursorUnitNodes(prefix,view.before.startLine));
+    bad.line=0;bad.tokenRange=node->range;++bad.tokenRange.endOffset;
+    CHECK(!cursorUnitNodes(prefix,view.before.startLine));
+    bad.tokenRange=node->range;
+    CHECK(cursorUnitNodes(prefix,view.before.startLine)==left+1);
+    node->semanticDeclaredType=NULL;
+    prefix->unit->cursorNodes=262143;
+    CHECK(!privateExtraxlsSyntaxCursorWordProof(a,b,&reference,NULL,NULL) && !reference.nodes);
+    prefix->unit->cursorNodes=left;
+    CHECK(privateExtraxlsSyntaxCursorWordProof(a,b,&reference,NULL,NULL) && reference.nodes==view.nodes);
+    xl6CompletionFree(&qa);xl6CompletionFree(&qb);privateRelease(a);privateRelease(b);
+    xlsTextRelease(ta);xlsTextRelease(tb);xrtFree(path);
+    return 1;
+}
 static int cursorPackageProof(void)
 {
 #ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
@@ -293,4 +366,4 @@ static int cursorPackageProof(void)
 #endif
     return 1;
 }
-int main(void){if(!exactSourceBytes() || !fusedSourceStorage() || !run() || !cursorPackageProof())return 1;printf("analysis_syntax_storage_test passed: %u checks; real adopted/shared chunks,exact/short budgets,storage-map faults and independent generations\n",checks);return 0;}
+int main(void){if(!exactSourceBytes() || !fusedSourceStorage() || !run() || !cursorSharedProof() || !cursorPackageProof())return 1;printf("analysis_syntax_storage_test passed: %u checks; real adopted/shared chunks,exact/short budgets,storage-map faults and independent generations\n",checks);return 0;}
