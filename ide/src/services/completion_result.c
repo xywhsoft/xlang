@@ -1,4 +1,5 @@
 #include "services/completion_result.h"
+#include "completion_anchor.h"
 #include <string.h>
 #include <stdlib.h>
 #include <limits.h>
@@ -81,7 +82,9 @@ static void decodeInto(xide_completion_result* out,const xls_text* text,const xv
        (sharedEdit && (!readRange(sharedEdit,&sharedRange) || !sameRange(sharedRange,replacement)))) return;
     const char* bytes=xlsTextData(text);
     if(!equal(field(value,"prefix"),(xstrview){bytes+start,(size_t)(expected.offset-start)})) return;
-    if(start==end) {if(!start || bytes[start-1]!='.') return;}
+    if(start==end) {
+        if(!start || (bytes[start-1]!='.' && !xideCompletionArgumentAnchor(bytes,xlsTextSize(text),(size_t)start)))return;
+    }
     else {
         if(start>0 && ((unsigned char)bytes[start-1]>=128 || isalnum((unsigned char)bytes[start-1]) || bytes[start-1]=='_')) return;
         if((unsigned char)bytes[end]>=128 || isalnum((unsigned char)bytes[end]) || bytes[end]=='_') return;

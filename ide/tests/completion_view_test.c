@@ -195,6 +195,20 @@ static int verify(void* user)
  sent=completionRequests;
  CHECK(key(&app,XUI_KEY_BACKSPACE,0) && idle(&app,80) && !v->wanted && !v->result && completionRequests==sent);
  CHECK(!strcmp(xuiCodeEditGetText(xl->editor),digits));
+ /* Ctrl+Space at an empty argument offers locals without consuming the
+    following comma or closing delimiter. Tab and undo are one edit. */
+ const char* blank="func plus(int a,int b) as int\n return a+b\nend\nfunc main(...) as int\n int zzLocal=7\n return plus(, 8)\nend\n";
+ CHECK(prepare(&app,xl,blank,"plus(, 8)",5) && invoke(&app) && has(v,"zzLocal"));
+ CHECK(v->start==v->end && v->start==(int)(strstr(blank,", 8)")-blank) && xuiCodeEditIsCompletionOpen(xl->editor));
+ int selected=xuiCodeEditGetCompletionSelected(xl->editor);
+ CHECK(selected>=0 && selected<v->count);
+ char inserted[640];
+ snprintf(inserted,sizeof(inserted),"return plus(%s, 8)\nend\n",v->items[selected].sLabel);
+ CHECK(key(&app,XUI_KEY_TAB,0) && strstr(xuiCodeEditGetText(xl->editor),inserted));
+ CHECK(key(&app,'Z',XUI_MOD_CTRL) && !strcmp(xuiCodeEditGetText(xl->editor),blank));
+ const char* openArgument="func plus(int a,int b) as int\n return a+b\nend\nfunc main(...) as int\n int zzLocal=7\n return plus(7, \nend\n";
+ CHECK(prepare(&app,xl,openArgument,"plus(7, ",8) && invoke(&app) && has(v,"zzLocal") && v->start==v->end);
+ CHECK(key(&app,XUI_KEY_ESCAPE,0) && !strcmp(xuiCodeEditGetText(xl->editor),openArgument));
  CHECK(prepare(&app,xl,local,"zzROther",3) && invoke(&app));
  /* Repeating a query keeps the connection, wire documents and captured body. */
  xls_sync_stats syncBefore={0},syncAfter={0}; xlsSyncStats(v->sync,&syncBefore);

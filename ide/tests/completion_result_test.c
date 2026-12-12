@@ -103,6 +103,21 @@ static int crLabel(xvalue* item,const char* label)
 {return crSet(item,"label",xrtValueString(xrtStrView(label))) && crSet(item,"filterText",xrtValueString(xrtStrView(label))) && crSet(crGet(item,"textEdit"),"newText",xrtValueString(xrtStrView(label)));}
 static int crEdges(void)
 {
+ const struct {const char* source;int allowed;} blank[]={
+  {"use()",1},{"f(1, )",1},{"fun(,2)",1},{"use(zz)",0},{"use( 7)",0},{"use(+)",0},
+  {"foo )",0},{"f(7 )",0},{"f(/* */)",0},{"f(// comment",0}
+ };
+ for(size_t i=0;i<sizeof(blank)/sizeof(*blank);++i){
+  xls_text* input=xlsTextCreate(blank[i].source,strlen(blank[i].source),4096,NULL);
+  xvalue* edit=crMake(1);xide_completion_expected at={7,3,4};
+  CHECK(input && edit && crRange(edit,0,4,0,4) && crSet(crGet(edit,"result"),"prefix",xrtValueString(xrtStrView(""))));
+  if(blank[i].allowed){
+   xide_completion_result* decoded=xideCompletionDecode(input,edit,at,NULL,NULL);
+   CHECK(decoded && decoded->valid && decoded->start==4 && decoded->end==4 && decoded->count==1);
+   xideCompletionResultRelease(decoded);
+  }else CHECK(crInvalid(input,edit,at));
+  xrtValueRelease(edit);xlsTextRelease(input);
+ }
  const char* source="int 结😀Suffix\r\n";xls_text* text=xlsTextCreate(source,strlen(source),4096,NULL);xvalue* message=crMake(1);CHECK(text && message && crRange(message,0,4,0,13) && crSet(crGet(message,"result"),"prefix",xrtValueString(xrtStrView("结😀"))));
  xide_completion_result* r=xideCompletionDecode(text,message,(xide_completion_expected){7,3,11},NULL,NULL);CHECK(r && r->valid && r->start==4 && r->end==17);xideCompletionResultRelease(r);
  CHECK(crRange(message,0,6,0,13) && crInvalid(text,message,(xide_completion_expected){7,3,11}));
