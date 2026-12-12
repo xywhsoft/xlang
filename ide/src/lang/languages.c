@@ -118,24 +118,10 @@ static int numberEnd(const char* text, int length, int start)
     }
     return i;
 }
-static int xlangLexInto(xui_code_document_t* document, int startLine, int endLine,
-                    xui_code_token_t* tokens, int capacity, int* count, void* user, xarray* output)
+static int xlangScan(const char* text,int length,int from,int rangeStart,int rangeEnd,
+                     xui_code_token_t* tokens,int capacity,int* count,xarray* output)
 {
-    (void)user;
-    if (!document || !count || capacity < 0) return XUI_ERROR_INVALID_ARGUMENT;
-    const char* text = xuiCodeDocumentGetText(document);
-    int length = xuiCodeDocumentGetLength(document), rangeStart, rangeEnd;
-    int lines = xuiCodeDocumentGetLineCount(document);
-    *count = 0;
-    if (startLine < 0) startLine = 0;
-    if (endLine < 0 || endLine >= lines) endLine = lines - 1;
-    if (startLine > endLine || startLine >= lines) return XUI_OK;
-    int result = xuiCodeDocumentGetLineRange(document, startLine, &rangeStart, NULL);
-    if (result == XUI_OK) result = xuiCodeDocumentGetLineRange(document, endLine, NULL, &rangeEnd);
-    if (result != XUI_OK) return result;
-    /* Scan the preceding text too: partial relexing inside multiline strings,
-     * nested comments and #doc must retain the original lexical state. */
-    for (int i = 0; i < length && i < rangeEnd;) {
+    for (int i = from; i < length && i < rangeEnd;) {
         int start = i, kind = XUI_CODE_TOKEN_OPERATOR;
         unsigned char c = (unsigned char)text[i];
         XL6_LiteralFrame opening;
@@ -182,6 +168,25 @@ static int xlangLexInto(xui_code_document_t* document, int startLine, int endLin
     }
     return XUI_OK;
 }
+static int xlangLexInto(xui_code_document_t* document, int startLine, int endLine,
+                    xui_code_token_t* tokens, int capacity, int* count, void* user, xarray* output)
+{
+    (void)user;
+    if (!document || !count || capacity < 0) return XUI_ERROR_INVALID_ARGUMENT;
+    const char* text = xuiCodeDocumentGetText(document);
+    int length = xuiCodeDocumentGetLength(document), rangeStart, rangeEnd;
+    int lines = xuiCodeDocumentGetLineCount(document);
+    *count = 0;
+    if (startLine < 0) startLine = 0;
+    if (endLine < 0 || endLine >= lines) endLine = lines - 1;
+    if (startLine > endLine || startLine >= lines) return XUI_OK;
+    int result = xuiCodeDocumentGetLineRange(document, startLine, &rangeStart, NULL);
+    if (result == XUI_OK) result = xuiCodeDocumentGetLineRange(document, endLine, NULL, &rangeEnd);
+    if (result != XUI_OK) return result;
+    /* Public ranges have no prior lexical state. */
+    return xlangScan(text,length,0,rangeStart,rangeEnd,tokens,capacity,count,output);
+}
+#include "lang/xlang_edit_lexer.inc"
 static int xlangLex(xui_code_document_t* document, int startLine, int endLine,
                     xui_code_token_t* tokens, int capacity, int* count, void* user)
 {
@@ -390,13 +395,19 @@ int xideRefreshEditorSyntax(xui_widget editor)
     int count = 0;
     int result = xuiCodeLanguageRegistryFind(xuiCodeEditGetLanguageRegistry(editor), xuiCodeEditGetLanguage(editor), &language);
     if (result != XUI_OK) return result;
+    int length=xuiCodeDocumentGetLength(document);
+    int retain=language.onLex==xlangLex && length>=XIDE_LEX_MIN && length<XIDE_LEX_BUDGET;
+    if(!retain && editorLex.editor==editor) dropEditorLex();
     if(language.onLex==xlangLex || language.onLex==dataLex) {
         xarray tokens;
         if(!xrtArrayInit(&tokens,sizeof(xui_code_token_t))) return XUI_ERROR_OUT_OF_MEMORY;
-        result=language.onLex==xlangLex?xlangLexInto(document,0,-1,NULL,0,&count,NULL,&tokens):dataLexInto(document,0,-1,NULL,0,&count,language.pUser,&tokens);
+        const char* text=retain ? xuiCodeDocumentGetText(document) : NULL;
+        if(text) result=editorLexTokens(editor,text,length,&tokens,&count);
+        else result=language.onLex==xlangLex?xlangLexInto(document,0,-1,NULL,0,&count,NULL,&tokens):dataLexInto(document,0,-1,NULL,0,&count,language.pUser,&tokens);
         if(result==XUI_OK) result=xuiCodeTokenBufferSetRange(xuiCodeEditGetTokenBuffer(editor),(const xui_code_token_t*)tokens.Data,count,
                                   xuiCodeDocumentGetVersion(document),0,xuiCodeDocumentGetLength(document));
         if(result==XUI_OK) result=rebuildEditorFolds(editor,(const xui_code_token_t*)tokens.Data,count,1);
+        if(result==XUI_OK && text) saveEditorLex(editor,text,length,&tokens);
         xrtArrayUnit(&tokens);return result;
     }
     result = xuiCodeLanguageLex(&language, document, 0, -1, NULL, 0, &count, NULL, 0);
