@@ -1,0 +1,274 @@
+{
+  "schema": 1,
+  "sourceCommit": "07267475484595fbceaac0f6571a71c7ce7702bd",
+  "status": "performance-pending",
+  "runtimeUnchanged": true,
+  "published": false,
+  "scope": "Windows hidden GUI fixture linking the incremental editor candidate. Identical candidate server and runtime assets. Two rounds with reversed mode order on a shared host. No throughput claim.",
+  "timing": "Each displayed candidate is matched by request ID. Sum of three phases checked against input-to-render submission. Snapshot is truncated integer wall time inside send-to-receive. Residual is computed per request and includes work outside snapshot, queue waits, scheduling, transport, encoding, parsing and sub-ms truncation.",
+  "build": {
+    "path": "F:/CodexTestData/xlang-lsp-0490-gui-roundtrip/build.json",
+    "bytes": 71197,
+    "sha256": "82d2262c76f25d63722f80f530bd4adc9062a2aca1cd662cbe592c5cdcd5b85c"
+  },
+  "fixture": "5df693bb1a4f25a9adc7343a18bbb5f4955d62233434a293164af63c5b1b0cba",
+  "programs": {
+    "xl.exe": "4a035e0425f4e0b3dc555a656d4448aec09a4daa27e150d37c2f2240eccff5fe",
+    "xl.dll": "2406ef6dc702810adb73235dbc2b7ec85ce36ffd69a98cf0f569ed234d91f800",
+    "xlc.dll": "da7c982e5a5ef52bcd4188d385fe9a2483f121f07e61c1d29fa5fc7dfbc735d6",
+    "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+    "xlang_ide_xge.dll": "fcff647fb16551b940f7b9191bd1abded97e0fc2c6a0383ff6999f2af3299ae9",
+    "xlang_ide.exe": "86f047ea3415bc8cedab271078740fe1582024bc7afb2b239fa503e903de966e",
+    "xlang-ls.exe": "4c6cb001166ac37351da4f401d772bdc0635e7cc01ad119f4766010f57a07b71"
+  },
+  "tools": {
+    "check_completion_frames.py": "fb6db28a7680006c1e2a413c82eaeba7feadcdadaf9436290e3c9c50c77561dc",
+    "test_completion_frame_phases.py": "8e2852611e4339c6ccc2f85a916474e60379553e2e47cdbdba236e229430eda9"
+  },
+  "hostSamples": [
+    {
+      "LoadPercentage": 100,
+      "NumberOfLogicalProcessors": 12
+    },
+    {
+      "LoadPercentage": 100,
+      "NumberOfLogicalProcessors": 12
+    },
+    {
+      "LoadPercentage": 100,
+      "NumberOfLogicalProcessors": 12
+    }
+  ],
+  "cases": {
+    "word": {
+      "samples": 128,
+      "status": "performance-gate-failed",
+      "raw": {
+        "path": "F:/CodexTestData/xlang-lsp-0490-gui-roundtrip/word/result.json",
+        "bytes": 109978,
+        "sha256": "a020f991b32ee5692b0d1d94ad766e802038147a2b87bae2f21d44c6d8262cbc"
+      },
+      "p50AndP95Ms": {
+        "8192-auto": {
+          "inputToSendMs": [
+            4.252,
+            4.9837
+          ],
+          "sendToReceiveMs": [
+            35.6312,
+            120.5431
+          ],
+          "snapshotMs": [
+            0.0,
+            3
+          ],
+          "outsideSnapshotMs": [
+            34.4831,
+            120.5431
+          ],
+          "receiveToRenderMs": [
+            6.705,
+            20.6614
+          ],
+          "renderSubmittedMs": [
+            49.3898,
+            144.9349
+          ]
+        },
+        "8192-forced": {
+          "inputToSendMs": [
+            5.5431,
+            6.8156
+          ],
+          "sendToReceiveMs": [
+            35.6596,
+            100.2206
+          ],
+          "snapshotMs": [
+            0.0,
+            10
+          ],
+          "outsideSnapshotMs": [
+            34.1205,
+            91.2206
+          ],
+          "receiveToRenderMs": [
+            7.586,
+            17.8339
+          ],
+          "renderSubmittedMs": [
+            50.4121,
+            118.7466
+          ]
+        },
+        "1048576-auto": {
+          "inputToSendMs": [
+            12.4405,
+            14.9312
+          ],
+          "sendToReceiveMs": [
+            32.8072,
+            90.3853
+          ],
+          "snapshotMs": [
+            4.0,
+            7
+          ],
+          "outsideSnapshotMs": [
+            27.8072,
+            86.3853
+          ],
+          "receiveToRenderMs": [
+            10.6239,
+            29.8278
+          ],
+          "renderSubmittedMs": [
+            58.346,
+            125.9671
+          ]
+        },
+        "1048576-forced": {
+          "inputToSendMs": [
+            14.282,
+            20.4011
+          ],
+          "sendToReceiveMs": [
+            50.075,
+            173.2201
+          ],
+          "snapshotMs": [
+            4.0,
+            6
+          ],
+          "outsideSnapshotMs": [
+            46.575,
+            110.9768
+          ],
+          "receiveToRenderMs": [
+            10.4383,
+            33.5125
+          ],
+          "renderSubmittedMs": [
+            75.7276,
+            211.692
+          ]
+        }
+      }
+    },
+    "change": {
+      "samples": 48,
+      "status": "measured",
+      "raw": {
+        "path": "F:/CodexTestData/xlang-lsp-0490-gui-roundtrip/change/result.json",
+        "bytes": 50171,
+        "sha256": "331c7b6595c2e85dc4bcd5f56eff29cec9cb9be6c05ef3b21e1d2c5ab59a40e8"
+      },
+      "p50AndP95Ms": {
+        "8192-auto": {
+          "inputToSendMs": [
+            5.131,
+            8.8576
+          ],
+          "sendToReceiveMs": [
+            31.9975,
+            158.2694
+          ],
+          "snapshotMs": [
+            1.0,
+            2
+          ],
+          "outsideSnapshotMs": [
+            30.9975,
+            157.2694
+          ],
+          "receiveToRenderMs": [
+            8.8657,
+            25.5719
+          ],
+          "renderSubmittedMs": [
+            45.1962,
+            173.6131
+          ]
+        },
+        "8192-forced": {
+          "inputToSendMs": [
+            6.1534,
+            7.3345
+          ],
+          "sendToReceiveMs": [
+            32.1602,
+            105.9697
+          ],
+          "snapshotMs": [
+            1.0,
+            4
+          ],
+          "outsideSnapshotMs": [
+            29.6601,
+            104.9697
+          ],
+          "receiveToRenderMs": [
+            9.0002,
+            34.3193
+          ],
+          "renderSubmittedMs": [
+            46.7657,
+            147.025
+          ]
+        },
+        "1048576-auto": {
+          "inputToSendMs": [
+            15.7651,
+            26.3663
+          ],
+          "sendToReceiveMs": [
+            79.4254,
+            131.3248
+          ],
+          "snapshotMs": [
+            4.5,
+            8
+          ],
+          "outsideSnapshotMs": [
+            73.9254,
+            127.3248
+          ],
+          "receiveToRenderMs": [
+            14.9238,
+            41.877
+          ],
+          "renderSubmittedMs": [
+            127.0058,
+            161.1294
+          ]
+        },
+        "1048576-forced": {
+          "inputToSendMs": [
+            19.8836,
+            33.9409
+          ],
+          "sendToReceiveMs": [
+            66.0051,
+            180.5606
+          ],
+          "snapshotMs": [
+            4.0,
+            7
+          ],
+          "outsideSnapshotMs": [
+            61.0051,
+            175.5606
+          ],
+          "receiveToRenderMs": [
+            8.7328,
+            24.6656
+          ],
+          "renderSubmittedMs": [
+            101.3985,
+            222.2679
+          ]
+        }
+      }
+    }
+  }
+}
