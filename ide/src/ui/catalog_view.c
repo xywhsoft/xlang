@@ -504,8 +504,13 @@ static int input(xui_widget editor,const xui_code_input_event_t* event,xui_code_
 
     if(!event || !xideSettingsOptions(&app->preferences)->completion || !app->catalogView || event->iPhase!=XUI_CODE_INPUT_COMMITTED || event->iSource==XUI_CODE_INPUT_SOURCE_PASTE || event->iSource==XUI_CODE_INPUT_SOURCE_COMPLETION || event->iTextSize!=1 || !event->sText) return XUI_OK;
     int offset=event->tSelectionAfter.iCaretOffset;
-    const char* text=xuiCodeEditGetText(editor);
-    if(event->sText[0]!='.' && !(event->sText[0]=='>' && !strcmp(xuiCodeEditGetLanguage(editor),"c") && offset>=2 && text[offset-2]=='-')) return XUI_OK;
+    if(event->sText[0]!='.') {
+        if(event->sText[0]!='>' || strcmp(xuiCodeEditGetLanguage(editor),"c") || offset<2) return XUI_OK;
+        char previous[2];
+        int copied=0;
+        if(xuiCodeDocumentCopyRange(event->pDocument,offset-2,offset-1,previous,sizeof(previous),&copied)!=XUI_OK ||
+           copied!=1 || previous[0]!='-') return XUI_OK;
+    }
     for(size_t i=0;i<app->documents.count;++i) if(app->documents.items[i]->editor==editor && app->documents.items[i]->open) {
         xide_catalog_view* view=app->catalogView; view->pendingEditor=editor; view->pendingDocument=app->documents.items[i]->id;
         view->pendingVersion=xuiCodeDocumentGetVersion(event->pDocument); view->pendingOffset=event->tSelectionAfter.iCaretOffset;

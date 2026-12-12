@@ -1,0 +1,377 @@
+{
+  "schema": 1,
+  "status": "gui-candidate-verified",
+  "sourceFiles": {
+    "ide/src/ui/catalog_view.c": "89403e357418dc3901867b21ddf1620bd7c44d799a80605b78bc9147d3e82a54",
+    "ide/tests/catalog_view_test.c": "fa1d6b91eaedac0dbf444e7a75326b354147dbd664a0a942c09c19b256566c34"
+  },
+  "xlangLanguageServerSha256": "7c93497c35e1ebae703cd8b88fead6b0671568fa57dc193701ef193681b3dfe2",
+  "testedIdeSha256": "f084f6aaa3cbcd1e588cf7f01d7aaa716d23f3029edf68b851fbcf5c9eb652d1",
+  "buildAndFocusedTests": {
+    "path": "F:/CodexTestData/xlang-lsp-0484-calibration-repeatability/catalog-input-final/result.json",
+    "sha256": "e21159c5efd569df3be6b509ecaacf25a809da69713af857cf89f7a7a9c95026",
+    "bytes": 137392
+  },
+  "boundGuiCandidate": {
+    "path": "F:/CodexTestData/xlang-lsp-0484-calibration-repeatability/catalog-gui-pair/pair-input.json",
+    "sha256": "1b2a2fbfd069cbd4a44855e920eb7ed1cbea117cf8a527c89661d28f8bbf0e08",
+    "bytes": 1324
+  },
+  "guiChecks": 19,
+  "guiQualification": {
+    "path": "F:/CodexTestData/xlang-lsp-0484-calibration-repeatability/catalog-gui-pair/qualification/result.json",
+    "sha256": "ea51d94fa0f6d762abccc9d0c8908c1ef59b607149edd9b8679fde737546eec7",
+    "bytes": 323752
+  },
+  "instrumentedInput": {
+    "evidence": {
+      "path": "F:/CodexTestData/xlang-lsp-0484-calibration-repeatability/catalog-input-profile/result.json",
+      "sha256": "8f94c9a8f2582435204830071d3019f3d1873bbc985726f2a58e13ffa830273f",
+      "bytes": 57144
+    },
+    "metrics": {
+      "baseline": {
+        "8192": {
+          "inputMs": {
+            "samples": 24,
+            "p50": 1.6296,
+            "p95": 3.3631
+          },
+          "catalogHookMs": {
+            "samples": 24,
+            "p50": 0.0106,
+            "p95": 0.0433
+          },
+          "catalogHookCalls": {
+            "samples": 24,
+            "p50": 2.0,
+            "p95": 2
+          },
+          "snapshotCalls": {
+            "samples": 24,
+            "p50": 1.0,
+            "p95": 1
+          },
+          "snapshotMs": {
+            "samples": 24,
+            "p50": 0.00135,
+            "p95": 0.004
+          }
+        },
+        "1048576": {
+          "inputMs": {
+            "samples": 24,
+            "p50": 24.211750000000002,
+            "p95": 33.8779
+          },
+          "catalogHookMs": {
+            "samples": 24,
+            "p50": 0.011699999999999999,
+            "p95": 0.0276
+          },
+          "catalogHookCalls": {
+            "samples": 24,
+            "p50": 2.0,
+            "p95": 2
+          },
+          "snapshotCalls": {
+            "samples": 24,
+            "p50": 1.0,
+            "p95": 1
+          },
+          "snapshotMs": {
+            "samples": 24,
+            "p50": 0.09525,
+            "p95": 0.1496
+          }
+        }
+      },
+      "candidate": {
+        "8192": {
+          "inputMs": {
+            "samples": 24,
+            "p50": 1.5101499999999999,
+            "p95": 2.4119
+          },
+          "catalogHookMs": {
+            "samples": 24,
+            "p50": 0.011099999999999999,
+            "p95": 0.0276
+          },
+          "catalogHookCalls": {
+            "samples": 24,
+            "p50": 2.0,
+            "p95": 2
+          },
+          "snapshotCalls": {
+            "samples": 24,
+            "p50": 0.0,
+            "p95": 0
+          },
+          "snapshotMs": {
+            "samples": 24,
+            "p50": 0.0,
+            "p95": 0.0
+          }
+        },
+        "1048576": {
+          "inputMs": {
+            "samples": 24,
+            "p50": 29.9665,
+            "p95": 37.2823
+          },
+          "catalogHookMs": {
+            "samples": 24,
+            "p50": 0.013749999999999998,
+            "p95": 0.024
+          },
+          "catalogHookCalls": {
+            "samples": 24,
+            "p50": 2.0,
+            "p95": 2
+          },
+          "snapshotCalls": {
+            "samples": 24,
+            "p50": 0.0,
+            "p95": 0
+          },
+          "snapshotMs": {
+            "samples": 24,
+            "p50": 0.0,
+            "p95": 0.0
+          }
+        }
+      }
+    }
+  },
+  "measurements": [
+    {
+      "evidence": {
+        "path": "F:/CodexTestData/xlang-lsp-0484-calibration-repeatability/catalog-input-final/result.json",
+        "sha256": "e21159c5efd569df3be6b509ecaacf25a809da69713af857cf89f7a7a9c95026",
+        "bytes": 137392
+      },
+      "order": "ABBA",
+      "cases": {
+        "8192-auto": {
+          "baseline": {
+            "inputMs": {
+              "samples": 24,
+              "p50": 1.5299,
+              "p95": 1.9886
+            },
+            "renderSubmittedMs": {
+              "samples": 24,
+              "p50": 10.3255,
+              "p95": 11.9852
+            }
+          },
+          "candidate": {
+            "inputMs": {
+              "samples": 24,
+              "p50": 1.5004499999999998,
+              "p95": 2.3232
+            },
+            "renderSubmittedMs": {
+              "samples": 24,
+              "p50": 10.046800000000001,
+              "p95": 12.3629
+            }
+          }
+        },
+        "8192-forced": {
+          "baseline": {
+            "inputMs": {
+              "samples": 24,
+              "p50": 1.52245,
+              "p95": 1.5997
+            },
+            "renderSubmittedMs": {
+              "samples": 24,
+              "p50": 10.150549999999999,
+              "p95": 11.7743
+            }
+          },
+          "candidate": {
+            "inputMs": {
+              "samples": 24,
+              "p50": 1.49635,
+              "p95": 2.2167
+            },
+            "renderSubmittedMs": {
+              "samples": 24,
+              "p50": 11.42235,
+              "p95": 13.8136
+            }
+          }
+        },
+        "1048576-auto": {
+          "baseline": {
+            "inputMs": {
+              "samples": 24,
+              "p50": 23.519199999999998,
+              "p95": 30.9502
+            },
+            "renderSubmittedMs": {
+              "samples": 24,
+              "p50": 60.89745,
+              "p95": 78.1817
+            }
+          },
+          "candidate": {
+            "inputMs": {
+              "samples": 24,
+              "p50": 22.511000000000003,
+              "p95": 28.7595
+            },
+            "renderSubmittedMs": {
+              "samples": 24,
+              "p50": 56.771100000000004,
+              "p95": 77.0424
+            }
+          }
+        },
+        "1048576-forced": {
+          "baseline": {
+            "inputMs": {
+              "samples": 24,
+              "p50": 22.4757,
+              "p95": 30.0429
+            },
+            "renderSubmittedMs": {
+              "samples": 24,
+              "p50": 56.9085,
+              "p95": 79.3255
+            }
+          },
+          "candidate": {
+            "inputMs": {
+              "samples": 24,
+              "p50": 24.180950000000003,
+              "p95": 36.8325
+            },
+            "renderSubmittedMs": {
+              "samples": 24,
+              "p50": 59.5606,
+              "p95": 94.9928
+            }
+          }
+        }
+      }
+    },
+    {
+      "evidence": {
+        "path": "F:/CodexTestData/xlang-lsp-0484-calibration-repeatability/catalog-frame-confirmation/result.json",
+        "sha256": "6c7ae1e4b44ef27fd51af1fb79805935bb9aa823dca672adb95484c335bb6fed",
+        "bytes": 3542
+      },
+      "order": "BAAB",
+      "cases": {
+        "8192-auto": {
+          "candidate": {
+            "inputMs": {
+              "samples": 48,
+              "p50": 1.5701,
+              "p95": 2.756
+            },
+            "renderSubmittedMs": {
+              "samples": 48,
+              "p50": 10.92135,
+              "p95": 13.4311
+            }
+          },
+          "baseline": {
+            "inputMs": {
+              "samples": 48,
+              "p50": 1.56895,
+              "p95": 2.2962
+            },
+            "renderSubmittedMs": {
+              "samples": 48,
+              "p50": 10.649049999999999,
+              "p95": 14.5627
+            }
+          }
+        },
+        "8192-forced": {
+          "candidate": {
+            "inputMs": {
+              "samples": 48,
+              "p50": 1.5533000000000001,
+              "p95": 2.7628
+            },
+            "renderSubmittedMs": {
+              "samples": 48,
+              "p50": 10.996749999999999,
+              "p95": 14.1409
+            }
+          },
+          "baseline": {
+            "inputMs": {
+              "samples": 48,
+              "p50": 1.5611,
+              "p95": 2.6842
+            },
+            "renderSubmittedMs": {
+              "samples": 48,
+              "p50": 11.20935,
+              "p95": 14.5478
+            }
+          }
+        },
+        "1048576-auto": {
+          "candidate": {
+            "inputMs": {
+              "samples": 48,
+              "p50": 25.2898,
+              "p95": 35.2716
+            },
+            "renderSubmittedMs": {
+              "samples": 48,
+              "p50": 62.33395,
+              "p95": 76.5622
+            }
+          },
+          "baseline": {
+            "inputMs": {
+              "samples": 48,
+              "p50": 23.38345,
+              "p95": 28.8215
+            },
+            "renderSubmittedMs": {
+              "samples": 48,
+              "p50": 58.6409,
+              "p95": 70.5241
+            }
+          }
+        },
+        "1048576-forced": {
+          "candidate": {
+            "inputMs": {
+              "samples": 48,
+              "p50": 23.523600000000002,
+              "p95": 33.9712
+            },
+            "renderSubmittedMs": {
+              "samples": 48,
+              "p50": 61.446600000000004,
+              "p95": 74.9038
+            }
+          },
+          "baseline": {
+            "inputMs": {
+              "samples": 48,
+              "p50": 22.9987,
+              "p95": 33.5934
+            },
+            "renderSubmittedMs": {
+              "samples": 48,
+              "p50": 57.84245,
+              "p95": 70.8749
+            }
+          }
+        }
+      }
+    }
+  ]
+}

@@ -29,6 +29,13 @@ static int probe(xui_widget editor,const char* text,xui_code_completion_item_t* 
     if(xuiCodeSelectionGotoOffset(xuiCodeEditGetSelection(editor),doc,offset,0)!=XUI_OK) return 0;
     return xuiCodeProviderRequestCompletion(xuiCodeEditGetProviders(editor),editor,offset,"",items,capacity,count)==XUI_OK;
 }
+static int countCompletion(xui_widget editor,int offset,const char* prefix,
+    xui_code_completion_item_t* items,int capacity,int* count,void* user)
+{
+    ++*(int*)user;
+    *count=0;
+    return XUI_OK;
+}
 static int matchesCatalogOrder(xide_app* app,xui_widget editor,const char* prefix,int capacity)
 {
     xui_code_completion_item_t items[32];
@@ -105,7 +112,24 @@ int main(void)
     CHECK(xuiInputKeyUpEx(app.context,XUI_KEY_SPACE,XUI_MOD_CTRL,NULL)==XUI_OK && settle(&app));
     CHECK(xuiCodeEditIsCompletionOpen(doc->editor));
     xideWorkbenchShowHelp(&app,1); CHECK(!xideCatalogViewInsertExample(&app)); CHECK(!strcmp(xuiCodeEditGetText(doc->editor),"ret"));
-    CHECK(xuiCodeEditCancelCompletion(doc->editor)==XUI_OK); CHECK(xideDocumentSetLanguage(doc,"xlang",&error));
+    CHECK(xuiCodeEditCancelCompletion(doc->editor)==XUI_OK);
+    int triggered=0;
+    CHECK(xuiSetFocusWidget(app.context,doc->editor)==XUI_OK && settle(&app));
+    CHECK(xuiInputSetModifiers(app.context,0)==XUI_OK);
+    CHECK(xuiCodeEditSetCompletionOptions(doc->editor,0,1,512,0.08f)==XUI_OK);
+    CHECK(xuiCodeProviderSetCompletion(xuiCodeEditGetProviders(doc->editor),countCompletion,&triggered)==XUI_OK);
+    const char* arrowContexts[]={"ptr-","ptr",""};
+    for(size_t i=0;i<sizeof(arrowContexts)/sizeof(*arrowContexts);++i) {
+        CHECK(xuiCodeEditSetText(doc->editor,arrowContexts[i])==XUI_OK && xideRefreshEditorSyntax(doc->editor)==XUI_OK);
+        xui_code_document cDocument=xuiCodeEditGetDocument(doc->editor);
+        CHECK(xuiCodeSelectionGotoOffset(xuiCodeEditGetSelection(doc->editor),cDocument,xuiCodeDocumentGetLength(cDocument),0)==XUI_OK);
+        triggered=0;
+        CHECK(xuiInputTextEx(app.context,'>',NULL)==XUI_OK && xuiDispatchPendingEvents(app.context)==XUI_OK);
+        xideCatalogViewPoll(&app);
+        CHECK(xuiCodeDocumentGetLength(cDocument)==(int)strlen(arrowContexts[i])+1);
+        CHECK(triggered==(i==0));
+    }
+    CHECK(xideCatalogBindEditor(&app,doc->editor)==XUI_OK && xideDocumentSetLanguage(doc,"xlang",&error));
     size_t split=indexOf(&app,"string.split"); CHECK(split<app.catalog.count); xideWorkbenchShowHelp(&app,(int)split); CHECK(settle(&app));
     CHECK(strstr(xuiLabelGetText(app.helpParameters),"参数") && xuiWidgetGetLayoutType(app.helpContent)==XUI_LAYOUT_COLUMN);
     app.viewportWidth=900; app.viewportHeight=600; CHECK(xuiInputViewport(app.context,900,600)==XUI_OK && settle(&app));
