@@ -47,6 +47,18 @@ static int verify(void* user)
  CHECK(position(&app,d,0) && idle(&app,120) && !xideSignatureViewIsOpen(&app));
  /* Ordinary typing starts/retriggers the same parameter window. */
  const char* plain="func plus(int left,string right=\"\") as int\n return left\nend\nfunc main(...) as int\n return plus\nend\n";
+ /* Typing the end of a name and the call delimiter before the next frame
+    should leave just the signature request, including on the next argument. */
+ const char* burst="func plus(int left,string right=\"\") as int\n return left\nend\nfunc main(...) as int\n int x=7\n return plu\nend\n";
+ CHECK(prepare(&app,d,burst,"return plu",10) && xuiInputSetModifiers(app.context,0)==XUI_OK);
+ uint64_t serial=app.completionView->decodeSerial;
+ CHECK(xuiInputTextEx(app.context,'s',NULL)==XUI_OK && xuiDispatchPendingEvents(app.context)==XUI_OK && app.completionView->repeatEditor==d->editor);
+ CHECK(character(&app,'(') && waitHint(&app) && s->result->items[s->selected].activeParameter==0);
+ CHECK(!app.completionView->wanted && app.completionView->decodeSerial==serial);
+ CHECK(settle(&app));
+ CHECK(xuiInputTextEx(app.context,'x',NULL)==XUI_OK && xuiDispatchPendingEvents(app.context)==XUI_OK && app.completionView->repeatEditor==d->editor);
+ CHECK(character(&app,',') && waitHint(&app) && s->result->items[s->selected].activeParameter==1);
+ CHECK(!app.completionView->wanted && app.completionView->decodeSerial==serial);
  CHECK(prepare(&app,d,plain,"return plus",11) && character(&app,'(') && waitHint(&app));
  CHECK(s->result->items[s->selected].activeParameter==0 && character(&app,'7') && character(&app,',') && waitHint(&app));
  CHECK(s->result->items[s->selected].activeParameter==1 && character(&app,'\"') && character(&app,0x4e2d) && waitHint(&app));

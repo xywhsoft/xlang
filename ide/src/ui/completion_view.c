@@ -290,15 +290,21 @@ static void cvsendPending(xide_completion_view* v)
  }
  if(v->signature.pending && v->signature.wanted){int sent=svsend(v);if(sent<0)cvfailSync(v);else if(!sent)xgeRenderRequestAfter(.01f);}
 }
-static int cvprefixAllowed(xui_code_document document,int offset)
+static int cvidentifierByte(unsigned char c)
+{ return c>=128 || isalnum(c) || c=='_'; }
+static int cvprefixAllowed(xui_code_document document,int offset,int force)
 {
  if(offset<0 || offset>xuiCodeDocumentGetLength(document)) return 0;
  int base=offset>256 ? offset-256 : 0,size=offset-base,read=-1;char bytes[257];
  if(xuiCodeDocumentCopyRange(document,base,offset,bytes,sizeof(bytes),&read)!=XUI_OK || read!=size) return 0;
- int start=size;while(start>0 && ((unsigned char)bytes[start-1]>=128 || isalnum((unsigned char)bytes[start-1]) || bytes[start-1]=='_')) {
+ int start=size;while(start>0 && cvidentifierByte((unsigned char)bytes[start-1])) {
   --start;if(size-start>255) return 0;
  }
- return 1;
+ /* Automatic requests need a name or member access. Also check here for
+    native deletions and provider callbacks that bypass the commit hook. */
+ if(force) return 1;
+ if(start==size) return size>0 && bytes[size-1]=='.';
+ return !isdigit((unsigned char)bytes[start]);
 }
 void xideCompletionViewRequest(xide_app* app,xui_widget editor,int offset,int force)
 {
@@ -310,7 +316,7 @@ void xideCompletionViewRequest(xide_app* app,xui_widget editor,int offset,int fo
  /* Pending capture still describes the previous batch. A provider refresh
     must preserve the current intent/deadline; cvbegin captures all fresh inputs. */
  if(!force && v->wanted && v->document==d && v->id==d->id && v->version==version && v->offset==offset && (v->pending || !v->inputCount || cvinputsCurrent(v))) return;
- if(!cvprefixAllowed(xuiCodeEditGetDocument(editor),offset)) return;
+ if(!cvprefixAllowed(xuiCodeEditGetDocument(editor),offset,force)) return;
  if(offset>0) { xui_code_token_t tokens[8]; int count=0;
   if(xuiCodeTokenBufferGetTokensInRange(xuiCodeEditGetTokenBuffer(editor),xuiCodeDocumentGetVersion(xuiCodeEditGetDocument(editor)),offset-1,offset,tokens,8,&count)!=XUI_OK) return;
   for(int i=0;i<count && i<8;++i) if(tokens[i].iKind==XUI_CODE_TOKEN_COMMENT || tokens[i].iKind==XUI_CODE_TOKEN_STRING || tokens[i].iKind==XUI_CODE_TOKEN_CHAR || tokens[i].iKind==XUI_CODE_TOKEN_ERROR) return;
@@ -496,17 +502,18 @@ int xideCompletionViewInput(xide_app* app,xui_widget editor,const xui_code_input
  }
  if(event->iPhase==XUI_CODE_INPUT_COMMITTED) {
   int active=(v->wanted || v->repeatEditor==editor) && v->document && v->document->editor==editor;
-  int repeat=event->iSource!=XUI_CODE_INPUT_SOURCE_COMPLETION && event->iSource!=XUI_CODE_INPUT_SOURCE_PASTE;
   unsigned char last=event->sText && event->iTextSize>0 ? (unsigned char)event->sText[event->iTextSize-1] : 0;
   int typed=(event->iSource==XUI_CODE_INPUT_SOURCE_KEYBOARD || event->iSource==XUI_CODE_INPUT_SOURCE_IME) &&
-   (last>=128 || isalnum(last) || last=='_' || last=='.');
+   (cvidentifierByte(last) || last=='.');
   xide_document* d=app->activeDocument;
-  if(active || (typed && cvnamed(d) && d->editor==editor && !strcmp(d->language,"xlang"))) {
-   if(repeat && d && d->editor==editor && cvnamed(d) && !strcmp(d->language,"xlang")) {
-    /* One cheap latest-intent slot for the input batch. Eligibility, lexical
-       context and all document capture stay in the regular owner poll. */
-    cvqueueInput(v,d,event->tSelectionAfter.iCaretOffset);
-   } else cvdismiss(v);
+  if(typed && cvnamed(d) && d->editor==editor && !strcmp(d->language,"xlang")) {
+   /* Keep just the final caret intent. Defer prefix checks to the owner poll. */
+   cvqueueInput(v,d,event->tSelectionAfter.iCaretOffset);
+  } else if(active) {
+   /* A delimiter ends completion even if the previous letter has not been
+      polled yet. Leave any signature request from svinput intact. */
+   if(v->syncToken && !cvinputsCurrent(v))cvcancelSync(v);
+   cvdismiss(v);
   }
  } return XUI_OK;
 }

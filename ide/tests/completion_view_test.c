@@ -12,13 +12,14 @@
 #include <stdlib.h>
 #include <string.h>
 /* Include the actual adapter to test malformed and late response rejection. */
-static unsigned cursorInitializations,invalidCursorBackground;
+static unsigned cursorInitializations,invalidCursorBackground,completionRequests;
 static int observeCursorSend(xide_language_client* client,const xvalue* message,xide_model_error* error)
 {
  xstrview method={0};if(xrtValueGetString(xrtValueObjectGet(message,xrtStrView("method")),&method) && xrtStrEqual(method,xrtStrView("initialize"))){
   ++cursorInitializations;const xvalue* params=xrtValueObjectGet(message,xrtStrView("params"));const xvalue* options=xrtValueObjectGet(params,xrtStrView("initializationOptions"));bool enabled=true;
   if(!xrtValueGetBool(xrtValueObjectGet(options,xrtStrView("backgroundWorkspaceSymbols")),&enabled) || enabled)++invalidCursorBackground;
  }
+ if(xrtStrEqual(method,xrtStrView("textDocument/completion")))++completionRequests;
  return xideLanguageClientSend(client,message,error);
 }
 #define xideLanguageClientSend observeCursorSend
@@ -38,6 +39,8 @@ static int settle(xide_app* a) { if(xuiDispatchPendingEvents(a->context)!=XUI_OK
 static int waitReady(xide_app* a) { uint64_t until=GetTickCount64()+20000; do { if(!settle(a)) return 0; if(a->completionView->ready) return 1; Sleep(5); } while(GetTickCount64()<until); return 0; }
 static int idle(xide_app* a,int ms) { uint64_t until=GetTickCount64()+(uint64_t)ms; do { if(!settle(a)) return 0; Sleep(5); } while(GetTickCount64()<until); return 1; }
 static int key(xide_app* a,int k,uint32_t mods) { return xuiInputKeyDownEx(a->context,k,mods,NULL)==XUI_OK && xuiInputKeyUpEx(a->context,k,mods,NULL)==XUI_OK && settle(a); }
+static int commitCharacter(xide_app* a,uint32_t c)
+{ return xuiInputTextEx(a->context,c,NULL)==XUI_OK && xuiDispatchPendingEvents(a->context)==XUI_OK; }
 static int position(xide_app* a,xide_document* d,int offset) { return xideEditorShow(a,d)==XUI_OK && xuiCodeSelectionGotoOffset(xuiCodeEditGetSelection(d->editor),xuiCodeEditGetDocument(d->editor),offset,0)==XUI_OK && xuiSetFocusWidget(a->context,d->editor)==XUI_OK; }
 static int replace(xide_document* d,const char* text) { return xuiCodeDocumentReplace(xuiCodeEditGetDocument(d->editor),0,xuiCodeDocumentGetLength(xuiCodeEditGetDocument(d->editor)),text)==XUI_OK; }
 static int prepare(xide_app* a,xide_document* d,const char* text,const char* token,int prefix) { cvdismiss(a->completionView); const char* p=strstr(text,token); return p && replace(d,text) && position(a,d,(int)(p-text)+prefix) && settle(a); }
@@ -96,17 +99,17 @@ static int prefixCases(xui_code_document document)
  char text[270];memset(text,'a',sizeof(text));
  for(int n=0;n<=260;++n) {
   text[n]=0;if(xuiCodeDocumentReplace(document,0,xuiCodeDocumentGetLength(document),text)!=XUI_OK) return 0;
-  for(int at=0;at<=n;++at) if(cvprefixAllowed(document,at)!=(at<=255)) return 0;
-  if(cvprefixAllowed(document,-1) || cvprefixAllowed(document,n+1)) return 0;
+  for(int at=0;at<=n;++at) if(cvprefixAllowed(document,at,1)!=(at<=255) || cvprefixAllowed(document,at,0)!=(at>0 && at<=255)) return 0;
+  if(cvprefixAllowed(document,-1,1) || cvprefixAllowed(document,n+1,1)) return 0;
   text[n]='a';
  }
  for(int i=0;i<84;++i) memcpy(text+i*3,"中",3);
  memcpy(text+252,"abc",4);
- if(xuiCodeDocumentReplace(document,0,xuiCodeDocumentGetLength(document),text)!=XUI_OK || !cvprefixAllowed(document,255)) return 0;
+ if(xuiCodeDocumentReplace(document,0,xuiCodeDocumentGetLength(document),text)!=XUI_OK || !cvprefixAllowed(document,255,0)) return 0;
  text[255]='d';text[256]=0;
- if(xuiCodeDocumentReplace(document,0,xuiCodeDocumentGetLength(document),text)!=XUI_OK || cvprefixAllowed(document,256)) return 0;
+ if(xuiCodeDocumentReplace(document,0,xuiCodeDocumentGetLength(document),text)!=XUI_OK || cvprefixAllowed(document,256,0)) return 0;
  text[255]='.';
- return xuiCodeDocumentReplace(document,0,xuiCodeDocumentGetLength(document),text)==XUI_OK && cvprefixAllowed(document,256);
+ return xuiCodeDocumentReplace(document,0,xuiCodeDocumentGetLength(document),text)==XUI_OK && cvprefixAllowed(document,256,0);
 }
 static xui_widget candidateList(xide_app* a,xui_widget widget)
 {
@@ -166,6 +169,32 @@ static int verify(void* user)
  CHECK(xuiInputTextEx(app.context,'R',NULL)==XUI_OK && xuiDispatchPendingEvents(app.context)==XUI_OK && v->repeatEditor==xl->editor);
  CHECK(xuiInputKeyDownEx(app.context,XUI_KEY_ESCAPE,0,NULL)==XUI_OK && xuiDispatchPendingEvents(app.context)==XUI_OK && xuiInputKeyUpEx(app.context,XUI_KEY_ESCAPE,0,NULL)==XUI_OK && xuiDispatchPendingEvents(app.context)==XUI_OK);
  CHECK(settle(&app) && !v->wanted && !v->repeatEditor && !v->result && v->syncSerial==burstSerial && v->nextId==burstQuery);
+ /* A delimiter in the same input batch retires the queued identifier.
+    Neither an empty prefix nor a number should start automatic analysis. */
+ const char* digits="func main(...) as int\n    int zz2Result = 7\n    return \nend\n";
+ for(const char* boundary=" ;+";*boundary;++boundary) {
+  CHECK(prepare(&app,xl,digits,"return \n",7) && xuiInputSetModifiers(app.context,0)==XUI_OK);
+  unsigned sent=completionRequests;uint64_t serial=v->syncSerial;
+  CHECK(commitCharacter(&app,'z') && v->repeatEditor==xl->editor && commitCharacter(&app,(uint32_t)*boundary));
+  CHECK(settle(&app) && !v->wanted && !v->repeatEditor && !v->result && !v->syncToken);
+  CHECK(v->syncSerial==serial && completionRequests==sent && !xuiCodeEditIsCompletionOpen(xl->editor));
+ }
+ CHECK(prepare(&app,xl,digits,"return \n",7));
+ unsigned sent=completionRequests;uint64_t serial=v->syncSerial;
+ CHECK(commitCharacter(&app,'1') && settle(&app) && !v->wanted);
+ CHECK(commitCharacter(&app,'2') && settle(&app) && !v->wanted && v->syncSerial==serial && completionRequests==sent);
+ CHECK(strstr(xuiCodeEditGetText(xl->editor),"return 12\n"));
+ CHECK(prepare(&app,xl,digits,"return \n",7) && invoke(&app) && completionRequests==sent+1);
+ CHECK(prepare(&app,xl,digits,"return \n",7) && xuiInputSetModifiers(app.context,0)==XUI_OK);
+ CHECK(commitCharacter(&app,'z') && commitCharacter(&app,'z') && commitCharacter(&app,'2'));
+ CHECK(waitReady(&app) && has(v,"zz2Result") && xuiCodeEditIsCompletionOpen(xl->editor));
+ sent=completionRequests;
+ CHECK(commitCharacter(&app,' ') && idle(&app,80) && !v->wanted && !v->result && !xuiCodeEditIsCompletionOpen(xl->editor));
+ CHECK(completionRequests==sent && strstr(xuiCodeEditGetText(xl->editor),"return zz2 \n"));
+ CHECK(prepare(&app,xl,digits,"return \n",7) && commitCharacter(&app,'z') && waitReady(&app) && has(v,"zz2Result"));
+ sent=completionRequests;
+ CHECK(key(&app,XUI_KEY_BACKSPACE,0) && idle(&app,80) && !v->wanted && !v->result && completionRequests==sent);
+ CHECK(!strcmp(xuiCodeEditGetText(xl->editor),digits));
  CHECK(prepare(&app,xl,local,"zzROther",3) && invoke(&app));
  /* Repeating a query keeps the connection, wire documents and captured body. */
  xls_sync_stats syncBefore={0},syncAfter={0}; xlsSyncStats(v->sync,&syncBefore);
