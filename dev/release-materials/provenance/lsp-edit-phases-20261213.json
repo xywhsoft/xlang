@@ -1,0 +1,295 @@
+{
+  "schema": 1,
+  "status": "profiled",
+  "platform": "win_x64",
+  "releaseDecision": "unchanged",
+  "installedVersion": "0.138",
+  "profiledVersion": "0.139",
+  "serverSha256": "8ffbce651aad4852393ee1e112f1bd65b8cde21a6e1373d40982cda190c43769",
+  "scope": "Diagnostic instrumentation only. No optimization, bypass, release comparison or predicted speedup. Timings in ms. Stage samples are from separate runs, not additive.",
+  "first": {
+    "path": "D:/GIT/x-lang/dev/release-materials/provenance/lsp-open-call-performance-20261213.json",
+    "sha256": "366e30c1199f3fff6ac94fb6cfae1dce75b88b38d3baee16bce516fc26655486",
+    "bytes": 33958
+  },
+  "repeat": {
+    "path": "D:/GIT/x-lang/dev/release-materials/provenance/lsp-open-call-comparison-20261213.json",
+    "sha256": "05d55ed8258d81a167c4fa36be5db9c41b608708a0586f678810beb9cf0318aa",
+    "bytes": 9858
+  },
+  "control": {
+    "work": "response facts and logical analysis counters checked for both arms",
+    "indexPairs": 1,
+    "irPairs": 2,
+    "hotQueriesPerProcess": 12
+  },
+  "reports": {
+    "phase.py": {
+      "path": "F:/CodexTestData/xlang-lsp-0503-profile/phase.py",
+      "sha256": "dbd1fc686aeb94499e539717a5e6851d8b34ef80cfbd47f4f56b5564aa09cfea",
+      "bytes": 3224
+    },
+    "phase/result.json": {
+      "path": "F:/CodexTestData/xlang-lsp-0503-profile/phase/result.json",
+      "sha256": "09591552893abab908dc00ad69a0e84e37cee3435183d58eb779437b6043d869",
+      "bytes": 294739
+    },
+    "subphase.py": {
+      "path": "F:/CodexTestData/xlang-lsp-0503-profile/subphase.py",
+      "sha256": "93762a30ae65858d23adc89782da917e919814afb26a418f5f1f520820e3f55f",
+      "bytes": 833
+    },
+    "bind.c": {
+      "path": "F:/CodexTestData/xlang-lsp-0503-profile/bind.c",
+      "sha256": "200c34e15f4afa72ccf82f5286e40dbfaef5759505d14739e3070cc54d37b40d",
+      "bytes": 1473
+    },
+    "subphase/result.json": {
+      "path": "F:/CodexTestData/xlang-lsp-0503-profile/subphase/result.json",
+      "sha256": "5bc4956edd04eb0ce18b276ded3bd0ddf882ecd06045a92617459f73f4c909c2",
+      "bytes": 294758
+    },
+    "ir-profile/build-result.json": {
+      "path": "F:/CodexTestData/xlang-lsp-0503-profile/ir-profile/build-result.json",
+      "sha256": "9f9100d078748de0a41d3ee4873aef61b87ac37a972a6d960df83847fb1682e1",
+      "bytes": 70520
+    },
+    "ir-diagnostic-run/result.json": {
+      "path": "F:/CodexTestData/xlang-lsp-0503-profile/ir-diagnostic-run/result.json",
+      "sha256": "82e941be82cf216f2f7582b41dda00fb9473c4ad4e86d01cf92ea5a0b9ca0b34",
+      "bytes": 153762
+    },
+    "ir-diagnostic-run/checked.jsonl": {
+      "path": "F:/CodexTestData/xlang-lsp-0503-profile/ir-diagnostic-run/checked.jsonl",
+      "sha256": "0134529389de53385c41beaeb2ae6bcae00ac899edf49868ef52c138c39e5c6c",
+      "bytes": 102002
+    },
+    "build-ir.py": {
+      "path": "F:/CodexTestData/xlang-lsp-0503-profile/build-ir.py",
+      "sha256": "be3e55ac7e260b7773bc857f2e12573c4c020372462381819ba6a1ec6d9c1963",
+      "bytes": 10576
+    },
+    "run-ir.py": {
+      "path": "F:/CodexTestData/xlang-lsp-0503-profile/run-ir.py",
+      "sha256": "13b645304eb8b8b200726ed6dcb8af4c62a613575a2cd9ee0f2c60da2a396410",
+      "bytes": 7216
+    }
+  },
+  "cases": {
+    "32-single-literal": {
+      "wireP50": 5.7451,
+      "phaseP50": {
+        "prepare": 0.0065,
+        "parse": 0.2052,
+        "import": 0.1483,
+        "semantic": 0.5782,
+        "indexCollection": 0.3241,
+        "indexBinding": 0.5662,
+        "preparePersistent": 0.0002,
+        "IRBuild": 1.8418,
+        "tail": 0.0084
+      },
+      "subphase": {
+        "trace": {
+          "path": "F:/CodexTestData/xlang-lsp-0503-profile/subphase/32-single-literal/0-probe.csv.bind",
+          "sha256": "300544f7e3a9f984b1bdae8be772cbfbd7904ef6589bf6a80b4604eaa6e1a85d",
+          "bytes": 294
+        },
+        "wireP50": 5.8354,
+        "bindingP50": {
+          "attachModules": 0.422,
+          "takeModule": 0.0016,
+          "bindFunctions": 0.1103
+        }
+      },
+      "irProbe": {
+        "verifyP50": 1.3412500265985727,
+        "wireP50": 5.746700000000001,
+        "phaseP50": {
+          "initial": 0.0001,
+          "topology": 0.0687,
+          "topologyIndex": 0.1165,
+          "foreignContracts": 0.0551,
+          "typesAndLayouts": 0.1778,
+          "tableShapes": 0.0563,
+          "valueInitializers": 0.0028,
+          "nativeHandles": 0.0505,
+          "callTargetsAndEntrypoints": 0.0177,
+          "cleanupAndStorage": 0.0987,
+          "typedNodeContracts": 0.5075,
+          "perNodeExitPlans": 0.1757,
+          "afterNodeChecks": 0.0013
+        },
+        "ratioOfMediansPercent": 23.34
+      }
+    },
+    "512-single-literal": {
+      "wireP50": 87.4522,
+      "phaseP50": {
+        "prepare": 0.01,
+        "parse": 2.542,
+        "import": 0.9638,
+        "semantic": 9.0329,
+        "indexCollection": 5.6667,
+        "indexBinding": 12.3902,
+        "preparePersistent": 0.0006,
+        "IRBuild": 39.0199,
+        "tail": 0.0914
+      },
+      "subphase": {
+        "trace": {
+          "path": "F:/CodexTestData/xlang-lsp-0503-profile/subphase/512-single-literal/0-probe.csv.bind",
+          "sha256": "b1e6d3ece56d53909d52901f7d05f209156e4488709f92ca4b124bcf544b2cc0",
+          "bytes": 300
+        },
+        "wireP50": 88.4624,
+        "bindingP50": {
+          "attachModules": 9.8892,
+          "takeModule": 0.0231,
+          "bindFunctions": 3.1936
+        }
+      },
+      "irProbe": {
+        "verifyP50": 25.533750012982637,
+        "wireP50": 85.08404999999999,
+        "phaseP50": {
+          "initial": 0.0002,
+          "topology": 1.2567,
+          "topologyIndex": 1.7288,
+          "foreignContracts": 1.3392,
+          "typesAndLayouts": 3.2652,
+          "tableShapes": 2.0633,
+          "valueInitializers": 0.0967,
+          "nativeHandles": 0.9187,
+          "callTargetsAndEntrypoints": 0.4095,
+          "cleanupAndStorage": 2.0891,
+          "typedNodeContracts": 8.7768,
+          "perNodeExitPlans": 3.4555,
+          "afterNodeChecks": 0.0033
+        },
+        "ratioOfMediansPercent": 30.01
+      }
+    },
+    "512-single-declaration": {
+      "wireP50": 99.4892,
+      "phaseP50": {
+        "prepare": 0.0084,
+        "parse": 3.7873,
+        "import": 0.9435,
+        "semantic": 19.3404,
+        "indexCollection": 5.9083,
+        "indexBinding": 12.305,
+        "preparePersistent": 0.0006,
+        "IRBuild": 39.5013,
+        "tail": 0.1251
+      },
+      "subphase": {
+        "trace": {
+          "path": "F:/CodexTestData/xlang-lsp-0503-profile/subphase/512-single-declaration/0-probe.csv.bind",
+          "sha256": "a10b7566f12e901792a01a30ef9f290ceff70d2594381b7a50c3a515f1a525ac",
+          "bytes": 299
+        },
+        "wireP50": 101.4815,
+        "bindingP50": {
+          "attachModules": 9.5638,
+          "takeModule": 0.0238,
+          "bindFunctions": 3.034
+        }
+      },
+      "irProbe": {
+        "verifyP50": 26.495100057218224,
+        "wireP50": 100.0761,
+        "phaseP50": {
+          "initial": 0.0002,
+          "topology": 1.286,
+          "topologyIndex": 1.8665,
+          "foreignContracts": 1.8373,
+          "typesAndLayouts": 3.251,
+          "tableShapes": 2.0215,
+          "valueInitializers": 0.093,
+          "nativeHandles": 0.9192,
+          "callTargetsAndEntrypoints": 0.3871,
+          "cleanupAndStorage": 2.0459,
+          "typedNodeContracts": 9.5104,
+          "perNodeExitPlans": 3.4748,
+          "afterNodeChecks": 0.0033
+        },
+        "ratioOfMediansPercent": 26.47
+      }
+    },
+    "512-imported-literal": {
+      "wireP50": 116.853,
+      "phaseP50": {
+        "prepare": 0.1492,
+        "parse": 0.0289,
+        "import": 5.2439,
+        "semantic": 11.5701,
+        "indexCollection": 12.729,
+        "indexBinding": 17.7188,
+        "preparePersistent": 0.0006,
+        "IRBuild": 41.024,
+        "tail": 0.2907
+      },
+      "subphase": {
+        "trace": {
+          "path": "F:/CodexTestData/xlang-lsp-0503-profile/subphase/512-imported-literal/0-probe.csv.bind",
+          "sha256": "eea84593025987f8e9286496f5bc9ba027f03f09dc1d72bd3e0ab7bf123ef10a",
+          "bytes": 308
+        },
+        "wireP50": 117.9752,
+        "bindingP50": {
+          "attachModules": 11.3354,
+          "takeModule": 0.0235,
+          "bindFunctions": 6.7773
+        }
+      },
+      "irProbe": {
+        "verifyP50": 24.922600015997887,
+        "wireP50": 112.6431,
+        "phaseP50": {
+          "initial": 0.0002,
+          "topology": 1.2623,
+          "topologyIndex": 1.6969,
+          "foreignContracts": 1.2749,
+          "typesAndLayouts": 3.1331,
+          "tableShapes": 1.9977,
+          "valueInitializers": 0.0909,
+          "nativeHandles": 0.9127,
+          "callTargetsAndEntrypoints": 0.3679,
+          "cleanupAndStorage": 2.0117,
+          "typedNodeContracts": 8.7746,
+          "perNodeExitPlans": 3.4625,
+          "afterNodeChecks": 0.0033
+        },
+        "ratioOfMediansPercent": 22.13
+      }
+    },
+    "512-imported-trailing-comment": {
+      "wireP50": 74.1089,
+      "phaseP50": {
+        "prepare": 0.1375,
+        "parse": 0.0293,
+        "import": 5.1182,
+        "semantic": 11.743,
+        "indexCollection": 12.9309,
+        "indexBinding": 18.3404,
+        "preparePersistent": 0.001,
+        "IRBuild": 0.0987,
+        "tail": 0.2762
+      },
+      "subphase": {
+        "trace": {
+          "path": "F:/CodexTestData/xlang-lsp-0503-profile/subphase/512-imported-trailing-comment/0-probe.csv.bind",
+          "sha256": "ec169045b18c890b10d5282788a84883c90ee121862002c5f0c61cfd0097ef87",
+          "bytes": 308
+        },
+        "wireP50": 73.2764,
+        "bindingP50": {
+          "attachModules": 11.2288,
+          "takeModule": 0.0222,
+          "bindFunctions": 6.7123
+        }
+      }
+    }
+  }
+}
