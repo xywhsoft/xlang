@@ -1,5 +1,19 @@
 # 连续前缀输入的独立补全单元
 
+## 2026-12-12 复用未改动的声明
+
+第一次进行光标解析时，服务端检查其他声明的节点、类型子树和坐标是否落在声明范围内，并在发布只读语法块前保存节点数。续写或退格时，仅当两代快照共用同一语法块、行列不变且字节偏移与单词变化完全吻合，才可跳过逐节点比较。光标所在行、其他位置变化和无法证明的范围仍走原有比较。节点上限和每 64 个节点一次的取消检查保持不变。计数器 `wordProofNodes` 包含按整块验证的节点。
+
+要复查连续输入的时延，在仓库根目录运行以下命令。将两个示例路径换成要比较的候选程序和新的测试输出目录。测试借用编译器所在目录的运行库，结束后移除临时程序。
+
+~~~powershell
+python -B ide/tools/benchmark_lsp_word_edits.py --baseline release/win_x64/xlang-ls.exe --candidate F:/candidate/xlang-ls.exe --compiler release/win_x64/xl.exe --output F:/measurements/word-middle --placement middle
+~~~
+
+Linux 使用对应的 `release/linux_x64/xlang-ls` 和 `release/linux_x64/xl`。默认样例约 1 MiB，使用 `--bytes 8192` 可测小文件。`--placement start`、`middle`、`end` 控制查询函数相对辅助函数的位置。每对测试依次启动两个独立进程，下一对交换顺序。输出的 `result.json` 分别列出首次打开和增删单个字符的往返时间，保留每次请求的候选、替换范围和逻辑工作量，供两版逐项核对。IDE 按键到提交渲染的耗时由 `check_completion_frames.py --word-view` 单独测量。
+
+[本轮双平台功能检查和 IDE 延迟记录](../../dev/release-materials/provenance/lsp-shared-cursor-words-20261212.json)
+
 2026-10-29 M7a2b68a，开发服务 0.97：默认补全在原私有 AST 复制前省略已证明的未改函数体，保留完整原生上下文／来源／坐标／类型证明及原完整回退。来源绑定同时完成容量计量，发布前保存不可变尺寸，复用原 parser／XRT。104 原生、49 协议、28 IDE、四组完整 fresh 对照及 3680 stdio／768 GUI 通过；本版 17 阶段门槛全过，512 正文编辑补全 P50 118.466→44.829／135.542→49.344 ms。早期门槛失败、121 项时延／CPU 分位上升及全部内存观测保留；GUI 尾延迟、持久最终 IR 和完整 LSP 仍未完成，goal active、发布未改。详见[原始函数体增量生产](lsp-raw-body-producer.md)。
 
 
