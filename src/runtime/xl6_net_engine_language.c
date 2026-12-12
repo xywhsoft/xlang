@@ -17,6 +17,11 @@ void* xl6NetEngineCreateV1(XL6_ExecutionServicesV1 services,const void* raw)
 }
 void xl6NetEngineDestroyV1(void* engine){xl6ExecutionResourceReleaseV1(engine);}
 void xl6NetEngineStartV1(void* engine){if(!xl6ExecutionNetEngineStartV1(engine))xl6NetEngineFailedV1();}
+void xl6NetEngineSetTcpSocketBuffersV1(void* engine, int64_t sendBytes, int64_t receiveBytes)
+{
+    if (!xl6ExecutionNetEngineSetTcpSocketBuffersV1(engine, sendBytes, receiveBytes))
+        xl6NetEngineFailedV1();
+}
 void xl6NetEngineStopV1(void* engine){if(!xl6ExecutionNetEngineStopV1(engine))xl6NetEngineFailedV1();}
 bool xl6NetEngineTryStopV1(void* engine)
 {bool ready=false;if(!xl6ExecutionNetEngineTryStopV1(engine,&ready))xl6NetEngineFailedV1();return ready;}

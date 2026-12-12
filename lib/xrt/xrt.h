@@ -10818,6 +10818,13 @@ XRT_API xnetretireresult xrtNetEngineTryDestroy(xnetengine* pEngine);
 
 
 
+/* Kernel socket buffer defaults for future TCP connects and listeners.
+ * Zero leaves the OS default for that direction. Existing listeners keep
+ * their original settings for all accepted connections. */
+XRT_API bool xrtNetEngineSetTcpSocketBuffersV1(
+    xnetengine* pEngine, uint32 iSendBytes, uint32 iReceiveBytes
+);
+
 /* 建立全部 Worker、端口和线程；已经运行时幂等成功。 */
 XRT_API bool xrtNetEngineStart(xnetengine* pEngine);
 
@@ -46710,6 +46717,7 @@ bool __xrtNetEnsure(void);
 /* 对象只包装句柄及其稳定属性，不在原语层增加隐藏锁或缓冲。 */
 struct xnetsocket_impl {
 	uintptr_t Native;
+	uint64 TcpListenerBuffers;
 	xnetfamily Family;
 	xnetsockettype Type;
 	uint32 Flags;
@@ -46726,6 +46734,8 @@ struct xnetsocket_impl {
 
 
 /* 包装并接管一个新建平台句柄；失败时句柄也由本函数关闭。 */
+bool __xrtNetSocketApplyTcpBuffers(xnetsocket Socket, uint64 iBuffers);
+
 xnetsocket __xrtNetSocketAdopt(uintptr_t iNative,
 	xnetfamily Family, xnetsockettype Type, uint32 iFlags);
 
@@ -49253,6 +49263,7 @@ struct xnetengine {
 	xatomic32 LiveObjects;
 	xatomic64 NextTimer;
 	xatomic64 NextOperation;
+	xatomic64 TcpSocketBuffers;
 	__xrt_net_engine_runtime* RuntimeOwners;
 	size_t RuntimeOwnerCount;
 };
@@ -54321,6 +54332,7 @@ struct xnetlistener {
 	xnetworker* Worker;
 	xnetsocket Socket;
 	xnetlistenconfig Config;
+	uint64 TcpSocketBuffers;
 	xnetlistenerevents Events;
 	xnetstreamevents StreamEvents;
 	xatomicptr Data;
@@ -72484,6 +72496,16 @@ XRT_API bool xrtNetSocketAvailable(xnetsocket Socket, size_t* pSize)
 
 
 /* 设置一个通用 Socket 选项。 */
+bool __xrtNetSocketApplyTcpBuffers(xnetsocket Socket, uint64 iBuffers)
+{
+	uint32 iSend = (uint32)(iBuffers >> 32);
+	uint32 iReceive = (uint32)iBuffers;
+	return (iSend == 0 || xrtNetSocketSet(Socket, XNET_OPTION_SEND_BUFFER, iSend)) &&
+		(iReceive == 0 || xrtNetSocketSet(Socket, XNET_OPTION_RECEIVE_BUFFER, iReceive));
+}
+
+
+
 XRT_API bool xrtNetSocketSet(xnetsocket Socket,
 	xnetoption Option, int64 iValue)
 {
@@ -84864,7 +84886,8 @@ static bool __xrtNetIOCPIssueAccept(__xrt_net_iocp_context* pContext,
 	pAccept->Accepted = xrtNetSocketOpen(
 		pOperation->Socket->Family, XNET_SOCKET_STREAM,
 		pOperation->Socket->Flags);
-	if ( pAccept->Accepted == NULL ) {
+	if ( (pAccept->Accepted == NULL) || !__xrtNetSocketApplyTcpBuffers(
+		pAccept->Accepted, pOperation->Socket->TcpListenerBuffers) ) {
 		return false;
 	}
 	bResult = pAcceptEx(hListen,
@@ -90442,6 +90465,7 @@ static xnetengine* __xrtNetEngineCreate(const xnetengineconfig* pConfig,
 	xrtAtomic32Init(&pEngine->LiveObjects, 0);
 	xrtAtomic64Init(&pEngine->NextTimer, 0);
 	xrtAtomic64Init(&pEngine->NextOperation, 0);
+	xrtAtomic64Init(&pEngine->TcpSocketBuffers, 0);
 	for ( uint32 i = 0; i < iWorkers; i++ ) {
 		xnetworker* pWorker = &pEngine->Workers[i];
 
@@ -90528,6 +90552,22 @@ static void __xrtNetEngineDropExitContext(xnetengine* pEngine)
 }
 
 /* 建立全部 Worker、端口和线程。 */
+XRT_API bool xrtNetEngineSetTcpSocketBuffersV1(
+	xnetengine* pEngine, uint32 iSendBytes, uint32 iReceiveBytes
+)
+{
+	if ( (pEngine == NULL) || (iSendBytes > INT_MAX) || (iReceiveBytes > INT_MAX) ) {
+		__xrtNetEngineError(XERR_ARGUMENT, XNET_ERROR_STREAM_CONFIG,
+			"set-tcp-socket-buffers", "TCP socket buffer size must be between 0 and INT_MAX");
+		return false;
+	}
+	xrtAtomic64Store(&pEngine->TcpSocketBuffers,
+		((uint64)iSendBytes << 32) | iReceiveBytes, XMEMORY_RELEASE);
+	return true;
+}
+
+
+
 XRT_API bool xrtNetEngineStart(xnetengine* pEngine)
 {
 	xrtownershipscope Mutation = {0};
@@ -165761,7 +165801,9 @@ static xnetstream* __xrtNetStreamConnectCreate(
 	if ( Socket == NULL ) {
 		return NULL;
 	}
-	if ( !__xrtNetStreamSocketOptions(Socket, &Config) ) {
+	if ( !__xrtNetSocketApplyTcpBuffers(Socket,
+		xrtAtomic64Load(&pEngine->TcpSocketBuffers, XMEMORY_ACQUIRE)) ||
+		!__xrtNetStreamSocketOptions(Socket, &Config) ) {
 		pError = xrtTakeError();
 		(void)xrtNetSocketClose(Socket);
 		xrtSetError(pError);
@@ -168073,7 +168115,8 @@ static void __xrtNetListenerDispatch(
 		);
 	}
 
-	if ( !__xrtNetStreamSocketOptions(Socket, &pListener->Config.Stream) ) {
+	if ( !__xrtNetSocketApplyTcpBuffers(Socket, pListener->TcpSocketBuffers) ||
+		!__xrtNetStreamSocketOptions(Socket, &pListener->Config.Stream) ) {
 		pError = xrtTakeError();
 		(void)xrtNetSocketClose(Socket);
 		xrtSetError(pError);
@@ -168460,7 +168503,10 @@ static xnetlistener* __xrtNetListen(
 	if ( Socket == NULL ) {
 		return NULL;
 	}
-	if ( (Config.ReuseAddress && !xrtNetSocketSet(
+	Socket->TcpListenerBuffers = xrtAtomic64Load(
+		&pEngine->TcpSocketBuffers, XMEMORY_ACQUIRE);
+	if ( !__xrtNetSocketApplyTcpBuffers(Socket, Socket->TcpListenerBuffers) ||
+		(Config.ReuseAddress && !xrtNetSocketSet(
 		Socket,
 		XNET_OPTION_REUSE_ADDRESS,
 		1
@@ -168528,6 +168574,7 @@ static xnetlistener* __xrtNetListen(
 	pListener->Worker = pWorker;
 	pListener->Socket = Socket;
 	pListener->Config = Config;
+	pListener->TcpSocketBuffers = Socket->TcpListenerBuffers;
 	if ( pEvents != NULL ) {
 		pListener->Events = *pEvents;
 	}

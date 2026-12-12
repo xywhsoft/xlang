@@ -110,3 +110,19 @@ Engine 每端每种优化独立拒绝 450 项无效 IR 合同，六个正向 AOT
 转换拒绝冒充该合同的证明。最终提交回执会重算所有正式报告的输入／日志／产物摘要，
 并保留失败轮与所有无关工作区文件。shipping 源清单四配置均为 603／603；这仅证明
 源提供者清单完整，不替代尚未进行的 shipping 产品验收。
+
+### TCP 内核缓冲
+
+调用 `engine.setTcpSocketBuffers(sendBytes, receiveBytes)` 后，新建的 TCP 连接会在
+连接前设置内核缓冲，新建监听器会在监听前设置。该监听器接入的连接继承这组设置。
+可以在 `engine.start()` 前调用，也可以在引擎运行时为后续连接和监听更新设置。
+每个方向以字节为单位，`0` 使用操作系统默认值。现有连接和监听器保留创建时的设置。
+操作系统可以调整实际容量。此设置与 `TcpStreamOptions` 的应用层读写队列容量独立。
+
+如果本机仍安装上一个匹配的 Windows SDK，构建前可应用随本修复提供的声明补丁，
+然后核对 SDK 与仓库快照。使用已经更新的 SDK 时只需运行校验命令。
+
+```powershell
+git apply --directory=release/win_x64/include lib/xrt/backports/net_tcp_socket_buffers_sdk.patch
+python tools/sync_xrt_snapshot.py --check
+```

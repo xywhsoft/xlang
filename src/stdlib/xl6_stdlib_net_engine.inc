@@ -36,6 +36,7 @@ const char* xl6StdlibNetEngineClassSource=
     "    extern \"xl6NetEngineCreateV1\" create(NetEngineOptions options)\n"
     "    extern \"xl6NetEngineDestroyV1\" @no_raise destroy()\n"
     "    extern \"xl6NetEngineStartV1\" func start()\n"
+    "    extern \"xl6NetEngineSetTcpSocketBuffersV1\" func setTcpSocketBuffers(int sendBytes, int receiveBytes)\n"
     "    extern \"xl6NetEngineStopV1\" func stop()\n"
     "    extern \"xl6NetEngineTryStopV1\" func tryStop() as bool\n"
     "    extern \"xl6NetEngineCloseV1\" @nonblocking func close()\n"

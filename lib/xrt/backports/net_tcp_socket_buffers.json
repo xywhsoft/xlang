@@ -1,0 +1,52 @@
+{
+  "Schema": 1,
+  "Purpose": "Configure kernel TCP socket buffers before connect and listen",
+  "Integration": "Apply only the reviewed XRT core delta and regenerate linkage tables",
+  "CanonicalCommit": "4dec969efdfbebbe08760d19787b8277dbcbec11",
+  "CanonicalSources": [
+    {
+      "Path": "include/xrt/net.h",
+      "Sha256": "8a4f4132a464e305ef2480466bfe5fdbd772db2813f11240b64517447214d044"
+    },
+    {
+      "Path": "src/internal/xrt_net_engine.h",
+      "Sha256": "70856fc4dfff212066f39bfe4e637975625931fe0e0029358df01544cda65094"
+    },
+    {
+      "Path": "src/internal/xrt_net_socket.h",
+      "Sha256": "5beaca5e4089c2dec70e68a08c8f74909ca19624d93341539732450c4132fcf4"
+    },
+    {
+      "Path": "src/internal/xrt_tcp.h",
+      "Sha256": "40ff4fadccbdd3db5af9531ddb03a1aa9c1f1101cc11918ac4d7c7c23224e368"
+    },
+    {
+      "Path": "src/network/engine.c",
+      "Sha256": "3a590599ba8b46f0013da2c8bd4a6e91e7841a09f93ba6c76ce73bd316ceb445"
+    },
+    {
+      "Path": "src/network/port_iocp.c",
+      "Sha256": "a62d5431d7cf440e04dd85c636c1a66f66bd2622ec96f7dba190ed83a9a242bf"
+    },
+    {
+      "Path": "src/network/socket.c",
+      "Sha256": "982f0b3314583f54e8debad109aa0f8429542f0c799492168bec928858f6d681"
+    },
+    {
+      "Path": "src/network/tcp.c",
+      "Sha256": "a9e993b43e36a38ff48caefc227462ee90ec85c30ea55fd63e5a97ad653b2f69"
+    }
+  ],
+  "Consumers": [
+    {
+      "Path": "lib/xrt/xrt.h",
+      "BeforeSha256": "49e1bd4ee17935b32b76941672fe4a88954ee7688e4500419bdebf771ac5b6c5",
+      "AfterSha256": "4df25f279fc457b68cb55538b262e2d466c4018a75a2eca81eab4009633139bb"
+    },
+    {
+      "Path": "release/win_x64/include/xrt_decl.h",
+      "BeforeSha256": "b6e7384392de8d9ca6593276188795817d723d6abfef2c2a5edf5ce4a30a3b7a",
+      "AfterSha256": "d79d0c66d49643584cf7b2dfef95ef55188d105922e6993654879f1d8ffdd9c2"
+    }
+  ]
+}

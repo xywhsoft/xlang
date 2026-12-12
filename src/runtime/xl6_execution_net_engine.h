@@ -11,6 +11,8 @@ struct xnetengineworkerexitownershipv1;
 XL6_CODE_LEASE_API XL6_ExecutionResourceV1* xl6ExecutionNetEngineCreateV1(
     XL6_ExecutionSourceV1*,const struct xnetengineconfig*);
 XL6_CODE_LEASE_API bool xl6ExecutionNetEngineStartV1(XL6_ExecutionResourceV1*);
+XL6_CODE_LEASE_API bool xl6ExecutionNetEngineSetTcpSocketBuffersV1(
+    XL6_ExecutionResourceV1*,int64_t,int64_t);
 /* Stop is restartable. Close is permanent language admission closure; Wait
  * requires Close and progresses a real nonwaiting native stop to its deadline.
  * A false checked result may still have ready=true after physical completion. */

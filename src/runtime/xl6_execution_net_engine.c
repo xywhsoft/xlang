@@ -5,6 +5,8 @@
 #include "xl6_concurrent_deadline.h"
 #include "src/api/xl_foreign_error.h"
 
+#include <limits.h>
+
 typedef XL6_ExecutionResourceV1 Resource;
 static void work(xnetworker* worker,void* data)
 {(void)worker;xl6DetachedWorkInvokeV1(data);}
@@ -76,6 +78,20 @@ bool xl6ExecutionNetEngineStartV1(Resource* resource)
 {
     XL6_ExecutionScopeV1 scope={0};if(!enter(resource,true,true,&scope))return false;
     bool ok=xrtNetEngineStart(scope.engine);xl6ExecutionResourceLeaveV1(&scope);return ok;
+}
+bool xl6ExecutionNetEngineSetTcpSocketBuffersV1(Resource* resource,
+    int64_t sendBytes, int64_t receiveBytes)
+{
+    if (sendBytes < 0 || sendBytes > INT_MAX || receiveBytes < 0 || receiveBytes > INT_MAX) {
+        xrtSetErrorKind(XERR_RANGE);
+        return false;
+    }
+    XL6_ExecutionScopeV1 scope = {0};
+    if (!enter(resource, true, true, &scope)) return false;
+    bool ok = xrtNetEngineSetTcpSocketBuffersV1(scope.engine,
+        (uint32_t)sendBytes, (uint32_t)receiveBytes);
+    xl6ExecutionResourceLeaveV1(&scope);
+    return ok;
 }
 bool xl6ExecutionNetEngineStopV1(Resource* resource)
 {

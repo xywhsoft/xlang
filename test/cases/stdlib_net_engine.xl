@@ -3,6 +3,14 @@ auto engine = NetEngine(options)
 assert(engine.state == NetEngineState.stopped)
 assert(engine.workerCount == 1)
 assert(engine.configuration().workers == 1)
+engine.setTcpSocketBuffers(4096, 8192)
+bool rangeChecked = false
+try
+    engine.setTcpSocketBuffers(-1, 8192)
+catch RangeError error
+    rangeChecked = true
+end
+assert(rangeChecked)
 engine.start()
 assert(engine.state == NetEngineState.running)
 assert(engine.backend() == NetBackend.select)

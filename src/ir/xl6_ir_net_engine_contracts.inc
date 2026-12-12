@@ -25,6 +25,7 @@
 {"xl6NetEngineCreateV1",T,V,1,{V},.resultOwner=EE,.parameterOwners={EC},.nativeServicesRequired=XL6_IR_CALL_NATIVE_SERVICE_EXECUTION_SOURCE_V1,EF},
 {"xl6NetEngineDestroyV1",T,XL6_IR_C_ABI_VOID,1,{V},.parameterOwners={EE},.nativeHandlePolicy="xl6NetEngineHandlePolicyV1Get",.noRaise=1},
 {"xl6NetEngineStartV1",T,XL6_IR_C_ABI_VOID,1,{V},.parameterOwners={EE},EF},
+{"xl6NetEngineSetTcpSocketBuffersV1",T,XL6_IR_C_ABI_VOID,3,{V,I,I},.parameterOwners={EE},EF},
 {"xl6NetEngineStopV1",T,XL6_IR_C_ABI_VOID,1,{V},.parameterOwners={EE},EF},
 {"xl6NetEngineTryStopV1",T,B,1,{V},.parameterOwners={EE},EF},
 {"xl6NetEngineCloseV1",T,XL6_IR_C_ABI_VOID,1,{V},.parameterOwners={EE},.nonblocking=1,EF},

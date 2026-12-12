@@ -1,0 +1,18 @@
+diff --git a/xrt_decl.h b/xrt_decl.h
+index 45623830..7528b732 100644
+--- a/xrt_decl.h
++++ b/xrt_decl.h
+@@ -13338,6 +13338,13 @@ XRT_API xnetretireresult xrtNetEngineTryDestroy(xnetengine* pEngine);
+ 
+ 
+ 
++/* Kernel socket buffer defaults for future TCP connects and listeners.
++ * Zero leaves the OS default for that direction. Existing listeners keep
++ * their original settings for all accepted connections. */
++XRT_API bool xrtNetEngineSetTcpSocketBuffersV1(
++    xnetengine* pEngine, uint32 iSendBytes, uint32 iReceiveBytes
++);
++
+ /* 建立全部 Worker、端口和线程；已经运行时幂等成功。 */
+ XRT_API bool xrtNetEngineStart(xnetengine* pEngine);
+ 

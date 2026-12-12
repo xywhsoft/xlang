@@ -38,6 +38,7 @@ XL6_TEXT_API void* xl6NetEngineCreateWorkersV1(XL6_ExecutionServicesV1,int64_t);
 XL6_TEXT_API void* xl6NetEngineCreateV1(XL6_ExecutionServicesV1,const void*);
 XL6_TEXT_API void xl6NetEngineDestroyV1(void*);
 XL6_TEXT_API void xl6NetEngineStartV1(void*);
+XL6_TEXT_API void xl6NetEngineSetTcpSocketBuffersV1(void*,int64_t,int64_t);
 XL6_TEXT_API void xl6NetEngineStopV1(void*);
 XL6_TEXT_API bool xl6NetEngineTryStopV1(void*);
 XL6_TEXT_API void xl6NetEngineCloseV1(void*);
