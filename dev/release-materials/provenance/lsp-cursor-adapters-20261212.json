@@ -1,0 +1,519 @@
+{
+  "schema": 1,
+  "commits": [
+    "6c711f14e6815fd60a10fd8af0492c59b58ca8eb",
+    "3b57ea7bdcfe0195bf41c000ed186291bf7d0546",
+    "a6eba42763e2f58206aa8082c7a28d9125dce0d4"
+  ],
+  "status": "performance-pending",
+  "published": false,
+  "live": {
+    "xl.exe": "4a035e0425f4e0b3dc555a656d4448aec09a4daa27e150d37c2f2240eccff5fe",
+    "xl.dll": "2406ef6dc702810adb73235dbc2b7ec85ce36ffd69a98cf0f569ed234d91f800",
+    "xlc.dll": "da7c982e5a5ef52bcd4188d385fe9a2483f121f07e61c1d29fa5fc7dfbc735d6",
+    "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+    "xlang_ide_xge.dll": "fcff647fb16551b940f7b9191bd1abded97e0fc2c6a0383ff6999f2af3299ae9",
+    "xlang_ide.exe": "6871fbe562f110cc7d7ea337e15a9b02622f12542d0e590571a95e64db5410fa",
+    "xlang-ls.exe": "7c93497c35e1ebae703cd8b88fead6b0671568fa57dc193701ef193681b3dfe2"
+  },
+  "candidate": {
+    "xlang_ide.exe": "86f047ea3415bc8cedab271078740fe1582024bc7afb2b239fa503e903de966e",
+    "xlang_ide_xge.dll": "fcff647fb16551b940f7b9191bd1abded97e0fc2c6a0383ff6999f2af3299ae9",
+    "xlang-ls.exe": "6a124dc21dab588698824609ea6fdbbbeddea7d017e9759cb57c87f96292bdb0",
+    "gui-candidate-build-inputs.json": "1cab9a03235ed58fb8138edb3f9d1acb58a13b1db5f390a3b615fc6d83e6f9f0"
+  },
+  "build": "Matched incremental objects, old object byte identity checked before changes. Previous matched IDE objects relinked. No whole-tree rebuild.",
+  "stages": {
+    "completion": {
+      "windows": {
+        "server": "cfb617aaf3b8812f2b7293eb88ff8f2da3b4f8ed9b232c387d2d8ad80cff4512",
+        "baseline": "4c6cb001166ac37351da4f401d772bdc0635e7cc01ad119f4766010f57a07b71",
+        "fallback": {
+          "create": {
+            "injected": 10,
+            "requests": 20,
+            "exit": 0
+          },
+          "submit": {
+            "injected": 10,
+            "requests": 20,
+            "exit": 0
+          }
+        },
+        "stdio1MiB": {
+          "baseline": {
+            "cold": {
+              "samples": 4,
+              "p50": 541.5461,
+              "p95": 613.3056,
+              "maximum": 613.3056
+            },
+            "edit": {
+              "samples": 128,
+              "p50": 3.1079499999999998,
+              "p95": 4.5169,
+              "maximum": 30.4426
+            }
+          },
+          "candidate": {
+            "cold": {
+              "samples": 4,
+              "p50": 504.75685,
+              "p95": 627.1268,
+              "maximum": 627.1268
+            },
+            "edit": {
+              "samples": 128,
+              "p50": 2.62095,
+              "p95": 4.44,
+              "maximum": 27.2992
+            }
+          }
+        }
+      },
+      "linux": {
+        "server": "9d5430dc2e40ef6c7f996ac70a97fb064531439cec44f8d775d1e1d37d878e88",
+        "baseline": "f0ef633c5398a31479cb7230a1754c0fd9dc0450f90eb2edacea3c51d20c71b1",
+        "fallback": {
+          "create": {
+            "injected": 10,
+            "requests": 20,
+            "exit": 0
+          },
+          "submit": {
+            "injected": 10,
+            "requests": 20,
+            "exit": 0
+          }
+        },
+        "stdio1MiB": {
+          "baseline": {
+            "cold": {
+              "samples": 4,
+              "p50": 586.7563195,
+              "p95": 597.470625,
+              "maximum": 597.470625
+            },
+            "edit": {
+              "samples": 128,
+              "p50": 1.90805,
+              "p95": 3.5051,
+              "maximum": 23.346001
+            }
+          },
+          "candidate": {
+            "cold": {
+              "samples": 4,
+              "p50": 573.7321215,
+              "p95": 590.02362,
+              "maximum": 590.02362
+            },
+            "edit": {
+              "samples": 128,
+              "p50": 2.1327,
+              "p95": 3.7586,
+              "maximum": 23.627301
+            }
+          }
+        }
+      }
+    },
+    "both": {
+      "windows": {
+        "server": "6a124dc21dab588698824609ea6fdbbbeddea7d017e9759cb57c87f96292bdb0",
+        "baseline": "4c6cb001166ac37351da4f401d772bdc0635e7cc01ad119f4766010f57a07b71",
+        "fallback": {
+          "create": {
+            "injected": 20,
+            "requests": 20,
+            "exit": 0
+          },
+          "submit": {
+            "injected": 20,
+            "requests": 20,
+            "exit": 0
+          }
+        },
+        "concurrentRounds": 16
+      },
+      "linux": {
+        "server": "14a1a6eb886177ddfaecbf836b119a6e6513422e9b02e6a662b0ad2fe0196318",
+        "baseline": "f0ef633c5398a31479cb7230a1754c0fd9dc0450f90eb2edacea3c51d20c71b1",
+        "fallback": {
+          "create": {
+            "injected": 20,
+            "requests": 20,
+            "exit": 0
+          },
+          "submit": {
+            "injected": 20,
+            "requests": 20,
+            "exit": 0
+          }
+        },
+        "concurrentRounds": 16
+      }
+    }
+  },
+  "linuxExtended1MiB": {
+    "baseline": {
+      "cold": {
+        "samples": 10,
+        "p50": 600.9915120000001,
+        "p95": 704.16636,
+        "maximum": 704.16636
+      },
+      "edit": {
+        "samples": 800,
+        "p50": 2.3865505000000002,
+        "p95": 4.242503,
+        "maximum": 31.114725
+      }
+    },
+    "candidate": {
+      "cold": {
+        "samples": 10,
+        "p50": 584.453753,
+        "p95": 621.491513,
+        "maximum": 621.491513
+      },
+      "edit": {
+        "samples": 800,
+        "p50": 2.360552,
+        "p95": 4.262998,
+        "maximum": 45.273379
+      }
+    }
+  },
+  "functional": {
+    "guiCommandsIncludingBuilds": 33,
+    "guiChecks": 19,
+    "windowsProtocolIncludingDecoder": 54,
+    "linuxProtocol": 52,
+    "targetedPerPlatform": {
+      "retainedCompletion": 17,
+      "cursorSyntax": 20,
+      "importedCursorSyntax": 16,
+      "signatureHelp": 74
+    },
+    "workspace": {
+      "sourceLines": 109256,
+      "roots": 17,
+      "memberEdits": 8,
+      "closeCycles": 2,
+      "requireIdleTrim": true,
+      "requireReclamation": true
+    },
+    "windowsMatrix": {
+      "queries": 1440,
+      "processes": 96,
+      "status": "functional-results-passed"
+    }
+  },
+  "guiLatency": {
+    "unit": "ms",
+    "method": "ABBA, shared host, 8 KiB and 1 MiB, 32 observations per cell. All four runs missed at least one target. Not formal calibration or comparison.",
+    "targetP95": 50,
+    "passed": false,
+    "renderSubmitted": {
+      "1048576-auto-candidate": {
+        "samples": 32,
+        "p50": 24.515,
+        "p95": 47.4248,
+        "maximum": 50.4486
+      },
+      "1048576-auto-stock": {
+        "samples": 32,
+        "p50": 25.9894,
+        "p95": 54.0833,
+        "maximum": 56.4664
+      },
+      "1048576-forced-candidate": {
+        "samples": 32,
+        "p50": 23.694499999999998,
+        "p95": 53.4268,
+        "maximum": 54.1722
+      },
+      "1048576-forced-stock": {
+        "samples": 32,
+        "p50": 25.361150000000002,
+        "p95": 53.2425,
+        "maximum": 62.9133
+      },
+      "8192-auto-candidate": {
+        "samples": 32,
+        "p50": 10.103200000000001,
+        "p95": 12.6647,
+        "maximum": 14.0926
+      },
+      "8192-auto-stock": {
+        "samples": 32,
+        "p50": 11.476700000000001,
+        "p95": 16.3757,
+        "maximum": 16.7775
+      },
+      "8192-forced-candidate": {
+        "samples": 32,
+        "p50": 11.2762,
+        "p95": 13.1925,
+        "maximum": 15.315
+      },
+      "8192-forced-stock": {
+        "samples": 32,
+        "p50": 12.6759,
+        "p95": 15.6411,
+        "maximum": 16.3124
+      }
+    }
+  },
+  "firstEdit": {
+    "method": "Windows 1 MiB, first edit after open. Linked timing probes, separate node census. Trial wraps parser destruction outside production, 10 runs per binary with logical work and completion parity.",
+    "serviceMs": [
+      19,
+      23,
+      20
+    ],
+    "parseResultFreeMs": [
+      17.1328,
+      19.92,
+      17.7509
+    ],
+    "census": "root-nodes 90127 heap 28673 storage 90127 children 45064 text 90123 source 98319 sharedLeaves 0",
+    "trialFirstEditMedianMs": {
+      "stock": 24.4973,
+      "trial": 19.7362
+    }
+  },
+  "evidence": [
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/both/pair/pair-input.json",
+      "sha256": "b811974a856a6f3c8dee0912208b1e6a920a02fff4dddfc3e989a39a4575188c",
+      "bytes": 1307
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/both/pair/gui/result.json",
+      "sha256": "c19b9730c74accd50acc4c26f9f4ff2f67d62b7071a8860291e507090a7189d2",
+      "bytes": 321673
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/both/pair/protocol/result.json",
+      "sha256": "2e7a8a5e8a1a6c0a1a104d7d3671562f7b5cbe65bb630e9c985a0da46c45f5b6",
+      "bytes": 94798
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/both/pair/workspace/result.json",
+      "sha256": "68e111177900ef1db97fbbdbcdb54f13fd96276c514d0b9140f19201f5760935",
+      "bytes": 594042
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/both/pair/functional-matrix/qualification.json",
+      "sha256": "a8a0fe63fc5118515ee5f0bbf858b276a29d1ef8ae2f4a6f10faf4cb15f85cca",
+      "bytes": 3212
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/both/pair/formal-candidate.json",
+      "sha256": "68af159350dd59e9cebed6b83499818916c4a9592cc70ecffd226282258aefc5",
+      "bytes": 2645
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/both/pair/readiness.json",
+      "sha256": "9da8fa86a09f60d2b8c7d5f430d611d27d66aa0b0ba4aa720ef64b83ab0ca4c6",
+      "bytes": 2782
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/completion/pair/gui/result.json",
+      "sha256": "25ba83c79bb829490b878cbcf67cb08a7dd28fba1ebe79e9916cd434a2590eca",
+      "bytes": 322159
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/completion/linux/large-sample/result.json",
+      "sha256": "dbbcdbd1e4484f87b244be058cbe187c61b0243585a43d56a63af03dc6254232",
+      "bytes": 299699
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/both/linux/full-protocol-linux/result.json",
+      "sha256": "7a9fc33e953ecaf6306f513f9970757a6dcb64f970fecacd057b49564cf454a7",
+      "bytes": 30330
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/both/frames/result.json",
+      "sha256": "3bbe8609ccc9c3866f856d088f91397930c3ef01e65529dcb0057991a8cb4bc2",
+      "bytes": 58473
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/cost/report.json",
+      "sha256": "8a2d7fbbfeaec4a40ff1b791a7373f5bbbdb3cd37fcbbc3266767a46731716c6",
+      "bytes": 10973
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/count2/report.json",
+      "sha256": "8785532d8f845025d5185eaffa6291cb4efbcb1d4f3217f1441851d61a852b85",
+      "bytes": 8826
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/trial/report.json",
+      "sha256": "01bd6d7d9dea70ea29e26b8cd79c2392a086e5a185976b3de0d17e45a44ab943",
+      "bytes": 25374
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/both.py",
+      "sha256": "a0c42a49797026cfe9ce81e4c54478fe78321943a9681d0842d6ed60826b3d37",
+      "bytes": 2860
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/build-both.py",
+      "sha256": "09b6b3b2cbad316960574c00d91577dc12f5501cf3fb698fcb60ab8dcba20ee8",
+      "bytes": 4384
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/build.py",
+      "sha256": "34409c28e6898ace130e72b1445e470c3511287e237459828dcde4e8be3d0614",
+      "bytes": 4108
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/cost.py",
+      "sha256": "c4126ebecd14318296d024098221df83f09d37183c8d435ca796711b2a8dedf5",
+      "bytes": 3008
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/count.py",
+      "sha256": "5a4faf2a75856e7b369250f49692b4cbd619e9f6ac6a0c9b8ef4ec0eb2d1c3b9",
+      "bytes": 3872
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/count2.py",
+      "sha256": "be461d11ebe38178ac6906b068f1b377cbae1678c2998bc08ea18950eb365564",
+      "bytes": 4052
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/fault.py",
+      "sha256": "1469a20b6bbe1fced923d045e627b66be06c4d28b6c8eb05a36513861380bf0f",
+      "bytes": 3245
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/frames.py",
+      "sha256": "c876ed1ffa9be6247bb0211c92fca2e5bac6dd059a2a928fafb7e57bd38746c9",
+      "bytes": 4035
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/linux-protocol.py",
+      "sha256": "44c3efe2ac64b744bbaa531fbd7814b6abca988680ce5dddced6ea0acc3ad131",
+      "bytes": 2661
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/pair.py",
+      "sha256": "3b4fdac03dbe02ebf34ea764bfe4819c75be4dd7d0157a65a96e8f7eee329788",
+      "bytes": 3057
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/qualification.py",
+      "sha256": "b882d1139ad092f66648edc2036a943f90c5f11b6616fceb13e90be0fc5680f1",
+      "bytes": 4070
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/trial.py",
+      "sha256": "178cdffdc0aa779bf9520cefabf8323d21124688d02a6a19706b76b4de8055a3",
+      "bytes": 4172
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/verify.py",
+      "sha256": "0d85e4ffd40fed38684087cfa979b6469052bc8b963f562e523520521a77c089",
+      "bytes": 2743
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/pool_fault.c",
+      "sha256": "b2d4773455083946599c73531a552d777e1c1a9820d4cd7d81886831ff830759",
+      "bytes": 921
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/completion/windows/build.json",
+      "sha256": "76bf1476c7362e3812a0672c8432b618cb1eae33ac759ae567219cf8cfa0f39f",
+      "bytes": 55507
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/completion/windows/fallback/receipt.json",
+      "sha256": "6c9eb2b9c9e4380785dff7863f5b755759e104f938a41c3d89afd4cb0d4e30a7",
+      "bytes": 8598
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/completion/windows/functional/receipt.json",
+      "sha256": "329d8b181fb9d8442e9cd2f081d14a39ff5643d4919ca3ca90c84df799e2e2cb",
+      "bytes": 5068
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/completion/windows/timing/8192/result.json",
+      "sha256": "9653f9bbbb17d12b72ced24efb5d41b9c5260621019a7a67aa6cb0d401d588fe",
+      "bytes": 87342
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/completion/windows/timing/1048576/result.json",
+      "sha256": "6f9ecb5ccea7dca94c5f87317a039812e124e6ca2fa3679b616324571b3eae3f",
+      "bytes": 88100
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/completion/linux/build.json",
+      "sha256": "eebbc96b45428e05094d950f53c3ebebb4353a941f4a43f7e5a21259b902e398",
+      "bytes": 48200
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/completion/linux/fallback/receipt.json",
+      "sha256": "9066f848d018f07333d03f04739fe157707f5ddfa7374a026dad870e53d504b5",
+      "bytes": 6975
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/completion/linux/functional/receipt.json",
+      "sha256": "4d68b74daedc8a66d4959a233b29e3ec764d901b59efc6344a9b660864b1b4dc",
+      "bytes": 4799
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/completion/linux/timing/8192/result.json",
+      "sha256": "9977514aec2c394474810ed4651bb2c751ca2f5f268e976b5ffacddf5d9e830a",
+      "bytes": 83769
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/completion/linux/timing/1048576/result.json",
+      "sha256": "e5618b73a7d13566b0fc74007d3e44eff632aeed21a33a7eb98e142f13481dea",
+      "bytes": 84584
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/both/windows/build.json",
+      "sha256": "6b8f7a0d10cd25564957d0d9bcec2b0a4e0e114bd6558075790904612d75d6da",
+      "bytes": 80783
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/both/windows/fallback/receipt.json",
+      "sha256": "339cfdc5126c22f8ca3e811ae6d7b7d1db41074f33f37f7fb3647bdd5c9d9a40",
+      "bytes": 8554
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/both/windows/targeted/receipt.json",
+      "sha256": "282a5b35a52c4e941bedd53660415ab5787c55e1930788573ea4c1e664b0a770",
+      "bytes": 4382
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/both/windows/mixed/cursor_adapters/result.json",
+      "sha256": "44438394c42c94191a5acb518571187c212d2dcc044012f9c58bf13ea1a43625",
+      "bytes": 2128
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/both/linux/build.json",
+      "sha256": "47d089c7082c7012724315f69baa8cd57e5f4f644a8437704fc93976e9df7a64",
+      "bytes": 69733
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/both/linux/fallback/receipt.json",
+      "sha256": "1a0f27be77b797610f00df8359fae90ccb99f6f4799daf0d9fc9c4485fd50751",
+      "bytes": 6930
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/both/linux/targeted/receipt.json",
+      "sha256": "1c8613f1b2ef3a510f853e55c89c1e2aac317c5adc208ab2e37eb7a832814c50",
+      "bytes": 4157
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/both/linux/mixed/cursor_adapters/result.json",
+      "sha256": "07c9562821b2b12903d17af8fc7c46f930deba477693a7498d88e450741a3120",
+      "bytes": 2305
+    }
+  ]
+}
