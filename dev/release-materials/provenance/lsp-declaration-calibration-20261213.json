@@ -1,0 +1,120 @@
+{
+  "schema": 1,
+  "status": "ready",
+  "sourceCommit": "dbdb23a50bc6d1557167a9b87b4af5145ab8ee4d",
+  "priorEvidence": {
+    "path": "D:/GIT/x-lang/dev/release-materials/provenance/lsp-declaration-performance-20261213.json",
+    "sha256": "1e013c70dace609d48d9cbe9156ab13e250e713ab1474afb6f884fcd5c87c889",
+    "bytes": 34043
+  },
+  "functional": {
+    "path": "D:/GIT/x-lang/dev/release-materials/provenance/lsp-declaration-20261213.json",
+    "sha256": "791d6197cb5fd92ecb3cae291ae3f8ebd1de01e2d0967e3150bafefb0f1f7fb0",
+    "bytes": 11750
+  },
+  "method": "Repeat only the independent same-image control after lifecycle checks finish. Record the initial failure and the complete repeat, even if it fails. No combining cases, selecting pairs or retries. Require all 84 control gates and 14400 matching response and work pairs in the repeat. Recheck the unmodified 96-gate comparison with the repository verifier. Observe idle time before the run, wait up to 120 seconds for 20 seconds with median idle >= 60%, leave process scheduling and sampling policy unchanged.",
+  "registration": {
+    "path": "F:/CodexTestData/xlang-lsp-0500-declaration/formal/independent-calibration/registration.json",
+    "sha256": "2fced8cbaef18decd2e2b70e20cbb94fce882a1357f2bac00ab0860a98f8ea7a",
+    "bytes": 1756
+  },
+  "preflight": {
+    "path": "F:/CodexTestData/xlang-lsp-0500-declaration/formal/independent-calibration/preflight.json",
+    "sha256": "637a3813c59035398b5844fdf4d6b2049dee0e43456107f52024e05b983c3ad8",
+    "bytes": 331
+  },
+  "candidateReport": {
+    "path": "F:/CodexTestData/xlang-lsp-0500-declaration/pair/formal-candidate.json",
+    "sha256": "fe101ec41eae374786044e941339aaed4ae50ebed4da6b5df4695d2df482d95f",
+    "bytes": 2591
+  },
+  "readiness": {
+    "path": "F:/CodexTestData/xlang-lsp-0500-declaration/formal/independent-calibration/readiness.json",
+    "sha256": "6745532fed051b7ee46f9f1d6d16152e11253fea61bff361fe55dcba212c8ce9",
+    "bytes": 4681
+  },
+  "programs": {
+    "xlang_ide.exe": "86f047ea3415bc8cedab271078740fe1582024bc7afb2b239fa503e903de966e",
+    "xlang_ide_xge.dll": "fcff647fb16551b940f7b9191bd1abded97e0fc2c6a0383ff6999f2af3299ae9",
+    "xlang-ls.exe": "9a0d390e027f7a52a84dc5a04c376e92fa13cd6ec79b1314d4ad1482699247ae",
+    "gui-candidate-build-inputs.json": "3bfbae82b91b03af0d4d5482be576d88a197d28fe77c58dcc31d9f653d660f72"
+  },
+  "installedAtCheck": {
+    "xl.exe": "4a035e0425f4e0b3dc555a656d4448aec09a4daa27e150d37c2f2240eccff5fe",
+    "xl.dll": "2406ef6dc702810adb73235dbc2b7ec85ce36ffd69a98cf0f569ed234d91f800",
+    "xlc.dll": "da7c982e5a5ef52bcd4188d385fe9a2483f121f07e61c1d29fa5fc7dfbc735d6",
+    "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+    "xlang_ide_xge.dll": "fcff647fb16551b940f7b9191bd1abded97e0fc2c6a0383ff6999f2af3299ae9",
+    "xlang_ide.exe": "86f047ea3415bc8cedab271078740fe1582024bc7afb2b239fa503e903de966e",
+    "xlang-ls.exe": "2d33ac08c437731128bd9adc2306c2a4acf020b8e9053ac2db0d15b5f605a602"
+  },
+  "externalPublishPerformed": false,
+  "sameImageControl": {
+    "receipt": {
+      "path": "F:/CodexTestData/xlang-lsp-0500-declaration/formal/independent-calibration/calibration/qualification.json",
+      "sha256": "79713f07a19103d44cf04122e76b87ba82c68ccc83cbc43dca150f44d1e9b108",
+      "bytes": 3825
+    },
+    "diagnostics": {
+      "path": "F:/CodexTestData/xlang-lsp-0500-declaration/formal/independent-calibration/diagnostics.json",
+      "sha256": "7b0a66f3260841495a92c816d461885acadbc8ff02df67e310f7caa0c666ae25",
+      "bytes": 10373
+    },
+    "host": {
+      "policy": "windows-system-filetime-v1",
+      "samples": 1920,
+      "belowClockResolution": 0,
+      "minimumIdlePercent": 40.833333333333336,
+      "medianIdlePercent": 71.45299090827979,
+      "maximumIdlePercent": 84.31372549019608
+    },
+    "queries": 28800,
+    "processes": 1920,
+    "passed": 84,
+    "total": 84,
+    "matched": 14400,
+    "matchingWork": 14400,
+    "failed": [],
+    "priorMissesAndNewMisses": {
+      "32-single-literal/hot/cpuP50": {
+        "name": "32-single-literal/hot/cpuP50",
+        "actual": 0.0,
+        "limit": 0.0,
+        "passed": true,
+        "baseline": 0.0,
+        "candidate": 0.0
+      },
+      "512-single-declaration/hot/wireP95": {
+        "name": "512-single-declaration/hot/wireP95",
+        "actual": 160.3134,
+        "limit": 167.98866,
+        "passed": true,
+        "baseline": 160.3134,
+        "candidate": 159.9892
+      },
+      "512-imported-trailing-comment/hot/cpuP50": {
+        "name": "512-imported-trailing-comment/hot/cpuP50",
+        "actual": 78.125,
+        "limit": 82.03125,
+        "passed": true,
+        "baseline": 78.125,
+        "candidate": 78.125
+      }
+    },
+    "wire": [],
+    "cpu": []
+  },
+  "comparison": {
+    "receipt": {
+      "path": "F:/CodexTestData/xlang-lsp-0500-declaration/formal/comparison/qualification.json",
+      "sha256": "54af6975e96a11d30293c8b9c05d3d892e1ec8434697b4b21366697614cecaec",
+      "bytes": 3727
+    },
+    "queries": 28800,
+    "processes": 1920,
+    "passed": 96,
+    "total": 96,
+    "matched": 14400,
+    "nonIrWorkMatched": 14400
+  }
+}
