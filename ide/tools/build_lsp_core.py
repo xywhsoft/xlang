@@ -83,6 +83,9 @@ HOST_TESTS += ("workspace_symbol_navigation_test",)
 HOST_TESTS += ("diagnostic_reverse_fault_test",)
 NATIVE_INDEX_BYTES = 32 * 1024 * 1024
 # Windows and Linux x64 coordinate reuse share these reviewed verifier inputs.
+# Re-audit every use of integer text in the typed verifier before extending
+# this allowlist. Unknown generated frontends keep full verification.
+TYPED_OPERAND_VERIFIER = '990849e15d00031b43999b019f978a45eda533034636362058512335c5f7366b'
 TYPED_COORDINATE_VERIFIER = {
     'native_fields/xl6_ir.c': '4c1c10cd92c2265f3f1e3a47f5acdf872c1fd214be1364e7725e79f7719afeae',
     'native_xrt/xrt.h': '1f0cb9492025f66cf2da50903db27b83ba091ce26564c9c3d1b43d177002c00b',
@@ -1016,6 +1019,8 @@ def main() -> None:
     common += args.cflag
     if coordinate_inputs:
         common += ['-DXLS_IR_TYPED_COORDINATE_CERTIFICATE=1']
+    if current_core and sha(generated_ir) == TYPED_OPERAND_VERIFIER:
+        common += ['-DXLS_IR_TYPED_OPERAND_CERTIFICATE=1']
     strict = ["-Wall", "-Wextra", "-Werror", "-Wno-unused-parameter"]
     shared = ["-Wall", "-Wno-pointer-sign", "-Wno-unused-function", "-Wno-unused-variable",
               "-Wno-unused-but-set-variable", "-Wno-format-truncation", "-Wno-dangling-pointer"]

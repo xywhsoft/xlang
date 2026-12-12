@@ -208,7 +208,7 @@ static int integerOperandPipeline(void)
 {
  char* entry=xrtPathAbs("small-operands.xl");CHECK(entry);
  xls_worker* w=xlsWorkerCreate(NULL,4);CHECK(w);
- unsigned reused=0;
+ unsigned reused=0,incremental=0;
  for(unsigned value=0;value<=128;++value){
   xstrbuf b={0};
   CHECK(xrtStrBufAppend(&b,xrtStrView("\xef\xbb\xbf// 参数😀\r\nfunc identity(int v) as int\r\n return v\r\nend\r\n")));
@@ -223,6 +223,12 @@ static int integerOperandPipeline(void)
   fixture_result r=query(w,CHECK_KIND,NULL,&doc,1,"entry","entry");
   CHECK(r.state==XLS_QUERY_READY && xlsSemanticCheckInfo(r.check).accepted && !badKeys);
   if(expressionWork.tablesShared && expressionEdits==3)++reused;
+  int expectedDelta=0;
+#ifdef XLS_IR_TYPED_OPERAND_CERTIFICATE
+  expectedDelta=value && value!=10 && value!=100 && value<128;
+#endif
+  CHECK(expressionWork.verified==!expectedDelta);
+  if(!expressionWork.verified)++incremental;
   const XL6_IrModule* ir=xlsSemanticCheckIr(r.check);CHECK(ir && xl6IrVerifyModule(ir,NULL));
   xls_semantic_input input={entry,b.Data,b.Size};
   xls_semantic_check* fresh=xlsSemanticCheckCreateInContext(NULL,entry,&input,1,1,NULL,NULL,NULL,0);
@@ -233,7 +239,7 @@ static int integerOperandPipeline(void)
   releaseResult(&r);xlsTextRelease(doc.text);xrtStrBufFree(&b);
  }
  xlsWorkerDestroy(w);xrtFree(entry);
- printf("small magnitudes: 129 full IR comparisons, %u shared table edits\n",reused);
+ printf("small magnitudes: 129 full IR comparisons, %u shared table edits, %u incremental checks\n",reused,incremental);
  CHECK(reused==128);
  return 1;
 }
@@ -290,7 +296,12 @@ static int expressionPipeline(void)
   printf("expression-g%zu edits=%zu verified=%llu native=%llu\n",g,expressionEdits,(unsigned long long)expressionWork.verified,
       (unsigned long long)xlsSemanticCheckNativeWork(r.check).reused);
   CHECK(expressionEdits==cases[g].edits && expressionWork.tablesShared==!!expressionEdits);
-  if(g!=3)CHECK(expressionWork.verified && expressionWork.built==!expressionEdits);
+  int expectedDelta=0;
+#ifdef XLS_IR_TYPED_OPERAND_CERTIFICATE
+  expectedDelta=g==7 || g==9 || g==10;
+#endif
+  CHECK(xl6IrVerifyModule(xlsSemanticCheckIr(r.check),NULL));
+  if(g!=3)CHECK(expressionWork.verified==!expectedDelta && expressionWork.built==!expressionEdits);
   if(expressionEdits)CHECK(expressionWork.keyBytes && expressionWork.keyBytes<=expressionWork.metadataBytes &&
    expressionWork.metadataBytes<=XLS_IR_PERSISTENT_BYTES && (g==3 || expressionWork.nodesCopied));
   if(g==2){held=r;saved=a;}else{releaseResult(&r);xrtFree(a);}

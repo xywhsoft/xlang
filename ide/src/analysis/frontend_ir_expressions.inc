@@ -2,7 +2,8 @@
  * verbatim. For an exact signed arithmetic operand or local initializer
  * in its own storage domain the value selects no conversion, call, default
  * argument, layout or control-flow table. Verify *all* other typed input
- * bytes and always run the full native verifier on independent new nodes.
+ * bytes. Only the audited direct-return case can inherit verification
+ * from a checked node owner. Otherwise verify the entire copied module.
  * Any unsupported edit, cancellation or allocation failure declines. */
 enum { XLS_IR_EDIT_LIMIT=128, XLS_IR_PROJECT_LIMIT=8192 };
 typedef struct xls_ir_replacement { size_t at; char text[24]; } xls_ir_replacement;
@@ -189,6 +190,67 @@ static int xlsIrExpressionKeys(xls_ir_persistent_storage* v,const xls_ir_persist
     return 1;
 failed:xrtStrBufFree(&scratch);return 0;
 }
+#ifdef XLS_IR_TYPED_OPERAND_CERTIFICATE
+static XL6_IrOperatorOperandAbi xl6IrClassifyOperatorOperandAbi(const XL6_IrModule*,const XL6_IrNode*,size_t);
+static XL6_IrErrorAbi xl6IrClassifyOperatorErrorAbi(const XL6_IrModule*,const XL6_IrNode*);
+static XL6_IrTypeId xl6IrClassifyOperatorExecutionType(const XL6_IrModule*,const XL6_IrNode*);
+
+static int xlsIrSmallDecimal(const XL6_IrModule* m,XL6_IrNodeId id,size_t width)
+{
+    const XL6_IrNode* n=xl6IrNodeGet(m,id);
+    if(!n || !width || width>3 || (width>1 && n->text[0]=='0'))return 0;
+    for(size_t i=0;i<width;++i)if(n->text[i]<'0' || n->text[i]>'9')return 0;
+    uint64_t magnitude=0;int negative=0;
+    return xl6IrContextualIntegerLiteralValue(m,id,n->type,&magnitude,&negative) &&
+        !negative && magnitude<=127 && xl6IrOpcodeFromKindText(n->sourceKind,n->text)==n->opcode;
+}
+/* Called only after the exact projected keys matched and a byte copy of
+ * the checked nodes was patched exclusively at these text pointers. The
+ * typed verifier can observe an integer spelling through conversions,
+ * overloads and initializer graphs. Admit only direct, built-in signed
+ * arithmetic in a top-level function return, reclassifying both operands
+ * and the result. Even relocation must pass the ordinary full verifier. */
+static int xlsIrExpressionVerified(const xls_ir_result* previous,const XL6_IrModule* m,const xarray* edits)
+{
+    const XL6_IrModule* old=&previous->module;
+    const xls_ir_node_storage* owner=previous->nodeStorage;
+    if(!owner || owner->nodes!=old->nodes || owner->count!=old->nodeCount ||
+       owner->capacity!=old->nodeCapacity || !owner->positionsMatchKey)return 0;
+    size_t changed=0;
+    for(size_t i=0;i<edits->Count;++i){
+        const xls_ir_replacement* row=xrtArrayConstGet(edits,i);
+        if(row->at>=m->nodeCount || xlsFrontendCancelPoint(XLS_CANCEL_IR_NODE,0))return 0;
+        const XL6_IrNode *before=old->nodes+row->at,*n=m->nodes+row->at;
+        if(n->text!=row->text || !before->text)return 0;
+        if(!strcmp(n->text,before->text))continue;
+        XL6_IrNodeId id=(XL6_IrNodeId)(row->at+1);
+        size_t width=strlen(n->text);
+        const XL6_IrType* type=xl6IrTypeGet(&m->types,n->type);
+        const XL6_IrNode* op=xl6IrNodeGet(m,n->parent);
+        if(n->kind!=XL6_IR_NODE_LITERAL || n->sourceKind!=XL6_AST_INT || n->childCount ||
+           n->literalData || n->callKind!=XL6_SEM_CALL_NONE || n->symbol || n->type!=n->storageType ||
+           !type || type->kind!=XL6_IR_TYPE_BUILTIN || type->cAbi!=XL6_IR_C_ABI_I64 ||
+           type->integerTarget!=XL6_IR_INTEGER_TARGET_SIGNED_64 || strlen(before->text)!=width ||
+           !xlsIrSmallDecimal(old,id,width) || !xlsIrSmallDecimal(m,id,width) ||
+           !op || op->kind!=XL6_IR_NODE_BINARY || op->callKind!=XL6_SEM_CALL_NONE ||
+           op->type!=n->type || op->storageType!=n->type || !xlsIrExpressionParent(m,n,id) ||
+           xl6IrClassifyOperatorExecutionType(m,op)!=op->operatorExecutionType ||
+           xl6IrClassifyOperatorErrorAbi(m,op)!=op->operatorErrorAbi)return 0;
+        for(size_t side=0;side<2;++side)
+            if(op->operatorOperandAbis[side]!=XL6_IR_OPERATOR_OPERAND_EXACT ||
+               xl6IrClassifyOperatorOperandAbi(m,op,side)!=op->operatorOperandAbis[side])return 0;
+        const XL6_IrNode* ret=xl6IrNodeGet(m,op->parent);
+        const XL6_IrNode* block=ret ? xl6IrNodeGet(m,ret->parent) : NULL;
+        const XL6_IrNode* fn=block ? xl6IrNodeGet(m,block->parent) : NULL;
+        if(!fn || ret->kind!=XL6_IR_NODE_RETURN || ret->sourceKind!=XL6_AST_RETURN ||
+           block->kind!=XL6_IR_NODE_BLOCK || block->sourceKind!=XL6_AST_BLOCK ||
+           fn->kind!=XL6_IR_NODE_FUNC_DECL || fn->parent!=m->root ||
+           (fn->sourceKind!=XL6_AST_FUNC && fn->sourceKind!=XL6_AST_EXPORT_FUNC))return 0;
+        ++changed;
+    }
+    return changed!=0;
+}
+#endif
 static xls_ir_result* xlsIrExpressionBuild(xls_typed_module* input,const xls_ir_result* previous,size_t bytes,
     const xls_entity_view* entities)
 {
@@ -220,10 +282,18 @@ static xls_ir_result* xlsIrExpressionBuild(xls_typed_module* input,const xls_ir_
         XL6_IrNode* node=result->module.nodes+row->at;
         v->textBytes=v->textBytes-strlen(node->text)+strlen(row->text);node->text=row->text;
     }
-    if(!xlsIrPersistentModulePositions(&result->module,root,1,NULL,NULL,NULL,NULL))goto failed;
-    XL6_DiagList diags;xl6DiagInit(&diags);
-    int verified=xl6IrVerifyModule(&result->module,&diags) && !diags.count;xl6DiagFree(&diags);
-    if(!verified || xlsFrontendCancelObserved())goto failed;
+    int full=1;
+#ifdef XLS_IR_TYPED_OPERAND_CERTIFICATE
+    if(xlsIrExpressionVerified(previous,&result->module,&v->replacements) &&
+       xlsIrPersistentModulePositions(&result->module,root,0,NULL,NULL,NULL,NULL))full=0;
+    if(xlsFrontendCancelObserved())goto failed;
+#endif
+    if(full){
+        if(!xlsIrPersistentModulePositions(&result->module,root,1,NULL,NULL,NULL,NULL))goto failed;
+        XL6_DiagList diags;xl6DiagInit(&diags);
+        int verified=xl6IrVerifyModule(&result->module,&diags) && !diags.count;xl6DiagFree(&diags);
+        if(!verified || xlsFrontendCancelObserved())goto failed;
+    }else if(xlsFrontendCancelPoint(XLS_CANCEL_IR_VERIFY,1))goto failed;
     xls_ir_entity_scope scope={xlsActiveIrEntities,root,entities};xlsActiveIrEntities=&scope;
     result->memo=xlsIrPersistentMemo(previous->memo,root,bytes);
     xlsActiveIrEntities=scope.previous;
@@ -246,7 +316,7 @@ static xls_ir_result* xlsIrExpressionBuild(xls_typed_module* input,const xls_ir_
     xrtArrayUnit(&changes);
     xlsIrPersistentOwnNodes(result,limit-v->metadataBytes,1);
     result->work.bytes=result->memo->bytes;result->work.textNodes=v->textNodes;result->work.textBytes=v->textBytes;
-    result->persistentWork=(xls_ir_persistent_work){.reused=1,.verified=1,.nodesCopied=m->nodeCount,
+    result->persistentWork=(xls_ir_persistent_work){.reused=1,.verified=full,.nodesCopied=m->nodeCount,
       .tablesShared=1,.keyBytes=v->key.size,.metadataBytes=v->metadataBytes+(result->nodeStorage ? sizeof(xls_ir_node_storage):0)};
     return result;
 failed:xrtArrayUnit(&changes);xlsFrontendIrResultDestroy(result);return NULL;
