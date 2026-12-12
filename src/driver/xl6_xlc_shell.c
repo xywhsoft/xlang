@@ -1253,6 +1253,10 @@ static int xlcShellApplyContextOptions(XLC_Context* ctx, int argc, char** argv)
             i += 1;
         } else if ( xlcShellOptionTakesValue(argv[i]) ) {
             i += 1;
+        } else if (xlcShellTextEquals(argv[1], "build") && strncmp(argv[i], "-O", 2) == 0) {
+            xl6ConsolePrintf(XL6_CONSOLE_STDERR,
+                "xl build does not support optimization flag '%s'\n", argv[i]);
+            return 0;
         } else if ( argv[i] != NULL && argv[i][0] != '-' ) {
             /* Extra C sources are wrapped with the generated module header; other paths stay link inputs. */
             if ( xlcShellIsCSourcePath(argv[i]) ) {
