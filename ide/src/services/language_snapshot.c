@@ -999,6 +999,7 @@ static int nativeSignatureRun(xide_language_check* q,xvalue** output,xide_model_
   put(stats,"caretHits",xrtValueInt((int64)q->signatureStats.caretHits)) && put(stats,"indexBuilds",xrtValueInt((int64)q->signatureStats.indexBuilds)) && put(stats,"indexHits",xrtValueInt((int64)q->signatureStats.indexHits)) &&
   put(stats,"inputScopeHits",xrtValueInt((int64)q->signatureStats.inputScopeHits)) &&
   put(stats,"workerThreadId",xrtValueInt((int64)q->semanticThread)) && put(stats,"captureThreadId",xrtValueInt((int64)q->captureThread)) &&
+  put(stats,"adapterThreadId",xrtValueInt((int64)xrtThreadCurrentId())) &&
   put(stats,"checked",xrtValueInt((int64)sem.checked)) && put(stats,"reused",xrtValueInt((int64)sem.reused)) &&
   put(stats,"signatureProofHits",xrtValueInt((int64)sem.proofHits)) && put(stats,"signatureProofNodes",xrtValueInt((int64)sem.proofNodes)) &&
   put(stats,"signatureFullParses",xrtValueInt((int64)parse.full)) && put(stats,"signatureFragmentParses",xrtValueInt((int64)parse.fragments)) &&

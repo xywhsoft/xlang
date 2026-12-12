@@ -123,7 +123,7 @@ typedef struct server {
  size_t tokenHistoryBytes;unsigned long long tokenSerial,tokenHistoryClock;
  xls_dependency_stats diagnosticGraph;uint64_t diagnosticGraphFallbacks;int diagnosticGraphIndexed;
  xls_module_store* modules;
- xtaskpool *snapshotAdapters,*completionAdapter;
+ xtaskpool *snapshotAdapters,*completionAdapter,*signatureAdapter;
  xide_project_references* references;
  xide_rename_candidates* renames;
  int renameDocumentChanges,renameWorkspaceScope,renameWorkspaceDirty;
@@ -625,7 +625,7 @@ static void cancelCompletion(server* s,int code,const char* reason,int pending)
 }
 /* Only start a successor after the cancelled guard has exited. A shared
  * worker with diagnostics or signature help could be held by a live guard.
- * Keep idle sessions thread-free until the first native cursor request. */
+ * Allocate each cursor worker only on the first request of that kind. */
 static xtaskpool* cursorAdapter(xtaskpool** slot)
 {
  if(!*slot) {
@@ -722,9 +722,10 @@ static void startSignature(server* s)
  if(s->catalog && s->docs[entry].binding<0){free(uri);response(s,s->signaturePendingId,NULL,-32602,"Signature query needs an unambiguous configured project.");goto discard;}
  xls_analysis_document inputs[DOC_LIMIT];size_t count=0;
  for(int j=0;j<DOC_LIMIT;++j)if(s->docs[j].uri){document* in=&s->docs[j];inputs[count++]=(xls_analysis_document){in->uri,in->path,in->content,in->identity,(uint64_t)((int64_t)in->version-INT_MIN)};}
- s->signature=xideLanguageCheckStartSignature(s->catalog ? s->docs[entry].context : NULL,s->catalog!=NULL,s->cache,s->compiler,
+ s->signature=xideLanguageCheckStartPooledSignature(s->catalog ? s->docs[entry].context : NULL,s->catalog!=NULL,s->cache,s->compiler,
   s->catalog ? xlsContextSpec(s->docs[entry].context)->directory : s->directory,s->signatureAnalysis,inputs,count,
-  s->catalog ? d->uri : s->docs[entry].uri,d->path,s->signaturePendingLine,s->signaturePendingCharacter,s->signatureFlags,&options,&e);
+  s->catalog ? d->uri : s->docs[entry].uri,d->path,s->signaturePendingLine,s->signaturePendingCharacter,s->signatureFlags,
+  &options,cursorAdapter(&s->signatureAdapter),&e);
  if(!s->signature) { free(uri); response(s,s->signaturePendingId,NULL,-32603,*e.message ? e.message : "Unable to start cursor query."); goto discard; }
 #ifndef _WIN32
  xideLanguageCheckWakeOnRetirement(s->signature,s->event);
@@ -1600,6 +1601,7 @@ int main(int argc,char** argv)
  xideLanguageCheckDestroy(s.check); xideLanguageCheckDestroy(s.guard);
 #ifdef XLS_COMPILER_XRT
  if(s.completionAdapter)xrtTaskPoolDestroy(s.completionAdapter);
+ if(s.signatureAdapter)xrtTaskPoolDestroy(s.signatureAdapter);
  if(s.snapshotAdapters)xrtTaskPoolDestroy(s.snapshotAdapters);
 #endif
  xlsWorkerDestroy(s.semanticAnalysis); xlsWorkerDestroy(s.cursorAnalysis); xrtValueRelease(s.guardId); free(s.guardUri); xrtValueRelease(s.checkId); xrtValueRelease(s.publishedGroups); xideToolchainsDestroy(s.cache);

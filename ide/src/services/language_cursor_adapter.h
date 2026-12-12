@@ -11,4 +11,10 @@ xide_language_check* xideLanguageCheckStartPooledCompletion(xls_context* context
  const char* queryPath,int line,int character,const xide_language_analysis_options* options,
  xtaskpool* adapter,xide_model_error* error);
 
+xide_language_check* xideLanguageCheckStartPooledSignature(xls_context* context,int configured,
+ xide_toolchains* cache,const char* compiler,const char* directory,xls_worker* actor,
+ const xls_analysis_document* documents,size_t count,const char* trigger,
+ const char* queryPath,int line,int character,unsigned flags,
+ const xide_language_analysis_options* options,xtaskpool* adapter,xide_model_error* error);
+
 #endif

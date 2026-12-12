@@ -972,14 +972,23 @@ xide_language_check* xideLanguageCheckStartConfigured(xls_context* context,xide_
  xls_worker* actor,const xls_analysis_document* documents,size_t count,const char* target,const char* queryPath,int line,int character,
  const xide_language_analysis_options* options,xide_model_error* error)
 { return startRetained(context,1,0,0,0,NULL,cache,compiler,context ? xlsContextSpec(context)->directory : NULL,actor,documents,count,target,queryPath,line,character,options,NULL,error); }
+xide_language_check* xideLanguageCheckStartPooledSignature(xls_context* context,int configured,
+ xide_toolchains* cache,const char* compiler,const char* directory,xls_worker* actor,
+ const xls_analysis_document* documents,size_t count,const char* trigger,
+ const char* queryPath,int line,int character,unsigned flags,
+ const xide_language_analysis_options* options,xtaskpool* adapter,xide_model_error* error)
+{
+ if(!queryPath || !actor || (flags&~3u)){fail(error,"Invalid signature query mode/options.");return NULL;}
+ return startRetained(context,configured,1,flags,RETAIN_CHECK,NULL,cache,compiler,directory,actor,documents,count,trigger,queryPath,line,character,options,adapter,error);
+}
 xide_language_check* xideLanguageCheckStartSignature(xls_context* context,int configured,
  xide_toolchains* cache,const char* compiler,const char* directory,xls_worker* actor,
  const xls_analysis_document* documents,size_t count,const char* trigger,
  const char* queryPath,int line,int character,unsigned flags,
  const xide_language_analysis_options* options,xide_model_error* error)
 {
- if(!queryPath || !actor || (flags&~3u)){fail(error,"Invalid signature query mode/options.");return NULL;}
- return startRetained(context,configured,1,flags,0,NULL,cache,compiler,directory,actor,documents,count,trigger,queryPath,line,character,options,NULL,error);
+ return xideLanguageCheckStartPooledSignature(context,configured,cache,compiler,directory,actor,documents,count,
+                                             trigger,queryPath,line,character,flags,options,NULL,error);
 }
 xide_language_check* xideLanguageCheckStartReferenceCapture(xls_context* context,
  xide_toolchains* cache,const char* compiler,xls_worker* actor,

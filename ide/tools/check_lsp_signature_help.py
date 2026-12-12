@@ -24,6 +24,8 @@ def main():
     parser.add_argument('--server', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--expect-server-version', help='Optional exact release identity; capability checks always run.')
+    parser.add_argument('--expect-pooled-adapter', action='store_true',
+                        help='Require reuse and isolation of the signature worker on new builds.')
     args = parser.parse_args()
     server = args.server.resolve(strict=True)
     output = args.output.resolve()
@@ -56,6 +58,7 @@ def main():
                     triggerCharacters=['(', ','], retriggerCharacters=[')']), init
                 client.send('initialized', {})
                 done(f'{offsets}-negotiated-provider', capabilities=init['capabilities']['signatureHelpProvider'])
+                adapters = set()
                 def request(body, context=None, *, change=True, at=None, extra=None):
                     nonlocal version
                     if '@' in body:
@@ -79,6 +82,12 @@ def main():
                     result = reply['result']
                     if result is not None:
                         assert result['version'] == version and result['queryId'] == client.request, result
+                        analysis = result['analysis']
+                        if args.expect_pooled_adapter or 'adapterThreadId' in analysis:
+                            adapter = analysis['adapterThreadId']
+                            assert adapter > 0 and adapter not in (analysis['captureThreadId'], analysis['workerThreadId']), analysis
+                            adapters.add(adapter)
+                            assert len(adapters) == 1, adapters
                     return result, body, at
                 definitions = 'func plus(int left,string right="") as int\n return left\nend\n'
                 samples = [
@@ -218,6 +227,15 @@ def main():
                 result, _, _ = request(mixed, change=False, at=mixed.index('completionL)')+len('completionL'))
                 assert result['analysis']['cacheHits'] >= 1, result
                 assert result['analysis']['workerThreadId'] != replies[601]['analysis']['workerThreadId'], replies
+                if args.expect_pooled_adapter or adapters:
+                    signature = replies[600]['analysis']
+                    completion = replies[601]['analysis']
+                    assert adapters == {signature['adapterThreadId']}, replies
+                    assert signature['captureThreadId'] == completion['captureThreadId'], replies
+                    assert len({signature['captureThreadId'], signature['workerThreadId'], completion['workerThreadId'],
+                                signature['adapterThreadId'], completion['adapterThreadId']}) == 5, replies
+                    done(f'{offsets}-dedicated-signature-adapter-across-edits-and-retriggers',
+                         adapterThreads=len(adapters))
                 done(f'{offsets}-independent-concurrent-completion-and-signature', signature=result['analysis'], completion=replies[601]['analysis'])
                 for marked in [definitions+'func main(...) as int\n return @7\nend\n',
                                definitions+'func main(...) as int\n return plus( // @comment\n )\nend\n']:
