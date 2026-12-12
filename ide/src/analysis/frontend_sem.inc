@@ -591,12 +591,40 @@ static int xlsIrKeyPath(xls_ir_key_paths* paths,const char* path,size_t* id,size
     if(*added)*bytes=key.Size;
     paths->slots[paths->recent++%4]=(xls_ir_path_slot){path,*id};return 1;
 }
+static inline int xlsIrKeyAppend(xstrbuf* key,const uint64_t* packed,size_t bytes,
+    const XL6_AstNode* node,size_t textBytes,size_t docBytes,const char* path,size_t pathBytes)
+{
+#ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
+    /* Ordinary nodes carry only the scalar batch, an optional spelling and
+     * two zero varints (absent package link, length zero). Use existing
+     * capacity only. Growth still follows the individual writes below. */
+    size_t limit=key->Capacity<XLS_SEM_KEY_BYTES ? key->Capacity : XLS_SEM_KEY_BYTES;
+    if(!node->compiledPackageLink && !docBytes && !pathBytes && !node->literalData &&
+       key->Size<=limit && bytes+2<=limit-key->Size && textBytes<=limit-key->Size-bytes-2){
+        char* dst=key->Data+key->Size;
+        memcpy(dst,packed,bytes);
+        if(textBytes)memcpy(dst+bytes,node->text,textBytes);
+        key->Size+=bytes+textBytes+2;
+        /* XRT reserves the terminator separately from the payload. */
+        memset(key->Data+key->Size-2,0,3);
+        return 1;
+    }
+#endif
+    if(!xlsSemKeyBytes(key,packed,bytes) ||
+       (textBytes && !xlsSemKeyBytes(key,node->text,textBytes)) || (docBytes && !xlsSemKeyBytes(key,node->doc,docBytes)) ||
+       (pathBytes && !xlsSemKeyBytes(key,path,pathBytes)) ||
+       (node->literalData && !xlsSemKeyBytes(key,node->literalData,node->literalSize)))return 0;
+#ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
+    if(!xlsSemKeyText(key,node->compiledPackageLink))return 0;
+#endif
+    return 1;
+}
 static int xlsIrKeyNode(xstrbuf* key,const XL6_AstNode* node,size_t depth,int lexical,xls_ir_key_paths* paths)
 {
     if(depth>512 || ((++paths->visited&63u)==0 && xlsFrontendCancelPoint(XLS_CANCEL_IR_NODE,1)))return 0;
     if(!node){uint64_t absent=0;return xlsSemKeyBytes(key,&absent,sizeof(absent));}
     if(node->source && node->source->completionQuery)return 0;
-    uint64_t fields[XLS_SEM_KEY_FIELDS+4]={0},packed[1+XLS_SEM_KEY_FIELDS+4];
+    uint64_t fields[XLS_SEM_KEY_FIELDS+4],packed[1+XLS_SEM_KEY_FIELDS+4];
     xlsSemKeyScalars(node,fields);size_t id,pathBytes,textBytes=node->text ? strlen(node->text) : 0,docBytes=node->doc ? strlen(node->doc) : 0;int added;
     if(lexical && (paths->mode==XLS_IR_KEY_FUNCTION || paths->mode==XLS_IR_KEY_ENVIRONMENT)){
         /* Slots17/18 are the two explicitly listed execution-region fields
@@ -650,15 +678,17 @@ static int xlsIrKeyNode(xstrbuf* key,const XL6_AstNode* node,size_t depth,int le
     if(node->semanticDeclaredType)envelope|=UINT64_C(1)<<36;
     if(added)envelope|=UINT64_C(1)<<37;
     size_t count=1;
+    /* Each field has a different presence pattern. Give the branch
+     * predictor a separate site per field in the low 32 envelope bits. */
+    _Static_assert(XLS_SEM_KEY_FIELDS+4<=32,"IR scalar bits overlap presence flags");
+#if defined(__clang__)
+#pragma clang loop unroll(full)
+#elif defined(__GNUC__) && __GNUC__ >= 8
+#pragma GCC unroll 32
+#endif
     for(size_t i=0;i<sizeof(fields)/sizeof(*fields);++i)if(fields[i]){envelope|=UINT64_C(1)<<i;packed[count++]=fields[i];}
     packed[0]=envelope;
-    if(!xlsSemKeyBytes(key,packed,count*sizeof(*packed)) ||
-       (textBytes && !xlsSemKeyBytes(key,node->text,textBytes)) || (docBytes && !xlsSemKeyBytes(key,node->doc,docBytes)) ||
-       (pathBytes && !xlsSemKeyBytes(key,path,pathBytes)) ||
-       (node->literalData && !xlsSemKeyBytes(key,node->literalData,node->literalSize)))return 0;
-#ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
-    if(!xlsSemKeyText(key,node->compiledPackageLink))return 0;
-#endif
+    if(!xlsIrKeyAppend(key,packed,count*sizeof(*packed),node,textBytes,docBytes,path,pathBytes))return 0;
     if((node->inferredType && !xlsIrKeyNode(key,node->inferredType,depth+1,0,paths)) ||
        (node->semanticDeclaredType && !xlsIrKeyNode(key,node->semanticDeclaredType,depth+1,0,paths)))return 0;
     for(size_t i=0;i<node->childCount;++i){

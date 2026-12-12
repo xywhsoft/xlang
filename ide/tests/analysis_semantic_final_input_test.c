@@ -63,6 +63,47 @@ static int pathKeys(void)
  xrtStrBufFree(&eagerKey);
  return 1;
 }
+static int irKeyWrites(void)
+{
+ const uint64_t packed[]={UINT64_C(0x8000000100800001),XL6_AST_TYPE,3};
+ unsigned char literal[]={'a',0,'b'};
+ const XL6_AstNode nodes[]={
+  {0},{.text=""},{.text="int"},{.text="中文",.doc=""},
+  {.text="int",.compiledPackageLink=""},{.text="int",.compiledPackageLink="pkg:类型"},
+  {.text="bytes",.doc="doc",.literalData=literal,.literalSize=sizeof(literal)},
+  {.text="source"}
+ };
+ for(size_t i=0;i<sizeof(nodes)/sizeof(*nodes);++i){
+  const XL6_AstNode* n=&nodes[i];
+  size_t text=n->text ? strlen(n->text) : 0,doc=n->doc ? strlen(n->doc) : 0;
+  const char* path=i+1==sizeof(nodes)/sizeof(*nodes) ? "entry.xl" : "";
+  xstrbuf ref={0};
+  CHECK(xlsSemKeyBytes(&ref,packed,sizeof(packed)) && xlsSemKeyBytes(&ref,n->text,text) &&
+        xlsSemKeyBytes(&ref,n->doc,doc) && xlsSemKeyBytes(&ref,path,strlen(path)) &&
+        xlsSemKeyBytes(&ref,n->literalData,n->literalSize) && xlsSemKeyText(&ref,n->compiledPackageLink));
+  for(size_t spare=ref.Size-1;spare<=ref.Size+1;++spare){
+   xstrbuf actual={0};
+   CHECK(xrtStrBufReserve(&actual,ref.Size+16));
+   size_t prefix=actual.Capacity-spare;
+   memset(actual.Data,0x55,actual.Capacity+1);
+   actual.Size=prefix;actual.Data[prefix]=0;
+   CHECK(xlsIrKeyAppend(&actual,packed,sizeof(packed),n,text,doc,path,strlen(path)));
+   CHECK(actual.Size==prefix+ref.Size && !memcmp(actual.Data+prefix,ref.Data,ref.Size+1));
+   CHECK(actual.Data[prefix-1]==0x55);
+   if(spare>ref.Size)CHECK(actual.Data[actual.Size+1]==0x55);
+   xrtStrBufFree(&actual);
+  }
+  xrtStrBufFree(&ref);
+ }
+ /* Spare allocation must not bypass the independent key budget. */
+ xstrbuf limited={0};
+ CHECK(xrtStrBufReserve(&limited,XLS_SEM_KEY_BYTES+16));
+ limited.Size=XLS_SEM_KEY_BYTES-sizeof(packed)-1;limited.Data[limited.Size]=0;
+ CHECK(!xlsIrKeyAppend(&limited,packed,sizeof(packed),&nodes[0],0,0,NULL,0));
+ CHECK(limited.Size==XLS_SEM_KEY_BYTES && !limited.Data[limited.Size]);
+ xrtStrBufFree(&limited);
+ return 1;
+}
 static int scalarKeys(void)
 {
  const unsigned char widest[]={255,255,255,255,255,255,255,255,255,1};
@@ -414,7 +455,7 @@ static int replayScratch(void)
 int main(void)
 {
  fixture warm;int readOnly=0;if(!init(&warm))return 1;xls_sem_ir_receipt* r=xlsSemIrReceipt(warm.function,warm.unit,NULL,1024u*1024u,&readOnly);if(!r)return 1;xlsSemIrReceiptRelease(r);drop(&warm);
- if(!pathKeys() || !scalarKeys() || !lexicalShape() || !fields() || !boundaries() || !faults() || !differentUnits() || !cancellation() || !owners() || !observations() || !scratchRetention() || !replayScratch())return 1;
+ if(!pathKeys() || !irKeyWrites() || !scalarKeys() || !lexicalShape() || !fields() || !boundaries() || !faults() || !differentUnits() || !cancellation() || !owners() || !observations() || !scratchRetention() || !replayScratch())return 1;
  if(tracked || overflow){fputs("final input fixture leaked tracked component storage\n",stderr);return 1;}
  printf("analysis_semantic_final_input_test passed: %u checks; final typed deltas,all18scalar fields/package links,nested type trees,late alias effects,COW/no hot allocations,bounds,real allocation failures,independent owner binding\n",checks);return 0;
 }
