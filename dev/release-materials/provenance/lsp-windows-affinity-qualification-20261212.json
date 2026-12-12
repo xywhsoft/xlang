@@ -1,0 +1,143 @@
+{
+  "schema": 1,
+  "status": "performance-pending",
+  "sourceCommit": "f0d0b5852904f84c174e172133e840b8bbe728c2",
+  "establishedFunctionalEvidence": {
+    "path": "dev/release-materials/provenance/lsp-ir-lexical-restore-performance-20261212.json",
+    "sha256": "849fe128d3f7d6a9b1901eed2a6c2db75e58d4df60d6a68c9330b6ec0e3a807a",
+    "bytes": 10414
+  },
+  "formalCandidate": {
+    "path": "F:/CodexTestData/xlang-lsp-0483-ir-lexical-restore/pair/formal-candidate.json",
+    "sha256": "5bac4a0dd66639b0f33d7a0745e8afbae01107b181ee9fb2a9e8f855ef250245",
+    "bytes": 2647
+  },
+  "windowsPhysicalTopology": {
+    "probe": {
+      "path": "F:/CodexTestData/xlang-lsp-0484-calibration-repeatability/cores.txt",
+      "sha256": "0a9a6582298db8246d5a68c37c1c9a88aa16213ad0385857b7ee255d6a9ffb4e",
+      "bytes": 162
+    },
+    "coreMasks": [
+      "0x3",
+      "0xc",
+      "0x30",
+      "0xc0",
+      "0x300",
+      "0xc00"
+    ],
+    "oldServerMask": "0x330",
+    "newServerMask": "0x514",
+    "clientMask": "0xc0"
+  },
+  "precedingCalibrations": [
+    {
+      "passed": 79,
+      "total": 84
+    },
+    {
+      "passed": 79,
+      "total": 84
+    }
+  ],
+  "pooledDiagnostic": {
+    "evidence": {
+      "path": "F:/CodexTestData/xlang-lsp-0484-calibration-repeatability/pooled-calibration.json",
+      "sha256": "f90530f61fd295eb206fa6a8c1303d19cfed911794bb0f083cb8a423ea31838b",
+      "bytes": 4632
+    },
+    "passed": 82,
+    "total": 84,
+    "sameGates": true,
+    "qualifiesRelease": false
+  },
+  "controlledCalibration": {
+    "receipt": {
+      "path": "F:/CodexTestData/xlang-lsp-0484-calibration-repeatability/calibration/qualification.json",
+      "sha256": "8ca423dcc80cc64493ff924972bb70163fea46e1af3800747ee9f3dd111219c4",
+      "bytes": 3988
+    },
+    "benchmark": {
+      "path": "F:/CodexTestData/xlang-lsp-0484-calibration-repeatability/calibration/benchmark/result.json",
+      "sha256": "0411ece4e809800ee938323a3307ceaed76d4cc93bdf2a6f96535fea50582d70",
+      "bytes": 39856906
+    },
+    "status": "calibration-failed",
+    "passed": 79,
+    "total": 84,
+    "failed": [
+      "32-imported-literal/cold/wireP50",
+      "32-imported-declaration/cold/wireP50",
+      "512-single-literal/hot/wireP95",
+      "512-imported-literal/hot/wireP95",
+      "512-imported-trailing-comment/hot/wireP95"
+    ],
+    "queries": 5760,
+    "hostCpuTime": {
+      "policy": "windows-system-filetime-v1",
+      "samples": 384,
+      "belowClockResolution": 0,
+      "minimumIdlePercent": 15.350877192982455,
+      "medianIdlePercent": 59.527719390436154,
+      "maximumIdlePercent": 76.19047619047619
+    }
+  },
+  "completionFrames": {
+    "evidence": {
+      "path": "F:/CodexTestData/xlang-lsp-0484-calibration-repeatability/completion-frames/result.json",
+      "sha256": "c36dfbaf3b0ed39cf63bc46b7140a7724bf51872a52bb561f29231147bca6de4",
+      "bytes": 2824
+    },
+    "scope": "Hidden real IDE application frame. Input to render submission, warm completion.",
+    "metrics": {
+      "8192-auto": {
+        "baseline": {
+          "samples": 24,
+          "p50Ms": 10.231950000000001,
+          "p95Ms": 13.576
+        },
+        "candidate": {
+          "samples": 24,
+          "p50Ms": 10.639800000000001,
+          "p95Ms": 13.0333
+        }
+      },
+      "8192-forced": {
+        "baseline": {
+          "samples": 24,
+          "p50Ms": 10.3508,
+          "p95Ms": 12.8738
+        },
+        "candidate": {
+          "samples": 24,
+          "p50Ms": 10.9256,
+          "p95Ms": 13.1249
+        }
+      },
+      "1048576-auto": {
+        "baseline": {
+          "samples": 24,
+          "p50Ms": 59.8771,
+          "p95Ms": 83.5415
+        },
+        "candidate": {
+          "samples": 24,
+          "p50Ms": 56.025499999999994,
+          "p95Ms": 83.4414
+        }
+      },
+      "1048576-forced": {
+        "baseline": {
+          "samples": 24,
+          "p50Ms": 62.25045,
+          "p95Ms": 82.2441
+        },
+        "candidate": {
+          "samples": 24,
+          "p50Ms": 59.70155,
+          "p95Ms": 87.0527
+        }
+      }
+    }
+  }
+}
