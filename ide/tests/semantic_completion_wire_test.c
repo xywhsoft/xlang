@@ -43,6 +43,17 @@ static int checkLimit(const xide_semantic_source* sources,int shared)
    "\"selectionRange\":{\"startOffset\":0,\"endOffset\":6,\"startLine\":1,\"endLine\":1,"
    "\"startColumn\":1,\"endColumn\":7}}"));
  CHECK(query && row && setDetail(row,MAX_DETAIL*6));
+ const struct {const char* text;int allowed;} blank[]={
+  {"plus()",1},{"f(1, )",1},{"plus(,7)",1},{"plus(x)",0},{"plus( 7)",0},{"plus(+)",0},
+  {"name )",0},{"fn(7 )",0},{"fn(/* */)",0},{"fn(// text",0}
+ };
+ for(size_t i=0;i<sizeof(blank)/sizeof(*blank);++i){
+  xide_semantic_source input={sources[0].path,blank[i].text,1,0};
+  xide_model_error failure={0};
+  xvalue* response=xideSemanticCompletion(query,&input,NULL,1,input.path,5,7,1,shared,&failure);
+  CHECK(blank[i].allowed ? response!=NULL : !response && failure.code==XIDE_MODEL_INVALID);
+  xrtValueRelease(response);
+ }
  xvalue* items=get(query,"items");
  CHECK(items && xrtValueArrayAppend(items,row));
  xide_model_error error={0};

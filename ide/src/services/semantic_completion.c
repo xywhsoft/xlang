@@ -1,5 +1,6 @@
 /* Cursor facts are decoded against original source bytes. Never saved indexes. */
 #include "services/semantic_completion.h"
+#include "completion_anchor.h"
 #include "platform/path.h"
 #include "protocol/lsp_wire.h"
 #include "platform/utf8.h"
@@ -133,7 +134,14 @@ xvalue* xideSemanticCompletion(const xvalue* query,const xide_semantic_source* s
   const char* text=sources[source-1].text;
   size_t size=text ? sourceSize(&sources[source-1],indexed ? indexed[source-1] : NULL) : 0,n=strlen(prefix);
   if(!text || (size_t)replacement.end>size || n!=(size_t)(offset-replacement.start) || memcmp(text+replacement.start,prefix,n) || !identifier(text+replacement.start,(size_t)(replacement.end-replacement.start))) goto invalid;
-  if(replacement.start==replacement.end) { if(!offset || text[offset-1]!='.') goto invalid; }
+  if(replacement.start==replacement.end) {
+   if(!offset)goto invalid;
+#ifdef XLS_COMPILER_XRT
+   if(text[offset-1]!='.' && !xideCompletionArgumentAnchor(text,size,(size_t)offset))goto invalid;
+#else
+   if(text[offset-1]!='.')goto invalid;
+#endif
+  }
   else {
    unsigned char left=replacement.start ? (unsigned char)text[replacement.start-1] : 0,right=(unsigned char)text[replacement.end];
    if((left && (left>=128 || left=='_' || isalnum(left))) || (right && (right>=128 || right=='_' || isalnum(right)))) goto invalid;

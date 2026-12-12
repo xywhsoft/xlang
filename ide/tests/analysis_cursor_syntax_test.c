@@ -143,6 +143,11 @@ static int run(void)
     const char* call="func edited() as int\n int result=7\n return use(res // )\nend\nfunc tail() as int\n return 9\nend\n";
     CHECK(corpus(call,"use(res","use(res","use(resu","use(resu",1));
     CHECK(corpus(call,"use(res","use(res","use(result)","use(result",1));
+    CHECK(corpus("func edited()\n use()\nend\nfunc tail()\nend\n","use(","use()","use(res)","use(re",1));
+    CHECK(corpus("func edited()\n use(1, \nend\nfunc tail()\nend\n","1, ","1, ","1, res","1, re",1));
+    CHECK(corpus("func edited()\n use(inner(, 7))\nend\nfunc tail()\nend\n","inner(","inner(","inner(res","inner(re",1));
+    CHECK(corpus("\xef\xbb\xbf" "func edited()\r\n use(1, /* 😀 */\r\n )\r\nend\r\nfunc tail()\r\nend\r\n",
+                 "*/\r\n ","*/\r\n ","*/\r\n 结果","*/\r\n 结",1));
     CHECK(corpus("func edited()\n use(box.\nend\nfunc tail()\nend\n","box.","box.","box.fi","box.fi",1));
     CHECK(corpus("func edited()\n use(inner(res\n )\nend\nfunc tail()\nend\n","inner(res","res","result","inner(resu",1));
     CHECK(corpus("\xef\xbb\xbf" "func edited()\r\n use::<int>(值\r\nend\r\nfunc tail()\r\nend\r\n","(值","值","值甲","值甲",1));

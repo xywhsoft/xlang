@@ -39,6 +39,8 @@ def paired_suites(selection_required, type_hierarchy_required=False, candidate_v
         suites += ('declaration',)
     if version >= (0, 139):
         suites += ('open_call',)
+    if version >= (0, 140):
+        suites += ('empty_argument',)
     return suites
 
 
