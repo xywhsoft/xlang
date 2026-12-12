@@ -1,0 +1,496 @@
+{
+  "schema": 1,
+  "sourceCommit": "89e417dec8920d79f2fc189eaa044a96858cd07f",
+  "benchmarkCommit": "8c906bf13fc330f0493e31c5d03202d313a5e3b8",
+  "status": "functional-results-passed",
+  "published": false,
+  "releaseUnchanged": true,
+  "serverVersion": "0.137",
+  "build": "Reproduced both pre-change objects byte-for-byte from matched frozen inputs, replaced ast_storage.o and semantic.o in prior archive. Relinked matched Windows IDE. Existing public headers unchanged. Not a rebuild of unrelated active changes.",
+  "notes": [
+    "Initial replacement and signature harness runs missed linker wrap flags. Corrected to match build_lsp_core.py and reran both platforms.",
+    "The materialization test first saw the older semantic header set. Its separate successful run checks the syntax header digest against the matched syntax build. Other four extra checks passed directly. Completion fault fixture includes concurrent workspace changes, identified in external inputs and excluded from the source commits.",
+    "The 8 KiB two-pair run checks minimum sample handling only. Historical cold/edit aggregates reproduced. One MiB timings are 20 alternating pairs x 16 edits; probes use separately linked programs. GUI is a separate test, not the formal performance matrix."
+  ],
+  "installedWindows": {
+    "xl.exe": "4a035e0425f4e0b3dc555a656d4448aec09a4daa27e150d37c2f2240eccff5fe",
+    "xl.dll": "2406ef6dc702810adb73235dbc2b7ec85ce36ffd69a98cf0f569ed234d91f800",
+    "xlc.dll": "da7c982e5a5ef52bcd4188d385fe9a2483f121f07e61c1d29fa5fc7dfbc735d6",
+    "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+    "xlang_ide_xge.dll": "fcff647fb16551b940f7b9191bd1abded97e0fc2c6a0383ff6999f2af3299ae9",
+    "xlang_ide.exe": "6871fbe562f110cc7d7ea337e15a9b02622f12542d0e590571a95e64db5410fa",
+    "xlang-ls.exe": "7c93497c35e1ebae703cd8b88fead6b0671568fa57dc193701ef193681b3dfe2"
+  },
+  "windowsCandidate": {
+    "xlang_ide.exe": "86f047ea3415bc8cedab271078740fe1582024bc7afb2b239fa503e903de966e",
+    "xlang_ide_xge.dll": "fcff647fb16551b940f7b9191bd1abded97e0fc2c6a0383ff6999f2af3299ae9",
+    "xlang-ls.exe": "adeaa01385f5050103c6fdc28bcb92b83de5d50360b159e868292d9ab710f13e",
+    "gui-candidate-build-inputs.json": "8c653e67872e677d80efcad7f47ac9fb56c789ddfbecb5ea5b7534337d865d2b"
+  },
+  "sources": [
+    {
+      "path": "D:/GIT/x-lang/ide/src/analysis/ast_storage.c",
+      "sha256": "7b54164637d58ee5e842e581adc6d6375e44fddf999f04a576d67cf7052c7c1f",
+      "bytes": 5089
+    },
+    {
+      "path": "D:/GIT/x-lang/ide/src/analysis/ast_tree_release.h",
+      "sha256": "5e383254322c7c9e5e4ad7acbef25defeab1e01974567f131d895bde1d6364e1",
+      "bytes": 311
+    },
+    {
+      "path": "D:/GIT/x-lang/ide/src/analysis/semantic.c",
+      "sha256": "0f92f520b63d6d70d29116364cfdb653373cb27a25090a9f6a922738b59888cf",
+      "bytes": 32514
+    },
+    {
+      "path": "D:/GIT/x-lang/ide/tests/analysis_ast_storage_test.c",
+      "sha256": "41eeecd54a64d5dbef7c253ca14cef7568d6c950b1b68ec07b7921aa47acba78",
+      "bytes": 18116
+    },
+    {
+      "path": "D:/GIT/x-lang/ide/tools/benchmark_lsp_word_edits.py",
+      "sha256": "7e4751b2759bebbcc4d94089f9f96892ae606339b2f54880a7f637ffda691c6d",
+      "bytes": 7246
+    }
+  ],
+  "platforms": {
+    "windows": {
+      "server": "adeaa01385f5050103c6fdc28bcb92b83de5d50360b159e868292d9ab710f13e",
+      "prior": "6a124dc21dab588698824609ea6fdbbbeddea7d017e9759cb57c87f96292bdb0",
+      "archive": "3f7976238047ec23877a00d5d1331d126231b3e296902717af339eaeb70a8f20",
+      "nativePassed": [
+        "analysis_ast_storage_test",
+        "analysis_ast_leaf_test",
+        "analysis_ast_leaf_failure_test",
+        "analysis_ast_replacement_test",
+        "analysis_completion_unit_test",
+        "analysis_completion_session_test",
+        "analysis_signature_test",
+        "analysis_ast_tree_test",
+        "analysis_ast_clone_test",
+        "analysis_ast_materialize_test",
+        "analysis_completion_pool_fault_test",
+        "analysis_completion_unit_fault_test"
+      ],
+      "cursorRounds": 16,
+      "bulkAndOrdinary": {
+        "start": [
+          [
+            90127,
+            0
+          ]
+        ],
+        "middle": [
+          [
+            90127,
+            0
+          ]
+        ],
+        "end": [
+          [
+            90127,
+            0
+          ]
+        ]
+      },
+      "firstEditFasterPairs": 14,
+      "pairedMedianDeltaMs": -2.9922000000000013,
+      "latencyMs": {
+        "baseline": {
+          "cold": {
+            "samples": 20,
+            "p50": 464.05060000000003,
+            "p95": 510.1341,
+            "maximum": 511.9652
+          },
+          "edit": {
+            "samples": 320,
+            "p50": 2.3431,
+            "p95": 18.4674,
+            "maximum": 32.1981
+          },
+          "firstEdit": {
+            "samples": 20,
+            "p50": 19.4158,
+            "p95": 29.3788,
+            "maximum": 32.1981
+          },
+          "subsequentEdits": {
+            "samples": 300,
+            "p50": 2.3045,
+            "p95": 3.3537,
+            "maximum": 4.595
+          }
+        },
+        "candidate": {
+          "cold": {
+            "samples": 20,
+            "p50": 451.74175,
+            "p95": 494.969,
+            "maximum": 504.2154
+          },
+          "edit": {
+            "samples": 320,
+            "p50": 2.2523999999999997,
+            "p95": 16.0775,
+            "maximum": 21.6667
+          },
+          "firstEdit": {
+            "samples": 20,
+            "p50": 17.7377,
+            "p95": 20.676,
+            "maximum": 21.6667
+          },
+          "subsequentEdits": {
+            "samples": 300,
+            "p50": 2.21735,
+            "p95": 3.2134,
+            "maximum": 4.4023
+          }
+        }
+      }
+    },
+    "linux": {
+      "server": "bd36d6020718803cabb71e4d92115546f8ae3d4be93e5b107fd7ef5b6601804a",
+      "prior": "14a1a6eb886177ddfaecbf836b119a6e6513422e9b02e6a662b0ad2fe0196318",
+      "archive": "5db388391354c8903f5a411cd388267ddbd81a3a04e28c72f3264e083920d8b8",
+      "nativePassed": [
+        "analysis_ast_storage_test",
+        "analysis_ast_leaf_test",
+        "analysis_ast_leaf_failure_test",
+        "analysis_ast_replacement_test",
+        "analysis_completion_unit_test",
+        "analysis_completion_session_test",
+        "analysis_signature_test",
+        "analysis_ast_tree_test",
+        "analysis_ast_clone_test",
+        "analysis_ast_materialize_test",
+        "analysis_completion_pool_fault_test",
+        "analysis_completion_unit_fault_test"
+      ],
+      "cursorRounds": 16,
+      "bulkAndOrdinary": {
+        "start": [
+          [
+            90127,
+            0
+          ]
+        ],
+        "middle": [
+          [
+            90127,
+            0
+          ]
+        ],
+        "end": [
+          [
+            90127,
+            0
+          ]
+        ]
+      },
+      "firstEditFasterPairs": 17,
+      "pairedMedianDeltaMs": -3.9773505,
+      "latencyMs": {
+        "baseline": {
+          "cold": {
+            "samples": 20,
+            "p50": 543.538153,
+            "p95": 613.314408,
+            "maximum": 616.012229
+          },
+          "edit": {
+            "samples": 320,
+            "p50": 1.9328005,
+            "p95": 17.876003,
+            "maximum": 23.917404
+          },
+          "firstEdit": {
+            "samples": 20,
+            "p50": 20.310651999999997,
+            "p95": 23.433701,
+            "maximum": 23.917404
+          },
+          "subsequentEdits": {
+            "samples": 300,
+            "p50": 1.8912,
+            "p95": 3.3862,
+            "maximum": 4.925701
+          }
+        },
+        "candidate": {
+          "cold": {
+            "samples": 20,
+            "p50": 526.1802325,
+            "p95": 585.904003,
+            "maximum": 591.534304
+          },
+          "edit": {
+            "samples": 320,
+            "p50": 1.9278015,
+            "p95": 15.120301,
+            "maximum": 22.470603
+          },
+          "firstEdit": {
+            "samples": 20,
+            "p50": 16.353348,
+            "p95": 21.861004,
+            "maximum": 22.470603
+          },
+          "subsequentEdits": {
+            "samples": 300,
+            "p50": 1.8917505000000001,
+            "p95": 3.5639,
+            "maximum": 5.513701
+          }
+        }
+      }
+    }
+  },
+  "functional": {
+    "gui": 19,
+    "windowsProtocol": 53,
+    "linuxProtocol": 52,
+    "workspace": {
+      "lines": 109256,
+      "roots": 17,
+      "edits": 8,
+      "closeCycles": 2,
+      "reclaimedPrivateBytes": 542089216
+    },
+    "windowsMatrix": {
+      "queries": 1440,
+      "processes": 96,
+      "status": "functional-results-passed"
+    }
+  },
+  "guiLatency": {
+    "unit": "ms",
+    "method": "ABBA with identical GUI and paired server change; 32 samples per cell. Includes first edits. Previous candidate and this candidate both passed all runs; forced P95 increased in this sample.",
+    "targetP95": 50,
+    "passed": true,
+    "renderSubmitted": {
+      "1048576-auto-candidate": {
+        "samples": 32,
+        "p50": 24.02955,
+        "p95": 43.9963,
+        "maximum": 49.9239
+      },
+      "1048576-auto-stock": {
+        "samples": 32,
+        "p50": 23.63655,
+        "p95": 45.8488,
+        "maximum": 49.3969
+      },
+      "1048576-forced-candidate": {
+        "samples": 32,
+        "p50": 23.9704,
+        "p95": 42.4804,
+        "maximum": 45.4327
+      },
+      "1048576-forced-stock": {
+        "samples": 32,
+        "p50": 23.9691,
+        "p95": 39.6344,
+        "maximum": 43.0923
+      },
+      "8192-auto-candidate": {
+        "samples": 32,
+        "p50": 10.13155,
+        "p95": 12.1075,
+        "maximum": 12.219
+      },
+      "8192-auto-stock": {
+        "samples": 32,
+        "p50": 9.41575,
+        "p95": 12.027,
+        "maximum": 17.0402
+      },
+      "8192-forced-candidate": {
+        "samples": 32,
+        "p50": 10.814050000000002,
+        "p95": 13.1268,
+        "maximum": 15.9231
+      },
+      "8192-forced-stock": {
+        "samples": 32,
+        "p50": 10.7185,
+        "p95": 13.4163,
+        "maximum": 15.7702
+      }
+    }
+  },
+  "evidence": [
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/tree/pair/pair-input.json",
+      "sha256": "347cbb6db06fd38491b9b0b1740602df2f2d4eed0477d9da086ba8e9995e5f50",
+      "bytes": 1307
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/tree/pair/relink.json",
+      "sha256": "26e320f4d804da2e44a4a6b76284b7479dfa1c7334499654541db36ddf98fbd3",
+      "bytes": 321962
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/tree/pair/gui/result.json",
+      "sha256": "3976688b47f02c5de0458d35e99ce07a1baf1240d545fe377892da82b2ea84a4",
+      "bytes": 321673
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/tree/pair/protocol/result.json",
+      "sha256": "34c411c1b763e711ae5b4ec3c36d9b88b15c0ca8fcf8522b9f03c3376810e496",
+      "bytes": 94798
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/tree/pair/workspace/result.json",
+      "sha256": "22b0553326848fd8134022999f10853ae2c8c6aedf0af7909da1e9011158c415",
+      "bytes": 578542
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/tree/pair/functional-matrix/qualification.json",
+      "sha256": "cba4eb8ab276622e705cfa95d7b4a63f5efb2f22b1ebd787b8f855d0d54e6287",
+      "bytes": 3211
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/tree/pair/formal-candidate.json",
+      "sha256": "2e010540454a27cac2b52ffea5d3136de3813a811e9111300c36d15ce5af38ad",
+      "bytes": 2645
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/tree/linux/full-protocol-linux/result.json",
+      "sha256": "ef832ff3d887fe3d2ba35600c1c7c96500f774413c871e45fc373e19e332b5a6",
+      "bytes": 30330
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/tree/frames/result.json",
+      "sha256": "38afcdcc982aab298041bb73f492c98235d3a227b7d32d4293ba9abc0c30e6a1",
+      "bytes": 58423
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/pair.py",
+      "sha256": "3b4fdac03dbe02ebf34ea764bfe4819c75be4dd7d0157a65a96e8f7eee329788",
+      "bytes": 3057
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/build-tree.py",
+      "sha256": "b161bb17d2976dd3ac1d6439c0ed3fc003b113fe56486e63e4c4a4443b66cd81",
+      "bytes": 4910
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/linux-tree.py",
+      "sha256": "3ad08248cb36bbb1dfca50fd09b1e3d742d202a65e020ef668d062a387adfe8f",
+      "bytes": 2661
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/probe-tree.py",
+      "sha256": "84d452e743eca75495bf019a3f13abb44d78e788fdb506559e013a9bf01bb671",
+      "bytes": 2986
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/tree-benchmark.py",
+      "sha256": "2f96893192aca36691a5d556045aec7caeb5ce9ba0f2ae6a136e8191212aa6ed",
+      "bytes": 3113
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/tree-check.py",
+      "sha256": "ec3f40a371d2792a3f64616bc55fa62b5b83ab4a44668f96075025db177a0615",
+      "bytes": 2824
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/tree-extra.py",
+      "sha256": "a69a05626dddf3602eca748e403386509c97000815ae3f51e41772f5395f92e1",
+      "bytes": 2586
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/tree-frames.py",
+      "sha256": "2fce99260cd10bd5221dfd889cb94b1848ee82cdefaf6d860b5012b48e9064d7",
+      "bytes": 4181
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/tree-materialize.py",
+      "sha256": "0ecb0ae807ff54636ce10891044bd4c0e1d17e087f4a36735874f4c8f42ba07a",
+      "bytes": 3041
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/tree-qualification.py",
+      "sha256": "6f36e477955bff9a7eb9d4ac18a65f17516c73c3efac01ad5b668f38fa6e019d",
+      "bytes": 4070
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/tree/windows/build.json",
+      "sha256": "e566b886faf4826cdacc4e03ba624fa98a5c00183b8b4888d726e88c73f7e6de",
+      "bytes": 107045
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/tree/windows/extra/results.json",
+      "sha256": "ec1b441abaa4cf85eeaab965f6f4009e5fb29aa20713afa4da781d464cab6c7b",
+      "bytes": 38166
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/tree/windows/materialize/results.json",
+      "sha256": "6e3e139f430e121a68587100f7620bd15456b8dbdecbb45c73f168672c788ff0",
+      "bytes": 16012
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/tree/windows/probe/report.json",
+      "sha256": "737fff9a5b21cff8c13b9f6217f750bf2ece85a99a957eaf2b9c6287713c1644",
+      "bytes": 9604
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/tree/windows/latency/receipt.json",
+      "sha256": "9dc41caf52866ba3f189e35598e28c7e4fd7cd29d91a958bbde7cc3383ba3179",
+      "bytes": 5870
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/tree/windows/latency/1048576/result.json",
+      "sha256": "f04380ab87f977e3ea55338e6f5d75f09f6a1fce59b901be4c8433019d852b39",
+      "bytes": 104072
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/tree/windows/targeted/receipt.json",
+      "sha256": "c8ea99f0d68b13b2d2b5d188a95f9ccb89515f2b3c5051e4281268bdac566458",
+      "bytes": 5210
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/tree/windows/targeted/cursor_adapters/result.json",
+      "sha256": "271a5673b7708c798d1f2eaea71f204d76fd560beb6769edf0f8dabba5862c2b",
+      "bytes": 2147
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/tree/linux/build.json",
+      "sha256": "d5e6da7f75d4379b2a494a2ef94af8b9315326b4023dfa6589b3f3ccbf7b704c",
+      "bytes": 89108
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/tree/linux/extra/results.json",
+      "sha256": "52075f8b8c4aea2e75dfced7a645a8c674b3f67d52776376ad7abd00a489fe03",
+      "bytes": 31841
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/tree/linux/materialize/results.json",
+      "sha256": "55d5061e1a799c0bdbc12fd48bee5c18408fa66a3c02f6d5c27fb25ca6f40b88",
+      "bytes": 13627
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/tree/linux/probe/report.json",
+      "sha256": "2999c35320551c1252b534ed3ffc74a596e8a7a2666623fabe0e09211bbaed5b",
+      "bytes": 7869
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/tree/linux/latency/receipt.json",
+      "sha256": "d25e046d87f3855e349e22d50c66d803b4bdb6f0ab8ae930e126e02a205f786a",
+      "bytes": 5622
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/tree/linux/latency/1048576/result.json",
+      "sha256": "091ba674b36de6a2523d399ea4927b4109560aa99a52441e75ce66dfade2ea18",
+      "bytes": 99976
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0491-cursor-adapter/tree/linux/mixed/cursor_adapters/result.json",
+      "sha256": "3acabdf9ded49dddc86da5d1e2120d95327bc51139f729b33c759ee991a9452f",
+      "bytes": 2305
+    }
+  ]
+}
