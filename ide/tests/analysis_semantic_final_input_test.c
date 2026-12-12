@@ -114,7 +114,7 @@ static int scalarKeys(void)
 
  const XL6_AstNode nodes[]={
   {0},
-  {.kind=XL6_AST_FUNC,.flags=128,.literalSize=127,.literalScalar=UINT64_MAX,
+  {.kind=XL6_AST_FUNC,.flags=128,.literalSize=127,.literalScalar=UINT32_MAX,
    .semanticTypeAbiId=UINT64_C(0x8000000000000000),.semanticSymbolId=129,
    .semanticRegionId=16383,.semanticTargetRegionId=16384,.childCount=7,
    .semanticReceiverSymbolId=2,.compiledPackageError=1,.compiledPackageRoot=3},
@@ -207,6 +207,67 @@ static int equalKey(const XL6_AstNode* n,const xstrbuf* before,int equal)
 {
  xstrbuf key={0};CHECK(xlsFrontendIrAstKey(&key,n,XLS_IR_KEY_EXACT));
  CHECK((key.Size==before->Size && !memcmp(key.Data,before->Data,key.Size))==equal);xrtStrBufFree(&key);return 1;
+}
+static int shiftedKeys(void)
+{
+ fixture f;CHECK(init(&f));
+ f.unit->symbols=(xls_sem_symbol_span){100,105,10,1};
+ xls_sem_fact* fact=xrtArrayGet(&f.unit->facts,0);
+ XL6_AstNode* n=f.function;
+ fact->symbol=n->semanticSymbolId=100;
+ fact->declared=n->semanticDeclaredSymbolId=101;
+ fact->target=n->semanticTargetSymbolId=102;
+ fact->compound=n->semanticCompoundOperatorSymbolId=103;
+ fact->receiver=n->semanticReceiverSymbolId=104;
+ n->flags=3;n->semanticTypeId=12;n->semanticTypeAbiId=UINT64_MAX;
+ n->compiledPackageError=1;n->compiledPackageRoot=-1;
+ xls_sem_ir_receipt* base=receipt(&f,NULL,8192);CHECK(base);
+ n->semanticSymbolId=101;n->semanticDeclaredSymbolId=102;n->semanticTargetSymbolId=103;
+ n->semanticCompoundOperatorSymbolId=104;n->semanticReceiverSymbolId=105;
+ xls_sem_ir_receipt* shifted=receipt(&f,base,8192);CHECK(shifted && shifted!=base);
+ CHECK(xlsIrShiftDeltas(f.unit,base,shifted,100,101));
+ CHECK(xlsIrShiftDeltas(f.unit,shifted,base,101,100));
+ CHECK(!xlsIrShiftDeltas(f.unit,base,shifted,100,102));
+ size_t bytes=shifted->data.Size;
+ for(size_t cut=0;cut<bytes;++cut){
+  shifted->data.Size=cut;CHECK(!xlsIrShiftDeltas(f.unit,base,shifted,100,101));
+ }
+ shifted->data.Size=bytes;
+ XL6_AstNode* targets[]={n,n->inferredType,n->inferredType->inferredType,n->semanticDeclaredType,f.rawType};
+ for(size_t i=0;i<sizeof(targets)/sizeof(*targets);++i){
+  XL6_AstNode saved=*targets[i];
+  for(unsigned field=0;field<XLS_SEM_IR_FIELDS;++field){
+   mutate(targets[i],field);
+   xls_sem_ir_receipt* other=receipt(&f,base,8192);
+   CHECK(other && !xlsIrShiftDeltas(f.unit,base,other,100,101));
+   xlsSemIrReceiptRelease(other);*targets[i]=saved;
+  }
+  targets[i]->compiledPackageLink="changed";
+  xls_sem_ir_receipt* other=receipt(&f,base,8192);
+  CHECK(other && !xlsIrShiftDeltas(f.unit,base,other,100,101));
+  xlsSemIrReceiptRelease(other);*targets[i]=saved;
+ }
+ n->semanticSymbolId=85;n->semanticDeclaredSymbolId=86;n->semanticTargetSymbolId=87;
+ n->semanticCompoundOperatorSymbolId=88;n->semanticReceiverSymbolId=89;
+ xls_sem_ir_receipt* earlier=receipt(&f,shifted,8192);
+ CHECK(earlier && xlsIrShiftDeltas(f.unit,shifted,earlier,101,85));
+ CHECK(xlsIrShiftDeltas(f.unit,earlier,shifted,85,101));
+ xlsSemIrReceiptRelease(earlier);xlsSemIrReceiptRelease(shifted);xlsSemIrReceiptRelease(base);drop(&f);
+ xarray old={0};xls_lexical_symbols now={.ready=1};
+ CHECK(xrtArrayInit(&old,sizeof(xls_lexical_symbol)) && xrtArrayInit(&now.order,sizeof(xls_lexical_symbol)) &&
+       xrtArrayInit(&now.sorted,sizeof(xls_lexical_symbol)));
+ for(unsigned i=0;i<128;++i){
+  xls_lexical_symbol a={227-i,i+1},b={228-i,i+1},sorted={101+i,128-i};
+  CHECK(xrtArrayPush(&old,&a) && xrtArrayPush(&now.order,&b) && xrtArrayPush(&now.sorted,&sorted));
+ }
+ CHECK(xlsIrShiftOrder(&old,&now,100,101,128));
+ CHECK(!xlsIrShiftOrder(&old,&now,100,101,127));
+ xls_lexical_symbol* row=xrtArrayGet(&now.order,127);row->slot=4;
+ CHECK(!xlsIrShiftOrder(&old,&now,100,101,128));row->slot=128;row->symbol=102;
+ CHECK(!xlsIrShiftOrder(&old,&now,100,101,128));row->symbol=101;
+ ((xls_lexical_symbol*)xrtArrayGet(&old,127))->symbol=101;
+ CHECK(!xlsIrShiftOrder(&old,&now,100,101,128));
+ xrtArrayUnit(&old);xlsLexicalSymbolsClear(&now);return 1;
 }
 static int fields(void)
 {
@@ -455,7 +516,7 @@ static int replayScratch(void)
 int main(void)
 {
  fixture warm;int readOnly=0;if(!init(&warm))return 1;xls_sem_ir_receipt* r=xlsSemIrReceipt(warm.function,warm.unit,NULL,1024u*1024u,&readOnly);if(!r)return 1;xlsSemIrReceiptRelease(r);drop(&warm);
- if(!pathKeys() || !irKeyWrites() || !scalarKeys() || !lexicalShape() || !fields() || !boundaries() || !faults() || !differentUnits() || !cancellation() || !owners() || !observations() || !scratchRetention() || !replayScratch())return 1;
+ if(!pathKeys() || !irKeyWrites() || !scalarKeys() || !lexicalShape() || !fields() || !shiftedKeys() || !boundaries() || !faults() || !differentUnits() || !cancellation() || !owners() || !observations() || !scratchRetention() || !replayScratch())return 1;
  if(tracked || overflow){fputs("final input fixture leaked tracked component storage\n",stderr);return 1;}
  printf("analysis_semantic_final_input_test passed: %u checks; final typed deltas,all18scalar fields/package links,nested type trees,late alias effects,COW/no hot allocations,bounds,real allocation failures,independent owner binding\n",checks);return 0;
 }

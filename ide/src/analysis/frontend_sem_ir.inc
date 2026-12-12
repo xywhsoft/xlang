@@ -1,6 +1,7 @@
 /* Current-cohort only. Compare final typed outputs against the independently
  * owned pre-finalization facts,after all original native passes have run.
  * Receipts are exact local deltas,not hashes,AST ownership or freshness. */
+#include "analysis/frontend_ir_shift.h"
 struct xls_sem_ir_receipt {
     xatomic32 references;
     xstrbuf data;
@@ -251,4 +252,124 @@ xls_typed_input_identity* xlsFrontendSemMemoIrIdentity(
        memo->finalizedRoot!=xlsTypedModuleRoot(input))return NULL;
     const xls_sem_entry* entry=xrtArrayConstGet(&memo->entries,index);
     return entry && entry->finalInput ? entry->finalInput->identity : NULL;
+}
+
+/* Compare two already recorded deltas against their common immutable facts.
+ * A changed link or unsupported mask falls back to full key construction.
+ * Neither side needs to be at the original allocation origin. */
+_Static_assert(XLS_SEM_IR_FIELDS==18,"audit shifted receipt fields and ABI width");
+typedef struct xls_ir_shift_rows {
+    const unsigned char* next;
+    size_t left;
+} xls_ir_shift_rows;
+static int xlsIrShiftRow(xls_ir_shift_rows* rows,uint32_t* mask,const unsigned char** values,size_t* size)
+{
+    if(rows->left<4)return 0;
+    memcpy(mask,rows->next,4);
+    if(*mask>>XLS_SEM_IR_FIELDS)return 0;
+    uint32_t bits=*mask;
+    size_t bytes=(bits&4u) ? 4 : 0; /* ABI occupies two words. */
+    while(bits){bits&=bits-1;bytes+=4;}
+    if(bytes>rows->left-4)return 0;
+    *values=rows->next+4;*size=bytes;
+    rows->next+=4+bytes;rows->left-=4+bytes;
+    return 1;
+}
+static int xlsIrShiftTypes(const XL6_AstNode* node,xls_ir_shift_rows* a,xls_ir_shift_rows* b,
+    size_t depth,size_t* types)
+{
+    if(!node)return 1;
+    if(depth>512 || !*types || (node->childCount && !node->children) ||
+       ((*types&63u)==0 && xlsFrontendCancelPoll()))return 0;
+    --*types;
+    uint32_t ma,mb;const unsigned char *va,*vb;size_t na,nb;
+    if(!xlsIrShiftRow(a,&ma,&va,&na) || !xlsIrShiftRow(b,&mb,&vb,&nb) ||
+       ma!=mb || na!=nb || (na && memcmp(va,vb,na)))return 0;
+    if(!xlsIrShiftTypes(node->inferredType,a,b,depth+1,types) ||
+       !xlsIrShiftTypes(node->semanticDeclaredType,a,b,depth+1,types))return 0;
+    for(size_t i=0;i<node->childCount;++i)
+        if(!xlsIrShiftTypes(node->children[i],a,b,depth+1,types))return 0;
+    return 1;
+}
+static int xlsIrShiftLexical(const xls_sem_fact* fact,const xls_sem_symbol_span* span,
+    XL6_SymbolId previous,XL6_SymbolId start,xls_ir_shift_rows* a,xls_ir_shift_rows* b)
+{
+    uint32_t ma,mb;const unsigned char *va,*vb;size_t na,nb;
+    if(!xlsIrShiftRow(a,&ma,&va,&na) || !xlsIrShiftRow(b,&mb,&vb,&nb))return 0;
+    /* Only these five lexical symbol fields may differ. A field omitted
+     * from a delta still carries its original value, not necessarily zero. */
+    const uint32_t symbols=(15u<<3)|(1u<<15);
+    if((ma^mb)&~symbols)return 0;
+    if(!((ma|mb)&symbols)){
+        return fact->symbol<span->floor && fact->declared<span->floor && fact->target<span->floor &&
+            fact->compound<span->floor && fact->receiver<span->floor && na==nb && (!na || !memcmp(va,vb,na));
+    }
+    uint64_t fields[XLS_SEM_IR_FIELDS];xlsSemIrFactFields(fact,fields);
+    for(unsigned i=0;i<XLS_SEM_IR_FIELDS;++i){
+        uint32_t bit=1u<<i;
+        if(symbols&bit){
+            XL6_SymbolId oldId=(XL6_SymbolId)fields[i],newId=oldId;
+            if(!xlsSemSymbolsBind(span,previous,1,&oldId) || !xlsSemSymbolsBind(span,start,1,&newId))return 0;
+            if(ma&bit){if(memcmp(va,&oldId,4))return 0;va+=4;}
+            else if(oldId!=fields[i])return 0;
+            if(mb&bit){if(memcmp(vb,&newId,4))return 0;vb+=4;}
+            else if(newId!=fields[i])return 0;
+        }else if(ma&bit){
+            size_t bytes=i==2 ? 8 : 4;
+            if(memcmp(va,vb,bytes))return 0;
+            va+=bytes;vb+=bytes;
+        }
+    }
+    return 1;
+}
+static int xlsIrShiftDeltas(const xls_sem_unit* unit,const xls_sem_ir_receipt* old,
+    const xls_sem_ir_receipt* current,XL6_SymbolId previous,XL6_SymbolId start)
+{
+    if(old->types!=current->types || old->nodes!=unit->facts.Count ||
+       current->nodes!=old->nodes || !old->data.Data || !current->data.Data)return 0;
+    xls_ir_shift_rows a={(const unsigned char*)old->data.Data,old->data.Size};
+    xls_ir_shift_rows b={(const unsigned char*)current->data.Data,current->data.Size};
+    size_t types=old->types;
+    for(size_t i=0;i<unit->facts.Count;++i){
+        if((i&63u)==0 && xlsFrontendCancelPoll())return 0;
+        const xls_sem_fact* f=xrtArrayConstGet(&unit->facts,i);
+        if(!xlsIrShiftLexical(f,&unit->symbols,previous,start,&a,&b) ||
+           !xlsIrShiftTypes(f->inferred,&a,&b,0,&types) ||
+           !xlsIrShiftTypes(f->declaredType,&a,&b,0,&types))return 0;
+    }
+    return !types && !a.left && !b.left;
+}
+static int xlsIrShiftOrder(const xarray* old,const xls_lexical_symbols* current,
+    XL6_SymbolId previous,XL6_SymbolId start,size_t count)
+{
+    /* Sorted IDs must cover the entire allocation span exactly once. Each
+     * ID must map to the same declaration slot, even for non-monotonic
+     * lexical order. The caller already checked both allocation endpoints. */
+    if(!count || !current->ready || old->Count!=count || current->order.Count!=count ||
+       current->sorted.Count!=count)return 0;
+    for(size_t i=0;i<count;++i){
+        if((i&63u)==0 && xlsFrontendCancelPoll())return 0;
+        const xls_lexical_symbol* row=xrtArrayConstGet(&current->sorted,i);
+        if(row->symbol!=start+i || !row->slot || row->slot>count)return 0;
+        const xls_lexical_symbol* a=xrtArrayConstGet(old,row->slot-1);
+        const xls_lexical_symbol* b=xrtArrayConstGet(&current->order,row->slot-1);
+        if(a->slot!=row->slot || b->slot!=row->slot || a->symbol!=previous+i || b->symbol!=row->symbol)return 0;
+    }
+    return 1;
+}
+int xlsFrontendSemIrShiftMatches(const xls_sem_memo* memo,const xls_typed_module* input,size_t slot,
+    const xls_typed_input_identity* previous,const xarray* priorOrder,const xls_lexical_symbols* current)
+{
+    const xls_raw_scope* raw=xlsRawBodyScopeCurrent();
+    if(!raw || !raw->ordinary || !raw->nativeSource || !raw->baseline || !previous ||
+       !xlsFrontendSemMemoIrIdentity(memo,input,slot) ||
+       previous!=xlsFrontendSemMemoIrIdentity(raw->baseline,raw->nativeSource,slot) ||
+       !xlsFrontendSemMemoIndexShifted(memo,xlsTypedModuleRoot(input),raw->baseline,
+           xlsTypedModuleRoot(raw->nativeSource),slot))return 0;
+    const xls_sem_memo* baseline=raw->baseline;
+    const xls_sem_entry* old=xrtArrayConstGet(&baseline->entries,slot);
+    const xls_sem_entry* entry=xrtArrayConstGet(&memo->entries,slot);
+    return current->root==memo->finalizedRoot->children[slot] &&
+        xlsIrShiftOrder(priorOrder,current,old->start,entry->start,entry->end-entry->start) &&
+        xlsIrShiftDeltas(entry->unit,old->finalInput,entry->finalInput,old->start,entry->start);
 }

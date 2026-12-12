@@ -3,6 +3,7 @@
  * fallback. No AST/result/memo is retained by one proof. */
 #include "analysis/typed_module_internal.h"
 #include "analysis/entity_store.h"
+#include "analysis/frontend_ir_shift.h"
 #define XLS_IR_INPUT_BYTES (1024u*1024u)
 #define XLS_IR_INPUT_QUERIES 1024u
 typedef struct xls_ir_entity_projection {XL6_SymbolId native;uint64_t identity;} xls_ir_entity_projection;
@@ -76,20 +77,34 @@ static int xlsIrInputCanBorrowLexical(const xls_ir_input_proof* proof,const xls_
         proof->functionOwner==state->functionOwner && proof->functionSlot==state->functionSlot;
 }
 #endif
-static int xlsIrInputMatch(const xls_ir_input_proof* proof,xls_typed_input_identity* identity,
-    const xls_lexical_symbols* symbols,const xls_entity_view* entities)
+static int xlsIrInputEntitiesMatch(const xls_ir_input_proof* proof,const xls_entity_view* entities)
 {
-    if(!proof || !identity || proof->identity!=identity || !symbols->ready ||
-       proof->store!=xlsEntityViewStore(entities) || proof->domain!=xlsEntityViewInfo(entities).domain ||
-       proof->lexical.Count!=symbols->order.Count)return 0;
-    if(proof->lexical.Count && proof->lexical.Data!=symbols->order.Data &&
-       memcmp(proof->lexical.Data,symbols->order.Data,
-        proof->lexical.Count*sizeof(xls_lexical_symbol)))return 0;
+    if(proof->store!=xlsEntityViewStore(entities) || proof->domain!=xlsEntityViewInfo(entities).domain)return 0;
     for(size_t i=0;i<proof->entities.Count;++i){
         const xls_ir_entity_projection* query=xrtArrayConstGet(&proof->entities,i);
         if(xlsEntityViewSymbol(entities,query->native)!=query->identity)return 0;
     }
     return 1;
+}
+static int xlsIrInputMatch(const xls_ir_input_proof* proof,xls_typed_input_identity* identity,
+    const xls_lexical_symbols* symbols,const xls_entity_view* entities)
+{
+    if(!proof || !identity || proof->identity!=identity || !symbols->ready ||
+       proof->lexical.Count!=symbols->order.Count)return 0;
+    if(proof->lexical.Count && proof->lexical.Data!=symbols->order.Data &&
+       memcmp(proof->lexical.Data,symbols->order.Data,
+        proof->lexical.Count*sizeof(xls_lexical_symbol)))return 0;
+    return xlsIrInputEntitiesMatch(proof,entities);
+}
+static void xlsIrInputCopyDependencies(xls_ir_input_builder* builder,const xls_ir_input_proof* prior)
+{
+    /* A shifted hit can borrow the key, never the preceding proof's native
+     * order or typed identity. Republish using this check's lexical rows. */
+    builder->initialized=1;
+    builder->okay=xrtArrayInit(&builder->entities,sizeof(xls_ir_entity_projection)) &&
+        xrtArrayResize(&builder->entities,prior->entities.Count);
+    if(builder->okay && prior->entities.Count)
+        memcpy(builder->entities.Data,prior->entities.Data,prior->entities.Count*sizeof(xls_ir_entity_projection));
 }
 static void xlsIrInputBeginMemo(xls_ir_memo* memo,const XL6_AstNode* root,size_t limit)
 {
@@ -143,8 +158,13 @@ static int xlsIrInputKeyBegin(xls_ir_input_key* state,xls_ir_memo_build* build,
      * table. The borrowed order never enters symbols or its cleanup. */
     if(borrowLexical)*restore=(xls_lexical_symbols){.order=prior->lexical,.ready=1};
     else if(!xlsLexicalSymbolsBuild(symbols,source,XLS_LEXICAL_SYMBOL_BYTES))return 0;
-    if(xlsIrInputMatch(prior,state->identity,borrowLexical ? restore : symbols,build->memo->entities)){
-        state->prior=prior;state->borrowed=1;*key=old->key;
+    int exact=xlsIrInputMatch(prior,state->identity,borrowLexical ? restore : symbols,build->memo->entities);
+    if(exact || (prior && state->identity && slot==oldSlot && symbols->ready &&
+       xlsFrontendSemIrShiftMatches(scope->semantic,scope->input,slot,prior->identity,&prior->lexical,symbols) &&
+       xlsIrInputEntitiesMatch(prior,build->memo->entities))){
+        if(exact)state->prior=prior;
+        else if(slot<build->memo->inputs.Count)xlsIrInputCopyDependencies(&state->builder,prior);
+        state->borrowed=1;*key=old->key;
         ++build->memo->inputWork.reused;build->memo->inputWork.avoidedBytes+=key->Size;
         return 1;
     }

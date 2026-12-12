@@ -94,7 +94,10 @@ static char* inputProgram(unsigned version)
   if(version==4 && i==4)okay=xrtStrBufAppend(&s,xrtStrView("#doc\r\ndesc: modified 中文😀\r\n#end\r\n"));
   const char* name=version==5 && i==5 ? "other" : "value";
   okay=okay && xrtStrBufAppendFormat(&s,"func helper_%u(int %s) as int\r\n",i,name);
-  if(version==6 && i==6)okay=okay && xrtStrBufAppend(&s,xrtStrView(" int additional=1\r\n"));
+  if((version==6 || version==9 || version==10) && i==6)
+   okay=okay && xrtStrBufAppend(&s,xrtStrView(" int additional=1\r\n"));
+  if(version==10 && i==6)
+   okay=okay && xrtStrBufAppend(&s,xrtStrView(" int second=additional+value\r\n int third=second+2\r\n"));
   okay=okay && xrtStrBufAppendFormat(&s," if %s>0 then\r\n return %s+%u\r\n end\r\n return 0\r\nend\r\n",name,name,i+(i==0 ? version+1 : 0));
  }
  okay=okay && xrtStrBufAppend(&s,xrtStrView("func main(...) as int\r\n int unique_main=dep.compute(helper_0(7))\r\n return unique_main\r\nend\r\n"));
@@ -115,7 +118,7 @@ static int pipeline(void)
  xls_worker* worker=xlsWorkerCreateWithModules(NULL,4,NULL,store);CHECK(context && store && worker);
  xls_analysis_document docs[2]={{"entry",entry,NULL,1,0},{"dep",dep,NULL,2,0}};
  uint64_t reused=0,avoided=0;fixture_result held={0};char* heldDump=NULL;
- for(unsigned generation=0;generation<11;++generation){
+ for(unsigned generation=0;generation<14;++generation){
   unsigned trivia=generation==1 || generation==2;
   unsigned v=generation>2 ? generation-2 : 0;
   char* source=inputProgram(v);const char* dependency=v==7 ? "export func compute(int value) as int\r\n return value+2\r\nend\r\n" : "export func compute(int value) as int\r\n return value+1\r\nend\r\n";CHECK(source);
@@ -137,6 +140,9 @@ static int pipeline(void)
   if(!generation)CHECK(work.encoded==26 && work.captured==24 && !work.reused && work.bytes);
   if(trivia)CHECK(work.bytes && !work.encoded && !work.reused && !work.captured);
   if(v==1)CHECK(work.reused>=23 && work.encoded && work.avoidedBytes && !work.copiedBytes);
+  /* Insert, shift again without returning to the original frame, and
+   * remove. Every retained key is independently encoded in the wrapper. */
+  if(v==6 || v==7 || v>=9)CHECK(work.reused>=21 && work.encoded<=5 && work.avoidedBytes && !work.copiedBytes);
   CHECK(parity(&r,CHECK_KIND,context,docs,2,"entry","entry"));
   xls_semantic_input inputs[2];for(size_t i=0;i<2;++i)inputs[i]=(xls_semantic_input){docs[i].path,xlsTextData(docs[i].text),xlsTextSize(docs[i].text)};
   xls_semantic_check* fresh=xlsSemanticCheckCreateInContext(context,entry,inputs,2,1,NULL,NULL,NULL,0);CHECK(fresh && xlsSemanticCheckInfo(fresh).accepted);
@@ -223,6 +229,18 @@ static int inputFaults(void)
  xls_ir_input_builder builder={.initialized=1,.okay=1};CHECK(xrtMapInit(&builder.seen,sizeof(size_t)) && xrtArrayInit(&builder.entities,sizeof(xls_ir_entity_projection)));
  faultCalls=faultDenied=0;faultAt=1;faultEnabled=1;xlsIrInputObserve(&builder,UINT32_MAX,0);faultEnabled=0;
  CHECK(faultDenied==1 && !builder.okay);xlsIrInputBuilderClear(&builder);
+ xls_ir_input_proof prior={0};
+ xls_ir_entity_projection miss={UINT32_MAX,0};
+ CHECK(xrtArrayInit(&prior.entities,sizeof(miss)) && xrtArrayPush(&prior.entities,&miss));
+ faultCalls=faultDenied=0;faultAt=1;faultEnabled=1;
+ xlsIrInputCopyDependencies(&builder,&prior);faultEnabled=0;
+ CHECK(faultDenied==1 && !builder.okay && prior.entities.Count==1);
+ xlsIrInputBuilderClear(&builder);CHECK(!liveAllocations);
+ xlsIrInputCopyDependencies(&builder,&prior);
+ CHECK(builder.okay && builder.entities.Count==1 && builder.entities.Data!=prior.entities.Data);
+ xrtArrayUnit(&prior.entities);
+ const xls_ir_entity_projection* retained=xrtArrayConstGet(&builder.entities,0);
+ CHECK(retained->native==UINT32_MAX && !retained->identity);xlsIrInputBuilderClear(&builder);
  xstrbuf original={0};CHECK(xrtStrBufAppend(&original,xrtStrView("allocation failure preserves borrowed input")));
  xls_ir_memo memo={0};xls_ir_memo_build build={.memo=&memo};xls_ir_input_key key={.borrowed=1};xstrbuf copy=original;
  faultCalls=faultDenied=0;faultAt=1;faultEnabled=1;int owned=xlsIrInputKeyOwn(&key,&build,&copy,1024);faultEnabled=0;
