@@ -39,7 +39,7 @@ def main():
         r=reply['result'];assert r['version']==version and r['available']==bool(labels),r
         assert [x['label'] for x in r['items']]==labels,r
         a=r['analysis'];assert a['workerThreadId']>0 and a['workerThreadId']!=a['captureThreadId'],a
-        assert a['adapterThreadId'] not in (a['captureThreadId'],a['workerThreadId']),a
+        assert a['adapterThreadId']>0 and a['adapterThreadId'] not in (a['captureThreadId'],a['workerThreadId']),a
         # Expected constructions include both full semantic builds and the
         # independent word views; exact hits remain a separate counter.
         assert type(a['wordViews']) is int and a['wordViews']>=0,a
@@ -63,16 +63,23 @@ def main():
         c=client();c.open(entry,text,1)
         r,_=complete(c,text,'return res',1,['result'],1,0);owner=r['analysis']['workerThreadId']
         done('native-without-executor',workerThreadId=owner)
-        for i in range(16):complete(c,text,'return res',1,['result'],1,i+1,owner=owner)
+        adapters={r['analysis']['adapterThreadId']}
+        for i in range(16):
+            hit,_=complete(c,text,'return res',1,['result'],1,i+1,owner=owner)
+            adapters.add(hit['analysis']['adapterThreadId'])
         done('sixteen-validated-hits-on-one-actor')
-        c.change(entry,text,2);complete(c,text,'return res',2,['result'],1,17,owner=owner)
+        c.change(entry,text,2);hit,_=complete(c,text,'return res',2,['result'],1,17,owner=owner)
+        adapters.add(hit['analysis']['adapterThreadId'])
         done('new-same-body-version-restamps-cached-facts')
         complete(c,text,'return re',2,['result'],2,17,owner=owner)
         r,_=complete(c,text,'return res',2,['result'],3,17,owner=owner)
         assert r['analysis']['builds']==1 and r['analysis']['wordViews']==2 and r['analysis']['builds']+r['analysis']['wordViews']==3 and r['analysis']['lastBuildWordView']['projected']==1 and r['analysis']['lastBuildWordView']['scopeComplete']==1,r
         done('different-cursor-independent-broadening-and-narrowing')
         text=text.replace('result = 7','result = 8');c.change(entry,text,3)
-        complete(c,text,'return res',3,['result'],4,17,owner=owner)
+        hit,_=complete(c,text,'return res',3,['result'],4,17,owner=owner)
+        adapters.update([r['analysis']['adapterThreadId'],hit['analysis']['adapterThreadId']])
+        assert len(adapters)==1,adapters
+        done('same-adapter-across-hits-word-views-and-body-edit',adapterThreads=len(adapters))
         done('changed-body-recomputes')
         c.open(extra,'func extra() as int\n return 0\nend\n',1)
         r,_=complete(c,text,'return res',3,['result'],4,18,owner=owner);assert r['analysis']['documents']==2 and r['analysis']['inputScopeHits']==1

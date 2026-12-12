@@ -13,6 +13,7 @@
 #include "analysis/worker_modules.h"
 #include "analysis/frontend_context.h"
 #include "analysis/entity_store.h"
+#include "services/language_cursor_adapter.h"
 #include "services/project_references.h"
 #include "services/rename_candidate.h"
 #include "services/workspace_symbols.h"
@@ -122,7 +123,7 @@ typedef struct server {
  size_t tokenHistoryBytes;unsigned long long tokenSerial,tokenHistoryClock;
  xls_dependency_stats diagnosticGraph;uint64_t diagnosticGraphFallbacks;int diagnosticGraphIndexed;
  xls_module_store* modules;
- xtaskpool* snapshotAdapters;
+ xtaskpool *snapshotAdapters,*completionAdapter;
  xide_project_references* references;
  xide_rename_candidates* renames;
  int renameDocumentChanges,renameWorkspaceScope,renameWorkspaceDirty;
@@ -622,6 +623,17 @@ static void cancelCompletion(server* s,int code,const char* reason,int pending)
  }
  if(pending && s->completionPendingId) { response(s,s->completionPendingId,NULL,code,reason); xrtValueRelease(s->completionPendingId); s->completionPendingId=NULL; }
 }
+/* Only start a successor after the cancelled guard has exited. A shared
+ * worker with diagnostics or signature help could be held by a live guard.
+ * Keep idle sessions thread-free until the first native cursor request. */
+static xtaskpool* cursorAdapter(xtaskpool** slot)
+{
+ if(!*slot) {
+  xtaskpoolconfig config={.Threads=1,.QueueLimit=1};
+  *slot=xrtTaskPoolCreate(&config);
+ }
+ return *slot;
+}
 static void startCompletion(server* s)
 {
  if(s->completion || !s->completionPendingId || s->shutdown || s->analysisLeaseToken) return;
@@ -634,8 +646,9 @@ static void startCompletion(server* s)
  if(!s->cliCompletion) {
   xls_analysis_document inputs[DOC_LIMIT]; size_t count=0;
   for(int j=0;j<DOC_LIMIT;++j) if(s->docs[j].uri) { document* in=&s->docs[j]; inputs[count++]=(xls_analysis_document){in->uri,in->path,in->content,in->identity,(uint64_t)((int64_t)in->version-INT_MIN)}; }
-  s->completion=s->catalog ? xideLanguageCheckStartConfigured(s->docs[entry].context,s->cache,s->compiler,s->cursorAnalysis,inputs,count,d->uri,d->path,s->completionPendingLine,s->completionPendingCharacter,&options,&e) :
-   xideLanguageCheckStartRetained(s->cache,s->compiler,s->directory,s->cursorAnalysis,inputs,count,s->docs[entry].uri,d->path,s->completionPendingLine,s->completionPendingCharacter,&options,&e);
+  s->completion=xideLanguageCheckStartPooledCompletion(s->catalog ? s->docs[entry].context : NULL,s->catalog!=NULL,
+   s->cache,s->compiler,s->directory,s->cursorAnalysis,inputs,count,s->catalog ? d->uri : s->docs[entry].uri,
+   d->path,s->completionPendingLine,s->completionPendingCharacter,&options,cursorAdapter(&s->completionAdapter),&e);
  } else {
   xide_language_snapshot inputs[DOC_LIMIT]; size_t count=0;
   for(int j=0;j<DOC_LIMIT;++j) if(s->docs[j].uri) inputs[count++]=(xide_language_snapshot){s->docs[j].path,s->docs[j].text,s->docs[j].version};
@@ -1586,6 +1599,7 @@ int main(int argc,char** argv)
  xideLanguageCheckDestroy(s.completion); xrtValueRelease(s.completionId); xrtValueRelease(s.completionPendingId); free(s.completionUri);
  xideLanguageCheckDestroy(s.check); xideLanguageCheckDestroy(s.guard);
 #ifdef XLS_COMPILER_XRT
+ if(s.completionAdapter)xrtTaskPoolDestroy(s.completionAdapter);
  if(s.snapshotAdapters)xrtTaskPoolDestroy(s.snapshotAdapters);
 #endif
  xlsWorkerDestroy(s.semanticAnalysis); xlsWorkerDestroy(s.cursorAnalysis); xrtValueRelease(s.guardId); free(s.guardUri); xrtValueRelease(s.checkId); xrtValueRelease(s.publishedGroups); xideToolchainsDestroy(s.cache);

@@ -16,6 +16,7 @@
 #include "services/language_input_owned.h"
 #ifdef XLS_COMPILER_XRT
 #include "analysis/frontend_context.h"
+#include "services/language_cursor_adapter.h"
 #include "services/semantic_implementation.h"
 #endif
 static xstrview sv(const char* s) { return (xstrview){s,strlen(s)}; }
@@ -950,6 +951,17 @@ xide_language_check* xideLanguageCheckStartPooledSnapshot(xls_context* context,i
  if(configured && context)directory=xlsContextSpec(context)->directory;
  return startRetained(context,configured,0,0,RETAIN_CHECK,NULL,cache,compiler,directory,
                       actor,documents,count,trigger,NULL,0,0,options,adapters,error);
+}
+xide_language_check* xideLanguageCheckStartPooledCompletion(xls_context* context,int configured,
+ xide_toolchains* cache,const char* compiler,const char* directory,xls_worker* actor,
+ const xls_analysis_document* documents,size_t count,const char* trigger,
+ const char* queryPath,int line,int character,const xide_language_analysis_options* options,
+ xtaskpool* adapter,xide_model_error* error)
+{
+ if(!queryPath || !actor){fail(error,"Invalid completion query.");return NULL;}
+ if(configured && context)directory=xlsContextSpec(context)->directory;
+ return startRetained(context,configured,0,0,RETAIN_CHECK,NULL,cache,compiler,directory,
+                      actor,documents,count,trigger,queryPath,line,character,options,adapter,error);
 }
 xide_language_check* xideLanguageCheckStartRetainedInContext(xls_context* context,xide_toolchains* cache,const char* compiler,
  const char* directory,xls_worker* actor,const xls_analysis_document* documents,size_t count,
