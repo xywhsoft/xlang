@@ -1,0 +1,101 @@
+{
+  "schema": 1,
+  "status": "installed-locally",
+  "languageServerVersion": "0.137",
+  "sourceCommit": "ecd03fa6b64f566a4c66bce69517b7fb53a61862",
+  "qualification": {
+    "path": "dev/release-materials/provenance/lsp-small-file-sampling-20261212.json",
+    "sha256": "69cb09745ccfa3180abfd1018aabc9ab18d73d42aa77e448d0303a3a2994a2ac",
+    "bytes": 13780
+  },
+  "pairedCorrectness": {
+    "path": "dev/release-materials/provenance/lsp-ir-cleanup-cursor-20261212.json",
+    "sha256": "1345e800a35c87dc70212f22269b675d462cb76b8b46683610be64ac6e5cd8c1",
+    "bytes": 17922
+  },
+  "readiness": {
+    "path": "F:/CodexTestData/xlang-lsp-0493-paired-sampling/readiness.json",
+    "sha256": "b32fdcfb1607bc820d965abcccc95dece20a9a8a7b3f38f072ff5e1a93638616",
+    "bytes": 4703
+  },
+  "beforeDeliveryIndex": {
+    "path": "F:/CodexTestData/xlang-lsp-0493-paired-sampling/local-install/previous-current-delivery.json",
+    "sha256": "7affc815b278e27d80b47260988d3815ec978028629f5b38f97e00ac989fc286",
+    "bytes": 436376
+  },
+  "windows": {
+    "runtime": "release/win_x64",
+    "programs": {
+      "xlang-ls.exe": {
+        "path": "release/win_x64/xlang-ls.exe",
+        "sha256": "2d33ac08c437731128bd9adc2306c2a4acf020b8e9053ac2db0d15b5f605a602",
+        "bytes": 11750638
+      },
+      "xlang_ide.exe": {
+        "path": "release/win_x64/xlang_ide.exe",
+        "sha256": "86f047ea3415bc8cedab271078740fe1582024bc7afb2b239fa503e903de966e",
+        "bytes": 4836718
+      }
+    },
+    "matchedRuntime": {
+      "xl.exe": "4a035e0425f4e0b3dc555a656d4448aec09a4daa27e150d37c2f2240eccff5fe",
+      "xl.dll": "2406ef6dc702810adb73235dbc2b7ec85ce36ffd69a98cf0f569ed234d91f800",
+      "xlc.dll": "da7c982e5a5ef52bcd4188d385fe9a2483f121f07e61c1d29fa5fc7dfbc735d6",
+      "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+      "xlang_ide_xge.dll": "fcff647fb16551b940f7b9191bd1abded97e0fc2c6a0383ff6999f2af3299ae9"
+    },
+    "inputTest": {
+      "path": "F:/CodexTestData/xlang-lsp-0493-paired-sampling/installed-input/receipt.json",
+      "sha256": "d8236567b1e0bf1ffadbd3b5f3cf47765dd82c90d2a75f920405e5195eecbb22",
+      "bytes": 1252
+    },
+    "firstAttempt": {
+      "receipt": {
+        "path": "F:/CodexTestData/xlang-lsp-0493-paired-sampling/local-install/windows-install.json",
+        "sha256": "6d69755f9b82e9394441d34037a4a6dcf0e51fbc6ad73581aa9130c717c829c3",
+        "bytes": 3074
+      },
+      "rollbackVerified": true,
+      "reason": "The initial validation script shadowed ctypes.wintypes while observing the IDE child process. Both prior hashes verified before retry."
+    },
+    "installation": {
+      "path": "F:/CodexTestData/xlang-lsp-0493-paired-sampling/windows-retry/windows-install.json",
+      "sha256": "89342143a74094baae26f776434837430898086562ca1f5fcd8d694b42e7f765",
+      "bytes": 6846
+    },
+    "workspaceLines": 1092488,
+    "installedProtocolGroups": 3,
+    "guiChecks": 19,
+    "installedRenders": [
+      "c",
+      "xl"
+    ],
+    "observedLanguageServer": {
+      "name": "xlang-ls.exe",
+      "image": "D:/GIT/x-lang/release/win_x64/xlang-ls.exe",
+      "pid": 61480
+    }
+  },
+  "linuxX64": {
+    "runtime": "release/linux_x64",
+    "program": {
+      "path": "release/linux_x64/xlang-ls",
+      "sha256": "d21e7b752685f4ac1da2912c9db9d065f33af69fe57793d82a7a03aeb1baa003",
+      "bytes": 6860368
+    },
+    "preservedEngine": {
+      "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+      "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+      "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+    },
+    "installation": {
+      "path": "F:/CodexTestData/xlang-lsp-0493-paired-sampling/local-install/linux-install.json",
+      "sha256": "2f721546271d31b7fd79d4395fc505051e99caac84d882586845a47a56543b9f",
+      "bytes": 3300
+    },
+    "installedProtocolGroups": 3,
+    "protocolGroups": 52,
+    "workspaceLines": 1092488
+  },
+  "externalPublishPerformed": false
+}
