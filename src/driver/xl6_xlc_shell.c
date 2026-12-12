@@ -1959,6 +1959,10 @@ int xlcShellMain(int argc, char** argv)
         return xlcShellRunRunCommand(argc, argv);
     }
     if ( xlcShellTextEquals(cmd, "build") ) {
+        if ( argc == 3 && (xlcShellTextEquals(argv[2], "--help") || xlcShellTextEquals(argv[2], "-h")) ) {
+            xlcShellPrintHelp();
+            return 0;
+        }
         if ( xlcShellIsCSourcePath(xlcShellFileArg(argc, argv)) ) {
             return xlcShellBuildC(argc, argv);
         }
