@@ -1,6 +1,6 @@
 /* Checked typed IR only. The native builder copies integer operand text
- * verbatim. For a builtin signed arithmetic operand already in its exact
- * execution domain, the value does not select a conversion, call, default
+ * verbatim. For an exact signed arithmetic operand or local initializer
+ * in its own storage domain the value selects no conversion, call, default
  * argument, layout or control-flow table. Verify *all* other typed input
  * bytes and always run the full native verifier on independent new nodes.
  * Any unsupported edit, cancellation or allocation failure declines. */
@@ -41,7 +41,7 @@ static int xlsIrExpressionScan(const XL6_IrModule* m,const XL6_AstNode* n,XL6_Ir
     if(n->kind==XL6_AST_BINARY && xl6IrOpcodeFromAst(n)!=old->opcode)return 0;
     if(n->kind==XL6_AST_INT && n->text && old->text && strcmp(n->text,old->text)){
         const XL6_IrNode* op=xl6IrNodeGet(m,old->parent);
-        if(!op || op->kind!=XL6_IR_NODE_BINARY)return 0;
+        if(!op || (op->kind!=XL6_IR_NODE_BINARY && op->sourceKind!=XL6_AST_VAR_DECL))return 0;
         *changed=1;
     }
     for(size_t i=0;i<n->childCount;++i)
@@ -66,6 +66,32 @@ static int xlsIrExpressionCandidate(const xls_ir_result* previous,const XL6_AstN
     }
     return changed;
 }
+/* The typed compiler records an explicit local initializer by node ID.
+ * Only admit a direct ordinary block declaration in exactly the literal's
+ * storage domain. Reject constants, fields, defaults and conversions. */
+static int xlsIrExpressionParent(const XL6_IrModule* m,const XL6_IrNode* literal,XL6_IrNodeId id)
+{
+    const XL6_IrNode* parent=xl6IrNodeGet(m,literal->parent);
+    if(!parent)return 0;
+    if(parent->kind==XL6_IR_NODE_VALUE_DECL && parent->sourceKind==XL6_AST_VAR_DECL){
+        const XL6_IrNode* block=xl6IrNodeGet(m,parent->parent);
+        if(!block || block->kind!=XL6_IR_NODE_BLOCK || !parent->symbol ||
+           (parent->flags&XL6_AST_FLAG_STATIC) || parent->storageType!=literal->storageType)return 0;
+        const XL6_IrValueInitializer* init=xl6IrValueInitializerGet(m,literal->parent);
+        /* The IR classifier records INVALID (no conversion) for identical types. */
+        return init && init->expression==id && init->type==literal->storageType &&
+            init->abi==XL6_IR_INITIALIZER_EXPLICIT && init->runtimeOp==XL6_IR_RUNTIME_NONE &&
+            init->errorAbi==XL6_IR_ERROR_ABI_NO_RAISE &&
+            init->scalarConversionAbi==XL6_IR_SCALAR_CONVERSION_INVALID;
+    }
+    if(parent->sourceKind!=XL6_AST_BINARY || parent->kind!=XL6_IR_NODE_BINARY ||
+       (parent->opcode!=XL6_IR_OPCODE_ADD && parent->opcode!=XL6_IR_OPCODE_SUB && parent->opcode!=XL6_IR_OPCODE_MUL) ||
+       parent->operatorExecutionType!=literal->storageType || parent->childCount!=2 ||
+       parent->firstChild>m->childCount || m->childCount-parent->firstChild<2 || !m->children)return 0;
+    size_t side=m->children[parent->firstChild]==id ? 0 : 1;
+    return m->children[parent->firstChild+side]==id &&
+        parent->operatorOperandAbis[side]==XL6_IR_OPERATOR_OPERAND_EXACT;
+}
 /* Build a temporary structural tree with the old literal spellings. Type
  * trees and all other payloads are borrowed for the synchronous key call.
  * No mutation of the published module or the current frontend input. */
@@ -79,16 +105,10 @@ static int xlsIrExpressionProject(xls_ir_overlay* p,const XL6_AstNode* n,size_t 
     if(n->kind!=prior->sourceKind)return 0;
     XL6_AstNode* copy=p->nodes+(at-p->first);*copy=*n;*out=copy;
     if(n->kind==XL6_AST_INT && n->text && prior->text && strcmp(n->text,prior->text)){
-        const XL6_IrNode* op=xl6IrNodeGet(p->module,prior->parent);
         const XL6_IrType* t=xl6IrTypeGet(&p->module->types,prior->type);
         uint64_t before,after;
-        if(!op || op->sourceKind!=XL6_AST_BINARY || op->kind!=XL6_IR_NODE_BINARY ||
-           (op->opcode!=XL6_IR_OPCODE_ADD && op->opcode!=XL6_IR_OPCODE_SUB && op->opcode!=XL6_IR_OPCODE_MUL) ||
-           !t || t->kind!=XL6_IR_TYPE_BUILTIN || t->cAbi!=XL6_IR_C_ABI_I64 ||
-           op->operatorExecutionType!=prior->storageType || prior->type!=prior->storageType ||
-           op->childCount!=2 || op->firstChild>p->module->childCount ||
-           p->module->childCount-op->firstChild<2 || !p->module->children ||
-           op->operatorOperandAbis[p->module->children[op->firstChild]==at+1 ? 0 : 1]!=XL6_IR_OPERATOR_OPERAND_EXACT ||
+        if(!t || t->kind!=XL6_IR_TYPE_BUILTIN || t->cAbi!=XL6_IR_C_ABI_I64 ||
+           prior->type!=prior->storageType || !xlsIrExpressionParent(p->module,prior,(XL6_IrNodeId)(at+1)) ||
            n->literalData || n->literalDecoded || n->childCount || prior->literalData ||
            !xl6TypeParseIntegerMagnitude(n->text,&after) || !xl6TypeParseIntegerMagnitude(prior->text,&before) ||
            before>INT64_MAX || after>INT64_MAX ||

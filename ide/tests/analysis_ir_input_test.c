@@ -204,14 +204,28 @@ static int pipeline(void)
 static int expressionPipeline(void)
 {
  /* Edits move between functions and include a matching coordinate-only
-  * generation. Changing the operation or a non-operand must rebuild. */
- const struct {const char *first,*second,*arg;unsigned edits;} cases[]={
-  {"value+1","value-2","4",0},{"value+120","value-2","4",1},
-  {"value+3","value-42","4",2},{"value+3","value-42","4",2},
-  {"value*8","value-42","4",0},{"value*9","value-5","4",2},
-  {"value*10","value-5","7",0},{"value*11","value-6","7",2},
-  {"value*12","value+6","7",0},{"value*13","value+6","7",1},
-  {"value*13","value+7","7",2},{"value*15","value+(-7)","7",0},
+  * generation. Changing the operation or a call argument must rebuild. */
+ const struct {const char *first,*second,*arg;unsigned edits;const char* declaration;} cases[]={
+  {"value+1","value-2","4",0,NULL},{"value+120","value-2","4",1,NULL},
+  {"value+3","value-42","4",2,NULL},{"value+3","value-42","4",2,NULL},
+  {"value*8","value-42","4",0,NULL},{"value*9","value-5","4",2,NULL},
+  {"value*10","value-5","7",0,NULL},{"value*11","value-6","7",2,NULL},
+  {"value*12","value+6","7",0,NULL},{"value*13","value+6","7",1,NULL},
+  {"value*13","value+7","7",2,NULL},{"value*15","value+(-7)","7",0,NULL},
+  /* Insertion changes shape. Subsequent edits can update just the typed
+   * integer, including a width change and a second function in one edit. */
+  {"value+seed","value+7","7",0,"int seed = 1"},
+  {"value+seed","value+7","7",1,"int seed = 9223372036854775807"},
+  {"value+seed","value+8","7",2,"int seed = 0"},
+  {"value+seed","value+8","7",0,"int seed = -1"},
+  {"value+seed","value+8","7",0,"const int seed = 2"},
+  {"value+seed","value+9","7",0,"const int seed = 3"},
+  {"value+7","value+9","7",0,"float seed = 4"},
+  {"value+7","value+10","7",0,"float seed = 5"},
+  {"value+seed","value+10","7",0,"int seed = 42"},
+  {"value+seed","value+10","7",1,"int seed = 7"},
+  {"value+seed","value+10","8",0,"int seed = 8"},
+  {"value+7","value+10","8",0,NULL},
  };
  char* entry=xrtPathAbs("arithmetic.xl");CHECK(entry);
  xls_worker* w=xlsWorkerCreate(NULL,4);CHECK(w);
@@ -221,6 +235,7 @@ static int expressionPipeline(void)
   for(unsigned i=0;i<24;++i){
    const char* expr=i==5 ? cases[g].first : i==12 ? cases[g].second : "value+7";
    CHECK(xrtStrBufAppendFormat(&b,"func helper_%u(int value) as int\r\n int local = value\r\n",i));
+   if(i==5 && cases[g].declaration)CHECK(xrtStrBufAppendFormat(&b," %s\r\n",cases[g].declaration));
    for(unsigned j=0;j<12;++j)if(!xrtStrBufAppend(&b,xrtStrView(" local = local+1\r\n")))return 0;
    CHECK(xrtStrBufAppendFormat(&b," return %s\r\nend\r\n",expr));
   }
