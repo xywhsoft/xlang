@@ -44,29 +44,40 @@ static int range(const xvalue* value,int source,const xide_semantic_source* sour
  ends[(*used)++]=(endpoint){source,(int)b,(int)el,(int)ec,&out->last}; return 1;
 }
 static int compare(const void* a,const void* b) { const endpoint *x=a,*y=b; return x->source!=y->source ? (x->source>y->source)-(x->source<y->source) : (x->offset>y->offset)-(x->offset<y->offset); }
+static size_t sourceSize(const xide_semantic_source* source,const xls_text* index)
+{
+#ifdef XLS_COMPILER_XRT
+ if(index) {
+  size_t size=xlsTextSize(index),bom=source->utf16Prefix ? 3 : 0;
+  if(size>=bom && xlsTextData(index)+bom==source->text) return size-bom;
+ }
+#else
+ (void)index;
+#endif
+ return strlen(source->text);
+}
 static int convert(endpoint* ends,size_t used,const xide_semantic_source* sources,const xls_text* const* indexed)
 {
-#ifndef XLS_COMPILER_XRT
- (void)indexed;
-#endif
  qsort(ends,used,sizeof(*ends),compare); int source=0,line=1,column=1,character=0; size_t at=0,size=0; const char* text=NULL;
+ const xls_text* index=NULL;
  for(size_t i=0;i<used;++i) {
   endpoint* e=&ends[i];
   if(e->source!=source) {
    source=e->source; text=sources[source-1].text; if(!text) return 0;
-   size=strlen(text); at=0; line=column=1; character=sources[source-1].utf16Prefix;
-#ifdef XLS_COMPILER_XRT
-   if(indexed && indexed[source-1] && e->line>1) {
-    /* The index proves the byte offset at the reported line start. The sorted
-       walk still checks every endpoint, including scalar and CRLF boundaries. */
-    size_t start=0,bom=character ? 3 : 0;
-    if(!xlsTextOffset(indexed[source-1],(xls_position){(size_t)e->line-1,0},&start) ||
-       start<bom || start-bom>(size_t)e->offset) return 0;
-    at=start-bom; line=e->line; character=0;
-   }
-#endif
+   index=indexed ? indexed[source-1] : NULL;
+   size=sourceSize(&sources[source-1],index); at=0; line=column=1; character=sources[source-1].utf16Prefix;
   }
-  if((size_t)e->offset>size) return 0;
+  if((size_t)e->offset>size || (size_t)e->offset<at || e->line<line) return 0;
+#ifdef XLS_COMPILER_XRT
+  /* Declarations can be far from the cursor. Skip complete intervening
+     lines, retaining the scalar and UTF-16 walk within the target line. */
+  if(index && e->line>line && (!at || (size_t)e->offset-at>=128)) {
+   size_t start=0,bom=sources[source-1].utf16Prefix ? 3 : 0;
+   if(!xlsTextOffset(index,(xls_position){(size_t)e->line-1,0},&start) ||
+      start<bom || start-bom<=at || start-bom>(size_t)e->offset) return 0;
+   at=start-bom; line=e->line; column=1; character=0;
+  }
+#endif
   while(at<(size_t)e->offset) {
    unsigned char c=(unsigned char)text[at]; size_t n=c<128 ? 1 : c<0xe0 ? 2 : c<0xf0 ? 3 : 4;
    if(c=='\r' && at+1<size && text[at+1]=='\n') n=2;
@@ -119,7 +130,8 @@ xvalue* xideSemanticCompletion(const xvalue* query,const xide_semantic_source* s
  if((itemCount && !fields) || !ends || !range(get(query,"replacementRange"),(int)source,sources,count,&replacement,ends,&used)) goto invalid;
  if(available || replacement.source) {
   if(!replacement.source || !prefix || replacement.start>offset || replacement.end<offset) goto invalid;
-  const char* text=sources[source-1].text; size_t size=text ? strlen(text) : 0,n=strlen(prefix);
+  const char* text=sources[source-1].text;
+  size_t size=text ? sourceSize(&sources[source-1],indexed ? indexed[source-1] : NULL) : 0,n=strlen(prefix);
   if(!text || (size_t)replacement.end>size || n!=(size_t)(offset-replacement.start) || memcmp(text+replacement.start,prefix,n) || !identifier(text+replacement.start,(size_t)(replacement.end-replacement.start))) goto invalid;
   if(replacement.start==replacement.end) { if(!offset || text[offset-1]!='.') goto invalid; }
   else {

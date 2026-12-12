@@ -95,12 +95,79 @@ static int checkLimit(const xide_semantic_source* sources,int shared)
  return 1;
 }
 
+static int checkSparseRanges(const char* entry,int bom,int shared)
+{
+ /* Start on line one, then jump twice over mixed newlines. The first
+    character of each target line occupies two UTF-16 code units. */
+ char bytes[1200],json[1600],gap[401];
+ memset(gap,'x',sizeof(gap)-1);gap[sizeof(gap)-1]=0;
+ int length=snprintf(bytes,sizeof(bytes),"%smember\r\n%s\r😀中memberVar\n%s\r\n😀a.me_",
+                     bom ? "\xef\xbb\xbf" : "",gap,gap);
+ CHECK(length>0 && (size_t)length<sizeof(bytes));
+ xls_text* index=xlsTextCreate(bytes,(size_t)length,sizeof(bytes),NULL);
+ CHECK(index && xlsTextLines(index)==5);
+ const char* text=xlsTextData(index)+(bom ? 3 : 0);
+ int declared=(int)(strstr(text,"memberVar")-text),start=(int)(strstr(text,"me_")-text);
+ int written=snprintf(json,sizeof(json),
+   "{\"schema\":1,\"scope\":\"cursor-query\",\"complete\":true,\"checkedCompilation\":false,"
+   "\"offsetEncoding\":\"utf-8-after-bom\",\"columnEncoding\":\"unicode-scalar-1-based\","
+   "\"rangeConvention\":\"half-open\",\"sourceId\":1,\"offset\":%d,\"prefix\":\"me\",\"error\":null,"
+   "\"replacementRange\":{\"startOffset\":%d,\"endOffset\":%d,\"startLine\":5,\"endLine\":5,"
+   "\"startColumn\":4,\"endColumn\":7},\"items\":["
+   "{\"name\":\"memberVar\",\"kind\":\"variable\",\"canonicalType\":\"int\",\"symbolId\":18,\"selectionSourceId\":1,"
+   "\"selectionRange\":{\"startOffset\":%d,\"endOffset\":%d,\"startLine\":3,\"endLine\":3,"
+   "\"startColumn\":3,\"endColumn\":12}},"
+   "{\"name\":\"member\",\"kind\":\"field\",\"canonicalType\":null,\"symbolId\":17,\"selectionSourceId\":1,"
+   "\"selectionRange\":{\"startOffset\":0,\"endOffset\":6,\"startLine\":1,\"endLine\":1,"
+   "\"startColumn\":1,\"endColumn\":7}}]}",start+2,start,start+3,declared,declared+9);
+ CHECK(written>0 && (size_t)written<sizeof(json));
+ xvalue* query=xrtJsonParse(xrtStrView(json));CHECK(query);
+ xide_model_error error={0};
+ const xls_text* indexes[]={index};
+ xide_semantic_source source={entry,text,1,bom};
+ xvalue* linear=xideSemanticCompletion(query,&source,NULL,1,entry,start+2,9,1,shared,&error);
+ CHECK(linear);
+ const xvalue* items=get(linear,"items");
+ const xvalue* decl=get(get(xrtValueArrayGet(items,0),"data"),"declaration");
+ const xvalue* first=get(get(xrtValueArrayGet(items,1),"data"),"declaration");
+ int64 n;
+ CHECK(xrtValueGetInt(get(get(get(decl,"range"),"start"),"character"),&n) && n==3);
+ CHECK(xrtValueGetInt(get(get(get(first,"range"),"start"),"character"),&n) && n==bom);
+ CHECK(xrtValueGetInt(get(get(get(linear,"replacementRange"),"start"),"character"),&n) && n==4);
+ char* expected=xrtJsonStringify(linear,false,NULL);CHECK(expected);
+ for(int copy=0;copy<2;++copy) {
+  source.text=copy ? bytes+(bom ? 3 : 0) : text;
+  xvalue* value=xideSemanticCompletion(query,&source,indexes,1,entry,start+2,9,1,shared,&error);
+  CHECK(value);
+  char* actual=xrtJsonStringify(value,false,NULL);
+  CHECK(actual && !strcmp(actual,expected));
+  xrtFree(actual);xrtValueRelease(value);
+ }
+ source.text=text;
+ xvalue* selection=get(xrtValueArrayGet(get(query,"items"),0),"selectionRange");
+ const struct {const char* key;int wrong;} cases[]={
+  {"startLine",2},{"startLine",4},{"endLine",1},{"endLine",6},{"startColumn",4},
+  {"startOffset",7},{"startOffset",declared-6},{"startOffset",declared-1},{"endOffset",length+1}
+ };
+ for(size_t i=0;i<sizeof(cases)/sizeof(*cases);++i) {
+  xstrview key=xrtStrView(cases[i].key);
+  CHECK(xrtValueGetInt(xrtValueObjectGet(selection,key),&n));
+  CHECK(xrtValueObjectSetNew(selection,key,xrtValueInt(cases[i].wrong)));
+  CHECK(!xideSemanticCompletion(query,&source,indexes,1,entry,start+2,9,1,shared,&error));
+  CHECK(error.code==XIDE_MODEL_INVALID && xrtValueObjectSetNew(selection,key,xrtValueInt(n)));
+ }
+ xrtFree(expected);xrtValueRelease(linear);xrtValueRelease(query);xlsTextRelease(index);
+ return 1;
+}
+
 int main(void)
 {
  char* entry=xrtPathAbs("main.xl");
  char* dependency=xrtPathAbs("dep #😀.xl");
  const xide_semantic_source sources[]={{entry,"root.",1,0},{dependency,"member",1,0}};
  int okay=entry && dependency && checkLimit(sources,0) && checkLimit(sources,1);
+ for(int bom=0;bom<2 && okay;++bom) for(int shared=0;shared<2 && okay;++shared)
+  okay=checkSparseRanges(entry,bom,shared);
  xrtFree(dependency);
  xrtFree(entry);
  if(okay) puts("semantic_completion_wire_test passed");

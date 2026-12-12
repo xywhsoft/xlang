@@ -193,6 +193,34 @@ end
             session.stop()
         done('128-shared-edits-reconstruct-the-explicit-completion-list')
 
+        # The declaration and cursor spans share a source but not a line.
+        # Move the second declaration while keeping the first one at the BOM.
+        gap = ('// 😀中文' + 'x' * 240 + '\r\n') * 128
+        sparse = ('\ufefffunc candFar() as int\r\n return 1\r\nend\r\n' + gap +
+                  'func candNear() as int\n return 2\nend\n' + gap +
+                  'func main(...) as int\n return candDraft\nend\n')
+        for defaults in (None, ['editRange']):
+            session = client(edit_defaults=defaults)
+            session.open(entry, sparse)
+            for version, body in enumerate((sparse, sparse.replace(gap, '// 新行😀\r\n', 1)), 1):
+                if version == 2:
+                    session.change(entry, body, version)
+                value = result(session, request(session, body, 'cand', version), version, ['candFar', 'candNear'])
+                cursor = body.index('candDraft')
+                edit_range = dict(start=position(body, cursor), end=position(body, cursor + len('candDraft')))
+                assert value['replacementRange'] == edit_range
+                for item in value['items']:
+                    label = item['label']
+                    at = body.index(label)
+                    assert item['data']['declaration'] == dict(uri=entry.as_uri(), range=dict(
+                        start=position(body, at), end=position(body, at + len(label)))), item
+                    if defaults:
+                        assert value['itemDefaults']['editRange'] == edit_range and 'textEdit' not in item
+                    else:
+                        assert item['textEdit'] == dict(range=edit_range, newText=label)
+            session.stop()
+        done('sparse-declarations-and-cursor-use-the-current-overlay-line-index')
+
         dep.write_bytes(b'export class Box\n int value\nend\n')
         saved = dep.read_bytes()
         members = 'import dep\nfunc main(...) as int\n auto box = dep.Box()\n return box.\nend\n'
