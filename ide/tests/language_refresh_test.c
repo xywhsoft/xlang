@@ -2,7 +2,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-static size_t checks,bodyReads,arrayCalls,failAt,singleTokens;
+static size_t checks,bodyReads,arrayCalls,failAt,singleTokens,foldWalks;
 static int skipCopy;
 static const char* readBody(xui_code_document document)
 {++bodyReads;return xuiCodeDocumentGetText(document);}
@@ -10,7 +10,10 @@ static int rejectArray(void) {return ++arrayCalls==failAt;}
 static bool arrayInit(xarray* array,size_t item)
 {return !rejectArray() && xrtArrayInit(array,item);}
 static bool arrayReserve(xarray* array,size_t count)
-{return !rejectArray() && xrtArrayReserve(array,count);}
+{
+    if(array->ItemSize==sizeof(int))++foldWalks;
+    return !rejectArray() && xrtArrayReserve(array,count);
+}
 static bool arrayAppend(xarray* array,const void* items,size_t count)
 {
     if(array->ItemSize==sizeof(xui_code_token_t) && count==1)++singleTokens;
@@ -137,10 +140,12 @@ static int changeLine(xui_widget editor,const char* find,const char* replacement
     const char* match=strstr(text,find);CHECK(match);
     int start=(int)(match-text);
     CHECK(xuiCodeDocumentReplace(doc,start,start+(int)strlen(find),replacement)==XUI_OK);
-    singleTokens=0;
+    singleTokens=foldWalks=0;
     CHECK(xideRefreshEditorSyntax(editor)==XUI_OK);
     CHECK(incremental ? singleTokens<32 : singleTokens>1000);
+    size_t refreshWalks=foldWalks;
     CHECK(equivalent(editor));
+    foldWalks=refreshWalks; /* Exclude the independent full-provider oracle. */
     return 1;
 }
 static int largeEdits(xui_context context,xui_widget editor)
@@ -160,11 +165,27 @@ static int largeEdits(xui_context context,xui_widget editor)
     CHECK(editorLex.editor==editor);
     CHECK(editorLex.length==xuiCodeDocumentGetLength(xuiCodeEditGetDocument(editor)));
     CHECK(!strcmp(editorLex.text,xuiCodeEditGetText(editor)) && equivalent(editor));
+    CHECK(editorLex.folds.ItemSize==sizeof(xui_code_fold_range_t) && editorLex.folds.Count>=3);
     CHECK(changeLine(editor,"first()","start()",1));
-    CHECK(changeLine(editor,"中文A","中文输入😀",1));
+    xui_code_fold_state state=xuiCodeEditGetFoldState(editor);
+    CHECK(xuiCodeFoldStateToggleLine(state,0)==XUI_OK);
+    CHECK(changeLine(editor,"中文A","中文输入😀",1) && !foldWalks);
+    xui_code_fold_range_t range={0};
+    CHECK(xuiCodeFoldStateGetRange(state,0,&range)==XUI_OK && (range.iFlags&XUI_CODE_FOLD_COLLAPSED));
+    CHECK(xuiCodeFoldStateToggleLine(state,0)==XUI_OK);
     CHECK(changeLine(editor,"中文输入😀","中文",1));
-    CHECK(changeLine(editor,"return 中文","if true then",1));
-    CHECK(changeLine(editor,"if true then","return 9",1));
+    CHECK(xuiCodeFoldStateGetRange(state,0,&range)==XUI_OK && !(range.iFlags&XUI_CODE_FOLD_COLLAPSED));
+    CHECK(changeLine(editor,"return 中文","if true then",1) && foldWalks==1);
+    CHECK(changeLine(editor,"if true then","public async func nested()",1) && !foldWalks);
+    CHECK(changeLine(editor,"public async func nested()","end",1) && foldWalks==1);
+    CHECK(changeLine(editor," end\nend"," return 9\nend",1) && foldWalks==1);
+    CHECK(changeLine(editor,"return 9","// end",1) && !foldWalks);
+    CHECK(changeLine(editor,"// end","return 9",1) && !foldWalks);
+    xui_code_document doc=xuiCodeEditGetDocument(editor);
+    CHECK(xuiCodeDocumentUndo(doc)==XUI_OK && strstr(xuiCodeDocumentGetText(doc),"// end"));
+    CHECK(xideRefreshEditorSyntax(editor)==XUI_OK && equivalent(editor));
+    CHECK(xuiCodeDocumentRedo(doc)==XUI_OK && strstr(xuiCodeDocumentGetText(doc),"return 9"));
+    CHECK(xideRefreshEditorSyntax(editor)==XUI_OK && equivalent(editor));
     CHECK(changeLine(editor,"// gap","",1));
     CHECK(changeLine(editor,"tail","tailValue",1));
     CHECK(changeLine(editor,"inner","inside",0));
@@ -187,8 +208,9 @@ static int largeEdits(xui_context context,xui_widget editor)
     singleTokens=0;CHECK(xideRefreshEditorSyntax(editor)==XUI_OK && singleTokens<32 && equivalent(editor));
     skipCopy=1;CHECK(changeLine(editor,"tail","tail2",1));skipCopy=0;
     CHECK(!editorLex.editor && changeLine(editor,"tail2","tail3",0));
-    xui_code_document doc=xuiCodeEditGetDocument(editor);
-    int at=(int)(strstr(xuiCodeDocumentGetText(doc),"return 9")-xuiCodeDocumentGetText(doc));
+    const char* current=xuiCodeDocumentGetText(doc);
+    const char* target=strstr(current,"return 9");CHECK(target);
+    int at=(int)(target-current);
     CHECK(xuiCodeDocumentReplace(doc,at,at+8,"return longer")==XUI_OK);
     /* Reject reserve, prefix append, new tokens, and suffix append. */
     for(size_t failure=2;failure<=6;++failure){
@@ -198,6 +220,20 @@ static int largeEdits(xui_context context,xui_widget editor)
         CHECK(strstr(editorLex.text,"return 9") && !strstr(editorLex.text,"return longer"));
     }
     CHECK(xideRefreshEditorSyntax(editor)==XUI_OK && equivalent(editor));
+    /* Several edits can arrive between refreshes, even when the byte
+     * length returns to its old value. Do not trust just the last range. */
+    current=xuiCodeDocumentGetText(doc);
+    target=strstr(current,"tail3");CHECK(target);
+    int secondAt=(int)(target-current);
+    CHECK(xuiCodeDocumentReplace(doc,secondAt,secondAt+5,"false")==XUI_OK);
+    CHECK(xuiCodeDocumentReplace(doc,at,at+6,"public")==XUI_OK);
+    singleTokens=0;
+    CHECK(xideRefreshEditorSyntax(editor)==XUI_OK && singleTokens>1000 && equivalent(editor));
+    /* A cache of tokens without retained fold storage still needs the
+     * original full fold provider before it can reuse geometry again. */
+    xrtArrayUnit(&editorLex.folds);editorLex.folds=(xarray){0};
+    CHECK(changeLine(editor,"public longer","return longer",1) && foldWalks==1);
+    CHECK(changeLine(editor,"return longer","return 9",1) && !foldWalks);
     CHECK(xideConfigureEditorLanguage(editor,"text")==XUI_OK && !editorLex.editor);
     xui_widget second=NULL;
     CHECK(xuiCodeEditCreate(context,&second,NULL)==XUI_OK);

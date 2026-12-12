@@ -7,7 +7,7 @@ typedef struct xide_editor_lex {
     xui_lifetime_link_t life;
     char* text;
     int length;
-    xarray tokens;
+    xarray tokens,folds;
 } xide_editor_lex;
 static _Thread_local xide_editor_lex editorLex;
 
@@ -16,6 +16,7 @@ static void releaseEditorLex(void* user)
     xide_editor_lex* cache=user;
     xrtFree(cache->text);
     xrtArrayUnit(&cache->tokens);
+    if(cache->folds.ItemSize)xrtArrayUnit(&cache->folds);
     *cache=(xide_editor_lex){0};
 }
 static void dropEditorLex(void)
@@ -24,10 +25,12 @@ static void dropEditorLex(void)
     xuiLifetimeUnwatch(&editorLex.life);
     releaseEditorLex(&editorLex);
 }
-static void saveEditorLex(xui_widget editor,const char* text,int length,xarray* tokens)
+static void saveEditorLex(xui_widget editor,const char* text,int length,xarray* tokens,xarray* folds)
 {
     dropEditorLex();
-    if(tokens->Capacity>(XIDE_LEX_BUDGET-(size_t)length-1)/sizeof(xui_code_token_t))return;
+    size_t available=XIDE_LEX_BUDGET-(size_t)length-1;
+    if(tokens->Capacity>available/sizeof(xui_code_token_t))return;
+    available-=tokens->Capacity*sizeof(xui_code_token_t);
     char* copy=xrtStrDupN(text,(size_t)length);
     if(!copy)return;
     if(xuiWidgetLifetimeWatch(editor,&editorLex.life,releaseEditorLex,&editorLex)!=XUI_OK){
@@ -39,6 +42,10 @@ static void saveEditorLex(xui_widget editor,const char* text,int length,xarray* 
     editorLex.length=length;
     editorLex.tokens=*tokens;
     *tokens=(xarray){0};
+    if(folds->Capacity<=available/sizeof(xui_code_fold_range_t)){
+        editorLex.folds=*folds;
+        *folds=(xarray){0};
+    }
 }
 static int firstTokenAt(const xui_code_token_t* tokens,int count,int offset)
 {
@@ -50,9 +57,23 @@ static int firstTokenAt(const xui_code_token_t* tokens,int count,int offset)
     }
     return lo;
 }
-static int editorLexTokens(xui_widget editor,const char* text,int length,xarray* output,int* count)
+/* Only called for an isolated physical line with no crossing tokens on
+ * either side. Such a line can contribute at most one stack operation.
+ * Keep only generated geometry. User collapse flags come from live XUI. */
+static int lineFoldAction(const char* text,const xui_code_token_t* tokens,int start,int end)
+{
+    for(int i=start;i<end;++i){
+        int kind=tokens[i].iKind;
+        if(kind==XUI_CODE_TOKEN_COMMENT || kind==XUI_CODE_TOKEN_STRING || kind==XUI_CODE_TOKEN_ERROR)return FOLD_NONE;
+        int action=xlangFoldWord(text,tokens+i);
+        if(action!=FOLD_MODIFIER)return action;
+    }
+    return FOLD_NONE;
+}
+static int editorLexTokens(xui_widget editor,const char* text,int length,xarray* output,int* count,int* sameFolds)
 {
     *count=0;
+    *sameFolds=0;
     if(editorLex.editor!=editor)goto full;
     const char* before=editorLex.text;
     const xui_code_token_t* tokens=(const xui_code_token_t*)editorLex.tokens.Data;
@@ -61,6 +82,7 @@ static int editorLexTokens(xui_widget editor,const char* text,int length,xarray*
     if(!xlsTextSpanDiff(before,editorLex.length,text,length,NULL,NULL,&span)){
         if(total && !xrtArrayAppend(output,tokens,total))return XUI_ERROR_OUT_OF_MEMORY;
         *count=total;
+        *sameFolds=1;
         return XUI_OK;
     }
     /* The exact diff preserves CRLF and UTF-8 boundaries. Re-scan from
@@ -88,6 +110,8 @@ static int editorLexTokens(xui_widget editor,const char* text,int length,xarray*
         *count=0;
         goto full;
     }
+    *sameFolds=lineFoldAction(before,tokens,left,right)==
+               lineFoldAction(text,(const xui_code_token_t*)output->Data,left,*count);
     if(right<total){
         if(!xrtArrayAppend(output,tokens+right,total-right))return XUI_ERROR_OUT_OF_MEMORY;
         xui_code_token_t* tail=(xui_code_token_t*)output->Data+*count;

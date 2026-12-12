@@ -186,7 +186,6 @@ static int xlangLexInto(xui_code_document_t* document, int startLine, int endLin
     /* Public ranges have no prior lexical state. */
     return xlangScan(text,length,0,rangeStart,rangeEnd,tokens,capacity,count,output);
 }
-#include "lang/xlang_edit_lexer.inc"
 static int xlangLex(xui_code_document_t* document, int startLine, int endLine,
                     xui_code_token_t* tokens, int capacity, int* count, void* user)
 {
@@ -209,13 +208,23 @@ static void foldEmit(xui_code_fold_range_t* ranges, int capacity, int* count, in
     if (ranges && *count < capacity) ranges[*count] = (xui_code_fold_range_t){sizeof(xui_code_fold_range_t), start, end, level, flags | XUI_CODE_FOLD_HEADER};
     ++*count;
 }
+enum { FOLD_NONE, FOLD_OPEN, FOLD_CLOSE, FOLD_MODIFIER };
+static int xlangFoldWord(const char* text,const xui_code_token_t* token)
+{
+    static const char* const blocks[] = {"func", "class", "protocol", "enum", "union", "if", "while", "for", "try", "match", "get", "let"};
+    static const char* const modifiers[] = {"async", "public", "private", "protected", "static", "virtual", "override", "final", "export"};
+    int start=token->iStartOffset,end=token->iEndOffset;
+    if(word(text,start,end,"end"))return FOLD_CLOSE;
+    if(wordIn(text,start,end,blocks,sizeof(blocks)/sizeof(*blocks)))return FOLD_OPEN;
+    if(wordIn(text,start,end,modifiers,sizeof(modifiers)/sizeof(*modifiers)))return FOLD_MODIFIER;
+    return FOLD_NONE;
+}
+#include "lang/xlang_edit_lexer.inc"
 /* Both the public provider and the editor refresh use this fold walk. The
  * editor supplies the just-produced tokens, so folding never re-lexes its text. */
 static int xlangFoldTokens(xui_code_document document,const xui_code_token_t* tokens,int tokenCount,
                            xui_code_fold_range_t* ranges,int capacity,int* count,xarray* output)
 {
-    static const char* const blocks[] = {"func", "class", "protocol", "enum", "union", "if", "while", "for", "try", "match", "get", "let"};
-    static const char* const modifiers[] = {"async", "public", "private", "protected", "static", "virtual", "override", "final", "export"};
     int result=XUI_OK,offset=0,line=0,depth=0,first=1; xarray stack;
     *count=0;
     if(!xrtArrayInit(&stack,sizeof(int))) return XUI_ERROR_OUT_OF_MEMORY;
@@ -230,11 +239,12 @@ static int xlangFoldTokens(xui_code_document document,const xui_code_token_t* to
             foldStart=start;flags=token->iKind==XUI_CODE_TOKEN_COMMENT ? XUI_CODE_FOLD_COMMENT : XUI_CODE_FOLD_CUSTOM;
             first=end>start;
         } else {
-            if(first && word(text,token->iStartOffset,token->iEndOffset,"end")) {
+            int action=first ? xlangFoldWord(text,token) : FOLD_NONE;
+            if(action==FOLD_CLOSE) {
                 if(depth) {--depth;foldStart=((int*)stack.Data)[depth];foldEnd=start;level=depth;}
-            } else if(first && wordIn(text,token->iStartOffset,token->iEndOffset,blocks,sizeof(blocks)/sizeof(*blocks))) {
+            } else if(action==FOLD_OPEN) {
                 ((int*)stack.Data)[depth++]=start;
-            } else if(first && wordIn(text,token->iStartOffset,token->iEndOffset,modifiers,sizeof(modifiers)/sizeof(*modifiers))) continue;
+            } else if(action==FOLD_MODIFIER) continue;
             first=0;
         }
         if(foldStart>=0 && foldEnd>foldStart) {
@@ -353,7 +363,7 @@ int xideRestoreEditorFolds(xui_widget editor,xui_code_fold_range_t* previous,int
     }
     free(ranges);return result;
 }
-static int rebuildEditorFolds(xui_widget editor,const xui_code_token_t* lexical,int lexicalCount,int shared)
+static int rebuildEditorFolds(xui_widget editor,const xui_code_token_t* lexical,int lexicalCount,int shared,xarray* geometry)
 {
     xui_code_language_t language={0}; xui_code_fold_state state=xuiCodeEditGetFoldState(editor);
     int result=xuiCodeLanguageRegistryFind(xuiCodeEditGetLanguageRegistry(editor),xuiCodeEditGetLanguage(editor),&language);
@@ -365,13 +375,17 @@ static int rebuildEditorFolds(xui_widget editor,const xui_code_token_t* lexical,
     if(result!=XUI_OK) { free(previous); return result; }
     xuiCodeFoldStateClear(state);
     if(shared && language.onFold==xlangFold && language.onLex==xlangLex) {
-        xarray folds;
-        if(!xrtArrayInit(&folds,sizeof(xui_code_fold_range_t))) result=XUI_ERROR_OUT_OF_MEMORY;
-        else {
-            int count=0;result=xlangFoldTokens(xuiCodeEditGetDocument(editor),lexical,lexicalCount,NULL,0,&count,&folds);
-            if(result==XUI_OK) result=xuiCodeFoldStateSetRanges(state,(const xui_code_fold_range_t*)folds.Data,count);
-            xrtArrayUnit(&folds);
+        xarray scratch={0};
+        xarray* folds=geometry ? geometry : &scratch;
+        if(!folds->ItemSize){
+            if(!xrtArrayInit(folds,sizeof(xui_code_fold_range_t)))result=XUI_ERROR_OUT_OF_MEMORY;
+            else {
+                int count=0;
+                result=xlangFoldTokens(xuiCodeEditGetDocument(editor),lexical,lexicalCount,NULL,0,&count,folds);
+            }
         }
+        if(result==XUI_OK)result=xuiCodeFoldStateSetRanges(state,(const xui_code_fold_range_t*)folds->Data,(int)folds->Count);
+        if(!geometry)xrtArrayUnit(&scratch);
     } else if(shared && language.onLex==dataLex && language.onFold==dataFold){
         xarray folds;
         if(!xrtArrayInit(&folds,sizeof(xui_code_fold_range_t)))result=XUI_ERROR_OUT_OF_MEMORY;
@@ -386,7 +400,7 @@ int xideRebuildEditorFolds(xui_widget editor)
 {
     /* A token cache does not carry its language identity. Only an in-flight
      * refresh may share tokens; a standalone rebuild uses the real provider. */
-    return rebuildEditorFolds(editor,NULL,0,0);
+    return rebuildEditorFolds(editor,NULL,0,0,NULL);
 }
 int xideRefreshEditorSyntax(xui_widget editor)
 {
@@ -402,12 +416,19 @@ int xideRefreshEditorSyntax(xui_widget editor)
         xarray tokens;
         if(!xrtArrayInit(&tokens,sizeof(xui_code_token_t))) return XUI_ERROR_OUT_OF_MEMORY;
         const char* text=retain ? xuiCodeDocumentGetText(document) : NULL;
-        if(text) result=editorLexTokens(editor,text,length,&tokens,&count);
+        int sameFolds=0;
+        if(text) result=editorLexTokens(editor,text,length,&tokens,&count,&sameFolds);
         else result=language.onLex==xlangLex?xlangLexInto(document,0,-1,NULL,0,&count,NULL,&tokens):dataLexInto(document,0,-1,NULL,0,&count,language.pUser,&tokens);
         if(result==XUI_OK) result=xuiCodeTokenBufferSetRange(xuiCodeEditGetTokenBuffer(editor),(const xui_code_token_t*)tokens.Data,count,
                                   xuiCodeDocumentGetVersion(document),0,xuiCodeDocumentGetLength(document));
-        if(result==XUI_OK) result=rebuildEditorFolds(editor,(const xui_code_token_t*)tokens.Data,count,1);
-        if(result==XUI_OK && text) saveEditorLex(editor,text,length,&tokens);
+        xarray geometry={0};
+        if(result==XUI_OK && sameFolds && language.onFold==xlangFold){
+            geometry=editorLex.folds;
+            editorLex.folds=(xarray){0};
+        }
+        if(result==XUI_OK) result=rebuildEditorFolds(editor,(const xui_code_token_t*)tokens.Data,count,1,text ? &geometry : NULL);
+        if(result==XUI_OK && text) saveEditorLex(editor,text,length,&tokens,&geometry);
+        if(geometry.ItemSize)xrtArrayUnit(&geometry);
         xrtArrayUnit(&tokens);return result;
     }
     result = xuiCodeLanguageLex(&language, document, 0, -1, NULL, 0, &count, NULL, 0);
