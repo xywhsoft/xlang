@@ -1,0 +1,976 @@
+{
+  "schema": 1,
+  "status": "functional-passed",
+  "releaseGateAtFunctionalAcceptance": "performance-pending",
+  "commit": "5205b0236409196b7ab462c76fe863c515b503a8",
+  "build": "Pinned dual-platform 0.137 cohort. Reproduced xl6_sem.o and xl6_ir.o byte-for-byte before applying the private header and two included source changes. Matched IDE relink identical to installed GUI. This comparison does not include unrelated working tree changes.",
+  "files": [
+    {
+      "path": "D:/GIT/x-lang/ide/src/analysis/frontend_sem_ir.inc",
+      "sha256": "d6a009d30dd3c06ebed6cf1ffaa2b40ab3c49390d665662a289fc66a51913da6",
+      "bytes": 20505
+    },
+    {
+      "path": "D:/GIT/x-lang/ide/src/analysis/frontend_ir_input.inc",
+      "sha256": "d4ade37923cead0f27a2353d823b1238bf429140fdbcbccb58e139a3510de5e4",
+      "bytes": 12425
+    },
+    {
+      "path": "D:/GIT/x-lang/ide/src/analysis/frontend_ir_shift.h",
+      "sha256": "56325db8c036ba6ec242b2a50f366df08a7fe4babd5da20e771f9c3d5abc42ab",
+      "bytes": 511
+    },
+    {
+      "path": "D:/GIT/x-lang/ide/tests/analysis_semantic_final_input_test.c",
+      "sha256": "72370ed13d4126471a42c25ae63cc73312bf581ba95974eaa05a07fff41c8caf",
+      "bytes": 32800
+    },
+    {
+      "path": "D:/GIT/x-lang/ide/tests/analysis_ir_input_test.c",
+      "sha256": "071576382e1260f9019f59166f42943594e77acc8fc562bb2c9085dc827012ad",
+      "bytes": 19989
+    }
+  ],
+  "candidateReport": {
+    "path": "F:/CodexTestData/xlang-lsp-0496-ir-local-delta/pair/formal-candidate.json",
+    "sha256": "9b7c79e5c29bb9b66c9516083b53dc3b4226675dbbb2179d1c3c7088f5fd1071",
+    "bytes": 2609
+  },
+  "readiness": {
+    "path": "F:/CodexTestData/xlang-lsp-0496-ir-local-delta/functional-readiness.json",
+    "sha256": "c77bbaca927682f21b8ce04a4f02bc15a7bf22949da6d27c4426019b79a21381",
+    "bytes": 2747
+  },
+  "windows": {
+    "guiChecks": 19,
+    "functionalQueries": 1440,
+    "sourceLines": 109256,
+    "gui": "86f047ea3415bc8cedab271078740fe1582024bc7afb2b239fa503e903de966e"
+  },
+  "direct": "512 helpers plus identity, compute and main. On every one of seven generations the native test independently encodes the canonical key of each retained unit using current lexical and entity tables. Counts are IR key operations, not entire functions skipped or latency. The same accepted source text in both builds at the same absolute path per platform.",
+  "edits": "Real stdio round trips alternating independent process pairs against the preceding IR key writes candidate. Full normalized analysis counters and response facts agree. Checks include repeated requests, errors and repair. The two shift cases edit a single file or its imported dependency and request analysis from the entry. The first edit adds one local. Subsequent edits change the count to 3, 1, 0, 1, 0. In the declaration controls subsequent hot edits only change literal values. These focused samples are separate from formal qualification.",
+  "platforms": {
+    "windows": {
+      "build": {
+        "path": "F:/CodexTestData/xlang-lsp-0496-ir-local-delta/windows/build.json",
+        "sha256": "6a5828db6e47dba54821dd720ff26fe351c7283b6d6a665b2a5250e0fb170168",
+        "bytes": 94014
+      },
+      "server": "206309078866d51db37845bf8ef68677924bdaea3946a98e5b99d0b5e75e4c9e",
+      "baseline": "064eb7328d5b44a3e2d8ceda1d54bff0a01a5e1509093546d3d53a47748c4cbd",
+      "objects": {
+        "xl6_sem.o": {
+          "prior": "17eae9697802cb04940a68dd3cb19ee24975c6e2aec256ab048e10f6b86e66f2",
+          "updated": "5b5caa0037f5f39224557584908dd4c10077b6893d4e57c1e16a3adc009dffb8"
+        },
+        "xl6_ir.o": {
+          "prior": "4ae700638e78107c690927efa639dd935a26a49f934250de84372083e1e51936",
+          "updated": "b25f94da30b3b8457a755a11cf02794e3539b8eff0f6d9bdd2d401b6ca1da95c"
+        }
+      },
+      "native": {
+        "path": "F:/CodexTestData/xlang-lsp-0496-ir-local-delta/windows/native/result.json",
+        "sha256": "782202599e6eb00b1a3881efba52560b5153f9e1662d968e48f3bc9a0c31b5d6",
+        "bytes": 124093
+      },
+      "checks": {
+        "semantic_final_input": 1571,
+        "ir_input": 269,
+        "semantic_memo": 1303,
+        "ir_memo": 941,
+        "ir_persistent": 7100,
+        "ir_persistent_fault": 367,
+        "ir_entity": 143
+      },
+      "suite": {
+        "path": "F:/CodexTestData/xlang-lsp-0496-ir-local-delta/pair/protocol/result.json",
+        "sha256": "7caf8b6be336f83a2064943a067182d2b4f178163aa6778c8f770c2f7fb39bb7",
+        "bytes": 94468
+      },
+      "protocolGroups": 53,
+      "direct": {
+        "receipt": {
+          "path": "F:/CodexTestData/xlang-lsp-0496-ir-local-delta/windows/wide/result.json",
+          "sha256": "d9583ba3177df58bb8349133577d42461e0a8897dd5d8865e250cdfddec6bec7",
+          "bytes": 14523
+        },
+        "additionalLocalCount": [
+          0,
+          1,
+          3,
+          1,
+          0,
+          1,
+          0
+        ],
+        "rows": {
+          "baseline": [
+            {
+              "encoded": 515,
+              "reused": 0,
+              "captured": 512,
+              "avoided": 0,
+              "proof": 184968
+            },
+            {
+              "encoded": 515,
+              "reused": 0,
+              "captured": 512,
+              "avoided": 0,
+              "proof": 184968
+            },
+            {
+              "encoded": 515,
+              "reused": 0,
+              "captured": 512,
+              "avoided": 0,
+              "proof": 184968
+            },
+            {
+              "encoded": 515,
+              "reused": 0,
+              "captured": 512,
+              "avoided": 0,
+              "proof": 184968
+            },
+            {
+              "encoded": 515,
+              "reused": 0,
+              "captured": 512,
+              "avoided": 0,
+              "proof": 184968
+            },
+            {
+              "encoded": 515,
+              "reused": 0,
+              "captured": 512,
+              "avoided": 0,
+              "proof": 184968
+            },
+            {
+              "encoded": 515,
+              "reused": 0,
+              "captured": 512,
+              "avoided": 0,
+              "proof": 184968
+            },
+            {
+              "verified": 3584,
+              "bad": 0
+            }
+          ],
+          "candidate": [
+            {
+              "encoded": 515,
+              "reused": 0,
+              "captured": 512,
+              "avoided": 0,
+              "proof": 184968
+            },
+            {
+              "encoded": 5,
+              "reused": 510,
+              "captured": 512,
+              "avoided": 11151448,
+              "proof": 184968
+            },
+            {
+              "encoded": 5,
+              "reused": 510,
+              "captured": 512,
+              "avoided": 11151448,
+              "proof": 184968
+            },
+            {
+              "encoded": 5,
+              "reused": 510,
+              "captured": 512,
+              "avoided": 11151448,
+              "proof": 184968
+            },
+            {
+              "encoded": 5,
+              "reused": 510,
+              "captured": 512,
+              "avoided": 11151448,
+              "proof": 184968
+            },
+            {
+              "encoded": 5,
+              "reused": 510,
+              "captured": 512,
+              "avoided": 11151448,
+              "proof": 184968
+            },
+            {
+              "encoded": 5,
+              "reused": 510,
+              "captured": 512,
+              "avoided": 11151448,
+              "proof": 184968
+            },
+            {
+              "verified": 3584,
+              "bad": 0
+            }
+          ]
+        }
+      },
+      "edits": {
+        "path": "F:/CodexTestData/xlang-lsp-0496-ir-local-delta/windows/edits/receipt.json",
+        "sha256": "010e8f558a8049c008811edfa942f9f083ca5bcb8260aa1290f7b70489de550a",
+        "bytes": 4854
+      },
+      "scenarios": {
+        "small-decl": {
+          "receipt": {
+            "path": "F:/CodexTestData/xlang-lsp-0496-ir-local-delta/windows/edits/small-decl/result.json",
+            "sha256": "d050deba4b938d707f740366e3c85f66fca3f7ad73177e3df9cd3a98f3e60b0d",
+            "bytes": 129632
+          },
+          "requests": 408,
+          "processes": 24,
+          "medianMs": {
+            "cold": {
+              "baseline": 38.8012,
+              "candidate": 38.8555
+            },
+            "first": {
+              "baseline": 18.9094,
+              "candidate": 18.3379
+            },
+            "hot": {
+              "baseline": 9.0195,
+              "candidate": 9.1687
+            },
+            "exact": {
+              "baseline": 0.4405,
+              "candidate": 0.4345
+            },
+            "invalid": {
+              "baseline": 7.942,
+              "candidate": 7.9814
+            },
+            "repaired": {
+              "baseline": 21.8072,
+              "candidate": 21.5934
+            }
+          },
+          "hot": {
+            "baseline": {
+              "samples": 144,
+              "p50": 9.0195,
+              "p95": 10.7869,
+              "maximum": 12.4928
+            },
+            "candidate": {
+              "samples": 144,
+              "p50": 9.16875,
+              "p95": 13.6668,
+              "maximum": 22.5784
+            }
+          }
+        },
+        "locals": {
+          "receipt": {
+            "path": "F:/CodexTestData/xlang-lsp-0496-ir-local-delta/windows/edits/locals/result.json",
+            "sha256": "2ccd07848d34a8e40e8baf45bd47172819bcd5c00e499fab349c26da9bd2bcf6",
+            "bytes": 147266
+          },
+          "requests": 544,
+          "processes": 32,
+          "medianMs": {
+            "cold": {
+              "baseline": 16.434,
+              "candidate": 16.4851
+            },
+            "first": {
+              "baseline": 16.8486,
+              "candidate": 16.5123
+            },
+            "hot": {
+              "baseline": 17.0828,
+              "candidate": 17.0029
+            },
+            "exact": {
+              "baseline": 0.4448,
+              "candidate": 0.4393
+            },
+            "invalid": {
+              "baseline": 4.5519,
+              "candidate": 4.6874
+            },
+            "repaired": {
+              "baseline": 12.2096,
+              "candidate": 11.86
+            }
+          },
+          "hot": {
+            "baseline": {
+              "samples": 192,
+              "p50": 17.08275,
+              "p95": 20.6756,
+              "maximum": 30.7361
+            },
+            "candidate": {
+              "samples": 192,
+              "p50": 17.002850000000002,
+              "p95": 24.3775,
+              "maximum": 41.3189
+            }
+          }
+        },
+        "large-decl": {
+          "receipt": {
+            "path": "F:/CodexTestData/xlang-lsp-0496-ir-local-delta/windows/edits/large-decl/result.json",
+            "sha256": "14eff8869b2d28b83c9fdf3e5b820bb56b2aa046b284b40b1c3cd7dffd92702c",
+            "bytes": 62378
+          },
+          "requests": 192,
+          "processes": 24,
+          "medianMs": {
+            "cold": {
+              "baseline": 700.166,
+              "candidate": 687.4366
+            },
+            "first": {
+              "baseline": 335.7355,
+              "candidate": 322.7555
+            },
+            "hot": {
+              "baseline": 153.5651,
+              "candidate": 149.696
+            },
+            "exact": {
+              "baseline": 0.5067,
+              "candidate": 0.5076
+            },
+            "invalid": {
+              "baseline": 148.0079,
+              "candidate": 152.9256
+            },
+            "repaired": {
+              "baseline": 410.0058,
+              "candidate": 404.8243
+            }
+          },
+          "hot": {
+            "baseline": {
+              "samples": 36,
+              "p50": 153.5651,
+              "p95": 177.0595,
+              "maximum": 181.123
+            },
+            "candidate": {
+              "samples": 36,
+              "p50": 149.696,
+              "p95": 173.2645,
+              "maximum": 195.16
+            }
+          }
+        },
+        "shift-single": {
+          "receipt": {
+            "path": "F:/CodexTestData/xlang-lsp-0496-ir-local-delta/windows/edits/shift-single/result.json",
+            "sha256": "1780dbf567718fa7d7dbae1e7d5d765f7c85a93f3d7f34c2cd8987513ae44749",
+            "bytes": 61597
+          },
+          "requests": 120,
+          "processes": 12,
+          "medianMs": {
+            "cold": {
+              "baseline": 683.8953,
+              "candidate": 679.2282
+            },
+            "first": {
+              "baseline": 325.6531,
+              "candidate": 315.9103
+            },
+            "hot": {
+              "baseline": 355.6822,
+              "candidate": 352.9546
+            },
+            "exact": {
+              "baseline": 0.505,
+              "candidate": 0.5511
+            },
+            "invalid": {
+              "baseline": 148.7129,
+              "candidate": 147.8313
+            },
+            "repaired": {
+              "baseline": 405.5202,
+              "candidate": 407.2632
+            }
+          },
+          "hot": {
+            "baseline": {
+              "samples": 30,
+              "p50": 355.68219999999997,
+              "p95": 408.0389,
+              "maximum": 434.8604
+            },
+            "candidate": {
+              "samples": 30,
+              "p50": 352.95455000000004,
+              "p95": 396.9532,
+              "maximum": 400.8452
+            }
+          }
+        },
+        "shift-imported": {
+          "receipt": {
+            "path": "F:/CodexTestData/xlang-lsp-0496-ir-local-delta/windows/edits/shift-imported/result.json",
+            "sha256": "55efc71b0686ca1e7b6a6ea20c37c7103f0d6674b8a2910c343a7c42098e5650",
+            "bytes": 64777
+          },
+          "requests": 120,
+          "processes": 12,
+          "medianMs": {
+            "cold": {
+              "baseline": 807.1702,
+              "candidate": 785.5472
+            },
+            "first": {
+              "baseline": 337.5018,
+              "candidate": 330.7364
+            },
+            "hot": {
+              "baseline": 395.0863,
+              "candidate": 368.5593
+            },
+            "exact": {
+              "baseline": 1.1707,
+              "candidate": 1.2462
+            },
+            "invalid": {
+              "baseline": 344.8293,
+              "candidate": 348.6434
+            },
+            "repaired": {
+              "baseline": 691.6778,
+              "candidate": 681.5645
+            }
+          },
+          "hot": {
+            "baseline": {
+              "samples": 30,
+              "p50": 395.0863,
+              "p95": 458.1276,
+              "maximum": 473.769
+            },
+            "candidate": {
+              "samples": 30,
+              "p50": 368.5593,
+              "p95": 405.2516,
+              "maximum": 413.3352
+            }
+          }
+        }
+      }
+    },
+    "linux": {
+      "build": {
+        "path": "F:/CodexTestData/xlang-lsp-0496-ir-local-delta/linux/build.json",
+        "sha256": "93352e5cab19e6b6bc41c81af233eee417337517a9cc604ccbb30aa0ec2d8d54",
+        "bytes": 86599
+      },
+      "server": "02cec227d6ca743da4ea1b50646f7e9a5eed721f0946645d52f2e89ff52da015",
+      "baseline": "97b089847c776eba746a3f7746e76c1eb6df1f83519ba99ad1350cd3e2ef1292",
+      "objects": {
+        "xl6_sem.o": {
+          "prior": "75786ffb2d6df0c0d57764371e395c9280aca011daf3b49e661a7d84e3315f4c",
+          "updated": "678273e40babf1dba7a104f6e22a4d4643e15d99e5c3ea2a816e61953809121a"
+        },
+        "xl6_ir.o": {
+          "prior": "00a8a1e4ed6e300169b8e036f4a22d8bf6869292f3d8a29247ac5038b3de2f24",
+          "updated": "ae14639aaf822fee98df5324281bec1be6ded2cfc4371c43f80730fdd7c1cbfd"
+        }
+      },
+      "native": {
+        "path": "F:/CodexTestData/xlang-lsp-0496-ir-local-delta/linux/native/result.json",
+        "sha256": "54a5824bbe355c99734e64e5a8d24d8aa811f974255ac471f4b20f64881176f4",
+        "bytes": 106850
+      },
+      "checks": {
+        "semantic_final_input": 1571,
+        "ir_input": 269,
+        "semantic_memo": 1303,
+        "ir_memo": 941,
+        "ir_persistent": 7100,
+        "ir_persistent_fault": 367,
+        "ir_entity": 143
+      },
+      "suite": {
+        "path": "F:/CodexTestData/xlang-lsp-0496-ir-local-delta/linux/full-protocol-linux/result.json",
+        "sha256": "0b046a26eba44ad5a7f1d957b922d79b8b75639dd27329c8b4822df54d0c8f2e",
+        "bytes": 30070
+      },
+      "protocolGroups": 52,
+      "direct": {
+        "receipt": {
+          "path": "F:/CodexTestData/xlang-lsp-0496-ir-local-delta/linux/wide/result.json",
+          "sha256": "705e728b34b65d9a8292cfdf9d6543b209ed1af84dafd84c27216f4d7afa55e0",
+          "bytes": 12576
+        },
+        "additionalLocalCount": [
+          0,
+          1,
+          3,
+          1,
+          0,
+          1,
+          0
+        ],
+        "rows": {
+          "baseline": [
+            {
+              "encoded": 515,
+              "reused": 0,
+              "captured": 512,
+              "avoided": 0,
+              "proof": 184968
+            },
+            {
+              "encoded": 515,
+              "reused": 0,
+              "captured": 512,
+              "avoided": 0,
+              "proof": 184968
+            },
+            {
+              "encoded": 515,
+              "reused": 0,
+              "captured": 512,
+              "avoided": 0,
+              "proof": 184968
+            },
+            {
+              "encoded": 515,
+              "reused": 0,
+              "captured": 512,
+              "avoided": 0,
+              "proof": 184968
+            },
+            {
+              "encoded": 515,
+              "reused": 0,
+              "captured": 512,
+              "avoided": 0,
+              "proof": 184968
+            },
+            {
+              "encoded": 515,
+              "reused": 0,
+              "captured": 512,
+              "avoided": 0,
+              "proof": 184968
+            },
+            {
+              "encoded": 515,
+              "reused": 0,
+              "captured": 512,
+              "avoided": 0,
+              "proof": 184968
+            },
+            {
+              "verified": 3584,
+              "bad": 0
+            }
+          ],
+          "candidate": [
+            {
+              "encoded": 515,
+              "reused": 0,
+              "captured": 512,
+              "avoided": 0,
+              "proof": 184968
+            },
+            {
+              "encoded": 5,
+              "reused": 510,
+              "captured": 512,
+              "avoided": 11152468,
+              "proof": 184968
+            },
+            {
+              "encoded": 5,
+              "reused": 510,
+              "captured": 512,
+              "avoided": 11152468,
+              "proof": 184968
+            },
+            {
+              "encoded": 5,
+              "reused": 510,
+              "captured": 512,
+              "avoided": 11152468,
+              "proof": 184968
+            },
+            {
+              "encoded": 5,
+              "reused": 510,
+              "captured": 512,
+              "avoided": 11152468,
+              "proof": 184968
+            },
+            {
+              "encoded": 5,
+              "reused": 510,
+              "captured": 512,
+              "avoided": 11152468,
+              "proof": 184968
+            },
+            {
+              "encoded": 5,
+              "reused": 510,
+              "captured": 512,
+              "avoided": 11152468,
+              "proof": 184968
+            },
+            {
+              "verified": 3584,
+              "bad": 0
+            }
+          ]
+        }
+      },
+      "edits": {
+        "path": "F:/CodexTestData/xlang-lsp-0496-ir-local-delta/linux/edits/receipt.json",
+        "sha256": "5cc9c5ccbe7be8063d551dd10d2547530d9dcb740f621b7782bb7d9b8fd26453",
+        "bytes": 4734
+      },
+      "scenarios": {
+        "small-decl": {
+          "receipt": {
+            "path": "F:/CodexTestData/xlang-lsp-0496-ir-local-delta/linux/edits/small-decl/result.json",
+            "sha256": "c3d4ebd6ef5d905d8310817655adbeb4740b23f954d96e6319f74f89b06239e3",
+            "bytes": 123464
+          },
+          "requests": 408,
+          "processes": 24,
+          "medianMs": {
+            "cold": {
+              "baseline": 71.6733,
+              "candidate": 72.8775
+            },
+            "first": {
+              "baseline": 25.1616,
+              "candidate": 25.8051
+            },
+            "hot": {
+              "baseline": 9.1046,
+              "candidate": 9.2096
+            },
+            "exact": {
+              "baseline": 0.5458,
+              "candidate": 0.5465
+            },
+            "invalid": {
+              "baseline": 8.667,
+              "candidate": 8.3731
+            },
+            "repaired": {
+              "baseline": 24.2364,
+              "candidate": 25.4564
+            }
+          },
+          "hot": {
+            "baseline": {
+              "samples": 144,
+              "p50": 9.10465,
+              "p95": 13.0926,
+              "maximum": 15.513
+            },
+            "candidate": {
+              "samples": 144,
+              "p50": 9.20965,
+              "p95": 12.9226,
+              "maximum": 14.2355
+            }
+          }
+        },
+        "locals": {
+          "receipt": {
+            "path": "F:/CodexTestData/xlang-lsp-0496-ir-local-delta/linux/edits/locals/result.json",
+            "sha256": "6ae37c0a5a23a51cffef2aee56bc6bdd2ce4484ae07916a02ade07aa76dc1da8",
+            "bytes": 140846
+          },
+          "requests": 544,
+          "processes": 32,
+          "medianMs": {
+            "cold": {
+              "baseline": 36.3249,
+              "candidate": 35.6409
+            },
+            "first": {
+              "baseline": 16.9983,
+              "candidate": 17.9828
+            },
+            "hot": {
+              "baseline": 16.0298,
+              "candidate": 15.8118
+            },
+            "exact": {
+              "baseline": 0.5487,
+              "candidate": 0.5554
+            },
+            "invalid": {
+              "baseline": 4.6786,
+              "candidate": 4.4075
+            },
+            "repaired": {
+              "baseline": 11.3175,
+              "candidate": 10.7815
+            }
+          },
+          "hot": {
+            "baseline": {
+              "samples": 192,
+              "p50": 16.0297945,
+              "p95": 21.2696,
+              "maximum": 24.4644
+            },
+            "candidate": {
+              "samples": 192,
+              "p50": 15.8118375,
+              "p95": 19.0622,
+              "maximum": 23.282693
+            }
+          }
+        },
+        "large-decl": {
+          "receipt": {
+            "path": "F:/CodexTestData/xlang-lsp-0496-ir-local-delta/linux/edits/large-decl/result.json",
+            "sha256": "b84576af78a6eafb379c750f51914438c881165e90c79dcbe7c71673da8666b6",
+            "bytes": 59734
+          },
+          "requests": 192,
+          "processes": 24,
+          "medianMs": {
+            "cold": {
+              "baseline": 896.7946,
+              "candidate": 895.1973
+            },
+            "first": {
+              "baseline": 433.4962,
+              "candidate": 422.1377
+            },
+            "hot": {
+              "baseline": 197.6605,
+              "candidate": 193.3015
+            },
+            "exact": {
+              "baseline": 0.6453,
+              "candidate": 0.603
+            },
+            "invalid": {
+              "baseline": 179.3618,
+              "candidate": 171.851
+            },
+            "repaired": {
+              "baseline": 505.6108,
+              "candidate": 507.0427
+            }
+          },
+          "hot": {
+            "baseline": {
+              "samples": 36,
+              "p50": 197.660536,
+              "p95": 222.384189,
+              "maximum": 231.283404
+            },
+            "candidate": {
+              "samples": 36,
+              "p50": 193.3015005,
+              "p95": 227.334164,
+              "maximum": 228.936966
+            }
+          }
+        },
+        "shift-single": {
+          "receipt": {
+            "path": "F:/CodexTestData/xlang-lsp-0496-ir-local-delta/linux/edits/shift-single/result.json",
+            "sha256": "02a6ba79ca0be409edf50668d11660c1d761fd0bdb05a8f8834a9072a9a91795",
+            "bytes": 59062
+          },
+          "requests": 120,
+          "processes": 12,
+          "medianMs": {
+            "cold": {
+              "baseline": 947.0751,
+              "candidate": 946.2461
+            },
+            "first": {
+              "baseline": 458.7682,
+              "candidate": 437.3544
+            },
+            "hot": {
+              "baseline": 453.8954,
+              "candidate": 429.2499
+            },
+            "exact": {
+              "baseline": 0.673,
+              "candidate": 0.6667
+            },
+            "invalid": {
+              "baseline": 176.1185,
+              "candidate": 179.1744
+            },
+            "repaired": {
+              "baseline": 526.9104,
+              "candidate": 497.067
+            }
+          },
+          "hot": {
+            "baseline": {
+              "samples": 30,
+              "p50": 453.89542800000004,
+              "p95": 532.236968,
+              "maximum": 552.160396
+            },
+            "candidate": {
+              "samples": 30,
+              "p50": 429.24989800000003,
+              "p95": 540.576062,
+              "maximum": 566.588155
+            }
+          }
+        },
+        "shift-imported": {
+          "receipt": {
+            "path": "F:/CodexTestData/xlang-lsp-0496-ir-local-delta/linux/edits/shift-imported/result.json",
+            "sha256": "1149395270379c785de5d62a6afdd2c79ca4b15aaf7097a84d04b88b465a5d1f",
+            "bytes": 62183
+          },
+          "requests": 120,
+          "processes": 12,
+          "medianMs": {
+            "cold": {
+              "baseline": 1140.1364,
+              "candidate": 1099.6636
+            },
+            "first": {
+              "baseline": 484.073,
+              "candidate": 473.1721
+            },
+            "hot": {
+              "baseline": 474.8001,
+              "candidate": 476.5981
+            },
+            "exact": {
+              "baseline": 6.7493,
+              "candidate": 8.3027
+            },
+            "invalid": {
+              "baseline": 428.2502,
+              "candidate": 430.8661
+            },
+            "repaired": {
+              "baseline": 896.3015,
+              "candidate": 874.6868
+            }
+          },
+          "hot": {
+            "baseline": {
+              "samples": 30,
+              "p50": 474.80009,
+              "p95": 531.881468,
+              "maximum": 549.789368
+            },
+            "candidate": {
+              "samples": 30,
+              "p50": 476.5981375,
+              "p95": 595.610465,
+              "maximum": 605.281782
+            }
+          }
+        }
+      }
+    }
+  },
+  "scripts": [
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0496-ir-local-delta/build.py",
+      "sha256": "666dcc9824848bc3f5d47b297d213716565063b5d70079ff03b3cd3d32f6a961",
+      "bytes": 4003
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0496-ir-local-delta/wide.py",
+      "sha256": "113c1bdbc3647a152464dbf460f07a75edc03b3fdcf0f887215ac73682b96710",
+      "bytes": 3514
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0496-ir-local-delta/shifts.py",
+      "sha256": "8462c98dc95023cf372286fb1f1ffc28997439d398db2d609ff38a34a66205b1",
+      "bytes": 429
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0496-ir-local-delta/exercise.py",
+      "sha256": "987c4d3360187490cbf65bdea80b1195893604a757a937e00e8ef659c86f0223",
+      "bytes": 5793
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0496-ir-local-delta/native.py",
+      "sha256": "e458d2b3da2fb6302dffce9785a171f1427419830dc2a9324a68ee7bcc713159",
+      "bytes": 3606
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0496-ir-local-delta/pair.py",
+      "sha256": "f3894883fc479505f35c516e5932f8a42afa8653769e615066cc7e75e55c1ac7",
+      "bytes": 3416
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0496-ir-local-delta/linux-protocol.py",
+      "sha256": "6df4a4597c3a1bb965e93ef9cadd6e9de104945a9f9a156b43130b0d06bf7b37",
+      "bytes": 2658
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0496-ir-local-delta/qualify.py",
+      "sha256": "e857b8187d6be114f761cb96a362a408607dc93ce9e7d201be0ade0e8f7ebc27",
+      "bytes": 4069
+    }
+  ],
+  "screen": {
+    "decision": "skip-further-qualification",
+    "thresholdPercent": 10,
+    "metric": "End-to-end check round-trip P50. Positive values mean less elapsed time. Applied after the functional run to limit additional testing, separate from the unchanged release gates.",
+    "measurements": {
+      "windows": {
+        "shift-single/first": 2.992,
+        "shift-single/hot": 0.767,
+        "shift-imported/first": 2.005,
+        "shift-imported/hot": 6.714
+      },
+      "linux": {
+        "shift-single/first": 4.668,
+        "shift-single/hot": 5.43,
+        "shift-imported/first": 2.252,
+        "shift-imported/hot": -0.379
+      }
+    },
+    "calibration": {
+      "status": "intentionally-stopped",
+      "reason": "Progress stopped after targeted results and the updated efficiency preference. Partial same-image calibration has no performance verdict. No candidate comparison was started.",
+      "observedCompletedQueries": 2280,
+      "observedCompletedProcesses": 152,
+      "registration": {
+        "path": "F:/CodexTestData/xlang-lsp-0496-ir-local-delta/formal/registration.json",
+        "sha256": "f811bb23180238756f97a254c1fde0f9269690656ee630f521ab9360adefcf56",
+        "bytes": 1432
+      },
+      "progressSnapshot": {
+        "path": "F:/CodexTestData/xlang-lsp-0496-ir-local-delta/formal/calibration/benchmark/progress.json",
+        "sha256": "845143a07dd542ad8a66335b564103319640e02ed3e1821b0d3192d479671f95",
+        "bytes": 107
+      },
+      "incompleteOutput": {
+        "path": "F:/CodexTestData/xlang-lsp-0496-ir-local-delta/formal/calibration/qualification.json",
+        "sha256": "db128965b24f12197051b82156f995d56aeea5bb23decb870640149d3f0f762a",
+        "bytes": 3080
+      }
+    }
+  },
+  "installed": false,
+  "externalPublishPerformed": false
+}
