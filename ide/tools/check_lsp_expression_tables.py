@@ -21,17 +21,30 @@ CASES = (
     (32, 'single', 'literal'), (512, 'single', 'literal'),
     (512, 'imported', 'literal'), (512, 'single', 'middle'),
     (512, 'single', 'operator'), (24, 'single', 'short'),
+    (32, 'single', 'local'), (512, 'single', 'local'),
+    (512, 'imported', 'local'), (32, 'single', 'declaration'),
+    (512, 'single', 'declaration'), (512, 'imported', 'declaration'),
 )
+
+
+def expects_shared(edit, step):
+    # The first declaration edit inserts a variable. Later edits change only
+    # its initializer and an independent arithmetic operand.
+    return (edit == 'declaration' and step >= 2 or
+            edit in ('literal', 'middle', 'local') and step >= 1)
 
 
 def program(count, topology, edit, generation):
     if edit == 'short':
         return ''.join(f'func helper_{i}(int value) as int\n return value+{generation if i == 5 else 7}\nend\n'
                        for i in range(count)) + 'func main(...) as int\n return helper_5(4)\nend\n'
-    if edit == 'literal':
+    if edit in ('literal', 'declaration'):
         return make_body(count, generation, topology, edit)
     text = make_body(count, 0, topology, 'literal')
-    if edit == 'middle':
+    if edit == 'local':
+        needle = f'int local = value+{count // 2}\r\n'
+        replacement = f'int local = {generation}\r\n'
+    elif edit == 'middle':
         needle = f'int local = value+{count // 2}\r\n'
         replacement = f'int local = value+{count // 2 + generation}\r\n'
     else:
@@ -87,7 +100,7 @@ def measure(folder, case, images, pairs, generations):
                     if answers.setdefault(i, facts) != facts:
                         raise ValueError(f'Analysis mismatch {case} {side} {pair} {i}')
                     if side == 'candidate':
-                        check_work(ir, i > 0 and edit in ('literal', 'middle'))
+                        check_work(ir, expects_shared(edit, i))
                     rows.append(dict(pair=pair, side=side, step=i, ms=elapsed, ir=ir))
             finally:
                 error = client.stop()
@@ -100,6 +113,43 @@ def measure(folder, case, images, pairs, generations):
         phases[phase] = {side: distribution([r['ms'] for r in rows if r['side'] == side and
                                              min(r['step'], 2) == index]) for side in images}
     return dict(requests=len(rows), sha256=digest(raw), phases=phases)
+
+
+def recovery(folder, images):
+    """Changing an initializer's type must discard the prior successful IR."""
+    folder.mkdir()
+    entry = folder / 'main.xl'
+    entry.write_bytes(b'// unsaved overlay\n')
+    answers, rows = {}, []
+    bodies = [program(32, 'single', 'local', i) for i in range(7)]
+    bodies[2] = bodies[2].replace('int local = 2\r\n', 'int local = "invalid"\r\n')
+    for side, image in images.items():
+        client = AutomaticClient(Path(image['path']), folder / 'absent/xl.exe', folder)
+        try:
+            initialize(client, entry, [entry], folder, background_workspace_symbols=False)
+            for i, body in enumerate(bodies):
+                (client.change if i else client.open)(entry, body, i + 1)
+                value = checked(client, entry, i + 1)
+                facts = response_facts(dict(result=value))
+                if answers.setdefault(i, facts) != facts:
+                    raise ValueError(f'Recovery mismatch {side} {i}')
+                work = value['analysis']
+                if i == 2:
+                    if (value['ok'] or not value['count'] or not value['diagnostics'] or
+                            any(work['irFragments'].values()) or any(work['lastBuildPersistentIr'].values())):
+                        raise ValueError(f'Invalid initializer published stale IR {side}')
+                elif not value['ok'] or value['count'] or not value['semanticDefinitions']:
+                    raise ValueError((side, i, value['diagnostics']))
+                elif side == 'candidate':
+                    check_work(work, i == 1 or i >= 4)
+                rows.append(dict(side=side, step=i, ir=work['lastBuildPersistentIr']))
+        finally:
+            error = client.stop()
+            if error or client.process.returncode:
+                raise RuntimeError((side, client.process.returncode, error))
+    raw = folder / 'checks.json'
+    raw.write_text(json.dumps(dict(answers=answers, rows=rows), indent=1) + '\n', encoding='utf8')
+    return dict(requests=len(rows), sha256=digest(raw))
 
 
 def main():
@@ -120,6 +170,7 @@ def main():
     hashes = {label: image['sha256'] for label, image in images.items()}
     result = dict(status='running', images=hashes, pairs=args.pairs, generations=args.generations, cases={})
     with runtime_programs(images, args.runtime_root) as active:
+        result['recovery'] = recovery(out / 'recovery', active)
         for case in CASES:
             label = '-'.join(map(str, case))
             record = measure(out / label, case, active, args.pairs, args.generations)

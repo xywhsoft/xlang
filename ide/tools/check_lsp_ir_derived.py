@@ -11,7 +11,7 @@ import json
 from check_lsp_automatic_diagnostics import AutomaticClient
 from check_lsp_module_semantics import initialize,checked
 from benchmark_lsp_analysis import make_body
-from check_lsp_expression_tables import check_work
+from check_lsp_expression_tables import check_work, expects_shared
 
 
 def sha(path):
@@ -56,7 +56,7 @@ def main():
                                 if variant=='candidate':
                                     raw=value['analysis']['irFragments'];work=value['analysis']['irDerived']
                                     tables=value['analysis']['lastBuildPersistentIr']
-                                    shared=edit=='literal' and step>0
+                                    shared=expects_shared(edit,generation)
                                     check_work(value['analysis'],shared)
                                     if not shared:
                                         assert work['contexts']==2 and 0<work['bytes']<=raw['bytes']<=32*1024*1024,(case,step,raw,work)
