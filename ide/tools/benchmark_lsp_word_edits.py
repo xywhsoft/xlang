@@ -72,6 +72,17 @@ def measure(client, path, source, line, helpers, version, reference):
     return dict(version=version, ms=elapsed, serviceMs=result['durationMs'])
 
 
+def summarize(runs, side):
+    # The first edit can retire the full parse. Pooling it with later edits
+    # hides that cost in long typing sessions. Keep the aggregate for readers
+    # comparing these measurements with older reports.
+    samples = [test['samples'] for test in runs if test['side'] == side]
+    return dict(cold=distribution([rows[0]['ms'] for rows in samples]),
+                edit=distribution([r['ms'] for rows in samples for r in rows[1:]]),
+                firstEdit=distribution([rows[1]['ms'] for rows in samples]),
+                subsequentEdits=distribution([r['ms'] for rows in samples for r in rows[2:]]))
+
+
 def run(args):
     root = args.output.resolve()
     compiler = args.compiler.resolve(strict=True)
@@ -106,10 +117,7 @@ def run(args):
                         raise RuntimeError(f'{side} failed to shut down cleanly: {log}')
         if any(digest(p) != h for p, h in inputs.items()):
             raise ValueError('Compiler, file or driver changed during measurement')
-        report['summary'] = {
-            side: {phase: distribution([row['ms'] for test in report['runs'] if test['side'] == side
-                                        for row in test['samples'] if (row['version'] == 1) == (phase == 'cold')])
-                   for phase in ('cold', 'edit')} for side in programs}
+        report['summary'] = {side: summarize(report['runs'], side) for side in programs}
         report['status'] = 'passed'
         print(json.dumps(report['summary']))
     finally:
