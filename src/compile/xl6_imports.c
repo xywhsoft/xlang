@@ -2,6 +2,7 @@
 #include "src/compile/xl6_imports.h"
 
 #include "src/common/xl6_common.h"
+#include "src/common/xl6_path_identity.h"
 #include "src/parser/xl6_parser_api.h"
 #include "src/sem/xl6_type_registry.h"
 #include "src/package/xl6_compiled_interface.inc"
@@ -203,6 +204,7 @@ void xl6ImportDepsInit(XL6_ImportDeps* deps)
     xl6PackageStringListInit(&deps->links);
     xl6PackageStringListInit(&deps->loadlibs);
     xl6PackageStringListInit(&deps->activeSources);
+    xl6PackageStringListInit(&deps->sourceModules);
 }
 
 void xl6ImportDepsFree(XL6_ImportDeps* deps)
@@ -231,6 +233,7 @@ void xl6ImportDepsFree(XL6_ImportDeps* deps)
     xl6PackageStringListFree(&deps->links);
     xl6PackageStringListFree(&deps->loadlibs);
     xl6PackageStringListFree(&deps->activeSources);
+    xl6PackageStringListFree(&deps->sourceModules);
     for ( i = 0; i < deps->packageCount; ++i ) {
         xrtFree(deps->packageIds[i]);
     }
@@ -1521,12 +1524,18 @@ static int xl6ImportsModuleHasNaturalDeclName(const XL6_AstNode* moduleRoot, con
     return 0;
 }
 
-static char* xl6ImportsImportedPublicNameForInternal(const XL6_AstNode* moduleRoot, const char* internalName)
+static char* xl6ImportsImportedPublicNameForInternal(const XL6_AstNode* moduleRoot,
+    const XL6_PackageStringList* fileNamespaces, const char* internalName)
 {
     size_t i;
 
     if ( moduleRoot == NULL || internalName == NULL ) {
         return NULL;
+    }
+    for (i = 0; fileNamespaces && i < fileNamespaces->count; ++i) {
+        char* name = xl6ImportsPublicNameFromInternal(fileNamespaces->items[i], internalName);
+        if (name && strncmp(name, "_local_", 7) != 0) return name;
+        xrtFree(name);
     }
     for ( i = 0; i < moduleRoot->childCount; ++i ) {
         XL6_AstNode* child = moduleRoot->children[i];
@@ -1878,6 +1887,8 @@ static int xl6ImportsRewriteNamesWithMap(XL6_AstNode* node, const XL6_ImportName
 static int xl6ImportsPrepareSourceModule(
     XL6_AstNode* moduleRoot,
     const char* ns,
+    const char* visibleNs,
+    const XL6_PackageStringList* fileNamespaces,
     XL6_ImportSymbolTable* symbols,
     XL6_DiagList* diags)
 {
@@ -1920,7 +1931,7 @@ static int xl6ImportsPrepareSourceModule(
              * 这些短名只在当前包源码重写阶段生效，不进入最终用户的全局环境。
              */
             {
-                char* importedName = xl6ImportsImportedPublicNameForInternal(moduleRoot, oldNameCopy);
+                char* importedName = xl6ImportsImportedPublicNameForInternal(moduleRoot, fileNamespaces, oldNameCopy);
                 if ( importedName != NULL ) {
                     if ( !xl6ImportsModuleHasNaturalDeclName(moduleRoot, importedName) ) {
                         ok = xl6ImportsNameMapAdd(&map, importedName, oldNameCopy);
@@ -1954,10 +1965,10 @@ static int xl6ImportsPrepareSourceModule(
             }
         }
         if ( ok && xl6ImportsIsModulePublicDecl(child) ) {
-            ok = xl6ImportsSymbolTableAdd(symbols, ns, oldNameCopy, internalName, child->kind, 1);
+            ok = xl6ImportsSymbolTableAdd(symbols, visibleNs, oldNameCopy, internalName, child->kind, 1);
         }
         if ( ok && publicName != NULL ) {
-            ok = xl6ImportsSymbolTableAdd(symbols, ns, publicName, internalName, child->kind, 1);
+            ok = xl6ImportsSymbolTableAdd(symbols, visibleNs, publicName, internalName, child->kind, 1);
         }
         xrtFree(oldNameCopy);
         xrtFree(publicName);
@@ -2363,10 +2374,37 @@ static int xl6ImportsResolveSourcePath(const XL6_ImportDeps* deps, const char* s
     return xl6ImportsTrySourcePath(deps, out, outSize, target);
 }
 
+static int xl6ImportsExpandModuleWithFiles(XL6_AstNode* root, const char* sourcePath,
+    XL6_DiagList* diags, XL6_ImportDeps* deps, XL6_PackageStringList* fileNamespaces);
+
+static const char* xl6ImportsDirectSourceIdentity(XL6_ImportDeps* deps, const char* path,
+    char* ns, size_t nsSize)
+{
+    char* absolute = xrtPathAbs(path);
+    size_t i;
+    int equal = 0;
+    if (!absolute) return NULL;
+    for (i = 0; i < deps->sourceModules.count; ++i) {
+        equal = xl6PathIdentityEqual(deps->sourceModules.items[i], absolute);
+        if (equal) break;
+    }
+    if (equal < 0 || (!equal && !xl6PackageStringListAppend(&deps->sourceModules, absolute))) {
+        xrtFree(absolute);
+        return NULL;
+    }
+    xrtFree(absolute);
+    /* File identities are independent of the namespace written by the importer. */
+    const char* identity = deps->sourceModules.items[i];
+    snprintf(ns, nsSize, "0file%016llx",
+        (unsigned long long)xrtHash64(identity, strlen(identity)));
+    return deps->sourceModules.items[i];
+}
+
 static int xl6ImportsMergeSourceFile(
     XL6_AstNode* root,
     const char* sourcePath,
     const char* ns,
+    const char* visibleNs,
     XL6_DiagList* diags,
     XL6_ImportDeps* deps,
     XL6_ImportSymbolTable* symbols)
@@ -2378,15 +2416,17 @@ static int xl6ImportsMergeSourceFile(
     if ( root == NULL || sourcePath == NULL || ns == NULL || symbols == NULL ) {
         return 1;
     }
+    XL6_PackageStringList fileNamespaces;
+    xl6PackageStringListInit(&fileNamespaces);
     initialDiagCount = diags != NULL ? diags->count : 0;
     xl6ParseResultInit(&result);
     ok = xl6SourceOverlayParse(deps ? deps->sourceOverlay : NULL, sourcePath, &result);
     if ( ok ) ok = xl6AstBindSourceNamespace(result.root, ns);
     if ( ok ) {
-        ok = xl6ImportsExpandModule(result.root, sourcePath, diags, deps);
+        ok = xl6ImportsExpandModuleWithFiles(result.root, sourcePath, diags, deps, &fileNamespaces);
     }
     if ( ok ) {
-        ok = xl6ImportsPrepareSourceModule(result.root, ns, symbols, diags);
+        ok = xl6ImportsPrepareSourceModule(result.root, ns, visibleNs, &fileNamespaces, symbols, diags);
     }
     if ( ok && result.root != NULL ) {
         xl6ImportsDropDuplicateImportedDecls(root, result.root);
@@ -2398,6 +2438,7 @@ static int xl6ImportsMergeSourceFile(
     }
     xl6ImportsCopySourceDiagnostics(diags, &result.diags);
     xl6ParseResultFree(&result);
+    xl6PackageStringListFree(&fileNamespaces);
     return ok;
 }
 
@@ -2420,6 +2461,8 @@ static int xl6ImportsMergeManifestSourcesAsModule(
     if ( moduleRoot == NULL ) {
         return 0;
     }
+    XL6_PackageStringList fileNamespaces;
+    xl6PackageStringListInit(&fileNamespaces);
     ok = 1;
     for ( i = 0; ok && i < manifest->xlSources.count; ++i ) {
         char path[512];
@@ -2438,7 +2481,7 @@ static int xl6ImportsMergeManifestSourcesAsModule(
         ok = xl6SourceOverlayParse(deps ? deps->sourceOverlay : NULL, path, &result);
         if ( ok ) ok = xl6AstBindSourceNamespace(result.root, ns);
         if ( ok ) {
-            ok = xl6ImportsExpandModule(result.root, path, diags, deps);
+            ok = xl6ImportsExpandModuleWithFiles(result.root, path, diags, deps, &fileNamespaces);
         }
         if ( ok && result.root != NULL ) {
             /*
@@ -2456,13 +2499,14 @@ static int xl6ImportsMergeManifestSourcesAsModule(
         xl6ParseResultFree(&result);
     }
     if ( ok ) {
-        ok = xl6ImportsPrepareSourceModule(moduleRoot, ns, symbols, diags);
+        ok = xl6ImportsPrepareSourceModule(moduleRoot, ns, ns, &fileNamespaces, symbols, diags);
     }
     if ( ok ) {
         xl6ImportsDropDuplicateImportedDecls(root, moduleRoot);
         xl6AstMoveChildren(root, moduleRoot);
     }
     xl6AstFree(moduleRoot);
+    xl6PackageStringListFree(&fileNamespaces);
     return ok;
 }
 
@@ -2473,6 +2517,7 @@ static int xl6ImportsLoadOne(
     XL6_DiagList* diags,
     XL6_ImportDeps* deps,
     XL6_ImportSymbolTable* symbols,
+    XL6_PackageStringList* fileNamespaces,
     int exposeNamespace,
     char** outNamespace,
     int* outBuiltin)
@@ -2653,6 +2698,16 @@ static int xl6ImportsLoadOne(
         return 0;
     }
     if ( sourceStatus > 0 ) {
+        char fileNamespace[64];
+        const char* identity = xl6ImportsDirectSourceIdentity(deps, xlSourcePath,
+            fileNamespace, sizeof(fileNamespace));
+        if (!identity || (fileNamespaces &&
+            !xl6ImportsStringListAppendUnique(fileNamespaces, fileNamespace))) {
+            xl6DiagAddFile(diags, xl6AstSourcePath(importNode), importNode->line,
+                importNode->column, "cannot establish source import identity");
+            xrtFree(target);
+            return 0;
+        }
         xl6ImportsNamespaceFromTarget(nsBuffer, sizeof(nsBuffer), target);
         ns = nsBuffer[0] != '\0' ? nsBuffer : target;
         wasLoaded = xl6ImportsNamespaceIsLoaded(symbols, ns);
@@ -2666,7 +2721,7 @@ static int xl6ImportsLoadOne(
             ok = 0;
         }
         if ( ok && !wasLoaded ) {
-            ok = xl6ImportsMergeSourceFile(root, xlSourcePath, ns, diags, deps, symbols);
+            ok = xl6ImportsMergeSourceFile(root, identity, fileNamespace, ns, diags, deps, symbols);
         }
         if ( ok ) {
             xl6ImportsNamespaceMarkLoaded(symbols, ns);
@@ -3166,6 +3221,12 @@ static int xl6ImportsRewriteNamespaceRefs(
 
 int xl6ImportsExpandModule(XL6_AstNode* root, const char* sourcePath, XL6_DiagList* diags, XL6_ImportDeps* deps)
 {
+    return xl6ImportsExpandModuleWithFiles(root, sourcePath, diags, deps, NULL);
+}
+
+static int xl6ImportsExpandModuleWithFiles(XL6_AstNode* root, const char* sourcePath,
+    XL6_DiagList* diags, XL6_ImportDeps* deps, XL6_PackageStringList* fileNamespaces)
+{
     XL6_ImportDeps localDeps;
     XL6_ImportSymbolTable symbols;
     XL6_ImportNameMap directImports;
@@ -3250,6 +3311,7 @@ int xl6ImportsExpandModule(XL6_AstNode* root, const char* sourcePath, XL6_DiagLi
                      diags,
                      deps,
                      &symbols,
+                     fileNamespaces,
                      !selective && alias == NULL,
                      &canonicalNs,
                      &builtin) ) {

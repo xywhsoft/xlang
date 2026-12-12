@@ -1,0 +1,10 @@
+int loads = 0
+loads += 1
+
+export class Box
+    int value = 42
+end
+
+export func loadCount() as int
+    return loads
+end

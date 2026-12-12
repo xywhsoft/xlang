@@ -1,0 +1,10 @@
+from "import_same_file_common/box.xl" import Box
+from "import_same_file_common/helper.xl" import readBox
+import "import_same_file_common/./box.xl" as same
+
+func main(...) as int
+    Box box = same.Box()
+    assert readBox(box) == 42
+    assert same.loadCount() == 1
+    return 0
+end

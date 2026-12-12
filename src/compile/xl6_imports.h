@@ -58,6 +58,8 @@ typedef struct XL6_ImportDeps {
      * 因此共享依赖仍可从不同导入分支正常进入。
      */
     XL6_PackageStringList activeSources;
+    /* Compile-unit identities for direct file imports, shared across branches. */
+    XL6_PackageStringList sourceModules;
     char** packageIds;
     size_t packageCount;
     XL6_ImportNativeItem* natives;

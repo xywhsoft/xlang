@@ -1,0 +1,5 @@
+from "box.xl" import Box
+
+export func readBox(Box box) as int
+    return box.value
+end
