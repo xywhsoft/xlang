@@ -1,0 +1,212 @@
+{
+  "status": "screened-only",
+  "platform": "win_x64",
+  "sourceCommit": "5b8cdbdb1d0317d08bed498c1f4628194ffa4049",
+  "previous": {
+    "path": "F:/CodexTestData/xlang-lsp-0504-empty-argument/windows/xlang-ls.exe",
+    "sha256": "62eccbf15cb0cd8333287ab997ccd34e8577fed94afb23b5f0bfc44c08192d57",
+    "bytes": 11773406
+  },
+  "runtime": {
+    "xl.exe": "4a035e0425f4e0b3dc555a656d4448aec09a4daa27e150d37c2f2240eccff5fe",
+    "xl.dll": "2406ef6dc702810adb73235dbc2b7ec85ce36ffd69a98cf0f569ed234d91f800",
+    "xlc.dll": "da7c982e5a5ef52bcd4188d385fe9a2483f121f07e61c1d29fa5fc7dfbc735d6",
+    "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+    "xlang_ide.exe": "86f047ea3415bc8cedab271078740fe1582024bc7afb2b239fa503e903de966e",
+    "xlang_ide_xge.dll": "fcff647fb16551b940f7b9191bd1abded97e0fc2c6a0383ff6999f2af3299ae9",
+    "xlang-ls.exe": "9a0d390e027f7a52a84dc5a04c376e92fa13cd6ec79b1314d4ad1482699247ae"
+  },
+  "installed": false,
+  "externalPublishPerformed": false,
+  "question": "Estimate the opportunity for incremental typed IR verification of direct, exact signed 64-bit integer operands. The screen does not authorize reuse.",
+  "method": "Two alternating process pairs per case, 15 ordinary stdio checks in each process. Compare response facts and work counters for every step. Time the additional screening and full native verifier independently with xrtTimer. All original verification remains active. No queries excluded from each 12-edit hot chain.",
+  "criteria": "Same source coordinates throughout, same text length and previous expression eligibility, one changed direct signed 64-bit integer operand with magnitude at most 127 before and after. Recheck opcode, contextual value and operator operand ABI. Width changes at 9 to 10 fail the screen.",
+  "estimate": "Sum of measured full verifier time on qualifying edits minus screening time across all edits, divided by uninstrumented control hot request time. Measured on distinct processes. Optimistic estimate only, not a demonstrated speedup or correctness proof.",
+  "processes": 16,
+  "requests": 240,
+  "pairedResponses": 120,
+  "pairedWork": 120,
+  "scripts": [
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0505-verifier-screen/probe.c",
+      "sha256": "cb92cfa458f3491d6debf3b85be574bbda70783cba3179c04d5ce2a4bf800e6e",
+      "bytes": 2366
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0505-verifier-screen/build-ir.py",
+      "sha256": "b3a4d5d6c8d381c48c441ca7356a9edc86ac4857457836b011c595514fa098e2",
+      "bytes": 6369
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0505-verifier-screen/run-ir.py",
+      "sha256": "23304f243aa650d9ab3726df04abf57fb93df64447c86ffebe96dbe870cba366",
+      "bytes": 7699
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0505-verifier-screen/receipt.py",
+      "sha256": "a7794ce11d5cdf695befcf568d84000982f06b874ff84e7083e7a8bb9ceafc79",
+      "bytes": 3509
+    }
+  ],
+  "build": {
+    "path": "F:/CodexTestData/xlang-lsp-0505-verifier-screen/ir-profile/build-result.json",
+    "sha256": "8699d41a1a181e011c79fcdcf8078a066017986339a316077905165f067d2175",
+    "bytes": 69626
+  },
+  "raw": {
+    "path": "F:/CodexTestData/xlang-lsp-0505-verifier-screen/ir-diagnostic-run/result.json",
+    "sha256": "25253be6385758ca00cb5ccb1f82e6ce3a64373d9b2d59e03426c4c277aae434",
+    "bytes": 145733
+  },
+  "traces": {
+    "path": "F:/CodexTestData/xlang-lsp-0505-verifier-screen/ir-diagnostic-run/checked.jsonl",
+    "sha256": "65345ffd98b582706c96aec455e2be788d48bbd1cc91a67cc2e56beed5155489",
+    "bytes": 49758
+  },
+  "cases": {
+    "32-single-literal": {
+      "samples": 24,
+      "control": {
+        "samples": 24,
+        "p50": 5.62665,
+        "p95": 5.9178,
+        "maximum": 6.0907
+      },
+      "probe": {
+        "samples": 24,
+        "p50": 5.812049999999999,
+        "p95": 6.0926,
+        "maximum": 6.8326
+      },
+      "verify": {
+        "samples": 24,
+        "p50": 1.3923000078648329,
+        "p95": 1.4969001058489084,
+        "maximum": 1.510400092229247
+      },
+      "gate": {
+        "samples": 24,
+        "p50": 0.013499986380338669,
+        "p95": 0.018600025214254856,
+        "maximum": 0.020900042727589607
+      },
+      "eligible": 22,
+      "nodes": [
+        6155
+      ],
+      "categories": [
+        -9,
+        1
+      ],
+      "estimatedUpperPercent": 22.7
+    },
+    "512-single-literal": {
+      "samples": 24,
+      "control": {
+        "samples": 24,
+        "p50": 85.6309,
+        "p95": 94.4961,
+        "maximum": 95.8653
+      },
+      "probe": {
+        "samples": 24,
+        "p50": 85.30205000000001,
+        "p95": 94.4875,
+        "maximum": 99.1443
+      },
+      "verify": {
+        "samples": 24,
+        "p50": 26.182400004472584,
+        "p95": 29.33849999681115,
+        "maximum": 31.165300053544343
+      },
+      "gate": {
+        "samples": 24,
+        "p50": 0.6667000125162303,
+        "p95": 1.0891000274568796,
+        "maximum": 1.1107000755146146
+      },
+      "eligible": 22,
+      "nodes": [
+        97835
+      ],
+      "categories": [
+        -9,
+        1
+      ],
+      "estimatedUpperPercent": 27.67
+    },
+    "32-imported-literal": {
+      "samples": 24,
+      "control": {
+        "samples": 24,
+        "p50": 7.74465,
+        "p95": 8.1628,
+        "maximum": 8.2567
+      },
+      "probe": {
+        "samples": 24,
+        "p50": 7.794700000000001,
+        "p95": 8.8161,
+        "maximum": 13.0227
+      },
+      "verify": {
+        "samples": 24,
+        "p50": 1.3879499747417867,
+        "p95": 1.5836999518796802,
+        "maximum": 1.6020999755710363
+      },
+      "gate": {
+        "samples": 24,
+        "p50": 0.014749995898455381,
+        "p95": 0.03629992716014385,
+        "maximum": 0.0366999302059412
+      },
+      "eligible": 22,
+      "nodes": [
+        6156
+      ],
+      "categories": [
+        -9,
+        1
+      ],
+      "estimatedUpperPercent": 16.57
+    },
+    "512-imported-literal": {
+      "samples": 24,
+      "control": {
+        "samples": 24,
+        "p50": 117.34625,
+        "p95": 129.8145,
+        "maximum": 130.9631
+      },
+      "probe": {
+        "samples": 24,
+        "p50": 116.462,
+        "p95": 126.556,
+        "maximum": 141.0871
+      },
+      "verify": {
+        "samples": 24,
+        "p50": 26.036249997559935,
+        "p95": 28.558599995449185,
+        "maximum": 35.85179999936372
+      },
+      "gate": {
+        "samples": 24,
+        "p50": 0.7498000049963593,
+        "p95": 1.1301999911665916,
+        "maximum": 1.2076999992132187
+      },
+      "eligible": 22,
+      "nodes": [
+        97836
+      ],
+      "categories": [
+        -9,
+        1
+      ],
+      "estimatedUpperPercent": 20.12
+    }
+  }
+}
