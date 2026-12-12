@@ -1291,6 +1291,7 @@ static void dispatch(server* s,const xvalue* message)
 #endif
   put(scope,"definitionInputProof",xrtValueBool(true));
   if(!s->cliDiagnostics){
+   put(cap,"declarationProvider",xrtValueBool(true));
    put(cap,"typeDefinitionProvider",xrtValueBool(true));
    put(cap,"implementationProvider",xrtValueBool(true));
    put(scope,"implementationInputProof",xrtValueBool(true));
@@ -1312,7 +1313,7 @@ static void dispatch(server* s,const xvalue* message)
   put(scope,"referenceCompilationOwners",xrtValueBool(!s->cliCompletion && !s->cliDiagnostics));
   put(scope,"renameCandidate",xrtValueInt(!s->cliCompletion && !s->cliDiagnostics?1:0));
 #endif
-  put(info,"name",xrtValueString(sv("xlang-ls"))); put(info,"version",xrtValueString(sv("0.137"))); put(result,"serverInfo",info); s->hierarchicalSymbols=hierarchical;s->initialized=1; s->checkOnSave=check; response(s,id,result,0,NULL); return;
+  put(info,"name",xrtValueString(sv("xlang-ls"))); put(info,"version",xrtValueString(sv("0.138"))); put(result,"serverInfo",info); s->hierarchicalSymbols=hierarchical;s->initialized=1; s->checkOnSave=check; response(s,id,result,0,NULL); return;
  }
  if(!s->initialized) { if(id) response(s,id,NULL,-32002,"Server not initialized."); return; }
  if(s->shutdown) { if(id) response(s,id,NULL,-32600,"Server has shut down."); return; }
@@ -1431,7 +1432,11 @@ static void dispatch(server* s,const xvalue* message)
  if(!strcmp(method,"xlang/referenceStats")){if(id)referenceStats(s,id);return;}
  if(!strcmp(method,"xlang/workspaceDiscoveryState")){if(id)automaticWorkspaceState(s,id);return;}
 #endif
- if(!strcmp(method,"textDocument/definition")) { if(id) semanticQuery(s,id,params,0); return; }
+ /* xlang's definition index binds a use to the declaring identifier. */
+ if(!strcmp(method,"textDocument/definition") || (!s->cliDiagnostics && !strcmp(method,"textDocument/declaration"))) {
+  if(id) semanticQuery(s,id,params,0);
+  return;
+ }
 #ifdef XLS_COMPILER_XRT
  if(!strcmp(method,"textDocument/typeDefinition") && !s->cliDiagnostics) {if(id)semanticQuery(s,id,params,SEMANTIC_TYPE_DEFINITION);return;}
  if(!strcmp(method,"textDocument/implementation") && !s->cliDiagnostics) {if(id)semanticQuery(s,id,params,SEMANTIC_IMPLEMENTATION);return;}

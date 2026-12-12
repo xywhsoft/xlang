@@ -1,5 +1,13 @@
 # xlang 定义跳转
 
+## 转到声明
+
+原生服务从 0.138 开始公布 `declarationProvider`。客户端可直接对已打开的文档发送 `textDocument/declaration`，传入 `textDocument.uri` 和 UTF-16 `position`。无需先保存或手动检查。标准响应为一个 `Location` 或 `null`。启用 `definitionInputProof` 的客户端还可核对目标文件的版本和摘要。显式选择 CLI 诊断后端时不提供此请求。
+
+例如在 `box.value` 的 `value` 上请求声明，目标是字段名。请求 `textDocument/typeDefinition` 则定位到字段类型的声明。服务和 IDE 的 F12 共用编译器提供的声明位置，保留重载选择和局部遮蔽，IDE 继续发送 `textDocument/definition`。未保存的依赖发生变更时，普通请求重新定位，携带旧 `checkId` 的请求返回 `-32801`。过期文档版本或落在代理对中间的位置返回 `-32602`。
+
+## IDE 定义导航
+
 开发版配合原生服务 0.24，打开命名 `.xl` 即可按 F12 或选择“转到定义”，无需先执行检查，也无需保存入口和已打开依赖。动作的稳定 ID 为 69，名称为 `language.definition`。IDE 先确认所有命名输入的同步状态，再发送标准定义请求；返回位置包含协商后的目标文件证明，核验后才跳转。旧服务和显式检查仍使用原有严格批次路径：选择支持 `check --json --semantic-index` 的编译器，执行“检查当前 xlang 文档（含未保存依赖）”，然后查询定义。
 
 局部变量、参数、同名遮蔽、函数重载与模块导入使用编译器实际符号 ID；函数调用优先采用 CALL 节点已解析的重载 ID，参数和成员接收对象保留自己的身份。显式类型标记可按同批次 TypeId 跳转到 class、union、enum、typedef 和 extern type 声明。支持新增类型事实的编译器还可定位 protocol、`extends` 基类、已检查的泛型约束与泛型参数。目标选区来自真实声明 token，导入内部改名不改变原始位置。缺少可导出的声明或语义事实时返回空结果。引用查找、隐式成员补全与所有生成实体定位仍待实施。

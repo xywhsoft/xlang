@@ -82,7 +82,7 @@ def check_correctness(report, candidate_directory):
     if selection_required or type_hierarchy_required or 'inputReportSha256' in protocol:
         check_protocol_runs(protocol, Path(protocol_ref['path']), report['matrixInput']['sha256'], baseline,
                             candidate['xlang_ide_xge.dll'], selection_required=selection_required,
-                            type_hierarchy_required=type_hierarchy_required)
+                            type_hierarchy_required=type_hierarchy_required, candidate_version=report['candidateVersion'])
     require(gui_count >= 11 and protocol_count >= 46, 'Incomplete paired IDE or protocol coverage.')
 
     if selection_required:

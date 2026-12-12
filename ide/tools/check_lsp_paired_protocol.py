@@ -29,19 +29,25 @@ PROTOCOL_SUITES = tuple((
 DECODER_BUILD = 'semantic_color_result_test-build'
 
 
-def paired_suites(selection_required, type_hierarchy_required=False):
+def paired_suites(selection_required, type_hierarchy_required=False, candidate_version=None):
     suites = (*PROTOCOL_SUITES, 'selection') if selection_required else PROTOCOL_SUITES
-    return (*suites, 'type_hierarchy') if type_hierarchy_required else suites
+    if type_hierarchy_required:
+        suites += ('type_hierarchy',)
+    # Historical receipts retain the suite list supported by that server.
+    if candidate_version and tuple(map(int, candidate_version.split('.'))) >= (0, 138):
+        suites += ('declaration',)
+    return suites
 
 
 def check_protocol_runs(protocol, receipt, input_digest, baseline, sdk_digest, *,
-                        selection_required=False, type_hierarchy_required=False):
+                        selection_required=False, type_hierarchy_required=False, candidate_version=None):
     require(protocol['inputReportSha256'] == input_digest and
             protocol['liveReleaseBefore'] == baseline and
             all(protocol['liveReleaseAfter'].get(name) == baseline[name] for name in ANALYSIS_BASELINE_FILES),
             'The stdio run belongs to a different candidate input or installed runtime.')
     suites = protocol['suites']
-    require(tuple(row['name'] for row in suites) == (DECODER_BUILD, *paired_suites(selection_required, type_hierarchy_required)),
+    expected = paired_suites(selection_required, type_hierarchy_required, candidate_version)
+    require(tuple(row['name'] for row in suites) == (DECODER_BUILD, *expected),
             'The paired protocol suite is incomplete or out of order.')
     decoder = receipt.parent / 'decoder'
     require(sha(decoder / 'semantic_color_result_test.exe') == protocol['decoderSha256'] and
@@ -103,7 +109,7 @@ def run(args):
         programs = dict(server=dict(path=candidate / 'xlang-ls.exe', sha256=receipt['serverSha256']))
         with runtime_programs(programs, runtime) as active:
             for name in paired_suites(frozen / 'src/ui/language_selection.inc' in inputs,
-                                      report.get('typeHierarchyGuiRequired', False)):
+                                      report.get('typeHierarchyGuiRequired', False), report['candidateVersion']):
                 script = Path(__file__).with_name(f'check_lsp_{name}.py')
                 command = [sys.executable, '-X', 'utf8', '-B', script,
                            '--server', active['server']['path'], '--output', output / name]
