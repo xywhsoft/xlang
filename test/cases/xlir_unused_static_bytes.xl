@@ -1,0 +1,4 @@
+func main(...) as int
+    bytes unused = b"\x01\x02"
+    return 0
+end

@@ -4517,6 +4517,18 @@ static int xl6IrVerifyLocalStreams(const XL6_IrModule* module, XL6_DiagList* dia
         XL6_IrNodeId span = item ? item : xl6IrLocalReadSpanStorageInitializer(module, storage);
         const XL6_IrType* type = xl6IrTypeGet(&module->types, i->type);
         const bool staticView = type && type->cAbi == XL6_IR_C_ABI_STATIC_BYTES_VIEW;
+        if (staticView && i->kind == XL6_IR_INSTR_DISCARD && i->operandCount == 1 &&
+            !i->targetSymbol) {
+            /* Dead trivial storage rewrites the initializer's store to a
+             * discard. The same exact static producer must still feed it. */
+            const XL6_IrInstruction* input =
+                xl6IrValueDefinition(module, module->operands[i->firstOperand], NULL);
+            XL6_IrNodeId initializer = xl6IrLocalReadSpanInitializer(module, i->origin);
+            if (!initializer || !input || input->origin != initializer ||
+                input->type != i->type || !xl6IrStaticBytesViewInstructionCompatible(module, input))
+                goto invalid;
+            continue;
+        }
         if (staticView && (i->kind == XL6_IR_INSTR_RUNTIME_CALL
                 ? !xl6IrStaticBytesViewInstructionCompatible(module, i)
                 : !span || (i->kind != XL6_IR_INSTR_LOAD && i->kind != XL6_IR_INSTR_STORE))) goto invalid;
