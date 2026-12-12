@@ -1,4 +1,4 @@
-"""Verify real pure postpass reuse over stdio; not complete final-IR incrementality.
+"""Verify typed table reuse and the raw postpass fallback over stdio.
 
 Uses open overlays, two edit shapes and two module topologies. The optional
 reference image checks all standard result facts in the same source directory.
@@ -11,6 +11,7 @@ import json
 from check_lsp_automatic_diagnostics import AutomaticClient
 from check_lsp_module_semantics import initialize,checked
 from benchmark_lsp_analysis import make_body
+from check_lsp_expression_tables import check_work
 
 
 def sha(path):
@@ -54,13 +55,17 @@ def main():
                                 answers.append({k:v for k,v in value.items() if k not in ('analysis','durationMs','checkId')})
                                 if variant=='candidate':
                                     raw=value['analysis']['irFragments'];work=value['analysis']['irDerived']
-                                    assert work['contexts']==2 and 0<work['bytes']<=raw['bytes']<=32*1024*1024,(case,step,raw,work)
-                                    if not step:assert not work['reused'] and not work['nodesSkipped'] and work['captured']>0,(case,step,work)
-                                    elif step<4:
-                                        assert work['reused']>0 and work['nodesSkipped']>=raw['nodesReused'] and work['rowsApplied']>0,(case,step,raw,work)
-                                    else:assert work==exact,(case,step,work,exact)
-                                    if step==3:exact=work.copy()
-                                    values.append(dict(step=step,version=generation+1,raw=raw,derived=work))
+                                    tables=value['analysis']['lastBuildPersistentIr']
+                                    shared=edit=='literal' and step>0
+                                    check_work(value['analysis'],shared)
+                                    if not shared:
+                                        assert work['contexts']==2 and 0<work['bytes']<=raw['bytes']<=32*1024*1024,(case,step,raw,work)
+                                        if not step:assert not work['reused'] and not work['nodesSkipped'] and work['captured']>0,(case,step,work)
+                                        elif step<4:
+                                            assert work['reused']>0 and work['nodesSkipped']>=raw['nodesReused'] and work['rowsApplied']>0,(case,step,raw,work)
+                                    if step==4:assert (raw,work,tables)==exact,(case,step,work,exact)
+                                    if step==3:exact=(raw,work,tables)
+                                    values.append(dict(step=step,version=generation+1,raw=raw,derived=work,tables=tables))
                             if reference:assert answers[0]==answers[1],(case,step,answers)
                     finally:
                         for variant,client in clients:

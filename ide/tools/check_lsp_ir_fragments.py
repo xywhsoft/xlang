@@ -1,6 +1,6 @@
 """Raw IR fragment provenance on the real retained static-check wire path.
 
-Exercise exact/root/input-scope hits,real literal edits,nonlocal region
+Exercise exact/root/input-scope hits,operator and literal edits,nonlocal region
 renumbering,compile errors/recovery andunchanged foreground methods. Counters
 describe model creation,not work done by an exact hit or whole-model memory.
 """
@@ -12,8 +12,9 @@ from check_language_definitions import position
 def source(edit=0):
     body='\ufeff// 中文😀\r\nfunc identity(int value) as int\r\n return value\r\nend\r\n'
     for i in range(8):
-        value='99999' if i==3 and edit==1 else str(i)
-        body+=f'func helper_{i}(int value) as int\r\n int local = value + {value}\r\n if local > 0 then\r\n'
+        # Change the operator too so this still exercises raw restoration.
+        expr='- 99999' if i==3 and edit==1 else f'+ {i}'
+        body+=f'func helper_{i}(int value) as int\r\n int local = value {expr}\r\n if local > 0 then\r\n'
         if i==3 and edit==2:body+=' if local > 2\r\n local = local + 5\r\n end\r\n'
         if i==3 and edit==3:body+=' int inserted = 3\r\n local = local + inserted\r\n'
         body+=' local = identity(local)+1\r\n'*12+' end\r\n return local\r\nend\r\n'
@@ -49,7 +50,10 @@ def main():
             else:assert value['activeParameter']==1 and value['signatures'][value['activeSignature']]['label']=='choose(int left, string right) as int'
         cases.append(dict(method=method,target=index,version=version,analysis=analysis));return analysis
     try:
-        c.send('initialize',dict(capabilities={},initializationOptions=dict(automaticDiagnostics=False,checkOnSave=False)),1);init,_=c.reply(1);assert init['result']['serverInfo']['version']=='0.101';c.send('initialized',{})
+        c.send('initialize',dict(capabilities={},initializationOptions=dict(automaticDiagnostics=False,checkOnSave=False)),1);init,_=c.reply(1)
+        report['serverInfo']=init['result']['serverInfo']
+        assert report['serverInfo']['name']=='xlang-ls' and report['serverInfo']['version']
+        c.send('initialized',{})
         original=source()
         for p in paths:c.open(p,original,1)
         a=call(0,original,1);cold=a['irFragments'];assert cold['captured']>0 and not cold['reused'] and not cold['textNodes']

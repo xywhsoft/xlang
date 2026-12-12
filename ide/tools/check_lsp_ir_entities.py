@@ -10,6 +10,7 @@ from check_lsp_automatic_diagnostics import AutomaticClient
 from check_lsp_module_semantics import initialize
 from check_language_definitions import position
 from check_lsp_analysis_configuration import LISTS,PROFILE
+from check_lsp_expression_tables import check_work
 
 def source(helpers=40,prefix=False,local=False,body=1,rename=False,broken=False):
     name='input' if rename else 'value'
@@ -46,7 +47,11 @@ def main():
             first=check();eligible=first['analysis']['irFragments']['captured'];assert eligible==39 and first['analysis']['irFragments']['declined']==3 and not first['analysis']['irFragments']['reused'];done('cold-capture',ir=first['analysis']['irFragments'])
             exact=check();assert exact['analysis']['builds']==first['analysis']['builds'] and exact['analysis']['irFragments']==first['analysis']['irFragments'];done('exact-hit-is-not-new-work')
             for name,options,changed in [('insert-function',dict(prefix=True),0),('insert-local',dict(prefix=True,local=True),1),('change-body',dict(prefix=True,local=True,body=2),0),('change-header',dict(prefix=True,local=True,rename=True),0),('remove-function',dict(local=True),0)]:
-                version+=1;current=source(**options);c.change(dep,current,version);v=check();ir=v['analysis']['irFragments'];assert ir['reused']>=eligible-changed and ir['checked']>0 and ir['nodesReused']>100,ir;done(name,ir=ir)
+                version+=1;current=source(**options);c.change(dep,current,version);v=check();ir=v['analysis']['irFragments']
+                check_work(v['analysis'],name=='change-body')
+                if name!='change-body':
+                    assert ir['reused']>=eligible-changed and ir['checked']>0 and ir['nodesReused']>100,ir
+                done(name,ir=ir,tables=v['analysis']['lastBuildPersistentIr'])
             c.request+=1;c.send('textDocument/definition',dict(textDocument=dict(uri=dep.as_uri()),version=version,position=position(current,current.index('helper_1(local)'))),c.request);nav,_=c.reply(c.request);assert nav['result']['uri']==dep.as_uri() and nav['result']['range']['start']==position(current,current.index('helper_1(int')),nav;done('current-remapped-global-navigation')
             stable=check();c.open(extra,'func incomplete(',1);unrelated=check();assert unrelated['analysis']['builds']==stable['analysis']['builds'] and unrelated['analysis']['irFragments']==stable['analysis']['irFragments'];c.send('textDocument/didClose',dict(textDocument=dict(uri=extra.as_uri())));done('unrelated-topology-retains-current-model')
             version+=1;current=source(broken=True);c.change(dep,current,version);broken=check(False);assert not any(broken['analysis']['irFragments'].values());done('semantic-error-does-not-publish-ir')
