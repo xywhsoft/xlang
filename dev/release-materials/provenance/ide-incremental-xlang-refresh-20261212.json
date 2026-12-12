@@ -1,0 +1,606 @@
+{
+  "schema": 1,
+  "status": "verified-gui-candidate",
+  "runtimeUnchanged": true,
+  "externalPublishPerformed": false,
+  "scope": "Large xlang editor refresh on Windows. Same 0488 language server and matched IDE dependency set in all comparisons. Exact prior object rebuild. Only languages.o was replaced.",
+  "baseline": {
+    "path": "F:/CodexTestData/xlang-lsp-0488-cursor-word-shared/pair/pair-input.json",
+    "bytes": 1282,
+    "sha256": "a90aae87a537eb34a687007bdeb4e19899fb3ba845de7b900dc4b6f0452b1c34"
+  },
+  "baselineIde": "8afe1801a18a704dc3d2589edbc89009a06fa80451ff6866528c8c80df59c87e",
+  "testedServer": "4c6cb001166ac37351da4f401d772bdc0635e7cc01ad119f4766010f57a07b71",
+  "runtime": {
+    "xl.exe": "4a035e0425f4e0b3dc555a656d4448aec09a4daa27e150d37c2f2240eccff5fe",
+    "xl.dll": "2406ef6dc702810adb73235dbc2b7ec85ce36ffd69a98cf0f569ed234d91f800",
+    "xlc.dll": "da7c982e5a5ef52bcd4188d385fe9a2483f121f07e61c1d29fa5fc7dfbc735d6",
+    "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+    "xlang_ide_xge.dll": "fcff647fb16551b940f7b9191bd1abded97e0fc2c6a0383ff6999f2af3299ae9",
+    "xlang_ide.exe": "6871fbe562f110cc7d7ea337e15a9b02622f12542d0e590571a95e64db5410fa",
+    "xlang-ls.exe": "7c93497c35e1ebae703cd8b88fead6b0671568fa57dc193701ef193681b3dfe2"
+  },
+  "policies": [
+    "Compare full text bytes at UTF-8 and CRLF boundaries before using any saved tokens.",
+    "Crossing lexical spans or changed line breaks fall back to full scanning. Only retain original xlang output.",
+    "Cache at most one large editor per UI thread with up to 8 MiB of text and array payload capacity. Release on widget destruction.",
+    "Only reuse generated fold geometry if an isolated line leaves its stack action unchanged. Read live collapse flags."
+  ],
+  "stages": {
+    "lex": {
+      "sourceCommit": "1879e34a843b864bda3d030d691b825d59461e12",
+      "sources": {
+        "languages.c": "30ee2d50afae2f01f9a8f3d521ad9a180a899bbef132421ff5548c145f6a9547",
+        "xlang_edit_lexer.inc": "ba52cb1055b19d1b3e5ef2e752be478007c53323f67e500ccb19bbf95c1eb69e"
+      },
+      "build": {
+        "path": "F:/CodexTestData/xlang-lsp-0489-editor-line-lexer/lex/result.json",
+        "bytes": 407841,
+        "sha256": "e63e895c7bb5848b1a019186b3cfd7d3835c15bd438dd431bb3ec71d341b1923"
+      },
+      "pair": {
+        "path": "F:/CodexTestData/xlang-lsp-0489-editor-line-lexer/lex/pair-input.json",
+        "bytes": 1303,
+        "sha256": "07f361440913ebfd62c1a2d4ea71fe0e986d62fef00d5d6fe5ec049f864c7607"
+      },
+      "candidate": "af17a29e721e4cdb4a3578417df16dfe3a2c2d815d88a1444fb07ded3b38c029",
+      "languageChecks": {
+        "path": "F:/CodexTestData/xlang-lsp-0489-editor-line-lexer/lex/language_test.log",
+        "bytes": 158,
+        "sha256": "c190ce869518fb92629f8220bcf13f8b814b7b13994e09b79f223ebfbaaed85f"
+      },
+      "extendedFixture": {
+        "path": "F:/CodexTestData/xlang-lsp-0489-editor-line-lexer/lex/direct.json",
+        "bytes": 23791,
+        "sha256": "5cc8b58fe27f7952c55005baa567a9150eab00cccb5abda0b0923e4051cda016"
+      },
+      "extendedChecks": 4080,
+      "gui": {
+        "path": "F:/CodexTestData/xlang-lsp-0489-editor-line-lexer/lex/gui/result.json",
+        "bytes": 321325,
+        "sha256": "1b105a7c309bfd02422ac9cde244582cf0ed4475d61ba9dd2f0d859d35cca9e9"
+      },
+      "guiChecks": 19,
+      "frames": {
+        "path": "F:/CodexTestData/xlang-lsp-0489-editor-line-lexer/lex/frames/result.json",
+        "bytes": 8298,
+        "sha256": "1e7a19d78fa36b410d21eb5738192406f9ba015aeb8cfb296ea55d61be788710"
+      },
+      "p50AndP95Ms": {
+        "1048576-auto-next": {
+          "input": [
+            11.4845,
+            31.0892
+          ],
+          "submitToReady": [
+            3.98,
+            6.714
+          ],
+          "sendToReceive": [
+            47.411,
+            243.821
+          ],
+          "renderSubmitted": [
+            80.8112,
+            277.7301
+          ]
+        },
+        "1048576-auto-stock": {
+          "input": [
+            17.9601,
+            40.9794
+          ],
+          "submitToReady": [
+            3.7671,
+            10.5388
+          ],
+          "sendToReceive": [
+            44.8557,
+            153.0514
+          ],
+          "renderSubmitted": [
+            86.4398,
+            185.5055
+          ]
+        },
+        "1048576-forced-next": {
+          "input": [
+            10.4268,
+            16.2707
+          ],
+          "submitToReady": [
+            3.96,
+            13.1849
+          ],
+          "sendToReceive": [
+            57.8983,
+            194.5911
+          ],
+          "renderSubmitted": [
+            86.5241,
+            227.592
+          ]
+        },
+        "1048576-forced-stock": {
+          "input": [
+            17.6794,
+            37.1621
+          ],
+          "submitToReady": [
+            3.3876,
+            3.925
+          ],
+          "sendToReceive": [
+            59.6829,
+            171.8504
+          ],
+          "renderSubmitted": [
+            89.102,
+            214.739
+          ]
+        },
+        "8192-auto-next": {
+          "input": [
+            2.2185,
+            2.5066
+          ],
+          "submitToReady": [
+            2.6186,
+            3.1568
+          ],
+          "sendToReceive": [
+            43.7874,
+            137.3068
+          ],
+          "renderSubmitted": [
+            55.9089,
+            168.2021
+          ]
+        },
+        "8192-auto-stock": {
+          "input": [
+            1.9903,
+            2.3155
+          ],
+          "submitToReady": [
+            2.6082,
+            4.9901
+          ],
+          "sendToReceive": [
+            45.0096,
+            211.5062
+          ],
+          "renderSubmitted": [
+            58.0157,
+            241.6373
+          ]
+        },
+        "8192-forced-next": {
+          "input": [
+            1.9766,
+            2.3173
+          ],
+          "submitToReady": [
+            2.5545,
+            3.0514
+          ],
+          "sendToReceive": [
+            41.6725,
+            230.1705
+          ],
+          "renderSubmitted": [
+            56.3343,
+            249.161
+          ]
+        },
+        "8192-forced-stock": {
+          "input": [
+            1.8416,
+            2.1065
+          ],
+          "submitToReady": [
+            2.6051,
+            2.9247
+          ],
+          "sendToReceive": [
+            36.1903,
+            146.7136
+          ],
+          "renderSubmitted": [
+            56.9599,
+            166.3686
+          ]
+        }
+      }
+    },
+    "folds": {
+      "sourceCommit": "5fbba55f0128ffb56c066a255a6a68ab106ce263",
+      "sources": {
+        "languages.c": "ae92800078873ba9f7f6ff3b24459b23da0c032b797ce6e261b2ba222a5b78d1",
+        "xlang_edit_lexer.inc": "1bbf578ad67bdb25eb4b03ba45878735031f22d0601409551a7f1b3741096afd"
+      },
+      "build": {
+        "path": "F:/CodexTestData/xlang-lsp-0489-editor-line-lexer/folds/result.json",
+        "bytes": 407883,
+        "sha256": "63c5eb05d1ac04eaee71efdf1d98df3309376570146113e1eadcc8bcbff5d41e"
+      },
+      "pair": {
+        "path": "F:/CodexTestData/xlang-lsp-0489-editor-line-lexer/folds/pair-input.json",
+        "bytes": 1305,
+        "sha256": "017f216b5ad479e4f3b458c5cede99db1ef047980b4447fc65b34436eba2f8d8"
+      },
+      "candidate": "86f047ea3415bc8cedab271078740fe1582024bc7afb2b239fa503e903de966e",
+      "languageChecks": {
+        "path": "F:/CodexTestData/xlang-lsp-0489-editor-line-lexer/folds/language_test.log",
+        "bytes": 158,
+        "sha256": "c190ce869518fb92629f8220bcf13f8b814b7b13994e09b79f223ebfbaaed85f"
+      },
+      "extendedFixture": {
+        "path": "F:/CodexTestData/xlang-lsp-0489-editor-line-lexer/folds/direct.json",
+        "bytes": 23795,
+        "sha256": "67eef23a8350b971c2a5e7f9593936286605ede4307be8b41fc9420743fd4996"
+      },
+      "extendedChecks": 4184,
+      "gui": {
+        "path": "F:/CodexTestData/xlang-lsp-0489-editor-line-lexer/folds/gui/result.json",
+        "bytes": 321511,
+        "sha256": "028e422935655bd6a871495432b187619f0d50abc9264fd859a529cfb4d9e380"
+      },
+      "guiChecks": 19,
+      "frames": {
+        "path": "F:/CodexTestData/xlang-lsp-0489-editor-line-lexer/folds/frames/result.json",
+        "bytes": 8313,
+        "sha256": "8e3aad6cff3769f2c861d8e6e4df898bdd35094c49aea0906aea0f45eee6cfdc"
+      },
+      "p50AndP95Ms": {
+        "1048576-auto-next": {
+          "input": [
+            7.9373,
+            10.5521
+          ],
+          "submitToReady": [
+            3.1246,
+            4.3162
+          ],
+          "sendToReceive": [
+            58.8864,
+            210.7319
+          ],
+          "renderSubmitted": [
+            84.6809,
+            247.932
+          ]
+        },
+        "1048576-auto-stock": {
+          "input": [
+            19.6258,
+            37.2446
+          ],
+          "submitToReady": [
+            3.4199,
+            12.321
+          ],
+          "sendToReceive": [
+            71.2703,
+            160.2232
+          ],
+          "renderSubmitted": [
+            122.0874,
+            208.2704
+          ]
+        },
+        "1048576-forced-next": {
+          "input": [
+            8.0961,
+            22.4388
+          ],
+          "submitToReady": [
+            3.1586,
+            4.3753
+          ],
+          "sendToReceive": [
+            68.6808,
+            232.2921
+          ],
+          "renderSubmitted": [
+            96.4208,
+            270.5011
+          ]
+        },
+        "1048576-forced-stock": {
+          "input": [
+            18.9966,
+            29.7194
+          ],
+          "submitToReady": [
+            3.5086,
+            8.6461
+          ],
+          "sendToReceive": [
+            66.0395,
+            205.5959
+          ],
+          "renderSubmitted": [
+            111.5816,
+            258.2423
+          ]
+        },
+        "8192-auto-next": {
+          "input": [
+            1.8663,
+            2.2739
+          ],
+          "submitToReady": [
+            2.1147,
+            2.5283
+          ],
+          "sendToReceive": [
+            35.8262,
+            84.8788
+          ],
+          "renderSubmitted": [
+            51.395,
+            100.2655
+          ]
+        },
+        "8192-auto-stock": {
+          "input": [
+            2.0081,
+            2.3794
+          ],
+          "submitToReady": [
+            2.5034,
+            2.8295
+          ],
+          "sendToReceive": [
+            39.5559,
+            92.0569
+          ],
+          "renderSubmitted": [
+            55.2578,
+            118.2937
+          ]
+        },
+        "8192-forced-next": {
+          "input": [
+            1.9931,
+            2.7866
+          ],
+          "submitToReady": [
+            2.0652,
+            3.2846
+          ],
+          "sendToReceive": [
+            41.1874,
+            93.4961
+          ],
+          "renderSubmitted": [
+            57.5478,
+            128.3946
+          ]
+        },
+        "8192-forced-stock": {
+          "input": [
+            1.9424,
+            2.164
+          ],
+          "submitToReady": [
+            2.4253,
+            5.3338
+          ],
+          "sendToReceive": [
+            35.5779,
+            94.1819
+          ],
+          "renderSubmitted": [
+            49.9025,
+            115.9353
+          ]
+        }
+      }
+    }
+  },
+  "framesScope": "Production IDE frame fixture with critical-path timestamps, shared source, 16 samples per mode per size per process, stock/candidate/candidate/stock. Time includes waiting for the language service. Ends at render submission.",
+  "timingLimits": "Shared host. Small file and tail regressions retained. The 1 MiB automatic and forced render P95 exceed 50 ms. No release performance pass.",
+  "priorPerformance": {
+    "path": "dev/release-materials/provenance/lsp-shared-cursor-qualification-20261212.json",
+    "bytes": 11864,
+    "sha256": "721e9aa40bb9cb6272f711e71b0484b8e11faabd8cd7864caf9dbf1770918427"
+  },
+  "direct": {
+    "scope": "Real XUI document and xideRefreshEditorSyntax only. QueryPerformanceCounter and QueryThreadCycleTime, no language server. Old, lex, folds, folds, lex, old. Four warmups and 32 insert/delete measurements each. Exact version, full byte range, active token, token and fold counts verified.",
+    "probe": {
+      "path": "F:/CodexTestData/xlang-lsp-0489-editor-line-lexer/direct.c",
+      "bytes": 2570,
+      "sha256": "ebe40b3575b72f7db493d047b3fe63f25577a66857ea130192bae9dfb1cad84f"
+    },
+    "build": {
+      "path": "F:/CodexTestData/xlang-lsp-0489-editor-line-lexer/direct/build.json",
+      "bytes": 369757,
+      "sha256": "81b58e8f2dafc5a346a5787d6815cfabf233333e7d00348c2b1e972848f99ef8"
+    },
+    "result": {
+      "path": "F:/CodexTestData/xlang-lsp-0489-editor-line-lexer/direct/result.json",
+      "bytes": 11939,
+      "sha256": "03c790fa10166df4c4be31d76b338b97365d5ec34fb157324512582a985ae914"
+    },
+    "summary": {
+      "8192-end": {
+        "old": {
+          "ms": {
+            "samples": 64,
+            "p50": 0.19105,
+            "p95": 0.2139,
+            "maximum": 0.4159
+          },
+          "cycles": {
+            "samples": 64,
+            "p50": 668237.5,
+            "p95": 748510,
+            "maximum": 848120
+          }
+        },
+        "lex": {
+          "ms": {
+            "samples": 64,
+            "p50": 0.20579999999999998,
+            "p95": 0.2689,
+            "maximum": 0.4323
+          },
+          "cycles": {
+            "samples": 64,
+            "p50": 719635.0,
+            "p95": 891800,
+            "maximum": 1011885
+          }
+        },
+        "folds": {
+          "ms": {
+            "samples": 64,
+            "p50": 0.24214999999999998,
+            "p95": 0.3042,
+            "maximum": 0.4403
+          },
+          "cycles": {
+            "samples": 64,
+            "p50": 845932.5,
+            "p95": 897470,
+            "maximum": 954870
+          }
+        }
+      },
+      "1048576-start": {
+        "old": {
+          "ms": {
+            "samples": 64,
+            "p50": 14.32275,
+            "p95": 51.7999,
+            "maximum": 66.227
+          },
+          "cycles": {
+            "samples": 64,
+            "p50": 44245582.5,
+            "p95": 49613935,
+            "maximum": 49889350
+          }
+        },
+        "lex": {
+          "ms": {
+            "samples": 64,
+            "p50": 6.1947,
+            "p95": 75.4883,
+            "maximum": 93.476
+          },
+          "cycles": {
+            "samples": 64,
+            "p50": 20523615.0,
+            "p95": 22678320,
+            "maximum": 23709595
+          }
+        },
+        "folds": {
+          "ms": {
+            "samples": 64,
+            "p50": 3.0749,
+            "p95": 74.4971,
+            "maximum": 98.126
+          },
+          "cycles": {
+            "samples": 64,
+            "p50": 10159590.0,
+            "p95": 11675930,
+            "maximum": 26862745
+          }
+        }
+      },
+      "1048576-middle": {
+        "old": {
+          "ms": {
+            "samples": 64,
+            "p50": 14.3195,
+            "p95": 58.1458,
+            "maximum": 95.5353
+          },
+          "cycles": {
+            "samples": 64,
+            "p50": 44451680.0,
+            "p95": 50397550,
+            "maximum": 64607445
+          }
+        },
+        "lex": {
+          "ms": {
+            "samples": 64,
+            "p50": 6.03435,
+            "p95": 56.6142,
+            "maximum": 80.8526
+          },
+          "cycles": {
+            "samples": 64,
+            "p50": 18859190.0,
+            "p95": 23676485,
+            "maximum": 35112840
+          }
+        },
+        "folds": {
+          "ms": {
+            "samples": 64,
+            "p50": 3.0305,
+            "p95": 39.0558,
+            "maximum": 47.536
+          },
+          "cycles": {
+            "samples": 64,
+            "p50": 10182217.5,
+            "p95": 12278665,
+            "maximum": 17553375
+          }
+        }
+      },
+      "1048576-end": {
+        "old": {
+          "ms": {
+            "samples": 64,
+            "p50": 15.144200000000001,
+            "p95": 68.4835,
+            "maximum": 83.1238
+          },
+          "cycles": {
+            "samples": 64,
+            "p50": 44203232.5,
+            "p95": 58800735,
+            "maximum": 66601780
+          }
+        },
+        "lex": {
+          "ms": {
+            "samples": 64,
+            "p50": 5.91195,
+            "p95": 52.4713,
+            "maximum": 100.4089
+          },
+          "cycles": {
+            "samples": 64,
+            "p50": 18427587.5,
+            "p95": 20734175,
+            "maximum": 21754600
+          }
+        },
+        "folds": {
+          "ms": {
+            "samples": 64,
+            "p50": 2.96875,
+            "p95": 35.4538,
+            "maximum": 69.5303
+          },
+          "cycles": {
+            "samples": 64,
+            "p50": 9578870.0,
+            "p95": 12765200,
+            "maximum": 13589380
+          }
+        }
+      }
+    }
+  }
+}
