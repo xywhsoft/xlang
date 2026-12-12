@@ -114,6 +114,14 @@ static size_t xlsIrPersistentBindKeys(xls_ir_persistent_keys* keys,const xls_typ
     keys->bytes+=charged;
     return charged;
 }
+/* Only the current checked frontend supplies the ownership proofs used
+ * below. The optional exit and node-view profiles keep their own paths. */
+#if defined(XLS_NATIVE_CURRENT_CORE) && defined(XLS_NATIVE_AST_PACKAGE_FIELDS) && defined(XLS_NATIVE_FINAL_INTEROP) && \
+    !XLS_EXPERIMENTAL_IR_FUNCTION_EXITS && !XLS_EXPERIMENTAL_IR_EXIT_REUSE && !XLS_EXPERIMENTAL_IR_NODE_VIEWS
+#define XLS_IR_EXPRESSION_TABLES 1
+#else
+#define XLS_IR_EXPRESSION_TABLES 0
+#endif
 struct xls_ir_persistent_storage {
     xatomic32 references;
     XL6_IrModule tables; /* original destructor owns everything except nodes */
@@ -121,6 +129,11 @@ struct xls_ir_persistent_storage {
     xls_ir_persistent_keys key;
     size_t metadataBytes;
     uint64_t textNodes,textBytes;
+#if XLS_IR_EXPRESSION_TABLES
+    /* Overlays pin one original table owner. Never retain an overlay. */
+    struct xls_ir_persistent_storage* backing;
+    xarray replacements;
+#endif
 };
 static xls_ir_persistent_storage* xlsIrPersistentReady(const xls_ir_result* result)
 {return result && xrtAtomic32Load(&result->persistentState,XMEMORY_ACQUIRE)==2 ? result->persistent : NULL;}
@@ -146,7 +159,20 @@ static void xlsIrPersistentOwnNodes(xls_ir_result* result,size_t available,int p
 static void xlsIrPersistentRelease(xls_ir_persistent_storage* value)
 {
     if(!value || xrtAtomic32FetchSub(&value->references,1,XMEMORY_ACQ_REL)!=1)return;
-    xl6IrModuleFree(&value->tables);
+#if XLS_IR_EXPRESSION_TABLES
+    if(value->backing){
+        /* Unmodified key buffers belong to the original owner. Tokens
+         * are retained separately for the current immutable functions. */
+        for(size_t i=0;i<value->key.segments.Count;++i){
+            xls_ir_persistent_segment* item=xrtArrayGet(&value->key.segments,i);
+            const xls_ir_persistent_segment* original=xrtArrayConstGet(&value->backing->key.segments,i);
+            if(item->key.Data==original->key.Data)item->key=(xstrbuf){0};
+        }
+        xrtArrayUnit(&value->replacements);
+        xlsIrPersistentRelease(value->backing);
+    }else
+#endif
+        xl6IrModuleFree(&value->tables);
     for(size_t i=0;i<value->texts.Count;++i)xrtFree(*(void**)xrtArrayGet(&value->texts,i));
     for(size_t i=0;i<value->fragments.Count;++i)xlsIrUnitRelease(*(xls_ir_unit**)xrtArrayGet(&value->fragments,i));
     xrtArrayUnit(&value->texts);xrtArrayUnit(&value->fragments);xlsIrPersistentKeysFree(&value->key);xrtFree(value);
@@ -424,6 +450,9 @@ xls_ir_result* xlsFrontendIrResultBuildTyped(xls_typed_module* input,XL6_DiagLis
     return result;
 }
 #ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
+#if XLS_IR_EXPRESSION_TABLES
+#include "analysis/frontend_ir_expressions.inc"
+#endif
 xls_ir_result* xlsFrontendIrResultBuildTypedChecked(xls_typed_module* input,XL6_DiagList* diags,
     const xls_ir_result* previous,size_t rawBytes,const xls_entity_view* entities,size_t persistentBytes,xls_sem_memo* semantic)
 {
@@ -442,7 +471,14 @@ xls_ir_result* xlsFrontendIrResultBuildTypedChecked(xls_typed_module* input,XL6_
     xls_ir_input_scope scope={.previous=xlsActiveIrInput,.semantic=bound ? semantic : NULL,
         .input=input,.root=root,.lineOffsets=lineOffsets};
     xlsActiveIrInput=&scope;
-    xls_ir_result* result=xlsFrontendIrResultBuildTyped(input,diags,previous,rawBytes,entities,persistentBytes);
+    xls_ir_result* result=NULL;
+#if XLS_IR_EXPRESSION_TABLES
+    if(bound && !persistentBytes && previous && (!diags || !diags->count) && rawBytes &&
+       root && root->childCount && xlsFrontendSemMemoNativeWork(semantic).reused>root->childCount/2 &&
+       xlsIrExpressionCandidate(previous,root,input))
+        result=xlsIrExpressionBuild(input,previous,rawBytes,entities);
+#endif
+    if(!result)result=xlsFrontendIrResultBuildTyped(input,diags,previous,rawBytes,entities,persistentBytes);
     xlsActiveIrInput=scope.previous;
     if(result && !xlsIrPersistentReady(result))result->lineOffsets=lineOffsets;
     else xrtFree(lineOffsets);

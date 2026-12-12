@@ -314,6 +314,18 @@ static int sessionDefault(const char* path)
         CHECK(result && xlsSemanticCheckInfo(result).accepted);xls_check_ir_work work=xlsSemanticCheckIrWork(result);
         CHECK(work.bytes && work.bytes<=32u*1024u*1024u && work.ownerBytes<=128u*1024u);
         if(i==0)CHECK(work.captured && !work.reused && !work.textNodes);
+#if defined(XLS_NATIVE_CURRENT_CORE) && defined(XLS_NATIVE_AST_PACKAGE_FIELDS) && defined(XLS_NATIVE_FINAL_INTEROP) && \
+    !XLS_EXPERIMENTAL_IR_FUNCTION_EXITS && !XLS_EXPERIMENTAL_IR_EXIT_REUSE && !XLS_EXPERIMENTAL_IR_NODE_VIEWS
+        else if(edits[i]==1){
+            /* The changed operand reused verified final tables directly.
+             * No raw fragment is decoded on this path. */
+            xls_check_ir_persistent_work final=xlsSemanticCheckIrPersistentWork(result);
+            CHECK(final.reused==1 && final.tablesShared==1 && final.verified==1 && !final.built);
+            CHECK(final.nodesCopied==xlsSemanticCheckIr(result)->nodeCount && final.keyBytes &&
+                final.keyBytes<=final.metadataBytes && final.metadataBytes<=32u*1024u*1024u);
+            CHECK(!work.reused && !work.checked && !work.nodesReused && work.textNodes && work.textBytes);
+        }
+#endif
         else CHECK(work.reused && work.nodesReused && work.textNodes && work.textBytes);
         if(edits[i]==7){
             /* These are independent caches;IR can reuse a function that the

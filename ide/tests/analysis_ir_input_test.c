@@ -55,6 +55,34 @@ void __wrap_xrtStrBufFree(xstrbuf* b){forget(b->Data);__real_xrtStrBufFree(b);}
 bool __wrap_xrtMapSet(xmap* m,xbytesview k,const void* v){if(refuse())return false;return __real_xrtMapSet(m,k,v);}
 
 static xls_ir_input_work lastInput;
+#if XLS_IR_EXPRESSION_TABLES
+static xls_ir_persistent_work expressionWork;
+static size_t expressionEdits;
+static unsigned expressionFailures;
+static int expressionFaults(xls_typed_module* input,const xls_ir_result* previous,size_t bytes,
+ const xls_entity_view* entities,xls_sem_memo* memo)
+{
+ const xls_ir_persistent_storage* prior=xlsIrPersistentReady(previous);
+ CHECK(prior && !prior->backing);
+ xls_ir_input_scope local={.previous=xlsActiveIrInput,.semantic=memo,.input=input,.root=xlsTypedModuleRoot(input)};
+ xlsActiveIrInput=&local;
+ uint32_t references=xrtAtomic32Load(&prior->references,XMEMORY_RELAXED);
+ /* Exhaust the result, overlay and segment allocations in sequence. The
+  * failed attempt must release the original table reference every time. */
+ for(size_t at=1;at<=3;++at){
+  faultCalls=faultDenied=0;faultAt=at;faultEnabled=1;
+  xls_ir_result* denied=xlsIrExpressionBuild(input,previous,bytes,entities);
+  faultEnabled=0;
+  CHECK(faultDenied==1 && !denied && !liveAllocations && !allocationOverflow);
+  CHECK(xrtAtomic32Load(&prior->references,XMEMORY_RELAXED)==references);
+  ++expressionFailures;
+ }
+ CHECK(!xlsIrExpressionBuild(input,previous,prior->metadataBytes,entities));
+ CHECK(!xlsIrExpressionBuild(input,previous,prior->metadataBytes+sizeof(*prior),entities));
+ CHECK(xrtAtomic32Load(&prior->references,XMEMORY_RELAXED)==references);
+ xlsActiveIrInput=local.previous;return 1;
+}
+#endif
 static unsigned inputBuilds,keyOracles,badKeys;
 #if XLS_EXPERIMENTAL_IR_EXIT_REUSE
 xls_ir_result* __real_xlsFrontendIrResultBuildTypedCheckedExits(xls_typed_module*,XL6_DiagList*,
@@ -73,6 +101,21 @@ xls_ir_result* __wrap_xlsFrontendIrResultBuildTypedChecked(xls_typed_module* inp
 #endif
  ++inputBuilds;lastInput=xlsFrontendIrResultInputWork(result);
  const XL6_AstNode* root=xlsTypedModuleRoot(input);
+#if XLS_IR_EXPRESSION_TABLES
+ expressionWork=xlsFrontendIrResultPersistentWork(result);
+ const xls_ir_persistent_storage* table=xlsIrPersistentReady(result);
+ expressionEdits=table ? table->replacements.Count : 0;
+ if(table && table->backing){
+  if(!expressionFailures && !expressionFaults(input,previous,bytes,entities,memo))++badKeys;
+  if(table->backing->backing || !expressionEdits || table->key.segments.Count!=root->childCount+1)++badKeys;
+  for(size_t i=1;i<table->key.segments.Count;++i){
+   xstrbuf key={0};
+   const xls_ir_persistent_segment* part=xrtArrayConstGet(&table->key.segments,i);
+   if(!xlsFrontendIrAstKey(&key,root->children[i-1],XLS_IR_KEY_EXACT) || !xlsIrMemoEqual(&key,&part->key))++badKeys;
+   xrtStrBufFree(&key);
+  }
+ }
+#endif
  if(result && result->memo)for(size_t i=0;i<result->memo->entries.Count;++i){
   const xls_ir_unit* unit=*(xls_ir_unit* const*)xrtArrayConstGet(&result->memo->entries,i);
   if(!unit)continue;
@@ -98,7 +141,9 @@ static char* inputProgram(unsigned version)
    okay=okay && xrtStrBufAppend(&s,xrtStrView(" int additional=1\r\n"));
   if(version==10 && i==6)
    okay=okay && xrtStrBufAppend(&s,xrtStrView(" int second=additional+value\r\n int third=second+2\r\n"));
-  okay=okay && xrtStrBufAppendFormat(&s," if %s>0 then\r\n return %s+%u\r\n end\r\n return 0\r\nend\r\n",name,name,i+(i==0 ? version+1 : 0));
+  /* Include an operator edit so this remains an ordinary raw restore case. */
+  okay=okay && xrtStrBufAppendFormat(&s," if %s>0 then\r\n return %s%c%u\r\n end\r\n return 0\r\nend\r\n",name,name,
+   i==0 && version==1 ? '*' : '+',i+(i==0 ? version+1 : 0));
  }
  okay=okay && xrtStrBufAppend(&s,xrtStrView("func main(...) as int\r\n int unique_main=dep.compute(helper_0(7))\r\n return unique_main\r\nend\r\n"));
  char* result=okay ? xrtStrDup(s.Data) : NULL;xrtStrBufFree(&s);return result;
@@ -155,6 +200,61 @@ static int pipeline(void)
  char* old=inputDump(xlsSemanticCheckIr(held.check));CHECK(old && !strcmp(old,heldDump));xrtFree(old);xrtFree(heldDump);releaseResult(&held);
  xrtFree(directory);xrtFree(entry);xrtFree(dep);xrtFree(project);return 1;
 }
+#if XLS_IR_EXPRESSION_TABLES
+static int expressionPipeline(void)
+{
+ /* Edits move between functions and include a matching coordinate-only
+  * generation. Changing the operation or a non-operand must rebuild. */
+ const struct {const char *first,*second,*arg;unsigned edits;} cases[]={
+  {"value+1","value-2","4",0},{"value+120","value-2","4",1},
+  {"value+3","value-42","4",2},{"value+3","value-42","4",2},
+  {"value*8","value-42","4",0},{"value*9","value-5","4",2},
+  {"value*10","value-5","7",0},{"value*11","value-6","7",2},
+  {"value*12","value+6","7",0},{"value*13","value+6","7",1},
+  {"value*13","value+7","7",2},{"value*15","value+(-7)","7",0},
+ };
+ char* entry=xrtPathAbs("arithmetic.xl");CHECK(entry);
+ xls_worker* w=xlsWorkerCreate(NULL,4);CHECK(w);
+ fixture_result held={0};char* saved=NULL;
+ for(size_t g=0;g<sizeof(cases)/sizeof(*cases);++g){
+  xstrbuf b={0};CHECK(xrtStrBufAppend(&b,xrtStrView("\xef\xbb\xbf// 算术😀\r\n")));
+  for(unsigned i=0;i<24;++i){
+   const char* expr=i==5 ? cases[g].first : i==12 ? cases[g].second : "value+7";
+   CHECK(xrtStrBufAppendFormat(&b,"func helper_%u(int value) as int\r\n int local = value\r\n",i));
+   for(unsigned j=0;j<12;++j)if(!xrtStrBufAppend(&b,xrtStrView(" local = local+1\r\n")))return 0;
+   CHECK(xrtStrBufAppendFormat(&b," return %s\r\nend\r\n",expr));
+  }
+  CHECK(xrtStrBufAppendFormat(&b,"func main(...) as int\r\n return helper_5(%s)\r\nend\r\n",cases[g].arg));
+  if(g==3)CHECK(xrtStrBufAppend(&b,xrtStrView("// unchanged expressions\r\n")));
+  xls_analysis_document doc={"entry",entry,xlsTextCreate(b.Data,b.Size,1024u*1024u,NULL),1,g+1};
+  CHECK(doc.text);unsigned before=inputBuilds;
+  fixture_result r=query(w,CHECK_KIND,NULL,&doc,1,"entry","entry");
+  CHECK(r.state==XLS_QUERY_READY && xlsSemanticCheckInfo(r.check).accepted && inputBuilds==before+1 && !badKeys);
+  CHECK(parity(&r,CHECK_KIND,NULL,&doc,1,"entry","entry"));
+  xls_semantic_input input={entry,b.Data,b.Size};
+  xls_semantic_check* fresh=xlsSemanticCheckCreateInContext(NULL,entry,&input,1,1,NULL,NULL,NULL,0);
+  CHECK(fresh && xlsSemanticCheckInfo(fresh).accepted);
+  char *a=inputDump(xlsSemanticCheckIr(r.check)),*original=inputDump(xlsSemanticCheckIr(fresh));
+  CHECK(a && original && !strcmp(a,original));xrtFree(original);xlsSemanticCheckDestroy(fresh);
+  printf("expression-g%zu edits=%zu verified=%llu native=%llu\n",g,expressionEdits,(unsigned long long)expressionWork.verified,
+      (unsigned long long)xlsSemanticCheckNativeWork(r.check).reused);
+  CHECK(expressionEdits==cases[g].edits && expressionWork.tablesShared==!!expressionEdits);
+  if(g!=3)CHECK(expressionWork.verified && expressionWork.built==!expressionEdits);
+  if(expressionEdits)CHECK(expressionWork.keyBytes && expressionWork.keyBytes<=expressionWork.metadataBytes &&
+   expressionWork.metadataBytes<=XLS_IR_PERSISTENT_BYTES && (g==3 || expressionWork.nodesCopied));
+  if(g==2){held=r;saved=a;}else{releaseResult(&r);xrtFree(a);}
+  xlsTextRelease(doc.text);xrtStrBufFree(&b);
+ }
+ xlsWorkerDestroy(w);
+ char* after=inputDump(xlsSemanticCheckIr(held.check));CHECK(after && !strcmp(saved,after));
+ xrtFree(after);xrtFree(saved);releaseResult(&held);xrtFree(entry);
+ xarray edits={0};CHECK(xrtArrayInit(&edits,sizeof(xls_ir_replacement)));
+ for(size_t i=0;i<XLS_IR_EDIT_LIMIT;++i)CHECK(xlsIrExpressionEdit(&edits,i,"1"));
+ CHECK(!xlsIrExpressionEdit(&edits,XLS_IR_EDIT_LIMIT,"2") && xlsIrExpressionEdit(&edits,0,"2"));
+ CHECK(!xlsIrExpressionEdit(&edits,0,"1234567890123456789012345"));xrtArrayUnit(&edits);
+ return 1;
+}
+#endif
 static int projections(void)
 {
  xls_typed_input_identity *id=xlsTypedInputIdentityCreate(),*other=xlsTypedInputIdentityCreate();CHECK(id && other);
@@ -273,7 +373,13 @@ static int retainedProofBudget(void)
  xlsFrontendIrMemoDestroy(clone);return 1;
 }
 int main(void)
-{if(!projections() || !borrowedKeys() || !inputFaults() || !pipeline() || !retainedProofBudget())return 1;printf("analysis_ir_input_test passed: %u checks,%u complete canonical key oracles;actual checked pipeline and fresh full IR/AST/diagnostics,negative entity and lexical/domain/identity guards,bounded queries,real allocation failures and borrowed key ownership,held owners\n",checks,keyOracles);return 0;}
+{
+ if(!projections() || !borrowedKeys() || !inputFaults() || !pipeline() || !retainedProofBudget())return 1;
+#if XLS_IR_EXPRESSION_TABLES
+ if(!expressionPipeline() || expressionFailures!=3)return 1;
+#endif
+ printf("analysis_ir_input_test passed: %u checks,%u complete canonical key oracles;actual checked pipeline and fresh full IR/AST/diagnostics,negative entity and lexical/domain/identity guards,bounded queries,real allocation failures and borrowed key ownership,held owners\n",checks,keyOracles);return 0;
+}
 #else
 int main(void){puts("analysis_ir_input_test passed: legacy retains original full keys");return 0;}
 #endif
