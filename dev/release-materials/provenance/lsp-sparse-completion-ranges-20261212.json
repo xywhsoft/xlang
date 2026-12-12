@@ -1,0 +1,454 @@
+{
+  "schema": 1,
+  "status": "functional-passed",
+  "releaseGateAtFunctionalAcceptance": "performance-pending",
+  "commit": "231be169162b3e894d80ba521a1d3b7d59cb819f",
+  "build": "Reproduced the installed semantic_completion.o before rebuilding only that unit. Reused pinned headers, server objects and core archive. Matched IDE relink identical to installed GUI.",
+  "files": [
+    {
+      "path": "D:/GIT/x-lang/ide/src/services/semantic_completion.c",
+      "sha256": "97a72d99fdcb43259012702c196b4dbda4d2df9f1883dfcd3a5f6b1949a7881f",
+      "bytes": 14912
+    },
+    {
+      "path": "D:/GIT/x-lang/ide/tests/semantic_completion_wire_test.c",
+      "sha256": "baf78ab59a73e94b3c82578a0f253f033f0312688625ee6a7c7f3860f0c5c808",
+      "bytes": 8688
+    },
+    {
+      "path": "D:/GIT/x-lang/ide/tools/check_lsp_native_completion.py",
+      "sha256": "b942199740f6ede33f65c37fb1994c924502e5a62b64a2f2ecc072e7bcbf3953",
+      "bytes": 15840
+    }
+  ],
+  "candidateReport": {
+    "path": "F:/CodexTestData/xlang-lsp-0494-completion-ranges/pair/formal-candidate.json",
+    "sha256": "99248972df1d078f214fc0f81f5e9a8551d3b509df2f48664a3863240884766d",
+    "bytes": 2627
+  },
+  "readiness": {
+    "path": "F:/CodexTestData/xlang-lsp-0494-completion-ranges/functional-readiness.json",
+    "sha256": "978e92daef9ffb9d8010cd86f38761d51bf589a3c9dbbef0bb83ee0f8a55d392",
+    "bytes": 2765
+  },
+  "windows": {
+    "guiChecks": 19,
+    "functionalQueries": 1440,
+    "sourceLines": 109256,
+    "gui": "86f047ea3415bc8cedab271078740fe1582024bc7afb2b239fa503e903de966e"
+  },
+  "protocol": "Native exact ranges, BOM, CR/LF/CRLF, astral code points, moved declaration, whole-token replacement, negotiated and explicit edits. Compared indexed and unindexed JSON and rejected inconsistent ranges.",
+  "method": "Real stdio, synthetic unsaved document with two widely separated functions and typed prefix in the third. Each size has four independent process pairs, alternating order. 21 requests per process include open, 10 repeats and 10 incremental letter edits. Timing includes request construction, IPC and reply decoding. All labels, declaration locations, edit ranges and versions checked against expectations and the other binary. Nominal size is comment bytes; not general workspace performance.",
+  "platforms": {
+    "windows": {
+      "stock": "2d33ac08c437731128bd9adc2306c2a4acf020b8e9053ac2db0d15b5f605a602",
+      "candidate": "b8743d7f934eb24bca4ab20fba354fd3d0e05ef892b849bb97ebf8960f289880",
+      "build": {
+        "path": "F:/CodexTestData/xlang-lsp-0494-completion-ranges/windows/build.json",
+        "sha256": "a2e2a47452055fc9146d61118a00dfb117efc5d4ccc0c5d2ce6f7e5a982fb1ea",
+        "bytes": 36945
+      },
+      "protocolGroups": 53,
+      "protocolReceipt": {
+        "path": "F:/CodexTestData/xlang-lsp-0494-completion-ranges/pair/protocol/result.json",
+        "sha256": "66b0588f9b066750339c0948c0ba3ceb2414dee9dedc86a0828a4ca70f1730f3",
+        "bytes": 94633
+      },
+      "nativeCompletionCases": 19,
+      "wire": {
+        "path": "F:/CodexTestData/xlang-lsp-0494-completion-ranges/windows/protocol/result.json",
+        "sha256": "e4d4a44addd50b3d4b9ea5a9f80693b05a95f65e4814633014437985bb8ece06",
+        "bytes": 882430
+      },
+      "comparison": {
+        "path": "F:/CodexTestData/xlang-lsp-0494-completion-ranges/windows/comparison/result.json",
+        "sha256": "abc615efa2638494c1757781e272d426b6563abd89bae94881eab3f86c85d7ef",
+        "bytes": 77114
+      },
+      "requests": 504,
+      "timingsMs": {
+        "8192": {
+          "cold": {
+            "stock": {
+              "samples": 4,
+              "p50": 1.3446,
+              "p95": 1.6044,
+              "maximum": 1.6044
+            },
+            "candidate": {
+              "samples": 4,
+              "p50": 1.595,
+              "p95": 2.012,
+              "maximum": 2.012
+            }
+          },
+          "repeat": {
+            "stock": {
+              "samples": 40,
+              "p50": 0.4504,
+              "p95": 0.5858,
+              "maximum": 0.6329
+            },
+            "candidate": {
+              "samples": 40,
+              "p50": 0.464,
+              "p95": 0.6348,
+              "maximum": 0.8966
+            }
+          },
+          "edit": {
+            "stock": {
+              "samples": 40,
+              "p50": 0.5925,
+              "p95": 0.7539,
+              "maximum": 0.7706
+            },
+            "candidate": {
+              "samples": 40,
+              "p50": 0.6247,
+              "p95": 1.0447,
+              "maximum": 1.358
+            }
+          }
+        },
+        "1048576": {
+          "cold": {
+            "stock": {
+              "samples": 4,
+              "p50": 22.3257,
+              "p95": 23.5259,
+              "maximum": 23.5259
+            },
+            "candidate": {
+              "samples": 4,
+              "p50": 21.3803,
+              "p95": 24.0595,
+              "maximum": 24.0595
+            }
+          },
+          "repeat": {
+            "stock": {
+              "samples": 40,
+              "p50": 1.6866,
+              "p95": 2.3034,
+              "maximum": 2.8631
+            },
+            "candidate": {
+              "samples": 40,
+              "p50": 0.4857,
+              "p95": 0.7138,
+              "maximum": 0.765
+            }
+          },
+          "edit": {
+            "stock": {
+              "samples": 40,
+              "p50": 2.3764,
+              "p95": 3.0416,
+              "maximum": 3.6854
+            },
+            "candidate": {
+              "samples": 40,
+              "p50": 1.0399,
+              "p95": 1.4032,
+              "maximum": 1.636
+            }
+          }
+        },
+        "4194304": {
+          "cold": {
+            "stock": {
+              "samples": 4,
+              "p50": 96.1546,
+              "p95": 104.2345,
+              "maximum": 104.2345
+            },
+            "candidate": {
+              "samples": 4,
+              "p50": 80.6027,
+              "p95": 83.4423,
+              "maximum": 83.4423
+            }
+          },
+          "repeat": {
+            "stock": {
+              "samples": 40,
+              "p50": 4.9392,
+              "p95": 5.6312,
+              "maximum": 6.3909
+            },
+            "candidate": {
+              "samples": 40,
+              "p50": 0.4785,
+              "p95": 1.1859,
+              "maximum": 1.4504
+            }
+          },
+          "edit": {
+            "stock": {
+              "samples": 40,
+              "p50": 7.2021,
+              "p95": 9.4995,
+              "maximum": 11.0133
+            },
+            "candidate": {
+              "samples": 40,
+              "p50": 2.2566,
+              "p95": 3.5311,
+              "maximum": 3.7746
+            }
+          }
+        }
+      }
+    },
+    "linux": {
+      "stock": "d21e7b752685f4ac1da2912c9db9d065f33af69fe57793d82a7a03aeb1baa003",
+      "candidate": "59145189ca838f0dc7d7e8599a7f661fe89b683bd6b7e909558661227d91eae2",
+      "build": {
+        "path": "F:/CodexTestData/xlang-lsp-0494-completion-ranges/linux/build.json",
+        "sha256": "dc0d5776cb2ccf90abc2fffdd05281800afae3be01a042f365a86ec5421a716a",
+        "bytes": 30397
+      },
+      "protocolGroups": 52,
+      "protocolReceipt": {
+        "path": "F:/CodexTestData/xlang-lsp-0494-completion-ranges/linux/full-protocol-linux/result.json",
+        "sha256": "852d454fd2404c40b81c29cbbf1a7585b7b468323dedb2c943b7bc2c71db7492",
+        "bytes": 30226
+      },
+      "nativeCompletionCases": 19,
+      "wire": {
+        "path": "F:/CodexTestData/xlang-lsp-0494-completion-ranges/linux/protocol/result.json",
+        "sha256": "82b2f201d6e01ffd1a298e29e3febae8f7d12a3b4ad7c3db1de0852d492142d7",
+        "bytes": 867447
+      },
+      "comparison": {
+        "path": "F:/CodexTestData/xlang-lsp-0494-completion-ranges/linux/comparison/result.json",
+        "sha256": "09a66a3b9922466a082f627292ac9f53a0561392b08d7b7e030982ddcd62cd28",
+        "bytes": 73312
+      },
+      "requests": 504,
+      "timingsMs": {
+        "8192": {
+          "cold": {
+            "stock": {
+              "samples": 4,
+              "p50": 1.444,
+              "p95": 9.168098,
+              "maximum": 9.168098
+            },
+            "candidate": {
+              "samples": 4,
+              "p50": 1.670399,
+              "p95": 10.081299,
+              "maximum": 10.081299
+            }
+          },
+          "repeat": {
+            "stock": {
+              "samples": 40,
+              "p50": 0.5506,
+              "p95": 1.0609,
+              "maximum": 2.3839
+            },
+            "candidate": {
+              "samples": 40,
+              "p50": 0.5742,
+              "p95": 0.7017,
+              "maximum": 1.118799
+            }
+          },
+          "edit": {
+            "stock": {
+              "samples": 40,
+              "p50": 0.617399,
+              "p95": 0.8027,
+              "maximum": 0.8735
+            },
+            "candidate": {
+              "samples": 40,
+              "p50": 0.6598,
+              "p95": 0.779599,
+              "maximum": 0.815699
+            }
+          }
+        },
+        "1048576": {
+          "cold": {
+            "stock": {
+              "samples": 4,
+              "p50": 33.738495,
+              "p95": 43.048594,
+              "maximum": 43.048594
+            },
+            "candidate": {
+              "samples": 4,
+              "p50": 27.309296,
+              "p95": 36.964294,
+              "maximum": 36.964294
+            }
+          },
+          "repeat": {
+            "stock": {
+              "samples": 40,
+              "p50": 1.6034,
+              "p95": 2.710899,
+              "maximum": 3.896499
+            },
+            "candidate": {
+              "samples": 40,
+              "p50": 0.5772,
+              "p95": 0.8021,
+              "maximum": 1.363
+            }
+          },
+          "edit": {
+            "stock": {
+              "samples": 40,
+              "p50": 1.9336,
+              "p95": 3.552099,
+              "maximum": 4.954899
+            },
+            "candidate": {
+              "samples": 40,
+              "p50": 0.755,
+              "p95": 2.0134,
+              "maximum": 2.631499
+            }
+          }
+        },
+        "4194304": {
+          "cold": {
+            "stock": {
+              "samples": 4,
+              "p50": 112.198213,
+              "p95": 128.631981,
+              "maximum": 128.631981
+            },
+            "candidate": {
+              "samples": 4,
+              "p50": 106.155512,
+              "p95": 112.223213,
+              "maximum": 112.223213
+            }
+          },
+          "repeat": {
+            "stock": {
+              "samples": 40,
+              "p50": 4.980001,
+              "p95": 10.132501,
+              "maximum": 10.396301
+            },
+            "candidate": {
+              "samples": 40,
+              "p50": 0.5831,
+              "p95": 1.5284,
+              "maximum": 1.837201
+            }
+          },
+          "edit": {
+            "stock": {
+              "samples": 40,
+              "p50": 6.040801,
+              "p95": 10.470401,
+              "maximum": 11.801698
+            },
+            "candidate": {
+              "samples": 40,
+              "p50": 1.2313,
+              "p95": 5.1046,
+              "maximum": 5.3926
+            }
+          }
+        }
+      }
+    }
+  },
+  "scripts": [
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0494-completion-ranges/bench.py",
+      "sha256": "38996aa1cb0fea81a27a4af12d2ae296cc4da9753d690fbc3ab3ad267739cd86",
+      "bytes": 4732
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0494-completion-ranges/build.py",
+      "sha256": "ec869113a76d7c77324763cadc28a1a2ed7fe1b564fbd3e7e2c8a5c218c87f66",
+      "bytes": 3803
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0494-completion-ranges/frames.py",
+      "sha256": "d2d78557ea7effe29e84252a85b5a7de8e400063ced6abdcf898f61d8a5d3b94",
+      "bytes": 4210
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0494-completion-ranges/pair.py",
+      "sha256": "f3894883fc479505f35c516e5932f8a42afa8653769e615066cc7e75e55c1ac7",
+      "bytes": 3416
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0494-completion-ranges/linux-protocol.py",
+      "sha256": "6df4a4597c3a1bb965e93ef9cadd6e9de104945a9f9a156b43130b0d06bf7b37",
+      "bytes": 2658
+    }
+  ],
+  "editor": {
+    "receipt": {
+      "path": "F:/CodexTestData/xlang-lsp-0494-completion-ranges/frames/result.json",
+      "sha256": "3acda42a081745fb7992ca793083d1bc8bc41ae5d613f39fd59bc3132ebbe770",
+      "bytes": 58321
+    },
+    "samples": 256,
+    "metric": "Time from input to render submission in the IDE word-edit fixture, ABBA. A separate workload from the sparse stdio test.",
+    "targetP95Ms": 50,
+    "passed": true,
+    "renderMs": {
+      "1048576-auto-candidate": {
+        "samples": 32,
+        "p50": 21.4898,
+        "p95": 36.601,
+        "maximum": 46.6561
+      },
+      "1048576-auto-stock": {
+        "samples": 32,
+        "p50": 22.2572,
+        "p95": 41.2908,
+        "maximum": 44.1465
+      },
+      "1048576-forced-candidate": {
+        "samples": 32,
+        "p50": 22.644399999999997,
+        "p95": 41.2436,
+        "maximum": 43.2718
+      },
+      "1048576-forced-stock": {
+        "samples": 32,
+        "p50": 23.4366,
+        "p95": 39.8406,
+        "maximum": 40.5951
+      },
+      "8192-auto-candidate": {
+        "samples": 32,
+        "p50": 9.318200000000001,
+        "p95": 12.2375,
+        "maximum": 14.2903
+      },
+      "8192-auto-stock": {
+        "samples": 32,
+        "p50": 10.1846,
+        "p95": 13.7924,
+        "maximum": 15.7079
+      },
+      "8192-forced-candidate": {
+        "samples": 32,
+        "p50": 9.69835,
+        "p95": 11.9219,
+        "maximum": 14.4011
+      },
+      "8192-forced-stock": {
+        "samples": 32,
+        "p50": 10.3842,
+        "p95": 13.8987,
+        "maximum": 15.6194
+      }
+    }
+  }
+}
