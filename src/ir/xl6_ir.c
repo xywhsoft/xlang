@@ -4084,10 +4084,14 @@ static int xl6IrVerifyScopeExitActions(
             action = cursor < plan->cleanupCount ? &module->cleanupActions[plan->firstCleanup + cursor] : NULL;
             cleanupType = binding.type;
             /* Dead trivial storage becomes a typed DISCARD. Its lexical
-             * lifetime still uses the private physical type, not the class. */
+             * lifetime still uses the private physical type of the initializer. */
+            const XL6_IrType* actionType = action ? xl6IrTypeGet(&module->types, action->type) : NULL;
             if (module->stage == XL6_IR_STAGE_LOWERED && !storage && action &&
                 action->targetSymbol == binding.symbol &&
-                xl6IrLocalOwnerIsPod(xl6IrLocalStreamType(&module->types, action->type))) {
+                (xl6IrLocalOwnerIsPod(xl6IrLocalStreamType(&module->types, action->type)) ||
+                 (actionType && actionType->cAbi == XL6_IR_C_ABI_STATIC_BYTES_VIEW &&
+                  xl6IrLocalStaticBytesData(module,
+                    xl6IrLocalReadSpanInitializer(module, declarationId), NULL, NULL)))) {
                 for (size_t n = 0; n < module->instructionCount; ++n) {
                     const XL6_IrInstruction* discard = &module->instructions[n];
                     if (discard->kind == XL6_IR_INSTR_DISCARD && discard->origin == declarationId &&
