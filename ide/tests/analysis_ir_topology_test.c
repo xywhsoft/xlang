@@ -404,6 +404,59 @@ static int variadicCallLookup(void)
 }
 #endif
 
+static int cleanupPredecessors(void)
+{
+    /* Nested functions interleave in source order. Owner zero includes
+     * top-level bindings. Alternate the two orderings on the same scan. */
+    const xls_ir_candidate source[]={{0,2},{1,3},{4,5},{4,7},{1,8},{1,10},{0,12}};
+    const size_t count=sizeof(source)/sizeof(*source);
+    XL6_IrNode nodes[12]={0};
+    XL6_IrModule module={.nodes=nodes,.nodeCount=12,.nodeCapacity=12};
+    xls_ir_scan scan;
+    xlsIrScanBegin(&scan);
+    scan.module=&module;scan.nodes=nodes;scan.count=module.nodeCount;
+    CHECK(xrtArrayInit(&scan.all,sizeof(XL6_IrNodeId)) &&
+          xrtArrayInit(&scan.routed,sizeof(xls_ir_candidate)));
+    scan.ready=1;xlsActiveIrScan=&scan;
+    CHECK(!xlsIrPreviousCandidate(&module,0,13,1));
+    for(size_t i=0;i<count;++i){
+        CHECK(xrtArrayPush(&scan.all,&source[i].node) && xrtArrayPush(&scan.routed,&source[i]));
+    }
+    CHECK(xrtArraySort(&scan.routed,xlsIrCandidateCompare));
+    for(unsigned owner=0;owner<=5;++owner){
+        for(unsigned start=0;start<=14;++start){
+            for(unsigned routed=0;routed<=1;++routed){
+                XL6_IrNodeId before=start;
+                for(;;){
+                    XL6_IrNodeId want=0;
+                    for(size_t i=0;i<count;++i)
+                        if(source[i].node<before && (!routed || source[i].owner==owner))want=source[i].node;
+                    XL6_IrNodeId actual=xlsIrPreviousCandidate(&module,owner,before,routed);
+                    CHECK(actual==want);
+                    if(!actual)break;
+                    before=actual;
+                }
+            }
+        }
+    }
+    CHECK(xlsIrPreviousCandidate(&module,1,11,1)==10);
+    CHECK(xlsIrPreviousCandidate(&module,4,10,1)==7);
+    CHECK(xlsIrPreviousCandidate(&module,4,7,0)==5);
+    CHECK(xlsIrPreviousCandidate(&module,1,5,1)==3);
+    CHECK(xlsIrPreviousCandidate(&module,0,3,1)==2);
+    CHECK(!xlsIrPreviousCandidate(&module,0,2,1));
+    CHECK(xlsIrPreviousCandidate(&module,1,UINT32_MAX,1)==10);
+    XL6_IrModule other=module;
+    CHECK(xlsIrPreviousCandidate(&other,1,10,1)==9);
+    --module.nodeCount;
+    CHECK(xlsIrPreviousCandidate(&module,1,10,1)==9);
+    ++module.nodeCount;
+    CHECK(xlsIrPreviousCandidate(&module,1,10,1)==8);
+    CHECK(!xlsIrPreviousCandidate(&module,4,5,1));
+    xlsIrScanDone(&scan);
+    return 1;
+}
+
 static int run(void)
 {
     const char* sources[]={
@@ -415,6 +468,7 @@ static int run(void)
     CHECK(conversionAbis());
     CHECK(malformedTreeCases());
     CHECK(reorderedTree());
+    CHECK(cleanupPredecessors());
 #if defined(XLS_NATIVE_IR_BUILD_CANDIDATES) && defined(XLS_NATIVE_IR_CLASSIFIER_PREFIXES)
     CHECK(loopBuildCandidates());
 #endif

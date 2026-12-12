@@ -20,6 +20,7 @@ typedef struct xls_ir_scan {
     const XL6_IrNode* nodes;
     size_t count;
     xarray all,routed;
+    size_t previousSlot;
     xarray plans,positions,scopeProof;
     xls_ir_plan_direct directPlans;
     const XL6_IrExitPlan* planSource;
@@ -664,25 +665,38 @@ static XL6_IrNodeId xlsIrPreviousCandidate(const XL6_IrModule* module,
     XL6_IrNodeId owner,XL6_IrNodeId before,int routed)
 {
     ++xlsIrScanWork.queries;
-    const xls_ir_scan* scan=xlsActiveIrScan;
+    xls_ir_scan* scan=xlsActiveIrScan;
     if(!scan || !scan->ready || scan->module!=module || scan->nodes!=module->nodes || scan->count!=module->nodeCount) {
         if(before>1) ++xlsIrScanWork.linearVisits;
         return before ? before-1 : 0;
     }
-    size_t low=0,high=routed ? scan->routed.Count : scan->all.Count;
-    while(low<high) {
-        size_t mid=low+(high-low)/2; int less;
-        if(routed) {
-            const xls_ir_candidate* candidate=xrtArrayConstGet(&scan->routed,mid);
-            less=candidate->owner<owner || (candidate->owner==owner && candidate->node<before);
-        } else less=*(const XL6_IrNodeId*)xrtArrayConstGet(&scan->all,mid)<before;
-        if(less) low=mid+1; else high=mid;
-    }
+    /* Each sorted index contains a node at most once. A reverse walk feeds
+     * the last result back as its exclusive bound. Recheck the full key in
+     * the current index so interleaved walks can only lose the shortcut. */
+    size_t last=scan->previousSlot,low=0;
     XL6_IrNodeId result=0;
-    if(low) {
-        if(routed) { const xls_ir_candidate* candidate=xrtArrayConstGet(&scan->routed,low-1); if(candidate->owner==owner) result=candidate->node; }
-        else result=*(const XL6_IrNodeId*)xrtArrayConstGet(&scan->all,low-1);
+    if(routed) {
+        const xls_ir_candidate* rows=(const xls_ir_candidate*)scan->routed.Data;
+        size_t high=scan->routed.Count;
+        if(last && last<=high && rows[last-1].owner==owner && rows[last-1].node==before)low=last-1;
+        else while(low<high) {
+            size_t mid=low+(high-low)/2;
+            if(rows[mid].owner<owner || (rows[mid].owner==owner && rows[mid].node<before))low=mid+1;
+            else high=mid;
+        }
+        if(low && rows[low-1].owner==owner)result=rows[low-1].node;
+    } else {
+        const XL6_IrNodeId* ids=(const XL6_IrNodeId*)scan->all.Data;
+        size_t high=scan->all.Count;
+        if(last && last<=high && ids[last-1]==before)low=last-1;
+        else while(low<high) {
+            size_t mid=low+(high-low)/2;
+            if(ids[mid]<before)low=mid+1;
+            else high=mid;
+        }
+        if(low)result=ids[low-1];
     }
+    scan->previousSlot=result ? low : 0;
     if(result) ++xlsIrScanWork.indexedVisits;
     return result;
 }
