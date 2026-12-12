@@ -8,18 +8,12 @@ from itertools import chain
 from pathlib import Path
 from statistics import median
 
-from benchmark_lsp_analysis import CALIBRATION_POLICY, distribution, evaluate
+from benchmark_lsp_analysis import CALIBRATION_POLICY, distribution, evaluate, work_counters
 from check_lsp_release_matrix import host_cpu_idle_by_chain, nonnegative_measurement
 from lsp_functional_resume import pair_counts
 
 
-THREAD_FIELDS = {'workerThreadId', 'captureThreadId', 'adapterThreadId'}
 VARIANTS = ('baseline', 'candidate')
-
-
-def work_counters(query):
-    return {key: value for key, value in query['result']['analysis'].items()
-            if key not in THREAD_FIELDS}
 
 
 def response_facts(query):

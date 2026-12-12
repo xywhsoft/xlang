@@ -29,6 +29,13 @@ from lsp_functional_resume import (chain_key, fixture_root as original_fixture_r
 CALIBRATION_POLICY = 'symmetric-repeatability-v1'
 CACHED_CHECK_P50_LIMIT_MS = 10
 HOST_CPU_TIME_POLICY = 'windows-system-filetime-v1'
+THREAD_FIELDS = frozenset(('workerThreadId', 'captureThreadId', 'adapterThreadId'))
+
+
+def work_counters(query):
+    """Work performed for a request, excluding process-local thread identities."""
+    return {key: value for key, value in query['result']['analysis'].items()
+            if key not in THREAD_FIELDS}
 
 
 def sha(path):

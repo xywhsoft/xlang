@@ -14,7 +14,7 @@ import sys
 from tempfile import NamedTemporaryFile
 
 from benchmark_lsp_analysis import (CALIBRATION_POLICY, CACHED_CHECK_P50_LIMIT_MS, HOST_CPU_TIME_POLICY,
-                                    Counters, evaluate, sha, summarize, validate_affinity_options)
+                                    Counters, evaluate, sha, summarize, validate_affinity_options, work_counters)
 from lsp_functional_resume import load_prefix, pair_counts, planned_pairs, validate_small_pairs, verify_resume
 from lsp_profile_inputs import runtime_programs
 
@@ -232,6 +232,7 @@ def audit_matrix(plan, result, mode, pairs, returncode, images):
                 'Incomplete or insufficient benchmark resource readings.')
 
     answers = {}
+    control_work = {}
     for query in queries:
         require(all(nonnegative_measurement(query[key]) for key in ('ms', 'cpuMs')) and query['ms'] > 0 and
                 all(type(value) is int and value >= 0 for value in (query['cycles'], query['memory']['private'])),
@@ -246,6 +247,18 @@ def audit_matrix(plan, result, mode, pairs, returncode, images):
         facts = {key: value for key, value in answer.items() if key not in ('analysis', 'durationMs')}
         key = (query['case'], query['generation'], query['phase'])
         require(facts == answers.setdefault(key, facts), 'Benchmark responses differ across equivalent requests.')
+        if mode == 'calibration':
+            # The two processes run the same binary. A cache miss in only one
+            # arm is a different workload even if the visible results agree.
+            # Keep only unmatched requests, including for reversed pairs.
+            control_key = (*key, query['pair'])
+            peer = control_work.pop(control_key, None)
+            if peer is None:
+                control_work[control_key] = query
+            else:
+                require(work_counters(peer) == work_counters(query),
+                        f'Calibration analysis work differs in {control_key}.')
+    require(not control_work, 'Incomplete calibration work pairs.')
 
     gates = result['gates']
     repeatability = 'calibrationPolicy' in plan

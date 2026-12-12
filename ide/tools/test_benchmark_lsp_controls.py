@@ -435,6 +435,25 @@ class ReleaseMatrixReceiptTests(unittest.TestCase):
         report = inspect_calibration(self.plan, self.result)
         self.assertEqual(report['matchingWorkCounterPairs'], report['matchedRequests'] - 1)
 
+    def test_control_requires_equal_work_even_on_reversed_and_exact_requests(self):
+        self.matrix('calibration', small_pairs=4)
+        case = '32-single-literal'
+        chain = [row for row in self.queries if row['case'] == case and row['pair'] == 1]
+        for row in chain:
+            analysis = row['result']['analysis']
+            if row['variant'] == 'candidate':
+                analysis.update(workerThreadId=21, captureThreadId=22, adapterThreadId=23)
+            analysis['irFragments'] = dict(reused=0 if row['phase'] == 'exact' else 4)
+        self.assertEqual(self.audit('calibration')['status'], 'calibration-passed')
+        chain[-1]['result']['analysis']['irFragments']['reused'] = 1
+        with self.assertRaisesRegex(ValueError, 'Calibration analysis work differs.*exact'):
+            self.audit('calibration')
+
+    def test_comparison_may_do_less_work_with_the_same_answer(self):
+        self.matrix('comparison', small_pairs=4)
+        self.queries[0]['result']['analysis']['irFragments'] = dict(reused=12)
+        self.assertEqual(self.audit('comparison')['status'], 'performance-matrix-passed')
+
     def test_calibration_inspection_reports_the_observed_cpu_grid_and_cycles(self):
         self.prepare_calibration_inspection()
         case = '512-imported-declaration'
