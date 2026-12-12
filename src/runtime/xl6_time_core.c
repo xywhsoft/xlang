@@ -1,5 +1,35 @@
 #include "src/runtime/xl6_time_internal.h"
 
+#ifdef _WIN32
+#include <windows.h>
+#include <string.h>
+
+#ifndef CREATE_WAITABLE_TIMER_HIGH_RESOLUTION
+#define CREATE_WAITABLE_TIMER_HIGH_RESOLUTION 0x00000002
+#endif
+
+static int xl6TimeSleepHighResolution(int64_t milliseconds)
+{
+    typedef HANDLE (WINAPI *CreateTimer)(LPSECURITY_ATTRIBUTES, LPCWSTR, DWORD, DWORD);
+    CreateTimer create = NULL;
+    HANDLE timer;
+    LARGE_INTEGER due;
+    int completed;
+    if (milliseconds <= 0 || milliseconds > INT64_MAX / 10000) return 0;
+    FARPROC address = GetProcAddress(GetModuleHandleW(L"kernel32.dll"), "CreateWaitableTimerExW");
+    memcpy(&create, &address, sizeof(create));
+    if (!create) return 0;
+    timer = create(NULL, NULL, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION,
+        TIMER_MODIFY_STATE | SYNCHRONIZE);
+    if (!timer) return 0;
+    due.QuadPart = -(milliseconds * 10000);
+    completed = SetWaitableTimer(timer, &due, 0, NULL, NULL, FALSE) &&
+        WaitForSingleObject(timer, INFINITE) == WAIT_OBJECT_0;
+    CloseHandle(timer);
+    return completed;
+}
+#endif
+
 int64_t xl6TimeFromDateTimeV1(int64_t year, int64_t month, int64_t day,
     int64_t hour, int64_t minute, int64_t second, int64_t millisecond, int64_t offset)
 {
@@ -26,7 +56,19 @@ int64_t xl6TimeUnixMsV1(int64_t value)
 int64_t xl6TimeMillisecondV1(int64_t value) { return xrtMillisecond(value); }
 int64_t xl6TimeNowV1(void) { return xrtNow(); }
 uint64_t xl6TimeMonotonicV1(void) { return xl6MonotonicMillisecondsV1(); }
-void xl6TimeSleepUntilV1(uint64_t deadline) { xl6SleepUntilV1(deadline); }
+void xl6TimeSleepUntilV1(uint64_t deadline)
+{
+#ifdef _WIN32
+    while (!xl6DeadlineExpiredV1(deadline)) {
+        int64_t remaining = xl6DeadlineRemainingMillisecondsV1(deadline);
+        if (remaining > 0 && xl6TimeSleepHighResolution(remaining)) continue;
+        xl6SleepUntilV1(deadline);
+        return;
+    }
+#else
+    xl6SleepUntilV1(deadline);
+#endif
+}
 bool xl6TimeNearV1(int64_t left, int64_t right, uint64_t tolerance)
 { return xrtTimeNear(left, right, tolerance); }
 
@@ -84,6 +126,9 @@ void xl6TimeSleepV1(int64_t milliseconds)
         xrtSetErrorKind(XERR_RANGE);
         return;
     }
+#ifdef _WIN32
+    if (xl6TimeSleepHighResolution(milliseconds)) return;
+#endif
     xrtSleep(milliseconds);
 }
 XL6_ProductTimeX2V1 xl6TimeMonthRangeV1(int64_t value)
