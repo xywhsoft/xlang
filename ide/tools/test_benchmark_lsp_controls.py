@@ -17,10 +17,11 @@ from benchmark_lsp_analysis import (CALIBRATION_POLICY, HOST_CPU_TIME_POLICY, Co
                                     append_checkpoint, evaluate, summarize, validate_affinity_options,
                                     wait_for_pair_headroom)
 from check_lsp_paired_protocol import DECODER_BUILD, PROTOCOL_SUITES, check_protocol_runs
-from check_lsp_release_candidate import check_functional, check_matrix, check_workspace_coverage
+from check_lsp_release_candidate import check_functional, check_matrix, check_sampling, check_workspace_coverage
 from check_lsp_release_matrix import ANALYSIS_BASELINE_FILES, audit_matrix, sha
 from inspect_lsp_calibration import analyze as inspect_calibration
-from lsp_functional_resume import load_prefix, verify_resume
+from inspect_lsp_comparison import inspect as inspect_comparison
+from lsp_functional_resume import load_prefix, pair_counts, verify_resume
 
 
 class AffinityOptionTests(unittest.TestCase):
@@ -256,13 +257,16 @@ class PairedProtocolReceiptTests(unittest.TestCase):
 
 
 class ReleaseMatrixReceiptTests(unittest.TestCase):
-    def matrix(self, mode):
+    def matrix(self, mode, small_pairs=None):
         cases = {f'{count}-{topology}-{edit}': [count, topology, edit]
                  for count, topology, edit in product((32,512), ('single','imported'),
                                                       ('literal','declaration','trailing-comment'))}
         self.images = {Path('baseline.exe'): 'baseline-hash', Path('candidate.exe'): 'candidate-hash'}
+        arms = ('baseline', 'candidate')
         self.processes = [dict(case=case, pair=pair, variant=variant, exit=0, cleanupErrors=[])
-                          for case, pair, variant in product(cases, range(2), ('baseline','candidate'))]
+                          for case, spec in cases.items()
+                          for pair in range(small_pairs if small_pairs and spec[0] == 32 else 2)
+                          for variant in (arms[::-1] if small_pairs and pair % 2 else arms)]
         generations = [*range(14), 13]
         phases = ['cold', 'first', *['hot']*12, 'exact']
         self.queries = [dict(case=row['case'], pair=row['pair'], variant=row['variant'], generation=gen, phase=phase,
@@ -288,6 +292,11 @@ class ReleaseMatrixReceiptTests(unittest.TestCase):
                          protected={str(path): digest for path, digest in self.images.items()})
         self.result = dict(status='passed', queries=self.queries, processes=self.processes, cpuQueries=[],
                            resources=resources)
+        if small_pairs:
+            self.plan.update(smallPairs=small_pairs, idleBetweenGenerationsMs=0, cpuInteractionChains=False,
+                             caseGenerations=dict.fromkeys(cases, generations))
+            if mode == 'calibration':
+                self.plan['calibrationPolicy'] = CALIBRATION_POLICY
         if functional:
             self.result.update(summary=summarize(self.queries, cases), gates=[], failedGates=0)
         else:
@@ -305,7 +314,8 @@ class ReleaseMatrixReceiptTests(unittest.TestCase):
         self.plan['pairHeadroomWaitSeconds'] = 30
         readings = [dict(case=case, pair=pair, phase='pair-admission', requiredGiB=5,
                          availablePhysical=8 << 30, availableCommit=6 << 30)
-                    for case, pair in product(self.plan['cases'], range(2))]
+                    for case, spec in self.plan['cases'].items()
+                    for pair in range(self.plan.get('smallPairs', 2) if spec[0] == 32 else 2)]
         self.result['pairHeadroom'] = [dict(readings[0], availableCommit=4 << 30), *readings]
 
     def add_host_cpu_time(self):
@@ -640,8 +650,54 @@ class ReleaseMatrixReceiptTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'calibration policy'):
                 self.audit(mode)
 
-    def candidate_evidence(self, directory, mode, wrong_runtime=False, wait=False, affinity=False, repeatability=False):
-        self.matrix(mode)
+    def test_expanded_sampling_counts_each_case_and_preserves_all_gates(self):
+        for mode, gates in [('comparison', 96), ('calibration', 84)]:
+            self.matrix(mode, small_pairs=4)
+            self.add_pair_headroom()
+            verified = self.audit(mode)
+            self.assertEqual((verified['processes'], verified['queries'], verified['gateCount']), (72, 1080, gates))
+            self.assertEqual(verified['pairHeadroomReadings'], 37)
+            inspection = inspect_calibration(self.plan, self.result, mode)
+            self.assertEqual(inspection['matchedRequests'], 540)
+            if mode == 'comparison':
+                self.assertEqual(inspect_comparison(self.plan, self.result)['trials'], 36)
+            self.result['pairHeadroom'].pop(4)
+            with self.assertRaisesRegex(ValueError, 'unordered'):
+                self.audit(mode)
+
+    def test_small_pairs_cannot_reduce_samples_or_change_cadence(self):
+        self.matrix('comparison', small_pairs=4)
+        for invalid in (None, False, 0, 2, 3, 4.0, 130):
+            with self.assertRaises(ValueError):
+                pair_counts(dict(self.plan, smallPairs=invalid))
+        for invalid in (dict(mode='functional-only'), dict(isolatedProcesses=False), dict(cases={'large': [512]})):
+            with self.assertRaises(ValueError):
+                pair_counts(dict(self.plan, **invalid))
+        self.plan['idleBetweenGenerationsMs'] = 10
+        with self.assertRaisesRegex(ValueError, 'cadence'):
+            self.audit('comparison')
+        self.plan['idleBetweenGenerationsMs'] = 0
+        self.processes[6]['pair'] = 1
+        with self.assertRaisesRegex(ValueError, 'process chain'):
+            self.audit('comparison')
+        with self.assertRaisesRegex(ValueError, 'process chains'):
+            inspect_calibration(self.plan, self.result, 'comparison')
+
+    def test_expanded_samples_cannot_be_dropped_from_gate_evaluation(self):
+        self.matrix('comparison', small_pairs=4)
+        for query in self.queries:
+            if (query['pair'] == 3 and query['case'] == '32-single-literal' and
+                    query['phase'] == 'hot' and query['variant'] == 'candidate'):
+                query['ms'] *= 2
+        with self.assertRaisesRegex(ValueError, 'gates or summary'):
+            self.audit('comparison')
+        self.refresh_gates()
+        self.result['status'] = 'gates-failed'
+        self.assertEqual(self.audit('comparison', 2)['failedGates'], ['32-single-literal/hot/wireP95'])
+
+    def candidate_evidence(self, directory, mode, wrong_runtime=False, wait=False, affinity=False, repeatability=False,
+                           small_pairs=None):
+        self.matrix(mode, small_pairs=small_pairs)
         if repeatability:
             self.plan['calibrationPolicy'] = CALIBRATION_POLICY
             self.refresh_gates()
@@ -661,6 +717,8 @@ class ReleaseMatrixReceiptTests(unittest.TestCase):
         if wrong_runtime:
             self.plan['protected'][str(base_image.with_name('xlc.dll'))] = 'wrong-frontend-hash'
         command = ['bench.py', '--baseline', str(base_image), '--candidate', str(other_image)]
+        if small_pairs:
+            command += ['--pairs', '2', '--small-pairs', str(small_pairs)]
         if wait:
             self.add_pair_headroom()
             command += ['--pair-headroom-wait-seconds', '30']
@@ -684,6 +742,24 @@ class ReleaseMatrixReceiptTests(unittest.TestCase):
         report = dict(liveReleaseAfter=installed, candidate=candidate, installedVersion='0.110',
                       candidateVersion='0.111')
         return receipt, results, report
+
+    def test_candidate_requires_the_registered_small_pair_count(self):
+        with TemporaryDirectory() as folder:
+            receipt, _, report = self.candidate_evidence(Path(folder), 'calibration', small_pairs=4, wait=True)
+            self.assertEqual(check_matrix(receipt, 'calibration', report, 'report-hash')['smallPairs'], 4)
+            data = json.loads(receipt.read_bytes())
+            data['command'][data['command'].index('--small-pairs') + 1] = '6'
+            receipt.write_text(json.dumps(data), encoding='utf8')
+            with self.assertRaisesRegex(ValueError, 'process pair counts'):
+                check_matrix(receipt, 'calibration', report, 'report-hash')
+
+    def test_calibration_and_comparison_must_match_expanded_sampling(self):
+        full = dict(pairs=32, smallPairs=128)
+        check_sampling(full, full.copy())
+        for other in (dict(pairs=32), dict(full, pairs=4), dict(full, smallPairs=64)):
+            for a, b in ((full, other), (other, full)):
+                with self.assertRaisesRegex(ValueError, 'same expanded'):
+                    check_sampling(a, b)
 
     def test_candidate_accepts_calibration_and_comparison_for_the_same_pair(self):
         with TemporaryDirectory() as folder:
@@ -948,7 +1024,10 @@ class FunctionalResumeTests(unittest.TestCase):
     def test_driver_resume_preserves_repeatability_policy(self):
         self.exercise_driver_resume(performance=True, calibration=True)
 
-    def exercise_driver_resume(self, performance, checkpoint=False, calibration=False):
+    def test_extra_pairs_survive_checkpoint_and_repeated_resource_interruptions(self):
+        self.exercise_driver_resume(True, checkpoint=True, expanded=True)
+
+    def exercise_driver_resume(self, performance, checkpoint=False, calibration=False, expanded=False):
         images = {key: self.folder / (key + '.exe') for key in ('baseline', 'candidate')}
         if checkpoint:
             runtime = self.folder / 'release/win_x64'
@@ -1017,6 +1096,8 @@ class FunctionalResumeTests(unittest.TestCase):
             cmd += ['--functional-only', '--initial-available-gib', '3']
         if calibration:
             cmd.append('--calibrate')
+        if expanded:
+            cmd += ['--small-pairs', '4']
 
         def assert_started(versions):
             self.assertEqual(started, ['baseline'] * len(versions) if calibration else versions)
@@ -1063,7 +1144,8 @@ class FunctionalResumeTests(unittest.TestCase):
                     previous.rename(previous.with_name('saved-qualification.json'))
                     previous = previous.with_name('checkpoint-recovery.json')
                     options = SimpleNamespace(output=directory.parent, candidate_report=report_path,
-                                              candidate_dir=None, mode='comparison', pairs=3)
+                                              candidate_dir=None, mode='comparison', pairs=3,
+                                              small_pairs=4 if expanded else None)
                     with (patch.multiple(matrix, ROOT=self.folder, FUNCTIONS=(32,), TOPOLOGIES=('single',),
                                          EDITS=('literal',), GENERATIONS=4),
                           patch.object(matrix, 'verify_candidate', return_value=(report, sha(report_path), None))):
@@ -1076,16 +1158,18 @@ class FunctionalResumeTests(unittest.TestCase):
                     self.assertEqual(load_prefix(previous)[0]['retainedProcesses'], 4)
             stop_at = None
             _, receipt, plan, final, command = start('resumed', previous)
-        assert_started(['baseline', 'candidate'] if performance else ['candidate', 'candidate', 'baseline'])
+        assert_started(['baseline', 'candidate', 'candidate', 'baseline'] if expanded else
+                       ['baseline', 'candidate'] if performance else ['candidate', 'candidate', 'baseline'])
         if calibration:
             self.assertEqual(plan['calibrationPolicy'], CALIBRATION_POLICY)
             self.assertEqual(len(final['gates']), 7)
-        self.assertEqual(len(final['queries']), 30 if performance else 20)
-        self.assertEqual(len(final['processes']), 6 if performance else 4)
+        expected_pairs = 4 if expanded else 3 if performance else 2
+        self.assertEqual(len(final['queries']), expected_pairs * 10)
+        self.assertEqual(len(final['processes']), expected_pairs * 2)
         first_replaced = 4 if performance else 1
         self.assertTrue(Path(final['processes'][first_replaced]['transcript']).is_relative_to(self.folder/'resumed'))
         if performance:
-            self.assertEqual([row['pair'] for row in final['pairHeadroom']], [0, 1, 2])
+            self.assertEqual([row['pair'] for row in final['pairHeadroom']], list(range(expected_pairs)))
             self.assertFalse(any(Path(row['transcript']).is_relative_to(self.folder/'source')
                                  for row in final['processes'][2:]))
         verify_resume(plan, final, command, receipt)

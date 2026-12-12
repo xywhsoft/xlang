@@ -15,7 +15,7 @@ from tempfile import NamedTemporaryFile
 
 from benchmark_lsp_analysis import (CALIBRATION_POLICY, CACHED_CHECK_P50_LIMIT_MS, HOST_CPU_TIME_POLICY,
                                     Counters, evaluate, sha, summarize, validate_affinity_options)
-from lsp_functional_resume import load_prefix, verify_resume
+from lsp_functional_resume import load_prefix, pair_counts, planned_pairs, validate_small_pairs, verify_resume
 from lsp_profile_inputs import runtime_programs
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -87,7 +87,7 @@ def record_benchmark_failure(receipt, plan, result):
         receipt.update(status='resource-preflight', benchmarkPreflight=initial)
 
 
-def audit_pair_headroom(plan, result, cases, pairs, floor, functional):
+def audit_pair_headroom(plan, result, expected, floor, functional):
     wait = plan.get('pairHeadroomWaitSeconds', 0)
     require(type(wait) is int and wait >= 0 and not (wait and functional),
             'Invalid benchmark pair headroom policy.')
@@ -96,7 +96,6 @@ def audit_pair_headroom(plan, result, cases, pairs, floor, functional):
         return {}
     readings = result['pairHeadroom']
     groups = itertools.groupby(readings, key=lambda row: (row['case'], row['pair']))
-    expected = list(itertools.product(cases, range(pairs)))
     seen = []
     for key, rows in groups:
         seen.append(key)
@@ -154,6 +153,12 @@ def audit_plan(plan, mode, pairs, images):
     if 'calibrationPolicy' in plan:
         require(mode == 'calibration' and plan['calibrationPolicy'] == CALIBRATION_POLICY,
                 'Unknown or inapplicable calibration policy.')
+    if 'smallPairs' in plan:
+        pair_counts(plan)
+        require(plan['caseGenerations'] == dict.fromkeys(cases, generations) and
+                plan['idleBetweenGenerationsMs'] == 0 and plan['cpuInteractionChains'] is False and
+                (mode != 'calibration' or 'calibrationPolicy' in plan),
+                'Extra pairs must preserve the standard cadence and calibration policy.')
     for path, digest in images.items():
         require(plan['protected'].get(str(path)) == digest, f'Wrong benchmark program: {path}')
     return cases, functional, initial, generations
@@ -184,8 +189,9 @@ def host_cpu_idle_by_chain(plan, processes):
 
 def audit_matrix(plan, result, mode, pairs, returncode, images):
     cases, functional, initial, generations = audit_plan(plan, mode, pairs, images)
-    headroom = audit_pair_headroom(plan, result, cases, pairs, initial, functional)
-    chains = set(itertools.product(cases, range(pairs), VARIANTS))
+    schedule = planned_pairs(plan)
+    headroom = audit_pair_headroom(plan, result, schedule, initial, functional)
+    chains = {(case, pair, variant) for case, pair in schedule for variant in VARIANTS}
     processes = result['processes']
     require(len(processes) == plan['expectedProcesses'] == len(chains) and
             {(p['case'], p['pair'], p['variant']) for p in processes} == chains and
@@ -261,8 +267,13 @@ def audit_matrix(plan, result, mode, pairs, returncode, images):
               failed_status if failures else 'calibration-passed' if mode == 'calibration' else
               'performance-matrix-passed')
     diagnostics = {}
+    if 'smallPairs' in plan:
+        require([(p['case'], p['pair'], p['variant']) for p in processes] ==
+                [(case, pair, arm) for case, pair in schedule for arm in VARIANTS[::1 if pair % 2 == 0 else -1]],
+                'Expanded sampling must alternate complete process pairs in the planned order.')
+        diagnostics['smallPairs'] = plan['smallPairs']
     if repeatability:
-        diagnostics = dict(calibrationPolicy=CALIBRATION_POLICY, cachedP50OverBudget=[
+        diagnostics.update(calibrationPolicy=CALIBRATION_POLICY, cachedP50OverBudget=[
             dict(case=case, variant=variant, p50=data['exact'][variant]['ms']['p50'])
             for case, data in summary.items() for variant in VARIANTS
             if data['exact'][variant]['ms']['p50'] > CACHED_CHECK_P50_LIMIT_MS])
@@ -297,6 +308,7 @@ def capture_checkpoint(args):
         comparison = aliases[0]
         images[comparison] = report['candidate'][baseline.name]
     audit_plan(plan, args.mode, args.pairs, images)
+    require(plan.get('smallPairs') == args.small_pairs, 'Checkpoint sampling differs from the requested matrix.')
     helper = Path(__file__).with_name('lsp_functional_resume.py')
     require(str(BENCHMARK) in plan['protected'], 'Missing benchmark driver identity.')
     for path, digest in plan['protected'].items():
@@ -307,6 +319,8 @@ def capture_checkpoint(args):
     # A killed runner leaves no command receipt. Reconstruct the arguments
     # used by the existing resume verifier from the protected benchmark plan.
     command = [str(BENCHMARK), '--baseline', str(baseline), '--candidate', str(comparison), '--output', str(benchmark)]
+    if args.small_pairs is not None:
+        command += ['--small-pairs', str(args.small_pairs)]
     previous = plan.get('resumeFrom')
     if previous:
         flag = '--resume-functional' if args.mode == 'functional-only' else '--resume-performance'
@@ -377,6 +391,8 @@ def run(args):
                 command.append('--calibrate')
             elif functional:
                 command += ['--functional-only', '--initial-available-gib', '3']
+            if args.small_pairs is not None:
+                command += ['--small-pairs', str(args.small_pairs)]
             if args.resume_functional:
                 command += ['--resume-functional', str(args.resume_functional.resolve(strict=True))]
             if args.resume_performance:
@@ -396,6 +412,7 @@ def run(args):
         require(sha(report_path) == report_digest, 'Candidate report changed during the test.')
         plan_path, result_path = matrix / 'plan.json', matrix / 'result.json'
         result, plan = read_json(result_path), read_json(plan_path)
+        require(plan.get('smallPairs') == args.small_pairs, 'Benchmark sampling differs from the requested matrix.')
         receipt.update(benchmarkStatus=result['status'], planSha256=sha(plan_path), resultSha256=sha(result_path))
         require(Path(result['plan']).resolve() == plan_path and result['planSha256'] == receipt['planSha256'],
                 'Benchmark result does not bind its plan.')
@@ -424,6 +441,8 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--mode', choices=('comparison', 'calibration', 'functional-only'), default='comparison')
     parser.add_argument('--pairs', type=int, default=4)
+    parser.add_argument('--small-pairs', type=int,
+                        help='Increase only the 32-function process pairs (even, up to 128).')
     resume = parser.add_mutually_exclusive_group()
     resume.add_argument('--resume-functional', type=Path,
                         help='Use complete chains from an interrupted functional qualification or checkpoint.')
@@ -447,6 +466,8 @@ def main():
     if args.resume_performance and args.mode == 'functional-only':
         parser.error('Performance resume requires comparison or calibration mode.')
     try:
+        if args.small_pairs is not None:
+            validate_small_pairs(args.pairs, args.small_pairs, args.mode, True)
         validate_affinity_options(args.server_cpu_mask, args.client_cpu_mask, True)
         return capture_checkpoint(args) if args.capture_checkpoint else run(args)
     except (OSError, ValueError, KeyError, TypeError) as error:

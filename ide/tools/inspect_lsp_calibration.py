@@ -10,6 +10,7 @@ from statistics import median
 
 from benchmark_lsp_analysis import CALIBRATION_POLICY, distribution, evaluate
 from check_lsp_release_matrix import host_cpu_idle_by_chain, nonnegative_measurement
+from lsp_functional_resume import pair_counts
 
 
 THREAD_FIELDS = {'workerThreadId', 'captureThreadId', 'adapterThreadId'}
@@ -136,7 +137,9 @@ def analyze(plan, result, mode='calibration'):
     if not cases or type(pairs) is not int or pairs < 2:
         raise ValueError('Expected multiple process pairs and at least one scenario.')
     expected, expected_extensions = set(), set()
+    counts = pair_counts(plan)
     for case in cases:
+        pairs = counts[case]
         generations = plan['caseGenerations'][case]
         phases = ['cold', 'first', *(['hot'] * (len(generations) - 3)), 'exact']
         for generation, phase in zip(generations, phases, strict=True):
@@ -149,7 +152,7 @@ def analyze(plan, result, mode='calibration'):
             plan.get('expectedCpuQueries', 0) != len(extensions)):
         raise ValueError('Incomplete CPU extension requests.')
     processes = result['processes']
-    expected_processes = {(case, pair, variant) for case in cases for pair in range(pairs) for variant in VARIANTS}
+    expected_processes = {(case, pair, variant) for case in cases for pair in range(counts[case]) for variant in VARIANTS}
     if (len(processes) != len(expected_processes) or
             {(p['case'], p['pair'], p['variant']) for p in processes} != expected_processes or
             any(type(p['exit']) is not int or p['exit'] != 0 or p['cleanupErrors'] for p in processes)):

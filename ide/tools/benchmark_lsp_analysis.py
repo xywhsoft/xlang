@@ -23,7 +23,8 @@ import time
 
 from check_lsp_automatic_diagnostics import AutomaticClient
 from check_lsp_module_semantics import source, initialize, checked
-from lsp_functional_resume import chain_key, fixture_root as original_fixture_root, image, load_prefix, verify_plans
+from lsp_functional_resume import (chain_key, fixture_root as original_fixture_root, image, load_prefix,
+                                   pair_counts, verify_plans)
 
 CALIBRATION_POLICY = 'symmetric-repeatability-v1'
 CACHED_CHECK_P50_LIMIT_MS = 10
@@ -270,6 +271,8 @@ def main():
     resume.add_argument('--resume-performance', type=Path, help='Reuse complete pairs from a resource-aborted performance qualification.')
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--pairs', type=int, default=4, help='Independent process pairs per case, 2..32.')
+    parser.add_argument('--small-pairs', type=int,
+                        help='Increase independent 32-function pairs to an even count up to 128.')
     parser.add_argument('--isolated-processes', action='store_true', help='Run each complete process chain alone; prevent the peer LS background worker from competing with the measured LS.')
     parser.add_argument('--server-cpu-mask',type=lambda v:int(v,0),help='Optional single-group Windows CPU mask; requires a disjoint client mask and isolated processes')
     parser.add_argument('--client-cpu-mask',type=lambda v:int(v,0),help='Optional mask for this driver only; its original mask is restored on success or failure')
@@ -307,6 +310,16 @@ def main():
         parser.error('use distinct single,imported topologies')
     if not edits or len(set(edits)) != len(edits) or set(edits)-{'literal', 'declaration', 'trailing-comment'}:
         parser.error('use distinct literal,declaration,trailing-comment edits')
+    cases = {f'{count}-{topology}-{edit}': (count, topology, edit)
+             for count in functions for topology in topologies for edit in edits}
+    sampling = dict(mode='functional-only' if args.functional_only else 'calibration' if args.calibrate else 'comparison',
+                    cases=cases, pairs=args.pairs, isolatedProcesses=args.isolated_processes)
+    if args.small_pairs is not None:
+        sampling['smallPairs'] = args.small_pairs
+    try:
+        counts = pair_counts(sampling)
+    except ValueError as error:
+        parser.error(str(error))
     ratios = {32: args.declaration_ratio_32, 512: args.declaration_ratio_512}
     if any(not math.isfinite(v) or not 0 < v <= 1.05 for v in ratios.values()):
         parser.error('declaration ratios must be in (0,1.05]')
@@ -349,8 +362,7 @@ def main():
     resume_path = args.resume_functional or args.resume_performance
     if resume_path:
         resume_ref, prior_receipt, prior_plan, prefix = load_prefix(resume_path)
-        mode = 'functional-only' if args.functional_only else 'calibration' if args.calibrate else 'comparison'
-        if prior_plan['mode'] != mode:
+        if prior_plan['mode'] != sampling['mode']:
             raise ValueError('Cannot resume a different matrix mode.')
         prior_output = Path(resume_ref['path']).parent / 'benchmark'
         if Path(image(prior_receipt['command'], '--output')).resolve(strict=True) != prior_output:
@@ -368,8 +380,6 @@ def main():
             dll = server.with_name(name)
             if dll.is_file():
                 protected[str(dll)] = sha(dll)
-    cases = {f'{count}-{topology}-{edit}': (count, topology, edit)
-             for count in functions for topology in topologies for edit in edits}
     prepared = {}
     for name, (_, topology, _) in cases.items():
         (output/name).mkdir()
@@ -388,18 +398,17 @@ def main():
     variation_note = ('Failed A/A gates expose measurement variation between byte-identical images.' if repeatability else
                       'Failed A/A relative gates expose variation;an absolute-budget failure can also indicate a slow baseline. Comparison alone doesnot establish causalattribution or final feature acceptance.')
     plan = dict(format='xlang-lsp-analysis-isolated-cpu-chain-1' if args.cpu_interaction_chains else 'xlang-lsp-analysis-isolated-1' if args.isolated_processes else 'xlang-lsp-analysis-pairs-1', registeredUtc=time.time(),
-        mode='functional-only' if args.functional_only else 'calibration' if args.calibrate else 'comparison', cases=cases,
-        pairs=args.pairs, generations=list(range(args.generations))+[args.generations-1],
+        **sampling, generations=list(range(args.generations))+[args.generations-1],
         declarationRatios=ratios, protected=protected,
         caseGenerations={name:list(range(n))+[n-1] for name,n in case_generations.items()},
         cpuInteractionChains=args.cpu_interaction_chains, cpuPrecisionMinimumMs=1000,
         smallCpuExtension=args.small_cpu_extension,
         cpuExtensionScope='After the unchanged latency/exact sequence, append fixed real edits without idle. Combined CPU includes the intervening exact repeat; denominator counts changed versions. Original cadence and extension CPU ratios remain additional 5percent gates; extension itself also needs >=1s CPU.',
-        expectedCpuQueries=sum(1 for count,_,_ in cases.values() if count==32)*args.pairs*2*args.small_cpu_extension,
-        expectedQueries=sum(n+1 for n in case_generations.values())*args.pairs*2,
-        expectedProcesses=len(cases)*args.pairs*2,
+        expectedCpuQueries=sum(counts[k] for k, spec in cases.items() if spec[0] == 32)*2*args.small_cpu_extension,
+        expectedQueries=sum((n+1)*counts[k] for k,n in case_generations.items())*2,
+        expectedProcesses=sum(counts.values())*2,
         order='Complete A then B chains, reversing by pair parity; no live peer LS.' if args.isolated_processes else 'Start AB/BA by pair parity. Alternate AB/BA before EVERY query generation.',
-        isolatedProcesses=args.isolated_processes, idleBetweenGenerationsMs=args.idle_between_generations_ms,
+        idleBetweenGenerationsMs=args.idle_between_generations_ms,
         backgroundWorkspaceSymbols=background,
         cpuAffinity=dict(serverMask=args.server_cpu_mask,clientMask=args.client_cpu_mask,scope='Optional own-process affinity only; no system power/priority change. Applied before initialization,not before process creation.'),
         clock='didOpen/didChange through complete checked stdio reply; source generation excluded',
@@ -476,7 +485,7 @@ def main():
         checkpoint()
         for case, (count, topology, edit) in cases.items():
             folder, entry, dep, members = prepared[case]
-            for pair in range(args.pairs):
+            for pair in range(counts[case]):
                 variants = ('baseline', 'candidate')
                 if args.isolated_processes:
                     if all((case, pair, variant) in retained for variant in variants):
@@ -722,8 +731,13 @@ def main():
             for name, value in removed.items():
                 if value is not None:
                     os.environ[name] = value
-            (output/'result.json').write_text(json.dumps(record, ensure_ascii=False, indent=2)+'\n',
-                                              encoding='utf8', newline='\n')
+            # Large matrices already retain the queries. Avoid a second full copy
+            # of the report and the encoder's list of fragments at shutdown.
+            pending = output/'result.json.pending'
+            with pending.open('w', encoding='utf8', newline='\n') as stream:
+                json.dump(record, stream, ensure_ascii=False, indent=2)
+                stream.write('\n')
+            pending.replace(output/'result.json')
             publish_progress()
 
     print(json.dumps(dict(status=record['status'], queries=len(record['queries']),

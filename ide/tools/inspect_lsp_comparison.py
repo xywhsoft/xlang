@@ -8,10 +8,11 @@ import sys
 from benchmark_lsp_analysis import evaluate, sha
 from check_lsp_release_candidate import check_matrix, read_record
 from check_lsp_release_matrix import ROOT, require, verify_candidate
+from lsp_functional_resume import pair_counts
 
 
 def inspect(plan, result):
-    count = plan['pairs']
+    counts = pair_counts(plan)
     ratios = {int(size): ratio for size, ratio in plan['declarationRatios'].items()}
     original_passes = {gate['name'] for gate in result['gates'] if gate['passed']}
     rows_by_case = {case: [] for case in plan['cases']}
@@ -22,7 +23,7 @@ def inspect(plan, result):
     for case, spec in plan['cases'].items():
         failed_by_pair = []
         sensitive = {}
-        for omitted in range(count):
+        for omitted in range(counts[case]):
             retained = [row for row in rows_by_case[case] if row['pair'] != omitted]
             _, gates = evaluate(retained, {case: spec}, ratios)
             new_failures = 0
@@ -36,7 +37,7 @@ def inspect(plan, result):
         if sensitive:
             cases[case] = dict(newFailuresByOmittedPair=failed_by_pair, gates=sensitive)
 
-    return dict(fullSampleGatesPassed=len(original_passes), trials=len(rows_by_case) * count,
+    return dict(fullSampleGatesPassed=len(original_passes), trials=sum(counts.values()),
                 sensitiveCases=len(cases), sensitiveGates=sum(len(case['gates']) for case in cases.values()),
                 sensitiveTrials=sum(sum(n > 0 for n in case['newFailuresByOmittedPair'])
                                     for case in cases.values()), cases=cases)

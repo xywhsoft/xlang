@@ -12,7 +12,7 @@ from check_lsp_release_matrix import (
     verify_candidate, verify_files,
 )
 from check_lsp_paired_protocol import check_protocol_runs
-from lsp_functional_resume import verify_resume
+from lsp_functional_resume import image, verify_resume
 
 
 def read_record(path, expected=None):
@@ -228,6 +228,11 @@ def check_matrix(path, mode, report, report_digest, expected_digest=None):
                 f'{mode} used different runtime bytes: {name}')
     pairs = plan['pairs']
     require(type(pairs) is int and 2 <= pairs <= 32, f'Invalid pair count for {mode}.')
+    extra = plan.get('smallPairs')
+    require(receipt.get('smallPairs') == extra and command.count('--small-pairs') == (extra is not None) and
+            (extra is None or (image(command, '--small-pairs') == str(extra) and
+                               command.count('--pairs') == 1 and image(command, '--pairs') == str(pairs))),
+            f'{mode} command disagrees with its process pair counts.')
     audited = audit_matrix(plan, result, mode, pairs, receipt['benchmarkExit'], images)
     require(all(receipt[key] == value for key, value in audited.items()), f'{mode} summary differs from the raw evidence.')
     if reused_input is not None:
@@ -246,6 +251,16 @@ def check_functional(report):
     return verified
 
 
+def check_sampling(calibration, comparison):
+    if 'smallPairs' in calibration or 'smallPairs' in comparison:
+        require(all(calibration.get(key) == comparison.get(key) for key in ('pairs', 'smallPairs')),
+                'Calibration and comparison must use the same expanded sampling plan.')
+    require(calibration.get('pairHeadroomWaitSeconds', 0) == comparison.get('pairHeadroomWaitSeconds', 0),
+            'Calibration and comparison must use the same pair headroom policy.')
+    require(calibration.get('cpuAffinity') == comparison.get('cpuAffinity'),
+            'Calibration and comparison must use the same CPU affinity policy.')
+
+
 def run(args):
     runtime = (ROOT / 'release/win_x64').resolve(strict=True)
     path = args.candidate_report.resolve(strict=True)
@@ -261,11 +276,7 @@ def run(args):
     ready = (checks['calibration']['status'] == 'calibration-passed' and
              checks['comparison']['status'] == 'performance-matrix-passed')
     if ready:
-        require(checks['calibration'].get('pairHeadroomWaitSeconds', 0) ==
-                checks['comparison'].get('pairHeadroomWaitSeconds', 0),
-                'Calibration and comparison must use the same pair headroom policy.')
-        require(checks['calibration'].get('cpuAffinity') == checks['comparison'].get('cpuAffinity'),
-                'Calibration and comparison must use the same CPU affinity policy.')
+        check_sampling(checks['calibration'], checks['comparison'])
     return dict(schema=1, status='ready' if ready else 'performance-pending', platform=report['platform'],
                 candidateReport=str(path), candidateReportSha256=digest, candidateDirectory=str(candidate),
                 candidateVersion=report['candidateVersion'], installedVersion=report['installedVersion'],

@@ -1,7 +1,7 @@
 """Evidence for resuming isolated LSP process chains and performance pairs."""
 
 from hashlib import file_digest, sha256
-from itertools import groupby, product
+from itertools import groupby
 import json
 from pathlib import Path
 
@@ -25,6 +25,27 @@ def sha(path):
 
 def chain_key(row):
     return row['case'], row['pair'], row['variant']
+
+
+def validate_small_pairs(pairs, small, mode, isolated):
+    require(isolated is True and mode in ('calibration', 'comparison') and
+            type(small) is int and pairs < small <= 128 and small % 2 == 0,
+            'Small-file sampling requires more pairs (even, up to 128) in isolated performance runs.')
+
+
+def pair_counts(plan):
+    """Resolve the registered number of independent pairs for each fixture."""
+    pairs, cases = plan['pairs'], plan['cases']
+    if 'smallPairs' not in plan:
+        return dict.fromkeys(cases, pairs)
+    small = plan['smallPairs']
+    validate_small_pairs(pairs, small, plan['mode'], plan['isolatedProcesses'])
+    require(any(spec[0] == 32 for spec in cases.values()), 'Missing 32-function fixture for --small-pairs.')
+    return {case: small if spec[0] == 32 else pairs for case, spec in cases.items()}
+
+
+def planned_pairs(plan):
+    return [(case, pair) for case, count in pair_counts(plan).items() for pair in range(count)]
 
 
 def adequate(row, floor):
@@ -142,7 +163,8 @@ def load_prefix(path, expected=None, ancestors=frozenset()):
     require(initial['phase'] == 'initial' and adequate(initial, plan['initialHeadroomGiB']),
             'Retained run has an invalid initial resource reading.')
     prefix = dict(resources=[initial], processes=[], queries=[])
-    ordered = [(case, pair, variant) for case in plan['cases'] for pair in range(plan['pairs'])
+    pairs = planned_pairs(plan)
+    ordered = [(case, pair, variant) for case, pair in pairs
                for variant in (('candidate', 'baseline') if pair % 2 else ('baseline', 'candidate'))]
     require(process_count <= len(ordered), 'Resume source has unexpected process chains.')
     versions = {'baseline': receipt['baselineVersion'], 'candidate': receipt['candidateVersion']}
@@ -182,8 +204,7 @@ def load_prefix(path, expected=None, ancestors=frozenset()):
     limit = len(ordered) if checkpoint else len(ordered) - 1
     require(previous < retained <= limit, 'Resume source has no newly completed chains or pairs.')
     if plan.get('pairHeadroomWaitSeconds'):
-        pairs = list(product(plan['cases'], range(plan['pairs'])))[:retained // 2]
-        prefix['pairHeadroom'] = retained_headroom(plan, result, pairs)
+        prefix['pairHeadroom'] = retained_headroom(plan, result, pairs[:retained // 2])
     reference = dict(path=str(path), sha256=digest, retainedProcesses=retained)
     return reference, receipt, plan, prefix
 
