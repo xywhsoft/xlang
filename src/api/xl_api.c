@@ -5804,6 +5804,10 @@ static int xlcCheckInternal(XLC_Context* ctx, const char* outputPath, int jsonOu
         xlApiUnlock();
         return 0;
     }
+    /* A standalone check must reject the same invalid execution plans as
+     * run and build. Navigation and C ABI queries have their own contracts. */
+    if (success && !withIndex && !withBridge)
+        success = xlEnsureUnitXlirLowered(ctx->runtime, &unit);
     if (withIndex && success) {
         indexJson = xl6SemIndexJson(unit.parse.root, &report, indexError, sizeof(indexError));
         if (!indexJson) {

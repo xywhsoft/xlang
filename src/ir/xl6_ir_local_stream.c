@@ -4404,8 +4404,10 @@ static int xl6IrVerifyLocalStreams(const XL6_IrModule* module, XL6_DiagList* dia
             module->types.items[n].cAbi == XL6_IR_C_ABI_STATIC_BYTES_VIEW ||
             xl6IrLocalStreamType(&module->types, (XL6_IrTypeId)(n + 1)) != 0;
     if (!hasLocalStream) return 1;
+    XL6_IrNodeId origin = XL6_IR_NODE_INVALID;
     for (size_t n = 0; n < module->storageCount; ++n) {
         const XL6_IrStorage* storage = &module->storages[n];
+        origin = storage->declaration;
         XL6_IrNodeId item = xl6IrLocalLinesLoopItemStorage(module, storage);
         if (item && xl6IrLocalLinesLoopItem(module, xl6IrNodeGet(module, item)) != storage->declaration) goto invalid;
         XL6_IrNodeId next = xl6IrLocalLinesNextItemStorage(module, storage);
@@ -4448,6 +4450,7 @@ static int xl6IrVerifyLocalStreams(const XL6_IrModule* module, XL6_DiagList* dia
     }
     for (size_t n = 0; n < module->instructionCount; ++n) {
         const XL6_IrInstruction* i = &module->instructions[n];
+        origin = i->origin;
         const XL6_IrTypeKind physical = xl6IrLocalStreamType(&module->types, i->type);
         const bool discardPod = xl6IrLocalOwnerIsPod(physical) && i->kind == XL6_IR_INSTR_DISCARD;
         if (physical == XL6_IR_TYPE_LOCAL_XID && i->kind == XL6_IR_INSTR_RUNTIME_CALL &&
@@ -4614,5 +4617,13 @@ static int xl6IrVerifyLocalStreams(const XL6_IrModule* module, XL6_DiagList* dia
     }
     return 1;
 invalid:
-    return xl6IrDiag(diags, NULL, "XLIR private native resource escapes its verified owner");
+    {
+        const XL6_IrNode* node = xl6IrNodeGet(module, origin);
+        if (diags)
+            xl6DiagAddFile(diags, node ? node->errorSourcePath : NULL,
+                node && node->span.line > 0 ? node->span.line : 1,
+                node && node->span.column > 0 ? node->span.column : 1,
+                "XLIR private native resource escapes its verified owner");
+    }
+    return 0;
 }
