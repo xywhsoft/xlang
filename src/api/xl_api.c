@@ -2355,7 +2355,7 @@ static void xlAddDefaultTccLinkLibraries(TCCState* s)
 #endif
 }
 
-static int xlCheckScriptActiveError(XL_Context* ctx, TCCState* state)
+static int xlCheckScriptActiveError(XL_Context* ctx, TCCState* state, int reportToConsole)
 {
     XL_ScriptHasErrorProc hasError;
     XL_ScriptVoidProc printUncaught;
@@ -2368,7 +2368,8 @@ static int xlCheckScriptActiveError(XL_Context* ctx, TCCState* state)
     if ( hasError == NULL || !hasError() ) {
         return 0;
     }
-    printUncaught = (XL_ScriptVoidProc)xl__tcc.tcc_get_symbol(state, xlModuleNativeAbiNames[XL_MODULE_ABI_PRINT_UNCAUGHT]);
+    printUncaught = reportToConsole ? (XL_ScriptVoidProc)xl__tcc.tcc_get_symbol(
+        state, xlModuleNativeAbiNames[XL_MODULE_ABI_PRINT_UNCAUGHT]) : NULL;
     clearError = (XL_ScriptVoidProc)xl__tcc.tcc_get_symbol(state, xlModuleNativeAbiNames[XL_MODULE_ABI_CLEAR_ERROR]);
     /* Printing is not an API diagnostic. Capture owned text while the
      * original error/module is alive, before the artifact clears its TLS.
@@ -3933,7 +3934,8 @@ static int xlRunModuleMainUnlocked(
     xlApiLock();
     if (retired != XL6_MODULE_RETIRE_READY || !outcome.ok)
         module->activation = XL_MODULE_DEACTIVATION_PENDING;
-    if ( xlCheckScriptActiveError(ctx, module->state) ) {
+    /* A CLI run reports to stderr. An embedded one-shot run reports through lastError. */
+    if ( xlCheckScriptActiveError(ctx, module->state, argc >= 0) ) {
         return 0;
     }
     if ( !outcome.ok ) {
@@ -4022,7 +4024,7 @@ static int xlActivateModuleUnlocked(
     xrtSetErrorTake(outcome.error);
     xlApiLock();
     if (retired != XL6_MODULE_RETIRE_READY) module->activation = XL_MODULE_DEACTIVATION_PENDING;
-    if ( xlCheckScriptActiveError(ctx, module->state) ) {
+    if ( xlCheckScriptActiveError(ctx, module->state, 1) ) {
         return 0;
     }
     if ( !outcome.ok ) {
@@ -4066,7 +4068,7 @@ static int xlDeactivateModuleUnlocked(XL_Context* ctx, XL_Module* module)
     /* Commit only after the checked outcome is acknowledged. Preserve the
      * retry state even if script error reporting consumes the diagnostic. */
     module->activation = XL_MODULE_DEACTIVATION_PENDING;
-    if ( xlCheckScriptActiveError(ctx, module->state) ) return 0;
+    if ( xlCheckScriptActiveError(ctx, module->state, 1) ) return 0;
     if ( !outcome.ok ) {
         xlSetError(ctx, "module cleanup failed without a diagnostic");
         return 0;
