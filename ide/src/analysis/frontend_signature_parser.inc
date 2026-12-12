@@ -22,10 +22,107 @@ static XL6_Token xlsSignatureSynthetic(XL6_Lexer* lexer,XL6_TokenKind kind,const
     XL6_Token token={.kind=kind,.text=spelling,.len=strlen(spelling),.startOffset=lexer->extra.offset,.endOffset=lexer->extra.offset,
         .startLine=lexer->extra.line,.endLine=lexer->extra.line,.startColumn=lexer->extra.column,.endColumn=lexer->extra.column};return token;
 }
+/* Flex token text can point into the scanner buffer. Preserve only verified
+ * slices of the immutable, BOM-stripped input across a scanner restart. */
+static int xlsKeepSourceToken(XL6_Token* token,const char* source,size_t size)
+{
+    if(!token->len)return 1;
+    if(!token->text || token->endOffset<token->startOffset || token->endOffset>size ||
+       token->len!=token->endOffset-token->startOffset || memcmp(token->text,source+token->startOffset,token->len))return 0;
+    token->text=source+token->startOffset;
+    return 1;
+}
+
+/* A trailing comparison or shift before a grouped expression isn't a
+ * call. For explicit ::<...> use the parser's own virtual >> matcher. */
+static int xlsCompletionCallee(const XL6_ParseTokenStream* stream,size_t first)
+{
+    if(!first)return 0;
+    XL6_TokenKind kind=stream->tokens[first-1].kind;
+    if(kind==XL6_TK_GT || kind==XL6_TK_SHR){
+        size_t at=first,angles=0;
+        do{
+            if(at<=2 || first-at==512)return 0;
+            kind=stream->tokens[--at].kind;
+            if(kind==XL6_TK_GT)++angles;
+            else if(kind==XL6_TK_SHR)angles+=2;
+            else if(kind==XL6_TK_LT)--angles;
+        }while(angles);
+        if(stream->tokens[at-1].kind!=XL6_TK_SCOPE)return 0;
+        XL6_ParseTokenStream window={.tokens=stream->tokens+at,.count=first-at};
+        XL6_VTokenPos args={1,0},close;
+        if(!xl6ParserVMatchTypeList(&window,args,&close) || xl6ParserVKindAt(&window,close)!=XL6_TK_GT)return 0;
+        XL6_VTokenPos next=xl6ParserVNext(&window,close);
+        if(next.secondGt || next.index!=window.count)return 0;
+        first=at-1;
+        kind=stream->tokens[first-1].kind;
+    }
+    if(kind!=XL6_TK_IDENT && kind!=XL6_TK_RPAREN && kind!=XL6_TK_RBRACKET)return 0;
+    return first<2 || (stream->tokens[first-2].kind!=XL6_KW_FUNC && stream->tokens[first-2].kind!=XL6_KW_GET &&
+                       stream->tokens[first-2].kind!=XL6_KW_LET);
+}
+
+/* Only called for a completion whose scanner actually reached EOF with
+ * unmatched parentheses. Keep all original expression tokens, including
+ * any identifier suffix to the right of the caret. The normal grammar and
+ * semantic binder must still accept the resulting call. */
+static int xlsCompleteOpenCall(XL6_Lexer* lexer,XL6_ParseTokenStream* stream,XL6_DiagList* diags,XL6_CompletionQuery* query)
+{
+    const char* source=lexer->extra.sourceText;
+    size_t size=lexer->extra.sourceSize,open[256],depth=0,cursor=SIZE_MAX,split=0;
+    size_t missing=(size_t)lexer->extra.parenDepth;
+    if(!source || query->offset>size || lexer->extra.bracketDepth || lexer->extra.braceDepth)return 1;
+    for(size_t i=0;i<stream->count;++i){
+        const XL6_Token* token=&stream->tokens[i];
+        if(cursor==SIZE_MAX){
+            if((token->kind==XL6_TK_IDENT && token->startOffset<=query->offset && query->offset<=token->endOffset) ||
+               ((token->kind==XL6_TK_DOT || token->kind==XL6_TK_SAFE_DOT) && token->endOffset==query->offset))
+                cursor=i;
+        }else if(!split && depth==missing && (token->kind==XL6_TK_SEP || token->kind==XL6_TK_EOF ||
+                                              token->startLine>stream->tokens[i-1].endLine)){
+            /* Let real delimiters on following lines close nested arguments. */
+            split=i;
+        }
+        if(token->kind==XL6_TK_LPAREN || token->kind==XL6_TK_LBRACKET || token->kind==XL6_TK_SAFE_LBRACKET || token->kind==XL6_TK_LBRACE){
+            if(depth==sizeof(open)/sizeof(open[0]))return 1;
+            open[depth++]=i;
+        }else if(token->kind==XL6_TK_RPAREN || token->kind==XL6_TK_RBRACKET || token->kind==XL6_TK_RBRACE){
+            if(!depth)return 1;
+            XL6_TokenKind left=stream->tokens[open[--depth]].kind;
+            if((token->kind==XL6_TK_RPAREN && left!=XL6_TK_LPAREN) ||
+               (token->kind==XL6_TK_RBRACE && left!=XL6_TK_LBRACE) ||
+               (token->kind==XL6_TK_RBRACKET && left!=XL6_TK_LBRACKET && left!=XL6_TK_SAFE_LBRACKET))return 1;
+        }
+    }
+    /* A real close on a later line or an unmatched open in a later
+     * statement must not be attributed to this cursor. */
+    if(!split || !depth || depth!=missing || open[depth-1]>=cursor || !xlsCompletionCallee(stream,open[0]))return 1;
+    for(size_t i=0;i<depth;++i)if(stream->tokens[open[i]].kind!=XL6_TK_LPAREN)return 1;
+    size_t end=stream->tokens[split-1].endOffset;
+    if(end<query->offset || end>size)return 1;
+    for(size_t i=0;i<split;++i)if(!xlsKeepSourceToken(&stream->tokens[i],source,size)){
+        query->error="completion token is not an original source slice";return 0;
+    }
+    /* Restore suppressed statement separators with the shared scanner.
+     * Restart before trailing comments so their delimiters stay opaque. */
+    if(!xlsFrontendLexerResume(lexer,source,end,0,0,0)){
+        query->error="cannot resume completion source scanner";return 0;
+    }
+    stream->count=split;
+    XL6_Token close=xlsSignatureSynthetic(lexer,XL6_TK_RPAREN,")");
+    for(size_t i=0;i<depth;++i)if(!xl6ParseTokenStreamAppend(stream,&close)){
+        query->error="cannot allocate completion projection tokens";return 0;
+    }
+    return xlsParserReadRawTokens(lexer,stream,diags);
+}
 static int xlsSignatureReadTokens(XL6_Lexer* lexer,XL6_ParseTokenStream* stream,XL6_DiagList* diags,const char* raw,XL6_CompletionQuery* query)
 {
     xls_signature_scope* scope=xlsSignatureScopeCurrent(query);
-    if(!scope)return xl6ParserReadTokens(lexer,stream,diags);
+    if(!scope){
+        if(!xlsParserReadRawTokens(lexer,stream,diags))return 0;
+        if(query && lexer->extra.parenDepth>0 && !xlsCompleteOpenCall(lexer,stream,diags,query))return 0;
+        return xlsParserFinishTokens(stream,diags);
+    }
     xls_signature_data* data=scope->data;const char* source=raw;size_t size=strlen(raw);
     if(size>=3 && !memcmp(source,"\xef\xbb\xbf",3)){source+=3;size-=3;}
     const xls_call_site* site=&data->site;
@@ -54,13 +151,7 @@ static int xlsSignatureReadTokens(XL6_Lexer* lexer,XL6_ParseTokenStream* stream,
         }
         XL6_Token token=xl6LexerNext(lexer);
         if(token.kind==XL6_TK_EOF){token.text=source+size;token.len=0;token.startOffset=token.endOffset=size;token.startLine=token.endLine=lexer->extra.line;token.startColumn=token.endColumn=lexer->extra.column;}
-        if(token.text && token.len){
-            /* Every retained token must outlive restarting the Flex buffer.
-             * Keep only exact original slices; synthesized tokens above have
-             * their own static spelling and zero-width derived ranges. */
-            if(token.endOffset<token.startOffset || token.endOffset>size || token.len!=token.endOffset-token.startOffset || memcmp(token.text,source+token.startOffset,token.len)){query->error="signature token is not an original source slice";return 0;}
-            token.text=source+token.startOffset;
-        }
+        if(!xlsKeepSourceToken(&token,source,size)){query->error="signature token is not an original source slice";return 0;}
         if(token.kind==XL6_TK_ERROR){query->error="signature prerequisites contain a lexical error";return 0;}
         if(token.kind==XL6_TK_LPAREN || token.kind==XL6_TK_LBRACKET || token.kind==XL6_TK_SAFE_LBRACKET || token.kind==XL6_TK_LBRACE){
             if(depth==256){query->error="signature projection nesting limit";return 0;}stack[depth++]=token.kind;

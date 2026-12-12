@@ -62,13 +62,16 @@ static int verify(void* user)
  /* The first argument letter must produce real local candidates even when
     it closes the previous hint before its delayed blur is dispatched. */
  const char* firstLetter="func plus(int left) as int\n return left\nend\nfunc main(...) as int\n int zzLocal=7\n return plus)\nend\n";
- CHECK(prepare(&app,d,firstLetter,"return plus",11) && character(&app,'(') && waitHint(&app));
- CHECK(character(&app,'z'));
- uint64_t deadline=GetTickCount64()+10000;
- while(app.completionView->wanted && !app.completionView->ready && GetTickCount64()<deadline){CHECK(settle(&app));Sleep(2);}
- CHECK(app.completionView->ready && app.completionView->count==1 && !strcmp(app.completionView->items[0].sLabel,"zzLocal"));
- CHECK(xuiCodeEditIsCompletionOpen(d->editor) && xuiGetFocusWidget(app.context)==d->editor);
- CHECK(key(&app,XUI_KEY_TAB,0) && strstr(xuiCodeEditGetText(d->editor),"return plus(zzLocal"));
+ const char* unpaired="func plus(int left) as int\n return left\nend\nfunc main(...) as int\n int zzLocal=7\n return plus\nend\n";
+ for(int paired=1;paired>=0;--paired){
+  CHECK(prepare(&app,d,paired?firstLetter:unpaired,"return plus",11) && character(&app,'(') && waitHint(&app));
+  CHECK(character(&app,'z'));
+  uint64_t deadline=GetTickCount64()+10000;
+  while(app.completionView->wanted && !app.completionView->ready && GetTickCount64()<deadline){CHECK(settle(&app));Sleep(2);}
+  CHECK(app.completionView->ready && app.completionView->count==1 && !strcmp(app.completionView->items[0].sLabel,"zzLocal"));
+  CHECK(xuiCodeEditIsCompletionOpen(d->editor) && xuiGetFocusWidget(app.context)==d->editor);
+  CHECK(key(&app,XUI_KEY_TAB,0) && strstr(xuiCodeEditGetText(d->editor),paired?"return plus(zzLocal)\nend":"return plus(zzLocal\nend"));
+ }
  CHECK(prepare(&app,d,firstLetter,"return plus",11) && character(&app,'(') && waitHint(&app));
  serial=app.completionView->decodeSerial;
  CHECK(xuiInputTextEx(app.context,'z',NULL)==XUI_OK && xuiDispatchPendingEvents(app.context)==XUI_OK && app.completionView->repeatEditor==d->editor);

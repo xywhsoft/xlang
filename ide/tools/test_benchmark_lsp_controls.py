@@ -228,7 +228,7 @@ class PairedProtocolReceiptTests(unittest.TestCase):
         check_protocol_runs(self.protocol, self.directory / 'result.json', 'test input', self.baseline,
                             self.sdk_digest, candidate_version=version)
 
-    def test_paired_protocol_requires_declaration_from_138_onward(self):
+    def test_paired_protocol_requires_versioned_declaration_and_open_call(self):
         self.check('0.137')
         for version in ('0.138', '0.1000', '1.0'):
             with self.subTest(version=version), self.assertRaisesRegex(ValueError, 'incomplete or out of order'):
@@ -237,6 +237,13 @@ class PairedProtocolReceiptTests(unittest.TestCase):
         log.write_text('passed', encoding='utf8')
         self.protocol['suites'].append(dict(name='declaration', logSha256=sha(log)))
         self.check('0.138')
+        with self.assertRaisesRegex(ValueError, 'incomplete or out of order'):
+            self.check('0.139')
+        log = self.directory / 'open_call.log'
+        log.write_text('passed', encoding='utf8')
+        self.protocol['suites'].append(dict(name='open_call', logSha256=sha(log)))
+        for version in ('0.139', '0.1000', '1.0'):
+            self.check(version)
 
     def test_paired_protocol_rejects_a_missing_suite_or_changed_log(self):
         self.check()

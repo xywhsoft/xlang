@@ -87,7 +87,10 @@ def parser(frontend: Path, output: Path) -> tuple[Path, Path, dict]:
               '    XL6_Token token=stream->count ? stream->tokens[stream->count-1] : (XL6_Token){0};\n'
               '    XL6_Token eofToken,separator;\n' + tail + '\n}\n\n')
     reader = source[start:at].replace('    XL6_Token eofToken;\n    XL6_Token separator;\n', '')
-    source = source[:start] + helper + reader + '    return xlsParserFinishTokens(stream,diags);' + source[end:]
+    # The cursor adapter may resume the real scanner at the end of an open
+    # argument. Classify tokens exactly once, after the entire stream exists.
+    reader = reader.replace('static int xl6ParserReadTokens(', 'static int xlsParserReadRawTokens(')
+    source = source[:start] + helper + reader + '    return 1;' + source[end:]
     marker = 'static int xl6ParseSourceInternal('
     assert source.count(marker) == 1
     source = source.replace(marker, '#include "analysis/frontend_signature_parser.inc"\n\n' + marker)
@@ -102,7 +105,7 @@ def parser(frontend: Path, output: Path) -> tuple[Path, Path, dict]:
     return original, compiled, dict(source=str(original), sourceSha256=expected,
         compiledSource=str(compiled), compiledSha256=sha(compiled), auditedSeams=5,
         auditedDependencies={path: digest for path,digest in audited.items() if path!=str(original)},
-        change='single original token finalizer; opt-in original-source signature projection; default lexer/parser rules retained',
+        change='single original token finalizer; signature and open-call completion projections; default lexer/parser rules retained',
         originalFunctionsUnchanged=False, originalFinalizerRulesUnchanged=True,
         originalFinalizerSha256=hashlib.sha256(tail.encode('utf8')).hexdigest(),
         maximumIndexBytes=64*1024*1024, maximumGenericProofTokens=512, maximumDelimiterDepth=256)

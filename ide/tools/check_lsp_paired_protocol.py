@@ -34,8 +34,11 @@ def paired_suites(selection_required, type_hierarchy_required=False, candidate_v
     if type_hierarchy_required:
         suites += ('type_hierarchy',)
     # Historical receipts retain the suite list supported by that server.
-    if candidate_version and tuple(map(int, candidate_version.split('.'))) >= (0, 138):
+    version = tuple(map(int, candidate_version.split('.'))) if candidate_version else ()
+    if version >= (0, 138):
         suites += ('declaration',)
+    if version >= (0, 139):
+        suites += ('open_call',)
     return suites
 
 

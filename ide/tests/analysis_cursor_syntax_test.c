@@ -138,6 +138,23 @@ static int run(void)
     CHECK(corpus(member,"box.","box.","box.field","box.fi",1));
     const char* safe="func edited() as int\n auto box = Box()\n return box?.\nend\nfunc tail() as int\n return 9\nend\n";
     CHECK(corpus(safe,"box?.","Box()","Box(7)","box?.",1));
+    /* A cursor-only close must survive fragment rebuilds and must not leak
+     * into a normal parse, the original source or a later declaration. */
+    const char* call="func edited() as int\n int result=7\n return use(res // )\nend\nfunc tail() as int\n return 9\nend\n";
+    CHECK(corpus(call,"use(res","use(res","use(resu","use(resu",1));
+    CHECK(corpus(call,"use(res","use(res","use(result)","use(result",1));
+    CHECK(corpus("func edited()\n use(box.\nend\nfunc tail()\nend\n","box.","box.","box.fi","box.fi",1));
+    CHECK(corpus("func edited()\n use(inner(res\n )\nend\nfunc tail()\nend\n","inner(res","res","result","inner(resu",1));
+    CHECK(corpus("\xef\xbb\xbf" "func edited()\r\n use::<int>(值\r\nend\r\nfunc tail()\r\nend\r\n","(值","值","值甲","值甲",1));
+    xls_parse_work openWork={0};
+    char* callPath=xrtPathAbs("open.xl");CHECK(callPath);
+    xls_syntax* openCall=build(callPath,call,cursorAt(call,"use(res"),NULL,&openWork);
+    CHECK(openCall&&xlsSyntaxAccepted(openCall)&&!strcmp(xlsTextData(xlsSyntaxText(openCall)),call));
+    xls_text* raw=xlsTextCreate(call,strlen(call),4096,NULL);CHECK(raw);
+    xls_syntax* ordinary=xlsSyntaxBuild(callPath,raw,openCall,&openWork);xlsTextRelease(raw);
+    CHECK(ordinary&&!xlsSyntaxAccepted(ordinary)&&xlsSyntaxDiagnosticCount(ordinary)&&!xlsSyntaxIsCursor(ordinary));
+    CHECK(!xlsSyntaxDiagnosticCount(openCall)&&xlsSyntaxAccepted(openCall));
+    xlsSyntaxRelease(ordinary);xlsSyntaxRelease(openCall);xrtFree(callPath);
     CHECK(corpus("async func edited() as int\n int result = 7\n return res\nend\nfunc tail()\nend\n","return res","result = 7","result = 8","return res",1));
     CHECK(corpus("export \"selected\" func edited() as int\n int result = 7\n return res\nend\nfunc tail()\nend\n","return res","result = 7","result = 8","return res",1));
     CHECK(corpus("class Box\n func edited() as int\n int result = 7\n return res\n end\nend\nfunc tail()\nend\n","return res","result = 7","result = 8","return res",0));
