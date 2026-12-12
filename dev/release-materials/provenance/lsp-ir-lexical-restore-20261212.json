@@ -1,0 +1,396 @@
+{
+  "schema": 1,
+  "status": "correctness-passed",
+  "serverVersion": "0.137",
+  "sourceFiles": {
+    "ide/src/analysis/frontend_ir_input.inc": "afa58d99f9f4ec5e192db0ba38793ebe1808291ac08c6ec4a02d9a0e3190b20d",
+    "ide/src/analysis/frontend_ir_memo.inc": "d19ec7d83ef1afb3cbbbc21c8cef428338f3c442a3b8520b39f42a9d1a121e9b",
+    "ide/tests/analysis_ir_input_test.c": "43043cb81bc56c88c2936e4cc049b22732aa94b104c7ebebecd38f6ef76899f9"
+  },
+  "platforms": {
+    "windows": {
+      "server": {
+        "path": "F:/CodexTestData/xlang-lsp-0483-ir-lexical-restore/windows/xlang-ls.exe",
+        "sha256": "ad7ea1f4344e194e27e50a5cb1d15603a4bae4db4a9632b47acbdb9a42e1b8df",
+        "bytes": 11746966
+      },
+      "build": {
+        "path": "F:/CodexTestData/xlang-lsp-0483-ir-lexical-restore/windows/build.json",
+        "sha256": "1463ce21b826e60e0bf9689795f214d566e233f04877c8347376a78df0d4c9d8",
+        "bytes": 67604
+      },
+      "installedBaseline": "7c93497c35e1ebae703cd8b88fead6b0671568fa57dc193701ef193681b3dfe2",
+      "binaryCompatibility": {
+        "path": "F:/CodexTestData/xlang-lsp-0483-ir-lexical-restore/pe-compatibility.json",
+        "sha256": "dada26e3e30b39d7cf64a849dfe3df52b250497ab702f33f64fb5a64e68566f5",
+        "bytes": 7719
+      },
+      "nativeProof": {
+        "path": "F:/CodexTestData/xlang-lsp-0483-ir-lexical-restore/windows/targeted-checked/run-native-proof.log",
+        "sha256": "47e791c59d9ed94c04454203bf549874435d64cbb7c0a716bcd71387c88d8397",
+        "bytes": 1008
+      },
+      "nativeChecks": 220,
+      "freshKeyComparisons": 265,
+      "editComparison": {
+        "path": "F:/CodexTestData/xlang-lsp-0483-ir-lexical-restore/windows/edit-comparison/result.json",
+        "sha256": "344ba1c7208d06c11b332cdec4f8b9a266e691678b8398d04c863598c33eadc7",
+        "bytes": 4339
+      },
+      "lexicalBuildCalls": {
+        "single": {
+          "1": {
+            "baseline": 515,
+            "candidate": 515
+          },
+          "8": {
+            "baseline": 4120,
+            "candidate": 543
+          }
+        },
+        "imported": {
+          "1": {
+            "baseline": 515,
+            "candidate": 515
+          },
+          "8": {
+            "baseline": 4120,
+            "candidate": 1060
+          }
+        }
+      },
+      "addedMemoBytesInSamples": 10240,
+      "protocol": {
+        "path": "F:/CodexTestData/xlang-lsp-0483-ir-lexical-restore/pair/paired-protocol/result.json",
+        "sha256": "7c7456ef15814ab0ca729c59284fe9edb76ee9e91e2cf35fe9f01e20a0baf959",
+        "bytes": 95043
+      },
+      "protocolSuites": 53,
+      "workspace": {
+        "path": "F:/CodexTestData/xlang-lsp-0483-ir-lexical-restore/pair/workspace/result.json",
+        "sha256": "0519792d9c67aeb721da393340bfdf14e706b752c69518d2f07b0ce65950470c",
+        "bytes": 512108
+      },
+      "workspaceLines": 109256,
+      "closeCycles": 2
+    },
+    "linux": {
+      "server": {
+        "path": "F:/CodexTestData/xlang-lsp-0483-ir-lexical-restore/linux/xlang-ls",
+        "sha256": "50768116fac952a04d0aa9c3d2299207d83a4d3ac9528986ba55c607e923a99d",
+        "bytes": 6856224
+      },
+      "build": {
+        "path": "F:/CodexTestData/xlang-lsp-0483-ir-lexical-restore/linux/build.json",
+        "sha256": "7dddcb73b4a0f080d26f8b8a4d75af63ec999be862751219e9d065d3ef1c105b",
+        "bytes": 57304
+      },
+      "installedBaseline": "8317bf63c39541991d9de13a2f79630f1df71fbc572a357835693c448e8c02aa",
+      "binaryCompatibility": {
+        "path": "F:/CodexTestData/xlang-lsp-0483-ir-lexical-restore/elf-compatibility.json",
+        "sha256": "838fe159e1b6f005c5467ba7aa7a7c7988492ee0b8121d9a1eb45c002fa09e94",
+        "bytes": 779
+      },
+      "nativeProof": {
+        "path": "F:/CodexTestData/xlang-lsp-0483-ir-lexical-restore/linux/targeted-checked/run-native-proof.log",
+        "sha256": "f18b26c105997aec809167b2a9ec5d9b72a93d60bc6bce072dd31cfd316f7424",
+        "bytes": 996
+      },
+      "nativeChecks": 220,
+      "freshKeyComparisons": 265,
+      "editComparison": {
+        "path": "F:/CodexTestData/xlang-lsp-0483-ir-lexical-restore/linux/edit-comparison/result.json",
+        "sha256": "0504f5d7f3d9f8719da41362585f991a059f11143fc149076b315c29c402601b",
+        "bytes": 4125
+      },
+      "lexicalBuildCalls": {
+        "single": {
+          "1": {
+            "baseline": 515,
+            "candidate": 515
+          },
+          "8": {
+            "baseline": 4120,
+            "candidate": 543
+          }
+        },
+        "imported": {
+          "1": {
+            "baseline": 515,
+            "candidate": 515
+          },
+          "8": {
+            "baseline": 4120,
+            "candidate": 1060
+          }
+        }
+      },
+      "addedMemoBytesInSamples": 10240,
+      "protocol": {
+        "path": "F:/CodexTestData/xlang-lsp-0483-ir-lexical-restore/full-protocol-linux/result.json",
+        "sha256": "65a57df6d0b54851cbb89dd38ece16aec571e90401351b7b123c19e2dfd388bd",
+        "bytes": 29966
+      },
+      "protocolSuites": 52,
+      "workspace": {
+        "path": "F:/CodexTestData/xlang-lsp-0483-ir-lexical-restore/workspace-linux/workspace/result.json",
+        "sha256": "c85bf7f2b02d1e4cc50cfb3f38c3025ecab18a2f5621476b08651512d75b5d72",
+        "bytes": 214084
+      },
+      "workspaceLines": 109256,
+      "closeCycles": 2
+    }
+  },
+  "windowsIde": {
+    "checks": 19,
+    "result": {
+      "path": "F:/CodexTestData/xlang-lsp-0483-ir-lexical-restore/pair/native-gui/result.json",
+      "sha256": "86fca7325a1dda3dd95d33c2b0869b1ede84ef220da9979db5fd71dbf329f48e",
+      "bytes": 321898
+    },
+    "pair": {
+      "path": "F:/CodexTestData/xlang-lsp-0483-ir-lexical-restore/pair/pair-input.json",
+      "sha256": "87055634b243305170029f979bec8151b5b0980ba8523af34f71d81a66a36b61",
+      "bytes": 1282
+    },
+    "relinked": {
+      "path": "F:/CodexTestData/xlang-lsp-0483-ir-lexical-restore/pair/relink.json",
+      "sha256": "15aa2ad9635200e6537153046b4c0e963243b54569b0470278a15e19f6c766ad",
+      "bytes": 326003
+    }
+  },
+  "functionalMatrix": {
+    "path": "F:/CodexTestData/xlang-lsp-0483-ir-lexical-restore/pair/functional-matrix/qualification.json",
+    "sha256": "58e04c3fa480bae6dcb5df86e7fc82189fd466d9f77bfc34d8843d35f747a07a",
+    "bytes": 3209
+  },
+  "windowsTiming": {
+    "record": {
+      "path": "F:/CodexTestData/xlang-lsp-0483-ir-lexical-restore/timing/result.json",
+      "sha256": "9eba9e6cb5013bdf20f8a8078ef21283cc1d4c066635f3cf9e5b11ff09443d33",
+      "bytes": 13765
+    },
+    "caseloads": [
+      {
+        "scenario": "single-literal",
+        "requests": 264,
+        "processes": 24,
+        "status": "passed",
+        "gates": [
+          {
+            "name": "512-single-literal/cold/wireP50",
+            "actual": 675.2463,
+            "limit": 704.115405,
+            "passed": true,
+            "baseline": 670.5861,
+            "ratio": 1.05
+          },
+          {
+            "name": "512-single-literal/first/wireP50",
+            "actual": 129.5702,
+            "limit": 138.59601,
+            "passed": true,
+            "baseline": 131.9962,
+            "ratio": 1.05
+          },
+          {
+            "name": "512-single-literal/hot/wireP50",
+            "actual": 129.2303,
+            "limit": 137.79633,
+            "passed": true,
+            "baseline": 131.2346,
+            "ratio": 1.05
+          },
+          {
+            "name": "512-single-literal/hot/wireP95",
+            "actual": 148.1778,
+            "limit": 150.21341999999999,
+            "passed": true,
+            "baseline": 143.0604
+          },
+          {
+            "name": "512-single-literal/hot/cpuP50",
+            "actual": 125.0,
+            "limit": 131.25,
+            "passed": true,
+            "baseline": 125.0
+          },
+          {
+            "name": "512-single-literal/exact/wireP50",
+            "actual": 0.4947,
+            "limit": 0.9937,
+            "passed": true,
+            "baseline": 0.4937,
+            "ratio": 1.05
+          },
+          {
+            "name": "512-single-literal/exact/absoluteP50",
+            "actual": 0.4947,
+            "limit": 10,
+            "passed": true
+          },
+          {
+            "name": "512-single-literal/privateExtra",
+            "actual": -32768,
+            "limit": 201326592,
+            "passed": true,
+            "baseline": 306188288,
+            "candidate": 306155520
+          }
+        ],
+        "hot": {
+          "baseline": {
+            "ms": {
+              "samples": 96,
+              "p50": 131.2346,
+              "p95": 143.0604,
+              "maximum": 146.8159
+            },
+            "cpuMs": {
+              "samples": 96,
+              "p50": 125.0,
+              "p95": 140.625,
+              "maximum": 140.625
+            },
+            "cycles": {
+              "samples": 96,
+              "p50": 447857340,
+              "p95": 488180280,
+              "maximum": 503681955
+            }
+          },
+          "candidate": {
+            "ms": {
+              "samples": 96,
+              "p50": 129.2303,
+              "p95": 148.1778,
+              "maximum": 159.1408
+            },
+            "cpuMs": {
+              "samples": 96,
+              "p50": 125.0,
+              "p95": 140.625,
+              "maximum": 156.25
+            },
+            "cycles": {
+              "samples": 96,
+              "p50": 441556080,
+              "p95": 504061040,
+              "maximum": 545283690
+            }
+          }
+        }
+      },
+      {
+        "scenario": "imported-declaration",
+        "requests": 264,
+        "processes": 24,
+        "status": "passed",
+        "gates": [
+          {
+            "name": "512-imported-declaration/cold/wireP50",
+            "actual": 758.0848,
+            "limit": 812.66157,
+            "passed": true,
+            "baseline": 773.9634,
+            "ratio": 1.05
+          },
+          {
+            "name": "512-imported-declaration/first/wireP50",
+            "actual": 339.2011,
+            "limit": 351.96535500000005,
+            "passed": true,
+            "baseline": 335.2051,
+            "ratio": 1.05
+          },
+          {
+            "name": "512-imported-declaration/hot/wireP50",
+            "actual": 159.9194,
+            "limit": 171.52884000000003,
+            "passed": true,
+            "baseline": 163.3608,
+            "ratio": 1.05
+          },
+          {
+            "name": "512-imported-declaration/hot/wireP95",
+            "actual": 196.8827,
+            "limit": 221.503275,
+            "passed": true,
+            "baseline": 210.9555
+          },
+          {
+            "name": "512-imported-declaration/hot/cpuP50",
+            "actual": 156.25,
+            "limit": 164.0625,
+            "passed": true,
+            "baseline": 156.25
+          },
+          {
+            "name": "512-imported-declaration/exact/wireP50",
+            "actual": 1.1584,
+            "limit": 1.6921,
+            "passed": true,
+            "baseline": 1.1921,
+            "ratio": 1.05
+          },
+          {
+            "name": "512-imported-declaration/exact/absoluteP50",
+            "actual": 1.1584,
+            "limit": 10,
+            "passed": true
+          },
+          {
+            "name": "512-imported-declaration/privateExtra",
+            "actual": -4096,
+            "limit": 201326592,
+            "passed": true,
+            "baseline": 365568000,
+            "candidate": 365563904
+          }
+        ],
+        "hot": {
+          "baseline": {
+            "ms": {
+              "samples": 96,
+              "p50": 163.3608,
+              "p95": 210.9555,
+              "maximum": 333.2535
+            },
+            "cpuMs": {
+              "samples": 96,
+              "p50": 156.25,
+              "p95": 203.125,
+              "maximum": 218.75
+            },
+            "cycles": {
+              "samples": 96,
+              "p50": 559203610,
+              "p95": 699133470,
+              "maximum": 767009285
+            }
+          },
+          "candidate": {
+            "ms": {
+              "samples": 96,
+              "p50": 159.9194,
+              "p95": 196.8827,
+              "maximum": 223.991
+            },
+            "cpuMs": {
+              "samples": 96,
+              "p50": 156.25,
+              "p95": 187.5,
+              "maximum": 218.75
+            },
+            "cycles": {
+              "samples": 96,
+              "p50": 549566430,
+              "p95": 663172440,
+              "maximum": 763639100
+            }
+          }
+        }
+      }
+    ]
+  }
+}

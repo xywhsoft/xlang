@@ -154,12 +154,28 @@ static int projections(void)
  xls_typed_input_identity *id=xlsTypedInputIdentityCreate(),*other=xlsTypedInputIdentityCreate();CHECK(id && other);
  xls_lexical_symbols symbols={0};CHECK(xrtArrayInit(&symbols.order,sizeof(xls_lexical_symbol)));
  xls_lexical_symbol row={3,1};CHECK(xrtArrayPush(&symbols.order,&row));symbols.ready=1;
- xls_ir_input_key key={.identity=id};key.builder.initialized=key.builder.okay=1;
+ xls_typed_input_identity* owner=xlsTypedInputIdentityCreate();CHECK(owner);
+ xls_ir_input_key key={.identity=id,.functionOwner=owner,.functionSlot=2};key.builder.initialized=key.builder.okay=1;
  CHECK(xrtMapInit(&key.builder.seen,sizeof(size_t)) && xrtArrayInit(&key.builder.entities,sizeof(xls_ir_entity_projection)));
  xlsIrInputObserve(&key.builder,0,0);xlsIrInputObserve(&key.builder,UINT32_MAX,0);xlsIrInputObserve(&key.builder,UINT32_MAX,0);
  CHECK(key.builder.okay && key.builder.entities.Count==1);
  CHECK(!xlsIrInputCreate(&key,&symbols,NULL,sizeof(xls_ir_input_proof)));
  xls_ir_input_proof* proof=xlsIrInputCreate(&key,&symbols,NULL,XLS_IR_INPUT_BYTES);CHECK(proof);
+ xlsTypedInputIdentityRelease(owner); /* The proof keeps the token alive. */
+#if !XLS_EXPERIMENTAL_IR_FUNCTION_EXITS
+ CHECK(xlsIrInputCanBorrowLexical(proof,&key));
+ CHECK(!xlsIrInputCanBorrowLexical(proof,&(xls_ir_input_key){.identity=other,.functionOwner=owner,.functionSlot=2}));
+ CHECK(!xlsIrInputCanBorrowLexical(proof,&(xls_ir_input_key){.identity=id,.functionOwner=other,.functionSlot=2}));
+ CHECK(!xlsIrInputCanBorrowLexical(proof,&(xls_ir_input_key){.identity=id,.functionOwner=owner,.functionSlot=1}));
+ CHECK(!xlsIrInputCanBorrowLexical(proof,&(xls_ir_input_key){.identity=id,.functionSlot=2}));
+ xls_lexical_symbols restore={.order=proof->lexical,.ready=1};
+ XL6_SymbolId resolved=0;CHECK(xlsLexicalSymbolResolve(&restore,1,1,&resolved) && resolved==3);
+ CHECK(!xlsLexicalSymbolResolve(&restore,2,1,&resolved));
+ CHECK(xlsIrInputMatch(proof,id,&restore,NULL));
+ ((xls_ir_entity_projection*)proof->entities.Data)[0].identity=1;
+ CHECK(!xlsIrInputMatch(proof,id,&restore,NULL));
+ ((xls_ir_entity_projection*)proof->entities.Data)[0].identity=0;
+#endif
  CHECK(xlsIrInputMatch(proof,id,&symbols,NULL));CHECK(!xlsIrInputMatch(proof,other,&symbols,NULL));
  ((xls_ir_entity_projection*)proof->entities.Data)[0].identity=1;CHECK(!xlsIrInputMatch(proof,id,&symbols,NULL));
  ((xls_ir_entity_projection*)proof->entities.Data)[0].identity=0;

@@ -800,19 +800,22 @@ static XL6_IrNodeId xlsIrBuildAstNodeCached(XL6_IrModule* module,const XL6_AstNo
     uint64_t identity=xlsEntityViewSymbol(build->memo->entities,source->semanticDeclaredSymbolId);
     size_t oldSlot=SIZE_MAX;const xls_ir_unit* old=xlsIrPreviousFunctionSlot(build,identity,childIndex,&oldSlot);
     xls_ir_input_key inputKey={0};
-    int usable=limit>sizeof(xls_ir_unit) && xlsLexicalSymbolsBuild(&symbols,source,XLS_LEXICAL_SYMBOL_BYTES) &&
-        xlsIrInputKeyBegin(&inputKey,build,source,childIndex,old,oldSlot,&symbols,&key) &&
+    xls_lexical_symbols restore={0};
+    int usable=limit>sizeof(xls_ir_unit) &&
+        xlsIrInputKeyBegin(&inputKey,build,source,childIndex,old,oldSlot,&symbols,&restore,&key) &&
         key.Capacity<limit;
+    const xls_lexical_symbols* restoreSymbols=symbols.ready ? &symbols : &restore;
 #else
     int usable=limit>sizeof(xls_ir_unit) && xlsLexicalSymbolsBuild(&symbols,source,XLS_LEXICAL_SYMBOL_BYTES) &&
         xlsFrontendIrAstKeyEntities(&key,source,&symbols,build->memo->entities) && key.Capacity<limit;
     uint64_t identity=xlsEntityViewSymbol(build->memo->entities,source->semanticDeclaredSymbolId);
     const xls_ir_unit* old=xlsIrPreviousFunction(build,identity,childIndex);
+    const xls_lexical_symbols* restoreSymbols=&symbols;
 #endif
     if(usable && !(stableTypes && types->Capacity<=limit-key.Capacity))
         usable=xlsIrMemoTypeScratch(&module->types,types,limit-key.Capacity);
     if(usable && old && old->bytes<=limit && xlsIrMemoEqual(&old->key,&key) && xlsIrMemoEqual(&old->types,types)){
-        result=xlsIrMemoRestore(old,module,source,&symbols,build->memo->entities);
+        result=xlsIrMemoRestore(old,module,source,restoreSymbols,build->memo->entities);
         if(result){
             *(xls_ir_unit**)xrtArrayGet(&build->memo->entries,childIndex)=xlsIrUnitRetain((xls_ir_unit*)old);
             build->memo->bytes+=old->bytes;++build->work.reused;build->work.nodesReused+=old->nodes;
@@ -837,7 +840,8 @@ static XL6_IrNodeId xlsIrBuildAstNodeCached(XL6_IrModule* module,const XL6_AstNo
 #ifdef XLS_NATIVE_IR_DERIVED_PHASES
     build->derivedRawClean=1;
 #endif
-    if(usable && !xlsIrInputKeyOwn(&inputKey,build,&key,limit))usable=0;
+    if(usable && (!xlsIrInputKeyOwn(&inputKey,build,&key,limit) ||
+       (!symbols.ready && !xlsLexicalSymbolsBuild(&symbols,source,XLS_LEXICAL_SYMBOL_BYTES))))usable=0;
 #endif
     xls_ir_unit* unit=usable ? xrtCalloc(1,sizeof(*unit)) : NULL;
     xls_ir_capture capture={.unit=unit,.symbols=&symbols,.entities=build->memo->entities};

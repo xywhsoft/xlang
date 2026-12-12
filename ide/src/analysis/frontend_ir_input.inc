@@ -9,6 +9,8 @@ typedef struct xls_ir_entity_projection {XL6_SymbolId native;uint64_t identity;}
 struct xls_ir_input_proof {
     xatomic32 references;
     xls_typed_input_identity* identity;
+    xls_typed_input_identity* functionOwner;
+    size_t functionSlot;
     xls_entity_store* store;uint64_t domain;
     xarray lexical,entities;
     size_t bytes;
@@ -25,6 +27,8 @@ typedef struct xls_ir_input_builder {
 } xls_ir_input_builder;
 typedef struct xls_ir_input_key {
     xls_typed_input_identity* identity;
+    xls_typed_input_identity* functionOwner;
+    size_t functionSlot;
     const xls_ir_input_proof* prior;
     xls_ir_input_builder builder;
     int borrowed,published;
@@ -36,7 +40,8 @@ static void xlsIrInputProofRelease(xls_ir_input_proof* proof)
 {
     if(!proof || xrtAtomic32FetchSub(&proof->references,1,XMEMORY_ACQ_REL)!=1)return;
     xrtArrayUnit(&proof->lexical);xrtArrayUnit(&proof->entities);
-    xlsTypedInputIdentityRelease(proof->identity);xlsEntityStoreRelease(proof->store);xrtFree(proof);
+    xlsTypedInputIdentityRelease(proof->identity);xlsTypedInputIdentityRelease(proof->functionOwner);
+    xlsEntityStoreRelease(proof->store);xrtFree(proof);
 }
 static void xlsIrInputBuilderClear(xls_ir_input_builder* builder)
 {
@@ -62,13 +67,23 @@ static void xlsIrInputObserve(void* user,XL6_SymbolId native,uint64_t identity)
        builder->entities.Capacity>XLS_IR_INPUT_BYTES/sizeof(value) ||
        !xrtMapSet(&builder->seen,key,&at))builder->okay=0;
 }
+#if !XLS_EXPERIMENTAL_IR_FUNCTION_EXITS
+static int xlsIrInputCanBorrowLexical(const xls_ir_input_proof* proof,const xls_ir_input_key* state)
+{
+    /* Only the exact immutable tree supplies the same lexical rows without
+     * a walk. The finalized semantic and entity proofs are still required. */
+    return proof && state->identity && proof->identity==state->identity && state->functionOwner &&
+        proof->functionOwner==state->functionOwner && proof->functionSlot==state->functionSlot;
+}
+#endif
 static int xlsIrInputMatch(const xls_ir_input_proof* proof,xls_typed_input_identity* identity,
     const xls_lexical_symbols* symbols,const xls_entity_view* entities)
 {
     if(!proof || !identity || proof->identity!=identity || !symbols->ready ||
        proof->store!=xlsEntityViewStore(entities) || proof->domain!=xlsEntityViewInfo(entities).domain ||
        proof->lexical.Count!=symbols->order.Count)return 0;
-    if(proof->lexical.Count && memcmp(proof->lexical.Data,symbols->order.Data,
+    if(proof->lexical.Count && proof->lexical.Data!=symbols->order.Data &&
+       memcmp(proof->lexical.Data,symbols->order.Data,
         proof->lexical.Count*sizeof(xls_lexical_symbol)))return 0;
     for(size_t i=0;i<proof->entities.Count;++i){
         const xls_ir_entity_projection* query=xrtArrayConstGet(&proof->entities,i);
@@ -107,18 +122,33 @@ static void xlsIrInputCloneMemo(xls_ir_memo* memo,const xls_ir_memo* previous,si
 }
 static int xlsIrInputKeyBegin(xls_ir_input_key* state,xls_ir_memo_build* build,
     const XL6_AstNode* source,size_t slot,const xls_ir_unit* old,size_t oldSlot,
-    const xls_lexical_symbols* symbols,xstrbuf* key)
+    xls_lexical_symbols* symbols,xls_lexical_symbols* restore,xstrbuf* key)
 {
     xls_ir_input_scope* scope=xlsActiveIrInput;
-    if(scope && scope->root==build->root && scope->semantic)
+    if(scope && scope->root==build->root && scope->semantic){
         state->identity=xlsFrontendSemMemoIrIdentity(scope->semantic,scope->input,slot);
-    xls_ir_input_proof* const* prior=old && build->baseline && oldSlot<build->baseline->inputs.Count ?
+#if !XLS_EXPERIMENTAL_IR_FUNCTION_EXITS
+        if(state->identity)
+            state->functionOwner=xlsTypedModuleFunctionIdentity(scope->input,slot,&state->functionSlot);
+#endif
+    }
+    xls_ir_input_proof* const* entry=old && build->baseline && oldSlot<build->baseline->inputs.Count ?
         xrtArrayConstGet(&build->baseline->inputs,oldSlot) : NULL;
-    if(prior && xlsIrInputMatch(*prior,state->identity,symbols,build->memo->entities)){
-        state->prior=*prior;state->borrowed=1;*key=old->key;
+    const xls_ir_input_proof* prior=entry ? *entry : NULL;
+    int borrowLexical=0;
+#if !XLS_EXPERIMENTAL_IR_FUNCTION_EXITS
+    borrowLexical=xlsIrInputCanBorrowLexical(prior,state);
+#endif
+    /* Restore only resolves slots. Encoding uses a separately built sorted
+     * table. The borrowed order never enters symbols or its cleanup. */
+    if(borrowLexical)*restore=(xls_lexical_symbols){.order=prior->lexical,.ready=1};
+    else if(!xlsLexicalSymbolsBuild(symbols,source,XLS_LEXICAL_SYMBOL_BYTES))return 0;
+    if(xlsIrInputMatch(prior,state->identity,borrowLexical ? restore : symbols,build->memo->entities)){
+        state->prior=prior;state->borrowed=1;*key=old->key;
         ++build->memo->inputWork.reused;build->memo->inputWork.avoidedBytes+=key->Size;
         return 1;
     }
+    if(borrowLexical && !xlsLexicalSymbolsBuild(symbols,source,XLS_LEXICAL_SYMBOL_BYTES))return 0;
     ++build->memo->inputWork.encoded;
     if(state->identity && slot<build->memo->inputs.Count){
         state->builder.initialized=1;
@@ -140,11 +170,13 @@ static int xlsIrInputKeyOwn(xls_ir_input_key* state,xls_ir_memo_build* build,xst
 static xls_ir_input_proof* xlsIrInputCreate(xls_ir_input_key* state,
     const xls_lexical_symbols* symbols,const xls_entity_view* entities,size_t budget)
 {
-    if(!state->identity || !state->builder.okay || budget<=sizeof(xls_ir_input_proof))return NULL;
+    if(!state->identity || !state->builder.okay || !symbols->ready || budget<=sizeof(xls_ir_input_proof))return NULL;
     if(budget>XLS_IR_INPUT_BYTES)budget=XLS_IR_INPUT_BYTES;
     xls_ir_input_proof* proof=xrtCalloc(1,sizeof(*proof));if(!proof)return NULL;
     xrtAtomic32Init(&proof->references,1);
     proof->identity=xlsTypedInputIdentityRetain(state->identity);
+    proof->functionOwner=xlsTypedInputIdentityRetain(state->functionOwner);
+    proof->functionSlot=state->functionSlot;
     proof->store=xlsEntityStoreRetain((xls_entity_store*)xlsEntityViewStore(entities));
     proof->domain=xlsEntityViewInfo(entities).domain;
     proof->entities=state->builder.entities;state->builder.entities=(xarray){0};
@@ -153,6 +185,7 @@ static xls_ir_input_proof* xlsIrInputCreate(xls_ir_input_key* state,
     if(symbols->order.Count)memcpy(proof->lexical.Data,symbols->order.Data,
         symbols->order.Count*sizeof(xls_lexical_symbol));
     proof->bytes=sizeof(*proof)+xlsTypedInputIdentityOwnedBytes(proof->identity)+
+        xlsTypedInputIdentityOwnedBytes(proof->functionOwner)+
         proof->entities.Capacity*sizeof(xls_ir_entity_projection)+proof->lexical.Capacity*sizeof(xls_lexical_symbol);
     if(proof->bytes>budget)goto failed;
     return proof;
