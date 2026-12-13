@@ -43,6 +43,8 @@ def paired_suites(selection_required, type_hierarchy_required=False, candidate_v
         suites += ('empty_argument',)
     if version >= (0, 141):
         suites += ('operand_verification',)
+    if version >= (0, 142):
+        suites += ('empty_expression',)
     return suites
 
 
