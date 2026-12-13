@@ -83,6 +83,12 @@ static int verify(void* user)
  CHECK(s->result->items[s->selected].activeParameter==1 && character(&app,'\"') && character(&app,0x4e2d) && waitHint(&app));
  CHECK(s->result->items[s->selected].activeParameter==1 && key(&app,XUI_KEY_BACKSPACE,0) && waitHint(&app));
  CHECK(key(&app,XUI_KEY_ESCAPE,0) && !s->wanted && !xideSignatureViewIsOpen(&app));
+ const char* shortFirst="func choose(int x) as int\n return x\nend\nfunc choose(int x,int y) as int\n return x+y\nend\n"
+                        "func main(...) as int\n return choose(1)\nend\n";
+ CHECK(prepare(&app,d,shortFirst,"choose(1)",8) && character(&app,',') && waitHint(&app));
+ CHECK(s->result->count==2 && s->result->items[s->selected].activeParameter==1 &&
+       !strcmp(s->result->items[s->selected].label,"choose(int x, int y) as int"));
+ CHECK(key(&app,XUI_KEY_ESCAPE,0) && !s->wanted && !xideSignatureViewIsOpen(&app));
  /* Real IME preedit withdraws the view, then resumes after commit. */
  CHECK(prepare(&app,d,body,"plus(7,",8) && xideSignatureViewAction(&app,XIDE_ACTION_SIGNATURE) && waitHint(&app));
  CHECK(xuiInputImeComposition(app.context,"中",3,0,3)==XUI_OK && settle(&app) && !xideSignatureViewIsOpen(&app));

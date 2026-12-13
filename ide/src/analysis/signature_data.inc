@@ -26,7 +26,14 @@ int xlsSignatureAppend(xls_signature_scope* scope,xls_signature_record record)
     if(data->active==SIZE_MAX)data->active=at;
     else{
         const xls_signature_record* old=xrtArrayConstGet(&data->records,data->active);
-        if((record.ranked && (!old->ranked || record.rank<old->rank)) ||
+        /* A comma or explicit argument name proves the user needs a slot.
+         * An exhausted overload can still match the prefix exactly, but
+         * should not displace one that accepts the current argument. */
+        const xls_call_site* site=&data->site;
+        int slot=site->argumentKnown && (site->argument || site->namedEnd>site->namedStart);
+        if(slot && record.ranked && old->ranked && (record.active==SIZE_MAX)!=(old->active==SIZE_MAX)){
+            if(record.active!=SIZE_MAX)data->active=at;
+        }else if((record.ranked && (!old->ranked || record.rank<old->rank)) ||
            (!old->ranked && !record.ranked && old->active==SIZE_MAX && record.active!=SIZE_MAX))data->active=at;
     }
     return 1;
