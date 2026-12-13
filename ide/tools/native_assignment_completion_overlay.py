@@ -51,7 +51,7 @@ def derive(source, frontend):
     class_only = ' if (!decl||decl->kind!=XL6_AST_CLASS) {q->error="receiver member completion is not supported for this semantic type";goto done;}'
     source = replace_one(source, class_only,
         ' if (decl && !staticClass && decl->kind==XL6_AST_PROTOCOL) {\n'
-        '  xlsSemProtocolMembers(ctx,decl,concrete,signature,assignment,index);goto done;\n'
+        '  xlsSemProtocolMembers(ctx,decl,concrete,signature,queryNode,assignment,index);goto done;\n'
         ' }\n' + class_only)
     # Class accessors share the existing inheritance and visibility walk.
     field = '   int field=member&&member->kind==XL6_AST_FIELD;'
@@ -78,6 +78,28 @@ def derive(source, frontend):
     end = source.index('\n}\n', start)
     source = source[:start] + replace_one(source[start:end], index_read, index_read + '\n'
         '        if (ctx->completionQuery && xlsSemCaptureIndex(ctx,node,NULL)) return 0;') + source[end:]
+    # Split out the compiler's key/arity check. The caller owns the inferred
+    # receiver type on every exit, including invalid index counts. A candidate
+    # getter can borrow its return type without checking or binding the
+    # receiver expression a second time.
+    end = source.index('\n}\n', start)
+    routine = source[start:end]
+    local = routine.index('    XL6_AstNode* index;')
+    ok = routine.index('    int ok;', local)
+    boundary = routine.index('    index = xl6SemIndexArgAt(node, 0);')
+    owned = '    XL6_AstNode* receiverTypeNode = NULL;\n'
+    infer = '    receiverTypeNode = receiver != NULL ? xl6SemInferAutoTypeNode(ctx, receiver) : NULL;\n'
+    release = 'xl6AstFree(receiverTypeNode);'
+    access = replace_one(routine[boundary:], infer, '')
+    if access.count(release) != 3:
+        raise ValueError('audit receiver type ownership in the compiler index checker')
+    borrowed = ''.join(line for line in access.splitlines(keepends=True) if line.strip() != release)
+    helper = ('static int xlsSemCheckResolvedIndex(XL6_SemContext* ctx,XL6_AstNode* node,'
+              'XL6_AstNode* receiver,const XL6_AstNode* receiverTypeNode,int ok)\n{\n'
+              + replace_one(routine[local:ok], owned, '') + borrowed + '\n}\n')
+    source = (source[:start] + helper + routine[:local] + owned + routine[ok:boundary] + infer
+              + '    ok=xlsSemCheckResolvedIndex(ctx,node,receiver,receiverTypeNode,ok);\n'
+              + '    xl6AstFree(receiverTypeNode);\n    return ok;' + source[end:])
     start = source.index('static int xl6SemCheckAssign(XL6_SemContext* ctx, XL6_AstNode* node)\n{')
     end = source.index('\n}\n', start)
     op = '    op = node->text != NULL ? node->text : "=";'

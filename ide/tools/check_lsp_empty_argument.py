@@ -26,8 +26,9 @@ class CompletionDocument:
             caps = {}
         if kinds is not None:
             caps.setdefault('textDocument', {}).setdefault('completion', {})['completionItemKind'] = {'valueSet': kinds}
-        client.call('initialize', {'capabilities': caps, 'initializationOptions': {
+        init = client.call('initialize', {'capabilities': caps, 'initializationOptions': {
             'automaticDiagnostics': False, 'checkOnSave': False, 'backgroundWorkspaceSymbols': False}})
+        self.server_version = tuple(map(int, init['serverInfo']['version'].split('.')))
         client.send('initialized', {})
         client.open(entry, source, self.version)
 

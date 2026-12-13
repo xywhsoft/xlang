@@ -281,6 +281,12 @@ static int verify(void* user)
  CHECK(!strcmp(v->items[0].sDetail,"func(string) as string") && xuiGetFocusWidget(app.context)==xl->editor);
  CHECK(key(&app,XUI_KEY_TAB,0) && strstr(xuiCodeEditGetText(xl->editor),"view.zzEcho(\"hi\") // keep\n"));
  CHECK(key(&app,'Z',XUI_MOD_CTRL) && !strcmp(xuiCodeEditGetText(xl->editor),protoCall));
+ const char* protoWrite="protocol Table<T>\n get zzCell(int i) as T\n let zzCell(int i,T value)\n"
+                        " get zzRead(int i) as T\nend\nfunc use(Table<string> t) as int\n t.zzOld[1] = \"ok\" // keep\n return 0\nend\n";
+ CHECK(prepare(&app,xl,protoWrite,"zzOld",2) && invoke(&app) && v->count==1 && has(v,"zzCell"));
+ CHECK(!strcmp(v->items[0].sDetail,"string") && key(&app,XUI_KEY_ENTER,0));
+ CHECK(strstr(xuiCodeEditGetText(xl->editor),"t.zzCell[1] = \"ok\" // keep\n"));
+ CHECK(key(&app,'Z',XUI_MOD_CTRL) && !strcmp(xuiCodeEditGetText(xl->editor),protoWrite));
  const char* openArgument="func plus(int a,int b) as int\n return a+b\nend\nfunc main(...) as int\n int zzLocal=7\n return plus(7, \nend\n";
  CHECK(prepare(&app,xl,openArgument,"plus(7, ",8) && invoke(&app) && has(v,"zzLocal") && v->start==v->end);
  CHECK(key(&app,XUI_KEY_ESCAPE,0) && !strcmp(xuiCodeEditGetText(xl->editor),openArgument));

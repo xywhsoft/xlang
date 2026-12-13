@@ -65,6 +65,7 @@ def exercise(client, entry, shared, cases):
     read = 'get/zzData/array get/zzRead/int get/zzCell/int'
     write = 'let/zzWrite/int let/zzCell/int'
     compound = 'let/zzCell/int'
+    string_key = 'get/zzCell/string' if doc.server_version >= (0, 162) else 'get/zzData/array get/zzCell/string'
     doc.check(False)
     expect(write)
     doc.check(False)
@@ -95,7 +96,7 @@ def exercise(client, entry, shared, cases):
                 ('auto result=g.zzOld[row+1]', read, 'zzData'),
                 ('g.zzOld[row] = 9', write, 'zzWrite'),
                 ('g.zzOld[row] += 1', compound, 'zzCell'),
-                ('auto result=g.zzOld["k"]', 'get/zzData/array get/zzCell/string', 'zzCell'),
+                ('auto result=g.zzOld["k"]', string_key, 'zzCell'),
                 ('g.zzOld["k"] = "value"', 'let/zzCell/string', 'zzCell'),
                 ('auto result=g.zzOld[row,2]', 'get/zzGrid/int', 'zzGrid'),
                 ('g.zzOld[1,row] = 4', 'let/zzGrid/int', 'zzGrid'),
