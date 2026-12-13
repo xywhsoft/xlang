@@ -1,6 +1,6 @@
 # 原生 xlang 语义补全
 
-## 带下标的实例属性（0.155 至 0.157）
+## 带下标的实例属性（0.155 至 0.159）
 
 在 IDE 里打开下面的代码。试着只删掉 `cell` 的末尾两个字母，在 `grid.ce` 后按 Ctrl+Space。按 Tab 或 Enter 选中 `cell`，右侧的 `[row, 0] += 2` 会保留。Ctrl+Z 撤销这一步。运行完整示例会打印 `12`。
 
@@ -30,6 +30,22 @@ println(grid.cell[row, 0])
 | `grid.cell[ro▏, 0]` | 补全局部变量 `row`。即使存在不同下标类型的重载，或者尚未输入右方括号，也可以请求表达式补全。 |
 
 属性名补全使用已经写出的下标。若只输入 `grid.▏`，服务不会猜测要填几个下标。下标里的表达式也可以继续访问成员。接收对象或前面的参数有语义错误时，先修复该错误再请求补全。
+
+### 查看当前参数
+
+在已命名的 `.xl` 文件中，输入 `grid.cell[` 会打开参数提示。继续输入 `row,`，高亮会移到 `int column`。也可以把光标放在已有的方括号内，按 Ctrl+Shift+Space 查看。按 Esc 收起提示，键盘焦点留在编辑器里。
+
+| 光标位置 | 参数提示 |
+| --- | --- |
+| `println(grid.cell[row, ▏])` | `grid.cell[int row, int column] as int` |
+| `grid.cell[row, ▏] = 10` | `grid.cell[int row, int column] = int` |
+| `grid.cell[row, ▏] += 2` | 写入类型显示在 `]` 之后。只有两个下标可被高亮。 |
+
+多个重载都可用时，服务根据已填的下标选择签名。对普通赋值，还会参考等号右侧的值。光标位于内层函数调用时优先显示该函数。普通数组下标没有独立签名。IDE 连接支持 `[` 触发的服务时才自动请求下标提示。
+
+函数重载也会考虑光标所在的位置。例如 `choose` 同时接受一个或两个整数时，输入 `choose(1,` 就会选中两个参数的重载。输入命名参数时，按参数名高亮对应位置。
+
+[下标签名](../tools/check_lsp_indexed_signature.py)和[函数重载](../tools/check_lsp_signature_overloads.py)覆盖两种参数标签格式，包含未保存的改动。[IDE 参数窗口测试](../tests/signature_view_test.c)检查自动弹出、高亮范围、焦点和关闭行为。
 
 [属性重载](../tools/check_lsp_indexed_property.py)、[下标表达式](../tools/check_lsp_property_arguments.py)和[连续修改前缀](../tools/check_lsp_word_projection.py)都有独立协议测试。
 
