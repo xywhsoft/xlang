@@ -1,5 +1,14 @@
+#include "services/language_check.h"
+static _Thread_local size_t validationCalls;
+static int countValidation(xide_language_input_guard* guard,int (*cancelled)(void*),void* user,xide_model_error* error)
+{
+ ++validationCalls;
+ return xideLanguageInputGuardValidate(guard,cancelled,user,error);
+}
+#define xideLanguageInputGuardValidate countValidation
 #define XIDE_RENAME_PLAN_TEST_NO_MAIN
 #include "project_rename_plan_test.c"
+#undef xideLanguageInputGuardValidate
 #undef CHECK
 #define CHECK(v) do{++checks;if(!(v)){fprintf(stderr,"project_rename_at_test:%d:%s\n",__LINE__,#v);return 0;}}while(0)
 static int cursorResult(xide_reference_query* q,int ready,const char* reason,xvalue** keep)
@@ -23,6 +32,15 @@ static int cursorResult(xide_reference_query* q,int ready,const char* reason,xva
    if(d.before.Size>=3 && !memcmp(d.before.Data,"\xef\xbb\xbf",3)){++boms;CHECK(d.after.Size>=3 && !memcmp(d.after.Data,"\xef\xbb\xbf",3));}
   }
   CHECK(versions==1 && boms==2);xideRenamePlanRelease(plan);
+  /* Only adjacent identical objects can share a read. Revisiting the first
+   * guard after another provider must observe the disk again. */
+  const reference_output* result=xrtFutureValue(q->future);
+  CHECK(result && result->guards.Count>=4);
+  xide_language_input_guard** g=(xide_language_input_guard**)result->guards.Data;
+  CHECK(g[0] && g[1] && g[0]!=g[1]);
+  xide_language_input_guard* run[]={g[0],g[0],g[1],g[1],g[0]};
+  reference_output sample={0};sample.guards.Data=(bytes)run;sample.guards.Count=5;
+  validationCalls=0;CHECK(renameGuardsCurrent(&sample,NULL,NULL,NULL) && validationCalls==3);
   xide_model_error why={0};xvalue* candidate=xideProjectReferencesRenameResult(q,0,NULL,NULL,&why);
   CHECK(candidate && xrtValueCount(candidate)==4 && xrtValueCount(testGet(candidate,"inputGuards"))>=5 && xrtValueCount(testGet(testGet(candidate,"workspaceEdit"),"documentChanges"))==5);
   if(keep)*keep=candidate;else xrtValueRelease(candidate);
@@ -65,6 +83,9 @@ static int cursorRun(void)
  CHECK(cursorResult(xideProjectReferencesSubmitRenameAt(store,scope,contexts[0],docs,1,"dependency",paths[4],0,1,name),0,"complete verified reference",NULL));
  CHECK(writeText(paths[6],"func broken(\n"));
  CHECK(cursorResult(xideProjectReferencesSubmitRenameAt(store,scope,contexts[0],docs,1,"dependency",paths[4],line,column,name),0,"configured member",NULL));CHECK(writeText(paths[6],unrelated));
+ /* A change after the private project handoff must fail before composition. */
+ fenceEnabled=1;fenceAt=0;fenceFired=0;fencePath=paths[6];fenceBody="func main(...) as int\n return 5\nend\n";
+ CHECK(cursorResult(xideProjectReferencesSubmitRenameAt(store,scope,contexts[0],docs,1,"dependency",paths[4],line,column,name),0,"before publication",NULL));CHECK(fenceFired && fenceOkay);fenceEnabled=0;CHECK(writeText(paths[6],unrelated));
  fenceEnabled=1;fenceAt=SIZE_MAX;fenceFired=0;fencePath=paths[6];fenceBody="func main(...) as int\n return 5\nend\n";
  CHECK(cursorResult(xideProjectReferencesSubmitRenameAt(store,scope,contexts[0],docs,1,"dependency",paths[4],line,column,name),0,"after declaration composition",NULL));CHECK(fenceFired && fenceOkay);fenceEnabled=0;CHECK(writeText(paths[6],unrelated));
  fenceEnabled=1;fenceAt=SIZE_MAX;fenceFired=0;fencePath=NULL;fenceReached=xrtEventCreate(false,false);fenceResume=xrtEventCreate(false,false);CHECK(fenceReached && fenceResume);
@@ -101,7 +122,16 @@ static int standaloneCursor(void)
  xide_rename_plan* plan=xideProjectReferencesRetainRenamePlan(q);xide_rename_plan_info info;xide_rename_plan_document document;
  CHECK(plan && xideRenamePlanInfo(plan,&info) && info.documents==1 && info.edits==2 && xideRenamePlanDocumentAt(plan,0,&document));
  CHECK(document.hasVersion && document.version==INT_MIN && !document.coordinatePrefix && !strstr(document.after.Data,"compute") && strstr(document.after.Data,"renamed(3)"));
- xvalue* candidate=xideProjectReferencesRenameResult(q,0,NULL,NULL,NULL);CHECK(candidate && xrtValueCount(testGet(candidate,"inputGuards"))>=2);
+ const reference_output* result=xrtFutureValue(q->future);
+ CHECK(result && result->guards.Count==2);
+ xide_language_input_guard** g=(xide_language_input_guard**)result->guards.Data;
+ CHECK(g[0] && g[0]==g[1]);
+ validationCalls=0;
+ xvalue* candidate=xideProjectReferencesRenameResult(q,0,NULL,NULL,NULL);
+ CHECK(candidate && xrtValueCount(testGet(candidate,"inputGuards"))==2 && validationCalls==1);
+ CHECK(xideProjectReferencesRenameValidate(q,NULL,NULL,NULL) && validationCalls==2);
+ xideLanguageInputGuardInvalidate(g[0]);
+ CHECK(!xideProjectReferencesRenameValidate(q,NULL,NULL,NULL) && validationCalls==3);
  xrtValueRelease(candidate);xideRenamePlanRelease(plan);xideProjectReferencesQueryDestroy(q);xideProjectReferencesDestroy(store);xideToolchainsDestroy(cache);
  xlsTextRelease(text);xideRenameScopeRelease(scope);xlsContextRelease(file);xideAnalysisCatalogDestroy(catalog);xrtFree(path);xrtFree(compiler);xrtFree(dir);return 1;
 }

@@ -485,7 +485,18 @@ static xtaskoutcome execute(xcancel* cancel,void* data,xtaskvalue* value)
      already admitted prefix;warm pins survive that prefix's evictions. */
  }
  for(size_t i=0;i<roots.Count;++i)if(all[i].rejection && !all[i].covered){fail(out,all[i].rejection);goto done;}
- for(size_t i=0;i<guards.Count;++i){xide_model_error error={0};if(!xideLanguageInputGuardValidate(((xide_language_input_guard**)guards.Data)[i],stopped,cancel,&error)){fail(out,"Project source/resolution inputs changed before publication.");goto done;}}
+ /* A private rename child hands off retained graphs and guards synchronously.
+  * executeWorkspace validates every provider together before composing the
+  * family. Do not reread the same files just to transfer ownership. */
+ int stagingRename=in->workspacePart && in->familyMode && in->renameName;
+ for(size_t i=0;i<guards.Count;++i){
+  xide_language_input_guard* guard=((xide_language_input_guard**)guards.Data)[i];
+  xide_model_error error={0};
+  if(stopped(cancel))goto done;
+  if(!(stagingRename ? xideLanguageInputGuardCurrent(guard) : xideLanguageInputGuardValidate(guard,stopped,cancel,&error))){
+   fail(out,"Project source/resolution inputs changed before publication.");goto done;
+  }
+ }
  if(in->workspacePart){if(!xrtArraySort(&rows,compareRow))goto failed;}else if(!locations(&rows,out))goto failed;
  goto done;
 failed:fail(out,"Project reference allocation or query budget failed.");

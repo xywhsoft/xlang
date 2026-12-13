@@ -46,8 +46,8 @@ static xtaskoutcome executeRenameAt(xcancel* cancel,void* data,xtaskvalue* value
  reference_output* out=value->Value;
  if(state==XTASK_SUCCESS && out && !*out->error){
   if(in->referencesAt){if(!referenceCursorProofs(out,seed,record,cancel)&&!*out->error)fail(out,"Reference cursor/routing evidence could not be retained.");}
-  xide_model_error error={0};
-  if(!ownerProofValid(&proof,cancel) || !overlayCurrent(record,in,cancel) || !xideLanguageInputGuardValidate(record->guard,stopped,cancel,&error))fail(out,"Rename cursor provider changed before candidate publication.");
+  /* overlayCurrent finishes by validating the complete disk/resolution guard. */
+  if(!ownerProofValid(&proof,cancel) || !overlayCurrent(record,in,cancel))fail(out,"Rename cursor provider changed before candidate publication.");
   else if(!in->referencesAt&&!charge(&out->guardBytes,xideLanguageInputGuardReportBytes(record->guard),PROOF_BYTES))fail(out,"Rename cursor guard budget exceeded.");
   else if(!in->referencesAt){
    xide_language_input_guard* guard=xideLanguageInputGuardRetain(record->guard);
