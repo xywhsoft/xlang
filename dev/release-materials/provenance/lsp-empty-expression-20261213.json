@@ -1,0 +1,704 @@
+{
+  "schema": 1,
+  "status": "functional-results-passed",
+  "performanceAtAssembly": "pending",
+  "sourceCommit": "1c30e8d019181ce50d6d693ef7c6a21d95b11f0c",
+  "candidateVersion": "0.142",
+  "installedVersion": "0.141",
+  "installed": false,
+  "externalPublishPerformed": false,
+  "feature": "Manual scoped value completion after assignment, return and expression operators with zero-width UTF-16 edits; unchanged diagnostics and undo.",
+  "buildScope": "Recompiled the parser completion projection, service and completion adapter. Verified the old object of each against the 0.141 service before building. Relinked the paired GUI with the updated insertion decoder. Existing XGE and language engines remain unchanged.",
+  "windowsPair": {
+    "candidate": {
+      "path": "F:/CodexTestData/xlang-lsp-0507-expressions/pair/formal-candidate.json",
+      "sha256": "946592582ffefc1f535441da9eadd06e36d023ab4bb2f6a381fa845560116062",
+      "bytes": 2591
+    },
+    "relink": {
+      "path": "F:/CodexTestData/xlang-lsp-0507-expressions/pair/relink.json",
+      "sha256": "6753fda0b0c4582810cf62b53bc12cfb7c81e5284bcfd7dc3c2d905a5541fc18",
+      "bytes": 1486282
+    },
+    "readiness": {
+      "path": "F:/CodexTestData/xlang-lsp-0507-expressions/functional-readiness.json",
+      "sha256": "30d3007897ada427f81e35b313f45231090506145a466b5a81660c0a3f605cdd",
+      "bytes": 2729
+    },
+    "checks": {
+      "gui": {
+        "path": "F:\\CodexTestData\\xlang-lsp-0507-expressions\\pair\\gui\\result.json",
+        "sha256": "afbbbf81ac94cd923c578bfc229f0ddac756bfc3f0f99285bfd716afb96657b5",
+        "checks": 19
+      },
+      "protocol": {
+        "path": "F:\\CodexTestData\\xlang-lsp-0507-expressions\\pair\\protocol\\result.json",
+        "sha256": "4c70781ef610b9c05866714b25e89af387be4560e4ce81243d24b9c2acc6bc50",
+        "groups": 58
+      },
+      "workspace": {
+        "path": "F:\\CodexTestData\\xlang-lsp-0507-expressions\\pair\\workspace\\result.json",
+        "sha256": "b13c2b2ef19df029bc97f85f4ffa2aaed121259373812c5f35a0c43b5df1c1a4",
+        "lines": 109256
+      },
+      "functionalMatrix": {
+        "path": "F:\\CodexTestData\\xlang-lsp-0507-expressions\\pair\\functional-matrix\\qualification.json",
+        "sha256": "144a8653656f15e5813d449267f6aa15f756e163f45e4d1222bcc579bfaf927f",
+        "status": "functional-results-passed",
+        "performanceMatrixPassed": false,
+        "caseCount": 12,
+        "queries": 1440,
+        "processes": 96,
+        "gateCount": 0,
+        "failedGates": [],
+        "minimumAvailableCommitGiB": 5.807415008544922,
+        "pairs": 4
+      },
+      "calibration": {
+        "status": "missing"
+      },
+      "comparison": {
+        "status": "missing"
+      }
+    },
+    "legacyFunctionalControl": {
+      "path": "F:/CodexTestData/xlang-lsp-0506-operand-verification/functional-readiness.json",
+      "sha256": "9deaf3a57955a6e61520150093305a151fe25395efd38cce324aa45048e4689f",
+      "bytes": 2783
+    }
+  },
+  "platforms": {
+    "windows": {
+      "binary": {
+        "path": "F:/CodexTestData/xlang-lsp-0507-expressions/windows/xlang-ls.exe",
+        "sha256": "4aebb26b1efc9d88171e52f36e819faf2091d3f2193773282397a957919af059",
+        "bytes": 11776766
+      },
+      "build": {
+        "path": "F:/CodexTestData/xlang-lsp-0507-expressions/windows/build.json",
+        "sha256": "f9f97f68eedbbfa9516f606fa1580d8ac59bfb0628bfcc614db78240ec82789f",
+        "bytes": 288241
+      },
+      "source": "6356acdfd0bf294b8eb822c6bd4331ed8d9b017ea1618fd1ac77cd788dd59ea1",
+      "analysisArchive": "9209dbe8c8984e64a4736dc0a7de8ceebdaf9362a38954737a4cc4039f1a8e02",
+      "controlObjects": {
+        "parser": {
+          "stock": "df391a5d511f8c041bfb91492d2347d3ba6c61c9e4fe9257a56d733b1cf22e3f",
+          "control": "df391a5d511f8c041bfb91492d2347d3ba6c61c9e4fe9257a56d733b1cf22e3f",
+          "candidate": "6bd0fe2de597d32c08c67e5576ad64d2b5e4b3cf3dd0bfe20d56369b0e9276e6",
+          "headers": 65
+        },
+        "semantic": {
+          "stock": "50a4d8c29fe0de703b5784aa56fed31cee8a9cd0d839af4d4f47f23fb1df4c43",
+          "control": "50a4d8c29fe0de703b5784aa56fed31cee8a9cd0d839af4d4f47f23fb1df4c43",
+          "candidate": "1fd44737d06bfdf7f5a0479ebf7dac74fc069d309913eac3e8ef8257062af333",
+          "headers": 22
+        },
+        "server": {
+          "stock": "13a10e40f89153567c138044b817179ac21f745b8a544c140d4ef49c8ad4fdb1",
+          "control": "13a10e40f89153567c138044b817179ac21f745b8a544c140d4ef49c8ad4fdb1",
+          "candidate": "d7b0e75f279e1c5995337e15e4bc9d69f17769e0f08cdfed2c896dc819787645",
+          "headers": 80
+        }
+      },
+      "native": {
+        "path": "F:/CodexTestData/xlang-lsp-0507-expressions/windows/native-editor/result.json",
+        "sha256": "3a78df472f00f2a698554901a72a4ee6d598065d1638a9fda06dc3553a54bde1",
+        "bytes": 250580
+      },
+      "nativeGroups": [
+        "cursor_syntax",
+        "signature",
+        "raw_signature",
+        "call_context",
+        "incremental_syntax",
+        "completion_session",
+        "completion_import_errors",
+        "completion_candidates",
+        "completion_body",
+        "completion_body_failure",
+        "completion_visibility",
+        "completion_annotations",
+        "cursor_memo",
+        "cursor_source_memo"
+      ],
+      "protocol": {
+        "path": "F:/CodexTestData/xlang-lsp-0507-expressions/pair/protocol/result.json",
+        "sha256": "4c70781ef610b9c05866714b25e89af387be4560e4ce81243d24b9c2acc6bc50",
+        "bytes": 97199
+      },
+      "groups": 58,
+      "emptyArgument": {
+        "path": "F:/CodexTestData/xlang-lsp-0507-expressions/pair/protocol/empty_argument/result.json",
+        "sha256": "a2ce21d8ff65ae053b70e4800d0efc2206566868f6a460edb7dbb47022f7a862",
+        "bytes": 2483
+      },
+      "openCall": {
+        "path": "F:/CodexTestData/xlang-lsp-0507-expressions/pair/protocol/open_call/result.json",
+        "sha256": "53a717556e518f48428c65136835639abebb5c14ad897cff12efaeb9857bc43e",
+        "bytes": 1707
+      },
+      "wire": {
+        "path": "F:/CodexTestData/xlang-lsp-0507-expressions/windows/wire/result.json",
+        "sha256": "e3a2aeaefe8084615c52619f5e9cdc5af6c2ffca4e79c027116d8482fe67ccc7",
+        "bytes": 31911
+      },
+      "operand": {
+        "path": "F:/CodexTestData/xlang-lsp-0507-expressions/pair/protocol/operand_verification/result.json",
+        "sha256": "a3bab7eaeb96ba3c3d15ea17ee41456edc953eaa9a05225ee4e5e6aaba95c400",
+        "bytes": 12198
+      },
+      "expression": {
+        "path": "F:/CodexTestData/xlang-lsp-0507-expressions/pair/protocol/empty_expression/result.json",
+        "sha256": "e33a0d27d72632249771d8759c11655db54fab5733211db98f52b991301618f2",
+        "bytes": 5031
+      },
+      "expressionCases": {
+        "explicit": [
+          "insert-check-undo-twice",
+          "\n int zzLocal=7\n return \u258f\nend\nfunc t",
+          "\n int zzLocal=7\n return\t\u258f;\nend\nfunc ",
+          "\n int zzLocal=7\n return \u258f // note\nen",
+          "\n int zzLocal=7\n return \u258f; return 1\n",
+          "Local=7\n return/* gap */\u258f\nend\nfunc t",
+          " return /* + /* = */ */ \u258f\nend\nfunc t",
+          "int zzLocal=7\n int copy=\u258f; return co",
+          "nt zzLocal=7\n zzLocal = \u258f\nend\nfunc t",
+          "nt zzLocal=7\n zzLocal +=\u258f\nend\nfunc t",
+          "t zzLocal=7\n zzLocal ?= \u258f\nend\nfunc t",
+          "\n int zzLocal=7\n assert \u258f\nend\nfunc t",
+          "t\n int zzLocal=7\n throw \u258f\nend\nfunc t",
+          "ocal=7\n return true and \u258f\nend\nfunc t",
+          "ocal=7\n return false or \u258f\nend\nfunc t",
+          "t zzLocal=7\n return not \u258f\nend\nfunc t",
+          "al=7\n return (zzLocal + \u258f)\nend\nfunc ",
+          "ocal=7\n return plus(5 + \u258f)\nend\nfunc ",
+          "ocal=7\n return plus(5 + \u258f, 1)\nend\nfu",
+          "\n return plus(zzLocal + \u258f\nend\nfunc t",
+          "ocal=7\n return zzLocal /\u258f\nend\nfunc t",
+          "int zzLocal=7\n return 2*\u258f\nend\nfunc t",
+          "al=7\n return zzLocal == \u258f\nend\nfunc t",
+          "cal=7\n return zzLocal < \u258f\nend\nfunc t",
+          "t zzLocal=7\n return 5 - \u258f // next\nen",
+          "t \u7ed3\u679c=7\r\n return /* \ud83d\ude00 */ \u258f\r\nend\r\nfunc",
+          "\n int zzLocal=7\n return \u258fzzLocal\nend",
+          "t\n int zzLocal=7\n return\u258f\nend\nfunc t",
+          " int zzLocal=7\n returnz \u258f\nend\nfunc t",
+          " int zzLocal=7\n return\n \u258f\nend\nfunc t",
+          "\n int zzLocal=7\n return \u258f zzLocal\nen",
+          "nt zzLocal=7\n return /* \u258f */\nend\nfun",
+          "nt zzLocal=7\n return // \u258f\nend\nfunc t",
+          "t zzLocal=7\n return \" = \u258f\"\nend\nfunc ",
+          "zLocal=7\n return 1 // = \u258f\nend\nfunc t",
+          "t zzLocal=7\n return 1 + \u258f 2\nend\nfunc",
+          "\n int zzLocal=7\n return \u258f /* next */",
+          " int zzLocal=7\n int x = \u258f /* gap */ ",
+          " int zzLocal=7\n return (\u258f)\nend\nfunc ",
+          "l=7\n return 3 /* gap */ \u258f\nend\nfunc t",
+          " zzLocal=7\n return 1 +\n \u258f\nend\nfunc t",
+          " zzLocal=7\n int zzLocal \u258f\nend\nfunc t",
+          "zzLocal=7\n return 1 + /*\u258f\nend\nfunc t",
+          "\n int zzLocal=7\n return \u258fzzLocal\nend",
+          "unmodified-check-after-declines"
+        ],
+        "shared": [
+          "insert-check-undo-twice",
+          "\n int zzLocal=7\n return \u258f\nend\nfunc t",
+          "\n int zzLocal=7\n return\t\u258f;\nend\nfunc ",
+          "\n int zzLocal=7\n return \u258f // note\nen",
+          "\n int zzLocal=7\n return \u258f; return 1\n",
+          "Local=7\n return/* gap */\u258f\nend\nfunc t",
+          " return /* + /* = */ */ \u258f\nend\nfunc t",
+          "int zzLocal=7\n int copy=\u258f; return co",
+          "nt zzLocal=7\n zzLocal = \u258f\nend\nfunc t",
+          "nt zzLocal=7\n zzLocal +=\u258f\nend\nfunc t",
+          "t zzLocal=7\n zzLocal ?= \u258f\nend\nfunc t",
+          "\n int zzLocal=7\n assert \u258f\nend\nfunc t",
+          "t\n int zzLocal=7\n throw \u258f\nend\nfunc t",
+          "ocal=7\n return true and \u258f\nend\nfunc t",
+          "ocal=7\n return false or \u258f\nend\nfunc t",
+          "t zzLocal=7\n return not \u258f\nend\nfunc t",
+          "al=7\n return (zzLocal + \u258f)\nend\nfunc ",
+          "ocal=7\n return plus(5 + \u258f)\nend\nfunc ",
+          "ocal=7\n return plus(5 + \u258f, 1)\nend\nfu",
+          "\n return plus(zzLocal + \u258f\nend\nfunc t",
+          "ocal=7\n return zzLocal /\u258f\nend\nfunc t",
+          "int zzLocal=7\n return 2*\u258f\nend\nfunc t",
+          "al=7\n return zzLocal == \u258f\nend\nfunc t",
+          "cal=7\n return zzLocal < \u258f\nend\nfunc t",
+          "t zzLocal=7\n return 5 - \u258f // next\nen",
+          "t \u7ed3\u679c=7\r\n return /* \ud83d\ude00 */ \u258f\r\nend\r\nfunc",
+          "\n int zzLocal=7\n return \u258fzzLocal\nend",
+          "t\n int zzLocal=7\n return\u258f\nend\nfunc t",
+          " int zzLocal=7\n returnz \u258f\nend\nfunc t",
+          " int zzLocal=7\n return\n \u258f\nend\nfunc t",
+          "\n int zzLocal=7\n return \u258f zzLocal\nen",
+          "nt zzLocal=7\n return /* \u258f */\nend\nfun",
+          "nt zzLocal=7\n return // \u258f\nend\nfunc t",
+          "t zzLocal=7\n return \" = \u258f\"\nend\nfunc ",
+          "zLocal=7\n return 1 // = \u258f\nend\nfunc t",
+          "t zzLocal=7\n return 1 + \u258f 2\nend\nfunc",
+          "\n int zzLocal=7\n return \u258f /* next */",
+          " int zzLocal=7\n int x = \u258f /* gap */ ",
+          " int zzLocal=7\n return (\u258f)\nend\nfunc ",
+          "l=7\n return 3 /* gap */ \u258f\nend\nfunc t",
+          " zzLocal=7\n return 1 +\n \u258f\nend\nfunc t",
+          " zzLocal=7\n int zzLocal \u258f\nend\nfunc t",
+          "zzLocal=7\n return 1 + /*\u258f\nend\nfunc t",
+          "\n int zzLocal=7\n return \u258fzzLocal\nend",
+          "unmodified-check-after-declines"
+        ]
+      },
+      "transcripts": [
+        {
+          "path": "F:/CodexTestData/xlang-lsp-0507-expressions/pair/protocol/empty_argument/explicit.json",
+          "sha256": "d10cf1782345416411481838b8f67751e3353cb184cd51173cf635472cf4a02e",
+          "bytes": 1696998
+        },
+        {
+          "path": "F:/CodexTestData/xlang-lsp-0507-expressions/pair/protocol/empty_argument/shared.json",
+          "sha256": "274a5c90c8e2c3e80b4e666ddbc1fb9cd4a1d5951f1328088b1ff3821cd49bb5",
+          "bytes": 971080
+        }
+      ],
+      "expressionTraces": [
+        {
+          "path": "F:/CodexTestData/xlang-lsp-0507-expressions/pair/protocol/empty_expression/explicit.json",
+          "sha256": "b790f120faad32313451c1a9672e4352a2cfc53fde301d6d49a39ddf52c36167",
+          "bytes": 1779872
+        },
+        {
+          "path": "F:/CodexTestData/xlang-lsp-0507-expressions/pair/protocol/empty_expression/shared.json",
+          "sha256": "7819f072a38cad612ac775872dc045be8ebc03ef30bf715a0ffae0a444d8613b",
+          "bytes": 1028128
+        }
+      ],
+      "editor": {
+        "receipt": {
+          "path": "F:/CodexTestData/xlang-lsp-0507-expressions/windows-retained-snapshot-editor-soak/workflow.json",
+          "sha256": "eda88fab3feed894ec9db16423c7d8470eccb47fd613bdbc17dcc9d5f31d2c02",
+          "bytes": 999
+        },
+        "result": {
+          "path": "F:/CodexTestData/xlang-lsp-0507-expressions/windows-retained-snapshot-editor-soak/candidate/result.json",
+          "sha256": "31ceba952ef6bf1b73dfeeec96676573dacd426599a971aa7e82cd59e198fdad",
+          "bytes": 435684
+        },
+        "epochs": 40,
+        "checks": 480,
+        "cursorInvalidations": 160,
+        "closedRoots": 0,
+        "closedMemoryBytes": {
+          "field": "private",
+          "first": 184381440,
+          "maximum": 260698112,
+          "last": 260698112
+        }
+      },
+      "largeWorkspace": {
+        "receipt": {
+          "path": "F:/CodexTestData/xlang-lsp-0507-expressions/workspace-windows/run.json",
+          "sha256": "2394251c39976bb666c74da7fb2656914d93f0c0aed407ce7c720713a1a04460",
+          "bytes": 808
+        },
+        "result": {
+          "path": "F:/CodexTestData/xlang-lsp-0507-expressions/workspace-windows/workspace/result.json",
+          "sha256": "a4f66a187eeb8a2cb47be7d97858e9d9dc756a020d2d4460992517f04519cc5d",
+          "bytes": 4762598
+        },
+        "sourceLines": 1092488,
+        "roots": 161,
+        "closeCycles": 2,
+        "memberEdits": true,
+        "reclamation": true,
+        "idleTrim": true,
+        "memoryField": "private",
+        "reclaimedBytes": 537030656
+      }
+    },
+    "linux": {
+      "binary": {
+        "path": "F:/CodexTestData/xlang-lsp-0507-expressions/linux/xlang-ls",
+        "sha256": "773ca6654aa50ef4dda2792900788586ac7e4b4eda1feeaf8db5883055ba7b08",
+        "bytes": 6881680
+      },
+      "build": {
+        "path": "F:/CodexTestData/xlang-lsp-0507-expressions/linux/build.json",
+        "sha256": "f423a1b6844f03c132aff80be8b9e8a4431912bce0570ed1425eb9418c194b67",
+        "bytes": 244904
+      },
+      "source": "6356acdfd0bf294b8eb822c6bd4331ed8d9b017ea1618fd1ac77cd788dd59ea1",
+      "analysisArchive": "21ba260446c6f03a6b2ca8123a46b722893974820dc4f38806a53cb39671f2f3",
+      "controlObjects": {
+        "parser": {
+          "stock": "11b91118678f3d68e6208140af2bcc7d292d8e14a2869cc5b25ab363e223a76d",
+          "control": "11b91118678f3d68e6208140af2bcc7d292d8e14a2869cc5b25ab363e223a76d",
+          "candidate": "a4185f7313da2e48d86de33a0a075da9aa5fdd52a94e0d648b3a4f9ba897b10a",
+          "headers": 65
+        },
+        "semantic": {
+          "stock": "adbff906b02e93eeadf43c4a79efb71e3d054b50b15f15cf3200eaba018a619f",
+          "control": "adbff906b02e93eeadf43c4a79efb71e3d054b50b15f15cf3200eaba018a619f",
+          "candidate": "8977426f8074acc020b98284fc78ca2539863290cbdae109e0c66d85f0106a45",
+          "headers": 22
+        },
+        "server": {
+          "stock": "58a065f3f2f7a064cbe7e3ae7e97758582c7beecd5f57d2d6f75ae329078179d",
+          "control": "58a065f3f2f7a064cbe7e3ae7e97758582c7beecd5f57d2d6f75ae329078179d",
+          "candidate": "6ab236b33eff6a2c882ab71bafbcc1b411f6d12f725a0b008b27c1b38159dc52",
+          "headers": 80
+        }
+      },
+      "native": {
+        "path": "F:/CodexTestData/xlang-lsp-0507-expressions/linux/native-editor/result.json",
+        "sha256": "b3510db8c1708124fb1b58415e2ceb662c2f5e81a1d326d9f1806a588b9cf60b",
+        "bytes": 214975
+      },
+      "nativeGroups": [
+        "cursor_syntax",
+        "signature",
+        "raw_signature",
+        "call_context",
+        "incremental_syntax",
+        "completion_session",
+        "completion_import_errors",
+        "completion_candidates",
+        "completion_body",
+        "completion_body_failure",
+        "completion_visibility",
+        "completion_annotations",
+        "cursor_memo",
+        "cursor_source_memo"
+      ],
+      "protocol": {
+        "path": "F:/CodexTestData/xlang-lsp-0507-expressions/linux/full-protocol-linux/result.json",
+        "sha256": "7e88b79073961e3a4028959f5b0c2249a41b33571d506dcd9ddf9044c53f434a",
+        "bytes": 32669
+      },
+      "groups": 57,
+      "emptyArgument": {
+        "path": "F:/CodexTestData/xlang-lsp-0507-expressions/linux/full-protocol-linux/empty_argument/result.json",
+        "sha256": "48ec5d12775c6a7a0404e5b8b282a818f1995a8de18ffa71ef455290de093e30",
+        "bytes": 2395
+      },
+      "openCall": {
+        "path": "F:/CodexTestData/xlang-lsp-0507-expressions/linux/full-protocol-linux/open_call/result.json",
+        "sha256": "a571a49a3f80d0fb428638481d9f66cb5d283e5d1b1f2b0cb12029c8ce755b2c",
+        "bytes": 1651
+      },
+      "wire": {
+        "path": "F:/CodexTestData/xlang-lsp-0507-expressions/linux/wire/result.json",
+        "sha256": "425d962de4bcd0e084ec9d82c479421092392cdf2c54bf34e6306ec66cd023aa",
+        "bytes": 5745
+      },
+      "operand": {
+        "path": "F:/CodexTestData/xlang-lsp-0507-expressions/linux/full-protocol-linux/operand_verification/result.json",
+        "sha256": "1d4398f8ef7bebf23f9fa7d2c81885b6554bba915146b0c736b048fb797f6cfe",
+        "bytes": 11678
+      },
+      "expression": {
+        "path": "F:/CodexTestData/xlang-lsp-0507-expressions/linux/full-protocol-linux/empty_expression/result.json",
+        "sha256": "d9ad116d210aa705539c76c6667f0b58c8decc78249de7b749842060c36cf25e",
+        "bytes": 4933
+      },
+      "expressionCases": {
+        "explicit": [
+          "insert-check-undo-twice",
+          "\n int zzLocal=7\n return \u258f\nend\nfunc t",
+          "\n int zzLocal=7\n return\t\u258f;\nend\nfunc ",
+          "\n int zzLocal=7\n return \u258f // note\nen",
+          "\n int zzLocal=7\n return \u258f; return 1\n",
+          "Local=7\n return/* gap */\u258f\nend\nfunc t",
+          " return /* + /* = */ */ \u258f\nend\nfunc t",
+          "int zzLocal=7\n int copy=\u258f; return co",
+          "nt zzLocal=7\n zzLocal = \u258f\nend\nfunc t",
+          "nt zzLocal=7\n zzLocal +=\u258f\nend\nfunc t",
+          "t zzLocal=7\n zzLocal ?= \u258f\nend\nfunc t",
+          "\n int zzLocal=7\n assert \u258f\nend\nfunc t",
+          "t\n int zzLocal=7\n throw \u258f\nend\nfunc t",
+          "ocal=7\n return true and \u258f\nend\nfunc t",
+          "ocal=7\n return false or \u258f\nend\nfunc t",
+          "t zzLocal=7\n return not \u258f\nend\nfunc t",
+          "al=7\n return (zzLocal + \u258f)\nend\nfunc ",
+          "ocal=7\n return plus(5 + \u258f)\nend\nfunc ",
+          "ocal=7\n return plus(5 + \u258f, 1)\nend\nfu",
+          "\n return plus(zzLocal + \u258f\nend\nfunc t",
+          "ocal=7\n return zzLocal /\u258f\nend\nfunc t",
+          "int zzLocal=7\n return 2*\u258f\nend\nfunc t",
+          "al=7\n return zzLocal == \u258f\nend\nfunc t",
+          "cal=7\n return zzLocal < \u258f\nend\nfunc t",
+          "t zzLocal=7\n return 5 - \u258f // next\nen",
+          "t \u7ed3\u679c=7\r\n return /* \ud83d\ude00 */ \u258f\r\nend\r\nfunc",
+          "\n int zzLocal=7\n return \u258fzzLocal\nend",
+          "t\n int zzLocal=7\n return\u258f\nend\nfunc t",
+          " int zzLocal=7\n returnz \u258f\nend\nfunc t",
+          " int zzLocal=7\n return\n \u258f\nend\nfunc t",
+          "\n int zzLocal=7\n return \u258f zzLocal\nen",
+          "nt zzLocal=7\n return /* \u258f */\nend\nfun",
+          "nt zzLocal=7\n return // \u258f\nend\nfunc t",
+          "t zzLocal=7\n return \" = \u258f\"\nend\nfunc ",
+          "zLocal=7\n return 1 // = \u258f\nend\nfunc t",
+          "t zzLocal=7\n return 1 + \u258f 2\nend\nfunc",
+          "\n int zzLocal=7\n return \u258f /* next */",
+          " int zzLocal=7\n int x = \u258f /* gap */ ",
+          " int zzLocal=7\n return (\u258f)\nend\nfunc ",
+          "l=7\n return 3 /* gap */ \u258f\nend\nfunc t",
+          " zzLocal=7\n return 1 +\n \u258f\nend\nfunc t",
+          " zzLocal=7\n int zzLocal \u258f\nend\nfunc t",
+          "zzLocal=7\n return 1 + /*\u258f\nend\nfunc t",
+          "\n int zzLocal=7\n return \u258fzzLocal\nend",
+          "unmodified-check-after-declines"
+        ],
+        "shared": [
+          "insert-check-undo-twice",
+          "\n int zzLocal=7\n return \u258f\nend\nfunc t",
+          "\n int zzLocal=7\n return\t\u258f;\nend\nfunc ",
+          "\n int zzLocal=7\n return \u258f // note\nen",
+          "\n int zzLocal=7\n return \u258f; return 1\n",
+          "Local=7\n return/* gap */\u258f\nend\nfunc t",
+          " return /* + /* = */ */ \u258f\nend\nfunc t",
+          "int zzLocal=7\n int copy=\u258f; return co",
+          "nt zzLocal=7\n zzLocal = \u258f\nend\nfunc t",
+          "nt zzLocal=7\n zzLocal +=\u258f\nend\nfunc t",
+          "t zzLocal=7\n zzLocal ?= \u258f\nend\nfunc t",
+          "\n int zzLocal=7\n assert \u258f\nend\nfunc t",
+          "t\n int zzLocal=7\n throw \u258f\nend\nfunc t",
+          "ocal=7\n return true and \u258f\nend\nfunc t",
+          "ocal=7\n return false or \u258f\nend\nfunc t",
+          "t zzLocal=7\n return not \u258f\nend\nfunc t",
+          "al=7\n return (zzLocal + \u258f)\nend\nfunc ",
+          "ocal=7\n return plus(5 + \u258f)\nend\nfunc ",
+          "ocal=7\n return plus(5 + \u258f, 1)\nend\nfu",
+          "\n return plus(zzLocal + \u258f\nend\nfunc t",
+          "ocal=7\n return zzLocal /\u258f\nend\nfunc t",
+          "int zzLocal=7\n return 2*\u258f\nend\nfunc t",
+          "al=7\n return zzLocal == \u258f\nend\nfunc t",
+          "cal=7\n return zzLocal < \u258f\nend\nfunc t",
+          "t zzLocal=7\n return 5 - \u258f // next\nen",
+          "t \u7ed3\u679c=7\r\n return /* \ud83d\ude00 */ \u258f\r\nend\r\nfunc",
+          "\n int zzLocal=7\n return \u258fzzLocal\nend",
+          "t\n int zzLocal=7\n return\u258f\nend\nfunc t",
+          " int zzLocal=7\n returnz \u258f\nend\nfunc t",
+          " int zzLocal=7\n return\n \u258f\nend\nfunc t",
+          "\n int zzLocal=7\n return \u258f zzLocal\nen",
+          "nt zzLocal=7\n return /* \u258f */\nend\nfun",
+          "nt zzLocal=7\n return // \u258f\nend\nfunc t",
+          "t zzLocal=7\n return \" = \u258f\"\nend\nfunc ",
+          "zLocal=7\n return 1 // = \u258f\nend\nfunc t",
+          "t zzLocal=7\n return 1 + \u258f 2\nend\nfunc",
+          "\n int zzLocal=7\n return \u258f /* next */",
+          " int zzLocal=7\n int x = \u258f /* gap */ ",
+          " int zzLocal=7\n return (\u258f)\nend\nfunc ",
+          "l=7\n return 3 /* gap */ \u258f\nend\nfunc t",
+          " zzLocal=7\n return 1 +\n \u258f\nend\nfunc t",
+          " zzLocal=7\n int zzLocal \u258f\nend\nfunc t",
+          "zzLocal=7\n return 1 + /*\u258f\nend\nfunc t",
+          "\n int zzLocal=7\n return \u258fzzLocal\nend",
+          "unmodified-check-after-declines"
+        ]
+      },
+      "transcripts": [
+        {
+          "path": "F:/CodexTestData/xlang-lsp-0507-expressions/linux/full-protocol-linux/empty_argument/explicit.json",
+          "sha256": "d91d9b179b717a34a5b07e646959952c649fff1003b94a5d78b528c304953768",
+          "bytes": 1641102
+        },
+        {
+          "path": "F:/CodexTestData/xlang-lsp-0507-expressions/linux/full-protocol-linux/empty_argument/shared.json",
+          "sha256": "93987c59ec588125881b61eadc2f2b1fcd78211de9292a146ddd40c4119fbf4c",
+          "bytes": 942500
+        }
+      ],
+      "expressionTraces": [
+        {
+          "path": "F:/CodexTestData/xlang-lsp-0507-expressions/linux/full-protocol-linux/empty_expression/explicit.json",
+          "sha256": "1cfbc9740a39652975f9b85af07332fd992a74583425818aea895c3903a9b02e",
+          "bytes": 1721580
+        },
+        {
+          "path": "F:/CodexTestData/xlang-lsp-0507-expressions/linux/full-protocol-linux/empty_expression/shared.json",
+          "sha256": "7b7f67a75fbae0e8dd199334fb7387552277ac7adac10df781e2b3982591850b",
+          "bytes": 998138
+        }
+      ],
+      "editor": {
+        "receipt": {
+          "path": "F:/CodexTestData/xlang-lsp-0507-expressions/linux-retained-snapshot-editor-soak/workflow.json",
+          "sha256": "fd5678dc97569b209c6dad8dc35ea8ad33ad39a28aa2780209221b4b70d51b2e",
+          "bytes": 937
+        },
+        "result": {
+          "path": "F:/CodexTestData/xlang-lsp-0507-expressions/linux-retained-snapshot-editor-soak/candidate/result.json",
+          "sha256": "736cd895c0b154b75d4dae948c1c079ba7df8bd09901fce6379b9b4eec71903f",
+          "bytes": 386902
+        },
+        "epochs": 40,
+        "checks": 480,
+        "cursorInvalidations": 160,
+        "closedRoots": 0,
+        "closedMemoryBytes": {
+          "field": "privateResident",
+          "first": 318345216,
+          "maximum": 368750592,
+          "last": 368750592
+        }
+      },
+      "largeWorkspace": {
+        "receipt": {
+          "path": "F:/CodexTestData/xlang-lsp-0507-expressions/workspace-linux/run.json",
+          "sha256": "a7f9b34ea8c276e35ea1f40ece2c1ce6af3dfdb8ef5a08c779f8c6f2745fdeb7",
+          "bytes": 760
+        },
+        "result": {
+          "path": "F:/CodexTestData/xlang-lsp-0507-expressions/workspace-linux/workspace/result.json",
+          "sha256": "df201eafbc26a1845dd6765b7977c255974ec99d643eb204355db83336918036",
+          "bytes": 1740412
+        },
+        "sourceLines": 1092488,
+        "roots": 161,
+        "closeCycles": 2,
+        "memberEdits": true,
+        "reclamation": true,
+        "idleTrim": true,
+        "memoryField": "privateResident",
+        "reclaimedBytes": 751542272
+      }
+    }
+  },
+  "workflow": [
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0507-expressions/build.py",
+      "sha256": "9fae29dea246c3caf4a2fe91d8f516ef8f6fcf65d6ccffbe03146bb465ef166f",
+      "bytes": 5654
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0507-expressions/editor.py",
+      "sha256": "46d2f59000c3c8d6dcfd8437bf8813c62a639a79f19ec0792260e80e9841e712",
+      "bytes": 4102
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0507-expressions/pair.py",
+      "sha256": "db68121e63493efe732cc8369ec0145c21b3db23e8987eaf24b522785250e6dd",
+      "bytes": 6113
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0507-expressions/linux-protocol.py",
+      "sha256": "85bf0215203ddb94511b6c25babd61dd8d686f20fb61c620ecc1727eb03d586c",
+      "bytes": 2674
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0507-expressions/qualify.py",
+      "sha256": "4f24a3573d80deaf5425d83495bd3eb07e9fe87c497238287cfcb69ae9d5fff8",
+      "bytes": 4060
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0507-expressions/soak.py",
+      "sha256": "fa718cc38e87ecfe145c399487ceb4cb2d0f20257c74b9ac899ca30e71d95ec2",
+      "bytes": 2870
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0507-expressions/million.py",
+      "sha256": "09065070b17f575f279cef9dabc874666cba32831bd38a556df43bbf2bba9316",
+      "bytes": 2671
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0507-expressions/report.py",
+      "sha256": "aa1eae21bad0b663f2c4d41811acf74fa2b3ca1c6431eec76dcc1ff9c6f2bfc1",
+      "bytes": 9950
+    }
+  ],
+  "ideControls": {
+    "original": {
+      "path": "F:/CodexTestData/xlang-lsp-0507-expressions/probe-windows-before/result.json",
+      "sha256": "b8d64370b87833497c796489b8e966bac1d575ff7ec2ea4e9b90b6fc56659a85",
+      "bytes": 3261
+    },
+    "originalTrace": {
+      "path": "F:/CodexTestData/xlang-lsp-0507-expressions/probe-windows-before/trace.json",
+      "sha256": "0010ee86a1a45d54a6f600a27f09af5e66e89cf05ed7ca6ddbf8e208d0447ba3",
+      "bytes": 234192
+    },
+    "updated": {
+      "path": "F:/CodexTestData/xlang-lsp-0507-expressions/probe-windows-final/result.json",
+      "sha256": "18189dff1d61daa34468092a9d2f60b22ffd76f7ab400ab657544a5264d675f7",
+      "bytes": 2405
+    },
+    "updatedTrace": {
+      "path": "F:/CodexTestData/xlang-lsp-0507-expressions/probe-windows-final/trace.json",
+      "sha256": "47244fd9f088037fcba285f61a950730448c8d5e2f92396e1059b3105509892f",
+      "bytes": 892033
+    },
+    "probe": {
+      "path": "F:/CodexTestData/xlang-lsp-0507-expressions/probe.py",
+      "sha256": "dee9480dbdbf9da5903edd7cbe35bd47da08ba46e343f2128800f5d911811ac7",
+      "bytes": 2606
+    },
+    "completion": {
+      "path": "F:/CodexTestData/xlang-lsp-0507-expressions/pair/gui/completion_view_test.log",
+      "sha256": "c49443f4722c833d017122df76211c11fb5910459ded715b706c79244aaafec3",
+      "bytes": 543
+    },
+    "signature": {
+      "path": "F:/CodexTestData/xlang-lsp-0507-expressions/pair/gui/signature_view_test.log",
+      "sha256": "5a38a7ef540917ea0701352fa0c85f8dae9f62053732215d4e5d17f730a404dc",
+      "bytes": 535
+    },
+    "input": {
+      "path": "F:/CodexTestData/xlang-lsp-0507-expressions/pair/gui/input_test.log",
+      "sha256": "d992b451c3b31e7ddd85ed2d1da08c97c7ed3e8c1b7fb3bf5ca8fbd44164c9c0",
+      "bytes": 302
+    },
+    "wire": {
+      "path": "F:/CodexTestData/xlang-lsp-0507-expressions/wire.py",
+      "sha256": "24056c237d911262f2fa0c50806bbce5a32584b75418a694d8f5938573140170",
+      "bytes": 2877
+    },
+    "linuxProbe": {
+      "path": "F:/CodexTestData/xlang-lsp-0507-expressions/probe-linux-final/result.json",
+      "sha256": "d69cd0e9e3d0810e9ee2bf4e6e483d54dbf7efadf722b6960452f1704f6b0512",
+      "bytes": 2229
+    },
+    "linuxTrace": {
+      "path": "F:/CodexTestData/xlang-lsp-0507-expressions/probe-linux-final/trace.json",
+      "sha256": "8d8dfcd33b35545fa8875deb172db7ef8609e0d4dac038a4f1808d6b23a9e642",
+      "bytes": 859703
+    }
+  },
+  "windowsCompletionTiming": {
+    "driver": {
+      "path": "F:/CodexTestData/xlang-lsp-0507-expressions/latency.py",
+      "sha256": "ca6d5a3405f05a03d28d0596dfce15316d11507655d0d47a8630e940f98322eb",
+      "bytes": 3098
+    },
+    "raw": {
+      "path": "F:/CodexTestData/xlang-lsp-0507-expressions/timing/result.json",
+      "sha256": "eab6aba0faa410bef702c469c9c581aa646abbebc2815bc0dd87588d03a08a68",
+      "bytes": 2530
+    },
+    "cases": {
+      "32": {
+        "candidates": 105,
+        "afterEdit": {
+          "p50ms": 4.13,
+          "p95ms": 5.233
+        },
+        "same": {
+          "p50ms": 2.885,
+          "p95ms": 3.488
+        }
+      },
+      "512": {
+        "candidates": 585,
+        "afterEdit": {
+          "p50ms": 37.521,
+          "p95ms": 48.515
+        },
+        "same": {
+          "p50ms": 23.384,
+          "p95ms": 29.328
+        }
+      }
+    },
+    "scope": "Windows stdio from a one-character didChange notification through the next explicit completion reply at a blank operand after addition, and a repeat request on that version. Includes Python client work and item checks. No UI rendering. Two warmup iterations, then 24 samples per case. No comparison to a release lacking this feature."
+  }
+}
