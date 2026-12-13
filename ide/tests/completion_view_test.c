@@ -275,6 +275,17 @@ static int verify(void* user)
  CHECK(prepare(&app,xl,indexedArg,"rowOld",3) && invoke(&app) && has(v,"rowLocal") && v->count==1);
  CHECK(key(&app,XUI_KEY_ENTER,0) && strstr(xuiCodeEditGetText(xl->editor),"return g.zzCell[rowLocal] // keep\n"));
  CHECK(key(&app,'Z',XUI_MOD_CTRL) && !strcmp(xuiCodeEditGetText(xl->editor),indexedArg));
+ const char* enumValue="enum State as int32\n zzReady=1\n zzDone=2\nend\n"
+                       "func read() as int\n State s=State.zzROld\n return int(s)\nend\n";
+ CHECK(prepare(&app,xl,enumValue,"zzROld",3) && invoke(&app) && v->count==1 && has(v,"zzReady"));
+ CHECK(!strcmp(v->items[0].sDetail,"State") && key(&app,XUI_KEY_ENTER,0) && strstr(xuiCodeEditGetText(xl->editor),"State.zzReady\n"));
+ CHECK(key(&app,'Z',XUI_MOD_CTRL) && !strcmp(xuiCodeEditGetText(xl->editor),enumValue));
+ const char* enumCtor="enum Result<T>\n zzOk(T value)\n zzEmpty\nend\n"
+                      "func read() as int\n auto result=Result::<string>.zzOld(\"hi\") // keep\n return 0\nend\n";
+ CHECK(prepare(&app,xl,enumCtor,"zzOld",3) && invoke(&app) && v->count==1 && has(v,"zzOk"));
+ CHECK(!strcmp(v->items[0].sDetail,"func(string) as Result<string>") && xuiGetFocusWidget(app.context)==xl->editor);
+ CHECK(key(&app,XUI_KEY_TAB,0) && strstr(xuiCodeEditGetText(xl->editor),"Result::<string>.zzOk(\"hi\") // keep\n"));
+ CHECK(key(&app,'Z',XUI_MOD_CTRL) && !strcmp(xuiCodeEditGetText(xl->editor),enumCtor));
  const char* protoCall="protocol View<T>\n func zzEcho(T value) as T\nend\n"
                        "func read(View<string> view) as int\n auto text=view.zzOld(\"hi\") // keep\n return 0\nend\n";
  CHECK(prepare(&app,xl,protoCall,"zzOld",2) && invoke(&app) && v->count==1 && has(v,"zzEcho"));

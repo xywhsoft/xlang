@@ -43,11 +43,26 @@ def derive(source, frontend):
     source = replace_one(source, members + '\n{',
                          '#include "analysis/frontend_property_completion.inc"\n'
                          '#include "analysis/frontend_protocol_completion.inc"\n'
+                         '#include "analysis/frontend_enum_completion.inc"\n'
                          'static void xlsSemMembersAt(XL6_SemContext* ctx,XL6_AstNode* queryNode,'
                          'const XL6_AstNode* assignment,XL6_AstNode* index)\n{')
     signature = '#include "analysis/frontend_sem_signature.inc"'
     source = replace_one(source, signature,
                          members + '\n{\n    xlsSemMembersAt(ctx,queryNode,NULL,NULL);\n}\n' + signature)
+    # An enum type is not an expression receiver. The original checker
+    # consumes constructor calls before it visits the member expression.
+    receiver = ' if (!receiver||!xl6SemCheckExpr(ctx,receiver)||xlsSemQueryErrors(ctx))'
+    source = replace_one(source, receiver,
+        ' if (!signature && queryNode->kind==XL6_AST_MEMBER && xlsSemEnumMembers(ctx,receiver,assignment,index))return;\n' + receiver)
+    enum_call = ('    ok = xl6SemCheckType(ctx, enumType);\n'
+                 '    if ( (enumDecl->flags & XL6_AST_FLAG_NUMERIC_ENUM) != 0 ) {')
+    source = replace_one(source, enum_call,
+        '    if (ctx->completionQuery && !ctx->xlsSignature && xl6SemCaptureCompletion(ctx,callee)) {\n'
+        '        if (enumDecl->flags & XL6_AST_FLAG_NUMERIC_ENUM)\n'
+        '            ctx->completionQuery->error="numeric enum variants cannot be called";\n'
+        '        xl6AstFree(enumType);\n'
+        '        return 0;\n'
+        '    }\n' + enum_call)
     class_only = ' if (!decl||decl->kind!=XL6_AST_CLASS) {q->error="receiver member completion is not supported for this semantic type";goto done;}'
     source = replace_one(source, class_only,
         ' if (decl && !staticClass && decl->kind==XL6_AST_PROTOCOL) {\n'

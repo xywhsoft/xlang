@@ -1154,7 +1154,9 @@ static int completionWireFlags(const xvalue* capabilities)
  }
  if(kinds && xrtValueType(kinds)==XVALUE_ARRAY)for(size_t i=0;i<xrtValueCount(kinds);++i){
   int kind=0;
-  if(integer(xrtValueArrayGet(kinds,i),&kind) && kind==10){flags|=XIDE_COMPLETION_PROPERTY_KIND;break;}
+  if(!integer(xrtValueArrayGet(kinds,i),&kind))continue;
+  if(kind==10)flags|=XIDE_COMPLETION_PROPERTY_KIND;
+  if(kind==20)flags|=XIDE_COMPLETION_ENUM_MEMBER_KIND;
  }
  return flags;
 }
@@ -1337,7 +1339,7 @@ static void dispatch(server* s,const xvalue* message)
   put(scope,"referenceCompilationOwners",xrtValueBool(!s->cliCompletion && !s->cliDiagnostics));
   put(scope,"renameCandidate",xrtValueInt(!s->cliCompletion && !s->cliDiagnostics?1:0));
 #endif
-  put(info,"name",xrtValueString(sv("xlang-ls"))); put(info,"version",xrtValueString(sv("0.163"))); put(result,"serverInfo",info); s->hierarchicalSymbols=hierarchical;s->initialized=1; s->checkOnSave=check; response(s,id,result,0,NULL); return;
+  put(info,"name",xrtValueString(sv("xlang-ls"))); put(info,"version",xrtValueString(sv("0.164"))); put(result,"serverInfo",info); s->hierarchicalSymbols=hierarchical;s->initialized=1; s->checkOnSave=check; response(s,id,result,0,NULL); return;
  }
  if(!s->initialized) { if(id) response(s,id,NULL,-32002,"Server not initialized."); return; }
  if(s->shutdown) { if(id) response(s,id,NULL,-32600,"Server has shut down."); return; }

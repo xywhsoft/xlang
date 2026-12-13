@@ -94,6 +94,8 @@ static int convert(endpoint* ends,size_t used,const xide_semantic_source* source
 static int kind(const char* text,int wireFlags)
 {
  /* Old IDE decoders accept only their original set of kinds. */
+ if(!strcmp(text,"enumValue"))return wireFlags & XIDE_COMPLETION_ENUM_MEMBER_KIND ? 20 : 21;
+ if(!strcmp(text,"enumConstructor"))return wireFlags & XIDE_COMPLETION_ENUM_MEMBER_KIND ? 20 : 3;
  if(!strcmp(text,"property"))return wireFlags & XIDE_COMPLETION_PROPERTY_KIND ? 10 : 5;
  return !strcmp(text,"method") ? 2 : !strcmp(text,"function") ? 3 : !strcmp(text,"field") ? 5 : !strcmp(text,"variable") ? 6 : !strcmp(text,"type") ? 7 : !strcmp(text,"constant") ? 21 : 0; }
 static int identifier(const char* text,size_t size)

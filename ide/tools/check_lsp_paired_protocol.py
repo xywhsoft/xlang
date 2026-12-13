@@ -79,6 +79,8 @@ def paired_suites(selection_required, type_hierarchy_required=False, candidate_v
         suites += ('protocol_properties',)
     if version >= (0, 163):
         suites += ('callee_recovery',)
+    if version >= (0, 164):
+        suites += ('enum_members',)
     return suites
 
 
