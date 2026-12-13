@@ -1,0 +1,1261 @@
+{
+  "schema": 1,
+  "status": "performance-pending",
+  "platform": "win_x64",
+  "sourceCommit": "1c30e8d019181ce50d6d693ef7c6a21d95b11f0c",
+  "candidateReport": {
+    "path": "F:/CodexTestData/xlang-lsp-0507-expressions/pair/formal-candidate.json",
+    "sha256": "946592582ffefc1f535441da9eadd06e36d023ab4bb2f6a381fa845560116062",
+    "bytes": 2591
+  },
+  "programs": {
+    "xlang_ide.exe": "9b2bfd77eff22f3dada5696d316bb951df516cfdbdb8eab2e90f1018cc98a2a7",
+    "xlang_ide_xge.dll": "fcff647fb16551b940f7b9191bd1abded97e0fc2c6a0383ff6999f2af3299ae9",
+    "xlang-ls.exe": "4aebb26b1efc9d88171e52f36e819faf2091d3f2193773282397a957919af059",
+    "gui-candidate-build-inputs.json": "e1f58c99ad20fd2c470b452cef8ec619fcdf8dd8fdd9ba429e208dc5d300f003"
+  },
+  "readiness": {
+    "path": "F:/CodexTestData/xlang-lsp-0507-expressions/formal/readiness.json",
+    "sha256": "2637d4ba99cf12af891dd673927f5830e8f2f808ed744e97c0df35076b51c176",
+    "bytes": 4702
+  },
+  "functional": {
+    "path": "D:/GIT/x-lang/dev/release-materials/provenance/lsp-empty-expression-20261213.json",
+    "sha256": "1ec50d04f6bbcce0dc5bcd6f36a854ac5320749947b868c7d3736dfcf9b9d54d",
+    "bytes": 31649
+  },
+  "driver": {
+    "path": "F:/CodexTestData/xlang-lsp-0507-expressions/formal/run.py",
+    "sha256": "9aa19b1f23fd79cc1b2e0d52e52f5cbf3afb5240add9b507931b88b453e4f3db",
+    "bytes": 3367
+  },
+  "registration": {
+    "path": "F:/CodexTestData/xlang-lsp-0507-expressions/formal/registration.json",
+    "sha256": "07ba2b1db0248701b71d992958d84bac51971792b81b7e309e685322a120e9c5",
+    "bytes": 2045
+  },
+  "decision": {
+    "path": "F:/CodexTestData/xlang-lsp-0507-expressions/formal/readiness.json",
+    "sha256": "2637d4ba99cf12af891dd673927f5830e8f2f808ed744e97c0df35076b51c176",
+    "bytes": 4702
+  },
+  "candidateVersion": "0.142",
+  "installedVersion": "0.141",
+  "installedHashes": {
+    "xl.exe": "4a035e0425f4e0b3dc555a656d4448aec09a4daa27e150d37c2f2240eccff5fe",
+    "xl.dll": "2406ef6dc702810adb73235dbc2b7ec85ce36ffd69a98cf0f569ed234d91f800",
+    "xlc.dll": "da7c982e5a5ef52bcd4188d385fe9a2483f121f07e61c1d29fa5fc7dfbc735d6",
+    "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+    "xlang_ide_xge.dll": "fcff647fb16551b940f7b9191bd1abded97e0fc2c6a0383ff6999f2af3299ae9",
+    "xlang_ide.exe": "43a193a37f8e34e8f6305a3a7b5c9c7d38456fdc4c7b1ac26b0220d7d074c5b6",
+    "xlang-ls.exe": "5f7efd2d6c6f29ae7859105ed283ad5e7d37656659e06dceaf244c1cfd33d3e7"
+  },
+  "candidate": {
+    "xlang_ide.exe": "9b2bfd77eff22f3dada5696d316bb951df516cfdbdb8eab2e90f1018cc98a2a7",
+    "xlang_ide_xge.dll": "fcff647fb16551b940f7b9191bd1abded97e0fc2c6a0383ff6999f2af3299ae9",
+    "xlang-ls.exe": "4aebb26b1efc9d88171e52f36e819faf2091d3f2193773282397a957919af059",
+    "gui-candidate-build-inputs.json": "e1f58c99ad20fd2c470b452cef8ec619fcdf8dd8fdd9ba429e208dc5d300f003"
+  },
+  "scope": "Paired native check requests including changed inputs. The same-image calibration uses the installed 0.141 server on both sides. The comparison tests cumulative differences against 0.142. Checks ordinary analysis regressions only. No latency claim for the new completion behavior.",
+  "processPairsPerCase": {
+    "32": 128,
+    "512": 32
+  },
+  "results": {
+    "calibration": {
+      "status": "calibration-failed",
+      "queries": 28800,
+      "processes": 1920,
+      "gateCount": 84,
+      "minimumAvailableCommitGiB": 7.614646911621094,
+      "cpuAffinity": {
+        "serverMask": 816,
+        "clientMask": 192,
+        "systemMask": 4095
+      },
+      "hostCpuTime": {
+        "policy": "windows-system-filetime-v1",
+        "samples": 1920,
+        "belowClockResolution": 0,
+        "minimumIdlePercent": 0.0,
+        "medianIdlePercent": 40.90909090909091,
+        "maximumIdlePercent": 72.85100286532952
+      },
+      "receipt": {
+        "path": "F:/CodexTestData/xlang-lsp-0507-expressions/formal/calibration/qualification.json",
+        "sha256": "fe8ad67bf62c57d14e6e36447627a9e61e66dfa6eb90774b524222764df837b7",
+        "bytes": 3839
+      },
+      "raw": {
+        "path": "F:/CodexTestData/xlang-lsp-0507-expressions/formal/calibration/benchmark/result.json",
+        "sha256": "2a09e74734e8f66dac2d88d764e80eb495dfce8e73b6fe327d7b1eb2eced0e9e",
+        "bytes": 197586693
+      },
+      "inspection": {
+        "path": "F:/CodexTestData/xlang-lsp-0507-expressions/formal/calibration-diagnostics.json",
+        "sha256": "27a785496af111ffda80a33b8033cd9d25eb87ea59260b70113680201d614c1c",
+        "bytes": 13329
+      },
+      "matchedRequests": 14400,
+      "matchingWorkCounterPairs": 14400,
+      "passed": 83,
+      "failures": [
+        {
+          "name": "512-single-literal/hot/wireP95",
+          "actual": 100.9817,
+          "limit": 97.722345,
+          "passed": false,
+          "baseline": 100.9817,
+          "candidate": 93.0689
+        }
+      ],
+      "wireMs": {
+        "32-single-literal": {
+          "cold": {
+            "baseline": {
+              "p50": 44.2489,
+              "p95": 61.9895
+            },
+            "candidate": {
+              "p50": 44.8194,
+              "p95": 60.0675
+            },
+            "medianReductionPercent": -1.29
+          },
+          "first": {
+            "baseline": {
+              "p50": 7.0491,
+              "p95": 9.5314
+            },
+            "candidate": {
+              "p50": 7.0989,
+              "p95": 9.3372
+            },
+            "medianReductionPercent": -0.71
+          },
+          "hot": {
+            "baseline": {
+              "p50": 5.2833,
+              "p95": 7.4416
+            },
+            "candidate": {
+              "p50": 5.3055,
+              "p95": 7.5915
+            },
+            "medianReductionPercent": -0.42
+          },
+          "exact": {
+            "baseline": {
+              "p50": 0.425,
+              "p95": 0.6372
+            },
+            "candidate": {
+              "p50": 0.4256,
+              "p95": 0.6617
+            },
+            "medianReductionPercent": -0.14
+          }
+        },
+        "32-single-declaration": {
+          "cold": {
+            "baseline": {
+              "p50": 45.7967,
+              "p95": 78.5495
+            },
+            "candidate": {
+              "p50": 45.2716,
+              "p95": 59.893
+            },
+            "medianReductionPercent": 1.15
+          },
+          "first": {
+            "baseline": {
+              "p50": 21.6366,
+              "p95": 33.0575
+            },
+            "candidate": {
+              "p50": 21.1241,
+              "p95": 29.9922
+            },
+            "medianReductionPercent": 2.37
+          },
+          "hot": {
+            "baseline": {
+              "p50": 8.8683,
+              "p95": 13.2367
+            },
+            "candidate": {
+              "p50": 8.7775,
+              "p95": 12.688
+            },
+            "medianReductionPercent": 1.02
+          },
+          "exact": {
+            "baseline": {
+              "p50": 0.4886,
+              "p95": 0.6937
+            },
+            "candidate": {
+              "p50": 0.486,
+              "p95": 0.6624
+            },
+            "medianReductionPercent": 0.53
+          }
+        },
+        "32-single-trailing-comment": {
+          "cold": {
+            "baseline": {
+              "p50": 43.148,
+              "p95": 59.2037
+            },
+            "candidate": {
+              "p50": 43.0265,
+              "p95": 51.7807
+            },
+            "medianReductionPercent": 0.28
+          },
+          "first": {
+            "baseline": {
+              "p50": 5.9581,
+              "p95": 8.1438
+            },
+            "candidate": {
+              "p50": 6.1695,
+              "p95": 8.2081
+            },
+            "medianReductionPercent": -3.55
+          },
+          "hot": {
+            "baseline": {
+              "p50": 4.1305,
+              "p95": 5.7007
+            },
+            "candidate": {
+              "p50": 4.1595,
+              "p95": 5.667
+            },
+            "medianReductionPercent": -0.7
+          },
+          "exact": {
+            "baseline": {
+              "p50": 0.4127,
+              "p95": 0.543
+            },
+            "candidate": {
+              "p50": 0.4079,
+              "p95": 0.5468
+            },
+            "medianReductionPercent": 1.16
+          }
+        },
+        "32-imported-literal": {
+          "cold": {
+            "baseline": {
+              "p50": 47.1691,
+              "p95": 60.8053
+            },
+            "candidate": {
+              "p50": 47.6934,
+              "p95": 64.244
+            },
+            "medianReductionPercent": -1.11
+          },
+          "first": {
+            "baseline": {
+              "p50": 9.1544,
+              "p95": 12.0863
+            },
+            "candidate": {
+              "p50": 9.273,
+              "p95": 12.1197
+            },
+            "medianReductionPercent": -1.3
+          },
+          "hot": {
+            "baseline": {
+              "p50": 7.3956,
+              "p95": 10.0347
+            },
+            "candidate": {
+              "p50": 7.3695,
+              "p95": 10.148
+            },
+            "medianReductionPercent": 0.35
+          },
+          "exact": {
+            "baseline": {
+              "p50": 1.1019,
+              "p95": 1.4422
+            },
+            "candidate": {
+              "p50": 1.0648,
+              "p95": 1.3049
+            },
+            "medianReductionPercent": 3.37
+          }
+        },
+        "32-imported-declaration": {
+          "cold": {
+            "baseline": {
+              "p50": 53.2852,
+              "p95": 74.9741
+            },
+            "candidate": {
+              "p50": 53.1992,
+              "p95": 81.0578
+            },
+            "medianReductionPercent": 0.16
+          },
+          "first": {
+            "baseline": {
+              "p50": 23.5526,
+              "p95": 38.4886
+            },
+            "candidate": {
+              "p50": 24.1176,
+              "p95": 33.935
+            },
+            "medianReductionPercent": -2.4
+          },
+          "hot": {
+            "baseline": {
+              "p50": 11.184,
+              "p95": 15.7949
+            },
+            "candidate": {
+              "p50": 11.0225,
+              "p95": 15.5058
+            },
+            "medianReductionPercent": 1.44
+          },
+          "exact": {
+            "baseline": {
+              "p50": 1.1449,
+              "p95": 1.6648
+            },
+            "candidate": {
+              "p50": 1.1627,
+              "p95": 1.6503
+            },
+            "medianReductionPercent": -1.55
+          }
+        },
+        "32-imported-trailing-comment": {
+          "cold": {
+            "baseline": {
+              "p50": 53.3842,
+              "p95": 68.6675
+            },
+            "candidate": {
+              "p50": 53.0407,
+              "p95": 65.1016
+            },
+            "medianReductionPercent": 0.64
+          },
+          "first": {
+            "baseline": {
+              "p50": 10.006,
+              "p95": 13.9891
+            },
+            "candidate": {
+              "p50": 9.789,
+              "p95": 13.358
+            },
+            "medianReductionPercent": 2.17
+          },
+          "hot": {
+            "baseline": {
+              "p50": 7.8612,
+              "p95": 9.8432
+            },
+            "candidate": {
+              "p50": 7.7941,
+              "p95": 9.8416
+            },
+            "medianReductionPercent": 0.85
+          },
+          "exact": {
+            "baseline": {
+              "p50": 1.1995,
+              "p95": 1.5799
+            },
+            "candidate": {
+              "p50": 1.2009,
+              "p95": 1.6082
+            },
+            "medianReductionPercent": -0.12
+          }
+        },
+        "512-single-literal": {
+          "cold": {
+            "baseline": {
+              "p50": 716.5769,
+              "p95": 908.1629
+            },
+            "candidate": {
+              "p50": 720.7917,
+              "p95": 907.0384
+            },
+            "medianReductionPercent": -0.59
+          },
+          "first": {
+            "baseline": {
+              "p50": 89.677,
+              "p95": 103.3436
+            },
+            "candidate": {
+              "p50": 91.3469,
+              "p95": 125.3011
+            },
+            "medianReductionPercent": -1.86
+          },
+          "hot": {
+            "baseline": {
+              "p50": 64.24,
+              "p95": 100.9817
+            },
+            "candidate": {
+              "p50": 63.9437,
+              "p95": 93.0689
+            },
+            "medianReductionPercent": 0.46
+          },
+          "exact": {
+            "baseline": {
+              "p50": 0.5265,
+              "p95": 0.9255
+            },
+            "candidate": {
+              "p50": 0.5421,
+              "p95": 0.6668
+            },
+            "medianReductionPercent": -2.96
+          }
+        },
+        "512-single-declaration": {
+          "cold": {
+            "baseline": {
+              "p50": 736.9345,
+              "p95": 823.5024
+            },
+            "candidate": {
+              "p50": 749.3426,
+              "p95": 807.0392
+            },
+            "medianReductionPercent": -1.68
+          },
+          "first": {
+            "baseline": {
+              "p50": 362.6581,
+              "p95": 435.6
+            },
+            "candidate": {
+              "p50": 365.7203,
+              "p95": 471.1567
+            },
+            "medianReductionPercent": -0.84
+          },
+          "hot": {
+            "baseline": {
+              "p50": 112.1971,
+              "p95": 150.1077
+            },
+            "candidate": {
+              "p50": 112.2788,
+              "p95": 149.4765
+            },
+            "medianReductionPercent": -0.07
+          },
+          "exact": {
+            "baseline": {
+              "p50": 0.5359,
+              "p95": 0.6162
+            },
+            "candidate": {
+              "p50": 0.5309,
+              "p95": 0.7024
+            },
+            "medianReductionPercent": 0.93
+          }
+        },
+        "512-single-trailing-comment": {
+          "cold": {
+            "baseline": {
+              "p50": 784.7335,
+              "p95": 830.9706
+            },
+            "candidate": {
+              "p50": 786.5143,
+              "p95": 855.9742
+            },
+            "medianReductionPercent": -0.23
+          },
+          "first": {
+            "baseline": {
+              "p50": 81.0142,
+              "p95": 92.0479
+            },
+            "candidate": {
+              "p50": 83.7544,
+              "p95": 94.6945
+            },
+            "medianReductionPercent": -3.38
+          },
+          "hot": {
+            "baseline": {
+              "p50": 53.3569,
+              "p95": 61.712
+            },
+            "candidate": {
+              "p50": 53.2517,
+              "p95": 62.246
+            },
+            "medianReductionPercent": 0.2
+          },
+          "exact": {
+            "baseline": {
+              "p50": 0.5668,
+              "p95": 0.6491
+            },
+            "candidate": {
+              "p50": 0.5608,
+              "p95": 0.6904
+            },
+            "medianReductionPercent": 1.06
+          }
+        },
+        "512-imported-literal": {
+          "cold": {
+            "baseline": {
+              "p50": 834.1782,
+              "p95": 1016.3172
+            },
+            "candidate": {
+              "p50": 808.4316,
+              "p95": 944.4511
+            },
+            "medianReductionPercent": 3.09
+          },
+          "first": {
+            "baseline": {
+              "p50": 133.6997,
+              "p95": 166.0202
+            },
+            "candidate": {
+              "p50": 130.0873,
+              "p95": 155.4034
+            },
+            "medianReductionPercent": 2.7
+          },
+          "hot": {
+            "baseline": {
+              "p50": 94.4776,
+              "p95": 126.2903
+            },
+            "candidate": {
+              "p50": 93.9722,
+              "p95": 127.2156
+            },
+            "medianReductionPercent": 0.53
+          },
+          "exact": {
+            "baseline": {
+              "p50": 1.1748,
+              "p95": 1.2887
+            },
+            "candidate": {
+              "p50": 1.2237,
+              "p95": 1.6073
+            },
+            "medianReductionPercent": -4.16
+          }
+        },
+        "512-imported-declaration": {
+          "cold": {
+            "baseline": {
+              "p50": 857.2217,
+              "p95": 925.2083
+            },
+            "candidate": {
+              "p50": 862.5472,
+              "p95": 923.1718
+            },
+            "medianReductionPercent": -0.62
+          },
+          "first": {
+            "baseline": {
+              "p50": 374.3748,
+              "p95": 402.1234
+            },
+            "candidate": {
+              "p50": 368.1523,
+              "p95": 412.9354
+            },
+            "medianReductionPercent": 1.66
+          },
+          "hot": {
+            "baseline": {
+              "p50": 122.6315,
+              "p95": 155.1652
+            },
+            "candidate": {
+              "p50": 122.4435,
+              "p95": 149.3095
+            },
+            "medianReductionPercent": 0.15
+          },
+          "exact": {
+            "baseline": {
+              "p50": 1.2205,
+              "p95": 1.3756
+            },
+            "candidate": {
+              "p50": 1.1964,
+              "p95": 1.3909
+            },
+            "medianReductionPercent": 1.97
+          }
+        },
+        "512-imported-trailing-comment": {
+          "cold": {
+            "baseline": {
+              "p50": 784.1663,
+              "p95": 835.191
+            },
+            "candidate": {
+              "p50": 790.4872,
+              "p95": 821.5493
+            },
+            "medianReductionPercent": -0.81
+          },
+          "first": {
+            "baseline": {
+              "p50": 115.2287,
+              "p95": 129.5717
+            },
+            "candidate": {
+              "p50": 115.1528,
+              "p95": 128.1708
+            },
+            "medianReductionPercent": 0.07
+          },
+          "hot": {
+            "baseline": {
+              "p50": 76.411,
+              "p95": 82.6275
+            },
+            "candidate": {
+              "p50": 76.7269,
+              "p95": 81.7936
+            },
+            "medianReductionPercent": -0.41
+          },
+          "exact": {
+            "baseline": {
+              "p50": 1.1578,
+              "p95": 1.3588
+            },
+            "candidate": {
+              "p50": 1.1601,
+              "p95": 1.3056
+            },
+            "medianReductionPercent": -0.2
+          }
+        }
+      }
+    },
+    "comparison": {
+      "status": "performance-matrix-passed",
+      "queries": 28800,
+      "processes": 1920,
+      "gateCount": 96,
+      "minimumAvailableCommitGiB": 8.756092071533203,
+      "cpuAffinity": {
+        "serverMask": 816,
+        "clientMask": 192,
+        "systemMask": 4095
+      },
+      "hostCpuTime": {
+        "policy": "windows-system-filetime-v1",
+        "samples": 1920,
+        "belowClockResolution": 0,
+        "minimumIdlePercent": 21.666666666666668,
+        "medianIdlePercent": 55.0,
+        "maximumIdlePercent": 81.48148148148148
+      },
+      "receipt": {
+        "path": "F:/CodexTestData/xlang-lsp-0507-expressions/formal/comparison/qualification.json",
+        "sha256": "903496360a17c27f744aba44d63c06a1e8470b570f655b9427607bc4a98ddac3",
+        "bytes": 3723
+      },
+      "raw": {
+        "path": "F:/CodexTestData/xlang-lsp-0507-expressions/formal/comparison/benchmark/result.json",
+        "sha256": "bf47c84aae8b7cf929b541a16aacd42441fc6b999b5fe366ee0202583ef68396",
+        "bytes": 197450370
+      },
+      "inspection": {
+        "path": "F:/CodexTestData/xlang-lsp-0507-expressions/formal/comparison-diagnostics.json",
+        "sha256": "113f0820d02f9fac2a9619500bba7f5e5ca6064aa3a90d07deaa428e140b97ce",
+        "bytes": 10291
+      },
+      "matchedRequests": 14400,
+      "matchingWorkCounterPairs": 14400,
+      "passed": 96,
+      "failures": [],
+      "wireMs": {
+        "32-single-literal": {
+          "cold": {
+            "baseline": {
+              "p50": 38.7018,
+              "p95": 44.2645
+            },
+            "candidate": {
+              "p50": 38.8527,
+              "p95": 41.8168
+            },
+            "medianReductionPercent": -0.39
+          },
+          "first": {
+            "baseline": {
+              "p50": 6.0877,
+              "p95": 7.1534
+            },
+            "candidate": {
+              "p50": 6.0853,
+              "p95": 7.0212
+            },
+            "medianReductionPercent": 0.04
+          },
+          "hot": {
+            "baseline": {
+              "p50": 4.5001,
+              "p95": 6.1209
+            },
+            "candidate": {
+              "p50": 4.5348,
+              "p95": 6.04
+            },
+            "medianReductionPercent": -0.77
+          },
+          "exact": {
+            "baseline": {
+              "p50": 0.3948,
+              "p95": 0.4581
+            },
+            "candidate": {
+              "p50": 0.4018,
+              "p95": 0.5079
+            },
+            "medianReductionPercent": -1.77
+          }
+        },
+        "32-single-declaration": {
+          "cold": {
+            "baseline": {
+              "p50": 39.3417,
+              "p95": 45.1672
+            },
+            "candidate": {
+              "p50": 39.4875,
+              "p95": 44.4106
+            },
+            "medianReductionPercent": -0.37
+          },
+          "first": {
+            "baseline": {
+              "p50": 18.5624,
+              "p95": 20.8959
+            },
+            "candidate": {
+              "p50": 18.5597,
+              "p95": 21.7299
+            },
+            "medianReductionPercent": 0.01
+          },
+          "hot": {
+            "baseline": {
+              "p50": 7.5966,
+              "p95": 9.6046
+            },
+            "candidate": {
+              "p50": 7.5434,
+              "p95": 9.6391
+            },
+            "medianReductionPercent": 0.7
+          },
+          "exact": {
+            "baseline": {
+              "p50": 0.4223,
+              "p95": 0.5005
+            },
+            "candidate": {
+              "p50": 0.4187,
+              "p95": 0.5187
+            },
+            "medianReductionPercent": 0.85
+          }
+        },
+        "32-single-trailing-comment": {
+          "cold": {
+            "baseline": {
+              "p50": 39.535,
+              "p95": 42.2209
+            },
+            "candidate": {
+              "p50": 39.3779,
+              "p95": 45.5801
+            },
+            "medianReductionPercent": 0.4
+          },
+          "first": {
+            "baseline": {
+              "p50": 5.5194,
+              "p95": 6.1
+            },
+            "candidate": {
+              "p50": 5.4821,
+              "p95": 6.1618
+            },
+            "medianReductionPercent": 0.68
+          },
+          "hot": {
+            "baseline": {
+              "p50": 3.6649,
+              "p95": 4.1729
+            },
+            "candidate": {
+              "p50": 3.7202,
+              "p95": 4.2118
+            },
+            "medianReductionPercent": -1.51
+          },
+          "exact": {
+            "baseline": {
+              "p50": 0.3873,
+              "p95": 0.489
+            },
+            "candidate": {
+              "p50": 0.3831,
+              "p95": 0.4557
+            },
+            "medianReductionPercent": 1.08
+          }
+        },
+        "32-imported-literal": {
+          "cold": {
+            "baseline": {
+              "p50": 43.2739,
+              "p95": 49.1873
+            },
+            "candidate": {
+              "p50": 43.5767,
+              "p95": 48.902
+            },
+            "medianReductionPercent": -0.7
+          },
+          "first": {
+            "baseline": {
+              "p50": 8.1396,
+              "p95": 9.0157
+            },
+            "candidate": {
+              "p50": 8.3047,
+              "p95": 9.6166
+            },
+            "medianReductionPercent": -2.03
+          },
+          "hot": {
+            "baseline": {
+              "p50": 6.6428,
+              "p95": 8.338
+            },
+            "candidate": {
+              "p50": 6.6315,
+              "p95": 8.266
+            },
+            "medianReductionPercent": 0.17
+          },
+          "exact": {
+            "baseline": {
+              "p50": 1.0256,
+              "p95": 1.2117
+            },
+            "candidate": {
+              "p50": 1.0207,
+              "p95": 1.2242
+            },
+            "medianReductionPercent": 0.48
+          }
+        },
+        "32-imported-declaration": {
+          "cold": {
+            "baseline": {
+              "p50": 42.6341,
+              "p95": 48.7257
+            },
+            "candidate": {
+              "p50": 42.4562,
+              "p95": 48.65
+            },
+            "medianReductionPercent": 0.42
+          },
+          "first": {
+            "baseline": {
+              "p50": 19.9903,
+              "p95": 21.6834
+            },
+            "candidate": {
+              "p50": 20.0187,
+              "p95": 24.722
+            },
+            "medianReductionPercent": -0.14
+          },
+          "hot": {
+            "baseline": {
+              "p50": 9.3315,
+              "p95": 11.4363
+            },
+            "candidate": {
+              "p50": 9.3174,
+              "p95": 11.5737
+            },
+            "medianReductionPercent": 0.15
+          },
+          "exact": {
+            "baseline": {
+              "p50": 1.0489,
+              "p95": 1.2285
+            },
+            "candidate": {
+              "p50": 1.044,
+              "p95": 1.2508
+            },
+            "medianReductionPercent": 0.47
+          }
+        },
+        "32-imported-trailing-comment": {
+          "cold": {
+            "baseline": {
+              "p50": 43.3099,
+              "p95": 49.1503
+            },
+            "candidate": {
+              "p50": 43.6865,
+              "p95": 53.4964
+            },
+            "medianReductionPercent": -0.87
+          },
+          "first": {
+            "baseline": {
+              "p50": 7.4656,
+              "p95": 9.3084
+            },
+            "candidate": {
+              "p50": 7.4345,
+              "p95": 8.9736
+            },
+            "medianReductionPercent": 0.42
+          },
+          "hot": {
+            "baseline": {
+              "p50": 5.6901,
+              "p95": 6.8103
+            },
+            "candidate": {
+              "p50": 5.7027,
+              "p95": 6.925
+            },
+            "medianReductionPercent": -0.22
+          },
+          "exact": {
+            "baseline": {
+              "p50": 1.0375,
+              "p95": 1.2467
+            },
+            "candidate": {
+              "p50": 1.0279,
+              "p95": 1.2864
+            },
+            "medianReductionPercent": 0.93
+          }
+        },
+        "512-single-literal": {
+          "cold": {
+            "baseline": {
+              "p50": 721.2764,
+              "p95": 816.0459
+            },
+            "candidate": {
+              "p50": 716.3039,
+              "p95": 801.3248
+            },
+            "medianReductionPercent": 0.69
+          },
+          "first": {
+            "baseline": {
+              "p50": 87.0908,
+              "p95": 99.3261
+            },
+            "candidate": {
+              "p50": 86.5274,
+              "p95": 110.1155
+            },
+            "medianReductionPercent": 0.65
+          },
+          "hot": {
+            "baseline": {
+              "p50": 62.9263,
+              "p95": 94.6305
+            },
+            "candidate": {
+              "p50": 62.6079,
+              "p95": 90.9574
+            },
+            "medianReductionPercent": 0.51
+          },
+          "exact": {
+            "baseline": {
+              "p50": 0.4949,
+              "p95": 0.6696
+            },
+            "candidate": {
+              "p50": 0.4921,
+              "p95": 0.5673
+            },
+            "medianReductionPercent": 0.57
+          }
+        },
+        "512-single-declaration": {
+          "cold": {
+            "baseline": {
+              "p50": 712.3811,
+              "p95": 759.0092
+            },
+            "candidate": {
+              "p50": 709.7738,
+              "p95": 778.8458
+            },
+            "medianReductionPercent": 0.37
+          },
+          "first": {
+            "baseline": {
+              "p50": 321.3077,
+              "p95": 360.5859
+            },
+            "candidate": {
+              "p50": 330.0493,
+              "p95": 364.7032
+            },
+            "medianReductionPercent": -2.72
+          },
+          "hot": {
+            "baseline": {
+              "p50": 108.8764,
+              "p95": 143.9057
+            },
+            "candidate": {
+              "p50": 110.3929,
+              "p95": 144.618
+            },
+            "medianReductionPercent": -1.39
+          },
+          "exact": {
+            "baseline": {
+              "p50": 0.494,
+              "p95": 0.6062
+            },
+            "candidate": {
+              "p50": 0.496,
+              "p95": 0.7039
+            },
+            "medianReductionPercent": -0.4
+          }
+        },
+        "512-single-trailing-comment": {
+          "cold": {
+            "baseline": {
+              "p50": 722.2706,
+              "p95": 787.0338
+            },
+            "candidate": {
+              "p50": 722.2879,
+              "p95": 808.5124
+            },
+            "medianReductionPercent": -0.0
+          },
+          "first": {
+            "baseline": {
+              "p50": 76.6754,
+              "p95": 91.3587
+            },
+            "candidate": {
+              "p50": 77.4907,
+              "p95": 87.8429
+            },
+            "medianReductionPercent": -1.06
+          },
+          "hot": {
+            "baseline": {
+              "p50": 49.6765,
+              "p95": 55.7173
+            },
+            "candidate": {
+              "p50": 49.6792,
+              "p95": 56.9279
+            },
+            "medianReductionPercent": -0.01
+          },
+          "exact": {
+            "baseline": {
+              "p50": 0.5012,
+              "p95": 0.608
+            },
+            "candidate": {
+              "p50": 0.5012,
+              "p95": 0.6065
+            },
+            "medianReductionPercent": 0.0
+          }
+        },
+        "512-imported-literal": {
+          "cold": {
+            "baseline": {
+              "p50": 804.8802,
+              "p95": 886.5944
+            },
+            "candidate": {
+              "p50": 802.6622,
+              "p95": 887.7727
+            },
+            "medianReductionPercent": 0.28
+          },
+          "first": {
+            "baseline": {
+              "p50": 132.3939,
+              "p95": 149.8816
+            },
+            "candidate": {
+              "p50": 135.7066,
+              "p95": 154.5503
+            },
+            "medianReductionPercent": -2.5
+          },
+          "hot": {
+            "baseline": {
+              "p50": 96.65,
+              "p95": 124.1776
+            },
+            "candidate": {
+              "p50": 96.7905,
+              "p95": 124.4451
+            },
+            "medianReductionPercent": -0.15
+          },
+          "exact": {
+            "baseline": {
+              "p50": 1.161,
+              "p95": 1.3617
+            },
+            "candidate": {
+              "p50": 1.1596,
+              "p95": 1.3491
+            },
+            "medianReductionPercent": 0.12
+          }
+        },
+        "512-imported-declaration": {
+          "cold": {
+            "baseline": {
+              "p50": 799.6,
+              "p95": 848.7513
+            },
+            "candidate": {
+              "p50": 796.5125,
+              "p95": 859.6836
+            },
+            "medianReductionPercent": 0.39
+          },
+          "first": {
+            "baseline": {
+              "p50": 339.7623,
+              "p95": 372.4331
+            },
+            "candidate": {
+              "p50": 331.9257,
+              "p95": 367.2969
+            },
+            "medianReductionPercent": 2.31
+          },
+          "hot": {
+            "baseline": {
+              "p50": 118.5052,
+              "p95": 149.5436
+            },
+            "candidate": {
+              "p50": 118.417,
+              "p95": 152.2524
+            },
+            "medianReductionPercent": 0.07
+          },
+          "exact": {
+            "baseline": {
+              "p50": 1.1877,
+              "p95": 1.4352
+            },
+            "candidate": {
+              "p50": 1.1662,
+              "p95": 1.2445
+            },
+            "medianReductionPercent": 1.81
+          }
+        },
+        "512-imported-trailing-comment": {
+          "cold": {
+            "baseline": {
+              "p50": 804.2767,
+              "p95": 886.3082
+            },
+            "candidate": {
+              "p50": 804.0605,
+              "p95": 889.6613
+            },
+            "medianReductionPercent": 0.03
+          },
+          "first": {
+            "baseline": {
+              "p50": 117.135,
+              "p95": 135.6416
+            },
+            "candidate": {
+              "p50": 118.7912,
+              "p95": 132.6259
+            },
+            "medianReductionPercent": -1.41
+          },
+          "hot": {
+            "baseline": {
+              "p50": 78.5176,
+              "p95": 87.2752
+            },
+            "candidate": {
+              "p50": 78.5012,
+              "p95": 89.5655
+            },
+            "medianReductionPercent": 0.02
+          },
+          "exact": {
+            "baseline": {
+              "p50": 1.1846,
+              "p95": 1.5845
+            },
+            "candidate": {
+              "p50": 1.1707,
+              "p95": 1.4435
+            },
+            "medianReductionPercent": 1.17
+          }
+        }
+      }
+    }
+  }
+}
