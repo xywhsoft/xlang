@@ -1,6 +1,6 @@
 # 从仓库重建 xlang-ls
 
-适用于语言服务 0.147、0.148 和引擎前端 0.6.2。在仓库根目录运行以下命令。需要本地 Git 历史、Python 3.11 以上版本、GCC 和配套的 binutils。Windows GUI 还需要 PowerShell、windres 和成套的 XGE SDK。
+适用于语言服务 0.147 至 0.149 和引擎前端 0.6.2。在仓库根目录运行以下命令。需要本地 Git 历史、Python 3.11 以上版本、GCC 和配套的 binutils。Windows GUI 还需要 PowerShell、windres 和成套的 XGE SDK。
 
 ## 仅构建语言服务
 
