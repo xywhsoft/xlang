@@ -187,6 +187,6 @@ int main(void)
   okay=checkSparseRanges(entry,bom,shared);
  xrtFree(dependency);
  xrtFree(entry);
- if(okay) puts("semantic_completion_wire_test passed");
+ if(okay) puts("semantic_completion_wire_test passed: completion limits and sparse ranges with BOM and shared text");
  return !okay;
 }
