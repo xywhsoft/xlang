@@ -102,7 +102,7 @@ def main():
                                   character=len(before.rsplit('\n', 1)[-1].encode('utf-16-le'))//2),
                     newName=new_name)
 
-    def verify(value, modern=True, documents=('main', 'second', 'shared', 'closed')):
+    def verify(value, modern=True, documents=('main', 'second', 'shared', 'closed'), version=-2147483648):
         assert set(value) == ({'documentChanges'} if modern else {'changes'}), value
         if modern:
             rows = value['documentChanges']
@@ -110,7 +110,7 @@ def main():
             changes = {row['textDocument']['uri']: row['edits'] for row in rows}
             assert len(changes) == len(rows), rows
             for row in rows:
-                assert row['textDocument']['version'] == (-2147483648 if row['textDocument']['uri'] == paths['main'].as_uri() else None), row
+                assert row['textDocument']['version'] == (version if row['textDocument']['uri'] == paths['main'].as_uri() else None), row
         else:
             changes = value['changes']
         assert set(changes) == {paths[name].as_uri() for name in documents}, changes
@@ -149,6 +149,14 @@ def main():
         prepared = call(c, 'textDocument/prepareRename', {k: p[k] for k in ('textDocument', 'position')})
         assert prepared == dict(range=modern[paths['main'].as_uri()][0]['range'], placeholder='compute'), prepared
         done('negotiated-prepare-uses-real-semantic-range-and-original-name')
+        # The resolver first probes an explicit .xl path as a package. The
+        # frozen recheck must still see the same source role as the live view.
+        explicit = bodies['main'].replace('import shared', 'import "./shared.xl" as shared')
+        c.send('textDocument/didChange', dict(textDocument=dict(uri=paths['main'].as_uri(), version=1),
+                                               contentChanges=[dict(text=explicit)]))
+        assert verify(call(c, 'textDocument/rename', p), version=1) == modern
+        call(c, 'textDocument/rename', intent(new_name='occupied'), -32803)
+        done('unsaved-explicit-import-preserves-cross-project-edits-and-conflict-check')
         c.stop()
         c = start(modern=False)
         legacy = verify(call(c, 'textDocument/rename', p), modern=False)
