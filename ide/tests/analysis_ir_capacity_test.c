@@ -1,4 +1,5 @@
 #include "analysis/frontend_internal.h"
+#include "analysis/check_ir.h"
 #include <stdio.h>
 #ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
 static void capacityEvent(int,size_t,int);
@@ -114,7 +115,11 @@ static int capacityPipeline(int imported,int fail)
   capacityReset(fail);fixture_result result=query(worker,CHECK_KIND,context,docs,imported ? 2:1,"entry","entry");CHECK(result.state==XLS_QUERY_READY && xlsSemanticCheckInfo(result.check).accepted);
   uint64 attempts=capacityCount(),denied=xrtAtomic64Load(&capacityDenied,XMEMORY_RELAXED),maximum=xrtAtomic64Load(&capacityMaximum,XMEMORY_RELAXED);
   if(!version)CHECK(!attempts && !denied);
-  if(version==1)CHECK(attempts==2 && (fail ? denied==2:!denied));
+  /* A same-width operand edit shares the final tables. Shortening work_0
+   * forces a new forest with capacity hints from the other 63 functions. */
+  xls_check_ir_persistent_work work=xlsSemanticCheckIrPersistentWork(result.check);
+  if(version==1)CHECK(work.reused==1 && work.tablesShared==1 && !work.built && !attempts && !denied);
+  if(version==2)CHECK(work.built==1 && !work.reused && attempts==2 && denied==(fail ? 2u : 0u));
   if(version==3)CHECK(maximum<1024u*sizeof(XL6_IrNode));
   CHECK(parity(&result,CHECK_KIND,context,docs,imported ? 2:1,"entry","entry"));
   xls_semantic_input inputs[2];for(unsigned i=0;i<(imported ? 2u:1u);++i)inputs[i]=(xls_semantic_input){docs[i].path,xlsTextData(docs[i].text),xlsTextSize(docs[i].text)};

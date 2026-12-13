@@ -80,20 +80,32 @@ static int ordinary(const char* path,const char* body)
             CHECK(a && b && !strcmp(a,json) && !strcmp(b,ir));xrtFree(a);xrtFree(b);xlsSemanticCheckDestroy(retry);
         }
     }
-    /* Four pre-arena loops precede the owned incoming-count arena. Cancel
-     * inside each of its two loops and after its ordinary release as well. */
-    for(unsigned loop=4;loop<7;++loop){
+    /* The current verifier reuses the native tree proof. Older profiles
+     * also scan incoming counts. Measure the complete traversal, then
+     * interrupt every pass, including the last one in either profile. */
+    trigger trace={.kind=XLS_CANCEL_IR_VERIFY,.after=UINT64_MAX};
+    xls_semantic_check* traced=xlsSemanticCheckCreate(path,&input,1,1,predicate,&trace,error,sizeof(error));
+    CHECK(traced && xlsSemanticCheckInfo(traced).accepted && !trace.fired && nodes>128);
+    uint64_t points=trace.last.points[XLS_CANCEL_IR_VERIFY];
+    CHECK(points==1+6*nodes || points==1+7*nodes);
+    xlsSemanticCheckDestroy(traced);
+    for(unsigned loop=0;loop<(points-1)/nodes;++loop){
         trigger t={.kind=XLS_CANCEL_IR_VERIFY,.after=loop*nodes+65,.once=1};
         xls_semantic_check* cancelled=xlsSemanticCheckCreate(path,&input,1,1,predicate,&t,error,sizeof(error));
-        CHECK(!cancelled && t.fired && strstr(error,"cancelled") && !xlsActiveFrontendCancel);
+        CHECK(!cancelled && t.fired && t.observed>=t.after && t.observed<(loop+1)*nodes &&
+              strstr(error,"cancelled") && !xlsActiveFrontendCancel);
         CHECK(!xlsFrontendIrInitializerActive());
     }
-    /* The statistics loop is after the 27 IR transformation phases and
-       before verification. Its cancellation must pop the borrowed table
+    /* The statistics loop follows the IR transformation phases and
+       precedes verification. Its cancellation must pop the borrowed table
        scope before freeing the module or returning to a later request. */
-    trigger statistics={.kind=XLS_CANCEL_IR_PHASE,.after=32,.once=1};
+    uint64_t phases=trace.last.points[XLS_CANCEL_IR_PHASE];
+    CHECK(phases>nodes);
+    trigger statistics={.kind=XLS_CANCEL_IR_PHASE,.after=phases-nodes+64,.once=1};
     xls_semantic_check* interrupted=xlsSemanticCheckCreate(path,&input,1,1,predicate,&statistics,error,sizeof(error));
-    CHECK(!interrupted && statistics.fired && strstr(error,"cancelled") && statistics.observed>=32);
+    CHECK(!interrupted && statistics.fired && strstr(error,"cancelled") &&
+          statistics.observed>=statistics.after && statistics.observed<phases &&
+          !statistics.last.points[XLS_CANCEL_IR_VERIFY]);
     CHECK(!xlsFrontendIrInitializerActive() && !xlsActiveFrontendCancel);
     char* held=irJson(xlsSemanticCheckIr(baseline));CHECK(held && !strcmp(held,ir));xrtFree(held);
     xlsSemanticCheckDestroy(baseline);xrtFree(json);xrtFree(ir);return 1;
