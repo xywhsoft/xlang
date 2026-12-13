@@ -833,7 +833,10 @@ def native_test_arguments(name: str, output: Path) -> list[str]:
 def native_test_timeout(name: str) -> int:
     if name == "analysis_ir_persistent_fault_test":
         return 180
-    if name in ("analysis_ir_scan_test", "analysis_index_canonical_test", "workspace_edit_spool_guard_test"):
+    # Native borrow exercises over a million parity assertions in one process.
+    # These timeouts bound whole fixtures, not individual request latency.
+    if name in ("analysis_ir_scan_test", "analysis_index_canonical_test", "analysis_native_borrow_test",
+                "workspace_edit_spool_guard_test"):
         return 120
     return 30
 
