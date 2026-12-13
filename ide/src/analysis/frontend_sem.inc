@@ -754,7 +754,12 @@ static int xlsSemGlobalState(XL6_SemContext* ctx,xstrbuf* key)
         ctx->loopDepth,ctx->catchDepth,ctx->generatorDepth,ctx->suppressDefiniteAssignment};
     if(!xlsSemKeyBytes(key,state,sizeof(state)) || !xlsSemKeyText(key,ctx->implicitSelfName) ||
        !xlsSemKeyNumber(key,ctx->types.count) || ctx->directCallCallee) return 0;
-    for(size_t i=0;i<ctx->scope->count;++i) {
+    /* These leading entries would all take the FUNC continue below. */
+    size_t first=0;
+#ifdef XLS_SEM_FUNCTION_PREFIX
+    first=ctx->scope->xlsFunctionPrefix;
+#endif
+    for(size_t i=first;i<ctx->scope->count;++i) {
         const XL6_Symbol* symbol=&ctx->scope->items[i];
         if(symbol->kind==XL6_SYM_FUNC) continue;
         if(!xlsSemKeyText(key,symbol->name) || !xlsSemKeyNumber(key,symbol->id) ||

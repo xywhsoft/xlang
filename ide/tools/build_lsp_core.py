@@ -542,6 +542,8 @@ def prepare_native_sem(frontend: Path, output: Path, *, _current_unit_probe=Fals
     source,completion_errors=derive_completion_errors(source)
     from native_assignment_completion_overlay import derive as derive_assignment_completion
     source,assignment_completion=derive_assignment_completion(source,frontend)
+    from native_assignment_snapshot_overlay import derive as derive_assignment_snapshot
+    source,assignment_snapshot=derive_assignment_snapshot(source,frontend)
     cursor_scalars=None
     if current:
         from native_cursor_scalar_overlay import derive as derive_cursor_scalars
@@ -572,6 +574,7 @@ const char* xlsFrontendBuiltinLiteralType(XL6_AstKind kind)
         aggregateCompletion=aggregate_completion,
         importedBodyErrors=completion_errors,
         assignmentCompletion=assignment_completion,
+        assignmentSnapshot=assignment_snapshot,
         cursorScalars=cursor_scalars,
         typeConstructor=type_constructor,
         currentUnitProbe=bool(current and _current_unit_probe), declarationEffects=effect_overlay,
@@ -1115,6 +1118,8 @@ def main() -> None:
     inputs[str(Path(__file__).with_name('native_signature_overlay.py').resolve())] = sha(Path(__file__).with_name('native_signature_overlay.py'))
     assignment_overlay = Path(__file__).with_name('native_assignment_completion_overlay.py').resolve()
     inputs[str(assignment_overlay)] = sha(assignment_overlay)
+    snapshot_overlay = Path(__file__).with_name('native_assignment_snapshot_overlay.py').resolve()
+    inputs[str(snapshot_overlay)] = sha(snapshot_overlay)
     inputs[str(Path(__file__).with_name('native_index_overlay.py').resolve())] = sha(Path(__file__).with_name('native_index_overlay.py'))
     inputs.update({stack_overlay['source']:stack_overlay['sourceSha256'], stack_overlay['grammarSource']:stack_overlay['grammarSha256']})
     inputs[str(original_parser)] = parser_overlay['sourceSha256']

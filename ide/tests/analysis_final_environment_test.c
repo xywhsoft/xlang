@@ -6,6 +6,60 @@
 #include "xl6_sem.c"
 static unsigned checks;
 #define CHECK(x) do{++checks;if(!(x)){fprintf(stderr,"analysis_final_environment_test:%d:%s\n",__LINE__,#x);return 0;}}while(0)
+#ifdef XLS_SEM_FUNCTION_PREFIX
+static int assignmentState(void)
+{
+    XL6_SemContext ctx={.nextSymbolId=1};
+    XL6_Scope global,local;XL6_SemAssignmentSnapshot snapshot;
+    xl6SemPushScope(&ctx,&global);
+    char name[32];XL6_AstNode node={.kind=XL6_AST_NAME,.text=name};
+    for(unsigned i=0;i<4096;++i){
+        snprintf(name,sizeof(name),"helper%u",i);
+        CHECK(xl6SemDeclareGlobalFuncName(&ctx,&node));
+    }
+    CHECK(xl6SemDeclareGlobalFuncName(&ctx,&node)); /* overload */
+    CHECK(global.count==4096 && global.xlsFunctionPrefix==4096);
+    CHECK(xl6SemCaptureAssignmentSnapshot(&ctx,&snapshot) && snapshot.count==0 &&
+          !snapshot.symbols && !snapshot.states);
+    xl6SemFreeAssignmentSnapshot(&snapshot);
+
+    /* An interleaved external stops the prefix. Keep later functions and
+       variables in their original order, even when the array grows. */
+    node.text="externalValue";CHECK(xl6ScopeAdd(&ctx,&node,XL6_SYM_GLOBAL_VALUE));
+    node.text="after";CHECK(xl6SemDeclareGlobalFuncName(&ctx,&node));
+    node.text="limit";CHECK(xl6ScopeAdd(&ctx,&node,XL6_SYM_GLOBAL_CONST));
+    CHECK(global.count==4099 && global.xlsFunctionPrefix==4096);
+    xstrbuf fast={0},slow={0},changed={0};
+    CHECK(xlsSemGlobalState(&ctx,&fast));
+    global.xlsFunctionPrefix=0;
+    CHECK(xlsSemGlobalState(&ctx,&slow) && xlsSemEqualKey(&fast,&slow));
+    global.xlsFunctionPrefix=4096;
+    global.items[4096].definitelyAssigned=0;
+    CHECK(xlsSemGlobalState(&ctx,&changed) && !xlsSemEqualKey(&fast,&changed));
+    xrtStrBufFree(&fast);xrtStrBufFree(&slow);xrtStrBufFree(&changed);
+
+    xl6SemPushScope(&ctx,&local);
+    node.text="helper0";CHECK(xl6ScopeAdd(&ctx,&node,XL6_SYM_VALUE));
+    local.items[0].definitelyAssigned=0;
+    CHECK(xl6SemCaptureAssignmentSnapshot(&ctx,&snapshot) && snapshot.count==4);
+    CHECK(snapshot.symbols[0]==&local.items[0] && snapshot.symbols[1]==&global.items[4096] &&
+          snapshot.symbols[2]==&global.items[4097] && snapshot.symbols[3]==&global.items[4098]);
+    unsigned char merged[4]={0};
+    local.items[0].definitelyAssigned=global.items[4096].definitelyAssigned=1;
+    xl6SemMergeAssignmentSnapshot(&snapshot,merged,1);
+    xl6SemRestoreAssignmentSnapshot(&snapshot);
+    CHECK(!local.items[0].definitelyAssigned && !global.items[4096].definitelyAssigned);
+    local.items[0].definitelyAssigned=1;
+    xl6SemMergeAssignmentSnapshot(&snapshot,merged,0);
+    xl6SemApplyMergedAssignments(&snapshot,merged);
+    CHECK(local.items[0].definitelyAssigned && !global.items[4096].definitelyAssigned);
+    CHECK(global.items[0].definitelyAssigned && global.items[4097].definitelyAssigned);
+    xl6SemFreeAssignmentSnapshot(&snapshot);
+    xl6SemPopScope(&ctx,&local);xl6SemPopScope(&ctx,&global);
+    CHECK(!global.xlsFunctionPrefix && !ctx.scope);
+    return 1;
+}
+#endif
 static int different(XL6_SemContext* ctx,const xstrbuf* original)
 {xstrbuf key={0};int okay=xlsSemFinalEnvironment(ctx,&key) && !xlsSemEqualKey(&key,original);xrtStrBufFree(&key);return okay;}
 static int environment(void)
@@ -245,6 +299,9 @@ static int geometry(void)
 }
 int main(void)
 {
+#ifdef XLS_SEM_FUNCTION_PREFIX
+    if(!assignmentState())return 1;
+#endif
     if(!environment() || !planState() || !downstreamParameters() || !receipts() || !fixedReceipts() || !geometry())return 1;
     printf("analysis_final_environment_test passed:%u checks;all native TypeInfo fields,registry sequence,exact declarations,complete root plan frame,and real final receipt boundaries\n",checks);return 0;
 }
