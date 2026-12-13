@@ -27,6 +27,7 @@
 #include "analysis/completion_unit.h"
 #include "analysis/check.h"
 #include "analysis/import_sites.h"
+#include "analysis/import_header.h"
 #include "analysis/check_ir.h"
 #include "analysis/index_entities.h"
 #include "protocol/signature_help.h"
@@ -770,21 +771,28 @@ static int validateGraph(xide_language_check* q,source_graph* g,xide_model_error
 /* Reports were fully validated on capture. Retain owned reports, not graph
    text or borrowed JSON. Each disk input is read/hash-checked again, including
    manifests and same-byte identity replacement; overlays remain caller-owned. */
-int xideLanguageSnapshotGuardWithProbe(xide_language_check* q,const char** changedProbe,xide_model_error* e)
+static int guardFilesCurrent(xide_language_check* q,const xvalue* files,const xvalue* report,const char** changedProbe,xide_model_error* e)
 {
- for(size_t i=0;i<xrtValueCount(q->guardFiles);++i) {
+ for(size_t i=0;i<xrtValueCount(files);++i) {
   if(cancelled(q)) return 0;
-  const xvalue* item=xrtValueArrayGet(q->guardFiles,i);
+  const xvalue* item=xrtValueArrayGet(files,i);
   if(formatted(get(item,"origin"),"overlay")) continue;
   if(!diskProofValid(q,string(get(item,"path")),item,e)) {
    /* A selected manifest may be both an actual input and a resolution probe.
       Preserve the original read failure and report any observed probe change. */
-   if(changedProbe) { xide_model_error ignored={0}; resolutionProbesCurrent(q,q->guardResolution,changedProbe,"发布后导入候选的普通文件状态已变化。",&ignored); }
+   if(changedProbe) { xide_model_error ignored={0}; resolutionProbesCurrent(q,report,changedProbe,"发布后导入候选的普通文件状态已变化。",&ignored); }
    return 0;
   }
  }
- if(!packageCurrent(q,e,"发布后包搜索环境已变化。")) return 0;
- return resolutionProbesCurrent(q,q->guardResolution,changedProbe,"发布后导入候选的普通文件状态已变化。",e) && !cancelled(q) &&
+ return resolutionProbesCurrent(q,report,changedProbe,"发布后导入候选的普通文件状态已变化。",e) && !cancelled(q);
+}
+int xideLanguageSnapshotGuardWithProbe(xide_language_check* q,const char** changedProbe,xide_model_error* e)
+{
+ if(!guardFilesCurrent(q,q->guardFiles,q->guardResolution,changedProbe,e))return 0;
+#ifdef XLS_COMPILER_XRT
+ if(q->headerFiles && !guardFilesCurrent(q,q->headerFiles,q->headerResolution,changedProbe,e))return 0;
+#endif
+ return packageCurrent(q,e,"发布后包搜索环境已变化。") && !cancelled(q) &&
   (q->nativeSemantic || xideToolchainValidate(q->compiler,&q->guardToolchain,e));
 }
 int xideLanguageSnapshotGuard(xide_language_check* q,xide_model_error* e)
@@ -888,6 +896,55 @@ static int buildDiagnostics(xide_language_check* q,const xvalue* raw,source_grap
  if(okay) okay=xrtValueObjectSet(result,sv("documents"),groups) && xrtValueObjectSet(result,sv("diagnostics"),flat);
  xrtValueRelease(groups); xrtValueRelease(flat); return okay ? 1 : fail(e,"分文件诊断位置、来源或正文无法验证。");
 }
+#ifdef XLS_COMPILER_XRT
+/* Guard worker only. Do not parse, resolve paths or hash files on the
+ * protocol thread. Multiple links and point requests share one result. */
+void xideLanguageBuildRequestedImports(xide_language_check* q)
+{
+ xideCheckLock(&q->lock);
+ int requested=q->headerState==XIDE_HEADER_QUEUED && q->guardState==XIDE_GUARD_RUNNING && !cancelled(q);
+ if(requested)q->headerState=XIDE_HEADER_RUNNING;
+ xideCheckUnlock(&q->lock);
+ if(!requested)return;
+
+ xls_semantic_input inputs[64];
+ for(size_t i=0;i<q->snapshotCount;++i)
+  inputs[i]=(xls_semantic_input){q->snapshots[i].path,q->snapshots[i].text,xlsTextSize(q->snapshotTexts[i])};
+ xide_model_error error={0};
+ source_graph graph={0};
+ graph.checked=xlsImportHeaderCheck(q->context,q->path,inputs,q->snapshotCount,nativeCancelled,q,error.message,sizeof(error.message));
+ const xls_module_graph* imports=graph.checked ? xlsSemanticCheckModules(graph.checked) : NULL;
+ xvalue *files=NULL,*resolutionReport=NULL,*documents=NULL;
+ int failed=0;
+ if(graph.checked && !cancelled(q)){
+  size_t size=0;
+  char* json=xlsSemanticCheckReportJsonCancellable(graph.checked,&size,nativeCancelled,q);
+  xvalue *raw=json ? xrtJsonParse((xstrview){json,size}) : NULL,*result=xrtValueObject();
+  xlsSemanticStringFree(json);
+  if(raw && result && loadGraph(q,raw,&graph,&error) && (!imports || buildDiagnostics(q,raw,&graph,result,&error)) &&
+     validateGraph(q,&graph,&error) && xlsSemanticCheckValidateCancellable(graph.checked,nativeCancelled,q)){
+   files=xrtValueDeepClone(get(get(raw,"sourceReport"),"files"));
+   resolutionReport=xrtValueDeepClone(get(raw,"resolutionReport"));
+   if(imports)documents=xrtValueDeepClone(get(result,"documents"));
+  }
+  failed=!files || !resolutionReport || (imports && !documents);
+  xrtValueRelease(raw);xrtValueRelease(result);
+ }
+ xideCheckLock(&q->lock);
+ if(!cancelled(q) && q->guardState==XIDE_GUARD_RUNNING){
+  if(!failed && files){
+   q->headerFiles=files;q->headerResolution=resolutionReport;q->headerDocuments=documents;
+   files=resolutionReport=documents=NULL;
+   if(imports)q->errorImports=xlsModuleGraphRetain((xls_module_graph*)imports);
+  }
+  q->headerState=failed ? XIDE_HEADER_FAILED : XIDE_HEADER_DONE;
+ }
+ xideCheckUnlock(&q->lock);
+ xrtValueRelease(files);xrtValueRelease(resolutionReport);xrtValueRelease(documents);
+ clearGraph(&graph);
+ if(q->wake)q->wake(q->wakeUser);
+}
+#endif
 #ifdef _WIN32
 typedef HANDLE snapshot_lease;
 #define INVALID_SNAPSHOT_LEASE INVALID_HANDLE_VALUE
@@ -1413,6 +1470,7 @@ nativeValidation:
    else if(q->retainedSnapshots){
     const xls_module_graph* imports=xlsSemanticCheckModules(nativeCheck);
     if(xlsModuleGraphImportCount(imports))q->errorImports=xlsModuleGraphRetain((xls_module_graph*)imports);
+    else if(q->semanticTarget && !strcmp(phase,"parse"))q->headerState=XIDE_HEADER_IDLE;
    }
   }
 #endif

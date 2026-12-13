@@ -55,6 +55,11 @@ struct xide_language_check {
  /* A failed semantic check may still own a completed import expansion.
   * Keep only its graph and leave all typed queries disabled. */
  struct xls_module_graph* errorImports;
+ /* Only a rejected entry parse can queue a header job. Its input proof
+  * supplements the ordinary guard without replacing the diagnostic report. */
+ enum { XIDE_HEADER_NONE, XIDE_HEADER_IDLE, XIDE_HEADER_QUEUED,
+        XIDE_HEADER_RUNNING, XIDE_HEADER_DONE, XIDE_HEADER_FAILED } headerState;
+ xvalue *headerFiles,*headerResolution,*headerDocuments;
  char* referencePath;int referenceLine,referenceCharacter,referenceMode,declarationMode,familyMode;
  struct xide_reference_shard* referenceShard;struct xide_reference_key* referenceKey;
  struct xide_reference_graph* referenceGraph;
@@ -92,6 +97,9 @@ static inline int xideCheckCancelled(xide_language_check* q)
 }
 int xideLanguageCheckRunCompiler(xide_language_check* check,const char* const* args,size_t count,size_t limit,char** output,int* exitCode,xide_model_error* error);
 int xideLanguageSnapshotGuard(xide_language_check* check,xide_model_error* error);
+#ifdef XLS_COMPILER_XRT
+void xideLanguageBuildRequestedImports(xide_language_check* check);
+#endif
 int xideLanguageSnapshotGuardWithProbe(xide_language_check* check,const char** changedProbe,xide_model_error* error);
 int xideLanguageSnapshotImport(xide_language_check*,const xide_language_proof_overlay*,size_t,xide_model_error*);
 /* One explicit worker operation; never shared through TLS or persisted across

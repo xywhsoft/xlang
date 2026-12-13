@@ -27,17 +27,17 @@ static xvalue* importLocation(xide_language_check* q,const char* target,
  return item;
 }
 xvalue* xideLanguageCheckImports(xide_language_check* q,const char* path,int version,
- const xls_position* cursor,int proof,int* failed)
+ const xls_position* cursor,int proof,int* failed,int* waiting)
 {
- *failed=0;
+ *failed=*waiting=0;
  if(!q || !path)return NULL;
  xvalue* result=NULL;
  xideCheckLock(&q->lock);
  if(q->state!=XIDE_CHECK_READY || q->guardState!=XIDE_GUARD_RUNNING || cancelled(q) ||
-    !q->retainedSnapshots || (!q->tokenCheck && !q->errorImports))goto done;
+    !q->retainedSnapshots || (!q->tokenCheck && !q->errorImports && !q->headerState))goto done;
  const xls_module_graph* graph=q->tokenCheck ? xlsSemanticCheckModules(q->tokenCheck) : q->errorImports;
  size_t count=xlsModuleGraphImportCount(graph);
- if(cursor && !count)goto done;
+ if(cursor && !count && !q->headerState)goto done;
  const xls_text* text=NULL;
  for(size_t i=0;i<q->snapshotCount;++i){
   if(q->snapshots[i].version==version && xidePathLexicalEqual(path,q->snapshots[i].path)){
@@ -49,7 +49,19 @@ xvalue* xideLanguageCheckImports(xide_language_check* q,const char* path,int ver
  const char* importer=string(get(row,"path"));int64 kind=0;
  if(!importer || !xrtValueGetInt(get(row,"kind"),&kind) || !(kind&1))goto done;
  size_t offset=0,bom=xlsTextSize(text)>=3 && !memcmp(xlsTextData(text),"\xef\xbb\xbf",3) ? 3 : 0;
- if(cursor && (!xlsTextOffset(text,*cursor,&offset) || offset<bom))goto done;
+ if(cursor && (!xlsTextOffset(text,*cursor,&offset) || offset<bom)){
+  if(q->headerState && !(result=xrtValueNull()))goto error;
+  goto done;
+ }
+ if(q->headerState){
+  if(!xidePathLexicalEqual(path,q->path))goto done;
+  if(q->headerState==XIDE_HEADER_IDLE){
+   q->headerState=XIDE_HEADER_QUEUED;
+   if(!wakeNavigation(q))q->headerState=XIDE_HEADER_FAILED;
+  }
+  if(q->headerState==XIDE_HEADER_FAILED)goto error;
+  if(q->headerState!=XIDE_HEADER_DONE){*waiting=1;goto done;}
+ }
  if(!cursor && !(result=xrtValueArray()))goto error;
  for(size_t i=0;i<count;++i){
   xls_import_site site;
@@ -65,6 +77,8 @@ xvalue* xideLanguageCheckImports(xide_language_check* q,const char* path,int ver
   xvalue* link=importLocation(q,site.target,start,end,0,0);
   if(!link || !xrtValueArrayAppendNew(result,link))goto error;
  }
+ /* There is no typed index to fall through to after an entry parse error. */
+ if(cursor && q->headerState && !result && !(result=xrtValueNull()))goto error;
  goto done;
 error:
  xrtValueRelease(result);result=NULL;*failed=1;

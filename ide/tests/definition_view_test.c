@@ -69,6 +69,14 @@ static int verify(void* user)
   CHECK(replace(xl,imported) && replace(dependency,overlay) && gotoOffset(&app,xl,(coldCall=(int)(strstr(imported,"answer")-imported))) && requestDefinition(&app,0) && waitDefinition(&app) && app.activeDocument==dependency && caret(dependency)==(int)(strstr(overlay,"answer")-overlay));
   CHECK(gotoOffset(&app,xl,8) && xuiInputKeyDown(app.context,XUI_KEY_F12,0)==XUI_OK && xuiInputKeyUp(app.context,XUI_KEY_F12,0)==XUI_OK && waitDefinition(&app));
   CHECK(app.activeDocument==dependency && caret(dependency)==0 && !app.languageView->lastSnapshotId);
+  const char* rejected[]={"import helper\nfunc main(...) as int\n return missing()\nend\n",
+                         "import helper\nfunc main(...) as int\n return 2 +\nend\n"};
+  for(size_t i=0;i<sizeof(rejected)/sizeof(*rejected);++i){
+   CHECK(replace(xl,rejected[i]) && gotoOffset(&app,xl,8) && xuiInputKeyDown(app.context,XUI_KEY_F12,0)==XUI_OK &&
+         xuiInputKeyUp(app.context,XUI_KEY_F12,0)==XUI_OK && waitDefinition(&app));
+   CHECK(app.activeDocument==dependency && caret(dependency)==0 && dependency->dirty && !app.languageView->lastSnapshotId);
+  }
+  CHECK(replace(xl,imported));
   CHECK(gotoOffset(&app,xl,coldCall) && requestDefinition(&app,0) && gotoOffset(&app,xl,0) && waitDefinition(&app) && caret(xl)==0);
   CHECK(gotoOffset(&app,xl,coldCall) && requestDefinition(&app,0) && xideEditorShow(&app,c)==XUI_OK && waitDefinition(&app) && app.activeDocument==c);
   CHECK(gotoOffset(&app,xl,coldCall) && requestDefinition(&app,0)); response=location(dep,2,12,2,18); CHECK(response); applyDefinition(&app,response,NULL); xrtValueRelease(response); response=NULL; CHECK(app.activeDocument==xl && caret(xl)==coldCall);

@@ -249,7 +249,7 @@ done:
 #ifdef _WIN32
 #ifdef XLS_COMPILER_XRT
   HANDLE events[2]={q->stopEvent,q->navigationEvent};DWORD signal=q->navigationEvent ? WaitForMultipleObjects(2,events,FALSE,1000) : WaitForSingleObject(q->stopEvent,1000);
-  if(signal==WAIT_OBJECT_0+1){buildRequestedSymbols(q);buildRequestedNavigation(q);continue;}
+  if(signal==WAIT_OBJECT_0+1){buildRequestedSymbols(q);buildRequestedNavigation(q);xideLanguageBuildRequestedImports(q);continue;}
 #else
   DWORD signal=WaitForSingleObject(q->stopEvent,1000);
 #endif
@@ -260,7 +260,7 @@ done:
   if(cancelled(q))break;
   if(signal==XWAIT_OK) {
 #ifdef XLS_COMPILER_XRT
-   buildRequestedSymbols(q);buildRequestedNavigation(q);
+   buildRequestedSymbols(q);buildRequestedNavigation(q);xideLanguageBuildRequestedImports(q);
 #endif
    continue;
   }
@@ -613,8 +613,12 @@ static const xvalue* reportedPath(const xvalue* items,const char* path)
 static xvalue* definitionProof(xide_language_check* q,const char* uri)
 {
  char* path=uri ? xideLspUriToPath(uri,NULL) : NULL;
- const xvalue* actual=path ? reportedPath(q->guardFiles,path) : NULL;
- const xvalue* group=actual ? reportedPath(get(q->result,"documents"),path) : NULL; free(path);
+ const xvalue *files=q->guardFiles,*documents=get(q->result,"documents");
+#ifdef XLS_COMPILER_XRT
+ if(q->headerDocuments){files=q->headerFiles;documents=q->headerDocuments;}
+#endif
+ const xvalue* actual=path ? reportedPath(files,path) : NULL;
+ const xvalue* group=actual ? reportedPath(documents,path) : NULL; free(path);
  if(!group) return NULL;
  const char* fields[]={"path","origin","version","normalizedSize","normalizedSha256","input"};
  xvalue *out=xrtValueObject(),*document=xrtValueObject(); int okay=out && document && put(out,"schema",xrtValueInt(1));
@@ -798,6 +802,7 @@ void xideLanguageCheckDestroy(xide_language_check* q)
  xideSemanticNavigationDestroy(q->symbolNavigation);
  xlsSemanticCheckDestroy(q->tokenCheck);
  xlsModuleGraphRelease(q->errorImports);
+ xrtValueRelease(q->headerFiles);xrtValueRelease(q->headerResolution);xrtValueRelease(q->headerDocuments);
 #ifdef _WIN32
  if(q->navigationEvent)CloseHandle(q->navigationEvent);
 #endif

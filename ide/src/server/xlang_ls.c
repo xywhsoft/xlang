@@ -919,8 +919,8 @@ static xvalue* semanticResult(server* s,semantic_request* request,int importsOnl
  if(request->kind==SEMANTIC_DOCUMENT_LINKS || request->kind==0){
   xls_position cursor={(size_t)request->line,(size_t)request->character};
   xvalue* imports=xideLanguageCheckImports(s->guard,d->path,request->version,
-   request->kind==0 ? &cursor : NULL,s->definitionInputProof,&request->navigationFailed);
-  if(imports || request->navigationFailed || request->kind==SEMANTIC_DOCUMENT_LINKS)return imports;
+   request->kind==0 ? &cursor : NULL,s->definitionInputProof,&request->navigationFailed,&request->waitingNavigation);
+  if(imports || request->navigationFailed || request->waitingNavigation || request->kind==SEMANTIC_DOCUMENT_LINKS)return imports;
  }
  if(importsOnly)return NULL;
  if(semanticRangeJob(request->kind))return tokenResult(s,request);
@@ -988,9 +988,9 @@ static void semanticCheckFinished(server* s,int index,unsigned long long generat
    xvalue* result=NULL;
    if(indexed || request->kind==0 || request->kind==SEMANTIC_DOCUMENT_LINKS)
     result=semanticResult(s,request,!indexed);
-   if(!indexed && !result && !request->navigationFailed)
+   if(!indexed && !result && !request->navigationFailed && !request->waitingNavigation)
     result=(request->kind==2 || request->kind==SEMANTIC_DOCUMENT_LINKS) ? xrtValueArray() : xrtValueNull();
-   if(indexed && request->waitingNavigation){request->started=0;continue;}
+   if(request->waitingNavigation){request->started=0;continue;}
    if(request->navigationFailed){response(s,request->id,NULL,request->failureCode?request->failureCode:-32603,"Unable to construct current semantic result.");releaseSemantic(request);continue;}
    response(s,request->id,result,result ? 0 : indexed ? -32801 : -32603,result ? NULL : "Semantic result is unavailable.");
   }
