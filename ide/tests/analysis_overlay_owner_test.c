@@ -17,7 +17,9 @@ static char* ownedPath(const char* path)
 #define xrtPathAbs ownedPath
 #define xlsFrontendOverlayBorrow fixtureBorrow
 #define xlsFrontendOverlayClear fixtureClear
+#define xlsFrontendOverlayRetainMatchingText fixtureRetainMatchingText
 #include "analysis/frontend_overlay.c"
+#undef xlsFrontendOverlayRetainMatchingText
 #undef xlsFrontendOverlayClear
 #undef xlsFrontendOverlayBorrow
 #undef xrtPathAbs
