@@ -47,6 +47,8 @@ def paired_suites(selection_required, type_hierarchy_required=False, candidate_v
         suites += ('empty_expression',)
     if version >= (0, 143):
         suites += ('document_link',)
+    if version >= (0, 144):
+        suites += ('import_recovery',)
     return suites
 
 

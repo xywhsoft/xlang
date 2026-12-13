@@ -26,6 +26,7 @@
 #include "analysis/frontend_ir_exit.h"
 #include "analysis/completion_unit.h"
 #include "analysis/check.h"
+#include "analysis/import_sites.h"
 #include "analysis/check_ir.h"
 #include "analysis/index_entities.h"
 #include "protocol/signature_help.h"
@@ -1407,7 +1408,13 @@ nativeValidation:
  success=put(result,"ok",xrtValueBool(okay)) && put(result,"phase",xrtValueString(sv(phase))) && put(result,"version",xrtValueInt(q->queryPath ? q->queryVersion : q->version)) && put(result,"scope",xrtValueString(sv(q->nativeBridge ? "native-c-bridge" : q->queryPath ? "cursor-query" : "entry-with-open-overlays"))) && put(result,"guardScope",xrtValueString(sv("background-poll"))) && put(result,"durationMs",xrtValueInt(xideCheckElapsedMs(began)));
  if(success) {
 #ifdef XLS_COMPILER_XRT
-  if(okay && nativeCheck && !q->queryPath && !q->nativeBridge && !q->referenceMode && !q->declarationMode && !q->workspaceDiagnosticMode)q->tokenCheck=xlsSemanticCheckRetain(nativeCheck);
+  if(nativeCheck && !q->queryPath && !q->nativeBridge && !q->referenceMode && !q->declarationMode && !q->workspaceDiagnosticMode){
+   if(okay)q->tokenCheck=xlsSemanticCheckRetain(nativeCheck);
+   else if(q->retainedSnapshots){
+    const xls_module_graph* imports=xlsSemanticCheckModules(nativeCheck);
+    if(xlsModuleGraphImportCount(imports))q->errorImports=xlsModuleGraphRetain((xls_module_graph*)imports);
+   }
+  }
 #endif
   *output=result; result=NULL;
  }

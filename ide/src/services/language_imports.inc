@@ -34,8 +34,8 @@ xvalue* xideLanguageCheckImports(xide_language_check* q,const char* path,int ver
  xvalue* result=NULL;
  xideCheckLock(&q->lock);
  if(q->state!=XIDE_CHECK_READY || q->guardState!=XIDE_GUARD_RUNNING || cancelled(q) ||
-    !q->tokenCheck || !q->retainedSnapshots)goto done;
- const xls_module_graph* graph=xlsSemanticCheckModules(q->tokenCheck);
+    !q->retainedSnapshots || (!q->tokenCheck && !q->errorImports))goto done;
+ const xls_module_graph* graph=q->tokenCheck ? xlsSemanticCheckModules(q->tokenCheck) : q->errorImports;
  size_t count=xlsModuleGraphImportCount(graph);
  if(cursor && !count)goto done;
  const xls_text* text=NULL;

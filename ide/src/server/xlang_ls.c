@@ -907,20 +907,23 @@ static int semanticCurrent(server* s,const semantic_request* request)
  return d->uri && d->identity==request->identity && d->version==request->version && s->generation==request->generation &&
   (!request->bound || !request->id || (s->guard && !s->guardCancelled && request->bindingId && sameId(request->bindingId,s->guardId)));
 }
-static xvalue* semanticResult(server* s,semantic_request* request)
+static xvalue* semanticResult(server* s,semantic_request* request,int importsOnly)
 {
  request->waitingNavigation=request->navigationFailed=request->failureCode=0;
  if(!s->guard || s->guardCancelled) return NULL;
  document* d=&s->docs[request->document];
  if(s->catalog && (d->binding<0 || ((!request->bound || d->binding==XIDE_ANALYSIS_PROJECT) && !xideLanguageCheckMatchesContext(s->guard,d->context)))) return NULL;
-#ifdef XLS_COMPILER_XRT
- if(semanticRangeJob(request->kind))return tokenResult(s,request);
+#ifndef XLS_COMPILER_XRT
+ if(importsOnly)return NULL;
+#else
  if(request->kind==SEMANTIC_DOCUMENT_LINKS || request->kind==0){
   xls_position cursor={(size_t)request->line,(size_t)request->character};
   xvalue* imports=xideLanguageCheckImports(s->guard,d->path,request->version,
    request->kind==0 ? &cursor : NULL,s->definitionInputProof,&request->navigationFailed);
   if(imports || request->navigationFailed || request->kind==SEMANTIC_DOCUMENT_LINKS)return imports;
  }
+ if(importsOnly)return NULL;
+ if(semanticRangeJob(request->kind))return tokenResult(s,request);
  int prepared=request->kind==2 ? xideLanguageCheckPrepareSymbols(s->guard,d->path,request->version,NULL,0) :
   request->kind!=3 ? xideLanguageCheckPreparePointNavigation(s->guard,d->path,request->version,NULL,0) : xideLanguageCheckPrepareNavigation(s->guard,d->path,request->version,NULL,0);
  if(prepared!=1){request->waitingNavigation=prepared==0;request->navigationFailed=prepared==-1;return NULL;}
@@ -966,7 +969,7 @@ static void drainSemantic(server* s)
  for(size_t i=0;i<DOC_LIMIT;++i) {
   semantic_request* request=&s->semantic[i]; if(!request->id) continue;
   if(!semanticCurrent(s,request)) { response(s,request->id,NULL,-32801,"Semantic request inputs changed."); releaseSemantic(request); continue; }
-  xvalue* result=semanticResult(s,request);
+  xvalue* result=semanticResult(s,request,0);
   if(result) { response(s,request->id,result,0,NULL); releaseSemantic(request); }
   else if(request->navigationFailed){response(s,request->id,NULL,request->failureCode?request->failureCode:-32603,"Unable to construct current semantic result.");releaseSemantic(request);}
  }
@@ -980,10 +983,13 @@ static void semanticCheckFinished(server* s,int index,unsigned long long generat
   else if(!s->guard || s->guardCancelled || xideLanguageCheckGuardState(s->guard,NULL,0)==XIDE_GUARD_INVALID)
    response(s,request->id,NULL,-32801,"Analyzed semantic inputs are no longer current.");
   else {
-   /* Source errors have diagnostics, but no complete semantic facts. Empty
-      standard results do not conceal infrastructure or resource failures. */
-   xvalue* result=indexed ? semanticResult(s,request) :
-    (request->kind==2 || request->kind==SEMANTIC_DOCUMENT_LINKS) ? xrtValueArray() : xrtValueNull();
+   /* Resolution precedes type checking. A failed check can answer imports
+      from its own verified graph, never from a previous typed snapshot. */
+   xvalue* result=NULL;
+   if(indexed || request->kind==0 || request->kind==SEMANTIC_DOCUMENT_LINKS)
+    result=semanticResult(s,request,!indexed);
+   if(!indexed && !result && !request->navigationFailed)
+    result=(request->kind==2 || request->kind==SEMANTIC_DOCUMENT_LINKS) ? xrtValueArray() : xrtValueNull();
    if(indexed && request->waitingNavigation){request->started=0;continue;}
    if(request->navigationFailed){response(s,request->id,NULL,request->failureCode?request->failureCode:-32603,"Unable to construct current semantic result.");releaseSemantic(request);continue;}
    response(s,request->id,result,result ? 0 : indexed ? -32801 : -32603,result ? NULL : "Semantic result is unavailable.");
@@ -1039,7 +1045,7 @@ static void semanticQuery(server* s,const xvalue* id,const xvalue* params,int qu
 #ifdef XLS_COMPILER_XRT
  if(semanticRangeJob(query)){captured.token=token;if(query==6)captured.tokenPrevious=previousTokenData(s,i,string(get(params,"previousResultId")));}
 #endif
- xvalue* result=semanticResult(s,&captured);
+ xvalue* result=semanticResult(s,&captured,0);
  if(result) { response(s,id,result,0,NULL);releaseSemantic(&captured); return; }
  if(captured.navigationFailed){response(s,id,NULL,captured.failureCode?captured.failureCode:-32603,"Unable to construct current semantic result.");releaseSemantic(&captured);return;}
  if((batch || s->cliDiagnostics) && !captured.waitingNavigation) { response(s,id,NULL,-32801,"No current semantic index; run a successful source check first.");releaseSemantic(&captured); return; }
@@ -1322,7 +1328,7 @@ static void dispatch(server* s,const xvalue* message)
   put(scope,"referenceCompilationOwners",xrtValueBool(!s->cliCompletion && !s->cliDiagnostics));
   put(scope,"renameCandidate",xrtValueInt(!s->cliCompletion && !s->cliDiagnostics?1:0));
 #endif
-  put(info,"name",xrtValueString(sv("xlang-ls"))); put(info,"version",xrtValueString(sv("0.143"))); put(result,"serverInfo",info); s->hierarchicalSymbols=hierarchical;s->initialized=1; s->checkOnSave=check; response(s,id,result,0,NULL); return;
+  put(info,"name",xrtValueString(sv("xlang-ls"))); put(info,"version",xrtValueString(sv("0.144"))); put(result,"serverInfo",info); s->hierarchicalSymbols=hierarchical;s->initialized=1; s->checkOnSave=check; response(s,id,result,0,NULL); return;
  }
  if(!s->initialized) { if(id) response(s,id,NULL,-32002,"Server not initialized."); return; }
  if(s->shutdown) { if(id) response(s,id,NULL,-32600,"Server has shut down."); return; }

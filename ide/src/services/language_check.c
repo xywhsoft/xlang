@@ -797,6 +797,7 @@ void xideLanguageCheckDestroy(xide_language_check* q)
  xideSemanticNavigationDestroy(q->deferredNavigation);
  xideSemanticNavigationDestroy(q->symbolNavigation);
  xlsSemanticCheckDestroy(q->tokenCheck);
+ xlsModuleGraphRelease(q->errorImports);
 #ifdef _WIN32
  if(q->navigationEvent)CloseHandle(q->navigationEvent);
 #endif
