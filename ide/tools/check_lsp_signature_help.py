@@ -54,8 +54,10 @@ def main():
                 assert init['serverInfo']['name']=='xlang-ls' and init['serverInfo']['version'], init
                 if args.expect_server_version:
                     assert init['serverInfo']['version']==args.expect_server_version, init
+                indexed = tuple(map(int, init['serverInfo']['version'].split('.'))) >= (0, 159)
                 assert init['capabilities']['signatureHelpProvider'] == dict(
-                    triggerCharacters=['(', ','], retriggerCharacters=[')']), init
+                    triggerCharacters=['(', ','] + (['['] if indexed else []),
+                    retriggerCharacters=[')'] + ([']'] if indexed else [])), init
                 client.send('initialized', {})
                 done(f'{offsets}-negotiated-provider', capabilities=init['capabilities']['signatureHelpProvider'])
                 adapters = set()

@@ -135,7 +135,11 @@ xls_call_context* xlsCallContextCreate(xls_text* text,size_t limit,int (*cancell
             if(depth==XLS_CALL_DEPTH){reason="call context nesting limit";goto failed;}
             xls_call_level level={.kind=token->kind,.open=i,.first=i+1,.call=XLS_CALL_NONE,.known=1,.begin=token->endOffset};
             int declaration=i>=2 && (tokens.tokens[i-2].kind==XL6_KW_FUNC || tokens.tokens[i-2].kind==XL6_KW_GET || tokens.tokens[i-2].kind==XL6_KW_LET);
-            if(token->kind==XL6_TK_LPAREN && i && expressions[i-1].tail && !declaration){
+            /* Only a named member can denote an indexed class property.
+             * Do not consume a surrounding call for a list literal or a[i]. */
+            int subscript=(token->kind==XL6_TK_LBRACKET || token->kind==XL6_TK_SAFE_LBRACKET) &&
+                i>=3 && tokens.tokens[i-2].kind==XL6_TK_DOT && tokens.tokens[i-1].kind==XL6_TK_IDENT;
+            if((token->kind==XL6_TK_LPAREN || subscript) && i && expressions[i-1].tail && !declaration){
                 xls_call_expr callee=expressions[i-1];level.call=result->frameCount++;
                 result->frames[level.call]=(xls_call_frame){callee.start,tokens.tokens[i-1].endOffset,callee.nameStart,callee.nameEnd,token->endOffset,result->size,0};
             }

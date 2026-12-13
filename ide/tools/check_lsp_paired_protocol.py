@@ -69,6 +69,8 @@ def paired_suites(selection_required, type_hierarchy_required=False, candidate_v
         suites += ('word_projection',)
     if version >= (0, 158):
         suites += ('signature_overloads',)
+    if version >= (0, 159):
+        suites += ('indexed_signature',)
     return suites
 
 

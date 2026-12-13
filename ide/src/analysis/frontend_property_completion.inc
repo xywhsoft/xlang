@@ -1,8 +1,13 @@
+#define XLS_SIGNATURE_INDEXED_PROPERTY 1
+static int xlsSemSignatureCaptureSite(XL6_SemContext*,XL6_AstNode*,const XL6_AstNode*);
+static int xlsSemSignatureOfferAt(XL6_SemContext*,const XL6_AstNode*,const XL6_AstNode*,const char*,const XL6_AstNode*);
 static int xlsSemCaptureIndex(XL6_SemContext* ctx,XL6_AstNode* index,const XL6_AstNode* assignment)
 {
     XL6_AstNode* member=index->childCount ? index->children[0] : NULL;
     if(!member || member->kind!=XL6_AST_MEMBER)return 0;
-    if(xlsSemCaptureAt(ctx,member,assignment,index))return 1;
+    if(ctx->xlsSignature){
+        if(xlsSemSignatureCaptureSite(ctx,index,assignment))return 1;
+    }else if(xlsSemCaptureAt(ctx,member,assignment,index))return 1;
 
     /* Overload selection needs the type of each index. A cursor inside one
      * of them has no type yet. Check the receiver and arguments in source
@@ -24,6 +29,32 @@ static int xlsSemCaptureIndex(XL6_SemContext* ctx,XL6_AstNode* index,const XL6_A
         return 1;
     }
     return 0;
+}
+
+/* Share the native member walk with ordinary calls. The assignment value
+ * is part of the setter declaration, not a dimension inside the brackets. */
+static void xlsSemOfferIndexedSignature(XL6_SemContext* ctx,XL6_AstNode* decl,const XL6_AstNode* owner,
+    const XL6_AstNode* args,const XL6_AstNode* member,XL6_AstNode* query,const XL6_AstNode* assignment,XL6_AstNode* index)
+{
+    int setter=assignment!=NULL;
+    if(member->kind!=(setter ? XL6_AST_LET : XL6_AST_GET) ||
+       !xl6TextEquals(xl6SemMemberName(member),query->text) ||
+       !xl6SemCanAccessClassMember(ctx,owner,member) ||
+       xl6SemFindClassFieldNode(ctx,decl,query->text,NULL))return;
+    const XL6_AstNode* params=xl6SemCallableParams(member);
+    if(!params || params->childCount<xl6SemIndexArgCount(index)+(setter ? 1u : 0u))return;
+    if(setter && (assignment->kind!=XL6_AST_ASSIGN || xl6TextEquals(assignment->text,"?=") ||
+        (!xl6TextEquals(assignment->text,"=") && !xl6SemClassHasPropertyName(ctx,decl,query->text,XL6_AST_GET))))return;
+    XL6_AstNode* type=xl6SemFunctionTypeFromCallableParts(params,xl6SemCallableReturns(member),member);
+    if(type && args && xl6SemClassHasTypeParams(owner)){
+        XL6_AstNode* replaced=xl6SemSubstituteClassType(owner,args,type);
+        xl6AstFree(type);type=replaced;
+    }
+    if(!type){ctx->completionQuery->error="cannot resolve indexed property signature";return;}
+    const XL6_AstNode* value=setter && assignment->childCount>=2 && xl6TextEquals(assignment->text,"=") ?
+        assignment->children[1] : NULL;
+    xlsSemSignatureOfferAt(ctx,member,type,query->text,value);
+    xl6AstFree(type);
 }
 
 /* Only replace the selector. The index expressions belong to the original

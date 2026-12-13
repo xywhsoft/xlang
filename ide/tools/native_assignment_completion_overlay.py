@@ -51,6 +51,10 @@ def derive(source, frontend):
     # the original field and callable producers.
     field = '   int field=member&&member->kind==XL6_AST_FIELD;'
     source = replace_one(source, field,
+        '   if (signature && index) {\n'
+        '    if (!staticClass && member) xlsSemOfferIndexedSignature(ctx,decl,owner,args,member,queryNode,assignment,index);\n'
+        '    continue;\n'
+        '   }\n'
         '   if (!signature && !staticClass && member && (member->kind==XL6_AST_GET || member->kind==XL6_AST_LET)) {\n'
         '    xlsSemOfferProperty(ctx,decl,concrete,member,queryNode,assignment,index);continue;\n'
         '   }\n' + field)
@@ -68,14 +72,14 @@ def derive(source, frontend):
     start = source.index('static int xl6SemCheckIndexExpr(XL6_SemContext* ctx, XL6_AstNode* node)\n{')
     end = source.index('\n}\n', start)
     source = source[:start] + replace_one(source[start:end], index_read, index_read + '\n'
-        '        if (ctx->completionQuery && !ctx->xlsSignature && xlsSemCaptureIndex(ctx,node,NULL)) return 0;') + source[end:]
+        '        if (ctx->completionQuery && xlsSemCaptureIndex(ctx,node,NULL)) return 0;') + source[end:]
     start = source.index('static int xl6SemCheckAssign(XL6_SemContext* ctx, XL6_AstNode* node)\n{')
     end = source.index('\n}\n', start)
     op = '    op = node->text != NULL ? node->text : "=";'
     source = source[:start] + replace_one(source[start:end], op, op + '\n'
         '    if (ctx->completionQuery && !ctx->xlsSignature && left && left->kind==XL6_AST_NAME &&\n'
         '        xlsSemCaptureAt(ctx,left,node,NULL)) return 0;\n'
-        '    if (ctx->completionQuery && !ctx->xlsSignature && left && left->kind==XL6_AST_INDEX &&\n'
+        '    if (ctx->completionQuery && left && left->kind==XL6_AST_INDEX &&\n'
         '        xlsSemCaptureIndex(ctx,left,node)) return 0;') + source[end:]
     # Leave first writes of uninitialized unions on the compiler's original
     # path: it temporarily marks the receiver initialized while checking it.

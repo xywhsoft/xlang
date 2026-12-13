@@ -28,7 +28,7 @@ typedef struct completion_input { xide_document* document; uint64_t id,revision;
 typedef struct completion_binding { struct completion_binding* next; xide_app* app; xui_widget editor; xui_widget_event_proc handlers[5]; void* users[5]; } completion_binding;
 typedef struct signature_view {
  xide_document* document;uint64_t id,epoch,decodeToken,serial,session;uint32_t version;
- int offset,wanted,pending,request,supported,ready,triggerKind,retrigger,placed,theme,resumeIme;char trigger[5];
+ int offset,wanted,pending,request,supported,indexed,ready,triggerKind,retrigger,placed,theme,resumeIme;char trigger[5];
  xide_signature_decoder* decoder;xide_signature_result *result,*retired;
  xui_widget window,preview,documentation,status,previous,next;size_t selected;
  xui_widget_event_proc windowEvent;void* windowEventUser;
@@ -140,7 +140,7 @@ static void cvstopClient(xide_completion_view* v)
 {
  if(v->sourceToken || v->sourceDrain){v->sourceReset=v->sourceInvalid=1;xideLanguageClientInvalidateAnalysis(v->client,v->sourceClientToken);return;}
  ++v->session;
- cvcancelSync(v);svdismiss(v);v->signature.supported=0;cvdismiss(v); xideLanguageClientStop(v->client); v->client=NULL; cvfreeInputs(v); xlsSyncDestroy(v->sync); v->sync=NULL; free(v->compiler); free(v->directory); free(v->package); v->compiler=v->directory=v->package=NULL; v->initialized=v->supported=v->syncKind=v->nativeBackend=0;
+ cvcancelSync(v);svdismiss(v);v->signature.supported=v->signature.indexed=0;cvdismiss(v); xideLanguageClientStop(v->client); v->client=NULL; cvfreeInputs(v); xlsSyncDestroy(v->sync); v->sync=NULL; free(v->compiler); free(v->directory); free(v->package); v->compiler=v->directory=v->package=NULL; v->initialized=v->supported=v->syncKind=v->nativeBackend=0;
 }
 void xideCompletionViewConfigurationChanged(xide_app* app)
 {if(app && app->completionView && (app->completionView->sourceToken || app->completionView->sourceDrain || app->completionView->client || app->completionView->result)) cvstopClient(app->completionView);}
@@ -426,6 +426,14 @@ static void cvread(xide_completion_view* v,int refresh)
    if(kind!=1 && kind!=2) kind=0;
    v->syncKind=(int)kind;
    v->signature.supported=xrtValueType(cvget(caps,"signatureHelpProvider"))==XVALUE_OBJECT && cvstring(cvget(cvget(caps,"experimental"),"signatureInputGuard")) && !strcmp(cvstring(cvget(cvget(caps,"experimental"),"signatureInputGuard")),"background-poll");
+   v->signature.indexed=0;
+   const xvalue* triggers=cvget(cvget(caps,"signatureHelpProvider"),"triggerCharacters");
+   if(v->signature.supported && xrtValueType(triggers)==XVALUE_ARRAY){
+    for(size_t i=0;i<xrtValueCount(triggers);++i){
+     const char* trigger=cvstring(xrtValueArrayGet(triggers,i));
+     if(trigger && !strcmp(trigger,"[")){v->signature.indexed=1;break;}
+    }
+   }
    if(v->analysisRequired && (!cvnumber(cvget(cvget(caps,"experimental"),"analysisConfiguration"),&configurationSchema) || configurationSchema!=1))v->signature.supported=0;
    if(v->supported || v->signature.supported) v->sync=xlsSyncCreate((int)kind);
    v->supported=v->supported && v->sync!=NULL;

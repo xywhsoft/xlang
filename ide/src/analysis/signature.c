@@ -8,7 +8,8 @@
 #include "analysis/signature_data.inc"
 static xls_signature_help* createSignature(xls_context* context,const char* entry,const char* path,size_t offset,
     const xls_semantic_input* inputs,size_t count,xls_call_context* index,xls_entry_cache* cache,
-    xls_signature_help* previous,int memoEnabled,int (*cancelled)(void*),void* user,char* error,size_t capacity,const xls_input_batch* batch,const char* queryKey)
+    xls_signature_help* previous,int memoEnabled,int (*cancelled)(void*),void* user,char* error,size_t capacity,const xls_input_batch* batch,const char* queryKey,
+    const xls_call_site* outer)
 {
     if(error && capacity)*error=0;
     const xls_semantic_input* target=NULL;
@@ -29,12 +30,32 @@ static xls_signature_help* createSignature(xls_context* context,const char* entr
     const xls_text* held=xlsCallContextText(data->index);size_t bom=xlsTextSize(held)>=3 && !memcmp(xlsTextData(held),"\xef\xbb\xbf",3) ? 3 : 0;
     data->source=xlsTextData(held)+bom;data->size=xlsTextSize(held)-bom;
     data->bytes=sizeof(*data)+data->records.Capacity*sizeof(xls_signature_record);
-    int found=xlsCallContextLookupRecovering(data->index,offset,&data->site);
+    int found;
+    if(outer){data->site=*outer;found=1;}
+    else found=xlsCallContextLookupRecovering(data->index,offset,&data->site);
     if(found<0){xlsSignatureDataDestroy(data);goto invalid;}
     data->hasSite=found>0 && !data->site.inComment && !data->site.embedded;
     if(found && data->site.embedded)data->error="signature query needs embedded expression recovery";
     xls_semantic_completion* semantic=batch ? xlsSemanticSignatureCreateBatch(cache,batch,queryKey,offset,data,xlsSignatureSemantic(previous),cancelled,user,error,capacity) : xlsSemanticSignatureCreateInContext(context,entry,path,offset,inputs,count,data,cache,xlsSignatureSemantic(previous),memoEnabled,cancelled,user,error,capacity);
     if(!semantic)return NULL;
+    /* A member followed by '[' can instead be an ordinary array. If the
+     * compiler found no accessor, preserve the enclosing signature.
+     * Borrow the same token index and allow at most one re-projection. */
+    if(!outer && data->hasSite && data->site.argumentsStart && !data->records.Count &&
+       !data->error && data->source[data->site.argumentsStart-1]=='[' &&
+       xlsSemanticCompletionInfo(semantic).available){
+        size_t before=data->site.argumentsStart-1;
+        xls_call_site parent;
+        if(xlsCallContextLookup(data->index,before,&parent)==1 && parent.argumentsStart && parent.argumentsStart<=before &&
+           !parent.inComment && !parent.embedded && !parent.sourceError){
+            xls_call_context* retained=xlsCallContextRetain(data->index);
+            xlsSemanticCompletionDestroy(semantic);
+            xls_signature_help* fallback=createSignature(context,entry,path,offset,inputs,count,retained,cache,
+                previous,memoEnabled,cancelled,user,error,capacity,batch,queryKey,&parent);
+            xlsCallContextRelease(retained);
+            return fallback;
+        }
+    }
     xls_signature_help* result=xrtCalloc(1,sizeof(*result));
     if(!result){xlsSemanticCompletionDestroy(semantic);goto memory;}
     xrtAtomic32Init(&result->references,1);result->semantic=semantic;result->offset=offset;result->site=data->site;return result;
@@ -43,11 +64,11 @@ memory:if(error && capacity)snprintf(error,capacity,"cannot allocate signature q
 }
 xls_signature_help* xlsSignatureCreateInContext(xls_context* context,const char* entry,const char* path,size_t offset,
     const xls_semantic_input* inputs,size_t count,int (*cancelled)(void*),void* user,char* error,size_t capacity)
-{return createSignature(context,entry,path,offset,inputs,count,NULL,NULL,NULL,0,cancelled,user,error,capacity,NULL,NULL);}
+{return createSignature(context,entry,path,offset,inputs,count,NULL,NULL,NULL,0,cancelled,user,error,capacity,NULL,NULL,NULL);}
 xls_signature_help* xlsSignatureCreateRetainedInContext(xls_context* context,const char* entry,const char* path,size_t offset,
     const xls_semantic_input* inputs,size_t count,xls_call_context* index,xls_entry_cache* cache,xls_signature_help* previous,
     int (*cancelled)(void*),void* user,char* error,size_t capacity)
-{return createSignature(context,entry,path,offset,inputs,count,index,cache,previous,1,cancelled,user,error,capacity,NULL,NULL);}
+{return createSignature(context,entry,path,offset,inputs,count,index,cache,previous,1,cancelled,user,error,capacity,NULL,NULL,NULL);}
 xls_signature_help* xlsSignatureCreateBatch(xls_entry_cache* cache,const xls_input_batch* batch,
  const char* queryKey,size_t offset,xls_call_context* index,xls_signature_help* previous,
  int (*cancelled)(void*),void* user,char* error,size_t capacity)
@@ -56,7 +77,7 @@ xls_signature_help* xlsSignatureCreateBatch(xls_entry_cache* cache,const xls_inp
  if(!query){if(error && capacity)snprintf(error,capacity,"missing immutable signature batch");return NULL;}
  xls_semantic_input inputs[64];size_t count=xlsInputBatchInputs(batch,inputs,64);
  return createSignature((xls_context*)xlsInputBatchContext(batch),xlsInputBatchEntry(batch),query->path,
-     offset,inputs,count,index,cache,previous,1,cancelled,user,error,capacity,batch,queryKey);
+     offset,inputs,count,index,cache,previous,1,cancelled,user,error,capacity,batch,queryKey,NULL);
 }
 xls_semantic_completion* xlsSignatureSemantic(const xls_signature_help* result){return result ? result->semantic : NULL;}
 xls_signature_data* xlsSignatureData(const xls_signature_help* result){return xlsSemanticSignatureData(xlsSignatureSemantic(result));}

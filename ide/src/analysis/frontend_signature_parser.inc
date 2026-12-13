@@ -249,6 +249,11 @@ static int xlsCompleteExpression(XL6_Lexer* lexer,XL6_ParseTokenStream* stream,X
     }
     return xlsParserReadRawTokens(lexer,stream,diags);
 }
+static int xlsSignatureOpener(const XL6_Token* token,const xls_call_site* site)
+{
+    return token->endOffset==site->argumentsStart &&
+        (token->kind==XL6_TK_LPAREN || token->kind==XL6_TK_LBRACKET || token->kind==XL6_TK_SAFE_LBRACKET);
+}
 static int xlsSignatureReadTokens(XL6_Lexer* lexer,XL6_ParseTokenStream* stream,XL6_DiagList* diags,const char* raw,XL6_CompletionQuery* query)
 {
     xls_signature_scope* scope=xlsSignatureScopeCurrent(query);
@@ -261,16 +266,17 @@ static int xlsSignatureReadTokens(XL6_Lexer* lexer,XL6_ParseTokenStream* stream,
     if(size>=3 && !memcmp(source,"\xef\xbb\xbf",3)){source+=3;size-=3;}
     const xls_call_site* site=&data->site;
     if(size!=data->size || memcmp(source,data->source,size) || !xlsCompletionPathEqual(data->path,query->path) || query->offset!=data->offset ||
-       !site->argumentsStart || site->argumentsStart>size || source[site->argumentsStart-1]!='(' || site->argumentStart<site->argumentsStart || site->argumentStart>data->offset){query->error="signature projection does not match the original source";return 0;}
+       !site->argumentsStart || site->argumentsStart>size || (source[site->argumentsStart-1]!='(' && source[site->argumentsStart-1]!='[') || site->argumentStart<site->argumentsStart || site->argumentStart>data->offset){query->error="signature projection does not match the original source";return 0;}
+    int indexed=source[site->argumentsStart-1]=='[';
     XL6_TokenKind stack[256];size_t depth=0;int opened=0,projected=0;
     for(;;){
         if(xlsSignatureScopeCancelled(scope)){query->error="signature projection cancelled";return 0;}
         if(!projected && opened && lexer->extra.offset>=site->argumentStart){
-            if(lexer->extra.offset!=site->argumentStart || !depth || stack[depth-1]!=XL6_TK_LPAREN){query->error="signature argument boundary is not proven";return 0;}
+            if(lexer->extra.offset!=site->argumentStart || !depth || stack[depth-1]!=(XL6_TokenKind)opened){query->error="signature argument boundary is not proven";return 0;}
             XL6_Token dummy=xlsSignatureSynthetic(lexer,XL6_TK_INT,"0");
             if(!xlsSignatureToken(stream,dummy,query))return 0;
             size_t end=site->argumentsEnd;
-            if(site->closed){if(end>=size || source[end]!=')'){query->error="signature closing parenthesis is not proven";return 0;}}
+            if(site->closed){if(end>=size || source[end]!=(indexed ? ']' : ')')){query->error="signature closing delimiter is not proven";return 0;}}
             else{end=data->offset;while(end<size && source[end]!='\r' && source[end]!='\n')++end;}
             int paren=lexer->extra.parenDepth,bracket=lexer->extra.bracketDepth,brace=lexer->extra.braceDepth;
             if(!xlsFrontendLexerResume(lexer,source,end,paren,bracket,brace)){query->error="cannot resume signature source scanner";return 0;}
@@ -289,7 +295,7 @@ static int xlsSignatureReadTokens(XL6_Lexer* lexer,XL6_ParseTokenStream* stream,
         if(token.kind==XL6_TK_ERROR){query->error="signature prerequisites contain a lexical error";return 0;}
         if(token.kind==XL6_TK_LPAREN || token.kind==XL6_TK_LBRACKET || token.kind==XL6_TK_SAFE_LBRACKET || token.kind==XL6_TK_LBRACE){
             if(depth==256){query->error="signature projection nesting limit";return 0;}stack[depth++]=token.kind;
-            if(token.kind==XL6_TK_LPAREN && token.startOffset==site->argumentsStart-1)opened=1;
+            if(xlsSignatureOpener(&token,site))opened=token.kind;
         }else if(token.kind==XL6_TK_RPAREN || token.kind==XL6_TK_RBRACKET || token.kind==XL6_TK_RBRACE){if(depth)--depth;}
         if(!xlsSignatureToken(stream,token,query))return 0;
         if(token.kind==XL6_TK_EOF)break;
@@ -302,7 +308,15 @@ static int xlsSignatureCompletionToken(XL6_ParseTokenStream* stream,const char* 
     xls_signature_scope* scope=xlsSignatureScopeCurrent(query);
     if(!scope)return xl6ParserCompletionToken(stream,source,query);
     for(size_t i=0;i<stream->count;++i){const XL6_Token* token=&stream->tokens[i];
-        if(token->kind==XL6_TK_LPAREN && token->startOffset==scope->data->site.argumentsStart-1){query->replacement=xl6AstRangeFromToken(token);query->prefix=xrtStrDup("");return query->replacement.known && query->prefix;}
+        if(xlsSignatureOpener(token,&scope->data->site)){
+            query->replacement=xl6AstRangeFromToken(token);
+            /* Keep the one-byte cache key on '[' even for the '?[' token. */
+            if(token->kind==XL6_TK_SAFE_LBRACKET){
+                ++query->replacement.startOffset;
+                ++query->replacement.startColumn;
+            }
+            query->prefix=xrtStrDup("");return query->replacement.known && query->prefix;
+        }
     }
     query->error="signature call has no original source token";return 0;
 }

@@ -89,6 +89,19 @@ static int verify(void* user)
  CHECK(s->result->count==2 && s->result->items[s->selected].activeParameter==1 &&
        !strcmp(s->result->items[s->selected].label,"choose(int x, int y) as int"));
  CHECK(key(&app,XUI_KEY_ESCAPE,0) && !s->wanted && !xideSignatureViewIsOpen(&app));
+ const char* grid="class Grid\n get cell(int row,int column) as int\n return row+column\n end\n"
+                  " let cell(int row,int column,int value)\n end\nend\nfunc main(...) as int\n auto g=Grid()\n return g.cell\nend\n";
+ CHECK(s->indexed && prepare(&app,d,grid,"return g.cell",13) && character(&app,'[') && waitHint(&app));
+ CHECK(!strcmp(xuiCodeEditGetText(s->preview),"g.cell[int row, int column] as int") && s->result->items[s->selected].activeParameter==0);
+ CHECK(character(&app,'1') && character(&app,',') && waitHint(&app) && s->result->items[s->selected].activeParameter==1);
+ CHECK(xuiCodeSelectionGetState(xuiCodeEditGetSelection(s->preview),&selected)==XUI_OK &&
+       selected.iAnchorOffset==16 && selected.iCaretOffset==26 && xuiGetFocusWidget(app.context)==d->editor);
+ CHECK(character(&app,'2') && character(&app,']') && idle(&app,120) && !xideSignatureViewIsOpen(&app));
+ const char* setCell="class Grid\n let cell(int row,int value)\n end\nend\n"
+                     "func main(...) as int\n auto g=Grid()\n g.cell[1] = 4\n return 0\nend\n";
+ CHECK(prepare(&app,d,setCell,"g.cell[1]",7) && xideSignatureViewAction(&app,XIDE_ACTION_SIGNATURE) && waitHint(&app));
+ CHECK(!strcmp(xuiCodeEditGetText(s->preview),"g.cell[int row] = int") && s->result->items[s->selected].count==1);
+ CHECK(key(&app,XUI_KEY_ESCAPE,0) && !s->wanted && !xideSignatureViewIsOpen(&app));
  /* Real IME preedit withdraws the view, then resumes after commit. */
  CHECK(prepare(&app,d,body,"plus(7,",8) && xideSignatureViewAction(&app,XIDE_ACTION_SIGNATURE) && waitHint(&app));
  CHECK(xuiInputImeComposition(app.context,"中",3,0,3)==XUI_OK && settle(&app) && !xideSignatureViewIsOpen(&app));

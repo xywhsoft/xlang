@@ -21,16 +21,19 @@ static int xlsSignatureNameIndex(const xls_signature_parameter* params,size_t co
     return -1;
 }
 static void xlsSignatureRank(XL6_SemContext* ctx,xls_signature_scope* scope,const XL6_AstNode* decl,
-    const XL6_AstNode* types,xls_signature_record* record)
+    const XL6_AstNode* types,xls_signature_record* record,const XL6_AstNode* value)
 {
     const XL6_AstNode* args=scope->call && scope->call->childCount>1 ? scope->call->children[1] : NULL;
     size_t previous=scope->data->site.argument;unsigned char provided[128]={0};size_t positional=0;int named=0;
     const XL6_AstNode* typeParams=decl && xl6SemIsFuncDecl(decl) ? xl6SemFuncTypeParams(decl) : NULL;
     record->ranked=!typeParams || !typeParams->childCount || scope->typeArgs;
     XL6_DiagList scratch;xl6DiagInit(&scratch);XL6_DiagList* old=ctx->diags;ctx->diags=&scratch;
-    if(!args || args->childCount!=previous+1)record->ranked=0;
+    int indexed=scope->call && (scope->call->kind==XL6_AST_INDEX || scope->call->kind==XL6_AST_SAFE_INDEX);
+    if(!args || (indexed ? xl6SemIndexArgCount(scope->call) : args->childCount)!=previous+1)record->ranked=0;
     for(size_t i=0;record->ranked && i<previous;++i){
-        const XL6_AstNode* arg=args->children[i];const XL6_AstNode* expression=arg && arg->childCount ? arg->children[0] : NULL;
+        const XL6_AstNode* arg=indexed ? NULL : args->children[i];
+        const XL6_AstNode* expression=indexed ? xl6SemIndexArgAt(scope->call,i) :
+            arg && arg->childCount ? arg->children[0] : NULL;
         int index=-1;if(arg && arg->kind==XL6_AST_NAMED_ARG){named=1;if(arg->text)index=xlsSignatureNameIndex(record->parameters,record->count,arg->text,strlen(arg->text));if(index<0 && record->count && record->parameters[record->count-1].variadic==2)index=(int)record->count-1;}
         else if(!named){index=(int)positional++;if((size_t)index>=record->count && record->count && (record->parameters[record->count-1].variadic==1 || record->parameters[record->count-1].variadic==3))index=(int)record->count-1;if(index>=0 && (size_t)index<record->count && record->parameters[index].variadic==2)index=-1;}
         if(index<0 || (size_t)index>=record->count || (!record->parameters[index].variadic && provided[index])){record->ranked=0;break;}
@@ -40,10 +43,18 @@ static void xlsSignatureRank(XL6_SemContext* ctx,xls_signature_scope* scope,cons
         if(cost<0 || !xlsSignatureCallRankAdd(&rank,(uint32)cost,0))record->ranked=0;
         else record->rank=(uint64_t)rank;
     }
+    /* A simple assignment supplies the setter's last argument even when
+     * the user is still filling in the first index. */
+    if(record->ranked && value && record->count<types->childCount){
+        int cost=xl6SemExprParamMatchCost(ctx,value,types->children[record->count]);
+        uint64 rank=(uint64)record->rank;
+        if(cost<0 || !xlsSignatureCallRankAdd(&rank,(uint32)cost,0))record->ranked=0;
+        else record->rank=(uint64_t)rank;
+    }
     if(scratch.count)record->ranked=0;
     ctx->diags=old;xl6DiagFree(&scratch);
 }
-static int xlsSemSignatureOffer(XL6_SemContext* ctx,const XL6_AstNode* decl,const XL6_AstNode* rawType,const char* name)
+static int xlsSemSignatureOfferAt(XL6_SemContext* ctx,const XL6_AstNode* decl,const XL6_AstNode* rawType,const char* name,const XL6_AstNode* value)
 {
     xls_signature_scope* scope=xlsSignatureScopeCurrent(ctx->completionQuery);
     if(!scope || (scope->targetName && (!name || strcmp(scope->targetName,name))))return 1;
@@ -51,13 +62,17 @@ static int xlsSemSignatureOffer(XL6_SemContext* ctx,const XL6_AstNode* decl,cons
     const XL6_AstNode* type=xl6SemResolveAliasType(ctx,rawType);
     if(!type || !xl6TextEquals(type->text,"function") || type->childCount!=2)return 1;
     const XL6_AstNode* types=type->children[0];const XL6_AstNode* returns=type->children[1];size_t count=types ? types->childCount : 0;
-    const XL6_AstNode* declarations=decl && (xl6SemIsFuncDecl(decl) || decl->kind==XL6_AST_CREATE || decl->kind==XL6_AST_NATIVE_EXTERN_SPECIAL) ? xl6SemCallableParams(decl) : NULL;
+    int setter=decl && decl->kind==XL6_AST_LET;
+    int indexed=setter || (decl && decl->kind==XL6_AST_GET);
+    if(setter && count)--count;
+    if(indexed && count<=scope->data->site.argument)return 1;
+    const XL6_AstNode* declarations=decl && (indexed || xl6SemIsFuncDecl(decl) || decl->kind==XL6_AST_CREATE || decl->kind==XL6_AST_NATIVE_EXTERN_SPECIAL) ? xl6SemCallableParams(decl) : NULL;
     if(count>128){ctx->completionQuery->error="signature parameter limit";return 0;}
     xls_signature_record record={.documentation=decl ? decl->doc : NULL,.count=count,.active=SIZE_MAX,.symbol=decl ? decl->semanticSymbolId : 0};
     record.parameters=count ? xrtCalloc(count,sizeof(*record.parameters)) : NULL;xstrbuf label={0};
     const xls_call_site* site=&scope->data->site;
     int okay=(!count || record.parameters) && site->calleeEnd>=site->calleeStart && site->calleeEnd<=scope->data->size && site->calleeEnd-site->calleeStart<=32768 &&
-        xrtStrBufAppend(&label,(xstrview){scope->data->source+site->calleeStart,site->calleeEnd-site->calleeStart}) && xlsSignatureText(&label,"(");
+        xrtStrBufAppend(&label,(xstrview){scope->data->source+site->calleeStart,site->calleeEnd-site->calleeStart}) && xlsSignatureText(&label,indexed ? (scope->call->kind==XL6_AST_SAFE_INDEX ? "?[" : "[") : "(");
     for(size_t i=0;okay && i<count;++i){
         const XL6_AstNode* param=declarations && i<declarations->childCount ? declarations->children[i] : NULL;
         const XL6_AstNode* paramType=types->children[i];
@@ -72,7 +87,8 @@ static int xlsSemSignatureOffer(XL6_SemContext* ctx,const XL6_AstNode* decl,cons
         if(okay && record.parameters[i].optional)okay=xlsSignatureText(&label," = ...");
         record.parameters[i].labelEnd=label.Size;
     }
-    okay=okay && xlsSignatureText(&label,")");
+    okay=okay && xlsSignatureText(&label,indexed ? "]" : ")");
+    if(okay && setter)okay=xlsSignatureText(&label," = ") && xlsSignatureType(ctx,&label,types->children[count]);
     if(okay && returns && returns->childCount){okay=xlsSignatureText(&label," as ") && (returns->childCount==1 || xlsSignatureText(&label,"("));
         for(size_t i=0;okay && i<returns->childCount;++i)okay=(!i || xlsSignatureText(&label,", ")) && xlsSignatureType(ctx,&label,returns->children[i]);
         if(okay && returns->childCount>1)okay=xlsSignatureText(&label,")");
@@ -83,9 +99,11 @@ static int xlsSemSignatureOffer(XL6_SemContext* ctx,const XL6_AstNode* decl,cons
         else if(site->argument<count)record.active=site->argument;
         else if(record.parameters[count-1].variadic)record.active=count-1;
     }
-    xlsSignatureRank(ctx,scope,decl,types,&record);record.label=label.Data;record.labelCapacity=label.Capacity;
+    xlsSignatureRank(ctx,scope,decl,types,&record,value);record.label=label.Data;record.labelCapacity=label.Capacity;
     if(!xlsSignatureAppend(scope,record)){ctx->completionQuery->error=scope->data->error;return 0;}return 1;
 }
+static int xlsSemSignatureOffer(XL6_SemContext* ctx,const XL6_AstNode* decl,const XL6_AstNode* rawType,const char* name)
+{return xlsSemSignatureOfferAt(ctx,decl,rawType,name,NULL);}
 static int xlsSignatureFunctions(XL6_SemContext* ctx,xls_signature_scope* scope,XL6_AstNode* name)
 {
     const XL6_Symbol* symbol=xl6ScopeFind(ctx->scope,name->text);
@@ -121,16 +139,25 @@ static int xlsSignatureConstructor(XL6_SemContext* ctx,xls_signature_scope* scop
     }
     xl6AstFree(type);return 1;
 }
-static int xlsSemSignatureCaptureCall(XL6_SemContext* ctx,XL6_AstNode* node)
+static int xlsSemSignatureCaptureSite(XL6_SemContext* ctx,XL6_AstNode* node,const XL6_AstNode* assignment)
 {
     xls_signature_scope* scope=xlsSignatureScopeCurrent(ctx->completionQuery);XL6_CompletionQuery* query=ctx->completionQuery;
-    if(!scope || !node || node->kind!=XL6_AST_CALL || !node->tokenRange.known || node->tokenRange.startOffset!=scope->data->site.argumentsStart-1 || !node->source || !node->source->completionQuery ||
+    if(!scope || !node || !node->tokenRange.known || node->tokenRange.endOffset!=scope->data->site.argumentsStart || !node->source || !node->source->completionQuery ||
        node->source->completionStart!=query->replacement.startOffset || node->source->completionEnd!=query->replacement.endOffset || !xlsCompletionPathEqual(xl6AstSourcePath(node),scope->data->path))return 0;
     if(++query->reached!=1){query->error="signature call checked more than once";return 1;}
     if(query->error || xlsSemQueryErrors(ctx)){if(!query->error)query->error="signature prerequisites contain errors";return 1;}
     scope->call=node;XL6_AstNode* callee=node->childCount ? node->children[0] : NULL;
     if(!callee){query->error="signature call has no callee";return 1;}
     XL6_AstNode* base=callee;if(callee->kind==XL6_AST_GENERIC_INSTANT){base=callee->childCount ? callee->children[0] : NULL;scope->typeArgs=callee->childCount>1 ? callee->children[1] : NULL;}
+#ifdef XLS_SIGNATURE_INDEXED_PROPERTY
+    if(node->kind==XL6_AST_INDEX || node->kind==XL6_AST_SAFE_INDEX){
+        if(callee->kind!=XL6_AST_MEMBER || !callee->text)return 1;
+        scope->targetName=callee->text;
+        xlsSemMembersAt(ctx,callee,assignment,node);
+        scope->targetName=NULL;
+    }
+    else
+#endif
     if(base && base->kind==XL6_AST_NAME && xlsSignatureFunctions(ctx,scope,base)){}
     else if(xlsSignatureConstructor(ctx,scope,callee)){}
     else if(callee->kind==XL6_AST_MEMBER || callee->kind==XL6_AST_SAFE_MEMBER){scope->targetName=callee->text;xl6SemCompletionMembers(ctx,callee);scope->targetName=NULL;}
@@ -148,3 +175,5 @@ static int xlsSemSignatureCaptureCall(XL6_SemContext* ctx,XL6_AstNode* node)
         build->capturedSignature=1;
     return 1;
 }
+static int xlsSemSignatureCaptureCall(XL6_SemContext* ctx,XL6_AstNode* node)
+{return xlsSemSignatureCaptureSite(ctx,node,NULL);}

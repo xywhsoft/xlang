@@ -450,7 +450,9 @@ xls_syntax* xlsSyntaxCaptureSignature(const char* path,xls_text* text,const XL6_
 {
     if(!path || !text || !root || !query || !xlsCompletionTargetConst(query,path) || query->parsed!=1 || query->error || !query->prefix || *query->prefix || !query->replacement.known ||
        query->replacement.startOffset==SIZE_MAX || query->replacement.endOffset!=query->replacement.startOffset+1 || query->offset<query->replacement.endOffset ||
-       query->offset>xlsTextSize(text)-bom(text) || xlsTextData(text)[bom(text)+query->replacement.startOffset]!='(')return NULL;
+       query->offset>xlsTextSize(text)-bom(text))return NULL;
+    char opener=xlsTextData(text)[bom(text)+query->replacement.startOffset];
+    if(opener!='(' && opener!='[')return NULL;
     xls_syntax* s=allocate(path,text);if(!s)return NULL;
     xls_ast_clone_options options={.dropSources=1,.bytes=bytes};s->parse.root=xlsAstClone(root,&options,NULL);
     s->accepted=1;s->cursor=2;s->cursorOffset=query->offset;s->cursorRange=query->replacement;s->cursorParsed=1;s->cursorPrefix=1;

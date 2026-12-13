@@ -29,6 +29,12 @@ static int cases(void)
  CHECK(one("outer(1,inner(@caret@),3)","inner",0,1,1,0,0,0,NULL));
  CHECK(one("outer(1,inner(2),@caret@3)","outer",2,1,1,0,0,0,NULL));
  CHECK(one("foo((1,2),[3,4],{5,6},@caret@7)","foo",3,1,1,0,0,0,NULL));
+ CHECK(one("grid.cell[1,@caret@2]","grid.cell",1,1,1,0,0,0,NULL));
+ CHECK(one("grid.cell?[@caret@","grid.cell",0,0,1,0,0,0,NULL));
+ CHECK(one("f(data[@caret@], 2)","f",0,1,1,0,0,0,NULL));
+ CHECK(one("f(obj.cell[1,@caret@], 2)","obj.cell",1,1,1,0,0,0,NULL));
+ CHECK(one("f(obj.cell[1,2], @caret@)","f",1,1,1,0,0,0,NULL));
+ CHECK(one("grid.cell[sum(1,@caret@)]","sum",1,1,1,0,0,0,NULL));
  CHECK(one("foo(1 < 2,@caret@3)","foo",1,1,1,0,0,0,NULL));
  CHECK(one("foo(inner::<dict<string,list<int>>,func(int,string) as int>(1,2),@caret@3)","foo",1,1,1,0,0,0,NULL));
  CHECK(one("obj.member::<dict<string,list<int>>>(1,@caret@2)","obj.member::<dict<string,list<int>>>",1,1,1,0,0,0,NULL));

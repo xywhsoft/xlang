@@ -50,7 +50,7 @@ void xideSignatureViewRequest(xide_app* app,xui_widget editor,int offset,int for
 static int svsend(xide_completion_view* v)
 {
  signature_view* s=&v->signature;if(!s->pending || !svcontext(v,1))return 1;
- if(!s->supported){svdismiss(v);return 1;}
+ if(!s->supported || (s->trigger[0]=='[' && !s->indexed)){svdismiss(v);return 1;}
  if(s->triggerKind==2 && !s->retrigger && s->offset>0){
   xui_widget editor=s->document->editor;xui_code_token_t tokens[8];int count=0;
   if(xuiCodeTokenBufferGetTokensInRange(xuiCodeEditGetTokenBuffer(editor),xuiCodeDocumentGetVersion(xuiCodeEditGetDocument(editor)),s->offset-1,s->offset,tokens,8,&count)!=XUI_OK)return 0;
@@ -176,7 +176,7 @@ static void svinput(xide_completion_view* v,xui_widget editor,const xui_code_inp
  if(!event || event->iPhase!=XUI_CODE_INPUT_COMMITTED)return;
  signature_view* s=&v->signature;xide_document* d=v->app->activeDocument;if(!d || d->editor!=editor || !cvnamed(d) || strcmp(d->language,"xlang"))return;
  int active=(s->wanted || s->resumeIme) && s->document==d && s->id==d->id;char last=event->sText && event->iTextSize>0 ? event->sText[event->iTextSize-1] : 0;
- int trigger=event->iTextSize==1 && (last=='(' || last==',') && (event->iSource==XUI_CODE_INPUT_SOURCE_KEYBOARD || event->iSource==XUI_CODE_INPUT_SOURCE_IME);
+ int trigger=event->iTextSize==1 && (last=='(' || last==',' || (last=='[' && (!v->initialized || s->indexed))) && (event->iSource==XUI_CODE_INPUT_SOURCE_KEYBOARD || event->iSource==XUI_CODE_INPUT_SOURCE_IME);
  if(!active && (!trigger || !xideSettingsOptions(&v->app->preferences)->signatureHelp))return;
  int offset=event->tSelectionAfter.iCaretOffset;
 
