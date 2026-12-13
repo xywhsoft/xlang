@@ -21,6 +21,7 @@ void xlsCompletionUnitEnd(xls_completion_unit_control* control)
 {if(control && wordControl==control)wordControl=control->previous;}
 static int wordRangeEqual(const XL6_AstRange* a,const XL6_AstRange* b)
 {return a->known==b->known && a->startOffset==b->startOffset && a->endOffset==b->endOffset && a->startLine==b->startLine && a->startColumn==b->startColumn && a->endLine==b->endLine && a->endColumn==b->endColumn;}
+enum { WORD_SELECTION_FIXED, WORD_SELECTION_EDITED, WORD_SELECTION_RECHECK };
 struct xls_completion_word_unit {
     xatomic32 references;
     XL6_CompletionQuery query;
@@ -144,13 +145,17 @@ static xls_completion_word_unit* wordUnitCapture(xls_semantic_completion* r,cons
             const char* path=xl6AstSourcePath(from->selection);
             if(path){
                 int found=0;
-                /* Exact captured spelling proves provenance without treating
-                 * an allocating platform matcher's refusal as non-equality.
-                 * Unknown/alternate-spelling located selections decline. */
+                /* Only exact captured paths prove the origin of a range. */
                 for(size_t j=0;j<unit->report.count;++j)if((unit->report.items[j].kind&XL6_SOURCE_REPORT_SOURCE) && !strcmp(path,unit->report.items[j].path)){
-                    found=1;unit->querySelections[i]=!strcmp(path,r->path);break;
+                    found=1;unit->querySelections[i]=!strcmp(path,r->path) ? WORD_SELECTION_EDITED : WORD_SELECTION_FIXED;break;
                 }
-                if(!found && from->selection->tokenRange.known)goto failed;
+                if(!found && from->selection->tokenRange.known){
+                    /* Generated declarations can have locations outside the
+                     * source report. Remember the name as a veto, never the
+                     * unverified location, even across later prefix edits. */
+                    unit->querySelections[i]=WORD_SELECTION_RECHECK;
+                    continue;
+                }
             }
             XL6_AstNode value={.kind=from->selection->kind,.source=from->selection->source,.tokenRange=from->selection->tokenRange};
             xls_ast_clone_options options={.bytes=wordBudget()-bytes};size_t owned=0;
@@ -218,10 +223,11 @@ xls_semantic_completion* xlsSemanticCompletionTryWordView(xls_semantic_completio
     for(size_t i=0;i<unit->query.count;++i){
         if(stopped(cancelled,user))goto failed;
         const XL6_CompletionItem* from=&unit->query.items[i];if(strncmp(from->name,result->query.prefix,edit.prefixSize))continue;
+        if(unit->querySelections[i]==WORD_SELECTION_RECHECK)goto failed;
         XL6_CompletionItem* to=&result->query.items[result->query.count++];*to=*from;to->selection=NULL;
         if(from->selection){
             XL6_AstNode value={.kind=from->selection->kind,.source=from->selection->source,.tokenRange=from->selection->tokenRange};
-            if(unit->querySelections[i] && value.tokenRange.known){
+            if(unit->querySelections[i]==WORD_SELECTION_EDITED && value.tokenRange.known){
                 if(value.tokenRange.startOffset<edit.before.endOffset && value.tokenRange.endOffset>edit.before.startOffset)goto failed;
                 if(!xlsCursorWordMapRange(&edit,&value.tokenRange,&value.tokenRange))goto failed;
             }

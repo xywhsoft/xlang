@@ -26,11 +26,34 @@ func main(...) as int
  """
 MODES = {'read': 'return score.zzVOld', 'write': 'score.zzVOld = 7\n return 0',
          'compound': 'score.zzVOld += 1\n return 0'}
+GRID = """class Grid
+ get zzValue(int i) as int
+  return i
+ end
+ get zzValue(string key) as string
+  return key
+ end
+ let zzValue(int i,int value)
+ end
+ get zzView(int i) as int
+  return i+1
+ end
+ let zzVisit(int i,int value)
+ end
+end
+func main(...) as int
+ auto g=Grid()
+ int zzVariant=1
+ int zzVisible=2
+ """
+INDEXED = {'read': 'return g.zzVOld[1]', 'write': 'g.zzVOld[1] = 7\n return 0',
+           'compound': 'g.zzVOld[1] += 1\n return 0', 'argument': 'return g.zzValue[zzVOld]'}
 
 
-def measure(client, path, size, mode, edits):
+def measure(client, path, size, mode, edits, indexed=False):
     base, _, helpers = corpus(size, 'middle')
-    source = base.replace(BODY, BOX + MODES[mode] + '\nend\n')
+    body = GRID + INDEXED[mode] if indexed else BOX + MODES[mode]
+    source = base.replace(BODY, body + '\nend\n')
     start = source.index('zzVOld')
     origin = position(source, start)
 
@@ -41,10 +64,12 @@ def measure(client, path, size, mode, edits):
         return dict(start=pos(left), end=pos(right))
 
     doc = CompletionDocument(client, path, True, source, kinds=[2, 3, 5, 6, 7, 10, 21])
-    accessor = 'get ' if mode == 'read' else 'let '
-    labels = ['zzValue']
-    if mode != 'compound':
-        labels.append('zzView' if mode == 'read' else 'zzVisit')
+    if mode == 'argument':
+        accessor, kind, labels = 'int ', 6, ['zzVariant', 'zzVisible']
+    else:
+        accessor, kind, labels = 'get ' if mode == 'read' else 'let ', 10, ['zzValue']
+        if mode != 'compound':
+            labels.append('zzView' if mode == 'read' else 'zzVisit')
     decl = {label: location(path, source, label, source.index(accessor + label) + 4) for label in labels}
     times = []
     for step in range(edits+1):
@@ -58,20 +83,20 @@ def measure(client, path, size, mode, edits):
                                                        contentChanges=[change]))
         result = client.call('textDocument/completion', params)
         times.append((time.perf_counter_ns()-begin)/1e6)
-        expected = ['zzValue'] if insert else labels
+        expected = labels[:1] if insert else labels
         items = result['items']
         if not (result['version'] == version and result['available'] and not result['isIncomplete']
                 and result['prefix'] == ('zzVa' if insert else 'zzV')
                 and result['replacementRange'] == result['itemDefaults']['editRange'] == span(0, 6+insert)
                 and sorted(item['label'] for item in items) == sorted(expected)
-                and all(x['kind'] == 10 and x['detail'] == 'int' and 'textEdit' not in x
+                and all(x['kind'] == kind and x['detail'] == 'int' and 'textEdit' not in x
                         and x['data']['declaration'] == decl[x['label']] for x in items)):
             raise ValueError((mode, size, version, items[:3]))
     work = result['analysis']
     if not (work['builds'] == work['cursorFullParses'] == 1
             and work['cursorFragmentParses'] == work['wordViews'] == edits
             and work['cursorReusedDeclarations'] == (helpers+1)*edits):
-        raise ValueError(f'Unexpected incremental work after {mode} edits')
+        raise ValueError(f'Unexpected incremental work after {mode} edits: {work}')
     return dict(bytes=len(source.encode()), helpers=helpers, mode=mode, coldMs=times[0],
                 firstEditMs=times[1], subsequentMs=distribution(times[2:]), samplesMs=times,
                 work={k: work[k] for k in ('builds', 'cursorFullParses', 'cursorFragmentParses',
@@ -83,6 +108,7 @@ def main():
     for key in ('server', 'compiler', 'output'):
         ap.add_argument('--' + key, required=True, type=Path)
     ap.add_argument('--edits', type=int, default=34)
+    ap.add_argument('--indexed', action='store_true', help='Use overloaded indexed accessors and edit their arguments')
     args = ap.parse_args()
     if not 4 <= args.edits <= 256:
         ap.error('Choose 4..256 edits')
@@ -94,15 +120,15 @@ def main():
     path = out/'main.xl'
     path.write_bytes(b'// unsaved document\n')
     protected = {str(x.resolve()): digest(x) for x in (args.server, args.compiler, path, Path(__file__))}
-    report = dict(status='failed', inputs=protected, edits=args.edits, runs=[])
+    report = dict(status='failed', inputs=protected, edits=args.edits, indexed=args.indexed, runs=[])
     try:
         program = dict(path=args.server.resolve(), sha256=digest(args.server))
         with runtime_programs({'server': program}, runtime) as active:
             for size in (8192, 1048576):
-                for mode in MODES:
+                for mode in (INDEXED if args.indexed else MODES):
                     client = AutomaticClient(Path(active['server']['path']), out/'absent-xl', out)
                     try:
-                        record = measure(client, path, size, mode, args.edits)
+                        record = measure(client, path, size, mode, args.edits, args.indexed)
                         report['runs'].append(record)
                         print(size, mode, record['subsequentMs'], record['work'], flush=True)
                     finally:
