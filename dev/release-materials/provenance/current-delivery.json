@@ -7012,10 +7012,10 @@
     },
     {
       "path": "release/linux_x64/xlang-ls",
-      "sha256": "f9d921b3163e0655a4d7fe864ddd1880c4015e68de35fd69ec573d276e1be5f7",
-      "bytes": 6882000,
-      "origin": "lsp-import-navigation-local-delivery-20261213",
-      "previousSha256": "e9b9c5533d8a41d936fe9a9642e8d1b25cc42a2a38b5824ea73f4823c6a18df5"
+      "sha256": "9d7439d10896c3389f022d960a22bcc58621a96370754c503d7e43dfeafbdaac",
+      "bytes": 6886232,
+      "origin": "lsp-entry-miss-local-delivery-20261213",
+      "previousSha256": "f9d921b3163e0655a4d7fe864ddd1880c4015e68de35fd69ec573d276e1be5f7"
     },
     {
       "sha256": "8042b26ffc0e63a2dd6e3fa20d2001df578ce9bd615caacdf9ed2b79cc95acd4",
@@ -7039,11 +7039,11 @@
       "previousSha256": "c16bf9eb661f5ba3be74207398c0b1a91a4dc8659d979402d2d0a20bedf710da"
     },
     {
-      "sha256": "107599906922347df409c627768f0a5cd853f3e5c7c2361ff94e30c81fcd8bf8",
-      "bytes": 11782370,
+      "sha256": "0630b197e1e19574da4ee741a0e83d8fa584259e671042e2f9ebf6c746d89a79",
+      "bytes": 11788010,
       "path": "release/win_x64/xlang-ls.exe",
-      "origin": "lsp-import-navigation-local-delivery-20261213",
-      "previousSha256": "5f7efd2d6c6f29ae7859105ed283ad5e7d37656659e06dceaf244c1cfd33d3e7"
+      "origin": "lsp-entry-miss-local-delivery-20261213",
+      "previousSha256": "107599906922347df409c627768f0a5cd853f3e5c7c2361ff94e30c81fcd8bf8"
     },
     {
       "sha256": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
@@ -7966,16 +7966,16 @@
   },
   "localIdeLspRuntime": {
     "schema": 1,
-    "stage": "import-navigation",
+    "stage": "entry-miss",
     "directory": "release/win_x64",
-    "provenance": "dev/release-materials/provenance/lsp-import-navigation-local-delivery-20261213.json",
-    "sourceCommit": "74ad1132324fad0a312c6bfa8417ecf424681356",
-    "languageServerVersion": "0.143",
+    "provenance": "dev/release-materials/provenance/lsp-entry-miss-local-delivery-20261213.json",
+    "sourceCommit": "605d5bdf7e3613e4ff9992570b61a5cb0ded33e7",
+    "languageServerVersion": "0.145",
     "displayVersion": "0.6.2",
     "ideRuntimeLibrary": "xlang_ide_xge.dll",
     "runtime": {
       "xlang_ide.exe": "9b2bfd77eff22f3dada5696d316bb951df516cfdbdb8eab2e90f1018cc98a2a7",
-      "xlang-ls.exe": "107599906922347df409c627768f0a5cd853f3e5c7c2361ff94e30c81fcd8bf8",
+      "xlang-ls.exe": "0630b197e1e19574da4ee741a0e83d8fa584259e671042e2f9ebf6c746d89a79",
       "xlang_ide_xge.dll": "fcff647fb16551b940f7b9191bd1abded97e0fc2c6a0383ff6999f2af3299ae9",
       "update.exe": "4c5266fce0a541b9b96fe92b3d2f7d94598aff3b052e420b08b6d47db5e5c6c2"
     },
@@ -7986,9 +7986,9 @@
       "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3"
     },
     "readiness": {
-      "path": "F:/CodexTestData/xlang-lsp-0508-imports/formal/independent-calibration/readiness.json",
-      "sha256": "2864e76ed5ee571e284efc79579108e750daa6baab9a7f894b9d13499821ee8d",
-      "bytes": 4656
+      "path": "F:/CodexTestData/xlang-lsp-0512-entry-miss/formal/readiness.json",
+      "sha256": "bc179aa70ee72e98a177584dc61a74d26378b81d7dae7e8c03774529e489176e",
+      "bytes": 4659
     },
     "functionalAcceptancePassed": true,
     "originalProgramNamesPaired": true,
@@ -7997,16 +7997,16 @@
   },
   "localIdeLspCandidate": {
     "schema": 1,
-    "stage": "windows-0.143-import-navigation",
+    "stage": "windows-0.145-entry-miss",
     "status": "installed-locally",
-    "provenance": "dev/release-materials/provenance/lsp-import-navigation-local-delivery-20261213.json",
-    "sourceCommit": "74ad1132324fad0a312c6bfa8417ecf424681356",
-    "languageServerVersion": "0.143",
-    "defaultLanguageServerVersion": "0.143",
+    "provenance": "dev/release-materials/provenance/lsp-entry-miss-local-delivery-20261213.json",
+    "sourceCommit": "605d5bdf7e3613e4ff9992570b61a5cb0ded33e7",
+    "languageServerVersion": "0.145",
+    "defaultLanguageServerVersion": "0.145",
     "server": {
       "path": "release/win_x64/xlang-ls.exe",
-      "sha256": "107599906922347df409c627768f0a5cd853f3e5c7c2361ff94e30c81fcd8bf8",
-      "bytes": 11782370
+      "sha256": "0630b197e1e19574da4ee741a0e83d8fa584259e671042e2f9ebf6c746d89a79",
+      "bytes": 11788010
     },
     "gui": {
       "path": "release/win_x64/xlang_ide.exe",
@@ -8015,26 +8015,26 @@
     },
     "sdkDllSha256": "fcff647fb16551b940f7b9191bd1abded97e0fc2c6a0383ff6999f2af3299ae9",
     "candidateReport": {
-      "path": "F:/CodexTestData/xlang-lsp-0508-imports/pair/formal-candidate.json",
-      "sha256": "5b3feedde514d69834ea187a3a4257b74709796d799351f16b8ea32b04742035",
-      "bytes": 2567
+      "path": "F:/CodexTestData/xlang-lsp-0512-entry-miss/pair/formal-candidate.json",
+      "sha256": "afb2ac168424a58e7d0e92ba2b78da9e8cd0baa70729b07cea3dfb584b11e5ed",
+      "bytes": 2585
     },
     "readiness": {
-      "path": "F:/CodexTestData/xlang-lsp-0508-imports/formal/independent-calibration/readiness.json",
-      "sha256": "2864e76ed5ee571e284efc79579108e750daa6baab9a7f894b9d13499821ee8d",
-      "bytes": 4656
+      "path": "F:/CodexTestData/xlang-lsp-0512-entry-miss/formal/readiness.json",
+      "sha256": "bc179aa70ee72e98a177584dc61a74d26378b81d7dae7e8c03774529e489176e",
+      "bytes": 4659
     },
     "functionalAcceptancePassed": true,
     "performanceComparisonPassed": true,
     "comparisonReceipt": {
-      "path": "F:/CodexTestData/xlang-lsp-0508-imports/formal/comparison/qualification.json",
-      "sha256": "71c2c1124d0e5c75b5800c1b0f79b31610504dd2dbf71cd5945158e047d34194",
-      "bytes": 3727
+      "path": "F:/CodexTestData/xlang-lsp-0512-entry-miss/formal/comparison/qualification.json",
+      "sha256": "96aa525b1a9f1c0967c6df2cc0d45c69dbe0a8940606f825a2264777f76d9bc8",
+      "bytes": 3735
     },
     "calibrationReceipt": {
-      "path": "F:/CodexTestData/xlang-lsp-0508-imports/formal/independent-calibration/calibration/qualification.json",
-      "sha256": "b825dc08b7187f3818946dbf67d70e8686305a0f511b06bf213c01963f5a7cf4",
-      "bytes": 3819
+      "path": "F:/CodexTestData/xlang-lsp-0512-entry-miss/formal/calibration/qualification.json",
+      "sha256": "0e070d485bfb8b2024bebc042d3b6d94abdbbf86b637df7419b70da1e91d4eed",
+      "bytes": 3799
     },
     "defaultRuntimeReplaced": true,
     "formalRelease": false,
@@ -8147,13 +8147,13 @@
   "localLinuxLspRuntime": {
     "schema": 1,
     "directory": "release/linux_x64",
-    "provenance": "dev/release-materials/provenance/lsp-import-navigation-local-delivery-20261213.json",
-    "sourceCommit": "74ad1132324fad0a312c6bfa8417ecf424681356",
-    "languageServerVersion": "0.143",
+    "provenance": "dev/release-materials/provenance/lsp-entry-miss-local-delivery-20261213.json",
+    "sourceCommit": "605d5bdf7e3613e4ff9992570b61a5cb0ded33e7",
+    "languageServerVersion": "0.145",
     "program": {
       "path": "release/linux_x64/xlang-ls",
-      "sha256": "f9d921b3163e0655a4d7fe864ddd1880c4015e68de35fd69ec573d276e1be5f7",
-      "bytes": 6882000
+      "sha256": "9d7439d10896c3389f022d960a22bcc58621a96370754c503d7e43dfeafbdaac",
+      "bytes": 6886232
     },
     "preservedEngine": {
       "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
