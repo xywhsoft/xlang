@@ -1,6 +1,8 @@
 """Regression checks for offline compiler recovery. Run in a full checkout."""
 import hashlib
+import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -105,6 +107,26 @@ class PinnedFrontendTests(unittest.TestCase):
         self.assertIn(b'--frontend-root', result.stderr)
         self.assertIn(b'--pinned-frontend', result.stderr)
         self.assert_clean_failure()
+
+    @unittest.skipUnless(os.name == 'nt', 'Windows IDE build')
+    def test_ide_rejects_conflicts_before_sdk_checks_or_publication(self):
+        # Never exercise argument rejection against the installed release.
+        tools = self.root / 'ide/tools'
+        tools.mkdir(parents=True)
+        script = tools / 'build.ps1'
+        shutil.copyfile(REPO / 'ide/tools/build.ps1', script)
+        base = ['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File',
+                str(script), '-PinnedFrontend', '-ReleaseDirectory', str(self.output)]
+        for args, diagnostic in [
+                (['-FrontendRoot', str(self.root)], b'PinnedFrontend cannot be combined'),
+                (['-GuiOnly'], b'PinnedFrontend cannot be combined'),
+                (['-CandidateOnly', '-Tests'], b'The pinned candidate build')]:
+            with self.subTest(args=args):
+                result = subprocess.run(base + args, capture_output=True, cwd=self.root, timeout=30)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(diagnostic, result.stderr)
+                self.assertFalse((self.root / 'ide/build').exists())
+                self.assert_clean_failure()
 
 
 if __name__ == '__main__':

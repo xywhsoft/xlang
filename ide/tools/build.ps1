@@ -1,6 +1,9 @@
 [CmdletBinding()]
-param([ValidateSet('Debug','Release')][string]$Configuration='Debug', [switch]$Tests, [string]$FrontendRoot='', [string]$ReleaseDirectory='', [switch]$GuiOnly, [string]$LanguageServerPath='', [switch]$EnableCLsp, [switch]$CandidateOnly, [string]$XgeSdkRoot='')
+param([ValidateSet('Debug','Release')][string]$Configuration='Debug', [switch]$Tests, [string]$FrontendRoot='', [string]$ReleaseDirectory='', [switch]$GuiOnly, [string]$LanguageServerPath='', [switch]$EnableCLsp, [switch]$CandidateOnly, [string]$XgeSdkRoot='', [switch]$PinnedFrontend)
 $ErrorActionPreference='Stop'
+if ($PinnedFrontend -and ($FrontendRoot -or $GuiOnly)) { throw 'PinnedFrontend cannot be combined with FrontendRoot or GuiOnly.' }
+if ($CandidateOnly -and -not ($GuiOnly -or $PinnedFrontend)) { throw 'CandidateOnly requires GuiOnly or PinnedFrontend.' }
+if ($PinnedFrontend -and $CandidateOnly -and $Tests) { throw 'The pinned candidate build does not publish the runtime needed by Tests.' }
 function Get-XideSha256([string]$Path) {
     $stream=[IO.File]::OpenRead($Path)
     $hasher=[Security.Cryptography.SHA256]::Create()
@@ -22,7 +25,7 @@ if ($GuiOnly) {
     $languageServerHash=Get-XideSha256 $LanguageServerPath
 } elseif ($LanguageServerPath) { throw 'LanguageServerPath is only valid with GuiOnly.' }
 [void](New-Item -ItemType Directory -Path $objectRoot -Force)
-[void](New-Item -ItemType Directory -Path $releaseRoot -Force)
+if (-not $CandidateOnly) { [void](New-Item -ItemType Directory -Path $releaseRoot -Force) }
 $versionPath=Join-Path $ideRoot 'data\version.json'
 $displayVersion=(Get-Content -LiteralPath $versionPath -Raw | ConvertFrom-Json).displayVersion
 if ($displayVersion -isnot [string] -or $displayVersion -notmatch '^\d{1,5}\.\d{1,5}\.\d{1,5}$') { throw 'Invalid IDE displayVersion in data/version.json.' }
@@ -158,7 +161,7 @@ function Assert-XideCatalog {
     if ($LASTEXITCODE -ne 0) { throw 'IDE catalog is stale; regenerate it against the current accepted compiler release.' }
 }
 # Reject stale runtime assets before compiling or replacing any program.
-if (-not $CandidateOnly) { Assert-XideCatalog } elseif (-not $GuiOnly) { throw 'CandidateOnly requires GuiOnly; it compiles without publishing runtime files.' }
+if (-not $CandidateOnly) { Assert-XideCatalog }
 $appResources = Join-Path $objectRoot 'xlang_ide.res.o'
 & $resourceCompiler '-I' (Join-Path $ideRoot 'data') '-I' $objectRoot '-i' (Join-Path $ideRoot 'data\xlang_ide.rc') '-O' 'coff' '-o' $appResources
 if ($LASTEXITCODE -ne 0) { throw 'Application icon resource compilation failed.' }
@@ -173,7 +176,7 @@ $privateImport = Join-Path $objectRoot 'xide-runtime.lib'
 if ($LASTEXITCODE -ne 0) { throw 'Private IDE runtime import derivation failed.' }
 $runtimeLibrary = Get-Content -LiteralPath ([IO.Path]::ChangeExtension($privateImport,'json')) -Raw | ConvertFrom-Json
 $libraries = @($privateImport,'-lm','-lws2_32','-lwinhttp','-liphlpapi','-lgdi32','-luser32','-lshell32','-lopengl32','-lole32','-lwinmm','-lavrt','-lversion','-lbcrypt','-ladvapi32')
-if (-not $FrontendRoot) {
+if (-not $PinnedFrontend -and -not $FrontendRoot) {
     $portableInputs=Join-Path $ideRoot 'data\portable-build-inputs.json'
     if (Test-Path -LiteralPath $portableInputs) {
         $portableConfig=Get-Content -LiteralPath $portableInputs -Raw | ConvertFrom-Json
@@ -191,7 +194,11 @@ if ($GuiOnly) {
     $pendingServer=$LanguageServerPath
 } else {
 $nativeRoot=Join-Path $objectRoot ('lsp-'+[Guid]::NewGuid().ToString('N'))
-$nativeArguments=@('-X','utf8','-B',(Join-Path $PSScriptRoot 'build_lsp_core.py'),'--server','--frontend-root',$FrontendRoot,'--output',$nativeRoot,'--cc',$compiler,'--configuration',$Configuration)
+$nativeArguments=@('-X','utf8','-B',(Join-Path $PSScriptRoot 'build_lsp_core.py'),'--server','--output',$nativeRoot,'--cc',$compiler,'--configuration',$Configuration)
+if ($PinnedFrontend) {
+    $nativeArguments+='--pinned-frontend'
+    $FrontendRoot=Join-Path $nativeRoot 'frontend-inputs'
+} else { $nativeArguments+=@('--frontend-root',$FrontendRoot) }
 if (-not $Tests) { $nativeArguments+='--skip-tests' }
 & python @nativeArguments
 if ($LASTEXITCODE -ne 0) { throw 'Standalone language server/core build failed.' }
@@ -205,7 +212,13 @@ $guiStaging=Join-Path $objectRoot 'xlang_ide.link.exe'
 if ($LASTEXITCODE -ne 0) { throw 'GUI link failed.' }
 Assert-XideBuildInputs $buildInputs
 if ($CandidateOnly) {
-    @{configuration=$Configuration;cLspEnabled=[bool]$EnableCLsp;candidateOnly=$true;inputs=$buildInputs;languageServerSha256=$languageServerHash;compiler=$compiler;flags=$flags;objects=$objects;resources=$appResources;libraries=$libraries;runtime=$releaseRoot;runtimeLibrary=$runtimeLibrary;outputs=@{xlang_ide=(Get-XideSha256 $guiStaging)}} | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $objectRoot 'gui-candidate-build-inputs.json') -Encoding utf8
+    if ((Get-XideSha256 $pendingServer) -ne $languageServerHash) { throw 'Language server changed during the candidate build.' }
+    $candidate=@{configuration=$Configuration;cLspEnabled=[bool]$EnableCLsp;candidateOnly=$true;inputs=$buildInputs;languageServerSha256=$languageServerHash;compiler=$compiler;flags=$flags;objects=$objects;resources=$appResources;libraries=$libraries;runtime=$releaseRoot;runtimeLibrary=$runtimeLibrary;outputs=@{xlang_ide=(Get-XideSha256 $guiStaging)}}
+    if ($nativeBuildReceipt) {
+        $candidate.languageServerBuild=$nativeBuildReceipt
+        $candidate.languageServerPath=$pendingServer
+    }
+    $candidate | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $objectRoot 'gui-candidate-build-inputs.json') -Encoding utf8
     Write-Host "GUI candidate compiled; no runtime files published: $guiStaging"
     return
 }
