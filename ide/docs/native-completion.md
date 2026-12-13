@@ -1,5 +1,57 @@
 # 原生 xlang 语义补全
 
+## 通过协议使用方法和属性（0.161 至 0.163）
+
+将下面的示例保存为 `values.xl`，运行后会打印 `hello`。在 `edit` 函数中输入 `view.` 可以看到 `echo`。这里的 `view` 声明为 `Values<string>`，因此 `echo` 的参数和返回值都是 `string`。只有实现类 `Strings` 声明的 `data` 字段不会出现在协议成员列表里。
+
+```xlang
+protocol Values<T>
+    func echo(T text) as T
+    get cell(int key) as T
+    let cell(int key, T value)
+end
+
+class Strings
+    array<string> data = array["xlang"]
+    func echo(string text) as string
+        return text
+    end
+    get cell(int key) as string
+        return self.data[key]
+    end
+    let cell(int key, string value)
+        self.data[key] = value
+    end
+end
+
+func edit(Values<string> view)
+    view.cell[0] = view.echo("hello")
+    println(view.cell[0])
+end
+
+func main(...) as int
+    Strings items = Strings()
+    edit(items)
+    return 0
+end
+```
+
+在 `edit` 函数中尝试以下操作，`▏` 表示光标位置。
+
+| 编辑位置 | 预期行为 |
+| --- | --- |
+| `view.ec▏ho("hello")` | 按 Ctrl+Space 查找方法，接受后替换完整名称并保留实参。 |
+| `view.ce▏ll[0] = view.echo("hello")` | 选择可写的 `let cell`，检查下标和写入的值。 |
+| `println(view.ce▏ll[0])` | 选择可读的 `get cell`。 |
+| `view.cell[▏0] = "hello"` | 按 Ctrl+Shift+Space 查看 `view.cell[int key] = string`。 |
+| `view.ec▏ho("hello"` | 缺少右括号时仍能补全方法名。按 Tab 接受后，右括号仍需自己补齐。 |
+
+方法重载保留独立的参数列表和协议声明位置。无参属性返回容器时，补全也检查容器接受的下标类型与数量。复合赋值要求候选同时可读、可写，并且运算符与右值类型匹配。接收者和参数仍在编辑时，静态检查会使用当前原文。
+
+恢复未闭合调用时，光标必须位于同一行内紧接调用或下标的名称上，也可以放在成员访问的点号后。括号不匹配、后方另有未闭合调用或下标中完全没有表达式时，服务不会猜测参数。
+
+[方法与重载](../tools/check_lsp_protocol_methods.py) · [属性与下标](../tools/check_lsp_protocol_properties.py) · [未闭合调用](../tools/check_lsp_callee_recovery.py)
+
 ## 带下标的实例属性（0.155 至 0.160）
 
 在 IDE 里打开下面的代码。试着只删掉 `cell` 的末尾两个字母，在 `grid.ce` 后按 Ctrl+Space。按 Tab 或 Enter 选中 `cell`，右侧的 `[row, 0] += 2` 会保留。Ctrl+Z 撤销这一步。运行完整示例会打印 `12`。
