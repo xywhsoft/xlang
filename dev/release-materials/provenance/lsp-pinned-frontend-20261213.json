@@ -1,0 +1,174 @@
+{
+  "schema": 1,
+  "date": "2026-12-13",
+  "scope": "Offline compiler recovery and cold candidate builds for xlang-ls 0.147. No runtime installation, publication, binary identity or new latency qualification.",
+  "engine": "9ac7cb783acd1554af8a6dd49c73af2eee1743ed",
+  "productVersion": "0.6.2",
+  "frontendProfile": "current-currency-20261202",
+  "sdkPatchSha256": "06c11d520f186f5b1edc62e12aa92f4031576d059467534ab2585990093cb971",
+  "frontendPinsSha256": "cfe63ce246e0a713c768abce283588d1ae581b1e3058b819f72c85504ac39af2",
+  "source": "df9cbb80c2213480670e5f48015cccca107a68b3",
+  "cleanTreeFiles": 2927,
+  "languageCases": 25,
+  "sourceManifestSha256": "d2e80bf6fd31fef7de9f62b3a31f825b2a4e9a7f4302f2714c747cd42a9b29c9",
+  "pairedSource": "9e9d0dd120673735fa15794afbef918afd675b1f",
+  "pairedSourceNote": "The Windows pair used the updated build.ps1 with the archived IDE. Both platforms used the same production sources as the final checkout, verified against the full build snapshot with line endings normalized.",
+  "evidence": "F:\\CodexTestData\\xlang-lsp-0516-rebuild",
+  "compilerOutputs": "D:\\GIT\\x-lang\\ide\\build\\Release\\lsp-0516-rebuild",
+  "controls": {
+    "windows": {
+      "passed": 9,
+      "logSha256": "0f00467132f91bb405a02979f984ee575c2cc64d284c4283291682e6ac6f2b46"
+    },
+    "linux": {
+      "passed": 8,
+      "logSha256": "2ed387eb5f2464ebfa38fd6f15f69413722f44f755bb212f94a140b1e675e0a9"
+    },
+    "benchmark": {
+      "passed": 71,
+      "logSha256": "e2a9f265dc73d3a8a70cd221bd07ee751e5ac09e7f4ac6b013b659d4eacdb45b"
+    },
+    "profile": {
+      "passed": 35,
+      "logSha256": "8e116f177cca936f127dc8c7523e0649b5f6ceb70437a76858646364aedb80e1"
+    }
+  },
+  "unchangedInstalledWindows": {
+    "xl.exe": "4a035e0425f4e0b3dc555a656d4448aec09a4daa27e150d37c2f2240eccff5fe",
+    "xl.dll": "2406ef6dc702810adb73235dbc2b7ec85ce36ffd69a98cf0f569ed234d91f800",
+    "xlc.dll": "da7c982e5a5ef52bcd4188d385fe9a2483f121f07e61c1d29fa5fc7dfbc735d6",
+    "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+    "xlang_ide_xge.dll": "fcff647fb16551b940f7b9191bd1abded97e0fc2c6a0383ff6999f2af3299ae9",
+    "xlang_ide.exe": "745f9d5c9e3bcacdc9d1c26d439f3eb1e123f437027b0c1e42ad9ad6adfc4404",
+    "xlang-ls.exe": "84bf81feb348d9e3537e7e3c3694ca28b4f7b55760d06d686de14421c5cd072a"
+  },
+  "unchangedInstalledLinux": {
+    "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+    "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+    "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907",
+    "xlang-ls": "074123e931d8ba146fdd959728a24e6bd399ec9f525dda8589311e50017355c0"
+  },
+  "windowsPair": {
+    "buildReceiptSha256": "cf548126f8b91108eb48b781398d11a0e9362d7444fddd0d85ff38ae61f62109",
+    "checkedFrontendFiles": 472,
+    "inputs": 990,
+    "objects": 139,
+    "server": "ecc747f9038625cf1e47f44d6a03c3315906bc4dcf068bef971465e79f7f35de",
+    "compilerSha256": "9a52de3e3af8f4896e963c4b68ed159f049954775decb20e421cd75d51aab6ed",
+    "fixtureExecutables": 0,
+    "serverDllImports": [
+      "IPHLPAPI.DLL",
+      "KERNEL32.dll",
+      "msvcrt.dll",
+      "ole32.dll",
+      "SHELL32.dll",
+      "VERSION.dll",
+      "WS2_32.dll"
+    ],
+    "ide": "77ecbec2a080f77ad71500c882426a8fa0a2db9563e5556cdf28d60b6f494154",
+    "guiObjects": 212,
+    "privateSdkDll": "788cd8ed72d4921e40b8983ecb6f7ffe93108ac86cbebca2fcd6023b72b3c0bf",
+    "guiBuildReceiptSha256": "3c192d1c35c48d543f9ccbe8055908e496ca937872f20914ad8c1140137685c9",
+    "protocol": {
+      "passed": 62,
+      "receiptSha256": "71b9fde31b38427d21f54236bcefba3f38a261596ae5cb72329ca644b355870a"
+    },
+    "gui": {
+      "passed": 19,
+      "receiptSha256": "4323504d0148265478accabfdf3695766823b911256d91ad15a234ac905b52b3",
+      "checks": [
+        "render-c",
+        "render-xl",
+        "references_view_test",
+        "references_view_test-implementations",
+        "catalog_view_test",
+        "completion_view_test",
+        "definition_view_test-type-facts",
+        "input_test",
+        "automatic_diagnostics_view_test",
+        "formatting_view_test",
+        "formatting_view_test-manual",
+        "call_hierarchy_view_test",
+        "call_hierarchy_view_test-manual",
+        "call_hierarchy_view_test-types",
+        "call_hierarchy_view_test-types-manual",
+        "selection_view_test",
+        "selection_view_test-manual",
+        "signature_view_test",
+        "signature_frame_test"
+      ]
+    }
+  },
+  "linux": {
+    "buildReceiptSha256": "6045c57abd0b64aa66fef63697b2efb66ca310158755bdf8ac13231a4cc0a873",
+    "checkedFrontendFiles": 472,
+    "inputs": 935,
+    "objects": 117,
+    "server": "c5e62fc13b0cc49247211c9e8980b5d0f5cfb48d718e586be92db14e34a3e110",
+    "compilerSha256": "b5f1b773a7c733738352000c92a077dc5852a1a2fc6d836b1e411be1e9ec5f88",
+    "fixtureExecutables": 0,
+    "serverDllImports": [],
+    "protocol": {
+      "passed": 61,
+      "receiptSha256": "d38423d7f1a43a237948e5c360c5730af7e5a0a76e924968b246c1c24425c094"
+    }
+  },
+  "windowsFullBuild": {
+    "buildReceiptSha256": "9064300bd040d0ae902b5a6d80e78d88a81bdd57b9db3f2e8b2b84e4758e5993",
+    "checkedFrontendFiles": 472,
+    "inputs": 1323,
+    "objects": 395,
+    "server": "22758b5331eabcb7f5b286809a77fcdb48ccb83cf0d590c37225f0797d66da7b",
+    "compilerSha256": "9a52de3e3af8f4896e963c4b68ed159f049954775decb20e421cd75d51aab6ed",
+    "fixtureExecutables": 248,
+    "serverDllImports": [
+      "IPHLPAPI.DLL",
+      "KERNEL32.dll",
+      "msvcrt.dll",
+      "ole32.dll",
+      "SHELL32.dll",
+      "VERSION.dll",
+      "WS2_32.dll"
+    ],
+    "executedNativeFixtures": {
+      "receiptSha256": "8643921c87dd69eeb32d05a644a275029b441b74afc42ab40b7a765bb09853af",
+      "passed": 19,
+      "names": [
+        "analysis_completion_annotations_test.exe",
+        "analysis_completion_body_failure_test.exe",
+        "analysis_completion_body_test.exe",
+        "analysis_completion_candidates_test.exe",
+        "analysis_completion_import_errors_test.exe",
+        "analysis_completion_pool_fault_test.exe",
+        "analysis_completion_session_test.exe",
+        "analysis_completion_unit_fault_test.exe",
+        "analysis_completion_unit_test.exe",
+        "analysis_completion_visibility_test.exe",
+        "analysis_context_fault_test.exe",
+        "analysis_cursor_memo_test.exe",
+        "analysis_cursor_source_memo_test.exe",
+        "analysis_cursor_syntax_test.exe",
+        "analysis_index_storage_test.exe",
+        "analysis_input_usage_test.exe",
+        "analysis_ir_topology_test.exe",
+        "analysis_model_source_test.exe",
+        "analysis_overlay_owner_test.exe"
+      ]
+    }
+  },
+  "notes": [
+    "The full Windows build linked all native fixtures. The selected fixtures were executed against the real runtime under temporary executable names.",
+    "The GUI suite ran in an isolated copy with a matched SDK because its private DLL differs from the installed version. Protocol tests used the original runtime directories.",
+    "Full build source includes the previous working-tree corrections to analysis_model_source_test.c and analysis_completion_unit_fault_test.c, checked separately and committed in 670d41589."
+  ],
+  "warningCleanup": {
+    "revision": "07354c3bc98b8269eebc3ad90c7213f2283e1974",
+    "scope": "Recompiled both affected Windows units with -Werror and verified byte-identical .o files against the full build. No relink or reinstallation.",
+    "receiptSha256": "aa4567da917d2ce0425760855c1c5be2bcf81acee454bdc5b7b1f71dc4952ef7",
+    "objectSha256": {
+      "analysis_ir_topology_test": "9eaf600ca45bf5fad3f97d5fc8690bcd830fde3939fb47662545d99fd4971f8d",
+      "runtime": "016ffa74935aba78b8370f6b829b0e7d830199319dd404a9d5d2dde7f034988d"
+    }
+  },
+  "status": "passed"
+}

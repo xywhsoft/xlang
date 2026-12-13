@@ -30,6 +30,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File ide/tools/build.ps1 -Configu
 
 ## 输入来源和核对
 
+在[双平台重建验收记录](../../dev/release-materials/provenance/lsp-pinned-frontend-20261213.json)中，Windows 候选通过 62 组协议和 19 项 GUI 检查，Linux 候选通过 61 组协议检查。Windows 完整构建还链接了 248 个原生测试程序，实际执行了其中 19 个。发布目录沿用此前的 0.147。
+
 当前锁定的引擎提交为 `9ac7cb783acd1554af8a6dd49c73af2eee1743ed`。可先运行 `git cat-file -e "9ac7cb783acd1554af8a6dd49c73af2eee1743ed^{commit}"` 检查本地是否有该提交。浅克隆或缺少对象时，先补齐这段历史，或使用上面的显式前端目录。构建脚本不会切换分支、重置工作区或主动下载引擎。
 
 [恢复工具](../tools/native_pinned_frontend.py) 从该提交读取 466 个编译器和 XRT 文件，以及同一提交中 `dev/release-materials/sources/lsp-current-async-frontend-20261103/frontend/release/include/` 的 6 个 SDK 头文件。生成的 SDK 不随运行目录纳入 Git。工具只在临时目录中应用[头文件差异](../tools/native_current_currency_sdk.patch)，更新 `xl.h`、`xl_version.h`、`xrt_decl.h` 和 `xruntime_decl.h`。
