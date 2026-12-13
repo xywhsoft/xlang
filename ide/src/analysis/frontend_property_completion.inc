@@ -2,7 +2,28 @@ static int xlsSemCaptureIndex(XL6_SemContext* ctx,XL6_AstNode* index,const XL6_A
 {
     XL6_AstNode* member=index->childCount ? index->children[0] : NULL;
     if(!member || member->kind!=XL6_AST_MEMBER)return 0;
-    return xlsSemCaptureAt(ctx,member,assignment,index);
+    if(xlsSemCaptureAt(ctx,member,assignment,index))return 1;
+
+    /* Overload selection needs the type of each index. A cursor inside one
+     * of them has no type yet. Check the receiver and arguments in source
+     * order, letting the usual marker hook capture the innermost scope.
+     * Leave disjoint ranges and ordinary container indexing alone. */
+    if(!member->childCount || !member->source || !member->source->completionQuery ||
+       (assignment && (assignment->kind!=XL6_AST_ASSIGN || xl6TextEquals(assignment->text,"?="))))return 0;
+    size_t count=xl6SemIndexArgCount(index);
+    for(size_t i=0;i<count;++i){
+        XL6_AstNode* arg=xl6SemIndexArgAt(index,i);
+        if(!arg || !arg->range.known || arg->range.startOffset>member->source->completionStart ||
+           arg->range.endOffset<member->source->completionEnd)continue;
+        if(!xl6SemLeftNamesClassProperty(ctx,member))return 0;
+        if(!xl6SemCheckExpr(ctx,member->children[0]))return 1;
+        for(size_t j=0;j<=i;++j){
+            XL6_AstNode* expr=xl6SemIndexArgAt(index,j);
+            if(!expr || !xl6SemCheckExpr(ctx,expr))break;
+        }
+        return 1;
+    }
+    return 0;
 }
 
 /* Only replace the selector. The index expressions belong to the original

@@ -269,6 +269,12 @@ static int verify(void* user)
  CHECK(prepare(&app,xl,indexedWrite,"zzOld",2) && invoke(&app) && has(v,"zzCell") && !has(v,"zzRead") && v->count==1);
  CHECK(key(&app,XUI_KEY_TAB,0) && strstr(xuiCodeEditGetText(xl->editor),"g.zzCell[1, 2] += 1 // keep\n"));
  CHECK(key(&app,'Z',XUI_MOD_CTRL) && !strcmp(xuiCodeEditGetText(xl->editor),indexedWrite));
+ const char* indexedArg="class Grid\n get zzCell(int i) as int\n return i\n end\n"
+                        " get zzCell(string key) as string\n return key\n end\nend\n"
+                        "func main(...) as int\n auto g=Grid()\n int rowLocal=1\n return g.zzCell[rowOld] // keep\nend\n";
+ CHECK(prepare(&app,xl,indexedArg,"rowOld",3) && invoke(&app) && has(v,"rowLocal") && v->count==1);
+ CHECK(key(&app,XUI_KEY_ENTER,0) && strstr(xuiCodeEditGetText(xl->editor),"return g.zzCell[rowLocal] // keep\n"));
+ CHECK(key(&app,'Z',XUI_MOD_CTRL) && !strcmp(xuiCodeEditGetText(xl->editor),indexedArg));
  const char* openArgument="func plus(int a,int b) as int\n return a+b\nend\nfunc main(...) as int\n int zzLocal=7\n return plus(7, \nend\n";
  CHECK(prepare(&app,xl,openArgument,"plus(7, ",8) && invoke(&app) && has(v,"zzLocal") && v->start==v->end);
  CHECK(key(&app,XUI_KEY_ESCAPE,0) && !strcmp(xuiCodeEditGetText(xl->editor),openArgument));

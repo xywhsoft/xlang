@@ -321,7 +321,13 @@ class PairedProtocolReceiptTests(unittest.TestCase):
         log = self.directory / 'indexed_property.log'
         log.write_text('passed', encoding='utf8')
         self.protocol['suites'].append(dict(name='indexed_property', logSha256=sha(log)))
-        for version in ('0.155', '0.1000', '1.0'):
+        self.check('0.155')
+        with self.assertRaisesRegex(ValueError, 'incomplete or out of order'):
+            self.check('0.156')
+        log = self.directory / 'property_arguments.log'
+        log.write_text('passed', encoding='utf8')
+        self.protocol['suites'].append(dict(name='property_arguments', logSha256=sha(log)))
+        for version in ('0.156', '0.1000', '1.0'):
             self.check(version)
 
     def test_paired_protocol_rejects_a_missing_suite_or_changed_log(self):
