@@ -48,8 +48,15 @@ static int importSites(char** paths,xls_module_store* store,XL6_SourceReport* re
  CHECK(xlsModuleGraphImportAt(graph,2,&site) && site.start==50 && site.end==row->size-1 && !strcmp(site.target,paths[2]));
  CHECK(!xlsModuleGraphImportAt(graph,3,&site) && !site.target && !xlsModuleGraphImportAt(NULL,0,NULL));
  xlsModuleGraphRelease(graph);
+ row->text="import /* dep /* nested */ dep */ dep";row->size=strlen(row->text);
  xlsModuleGraphBegin(&scope,store,NULL,32768);diamond(paths,1);
- for(size_t i=0;i<4097;++i)xlsModuleGraphRecordImport(report,paths[0],paths[1],6,"a.b");
+ xlsModuleGraphRecordImport(report,paths[0],paths[1],6,"dep");
+ graph=xlsModuleGraphEnd(&scope,report);
+ CHECK(graph && xlsModuleGraphImportCount(graph)==1 && xlsModuleGraphImportAt(graph,0,&site));
+ CHECK(site.start==row->size-3 && site.end==row->size);
+ xlsModuleGraphRelease(graph);
+ xlsModuleGraphBegin(&scope,store,NULL,32768);diamond(paths,1);
+ for(size_t i=0;i<4097;++i)xlsModuleGraphRecordImport(report,paths[0],paths[1],6,"dep");
  graph=xlsModuleGraphEnd(&scope,report);
  CHECK(graph && xlsModuleGraphInfo(graph).edges==3 && !xlsModuleGraphImportCount(graph));
  xlsModuleGraphRelease(graph);row->text=NULL;row->size=0;return 1;

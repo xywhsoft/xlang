@@ -77,6 +77,22 @@ void xlsModuleGraphImport(char* const* stack,size_t count)
  if(xrtMapHas(&p->edges,key))return;
  if(p->graph->edges.Count>=GRAPH_EDGES || !xrtMapSet(&p->edges,key,&one) || !xrtArrayPush(&p->graph->edges,&edge) || !budget(p))p->failed=1;
 }
+/* Skip only complete blocks before the target. Comments can be nested and
+ * can themselves contain the exact module name. */
+static size_t skipImportGap(const char* text,size_t size,size_t at)
+{
+ for(;;){
+  while(at<size && (text[at]==' ' || text[at]=='\t'))++at;
+  if(at+1>=size || text[at]!='/' || text[at+1]!='*')return at;
+  size_t depth=1;at+=2;
+  while(depth && at+1<size){
+   if(text[at]=='/' && text[at+1]=='*'){++depth;at+=2;}
+   else if(text[at]=='*' && text[at+1]=='/'){--depth;at+=2;}
+   else ++at;
+  }
+  if(depth)return size;
+ }
+}
 /* The parser retains the import keyword's token range and target spelling,
  * not the target token. Match only at that offset, never search the line.
  * A dotted name may contain horizontal space around its separators. */
@@ -84,7 +100,7 @@ static int targetSpan(const XL6_SourceReportItem* row,size_t at,const char* name
 {
  if(!row->text || !(row->kind&XL6_SOURCE_REPORT_SOURCE) || at>=row->size || row->size>UINT32_MAX)return 0;
  const char* text=row->text;
- while(at<row->size && (text[at]==' ' || text[at]=='\t'))++at;
+ at=skipImportGap(text,row->size,at);
  site->start=(uint32_t)at;
  int quoted=*name=='"' || *name=='\'';
  for(size_t i=0;name[i];++i){
@@ -105,7 +121,7 @@ void xlsModuleGraphRecordImport(XL6_SourceReport* report,const char* importer,
  module_site site={.edge={*from,*to}};
  if(!xrtMapHas(&p->edges,(xbytesview){(const unsigned char*)&site.edge,sizeof(site.edge)}))return;
  size_t index=0;
- if(xlsReportIndexLookup(report,importer,XLS_REPORT_SOURCE,&index)!=1){
+ if(xlsReportIndexLookup(report,importer,XLS_REPORT_SOURCE,&index)==2){
   for(index=0;index<report->count;++index)if(!strcmp(report->items[index].path,importer))break;
  }
  if(index>=report->count || strcmp(report->items[index].path,importer) ||
