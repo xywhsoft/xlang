@@ -61,6 +61,8 @@ def paired_suites(selection_required, type_hierarchy_required=False, candidate_v
         suites += ('member_assignment',)
     if version >= (0, 154):
         suites += ('property_completion',)
+    if version >= (0, 155):
+        suites += ('indexed_property',)
     return suites
 
 

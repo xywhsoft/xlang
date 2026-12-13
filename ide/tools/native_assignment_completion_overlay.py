@@ -31,48 +31,58 @@ def derive(source, frontend):
 
     # Share the original marker identity, prerequisites and duplicate checks.
     capture = 'static int xl6SemCaptureCompletion(XL6_SemContext* ctx,XL6_AstNode* node)'
-    capture_at = 'static int xlsSemCaptureAt(XL6_SemContext* ctx,XL6_AstNode* node,const XL6_AstNode* assignment)'
-    source = replace_one(source, capture + ';', capture + ';\n' + capture_at + ';')
+    capture_at = 'static int xlsSemCaptureAt(XL6_SemContext* ctx,XL6_AstNode* node,const XL6_AstNode* assignment,XL6_AstNode* index)'
+    capture_index = 'static int xlsSemCaptureIndex(XL6_SemContext*,XL6_AstNode*,const XL6_AstNode*);'
+    source = replace_one(source, capture + ';', capture + ';\n' + capture_at + ';\n' + capture_index)
     source = replace_one(source, capture + '\n{',
                          '#include "analysis/frontend_assignment_completion.inc"\n' +
-                         capture + '\n{\n    return xlsSemCaptureAt(ctx,node,NULL);\n}\n' + capture_at + '\n{')
+                         capture + '\n{\n    return xlsSemCaptureAt(ctx,node,NULL,NULL);\n}\n' + capture_at + '\n{')
     # A member in the receiver or the right hand side is a read. Pass the
     # operation only for the exact target, never as mutable context state.
     members = 'static void xl6SemCompletionMembers(XL6_SemContext* ctx,XL6_AstNode* queryNode)'
     source = replace_one(source, members + '\n{',
                          '#include "analysis/frontend_property_completion.inc"\n'
                          'static void xlsSemMembersAt(XL6_SemContext* ctx,XL6_AstNode* queryNode,'
-                         'const XL6_AstNode* assignment)\n{')
+                         'const XL6_AstNode* assignment,XL6_AstNode* index)\n{')
     signature = '#include "analysis/frontend_sem_signature.inc"'
     source = replace_one(source, signature,
-                         members + '\n{\n    xlsSemMembersAt(ctx,queryNode,NULL);\n}\n' + signature)
+                         members + '\n{\n    xlsSemMembersAt(ctx,queryNode,NULL,NULL);\n}\n' + signature)
     # Properties are instance accessors. Signature queries still see only
     # the original field and callable producers.
     field = '   int field=member&&member->kind==XL6_AST_FIELD;'
     source = replace_one(source, field,
         '   if (!signature && !staticClass && member && (member->kind==XL6_AST_GET || member->kind==XL6_AST_LET)) {\n'
-        '    xlsSemOfferProperty(ctx,decl,concrete,member,queryNode,assignment);continue;\n'
+        '    xlsSemOfferProperty(ctx,decl,concrete,member,queryNode,assignment,index);continue;\n'
         '   }\n' + field)
     filter_callable = '   if (callable && xl6SemAstHasFlag(member,XL6_AST_FLAG_C_OWNED_SPECIALIZATION)) continue;'
-    source = replace_one(source, filter_callable, '   if (assignment && callable) continue;\n' + filter_callable)
+    source = replace_one(source, filter_callable, '   if (assignment && !index && callable) continue;\n' + filter_callable)
     source = replace_one(source, ' if (node->kind==XL6_AST_NAME) xl6SemCompletionNames(ctx);',
                          ' if (assignment && node->kind==XL6_AST_NAME)\n'
                          '  xlsSemAssignmentNames(ctx,assignment->kind==XL6_AST_ASSIGN && assignment->text ? assignment->text : "=");\n'
                          ' else if (node->kind==XL6_AST_NAME) xl6SemCompletionNames(ctx);')
-    source = replace_one(source, 'xl6SemCompletionMembers(ctx,node);', 'xlsSemMembersAt(ctx,node,assignment);')
+    source = replace_one(source, 'xl6SemCompletionMembers(ctx,node);', 'xlsSemMembersAt(ctx,node,assignment,index);')
 
+    # The receiver of INDEX is normally a read, even on the left of '='.
+    # Only an indexed accessor needs the surrounding write and dimensions.
+    index_read = '    if ( receiver != NULL && receiver->kind == XL6_AST_MEMBER ) {'
+    start = source.index('static int xl6SemCheckIndexExpr(XL6_SemContext* ctx, XL6_AstNode* node)\n{')
+    end = source.index('\n}\n', start)
+    source = source[:start] + replace_one(source[start:end], index_read, index_read + '\n'
+        '        if (ctx->completionQuery && !ctx->xlsSignature && xlsSemCaptureIndex(ctx,node,NULL)) return 0;') + source[end:]
     start = source.index('static int xl6SemCheckAssign(XL6_SemContext* ctx, XL6_AstNode* node)\n{')
     end = source.index('\n}\n', start)
     op = '    op = node->text != NULL ? node->text : "=";'
     source = source[:start] + replace_one(source[start:end], op, op + '\n'
         '    if (ctx->completionQuery && !ctx->xlsSignature && left && left->kind==XL6_AST_NAME &&\n'
-        '        xlsSemCaptureAt(ctx,left,node)) return 0;') + source[end:]
+        '        xlsSemCaptureAt(ctx,left,node,NULL)) return 0;\n'
+        '    if (ctx->completionQuery && !ctx->xlsSignature && left && left->kind==XL6_AST_INDEX &&\n'
+        '        xlsSemCaptureIndex(ctx,left,node)) return 0;') + source[end:]
     # Leave first writes of uninitialized unions on the compiler's original
     # path: it temporarily marks the receiver initialized while checking it.
     init = '    unionInitSymbol = xl6SemUnionFieldInitSymbol(ctx, left, op);'
     source = replace_one(source, init, init + '\n'
         '    if (ctx->completionQuery && !ctx->xlsSignature && !unionInitSymbol && left &&\n'
-        '        left->kind==XL6_AST_MEMBER && xlsSemCaptureAt(ctx,left,node)) return 0;')
+        '        left->kind==XL6_AST_MEMBER && xlsSemCaptureAt(ctx,left,node,NULL)) return 0;')
     start = source.index('static int xl6SemCheckMultiAssign(XL6_SemContext* ctx, XL6_AstNode* node)\n{')
     end = source.index('\n}\n', start)
     targets = '    targets = node->childCount > 0 ? node->children[0] : NULL;'
@@ -81,7 +91,8 @@ def derive(source, frontend):
         '        for (i=0;i<targets->childCount;++i) {\n'
         '            XL6_AstNode* target=targets->children[i];\n'
         '            if (target && (target->kind==XL6_AST_NAME || target->kind==XL6_AST_MEMBER) &&\n'
-        '                xlsSemCaptureAt(ctx,target,node)) return 0;\n'
+        '                xlsSemCaptureAt(ctx,target,node,NULL)) return 0;\n'
+        '            if (target && target->kind==XL6_AST_INDEX && xlsSemCaptureIndex(ctx,target,node)) return 0;\n'
         '        }\n'
         '    }') + source[end:]
-    return source, dict(enabled=True, domain='writable names, direct member fields and non-indexed instance properties')
+    return source, dict(enabled=True, domain='writable names, direct member fields and simple or indexed instance properties')
