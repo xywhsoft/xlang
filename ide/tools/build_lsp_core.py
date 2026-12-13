@@ -811,6 +811,37 @@ def prepare_reference_owner_fixture(ide: Path, output: Path) -> tuple[Path, Path
              change='include original snapshot body with one fixture-only shard constructor substitution')]
 
 
+def native_test_arguments(name: str, output: Path) -> list[str]:
+    """Create private fixture inputs for either inline or deferred execution."""
+    faults = ("workspace_edit_journal_fault_test", "workspace_edit_spool_fault_test",
+              "workspace_edit_write_fault_test")
+    if name not in (
+        "model_decode_batch_test", "workspace_discovery_test", "workspace_discovery_publish_test",
+        "workspace_symbol_frame_test", "workspace_reference_frame_test", "file_watch_test",
+        "file_watch_lease_test", "workspace_edit_journal_test", "workspace_edit_write_test",
+        "workspace_edit_file_export_test", "workspace_edit_spool_test", "workspace_edit_spool_guard_test",
+        *faults,
+    ):
+        return []
+    directory = output / (name + "-fixtures")
+    directory.mkdir()
+    if name == "model_decode_batch_test":
+        return [str(directory), str(output / (name + "-report.json"))]
+    return [str(directory), "0"] if name in faults else [str(directory)]
+
+
+def native_test_timeout(name: str) -> int:
+    if name == "analysis_ir_persistent_fault_test":
+        return 180
+    if name in ("analysis_ir_scan_test", "analysis_index_canonical_test", "workspace_edit_spool_guard_test"):
+        return 120
+    return 30
+
+
+def native_test_passed(stdout: bytes) -> bool:
+    return b"passed:" in stdout or bool(re.search(rb"(?m)^PASS\b", stdout))
+
+
 def main() -> None:
     ide = Path(__file__).resolve().parents[1]
     parser = argparse.ArgumentParser(description=__doc__)
@@ -1402,18 +1433,9 @@ def main() -> None:
             # across repeated512-function single/imported edits. Its total
             # fixture duration is separate from per-request performance gates.
             if not args.build_only:
-                test_arguments = []
-                if name == "model_decode_batch_test":
-                    fixture_directory = output / (name + "-fixtures")
-                    fixture_directory.mkdir()
-                    test_arguments = [str(fixture_directory), str(output / (name + "-report.json"))]
-                if name in ("workspace_discovery_test", "workspace_discovery_publish_test", "workspace_symbol_frame_test", "workspace_reference_frame_test", "file_watch_test", "file_watch_lease_test", "workspace_edit_journal_test", "workspace_edit_journal_fault_test", "workspace_edit_write_test", "workspace_edit_write_fault_test", "workspace_edit_file_export_test", "workspace_edit_spool_test", "workspace_edit_spool_guard_test", "workspace_edit_spool_fault_test"):
-                    fixture_directory = output / (name + "-fixtures")
-                    fixture_directory.mkdir()
-                    test_arguments = [str(fixture_directory)]
-                    if name in ("workspace_edit_journal_fault_test", "workspace_edit_spool_fault_test", "workspace_edit_write_fault_test"):test_arguments.append("0")
-                result = run([str(program), *test_arguments], name + "-run", 180 if name == "analysis_ir_persistent_fault_test" else 120 if name in ("analysis_ir_scan_test", "analysis_index_canonical_test", "workspace_edit_spool_guard_test") else 30, working_directory=output)
-                if b"passed:" not in result.stdout and not re.search(rb"(?m)^PASS\b",result.stdout):
+                result = run([str(program), *native_test_arguments(name, output)], name + "-run",
+                             native_test_timeout(name), working_directory=output)
+                if not native_test_passed(result.stdout):
                     raise RuntimeError(f"missing test completion receipt: {name}")
                 runs.append(dict(name=name,stdout=result.stdout.decode("utf-8")))
             outputs[program.name] = sha(program)

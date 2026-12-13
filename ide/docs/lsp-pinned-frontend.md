@@ -1,6 +1,6 @@
 # 从仓库重建 xlang-ls
 
-适用于语言服务 0.147 和引擎前端 0.6.2。在仓库根目录运行以下命令。需要本地 Git 历史、Python 3.11 以上版本、GCC 和配套的 binutils。Windows GUI 还需要 PowerShell、windres 和成套的 XGE SDK。
+适用于语言服务 0.147、0.148 和引擎前端 0.6.2。在仓库根目录运行以下命令。需要本地 Git 历史、Python 3.11 以上版本、GCC 和配套的 binutils。Windows GUI 还需要 PowerShell、windres 和成套的 XGE SDK。
 
 ## 仅构建语言服务
 
@@ -15,6 +15,19 @@ Linux 可将 `python` 换成 `python3`。成功后，输出目录包含 `xlang-l
 - 用 `--build-only` 替换 `--skip-tests` 可以编译并链接原生测试。去掉这两个选项会同时执行测试。完整原生测试还读取根目录 `test/cases/` 中的 25 个语言用例以及 `ide/tests/`。
 - 已有经过校验的前端源码时，可将 `--pinned-frontend` 换为 `--frontend-root <目录>`。两个选项互斥。省略两者时仍校验本地源码，发现前端版本混用会停止。
 - 单独检查源码恢复和错误处理可运行 `python -B -X utf8 ide/tools/test_native_pinned_frontend.py -v`。
+
+## 分开构建和执行原生测试
+
+需要保留构建产物、排查多个失败或在同一构建上复测时，用下面的命令。第二步需要已有的 `release/win_x64` 或 `release/linux_x64`。证据目录应位于构建和发行目录之外，每次执行使用新目录。
+
+```sh
+python -B -X utf8 ide/tools/build_lsp_core.py --server --pinned-frontend --configuration Release --build-only --jobs 2 --output ide/build/Release/ls-0148
+python -B -X utf8 ide/tools/run_lsp_native_tests.py --build ide/build/Release/ls-0148 --output ide/build/Release/ls-0148-tests
+```
+
+工具核对编译输入、目标文件、静态库和程序的摘要，并将链接命令与程序清单逐项比对。每项测试通过发行目录内的临时程序副本运行，工作目录和临时文件按用例分开。执行后移除副本。测试退出码为零且输出包含完成标记才算通过。失败和超时会保留日志，其他用例继续执行。
+
+查看证据目录中的 `result.json`，确认 `status` 为 `passed`、`runs` 条数与 `expected` 一致。可将该文件传给 `build_lsp_lifecycle_profile.py --native-acceptance` 复核构建身份。该记录只证明本次构建的原生测试结果，协议、IDE 和性能仍需单独验收。
 
 ## Windows 同时编译 IDE 候选
 

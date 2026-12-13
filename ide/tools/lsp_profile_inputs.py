@@ -22,11 +22,15 @@ def verify_native_runs(build,root,receipt):
     """
     if receipt.get('status')!='passed':raise ValueError('native acceptance did not pass')
     expected={};root=Path(root).resolve()
+    suite=receipt.get('schema')=='xlang-lsp-native-suite-1'
+    if suite and (Path(receipt['build']).resolve()!=root/'build-result.json' or
+                  digest(root/'build-result.json')!=receipt.get('buildSha256')):
+        raise ValueError('native acceptance refers to another build')
     inputs={Path(p).resolve():h for p,h in build['inputs'].items()}
     core=root/'xlang-analysis-core.a'
     for name,h in build['outputs'].items():
         path=Path(name)
-        if path.suffix!='.exe' or path.name=='xlang-ls.exe':continue
+        if path.name=='xlang-ls.exe' or not (path.suffix=='.exe' or path.name.endswith('_test')):continue
         logical=path.stem
         if logical in expected:raise ValueError('duplicate native output: '+logical)
         path=path.resolve() if path.is_absolute() else (root/path).resolve()
@@ -47,11 +51,15 @@ def verify_native_runs(build,root,receipt):
             h=digest(path)
         expected[logical]=(path,h)
     if not expected:raise ValueError('native acceptance has no fixture outputs')
+    if suite and receipt.get('expected')!=len(expected):
+        raise ValueError('native acceptance has the wrong fixture count')
     seen=set()
     for row in receipt.get('runs',[]):
         name=row.get('name')
         if name in seen or name not in expected:raise ValueError('duplicate/unknown native acceptance row: '+str(name))
         seen.add(name);path,h=expected[name]
+        if suite and (row.get('passed') is not True or row.get('completed') is not True or row.get('timedOut')):
+            raise ValueError('missing native completion receipt: '+name)
         if (type(row.get('exit'))!=int or row['exit']!=0 or
                 Path(row.get('program','')).resolve()!=path or row.get('programSha256')!=h or digest(path)!=h):
             raise ValueError('native acceptance identity/failure mismatch: '+name)
