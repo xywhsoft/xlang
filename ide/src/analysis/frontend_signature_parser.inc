@@ -36,7 +36,7 @@ static int xlsKeepSourceToken(XL6_Token* token,const char* source,size_t size)
 
 /* A trailing comparison or shift before a grouped expression isn't a
  * call. For explicit ::<...> use the parser's own virtual >> matcher. */
-static int xlsCompletionCallee(const XL6_ParseTokenStream* stream,size_t first)
+static int xlsCompletionCallee(const XL6_ParseTokenStream* stream,size_t first,size_t* name)
 {
     if(!first)return 0;
     XL6_TokenKind kind=stream->tokens[first-1].kind;
@@ -59,6 +59,7 @@ static int xlsCompletionCallee(const XL6_ParseTokenStream* stream,size_t first)
         kind=stream->tokens[first-1].kind;
     }
     if(kind!=XL6_TK_IDENT && kind!=XL6_TK_RPAREN && kind!=XL6_TK_RBRACKET)return 0;
+    if(name)*name=first-1;
     return first<2 || (stream->tokens[first-2].kind!=XL6_KW_FUNC && stream->tokens[first-2].kind!=XL6_KW_GET &&
                        stream->tokens[first-2].kind!=XL6_KW_LET);
 }
@@ -119,6 +120,25 @@ static int xlsCompletionExpectsValue(const XL6_Token* left,size_t offset)
     }
 }
 
+/* The caret may have moved back to the name of a still-open call or
+ * subscript. Only close a suffix attached directly to that name. A later
+ * expression or an unfinished nested call has its own recovery boundary. */
+static int xlsCompletionOpenSuffix(const XL6_ParseTokenStream* stream,size_t cursor,size_t open)
+{
+    if(cursor>=open)return 0;
+    const XL6_Token* token=stream->tokens+cursor;
+    const XL6_Token* group=stream->tokens+open;
+    if(group->startLine!=token->endLine)return 0;
+    int dot=token->kind==XL6_TK_DOT || token->kind==XL6_TK_SAFE_DOT;
+    if(group->kind!=XL6_TK_LPAREN && group->kind!=XL6_TK_LBRACKET &&
+       group->kind!=XL6_TK_SAFE_LBRACKET)return 0;
+    if(dot && open==cursor+1)return 1;
+    if(dot)++cursor;
+    if(stream->tokens[cursor].kind!=XL6_TK_IDENT)return 0;
+    if(group->kind!=XL6_TK_LPAREN)return open==cursor+1;
+    size_t name;
+    return xlsCompletionCallee(stream,open,&name) && name==cursor;
+}
 static XL6_TokenKind xlsCompletionCloseKind(XL6_TokenKind open)
 {
     return open==XL6_TK_LPAREN ? XL6_TK_RPAREN : open==XL6_TK_LBRACE ? XL6_TK_RBRACE : XL6_TK_RBRACKET;
@@ -147,7 +167,7 @@ static int xlsCompleteExpression(XL6_Lexer* lexer,XL6_ParseTokenStream* stream,X
                 const XL6_Token* left=&stream->tokens[i-1];
                 XL6_TokenKind group=depth ? stream->tokens[open[depth-1]].kind : XL6_TK_EOF;
                 int argument=group==XL6_TK_LPAREN && (left->kind==XL6_TK_LPAREN || left->kind==XL6_TK_COMMA) &&
-                    xlsCompletionCallee(stream,open[depth-1]);
+                    xlsCompletionCallee(stream,open[depth-1],NULL);
                 /* Index lists, collection literals and key/value pairs share
                  * their opening tokens. Let the parser validate the shape. */
                 int collection=group==XL6_TK_LBRACKET || group==XL6_TK_SAFE_LBRACKET || group==XL6_TK_LBRACE;
@@ -213,8 +233,11 @@ static int xlsCompleteExpression(XL6_Lexer* lexer,XL6_ParseTokenStream* stream,X
     }
     /* A real close on a later line or an unmatched open in a later
      * statement must not be attributed to this cursor. */
-    if(!split || !missing || depth!=missing+keep || open[depth-1]>=cursor)return 1;
-    if(stream->tokens[open[keep]].kind==XL6_TK_LPAREN && !xlsCompletionCallee(stream,open[keep]))return 1;
+    if(!split || !missing || depth!=missing+keep || cursor==SIZE_MAX)return 1;
+    int suffix=open[depth-1]>=cursor;
+    if(suffix && !xlsCompletionOpenSuffix(stream,cursor,open[depth-1]))return 1;
+    if((!suffix || depth-1!=keep) && stream->tokens[open[keep]].kind==XL6_TK_LPAREN &&
+       !xlsCompletionCallee(stream,open[keep],NULL))return 1;
     /* Only supply the exact unmatched kinds reported by the scanner.
      * Preserve the surviving outer nesting across the scanner restart. */
     int paren=0,bracket=0,brace=0;

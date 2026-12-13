@@ -287,6 +287,11 @@ static int verify(void* user)
  CHECK(!strcmp(v->items[0].sDetail,"string") && key(&app,XUI_KEY_ENTER,0));
  CHECK(strstr(xuiCodeEditGetText(xl->editor),"t.zzCell[1] = \"ok\" // keep\n"));
  CHECK(key(&app,'Z',XUI_MOD_CTRL) && !strcmp(xuiCodeEditGetText(xl->editor),protoWrite));
+ const char* protoOpen="protocol View<T>\n func zzEcho(T value) as T\nend\n"
+                       "func read(View<string> view) as int\n auto text=view.zzOld(\"hi\" // keep\n return 0\nend\n";
+ CHECK(prepare(&app,xl,protoOpen,"zzOld",2) && invoke(&app) && v->count==1 && has(v,"zzEcho"));
+ CHECK(key(&app,XUI_KEY_TAB,0) && strstr(xuiCodeEditGetText(xl->editor),"view.zzEcho(\"hi\" // keep\n"));
+ CHECK(key(&app,'Z',XUI_MOD_CTRL) && !strcmp(xuiCodeEditGetText(xl->editor),protoOpen));
  const char* openArgument="func plus(int a,int b) as int\n return a+b\nend\nfunc main(...) as int\n int zzLocal=7\n return plus(7, \nend\n";
  CHECK(prepare(&app,xl,openArgument,"plus(7, ",8) && invoke(&app) && has(v,"zzLocal") && v->start==v->end);
  CHECK(key(&app,XUI_KEY_ESCAPE,0) && !strcmp(xuiCodeEditGetText(xl->editor),openArgument));

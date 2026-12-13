@@ -77,6 +77,8 @@ def paired_suites(selection_required, type_hierarchy_required=False, candidate_v
         suites += ('protocol_methods',)
     if version >= (0, 162):
         suites += ('protocol_properties',)
+    if version >= (0, 163):
+        suites += ('callee_recovery',)
     return suites
 
 
