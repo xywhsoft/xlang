@@ -17,6 +17,7 @@ def exercise(client, root, proof, cases):
     init = client.call('initialize', {'capabilities': caps, 'initializationOptions': {
         'automaticDiagnostics': False, 'checkOnSave': False, 'backgroundWorkspaceSymbols': False}})
     assert 'documentLinkProvider' in init['capabilities']
+    cached_miss = tuple(map(int, init['serverInfo']['version'].split('.'))) >= (0, 145)
     client.send('initialized', {})
     source = '\ufeffimport dep' + TAIL.replace('return 0', 'return dep.answer() + missing()')
     client.open(entry, source)
@@ -50,6 +51,12 @@ def exercise(client, root, proof, cases):
     links('dep', dep, **bound)
     jump('dep', dep, 1, **bound)
     jump('answer', None)
+    if cached_miss:
+        # A new analysis would retire the check ID. A miss also has to
+        # leave ordinary queries in other open documents available.
+        jump('answer', None, **bound)
+        links('dep', dep, **bound)
+        cases.append('semantic-miss-retains-bound-imports')
     assert checked(1, 'sem')['diagnostics'] == first['diagnostics']
     cases.append('cold-and-bound-links-preserve-original-diagnostics')
     client.change(dep, '\n' + LIB, 2)
@@ -165,6 +172,27 @@ def exercise(client, root, proof, cases):
     assert responses[first + 2]['result'] == expected
     jump('dep', dep, 4, **bound)
     cases.append('concurrent-links-and-definition-share-header-across-cancel')
+    if cached_miss:
+        source = TAIL.replace('return 0', 'return missing()')
+        client.change(entry, source, 12)
+        bound = {'checkId': checked(12, 'sem')['checkId'], 'version': 12}
+        jump('missing', None)
+        jump('missing', None, **bound)
+        links('missing', None, **bound)
+        source = 'func missing() as int\n return 1\nend\n' + source
+        client.change(entry, source, 13)
+        actual = client.call(DEFINITION, query(entry, source, 'return missing', 8))
+        assert actual['range'] == location(entry, source, 'missing')['range']
+        cases.append('no-import-miss-expires-after-entry-edit')
+        source = 'import dep' + TAIL.replace('return 0', 'return missing2()')
+        client.change(entry, source, 14)
+        jump('missing2', None)
+        own = LIB + TAIL.replace('return 0', 'return answer()')
+        client.change(dep, own, 5)
+        checked(14, 'sem')
+        actual = client.call(DEFINITION, query(dep, own, 'return answer', 8))
+        assert actual['range'] == location(dep, own, 'answer')['range']
+        cases.append('rejected-importer-does-not-mask-open-dependency')
 
 
 def main():

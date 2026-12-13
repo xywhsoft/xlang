@@ -33,11 +33,16 @@ xvalue* xideLanguageCheckImports(xide_language_check* q,const char* path,int ver
  if(!q || !path)return NULL;
  xvalue* result=NULL;
  xideCheckLock(&q->lock);
- if(q->state!=XIDE_CHECK_READY || q->guardState!=XIDE_GUARD_RUNNING || cancelled(q) ||
-    !q->retainedSnapshots || (!q->tokenCheck && !q->errorImports && !q->headerState))goto done;
+ if(q->state!=XIDE_CHECK_READY || q->guardState!=XIDE_GUARD_RUNNING || cancelled(q) || !q->retainedSnapshots)goto done;
+ /* A rejected entry has no typed locations. Only this exact entry can
+  * answer a miss. An open dependency may still need its own entry check. */
+ bool accepted=true;
+ int rejectedEntry=!q->tokenCheck && q->nativeSemantic && q->semanticTarget &&
+  xidePathLexicalEqual(path,q->path) && xrtValueGetBool(get(q->result,"ok"),&accepted) && !accepted;
+ if(!q->tokenCheck && !q->errorImports && !rejectedEntry)goto done;
  const xls_module_graph* graph=q->tokenCheck ? xlsSemanticCheckModules(q->tokenCheck) : q->errorImports;
  size_t count=xlsModuleGraphImportCount(graph);
- if(cursor && !count && !q->headerState)goto done;
+ if(cursor && !count && !rejectedEntry)goto done;
  const xls_text* text=NULL;
  for(size_t i=0;i<q->snapshotCount;++i){
   if(q->snapshots[i].version==version && xidePathLexicalEqual(path,q->snapshots[i].path)){
@@ -50,7 +55,7 @@ xvalue* xideLanguageCheckImports(xide_language_check* q,const char* path,int ver
  if(!importer || !xrtValueGetInt(get(row,"kind"),&kind) || !(kind&1))goto done;
  size_t offset=0,bom=xlsTextSize(text)>=3 && !memcmp(xlsTextData(text),"\xef\xbb\xbf",3) ? 3 : 0;
  if(cursor && (!xlsTextOffset(text,*cursor,&offset) || offset<bom)){
-  if(q->headerState && !(result=xrtValueNull()))goto error;
+  if(rejectedEntry && !(result=xrtValueNull()))goto error;
   goto done;
  }
  if(q->headerState){
@@ -77,8 +82,7 @@ xvalue* xideLanguageCheckImports(xide_language_check* q,const char* path,int ver
   xvalue* link=importLocation(q,site.target,start,end,0,0);
   if(!link || !xrtValueArrayAppendNew(result,link))goto error;
  }
- /* There is no typed index to fall through to after an entry parse error. */
- if(cursor && q->headerState && !result && !(result=xrtValueNull()))goto error;
+ if(cursor && rejectedEntry && !result && !(result=xrtValueNull()))goto error;
  goto done;
 error:
  xrtValueRelease(result);result=NULL;*failed=1;
