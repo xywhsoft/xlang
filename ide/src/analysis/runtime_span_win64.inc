@@ -24,7 +24,7 @@ struct span_vm_region {
 };
 
 static bool spanVmEnabled;
-static xrt_spinlock spanVmLock = XRT_SPIN_INIT;
+static xrt_spinlock spanVmLock = {0};
 static span_vm_region* spanVmAvailable[SPAN_VM_BUCKETS];
 
 static uint32 spanVmBlockCount(size_t spanHeader, size_t stride)

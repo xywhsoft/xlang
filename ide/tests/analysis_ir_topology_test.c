@@ -83,7 +83,7 @@ static int corpus(const char* source)
     XL6_ParseResult parsed;xl6ParseResultInit(&parsed);XL6_IrModule module;xl6IrModuleInit(&module);
     int okay=xl6ParseSource(source,"topology-unit.xl",&parsed) && xl6StdlibExpandModule(parsed.root,&parsed.diags) &&
         xl6SemCheckModuleWithIndex(parsed.root,&parsed.diags,"topology",1) && xl6IrBuildModuleFromAst(&module,parsed.root,&parsed.diags);
-    if(!okay)xl6DiagPrintText(&parsed.diags,"topology-unit.xl");CHECK(okay && !parsed.diags.count && module.nodeCount>8);
+    if(!okay) { xl6DiagPrintText(&parsed.diags,"topology-unit.xl"); } CHECK(okay && !parsed.diags.count && module.nodeCount>8);
     char* before=moduleJson(&module);CHECK(before);
     CHECK(verifyPair(&module,1,1,0,1));CHECK(verifyPair(&module,0,1,1,0));CHECK(hookGuards(&module));
     /* The normal/reference selectors remain correctly nested. */
