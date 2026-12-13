@@ -102,6 +102,15 @@ static int verify(void* user)
  CHECK(prepare(&app,d,setCell,"g.cell[1]",7) && xideSignatureViewAction(&app,XIDE_ACTION_SIGNATURE) && waitHint(&app));
  CHECK(!strcmp(xuiCodeEditGetText(s->preview),"g.cell[int row] = int") && s->result->items[s->selected].count==1);
  CHECK(key(&app,XUI_KEY_ESCAPE,0) && !s->wanted && !xideSignatureViewIsOpen(&app));
+
+ const char* earlier="func choose(int x) as int\n return x\nend\nfunc choose(int x,int y) as int\n return x+y\nend\n"
+                     "func main(...) as int\n return choose(1,2)\nend\n";
+ CHECK(prepare(&app,d,earlier,"choose(1,2)",7) && xideSignatureViewAction(&app,XIDE_ACTION_SIGNATURE) && waitHint(&app));
+ CHECK(s->result->count==2 && s->result->items[s->selected].activeParameter==0 &&
+       !strcmp(xuiCodeEditGetText(s->preview),"choose(int x, int y) as int"));
+ CHECK(xuiCodeSelectionGetState(xuiCodeEditGetSelection(s->preview),&selected)==XUI_OK &&
+       selected.iAnchorOffset==7 && selected.iCaretOffset==12 && xuiGetFocusWidget(app.context)==d->editor);
+ CHECK(key(&app,XUI_KEY_ESCAPE,0) && !s->wanted && !xideSignatureViewIsOpen(&app));
  /* Real IME preedit withdraws the view, then resumes after commit. */
  CHECK(prepare(&app,d,body,"plus(7,",8) && xideSignatureViewAction(&app,XIDE_ACTION_SIGNATURE) && waitHint(&app));
  CHECK(xuiInputImeComposition(app.context,"中",3,0,3)==XUI_OK && settle(&app) && !xideSignatureViewIsOpen(&app));
