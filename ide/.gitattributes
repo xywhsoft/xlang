@@ -12,3 +12,4 @@
 # Unified diff context markers are part of the pinned patch representation.
 /third_party/**/*.patch -whitespace
 /tools/clangd_input_trace/** -text
+/tools/native_current_currency_sdk.patch text eol=lf

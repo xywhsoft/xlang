@@ -1,7 +1,8 @@
 """Build the standalone analysis core directly from shared xlang source assets.
 
-No compiler/SDK files are copied or changed. This target owns compiler XRT and
-must not be linked into the XGE-owned IDE. It does not replace the shipped LS.
+Compiler/SDK inputs are prepared under the build output and never changed in
+place. This target owns compiler XRT and must not be linked into the XGE-owned
+IDE. It does not replace the shipped LS.
 """
 from __future__ import annotations
 from native_final_c_interop_profile import COHORT as FINAL_COHORT, PINS as FINAL_PINS
@@ -813,7 +814,10 @@ def prepare_reference_owner_fixture(ide: Path, output: Path) -> tuple[Path, Path
 def main() -> None:
     ide = Path(__file__).resolve().parents[1]
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--frontend-root", type=Path, default=ide.parent)
+    frontend_options = parser.add_mutually_exclusive_group()
+    frontend_options.add_argument("--frontend-root", type=Path, default=ide.parent)
+    frontend_options.add_argument("--pinned-frontend", action="store_true",
+                                  help="restore the audited frontend and SDK from local Git history")
     parser.add_argument("--output", type=Path, required=True, help="fresh build directory")
     parser.add_argument("--cc", default=shutil.which("gcc") or "E:/software/w64devkit/bin/gcc.exe")
     parser.add_argument("--server", action="store_true", help="also build the external language-server host")
@@ -854,7 +858,11 @@ def main() -> None:
             parser.error('--typed-coordinate-certificate requires an x86_64 Linux compiler target')
     output.mkdir(parents=True, exist_ok=False)
     try:
-        frontend,frontend_materials=prepare_frontend_inputs(frontend,output/'frontend-inputs')
+        if args.pinned_frontend:
+            from native_pinned_frontend import prepare as prepare_pinned
+            frontend,frontend_materials=prepare_pinned(ide.parent,output/'frontend-inputs')
+        else:
+            frontend,frontend_materials=prepare_frontend_inputs(frontend,output/'frontend-inputs')
     except ValueError as error:
         parser.error(str(error))
     c_interop = c_interop_selected(frontend)
