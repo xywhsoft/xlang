@@ -1,5 +1,20 @@
 # xlang 定义跳转
 
+## 从导入语句打开源码
+
+配合原生服务 0.143，在 `import helper` 的 `helper` 上按 F12，IDE 会打开编译器选中的源文件并将光标移到文件开头。在 `helper.answer()` 的 `answer` 上按 F12，仍会定位到函数声明。已在编辑器中打开的依赖会保留未保存的内容。IDE 会核对目标文档版本或磁盘文件摘要，输入已变化时放弃旧跳转。
+
+| 语句 | 可跳转的部分 |
+| --- | --- |
+| `import helper as h` | `helper` |
+| `from helper import answer` | `helper` |
+| `import sub.helper` | `sub.helper` |
+| `import "sub/helper.xl"` | `"sub/helper.xl"`，含引号 |
+
+标准客户端可向已打开的文档发送 `textDocument/documentLink`，参数为 `textDocument.uri`。每条链接包含 UTF-16 `range` 和完整的本地文件 `target` URI，无需再调用 `documentLink/resolve`。重复导入保留各自的范围。原生服务的定义与声明请求共用该映射。使用 CLI 诊断后端时不公布链接能力。
+
+目前只为编译器确认的直接源码依赖提供链接。包清单、内置功能、缺失或无法确认唯一目标的导入都不会按文件名猜测。语法或语义错误导致缺少完整分析结果时，链接可能为空，修复错误后可重新查询。一次分析中的位置记录超过 4,096 条或模块图预算时，服务会放弃该批链接，原有语义检查继续工作。
+
 ## 转到声明
 
 原生服务从 0.138 开始公布 `declarationProvider`。客户端可直接对已打开的文档发送 `textDocument/declaration`，传入 `textDocument.uri` 和 UTF-16 `position`。无需先保存或手动检查。标准响应为一个 `Location` 或 `null`。启用 `definitionInputProof` 的客户端还可核对目标文件的版本和摘要。显式选择 CLI 诊断后端时不提供此请求。
