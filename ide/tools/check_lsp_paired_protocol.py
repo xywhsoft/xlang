@@ -54,7 +54,7 @@ def paired_suites(selection_required, type_hierarchy_required=False, candidate_v
     if version >= (0, 147):
         suites += ('collection_completion',)
     if version >= (0, 150):
-        suites += ('statement_completion',)
+        suites += ('statement_completion', 'assignment_completion')
     return suites
 
 

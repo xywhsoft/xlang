@@ -540,6 +540,8 @@ def prepare_native_sem(frontend: Path, output: Path, *, _current_unit_probe=Fals
     source,aggregate_completion=derive_aggregate_completion(source,frontend)
     from native_completion_errors_overlay import derive as derive_completion_errors
     source,completion_errors=derive_completion_errors(source)
+    from native_assignment_completion_overlay import derive as derive_assignment_completion
+    source,assignment_completion=derive_assignment_completion(source,frontend)
     cursor_scalars=None
     if current:
         from native_cursor_scalar_overlay import derive as derive_cursor_scalars
@@ -569,6 +571,7 @@ const char* xlsFrontendBuiltinLiteralType(XL6_AstKind kind)
         observedTypeQueries=type_queries, projectedAliasQueries=1 if current else 0,
         aggregateCompletion=aggregate_completion,
         importedBodyErrors=completion_errors,
+        assignmentCompletion=assignment_completion,
         cursorScalars=cursor_scalars,
         typeConstructor=type_constructor,
         currentUnitProbe=bool(current and _current_unit_probe), declarationEffects=effect_overlay,
@@ -1109,6 +1112,8 @@ def main() -> None:
     inputs[str(Path(__file__).with_name('native_qualified_type_overlay.py').resolve())] = sha(Path(__file__).with_name('native_qualified_type_overlay.py'))
     inputs[str(Path(__file__).with_name('native_callable_overlay.py').resolve())] = sha(Path(__file__).with_name('native_callable_overlay.py'))
     inputs[str(Path(__file__).with_name('native_signature_overlay.py').resolve())] = sha(Path(__file__).with_name('native_signature_overlay.py'))
+    assignment_overlay = Path(__file__).with_name('native_assignment_completion_overlay.py').resolve()
+    inputs[str(assignment_overlay)] = sha(assignment_overlay)
     inputs[str(Path(__file__).with_name('native_index_overlay.py').resolve())] = sha(Path(__file__).with_name('native_index_overlay.py'))
     inputs.update({stack_overlay['source']:stack_overlay['sourceSha256'], stack_overlay['grammarSource']:stack_overlay['grammarSha256']})
     inputs[str(original_parser)] = parser_overlay['sourceSha256']

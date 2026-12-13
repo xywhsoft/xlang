@@ -219,6 +219,13 @@ static int verify(void* user)
  const char* afterBlock="func main(...) as int\n int zzLocal=7\n if true then\n  int zzBranch=3\n end\n \n return zzLocal\nend\n";
  CHECK(prepare(&app,xl,afterBlock,"end\n \n",5) && invoke(&app) && has(v,"zzLocal") && !has(v,"zzBranch"));
  CHECK(key(&app,XUI_KEY_ESCAPE,0) && !strcmp(xuiCodeEditGetText(xl->editor),afterBlock));
+ const char* write="func main(...) as int\n const int zzConst=1\n int zzEmpty\n int zzLocal=7\n zzOther += 3 // keep\n return zzLocal\nend\n";
+ CHECK(prepare(&app,xl,write,"zzOther",2) && invoke(&app) && has(v,"zzLocal"));
+ CHECK(!has(v,"zzConst") && !has(v,"zzEmpty") && v->start==(int)(strstr(write,"zzOther")-write) && v->end==v->start+7);
+ selected=xuiCodeEditGetCompletionSelected(xl->editor);
+ CHECK(selected>=0 && selected<v->count && !strcmp(v->items[selected].sLabel,"zzLocal"));
+ CHECK(key(&app,XUI_KEY_ENTER,0) && strstr(xuiCodeEditGetText(xl->editor),"zzLocal += 3 // keep\n"));
+ CHECK(key(&app,'Z',XUI_MOD_CTRL) && !strcmp(xuiCodeEditGetText(xl->editor),write));
  const char* openArgument="func plus(int a,int b) as int\n return a+b\nend\nfunc main(...) as int\n int zzLocal=7\n return plus(7, \nend\n";
  CHECK(prepare(&app,xl,openArgument,"plus(7, ",8) && invoke(&app) && has(v,"zzLocal") && v->start==v->end);
  CHECK(key(&app,XUI_KEY_ESCAPE,0) && !strcmp(xuiCodeEditGetText(xl->editor),openArgument));
