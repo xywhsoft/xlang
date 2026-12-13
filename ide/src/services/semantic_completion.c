@@ -137,7 +137,7 @@ xvalue* xideSemanticCompletion(const xvalue* query,const xide_semantic_source* s
   if(replacement.start==replacement.end) {
    if(!offset)goto invalid;
 #ifdef XLS_COMPILER_XRT
-   if(text[offset-1]!='.' && !xideCompletionArgumentAnchor(text,size,(size_t)offset))goto invalid;
+   if(text[offset-1]!='.' && !xideCompletionInsertionAnchor(text,size,(size_t)offset))goto invalid;
 #else
    if(text[offset-1]!='.')goto invalid;
 #endif

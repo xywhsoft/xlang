@@ -83,7 +83,7 @@ static void decodeInto(xide_completion_result* out,const xls_text* text,const xv
     const char* bytes=xlsTextData(text);
     if(!equal(field(value,"prefix"),(xstrview){bytes+start,(size_t)(expected.offset-start)})) return;
     if(start==end) {
-        if(!start || (bytes[start-1]!='.' && !xideCompletionArgumentAnchor(bytes,xlsTextSize(text),(size_t)start)))return;
+        if(!start || (bytes[start-1]!='.' && !xideCompletionInsertionAnchor(bytes,xlsTextSize(text),(size_t)start)))return;
     }
     else {
         if(start>0 && ((unsigned char)bytes[start-1]>=128 || isalnum((unsigned char)bytes[start-1]) || bytes[start-1]=='_')) return;

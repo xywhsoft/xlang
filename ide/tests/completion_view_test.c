@@ -185,6 +185,8 @@ static int verify(void* user)
  CHECK(commitCharacter(&app,'2') && settle(&app) && !v->wanted && v->syncSerial==serial && completionRequests==sent);
  CHECK(strstr(xuiCodeEditGetText(xl->editor),"return 12\n"));
  CHECK(prepare(&app,xl,digits,"return \n",7) && invoke(&app) && completionRequests==sent+1);
+ CHECK(has(v,"zz2Result") && v->start==v->end && xuiCodeEditIsCompletionOpen(xl->editor));
+ CHECK(key(&app,XUI_KEY_ESCAPE,0) && !strcmp(xuiCodeEditGetText(xl->editor),digits));
  CHECK(prepare(&app,xl,digits,"return \n",7) && xuiInputSetModifiers(app.context,0)==XUI_OK);
  CHECK(commitCharacter(&app,'z') && commitCharacter(&app,'z') && commitCharacter(&app,'2'));
  CHECK(waitReady(&app) && has(v,"zz2Result") && xuiCodeEditIsCompletionOpen(xl->editor));
@@ -209,6 +211,17 @@ static int verify(void* user)
  const char* openArgument="func plus(int a,int b) as int\n return a+b\nend\nfunc main(...) as int\n int zzLocal=7\n return plus(7, \nend\n";
  CHECK(prepare(&app,xl,openArgument,"plus(7, ",8) && invoke(&app) && has(v,"zzLocal") && v->start==v->end);
  CHECK(key(&app,XUI_KEY_ESCAPE,0) && !strcmp(xuiCodeEditGetText(xl->editor),openArgument));
+ const char* valueGap="func main(...) as int\n int zzLocal=7\n int copy =  // keep\n return copy\nend\n";
+ CHECK(prepare(&app,xl,valueGap,"copy = ",7) && invoke(&app) && has(v,"zzLocal"));
+ CHECK(v->start==v->end && v->start==(int)(strstr(valueGap," // keep")-valueGap));
+ selected=xuiCodeEditGetCompletionSelected(xl->editor);
+ CHECK(selected>=0 && selected<v->count);
+ snprintf(inserted,sizeof(inserted),"int copy = %s // keep\n return copy\n",v->items[selected].sLabel);
+ CHECK(key(&app,XUI_KEY_ENTER,0) && strstr(xuiCodeEditGetText(xl->editor),inserted));
+ CHECK(key(&app,'Z',XUI_MOD_CTRL) && !strcmp(xuiCodeEditGetText(xl->editor),valueGap));
+ const char* operandGap="func main(...) as int\n int zzLocal=7\n return (1 + )\nend\n";
+ CHECK(prepare(&app,xl,operandGap,"1 + ",4) && invoke(&app) && has(v,"zzLocal") && v->start==v->end);
+ CHECK(key(&app,XUI_KEY_ESCAPE,0) && !strcmp(xuiCodeEditGetText(xl->editor),operandGap));
  CHECK(prepare(&app,xl,local,"zzROther",3) && invoke(&app));
  /* Repeating a query keeps the connection, wire documents and captured body. */
  xls_sync_stats syncBefore={0},syncAfter={0}; xlsSyncStats(v->sync,&syncBefore);

@@ -45,7 +45,9 @@ static int checkLimit(const xide_semantic_source* sources,int shared)
  CHECK(query && row && setDetail(row,MAX_DETAIL*6));
  const struct {const char* text;int allowed;} blank[]={
   {"plus()",1},{"f(1, )",1},{"plus(,7)",1},{"plus(x)",0},{"plus( 7)",0},{"plus(+)",0},
-  {"name )",0},{"fn(7 )",0},{"fn(/* */)",0},{"fn(// text",0}
+  {"name )",0},{"fn(7 )",0},{"fn(/* */)",0},{"fn(// text",0},
+  {"xx = ",1},{"x += )",1},{"x == ;",1},{"x or ",1},{"xx = 7",0},{"x += name",0},
+  {"//  =",0},{"/*  +",0},{"\"ab +",0},{"xx = +7",0}
  };
  for(size_t i=0;i<sizeof(blank)/sizeof(*blank);++i){
   xide_semantic_source input={sources[0].path,blank[i].text,1,0};

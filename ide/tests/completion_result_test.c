@@ -105,7 +105,9 @@ static int crEdges(void)
 {
  const struct {const char* source;int allowed;} blank[]={
   {"use()",1},{"f(1, )",1},{"fun(,2)",1},{"use(zz)",0},{"use( 7)",0},{"use(+)",0},
-  {"foo )",0},{"f(7 )",0},{"f(/* */)",0},{"f(// comment",0}
+  {"foo )",0},{"f(7 )",0},{"f(/* */)",0},{"f(// comment",0},
+  {"x = ",1},{"x + )",1},{"x+= ;",1},{"not ",1},{"x = 7",0},{"x + name",0},
+  {"// =",0},{"/* +",0},{"\"a +",0},{"x = +7",0},{"x = z",0}
  };
  for(size_t i=0;i<sizeof(blank)/sizeof(*blank);++i){
   xls_text* input=xlsTextCreate(blank[i].source,strlen(blank[i].source),4096,NULL);

@@ -5,26 +5,34 @@
 #include <string.h>
 #include "../lang/xlang_literal_span.h"
 
-/* Only the compiler decides whether this is an argument of a call. Both
- * ends of the wire independently require an insertion boundary in the
- * original bytes. A zero-width edit cannot consume an identifier suffix.
- * The usual path only walks the whitespace next to the caret. */
-static inline int xideCompletionArgumentAnchor(const char* text,size_t size,size_t at)
+static inline int xideCompletionValueKeyword(const char* text,size_t n)
+{
+    switch(n){
+    case 2:return !memcmp(text,"or",2);
+    case 3:return !memcmp(text,"and",3) || !memcmp(text,"not",3);
+    case 5:return !memcmp(text,"throw",5) || !memcmp(text,"yield",5);
+    case 6:return !memcmp(text,"return",6) || !memcmp(text,"assert",6);
+    default:return 0;
+    }
+}
+
+/* The compiler decides whether a call or expression can take a value.
+ * Both ends of the wire check the original insertion boundary. Never
+ * accept a zero-width edit that would merge with an existing identifier. */
+static inline int xideCompletionInsertionAnchor(const char* text,size_t size,size_t at)
 {
     if(!at || at>size)return 0;
     size_t right=at;
     while(right<size && (text[right]==' ' || text[right]=='\t' || text[right]=='\f' || text[right]=='\v'))++right;
-    if(right<size && text[right]!=')' && text[right]!=',' && text[right]!=';' &&
+    if(right<size && text[right]!=')' && text[right]!=']' && text[right]!=',' && text[right]!=';' &&
        text[right]!='\r' && text[right]!='\n' &&
        !(text[right]=='/' && right+1<size && (text[right+1]=='*' || text[right+1]=='/')))return 0;
     size_t left=at;
     while(left && isspace((unsigned char)text[left-1]))--left;
     if(!left)return 0;
     if(text[left-1]=='(' || text[left-1]==',')return 1;
-    if(text[left-1]!='/' && !memchr(text+left,'\n',at-left) && !memchr(text+left,'\r',at-left))return 0;
-
-    /* Only a gap ending in a comment needs token boundaries. Scan forward
-     * so // inside strings or block comments cannot hide a delimiter. */
+    /* The unusual blank-expression and comment cases need token
+     * boundaries. Ignore punctuation inside strings and nested comments. */
     int anchor=0;
     for(size_t i=0;i<at;){
         unsigned char c=(unsigned char)text[i];
@@ -46,15 +54,17 @@ static inline int xideCompletionArgumentAnchor(const char* text,size_t size,size
             if(depth)return 0;
             continue;
         }
-        anchor=c=='(' || c==',';
+        anchor=strchr("(,=+-*/%<>?&|^!~",c)!=NULL;
         XL6_LiteralFrame frame;
         size_t content;
         if(xl6LiteralOpening(text,at,i,&frame,&content)){
             XL6_LiteralSpan literal=xl6ScanLiteralSpan(text,at,i,0);
             if(literal.error)return 0;
-            i=literal.end;
+            anchor=0;i=literal.end;
         }else if(xl6LiteralIdentByte(c)){
+            size_t start=i;
             do{++i;}while(i<at && xl6LiteralIdentByte((unsigned char)text[i]));
+            anchor=i<at && xideCompletionValueKeyword(text+start,i-start);
         }else ++i;
     }
     return anchor;

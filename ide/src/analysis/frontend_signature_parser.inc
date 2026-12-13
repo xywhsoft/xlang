@@ -65,7 +65,7 @@ static int xlsCompletionCallee(const XL6_ParseTokenStream* stream,size_t first)
 /* A gap may contain nested comments, a line comment or CRLF. Let the
  * compiler scanner prove that an identifier written at the caret would
  * actually be a token and obtain its exact source coordinates. */
-static int xlsArgumentPosition(const XL6_Token* left,const char* source,size_t offset,XL6_Token* marker)
+static int xlsCompletionGapPosition(const XL6_Token* left,const char* source,size_t offset,XL6_Token* marker)
 {
     int line=left->endLine,column=left->endColumn;
     size_t gap=offset-left->endOffset;
@@ -89,34 +89,62 @@ static int xlsArgumentPosition(const XL6_Token* left,const char* source,size_t o
     return 1;
 }
 
-/* The normal completion marker pass consumes the zero-width identifier.
- * Preserve real identifiers, including their suffix to the right of the
- * caret. Never insert into a declaration, grouping or collection. */
-static int xlsCompleteCall(XL6_Lexer* lexer,XL6_ParseTokenStream* stream,XL6_DiagList* diags,XL6_CompletionQuery* query)
+/* A keyword must remain a separate token after the edit. Let the normal
+ * parser check the enclosing statement and the actual expression grammar. */
+static int xlsCompletionExpectsValue(const XL6_Token* left,size_t offset)
+{
+    switch(left->kind){
+    case XL6_KW_RETURN: case XL6_KW_THROW: case XL6_KW_YIELD: case XL6_KW_ASSERT:
+    case XL6_KW_AND: case XL6_KW_OR: case XL6_KW_NOT:
+        return left->endOffset<offset;
+    case XL6_TK_ASSIGN: case XL6_TK_PLUS_ASSIGN: case XL6_TK_MINUS_ASSIGN:
+    case XL6_TK_STAR_ASSIGN: case XL6_TK_SLASH_ASSIGN: case XL6_TK_PERCENT_ASSIGN:
+    case XL6_TK_POW_ASSIGN: case XL6_TK_BIT_AND_ASSIGN: case XL6_TK_BIT_OR_ASSIGN:
+    case XL6_TK_BIT_XOR_ASSIGN: case XL6_TK_NULL_ASSIGN:
+    case XL6_TK_PLUS: case XL6_TK_MINUS: case XL6_TK_STAR: case XL6_TK_SLASH:
+    case XL6_TK_PERCENT: case XL6_TK_POW: case XL6_TK_EQ: case XL6_TK_NE:
+    case XL6_TK_LT: case XL6_TK_LE: case XL6_TK_GT: case XL6_TK_GE: case XL6_TK_APPROX:
+    case XL6_TK_NULL_COALESCE: case XL6_TK_BANG: case XL6_TK_BIT_NOT:
+    case XL6_TK_BIT_AND: case XL6_TK_BIT_OR: case XL6_TK_BIT_XOR:
+    case XL6_TK_SHL: case XL6_TK_SHR:
+        return 1;
+    default:return 0;
+    }
+}
+
+/* The normal marker pass consumes a zero-width identifier. Prefer existing
+ * identifiers including their suffix. A blank argument needs a verified
+ * callee. A missing operand needs an expression introducer and a boundary. */
+static int xlsCompleteExpression(XL6_Lexer* lexer,XL6_ParseTokenStream* stream,XL6_DiagList* diags,XL6_CompletionQuery* query)
 {
     const char* source=lexer->extra.sourceText;
     size_t size=lexer->extra.sourceSize,open[256],depth=0,cursor=SIZE_MAX,split=0;
     size_t missing=(size_t)lexer->extra.parenDepth;
     if(!source || !query->offset || query->offset>size || lexer->extra.bracketDepth || lexer->extra.braceDepth)return 1;
     /* Balanced identifier and member queries need no delimiter walk. */
-    if(!missing && !strchr("(, \t\r\n\f\v/",source[query->offset-1]))return 1;
+    if(!missing && !strchr("(, \t\r\n\f\v/=+-*%<>?&|^!~",source[query->offset-1]))return 1;
     for(size_t i=0;i<stream->count;++i){
         const XL6_Token* token=&stream->tokens[i];
         if(cursor==SIZE_MAX){
             if((token->kind==XL6_TK_IDENT && token->startOffset<=query->offset && query->offset<=token->endOffset) ||
                ((token->kind==XL6_TK_DOT || token->kind==XL6_TK_SAFE_DOT) && token->endOffset==query->offset))
                 cursor=i;
-            else if(depth && i && (token->kind==XL6_TK_EOF || token->startOffset>=query->offset) &&
-                    stream->tokens[i-1].endOffset<=query->offset &&
-                    (stream->tokens[i-1].kind==XL6_TK_LPAREN || stream->tokens[i-1].kind==XL6_TK_COMMA) &&
-                    stream->tokens[open[depth-1]].kind==XL6_TK_LPAREN && xlsCompletionCallee(stream,open[depth-1])){
+            else if(i && (token->kind==XL6_TK_EOF || token->startOffset>=query->offset) &&
+                    stream->tokens[i-1].endOffset<=query->offset){
+                const XL6_Token* left=&stream->tokens[i-1];
+                int argument=depth && (left->kind==XL6_TK_LPAREN || left->kind==XL6_TK_COMMA) &&
+                    stream->tokens[open[depth-1]].kind==XL6_TK_LPAREN && xlsCompletionCallee(stream,open[depth-1]);
+                if(!argument && !xlsCompletionExpectsValue(left,query->offset))return 1;
                 XL6_Token marker;
-                if(!xlsArgumentPosition(&stream->tokens[i-1],source,query->offset,&marker))return 1;
-                if(token->kind!=XL6_TK_RPAREN && token->kind!=XL6_TK_COMMA &&
-                   (!missing || (token->kind!=XL6_TK_SEP && token->kind!=XL6_TK_EOF && token->startLine<=marker.endLine)))return 1;
+                if(!xlsCompletionGapPosition(left,source,query->offset,&marker))return 1;
+                int boundary=token->kind==XL6_TK_SEP || token->kind==XL6_TK_EOF;
+                int delimiter=token->kind==XL6_TK_RPAREN || token->kind==XL6_TK_COMMA ||
+                    (!argument && token->kind==XL6_TK_RBRACKET);
+                int endOfValue=(!depth && boundary) || (missing && (boundary || token->startLine>marker.endLine));
+                if(!delimiter && !endOfValue)return 1;
                 size_t tail=stream->count-i;
                 if(!xl6ParseTokenStreamAppend(stream,&marker)){
-                    query->error="cannot allocate empty argument token";return 0;
+                    query->error="cannot allocate completion expression token";return 0;
                 }
                 memmove(stream->tokens+i+1,stream->tokens+i,tail*sizeof(*stream->tokens));
                 memmove(stream->parserKinds+i+1,stream->parserKinds+i,tail*sizeof(*stream->parserKinds));
@@ -167,7 +195,7 @@ static int xlsSignatureReadTokens(XL6_Lexer* lexer,XL6_ParseTokenStream* stream,
     xls_signature_scope* scope=xlsSignatureScopeCurrent(query);
     if(!scope){
         if(!xlsParserReadRawTokens(lexer,stream,diags))return 0;
-        if(query && !xlsCompleteCall(lexer,stream,diags,query))return 0;
+        if(query && !xlsCompleteExpression(lexer,stream,diags,query))return 0;
         return xlsParserFinishTokens(stream,diags);
     }
     xls_signature_data* data=scope->data;const char* source=raw;size_t size=strlen(raw);
