@@ -1,4 +1,5 @@
 #include "analysis/frontend_internal.h"
+#include "analysis/frontend_cancel.h"
 #include "analysis/ast_package_fields.h"
 #include "src/sem/xl6_completion.h"
 #include <xrt.h>
@@ -110,8 +111,33 @@ static int32 parallel(void* user)
     r->passed=xl6ParseSourceWithCompletion(text,path,&fresh,&q)&&verify(r->syntax,&q,r->offset);
     xl6ParseResultFree(&fresh);xl6CompletionFree(&q);xlsSyntaxRelease(r->syntax);return 0;
 }
+static int cancelHeader(void* user){return --*(int*)user<=0;}
+static int controlHeaders(void)
+{
+    const char* body="func edited() as int\n bool ready=true\n if \nend\nfunc tail() as int\n return 9\nend\n";
+    CHECK(corpus(body,"if ","if ","if rea","if rea",1));
+    CHECK(corpus(body,"if ","if ","if ready then return 1 end","if re",1));
+    CHECK(corpus(body,"if ","if ","while ( )","while ( ",1));
+    CHECK(corpus(body,"if ","if ","for item in ","item in ",1));
+    CHECK(corpus(body,"if ","if ","if  then\n return 1\n end","if ",1));
+    char* path=xrtPathAbs("control-语句.xl");CHECK(path);
+    for(int attempt=1;attempt<=3;++attempt){
+        XL6_ParseResult parse;xl6ParseResultInit(&parse);
+        XL6_CompletionQuery q={.path=path,.offset=cursorAt(body,"if ")};
+        xls_frontend_cancel_scope scope;int n=attempt;
+        xlsFrontendCancelBegin(&scope,cancelHeader,&n);
+        int accepted=xl6ParseSourceWithCompletion(body,path,&parse,&q);
+        CHECK(!accepted && xlsFrontendCancelObserved() && n==0);
+        xlsFrontendCancelEnd(&scope,NULL);
+        xl6CompletionFree(&q);xl6ParseResultFree(&parse);
+    }
+    XL6_ParseResult parse;xl6ParseResultInit(&parse);
+    CHECK(!xl6ParseSource(body,path,&parse) && parse.diags.count);
+    xl6ParseResultFree(&parse);xrtFree(path);return 1;
+}
 static int run(void)
 {
+    CHECK(controlHeaders());
     const char* body="func edited() as int\n int result = 7\n return res\nend\nfunc tail() as int\n return 9\nend\n";
     CHECK(corpus(body,"return res","result = 7","result = 777777","return res",1));
     CHECK(corpus(body,"return res","int result = 7","string 中文 = \"😀\"\n int result = 88","return res",1));

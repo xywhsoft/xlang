@@ -97,15 +97,17 @@ def parser(frontend: Path, output: Path) -> tuple[Path, Path, dict]:
     for old, new in {
         'ok = xl6ParserReadTokens(&lexer, &stream, &result->diags);': 'ok = xlsSignatureReadTokens(&lexer, &stream, &result->diags,source,query);',
         'else if (ok) ok = xl6ParserCompletionToken(&stream, source, query);': 'else if (ok) ok = xlsSignatureCompletionToken(&stream, source, query);',
+        '    result->root = ctx.root;': ('    if (!ok && query && ctx.hadError) ok = xlsRecoverOpenControl(&stream,query,&ctx);\n'
+                                         '    result->root = ctx.root;'),
     }.items():
         assert source.count(old) == 1, old
         source = source.replace(old,new)
     compiled = output / 'frontend/xl6_parser_api.c'
     compiled.write_text(source+'\n#include "analysis/frontend_call_context.inc"\n',encoding='utf8',newline='\n')
     return original, compiled, dict(source=str(original), sourceSha256=expected,
-        compiledSource=str(compiled), compiledSha256=sha(compiled), auditedSeams=5,
+        compiledSource=str(compiled), compiledSha256=sha(compiled), auditedSeams=6,
         auditedDependencies={path: digest for path,digest in audited.items() if path!=str(original)},
-        change='single original token finalizer; signature and open-call completion projections; default lexer/parser rules retained',
+        change='single original token finalizer; signature, open-call and unfinished control header projections; default lexer/parser rules retained',
         originalFunctionsUnchanged=False, originalFinalizerRulesUnchanged=True,
         originalFinalizerSha256=hashlib.sha256(tail.encode('utf8')).hexdigest(),
         maximumIndexBytes=64*1024*1024, maximumGenericProofTokens=512, maximumDelimiterDepth=256)

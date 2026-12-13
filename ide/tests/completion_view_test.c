@@ -233,6 +233,14 @@ static int verify(void* user)
  const char* loopGap="func main(...) as int\n bool zzReady=true\n while  // keep\n break\n end\n return 0\nend\n";
  CHECK(prepare(&app,xl,loopGap,"while  //",6) && invoke(&app) && has(v,"zzReady") && v->start==v->end);
  CHECK(key(&app,XUI_KEY_ESCAPE,0) && !strcmp(xuiCodeEditGetText(xl->editor),loopGap));
+ const char* unfinished="func main(...) as int\n bool zzReady=true\n if \nend\n";
+ CHECK(prepare(&app,xl,unfinished,"if \n",3) && invoke(&app) && has(v,"zzReady"));
+ CHECK(v->start==v->end && v->start==(int)(strstr(unfinished,"if \n")-unfinished)+3);
+ selected=xuiCodeEditGetCompletionSelected(xl->editor);
+ CHECK(selected>=0 && selected<v->count);
+ snprintf(inserted,sizeof(inserted),"func main(...) as int\n bool zzReady=true\n if %s\nend\n",v->items[selected].sLabel);
+ CHECK(key(&app,XUI_KEY_ENTER,0) && !strcmp(xuiCodeEditGetText(xl->editor),inserted));
+ CHECK(key(&app,'Z',XUI_MOD_CTRL) && !strcmp(xuiCodeEditGetText(xl->editor),unfinished));
  CHECK(prepare(&app,xl,local,"zzROther",3) && invoke(&app));
  /* Repeating a query keeps the connection, wire documents and captured body. */
  xls_sync_stats syncBefore={0},syncAfter={0}; xlsSyncStats(v->sync,&syncBefore);

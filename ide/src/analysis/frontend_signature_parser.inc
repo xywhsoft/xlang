@@ -1,6 +1,7 @@
 /* Included after the original token finalizer,within the shared parser TU. */
 #include "analysis/signature_internal.h"
 #include "analysis/frontend_completion_path.h"
+#include "analysis/frontend_cancel.h"
 static _Thread_local xls_signature_scope* xlsActiveSignature;
 void xlsSignatureScopeBegin(xls_signature_scope* scope,xls_signature_data* data,int (*cancelled)(void*),void* user)
 {
@@ -259,4 +260,77 @@ static int xlsSignatureCompletionToken(XL6_ParseTokenStream* stream,const char* 
         if(token->kind==XL6_TK_LPAREN && token->startOffset==scope->data->site.argumentsStart-1){query->replacement=xl6AstRangeFromToken(token);query->prefix=xrtStrDup("");return query->replacement.known && query->prefix;}
     }
     query->error="signature call has no original source token";return 0;
+}
+
+/* When a new control header is typed just before an enclosing end/else,
+ * the ordinary parser may consume that delimiter for the new block. Only
+ * retry a rejected cursor parse, never an ordinary check or a signature.
+ * Keep all real suffix tokens and the original marker coordinates. */
+static size_t xlsOpenControlSplit(const XL6_ParseTokenStream* stream,const XL6_CompletionQuery* query)
+{
+    if(!query->replacement.known || !query->prefix || xlsSignatureScopeCurrent(query))return 0;
+    const XL6_Token* tokens=stream->tokens;
+    size_t start=0;
+    for(size_t i=0;i<stream->count;++i){
+        if(!(i%1024) && xlsFrontendCancelPoll())return 0;
+        if(tokens[i].kind==XL6_TK_SEP){start=i+1;continue;}
+        if(tokens[i].startOffset>query->offset)break;
+        if(tokens[i].kind!=XL6_TK_IDENT || tokens[i].startOffset!=query->replacement.startOffset ||
+           tokens[i].endOffset!=query->replacement.endOffset || tokens[i].len!=sizeof(XL6_COMPLETION_MARKER)-1 ||
+           memcmp(tokens[i].text,XL6_COMPLETION_MARKER,tokens[i].len))continue;
+        XL6_TokenKind kind=tokens[start].kind;
+        if(start==i || (kind!=XL6_KW_IF && kind!=XL6_KW_WHILE && kind!=XL6_KW_FOR))return 0;
+        if(kind==XL6_KW_FOR){
+            size_t in=start+1;
+            while(in<i && tokens[in].kind!=XL6_KW_IN)++in;
+            if(in==i)return 0;
+        }
+        size_t after=i+1;
+        while(after<stream->count && tokens[after].kind==XL6_TK_RPAREN)++after;
+        if(kind==XL6_KW_IF && after<stream->count && tokens[after].kind==XL6_KW_THEN)++after;
+        if(after>=stream->count || tokens[after].kind!=XL6_TK_SEP)return 0;
+        do{++after;}while(after<stream->count && stream->tokens[after].kind==XL6_TK_SEP);
+        if(after>=stream->count)return 0;
+        XL6_TokenKind next=tokens[after].kind;
+        return next==XL6_KW_END || next==XL6_KW_ELSE || next==XL6_KW_ELSEIF || next==XL6_TK_EOF ? after : 0;
+    }
+    return 0;
+}
+
+static int xlsRecoverOpenControl(const XL6_ParseTokenStream* stream,XL6_CompletionQuery* query,XL6_ParseContext* original)
+{
+    if(original->root || !original->hadError || !original->diags)return 0;
+    size_t split=xlsOpenControlSplit(stream,query);
+    if(!split)return 0;
+    void* parser=xl6ParseAlloc(malloc);
+    if(!parser)return 0;
+    XL6_DiagList diagnostics;
+    xl6DiagInit(&diagnostics);
+    diagnostics.defaultFile=original->diags->defaultFile;
+    XL6_ParseContext retry={0};retry.diags=&diagnostics;
+    int finished=0;
+    for(size_t i=0;i<stream->count && !retry.hadError;++i){
+        if(!(i%256) && xlsFrontendCancelPoll())break;
+        XL6_Token token=stream->tokens[i];
+        if(i==split){
+            XL6_Token close=token;
+            close.endOffset=close.startOffset;close.endLine=close.startLine;close.endColumn=close.startColumn;
+            close.kind=XL6_KW_END;close.text="end";close.len=3;
+            xl6Parse(parser,XL6PG_KW_END,close,&retry);
+            if(retry.hadError)break;
+            close.kind=XL6_TK_SEP;close.text="";close.len=0;
+            xl6Parse(parser,XL6PG_SEP,close,&retry);
+            if(retry.hadError)break;
+        }
+        if(token.kind==XL6_TK_EOF){xl6Parse(parser,0,token,&retry);finished=1;break;}
+        xl6Parse(parser,stream->parserKinds[i],token,&retry);
+    }
+    xl6ParseFree(parser,free);
+    int accepted=finished && !retry.hadError && !diagnostics.count && retry.root && !xlsFrontendCancelPoll();
+    xl6DiagFree(&diagnostics);
+    if(!accepted){xl6AstFree(retry.root);return 0;}
+    const char* file=original->diags->defaultFile;
+    xl6DiagFree(original->diags);xl6DiagInit(original->diags);original->diags->defaultFile=file;
+    original->root=retry.root;original->hadError=0;
+    return 1;
 }
