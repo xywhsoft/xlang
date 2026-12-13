@@ -111,6 +111,13 @@ static int verify(void* user)
  CHECK(xuiCodeSelectionGetState(xuiCodeEditGetSelection(s->preview),&selected)==XUI_OK &&
        selected.iAnchorOffset==7 && selected.iCaretOffset==12 && xuiGetFocusWidget(app.context)==d->editor);
  CHECK(key(&app,XUI_KEY_ESCAPE,0) && !s->wanted && !xideSignatureViewIsOpen(&app));
+
+ const char* proto="protocol View<T>\n func pick(T left,int right) as T\n func pick(int left,string right) as int\nend\n"
+                   "func read(View<string> view) as int\n return view.pick(1,\"hi\")\nend\n";
+ CHECK(prepare(&app,d,proto,"view.pick(1,",12) && xideSignatureViewAction(&app,XIDE_ACTION_SIGNATURE) && waitHint(&app));
+ CHECK(s->result->count==2 && s->result->items[s->selected].activeParameter==1 &&
+       !strcmp(xuiCodeEditGetText(s->preview),"view.pick(int left, string right) as int"));
+ CHECK(key(&app,XUI_KEY_ESCAPE,0) && !s->wanted && !xideSignatureViewIsOpen(&app));
  /* Real IME preedit withdraws the view, then resumes after commit. */
  CHECK(prepare(&app,d,body,"plus(7,",8) && xideSignatureViewAction(&app,XIDE_ACTION_SIGNATURE) && waitHint(&app));
  CHECK(xuiInputImeComposition(app.context,"中",3,0,3)==XUI_OK && settle(&app) && !xideSignatureViewIsOpen(&app));

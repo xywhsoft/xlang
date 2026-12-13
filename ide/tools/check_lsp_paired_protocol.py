@@ -73,6 +73,8 @@ def paired_suites(selection_required, type_hierarchy_required=False, candidate_v
         suites += ('indexed_signature',)
     if version >= (0, 160):
         suites += ('signature_suffix',)
+    if version >= (0, 161):
+        suites += ('protocol_methods',)
     return suites
 
 

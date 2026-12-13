@@ -42,13 +42,18 @@ def derive(source, frontend):
     members = 'static void xl6SemCompletionMembers(XL6_SemContext* ctx,XL6_AstNode* queryNode)'
     source = replace_one(source, members + '\n{',
                          '#include "analysis/frontend_property_completion.inc"\n'
+                         '#include "analysis/frontend_protocol_completion.inc"\n'
                          'static void xlsSemMembersAt(XL6_SemContext* ctx,XL6_AstNode* queryNode,'
                          'const XL6_AstNode* assignment,XL6_AstNode* index)\n{')
     signature = '#include "analysis/frontend_sem_signature.inc"'
     source = replace_one(source, signature,
                          members + '\n{\n    xlsSemMembersAt(ctx,queryNode,NULL,NULL);\n}\n' + signature)
-    # Properties are instance accessors. Signature queries still see only
-    # the original field and callable producers.
+    class_only = ' if (!decl||decl->kind!=XL6_AST_CLASS) {q->error="receiver member completion is not supported for this semantic type";goto done;}'
+    source = replace_one(source, class_only,
+        ' if (decl && !staticClass && decl->kind==XL6_AST_PROTOCOL) {\n'
+        '  xlsSemProtocolMembers(ctx,decl,concrete,signature,assignment,index);goto done;\n'
+        ' }\n' + class_only)
+    # Class accessors share the existing inheritance and visibility walk.
     field = '   int field=member&&member->kind==XL6_AST_FIELD;'
     source = replace_one(source, field,
         '   if (signature && index) {\n'
