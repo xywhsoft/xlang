@@ -37,6 +37,8 @@ def main():
             ('blanket-member-prefix','xl6SemCompletionMembers',member_filter,'   if (callable && !strncmp(xl6SemMemberName(member),"__xl_c_owned_async_",19)) continue;','--member'),
             ('omit-global-async-result','xl6SemCompletionNames','type=func->kind==XL6_AST_ASYNC_FUNC ?','type=0 ?','--signature'),
             ('omit-member-async-result','xl6SemCompletionMembers','type=member->kind==XL6_AST_ASYNC_FUNC ?','type=0 ?','--member')):
+            if producer=='xl6SemCompletionMembers' and 'static void xlsSemMembersAt(' in source:
+                producer='xlsSemMembersAt'
             folder=O/name;folder.mkdir();original=function(source,producer);assert original.count(before)==1,(name,'producer seam changed')
             altered=source.replace(original,original.replace(before,after,1),1)
             private=folder/sem.name;private.write_text(altered,encoding='utf8',newline='\n');private_effects=folder/effects.name;private_effects.write_bytes(effects.read_bytes())

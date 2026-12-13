@@ -31,21 +31,40 @@ def derive(source, frontend):
 
     # Share the original marker identity, prerequisites and duplicate checks.
     capture = 'static int xl6SemCaptureCompletion(XL6_SemContext* ctx,XL6_AstNode* node)'
-    capture_at = 'static int xlsSemCaptureAt(XL6_SemContext* ctx,XL6_AstNode* node,const char* assignment)'
+    capture_at = 'static int xlsSemCaptureAt(XL6_SemContext* ctx,XL6_AstNode* node,const XL6_AstNode* assignment)'
     source = replace_one(source, capture + ';', capture + ';\n' + capture_at + ';')
     source = replace_one(source, capture + '\n{',
                          '#include "analysis/frontend_assignment_completion.inc"\n' +
                          capture + '\n{\n    return xlsSemCaptureAt(ctx,node,NULL);\n}\n' + capture_at + '\n{')
+    # A member in the receiver or the right hand side is a read. Pass the
+    # operation only for the exact target, never as mutable context state.
+    members = 'static void xl6SemCompletionMembers(XL6_SemContext* ctx,XL6_AstNode* queryNode)'
+    source = replace_one(source, members + '\n{',
+                         'static void xlsSemMembersAt(XL6_SemContext* ctx,XL6_AstNode* queryNode,'
+                         'const XL6_AstNode* assignment)\n{')
+    signature = '#include "analysis/frontend_sem_signature.inc"'
+    source = replace_one(source, signature,
+                         members + '\n{\n    xlsSemMembersAt(ctx,queryNode,NULL);\n}\n' + signature)
+    filter_callable = '   if (callable && xl6SemAstHasFlag(member,XL6_AST_FLAG_C_OWNED_SPECIALIZATION)) continue;'
+    source = replace_one(source, filter_callable, '   if (assignment && callable) continue;\n' + filter_callable)
     source = replace_one(source, ' if (node->kind==XL6_AST_NAME) xl6SemCompletionNames(ctx);',
-                         ' if (assignment) xlsSemAssignmentNames(ctx,assignment);\n'
+                         ' if (assignment && node->kind==XL6_AST_NAME)\n'
+                         '  xlsSemAssignmentNames(ctx,assignment->kind==XL6_AST_ASSIGN && assignment->text ? assignment->text : "=");\n'
                          ' else if (node->kind==XL6_AST_NAME) xl6SemCompletionNames(ctx);')
+    source = replace_one(source, 'xl6SemCompletionMembers(ctx,node);', 'xlsSemMembersAt(ctx,node,assignment);')
 
     start = source.index('static int xl6SemCheckAssign(XL6_SemContext* ctx, XL6_AstNode* node)\n{')
     end = source.index('\n}\n', start)
     op = '    op = node->text != NULL ? node->text : "=";'
     source = source[:start] + replace_one(source[start:end], op, op + '\n'
         '    if (ctx->completionQuery && !ctx->xlsSignature && left && left->kind==XL6_AST_NAME &&\n'
-        '        xlsSemCaptureAt(ctx,left,op)) return 0;') + source[end:]
+        '        xlsSemCaptureAt(ctx,left,node)) return 0;') + source[end:]
+    # Leave first writes of uninitialized unions on the compiler's original
+    # path: it temporarily marks the receiver initialized while checking it.
+    init = '    unionInitSymbol = xl6SemUnionFieldInitSymbol(ctx, left, op);'
+    source = replace_one(source, init, init + '\n'
+        '    if (ctx->completionQuery && !ctx->xlsSignature && !unionInitSymbol && left &&\n'
+        '        left->kind==XL6_AST_MEMBER && xlsSemCaptureAt(ctx,left,node)) return 0;')
     start = source.index('static int xl6SemCheckMultiAssign(XL6_SemContext* ctx, XL6_AstNode* node)\n{')
     end = source.index('\n}\n', start)
     targets = '    targets = node->childCount > 0 ? node->children[0] : NULL;'
@@ -53,7 +72,8 @@ def derive(source, frontend):
         '    if (ctx->completionQuery && !ctx->xlsSignature && targets) {\n'
         '        for (i=0;i<targets->childCount;++i) {\n'
         '            XL6_AstNode* target=targets->children[i];\n'
-        '            if (target && target->kind==XL6_AST_NAME && xlsSemCaptureAt(ctx,target,"=")) return 0;\n'
+        '            if (target && (target->kind==XL6_AST_NAME || target->kind==XL6_AST_MEMBER) &&\n'
+        '                xlsSemCaptureAt(ctx,target,node)) return 0;\n'
         '        }\n'
         '    }') + source[end:]
-    return source, dict(enabled=True, domain='direct name assignments, compound assignments and multi-return targets')
+    return source, dict(enabled=True, domain='names and member fields in single, compound and multi-return assignments')

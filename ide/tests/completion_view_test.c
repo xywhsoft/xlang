@@ -246,6 +246,11 @@ static int verify(void* user)
  CHECK(selected>=0 && selected<v->count && !strcmp(v->items[selected].sLabel,"zzLocal"));
  CHECK(key(&app,XUI_KEY_ENTER,0) && strstr(xuiCodeEditGetText(xl->editor),"zzLocal += 3 // keep\n"));
  CHECK(key(&app,'Z',XUI_MOD_CTRL) && !strcmp(xuiCodeEditGetText(xl->editor),write));
+ const char* fieldWrite="class Box\n int zzField=0\n func zzGet() as int\n return self.zzField\n end\nend\n"
+                        "func main(...) as int\n auto box=Box()\n box.zzOld += 1 // keep\n return 0\nend\n";
+ CHECK(prepare(&app,xl,fieldWrite,"zzOld",2) && invoke(&app) && has(v,"zzField") && !has(v,"zzGet"));
+ CHECK(key(&app,XUI_KEY_TAB,0) && strstr(xuiCodeEditGetText(xl->editor),"box.zzField += 1 // keep\n"));
+ CHECK(key(&app,'Z',XUI_MOD_CTRL) && !strcmp(xuiCodeEditGetText(xl->editor),fieldWrite));
  const char* openArgument="func plus(int a,int b) as int\n return a+b\nend\nfunc main(...) as int\n int zzLocal=7\n return plus(7, \nend\n";
  CHECK(prepare(&app,xl,openArgument,"plus(7, ",8) && invoke(&app) && has(v,"zzLocal") && v->start==v->end);
  CHECK(key(&app,XUI_KEY_ESCAPE,0) && !strcmp(xuiCodeEditGetText(xl->editor),openArgument));
