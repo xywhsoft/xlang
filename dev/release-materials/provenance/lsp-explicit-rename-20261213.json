@@ -1,0 +1,347 @@
+{
+  "schema": 1,
+  "service": "0.148",
+  "sourceCommit": "45fbd7299fd420e9119662709b604fa2ecca180e",
+  "sources": {
+    "path": "F:\\CodexTestData\\lsp517\\source.json",
+    "sha256": "d587d5696896b8678b3afb7952e7a89007aba670d42f12c7d79f35aceddb0ba4",
+    "bytes": 393943
+  },
+  "cases": {
+    "path": "F:\\CodexTestData\\lsp517\\cases.json",
+    "sha256": "6ee196cfcd787efb4a02d0cad9639f59c10de3b41ab58eb0cb1495f1fa375a6d",
+    "bytes": 2991
+  },
+  "engineRevision": "9ac7cb783acd1554af8a6dd49c73af2eee1743ed",
+  "candidateOnly": true,
+  "productionSource": "Git archive of the committed IDE sources. Pinned XRT and compiler frontend. Unrelated in-progress engine and toolchain edits excluded.",
+  "platforms": {
+    "win_x64": {
+      "server": {
+        "path": "D:\\GIT\\x-lang\\ide\\build\\Release\\lsp-0517\\full\\xlang-ls.exe",
+        "sha256": "f677b4b675b8740c28c31143af2d7f65d4b2c6a9d5c582cb93cd4754d6bd550c",
+        "bytes": 11796460
+      },
+      "build": {
+        "path": "D:\\GIT\\x-lang\\ide\\build\\Release\\lsp-0517\\full\\build-result.json",
+        "sha256": "9d36a6e34621a6c1204c5f4e57e24eff801625a462487dd215c75ee6a5869d83",
+        "bytes": 4604692
+      },
+      "inputs": 1323,
+      "objects": 395,
+      "protocol": {
+        "path": "F:\\CodexTestData\\lsp517\\pair\\protocol\\result.json",
+        "sha256": "25733ac7f385a47f82e18b31e4918d53ad79e6a1f99919f1509a222e77b05be5",
+        "bytes": 98823
+      },
+      "protocolGroups": 62,
+      "standardRename": {
+        "path": "F:\\CodexTestData\\lsp517\\pair\\protocol\\standard_rename\\result.json",
+        "sha256": "a5f409144e0ee118f863930520e1d6b9e238561350a42fc4042673a24671e113",
+        "bytes": 360039
+      },
+      "standardRenameCases": 32,
+      "editorSoak": {
+        "path": "F:\\CodexTestData\\lsp517\\windows-retained-snapshot-editor-soak\\candidate\\result.json",
+        "sha256": "d6808c441aa74079140bb7463877b4ab2ea5f244c96237b475301bb91d5e2574",
+        "bytes": 432479
+      },
+      "epochs": 40,
+      "checksPerEpoch": 12,
+      "largeWorkspace": {
+        "receipt": {
+          "path": "F:\\CodexTestData\\lsp517\\workspace-windows\\workspace\\result.json",
+          "sha256": "279654c15c4561c33c80909b2aaf03e8484045a863652f77e40bff6cbb30b233",
+          "bytes": 3741042
+        },
+        "sourceLines": 1092488,
+        "roots": 161,
+        "edits": 8,
+        "closeCycles": 2,
+        "reclaimedBytes": 567398400,
+        "memoryField": "private"
+      }
+    },
+    "linux_x64": {
+      "server": {
+        "path": "D:\\GIT\\x-lang\\ide\\build\\Release\\lsp-0517\\linux\\xlang-ls",
+        "sha256": "660d45566a27fa0f409dbc6b1e9ba034dcaa4e5ecbcbc333977262c89e0dc57a",
+        "bytes": 6894672
+      },
+      "build": {
+        "path": "D:\\GIT\\x-lang\\ide\\build\\Release\\lsp-0517\\linux\\build-result.json",
+        "sha256": "44617be4ca33585a846c1a2cd09e3efd199b4f791fb7714144290edf4e9b52ce",
+        "bytes": 2158444
+      },
+      "inputs": 935,
+      "objects": 117,
+      "protocol": {
+        "path": "F:\\CodexTestData\\lsp517\\linux-protocol\\result.json",
+        "sha256": "4689f588cb2db3f8cafc3281031ad7677f75e6e68c8151427348ed615b5cef2e",
+        "bytes": 33063
+      },
+      "protocolGroups": 61,
+      "standardRename": {
+        "path": "F:\\CodexTestData\\lsp517\\linux-protocol\\standard_rename\\result.json",
+        "sha256": "a9a9e3ffe16307ce9705510a03cb48bfa5df111bf36b020a8f678006a456cf24",
+        "bytes": 352654
+      },
+      "standardRenameCases": 32,
+      "editorSoak": {
+        "path": "F:\\CodexTestData\\lsp517\\linux-retained-snapshot-editor-soak\\candidate\\result.json",
+        "sha256": "bc658fab8eaf829e843dd4563da4bce4a5e6c6e99c136556704515cbf9267cfa",
+        "bytes": 383612
+      },
+      "epochs": 40,
+      "checksPerEpoch": 12,
+      "largeWorkspace": {
+        "receipt": {
+          "path": "F:\\CodexTestData\\lsp517\\workspace-linux\\workspace\\result.json",
+          "sha256": "619ba097a8f9d7aa43ee3bef2cd22e51ee446625cdb592101b36a1176ec28ea5",
+          "bytes": 1504583
+        },
+        "sourceLines": 1092488,
+        "roots": 161,
+        "edits": 8,
+        "closeCycles": 2,
+        "reclaimedBytes": 741351424,
+        "memoryField": "privateResident"
+      }
+    }
+  },
+  "rename130": {
+    "observations": {
+      "wide-win": {
+        "receipt": {
+          "path": "F:\\CodexTestData\\lsp517\\wide-win\\result.json",
+          "sha256": "59e7c95b61d0053d79084690558aa9d048818696158e6749f7e9aba591b2320a",
+          "bytes": 7247
+        },
+        "moduleMs": [
+          511.164,
+          444.769
+        ],
+        "explicitMs": [
+          271.433,
+          226.317
+        ]
+      },
+      "wide-linux": {
+        "receipt": {
+          "path": "F:\\CodexTestData\\lsp517\\wide-linux\\result.json",
+          "sha256": "4d593d12ec46c7395ff07a8ce601ab068304c7a965aad89a30630e9bba643d7a",
+          "bytes": 7056
+        },
+        "moduleMs": [
+          7472.437,
+          6561.978
+        ],
+        "explicitMs": [
+          5401.34,
+          5029.347
+        ]
+      },
+      "wide-linux-local": {
+        "receipt": {
+          "path": "F:\\CodexTestData\\lsp517\\wide-linux-local\\result.json",
+          "sha256": "c5db23b6edded4372278891845cd3fa5777d2e9626d25b44a1dadd13d6a1b382",
+          "bytes": 7005
+        },
+        "moduleMs": [
+          2211.467,
+          2064.909
+        ],
+        "explicitMs": [
+          97.146,
+          53.556
+        ]
+      },
+      "wide-linux-bin": {
+        "receipt": {
+          "path": "F:\\CodexTestData\\lsp517\\wide-linux-bin\\result.json",
+          "sha256": "2979ef313608bcbf31f294248d06d02b4e5074191de14c108c4014df8786ab2f",
+          "bytes": 7089
+        },
+        "moduleMs": [
+          4829.467,
+          4488.802
+        ],
+        "explicitMs": [
+          5248.605,
+          4954.316
+        ]
+      },
+      "wide-linux-both": {
+        "receipt": {
+          "path": "F:\\CodexTestData\\lsp517\\wide-linux-both\\result.json",
+          "sha256": "7fed73fc55ceebddb35701f2874b629c4c788ce5f4f7d55ab4a47420e808a825",
+          "bytes": 7002
+        },
+        "moduleMs": [
+          103.399,
+          90.304
+        ],
+        "explicitMs": [
+          85.375,
+          60.708
+        ]
+      }
+    },
+    "conditions": "Diagnostic requests only. Each pair is a first and repeated stdio request, run under concurrent build or tests. No speedup claim. WSL uses mounted Windows paths for both by default. local moves only project files to /tmp, bin only the verified executable to /tmp, both moves both. No engine or IDE installed in /tmp.",
+    "scope": "129 imported modules with the same exported name. Verify only dep001 and its use are edited with exact ranges and versions. No writes by the server."
+  },
+  "before": {
+    "installed": "0.147",
+    "standardRename": {
+      "path": "F:\\CodexTestData\\lsp517\\standard-old\\result.json",
+      "sha256": "f7b2e0a38552f58d94229e95a46b49209209e0be787ab2d15607eb30c36ed482",
+      "bytes": 34311
+    },
+    "error": {
+      "code": -32803,
+      "message": "Rename candidate does not preserve complete native source bindings (2)."
+    },
+    "originalNative": {
+      "path": "F:\\CodexTestData\\lsp517\\one\\result.json",
+      "sha256": "032e30ce641e68e198124c23fb79d1f6ad458c27a485fcc2b080f897402a8dd6",
+      "bytes": 164745
+    },
+    "originalFailures": [
+      "analysis_ir_capacity_test",
+      "analysis_frontend_cancel_test",
+      "reference_capture_test",
+      "semantic_completion_wire_test",
+      "project_rename_recheck_test"
+    ]
+  },
+  "native": {
+    "platform": "win_x64",
+    "first": {
+      "path": "F:\\CodexTestData\\lsp517\\full\\result.json",
+      "sha256": "0eac5d3d128081942251056a7a1f48e05ba8f3a8c8810bfa3be15f7575319645",
+      "bytes": 161046
+    },
+    "firstFailures": [
+      {
+        "name": "analysis_native_borrow_test",
+        "exit": null,
+        "elapsedSeconds": 30.047,
+        "timeout": 30,
+        "timedOut": true
+      }
+    ],
+    "final": {
+      "path": "F:\\CodexTestData\\lsp517\\second\\result.json",
+      "sha256": "3ea25f49ea572c5002c36edbf8fc62d9bc66f81626b49af49fa250da5dc86cfc",
+      "bytes": 161533
+    },
+    "passed": 248,
+    "preflight": {
+      "path": "F:\\CodexTestData\\lsp517\\preflight\\result.json",
+      "sha256": "298f0231a68952efaa4e8cf495345abee80cf10972edc6fc59a2fe89e95c75d0",
+      "bytes": 38456
+    },
+    "runner": {
+      "path": "D:\\GIT\\x-lang\\ide\\tools\\run_lsp_native_tests.py",
+      "sha256": "68efecabc5a740e2bc82d96b4b309b518500ae23a4a495c6ee42c3101c96f8b1",
+      "bytes": 5638
+    },
+    "fixturePolicy": {
+      "path": "D:\\GIT\\x-lang\\ide\\tools\\build_lsp_core.py",
+      "sha256": "2d821a53b808145695b39aa0e5036ac2b24e622ab9b32009e58823f156382059",
+      "bytes": 116906
+    },
+    "comments": "Whole-suite rerun uses the same linked programs. Whole-fixture timeout for analysis_native_borrow_test increased to 120 seconds. Request thresholds unchanged.",
+    "focused": {
+      "analysis_ir_capacity_test": {
+        "seconds": 6.328,
+        "completion": "analysis_ir_capacity_test passed: 1315 new checks; identity-bounded reservations, exact full IR/AST parity, shrinking edits, real allocation refusals "
+      },
+      "analysis_frontend_cancel_test": {
+        "seconds": 0.922,
+        "completion": "analysis_frontend_cancel_test passed: 194 checks;real semantic/IR interruption,one-shot latching,owned verifier cleanup,fresh complete JSON/IR parity,"
+      },
+      "analysis_input_usage_test": {
+        "seconds": 0.39,
+        "completion": "analysis_input_usage_test passed: 865 checks"
+      },
+      "analysis_native_borrow_test": {
+        "seconds": 28.14,
+        "completion": "analysis_native_borrow_test passed:1225485 checks;actual ordinary native root identity,complete fresh AST/index/IR parity,region/symbol eager retries,"
+      },
+      "reference_capture_test": {
+        "seconds": 0.266,
+        "completion": "reference_capture_test passed: 295 checks;actual retained capture,32MiB unrelated bodies without diagnostic hashes,ordinary diagnostics parity,real ke"
+      },
+      "semantic_completion_wire_test": {
+        "seconds": 0.297,
+        "completion": "semantic_completion_wire_test passed: completion limits and sparse ranges with BOM and shared text"
+      },
+      "analysis_frozen_check_test": {
+        "seconds": 2.36,
+        "completion": "analysis_frozen_check_test passed: 9394 checks; actual130/512-file hypothetical native checks and rename binding comparison, original disk-index oracl"
+      },
+      "project_rename_recheck_test": {
+        "seconds": 11.469,
+        "completion": "project_rename_recheck_test passed: 418 checks; actual130-file actor candidate checks, complete binding capture/overload conflicts, guarded unchanged "
+      }
+    }
+  },
+  "windowsPair": {
+    "formalInput": {
+      "path": "F:\\CodexTestData\\lsp517\\pair\\formal-candidate.json",
+      "sha256": "3024f9ecc728a27131a2fedb13032f8c619e00f16e03bb3414a2b1bd005b5738",
+      "bytes": 2470
+    },
+    "runtimeHashes": {
+      "xlang_ide.exe": "32ce3d1c7d53898df15f728b3a48ed9b89ed3f5dd4fd99a8b0f99f43d2c53e06",
+      "xlang_ide_xge.dll": "788cd8ed72d4921e40b8983ecb6f7ffe93108ac86cbebca2fcd6023b72b3c0bf",
+      "xlang-ls.exe": "f677b4b675b8740c28c31143af2d7f65d4b2c6a9d5c582cb93cd4754d6bd550c",
+      "gui-candidate-build-inputs.json": "8f010f56f6d240aaee8e46656615dec38b1752aae9dd5c4622001fd55428df44"
+    },
+    "originalRuntime": {
+      "xl.exe": "4a035e0425f4e0b3dc555a656d4448aec09a4daa27e150d37c2f2240eccff5fe",
+      "xl.dll": "2406ef6dc702810adb73235dbc2b7ec85ce36ffd69a98cf0f569ed234d91f800",
+      "xlc.dll": "da7c982e5a5ef52bcd4188d385fe9a2483f121f07e61c1d29fa5fc7dfbc735d6",
+      "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+      "xlang_ide_xge.dll": "fcff647fb16551b940f7b9191bd1abded97e0fc2c6a0383ff6999f2af3299ae9",
+      "xlang_ide.exe": "745f9d5c9e3bcacdc9d1c26d439f3eb1e123f437027b0c1e42ad9ad6adfc4404",
+      "xlang-ls.exe": "84bf81feb348d9e3537e7e3c3694ca28b4f7b55760d06d686de14421c5cd072a"
+    },
+    "gui": {
+      "path": "F:\\CodexTestData\\lsp517\\pair\\gui\\result.json",
+      "sha256": "6d36b5497d85503c0714516bac0028a91900c2e6f606d9fcb0e5c7f61fa7a9c3",
+      "bytes": 320833
+    },
+    "guiChecks": 19,
+    "functionalMatrix": {
+      "result": {
+        "path": "F:\\CodexTestData\\lsp517\\pair\\functional-matrix\\qualification.json",
+        "sha256": "4ff9c9ece9b2ec1d5a0eb741a5ffc653090fcbf1ddaf18ab4d1db096e668b5ae",
+        "bytes": 3152
+      },
+      "queries": 1440,
+      "processes": 96
+    },
+    "renameGui": {
+      "path": "F:\\CodexTestData\\lsp517\\rename-ui\\result.json",
+      "sha256": "3d5346ee318baa10889194a0bf0108444ccb938fe907d417db5b6e094b4f0962",
+      "bytes": 87778
+    },
+    "renamePreview": {
+      "path": "F:\\CodexTestData\\lsp517\\rename-ui\\case15\\symbol-preview.png",
+      "sha256": "72e9c2fd551f03ef5682c2fd78dba74c8af06c2d798abe08df0d532b2952c303",
+      "bytes": 146180
+    },
+    "scope": "Hidden IDE, paired XGE runtime, C/xlang rendering and editing, input focus, IME, undo, completion, navigation, diagnostics. Additional five-file rename preview, commit and cancellation fixtures. The open editor stays unsaved. Four closed files receive verified edits."
+  },
+  "performanceQualified": false,
+  "fullGoalComplete": false,
+  "scope": "Functional acceptance only. No change to installed images or update channel.",
+  "tooling": {
+    "protocolTest": "1cd628db68c270191095ada0b9c709c07ff0d551",
+    "nativeRunner": "e64f4ce6f169150d23ba6c22ce669440fb009b7c",
+    "guiFixture": "36f65ab59d1aaac0935a74b4fcf0d0d582746e82",
+    "timeout": "d05f5000f8d40b8c890df29df2bb8c642e1df11f"
+  }
+}

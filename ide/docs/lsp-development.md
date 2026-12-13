@@ -2,6 +2,14 @@
 
 [从仓库重建语言服务和 Windows IDE 候选](lsp-pinned-frontend.md)
 
+## 0.148 显式路径导入与跨项目重命名
+
+修复未保存文档将 `import shared` 改为 `import "./shared.xl" as shared` 后重命名被拒绝的问题。冻结复核保留真实包清单的角色，继续拒绝绑定冲突、无效报告和不完整的候选。详见[复核规则与用例](lsp-rename-native-recheck.md)。
+
+[双平台功能验收](../../dev/release-materials/provenance/lsp-explicit-rename-20261213.json)覆盖 Windows 的 248 个原生程序、62 组协议、19 项 IDE 检查和 Linux 的 61 组协议。另用 IDE 复核五文件重命名的预览、应用和取消。两平台各完成 40 轮连续编辑与 1,092,488 行工作空间的更新、关闭和内存回收。原生测试首次执行有一个整组超时，提高该测试的超时后，使用相同的可执行文件重新执行全部测试通过。
+
+WSL 下的 130 文件诊断显示，项目或服务位于 Windows 挂载盘时，普通模块名导入的重命名延迟明显高于两者都放在 Linux 本地的情况。各路径仅测首次和重复请求，且存在并行任务。这组观察用于定位文件访问开销，不计入发布性能结论。
+
 ## 0.147 下标和集合元素的语义补全
 
 在 `items[▏]`、`items?[▏`、`[1, ▏]` 或 `{"total": ▏}` 按 Ctrl+Space，IDE 会提供当前作用域内的名称。[操作示例](native-completion.md)
