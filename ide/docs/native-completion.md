@@ -1,5 +1,15 @@
 # 原生 xlang 语义补全
 
+## 在条件和循环头中补全（0.146）
+
+输入 `if ` 后按 Ctrl+Space，可以选择当前作用域里的变量。假设前面已声明 `bool ready = true`，在 `if ▏ then return 1 end` 中选中 `ready` 后，会得到 `if ready then return 1 end`。这里的 `▏` 表示光标。请在光标与 `then` 之间留出空格，避免名称与关键字连在一起。
+
+同样的操作适用于 `elseif ▏`、`while ▏`、`for item in ▏` 和 `match ▏`。也可以在括号内或运算符后补全，例如 `if (▏)` 和 `if count > ▏ then`。按 Enter 或 Tab 接受候选，按 Ctrl+Z 撤销这次插入。
+
+在函数末尾新写一行 `if `、`while ` 或 `for item in `，还没写语句体和对应的 `end` 时也可以请求补全。服务会检查下一处有效内容。如果遇到外层的 `end`、`else`、`elseif` 或文件末尾，服务会临时补齐这个块，重新解析成功后才返回候选。保存、编译与静态检查继续使用编辑器原文，缺少 `end` 的报错会保留到代码补齐为止。
+
+两种协议编辑范围的用例见 [条件补全测试](../tools/check_lsp_condition_completion.py)，插入和撤销操作见 [IDE 补全测试](../tests/completion_view_test.c)。
+
 ## 空表达式位置的手动补全（0.142）
 
 在返回值、赋值右侧或运算符后按 Ctrl+Space，可查看当前位置能用的名称。下表用 `▏` 标出光标。假设函数中已经声明了 `int count = 7`，选中 `count` 后按 Enter 或 Tab 会得到以下结果。

@@ -1,5 +1,19 @@
 # xlang LSP 长期实施计划
 
+## 0.146 在控制语句中补全
+
+在 `if ▏ then`、`while ▏`、`for item in ▏` 等位置按 Ctrl+Space 可以查看可见名称。IDE 接受候选时保留右侧的 `then`、括号和注释。详见[条件和循环头补全](native-completion.md)。
+
+词法器负责识别光标处的表达式边界。对新写的 `if`、`while` 或 `for … in`，如果补全解析失败，且空块紧接外层分隔符或文件末尾，服务会在私有解析流里尝试加入一次 `end` 和分隔符。重试沿用原始位置、作用域和后续代码，支持取消。普通检查和签名提示不经过这条恢复路径。回归覆盖[全量与增量语法树一致性](../tests/analysis_cursor_syntax_test.c)、[两种编辑范围](../tools/check_lsp_condition_completion.py)及 [IDE 输入与撤销](../tests/completion_view_test.c)。
+
+## 0.144 至 0.145 有错误时的导入导航
+
+编辑区有语法或语义错误时，F12 仍可打开已确认的直接源码导入。对同一份已检查且存在错误的入口，重复查询未命中的位置可以复用检查结果。文件、依赖或候选路径发生变化时重新验证。具体边界见[导入导航](definition-navigation.md)。
+
+0.145 与未交付的 0.144 在 512 个函数的场景中进行了 6 轮交替对照。首次未命中后连续查询 20 次，Windows 的请求往返中位数从 1.3053 ms 降至 0.0753 ms，Linux 从 13.8858 ms 降至 0.1050 ms。该结果仅适用于这组重复查询。[双平台功能和定向计时](../../dev/release-materials/provenance/lsp-entry-miss-20261213.json)
+
+0.145 通过 Windows 的 84 项同版校准及对 0.143 的 96 项常规分析对照，已在本地替换两个平台的服务并复测。[性能记录](../../dev/release-materials/provenance/lsp-entry-miss-performance-20261213.json)和[本地交付记录](../../dev/release-materials/provenance/lsp-entry-miss-local-delivery-20261213.json)
+
 ## 0.143 从导入语句导航到源码
 
 在 `import helper` 或 `from helper import answer` 的模块名上按 F12，IDE 可直接打开对应源文件。标准客户端也可以通过 `textDocument/documentLink` 取得同一批链接。[操作方式与适用范围](definition-navigation.md)
