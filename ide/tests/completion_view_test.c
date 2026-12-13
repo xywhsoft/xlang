@@ -222,6 +222,17 @@ static int verify(void* user)
  const char* operandGap="func main(...) as int\n int zzLocal=7\n return (1 + )\nend\n";
  CHECK(prepare(&app,xl,operandGap,"1 + ",4) && invoke(&app) && has(v,"zzLocal") && v->start==v->end);
  CHECK(key(&app,XUI_KEY_ESCAPE,0) && !strcmp(xuiCodeEditGetText(xl->editor),operandGap));
+ const char* conditionGap="func main(...) as int\n bool zzReady=true\n if  then return 1 end\n return 0\nend\n";
+ CHECK(prepare(&app,xl,conditionGap,"if  then",3) && invoke(&app) && has(v,"zzReady"));
+ CHECK(v->start==v->end && v->start==(int)(strstr(conditionGap," then")-conditionGap));
+ selected=xuiCodeEditGetCompletionSelected(xl->editor);
+ CHECK(selected>=0 && selected<v->count);
+ snprintf(inserted,sizeof(inserted),"if %s then return 1 end",v->items[selected].sLabel);
+ CHECK(key(&app,XUI_KEY_TAB,0) && strstr(xuiCodeEditGetText(xl->editor),inserted));
+ CHECK(key(&app,'Z',XUI_MOD_CTRL) && !strcmp(xuiCodeEditGetText(xl->editor),conditionGap));
+ const char* loopGap="func main(...) as int\n bool zzReady=true\n while  // keep\n break\n end\n return 0\nend\n";
+ CHECK(prepare(&app,xl,loopGap,"while  //",6) && invoke(&app) && has(v,"zzReady") && v->start==v->end);
+ CHECK(key(&app,XUI_KEY_ESCAPE,0) && !strcmp(xuiCodeEditGetText(xl->editor),loopGap));
  CHECK(prepare(&app,xl,local,"zzROther",3) && invoke(&app));
  /* Repeating a query keeps the connection, wire documents and captured body. */
  xls_sync_stats syncBefore={0},syncAfter={0}; xlsSyncStats(v->sync,&syncBefore);

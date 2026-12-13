@@ -8,10 +8,11 @@
 static inline int xideCompletionValueKeyword(const char* text,size_t n)
 {
     switch(n){
-    case 2:return !memcmp(text,"or",2);
+    case 2:return !memcmp(text,"or",2) || !memcmp(text,"if",2) || !memcmp(text,"in",2);
     case 3:return !memcmp(text,"and",3) || !memcmp(text,"not",3);
-    case 5:return !memcmp(text,"throw",5) || !memcmp(text,"yield",5);
-    case 6:return !memcmp(text,"return",6) || !memcmp(text,"assert",6);
+    case 5:return !memcmp(text,"throw",5) || !memcmp(text,"yield",5) ||
+                  !memcmp(text,"while",5) || !memcmp(text,"match",5);
+    case 6:return !memcmp(text,"return",6) || !memcmp(text,"assert",6) || !memcmp(text,"elseif",6);
     default:return 0;
     }
 }
@@ -24,9 +25,11 @@ static inline int xideCompletionInsertionAnchor(const char* text,size_t size,siz
     if(!at || at>size)return 0;
     size_t right=at;
     while(right<size && (text[right]==' ' || text[right]=='\t' || text[right]=='\f' || text[right]=='\v'))++right;
+    int separatedThen=right>at && size-right>=4 && !memcmp(text+right,"then",4) &&
+        (size-right==4 || !xl6LiteralIdentByte((unsigned char)text[right+4]));
     if(right<size && text[right]!=')' && text[right]!=']' && text[right]!=',' && text[right]!=';' &&
        text[right]!='\r' && text[right]!='\n' &&
-       !(text[right]=='/' && right+1<size && (text[right+1]=='*' || text[right+1]=='/')))return 0;
+       !separatedThen && !(text[right]=='/' && right+1<size && (text[right+1]=='*' || text[right+1]=='/')))return 0;
     size_t left=at;
     while(left && isspace((unsigned char)text[left-1]))--left;
     if(!left)return 0;

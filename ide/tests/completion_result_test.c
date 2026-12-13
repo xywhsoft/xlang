@@ -107,6 +107,8 @@ static int crEdges(void)
   {"use()",1},{"f(1, )",1},{"fun(,2)",1},{"use(zz)",0},{"use( 7)",0},{"use(+)",0},
   {"foo )",0},{"f(7 )",0},{"f(/* */)",0},{"f(// comment",0},
   {"x = ",1},{"x + )",1},{"x+= ;",1},{"not ",1},{"x = 7",0},{"x + name",0},
+  {"if   then return 1 end",1},{"in  ",1},{"if  then",0},{"if   then2",0},{"if   then名",0},
+  {"if  true",0},{"aif ",0},{"//if",0},{"\"if ",0},{"in  1",0},
   {"// =",0},{"/* +",0},{"\"a +",0},{"x = +7",0},{"x = z",0}
  };
  for(size_t i=0;i<sizeof(blank)/sizeof(*blank);++i){

@@ -91,8 +91,14 @@ static int xlsCompletionGapPosition(const XL6_Token* left,const char* source,siz
 
 /* A keyword must remain a separate token after the edit. Let the normal
  * parser check the enclosing statement and the actual expression grammar. */
+static int xlsCompletionControlValue(XL6_TokenKind kind)
+{
+    return kind==XL6_KW_IF || kind==XL6_KW_ELSEIF || kind==XL6_KW_WHILE ||
+           kind==XL6_KW_IN || kind==XL6_KW_MATCH;
+}
 static int xlsCompletionExpectsValue(const XL6_Token* left,size_t offset)
 {
+    if(xlsCompletionControlValue(left->kind))return left->endOffset<offset;
     switch(left->kind){
     case XL6_KW_RETURN: case XL6_KW_THROW: case XL6_KW_YIELD: case XL6_KW_ASSERT:
     case XL6_KW_AND: case XL6_KW_OR: case XL6_KW_NOT:
@@ -134,10 +140,17 @@ static int xlsCompleteExpression(XL6_Lexer* lexer,XL6_ParseTokenStream* stream,X
                 const XL6_Token* left=&stream->tokens[i-1];
                 int argument=depth && (left->kind==XL6_TK_LPAREN || left->kind==XL6_TK_COMMA) &&
                     stream->tokens[open[depth-1]].kind==XL6_TK_LPAREN && xlsCompletionCallee(stream,open[depth-1]);
-                if(!argument && !xlsCompletionExpectsValue(left,query->offset))return 1;
+                /* Only complete a grouped control expression at its own
+                 * empty pair. Do not reinterpret an arbitrary () as a call. */
+                int condition=i>=2 && left->kind==XL6_TK_LPAREN && token->kind==XL6_TK_RPAREN &&
+                    xlsCompletionControlValue(stream->tokens[i-2].kind);
+                if(!condition && !argument && !xlsCompletionExpectsValue(left,query->offset))return 1;
                 XL6_Token marker;
                 if(!xlsCompletionGapPosition(left,source,query->offset,&marker))return 1;
-                int boundary=token->kind==XL6_TK_SEP || token->kind==XL6_TK_EOF;
+                /* A value inserted directly against "then" would absorb
+                 * the keyword. Require a real gap on the right as well. */
+                int boundary=token->kind==XL6_TK_SEP || token->kind==XL6_TK_EOF ||
+                    (token->kind==XL6_KW_THEN && query->offset<token->startOffset);
                 int delimiter=token->kind==XL6_TK_RPAREN || token->kind==XL6_TK_COMMA ||
                     (!argument && token->kind==XL6_TK_RBRACKET);
                 int endOfValue=(!depth && boundary) || (missing && (boundary || token->startLine>marker.endLine));
