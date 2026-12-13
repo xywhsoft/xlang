@@ -1,5 +1,47 @@
 # 原生 xlang 语义补全
 
+## 成员赋值与类属性补全（0.153 至 0.154）
+
+在实例名称后输入点号，或在已有名称中按 Ctrl+Space。下面用 `▏` 表示光标。
+
+```xlang
+class Score
+    private int points = 0
+    get total() as int
+        return self.points
+    end
+    let total(int value)
+        self.points = value
+    end
+    get doubled() as int
+        return self.points * 2
+    end
+    let resetTo(int value)
+        self.points = value
+    end
+end
+
+auto score = Score()
+score.total = 7
+score.total += 1
+println(score.doubled)
+```
+
+| 输入位置 | 本例提供的属性 | 选择依据 |
+| --- | --- | --- |
+| `println(score.▏)` | `total`、`doubled` | 可访问的无参 `get` |
+| `score.▏ = 7` | `total`、`resetTo` | 能接收右侧值的 `let` |
+| `score.▏ += 1` | `total` | 有可访问的 `get`，并能将读取的属性值交给匹配的 `let` |
+| `score.▏ ?= 1` | 无 | 当前编译器不允许对属性使用 `?=` |
+
+实例字段和静态字段按接收者及访问权限分别显示。给成员赋值时会过滤方法。读取成员、调用方法和查询签名仍保留方法。多返回值接收位置只列出字段。当前支持直接访问的实例属性，需要下标的属性不会被当作无参属性插入。
+
+有多个同名 `let` 时，语言服务使用编译器的重载解析规则。例如 `int` 和 `string` 两个重载分别对应整数和字符串右值。没有匹配项时会省略该属性。按 Enter 或 Tab 接受候选只替换光标所在的名称，Ctrl+Z 可撤销。
+
+客户端声明 `completionItemKind.valueSet` 支持 Property（10）后，服务按属性返回候选。未声明这一能力的旧 IDE 将收到 Field（5）。读取项的声明位置指向 `get`，写入项指向选中的 `let`。这两个位置来自当前编辑快照，包含其他已打开但未保存的依赖文件。
+
+[成员赋值测试](../tools/check_lsp_member_assignment.py)和[属性补全测试](../tools/check_lsp_property_completion.py)覆盖逐项与共享编辑范围、访问控制、继承、泛型、重载、修改和撤销。
+
 ## 空白语句和赋值左侧（0.150）
 
 在函数体的空行或分号后的语句空位按 Ctrl+Space，可以查看光标处可见的名称。按 Tab 或 Enter 只插入选中的名称，后面的注释仍留在原处。光标在已有标识符中时，补全替换整个标识符。按 Ctrl+Z 可以撤销这一次替换。
