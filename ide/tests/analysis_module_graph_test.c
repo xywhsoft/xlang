@@ -1,5 +1,6 @@
 #include "analysis_test_clock.h"
 #include "analysis/frontend_module_graph.h"
+#include "analysis/import_sites.h"
 #include "analysis/frontend_cancel.h"
 #include "analysis/index_modules.h"
 #include "analysis/worker_modules.h"
@@ -28,6 +29,31 @@ static int32 readGraph(void* user)
  return 0;
 }
 static int cancelGraph(void* user){(void)user;return 1;}
+static int importSites(char** paths,xls_module_store* store,XL6_SourceReport* report)
+{
+ xls_module_graph_scope scope;
+ XL6_SourceReportItem* row=&report->items[0];
+ row->text="import a . b as lib\nfrom a.b import member\nimport \"😀.xl\"\n";row->size=strlen(row->text);
+ xlsModuleGraphBegin(&scope,store,NULL,32768);diamond(paths,1);
+ xlsModuleGraphRecordImport(report,paths[0],paths[1],6,"a.b");
+ xlsModuleGraphRecordImport(report,paths[0],paths[1],24,"a.b");
+ xlsModuleGraphRecordImport(report,paths[0],paths[2],49,"\"😀.xl\"");
+ xlsModuleGraphRecordImport(report,paths[0],paths[3],6,"a.b");
+ xlsModuleGraphRecordImport(report,paths[0],paths[1],6,"lib");
+ xlsModuleGraphRecordImport(report,paths[0],paths[1],SIZE_MAX,"lib");
+ xls_module_graph* graph=xlsModuleGraphEnd(&scope,report);xls_import_site site;
+ CHECK(graph && xlsModuleGraphImportCount(graph)==3);
+ CHECK(xlsModuleGraphImportAt(graph,0,&site) && site.start==7 && site.end==12 && !strcmp(site.target,paths[1]));
+ CHECK(xlsModuleGraphImportAt(graph,1,&site) && site.start==25 && site.end==28 && !strcmp(site.target,paths[1]));
+ CHECK(xlsModuleGraphImportAt(graph,2,&site) && site.start==50 && site.end==row->size-1 && !strcmp(site.target,paths[2]));
+ CHECK(!xlsModuleGraphImportAt(graph,3,&site) && !site.target && !xlsModuleGraphImportAt(NULL,0,NULL));
+ xlsModuleGraphRelease(graph);
+ xlsModuleGraphBegin(&scope,store,NULL,32768);diamond(paths,1);
+ for(size_t i=0;i<4097;++i)xlsModuleGraphRecordImport(report,paths[0],paths[1],6,"a.b");
+ graph=xlsModuleGraphEnd(&scope,report);
+ CHECK(graph && xlsModuleGraphInfo(graph).edges==3 && !xlsModuleGraphImportCount(graph));
+ xlsModuleGraphRelease(graph);row->text=NULL;row->size=0;return 1;
+}
 static int isolated(void)
 {
  char* paths[]={xrtPathAbs("graph-根😀.xl"),xrtPathAbs("graph-child.xl"),xrtPathAbs("graph-leaf.xl"),xrtPathAbs("graph-package.json")};for(size_t i=0;i<4;++i)CHECK(paths[i]);
@@ -36,6 +62,7 @@ static int isolated(void)
  xls_context* context=xlsContextCreate(&spec,1024*1024,NULL);xls_module_store* store=xlsModuleStoreCreate(NULL);CHECK(project && directory && context && store);
  XL6_SourceReportItem rows[4]={0};for(size_t i=0;i<4;++i){rows[i].path=paths[i];rows[i].kind=i==3 ? XL6_SOURCE_REPORT_MANIFEST : XL6_SOURCE_REPORT_SOURCE;}
  XL6_SourceReport report={.items=rows,.count=4,.complete=1};xls_module_graph_scope scope,inner;
+ CHECK(importSites(paths,store,&report));
  xlsModuleGraphBegin(&scope,store,context,32768);diamond(paths,1);xls_module_graph* graph=xlsModuleGraphEnd(&scope,&report);CHECK(graph);
  xls_module_graph_info info=xlsModuleGraphInfo(graph);CHECK(info.modules==4 && info.edges==3 && info.sources==4 && info.bytes<=32768 && xlsModuleGraphStore(graph)==store && xlsModuleGraphContext(graph)==context);
  unsigned roles=0;uint64_t root=named(graph,paths[0],&roles),child=named(graph,paths[1],NULL),leaf=named(graph,paths[2],NULL);CHECK(root && root==info.entry && child && leaf && roles==(XLS_MODULE_SOURCE|XLS_MODULE_ENTRY|XLS_MODULE_DECLARED_MEMBER));
@@ -80,6 +107,19 @@ static int nativeWorkers(void)
   const xls_module_graph* graph=modules(&held[k],k);CHECK(graph && xlsModuleGraphInfo(graph).modules==4 && xlsModuleGraphInfo(graph).edges==4 && xlsContextEqual(xlsModuleGraphContext(graph),context));
   for(size_t i=0;i<4;++i){unsigned roles=0;uint64_t id=named(graph,paths[i],&roles);CHECK(id && (roles&XLS_MODULE_DECLARED_MEMBER) && (roles&XLS_MODULE_SOURCE));if(!k)ids[i]=id;else CHECK(id==ids[i]);}
   CHECK(edge(graph,ids[0],ids[1]) && edge(graph,ids[1],ids[2]) && edge(graph,ids[0],ids[3]) && edge(graph,ids[3],ids[2]) && !named(graph,paths[4],NULL));
+  CHECK(xlsModuleGraphImportCount(graph)==4);
+  unsigned hits=0;
+  for(size_t j=0;j<4;++j){
+   xls_import_site site;CHECK(xlsModuleGraphImportAt(graph,j,&site));
+   if(!strcmp(site.importer,paths[0])){
+    if(!strcmp(site.target,paths[1]) && site.start==7 && site.end==10)hits|=1;
+    if(!strcmp(site.target,paths[3]) && site.start==19 && site.end==24)hits|=2;
+   }else if(!strcmp(site.target,paths[2]) && site.start==7 && site.end==11){
+    if(!strcmp(site.importer,paths[1]))hits|=4;
+    if(!strcmp(site.importer,paths[3]))hits|=8;
+   }
+  }
+  CHECK(hits==15);
   if(!k)CHECK(bindingParity(held[k].check,graph));
  }
  xlsTextRelease(docs[2].text);const char* changed="export func base() as int\n int extra=8\n return extra\nend\n";docs[2].text=xlsTextCreate(changed,strlen(changed),1024*1024,NULL);++docs[2].revision;CHECK(docs[2].text);

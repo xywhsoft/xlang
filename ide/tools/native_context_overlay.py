@@ -158,6 +158,25 @@ def skip_empty_namespace_walk(source: str) -> str:
         '    }', 1)
 
 
+def observe_source_imports(source: str) -> str:
+    # Keep the compiler's actual decision, including repeat imports for which
+    # the namespace already exists. A manifest may cover many source files.
+    mark = '            xl6ImportsNamespaceMarkLoaded(symbols, ns);'
+    merge = '            ok = xl6ImportsMergeSourceFile(root, '
+    if source.count(merge) != 1:
+        raise ValueError('shared direct source import seam changed')
+    at = source.index(merge) + len(merge)
+    target = source[at:source.index(',', at)]
+    if target not in ('xlSourcePath', 'identity') or source[at:].count(mark) != 1:
+        raise ValueError('shared source identity or namespace seam changed')
+    call = (
+        '\n            if (importNode && importNode->tokenRange.known && deps && deps->sourceOverlay)\n'
+        '                xlsModuleGraphRecordImport(deps->sourceOverlay->report, sourcePath,\n'
+        '                    ' + target + ', importNode->tokenRange.endOffset, importNode->text);')
+    return ('#include "analysis/import_sites.h"\n' + source[:at] +
+            source[at:].replace(mark, mark + call, 1))
+
+
 def derive(frontend: Path, output: Path) -> list[dict]:
     sources = {
         "src/compile/xl6_source_report.c": "e5ada493079927e46fade888ab983883bbcc4a72897acae096a441a7924f771b",
@@ -428,7 +447,8 @@ def derive(frontend: Path, output: Path) -> list[dict]:
                 after='    if (boundPackage) {\n        xlsRawBodyEnvironmentMissing();\n        xlsFrontendInputUsageFailure(deps->sourceOverlay);\n        xlsModuleGraphDecline();\n        XL6_AstNode* interfaceRoot;'
                 if source.count(before)!=1:raise ValueError('current compiled interface dependency seam changed')
                 source=source.replace(before,after)
-            seams = (22 if current else 21)+(2 if native_selection else 0)
+            source=observe_source_imports(source)
+            seams = (23 if current else 22)+(2 if native_selection else 0)
         else:
             source = _completion_namespace(source)
             seams = 3
@@ -445,4 +465,5 @@ def derive(frontend: Path, output: Path) -> list[dict]:
             rows[-1]['nativePackageSelection']=native_selection
             rows[-1]['change'] += '; dotted source imports use the native path separator'
             rows[-1]['change'] += '; omit namespace rewrite when both import tables are empty'
+            rows[-1]['change'] += '; retain resolved direct source import occurrences'
     return rows

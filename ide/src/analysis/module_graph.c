@@ -1,5 +1,7 @@
 #include "analysis/frontend_module_graph.h"
 #include "analysis/frontend_cancel.h"
+#include "analysis/import_sites.h"
+#include "analysis/report_index.h"
 #include <xrt.h>
 #include <string.h>
 #define GRAPH_BYTES (8u*1024u*1024u)
@@ -7,8 +9,9 @@
 #define GRAPH_EDGES 262144u
 typedef struct module_node {char* path;uint64_t identity;unsigned roles,source;} module_node;
 typedef struct module_edge {uint32_t from,to;} module_edge;
-struct xls_module_graph {xatomic32 references;xls_module_store* store;xls_context* context;xarray nodes,edges,sources;size_t bytes,root;};
-typedef struct graph_pending {xls_module_graph* graph;xmap nodes,edges;size_t labels,limit;int failed,entered,expanded;} graph_pending;
+typedef struct module_site {module_edge edge;uint32_t start,end;} module_site;
+struct xls_module_graph {xatomic32 references;xls_module_store* store;xls_context* context;xarray nodes,edges,sources,sites;size_t bytes,root;};
+typedef struct graph_pending {xls_module_graph* graph;xmap nodes,edges;size_t labels,limit;int failed,entered,expanded,noSites;} graph_pending;
 static _Thread_local xls_module_graph_scope* active;
 void xlsModuleGraphDecline(void)
 {graph_pending* p=active ? active->state : NULL;if(p)p->failed=1;}
@@ -18,12 +21,23 @@ static size_t storage(const graph_pending* p)
  const xls_module_graph* g=p->graph;
  return sizeof(*p)+sizeof(*g)+xlsContextBytes(g->context)+p->labels+g->nodes.Capacity*sizeof(module_node)+g->edges.Capacity*sizeof(module_edge)+g->sources.Capacity*sizeof(uint64_t)+g->nodes.Count*sizeof(uint32_t)+g->edges.Count*sizeof(module_edge);
 }
-static int budget(graph_pending* p){if(storage(p)>p->limit)p->failed=1;return !p->failed;}
+static void dropSites(graph_pending* p)
+{
+ xrtArrayUnit(&p->graph->sites);p->graph->sites=(xarray){0};p->noSites=1;
+}
+static int budget(graph_pending* p)
+{
+ size_t used=storage(p);
+ if(used>p->limit)p->failed=1;
+ else if(p->graph->sites.Capacity*sizeof(module_site)>p->limit-used)dropSites(p);
+ return !p->failed;
+}
 xls_module_graph* xlsModuleGraphRetain(xls_module_graph* g){if(g)xrtAtomic32FetchAdd(&g->references,1,XMEMORY_RELAXED);return g;}
 void xlsModuleGraphRelease(xls_module_graph* g)
 {
  if(!g || xrtAtomic32FetchSub(&g->references,1,XMEMORY_ACQ_REL)!=1)return;
  for(size_t i=0;i<g->nodes.Count;++i)xrtFree(((module_node*)xrtArrayGet(&g->nodes,i))->path);
+ xrtArrayUnit(&g->sites);
  xrtArrayUnit(&g->nodes);xrtArrayUnit(&g->edges);xrtArrayUnit(&g->sources);xlsContextRelease(g->context);xlsModuleStoreRelease(g->store);xrtFree(g);
 }
 static void pendingFree(graph_pending* p)
@@ -63,6 +77,44 @@ void xlsModuleGraphImport(char* const* stack,size_t count)
  if(xrtMapHas(&p->edges,key))return;
  if(p->graph->edges.Count>=GRAPH_EDGES || !xrtMapSet(&p->edges,key,&one) || !xrtArrayPush(&p->graph->edges,&edge) || !budget(p))p->failed=1;
 }
+/* The parser retains the import keyword's token range and target spelling,
+ * not the target token. Match only at that offset, never search the line.
+ * A dotted name may contain horizontal space around its separators. */
+static int targetSpan(const XL6_SourceReportItem* row,size_t at,const char* name,module_site* site)
+{
+ if(!row->text || !(row->kind&XL6_SOURCE_REPORT_SOURCE) || at>=row->size || row->size>UINT32_MAX)return 0;
+ const char* text=row->text;
+ while(at<row->size && (text[at]==' ' || text[at]=='\t'))++at;
+ site->start=(uint32_t)at;
+ int quoted=*name=='"' || *name=='\'';
+ for(size_t i=0;name[i];++i){
+  if(!quoted && i && (name[i]=='.' || name[i-1]=='.'))
+   while(at<row->size && (text[at]==' ' || text[at]=='\t'))++at;
+  if(at>=row->size || text[at++]!=name[i])return 0;
+ }
+ site->end=(uint32_t)at;
+ return site->start<site->end;
+}
+void xlsModuleGraphRecordImport(XL6_SourceReport* report,const char* importer,
+ const char* target,size_t keywordEnd,const char* spelling)
+{
+ graph_pending* p=active ? active->state : NULL;
+ if(!p || p->failed || p->noSites || !report || !report->complete || !importer || !target || !keywordEnd || !spelling)return;
+ uint32_t *from=xrtMapGet(&p->nodes,label(importer)),*to=xrtMapGet(&p->nodes,label(target));
+ if(!from || !to)return;
+ module_site site={.edge={*from,*to}};
+ if(!xrtMapHas(&p->edges,(xbytesview){(const unsigned char*)&site.edge,sizeof(site.edge)}))return;
+ size_t index=0;
+ if(xlsReportIndexLookup(report,importer,XLS_REPORT_SOURCE,&index)!=1){
+  for(index=0;index<report->count;++index)if(!strcmp(report->items[index].path,importer))break;
+ }
+ if(index>=report->count || strcmp(report->items[index].path,importer) ||
+    !targetSpan(&report->items[index],keywordEnd,spelling,&site))return;
+ xarray* sites=&p->graph->sites;
+ if(sites->Count>=4096 || (!sites->Count && !xrtArrayInit(sites,sizeof(site))) ||
+    !xrtArrayPush(sites,&site))dropSites(p);
+ else budget(p);
+}
 void xlsModuleGraphExpanded(char* const* stack,size_t count,int accepted)
 {
  graph_pending* p=active ? active->state : NULL;if(!p || p->failed || count!=1)return;
@@ -94,7 +146,7 @@ xls_module_graph* xlsModuleGraphEnd(xls_module_graph_scope* scope,const XL6_Sour
    if(!n->identity || (!(i%64) && xlsFrontendCancelPoll()))p->failed=1;
    if(n->source)*(uint64_t*)xrtArrayGet(&g->sources,n->source-1)=n->identity;
   }
-  if(!p->failed){g->bytes=sizeof(*g)+xlsContextBytes(g->context)+p->labels/2+g->nodes.Capacity*sizeof(module_node)+g->edges.Capacity*sizeof(module_edge)+g->sources.Capacity*sizeof(uint64_t);p->graph=NULL;}
+  if(!p->failed){g->bytes=sizeof(*g)+xlsContextBytes(g->context)+p->labels/2+g->nodes.Capacity*sizeof(module_node)+g->edges.Capacity*sizeof(module_edge)+g->sources.Capacity*sizeof(uint64_t)+g->sites.Capacity*sizeof(module_site);p->graph=NULL;}
  }
  xls_module_graph* result=p->graph ? NULL : g;pendingFree(p);return result;
 }
@@ -116,3 +168,13 @@ int xlsModuleGraphEdge(const xls_module_graph* g,size_t at,xls_module_edge* out)
 }
 uint64_t xlsModuleGraphSource(const xls_module_graph* g,size_t source)
 {return g && source && source<=g->sources.Count ? *(const uint64_t*)xrtArrayConstGet(&g->sources,source-1) : 0;}
+size_t xlsModuleGraphImportCount(const xls_module_graph* g){return g ? g->sites.Count : 0;}
+int xlsModuleGraphImportAt(const xls_module_graph* g,size_t index,xls_import_site* out)
+{
+ if(out)*out=(xls_import_site){0};
+ if(!g || !out || index>=g->sites.Count)return 0;
+ const module_site* site=xrtArrayConstGet(&g->sites,index);
+ const module_node *from=xrtArrayConstGet(&g->nodes,site->edge.from),*to=xrtArrayConstGet(&g->nodes,site->edge.to);
+ if(!from->source || !to->source || !(from->roles&to->roles&XLS_MODULE_SOURCE))return 0;
+ *out=(xls_import_site){from->path,to->path,site->start,site->end};return 1;
+}
