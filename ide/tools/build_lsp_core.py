@@ -205,6 +205,7 @@ HOST_TESTS += ("semantic_type_graph_test",)
 HOST_TESTS += ("semantic_reference_merge_test", "project_reference_family_test")
 HOST_TESTS += ("semantic_family_references_test", "project_family_references_test")
 HOST_TESTS += ("rename_plan_test", "project_rename_plan_test", "project_rename_at_test")
+HOST_TESTS += ("project_prepare_rename_test",)
 HOST_TESTS += ("rename_candidate_test",)
 HOST_TESTS += ("language_input_batch_test",)
 CLIENT_TEST_SOURCES += ("src/services/edit_request.c", "src/services/edit_request_scope.c", "src/services/edit_call.c", "src/services/rename_evidence.c", "src/services/edit_candidate.c")
@@ -1406,6 +1407,8 @@ def main() -> None:
                 extra.append(str(objects['owner_snapshot_fault']))
             if name == "rename_candidate_test":
                 extra.append("-Wl,--wrap=xideLspFrame")
+            if name == "project_prepare_rename_test":
+                extra.extend(("-Wl,--wrap=xlsDependencyCaptureValidate", "-Wl,--wrap=xideLanguageInputGuardValidate"))
             if name == "language_native_cancel_test":
                 extra.append("-Wl,--wrap=xlsQueryCancel")
             if name in ("workspace_edit_positions_test", "workspace_edit_positions_fault_test"):

@@ -7,13 +7,14 @@
 #include <string.h>
 static unsigned checks;
 #define CHECK(v) do{++checks;if(!(v)){fprintf(stderr,"prepare-native:%d:%s\n",__LINE__,#v);return 0;}}while(0)
-static uint64_t observeThread;static size_t dependencies,guards;
+/* Only the calling thread's synchronous freshness sweep is under test. */
+static _Thread_local size_t dependencies,guards;
 int __real_xlsDependencyCaptureValidate(xls_dependency_capture*);
 int __wrap_xlsDependencyCaptureValidate(xls_dependency_capture* p)
-{if(observeThread==xrtThreadCurrentId())++dependencies;return __real_xlsDependencyCaptureValidate(p);}
+{++dependencies;return __real_xlsDependencyCaptureValidate(p);}
 int __real_xideLanguageInputGuardValidate(xide_language_input_guard*,int (*)(void*),void*,xide_model_error*);
 int __wrap_xideLanguageInputGuardValidate(xide_language_input_guard* p,int (*stop)(void*),void* user,xide_model_error* e)
-{if(observeThread==xrtThreadCurrentId())++guards;return __real_xideLanguageInputGuardValidate(p,stop,user,e);}
+{++guards;return __real_xideLanguageInputGuardValidate(p,stop,user,e);}
 static int put(xvalue* v,const char* key,xvalue* child){return child && xrtValueObjectSetNew(v,xrtStrView(key),child);}
 static int writeText(const char* path,const char* body){return xrtFileWriteAtomic(path,(xbytesview){(const unsigned char*)body,strlen(body)});}
 static xls_context* project(const char* manifest,const char* dir,const char* entry,const char* const* members,size_t count)
@@ -40,7 +41,7 @@ static int ready(xide_reference_query* q,xide_project_reference_stats* stats,int
 }
 static int fresh(xide_reference_query* q)
 {
- dependencies=guards=0;observeThread=xrtThreadCurrentId();xide_model_error e={0};int result=xideProjectReferencesPrepareRenameValidate(q,NULL,NULL,&e);observeThread=0;return result;
+ dependencies=guards=0;xide_model_error e={0};return xideProjectReferencesPrepareRenameValidate(q,NULL,NULL,&e);
 }
 static int run(void)
 {
@@ -56,12 +57,10 @@ static int run(void)
  CHECK(ready(q,&cold,1) && cold.thread!=xrtThreadCurrentId() && cold.roots==1 && cold.captured==1 && cold.ownerProbes && !cold.memberTasks && !cold.workspaceScopes && !cold.workspaceCompleted && !cold.renameRechecks && !xideProjectReferencesRetainRenamePlan(q));
  xide_rename_target* target=xideProjectReferencesRetainPreparedRenameTarget(q);xide_rename_target_info info;
  CHECK(target && xideRenameTargetInfo(target,&info));
- fprintf(stderr,"prepared path=%s input=%s name=%.*s range=%d:%d-%d:%d\n",info.path,member,(int)info.name.Size,info.name.Data,info.start.line,info.start.character,info.end.line,info.end.character);
  CHECK(xidePathLexicalEqual(info.path,member) && info.name.Size==6 && !memcmp(info.name.Data,"amount",6) && info.start.line==1 && info.start.character==5 && info.end.character==11);
  CHECK(fresh(q) && dependencies && guards);
  xide_reference_query* again=xideProjectReferencesSubmitPrepareRenameAt(store,scope,a,docs,1,"member",member,1,6);
  CHECK(ready(again,&warm,1));
- fprintf(stderr,"cold builds=%zu hits=%zu sessions=%zu warm builds=%zu hits=%zu sessions=%zu\n",cold.keyActorBuilds,cold.keyActorHits,cold.keyActorSessions,warm.keyActorBuilds,warm.keyActorHits,warm.keyActorSessions);
  CHECK(!warm.renameRechecks && !warm.workspaceScopes && !warm.memberTasks && warm.keyActorBuilds==cold.keyActorBuilds && warm.keyActorHits>cold.keyActorHits);
  xideProjectReferencesQueryDestroy(again);
  /* Even a same-byte replacement of an unsuccessful importer probe invalidates
