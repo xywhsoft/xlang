@@ -42,7 +42,7 @@ static int checkPublicationSource(xls_sem_memo* memo,const xls_typed_module* own
   XL6_AstNode root=*xlsTypedModuleRoot(owner);root.children=xrtMalloc(root.childCount*sizeof(*root.children));CHECK(root.children);
   memcpy(root.children,xlsTypedModuleRoot(owner)->children,root.childCount*sizeof(*root.children));XL6_AstNode* stub=xl6AstNew(XL6_AST_FUNC,NULL);CHECK(stub);root.children[slot]=stub;
   xls_raw_scope raw;xlsRawBodyScopeBegin(&raw,memo,32u*1024u*1024u);raw.ordinary=1;raw.deferred=raw.consumed=1;raw.preprocessValid=1;
-  xls_model_source_control control={.memo=mode==2 ? &candidate : memo};raw.modelSource=&control;raw.nativeSource=mode==1 ? wrong : owner;
+  xls_model_source_control control={.memo=mode==2 ? &candidate : memo,.changedDeclarationSlot=SIZE_MAX};raw.modelSource=&control;raw.nativeSource=mode==1 ? wrong : owner;
   int result=xlsSemPrepareNative(NULL,&root);
   if(!mode)CHECK(result==2 && root.children[slot]==xlsTypedFunctionRoot(function));
   else CHECK(!result && build.bodyFailure && raw.failed && root.children[slot]==stub);
@@ -110,7 +110,7 @@ static int rejectedOwners(xls_sem_memo* memo,const xls_typed_module* owner,const
 {
  xarray entries={0};CHECK(xrtArrayInit(&entries,sizeof(xls_sem_entry)) && xrtArrayResize(&entries,memo->entries.Count));
  memcpy(entries.Data,memo->entries.Data,memo->entries.Count*sizeof(xls_sem_entry));xls_sem_memo fake=*memo;fake.entries=entries;
- xls_raw_scope raw;xlsRawBodyScopeBegin(&raw,&fake,32u*1024u*1024u);raw.ordinary=1;xls_model_source_control control={.memo=&fake};raw.modelSource=&control;raw.nativeSource=owner;
+ xls_raw_scope raw;xlsRawBodyScopeBegin(&raw,&fake,32u*1024u*1024u);raw.ordinary=1;xls_model_source_control control={.memo=&fake,.changedDeclarationSlot=SIZE_MAX};raw.modelSource=&control;raw.nativeSource=owner;
  CHECK(acquire(&fake,slot,1,1));CHECK(acquire(&fake,SIZE_MAX,0,0));
  control.memo=memo;CHECK(acquire(&fake,slot,0,0));control.memo=&fake;
  raw.nativeSource=NULL;CHECK(acquire(&fake,slot,0,0));raw.nativeSource=wrong;CHECK(acquire(&fake,slot,0,0));raw.nativeSource=owner;
@@ -138,7 +138,7 @@ static int rejectWritable(const xls_sem_memo* memo,const xls_sem_entry* referenc
  CHECK(receipt && !entry.nativeReadOnly);entry.finalInput=receipt;
  xls_sem_memo fake={.finalizedRoot=root,.inputOwner=xlsTypedModuleIdentity(owner),.finalContext=memo->finalContext};
  CHECK(fake.inputOwner && xrtArrayInit(&fake.entries,sizeof(entry)) && xrtArrayPush(&fake.entries,&entry));
- xls_raw_scope raw;xlsRawBodyScopeBegin(&raw,&fake,32u*1024u*1024u);raw.ordinary=1;xls_model_source_control control={.memo=&fake};raw.modelSource=&control;raw.nativeSource=owner;
+ xls_raw_scope raw;xlsRawBodyScopeBegin(&raw,&fake,32u*1024u*1024u);raw.ordinary=1;xls_model_source_control control={.memo=&fake,.changedDeclarationSlot=SIZE_MAX};raw.modelSource=&control;raw.nativeSource=owner;
  CHECK(acquire(&fake,0,0,0));
  xlsRawBodyScopeEnd(&raw);xrtArrayUnit(&fake.entries);xlsSemIrReceiptRelease(receipt);xrtArrayUnit(&unit.facts);xlsTypedModuleRelease(owner);return 1;
 }
@@ -152,27 +152,29 @@ static int prefixAssets(const char* path,const char* source,const char* changed)
  CHECK(memo->raw->prefixUnits.Count==memo->entries.Count && *(xls_raw_unit**)xrtArrayGet(&memo->raw->prefixUnits,0));
  size_t slot=SIZE_MAX;for(size_t i=0;i<memo->entries.Count;++i){const xls_sem_entry* e=xrtArrayConstGet(&memo->entries,i);if(!e->native && e->finalInput && e->finalPlanValid && *(xls_raw_fact* const*)xrtArrayConstGet(&memo->raw->entries,i)){slot=i;break;}}
  CHECK(slot!=SIZE_MAX);const xls_raw_fact* fact=*(xls_raw_fact* const*)xrtArrayConstGet(&memo->raw->entries,slot);const xls_sem_entry* entry=xrtArrayConstGet(&memo->entries,slot);
- xls_raw_scope raw;xlsRawBodyScopeBegin(&raw,memo,32u*1024u*1024u);raw.ordinary=1;xls_model_source_control control={.memo=memo};raw.modelSource=&control;raw.nativeSource=owner;
- size_t prefix=xlsRawBodyModelPrefix(&raw,before,NULL),bytes=0;CHECK(prefix>slot && prefix<=memo->entries.Count);
+ xls_raw_scope raw;xlsRawBodyScopeBegin(&raw,memo,32u*1024u*1024u);raw.ordinary=1;xls_model_source_control control={.memo=memo,.changedDeclarationSlot=SIZE_MAX};raw.modelSource=&control;raw.nativeSource=owner;
+ size_t prefix=xlsRawBodyModelPrefix(&raw,before,NULL,NULL),bytes=0;CHECK(prefix>slot && prefix<=memo->entries.Count);
  CHECK(!xlsRawBodyMemoAdmit(memo,fact->unit,path,&entry->lexicalRange,&bytes));control.prefixActive=1;control.prefixEnd=prefix;
- CHECK(xlsRawBodyMemoAdmit(memo,fact->unit,path,&entry->lexicalRange,&bytes));control.prefixEnd=slot;CHECK(!xlsRawBodyMemoAdmit(memo,fact->unit,path,&entry->lexicalRange,&bytes));
- xls_syntax* literal=xlsSyntaxTryFunction(path,next,before,&parsed);CHECK(literal && xlsSyntaxAccepted(literal));CHECK(xlsRawBodyModelPrefix(&raw,literal,NULL)>slot);
+ CHECK(xlsRawBodyMemoAdmit(memo,fact->unit,path,&entry->lexicalRange,&bytes));
+ control.changedDeclarationSlot=slot;CHECK(!xlsRawBodyMemoAdmit(memo,fact->unit,path,&entry->lexicalRange,&bytes));
+ control.changedDeclarationSlot=SIZE_MAX;control.prefixEnd=slot;CHECK(!xlsRawBodyMemoAdmit(memo,fact->unit,path,&entry->lexicalRange,&bytes));
+ xls_syntax* literal=xlsSyntaxTryFunction(path,next,before,&parsed);CHECK(literal && xlsSyntaxAccepted(literal));CHECK(xlsRawBodyModelPrefix(&raw,literal,NULL,NULL)>slot);
  char* early=xrtStrDup(source);CHECK(early);char* token=strstr(early," int local = value+0");CHECK(token);token[strlen(" int local = value+")]='2';
  xls_text* edit=xlsTextCreate(early,strlen(early),2u*1024u*1024u,NULL);CHECK(edit);xls_syntax* different=xlsSyntaxTryFunction(path,edit,before,&parsed);CHECK(different && xlsSyntaxAccepted(different));
  size_t changedSlot=SIZE_MAX;for(size_t i=0;i<xlsRawBodySyntaxUnitCount(before);++i)if(xlsRawBodySyntaxUnitAt(before,i)!=xlsRawBodySyntaxUnitAt(different,i)){
   CHECK(xlsRawMemoFind(memo->raw,xlsRawBodySyntaxUnitAt(before,i),&changedSlot));break;}
- CHECK(changedSlot!=SIZE_MAX && changedSlot<slot);CHECK(xlsRawBodyModelPrefix(&raw,different,NULL)>slot);
+ CHECK(changedSlot!=SIZE_MAX && changedSlot<slot);CHECK(xlsRawBodyModelPrefix(&raw,different,NULL,NULL)>slot);
  /* Same-input changes are still validated by the original semantic guards.
   * A different input cannot use this exemption,even with identical bytes. */
  char foreignPath[4096];CHECK(snprintf(foreignPath,sizeof(foreignPath),"%s.foreign.xl",path)>0);
  xls_syntax* foreign=xlsSyntaxBuild(foreignPath,text,NULL,&parsed);CHECK(foreign && xlsSyntaxAccepted(foreign));
- CHECK(!xlsRawBodyModelPrefix(&raw,foreign,NULL));control.prefixEnd=0;CHECK(!xlsRawBodyMemoAdmit(memo,fact->unit,path,&entry->lexicalRange,&bytes));xlsSyntaxRelease(foreign);
+ CHECK(!xlsRawBodyModelPrefix(&raw,foreign,NULL,NULL));control.prefixEnd=0;CHECK(!xlsRawBodyMemoAdmit(memo,fact->unit,path,&entry->lexicalRange,&bytes));xlsSyntaxRelease(foreign);
  xlsRawBodyScopeEnd(&raw);
  /* Previously parsed inputs can establish the prefix without another syntax
   * body. Register real copied nodes/units through the existing producer. */
  XL6_ParseResult copied;xl6ParseResultInit(&copied);CHECK(xlsSyntaxCopyParse(before,&copied));
  xlsRawBodyScopeBegin(&raw,memo,32u*1024u*1024u);raw.ordinary=1;raw.modelSource=&control;raw.nativeSource=owner;
- xlsRawBodySyntaxRegister(before,copied.root,&raw);CHECK(raw.ready && raw.bindings.Count);CHECK(xlsRawBodyModelPrefix(&raw,NULL,NULL)>slot);
+ xlsRawBodySyntaxRegister(before,copied.root,&raw);CHECK(raw.ready && raw.bindings.Count);CHECK(xlsRawBodyModelPrefix(&raw,NULL,NULL,NULL)>slot);
  xlsRawBodyScopeEnd(&raw);xl6ParseResultFree(&copied);xlsSyntaxRelease(before);xlsSyntaxRelease(literal);xlsSyntaxRelease(different);xlsTextRelease(text);xlsTextRelease(next);xlsTextRelease(edit);xrtFree(early);xlsSemanticCheckDestroy(check);xlsFrontendSemMemoDestroy(memo);return 1;
 }
 static int runModel(void)
@@ -185,7 +187,7 @@ static int runModel(void)
  xls_sem_memo* memo=xlsFrontendSemMemoRetain(capturedMemo);const xls_typed_module* owner=xlsFrontendCheckFunctionModule(a);CHECK(memo && owner && memo->finalizedRoot==xlsTypedModuleRoot(owner));
  size_t slot=SIZE_MAX;for(size_t i=0;i<memo->entries.Count;++i){const xls_sem_entry* entry=xrtArrayConstGet(&memo->entries,i);
   if(!entry->native && entry->unit && entry->unit->proof && entry->finalInput && entry->finalPlanValid){xls_typed_function* f=xlsTypedModuleFunction(owner,i);if(f){xlsTypedFunctionRelease(f);slot=i;break;}}}
- CHECK(slot!=SIZE_MAX);xls_raw_scope raw;xlsRawBodyScopeBegin(&raw,memo,32u*1024u*1024u);raw.ordinary=1;xls_model_source_control sourceControl={.memo=memo};raw.modelSource=&sourceControl;raw.nativeSource=owner;
+ CHECK(slot!=SIZE_MAX);xls_raw_scope raw;xlsRawBodyScopeBegin(&raw,memo,32u*1024u*1024u);raw.ordinary=1;xls_model_source_control sourceControl={.memo=memo,.changedDeclarationSlot=SIZE_MAX};raw.modelSource=&sourceControl;raw.nativeSource=owner;
   int leased=0;xls_typed_function* held=xlsSemNativeAcquire(memo,slot,&leased);CHECK(held && leased==1 && xlsTypedFunctionRoot(held)==xlsTypedModuleRoot(owner)->children[slot]);xlsRawBodyScopeEnd(&raw);
  xls_check_session* otherSession=xlsCheckSessionCreate(NULL);CHECK(otherSession);xls_analysis_document otherDoc={"entry",path,NULL,1,1};
  xls_semantic_check* other=update(otherSession,&otherDoc,1,first);CHECK(other && xlsSemanticCheckInfo(other).accepted);

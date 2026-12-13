@@ -23,6 +23,7 @@
 #define xlsSemanticCompletionInputs faultCompletionInputs
 #define xlsSemanticCompletionItem faultCompletionItem
 #define xlsSemanticCompletionJson faultCompletionJson
+#define xlsSemanticCompletionJsonCancellable faultCompletionJsonCancellable
 #define xlsSemanticCompletionMaterializationWork faultCompletionMaterializationWork
 #define xlsSemanticCompletionModuleWork faultCompletionModuleWork
 #define xlsSemanticCompletionModules faultCompletionModules
@@ -34,6 +35,7 @@
 #define xlsSemanticCompletionTailWork faultCompletionTailWork
 #define xlsSemanticCompletionTopology faultCompletionTopology
 #define xlsSemanticCompletionValidate faultCompletionValidate
+#define xlsSemanticCompletionValidateCancellable faultCompletionValidateCancellable
 #define xlsSemanticSignatureCreateBatch faultSignatureCreateBatch
 #define xlsSemanticSignatureCreateInContext faultSignatureCreateInContext
 #define xlsSemanticSignatureData faultSignatureData
@@ -70,7 +72,6 @@ static char* checkedDup(const char* s){if(refusal())return NULL;char* p=xrtStrDu
 static char* checkedDupN(const char* s,size_t n){if(refusal())return NULL;char* p=xrtStrDupN(s,n);remember(p);return p;}
 static void checkedFree(void* p){forget(p);xrtFree(p);}
 static bool checkedMutex(xmutex* p){return !refusal() && xrtMutexInit(p);}
-static bool checkedHash(const void* p,size_t n,void* digest){return !refusal() && xrtSha256(p,n,digest);}
 static XL6_AstNode* checkedClone(const XL6_AstNode* in,const xls_ast_clone_options* options,size_t* bytes)
 {
     if(refusal())return NULL;
@@ -106,7 +107,6 @@ static void checkedReportFree(XL6_SourceReport* r)
 #define xrtStrDupN checkedDupN
 #define xrtFree checkedFree
 #define xrtMutexInit checkedMutex
-#define xrtSha256 checkedHash
 #define xlsAstClone checkedClone
 #define xl6AstFree checkedAstFree
 #define xl6CompletionFree checkedQueryFree
@@ -119,7 +119,6 @@ static void checkedReportFree(XL6_SourceReport* r)
 #undef xrtStrDupN
 #undef xrtFree
 #undef xrtMutexInit
-#undef xrtSha256
 #undef xlsAstClone
 #undef xl6AstFree
 #undef xl6CompletionFree
