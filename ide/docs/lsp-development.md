@@ -14,6 +14,10 @@ Windows 和 Linux 分别通过 59 和 58 组协议测试，均包含 13 个导�
 
 首次同版本校准通过 83/84 项。512 个函数的单文件声明编辑 CPU 中位数为 93.75 与 109.375 ms，相差一个采样刻度。另行登记一次独立校准，保留原采样量、CPU 亲和性和判定规则。本次 84/84 项通过，上述两侧 CPU 中位数均为 109.375 ms。发布检查使用完整的独立校准和原始版本对照，结果为 `ready`。[独立校准与发布检查](../../dev/release-materials/provenance/lsp-import-navigation-calibration-20261213.json)
 
+### 0.143 本地交付
+
+本地 `release/win_x64` 的 IDE 和语言服务、`release/linux_x64` 的语言服务已更新，包含 0.142 的空表达式补全。两平台用正式程序名各复测 9 组协议。Windows 验证了 C 和 xlang 的启动、渲染、编辑、焦点与输入法，并确认打开 xlang 时启动的是交付目录中的服务。引擎与 XGE 维持原文件。本次未上传更新服务器。[程序摘要与本地安装记录](../../dev/release-materials/provenance/lsp-import-navigation-local-delivery-20261213.json)
+
 ## 0.142 空表达式的语义补全
 
 在 `return `、赋值右侧或运算符之后按 Ctrl+Space，可以在未完成的表达式中查询当前作用域的名称。服务复用编译器的词法器和原有补全解析流程，使用仅供查询的零宽度标识符。IDE 复核文档版本、光标和替换范围，接受候选时只插入名称。语法错误仍由原文检查报告。[用法和边界](native-completion.md)
