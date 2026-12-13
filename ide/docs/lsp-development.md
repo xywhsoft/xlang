@@ -1,5 +1,32 @@
 # xlang LSP 长期实施计划
 
+## 0.147 下标和集合元素的语义补全
+
+在 `items[▏]`、`items?[▏`、`[1, ▏]` 或 `{"total": ▏}` 按 Ctrl+Space，IDE 会提供当前作用域内的名称。[操作示例](native-completion.md)
+
+服务沿用 xlang 词法器记录的未闭合括号种类和数量。只有剩余栈与记录吻合，才在本次补全中按逆序投影缺少的分隔符。遇到 `use(items[▏)` 时保留外层调用的右括号和后续代码，继续用原词法器读取。普通解析、文件保存和检查使用原文。测试覆盖[增量语法树与取消](../tests/analysis_cursor_syntax_test.c)、[候选、编辑范围及诊断](../tools/check_lsp_collection_completion.py)、[IDE 插入和撤销](../tests/completion_view_test.c)。
+
+### 查询耗时与稳定性
+
+在未保存的单文件中修改 `items[7 + ▏` 内的数字，随即发出补全请求，保留缺少 `]` 的状态。预热两轮后采集 24 轮，包含标准输入输出往返和候选校验，不含绘制。单位为毫秒。
+
+| 平台 | 函数数 | 编辑后 P50 | 编辑后 P95 | 同一版本再查 P50 |
+| --- | ---: | ---: | ---: | ---: |
+| Windows x64 | 32 | 3.174 | 4.097 | 2.349 |
+| Windows x64 | 512 | 23.777 | 31.173 | 13.871 |
+| Linux x64（WSL） | 32 | 2.782 | 3.048 | 2.134 |
+| Linux x64（WSL） | 512 | 24.874 | 33.742 | 14.293 |
+
+两平台各通过 192 个集合补全场景、16 组原生测试、40 轮持续编辑和 1,092,488 行工作空间的回收测试。Windows 通过 62 组协议和 19 组 IDE 检查，Linux 通过 61 组协议。[双平台功能与计时记录](../../dev/release-materials/provenance/lsp-collection-completion-20261213.json)
+
+### 发布验收
+
+Windows 0.146 与 0.147 对照通过 96/96 项，14,400 对响应和工作计数一致。12 组连续编辑的往返中位耗时变化均在 1.09% 以内，未继续调优。首轮 0.146 同版校准通过 82/84 项。单文件与跨文件的 512 函数数字编辑场景中，两端 CPU 中位数各相差一个 15.625 ms 计时刻度，方向相反。[首轮完整记录](../../dev/release-materials/provenance/lsp-collection-completion-performance-20261213.json)
+
+预先登记的一次独立完整校准通过 84/84 项，使用相同程序、采样量、处理器分配和规则。上述两项在复验中两端分别同为 62.5 ms 和 93.75 ms。复验与原始版本对照通过发布检查，未混合校准样本。[复验记录](../../dev/release-materials/provenance/lsp-collection-completion-calibration-20261213.json)
+
+本地已安装双平台服务和配套 Windows IDE。两平台各在正式路径复测 12 组协议，Windows 另测 C 与 xlang 启动、渲染、输入、焦点、撤销和中文输入法，并核对实际启动的语言服务路径。引擎、XGE 和线上版本保持原状。[交付记录与程序摘要](../../dev/release-materials/provenance/lsp-collection-completion-local-delivery-20261213.json)
+
 ## 0.146 在控制语句中补全
 
 在 `if ▏ then`、`while ▏`、`for item in ▏` 等位置按 Ctrl+Space 可以查看可见名称。IDE 接受候选时保留右侧的 `then`、括号和注释。详见[条件和循环头补全](native-completion.md)。
