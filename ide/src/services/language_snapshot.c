@@ -1205,7 +1205,7 @@ int xideLanguageSnapshotRun(xide_language_check* q,xvalue** output,xide_model_er
     indexed[i]=q->snapshotTexts[overlay];
 #endif
   }
-  result=xideSemanticCompletion(get(raw,"completion"),sources,indexed,graph.count,q->queryPath,q->queryOffset,q->queryVersion,okay,q->completionEditRange,e); if(!result) goto done;
+  result=xideSemanticCompletion(get(raw,"completion"),sources,indexed,graph.count,q->queryPath,q->queryOffset,q->queryVersion,okay,q->completionWireFlags,e); if(!result) goto done;
 #ifdef XLS_COMPILER_XRT
   if(nativeCompletion && xlsSemanticCompletionIncomplete(nativeCompletion) &&
      !put(result,"isIncomplete",xrtValueBool(true)))goto done;

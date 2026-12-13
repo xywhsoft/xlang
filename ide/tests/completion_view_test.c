@@ -251,6 +251,18 @@ static int verify(void* user)
  CHECK(prepare(&app,xl,fieldWrite,"zzOld",2) && invoke(&app) && has(v,"zzField") && !has(v,"zzGet"));
  CHECK(key(&app,XUI_KEY_TAB,0) && strstr(xuiCodeEditGetText(xl->editor),"box.zzField += 1 // keep\n"));
  CHECK(key(&app,'Z',XUI_MOD_CTRL) && !strcmp(xuiCodeEditGetText(xl->editor),fieldWrite));
+ const char* accessors="class Score\n get zzPoints() as int\n return 2\n end\n let zzPoints(int value)\n end\n"
+                       " get zzRead() as int\n return 1\n end\n let zzWrite(int value)\n end\nend\n"
+                       "func main(...) as int\n auto score=Score()\n score.zzOld += 1 // keep\n return score.zzQuery\nend\n";
+ CHECK(prepare(&app,xl,accessors,"zzOld",2) && invoke(&app) && has(v,"zzPoints"));
+ CHECK(!has(v,"zzWrite") && !has(v,"zzRead") && v->count==1 && !strcmp(v->items[0].sDetail,"int"));
+ CHECK(key(&app,XUI_KEY_ENTER,0) && strstr(xuiCodeEditGetText(xl->editor),"score.zzPoints += 1 // keep\n"));
+ CHECK(key(&app,'Z',XUI_MOD_CTRL) && !strcmp(xuiCodeEditGetText(xl->editor),accessors));
+ const char* readProperty="class Score\n get zzRead() as int\n return 1\n end\n let zzWrite(int value)\n end\nend\n"
+                          "func main(...) as int\n auto score=Score()\n return score.zzOther\nend\n";
+ CHECK(prepare(&app,xl,readProperty,"zzOther",2) && invoke(&app) && has(v,"zzRead") && !has(v,"zzWrite"));
+ CHECK(key(&app,XUI_KEY_TAB,0) && strstr(xuiCodeEditGetText(xl->editor),"return score.zzRead\n"));
+ CHECK(key(&app,'Z',XUI_MOD_CTRL) && !strcmp(xuiCodeEditGetText(xl->editor),readProperty));
  const char* openArgument="func plus(int a,int b) as int\n return a+b\nend\nfunc main(...) as int\n int zzLocal=7\n return plus(7, \nend\n";
  CHECK(prepare(&app,xl,openArgument,"plus(7, ",8) && invoke(&app) && has(v,"zzLocal") && v->start==v->end);
  CHECK(key(&app,XUI_KEY_ESCAPE,0) && !strcmp(xuiCodeEditGetText(xl->editor),openArgument));

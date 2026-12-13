@@ -4,6 +4,7 @@
 #include "protocol/workspace_folders.h"
 #include "server/stdio_transport.h"
 #include "services/language_check_envelope.h"
+#include "services/semantic_completion.h"
 #include "services/diagnostic_store.h"
 #include "services/analysis_catalog.h"
 #include "platform/path.h"
@@ -80,7 +81,7 @@ typedef struct server {
     state is owner-only; the reader touches queue accounting under lock. */
  message *deferredHead,*deferredTail;size_t deferredCount;
  int64 analysisLeaseToken,analysisLeaseLast; xvalue* analysisLeaseId;int analysisLeaseHeld,analysisLeaseInvalidated;
- int initialized,shutdown,exitRequested,exitCode,writeFailed,checkOnSave,cliCompletion,cliDiagnostics,definitionInputProof,referenceInputProof,implementationInputProof,completionEditRange; char *compiler,*directory; xide_toolchains* cache;
+ int initialized,shutdown,exitRequested,exitCode,writeFailed,checkOnSave,cliCompletion,cliDiagnostics,definitionInputProof,referenceInputProof,implementationInputProof,completionWireFlags; char *compiler,*directory; xide_toolchains* cache;
  document docs[DOC_LIMIT]; size_t textBytes; unsigned long long generation; xide_language_check* check; xvalue* checkId;
  int checkDocument,checkVersion,cancelCode,pending,checkForDiagnosticMember; unsigned long long checkGeneration; const char* cancelReason;
  int snapshotMode; unsigned long long checkBatchGeneration; xvalue* publishedGroups;
@@ -642,7 +643,7 @@ static void startCompletion(server* s)
  if(!d->uri || !s->docs[entry].uri || s->completionPendingGeneration!=s->generation || d->version!=s->completionPendingVersion) { response(s,s->completionPendingId,NULL,-32801,"Open-document cursor inputs changed before starting."); goto discard; }
  char* uri=copy(d->uri);
  if(!uri) { response(s,s->completionPendingId,NULL,-32603,"Unable to retain cursor input identity."); goto discard; }
- xide_language_completion_options options={.nativeBackend=!s->cliCompletion,.wake=nativeWake,.user=s,.completionEditRange=s->completionEditRange};
+ xide_language_completion_options options={.nativeBackend=!s->cliCompletion,.wake=nativeWake,.user=s,.completionWireFlags=s->completionWireFlags};
  if(s->catalog && s->docs[entry].binding<0) {free(uri);response(s,s->completionPendingId,NULL,-32602,"Completion needs an unambiguous configured project.");goto discard;}
  if(!s->cliCompletion) {
   xls_analysis_document inputs[DOC_LIMIT]; size_t count=0;
@@ -1141,16 +1142,21 @@ static void referenceStats(server* s,const xvalue* id)
 #include "server/automatic_workspace.inc"
 #endif
 #include "server/analysis_lease.inc"
-static int completionSharesEditRange(const xvalue* capabilities)
+static int completionWireFlags(const xvalue* capabilities)
 {
  const xvalue* completion=get(get(capabilities,"textDocument"),"completion");
  const xvalue* defaults=get(get(completion,"completionList"),"itemDefaults");
- if(!defaults || xrtValueType(defaults)!=XVALUE_ARRAY)return 0;
- for(size_t i=0;i<xrtValueCount(defaults);++i){
+ const xvalue* kinds=get(get(completion,"completionItemKind"),"valueSet");
+ int flags=0;
+ if(defaults && xrtValueType(defaults)==XVALUE_ARRAY)for(size_t i=0;i<xrtValueCount(defaults);++i){
   const char* name=string(xrtValueArrayGet(defaults,i));
-  if(name && !strcmp(name,"editRange"))return 1;
+  if(name && !strcmp(name,"editRange")){flags|=XIDE_COMPLETION_SHARED_EDIT_RANGE;break;}
  }
- return 0;
+ if(kinds && xrtValueType(kinds)==XVALUE_ARRAY)for(size_t i=0;i<xrtValueCount(kinds);++i){
+  int kind=0;
+  if(integer(xrtValueArrayGet(kinds,i),&kind) && kind==10){flags|=XIDE_COMPLETION_PROPERTY_KIND;break;}
+ }
+ return flags;
 }
 static void dispatch(server* s,const xvalue* message)
 {
@@ -1180,7 +1186,7 @@ static void dispatch(server* s,const xvalue* message)
   const xvalue* symbolHierarchy=get(get(get(get(params,"capabilities"),"textDocument"),"documentSymbol"),"hierarchicalDocumentSymbolSupport");
   if(symbolHierarchy && (xrtValueType(symbolHierarchy)!=XVALUE_BOOL || !xrtValueGetBool(symbolHierarchy,&hierarchical))){response(s,id,NULL,-32602,"hierarchicalDocumentSymbolSupport must be boolean.");return;}
   s->cliCompletion=backend && !strcmp(backend,"cli");
-  s->completionEditRange=completionSharesEditRange(get(params,"capabilities"));
+  s->completionWireFlags=completionWireFlags(get(params,"capabilities"));
   const xvalue* diagnosticsOption=get(options,"diagnosticsBackend"); const char* diagnostics=string(diagnosticsOption);
   if(diagnosticsOption && (!diagnostics || (strcmp(diagnostics,"native") && strcmp(diagnostics,"cli")))) { response(s,id,NULL,-32602,"diagnosticsBackend must be native or cli."); return; }
   s->cliDiagnostics=diagnostics && !strcmp(diagnostics,"cli");
@@ -1328,7 +1334,7 @@ static void dispatch(server* s,const xvalue* message)
   put(scope,"referenceCompilationOwners",xrtValueBool(!s->cliCompletion && !s->cliDiagnostics));
   put(scope,"renameCandidate",xrtValueInt(!s->cliCompletion && !s->cliDiagnostics?1:0));
 #endif
-  put(info,"name",xrtValueString(sv("xlang-ls"))); put(info,"version",xrtValueString(sv("0.153"))); put(result,"serverInfo",info); s->hierarchicalSymbols=hierarchical;s->initialized=1; s->checkOnSave=check; response(s,id,result,0,NULL); return;
+  put(info,"name",xrtValueString(sv("xlang-ls"))); put(info,"version",xrtValueString(sv("0.154"))); put(result,"serverInfo",info); s->hierarchicalSymbols=hierarchical;s->initialized=1; s->checkOnSave=check; response(s,id,result,0,NULL); return;
  }
  if(!s->initialized) { if(id) response(s,id,NULL,-32002,"Server not initialized."); return; }
  if(s->shutdown) { if(id) response(s,id,NULL,-32600,"Server has shut down."); return; }

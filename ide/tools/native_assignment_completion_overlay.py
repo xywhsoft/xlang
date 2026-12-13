@@ -40,11 +40,19 @@ def derive(source, frontend):
     # operation only for the exact target, never as mutable context state.
     members = 'static void xl6SemCompletionMembers(XL6_SemContext* ctx,XL6_AstNode* queryNode)'
     source = replace_one(source, members + '\n{',
+                         '#include "analysis/frontend_property_completion.inc"\n'
                          'static void xlsSemMembersAt(XL6_SemContext* ctx,XL6_AstNode* queryNode,'
                          'const XL6_AstNode* assignment)\n{')
     signature = '#include "analysis/frontend_sem_signature.inc"'
     source = replace_one(source, signature,
                          members + '\n{\n    xlsSemMembersAt(ctx,queryNode,NULL);\n}\n' + signature)
+    # Properties are instance accessors. Signature queries still see only
+    # the original field and callable producers.
+    field = '   int field=member&&member->kind==XL6_AST_FIELD;'
+    source = replace_one(source, field,
+        '   if (!signature && !staticClass && member && (member->kind==XL6_AST_GET || member->kind==XL6_AST_LET)) {\n'
+        '    xlsSemOfferProperty(ctx,decl,concrete,member,queryNode,assignment);continue;\n'
+        '   }\n' + field)
     filter_callable = '   if (callable && xl6SemAstHasFlag(member,XL6_AST_FLAG_C_OWNED_SPECIALIZATION)) continue;'
     source = replace_one(source, filter_callable, '   if (assignment && callable) continue;\n' + filter_callable)
     source = replace_one(source, ' if (node->kind==XL6_AST_NAME) xl6SemCompletionNames(ctx);',
@@ -76,4 +84,4 @@ def derive(source, frontend):
         '                xlsSemCaptureAt(ctx,target,node)) return 0;\n'
         '        }\n'
         '    }') + source[end:]
-    return source, dict(enabled=True, domain='names and member fields in single, compound and multi-return assignments')
+    return source, dict(enabled=True, domain='writable names, direct member fields and non-indexed instance properties')

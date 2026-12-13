@@ -108,7 +108,7 @@ static void decodeInto(xide_completion_result* out,const xls_text* text,const xv
         okay=string(field(item,"label"),512,&label) && identifier(label) && matchesEdit(item,label,replacement,sharedEdit!=NULL) &&
             equal(field(item,"filterText"),label) && string(field(item,"sortText"),32,&sort) &&
             integer(field(item,"insertTextFormat"),&format) && format==1 && integer(field(item,"kind"),&kind) &&
-            (kind==2 || kind==3 || kind==5 || kind==6 || kind==7 || kind==21) &&
+            (kind==2 || kind==3 || kind==5 || kind==6 || kind==7 || kind==10 || kind==21) &&
             xrtValueGetInt(field(field(item,"data"),"symbolId"),&symbol) && symbol>=0 && (uint64_t)symbol<=UINT32_MAX &&
             (!detail || string(detail,8192,&description));
         if(okay) {items[i]=(xide_completion_item){label.Data,description.Data,sort.Data,(uint32_t)symbol};names[i]=label.Data;}

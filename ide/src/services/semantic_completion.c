@@ -91,8 +91,11 @@ static int convert(endpoint* ends,size_t used,const xide_semantic_source* source
  }
  return 1;
 }
-static int kind(const char* text)
-{ return !strcmp(text,"method") ? 2 : !strcmp(text,"function") ? 3 : !strcmp(text,"field") ? 5 : !strcmp(text,"variable") ? 6 : !strcmp(text,"type") ? 7 : !strcmp(text,"constant") ? 21 : 0; }
+static int kind(const char* text,int wireFlags)
+{
+ /* Old IDE decoders accept only their original set of kinds. */
+ if(!strcmp(text,"property"))return wireFlags & XIDE_COMPLETION_PROPERTY_KIND ? 10 : 5;
+ return !strcmp(text,"method") ? 2 : !strcmp(text,"function") ? 3 : !strcmp(text,"field") ? 5 : !strcmp(text,"variable") ? 6 : !strcmp(text,"type") ? 7 : !strcmp(text,"constant") ? 21 : 0; }
 static int identifier(const char* text,size_t size)
 { for(size_t i=0;i<size;++i) if((unsigned char)text[i]<128 && text[i]!='_' && !isalnum((unsigned char)text[i])) return 0; return !size || !isdigit((unsigned char)text[0]); }
 static xvalue* position(point p) { xvalue* v=xrtValueObject(); if(v && put(v,"line",xrtValueInt(p.line)) && put(v,"character",xrtValueInt(p.character))) return v; xrtValueRelease(v); return NULL; }
@@ -115,8 +118,9 @@ static int prepareDeclarationUri(declaration_uri* cached,const char* path)
  return cached->wire!=NULL;
 }
 xvalue* xideSemanticCompletion(const xvalue* query,const xide_semantic_source* sources,const xls_text* const* indexed,
- size_t count,const char* path,int offset,int version,int available,int sharedEditRange,xide_model_error* error)
+ size_t count,const char* path,int offset,int version,int available,int wireFlags,xide_model_error* error)
 {
+ int sharedEditRange=wireFlags & XIDE_COMPLETION_SHARED_EDIT_RANGE;
  int64 schema=0,source=0,reportedOffset=0; bool complete=false,checked=true; const xvalue* items=get(query,"items");
  const char *prefix=string(get(query,"prefix")),*reason=string(get(query,"error")); span replacement={0};
  completion_fields* fields=NULL; endpoint* ends=NULL; xvalue *result=NULL,*list=NULL,*replacementWire=NULL; size_t used=0,bytes=0,itemBytes=0;
@@ -153,7 +157,7 @@ xvalue* xideSemanticCompletion(const xvalue* query,const xide_semantic_source* s
   const char* category=string(get(row,"kind"));
   const xvalue* detail=get(row,"canonicalType");
   int64 selected=0,symbol=0;
-  field->wireKind=category ? kind(category) : 0;
+  field->wireKind=category ? kind(category,wireFlags) : 0;
   field->symbol=get(row,"symbolId");
   if(!checkedString(get(row,"name"),&field->name) || !field->name.Size || field->name.Size>512 ||
      !identifier(field->name.Data,field->name.Size) || !strncmp(field->name.Data,"__xl6_",6) ||

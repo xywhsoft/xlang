@@ -17,12 +17,16 @@ TAIL = '\nend\nfunc tail() as int\n return 2\nend\n'
 class CompletionDocument:
     """One unsaved document with versioned edits and checked completion ranges."""
 
-    def __init__(self, client, entry, shared, source):
+    def __init__(self, client, entry, shared, source, *, kinds=None):
         self.client, self.entry, self.shared = client, entry, shared
         self.doc = {'uri': entry.as_uri()}
         self.source, self.version = source, 1
         caps = {'textDocument': {'completion': {'completionList': {'itemDefaults': ['editRange']}}}}
-        client.call('initialize', {'capabilities': caps if shared else {}, 'initializationOptions': {
+        if not shared:
+            caps = {}
+        if kinds is not None:
+            caps.setdefault('textDocument', {}).setdefault('completion', {})['completionItemKind'] = {'valueSet': kinds}
+        client.call('initialize', {'capabilities': caps, 'initializationOptions': {
             'automaticDiagnostics': False, 'checkOnSave': False, 'backgroundWorkspaceSymbols': False}})
         client.send('initialized', {})
         client.open(entry, source, self.version)

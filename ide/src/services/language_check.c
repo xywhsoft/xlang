@@ -850,7 +850,7 @@ static xide_language_check* startSnapshots(xide_toolchains* cache,const char* co
 #endif
  xide_language_check* q=createSnapshots(cache,compiler,directory,entry,documents,count,queryPath,line,character,0,e);
  if(!q) return NULL;
- if(options) { q->nativeSemantic=options->nativeBackend; q->wake=options->wake; q->wakeUser=options->user; q->completionEditRange=options->completionEditRange; }
+ if(options) { q->nativeSemantic=options->nativeBackend; q->wake=options->wake; q->wakeUser=options->user; q->completionWireFlags=options->completionWireFlags; }
  startCheckWorker(q,1,q->nativeSemantic);
  if(q->worker) return q;
  xideLanguageCheckDestroy(q); fail(e,"Cannot start copied snapshot worker."); return NULL;
@@ -941,7 +941,7 @@ static xide_language_check* startRetained(xls_context* context,int configured,in
   }
   if(!found) goto invalid;
  }
- if(options) { q->wake=options->wake; q->wakeUser=options->user; q->completionEditRange=options->completionEditRange; }
+ if(options) { q->wake=options->wake; q->wakeUser=options->user; q->completionWireFlags=options->completionWireFlags; }
  startSnapshotAdapter(q,adapters);
  if(q->worker || q->adapterTask) goto done;
 invalid:
