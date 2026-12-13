@@ -1,5 +1,38 @@
 # 原生 xlang 语义补全
 
+## 带下标的实例属性（0.155 至 0.157）
+
+在 IDE 里打开下面的代码。试着只删掉 `cell` 的末尾两个字母，在 `grid.ce` 后按 Ctrl+Space。按 Tab 或 Enter 选中 `cell`，右侧的 `[row, 0] += 2` 会保留。Ctrl+Z 撤销这一步。运行完整示例会打印 `12`。
+
+```xlang
+class Grid
+    private array<int> cells = array[0, 0, 0, 0]
+    get cell(int row, int column) as int
+        return self.cells[row * 2 + column]
+    end
+    let cell(int row, int column, int value)
+        self.cells[row * 2 + column] = value
+    end
+end
+
+auto grid = Grid()
+int row = 1
+grid.cell[row, 0] = 10
+grid.cell[row, 0] += 2
+println(grid.cell[row, 0])
+```
+
+| 光标位置 | 补全行为 |
+| --- | --- |
+| `println(grid.ce▏[row, 0])` | 用两个下标表达式选择可见的 `get`。无参 `get` 返回可索引容器时，也可按编译器规则读取。 |
+| `grid.ce▏[row, 0] = 10` | 用两个下标和赋值右侧的类型选择 `let`。 |
+| `grid.ce▏[row, 0] += 2` | 先匹配读取，再用读到的值选择 `let`。只读和只写属性都会被排除。 |
+| `grid.cell[ro▏, 0]` | 补全局部变量 `row`。即使存在不同下标类型的重载，或者尚未输入右方括号，也可以请求表达式补全。 |
+
+属性名补全使用已经写出的下标。若只输入 `grid.▏`，服务不会猜测要填几个下标。下标里的表达式也可以继续访问成员。接收对象或前面的参数有语义错误时，先修复该错误再请求补全。
+
+[属性重载](../tools/check_lsp_indexed_property.py)、[下标表达式](../tools/check_lsp_property_arguments.py)和[连续修改前缀](../tools/check_lsp_word_projection.py)都有独立协议测试。
+
 ## 成员赋值与类属性补全（0.153 至 0.154）
 
 在实例名称后输入点号，或在已有名称中按 Ctrl+Space。下面用 `▏` 表示光标。
@@ -34,7 +67,7 @@ println(score.doubled)
 | `score.▏ += 1` | `total` | 有可访问的 `get`，并能将读取的属性值交给匹配的 `let` |
 | `score.▏ ?= 1` | 无 | 当前编译器不允许对属性使用 `?=` |
 
-实例字段和静态字段按接收者及访问权限分别显示。给成员赋值时会过滤方法。读取成员、调用方法和查询签名仍保留方法。多返回值接收位置只列出字段。当前支持直接访问的实例属性，需要下标的属性不会被当作无参属性插入。
+实例字段和静态字段按接收者及访问权限分别显示。给成员赋值时会过滤方法。读取成员、调用方法和查询签名仍保留方法。多返回值接收位置只列出字段。需要下标的属性不会被当作无参属性插入。
 
 有多个同名 `let` 时，语言服务使用编译器的重载解析规则。例如 `int` 和 `string` 两个重载分别对应整数和字符串右值。没有匹配项时会省略该属性。按 Enter 或 Tab 接受候选只替换光标所在的名称，Ctrl+Z 可撤销。
 

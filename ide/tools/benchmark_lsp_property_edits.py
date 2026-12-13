@@ -50,7 +50,7 @@ INDEXED = {'read': 'return g.zzVOld[1]', 'write': 'g.zzVOld[1] = 7\n return 0',
            'compound': 'g.zzVOld[1] += 1\n return 0', 'argument': 'return g.zzValue[zzVOld]'}
 
 
-def measure(client, path, size, mode, edits, indexed=False):
+def measure(client, path, size, mode, edits, indexed=False, *, expect_recheck=False):
     base, _, helpers = corpus(size, 'middle')
     body = GRID + INDEXED[mode] if indexed else BOX + MODES[mode]
     source = base.replace(BODY, body + '\nend\n')
@@ -93,8 +93,11 @@ def measure(client, path, size, mode, edits, indexed=False):
                         and x['data']['declaration'] == decl[x['label']] for x in items)):
             raise ValueError((mode, size, version, items[:3]))
     work = result['analysis']
-    if not (work['builds'] == work['cursorFullParses'] == 1
-            and work['cursorFragmentParses'] == work['wordViews'] == edits
+    # A 0.156 reference rechecks this scope once per edit. Require the
+    # exact expected route on both sides of a comparison.
+    expected_views = 0 if expect_recheck else edits
+    if not (work['cursorFullParses'] == 1 and work['builds'] == 1+edits-expected_views
+            and work['cursorFragmentParses'] == edits and work['wordViews'] == expected_views
             and work['cursorReusedDeclarations'] == (helpers+1)*edits):
         raise ValueError(f'Unexpected incremental work after {mode} edits: {work}')
     return dict(bytes=len(source.encode()), helpers=helpers, mode=mode, coldMs=times[0],
