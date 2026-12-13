@@ -112,6 +112,15 @@ static int verify(void* user)
        selected.iAnchorOffset==7 && selected.iCaretOffset==12 && xuiGetFocusWidget(app.context)==d->editor);
  CHECK(key(&app,XUI_KEY_ESCAPE,0) && !s->wanted && !xideSignatureViewIsOpen(&app));
 
+ const char* enumCtor="enum Result<T>\n zzPair(int key,T value)\n zzNone\nend\n"
+                      "func read() as int\n auto item=Result::<string>.zzPair(1,\"abc\")\n return 0\nend\n";
+ CHECK(prepare(&app,d,enumCtor,"zzPair(1,",9) && xideSignatureViewAction(&app,XIDE_ACTION_SIGNATURE) && waitHint(&app));
+ CHECK(s->result->count==1 && s->result->items[0].activeParameter==1 &&
+       !strcmp(xuiCodeEditGetText(s->preview),"Result::<string>.zzPair(int key, string value) as Result<string>"));
+ CHECK(xuiCodeSelectionGetState(xuiCodeEditGetSelection(s->preview),&selected)==XUI_OK &&
+       selected.iAnchorOffset==33 && selected.iCaretOffset==45 && xuiGetFocusWidget(app.context)==d->editor);
+ CHECK(key(&app,XUI_KEY_ESCAPE,0) && !s->wanted && !xideSignatureViewIsOpen(&app));
+
  const char* proto="protocol View<T>\n func pick(T left,int right) as T\n func pick(int left,string right) as int\nend\n"
                    "func read(View<string> view) as int\n return view.pick(1,\"hi\")\nend\n";
  CHECK(prepare(&app,d,proto,"view.pick(1,",12) && xideSignatureViewAction(&app,XIDE_ACTION_SIGNATURE) && waitHint(&app));

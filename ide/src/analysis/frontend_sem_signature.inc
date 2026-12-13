@@ -67,6 +67,7 @@ static int xlsSemSignatureOfferAt(XL6_SemContext* ctx,const XL6_AstNode* decl,co
     if(setter && count)--count;
     if(indexed && count<=scope->data->site.argument)return 1;
     const XL6_AstNode* declarations=decl && (indexed || xl6SemIsFuncDecl(decl) || decl->kind==XL6_AST_CREATE || decl->kind==XL6_AST_NATIVE_EXTERN_SPECIAL) ? xl6SemCallableParams(decl) : NULL;
+    if(decl && decl->kind==XL6_AST_ENUM_VARIANT && decl->childCount)declarations=decl->children[0];
     if(count>128){ctx->completionQuery->error="signature parameter limit";return 0;}
     xls_signature_record record={.documentation=decl ? decl->doc : NULL,.count=count,.active=SIZE_MAX,.symbol=decl ? decl->semanticSymbolId : 0};
     record.parameters=count ? xrtCalloc(count,sizeof(*record.parameters)) : NULL;xstrbuf label={0};

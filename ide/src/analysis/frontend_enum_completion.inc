@@ -16,7 +16,7 @@ static XL6_AstNode* xlsSemEnumConstructorType(const XL6_AstNode* decl,XL6_AstNod
     return function;
 }
 
-static int xlsSemEnumMembers(XL6_SemContext* ctx,const XL6_AstNode* receiver,
+static int xlsSemEnumMembers(XL6_SemContext* ctx,const XL6_AstNode* receiver,xls_signature_scope* signature,
     const XL6_AstNode* assignment,const XL6_AstNode* index)
 {
     XL6_AstNode* decl=NULL;
@@ -35,6 +35,13 @@ static int xlsSemEnumMembers(XL6_SemContext* ctx,const XL6_AstNode* receiver,
     }
     if(assignment || index)goto done;
     int numeric=(decl->flags & XL6_AST_FLAG_NUMERIC_ENUM)!=0;
+    if(signature){
+        const xls_call_site* site=&signature->data->site;
+        /* Tagged constructors have positional payloads only. The projected
+         * call contains earlier arguments and a placeholder for the caret. */
+        if(numeric || !signature->targetName || site->namedEnd>site->namedStart ||
+           !xl6SemCallArgsArePositional(ctx,signature->call,"enum constructor expects positional arguments"))goto done;
+    }
     const XL6_AstNode* body=decl->children[1];
     for(size_t i=0;body && i<body->childCount && !q->error;++i){
         if(!(i%64) && xlsFrontendCancelPoint(XLS_CANCEL_SEM_EXPRESSION,1)){
@@ -42,11 +49,14 @@ static int xlsSemEnumMembers(XL6_SemContext* ctx,const XL6_AstNode* receiver,
         }
         const XL6_AstNode* variant=body->children[i];
         if(!variant || variant->kind!=XL6_AST_ENUM_VARIANT || !variant->text)continue;
+        if(signature && strcmp(signature->targetName,variant->text))continue;
         XL6_AstNode* fn=numeric ? NULL : xlsSemEnumConstructorType(decl,type,variant);
         if(!numeric && !fn){q->error="cannot resolve enum constructor type";break;}
-        xl6CompletionAdd(q,variant->text,numeric ? "enumValue" : "enumConstructor",
+        if(signature)xlsSemSignatureOffer(ctx,variant,fn,variant->text);
+        else xl6CompletionAdd(q,variant->text,numeric ? "enumValue" : "enumConstructor",
             variant->semanticSymbolId,variant,xl6SemCompletionType(ctx,numeric ? type : fn));
         xl6AstFree(fn);
+        if(signature)break;
     }
 done:
     xl6AstFree(type);

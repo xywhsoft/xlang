@@ -53,7 +53,7 @@ def derive(source, frontend):
     # consumes constructor calls before it visits the member expression.
     receiver = ' if (!receiver||!xl6SemCheckExpr(ctx,receiver)||xlsSemQueryErrors(ctx))'
     source = replace_one(source, receiver,
-        ' if (!signature && queryNode->kind==XL6_AST_MEMBER && xlsSemEnumMembers(ctx,receiver,assignment,index))return;\n' + receiver)
+        ' if (queryNode->kind==XL6_AST_MEMBER && xlsSemEnumMembers(ctx,receiver,signature,assignment,index))return;\n' + receiver)
     enum_call = ('    ok = xl6SemCheckType(ctx, enumType);\n'
                  '    if ( (enumDecl->flags & XL6_AST_FLAG_NUMERIC_ENUM) != 0 ) {')
     source = replace_one(source, enum_call,
