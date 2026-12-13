@@ -457,7 +457,11 @@ xls_semantic_check* xlsImportHeaderCheck(xls_context* context,const char* entry,
     xls_semantic_check* r=createConfiguredInContext(context,NULL,entry,inputs,count,0,NULL,NULL,
         cancelled,user,error,capacity,IMPORT_HEADER_ONLY,NULL,NULL);
     xlsModuleScopeEnd(&scope);xlsModuleStoreRelease(store);
-    if(r && (!r->dependenciesExpanded || !r->modules)){xlsSemanticCheckDestroy(r);return NULL;}
+    if(r && !r->dependenciesExpanded){
+        /* The caller must also observe a missing module being created.
+         * Retain the captured input/probe report but expose no partial sites. */
+        xlsModuleGraphRelease(r->modules);r->modules=NULL;
+    }
     return r;
 }
 

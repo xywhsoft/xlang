@@ -40,11 +40,18 @@ int main(void)
   xlsSemanticCheckDestroy(check);
  }
  const char* bad[]={"","import dep as\nfunc broken(","/* import dep */\nfunc broken(",
-  "func main(\nimport dep\n","\"import dep\"\n","import unknown_module_xyz\nfunc broken("};
+  "func main(\nimport dep\n","\"import dep\"\n"};
  for(size_t i=0;i<sizeof(bad)/sizeof(*bad);++i){
   input[0]=(xls_semantic_input){entry,bad[i],strlen(bad[i])};
   CHECK(!xlsImportHeaderCheck(NULL,entry,input,2,NULL,NULL,error,sizeof(error)));
  }
+ const char* missing="import unknown_module_xyz\nfunc broken(";
+ input[0]=(xls_semantic_input){entry,missing,strlen(missing)};
+ check=xlsImportHeaderCheck(NULL,entry,input,2,NULL,NULL,error,sizeof(error));
+ xls_check_inputs captured;
+ CHECK(check && !xlsSemanticCheckModules(check) && !xlsSemanticCheckInfo(check).accepted);
+ CHECK(xlsSemanticCheckInputs(check,&captured) && captured.probes>0 && xlsSemanticCheckValidate(check));
+ xlsSemanticCheckDestroy(check);
  xrtFree(dep);xrtFree(entry);
  printf("analysis_import_header_test passed: %u checks\n",checks);
  return 0;
