@@ -1,0 +1,610 @@
+{
+  "schema": 1,
+  "status": "functional-results-passed",
+  "performanceAtAssembly": "pending",
+  "sourceCommit": "605d5bdf7e3613e4ff9992570b61a5cb0ded33e7",
+  "candidateVersion": "0.145",
+  "installedVersion": "0.143",
+  "installed": false,
+  "externalPublishPerformed": false,
+  "feature": "Guarded negative entry results preserve the original diagnostic check and avoid repeated semantic checks. On-demand header resolution on unfinished editor input and completed compiler import proofs on semantic errors. Background freshness checks include negative probes.",
+  "buildScope": "Rebuilt native check, snapshot, service and protocol units. Reproduced four previous objects and the unchanged candidate GUI with matched SDK. Retained the 0.143 runtime until formal validation.",
+  "windowsPair": {
+    "candidate": {
+      "path": "F:/CodexTestData/xlang-lsp-0512-entry-miss/pair/formal-candidate.json",
+      "sha256": "afb2ac168424a58e7d0e92ba2b78da9e8cd0baa70729b07cea3dfb584b11e5ed",
+      "bytes": 2585
+    },
+    "relink": {
+      "path": "F:/CodexTestData/xlang-lsp-0512-entry-miss/pair/relink.json",
+      "sha256": "e8d346eca096079b3e39ee8b45b29d486ce1f898496824e5f3bd3ea490ef80ce",
+      "bytes": 1932496
+    },
+    "readiness": {
+      "path": "F:/CodexTestData/xlang-lsp-0512-entry-miss/functional-readiness.json",
+      "sha256": "6001acd6ae8e4675fce1033b7827b22ffa1f4f23cdfe3a313b6c84398f12e9d2",
+      "bytes": 2723
+    },
+    "checks": {
+      "gui": {
+        "path": "F:\\CodexTestData\\xlang-lsp-0512-entry-miss\\pair\\gui\\result.json",
+        "sha256": "c944a810fea23d7d5828f14b0bc818e47c34db087a407c5dd120cf1290f9ba66",
+        "checks": 19
+      },
+      "protocol": {
+        "path": "F:\\CodexTestData\\xlang-lsp-0512-entry-miss\\pair\\protocol\\result.json",
+        "sha256": "ae6bb3a24ed2c8177722bb2e6efd94fa765955e3af23098e757842653bc9d39f",
+        "groups": 60
+      },
+      "workspace": {
+        "path": "F:\\CodexTestData\\xlang-lsp-0512-entry-miss\\pair\\workspace\\result.json",
+        "sha256": "7a0e83293b7408a0d03b9afaa4c18766f415e8af6dfa751e96b87bb7d8b4a185",
+        "lines": 109256
+      },
+      "functionalMatrix": {
+        "path": "F:\\CodexTestData\\xlang-lsp-0512-entry-miss\\pair\\functional-matrix\\qualification.json",
+        "sha256": "43c7ea4da453f8a5af211ac0423cc5d4302959e7dd9bfbf8c50b64df802c4b23",
+        "status": "functional-results-passed",
+        "performanceMatrixPassed": false,
+        "caseCount": 12,
+        "queries": 1440,
+        "processes": 96,
+        "gateCount": 0,
+        "failedGates": [],
+        "minimumAvailableCommitGiB": 7.410106658935547,
+        "pairs": 4
+      },
+      "calibration": {
+        "status": "missing"
+      },
+      "comparison": {
+        "status": "missing"
+      }
+    },
+    "legacyFunctionalControl": {
+      "path": "F:/CodexTestData/xlang-lsp-0508-imports/functional-readiness.json",
+      "sha256": "8be34c33d5fd856c1ca8f04b51757340048c4f0480c0262b6c8c3fd24d2d7f92",
+      "bytes": 2702
+    }
+  },
+  "platforms": {
+    "windows": {
+      "binary": {
+        "path": "F:/CodexTestData/xlang-lsp-0512-entry-miss/windows/xlang-ls.exe",
+        "sha256": "0630b197e1e19574da4ee741a0e83d8fa584259e671042e2f9ebf6c746d89a79",
+        "bytes": 11788010
+      },
+      "build": {
+        "path": "F:/CodexTestData/xlang-lsp-0512-entry-miss/windows/build.json",
+        "sha256": "03d2836ed4cfce3da163f1052228f774afd9720346cc578fad66e737b92a0d0e",
+        "bytes": 217198
+      },
+      "source": "c30777b92d8a59f85a2b80593dc8492d234615e7d5ec695ad1d4463f06398e85",
+      "analysisArchive": "3eefe257c8719d21deda80cc4bb8960b230d24750a38e3ffeda178affb1425c3",
+      "controlObjects": {
+        "native": {
+          "stock": "0b023e56ece1fcdd12e225b71660456430aa3bbf9b630fc8266f3f5e8cc35a89",
+          "control": "0b023e56ece1fcdd12e225b71660456430aa3bbf9b630fc8266f3f5e8cc35a89",
+          "candidate": "36eb3c00aa3bccfc145a68bda7820e4202dfe21a9f5a072378036d620d37d4bc",
+          "headers": 92
+        },
+        "check": {
+          "stock": "bcb4d424098ef4e450668f5e2f619bcb05b0b7426896786e38dc35c406a1bbea",
+          "control": "bcb4d424098ef4e450668f5e2f619bcb05b0b7426896786e38dc35c406a1bbea",
+          "candidate": "b614ffadf88f5e6af0379ed2c0a66127cfb5c02978d3474180184ba66eac4865",
+          "headers": 58
+        },
+        "snapshot": {
+          "stock": "885d50fb8b5f399e2473d4053a22b24bb82b27e2e511d7d1faea65670b19a12c",
+          "control": "885d50fb8b5f399e2473d4053a22b24bb82b27e2e511d7d1faea65670b19a12c",
+          "candidate": "657aaf9f14b0df52dc26cd103fa7fba0cb6caf29e1455eefd57a9c5ebbb5d4cd",
+          "headers": 102
+        },
+        "server": {
+          "stock": "4386dcc11b6207cfaabe930e372fdf791f00f2d4e8ffe3c6364f8b8439321569",
+          "control": "4386dcc11b6207cfaabe930e372fdf791f00f2d4e8ffe3c6364f8b8439321569",
+          "candidate": "f4c807fb69c24e8926e798ffbf4493dc8e029933976c0f60e95c4c1ac79ad5e0",
+          "headers": 81
+        }
+      },
+      "native": {
+        "path": "F:/CodexTestData/xlang-lsp-0512-entry-miss/windows/native-full/result.json",
+        "sha256": "f7c2d1fe517adcac815575e31788823e9a15e81ea3b4893f52fdb510344da4fa",
+        "bytes": 168308
+      },
+      "nativeGroups": [
+        "import_header",
+        "import_names",
+        "module_graph",
+        "module_store",
+        "dependency_graph",
+        "input_topology",
+        "entry_cache",
+        "incremental_check",
+        "worker_cache",
+        "completion_import_errors",
+        "completion_session",
+        "cursor_memo",
+        "cursor_source_memo",
+        "typed_module",
+        "signature"
+      ],
+      "protocol": {
+        "path": "F:/CodexTestData/xlang-lsp-0512-entry-miss/pair/protocol/result.json",
+        "sha256": "ae6bb3a24ed2c8177722bb2e6efd94fa765955e3af23098e757842653bc9d39f",
+        "bytes": 98295
+      },
+      "groups": 60,
+      "documentLinks": {
+        "path": "F:/CodexTestData/xlang-lsp-0512-entry-miss/pair/protocol/document_link/result.json",
+        "sha256": "1270634ef374e34f946f1e2e8f481a236485a03270512a325ff14a43a9c6d265",
+        "bytes": 738
+      },
+      "cases": {
+        "standard": [
+          "utf16-bom-crlf-quoted-repeated-aliased-comment-boundaries",
+          "bound-and-stale-snapshot-overlay-version",
+          "selective-nested-comment",
+          "same-basename-dotted-relative-quoted",
+          "range-edit-missing-target-recovery-member-definition",
+          "reopen-without-imports"
+        ],
+        "proof": [
+          "utf16-bom-crlf-quoted-repeated-aliased-comment-boundaries",
+          "bound-and-stale-snapshot-overlay-version",
+          "selective-nested-comment",
+          "same-basename-dotted-relative-quoted",
+          "range-edit-missing-target-recovery-member-definition",
+          "reopen-without-imports"
+        ],
+        "cli": [
+          "cli-not-advertised"
+        ]
+      },
+      "transcripts": [
+        {
+          "path": "F:/CodexTestData/xlang-lsp-0512-entry-miss/pair/protocol/document_link/standard.json",
+          "sha256": "a419876b5675ef8fffee70e7abd7ba7b49cf70b565b82dc012086117518f302f",
+          "bytes": 47012
+        },
+        {
+          "path": "F:/CodexTestData/xlang-lsp-0512-entry-miss/pair/protocol/document_link/proof.json",
+          "sha256": "ecea4d4620aedf6ca53ec2e2eaa3ae19d44f52aaa8e728515c68757436d5f265",
+          "bytes": 47342
+        },
+        {
+          "path": "F:/CodexTestData/xlang-lsp-0512-entry-miss/pair/protocol/document_link/cli.json",
+          "sha256": "ad1210d4aeb49b2c17b4bbb70e60b54ccb3a0f09ab613e96334f56e420f9771e",
+          "bytes": 3029
+        }
+      ],
+      "recovery": {
+        "report": {
+          "path": "F:/CodexTestData/xlang-lsp-0512-entry-miss/pair/protocol/import_recovery/result.json",
+          "sha256": "ee43d9964f230ed68a8b8d0383acd3a2d30ab61e34197e98ad131e706a4b3340",
+          "bytes": 1566
+        },
+        "cases": {
+          "standard": [
+            "semantic-miss-retains-bound-imports",
+            "cold-and-bound-links-preserve-original-diagnostics",
+            "no-stale-overlay-target",
+            "cold-links-after-retarget-to-disk",
+            "do-not-reuse-prior-graph-after-resolution-failure",
+            "typed-member-restored",
+            "unfinished-body-cold-and-bound-overlay",
+            "unfinished-body-retarget-to-disk",
+            "no-header-no-links",
+            "incomplete-last-import-and-invalid-dependency",
+            "typed-member-after-parse-repair",
+            "missing-created-and-deleted-disk-target-without-edit",
+            "concurrent-links-and-definition-share-header-across-cancel",
+            "no-import-miss-expires-after-entry-edit",
+            "rejected-importer-does-not-mask-open-dependency"
+          ],
+          "proof": [
+            "semantic-miss-retains-bound-imports",
+            "cold-and-bound-links-preserve-original-diagnostics",
+            "no-stale-overlay-target",
+            "cold-links-after-retarget-to-disk",
+            "do-not-reuse-prior-graph-after-resolution-failure",
+            "typed-member-restored",
+            "unfinished-body-cold-and-bound-overlay",
+            "unfinished-body-retarget-to-disk",
+            "no-header-no-links",
+            "incomplete-last-import-and-invalid-dependency",
+            "typed-member-after-parse-repair",
+            "missing-created-and-deleted-disk-target-without-edit",
+            "concurrent-links-and-definition-share-header-across-cancel",
+            "no-import-miss-expires-after-entry-edit",
+            "rejected-importer-does-not-mask-open-dependency"
+          ]
+        },
+        "transcripts": [
+          {
+            "path": "F:/CodexTestData/xlang-lsp-0512-entry-miss/pair/protocol/import_recovery/standard.json",
+            "sha256": "a43ca32536b821757910b27d236446d0b062a836fc5c5f592248a89e98adfeed",
+            "bytes": 130743
+          },
+          {
+            "path": "F:/CodexTestData/xlang-lsp-0512-entry-miss/pair/protocol/import_recovery/proof.json",
+            "sha256": "79cbeb9e0d2a5357f383b6335e092868443510dd412631bf4ab6d43da78bd32f",
+            "bytes": 131920
+          }
+        ]
+      },
+      "repeatedMiss": {
+        "receipt": {
+          "path": "F:/CodexTestData/xlang-lsp-0512-entry-miss/windows/ab-miss/result.json",
+          "sha256": "946ae65a65e0ab85bc6f155d7d63cab0a1ed83550b0b992164642602454622fb",
+          "bytes": 7230
+        },
+        "driver": {
+          "path": "F:/CodexTestData/xlang-lsp-0512-entry-miss/benchmark-miss.py",
+          "sha256": "f71738125d0ce47cd7bc6f9e640ee335d6ae64c0886ac0b1b7d2afc0dc068474",
+          "bytes": 3503
+        },
+        "summary": {
+          "prior": 1.3053,
+          "server": 0.0753,
+          "medianReductionPercent": 94.23,
+          "fasterPairs": 6
+        },
+        "protocol": "After a rejected check of 512 functions plus an importing main, 6 alternating process pairs. Compare the first F12 miss separately and the following 20 misses. Local stdio timing against the unshipped 0.144 candidate, not an IDE frame or ordinary typing measure."
+      },
+      "editor": {
+        "receipt": {
+          "path": "F:/CodexTestData/xlang-lsp-0512-entry-miss/windows-retained-snapshot-editor-soak/workflow.json",
+          "sha256": "51519dc120a85996b7e5968113729d87b5a2640a153368192c903bfd3bc1201d",
+          "bytes": 996
+        },
+        "result": {
+          "path": "F:/CodexTestData/xlang-lsp-0512-entry-miss/windows-retained-snapshot-editor-soak/candidate/result.json",
+          "sha256": "ecf0ddd922e09a7c6a43dd6171f4236c210d4c8d0394625200b48689d379d316",
+          "bytes": 435638
+        },
+        "epochs": 40,
+        "checks": 480,
+        "cursorInvalidations": 160,
+        "closedRoots": 0,
+        "closedMemoryBytes": {
+          "field": "private",
+          "first": 180936704,
+          "maximum": 252833792,
+          "last": 246300672
+        }
+      },
+      "largeWorkspace": {
+        "receipt": {
+          "path": "F:/CodexTestData/xlang-lsp-0512-entry-miss/workspace-windows/run.json",
+          "sha256": "10e742a95de0016319061c88065ce1dfc7d30b0d7930ffa4ccd5218454e1d4d0",
+          "bytes": 807
+        },
+        "result": {
+          "path": "F:/CodexTestData/xlang-lsp-0512-entry-miss/workspace-windows/workspace/result.json",
+          "sha256": "0c69dffffcdfb43d40120ec3645484562b568f376c88219e82b33fc914e76b3c",
+          "bytes": 3197396
+        },
+        "sourceLines": 1092488,
+        "roots": 161,
+        "closeCycles": 2,
+        "memberEdits": true,
+        "reclamation": true,
+        "idleTrim": true,
+        "memoryField": "private",
+        "reclaimedBytes": 548139008
+      }
+    },
+    "linux": {
+      "binary": {
+        "path": "F:/CodexTestData/xlang-lsp-0512-entry-miss/linux/xlang-ls",
+        "sha256": "9d7439d10896c3389f022d960a22bcc58621a96370754c503d7e43dfeafbdaac",
+        "bytes": 6886232
+      },
+      "build": {
+        "path": "F:/CodexTestData/xlang-lsp-0512-entry-miss/linux/build.json",
+        "sha256": "b23d265b6041dbca36fe40cae101fc60ce35b87ccf5d64270b5b7d01fb8095b1",
+        "bytes": 186129
+      },
+      "source": "c30777b92d8a59f85a2b80593dc8492d234615e7d5ec695ad1d4463f06398e85",
+      "analysisArchive": "bc4469c7bb90fb04bf9c45f0409f317d1fd4c7bb3bf02f48124ad270cf80d94e",
+      "controlObjects": {
+        "native": {
+          "stock": "0f8bbbe19dd2d557993a78ccbe1c049e4bab16139f94d0e6bd3718bd8c9015a9",
+          "control": "0f8bbbe19dd2d557993a78ccbe1c049e4bab16139f94d0e6bd3718bd8c9015a9",
+          "candidate": "1f793fb6dae878d21f2fe1c588706056a3d09960606eff4be6f54c0bc0bad7fe",
+          "headers": 92
+        },
+        "check": {
+          "stock": "5a9b284e41f7d9f695ebcb89c6f89e555d206a320504171c3408c109da8679b7",
+          "control": "5a9b284e41f7d9f695ebcb89c6f89e555d206a320504171c3408c109da8679b7",
+          "candidate": "b5542f4e43e51a48d1b726f6a58da8e4f8395fd965e8670023fa258b6e5fd16d",
+          "headers": 58
+        },
+        "snapshot": {
+          "stock": "20b323e717d22fa7c3b710967a3e7592f2fbe12e1eb4da4340042f40001e92ec",
+          "control": "20b323e717d22fa7c3b710967a3e7592f2fbe12e1eb4da4340042f40001e92ec",
+          "candidate": "219e7687dfa7c5ddc0b0c54f02edc12b7a735d1b75f5d929db1840956aa034ad",
+          "headers": 102
+        },
+        "server": {
+          "stock": "5e209a3ec62aa493611657a9af8688490229550b8f28410093e7f840421ce14f",
+          "control": "5e209a3ec62aa493611657a9af8688490229550b8f28410093e7f840421ce14f",
+          "candidate": "692230abba6b0bd1717296f59d48d006135876325d170398923c9bcb7ade8ba8",
+          "headers": 81
+        }
+      },
+      "native": {
+        "path": "F:/CodexTestData/xlang-lsp-0512-entry-miss/linux/native-full/result.json",
+        "sha256": "a6f2c3ccbc1cb04074e00f842108b16b624eb6de8edefe39f2d717cbe73e064e",
+        "bytes": 146825
+      },
+      "nativeGroups": [
+        "import_header",
+        "import_names",
+        "module_graph",
+        "module_store",
+        "dependency_graph",
+        "input_topology",
+        "entry_cache",
+        "incremental_check",
+        "worker_cache",
+        "completion_import_errors",
+        "completion_session",
+        "cursor_memo",
+        "cursor_source_memo",
+        "typed_module",
+        "signature"
+      ],
+      "protocol": {
+        "path": "F:/CodexTestData/xlang-lsp-0512-entry-miss/linux/full-protocol-linux/result.json",
+        "sha256": "ad282e1209230faceeda177e369a37b2928aaceddc7d70cd570d9b1c11370ad6",
+        "bytes": 33712
+      },
+      "groups": 59,
+      "documentLinks": {
+        "path": "F:/CodexTestData/xlang-lsp-0512-entry-miss/linux/full-protocol-linux/document_link/result.json",
+        "sha256": "04c6b779de309747c98c623e346d78aecbb79a8f3236529537ac3a472c64b80e",
+        "bytes": 715
+      },
+      "cases": {
+        "standard": [
+          "utf16-bom-crlf-quoted-repeated-aliased-comment-boundaries",
+          "bound-and-stale-snapshot-overlay-version",
+          "selective-nested-comment",
+          "same-basename-dotted-relative-quoted",
+          "range-edit-missing-target-recovery-member-definition",
+          "reopen-without-imports"
+        ],
+        "proof": [
+          "utf16-bom-crlf-quoted-repeated-aliased-comment-boundaries",
+          "bound-and-stale-snapshot-overlay-version",
+          "selective-nested-comment",
+          "same-basename-dotted-relative-quoted",
+          "range-edit-missing-target-recovery-member-definition",
+          "reopen-without-imports"
+        ],
+        "cli": [
+          "cli-not-advertised"
+        ]
+      },
+      "transcripts": [
+        {
+          "path": "F:/CodexTestData/xlang-lsp-0512-entry-miss/linux/full-protocol-linux/document_link/standard.json",
+          "sha256": "ef1bcf3443ed3f1150d18000a925206530179fdd2ea1ca4bfd36caebfc030fd0",
+          "bytes": 49242
+        },
+        {
+          "path": "F:/CodexTestData/xlang-lsp-0512-entry-miss/linux/full-protocol-linux/document_link/proof.json",
+          "sha256": "984a80364eb6e683f9899cc661b0f31433764bd0a5d8de741908f6e2e19fd624",
+          "bytes": 49588
+        },
+        {
+          "path": "F:/CodexTestData/xlang-lsp-0512-entry-miss/linux/full-protocol-linux/document_link/cli.json",
+          "sha256": "2e9b2b97ba219f33ae937cedfad3f7f69f2ca323c0c8ff1029d751b06966683a",
+          "bytes": 3044
+        }
+      ],
+      "recovery": {
+        "report": {
+          "path": "F:/CodexTestData/xlang-lsp-0512-entry-miss/linux/full-protocol-linux/import_recovery/result.json",
+          "sha256": "bd4bd6ae0a440585a08ead8d65c66790cd9596aca5bee7f7b0297af0eed6cb10",
+          "bytes": 1528
+        },
+        "cases": {
+          "standard": [
+            "semantic-miss-retains-bound-imports",
+            "cold-and-bound-links-preserve-original-diagnostics",
+            "no-stale-overlay-target",
+            "cold-links-after-retarget-to-disk",
+            "do-not-reuse-prior-graph-after-resolution-failure",
+            "typed-member-restored",
+            "unfinished-body-cold-and-bound-overlay",
+            "unfinished-body-retarget-to-disk",
+            "no-header-no-links",
+            "incomplete-last-import-and-invalid-dependency",
+            "typed-member-after-parse-repair",
+            "missing-created-and-deleted-disk-target-without-edit",
+            "concurrent-links-and-definition-share-header-across-cancel",
+            "no-import-miss-expires-after-entry-edit",
+            "rejected-importer-does-not-mask-open-dependency"
+          ],
+          "proof": [
+            "semantic-miss-retains-bound-imports",
+            "cold-and-bound-links-preserve-original-diagnostics",
+            "no-stale-overlay-target",
+            "cold-links-after-retarget-to-disk",
+            "do-not-reuse-prior-graph-after-resolution-failure",
+            "typed-member-restored",
+            "unfinished-body-cold-and-bound-overlay",
+            "unfinished-body-retarget-to-disk",
+            "no-header-no-links",
+            "incomplete-last-import-and-invalid-dependency",
+            "typed-member-after-parse-repair",
+            "missing-created-and-deleted-disk-target-without-edit",
+            "concurrent-links-and-definition-share-header-across-cancel",
+            "no-import-miss-expires-after-entry-edit",
+            "rejected-importer-does-not-mask-open-dependency"
+          ]
+        },
+        "transcripts": [
+          {
+            "path": "F:/CodexTestData/xlang-lsp-0512-entry-miss/linux/full-protocol-linux/import_recovery/standard.json",
+            "sha256": "a27193e2b74f77f4c6cdd88ad4bf8e7d1f67650c3e333571aa30e991e9d0e967",
+            "bytes": 135571
+          },
+          {
+            "path": "F:/CodexTestData/xlang-lsp-0512-entry-miss/linux/full-protocol-linux/import_recovery/proof.json",
+            "sha256": "1923fb554aa150257759328a0cd68887b2424e74a1bffba98b7dc3b39bedd438",
+            "bytes": 137161
+          }
+        ]
+      },
+      "repeatedMiss": {
+        "receipt": {
+          "path": "F:/CodexTestData/xlang-lsp-0512-entry-miss/linux/ab-miss/result.json",
+          "sha256": "bde57a5d503ac3dde726e2ae9fff1762ef144849f2bfe700b7ce02267346a78f",
+          "bytes": 7030
+        },
+        "driver": {
+          "path": "F:/CodexTestData/xlang-lsp-0512-entry-miss/benchmark-miss.py",
+          "sha256": "f71738125d0ce47cd7bc6f9e640ee335d6ae64c0886ac0b1b7d2afc0dc068474",
+          "bytes": 3503
+        },
+        "summary": {
+          "prior": 13.885750000000002,
+          "server": 0.105,
+          "medianReductionPercent": 99.24,
+          "fasterPairs": 6
+        },
+        "protocol": "After a rejected check of 512 functions plus an importing main, 6 alternating process pairs. Compare the first F12 miss separately and the following 20 misses. Local stdio timing against the unshipped 0.144 candidate, not an IDE frame or ordinary typing measure."
+      },
+      "editor": {
+        "receipt": {
+          "path": "F:/CodexTestData/xlang-lsp-0512-entry-miss/linux-retained-snapshot-editor-soak/workflow.json",
+          "sha256": "8cb90db80b78ee01cd30c3264eb0294112eb08e8e5229f1abfa565b5bffc9e80",
+          "bytes": 934
+        },
+        "result": {
+          "path": "F:/CodexTestData/xlang-lsp-0512-entry-miss/linux-retained-snapshot-editor-soak/candidate/result.json",
+          "sha256": "4373895e6876b952d318c2855c607a147e9dcb2c834f0b9537eafbc3cf5bbfc6",
+          "bytes": 386738
+        },
+        "epochs": 40,
+        "checks": 480,
+        "cursorInvalidations": 160,
+        "closedRoots": 0,
+        "closedMemoryBytes": {
+          "field": "privateResident",
+          "first": 318640128,
+          "maximum": 389832704,
+          "last": 389832704
+        }
+      },
+      "largeWorkspace": {
+        "receipt": {
+          "path": "F:/CodexTestData/xlang-lsp-0512-entry-miss/workspace-linux/run.json",
+          "sha256": "326ff40f1030679c596f256896e012c2a6fc2b0c691b8c23c71fb46f42dac4e5",
+          "bytes": 759
+        },
+        "result": {
+          "path": "F:/CodexTestData/xlang-lsp-0512-entry-miss/workspace-linux/workspace/result.json",
+          "sha256": "e8292fde623bc9f06a75002fae603e102642ae6d29969b657b7e77aad1eca83d",
+          "bytes": 1257594
+        },
+        "sourceLines": 1092488,
+        "roots": 161,
+        "closeCycles": 2,
+        "memberEdits": true,
+        "reclamation": true,
+        "idleTrim": true,
+        "memoryField": "privateResident",
+        "reclaimedBytes": 750698496
+      }
+    }
+  },
+  "workflow": [
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0512-entry-miss/build.py",
+      "sha256": "1be929cf77625ab5cd463d7e4862ca947f80df514e6df918c0ef26fa2dcedaa5",
+      "bytes": 6570
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0512-entry-miss/native.py",
+      "sha256": "23760b7f3af03969c566c8376bfbfeb82071525affde5162dcf63f560c90730d",
+      "bytes": 4391
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0512-entry-miss/run.py",
+      "sha256": "64dfbff529db2cee7259e166696f338f23942f39123a1c9f9d4564e7772362bb",
+      "bytes": 921
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0512-entry-miss/rebuild-gui.py",
+      "sha256": "679dce36ea0c2f246a85e7afcb392709fad5fba553bd06d0c96cbb885b0701c2",
+      "bytes": 1338
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0512-entry-miss/pair.py",
+      "sha256": "dd97626de538eb456c522a5a28dce549cea046d41c7f532cab19ed5f7f62820f",
+      "bytes": 4109
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0512-entry-miss/linux-protocol.py",
+      "sha256": "f84716c18dd6f91e43cd6ee92eabd8aa53c0ccec5d1e1bed41978c8e9244a92f",
+      "bytes": 2680
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0512-entry-miss/qualify.py",
+      "sha256": "0bee4e6a63ca919be46228dcf0388da8fe0187f57c99d0bb770c4c15aae2ba5b",
+      "bytes": 4065
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0512-entry-miss/soak.py",
+      "sha256": "e9e1425fef8ac74a904cd68c3dfeda10715e2676bbd616e0374f8163e0e0c5cd",
+      "bytes": 2876
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0512-entry-miss/million.py",
+      "sha256": "6167aeaedaf9f4969ef07e53c77e61915bd442085e258d324d9f743b182efe41",
+      "bytes": 2677
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0512-entry-miss/report.py",
+      "sha256": "6b5790ffd5d20dbcf9fbbdd14b0d46741211763c15fb55bce5b02f379e459c10",
+      "bytes": 8925
+    }
+  ],
+  "ideControls": {
+    "definition": {
+      "path": "F:/CodexTestData/xlang-lsp-0512-entry-miss/pair/gui/definition_view_test-type-facts.log",
+      "sha256": "17de3c0a19ec009003faa3ceb4260ee158e26eb0c898a7a084a36d8defa37bb3",
+      "bytes": 470
+    },
+    "input": {
+      "path": "F:/CodexTestData/xlang-lsp-0512-entry-miss/pair/gui/input_test.log",
+      "sha256": "d992b451c3b31e7ddd85ed2d1da08c97c7ed3e8c1b7fb3bf5ca8fbd44164c9c0",
+      "bytes": 302
+    },
+    "gui": {
+      "path": "F:/CodexTestData/xlang-lsp-0512-entry-miss/pair/gui/result.json",
+      "sha256": "c944a810fea23d7d5828f14b0bc818e47c34db087a407c5dd120cf1290f9ba66",
+      "bytes": 320789
+    },
+    "rebuild": {
+      "path": "F:/CodexTestData/xlang-lsp-0512-entry-miss/pair/rebuild.json",
+      "sha256": "9d8797b092e2b9a29bbe260fa65473c6863b7108279a49056f1314e2a117ce55",
+      "bytes": 23733
+    },
+    "suite": {
+      "path": "D:/GIT/x-lang/ide/tools/check_lsp_document_link.py",
+      "sha256": "6cbc45fc30658fbe1e4f093fa0eea4bfec3ae948ec0dec5e4f7d0cfb139670b5",
+      "bytes": 7031
+    }
+  },
+  "recoverySuite": {
+    "path": "D:/GIT/x-lang/ide/tools/check_lsp_import_recovery.py",
+    "sha256": "109dcf977cca3e89eff006a1faba99d18c4fa6d0171c1cdf1a1b77998f70af4b",
+    "bytes": 10468
+  }
+}
