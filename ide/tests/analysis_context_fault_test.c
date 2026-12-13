@@ -12,6 +12,10 @@ static bool fixtureMapDrop(xmap* map,xmapdrop drop,void* user) {return fixtureOp
 static bool fixtureMapSet(xmap* map,xbytesview key,const void* value) {return fixtureOp() && xrtMapSet(map,key,value);}
 static bool fixtureArrayInit(xarray* array,size_t size) {return fixtureOp() && xrtArrayInit(array,size);}
 static bool fixtureArrayPush(xarray* array,const void* value) {return fixtureOp() && xrtArrayPush(array,value);}
+static bool fixtureAppend(xstrbuf* b,xstrview v) {return fixtureOp() && xrtStrBufAppend(b,v);}
+static bool fixtureByte(xstrbuf* b,char c) {return fixtureOp() && xrtStrBufAppendByte(b,c);}
+#define xrtStrBufAppend fixtureAppend
+#define xrtStrBufAppendByte fixtureByte
 #define xrtCalloc fixtureCalloc
 #define xrtStrDup fixtureDup
 #define xrtFree fixtureFree
@@ -28,6 +32,8 @@ static bool fixtureArrayPush(xarray* array,const void* value) {return fixtureOp(
 #define xlsFrontendContextNativeSelection privateContextNativeSelection
 #define xlsFrontendContextPackagePath privateContextPackagePath
 #define xlsFrontendContextAbsolute privateContextAbsolute
+#define xlsFrontendTypeLabel privateTypeLabel
+#define xlsFrontendDisplayType privateDisplayType
 #define xlsFrontendNamespaceReady privateNamespaceReady
 #define xlsFrontendNamespaceStart privateNamespaceStart
 #define xlsFrontendNamespaceAdd privateNamespaceAdd
@@ -43,6 +49,7 @@ static bool fixtureArrayPush(xarray* array,const void* value) {return fixtureOp(
 #define xlsFrontendReportIndexSlot privateReportIndexSlot
 #define xlsFrontendReportForget privateReportForget
 #include "analysis/frontend_context.c"
+#undef xrtFree
 static unsigned checks;
 #define CHECK(call) do {++checks;if(!(call)){fprintf(stderr,"analysis_context_fault_test:%d: %s\n",__LINE__,#call);return 1;}}while(0)
 static int entries(void)
@@ -68,6 +75,32 @@ int main(void)
     for(unsigned i=0;i<4096 && okay;++i) {char key[32],display[32];snprintf(key,sizeof(key),"private-%u",i);snprintf(display,sizeof(display),"visible_%u",i);okay=privateNamespaceAdd(key,display);}
     CHECK(okay && privateNamespaceAdd("private-0","visible_0"));
     CHECK(!privateNamespaceAdd("too-many","extra") && !privateContextEnd(&scope) && !live);
+    calls=failAt=0;privateContextBegin(&scope,NULL);
+    CHECK(privateTypeLabel("__xl6_import_x_Item","shown","Item") && !privateNamespaceActive());
+    size_t mapping=calls;
+    CHECK(privateTypeLabel("__xl6_import_x_Item","shown","Item") && entries());
+    char* original=fixtureDup("func(__xl6_import_x_Item2) as int");
+    CHECK(original && privateDisplayType(original)==original);fixtureFree(original);
+    privateContextBegin(&nested,NULL);
+    original=fixtureDup("__xl6_import_x_Item");
+    CHECK(original && privateDisplayType(original)==original);fixtureFree(original);
+    CHECK(privateContextEnd(&nested));
+    const char* raw="func(__xl6_import_x_Item) as array<__xl6_import_x_Item>";
+    char* label=privateDisplayType(fixtureDup(raw));
+    CHECK(label && !strcmp(label,"func(shown.Item) as array<shown.Item>"));xrtFree(label);
+    CHECK(privateContextEnd(&scope) && !live);
+    for(size_t i=1;i<=mapping;++i){
+        calls=0;failAt=i;privateContextBegin(&scope,NULL);
+        CHECK(!privateTypeLabel("__xl6_import_x_Item","shown","Item"));
+        CHECK(!privateContextEnd(&scope) && !live);
+    }
+    calls=failAt=0;privateContextBegin(&scope,NULL);
+    CHECK(privateTypeLabel("__xl6_import_x_Item","shown","Item"));
+    for(size_t i=1;i<=5;++i){
+        calls=failAt=0;original=fixtureDup(raw);
+        calls=0;failAt=i;CHECK(!privateDisplayType(original));
+    }
+    CHECK(privateContextEnd(&scope) && !live);
     xls_context_spec spec={.kind=XLS_CONTEXT_XLANG,.entry="C:/scope/main.xl",.directory="C:/scope",.analysisProfile="fixture",.targetKind="exe",.packagePath="packages"};
     xls_context* context=xlsContextCreate(&spec,4096,NULL);CHECK(context);
     calls=0;failAt=1;privateContextBegin(&scope,context);CHECK(!privateContextPackagePath());

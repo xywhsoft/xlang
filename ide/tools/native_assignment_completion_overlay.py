@@ -37,6 +37,8 @@ def derive(source, frontend):
     source = replace_one(source, capture + '\n{',
                          '#include "analysis/frontend_assignment_completion.inc"\n' +
                          capture + '\n{\n    return xlsSemCaptureAt(ctx,node,NULL,NULL);\n}\n' + capture_at + '\n{')
+    canonical = 'text=xl6TypeToCanonicalStringLimited(ctx->root,type,8192,128,65536);'
+    source = replace_one(source, canonical, canonical + 'text=xlsFrontendDisplayType(text);')
     # A member in the receiver or the right hand side is a read. Pass the
     # operation only for the exact target, never as mutable context state.
     members = 'static void xl6SemCompletionMembers(XL6_SemContext* ctx,XL6_AstNode* queryNode)'

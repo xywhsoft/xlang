@@ -20,7 +20,12 @@ int xlsFrontendFrozenLookup(const struct XL6_SourceOverlay* overlay,const char* 
 int xlsFrontendFrozenReportLookup(const struct XL6_SourceReport* report,const char* path,const struct XL6_SourceOverlayItem** item)
 {return current && current->frozen && current->frozenOverlay && report && current->frozenOverlay->report==report ? xlsFrozenInputsLookup(current->frozen,current->frozenOverlay,path,item) : 2;}
 typedef struct namespace_entry { xarray names; } namespace_entry;
-typedef struct namespace_names { xmap entries; size_t count,bytes; } namespace_names;
+typedef struct namespace_names {
+    xmap entries,labels;
+    xstrbuf display;
+    size_t count,bytes,labelCount,labelBytes;
+    int active,labelsReady;
+} namespace_names;
 static void dropNamespaceEntry(xbytesview key,void* value,void* user)
 {
     (void)key; (void)user; namespace_entry* entry=value;
@@ -56,7 +61,12 @@ int xlsFrontendContextEnd(xls_frontend_context_scope* scope)
     int okay=!scope->failed && !scope->completionPool && !scope->rawBodies;
     if(scope->completionPool)xlsCompletionPoolAbort(&scope->completionPool);
     namespace_names* names=scope->namespaceNames;
-    if(names) { xrtMapUnit(&names->entries); xrtFree(names); }
+    if(names) {
+        if(names->active)xrtMapUnit(&names->entries);
+        if(names->labelsReady)xrtMapUnit(&names->labels);
+        xrtStrBufFree(&names->display);
+        xrtFree(names);
+    }
     xlsReportIndexesDestroy(scope->reportIndexes);scope->reportIndexes=NULL;
     scope->namespaceNames=NULL; current=scope->previous; return okay;
 }
@@ -104,17 +114,86 @@ char* xlsFrontendContextAbsolute(const char* path)
     if(!result || !xrtPathIsAbs(result)) { xrtFree(result); current->failed|=1; return NULL; }
     return result;
 }
+/* Only the cursor's own public imports contribute labels. The compiler
+ * still sees its resolved identities, including private imports. */
+typedef struct type_label {size_t offset,length;} type_label;
+static namespace_names* cursorNames(void)
+{
+    if(!current)return NULL;
+    if(!current->namespaceNames)current->namespaceNames=xrtCalloc(1,sizeof(namespace_names));
+    if(!current->namespaceNames)current->failed|=2;
+    return current->namespaceNames;
+}
+int xlsFrontendTypeLabel(const char* internal,const char* ns,const char* name)
+{
+    namespace_names* names=cursorNames();
+    if(!names)return 0;
+    if(!names->labelsReady){
+        if(!xrtMapInit(&names->labels,sizeof(type_label)))goto failed;
+        names->labelsReady=1;
+    }
+    xbytesview key={(const unsigned char*)internal,strlen(internal)};
+    if(xrtMapConstGet(&names->labels,key))return 1;
+    size_t n=strlen(ns),len=strlen(name);
+    if(!n || !len || !key.Size || key.Size>65536 || n>8192 || len>8192 ||
+       names->labelCount>=65536 || n+len+key.Size+1>4u*1024u*1024u-names->labelBytes)return 1;
+    type_label label={names->display.Size,n+1+len};
+    if(!xrtStrBufAppend(&names->display,(xstrview){ns,n}) ||
+       !xrtStrBufAppendByte(&names->display,'.') ||
+       !xrtStrBufAppend(&names->display,(xstrview){name,len}) ||
+       !xrtMapSet(&names->labels,key,&label))goto failed;
+    names->labelBytes+=key.Size+label.length;
+    ++names->labelCount;
+    return 1;
+failed:
+    current->failed|=2;
+    return 0;
+}
+static int typeNameByte(unsigned char b)
+{return b>=128 || b=='_' || (b>='a' && b<='z') || (b>='A' && b<='Z') || (b>='0' && b<='9');}
+
+/* Consume an XRT-owned bounded type string. Match whole type names, never
+ * substrings of another symbol. No copy for a type with no replacements. */
+char* xlsFrontendDisplayType(char* owned)
+{
+    namespace_names* names=current ? current->namespaceNames : NULL;
+    if(!owned || !names || !names->labelCount)return owned;
+    const char* pending=owned;
+    xstrbuf out={0};
+    for(const char* p=owned;*p;){
+        if(!typeNameByte((unsigned char)*p)){++p;continue;}
+        const char* start=p++;
+        while(typeNameByte((unsigned char)*p))++p;
+        const type_label* match=xrtMapConstGet(&names->labels,(xbytesview){(const unsigned char*)start,(size_t)(p-start)});
+        if(!match)continue;
+        size_t before=(size_t)(start-pending);
+        if(before+match->length>8192-out.Size ||
+           !xrtStrBufAppend(&out,(xstrview){pending,before}) ||
+           !xrtStrBufAppend(&out,(xstrview){names->display.Data+match->offset,match->length}))goto failed;
+        pending=p;
+    }
+    if(pending==owned)return owned;
+    size_t rest=strlen(pending);
+    if(rest>8192-out.Size || !xrtStrBufAppend(&out,(xstrview){pending,rest}))goto failed;
+    xrtFree(owned);
+    return xrtStrBufTake(&out);
+failed:
+    xrtStrBufFree(&out);xrtFree(owned);
+    return NULL;
+}
+
 int xlsFrontendNamespaceReady(void) { return current!=NULL; }
-int xlsFrontendNamespaceActive(void) { return current && current->namespaceNames; }
+int xlsFrontendNamespaceActive(void)
+{ return current && current->namespaceNames && ((namespace_names*)current->namespaceNames)->active; }
 int xlsFrontendNamespaceStart(void)
 {
-    if(!current || current->namespaceNames) { if(current) current->failed|=2; return 0; }
-    namespace_names* names=xrtCalloc(1,sizeof(*names));
-    if(!names) { current->failed|=2; return 0; }
+    namespace_names* names=cursorNames();
+    if(!names)return 0;
+    if(names->active){current->failed|=2;return 0;}
     if(!xrtMapInit(&names->entries,sizeof(namespace_entry)) || !xrtMapSetDrop(&names->entries,dropNamespaceEntry,NULL)) {
-        xrtMapUnit(&names->entries); xrtFree(names); current->failed|=2; return 0;
+        xrtMapUnit(&names->entries); current->failed|=2; return 0;
     }
-    current->namespaceNames=names; return 1;
+    names->active=1; return 1;
 }
 int xlsFrontendNamespaceAdd(const char* internal,const char* display)
 {

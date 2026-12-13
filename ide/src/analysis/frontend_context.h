@@ -56,6 +56,8 @@ char* xlsFrontendContextAbsolute(const char* path);
 int xlsFrontendReportDigest(const char* text,size_t size,const char* origin,unsigned char digest[32]);
 /* Query-only export labels. Lookup/alias ownership uses XRT, scoped exactly
  * like the producing native frontend call; ordinary checks allocate nothing. */
+int xlsFrontendTypeLabel(const char* internal,const char* ns,const char* name);
+char* xlsFrontendDisplayType(char* owned);
 int xlsFrontendNamespaceReady(void);
 int xlsFrontendNamespaceStart(void);
 int xlsFrontendNamespaceAdd(const char* internal,const char* display);
