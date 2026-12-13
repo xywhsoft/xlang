@@ -208,6 +208,17 @@ static int verify(void* user)
  snprintf(inserted,sizeof(inserted),"return plus(%s, 8)\nend\n",v->items[selected].sLabel);
  CHECK(key(&app,XUI_KEY_TAB,0) && strstr(xuiCodeEditGetText(xl->editor),inserted));
  CHECK(key(&app,'Z',XUI_MOD_CTRL) && !strcmp(xuiCodeEditGetText(xl->editor),blank));
+ const char* statement="func main(...) as int\n int zzLocal=7\n if true then\n  int zzBranch=3\n   // keep\n end\n return zzLocal\nend\n";
+ CHECK(prepare(&app,xl,statement,"   // keep",2) && invoke(&app) && has(v,"zzLocal") && has(v,"zzBranch"));
+ CHECK(v->start==v->end && v->start==(int)(strstr(statement," // keep")-statement) && xuiCodeEditIsCompletionOpen(xl->editor));
+ selected=xuiCodeEditGetCompletionSelected(xl->editor);
+ CHECK(selected>=0 && selected<v->count);
+ snprintf(inserted,sizeof(inserted),"\n  %s // keep\n end\n return zzLocal",v->items[selected].sLabel);
+ CHECK(key(&app,XUI_KEY_TAB,0) && strstr(xuiCodeEditGetText(xl->editor),inserted));
+ CHECK(key(&app,'Z',XUI_MOD_CTRL) && !strcmp(xuiCodeEditGetText(xl->editor),statement));
+ const char* afterBlock="func main(...) as int\n int zzLocal=7\n if true then\n  int zzBranch=3\n end\n \n return zzLocal\nend\n";
+ CHECK(prepare(&app,xl,afterBlock,"end\n \n",5) && invoke(&app) && has(v,"zzLocal") && !has(v,"zzBranch"));
+ CHECK(key(&app,XUI_KEY_ESCAPE,0) && !strcmp(xuiCodeEditGetText(xl->editor),afterBlock));
  const char* openArgument="func plus(int a,int b) as int\n return a+b\nend\nfunc main(...) as int\n int zzLocal=7\n return plus(7, \nend\n";
  CHECK(prepare(&app,xl,openArgument,"plus(7, ",8) && invoke(&app) && has(v,"zzLocal") && v->start==v->end);
  CHECK(key(&app,XUI_KEY_ESCAPE,0) && !strcmp(xuiCodeEditGetText(xl->editor),openArgument));

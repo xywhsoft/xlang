@@ -134,9 +134,9 @@ static int xlsCompleteExpression(XL6_Lexer* lexer,XL6_ParseTokenStream* stream,X
     size_t missing=(size_t)lexer->extra.parenDepth+lexer->extra.bracketDepth+lexer->extra.braceDepth;
     if(!source || !query->offset || query->offset>size || missing>sizeof(open)/sizeof(open[0]))return 1;
     /* Balanced identifier and member queries need no delimiter walk. */
-    if(!missing && !strchr("([{,: \t\r\n\f\v/=+-*%<>?&|^!~",source[query->offset-1]))return 1;
+    if(!missing && !strchr("([{,:; \t\r\n\f\v/=+-*%<>?&|^!~",source[query->offset-1]))return 1;
     for(size_t i=0;i<stream->count;++i){
-        if(missing && !(i%1024) && xlsFrontendCancelPoll()){query->error="completion scan cancelled";return 0;}
+        if(!(i%1024) && xlsFrontendCancelPoll()){query->error="completion scan cancelled";return 0;}
         const XL6_Token* token=&stream->tokens[i];
         if(cursor==SIZE_MAX){
             if((token->kind==XL6_TK_IDENT && token->startOffset<=query->offset && query->offset<=token->endOffset) ||
@@ -156,7 +156,19 @@ static int xlsCompleteExpression(XL6_Lexer* lexer,XL6_ParseTokenStream* stream,X
                  * empty pair. Do not reinterpret an arbitrary () as a call. */
                 int condition=i>=2 && left->kind==XL6_TK_LPAREN && token->kind==XL6_TK_RPAREN &&
                     xlsCompletionControlValue(stream->tokens[i-2].kind);
-                if(!condition && !argument && !element && !xlsCompletionExpectsValue(left,query->offset))return 1;
+                /* For an empty statement require real separators on both
+                 * sides. Do not borrow an operand from the preceding line.
+                 * The ordinary parser must accept the marker as a statement. */
+                int statement=0;
+                if(!depth && !missing && left->kind==XL6_TK_SEP && token->kind==XL6_TK_SEP){
+                    size_t prior=i-1;
+                    while(prior && stream->tokens[prior-1].kind==XL6_TK_SEP){
+                        if(!(prior%1024) && xlsFrontendCancelPoll()){query->error="completion scan cancelled";return 0;}
+                        --prior;
+                    }
+                    statement=prior && !xlsCompletionExpectsValue(&stream->tokens[prior-1],query->offset);
+                }
+                if(!statement && !condition && !argument && !element && !xlsCompletionExpectsValue(left,query->offset))return 1;
                 XL6_Token marker;
                 if(!xlsCompletionGapPosition(left,source,query->offset,&marker))return 1;
                 /* A value inserted directly against "then" would absorb

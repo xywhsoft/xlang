@@ -49,6 +49,8 @@ static int checkLimit(const xide_semantic_source* sources,int shared)
   {"xx = ",1},{"x += )",1},{"x == ;",1},{"x or ",1},{"xx = 7",0},{"x += name",0},
   {"if    then return 1 end",1},{"x in ",1},{"if   then",0},{"if    then2",0},{"if    then名",0},
   {"item[]",1},{"arr?[]",1},{"[1,  ]",1},{"{1:  }",1},{"abc{ : 7}",1},
+  {"f(); ;",1},{"f(); /* ; */\n",1},{"f(); /* ; */ value",0},{"f(); // note\n",1},
+  {"f(); );",0},{"f(); /* unfinished",0},{"/* ; \n*/",0},{"aa ; name",0},
   {"item[0]",0},{"item[ zz]",0},{"abc::",0},{"abc: ",0},{"//  [",0},{"/*  [",0},{"\"abc[",0},
   {"if   true",0},{"aif  ",0},{"//if ",0},{"\"if  ",0},{"in   1",0},
   {"//  =",0},{"/*  +",0},{"\"ab +",0},{"xx = +7",0}

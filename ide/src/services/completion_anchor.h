@@ -17,7 +17,31 @@ static inline int xideCompletionValueKeyword(const char* text,size_t n)
     }
 }
 
-/* The compiler decides whether a call or expression can take a value.
+/* Stop at the first separator outside a comment. A block comment may
+ * contain nested comments and newlines that do not end a statement. */
+static inline int xideCompletionSkipComment(const char* text,size_t limit,size_t* offset)
+{
+    size_t i=*offset;
+    if(i+1>=limit || text[i]!='/')return 0;
+    if(text[i+1]=='/'){
+        i+=2;
+        while(i<limit && text[i]!='\n' && text[i]!='\r')++i;
+        if(i==limit)return -1;
+    }else if(text[i+1]=='*'){
+        size_t depth=1;
+        i+=2;
+        while(depth && i+1<limit){
+            if(text[i]=='/' && text[i+1]=='*'){++depth;i+=2;}
+            else if(text[i]=='*' && text[i+1]=='/'){--depth;i+=2;}
+            else ++i;
+        }
+        if(depth)return -1;
+    }else return 0;
+    *offset=i;
+    return 1;
+}
+
+/* The compiler decides whether a call, expression or statement can take a name.
  * Both ends of the wire check the original insertion boundary. Never
  * accept a zero-width edit that would merge with an existing identifier. */
 static inline int xideCompletionInsertionAnchor(const char* text,size_t size,size_t at)
@@ -38,28 +62,22 @@ static inline int xideCompletionInsertionAnchor(const char* text,size_t size,siz
     if(!collectionEnd && (text[left-1]=='(' || text[left-1]==','))return 1;
     /* The unusual blank-expression and comment cases need token
      * boundaries. Ignore punctuation inside strings and nested comments. */
-    int anchor=0;
-    size_t collections=0;
+    int anchor=0,statement=0;
+    size_t collections=0,parens=0;
     for(size_t i=0;i<at;){
         unsigned char c=(unsigned char)text[i];
-        if(isspace(c)){++i;continue;}
-        if(c=='/' && i+1<at && text[i+1]=='/'){
-            i+=2;
-            while(i<at && text[i]!='\n' && text[i]!='\r')++i;
-            if(i==at)return 0;
-            continue;
+        if(isspace(c)){
+            if(c=='\r' || c=='\n')statement=!collections && !parens;
+            ++i;continue;
         }
-        if(c=='/' && i+1<at && text[i+1]=='*'){
-            size_t depth=1;
-            i+=2;
-            while(depth && i+1<at){
-                if(text[i]=='/' && text[i+1]=='*'){++depth;i+=2;}
-                else if(text[i]=='*' && text[i+1]=='/'){--depth;i+=2;}
-                else ++i;
-            }
-            if(depth)return 0;
-            continue;
+        if(c=='/'){
+            int comment=xideCompletionSkipComment(text,at,&i);
+            if(comment<0)return 0;
+            if(comment)continue;
         }
+        statement=c==';' && !collections && !parens;
+        if(c=='(')++parens;
+        else if(c==')' && parens)--parens;
         if(c=='[' || c=='{')++collections;
         else if(collections && (c==']' || c=='}'))--collections;
         anchor=strchr("([{,=+-*/%<>?&|^!~",c)!=NULL || (collections && c==':' && (!i || text[i-1]!=':'));
@@ -74,6 +92,13 @@ static inline int xideCompletionInsertionAnchor(const char* text,size_t size,siz
             do{++i;}while(i<at && xl6LiteralIdentByte((unsigned char)text[i]));
             anchor=i<at && xideCompletionValueKeyword(text+start,i-start);
         }else ++i;
+    }
+    if(statement){
+        while(right<size && text[right]=='/'){
+            if(xideCompletionSkipComment(text,size,&right)!=1)return 0;
+            while(right<size && (text[right]==' ' || text[right]=='\t' || text[right]=='\f' || text[right]=='\v'))++right;
+        }
+        return right<size && (text[right]=='\r' || text[right]=='\n' || text[right]==';');
     }
     return anchor && (!collectionEnd || collections);
 }
