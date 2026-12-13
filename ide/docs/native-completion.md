@@ -1,6 +1,6 @@
 # 原生 xlang 语义补全
 
-## 带下标的实例属性（0.155 至 0.159）
+## 带下标的实例属性（0.155 至 0.160）
 
 在 IDE 里打开下面的代码。试着只删掉 `cell` 的末尾两个字母，在 `grid.ce` 后按 Ctrl+Space。按 Tab 或 Enter 选中 `cell`，右侧的 `[row, 0] += 2` 会保留。Ctrl+Z 撤销这一步。运行完整示例会打印 `12`。
 
@@ -44,6 +44,8 @@ println(grid.cell[row, 0])
 多个重载都可用时，服务根据已填的下标选择签名。对普通赋值，还会参考等号右侧的值。光标位于内层函数调用时优先显示该函数。普通数组下标没有独立签名。IDE 连接支持 `[` 触发的服务时才自动请求下标提示。
 
 函数重载也会考虑光标所在的位置。例如 `choose` 同时接受一个或两个整数时，输入 `choose(1,` 就会选中两个参数的重载。输入命名参数时，按参数名高亮对应位置。
+
+从 0.160 起，回到已经闭合的 `choose(▏1, 2)` 或 `grid.cell[▏row, 0]` 时，服务还会参考后面已有的参数个数。用 Ctrl+Shift+Space 查看时，高亮第一个参数，并优先选中能容纳第二项的重载。对于 `choose(▏choose(1, 2))`，内层调用整体只占外层的一个参数。[回到前面参数的测试](../tools/check_lsp_signature_suffix.py)
 
 [下标签名](../tools/check_lsp_indexed_signature.py)和[函数重载](../tools/check_lsp_signature_overloads.py)覆盖两种参数标签格式，包含未保存的改动。[IDE 参数窗口测试](../tests/signature_view_test.c)检查自动弹出、高亮范围、焦点和关闭行为。
 
