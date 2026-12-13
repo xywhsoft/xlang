@@ -252,6 +252,18 @@ static int verify(void* user)
  const char* dictGap="func main(...) as int\n int zzSlot=1\n auto data={\"key\": }\n return zzSlot\nend\n";
  CHECK(prepare(&app,xl,dictGap,": }",2) && invoke(&app) && has(v,"zzSlot") && v->start==v->end);
  CHECK(key(&app,XUI_KEY_ESCAPE,0) && !strcmp(xuiCodeEditGetText(xl->editor),dictGap));
+ const char* openIndex="func main(...) as int\n int zzSlot=1\n auto items=[7,9]\n return items[zzS\nend\n";
+ CHECK(prepare(&app,xl,openIndex,"items[zzS",9) && invoke(&app) && has(v,"zzSlot"));
+ CHECK(v->end-v->start==3 && v->start==(int)(strstr(openIndex,"[zzS")-openIndex)+1);
+ CHECK(key(&app,XUI_KEY_TAB,0) && strstr(xuiCodeEditGetText(xl->editor),"return items[zzSlot\nend\n"));
+ CHECK(key(&app,'Z',XUI_MOD_CTRL) && !strcmp(xuiCodeEditGetText(xl->editor),openIndex));
+ const char* nestedIndex="func use(int x) as int\n return x\nend\nfunc main(...) as int\n int zzSlot=1\n auto items=[7,9]\n return use(items[)\nend\n";
+ CHECK(prepare(&app,xl,nestedIndex,"items[)",6) && invoke(&app) && has(v,"zzSlot") && v->start==v->end);
+ selected=xuiCodeEditGetCompletionSelected(xl->editor);
+ CHECK(selected>=0 && selected<v->count);
+ snprintf(inserted,sizeof(inserted),"return use(items[%s)\nend\n",v->items[selected].sLabel);
+ CHECK(key(&app,XUI_KEY_ENTER,0) && strstr(xuiCodeEditGetText(xl->editor),inserted));
+ CHECK(key(&app,'Z',XUI_MOD_CTRL) && !strcmp(xuiCodeEditGetText(xl->editor),nestedIndex));
  CHECK(prepare(&app,xl,local,"zzROther",3) && invoke(&app));
  /* Repeating a query keeps the connection, wire documents and captured body. */
  xls_sync_stats syncBefore={0},syncAfter={0}; xlsSyncStats(v->sync,&syncBefore);

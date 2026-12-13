@@ -119,18 +119,24 @@ static int xlsCompletionExpectsValue(const XL6_Token* left,size_t offset)
     }
 }
 
+static XL6_TokenKind xlsCompletionCloseKind(XL6_TokenKind open)
+{
+    return open==XL6_TK_LPAREN ? XL6_TK_RPAREN : open==XL6_TK_LBRACE ? XL6_TK_RBRACE : XL6_TK_RBRACKET;
+}
+
 /* The normal marker pass consumes a zero-width identifier. Prefer existing
  * identifiers including their suffix. A blank argument needs a verified
  * callee. A missing operand needs an expression introducer and a boundary. */
 static int xlsCompleteExpression(XL6_Lexer* lexer,XL6_ParseTokenStream* stream,XL6_DiagList* diags,XL6_CompletionQuery* query)
 {
     const char* source=lexer->extra.sourceText;
-    size_t size=lexer->extra.sourceSize,open[256],depth=0,cursor=SIZE_MAX,split=0;
-    size_t missing=(size_t)lexer->extra.parenDepth;
-    if(!source || !query->offset || query->offset>size || lexer->extra.bracketDepth || lexer->extra.braceDepth)return 1;
+    size_t size=lexer->extra.sourceSize,open[256],depth=0,cursor=SIZE_MAX,split=0,keep=0;
+    size_t missing=(size_t)lexer->extra.parenDepth+lexer->extra.bracketDepth+lexer->extra.braceDepth;
+    if(!source || !query->offset || query->offset>size || missing>sizeof(open)/sizeof(open[0]))return 1;
     /* Balanced identifier and member queries need no delimiter walk. */
     if(!missing && !strchr("([{,: \t\r\n\f\v/=+-*%<>?&|^!~",source[query->offset-1]))return 1;
     for(size_t i=0;i<stream->count;++i){
+        if(missing && !(i%1024) && xlsFrontendCancelPoll()){query->error="completion scan cancelled";return 0;}
         const XL6_Token* token=&stream->tokens[i];
         if(cursor==SIZE_MAX){
             if((token->kind==XL6_TK_IDENT && token->startOffset<=query->offset && query->offset<=token->endOffset) ||
@@ -158,7 +164,8 @@ static int xlsCompleteExpression(XL6_Lexer* lexer,XL6_ParseTokenStream* stream,X
                 int boundary=token->kind==XL6_TK_SEP || token->kind==XL6_TK_EOF ||
                     (token->kind==XL6_KW_THEN && query->offset<token->startOffset);
                 int delimiter=token->kind==XL6_TK_RPAREN || token->kind==XL6_TK_COMMA ||
-                    (collection && (token->kind==XL6_TK_RBRACKET || token->kind==XL6_TK_RBRACE || token->kind==XL6_TK_COLON));
+                    ((collection || missing) && (token->kind==XL6_TK_RBRACKET || token->kind==XL6_TK_RBRACE)) ||
+                    (collection && token->kind==XL6_TK_COLON);
                 int endOfValue=(!depth && boundary) || (missing && (boundary || token->startLine>marker.endLine));
                 if(!delimiter && !endOfValue)return 1;
                 size_t tail=stream->count-i;
@@ -182,16 +189,34 @@ static int xlsCompleteExpression(XL6_Lexer* lexer,XL6_ParseTokenStream* stream,X
             open[depth++]=i;
         }else if(token->kind==XL6_TK_RPAREN || token->kind==XL6_TK_RBRACKET || token->kind==XL6_TK_RBRACE){
             if(!depth)return 1;
-            XL6_TokenKind left=stream->tokens[open[--depth]].kind;
-            if((token->kind==XL6_TK_RPAREN && left!=XL6_TK_LPAREN) ||
-               (token->kind==XL6_TK_RBRACE && left!=XL6_TK_LBRACE) ||
-               (token->kind==XL6_TK_RBRACKET && left!=XL6_TK_LBRACKET && left!=XL6_TK_SAFE_LBRACKET))return 1;
+            if(token->kind!=xlsCompletionCloseKind(stream->tokens[open[depth-1]].kind)){
+                /* The editor may already have paired the outer call, as
+                 * in use(items[|). Keep its real close and rescan from it. */
+                if(!missing || missing>=depth || cursor==SIZE_MAX ||
+                   token->kind!=xlsCompletionCloseKind(stream->tokens[open[depth-missing-1]].kind))return 1;
+                keep=depth-missing;split=i;break;
+            }
+            --depth;
         }
     }
     /* A real close on a later line or an unmatched open in a later
      * statement must not be attributed to this cursor. */
-    if(!split || !depth || depth!=missing || open[depth-1]>=cursor || !xlsCompletionCallee(stream,open[0]))return 1;
-    for(size_t i=0;i<depth;++i)if(stream->tokens[open[i]].kind!=XL6_TK_LPAREN)return 1;
+    if(!split || !missing || depth!=missing+keep || open[depth-1]>=cursor)return 1;
+    if(stream->tokens[open[keep]].kind==XL6_TK_LPAREN && !xlsCompletionCallee(stream,open[keep]))return 1;
+    /* Only supply the exact unmatched kinds reported by the scanner.
+     * Preserve the surviving outer nesting across the scanner restart. */
+    int paren=0,bracket=0,brace=0;
+    for(size_t i=depth;i>0;){
+        --i;
+        XL6_TokenKind kind=stream->tokens[open[i]].kind;
+        if(kind==XL6_TK_LPAREN)++paren;
+        else if(kind==XL6_TK_LBRACE)++brace;
+        else ++bracket;
+        if(i==keep){
+            if(paren!=lexer->extra.parenDepth || bracket!=lexer->extra.bracketDepth || brace!=lexer->extra.braceDepth)return 1;
+            paren=bracket=brace=0;
+        }
+    }
     size_t end=stream->tokens[split-1].endOffset;
     if(end<query->offset || end>size)return 1;
     for(size_t i=0;i<split;++i)if(!xlsKeepSourceToken(&stream->tokens[i],source,size)){
@@ -199,13 +224,16 @@ static int xlsCompleteExpression(XL6_Lexer* lexer,XL6_ParseTokenStream* stream,X
     }
     /* Restore suppressed statement separators with the shared scanner.
      * Restart before trailing comments so their delimiters stay opaque. */
-    if(!xlsFrontendLexerResume(lexer,source,end,0,0,0)){
+    if(!xlsFrontendLexerResume(lexer,source,end,paren,bracket,brace)){
         query->error="cannot resume completion source scanner";return 0;
     }
     stream->count=split;
-    XL6_Token close=xlsSignatureSynthetic(lexer,XL6_TK_RPAREN,")");
-    for(size_t i=0;i<depth;++i)if(!xl6ParseTokenStreamAppend(stream,&close)){
-        query->error="cannot allocate completion projection tokens";return 0;
+    for(size_t i=depth;i>keep;--i){
+        XL6_TokenKind kind=xlsCompletionCloseKind(stream->tokens[open[i-1]].kind);
+        XL6_Token close=xlsSignatureSynthetic(lexer,kind,kind==XL6_TK_RPAREN ? ")" : kind==XL6_TK_RBRACE ? "}" : "]");
+        if(!xl6ParseTokenStreamAppend(stream,&close)){
+            query->error="cannot allocate completion projection tokens";return 0;
+        }
     }
     return xlsParserReadRawTokens(lexer,stream,diags);
 }
