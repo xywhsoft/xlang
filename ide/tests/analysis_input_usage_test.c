@@ -31,6 +31,25 @@ static int sameAst(const XL6_AstNode* a,const XL6_AstNode* b)
  for(size_t i=0;i<a->childCount;++i)if(!sameAst(a->children[i],b->children[i]))return 0;
  return 1;
 }
+static int frozenRoles(void)
+{
+ const int dual=XL6_SOURCE_REPORT_SOURCE|XL6_SOURCE_REPORT_MANIFEST;
+ for(int mode=0;mode<3;++mode){
+  XL6_SourceReportItem rows[]={{.kind=dual},{.kind=dual},{.kind=XL6_SOURCE_REPORT_MANIFEST}};
+  XL6_SourceReport report={.items=rows,.count=3,.complete=mode!=1};
+  XL6_SourceOverlay overlay={.report=&report};xls_input_usage_scope scope;uint64_t mask=UINT64_MAX;
+  xlsFrontendInputUsageBegin(&scope);xlsFrontendInputUsageBind(&overlay,SIZE_MAX);
+  xlsFrontendInputUsageRead(&overlay,63);xlsFrontendInputUsageRead(&overlay,129);
+  xlsFrontendManifestRead(&report,rows);xlsFrontendManifestAccepted(&report);
+  xlsFrontendManifestRead(&report,rows+1);
+  if(mode==2)xlsFrontendInputUsageReportFailure(&report);
+  xlsFrontendFinishInputRoles(&report);
+  CHECK(!xlsFrontendInputUsageEnd(&scope,&mask) && !mask && !scope.used);
+  CHECK(rows[0].kind==dual && rows[2].kind==XL6_SOURCE_REPORT_MANIFEST);
+  CHECK(rows[1].kind==(mode ? dual : XL6_SOURCE_REPORT_SOURCE));
+ }
+ return 1;
+}
 static int observation(void)
 {
  XL6_SourceOverlay first={0},second={0};xls_input_usage_scope outer,inner;uint64_t used=99;
@@ -297,4 +316,4 @@ static int matchingText(void)
  CHECK(xlsTextPosition(next,strlen(edited)-1,&position) && position.line==1 && position.character==0);
  xlsTextRelease(next);xlsTextRelease(old);xrtFree(host);xrtFree(other);xrtFree(path);return 1;
 }
-int main(void){if(!observation() || !batchScope() || !matchingText() || !scopedSessions() || !diskProofs() || !packageProofs())return 1;printf("analysis_input_usage_test passed: %u checks\n",checks);return 0;}
+int main(void){if(!observation() || !frozenRoles() || !batchScope() || !matchingText() || !scopedSessions() || !diskProofs() || !packageProofs())return 1;printf("analysis_input_usage_test passed: %u checks\n",checks);return 0;}

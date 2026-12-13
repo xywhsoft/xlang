@@ -71,8 +71,11 @@ int xlsFrozenInputsLookup(const xls_frozen_inputs* inputs,const XL6_SourceOverla
  if(low<inputs->count){int okay=0;int c=xlsInputPathCompare(&inputs->items[low].key,&key,&okay);if(!okay){result=-1;goto done;}if(!c){*item=&inputs->items[low].item;result=1;}}
 done:
  xrtFree(key.data);xrtFree(absolute);
- /* Frozen checks never claim a64-bit usage/topology proof, even on a miss. */
- xlsFrontendInputUsageFailure(overlay);
- if(result<0)xl6SourceReportInvalidate(overlay?overlay->report:NULL,path,"cannot resolve frozen native source identity");
+ /* Binding already disables usage masks and topology. A hit or a clean miss
+  * must still allow the report to finalize explicit source import roles. */
+ if(result<0){
+  xlsFrontendInputUsageFailure(overlay);
+  xl6SourceReportInvalidate(overlay?overlay->report:NULL,path,"cannot resolve frozen native source identity");
+ }
  return result;
 }

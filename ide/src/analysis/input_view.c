@@ -17,12 +17,15 @@ void xlsFrontendInputUsageBind(const struct XL6_SourceOverlay* overlay,size_t co
 {
     xlsInputTopologyBind(overlay,count);
     if(!activeUsage)return;
-    if(activeUsage->bound || !overlay || count>64){activeUsage->failed=1;return;}
+    /* Frozen checks use SIZE_MAX. Their report still distinguishes manifest
+     * probes from accepted manifests, but has no reusable 64-bit usage mask. */
+    if(activeUsage->bound || !overlay || (count>64 && count!=SIZE_MAX)){activeUsage->failed=1;return;}
     activeUsage->overlay=overlay;activeUsage->count=count;activeUsage->bound=1;
 }
 void xlsFrontendInputUsageRead(const struct XL6_SourceOverlay* overlay,size_t index)
 {
     if(!activeUsage || !activeUsage->bound || activeUsage->overlay!=overlay)return;
+    if(activeUsage->count==SIZE_MAX)return;
     if(index>=activeUsage->count){activeUsage->failed=1;return;}
     activeUsage->used|=UINT64_C(1)<<index;
 }
@@ -80,7 +83,8 @@ int xlsFrontendInputUsageEnd(xls_input_usage_scope* scope,uint64_t* used)
 {
     if(used)*used=0;
     if(!scope || activeUsage!=scope)return 0;
-    int complete=scope->bound && !scope->failed;if(complete && used)*used=scope->used;
+    int complete=scope->bound && scope->count<=64 && !scope->failed;
+    if(complete && used)*used=scope->used;
     activeUsage=scope->previous;return complete;
 }
 int xlsInputReportInputs(const XL6_SourceReport* report,xls_inputs* out)

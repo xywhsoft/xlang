@@ -82,7 +82,7 @@ static int wideNative(const char* dir,size_t count,int explicitPaths)
  xls_check_info ci=xlsSemanticCheckInfo(check);if(!ci.accepted)for(size_t i=0;i<ci.diagnostics;++i){xls_check_diagnostic d;xlsSemanticCheckDiagnostic(check,i,&d);fprintf(stderr,"%s:%d %s\n",d.path,d.line,d.message);}CHECK(ci.accepted && ci.hasIndex);
  xls_check_inputs inputs;CHECK(xlsSemanticCheckInputs(check,&inputs) && inputs.sources==count);uint64_t mask=UINT64_MAX;CHECK(!xlsSemanticCheckInputUsage(check,&mask) && !mask && !xlsSemanticCheckTopology(check));
  xide_semantic_source* sources=xrtCalloc(count,sizeof(*sources));CHECK(sources);
- for(size_t i=0;i<count;++i){xls_input_source s;CHECK(xlsSemanticCheckSource(check,i,&s) && !strcmp(s.origin,"overlay"));size_t j=0;while(j<count && strcmp(in[j].path,s.path))++j;CHECK(j<count);size_t skip=j?3:0;CHECK(s.size==in[j].size-skip && !memcmp(s.text,in[j].text+skip,s.size));sources[i]=(xide_semantic_source){s.path,s.text,s.kind,j?1:0};}
+ for(size_t i=0;i<count;++i){xls_input_source s;CHECK(xlsSemanticCheckSource(check,i,&s) && s.kind==XL6_SOURCE_REPORT_SOURCE && !strcmp(s.origin,"overlay"));size_t j=0;while(j<count && strcmp(in[j].path,s.path))++j;CHECK(j<count);size_t skip=j?3:0;CHECK(s.size==in[j].size-skip && !memcmp(s.text,in[j].text+skip,s.size));sources[i]=(xide_semantic_source){s.path,s.text,s.kind,j?1:0};}
  /* A real native target and its IDENT rows produce the candidate; recheck the
   * entire >64-file hypothetical source bank through the production API. */
  xls_projection_store* cache=xlsProjectionStoreCreate(XLS_PROJECTION_STORE_BYTES);CHECK(cache);int line,column;CHECK(xideLspOffsetToPosition(main,(int)(strstr(main,"value()+")-main),&line,&column));
@@ -94,7 +94,7 @@ static int wideNative(const char* dir,size_t count,int explicitPaths)
  xls_semantic_input* edited=xrtMalloc(count*sizeof(*edited));CHECK(edited);memcpy(edited,in,count*sizeof(*edited));
  for(size_t i=0;i<dc;++i){xide_rename_plan_document d;CHECK(xideRenamePlanDocumentAt(plan,i,&d));size_t j=0;while(j<count && strcmp(in[j].path,d.path))++j;CHECK(j<count);edited[j]=(xls_semantic_input){d.path,d.after.Data,d.after.Size};}
  xls_semantic_check* after=xlsSemanticCheckCreateFrozenInContext(context,in[0].path,edited,count,1,NULL,NULL,error,sizeof(error));CHECK(after && xlsSemanticCheckInfo(after).accepted);xls_check_inputs ai;CHECK(xlsSemanticCheckInputs(after,&ai) && ai.sources==count);
- for(size_t i=0;i<count;++i){xls_input_source s;CHECK(xlsSemanticCheckSource(after,i,&s));size_t j=0;while(j<count && strcmp(edited[j].path,s.path))++j;CHECK(j<count);sources[i]=(xide_semantic_source){s.path,s.text,s.kind,j?1:0};}
+ for(size_t i=0;i<count;++i){xls_input_source s;CHECK(xlsSemanticCheckSource(after,i,&s) && s.kind==XL6_SOURCE_REPORT_SOURCE);size_t j=0;while(j<count && strcmp(edited[j].path,s.path))++j;CHECK(j<count);sources[i]=(xide_semantic_source){s.path,s.text,s.kind,j?1:0};}
  xide_reference_shard* afterShard=xideSemanticReferenceShardCreate(cache,after,sources,count,XIDE_REFERENCE_BYTES,NULL);xide_binding_check_info binding;CHECK(afterShard && xideSemanticBindingsPreserved(before,afterShard,plan,0,NULL,NULL,&binding)==XIDE_BINDING_PRESERVED && binding.sources==count);
  xideSemanticReferenceShardRelease(afterShard);xlsSemanticCheckDestroy(after);xrtFree(edited);xideRenamePlanRelease(plan);xideSemanticReferenceKeyRelease(key);xideSemanticReferenceShardRelease(before);xlsProjectionStoreDestroy(cache);xrtFree(sources);
  /* Independently parse the same bytes from disk with the ORIGINAL0-overlay
