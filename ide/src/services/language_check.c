@@ -622,6 +622,9 @@ static xvalue* definitionProof(xide_language_check* q,const char* uri)
  if(okay) { okay=put(out,"document",document); document=NULL; }
  xrtValueRelease(document); if(!okay) { xrtValueRelease(out); out=NULL; } return out;
 }
+#ifdef XLS_COMPILER_XRT
+#include "services/language_imports.inc"
+#endif
 static int implementationProofs(xide_language_check* q,xvalue* locations)
 {
  size_t count=xrtValueCount(locations);

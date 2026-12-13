@@ -67,6 +67,8 @@ static int verify(void* user)
   CHECK(replace(xl,overload) && gotoOffset(&app,xl,coldCall) && xideActionQuery(&app,XIDE_ACTION_DEFINITION).enabled && xuiInputKeyDown(app.context,XUI_KEY_F12,0)==XUI_OK && xuiInputKeyUp(app.context,XUI_KEY_F12,0)==XUI_OK && waitDefinition(&app));
   CHECK(app.activeDocument==xl && caret(xl)==coldDefinition && app.languageView->onDemandMode && app.languageView->definitionProofSupported && !app.languageView->lastSnapshotId && !app.languageView->snapshotResult);
   CHECK(replace(xl,imported) && replace(dependency,overlay) && gotoOffset(&app,xl,(coldCall=(int)(strstr(imported,"answer")-imported))) && requestDefinition(&app,0) && waitDefinition(&app) && app.activeDocument==dependency && caret(dependency)==(int)(strstr(overlay,"answer")-overlay));
+  CHECK(gotoOffset(&app,xl,8) && xuiInputKeyDown(app.context,XUI_KEY_F12,0)==XUI_OK && xuiInputKeyUp(app.context,XUI_KEY_F12,0)==XUI_OK && waitDefinition(&app));
+  CHECK(app.activeDocument==dependency && caret(dependency)==0 && !app.languageView->lastSnapshotId);
   CHECK(gotoOffset(&app,xl,coldCall) && requestDefinition(&app,0) && gotoOffset(&app,xl,0) && waitDefinition(&app) && caret(xl)==0);
   CHECK(gotoOffset(&app,xl,coldCall) && requestDefinition(&app,0) && xideEditorShow(&app,c)==XUI_OK && waitDefinition(&app) && app.activeDocument==c);
   CHECK(gotoOffset(&app,xl,coldCall) && requestDefinition(&app,0)); response=location(dep,2,12,2,18); CHECK(response); applyDefinition(&app,response,NULL); xrtValueRelease(response); response=NULL; CHECK(app.activeDocument==xl && caret(xl)==coldCall);
@@ -79,7 +81,11 @@ static int verify(void* user)
   CHECK(writeText(diskPath,rawDisk) && replace(xl,coldDiskMain) && gotoOffset(&app,xl,(coldCall=(int)(strstr(coldDiskMain,"answer")-coldDiskMain))) && requestDefinition(&app,0) && waitDefinition(&app));
   coldImage=xidePathResolve(root,"definition-cold-disk.png");
   CHECK(coldImage && app.activeDocument->path && xidePathLexicalEqual(app.activeDocument->path,diskPath) && caret(app.activeDocument)==(int)(strstr(helper,"answer")-helper) && !app.languageView->lastSnapshotId && !app.languageView->snapshotResult && capture(&app,coldImage));
-  xide_document* disk=app.activeDocument; CHECK(xideEditorClose(&app,disk,0,&error) && gotoOffset(&app,xl,coldCall) && prepareSymbols(&app) && waitReady(&app));
+  xide_document* disk=app.activeDocument;
+  CHECK(xideEditorClose(&app,disk,0,&error) && gotoOffset(&app,xl,8) && requestDefinition(&app,0) && waitDefinition(&app));
+  disk=app.activeDocument;
+  CHECK(disk && disk->path && xidePathLexicalEqual(disk->path,diskPath) && caret(disk)==0);
+  CHECK(xideEditorClose(&app,disk,0,&error) && gotoOffset(&app,xl,coldCall) && prepareSymbols(&app) && waitReady(&app));
   response=proofLocation(&app,diskPath,helper,rawDisk,0,12,0,18); CHECK(response && requestDefinition(&app,0) && writeText(diskPath,rawDisk)); applyDefinition(&app,response,NULL); xrtValueRelease(response); response=NULL;
   CHECK(app.activeDocument==xl && caret(xl)==coldCall && !xideDocumentsFind(&app.documents,diskPath));
   const char* failedSource="func main(...) as int\n    return \"bad\"\nend\n";
