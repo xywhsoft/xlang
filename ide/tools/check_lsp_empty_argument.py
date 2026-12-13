@@ -108,7 +108,7 @@ def exercise(c, entry, shared, cases):
     doc.expect(doc.source.rindex('zzOther'), suffix='zzOther')
     cases.append('full-identifier-suffix')
     for call in ('(|)', '1 > (|)', '(7, |)', 'plus( | zzLocal)', 'plus(7 |)', 'plus(|1)', 'plus( |+7)',
-                 'plus("x( |")', 'plus(// |', 'plus(/* | */)', 'plus(7, /* |', 'plus((|))', 'plus([7, |])',
+                 'plus("x( |")', 'plus(// |', 'plus(/* | */)', 'plus(7, /* |', 'plus((|))', 'plus([7, | 8])',
                  'plus(' * 257 + '|'):
         doc.change(HEAD + call.replace('|', '') + TAIL)
         response = doc.complete(len(HEAD) + call.index('|'))

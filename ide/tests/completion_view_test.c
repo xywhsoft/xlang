@@ -241,6 +241,17 @@ static int verify(void* user)
  snprintf(inserted,sizeof(inserted),"func main(...) as int\n bool zzReady=true\n if %s\nend\n",v->items[selected].sLabel);
  CHECK(key(&app,XUI_KEY_ENTER,0) && !strcmp(xuiCodeEditGetText(xl->editor),inserted));
  CHECK(key(&app,'Z',XUI_MOD_CTRL) && !strcmp(xuiCodeEditGetText(xl->editor),unfinished));
+ const char* indexGap="func main(...) as int\n int zzSlot=1\n auto items=[7,9]\n return items[] // keep\nend\n";
+ CHECK(prepare(&app,xl,indexGap,"items[]",6) && invoke(&app) && has(v,"zzSlot"));
+ CHECK(v->start==v->end && v->start==(int)(strstr(indexGap,"[]")-indexGap)+1);
+ selected=xuiCodeEditGetCompletionSelected(xl->editor);
+ CHECK(selected>=0 && selected<v->count);
+ snprintf(inserted,sizeof(inserted),"return items[%s] // keep",v->items[selected].sLabel);
+ CHECK(key(&app,XUI_KEY_ENTER,0) && strstr(xuiCodeEditGetText(xl->editor),inserted));
+ CHECK(key(&app,'Z',XUI_MOD_CTRL) && !strcmp(xuiCodeEditGetText(xl->editor),indexGap));
+ const char* dictGap="func main(...) as int\n int zzSlot=1\n auto data={\"key\": }\n return zzSlot\nend\n";
+ CHECK(prepare(&app,xl,dictGap,": }",2) && invoke(&app) && has(v,"zzSlot") && v->start==v->end);
+ CHECK(key(&app,XUI_KEY_ESCAPE,0) && !strcmp(xuiCodeEditGetText(xl->editor),dictGap));
  CHECK(prepare(&app,xl,local,"zzROther",3) && invoke(&app));
  /* Repeating a query keeps the connection, wire documents and captured body. */
  xls_sync_stats syncBefore={0},syncAfter={0}; xlsSyncStats(v->sync,&syncBefore);

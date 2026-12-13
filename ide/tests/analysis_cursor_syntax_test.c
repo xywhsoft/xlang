@@ -138,6 +138,12 @@ static int controlHeaders(void)
 static int run(void)
 {
     CHECK(controlHeaders());
+    const char* slots="func edited() as int\n int index=1\n auto a=[3,4]\n return a[]\nend\nfunc tail() as int\n return 0\nend\n";
+    CHECK(corpus(slots,"a[","a[]","a[index]","a[in",1));
+    CHECK(corpus(slots,"a[","a[]","a?[ /* 😀 */ ]","*/ ",1));
+    CHECK(corpus(slots,"a[","a[]","a[use(, 1)]","use(",1));
+    CHECK(corpus(slots,"a[","a[]","[1, ]","1, ",1));
+    CHECK(corpus(slots,"a[","a[]","{\"x\": }",": ",1));
     const char* body="func edited() as int\n int result = 7\n return res\nend\nfunc tail() as int\n return 9\nend\n";
     CHECK(corpus(body,"return res","result = 7","result = 777777","return res",1));
     CHECK(corpus(body,"return res","int result = 7","string 中文 = \"😀\"\n int result = 88","return res",1));

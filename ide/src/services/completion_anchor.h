@@ -27,16 +27,19 @@ static inline int xideCompletionInsertionAnchor(const char* text,size_t size,siz
     while(right<size && (text[right]==' ' || text[right]=='\t' || text[right]=='\f' || text[right]=='\v'))++right;
     int separatedThen=right>at && size-right>=4 && !memcmp(text+right,"then",4) &&
         (size-right==4 || !xl6LiteralIdentByte((unsigned char)text[right+4]));
-    if(right<size && text[right]!=')' && text[right]!=']' && text[right]!=',' && text[right]!=';' &&
+    int pairColon=right<size && text[right]==':' && (right+1==size || text[right+1]!=':');
+    if(right<size && text[right]!=')' && text[right]!=']' && text[right]!='}' && text[right]!=',' && text[right]!=';' &&
        text[right]!='\r' && text[right]!='\n' &&
-       !separatedThen && !(text[right]=='/' && right+1<size && (text[right+1]=='*' || text[right+1]=='/')))return 0;
+       !pairColon && !separatedThen && !(text[right]=='/' && right+1<size && (text[right+1]=='*' || text[right+1]=='/')))return 0;
     size_t left=at;
     while(left && isspace((unsigned char)text[left-1]))--left;
     if(!left)return 0;
-    if(text[left-1]=='(' || text[left-1]==',')return 1;
+    int collectionEnd=pairColon || (right<size && text[right]=='}');
+    if(!collectionEnd && (text[left-1]=='(' || text[left-1]==','))return 1;
     /* The unusual blank-expression and comment cases need token
      * boundaries. Ignore punctuation inside strings and nested comments. */
     int anchor=0;
+    size_t collections=0;
     for(size_t i=0;i<at;){
         unsigned char c=(unsigned char)text[i];
         if(isspace(c)){++i;continue;}
@@ -57,7 +60,9 @@ static inline int xideCompletionInsertionAnchor(const char* text,size_t size,siz
             if(depth)return 0;
             continue;
         }
-        anchor=strchr("(,=+-*/%<>?&|^!~",c)!=NULL;
+        if(c=='[' || c=='{')++collections;
+        else if(collections && (c==']' || c=='}'))--collections;
+        anchor=strchr("([{,=+-*/%<>?&|^!~",c)!=NULL || (collections && c==':' && (!i || text[i-1]!=':'));
         XL6_LiteralFrame frame;
         size_t content;
         if(xl6LiteralOpening(text,at,i,&frame,&content)){
@@ -70,6 +75,6 @@ static inline int xideCompletionInsertionAnchor(const char* text,size_t size,siz
             anchor=i<at && xideCompletionValueKeyword(text+start,i-start);
         }else ++i;
     }
-    return anchor;
+    return anchor && (!collectionEnd || collections);
 }
 #endif

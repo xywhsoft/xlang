@@ -51,6 +51,8 @@ def paired_suites(selection_required, type_hierarchy_required=False, candidate_v
         suites += ('import_recovery',)
     if version >= (0, 146):
         suites += ('condition_completion',)
+    if version >= (0, 147):
+        suites += ('collection_completion',)
     return suites
 
 

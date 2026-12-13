@@ -129,7 +129,7 @@ static int xlsCompleteExpression(XL6_Lexer* lexer,XL6_ParseTokenStream* stream,X
     size_t missing=(size_t)lexer->extra.parenDepth;
     if(!source || !query->offset || query->offset>size || lexer->extra.bracketDepth || lexer->extra.braceDepth)return 1;
     /* Balanced identifier and member queries need no delimiter walk. */
-    if(!missing && !strchr("(, \t\r\n\f\v/=+-*%<>?&|^!~",source[query->offset-1]))return 1;
+    if(!missing && !strchr("([{,: \t\r\n\f\v/=+-*%<>?&|^!~",source[query->offset-1]))return 1;
     for(size_t i=0;i<stream->count;++i){
         const XL6_Token* token=&stream->tokens[i];
         if(cursor==SIZE_MAX){
@@ -139,13 +139,18 @@ static int xlsCompleteExpression(XL6_Lexer* lexer,XL6_ParseTokenStream* stream,X
             else if(i && (token->kind==XL6_TK_EOF || token->startOffset>=query->offset) &&
                     stream->tokens[i-1].endOffset<=query->offset){
                 const XL6_Token* left=&stream->tokens[i-1];
-                int argument=depth && (left->kind==XL6_TK_LPAREN || left->kind==XL6_TK_COMMA) &&
-                    stream->tokens[open[depth-1]].kind==XL6_TK_LPAREN && xlsCompletionCallee(stream,open[depth-1]);
+                XL6_TokenKind group=depth ? stream->tokens[open[depth-1]].kind : XL6_TK_EOF;
+                int argument=group==XL6_TK_LPAREN && (left->kind==XL6_TK_LPAREN || left->kind==XL6_TK_COMMA) &&
+                    xlsCompletionCallee(stream,open[depth-1]);
+                /* Index lists, collection literals and key/value pairs share
+                 * their opening tokens. Let the parser validate the shape. */
+                int collection=group==XL6_TK_LBRACKET || group==XL6_TK_SAFE_LBRACKET || group==XL6_TK_LBRACE;
+                int element=collection && (left->kind==group || left->kind==XL6_TK_COMMA || left->kind==XL6_TK_COLON);
                 /* Only complete a grouped control expression at its own
                  * empty pair. Do not reinterpret an arbitrary () as a call. */
                 int condition=i>=2 && left->kind==XL6_TK_LPAREN && token->kind==XL6_TK_RPAREN &&
                     xlsCompletionControlValue(stream->tokens[i-2].kind);
-                if(!condition && !argument && !xlsCompletionExpectsValue(left,query->offset))return 1;
+                if(!condition && !argument && !element && !xlsCompletionExpectsValue(left,query->offset))return 1;
                 XL6_Token marker;
                 if(!xlsCompletionGapPosition(left,source,query->offset,&marker))return 1;
                 /* A value inserted directly against "then" would absorb
@@ -153,7 +158,7 @@ static int xlsCompleteExpression(XL6_Lexer* lexer,XL6_ParseTokenStream* stream,X
                 int boundary=token->kind==XL6_TK_SEP || token->kind==XL6_TK_EOF ||
                     (token->kind==XL6_KW_THEN && query->offset<token->startOffset);
                 int delimiter=token->kind==XL6_TK_RPAREN || token->kind==XL6_TK_COMMA ||
-                    (!argument && token->kind==XL6_TK_RBRACKET);
+                    (collection && (token->kind==XL6_TK_RBRACKET || token->kind==XL6_TK_RBRACE || token->kind==XL6_TK_COLON));
                 int endOfValue=(!depth && boundary) || (missing && (boundary || token->startLine>marker.endLine));
                 if(!delimiter && !endOfValue)return 1;
                 size_t tail=stream->count-i;
