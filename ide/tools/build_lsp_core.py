@@ -92,7 +92,7 @@ TYPED_COORDINATE_VERIFIER = {
     'frontend-inputs/src/type/xl6_constructor_flow.c': '72c9c5ec52a3a9b485db40b08e013d743fbe274b3c280f13b464b20ea46f91e3',
     'frontend-inputs/src/ir/xl6_ir_class_identity.c': '76738b832cb2da50b018a0b6093abc1a67adcc87a5e9a69aca9c479f3f7aa94d',
 }
-CORE_TESTS = ("analysis_header_syntax_test", "analysis_semantic_read_values_test", "analysis_semantic_reads_test", "analysis_ir_entity_test", "analysis_entity_versions_test", "analysis_entity_binding_test", "analysis_entity_store_test", "analysis_module_graph_test", "analysis_input_topology_test", "analysis_module_store_test", "analysis_process_tree_test", *CORE_TESTS)
+CORE_TESTS = ("analysis_header_syntax_test", "analysis_semantic_read_values_test", "analysis_semantic_reads_test", "analysis_ir_entity_test", "analysis_entity_versions_test", "analysis_entity_binding_test", "analysis_entity_store_test", "analysis_import_header_test", "analysis_module_graph_test", "analysis_input_topology_test", "analysis_module_store_test", "analysis_process_tree_test", *CORE_TESTS)
 CORE_TESTS = ("diagnostic_paths_test", *CORE_TESTS)
 CORE_TESTS = ("analysis_entry_cache_test", *CORE_TESTS)
 CORE_TESTS = ("analysis_import_names_test", *CORE_TESTS)

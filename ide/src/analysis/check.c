@@ -1,6 +1,7 @@
 #include "analysis/dependency_capture.h"
 #include "analysis/function_unit_internal.h"
 #include "analysis/check.h"
+#include "analysis/import_header.h"
 #include "analysis/check_cursor_seed.h"
 #include "analysis/frontend_overlay.h"
 #include "analysis/frozen_inputs.h"
@@ -21,6 +22,7 @@
 #include "analysis/frontend_ir_exit.h"
 #include "analysis/typed_module_internal.h"
 #include "analysis/index_entities.h"
+#include "src/lexer/xl6_lexer_api.h"
 #include "src/parser/xl6_parser_api.h"
 #include "src/compile/xl6_imports.h"
 #include "src/stdlib/xl6_stdlib.h"
@@ -134,6 +136,37 @@ static int sameDependencyResolution(const xls_semantic_check* previous,const xls
     }
     return 1;
 }
+enum { IMPORT_HEADER_ONLY=2 };
+static int parseImportHeader(xls_semantic_check* r,int (*cancelled)(void*),void* user)
+{
+    const XL6_SourceOverlayItem* item=NULL;
+    if(xlsFrontendOverlayLookup(&r->overlay,r->path,&item)!=1 || !item)return 0;
+    XL6_Lexer lexer={0};
+    if(!xl6LexerOpen(&lexer,item->text))return 0;
+    size_t end=0;
+    int statement=0;
+    for(size_t i=0;;++i){
+        if(!(i%64) && stopped(cancelled,user)){end=0;break;}
+        XL6_Token token=xl6LexerNext(&lexer);
+        if(token.kind==XL6_TK_EOF || token.kind==XL6_TK_ERROR)break;
+        if(token.kind==XL6_TK_SEP){
+            if(statement)end=token.endOffset;
+            statement=0;
+        }else if(!statement && token.kind!=XL6_TK_DOC){
+            if(token.kind!=XL6_KW_IMPORT && token.kind!=XL6_KW_FROM)break;
+            statement=1;
+        }
+    }
+    xl6LexerClose(&lexer);
+    if(!end || end>item->size || stopped(cancelled,user))return 0;
+    /* Parse a private prefix only. The guard and every site still address
+     * the complete entry, even when the unfinished body has a lexer error. */
+    char* prefix=xrtStrDupN(item->text,end);
+    int okay=prefix && xl6SourceReportText(&r->report,item->path,item->text,item->size,"overlay") &&
+        xl6ParseSource(prefix,r->path,&r->parse);
+    xrtFree(prefix);
+    return okay;
+}
 static xls_semantic_check* createBody(xls_context* context,const char* entry,
     const xls_semantic_input* inputs,size_t count,int dependenciesOnly,int captureIndex,const xls_syntax* syntax,
     xls_semantic_check* previous,int memoEnabled,xls_module_graph_scope* moduleScope,int (*cancelled)(void*),void* user,char* error,size_t capacity,const xls_input_batch* batch,int allowBorrow,int* retry,xls_frozen_inputs* frozen)
@@ -184,7 +217,10 @@ static xls_semantic_check* createBody(xls_context* context,const char* entry,
     if(stopped(cancelled,user))goto cancel;
 #endif
     r->phase="parse"; int okay;
-    if(syntax) {
+    if(dependenciesOnly==IMPORT_HEADER_ONLY) {
+        okay=parseImportHeader(r,cancelled,user);
+        if(!okay && !stopped(cancelled,user))goto invalid;
+    }else if(syntax) {
         /* Keep exactly the overlay/report contract used by the shared parser.
          * Reject an unrelated parse rather than silently accepting stale facts. */
         const XL6_SourceOverlayItem* item=NULL;
@@ -371,7 +407,7 @@ static xls_semantic_check* createConfiguredInContext(xls_context* context,xls_en
     xls_entry_cache_scope entryScope;xlsFrontendEntryBegin(&entryScope,cache,context,entry);
     xls_input_usage_scope usage;xlsFrontendInputUsageBegin(&usage);
     xls_input_topology_scope topology;xlsInputTopologyBegin(&topology,(cache || syntax) ? 8u*1024u*1024u : 0);
-    xls_module_graph_scope modules;xlsModuleGraphBegin(&modules,(cache || syntax) ? xlsModuleScopeCurrent() : NULL,context,8u*1024u*1024u);
+    xls_module_graph_scope modules;xlsModuleGraphBegin(&modules,(cache || syntax || dependenciesOnly==IMPORT_HEADER_ONLY) ? xlsModuleScopeCurrent() : NULL,context,8u*1024u*1024u);
     xls_frontend_cancel_scope cancellation;xlsFrontendCancelBegin(&cancellation,cancelled,user);
     int retry=0;
     xls_semantic_check* result=createBody(context,entry,inputs,count,dependenciesOnly,captureIndex,syntax,previous,cache || syntax,&modules,cancelled,user,error,capacity,batch,attempt==0,&retry,frozen);
@@ -408,6 +444,21 @@ static xls_semantic_check* createConfiguredInContext(xls_context* context,xls_en
     return result;
     }
     return NULL;
+}
+
+xls_semantic_check* xlsImportHeaderCheck(xls_context* context,const char* entry,
+    const xls_semantic_input* inputs,size_t count,int (*cancelled)(void*),void* user,
+    char* error,size_t capacity)
+{
+    /* Keep speculative import identities out of the ordinary session. */
+    xls_module_store* store=xlsModuleStoreCreate(NULL);
+    if(!store){fail(error,capacity,"cannot allocate header module store");return NULL;}
+    xls_module_scope scope;xlsModuleScopeBegin(&scope,store);
+    xls_semantic_check* r=createConfiguredInContext(context,NULL,entry,inputs,count,0,NULL,NULL,
+        cancelled,user,error,capacity,IMPORT_HEADER_ONLY,NULL,NULL);
+    xlsModuleScopeEnd(&scope);xlsModuleStoreRelease(store);
+    if(r && (!r->dependenciesExpanded || !r->modules)){xlsSemanticCheckDestroy(r);return NULL;}
+    return r;
 }
 
 xls_semantic_check* xlsSemanticCheckCreateCachedInContext(xls_context* context,xls_entry_cache* cache,const char* entry,
