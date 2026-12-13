@@ -2,8 +2,8 @@
 #include <xrt.h>
 #include <stdio.h>
 #include <string.h>
-/* Compile the real generated collector in a private namespace. Fault only
- * its object/arena allocations,not the compiler/runtime or borrowed AST. */
+/* Supply the complete generated collector to this executable so the archive
+ * need not supply a second copy. Intercept only collector allocations. */
 static void* allocations[64];
 static size_t live,operations,failAt;
 static int badLifetime;
@@ -27,24 +27,10 @@ static void objectFree(void* p)
 #define xrtCalloc objectCalloc
 #define xrtRealloc arenaRealloc
 #define xrtFree objectFree
-#define xlsFrontendIndexCreate storageCreate
-#define xlsFrontendIndexDestroy storageDestroy
-#define xlsFrontendIndexBudgetUsed storageBudget
-#define xlsSemanticIndexCount storageCount
-#define xlsSemanticIndexFact storageFact
-#define xl6SemIndexJson storageJson
-#define xl6SemCBridgeMapJson storageBridgeJson
 #include "xl6_sem_index.c"
 #undef xrtCalloc
 #undef xrtRealloc
 #undef xrtFree
-#undef xlsFrontendIndexCreate
-#undef xlsFrontendIndexDestroy
-#undef xlsFrontendIndexBudgetUsed
-#undef xlsSemanticIndexCount
-#undef xlsSemanticIndexFact
-#undef xl6SemIndexJson
-#undef xl6SemCBridgeMapJson
 static unsigned checks;
 #define CHECK(v) do { ++checks; if(!(v)) { fprintf(stderr,"analysis_index_storage_test:%d: %s\n",__LINE__,#v); return 0; } } while(0)
 static int ambiguousBindings(void)
@@ -71,15 +57,15 @@ static int run(void)
  }
  XL6_SourceReport report; xl6SourceReportInit(&report); CHECK(xl6SourceReportText(&report,path,"",0,"memory"));
  char error[256]={0}; XL6_IndexBuild sentinel={0}; xlsTypedIndexBuild=&sentinel;
- xls_semantic_index* index=storageCreate(root,&report,error,sizeof(error));
- CHECK(index && storageCount(index)==6001 && storageBudget(index)<32u*1024u*1024u && xlsTypedIndexBuild==&sentinel);
- size_t used=operations; CHECK(used>20 && !badLifetime); storageDestroy(index); CHECK(!live);
+ xls_semantic_index* index=xlsFrontendIndexCreate(root,&report,error,sizeof(error));
+ CHECK(index && xlsSemanticIndexCount(index)==6001 && xlsFrontendIndexBudgetUsed(index)<32u*1024u*1024u && xlsTypedIndexBuild==&sentinel);
+ size_t used=operations; CHECK(used>20 && !badLifetime); xlsFrontendIndexDestroy(index); CHECK(!live);
  for(size_t fault=1;fault<=used;++fault) {
-  operations=0; failAt=fault; index=storageCreate(root,&report,error,sizeof(error));
+  operations=0; failAt=fault; index=xlsFrontendIndexCreate(root,&report,error,sizeof(error));
   CHECK(!index && *error && !live && !badLifetime && xlsTypedIndexBuild==&sentinel && root->childCount==6000);
   CHECK(fault==1 || strstr(error,"cannot grow semantic index"));
-  operations=failAt=0; index=storageCreate(root,&report,error,sizeof(error));
-  CHECK(index && storageCount(index)==6001 && xlsTypedIndexBuild==&sentinel); storageDestroy(index); CHECK(!live);
+  operations=failAt=0; index=xlsFrontendIndexCreate(root,&report,error,sizeof(error));
+  CHECK(index && xlsSemanticIndexCount(index)==6001 && xlsTypedIndexBuild==&sentinel); xlsFrontendIndexDestroy(index); CHECK(!live);
  }
  xlsTypedIndexBuild=NULL; operations=failAt=0;
  XL6_IndexBuild bounded={0};
@@ -88,10 +74,10 @@ static int run(void)
  ++bounded.budget; CHECK(!xlsIndexCapacity(&bounded,32,sizeof(XL6_IndexFact),256) && strstr(bounded.error,"byte limit"));
  bounded.budget=0; CHECK(!xlsIndexCapacity(&bounded,UINT_MAX,sizeof(XL6_IndexFact),256));
  CHECK(xlsIndexNodeLimit(&bounded)==65536); xlsTypedIndexBuild=&bounded; CHECK(xlsIndexNodeLimit(&bounded)==UINT_MAX); xlsTypedIndexBuild=NULL;
- char* json=storageJson(root,&report,NULL,0); CHECK(json && strstr(json,"\"complete\":true") && !live); xrtFree(json);
+ char* json=xl6SemIndexJson(root,&report,NULL,0); CHECK(json && strstr(json,"\"complete\":true") && !live); xrtFree(json);
  XL6_AstNode* deep=xl6AstNew(XL6_AST_MODULE,NULL),*tail=deep; CHECK(deep);
  for(unsigned i=0;i<258;++i) { XL6_AstNode* next=xl6AstNew(XL6_AST_BLOCK,NULL); CHECK(next); xl6AstAddChild(tail,next); CHECK(tail->childCount==1); tail=next; }
- index=storageCreate(deep,&report,error,sizeof(error)); CHECK(!index && strstr(error,"tree limit") && !live && !xlsTypedIndexBuild);
+ index=xlsFrontendIndexCreate(deep,&report,error,sizeof(error)); CHECK(!index && strstr(error,"tree limit") && !live && !xlsTypedIndexBuild);
  xl6AstFree(deep); xl6AstFree(root); xl6SourceReportFree(&report); xrtFree(path);
  printf("index arena allocation seams=%zu,all independently failed/recovered;no live owned blocks\n",used); return 1;
 }

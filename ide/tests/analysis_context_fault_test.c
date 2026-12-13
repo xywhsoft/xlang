@@ -39,6 +39,7 @@ static bool fixtureArrayPush(xarray* array,const void* value) {return fixtureOp(
 #define xlsFrontendFrozenBind privateFrozenBind
 #define xlsFrontendFrozenLookup privateFrozenLookup
 #define xlsFrontendFrozenReportLookup privateFrozenReportLookup
+#define xlsFrontendReportDigest privateReportDigest
 #define xlsFrontendReportIndexSlot privateReportIndexSlot
 #define xlsFrontendReportForget privateReportForget
 #include "analysis/frontend_context.c"
