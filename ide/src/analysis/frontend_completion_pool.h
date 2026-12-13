@@ -30,6 +30,8 @@ typedef struct xls_completion_pool_scope {
     xstrbuf strings;
     size_t limit;
     int failed;
+    /* Opt-in for native editor batches, independent of the pool budget. */
+    int allowPartial,incomplete;
 } xls_completion_pool_scope;
 void xlsCompletionPoolBegin(xls_completion_pool_scope*,XL6_CompletionQuery*,size_t);
 /* Balanced even after native refusal/cancellation. Zero only disables this

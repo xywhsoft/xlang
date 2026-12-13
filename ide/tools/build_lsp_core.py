@@ -652,6 +652,7 @@ def prepare_native_completion(frontend: Path, output: Path, namespaced: Path, *,
     filtered = (seam + '\n{\n' + guard +
         ' if (' + private_filter + ') {xrtFree(canonical);return 1;}\n' +
         ' if (' + prefix_filter + ') {' + observe + '1);return 1;}\n' +
+        ' if (q->count>=XL6_COMPLETION_ITEMS && xlsCompletionOmitOverflow(q,name,canonical)) {xrtFree(canonical);return 1;}\n' +
         ' ' + observe + '0);\n' +
         ' return xlsCompletionAppendNative(q,name,kind,symbolId,selection,canonical);\n}\n')
     constants = """

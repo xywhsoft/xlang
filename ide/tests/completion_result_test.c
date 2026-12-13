@@ -89,6 +89,9 @@ static int crParsing(void)
  r=xideCompletionDecode(text,message,(xide_completion_expected){7,3,22},NULL,NULL);CHECK(r && r->valid && r->start==22 && r->end==22);xideCompletionResultRelease(r);xrtValueRelease(message);
  message=crMake(4096);CHECK(message);r=xideCompletionDecode(text,message,crExpected,NULL,NULL);CHECK(r && r->valid && r->count==4096);
  for(size_t i=0;i<4096;++i){char label[40];snprintf(label,sizeof(label),"Item%04zu",i);CHECK(!strcmp(r->names[i],label) && r->items[i].symbol==i);}xideCompletionResultRelease(r);
+ CHECK(crSet(crGet(message,"result"),"isIncomplete",xrtValueBool(true)));
+ r=xideCompletionDecode(text,message,crExpected,NULL,NULL);
+ CHECK(r && r->valid && r->count==4096 && !strcmp(r->names[4095],"Item4095"));xideCompletionResultRelease(r);
  cancelAfter=4;r=xideCompletionDecode(text,message,crExpected,crCancel,&cancelAfter);CHECK(r && !r->valid && !r->count && !r->items && !r->message);xideCompletionResultRelease(r);xrtValueRelease(message);
  message=crMake(4097);CHECK(message && crInvalid(text,message,crExpected));xrtValueRelease(message);xlsTextRelease(text);return 1;
 }

@@ -65,6 +65,9 @@ int xlsSemanticCompletionValidate(xls_semantic_completion* result);
 /* Cancellation interrupts input validation without invalidating the result. */
 int xlsSemanticCompletionValidateCancellable(xls_semantic_completion* result,
     int (*cancelled)(void*),void* user);
+/* A batch can return the first XL6_COMPLETION_ITEMS visible matches.
+ * If incomplete, request a new result for any change to the prefix. */
+int xlsSemanticCompletionIncomplete(const xls_semantic_completion* result);
 /* Transitional adapter for the existing guarded service. Serializes using
  * the compiler's own source/completion report, in memory, without temp files.
  * Caller releases with xlsSemanticStringFree, independent of host allocator. */

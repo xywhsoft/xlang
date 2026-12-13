@@ -165,7 +165,8 @@ xls_semantic_completion* xlsSemanticCompletionTryWordView(xls_semantic_completio
 {
     xls_semantic_completion* result=NULL;xls_completion_word_unit* unit=NULL;xls_cursor_word_view edit;
     xls_input_batch* inputLease=NULL;xls_syntax *syntaxLease=NULL,*originLease=NULL;
-    if(!previous || !batch || !queryKey || !wordBudget())return NULL;
+    /* A later prefix can match names omitted from a bounded response. */
+    if(!previous || previous->incomplete || !batch || !queryKey || !wordBudget())return NULL;
     xlsSemanticCompletionRetain(previous);
     const xls_input_batch* origin=previous->wordUnit ? previous->wordUnit->batch : previous->inputOwner;
     const xls_syntax* oldSyntax=previous->wordUnit ? previous->wordUnit->syntax : previousSyntax;

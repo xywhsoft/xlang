@@ -39,7 +39,7 @@ struct xls_semantic_completion {
     xls_input_batch* inputOwner;
     XL6_CompletionQuery query;
     xls_completion_pool pool;
-    int poolComplete;
+    int poolComplete,incomplete;
     char *path,*queryError;
     xls_completion_entry_work entryWork;
     xls_entry_parse_work moduleWork;
@@ -222,6 +222,7 @@ static xls_semantic_completion* createBody(xls_context* context,const char* entr
         xls_completion_pool_scope pool;
         xlsCompletionPoolBegin(&pool,&r->query,reuse!=COMPLETION_FRESH && batch && syntax &&
             !signature && !stdlibCompletion.prefixBound ? wordProducerBudget() : 0);
+        pool.allowPartial=batch && !signature;
         xls_sem_call_control calls;
         xls_sem_storage_control storage;
         xlsFrontendSemStorageBegin(&storage,xlsFrontendSemStorageBudget());
@@ -241,6 +242,7 @@ static xls_semantic_completion* createBody(xls_context* context,const char* entr
         } else xl6SemCheckModuleWithQuery(r->parse.root,&r->parse.diags,module,0,&r->query);
         if(!retry && r->query.available && !r->query.error && stdlibCompletion.namespaceName)
             xlsFrontendStdlibCompleteConstants(&r->query,stdlibCompletion.namespaceName);
+        r->incomplete=pool.incomplete;
         r->poolComplete=xlsCompletionPoolEnd(&pool,&r->pool);
         xlsFrontendSemCallsEnd(&calls,&r->callWork);
         xlsFrontendSemStorageEnd(&storage,&r->storageWork);
@@ -431,6 +433,8 @@ xls_semantic_completion* xlsSemanticCompletionCreateParsed(const char* entry,con
     if(!syntax) { fail(error,capacity,"parsed completion requires cursor syntax"); return NULL; }
     return create(NULL,NULL,entry,queryPath,offset,inputs,count,syntax,NULL,COMPLETION_FRESH,cancelled,user,error,capacity,NULL,NULL);
 }
+int xlsSemanticCompletionIncomplete(const xls_semantic_completion* r)
+{return ready(r) && r->incomplete;}
 xls_completion_info xlsSemanticCompletionInfo(const xls_semantic_completion* r)
 {
     if(!r) return (xls_completion_info){0};

@@ -86,6 +86,29 @@ static int largeAndLimits(void)
  CHECK(xl6CompletionAdd(&q,longName,"variable",1,NULL,NULL) && !q.error && !q.count && !xlsCompletionPoolEnd(&scope,&pool));
  xlsCompletionPoolFree(&pool);xl6CompletionFree(&q);return 1;
 }
+static int boundedMatches(size_t budget,int allow)
+{
+ XL6_CompletionQuery q={.prefix=xrtStrDup("match"),.reached=1,.available=1};
+ xls_completion_pool_scope scope;xls_completion_pool pool={0};
+ CHECK(q.prefix);xlsCompletionPoolBegin(&scope,&q,budget);scope.allowPartial=allow;
+ for(unsigned i=0;i<XL6_COMPLETION_ITEMS;++i){
+  char name[32];snprintf(name,sizeof(name),"match%04u",i);
+  CHECK(xl6CompletionAdd(&q,name,"variable",i,NULL,NULL));
+ }
+ CHECK(!scope.incomplete && !q.error && q.count==XL6_COMPLETION_ITEMS);
+ CHECK(xl6CompletionAdd(&q,"other","variable",1,NULL,NULL) && !scope.incomplete);
+ CHECK(xl6CompletionAdd(&q,"match.hidden","variable",2,NULL,NULL) && !scope.incomplete);
+ char* owned=xrtStrDup("int");CHECK(owned);
+ CHECK(xl6CompletionAdd(&q,"matchNext","variable",3,NULL,owned)==allow);
+ CHECK(scope.incomplete==allow && !!q.error==!allow && q.count==XL6_COMPLETION_ITEMS);
+ CHECK(!strcmp(q.items[0].name,"match0000") && !strcmp(q.items[XL6_COMPLETION_ITEMS-1].name,"match4095"));
+ if(allow && !budget){
+  char oversized[514];memset(oversized,'x',513);memcpy(oversized,"match",5);oversized[513]=0;
+  CHECK(!xl6CompletionAdd(&q,oversized,"variable",4,NULL,NULL) && q.error);
+ }
+ CHECK(!xlsCompletionPoolEnd(&scope,&pool) && !pool.query.count);
+ xlsCompletionPoolFree(&pool);xl6CompletionFree(&q);return 1;
+}
 int main(void)
 {
  xls_frontend_context_scope context;xlsFrontendContextBegin(&context,NULL);
@@ -99,6 +122,7 @@ int main(void)
  for(size_t i=1;i<=3;++i)if(!sample(exact,i,0,1))return 1;
  if(!sample(exact,6,0,1))return 1;
  if(!sample(0,0,0,0) || !sample(1,0,0,0) || !sample(exact-1,0,0,0) || !sample(exact,0,1,0) || !nested() || !privateFilter() || !zeroShieldsOuter() || !contextAbort() || !nativeFailure(4) || !nativeFailure(5) || !largeAndLimits())return 1;
+ if(!boundedMatches(0,1) || !boundedMatches(SIZE_MAX,1) || !boundedMatches(SIZE_MAX,0))return 1;
  if(!xlsFrontendContextEnd(&context) || !sample(exact,0,0,0))return 1;
  printf("completion pool producer passed: %u checks;4 buffer producer allocator refusal positions;private names allocate0,canonical copy/native ownership,0/tiny/exact-1/exact budget,nested/zero/abort/outside-context scopes,original filtered response intact\n",checks);return 0;
 }

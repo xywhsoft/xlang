@@ -68,7 +68,11 @@ static void decodeInto(xide_completion_result* out,const xls_text* text,const xv
        field(message,"error") || !integer(field(value,"version"),&version) || version!=expected.version ||
        !integer(field(value,"queryId"),&query) || query!=expected.request || !literal(field(value,"scope"),"cursor-query") ||
        !literal(field(value,"guardScope"),"background-poll") || !boolIs(field(value,"checkedCompilation"),0) ||
-       !boolIs(field(value,"isIncomplete"),0) || !list || xrtValueType(list)!=XVALUE_ARRAY || xrtValueCount(list)>ITEM_LIMIT) return;
+       !list || xrtValueType(list)!=XVALUE_ARRAY || xrtValueCount(list)>ITEM_LIMIT) return;
+    /* The native server only marks a page incomplete when a matching item
+     * exceeded the item limit. Edits always request the new prefix. */
+    const xvalue* incomplete=field(value,"isIncomplete");
+    if(!boolIs(incomplete,0) && !(boolIs(incomplete,1) && xrtValueCount(list)==ITEM_LIMIT))return;
     if(boolIs(field(value,"available"),0)) {out->valid=!xrtValueCount(list) && boolIs(field(value,"ok"),0) && !stopped(cancelled,user);return;}
     if(!boolIs(field(value,"available"),1) || !boolIs(field(value,"ok"),1)) return;
     range replacement={0};int start=0,end=0;xls_position caret={0};

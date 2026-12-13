@@ -1206,6 +1206,10 @@ int xideLanguageSnapshotRun(xide_language_check* q,xvalue** output,xide_model_er
 #endif
   }
   result=xideSemanticCompletion(get(raw,"completion"),sources,indexed,graph.count,q->queryPath,q->queryOffset,q->queryVersion,okay,q->completionEditRange,e); if(!result) goto done;
+#ifdef XLS_COMPILER_XRT
+  if(nativeCompletion && xlsSemanticCompletionIncomplete(nativeCompletion) &&
+     !put(result,"isIncomplete",xrtValueBool(true)))goto done;
+#endif
  } else {
 #ifdef XLS_COMPILER_XRT
   /* A successful reference capture has no diagnostic consumer. Avoid

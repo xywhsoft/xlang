@@ -46,6 +46,20 @@ static int replace(xide_document* d,const char* text) { return xuiCodeDocumentRe
 static int prepare(xide_app* a,xide_document* d,const char* text,const char* token,int prefix) { cvdismiss(a->completionView); const char* p=strstr(text,token); return p && replace(d,text) && position(a,d,(int)(p-text)+prefix) && settle(a); }
 static int invoke(xide_app* a) { return key(a,XUI_KEY_SPACE,XUI_MOD_CTRL) && waitReady(a); }
 static int has(xide_completion_view* v,const char* name) { for(int i=0;i<v->count;++i) if(!strcmp(v->items[i].sLabel,name)) return 1; return 0; }
+static int prepareWide(xide_app* a,xide_document* d)
+{
+ const size_t capacity=4096u*48+256;
+ char* source=malloc(capacity);size_t used=0;
+ if(!source)return 0;
+ for(unsigned i=0;i<4096;++i){
+  int n=snprintf(source+used,capacity-used,"func zzWide%04u() as int\n return 7\nend\n",i);
+  if(n<0 || (size_t)n>=capacity-used){free(source);return 0;}
+  used+=(size_t)n;
+ }
+ int n=snprintf(source+used,capacity-used,"func zzWideTail() as int\n return 9\nend\nfunc main(...) as int\n return zzWide // keep\nend\n");
+ int ok=n>0 && (size_t)n<capacity-used && prepare(a,d,source,"zzWide // keep",6);
+ free(source);return ok;
+}
 /* Controlled malformed/late replies use the same parser as the production
    worker. Synchronous parsing is test-only; the UI handler never does this. */
 static int applyFixtureResult(xide_completion_view* v,const xvalue* value)
@@ -219,6 +233,12 @@ static int verify(void* user)
  const char* afterBlock="func main(...) as int\n int zzLocal=7\n if true then\n  int zzBranch=3\n end\n \n return zzLocal\nend\n";
  CHECK(prepare(&app,xl,afterBlock,"end\n \n",5) && invoke(&app) && has(v,"zzLocal") && !has(v,"zzBranch"));
  CHECK(key(&app,XUI_KEY_ESCAPE,0) && !strcmp(xuiCodeEditGetText(xl->editor),afterBlock));
+ CHECK(prepareWide(&app,xl) && invoke(&app) && v->count==4096 && !has(v,"zzWideTail"));
+ CHECK(xuiCodeEditIsCompletionOpen(xl->editor) && xuiInputSetModifiers(app.context,0)==XUI_OK);
+ CHECK(commitCharacter(&app,'T') && v->repeatEditor==xl->editor && waitReady(&app));
+ CHECK(v->count==1 && has(v,"zzWideTail") && xuiCodeEditIsCompletionOpen(xl->editor));
+ CHECK(key(&app,XUI_KEY_TAB,0) && strstr(xuiCodeEditGetText(xl->editor),"return zzWideTail // keep\n"));
+ CHECK(key(&app,'Z',XUI_MOD_CTRL) && strstr(xuiCodeEditGetText(xl->editor),"return zzWideT // keep\n"));
  const char* write="func main(...) as int\n const int zzConst=1\n int zzEmpty\n int zzLocal=7\n zzOther += 3 // keep\n return zzLocal\nend\n";
  CHECK(prepare(&app,xl,write,"zzOther",2) && invoke(&app) && has(v,"zzLocal"));
  CHECK(!has(v,"zzConst") && !has(v,"zzEmpty") && v->start==(int)(strstr(write,"zzOther")-write) && v->end==v->start+7);

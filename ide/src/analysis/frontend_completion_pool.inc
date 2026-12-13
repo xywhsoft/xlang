@@ -43,7 +43,7 @@ int xlsCompletionPoolEnd(xls_completion_pool_scope* s,xls_completion_pool* out)
 {
     if(!s || !s->slot || *s->slot!=s)return 0;
     *s->slot=s->previous;s->slot=NULL;
-    int okay=out && s->limit && !s->failed && !s->build.error && s->target &&
+    int okay=out && s->limit && !s->failed && !s->incomplete && !s->build.error && s->target &&
         !s->target->error && s->target->reached==1 && s->target->available;
     size_t strings=s->strings.Data ? s->strings.Capacity+1 : 0;
     if(okay && !xlsCompletionPoolFits(s,s->build.capacity,strings,s->build.count))okay=0;
@@ -80,4 +80,17 @@ static void xlsCompletionPoolObserve(XL6_CompletionQuery* q,const char* name,con
     if(s && s->target==q && s->limit && !s->failed &&
        !xlsCompletionAppendPool(s,name,kind,symbolId,selection,canonical))s->failed=1;
     if(consume)xrtFree(canonical);
+}
+/* Called only for an additional visible prefix match. Exactly filling the
+ * list, or encountering a private/nonmatching name, is not truncation.
+ * Preserve the native rejection of overlong names and text over budget. */
+static int xlsCompletionOmitOverflow(XL6_CompletionQuery* q,const char* name,const char* canonical)
+{
+    xls_completion_pool_scope** slot=xlsFrontendCompletionPoolSlot();
+    xls_completion_pool_scope* s=slot ? *slot : NULL;
+    if(!s || s->target!=q || !s->allowPartial || q->count!=XL6_COMPLETION_ITEMS)return 0;
+    size_t length=strlen(name);
+    if(length>512 || length+1+(canonical?strlen(canonical)+1:0)>XL6_COMPLETION_BYTES-q->bytes)return 0;
+    s->incomplete=1;
+    return 1;
 }
