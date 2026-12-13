@@ -1,5 +1,7 @@
 # xlang LSP 长期实施计划
 
+[从仓库重建语言服务和 Windows IDE 候选](lsp-pinned-frontend.md)
+
 ## 0.147 下标和集合元素的语义补全
 
 在 `items[▏]`、`items?[▏`、`[1, ▏]` 或 `{"total": ▏}` 按 Ctrl+Space，IDE 会提供当前作用域内的名称。[操作示例](native-completion.md)
