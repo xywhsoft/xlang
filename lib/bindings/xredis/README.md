@@ -1,6 +1,6 @@
 # xredis 命令、回复、发布订阅、客户端与连接池
 
-从 `import "xredis" as redis` 开始。27 个示例都无需安装 Redis。第 1 至 8 课、第 19、22 和 24 课只处理内存中的数据。第 25 课只模拟种子连接失败。其他示例在本机回环地址分配临时端口。先学命令和回复，再练习辨认推送消息、建立和复用连接，接着学习订阅消息和断线重连，随后处理缓存失效、检查服务角色，最后通过 Sentinel 发现主节点并跟随切换。旧 `redis` 的动态回复接口和快捷命令仍在迁移范围内。
+从 `import "xredis" as redis` 开始。31 个示例都无需安装 Redis。第 1 至 8 课、第 19、22、24 和 28 至 31 课只处理内存中的数据。第 25 课只模拟种子连接失败。其他示例在本机回环地址分配临时端口。先学命令和回复，再练习辨认推送消息、建立和复用连接，接着学习订阅消息和断线重连，随后处理缓存失效、检查服务角色，然后通过 Sentinel 发现主节点并跟随切换，最后从键的槽号找到集群中的目标节点。旧 `redis` 的动态回复接口和快捷命令仍在迁移范围内。
 
 ## 按顺序练习
 
@@ -72,6 +72,10 @@ try {
 ```
 
 在安装了原生候选的独立工具链中，直接运行 `xl run extlibs/xredis/examples/ping.xl`。预期两例分别输出 `PING 14` 和 `SET 31`。
+28. [计算键的槽号](examples/cluster_tags.xl) 比较两个业务键。花括号里的内容相同，两个键都在槽 15880。再看空标签为什么使整个键参与计算。
+29. [读懂重定向](examples/cluster_redirect.xl) 区分 MOVED 和 ASK。从地址中读出端口，识别省略主机的情况。
+30. [查找主节点](examples/cluster_shards.xl) 读取一条 SHARDS 回复，查槽 15880 和槽 1。观察命中与空缺时的返回值。
+31. [在发包前检查目标](examples/cluster_policy.xl) 用 SLOTS 回复创建路由。地址没有列入允许连接的清单时，回调拒绝提供池，最终发送次数为 0。
 
 ## 输入、输出与错误
 
@@ -310,6 +314,25 @@ end
 - 需要主动核实时调用 `sentinelRefresh()`，也可以用 `sentinelSetRefreshInterval()` 设置周期，传入 0 关闭周期刷新。
 - 从 `Pool.sentinelEventConfigInit()` 取得配置，调用 `sentinelListen()` 启动监听。订阅确认后会补查一次。匹配服务名的 `+switch-master` 消息会触发重新查询和角色检查。用 `sentinelEventInfo()` 区分匹配、忽略和实际触发刷新的次数。
 - 角色不符的候选不能替换仍可用的主节点。切换时，旧连接上尚未收到回复的命令可能已经执行，池不会自动重放。业务层应先核对执行结果再决定是否重试。
+
+## 从键找到集群节点
+
+先用 `Cluster.keySlot(key)` 计算槽号。键是字节串，可以包含零字节。第一个左花括号和它之后第一个右花括号之间有内容时，只有这段内容参与计算。如果中间为空，Redis 对整个键计算槽号。多键命令要逐个检查键是否位于同一槽。
+
+1. 把服务端的 CLUSTER SHARDS 或 CLUSTER SLOTS 回复交给 `ClusterTopology.open(reply, format, slot)`。按实际格式选 `XREDIS_CLUSTER_SHARDS` 或 `XREDIS_CLUSTER_LEGACY_SLOTS`。需要限制输入规模时，在最后一个参数前传入修改过的 `Cluster.limitsInit()`。
+2. 用 `ClusterTopologySlot.allocate()` 得到的槽保存构建结果。返回 `XREDIS_CLUSTER_VALUE` 后用 `slot.take()` 接管快照。失败时检查状态，用 `slot.raiseCause()` 抛出保存的错误。最后关闭输出槽。快照保留原始回复，读取者可以先释放自己的回复引用。
+3. 调用 `snapshot.lookup(number, node)` 查找主节点。传入 `ClusterNode.allocate()` 得到的对象。只在命中时读结果，空缺时节点仍保存上一次命中的内容。`node.port` 直接读取数值，`node.host()` 按需复制主机名。节点持有快照引用，用完调用 `clear()` 以便复用，或者调用 `close()`。用完快照调用 `release()`。
+
+## 路由一次命令
+
+`ClusterRoute.open(topology, origin, slot, arguments, count, config, provider)` 接收拓扑来源主机、目标槽、命令和选池回调。用 `ClusterRoute.configInit()` 取得默认配置。参数个数传 -1 会使用整个数组。创建时原生库保存本次命令，返回后可以释放拓扑。每次 `step()` 推进一次，直到完成。
+
+- 收到选池请求时，用 `offer.address()` 读取端口、槽号、TLS 标志、重定向原因和主机名。即使来自重定向也应检查目标。用 `offer.selectPool(pool)` 选择一个匹配的 `SharedPool`，返回 `XREDIS_CLUSTER_POOL_READY`。回调结束后不能再用 offer，也不能从回调内重入或关闭当前路由。同样的重入限制适用于 Sentinel 发现回调。
+- 返回 `XREDIS_CLUSTER_ROUTE_MORE` 时继续推进。返回 `XREDIS_CLUSTER_ROUTE_WAIT` 时，若 `pending()` 有值，就等待该请求并关闭等待句柄。若没有值，则按 `nextWake()` 给出的绝对时间安排下一步。等待上限和总超时由配置决定。
+- MOVED 会改变本次请求的目标。ASK 会在目标连接上先发 ASKING，紧接业务命令。两种情况都不会改写原来的拓扑快照。控制回复失败时要同时检查业务回复。达到重定向上限、重定向槽号错误或取消时，先核对交付状态，尤其要注意 `XREDIS_MAY_HAVE_EXECUTED`。
+- 完成后，`result()` 同时给出当前地址和最后尝试的地址。`resultFuture()` 在有原生请求时返回独立引用。用 `usedAsking()` 区分请求类型，用 `poll()`、`reply()` 和 `controlReply()` 检查两条回复。每条取出的回复分别释放，请求句柄和路由分别关闭。
+
+完整的本地重定向流程见 [双连接测试](test/cluster_route.xl)。[集群互操作测试](test/cluster_interop.xl) 通过 `tools/check_xredis_interop.py --cluster` 启动临时单节点集群，分别以 RESP2 和 RESP3 读取两种拓扑，并用路由取回带零字节的值。
 
 ## 源码来源
 

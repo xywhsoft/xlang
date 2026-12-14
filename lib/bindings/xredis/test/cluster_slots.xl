@@ -1,0 +1,50 @@
+import "xredis" as redis
+from "./fixtures/cluster_frames.xl" import parse
+
+func checkKeySlots()
+    assert redis.Cluster.keySlot(b"") == 0
+    assert redis.Cluster.keySlot(b"123456789") == 12739
+    assert redis.Cluster.keySlot(b"a\x00b") == 8383
+    assert redis.Cluster.keySlot(b"u{a\x00b}x") == 8383
+    assert redis.Cluster.keySlot(b"{foo}{bar}") == 12182
+    assert redis.Cluster.keySlot(b"a{}b{foo}") == 976
+    assert redis.Cluster.keySlot(b"a{foo") == 113
+    assert redis.Cluster.keySlot(b"{{x}}") == 11068
+end
+
+func negative(bytes wire, c_size maxHost, c_int expected)
+    auto reply = parse(wire)
+    auto status, redirect, host = redis.Cluster.redirectRead(reply, maxHost)
+    reply.release()
+    assert status == expected and host == null
+    assert redirect.Kind == 0 and redirect.Slot == 0 and redirect.Port == 0 and redirect.Endpoint == 0
+end
+
+func main(...) as int
+    checkKeySlots()
+    auto reply = parse(b"-MOVED 16383 [::1]:65535\r\n")
+    auto status, redirect, host = redis.Cluster.redirectRead(reply, c_size(5))
+    reply.release()
+    assert status == redis.XREDIS_CLUSTER_VALUE and redirect.Kind == redis.XREDIS_CLUSTER_MOVED
+    assert redirect.Endpoint == redis.XREDIS_CLUSTER_ENDPOINT_HOST and (host ?? b"") == b"::1"
+    assert redirect.Slot == 16383 and redirect.Port == 65535
+    auto empty = parse(b"-ASK 0 :6379\r\n")
+    auto ok, hint, original = redis.Cluster.redirectRead(empty, c_size(0))
+    empty.release()
+    assert ok == redis.XREDIS_CLUSTER_VALUE and hint.Kind == redis.XREDIS_CLUSTER_ASK
+    assert hint.Endpoint == redis.XREDIS_CLUSTER_ENDPOINT_SOURCE and hint.Slot == 0 and hint.Port == 6379
+    assert (original ?? b"") == b""
+    auto unknown = parse(b"!9\r\nASK 2 ?:1\r\n")
+    auto found, next, label = redis.Cluster.redirectRead(unknown, c_size(1))
+    unknown.release()
+    assert found == redis.XREDIS_CLUSTER_VALUE and next.Endpoint == redis.XREDIS_CLUSTER_ENDPOINT_UNKNOWN
+    assert (label ?? b"") == b"?"
+    negative(b"-MOVED 0 [::1]:1\r\n", c_size(4), redis.XREDIS_CLUSTER_LIMIT)
+    negative(b"-MOVED 16384 h:1\r\n", c_size(9), redis.XREDIS_CLUSTER_MALFORMED)
+    negative(b"-ASK 0 h:0\r\n", c_size(9), redis.XREDIS_CLUSTER_MALFORMED)
+    negative(b"-MOVED 0 [h:1\r\n", c_size(9), redis.XREDIS_CLUSTER_MALFORMED)
+    negative(b"+MOVED 2 h:4\r\n", c_size(9), redis.XREDIS_CLUSTER_ABSENT)
+    negative(b"-ERR elsewhere\r\n", c_size(0), redis.XREDIS_CLUSTER_ABSENT)
+    println("xredis binary slots, hash tags and redirect classes passed")
+    return 0
+end

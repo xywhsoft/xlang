@@ -69,3 +69,45 @@ export func returned(redis.Lease lease) as redis.LeaseClosedResult
     assert done == 1
     return outcome
 end
+
+export func openShared(NetEngine engine, TcpListener listener) as redis.SharedPool
+    auto owner = member(engine, listener)
+    auto slot = redis.SharedPoolSlot.allocate()
+    try
+        auto status = redis.SharedPool.open(engine, uint64(0), [owner], -1, slot)
+        if status == redis.XREDIS_ADMISSION_ERROR then slot.raiseAdmissionError() end
+        assert status == redis.XREDIS_ADMISSION_ACCEPTED
+        return slot.take()
+    finally
+        owner.release()
+        slot.close()
+    end
+end
+
+export func retireShared(redis.SharedPool pool, TcpStream peer)
+    auto closed = pool.closed()
+    pool.close()
+    pool.release()
+    assert closed.waitFor(5000) == redis.XWAIT_OK
+    closed.close()
+    peer.close()
+end
+
+export func expectValue(redis.Reply? reply, bytes expected)
+    if reply == null then throw RuntimeError "missing retained reply" end
+    auto value, body = reply.get(reply.info().Root)
+    reply.release()
+    assert (body ?? b"") == expected
+end
+
+export func respondRoute(redis.ClusterRoute route, TcpStream peer, bytes expected, bytes response)
+    assert route.step() == redis.XREDIS_CLUSTER_ROUTE_WAIT
+    assert route.nextWake() > 0 and route.resultFuture() == null
+    auto active = route.pending()
+    if active == null then throw RuntimeError "missing native request" end
+    assert active.waitFor(0) == redis.XWAIT_TIMEOUT
+    expect(peer, expected)
+    send(peer, response)
+    assert active.waitFor(5000) == redis.XWAIT_OK
+    active.close()
+end

@@ -1,0 +1,43 @@
+import "xredis" as redis
+
+export func parse(bytes frame) as redis.Reply
+    auto reader = redis.ReplyReader.open()
+    try
+        auto result = reader.feed(frame)
+        if result == null then throw RuntimeError "missing reply" end
+        assert reader.consumed == c_size(frame.length)
+        reader.finish()
+        return result
+    finally
+        reader.close()
+    end
+end
+
+export func slots() as bytes
+    return b"*1\r\n*3\r\n:0\r\n:16383\r\n*2\r\n+h\r\n:6379\r\n"
+end
+
+export func shards(bool maps) as bytes
+    bytes start = maps ? b"*1\r\n%2\r\n" : b"*1\r\n*4\r\n"
+    bytes primary = maps ? b"%9\r\n" : b"*18\r\n"
+    bytes replica = maps ? b"%7\r\n" : b"*14\r\n"
+    bytes ranges = b"+slots\r\n*4\r\n:0\r\n:1\r\n:12\r\n:16383\r\n+nodes\r\n*2\r\n"
+    primary = primary + b"+id\r\n+a\r\n+endpoint\r\n+leader\r\n+ip\r\n+127.0.0.1\r\n+hostname\r\n+alpha\r\n"
+    primary = primary + b"+port\r\n:6379\r\n+tls-port\r\n:6380\r\n+role\r\n+master\r\n+replication-offset\r\n:9223372036854775807\r\n+health\r\n+online\r\n"
+    replica = replica + b"+id\r\n+b\r\n+endpoint\r\n$-1\r\n+ip\r\n$0\r\n\r\n+port\r\n:0\r\n+role\r\n+replica\r\n+replication-offset\r\n:-1\r\n+health\r\n+recovering\r\n"
+    return start + ranges + primary + replica
+end
+
+export func readMap(bytes wire, c_uint format) as redis.ClusterTopology
+    auto slot = redis.ClusterTopologySlot.allocate()
+    auto reply = parse(wire)
+    try
+        auto status = redis.ClusterTopology.open(reply, format, slot)
+        if status != redis.XREDIS_CLUSTER_VALUE then slot.raiseCause() end
+        assert status == redis.XREDIS_CLUSTER_VALUE
+        return slot.take()
+    finally
+        slot.close()
+        reply.release()
+    end
+end

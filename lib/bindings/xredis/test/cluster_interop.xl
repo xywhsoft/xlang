@@ -1,0 +1,146 @@
+import "xredis" as redis
+from "./fixtures/pool_peer.xl" import expectValue
+
+// The supervisor created a single-node Cluster and assigned all slots.
+func openClient(NetEngine engine, NetAddress address, c_uint version) as redis.Client
+    auto setup = redis.Client.initConfigInit()
+    setup.Flags = redis.XREDIS_INIT_REQUIRE_MASTER
+    if version == redis.XREDIS_RESP2 then setup.Mode = redis.XREDIS_INIT_RESP2 end
+    string root = env.get("XREDIS_TEST_TLS_DIR") ?? ""
+    if root != "" then
+        auto trust = TrustStore()
+        assert trust.add(Certificate.fromDer(file.readBytes(root + "/ca.der")))
+        auto context = TlsClientContext(TlsVerifier(trust.snapshot(), TlsVerificationPolicy()))
+        auto options = redis.Client.tlsConfigInit()
+        if (env.get("XREDIS_TEST_AUTH") ?? "") == "required" then
+            auto cert = Certificate.fromDer(file.readBytes(root + "/client.der"))
+            auto key = RsaPrivateKey.fromPkcs1(file.readBytes(root + "/client-key.der"))
+            auto identity = TlsIdentity.fromRsa([cert], key)
+            auto auth = redis.Client.tlsAuthConfigInitV1()
+            assert auth.RequireCertificate
+            return redis.Client.tlsAuthConnectV1(engine, address, uint64(0), setup, options, context,
+                auth, identity, "", "127.0.0.1")
+        end
+        return redis.Client.tlsConnect(engine, address, uint64(0), setup, options, context, "", "127.0.0.1")
+    end
+    return redis.Client.connectInit(engine, address, uint64(0), setup)
+end
+
+func connect(NetEngine engine, int port, c_uint version) as redis.SharedPool
+    auto client = openClient(engine, NetAddress.loopback(4, port), version)
+    auto ready = client.ready()
+    auto slot = redis.SharedPoolSlot.allocate()
+    try
+        assert ready.waitFor(10000) == redis.XWAIT_OK
+        auto done, result = ready.poll()
+        if result.HasCause then ready.raiseCause() end
+        assert done == 1 and result.Status == redis.XREDIS_READY_OK and result.Protocol == version
+        auto status = redis.SharedPool.open(engine, uint64(0), [client], -1, slot)
+        if status == redis.XREDIS_ADMISSION_ERROR then slot.raiseAdmissionError() end
+        assert status == redis.XREDIS_ADMISSION_ACCEPTED
+        return slot.take()
+    finally
+        ready.close()
+        client.release()
+        slot.close()
+    end
+end
+
+func snapshot(redis.SharedPool pool, bool legacy) as redis.ClusterTopology
+    auto request = redis.Request.allocate()
+    auto slot = redis.ClusterTopologySlot.allocate()
+    try
+        bytes command = legacy ? b"SLOTS" : b"SHARDS"
+        assert pool.call([b"CLUSTER", command], -1, 10000, request) == redis.XREDIS_ADMISSION_ACCEPTED
+        auto reply = request.reply()
+        if reply == null then throw RuntimeError "missing topology" end
+        auto format = legacy ? redis.XREDIS_CLUSTER_LEGACY_SLOTS : redis.XREDIS_CLUSTER_SHARDS
+        auto status = redis.ClusterTopology.open(reply, format, slot)
+        reply.release()
+        if status != redis.XREDIS_CLUSTER_VALUE then slot.raiseCause() end
+        assert status == redis.XREDIS_CLUSTER_VALUE
+        return slot.take()
+    finally
+        request.close()
+        slot.close()
+    end
+end
+
+func query(redis.SharedPool pool, int port, bool legacy, bytes key, bytes data)
+    auto topology = snapshot(pool, legacy)
+    auto info = topology.info()
+    assert info.AssignedSlots == 16384 and info.Nodes == 1
+    auto options = redis.ClusterRoute.configInit()
+    options.Tls = (env.get("XREDIS_TEST_TLS_DIR") ?? "") != ""
+    options.Timeout = 10000
+    auto slot = redis.Cluster.keySlot(key)
+    auto route = redis.ClusterRoute.open(topology, b"127.0.0.1", slot, [b"GET", key], -1, options,
+        func(redis.ClusterPoolOffer offer) as c_uint
+            auto endpoint, host = offer.address()
+            if (host ?? b"") != b"127.0.0.1" or endpoint.Port != port or endpoint.Tls != options.Tls then
+                return redis.XREDIS_CLUSTER_POOL_DENIED
+            end
+            assert endpoint.Slot == slot and endpoint.Reason == 0
+            offer.selectPool(pool)
+            return redis.XREDIS_CLUSTER_POOL_READY
+        end)
+    topology.release()
+    try
+        while route.step() != redis.XREDIS_CLUSTER_ROUTE_DONE
+            auto pending = route.pending()
+            if pending != null then
+                assert pending.waitFor(10000) == redis.XWAIT_OK
+                pending.close()
+            else
+                time.sleep(1)
+            end
+        end
+        auto result, host, last = route.result()
+        assert result.Status == redis.XREDIS_CLUSTER_ROUTE_COMPLETE
+        assert result.Attempts == 1 and result.Redirects == 0 and result.RequestObserved
+        assert result.Query.Status == redis.XREDIS_REQUEST_OK and result.Query.Delivery == redis.XREDIS_REPLIED
+        auto attempt = route.resultFuture()
+        if attempt == null then throw RuntimeError "no routed result" end
+        auto reply = attempt.reply()
+        attempt.close()
+        expectValue(reply, data)
+    finally
+        route.close()
+    end
+end
+
+func check(NetEngine engine, int port, c_uint version)
+    auto pool = connect(engine, port, version)
+    auto closed = pool.closed()
+    auto write = redis.Request.allocate()
+    try
+        bytes key = b"profile:{user:42}\x00v1"
+        bytes data = b"a\x00b"
+        assert pool.call([b"SET", key, data], -1, 10000, write) == redis.XREDIS_ADMISSION_ACCEPTED
+        expectValue(write.reply(), b"OK")
+        query(pool, port, false, key, data)
+        query(pool, port, true, key, data)
+    finally
+        write.close()
+        pool.close()
+        pool.release()
+        assert closed.waitFor(10000) == redis.XWAIT_OK
+        closed.close()
+    end
+end
+
+func main(...) as int
+    auto args = os.args()
+    int port = int(args[args.length - 1])
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    try
+        check(engine, port, redis.XREDIS_RESP2)
+        check(engine, port, redis.XREDIS_RESP3)
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    println("xredis live Cluster RESP2 and RESP3 SHARDS, SLOTS and routed binary reads passed")
+    return 0
+end

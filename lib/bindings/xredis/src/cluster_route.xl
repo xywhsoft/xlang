@@ -1,0 +1,111 @@
+export const c_uint XREDIS_CLUSTER_POOL_READY = 0
+export const c_uint XREDIS_CLUSTER_POOL_WAIT = 1
+export const c_uint XREDIS_CLUSTER_POOL_DENIED = 2
+export const c_uint XREDIS_CLUSTER_POOL_CLOSED = 3
+export const c_uint XREDIS_CLUSTER_POOL_ERROR = 4
+export const c_uint XREDIS_CLUSTER_POOL_MEMORY = 5
+export const c_uint XREDIS_CLUSTER_ROUTE_PENDING = 0
+export const c_uint XREDIS_CLUSTER_ROUTE_COMPLETE = 1
+export const c_uint XREDIS_CLUSTER_ROUTE_TIMEOUT = 2
+export const c_uint XREDIS_CLUSTER_ROUTE_CANCELLED = 3
+export const c_uint XREDIS_CLUSTER_ROUTE_NO_ROUTE = 4
+export const c_uint XREDIS_CLUSTER_ROUTE_POLICY = 5
+export const c_uint XREDIS_CLUSTER_ROUTE_LIMIT = 6
+export const c_uint XREDIS_CLUSTER_ROUTE_OVERLOADED = 7
+export const c_uint XREDIS_CLUSTER_ROUTE_CLOSED = 8
+export const c_uint XREDIS_CLUSTER_ROUTE_PROVIDER_ERROR = 9
+export const c_uint XREDIS_CLUSTER_ROUTE_ADMISSION_ERROR = 10
+export const c_uint XREDIS_CLUSTER_ROUTE_PROTOCOL = 11
+export const c_uint XREDIS_CLUSTER_ROUTE_MEMORY = 12
+export const c_int XREDIS_CLUSTER_ROUTE_STEP_ERROR = -1
+export const c_int XREDIS_CLUSTER_ROUTE_WAIT = 0
+export const c_int XREDIS_CLUSTER_ROUTE_MORE = 1
+export const c_int XREDIS_CLUSTER_ROUTE_DONE = 2
+
+export extern "XL6RedisClusterAddress" struct ClusterAddress @header("xlang_xredis_client.h")
+    c_ushort Port
+    c_ushort Slot
+    bool Tls
+    c_uint Reason
+end
+
+export extern "XL6RedisClusterRouteConfig" struct ClusterRouteConfig @header("xlang_xredis_client.h")
+    c_size Size
+    c_size MaxRedirects
+    c_size MaxWaits
+    c_size MaxArguments
+    c_size MaxCommandBytes
+    c_size MaxHostBytes
+    c_size MaxStorageBytes
+    int64 Timeout
+    int64 RetryDelay
+    bool Tls
+end
+
+export extern "XL6RedisClusterRouteResult" struct ClusterRouteResult @header("xlang_xredis_client.h")
+    c_size Size
+    c_uint Status
+    ClusterAddress Address
+    ClusterAddress AttemptAddress
+    c_size Attempts
+    c_size Redirects
+    c_size Moved
+    c_size Asks
+    c_size Waits
+    c_size ProviderCalls
+    c_size StorageBytes
+    c_uint Provider
+    c_int Admission
+    bool AdmissionObserved
+    bool RequestObserved
+    bool UsedAsking
+    bool ControlReceived
+    RequestResult Query
+    RequestResult Control
+end
+
+export extern "XL6RedisClusterPoolOffer*" class ClusterPoolOffer @header("xlang_xredis_client.h") @lifetime("callback")
+    native point handle
+    extern "Remaining" @c_field get remaining() as int64
+    extern "xl6RedisClusterOfferAddress" @no_raise @c_outputs(1,2) @c_status(1) @c_output_view(2,"bytes") func address() as (ClusterAddress,bytes?)
+    extern "xl6RedisClusterOfferSelect" @no_raise @c_result("bool_status") func selectPool(SharedPool pool)
+end
+
+export typedef ClusterPoolProc = func(ClusterPoolOffer) as c_uint
+
+extern "xl6RedisClusterRouteDestroy" @header("xlang_xredis_client.h") @no_raise @nonblocking @c_result("local_drop") func _destroyRoute(ClusterRoute route)
+extern "xrtFutureDestroy" @header("xlang_xredis_client.h") @no_raise @nonblocking @c_result("local_drop") func _dropClusterPending(ClusterPending pending)
+extern "xl6RedisRequestDestroy" @header("xlang_xredis_client.h") @no_raise @nonblocking @c_result("local_drop") func _dropClusterNative(ClusterNative result)
+
+export extern "xfuture*" class ClusterPending @header("xlang_xredis_client.h") @lifetime("owned") @policy("xl6RedisClusterPendingPolicy")
+    native point handle
+    extern "xrtFutureWaitFor" @no_raise func waitFor(int64 timeout=-1) as c_int
+    extern "xrtFutureCancel" @no_raise func cancel() as bool
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "XL6RedisRequest*" class ClusterNative @header("xlang_xredis_client.h") @lifetime("owned") @policy("xl6RedisClusterNativePolicy")
+    native point handle
+    extern "xl6RedisClusterNativeAsking" @no_raise func usedAsking() as bool
+    extern "xl6RedisRequestWaitFor" @no_raise func waitFor(int64 timeout=-1) as c_int
+    extern "xl6RedisRequestCancel" @no_raise func cancel() as bool
+    extern "xl6RedisClusterNativePoll" @no_raise @c_outputs(-1,1) func poll() as (c_int,AskingResult)
+    extern "xl6RedisRequestReply" @no_raise @c_result("owned_view") @factory(1,0,_releaseReply) func reply() as Reply?
+    extern "xl6RedisClusterNativeControlReply" @no_raise @c_result("owned_view") @factory(1,0,_releaseReply) func controlReply() as Reply?
+    extern "xl6RedisRequestRaiseCause" @no_raise @c_result("bool_status") func raiseCause()
+    extern "xl6RedisClusterNativeRaiseControlCause" @no_raise @c_result("bool_status") func raiseControlCause()
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "XL6RedisClusterRoute*" class ClusterRoute @header("xlang_xredis_client.h") @lifetime("owned") @policy("xl6RedisClusterRoutePolicy")
+    native point handle
+    static extern "xl6RedisClusterRouteConfigInit" @no_raise @c_output(0,1) func configInit() as ClusterRouteConfig
+    static extern "xl6RedisClusterRouteCreate" @no_raise @c_const(0) @c_bytes_view(1) @c_array_group(3,3,1,"size_t",4) @c_array_record(3,"xbytesview") @c_array_span_field(3,"Data","Size",0,"const uint8_t*","size_t") @c_ref(5) @c_owned_callback(6,-1,"XL6RedisPoolOwner",2) @c_result("owned_view") @factory(9,0,_destroyRoute) func open(ClusterTopology topology, bytes origin, c_ushort slot, array<bytes> arguments, int count, ClusterRouteConfig config, ClusterPoolProc provider) as ClusterRoute
+    extern "xl6RedisClusterRouteStep" @no_raise @c_result("integer_min",0) func step() as c_int
+    extern "xl6RedisClusterRoutePending" @no_raise @c_result("owned_view") @factory(1,0,_dropClusterPending) func pending() as ClusterPending?
+    extern "xl6RedisClusterRouteNextWake" @no_raise @c_output(1,1) func nextWake() as c_double
+    extern "xl6RedisClusterRouteResult" @no_raise @c_outputs(1,2,3) @c_status(1) @c_output_view(2,"bytes") @c_output_view(3,"bytes") func result() as (ClusterRouteResult,bytes?,bytes?)
+    extern "xl6RedisClusterRouteResultFuture" @no_raise @c_result("owned_view") @factory(1,0,_dropClusterNative) func resultFuture() as ClusterNative?
+    extern "xl6RedisClusterRouteCancel" @no_raise @c_result("bool_status") func cancel()
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

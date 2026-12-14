@@ -1,0 +1,49 @@
+import "xredis" as redis
+
+// Check the destination before opening a connection.
+func readSnapshot() as redis.ClusterTopology
+    bytes frame = b"*1\r\n*3\r\n:0\r\n:16383\r\n*2\r\n+unlisted\r\n:6381\r\n"
+    auto reader = redis.ReplyReader.open()
+    auto reply = reader.feed(frame)
+    reader.close()
+    if reply == null then throw RuntimeError "missing topology" end
+    auto slot = redis.ClusterTopologySlot.allocate()
+    try
+        auto status = redis.ClusterTopology.open(reply, redis.XREDIS_CLUSTER_LEGACY_SLOTS, slot)
+        if status != redis.XREDIS_CLUSTER_VALUE then
+            slot.raiseCause()
+            throw RuntimeError "topology rejected"
+        end
+        return slot.take()
+    finally
+        reply.release()
+        slot.close()
+    end
+end
+
+func main(...) as int
+    auto topology = readSnapshot()
+    bytes key = b"profile:{user:42}"
+    auto config = redis.ClusterRoute.configInit()
+    auto route = redis.ClusterRoute.open(topology, b"source", redis.Cluster.keySlot(key), [b"GET", key], -1, config,
+        func(redis.ClusterPoolOffer offer) as c_uint
+            auto address, host = offer.address()
+            // This offline lesson has no configured pools. Inspect the endpoint, then decline.
+            assert (host ?? b"") == b"unlisted"
+            println("check slot", address.Slot, "port", address.Port)
+            return redis.XREDIS_CLUSTER_POOL_DENIED
+        end)
+    topology.release()
+    try
+        // A provider that always denies completes on the first step.
+        auto step = route.step()
+        assert step == redis.XREDIS_CLUSTER_ROUTE_DONE
+        auto result, current, attempted = route.result()
+        if result.Status == redis.XREDIS_CLUSTER_ROUTE_POLICY then
+            println("denied before send, attempts", result.Attempts)
+        end
+    finally
+        route.close()
+    end
+    return 0
+end

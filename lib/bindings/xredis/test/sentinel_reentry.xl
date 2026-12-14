@@ -1,0 +1,60 @@
+import "xredis" as redis
+
+class Target
+    redis.SentinelDiscovery? discovery = null
+end
+
+func attempt(redis.SentinelDiscovery? current, int mode)
+    if current == null then throw RuntimeError "missing discovery" end
+    bool denied = false
+    try
+        if mode == 0 then
+            auto delay = current.nextWake()
+        elseif mode == 1 then
+            auto status = current.step()
+        elseif mode == 2 then
+            auto pending = current.pending()
+        elseif mode == 3 then
+            auto snapshot, host = current.result()
+        elseif mode == 4 then
+            auto client = current.takeClient()
+        elseif mode == 5 then
+            current.cancel()
+        else
+            current.close()
+        end
+    catch Error failure
+        denied = true
+    end
+    assert denied
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        auto target = Target()
+        auto discovery = redis.SentinelDiscovery.open(engine, redis.SentinelDiscovery.configInit(), b"main",
+            func(redis.SentinelSeedAttempt seed) as c_uint
+                for mode in range(7)
+                    attempt(target.discovery, mode)
+                end
+                return redis.XREDIS_SENTINEL_AUTH_FAILED
+            end, func(redis.SentinelMasterAttempt master) as c_uint
+                return redis.XREDIS_SENTINEL_FACTORY
+            end)
+        target.discovery = discovery
+        while discovery.step() != redis.XREDIS_SENTINEL_DONE
+            time.sleep(1)
+        end
+        auto result, name = discovery.result()
+        assert result.Status == redis.XREDIS_SENTINEL_AUTH_FAILED and result.SeedAttempts == 1
+        target.discovery = null
+        discovery.close()
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xredis Sentinel discovery rejects recursive use and close")
+    return 0
+end

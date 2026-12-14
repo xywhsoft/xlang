@@ -8,6 +8,7 @@ typedef struct RedisDiscoveryFactories {
 
 struct XL6RedisDiscovery {
     xredissentineldiscovery* Native;
+    bool Active;
     RedisDiscoveryFactories Factories;
 };
 
@@ -141,13 +142,26 @@ int xl6RedisSentinelDiscoveryCreate(xvalue* engine, const XL6RedisSentinelConfig
     return -1;
 }
 
+static bool discoveryIdle(void* raw)
+{
+    const XL6RedisDiscovery* discovery = raw;
+    if (!discovery->Active) return true;
+    xrtSetErrorInfo(XERR_STATE, "xrt.redis", XREDIS_CLIENT_STATE, "Sentinel discovery callback cannot reenter discovery");
+    return false;
+}
+
 int xl6RedisSentinelDiscoveryStep(XL6RedisDiscovery* discovery)
 {
-    return xredisSentinelDiscoveryStep(discovery->Native);
+    if (!discoveryIdle(discovery)) return XREDIS_SENTINEL_STEP_ERROR;
+    discovery->Active = true;
+    int step = xredisSentinelDiscoveryStep(discovery->Native);
+    discovery->Active = false;
+    return step;
 }
 
 int xl6RedisSentinelDiscoveryPending(XL6RedisDiscovery* discovery, xfuture** output)
 {
+    if (!discoveryIdle(discovery)) return -1;
     xerror* saved = xrtTakeError();
     *output = xredisSentinelDiscoveryPending(discovery->Native);
     if (!*output && xrtGetError()) {
@@ -158,13 +172,16 @@ int xl6RedisSentinelDiscoveryPending(XL6RedisDiscovery* discovery, xfuture** out
     return 0;
 }
 
-double xl6RedisSentinelDiscoveryNextWake(XL6RedisDiscovery* discovery)
+int xl6RedisSentinelDiscoveryNextWake(XL6RedisDiscovery* discovery, double* output)
 {
-    return xredisSentinelDiscoveryNextWake(discovery->Native);
+    if (!discoveryIdle(discovery)) return 0;
+    *output = xredisSentinelDiscoveryNextWake(discovery->Native);
+    return 1;
 }
 
 int xl6RedisSentinelDiscoveryResult(XL6RedisDiscovery* discovery, XL6RedisSentinelResult* output, xbytesview* host)
 {
+    if (!discoveryIdle(discovery)) return 0;
     xredissentinelresult result = {0};
     result.Size = sizeof(result);
     if (!xredisSentinelDiscoveryResult(discovery->Native, &result)) return 0;
@@ -178,6 +195,7 @@ int xl6RedisSentinelDiscoveryResult(XL6RedisDiscovery* discovery, XL6RedisSentin
 
 int xl6RedisSentinelDiscoveryTakeClient(XL6RedisDiscovery* discovery, XL6RedisClient** output)
 {
+    if (!discoveryIdle(discovery)) return -1;
     /* Allocate before XRT commits the one-time transfer. */
     if (!allocateClient(output)) return -1;
     if (xredisSentinelDiscoveryTakeClient(discovery->Native, &(*output)->Native)) return 0;
@@ -188,9 +206,19 @@ int xl6RedisSentinelDiscoveryTakeClient(XL6RedisDiscovery* discovery, XL6RedisCl
 
 bool xl6RedisSentinelDiscoveryCancel(XL6RedisDiscovery* discovery)
 {
-    return xredisSentinelDiscoveryCancel(discovery->Native);
+    return discoveryIdle(discovery) && xredisSentinelDiscoveryCancel(discovery->Native);
 }
 
 static bool releaseDiscovery(void* raw) { xl6RedisSentinelDiscoveryDestroy(raw); return true; }
-REDIS_POLICY(Discovery, "xredis.sentinel.discovery", releaseDiscovery, 0);
+static bool traceDiscovery(const void* raw, XL6_ModuleOwnershipVisit visit, void* user)
+{
+    const XL6RedisDiscovery* discovery = raw;
+    return visit(discovery->Factories.Owner.reference, user);
+}
+
+const XL6_ForeignViewDescriptorV1 xl6RedisDiscoveryPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xredis.sentinel.discovery", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = releaseDiscovery, .TraceRaw = traceDiscovery, .RequestClose = discoveryIdle
+};
 REDIS_POLICY(DiscoveryPending, "xredis.sentinel.pending", releaseObserver, XL6_FOREIGN_VIEW_THREAD_NEUTRAL_LEAF);

@@ -830,4 +830,6 @@ REDIS_POLICY(WatchClosed, "xredis.watch.closed", releaseObserver, XL6_FOREIGN_VI
 #include "role.inc"
 #include "sentinel.inc"
 #include "sentinel_pool.inc"
+#include "cluster_topology.inc"
+#include "cluster_route.inc"
 #undef REDIS_POLICY

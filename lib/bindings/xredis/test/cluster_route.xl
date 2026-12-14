@@ -1,0 +1,91 @@
+import "xredis" as redis
+from "./fixtures/pool_peer.xl" import openShared, retireShared, expectValue, respondRoute
+from "./fixtures/cluster_frames.xl" import readMap, slots
+
+func verify(redis.ClusterNative attempt, bool asking, bool denied)
+    assert attempt.usedAsking() == asking and attempt.waitFor(0) == redis.XWAIT_OK
+    auto done, result = attempt.poll()
+    assert done == 1 and result.ControlReceived == asking
+    assert result.Query.Status == (denied ? redis.XREDIS_REQUEST_SERVER_ERROR : redis.XREDIS_REQUEST_OK)
+    assert result.Query.HasReply and result.Query.Delivery == redis.XREDIS_REPLIED
+    if asking then
+        assert result.Control.Status == (denied ? redis.XREDIS_REQUEST_SERVER_ERROR : redis.XREDIS_REQUEST_OK)
+    end
+    attempt.raiseCause()
+    attempt.raiseControlCause()
+    auto control = attempt.controlReply()
+    auto query = attempt.reply()
+    attempt.close()
+    if asking then
+        expectValue(control, denied ? b"ERR no" : b"OK")
+    else
+        assert control == null
+    end
+    expectValue(query, denied ? b"MOVED 42 ignored:6382" : b"PONG")
+end
+
+func run(NetEngine engine, TcpListener listener, bool asking, bool denied)
+    auto first = openShared(engine, listener)
+    auto one = listener.accept(5000)
+    auto second = openShared(engine, listener)
+    auto two = listener.accept(5000)
+    auto topology = readMap(slots(), redis.XREDIS_CLUSTER_LEGACY_SLOTS)
+    auto config = redis.ClusterRoute.configInit()
+    auto route = redis.ClusterRoute.open(topology, b"origin", c_ushort(42), [b"PING"], -1, config,
+        func(redis.ClusterPoolOffer offer) as c_uint
+            auto address, host = offer.address()
+            assert address.Slot == 42 and not address.Tls and offer.remaining > 0
+            if address.Reason == 0 then
+                assert (host ?? b"") == b"h" and address.Port == 6379
+                offer.selectPool(first)
+            else
+                assert address.Reason == (asking ? redis.XREDIS_CLUSTER_ASK : redis.XREDIS_CLUSTER_MOVED)
+                assert (host ?? b"") == b"target" and address.Port == 6381
+                offer.selectPool(second)
+            end
+            return redis.XREDIS_CLUSTER_POOL_READY
+        end)
+    topology.release()
+    bytes ping = b"*1\r\n$4\r\nPING\r\n"
+    respondRoute(route, one, ping, asking ? b"-ASK 42 target:6381\r\n" : b"-MOVED 42 target:6381\r\n")
+    assert route.step() == redis.XREDIS_CLUSTER_ROUTE_MORE
+    auto moved, current, previous = route.result()
+    assert moved.Attempts == 1 and moved.Redirects == 1 and moved.AttemptAddress.Port == 6379
+    assert moved.Address.Port == 6381 and (current ?? b"") == b"target" and (previous ?? b"") == b"h"
+    respondRoute(route, two, asking ? b"*1\r\n$6\r\nASKING\r\n" + ping : ping,
+        denied ? b"-ERR no\r\n-MOVED 42 ignored:6382\r\n" : (asking ? b"+OK\r\n+PONG\r\n" : b"+PONG\r\n"))
+    assert route.step() == redis.XREDIS_CLUSTER_ROUTE_DONE and route.pending() == null
+    auto result, last, attempted = route.result()
+    assert result.Status == redis.XREDIS_CLUSTER_ROUTE_COMPLETE and route.nextWake() == 0
+    assert result.RequestObserved and result.AdmissionObserved and result.Admission == redis.XREDIS_ADMISSION_ACCEPTED
+    assert result.UsedAsking == asking and result.ControlReceived == asking
+    assert result.Attempts == 2 and result.Redirects == 1 and result.ProviderCalls == 2
+    assert result.Moved == (asking ? 0 : 1) and result.Asks == (asking ? 1 : 0)
+    auto nativeResult = route.resultFuture()
+    if nativeResult == null then throw RuntimeError "missing last attempt" end
+    route.close()
+    retireShared(first, one)
+    retireShared(second, two)
+    assert (attempted ?? b"") == b"target" and (last ?? b"") == b"target"
+    verify(nativeResult, asking, denied)
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            run(engine, listener, false, false)
+            run(engine, listener, true, false)
+            run(engine, listener, true, true)
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xredis MOVED, adjacent ASKING, final control rejection and retained native results passed")
+    return 0
+end

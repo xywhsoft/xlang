@@ -1,0 +1,111 @@
+export const c_uint XREDIS_CLUSTER_SLOTS = 16384
+export const c_uint XREDIS_CLUSTER_SHARDS = 1
+export const c_uint XREDIS_CLUSTER_LEGACY_SLOTS = 2
+export const c_uint XREDIS_CLUSTER_ENDPOINT_HOST = 1
+export const c_uint XREDIS_CLUSTER_ENDPOINT_SOURCE = 2
+export const c_uint XREDIS_CLUSTER_ENDPOINT_UNKNOWN = 3
+export const c_uint XREDIS_CLUSTER_ROLE_OTHER = 0
+export const c_uint XREDIS_CLUSTER_MASTER = 1
+export const c_uint XREDIS_CLUSTER_REPLICA = 2
+export const c_uint XREDIS_CLUSTER_HEALTH_OTHER = 0
+export const c_uint XREDIS_CLUSTER_ONLINE = 1
+export const c_uint XREDIS_CLUSTER_FAILED = 2
+export const c_uint XREDIS_CLUSTER_LOADING = 3
+export const c_uint XREDIS_CLUSTER_UNREPORTED = 4
+export const c_uint XREDIS_CLUSTER_MOVED = 1
+export const c_uint XREDIS_CLUSTER_ASK = 2
+export const c_uint XREDIS_CLUSTER_REPLICA_READ = 3
+export const c_int XREDIS_CLUSTER_ERROR = -1
+export const c_int XREDIS_CLUSTER_MALFORMED = -2
+export const c_int XREDIS_CLUSTER_LIMIT = -3
+export const c_int XREDIS_CLUSTER_MEMORY = -4
+export const c_int XREDIS_CLUSTER_SERVER_ERROR = -5
+export const c_int XREDIS_CLUSTER_ABSENT = 0
+export const c_int XREDIS_CLUSTER_VALUE = 1
+
+export extern "xredisclusterlimits" struct ClusterLimits @header("xlang_xredis_client.h")
+    c_size Size
+    c_size MaxShards
+    c_size MaxNodes
+    c_size MaxRanges
+    c_size MaxReplyNodes
+    c_size MaxPayloadBytes
+    c_size MaxEndpointBytes
+    c_size MaxOwnedBytes
+    bool RequireFullCoverage
+end
+
+export extern "XL6RedisClusterRedirect" struct ClusterRedirect @header("xlang_xredis_client.h")
+    c_uint Kind
+    c_ushort Slot
+    c_ushort Port
+    c_uint Endpoint
+end
+
+export extern "xredisclusterrange" struct ClusterRange @header("xlang_xredis_client.h")
+    c_ushort First
+    c_ushort Last
+    c_size Master
+    c_size Shard
+end
+
+export extern "xredisclustertopologyinfo" struct ClusterTopologyInfo @header("xlang_xredis_client.h")
+    c_size Size
+    c_size Shards
+    c_size Nodes
+    c_size Ranges
+    c_size AssignedSlots
+    c_size StorageBytes
+    c_size RetainedReplyBytes
+    c_uint Format
+end
+
+export class Cluster
+    static extern "xl6RedisClusterKeySlot" @header("xlang_xredis_client.h") @no_raise @c_bytes_view(0) @c_output(1,1) func keySlot(bytes key) as c_ushort
+    static extern "xl6RedisClusterLimitsInit" @header("xlang_xredis_client.h") @no_raise @c_output(0,1) func limitsInit() as ClusterLimits
+    static extern "xl6RedisClusterRedirectRead" @header("xlang_xredis_client.h") @no_raise @c_const(0) @c_outputs(2,3,4) @c_status(1) @c_output_view(4,"bytes") func redirectRead(Reply reply, c_size maxEndpointBytes) as (c_int,ClusterRedirect,bytes?)
+end
+
+extern "xredisClusterTopologyRelease" @header("xlang_xredis_client.h") @no_raise @nonblocking @c_result("local_drop") func _releaseTopology(ClusterTopology topology)
+extern "xl6RedisClusterTopologySlotDestroy" @header("xlang_xredis_client.h") @no_raise @nonblocking @c_result("local_drop") func _destroyTopologySlot(ClusterTopologySlot slot)
+extern "xl6RedisClusterNodeDestroy" @header("xlang_xredis_client.h") @no_raise @nonblocking @c_result("local_drop") func _destroyClusterNode(ClusterNode node)
+
+export extern "XL6RedisClusterTopologySlot*" class ClusterTopologySlot @header("xlang_xredis_client.h") @lifetime("owned") @policy("xl6RedisClusterTopologySlotPolicy")
+    native point handle
+    static extern "xl6RedisClusterTopologySlotAllocate" @no_raise @c_result("owned_view") @factory(0,0,_destroyTopologySlot) func allocate() as ClusterTopologySlot
+    extern "xl6RedisClusterTopologySlotTake" @no_raise @c_result("owned_view") @factory(1,0,_releaseTopology) func take() as ClusterTopology
+    extern "xl6RedisClusterTopologySlotRaiseCause" @no_raise @c_result("bool_status") func raiseCause()
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "xredisclustertopology*" class ClusterTopology @header("xlang_xredis_client.h") @lifetime("owned") @policy("xl6RedisClusterTopologyPolicy")
+    native point handle
+    static extern "xl6RedisClusterTopologyCreate" @no_raise @c_null(2,"const xredisclusterlimits*") @c_output(4,1) func open(Reply reply, c_uint format, ClusterTopologySlot slot) as c_int
+    static extern "xl6RedisClusterTopologyCreate" @no_raise @c_ref(2) @c_output(4,1) func open(Reply reply, c_uint format, ClusterLimits limits, ClusterTopologySlot slot) as c_int
+    extern "xl6RedisClusterTopologyRetain" @no_raise @c_result("owned_view") @factory(1,0,_releaseTopology) func retain() as ClusterTopology
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func release()
+    extern "xl6RedisClusterTopologyInfo" @no_raise @c_const(0) @c_output(1,1) @c_output_size(1,"Size") func info() as ClusterTopologyInfo
+    extern "xl6RedisClusterTopologyLookup" @no_raise @c_result("integer_min",0) func lookup(c_ushort slot, ClusterNode node) as c_int
+    extern "xl6RedisClusterTopologyNode" @no_raise @c_result("bool_status") func node(c_size index, ClusterNode output)
+    extern "xl6RedisClusterTopologyRange" @no_raise @c_const(0) @c_output(2,1) func range(c_size index) as ClusterRange
+end
+
+export extern "xredisclusternode*" class ClusterNode @header("xlang_xredis_client.h") @lifetime("owned") @policy("xl6RedisClusterNodePolicy")
+    native point handle
+    static extern "xl6RedisClusterNodeAllocate" @no_raise @c_result("owned_view") @factory(0,0,_destroyClusterNode) func allocate() as ClusterNode
+    extern "xl6RedisClusterNodeId" @no_raise @c_result("bytes_view") func id() as bytes?
+    extern "xl6RedisClusterNodeHost" @no_raise @c_result("bytes_view") func host() as bytes?
+    extern "xl6RedisClusterNodeIp" @no_raise @c_result("bytes_view") func ip() as bytes?
+    extern "xl6RedisClusterNodeHostname" @no_raise @c_result("bytes_view") func hostname() as bytes?
+    extern "xl6RedisClusterNodeRoleText" @no_raise @c_result("bytes_view") func roleText() as bytes?
+    extern "xl6RedisClusterNodeHealthText" @no_raise @c_result("bytes_view") func healthText() as bytes?
+    extern "Shard" @c_field get shard() as c_size
+    extern "ReplicationOffset" @c_field get replicationOffset() as int64
+    extern "Port" @c_field get port() as c_ushort
+    extern "TlsPort" @c_field get tlsPort() as c_ushort
+    extern "Endpoint" @c_field get endpoint() as c_uint
+    extern "Role" @c_field get role() as c_uint
+    extern "Health" @c_field get health() as c_uint
+    extern "xl6RedisClusterNodeClear" @no_raise func clear()
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

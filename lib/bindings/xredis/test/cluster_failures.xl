@@ -1,0 +1,108 @@
+import "xredis" as redis
+from "./fixtures/cluster_frames.xl" import parse, readMap, shards, slots
+
+func reject(bytes wire, c_uint format, redis.ClusterLimits limits, c_int expected)
+    auto reply = parse(wire)
+    auto slot = redis.ClusterTopologySlot.allocate()
+    auto status = redis.ClusterTopology.open(reply, format, limits, slot)
+    assert status == expected
+    bool raised = false
+    try
+        slot.raiseCause()
+    catch Error e
+        raised = e.domain == "xrt.redis"
+    end
+    assert raised == (status == redis.XREDIS_CLUSTER_ERROR)
+    reply.release()
+    bool empty = false
+    try
+        auto missing = slot.take()
+        missing.release()
+    catch Error e
+        empty = e.domain == "xrt.redis"
+    end
+    assert empty
+    slot.close()
+end
+
+func limitsAndFrames()
+    auto config = redis.Cluster.limitsInit()
+    assert not config.RequireFullCoverage and config.MaxNodes == 4096 and config.MaxEndpointBytes == 1024
+    assert config.MaxShards == 4096 and config.MaxRanges == redis.XREDIS_CLUSTER_SLOTS
+    assert config.MaxOwnedBytes == 33554432 and config.MaxReplyNodes == 262144 and config.MaxPayloadBytes == 4194304
+    auto legacy = redis.XREDIS_CLUSTER_LEGACY_SLOTS
+    auto modern = redis.XREDIS_CLUSTER_SHARDS
+    reject(b"-ERR unavailable\r\n", modern, config, redis.XREDIS_CLUSTER_SERVER_ERROR)
+    reject(b"*1\r\n%2\r\n+slots\r\n*0\r\n+slots\r\n*0\r\n", modern, config, redis.XREDIS_CLUSTER_MALFORMED)
+    reject(b"*1\r\n*3\r\n:0\r\n:16384\r\n*2\r\n+h\r\n:1\r\n", legacy, config, redis.XREDIS_CLUSTER_MALFORMED)
+    bytes duplicate = b"*3\r\n:0\r\n:7\r\n*2\r\n+h\r\n:1\r\n"
+    reject(b"*2\r\n" + duplicate + duplicate, legacy, config, redis.XREDIS_CLUSTER_MALFORMED)
+    config.RequireFullCoverage = true
+    reject(shards(true), modern, config, redis.XREDIS_CLUSTER_MALFORMED)
+    config.RequireFullCoverage = false
+    for i in range(7)
+        auto cap = redis.Cluster.limitsInit()
+        if i == 0 then cap.MaxShards = c_size(0) end
+        if i == 1 then cap.MaxNodes = c_size(1) end
+        if i == 2 then cap.MaxRanges = c_size(1) end
+        if i == 3 then cap.MaxReplyNodes = c_size(1) end
+        if i == 4 then cap.MaxPayloadBytes = c_size(1) end
+        if i == 5 then cap.MaxEndpointBytes = c_size(2) end
+        if i == 6 then cap.MaxOwnedBytes = c_size(32768) end
+        reject(shards(true), modern, cap, redis.XREDIS_CLUSTER_LIMIT)
+    end
+    reject(slots(), c_uint(99), config, redis.XREDIS_CLUSTER_ERROR)
+    config.MaxNodes = c_size(65536)
+    reject(slots(), legacy, config, redis.XREDIS_CLUSTER_ERROR)
+    config.Size = c_size(0)
+    reject(slots(), legacy, config, redis.XREDIS_CLUSTER_ERROR)
+end
+
+func occupied()
+    auto reply = parse(slots())
+    auto slot = redis.ClusterTopologySlot.allocate()
+    auto format = redis.XREDIS_CLUSTER_LEGACY_SLOTS
+    auto limits = redis.Cluster.limitsInit()
+    limits.RequireFullCoverage = true
+    assert redis.ClusterTopology.open(reply, format, limits, slot) == redis.XREDIS_CLUSTER_VALUE
+    bool pending = false
+    try
+        auto status = redis.ClusterTopology.open(reply, format, slot)
+    catch Error e
+        pending = e.domain == "xrt.redis"
+    end
+    assert pending
+    auto first = slot.take()
+    assert redis.ClusterTopology.open(reply, format, slot) == redis.XREDIS_CLUSTER_VALUE
+    slot.close()
+    reply.release()
+    assert first.info().AssignedSlots == redis.XREDIS_CLUSTER_SLOTS
+    auto target = readMap(shards(false), redis.XREDIS_CLUSTER_SHARDS)
+    auto node = redis.ClusterNode.allocate()
+    first.node(c_size(0), node)
+    first.release()
+    for i in range(3)
+        bool rejected = false
+        try
+            if i == 0 then
+                auto status = target.lookup(c_ushort(16384), node)
+            end
+            if i == 1 then target.node(c_size(2), node) end
+            if i == 2 then
+                auto item = target.range(c_size(2))
+            end
+        catch Error e
+            rejected = e.domain == "xrt.redis"
+        end
+        assert rejected and (node.host() ?? b"") == b"h"
+    end
+    target.release()
+    node.close()
+end
+
+func main(...) as int
+    limitsAndFrames()
+    occupied()
+    println("xredis topology bounds, ownership rollback and invalid indices passed")
+    return 0
+end

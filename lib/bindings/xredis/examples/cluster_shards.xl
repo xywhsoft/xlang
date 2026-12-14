@@ -1,0 +1,45 @@
+import "xredis" as redis
+
+// One captured CLUSTER SHARDS reply. This shard owns slots 15000 through 16383.
+func readSnapshot() as redis.ClusterTopology
+    bytes ranges = b"*1\r\n%2\r\n+slots\r\n*2\r\n:15000\r\n:16383\r\n+nodes\r\n*1\r\n"
+    bytes address = b"%7\r\n+id\r\n+a\r\n+endpoint\r\n+leader\r\n+ip\r\n+127.0.0.1\r\n+port\r\n:6381\r\n"
+    bytes state = b"+role\r\n+master\r\n+replication-offset\r\n:123\r\n+health\r\n+online\r\n"
+    auto reader = redis.ReplyReader.open()
+    auto reply = reader.feed(ranges + address + state)
+    reader.close()
+    if reply == null then throw RuntimeError "missing topology" end
+    auto slot = redis.ClusterTopologySlot.allocate()
+    try
+        auto status = redis.ClusterTopology.open(reply, redis.XREDIS_CLUSTER_SHARDS, slot)
+        if status != redis.XREDIS_CLUSTER_VALUE then
+            slot.raiseCause()
+            throw RuntimeError "topology rejected"
+        end
+        return slot.take()
+    finally
+        reply.release()
+        slot.close()
+    end
+end
+
+func main(...) as int
+    auto snapshot = readSnapshot()
+    auto node = redis.ClusterNode.allocate()
+    try
+        auto slot = redis.Cluster.keySlot(b"profile:{user:42}")
+        if snapshot.lookup(slot, node) == redis.XREDIS_CLUSTER_VALUE then
+            assert node.role == redis.XREDIS_CLUSTER_MASTER and node.health == redis.XREDIS_CLUSTER_ONLINE
+            assert node.endpoint == redis.XREDIS_CLUSTER_ENDPOINT_HOST and (node.host() ?? b"") == b"leader"
+            println("slot", slot, "primary port", node.port)
+        end
+        // A miss leaves the old node intact. Check the status before using its fields.
+        if snapshot.lookup(c_ushort(1), node) == redis.XREDIS_CLUSTER_ABSENT then
+            println("slot 1 unassigned")
+        end
+    finally
+        node.close()
+        snapshot.release()
+    end
+    return 0
+end

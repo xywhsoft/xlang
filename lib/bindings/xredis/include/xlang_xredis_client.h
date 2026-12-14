@@ -329,5 +329,7 @@ void xl6RedisReplyBatchDestroy(XL6RedisReplyBatch* batch);
 #include "xlang_xredis_tracking.h"
 #include "xlang_xredis_role.h"
 #include "xlang_xredis_sentinel.h"
+#include "xlang_xredis_cluster_topology.h"
+#include "xlang_xredis_cluster_route.h"
 
 #endif

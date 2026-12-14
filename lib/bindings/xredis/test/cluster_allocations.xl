@@ -1,0 +1,82 @@
+import "xredis" as redis
+from "./fixtures/cluster_frames.xl" import parse, slots
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func allocate(redis.Reply reply) as redis.ClusterTopology
+    auto slot = redis.ClusterTopologySlot.allocate()
+    auto format = redis.XREDIS_CLUSTER_LEGACY_SLOTS
+    for budget in range(32)
+        c_int status = redis.XREDIS_CLUSTER_ERROR
+        bool injected = false
+        bool raised = false
+        assert failAfter(uint64(budget))
+        try
+            status = redis.ClusterTopology.open(reply, format, slot)
+        catch Error
+            raised = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        if status == redis.XREDIS_CLUSTER_VALUE then
+            assert not raised and not injected and budget > 0
+            slot.raiseCause()
+            auto snapshot = slot.take()
+            slot.close()
+            return snapshot
+        end
+        assert injected and not raised and status == redis.XREDIS_CLUSTER_MEMORY
+        bool cause = false
+        try
+            slot.raiseCause()
+        catch Error
+            cause = true
+        end
+        assert cause
+    end
+    throw RuntimeError "no successful topology allocation"
+end
+
+func exercise(redis.Reply reply)
+    auto node = redis.ClusterNode.allocate()
+    auto snapshot = allocate(reply)
+    // Keep both key calculation and lookup inside a zero-allocation budget.
+    bytes key = b"abc{a\x00b}"
+    bool injected = false
+    assert failAfter(uint64(0))
+    try
+        for i in range(32)
+            assert snapshot.lookup(redis.Cluster.keySlot(key), node) == redis.XREDIS_CLUSTER_VALUE
+            assert node.port == 6379
+        end
+    finally
+        injected = failureTriggered()
+        clearFailure()
+    end
+    assert not injected
+    snapshot.release()
+    bool failed = false
+    assert failAfter(uint64(0))
+    try
+        auto host = node.host()
+    catch Error
+        failed = true
+    finally
+        injected = failureTriggered()
+        clearFailure()
+    end
+    assert failed and injected
+    assert (node.host() ?? b"") == b"h"
+    node.close()
+end
+
+func main(...) as int
+    auto reply = parse(slots())
+    exercise(reply)
+    reply.release()
+    println("xredis topology allocation rollback, lookup and delayed host copy passed")
+    return 0
+end

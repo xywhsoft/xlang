@@ -69,6 +69,20 @@ def build(package, sdk, host_include, repository, out):
         raise ValueError("xredis codec object differs from the checked surface")
     if not imports or "xrtSetErrorInfo" not in imports:
         raise ValueError("xredis codec needs the host error domain")
+    # MinGW probes the stack for the Cluster topology builder. Standalone
+    # static consumers do not link libgcc. Reuse the public-domain probe.
+    stack, stack_receipt = [], None
+    if windows and "___chkstk_ms" in run(["nm", "-u", direct], out, env).split():
+        source = ROOT / "lib/bindings/xmqtt/hosted/win_stack_probe.S"
+        copied = package / "vendor/win_stack_probe.S"
+        shutil.copy2(source, copied)
+        probe = out / "win_stack_probe.o"
+        run(["gcc", "-DCHKSTK_MS=1", "-Wa,--no-pad-sections", "-c", copied, "-o", probe], out, env)
+        if (sha256(copied) != sha256(source) or not re.search(r"^\w+\s+T\s+___chkstk_ms$",
+                run(["nm", "-g", "--defined-only", probe], out, env), re.M)):
+            raise ValueError("unexpected Windows stack probe input or symbol")
+        stack.append(probe)
+        stack_receipt = {"sourceSha256": sha256(copied), "objectSha256": sha256(probe)}
     adapters = {}
     for name in native["cSources"]:
         if name == "native/xredis.c":
@@ -108,7 +122,7 @@ def build(package, sdk, host_include, repository, out):
     static_dir = package / "native/static"
     static_dir.mkdir()
     archive = static_dir / "libxredis_native.a"
-    run(["ar", "rcs", archive, direct], out, env)
+    run(["ar", "rcs", archive, direct, *stack], out, env)
     shutil.copy2(HOSTED / "static_bootstrap.c", static_dir / "bootstrap.c")
     static["artifact"]["cSources"] = [f"../../{name}" for name in native["cSources"]] + ["bootstrap.c"]
     static["artifact"]["includeDirs"] = ["../../include"]
@@ -130,7 +144,7 @@ def build(package, sdk, host_include, repository, out):
         raise ValueError("an xredis native input changed during artifact construction")
     return {"platform": platform, "nativeCompiler": run(["gcc", "--version"], out, env).splitlines()[0],
             "sdkSha256": xrt_sha, "upstreamSha256": xredis_sha, "exports": shared_exports, "imports": imports,
-            "adapters": adapters, "layoutSha256": sha256(include / "xredis_layout.inc"),
+            "stackProbe": stack_receipt, "adapters": adapters, "layoutSha256": sha256(include / "xredis_layout.inc"),
             "auditSha256": sha256(audit_path), "contractSha256": sha256(include / "xredis_host.h"),
             "hostHeaderSha256": sha256(host_header),
             "archiveSha256": sha256(archive), "imageSha256": sha256(image),

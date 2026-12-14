@@ -1,0 +1,58 @@
+import "xredis" as redis
+from "./fixtures/cluster_frames.xl" import readMap, slots, shards
+
+func inspect(bool maps)
+    auto initial = readMap(shards(maps), redis.XREDIS_CLUSTER_SHARDS)
+    auto snapshot = initial.retain()
+    initial.release()
+    auto info = snapshot.info()
+    assert info.Format == redis.XREDIS_CLUSTER_SHARDS and info.Shards == 1 and info.Nodes == 2
+    assert info.Ranges == 2 and info.AssignedSlots == 16374
+    assert info.RetainedReplyBytes > 0 and info.StorageBytes >= 32768
+    auto span = snapshot.range(c_size(1))
+    assert span.First == 12 and span.Last == 16383 and span.Shard == 0 and span.Master == 0
+    auto node = redis.ClusterNode.allocate()
+    assert node.host() == null and node.port == 0
+    assert snapshot.lookup(c_ushort(12), node) == redis.XREDIS_CLUSTER_VALUE
+    assert node.endpoint == redis.XREDIS_CLUSTER_ENDPOINT_HOST
+    assert node.shard == 0 and node.health == redis.XREDIS_CLUSTER_ONLINE
+    assert node.role == redis.XREDIS_CLUSTER_MASTER and node.replicationOffset == 9223372036854775807
+    assert node.port == 6379 and node.tlsPort == 6380
+    assert (node.id() ?? b"") == b"a" and (node.ip() ?? b"") == b"127.0.0.1"
+    auto host = node.host()
+    assert (node.hostname() ?? b"") == b"alpha" and (node.roleText() ?? b"") == b"master"
+    assert (node.healthText() ?? b"") == b"online"
+    snapshot.node(c_size(1), node)
+    snapshot.release()
+    assert (node.id() ?? b"") == b"b" and node.endpoint == redis.XREDIS_CLUSTER_ENDPOINT_SOURCE
+    assert node.replicationOffset == -1 and node.role == redis.XREDIS_CLUSTER_REPLICA
+    assert node.health == redis.XREDIS_CLUSTER_HEALTH_OTHER and (node.healthText() ?? b"") == b"recovering"
+    node.clear()
+    assert node.port == 0 and node.id() == null
+    node.close()
+    assert (host ?? b"") == b"leader"
+end
+
+func replaceOwner()
+    auto legacy = readMap(slots(), redis.XREDIS_CLUSTER_LEGACY_SLOTS)
+    auto node = redis.ClusterNode.allocate()
+    legacy.node(c_size(0), node)
+    legacy.release()
+    assert node.health == redis.XREDIS_CLUSTER_UNREPORTED
+    auto updated = readMap(shards(true), redis.XREDIS_CLUSTER_SHARDS)
+    assert updated.lookup(c_ushort(2), node) == redis.XREDIS_CLUSTER_ABSENT
+    assert (node.host() ?? b"") == b"h"
+    assert updated.lookup(c_ushort(1), node) == redis.XREDIS_CLUSTER_VALUE
+    assert updated.lookup(c_ushort(11), node) == redis.XREDIS_CLUSTER_ABSENT
+    updated.release()
+    assert (node.host() ?? b"") == b"leader"
+    node.close()
+end
+
+func main(...) as int
+    inspect(true)
+    inspect(false)
+    replaceOwner()
+    println("xredis SHARDS and SLOTS, range lookup and retained node views passed")
+    return 0
+end

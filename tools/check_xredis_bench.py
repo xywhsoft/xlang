@@ -8,6 +8,7 @@ WORKLOADS = {"command": ("size", "write"), "reply": ("events", "replies", "get")
              "pubsub": ("encode", "event", "pong"),
              "subscriber": ("delivery", "info", "closedInfo"),
              "subscriptions": ("edit", "snapshot", "replay"),
+             "cluster": ("slot", "lookup", "build", "route"),
              "sentinel": ("discovery", "pool", "snapshot"),
              "session": ("lifecycle", "current"),
              "tracking": ("event", "role", "tracked", "grouped"),

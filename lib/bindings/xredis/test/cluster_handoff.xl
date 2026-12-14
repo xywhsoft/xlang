@@ -1,0 +1,27 @@
+import "xredis" as redis
+from "./fixtures/cluster_frames.xl" import readMap, shards
+
+func inspect(redis.ClusterTopology owner) as func() as int
+    return func() as int
+        auto snapshot = owner.retain()
+        owner.release()
+        auto node = redis.ClusterNode.allocate()
+        assert snapshot.lookup(redis.Cluster.keySlot(b"x"), node) == redis.XREDIS_CLUSTER_VALUE
+        snapshot.release()
+        assert (node.host() ?? b"") == b"leader"
+        int port = int(node.tlsPort)
+        node.close()
+        return port
+    end
+end
+
+func main(...) as int
+    auto snapshot = readMap(shards(true), redis.XREDIS_CLUSTER_SHARDS)
+    auto job = inspect(snapshot.retain())
+    snapshot.release()
+    auto worker = thread(job)
+    assert worker.waitTimeout(30000) and worker.wait()
+    assert worker.exitCode() == 6380
+    println("xredis topology handoff and final release on another worker passed")
+    return 0
+end

@@ -1,0 +1,160 @@
+import "xredis" as redis
+from "./fixtures/pool_peer.xl" import openShared, retireShared
+from "./fixtures/cluster_frames.xl" import readMap, shards
+
+class Target
+    redis.ClusterRoute? route = null
+    redis.ClusterPoolOffer? escaped = null
+end
+
+func attempt(redis.ClusterRoute? current, int mode)
+    if current == null then throw RuntimeError "missing route" end
+    bool denied = false
+    try
+        if mode == 0 then
+            auto delay = current.nextWake()
+        elseif mode == 1 then
+            auto status = current.step()
+        elseif mode == 2 then
+            auto pending = current.pending()
+        elseif mode == 3 then
+            auto snapshot, host, attempted = current.result()
+        elseif mode == 4 then
+            auto nativeResult = current.resultFuture()
+        elseif mode == 5 then
+            current.cancel()
+        else
+            current.close()
+        end
+    catch Error failure
+        denied = true
+    end
+    assert denied
+end
+
+func expired(redis.ClusterPoolOffer? offer)
+    if offer == null then throw RuntimeError "missing saved offer" end
+    bool denied = false
+    try
+        auto address, host = offer.address()
+    catch Error
+        denied = true
+    end
+    assert denied
+end
+
+func providerFailure(redis.ClusterTopology topology, redis.SharedPool pool, bool fail)
+    auto target = Target()
+    auto options = redis.ClusterRoute.configInit()
+    options.Tls = true
+    auto route = redis.ClusterRoute.open(topology, b"source", c_ushort(42), [b"PING"], -1, options,
+        func(redis.ClusterPoolOffer offer) as c_uint
+            auto address, host = offer.address()
+            assert address.Tls and address.Port == 6380 and (host ?? b"") == b"leader"
+            target.escaped = offer
+            for mode in range(7)
+                attempt(target.route, mode)
+            end
+            offer.selectPool(pool)
+            bool denied = false
+            try
+                offer.selectPool(pool)
+            catch Error
+                denied = true
+            end
+            assert denied
+            if fail then throw RuntimeError "provider failed after selection" end
+            return redis.XREDIS_CLUSTER_POOL_DENIED
+        end)
+    target.route = route
+    bool raised = false
+    try
+        assert route.step() == redis.XREDIS_CLUSTER_ROUTE_DONE
+        auto state, current, previous = route.result()
+    catch RuntimeError failure
+        assert failure.message == "provider failed after selection"
+        raised = true
+    end
+    assert raised == fail
+    expired(target.escaped)
+    target.route = null
+    assert route.step() == redis.XREDIS_CLUSTER_ROUTE_DONE
+    assert route.pending() == null and route.resultFuture() == null
+    auto result, host, previousHost = route.result()
+    assert result.Attempts == 0 and result.ProviderCalls == 1 and not result.AdmissionObserved
+    assert result.Status == (fail ? redis.XREDIS_CLUSTER_ROUTE_PROVIDER_ERROR : redis.XREDIS_CLUSTER_ROUTE_POLICY)
+    route.close()
+end
+
+func terminal(redis.ClusterTopology topology, int mode, c_uint expected)
+    auto options = redis.ClusterRoute.configInit()
+    options.MaxWaits = c_size(1)
+    options.RetryDelay = 1
+    if mode == 0 then options.Timeout = 0 end
+    c_ushort slot = c_ushort(mode == 1 ? 5 : 42)
+    auto route = redis.ClusterRoute.open(topology, b"source", slot, [b"PING"], -1, options,
+        func(redis.ClusterPoolOffer offer) as c_uint
+            if mode == 2 then return redis.XREDIS_CLUSTER_POOL_READY end
+            if mode == 3 then return redis.XREDIS_CLUSTER_POOL_MEMORY end
+            if mode == 4 then return redis.XREDIS_CLUSTER_POOL_CLOSED end
+            return redis.XREDIS_CLUSTER_POOL_WAIT
+        end)
+    if mode >= 5 then
+        assert route.step() == redis.XREDIS_CLUSTER_ROUTE_WAIT
+        assert route.pending() == null and route.nextWake() > 0
+        if mode == 5 then
+            route.cancel()
+        else
+            // A due backoff first switches to RESOLVE without invoking the provider.
+            c_int next = redis.XREDIS_CLUSTER_ROUTE_WAIT
+            while next == redis.XREDIS_CLUSTER_ROUTE_WAIT
+                time.sleep(1)
+                next = route.step()
+            end
+            assert next == redis.XREDIS_CLUSTER_ROUTE_MORE
+        end
+    end
+    assert route.step() == redis.XREDIS_CLUSTER_ROUTE_DONE
+    route.cancel()
+    auto result, host, previous = route.result()
+    assert result.Status == expected and result.Attempts == 0
+    assert result.Waits == (mode >= 5 ? 1 : 0)
+    assert result.ProviderCalls == (mode < 2 ? 0 : (mode == 6 ? 2 : 1))
+    assert route.resultFuture() == null and route.nextWake() == 0
+    route.close()
+end
+
+func exercise(NetEngine engine, TcpListener listener)
+    auto topology = readMap(shards(true), redis.XREDIS_CLUSTER_SHARDS)
+    terminal(topology, 0, redis.XREDIS_CLUSTER_ROUTE_TIMEOUT)
+    terminal(topology, 1, redis.XREDIS_CLUSTER_ROUTE_NO_ROUTE)
+    terminal(topology, 2, redis.XREDIS_CLUSTER_ROUTE_PROVIDER_ERROR)
+    terminal(topology, 3, redis.XREDIS_CLUSTER_ROUTE_MEMORY)
+    terminal(topology, 4, redis.XREDIS_CLUSTER_ROUTE_CLOSED)
+    terminal(topology, 5, redis.XREDIS_CLUSTER_ROUTE_CANCELLED)
+    terminal(topology, 6, redis.XREDIS_CLUSTER_ROUTE_OVERLOADED)
+    auto pool = openShared(engine, listener)
+    auto peer = listener.accept(5000)
+    providerFailure(topology, pool, false)
+    providerFailure(topology, pool, true)
+    retireShared(pool, peer)
+    topology.release()
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            exercise(engine, listener)
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xredis Cluster provider lifetime, reentry, terminal cases and bounded waits passed")
+    return 0
+end

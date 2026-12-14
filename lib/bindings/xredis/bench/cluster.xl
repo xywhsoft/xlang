@@ -1,0 +1,91 @@
+import "xredis" as redis
+
+extern "RedisSample" struct Sample @header("cluster_reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xredisSampleHeap" @header("cluster_reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xredisSampleCluster" @header("cluster_reference.h") @no_raise @c_output(3,1) func reference(redis.Reply reply, c_size count, c_int scenario) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func report(int count, c_double elapsed, Sample before, Sample after)
+    assert elapsed >= 0
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func buildMap(redis.Reply reply, redis.ClusterTopologySlot slot) as redis.ClusterTopology
+    auto code = redis.ClusterTopology.open(reply, redis.XREDIS_CLUSTER_LEGACY_SLOTS, slot)
+    if code != redis.XREDIS_CLUSTER_VALUE then slot.raiseCause() end
+    return slot.take()
+end
+
+func denyRoute(redis.ClusterTopology topology, bytes source, array<bytes> command,
+               redis.ClusterRouteConfig config, redis.ClusterPoolProc provider)
+    auto route = redis.ClusterRoute.open(topology, source, c_ushort(15880), command, -1, config, provider)
+    auto status = route.step()
+    auto result, host, previous = route.result()
+    assert status == redis.XREDIS_CLUSTER_ROUTE_DONE and result.Status == redis.XREDIS_CLUSTER_ROUTE_POLICY
+    assert result.Attempts == 0 and result.ProviderCalls == 1 and (host ?? b"") == b"h" and previous == null
+    route.close()
+end
+
+func batch(redis.Reply reply, bool native, int count, c_int scenario)
+    if native then
+        auto sample = reference(reply, c_size(count), scenario)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    bytes key = b"profile:{user:42}"
+    bytes source = b"source"
+    array<bytes> command = [b"GET", key]
+    auto config = redis.ClusterRoute.configInit()
+    redis.ClusterPoolProc provider = func(redis.ClusterPoolOffer offer) as c_uint
+        auto address, host = offer.address()
+        return address.Port == 6379 and offer.remaining > 0 ? redis.XREDIS_CLUSTER_POOL_DENIED : redis.XREDIS_CLUSTER_POOL_ERROR
+    end
+    auto slot = redis.ClusterTopologySlot.allocate()
+    auto topology = buildMap(reply, slot)
+    auto node = redis.ClusterNode.allocate()
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 0 then
+            auto number = redis.Cluster.keySlot(key)
+            assert number == 15880
+        elseif scenario == 1 then
+            auto status = topology.lookup(c_ushort(15880), node)
+            assert status == redis.XREDIS_CLUSTER_VALUE and node.port == 6379
+        elseif scenario == 2 then
+            auto copy = buildMap(reply, slot)
+            copy.release()
+        else
+            denyRoute(topology, source, command, config, provider)
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    node.close()
+    topology.release()
+    slot.close()
+    report(count, elapsed, before, after)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    assert args[3] == "slot" or args[3] == "lookup" or args[3] == "build" or args[3] == "route"
+    bool native = args[1] == "c"
+    c_int scenario = c_int(args[3] == "slot" ? 0 : (args[3] == "lookup" ? 1 : (args[3] == "build" ? 2 : 3)))
+    int count = int(args[2])
+    assert count > 0 and count <= 100000
+    auto reader = redis.ReplyReader.open()
+    auto reply = reader.feed(b"*1\r\n*3\r\n:0\r\n:16383\r\n*2\r\n+h\r\n:6379\r\n")
+    reader.close()
+    if reply == null then throw RuntimeError "missing SLOTS reply" end
+    batch(reply, native, 1, scenario)
+    batch(reply, native, count, scenario)
+    reply.release()
+    return 0
+end

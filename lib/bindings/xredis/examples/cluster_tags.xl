@@ -1,0 +1,14 @@
+import "xredis" as redis
+
+func main(...) as int
+    // Hash the text between the first { and its next } if that text is nonempty.
+    auto profile = redis.Cluster.keySlot(b"profile:{user:42}")
+    auto orders = redis.Cluster.keySlot(b"orders:{user:42}:recent")
+    assert profile == redis.Cluster.keySlot(b"user:42") and orders == profile
+    println("profile", profile, "orders", orders)
+
+    // An empty first pair uses the entire key, including later braces.
+    auto full = redis.Cluster.keySlot(b"a{}b{foo}")
+    println("whole key", full)
+    return 0
+end

@@ -18,7 +18,16 @@ from xrt_declaration_probe import declaration_probe, field_names
 
 PACKAGE = BINDINGS / "xredis"
 HOST = ROOT / "src/runtime/xl6_host_xrt_symbols.h"
-CONTRACTS = {"command_contract": "xredis binary command and prefix checks passed",
+CONTRACTS = {"cluster_slots": "xredis binary slots, hash tags and redirect classes passed",
+             "cluster_topology": "xredis SHARDS and SLOTS, range lookup and retained node views passed",
+             "cluster_failures": "xredis topology bounds, ownership rollback and invalid indices passed",
+             "cluster_handoff": "xredis topology handoff and final release on another worker passed",
+             "cluster_allocations": "xredis topology allocation rollback, lookup and delayed host copy passed",
+             "cluster_route": "xredis MOVED, adjacent ASKING, final control rejection and retained native results passed",
+             "cluster_route_failures": "xredis Cluster provider lifetime, reentry, terminal cases and bounded waits passed",
+             "cluster_route_stop": "xredis Cluster in-flight cancellation, redirect limits and non-replay passed",
+             "cluster_route_allocations": "xredis Cluster route argument rejection, factory rollback and snapshot retry passed",
+             "command_contract": "xredis binary command and prefix checks passed",
              "command_failures": "xredis command errors and retry passed",
              "command_allocations": "xredis allocation recovery passed",
              "reply_contract": "xredis owned replies, metadata, scalar forms and lifetimes passed",
@@ -33,6 +42,7 @@ CONTRACTS = {"command_contract": "xredis binary command and prefix checks passed
              "subscriber_contract": "xredis subscriber duplicate ACKs, shared notifications, FIFO batches and closed queue passed",
              "subscriber_failures": "xredis subscriber mode rejection, registry rollback and close notifications passed",
              "subscriber_allocations": "xredis subscriber adoption, epoch, command and batch allocation recovery passed",
+             "sentinel_reentry": "xredis Sentinel discovery rejects recursive use and close",
              "sentinel_allocations": "xredis Sentinel allocation rollback and notification lifetime passed",
              "sentinel_callbacks": "xredis Sentinel callback lifetime and exception before and after connect passed",
              "sentinel_contract": "xredis Sentinel seed fallback, role verification and one-shot handoff passed",
@@ -74,7 +84,11 @@ CONTRACTS = {"command_contract": "xredis binary command and prefix checks passed
              "pool_connect_failures": "xredis pool rejection, outage deadlines, cancellation and shutdown passed",
              "pool_factory_lifetime": "xredis expired attempts and exception-safe client transfer passed",
              "pool_allocations": "xredis pool creation, acquisition and factory rollback passed"}
-EXAMPLES = {"sentinel_seeds": "seed 0 unreachable\nseed 1 authentication failed\nstopped after 2 seeds",
+EXAMPLES = {"cluster_tags": "profile 15880 orders 15880\nwhole key 976",
+            "cluster_redirect": "MOVED 15880 refresh map\nASK 15880 same host port 6382",
+            "cluster_shards": "slot 15880 primary port 6381\nslot 1 unassigned",
+            "cluster_policy": "check slot 15880 port 6381\ndenied before send, attempts 0",
+            "sentinel_seeds": "seed 0 unreachable\nseed 1 authentication failed\nstopped after 2 seeds",
             "sentinel_handoff": "verified primary port 6379\nPING on transferred connection",
             "sentinel_switch": "generation 1 port 6101\ngeneration 2 port 6102",
             "ping": "PING 14", "binary_set": "SET 31", "read_reply": "payload bytes 5",
@@ -97,7 +111,7 @@ MODULES = ("COMMAND", "READER", "REPLY", "CLIENT", "DIAL", "TRANSACTION", "WATCH
            "POOL", "POOL_TRANSACTION", "POOL_WATCH", "POOL_ASKING", "POOL_SHARED", "POOL_SHARED_ASKING",
            "POOL_CONNECT", "POOL_SHARED_CONNECT", "PUBSUB", "SUBSCRIBER", "SUBSCRIBER_NOTIFY", "SUBSCRIPTIONS",
            "SUBSCRIPTION_SESSION", "TRACKING", "ROLE", "ROLE_CLIENT",
-           "SENTINEL", "SENTINEL_POOL", "SENTINEL_EVENTS")
+           "SENTINEL", "SENTINEL_POOL", "SENTINEL_EVENTS", "CLUSTER_TOPOLOGY", "CLUSTER_ROUTE")
 TLS_MODULES = {"XRT_MODULE_TLS_" + part for part in (
     "STREAM", "CLIENT_AUTH", "CLIENT_RESUME", "RECORD_AES", "RECORD_CHACHA", "SCHEDULE_SHA256",
     "SCHEDULE_SHA384", "KEY_EXCHANGE_X25519", "KEY_EXCHANGE_P256", "KEY_EXCHANGE_P384")}
@@ -314,6 +328,8 @@ def pool_contract(language, client, unit):
 
 def connector_contract(table, language, unit):
     signatures = {
+        "xredisclusterpoolproc": "typedef xredisclusterpoolstatus (*xredisclusterpoolproc)(const xredisclusteraddress* Address,"
+                                  " int64 Remaining, ptr Data, xredispool** Pool);",
         "xredissentinelseedconnect": "typedef xredissentinelstatus (*xredissentinelseedconnect)(xnetengine* Engine,"
                                       "size_t Seed,int64 Timeout,ptr Data,xredisclient** Client);",
         "xredissentinelmasterconnect": "typedef xredissentinelstatus (*xredissentinelmasterconnect)(xnetengine* Engine,"
@@ -593,14 +609,17 @@ def sentinel_contract(sentinel, discovery, maintenance, pool, pool_unit):
     for token in ('@factory(5,0,_destroyDiscovery) func open(NetEngine engine, SentinelConfig config, bytes service,',
                   '@factory(1,0,_destroyDiscoveryPending) func pending() as SentinelPending?',
                   '@factory(1,0,_releaseClient) func takeClient() as Client',
-                  'extern "xl6RedisSentinelDiscoveryNextWake" @no_raise func nextWake() as c_double',
+                  'extern "xl6RedisSentinelDiscoveryNextWake" @no_raise @c_output(1,1) func nextWake() as c_double',
                   'extern "xrtFutureDestroy" @header("xlang_xredis_client.h") @no_raise @nonblocking '
                   '@c_result("local_drop") func _destroyDiscoveryPending(SentinelPending pending)',
                   'extern "xl6RedisSentinelPoolEventSnapshot" @no_raise @c_output(1,1) func info() as SentinelPoolInfo',
                   '@factory(1,0,_dropPool) func retain() as Pool', 'export typedef SentinelPoolNotify = func(SentinelPoolEvent)'):
         if token not in sentinel:
             raise ValueError(f"review Redis Sentinel callback or view: {token}")
-    if (discovery.count("xl6CallbackFailureRecordV1(result)") != 1
+    if (discovery.count("discoveryIdle(discovery)") != 6 or ".RequestClose = discoveryIdle" not in discovery
+            or "visit(discovery->Factories.Owner.reference, user)" not in discovery
+            or "discovery->Active = true;" not in discovery or "discovery->Active = false;" not in discovery
+            or discovery.count("xl6CallbackFailureRecordV1(result)") != 1
             or maintenance.count("xl6CallbackFailureRecordV1(result)") != 2
             or any(token not in discovery for token in (
                 "owner->Hold(owner->reference.Data)", "group->Owner.Drop(group->Owner.reference.Data)",
@@ -630,6 +649,47 @@ def sentinel_contract(sentinel, discovery, maintenance, pool, pool_unit):
         raise ValueError("review Redis Sentinel lifetime and handoff")
 
 
+def cluster_contract(topology, unit, route, routing):
+    if (unit.count("if (change && !xredisClusterTopologyRetain(topology))") != 2
+            or unit.count("bool change = storage->Owner != topology;") != 2
+            or any(token not in unit for token in (
+                "xredisClusterTopologyCreate(reply, format, limits, &slot->Pending)", "slot->Pending = NULL;",
+                "*status == XREDIS_CLUSTER_ERROR || *status == XREDIS_CLUSTER_MEMORY",
+                "slot->Cause = xrtTakeError()", "if (slot->Pending) xredisClusterTopologyRelease(slot->Pending)",
+                "if (!xredisClusterTopologyRetain(topology)) return -1;",
+                "if (storage->Owner) xredisClusterTopologyRelease(storage->Owner);",
+                "if (change) finishClusterNode(storage, topology, status == XREDIS_CLUSTER_VALUE);",
+                "if (change) finishClusterNode(storage, topology, found);",
+                'REDIS_POLICY(ClusterTopology, "xredis.cluster.topology", releaseClusterTopology, XL6_FOREIGN_VIEW_THREAD_NEUTRAL_LEAF)'))
+            or any(token not in topology for token in (
+                '@c_bytes_view(0) @c_output(1,1) func keySlot(bytes key) as c_ushort',
+                '@c_const(0) @c_outputs(2,3,4) @c_status(1) @c_output_view(4,"bytes") func redirectRead(',
+                '@factory(1,0,_releaseTopology) func take() as ClusterTopology',
+                '@c_ref(2) @c_output(4,1) func open(Reply reply, c_uint format, ClusterLimits limits,',
+                '@c_result("integer_min",0) func lookup(c_ushort slot, ClusterNode node) as c_int'))):
+        raise ValueError("review Redis Cluster topology and node ownership")
+    if (routing.count("clusterRouteIdle(route)") != 6
+            or any(token not in routing for token in (
+                "owner->Hold(owner->reference.Data)", "route->Owner.Drop(route->Owner.reference.Data)",
+                "if (!xredisPoolRetain(pool->Native)) return false;", "offer->Selected = pool->Native;",
+                "if (!offer.Selected) return XREDIS_CLUSTER_POOL_ERROR;", "xredisPoolRelease(offer.Selected);",
+                "xl6CallbackFailureRecordV1(result)", "route->Provider(&offer, route->Data)",
+                "xredisClusterRouteCreate(topology, origin, slot, args, count, &options, &route->Native)",
+                "route->Active = true;", "route->Active = false;", ".RequestClose = clusterRouteIdle",
+                "visit(route->Owner.reference, user)", "return clusterNative(future, result.UsedAsking, output);",
+                "if (xl6RedisClusterNativeAsking(request)) return xl6RedisAskingPoll(request, output);",
+                "return xl6RedisRequestPoll(request, &output->Query);",
+                "xl6RedisClusterNativeAsking(request) ? xl6RedisAskingControlReply(request, output) : 0",
+                "!xl6RedisClusterNativeAsking(request) || xl6RedisAskingRaiseControlCause(request)"))
+            or any(token not in route for token in (
+                'export typedef ClusterPoolProc = func(ClusterPoolOffer) as c_uint',
+                '@c_ref(5) @c_owned_callback(6,-1,"XL6RedisPoolOwner",2) @c_result("owned_view") @factory(9,0,_destroyRoute)',
+                'func selectPool(SharedPool pool)', '@factory(1,0,_dropClusterPending) func pending() as ClusterPending?',
+                '@factory(1,0,_dropClusterNative) func resultFuture() as ClusterNative?',
+                '@c_output_view(2,"bytes") @c_output_view(3,"bytes") func result() as (ClusterRouteResult,bytes?,bytes?)'))):
+        raise ValueError("review Redis Cluster provider, native outcomes and route lifetime")
+
+
 def language_mapping(table, manifest):
     artifact = manifest["artifact"]
     if set(artifact.get("runtimeSymbols", ())) != {
@@ -654,7 +714,7 @@ def language_mapping(table, manifest):
     pubsub_contract((PACKAGE / "src/pubsub.xl").read_text(encoding="utf8"), pubsub_adapter)
     if "src/subscriber.xl" not in artifact["xlSources"]:
         raise ValueError("missing Redis subscriber definitions")
-    for name in ("tracking", "role", "sentinel"):
+    for name in ("tracking", "role", "sentinel", "cluster_topology", "cluster_route"):
         if (f"src/{name}.xl" not in artifact["xlSources"]
                 or f'#include "{name}.inc"' not in (PACKAGE / "native/client.c").read_text(encoding="utf8")
                 or f'#include "xlang_xredis_{name}.h"' not in (PACKAGE / "include/xlang_xredis_client.h").read_text(encoding="utf8")):
@@ -665,7 +725,8 @@ def language_mapping(table, manifest):
         raise ValueError("missing Redis subscription recovery definitions")
     language = "\n".join((PACKAGE / name).read_text(encoding="utf8") for name in artifact["xlSources"]
                          if name not in ("src/pool.xl", "src/subscriber.xl", "src/subscriptions.xl",
-                                         "src/session.xl", "src/tracking.xl", "src/role.xl", "src/sentinel.xl"))
+                                         "src/session.xl", "src/tracking.xl", "src/role.xl", "src/sentinel.xl",
+                                         "src/cluster_topology.xl", "src/cluster_route.xl"))
     adapter = "\n".join(p.read_text(encoding="utf8") for p in [
         *sorted((PACKAGE / "include").glob("*.h")),
         *(PACKAGE / name for name in artifact["cSources"] if name != "native/xredis.c")])
@@ -706,12 +767,22 @@ def language_mapping(table, manifest):
     sentinel_contract(sentinel, discovery, maintenance, pool, pool_unit)
     language += "\n" + sentinel
     adapter += "\n" + discovery + "\n" + maintenance
+    topology = (PACKAGE / "src/cluster_topology.xl").read_text(encoding="utf8")
+    topology_unit = (PACKAGE / "native/cluster_topology.inc").read_text(encoding="utf8")
+    route = (PACKAGE / "src/cluster_route.xl").read_text(encoding="utf8")
+    route_unit = (PACKAGE / "native/cluster_route.inc").read_text(encoding="utf8")
+    cluster_contract(topology, topology_unit, route, route_unit)
+    language += "\n" + topology + "\n" + route
+    adapter += "\n" + topology_unit + "\n" + route_unit
     entries = re.findall(r"^export const (?:c_int|c_uint|uint64|c_size) (XREDIS_\w+) = (-?\d+)$", language, re.M)
     constants = dict(entries)
     expected = selected(table["enumerators"]).keys() | selected(table["macros"]).keys()
     if len(entries) != len(constants) or constants.keys() != expected:
         raise ValueError(f"review Redis constant mappings: {sorted(constants.keys() ^ expected)}")
     groups = {"Command": ("size", "write"),
+              "Cluster": ("keySlot", "limitsInit", "redirectRead"),
+              "ClusterTopology": ("open", "retain", "release", "info", "lookup", "node", "range"),
+              "ClusterRoute": ("configInit", "open", "step", "pending", "nextWake", "result", "resultFuture", "cancel", "close"),
               "SentinelDiscovery": ("configInit", "open", "step", "pending", "nextWake", "result", "takeClient",
                                     "cancel", "close"),
               "Tracking": ("configInit", "eventRead"),
@@ -769,7 +840,8 @@ def language_mapping(table, manifest):
             matches = re.findall(rf'^    (?:static )?extern "{target}" .* func {method}\(.*$', block, re.M)
             count = {"open": 2, "connect": 2, "connectInit": 2, "dial": 4, "dialAddresses": 4,
                      "start": 2, "subscriberStart": 2}.get(method, 1)
-            if method in ("open", "connect") and group in ("Pool", "SharedPool", "SubscriptionSession", "SentinelDiscovery"):
+            if method in ("open", "connect") and group in (
+                    "Pool", "SharedPool", "SubscriptionSession", "SentinelDiscovery", "ClusterRoute"):
                 count = 1
             if group == "Role" and method == "read":
                 count = 2
@@ -789,8 +861,6 @@ def language_mapping(table, manifest):
                 impl = "visit" + suffix if visitor else target
                 result_type = "void" if (group in ("PubSub", "Tracking") and method.endswith("Read")
                                          or native == "xredisSubscriptionSnapshotAt") else "(?:bool|int)"
-                if native == "xredisSentinelDiscoveryNextWake":
-                    result_type = "double"
                 body = re.search(rf'^(?:static (?:inline )?)?{result_type} {impl}\([^{{;]*\)\s*{{(.*?)^\}}',
                                  adapter, re.M | re.S)
                 if not body or len(re.findall(rf'\b{native}\(', body[1])) != 1:
@@ -800,7 +870,7 @@ def language_mapping(table, manifest):
         raise ValueError("incomplete Redis API mapping")
     callback, = table["callbacks"]["xredisreadproc"]
     if (callback["declaration"] != "typedef xredisreadaction (*xredisreadproc)(const xredisreadevent* Event, ptr User);"
-            or language.count('@lifetime("callback")') != 7 or 'export typedef ReadProc = func(ReadEvent) as c_int' not in language
+            or language.count('@lifetime("callback")') != 8 or 'export typedef ReadProc = func(ReadEvent) as c_int' not in language
             or language.count(',-1,"XL6RedisReadOwner",2)') != 2 or ".TraceRaw = traceReader" not in adapter
             or ".RequestClose = idle" not in adapter or "owner->Hold(" not in adapter or "reader->Owner.Drop(" not in adapter):
         raise ValueError("review Redis callback ABI and ownership")
@@ -809,7 +879,14 @@ def language_mapping(table, manifest):
         if record["kind"] == "enum":
             continue
         expected = list(field_names(record["fieldDeclarations"]))
-        if name == "xredissentinelendpoint":
+        if name == "xredisclusternode":
+            block = topology.split("class ClusterNode ")[1].split("\nend")[0]
+            actual = re.findall(r'extern "xl6RedisClusterNode(\w+)" @no_raise @c_result\("bytes_view"\)', block)
+            for label in actual:
+                if f"xl6RedisClusterNode{label}(xredisclusternode* node) {{ return node->{label}; }}" not in adapter:
+                    raise ValueError("review Redis Cluster node text")
+            actual += re.findall(r'extern "(\w+)" @c_field get ', block)
+        elif name == "xredissentinelendpoint":
             if ('*port = endpoint->Port;' not in discovery or '*host = endpoint->Host;' not in discovery
                     or '@c_output_view(2,"bytes") func endpoint() as (c_ushort,bytes?)' not in sentinel):
                 raise ValueError("review Redis Sentinel endpoint")
@@ -838,6 +915,10 @@ def language_mapping(table, manifest):
                         "xredistrackingconfig": "XL6RedisTrackingConfig", "xredistrackingresult": "XL6RedisTrackingResult",
                         "xrediscachingresult": "XL6RedisCachingResult", "xredistrackingevent": "XL6RedisTrackingEvent",
                         "xredisrolecursor": "XL6RedisRoleCursor", "xredisroleinfo": "XL6RedisRoleInfo",
+                        "xredisclusterredirect": "XL6RedisClusterRedirect",
+                        "xredisclusteraddress": "XL6RedisClusterAddress",
+                        "xredisclusterrouteconfig": "XL6RedisClusterRouteConfig",
+                        "xredisclusterrouteresult": "XL6RedisClusterRouteResult",
                         "xredissentinelconfig": "XL6RedisSentinelConfig", "xredissentinelresult": "XL6RedisSentinelResult",
                         "xredissentinelpoolconfig": "XL6RedisSentinelPoolConfig",
                         "xredisrolereplica": "XL6RedisRoleReplica",
@@ -912,6 +993,27 @@ def language_mapping(table, manifest):
                 if re.findall(r"replica\.(\w+)", role_unit) != [*actual, "Host"]:
                     raise ValueError("review Redis replica address")
                 actual.insert(0, "Host")
+            elif name == "xredisclusterredirect":
+                if re.findall(r"redirect\.(\w+)", topology_unit) != [*actual, "Host"]:
+                    raise ValueError("review Redis Cluster redirect")
+                actual.insert(3, "Host")
+            elif name == "xredisclusteraddress":
+                if (re.findall(r"address->(\w+)", route_unit) != actual or "*host = offer->Address->Host;" not in route_unit
+                        or "*host = result->Address.Host;" not in route_unit
+                        or "*attemptHost = result->AttemptAddress.Host;" not in route_unit):
+                    raise ValueError("review Redis Cluster endpoint addresses")
+                actual.insert(0, "Host")
+            elif name == "xredisclusterrouteconfig":
+                projected, = re.findall(r"\(XL6RedisClusterRouteConfig\)\{(.*?)\};", route_unit, re.S)
+                native, = re.findall(r"xredisclusterrouteconfig options = \{(.*?)\};", route_unit, re.S)
+                if (re.findall(r"config->(\w+)", projected) != actual or re.findall(r"config->(\w+)", native) != actual
+                        or "config->Tls, clusterProvider, route" not in native):
+                    raise ValueError("review Redis Cluster provider")
+                actual += ["GetPool", "Data"]
+            elif name == "xredisclusterrouteresult":
+                projected, = re.findall(r"\(XL6RedisClusterRouteResult\)\{(.*?)\};", route_unit, re.S)
+                if re.findall(r"result->(\w+)", projected) != actual:
+                    raise ValueError("review Redis Cluster route result fields")
             elif name == "xredissentinelconfig":
                 projected, = re.findall(r"\(XL6RedisSentinelConfig\)\{(.*?)\};", discovery, re.S)
                 native, = re.findall(r"\(xredissentinelconfig\)\{(.*?)\};", discovery, re.S)

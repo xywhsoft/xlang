@@ -9,7 +9,7 @@
     "cSources": ["native/xredis.c", "native/reply.c", "native/reader.c", "native/client.c"],
     "xlSources": ["src/command.xl", "src/reply.xl", "src/reader.xl", "src/client.xl", "src/pool.xl",
                   "src/pubsub.xl", "src/subscriber.xl", "src/subscriptions.xl", "src/session.xl",
-                  "src/tracking.xl", "src/role.xl", "src/sentinel.xl"],
+                  "src/tracking.xl", "src/role.xl", "src/sentinel.xl", "src/cluster_topology.xl", "src/cluster_route.xl"],
     "includeDirs": ["include"],
     "runtimeSymbols": ["xl6ExecutionResourceEnterV1", "xl6ExecutionResourceLeaveV1",
                        "xl6NativeHandleAccessBeginV1", "xl6NativeHandleAccessEndV1",

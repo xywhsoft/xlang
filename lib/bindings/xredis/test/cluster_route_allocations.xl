@@ -1,0 +1,80 @@
+import "xredis" as redis
+from "./fixtures/cluster_frames.xl" import readMap, slots
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func rejection(redis.ClusterTopology topology, redis.ClusterPoolProc provider, int mode)
+    auto options = redis.ClusterRoute.configInit()
+    if mode == 0 then options.MaxCommandBytes = c_size(1) end
+    if mode == 1 then options.Size = c_size(0) end
+    if mode == 2 then options.MaxStorageBytes = c_size(1) end
+    c_ushort slot = c_ushort(mode == 3 ? 16384 : 42)
+    bool failed = false
+    try
+        auto route = redis.ClusterRoute.open(topology, b"source", slot, [b"PING"], mode == 4 ? 0 : (mode == 5 ? -2 : -1), options, provider)
+        route.close()
+    catch Error
+        failed = true
+    end
+    assert failed
+end
+
+func allocate(redis.ClusterTopology topology, redis.ClusterPoolProc provider) as redis.ClusterRoute
+    auto config = redis.ClusterRoute.configInit()
+    array<bytes> command = [b"GET", b"key"]
+    bytes origin = b"source"
+    for budget in range(96)
+        redis.ClusterRoute? route = null
+        bool injected = false
+        bool raised = false
+        assert failAfter(uint64(budget))
+        try
+            route = redis.ClusterRoute.open(topology, origin, c_ushort(42), command, -1, config, provider)
+        catch Error
+            raised = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        if route != null then
+            assert not raised and not injected and budget > 0
+            return route
+        end
+        assert raised and injected
+    end
+    throw RuntimeError "no successful route allocation"
+end
+
+func main(...) as int
+    auto topology = readMap(slots(), redis.XREDIS_CLUSTER_LEGACY_SLOTS)
+    c_uint denied = redis.XREDIS_CLUSTER_POOL_DENIED
+    redis.ClusterPoolProc provider = func(redis.ClusterPoolOffer offer) as c_uint
+        return denied
+    end
+    for mode in range(6)
+        rejection(topology, provider, mode)
+    end
+    auto route = allocate(topology, provider)
+    topology.release()
+    assert route.step() == redis.XREDIS_CLUSTER_ROUTE_DONE
+    bool failed = false
+    bool injected = false
+    assert failAfter(uint64(0))
+    try
+        auto state, first, last = route.result()
+    catch Error
+        failed = true
+    finally
+        injected = failureTriggered()
+        clearFailure()
+    end
+    assert failed and injected
+    auto result, host, attempted = route.result()
+    route.close()
+    assert result.Status == redis.XREDIS_CLUSTER_ROUTE_POLICY and result.ProviderCalls == 1
+    assert (host ?? b"") == b"h" and attempted == null
+    println("xredis Cluster route argument rejection, factory rollback and snapshot retry passed")
+    return 0
+end

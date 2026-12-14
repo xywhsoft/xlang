@@ -34,7 +34,7 @@ int xl6RedisSentinelDiscoveryCreate(xvalue* engine, const XL6RedisSentinelConfig
     const XL6RedisDiscoveryHandlers* handlers, const XL6RedisPoolOwner* owner, XL6RedisDiscovery** output);
 int xl6RedisSentinelDiscoveryStep(XL6RedisDiscovery* discovery);
 int xl6RedisSentinelDiscoveryPending(XL6RedisDiscovery* discovery, xfuture** output);
-double xl6RedisSentinelDiscoveryNextWake(XL6RedisDiscovery* discovery);
+int xl6RedisSentinelDiscoveryNextWake(XL6RedisDiscovery* discovery, double* output);
 int xl6RedisSentinelDiscoveryResult(XL6RedisDiscovery* discovery, XL6RedisSentinelResult* result, xbytesview* host);
 int xl6RedisSentinelDiscoveryTakeClient(XL6RedisDiscovery* discovery, XL6RedisClient** output);
 bool xl6RedisSentinelDiscoveryCancel(XL6RedisDiscovery* discovery);

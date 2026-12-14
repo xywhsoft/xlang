@@ -1,0 +1,75 @@
+import "xredis" as redis
+from "./fixtures/pool_peer.xl" import openShared, retireShared, expectValue, respondRoute, expect, send
+from "./fixtures/cluster_frames.xl" import readMap, slots
+
+func stop(NetEngine engine, TcpListener listener, int mode, c_uint expected)
+    auto pool = openShared(engine, listener)
+    auto peer = listener.accept(5000)
+    auto topology = readMap(slots(), redis.XREDIS_CLUSTER_LEGACY_SLOTS)
+    auto config = redis.ClusterRoute.configInit()
+    if mode == 1 then config.MaxRedirects = c_size(0) end
+    auto route = redis.ClusterRoute.open(topology, b"source", c_ushort(42), [b"HOLD"], 2, config,
+        func(redis.ClusterPoolOffer offer) as c_uint
+            offer.selectPool(pool)
+            return redis.XREDIS_CLUSTER_POOL_READY
+        end)
+    topology.release()
+    bytes command = b"*1\r\n$4\r\nHOLD\r\n"
+    bytes error = b"MOVED 42 target:6381"
+    if mode == 0 then
+        assert route.step() == redis.XREDIS_CLUSTER_ROUTE_WAIT
+        auto pending = route.pending()
+        if pending == null then throw RuntimeError "missing pending attempt" end
+        expect(peer, command)
+        route.cancel()
+        assert pending.waitFor(5000) == redis.XWAIT_OK
+        pending.close()
+        send(peer, b"-MOVED 42 late:6381\r\n")
+    else
+        if mode == 2 then error = b"MOVED 43 other:6381" end
+        if mode == 3 then error = b"ASK 42 ?:6381" end
+        respondRoute(route, peer, command, b"-" + error + b"\r\n")
+    end
+    assert route.step() == redis.XREDIS_CLUSTER_ROUTE_DONE
+    assert route.step() == redis.XREDIS_CLUSTER_ROUTE_DONE
+    auto result, host, last = route.result()
+    assert result.Status == expected and result.ProviderCalls == 1
+    assert result.Attempts == 1 and result.Redirects == 0 and not result.UsedAsking
+    assert (host ?? b"") == b"h" and (last ?? b"") == b"h"
+    auto attempt = route.resultFuture()
+    if attempt == null then throw RuntimeError "missing retained result" end
+    route.close()
+    retireShared(pool, peer)
+    auto done, outcome = attempt.poll()
+    assert done == 1 and not attempt.usedAsking()
+    if mode == 0 then
+        assert outcome.Query.Status == redis.XREDIS_REQUEST_CANCELLED
+        assert outcome.Query.Delivery == redis.XREDIS_MAY_HAVE_EXECUTED and attempt.reply() == null
+    else
+        assert outcome.Query.Status == redis.XREDIS_REQUEST_SERVER_ERROR
+        assert outcome.Query.Delivery == redis.XREDIS_REPLIED
+        expectValue(attempt.reply(), error)
+    end
+    attempt.close()
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            stop(engine, listener, 0, redis.XREDIS_CLUSTER_ROUTE_CANCELLED)
+            stop(engine, listener, 1, redis.XREDIS_CLUSTER_ROUTE_LIMIT)
+            stop(engine, listener, 2, redis.XREDIS_CLUSTER_ROUTE_PROTOCOL)
+            stop(engine, listener, 3, redis.XREDIS_CLUSTER_ROUTE_POLICY)
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xredis Cluster in-flight cancellation, redirect limits and non-replay passed")
+    return 0
+end

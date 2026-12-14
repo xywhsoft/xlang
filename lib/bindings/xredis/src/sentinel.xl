@@ -147,7 +147,7 @@ export extern "XL6RedisDiscovery*" class SentinelDiscovery @header("xlang_xredis
     static extern "xl6RedisSentinelDiscoveryCreate" @no_raise @c_ref(1) @c_bytes_view(2) @c_pack(3,"XL6RedisDiscoveryHandlers",3,2) @c_pack_callback_group(3,"Data",4) @c_pack_field(3,"Seed",3,"owned_callback") @c_pack_field(3,"Master",4,"owned_callback") @c_owned_callback(3,-1,"XL6RedisPoolOwner",0) @c_owned_callback(4,-1,"XL6RedisPoolOwner",0) @c_result("owned_view") @factory(5,0,_destroyDiscovery) func open(NetEngine engine, SentinelConfig config, bytes service, SentinelSeedConnect seed, SentinelMasterConnect master) as SentinelDiscovery
     extern "xl6RedisSentinelDiscoveryStep" @no_raise @c_result("integer_min",0) func step() as c_int
     extern "xl6RedisSentinelDiscoveryPending" @no_raise @c_result("owned_view") @factory(1,0,_destroyDiscoveryPending) func pending() as SentinelPending?
-    extern "xl6RedisSentinelDiscoveryNextWake" @no_raise func nextWake() as c_double
+    extern "xl6RedisSentinelDiscoveryNextWake" @no_raise @c_output(1,1) func nextWake() as c_double
     extern "xl6RedisSentinelDiscoveryResult" @no_raise @c_outputs(1,2) @c_status(1) @c_output_view(2,"bytes") func result() as (SentinelResult,bytes?)
     extern "xl6RedisSentinelDiscoveryTakeClient" @no_raise @c_result("owned_view") @factory(1,0,_releaseClient) func takeClient() as Client
     extern "xl6RedisSentinelDiscoveryCancel" @no_raise @c_result("bool_status") func cancel()

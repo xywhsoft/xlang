@@ -38,10 +38,15 @@ class RedisMappingTests(unittest.TestCase):
 
     def test_upstream_subset(self):
         mapping, constants, records = self.audit()
-        self.assertEqual(len(mapping), 158)
-        self.assertEqual(len(constants), 222)
-        self.assertEqual(sum(map(len, records.values())), 362)
-        self.assertEqual(len(records), 57)
+        self.assertEqual(len(mapping), 177)
+        self.assertEqual(len(constants), 269)
+        self.assertEqual(sum(map(len, records.values())), 437)
+        self.assertEqual(len(records), 65)
+        self.assertEqual(mapping["xredisClusterKeySlot"], "Cluster.keySlot")
+        self.assertEqual(mapping["xredisClusterTopologyCreate"], "ClusterTopology.open")
+        self.assertEqual(mapping["xredisClusterTopologyLookup"], "ClusterTopology.lookup")
+        self.assertEqual(mapping["xredisClusterRouteCreate"], "ClusterRoute.open")
+        self.assertEqual(mapping["xredisClusterRouteResultFuture"], "ClusterRoute.resultFuture")
         self.assertEqual(mapping["xredisSentinelDiscoveryCreate"], "SentinelDiscovery.open")
         self.assertEqual(mapping["xredisSentinelDiscoveryTakeClient"], "SentinelDiscovery.takeClient")
         self.assertEqual(mapping["xredisSentinelEventConfigInit"], "Pool.sentinelEventConfigInit")
@@ -98,6 +103,66 @@ class RedisMappingTests(unittest.TestCase):
 
     def test_pubsub_wrong_prefix(self):
         self.reject("src/pubsub.xl", '@c_array_group(3,2,1,"size_t",3)', '@c_array_group(3,2,1,"size_t",2)')
+
+    def test_sentinel_recursion(self):
+        self.reject("native/sentinel.inc", ".RequestClose = discoveryIdle",
+                    ".RequestClose = NULL")
+
+    def test_sentinel_capture(self):
+        self.reject("native/sentinel.inc", "visit(discovery->Factories.Owner.reference, user)",
+                    "false")
+
+    def test_cluster_slot_width(self):
+        self.reject("src/cluster_topology.xl", "keySlot(bytes key) as c_ushort",
+                    "keySlot(bytes key) as c_uint")
+
+    def test_cluster_redirect_port(self):
+        self.reject("native/cluster_topology.inc", "redirect.Slot, redirect.Port",
+                    "redirect.Port, redirect.Slot")
+
+    def test_cluster_owner(self):
+        self.reject("native/cluster_topology.inc", "if (change && !xredisClusterTopologyRetain(topology))",
+                    "if (!change)")
+
+    def test_cluster_replace(self):
+        self.reject("native/cluster_topology.inc", "status == XREDIS_CLUSTER_VALUE);",
+                    "status != XREDIS_CLUSTER_VALUE);")
+
+    def test_cluster_delayed_copy(self):
+        self.reject("src/cluster_topology.xl", "@c_result(\"bytes_view\") func host()",
+                    "@c_result(\"cstring\") func host()")
+
+    def test_cluster_provider(self):
+        self.reject("src/cluster_route.xl", "func(ClusterPoolOffer) as c_uint",
+                    "func(ClusterPoolOffer) as c_int")
+
+    def test_cluster_address(self):
+        self.reject("native/cluster_route.inc", "address->Port, address->Slot",
+                    "address->Slot, address->Port")
+
+    def test_cluster_reentrant_close(self):
+        self.reject("native/cluster_route.inc", ".RequestClose = clusterRouteIdle",
+                    ".RequestClose = NULL")
+
+    def test_cluster_provider_lifetime(self):
+        self.reject("native/cluster_route.inc", "route->Owner.Drop(route->Owner.reference.Data)",
+                    "true")
+
+    def test_cluster_pool_transfer(self):
+        self.reject("native/cluster_route.inc", "xredisPoolRelease(offer.Selected);",
+                    "offer.Selected = NULL;")
+
+    def test_cluster_result_address(self):
+        self.reject("native/cluster_route.inc", "*attemptHost = result->AttemptAddress.Host;",
+                    "*attemptHost = result->Address.Host;")
+
+    def test_cluster_result_type(self):
+        self.reject("native/cluster_route.inc", "clusterNative(future, result.UsedAsking, output)",
+                    "clusterNative(future, false, output)")
+
+    def test_cluster_callback_position(self):
+        self.reject("src/cluster_route.xl", "@c_owned_callback(6,-1,",
+                    "@c_owned_callback(5,-1,")
 
     def test_sentinel_seed_result(self):
         self.reject("src/sentinel.xl", "func(SentinelSeedAttempt) as c_uint",

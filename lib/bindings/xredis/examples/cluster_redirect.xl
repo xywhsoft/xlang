@@ -1,0 +1,26 @@
+import "xredis" as redis
+
+func inspect(bytes frame)
+    auto reader = redis.ReplyReader.open()
+    auto reply = reader.feed(frame)
+    reader.close()
+    if reply == null then throw RuntimeError "missing redirect" end
+    auto status, redirect, host = redis.Cluster.redirectRead(reply, c_size(128))
+    reply.release()
+    assert status == redis.XREDIS_CLUSTER_VALUE
+    if redirect.Kind == redis.XREDIS_CLUSTER_MOVED then
+        // Refresh the map. Verify the endpoint before connecting.
+        assert (host ?? b"") == b"::1"
+        println("MOVED", redirect.Slot, "refresh map")
+    else
+        // ASK applies only to this command. Send ASKING and the query together.
+        assert redirect.Endpoint == redis.XREDIS_CLUSTER_ENDPOINT_SOURCE
+        println("ASK", redirect.Slot, "same host port", redirect.Port)
+    end
+end
+
+func main(...) as int
+    inspect(b"-MOVED 15880 [::1]:6381\r\n")
+    inspect(b"-ASK 15880 :6382\r\n")
+    return 0
+end
