@@ -4,6 +4,8 @@
 #include "theme/theme.h"
 #include "platform/startup_alias.h"
 #include "platform/path.h"
+#include "platform/file_io.h"
+#include "services/catalog_sources.h"
 #include "platform/window_state.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -92,6 +94,45 @@ static void graphicsFailure(const xge_error_info_t* error,void* user)
     if(!app || !error || error->bRecoverable || !error->sSubsystem || strcmp(error->sSubsystem,"graphics") || !error->sOperation || strcmp(error->sOperation,"sapp/wgl"))return;
     xideFailureSet(&app->failure,app->frames ? XIDE_FAILURE_RENDER : XIDE_FAILURE_WINDOW,"graphics",error->iCode,error->sMessage,error->sOperation);
 }
+/* Update clients from iterations 1-3 can install the language server only
+   under its former name. Finish that one rename at first launch. Never
+   replace an existing server or promote an unrelated old executable. */
+static void finishServerRename(void)
+{
+    wchar_t module[32768];
+    char path[131072];
+    DWORD n=GetModuleFileNameW(NULL,module,32768);
+    if(!n || n>=32768 || !WideCharToMultiByte(CP_UTF8,WC_ERR_INVALID_CHARS,
+        xideStartupResourceModule(module),-1,path,sizeof(path),NULL,NULL))return;
+    xerror* previous=xrtTakeError();
+    char* root=xidePathDirectory(path);
+    char* target=root ? xidePathResolveLexical(root,"xlangs.exe") : NULL;
+    char* source=root ? xidePathResolveLexical(root,"xlang-ls.exe") : NULL;
+    if(source && target && !xideIoExists(target) && xideIoExists(source)){
+        wchar_t* native=xidePathNativeWide(source);
+        DWORD attr=native ? GetFileAttributesW(native) : INVALID_FILE_ATTRIBUTES;
+        free(native);
+        char* stamp=xidePathResolveLexical(root,"data/release.json");
+        size_t size=0;
+        unsigned char* bytes=stamp ? xideIoReadAllLimit(stamp,16384,&size) : NULL;
+        xvalue* data=bytes ? xrtJsonParse((xstrview){(const char*)bytes,size}) : NULL;
+        xrtFree(bytes);free(stamp);
+        static const char key[]="windowsLanguageServerSha256";
+        xvalue* hash=data ? xrtValueObjectGet(data,(xstrview){key,sizeof(key)-1}) : NULL;
+        xstrview expected={0};
+        if(!(attr&(FILE_ATTRIBUTE_DIRECTORY|FILE_ATTRIBUTE_REPARSE_POINT)) &&
+           hash && xrtValueGetString(hash,&expected) && expected.Size==64){
+            char digest[65];
+            bytes=xideIoReadAllLimit(source,128u*1024u*1024u,&size);
+            if(bytes && xideCatalogDigest(bytes,size,digest) && !memcmp(expected.Data,digest,64))
+                (void)xideIoMove(source,target,0);
+            xrtFree(bytes);
+        }
+        xrtValueRelease(data);
+    }
+    free(source);free(target);free(root);
+    xrtErrorFree(xrtTakeError());xrtSetErrorTake(previous);
+}
 int main(void)
 {
     xide_app app = {0};int argc=0,automated=0,exitCode=0;char** argv=utf8Arguments(&argc);
@@ -111,6 +152,7 @@ int main(void)
         int aliasExit=0;unsigned long aliasError=0;int alias=xideStartupAliasMaybe(&aliasExit,&aliasError);
         if(alias>0) {exitCode=aliasExit;goto report;}
         if(alias<0) {xideFailureSet(&app.failure,XIDE_FAILURE_WINDOW,"Win32",(int)aliasError,"Unable to prepare a verified short startup path for the IDE.","startupAlias");exitCode=1;goto report;}
+        finishServerRename();
         xge_desc_t desc = {0}; desc.iWidth = app.viewportWidth ? app.viewportWidth : 1280; desc.iHeight = app.viewportHeight ? app.viewportHeight : 800; desc.sTitle = "xlang IDE";
         desc.iFlags = XGE_INIT_WINDOW | XGE_INIT_VSYNC | XGE_INIT_HIGHDPI;
         app.highDpi=1;

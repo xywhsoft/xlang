@@ -26,7 +26,7 @@ import prepare_update as maker
 ROOT = Path(__file__).resolve().parents[3]
 PLATFORMS = ('win_x64', 'linux_x64', 'linux_arm', 'linux_arm64')
 IDE_RUNTIME = 'xge.dll' # Matches src/platform/runtime_library.h; manager also runs standalone.
-TOP = {'xlang_ide.exe','xlang-ls.exe',IDE_RUNTIME,'xl.exe','xl.dll','xlc.dll','xl.def','xlc.def','update.exe',
+TOP = {'xlang_ide.exe','xlangs.exe',IDE_RUNTIME,'xl.exe','xl.dll','xlc.dll','xl.def','xlc.def','update.exe',
        'xlang_ide','xlang-ls','update','xl','libxl.so','libxlc.so','libxge.so','README.md','QUICKSTART.md'}
 META = ('update.json','update.lzma','version.txt')
 HEX = re.compile(r'[0-9a-f]{64}(?:-[1-9][0-9]*)?\.lzma\Z')
@@ -79,7 +79,19 @@ def payload(path):
     envelope=read(path)
     if envelope.get('format')!='xlang-update-signed-1':
         raise ValueError('unsupported signing envelope')
-    return json.loads(envelope['payload'])
+    manifest=json.loads(envelope['payload'])
+    if 'windowsLanguageServer' in manifest:
+        # Match the installed paths used by the current Windows updater.
+        old,new='xlang-ls.exe','xlangs.exe'
+        servers=[f for f in manifest['files'] if f['path']==old]
+        if (manifest.get('platform')!='win_x64' or manifest['windowsLanguageServer']!=new or
+                len(servers)!=1 or any(f['path']==new for f in manifest['files']) or
+                {old,new}.intersection(manifest['delete'])):
+            raise ValueError('invalid Windows language server migration')
+        servers[0]['path']=new
+        manifest['delete'].append(old)
+        manifest['delete'].sort()
+    return manifest
 
 def default_key():
     base=Path(os.environ.get('LOCALAPPDATA',Path.home()/'.local/share'))
@@ -185,7 +197,7 @@ def runtime_inputs(source,mdo):
 
 def validate_runtime(source):
     if not (source/'xlang_ide.exe').exists(): return
-    for name in (IDE_RUNTIME,'xlang-ls.exe','xl.exe','xl.dll','xlc.dll','data/commands.json','data/catalog-sources/index.json'):
+    for name in (IDE_RUNTIME,'xlangs.exe','xl.exe','xl.dll','xlc.dll','data/commands.json','data/catalog-sources/index.json'):
         if not (source/name).is_file(): raise ValueError('incomplete IDE runtime: '+name)
     catalog=read(source/'data/commands.json')
     bindings=catalog.get('binding',{}).get('compilerFiles',{})
@@ -225,7 +237,13 @@ def make(args,store):
         if part.exists() and (part.is_symlink() or getattr(part.lstat(),'st_file_attributes',0)&0x400):raise ValueError('linked release metadata input')
         if part==source:break
     staging=Path(tempfile.mkdtemp(prefix='prepare-',dir=store/'.state'))
-    stamp_data=(json.dumps({'format':'xlang-release-1','platform':args.platform,'version':args.version,'displayVersion':display},ensure_ascii=False,indent=2)+'\n').encode('utf-8');prepared=False
+    release={'format':'xlang-release-1','platform':args.platform,'version':args.version,'displayVersion':display}
+    # Old clients may skip releases. Keep their accepted transport name on
+    # channels which ever shipped it, including after a rebuild or discard.
+    legacy_server=args.platform=='win_x64' and 'xlang-ls.exe' in known and (source/'xlangs.exe').is_file()
+    if legacy_server:
+        release['windowsLanguageServerSha256']=digest(source/'xlangs.exe')
+    stamp_data=(json.dumps(release,ensure_ascii=False,indent=2)+'\n').encode('utf-8');prepared=False
     try:
         maker.write_atomic(stamp,stamp_data)
         files=[];inputs=[];folded=set();changed=0;objects=staging/'objects';objects.mkdir()
@@ -282,10 +300,19 @@ def make(args,store):
         notes=Path(args.notes_file).read_text(encoding='utf-8') if args.notes_file else args.notes or ''
         current_paths={f['path'] for f in files}
         removed={p for p in known-current_paths if managed(p,args.include_mdo) and p not in ('update.exe','update')}
+        if args.platform=='win_x64' and 'xlangs.exe' in current_paths and 'xlang-ls.exe' in known:
+            removed.add('xlang-ls.exe')
         if args.platform=='win_x64' and {'xlang_ide.exe', IDE_RUNTIME} <= current_paths and 'xlang_ide_xge.dll' in known:
             removed.add('xlang_ide_xge.dll')
         manifest={'schema':4,'platform':args.platform,'version':args.version,'displayVersion':display,'forceUpdate':args.force_update,'notes':notes,'files':files,
                   'delete':sorted(removed)}
+        if legacy_server:
+            server=next(f for f in files if f['path']=='xlangs.exe')
+            if server['sha256']!=release['windowsLanguageServerSha256']:
+                raise ValueError('language server changed during preparation')
+            manifest['windowsLanguageServer']='xlangs.exe'
+            manifest['delete'].remove('xlang-ls.exe')
+            server['path']='xlang-ls.exe'
         data=signed(manifest,key,crypto,args.co_sign_key)
         maker.write_atomic(staging/'update.json',data);maker.write_atomic(staging/'update.lzma',maker.lzma_alone(data));write(staging/'version.txt',{'version':args.version,'displayVersion':display,'forceUpdate':args.force_update})
         oldspec=object_specs(old);specs=object_specs(manifest);batch=store/f'ver{args.version}';batch.mkdir()

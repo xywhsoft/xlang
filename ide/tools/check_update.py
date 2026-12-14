@@ -12,6 +12,7 @@ import sys
 import tempfile
 import threading
 import unittest
+from unittest.mock import patch
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/'ide/tools/update'))
 import update_manager as manager
@@ -36,6 +37,36 @@ class UpdateTests(unittest.TestCase):
     def tearDown(self):
         if self.server:self.server.shutdown();self.server.server_close();self.thread.join()
         self.temp.cleanup()
+    @unittest.skipUnless(PLATFORM=='win_x64','Windows language server rename')
+    def test_windows_server_rename(self):
+        old,new='xlang-ls.exe','xlangs.exe'
+        (self.source/old).write_bytes(b'old server')
+        with patch.object(manager,'TOP',manager.TOP|{old}):
+            self.prepare(2)
+        self.update()
+        self.assertEqual((self.install/old).read_bytes(),b'old server')
+        (self.source/new).write_bytes(b'new server')
+        self.prepare(3)
+        wire=json.loads(manager.read(self.store/'update.json')['payload'])
+        self.assertEqual(wire['windowsLanguageServer'],new)
+        self.assertIn(old,{f['path'] for f in wire['files']})
+        self.assertNotIn(new,{f['path'] for f in wire['files']})
+        self.assertNotIn(old,wire['delete'])
+        self.assertEqual(manager.read(self.source/'data/release.json')['windowsLanguageServerSha256'],
+                         manager.digest(self.source/new))
+        manifest=manager.payload(self.store/'update.json')
+        self.assertNotIn(old,{f['path'] for f in manifest['files']})
+        self.assertIn(old,manifest['delete'])
+        self.update()
+        self.assertEqual((self.install/new).read_bytes(),b'new server')
+        self.assertFalse((self.install/old).exists())
+        self.update('--check')
+        self.prepare(4)
+        self.assertEqual(json.loads(manager.read(self.store/'update.json')['payload'])['windowsLanguageServer'],new)
+        self.update()
+        self.update('--check')
+        self.resign(lambda m:m.update(windowsLanguageServer='xl.exe'))
+        self.update('--check-version',expected=1)
     def prepare(self,version,command='prepare',*extra):
         args=[command,'--platform',PLATFORM,'--source',str(self.source),'--store',str(self.store),'--version',str(version),'--key',str(self.key),'--crypto',str(CRYPTO),'--notes','更新说明\n修复和改进']
         self.assertEqual(manager.main([*args,*extra]),0)
@@ -59,18 +90,31 @@ class UpdateTests(unittest.TestCase):
         self.assertEqual(manager.main(args),0);self.assertEqual(manager.current(self.store),0)
         self.assertFalse((self.store/'version.txt').exists());self.prepare(1,'init')
         self.assertEqual(manager.current(self.store),1)
-    def test_private_ide_runtime_is_independent_of_engine_runtime(self):
-        name=manager.IDE_RUNTIME
+    @unittest.skipUnless(PLATFORM=='win_x64','Windows private DLL migration')
+    def test_retire_private_ide_runtime_preserves_shared_engine(self):
+        name='xlang_ide_xge.dll'
+        self.assertEqual(manager.IDE_RUNTIME,'xge.dll')
         (self.source/name).write_bytes(b'IDE-SDK-v1')
         (self.source/'xge.dll').write_bytes(b'ENGINE-SDK')
-        self.prepare(2);self.update()
-        self.assertEqual((self.install/name).read_bytes(),b'IDE-SDK-v1')
-        self.assertEqual((self.install/'xge.dll').read_bytes(),b'ENGINE-SDK')
-        (self.source/name).write_bytes(b'IDE-SDK-v2')
-        self.prepare(3);self.update(online=True)
-        self.assertEqual((self.install/name).read_bytes(),b'IDE-SDK-v2')
-        self.assertEqual((self.install/'xge.dll').read_bytes(),b'ENGINE-SDK')
-        (self.source/name).unlink();self.prepare(4);self.update()
+        with patch.object(manager,'TOP',manager.TOP|{name}):
+            self.prepare(2);self.update()
+            self.assertEqual((self.install/name).read_bytes(),b'IDE-SDK-v1')
+            self.assertEqual((self.install/'xge.dll').read_bytes(),b'ENGINE-SDK')
+            (self.source/name).write_bytes(b'IDE-SDK-v2')
+            self.prepare(3);self.update(online=True)
+            self.assertEqual((self.install/name).read_bytes(),b'IDE-SDK-v2')
+            self.assertEqual((self.install/'xge.dll').read_bytes(),b'ENGINE-SDK')
+        (self.source/name).unlink()
+        (self.source/'xlang_ide.exe').write_bytes(b'IDE')
+        for tool in ('xlangs.exe','xl.dll','xlc.dll'):
+            (self.source/tool).write_bytes(tool.encode())
+        catalog=self.source/'data/commands.json'
+        bindings={tool:manager.digest(self.source/tool) for tool in ('xl.exe','xl.dll','xlc.dll')}
+        manager.write(catalog,{'binding':{'compilerFiles':bindings}})
+        (self.source/'data/catalog-sources').mkdir()
+        manager.write(self.source/'data/catalog-sources/index.json',{'catalogSha256':manager.digest(catalog)})
+        self.prepare(4)
+        self.update()
         self.assertFalse((self.install/name).exists())
         self.assertEqual((self.install/'xge.dll').read_bytes(),b'ENGINE-SDK')
     def test_bundled_portable_identity(self):

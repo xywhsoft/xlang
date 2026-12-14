@@ -89,6 +89,27 @@ static int remember_policy(const up_config* c,int force){
 static int verify_manifest(const up_config* c,xvalue* m) {
     xvalue* files=up_get(m,"files"),*deletes=up_get(m,"delete");
     if(!files||!xrtValueIs(files,XVALUE_ARRAY)||xrtValueCount(files)>50000||!deletes||!xrtValueIs(deletes,XVALUE_ARRAY)||xrtValueCount(deletes)>50000)return up_error("Invalid manifest lists");
+#ifdef _WIN32
+    /* Iterations 1-3 only accept the original filename. Decode this one
+       signed transition before normal target, duplicate and journal checks.
+       Never accept an arbitrary destination from the server. */
+    if(up_get(m,"windowsLanguageServer")){
+        const char* name=up_text(m,"windowsLanguageServer");
+        xvalue* server=NULL;
+        if(!name||strcmp(name,"xlangs.exe")||xrtValueCount(deletes)>=50000)return up_error("Invalid language server migration");
+        for(unsigned i=0;i<xrtValueCount(files);i++){
+            xvalue* item=xrtValueArrayGet(files,i);
+            const char* p=up_text(item,"path");
+            if(p&&!strcmp(p,"xlang-ls.exe")){
+                if(server)return up_error("Duplicate language server migration");
+                server=item;
+            }
+        }
+        if(!server||!string(server,"path","xlangs.exe")||
+           !xrtValueArrayAppendNew(deletes,xrtValueString(sv("xlang-ls.exe"))))
+            return up_error("Cannot apply language server migration");
+    }
+#endif
     xvalue* seen=xrtValueObject();int ok=seen!=NULL;
     for(unsigned i=0;ok&&i<xrtValueCount(files);i++){
         xvalue* item=xrtValueArrayGet(files,i);const char* p=up_text(item,"path"),*hash=up_text(item,"sha256"),*comp=up_text(item,"compression");
