@@ -1,0 +1,136 @@
+import concurrent
+import "xredis" as redis
+
+func expect(TcpStream peer, bytes expected)
+    bytes wire = b""
+    while wire.length < expected.length
+        bytes chunk = peer.recv(expected.length - wire.length, 5000)
+        assert chunk.length > 0
+        wire = wire + chunk
+    end
+    assert wire == expected
+end
+
+func online(redis.SubscriptionSession session, uint64 generation, uint64 revision) as redis.SubscriptionCurrent
+    auto current = redis.SubscriptionCurrent.allocate()
+    for i in range(10000)
+        auto status = session.current(current)
+        if status == redis.XREDIS_ADMISSION_ACCEPTED then
+            assert current.generation == generation and current.revision == revision
+            return current
+        end
+        assert status == redis.XREDIS_ADMISSION_OVERLOADED
+        time.sleep(1)
+    end
+    throw RuntimeError "session did not reach the requested generation"
+end
+
+func sub(TcpStream peer)
+    expect(peer, b"*2\r\n$9\r\nSUBSCRIBE\r\n$1\r\nn\r\n")
+    assert peer.send(b"*3\r\n+subscribe\r\n+n\r\n:1\r\n") == NetStatus.ok
+end
+
+func check(NetEngine engine, TcpListener listener)
+    auto address = listener.localAddress()
+    auto slot = redis.SubscriptionSessionSlot.allocate()
+    auto options = redis.SubscriptionSession.configInit()
+    options.Protocol = redis.XREDIS_RESP2
+    options.RetryMin = 5
+    options.RetryMax = 10
+    auto store = redis.Subscriptions.open()
+    auto phase = AtomicInt64()
+    auto drops = AtomicInt64()
+    auto admission = redis.SubscriptionSession.open(engine, uint64(0), store, options, slot,
+        func(redis.SubscriptionConnectAttempt attempt)
+            if phase.load() == 1 then
+                phase.store(2)
+                throw RuntimeError "factory before start"
+            end
+            if phase.load() != 3 then return end
+            phase.store(4)
+            auto init = redis.Client.initConfigInit()
+            init.Mode = redis.XREDIS_INIT_RESP2
+            attempt.connectInit(address, uint64(0), redis.Client.configInit(), init)
+            throw RuntimeError "factory after start"
+        end, func(redis.SubscriptionSessionEvent event)
+            if phase.load() == 5 and event.info().State == redis.XREDIS_SESSION_UPDATING then
+                phase.store(6)
+                throw RuntimeError "state notification"
+            end
+        end, func()
+            drops.fetchAdd(1)
+            throw RuntimeError "session drop"
+        end)
+    assert admission == redis.XREDIS_ADMISSION_ACCEPTED
+    auto session = slot.take()
+    slot.close()
+    for i in range(2)
+        bool caught = false
+        try
+            phase.store(i == 0 ? 1 : 3)
+            for tick in range(5000)
+                auto observed = session.info()
+                time.sleep(1)
+            end
+        catch RuntimeError failure
+            assert failure.message == (i == 0 ? "factory before start" : "factory after start")
+            caught = true
+        end
+        assert caught
+    end
+    auto peer = listener.accept(5000)
+    auto current = online(session, 1, 0)
+    current.release()
+    bool notified = false
+    try
+        phase.store(5)
+        auto edited, revision = session.apply(redis.XREDIS_PUBSUB_CMD_SUBSCRIBE, [b"n"])
+        assert edited == redis.XREDIS_ADMISSION_ACCEPTED and revision == 1
+        for tick in range(4000)
+            auto observed = session.info()
+            time.sleep(1)
+        end
+    catch RuntimeError failure
+        assert failure.message == "state notification"
+        notified = true
+    end
+    assert notified
+    sub(peer)
+    auto updated = online(session, 1, 1)
+    updated.release()
+    auto closed = session.closed()
+    bool retired = false
+    try
+        session.close()
+        assert closed.waitFor(5000) == redis.XWAIT_OK
+        auto final = session.info()
+    catch RuntimeError failure
+        assert failure.message == "session drop"
+        retired = true
+    end
+    assert retired
+    assert closed.waitFor(5000) == redis.XWAIT_OK
+    assert session.info().Generations == 1 and drops.load() == 1
+    session.release()
+    closed.close()
+    store.release()
+    peer.close()
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            check(engine, listener)
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xredis session factory, notification and drop exception delivery passed")
+    return 0
+end

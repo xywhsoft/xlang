@@ -825,4 +825,5 @@ REDIS_POLICY(WatchClosed, "xredis.watch.closed", releaseObserver, XL6_FOREIGN_VI
 #include "subscriber.inc"
 #include "subscriptions.inc"
 #include "pool.inc"
+#include "session.inc"
 #undef REDIS_POLICY

@@ -110,7 +110,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 3 | `xsmtp` | `xmail` | 已核对 43 个 C 函数，依赖 25 个邮件符号。独立包和 SMTP 语言接口待接入。 |
 | 4 | `xcron` | | 表达式与日历的 9 个原生入口通过双端 JIT、独立 AOT、分配失败及成本对照。调度器的 7 个入口在隔离原型中完成双端 AOT 和 Linux JIT，Windows JIT 待解决。本地时区和旧 `crontab` 迁移待完成 |
 | 4 | `xmqtt` | | 228 个原生入口已纳入双端动态库与静态归档候选。TCP、TLS、WS 和 WSS 客户端覆盖数字地址、主机名、预设端点、会话、持久化及 MQTT 5 增强认证。自动重连支持按代租约、订阅意图和原生日志恢复。TCP、TLS、WS 和 WSS 服务端支持混合监听、原生授权、TLS 证书策略和 MQTT 5 增强认证。服务端支持离线快照恢复、保留消息在线提交、在线会话及合并事务。客户端已升级流移交以及旧 `mqtt` 迁移继续处理。历史 Inbox 恢复沿用原生离线接口 |
-| 4 | `xredis` | | 已核对 215 个原生函数，映射 118 个函数、161 个常量、234 个字段和 3 种回调。双平台候选覆盖命令、回复、发布订阅编解码、托管订阅、快照与订阅恢复、TCP、拨号、事务、WATCH、TLS、客户端证书、独占池和共享池、租约、ASKING 与自动补连。其余 97 个函数、旧包退役和正式交付待完成。[订阅恢复回执](../dev/release-materials/provenance/xrt-xredis-subscriptions-candidate-20261215.json) |
+| 4 | `xredis` | | 已核对 215 个原生函数，映射 127 个函数、169 个常量、261 个字段和 6 种回调。双平台候选覆盖命令、回复、发布订阅、订阅恢复与自动重连、TCP、拨号、事务、WATCH、TLS、客户端证书、独占池和共享池、租约、ASKING 与自动补连。其余 88 个函数、旧包退役和正式交付待完成。[订阅会话回执](../dev/release-materials/provenance/xrt-xredis-session-candidate-20261215.json) |
 | 4 | `xrpc` | | 按模块核对客户端和双向通信 |
 | 4 | `xrudp` | | 独立验证可靠传输和资源退场 |
 | 4 | `xssh` | | 升级现有源码绑定并补齐接口 |
@@ -756,7 +756,7 @@ python tools/check_xredis_bench.py --xl $xl --workload subscriber --linkage dyna
 
 ## xredis 订阅清单、快照与恢复
 
-[第 19 课](../lib/bindings/xredis/examples/subscriptions.xl)用 `Subscriptions` 离线记录期望订阅，演示去重、快照和版本变化。[第 20 课](../lib/bindings/xredis/examples/subscription_replay.xl)在新的回环连接上驱动一次 `SubscriptionReplay`，核对确认数和版本。两课均可独立运行，无需数据库。回放只重新订阅，断开期间丢失的消息无法找回。自动重连会话另行接入。
+[第 19 课](../lib/bindings/xredis/examples/subscriptions.xl)用 `Subscriptions` 离线记录期望订阅，演示去重、快照和版本变化。[第 20 课](../lib/bindings/xredis/examples/subscription_replay.xl)在新的回环连接上驱动一次 `SubscriptionReplay`，核对确认数和版本。两课均可独立运行，无需数据库。回放只重新订阅，断开期间丢失的消息无法找回。自动重连会话见下一节。
 
 [双平台回执](../dev/release-materials/provenance/xrt-xredis-subscriptions-candidate-20261215.json)锁定 XRT `0eb65f0e`。本阶段新增 18 个原生函数，累计映射 118/215 个函数、161 个常量、36 个结构的 234 个字段和 3 种回调。其余 97 个函数涉及订阅会话、客户端缓存跟踪、角色、Sentinel 和集群。 验收期间本地 XRT 更新至 `56bbc31e`，相对于基线仅两份 Sentinel 测试脚本改变了端口区间。本批未使用这两份脚本，回执分别记录了版本和差异。
 
@@ -783,6 +783,36 @@ Windows 通知套件曾在 JIT 和独立 AOT 下超过外层的 150 秒限制。
 ```powershell
 python tools/check_xredis_bench.py --xl $xl --workload subscriptions --linkage static --pairs 11 --warm 32 --out "$out/subscriptions-static"
 python tools/check_xredis_bench.py --xl $xl --workload subscriptions --linkage dynamic --pairs 11 --warm 32 --out "$out/subscriptions-dynamic"
+```
+
+## xredis 订阅会话与连接代次
+
+[第 21 课](../lib/bindings/xredis/examples/subscription_session.xl)让本地对端确认订阅后主动断开。会话为同一份清单重建连接，输出 `generation 1 revision 1` 和 `generation 2 revision 1`。前一个数字标识已恢复的连接，后一个数字标识已经应用的订阅版本。断线期间遗漏的消息无法通过重新订阅取回。
+
+[双平台回执](../dev/release-materials/provenance/xrt-xredis-session-candidate-20261215.json)记录 XRT `56bbc31e` 的 9 个新增函数和 3 个新增回调。累计映射 127/215 个函数、169 个常量、40 个结构的 261 个字段和 6 个回调。剩余 88 个函数涉及客户端缓存跟踪、角色、Sentinel 和集群。现有 `redis` 包和用户运行目录保持原样。
+
+- [重连与增量修改](../lib/bindings/xredis/test/session_contract.xl)检查断线、再次订阅、重复编辑、订阅变更、旧队列排空和新旧连接的区分。取得当前连接后可以等待读取、批量接收和观察关闭。释放读取引用不会关闭连接。旧连接内未读的消息仍可取出。
+- [资源归属和退出](../lib/bindings/xredis/test/session_failures.xl)检查参数拒绝、独占清单、重试上限、回调借用过期、状态通知内显式保留和释放最后一个所有者。[回调异常](../lib/bindings/xredis/test/session_callbacks.xl)分别验证连接发起前后、通知和最终清理中的异常传递。
+- [内存分配失败](../lib/bindings/xredis/test/session_allocations.xl)逐次提高预算。两端的静态和动态检查均在预算 10 时首次受理会话，编辑在预算 5 时成功。额外连续拒绝 32 次错误配置，每组 512 次分配和 512 次释放，存活数量与字节数不变。两端各拒绝 16 项 C 声明偏差、7 项字段宽度偏差和 8 项错误实参。
+- [真实 Redis 8.0.5](../lib/bindings/xredis/test/client_interop.xl)覆盖 RESP2、RESP3、数字地址、DNS 和预备地址列表，分别经过明文、TLS 和双向 TLS。自动会话在已验证的服务连接上恢复普通、模式、分片三类二进制订阅，并通过会话修改清单，确认收到全部三条消息。强制断线和代次切换使用可控的回环对端。
+- [上游 C 测试驱动](../tools/check_xredis_client_host.py)验证 20 组、106 个客户侧函数。Windows 原始驱动三次诊断在模式 1 等待服务端错误时先触发 60 毫秒超时，随后重试一次。保留模式 0 和 4 的 60 毫秒超时，其他五组使用会话默认的 5000 毫秒，两轮诊断均得到原定状态和重试次数。Linux 七组均保留原始 60 毫秒。仅调整测试驱动，保留所有断言。
+
+每端各运行 43 组测试和 21 个示例，源码 JIT 和独立 AOT 共执行 128 次。分别从含 60 个文件的归档还原后，自动、动态、静态链接和不兼容宿主检查共执行 387 次。四个会话用例与第 21 课另做 160 次复跑。四个共享模块在两种链接下均完成两次调用后卸载。每端核验 293 份编译输入报告。
+
+[手写 C](../lib/bindings/xredis/bench/session_reference.c) 和 [xlang](../lib/bindings/xredis/bench/session.xl) 使用同一连接对端、实现和订阅清单，交替运行 11 对进程。每个进程先执行一次，随后重复 32 次。完整周期包含创建、建连、恢复一个二进制频道、通知上线、读取代次和订阅数量、关闭并等待退出。单独读取使用已经连通的会话，复用调用者准备的结果槽位。表内为每次操作的中位耗时，单位为微秒，按 C / xlang 排列。
+
+| 平台与链接 | 完整周期首次 | 完整周期重复 | 读取首次 | 读取重复 |
+| --- | --- | --- | --- | --- |
+| Windows 静态 | 8526.0 / 13604.3 | 1189.91 / 1457.14 | 1.3 / 11.6 | 0.247 / 4.669 |
+| Windows 动态 | 7051.8 / 13403.1 | 1687.19 / 2668.20 | 2.1 / 14.1 | 0.256 / 5.384 |
+| Linux 静态 | 822.9 / 1032.1 | 942.70 / 1257.31 | 0.9 / 4.3 | 0.106 / 2.191 |
+| Linux 动态 | 822.0 / 899.6 | 1171.37 / 1453.27 | 2.0 / 7.4 | 0.272 / 3.494 |
+
+两端单独读取均未记录额外堆分配，但 xlang 每次仍有句柄检查、字段读取、状态转换和临时结构复制。完整周期的分配中位数相减，首次多 33 至 35 次，重复时平均每次多 34.78 至 35 次。涉及回调组和引擎句柄持有、会话与读取槽位、设置投影、状态快照、关闭观察以及回调异常检查。沿用上游连接、锁、推送队列和 Future。测试并行运行了其他构建，计数也包括回环对端的活动。当前结果不能证明零开销。
+
+```powershell
+python tools/check_xredis_bench.py --xl $xl --workload session --linkage static --pairs 11 --warm 32 --out "$out/session-static"
+python tools/check_xredis_bench.py --xl $xl --workload session --linkage dynamic --pairs 11 --warm 32 --out "$out/session-dynamic"
 ```
 
 ## xwork 原生接口与依赖

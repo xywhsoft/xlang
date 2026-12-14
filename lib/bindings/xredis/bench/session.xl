@@ -1,0 +1,149 @@
+import "xredis" as redis
+import concurrent
+
+extern "RedisSample" struct Sample @header("session_reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xredisSampleHeap" @header("session_reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xredisSampleSession" @header("session_reference.h") @no_raise @c_output(4,1) func reference(NetEngine engine, NetAddress address, c_size count, bool reading) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func report(int count, c_double elapsed, Sample before, Sample after)
+    assert elapsed >= 0
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func addName(redis.Subscriptions store, array<bytes> names)
+    auto status, revision = store.apply(redis.XREDIS_PUBSUB_CMD_SUBSCRIBE, names, 1)
+    assert status == redis.XREDIS_ADMISSION_ACCEPTED and revision == 1
+end
+
+func server(TcpListener listener, int count, Event stop) as func() as int
+    return func() as int
+        auto peer = listener.accept(10000)
+        bytes expected = b"*2\r\n$9\r\nSUBSCRIBE\r\n$3\r\na\x00b\r\n"
+        auto ack = Buffer(b"*3\r\n+subscribe\r\n$3\r\na\x00b\r\n:1\r\n")
+        for i in range(count)
+            if i > 0 then
+                auto next = listener.accept(10000)
+                peer.close()
+                peer = next
+            end
+            bytes wire = peer.recv(expected.length, 5000)
+            while wire.length < expected.length
+                bytes chunk = peer.recv(expected.length - wire.length, 5000)
+                assert chunk.length > 0
+                wire = wire + chunk
+            end
+            assert wire == expected
+            assert peer.send(ack) == NetStatus.ok
+        end
+        assert stop.wait(10000)
+        peer.close()
+        return count
+    end
+end
+
+func readGeneration(redis.SubscriptionSession session, redis.SubscriptionCurrent current)
+    assert session.current(current) == redis.XREDIS_ADMISSION_ACCEPTED
+    assert current.generation == 1 and current.revision == 1
+    assert current.subscriberInfo().Subscriptions == 1
+    current.clear()
+end
+
+func follow(NetEngine engine, NetAddress address, redis.Subscriptions store, int count, bool reading)
+    auto config = redis.Client.configInit()
+    auto setup = redis.Client.initConfigInit()
+    auto options = redis.SubscriptionSession.configInit()
+    setup.Mode = redis.XREDIS_INIT_RESP2
+    auto ready = Event()
+    options.Protocol = redis.XREDIS_RESP2
+    auto slot = redis.SubscriptionSessionSlot.allocate()
+    assert redis.SubscriptionSession.open(engine, uint64(0), store, options, slot,
+        func(redis.SubscriptionConnectAttempt next)
+            next.connectInit(address, uint64(0), config, setup)
+        end,
+        func(redis.SubscriptionSessionEvent event)
+            if event.info().State == redis.XREDIS_SESSION_ONLINE then ready.set() end
+        end) == redis.XREDIS_ADMISSION_ACCEPTED
+    auto session = slot.take()
+    slot.close()
+    assert ready.wait(5000)
+    auto current = redis.SubscriptionCurrent.allocate()
+    if reading then
+        auto before = heap()
+        auto start = now()
+        for i in range(count)
+            readGeneration(session, current)
+        end
+        auto elapsed = now() - start
+        auto after = heap()
+        report(count, elapsed, before, after)
+    else
+        readGeneration(session, current)
+    end
+    current.release()
+    auto closed = session.closed()
+    session.close()
+    session.release()
+    assert closed.waitFor(5000) == redis.XWAIT_OK
+    auto done, result = closed.poll()
+    assert done == 1 and result.Status == redis.XREDIS_REQUEST_OK
+    assert result.Attempts == 1 and result.Generations == 1
+    closed.close()
+end
+
+func measure(NetEngine engine, NetAddress address, int count, bool reading)
+    auto store = redis.Subscriptions.open()
+    addName(store, [b"a\x00b"])
+    if reading then
+        follow(engine, address, store, count, true)
+    else
+        auto before = heap()
+        auto start = now()
+        for i in range(count)
+            follow(engine, address, store, 1, false)
+        end
+        auto elapsed = now() - start
+        auto after = heap()
+        report(count, elapsed, before, after)
+    end
+    store.release()
+end
+
+func batch(NetEngine engine, bool native, int count, bool reading)
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto address = listener.localAddress()
+    auto stop = Event()
+    int connections = reading ? 1 : count
+    auto worker = thread(server(listener, connections, stop))
+    if native then
+        auto sample = reference(engine, address, c_size(count), reading)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+    else
+        measure(engine, address, count, reading)
+    end
+    stop.set()
+    assert worker.waitTimeout(10000) and worker.wait() and worker.exitCode() == connections
+    listener.close()
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    assert args[3] == "lifecycle" or args[3] == "current"
+    bool native = args[1] == "c"
+    bool reading = args[3] == "current"
+    int count = int(args[2])
+    assert count > 0 and count <= 1000
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    batch(engine, native, 1, reading)
+    batch(engine, native, count, reading)
+    engine.close()
+    assert engine.wait(5000)
+    return 0
+end

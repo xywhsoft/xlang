@@ -277,6 +277,31 @@ func restore(redis.Subscriptions store, redis.Client client, redis.SubscriberReq
     end
 end
 
+func verifyDeliveries(redis.ReplyBatch batch, bytes topic, bytes payload)
+    int regular = 0
+    int patterns = 0
+    int shards = 0
+    for i in range(3)
+        auto reply = batch.next()
+        if reply == null then throw RuntimeError "missing subscriber delivery" end
+        auto code, event, channel, pattern, body = redis.PubSub.eventRead(reply)
+        reply.release()
+        assert code == redis.XREDIS_PUBSUB_EVENT and (channel ?? b"") == topic and (body ?? b"") == payload
+        if event.Kind == redis.XREDIS_PUBSUB_MESSAGE then
+            assert pattern == null
+            regular += 1
+        elseif event.Kind == redis.XREDIS_PUBSUB_PMESSAGE then
+            assert (pattern ?? b"") == b"events*"
+            patterns += 1
+        else
+            assert event.Kind == redis.XREDIS_PUBSUB_SMESSAGE and pattern == null
+            shards += 1
+        end
+    end
+    assert regular == 1 and patterns == 1 and shards == 1
+    assert batch.pending == c_size(0)
+end
+
 func receivePublished(NetEngine engine, NetResolver resolver, NetAddress address, c_uint version, int route, redis.Client publisher, bytes topic, redis.Subscriptions? desired)
     auto client = openClient(engine, resolver, address, version, route)
     auto cmd = redis.SubscriberRequest.allocate()
@@ -308,28 +333,8 @@ func receivePublished(NetEngine engine, NetResolver resolver, NetAddress address
         auto info = client.subscriberInfo()
         assert info.Messages == 3 and info.Acknowledgements == 6
         assert client.subscriberTakeBatch(batch) == c_size(3)
-        int regular = 0
-        int patterns = 0
-        int shards = 0
-        for i in range(3)
-            auto reply = batch.next()
-            if reply == null then throw RuntimeError "missing subscriber delivery" end
-            auto code, event, channel, pattern, body = redis.PubSub.eventRead(reply)
-            reply.release()
-            assert code == redis.XREDIS_PUBSUB_EVENT and (channel ?? b"") == topic and (body ?? b"") == payload
-            if event.Kind == redis.XREDIS_PUBSUB_MESSAGE then
-                assert pattern == null
-                regular += 1
-            elseif event.Kind == redis.XREDIS_PUBSUB_PMESSAGE then
-                assert (pattern ?? b"") == b"events*"
-                patterns += 1
-            else
-                assert event.Kind == redis.XREDIS_PUBSUB_SMESSAGE and pattern == null
-                shards += 1
-            end
-        end
-        assert regular == 1 and patterns == 1 and shards == 1
-        assert batch.pending == c_size(0) and client.subscriberTakeBatch(batch) == c_size(0)
+        verifyDeliveries(batch, topic, payload)
+        assert client.subscriberTakeBatch(batch) == c_size(0)
     finally
         batch.close()
         signal.close()
@@ -338,6 +343,121 @@ func receivePublished(NetEngine engine, NetResolver resolver, NetAddress address
         client.close()
         client.release()
         assert closed.waitFor(5000) == redis.XWAIT_OK
+        closed.close()
+    end
+end
+
+func sessionFactory(NetResolver resolver, NetAddress address, c_uint version, int route) as redis.SubscriptionSessionConnect
+    auto config = redis.Client.configInit()
+    auto setup = redis.Client.initConfigInit()
+    if version == redis.XREDIS_RESP2 then setup.Mode = redis.XREDIS_INIT_RESP2 end
+    setup.Flags = redis.XREDIS_INIT_SETNAME
+    auto port = c_ushort(address.port)
+    auto addresses = NetAddressList([address])
+    string root = env.get("XREDIS_TEST_TLS_DIR") ?? ""
+    if root == "" then
+        auto dial = redis.Client.dialConfigInit()
+        dial.Family = redis.XNET_FAMILY_IPV4
+        return func(redis.SubscriptionConnectAttempt next)
+            if route == 0 then
+                next.connectInit(address, uint64(0), config, setup, b"", b"", b"private")
+            elseif route == 1 then
+                next.dial(resolver, "localhost", port, uint64(0), config, setup, dial, b"", b"", b"private")
+            else
+                next.dialAddresses(addresses, uint64(0), config, setup, dial, b"", b"", b"private")
+            end
+        end
+    end
+    auto trust = TrustStore()
+    assert trust.add(Certificate.fromDer(file.readBytes(root + "/ca.der")))
+    auto context = TlsClientContext(TlsVerifier(trust.snapshot(), TlsVerificationPolicy()))
+    auto tls = redis.Client.tlsConfigInit()
+    tls.Dial.Family = redis.XNET_FAMILY_IPV4
+    if (env.get("XREDIS_TEST_AUTH") ?? "") == "required" then
+        auto cert = Certificate.fromDer(file.readBytes(root + "/client.der"))
+        auto key = RsaPrivateKey.fromPkcs1(file.readBytes(root + "/client-key.der"))
+        auto identity = TlsIdentity.fromRsa([cert], key)
+        auto auth = redis.Client.tlsAuthConfigInitV1()
+        return func(redis.SubscriptionConnectAttempt next)
+            if route == 0 then
+                next.tlsAuthConnectV1(address, uint64(0), config, setup, tls, context, auth, identity,
+                    "", "127.0.0.1", b"", b"", b"private")
+            elseif route == 1 then
+                next.tlsAuthDialV1(resolver, "localhost", port, uint64(0), config, setup, tls, context,
+                    auth, identity, "", "", b"", b"", b"private")
+            else
+                next.tlsAuthDialAddressesV1(addresses, uint64(0), config, setup, tls, context,
+                    auth, identity, "localhost", "", b"", b"", b"private")
+            end
+        end
+    end
+    return func(redis.SubscriptionConnectAttempt next)
+        if route == 0 then
+            next.tlsConnect(address, uint64(0), config, setup, tls, context, "", "127.0.0.1", b"", b"", b"private")
+        elseif route == 1 then
+            next.tlsDial(resolver, "localhost", port, uint64(0), config, setup, tls, context, "", "", b"", b"", b"private")
+        else
+            next.tlsDialAddresses(addresses, uint64(0), config, setup, tls, context, "localhost", "", b"", b"", b"private")
+        end
+    end
+end
+
+func waitCurrent(redis.SubscriptionSession session, redis.SubscriptionCurrent current, uint64 revision)
+    for tick in range(5000)
+        auto status = session.current(current)
+        if status == redis.XREDIS_ADMISSION_ACCEPTED then
+            assert current.generation == 1 and current.revision == revision
+            return
+        end
+        assert status == redis.XREDIS_ADMISSION_OVERLOADED
+        time.sleep(1)
+    end
+    throw RuntimeError "Redis session did not reach the expected revision"
+end
+
+func receiveSession(NetEngine engine, NetResolver resolver, NetAddress address, c_uint version, int route,
+                    redis.Client publisher, bytes topic, redis.Subscriptions store)
+    auto options = redis.SubscriptionSession.configInit()
+    options.Protocol = version
+    options.MaxFailures = 2
+    auto slot = redis.SubscriptionSessionSlot.allocate()
+    auto status = redis.SubscriptionSession.open(engine, uint64(0), store, options, slot,
+        sessionFactory(resolver, address, version, route))
+    if status == redis.XREDIS_ADMISSION_ERROR then slot.raiseAdmissionError() end
+    assert status == redis.XREDIS_ADMISSION_ACCEPTED
+    auto session = slot.take()
+    slot.close()
+    auto closed = session.closed()
+    auto current = redis.SubscriptionCurrent.allocate()
+    auto signal = redis.SubscriberReadable.allocate()
+    auto batch = redis.ReplyBatch.allocate(c_size(3))
+    try
+        waitCurrent(session, current, 3)
+        assert current.subscriberReadable(signal) == redis.XREDIS_ADMISSION_ACCEPTED
+        bytes payload = b"A\x00B\xff\r\n"
+        publish(publisher, b"PUBLISH", topic, payload, 2)
+        publish(publisher, b"SPUBLISH", topic, payload, 1)
+        assert signal.waitFor(5000) == redis.XWAIT_OK
+        current.clear()
+        auto a, four = session.apply(redis.XREDIS_PUBSUB_CMD_UNSUBSCRIBE, [])
+        auto b, five = session.apply(redis.XREDIS_PUBSUB_CMD_PUNSUBSCRIBE, [])
+        auto c, six = session.apply(redis.XREDIS_PUBSUB_CMD_SUNSUBSCRIBE, [])
+        assert a == 0 and b == 0 and c == 0 and four == 4 and five == 5 and six == 6
+        waitCurrent(session, current, six)
+        auto info = current.subscriberInfo()
+        assert info.Messages == 3 and info.Acknowledgements == 6
+        assert current.subscriberTakeBatch(batch) == c_size(3)
+        verifyDeliveries(batch, topic, payload)
+        assert current.subscriberTakeBatch(batch) == c_size(0)
+    finally
+        batch.close()
+        signal.close()
+        current.release()
+        session.close()
+        session.release()
+        assert closed.waitFor(5000) == redis.XWAIT_OK
+        auto done, result = closed.poll()
+        assert done == 1 and result.Status == redis.XREDIS_REQUEST_OK and result.Generations == 1
         closed.close()
     end
 end
@@ -353,6 +473,7 @@ func managedSubscriber(NetEngine engine, NetResolver resolver, NetAddress addres
         receivePublished(engine, resolver, address, version, route, publisher, topic, null)
         // The first connection is now physically closed. Restore the same set on a fresh one.
         receivePublished(engine, resolver, address, version, route, publisher, topic, store)
+        receiveSession(engine, resolver, address, version, route, publisher, topic, store)
     finally
         store.release()
     end

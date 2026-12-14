@@ -1,0 +1,156 @@
+import concurrent
+import "xredis" as redis
+
+func expect(TcpStream peer, bytes expected)
+    bytes wire = b""
+    while wire.length < expected.length
+        bytes chunk = peer.recv(expected.length - wire.length, 5000)
+        assert chunk.length > 0
+        wire = wire + chunk
+    end
+    assert wire == expected
+end
+
+func online(redis.SubscriptionSession session, uint64 generation, uint64 revision) as redis.SubscriptionCurrent
+    auto current = redis.SubscriptionCurrent.allocate()
+    for i in range(10000)
+        auto status = session.current(current)
+        if status == redis.XREDIS_ADMISSION_ACCEPTED then
+            assert current.generation == generation and current.revision == revision
+            return current
+        end
+        assert status == redis.XREDIS_ADMISSION_OVERLOADED
+        time.sleep(1)
+    end
+    throw RuntimeError "session did not reach the requested generation"
+end
+
+func sub(TcpStream peer)
+    expect(peer, b"*2\r\n$9\r\nSUBSCRIBE\r\n$1\r\nn\r\n")
+    assert peer.send(b"*3\r\n+subscribe\r\n+n\r\n:1\r\n") == NetStatus.ok
+end
+
+func readMessage(redis.Reply? reply, bytes expected)
+    if reply == null then throw RuntimeError "lost previous generation" end
+    auto code, event, channel, pattern, body = redis.PubSub.eventRead(reply)
+    reply.release()
+    assert code == redis.XREDIS_PUBSUB_EVENT and event.Kind == redis.XREDIS_PUBSUB_MESSAGE
+    assert (channel ?? b"") == b"n" and (body ?? b"") == expected
+end
+
+func check(NetEngine engine, TcpListener listener)
+    auto store = redis.Subscriptions.open()
+    auto saved, initial = store.apply(redis.XREDIS_PUBSUB_CMD_SUBSCRIBE, [b"n"])
+    assert saved == 0 and initial == 1
+    auto address = listener.localAddress()
+    auto options = redis.SubscriptionSession.configInit()
+    assert options.Protocol == redis.XREDIS_RESP3 and options.RetryMin == 100 and options.RetryMax == 10000
+    assert options.AttemptTimeout == 5000 and options.MaxFailures == 0
+    options.Protocol = redis.XREDIS_RESP2
+    options.RetryMin = 2
+    options.RetryMax = 5
+    auto attempts = AtomicInt64()
+    auto notifications = AtomicInt64()
+    auto finalEvent = AtomicInt64()
+    auto drops = AtomicInt64()
+    auto slot = redis.SubscriptionSessionSlot.allocate()
+    auto status = redis.SubscriptionSession.open(engine, uint64(0), store, options, slot,
+        func(redis.SubscriptionConnectAttempt next)
+            attempts.fetchAdd(1)
+            assert next.timeout == 5000 and next.attempt == uint64(attempts.load())
+            auto setup = redis.Client.initConfigInit()
+            setup.Mode = redis.XREDIS_INIT_RESP2
+            next.connectInit(address, uint64(0), redis.Client.configInit(), setup)
+        end,
+        func(redis.SubscriptionSessionEvent event)
+            auto update = event.info()
+            auto other = event.retain()
+            assert other.info().DesiredRevision >= update.DesiredRevision
+            other.release()
+            if update.State == redis.XREDIS_SESSION_CLOSED then finalEvent.fetchAdd(1) end
+            notifications.fetchAdd(1)
+        end,
+        func()
+            drops.fetchAdd(1)
+        end)
+    if status == redis.XREDIS_ADMISSION_ERROR then slot.raiseAdmissionError() end
+    assert status == redis.XREDIS_ADMISSION_ACCEPTED
+    auto original = slot.take()
+    slot.close()
+    auto session = original.retain()
+    original.release()
+    auto closed = session.closed()
+    auto blocked, ignored = store.apply(redis.XREDIS_PUBSUB_CMD_UNSUBSCRIBE, [])
+    assert blocked == redis.XREDIS_ADMISSION_OVERLOADED and store.info().Revision == 1
+    auto peer = listener.accept(5000)
+    sub(peer)
+    auto first = online(session, 1, 1)
+    auto signal = redis.SubscriberReadable.allocate()
+    assert first.subscriberReadable(signal) == 0
+    assert peer.send(b"*3\r\n+message\r\n+n\r\n+old\r\n") == NetStatus.ok
+    assert signal.waitFor(5000) == redis.XWAIT_OK
+    signal.clear()
+    auto retired = first.closed()
+    peer.close()
+    assert retired.waitFor(5000) == redis.XWAIT_OK
+    retired.close()
+    auto nextPeer = listener.accept(5000)
+    sub(nextPeer)
+    auto current = online(session, 2, 1)
+    assert attempts.load() == 2 and current.subscriberInfo().Subscriptions == 1
+    readMessage(first.takePush(), b"old")
+    assert first.takePush() == null
+    first.release()
+    auto same, rev = session.apply(redis.XREDIS_PUBSUB_CMD_SUBSCRIBE, [b"n"])
+    assert same == 0 and rev == 1
+    auto changed, newer = session.apply(redis.XREDIS_PUBSUB_CMD_SUBSCRIBE, [b"m"])
+    assert changed == 0 and newer == 2
+    expect(nextPeer, b"*2\r\n$9\r\nSUBSCRIBE\r\n$1\r\nm\r\n")
+    current.clear()
+    assert session.current(current) == redis.XREDIS_ADMISSION_OVERLOADED
+    assert nextPeer.send(b"*3\r\n+subscribe\r\n+m\r\n:2\r\n") == NetStatus.ok
+    auto updated = online(session, 2, 2)
+    assert updated.subscriberInfo().Subscriptions == 2
+    assert updated.subscriberReadable(signal) == 0
+    assert nextPeer.send(b"*3\r\n+message\r\n+n\r\n+new\r\n") == NetStatus.ok
+    assert signal.waitFor(5000) == redis.XWAIT_OK
+    signal.close()
+    auto info = session.info()
+    assert info.AppliedRevision == 2 and info.DesiredRevision == 2 and info.Generations == 2
+    session.close()
+    assert closed.waitFor(5000) == redis.XWAIT_OK
+    auto done, result = closed.poll()
+    assert done == 1 and result.Status == redis.XREDIS_REQUEST_OK and result.Attempts == 2 and result.Generations == 2
+    assert session.current(current) == redis.XREDIS_ADMISSION_CLOSED
+    current.release()
+    session.release()
+    closed.close()
+    nextPeer.close()
+    auto batch = redis.ReplyBatch.allocate(1)
+    assert updated.subscriberTakeBatch(batch) == c_size(1)
+    updated.release()
+    readMessage(batch.next(), b"new")
+    batch.close()
+    assert notifications.load() > 0 and drops.load() == 1 and finalEvent.load() == 1
+    auto editable, last = store.apply(redis.XREDIS_PUBSUB_CMD_UNSUBSCRIBE, [])
+    assert editable == 0 and last == 3
+    store.release()
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            check(engine, listener)
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xredis session reconnection, generation isolation, incremental edits and callback retirement passed")
+    return 0
+end

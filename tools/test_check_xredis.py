@@ -38,9 +38,12 @@ class RedisMappingTests(unittest.TestCase):
 
     def test_upstream_subset(self):
         mapping, constants, records = self.audit()
-        self.assertEqual(len(mapping), 118)
-        self.assertEqual(len(constants), 161)
-        self.assertEqual(sum(map(len, records.values())), 234)
+        self.assertEqual(len(mapping), 127)
+        self.assertEqual(len(constants), 169)
+        self.assertEqual(sum(map(len, records.values())), 261)
+        self.assertEqual(mapping["xredisSubscriptionSessionCreate"], "SubscriptionSession.open")
+        self.assertEqual(mapping["xredisSubscriptionSessionCurrent"], "SubscriptionSession.current")
+        self.assertEqual(mapping["xredisSubscriptionSessionRelease"], "SubscriptionSession.release")
         self.assertEqual(mapping["xredisSubscriptionsCreate"], "Subscriptions.open")
         self.assertEqual(mapping["xredisSubscriptionSnapshotAt"], "SubscriptionSnapshot.at")
         self.assertEqual(mapping["xredisSubscriptionReplayCreate"], "SubscriptionReplay.start")
@@ -85,6 +88,47 @@ class RedisMappingTests(unittest.TestCase):
 
     def test_pubsub_wrong_prefix(self):
         self.reject("src/pubsub.xl", '@c_array_group(3,2,1,"size_t",3)', '@c_array_group(3,2,1,"size_t",2)')
+
+    def test_session_source_required(self):
+        self.manifest["artifact"]["xlSources"].remove("src/session.xl")
+        with self.assertRaises(ValueError):
+            self.audit()
+
+    def test_session_profile(self):
+        self.reject("native/session.inc", "config->RetryMin, config->RetryMax", "config->RetryMax, config->RetryMin")
+
+    def test_session_group_lifetime(self):
+        self.reject("src/session.xl", '@c_pack_callback_group(5,"Data",6)', '@c_pack_callback_group(5,"Data",5)')
+
+    def test_session_factory_route(self):
+        self.reject("src/session.xl", 'extern "xl6RedisAttemptDial"', 'extern "xl6RedisAttemptDialAddresses"')
+
+    def test_session_acceptance(self):
+        self.reject("native/session.inc", "*output = current.Client;", "*output = NULL;")
+
+    def test_session_rollback(self):
+        self.reject("native/session.inc", "if (held) (void)owner->Drop", "if (false) (void)owner->Drop")
+
+    def test_session_info_copy(self):
+        self.reject("native/session.inc", "*output = *event->Info;", "")
+
+    def test_session_event_retain(self):
+        self.reject("native/session.inc", "xl6RedisSubscriptionSessionRetain(event->Session, output)", "0")
+
+    def test_session_callback_error(self):
+        self.reject("native/session.inc", "xl6CallbackFailureRecordV1(result)", "(void)result")
+
+    def test_session_release(self):
+        self.reject("native/session.inc", "releaseSessionStorage(session);", "")
+
+    def test_session_reuse(self):
+        self.reject("native/session.inc", "if (generation->Client) {", "if (false) {")
+
+    def test_session_current_release(self):
+        self.reject("native/session.inc", "xredisClientRelease(generation->Client)", "xredisClientClose(generation->Client)")
+
+    def test_session_current_identity(self):
+        self.reject("src/session.xl", 'extern "Generation" @c_field', 'extern "Revision" @c_field')
 
     def test_recovery_source_required(self):
         self.manifest["artifact"]["xlSources"].remove("src/subscriptions.xl")

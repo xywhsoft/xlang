@@ -325,5 +325,6 @@ void xl6RedisReplyBatchDestroy(XL6RedisReplyBatch* batch);
 
 #include "xlang_xredis_subscriptions.h"
 #include "xlang_xredis_pool.h"
+#include "xlang_xredis_session.h"
 
 #endif

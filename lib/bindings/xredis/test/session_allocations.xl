@@ -1,0 +1,102 @@
+import concurrent
+import "xredis" as redis
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func edit(redis.SubscriptionSession session, redis.Subscriptions store)
+    array<bytes> names = [b"one", b"two", b"one"]
+    for budget in range(64)
+        bool failed = false
+        bool injected = false
+        assert failAfter(uint64(budget))
+        try
+            auto status, revision = session.apply(redis.XREDIS_PUBSUB_CMD_SUBSCRIBE, names)
+            assert status == redis.XREDIS_ADMISSION_ACCEPTED and revision == 1
+        catch Error
+            failed = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        if failed then
+            assert injected and store.info().Revision == 0 and session.info().DesiredRevision == 0
+        else
+            assert budget > 0 and not injected
+            assert store.info().Revision == 1 and session.info().DesiredRevision == 1
+            return
+        end
+    end
+    throw RuntimeError "no successful session edit budget"
+end
+
+func recover(NetEngine engine)
+    auto store = redis.Subscriptions.open()
+    auto slot = redis.SubscriptionSessionSlot.allocate()
+    auto options = redis.SubscriptionSession.configInit()
+    options.RetryMin = 10000
+    options.RetryMax = 10000
+    auto drops = AtomicInt64()
+    auto attempts = AtomicInt64()
+    auto notes = AtomicInt64()
+    redis.SubscriptionSessionConnect refuse = func(redis.SubscriptionConnectAttempt next)
+        attempts.fetchAdd(1)
+    end
+    redis.SubscriptionSessionNotify note = func(redis.SubscriptionSessionEvent event)
+        notes.fetchAdd(1)
+    end
+    redis.SubscriptionSessionDrop drop = func()
+        drops.fetchAdd(1)
+    end
+    int failed = 0
+    for budget in range(128)
+        c_int status = redis.XREDIS_ADMISSION_ERROR
+        bool thrown = false
+        bool injected = false
+        assert failAfter(uint64(budget))
+        try
+            status = redis.SubscriptionSession.open(engine, uint64(0), store, options, slot, refuse, note, drop)
+        catch Error
+            thrown = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        if status == redis.XREDIS_ADMISSION_ACCEPTED then
+            assert not thrown and failed >= 3
+            auto session = slot.take()
+            slot.close()
+            auto closed = session.closed()
+            edit(session, store)
+            session.close()
+            session.release()
+            assert closed.waitFor(5000) == redis.XWAIT_OK
+            closed.close()
+            assert drops.load() == 1 and notes.load() > 0
+            auto editable, last = store.apply(redis.XREDIS_PUBSUB_CMD_UNSUBSCRIBE, [])
+            assert editable == 0 and last == 2
+            store.release()
+            return
+        end
+        assert injected and status == redis.XREDIS_ADMISSION_ERROR
+        assert drops.load() == 0 and attempts.load() == 0 and notes.load() == 0
+        if not thrown then failed += 1 end
+        auto editable, empty = store.apply(redis.XREDIS_PUBSUB_CMD_UNSUBSCRIBE, [])
+        assert editable == 0 and empty == 0
+    end
+    throw RuntimeError "no successful session factory budget"
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        recover(engine)
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xredis session allocation rollback, callback transfer and intent recovery passed")
+    return 0
+end

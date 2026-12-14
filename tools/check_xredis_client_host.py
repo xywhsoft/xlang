@@ -18,6 +18,8 @@ from stage_xjwt_dynamic import write_text, xrt_imports
 
 
 CASES = {
+    "test_subscription_session": ("automatic subscription session: worker factories, shared attempt deadline, bounded "
+                                  "backoff, live diffs, generations, native receive, fatal/retry/close/OOM and independent lifetimes"),
     "test_subscriptions": ("desired subscriptions: atomic versioned sets, shared immutable names, snapshot lifetime/OOM, "
                            "bounded multi-generation replay, stale/cancel/timeout/error/limit and creation rollback"),
     "test_subscriber": ("subscriber native: pipelined ACK correlation, binary/duplicate/empty names, separate counts, "
@@ -63,8 +65,9 @@ POOL_HEADERS = {
 GUARDS = {f"if defined(XREDIS_FEATURE_XREDIS_{name})" for name in
           ("CLIENT", "DIAL", "TRANSACTION", "WATCH", "TLS", "TLS_AUTH", "POOL", "POOL_SHARED",
            "POOL_ASKING", "POOL_SHARED_ASKING", "POOL_TRANSACTION", "POOL_WATCH",
-           "POOL_CONNECT", "POOL_SHARED_CONNECT", "PUBSUB", "SUBSCRIBER", "SUBSCRIBER_NOTIFY", "SUBSCRIPTIONS")}
-PUBLIC = r"xredis(?:Client|Watch|Pool|Lease|SharedPool|PubSub|Subscriber|Subscriptions|SubscriptionSnapshot|SubscriptionReplay)[A-Z]\w+"
+           "POOL_CONNECT", "POOL_SHARED_CONNECT", "PUBSUB", "SUBSCRIBER", "SUBSCRIBER_NOTIFY", "SUBSCRIPTIONS",
+           "SUBSCRIPTION_SESSION")}
+PUBLIC = r"xredis(?:Client|Watch|Pool|Lease|SharedPool|PubSub|Subscriber|Subscriptions|SubscriptionSnapshot|SubscriptionReplay|SubscriptionSession)[A-Z]\w+"
 INFERENCE = "tests/fixtures/tls_host_inference.h"
 FIXTURES = ("tests/fixtures/tls_server.h", "tests/fixtures/tls_identity_legacy.h",
             "tests/fixtures/x509_legacy_cert.h", f"{TESTS}/support/tls_peer.h", "include/xrt/core.h")
@@ -82,7 +85,7 @@ PREAMBLE = "".join(f"#define XRT_MODULE_{name}\n" for name in MODULES) + """\
 #define XREDIS_MODULE_XREDIS_POOL_SHARED_ASKING
 #define XREDIS_MODULE_XREDIS_POOL_SHARED_CONNECT
 #define XREDIS_MODULE_XREDIS_SUBSCRIBER_NOTIFY
-#define XREDIS_MODULE_XREDIS_SUBSCRIPTIONS
+#define XREDIS_MODULE_XREDIS_SUBSCRIPTION_SESSION
 #include <xredis.h>
 """
 IMPLEMENTATION = """\
@@ -155,6 +158,7 @@ def materialize(xrt, ref, out):
              f"{TESTS}/support/client_init_peer.h", f"{TESTS}/support/dial_peer.h",
              f"{TESTS}/support/transaction_peer.h", f"{TESTS}/support/watch_peer.h",
              *(f"{TESTS}/support/{name}" for name in POOL_HEADERS),
+             f"{TESTS}/support/subscription_session_peer.h",
              f"{TESTS}/subscriptions_slot_vectors.h", *(f"{TESTS}/{case}.c" for case in CASES), HEADER]
     blobs = read_blobs(xrt, ref, paths)
     if blobs[HEADER] != (PACKAGE / "vendor/xredis.h").read_bytes():
@@ -170,6 +174,11 @@ def expect_run(command, work, env, case):
     # The notification suite sweeps 2048 independent allocation budgets,
     # each with its own bounded IO work. Keep every original per-event limit.
     text = run(command, work, env, timeout=600 if case == "test_subscriber_notify" else 150)
+    if case == "test_subscription_session":
+        expected = ["[case] " + name for name in ("flow3", "flow2", "held target", "concurrent", "large", "failures")]
+        if text.splitlines() != [*expected, "[PASS] " + CASES[case], "xredis host done"]:
+            raise ValueError(f"unexpected {case} output: {text}")
+        return {"backend": None, "output": text}
     # redisConnectPeerStart runs its own listener and prints no backend.
     if case == "test_pubsub" or case in POOL_HEADERS["pool_connect_peer.h"]:
         if text != f"[PASS] {CASES[case]}\nxredis host done":
@@ -265,6 +274,17 @@ def auth_driver(original):
     return original
 
 
+def session_driver(original):
+    # Win32 loopback may exceed 60ms before the peer delivers an ERROR.
+    # Keep the short deadline in both timeout cases. Give the five other
+    # cases the session default to exercise their exact status and retry count.
+    deadline = "K.AttemptTimeout=60;K.MaxFailures=2;"
+    if original.count(deadline) != 1:
+        raise ValueError("review Redis session failure deadlines")
+    return ("#define main xredisHostTest\n" + original.replace(
+        deadline, "K.AttemptTimeout=Mode==0 || Mode==4?60:5000;K.MaxFailures=2;") + "\n#undef main\n")
+
+
 def dial_driver(original):
     # The 30 ms setup or dial can expire before the resolver starts. Keep
     # both deadlines and terminal assertions. Repeat each timeout with a
@@ -305,7 +325,7 @@ def check(xl, xrt, ref, out):
     # loaded, byte-verified amalgamations. Do not mix in a second SDK.
     for path, header in (("xredis/pool_asking.h", "xredis.h"), ("xredis/pubsub.h", "xredis.h"),
                          ("xredis/subscriber.h", "xredis.h"), ("xredis/subscriber_notify.h", "xredis.h"),
-                         ("xredis/subscriptions.h", "xredis.h"),
+                         ("xredis/subscriptions.h", "xredis.h"), ("xredis/subscription_session.h", "xredis.h"),
                          ("xrt/memory.h", "xrt.h")):
         target = source / path
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -340,6 +360,8 @@ def check(xl, xrt, ref, out):
         write_text(entry, ENTRY)
         if case == "test_dial":
             unit_test = dial_driver((source / TESTS / "test_dial.c").read_text(encoding="utf8"))
+        elif case == "test_subscription_session" and os.name == "nt":
+            unit_test = session_driver((source / TESTS / f"{case}.c").read_text(encoding="utf8"))
         elif case == "test_tls_auth":
             # This upstream test includes test_tls.c under its own main macro,
             # then undefines it. Rename only its final entry for the xl driver.
@@ -362,7 +384,7 @@ def check(xl, xrt, ref, out):
         referenced.update(calls)
 
         args = [entry, peer, "--inc-path", vendor, "--inc-path", source, "--inc-path", source / "include"]
-        if case in ("test_tls_auth", "test_dial"):
+        if case in ("test_tls_auth", "test_dial", "test_subscription_session"):
             args.extend(["--inc-path", source / TESTS])
         jit = expect_run([xl, "run", *args], work, env, case)
         image = work / ("standalone.exe" if os.name == "nt" else "standalone")
@@ -380,13 +402,19 @@ def check(xl, xrt, ref, out):
             for path in FIXTURES:
                 required.remove(source / path)
         if case in ("test_client", "test_client_init", "test_pool_connect", "test_pubsub",
-                    "test_subscriber", "test_subscriber_notify", "test_subscriptions"):
+                    "test_subscriber", "test_subscriber_notify", "test_subscriptions", "test_subscription_session"):
             required.remove(source / TESTS / "support/dial_peer.h")
         if case in ("test_client", "test_pool_connect", "test_pubsub",
-                    "test_subscriber", "test_subscriber_notify", "test_subscriptions"):
+                    "test_subscriber", "test_subscriber_notify", "test_subscriptions", "test_subscription_session"):
             required.remove(source / TESTS / "support/client_init_peer.h")
         if case.startswith("test_subscriber") or case == "test_subscriptions":
             required.append(source / "xredis/subscriber.h")
+        if case == "test_subscription_session":
+            required.append(source / "xredis/subscription_session.h")
+            if os.name == "nt":
+                required.remove(source / TESTS / f"{case}.c")
+        else:
+            required.remove(source / TESTS / "support/subscription_session_peer.h")
         if case == "test_subscriptions":
             required.extend([source / "xredis/subscriptions.h", source / TESTS / "test_subscriber.c"])
         else:
@@ -420,10 +448,11 @@ def check(xl, xrt, ref, out):
                 patch["driver"] if path == fixture else digest):
             raise ValueError(f"changed upstream source: {path}")
     engine = {name: sha256(xl.parent / name) for name in sorted(ENGINE_NAMES) if (xl.parent / name).is_file()}
-    report = dict(scope="Upstream Pub/Sub, subscription replay, TCP and TLS fixtures plus pool and subscription reference tests. "
+    report = dict(scope="Upstream Pub/Sub, subscription replay and session, TCP and TLS fixtures plus pool and subscription reference tests. "
                         "No xlang Client binding or packaged provider is exercised.",
                   revision=ref, productTree=tree, toolSha256=sha256(Path(__file__)), runtimeFiles=engine,
                   fixtureChanges={fixture: patch},
+                  sessionFailureTimeoutsMs=dict(timeout=60, other=5000 if os.name == "nt" else 60),
                   authTimeoutsMs=dict(shortSetup=30, requireBlockedLookup=1000),
                   dialTimeoutsMs=dict(shortSetup=30, shortDial=30, requireBlockedSetup=1000, requireBlockedDial=1000),
                   inventoryRevision=table["revision"], inventorySha256=sha256(out / "xredis.json"),

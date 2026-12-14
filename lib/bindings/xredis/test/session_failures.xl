@@ -1,0 +1,140 @@
+import concurrent
+import "xredis" as redis
+
+class Observations
+    redis.SubscriptionConnectAttempt? lastAttempt = null
+    redis.SubscriptionSessionEvent? lastEvent = null
+    redis.SubscriptionSession? retained = null
+end
+
+func expired(redis.SubscriptionConnectAttempt? attempt, redis.SubscriptionSessionEvent? event)
+    if attempt == null or event == null then throw RuntimeError "missing callback" end
+    int count = 0
+    try
+        auto value = attempt.timeout
+    catch Error
+        count += 1
+    end
+    try
+        auto info = event.info()
+    catch Error
+        count += 1
+    end
+    try
+        auto owner = event.retain()
+        owner.release()
+    catch Error
+        count += 1
+    end
+    assert count == 3
+end
+
+func check(NetEngine engine, TcpListener listener)
+    auto store = redis.Subscriptions.open()
+    auto slot = redis.SubscriptionSessionSlot.allocate()
+    auto drops = AtomicInt64()
+    auto calls = AtomicInt64()
+    auto notes = AtomicInt64()
+    auto seen = Observations()
+    auto options = redis.SubscriptionSession.configInit()
+    options.RetryMin = 1
+    options.RetryMax = 1
+    options.MaxFailures = 2
+    options.AttemptTimeout = 0
+    auto bad = redis.SubscriptionSession.open(engine, uint64(0), store, options, slot,
+        func(redis.SubscriptionConnectAttempt next)
+            calls.fetchAdd(1)
+        end, null, func()
+            drops.fetchAdd(1)
+        end)
+    assert bad == redis.XREDIS_ADMISSION_ERROR
+    bool raised = false
+    try
+        slot.raiseAdmissionError()
+    catch Error failure
+        raised = failure.domain == "xrt.redis"
+    end
+    assert raised and drops.load() == 0 and calls.load() == 0
+    options.AttemptTimeout = 5000
+    auto status = redis.SubscriptionSession.open(engine, uint64(0), store, options, slot,
+        func(redis.SubscriptionConnectAttempt next)
+            seen.lastAttempt = next
+            calls.fetchAdd(1)
+            assert next.attempt == uint64(calls.load())
+        end,
+        func(redis.SubscriptionSessionEvent note)
+            seen.lastEvent = note
+            notes.fetchAdd(1)
+            if note.info().State == redis.XREDIS_SESSION_CLOSED then
+                seen.retained = note.retain()
+            end
+        end,
+        func()
+            drops.fetchAdd(1)
+        end)
+    assert status == redis.XREDIS_ADMISSION_ACCEPTED
+    auto session = slot.take()
+    auto closed = session.closed()
+    assert closed.waitFor(5000) == redis.XWAIT_OK
+    assert drops.load() == 1 and calls.load() == 2 and notes.load() > 0
+    auto done, failed = closed.poll()
+    assert done == 1 and failed.Status == redis.XREDIS_REQUEST_INITIALIZATION
+    assert failed.Attempts == 2 and failed.Generations == 0
+    assert session.info().Failures == 2
+    session.release()
+    closed.close()
+    expired(seen.lastAttempt, seen.lastEvent)
+    auto retained = seen.retained
+    if retained == null then throw RuntimeError "missing retained session" end
+    assert retained.info().State == redis.XREDIS_SESSION_CLOSED
+    retained.release()
+    auto changed, revision = store.apply(redis.XREDIS_PUBSUB_CMD_SUBSCRIBE, [b"recovered"])
+    assert changed == 0 and revision == 1
+    // A second controller cannot claim the same store. Refusal must leave Drop with the caller.
+    options.MaxFailures = 0
+    options.RetryMin = 50
+    options.RetryMax = 50
+    assert redis.SubscriptionSession.open(engine, uint64(0), store, options, slot,
+        func(redis.SubscriptionConnectAttempt next)
+            calls.fetchAdd(1)
+        end, null, func()
+            drops.fetchAdd(1)
+        end) == redis.XREDIS_ADMISSION_ACCEPTED
+    auto active = slot.take()
+    auto wait = active.closed()
+    auto busy = redis.SubscriptionSession.open(engine, uint64(0), store, options, slot,
+        func(redis.SubscriptionConnectAttempt next)
+            calls.fetchAdd(1000)
+        end, null, func()
+            drops.fetchAdd(1000)
+        end)
+    assert busy == redis.XREDIS_ADMISSION_OVERLOADED and drops.load() == 1
+    slot.close()
+    auto copy = active.retain()
+    active.release()
+    assert wait.waitFor(0) == redis.XWAIT_TIMEOUT
+    copy.release()
+    assert wait.waitFor(5000) == redis.XWAIT_OK and drops.load() == 2 and calls.load() < 1000
+    wait.close()
+    auto edited, final = store.apply(redis.XREDIS_PUBSUB_CMD_UNSUBSCRIBE, [])
+    assert edited == 0 and final == 2
+    store.release()
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            check(engine, listener)
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xredis session factory retry, exclusive claim, late references and callback expiry passed")
+    return 0
+end

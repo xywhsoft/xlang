@@ -1,6 +1,6 @@
 # xredis 命令、回复、发布订阅、客户端与连接池
 
-从 `import "xredis" as redis` 开始。20 个示例都无需安装 Redis。第 1 至 8 课和第 19 课只处理内存中的数据。其他示例在本机回环地址分配临时端口。先学命令和回复，再练习辨认推送消息、建立和复用连接，最后学习订阅消息和恢复订阅。旧 `redis` 的动态回复接口和快捷命令仍在迁移范围内。
+从 `import "xredis" as redis` 开始。21 个示例都无需安装 Redis。第 1 至 8 课和第 19 课只处理内存中的数据。其他示例在本机回环地址分配临时端口。先学命令和回复，再练习辨认推送消息、建立和复用连接，最后学习订阅消息和断线重连。旧 `redis` 的动态回复接口和快捷命令仍在迁移范围内。
 
 ## 按顺序练习
 
@@ -25,6 +25,7 @@
 18. [接收天气消息](examples/subscriber_weather.xl) 把第 7 课的内存示例换成真实回环连接。等待订阅确认，再检查可读通知并从推送队列取得消息，输出 `weather rain`。
 19. [离线记录订阅](examples/subscriptions.xl) 把重复的天气频道合并为一项，保留快照后再添加新闻频道。依次输出 `first channel weather` 和 `channels now 2`。
 20. [在新连接上恢复订阅](examples/subscription_replay.xl) 用第 19 课的集合保存天气频道，在新连接上发送订阅，等待确认后核对版本。输出 `restored 1`。
+21. [断线后自动重连](examples/subscription_session.xl) 在本机主动断开一次连接。会话用同一份清单重新订阅。依次输出 `generation 1 revision 1` 和 `generation 2 revision 1`。
 
 在仓库根目录使用源码候选时，指定包含本包的目录。下面用 PowerShell 保留原有包搜索路径设置。
 
@@ -52,6 +53,7 @@ try {
     ./release/win_x64/xl.exe run lib/bindings/xredis/examples/subscriber_weather.xl
     ./release/win_x64/xl.exe run lib/bindings/xredis/examples/subscriptions.xl
     ./release/win_x64/xl.exe run lib/bindings/xredis/examples/subscription_replay.xl
+    ./release/win_x64/xl.exe run lib/bindings/xredis/examples/subscription_session.xl
 } finally {
     $env:XLANG_PACKAGE_PATH = $old
 }
@@ -225,7 +227,7 @@ end
 
 `SubscriberRequest.allocate()` 创建可复用的请求。用 `subscriberCommandAsync` 提交命令后调用 `waitFor`，或者在引擎工作线程外调用同步的 `subscriberCommand`。两种方法均返回准入状态。若返回 `XREDIS_ADMISSION_ERROR`，调用请求的 `raiseAdmissionError()` 读取诊断。准入后用 `poll()` 检查实际结果，登记超限可能产生 `XREDIS_REQUEST_LIMIT` 和 `XREDIS_NOT_SENT`。取消已发送的命令后，服务端的订阅仍可能变化。复用前调用 `clear()`，用完调用 `close()`。
 
-`Acknowledged` 统计本次命令已确认的名称，包括重复项。`Subscriptions` 和 `ShardSubscriptions` 分别统计普通订阅与分片订阅。请求的 `reply()` 单独持有最后的确认、PONG 或服务端错误。用 `client.subscriberInfo()` 查看当前登记表和消息计数。原生库不自动重连或重放。
+`Acknowledged` 统计本次命令已确认的名称，包括重复项。`Subscriptions` 和 `ShardSubscriptions` 分别统计普通订阅与分片订阅。请求的 `reply()` 单独持有最后的确认、PONG 或服务端错误。用 `client.subscriberInfo()` 查看当前登记表和消息计数。单独使用这个客户端时，断线后由调用者负责重连和恢复订阅。
 
 消息进入推送队列。通过 `client.subscriberReadable(signal)` 登记由 `SubscriberReadable.allocate()` 创建的观察对象。多个观察者可以同时醒来，取消息前仍要检查队列。复用观察对象前先 `clear()`，最终调用 `close()`。如果连接关闭后队列仍有消息，可以继续读取。队列排空且连接已关闭时，再次登记会返回 `XREDIS_ADMISSION_CLOSED`。
 
@@ -247,6 +249,18 @@ end
 
 回放期间修改清单会使已捕获的版本过期，结果为 `XREDIS_SUBSCRIPTIONS_STALE`。失败、取消或提前销毁都会关闭尚未恢复完成的连接。服务端错误可用 `errorReply()` 取得独立引用，读取后 `release()`。有本地原因时用 `raiseCause()` 取得异常。成功后连接继续接收消息。最后关闭请求和回放对象，并由创建者负责客户端的关闭和释放。恢复订阅无法找回断线期间错过的消息。
 
+## 自动重连与当前订阅
+
+第 21 课沿用第 19 课的清单。把清单交给 `SubscriptionSession.open()`，连接工厂每次只启动一条私有连接。用 `SubscriptionSessionSlot.allocate()` 接收结果。受理成功后调用 `slot.take()` 取得会话，随后关闭槽位。遇到 `XREDIS_ADMISSION_ERROR` 时用 `slot.raiseAdmissionError()` 读取原因。清单已被其他会话占用时返回 `XREDIS_ADMISSION_OVERLOADED`。仅受理成功的会话负责最终调用清理回调。
+
+工厂收到的 `SubscriptionConnectAttempt` 只在回调内有效。用 `connectInit()`、拨号或 TLS 方法启动客户端。每次保持同一协议、服务和安全配置。默认使用 RESP3。初次恢复与建连共用 `AttemptTimeout` 的 5 秒期限。重试间隔默认从 100 毫秒退避至最多 10 秒。`MaxFailures` 默认为 0，允许暂时性错误持续重试。服务端拒绝等终止错误可以从关闭结果查看。工厂、状态通知和清理回调都在网络工作线程执行，避免在回调内阻塞。
+
+会话运行时，请通过 `session.apply()` 修改清单。返回的版本表示本地已受理。用 `session.info()` 比较目标版本 `DesiredRevision` 与已应用版本 `AppliedRevision`。状态通知允许合并，`event.info()` 取得该次快照，需要在回调结束后访问会话时先取 `event.retain()` 并在用完后释放。
+
+用 `SubscriptionCurrent.allocate()` 准备空槽，调用 `session.current(current)`。恢复或更新中返回 `OVERLOADED`，开始关闭后返回 `CLOSED`。只有返回 `ACCEPTED` 后才能用它接收消息。记录 `generation` 和 `revision`，用 `subscriberReadable()` 等待，再用 `takePush()` 或 `subscriberTakeBatch()` 读取。旧连接的剩余消息仍可读取，断线期间的消息不会补发。调用 `clear()` 后可复用槽位，`release()` 释放槽位。两者都不会关闭会话的连接。
+
+结束时先保存 `session.closed()` 的观察者，再调用 `session.close()` 和 `session.release()`，等待观察者完成后读取 `poll()` 并关闭观察者。物理关闭完成后清单才可直接编辑。
+
 ## 源码来源
 
-`vendor/xredis.h` 和 `vendor/LICENSE` 是 XRT 的原始合并头和 MIT 许可证。当前接入基线为 `0eb65f0e`，原生包中的 `upstream.json` 记录构建版本和校验值。包版本标识用于 xlang 发行格式。
+`vendor/xredis.h` 和 `vendor/LICENSE` 是 XRT 的原始合并头和 MIT 许可证。当前接入基线为 `56bbc31e`，原生包中的 `upstream.json` 记录构建版本和校验值。包版本标识用于 xlang 发行格式。

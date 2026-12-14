@@ -1,0 +1,86 @@
+import "xredis" as redis
+
+// A local peer acknowledges the one channel in this lesson. A real Redis
+// server sends this acknowledgement on every replacement connection.
+func acknowledge(TcpStream peer)
+    bytes expected = b"*2\r\n$9\r\nSUBSCRIBE\r\n$7\r\nweather\r\n"
+    bytes wire = b""
+    while wire.length < expected.length
+        bytes chunk = peer.recv(expected.length - wire.length, 5000)
+        assert chunk.length > 0
+        wire = wire + chunk
+    end
+    assert wire == expected
+    assert peer.send(b"*3\r\n+subscribe\r\n+weather\r\n:1\r\n") == NetStatus.ok
+end
+
+func showGeneration(redis.SubscriptionSession session, TcpListener listener)
+    auto peer = listener.accept(5000)
+    auto current = redis.SubscriptionCurrent.allocate()
+    try
+        acknowledge(peer)
+        // The new generation becomes readable after it restores the desired revision.
+        for tick in range(5000)
+            auto status = session.current(current)
+            if status == redis.XREDIS_ADMISSION_ACCEPTED then
+                println("generation", current.generation, "revision", current.revision)
+                return
+            end
+            assert status == redis.XREDIS_ADMISSION_OVERLOADED
+            time.sleep(1)
+        end
+        throw RuntimeError "subscription recovery timed out"
+    finally
+        current.release()
+        peer.close()  // Simulate a disconnect. Missed messages are not recovered.
+    end
+end
+
+func followWeather(NetEngine engine, TcpListener listener, redis.Subscriptions channels)
+    auto address = listener.localAddress()
+    auto config = redis.SubscriptionSession.configInit()
+    config.Protocol = redis.XREDIS_RESP2
+    auto slot = redis.SubscriptionSessionSlot.allocate()
+    auto status = redis.SubscriptionSession.open(engine, uint64(0), channels, config, slot,
+        func(redis.SubscriptionConnectAttempt next)
+            // Start each replacement connection with the original protocol.
+            auto setup = redis.Client.initConfigInit()
+            setup.Mode = redis.XREDIS_INIT_RESP2
+            next.connectInit(address, uint64(0), redis.Client.configInit(), setup)
+        end)
+    if status == redis.XREDIS_ADMISSION_ERROR then slot.raiseAdmissionError() end
+    assert status == redis.XREDIS_ADMISSION_ACCEPTED
+    auto session = slot.take()
+    slot.close()
+    auto closed = session.closed()
+    try
+        showGeneration(session, listener)
+        showGeneration(session, listener)
+    finally
+        session.close()
+        session.release()
+        assert closed.waitFor(5000) == redis.XWAIT_OK
+        closed.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        auto channels = redis.Subscriptions.open()
+        try
+            auto status, revision = channels.apply(redis.XREDIS_PUBSUB_CMD_SUBSCRIBE, [b"weather"])
+            assert status == redis.XREDIS_ADMISSION_ACCEPTED and revision == 1
+            followWeather(engine, listener, channels)
+        finally
+            channels.release()
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

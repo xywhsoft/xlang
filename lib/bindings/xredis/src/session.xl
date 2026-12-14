@@ -1,0 +1,110 @@
+export const c_uint XREDIS_SESSION_CONNECTING = 0
+export const c_uint XREDIS_SESSION_RESTORING = 1
+export const c_uint XREDIS_SESSION_ONLINE = 2
+export const c_uint XREDIS_SESSION_UPDATING = 3
+export const c_uint XREDIS_SESSION_DRAINING = 4
+export const c_uint XREDIS_SESSION_BACKOFF = 5
+export const c_uint XREDIS_SESSION_CLOSING = 6
+export const c_uint XREDIS_SESSION_CLOSED = 7
+
+export extern "XL6RedisSessionConfig" struct SubscriptionSessionConfig @header("xlang_xredis_client.h")
+    c_size Size
+    c_uint Protocol
+    SubscriptionReplayConfig Replay
+    int64 AttemptTimeout
+    int64 RetryMin
+    int64 RetryMax
+    c_uint MaxFailures
+end
+
+export extern "xredissubscriptionsessioninfo" struct SubscriptionSessionInfo @header("xlang_xredis_client.h")
+    c_size Size
+    c_uint State
+    uint64 Attempts
+    uint64 Failures
+    uint64 Generations
+    uint64 Restored
+    uint64 AppliedRevision
+    uint64 DesiredRevision
+    c_uint LastFailure
+    c_double NextAttempt
+end
+
+export extern "xredissubscriptionsessionclosed" struct SubscriptionSessionClosedResult @header("xlang_xredis_client.h")
+    c_uint Status
+    uint64 Attempts
+    uint64 Generations
+end
+
+extern "xl6RedisSessionSlotDestroy" @header("xlang_xredis_client.h") @no_raise @nonblocking @c_result("local_drop") func _destroySessionSlot(SubscriptionSessionSlot slot)
+extern "xl6RedisSubscriptionSessionRelease" @header("xlang_xredis_client.h") @no_raise @nonblocking @c_result("local_drop") func _releaseSession(SubscriptionSession session)
+extern "xl6RedisSessionCurrentDestroy" @header("xlang_xredis_client.h") @no_raise @nonblocking @c_result("local_drop") func _destroySessionCurrent(SubscriptionCurrent generation)
+extern "xrtFutureDestroy" @header("xlang_xredis_client.h") @no_raise @nonblocking @c_result("local_drop") func _destroySessionClosed(SubscriptionSessionClosed observer)
+
+export extern "XL6RedisPoolConnectAttempt*" class SubscriptionConnectAttempt @header("xlang_xredis_client.h") @lifetime("callback")
+    native point handle
+    extern "Attempt" @c_field get attempt() as uint64
+    extern "Timeout" @c_field get timeout() as int64
+    extern "xl6RedisAttemptConnectInit" @no_raise @c_ref(2) @c_ref(3) @c_bytes_view(4) @c_bytes_view(5) @c_bytes_view(6) @c_result("bool_status") func connectInit(NetAddress remote, uint64 affinity, ClientConfig config, ClientInitConfig init, bytes username=b"", bytes password=b"", bytes name=b"")
+    extern "xl6RedisAttemptDialAddresses" @no_raise @c_ref(2) @c_ref(3) @c_ref(4) @c_bytes_view(5) @c_bytes_view(6) @c_bytes_view(7) @c_result("bool_status") func dialAddresses(NetAddressList addresses, uint64 affinity, ClientConfig config, ClientInitConfig init, ClientDialConfig dial, bytes username=b"", bytes password=b"", bytes name=b"")
+    extern "xl6RedisAttemptDial" @no_raise @c_text_view(1) @c_ref(4) @c_ref(5) @c_ref(6) @c_bytes_view(7) @c_bytes_view(8) @c_bytes_view(9) @c_result("bool_status") func dial(NetResolver resolver, string host, c_ushort port, uint64 affinity, ClientConfig config, ClientInitConfig init, ClientDialConfig dial, bytes username=b"", bytes password=b"", bytes name=b"")
+    extern "xl6RedisAttemptTlsAuthDialAddressesV1" @no_raise @c_ref(2) @c_ref(3) @c_ref(4) @c_ref(6) @c_text_view(8) @c_text_view(9) @c_bytes_view(10) @c_bytes_view(11) @c_bytes_view(12) @c_result("bool_status") func tlsAuthDialAddressesV1(NetAddressList addresses, uint64 affinity, ClientConfig config, ClientInitConfig init, ClientTlsConfig tls, TlsClientContext context, ClientTlsAuthConfigV1 auth, TlsIdentity identity, string serverName="", string verifyName="", bytes username=b"", bytes password=b"", bytes name=b"")
+    extern "xl6RedisAttemptTlsAuthDialV1" @no_raise @c_text_view(1) @c_ref(4) @c_ref(5) @c_ref(6) @c_ref(8) @c_text_view(10) @c_text_view(11) @c_bytes_view(12) @c_bytes_view(13) @c_bytes_view(14) @c_result("bool_status") func tlsAuthDialV1(NetResolver resolver, string host, c_ushort port, uint64 affinity, ClientConfig config, ClientInitConfig init, ClientTlsConfig tls, TlsClientContext context, ClientTlsAuthConfigV1 auth, TlsIdentity identity, string serverName="", string verifyName="", bytes username=b"", bytes password=b"", bytes name=b"")
+    extern "xl6RedisAttemptTlsAuthConnectV1" @no_raise @c_ref(2) @c_ref(3) @c_ref(4) @c_ref(6) @c_text_view(8) @c_text_view(9) @c_bytes_view(10) @c_bytes_view(11) @c_bytes_view(12) @c_result("bool_status") func tlsAuthConnectV1(NetAddress remote, uint64 affinity, ClientConfig config, ClientInitConfig init, ClientTlsConfig tls, TlsClientContext context, ClientTlsAuthConfigV1 auth, TlsIdentity identity, string serverName="", string verifyName="", bytes username=b"", bytes password=b"", bytes name=b"")
+    extern "xl6RedisAttemptTlsDialAddresses" @no_raise @c_ref(2) @c_ref(3) @c_ref(4) @c_text_view(6) @c_text_view(7) @c_bytes_view(8) @c_bytes_view(9) @c_bytes_view(10) @c_result("bool_status") func tlsDialAddresses(NetAddressList addresses, uint64 affinity, ClientConfig config, ClientInitConfig init, ClientTlsConfig tls, TlsClientContext context, string serverName="", string verifyName="", bytes username=b"", bytes password=b"", bytes name=b"")
+    extern "xl6RedisAttemptTlsDial" @no_raise @c_text_view(1) @c_ref(4) @c_ref(5) @c_ref(6) @c_text_view(8) @c_text_view(9) @c_bytes_view(10) @c_bytes_view(11) @c_bytes_view(12) @c_result("bool_status") func tlsDial(NetResolver resolver, string host, c_ushort port, uint64 affinity, ClientConfig config, ClientInitConfig init, ClientTlsConfig tls, TlsClientContext context, string serverName="", string verifyName="", bytes username=b"", bytes password=b"", bytes name=b"")
+    extern "xl6RedisAttemptTlsConnect" @no_raise @c_ref(2) @c_ref(3) @c_ref(4) @c_text_view(6) @c_text_view(7) @c_bytes_view(8) @c_bytes_view(9) @c_bytes_view(10) @c_result("bool_status") func tlsConnect(NetAddress remote, uint64 affinity, ClientConfig config, ClientInitConfig init, ClientTlsConfig tls, TlsClientContext context, string serverName="", string verifyName="", bytes username=b"", bytes password=b"", bytes name=b"")
+end
+
+export extern "XL6RedisSessionEvent*" class SubscriptionSessionEvent @header("xlang_xredis_client.h") @lifetime("callback")
+    native point handle
+    extern "xl6RedisSessionEventInfo" @no_raise @c_output(1,1) func info() as SubscriptionSessionInfo
+    extern "xl6RedisSessionEventRetain" @no_raise @c_result("owned_view") @factory(1,0,_releaseSession) func retain() as SubscriptionSession
+end
+
+export typedef SubscriptionSessionConnect = func(SubscriptionConnectAttempt)
+export typedef SubscriptionSessionNotify = func(SubscriptionSessionEvent)
+export typedef SubscriptionSessionDrop = func()
+
+export extern "XL6RedisSessionSlot*" class SubscriptionSessionSlot @header("xlang_xredis_client.h") @lifetime("owned") @policy("xl6RedisSessionSlotPolicy")
+    native point handle
+    static extern "xl6RedisSessionSlotAllocate" @no_raise @c_result("owned_view") @factory(0,0,_destroySessionSlot) func allocate() as SubscriptionSessionSlot
+    extern "xl6RedisSessionSlotTake" @no_raise @c_result("owned_view") @factory(1,0,_releaseSession) func take() as SubscriptionSession
+    extern "xl6RedisSessionSlotRaiseAdmissionError" @no_raise @c_result("bool_status") func raiseAdmissionError()
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "xfuture*" class SubscriptionSessionClosed @header("xlang_xredis_client.h") @lifetime("owned") @policy("xl6RedisSessionClosedPolicy")
+    native point handle
+    extern "xrtFutureWaitFor" @no_raise func waitFor(int64 timeout=-1) as c_int
+    extern "xrtFutureCancel" @no_raise func cancel() as bool
+    extern "xl6RedisSessionClosedPoll" @no_raise @c_outputs(-1,1) func poll() as (c_int,SubscriptionSessionClosedResult)
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "xredissubscriptionsessioncurrent*" class SubscriptionCurrent @header("xlang_xredis_client.h") @lifetime("owned") @policy("xl6RedisSessionCurrentPolicy")
+    native point handle
+    static extern "xl6RedisSessionCurrentAllocate" @no_raise @c_result("owned_view") @factory(0,0,_destroySessionCurrent) func allocate() as SubscriptionCurrent
+    extern "Generation" @c_field get generation() as uint64
+    extern "Revision" @c_field get revision() as uint64
+    extern "xl6RedisSessionCurrentTakePush" @no_raise @c_result("owned_view") @factory(1,0,_releaseReply) func takePush() as Reply?
+    extern "xl6RedisSessionCurrentInfo" @no_raise @c_output(1,1) @c_output_size(1,"Size") func subscriberInfo() as SubscriberInfo
+    extern "xl6RedisSessionCurrentReadable" @no_raise func subscriberReadable(SubscriberReadable signal) as c_int
+    extern "xl6RedisSessionCurrentTakeBatch" @no_raise @c_output(2,1) func subscriberTakeBatch(ReplyBatch batch) as c_size
+    extern "xl6RedisSessionCurrentClosed" @no_raise @c_result("owned_view") @factory(1,0,_destroyClosed) func closed() as Closed
+    extern "xl6RedisSessionCurrentClear" @no_raise func clear()
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func release()
+end
+
+export extern "XL6RedisSession*" class SubscriptionSession @header("xlang_xredis_client.h") @lifetime("owned") @policy("xl6RedisSessionPolicy")
+    native point handle
+    static extern "xl6RedisSubscriptionSessionConfigInit" @no_raise @c_output(0,1) func configInit() as SubscriptionSessionConfig
+    static extern "xl6RedisSubscriptionSessionCreate" @no_raise @c_ref(3) @c_pack(5,"XL6RedisSessionHandlers",5,3) @c_pack_callback_group(5,"Data",6) @c_pack_field(5,"Connect",5,"owned_callback") @c_pack_field(5,"Notify",6,"owned_callback") @c_pack_field(5,"Drop",7,"owned_callback") @c_owned_callback(5,-1,"XL6RedisPoolOwner",0) @c_owned_callback(6,-1,"XL6RedisPoolOwner",0) @c_owned_callback(7,-1,"XL6RedisPoolOwner",0) func open(NetEngine engine, uint64 affinity, Subscriptions store, SubscriptionSessionConfig config, SubscriptionSessionSlot slot, SubscriptionSessionConnect factory, SubscriptionSessionNotify? notify=null, SubscriptionSessionDrop? drop=null) as c_int
+    extern "xl6RedisSubscriptionSessionRetain" @no_raise @c_result("owned_view") @factory(1,0,_releaseSession) func retain() as SubscriptionSession
+    extern "xl6RedisSubscriptionSessionApply" @no_raise @c_array_group(2,1,1,"size_t",2) @c_array_record(2,"xbytesview") @c_array_span_field(2,"Data","Size",0,"const uint8_t*","size_t") @c_outputs(-1,4) @c_result("integer_min",0) func apply(c_uint command, array<bytes> names, int count=-1) as (c_int,uint64)
+    extern "xl6RedisSubscriptionSessionInfo" @no_raise @c_output(1,1) @c_output_size(1,"Size") func info() as SubscriptionSessionInfo
+    extern "xl6RedisSubscriptionSessionCurrent" @no_raise @c_output(2,1) func current(SubscriptionCurrent generation) as c_int
+    extern "xl6RedisSubscriptionSessionClose" @no_raise @c_result("bool_status") func close()
+    extern "xl6RedisSubscriptionSessionClosed" @no_raise @c_result("owned_view") @factory(1,0,_destroySessionClosed) func closed() as SubscriptionSessionClosed
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func release()
+end
