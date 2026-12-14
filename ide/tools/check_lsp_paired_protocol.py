@@ -85,6 +85,8 @@ def paired_suites(selection_required, type_hierarchy_required=False, candidate_v
         suites += ('enum_signature',)
     if version >= (0, 166):
         suites += ('type_display',)
+    if version >= (0, 167):
+        suites += ('builtin_members',)
     return suites
 
 

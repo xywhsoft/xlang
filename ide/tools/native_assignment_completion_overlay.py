@@ -46,6 +46,7 @@ def derive(source, frontend):
                          '#include "analysis/frontend_property_completion.inc"\n'
                          '#include "analysis/frontend_protocol_completion.inc"\n'
                          '#include "analysis/frontend_enum_completion.inc"\n'
+                         '#include "analysis/frontend_builtin_completion.inc"\n'
                          'static void xlsSemMembersAt(XL6_SemContext* ctx,XL6_AstNode* queryNode,'
                          'const XL6_AstNode* assignment,XL6_AstNode* index)\n{')
     signature = '#include "analysis/frontend_sem_signature.inc"'
@@ -67,6 +68,7 @@ def derive(source, frontend):
         '    }\n' + enum_call)
     class_only = ' if (!decl||decl->kind!=XL6_AST_CLASS) {q->error="receiver member completion is not supported for this semantic type";goto done;}'
     source = replace_one(source, class_only,
+        ' if (!decl && concrete && xlsSemBuiltinMembers(ctx,concrete,receiver,queryNode,signature,assignment,index))goto done;\n'
         ' if (decl && !staticClass && decl->kind==XL6_AST_PROTOCOL) {\n'
         '  xlsSemProtocolMembers(ctx,decl,concrete,signature,queryNode,assignment,index);goto done;\n'
         ' }\n' + class_only)

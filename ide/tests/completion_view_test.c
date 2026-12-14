@@ -275,6 +275,11 @@ static int verify(void* user)
  CHECK(prepare(&app,xl,indexedArg,"rowOld",3) && invoke(&app) && has(v,"rowLocal") && v->count==1);
  CHECK(key(&app,XUI_KEY_ENTER,0) && strstr(xuiCodeEditGetText(xl->editor),"return g.zzCell[rowLocal] // keep\n"));
  CHECK(key(&app,'Z',XUI_MOD_CTRL) && !strcmp(xuiCodeEditGetText(xl->editor),indexedArg));
+ const char* builtinLength="func read(string text) as int\n return text.lenOld // keep\nend\n";
+ CHECK(prepare(&app,xl,builtinLength,"lenOld",3) && invoke(&app) && v->count==1 && has(v,"length"));
+ CHECK(!strcmp(v->items[0].sDetail,"int") && key(&app,XUI_KEY_TAB,0));
+ CHECK(strstr(xuiCodeEditGetText(xl->editor),"return text.length // keep\n"));
+ CHECK(key(&app,'Z',XUI_MOD_CTRL) && !strcmp(xuiCodeEditGetText(xl->editor),builtinLength));
  const char* enumValue="enum State as int32\n zzReady=1\n zzDone=2\nend\n"
                        "func read() as int\n State s=State.zzROld\n return int(s)\nend\n";
  CHECK(prepare(&app,xl,enumValue,"zzROld",3) && invoke(&app) && v->count==1 && has(v,"zzReady"));
