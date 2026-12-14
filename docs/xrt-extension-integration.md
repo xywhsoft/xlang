@@ -11,7 +11,7 @@
 2026-12-14 将接入基线更新到本地和远端主线 `4dec969e`。相对 12 月 7 日，`xllm-session` 更新了大型检查点加载和快照恢复时的工具状态处理。其余 24 个实现头及所有产品的声明头、模块清单与许可证保持一致。宿主 SDK 版本以各次运行回执为准。
 
 ```powershell
-python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref b9bf0c6d62e92c5b67c5425294c102f46252e8df --check
+python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref 9a169026336c55dc2901fe494101e622bcc55fce --check
 ```
 
 同日[在隔离目录重新生成 25 个产品的实现头和声明头](../dev/release-materials/provenance/xrt-extlibs-regeneration-20261214.json)。远端 `4dec969e` 的 50 个头文件均可逐字节复现。本地 `7ba052d3` 只有 `xwork` 的两个头文件与重生成结果不同，源码新增的 `XWORK_MCP_TRANSPORT_SSE` 和 `XWORK_MCP_TRANSPORT_LAN_HTTP` 尚未写入已提交的合并头。接入 `xwork` 前应复核届时的源码和合并头。
@@ -28,10 +28,12 @@ python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref b9bf0c6d62e92c5b67c5
 
 已同步 `xhttp` 的原始实现头。现有包显式启用了 `XRT_MODULE_FUTURE`。[Windows 和 Linux 源码验收](../dev/release-materials/provenance/xrt-xhttp-async-future-b9bf0c6d-20261214.json)使用 `7fb2b434` 和 `b9bf0c6d` 共有的头文件字节，覆盖读就绪、取消、数据源错误的 JIT 与独立 AOT，并检查手动撤掉 Future 特性时是否拒绝编译。此前的原生交付记录仍只证明各自锁定的版本。
 
+随后将接入基线更新至本地 `9a169026`，当时远端 `2c8fe835` 与其在 25 个产品上相同。[隔离重建回执](../dev/release-materials/provenance/xrt-extlibs-regeneration-9a169026-20261214.json)确认全部 50 份头文件均可重建。相对 `b9bf0c6d`，扩展目录仅更新了 `xmqtt` 的日志线程故障测试与 `xredis` 的事务配置初始化测试。Core 模块清单另有变化，原生包使用的宿主 SDK 仍按各自回执核对。
+
 复核命令需要新的外部目录。工具先在 `baselineChanges` 中列出两份提交间的源码、清单、许可证和声明变化，再将同一提交的 Git 归档和重新生成结果比较，写入 `differences`。后一项有声明差异时额外生成逐项清单。退出码 0 表示本次生成可复现，2 表示生成结果与归档存在差异，1 表示检查未完成。
 
 ```powershell
-python tools/check_xrt_extlib_regeneration.py --xrt D:/GIT/xrt --ref b9bf0c6d62e92c5b67c5425294c102f46252e8df --out E:/xlang-acceptance/recheck-b9bf0c6d
+python tools/check_xrt_extlib_regeneration.py --xrt D:/GIT/xrt --ref 9a169026336c55dc2901fe494101e622bcc55fce --out E:/xlang-acceptance/recheck-9a169026
 ```
 
 ## 按声明核对接入范围

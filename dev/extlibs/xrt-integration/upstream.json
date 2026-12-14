@@ -1,10 +1,10 @@
 {
   "schema": 1,
   "repository": "xrt",
-  "revision": "b9bf0c6d62e92c5b67c5425294c102f46252e8df",
+  "revision": "9a169026336c55dc2901fe494101e622bcc55fce",
   "coreManifest": {
     "path": "config/modules.json",
-    "sha256": "d1f2fefa4502182aca099c05c13081375404ed5b0131e4f53cecaf4a865069e9"
+    "sha256": "e7eb26b6ee5df673aeddac7e12be7ce24fb1aaed6b05817ef71c26d1b09c870f"
   },
   "rootLicense": {
     "path": "LICENSE",
@@ -248,7 +248,7 @@
       "moduleStates": {}
     },
     "xmqtt": {
-      "tree": "c881c4714d9fab4f7d4f20c9c652cc5dc0da8672",
+      "tree": "bb6e4ec1b6ac643a1bc170c24b453c6317151a92",
       "manifestProduct": "xmqtt",
       "manifest": {
         "path": "extlibs/xmqtt/config/modules.json",
@@ -360,7 +360,7 @@
       "moduleStates": {}
     },
     "xredis": {
-      "tree": "9dad2794c698031f6de8c30e728dd567ff263ecd",
+      "tree": "7bfe3ab44dd357aee5f5c502a04c027e932a265a",
       "manifestProduct": "xredis",
       "manifest": {
         "path": "extlibs/xredis/config/modules.json",
