@@ -41,7 +41,9 @@ def check(xl, out, timeout, selected=None):
     examples = package / "examples"
     includes = ["--inc-path", test, "--inc-path", package / "include"]
     execute = partial(run, timeout=timeout)
+    engine = xl.parent / ("xlc.dll" if windows else "libxlc.so")
     report = {"compiler": execute([xl, "--version"], out, env), "xlSha256": sha256(xl),
+              "compilerSha256": sha256(engine),
               "nativeArtifacts": {path.name: sha256(path) for path in products},
               "cases": {}}
     cases = {
@@ -208,7 +210,11 @@ def check(xl, out, timeout, selected=None):
             case["standalone"][mode] = {"inputsSha256": sha256(inputs), "binarySha256": sha256(binary),
                                         "imports": imports, "stdout": execute([binary], directory, active, expected)}
         print(f"xhttp {name} qualified", flush=True)
-        (out / "report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    if (report["xlSha256"] != sha256(xl) or report["compilerSha256"] != sha256(engine)
+            or any(report["nativeArtifacts"][path.name] != sha256(path) for path in products)):
+        raise ValueError("compiler or xhttp package changed during qualification")
+    report["fullSuite"] = len(report["cases"]) == len(cases)
+    (out / "report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
 
 
 def main():
