@@ -137,8 +137,10 @@ static int homeNewBuild(xide_app* a) {
     xui_widget buttons[]={v->controls[XIDE_HOME_CANCEL],v->controls[XIDE_HOME_CREATE]};TRY(xideDialogFormActions(v->newWindow,buttons,2));TRY(xideDialogFormEnd(v->newWindow));TRY(xuiWidgetSetDefaultAction(v->newWindow,homeNewCreate,a));homeCategorySelected(NULL,2,a);return XUI_OK;
 }
 static void homeNewLayout(xide_app* a) {xui_widget w=xideHomeNewWindow(a);if(w)xideDialogSetMaxSize(w,a->viewportWidth-32,a->viewportHeight-32);}
-static int homeNewOpen(xide_app* a) {
+int xideHomeNewTemplate(xide_app* a,enum xide_template_kind kind) {
+    if(!xideActionQuery(a,XIDE_ACTION_NEW).enabled)return 0;
     struct xide_home_view* v=a->homeView;if(!v)return 0;
     if(!v->newWindow&&homeNewBuild(a)!=XUI_OK){xideDialogDestroy(v->newWindow);v->newWindow=NULL;v->picker=NULL;for(int i=XIDE_HOME_CATEGORY;i<XIDE_HOME_CONTROL_COUNT;++i)v->controls[i]=NULL;xideMessageShow(a,"新建","无法加载模板选择窗口，请重试。",XUI_MSGBOX_ICON_ERROR);return 0;}
-    xuiTreeViewSetSelected(v->controls[XIDE_HOME_CATEGORY],2);homeCategorySelected(NULL,2,a);homeNewLayout(a);xideDialogSetScroll(v->newWindow,0,0);xideDialogSetOpen(v->newWindow,1);xuiSetFocusWidget(a->context,v->controls[XIDE_HOME_TEMPLATES]);xideActionsRefresh(a);xgeRenderRequest();return 1;
+    int category=homeTemplateCategory(kind);
+    xuiTreeViewSetSelected(v->controls[XIDE_HOME_CATEGORY],category);homeCategorySelected(NULL,category,a);homeNewLayout(a);xideDialogSetScroll(v->newWindow,0,0);xideDialogSetOpen(v->newWindow,1);xuiSetFocusWidget(a->context,v->controls[XIDE_HOME_TEMPLATES]);xideActionsRefresh(a);xgeRenderRequest();return 1;
 }

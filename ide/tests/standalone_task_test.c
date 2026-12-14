@@ -2,6 +2,8 @@
 #include "app/xide_app.h"
 #include "ui/editor_view.h"
 #include "ui/task_view.h"
+#include "ui/main_toolbar.h"
+#include "services/execution_target.h"
 #include "ui/workspace_view.h"
 #include "platform/path.h"
 #include "platform/file_io.h"
@@ -16,6 +18,28 @@ static int settle(xide_app* a) { if(xuiDispatchPendingEvents(a->context)!=XUI_OK
 static int waitTask(xide_app* a,xide_task* t,xide_task_info* info) { ULONGLONG until=GetTickCount64()+45000; do { if(!settle(a)) return 0; xideTaskInfo(t,info); if(info->phase==XIDE_TASK_DONE && xideTaskViewSettled(a)) return 1; Sleep(5); } while(GetTickCount64()<until); return 0; }
 static int key(xide_app* a,int code) { return (!a->activeDocument || xideEditorShow(a,a->activeDocument)==XUI_OK) && xuiInputKeyDownEx(a->context,code,0,NULL)==XUI_OK && xuiInputKeyUpEx(a->context,code,0,NULL)==XUI_OK && settle(a); }
 static int capture(xide_app* a,const char* path) { xui_rect_i_t rect={0,0,a->viewportWidth,a->viewportHeight}; return xuiUpdate(a->context,0)==XUI_OK && a->proxy.surfaceClear(&a->proxy,a->target,0xffffffffu)==XUI_OK && xuiRender(a->context,a->target,&rect,1)==XUI_OK && xideAppCapture(a,path)==XGE_OK; }
+static int toolbarClick(xide_app* a,xui_rect_t rect)
+{
+    float x=rect.fX+rect.fW/2,y=rect.fY+rect.fH/2;
+    return xuiInputPointerMove(a->context,x,y,0)==XUI_OK &&
+        xuiInputPointerDown(a->context,x,y,XUI_POINTER_BUTTON_LEFT,XUI_POINTER_BUTTON_LEFT)==XUI_OK &&
+        xuiInputPointerUp(a->context,x,y,XUI_POINTER_BUTTON_LEFT,0)==XUI_OK && settle(a);
+}
+static int runFileOnce(xide_app* a)
+{
+    xui_widget arrow=xideMainToolbarControl(a,XIDE_TB_RUN_MENU);
+    if(!settle(a) || !xuiWidgetGetVisible(arrow) || !toolbarClick(a,xuiWidgetGetWorldRect(arrow)))return 0;
+    xui_widget menu=xideMainToolbarMenu(a);
+    if(!xuiMenuIsOpen(menu))return 0;
+    for(int i=0;i<xuiMenuGetItemCount(menu);++i) {
+        const xui_menu_item_t* item=xuiMenuGetItem(menu,i);
+        if(!item->sText || !strstr(item->sText,"运行当前文件"))continue;
+        xui_rect_t r=xuiMenuGetItemRect(menu,i),world=xuiWidgetGetWorldRect(menu);
+        r.fX+=world.fX;r.fY+=world.fY;
+        return toolbarClick(a,r);
+    }
+    return 0;
+}
 static int invocationHas(xide_task* task,const char* source)
 {
     char* directory=xidePathDirectory(xideTaskBuildLog(task)); char* path=directory ? xidePathResolve(directory,"build-invocation.json") : NULL;
@@ -73,10 +97,17 @@ static int verify(void* user)
     CHECK(xideProjectCreate(&project,beta,"所选工程",xl,&error) && xideProjectSave(&project,NULL,&error)); xideProjectClear(&project);
     CHECK(xideWorkspaceCreate(&workspace,"四种目标",&error) && xideWorkspaceAddProject(&workspace,xlp,"startup",&error) && xideWorkspaceAddProject(&workspace,beta,"selected",&error) && xideWorkspaceSetStartup(&workspace,"startup",&error) && xideWorkspaceSave(&workspace,xlw,&error));
     CHECK(xideWorkspaceOpen(&app,xlw,0,&error) && xideWorkspaceViewSelectProject(&app,"selected") && key(&app,XUI_KEY_F7));
+    /* F7 and F5 share the execution target even when the tree selects a different project. */
+    task=xideTaskViewSelected(&app); CHECK(task && waitTask(&app,task,&info) && info.state==XIDE_TASK_SUCCEEDED && !info.ran && !strcmp(xideTaskProjectId(task),"startup"));
+    CHECK(xideExecutionSelect(&app,XIDE_TARGET_PROJECT,"selected") && key(&app,XUI_KEY_F7));
     task=xideTaskViewSelected(&app); CHECK(task && waitTask(&app,task,&info) && info.state==XIDE_TASK_SUCCEEDED && !info.ran && !strcmp(xideTaskProjectId(task),"selected"));
+    CHECK(xideExecutionSelect(&app,XIDE_TARGET_STARTUP,""));
     CHECK(key(&app,XUI_KEY_F5)); task=xideTaskViewSelected(&app); CHECK(task && waitTask(&app,task,&info) && info.state==XIDE_TASK_SUCCEEDED && info.ran && !strcmp(xideTaskProjectId(task),"startup"));
-    CHECK(xideEditorOpen(&app,c,&error) && xideActionExecute(&app,XIDE_ACTION_RUN_FILE)==XIDE_ACTION_DISPATCHED); task=xideTaskViewSelected(&app);
+    CHECK(xideEditorOpen(&app,c,&error) && runFileOnce(&app)); task=xideTaskViewSelected(&app);
+    CHECK(xideExecutionMode(&app)==XIDE_TARGET_STARTUP);
     CHECK(task && waitTask(&app,task,&info) && info.state==XIDE_TASK_SUCCEEDED && info.ran && invocationHas(task,c) && !strcmp(app.selectedProject,"selected") && !strcmp(app.workspaceModel.startupProject,"startup"));
+    CHECK(key(&app,XUI_KEY_F5)); task=xideTaskViewSelected(&app);
+    CHECK(task && waitTask(&app,task,&info) && info.state==XIDE_TASK_SUCCEEDED && info.ran && !strcmp(xideTaskProjectId(task),"startup"));
     printf("standalone_task_test passed: %d checks; real C/xlang file builds and runs without manifests, source CWD/header/imports/receipts, per-file output isolation, save before build, failure preserves old executable, unsaved dependency block, untitled cancellation, independent xlp and workspace selected/startup targets, explicit file override, two native images.\n",f->checks);
 cleanup:
     xrtFree(oldOutput); xrtFree(actual); xideProjectClear(&project); xideWorkspaceClear(&workspace);

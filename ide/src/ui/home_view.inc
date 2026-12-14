@@ -96,7 +96,7 @@ static void homeClear(xui_widget w,void* user) {
     (void)w;xideActionExecute(user,XIDE_ACTION_HOME_CLEAR);
 }
 int xideNewOpenAction(xide_app* a,int action) {
-    if(action==XIDE_ACTION_NEW)return homeNewOpen(a);
+    if(action==XIDE_ACTION_NEW)return xideHomeNewTemplate(a,XIDE_TEMPLATE_PROJECT);
     if(action==XIDE_ACTION_OPEN) {
         char* path=xideMessageChoosePath(a,XUI_FILE_DIALOG_MODE_OPEN_FILE,"打开文件、工程或工作空间",
             "xlang 文件、窗体、工程和工作空间|*.xlw;*.xlp;*.xl;*.c;*.xform.json|所有文件|*.*",NULL,NULL,UINT64_C(716),0);
