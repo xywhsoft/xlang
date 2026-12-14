@@ -112,6 +112,13 @@ static int verify(void* user)
        selected.iAnchorOffset==7 && selected.iCaretOffset==12 && xuiGetFocusWidget(app.context)==d->editor);
  CHECK(key(&app,XUI_KEY_ESCAPE,0) && !s->wanted && !xideSignatureViewIsOpen(&app));
 
+ const char* channelCall="func read(channel<string> pipe) as int\n auto ok=pipe.sendTimeout(\"x\",5)\n return 0\nend\n";
+ CHECK(prepare(&app,d,channelCall,"sendTimeout(\"x\",",16) && xideSignatureViewAction(&app,XIDE_ACTION_SIGNATURE) && waitHint(&app));
+ CHECK(s->result->count==1 && s->result->items[0].activeParameter==1 &&
+       !strcmp(xuiCodeEditGetText(s->preview),"pipe.sendTimeout(string value, int timeoutMs) as bool"));
+ CHECK(xuiCodeSelectionGetState(xuiCodeEditGetSelection(s->preview),&selected)==XUI_OK &&
+       selected.iAnchorOffset==31 && selected.iCaretOffset==44 && xuiGetFocusWidget(app.context)==d->editor);
+ CHECK(key(&app,XUI_KEY_ESCAPE,0) && !s->wanted && !xideSignatureViewIsOpen(&app));
  const char* containerCall="func read(array<string> data) as int\n data.insert(0,\"value\")\n return 0\nend\n";
  CHECK(prepare(&app,d,containerCall,"insert(0,",9) && xideSignatureViewAction(&app,XIDE_ACTION_SIGNATURE) && waitHint(&app));
  CHECK(s->result->count==1 && s->result->items[0].activeParameter==1 &&

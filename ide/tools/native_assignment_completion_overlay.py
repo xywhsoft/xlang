@@ -91,6 +91,22 @@ def derive(source, frontend):
     source = replace_one(source, ruler,
         'static const char* xlsSemContainerResultName(XL6_SemContext* ctx,const XL6_AstNode* receiverType,const char* method)\n'
         '{\n' + borrowed + '\n}\n\n' + ruler)
+    # Borrow the original scalar result dispatch without inferring and
+    # cloning the same receiver for each suggested intrinsic.
+    def share_result(body, family):
+        check = f'static const char* xl6Sem{family}CallResultTypeName(XL6_SemContext* ctx, XL6_AstNode* node)\n{{'
+        fn = f'xlsSem{family}ResultName'
+        start = body.index('    result = NULL;\n', body.index(check))
+        end = body.index('    xl6AstFree(receiverType);\n    return result;\n}', start)
+        dispatch = body[start:end]
+        projected = dispatch.replace('member->text', 'name')
+        if projected == dispatch or 'receiverType' in projected or 'member->' in projected:
+            raise ValueError('audit intrinsic result rules for ' + family)
+        body = body[:start] + f'    result = {fn}(member->text);\n' + body[end:]
+        return replace_one(body, check, 'static const char* ' + fn + '(const char* name)\n'
+                           '{\n    const char* result;\n' + projected + '    return result;\n}\n\n' + check)
+
+    source = share_result(source, 'Channel')
     # Class accessors share the existing inheritance and visibility walk.
     field = '   int field=member&&member->kind==XL6_AST_FIELD;'
     source = replace_one(source, field,

@@ -10,6 +10,37 @@ static void xlsSemBuiltinMethod(XL6_SemContext* ctx,xls_signature_scope* signatu
     xl6AstFree(function);
 }
 
+/* The intrinsic checker has no source declarations. Parameter names are
+ * static, and the compiler clones all borrowed types before this frame ends. */
+typedef struct xls_intrinsic_arg {
+    char* name;
+    const XL6_AstNode* type;
+} xls_intrinsic_arg;
+
+static int xlsSemPositionalSignature(XL6_SemContext* ctx,xls_signature_scope* signature)
+{
+    return !signature || (signature->targetName && !signature->data->site.namedEnd &&
+        xl6SemCallArgsArePositional(ctx,signature->call,"intrinsic method arguments must be positional"));
+}
+
+static void xlsSemDirectMethod(XL6_SemContext* ctx,xls_signature_scope* signature,XL6_AstNode* query,
+    const char* name,const xls_intrinsic_arg* args,size_t count,const XL6_AstNode* returns)
+{
+    XL6_AstNode entries[3];
+    XL6_AstNode *params[3],*types[3];
+    if(count>3){ctx->completionQuery->error="intrinsic parameter limit";return;}
+    for(size_t i=0;i<count;++i){
+        types[i]=(XL6_AstNode*)args[i].type;
+        entries[i]=(XL6_AstNode){.kind=XL6_AST_PARAM,.text=args[i].name,.children=&types[i],.childCount=1,.childCapacity=1};
+        params[i]=&entries[i];
+    }
+    XL6_AstNode list={.kind=XL6_AST_LIST,.children=params,.childCount=count,.childCapacity=3};
+    XL6_AstNode* parts[]={NULL,&list};
+    XL6_AstNode decl={.kind=XL6_AST_FUNC,.children=parts,.childCount=2,.childCapacity=2};
+    xlsSemBuiltinMethod(ctx,signature,name,&list,returns,&decl,query);
+}
+
+#include "analysis/frontend_channel_completion.inc"
 #include "analysis/frontend_container_completion.inc"
 #include "analysis/frontend_string_completion.inc"
 
@@ -17,6 +48,10 @@ static int xlsSemBuiltinMembers(XL6_SemContext* ctx,const XL6_AstNode* concrete,
     XL6_AstNode* query,xls_signature_scope* signature,const XL6_AstNode* assignment,const XL6_AstNode* index)
 {
     XL6_CompletionQuery* q=ctx->completionQuery;
+    if(xl6SemIsChannelTypeName(concrete->text)){
+        if(query->kind==XL6_AST_MEMBER && !assignment && !index)xlsSemChannelMembers(ctx,concrete,query,signature);
+        return 1;
+    }
     int length=xl6SemSafeMemberLengthReceiverIsContainer(ctx,concrete);
     int ordinary=query->kind==XL6_AST_MEMBER;
     int stringify=ordinary && xl6SemTypeNameHasImplicitToString(concrete->text);
