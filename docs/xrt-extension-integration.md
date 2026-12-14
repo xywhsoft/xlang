@@ -456,6 +456,18 @@ python tools/check_xrt_shared_consumer.py --xl $xl --package xredis --case reade
 python tools/check_xredis_bench.py --xl $xl --workload reply --linkage static --pairs 21 --warm 256 --out "$out/reply-static"
 ```
 
+另有一次[固定交接顺序的复验](../dev/release-materials/provenance/xrt-xredis-final-owner-20261214.json)。主线程先保留将交给工作线程的引用，释放自己的引用，再启动工作线程，确保最后一次释放发生在工作线程。两端均通过静态和动态 JIT，每端每种链接方式各运行 32 个独立 AOT 进程。
+
+## Redis 客户端与宿主的兼容性
+
+2026-12-14 复核远端 `cbc49652`。[客户端检查](../tools/check_xredis_client_host.py)从 Git 读取原版 `test_client.c` 和 `test_client_init.c`，核对扩展源码树、单头实现和声明清单，再把测试编入 xlang 进程。两份测试单独编译时合计引用全部 13 个客户端函数。Windows 的客户端对象需要 57 个宿主符号，Linux 需要 59 个。Linux 的 epoll 批量写入路径另用 `xrtNetEngineBackendInfo` 和 `xrtNetStreamSendRefs`。两个平台所需的符号都在宿主清单中。
+
+两端使用上一节同一套工具链。Windows 通过 IOCP、Linux 通过 epoll 访问上游测试自带的本机 TCP 对端。普通连接和初始化两套测试分别通过 JIT 和独立 AOT，覆盖排队、超时、取消、回收、协议协商和分配失败。构建报告中 Windows 的两组输入分别有 116 和 117 项，Linux 有 204 和 205 项，均已核对哈希。[宿主回执](../dev/release-materials/provenance/xrt-xredis-client-host-20261214.json)区分了上游源码与实际宿主 SDK。以上结果仅覆盖原生 C 实现。客户端的 xlang 方法、独立静态和动态提供库、真实服务互通仍待验证，接入数保持 21/215。
+
+```powershell
+python tools/check_xredis_client_host.py --xl $xl --xrt D:/GIT/xrt --ref cbc4965287f5ae3db8eb19c8a1529401329060d4 --out "$out/client-host"
+```
+
 ## 验收
 
 每个产品沿用 [XGE3 验收状态](xge3-xui3-full-coverage-plan.md) 从合同审查、声明、ABI 和运行验证推进到实际交付。候选包和已有版本分别记录。只有更新到基线并通过适用验收的包计入交付。

@@ -1,0 +1,348 @@
+{
+  "format": "xlang-xrt-xredis-client-host-1",
+  "status": "upstream-host-only",
+  "scope": "Upstream C tests only. No xlang Client binding or packaged provider is exercised.",
+  "revision": "cbc4965287f5ae3db8eb19c8a1529401329060d4",
+  "inventoryRevision": "4dec969efdfbebbe08760d19787b8277dbcbec11",
+  "productTree": "9dad2794c698031f6de8c30e728dd567ff263ecd",
+  "upstream": {
+    "extlibs/xredis/tests/support/client_init_peer.h": "f83d7305b76f4bcb3ae2e6bc5895f903096efe1654ea36335db002629960e925",
+    "extlibs/xredis/tests/support/client_peer.h": "78af344e9782761444606c217d1a1c779bbe2b11052304bdb8c1ca439f92a6f7",
+    "extlibs/xredis/tests/test.h": "9a3bbc7edd2c0bf768d3df5255f0a84b7170525609345a8d889adc11354d3945",
+    "extlibs/xredis/tests/test_client.c": "24a56464b57c6a99b069892bbd0a7e9a56569f1a6a789a9830a4e42a1dc85196",
+    "extlibs/xredis/tests/test_client_init.c": "98f3c32627315ece2edc6a15f89f9c5b9808136c1e0a6b706712fe65615ef2c3",
+    "single/extlibs/xredis.h": "96158b1581c0567bd2ef042f744f52543eb2d3665eb8f8973ff57c9064d6e2d6",
+    "tests/test.h": "c54873d938b950b9a9708e4ff19ccc70b963d5e36f8e8b75a9e570d903de6e22"
+  },
+  "hostSha256": "750d8f176145abe96d4b1f6875de06b10eadbc5a66e0fcf970a474b32aaafcab",
+  "inventorySha256": "728fcfd0d596b55a21dadff0672028c0a2e66a4d9b45a6ca1948e02550ee3136",
+  "clientExports": [
+    "xredisClientCall",
+    "xredisClientCallAsync",
+    "xredisClientClose",
+    "xredisClientClosed",
+    "xredisClientConfigInit",
+    "xredisClientConnect",
+    "xredisClientConnectInit",
+    "xredisClientInfo",
+    "xredisClientInitConfigInit",
+    "xredisClientReady",
+    "xredisClientRelease",
+    "xredisClientRetain",
+    "xredisClientTakePush"
+  ],
+  "moduleInputs": [
+    "CORE",
+    "ATOMIC",
+    "NUMBER_FLOAT",
+    "NUMBER_INTEGER",
+    "FUTURE",
+    "NET_TCP",
+    "THREAD"
+  ],
+  "unitSha256": "ec5997c9b8b32909c0d86b085073286b330d1730ed3b9dbe96197626790e1ed9",
+  "baseReceipt": "dev/release-materials/provenance/xrt-xredis-reply-candidate-20261214.json",
+  "baseReceiptSha256": "7161e246a6621f76b4f5e6000d4e2a86f00cef95a6f977072dbc7ad706975700",
+  "tool": "tools/check_xredis_client_host.py",
+  "toolSha256": "c197e2d00a0d19016803e187bd393ba2f3eef435653c58fdfeb01f7a70cb804d",
+  "linuxMirrorSha256": "8f6bbc70b78c3f0ba80a596ee25749c732deb5e76fdfb76b8dbfbc72e668f3bc",
+  "interpretation": "The C test objects together reference all 13 Client APIs. The integrated C source runs using the xl SDK, not Core built from the upstream commit. No newly mapped xlang API, packaged provider, external server or performance claim.",
+  "linuxAdditionalImports": [
+    "xrtNetEngineBackendInfo",
+    "xrtNetStreamSendRefs"
+  ],
+  "platforms": {
+    "win": {
+      "evidenceRoot": "E:/xlang-acceptance/xredis-client-20261214/win-2",
+      "reportSha256": "1d0d736ce2cb385acec85098c32a192698023d2c057eabc05bcf7ecf68b46230",
+      "compilerSha256": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b",
+      "runtimeFiles": {
+        "xl.dll": "554b2268415446a6dfa404e8769460419e10663a4250ebdd1a7cb45f9017b412",
+        "xlc.dll": "3fb949326f5167b36dae9cac7c42565be3afddbf8cd4ba2d1e3c273945b468e4"
+      },
+      "sdkSha256": "1bf78a7cc3d8537c20a8fb5498a267fd88181f4c7a916412b7dbaa510616ca0c",
+      "gcc": "gcc (GCC) 16.2.0",
+      "objectSha256": "fa2cd92148f87977863977af3ccd265f88c910fb7d2d1609c67eb4075054e728",
+      "resident": [
+        "__xrtNetEngineSchedule",
+        "xrtAtomic32CompareExchange",
+        "xrtAtomic32FetchAdd",
+        "xrtAtomic32FetchSub",
+        "xrtAtomic32Init",
+        "xrtAtomic32Load",
+        "xrtAtomic32Store",
+        "xrtCalloc",
+        "xrtCancelDestroy",
+        "xrtCancelUnwatch",
+        "xrtCancelWatch",
+        "xrtErrorCreate",
+        "xrtErrorFree",
+        "xrtErrorKind",
+        "xrtErrorRef",
+        "xrtFree",
+        "xrtFutureCancelToken",
+        "xrtFutureDestroy",
+        "xrtFutureRef",
+        "xrtFutureWait",
+        "xrtGetError",
+        "xrtMalloc",
+        "xrtMutexInit",
+        "xrtMutexLock",
+        "xrtMutexUnit",
+        "xrtMutexUnlock",
+        "xrtNetBufConsume",
+        "xrtNetBufFront",
+        "xrtNetBufSize",
+        "xrtNetEngineCurrent",
+        "xrtNetEnginePin",
+        "xrtNetEngineTimerCancelCurrent",
+        "xrtNetEngineUnpin",
+        "xrtNetEngineWorker",
+        "xrtNetEngineWorkerCount",
+        "xrtNetPost",
+        "xrtNetPostInit",
+        "xrtNetStreamAbort",
+        "xrtNetStreamBuffer",
+        "xrtNetStreamConfigInit",
+        "xrtNetStreamConfigValid",
+        "xrtNetStreamConnect",
+        "xrtNetStreamDestroy",
+        "xrtNetStreamPause",
+        "xrtNetStreamResume",
+        "xrtNetStreamSendRef",
+        "xrtNetStreamState",
+        "xrtNetWorkerIndex",
+        "xrtNumParse",
+        "xrtPromiseCreate",
+        "xrtPromiseDestroy",
+        "xrtPromiseResolve",
+        "xrtPromiseResolveOwned",
+        "xrtSecureZero",
+        "xrtSetErrorInfo",
+        "xrtTimer",
+        "xrtUIntWrite"
+      ],
+      "cases": {
+        "test_client": {
+          "aot": {
+            "backend": "iocp",
+            "output": "redis local peer backend: iocp\n[PASS] xredis client: TCP/async/sync/pipeline/binary/push/deadline/cancel/tombstone/grace/close\nxredis host done"
+          },
+          "dependencies": [
+            "msvcrt.dll",
+            "ucrtbase.dll",
+            "kernel32.dll",
+            "ws2_32.dll",
+            "IPHLPAPI.dll",
+            "SHELL32.dll"
+          ],
+          "entrySha256": "f3ea77e46e6f2d87ff7a2f7cbdcf77f4d6a9f06e20fc8c0c6264b2855c7f5450",
+          "imageSha256": "6e52beaaf8ff7c03077fb183637fbd1cf9ba4a482490bf021bda09680ce59f8d",
+          "inputsSha256": "506fe15d193adca8a5f307a8fffa6356a6d1e1e79da41e1823610a270944eeec",
+          "jit": {
+            "backend": "iocp",
+            "output": "redis local peer backend: iocp\n[PASS] xredis client: TCP/async/sync/pipeline/binary/push/deadline/cancel/tombstone/grace/close\nxredis host done"
+          },
+          "peerSha256": "b4c12c916ac69a64e2b53336d468b5dd9bf47808ca58576ce81f736c9a2ce76a",
+          "probeSha256": "80d67f11c6b2fe9eff2744e1d2ba3922c2952ae83f83966a6321e3d36bd9a69f",
+          "referenced": [
+            "xredisClientCall",
+            "xredisClientCallAsync",
+            "xredisClientClose",
+            "xredisClientClosed",
+            "xredisClientConfigInit",
+            "xredisClientConnect",
+            "xredisClientInfo",
+            "xredisClientRelease",
+            "xredisClientRetain",
+            "xredisClientTakePush"
+          ],
+          "testObjectSha256": "3d739a31e85d4a5ef9bd6dd8a3fb140bb506861fe2f1cf1deca367fb15a666d4",
+          "verifiedInputs": 116
+        },
+        "test_client_init": {
+          "aot": {
+            "backend": "iocp",
+            "output": "redis local peer backend: iocp\n[PASS] xredis managed setup: HELLO3/AUTH/ACL/name/database/RESP2/fallback/READONLY/barrier/deadline/OOM/close/reentry\nxredis host done"
+          },
+          "dependencies": [
+            "msvcrt.dll",
+            "ucrtbase.dll",
+            "kernel32.dll",
+            "ws2_32.dll",
+            "IPHLPAPI.dll",
+            "SHELL32.dll"
+          ],
+          "entrySha256": "f3ea77e46e6f2d87ff7a2f7cbdcf77f4d6a9f06e20fc8c0c6264b2855c7f5450",
+          "imageSha256": "2b579f8ca70acd906fc2fae365f91a9a27a0261e9662acccd29193df4126ff69",
+          "inputsSha256": "9f21245e48ad2b9069577d7ff41253d25eaaeab3a59eab66e14814a629e0cfdc",
+          "jit": {
+            "backend": "iocp",
+            "output": "redis local peer backend: iocp\n[PASS] xredis managed setup: HELLO3/AUTH/ACL/name/database/RESP2/fallback/READONLY/barrier/deadline/OOM/close/reentry\nxredis host done"
+          },
+          "peerSha256": "85136e69b3caef53230a8b56d78552d87dcaf2a3a46aaf814d55798078e16f94",
+          "probeSha256": "4e6ca28b61b30dfa7d8dce5a6270553b6a6694000fad6f7f1dedcd24740e2223",
+          "referenced": [
+            "xredisClientCallAsync",
+            "xredisClientClose",
+            "xredisClientClosed",
+            "xredisClientConfigInit",
+            "xredisClientConnectInit",
+            "xredisClientInfo",
+            "xredisClientInitConfigInit",
+            "xredisClientReady",
+            "xredisClientRelease",
+            "xredisClientTakePush"
+          ],
+          "testObjectSha256": "bc212efde8cab4224e7f9e42d010f3bb53880cfbea325cf8c55ef3f045fd8830",
+          "verifiedInputs": 117
+        }
+      }
+    },
+    "linux": {
+      "evidenceRoot": "E:/xlang-acceptance/xredis-client-20261214/linux-2",
+      "reportSha256": "f7450854ded11751726711f0bdf23e9fcef910fdbf88610b8c4115109a74a8e0",
+      "compilerSha256": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+      "runtimeFiles": {
+        "libxl.so": "21f3e6d6feae3fdc85e0f523bf453ce8b0b0485cf92fc3c017f364ac560d9c84",
+        "libxlc.so": "10790cf590668193e3e87e65b5cd26228bf67348eb4c7728e7d5523725a5cad3"
+      },
+      "sdkSha256": "420fe7cc8d307fd8981c753b05d0442282a474b58e749f15e8fdbe5244ee9384",
+      "gcc": "gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+      "objectSha256": "68019764f01b63b537369b5929b4b2b159585f5f86c1e47eacec2dc315592688",
+      "resident": [
+        "__xrtNetEngineSchedule",
+        "xrtAtomic32CompareExchange",
+        "xrtAtomic32FetchAdd",
+        "xrtAtomic32FetchSub",
+        "xrtAtomic32Init",
+        "xrtAtomic32Load",
+        "xrtAtomic32Store",
+        "xrtCalloc",
+        "xrtCancelDestroy",
+        "xrtCancelUnwatch",
+        "xrtCancelWatch",
+        "xrtErrorCreate",
+        "xrtErrorFree",
+        "xrtErrorKind",
+        "xrtErrorRef",
+        "xrtFree",
+        "xrtFutureCancelToken",
+        "xrtFutureDestroy",
+        "xrtFutureRef",
+        "xrtFutureWait",
+        "xrtGetError",
+        "xrtMalloc",
+        "xrtMutexInit",
+        "xrtMutexLock",
+        "xrtMutexUnit",
+        "xrtMutexUnlock",
+        "xrtNetBufConsume",
+        "xrtNetBufFront",
+        "xrtNetBufSize",
+        "xrtNetEngineBackendInfo",
+        "xrtNetEngineCurrent",
+        "xrtNetEnginePin",
+        "xrtNetEngineTimerCancelCurrent",
+        "xrtNetEngineUnpin",
+        "xrtNetEngineWorker",
+        "xrtNetEngineWorkerCount",
+        "xrtNetPost",
+        "xrtNetPostInit",
+        "xrtNetStreamAbort",
+        "xrtNetStreamBuffer",
+        "xrtNetStreamConfigInit",
+        "xrtNetStreamConfigValid",
+        "xrtNetStreamConnect",
+        "xrtNetStreamDestroy",
+        "xrtNetStreamPause",
+        "xrtNetStreamResume",
+        "xrtNetStreamSendRef",
+        "xrtNetStreamSendRefs",
+        "xrtNetStreamState",
+        "xrtNetWorkerIndex",
+        "xrtNumParse",
+        "xrtPromiseCreate",
+        "xrtPromiseDestroy",
+        "xrtPromiseResolve",
+        "xrtPromiseResolveOwned",
+        "xrtSecureZero",
+        "xrtSetErrorInfo",
+        "xrtTimer",
+        "xrtUIntWrite"
+      ],
+      "cases": {
+        "test_client": {
+          "aot": {
+            "backend": "epoll",
+            "output": "redis local peer backend: epoll\n[PASS] xredis client: TCP/async/sync/pipeline/binary/push/deadline/cancel/tombstone/grace/close\nxredis host done"
+          },
+          "dependencies": [
+            "libm.so.6",
+            "libmvec.so.1",
+            "libc.so.6",
+            "ld-linux-x86-64.so.2"
+          ],
+          "entrySha256": "f3ea77e46e6f2d87ff7a2f7cbdcf77f4d6a9f06e20fc8c0c6264b2855c7f5450",
+          "imageSha256": "17a40db028eee9e9837ce70e623b0fc15e93a0d9d24af10c2cd890829f8f4cbc",
+          "inputsSha256": "eff7bfa09bef1d854f501796aabcd54c0d8768ccc352402d91efaaa3e8ec50fc",
+          "jit": {
+            "backend": "epoll",
+            "output": "redis local peer backend: epoll\n[PASS] xredis client: TCP/async/sync/pipeline/binary/push/deadline/cancel/tombstone/grace/close\nxredis host done"
+          },
+          "peerSha256": "b4c12c916ac69a64e2b53336d468b5dd9bf47808ca58576ce81f736c9a2ce76a",
+          "probeSha256": "80d67f11c6b2fe9eff2744e1d2ba3922c2952ae83f83966a6321e3d36bd9a69f",
+          "referenced": [
+            "xredisClientCall",
+            "xredisClientCallAsync",
+            "xredisClientClose",
+            "xredisClientClosed",
+            "xredisClientConfigInit",
+            "xredisClientConnect",
+            "xredisClientInfo",
+            "xredisClientRelease",
+            "xredisClientRetain",
+            "xredisClientTakePush"
+          ],
+          "testObjectSha256": "d71cb385c9c925e0932c5e3fc881e1b76523ced6680169afa4264c7ffed245ea",
+          "verifiedInputs": 204
+        },
+        "test_client_init": {
+          "aot": {
+            "backend": "epoll",
+            "output": "redis local peer backend: epoll\n[PASS] xredis managed setup: HELLO3/AUTH/ACL/name/database/RESP2/fallback/READONLY/barrier/deadline/OOM/close/reentry\nxredis host done"
+          },
+          "dependencies": [
+            "libm.so.6",
+            "libmvec.so.1",
+            "libc.so.6",
+            "ld-linux-x86-64.so.2"
+          ],
+          "entrySha256": "f3ea77e46e6f2d87ff7a2f7cbdcf77f4d6a9f06e20fc8c0c6264b2855c7f5450",
+          "imageSha256": "8427ae7d30ca0463f0f96925c51da024fb2c6db1fb5b7a1d988d9339355df361",
+          "inputsSha256": "8739b1ed51f5ef45cc69b7abf2966fc953a11612a8b8692dc5cf8688648626c7",
+          "jit": {
+            "backend": "epoll",
+            "output": "redis local peer backend: epoll\n[PASS] xredis managed setup: HELLO3/AUTH/ACL/name/database/RESP2/fallback/READONLY/barrier/deadline/OOM/close/reentry\nxredis host done"
+          },
+          "peerSha256": "85136e69b3caef53230a8b56d78552d87dcaf2a3a46aaf814d55798078e16f94",
+          "probeSha256": "4e6ca28b61b30dfa7d8dce5a6270553b6a6694000fad6f7f1dedcd24740e2223",
+          "referenced": [
+            "xredisClientCallAsync",
+            "xredisClientClose",
+            "xredisClientClosed",
+            "xredisClientConfigInit",
+            "xredisClientConnectInit",
+            "xredisClientInfo",
+            "xredisClientInitConfigInit",
+            "xredisClientReady",
+            "xredisClientRelease",
+            "xredisClientTakePush"
+          ],
+          "testObjectSha256": "eb7ae1b4fca2f46dd97acc6b92e64af09ea53b3d05a259f0873e7930a528ba00",
+          "verifiedInputs": 205
+        }
+      }
+    }
+  }
+}
