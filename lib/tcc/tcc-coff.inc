@@ -13,6 +13,43 @@ typedef struct TCCCoffSection {
     char *name, *key;
 } TCCCoffSection;
 
+/* Section numbers stay stable while this object is appended. Index them
+   only for objects with repeated COMDAT lookups, then discard the index
+   before any GC, renumbering or section renaming can take place. */
+typedef struct TCCCoffNames {
+    uint16_t *slots;
+    unsigned mask, indexed;
+} TCCCoffNames;
+
+static unsigned coff_name_slot(TCCState *s, const TCCCoffNames *index, const char *name)
+{
+    const unsigned char *p = (const unsigned char *)name;
+    unsigned hash = 2166136261u;
+    while (*p) hash = (hash ^ *p++) * 16777619u;
+    unsigned slot = hash & index->mask;
+    while (index->slots[slot] && strcmp(s->sections[index->slots[slot]]->name, name))
+        slot = (slot + 1) & index->mask;
+    return slot;
+}
+
+static Section *coff_find_comdat(TCCState *s, TCCCoffNames *index, const char *name)
+{
+    if (!index->slots) {
+        for (int i = 1; i < s->nb_sections; ++i)
+            if (!strcmp(s->sections[i]->name, name)) return s->sections[i];
+        return NULL;
+    }
+    /* Include all numbered sections, even those from other object formats.
+       Insert in the original scan order, retaining the first exact match. */
+    while (index->indexed < (unsigned)s->nb_sections) {
+        unsigned i = index->indexed++;
+        unsigned slot = coff_name_slot(s, index, s->sections[i]->name);
+        if (!index->slots[slot]) index->slots[slot] = (uint16_t)i;
+    }
+    unsigned found = index->slots[coff_name_slot(s, index, name)];
+    return found ? s->sections[found] : NULL;
+}
+
 static int coff_packed_pdata(const TCCCoffSection *s)
 {
     return !(s->flags & 0x1000u) && !(s->flags & 0x80u)
@@ -92,6 +129,7 @@ ST_FUNC int tcc_load_coff_object(TCCState *s1, int fd, unsigned long file_offset
 {
     unsigned char header[60], *data = NULL, *primary = NULL;
     TCCCoffSection *sections = NULL;
+    TCCCoffNames comdats = {0};
     int *symbols = NULL;
     char **names = NULL;
     size_t size = 0, strings_size, loaded = 0;
@@ -195,12 +233,13 @@ ST_FUNC int tcc_load_coff_object(TCCState *s1, int fd, unsigned long file_offset
        Section. Packed non-COMDAT pdata records share a canonical pair;
        COMDAT identities remain independent until their original selection. */
     {
-        unsigned budget = 0;
+        unsigned budget = 0, lookups = 0;
         Section *pd = have_section(s1, ".pdata");
         int pdata = pd != NULL, pdata_reloc = pd && pd->reloc;
         for (unsigned i = 1; i <= section_count; ++i) {
             TCCCoffSection *sec = &sections[i];
             if (coff_ignored_section(sec->name, sec->flags) || !strcmp(sec->name, ".drectve")) continue;
+            if (sec->flags & 0x1000u) ++lookups;
             if (coff_packed_pdata(sec)) {
                 if (!pdata) { ++budget; pdata = 1; }
                 if (sec->reloc_count && !pdata_reloc) { ++budget; pdata_reloc = 1; }
@@ -209,6 +248,13 @@ ST_FUNC int tcc_load_coff_object(TCCState *s1, int fd, unsigned long file_offset
         if ((uint64_t)s1->nb_sections + budget + 8 >= SHN_LORESERVE) {
             error = "COFF object exceeds 16-bit section index limit";
             goto done;
+        }
+        if (lookups >= 8) {
+            unsigned capacity = 16;
+            while (capacity < 2 * (s1->nb_sections + budget + 8u)) capacity *= 2;
+            comdats.slots = tcc_mallocz(capacity * sizeof(*comdats.slots));
+            comdats.mask = capacity - 1;
+            comdats.indexed = 1;
         }
     }
     /* Keep distinct code/data and COMDAT identities. Exception reachability
@@ -238,8 +284,7 @@ ST_FUNC int tcc_load_coff_object(TCCState *s1, int fd, unsigned long file_offset
                 tcc_free(section_name); error = "unsupported COFF COMDAT selection"; goto done;
             }
             snprintf(section_name, name_size, "%s.coff.%s", sec->name, key);
-            for (int q = 1; q < s1->nb_sections; ++q)
-                if (!strcmp(s1->sections[q]->name, section_name)) { sec->output = s1->sections[q]; break; }
+            sec->output = coff_find_comdat(s1, &comdats, section_name);
             if (sec->output) {
                 tcc_free(section_name);
                 if (sec->selection == 1) { error = "duplicate COFF NODUPLICATES section"; goto done; }
@@ -387,6 +432,7 @@ ST_FUNC int tcc_load_coff_object(TCCState *s1, int fd, unsigned long file_offset
 done:
     if (names) for (uint32_t i = 0; i < symbol_count; ++i) tcc_free(names[i]);
     if (sections) for (unsigned i = 1; i <= section_count; ++i) tcc_free(sections[i].name);
+    tcc_free(comdats.slots);
     tcc_free(names); tcc_free(primary); tcc_free(symbols); tcc_free(sections); tcc_free(data);
     if (result) tcc_error_noabort("%s%s", error, loaded ? " (discard failed link state)" : "");
     return result;
