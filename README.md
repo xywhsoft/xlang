@@ -6,7 +6,7 @@
 
 [Learn xlang with runnable examples](examples/learn/README.md) (Chinese).
 
-Current product version: **0.6.2**, code **`0x00000602`**. The embedding ABI remains version 1. See the [0.6.2 release validation](docs/release-0.6.2.md) for acceptance results and scope, and the [0.6.0 audit](docs/prerelease-0.6.0.md) for the preceding fixes.
+The current product version is **0.8.0** (`0x00000800`). The embedding ABI remains at version 1. See the [0.8.0 validation notes](docs/release-0.8.0.md).
 
 ---
 

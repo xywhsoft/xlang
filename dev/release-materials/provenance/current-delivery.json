@@ -39,9 +39,9 @@
   },
   "compiler": {
     "sourceRevision": "5797fb8754cb66d518085cf0a535e0b0b6f93e7f",
-    "version": "0.6.2",
-    "versionCode": 1538,
-    "versionCodeHex": "0x00000602",
+    "version": "0.8.0",
+    "versionCode": 2048,
+    "versionCodeHex": "0x00000800",
     "xrtRevision": "804cc769de3030118c2b46ef7af69543d1b82d9d",
     "rebuiltThisDelivery": true,
     "optimization": "-O2",
@@ -206,7 +206,7 @@
       "sha256": "3b86d5c3e21f9cf58b6a610a36cfd696335928add90338a4313e1b9a23901867",
       "bytes": 19908
     },
-    "displayVersion": "0.6.2",
+    "displayVersion": "0.8.0",
     "versionOverlay": {
       "versionData": "ide/data/version.json",
       "sourceMaterials": {
@@ -7092,17 +7092,17 @@
     },
     {
       "path": "release/win_x64/data/version.json",
-      "sha256": "b4c63b683fd0415fbcb65a4db1484861bfdc88b3d33ee24e4a7b7d7085ef1545",
-      "bytes": 35,
-      "origin": "release-0.6.1-20261108",
-      "previousSha256": "44a151ab97d67fcb4cca6e544db12f7dcce8d4944e15729f17dc00ca82873057"
+      "sha256": "f2055209886ed2057ad4372393b73fe7ea5e7fb1a984875e7d653606aff07b88",
+      "bytes": 32,
+      "origin": "release-0.8.0-20261215",
+      "previousSha256": "b4c63b683fd0415fbcb65a4db1484861bfdc88b3d33ee24e4a7b7d7085ef1545"
     },
     {
       "path": "release/win_x64/data/release.json",
-      "sha256": "32789b8f401224667b55dbaafc8c27ad92978483202035715060eed773d34254",
+      "sha256": "6f3715ecd27b73e7671f6cf68e99d2d212336a98da757412befad56d18c64deb",
       "bytes": 104,
-      "origin": "release-0.6.1-20261108",
-      "previousSha256": "091d16c8897c6f521efc0d82a4d3da7b8587bd931460cb9f713014ba104d8432"
+      "origin": "release-0.8.0-20261215",
+      "previousSha256": "32789b8f401224667b55dbaafc8c27ad92978483202035715060eed773d34254"
     },
     {
       "path": "release/win_x64/xl.def",
@@ -7337,7 +7337,7 @@
     "historicalReportPathsPreserved": true,
     "mutableDataPathsUpdated": 600
   },
-  "currentScope": "Windows formal update 0.6.2 / ver3 published and verified, qualified compiler version overlay plus latest unified-new/open IDE. Linux 0.6.2 delivered locally. Unrelated development excluded.",
+  "currentScope": "Local xlang 0.8.0 for Windows and Linux x64. The Windows update channel remains on 0.6.2, iteration 3.",
   "localPublication": {
     "path": "dev/release-materials/provenance/xge3-local-publication-20261105/receipt.json",
     "sha256": "d55e8e816fddbfc2d2283c9ba45b9b28ac5c5e07e0da183fbab3088f118fbad1",
@@ -8059,6 +8059,19 @@
     "calibrationPassed": false,
     "wholeLspPerformanceQualified": false,
     "performanceStatus": "performance-pending"
+  },
+  "localProductVersion": {
+    "status": "installed",
+    "version": "0.8.0",
+    "versionCode": 2048,
+    "versionCodeHex": "0x00000800",
+    "receipt": {
+      "path": "dev/release-materials/provenance/release-0.8.0-20261215.json",
+      "sha256": "a16887f198b7924bf9f0272792609b688534f69f0fa82bf4517e9a7b04e6d865",
+      "bytes": 5656
+    },
+    "externalPublishPerformed": false,
+    "scope": "The receipt supersedes earlier product hashes for the listed local files only."
   },
   "ideSharedXge20261215": {
     "status": "installed",

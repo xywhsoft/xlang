@@ -1,0 +1,145 @@
+{
+  "product": "xlang",
+  "version": "0.8.0",
+  "versionCode": 2048,
+  "versionCodeHex": "0x00000800",
+  "date": "2026-12-15",
+  "scope": "Local incremental build using the previously installed Windows and Linux products as the baseline. Only version-dependent components were rebuilt.",
+  "versionSource": "ide/data/version.json",
+  "embeddingApiVersion": 1,
+  "windowsUpdateIteration": 3,
+  "externalPublishPerformed": false,
+  "products": [
+    {
+      "path": "release/win_x64/xl.exe",
+      "sha256": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+      "bytes": 74240,
+      "previousSha256": "99c29332e88d9e9028f474d8f7b429f054ef6f5ab14acdb1517c27b1b0bb2b5c"
+    },
+    {
+      "path": "release/win_x64/xl.dll",
+      "sha256": "9c08c761f0d0d9f720a0c967ab00f0e4ffc537bd83769d3ef4768fd042b33650",
+      "bytes": 16075264,
+      "previousSha256": "6f7ed8d5513cfb3766fc441ebd10922f3c5fcdd45bf9aec32b16b47310ebe1e3"
+    },
+    {
+      "path": "release/win_x64/xlc.dll",
+      "sha256": "12efa8b40418cca9599188e24741f68d45525935135121c8564a591efc707117",
+      "bytes": 22886400,
+      "previousSha256": "3e6ac6835a938da8fb78e4f63effac8309ba869ab6ae9d18d00aeda6b7a875ca"
+    },
+    {
+      "path": "release/win_x64/xlang_ide.exe",
+      "sha256": "b50c646ae8bc9ef277a1781323f711f0ee7483109033a0f144d28434e0182f85",
+      "bytes": 5254262,
+      "previousSha256": "10cfaacc6c013745922a78194f7c2c8ab41b8dbab94941cf69180bfa46d7d33e"
+    },
+    {
+      "path": "release/win_x64/include/xl_version.h",
+      "sha256": "6279d2f766d0d5e9e78fc9f9279acd353b6a3aa16e9ccb447d3d9e5b30121f39",
+      "bytes": 293,
+      "previousSha256": "3d1747d5c4e3fb73535e0174010bc8cd0e6a2217aa7b7422de1ba79e658d059d"
+    },
+    {
+      "path": "release/win_x64/data/version.json",
+      "sha256": "f2055209886ed2057ad4372393b73fe7ea5e7fb1a984875e7d653606aff07b88",
+      "bytes": 32,
+      "previousSha256": "b4c63b683fd0415fbcb65a4db1484861bfdc88b3d33ee24e4a7b7d7085ef1545"
+    },
+    {
+      "path": "release/win_x64/data/release.json",
+      "sha256": "6f3715ecd27b73e7671f6cf68e99d2d212336a98da757412befad56d18c64deb",
+      "bytes": 104,
+      "previousSha256": "32789b8f401224667b55dbaafc8c27ad92978483202035715060eed773d34254"
+    },
+    {
+      "path": "release/linux_x64/libxl.so",
+      "sha256": "87b6ffbd416d5fd32acc4eac631dd4c1f8c8921326a17f2a28a98bf6a692709d",
+      "bytes": 17301880,
+      "previousSha256": "bfc8eb05225e14477e3a7f0239e818f124fa95a5325456a01a75151e82738ab7"
+    },
+    {
+      "path": "release/linux_x64/libxlc.so",
+      "sha256": "5891fd71fbd0e61400520c6b3d8ea07f67b370bf7f3579530ca755a86500474b",
+      "bytes": 23691896,
+      "previousSha256": "3a7e3b57e9a66470a32b6644e5f5ae56f333292ea01d9a2ad3470bc2ae15102a"
+    },
+    {
+      "path": "release/linux_x64/include/xl_version.h",
+      "sha256": "6279d2f766d0d5e9e78fc9f9279acd353b6a3aa16e9ccb447d3d9e5b30121f39",
+      "bytes": 293,
+      "previousSha256": "3d1747d5c4e3fb73535e0174010bc8cd0e6a2217aa7b7422de1ba79e658d059d"
+    },
+    {
+      "path": "release/linux_x64/xl",
+      "sha256": "6cc64e6d69a2733d71188df86af338a3360100b61124655d10a9fbf546123ab8",
+      "bytes": 51320,
+      "previousSha256": "6cc64e6d69a2733d71188df86af338a3360100b61124655d10a9fbf546123ab8"
+    }
+  ],
+  "checks": {
+    "win_x64": [
+      "product header and independent ABI versions",
+      "runtime version.json displayVersion",
+      "runtime release.json displayVersion",
+      "CLI --version",
+      "CLI --version --json",
+      "CLI --version unexpected",
+      "CLI --version --json unexpected",
+      "CLI C compilation with the built-in product version header",
+      "xl.dll version exports before runtime initialization",
+      "xlc.dll version exports before runtime initialization",
+      "xl.exe Windows numeric/text VERSIONINFO",
+      "xl.dll Windows numeric/text VERSIONINFO",
+      "xlc.dll Windows numeric/text VERSIONINFO",
+      "xlang_ide.exe Windows numeric/text VERSIONINFO",
+      "xl.dll source-free C SDK compile/link/run",
+      "xlc.dll source-free C SDK compile/link/run",
+      "xl.dll same 10232 exports",
+      "xlc.dll same 10291 exports",
+      "IDE imports xge.dll",
+      "JIT hello",
+      "AOT build and run hello",
+      "IDE about_view_test.c with display version 0.8.0",
+      "IDE hidden startup in workspace, compact and single-file modes"
+    ],
+    "linux_x64": [
+      "product header and independent ABI versions",
+      "CLI --version",
+      "CLI --version --json",
+      "CLI --version unexpected",
+      "CLI --version --json unexpected",
+      "CLI C compilation with the built-in product version header",
+      "libxl.so version exports before runtime initialization",
+      "libxlc.so version exports before runtime initialization",
+      "libxl.so source-free C SDK compile/link/run",
+      "libxlc.so source-free C SDK compile/link/run",
+      "libxl.so same 12985 exports",
+      "libxlc.so same 13055 exports",
+      "JIT hello",
+      "AOT build and run hello"
+    ]
+  },
+  "buildInputs": [
+    {
+      "path": "ide/data/version.json",
+      "sha256": "f2055209886ed2057ad4372393b73fe7ea5e7fb1a984875e7d653606aff07b88",
+      "bytes": 32
+    },
+    {
+      "path": "tools/generate_product_version.py",
+      "sha256": "2c2479dc48883268a122c8c3441636a2c7bc365ebb58227c3a49df5fbe6deac0",
+      "bytes": 1534
+    },
+    {
+      "path": "res/xlang_version.rc",
+      "sha256": "ea6ce2f3d9997b297ac944d0a98dd9bdd920732479e8c0f1530c14397ce8f1f5",
+      "bytes": 734
+    },
+    {
+      "path": "ide/data/xlang_ide.rc",
+      "sha256": "6479796c0bfef79dd5549d1a4f795231222fca9467ea8e74ef98567740faa5e7",
+      "bytes": 880
+    }
+  ]
+}

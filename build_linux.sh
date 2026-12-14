@@ -35,6 +35,7 @@ require_tool "$CC"
 require_tool "$MAKE"
 require_tool "$PYTHON"
 
+"$PYTHON" "$ROOT/tools/generate_product_version.py" "$SDK_DIR/include/xl_version.h"
 "$PYTHON" "$ROOT/tools/generate_ir_contract_catalog.py" --root "$ROOT" --cc "$CC" --directory "$BUILD_DIR/ir-contract-catalog"
 
 "$PYTHON" "$ROOT/tools/check_stdlib_shipping_sources.py" --root "$ROOT"

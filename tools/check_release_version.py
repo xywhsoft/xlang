@@ -79,6 +79,17 @@ def main():
                 raise RuntimeError("version text mismatch")
         record("CLI " + " ".join(arguments))
 
+    # The compiler also carries a packed copy of the SDK for C compilation.
+    probe_source = directory / "version_builtin.c"
+    probe_source.write_text(
+        '#include <xl_version.h>\n#include <string.h>\n'
+        f'#if XL_VERSION_CODE != {version_hex}u\n#error stale product version\n#endif\n'
+        f'int main(void) {{ return strcmp(XL_VERSION_TEXT, "{version_text}") != 0; }}\n',
+        encoding="utf-8")
+    subprocess.run([str(cli), "run", str(probe_source)], cwd=directory,
+                   env=env, check=True, timeout=60)
+    record("CLI C compilation with the built-in product version header")
+
     libraries = [products / name for name in
                  (["xl.dll", "xlc.dll"] if os.name == "nt" else ["libxl.so", "libxlc.so"])]
     # A separate interpreter prevents DLL initialization or TLS state from a
