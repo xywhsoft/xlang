@@ -30,6 +30,9 @@ class LocalReader
 end
 class InheritedReader extends LocalReader
 end
+func readRoot(Root value) as c_int
+    return value.read()
+end
 func cases()
     Root root=create(0)
     Reader reader=root
@@ -48,6 +51,8 @@ func cases()
     Reader? optional=erased as Reader?
     assert optional!=null and optional.read()==42
     DerivedRoot derived=createDerived(0)
+    DerivedRoot? candidate=derived
+    assert candidate!=null and readRoot(candidate)==42
     array<Reader> mixed=[root,LocalReader(),InheritedReader(),child,derived]
     assert mixed[0].read()==42 and mixed[1].read()==99 and mixed[2].read()==99 and mixed[3].read()==17 and mixed[4].read()==42
     root.close()

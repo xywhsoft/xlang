@@ -24,6 +24,10 @@ func main(...) as int
     Widget restored = Widget(raw)
     expect(readCount(restored), 0)
     Child child = Child(widgetAt(1))
+    Child? candidate = child
+    if candidate != null then
+        expect(readCount(candidate), 0)
+    end
     expect(child.childCount, 0)
     expect(readCount(root), 0)
     expect(root.addChild(child), 1)

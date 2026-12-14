@@ -51269,7 +51269,7 @@ static int xl6IrVerifyModuleIndexed(const XL6_IrModule* module, XL6_DiagList* di
                                     "XLIR mutable call argument has no exact storage-reference ABI");
                         } else if ( argument == NULL ||
                                     argument->type != xl6IrCallTargetPhysicalParameterType(module, callee, operand) ) {
-                            return xl6IrDiag(diags, NULL,
+                            return xl6IrDiag(diags, xl6IrNodeGet(module, instruction->origin),
                                 "XLIR call argument type does not match its parameter ABI");
                         }
                         if ( callee->parameterConstraintAbis[operand] ==

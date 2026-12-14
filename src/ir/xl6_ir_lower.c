@@ -4668,8 +4668,10 @@ static XL6_IrValueId xl6IrLowerNodeAsType(
         return XL6_IR_VALUE_INVALID;
     }
     const XL6_IrType* cSource=xl6IrTypeGet(&ctx->module->types,source->storageType);
-    if (source->storageType != targetType &&
-        xl6IrForeignHandleAssignable(ctx->module, targetType, source->storageType)) {
+    /* A narrowed name produces its non-null handle before the upcast. */
+    XL6_IrTypeId valueType = xl6IrNodeMaterializedValueType(ctx->module, source);
+    if (valueType != targetType &&
+        xl6IrForeignHandleAssignable(ctx->module, targetType, valueType)) {
         XL6_IrValueId value = xl6IrLowerNode(ctx, sourceId);
         return value && xl6IrLowerEmit(ctx, XL6_IR_INSTR_VALUE, origin, targetType,
             0, &value, 1, &result) ? result : XL6_IR_VALUE_INVALID;
