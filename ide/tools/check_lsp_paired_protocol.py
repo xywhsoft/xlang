@@ -89,6 +89,8 @@ def paired_suites(selection_required, type_hierarchy_required=False, candidate_v
         suites += ('builtin_members',)
     if version >= (0, 168):
         suites += ('container_members',)
+    if version >= (0, 169):
+        suites += ('string_members',)
     return suites
 
 

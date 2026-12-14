@@ -275,6 +275,11 @@ static int verify(void* user)
  CHECK(prepare(&app,xl,indexedArg,"rowOld",3) && invoke(&app) && has(v,"rowLocal") && v->count==1);
  CHECK(key(&app,XUI_KEY_ENTER,0) && strstr(xuiCodeEditGetText(xl->editor),"return g.zzCell[rowLocal] // keep\n"));
  CHECK(key(&app,'Z',XUI_MOD_CTRL) && !strcmp(xuiCodeEditGetText(xl->editor),indexedArg));
+ const char* builtinSplit="func read(string text) as int\n auto words=text.splOld(\",\") // keep\n return 0\nend\n";
+ CHECK(prepare(&app,xl,builtinSplit,"splOld",3) && invoke(&app) && v->count==1 && has(v,"split"));
+ CHECK(!strcmp(v->items[0].sDetail,"func(string,int,int) as array<string>") && key(&app,XUI_KEY_ENTER,0));
+ CHECK(strstr(xuiCodeEditGetText(xl->editor),"words=text.split(\",\") // keep\n"));
+ CHECK(key(&app,'Z',XUI_MOD_CTRL) && !strcmp(xuiCodeEditGetText(xl->editor),builtinSplit));
  const char* builtinLength="func read(string text) as int\n return text.lenOld // keep\nend\n";
  CHECK(prepare(&app,xl,builtinLength,"lenOld",3) && invoke(&app) && v->count==1 && has(v,"length"));
  CHECK(!strcmp(v->items[0].sDetail,"int") && key(&app,XUI_KEY_TAB,0));

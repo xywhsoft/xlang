@@ -11,6 +11,7 @@ static void xlsSemBuiltinMethod(XL6_SemContext* ctx,xls_signature_scope* signatu
 }
 
 #include "analysis/frontend_container_completion.inc"
+#include "analysis/frontend_string_completion.inc"
 
 static int xlsSemBuiltinMembers(XL6_SemContext* ctx,const XL6_AstNode* concrete,XL6_AstNode* receiver,
     XL6_AstNode* query,xls_signature_scope* signature,const XL6_AstNode* assignment,const XL6_AstNode* index)
@@ -38,6 +39,7 @@ static int xlsSemBuiltinMembers(XL6_SemContext* ctx,const XL6_AstNode* concrete,
         XL6_AstNode returns={.kind=XL6_AST_RETURN_TYPES,.children=&string,.childCount=1,.childCapacity=1};
         xlsSemBuiltinMethod(ctx,signature,"toString",NULL,&returns,NULL,query);
     }
-    if(!q->error)xlsSemContainerMembers(ctx,concrete,query,signature);
+    if(!q->error && xl6TextEquals(concrete->text,"string"))xlsSemStringMembers(ctx,query,signature);
+    else if(!q->error)xlsSemContainerMembers(ctx,concrete,query,signature);
     return 1;
 }

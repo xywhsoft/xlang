@@ -2,6 +2,22 @@
 #include "analysis/frontend_context.h"
 #include "analysis/frontend_namespace_cursor.h"
 
+#include "analysis/frontend_string_methods.h"
+
+int xlsFrontendStringMethodNext(size_t* cursor,const char** name,const char** internal,const char** source)
+{
+    while(*cursor<sizeof(xl6StdlibImplicitMethods)/sizeof(*xl6StdlibImplicitMethods)){
+        const XL6_StdlibImplicitMethod* method=&xl6StdlibImplicitMethods[(*cursor)++];
+        if(!xl6StdlibTextEquals(method->typeName,"string"))continue;
+        const XL6_StdlibFunc* fn=xl6StdlibFindFunc(method->typeName,method->functionName,NULL);
+        *name=method->methodName;
+        *internal=fn ? fn->internalName : NULL;
+        *source=fn ? fn->sourceBody : NULL;
+        return 1;
+    }
+    return 0;
+}
+
 static int xlsStdlibNamespaceCursor(const XL6_AstNode* node)
 {
     return xlsActiveStdlibScan && xlsActiveStdlibScan->completion &&
