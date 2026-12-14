@@ -1,0 +1,12 @@
+import "xmail" as mail
+
+func main(...) as int
+    // 附件中允许出现零字节。行宽为零时使用 MIME 默认值 76。
+    bytes payload = b"A\x00B\xff"
+    string encoded = mail.base64(payload, c_size(0))
+    // MIME 编码会为这一行补上 CRLF。解码后仍是原来的四个字节。
+    assert encoded == "QQBC/w==\r\n"
+    assert mail.base64Decode(encoded) == payload
+    println("attachment bytes", payload.length, "encoded bytes", encoded.length)
+    return 0
+end

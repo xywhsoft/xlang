@@ -1,0 +1,15 @@
+import "xmail" as mail
+
+func main(...) as int
+    // 先检查字段。字段值中只有后接空白的 CRLF 才能用来折行。
+    string name = "Subject"
+    string value = "Weekly\r\n report"
+    assert mail.headerNameValid(name) and mail.headerValueValid(value)
+    string subject = mail.headerUnfold(value)
+    assert subject == "Weekly report"
+    // 将行宽设为零，交给 XRT 使用默认行宽 78。
+    string line = mail.header(name, subject, c_size(0))
+    assert line == "Subject: Weekly report\r\n"
+    println(subject)
+    return 0
+end

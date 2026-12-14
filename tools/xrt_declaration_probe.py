@@ -1,0 +1,81 @@
+"""Compare a locked XRT declaration inventory with an actual C compilation unit."""
+
+import re
+
+
+def single(rows):
+    entry, = rows
+    return entry["declaration"]
+
+
+def field_name(field):
+    callback = re.search(r"\(\s*\*\s*(\w+)\s*\)", field)
+    match = callback or re.search(r"(\w+)(?:\[[^\]]+\])?$", field)
+    if not match:
+        raise ValueError(f"unsupported field: {field}")
+    return match[1]
+
+
+def declaration_probe(data, constants, *, include, api):
+    # Compare actual types, not casts or assignments. Keep nested field types
+    # intact, changing only the new record's tag and typedef name.
+    lines = [include, '#include <stddef.h>',
+             '#define TYPE(a,b) _Static_assert(__builtin_types_compatible_p(a,b), #a)',
+             '#define SAME(a,b) _Static_assert((a)==(b), #a)']
+    for name, rows in data["functions"].items():
+        prefix, signature = single(rows).split(maxsplit=1)
+        if prefix != api:
+            raise ValueError(f"unexpected API marker {prefix} for {name}")
+        renamed, count = re.subn(rf"\b{name}(?=\s*\()", "expected_" + name, signature)
+        if count != 1:
+            raise ValueError(f"unsupported declaration for {name}")
+        lines.append("extern " + renamed)
+        lines.append(f"TYPE(__typeof__(&{name}), __typeof__(&expected_{name}));")
+    for section in ("aliases", "callbacks"):
+        for name, rows in data[section].items():
+            # A forward declaration has the same tag as the typedef.
+            old = single(rows)
+            pos = old.rindex(name)
+            prefix = "expected_alias_" if name in data["records"] else "expected_"
+            lines.append(old[:pos] + prefix + old[pos:])
+            lines.append(f"TYPE({name}, {prefix}{name});")
+    for name, rows in data["macros"].items():
+        directive, key, value = single(rows).split(maxsplit=2)
+        if (directive, key) != ("define", name):
+            raise ValueError(f"unsupported macro {name}")
+        lines.append(f"SAME({name}, ({value}));")
+        lines.append(f"TYPE(__typeof__({name}), __typeof__({value}));")
+    for name, rows in data["records"].items():
+        record, = rows
+        expected = "expected_" + name
+        definition = record["declaration"]
+        if definition.startswith("typedef "):
+            definition = re.sub(rf"\b{name}\b", expected, definition)
+        else:
+            # A separately declared recursive struct keeps pointers to the
+            # original typedef. Only rename the tag of this layout witness.
+            if name not in data["aliases"] or not definition.startswith(f"struct {name} "):
+                raise ValueError(f"unsupported standalone definition for {name}")
+            definition = "typedef " + definition.replace("struct " + name, "struct " + expected, 1)
+            definition = definition.removesuffix(";") + f" {expected};"
+        if record["kind"] == "enum":
+            members = [key for key, entries in data["enumerators"].items() if entries[0]["owner"] == name]
+            for key in members:
+                definition = re.sub(rf"\b{key}\b", "expected_" + key, definition)
+            lines.append(definition)
+            for key in members:
+                lines.append(f"SAME((long long){key}, (long long)expected_{key});")
+                if key in constants:
+                    lines.append(f"SAME((long long){key}, {constants[key]});")
+        else:
+            lines.append(definition)
+            for field in record["fieldDeclarations"]:
+                key = field_name(field)
+                lines.append(f"SAME(offsetof({name}, {key}), offsetof({expected}, {key}));")
+                lines.append(f"TYPE(__typeof__((({name}*)0)->{key}), __typeof__((({expected}*)0)->{key}));")
+        lines.append(f"SAME(sizeof({name}), sizeof({expected}));")
+        lines.append(f"SAME(_Alignof({name}), _Alignof({expected}));")
+    # Also check constants inherited from dependencies.
+    for key in sorted(constants.keys() - data["enumerators"].keys()):
+        lines.append(f"SAME((long long){key}, {constants[key]});")
+    return "\n".join(lines) + "\n"

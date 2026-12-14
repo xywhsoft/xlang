@@ -56,7 +56,8 @@ def summarize(path, pairs, warm):
 
 def measure_installed(xl, out, workload, mode, pairs, warm, *, source, reference, peers, scenarios):
     packages = xl.parent / "extlibs"
-    check_server_adapters(packages)
+    if "xhttp-server" in peers:
+        check_server_adapters(packages)
     providers = {name: artifacts(packages / name) for name in peers}
     out.mkdir(parents=True)
     env = dict(os.environ)

@@ -1,0 +1,11 @@
+import "xmail" as mail
+
+extern "xmailRejectBadHost" @no_raise func rejectBadHost() as bool
+
+func main(...) as int
+    assert mail.boundaryValid("ok")
+    assert rejectBadHost()
+    assert mail.base64Decode("YQ==") == b"a"
+    println("xmail provider rejected ABI and symbol mismatches")
+    return 0
+end

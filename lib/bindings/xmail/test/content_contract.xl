@@ -1,0 +1,30 @@
+import "xmail" as mail
+
+func main(...) as int
+    assert mail.boundaryValid("part-42") and not mail.boundaryValid("ends in space ")
+    assert mail.charsetSupported("UTF-8") and not mail.charsetSupported("unknown-1")
+    assert mail.headerNameValid("X-Key") and not mail.headerNameValid("X:Key")
+    assert not mail.headerNameValid("A\x00B")
+    assert mail.headerValueValid("one\r\n two") and not mail.headerValueValid("one\r\nX: two")
+    assert mail.headerUnfold("one\r\n two") == "one two"
+    assert mail.header("X-Key", "value", c_size(0)) == "X-Key: value\r\n"
+    assert mail.crlf("a\rb\nc\r\n") == "a\r\nb\r\nc\r\n"
+    assert mail.charsetToUtf8("windows-1252", b"\x80") == "€"
+    assert mail.base64(b"", c_size(0)) == "" and mail.base64Decode("") == b""
+    assert mail.qp(b"", c_size(0), mail.XMAIL_QP_BINARY) == ""
+    assert mail.qpDecode("", mail.XMAIL_QP_BINARY) == b""
+    bytes raw = b"A\x00B\xff"
+    auto encoded = mail.base64(raw, c_size(4))
+    assert encoded == "QQBC\r\n/w==\r\n"
+    auto copy = mail.base64Decode(" QQBC\r\n/w==\t")
+    assert copy == raw
+    assert mail.qpDecode(mail.qp(raw, c_size(0), mail.XMAIL_QP_BINARY), mail.XMAIL_QP_BINARY) == raw
+    assert mail.qpDecode(mail.qp(b"a\nb", c_size(0), mail.XMAIL_QP_TEXT), mail.XMAIL_QP_BINARY) == b"a\r\nb"
+    assert mail.qpDecode("a=\nb", mail.XMAIL_QP_RELAXED_SOFT_BREAK) == b"ab"
+    for i in range(64)
+        assert mail.base64Decode(mail.base64(raw, c_size(0))) == raw
+    end
+    assert copy == b"A\x00B\xff" and encoded == "QQBC\r\n/w==\r\n"
+    println("xmail content passed")
+    return 0
+end

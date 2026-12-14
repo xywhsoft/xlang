@@ -1,0 +1,2 @@
+extern "xl6XmailRuntimeBindV1" @header("xmail_host.h") @no_raise @c_result("status",0) func _bindXmail()
+_bindXmail()

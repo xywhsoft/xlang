@@ -78,10 +78,10 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 2 | `xws-client` | `xws`, `xhttp-client` | 原生候选覆盖 17 个入口。语言层执行 URL 和自定义请求的 WS/WSS 握手、消息回调、取消与连接和响应移交。其余 Future 和握手检查接口继续推进。 [握手候选回执](../dev/release-materials/provenance/xrt-xws-client-connect-candidate-20261206.json) |
 | 2 | `xws-group` | `xws` | 双平台候选覆盖 38 个原生入口。类型化语言层覆盖组成员、稳定快照、复制广播、控制帧、逐槽结果、等待与取消。真实回环广播、部分拒绝和取消通过双平台 JIT 与独立 AOT，静态和动态示例通过恢复安装包后的复核。三项共享引用入口及下游模块退役继续验收。 [组管理候选回执](../dev/release-materials/provenance/xrt-xws-group-candidate-20261207.json) |
 | 2 | `xws-server` | `xws`, `xhttp-server`（传递依赖 `xhttp`） | 双平台候选提供 14 个原生入口。语言层已验证配置、握手检查、拒绝响应、回调式 Upgrade、预校验提交、附加响应头、101 Reply 和自定义压缩策略。回环验收覆盖早到帧、TLS、策略拒绝和异常，以及用修改后的窗口压缩和解压消息。候选编译器按包声明的依赖排列静态归档。Windows 和 Linux 的静态与动态 JIT 均实跑两种导入顺序，压缩窗口示例输出一致。上游清单中的 `xws-client` 供集成测试使用。`Server.upgradeAsync` 可在请求 Worker 提交，交给等待线程后只取走一次连接。两端已验证取消、结果丢弃和分配失败回滚。四组回环对照的稳态分配次数中位数比手写 C 多 6.46 至 6.71 次。`Server.route` 已对接 `HttpServerRouter`，支持 Origin、授权和连接事件。14 个原生函数中，12 个已有完整候选映射，2 个仍有范围限制。Future 暂未接入消息事件，`hasConnection` 仅报告连接是否可取。 [基础候选](../dev/release-materials/provenance/xrt-xws-server-candidate-20261207.json) · [预校验提交回执](../dev/release-materials/provenance/xrt-xws-server-accept-candidate-20261207.json) · [压缩策略回执](../dev/release-materials/provenance/xrt-xws-server-deflate-candidate-20261208.json) · [静态归档顺序回执](../dev/release-materials/provenance/xrt-xws-server-static-order-candidate-20261208.json) · [Future 接口、验收与性能回执](../dev/release-materials/provenance/xrt-xws-server-future-candidate-20261214.json) · [固定路由回执](../dev/release-materials/provenance/xrt-xws-server-routes-candidate-20261214.json) |
-| 3 | `xmail` | | 核对旧 `xmail` 的 MIME 与协议边界 |
-| 3 | `ximap` | `xmail` | 从旧组合包迁移 IMAP |
-| 3 | `xpop3` | `xmail` | 从旧组合包迁移 POP3 |
-| 3 | `xsmtp` | `xmail` | 从旧组合包迁移 SMTP |
+| 3 | `xmail` | | Windows 离线候选在 89 个公开函数中导出 87 个，xlang 已映射 12 个。含 3 个教学示例。网络传输和其他 77 个函数待接入。[回执](../dev/release-materials/provenance/xrt-xmail-content-candidate-20261214.json) |
+| 3 | `ximap` | `xmail` | 已核对 101 个 C 函数，依赖 25 个邮件符号。独立包和 IMAP 语言接口待接入。 |
+| 3 | `xpop3` | `xmail` | 已核对 47 个 C 函数，依赖 22 个邮件符号。独立包和 POP3 语言接口待接入。 |
+| 3 | `xsmtp` | `xmail` | 已核对 43 个 C 函数，依赖 25 个邮件符号。独立包和 SMTP 语言接口待接入。 |
 | 4 | `xcron` | | 表达式与日历的 9 个原生入口通过双端 JIT、独立 AOT、分配失败及成本对照。调度器的 7 个入口在隔离原型中完成双端 AOT 和 Linux JIT，Windows JIT 待解决。本地时区和旧 `crontab` 迁移待完成 |
 | 4 | `xmqtt` | | 228 个原生入口已纳入双端动态库与静态归档候选。TCP、TLS、WS 和 WSS 客户端覆盖数字地址、主机名、预设端点、会话、持久化及 MQTT 5 增强认证。自动重连支持按代租约、订阅意图和原生日志恢复。TCP、TLS、WS 和 WSS 服务端支持混合监听、原生授权、TLS 证书策略和 MQTT 5 增强认证。服务端支持离线快照恢复、保留消息在线提交、在线会话及合并事务。客户端已升级流移交以及旧 `mqtt` 迁移继续处理。历史 Inbox 恢复沿用原生离线接口 |
 | 4 | `xredis` | | 核对并替换旧 `redis` |
@@ -302,6 +302,20 @@ python tools/check_xhttp_server_bench.py --xl $xl --workload stream --linkage dy
 ```
 
 Windows 六组对照分别测量读取片段长度、逐片复制、暂停后恢复。首次计入建表、注册、启动、连接和一次上传，xlang 比同一程序中的手写 C 多分配 33 次。复用连接再传 48 次，每次分配中位数相同，耗时中位数为 C 的 1.061–1.094 倍。回调进入、错误作用域、借用检查和持有释放仍有成本。测量时机器上有其他构建，时间只供参考。[流式路由回执](../dev/release-materials/provenance/xrt-xhttp-server-stream-routes-candidate-20261214.json)
+
+## 从离线邮件内容开始
+
+[邮件教程和运行命令](../lib/bindings/xmail/README.md)依次介绍字段折行、二进制附件、传输编码与字符集。Windows 源码和原生候选已验证正常输入、空数据、非法内容、返回值寿命、分配失败与重试。两种链接方式都已运行独立程序、共享模块及卸载测试。Linux 尚未复验。
+
+[邮件四库检查工具](../tools/check_xmail_products.py)按上游声明复核 280 个函数、99 个结构或枚举、316 个字段、4 个别名、1 个回调、115 个枚举值和 98 个宏。工具将完整产品编译成独立目标文件以便检查依赖。完整的邮件传输代码使用 `__xrtNetConnect`、`__xrtNetStreamRecv` 和 `__xrtNetStreamWait`，当前宿主符号表没有提供这三个接收绝对截止时间的函数。协议库还需要共享邮件内部接口。旧组合包的消息树、组装、解析和协议客户端仍在使用原入口，本候选没有覆盖发布目录。
+
+8 个分配结果的函数用内联适配保留长度并移交 XRT 内存。4 个判断函数直接调用上游。写入外部缓冲区的 `Write` 接口还需要同时保留布尔状态和输出长度。以 `xrtMailBase64Write` 编码一个字节为例，空指针查询返回成功和 6，容量为 6 时返回失败和 6，容量为 7 时返回成功和 6。最后一个字节用于写入末尾的零。当前 `@c_outputs(-1,5)` 要求首项为 `c_int`，不能用它直接声明布尔返回值。可用以下命令复现。
+
+```powershell
+python dev/extlibs/xrt-integration/xmail-write-output-20261214/check.py --xl $xl --out "$env:TEMP/xmail-write-output"
+```
+
+[性能对照](../lib/bindings/xmail/bench/mime.xl)用四字节输入测试 Base64 编码和解码。41 对进程各自先调用一次，再执行 1000 次，两个分支均立即消费结果长度。首次调用耗时中位数为手写 C 的 1.014–1.112 倍，预热后为 1.050–1.215 倍。每次调用两边的分配中位数都是一次。另有参数校验、状态与所有权处理，动态包还需要在初始化时解析宿主符号。该结果不涵盖跨调用保留返回值、启动绑定或整封邮件。[原始输入与回执](../dev/release-materials/provenance/xrt-xmail-content-candidate-20261214.json)
 
 ## 验收
 

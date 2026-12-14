@@ -1,0 +1,69 @@
+import "xmail" as mail
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func malformed()
+    for k in range(6)
+        bool caught = false
+        try
+            if k == 0 then mail.qpDecode("=", mail.XMAIL_QP_BINARY) end
+            if k == 1 then mail.base64Decode("??") end
+            if k == 2 then mail.header("bad:name", "x", c_size(0)) end
+            if k == 3 then mail.charsetToUtf8("no-charset", b"\xff") end
+            if k == 4 then mail.headerUnfold("bad\r\nX: key") end
+            if k == 5 then mail.base64(b"abc", c_size(3)) end
+        catch Error failure
+            caught = true
+            if k == 1 then
+                assert failure.domain == "xrt.codec" and failure.code == 1002
+            else
+                assert failure.domain == "xrt.mail"
+                if k == 0 then assert failure.code == mail.XMAIL_ERROR_ENCODING end
+                if k == 2 or k == 4 then assert failure.code == mail.XMAIL_ERROR_HEADER end
+                if k == 3 then assert failure.code == mail.XMAIL_ERROR_CHARSET end
+                if k == 5 then assert failure.code == mail.XMAIL_ERROR_CONFIG end
+            end
+        end
+        assert caught
+    end
+end
+
+func allocationFailures()
+    bytes source = b"A\x00B\xff"
+    string wire = "QQBC/w==\r\n"
+    bool success = false
+    for budget in range(64)
+        string encoded = ""
+        bytes decoded = b""
+        bool failed = false
+        bool injected = false
+        assert failAfter(uint64(budget))
+        try
+            encoded = mail.base64(source, c_size(0))
+            decoded = mail.base64Decode(encoded)
+        catch Error
+            failed = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert injected == failed and source == b"A\x00B\xff"
+        if not failed then
+            assert budget >= 2 and encoded == wire and decoded == source
+            success = true
+            break
+        end
+        assert mail.base64Decode(wire) == source
+    end
+    assert success
+end
+
+func main(...) as int
+    malformed()
+    allocationFailures()
+    malformed()
+    println("xmail errors and allocation recovery passed")
+    return 0
+end

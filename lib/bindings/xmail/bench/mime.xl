@@ -1,0 +1,55 @@
+import "xmail" as mail
+
+extern "MailHeap" struct Heap @header("reference.h")
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xmailBenchHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Heap
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+extern "xmailBenchEncodedSize" @header("reference.h") @no_raise @c_span(0,"const void*","size_t") func encodedSize(bytes data, c_size width) as c_size
+extern "xmailBenchDecodedSize" @header("reference.h") @no_raise @c_text_view(0) func decodedSize(string text) as c_size
+
+func measure(bool native, bool encode, int count, bytes source, string wire)
+    auto before = heap()
+    c_double start = now()
+    if encode then
+        if native then
+            for i in range(count)
+                assert int(encodedSize(source, c_size(0))) == 10
+            end
+        else
+            for i in range(count)
+                assert mail.base64(source, c_size(0)).length == 10
+            end
+        end
+    else
+        if native then
+            for i in range(count)
+                assert int(decodedSize(wire)) == 4
+            end
+        else
+            for i in range(count)
+                assert mail.base64Decode(wire).length == 4
+            end
+        end
+    end
+    c_double elapsed = now() - start
+    auto after = heap()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    assert args[3] == "encode" or args[3] == "decode"
+    int count = int(args[2])
+    assert count >= 1 and count <= 1000
+    bytes source = b"A\x00B\xff"
+    string wire = "QQBC/w==\r\n"
+    bool native = args[1] == "c"
+    bool encode = args[3] == "encode"
+    measure(native, encode, 1, source, wire)
+    measure(native, encode, count, source, wire)
+    return 0
+end
