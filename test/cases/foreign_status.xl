@@ -128,6 +128,8 @@ func main(...) as int
     catch error
         rejected=true
         assert error.code==-41 and error.operation=="status_zero"
+        assert error.message=="Native C operation status_zero failed with status -41."
+        assert error.line>0 and error.column>0
     end
     assert rejected
     rejected=false

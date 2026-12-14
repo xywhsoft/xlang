@@ -1401,14 +1401,24 @@ static int xl6IrCgenEmitForeignResultRollback(
 }
 
 static void xl6IrCgenEmitForeignErrorTest(
-    XL6_Output* out, size_t sourceIndex, const char* blockPrefix,
-    size_t success, size_t failure)
+    XL6_Output* out, const XL6_IrModule* module, const XL6_IrInstruction* source,
+    size_t sourceIndex, const char* blockPrefix, size_t success, size_t failure, int scopedBool)
 {
+    const XL6_IrNode* origin = xl6IrNodeGet(module, source->origin);
     xl6OutputPrintf(out,
-        "    if (fr%lu.ok) goto %s%lu; else { xrtSetErrorTake(fr%lu.error); fr%lu.error = NULL; goto %s%lu; }\n",
-        (unsigned long)sourceIndex, blockPrefix, (unsigned long)success,
-        (unsigned long)sourceIndex, (unsigned long)sourceIndex,
-        blockPrefix, (unsigned long)failure);
+        "    if (!fr%zu.ok) { xrtSetErrorTake(fr%zu.error); fr%zu.error = NULL; ",
+        sourceIndex, sourceIndex, sourceIndex);
+    /* Restore the first error before adding a missing location. The callee's
+     * own diagnostic, including a callback's source location, has priority. */
+    if (origin && origin->errorSourcePath) {
+        xl6OutputPuts("xl6ErrorAttachSourceV1(", out);
+        xl6IrCgenEmitCStringLiteral(out, origin->errorSourcePath);
+        xl6OutputPrintf(out, ", %d, %d); ", source->sourceSpan.line, source->sourceSpan.column);
+    }
+    xl6OutputPrintf(out, "goto %s%zu; }\n", blockPrefix, failure);
+    if (scopedBool)
+        xl6OutputPrintf(out, "    if (!v%u) goto %s%zu;\n", (unsigned)source->result, blockPrefix, failure);
+    xl6OutputPrintf(out, "    goto %s%zu;\n", blockPrefix, success);
 }
 
 /* Observe a direct or virtual operation before any caller cleanup. Block
@@ -1421,15 +1431,10 @@ static int xl6IrCgenEmitCallErrorTest(
     XL6_IrCallErrorPhysicalAbi physical = xl6IrCallInstructionErrorPhysicalAbi(module, source);
     if (xl6IrCallInstructionErrorAbi(module, source) != XL6_IR_ERROR_ABI_MAY_RAISE)
         return xl6IrCgenDiag(diags, module, source->origin, "XLIR call error test has no canonical outcome ABI");
-    if (physical == XL6_IR_CALL_ERROR_PHYSICAL_FOREIGN_SCOPE)
-        xl6IrCgenEmitForeignErrorTest(out, sourceIndex, prefix, success, failure);
-    else if (physical == XL6_IR_CALL_ERROR_PHYSICAL_SCOPED_BOOL_RESULT)
-        xl6OutputPrintf(out,
-            "    if (!fr%lu.ok) { xrtSetErrorTake(fr%lu.error); fr%lu.error = NULL; goto %s%lu; }\n"
-            "    if (v%u) goto %s%lu; else goto %s%lu;\n",
-            (unsigned long)sourceIndex, (unsigned long)sourceIndex, (unsigned long)sourceIndex,
-            prefix, (unsigned long)failure, (unsigned int)source->result,
-            prefix, (unsigned long)success, prefix, (unsigned long)failure);
+    if (physical == XL6_IR_CALL_ERROR_PHYSICAL_FOREIGN_SCOPE ||
+        physical == XL6_IR_CALL_ERROR_PHYSICAL_SCOPED_BOOL_RESULT)
+        xl6IrCgenEmitForeignErrorTest(out, module, source, sourceIndex, prefix, success, failure,
+            physical == XL6_IR_CALL_ERROR_PHYSICAL_SCOPED_BOOL_RESULT);
     else if (physical == XL6_IR_CALL_ERROR_PHYSICAL_NULL_RESULT) {
         const XL6_IrType* valueType = xl6IrTypeGet(&module->types, source->type);
         xl6OutputPrintf(out, "    if (v%u%s != NULL) goto %s%lu; else goto %s%lu;\n",

@@ -408,9 +408,12 @@ XL6_FOREIGN_API void xl6ForeignCallbackFail(void)
 XL6_FOREIGN_API void xl6ForeignStatusFailureV1(int status,const char* operation)
 {
     if(xrtGetError())return;
+    char message[256];
+    snprintf(message,sizeof(message),"Native C operation %.192s failed with status %d.",
+        operation && *operation ? operation : "<unknown>",status);
     xerrordesc description={0};description.Kind=XERR_STATE;
     description.Domain="xlang.foreign";description.Code=status;
-    description.Operation=operation;description.Message="Native C operation returned a failing status.";
+    description.Operation=operation;description.Message=message;
     xerror* error=xrtErrorBuild(&description);
     if(error)xrtSetErrorTake(error);
 }
