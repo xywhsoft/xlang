@@ -4,6 +4,7 @@ from contextlib import contextmanager
 import hashlib
 import os
 import shutil
+import time
 import uuid
 
 HOST_UNITS=frozenset(('language_snapshot','semantic_definition','language_check'))
@@ -91,11 +92,21 @@ def runtime_programs(programs,runtime=None):
     finally:
         problems=[]
         for path,h in reversed(owned):
-            if not path.exists():
-                problems.append('runtime alias disappeared: '+str(path));continue
-            if h is not None and digest(path)!=h:
-                problems.append('runtime alias changed; preserve it: '+str(path));continue
-            path.unlink()
+            # A Windows executable can remain briefly leased after process
+            # exit. Retry only a sharing violation on a verified copy, and
+            # recheck its bytes before every attempt. Preserve other files.
+            for attempt in range(6):
+                try:
+                    if not path.exists():
+                        problems.append('runtime alias disappeared: '+str(path));break
+                    if h is not None and digest(path)!=h:
+                        problems.append('runtime alias changed; preserve it: '+str(path));break
+                    path.unlink()
+                    break
+                except OSError as error:
+                    if h is None or getattr(error,'winerror',None)!=32 or attempt==5:
+                        problems.append('runtime alias cleanup failed: '+str(error));break
+                    time.sleep(0.025*(2**attempt))
         if problems:raise ValueError('; '.join(problems))
 
 

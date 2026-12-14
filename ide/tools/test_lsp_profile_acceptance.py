@@ -3,6 +3,7 @@ from pathlib import Path
 import copy
 import tempfile
 import unittest
+from unittest.mock import patch
 from build_lsp_lifecycle_profile import verify_build
 from lsp_profile_inputs import digest,verify_native_runs,runtime_programs
 
@@ -112,6 +113,41 @@ class RuntimeAliasTests(unittest.TestCase):
             with runtime_programs(self.programs,self.runtime)as selected:
                 Path(selected['diagnostic']['path']).unlink();other=Path(selected['normal']['path'])
         self.assertFalse(other.exists());self.assert_installed()
+    def test_transient_share_rechecks_the_alias(self):
+        original=Path.unlink
+        for replace in (False,True):
+            busy=PermissionError('sharing violation');busy.winerror=32
+            calls=[]
+            def attempt(path):
+                calls.append(path)
+                if len(calls)==1:raise busy
+                return original(path)
+            def wait(delay):
+                if replace:calls[0].write_bytes(b'other')
+            with patch.object(Path,'unlink',attempt),patch('lsp_profile_inputs.time.sleep',side_effect=wait) as pause:
+                if replace:
+                    with self.assertRaisesRegex(ValueError,'preserve'):
+                        with runtime_programs(self.programs,self.runtime):pass
+                else:
+                    with runtime_programs(self.programs,self.runtime):pass
+                pause.assert_called_once()
+            if replace:
+                self.assertEqual(calls[0].read_bytes(),b'other');calls[0].unlink()
+            else:self.assertEqual(calls[0],calls[1])
+            self.assertEqual(list(self.runtime.iterdir()),[self.installed]);self.assert_installed()
+    def test_busy_alias_is_bounded_and_does_not_block_other_cleanup(self):
+        original=Path.unlink
+        for code,retries in ((32,5),(5,0)):
+            error=PermissionError('busy');error.winerror=code
+            def attempt(path):
+                if path==busy:raise error
+                return original(path)
+            with patch.object(Path,'unlink',attempt),patch('lsp_profile_inputs.time.sleep') as pause:
+                with self.assertRaisesRegex(ValueError,'cleanup failed'):
+                    with runtime_programs(self.programs,self.runtime)as selected:
+                        busy=Path(selected['diagnostic']['path']);other=Path(selected['normal']['path'])
+            self.assertEqual(pause.call_count,retries);self.assertFalse(other.exists())
+            self.assertTrue(busy.exists());busy.unlink();self.assert_installed()
     def test_without_runtime_preserves_original_programs(self):
         with runtime_programs(self.programs)as selected:self.assertEqual(selected['normal']['path'],str(self.source.resolve()))
         self.assertTrue(self.source.exists());self.assert_installed()
