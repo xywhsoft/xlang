@@ -2,15 +2,26 @@
 #include <__xl_runtime/xl6_callback_failure.h>
 #include <__xl_runtime/xl_foreign_error.h>
 
+/* Both event owners start with the table used by the shared connection
+ * handlers. Upgrade retires it at Close, a fixed route at final Release. */
 typedef struct UpgradeCallbacks {
+    XL6XwsServerEvents events;
     volatile int32 references;
     XL6XwsUpgradeDone done;
     void* doneData;
     XL6HttpServiceOwner doneOwner;
-    XL6XwsServerEvents events;
     XL6HttpServiceOwner eventOwner;
     bool eventsPending;
 } UpgradeCallbacks;
+
+typedef struct RouteCallbacks {
+    XL6XwsRouteHandlers handlers;
+    XL6HttpServiceOwner owner;
+    XL6XwsDeflatePolicy policy;
+} RouteCallbacks;
+
+_Static_assert(offsetof(UpgradeCallbacks, events) == 0 && offsetof(RouteCallbacks, handlers) == 0 &&
+    offsetof(XL6XwsRouteHandlers, Events) == 0, "shared connection event userdata");
 
 static void releaseCallbacks(UpgradeCallbacks* callbacks)
 {
@@ -44,26 +55,26 @@ static void eventFailure(xwsconn* connection, xl6_error_result outcome)
 
 static void messageBegin(xwsconn* connection, const xwsmessageinfo* info, void* data)
 {
-    UpgradeCallbacks* callbacks = data;
+    const XL6XwsServerEvents* events = data;
     xl6_error_result outcome;
-    XWS_EVENT_DISPATCH(callbacks->events.MessageBegin, connection, info, callbacks->events.Data);
+    XWS_EVENT_DISPATCH(events->MessageBegin, connection, info, events->Data);
     eventFailure(connection, outcome);
 }
 
 static void messageEnd(xwsconn* connection, void* data)
 {
-    UpgradeCallbacks* callbacks = data;
+    const XL6XwsServerEvents* events = data;
     xl6_error_result outcome;
-    XWS_EVENT_DISPATCH(callbacks->events.MessageEnd, connection, callbacks->events.Data);
+    XWS_EVENT_DISPATCH(events->MessageEnd, connection, events->Data);
     eventFailure(connection, outcome);
 }
 
 #define XWS_PAYLOAD_EVENT(name, field) \
 static void name(xwsconn* connection, xbytesview bytes, void* data) \
 { \
-    UpgradeCallbacks* callbacks = data; \
+    const XL6XwsServerEvents* events = data; \
     xl6_error_result outcome; \
-    XWS_EVENT_DISPATCH(callbacks->events.field, connection, &bytes, callbacks->events.Data); \
+    XWS_EVENT_DISPATCH(events->field, connection, &bytes, events->Data); \
     eventFailure(connection, outcome); \
 }
 
@@ -75,9 +86,9 @@ XWS_PAYLOAD_EVENT(pong, Pong)
 #define XWS_PENDING_EVENT(name, field) \
 static void name(xwsconn* connection, size_t pending, void* data) \
 { \
-    UpgradeCallbacks* callbacks = data; \
+    const XL6XwsServerEvents* events = data; \
     xl6_error_result outcome; \
-    XWS_EVENT_DISPATCH(callbacks->events.field, connection, pending, callbacks->events.Data); \
+    XWS_EVENT_DISPATCH(events->field, connection, pending, events->Data); \
     eventFailure(connection, outcome); \
 }
 
@@ -87,17 +98,17 @@ XWS_PENDING_EVENT(writable, Writable)
 
 static void drain(xwsconn* connection, void* data)
 {
-    UpgradeCallbacks* callbacks = data;
+    const XL6XwsServerEvents* events = data;
     xl6_error_result outcome;
-    XWS_EVENT_DISPATCH(callbacks->events.Drain, connection, callbacks->events.Data);
+    XWS_EVENT_DISPATCH(events->Drain, connection, events->Data);
     eventFailure(connection, outcome);
 }
 
 static void connectionError(xwsconn* connection, const xerror* error, void* data)
 {
-    UpgradeCallbacks* callbacks = data;
+    const XL6XwsServerEvents* events = data;
     xl6_error_result outcome;
-    XWS_EVENT_DISPATCH(callbacks->events.Error, connection, error, callbacks->events.Data);
+    XWS_EVENT_DISPATCH(events->Error, connection, error, events->Data);
     eventFailure(connection, outcome);
 }
 
@@ -127,7 +138,101 @@ static void completeUpgrade(xhttpconn* http, xnetresult result, xwsconn* connect
     releaseCallbacks(callbacks);
     if (!outcome.ok) xl6CallbackFailureRecordV1(outcome);
 }
+
+static bool authorizeRoute(xhttpconn* http, const xhttpserverrequest* request, const xhttprouteparam* params,
+    size_t count, const xwsserverhandshake* handshake, ptr data)
+{
+    const XL6XwsRouteHandlers* handlers = data;
+    const XL6HttpRouteParams captures = {params, count};
+    bool allowed = false;
+    xl6_error_result outcome;
+    XWS_EVENT_DISPATCH(allowed = handlers->Authorize, http, request, &captures, handshake, handlers->Events.Data);
+    if (!outcome.ok) xl6CallbackFailureRecordV1(outcome);
+    return outcome.ok && allowed;
+}
+
+static void openRoute(xhttpconn* http, xwsconn* connection, ptr data)
+{
+    const XL6XwsRouteHandlers* handlers = data;
+    xl6_error_result outcome;
+    XWS_EVENT_DISPATCH(handlers->Open, http, connection, handlers->Events.Data);
+    eventFailure(connection, outcome);
+}
+
+static void routeError(xhttpconn* http, const xerror* error, ptr data)
+{
+    const XL6XwsRouteHandlers* handlers = data;
+    xl6_error_result outcome;
+    XWS_EVENT_DISPATCH(handlers->Error, http, error, handlers->Events.Data);
+    if (!outcome.ok) xl6CallbackFailureRecordV1(outcome);
+}
+
+static void closeRouteConnection(xwsconn* connection, const xwsconnclose* close, ptr data)
+{
+    const XL6XwsServerEvents* events = data;
+    xl6_error_result outcome;
+    XWS_EVENT_DISPATCH(events->Close, connection, close, events->Data);
+    if (!outcome.ok) xl6CallbackFailureRecordV1(outcome);
+}
+
+static void dropRoute(RouteCallbacks* state)
+{
+    (void)state->owner.Drop(state->owner.reference.Data);
+    xrtFree(state);
+}
+
+static void releaseRoute(ptr data)
+{
+    RouteCallbacks* state = data;
+    xl6_error_result outcome = {true, NULL};
+    if (state->handlers.Release) {
+        XWS_EVENT_DISPATCH(state->handlers.Release, state->handlers.Events.Data);
+    }
+    dropRoute(state);
+    if (!outcome.ok) xl6CallbackFailureRecordV1(outcome);
+}
 #undef XWS_EVENT_DISPATCH
+
+static xwsconnevents connectionEvents(const XL6XwsServerEvents* callbacks)
+{
+    return (xwsconnevents){.MessageBegin = callbacks->MessageBegin ? messageBegin : NULL,
+        .MessageData = callbacks->MessageData ? messageData : NULL, .MessageEnd = callbacks->MessageEnd ? messageEnd : NULL,
+        .Ping = callbacks->Ping ? ping : NULL, .Pong = callbacks->Pong ? pong : NULL,
+        .Backpressure = callbacks->Backpressure ? backpressure : NULL, .Writable = callbacks->Writable ? writable : NULL,
+        .Drain = callbacks->Drain ? drain : NULL, .Error = callbacks->Error ? connectionError : NULL};
+}
+
+bool xl6XwsServerRoute(xhttpserverrouter* router, xstrview pattern, const XL6XwsServerRouteConfig* config,
+    xstrview protocols, const XL6XwsRouteHandlers* handlers, const XL6HttpServiceOwner* owner)
+{
+    xwsserverrouteconfig route = {.Server = xl6XwsServerNativeConfig(&config->Server, protocols),
+        .Origin = (xwsserveroriginpolicy)config->Origin};
+    if (!owner || !owner->reference.Data) return xrtWsServerRoute(router, pattern, &route);
+
+    RouteCallbacks* state = xrtMalloc(sizeof(*state));
+    if (!state) return false;
+    if (!owner->Hold(owner->reference.Data)) {
+        xrtFree(state);
+        return false;
+    }
+    state->handlers = *handlers;
+    state->owner = *owner;
+    state->policy = (XL6XwsDeflatePolicy){handlers->SelectDeflate, handlers->Events.Data};
+    xl6XwsServerSetDeflatePolicy(&route.Server, &state->policy);
+    route.Authorize = handlers->Authorize ? authorizeRoute : NULL;
+    route.Open = handlers->Open ? openRoute : NULL;
+    route.Error = handlers->Error ? routeError : NULL;
+    route.Events = connectionEvents(&handlers->Events);
+    route.Events.Close = handlers->Events.Close ? closeRouteConnection : NULL;
+    route.Release = releaseRoute;
+    route.Data = state;
+    if (xrtWsServerRoute(router, pattern, &route)) return true;
+    /* XRT only takes ownership on success. Rollback must not notify Release. */
+    xerror* primary = xrtTakeError();
+    dropRoute(state);
+    xrtSetErrorTake(primary);
+    return false;
+}
 
 static UpgradeCallbacks* prepareCallbacks(xwsconnevents* events,
     XL6XwsUpgradeDone done, void* doneData, const XL6HttpServiceOwner* doneOwner,
@@ -155,11 +260,8 @@ static UpgradeCallbacks* prepareCallbacks(xwsconnevents* events,
         state->eventsPending = true;
         state->events = *callbacks;
         state->eventOwner = *eventOwner;
-        *events = (xwsconnevents){.MessageBegin = callbacks->MessageBegin ? messageBegin : NULL,
-            .MessageData = callbacks->MessageData ? messageData : NULL, .MessageEnd = callbacks->MessageEnd ? messageEnd : NULL,
-            .Ping = callbacks->Ping ? ping : NULL, .Pong = callbacks->Pong ? pong : NULL,
-            .Backpressure = callbacks->Backpressure ? backpressure : NULL, .Writable = callbacks->Writable ? writable : NULL,
-            .Drain = callbacks->Drain ? drain : NULL, .Error = callbacks->Error ? connectionError : NULL, .Close = closeConnection};
+        *events = connectionEvents(callbacks);
+        events->Close = closeConnection;
     }
     return state;
 }

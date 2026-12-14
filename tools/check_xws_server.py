@@ -5,6 +5,7 @@ from pathlib import Path
 import subprocess
 
 from check_xhttp_client import BINDINGS, verify
+from check_xhttp_server import check_server_adapters
 
 
 def main():
@@ -15,11 +16,14 @@ def main():
     parser.add_argument("--timeout", type=int, default=120)
     args = parser.parse_args()
     try:
+        if not args.source:
+            check_server_adapters(args.xl.resolve().parent / "extlibs")
         verify(
             args.xl.resolve(), args.out.resolve(), args.source, args.timeout,
             source_root=BINDINGS / "xws-server",
             peers=("xhttp", "xhttp-server", "xws", "xws-server"),
             contracts={
+                "route_contract": "xws-server fixed routes, origin, authorization, release and rollback passed",
                 "server_contract":
                 "xws-server early frames, control frames, scoped completion, rollback and rejection passed",
                 "accept_contract": "xws-server owned Reply, protected headers, snapshot and Upgrade rollback passed",
@@ -30,7 +34,7 @@ def main():
             },
             examples={"configure_server": "1 true", "upgrade_over_loopback": "101 ready",
                       "add_upgrade_headers": "101 demo-42", "select_deflate_window": "13 12",
-                      "await_upgrade": "101 ready"},
+                      "await_upgrade": "101 ready", "route_by_room": "403 101 ready"},
         )
     except (OSError, ValueError, KeyError, RuntimeError, subprocess.TimeoutExpired) as error:
         parser.exit(1, f"xws-server verification failed: {error}\n")

@@ -14,6 +14,8 @@
 python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref 4dec969efdfbebbe08760d19787b8277dbcbec11 --check
 ```
 
+同日[在隔离目录重新生成 25 个产品的实现头和声明头](../dev/release-materials/provenance/xrt-extlibs-regeneration-20261214.json)。远端 `4dec969e` 的 50 个头文件均可逐字节复现。本地 `7ba052d3` 只有 `xwork` 的两个头文件与重生成结果不同，源码新增的 `XWORK_MCP_TRANSPORT_SSE` 和 `XWORK_MCP_TRANSPORT_LAN_HTTP` 尚未写入已提交的合并头。接入 `xwork` 前应复核届时的源码和合并头。
+
 ## 按声明核对接入范围
 
 [声明清单](../dev/extlibs/xrt-integration/declarations.json) 按产品记录预处理前的声明数量和详细清单的 SHA-256。基线含 3,331 处公开函数声明，按产品内函数名去重后合计 3,330 个。`xacme` 的 `xrtAcmeGrantUnit` 有两处声明。另有 116 个回调类型名和 87 个直接声明为函数指针的结构字段。使用回调类型的普通字段保留在结构声明里。
@@ -51,7 +53,7 @@ python tools/inventory_xrt_extlibs.py --xrt D:/GIT/xrt --check --details "$env:T
 | 2 | `xws` | | 双平台静态和动态候选含全部 68 个原生入口。语言层覆盖连接配置、消息与关闭回调视图、文本和二进制 Future、排空、关停、Worker 回调内的普通及压缩分片 Writer 和连续 `Buffer` 的所有权移交。原始传输接管、跨回调的 Writer 生命周期、`NetBytes` 引用发送与旧包替换继续推进。 [连接配置回执](../dev/release-materials/provenance/xrt-xws-native-config-candidate-20261206.json) · [分片 Writer 回执](../dev/release-materials/provenance/xrt-xws-writer-candidate-20261207.json) · [Buffer 移交回执](../dev/release-materials/provenance/xrt-xws-take-candidate-20261207.json) |
 | 2 | `xws-client` | `xws`, `xhttp-client` | 原生候选覆盖 17 个入口。语言层执行 URL 和自定义请求的 WS/WSS 握手、消息回调、取消与连接和响应移交。其余 Future 和握手检查接口继续推进。 [握手候选回执](../dev/release-materials/provenance/xrt-xws-client-connect-candidate-20261206.json) |
 | 2 | `xws-group` | `xws` | 双平台候选覆盖 38 个原生入口。类型化语言层覆盖组成员、稳定快照、复制广播、控制帧、逐槽结果、等待与取消。真实回环广播、部分拒绝和取消通过双平台 JIT 与独立 AOT，静态和动态示例通过恢复安装包后的复核。三项共享引用入口及下游模块退役继续验收。 [组管理候选回执](../dev/release-materials/provenance/xrt-xws-group-candidate-20261207.json) |
-| 2 | `xws-server` | `xws`, `xhttp-server`（传递依赖 `xhttp`） | 双平台候选提供 14 个原生入口。语言层已验证配置、握手检查、拒绝响应、回调式 Upgrade、预校验提交、附加响应头、101 Reply 和自定义压缩策略。回环验收覆盖早到帧、TLS、策略拒绝和异常，以及用修改后的窗口压缩和解压消息。候选编译器按包声明的依赖排列静态归档。Windows 和 Linux 的静态与动态 JIT 均实跑两种导入顺序，压缩窗口示例输出一致。上游清单中的 `xws-client` 供集成测试使用。`Server.upgradeAsync` 可在请求 Worker 提交，交给等待线程后只取走一次连接。两端已验证取消、结果丢弃和分配失败回滚。四组回环对照的稳态分配次数中位数比手写 C 多 6.46 至 6.71 次。Future 暂未接入消息事件，`hasConnection` 仅报告连接是否可取，固定路由待对接 `HttpServerRouter`。Linux 新打包检查已在后续路由验收中复跑通过。 [基础候选](../dev/release-materials/provenance/xrt-xws-server-candidate-20261207.json) · [预校验提交回执](../dev/release-materials/provenance/xrt-xws-server-accept-candidate-20261207.json) · [压缩策略回执](../dev/release-materials/provenance/xrt-xws-server-deflate-candidate-20261208.json) · [静态归档顺序回执](../dev/release-materials/provenance/xrt-xws-server-static-order-candidate-20261208.json) · [Future 接口、验收与性能回执](../dev/release-materials/provenance/xrt-xws-server-future-candidate-20261214.json) |
+| 2 | `xws-server` | `xws`, `xhttp-server`（传递依赖 `xhttp`） | 双平台候选提供 14 个原生入口。语言层已验证配置、握手检查、拒绝响应、回调式 Upgrade、预校验提交、附加响应头、101 Reply 和自定义压缩策略。回环验收覆盖早到帧、TLS、策略拒绝和异常，以及用修改后的窗口压缩和解压消息。候选编译器按包声明的依赖排列静态归档。Windows 和 Linux 的静态与动态 JIT 均实跑两种导入顺序，压缩窗口示例输出一致。上游清单中的 `xws-client` 供集成测试使用。`Server.upgradeAsync` 可在请求 Worker 提交，交给等待线程后只取走一次连接。两端已验证取消、结果丢弃和分配失败回滚。四组回环对照的稳态分配次数中位数比手写 C 多 6.46 至 6.71 次。`Server.route` 已对接 `HttpServerRouter`，支持 Origin、授权和连接事件。14 个原生函数中，12 个已有完整候选映射，2 个仍有范围限制。Future 暂未接入消息事件，`hasConnection` 仅报告连接是否可取。 [基础候选](../dev/release-materials/provenance/xrt-xws-server-candidate-20261207.json) · [预校验提交回执](../dev/release-materials/provenance/xrt-xws-server-accept-candidate-20261207.json) · [压缩策略回执](../dev/release-materials/provenance/xrt-xws-server-deflate-candidate-20261208.json) · [静态归档顺序回执](../dev/release-materials/provenance/xrt-xws-server-static-order-candidate-20261208.json) · [Future 接口、验收与性能回执](../dev/release-materials/provenance/xrt-xws-server-future-candidate-20261214.json) · [固定路由回执](../dev/release-materials/provenance/xrt-xws-server-routes-candidate-20261214.json) |
 | 3 | `xmail` | | 核对旧 `xmail` 的 MIME 与协议边界 |
 | 3 | `ximap` | `xmail` | 从旧组合包迁移 IMAP |
 | 3 | `xpop3` | `xmail` | 从旧组合包迁移 POP3 |
@@ -234,6 +236,20 @@ MQTT 5 服务端增强认证接入原生配置、可选认证和强制认证三�
 在线保留消息提交接入同步完成、跨线程票据、存储拒绝、结果不确定和关停清退。Windows 与 Linux 使用真实 MQTT 验证写入文件之后才收到 PUBACK，新订阅者可以从文件恢复保留消息。上游原生探针另行覆盖进程中断、故障回滚和保留遗嘱。成对基准中，同步提交至 PUBACK 的中位数为手写 C 的 1.02–1.10 倍，未观测到额外分配。跨线程接单增加 3 次分配，测得的延迟包含应用轮询。 [在线保留消息候选回执](../dev/release-materials/provenance/xrt-xmqtt-server-retained-candidate-20261205.json)
 
 在线会话事务接入三种互斥存储回调、提交票据、订阅与接收方遍历，以及六种事务开关。回环用例覆盖全部 14 种在线会话操作、延迟确认、跨线程完成、分配失败回滚和遍历期间的所有权检查。配套示例用原子的会话文件更新验证 CONNACK 与 SUBACK 的提交顺序。锁定版本的上游原生回归另测了两版协议、进程中断、离线会话恢复、会话标识隔离及合并保留消息提交。 [在线会话事务候选回执](../dev/release-materials/provenance/xrt-xmqtt-server-transactions-candidate-20261205.json)
+
+## WebSocket 固定路由
+
+[房间路由示例](../lib/bindings/xws-server/examples/route_by_room.xl) 先拒绝受限房间，再访问公开房间，预期输出 `403 101 ready`。路由表冻结后可以启动服务。关闭 HTTP 服务后，已升级的两条连接仍能收发消息。第一条连接关闭时，路由仍持有回调。最后一条连接关闭后，应用的 `release` 只执行一次。注册失败不触发它。
+
+两端的回环测试还覆盖来源策略、授权回调抛错、压缩协商、失效视图和分配失败回滚。归档还原后分别构建静态与动态独立程序和下游共享模块。共享模块在同一进程运行两次后，宿主验证了模块和动态依赖的卸载。上游 C 测试另行覆盖 TLS 路由，语言层的路由 TLS 启动仍待接入。
+
+在包含四个匹配扩展包的候选运行树中，用 `--xl` 指向该树的编译器。每次运行使用新的输出目录。下面的命令测量静态链接，换成 `--linkage dynamic` 可测动态链接。用 `--workload future` 可复测异步升级。
+
+```powershell
+python tools/check_xws_server_bench.py --xl $xl --workload route --linkage static --out "$env:TEMP/xws-route-static"
+```
+
+每组交替启动 9 对手写 C 与 xlang 进程，分别记录首次操作和后续 48 次操作。注册阶段包含同样的路由表创建、冻结和释放。无回调注册时每次多分配 2 次，注册授权与打开回调时多 11 次。单独将路径和子协议字符串提前构造后，这两个差值降至 0 和 9 次。实际升级从客户端发送请求计时到收到 101 和首帧，四组稳态耗时中位数为手写 C 的 1.01 至 1.10 倍，每次多分配约 3 次。计时包含调度，堆计数覆盖整个进程。
 
 ## 验收
 

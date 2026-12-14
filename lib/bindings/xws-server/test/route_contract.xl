@@ -1,0 +1,300 @@
+import "xhttp-server" as http
+import "xws-server" as websocket
+import "xws" as ws
+import "../examples/loopback_wire.xl" as wire
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func checkRegistration()
+    auto config = websocket.Server.routeDefaults()
+    assert config.Origin == websocket.XWS_SERVER_ORIGIN_SAME_HOST_OR_ABSENT
+    assert websocket.Server.valid(config.Server, "chat")
+    for limit in range(128)
+        auto router = http.HttpServerRouter.open(http.HttpServerRouter.defaults())
+        auto released = sem(0, 2)
+        auto notify = func()
+            assert released.post()
+        end
+        bool rejected = false
+        bool injected = false
+        try
+            assert failAfter(uint64(limit))
+            try
+                websocket.Server.route(router, "/chat/{room}", config, "chat", release=notify)
+            catch Error
+                rejected = true
+            finally
+                injected = failureTriggered()
+                clearFailure()
+            end
+            assert injected == rejected
+            if rejected then
+                assert router.count == c_size(0) and not released.tryWait()
+                websocket.Server.route(router, "/chat/{room}", config, "chat", release=notify)
+            end
+            assert router.count == c_size(1)
+            bool duplicate = false
+            try
+                websocket.Server.route(router, "/chat/{room}", config, "chat", release=notify)
+            catch Error
+                duplicate = true
+            end
+            assert duplicate and not released.tryWait()
+            router.freeze()
+            bool frozen = false
+            try
+                websocket.Server.route(router, "/other", config, release=notify)
+            catch Error
+                frozen = true
+            end
+            assert frozen and router.count == c_size(1) and not released.tryWait()
+        finally
+            router.close()
+        end
+        assert released.tryWait() and not released.tryWait()
+        if not injected then
+            assert limit > 1
+            return
+        end
+    end
+    throw RuntimeError "route allocation sweep never reached success"
+end
+
+class Observed
+    int authorized = 0
+    int forbidden = 0
+    int negotiated = 0
+    int opened = 0
+    int messages = 0
+    int pings = 0
+    http.HttpRouteParams? params = null
+    websocket.HandshakeView? handshake = null
+    websocket.HandshakeErrorView? problem = null
+    ws.ConnectionView? connection = null
+end
+
+func serve(NetEngine engine, Observed seen, sem closed, sem released) as http.HttpServer
+    auto router = http.HttpServerRouter.open(http.HttpServerRouter.defaults())
+    try
+        // The two peers send one message each, strictly in sequence.
+        auto payload = Buffer()
+        auto config = websocket.Server.routeDefaults()
+        config.Origin = c_int(9)
+        bool rejected = false
+        try
+            websocket.Server.route(router, "/invalid", config, release=func()
+                assert released.post()
+            end)
+        catch Error
+            rejected = true
+        end
+        assert rejected and router.count == c_size(0) and not released.tryWait()
+        config.Origin = websocket.XWS_SERVER_ORIGIN_SAME_HOST
+        config.Server.EnableDeflate = true
+        websocket.Server.route(router, "/rooms/{room}", config, "other, chat",
+            authorize=func(http.HttpConnection connection, http.HttpRequestView request,
+                           http.HttpRouteParams params, websocket.HandshakeView handshake) as bool
+                assert request.method() == "GET" and not connection.secure
+                assert params.count == c_size(1) and params.value("missing") == null
+                assert (handshake.protocol() ?? "") == "chat"
+                seen.params = params
+                seen.handshake = handshake
+                seen.authorized += 1
+                auto room = params.value("room") ?? b""
+                if room == b"failed" then throw RuntimeError "authorization failed" end
+                return room == b"public"
+            end,
+            open=func(http.HttpConnection source, ws.ConnectionView connection)
+                seen.connection = connection
+                seen.opened += 1
+                assert connection.text("ok") == ws.XNET_RESULT_OK
+            end,
+            onError=func(http.HttpConnection connection, websocket.HandshakeErrorView? problem)
+                if problem == null then throw RuntimeError "missing authorization diagnostic" end
+                assert (problem.domain() ?? "") == "xrt.websocket.server.router"
+                assert problem.code == websocket.XWS_SERVER_ROUTER_ERROR_AUTHORIZATION
+                assert (problem.operation() ?? "") == "authorize-websocket-server-route"
+                seen.problem = problem
+                seen.forbidden += 1
+            end,
+            release=func()
+                assert released.post()
+            end,
+            begin=func(ws.ConnectionView connection, ws.MessageView message)
+                assert message.opcode == ws.XWS_OPCODE_TEXT and message.payloadSize == uint64(5)
+            end,
+            data=func(ws.ConnectionView connection, ws.MessageDataView part)
+                assert payload.append(part.copy())
+            end,
+            endMessage=func(ws.ConnectionView connection)
+                seen.messages += 1
+                assert payload.toBytes() == (seen.messages == 1 ? b"early" : b"earlyearly")
+                assert connection.text("seen") == ws.XNET_RESULT_OK
+            end,
+            ping=func(ws.ConnectionView connection, ws.MessageDataView part)
+                assert part.copy() == b"h"
+                seen.pings += 1
+            end,
+            close=func(ws.ConnectionView connection, ws.CloseView outcome)
+                assert outcome.remoteCode == ws.XWS_CLOSE_NORMAL
+                assert closed.post()
+            end,
+            selectDeflate=func(websocket.DeflateOfferView offer, websocket.DeflateResponseEditor response) as bool
+                assert offer.parameters().ServerMaxWindowBits == c_uchar(13)
+                seen.negotiated += 1
+                return false
+            end)
+        // XRT snapshots the options during registration, even for long-lived routes.
+        config.Server.EnableDeflate = false
+        config.Origin = websocket.XWS_SERVER_ORIGIN_ANY
+        websocket.Server.route(router, "/outer", config)
+        websocket.Server.route(router, "/default", websocket.Server.routeDefaults())
+        assert router.count == c_size(3)
+        router.freeze()
+        return router.start(engine, NetAddress.loopback(4, 0), http.HttpServer.defaults())
+    finally
+        router.close()
+    end
+end
+
+func request(NetEngine engine, int port, string path, string origin, int expected, string method="GET")
+    auto peer = TcpStream(engine, NetAddress.loopback(4, port))
+    try
+        auto client = WsUpgrade.client("localhost", WsClientOptions("chat"))
+        auto headers = client.headers()
+        if origin != "" then headers.add("Origin", origin) end
+        assert peer.send(Http1.requestHead(method, path, headers)) == NetStatus.ok
+        auto response = wire.responseHead(peer)
+        assert response.statusCode == expected, path + " " + string(response.statusCode)
+        if expected == 101 then
+            assert client.checkResponse(response).ready
+        elseif expected == 405 then
+            assert (response.headers().getText("Allow") ?? "") == "GET"
+        end
+    finally
+        peer.close()
+    end
+end
+
+func upgrade(TcpStream peer)
+    auto offer = WsDeflateOffer(WsDeflateFlags.serverMaxWindow, 13)
+    auto client = WsUpgrade.client("localhost", WsClientOptions("chat, other").withDeflate(offer))
+    auto headers = client.headers()
+    headers.add("Origin", "http://localhost:80")
+    assert peer.send(Http1.requestHead("GET", "/rooms/public?sort=asc", headers)) == NetStatus.ok
+    auto negotiated = client.checkResponse(wire.responseHead(peer))
+    assert negotiated.ready and negotiated.protocol == "chat" and not negotiated.deflateEnabled
+    assert wire.take(peer, 4) == b"\x81\x02ok"
+end
+
+func roundTrip(TcpStream peer, sem closed)
+    assert peer.send(b"\x81\x85\x01\x02\x03\x04dcqhx") == NetStatus.ok
+    assert wire.take(peer, 6) == b"\x81\x04seen"
+    assert peer.send(b"\x89\x81\x01\x02\x03\x04i") == NetStatus.ok
+    assert wire.take(peer, 3) == b"\x8a\x01h"
+    assert peer.send(b"\x88\x82\x01\x02\x03\x04\x02\xea") == NetStatus.ok
+    assert wire.take(peer, 4) == b"\x88\x02\x03\xe8"
+    assert closed.waitTimeout(5000)
+end
+
+func checkExpired(Observed seen)
+    auto params = seen.params
+    auto handshake = seen.handshake
+    auto problem = seen.problem
+    auto connection = seen.connection
+    if params == null or handshake == null or problem == null or connection == null then
+        throw RuntimeError "missing captured callback views"
+    end
+    int stale = 0
+    try
+        params.value("room")
+    catch Error
+        stale += 1
+    end
+    try
+        handshake.protocol()
+    catch Error
+        stale += 1
+    end
+    try
+        auto code = problem.code
+    catch Error
+        stale += 1
+    end
+    try
+        auto state = connection.state
+    catch Error
+        stale += 1
+    end
+    assert stale == 4
+end
+
+func main(...) as int
+    checkRegistration()
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto seen = Observed()
+        auto closed = sem(0, 2)
+        auto released = sem(0, 2)
+        auto service = serve(engine, seen, closed, released)
+        bool drained = false
+        int port = int(service.localPort())
+        auto first = TcpStream(engine, NetAddress.loopback(4, port))
+        auto second = TcpStream(engine, NetAddress.loopback(4, port))
+        try
+            request(engine, port, "/default", "", 101)
+            request(engine, port, "/default", "http://other.test", 403)
+            request(engine, port, "/outer", "http://other.test", 101)
+            request(engine, port, "/rooms/public", "", 405, "POST")
+            request(engine, port, "/rooms/public", "", 403)
+            request(engine, port, "/rooms/public", "null", 403)
+            request(engine, port, "/rooms/public", "http://other.test", 403)
+            request(engine, port, "/rooms/public", "http://localhost:81", 403)
+            request(engine, port, "/rooms/public", "https://localhost", 403)
+            request(engine, port, "/rooms/private", "http://localhost", 403)
+            // A thrown policy is denied by XRT. The host reports the original
+            // callback error at the next checked language boundary.
+            bool failureReported = false
+            try
+                request(engine, port, "/rooms/failed", "http://localhost", 403)
+            catch RuntimeError error
+                assert error.message == "authorization failed"
+                failureReported = true
+            end
+            assert failureReported
+            upgrade(first)
+            upgrade(second)
+            assert service.drain()
+            auto stopped = service.waitAsync()
+            try
+                assert stopped.waitFor(5000) == ws.XWAIT_OK
+                stopped.raiseCause()
+            finally
+                stopped.close()
+            end
+            drained = true
+            service.close()
+            assert seen.authorized == 4 and seen.forbidden == 7 and seen.opened == 2 and seen.negotiated == 2
+            checkExpired(seen)
+            assert not released.tryWait()
+            roundTrip(first, closed)
+            assert not released.tryWait()
+            roundTrip(second, closed)
+            assert released.waitTimeout(5000) and not released.tryWait()
+            assert seen.messages == 2 and seen.pings == 2
+        finally
+            first.close()
+            second.close()
+            if not drained then service.abort() end
+            service.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    println("xws-server fixed routes, origin, authorization, release and rollback passed")
+    return 0
+end

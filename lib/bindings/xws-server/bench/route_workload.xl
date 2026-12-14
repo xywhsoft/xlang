@@ -1,0 +1,135 @@
+import "xhttp-server" as http
+import "xws-server" as websocket
+import "xws" as ws
+
+extern "UpgradeBenchHeap" struct BenchHeap @header("reference.h")
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xwsServerBenchHeap" @header("reference.h") @no_raise @c_output(0) func heap() as BenchHeap
+extern "xwsServerBenchRoute" @header("reference.h") @no_raise func nativeRoute(http.HttpServerRouter router, bool callbacks) as bool
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func authorize(http.HttpConnection connection, http.HttpRequestView request,
+               http.HttpRouteParams params, websocket.HandshakeView handshake) as bool
+    return (params.value("room") ?? b"") == b"public"
+end
+
+func greet(http.HttpConnection original, ws.ConnectionView connection)
+    assert connection.text("ready") == ws.XNET_RESULT_OK
+end
+
+func registerRoute(http.HttpServerRouter router, bool native, bool callbacks)
+    if native then
+        assert nativeRoute(router, callbacks)
+    else
+        auto config = websocket.Server.routeDefaults()
+        config.Origin = websocket.XWS_SERVER_ORIGIN_SAME_HOST
+        if callbacks then
+            websocket.Server.route(router, "/rooms/{room}", config, "chat", authorize, greet)
+        else
+            websocket.Server.route(router, "/rooms/{room}", config, "chat")
+        end
+    end
+end
+
+func registration(int count, bool native, bool callbacks)
+    auto before = heap()
+    c_double started = now()
+    for index in range(count)
+        auto router = http.HttpServerRouter.open(http.HttpServerRouter.defaults())
+        try
+            registerRoute(router, native, callbacks)
+            assert router.count == c_size(1)
+            router.freeze()
+        finally
+            router.close()
+        end
+    end
+    c_double elapsed = now() - started
+    auto after = heap()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func dispatch(NetEngine engine, int port, int count)
+    c_double elapsed = 0.0
+    uint64 allocations = uint64(0)
+    uint64 reallocations = uint64(0)
+    auto greeting = Buffer(b"\r\n\r\n\x81\x05ready")
+    for index in range(count)
+        auto pending = WsUpgrade.client("localhost", WsClientOptions("chat"))
+        auto headers = pending.headers()
+        headers.add("Origin", "http://localhost")
+        auto request = Http1.requestHead("GET", "/rooms/public", headers)
+        auto peer = TcpStream(engine, NetAddress.loopback(4, port))
+        try
+            auto response = Buffer(512)
+            auto before = heap()
+            c_double started = now()
+            assert peer.send(request) == NetStatus.ok
+            int head = -1
+            while head < 0
+                auto part = peer.recv(512, 5000)
+                assert part.length > 0 and response.append(part)
+                assert response.length <= 512
+                head = response.indexOf(greeting)
+            end
+            elapsed += now() - started
+            auto after = heap()
+            allocations += after.Allocations - before.Allocations
+            reallocations += after.Reallocations - before.Reallocations
+            assert response.length == head + greeting.length
+            auto parsed = Http1Head.response(response, size=head + 4)
+            if parsed == null then throw RuntimeError "missing 101 response" end
+            assert parsed.statusCode == 101 and pending.checkResponse(parsed).protocol == "chat"
+        finally
+            peer.close()
+        end
+    end
+    println(count, elapsed, allocations, reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "xlang" or args[1] == "c")
+    bool native = args[1] == "c"
+    int warm = int(args[2])
+    assert warm > 0 and warm <= 1000
+    if args[3] == "empty" or args[3] == "register" then
+        registration(1, native, args[3] == "register")
+        registration(warm, native, args[3] == "register")
+        return 0
+    end
+    assert args[3] == "dispatch"
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto router = http.HttpServerRouter.open(http.HttpServerRouter.defaults())
+        try
+            registerRoute(router, native, true)
+            router.freeze()
+            auto service = router.start(engine, NetAddress.loopback(4, 0), http.HttpServer.defaults())
+            try
+                dispatch(engine, int(service.localPort()), 1)
+                dispatch(engine, int(service.localPort()), warm)
+            finally
+                assert service.drain()
+                auto stopped = service.waitAsync()
+                try
+                    assert stopped.waitFor(5000) == ws.XWAIT_OK
+                    stopped.raiseCause()
+                finally
+                    stopped.close()
+                    service.close()
+                end
+            end
+        finally
+            router.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    return 0
+end

@@ -44,6 +44,24 @@ typedef struct XL6XwsServerEvents {
     void* Data;
 } XL6XwsServerEvents;
 
+typedef struct XL6XwsServerRouteConfig {
+    XL6XwsServerConfig Server;
+    int Origin;
+} XL6XwsServerRouteConfig;
+
+typedef struct XL6XwsRouteHandlers {
+    XL6XwsServerEvents Events;
+    bool (*Authorize)(xhttpconn*, const xhttpserverrequest*, const XL6HttpRouteParams*,
+        const xwsserverhandshake*, void*);
+    void (*Open)(xhttpconn*, xwsconn*, void*);
+    void (*Error)(xhttpconn*, const xerror*, void*);
+    void (*Release)(void*);
+    XL6XwsSelectDeflate SelectDeflate;
+} XL6XwsRouteHandlers;
+
+bool xl6XwsServerRoute(xhttpserverrouter*, xstrview, const XL6XwsServerRouteConfig*, xstrview,
+    const XL6XwsRouteHandlers*, const XL6HttpServiceOwner*);
+
 int xl6XwsUpgradeWithEvents(xhttpconn*, const XL6XwsServerConfig*, xstrview, XL6XwsUpgradeDone,
     void*, const XL6HttpServiceOwner*, const XL6XwsServerEvents*, const XL6HttpServiceOwner*, XL6XwsSelectDeflate, ptr);
 int xl6XwsUpgradeAcceptWithEvents(xhttpconn*, const XL6XwsServerConfig*, xstrview,
@@ -153,6 +171,14 @@ static inline void xl6XwsServerConfigInit(XL6XwsServerConfig* output)
     xwsserverconfig config;
     xrtWsServerConfigInit(&config);
     *output = (XL6XwsServerConfig){xl6XwsConnectionOptions(&config.Connection), config.EnableDeflate, config.RequireDeflate};
+}
+
+static inline void xl6XwsServerRouteConfigInit(XL6XwsServerRouteConfig* output)
+{
+    xwsserverrouteconfig route;
+    xrtWsServerRouteConfigInit(&route);
+    *output = (XL6XwsServerRouteConfig){{xl6XwsConnectionOptions(&route.Server.Connection),
+        route.Server.EnableDeflate, route.Server.RequireDeflate}, (int)route.Origin};
 }
 
 static inline bool xl6XwsServerConfigValid(const XL6XwsServerConfig* config, xstrview protocols)

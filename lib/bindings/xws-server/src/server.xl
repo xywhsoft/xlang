@@ -9,6 +9,16 @@ export const c_int XFUTURE_CANCELLED = 3
 export const c_int XFUTURE_CLOSED = 4
 export const c_int XWS_SERVER_RESULT_ERROR_ARGUMENT = 1
 export const c_int XWS_SERVER_RESULT_ERROR_STATE = 2
+export const c_int XWS_SERVER_ROUTER_ERROR_ARGUMENT = 1
+export const c_int XWS_SERVER_ROUTER_ERROR_CONFIG = 2
+export const c_int XWS_SERVER_ROUTER_ERROR_MEMORY = 3
+export const c_int XWS_SERVER_ROUTER_ERROR_ROUTE = 4
+export const c_int XWS_SERVER_ROUTER_ERROR_AUTHORIZATION = 5
+export const c_int XWS_SERVER_ROUTER_ERROR_RESPONSE = 6
+export const c_int XWS_SERVER_ROUTER_ERROR_STATE = 7
+export const c_int XWS_SERVER_ORIGIN_SAME_HOST_OR_ABSENT = 0
+export const c_int XWS_SERVER_ORIGIN_SAME_HOST = 1
+export const c_int XWS_SERVER_ORIGIN_ANY = 2
 
 extern "xl6XwsDropUpgradeFuture" @header("xlang_xws_server.h") @no_raise @nonblocking @c_result("local_drop") func _dropUpgradeFuture(UpgradeFuture future)
 extern "xrtWsServerResultDestroy" @header("xlang_xws_server.h") @no_raise @nonblocking @c_result("local_drop") func _dropUpgradeResult(UpgradeResult result)
@@ -21,7 +31,19 @@ export extern "XL6XwsServerConfig" struct ServerConfig @header("xlang_xws_server
     bool RequireDeflate
 end
 
+export extern "XL6XwsServerRouteConfig" struct ServerRouteConfig @header("xlang_xws_server.h")
+    ServerConfig Server
+    c_int Origin
+end
+
+export typedef RouteAuthorize = func(http.HttpConnection,http.HttpRequestView,http.HttpRouteParams,HandshakeView) as bool
+export typedef RouteOpen = func(http.HttpConnection,ws.ConnectionView)
+export typedef RouteError = func(http.HttpConnection,HandshakeErrorView?)
+export typedef RouteRelease = func()
+
 export class Server
+    static extern "xl6XwsServerRouteConfigInit" @header("xlang_xws_server.h") @no_raise @c_output(0) func routeDefaults() as ServerRouteConfig
+    static extern "xl6XwsServerRoute" @header("xlang_xws_server.h") @no_raise @c_text_view(1) @c_ref(2) @c_text_view(3) @c_pack(4,"XL6XwsRouteHandlers",4,15) @c_pack_record(4,"Events","XL6XwsServerEvents") @c_pack_callback_group(4,"Events.Data",5,"optional") @c_pack_field(4,"Authorize",4,"owned_callback") @c_pack_field(4,"Open",5,"owned_callback") @c_pack_field(4,"Error",6,"owned_callback") @c_pack_field(4,"Release",7,"owned_callback") @c_pack_field(4,"Events.MessageBegin",8,"owned_callback") @c_pack_field(4,"Events.MessageData",9,"owned_callback") @c_pack_field(4,"Events.MessageEnd",10,"owned_callback") @c_pack_field(4,"Events.Ping",11,"owned_callback") @c_pack_field(4,"Events.Pong",12,"owned_callback") @c_pack_field(4,"Events.Backpressure",13,"owned_callback") @c_pack_field(4,"Events.Writable",14,"owned_callback") @c_pack_field(4,"Events.Drain",15,"owned_callback") @c_pack_field(4,"Events.Error",16,"owned_callback") @c_pack_field(4,"Events.Close",17,"owned_callback") @c_pack_field(4,"SelectDeflate",18,"owned_callback") @c_owned_callback(4,-1,"XL6HttpServiceOwner",0) @c_owned_callback(5,-1,"XL6HttpServiceOwner",0) @c_owned_callback(6,-1,"XL6HttpServiceOwner",0) @c_owned_callback(7,-1,"XL6HttpServiceOwner",0) @c_owned_callback(8,-1,"XL6HttpServiceOwner",0) @c_owned_callback(9,-1,"XL6HttpServiceOwner",0) @c_owned_callback(10,-1,"XL6HttpServiceOwner",0) @c_owned_callback(11,-1,"XL6HttpServiceOwner",0) @c_owned_callback(12,-1,"XL6HttpServiceOwner",0) @c_owned_callback(13,-1,"XL6HttpServiceOwner",0) @c_owned_callback(14,-1,"XL6HttpServiceOwner",0) @c_owned_callback(15,-1,"XL6HttpServiceOwner",0) @c_owned_callback(16,-1,"XL6HttpServiceOwner",0) @c_owned_callback(17,-1,"XL6HttpServiceOwner",0) @c_owned_callback(18,-1,"XL6HttpServiceOwner",0,"first") @c_result("bool_status") func route(http.HttpServerRouter router, string pattern, ServerRouteConfig config, string protocols="", RouteAuthorize? authorize=null, RouteOpen? open=null, RouteError? onError=null, RouteRelease? release=null, ws.MessageBegin? begin=null, ws.MessageData? data=null, ws.MessageEnd? endMessage=null, ws.MessageData? ping=null, ws.MessageData? pong=null, Pending? backpressure=null, Pending? writable=null, ws.MessageEnd? drain=null, ConnectionError? error=null, ws.Closed? close=null, DeflatePolicy? selectDeflate=null)
     static extern "xl6XwsUpgradeAsync" @header("xlang_xws_server.h") @no_raise @c_ref(1) @c_text_view(2) @c_sync_callback(3,-1,0,"first","xlang_xws_server.h") @c_result("owned_view") @factory(5,0,_dropUpgradeFuture) func upgradeAsync(http.HttpConnection connection, ServerConfig config, string protocols="", DeflatePolicy? selectDeflate=null) as UpgradeFuture
     static extern "xl6XwsServerConfigInit" @header("xlang_xws_server.h") @no_raise @c_output(0) func defaults() as ServerConfig
     static extern "xl6XwsServerConfigValid" @header("xlang_xws_server.h") @no_raise @c_ref(0) @c_text_view(1) func valid(ServerConfig config, string protocols="") as bool

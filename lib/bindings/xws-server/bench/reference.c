@@ -1,10 +1,43 @@
 #include "reference.h"
+#include <string.h>
 
 void xwsServerBenchHeap(UpgradeBenchHeap* output)
 {
     xmemdebugsnapshot heap;
     xrtMemDebugSnapshot(&heap);
     *output = (UpgradeBenchHeap){heap.AllocCount, heap.ReallocCount};
+}
+
+static bool allowRoom(xhttpconn* http, const xhttpserverrequest* request, const xhttprouteparam* params,
+    size_t count, const xwsserverhandshake* handshake, ptr data)
+{
+    (void)http;
+    (void)request;
+    (void)handshake;
+    (void)data;
+    const xhttprouteparam* room = xrtHttpRouteParam(params, count, XRT_STR_LITERAL("room"));
+    return room && room->Value.Size == 6 && memcmp(room->Value.Data, "public", 6) == 0;
+}
+
+static void greetRoom(xhttpconn* http, xwsconn* connection, ptr data)
+{
+    (void)http;
+    (void)data;
+    if (xrtWsConnText(connection, XRT_STR_LITERAL("ready")) != XNET_RESULT_OK)
+        (void)xrtWsConnAbort(connection);
+}
+
+bool xwsServerBenchRoute(xhttpserverrouter* router, bool callbacks)
+{
+    xwsserverrouteconfig config;
+    xrtWsServerRouteConfigInit(&config);
+    config.Origin = XWS_SERVER_ORIGIN_SAME_HOST;
+    config.Server.Protocols = XRT_STR_LITERAL("chat");
+    if (callbacks) {
+        config.Authorize = allowRoom;
+        config.Open = greetRoom;
+    }
+    return xrtWsServerRoute(router, XRT_STR_LITERAL("/rooms/{room}"), &config);
 }
 
 // The benchmark sends one request at a time. Its semaphore publishes the

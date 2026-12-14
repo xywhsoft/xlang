@@ -1,0 +1,73 @@
+// xl run lib/bindings/xws-server/examples/route_by_room.xl
+// 只有同源请求可以进入授权回调。预期输出 403 101 ready。
+import "xhttp-server" as http
+import "xws-server" as websocket
+import "xws" as ws
+import "./loopback_wire.xl" as wire
+
+func serve(NetEngine engine) as http.HttpServer
+    auto router = http.HttpServerRouter.open(http.HttpServerRouter.defaults())
+    try
+        auto config = websocket.Server.routeDefaults()
+        config.Origin = websocket.XWS_SERVER_ORIGIN_SAME_HOST
+        websocket.Server.route(router, "/rooms/{room}", config, "chat",
+            authorize=func(http.HttpConnection connection, http.HttpRequestView request,
+                           http.HttpRouteParams params, websocket.HandshakeView handshake) as bool
+                // 这里只演示房间选择，实际应用还应检查用户是否有权加入。
+                return (params.value("room") ?? b"") == b"public" and (handshake.protocol() ?? "") == "chat"
+            end,
+            open=func(http.HttpConnection original, ws.ConnectionView connection)
+                assert connection.text("ready") == ws.XNET_RESULT_OK
+            end)
+        router.freeze()
+        return router.start(engine, NetAddress.loopback(4, 0), http.HttpServer.defaults())
+    finally
+        router.close()
+    end
+end
+
+func joinRoom(NetEngine engine, int port, string path, int expected)
+    auto peer = TcpStream(engine, NetAddress.loopback(4, port))
+    try
+        auto pending = WsUpgrade.client("localhost", WsClientOptions("chat"))
+        auto headers = pending.headers()
+        headers.add("Origin", "http://localhost")
+        assert peer.send(Http1.requestHead("GET", path, headers)) == NetStatus.ok
+        auto response = wire.responseHead(peer)
+        assert response.statusCode == expected
+        if expected == 101 then
+            assert pending.checkResponse(response).protocol == "chat"
+            assert wire.take(peer, 7) == b"\x81\x05ready"
+        end
+    finally
+        peer.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto service = serve(engine)
+        try
+            int port = int(service.localPort())
+            joinRoom(engine, port, "/rooms/private", 403)
+            joinRoom(engine, port, "/rooms/public", 101)
+            println("403 101 ready")
+        finally
+            assert service.drain()
+            auto stopped = service.waitAsync()
+            try
+                assert stopped.waitFor(5000) == http.XWAIT_OK
+                stopped.raiseCause()
+            finally
+                stopped.close()
+                service.close()
+            end
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    return 0
+end

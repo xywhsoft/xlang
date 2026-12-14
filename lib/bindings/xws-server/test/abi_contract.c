@@ -1,6 +1,7 @@
 /* Compile separately against the installed headers with the provider's XRT
  * modules. Keep the expected types independent of the generated declarations. */
 #include "xws_server_host.h"
+#include "xlang_xws_server.h"
 #include <stdio.h>
 
 #define SAME(A, B) _Static_assert(__builtin_types_compatible_p(A, B), #A " != " #B)
@@ -22,6 +23,16 @@ FUNCTION(xrtWsServerResultConnection, xwsconn* (*)(const xwsserverresult*));
 FUNCTION(xrtWsServerResultTakeConnection, xwsconn* (*)(xwsserverresult*));
 FUNCTION(xrtWsServerRouteConfigInit, void (*)(xwsserverrouteconfig*));
 FUNCTION(xrtWsServerRoute, bool (*)(xhttpserverrouter*, xstrview, const xwsserverrouteconfig*));
+FUNCTION(xl6XwsServerRoute, bool (*)(xhttpserverrouter*, xstrview, const XL6XwsServerRouteConfig*,
+    xstrview, const XL6XwsRouteHandlers*, const XL6HttpServiceOwner*));
+FIELD(XL6XwsRouteHandlers, Authorize, bool (*)(xhttpconn*, const xhttpserverrequest*,
+    const XL6HttpRouteParams*, const xwsserverhandshake*, void*));
+FIELD(XL6XwsRouteHandlers, Open, xwsserverrouteopenproc);
+FIELD(XL6XwsRouteHandlers, Error, xwsserverrouteerrorproc);
+FIELD(XL6XwsRouteHandlers, Release, xwsserverrouterreleaseproc);
+FIELD(XL6XwsRouteHandlers, SelectDeflate, XL6XwsSelectDeflate);
+FIELD(XL6HttpRouteParams, Items, const xhttprouteparam*);
+FIELD(XL6HttpRouteParams, Count, size_t);
 
 SAME(xwsdeflateacceptproc, bool (*)(const xwsdeflate*, xwsdeflate*, ptr));
 SAME(xwsupgradeproc, void (*)(xhttpconn*, xnetresult, xwsconn*, const xerror*, ptr));

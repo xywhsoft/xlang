@@ -1,0 +1,53 @@
+{
+  "capturedAt": "2026-12-14T12:29:21+08:00",
+  "local": "7ba052d3be496caacbcfcddb9e697f23aa6e29de",
+  "recipeSha256": "f9e63665e04ba32cf22c9033d26afa3089440d2db20f95d543b4962100cf0a96",
+  "remote": "4dec969efdfbebbe08760d19787b8277dbcbec11",
+  "snapshots": {
+    "4dec969efdfbebbe08760d19787b8277dbcbec11": {
+      "amalgamateSha256": "7e36619fdf56f3ae228a9052e9f1b9674b4557ecb4652edb17b0f681fcbcc814",
+      "archiveSha256": "a030fd5b0bc49d89798faede2d3fe1386464765b113989dead1b940c98d2953a",
+      "differences": {},
+      "inputHeaderCount": 50,
+      "root": "E:\\xlang-acceptance\\xws-server-routes-20261214\\refresh-4dec969efd",
+      "xworkNameChanges": {},
+      "xworkProductTree": "71096061555367a0cf7a6e238d44aebb5c9d9541",
+      "archive": "E:/xlang-acceptance/xws-server-routes-20261214/refresh-4dec969efd.tar"
+    },
+    "7ba052d3be496caacbcfcddb9e697f23aa6e29de": {
+      "amalgamateSha256": "7e36619fdf56f3ae228a9052e9f1b9674b4557ecb4652edb17b0f681fcbcc814",
+      "archiveSha256": "d93412bb3d4cc5648f1f83d053e12e6641eea310d4213120cf12849f48576aa0",
+      "differences": {
+        "single/extlibs/xwork.h": {
+          "originalSha256": "18b03e69bb2705be6eae81d44cfb94d01a5b5592ac273c46b3daf95e4d495ee5",
+          "regeneratedSha256": "a5e50c5c1bae342712fe3d5f938f04872491539d7bb07a7fa826e3ad17bc6251"
+        },
+        "single/extlibs/xwork_decl.h": {
+          "originalSha256": "226ce75000a09c1351ed18f3aa249c5ffe0bef287eaeeff770bbe5b2f2ed73dc",
+          "regeneratedSha256": "1a8ae7136daea641a0a97bb1f714b7fa401e639e0031789e7413780b9b27a7c5"
+        }
+      },
+      "inputHeaderCount": 50,
+      "root": "E:\\xlang-acceptance\\xws-server-routes-20261214\\refresh-7ba052d3be",
+      "xworkNameChanges": {
+        "enumerators": {
+          "added": [
+            "XWORK_MCP_TRANSPORT_LAN_HTTP",
+            "XWORK_MCP_TRANSPORT_SSE"
+          ],
+          "removed": []
+        }
+      },
+      "xworkProductTree": "fcde2eaf011a0435c5cfd900dc1f4fce12ca9198",
+      "archive": "E:/xlang-acceptance/xws-server-routes-20261214/refresh-7ba052d3be.tar"
+    }
+  },
+  "format": "xrt-extension-header-regeneration-1",
+  "sourceBaselineSha256": "e9e3c8b89d577ace83def215abb7b3f7f5bfca571130fa7cfde824214fb8fa12",
+  "recipe": "E:/xlang-acceptance/xws-server-routes-20261214/fresh_headers.py",
+  "method": [
+    "Read both committed snapshots as isolated Git archives using LF and verify each declaration and implementation header against the corresponding Git blob. Neither checkout is modified.",
+    "Run each revision’s tools/amalgamate.py --all in its extracted directory and then --all --check. Both generated trees passed. Compare the 50 regenerated extension headers against the original 50 pinned inputs, excluding Core.",
+    "The remote revision reproduces all 50 headers. The local xwork source differs while the checked-in single headers still match the remote. The local regeneration is an observation, not a promoted package or replacement baseline."
+  ]
+}

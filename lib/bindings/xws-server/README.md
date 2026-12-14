@@ -9,6 +9,25 @@
 3. [自定义握手响应头](examples/add_upgrade_headers.xl) 先验证握手，再通过 `Server.withHeaders` 添加请求标识，最后用 `Server.upgradeAccept` 提交。运行 `xl run lib/bindings/xws-server/examples/add_upgrade_headers.xl`，预期输出 `101 demo-42`。XRT 在提交时复制附加字段，拒绝 `Connection`、`Upgrade`、`Sec-WebSocket-*` 及正文分帧字段。
 4. [限制压缩窗口](examples/select_deflate_window.xl) 检查客户端提出的压缩参数，并把服务端窗口从 13 位改为 12 位。运行 `xl run lib/bindings/xws-server/examples/select_deflate_window.xl`，预期输出 `13 12`。
 5. [等待升级并取走连接](examples/await_upgrade.xl) 在请求 Worker 调用 `Server.upgradeAsync`，把 Future 交给主线程等待。主线程取走连接，在关闭结果和 Future 后发送消息。运行 `xl run lib/bindings/xws-server/examples/await_upgrade.xl`，预期输出 `101 ready`。
+6. [按房间注册路由](examples/route_by_room.xl) 通过 `HttpServerRouter` 为多个房间注册一条 WebSocket 路由。运行 `xl run lib/bindings/xws-server/examples/route_by_room.xl`，预期输出 `403 101 ready`。第一个请求被拒绝，第二个完成握手并收到问候消息。
+
+## 固定路由
+
+`Server.routeDefaults()` 提供原生路由默认值。`config.Server` 控制连接和压缩策略，`config.Origin` 控制请求来源。调用 `Server.route(router, pattern, config, protocols, ...)` 注册路径后，XRT 保存配置和子协议快照。注册完成后冻结路由表并调用 `router.start`。
+
+| Origin 策略 | 上游行为 |
+| --- | --- |
+| `XWS_SERVER_ORIGIN_SAME_HOST_OR_ABSENT` | 默认允许省略 Origin。提供时必须同源。 |
+| `XWS_SERVER_ORIGIN_SAME_HOST` | 必须提供 Origin，协议、主机和有效端口均须匹配。 |
+| `XWS_SERVER_ORIGIN_ANY` | 跳过来源检查，仅用于外层已校验来源的端点。 |
+
+握手检查和来源检查通过后，`authorize` 才能读取请求、路径参数和已协商的握手。返回 `false` 时 XRT 拒绝升级并响应 403。策略抛错也会拒绝升级，宿主还会在后续检查点报告回调异常。来源检查不能替代用户授权。
+
+`open` 在成功升级后借用连接，`onError` 接收握手或路由错误。连接上的消息、控制帧、背压、`error` 和 `close` 与 `Server.upgrade` 使用相同的回调类型。视图仅在相应回调中有效。多个连接共用一组处理函数，多 Worker 服务需要同步访问共享状态。
+
+`close` 针对单条连接。服务器关停后，已经升级的连接仍可收发数据。路由表和所有活动连接释放最后的路由引用后，`release` 只调用一次，可能在最后关闭连接的 Worker 上执行。注册失败会回滚持有的回调引用，不调用 `release`。
+
+## 异步升级与握手视图
 
 `Server.upgradeAsync` 使用原生 Upgrade Future，支持与 `Server.upgrade` 相同的握手配置和同步压缩策略。请求回调应在提交后尽快返回，让 Worker 完成 101 响应。需要接收消息和控制帧事件时使用 `Server.upgrade`。
 
