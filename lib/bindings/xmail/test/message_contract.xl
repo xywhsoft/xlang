@@ -1,0 +1,97 @@
+import "xmail" as mail
+
+func parseTemporary() as mail.MessageView
+    bytes full = b"X-Tag: alpha\r\nX-Tag: beta\r\nX-E:\r\nContent-Transfer-Encoding: base64\r\n\r\nQQBC/w==\r\n"
+    // Force a new payload and discard the only caller reference on return.
+    return mail.MessageView.parse(mail.base64Decode(mail.base64(full,c_size(0))))
+end
+
+func message()
+    auto message = parseTemporary()
+    auto alias = message
+    bytes body = b""
+    try
+        assert message.headerCount == c_size(4)
+        assert message.source().length == message.headers().length + 2 + message.rawBody().length
+        assert message.rawBody() == b"QQBC/w==\r\n"
+        auto status, name, value = message.header("x-tag", c_size(1))
+        assert status == mail.XMAIL_NEXT_ITEM and (name ?? b"") == b"X-Tag" and (value ?? b"") == b"beta"
+        auto missing, key, none = message.header("X-Tag",c_size(2))
+        assert missing == mail.XMAIL_NEXT_END and key == null and none == null
+        auto found, emptyName, empty = message.header("x-e")
+        assert found == mail.XMAIL_NEXT_ITEM and (emptyName ?? b"") == b"X-E" and empty != null and empty.length == 0
+        assert message.transfer() == mail.XMAIL_TRANSFER_BASE64
+        body = message.body(message.transfer())
+    finally
+        message.close()
+    end
+    bool rejected = false
+    try
+        alias.rawBody()
+    catch Error
+        rejected = true
+    end
+    assert rejected and body == b"A\x00B\xff"
+    auto noEncoding = mail.MessageView.parse(b"X: mail\r\n\r\n")
+    try
+        assert noEncoding.transfer() == mail.XMAIL_TRANSFER_7BIT
+        assert noEncoding.body(noEncoding.transfer()) == b""
+    finally
+        noEncoding.close()
+    end
+    auto qp = mail.MessageView.parse(b"Content-Transfer-Encoding: quoted-printable\r\n\r\na=00=FF")
+    try
+        assert qp.transfer() == mail.XMAIL_TRANSFER_QUOTED_PRINTABLE
+        assert qp.body(qp.transfer(), mail.XMAIL_QP_BINARY) == b"a\x00\xff"
+    finally
+        qp.close()
+    end
+end
+
+func multipart()
+    bytes source = b"X-Tag: alpha\r\nX-Tag: beta\r\n\r\npre\r\n--mix\r\nX: hi\r\n\r\na\x00b\r\n--mix\r\n\r\npart2\r\n--mix--\r\npost"
+    auto msg = mail.MessageView.parse(mail.base64Decode(mail.base64(source,c_size(0))))
+    auto headers = msg.headerCursor()
+    auto parts = msg.multipartCursor(mail.base64Decode("bWl4"),c_size(2))
+    msg.close()
+    bytes saved = b""
+    try
+        assert headers.next() == mail.XMAIL_NEXT_ITEM and headers.position == c_size(14)
+        assert (headers.name() ?? b"") == b"X-Tag" and (headers.value() ?? b"") == b"alpha"
+        assert headers.next() == mail.XMAIL_NEXT_ITEM and (headers.value() ?? b"") == b"beta"
+        assert headers.next() == mail.XMAIL_NEXT_END and headers.done and headers.name() == null
+        assert headers.next() == mail.XMAIL_NEXT_END
+        assert parts.maxParts == c_size(2) and (parts.preamble() ?? b"") == b"pre"
+        assert parts.next() == mail.XMAIL_NEXT_ITEM and parts.parts == c_size(1) and parts.position > c_size(0)
+        assert (parts.source() ?? b"") == b"X: hi\r\n\r\na\x00b" and (parts.headers() ?? b"") == b"X: hi"
+        saved = parts.body() ?? b""
+        assert parts.next() == mail.XMAIL_NEXT_ITEM and (parts.body() ?? b"") == b"part2"
+        assert parts.next() == mail.XMAIL_NEXT_END and parts.closed and parts.done
+        assert parts.parts == c_size(2) and parts.body() == null and (parts.epilogue() ?? b"") == b"post"
+    finally
+        headers.close()
+        parts.close()
+    end
+    assert saved == b"a\x00b"
+    auto raw = mail.HeaderCursor.open(b"One: value\r\n folded\r\n\r\n")
+    try
+        assert raw.next() == mail.XMAIL_NEXT_ITEM and (raw.value() ?? b"") == b"value\r\n folded"
+        assert raw.next() == mail.XMAIL_NEXT_END
+    finally
+        raw.close()
+    end
+    auto direct = mail.MultipartCursor.open(b"--m\r\n\r\nx\r\n--m--\r\n",b"m")
+    try
+        assert direct.next() == mail.XMAIL_NEXT_ITEM and (direct.body() ?? b"") == b"x"
+        assert direct.next() == mail.XMAIL_NEXT_END
+    finally
+        direct.close()
+    end
+end
+
+func main(...) as int
+    message()
+    multipart()
+    println("xmail message, independent cursors and binary parts passed")
+    return 0
+end

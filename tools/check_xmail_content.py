@@ -1,6 +1,7 @@
 """Verify offline xmail using a real compiler and standalone images."""
 
 import argparse
+import json
 from pathlib import Path
 import subprocess
 
@@ -8,10 +9,29 @@ from check_xhttp_client import BINDINGS, verify
 
 
 CONTRACTS = {"content_contract": "xmail content passed",
-             "content_failures": "xmail errors and allocation recovery passed"}
+             "content_failures": "xmail errors and allocation recovery passed",
+             "fields_contract": "xmail fields, addresses, MIME parameters and wire passed",
+             "message_contract": "xmail message, independent cursors and binary parts passed",
+             "message_failures": "xmail malformed fields, limits, closure and allocation recovery passed"}
 EXAMPLES = {"compose_header": "Weekly report",
             "encode_attachment": "attachment bytes 4 encoded bytes 10",
-            "convert_body": "café"}
+            "convert_body": "café",
+            "format_envelope": "Alice <alice@example.org>\nTue, 02 Jan 2024 03:04:05 +0800",
+            "read_address_group": "mailboxes 2", "read_message": "decoded bytes 4", "read_multipart": "parts 2"}
+
+
+def check_installed(package):
+    source = BINDINGS / "xmail"
+    manifest = json.loads((source / "xlang.package.json").read_bytes())["artifact"]
+    installed = json.loads((package / "xlang.package.json").read_bytes())["artifact"]
+    if installed["xrtModules"] != manifest["xrtModules"]:
+        raise ValueError("restage xmail with current XRT modules")
+    paths = [*manifest["xlSources"], *(name for name in manifest["cSources"] if name != "native/xmail.c"),
+             *(p.relative_to(source) for p in sorted((source / "include").glob("*.h"))),
+             "vendor/xmail.h", *(f"examples/{name}.xl" for name in EXAMPLES)]
+    for path in paths:
+        if (package / path).read_text(encoding="utf8") != (source / path).read_text(encoding="utf8"):
+            raise ValueError(f"restage xmail before testing {path}")
 
 
 def main():
@@ -22,10 +42,12 @@ def main():
     parser.add_argument("--timeout", type=int, default=180)
     args = parser.parse_args()
     try:
+        if not args.source:
+            check_installed(args.xl.resolve().parent / "extlibs/xmail")
         verify(args.xl.resolve(), args.out.resolve(), args.source, args.timeout, source_root=BINDINGS / "xmail",
                peers=("xmail",), contracts=CONTRACTS, examples=EXAMPLES)
     except (OSError, ValueError, KeyError, RuntimeError, subprocess.TimeoutExpired) as error:
-        parser.exit(1, f"xmail source verification failed: {error}\n")
+        parser.exit(1, f"xmail verification failed: {error}\n")
     print(args.out / "report.json")
 
 

@@ -1,0 +1,92 @@
+extern "xl6MailMessageDrop" @header("xlang_xmail_message.h") @no_raise @nonblocking @c_result("local_drop") func _dropMessage(MessageView view)
+
+export extern "xmailmessageview*" class MessageView @header("xlang_xmail_message.h") @lifetime("owned") @policy("xl6MailMessagePolicy")
+    native point handle
+
+    static extern "xl6MailMessageParse" @no_raise @c_result("owned_view") @factory(3,0,_dropMessage) func parse(bytes source, c_size maxHeaderBytes=0, c_size maxHeaders=0) as MessageView
+    extern "HeaderCount" @c_field get headerCount() as c_size
+    extern "xl6MailMessageSource" @no_raise @c_const(0) @c_result("bytes_view") func source() as bytes
+    extern "xl6MailMessageHeaders" @no_raise @c_const(0) @c_result("bytes_view") func headers() as bytes
+    extern "xl6MailMessageRawBody" @no_raise @c_const(0) @c_result("bytes_view") func rawBody() as bytes
+    extern "xl6MailMessageHeader" @no_raise @c_const(0) @c_text_view(0) @c_outputs(3,4,5) @c_status(0) @c_output_view(4,"bytes") @c_output_view(5,"bytes") func header(string name, c_size occurrence=0) as (c_int,bytes?,bytes?)
+    extern "xl6MailMessageTransfer" @no_raise @c_const(0) @c_output(1,1) func transfer() as c_uint
+    extern "xl6MailMessageBody" @no_raise @c_const(0) @c_output_bytes(3,4,"unsigned char*","size_t","xrt",0) func body(c_uint transfer, c_uint flags=0) as bytes
+    extern "xl6MailHeaderFromMessage" @no_raise @c_const(0) @c_result("owned_view") @factory(1,0,_dropHeaderCursor) func headerCursor() as HeaderCursor
+    extern "xl6MailMultipartFromMessage" @no_raise @c_const(0) @c_result("owned_view") @factory(3,0,_dropMultipartCursor) func multipartCursor(bytes boundary, c_size maxParts=0) as MultipartCursor
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+extern "xl6MailHeaderDrop" @header("xlang_xmail_message.h") @no_raise @nonblocking @c_result("local_drop") func _dropHeaderCursor(HeaderCursor value)
+
+export extern "XL6MailHeaderCursor*" class HeaderCursor @header("xlang_xmail_message.h") @lifetime("owned") @policy("xl6MailHeaderPolicy")
+    native point handle
+
+    static extern "xl6MailHeaderCursorInit" @no_raise @c_result("owned_view") @factory(1,0,_dropHeaderCursor) func open(bytes source) as HeaderCursor
+    extern "xl6MailHeaderNext" @no_raise @c_output(1,0) func next() as c_int
+    extern "xl6MailHeaderName" @no_raise @c_const(0) @c_result("bytes_view") func name() as bytes?
+    extern "xl6MailHeaderValue" @no_raise @c_const(0) @c_result("bytes_view") func value() as bytes?
+    extern "xl6MailHeaderPosition" @no_raise @c_const(0) get position() as c_size
+    extern "xl6MailHeaderDone" @no_raise @c_const(0) get done() as bool
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+extern "xl6MailAddressDrop" @header("xlang_xmail_message.h") @no_raise @nonblocking @c_result("local_drop") func _dropAddressCursor(AddressCursor value)
+
+export extern "XL6MailAddressCursor*" class AddressCursor @header("xlang_xmail_message.h") @lifetime("owned") @policy("xl6MailAddressPolicy")
+    native point handle
+
+    static extern "xl6MailAddressCursorInit" @no_raise @c_result("owned_view") @factory(2,0,_dropAddressCursor) func open(bytes source, c_uint flags) as AddressCursor
+    extern "xl6MailAddressNext" @no_raise @c_output(1,0) func next() as c_int
+    extern "xl6MailAddressSource" @no_raise @c_const(0) @c_result("bytes_view") func source() as bytes?
+    extern "xl6MailAddressName" @no_raise @c_const(0) @c_result("bytes_view") func name() as bytes?
+    extern "xl6MailAddressAddress" @no_raise @c_const(0) @c_result("bytes_view") func address() as bytes?
+    extern "xl6MailAddressLocal" @no_raise @c_const(0) @c_result("bytes_view") func local() as bytes?
+    extern "xl6MailAddressDomain" @no_raise @c_const(0) @c_result("bytes_view") func domain() as bytes?
+    extern "xl6MailAddressKind" @no_raise @c_const(0) get kind() as c_uint
+    extern "xl6MailAddressPosition" @no_raise @c_const(0) get position() as c_size
+    extern "xl6MailAddressDone" @no_raise @c_const(0) get done() as bool
+    extern "xl6MailAddressFlags" @no_raise @c_const(0) get flags() as c_uint
+    extern "xl6MailAddressInGroup" @no_raise @c_const(0) get inGroup() as bool
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+extern "xl6MailParamDrop" @header("xlang_xmail_message.h") @no_raise @nonblocking @c_result("local_drop") func _dropParamCursor(ParamCursor value)
+
+export extern "XL6MailParamCursor*" class ParamCursor @header("xlang_xmail_message.h") @lifetime("owned") @policy("xl6MailParamPolicy")
+    native point handle
+
+    static extern "xl6MailParamCursorInit" @no_raise @c_result("owned_view") @factory(1,0,_dropParamCursor) func open(bytes source) as ParamCursor
+    extern "xl6MailParamNext" @no_raise @c_output(1,0) func next() as c_int
+    extern "xl6MailParamSource" @no_raise @c_const(0) @c_result("bytes_view") func source() as bytes?
+    extern "xl6MailParamRawName" @no_raise @c_const(0) @c_result("bytes_view") func rawName() as bytes?
+    extern "xl6MailParamName" @no_raise @c_const(0) @c_result("bytes_view") func name() as bytes?
+    extern "xl6MailParamRawValue" @no_raise @c_const(0) @c_result("bytes_view") func rawValue() as bytes?
+    extern "xl6MailParamValue" @no_raise @c_const(0) @c_result("bytes_view") func value() as bytes?
+    extern "xl6MailParamSection" @no_raise @c_const(0) get section() as c_size
+    extern "xl6MailParamExtended" @no_raise @c_const(0) get extended() as bool
+    extern "xl6MailParamContinued" @no_raise @c_const(0) get continued() as bool
+    extern "xl6MailParamQuoted" @no_raise @c_const(0) get quoted() as bool
+    extern "xl6MailParamPosition" @no_raise @c_const(0) get position() as c_size
+    extern "xl6MailParamDone" @no_raise @c_const(0) get done() as bool
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+extern "xl6MailMultipartDrop" @header("xlang_xmail_message.h") @no_raise @nonblocking @c_result("local_drop") func _dropMultipartCursor(MultipartCursor value)
+
+export extern "XL6MailMultipartCursor*" class MultipartCursor @header("xlang_xmail_message.h") @lifetime("owned") @policy("xl6MailMultipartPolicy")
+    native point handle
+
+    static extern "xl6MailMultipartCursorInit" @no_raise @c_result("owned_view") @factory(3,0,_dropMultipartCursor) func open(bytes source, bytes boundary, c_size maxParts=0) as MultipartCursor
+    extern "xl6MailMultipartNext" @no_raise @c_output(1,0) func next() as c_int
+    extern "xl6MailMultipartSource" @no_raise @c_const(0) @c_result("bytes_view") func source() as bytes?
+    extern "xl6MailMultipartHeaders" @no_raise @c_const(0) @c_result("bytes_view") func headers() as bytes?
+    extern "xl6MailMultipartBody" @no_raise @c_const(0) @c_result("bytes_view") func body() as bytes?
+    extern "xl6MailMultipartPreamble" @no_raise @c_const(0) @c_result("bytes_view") func preamble() as bytes?
+    extern "xl6MailMultipartEpilogue" @no_raise @c_const(0) @c_result("bytes_view") func epilogue() as bytes?
+    extern "xl6MailMultipartPosition" @no_raise @c_const(0) get position() as c_size
+    extern "xl6MailMultipartDone" @no_raise @c_const(0) get done() as bool
+    extern "xl6MailMultipartParts" @no_raise @c_const(0) get parts() as c_size
+    extern "xl6MailMultipartMaxParts" @no_raise @c_const(0) get maxParts() as c_size
+    extern "xl6MailMultipartClosed" @no_raise @c_const(0) get closed() as bool
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

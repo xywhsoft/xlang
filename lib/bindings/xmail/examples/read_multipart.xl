@@ -1,0 +1,32 @@
+import "xmail" as mail
+
+func openParts() as mail.MultipartCursor
+    // 这份教学报文约定分隔符为 mix。限制为两段，避免意外读取更多段。
+    bytes wire = b"Content-Type: multipart/mixed; boundary=mix\r\n\r\n--mix\r\n\r\none\r\n--mix\r\n\r\ntwo\r\n--mix--\r\n"
+    auto message = mail.MessageView.parse(wire)
+    try
+        return message.multipartCursor(b"mix", c_size(2))
+    finally
+        message.close()
+    end
+end
+
+func main(...) as int
+    // 游标独立持有输入，原消息关闭后可以继续读取。
+    auto parts = openParts()
+    int count = 0
+    try
+        while parts.next() == mail.XMAIL_NEXT_ITEM
+            // 只有调用 body() 才复制当前段正文。只需计数时可以省略它。
+            auto data = parts.body() ?? b""
+            if count == 0 then assert data == b"one" end
+            if count == 1 then assert data == b"two" end
+            count += 1
+        end
+        assert parts.done and count == 2
+    finally
+        parts.close()
+    end
+    println("parts", count)
+    return 0
+end

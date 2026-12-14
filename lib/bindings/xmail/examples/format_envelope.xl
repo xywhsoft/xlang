@@ -1,0 +1,22 @@
+import "xmail" as mail
+
+func main(...) as int
+    // 地址和显示名分开提供。默认模式只接受 ASCII 邮箱地址。
+    string target = "alice@example.org"
+    assert mail.addressValid(target, mail.XMAIL_ADDRESS_DEFAULT)
+    auto recipient = mail.address("Alice", target, mail.XMAIL_WORD_Q, mail.XMAIL_ADDRESS_DEFAULT)
+    assert recipient == "Alice <alice@example.org>"
+
+    // 中文主题先转换为 RFC 2047 编码词，再交给字段格式化函数。
+    auto word = mail.wordEncode("邮件", mail.XMAIL_WORD_BASE64)
+    auto subject = mail.header("Subject", word, c_size(0))
+    assert subject == "Subject: =?UTF-8?B?6YKu5Lu2?=\r\n"
+    assert mail.wordDecode(word, mail.XMAIL_WORD_STRICT) == "邮件"
+
+    // 时区偏移用秒表示。往返后保留原始 +0800。
+    auto instant, offset = mail.dateParse("Tue, 02 Jan 2024 03:04:05 +0800", mail.XMAIL_DATE_STRICT)
+    assert offset == c_int(28800)
+    println(recipient)
+    println(mail.date(instant, offset))
+    return 0
+end

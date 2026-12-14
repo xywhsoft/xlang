@@ -1,0 +1,115 @@
+import "xmail" as mail
+
+extern "MailHeap" struct Heap @header("reference.h")
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xmailBenchHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Heap
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+extern "xmailBenchInspect" @header("reference.h") @no_raise @c_bytes_view(0) func inspect(bytes source) as bool
+extern "xmailBenchLookup" @header("reference.h") @no_raise @c_bytes_view(0) @c_text_view(1) func lookup(bytes source, string name) as bool
+extern "xmailBenchReuse" @header("reference.h") @no_raise @c_bytes_view(0) @c_text_view(1) func reuse(bytes source, string name, c_int count) as bool
+extern "xmailBenchOwned" @header("reference.h") @no_raise @c_bytes_view(0) @c_text_view(1) func owned(bytes source, string name, c_int count) as bool
+extern "xmailBenchMultipart" @header("reference.h") @no_raise @c_bytes_view(0) @c_bytes_view(1) func multipart(bytes source, bytes boundary) as bool
+
+func measure(bool native, bool countOnly, bool find, bool repeat, bool copy, int count, bytes source, string name, bytes boundary)
+    auto before = heap()
+    c_double start = now()
+    if countOnly then
+        if native then
+            for i in range(count)
+                assert inspect(source)
+            end
+        else
+            for i in range(count)
+                auto message = mail.MessageView.parse(source)
+                try
+                    assert message.headerCount == c_size(2)
+                finally
+                    message.close()
+                end
+            end
+        end
+    elseif find then
+        if native then
+            for i in range(count)
+                assert lookup(source, name)
+            end
+        else
+            for i in range(count)
+                auto message = mail.MessageView.parse(source)
+                try
+                    auto status, key, value = message.header(name, c_size(1))
+                    assert status == mail.XMAIL_NEXT_ITEM and key != null and key.length == 5 and value != null and value.length == 4
+                finally
+                    message.close()
+                end
+            end
+        end
+    elseif repeat then
+        if native then
+            if copy then
+                assert owned(source, name, c_int(count))
+            else
+                assert reuse(source, name, c_int(count))
+            end
+        else
+            auto message = mail.MessageView.parse(source)
+            try
+                for i in range(count)
+                    auto status, key, value = message.header(name, c_size(1))
+                    assert status == mail.XMAIL_NEXT_ITEM and key != null and key.length == 5 and value != null and value.length == 4
+                end
+            finally
+                message.close()
+            end
+        end
+    else
+        if native then
+            for i in range(count)
+                assert multipart(source, boundary)
+            end
+        else
+            for i in range(count)
+                auto message = mail.MessageView.parse(source)
+                try
+                    auto parts = message.multipartCursor(boundary, c_size(2))
+                    try
+                        int seen = 0
+                        while parts.next() == mail.XMAIL_NEXT_ITEM
+                            seen += 1
+                        end
+                        assert parts.done and seen == 2
+                    finally
+                        parts.close()
+                    end
+                finally
+                    message.close()
+                end
+            end
+        end
+    end
+    c_double elapsed = now() - start
+    auto after = heap()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    bool copy = args[3] == "owned"
+    bool repeat = args[3] == "reuse" or copy
+    assert args[3] == "inspect" or args[3] == "lookup" or args[3] == "multipart" or repeat
+    int count = int(args[2])
+    assert count >= 1 and count <= 1000
+    bytes source = b"X-Tag: alpha\r\nX-Tag: beta\r\n\r\n--m\r\n\r\none\r\n--m\r\n\r\ntwo\r\n--m--\r\n"
+    string name = "X-Tag"
+    bytes boundary = b"m"
+    bool native = args[1] == "c"
+    bool countOnly = args[3] == "inspect"
+    bool find = args[3] == "lookup"
+    measure(native, countOnly, find, repeat, copy, 1, source, name, boundary)
+    measure(native, countOnly, find, repeat, copy, count, source, name, boundary)
+    return 0
+end

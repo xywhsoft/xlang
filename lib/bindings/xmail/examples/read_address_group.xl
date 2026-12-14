@@ -1,0 +1,24 @@
+import "xmail" as mail
+
+func main(...) as int
+    // 地址组的开始和结束各算一项。只在读到邮箱项时增加人数。
+    auto cursor = mail.AddressCursor.open(b"Team: Alice <alice@example.org>, bob@example.org;", mail.XMAIL_ADDRESS_DEFAULT)
+    int people = 0
+    try
+        while cursor.next() == mail.XMAIL_NEXT_ITEM
+            if cursor.kind == mail.XMAIL_ADDRESS_GROUP_BEGIN then
+                assert (cursor.name() ?? b"") == b"Team"
+            elseif cursor.kind == mail.XMAIL_ADDRESS_MAILBOX then
+                assert cursor.inGroup and (cursor.domain() ?? b"") == b"example.org"
+                people += 1
+            else
+                assert cursor.kind == mail.XMAIL_ADDRESS_GROUP_END
+            end
+        end
+    finally
+        cursor.close()
+    end
+    assert people == 2
+    println("mailboxes", people)
+    return 0
+end

@@ -6,11 +6,11 @@
   "kind": "xlang-extlib",
   "artifact": {
     "kind": "source",
-    "cSources": ["native/xmail.c"],
-    "xlSources": ["src/mail.xl"],
+    "cSources": ["native/xmail.c", "native/message.c"],
+    "xlSources": ["src/mail.xl", "src/fields.xl", "src/message.xl"],
     "includeDirs": ["include"],
     "xrtModules": [
-      "XRT_MODULE_CORE", "XRT_MODULE_UNICODE", "XRT_MODULE_CODEC_BASE64",
+      "XRT_MODULE_CORE", "XRT_MODULE_VALUE", "XRT_MODULE_UNICODE", "XRT_MODULE_CODEC_BASE64",
       "XRT_MODULE_TIME_TEXT", "XRT_MODULE_RANDOM_SECURE"
     ]
   },

@@ -1,0 +1,100 @@
+import "xmail" as mail
+
+func fields()
+    string word = mail.wordEncode("邮件", mail.XMAIL_WORD_BASE64)
+    assert word == "=?UTF-8?B?6YKu5Lu2?="
+    auto status, source, charset, language, encoded, encoding = mail.wordParse(word + " tail")
+    assert status == mail.XMAIL_NEXT_ITEM and (source ?? "") == word
+    assert (charset ?? "") == "UTF-8" and (encoded ?? "") == "6YKu5Lu2"
+    assert encoding == mail.XMAIL_WORD_BASE64
+    assert mail.wordDecode(word + "\r\n " + word, mail.XMAIL_WORD_STRICT) == "邮件邮件"
+    assert mail.wordDecode(mail.wordEncode("café", mail.XMAIL_WORD_Q), mail.XMAIL_WORD_STRICT) == "café"
+    auto done, raw, cs, tag, data, code = mail.wordParse("plain text")
+    assert done == mail.XMAIL_NEXT_END and raw == null and cs == null and tag == null and data == null
+    assert mail.wordDecode("=?bad?X?x?=", mail.XMAIL_WORD_RELAXED) == "=?bad?X?x?="
+    auto time, offset = mail.dateParse("Tue, 02 Jan 2024 03:04:05 +0800", mail.XMAIL_DATE_STRICT)
+    assert time == int64(63839732645000) and offset == c_int(28800)
+    assert mail.date(time, offset) == "Tue, 02 Jan 2024 03:04:05 +0800"
+    auto other, zone = mail.dateParse("1 Jan 24 19:04:05 GMT", mail.XMAIL_DATE_RELAXED)
+    assert other == time and zone == c_int(0)
+    auto id = mail.messageId("example.org")
+    auto token, left, right = mail.messageIdParse(id, mail.XMAIL_ID_DEFAULT)
+    assert token == id and left.length > 0 and right == "example.org"
+    assert mail.boundaryValid(mail.boundary())
+end
+
+func addresses()
+    assert not mail.addressValid("bad", mail.XMAIL_ADDRESS_DEFAULT)
+    assert not mail.addressValid("名字@example.org", mail.XMAIL_ADDRESS_DEFAULT)
+    assert mail.addressValid("名字@example.org", mail.XMAIL_ADDRESS_SMTPUTF8)
+    auto local, domain = mail.addressParts("alice@example.org", mail.XMAIL_ADDRESS_DEFAULT)
+    assert local == "alice" and domain == "example.org"
+    string alice = mail.address("Alice", "alice@example.org", mail.XMAIL_WORD_Q, mail.XMAIL_ADDRESS_DEFAULT)
+    assert alice == "Alice <alice@example.org>"
+    array<string> names = ["Alice", "Bob"]
+    array<string> targets = ["alice@example.org", "bob@example.org"]
+    assert mail.addressList(names,targets,-1,mail.XMAIL_WORD_Q,mail.XMAIL_ADDRESS_DEFAULT) == alice + ", Bob <bob@example.org>"
+    assert mail.addressList(names,targets,1,mail.XMAIL_WORD_Q,mail.XMAIL_ADDRESS_DEFAULT) == alice
+    assert mail.addressList([],[],-1,mail.XMAIL_WORD_Q,mail.XMAIL_ADDRESS_DEFAULT) == ""
+    auto items = mail.AddressCursor.open(b"Friends: Alice <alice@example.org>, bob@example.org;", mail.XMAIL_ADDRESS_DEFAULT)
+    try
+        assert items.flags == mail.XMAIL_ADDRESS_DEFAULT and items.position == c_size(0)
+        assert items.next() == mail.XMAIL_NEXT_ITEM and items.kind == mail.XMAIL_ADDRESS_GROUP_BEGIN
+        assert items.inGroup and (items.name() ?? b"") == b"Friends"
+        assert items.next() == mail.XMAIL_NEXT_ITEM and items.kind == mail.XMAIL_ADDRESS_MAILBOX
+        auto saved = items.source()
+        assert (items.address() ?? b"") == b"alice@example.org" and (items.local() ?? b"") == b"alice"
+        assert items.next() == mail.XMAIL_NEXT_ITEM and (items.domain() ?? b"") == b"example.org"
+        assert items.next() == mail.XMAIL_NEXT_ITEM and items.kind == mail.XMAIL_ADDRESS_GROUP_END
+        assert items.next() == mail.XMAIL_NEXT_END and items.done and items.source() == null
+        assert (saved ?? b"") == b"Alice <alice@example.org>"
+    finally
+        items.close()
+    end
+end
+
+func parameters()
+    auto suffix = mail.param("charset","utf-8",mail.XMAIL_PARAM_ENCODING_AUTO)
+    auto full, kind, sub, params = mail.mediaTypeParse("text/plain" + suffix)
+    assert full == "text/plain; charset=utf-8" and kind == "text" and sub == "plain" and (params ?? "") == suffix
+    auto source, disposition, rest = mail.dispositionParse("attachment; filename=doc.txt")
+    assert source == "attachment; filename=doc.txt" and disposition == "attachment" and (rest ?? "") == "; filename=doc.txt"
+    auto cursor = mail.ParamCursor.open(b"; charset=utf-8; title=\"mail\"; filename*0*=utf-8''test")
+    try
+        assert cursor.next() == mail.XMAIL_NEXT_ITEM and cursor.position > c_size(0)
+        assert (cursor.name() ?? b"") == b"charset" and (cursor.value() ?? b"") == b"utf-8"
+        assert cursor.next() == mail.XMAIL_NEXT_ITEM and cursor.quoted
+        assert (cursor.rawValue() ?? b"") == b"\"mail\"" and (cursor.value() ?? b"") == b"mail"
+        assert cursor.next() == mail.XMAIL_NEXT_ITEM and cursor.continued and cursor.extended
+        assert (cursor.source() ?? b"").length > 0 and (cursor.rawName() ?? b"") == b"filename*0*" and cursor.section == c_size(0)
+        assert cursor.next() == mail.XMAIL_NEXT_END and cursor.done
+    finally
+        cursor.close()
+    end
+end
+
+func wire()
+    assert mail.transferParse(" unknown ") == mail.XMAIL_TRANSFER_UNKNOWN
+    assert mail.transferParse(" 8BIT ") == mail.XMAIL_TRANSFER_8BIT
+    assert mail.transferParse(" base64\r\n ") == mail.XMAIL_TRANSFER_BASE64
+    bytes source = b".hey\r\nx\x00\r\n"
+    auto block = mail.dot(source, true)
+    assert block == b"..hey\r\nx\x00\r\n.\r\n" and mail.dotDecode(block,true) == source
+    auto first, line, size = mail.lineRead(block,c_size(64))
+    assert first == mail.XMAIL_NEXT_ITEM and size == c_size(7) and (line ?? b"") == b"..hey"
+    auto pending, part, consumed = mail.lineRead(b"abc\r", c_size(64))
+    assert pending == mail.XMAIL_NEXT_END and part == null and consumed == c_size(0)
+    auto next, decoded = mail.dotLine(line ?? b"")
+    assert next == mail.XMAIL_NEXT_ITEM and (decoded ?? b"") == b".hey"
+    auto endStatus, endData = mail.dotLine(b".")
+    assert endStatus == mail.XMAIL_NEXT_END and endData == null
+end
+
+func main(...) as int
+    fields()
+    addresses()
+    parameters()
+    wire()
+    println("xmail fields, addresses, MIME parameters and wire passed")
+    return 0
+end

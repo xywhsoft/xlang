@@ -79,41 +79,105 @@ def full_source(name, out, sdk):
 
 
 def language_mapping(table):
-    source = (PACKAGE / "src/mail.xl").read_text(encoding="utf8")
-    adapter = (PACKAGE / "include/xlang_xmail.h").read_text(encoding="utf8")
-    mapping = {}
-    for line in source.splitlines():
-        if not line.startswith("export extern "):
-            continue
-        symbol, method = re.fullmatch(r'export extern "(\w+)" .* func (\w+)\(.*', line).groups()
-        name = "xrtMail" + method[0].upper() + method[1:]
-        if name not in table["functions"] or name in mapping:
-            raise ValueError(f"unmatched or duplicate mail declaration: {line}")
-        if symbol == name:
-            kind = "direct"
-        elif symbol == "xl6" + name[3:] and re.search(
-                rf"static inline int {symbol}\([^{{]+\{{\s*\*output = {name}\(", adapter):
-            kind = "pointer and length to owned output"
-        else:
-            raise ValueError(f"unexpected mail adapter: {symbol}")
-        mapping[name] = {"member": method, "binding": kind}
-    constants = {}
-    for line in source.splitlines():
+    artifact = json.loads((PACKAGE / "xlang.package.json").read_bytes())["artifact"]
+    source = "\n".join((PACKAGE / f).read_text(encoding="utf8") for f in artifact["xlSources"])
+    adapter = "\n".join(p.read_text(encoding="utf8") for p in sorted((PACKAGE / "include").glob("*.h")))
+    adapter += "\n" + (PACKAGE / "native/message.c").read_text(encoding="utf8")
+    mapping, constants, fields = {}, {}, {}
+    owner = ""
+    for raw in source.splitlines():
+        line = raw.strip()
         if line.startswith("export const "):
-            key, value = re.fullmatch(r"export const c_u?int (\w+) = (\d+)", line).groups()
+            key, value = re.fullmatch(r"export const c_u?int (\w+) = (-?\d+)", line).groups()
             if key in constants or key not in table["enumerators"]:
                 raise ValueError(f"unexpected or repeated mail constant: {key}")
             constants[key] = int(value)
+            continue
+        if line == "end":
+            owner = ""
+        if cls := re.match(r'export extern "\w+\*" class (\w+) ', line):
+            owner = cls[1]
+            if owner in fields:
+                raise ValueError(f"duplicate mail view: {owner}")
+            fields[owner] = {}
+            continue
+        if not (line.startswith("export extern ") or (owner and "extern " in line)):
+            continue
+        symbol, method = re.fullmatch(r'(?:export |static )?extern "(\w+)" .* (?:func|get) (\w+)\(.*', line).groups()
+        member = owner + "." + method if owner else method
+        if method == "close" and symbol == "xl6ForeignViewCloseV1":
+            continue
+        if owner and ("@c_field" in line or 'bytes_view"' in line or f" get {method}(" in line):
+            if method in fields[owner]:
+                raise ValueError(f"duplicate getter: {member}")
+            if "@c_field" in line:
+                access = symbol
+            else:
+                field = re.search(rf"\b{symbol}\([^{{]+\)\s*\{{\s*return [^;]*?->([\w.]+)", adapter)
+                if not field:
+                    raise ValueError(f"unmatched mail getter {symbol}")
+                access = field[1]
+            fields[owner][method] = access
+            continue
+
+        # A derived cursor retains the same input and enters the same C initializer.
+        if owner:
+            prefix = owner.removesuffix("View").removesuffix("Cursor")
+            if method in ("headerCursor", "multipartCursor"):
+                prefix = method[0].upper() + method[1:-6]
+                name = "xrtMail" + prefix + "CursorInit"
+            elif method == "open":
+                name = "xrtMail" + prefix + "CursorInit"
+            else:
+                name = "xrtMail" + prefix + method[0].upper() + method[1:]
+        else:
+            name = "xrtMail" + ("AddressValid" if method == "addressParts" else method[0].upper() + method[1:])
+        if name not in table["functions"]:
+            raise ValueError(f"unmatched mail declaration: {line}")
+        if symbol == name:
+            kind = "direct"
+        else:
+            body = re.search(rf"\b{symbol}\([^;{{]*\)\s*\{{(.*?)^\}}", adapter, re.S | re.M)
+            if not body or not symbol.startswith("xl6Mail"):
+                raise ValueError(f"missing mail adapter for {member}")
+            calls = body[1]
+            if name in ("xrtMailHeaderCursorInit", "xrtMailMultipartCursorInit"):
+                helper = "open" + prefix + "Cursor"
+                if not re.search(rf"\b{helper}\(", calls):
+                    raise ValueError(f"missing shared initializer for {member}")
+                shared = re.search(rf"static int {helper}\([^{{]+\{{(.*?)^\}}", adapter, re.S | re.M)
+                if not shared:
+                    raise ValueError(f"missing shared initializer for {member}")
+                calls = shared[1]
+            if not re.search(rf"\b{name}\(", calls):
+                raise ValueError(f"wrong native function for {member}")
+            if "@c_output_text" in line or "@c_output_bytes" in line:
+                kind = "pointer and length to owned output"
+            elif "@factory" in line:
+                kind = "owned view retaining immutable input"
+            elif method == "next":
+                kind = "cursor with on-demand field copies"
+            else:
+                kind = "typed status and result projection"
+        existing = mapping.setdefault(name, {"members": {}})["members"]
+        if member in existing:
+            raise ValueError(f"duplicate declaration: {member}")
+        existing[member] = kind
+
     if not constants or not mapping or mapping.keys() & NETWORK:
         raise ValueError("incomplete or out-of-scope offline surface")
-    return mapping, constants
+    return mapping, constants, fields
+
+
+def resident_symbols():
+    return set(re.findall(r"^XL6_HOST_XRT_SYMBOL\((\w+)\)$", HOST.read_text(encoding="utf8"), re.M))
 
 
 def audit(xrt, sdk, out):
     out.mkdir(parents=True, exist_ok=False)
     lock, tables = locked_inputs(xrt, out)
-    resident = set(re.findall(r"^XL6_HOST_XRT_SYMBOL\((\w+)\)$", HOST.read_text(encoding="utf8"), re.M))
-    mapping, constants = language_mapping(tables["xmail"])
+    resident = resident_symbols()
+    mapping, constants, fields = language_mapping(tables["xmail"])
     env = dict(os.environ)
     flags = ["gcc", "-std=gnu11", "-Wall", "-Wextra", "-Werror", "-O2", "-I", sdk]
     proof = {"revision": lock["revision"], "sdkSha256": sha256(sdk / "xrt.h"), "hostSha256": sha256(HOST),
@@ -162,7 +226,7 @@ def audit(xrt, sdk, out):
     if missing := imports - resident:
         raise ValueError(f"offline object lacks resident symbols: {sorted(missing)}")
     proof["offline"] = {"exports": sorted(public), "resident": sorted(imports), "objectSha256": digest,
-                        "mapping": mapping, "constants": constants}
+                        "mapping": mapping, "constants": constants, "viewFields": fields}
     path = out / "report.json"
     write_text(path, json.dumps(proof, indent=2, sort_keys=True) + "\n")
     return path

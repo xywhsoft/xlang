@@ -24,3 +24,68 @@ size_t xmailBenchDecodedSize(xstrview text)
     xrtFree(result);
     return count;
 }
+
+static inline xstrview asText(xbytesview bytesView)
+{
+    return (xstrview){(const char*)bytesView.Data, bytesView.Size};
+}
+
+bool xmailBenchInspect(xbytesview source)
+{
+    xmailmessageview message;
+    return xrtMailMessageParse(asText(source), 0, 0, &message) && message.HeaderCount == 2;
+}
+
+bool xmailBenchLookup(xbytesview source, xstrview name)
+{
+    xmailmessageview message;
+    xmailheaderview header;
+    return xrtMailMessageParse(asText(source), 0, 0, &message) &&
+           xrtMailMessageHeader(&message, name, 1, &header) == XMAIL_NEXT_ITEM &&
+           header.Name.Size == 5 && header.Value.Size == 4;
+}
+
+bool xmailBenchReuse(xbytesview source, xstrview name, int count)
+{
+    xmailmessageview message;
+    if (!xrtMailMessageParse(asText(source), 0, 0, &message)) return false;
+    for (int i = 0; i < count; ++i) {
+        xmailheaderview header;
+        if (xrtMailMessageHeader(&message, name, 1, &header) != XMAIL_NEXT_ITEM ||
+            header.Name.Size != 5 || header.Value.Size != 4) return false;
+    }
+    return true;
+}
+
+/* Control for the two owned byte results produced by the language binding. */
+bool xmailBenchOwned(xbytesview source, xstrview name, int count)
+{
+    xmailmessageview message;
+    if (!xrtMailMessageParse(asText(source), 0, 0, &message)) return false;
+    for (int i = 0; i < count; ++i) {
+        xmailheaderview header;
+        if (xrtMailMessageHeader(&message, name, 1, &header) != XMAIL_NEXT_ITEM) return false;
+        xvalue* key = xrtValueBytes((xbytesview){(const unsigned char*)header.Name.Data, header.Name.Size});
+        if (!key) return false;
+        xvalue* value = xrtValueBytes((xbytesview){(const unsigned char*)header.Value.Data, header.Value.Size});
+        xbytesview k, v;
+        bool ok = value && xrtValueGetBytes(key, &k) && xrtValueGetBytes(value, &v) && k.Size == 5 && v.Size == 4;
+        if (value) xrtValueRelease(value);
+        xrtValueRelease(key);
+        if (!ok) return false;
+    }
+    return true;
+}
+
+bool xmailBenchMultipart(xbytesview source, xbytesview boundary)
+{
+    xmailmessageview message;
+    xmailmultipartcursor cursor;
+    xmailmultipartview part;
+    if (!xrtMailMessageParse(asText(source), 0, 0, &message) ||
+        !xrtMailMultipartCursorInit(&cursor, message.Body, asText(boundary), 2)) return false;
+    xmailnext status;
+    int count = 0;
+    while ((status = xrtMailMultipartNext(&cursor, &part)) == XMAIL_NEXT_ITEM) ++count;
+    return status == XMAIL_NEXT_END && cursor.Done && count == 2;
+}

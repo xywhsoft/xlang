@@ -1,0 +1,23 @@
+import "xmail" as mail
+
+func main(...) as int
+    // 报文是任意字节，字段名查找不区分大小写。序号从 0 开始。
+    bytes wire = b"X-Tag: first\r\nX-Tag: second\r\nContent-Transfer-Encoding: base64\r\n\r\nQQBC/w==\r\n"
+    auto message = mail.MessageView.parse(wire)
+    bytes decoded = b""
+    try
+        auto status, name, value = message.header("x-tag", c_size(1))
+        assert status == mail.XMAIL_NEXT_ITEM
+        assert (name ?? b"") == b"X-Tag" and (value ?? b"") == b"second"
+        // 先确认传输编码，再取出解码后的正文。
+        auto encoding = message.transfer()
+        assert encoding == mail.XMAIL_TRANSFER_BASE64
+        decoded = message.body(encoding)
+    finally
+        message.close()
+    end
+    // 返回的字节独立存在，关闭报文后仍然有效。
+    assert decoded == b"A\x00B\xff"
+    println("decoded bytes", decoded.length)
+    return 0
+end

@@ -1,6 +1,6 @@
 # xmail 离线邮件练习
 
-这里使用 XRT 的邮件内容模块。源码、静态归档和动态库候选提供相同的 12 个函数。尚未接入网络传输，SMTP、POP3 和 IMAP 将分别作为独立包。旧组合包的调用方还不能切换到这个候选。
+这里使用 XRT 的邮件内容模块。源码、静态归档和动态库候选已映射 89 个公开函数中的 43 个，包含 5 个持有输入的类。尚未接入网络传输，SMTP、POP3 和 IMAP 将分别作为独立包。旧组合包的调用方还不能切换到这个候选。
 
 ## 从邮件字段到附件
 
@@ -10,11 +10,19 @@
 xl run lib/bindings/xmail/examples/compose_header.xl
 xl run lib/bindings/xmail/examples/encode_attachment.xl
 xl run lib/bindings/xmail/examples/convert_body.xl
+xl run lib/bindings/xmail/examples/format_envelope.xl
+xl run lib/bindings/xmail/examples/read_address_group.xl
+xl run lib/bindings/xmail/examples/read_message.xl
+xl run lib/bindings/xmail/examples/read_multipart.xl
 ```
 
 1. [展开字段](examples/compose_header.xl)先验证名称和值，再把折行还原成一行。输出 `Weekly report`。生成的新字段包含末尾的 CRLF。
 2. [编码附件](examples/encode_attachment.xl)用 MIME Base64 保存四个任意字节。输出 `attachment bytes 4 encoded bytes 10`。末尾的两个换行字节计入编码长度。
 3. [转换正文](examples/convert_body.xl)分两步处理 `caf=E9`。先按 Quoted-Printable 解码得到字节，再按原字符集 ISO-8859-1 转成 UTF-8。输出 `café`。
+4. [格式化发件人和日期](examples/format_envelope.xl)先验证地址，再组合显示名和地址。输出两行 `Alice <alice@example.org>` 和 `Tue, 02 Jan 2024 03:04:05 +0800`。
+5. [遍历地址组](examples/read_address_group.xl)区分组的开始、邮箱和结束，只统计邮箱。输出 `mailboxes 2`。
+6. [解码整封邮件的正文](examples/read_message.xl)先读取传输编码，再解码包含零字节的正文。输出 `decoded bytes 4`。
+7. [逐段读取多段邮件](examples/read_multipart.xl)让游标在原消息关闭后继续工作。输出 `parts 2`。
 
 ## 接口约定
 
@@ -25,8 +33,21 @@ xl run lib/bindings/xmail/examples/convert_body.xl
 | `charsetToUtf8(charset, source)` | 按指定字符集转换字节，返回 UTF-8 字符串。 |
 | `base64(data, lineSize)`、`base64Decode(text)` | 行宽传零时使用 76，显式行宽须为 4 到 76 之间的 4 的倍数。解码结果为字节。 |
 | `qp(data, lineSize, flags)`、`qpDecode(text, flags)` | 行宽传零时使用 76。`XMAIL_QP_BINARY` 保留二进制数据，`XMAIL_QP_TEXT` 在编码时统一换行，`XMAIL_QP_RELAXED_SOFT_BREAK` 允许解码时使用仅含 LF 的软换行。 |
+| `wordEncode`、`wordParse`、`wordDecode` | 写入、识别、解码邮件头中的编码词。`wordParse` 只检查开头，普通文本返回 `XMAIL_NEXT_END`。 |
+| `addressValid`、`addressParts`、`address`、`addressList` | 前两个入口共用原生校验函数。生成地址列表时，传入姓名和地址数组。数量传 `-1` 推导等长数组的长度，也可指定两个数组都能提供的前几项。 |
+| `date`、`dateParse`、`messageId`、`messageIdParse`、`boundary` | 日期沿用 XRT 的 `xtime` 值，时区偏移按秒计算。`+0800` 对应 `28800`。 |
+| `param`、`mediaTypeParse`、`dispositionParse`、`transferParse` | 写入参数，解析媒体类型、处置方式和传输编码。未知编码返回 `XMAIL_TRANSFER_UNKNOWN`。 |
+| `dot`、`dotDecode`、`dotLine`、`lineRead` | 按字节处理行首点号和行尾。`lineRead` 未收到完整行时返回 `XMAIL_NEXT_END`，消费量为零。 |
 
-8 个返回新数据的函数通过内联适配将 XRT 返回的指针和长度交给编译器的所有权处理。保留显式长度，失败时由同一运行时清理。解码错误可能来自 `xrt.codec`，邮件字段和字符集错误来自 `xrt.mail`。可查看[异常和分配失败用例](test/content_failures.xl)与[正常用例](test/content_contract.xl)。
+## 消息和游标的寿命
+
+`MessageView.parse(source, maxHeaderBytes, maxHeaders)` 校验字段并持有输入字节，后两个限制可省略。`header("X-Tag", 1)` 按名称查找第二个同名字段，名称忽略 ASCII 大小写。命中返回 `XMAIL_NEXT_ITEM`、原名称和原始值。空值是长度为零的字节串。缺失返回 `XMAIL_NEXT_END` 和两个 `null`。用 `transfer()` 读取整封邮件的编码时，重复或未知的编码会抛出异常。`body(transfer)` 返回解码后的字节。
+
+`HeaderCursor`、`AddressCursor`、`ParamCursor` 和 `MultipartCursor` 都能从字节串直接 `open`。消息还可派生 `headerCursor()` 和 `multipartCursor(boundary, maxParts)`。每个对象独立持有输入，分段游标还持有分隔符。用 `try/finally` 分别调用 `close()`。同一对象的别名会一起失效。分段游标的 `closed` 表示已读到结束分隔线。
+
+只计数时调用 `next()` 即可。返回 `XMAIL_NEXT_ITEM` 时可读取当前项，返回 `XMAIL_NEXT_END` 时遍历结束，出错会抛出异常。读取原生切片时按需复制，已取出的数据可以在推进或关闭后继续使用。读取当前项失败时可直接重试读取，重复调用 `next()` 会请求下一项。
+
+XRT 新分配的结果通过显式指针和长度交给编译器处理所有权。解码错误可能来自 `xrt.codec`，邮件字段和字符集错误来自 `xrt.mail`。参见[编码](test/content_contract.xl)、[编码失败](test/content_failures.xl)、[字段与行](test/fields_contract.xl)、[消息和游标](test/message_contract.xl)及[限制、关闭和分配失败恢复](test/message_failures.xl)。
 
 ## 开发验收
 
@@ -38,4 +59,6 @@ python tools/stage_xmail_native.py --xrt $xrt --sdk $sdk --host-include "$(Split
 python tools/check_xmail_content.py --xl $xl --out "$out/native"
 python tools/check_xmail_bench.py --xl $xl --linkage static --warm 1000 --out "$out/bench-static"
 python tools/check_xmail_bench.py --xl $xl --linkage dynamic --warm 1000 --out "$out/bench-dynamic"
+python tools/check_xmail_bench.py --xl $xl --workload message --linkage static --pairs 21 --warm 256 --out "$out/message-static"
+python tools/check_xmail_bench.py --xl $xl --workload message --linkage dynamic --pairs 21 --warm 256 --out "$out/message-dynamic"
 ```

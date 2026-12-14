@@ -1,0 +1,57 @@
+export const c_int XMAIL_NEXT_ERROR = -1
+export const c_int XMAIL_NEXT_END = 0
+export const c_int XMAIL_NEXT_ITEM = 1
+
+export const c_uint XMAIL_WORD_BASE64 = 0
+export const c_uint XMAIL_WORD_Q = 1
+
+export const c_uint XMAIL_WORD_STRICT = 0
+export const c_uint XMAIL_WORD_RELAXED = 1
+
+export const c_uint XMAIL_ADDRESS_DEFAULT = 0
+export const c_uint XMAIL_ADDRESS_SMTPUTF8 = 1
+
+export const c_uint XMAIL_ADDRESS_MAILBOX = 1
+export const c_uint XMAIL_ADDRESS_GROUP_BEGIN = 2
+export const c_uint XMAIL_ADDRESS_GROUP_END = 3
+
+export const c_uint XMAIL_DATE_STRICT = 0
+export const c_uint XMAIL_DATE_RELAXED = 1
+
+export const c_uint XMAIL_ID_DEFAULT = 0
+export const c_uint XMAIL_ID_UTF8 = 1
+
+export const c_uint XMAIL_PARAM_ENCODING_AUTO = 0
+export const c_uint XMAIL_PARAM_ENCODING_TOKEN = 1
+export const c_uint XMAIL_PARAM_ENCODING_QUOTED = 2
+export const c_uint XMAIL_PARAM_ENCODING_UTF8 = 3
+
+export const c_uint XMAIL_TRANSFER_UNKNOWN = 0
+export const c_uint XMAIL_TRANSFER_7BIT = 1
+export const c_uint XMAIL_TRANSFER_8BIT = 2
+export const c_uint XMAIL_TRANSFER_BINARY = 3
+export const c_uint XMAIL_TRANSFER_QUOTED_PRINTABLE = 4
+export const c_uint XMAIL_TRANSFER_BASE64 = 5
+
+export extern "xl6MailWordEncode" @header("xlang_xmail_fields.h") @no_raise @c_text_view(0) @c_output_text(2,3,"char*","size_t","xrt",0,utf8) func wordEncode(string text, c_uint encoding) as string
+export extern "xl6MailWordDecode" @header("xlang_xmail_fields.h") @no_raise @c_text_view(0) @c_output_text(2,3,"char*","size_t","xrt",0,utf8) func wordDecode(string text, c_uint flags) as string
+export extern "xl6MailAddress" @header("xlang_xmail_fields.h") @no_raise @c_text_view(0) @c_text_view(1) @c_output_text(4,5,"char*","size_t","xrt",0,utf8) func address(string name, string address, c_uint encoding, c_uint flags) as string
+export extern "xl6MailAddressList" @header("xlang_xmail_fields.h") @no_raise @c_array_group(0,0,2,"size_t",2) @c_array_record(0,"xmailaddress") @c_array_span_field(0,"Name.Data","Name.Size",0,"const char*","size_t") @c_array_span_field(0,"Address.Data","Address.Size",1,"const char*","size_t") @c_output_text(4,5,"char*","size_t","xrt",0,utf8) func addressList(array<string> names, array<string> addresses, int count, c_uint encoding, c_uint flags) as string
+export extern "xl6MailDate" @header("xlang_xmail_fields.h") @no_raise @c_output_text(2,3,"char*","size_t","xrt",0,utf8) func date(int64 time, c_int offset) as string
+export extern "xl6MailMessageId" @header("xlang_xmail_fields.h") @no_raise @c_text_view(0) @c_output_text(1,2,"char*","size_t","xrt",0,utf8) func messageId(string right) as string
+export extern "xl6MailBoundary" @header("xlang_xmail_fields.h") @no_raise @c_output_text(0,1,"char*","size_t","xrt",0,utf8) func boundary() as string
+export extern "xl6MailParam" @header("xlang_xmail_fields.h") @no_raise @c_text_view(0) @c_text_view(1) @c_output_text(3,4,"char*","size_t","xrt",0,utf8) func param(string name, string value, c_uint encoding) as string
+export extern "xl6MailDot" @header("xlang_xmail_fields.h") @no_raise @c_bytes_view(0) @c_output_bytes(2,3,"unsigned char*","size_t","xrt",0) func dot(bytes data, bool terminate) as bytes
+export extern "xl6MailDotDecode" @header("xlang_xmail_fields.h") @no_raise @c_bytes_view(0) @c_output_bytes(2,3,"unsigned char*","size_t","xrt",0) func dotDecode(bytes data, bool requireTerminator) as bytes
+
+export extern "xrtMailAddressValid" @header("xlang_xmail_fields.h") @no_raise @c_text_view(0) @c_null(2,"xstrview*") @c_null(3,"xstrview*") func addressValid(string address, c_uint flags) as bool
+export extern "xl6MailAddressParts" @header("xlang_xmail_fields.h") @no_raise @c_text_view(0) @c_outputs(2,3) @c_status(1) @c_output_view(2,"text") @c_output_view(3,"text") func addressParts(string address, c_uint flags) as (string,string)
+export extern "xl6MailDateParse" @header("xlang_xmail_fields.h") @no_raise @c_text_view(0) @c_outputs(2,3) @c_status(1) func dateParse(string text, c_uint flags) as (int64,c_int)
+export extern "xrtMailTransferParse" @header("xlang_xmail_fields.h") @no_raise @c_text_view(0) func transferParse(string value) as c_uint
+
+export extern "xl6MailWordParse" @header("xlang_xmail_fields.h") @no_raise @c_text_view(0) @c_outputs(1,2,3,4,5,6) @c_status(0) @c_output_view(2,"text") @c_output_view(3,"text") @c_output_view(4,"text") @c_output_view(5,"text") func wordParse(string text) as (c_int,string?,string?,string?,string?,c_uint)
+export extern "xl6MailMessageIdParse" @header("xlang_xmail_fields.h") @no_raise @c_text_view(0) @c_outputs(2,3,4) @c_status(1) @c_output_view(2,"text") @c_output_view(3,"text") @c_output_view(4,"text") func messageIdParse(string text, c_uint flags) as (string,string,string)
+export extern "xl6MailMediaTypeParse" @header("xlang_xmail_fields.h") @no_raise @c_text_view(0) @c_outputs(1,2,3,4) @c_status(1) @c_output_view(1,"text") @c_output_view(2,"text") @c_output_view(3,"text") @c_output_view(4,"text") func mediaTypeParse(string text) as (string,string,string,string?)
+export extern "xl6MailDispositionParse" @header("xlang_xmail_fields.h") @no_raise @c_text_view(0) @c_outputs(1,2,3) @c_status(1) @c_output_view(1,"text") @c_output_view(2,"text") @c_output_view(3,"text") func dispositionParse(string text) as (string,string,string?)
+export extern "xl6MailLineRead" @header("xlang_xmail_fields.h") @no_raise @c_bytes_view(0) @c_outputs(2,3,4) @c_status(0) @c_output_view(3,"bytes") func lineRead(bytes data, c_size maxLine) as (c_int,bytes?,c_size)
+export extern "xl6MailDotLine" @header("xlang_xmail_fields.h") @no_raise @c_bytes_view(0) @c_outputs(1,2) @c_status(0) @c_output_view(2,"bytes") func dotLine(bytes line) as (c_int,bytes?)

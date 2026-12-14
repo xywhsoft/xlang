@@ -10,7 +10,7 @@ import shutil
 from tempfile import TemporaryDirectory
 
 from check_xjwt import ROOT, run, sha256
-from check_xmail_products import PACKAGE, audit
+from check_xmail_products import PACKAGE, audit, resident_symbols
 from stage_xjwt_dynamic import exports_from_binary, write_text, xrt_imports
 from stage_xrt_source_package import stage
 from xrt_declaration_probe import field_name
@@ -60,6 +60,13 @@ def build(package, sdk, host_include, repository, out):
     exports = sorted(set(re.findall(r"^\w+\s+T\s+(xrt[A-Z]\w+)$", defined, re.M)))
     if exports != checked["offline"]["exports"] or imports != checked["offline"]["resident"]:
         raise ValueError("offline mail object differs from the checked surface")
+    # The consumer owns the view handles in both variants. Compile its source
+    # without implicit compiler modules so the manifest is sufficient alone.
+    views = out / "xmail-views.o"
+    run(["gcc", *flags, "-c", package / "native/message.c", "-o", views], out, env)
+    view_imports = xrt_imports(views, out, env)
+    if missing := set(view_imports) - set(exports) - resident_symbols():
+        raise ValueError(f"unresolved xmail view dependencies: {sorted(missing)}")
     stack = []
     if windows and "___chkstk_ms" in run(["nm", "-u", direct], out, env):
         # The final archive consumer can be TinyCC. Keep the existing public-domain source with the package.
@@ -122,6 +129,7 @@ def build(package, sdk, host_include, repository, out):
         raise ValueError("an xmail native input changed during artifact construction")
     return {"platform": platform, "nativeCompiler": run(["gcc", "--version"], out, env).splitlines()[0],
             "sdkSha256": xrt_sha, "upstreamSha256": xmail_sha, "exports": shared_exports, "imports": imports,
+            "viewImports": view_imports, "viewObjectSha256": sha256(views),
             "auditSha256": sha256(audit_path), "layoutSha256": sha256(include / "xmail_layout.inc"),
             "stackSha256": sha256(probe_source) if stack else None, "hostHeaderSha256": sha256(host_header),
             "archiveSha256": sha256(archive), "imageSha256": sha256(image),

@@ -1,0 +1,223 @@
+import "xmail" as mail
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+extern "xmemdebugsnapshot" struct HeapSnapshot @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heapSnapshot() as HeapSnapshot
+
+func malformedFields()
+    for k in range(13)
+        bool rejected = false
+        try
+            if k == 0 then mail.wordParse("=?utf-8?X?test?=") end
+            if k == 1 then mail.addressParts("bad",mail.XMAIL_ADDRESS_DEFAULT) end
+            if k == 2 then mail.dateParse("Friday",mail.XMAIL_DATE_STRICT) end
+            if k == 3 then mail.messageIdParse("bad",mail.XMAIL_ID_DEFAULT) end
+            if k == 4 then mail.dispositionParse(";") end
+            if k == 5 then mail.mediaTypeParse("plain") end
+            if k == 6 then mail.lineRead(b"bad\n",c_size(20)) end
+            if k == 7 then mail.dotDecode(b"line\r\n",true) end
+            if k == 8 then mail.MessageView.parse(b"Field: ok\r\nB: hi\r\n\r\n", c_size(0), c_size(1)) end
+            if k == 9 then mail.MessageView.parse(b"Field: ok\r\nB: hi\r\n\r\n", c_size(4)) end
+            if k == 10 then mail.MessageView.parse(b"Field: ok\r\n") end
+            if k == 11 then mail.MessageView.parse(b"Bad\r\n\r\n") end
+            if k == 12 then mail.MultipartCursor.open(b"x",b"--") end
+        catch Error failure
+            assert failure.domain == "xrt.mail"
+            if k == 0 then assert failure.code == mail.XMAIL_ERROR_ENCODING end
+            if k == 1 then assert failure.code == mail.XMAIL_ERROR_ADDRESS end
+            if k == 2 or k == 3 or k == 10 or k == 11 then assert failure.code == mail.XMAIL_ERROR_HEADER end
+            if k == 4 or k == 5 or k == 12 then assert failure.code == mail.XMAIL_ERROR_MIME end
+            if k == 6 or k == 7 then assert failure.code == mail.XMAIL_ERROR_LINE end
+            if k == 8 or k == 9 then assert failure.code == mail.XMAIL_ERROR_LIMIT end
+            rejected = true
+        end
+        assert rejected
+    end
+    bool mismatched = false
+    try
+        mail.addressList(["A"], ["a@example.org","b@example.org"], -1, mail.XMAIL_WORD_Q, mail.XMAIL_ADDRESS_DEFAULT)
+    catch Error failure
+        mismatched = failure.domain == "xrt.core"
+    end
+    assert mismatched
+end
+
+func malformedCursors()
+    auto h = mail.HeaderCursor.open(b"bad\r\n")
+    auto a = mail.AddressCursor.open(b"invalid",mail.XMAIL_ADDRESS_DEFAULT)
+    auto p = mail.ParamCursor.open(b"; x=")
+    auto parts = mail.MultipartCursor.open(b"--m\r\n\r\nfirst\r\n--m\r\n\r\nsecond\r\n--m--\r\n", b"m", c_size(1))
+    try
+        assert parts.next() == mail.XMAIL_NEXT_ITEM
+        auto checkpoint = parts.position
+        for attempt in range(2)
+            int rejected = 0
+            try
+                h.next()
+            catch Error failure
+                assert failure.code == mail.XMAIL_ERROR_HEADER
+                rejected += 1
+            end
+            try
+                a.next()
+            catch Error failure
+                assert failure.code == mail.XMAIL_ERROR_ADDRESS
+                rejected += 1
+            end
+            try
+                p.next()
+            catch Error failure
+                assert failure.code == mail.XMAIL_ERROR_MIME
+                rejected += 1
+            end
+            try
+                parts.next()
+            catch Error failure
+                assert failure.code == mail.XMAIL_ERROR_LIMIT
+                rejected += 1
+            end
+            assert rejected == 4 and parts.position == checkpoint and (parts.body() ?? b"") == b"first"
+        end
+    finally
+        h.close()
+        a.close()
+        p.close()
+        parts.close()
+    end
+    bool closed = false
+    try
+        parts.next()
+    catch Error
+        closed = true
+    end
+    assert closed
+end
+
+func badTransfer(bytes source)
+    auto message = mail.MessageView.parse(source)
+    bool failed = false
+    try
+        message.transfer()
+    catch Error failure
+        failed = failure.domain == "xrt.mail" and failure.code == mail.XMAIL_ERROR_ENCODING
+    finally
+        message.close()
+    end
+    assert failed
+end
+
+func exercise(bytes source, bytes boundary)
+    auto message = mail.MessageView.parse(source)
+    try
+        auto status, field, value = message.header("X-Key")
+        assert status == mail.XMAIL_NEXT_ITEM
+        auto headers = message.headerCursor()
+        try
+            assert headers.next() == mail.XMAIL_NEXT_ITEM
+            assert (headers.value() ?? b"") == b"value"
+        finally
+            headers.close()
+        end
+        auto parts = message.multipartCursor(boundary)
+        try
+            assert parts.next() == mail.XMAIL_NEXT_ITEM
+            assert (parts.body() ?? b"") == b"abc"
+        finally
+            parts.close()
+        end
+        auto body = message.body(mail.XMAIL_TRANSFER_BINARY)
+        assert body.length > 0
+    finally
+        message.close()
+    end
+end
+
+func failures()
+    bytes source = b"X-Key: value\r\n\r\n--m\r\n\r\nabc\r\n--m--\r\n"
+    bytes boundary = b"m"
+    bool success = false
+    for budget in range(96)
+        bool failed = false
+        bool injected = false
+        assert failAfter(uint64(budget))
+        try
+            exercise(source, boundary)
+        catch Error
+            failed = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert failed == injected
+        if not failed then
+            assert budget >= 6
+            success = true
+            break
+        end
+        exercise(source, boundary)
+    end
+    assert success
+    auto cursor = mail.HeaderCursor.open(b"Key: retained\r\nOther: next\r\n")
+    try
+        assert cursor.next() == mail.XMAIL_NEXT_ITEM
+        bool caught = false
+        assert failAfter(uint64(0))
+        try
+            auto item = cursor.value()
+        catch Error
+            caught = true
+        finally
+            clearFailure()
+        end
+        assert caught and (cursor.value() ?? b"") == b"retained"
+        assert cursor.next() == mail.XMAIL_NEXT_ITEM and (cursor.value() ?? b"") == b"next"
+    finally
+        cursor.close()
+    end
+end
+
+func main(...) as int
+    malformedFields()
+    malformedCursors()
+    badTransfer(b"Content-Transfer-Encoding: fake\r\n\r\n")
+    badTransfer(b"Content-Transfer-Encoding: base64\r\nContent-Transfer-Encoding: 7bit\r\n\r\n")
+    failures()
+    // Warm once, then check the entire failure sweep including each retry.
+    auto start = heapSnapshot()
+    for run in range(8)
+        failures()
+    end
+    auto finish = heapSnapshot()
+    assert start.Enabled and finish.Enabled
+    assert finish.AllocCount > start.AllocCount
+    assert finish.LiveCount == start.LiveCount and finish.LiveBytes == start.LiveBytes
+    assert finish.DoubleFreeCount == start.DoubleFreeCount and finish.InvalidFreeCount == start.InvalidFreeCount
+    assert finish.OverflowCount == start.OverflowCount and finish.UnderflowCount == start.UnderflowCount
+    assert finish.UseAfterFreeCount == start.UseAfterFreeCount
+    println("xmail malformed fields, limits, closure and allocation recovery passed")
+    return 0
+end

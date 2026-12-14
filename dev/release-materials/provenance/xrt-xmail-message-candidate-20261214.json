@@ -1,0 +1,2703 @@
+{
+  "format": "xrt-xlang-extension-candidate-1",
+  "product": "xmail",
+  "status": "windows-only-local-candidate",
+  "scope": "Offline mail, fields, messages and cursors. No release change. Full-family objects used for ABI and dependency checks only.",
+  "latestUpstream": "3b99afa8daf45dd680f0b01710f5112fa85c8899",
+  "pinnedRevision": "4dec969efdfbebbe08760d19787b8277dbcbec11",
+  "rechecked": {
+    "remote": {
+      "revision": "3b99afa8daf45dd680f0b01710f5112fa85c8899",
+      "mailTrees": {
+        "xmail": "14cdfceff19e1e2737a670626892c97d347b36ce",
+        "xsmtp": "714fcf3eb95dd49a6cf8559adc45d80fece7df43",
+        "xpop3": "8983c0e8585b14efb10592aadce8a929a885d244",
+        "ximap": "f91ae01c792df224dd7ac214b43dfb9a67576bbc"
+      },
+      "changedProductTrees": [
+        "xwork"
+      ]
+    },
+    "local": {
+      "revision": "f63076fb7ff2cb39052c11d2b8e03deb6ad75274",
+      "mailTrees": {
+        "xmail": "14cdfceff19e1e2737a670626892c97d347b36ce",
+        "xsmtp": "714fcf3eb95dd49a6cf8559adc45d80fece7df43",
+        "xpop3": "8983c0e8585b14efb10592aadce8a929a885d244",
+        "ximap": "f91ae01c792df224dd7ac214b43dfb9a67576bbc"
+      },
+      "changedProductTrees": [
+        "xwork"
+      ]
+    }
+  },
+  "capturedAt": "2026-12-14T14:51:49+08:00",
+  "baseline": {
+    "path": "dev/extlibs/xrt-integration/upstream.json",
+    "sha256": "e9e3c8b89d577ace83def215abb7b3f7f5bfca571130fa7cfde824214fb8fa12"
+  },
+  "declarationIndex": {
+    "path": "dev/extlibs/xrt-integration/declarations.json",
+    "sha256": "1e0dd5dbbf9b14f4d04138a1daf7aca5c006426ab07ae8a1745a2cc5d949e9f3"
+  },
+  "regeneration": {
+    "path": "dev/release-materials/provenance/xrt-extlibs-regeneration-3b99afa8-20261214.json",
+    "sha256": "0a04c4693c93d1e054f09f4d38f8b514de357d81b9f4b502e82a352af8e2e4b5"
+  },
+  "previous": {
+    "path": "dev/release-materials/provenance/xrt-xmail-content-candidate-20261214.json",
+    "sha256": "011e2e461bf6636389222f4efbb72208211bd54f2f26f4198401f2d8c1cc0c58"
+  },
+  "familyInputs": {
+    "xmail": {
+      "tree": "14cdfceff19e1e2737a670626892c97d347b36ce",
+      "manifest": {
+        "path": "extlibs/xmail/config/modules.json",
+        "sha256": "8b8fb037fad76abc8672b3d01f4f268f4798d64a371c3664d50e4b976d9a261e"
+      },
+      "implementationHeader": {
+        "path": "single/extlibs/xmail.h",
+        "sha256": "17a1e00d74f3d811aa9493cac745fb6847494fec58f43b04b5315dbccde5d0e4"
+      },
+      "declarationHeader": {
+        "path": "single/extlibs/xmail_decl.h",
+        "sha256": "78748952952e0485e00434dc822f922eb8305159c9b60efcd6b9ed29dd365d3c"
+      }
+    },
+    "xsmtp": {
+      "tree": "714fcf3eb95dd49a6cf8559adc45d80fece7df43",
+      "manifest": {
+        "path": "extlibs/xsmtp/config/modules.json",
+        "sha256": "0cc2cbac5a5654354da6f02523eee49a12c8f34d2bf102296c845bf4c29d8f93"
+      },
+      "implementationHeader": {
+        "path": "single/extlibs/xsmtp.h",
+        "sha256": "5eff53950c5dfb8fc924cd8e348179c69e85a212a5d1d876105ebeba4bb316f8"
+      },
+      "declarationHeader": {
+        "path": "single/extlibs/xsmtp_decl.h",
+        "sha256": "702012240413d9a7f66a3c432fd06d2c071449f7682eaa413d414f2cbe734fdd"
+      }
+    },
+    "xpop3": {
+      "tree": "8983c0e8585b14efb10592aadce8a929a885d244",
+      "manifest": {
+        "path": "extlibs/xpop3/config/modules.json",
+        "sha256": "3d79414b78618597c04bf2a90a97a126af183374b067be7e958f5db81ada35ac"
+      },
+      "implementationHeader": {
+        "path": "single/extlibs/xpop3.h",
+        "sha256": "0a29e83127657270f62bbb8f3321cd38fa297a9ecea77aae00b80d3bff07035a"
+      },
+      "declarationHeader": {
+        "path": "single/extlibs/xpop3_decl.h",
+        "sha256": "37cb71f9185349d041292f17cebae7f646a60b9c5844c0d578e7e712d5da7953"
+      }
+    },
+    "ximap": {
+      "tree": "f91ae01c792df224dd7ac214b43dfb9a67576bbc",
+      "manifest": {
+        "path": "extlibs/ximap/config/modules.json",
+        "sha256": "20c1df6a5b36eaee6b8349c9cf22bc424ca87eecec816d2ee0ae6d27c4c80c39"
+      },
+      "implementationHeader": {
+        "path": "single/extlibs/ximap.h",
+        "sha256": "05efd8f37ea9ee5fd083ed33ca4e176ee4e1bc55d7d2333c2864bc79f4fb7cca"
+      },
+      "declarationHeader": {
+        "path": "single/extlibs/ximap_decl.h",
+        "sha256": "74d934216599caf5ff460846f74d7a941ce51fdde4842b256fc802027be692c8"
+      }
+    }
+  },
+  "inputsSha256": {
+    "dev/extlibs/xrt-integration/xmail-write-output-20261214/check.py": "d7b53ce9179dab11c7779ce8b68bbb4f26b78c948abc13fd55c9244963c21cb8",
+    "docs/xrt-extension-integration.md": "1d24c13846f15fd17daa168cdf8a2fe292ac6c6ad80671c5a5b15599c401fea7",
+    "lib/bindings/xmail/README.md": "73b559eb47bf114311e27ed93585862c6c89fefc15ffafb0c5968ce08639a606",
+    "lib/bindings/xmail/bench/message.xl": "62d5630a99a41fe1076155fbfd71d0884660caea10ee7d7391a865f931f8257a",
+    "lib/bindings/xmail/bench/mime.xl": "d523c6373409c1597234cb6d9a986c76a300cf1228d1f52f328fd4ea6e153bd4",
+    "lib/bindings/xmail/bench/reference.c": "d3a16e62bf2101c800906c34f2c9c8ebc7772b265c96eade775bac57824a2bfb",
+    "lib/bindings/xmail/bench/reference.h": "17ef9c4b23a089fa547e19a14f2c1c11cfee73513d4e826fc26e3be0795098ee",
+    "lib/bindings/xmail/examples/compose_header.xl": "4c25352e34a56a61936bc41be92a64730254e086f5594036f77e7d86d36fb17f",
+    "lib/bindings/xmail/examples/convert_body.xl": "1f95f04513edfddb37c2ad552a693268409fc90d1cf67e80eae885b77cdc5bcc",
+    "lib/bindings/xmail/examples/encode_attachment.xl": "7329e754bae7bc49f2a9c619c80010af2ad534973548bf1f05c0d564a711346b",
+    "lib/bindings/xmail/examples/format_envelope.xl": "69b65d2514a24ad71b0818317c15575866ed536a525787204e37db83f3abd89b",
+    "lib/bindings/xmail/examples/read_address_group.xl": "66bb343d7a18a1f42c5691502c20808ef7b0f7c124b63b64c13f5d390ae7120d",
+    "lib/bindings/xmail/examples/read_message.xl": "480d05798475f12206651b37c4882ea90384c566274a2c5dee5ab9099bd322f2",
+    "lib/bindings/xmail/examples/read_multipart.xl": "a5dc5090abb7c4aa3871cc47fc9cbeec90a9d9b4904366a108996a005fb4268f",
+    "lib/bindings/xmail/hosted/bootstrap.c": "b753d506c3cc48f8463bfbd24bce5345dfff6cd1427f7450952d4c842e82d2c7",
+    "lib/bindings/xmail/hosted/bootstrap.xl": "b6af5fe2c1f0ef100109d96f070ef4fbf65cb680afb08e18d8ec515b5b31dc84",
+    "lib/bindings/xmail/hosted/contract.h": "7a8aa309583673d53e6f649ccad299ea65e2dd1442bda8df1aa9f78ac9338458",
+    "lib/bindings/xmail/hosted/provider.c": "e2ff030565f7810282af568884b3e0fd7824931d4f36c8579af8cb1f34d2ebb1",
+    "lib/bindings/xmail/hosted/static_bootstrap.c": "6f420ef4ab536573949b9718d7fed5cb7dd1eb1ce46a24d6aa639dfa84886bbf",
+    "lib/bindings/xmail/include/xlang_xmail.h": "601508b903d661d216dfdf9f388405984b007fe89347abed7534caf2152a9487",
+    "lib/bindings/xmail/include/xlang_xmail_fields.h": "13d455e8ac6a8c982ba0edbdd57b3fac84f59d4faa3150a9fef1b1eead65ad70",
+    "lib/bindings/xmail/include/xlang_xmail_message.h": "7a7038a19be711f7e37290162c87368dde49a6fdc6a78d9abadb7577199b5cb3",
+    "lib/bindings/xmail/native/message.c": "973cac59fc3c5055486da80c6aeb828f1005b61b8db770fa936f1178771442cd",
+    "lib/bindings/xmail/native/xmail.c": "e3366f55065290f3175c84b5c05894ee461ce4effe2c3809e727e5169513466f",
+    "lib/bindings/xmail/src/fields.xl": "97d3a466b001b432646f8f16f9c3bfa6898abb189ce2c55d20ebec4141acedcd",
+    "lib/bindings/xmail/src/mail.xl": "7ef3ad965f29ce33dfe2cb637d7f750706577ae693122d327784688051d97b87",
+    "lib/bindings/xmail/src/message.xl": "de209d24e16597005af753d16000d9456c2a2623c8c9116f1c78f498362d6e8b",
+    "lib/bindings/xmail/test/content_contract.xl": "388a4f3b50f2f4a7ce8ef389cee263a61130e9603c31cb6cf39eb632a0960abc",
+    "lib/bindings/xmail/test/content_failures.xl": "28572477425fa4cc0efbcc0f48f5691c56131b6c78a812ea4680d047c8b7afa5",
+    "lib/bindings/xmail/test/fields_contract.xl": "182751bd2134efa5523257fb84c4053394916b7b8eddc1a3aef58fe6ac3e3859",
+    "lib/bindings/xmail/test/message_contract.xl": "f274ed1c855338de9630e3ae2505de1441979b91324fff13e88c9051e9cbada6",
+    "lib/bindings/xmail/test/message_failures.xl": "a53238c85ca3383d5138bc491e338e6d7f3fa5435fcf7bea7db7c72bb2684dbc",
+    "lib/bindings/xmail/test/native_binding_contract.xl": "5d6ae1d2778e4ee5b41f57596b557b9b7e17741ba916263e05536eea6b8a4d8b",
+    "lib/bindings/xmail/test/native_peer.c": "254e4d09a00f6a4b8a34768664e507222d8c1ae823b247e761fb2dcea0d9a0bd",
+    "lib/bindings/xmail/vendor/.gitattributes": "7edfb98ce047e3845dcc9980e416c71f223095856ed5a439c0f108633535f9bd",
+    "lib/bindings/xmail/vendor/LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+    "lib/bindings/xmail/vendor/xmail.h": "17a1e00d74f3d811aa9493cac745fb6847494fec58f43b04b5315dbccde5d0e4",
+    "lib/bindings/xmail/xlang.package.json": "0cec4ca20f11c40479d297fbff25d3768083e3a99fd6490951d501fcf3840504",
+    "lib/bindings/xmqtt/hosted/win_stack_probe.S": "23130e615000925d6ecdc705cec5f1ba1cfb85d48f072b779b44707699a76070",
+    "src/runtime/xl6_host_xrt.h": "511285dda32f38c4e5937663929bec384094778338ee7fd11efa47fd42e4ea33",
+    "src/runtime/xl6_host_xrt_symbols.h": "750d8f176145abe96d4b1f6875de06b10eadbc5a66e0fcf970a474b32aaafcab",
+    "tools/check_xhttp_client.py": "0e0bd96e4768cc72efbed3464d64c11dd7851defe0500c794d941e12bf05b9d5",
+    "tools/check_xhttp_native.py": "0ab294ba728529be2274efb4639684db7464e7b55972d41a59916a8b4c6a6b52",
+    "tools/check_xhttp_policy.py": "8a3526646e573a71e862050a49b15395a26c51798cbff7b486c836af69c62d90",
+    "tools/check_xhttp_server_bench.py": "fcf85942da473d94ef37b4744c8785f8c551401769411c7b6f2dd8921f128a04",
+    "tools/check_xhttp_server_surface.py": "1fd770f5c6f376595ea2341007232084774b8e2c754d029e39ca4d23f1cc8f12",
+    "tools/check_xjwt.py": "1c18875130ecd2667e1d4aabe650bc36d1f77a34572195bce3da9a648e221161",
+    "tools/check_xmail_bench.py": "fd54036b5fc6d5bda7390bc9b3036c10b652769a7a78efb9890642023248e860",
+    "tools/check_xmail_content.py": "1f17ddd79515442adb61ab01b58e73bf2bbeb712d6da40f034403b74c1e38f53",
+    "tools/check_xmail_products.py": "274cf606348d38b708d206665bff29c22f6a7e80e452125b137c781a46e10f19",
+    "tools/inventory_xrt_extlibs.py": "85f76770f41613c64e7f6fe244373f4f11106d6dcbc43df83e5c014af97b5434",
+    "tools/snapshot_xrt_extlibs.py": "3b51aefbae18f8de5e0b68b4377fa64fc40cf9fa69d92ec0a75ae8f74de522d0",
+    "tools/stage_xjwt_dynamic.py": "992cadaea9eb35d1845dae4f4d0986cce796619ddf2e226a1adc4755a14b7e5c",
+    "tools/stage_xmail_native.py": "f2be44b682c80c1ae61e2df7962e2fb71fe5f92db25cf6c58343ee04509ffa29",
+    "tools/stage_xrt_source_package.py": "b9c9741d065a8ebf5e0ce9e53d63518b3dcb5faaae18a56bfcf5acf9a296f10b",
+    "tools/test_check_xmail_products.py": "8f3f3387cdf68f5cdea294a512129e9dd1fb42ccaaaa0b39412f0d0ad7fd1216",
+    "tools/test_xrt_declaration_probe.py": "bff116624ee84fa428b8ff9dd6c79eadac0e6625a404d837d49389e1ebe21e63",
+    "tools/xrt_declaration_probe.py": "bf3bd6ca4afda11f223a5ff52a7806817ac423718d4298e133422429ebbeb2b9"
+  },
+  "legacy": {
+    "manifest": {
+      "path": "release/win_x64/extlibs/xmail/xlang.package.json",
+      "sha256": "f04c085395d28fc8bd1460a92dcaf7cd2be7dbdd5d0e5a9d25b87a271139a23a"
+    },
+    "source": {
+      "path": "release/win_x64/extlibs/xmail/src/xlang/xmail.xl",
+      "sha256": "3518c12f8274fb5bf4a3923bac6d0689c439287478a610c514b1276474059cdf"
+    },
+    "preservedEntryPoints": [
+      "address",
+      "attachment",
+      "message",
+      "lastError",
+      "valid",
+      "compose",
+      "parse",
+      "parseLimits",
+      "Message",
+      "SmtpConfig",
+      "SmtpAuth",
+      "SmtpReply",
+      "SmtpClient",
+      "Pop3Config",
+      "Pop3Auth",
+      "Pop3Reply",
+      "Pop3Stat",
+      "Pop3ListItem",
+      "Pop3UidlItem",
+      "Pop3Line",
+      "Pop3Client",
+      "ImapConfig",
+      "ImapAuth",
+      "ImapResponse",
+      "ImapEvent",
+      "ImapMailbox",
+      "ImapClient"
+    ],
+    "notReplaced": [
+      "message, attachment, compose, parse, parseLimits and Message object tree",
+      "SMTP, POP3 and IMAP clients and configuration types",
+      "legacy loopback, declaration and ownership cases"
+    ]
+  },
+  "allFourCounts": {
+    "aliases": 4,
+    "callbackFields": 0,
+    "callbacks": 1,
+    "enumerators": 115,
+    "functions": 280,
+    "macros": 98,
+    "records": 99,
+    "fields": 316
+  },
+  "coverage": {
+    "total": 89,
+    "nativeContentExports": 87,
+    "uniqueFunctions": 43,
+    "unmapped": 46,
+    "constants": 40,
+    "viewClasses": 5,
+    "viewFields": 39,
+    "protocolFunctionsPending": 191
+  },
+  "contract": [
+    "Address validation uses the original bool ABI. Address decomposition uses the same call with outputs. An inline adapter converts bool to the compiler status type. False predicates remain false.",
+    "Newly allocated XRT text and byte buffers carry explicit lengths. Borrowed field slices become independent text or bytes on demand. Absent and empty fields remain distinct. Raw mail accepts binary data including zero bytes.",
+    "Address arrays map to an array of xmailaddress records with explicit lengths for names and addresses. Dates preserve xtime and offset in seconds. Wire parsing preserves pending, dot termination and consumed lengths.",
+    "The message and four cursor owners hold the original immutable byte value. Independent header and multipart cursors retain it past parent close. Multipart retains the boundary separately. Each owner releases its inputs and storage on drop or rollback.",
+    "Cursors update only after successful native advancement. End clears the current view. Native errors remain exceptional. An allocation failure while copying a selected slice can be retried without advancing.",
+    "Native code and public headers are from the pinned mail product. Dependencies used by the consumer adapter are checked separately against the provider and host. XRT Core used by upstream tests, compiler header, provider SDK and runtime libraries have separate identities.",
+    "Source and native checks include independent AOT execution. Static and dynamic shared consumers each execute twice and unload. A traced copy of the failure test records budget, allocations and live storage after warming. Measurement programs use the identical package archive and compiler in the first clean extraction."
+  ],
+  "performance": {
+    "comparison": "Same provider and executable per linkage, one first operation then 256 warm operations per fresh process. Alternating pairs, 21 for each message scenario and 5 for each MIME regression. Excludes process startup and module initialization. Each pair checks actual imports, source files and provider identity.",
+    "costs": [
+      "Inspect and lookup parse each time. Multipart adds a second owner, two parts and a terminal next call. C holds stack views. The language takes a reference to each input, stores a native owner, registers a managed root, validates view access and drops resources. Error scopes and cleanup remain active. Three measured allocations per new managed view, zero in C.",
+      "Lookup adds two owned byte copies for the field name and value. Reuse opens one message per batch. The reuse C helper reads lengths on borrowed slices. The owned C control copies and releases both results using xrtValueBytes like the generated code. Both C reuse loops are in a single handwritten call. The language loop still checks native access and projects the status and both outputs for each lookup.",
+      "The 41.10 to 68.23 ratios of warm time medians apply to the three short-message create-and-close tests only. The two-copy C control on a reused message reduces the warm ratio to 2.08 to 2.17. These observations exclude module load, initialization, realistic large inputs and retained result lifetimes. No zero-overhead claim."
+    ],
+    "generatedSha256": "1b4f4cd8f6597b30a5315a638ca77102d8a0590f02db8f21a22a7aaaa36b81ac",
+    "callLines": {
+      "xl6MailMessageParse(": [
+        1404,
+        1772,
+        2159,
+        2723
+      ],
+      "xl6MailMessageHeader(": [
+        1871,
+        2385
+      ],
+      "xl6MailMultipartFromMessage(": [
+        2828
+      ],
+      "xl6MailMultipartNext(": [
+        2915
+      ],
+      "xrtValueBytes(native_raw.": [
+        1877,
+        1882,
+        2391,
+        2396
+      ],
+      "xl6ForeignResultProbeReserveRootV1(": [
+        1400,
+        1768,
+        2155,
+        2719,
+        2824
+      ],
+      "xl6ForeignViewCallBeginV1(": [
+        1501,
+        1868,
+        2382,
+        2819,
+        2913,
+        2951
+      ],
+      "xl6ForeignViewCloseV1(": [
+        1464,
+        1475,
+        1833,
+        1844,
+        2334,
+        2345,
+        2784,
+        2795,
+        2877,
+        2888
+      ]
+    }
+  },
+  "limitations": [
+    "46 xmail functions remain, including Write, message composition, builders, trees and network configuration. No standalone ximap, xpop3 or xsmtp language binding credit.",
+    "The compiler still rejects bool at result slot zero in @c_outputs(-1,5). The C controls distinguish successful size queries and short writes. Network consumers need three private absolute-deadline Core calls and shared internal mail interfaces.",
+    "Legacy package remains in use. No runtime, compiler, active SDK, service or release change. Ubuntu failed before execution with Wsl/Service/CreateInstance/CreateVm/HCS/0x800705aa. No Linux qualification."
+  ],
+  "platforms": {
+    "win": {
+      "compiler": "xlang 0.6.2 (0x00000602)",
+      "compilerSha256": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b",
+      "toolchainSha256": {
+        "xl.dll": "554b2268415446a6dfa404e8769460419e10663a4250ebdd1a7cb45f9017b412",
+        "xlc.dll": "3fb949326f5167b36dae9cac7c42565be3afddbf8cd4ba2d1e3c273945b468e4"
+      },
+      "compilerHeaderSha256": "1bf78a7cc3d8537c20a8fb5498a267fd88181f4c7a916412b7dbaa510616ca0c",
+      "providerSDK": "E:/xlang-acceptance/xhttp-server-router-20261214/sdk-win",
+      "build": {
+        "platform": "win_x64",
+        "nativeCompiler": "gcc (GCC) 16.2.0",
+        "sdkSha256": "420fe7cc8d307fd8981c753b05d0442282a474b58e749f15e8fdbe5244ee9384",
+        "upstreamSha256": "17a1e00d74f3d811aa9493cac745fb6847494fec58f43b04b5315dbccde5d0e4",
+        "exports": [
+          "xl6XmailNativeBindV1",
+          "xrtMailAddress",
+          "xrtMailAddressCursorInit",
+          "xrtMailAddressList",
+          "xrtMailAddressListWrite",
+          "xrtMailAddressNext",
+          "xrtMailAddressValid",
+          "xrtMailAddressWrite",
+          "xrtMailBase64",
+          "xrtMailBase64Decode",
+          "xrtMailBase64DecodeWrite",
+          "xrtMailBase64Write",
+          "xrtMailBoundary",
+          "xrtMailBoundaryValid",
+          "xrtMailBoundaryWrite",
+          "xrtMailBuilderAddressHeader",
+          "xrtMailBuilderBody",
+          "xrtMailBuilderFinish",
+          "xrtMailBuilderHeader",
+          "xrtMailBuilderHeaderBlock",
+          "xrtMailBuilderHeadersEnd",
+          "xrtMailBuilderInit",
+          "xrtMailBuilderMultipart",
+          "xrtMailBuilderPartBegin",
+          "xrtMailBuilderWordHeader",
+          "xrtMailCharsetSupported",
+          "xrtMailCharsetToUtf8",
+          "xrtMailCharsetToUtf8Write",
+          "xrtMailCompose",
+          "xrtMailComposeWrite",
+          "xrtMailCrlf",
+          "xrtMailCrlfWrite",
+          "xrtMailDate",
+          "xrtMailDateParse",
+          "xrtMailDateWrite",
+          "xrtMailDispositionParse",
+          "xrtMailDot",
+          "xrtMailDotDecode",
+          "xrtMailDotDecodeWrite",
+          "xrtMailDotLine",
+          "xrtMailDotWrite",
+          "xrtMailDotWriterFinish",
+          "xrtMailDotWriterInit",
+          "xrtMailDotWriterWrite",
+          "xrtMailHeader",
+          "xrtMailHeaderCursorInit",
+          "xrtMailHeaderNameValid",
+          "xrtMailHeaderNext",
+          "xrtMailHeaderUnfold",
+          "xrtMailHeaderUnfoldWrite",
+          "xrtMailHeaderValueValid",
+          "xrtMailHeaderWrite",
+          "xrtMailLineRead",
+          "xrtMailMediaTypeParse",
+          "xrtMailMessageBody",
+          "xrtMailMessageBodyWrite",
+          "xrtMailMessageHeader",
+          "xrtMailMessageId",
+          "xrtMailMessageIdParse",
+          "xrtMailMessageIdWrite",
+          "xrtMailMessageInit",
+          "xrtMailMessageParse",
+          "xrtMailMessageTransfer",
+          "xrtMailMessageValid",
+          "xrtMailMultipartCursorInit",
+          "xrtMailMultipartMarkWrite",
+          "xrtMailMultipartNext",
+          "xrtMailParam",
+          "xrtMailParamCursorInit",
+          "xrtMailParamDecodeWrite",
+          "xrtMailParamFind",
+          "xrtMailParamFindWrite",
+          "xrtMailParamNext",
+          "xrtMailParamWrite",
+          "xrtMailQp",
+          "xrtMailQpDecode",
+          "xrtMailQpDecodeWrite",
+          "xrtMailQpWrite",
+          "xrtMailTransferParse",
+          "xrtMailTreeFree",
+          "xrtMailTreeLimitsInit",
+          "xrtMailTreeLimitsValid",
+          "xrtMailTreeParse",
+          "xrtMailWordDecode",
+          "xrtMailWordDecodeWrite",
+          "xrtMailWordEncode",
+          "xrtMailWordEncodeWrite",
+          "xrtMailWordParse"
+        ],
+        "imports": [
+          "xrtBase64Decode",
+          "xrtBase64DecodeNew",
+          "xrtBase64Encode",
+          "xrtClearError",
+          "xrtDateTimeParse",
+          "xrtFree",
+          "xrtGetError",
+          "xrtMalloc",
+          "xrtNow",
+          "xrtRealloc",
+          "xrtSecureRandom",
+          "xrtSetErrorInfo",
+          "xrtTimeMake",
+          "xrtTimeSplitAt",
+          "xrtTimeWrite",
+          "xrtUtf8Decode",
+          "xrtUtf8Encode",
+          "xrtUtf8Valid"
+        ],
+        "viewImports": [
+          "xrtFree",
+          "xrtMailAddressCursorInit",
+          "xrtMailHeaderCursorInit",
+          "xrtMailMessageParse",
+          "xrtMailMultipartCursorInit",
+          "xrtMailParamCursorInit",
+          "xrtMalloc",
+          "xrtSetErrorTake",
+          "xrtTakeError",
+          "xrtValueGetBytes",
+          "xrtValueRelease",
+          "xrtValueRetain"
+        ],
+        "viewObjectSha256": "bacddac5ec97632c2c187285820f544e94051e49198ace8eb2156e7647f5f70a",
+        "auditSha256": "5b25795cef4586cb09d0574c99b39207bcf8c47a5f84e2b49a62c2098913ce6c",
+        "layoutSha256": "c9a8ab9dfd9d927e2774df4def80bde1e7ca68581d553c714b1aa9494afa5cb6",
+        "stackSha256": "23130e615000925d6ecdc705cec5f1ba1cfb85d48f072b779b44707699a76070",
+        "hostHeaderSha256": "511285dda32f38c4e5937663929bec384094778338ee7fd11efa47fd42e4ea33",
+        "archiveSha256": "ec2f90823c6d8871306fd7c8d2cfe6d057503c7d353ab61566665c5ad0bf7df1",
+        "imageSha256": "fcd9a6ea5e784c04d179d73e9569dfd33076443e097901931684a2ca4b085e35",
+        "manifestSha256": "d9d0cf3308b2e0289ce27876050771fd76f196e7ff8b470b97fef219fc7a6d0b",
+        "variantManifestSha256": "59d668988eb8742fe4d815d905c9d7a02273e68bae03fd84830751f01eed4f67"
+      },
+      "checkedSurface": {
+        "compiler": "gcc (GCC) 16.2.0",
+        "hostSha256": "750d8f176145abe96d4b1f6875de06b10eadbc5a66e0fcf970a474b32aaafcab",
+        "offline": {
+          "constants": {
+            "XMAIL_ADDRESS_DEFAULT": 0,
+            "XMAIL_ADDRESS_GROUP_BEGIN": 2,
+            "XMAIL_ADDRESS_GROUP_END": 3,
+            "XMAIL_ADDRESS_MAILBOX": 1,
+            "XMAIL_ADDRESS_SMTPUTF8": 1,
+            "XMAIL_DATE_RELAXED": 1,
+            "XMAIL_DATE_STRICT": 0,
+            "XMAIL_ERROR_ADDRESS": 1606,
+            "XMAIL_ERROR_AUTH": 1610,
+            "XMAIL_ERROR_CALLBACK": 1611,
+            "XMAIL_ERROR_CHARSET": 1605,
+            "XMAIL_ERROR_CONFIG": 1601,
+            "XMAIL_ERROR_ENCODING": 1604,
+            "XMAIL_ERROR_HEADER": 1603,
+            "XMAIL_ERROR_LIMIT": 1609,
+            "XMAIL_ERROR_LINE": 1602,
+            "XMAIL_ERROR_MIME": 1607,
+            "XMAIL_ERROR_PROTOCOL": 1608,
+            "XMAIL_ID_DEFAULT": 0,
+            "XMAIL_ID_UTF8": 1,
+            "XMAIL_NEXT_END": 0,
+            "XMAIL_NEXT_ERROR": -1,
+            "XMAIL_NEXT_ITEM": 1,
+            "XMAIL_PARAM_ENCODING_AUTO": 0,
+            "XMAIL_PARAM_ENCODING_QUOTED": 2,
+            "XMAIL_PARAM_ENCODING_TOKEN": 1,
+            "XMAIL_PARAM_ENCODING_UTF8": 3,
+            "XMAIL_QP_BINARY": 0,
+            "XMAIL_QP_RELAXED_SOFT_BREAK": 2,
+            "XMAIL_QP_TEXT": 1,
+            "XMAIL_TRANSFER_7BIT": 1,
+            "XMAIL_TRANSFER_8BIT": 2,
+            "XMAIL_TRANSFER_BASE64": 5,
+            "XMAIL_TRANSFER_BINARY": 3,
+            "XMAIL_TRANSFER_QUOTED_PRINTABLE": 4,
+            "XMAIL_TRANSFER_UNKNOWN": 0,
+            "XMAIL_WORD_BASE64": 0,
+            "XMAIL_WORD_Q": 1,
+            "XMAIL_WORD_RELAXED": 1,
+            "XMAIL_WORD_STRICT": 0
+          },
+          "exports": [
+            "xrtMailAddress",
+            "xrtMailAddressCursorInit",
+            "xrtMailAddressList",
+            "xrtMailAddressListWrite",
+            "xrtMailAddressNext",
+            "xrtMailAddressValid",
+            "xrtMailAddressWrite",
+            "xrtMailBase64",
+            "xrtMailBase64Decode",
+            "xrtMailBase64DecodeWrite",
+            "xrtMailBase64Write",
+            "xrtMailBoundary",
+            "xrtMailBoundaryValid",
+            "xrtMailBoundaryWrite",
+            "xrtMailBuilderAddressHeader",
+            "xrtMailBuilderBody",
+            "xrtMailBuilderFinish",
+            "xrtMailBuilderHeader",
+            "xrtMailBuilderHeaderBlock",
+            "xrtMailBuilderHeadersEnd",
+            "xrtMailBuilderInit",
+            "xrtMailBuilderMultipart",
+            "xrtMailBuilderPartBegin",
+            "xrtMailBuilderWordHeader",
+            "xrtMailCharsetSupported",
+            "xrtMailCharsetToUtf8",
+            "xrtMailCharsetToUtf8Write",
+            "xrtMailCompose",
+            "xrtMailComposeWrite",
+            "xrtMailCrlf",
+            "xrtMailCrlfWrite",
+            "xrtMailDate",
+            "xrtMailDateParse",
+            "xrtMailDateWrite",
+            "xrtMailDispositionParse",
+            "xrtMailDot",
+            "xrtMailDotDecode",
+            "xrtMailDotDecodeWrite",
+            "xrtMailDotLine",
+            "xrtMailDotWrite",
+            "xrtMailDotWriterFinish",
+            "xrtMailDotWriterInit",
+            "xrtMailDotWriterWrite",
+            "xrtMailHeader",
+            "xrtMailHeaderCursorInit",
+            "xrtMailHeaderNameValid",
+            "xrtMailHeaderNext",
+            "xrtMailHeaderUnfold",
+            "xrtMailHeaderUnfoldWrite",
+            "xrtMailHeaderValueValid",
+            "xrtMailHeaderWrite",
+            "xrtMailLineRead",
+            "xrtMailMediaTypeParse",
+            "xrtMailMessageBody",
+            "xrtMailMessageBodyWrite",
+            "xrtMailMessageHeader",
+            "xrtMailMessageId",
+            "xrtMailMessageIdParse",
+            "xrtMailMessageIdWrite",
+            "xrtMailMessageInit",
+            "xrtMailMessageParse",
+            "xrtMailMessageTransfer",
+            "xrtMailMessageValid",
+            "xrtMailMultipartCursorInit",
+            "xrtMailMultipartMarkWrite",
+            "xrtMailMultipartNext",
+            "xrtMailParam",
+            "xrtMailParamCursorInit",
+            "xrtMailParamDecodeWrite",
+            "xrtMailParamFind",
+            "xrtMailParamFindWrite",
+            "xrtMailParamNext",
+            "xrtMailParamWrite",
+            "xrtMailQp",
+            "xrtMailQpDecode",
+            "xrtMailQpDecodeWrite",
+            "xrtMailQpWrite",
+            "xrtMailTransferParse",
+            "xrtMailTreeFree",
+            "xrtMailTreeLimitsInit",
+            "xrtMailTreeLimitsValid",
+            "xrtMailTreeParse",
+            "xrtMailWordDecode",
+            "xrtMailWordDecodeWrite",
+            "xrtMailWordEncode",
+            "xrtMailWordEncodeWrite",
+            "xrtMailWordParse"
+          ],
+          "mapping": {
+            "xrtMailAddress": {
+              "members": {
+                "address": "pointer and length to owned output"
+              }
+            },
+            "xrtMailAddressCursorInit": {
+              "members": {
+                "AddressCursor.open": "owned view retaining immutable input"
+              }
+            },
+            "xrtMailAddressList": {
+              "members": {
+                "addressList": "pointer and length to owned output"
+              }
+            },
+            "xrtMailAddressNext": {
+              "members": {
+                "AddressCursor.next": "cursor with on-demand field copies"
+              }
+            },
+            "xrtMailAddressValid": {
+              "members": {
+                "addressParts": "typed status and result projection",
+                "addressValid": "direct"
+              }
+            },
+            "xrtMailBase64": {
+              "members": {
+                "base64": "pointer and length to owned output"
+              }
+            },
+            "xrtMailBase64Decode": {
+              "members": {
+                "base64Decode": "pointer and length to owned output"
+              }
+            },
+            "xrtMailBoundary": {
+              "members": {
+                "boundary": "pointer and length to owned output"
+              }
+            },
+            "xrtMailBoundaryValid": {
+              "members": {
+                "boundaryValid": "direct"
+              }
+            },
+            "xrtMailCharsetSupported": {
+              "members": {
+                "charsetSupported": "direct"
+              }
+            },
+            "xrtMailCharsetToUtf8": {
+              "members": {
+                "charsetToUtf8": "pointer and length to owned output"
+              }
+            },
+            "xrtMailCrlf": {
+              "members": {
+                "crlf": "pointer and length to owned output"
+              }
+            },
+            "xrtMailDate": {
+              "members": {
+                "date": "pointer and length to owned output"
+              }
+            },
+            "xrtMailDateParse": {
+              "members": {
+                "dateParse": "typed status and result projection"
+              }
+            },
+            "xrtMailDispositionParse": {
+              "members": {
+                "dispositionParse": "typed status and result projection"
+              }
+            },
+            "xrtMailDot": {
+              "members": {
+                "dot": "pointer and length to owned output"
+              }
+            },
+            "xrtMailDotDecode": {
+              "members": {
+                "dotDecode": "pointer and length to owned output"
+              }
+            },
+            "xrtMailDotLine": {
+              "members": {
+                "dotLine": "typed status and result projection"
+              }
+            },
+            "xrtMailHeader": {
+              "members": {
+                "header": "pointer and length to owned output"
+              }
+            },
+            "xrtMailHeaderCursorInit": {
+              "members": {
+                "HeaderCursor.open": "owned view retaining immutable input",
+                "MessageView.headerCursor": "owned view retaining immutable input"
+              }
+            },
+            "xrtMailHeaderNameValid": {
+              "members": {
+                "headerNameValid": "direct"
+              }
+            },
+            "xrtMailHeaderNext": {
+              "members": {
+                "HeaderCursor.next": "cursor with on-demand field copies"
+              }
+            },
+            "xrtMailHeaderUnfold": {
+              "members": {
+                "headerUnfold": "pointer and length to owned output"
+              }
+            },
+            "xrtMailHeaderValueValid": {
+              "members": {
+                "headerValueValid": "direct"
+              }
+            },
+            "xrtMailLineRead": {
+              "members": {
+                "lineRead": "typed status and result projection"
+              }
+            },
+            "xrtMailMediaTypeParse": {
+              "members": {
+                "mediaTypeParse": "typed status and result projection"
+              }
+            },
+            "xrtMailMessageBody": {
+              "members": {
+                "MessageView.body": "pointer and length to owned output"
+              }
+            },
+            "xrtMailMessageHeader": {
+              "members": {
+                "MessageView.header": "typed status and result projection"
+              }
+            },
+            "xrtMailMessageId": {
+              "members": {
+                "messageId": "pointer and length to owned output"
+              }
+            },
+            "xrtMailMessageIdParse": {
+              "members": {
+                "messageIdParse": "typed status and result projection"
+              }
+            },
+            "xrtMailMessageParse": {
+              "members": {
+                "MessageView.parse": "owned view retaining immutable input"
+              }
+            },
+            "xrtMailMessageTransfer": {
+              "members": {
+                "MessageView.transfer": "typed status and result projection"
+              }
+            },
+            "xrtMailMultipartCursorInit": {
+              "members": {
+                "MessageView.multipartCursor": "owned view retaining immutable input",
+                "MultipartCursor.open": "owned view retaining immutable input"
+              }
+            },
+            "xrtMailMultipartNext": {
+              "members": {
+                "MultipartCursor.next": "cursor with on-demand field copies"
+              }
+            },
+            "xrtMailParam": {
+              "members": {
+                "param": "pointer and length to owned output"
+              }
+            },
+            "xrtMailParamCursorInit": {
+              "members": {
+                "ParamCursor.open": "owned view retaining immutable input"
+              }
+            },
+            "xrtMailParamNext": {
+              "members": {
+                "ParamCursor.next": "cursor with on-demand field copies"
+              }
+            },
+            "xrtMailQp": {
+              "members": {
+                "qp": "pointer and length to owned output"
+              }
+            },
+            "xrtMailQpDecode": {
+              "members": {
+                "qpDecode": "pointer and length to owned output"
+              }
+            },
+            "xrtMailTransferParse": {
+              "members": {
+                "transferParse": "direct"
+              }
+            },
+            "xrtMailWordDecode": {
+              "members": {
+                "wordDecode": "pointer and length to owned output"
+              }
+            },
+            "xrtMailWordEncode": {
+              "members": {
+                "wordEncode": "pointer and length to owned output"
+              }
+            },
+            "xrtMailWordParse": {
+              "members": {
+                "wordParse": "typed status and result projection"
+              }
+            }
+          },
+          "objectSha256": "70856f576b51a70a1a3a5a933b781eb47aea0a61008d81adcb3790d9deda013c",
+          "resident": [
+            "xrtBase64Decode",
+            "xrtBase64DecodeNew",
+            "xrtBase64Encode",
+            "xrtClearError",
+            "xrtDateTimeParse",
+            "xrtFree",
+            "xrtGetError",
+            "xrtMalloc",
+            "xrtNow",
+            "xrtRealloc",
+            "xrtSecureRandom",
+            "xrtSetErrorInfo",
+            "xrtTimeMake",
+            "xrtTimeSplitAt",
+            "xrtTimeWrite",
+            "xrtUtf8Decode",
+            "xrtUtf8Encode",
+            "xrtUtf8Valid"
+          ],
+          "viewFields": {
+            "AddressCursor": {
+              "address": "Current.Address",
+              "domain": "Current.Domain",
+              "done": "Cursor.Done",
+              "flags": "Cursor.Flags",
+              "inGroup": "Cursor.InGroup",
+              "kind": "Current.Kind",
+              "local": "Current.Local",
+              "name": "Current.Name",
+              "position": "Cursor.Position",
+              "source": "Current.Source"
+            },
+            "HeaderCursor": {
+              "done": "Cursor.Done",
+              "name": "Current.Name",
+              "position": "Cursor.Position",
+              "value": "Current.Value"
+            },
+            "MessageView": {
+              "headerCount": "HeaderCount",
+              "headers": "Headers",
+              "rawBody": "Body",
+              "source": "Source"
+            },
+            "MultipartCursor": {
+              "body": "Current.Body",
+              "closed": "Cursor.Closed",
+              "done": "Cursor.Done",
+              "epilogue": "Cursor.Epilogue",
+              "headers": "Current.Headers",
+              "maxParts": "Cursor.MaxParts",
+              "parts": "Cursor.Parts",
+              "position": "Cursor.Position",
+              "preamble": "Cursor.Preamble",
+              "source": "Current.Source"
+            },
+            "ParamCursor": {
+              "continued": "Current.Continued",
+              "done": "Cursor.Done",
+              "extended": "Current.Extended",
+              "name": "Current.Name",
+              "position": "Cursor.Position",
+              "quoted": "Current.Quoted",
+              "rawName": "Current.RawName",
+              "rawValue": "Current.RawValue",
+              "section": "Current.Section",
+              "source": "Current.Source",
+              "value": "Current.Value"
+            }
+          }
+        },
+        "products": {
+          "ximap": {
+            "counts": {
+              "aliases": 1,
+              "callbackFields": 0,
+              "callbacks": 0,
+              "enumerators": 41,
+              "functions": 101,
+              "macros": 43,
+              "records": 41
+            },
+            "fields": 117,
+            "inventorySha256": "076d3ecc6687df25c851f1db093dd080012a6456cf9b7ab6c43aa0ba55677294",
+            "missingResident": [],
+            "objectSha256": "387bccfcd34c7b48065b92346f1ef866fd4cf81a512f14f238cdfff85e275380",
+            "probeSha256": "a1b66717e385896e2ff7293baff74afd190e27e9dfb703b82a5c4de0b51fa565",
+            "sourceSha256": "05efd8f37ea9ee5fd083ed33ca4e176ee4e1bc55d7d2333c2864bc79f4fb7cca",
+            "unitSha256": "1ebff3ee3e8f8210f615bc420949648c0520fe01c02e7429b39e0b11a37f9803",
+            "unmapped": [
+              "xrtImapAppendConfigInit",
+              "xrtImapAppendResultInit",
+              "xrtImapAtomCursorInit",
+              "xrtImapAtomNext",
+              "xrtImapAtomValid",
+              "xrtImapAuthConfigInit",
+              "xrtImapAuthConfigValid",
+              "xrtImapBodyChildCursorInit",
+              "xrtImapBodyChildNext",
+              "xrtImapBodyParamCursorInit",
+              "xrtImapBodyParamNext",
+              "xrtImapBodyParse",
+              "xrtImapCapability",
+              "xrtImapClientAbort",
+              "xrtImapClientAppend",
+              "xrtImapClientAppendBegin",
+              "xrtImapClientAppendEnd",
+              "xrtImapClientAppendLimit",
+              "xrtImapClientAppendRemaining",
+              "xrtImapClientAppendWrite",
+              "xrtImapClientAuth",
+              "xrtImapClientBegin",
+              "xrtImapClientBeginCopy",
+              "xrtImapClientBeginExpunge",
+              "xrtImapClientBeginFetch",
+              "xrtImapClientBeginIdle",
+              "xrtImapClientBeginList",
+              "xrtImapClientBeginMove",
+              "xrtImapClientBeginParts",
+              "xrtImapClientBeginSearch",
+              "xrtImapClientBeginStatus",
+              "xrtImapClientBeginStore",
+              "xrtImapClientBodyBytes",
+              "xrtImapClientBodyWrite",
+              "xrtImapClientCapabilities",
+              "xrtImapClientCheck",
+              "xrtImapClientClose",
+              "xrtImapClientCloseMailbox",
+              "xrtImapClientCommandLimit",
+              "xrtImapClientCompress",
+              "xrtImapClientCompressed",
+              "xrtImapClientConfigInit",
+              "xrtImapClientConfigValid",
+              "xrtImapClientContinue",
+              "xrtImapClientCreateMailbox",
+              "xrtImapClientDeleteMailbox",
+              "xrtImapClientDestroy",
+              "xrtImapClientEndIdle",
+              "xrtImapClientExamine",
+              "xrtImapClientLastResponse",
+              "xrtImapClientLiteralRemaining",
+              "xrtImapClientLogout",
+              "xrtImapClientMessageTree",
+              "xrtImapClientNext",
+              "xrtImapClientNoop",
+              "xrtImapClientOpen",
+              "xrtImapClientReadLiteral",
+              "xrtImapClientReceive",
+              "xrtImapClientRefresh",
+              "xrtImapClientRenameMailbox",
+              "xrtImapClientSecurity",
+              "xrtImapClientSelect",
+              "xrtImapClientSend",
+              "xrtImapClientSendParts",
+              "xrtImapClientState",
+              "xrtImapClientSubscribe",
+              "xrtImapClientTag",
+              "xrtImapClientUnselect",
+              "xrtImapClientUnsubscribe",
+              "xrtImapClientWrite",
+              "xrtImapCodeParse",
+              "xrtImapCommand",
+              "xrtImapCommandWrite",
+              "xrtImapCompressConfigInit",
+              "xrtImapCompressConfigValid",
+              "xrtImapDataCursorInit",
+              "xrtImapDataNext",
+              "xrtImapESearchCursorInit",
+              "xrtImapESearchNext",
+              "xrtImapESearchParse",
+              "xrtImapFetchCursorContinue",
+              "xrtImapFetchCursorInit",
+              "xrtImapFetchNext",
+              "xrtImapFetchParse",
+              "xrtImapFlagCursorInit",
+              "xrtImapFlagNext",
+              "xrtImapListParse",
+              "xrtImapLiteralParse",
+              "xrtImapMailboxInfoInit",
+              "xrtImapMailboxInfoUpdate",
+              "xrtImapNumberParse",
+              "xrtImapQuote",
+              "xrtImapQuoteWrite",
+              "xrtImapResponseParse",
+              "xrtImapSearchCursorInit",
+              "xrtImapSearchNext",
+              "xrtImapSequenceSetValid",
+              "xrtImapStatusCursorInit",
+              "xrtImapStatusNext",
+              "xrtImapStatusParse",
+              "xrtImapStringWrite"
+            ],
+            "xmailImports": [
+              "__xrtMailAuthFieldValid",
+              "__xrtMailAuthFree",
+              "__xrtMailAuthOauthBearer",
+              "__xrtMailAuthPlain",
+              "__xrtMailAuthXoauth2",
+              "__xrtMailTextDestroy",
+              "__xrtMailTextSet",
+              "__xrtMailTransportAbort",
+              "__xrtMailTransportAbortPreserveError",
+              "__xrtMailTransportClose",
+              "__xrtMailTransportDeflateStart",
+              "__xrtMailTransportDeflated",
+              "__xrtMailTransportDestroy",
+              "__xrtMailTransportLine",
+              "__xrtMailTransportOpen",
+              "__xrtMailTransportRead",
+              "__xrtMailTransportSend",
+              "__xrtMailTransportStartTls",
+              "__xrtMailTransportWrite",
+              "__xrtMailUint64Write",
+              "xrtMailNetConfigInit",
+              "xrtMailNetConfigValid",
+              "xrtMailTreeLimitsInit",
+              "xrtMailTreeLimitsValid",
+              "xrtMailTreeParse"
+            ]
+          },
+          "xmail": {
+            "counts": {
+              "aliases": 1,
+              "callbackFields": 0,
+              "callbacks": 1,
+              "enumerators": 53,
+              "functions": 89,
+              "macros": 21,
+              "records": 38
+            },
+            "fields": 145,
+            "inventorySha256": "8d4cf47f2552000d51636e8cd0bc35ca0e59116cdb28aac1b8050adf1bc20782",
+            "missingResident": [
+              "__xrtNetConnect",
+              "__xrtNetStreamRecv",
+              "__xrtNetStreamWait"
+            ],
+            "objectSha256": "0f3bc63abeab0a6b0c06ae89561d598981d18b1d43894d7174e8ec60f25c68cf",
+            "probeSha256": "abceaeed63f14df78e8f7843467e4a07ab55b7b91347a149911e4649888f6acd",
+            "sourceSha256": "17a1e00d74f3d811aa9493cac745fb6847494fec58f43b04b5315dbccde5d0e4",
+            "unitSha256": "4fa49eb53f129d94217b5a35e8cc448bcac669929cad5d0e022b3f19a4c80423",
+            "unmapped": [
+              "xrtMailAddressListWrite",
+              "xrtMailAddressWrite",
+              "xrtMailBase64DecodeWrite",
+              "xrtMailBase64Write",
+              "xrtMailBoundaryWrite",
+              "xrtMailBuilderAddressHeader",
+              "xrtMailBuilderBody",
+              "xrtMailBuilderFinish",
+              "xrtMailBuilderHeader",
+              "xrtMailBuilderHeaderBlock",
+              "xrtMailBuilderHeadersEnd",
+              "xrtMailBuilderInit",
+              "xrtMailBuilderMultipart",
+              "xrtMailBuilderPartBegin",
+              "xrtMailBuilderWordHeader",
+              "xrtMailCharsetToUtf8Write",
+              "xrtMailCompose",
+              "xrtMailComposeWrite",
+              "xrtMailCrlfWrite",
+              "xrtMailDateWrite",
+              "xrtMailDotDecodeWrite",
+              "xrtMailDotWrite",
+              "xrtMailDotWriterFinish",
+              "xrtMailDotWriterInit",
+              "xrtMailDotWriterWrite",
+              "xrtMailHeaderUnfoldWrite",
+              "xrtMailHeaderWrite",
+              "xrtMailMessageBodyWrite",
+              "xrtMailMessageIdWrite",
+              "xrtMailMessageInit",
+              "xrtMailMessageValid",
+              "xrtMailMultipartMarkWrite",
+              "xrtMailNetConfigInit",
+              "xrtMailNetConfigValid",
+              "xrtMailParamDecodeWrite",
+              "xrtMailParamFind",
+              "xrtMailParamFindWrite",
+              "xrtMailParamWrite",
+              "xrtMailQpDecodeWrite",
+              "xrtMailQpWrite",
+              "xrtMailTreeFree",
+              "xrtMailTreeLimitsInit",
+              "xrtMailTreeLimitsValid",
+              "xrtMailTreeParse",
+              "xrtMailWordDecodeWrite",
+              "xrtMailWordEncodeWrite"
+            ],
+            "xmailImports": []
+          },
+          "xpop3": {
+            "counts": {
+              "aliases": 1,
+              "callbackFields": 0,
+              "callbacks": 0,
+              "enumerators": 10,
+              "functions": 47,
+              "macros": 17,
+              "records": 10
+            },
+            "fields": 23,
+            "inventorySha256": "c87fbec23ad3e87c99e9e6d32a2305553da757cae56a92bf876b4896c3e4d26d",
+            "missingResident": [],
+            "objectSha256": "ca362b49619e2433a9748a9f4680577ae4bbfd521bb6941ee8dccf68aae985b6",
+            "probeSha256": "bff4de277089deb68884e6c7e437198ab29e68fecfe00f915e7aaef551939d02",
+            "sourceSha256": "0a29e83127657270f62bbb8f3321cd38fa297a9ecea77aae00b80d3bff07035a",
+            "unitSha256": "6eee6bcba8ce5ecd7033aba5f94159f6e28f921611c13e04a9caa684e4d04890",
+            "unmapped": [
+              "xrtPop3AuthConfigInit",
+              "xrtPop3AuthConfigValid",
+              "xrtPop3Capability",
+              "xrtPop3CapabilityParse",
+              "xrtPop3ClientAbort",
+              "xrtPop3ClientAuth",
+              "xrtPop3ClientAuthLine",
+              "xrtPop3ClientBegin",
+              "xrtPop3ClientCapabilities",
+              "xrtPop3ClientClose",
+              "xrtPop3ClientCommand",
+              "xrtPop3ClientConfigInit",
+              "xrtPop3ClientConfigValid",
+              "xrtPop3ClientDelete",
+              "xrtPop3ClientDestroy",
+              "xrtPop3ClientLastReply",
+              "xrtPop3ClientLine",
+              "xrtPop3ClientList",
+              "xrtPop3ClientListAll",
+              "xrtPop3ClientLogin",
+              "xrtPop3ClientNext",
+              "xrtPop3ClientNoop",
+              "xrtPop3ClientOpen",
+              "xrtPop3ClientQuit",
+              "xrtPop3ClientReceive",
+              "xrtPop3ClientReset",
+              "xrtPop3ClientRetr",
+              "xrtPop3ClientRetrBytes",
+              "xrtPop3ClientRetrTree",
+              "xrtPop3ClientRetrWrite",
+              "xrtPop3ClientSaslMechanisms",
+              "xrtPop3ClientSecurity",
+              "xrtPop3ClientSend",
+              "xrtPop3ClientStat",
+              "xrtPop3ClientState",
+              "xrtPop3ClientTop",
+              "xrtPop3ClientTopBytes",
+              "xrtPop3ClientTopWrite",
+              "xrtPop3ClientUidl",
+              "xrtPop3ClientUidlAll",
+              "xrtPop3Command",
+              "xrtPop3CommandWrite",
+              "xrtPop3ListParse",
+              "xrtPop3ReplyParse",
+              "xrtPop3SaslMechanism",
+              "xrtPop3StatParse",
+              "xrtPop3UidlParse"
+            ],
+            "xmailImports": [
+              "__xrtMailAuthFieldValid",
+              "__xrtMailAuthFree",
+              "__xrtMailAuthOauthBearer",
+              "__xrtMailAuthPlain",
+              "__xrtMailAuthXoauth2",
+              "__xrtMailTextDestroy",
+              "__xrtMailTextSet",
+              "__xrtMailTransportAbort",
+              "__xrtMailTransportAbortPreserveError",
+              "__xrtMailTransportClose",
+              "__xrtMailTransportDestroy",
+              "__xrtMailTransportLine",
+              "__xrtMailTransportOpen",
+              "__xrtMailTransportSend",
+              "__xrtMailTransportStartTls",
+              "__xrtMailUint64Write",
+              "xrtMailDotLine",
+              "xrtMailNetConfigInit",
+              "xrtMailNetConfigValid",
+              "xrtMailTreeLimitsInit",
+              "xrtMailTreeLimitsValid",
+              "xrtMailTreeParse"
+            ]
+          },
+          "xsmtp": {
+            "counts": {
+              "aliases": 1,
+              "callbackFields": 0,
+              "callbacks": 0,
+              "enumerators": 11,
+              "functions": 43,
+              "macros": 17,
+              "records": 10
+            },
+            "fields": 31,
+            "inventorySha256": "3c5ef457f9c5f882248477597e4dcae2a76477bd41a8e6826801fe7e6429e063",
+            "missingResident": [],
+            "objectSha256": "33fc0b17662514efedd027c046a3468321e65da92679f34d8d756b859fcebbfa",
+            "probeSha256": "d533253d5bc70acdbb016daaa16864d368f0357ec223962bb3d9ca305b6451ff",
+            "sourceSha256": "5eff53950c5dfb8fc924cd8e348179c69e85a212a5d1d876105ebeba4bb316f8",
+            "unitSha256": "dc6e2b5a26dab241de5bb8cf58473272008ac2ba6f44765b3f2b05ce2d84aadc",
+            "unmapped": [
+              "xrtSmtpAuthConfigInit",
+              "xrtSmtpAuthConfigValid",
+              "xrtSmtpCapability",
+              "xrtSmtpCapabilityAdd",
+              "xrtSmtpCapabilityParse",
+              "xrtSmtpClientAbort",
+              "xrtSmtpClientAuth",
+              "xrtSmtpClientAuthLine",
+              "xrtSmtpClientAuthenticated",
+              "xrtSmtpClientBdat",
+              "xrtSmtpClientBdatBegin",
+              "xrtSmtpClientBdatEnd",
+              "xrtSmtpClientBdatWrite",
+              "xrtSmtpClientCapabilities",
+              "xrtSmtpClientClose",
+              "xrtSmtpClientCommand",
+              "xrtSmtpClientConfigInit",
+              "xrtSmtpClientConfigValid",
+              "xrtSmtpClientData",
+              "xrtSmtpClientDataBegin",
+              "xrtSmtpClientDataEnd",
+              "xrtSmtpClientDataWrite",
+              "xrtSmtpClientDestroy",
+              "xrtSmtpClientLastReply",
+              "xrtSmtpClientMail",
+              "xrtSmtpClientNoop",
+              "xrtSmtpClientOpen",
+              "xrtSmtpClientQuit",
+              "xrtSmtpClientRcpt",
+              "xrtSmtpClientReceive",
+              "xrtSmtpClientReset",
+              "xrtSmtpClientSecurity",
+              "xrtSmtpClientSend",
+              "xrtSmtpClientSizeLimit",
+              "xrtSmtpClientState",
+              "xrtSmtpCommand",
+              "xrtSmtpCommandWrite",
+              "xrtSmtpPathValid",
+              "xrtSmtpReplyLineParse",
+              "xrtSmtpReplyParserInit",
+              "xrtSmtpReplyRead",
+              "xrtSmtpSubmit",
+              "xrtSmtpSubmitEnvelope"
+            ],
+            "xmailImports": [
+              "__xrtMailAuthEncode",
+              "__xrtMailAuthFieldValid",
+              "__xrtMailAuthFree",
+              "__xrtMailAuthOauthBearer",
+              "__xrtMailAuthPlain",
+              "__xrtMailAuthXoauth2",
+              "__xrtMailTextDestroy",
+              "__xrtMailTextSet",
+              "__xrtMailTransportAbort",
+              "__xrtMailTransportAbortPreserveError",
+              "__xrtMailTransportClose",
+              "__xrtMailTransportDestroy",
+              "__xrtMailTransportLine",
+              "__xrtMailTransportOpen",
+              "__xrtMailTransportSend",
+              "__xrtMailTransportStartTls",
+              "__xrtMailUint64Write",
+              "xrtMailComposeWrite",
+              "xrtMailDotWrite",
+              "xrtMailDotWriterFinish",
+              "xrtMailDotWriterInit",
+              "xrtMailDotWriterWrite",
+              "xrtMailMessageValid",
+              "xrtMailNetConfigInit",
+              "xrtMailNetConfigValid"
+            ]
+          }
+        },
+        "revision": "4dec969efdfbebbe08760d19787b8277dbcbec11",
+        "scope": "compiler ABI probes and relocatable objects only, no provider or delivery credit",
+        "sdkSha256": "420fe7cc8d307fd8981c753b05d0442282a474b58e749f15e8fdbe5244ee9384"
+      },
+      "checks": {
+        "source": {
+          "outputs": {
+            "compose_header": "Weekly report",
+            "encode_attachment": "attachment bytes 4 encoded bytes 10",
+            "convert_body": "café",
+            "format_envelope": "Alice <alice@example.org>\nTue, 02 Jan 2024 03:04:05 +0800",
+            "read_address_group": "mailboxes 2",
+            "read_message": "decoded bytes 4",
+            "read_multipart": "parts 2",
+            "content_contract": "xmail content passed",
+            "content_failures": "xmail errors and allocation recovery passed",
+            "fields_contract": "xmail fields, addresses, MIME parameters and wire passed",
+            "message_contract": "xmail message, independent cursors and binary parts passed",
+            "message_failures": "xmail malformed fields, limits, closure and allocation recovery passed"
+          },
+          "passed": {
+            "jit": 12,
+            "standalone": 12
+          }
+        },
+        "native": {
+          "outputs": {
+            "compose_header": "Weekly report",
+            "encode_attachment": "attachment bytes 4 encoded bytes 10",
+            "convert_body": "café",
+            "format_envelope": "Alice <alice@example.org>\nTue, 02 Jan 2024 03:04:05 +0800",
+            "read_address_group": "mailboxes 2",
+            "read_message": "decoded bytes 4",
+            "read_multipart": "parts 2",
+            "content_contract": "xmail content passed",
+            "content_failures": "xmail errors and allocation recovery passed",
+            "fields_contract": "xmail fields, addresses, MIME parameters and wire passed",
+            "message_contract": "xmail message, independent cursors and binary parts passed",
+            "message_failures": "xmail malformed fields, limits, closure and allocation recovery passed",
+            "native_binding_contract": "xmail provider rejected ABI and symbol mismatches"
+          },
+          "passed": {
+            "jit": 38,
+            "standalone": 37
+          }
+        }
+      },
+      "executions": 99,
+      "heapTrace": {
+        "compilerSha256": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b",
+        "testSha256": "a53238c85ca3383d5138bc491e338e6d7f3fa5435fcf7bea7db7c72bb2684dbc",
+        "traceSourceSha256": "9f1d907aedee3e5a815659eaa46fd8b112b5ad78c6cf824864cf6fc73bde6f1c",
+        "runs": {
+          "static": {
+            "firstSuccess": 15,
+            "sweeps": 8,
+            "liveCount": 12717,
+            "liveBytes": 5206233,
+            "allocations": 2824,
+            "frees": 2824,
+            "logSha256": "d5aaae93f6f376d258c0770ab2994db0190859ce96c71826f6f72729b5ca9d00"
+          },
+          "dynamic": {
+            "firstSuccess": 15,
+            "sweeps": 8,
+            "liveCount": 12725,
+            "liveBytes": 5206409,
+            "allocations": 2824,
+            "frees": 2824,
+            "logSha256": "0e34e224bec9a563faf35c0c4317758e70d62675528960ad7d59a765743d6cb1"
+          }
+        }
+      },
+      "upstreamControls": {
+        "revision": "3b99afa8daf45dd680f0b01710f5112fa85c8899",
+        "archiveSha256": "de603063d1c2751ade7f6dfed3b6b3d41db5582c41ff4a404efac272567f832e",
+        "coreSha256": "19ecca293cee7408cc0638636f5adb16d464e9b8df6af67f22c28318ce200859",
+        "tests": {
+          "test_mail_header": {
+            "status": 0,
+            "logSha256": "18a44b1dce4c7511a5df1ea890e242678387bb86a5906b512dc836760cf11ce8",
+            "sourceSha256": "6ab6e0e471e06c94e2deffd7ab2f38cb5007e845aa0fb3acac7cfa70a9ac39d6"
+          },
+          "test_mail_word": {
+            "status": 0,
+            "logSha256": "a9eda16efeaba8fb70c4657faa22fab426fae52b579c6ab469a00562acdcbab6",
+            "sourceSha256": "f4d831dcf53d29f645b2a52e4bce2362c9e48182f4e64d6895ce276c05233653"
+          },
+          "test_mail_address": {
+            "status": 0,
+            "logSha256": "9cced7a542908d1407ac34d2dbdc6d7e8e54461345eaa41379003f7e2ecd62d5",
+            "sourceSha256": "8121f44ac24df9e739505c753752695c804bb84de18b02c1ffe9de7fdda369b2"
+          },
+          "test_mail_date": {
+            "status": 0,
+            "logSha256": "712fc0bd6e0c7dc16f063d8822c00d0c246d2a1794e487a76c936166e8f6597e",
+            "sourceSha256": "0878ff697519ae2e878e572a2d730c9da49c90729319259d521982d88452f374"
+          },
+          "test_mail_id": {
+            "status": 0,
+            "logSha256": "359b5d9658851c94bf9ab174fd195761242c1c919f34a57db3abdfff11e50ef5",
+            "sourceSha256": "386f09b41567bb313b93ece65c84d7a6b2ab0e491f86e54f6399238cfcfa4ea1"
+          },
+          "test_mail_param": {
+            "status": 0,
+            "logSha256": "5f3126e1282c1de51ca9f74047c799507942568e8bcf2499607e6cab5d154807",
+            "sourceSha256": "18aa665c3bb539d714cd0cd340564e5979b2f822ef16422aaa859e19faf46d39"
+          },
+          "test_mail_message": {
+            "status": 0,
+            "logSha256": "f937e85c995c6d18c664121e4fc1601810ba17cfc5113b35787cae3f7e376029",
+            "sourceSha256": "d9cf223492be860f3710c491a557460349bf8c5df573484e9d3dcc2c2e5e6be7"
+          },
+          "test_mail_wire": {
+            "status": 0,
+            "logSha256": "867d584865fce8568ff409606437f51d31adfeff5ebbd1e95cff101f6266da96",
+            "sourceSha256": "100621e288caecd97359192fc948889f7cde0fa60bbefe42ee9b5e43590dfe34"
+          },
+          "test_mail_multipart": {
+            "status": 0,
+            "logSha256": "6b536cc3e139cbdb738efe2b224aeae20a373ce3a2c82b98b1718cfc4e76b8a4",
+            "sourceSha256": "4cd7440adfbc60b5f8412cf07d15cb4e6157d2fc6960e6e6498396569bbfa2d3"
+          },
+          "test_mail_alloc_oom": {
+            "status": 0,
+            "logSha256": "6a6bc09efad132ae55483023116a56c0271904e4ee05d351511fd624e8efd138",
+            "sourceSha256": "a50b5ba485836afa2235c1819bd60d03ad010d8af1f2d9e92f95992d5cc2e64a"
+          }
+        }
+      },
+      "restoredArchive": {
+        "compilerSha256": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b",
+        "archive": "E:\\xlang-acceptance\\xmail-message-20261214\\retest-win\\xmail-message-win-x64.zip",
+        "archiveSha256": "07de207ffabe150c06fb22094502025a766f22eb4e4071e5b81dfb002d31f43c",
+        "restoredFileCount": 29,
+        "restoredFilesSha256": "008dc15b35bc5b28277c9712d2947f39c08746712368391e37c78e30309a97b0",
+        "testSha256": "f274ed1c855338de9630e3ae2505de1441979b91324fff13e88c9051e9cbada6",
+        "failureSha256": "a53238c85ca3383d5138bc491e338e6d7f3fa5435fcf7bea7db7c72bb2684dbc",
+        "moduleSourceSha256": "adae76edebc1366da8a1f74c137d4edfa6fc71c636b67751efa5665e6144eace",
+        "loaderSha256": "076eaefa2ec20d02eb5e74ac109b9c96450ff10f0e39db4dd0012b98eac94bda",
+        "variants": {
+          "module-static": {
+            "inputsSha256": "4902cf72669e7b733521fc39086ed472f3be1104e249bc2c0beafc321252827d",
+            "imageSha256": "3485df258e1d2353c5986f161a2914decf0002192da76cdc2d7bb17db9f97101",
+            "imports": [
+              "msvcrt.dll",
+              "kernel32.dll"
+            ],
+            "stdout": "xmail message, independent cursors and binary parts passed\nxmail message, independent cursors and binary parts passed\nmail shared consumer and selected providers physically unloaded"
+          },
+          "module-dynamic": {
+            "inputsSha256": "6a15690477c6bc6185c521b73b2bcbce9e9a026ff44a3a4fb419e41e12e08057",
+            "imageSha256": "9836e3b932c3af6c01ffb2a1c4fc7b4fbf0e3532f956b9b63e5b68f01246c659",
+            "imports": [
+              "msvcrt.dll",
+              "xmail_native.dll",
+              "kernel32.dll",
+              "ucrtbase.dll"
+            ],
+            "stdout": "xmail message, independent cursors and binary parts passed\nxmail message, independent cursors and binary parts passed\nmail shared consumer and selected providers physically unloaded"
+          }
+        }
+      },
+      "negativeCompilations": {
+        "return": {
+          "status": 1,
+          "sourceSha256": "ebbe1ef79d602da3b88ab071b983a1ab49e9e8a2395573514c86cfc000f1152c",
+          "logSha256": "711a565f730e5570aad624125b8542832c7e506ae2e7d23b8f6c5fd853668db7"
+        },
+        "length": {
+          "status": 1,
+          "sourceSha256": "fe0a70acb6ad7d05c487d24789198c95a8dce8deb4283be156b64dc6ceb7f27b",
+          "logSha256": "8238ebba0c51d20bbff97e411082f2d05f1aae6d8e7001f55f75f28b5c9f510a"
+        },
+        "callback": {
+          "status": 1,
+          "sourceSha256": "167e49274de917e39266bb8a7a73d3013051da2a2815ba37bb2e534a3fb93acd",
+          "logSha256": "a7d9139da8878338837a7df43fde3f9c407d1f53d643558623e126a3bebd14f0"
+        },
+        "child": {
+          "status": 1,
+          "sourceSha256": "07a166f5ea46a7561f2b8979af475eabe8a1655488932364e052e68cf1babdb1",
+          "logSha256": "2f915a318a7219e013b2f70a22d16a948a9915cdf311fd3ea9ef4fb5feea8d31"
+        },
+        "field": {
+          "status": 1,
+          "sourceSha256": "4099e959c7b49e3a734d36a677ac9198d2f0bb0e5affc4b9b1cfbfc8a5f0b651",
+          "logSha256": "6bbfd2bf16dc6f8610bd6775683c4c3995fccd334c94f8bfb3727cc1d25fdf3a"
+        },
+        "header-limit": {
+          "status": 1,
+          "sourceSha256": "1623914f606f1b492ac7ac0f8f39bd2f963297ba9113a0245324d70d68196da4",
+          "logSha256": "35245d69cc6f8b8a5eec09a813c5762da5534b0ca59cf6495546a8e9d6b8e45f"
+        },
+        "error": {
+          "status": 1,
+          "sourceSha256": "9f54ca4f62261d8c9abe2809e7617babc148ed823537a9242e8fe69af5e4728a",
+          "logSha256": "9bef1da01af0518163c86d430fe177df04ce242f79a4d1e7fac9991b65626ca2"
+        },
+        "flag": {
+          "status": 1,
+          "sourceSha256": "5d9bbb1c510de374345116ed0c2c018692ef371095d4e43213126e76ea14c271",
+          "logSha256": "787bf6f3b67f368ab449af3b9f15c76144176c0d7b3930e8f5bd9f61f70bf0bb"
+        },
+        "compilerLimitation": {
+          "status": 1,
+          "sourceSha256": "71a15adc3bd9626ee243dcac89396c7126f9a0ec004991eb8fc573f96e4d3391",
+          "logSha256": "ff835a33c198970c20f793f85571b1e2dda282b189c8017b3aafa759b73c9904"
+        }
+      },
+      "writeDiagnostic": {
+        "compilerSha256": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b",
+        "runs": {
+          "control-static": {
+            "status": 0,
+            "logSha256": "93d546a7ab9051c2bdca707dfbe26ae4d833c8c162708f63e5ec17123e1dab23"
+          },
+          "direct-static": {
+            "status": 1,
+            "logSha256": "af89a9cbd5646f77587df54392bb87ba1f85d44d0717223ece30897c8b827cf5"
+          },
+          "control-dynamic": {
+            "status": 0,
+            "logSha256": "93d546a7ab9051c2bdca707dfbe26ae4d833c8c162708f63e5ec17123e1dab23"
+          },
+          "direct-dynamic": {
+            "status": 1,
+            "logSha256": "af89a9cbd5646f77587df54392bb87ba1f85d44d0717223ece30897c8b827cf5"
+          }
+        }
+      },
+      "benchmark": {
+        "message": {
+          "static-inspect": {
+            "imageSha256": "cd962fc905f79b01e6cda55c6ea326a8b21b55af86c88342c9b0a30cfc8dc1f1",
+            "inputsSha256": "71dbb23501fe542cb34740a6a7c7561b6fba4e524e4acaac7db1e8662d486765",
+            "imports": [
+              "msvcrt.dll",
+              "kernel32.dll",
+              "SHELL32.dll"
+            ],
+            "compilerSha256": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b",
+            "linkage": "static",
+            "pairs": 21,
+            "warm": 256,
+            "samplesSha256": "ad4e6c72802a985668ddef93145cb46f8443d40f9a0bb9bf22acc52b6823bd0f",
+            "measurements": {
+              "cold": {
+                "c": {
+                  "samples": 21,
+                  "medianMicroseconds": 3.600027412176132,
+                  "microsecondsRange": [
+                    2.400018274784088,
+                    4.799920134246349
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 21,
+                  "medianMicroseconds": 58.3999790251255,
+                  "microsecondsRange": [
+                    42.69997589290142,
+                    93.999900855124
+                  ],
+                  "medianAllocations": 3.0,
+                  "allocationRange": [
+                    3.0,
+                    3.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "ratioOfTimeMedians": 16.2221
+              },
+              "warm": {
+                "c": {
+                  "samples": 21,
+                  "medianMicroseconds": 0.15429714039782993,
+                  "microsecondsRange": [
+                    0.11718748282874003,
+                    0.25000008463393897
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 21,
+                  "medianMicroseconds": 10.24414086714387,
+                  "microsecondsRange": [
+                    6.6796874307328835,
+                    12.024218449369073
+                  ],
+                  "medianAllocations": 3.0,
+                  "allocationRange": [
+                    3.0,
+                    3.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "ratioOfTimeMedians": 66.3923
+              }
+            }
+          },
+          "static-lookup": {
+            "imageSha256": "cd962fc905f79b01e6cda55c6ea326a8b21b55af86c88342c9b0a30cfc8dc1f1",
+            "inputsSha256": "71dbb23501fe542cb34740a6a7c7561b6fba4e524e4acaac7db1e8662d486765",
+            "imports": [
+              "msvcrt.dll",
+              "kernel32.dll",
+              "SHELL32.dll"
+            ],
+            "compilerSha256": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b",
+            "linkage": "static",
+            "pairs": 21,
+            "warm": 256,
+            "samplesSha256": "47e8edf1580857db89a2861b949f571b93dff2934fc64f05b8a4aec7736859a3",
+            "measurements": {
+              "cold": {
+                "c": {
+                  "samples": 21,
+                  "medianMicroseconds": 4.00003045797348,
+                  "microsecondsRange": [
+                    3.200024366378784,
+                    5.399924702942371
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 21,
+                  "medianMicroseconds": 60.09999196976423,
+                  "microsecondsRange": [
+                    39.69995304942131,
+                    97.90004696696997
+                  ],
+                  "medianAllocations": 5.0,
+                  "allocationRange": [
+                    5.0,
+                    5.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "ratioOfTimeMedians": 15.0249
+              },
+              "warm": {
+                "c": {
+                  "samples": 21,
+                  "medianMicroseconds": 0.25742201614775695,
+                  "microsecondsRange": [
+                    0.20585957827279344,
+                    0.3968752935179509
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 21,
+                  "medianMicroseconds": 11.986327990598511,
+                  "microsecondsRange": [
+                    8.025780971365748,
+                    16.264452824543696
+                  ],
+                  "medianAllocations": 5.0,
+                  "allocationRange": [
+                    5.0,
+                    5.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "ratioOfTimeMedians": 46.5629
+              }
+            }
+          },
+          "static-multipart": {
+            "imageSha256": "cd962fc905f79b01e6cda55c6ea326a8b21b55af86c88342c9b0a30cfc8dc1f1",
+            "inputsSha256": "71dbb23501fe542cb34740a6a7c7561b6fba4e524e4acaac7db1e8662d486765",
+            "imports": [
+              "msvcrt.dll",
+              "kernel32.dll",
+              "SHELL32.dll"
+            ],
+            "compilerSha256": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b",
+            "linkage": "static",
+            "pairs": 21,
+            "warm": 256,
+            "samplesSha256": "3c13c997580cbceca9116e3797c936c39dbc8d161a8c6817f6a1f25ac2671611",
+            "measurements": {
+              "cold": {
+                "c": {
+                  "samples": 21,
+                  "medianMicroseconds": 7.200054824352264,
+                  "microsecondsRange": [
+                    5.00003807246685,
+                    25.699962861835957
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 21,
+                  "medianMicroseconds": 78.30001413822174,
+                  "microsecondsRange": [
+                    51.3000413775444,
+                    100.09994730353355
+                  ],
+                  "medianAllocations": 6.0,
+                  "allocationRange": [
+                    6.0,
+                    6.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "ratioOfTimeMedians": 10.8749
+              },
+              "warm": {
+                "c": {
+                  "samples": 21,
+                  "medianMicroseconds": 0.3054688022530172,
+                  "microsecondsRange": [
+                    0.21132791516720317,
+                    0.7945313882373739
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 21,
+                  "medianMicroseconds": 20.841406239924254,
+                  "microsecondsRange": [
+                    13.372656212595757,
+                    26.717968921730062
+                  ],
+                  "medianAllocations": 6.0,
+                  "allocationRange": [
+                    6.0,
+                    6.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "ratioOfTimeMedians": 68.2276
+              }
+            }
+          },
+          "static-reuse": {
+            "imageSha256": "cd962fc905f79b01e6cda55c6ea326a8b21b55af86c88342c9b0a30cfc8dc1f1",
+            "inputsSha256": "71dbb23501fe542cb34740a6a7c7561b6fba4e524e4acaac7db1e8662d486765",
+            "imports": [
+              "msvcrt.dll",
+              "kernel32.dll",
+              "SHELL32.dll"
+            ],
+            "compilerSha256": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b",
+            "linkage": "static",
+            "pairs": 21,
+            "warm": 256,
+            "samplesSha256": "a253f18d9f3890f4cd2924a11dbc2bb48c6a1b1124cbad4f11acb8a7451a420f",
+            "measurements": {
+              "cold": {
+                "c": {
+                  "samples": 21,
+                  "medianMicroseconds": 22.000051103532314,
+                  "microsecondsRange": [
+                    14.79999627918005,
+                    35.70003900676966
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 21,
+                  "medianMicroseconds": 59.699988923966885,
+                  "microsecondsRange": [
+                    41.79996903985739,
+                    71.80008105933666
+                  ],
+                  "medianAllocations": 5.0,
+                  "allocationRange": [
+                    5.0,
+                    5.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "ratioOfTimeMedians": 2.7136
+              },
+              "warm": {
+                "c": {
+                  "samples": 21,
+                  "medianMicroseconds": 0.12148439054726623,
+                  "microsecondsRange": [
+                    0.09218774721375667,
+                    0.20156267055426724
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 21,
+                  "medianMicroseconds": 4.087499746674439,
+                  "microsecondsRange": [
+                    2.5113281481026206,
+                    5.171875272935722
+                  ],
+                  "medianAllocations": 2.01171875,
+                  "allocationRange": [
+                    2.01171875,
+                    2.01171875
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "ratioOfTimeMedians": 33.6463
+              }
+            }
+          },
+          "static-owned": {
+            "imageSha256": "cd962fc905f79b01e6cda55c6ea326a8b21b55af86c88342c9b0a30cfc8dc1f1",
+            "inputsSha256": "71dbb23501fe542cb34740a6a7c7561b6fba4e524e4acaac7db1e8662d486765",
+            "imports": [
+              "msvcrt.dll",
+              "kernel32.dll",
+              "SHELL32.dll"
+            ],
+            "compilerSha256": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b",
+            "linkage": "static",
+            "pairs": 21,
+            "warm": 256,
+            "samplesSha256": "dccc57f23fb4f15fa995d21dc3e1fed611caa3f52bf7565730aca9492ca2a8d1",
+            "measurements": {
+              "cold": {
+                "c": {
+                  "samples": 21,
+                  "medianMicroseconds": 24.50007013976574,
+                  "microsecondsRange": [
+                    16.10000617802143,
+                    31.200004741549492
+                  ],
+                  "medianAllocations": 2.0,
+                  "allocationRange": [
+                    2.0,
+                    2.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 21,
+                  "medianMicroseconds": 63.19989915937185,
+                  "microsecondsRange": [
+                    42.90009383112192,
+                    75.60010999441147
+                  ],
+                  "medianAllocations": 5.0,
+                  "allocationRange": [
+                    5.0,
+                    5.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "ratioOfTimeMedians": 2.5796
+              },
+              "warm": {
+                "c": {
+                  "samples": 21,
+                  "medianMicroseconds": 2.0394531929923687,
+                  "microsecondsRange": [
+                    1.2374998732411768,
+                    2.4898440642573405
+                  ],
+                  "medianAllocations": 2.0,
+                  "allocationRange": [
+                    2.0,
+                    2.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 21,
+                  "medianMicroseconds": 4.238281235302566,
+                  "microsecondsRange": [
+                    2.5847657525446266,
+                    5.28085911355447
+                  ],
+                  "medianAllocations": 2.01171875,
+                  "allocationRange": [
+                    2.01171875,
+                    2.01171875
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "ratioOfTimeMedians": 2.0781
+              }
+            }
+          },
+          "dynamic-inspect": {
+            "imageSha256": "ac20e948c048d03dfa5f87b387316bba6b5e814bd0b9264c02ca416ab7fd6fd5",
+            "inputsSha256": "483409ee0ce0978788e4196e445e01e64e5eaf20b8e201cd1b65b7e412e3db49",
+            "imports": [
+              "msvcrt.dll",
+              "xmail_native.dll",
+              "kernel32.dll",
+              "SHELL32.dll",
+              "ws2_32.dll",
+              "IPHLPAPI.dll",
+              "ucrtbase.dll"
+            ],
+            "compilerSha256": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b",
+            "linkage": "dynamic",
+            "pairs": 21,
+            "warm": 256,
+            "samplesSha256": "a5392880eebbd61b078bd3791f97c954fa3b4a9ee2606d10e01bedb22a79e2fb",
+            "measurements": {
+              "cold": {
+                "c": {
+                  "samples": 21,
+                  "medianMicroseconds": 5.900044925510883,
+                  "microsecondsRange": [
+                    4.09991480410099,
+                    9.899958968162537
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 21,
+                  "medianMicroseconds": 63.8000201433897,
+                  "microsecondsRange": [
+                    44.29998807609081,
+                    135.1999817416072
+                  ],
+                  "medianAllocations": 3.0,
+                  "allocationRange": [
+                    3.0,
+                    3.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "ratioOfTimeMedians": 10.8135
+              },
+              "warm": {
+                "c": {
+                  "samples": 21,
+                  "medianMicroseconds": 0.16953117665252648,
+                  "microsecondsRange": [
+                    0.11718748282874003,
+                    0.4019530024379492
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 21,
+                  "medianMicroseconds": 11.26992174249608,
+                  "microsecondsRange": [
+                    7.266406100825407,
+                    14.49453156965319
+                  ],
+                  "medianAllocations": 3.0,
+                  "allocationRange": [
+                    3.0,
+                    3.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "ratioOfTimeMedians": 66.477
+              }
+            }
+          },
+          "dynamic-lookup": {
+            "imageSha256": "ac20e948c048d03dfa5f87b387316bba6b5e814bd0b9264c02ca416ab7fd6fd5",
+            "inputsSha256": "483409ee0ce0978788e4196e445e01e64e5eaf20b8e201cd1b65b7e412e3db49",
+            "imports": [
+              "msvcrt.dll",
+              "xmail_native.dll",
+              "kernel32.dll",
+              "SHELL32.dll",
+              "ws2_32.dll",
+              "IPHLPAPI.dll",
+              "ucrtbase.dll"
+            ],
+            "compilerSha256": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b",
+            "linkage": "dynamic",
+            "pairs": 21,
+            "warm": 256,
+            "samplesSha256": "4d5660cf2b60b56988b76d79d6f47e0488e65554200d22246ac731e5173315e1",
+            "measurements": {
+              "cold": {
+                "c": {
+                  "samples": 21,
+                  "medianMicroseconds": 7.800059393048286,
+                  "microsecondsRange": [
+                    5.500041879713535,
+                    10.599964298307896
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 21,
+                  "medianMicroseconds": 60.999998822808266,
+                  "microsecondsRange": [
+                    44.599990360438824,
+                    84.4000605866313
+                  ],
+                  "medianAllocations": 5.0,
+                  "allocationRange": [
+                    5.0,
+                    5.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "ratioOfTimeMedians": 7.8205
+              },
+              "warm": {
+                "c": {
+                  "samples": 21,
+                  "medianMicroseconds": 0.3082031980738975,
+                  "microsecondsRange": [
+                    0.2078127181448508,
+                    0.37382824302767403
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 21,
+                  "medianMicroseconds": 12.667187547776848,
+                  "microsecondsRange": [
+                    8.537109351891559,
+                    16.408203009632416
+                  ],
+                  "medianAllocations": 5.0,
+                  "allocationRange": [
+                    5.0,
+                    5.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "ratioOfTimeMedians": 41.1001
+              }
+            }
+          },
+          "dynamic-multipart": {
+            "imageSha256": "ac20e948c048d03dfa5f87b387316bba6b5e814bd0b9264c02ca416ab7fd6fd5",
+            "inputsSha256": "483409ee0ce0978788e4196e445e01e64e5eaf20b8e201cd1b65b7e412e3db49",
+            "imports": [
+              "msvcrt.dll",
+              "xmail_native.dll",
+              "kernel32.dll",
+              "SHELL32.dll",
+              "ws2_32.dll",
+              "IPHLPAPI.dll",
+              "ucrtbase.dll"
+            ],
+            "compilerSha256": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b",
+            "linkage": "dynamic",
+            "pairs": 21,
+            "warm": 256,
+            "samplesSha256": "8f9f5d4eed92fd798ea5a17cb89fc8c136b380cf801817c4de49476c3f2bae97",
+            "measurements": {
+              "cold": {
+                "c": {
+                  "samples": 21,
+                  "medianMicroseconds": 14.699995517730713,
+                  "microsecondsRange": [
+                    9.499955922365189,
+                    31.30000550299883
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 21,
+                  "medianMicroseconds": 87.49996777623892,
+                  "microsecondsRange": [
+                    58.29997826367617,
+                    126.30003038793802
+                  ],
+                  "medianAllocations": 6.0,
+                  "allocationRange": [
+                    6.0,
+                    6.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "ratioOfTimeMedians": 5.9524
+              },
+              "warm": {
+                "c": {
+                  "samples": 21,
+                  "medianMicroseconds": 0.3429686330491677,
+                  "microsecondsRange": [
+                    0.213671683013672,
+                    0.44414036892703734
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 21,
+                  "medianMicroseconds": 23.02617212990299,
+                  "microsecondsRange": [
+                    16.25195272936253,
+                    28.486718747444684
+                  ],
+                  "medianAllocations": 6.0,
+                  "allocationRange": [
+                    6.0,
+                    6.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "ratioOfTimeMedians": 67.1378
+              }
+            }
+          },
+          "dynamic-reuse": {
+            "imageSha256": "ac20e948c048d03dfa5f87b387316bba6b5e814bd0b9264c02ca416ab7fd6fd5",
+            "inputsSha256": "483409ee0ce0978788e4196e445e01e64e5eaf20b8e201cd1b65b7e412e3db49",
+            "imports": [
+              "msvcrt.dll",
+              "xmail_native.dll",
+              "kernel32.dll",
+              "SHELL32.dll",
+              "ws2_32.dll",
+              "IPHLPAPI.dll",
+              "ucrtbase.dll"
+            ],
+            "compilerSha256": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b",
+            "linkage": "dynamic",
+            "pairs": 21,
+            "warm": 256,
+            "samplesSha256": "eaf2a5d3771d95f5fb95c5798950a7bd6e1634da9c511a2b55b79f82cf3cb308",
+            "measurements": {
+              "cold": {
+                "c": {
+                  "samples": 21,
+                  "medianMicroseconds": 23.59994687139988,
+                  "microsecondsRange": [
+                    18.600025214254856,
+                    51.299924962222576
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 21,
+                  "medianMicroseconds": 67.80005060136318,
+                  "microsecondsRange": [
+                    46.30000330507755,
+                    87.89997082203627
+                  ],
+                  "medianAllocations": 5.0,
+                  "allocationRange": [
+                    5.0,
+                    5.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "ratioOfTimeMedians": 2.8729
+              },
+              "warm": {
+                "c": {
+                  "samples": 21,
+                  "medianMicroseconds": 0.13242151908343658,
+                  "microsecondsRange": [
+                    0.09257837518816814,
+                    0.2664064595592208
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 21,
+                  "medianMicroseconds": 4.450000233191531,
+                  "microsecondsRange": [
+                    2.698828211578075,
+                    5.412109203462023
+                  ],
+                  "medianAllocations": 2.01171875,
+                  "allocationRange": [
+                    2.01171875,
+                    2.01171875
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "ratioOfTimeMedians": 33.6048
+              }
+            }
+          },
+          "dynamic-owned": {
+            "imageSha256": "ac20e948c048d03dfa5f87b387316bba6b5e814bd0b9264c02ca416ab7fd6fd5",
+            "inputsSha256": "483409ee0ce0978788e4196e445e01e64e5eaf20b8e201cd1b65b7e412e3db49",
+            "imports": [
+              "msvcrt.dll",
+              "xmail_native.dll",
+              "kernel32.dll",
+              "SHELL32.dll",
+              "ws2_32.dll",
+              "IPHLPAPI.dll",
+              "ucrtbase.dll"
+            ],
+            "compilerSha256": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b",
+            "linkage": "dynamic",
+            "pairs": 21,
+            "warm": 256,
+            "samplesSha256": "4186af5cd17eb9790a60d4c2be9e15e7a8f12f29e4d0035cbc3fe37500848edf",
+            "measurements": {
+              "cold": {
+                "c": {
+                  "samples": 21,
+                  "medianMicroseconds": 26.699970476329327,
+                  "microsecondsRange": [
+                    19.000028260052204,
+                    39.50006794184446
+                  ],
+                  "medianAllocations": 2.0,
+                  "allocationRange": [
+                    2.0,
+                    2.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 21,
+                  "medianMicroseconds": 63.30001633614302,
+                  "microsecondsRange": [
+                    45.599997974932194,
+                    103.9999770000577
+                  ],
+                  "medianAllocations": 5.0,
+                  "allocationRange": [
+                    5.0,
+                    5.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "ratioOfTimeMedians": 2.3708
+              },
+              "warm": {
+                "c": {
+                  "samples": 21,
+                  "medianMicroseconds": 1.7609377209737431,
+                  "microsecondsRange": [
+                    1.226953372679418,
+                    2.30351542995777
+                  ],
+                  "medianAllocations": 2.0,
+                  "allocationRange": [
+                    2.0,
+                    2.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 21,
+                  "medianMicroseconds": 3.826953161478741,
+                  "microsecondsRange": [
+                    2.660937298060162,
+                    5.2777340897591785
+                  ],
+                  "medianAllocations": 2.01171875,
+                  "allocationRange": [
+                    2.01171875,
+                    2.01171875
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "ratioOfTimeMedians": 2.1732
+              }
+            }
+          }
+        },
+        "mime": {
+          "static-encode": {
+            "imageSha256": "11c33470af5779f4d1f8f31e114020c17ff9e3455d49e0478bd7a1182e1d2b84",
+            "inputsSha256": "47d2bbc5feef328c408e28ac91fe52f36d473279170fd7030a0f43ba0734e68c",
+            "imports": [
+              "msvcrt.dll",
+              "kernel32.dll",
+              "SHELL32.dll"
+            ],
+            "compilerSha256": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b",
+            "linkage": "static",
+            "pairs": 5,
+            "warm": 256,
+            "samplesSha256": "c4a90287f73e94ea521b659495cbb041582883831f900741eb71e6e8289cf87e",
+            "measurements": {
+              "cold": {
+                "c": {
+                  "samples": 5,
+                  "medianMicroseconds": 21.400046534836292,
+                  "microsecondsRange": [
+                    14.999997802078724,
+                    71.89996540546417
+                  ],
+                  "medianAllocations": 1.0,
+                  "allocationRange": [
+                    1.0,
+                    1.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 5,
+                  "medianMicroseconds": 23.50006252527237,
+                  "microsecondsRange": [
+                    21.000043489038944,
+                    38.20005804300308
+                  ],
+                  "medianAllocations": 1.0,
+                  "allocationRange": [
+                    1.0,
+                    1.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "ratioOfTimeMedians": 1.0981
+              },
+              "warm": {
+                "c": {
+                  "samples": 5,
+                  "medianMicroseconds": 1.1085935511800926,
+                  "microsecondsRange": [
+                    0.9734376362757757,
+                    1.5554687706753612
+                  ],
+                  "medianAllocations": 1.0,
+                  "allocationRange": [
+                    1.0,
+                    1.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 5,
+                  "medianMicroseconds": 1.8609375729283784,
+                  "microsecondsRange": [
+                    1.6984376998152584,
+                    2.0144534573773853
+                  ],
+                  "medianAllocations": 1.0,
+                  "allocationRange": [
+                    1.0,
+                    1.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "ratioOfTimeMedians": 1.6786
+              }
+            }
+          },
+          "static-decode": {
+            "imageSha256": "11c33470af5779f4d1f8f31e114020c17ff9e3455d49e0478bd7a1182e1d2b84",
+            "inputsSha256": "47d2bbc5feef328c408e28ac91fe52f36d473279170fd7030a0f43ba0734e68c",
+            "imports": [
+              "msvcrt.dll",
+              "kernel32.dll",
+              "SHELL32.dll"
+            ],
+            "compilerSha256": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b",
+            "linkage": "static",
+            "pairs": 5,
+            "warm": 256,
+            "samplesSha256": "fe7e867f69c145a9e3d7a85cb3520c633bd10edf5302ade8a9c5dcad69d89dea",
+            "measurements": {
+              "cold": {
+                "c": {
+                  "samples": 5,
+                  "medianMicroseconds": 6.599933840334415,
+                  "microsecondsRange": [
+                    5.299923941493034,
+                    7.5999414548277855
+                  ],
+                  "medianAllocations": 1.0,
+                  "allocationRange": [
+                    1.0,
+                    1.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 5,
+                  "medianMicroseconds": 5.700043402612209,
+                  "microsecondsRange": [
+                    5.200039595365524,
+                    7.7999429777264595
+                  ],
+                  "medianAllocations": 1.0,
+                  "allocationRange": [
+                    1.0,
+                    1.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "ratioOfTimeMedians": 0.8637
+              },
+              "warm": {
+                "c": {
+                  "samples": 5,
+                  "medianMicroseconds": 0.9910154403769411,
+                  "microsecondsRange": [
+                    0.6906252565386239,
+                    1.1296874617983121
+                  ],
+                  "medianAllocations": 1.0,
+                  "allocationRange": [
+                    1.0,
+                    1.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 5,
+                  "medianMicroseconds": 1.140234417107422,
+                  "microsecondsRange": [
+                    0.7351563908741809,
+                    1.3761718946625479
+                  ],
+                  "medianAllocations": 1.0,
+                  "allocationRange": [
+                    1.0,
+                    1.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "ratioOfTimeMedians": 1.1506
+              }
+            }
+          },
+          "dynamic-encode": {
+            "imageSha256": "91584cb0ca214c5d718df6277baf21d45418fde1e9da492e3949564b7326ee4a",
+            "inputsSha256": "b1a80194499258079ea27b7d1b19bfea1465584a369cdcc78e2193c7a74c81eb",
+            "imports": [
+              "msvcrt.dll",
+              "xmail_native.dll",
+              "kernel32.dll",
+              "SHELL32.dll",
+              "ws2_32.dll",
+              "IPHLPAPI.dll",
+              "ucrtbase.dll"
+            ],
+            "compilerSha256": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b",
+            "linkage": "dynamic",
+            "pairs": 5,
+            "warm": 256,
+            "samplesSha256": "9a035eedb6a41057721ea11d778c5c8308cf10c6d54300f094d7ade673497914",
+            "measurements": {
+              "cold": {
+                "c": {
+                  "samples": 5,
+                  "medianMicroseconds": 28.699985705316067,
+                  "microsecondsRange": [
+                    28.59998494386673,
+                    90.50010703504086
+                  ],
+                  "medianAllocations": 1.0,
+                  "allocationRange": [
+                    1.0,
+                    1.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 5,
+                  "medianMicroseconds": 34.2000275850296,
+                  "microsecondsRange": [
+                    29.29999027401209,
+                    37.7000542357564
+                  ],
+                  "medianAllocations": 1.0,
+                  "allocationRange": [
+                    1.0,
+                    1.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "ratioOfTimeMedians": 1.1916
+              },
+              "warm": {
+                "c": {
+                  "samples": 5,
+                  "medianMicroseconds": 1.764843545970507,
+                  "microsecondsRange": [
+                    1.6128906281664968,
+                    1.831640474847518
+                  ],
+                  "medianAllocations": 1.0,
+                  "allocationRange": [
+                    1.0,
+                    1.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 5,
+                  "medianMicroseconds": 1.8640625967236701,
+                  "microsecondsRange": [
+                    1.197265646624146,
+                    2.2511717361339834
+                  ],
+                  "medianAllocations": 1.0,
+                  "allocationRange": [
+                    1.0,
+                    1.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "ratioOfTimeMedians": 1.0562
+              }
+            }
+          },
+          "dynamic-decode": {
+            "imageSha256": "91584cb0ca214c5d718df6277baf21d45418fde1e9da492e3949564b7326ee4a",
+            "inputsSha256": "b1a80194499258079ea27b7d1b19bfea1465584a369cdcc78e2193c7a74c81eb",
+            "imports": [
+              "msvcrt.dll",
+              "xmail_native.dll",
+              "kernel32.dll",
+              "SHELL32.dll",
+              "ws2_32.dll",
+              "IPHLPAPI.dll",
+              "ucrtbase.dll"
+            ],
+            "compilerSha256": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b",
+            "linkage": "dynamic",
+            "pairs": 5,
+            "warm": 256,
+            "samplesSha256": "e99759d284a8351556e9c1c05fe0419de73b6479e7072919c912e83d6edb965b",
+            "measurements": {
+              "cold": {
+                "c": {
+                  "samples": 5,
+                  "medianMicroseconds": 9.899958968162537,
+                  "microsecondsRange": [
+                    7.400056347250938,
+                    28.799986466765404
+                  ],
+                  "medianAllocations": 1.0,
+                  "allocationRange": [
+                    1.0,
+                    1.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 5,
+                  "medianMicroseconds": 10.500079952180386,
+                  "microsecondsRange": [
+                    9.899958968162537,
+                    12.599979527294636
+                  ],
+                  "medianAllocations": 1.0,
+                  "allocationRange": [
+                    1.0,
+                    1.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "ratioOfTimeMedians": 1.0606
+              },
+              "warm": {
+                "c": {
+                  "samples": 5,
+                  "medianMicroseconds": 0.9156251508102287,
+                  "microsecondsRange": [
+                    0.6535160537168849,
+                    1.1933593668800313
+                  ],
+                  "medianAllocations": 1.0,
+                  "allocationRange": [
+                    1.0,
+                    1.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 5,
+                  "medianMicroseconds": 1.2230470929353032,
+                  "microsecondsRange": [
+                    1.1687498044921085,
+                    1.3410153769655153
+                  ],
+                  "medianAllocations": 1.0,
+                  "allocationRange": [
+                    1.0,
+                    1.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "ratioOfTimeMedians": 1.3358
+              }
+            }
+          }
+        }
+      },
+      "evidenceRoot": "E:/xlang-acceptance/xmail-message-20261214",
+      "evidenceSha256": {
+        "build-win-2/build.json": "d1af28caf174da8d1f68385cd78c770c18bafb5d1b7052e73d05f814ea5b0f21",
+        "build-win-2/audit/report.json": "5b25795cef4586cb09d0574c99b39207bcf8c47a5f84e2b49a62c2098913ce6c",
+        "restore-win/files.json": "008dc15b35bc5b28277c9712d2947f39c08746712368391e37c78e30309a97b0",
+        "retest-win/report.json": "53417573f018e9ae26fb44f300be2a17ba868d10dd0857af29a54573bd9b53dd",
+        "retest-win/files.json": "008dc15b35bc5b28277c9712d2947f39c08746712368391e37c78e30309a97b0",
+        "retest-source-win/report.json": "4d0cef5a777abc4c9264690e4e83a11db2e46eab4b6e90b2e23a69cf4a6534bf",
+        "retest-native-win/report.json": "db2296eacaab1653cdf9b253ac75adee10782db56398a5dcf1416fd5453e6743",
+        "message-v2-win-static/inspect/report.json": "9616c82ac593127d871bada3cccb59c39627eacd841da1d1e2f57649adeb3fd4",
+        "message-v2-win-static/inspect/samples.jsonl": "ad4e6c72802a985668ddef93145cb46f8443d40f9a0bb9bf22acc52b6823bd0f",
+        "message-v2-win-static/lookup/report.json": "84d94eec87e8f86e5fa03aa9e713e6f7bd875e60eb5fda2a849e329920a1c70a",
+        "message-v2-win-static/lookup/samples.jsonl": "47e8edf1580857db89a2861b949f571b93dff2934fc64f05b8a4aec7736859a3",
+        "message-v2-win-static/multipart/report.json": "32d749efe9ad22102400bef2265d040a505a0f3aae84a6080c923e6f71496bcd",
+        "message-v2-win-static/multipart/samples.jsonl": "3c13c997580cbceca9116e3797c936c39dbc8d161a8c6817f6a1f25ac2671611",
+        "message-v2-win-static/reuse/report.json": "550cf73d7a0904f15e7821ca6f9aa3d8c92ec615df07d78780756fdb23742177",
+        "message-v2-win-static/reuse/samples.jsonl": "a253f18d9f3890f4cd2924a11dbc2bb48c6a1b1124cbad4f11acb8a7451a420f",
+        "message-v2-win-static/owned/report.json": "7caca9707c7806e751413a5d8f6b84cae9acc778abcb5a0fdaf9d766bef796de",
+        "message-v2-win-static/owned/samples.jsonl": "dccc57f23fb4f15fa995d21dc3e1fed611caa3f52bf7565730aca9492ca2a8d1",
+        "message-v2-win-dynamic/inspect/report.json": "3920fd72cfe37c04bed683aa7f2c3574bd4b01879d0bb704e55fa4147f2e2f02",
+        "message-v2-win-dynamic/inspect/samples.jsonl": "a5392880eebbd61b078bd3791f97c954fa3b4a9ee2606d10e01bedb22a79e2fb",
+        "message-v2-win-dynamic/lookup/report.json": "4d5159580328d41e16117b75f49d9fde8b9dd240ffa17e78e4e2c07776c3d913",
+        "message-v2-win-dynamic/lookup/samples.jsonl": "4d5660cf2b60b56988b76d79d6f47e0488e65554200d22246ac731e5173315e1",
+        "message-v2-win-dynamic/multipart/report.json": "320a1eb41f15adaf20a220cdb6f6dd61db98f3f561ff4e75e7e443b5f90f42e8",
+        "message-v2-win-dynamic/multipart/samples.jsonl": "8f9f5d4eed92fd798ea5a17cb89fc8c136b380cf801817c4de49476c3f2bae97",
+        "message-v2-win-dynamic/reuse/report.json": "2fd8a9a7e0b3a7cf7b92a49017d0544fb395674ffb01e94abf526fe90f765547",
+        "message-v2-win-dynamic/reuse/samples.jsonl": "eaf2a5d3771d95f5fb95c5798950a7bd6e1634da9c511a2b55b79f82cf3cb308",
+        "message-v2-win-dynamic/owned/report.json": "d456da2ecf1732fdaffe96f1e23713c4b88e1ea8f7d33e4f902558247091a12b",
+        "message-v2-win-dynamic/owned/samples.jsonl": "4186af5cd17eb9790a60d4c2be9e15e7a8f12f29e4d0035cbc3fe37500848edf",
+        "mime-v2-win-static/encode/report.json": "881903c6e2efdb00f35b0066cf3a25295234cdb0ea5fd98a3e5209c95824fe81",
+        "mime-v2-win-static/encode/samples.jsonl": "c4a90287f73e94ea521b659495cbb041582883831f900741eb71e6e8289cf87e",
+        "mime-v2-win-static/decode/report.json": "86e6689bdd4c96b46a2946932eb7b5a8854cbca594c41feb9ee0f8f3780fb10f",
+        "mime-v2-win-static/decode/samples.jsonl": "fe7e867f69c145a9e3d7a85cb3520c633bd10edf5302ade8a9c5dcad69d89dea",
+        "mime-v2-win-dynamic/encode/report.json": "c90da3ff0197a88ae32f04cadb808c376f9786d12b3c666c8ac82035bd58f1bc",
+        "mime-v2-win-dynamic/encode/samples.jsonl": "9a035eedb6a41057721ea11d778c5c8308cf10c6d54300f094d7ade673497914",
+        "mime-v2-win-dynamic/decode/report.json": "66b01d6c691abe4cdd0d1bfda473f67460e59d44806107f0203d5c042e6ca327",
+        "mime-v2-win-dynamic/decode/samples.jsonl": "e99759d284a8351556e9c1c05fe0419de73b6479e7072919c912e83d6edb965b",
+        "checked-negative-win/report.json": "ba7e7e73f1410667ca79325f40e072688d23623c4b216dc0853dcf759acfb993",
+        "write-win-checked/report.json": "2af8fabd3231db1fdc52fe6d3715d4cc83297a6d27f97dff992e07c70ff55073",
+        "controls-win.json": "cdeef52e2949f6e228ee98c4d548621b2dd1787c508af8dbec097a4429cdd36b",
+        "heap-trace.json": "b27fcc0e8450b7de05af7639490a7f1c711b47273395a3a994e3fa504064c14d",
+        "restore-win/report.json": "b049d910ca62057346f66bf03482713ff1cffe6ba93783c2e3e1bd4ccbe9c0cf"
+      },
+      "recipeSha256": {
+        "controls.py": "56cc73f5b851426af0b2cc9dddc5a288dfdc29889683373849b1452d6a2a3c92",
+        "heap_trace.py": "cf85696ee7ea256aff2262560c561a4a2de005b74f681b9c477e40b0aebfdf96",
+        "load_shared.py": "076eaefa2ec20d02eb5e74ac109b9c96450ff10f0e39db4dd0012b98eac94bda",
+        "module.py": "27d0a36caca5ccb6cb25e9a60bc0a9820c63ee3bffd24b67f6ba081f98206236",
+        "negative.py": "3eceff976190ff536df91452c68e704bb4883f3d63f1c22a842fd554abae8f1a",
+        "restore.py": "62a003eb3c59bf33f6bc0580bd159b4ddfd740370f9ee3bfb9dd0bfedc8d5c40",
+        "retest.py": "8da0640b9afb5746882202986cdf8223d0255600d54b24d71eaafa3e0a5bf8e0",
+        "retest_module.py": "cd04c2a7bbd63d276898a9d1e7f58a415bdf734424ae25e30c23ddde2e808a00",
+        "verify_message.py": "fc0ec45b247dbe5a7d097b20354dcc3eec4766268d6c6b524c00b0f91dc916b0"
+      }
+    }
+  }
+}

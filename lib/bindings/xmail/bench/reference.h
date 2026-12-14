@@ -11,5 +11,10 @@ typedef struct MailHeap {
 void xmailBenchHeap(MailHeap* output);
 size_t xmailBenchEncodedSize(const void* data, size_t size, size_t lineSize);
 size_t xmailBenchDecodedSize(xstrview text);
+bool xmailBenchInspect(xbytesview source);
+bool xmailBenchLookup(xbytesview source, xstrview name);
+bool xmailBenchReuse(xbytesview source, xstrview name, int count);
+bool xmailBenchOwned(xbytesview source, xstrview name, int count);
+bool xmailBenchMultipart(xbytesview source, xbytesview boundary);
 
 #endif
