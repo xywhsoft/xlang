@@ -1,0 +1,14 @@
+import xbot.vlx
+func main(...) as int
+    bool rejected = false
+    try
+        xbot.vlx.Locate("http://127.0.0.1", "fake", b"x", "image/png", "m", "p", 1, 1, 1, 1, 100)
+    catch failure
+        rejected = true
+        assert failure.message == "VLX: request failed or outcome unknown"
+        assert failure.cause == null
+    end
+    assert rejected
+    println("network rejection: PASS")
+    return 0
+end

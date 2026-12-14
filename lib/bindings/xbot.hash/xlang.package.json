@@ -1,0 +1,11 @@
+{
+  "format": "xlang-package-1",
+  "name": "xbot.hash",
+  "version": "0.1.0",
+  "abiVersion": "1",
+  "kind": "xlang-extlib",
+  "artifact": {"kind": "source", "cSources": [], "xlSources": ["src/hash.xl"]},
+  "links": [],
+  "loadlibs": [],
+  "dependencies": [{"name": "imagehash", "version": "0.1.0", "abiVersion": "1"}]
+}

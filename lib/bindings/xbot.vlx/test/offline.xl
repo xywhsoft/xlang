@@ -1,0 +1,51 @@
+import xbot.vlx
+
+func reject(string text)
+    bool rejected = false
+    try
+        xbot.vlx.ParseResponse(text, 100, 50, 201, 101)
+    catch ValueError e
+        rejected = true
+    end
+    assert rejected, "expected rejection: " + text
+end
+
+func main(...) as int
+    string one = `{"choices":[{"finish_reason":"stop","result_bbox_list":[{"xmin":0.1,"ymin":1,"xmax":99.9,"ymax":50,"confidence":0.75,"label":"target"},{"xmin":0.1,"ymin":1,"xmax":99.9,"ymax":50}]}]}`
+    array<xbot.vlx.VLXBox> boxes = xbot.vlx.ParseResponse(one, 100, 50, 201, 101)
+    assert boxes.length == 1
+    assert boxes[0].x == 0 and boxes[0].y == 2
+    assert boxes[0].width == 201 and boxes[0].height == 99
+    assert boxes[0].confidenceAvailable and boxes[0].confidence == 0.75 and boxes[0].label == "target"
+    assert xbot.vlx.ParseResponse(`{"choices":[{"result_bbox_list":[]}]}`, 1, 1, 1, 1).length == 0
+    reject("{")
+    reject(`{"choices":[{"result_bbox_list":[]}]} trailing`)
+    reject(`{"choices":[{"result_bbox_list":[],}]}`)
+    reject(`{"choices":[{"result_bbox_list":[{"xmin":0,"ymin":0,"xmax":1,"ymax":1,"score":true}]}]}`)
+    reject(`{"choices":[{"result_bbox_list":[{"xmin":0,"ymin":0,"xmax":1,"ymax":1,"confidence":0.5,"score":false}]}]}`)
+    reject(`{"choices":[{"result_bbox_list":[{"xmin":0,"ymin":0,"xmax":1e999,"ymax":1}]}]}`)
+    reject(`{"code":500,"choices":[{"result_bbox_list":[]}]}`)
+    reject(`{"choices":[{"result_bbox_list":[{"xmin":0,"ymin":0,"xmax":1,"ymax":1,"label":true}]}]}`)
+    reject(`{"choices":[{"result_bbox_list":[{"xmin":0,"ymin":0,"xmax":1,"ymax":1,"xmin":0}]}]}`)
+    reject("null")
+    reject(`{"choices":[],"choices":[]}`)
+    reject(`{"choices":[]}`)
+    reject(`{"choices":[{"finish_reason":"length","result_bbox_list":[]}]}`)
+    reject(`{"choices":[{"result_bbox_list":null}]}`)
+    reject(`{"choices":[{"result_bbox_list":[{"xmin":true,"ymin":0,"xmax":1,"ymax":1}]}]}`)
+    reject(`{"choices":[{"result_bbox_list":[{"xmin":"0","ymin":0,"xmax":1,"ymax":1}]}]}`)
+    reject(`{"choices":[{"result_bbox_list":[{"xmin":0,"ymin":0,"xmax":101,"ymax":1}]}]}`)
+    reject(`{"choices":[{"result_bbox_list":[{"xmin":1,"ymin":0,"xmax":1,"ymax":1}]}]}`)
+    reject(`{"choices":[{"result_bbox_list":[{"xmin":0,"ymin":0,"xmax":1,"ymax":1,"score":1.1}]}]}`)
+    reject(`{"success":false,"choices":[{"result_bbox_list":[]}]}`)
+    reject(`{"error":{"message":"failure"},"choices":[{"result_bbox_list":[]}]}`)
+    bool dimensionsRejected = false
+    try
+        xbot.vlx.ParseResponse(one, 0, 50, 201, 101)
+    catch ValueError e
+        dimensionsRejected = true
+    end
+    assert dimensionsRejected
+    println("xbot.vlx offline: PASS")
+    return 0
+end

@@ -1,0 +1,109 @@
+// Offline VLX response decoding. Coordinates are half-open source pixels.
+export class VLXBox
+    int x = 0
+    int y = 0
+    int width = 0
+    int height = 0
+    bool confidenceAvailable = false
+    float confidence = 0.0
+    string label = ""
+end
+
+func hasKey(var object, string wanted) as bool
+    for key in object
+        if string(key) == wanted then return true end
+    end
+    return false
+end
+
+func number(var value) as float
+    if not (value is int) and not (value is float) then
+        throw ValueError "VLX: expected numeric field"
+    end
+    if value is int then return float(int(value)) end
+    return float(value)
+end
+
+// `inputWidth`/`inputHeight` are the actual uploaded image dimensions.
+// `sourceWidth`/`sourceHeight` describe the source before resizing.
+export func ParseResponse(string text, int inputWidth, int inputHeight, int sourceWidth, int sourceHeight) as array<VLXBox>
+    // A finite bound also keeps coordinate conversion within exact integer range.
+    if inputWidth <= 0 or inputHeight <= 0 or sourceWidth <= 0 or sourceHeight <= 0 or inputWidth > 1000000000 or inputHeight > 1000000000 or sourceWidth > 1000000000 or sourceHeight > 1000000000 then
+        throw ValueError "VLX: invalid image dimensions"
+    end
+    var root = json.parse(text, {"duplicate": 0, "bigInteger": 0, "maxInputBytes": 1048576})
+    if not (root is dict) then throw ValueError "VLX: invalid JSON response" end
+    if hasKey(root, "error") and root["error"] != null then throw ValueError "VLX: service error" end
+    if hasKey(root, "success") then
+        var success = root["success"]
+        if not (success is bool) or not bool(success) then throw ValueError "VLX: service failure" end
+    end
+    if hasKey(root, "code") and root["code"] != null then
+        var code = root["code"]
+        if not ((code is int and int(code) == 200) or (code is string and string(code) == "200")) then
+            throw ValueError "VLX: service failure"
+        end
+    end
+    var choices = root["choices"]
+    if not (choices is array) then throw ValueError "VLX: invalid choices" end
+    if choices.length == 0 then throw ValueError "VLX: empty choices" end
+    var choice = choices[0]
+    if not (choice is dict) then throw ValueError "VLX: invalid choice" end
+    var finish = choice["finish_reason"]
+    if finish != null and (not (finish is string) or string(finish) != "stop") then
+        throw ValueError "VLX: incomplete response"
+    end
+    var boxes = choice["result_bbox_list"]
+    if not (boxes is array) then throw ValueError "VLX: missing box list" end
+    if boxes.length > 1024 then throw ValueError "VLX: too many boxes" end
+    array<VLXBox> result = array[]
+    for item in boxes
+        if not (item is dict) then throw ValueError "VLX: invalid box" end
+        float x1 = number(item["xmin"])
+        float y1 = number(item["ymin"])
+        float x2 = number(item["xmax"])
+        float y2 = number(item["ymax"])
+        // Positive comparisons reject NaN as well as infinities and reversed boxes.
+        if not (x1 >= 0.0 and x1 < x2 and x2 <= float(inputWidth) and y1 >= 0.0 and y1 < y2 and y2 <= float(inputHeight)) then
+            throw ValueError "VLX: invalid box coordinates"
+        end
+        VLXBox box = VLXBox()
+        int left = int(math.floor(x1 * float(sourceWidth) / float(inputWidth)))
+        int top = int(math.floor(y1 * float(sourceHeight) / float(inputHeight)))
+        int right = int(math.ceil(x2 * float(sourceWidth) / float(inputWidth)))
+        int bottom = int(math.ceil(y2 * float(sourceHeight) / float(inputHeight)))
+        if right > sourceWidth then right = sourceWidth end
+        if bottom > sourceHeight then bottom = sourceHeight end
+        box.x = left
+        box.y = top
+        box.width = right - left
+        box.height = bottom - top
+        // Validate both fields even when confidence takes precedence over score.
+        if hasKey(item, "score") and item["score"] != null then
+            float fallbackScore = number(item["score"])
+            if not (fallbackScore >= 0.0 and fallbackScore <= 1.0) then throw ValueError "VLX: invalid score" end
+        end
+        var confidence = null
+        if hasKey(item, "confidence") then
+            confidence = item["confidence"]
+        elseif hasKey(item, "score") then
+            confidence = item["score"]
+        end
+        if confidence != null then
+            float score = number(confidence)
+            if not (score >= 0.0 and score <= 1.0) then throw ValueError "VLX: invalid confidence" end
+            box.confidenceAvailable = true
+            box.confidence = score
+        end
+        if hasKey(item, "label") and item["label"] != null then
+            if not (item["label"] is string) then throw ValueError "VLX: invalid label" end
+            box.label = string(item["label"])
+        end
+        bool duplicate = false
+        for previous in result
+            if previous.x == box.x and previous.y == box.y and previous.width == box.width and previous.height == box.height then duplicate = true end
+        end
+        if not duplicate then result.append(box) end
+    end
+    return result
+end

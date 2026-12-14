@@ -1,0 +1,20 @@
+// Offline request construction only. This function never performs I/O.
+// Callers must explicitly approve any later upload of the returned sensitive body.
+export func BuildRequestBody(bytes image, string mediaType, string model, string prompt) as string
+    // Bound work before base64/JSON allocate their output. The image bytes are
+    // caller-encoded; dimensions and image format are not inferred or checked.
+    if image.length == 0 or image.length > 8388608 then throw ValueError "VLX: invalid image size" end
+    if mediaType != "image/png" and mediaType != "image/jpeg" then throw ValueError "VLX: unsupported image type" end
+    if model.length == 0 or model.length > 256 then throw ValueError "VLX: invalid model" end
+    if prompt.length == 0 or prompt.length > 16384 then throw ValueError "VLX: invalid prompt" end
+    string url = "data:" + mediaType + ";base64," + codec.base64Encode(image)
+    var payload = {"model": model, "messages": [{"role": "user", "content": [{"type": "image_url", "image_url": {"url": url}}, {"type": "text", "text": prompt}]}], "stream": false, "max_tokens": 4096, "temperature": 0, "top_p": 1}
+    return json.stringify(payload)
+end
+
+// HTTP failures must never become an empty detection result. The body is not
+// echoed in errors. Do not call this with a missing or partial HTTP response.
+export func ParseHttpResponse(int status, string text, int inputWidth, int inputHeight, int sourceWidth, int sourceHeight) as array<VLXBox>
+    if status != 200 then throw ValueError "VLX: HTTP failure" end
+    return ParseResponse(text, inputWidth, inputHeight, sourceWidth, sourceHeight)
+end

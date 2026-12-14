@@ -1,0 +1,143 @@
+
+class MockState
+    int count = 0
+    bool valid = false
+end
+
+func mockServe(TlsServer listener, MockState state, int mode) as int
+    try
+        auto peer = listener.accept(5000)
+        try
+            state.count += 1
+            auto exchange = xhttp.Http1ServerExchange.open()
+            try
+                while true
+                    auto data = peer.recv(512, 1000)
+                    if data.length == 0 then break end
+                    auto status, consumed = exchange.feed(data)
+                    if status == xhttp.XHTTP1_SERVER_FEED_COMPLETE then
+                        auto req = exchange.request()
+                        if req != null then
+                            try
+                                state.valid = req.method() == "POST" and req.target() == b"/vlx" and (req.header("Authorization") ?? b"") == b"Bearer mock-key" and (req.header("Content-Type") ?? b"") == b"application/json" and (req.body() ?? b"") == string.bytes(BuildRequestBody(b"x", "image/png", "m", "p"))
+                            finally
+                                req.close()
+                            end
+                        end
+                        break
+                    end
+                end
+            finally
+                exchange.close()
+            end
+            if mode == 0 then
+                string body = `{"choices":[{"result_bbox_list":[]}]}`
+                bytes wire = string.bytes("HTTP/1.1 200 OK\r\nContent-Length: " + string(body.length) + "\r\nConnection: close\r\n\r\n" + body)
+                peer.send(wire, -1, 1000)
+            elseif mode == 1 then
+                string target = "https://localhost:" + string(listener.local().port) + "/other"
+                peer.send(string.bytes("HTTP/1.1 302 Found\r\nLocation: " + target + "\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"), -1, 1000)
+            else
+                time.sleep(2200)
+            end
+        finally
+            peer.close()
+        end
+    catch failure
+        return 1
+    end
+    try
+        auto extra = listener.accept(500)
+        state.count += 1
+        extra.close()
+    catch failure
+    end
+    return 0
+end
+
+func runMock(NetEngine engine, client.HttpClient http, int mode)
+    auto listener = tls.listen(engine, TcpListenOptions(NetAddress.loopback(4, 0)), lessonServerContext().withProtocols([b"http/1.1"]))
+    auto state = MockState()
+    auto server = thread(func() as int
+        return mockServe(listener, state, mode)
+    end)
+    bool failed = false
+    string message = ""
+    try
+        auto boxes = _vlxSubmit(http, "https://localhost:" + string(listener.local().port) + "/vlx", "mock-key", BuildRequestBody(b"x", "image/png", "m", "p"), 1500, 1, 1, 1, 1)
+        assert mode == 0 and boxes.length == 0
+    catch failure
+        failed = true
+        message = failure.message
+    end
+    assert server.waitTimeout(8000) and server.wait() and server.exitCode() == 0
+    listener.close()
+    assert state.valid and state.count == 1
+    assert failed == (mode != 0)
+    if mode == 1 then assert message == "VLX: HTTP failure" end
+    if mode == 2 then assert message == "VLX: transport failed; request outcome unknown" end
+end
+
+func expectTlsFailure(NetEngine engine, client.HttpClient http, string host)
+    auto listener = tls.listen(engine, TcpListenOptions(NetAddress.loopback(4, 0)), lessonServerContext().withProtocols([b"http/1.1"]))
+    auto state = MockState()
+    auto server = thread(func() as int
+        try
+            auto peer = listener.accept(3000)
+            state.count += 1
+            try
+                auto data = peer.recv(512, 1000)
+                if data.length > 0 then state.valid = true end
+            finally
+                peer.close()
+            end
+        catch failure
+        end
+        return 0
+    end)
+    bool rejected = false
+    try
+        _vlxSubmit(http, "https://" + host + ":" + string(listener.local().port) + "/vlx", "mock-key", BuildRequestBody(b"x", "image/png", "m", "p"), 1500, 1, 1, 1, 1)
+    catch failure
+        rejected = failure.message == "VLX: TLS verification or handshake failed"
+    end
+    assert server.waitTimeout(5000) and server.wait() and server.exitCode() == 0
+    listener.close()
+    assert rejected and not state.valid
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    auto config = client.HttpClient.defaults()
+    config.SystemTrust = false
+    config.Retry.MaxRetries = c_uint(0)
+    config.Pool.MaxIdle = c_size(0)
+    auto http = client.HttpClient.openConfigured(engine, config, lessonClientContext())
+    try
+        runMock(engine, http, 0)
+        runMock(engine, http, 1)
+        runMock(engine, http, 2)
+        expectTlsFailure(engine, http, "127.0.0.1")
+        auto systemHttp = client.HttpClient.open(engine)
+        try
+            expectTlsFailure(engine, systemHttp, "localhost")
+        finally
+            systemHttp.abort()
+            auto systemStopped = systemHttp.waitAsync()
+            systemStopped.waitFor(5000)
+            systemStopped.close()
+            systemHttp.close()
+        end
+    finally
+        http.abort()
+        auto stopped = http.waitAsync()
+        stopped.waitFor(5000)
+        stopped.close()
+        http.close()
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("VLX HTTPS mock: PASS")
+    return 0
+end

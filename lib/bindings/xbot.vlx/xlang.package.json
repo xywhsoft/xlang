@@ -1,0 +1,15 @@
+{
+  "format": "xlang-package-1",
+  "name": "xbot.vlx",
+  "version": "0.1.0",
+  "abiVersion": "1",
+  "kind": "xlang-extlib",
+  "artifact": {"kind": "source", "xlSources": ["src/vlx.xl", "src/request.xl", "src/network.xl"]},
+  "links": [],
+  "loadlibs": [],
+  "dependencies": [
+    {"name": "xhttp", "version": "1.0.0", "abiVersion": "1"},
+    {"name": "xhttp-client", "version": "1.0.0", "abiVersion": "1"},
+    {"name": "xhttp-policy", "version": "1.0.0", "abiVersion": "1"}
+  ]
+}

@@ -1,0 +1,24 @@
+from xbot.hash import HashImage, CompareHash, CompareImages
+
+func main(...) as int
+    string image = "release/win_x64/examples/extlibs/assets/tiny.png"
+    string hash = HashImage(image)
+    assert CompareHash(hash, hash) == 1.0
+    assert CompareImages(image, image, "dhash") == 1.0
+    bool caught = false
+    try
+        CompareHash("bad", hash)
+    catch error
+        caught = true
+    end
+    assert caught
+    caught = false
+    try
+        HashImage(image, "unknown")
+    catch ValueError error
+        caught = true
+    end
+    assert caught
+    println("xbot hash ok")
+    return 0
+end

@@ -1,0 +1,13 @@
+import xhttp
+import "xhttp-client" as client
+import "xhttp-policy" as policy
+func main(...) as int
+    auto config = client.HttpClient.defaults()
+    config.Retry.MaxRetries = 0
+    auto options = client.HttpClient.callDefaults()
+    options.Retry.Mode = client.XHTTP_RETRY_DISABLED
+    options.Redirect = policy.XHTTP_REDIRECT_MANUAL
+    options.ResponseBodyLimit = 1048576
+    println("HTTP imports: PASS")
+    return 0
+end

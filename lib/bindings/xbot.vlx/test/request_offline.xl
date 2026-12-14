@@ -1,0 +1,64 @@
+import xbot.vlx
+
+func main(...) as int
+    string body = xbot.vlx.BuildRequestBody(b"\x00\xff", "image/png", "model-1", "target \"name\"\n中文")
+    var request = json.parse(body, {"duplicate": 0})
+    assert request["model"] == "model-1" and request["stream"] == false
+    assert request["messages"][0]["role"] == "user"
+    assert request["messages"][0]["content"][0]["type"] == "image_url"
+    assert request["messages"][0]["content"][0]["image_url"]["url"] == "data:image/png;base64,AP8="
+    assert request["messages"][0]["content"][1]["text"] == "target \"name\"\n中文"
+    assert request["max_tokens"] == 4096 and request["temperature"] == 0 and request["top_p"] == 1
+    bool invalid = false
+    try
+        xbot.vlx.BuildRequestBody(b"", "image/png", "m", "p")
+    catch ValueError e
+        invalid = true
+    end
+    assert invalid
+    invalid = false
+    try
+        xbot.vlx.BuildRequestBody(b"x", "image/gif", "m", "p")
+    catch ValueError e
+        invalid = true
+    end
+    assert invalid
+    invalid = false
+    try
+        xbot.vlx.BuildRequestBody(b"x", "image/png", "", "p")
+    catch ValueError e
+        invalid = true
+    end
+    assert invalid
+    invalid = false
+    try
+        xbot.vlx.BuildRequestBody(b"x", "image/png", "m", "")
+    catch ValueError e
+        invalid = true
+    end
+    assert invalid
+    assert xbot.vlx.ParseHttpResponse(200, `{"choices":[{"result_bbox_list":[]}]}`, 1, 1, 1, 1).length == 0
+    invalid = false
+    try
+        xbot.vlx.ParseHttpResponse(503, `{"choices":[{"result_bbox_list":[]}]}`, 1, 1, 1, 1)
+    catch ValueError e
+        invalid = true
+    end
+    assert invalid
+    invalid = false
+    try
+        xbot.vlx.ParseHttpResponse(302, `{"choices":[{"result_bbox_list":[]}]}`, 1, 1, 1, 1)
+    catch ValueError e
+        invalid = true
+    end
+    assert invalid
+    invalid = false
+    try
+        xbot.vlx.ParseHttpResponse(200, `{bad`, 1, 1, 1, 1)
+    catch ValueError e
+        invalid = true
+    end
+    assert invalid
+    println("xbot.vlx request offline: PASS")
+    return 0
+end

@@ -1,0 +1,19 @@
+import imagehash
+
+// Both inputs must be produced with the same algorithm and version.
+export func HashImage(string path, string algorithm = "phash") as string
+    if algorithm == "ahash" then return imagehash.ahash(path) end
+    if algorithm == "dhash" then return imagehash.dhash(path) end
+    if algorithm == "phash" then return imagehash.phash(path) end
+    throw ValueError "xbot.hash: unsupported algorithm"
+end
+
+export func CompareHash(string left, string right) as float
+    int distance = imagehash.hamming(left, right)
+    if distance < 0 or distance > 64 then throw ValueError "xbot.hash: invalid hash" end
+    return 1.0 - float(distance) / 64.0
+end
+
+export func CompareImages(string left, string right, string algorithm = "phash") as float
+    return CompareHash(HashImage(left, algorithm), HashImage(right, algorithm))
+end

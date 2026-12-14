@@ -1,0 +1,107 @@
+import xhttp
+import "xhttp-client" as client
+import "xhttp-policy" as policy
+
+// Internal transport shared by the production entry and the loopback contract.
+// The caller owns http and must supply a verified TLS client.
+func _vlxSubmit(client.HttpClient http, string endpoint, string key, string body, int timeoutMs, int inputWidth, int inputHeight, int sourceWidth, int sourceHeight) as array<VLXBox>
+    if endpoint.length == 0 or endpoint.length > 4096 or key.length == 0 or key.length > 4096 or timeoutMs < 1 or timeoutMs > 120000 then throw ValueError "VLX: invalid network arguments" end
+    if inputWidth <= 0 or inputHeight <= 0 or sourceWidth <= 0 or sourceHeight <= 0 or inputWidth > 1000000000 or inputHeight > 1000000000 or sourceWidth > 1000000000 or sourceHeight > 1000000000 then throw ValueError "VLX: invalid dimensions" end
+    auto url = xhttp.Url.parse(endpoint)
+    try
+        if not url.secure or not url.hasAuthority or not url.hasHost or url.hasUserInfo or url.hasFragment then throw ValueError "VLX: invalid HTTPS endpoint" end
+    finally
+        url.close()
+    end
+    auto request = xhttp.HttpRequest.open("POST", endpoint)
+    try
+        if not request.setBearerAuth(string.bytes(key)) or not request.setBytes(string.bytes(body), b"application/json") then throw ValueError "VLX: invalid request" end
+        auto options = client.HttpClient.callDefaults()
+        options.Timeout = int64(timeoutMs)
+        options.IdleTimeout = int64(timeoutMs)
+        options.ResponseBodyLimit = uint64(1048576)
+        options.Redirect = policy.XHTTP_REDIRECT_MANUAL
+        options.Retry.Mode = client.XHTTP_RETRY_DISABLED
+        options.ProxyMode = client.XHTTP_PROXY_DIRECT
+        options.CookieFlags = client.XHTTP_COOKIE_DISABLED
+        options.CacheMode = client.XHTTP_CLIENT_CACHE_DISABLED
+        options.Decompress = client.XHTTP_DECOMPRESS_RAW
+        auto pending = http.doAsync(request, options)
+        try
+            if pending.waitFor(int64(timeoutMs + 1000)) != client.XWAIT_OK then
+                pending.cancel()
+                throw RuntimeError "VLX: transport timeout; request outcome unknown"
+            end
+            if pending.state != client.XFUTURE_RESOLVED then
+                bool tlsFailure = false
+                try
+                    pending.raiseCause()
+                catch failure
+                    tlsFailure = failure.code == client.XHTTP_CLIENT_ERROR_TLS
+                end
+                if tlsFailure then throw RuntimeError "VLX: TLS verification or handshake failed" end
+                throw RuntimeError "VLX: transport failed; request outcome unknown"
+            end
+            auto result = pending.result()
+            if result == null then throw RuntimeError "VLX: missing response" end
+            try
+                auto info = result.info()
+                if not info.Secure or info.Redirects != c_size(0) or info.Retries != c_size(0) then throw RuntimeError "VLX: unsafe transport result" end
+                auto response = result.takeResponse()
+                if response == null then throw RuntimeError "VLX: missing response" end
+                try
+                    return ParseHttpResponse(int(response.status), response.bodyText(), inputWidth, inputHeight, sourceWidth, sourceHeight)
+                finally
+                    response.close()
+                end
+            finally
+                result.close()
+            end
+        finally
+            pending.close()
+        end
+    finally
+        request.close()
+    end
+end
+
+// Explicit invocation authorizes uploading the supplied image to endpoint.
+// No client or TLS override is accepted here: system trust and hostname checks apply.
+export func Locate(string endpoint, string key, bytes image, string mediaType, string model, string prompt, int inputWidth, int inputHeight, int sourceWidth, int sourceHeight, int timeoutMs) as array<VLXBox>
+    try
+        if timeoutMs < 1 or timeoutMs > 120000 then throw ValueError "VLX: invalid timeout" end
+        string body = BuildRequestBody(image, mediaType, model, prompt)
+        auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+        try
+            engine.start()
+            auto config = client.HttpClient.defaults()
+            config.SystemTrust = true
+            config.Retry.MaxRetries = c_uint(0)
+            config.Pool.MaxIdle = c_size(0)
+            config.TlsStream.HandshakeTimeout = int64(timeoutMs)
+            config.TlsStream.CloseTimeout = int64(1000)
+            auto http = client.HttpClient.open(engine, config)
+            try
+                return _vlxSubmit(http, endpoint, key, body, timeoutMs, inputWidth, inputHeight, sourceWidth, sourceHeight)
+            finally
+                try
+                    http.abort()
+                    auto stopped = http.waitAsync()
+                    try
+                        if stopped.waitFor(5000) != client.XWAIT_OK then throw RuntimeError "VLX: shutdown incomplete" end
+                    finally
+                        stopped.close()
+                    end
+                finally
+                    http.close()
+                end
+            end
+        finally
+            engine.close()
+            if not engine.wait(5000) then throw RuntimeError "VLX: engine shutdown incomplete" end
+        end
+    catch failure
+        // Do not propagate native exception chains, which may contain URLs or data.
+        throw RuntimeError "VLX: request failed or outcome unknown"
+    end
+end
