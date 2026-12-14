@@ -1,0 +1,278 @@
+{
+  "status": "installed",
+  "date": "2026-12-14",
+  "scope": "Local xlang extension SDKs on Windows x64 and Linux x64. The separate IDE engine and its private inlay hint bindings are unchanged.",
+  "xgeBaseRevision": "014cefc70fab6caa80a1d59f1859c2fc0d9f543b",
+  "xrtRevision": "7fb2b434986c5b8ec42c1c2b5ab714d45b538c82",
+  "xlangCommits": {
+    "runtimeHeader": "acf6a7a35f99f0ee52dfbf679625513c488c57e2",
+    "bindingsAndTests": "f362a4e24fe77c56b5ec0c8ba9d976902fefd531"
+  },
+  "buildInputs": {
+    "upstream": "D:/GIT/xge",
+    "workingPatchSha256": "c4360b15bc578ad02d1e6146c3e0c0f726532631244ce900f5c1fe62beef517a",
+    "inputManifestSha256": "42fc813828fde62826ec719a894eea14979d888c441283f74901c0924ec89436",
+    "sourceFiles": 3667,
+    "overlays": [
+      "The snapshot includes the pending XRT update in extlibs/xrt and its particle loader adaptation in src/xge/particle/xge_particle_io.c.",
+      "The isolated build copy of src/xge/core/xge_core.c includes objbase.h under _WIN32 for COM declarations. The upstream tree was left untouched."
+    ],
+    "coreSha256": "81ca979be352264c2053fdffc4679a12ad952d7bcf75fd7dd9c14cab60c0f72f",
+    "xrtHeaderSha256": "de2141bd90ac867c505945d6d191642dc591a7481a68016a53f3225e5981c875",
+    "xrtDeclarationsSha256": "47069dd1f04ef6bfce34b7955beece0f895d94db273da43da2ec46b20b2a030a",
+    "configuration": "XGE_ENABLE_3D=1 with host XRT for shared libraries and direct XRT references for static archives. Debug builds enable the debug API. Linux EGL builds enable XGE_ENABLE_EGL.",
+    "packageVersion": "3.0.0",
+    "packageAbiVersion": "2"
+  },
+  "installation": {
+    "root": "release",
+    "changedPackageFiles": 215,
+    "packageHash": "SHA-256 of Python json.dumps of the sorted mapping from package relative POSIX paths to installed SHA-256 digests with sort_keys=True.",
+    "profiles": {
+      "linux-debug-host": {
+        "path": "linux_x64/profiles/xge-debug/host",
+        "files": 490,
+        "sha256": "db033f006c87e6f27e5aea0ce2641201256937da8af0a99f0bcb3ea92386df4e",
+        "nativeSha256": "d47d7ed4f5b03436ae80c4709aa90ed0817a06ba2069dbe4eaebcb2ffb0db88d",
+        "manifestSha256": "ca082a461cbaf72a8ea27674e1900d52e678647d57ae26d546892493f8017190",
+        "features": 99,
+        "xrtModules": 38,
+        "xrtSymbols": 226,
+        "reportSha256": "41a6a2cf60d5b9646a95f2e7bab13898269cae324b5832431b273678b8aa6b0a"
+      },
+      "linux-debug-static": {
+        "path": "linux_x64/profiles/xge-debug/static",
+        "files": 489,
+        "sha256": "28d34f270c8e7ebb5d86bde7e13ec30bc5d44e4a46331a696b605a56929b9671",
+        "nativeSha256": "11ab00867b4de3180d54ce9247a3e78de5650a49881c95dbcc3fc1a492a44147",
+        "manifestSha256": "4da7dc8f282fe616a34634f5278f53d602c1e20b4c55d541f1152d9ed6096ad1",
+        "features": 99,
+        "xrtModules": 38,
+        "xrtSymbols": 225,
+        "reportSha256": "55fd68d171b67d9016a6998f480144b38b4980c6013d4acf348330d71c445689"
+      },
+      "linux-egl-host": {
+        "path": "linux_x64/profiles/xge-egl/host",
+        "files": 483,
+        "sha256": "e81f0f1809335b2006188053599f71e06de7c035a5798745d0c4df712d431875",
+        "nativeSha256": "c0dc08a3527746713e2fb666712e31e29612fb1da817f2f2acbf7afbb1f18ae1",
+        "manifestSha256": "30e42c8cbd7474771a7221203c2346005719354ef82b3d8ae1ee8749d2e65b73",
+        "features": 99,
+        "xrtModules": 38,
+        "xrtSymbols": 226,
+        "reportSha256": "57aa4346a6fab646f9c228e59c65f6daa0bd39c91c0b194302b22d5aced87d4e"
+      },
+      "linux-egl-static": {
+        "path": "linux_x64/profiles/xge-egl/static",
+        "files": 482,
+        "sha256": "f651010e7a17856f593b6feb9ffdcd2a1d2ffafb443576866e54bd31bed2bf8d",
+        "nativeSha256": "39559d7ad15f1c5b96d1b74641aa5a477afd3b591347beca24a7bc0416e2901e",
+        "manifestSha256": "005ab37afca070936efd21fc4ef03ea867ac53dfdbe283b8f10eebc3fa48dc75",
+        "features": 99,
+        "xrtModules": 38,
+        "xrtSymbols": 225,
+        "reportSha256": "7725fd509e1a031bec0f52f4198149cdd358f607fe37a254a3d52f7c71b23663"
+      },
+      "linux-host": {
+        "path": "linux_x64/extlibs",
+        "files": 483,
+        "sha256": "cfb3da02177a37a7bc04d34e5d76bb2ab46a325a04c93bbade5c5409e4d23e6a",
+        "nativeSha256": "4aa8fe1551e259b15ac920e1895ddd52fed7035631b1b7aba55df399aaf23245",
+        "manifestSha256": "0c4350a10d40a950d309bd33bb80b857e6359a5c1e4d955e4113cba2d45ad28f",
+        "features": 98,
+        "xrtModules": 38,
+        "xrtSymbols": 226,
+        "reportSha256": "d14c264bf8db9612e91c2621370e52519c500ac591cb7775bf0682ca0f5def53"
+      },
+      "linux-static": {
+        "path": "linux_x64/static/xge3/packages",
+        "files": 482,
+        "sha256": "efffb94e6eedffc0b5fa585584fd2e22781f5dad4ea16bc0941e4b5d25f09d32",
+        "nativeSha256": "9858952ad5fc204c081cf37425b5e4d5356552333ea52410f2f5ff1be9949fb4",
+        "manifestSha256": "d1a039096edf06d714bb282bc1aa9cd6faf4b978c2390b1cc812ec244ad202d2",
+        "features": 98,
+        "xrtModules": 38,
+        "xrtSymbols": 225,
+        "reportSha256": "8f464d9b900df398147210e80b9ae67fa57cf710750541a0ea6f79bbc517fb77"
+      },
+      "win-debug-host": {
+        "path": "win_x64/profiles/xge-debug/host",
+        "files": 490,
+        "sha256": "ca7aeebedcfbd6543dc783b4d9a3137626bb83af0d7cbc52cc2bce5baa3b8da4",
+        "nativeSha256": "08f00f6b689cc6c972ad6cecaaeae9479f17a7621ea4f23162a7001a6441b8fc",
+        "manifestSha256": "ac5953d706f2f30350b1688c45401ede4d2c4db5eea5ff2a05444784c44da22d",
+        "features": 99,
+        "xrtModules": 38,
+        "xrtSymbols": 228,
+        "reportSha256": "9549fc59d8a51222e32644ff3e5c4a25b708e6319eed33cd5db2b9b556ba4099"
+      },
+      "win-debug-static": {
+        "path": "win_x64/profiles/xge-debug/static",
+        "files": 508,
+        "sha256": "51d6b8dfc0c1b573696e1d4a5de08fe4e81d8d4e13f76d5894d7b8ef5d29d78f",
+        "nativeSha256": "e444b85f679b1af17d93aa9a9a1fd0b0de986e3c93ac5a6c919ea3be587f1a4c",
+        "manifestSha256": "8063051af611a25b996c2490c7ecdaa3f868f90407f019404f058cc2c4c45e07",
+        "features": 99,
+        "xrtModules": 38,
+        "xrtSymbols": 227,
+        "reportSha256": "3b23130c8d3f546706aa23f57e27dfed07469e3a6a2db1220176d103a3f633c7"
+      },
+      "win-host": {
+        "path": "win_x64/extlibs",
+        "files": 483,
+        "sha256": "b223e7272560b898f564a911ebceb61f1166eec5338dd815b385740d2f516995",
+        "nativeSha256": "bb6bc699f389e2ef8071a3dd5ff9ac5944ab4b239a25b047e3521550300d9598",
+        "manifestSha256": "6aed88c3b3712edc10cf982ad5b894bf97c9e39a441ab4590a186ed2b727a6c7",
+        "features": 98,
+        "xrtModules": 38,
+        "xrtSymbols": 228,
+        "reportSha256": "9c946616a0ee6c5eae8cb60eeef0a4c995b45f89908bcf432cf2c8b3dd348b76"
+      },
+      "win-static": {
+        "path": "win_x64/static/xge3/packages",
+        "files": 501,
+        "sha256": "63e00c66a85c5a24ad3b9399ad8d61b366ad079f16748915026334647059101e",
+        "nativeSha256": "d954375e15577e906336619bde02ed9672dc5911409699c45ed0e16481c294bf",
+        "manifestSha256": "0a191221a97c2d11adf0c072d8f755e8689d873cf22471275c5eb223cd15cae7",
+        "features": 98,
+        "xrtModules": 38,
+        "xrtSymbols": 227,
+        "reportSha256": "f1bcb1721da475a9bf59595d3014cbf6b14b88a45d716c763cf9ffee6b78f8a5"
+      }
+    }
+  },
+  "verification": {
+    "xrtAlignment": "passed",
+    "inventory": {
+      "functions": 5965,
+      "types": 1112,
+      "constants": 1867,
+      "enums": 40,
+      "enumConstants": 316,
+      "functionMacros": 7,
+      "callableFields": 197,
+      "parseErrors": 0
+    },
+    "staticHeaderChecks": {
+      "win": {
+        "passed": true,
+        "tests": 6,
+        "reportSha256": "08a50d628fb26b579bc760c6bc7e04e346217a836d13f012dbbbff3871350441",
+        "runtimeContextSha256": "0365e809dfc16b0db3c7f31a0f9da900523494730442ef359952db93499bb2bb"
+      },
+      "linux": {
+        "passed": true,
+        "tests": 6,
+        "reportSha256": "3b7651b1fb49ced5e81a916a983506273a5999b825205fd6ce1acbfad2f45422",
+        "runtimeContextSha256": "0365e809dfc16b0db3c7f31a0f9da900523494730442ef359952db93499bb2bb"
+      }
+    },
+    "case": "test/cases/xui_xge_sdk_sync.xl",
+    "caseSha256": "2b6a636266ca899f71346bcced27f8398401e95c73c4960fa43338029280a555",
+    "marker": "XUI_XGE_SDK_SYNC_OK",
+    "runConditions": "JIT uses xl check and xl run. AOT uses --gc-sections. Auto uses the default package search. Static outputs run without package paths. Linux runs under WSL Ubuntu using Xvfb and software rendering with a 96 DPI fallback.",
+    "installedRuns": {
+      "win-auto.default": {
+        "passed": true,
+        "reportSha256": "d48f5320989e5f28ff3f66c7b98d64d50ea801d75d6505225eeba635c0dc1f6a",
+        "hostImports": [],
+        "executableSha256": "0d67be5f581c9c25bfdd424224ea7384e090194f4977c7b5714420bab6f1d540"
+      },
+      "win-dynamic.default": {
+        "passed": true,
+        "reportSha256": "bf07de9d276a4be4e9b16e7d33818106254a45c193f29474a2da9f690ac3619b",
+        "hostImports": [
+          "xge3_host.dll"
+        ],
+        "executableSha256": "2d9df9edf5f060bf9b2f59855c3c7e3d0cfe8be6eec87741a02592664af1d245"
+      },
+      "win-jit.debug": {
+        "passed": true,
+        "reportSha256": "c7f80ee12148e6b00625e9106578cd942806c600763a752f16bf1337fb0d9222"
+      },
+      "win-jit.default": {
+        "passed": true,
+        "reportSha256": "c7f80ee12148e6b00625e9106578cd942806c600763a752f16bf1337fb0d9222"
+      },
+      "win-static.debug": {
+        "passed": true,
+        "reportSha256": "e7eb68b239d729f6b4bb85685195f4092f2b6cecacd4451b5b00d3764ce9f88b",
+        "hostImports": [],
+        "executableSha256": "7183bf76e4b07379c6cc0c20ee6b37b4a3fc988dc89909a3decf31ae45689559"
+      },
+      "linux-auto.default": {
+        "passed": true,
+        "reportSha256": "bf1b03db41fb7abc17fd50951d0e98a10c33ea9aecbd0821ada3203b0f512e77",
+        "hostImports": [],
+        "executableSha256": "83573b34090f860ccaacaf0694777f0c65c958e17654d599457562ff13508dcb"
+      },
+      "linux-dynamic.default": {
+        "passed": true,
+        "reportSha256": "2f04c98825e0e31c55fb47edeff8940d1e2b0b9fd933b3cb9fb92bb8cb93a678",
+        "hostImports": [
+          "libxge3_host.so"
+        ],
+        "executableSha256": "55e711d35c07424ed2fd765645c1bc342b4b7ade5ea972f6cd2aaa4210302394"
+      },
+      "linux-jit.debug": {
+        "passed": true,
+        "reportSha256": "c2a0dbad20022fd74be216fccfe912e057d10f7c64f4dc3744c5edff0c04be36"
+      },
+      "linux-jit.default": {
+        "passed": true,
+        "reportSha256": "c2a0dbad20022fd74be216fccfe912e057d10f7c64f4dc3744c5edff0c04be36"
+      },
+      "linux-jit.egl": {
+        "passed": true,
+        "reportSha256": "c2a0dbad20022fd74be216fccfe912e057d10f7c64f4dc3744c5edff0c04be36"
+      },
+      "linux-static.debug": {
+        "passed": true,
+        "reportSha256": "fb910d323ed28a041e37e60a6d8893cc6cedffad96926a9abbfc9836ea8e59c7",
+        "hostImports": [],
+        "executableSha256": "31a59a6d5a5f367d27c4959c812cd61735e6c78a837ac6cfb90283b7aaa0626c"
+      },
+      "linux-static.egl": {
+        "passed": true,
+        "reportSha256": "c3ab14fcf3d6bf7c7ddb3de56ae8a412f490441324a38b0194b0b0fd7dd38077",
+        "hostImports": [],
+        "executableSha256": "3639bc0cbd6e6cdbf12177dea3e39be0fc2e2094cfd8ec401a824a3e5041734c"
+      }
+    },
+    "gallery": {
+      "example": "extlibs/xui/examples/all_controls.xl",
+      "cycle": true,
+      "frames": 180,
+      "platforms": {
+        "win": {
+          "scenes": 57,
+          "bytes": 11743744,
+          "sourceSha256": "39cd8d2cc49ddcca86ba56d641188c51d148577acca372d1f336deaf50951670",
+          "sha256": "04e6cb9623ceeabead2dac0071d186432ac6fb26d9fabfbcf1ad46dced289064"
+        },
+        "linux": {
+          "scenes": 57,
+          "bytes": 12966209,
+          "sourceSha256": "39cd8d2cc49ddcca86ba56d641188c51d148577acca372d1f336deaf50951670",
+          "sha256": "953b91d939f089323a987f56bfc4f6889d8b07602fc942f2dbad2450df347599"
+        }
+      }
+    }
+  },
+  "externalEvidence": {
+    "root": "F:/xlang-validation/xge-aligned-20261214",
+    "sourceFiles": "inputs.json",
+    "pendingChanges": "working.patch",
+    "priorPackageFiles": "previous-packages",
+    "priorRuntimeHeaders": "before/release",
+    "scripts": {
+      "freeze.py": "be5dd8acbc35620227381e98a006ea232245ec0ae73808c29fa6e177314b31d4",
+      "build.py": "bbdec2da646758077d1c4c5eeac0363d901fd885d94f3d5677a9a00914d0cf88",
+      "stage.py": "0f50df99af1bccfc66ce5188608f313c73c87b3aecd55d94cfbdb48a38509cc6",
+      "deploy.py": "8cbc71821e67c3cae4a9c0f052c767d3288c97e1a249c77b4f1b525efe47dd50",
+      "verify.py": "9b639680c508507d91dc50b835399b23b9129c3e81b39ee07845bfbdc63f82ac",
+      "gallery.py": "19688645d8a69e5ce331a99a795aa5e35920fafbcde496f9a3e83dee1e728220"
+    }
+  },
+  "externalPublishPerformed": false
+}

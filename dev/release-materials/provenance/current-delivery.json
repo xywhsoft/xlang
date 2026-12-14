@@ -8050,6 +8050,18 @@
     "wholeLspPerformanceQualified": false,
     "performanceStatus": "performance-pending"
   },
+  "xgeExtensionPackages20261214": {
+    "status": "installed",
+    "receipt": {
+      "path": "dev/release-materials/provenance/xge-014cefc7-20261214.json",
+      "sha256": "7c715f526afa579ba7467c55b3f8fa5017a057296e6cfcb41057ca9f5720cf48",
+      "bytes": 12850
+    },
+    "xgeBaseRevision": "014cefc70fab6caa80a1d59f1859c2fc0d9f543b",
+    "xrtRevision": "7fb2b434986c5b8ec42c1c2b5ab714d45b538c82",
+    "scope": "Supersedes earlier Windows and Linux extension package records only. The private IDE engine remains unchanged.",
+    "externalPublishPerformed": false
+  },
   "xgeFullLocalDelivery": {
     "status": "installed",
     "releaseDirectory": "release",
