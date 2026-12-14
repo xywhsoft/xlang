@@ -1,0 +1,137 @@
+{
+  "schema": "xlang.windows-publication.v1",
+  "date": "2026-12-15",
+  "publishedAtUtc": "2026-12-14T21:14:18+00:00",
+  "externalPublishPerformed": true,
+  "platform": "win_x64",
+  "displayVersion": "0.8.0",
+  "version": 4,
+  "forceUpdate": false,
+  "fullPackage": {
+    "path": "dev/releases/xlang_0.8.0_win64.zip",
+    "sha256": "fec9d5fd9a3b154dfa7e4649e9eecfca9fb3b00045f28a4cb3287bc7fdee3ad4",
+    "bytes": 209420323,
+    "files": 12167,
+    "url": "https://xcompiler.com/download/xlang_0.8.0_win64.zip",
+    "publicHttpsSha256Verified": true,
+    "flatRoot": true
+  },
+  "updater": {
+    "baseUrl": "https://xcompiler.com/download/update_win_x64",
+    "metadata": {
+      "update.json": "a6f4fb22837e01714c087013f6346295e5cbd726b5116abb34a8e27dde6e46bf",
+      "update.lzma": "d4c6c3abe089557be8b863aca808b602704632554317cb047e0e8135e94b59a0",
+      "version.txt": "59942bed2f38fdf1438c1bc2f8300321e499b5bb23327339596fa26966aaadd0"
+    },
+    "previousVersion": 3,
+    "previousDisplayVersion": "0.6.2",
+    "includeMdo": true,
+    "managedFiles": 2858,
+    "changedFiles": 972,
+    "retiredPaths": 309,
+    "objects": 1865,
+    "newObjects": 450,
+    "uploaded": 442,
+    "reused": 1423,
+    "verifiedViaServerHttps": 1865,
+    "publicManifestVerified": true,
+    "legacyDownloadBytes": 53245923,
+    "installedName": "xlangs.exe",
+    "signedTransportName": "xlang-ls.exe",
+    "retainedLocalState": [
+      "projects",
+      "settings",
+      "recovery",
+      "extlibs"
+    ]
+  },
+  "website": {
+    "baseUrl": "https://xcompiler.com/",
+    "sha256": {
+      "download.html": "299c6e4b5e0d6c30364a2172e55243d2c846481d376f55e37c4e1a9c35e705ac",
+      "index.html": "dd95dbbb78b7203d8d08eb38bf2ee3a2df154fd51f7fb849510f3237b486e849",
+      "book/ch01-start.html": "afb7690cedb1b92515e8b5a54b8df795958510a13c73b2915e580bd1b341ec19"
+    }
+  },
+  "programs": {
+    "mdo.exe": "8f0732debbee4b5980f06305f102f827b9bc707fdb2888315d65dc0cd7aa6d04",
+    "QUICKSTART.md": "df078cb3f5634b39325aa6e6cbf5877fbe8cac8f940c14c4278c6b94a97b15ea",
+    "README.md": "0c5f88e835d7a19a3d6b84487561e299a90ee99d5aa933d36929af619f4f1779",
+    "update.exe": "4d1b93133a6350d4cc3d4abf92a5876c305392bca3eeebcb2c45c8e4e6042167",
+    "xge.dll": "dce94855d563b55da55dc71f540400759dc9685dae47012441bed9c9d68fbe88",
+    "xl.def": "3581bb4e427bc9892157e01f7424bbc386509b134d039aaf72b5b166c8bf884e",
+    "xl.dll": "9c08c761f0d0d9f720a0c967ab00f0e4ffc537bd83769d3ef4768fd042b33650",
+    "xl.exe": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+    "xlang_ide.exe": "199193b00cbadcf9ce9e93929753658aafd6e7365cdc5695e996827f6e56a587",
+    "xlangs.exe": "ea98461f76884649ee89e8ea804a317f12a2d49d2d0b36d2851b824aaeaa82b7",
+    "xlc.def": "f713fa927844aaa212ed2ffaa53df8923a4e1ea1ded827564f7e160b3551d3e4",
+    "xlc.dll": "9f618f8b204d8d4c6328b38b0864705c280e3d3db949b036c55afa7e62c21009"
+  },
+  "checks": {
+    "offlineFromOfficialV3": {
+      "version": 4,
+      "displayVersion": "0.8.0",
+      "previous": "0.6.2",
+      "managed": 2858,
+      "retired": 309,
+      "preserved": [
+        "option/settings.json",
+        "projects/keep.xl",
+        "extlibs/custom/keep.xl",
+        "option/recovery/local.txt"
+      ],
+      "updater": "4d1b93133a6350d4cc3d4abf92a5876c305392bca3eeebcb2c45c8e4e6042167",
+      "gui": "199193b00cbadcf9ce9e93929753658aafd6e7365cdc5695e996827f6e56a587",
+      "server": "ea98461f76884649ee89e8ea804a317f12a2d49d2d0b36d2851b824aaeaa82b7",
+      "verified": true
+    },
+    "emptyInstall": {
+      "checked": 2858,
+      "server": "ea98461f76884649ee89e8ea804a317f12a2d49d2d0b36d2851b824aaeaa82b7",
+      "verified": true
+    },
+    "onlineDetection": [
+      "v3 -> v4 optional",
+      "updated v4 current",
+      "ZIP v4 current"
+    ],
+    "smoke": [
+      "Hidden graphical IDE startup",
+      "C and xlang JIT",
+      "Bundled hello source build and executable",
+      "Same-version repair",
+      "Preexisting and mismatched language servers preserved during GUI migration"
+    ],
+    "updaterTests": {
+      "passed": 44,
+      "skipped": 2,
+      "failed": 0
+    },
+    "runtimeMatchesManifest": true,
+    "repositoryBudgetPassed": true
+  },
+  "limitations": [
+    "Windows x64 only. Offline command help is a static snapshot: xl.exe and xl.dll match its recorded digests, xlc.dll was rebuilt after the snapshot. The catalog and its source index match.",
+    "Automatic updates exclude extensions, static libraries, optional engine profiles, examples and project files."
+  ],
+  "evidence": {
+    "directory": "dev/local-state/release-clean/win_x64/publish-v4-20261215",
+    "sha256": {
+      "source.json": "208def76ade3cd4f321d3a8819d8491aa895f9e22ded17f2dc5baf4b171f8a66",
+      "files.json": "877cb3721c22e5e0662e8ce8a4a76bc4a7d0acb9dcd3ff224fd07c8fe83bfc0d",
+      "public.json": "7a1bb586b8eaa423839107f7ef2dc551176124c009572836295ad970d678a67e",
+      "gui_inputs.json": "6b4959ce71ad9b3bbbf17923e0435061c2f3c2a5247b6d74cbb521f07aa376a1",
+      "suite.log": "6b0587148348930dcce7d17da9ca918c4d55841c0bc4b561ebaf1994007b82a9",
+      "migration.json": "74953950df037e5e59285bb9786b130fbabc9c0ac2c4f276781e45021f771ebb",
+      "deliver.log": "46759aa339e245ca7f239d63e502aec06acaf220280e1732a5d7e549ea2efb1f",
+      "full.log": "27ee48fbc669337144c01e19edca36edcd4feeddd7c9be9b2eba477b81179eda",
+      "edge.log": "2310e8d2627e8ea38bfa782c5b74247b81aaee955670532a3ba24abbdef67070",
+      "site.json": "ed03e7e39413ffa5b21ae1a2d807757f0edc0bb5e103089917d3ac47ea89f1b6",
+      "publish.log": "cbc7a17962ddc5c6ca0c71aadef349dbd4638188ab305f95969c44ea122a5011",
+      "budget.json": "fb01b2a36f9f501889bb421ad7c23edb36a1fd6cac8d9fca2e21f0b84ab7d2a5",
+      "online-v3-0.log": "3fe1681f44fabab747db4d8bbf17173945a3802f73096bb5a891d58d235ca092",
+      "online-v4-0.log": "97cce1ec15abe35aa3d859e8333d55ed44714a3c6e3eb1c8e508b15fac36e8b2",
+      "online-zip-0.log": "97cce1ec15abe35aa3d859e8333d55ed44714a3c6e3eb1c8e508b15fac36e8b2"
+    }
+  }
+}

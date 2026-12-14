@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "date": "2026-11-25",
+  "date": "2026-12-15",
   "primaryDirectory": "D:/GIT/x-lang",
   "localXuiToolbox": {
     "date": "2026-12-15",
@@ -64,7 +64,7 @@
   },
   "deliveryDirectory": "release",
   "exampleCurriculum": {"entry": "examples/learn/README.md", "installedOn": ["win_x64", "linux_x64"], "lessons": 1805, "provenance": "dev/release-materials/provenance/example-curriculum-batch-136-20261204.json", "sha256": "a31684609a2c819f037fae9d956cf75dc97dd1fd07bfa175f5102a247ceaf75c"},
-  "externalPublishPerformed": false,
+  "externalPublishPerformed": true,
   "yamlExtensionRuntime": {"version": "2.0.0", "installedOn": ["win_x64", "linux_x64"], "provenance": "dev/release-materials/provenance/yaml-extlib-installed-20261202.json", "sha256": "d4a23f4d2b2f00ae7e27c1ac68da38f613c9b9a3aa2faa2f6447f1b2e057ee95"},
   "postgresqlExtensionRuntime": {"version": "2.0.0", "packages": ["postgresql"], "installedOn": ["win_x64", "linux_x64"], "provenance": "dev/release-materials/provenance/postgresql-extlib-installed-20261202.json", "sha256": "7e970c5256b130e04c1d9d0c8d72c35ce7f09ef67f47956fc6c9251640377dca"},
   "mysqlExtensionRuntime": {"version": "2.0.0", "packages": ["mysql"], "installedOn": ["win_x64", "linux_x64"], "provenance": "dev/release-materials/provenance/mysql-extlib-installed-20261202.json", "sha256": "c16419a9f9f2d8b273a74aaebde5bb4052ab4fc22688fd06431a62435c6d74a0"},
@@ -7292,9 +7292,9 @@
       "bytes": 50319
     },
     "currentOnlinePublication": {
-      "path": "dev/release-materials/provenance/ide-update-v3-publish-20261109/receipt.json",
-      "sha256": "f869edbad7f27801e51cd77ef22c079e81783b3eb4406b4519412a221e0f96da",
-      "bytes": 3257
+      "path": "dev/release-materials/provenance/ide-update-v4-publish-20261215.json",
+      "sha256": "b1e66b57ac0dfc394e12a0124ae8a90877ba0e05aecbff237c6fb30c1accb4f2",
+      "bytes": 5973
     },
     "vcardReadViews": {
       "path": "dev/release-materials/provenance/vcard-read-views-20261109/receipt.json",
@@ -7355,7 +7355,7 @@
     ],
     "publisherTools": "release/update_info/tools",
     "preparedStore": "release/update_info/win_x64",
-    "preparedVersion": 3,
+    "preparedVersion": 4,
     "published": true,
     "privateKeyPackaged": false,
     "publicKey": "53d97e95b59ae119fe0a95d02edfe1010458e60e7b95ede3541aad1df018f6a8",
@@ -7363,8 +7363,8 @@
     "publishedPlatforms": [
       "win_x64"
     ],
-    "currentPublishProvenance": "dev/release-materials/provenance/ide-update-v3-publish-20261109/receipt.json",
-    "publishedVersion": 3,
+    "currentPublishProvenance": "dev/release-materials/provenance/ide-update-v4-publish-20261215.json",
+    "publishedVersion": 4,
     "publicUrl": "https://xcompiler.com/download/update_win_x64",
     "remoteRoot": "/opt/www/host/xlang/wwwroot/download/update_win_x64",
     "localBootstrapObservedPath": "release/win_x64/update.exe",
@@ -7372,12 +7372,12 @@
     "publishedForceUpdate": false,
     "displayVersionSupported": true,
     "comparisonField": "version",
-    "preparedDisplayVersion": "0.6.2",
+    "preparedDisplayVersion": "0.8.0",
     "historicalTestStore": "release/update_info/test-history/win_x64",
     "publishedChannel": "production",
     "runtimeState": "external same-filesystem directory; --print-state-dir",
     "gitIgnoredDirectory": "release/update_info",
-    "publishedDisplayVersion": "0.6.2",
+    "publishedDisplayVersion": "0.8.0",
     "previousTestVersionsArchived": "/opt/www/host/xlang/wwwroot/download/.xlang-publish-d2bdfe7284970358/retired-test-20261106T150355Z-0dcfe9aeb28b476f"
   },
   "runtimeLayout": {
@@ -7682,6 +7682,11 @@
       "path": "dev/release-materials/provenance/ide-update-v3-publish-20261109/receipt.json",
       "sha256": "f869edbad7f27801e51cd77ef22c079e81783b3eb4406b4519412a221e0f96da",
       "bytes": 3257
+    },
+    "updateV4Publication": {
+      "path": "dev/release-materials/provenance/ide-update-v4-publish-20261215.json",
+      "sha256": "b1e66b57ac0dfc394e12a0124ae8a90877ba0e05aecbff237c6fb30c1accb4f2",
+      "bytes": 5973
     }
   },
   "xuiGallery": {
@@ -7958,9 +7963,9 @@
     }
   ],
   "onlinePublication": {
-    "path": "dev/release-materials/provenance/ide-update-v3-publish-20261109/receipt.json",
-    "sha256": "f869edbad7f27801e51cd77ef22c079e81783b3eb4406b4519412a221e0f96da",
-    "bytes": 3257
+    "path": "dev/release-materials/provenance/ide-update-v4-publish-20261215.json",
+    "sha256": "b1e66b57ac0dfc394e12a0124ae8a90877ba0e05aecbff237c6fb30c1accb4f2",
+    "bytes": 5973
   },
   "repositoryHistoryCleanup": {
     "path": "dev/release-materials/provenance/git-artifact-clean-20261108/receipt.json",
