@@ -34,11 +34,55 @@ static void homeTemplateHeader(xide_app* a,int index,xui_rect_t row,xui_rect_t* 
     float metaWidth=fminf(v->headers[id].metadata,available*0.45f),titleWidth=fminf(v->headers[id].title,fmaxf(0,available-(metaWidth ? metaWidth+gap:0)));
     *title=(xui_rect_t){x,top,titleWidth,line};*metadata=(xui_rect_t){x+titleWidth+(metaWidth ? gap:0),top,metaWidth,line};*link=(xui_rect_t){x+width-linkWidth,top,linkWidth,line};
 }
+static char* homeTemplatesPath(xide_app* a) {
+    char* dir=a->preferences.path ? xidePathDirectory(a->preferences.path):NULL;
+    char* root=dir ? xidePathResolve(dir,"templates"):NULL;
+    free(dir);return root;
+}
+static void homeTemplatesFolder(xui_widget w,void* user) {
+    (void)w;xide_app* a=user;
+    char* path=homeTemplatesPath(a);
+    wchar_t* wide=path && xideIoCreateDirectories(path) ? xidePathNativeWide(path):NULL;
+    if(!wide || (INT_PTR)ShellExecuteW(NULL,L"open",wide,NULL,NULL,SW_SHOWNORMAL)<=32)
+        xideMessageShow(a,"模板目录","无法打开设置旁的 templates 目录。",XUI_MSGBOX_ICON_ERROR);
+    free(wide);free(path);
+}
+static void homeTemplatesRefresh(xui_widget w,void* user) {
+    (void)w;xide_app* a=user;
+    if(!xideTemplateViewBusy(a)){a->homeView->rescan=1;xgeRenderRequest();}
+}
+static int homeTemplateContains(const char* text,const char* query) {
+    if(!query || !*query)return 1;
+    if(!text)return 0;
+    size_t length=strlen(query);
+    for(;*text;++text)if(!_strnicmp(text,query,length))return 1;
+    return 0;
+}
+static int homeTemplateMatches(const xide_template_definition* d,const char* q) {
+    return homeTemplateContains(d->title,q)||homeTemplateContains(d->description,q)||
+        homeTemplateContains(d->category,q)||homeTemplateContains(d->author,q)||homeTemplateContains(d->id,q);
+}
+static void homeTemplateIcon(xide_app* a,int i) {
+    struct xide_home_view* v=a->homeView;
+    if(v->iconTried[i])return;
+    v->iconTried[i]=1;
+    const xide_template_definition* d=&v->templates.items[i];
+    char name[256];
+    snprintf(name,sizeof(name),"data/template-icons/%s.png",d->builtin ? d->icon:d->kind==XIDE_TEMPLATE_PROJECT ? "blank":"script");
+    char* path=d->builtin||!*d->icon ? (v->iconRoot ? xidePathResolve(v->iconRoot,name):NULL):xidePathResolve(d->root,d->icon);
+    if(!path)return;
+    xui_surface icon=NULL;xui_surface_desc_t desc={0};
+    int result=xidePathHasExtension(path,".svg") ? a->proxy.surfaceLoadSvgFile(&a->proxy,&icon,path,384,288,0):a->proxy.surfaceLoadFile(&a->proxy,&icon,path,0);
+    free(path);
+    if(result==XUI_OK && icon && a->proxy.surfaceGetDesc(&a->proxy,icon,&desc)==XUI_OK && desc.iWidth>0 && desc.iHeight>0){
+        v->icons[i]=icon;v->iconSources[i]=(xui_rect_t){0,0,(float)desc.iWidth,(float)desc.iHeight};
+    }else if(icon)a->proxy.surfaceDestroy(&a->proxy,icon);
+}
 static int homeTemplateRow(xui_widget w,int index,xui_draw_context draw,xui_rect_t r,int state,void* user) {
     (void)w;xide_app* a=user;struct xide_home_view* v=a->homeView;const xide_template_definition* d=homeTemplate(a,index);if(!d)return XUI_OK;
     float s=xideUiFontScale(a),pad=12*s,iconW=96*s,iconH=72*s,gap=16*s,line=templateLineHeight(a);uint32_t text=ideThemeColor(a->theme,IDE_TEXT);
     if(state&(XUI_LIST_ITEM_SELECTED|XUI_LIST_ITEM_HOVER)){uint32_t color=ideThemeColor(a->theme,(state&XUI_LIST_ITEM_SELECTED) ? IDE_SELECTION:IDE_HOVER);TRY(a->proxy.drawRectFill(&a->proxy,draw,r,color));}
-    int id=v->visible[index];xui_surface image=v->icons[id];
+    int id=v->visible[index];homeTemplateIcon(a,id);xui_surface image=v->icons[id];
     if(image){xui_rect_t src=v->iconSources[id];float factor=fminf(iconW/src.fW,iconH/src.fH),width=src.fW*factor,height=src.fH*factor;TRY(a->proxy.drawSurface(&a->proxy,draw,image,src,(xui_rect_t){r.fX+pad+(iconW-width)/2,r.fY+(r.fH-height)/2,width,height},XUI_COLOR_WHITE,0));}
     float x=r.fX+pad+iconW+gap,width=fmaxf(0,r.fW-2*pad-iconW-gap);xui_rect_t title,meta,link;homeTemplateHeader(a,index,r,&title,&meta,&link);
     char metadata[256];snprintf(metadata,sizeof(metadata),"%s%s%s",d->author,*d->author&&*d->version ? " · ":"",d->version);
@@ -77,70 +121,212 @@ static int homeTemplatePointer(xui_widget w,const xui_event_t* e,void* user) {
     if(e->iType==XUI_EVENT_POINTER_UP&&v->linkPressed&&v->linkPointer==e->iPointerId&&v->linkPointerType==e->iPointerType){int pressed=v->linkPressed-1;v->linkPressed=0;TRY(xuiReleasePointerCaptureEx(a->context,e->iPointerId,e->iPointerType,w));if(hit==pressed){const xide_template_definition* d=homeTemplate(a,hit);wchar_t url[2049];if(d&&MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,d->website,-1,url,2049)){if((INT_PTR)ShellExecuteW(NULL,L"open",url,NULL,NULL,SW_SHOWNORMAL)<=32)xideMessageShow(a,"模板说明","无法打开浏览器，请检查默认浏览器设置。",XUI_MSGBOX_ICON_ERROR);}}return XUI_EVENT_DISPATCH_STOP;}
     return hit>=0&&(e->iType==XUI_EVENT_POINTER_DOUBLE_CLICK||e->iType==XUI_EVENT_POINTER_CLICK) ? XUI_EVENT_DISPATCH_STOP:XUI_OK;
 }
+static char* templateHistoryFile(xide_app* a)
+{
+    char* settings=a->preferences.path ? xidePathDirectory(a->preferences.path):NULL;
+    char* path=settings ? xidePathResolveLexical(settings,"recent-templates.json"):NULL;
+    free(settings);return path;
+}
+static void loadTemplateHistory(xide_app* a)
+{
+    struct xide_home_view* v=a->homeView;
+    if(v->historyLoaded)return;
+    v->historyLoaded=1;
+    /* History is optional. File and JSON failures must not escape the XUI callback. */
+    xerror* prior=xrtTakeError();
+    char* path=templateHistoryFile(a);
+    size_t length=0;
+    unsigned char* raw=path && xideIoExists(path) ? xideIoReadAllLimit(path,4096,&length):NULL;
+    xvalue* recent=raw ? xrtJsonParse((xstrview){(const char*)raw,length}):NULL;
+    for(size_t i=0;recent && i<8 && i<xrtValueCount(recent);++i){
+        xstrview id={0};
+        if(xrtValueGetString(xrtValueArrayGet(recent,i),&id) && id.Size && id.Size<=128 && id.Size==strlen(id.Data)){
+            int duplicate=0;
+            for(int j=0;j<v->recentCount;++j)if(!strcmp(v->recentIds[j],id.Data))duplicate=1;
+            if(!duplicate)memcpy(v->recentIds[v->recentCount++],id.Data,id.Size+1);
+        }
+    }
+    xrtValueRelease(recent);xrtFree(raw);free(path);
+    xrtErrorFree(xrtTakeError());xrtSetErrorTake(prior);
+}
+void xideHomeRememberTemplate(xide_app* a,const char* id)
+{
+    struct xide_home_view* v=a->homeView;
+    if(!v || !id || !*id || strlen(id)>128)return;
+    loadTemplateHistory(a);
+    int at=0;
+    while(at<v->recentCount && strcmp(v->recentIds[at],id))++at;
+    if(at==v->recentCount && at<8)++v->recentCount;
+    if(at==8)--at;
+    memmove(v->recentIds[1],v->recentIds[0],(size_t)at*sizeof(v->recentIds[0]));
+    strcpy(v->recentIds[0],id);
+    xerror* prior=xrtTakeError();
+    char* path=templateHistoryFile(a);
+    xvalue* recent=xrtValueArray();
+    int ok=path && recent;
+    for(int i=0;ok && i<v->recentCount;++i)
+        ok=xrtValueArrayAppendNew(recent,xrtValueString(xrtStrView(v->recentIds[i])));
+    size_t len=0;char* bytes=ok ? xrtJsonStringify(recent,false,&len):NULL;
+    if(bytes)xideIoWriteAtomic(path,(xbytesview){(unsigned char*)bytes,len});
+    xrtFree(bytes);xrtValueRelease(recent);free(path);
+    xrtErrorFree(xrtTakeError());xrtSetErrorTake(prior);
+}
 static void homeNewSelected(xui_widget w,int index,void* user) {
-    (void)w;xide_app* a=user;const xide_template_definition* d=homeTemplate(a,index);
-    xuiLabelSetText(xideHomeControl(a,XIDE_HOME_TEMPLATE_DESCRIPTION),d ? d->description:"请选择模板。");
+    (void)w;xide_app* a=user;struct xide_home_view* v=a->homeView;
+    const xide_template_definition* d=homeTemplate(a,index);
+    if(xideTemplateViewBusy(a))return;
+    int embed=v->widePicker && d && (!d->builtin || d->kind!=XIDE_TEMPLATE_FILE);
+    if(embed)embed=xideTemplateViewMount(a,d,v->newWindow,v->picker);
+    if(!embed && v->embedded)xideTemplateViewUnmount(a);
+    v->embedded=embed;
+    xuiWidgetSetVisible(v->controls[XIDE_HOME_CREATE],!embed);
+    xuiWidgetSetVisible(v->controls[XIDE_HOME_CANCEL],!embed);
+    xuiLabelSetText(xideHomeControl(a,XIDE_HOME_TEMPLATE_DESCRIPTION),d ? d->description:"没有匹配的模板，请更换关键词或分类。");
     xuiButtonSetText(xideHomeControl(a,XIDE_HOME_CREATE),d&&d->kind==XIDE_TEMPLATE_WORKSPACE ? "创建工作空间…":d&&d->kind==XIDE_TEMPLATE_PROJECT ? "创建工程…":"创建文件");xuiWidgetSetEnabled(xideHomeControl(a,XIDE_HOME_CREATE),d!=NULL);
 }
 static void homeCategorySelected(xui_widget w,int category,void* user) {
     (void)w;xide_app* a=user;struct xide_home_view* v=a->homeView;homeTemplateCancelLink(a);v->category=category;v->visibleCount=0;const xide_template_definition* sub=category>=100&&category-100<v->categoryCount ? &v->templates.items[v->categoryDefinition[category-100]]:NULL;
-    /* Console first; stable catalog IDs do not depend on visual ordering. */
-    if(category==1||category==2){for(size_t i=0;i<v->templates.count;++i)if(v->templates.items[i].kind==XIDE_TEMPLATE_PROJECT&&!strcmp(v->templates.items[i].id,"console"))v->visible[v->visibleCount++]=(int)i;}
-    for(size_t i=0;i<v->templates.count;++i){const xide_template_definition* d=&v->templates.items[i];if((category==1)||(category==homeTemplateCategory(d->kind))||(sub&&d->kind==sub->kind&&!strcmp(d->category,sub->category))){if((category==1||category==2)&&d->kind==XIDE_TEMPLATE_PROJECT&&!strcmp(d->id,"console"))continue;v->visible[v->visibleCount++]=(int)i;}}
-    xuiListViewSetVirtualItems(v->controls[XIDE_HOME_TEMPLATES],v->visibleCount,homeTemplateText,a);xuiListViewSetSelected(v->controls[XIDE_HOME_TEMPLATES],v->visibleCount ? 0:-1);xuiListViewSetScroll(v->controls[XIDE_HOME_TEMPLATES],0);homeNewSelected(NULL,v->visibleCount ? 0:-1,a);xgeRenderRequest();
+    const char* q=xuiEditGetText(v->controls[XIDE_HOME_SEARCH]);
+    if(category==6){
+        for(int r=0;r<v->recentCount;++r)for(size_t i=0;i<v->templates.count;++i){
+            const xide_template_definition* d=&v->templates.items[i];
+            if(!strcmp(d->id,v->recentIds[r]) && homeTemplateMatches(d,q))v->visible[v->visibleCount++]=(int)i;
+        }
+    }else for(int pass=0;pass<2;++pass)for(size_t i=0;i<v->templates.count;++i){
+        const xide_template_definition* d=&v->templates.items[i];
+        int priority=d->builtin&&d->kind==XIDE_TEMPLATE_PROJECT&&!strcmp(d->id,"console");
+        if(priority!=!pass || !homeTemplateMatches(d,q))continue;
+        if(category==1 || (category==5&&!d->builtin) || category==homeTemplateCategory(d->kind) ||
+           (sub&&d->kind==sub->kind&&!strcmp(d->category,sub->category)))
+            v->visible[v->visibleCount++]=(int)i;
+    }
+    xui_widget list=v->controls[XIDE_HOME_TEMPLATES];
+    xuiListViewSetVirtualItems(list,v->visibleCount,homeTemplateText,a);
+    xuiListViewSetSelected(list,v->visibleCount ? 0:-1);
+    xuiListViewSetScroll(list,0);homeNewSelected(NULL,v->visibleCount ? 0:-1,a);xgeRenderRequest();
 }
-static void homeNewClose(xui_widget w,void* user) {(void)w;xide_app* a=user;homeTemplateCancelLink(a);xideDialogSetOpen(xideHomeNewWindow(a),0);xideActionsRefresh(a);xgeRenderRequest();}
+static int homeSearchChanged(xui_widget w,const xui_edit_event_t* event,void* user){
+    xide_app* a=user;
+    if(event->iType==XUI_EDIT_EVENT_TEXT_CHANGED && !xideTemplateViewBusy(a))
+        homeCategorySelected(w,a->homeView->category,a);
+    return XUI_OK;
+}
+static void homeNewClose(xui_widget w,void* user) {(void)w;xide_app* a=user;if(xideTemplateViewBusy(a)){xideTemplateViewCancel(a);return;}homeTemplateCancelLink(a);xideDialogSetOpen(xideHomeNewWindow(a),0);xideActionsRefresh(a);xgeRenderRequest();}
 static void homeNewCreate(xui_widget w,void* user) {
     (void)w;xide_app* a=user;if(!xideDialogIsOpen(xideHomeNewWindow(a)))return;
     const xide_template_definition* d=homeTemplate(a,xuiListViewGetSelected(xideHomeControl(a,XIDE_HOME_TEMPLATES)));if(!d)return;
+    if(a->homeView->embedded){
+        xui_widget first=xideTemplateViewControl(a,XIDE_TEMPLATE_NAME);
+        if(first)xuiSetFocusWidget(a->context,first);
+        return;
+    }
     if(d->kind!=XIDE_TEMPLATE_FILE||!d->builtin){if(xideTemplateViewOpenDefinition(a,d))xideDialogSetOpen(xideHomeNewWindow(a),0);else xuiLabelSetText(xideHomeControl(a,XIDE_HOME_TEMPLATE_DESCRIPTION),"无法打开创建表单；请先应用／取消工程属性草稿，或重新打开新建窗口。");return;}
     xide_model_error error={0};xide_document* doc=xideDocumentNew(&a->documents,d->language,&error);
     if(!doc){xideMessageShow(a,"新建文件",error.message,XUI_MSGBOX_ICON_ERROR);return;}
-    xideDialogSetOpen(xideHomeNewWindow(a),0);if(xideEditorShow(a,doc)!=XUI_OK){xideDocumentClose(doc,1,NULL);xideDialogSetOpen(xideHomeNewWindow(a),1);}
+    xideDialogSetOpen(xideHomeNewWindow(a),0);if(xideEditorShow(a,doc)!=XUI_OK){xideDocumentClose(doc,1,NULL);xideDialogSetOpen(xideHomeNewWindow(a),1);}else xideHomeRememberTemplate(a,d->id);
     xideActionsRefresh(a);xgeRenderRequest();
 }
 static void homeNewActivate(xui_widget w,int index,int button,void* user) {(void)index;(void)button;homeNewCreate(w,user);}
 static int homeNewPickerLayout(xui_widget picker,xui_rect_t area,void* user) {
-    xide_app* a=user;struct xide_home_view* v=a->homeView;float s=xideUiFontScale(a),gap=12*s,left=fminf(184*s,area.fW*0.3f),right=fmaxf(0,area.fW-left-gap),text=fmaxf(0,right-24*s-96*s-16*s-16*s);
+    xide_app* a=user;struct xide_home_view* v=a->homeView;float s=xideUiFontScale(a),gap=12*s;
+    if(picker!=v->picker || !v->controls[XIDE_HOME_CATEGORY] ||
+       xuiWidgetGetParent(v->controls[XIDE_HOME_CATEGORY])!=picker)return XUI_OK;
+    if(v->embedded){
+        float form=fminf(590*s,area.fW*0.46f);
+        TRY(xideDialogArrangeEmbedded(xideTemplateViewWindow(a),(xui_rect_t){area.fX+area.fW-form,area.fY,form,area.fH}));
+        area.fW=fmaxf(0,area.fW-form-gap);
+    }
+    float left=fminf(172*s,area.fW*0.26f),right=fmaxf(0,area.fW-left-gap),text=fmaxf(0,right-24*s-96*s-16*s-16*s);
     if(v->templateScale!=s||v->templateFont!=a->uiFont||fabsf(v->descriptionWidth-text)>0.5f){for(size_t i=0;i<v->templates.count;++i){const xide_template_definition* d=&v->templates.items[i];char metadata[256];snprintf(metadata,sizeof(metadata),"%s%s%s",d->author,*d->author&&*d->version ? " · ":"",d->version);v->headers[i].title=ceilf(templateMeasure(a,d->title,strlen(d->title)));v->headers[i].metadata=ceilf(templateMeasure(a,metadata,strlen(metadata)));v->headers[i].link=*d->website ? ceilf(templateMeasure(a,"点击查看说明",strlen("点击查看说明"))):0;templateWrap(a,d->description,text,v->descriptions[i]);}v->descriptionWidth=text;v->templateScale=s;v->templateFont=a->uiFont;xuiListViewSetItemHeight(v->controls[XIDE_HOME_TEMPLATES],24*s+fmaxf(72*s,3*templateLineHeight(a)+6*s));xuiTreeViewSetMetrics(v->controls[XIDE_HOME_CATEGORY],28*s,18*s,4*s,1);}
     TRY(xuiLayoutArrangeChild(picker,v->controls[XIDE_HOME_CATEGORY],(xui_rect_t){area.fX,area.fY,left,area.fH}));
     return xuiLayoutArrangeChild(picker,v->controls[XIDE_HOME_TEMPLATES],(xui_rect_t){area.fX+left+gap,area.fY,right,area.fH});
 }
 static int homeTemplatesLoad(xide_app* a) {
     struct xide_home_view* v=a->homeView;if(v->templatesLoaded)return XUI_OK;
-    char* settings=a->preferences.path ? xidePathDirectory(a->preferences.path):NULL;char* root=settings ? xidePathResolve(settings,"templates"):NULL;xide_model_error error={0};
-    int okay=xideTemplateRegistryLoad(&v->templates,root,&error);free(root);free(settings);if(!okay)return XUI_ERROR;
+    char* root=homeTemplatesPath(a);xide_model_error error={0};
+    int okay=v->templates.count || xideTemplateRegistryLoad(&v->templates,root,&error);
+    free(root);if(!okay)return XUI_ERROR;
     v->descriptions=calloc(v->templates.count,sizeof(*v->descriptions));if(!v->descriptions)return XUI_ERROR_OUT_OF_MEMORY;
     wchar_t binary[32768];char utf8[32768*3];DWORD got=GetModuleFileNameW(NULL,binary,32768);char* exe=NULL;if(got&&WideCharToMultiByte(CP_UTF8,0,binary,-1,utf8,sizeof(utf8),NULL,NULL))exe=xidePathDirectory(utf8);
-    for(size_t i=0;i<v->templates.count;++i){xide_template_definition* d=&v->templates.items[i];char name[256];snprintf(name,sizeof(name),"data/template-icons/%s.png",d->builtin ? d->icon:d->kind==XIDE_TEMPLATE_PROJECT ? "blank":"script");char* path=d->builtin||!*d->icon ? (exe ? xidePathResolve(exe,name):NULL):xidePathResolve(d->root,d->icon);
-        if(path){int result=xidePathHasExtension(path,".svg") ? a->proxy.surfaceLoadSvgFile(&a->proxy,&v->icons[i],path,384,288,0):a->proxy.surfaceLoadFile(&a->proxy,&v->icons[i],path,0);if(result!=XUI_OK)v->icons[i]=NULL;if(v->icons[i]){xui_surface_desc_t desc={0};if(a->proxy.surfaceGetDesc(&a->proxy,v->icons[i],&desc)==XUI_OK&&desc.iWidth>0&&desc.iHeight>0)v->iconSources[i]=(xui_rect_t){0,0,(float)desc.iWidth,(float)desc.iHeight};else{a->proxy.surfaceDestroy(&a->proxy,v->icons[i]);v->icons[i]=NULL;}}free(path);}
-    }
+    v->iconRoot=exe;
     const char* categoryNames[]={"tree-local","tree-project","tree-file","tree-workspace"};for(int i=0;i<4;++i){char name[128];snprintf(name,sizeof(name),"data/template-icons/%s%s.png",categoryNames[i],a->dpiScale>1 ? "@2x":"");char* path=exe ? xidePathResolve(exe,name):NULL;if(path){int result=a->proxy.surfaceLoadFile(&a->proxy,&v->categoryIcons[i],path,0);if(result!=XUI_OK)v->categoryIcons[i]=NULL;free(path);}}
-    free(exe);v->templatesLoaded=1;return XUI_OK;
+    v->templatesLoaded=1;return XUI_OK;
 }
 static int homeNewBuild(xide_app* a) {
     struct xide_home_view* v=a->homeView;TRY(homeTemplatesLoad(a));
-    TRY(xideDialogCreate(a,&v->newWindow,"新建",900,600,14));TRY(xuiWidgetAddChild(a->root,v->newWindow));TRY(xideDialogSetCancel(v->newWindow,homeNewClose,a));TRY(xideDialogFormBegin(v->newWindow,760,480));
+    TRY(xideDialogCreate(a,&v->newWindow,"新建",v->widePicker?1340:930,v->widePicker?700:620,14));TRY(xuiWidgetAddChild(a->root,v->newWindow));TRY(xideDialogSetCancel(v->newWindow,homeNewClose,a));TRY(xideDialogFormBegin(v->newWindow,760,480));
     TRY(xuiWidgetCreate(a->context,&v->picker));TRY(xuiWidgetSetLayoutType(v->picker,XUI_LAYOUT_MANUAL));
     TRY(xuiWidgetSetEventCallback(v->picker,homeTemplatePointer,a));TRY(xuiWidgetSetCursorQueryCallback(v->picker,homeTemplateCursor,a));
-    v->categoryCount=0;xui_tree_view_node_t nodes[260]={0};nodes[0]=(xui_tree_view_node_t){.iId=1,.iParent=-1,.sText="本地模板",.bExpanded=1,.bEnabled=1,.bHasChildren=1,.bIconReserved=1};nodes[1]=(xui_tree_view_node_t){.iId=2,.iParent=1,.sText="工程",.bExpanded=1,.bEnabled=1,.bIconReserved=1};nodes[2]=(xui_tree_view_node_t){.iId=3,.iParent=1,.sText="独立文件",.bExpanded=1,.bEnabled=1,.bIconReserved=1};
+    v->categoryCount=0;xui_tree_view_node_t nodes[261]={0};nodes[0]=(xui_tree_view_node_t){.iId=1,.iParent=-1,.sText="本地模板",.bExpanded=1,.bEnabled=1,.bHasChildren=1,.bIconReserved=1};nodes[1]=(xui_tree_view_node_t){.iId=2,.iParent=1,.sText="工程",.bExpanded=1,.bEnabled=1,.bIconReserved=1};nodes[2]=(xui_tree_view_node_t){.iId=3,.iParent=1,.sText="独立文件",.bExpanded=1,.bEnabled=1,.bIconReserved=1};
     nodes[3]=(xui_tree_view_node_t){.iId=4,.iParent=1,.sText="工作空间",.bExpanded=1,.bEnabled=1,.bIconReserved=1};
-    for(size_t i=XIDE_TEMPLATE_BUILTIN_COUNT;i<v->templates.count;++i){const xide_template_definition* d=&v->templates.items[i];if(!*d->category)continue;int duplicate=0;for(int j=0;j<v->categoryCount;++j){const xide_template_definition* old=&v->templates.items[v->categoryDefinition[j]];if(old->kind==d->kind&&!strcmp(old->category,d->category))duplicate=1;}if(duplicate)continue;int n=v->categoryCount++;v->categoryDefinition[n]=(int)i;nodes[n+4]=(xui_tree_view_node_t){.iId=100+n,.iParent=homeTemplateCategory(d->kind),.sText=d->category,.bEnabled=1,.bIconReserved=1};nodes[homeTemplateCategory(d->kind)-1].bHasChildren=1;}
-    xui_tree_view_desc_t tree={0};tree.iSize=sizeof(tree);tree.pFont=a->uiFont;tree.arrNodes=nodes;tree.iNodeCount=4+v->categoryCount;tree.iSelectedId=2;tree.fItemHeight=28*xideUiFontScale(a);
+    nodes[4]=(xui_tree_view_node_t){.iId=5,.iParent=1,.sText="自定义模板",.bEnabled=1,.bIconReserved=1};
+    loadTemplateHistory(a);
+    nodes[5]=(xui_tree_view_node_t){.iId=6,.iParent=1,.sText="最近使用",.bEnabled=1,.bIconReserved=1};
+    for(size_t i=XIDE_TEMPLATE_BUILTIN_COUNT;i<v->templates.count;++i){const xide_template_definition* d=&v->templates.items[i];if(!*d->category)continue;int duplicate=0;for(int j=0;j<v->categoryCount;++j){const xide_template_definition* old=&v->templates.items[v->categoryDefinition[j]];if(old->kind==d->kind&&!strcmp(old->category,d->category))duplicate=1;}if(duplicate)continue;int n=v->categoryCount++;v->categoryDefinition[n]=(int)i;nodes[n+6]=(xui_tree_view_node_t){.iId=100+n,.iParent=homeTemplateCategory(d->kind),.sText=d->category,.bEnabled=1,.bIconReserved=1};nodes[homeTemplateCategory(d->kind)-1].bHasChildren=1;}
+    xui_tree_view_desc_t tree={0};tree.iSize=sizeof(tree);tree.pFont=a->uiFont;tree.arrNodes=nodes;tree.iNodeCount=6+v->categoryCount;tree.iSelectedId=2;tree.fItemHeight=28*xideUiFontScale(a);
     TRY(xuiTreeViewCreate(a->context,&v->controls[XIDE_HOME_CATEGORY],&tree));TRY(xuiWidgetAddChild(v->picker,v->controls[XIDE_HOME_CATEGORY]));TRY(xuiTreeViewSetSelect(v->controls[XIDE_HOME_CATEGORY],homeCategorySelected,a));TRY(xuiTreeViewSetIconRenderer(v->controls[XIDE_HOME_CATEGORY],homeCategoryIcon,a));
     xui_list_view_desc_t list={0};list.iSize=sizeof(list);list.pFont=a->uiFont;list.fItemHeight=96*xideUiFontScale(a);
     TRY(xuiListViewCreate(a->context,&v->controls[XIDE_HOME_TEMPLATES],&list));TRY(xuiWidgetAddChild(v->picker,v->controls[XIDE_HOME_TEMPLATES]));TRY(xuiListViewSetSelect(v->controls[XIDE_HOME_TEMPLATES],homeNewSelected,a));TRY(xuiListViewSetActivate(v->controls[XIDE_HOME_TEMPLATES],homeNewActivate,a));TRY(xuiListViewSetItemRenderer(v->controls[XIDE_HOME_TEMPLATES],homeTemplateRow,a));TRY(xuiWidgetSetLayoutChildrenCallback(v->picker,homeNewPickerLayout,a));TRY(xuiWidgetSetCursorQueryCallback(xuiListViewGetViewportWidget(v->controls[XIDE_HOME_TEMPLATES]),homeTemplateCursor,a));
     xui_label_desc_t label={0};label.iSize=sizeof(label);label.pFont=a->uiFont;label.iWrapMode=XUI_TEXT_WRAP_WORD;TRY(xuiLabelCreate(a->context,&v->controls[XIDE_HOME_TEMPLATE_DESCRIPTION],&label));
     const char* titles[]={"关闭","创建工程…"};int ids[]={XIDE_HOME_CANCEL,XIDE_HOME_CREATE};for(int i=0;i<2;++i){xui_button_desc_t d={0};d.iSize=sizeof(d);d.pFont=a->uiFont;d.sText=titles[i];TRY(xuiButtonCreate(a->context,&v->controls[ids[i]],&d));TRY(xuiButtonSetClick(v->controls[ids[i]],i==0 ? homeNewClose:homeNewCreate,a));}
+    xui_input_desc_t query={.iSize=sizeof(query),.pFont=a->uiFont,.sPlaceholder="搜索模板名称、说明、分类或作者"};
+    TRY(xuiInputCreate(a->context,&v->controls[XIDE_HOME_SEARCH],&query));
+    TRY(xuiEditSetEvent(v->controls[XIDE_HOME_SEARCH],homeSearchChanged,a));
+    xui_button_desc_t b={.iSize=sizeof(b),.pFont=a->uiFont,.sText="模板目录"};
+    TRY(xuiButtonCreate(a->context,&v->controls[XIDE_HOME_TEMPLATE_FOLDER],&b));
+    TRY(xuiButtonSetClick(v->controls[XIDE_HOME_TEMPLATE_FOLDER],homeTemplatesFolder,a));
+    b.sText="重新扫描";
+    TRY(xuiButtonCreate(a->context,&v->controls[XIDE_HOME_RESCAN],&b));
+    TRY(xuiButtonSetClick(v->controls[XIDE_HOME_RESCAN],homeTemplatesRefresh,a));
+    TRY(xideDialogFormField(v->newWindow,"搜索",v->controls[XIDE_HOME_SEARCH],v->controls[XIDE_HOME_TEMPLATE_FOLDER],v->controls[XIDE_HOME_RESCAN]));
     TRY(xideDialogFormBlock(v->newWindow,v->picker,300,1));TRY(xideDialogFormBlock(v->newWindow,v->controls[XIDE_HOME_TEMPLATE_DESCRIPTION],0,0));
     if(*v->templates.issues)TRY(xideDialogFormText(v->newWindow,v->templates.issues));
-    xui_widget buttons[]={v->controls[XIDE_HOME_CANCEL],v->controls[XIDE_HOME_CREATE]};TRY(xideDialogFormActions(v->newWindow,buttons,2));TRY(xideDialogFormEnd(v->newWindow));TRY(xuiWidgetSetDefaultAction(v->newWindow,homeNewCreate,a));homeCategorySelected(NULL,2,a);return XUI_OK;
+    xui_widget buttons[]={v->controls[XIDE_HOME_CANCEL],v->controls[XIDE_HOME_CREATE]};TRY(xideDialogFormActions(v->newWindow,buttons,2));TRY(xideDialogFormEnd(v->newWindow));TRY(xuiWidgetSetDefaultAction(v->newWindow,homeNewCreate,a));return XUI_OK;
 }
-static void homeNewLayout(xide_app* a) {xui_widget w=xideHomeNewWindow(a);if(w)xideDialogSetMaxSize(w,a->viewportWidth-32,a->viewportHeight-32);}
+static void homeNewReset(xide_app* a) {
+    struct xide_home_view* v=a->homeView;
+    if(v->picker)xuiWidgetSetLayoutChildrenCallback(v->picker,NULL,NULL);
+    if(v->embedded || !xideTemplateViewIsOpen(a))xideTemplateViewUnmount(a);
+    if(v->newWindow){xideDialogSetOpen(v->newWindow,0);xideDialogDestroy(v->newWindow);}
+    v->newWindow=NULL;v->picker=NULL;v->embedded=0;
+    for(int i=XIDE_HOME_CATEGORY;i<XIDE_HOME_CONTROL_COUNT;++i)v->controls[i]=NULL;
+}
+static void homeNewLayout(xide_app* a) {
+    struct xide_home_view* v=a->homeView;
+    if(!v || !v->newWindow)return;
+    xideDialogSetMaxSize(v->newWindow,a->viewportWidth-32,a->viewportHeight-32);
+    if(!xideDialogIsOpen(v->newWindow))return;
+    int busy=xideTemplateViewBusy(a);
+    int controls[]={XIDE_HOME_SEARCH,XIDE_HOME_TEMPLATE_FOLDER,XIDE_HOME_RESCAN,XIDE_HOME_CATEGORY,XIDE_HOME_TEMPLATES};
+    for(size_t i=0;i<sizeof(controls)/sizeof(controls[0]);++i)xuiWidgetSetEnabled(v->controls[controls[i]],!busy);
+    if(!v->rescan || busy)return;
+    v->rescan=0;
+    xide_template_registry next={0};xide_model_error error={0};
+    char* root=homeTemplatesPath(a);
+    int ok=xideTemplateRegistryLoad(&next,root,&error);
+    free(root);
+    if(!ok){
+        xideTemplateRegistryClear(&next);
+        xuiLabelSetText(v->controls[XIDE_HOME_TEMPLATE_DESCRIPTION],"扫描失败，已保留上一次可用的模板。");
+        return;
+    }
+    homeNewReset(a);
+    for(size_t i=0;i<v->templates.count;++i)if(v->icons[i])a->proxy.surfaceDestroy(&a->proxy,v->icons[i]);
+    for(int i=0;i<4;++i)if(v->categoryIcons[i])a->proxy.surfaceDestroy(&a->proxy,v->categoryIcons[i]);
+    memset(v->icons,0,sizeof(v->icons));memset(v->iconTried,0,sizeof(v->iconTried));
+    memset(v->categoryIcons,0,sizeof(v->categoryIcons));
+    free(v->iconRoot);free(v->descriptions);xideTemplateRegistryClear(&v->templates);
+    v->templates=next;v->templatesLoaded=0;v->descriptionWidth=0;
+    xideHomeNewTemplate(a,XIDE_TEMPLATE_PROJECT);
+}
 int xideHomeNewTemplate(xide_app* a,enum xide_template_kind kind) {
     if(!xideActionQuery(a,XIDE_ACTION_NEW).enabled)return 0;
     struct xide_home_view* v=a->homeView;if(!v)return 0;
+    int wide=a->viewportWidth>=1320*xideUiFontScale(a) && a->viewportHeight>=650*xideUiFontScale(a);
+    if(v->newWindow && wide!=v->widePicker)homeNewReset(a);
+    v->widePicker=wide;
     if(!v->newWindow&&homeNewBuild(a)!=XUI_OK){xideDialogDestroy(v->newWindow);v->newWindow=NULL;v->picker=NULL;for(int i=XIDE_HOME_CATEGORY;i<XIDE_HOME_CONTROL_COUNT;++i)v->controls[i]=NULL;xideMessageShow(a,"新建","无法加载模板选择窗口，请重试。",XUI_MSGBOX_ICON_ERROR);return 0;}
+    xuiEditSetText(v->controls[XIDE_HOME_SEARCH],"");
     int category=homeTemplateCategory(kind);
     xuiTreeViewSetSelected(v->controls[XIDE_HOME_CATEGORY],category);homeCategorySelected(NULL,category,a);homeNewLayout(a);xideDialogSetScroll(v->newWindow,0,0);xideDialogSetOpen(v->newWindow,1);xuiSetFocusWidget(a->context,v->controls[XIDE_HOME_TEMPLATES]);xideActionsRefresh(a);xgeRenderRequest();return 1;
 }

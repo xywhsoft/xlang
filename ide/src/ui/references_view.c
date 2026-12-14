@@ -29,7 +29,7 @@ struct xide_references_view {
 };
 static const char* fileKinds[]={"xlang","c","header","resource-config","resource","text"};
 static const char* fileTitles[]={"xlang 源码","C 源码","头文件","编译资源配置","普通资源","文本","保留原文件种类"};
-static const char* libraryTitles[]={"包引用","保留原库种类"};
+static const char* libraryTitles[]={"包引用","动态库工程（.xlp）","保留原库种类"};
 static xstrview sv(const char* s) { return (xstrview){s,strlen(s)}; }
 static xvalue* get(const xvalue* v,const char* key) { return v ? xrtValueObjectGet(v,sv(key)) : NULL; }
 static const char* text(const xvalue* v) { xstrview s={0}; return v && xrtValueGetString(v,&s) ? s.Data : ""; }
@@ -49,7 +49,7 @@ static void rowSelected(xui_widget w,int index,void* user)
 {
     (void)w; xide_app* a=user; xide_references_view* v=a->referencesView;
     xvalue* item=index>=0 ? xrtValueArrayGet(list(v),(size_t)index) : NULL;
-    int selected=v->category ? (!strcmp(text(get(item,"kind")),"package") ? 0 : 1) : 6;
+    int selected=v->category ? (!strcmp(text(get(item,"kind")),"package") ? 0 : !strcmp(text(get(item,"kind")),"project") ? 1 : 2) : 6;
     if(!v->category) for(int i=0;i<6;++i) if(!strcmp(text(get(item,"kind")),fileKinds[i])) selected=i;
     v->sync=1; xuiComboBoxSetSelected(v->controls[XIDE_REF_KIND],item ? selected : 0); v->sync=0;
     xuiEditSetText(v->controls[XIDE_REF_VALUE],text(get(item,v->category ? "name" : "path")));
@@ -72,22 +72,22 @@ static int refresh(xide_app* a,int selected)
     clearRows(v); v->rows=rows; v->rowCount=count;
     if(selected>=(int)count) selected=(int)count-1;
     xuiListViewSetSelected(v->controls[XIDE_REF_LIST],selected); rowSelected(NULL,selected,a);
-    xuiWidgetSetVisible(v->controls[XIDE_REF_BROWSE],!v->category);
+    xuiWidgetSetVisible(v->controls[XIDE_REF_BROWSE],1);
     xuiWidgetSetVisible(v->controls[XIDE_REF_INSPECT],v->category); xuiWidgetSetVisible(v->controls[XIDE_REF_DOCUMENTATION],v->category); xuiWidgetSetVisible(v->libraryDetails,v->category);
     return 1;
 }
 static void categorySelected(xui_widget w,int index,int value,void* user)
 {
     (void)w; (void)value; xide_app* a=user; xide_references_view* v=a->referencesView; if(v->sync || index<0 || index>1) return;
-    v->category=index; v->sync=1; xuiComboBoxSetItems(v->controls[XIDE_REF_KIND],index ? libraryTitles : fileTitles,index ? 2 : 7); v->sync=0;
-    refresh(a,-1); message(v,index ? "编辑后按添加或更新，再应用。包引用与源码 import、配置中的链接库保持独立。" : "编辑后按添加或更新，再应用。路径相对于项目清单；仅资源配置进入构建。移除只删除引用。");
+    v->category=index; v->sync=1; xuiComboBoxSetItems(v->controls[XIDE_REF_KIND],index ? libraryTitles : fileTitles,index ? 3 : 7); v->sync=0;
+    refresh(a,-1); message(v,index ? "包引用登记扩展信息。选择 DLL 工程后，构建将自动编译并链接它，路径相对于当前工程。" : "编辑后按添加或更新，再应用。路径相对于项目清单；仅资源配置进入构建。移除只删除引用。");
 }
 static int pendingFields(xide_references_view* v)
 {
     int index=xuiListViewGetSelected(v->controls[XIDE_REF_LIST]); xvalue* item=index>=0 ? xrtValueArrayGet(list(v),(size_t)index) : NULL;
     const char* value=xuiEditGetText(v->controls[XIDE_REF_VALUE]); if(!item) return *value!=0;
     int k=xuiComboBoxGetSelected(v->controls[XIDE_REF_KIND]);
-    const char* kind=v->category ? (k==0 ? "package" : k==1 ? text(get(item,"kind")) : "") : (k>=0 && k<6 ? fileKinds[k] : k==6 ? text(get(item,"kind")) : "");
+    const char* kind=v->category ? (k==0 ? "package" : k==1 ? "project" : k==2 ? text(get(item,"kind")) : "") : (k>=0 && k<6 ? fileKinds[k] : k==6 ? text(get(item,"kind")) : "");
     return strcmp(value,text(get(item,v->category ? "name" : "path"))) || strcmp(kind,text(get(item,"kind")));
 }
 static int fail(xide_model_error* e,int code,const char* s) { if(e) { e->code=code; snprintf(e->message,sizeof(e->message),"%s",s); } return 0; }
@@ -102,9 +102,18 @@ int xideReferencesViewApply(xide_app* a,xide_model_error* error)
     v->suspended=0; xideDialogSetOpen(v->window,0); xideActionsRefresh(a); xgeRenderRequest(); return 1;
 }
 static void referenceSelected(xide_app* a,const char* path,void* user)
-{ if(path && a->referencesView) xuiEditSetText(a->referencesView->controls[XIDE_REF_VALUE],path); }
+{
+    xide_references_view* v=a->referencesView;
+    if(!path || !v)return;
+    xide_project* p=xideWorkspaceFindProject(&a->workspaceModel,v->project);
+    char* dir=p ? xidePathDirectory(p->manifest):NULL;
+    char* relative=dir ? xidePathRelative(dir,path):NULL;
+    if(v->category)xuiComboBoxSetSelected(v->controls[XIDE_REF_KIND],1);
+    xuiEditSetText(v->controls[XIDE_REF_VALUE],relative ? relative:path);
+    free(relative);free(dir);
+}
 static void browse(xide_app* a)
-{ xideFileDialogChoose(a,a->referencesView->window,XUI_FILE_DIALOG_MODE_OPEN_FILE,"选择工程文件","所有文件|*.*",NULL,NULL,referenceSelected,a); }
+{ xideFileDialogChoose(a,a->referencesView->window,XUI_FILE_DIALOG_MODE_OPEN_FILE,"选择工程文件",a->referencesView->category ? "动态库工程|*.xlp":"所有文件|*.*",NULL,NULL,referenceSelected,a); }
 static char* packageEnvironment(void)
 {
     for(int attempt=0;attempt<3;++attempt) {
@@ -165,9 +174,12 @@ static void clicked(xui_widget w,void* user)
     int okay=0;
     if(action==XIDE_REF_ADD || action==XIDE_REF_UPDATE) {
         const char* value=xuiEditGetText(v->controls[XIDE_REF_VALUE]); int k=xuiComboBoxGetSelected(v->controls[XIDE_REF_KIND]);
-        if(action==XIDE_REF_ADD && (v->category ? k!=0 : k<0 || k>=6)) { message(v,"新建引用请选择明确的文件种类或包类型；保留原种类用于更新现有记录。"); return; }
-        const char* kind=v->category ? (k==0 ? "package" : text(get(previous,"kind"))) : (k>=0 && k<6 ? fileKinds[k] : text(get(previous,"kind")));
-        if(!*value || !*kind) { message(v,"填写路径或库名称，并选择有效种类。新建库引用使用包类型。"); return; }
+        if(action==XIDE_REF_ADD && (v->category ? (k<0 || k>1) : k<0 || k>=6)) { message(v,"新建引用请选择明确的文件种类或包类型；保留原种类用于更新现有记录。"); return; }
+        const char* kind=v->category ? (k==0 ? "package" : k==1 ? "project" : text(get(previous,"kind"))) : (k>=0 && k<6 ? fileKinds[k] : text(get(previous,"kind")));
+        if(!*value || !*kind) { message(v,"填写路径或库名称，并选择有效种类。"); return; }
+        if(!strcmp(kind,"project") && !xidePathHasExtension(value,".xlp")){
+            message(v,"请选择要链接的动态库工程清单（.xlp）。");return;
+        }
         xvalue* item=action==XIDE_REF_UPDATE ? xrtValueDeepClone(previous) : xrtValueObject(); char* id=action==XIDE_REF_ADD ? xideCreateId(v->category ? "library" : "file") : NULL;
         okay=item && (action!=XIDE_REF_ADD || (id && put(item,"id",id))) && put(item,"kind",kind) && put(item,v->category ? "name" : "path",value); free(id);
         if(okay) okay=action==XIDE_REF_ADD ? xrtValueArrayAppendNew(values,item) : xrtValueArraySetNew(values,(size_t)index,item); else xrtValueRelease(item);
@@ -215,7 +227,7 @@ int xideReferencesViewCreate(xide_app* a)
  TRY(xideDialogFormField(v->window,"引用分类",v->controls[XIDE_REF_CATEGORY],NULL,NULL));TRY(xideDialogFormText(v->window,"取消保留原模型；应用后需保存项目。"));
  TRY(xideDialogFormBlock(v->window,v->controls[XIDE_REF_LIST],190,1));TRY(xideDialogFormField(v->window,"引用类型",v->controls[XIDE_REF_KIND],NULL,NULL));TRY(xideDialogFormBlock(v->window,v->identity,0,0));
  TRY(xideDialogFormField(v->window,"路径或名称",v->controls[XIDE_REF_VALUE],v->controls[XIDE_REF_BROWSE],NULL));TRY(xideDialogFormBlock(v->window,v->libraryDetails,0,0));TRY(xideDialogFormBlock(v->window,v->message,0,0));
- { const xui_widget actions[]={v->controls[XIDE_REF_ADD],v->controls[XIDE_REF_UPDATE],v->controls[XIDE_REF_REMOVE],v->controls[XIDE_REF_UP],v->controls[XIDE_REF_DOWN]};TRY(xideDialogFormActions(v->window,actions,sizeof(actions)/sizeof(*actions))); }
+ { const xui_widget actions[]={v->controls[XIDE_REF_ADD],v->controls[XIDE_REF_UPDATE],v->controls[XIDE_REF_REMOVE],v->controls[XIDE_REF_UP],v->controls[XIDE_REF_DOWN]};TRY(xideDialogFormRow(v->window,actions,sizeof(actions)/sizeof(*actions),32,0)); }
  { const xui_widget actions[]={v->controls[XIDE_REF_INSPECT],v->controls[XIDE_REF_DOCUMENTATION],v->controls[XIDE_REF_APPLY],v->controls[XIDE_REF_CANCEL]};TRY(xideDialogFormActions(v->window,actions,sizeof(actions)/sizeof(*actions))); }
  return xideDialogFormEnd(v->window);
 }

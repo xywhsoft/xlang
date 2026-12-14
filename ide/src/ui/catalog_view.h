@@ -30,6 +30,7 @@ void xideCatalogViewPoll(xide_app* app);
 int xideCatalogViewSearch(xide_app* app,const char* query);
 int xideCatalogViewSelect(xide_app* app,size_t index);
 int xideCatalogViewInsertExample(xide_app* app);
+int xideCatalogViewRunExample(xide_app*,const char* path);
 int xideCatalogBindEditor(xide_app* app,xui_widget editor);
 xui_widget xideCatalogSearchWidget(xide_app* app);
 xui_widget xideCatalogInsertWidget(xide_app* app);

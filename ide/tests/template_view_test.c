@@ -42,6 +42,36 @@ static int run(void* raw){
     xide_app a={0};xide_model_error error={0};int began=0;char *root=NULL,*settings=NULL,*workspace=NULL;xide_template_registry registry={0};started=1;
     char* id=xideCreateId("template-view");root=id ? xidePathResolve(raw,id):NULL;free(id);CHECK(root&&xideIoCreateDirectories(root));settings=xidePathResolve(root,"settings.json");workspace=xidePathResolve(root,"workspace.xlw");CHECK(settings&&workspace);
     a.hidden=1;a.noSession=1;a.disableAutomaticDiagnostics=1;a.settingsPath=settings;CHECK(xideAppCreate(&a)==XUI_OK&&xgeBegin()==XGE_OK);began=1;CHECK(xideTestCatalogReady(&a)&&settle(&a));a.hidden=0;
+    if(getenv("XIDE_WIDE_TEMPLATES")) {
+        CHECK(xideHomeNewTemplate(&a,XIDE_TEMPLATE_PROJECT)&&settle(&a));
+        CHECK(xideTemplateViewIsOpen(&a)&&xideDialogIsOpen(xideHomeNewWindow(&a)));
+        xui_widget search=xideHomeControl(&a,XIDE_HOME_SEARCH),list=xideHomeControl(&a,XIDE_HOME_TEMPLATES);
+        CHECK(xuiEditSetText(search,"窗体")==XUI_OK&&settle(&a)&&xuiListViewGetItemCount(list)==1);
+        xui_rect_t left=xuiWidgetGetWorldRect(list),right=xuiWidgetGetWorldRect(xideTemplateViewWindow(&a));
+        CHECK(left.fW>200 && right.fW>300 && left.fX+left.fW<=right.fX);
+        CHECK(shot(&a,raw,"templates-wide.png"));
+        CHECK(xuiEditSetText(search,"111-no-match")==XUI_OK&&settle(&a)&&!xideTemplateViewIsOpen(&a));
+        CHECK(xuiEditSetText(search,"console")==XUI_OK&&settle(&a)&&xideTemplateViewIsOpen(&a));
+        CHECK(click(&a,xideHomeControl(&a,XIDE_HOME_RESCAN))&&settle(&a)&&xideTemplateViewIsOpen(&a));
+        CHECK(category(&a,5)&&settle(&a)&&!xideTemplateViewIsOpen(&a));
+        char* folder=xidePathResolve(root,"templates/installed");
+        char* manifest=folder ? xidePathResolve(folder,"template.json"):NULL;
+        const char def[]="{\"format\":\"xlang-ide-template-1\",\"id\":\"example.installed\",\"title\":\"新增模板\",\"kind\":\"project\",\"form\":{\"fields\":[{\"type\":\"text\",\"label\":\"问候\",\"id\":\"custom.greeting\",\"default\":\"hello\"}]}}";
+        CHECK(folder&&manifest&&xideIoCreateDirectories(folder)&&xideIoWriteAtomic(manifest,(xbytesview){(const unsigned char*)def,sizeof(def)-1}));
+        free(manifest);free(folder);
+        CHECK(click(&a,xideHomeControl(&a,XIDE_HOME_RESCAN))&&settle(&a)&&category(&a,5)&&settle(&a));
+        CHECK(xuiListViewGetItemCount(xideHomeControl(&a,XIDE_HOME_TEMPLATES))==1);
+        xui_widget greeting=xideTemplateViewField(&a,"custom.greeting");
+        CHECK(greeting&&!strcmp(xuiEditGetText(greeting),"hello")&&shot(&a,raw,"templates-custom.png"));
+        CHECK(category(&a,2)&&settle(&a)&&xideTemplateViewIsOpen(&a));
+        CHECK(xuiEditSetText(xideTemplateViewControl(&a,XIDE_TEMPLATE_PARENT),root)==XUI_OK);
+        CHECK(xuiEditSetText(xideTemplateViewControl(&a,XIDE_TEMPLATE_NAME),"WideApp")==XUI_OK&&settle(&a));
+        CHECK(button(&a,XIDE_TEMPLATE_CREATE)&&finish(&a)&&a.workspaceModel.projectCount==1);
+        CHECK(xideHomeNewTemplate(&a,XIDE_TEMPLATE_PROJECT)&&settle(&a)&&category(&a,6)&&settle(&a));
+        CHECK(xuiListViewGetItemCount(xideHomeControl(&a,XIDE_HOME_TEMPLATES))==1&&xideTemplateViewIsOpen(&a));
+        CHECK(!a.frameError);printf("Wide template form passed %d checks.\n",checks);
+        goto cleanup;
+    }
     CHECK(xideActionNamed("file.new")->id==XIDE_ACTION_NEW&&xideActionNamed("file.open")->id==XIDE_ACTION_OPEN&&!xideActionNamed("home.new")&&!xideActionNamed("workspace.new")&&!xideActionNamed("project.open"));
     CHECK(xuiMenuGetItem(a.fileMenu,0)->iValue==XIDE_ACTION_NEW&&xuiMenuGetItem(a.fileMenu,1)->iValue==XIDE_ACTION_OPEN&&xuiMenuGetItem(a.fileMenu,2)->iType==XUI_MENU_ITEM_SUBMENU&&xuiMenuGetItem(a.fileMenu,2)->pSubmenu);
     CHECK(activateMenu(&a,a.fileMenu,0)&&xideDialogIsOpen(xideHomeNewWindow(&a))&&click(&a,xideHomeControl(&a,XIDE_HOME_CANCEL)));
@@ -95,4 +125,4 @@ static int run(void* raw){
     CHECK(!a.frameError);printf("template_view_test passed: %d checks, icon rows, fixed categories, defaults, conditional fields, cancellation, real background project creation and current-workspace association\n",checks);
 cleanup:if(began)xgeEnd();xideAppDestroy(&a);xideTemplateRegistryClear(&registry);free(root);free(settings);free(workspace);xgeQuit();return XGE_OK;
 }
-int main(int argc,char** argv){if(argc!=2)return 2;xge_desc_t d={0};d.iWidth=1280;d.iHeight=900;d.sTitle="Template catalog verification";d.iFlags=XGE_INIT_WINDOW;int result=xgeInit(&d);if(result==XGE_OK)result=xgeRun(run,argv[1]);xgeUnit();return result==XGE_OK&&started&&!failed ? 0:1;}
+int main(int argc,char** argv){if(argc!=2)return 2;xge_desc_t d={0};d.iWidth=getenv("XIDE_WIDE_TEMPLATES")?1600:1280;d.iHeight=900;d.sTitle="Template catalog verification";d.iFlags=XGE_INIT_WINDOW;int result=xgeInit(&d);if(result==XGE_OK)result=xgeRun(run,argv[1]);xgeUnit();return result==XGE_OK&&started&&!failed ? 0:1;}

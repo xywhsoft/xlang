@@ -1,8 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="96" height="72" viewBox="0 0 96 72">
-  <rect x="4" y="7" width="88" height="58" rx="5" fill="#265ba8"/>
-  <rect x="7" y="10" width="82" height="12" rx="2" fill="#b2cef5"/>
-  <rect x="7" y="23" width="82" height="39" rx="2" fill="#253246"/>
-  <text x="30" y="42" font-size="26" fill="#ffffff">&gt;_</text>
-  <rect x="63" y="45" width="27" height="20" rx="3" fill="#265ba8"/>
-  <text x="77" y="55" font-size="16" fill="#ffffff">XL</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="72" viewBox="0 0 64 50" fill="none" stroke="#3466bd" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round">
+<rect x="6" y="7" width="51" height="36" rx="4" fill="#254266" stroke="#254266"/>
+<path d="M7 16h49M13 11.7h1m4 0h1" stroke="#96bceb"/>
+<path d="m15 23 7 6-7 6m13 0h12" stroke="#fafcff"/>
+<path d="M47 24h3" stroke="#8dd9d0"/>
 </svg>

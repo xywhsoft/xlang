@@ -12,6 +12,10 @@
 #include "lang/languages.h"
 #include "theme/theme.h"
 #include "platform/path.h"
+#include "platform/file_io.h"
+#include "ui/task_view.h"
+#include "ui/file_dialog.h"
+#include "ui/message_box.h"
 #include "platform/startup_alias.h"
 #include "services/editor_font.h"
 #include "services/catalog_sources.h"
@@ -28,7 +32,7 @@
 typedef struct follow_binding follow_binding;
 struct xide_catalog_view {
     xide_catalog_job* load; int settled,publishing; char* deferredSelection; double loadMs,publishMs;
-    xui_widget helpPanel,panel,search,count,metadata,parameters,exampleHeading,insert,status,reload,returnReferences;
+    xui_widget helpPanel,panel,search,count,metadata,parameters,exampleHeading,insert,runExample,status,reload,returnReferences;
     xide_help_view* helpDocument;
     char* catalogFile; size_t detailCount; char loadError[600];
     const xide_command* selected;
@@ -168,6 +172,57 @@ int xideCatalogViewInsertExample(xide_app* app)
 }
 static void returnReferencesClicked(xui_widget widget,void* user) { (void)widget; xideReferencesViewOpen(user); }
 static void insertClicked(xui_widget widget,void* user) { (void)widget; xideCatalogViewInsertExample(user); }
+/* Keep a help example independent of the current editor and the selected
+ * F5 target. The normal task service supplies cancellation, diagnostics,
+ * runtime files and the example's own release directory. */
+int xideCatalogViewRunExample(xide_app* app,const char* path)
+{
+    if(!app || !path || !app->tasks || !app->preferences.path || !xidePathHasExtension(path,".xl"))return 0;
+    const char* compiler=xideTaskViewCompiler(app);
+    if(!compiler || !*compiler)return 0;
+    char* settings=xidePathDirectory(app->preferences.path);
+    char* base=settings ? xidePathResolveLexical(settings,"help-examples"):NULL;
+    char* id=xideCreateId("example");
+    char* folder=base && id ? xidePathResolveLexical(base,id):NULL;
+    char* entry=folder ? xidePathResolveLexical(folder,xidePathFilename(path)):NULL;
+    xide_model_error error={0};
+    xide_task* task=NULL;
+    if(entry && xideIoCreateDirectories(folder) && xideIoCopy(path,entry,0))
+        task=xideTasksBuildFileGuarded(app->tasks,entry,compiler,1,NULL,&error);
+    free(settings);free(base);free(id);free(folder);free(entry);
+    if(!task)return 0;
+    if(xideTaskViewSelect(app,task)!=XUI_OK)return 0;
+    xideTaskViewShow(app);xgeRenderRequest();return 1;
+}
+static void sampleChosen(xide_app* app,const char* path,void* user)
+{
+    (void)user;
+    if(path && !xideCatalogViewRunExample(app,path))
+        xideMessageShow(app,"运行范例","无法启动独立范例，请检查编译器和设置目录。",XUI_MSGBOX_ICON_ERROR);
+}
+static void chooseSample(xui_widget widget,void* user)
+{
+    (void)widget;xide_app* a=user;xide_catalog_view* v=a->catalogView;
+    if(!v || !v->selected)return;
+    char* data=xidePathDirectory(v->catalogFile);
+    char* root=data ? xidePathResolve(data,"../examples/learn/extlibs"):NULL;
+    const char* name=v->selected->module;
+    char* folder=NULL;
+    if(root && name && *name && *name!='.' && !strpbrk(name,"/\\:")){
+        folder=xidePathResolve(root,name);
+        if(folder && !xidePathIsDirectory(folder)){
+            free(folder);folder=NULL;
+            const char* dot=strchr(name,'.');
+            if(dot && dot-name<128) {
+                char shortName[128];memcpy(shortName,name,dot-name);shortName[dot-name]=0;
+                folder=xidePathResolve(root,shortName);
+            }
+        }
+    }
+    xideFileDialogChoose(a,NULL,XUI_FILE_DIALOG_MODE_OPEN_FILE,"选择单文件范例并运行副本",
+        "xlang 单文件范例|*.xl",folder && xidePathIsDirectory(folder)?folder:root,NULL,sampleChosen,a);
+    free(folder);free(root);free(data);
+}
 static char* parametersText(const xide_command* command)
 {
     size_t size=32;
@@ -349,6 +404,9 @@ int xideCatalogViewCreate(xide_app* app)
     TRY(xideDpiCodeEditCreate(app->context,&app->helpExample,&code)); TRY(xideRegisterLanguages(xuiCodeEditGetLanguageRegistry(app->helpExample))); TRY(xideConfigureEditorLanguage(app->helpExample,"xlang"));
     xui_button_desc_t button={0}; button.iSize=sizeof(button); button.pFont=app->uiFont; button.sText="插入范例到当前文件";
     TRY(xuiButtonCreate(app->context,&view->insert,&button)); TRY(xuiButtonSetClick(view->insert,insertClicked,app));
+    button.sText="选取单文件范例并运行副本…";
+    TRY(xuiButtonCreate(app->context,&view->runExample,&button));
+    TRY(xuiButtonSetClick(view->runExample,chooseSample,app));
     button.sText="查看声明来源"; TRY(xuiButtonCreate(app->context,&view->sourceButtons[0],&button)); TRY(xideActionsButton(app,view->sourceButtons[0],XIDE_ACTION_SOURCE_DECLARATION));
     button.sText="查看文档来源"; TRY(xuiButtonCreate(app->context,&view->sourceButtons[1],&button)); TRY(xideActionsButton(app,view->sourceButtons[1],XIDE_ACTION_SOURCE_DOCUMENT));
     button.sText="返回引用编辑（草稿已保留）"; TRY(xuiButtonCreate(app->context,&view->returnReferences,&button)); TRY(xuiButtonSetClick(view->returnReferences,returnReferencesClicked,app));
@@ -360,7 +418,7 @@ int xideCatalogViewCreate(xide_app* app)
     app->panels[XIDE_HELP]=view->helpPanel;
     /* Keep the new controls in the reading viewport: fixed tool rows can
        otherwise consume an entire short Dock pane at high DPI. */
-    xui_widget children[]={view->followBar,view->followChoices,app->helpTitle,app->helpDescription,app->helpSignature,app->helpParameters,view->parameters,app->helpReturn,view->exampleHeading,app->helpExample,view->insert,xideHelpContent(view->helpDocument),view->metadata,view->sourceButtons[0],view->sourceButtons[1]};
+    xui_widget children[]={view->followBar,view->followChoices,app->helpTitle,app->helpDescription,app->helpSignature,app->helpParameters,view->parameters,app->helpReturn,view->exampleHeading,app->helpExample,view->insert,view->runExample,xideHelpContent(view->helpDocument),view->metadata,view->sourceButtons[0],view->sourceButtons[1]};
     for(size_t i=0;i<sizeof(children)/sizeof(*children);++i) { TRY(xuiWidgetSetSizeMode(children[i],XUI_SIZE_FILL,XUI_SIZE_FIXED)); TRY(xuiWidgetAddChild(app->helpContent,children[i])); }
     xuiWidgetSetVisible(view->status,*view->loadError!=0);
     if(!app->catalog.count){xuiLabelSetText(app->helpTitle,"集成帮助");xuiLabelSetText(app->helpDescription,"命令列表加载中 ...；可继续打开文件和编辑。");}
@@ -385,6 +443,9 @@ void xideCatalogViewLayout(xide_app* app)
     xui_widget choicesPopup=xuiMenuGetPopupWidget(xuiComboBoxGetMenuWidget(view->followChoices));
     if(choicesPopup)xuiPopupSetMaxSize(choicesPopup,fmaxf(1,app->viewportWidth-32),fmaxf(1,app->viewportHeight-32));
     for(int i=0;i<2;++i) { xuiWidgetSetVisible(view->sourceButtons[i],view->selected!=NULL && (i==0 || view->selected->documentCount>0)); xuiWidgetSetPreferredSize(view->sourceButtons[i],(xui_vec2_t){0,xideUiHeight(app,32)}); }
+    xuiWidgetSetVisible(view->runExample,view->selected!=NULL);
+    xuiWidgetSetEnabled(view->runExample,xideTaskViewCompiler(app) && *xideTaskViewCompiler(app));
+    xuiWidgetSetPreferredSize(view->runExample,(xui_vec2_t){0,(float)xideUiHeight(app,32)});
     xuiWidgetSetVisible(view->returnReferences,xideReferencesViewSuspended(app));
     xuiWidgetSetPreferredSize(view->returnReferences,(xui_vec2_t){0,(float)xideUiHeight(app,32)});
     xui_rect_t leftRect=xuiWidgetGetContentRect(view->panel);
@@ -432,6 +493,7 @@ void xideCatalogViewLayout(xide_app* app)
         int height=(int)ceilf(lines*xideEditorLineHeight(app))+24; if(height<100) height=100;
         xuiWidgetSetPreferredSize(app->helpExample,(xui_vec2_t){0,height}); xuiWidgetSetPreferredSize(view->insert,(xui_vec2_t){0,(float)xideUiHeight(app,32)}); total+=height+xideUiHeight(app,32)+16;
     }
+    total+=xideUiHeight(app,32)+8;
     int documentHeight=xideHelpLayout(view->helpDocument,width-24); if(documentHeight) total+=documentHeight+8;
     for(int i=0;i<2;++i) if(xuiWidgetGetVisible(view->sourceButtons[i])) total+=xideUiHeight(app,32)+8;
     xuiScrollViewSetContentSize(app->help,width,total>rect.fH ? total : rect.fH);

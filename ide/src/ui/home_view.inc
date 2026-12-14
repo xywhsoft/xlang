@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include "platform/path.h"
 #include "services/template_registry.h"
+#include "platform/file_io.h"
 struct xide_home_view {
     xui_widget root,caption,frame,newWindow,picker,controls[XIDE_HOME_CONTROL_COUNT];
     xide_settings snapshot;
@@ -15,6 +16,10 @@ struct xide_home_view {
     xide_template_registry templates;
     int templatesLoaded,category,visible[256],visibleCount,categoryDefinition[256],categoryCount;
     xui_surface icons[256];xui_rect_t iconSources[256];
+    char* iconRoot;
+    char recentIds[8][129];int historyLoaded,recentCount;
+    unsigned char iconTried[256];
+    int widePicker,embedded,rescan;
     xui_surface categoryIcons[4];
     struct {float title,metadata,link;} headers[256];
     int linkPressed;uint64_t linkPointer;int linkPointerType;
@@ -194,6 +199,6 @@ void xideHomeDestroy(xide_app* a) {
     if(!a || !a->homeView)return;
     for(size_t i=0;i<a->homeView->templates.count;++i)if(a->homeView->icons[i])a->proxy.surfaceDestroy(&a->proxy,a->homeView->icons[i]);
     for(int i=0;i<4;++i)if(a->homeView->categoryIcons[i])a->proxy.surfaceDestroy(&a->proxy,a->homeView->categoryIcons[i]);
-    free(a->homeView->descriptions);xideTemplateRegistryClear(&a->homeView->templates);
+    free(a->homeView->iconRoot);free(a->homeView->descriptions);xideTemplateRegistryClear(&a->homeView->templates);
     xrtValueRelease(a->homeView->snapshot.source);free(a->homeView->recentPath);free(a->homeView);a->homeView=NULL;
 }

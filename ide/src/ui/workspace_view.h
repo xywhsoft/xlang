@@ -12,6 +12,7 @@ int xideWorkspaceViewCanRenameFile(xide_app* app);
 int xideWorkspaceViewCanRemoveFile(xide_app* app);
 int xideWorkspaceViewRefresh(xide_app* app);
 void xideWorkspaceViewLayout(xide_app* app);
+int xideWorkspaceViewShowsGenerated(xide_app* app);
 int xideWorkspaceViewSelectProject(xide_app* app,const char* id);
 int xideWorkspaceViewSelectFile(xide_app* app,const char* project,const char* file);
 int xideWorkspaceOpenFile(xide_app* app,const char* path);

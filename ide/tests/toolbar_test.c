@@ -4,6 +4,8 @@
 #include "services/ui_font.h"
 #include "ui/main_toolbar.h"
 #include "ui/home_view.h"
+#include "ui/template_view.h"
+#include "ui/dialog.h"
 #include "ui/task_view.h"
 #include "ui/editor_view.h"
 #include "ui/workspace_view.h"
@@ -121,7 +123,8 @@ static int run(void* user)
     CHECK(click(&app,xideHomeControl(&app,XIDE_HOME_CANCEL)));
     CHECK(choose(&app,XIDE_TB_WORKSPACE,"新建工作空间"));
     CHECK(xuiTreeViewGetSelected(xideHomeControl(&app,XIDE_HOME_CATEGORY))==4);
-    CHECK(click(&app,xideHomeControl(&app,XIDE_HOME_CANCEL)));
+    CHECK(click(&app,xideTemplateViewIsOpen(&app) ? xideTemplateViewControl(&app,XIDE_TEMPLATE_CANCEL):xideHomeControl(&app,XIDE_HOME_CANCEL)));
+    CHECK(!xideDialogIsOpen(xideHomeNewWindow(&app)));
     CHECK(capture(&app,f->directory,"toolbar-empty.png"));
     CHECK(xideWorkspaceOpen(&app,ws,0,&error) && xideWorkspaceViewSelectProject(&app,"B") && frame(&app));
     xide_execution_context context;xideExecutionResolve(&app,0,&context);

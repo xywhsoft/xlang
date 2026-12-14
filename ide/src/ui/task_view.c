@@ -14,6 +14,7 @@
 #include "services/editor_font.h"
 #include "lang/languages.h"
 #include <windows.h>
+#include <shellapi.h>
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
@@ -126,7 +127,7 @@ int xideTaskViewJump(xide_app* app,size_t index)
     xide_diagnostic diagnostic={0}; xide_model_error error={0}; if(!xideTaskDiagnostic(task,index,&diagnostic)) return 0;
     if(info.invalidated && diagnostic.kind!=XIDE_DIAGNOSTIC_UNSAVED_INPUT) { xideDiagnosticClear(&diagnostic); return 0; }
     int okay=xideEditorOpen(app,diagnostic.path,&error);
-    if(okay && diagnostic.kind==XIDE_DIAGNOSTIC_COMPILER) {
+    if(okay && diagnostic.line>0 && diagnostic.kind==XIDE_DIAGNOSTIC_COMPILER) {
         xui_code_document document=xuiCodeEditGetDocument(app->activeDocument->editor); int start=0,end=0;
         int line=diagnostic.line-1,lines=xuiCodeDocumentGetLineCount(document); if(line>=lines) line=lines-1;
         if(xuiCodeDocumentGetLineRange(document,line,&start,&end)==XUI_OK) {
@@ -230,7 +231,8 @@ static void refreshTrees(xide_app* app)
                 if(diagnostic.kind==XIDE_DIAGNOSTIC_UNSAVED_INPUT) {
                     const char* name=strrchr(diagnostic.path,'/'); name=name ? name+1 : diagnostic.path;
                     sprintf(titles[i],"提交时未保存 · %s · %s · %s",name,diagnostic.message,diagnostic.path);
-                } else sprintf(titles[i],"%s:%d:%d · %s",diagnostic.path,diagnostic.line,diagnostic.column,diagnostic.message);
+                } else if(!diagnostic.line)sprintf(titles[i],"%s · %s",diagnostic.message,xidePathFilename(diagnostic.path));
+                else sprintf(titles[i],"%s:%d:%d · %s",diagnostic.path,diagnostic.line,diagnostic.column,diagnostic.message);
                 nodes[i].bEnabled=1; nodes[i].iId=(int)i+1; nodes[i].iParent=-1; nodes[i].sText=titles[i];
             } else okay=0; xideDiagnosticClear(&diagnostic); }
         if(okay && xuiTreeViewSetNodes(view->problems,nodes,(int)count)==XUI_OK) { clearTitles(&view->problemTitles,&view->problemTitleCount); view->problemTitles=titles; view->problemTitleCount=count; view->diagnosticCount=count; }
@@ -251,7 +253,7 @@ void xideTaskViewPoll(xide_app* app)
         for(int i=0;i<4;++i) {
             size=xideTaskReadLog(view->selected,&view->logCursor,bytes,sizeof(bytes),&dropped);
             if(!size) { drained=1; break; }
-            if(dropped) { view->pendingCount=0; appendText(view,"\n[部分显示日志已省略；完整输出保存在任务原始日志]\n",strlen("\n[部分显示日志已省略；完整输出保存在任务原始日志]\n")); }
+            if(dropped) { view->pendingCount=0; appendText(view,"\n[输出过长，较早的日志已省略]\n",strlen("\n[输出过长，较早的日志已省略]\n")); }
             displayBytes(view,bytes,size,0); xgeRenderRequest();
         }
         if(drained && info.phase==XIDE_TASK_DONE && view->pendingCount) displayBytes(view,bytes,0,1);
@@ -259,7 +261,7 @@ void xideTaskViewPoll(xide_app* app)
         for(int i=0;i<4;++i) {
             size=xideTaskReadTerminal(view->selected,&view->terminalCursor,bytes,sizeof(bytes),&dropped);
             if(!size) { terminalDrained=1; break; }
-            if(dropped) xuiTerminalWriteText(view->terminal,"\r\n[部分终端回滚已省略；参见运行原始日志]\r\n");
+            if(dropped) xuiTerminalWriteText(view->terminal,"\r\n[终端回滚记录过长，较早的输出已省略]\r\n");
             xuiTerminalWrite(view->terminal,bytes,(int)size); xgeRenderRequest();
         }
         view->settled=info.phase==XIDE_TASK_DONE && drained && terminalDrained && !view->pendingCount;
@@ -269,9 +271,9 @@ void xideTaskViewPoll(xide_app* app)
             view->autoInputProblems=1;
             if(app->workbenchMode==XIDE_LAYOUT_UI && info.state==XIDE_TASK_FAILED && !view->autoTerminal)
                 (void)show(app,XIDE_OUTPUT);
-            if(info.invalidated) for(size_t i=0;i<xideTaskDiagnosticCount(view->selected);++i) {
+            if(info.state==XIDE_TASK_FAILED && !info.built) for(size_t i=0;i<xideTaskDiagnosticCount(view->selected);++i) {
                 xide_diagnostic diagnostic={0}; int copied=xideTaskDiagnostic(view->selected,i,&diagnostic);
-                int pending=copied && diagnostic.kind==XIDE_DIAGNOSTIC_UNSAVED_INPUT; xideDiagnosticClear(&diagnostic);
+                int pending=copied && !diagnostic.line; xideDiagnosticClear(&diagnostic);
                 if(pending) {
                     view->autoInputProblems=2; view->languageProblems=0; view->problemOwner=NULL; view->problemJump=NULL; view->diagnosticCount=SIZE_MAX;
                     refreshTrees(app); show(app,XIDE_PROBLEMS); xuiLayout(app->context); break;
@@ -308,6 +310,22 @@ int xideTaskViewCanBuildFile(xide_app* app)
 }
 int xideTaskViewAction(xide_app* app,int action)
 {
+    if(action==XIDE_ACTION_OUTPUT_FOLDER || action==XIDE_ACTION_OUTPUT_CONTENTS) {
+        xide_task* task=xideTaskViewSelected(app);
+        xide_task_info info={0};xideTaskInfo(task,&info);
+        if(!info.built)return 1;
+        if(action==XIDE_ACTION_OUTPUT_CONTENTS){
+            const char* summary=xideTaskDeliverySummary(task);
+            xideMessageShow(app,"运行文件组成",*summary ? summary:xideTaskOutput(task),XUI_MSGBOX_ICON_INFO);
+        }else{
+            char* directory=xidePathDirectory(xideTaskOutput(task));
+            wchar_t* wide=directory ? xidePathNativeWide(directory):NULL;
+            if(!wide || (INT_PTR)ShellExecuteW(NULL,L"open",wide,NULL,NULL,SW_SHOWNORMAL)<=32)
+                report(app,"无法打开目标目录，请检查目录是否已移动。");
+            free(wide);free(directory);
+        }
+        return 1;
+    }
     if((action<XIDE_ACTION_BUILD || action>XIDE_ACTION_CLOSE_INPUT) && action!=XIDE_ACTION_TEST && action!=XIDE_ACTION_BUILD_FILE && action!=XIDE_ACTION_RUN_FILE && action!=XIDE_ACTION_STOP_ALL) return 0;
     xide_task_view* view=app->taskView; if(!view) return 1;
     if(action==XIDE_ACTION_STOP) { xideTaskCancel(view->selected); return 1; }
@@ -357,7 +375,7 @@ int xideTaskViewAction(xide_app* app,int action)
             if(d->open && d->dirty && d->path) pending.items[pending.count++]=d->path;
         }
     }
-    xide_task* task=test ? xideTasksTest(app->tasks,project,configuration,&error) : xideTasksBuildGuarded(app->tasks,project,configuration,view->compiler,run,&pending,&error);
+    xide_task* task=test ? xideTasksTest(app->tasks,project,configuration,&error) : xideTasksBuildInWorkspace(app->tasks,&app->workspaceModel,project,configuration,view->compiler,run,&pending,&error);
     free(pending.items);free(configuration);
     if(!task) { report(app,error.message); app->taskExit=1; return 1; }
     xideTaskViewSelect(app,task); view->automatic=task; view->autoTerminal=0; view->autoInputProblems=0; app->taskExit=0;

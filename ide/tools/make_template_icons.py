@@ -35,14 +35,10 @@ def render(path, width=384, height=288):
 
 if __name__ == '__main__':
     ROOT.mkdir(exist_ok=True)
-    for name in ('script', 'c-source'):
-        source = ROOT.parent/'file-icons'/(name+'.svg')
-        text = source.read_text(encoding='utf8').replace('width="64" height="64"', 'width="96" height="72"')
-        (ROOT/(name+'.svg')).write_text(text, encoding='utf8', newline='\n')
+    import subprocess
+    subprocess.run(["node", str(Path(__file__).with_suffix(".cjs")), str(ROOT)], check=True)
     for svg in sorted(ROOT.glob('*.svg')):
         if svg.stem.startswith('tree-'):
             render(svg,16,16).save(svg.with_suffix('.png'))
             render(svg,32,32).save(svg.with_name(svg.stem+'@2x.png'))
-        else:
-            render(svg).save(svg.with_suffix('.png'))
-        print(svg.with_suffix('.png'))
+            print(svg.with_suffix('.png'))

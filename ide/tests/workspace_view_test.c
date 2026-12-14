@@ -3,6 +3,7 @@
 #include "ui/editor_view.h"
 #include "platform/path.h"
 #include "theme/theme.h"
+#include "model/release_layout.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -72,6 +73,28 @@ int main(int argc,char** argv)
     xideDispatchAction(&app,XIDE_ACTION_REMOVE_PROJECT);
     CHECK(app.workspaceModel.projectCount==1 && !*app.workspaceModel.startupProject && xidePathExists(b));
     CHECK(xideWorkspaceSaveAll(&app,manifest,&error));
+    CHECK(xideWorkspaceViewSelectProject(&app,"alpha"));
+    xideDispatchAction(&app,XIDE_ACTION_REMOVE_PROJECT);
+    CHECK(!app.workspaceModel.projectCount && xidePathExists(a));
+    xui_widget form=xuiWidgetGetLastChild(xuiScrollViewGetContentWidget(app.properties));
+    CHECK(form && xuiWidgetGetVisible(form));
+    xui_widget label=xuiWidgetGetFirstChild(form);
+    while(label && !xuiWidgetGetVisible(label))label=xuiWidgetGetNextSibling(label);
+    CHECK(label && !strcmp(xuiLabelGetText(label),"工作空间发布目录"));
+    xui_widget folder=xuiWidgetGetNextSibling(label);
+    CHECK(folder && !strcmp(xuiEditGetText(folder),"release"));
+    CHECK(xuiEditSetText(folder,"交付程序")==XUI_OK && xideWorkspaceViewHasDraft(&app));
+    xvalue* draft=xideWorkspaceViewDraftSnapshot(&app);CHECK(draft);xrtValueRelease(draft);
+    CHECK(xideActionQuery(&app,XIDE_ACTION_APPLY_PROPERTIES).enabled);
+    xideDispatchAction(&app,XIDE_ACTION_APPLY_PROPERTIES);
+    CHECK(!xideWorkspaceViewHasDraft(&app) && !strcmp(app.workspaceModel.releaseDirectory,"交付程序"));
+    CHECK(xideWorkspaceSaveAll(&app,manifest,&error) && xideWorkspaceLoad(&saved,manifest,&error));
+    CHECK(!strcmp(saved.releaseDirectory,"交付程序") && !saved.projectCount);
+    const char* invalid[]={"","..","../target","C:/target","a/b","a\\b","logs","CON.out","nul","LPT3","data.","a "};
+    for(size_t i=0;i<sizeof(invalid)/sizeof(*invalid);++i){
+        CHECK(!xideReleaseSettings(NULL,&saved,NULL,invalid[i],&error));
+        CHECK(!strcmp(saved.releaseDirectory,"交付程序"));
+    }
     puts("workspace_view_test passed: real three-layer tree, independent selection/startup, validated property edits, persistence, editable C/xlang via Enter/double-click, manifest/property conflict protection, missing-file maintenance and reference-only removal");
 cleanup:
     xideAppDestroy(&app); xideWorkspaceClear(&saved); xideProjectClear(&project);

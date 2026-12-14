@@ -15,6 +15,10 @@ xui_widget xideTemplateViewWindow(xide_app* app);
 xui_widget xideTemplateViewControl(xide_app* app,int control);
 const char* xideTemplateViewMessage(xide_app* app);
 int xideTemplateViewOpenDefinition(xide_app*,const xide_template_definition*);
+int xideTemplateViewMount(xide_app*,const xide_template_definition*,xui_widget,xui_widget);
+int xideTemplateViewUnmount(xide_app*);
+int xideTemplateViewBusy(xide_app*);
+void xideTemplateViewCancel(xide_app*);
 int xideTemplateViewAction(xide_app*,int);
 xui_widget xideTemplateViewField(xide_app*,const char* id);
 #endif

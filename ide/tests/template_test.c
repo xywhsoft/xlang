@@ -1,4 +1,5 @@
 #define _WIN32_WINNT 0x0601
+#include "model/release_layout.h"
 #include "services/project_templates.h"
 #include "services/tasks.h"
 #include "designer/form_codegen.h"
@@ -40,7 +41,9 @@ int main(int argc,char** argv)
    CHECK(bytes && length==strlen(expected) && !memcmp(bytes,expected,length));
    xrtFree(bytes); bytes=NULL; free(path); path=NULL;
   }
-  CHECK(p->cSources.count==(i==2 ? 1u : 0u) && !p->resources.count && !strcmp(xidePathFilename(p->configurations[0].output),i==3 ? "app.dll" : "app.exe"));
+  char* expectedOutput=xideReleaseOutput(p->manifest,"release",p->name,p->kind);
+  CHECK(p->cSources.count==(i==2 ? 1u : 0u) && !p->resources.count && expectedOutput && xidePathLexicalEqual(p->configurations[0].output,expectedOutput));
+  free(expectedOutput);
   if(argc==3) {
    int formProject=!strcmp(d->id,"form");
    int run=i!=3 && !formProject;

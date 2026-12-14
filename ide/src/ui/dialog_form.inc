@@ -22,7 +22,7 @@ int xideDialogFormBegin(xui_widget w,float minWidth,float minHeight)
 {
     xide_dialog* d=dialog(w);if(!d || d->form)return XUI_ERROR_INVALID_ARGUMENT;
     FORM_TRY(xideDialogSetMinSize(w,minWidth,minHeight));
-    xui_widget client=xuiWindowGetClientWidget(w);
+    xui_widget client=d->host ? w:xuiWindowGetClientWidget(w);
     FORM_TRY(xuiWidgetSetLayoutType(client,XUI_LAYOUT_COLUMN));
     FORM_TRY(xuiWidgetSetGap(client,0));
     FORM_TRY(xuiWidgetSetSizeMode(d->scroll,XUI_SIZE_FILL,XUI_SIZE_FILL));
@@ -145,7 +145,7 @@ int xideDialogFormEnd(xui_widget w)
         for(dialog_row* r=d->rows;r;r=r->next)if(r->row==c)row=1;
         if(!row) {
             if(xuiWidgetGetType(c)!=xuiLabelGetType(d->app->context)) {
-                fprintf(stderr,"Unplaced dialog control: %s\n",xuiWindowGetTitle(w));return XUI_ERROR_INVALID_STATE;
+                fprintf(stderr,"Unplaced dialog control: %s\n",d->host ? "embedded form":xuiWindowGetTitle(w));return XUI_ERROR_INVALID_STATE;
             }
             FORM_TRY(xuiWidgetDestroyChecked(c));
         }

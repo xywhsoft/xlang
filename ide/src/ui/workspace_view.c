@@ -3,6 +3,7 @@
 #include "ui/rename_view.h"
 #include "services/project_migration.h"
 #include "ui/workspace_view.h"
+#include "ui/workbench_windows.h"
 #include "services/execution_target.h"
 #include "ui/reading_state.h"
 #include "services/ui_font.h"
@@ -12,6 +13,7 @@
 #include "ui/language_view.h"
 #include "ui/completion_view.h"
 #include "platform/path.h"
+#include "platform/file_io.h"
 #include "lang/languages.h"
 #include "theme/theme.h"
 #include <limits.h>
@@ -24,11 +26,14 @@ typedef struct workspace_node {
     int id,parent,depth,type,expanded;
     char *project,*file,*caption,*path;
 } workspace_node;
+#include "model/release_layout.h"
 struct xide_workspace_view {
+    xui_widget releaseFolder,workspaceFolder;
+    unsigned int foldedForFile;
     xide_ui_layout layout;
     workspace_node* nodes;
     size_t count,capacity;
-    int nextId,selectedNode;
+    int nextId,selectedNode,showGenerated;
     xui_widget content,overview,form,name,description,kind,entry,apply,configuration,configure,references,resources,newResource;
     char** configurationNames; size_t configurationNameCount; int syncing;
 };
@@ -124,11 +129,19 @@ static void syncProperties(xide_app* app)
 {
     xide_workspace_view* view=app->workspaceView; xide_project* project=selectedProject(app);
     int enabled=project && project->available;
-    xuiWidgetSetVisible(view->form,enabled);
+    int hasWorkspace=app->workspaceModel.manifest!=NULL;
+    xuiWidgetSetVisible(view->form,enabled || hasWorkspace);
+    xui_widget sharedLabel=xuiWidgetGetPrevSibling(view->workspaceFolder);
+    for(xui_widget child=xuiWidgetGetFirstChild(view->form);child;child=xuiWidgetGetNextSibling(child)){
+        int shared=child==sharedLabel || child==view->workspaceFolder;
+        xuiWidgetSetVisible(child,child==view->apply || (shared ? hasWorkspace : enabled));
+    }
+    xuiEditSetText(view->workspaceFolder,*app->workspaceModel.releaseDirectory ? app->workspaceModel.releaseDirectory : XIDE_RELEASE_DEFAULT);
+    xuiButtonSetText(view->apply,enabled ? "应用项目属性":"应用工作空间属性");
     xui_widget edits[]={view->name,view->description,view->kind,view->entry,view->apply};
     for(size_t i=0;i<sizeof(edits)/sizeof(*edits);++i) xuiWidgetSetEnabled(edits[i],enabled);
     if(!project) {
-        xuiLabelSetText(view->overview,"选择项目以查看属性。当前选择不会改变启动项目。");
+        xuiLabelSetText(view->overview,hasWorkspace ? "工作空间\n更改发布目录后，应用属性并保存工作空间。":"选择项目以查看属性。当前选择不会改变启动项目。");
         xuiEditSetText(view->name,""); xuiTextEditSetText(view->description,""); xuiEditSetText(view->entry,"");
     } else {
         size_t size=strlen(project->name)+strlen(project->manifest)+(project->issue ? strlen(project->issue) : 0)+192;
@@ -139,6 +152,8 @@ static void syncProperties(xide_app* app)
                 project->files.count,project->configurationCount,project->manifest,project->issue ? "\n" : "",project->issue ? project->issue : "");
             xuiLabelSetText(view->overview,text); free(text);
         }
+        xuiEditSetText(view->releaseFolder,*project->releaseDirectory ? project->releaseDirectory : XIDE_RELEASE_DEFAULT);
+
         xuiEditSetText(view->name,project->name); xuiTextEditSetText(view->description,project->description);
         xuiComboBoxSetSelected(view->kind,!strcmp(project->kind,"exe") ? 0 : !strcmp(project->kind,"dll") ? 1 : 2);
         char *base=xidePathDirectory(project->manifest),*entry=enabled ? xidePathRelative(base,project->entry) : duplicate(""); free(base);
@@ -160,9 +175,14 @@ static void syncProperties(xide_app* app)
 int xideWorkspaceViewHasDraft(xide_app* app)
 {
     xide_workspace_view* v=app->workspaceView; xide_project* p=selectedProject(app);
-    if(!v || !p || !p->available) return 0;
+    if(!v)return 0;
+    if(app->workspaceModel.manifest && strcmp(xuiEditGetText(v->workspaceFolder),
+       *app->workspaceModel.releaseDirectory?app->workspaceModel.releaseDirectory:XIDE_RELEASE_DEFAULT))return 1;
+    if(!p || !p->available) return 0;
     int kind=!strcmp(p->kind,"exe") ? 0 : !strcmp(p->kind,"dll") ? 1 : 2;
     if(strcmp(xuiEditGetText(v->name),p->name) || strcmp(xuiTextEditGetText(v->description),p->description) || xuiComboBoxGetSelected(v->kind)!=kind) return 1;
+    if(strcmp(xuiEditGetText(v->releaseFolder),*p->releaseDirectory?p->releaseDirectory:XIDE_RELEASE_DEFAULT))return 1;
+
     char* base=xidePathDirectory(p->manifest); char* entry=base ? xidePathRelative(base,p->entry) : NULL; free(base);
     int changed=!entry || strcmp(xuiEditGetText(v->entry),entry); free(entry); return changed;
 }
@@ -170,8 +190,8 @@ xvalue* xideWorkspaceViewDraftSnapshot(xide_app* app)
 {
     if(!xideWorkspaceViewHasDraft(app)) return NULL;
     xide_workspace_view* v=app->workspaceView; xide_project* p=selectedProject(app); xvalue* root=xrtValueObject();
-    const char* keys[]={"projectId","manifest","name","description","kind","entry"}; const char* kinds[]={"exe","dll","shared"}; int kind=xuiComboBoxGetSelected(v->kind);
-    const char* values[]={p->id,p->manifest,xuiEditGetText(v->name),xuiTextEditGetText(v->description),kind>=0 && kind<3 ? kinds[kind] : "",xuiEditGetText(v->entry)};
+    const char* keys[]={"projectId","manifest","name","description","kind","entry","releaseDirectory","workspaceReleaseDirectory"}; const char* kinds[]={"exe","dll","shared"}; int kind=xuiComboBoxGetSelected(v->kind);
+    const char* values[]={p ? p->id:"",p ? p->manifest:app->workspaceModel.manifest,xuiEditGetText(v->name),xuiTextEditGetText(v->description),kind>=0 && kind<3 ? kinds[kind] : "",xuiEditGetText(v->entry),xuiEditGetText(v->releaseFolder),xuiEditGetText(v->workspaceFolder)};
     for(size_t i=0;root && i<sizeof(keys)/sizeof(*keys);++i) if(!xrtValueObjectSetNew(root,(xstrview){keys[i],strlen(keys[i])},xrtValueString((xstrview){values[i],strlen(values[i])}))) { xrtValueRelease(root); return NULL; }
     return root;
 }
@@ -186,11 +206,63 @@ static void selected(xui_widget widget,int id,void* user)
     syncProperties(app);
     if(analysisChanged) {xideLanguageViewConfigurationChanged(app);xideCompletionViewConfigurationChanged(app);}
 }
+int xideWorkspaceViewShowsGenerated(xide_app* app)
+{
+    return app && app->workspaceView && app->workspaceView->showGenerated;
+}
+/* Only collapse exact companions of a real form in the same project.
+   A hand-written *.designer.xl without its form stays visible. */
+static int formRole(const char* form,const char* file)
+{
+    const char* suffix=".xform.json";
+    size_t n=strlen(form),len=strlen(suffix);
+    if(n<=len || _stricmp(form+n-len,suffix))return 0;
+    n-=len;
+    if(_strnicmp(form,file,n))return 0;
+    const char* tail=file+n;
+    if(!_stricmp(tail,suffix))return 1;
+    if(!_stricmp(tail,".xl"))return 2;
+    if(!_stricmp(tail,".designer.xl"))return 3;
+    return !_stricmp(tail,".events.g.xl")?4:0;
+}
+static int addFormNodes(xide_app* app,xide_workspace_view* fresh,xide_project* project,int parent,unsigned char* grouped)
+{
+    for(size_t i=0;i<project->files.count;++i) {
+        xide_file* form=&project->files.items[i];
+        if(!formRole(form->path,form->path))continue;
+        char* name=duplicate(xidePathFilename(form->path));
+        if(!name)return 0;
+        name[strlen(name)-strlen(".xform.json")]=0;
+        int id=addNode(app,fresh,NODE_GROUP,parent,2,project->id,form->id,name,form->path);
+        free(name);if(id<0)return 0;
+        for(size_t j=0;j<project->files.count;++j) {
+            xide_file* file=&project->files.items[j];
+            int role=formRole(form->path,file->path);
+            if(!role)continue;
+            grouped[j]=1;
+            if(role>=3 && !xideWorkspaceViewShowsGenerated(app))continue;
+            const char* title=role==1?"窗体设计":role==2?"事件与业务代码":xidePathFilename(file->path);
+            if(addNode(app,fresh,NODE_FILE,id,3,project->id,file->id,title,file->path)<0)return 0;
+        }
+    }
+    return 1;
+}
 int xideWorkspaceViewRefresh(xide_app* app)
 {
     if(!app->workspaceView) return XUI_ERROR_INVALID_ARGUMENT;
     xide_workspace_view fresh={0}; fresh.nextId=app->workspaceView->nextId;
+    unsigned char* grouped=NULL;
     xide_workspace* model=&app->workspaceModel;
+    /* Bring back only panes folded by our standalone startup. The session
+     * of an existing project can still restore its own saved arrangement. */
+    if((model->manifest || model->projectCount) && app->workspaceView->foldedForFile) {
+        const int ids[]={XIDE_WORKSPACE,XIDE_PROPERTIES,XIDE_COMMANDS};
+        unsigned int folded=app->workspaceView->foldedForFile;
+        app->workspaceView->foldedForFile=0;
+        for(size_t i=0;i<sizeof(ids)/sizeof(*ids);++i)
+            if((folded & (1u<<ids[i])) && !xideWorkbenchWindowVisible(app,ids[i]))
+                xideWorkbenchToggleWindow(app,ids[i]);
+    }
     char* title=caption(model->name ? model->name : "尚未打开工作空间",0,model->dirty,0,0);
     int root=title ? addNode(app,&fresh,NODE_WORKSPACE,-1,0,NULL,NULL,title,model->manifest) : -1; free(title);
     if(root<0) goto failed;
@@ -199,11 +271,13 @@ int xideWorkspaceViewRefresh(xide_app* app)
         title=caption(project->name,!project->available,project->dirty,!strcmp(project->id,model->startupProject),0);
         int parent=title ? addNode(app,&fresh,NODE_PROJECT,root,1,project->id,NULL,title,project->manifest) : -1; free(title);
         if(parent<0) goto failed;
+        grouped=calloc(project->files.count+1,1);
+        if(!grouped || !addFormNodes(app,&fresh,project,parent,grouped))goto failed;
         const char* groups[]={"xlang 源码","C 源码","头文件","资源","其他文件"};
         for(int group=0;group<5;++group) {
             int category=-1; char groupId[16]; snprintf(groupId,sizeof(groupId),"group-%d",group);
             for(size_t j=0;j<project->files.count;++j) {
-                xide_file* file=&project->files.items[j]; if(groupKind(file->kind)!=group) continue;
+                xide_file* file=&project->files.items[j]; if(grouped[j] || groupKind(file->kind)!=group) continue;
                 if(category<0) category=addNode(app,&fresh,NODE_GROUP,parent,2,project->id,groupId,groups[group],NULL);
                 if(category<0) goto failed;
                 title=caption(xidePathFilename(file->path),!xidePathExists(file->path),0,0,xidePathEqual(file->path,project->entry));
@@ -211,6 +285,7 @@ int xideWorkspaceViewRefresh(xide_app* app)
                 if(added<0) goto failed;
             }
         }
+        free(grouped);grouped=NULL;
         if(project->libraries && xrtValueCount(project->libraries)) {
             int libs=addNode(app,&fresh,NODE_GROUP,parent,2,project->id,"libraries","库引用",NULL); if(libs<0) goto failed;
             for(size_t j=0;j<xrtValueCount(project->libraries);++j) {
@@ -245,6 +320,7 @@ int xideWorkspaceViewRefresh(xide_app* app)
     if(nodeAt(app->workspaceView,selectedId)) xuiTreeViewSetSelected(app->workspace,selectedId);
     syncProperties(app);xideLanguageViewConfigurationChanged(app);xideCompletionViewConfigurationChanged(app); xgeRenderRequest(); return XUI_OK;
 failed:
+    free(grouped);
     clearNodes(fresh.nodes,fresh.count); return XUI_ERROR_OUT_OF_MEMORY;
 }
 static void revealAncestors(xide_app* app,workspace_node* node)
@@ -272,6 +348,15 @@ int xideWorkspaceOpenFile(xide_app* app,const char* path)
 {
     xide_model_error error={0}; int ok=xideEditorOpen(app,path,&error);
     if(!ok) report(app,error.message);
+    if(ok && app->initialFile && !strcmp(app->initialFile,path) && !app->workspaceModel.manifest && !app->workspaceModel.projectCount &&
+       !app->initialCommand && !app->initialCommandSearch && !xideSessionHasStoredLayout(app) &&
+       (xidePathHasExtension(path,".xl") || xidePathHasExtension(path,".c"))) {
+        const int ids[]={XIDE_COMMANDS,XIDE_PROPERTIES,XIDE_WORKSPACE};
+        for(size_t i=0;i<sizeof(ids)/sizeof(*ids);++i)
+            if(xideWorkbenchWindowVisible(app,ids[i])==1 && xideWorkbenchToggleWindow(app,ids[i])==XUI_OK)
+                app->workspaceView->foldedForFile|=1u<<ids[i];
+        xideWorkbenchLayout(app);
+    }
     return ok;
 }
 static int treeEvent(xui_widget widget,const xui_event_t* event,void* user)
@@ -282,10 +367,10 @@ static int treeEvent(xui_widget widget,const xui_event_t* event,void* user)
         xui_rect_t rect=xuiWidgetGetWorldRect(widget);
         int visible=xuiTreeViewGetItemAt(widget,(float)(event->fX-rect.fX),(float)(event->fY-rect.fY));
         int id=xuiTreeViewGetVisibleNodeId(widget,visible); workspace_node* node=nodeAt(app->workspaceView,id);
-        if(node && node->type==NODE_FILE) { selected(widget,id,app); xideWorkspaceOpenFile(app,node->path); }
+        if(node && (node->type==NODE_FILE || (node->type==NODE_GROUP && *node->path))) { selected(widget,id,app); xideWorkspaceOpenFile(app,node->path); }
     } else if(event->iType==XUI_EVENT_KEY_DOWN && event->iKey==XUI_KEY_ENTER) {
         workspace_node* node=nodeAt(app->workspaceView,app->workspaceView->selectedNode);
-        if(node && node->type==NODE_FILE) xideWorkspaceOpenFile(app,node->path);
+        if(node && (node->type==NODE_FILE || (node->type==NODE_GROUP && *node->path))) xideWorkspaceOpenFile(app,node->path);
     }
     return XUI_OK;
 }
@@ -307,8 +392,27 @@ static void applyProperties(xui_widget widget,void* user)
 {
     (void)widget; xide_app* app=user; xide_workspace_view* view=app->workspaceView;
     static const char* kinds[]={"exe","dll","shared"}; int kind=xuiComboBoxGetSelected(view->kind); xide_model_error error={0};
-    if(kind<0 || kind>2) return;
-    if(!xideWorkspaceViewApplyProperties(app,xuiEditGetText(view->name),xuiTextEditGetText(view->description),kinds[kind],xuiEditGetText(view->entry),&error)) report(app,error.message);
+
+    xide_project* project=selectedProject(app);
+    xide_workspace* workspace=app->workspaceModel.manifest ? &app->workspaceModel : NULL;
+    const char* folder=xuiEditGetText(view->releaseFolder);
+    const char* shared=xuiEditGetText(view->workspaceFolder);
+    if(!project || !project->available) {
+        if(!workspace)return;
+        if(!manifestDocumentClean(app,workspace->manifest,&error) ||
+           !xideReleaseSettings(NULL,workspace,NULL,shared,&error))report(app,error.message);
+        else xideWorkspaceViewRefresh(app);
+        return;
+    }
+    if(kind<0 || kind>2)return;
+    if(!xideReleaseDirectoryValid(folder) || (workspace && !xideReleaseDirectoryValid(shared))) {
+        report(app,"发布目录只需填写一个目录名，例如 release 或 dist。"); return;
+    }
+    if(!manifestDocumentClean(app,project->manifest,&error) ||
+       (workspace && !manifestDocumentClean(app,workspace->manifest,&error)) ||
+       !xideProjectApplyProperties(project,xuiEditGetText(view->name),xuiTextEditGetText(view->description),kinds[kind],xuiEditGetText(view->entry),&error) ||
+       !xideReleaseSettings(project,workspace,folder,shared,&error)) { report(app,error.message); return; }
+    xideWorkspaceViewRefresh(app);
 }
 void xideWorkspaceViewLayout(xide_app* app)
 {
@@ -319,9 +423,10 @@ void xideWorkspaceViewLayout(xide_app* app)
     float height=measured.fY+12; if(height<xideUiHeight(app,64)) height=(float)xideUiHeight(app,64);
     xideUiLayoutApply(app,&view->layout,0);
     xuiWidgetSetGap(view->form,(float)xideUiHeight(app,6));
-    xuiWidgetSetPreferredSize(view->form,(xui_vec2_t){0,(float)xideUiHeight(app,566)});
+    int formHeight=xuiWidgetGetVisible(view->name) ? 706:126;
+    xuiWidgetSetPreferredSize(view->form,(xui_vec2_t){0,(float)xideUiHeight(app,formHeight)});
     xuiWidgetSetPreferredSize(view->overview,(xui_vec2_t){0,height});
-    xuiScrollViewSetContentSize(app->properties,width,height+(xuiWidgetGetVisible(view->form) ? xideUiHeight(app,564) : xideUiHeight(app,24)));
+    xuiScrollViewSetContentSize(app->properties,width,height+xideUiHeight(app,xuiWidgetGetVisible(view->form)?formHeight+24:24));
 }
 static int addPropertyLabel(xide_app* app,const char* text)
 {
@@ -358,7 +463,7 @@ int xideWorkspaceViewCreate(xide_app* app)
     TRY(xuiLabelCreate(app->context,&view->overview,&overview)); TRY(ideThemeSetTextRole(view->overview,IDE_MUTED));
     TRY(xuiWidgetSetSizeMode(view->overview,XUI_SIZE_FILL,XUI_SIZE_FIXED)); TRY(xuiWidgetAddChild(view->content,view->overview));
     TRY(xuiWidgetCreate(app->context,&view->form)); TRY(xuiWidgetSetLayoutType(view->form,XUI_LAYOUT_COLUMN));
-    TRY(xuiWidgetSetSizeMode(view->form,XUI_SIZE_FILL,XUI_SIZE_FIXED)); TRY(xuiWidgetSetPreferredSize(view->form,(xui_vec2_t){0,566}));
+    TRY(xuiWidgetSetSizeMode(view->form,XUI_SIZE_FILL,XUI_SIZE_FIXED)); TRY(xuiWidgetSetPreferredSize(view->form,(xui_vec2_t){0,706}));
     TRY(xuiWidgetSetGap(view->form,6)); TRY(xuiWidgetAddChild(view->content,view->form));
     TRY(addPropertyLabel(app,"项目名称")); TRY(addInput(app,&view->name));
     TRY(addPropertyLabel(app,"项目描述"));
@@ -374,6 +479,8 @@ int xideWorkspaceViewCreate(xide_app* app)
     TRY(xuiComboBoxCreate(app->context,&view->kind,&kind)); TRY(xuiWidgetSetSizeMode(view->kind,XUI_SIZE_FILL,XUI_SIZE_FIXED));
     TRY(xuiWidgetSetPreferredSize(view->kind,(xui_vec2_t){0,32})); TRY(xuiWidgetAddChild(view->form,view->kind));
     TRY(addPropertyLabel(app,"入口文件 (.xl)")); TRY(addInput(app,&view->entry));
+    TRY(addPropertyLabel(app,"独立工程发布目录")); TRY(addInput(app,&view->releaseFolder));
+    TRY(addPropertyLabel(app,"工作空间发布目录")); TRY(addInput(app,&view->workspaceFolder));
     xui_button_desc_t apply={0}; apply.iSize=sizeof(apply); apply.pFont=app->uiFont; apply.sText="应用项目属性";
     TRY(xuiButtonCreate(app->context,&view->apply,&apply)); TRY(xideActionsButton(app,view->apply,XIDE_ACTION_APPLY_PROPERTIES));
     TRY(xuiWidgetSetSizeMode(view->apply,XUI_SIZE_FILL,XUI_SIZE_FIXED)); TRY(xuiWidgetSetPreferredSize(view->apply,(xui_vec2_t){0,32}));
@@ -464,8 +571,65 @@ int xideWorkspaceQuitRequest(void* user)
     if(answer==XUI_MSGBOX_RESULT_CANCEL || answer==XUI_MSGBOX_RESULT_CLOSE) return 0;
     return answer==XUI_MSGBOX_RESULT_NO || saveWithDialog(app,0);
 }
+/* Write only a new manifest. The entry, its imports and the user's data
+   remain in place. A competing creator must never lose an existing file. */
+static int projectFromScript(xide_app* app)
+{
+    xide_document* doc=app->activeDocument;
+    if(!doc || !xideEditorSaveForTask(app,doc) || !doc->path || !xidePathHasExtension(doc->path,".xl"))return 1;
+    xide_model_error e={0};
+    char* path=malloc(strlen(doc->path)+2);
+    char* name=duplicate(xidePathFilename(doc->path));
+    char* dir=xidePathDirectory(doc->path);
+    char* id=xideCreateId("new-project");
+    char* tmp=dir && id ? xidePathResolveLexical(dir,id):NULL;
+    xide_project project={0};
+    int attach=app->workspaceModel.source && !app->projectSessionPath;
+    if(!path || !name || !tmp || strlen(name)<=3) { report(app,"无法确定工程名称。");goto done; }
+    sprintf(path,"%sp",doc->path);
+    name[strlen(name)-3]=0;
+    if(xideIoExists(path) || !manifestDocumentClean(app,path,&e)){
+        report(app,"同目录已存在同名工程。请直接打开已有工程，或先将脚本另存为其他名称。");
+        goto done;
+    }
+    if(!attach && !xideWorkspaceQuitRequest(app))goto done;
+    if(!xideProjectCreate(&project,path,name,doc->path,&e)) {report(app,e.message);goto done;}
+    xvalue* definition=xideProjectExport(&project,&e);
+    size_t size=0;char* bytes=definition ? xrtJsonStringify(definition,true,&size):NULL;
+    int written=bytes && xideIoWriteAtomic(tmp,(xbytesview){(unsigned char*)bytes,size});
+    xrtFree(bytes);xrtValueRelease(definition);
+    if(!written || !xideIoMove(tmp,path,0)){
+        if(written)xrtFileDelete(tmp);
+        report(app,"无法在脚本旁新建工程，请检查同名文件和目录写入权限。");
+        goto done;
+    }
+    if(attach){
+        xide_workspace* ws=&app->workspaceModel;
+        if(!xideWorkspaceAddProject(ws,path,NULL,&e))report(app,e.message);
+        else{
+            const char* projectId=ws->projects[ws->projectCount-1].id;
+            if(ws->projectCount==1 && !xideWorkspaceSetStartup(ws,projectId,&e))report(app,e.message);
+            xideWorkspaceViewRefresh(app);xideWorkspaceViewSelectProject(app,projectId);
+        }
+    }else if(!xideWorkspaceOpen(app,path,1,&e))report(app,e.message);
+done:
+    xideProjectClear(&project);free(tmp);free(id);free(dir);free(path);free(name);
+    return 1;
+}
 int xideWorkspaceAction(xide_app* app,int action)
 {
+    if(action==XIDE_ACTION_PROJECT_FROM_FILE)return projectFromScript(app);
+    if(action==XIDE_ACTION_PROJECT_STANDALONE){
+        xide_project* selected=selectedProject(app);
+        char* manifest=selected ? duplicate(selected->manifest):NULL;
+        xide_model_error e={0};
+        if(manifest && xideWorkspaceQuitRequest(app) && !xideWorkspaceOpen(app,manifest,1,&e))report(app,e.message);
+        free(manifest);return 1;
+    }
+    if(action==XIDE_ACTION_SHOW_GENERATED){
+        app->workspaceView->showGenerated=!app->workspaceView->showGenerated;
+        xideWorkspaceViewRefresh(app);return 1;
+    }
     if(action<XIDE_ACTION_SAVE_WORKSPACE || action>XIDE_ACTION_MIGRATE_PROJECT_DIRECTORY) return 0;
     xide_model_error error={0}; char* path=NULL; int ok=1;
     xide_project* project=selectedProject(app); workspace_node* node=nodeAt(app->workspaceView,app->workspaceView->selectedNode);

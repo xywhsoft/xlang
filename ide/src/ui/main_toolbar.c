@@ -254,6 +254,9 @@ static int taskChoices(xide_app* app,int activeOnly)
         TRY(addChoice(app,text,XUI_MENU_ITEM_RADIO,1,task==xideTaskViewSelected(app),(choice){.task=info.id}));++added;
     }
     if(!added)TRY(addChoice(app,"没有活动任务",XUI_MENU_ITEM_NORMAL,0,0,(choice){0}));
+    if(!activeOnly){
+        TRY(addAction(app,0));TRY(addAction(app,XIDE_ACTION_OUTPUT_FOLDER));TRY(addAction(app,XIDE_ACTION_OUTPUT_CONTENTS));
+    }
     TRY(addAction(app,0));TRY(addAction(app,XIDE_ACTION_STOP));TRY(addAction(app,XIDE_ACTION_STOP_ALL));return addAction(app,XIDE_ACTION_SHOW_TASKS);
 }
 static int commandFor(xide_app* app,int i)
@@ -286,7 +289,8 @@ static int menuItems(xide_app* app,int kind)
     if(kind==MENU_NEW) {
         TRY(newTemplate(app,"新建独立文件…",XIDE_TEMPLATE_FILE));
         TRY(newTemplate(app,"新建工程…",XIDE_TEMPLATE_PROJECT));
-        return newTemplate(app,"新建工作空间…",XIDE_TEMPLATE_WORKSPACE);
+        TRY(newTemplate(app,"新建工作空间…",XIDE_TEMPLATE_WORKSPACE));
+        return addAction(app,XIDE_ACTION_PROJECT_FROM_FILE);
     }
     if(kind==MENU_OPEN) {
         TRY(addAction(app,XIDE_ACTION_OPEN));
@@ -296,6 +300,8 @@ static int menuItems(xide_app* app,int kind)
         TRY(addChoice(app,"打开工作空间…",XUI_MENU_ITEM_NORMAL,xideActionQuery(app,XIDE_ACTION_OPEN).enabled,0,(choice){.kind=OPEN_WORKSPACE}));
         TRY(newTemplate(app,"新建工作空间…",XIDE_TEMPLATE_WORKSPACE));
         TRY(addAction(app,XIDE_ACTION_ADD_PROJECT));
+        TRY(addAction(app,XIDE_ACTION_PROJECT_STANDALONE));
+        TRY(addAction(app,XIDE_ACTION_SHOW_GENERATED));
         TRY(addAction(app,XIDE_ACTION_SAVE_WORKSPACE));
         return recentChoices(app,1);
     }

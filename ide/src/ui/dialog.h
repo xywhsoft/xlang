@@ -4,6 +4,9 @@
 typedef struct xide_app xide_app;
 typedef struct xide_dialog xide_dialog;
 int xideDialogCreate(xide_app*,xui_widget*,const char*,float,float,float);
+/* An embedded form shares its parent window's modality and close state. */
+int xideDialogEmbed(xide_app*,xui_widget*,xui_widget host,xui_widget parent);
+int xideDialogArrangeEmbedded(xui_widget,xui_rect_t);
 void xideDialogDestroy(xui_widget);
 void xideDialogDestroyAll(xide_app*);
 void xideDialogLayoutAll(xide_app*);

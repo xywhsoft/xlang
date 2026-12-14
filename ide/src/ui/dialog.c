@@ -13,7 +13,7 @@ typedef struct dialog_row {
 } dialog_row;
 struct xide_dialog {
     xide_app* app; xide_dialog* next;
-    xui_widget window,scroll,content,backdrop,restore;
+    xui_widget window,scroll,content,backdrop,restore,host;
     xui_widget_action_proc cancel; void* cancelUser;
     xui_widget_event_proc event; void* eventUser;
     xui_popup_change_proc change; void* changeUser;
@@ -88,10 +88,38 @@ int xideDialogCreate(xide_app* a,xui_widget* out,const char* title,float width,f
     xuiWidgetSetEventCallback(d->window,windowEvent,d);
     d->next=a->dialogs; a->dialogs=d; *out=d->window; return XUI_OK;
 }
+int xideDialogEmbed(xide_app* a,xui_widget* out,xui_widget host,xui_widget parent)
+{
+    if(!a || !out || !host || !parent)return XUI_ERROR_INVALID_ARGUMENT;
+    *out=NULL;
+    xide_dialog* d=calloc(1,sizeof(*d));
+    if(!d)return XUI_ERROR_OUT_OF_MEMORY;
+    d->app=a;d->host=host;d->padding=6;
+    xui_scroll_view_desc_t scroll={0};scroll.iSize=sizeof(scroll);
+    int r=xuiWidgetCreate(a->context,&d->window);
+    if(r==XUI_OK)r=xuiWidgetAddChild(parent,d->window);
+    if(r==XUI_OK)r=xuiScrollViewCreate(a->context,&d->scroll,&scroll);
+    if(r==XUI_OK)r=xuiWidgetAddChild(d->window,d->scroll);
+    if(r!=XUI_OK){
+        if(d->scroll)xuiWidgetDestroy(d->scroll);
+        if(d->window)xuiWidgetDestroy(d->window);
+        free(d);return r;
+    }
+    d->content=xuiScrollViewGetContentWidget(d->scroll);
+    xuiWidgetSetUserData(d->window,d);
+    d->next=a->dialogs;a->dialogs=d;*out=d->window;
+    return XUI_OK;
+}
+int xideDialogArrangeEmbedded(xui_widget w,xui_rect_t area)
+{
+    xide_dialog* d=dialog(w);
+    if(!d || !d->host || !d->form)return XUI_ERROR_INVALID_ARGUMENT;
+    return xuiLayoutArrangeChild(xuiWidgetGetParent(w),w,area);
+}
 void xideDialogDestroy(xui_widget w) {
     xide_dialog* d=dialog(w); if(!d) return;
     xide_dialog** p=&d->app->dialogs; while(*p && *p!=d) p=&(*p)->next; if(*p) *p=d->next;
-    xuiWidgetSetUserData(w,NULL); xuiWidgetDestroy(d->backdrop); xuiWidgetDestroy(w);
+    xuiWidgetSetUserData(w,NULL); if(d->backdrop)xuiWidgetDestroy(d->backdrop); xuiWidgetDestroy(w);
     while(d->rows) { dialog_row* next=d->rows->next;free(d->rows);d->rows=next; } free(d);
 }
 void xideDialogDestroyAll(xide_app* a) { while(a->dialogs) xideDialogDestroy(a->dialogs->window); }
@@ -124,9 +152,21 @@ static void layout(xide_dialog* d) {
     xuiWidgetSetRect(d->backdrop,(xui_rect_t){0,0,a->viewportWidth,a->viewportHeight});
     layers(d->window);
 }
-void xideDialogLayoutAll(xide_app* a) { for(xide_dialog* d=a->dialogs;d;d=d->next) if(d->open) layout(d); }
+void xideDialogLayoutAll(xide_app* a)
+{
+    for(xide_dialog* d=a->dialogs;d;d=d->next) {
+        if(d->open)layout(d);
+        if(d->host && d->form && xideDialogIsOpen(d->host)){
+            /* Measuring children inside a custom arrangement would replace
+               the active layout pass. Measure in the ordinary dialog pass. */
+            xui_rect_t area=xuiWidgetGetRect(d->window);
+            if(area.fW>0 && area.fH>0)layoutForm(d,area.fW,area.fH,xideUiFontScale(a));
+        }
+    }
+}
 int xideDialogSetOpen(xui_widget w,int open) {
     xide_dialog* d=dialog(w); if(!d) return XUI_ERROR_INVALID_ARGUMENT;
+    if(d->host)return xideDialogSetOpen(d->host,open);
     open=!!open; if(open==d->open) { int r=xuiWindowSetOpen(w,open);if(open) layers(w);return r; }
     if(open) {
         if(!d->restore) d->restore=xuiGetFocusWidget(d->app->context);
@@ -143,7 +183,7 @@ int xideDialogSetOpen(xui_widget w,int open) {
     }
     d->open=open; if(d->change) d->change(w,open,d->changeUser); xgeRenderRequest(); return XUI_OK;
 }
-int xideDialogIsOpen(xui_widget w) { xide_dialog* d=dialog(w); return d && d->open; }
+int xideDialogIsOpen(xui_widget w) { xide_dialog* d=dialog(w); return d && (d->host ? xideDialogIsOpen(d->host):d->open); }
 int xideDialogSetModal(xui_widget w,int modal) {xide_dialog* d=dialog(w);if(!d)return XUI_ERROR_INVALID_ARGUMENT;if(d->open)return XUI_ERROR_INVALID_STATE;d->modal=!!modal;return XUI_OK;}
 int xideDialogIsModal(xui_widget w) {xide_dialog* d=dialog(w);return d&&d->open&&d->modal;}
 xui_widget xideDialogGetContentWidget(xui_widget w) { xide_dialog* d=dialog(w); return d ? d->content : NULL; }

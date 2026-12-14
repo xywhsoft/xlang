@@ -35,9 +35,9 @@
 #include "ui/home_view.h"
 #include <stdlib.h>
 #include <string.h>
-enum requirement { WORKBENCH, WORKSPACE_VIEW, WORKSPACE, RECENT, IMPORT_VIEW, PROJECT, AVAILABLE_PROJECT, REFERENCES, RESOURCES, NEW_RESOURCE, ADD_FILE, REMOVE_FILE, RENAME_SELECTED_FILE, MIGRATE_PROJECT, PROPERTIES,
+enum requirement { WORKBENCH, FROM_SCRIPT, BUILT_TASK, WORKSPACE_VIEW, WORKSPACE, RECENT, IMPORT_VIEW, PROJECT, AVAILABLE_PROJECT, REFERENCES, RESOURCES, NEW_RESOURCE, ADD_FILE, REMOVE_FILE, RENAME_SELECTED_FILE, MIGRATE_PROJECT, PROPERTIES,
     DOCUMENTS, DOCUMENT, NAMED_DOCUMENT, RENAME_DOCUMENT, DIRTY_DOCUMENTS, UNDO, REDO, WRITABLE_DOCUMENT, SELECTED_TEXT, WRITABLE_SELECTION, NONEMPTY_DOCUMENT, LINE_COMMENT, COMPLETION, SIGNATURE, GOTO_VIEW, BUILD, RUN, BUILD_FILE, TEST, STOP, INPUT, TASK_VIEW, FONT_VIEW, RECOVERY_VIEW, CHANGES_VIEW, TOOLCHAIN_VIEW, SAVED_CHECK, CURRENT_CHECK, CANCEL_CHECK, DEFINITION, TYPE_DEFINITION, IMPLEMENTATION, HOVER, SOURCE_DECLARATION, SOURCE_DOCUMENT, FIND_REFERENCES, WORKSPACE_SYMBOLS, CALL_HIERARCHY, TYPE_HIERARCHY };
-enum check_kind { NO_CHECK, THEME_CHECK, LANGUAGE_CHECK, STARTUP_CHECK, WINDOW_CHECK, LAYOUT_CHECK, FORM_CHECK };
+enum check_kind { NO_CHECK, THEME_CHECK, LANGUAGE_CHECK, STARTUP_CHECK, GENERATED_CHECK, WINDOW_CHECK, LAYOUT_CHECK, FORM_CHECK };
 typedef struct action_def { xide_action_info info; enum requirement need; enum check_kind check; int (*execute)(xide_app*,int); } action_def;
 static int fontAction(xide_app* a,int id) { return xideSettingsViewAction(a,id); }
 static int recoveryAction(xide_app* a,int id) { (void)id; return xideRecoveryViewOpen(a); }
@@ -126,6 +126,9 @@ static const action_def definitions[]={
     A(XIDE_ACTION_SAVE_WORKSPACE,"workspace.save","保存工作空间和项目",NULL,"Ctrl+Alt+S",'S',XUI_MOD_CTRL|XUI_MOD_ALT,XIDE_SHORTCUT_GLOBAL,0,WORKSPACE,NO_CHECK,xideWorkspaceAction),
     W(XIDE_ACTION_SAVE_WORKSPACE_AS,"workspace.saveAs","工作空间另存为…",WORKSPACE),
     W(XIDE_ACTION_ADD_PROJECT,"project.add","添加已有项目…",WORKSPACE),
+    W(XIDE_ACTION_PROJECT_FROM_FILE,"project.fromFile","从当前脚本创建工程…",FROM_SCRIPT),
+    W(XIDE_ACTION_PROJECT_STANDALONE,"project.standalone","独立打开所选工程",AVAILABLE_PROJECT),
+    A(XIDE_ACTION_SHOW_GENERATED,"project.generated","显示窗体生成文件",NULL,NULL,0,0,XIDE_SHORTCUT_GLOBAL,0,WORKSPACE_VIEW,GENERATED_CHECK,xideWorkspaceAction),
     W(XIDE_ACTION_REMOVE_PROJECT,"project.remove","从工作空间移除项目",PROJECT),
     A(XIDE_ACTION_SET_STARTUP,"project.setStartup","设为启动项目",NULL,NULL,0,0,XIDE_SHORTCUT_GLOBAL,0,AVAILABLE_PROJECT,STARTUP_CHECK,xideWorkspaceAction),
     W(XIDE_ACTION_ADD_FILE,"project.addFile","添加已有文件…",ADD_FILE),
@@ -181,6 +184,8 @@ static const action_def definitions[]={
     A(XIDE_ACTION_STOP_ALL,"task.stopAll","停止全部任务",NULL,NULL,0,0,XIDE_SHORTCUT_GLOBAL,0,STOP,NO_CHECK,xideTaskViewAction),
     A(XIDE_ACTION_TARGET_CONFIGURATIONS,"task.configurations","编辑目标配置…",NULL,NULL,0,0,XIDE_SHORTCUT_GLOBAL,0,TASK_VIEW,NO_CHECK,xideMainToolbarAction),
     A(XIDE_ACTION_SHOW_TASKS,"task.show","查看任务与输出",NULL,NULL,0,0,XIDE_SHORTCUT_GLOBAL,0,TASK_VIEW,NO_CHECK,xideMainToolbarAction),
+    A(XIDE_ACTION_OUTPUT_FOLDER,"task.outputFolder","打开输出目录",NULL,NULL,0,0,XIDE_SHORTCUT_GLOBAL,0,BUILT_TASK,NO_CHECK,xideTaskViewAction),
+    A(XIDE_ACTION_OUTPUT_CONTENTS,"task.outputContents","查看运行文件组成",NULL,NULL,0,0,XIDE_SHORTCUT_GLOBAL,0,BUILT_TASK,NO_CHECK,xideTaskViewAction),
     A(XIDE_ACTION_OPEN_RECENT,"file.openRecent","最近打开",NULL,NULL,0,0,XIDE_SHORTCUT_GLOBAL,0,RECENT,NO_CHECK,recentAction),
 #if XIDE_ENABLE_C_LSP
     A(XIDE_ACTION_C_SERVER,"language.cServer","选择 C 语言服务器…",NULL,NULL,0,0,XIDE_SHORTCUT_GLOBAL,0,WORKBENCH,NO_CHECK,xideCCompletionViewAction),
@@ -212,7 +217,16 @@ static const action_def definitions[]={
 #undef E
 #undef W
 typedef struct binding { struct binding* next; xui_widget widget; int kind,action; xui_widget_event_proc keyHandler,contextHandler,pointerHandler; void *keyUser,*contextUser,*pointerUser; } binding;
-struct xide_actions { xui_widget recentMenu;xvalue* recentSource;binding* bindings; int depth; xui_widget_event_proc commandHandler; void* commandUser; };
+/* XUI owns the edit history. Store only IDE selection endpoints for block
+   commands. A different revision (typing, reload, external edit) invalidates
+   the record, including when a document slot is reused. */
+typedef struct selection_mark {
+    uint64_t document,revision;
+    uint32_t version;
+    int redo;
+    xui_code_selection_t before,after;
+} selection_mark;
+struct xide_actions { selection_mark marks[32];unsigned nextMark; xui_widget recentMenu;xvalue* recentSource;binding* bindings; int depth; xui_widget_event_proc commandHandler; void* commandUser; };
 static void recentSelected(xui_widget w,int index,int value,void* user){(void)w;(void)index;xide_app* a=user;xide_settings snapshot={0};snapshot.source=a->actions->recentSource;const char* path=value>0 ? xideSettingsRecentPath(&snapshot,(size_t)value-1):NULL;if(value<0)xideActionExecute(a,XIDE_ACTION_VIEW_HOME);else if(path)xideHomeOpenPath(a,path);}
 static void recentRefresh(xide_app* a){
     xide_actions* actions=a->actions;if(actions->recentMenu&&xuiMenuGetFont(actions->recentMenu)!=a->uiFont)xuiMenuSetFont(actions->recentMenu,a->uiFont);if(!actions->recentMenu||(actions->recentSource==a->preferences.source&&xuiMenuGetItemCount(actions->recentMenu)))return;
@@ -257,6 +271,7 @@ xide_action_state xideActionQuery(xide_app* a,int id)
     if(d->check==THEME_CHECK) state.checked=a->theme==id-XIDE_ACTION_THEME_CLASSIC;
     else if(d->check==LANGUAGE_CHECK && doc) { const char* mode=xideActionLanguage(id);state.checked=mode && !strcmp(doc->language,mode); }
     else if(d->check==STARTUP_CHECK) state.checked=project && startup==project;
+    else if(d->check==GENERATED_CHECK)state.checked=xideWorkspaceViewShowsGenerated(a);
     else if(d->check==WINDOW_CHECK) state.checked=windowState>0;
     else if(d->check==LAYOUT_CHECK) state.checked=a->workbenchPreference==id-XIDE_ACTION_LAYOUT_AUTO;
     else if(d->check==FORM_CHECK) state.checked=xideFormActionChecked(a,id);
@@ -296,6 +311,14 @@ xide_action_state xideActionQuery(xide_app* a,int id)
     case SOURCE_DECLARATION: state.enabled=xideCatalogSourceAvailable(a,0); state.reason="请先选择命令"; break;
     case SOURCE_DOCUMENT: state.enabled=xideCatalogSourceAvailable(a,1); state.reason="当前命令没有选中的帮助文档"; break;
     case WORKBENCH: state.enabled=a->dock!=NULL && (d->check!=WINDOW_CHECK || windowState>=0); break;
+    case FROM_SCRIPT:
+        state.enabled=doc && a->workspaceView && !xideWorkspaceViewHasDraft(a) &&
+            (doc->path ? xidePathHasExtension(doc->path,".xl"):!strcmp(doc->language,"xlang"));
+        state.reason="请打开 xlang 脚本，并先应用工程属性修改";break;
+    case BUILT_TASK: {
+        xide_task_info info={0};xideTaskInfo(xideTaskViewSelected(a),&info);
+        state.enabled=info.built;state.reason="请先选择已构建成功的任务";break;
+    }
     case WORKSPACE_VIEW: state.enabled=a->workspaceView!=NULL; break;
     case RECENT: state.enabled=xideSettingsRecentCount(&a->preferences)>0;state.reason="暂无历史记录";break;
     case WORKSPACE: state.enabled=loaded; state.reason="请先打开或新建工作空间"; break;
@@ -309,7 +332,7 @@ xide_action_state xideActionQuery(xide_app* a,int id)
     case RENAME_SELECTED_FILE: state.enabled=xideWorkspaceViewCanRenameFile(a); state.reason="请选择可用的普通文件，并先处理项目属性"; break;
     case IMPORT_VIEW: state.enabled=a->importView && a->workspaceView && !xideWorkspaceViewHasDraft(a); state.reason="请先处理项目属性"; break;
     case MIGRATE_PROJECT: state.enabled=xideRenameViewCanMigrateProject(a); state.reason="请选择可用项目，并先处理项目属性"; break;
-    case PROPERTIES: state.enabled=available && xideWorkspaceViewHasDraft(a); state.reason="当前项目没有待应用属性"; break;
+    case PROPERTIES: state.enabled=(available || a->workspaceModel.manifest) && xideWorkspaceViewHasDraft(a); state.reason="当前没有待应用的属性"; break;
     case DOCUMENTS: state.enabled=a->documents.context!=NULL; break;
     case DOCUMENT: state.enabled=doc!=NULL; state.reason="请先打开或新建文档"; break;
     case GOTO_VIEW: state.enabled=doc && a->gotoView; state.reason="请先打开或新建文档"; break;
@@ -356,12 +379,44 @@ xide_action_state xideActionQuery(xide_app* a,int id)
     if(state.enabled) state.reason=NULL;
     return state;
 }
+static void runEditorAction(xide_app* a,const action_def* d,int id)
+{
+    xide_document* doc=a->activeDocument;
+    int undo=id==XIDE_ACTION_EDITOR_UNDO,redo=id==XIDE_ACTION_EDITOR_REDO;
+    int block=id==XIDE_ACTION_EDITOR_INDENT || id==XIDE_ACTION_EDITOR_OUTDENT || id==XIDE_ACTION_EDITOR_COMMENT;
+    if(!doc || !doc->open || doc->formView || !(undo || redo || block)){
+        d->execute(a,id);return;
+    }
+    xui_code_document text=xuiCodeEditGetDocument(doc->editor);
+    xui_code_selection_model selection=xuiCodeEditGetSelection(doc->editor);
+    selection_mark mark={.document=doc->id,.revision=doc->revision,.version=xuiCodeDocumentGetVersion(text)};
+    int eligible=block && xuiCodeSelectionGetState(selection,&mark.before)==XUI_OK;
+    selection_mark* matched=NULL;
+    if(!block)for(size_t i=0;i<32;++i){
+        selection_mark* m=&a->actions->marks[i];
+        if(m->document==doc->id && m->revision==doc->revision && m->version==mark.version && m->redo==redo){
+            matched=m;break;
+        }
+    }
+    d->execute(a,id);
+    if(a->activeDocument!=doc || !doc->open || doc->id!=mark.document || !doc->revision)return;
+    uint32_t version=xuiCodeDocumentGetVersion(text);
+    if(version==mark.version)return;
+    if(matched){
+        const xui_code_selection_t* range=undo ? &matched->before:&matched->after;
+        xuiCodeSelectionSetRange(selection,text,range->iAnchorOffset,range->iCaretOffset);
+        matched->version=version;matched->revision=doc->revision;matched->redo=undo;
+    }else if(eligible && xuiCodeSelectionGetState(selection,&mark.after)==XUI_OK){
+        mark.version=version;mark.revision=doc->revision;
+        a->actions->marks[a->actions->nextMark++%32]=mark;
+    }
+}
 int xideActionExecute(xide_app* app,int id)
 {
     const action_def* d=definition(id); if(!d) return XIDE_ACTION_UNKNOWN;
     if(!xideActionQuery(app,id).enabled) return XIDE_ACTION_DISABLED;
     if(!app->actions->depth) xideMessageBeginAction(app,id);
-    ++app->actions->depth; d->execute(app,id); --app->actions->depth;
+    ++app->actions->depth; runEditorAction(app,d,id); --app->actions->depth;
     if(!app->actions->depth) xideMessageEndOperation(app);
     xideActionsRefresh(app); xgeRenderRequest(); return XIDE_ACTION_DISPATCHED;
 }
@@ -418,7 +473,7 @@ int xideActionsMenu(xide_app* app,xui_widget menu,const int* ids,size_t count)
         const action_def* d=definition(ids[i]); if(!d) return XUI_ERROR_INVALID_ARGUMENT;
         items[i].sText=d->info.title; items[i].sShortcut=d->info.shortcut; items[i].iValue=ids[i];
         if(ids[i]==XIDE_ACTION_OPEN_RECENT){if(!app->actions->recentMenu){xui_menu_desc_t desc={0};desc.iSize=sizeof(desc);desc.pFont=app->uiFont;desc.pOwner=menu;int result=xuiMenuCreate(app->context,&app->actions->recentMenu,&desc);if(result!=XUI_OK)return result;result=xuiMenuSetSelect(app->actions->recentMenu,recentSelected,app);if(result!=XUI_OK)return result;}items[i].pSubmenu=app->actions->recentMenu;recentRefresh(app);}
-        items[i].iType=d->check==NO_CHECK ? XUI_MENU_ITEM_NORMAL : (d->check==STARTUP_CHECK || d->check==WINDOW_CHECK || d->check==FORM_CHECK) ? XUI_MENU_ITEM_CHECK : XUI_MENU_ITEM_RADIO;
+        items[i].iType=d->check==NO_CHECK ? XUI_MENU_ITEM_NORMAL : (d->check==STARTUP_CHECK || d->check==GENERATED_CHECK || d->check==WINDOW_CHECK || d->check==FORM_CHECK) ? XUI_MENU_ITEM_CHECK : XUI_MENU_ITEM_RADIO;
         if(items[i].pSubmenu)items[i].iType=XUI_MENU_ITEM_SUBMENU;
     }
     int ret=xuiMenuSetItems(menu,items,(int)count);
@@ -571,6 +626,9 @@ void xideActionsRefresh(xide_app* app)
     for(binding* b=app->actions->bindings;b;b=b->next) {
         if(b->kind==3) { int ret=bindNativeMenu(app,b->widget); if(ret!=XUI_OK) app->frameError=ret; continue; }
         if(b->kind==4) {
+            /* CodeEdit queries the command provider when opening its menu.
+             * Only an open menu needs live updates while other tabs change. */
+            if(!xuiMenuIsOpen(b->widget))continue;
             xide_document* saved=app->activeDocument; app->activeDocument=menuDocument(app,b->widget);
             for(int i=0;i<xuiMenuGetItemCount(b->widget);++i) {
                 const action_def* d=menuCodeDefinition(b->widget,i); if(!d) continue;
