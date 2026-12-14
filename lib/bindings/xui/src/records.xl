@@ -182,6 +182,13 @@ export extern "xui_separator_desc_t" struct SeparatorDesc @header("xge3_runtime.
  c_int iLineStyle
 end
 
+export extern "xui_table_view_merge_span_t" struct TableViewMergeSpan @header("xge3_runtime.h")
+ c_int iRow
+ c_int iColumn
+ c_int iRowSpan
+ c_int iColSpan
+end
+
 export extern "xui_table_view_row_t" struct TableViewRow @header("xge3_runtime.h")
  c_float fHeight
  c_int bSelected

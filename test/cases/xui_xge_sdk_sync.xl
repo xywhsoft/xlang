@@ -1,0 +1,54 @@
+import xge
+import xui
+
+func main(...) as int
+ assert xge.XGE_EVENT_MOUSE_CANCEL==27
+ assert xui.XUI_TR_FILE_UP_ONE_LEVEL==113 and xui.XUI_TR_FILE_REFRESH==114
+ assert xui.XUI_TR_COUNT==115 and xui.XUI_LAYOUT_MANUAL_FILL==8
+ xge.init(640,420,"XUI SDK",c_int(xge.XGE_INIT_OFFSCREEN))
+ auto proxy=xui.createProxy()
+ auto ui=xui.create(proxy)
+ auto table=ui.tableViewNative()
+ table.setColumns(["A","B"],[100,100])
+ xui.TableViewMergeSpan span
+ span.iRow=0
+ span.iColumn=0
+ span.iRowSpan=1
+ span.iColSpan=2
+ table.setMergeSpans([span])
+ span.iColSpan=0
+ bool rejected=false
+ try
+  table.setMergeSpans([span])
+ catch error
+  rejected=true
+ end
+ assert rejected
+ table.clearMergeSpans()
+ auto tree=ui.treeViewNative()
+ auto hit,node=tree.hitTest(-1,-1)
+ assert hit==xui.XUI_TREE_VIEW_HIT_NONE and node==-1
+ auto split=ui.splitLayout()
+ xui.Rect bounds
+ bounds.fW=400
+ bounds.fH=200
+ assert split.setRect(bounds)==0
+ assert ui.setRootWidget(split)==0
+ ui.setViewportSize(400,200)
+ assert ui.layout()==0
+ auto low,high=split.getDividerLimits(0)
+ assert low<=high
+ split.setDividerPosition(0,low)
+ auto preview=ui.toastPreviewWidget()
+ assert preview.setRect(bounds)==0
+ auto editor=ui.codeEditNative()
+ assert split.addPaneChild(0,editor)==0
+ assert editor.setText("pattern")==0
+ assert ui.layout()==0
+ assert editor.openFindWithOptions(0,"pattern")==0
+ ui.close()
+ proxy.close()
+ xge.unit()
+ println("XUI_XGE_SDK_SYNC_OK")
+ return 0
+end

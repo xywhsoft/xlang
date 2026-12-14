@@ -10,6 +10,17 @@ Use `xui.create()` for an application with the default XGE backend. Its
 owner closes it. Release those resources before calling `xge.unit()`.
 Use `xui.create(proxy)` for a supplied backend.
 
+Use `TableView.setMergeSpans(spans)` to copy an array of `TableViewMergeSpan`
+records. `iRow` and `iColumn` are zero-based model coordinates. `iRowSpan`
+and `iColSpan` are positive counts. An empty list suppresses all merges.
+`clearMergeSpans()` restores the adapter and merge provider.
+
+`SplitLayout.getDividerLimits(index)` returns the minimum and maximum
+positions for `setDividerPosition(index, position)`. `TreeView.hitTest(x, y)`
+takes local coordinates and returns the hit kind and stable node ID.
+A miss returns `XUI_TREE_VIEW_HIT_NONE` and `-1`. Attach the editor to a
+root widget before calling `CodeEdit.openFindWithOptions(0, "pattern")`.
+
 The static default Context links the SVG document loader through
 `addSvgFile` or `addSvgMemory`. To use the built-in color emoji pack on this
 path, call `xge.loadBuiltinEmojiPack()` and pass the result to

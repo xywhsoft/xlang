@@ -333,6 +333,7 @@ export const c_int XGE_EVENT_IME_CANDIDATE_END = 23
 export const c_int XGE_EVENT_MOUSE_LEAVE = 24
 export const c_int XGE_EVENT_WINDOW_FOCUS = 25
 export const c_int XGE_EVENT_WINDOW_BLUR = 26
+export const c_int XGE_EVENT_MOUSE_CANCEL = 27
 export const c_int XGE_CURSOR_ARROW = 0
 export const c_int XGE_CURSOR_IBEAM = 1
 export const c_int XGE_CURSOR_HAND = 2
