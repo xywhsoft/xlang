@@ -8,6 +8,7 @@ int xideFormImportAction(xide_app*, int action);
 int xideFormViewShow(xide_app* app, xide_document* document);
 xui_widget xideFormViewFocus(const xide_document* document);
 int xideFormViewIsDesign(const xide_document* document);
+void xideFormViewStatus(const xide_document* document, char* text, size_t capacity);
 int xideFormViewCanLeave(xide_app*, xide_document* next);
 int xideFormAction(xide_app*, int action);
 int xideFormActionAvailable(xide_app*, int action);

@@ -915,6 +915,11 @@ int xideFormViewIsDesign(const xide_document* document)
     return document && document->open && document->formView && !document->formView->mode;
 }
 
+void xideFormViewStatus(const xide_document* document, char* text, size_t capacity)
+{
+    uidEditorFormatStatus(xideFormViewIsDesign(document) ? document->formView->editor : NULL, text, capacity);
+}
+
 int xideFormViewCanLeave(xide_app* app, xide_document* next)
 {
     xide_document* active = app->activeDocument;

@@ -115,6 +115,7 @@ int uidEditorEditDefaultEvent(uid_editor *, uid_id);
 int uidEditorShowEvents(uid_editor *, int events);
 int uidEditorSetZoom(uid_editor *, float zoom);
 float uidEditorZoom(const uid_editor *);
+void uidEditorFormatStatus(const uid_editor *, char *text, size_t capacity);
 int uidEditorAlign(uid_editor *, int vertical); /* left/top; one transaction */
 int uidEditorSetSelectionProperty(uid_editor *, const char *, uid_value);
 int uidEditorEditProperty(uid_editor *, const char *property);

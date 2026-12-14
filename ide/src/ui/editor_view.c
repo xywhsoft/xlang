@@ -419,17 +419,24 @@ void xideEditorPoll(xide_app* app)
 
     if(app->reopenDocument) { xide_document* document=app->reopenDocument; app->reopenDocument=NULL; xideEditorShow(app,document); }
     xide_document* document=app->activeDocument; char* status=app->editorStatus;
+    int design=xideFormViewIsDesign(document);
     if(document && document->open) {
-        int line=0,column=0;
-        statusPosition(app,document,&line,&column);
-        const char* eol=document->baseline.eol==XUI_CODE_EOL_CRLF ? "CRLF" : document->baseline.eol==XUI_CODE_EOL_CR ? "CR" : "LF";
-        snprintf(status,sizeof(app->editorStatus),"%s · UTF-8%s · %s · %d:%d",document->language,document->baseline.bom ? " BOM" : "",eol,line+1,column+1);
+        if(design) {
+            app->editorPosition.valid=0;
+            xideFormViewStatus(document,status,sizeof(app->editorStatus));
+        } else {
+            int line=0,column=0;
+            statusPosition(app,document,&line,&column);
+            const char* eol=document->baseline.eol==XUI_CODE_EOL_CRLF ? "CRLF" : document->baseline.eol==XUI_CODE_EOL_CR ? "CR" : "LF";
+            snprintf(status,sizeof(app->editorStatus),"%s · UTF-8%s · %s · %d:%d",document->language,document->baseline.bom ? " BOM" : "",eol,line+1,column+1);
+        }
         xuiStatusBarSetItemText(app->statusBar,0,document->dirty ? "文件有未保存修改" : "就绪");
     } else {
         app->editorPosition.valid=0;
         snprintf(status,sizeof(app->editorStatus),"C / xlang · UTF-8"); xuiStatusBarSetItemText(app->statusBar,0,"就绪 · 可打开或新建源文件");
     }
-    xuiStatusBarSetItemWidth(app->statusBar,2,270); xuiStatusBarSetItemText(app->statusBar,2,status);
+    xuiStatusBarSetItemClickable(app->statusBar,2,!design);
+    xuiStatusBarSetItemText(app->statusBar,2,status);
 }
 int xideEditorAction(xide_app* app,int action)
 {

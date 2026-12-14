@@ -113,7 +113,7 @@ static int clickAt(xide_app* app, int x, int y, int clicks)
 static int clickButton(xide_app* app, xide_document* document, int clicks)
 {
     xui_rect_t canvas = xuiWidgetGetWorldRect(xideFormViewFocus(document));
-    return clickAt(app,(int)canvas.fX+24+24+24,(int)canvas.fY+46+24+12,clicks);
+    return clickAt(app,(int)canvas.fX+24+24,(int)canvas.fY+24+12,clicks);
 }
 
 static xui_widget findType(xui_widget parent, xui_widget_type type)
@@ -2987,6 +2987,7 @@ static int testScalarCanvas(xide_app *app, uid_context *registry, const char *di
     xui_rect_t knob=xuiSliderGetKnobRect(slider);
     CHECK(clickWidget(app,slider,(int)(knob.fX+knob.fW/2),(int)(knob.fY+knob.fH/2)) && settle(app) &&
           !document->dirty && xuiSliderGetValue(findType(canvas,sliderType))==20);
+    CHECK(strstr(xuiStatusBarGetItem(app->statusBar,2)->sText,"Alt+拖动设置初始值"));
     slider=findType(canvas,sliderType);
     CHECK(beginScalarCanvasDrag(app,slider,xuiSliderGetKnobRect(slider),67,0,&x,&y));
     CHECK(fabsf(xuiSliderGetValue(slider)-53.5f)<0.001f && !document->dirty);
@@ -13447,7 +13448,7 @@ static int drawPlacementTool(xide_app *app,const char *toolName,xui_rect_t host,
         dragPointer(app,host.fX+x,host.fY+y,host.fX+x+33,host.fY+y+18);
 }
 
-static int placementGuidePixels(xide_app *app,int x,int y)
+static int canvasColorPixels(xide_app *app,int x,int y,uint32_t rgba)
 {
     xui_surface frame=NULL;
     const xui_surface_desc_t desc={.iWidth=app->viewportWidth,.iHeight=app->viewportHeight,
@@ -13464,12 +13465,18 @@ static int placementGuidePixels(xide_app *app,int x,int y)
         for (int row=y-2;row<=y+2;++row)
             for (int column=x-2;column<=x+2;++column) {
                 const unsigned char *pixel=pixels+4*((size_t)row*desc.iWidth+column);
-                count+=pixel[0]==0xC8 && pixel[1]==0x79 && pixel[2]==0x29 && pixel[3]==0xFF;
+                count+=pixel[0]==(rgba>>24) && pixel[1]==((rgba>>16)&255) &&
+                       pixel[2]==((rgba>>8)&255) && pixel[3]==(rgba&255);
             }
     }
     free(pixels);
     app->proxy.surfaceDestroy(&app->proxy,frame);
     return count;
+}
+
+static int placementGuidePixels(xide_app *app,int x,int y)
+{
+    return canvasColorPixels(app,x,y,0xC87929FFu);
 }
 
 static int testChildPlacement(xide_app *app,uid_context *registry,const char *directory,xide_model_error *failure)
@@ -16043,6 +16050,7 @@ static int testTableTabOrder(xide_app *app,uid_context *registry,const char *dir
     }
     xui_widget first=placementButton(app,canvas,"表格之前");
     CHECK(chooseCanvasContextItem(app,first,(xui_rect_t){14,8,1,1},"设置 Tab 顺序"));
+    CHECK(strstr(xuiStatusBarGetItem(app->statusBar,2)->sText,"Enter 应用，Esc 取消"));
     CHECK(xuiInputKeyDown(app->context,XUI_KEY_TAB,XUI_MOD_SHIFT)==XUI_OK &&
           xuiInputKeyUp(app->context,XUI_KEY_TAB,0)==XUI_OK && settle(app) &&
           xuiInputKeyDown(app->context,XUI_KEY_SPACE,0)==XUI_OK &&
@@ -16050,6 +16058,7 @@ static int testTableTabOrder(xide_app *app,uid_context *registry,const char *dir
     CHECK(xuiInputKeyDown(app->context,XUI_KEY_ENTER,0)==XUI_OK &&
           xuiInputKeyUp(app->context,XUI_KEY_ENTER,0)==XUI_OK && settle(app) &&
           document->dirty && tableTabOrderMatches(app,canvas,1));
+    CHECK(!strstr(xuiStatusBarGetItem(app->statusBar,2)->sText,"Enter 应用"));
     CHECK(xideFormViewUndo(document,0) && settle(app) && tableTabOrderMatches(app,canvas,0));
     first=placementButton(app,canvas,"表格之前");
     CHECK(chooseCanvasContextItem(app,first,(xui_rect_t){14,8,1,1},"设置 Tab 顺序"));
@@ -21625,8 +21634,7 @@ static int addGalleryControl(xide_app *app,xide_document *doc,const uid_control_
     while (scroll && xuiWidgetGetType(scroll)!=xuiScrollViewGetType(app->context)) scroll=xuiWidgetGetParent(scroll);
     if (!tool || !scroll || xuiScrollViewEnsureChildVisible(toolbox,tool)!=XUI_OK ||
         !settle(app) || !clickWidget(app,tool,-1,-1) || !toolboxSelection(tool)) return 0;
-    /* The artboard begins below and to the right of the canvas title. */
-    xui_rect_t cell={24+bounds.fX,46+bounds.fY,bounds.fW,bounds.fH};
+    xui_rect_t cell=bounds;
     xui_rect_t reveal={cell.fX-16,cell.fY-16,cell.fW+32,cell.fH+32};
     if (xuiScrollViewEnsureRectVisible(scroll,reveal)!=XUI_OK || !settle(app)) return 0;
     xui_rect_t origin=xuiWidgetGetWorldRect(overlay);
@@ -23600,6 +23608,8 @@ static int testLegacyV1Nodes(xide_app* app, uid_context* registry, const char* d
 static int testLegacyManualFill(xide_app* app, uid_context* registry, const char* directory,
                                 const char* compiler, xide_model_error* failure);
 
+static int testSelectionHandles(xide_app *app,uid_context *registry,const char *directory,xide_model_error *failure);
+
 static int designGraphicsFrame(void *data)
 {
     design_graphics_fixture *fixture=data;
@@ -23779,6 +23789,7 @@ static int designGraphicsFrame(void *data)
         CHECK(testCanvasClipboard(&app,fixture->registry,fixture->directory,&error));
         CHECK(!fixture->compiler || runCanvasClipboardProject(&app,fixture->directory,fixture->compiler,&error));
     } else if (fixture->kind==DESIGN_GRAPHICS_ARRANGE) {
+        CHECK(testSelectionHandles(&app,fixture->registry,fixture->directory,&error));
         CHECK(testCanvasArrange(&app,fixture->directory,&error));
         CHECK(!fixture->compiler || runCanvasArrangeProject(&app,fixture->directory,fixture->compiler,&error));
     } else if (fixture->kind==DESIGN_GRAPHICS_STACKING) {
@@ -23830,6 +23841,7 @@ static int designGraphicsFrame(void *data)
         CHECK(testStartupViewports(&app,fixture->registry,fixture->directory,&error));
         CHECK(!fixture->compiler || runStartupViewportsProject(&app,fixture->directory,fixture->compiler,&error));
     } else if (fixture->kind==DESIGN_GRAPHICS_CONTROLS) {
+        CHECK(testSelectionHandles(&app,fixture->registry,fixture->directory,&error));
         uid_context *registry=fixture->registry;
         const char *directory=fixture->directory;
         CHECK(testDisplay(&app,registry,directory,&error));
@@ -24689,6 +24701,133 @@ cleanup:
     return passed;
 }
 
+static int testSelectionHandles(xide_app *app,uid_context *registry,const char *directory,xide_model_error *failure)
+{
+    static const struct { int x,y,cursor; } handles[]={
+        {-1,-1,XUI_CURSOR_RESIZE_NWSE},{0,-1,XUI_CURSOR_RESIZE_NS},{1,-1,XUI_CURSOR_RESIZE_NESW},
+        {-1,0,XUI_CURSOR_RESIZE_EW},                               {1,0,XUI_CURSOR_RESIZE_EW},
+        {-1,1,XUI_CURSOR_RESIZE_NESW}, {0,1,XUI_CURSOR_RESIZE_NS}, {1,1,XUI_CURSOR_RESIZE_NWSE}
+    };
+    xide_model_error error={0};
+    uid_document *model=NULL;
+    uid_id button;
+    char *path=xidePathResolve(directory,"HandleForm.xform.json"), *json=NULL;
+    size_t size=0;
+    int passed=0;
+    CHECK(path && uidDocumentCreate(registry,"HandleForm",&model)==UID_OK &&
+          uidAddNode(model,"xui.button",uidDocumentRoot(model),"content",&button)==UID_OK);
+    const uid_change values[]={{button,"text",uidString("Resize me")},{button,"x",uidNumber(80)},
+        {button,"y",uidNumber(72)},{button,"width",uidNumber(120)},{button,"height",uidNumber(64)}};
+    CHECK(uidSetProperties(model,values,5)==UID_OK && uidDocumentSerialize(model,&json,&size)==UID_OK &&
+          xideIoWriteAtomic(path,(xbytesview){(cbytes)json,size}) && xideEditorOpen(app,path,&error) &&
+          settle(app));
+    xide_document *document=app->activeDocument;
+    xui_widget canvas=xuiWidgetGetParent(xideFormViewFocus(document));
+    xui_widget scroll=findType(xuiDockPanelGetWindowClient(app->dock,document->window),xuiScrollViewGetType(app->context));
+    float width=0,height=0;
+    CHECK(scroll && xuiScrollViewGetContentSize(scroll,&width,&height)==XUI_OK && width==800 && height==480);
+    xui_rect_t viewport=xuiWidgetGetWorldRect(xuiScrollViewGetViewportWidget(scroll));
+    xui_rect_t surface=xuiWidgetGetWorldRect(xuiWidgetGetFirstChild(canvas));
+    xui_rect_t overlay=xuiWidgetGetWorldRect(xideFormViewFocus(document));
+    const uint32_t workspaceColor=0xE9ECEFFFu;
+    CHECK(surface.fX==viewport.fX && surface.fY==viewport.fY && surface.fW==width &&
+          surface.fH==height && overlay.fX==surface.fX && overlay.fY==surface.fY &&
+          overlay.fW==surface.fW && overlay.fH==surface.fH);
+    CHECK(canvasColorPixels(app,viewport.fX+2,viewport.fY+2,0xFFFFFFFFu)==25 &&
+          canvasColorPixels(app,surface.fX+20,surface.fY+477,0xFFFFFFFFu)==25 &&
+          canvasColorPixels(app,surface.fX+20,surface.fY+482,workspaceColor)==25 &&
+          canvasColorPixels(app,viewport.fX+20,viewport.fY+viewport.fH-3,workspaceColor)==25);
+    CHECK(!xuiStatusBarIsItemClickable(app->statusBar,2) &&
+          !strcmp(xuiStatusBarGetItem(app->statusBar,2)->sText,"HandleForm  /  800 x 480   |   100%"));
+    CHECK(!document->dirty && viewport.fH>540 && viewport.fW>650);
+    for (int i=0;i<2;++i)
+        CHECK(xideActionExecute(app,XIDE_ACTION_FORM_ZOOM_OUT)==XIDE_ACTION_DISPATCHED && settle(app));
+    CHECK(canvasColorPixels(app,surface.fX+637,surface.fY+100,0xFFFFFFFFu)==25 &&
+          canvasColorPixels(app,surface.fX+642,surface.fY+100,workspaceColor)==25 &&
+          canvasColorPixels(app,surface.fX+642,surface.fY+386,workspaceColor)==25);
+    for (int i=0;i<2;++i)
+        CHECK(xideActionExecute(app,XIDE_ACTION_FORM_ZOOM_IN)==XIDE_ACTION_DISPATCHED && settle(app));
+    CHECK(xuiHitTest(app->context,surface.fX+48,surface.fY+504,0)!=xideFormViewFocus(document));
+    CHECK(dragPointer(app,surface.fX+120,surface.fY+100,surface.fX+120,surface.fY+504));
+    CHECK(!document->dirty && xuiWidgetGetRect(placementButton(app,canvas,"Resize me")).fY==72);
+    CHECK(drawPlacementTool(app,"Label",surface,48,504));
+    CHECK(!document->dirty && !findType(canvas,xuiLabelGetType(app->context)));
+    CHECK(dragPointer(app,surface.fX+48,surface.fY+456,surface.fX+80,surface.fY+504));
+    CHECK(!document->dirty && !findType(canvas,xuiLabelGetType(app->context)));
+    /* A default-sized control may straddle the edge. Neither its pixels nor
+       its selection handles should bleed into the inactive workspace. */
+    CHECK(selectPlacementTool(app,"Button") && clickAt(app,surface.fX+240,surface.fY+472,1));
+    xui_widget edge=xuiWidgetGetNextSibling(placementButton(app,canvas,"Resize me"));
+    CHECK(edge && xuiWidgetGetRect(edge).fY==472 && xuiWidgetGetRect(edge).fH>16);
+    CHECK(canvasColorPixels(app,surface.fX+248,surface.fY+486,workspaceColor)==25 &&
+          xuiScrollViewGetContentSize(scroll,&width,&height)==XUI_OK && width==800 && height==480);
+    CHECK(xideFormViewUndo(document,0) && settle(app));
+    CHECK(drawPlacementTool(app,"Label",surface,48,440));
+    xui_widget label=findType(canvas,xuiLabelGetType(app->context));
+    CHECK(label && xuiWidgetGetRect(label).fX==48 && xuiWidgetGetRect(label).fY==440);
+    CHECK(xuiScrollViewGetContentSize(scroll,&width,&height)==XUI_OK && width==800 && height==480);
+    CHECK(xideFormViewUndo(document,0) && settle(app));
+    xui_widget stable=placementButton(app,canvas,"Resize me");
+    CHECK(stable && selectOutlineNode(app,button) && stable==placementButton(app,canvas,"Resize me"));
+    puts("Designer bounds: white form, light gray workspace, zoom, rejected outside drops and form status passed.");
+    for (size_t i=0;i<sizeof(handles)/sizeof(handles[0]);++i) {
+        int sx=handles[i].x,sy=handles[i].y;
+        stable=placementButton(app,canvas,"Resize me");
+        xui_rect_t r=xuiWidgetGetWorldRect(stable);
+        /* Press on the outside half of each square, then move along both axes. */
+        int x=r.fX+r.fW/2+sx*(r.fW/2+2), y=r.fY+r.fH/2+sy*(r.fH/2+2);
+        CHECK(canvasColorPixels(app,x,y,0x1974D2FFu)>=16);
+        CHECK(r.fW==120 && r.fH==64 && xuiQueryCursor(app->context,x,y)==handles[i].cursor);
+        CHECK(dragPointer(app,x,y,x+15,y-9));
+        CHECK(stable==placementButton(app,canvas,"Resize me"));
+        r=xuiWidgetGetRect(stable);
+        CHECK(r.fX==(sx<0 ? 96 : 80) && r.fY==(sy<0 ? 64 : 72) &&
+              r.fW==120+16*sx && r.fH==64-8*sy);
+        xui_widget grid=findType(app->panels[XIDE_FORM_PROPERTIES],xuiPropertyGridGetType(app->context));
+        CHECK(grid && xuiPropertyGridGetInt(grid,xuiPropertyGridFindProperty(grid,"x"),-1)==r.fX &&
+              xuiPropertyGridGetInt(grid,xuiPropertyGridFindProperty(grid,"y"),-1)==r.fY &&
+              xuiPropertyGridGetInt(grid,xuiPropertyGridFindProperty(grid,"width"),-1)==r.fW &&
+              xuiPropertyGridGetInt(grid,xuiPropertyGridFindProperty(grid,"height"),-1)==r.fH);
+        CHECK(xideFormViewUndo(document,0) && settle(app));
+        r=xuiWidgetGetRect(placementButton(app,canvas,"Resize me"));
+        CHECK(r.fX==80 && r.fY==72 && r.fW==120 && r.fH==64);
+    }
+    xui_rect_t r=xuiWidgetGetWorldRect(placementButton(app,canvas,"Resize me"));
+    CHECK(dragPointer(app,r.fX,r.fY,r.fX+152,r.fY+96));
+    r=xuiWidgetGetRect(placementButton(app,canvas,"Resize me"));
+    CHECK(r.fX==199 && r.fY==135 && r.fW==1 && r.fH==1);
+    CHECK(xideFormViewUndo(document,0) && settle(app));
+    CHECK(xideActionExecute(app,XIDE_ACTION_FORM_ZOOM_IN)==XIDE_ACTION_DISPATCHED && settle(app));
+    CHECK(xuiScrollViewGetContentSize(scroll,&width,&height)==XUI_OK && width==880 && height==528 &&
+          !strcmp(xuiStatusBarGetItem(app->statusBar,2)->sText,"HandleForm  /  800 x 480   |   110%"));
+    CHECK(canvasColorPixels(app,surface.fX+20,surface.fY+525,0xFFFFFFFFu)==25 &&
+          canvasColorPixels(app,surface.fX+20,surface.fY+530,workspaceColor)==25);
+    r=xuiWidgetGetWorldRect(placementButton(app,canvas,"Resize me"));
+    CHECK(r.fW==132 && xuiInputPointerDown(app->context,r.fX,r.fY,XUI_POINTER_BUTTON_LEFT,XUI_POINTER_BUTTON_LEFT)==XUI_OK &&
+          settle(app) && xuiInputPointerMove(app->context,r.fX+22,r.fY+20,XUI_POINTER_BUTTON_LEFT)==XUI_OK && settle(app) &&
+          xuiQueryCursor(app->context,r.fX+22,r.fY+20)==XUI_CURSOR_RESIZE_NWSE &&
+          xuiInputKeyDown(app->context,XUI_KEY_ESCAPE,0)==XUI_OK && xuiInputKeyUp(app->context,XUI_KEY_ESCAPE,0)==XUI_OK &&
+          xuiInputPointerUp(app->context,r.fX+22,r.fY+20,XUI_POINTER_BUTTON_LEFT,0)==XUI_OK && settle(app));
+    CHECK(xuiWidgetGetWorldRect(placementButton(app,canvas,"Resize me")).fW==132);
+    CHECK(xideActionExecute(app,XIDE_ACTION_FORM_SNAP)==XIDE_ACTION_DISPATCHED && settle(app));
+    CHECK(dragPointer(app,r.fX,r.fY,r.fX+22,r.fY+11));
+    CHECK(xideFormViewUndo(document,0) && settle(app) && xideFormViewUndo(document,1) && settle(app));
+    CHECK(xideFormViewSave(app,document,&error) && xideEditorClose(app,document,0,&error) &&
+          xideEditorOpen(app,path,&error) && settle(app));
+    canvas=xuiWidgetGetParent(xideFormViewFocus(app->activeDocument));
+    r=xuiWidgetGetRect(placementButton(app,canvas,"Resize me"));
+    CHECK(r.fX==100 && r.fY==82 && r.fW==100 && r.fH==54);
+    CHECK(xideEditorClose(app,app->activeDocument,0,&error) && settle(app));
+    puts("Selection handles: eight cursors and drags, opposite edges, minimum, zoom, snap, Escape, history and reload passed.");
+    passed=1;
+cleanup:
+    if (!passed && failure) *failure=error;
+    if (model) uidDocumentDestroy(model);
+    uidFree(json);
+    free(path);
+    return passed;
+}
+
 int main(int argc, char** argv)
 {
     xide_app app = {0};
@@ -25243,8 +25382,10 @@ int main(int argc, char** argv)
     xui_widget_type buttonType=xuiWidgetFindType(app.context,"button");
     CHECK(clickWidget(&app,findButton(app.toolbar,buttonType,"生成布局"),-1,-1));
     CHECK(app.activeDocument==document && app.workbenchMode==XIDE_LAYOUT_CODE && !xideFormViewIsDesign(document));
+    CHECK(xuiStatusBarIsItemClickable(app.statusBar,2) && strstr(xuiStatusBarGetItem(app.statusBar,2)->sText,"UTF-8"));
     CHECK(clickWidget(&app,findButton(app.toolbar,buttonType,"返回设计"),-1,-1));
     CHECK(app.activeDocument==document && app.workbenchMode==XIDE_LAYOUT_UI && xideFormViewIsDesign(document));
+    CHECK(!xuiStatusBarIsItemClickable(app.statusBar,2) && strstr(xuiStatusBarGetItem(app.statusBar,2)->sText,"100%"));
     CHECK(xuiScrollViewGetOffset(scroller,&scrollX,NULL)==XUI_OK && scrollX==32);
     CHECK(xuiScrollViewSetOffset(scroller,0,0)==XUI_OK && settle(&app));
     app.viewportWidth=780;

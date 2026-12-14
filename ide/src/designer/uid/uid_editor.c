@@ -192,7 +192,10 @@ struct uid_editor {
     int reported_count;
     char tool[UID_ID_CAPACITY], property[UID_ID_CAPACITY];
     uid_id padding_owner, margin_owner;
-    int refresh, events, syncing, drag, resize, snap, drag_changed;
+    int refresh, events, syncing, drag, snap, drag_changed, committing_bounds;
+    uint64_t move_revision;
+    uid_id move_node;
+    uint32_t resize_edges;
     int scene_options;
     float zoom, start_x, start_y, current_x, current_y;
     xui_rect_t starts[UID_MAX_NODES];
@@ -292,7 +295,7 @@ enum { DRAG_TREE_ROW = 6, DRAG_WINDOW_FRAME, DRAG_WINDOW_BUTTON, DRAG_LIST_ROW,
        DRAG_SPLIT_NATIVE, DRAG_TABLE_NATIVE, DRAG_LAYOUT_SPACING, DRAG_LAYOUT_CHILD,
        DRAG_TREE_REPARENT, DRAG_TREE_DECORATION, DRAG_PICKER_NATIVE, DRAG_LIST_SELECTION, DRAG_TABLE_SELECTION,
        DRAG_SECTION_ROW, DRAG_POPUP_LABEL, DRAG_PROGRESS, DRAG_IMAGE_DESTINATION, DRAG_SCALAR_NATIVE, DRAG_CHART_POINT,
-       DRAG_TABLE_TRACK };
+       DRAG_TABLE_TRACK, DRAG_PENDING_MOVE };
 enum { DROP_BEFORE, DROP_AFTER, DROP_INSIDE };
 enum { TREE_DECORATION_EXPANDER=1, TREE_DECORATION_CHECKBOX };
 enum { WINDOW_COLLAPSE = 1, WINDOW_MAXIMIZE, WINDOW_CLOSE };
@@ -312,18 +315,21 @@ enum {
     ACT_TOOL,
     ACT_SNAP
 };
+static void invalidate_overlay(uid_editor *e) {
+    if (e->overlay)
+        xuiWidgetInvalidate(e->overlay, XUI_WIDGET_DIRTY_CACHE | XUI_WIDGET_DIRTY_RENDER);
+    if (e->host.invalidate)
+        e->host.invalidate(e->host.user);
+}
 static void invalidate(uid_editor *e) {
     if (e->root)
         xuiWidgetInvalidate(e->root, XUI_WIDGET_DIRTY_LAYOUT | XUI_WIDGET_DIRTY_CACHE |
                                          XUI_WIDGET_DIRTY_RENDER);
-    if (e->host.invalidate)
-        e->host.invalidate(e->host.user);
     /* Parent cache invalidation does not invalidate independent SELF caches.
        Selection/drag/zoom must repaint the overlay even if its size is stable. */
     if (e->canvas)
         xuiWidgetInvalidate(e->canvas, XUI_WIDGET_DIRTY_CACHE | XUI_WIDGET_DIRTY_RENDER);
-    if (e->overlay)
-        xuiWidgetInvalidate(e->overlay, XUI_WIDGET_DIRTY_CACHE | XUI_WIDGET_DIRTY_RENDER);
+    invalidate_overlay(e);
 }
 static int report(uid_editor *e, int r) {
     if (r && e->host.status)
@@ -587,6 +593,72 @@ static int manual_resize_axes(xui_widget widget) {
     return axes;
 }
 
+static uint32_t manual_edges(uid_editor *e,uid_id id,xui_widget widget) {
+    const uid_node_i *node=uid_node(e->document,id);
+    if (!node || !widget) return 0;
+    if (e->scroll && id==uidDocumentRoot(e->document)) return 0;
+    uint32_t edges=XUI_WINDOW_EDGE_ALL;
+    /* The artboard origin and the popup's anchor are independent of its size. */
+    if (id==uidDocumentRoot(e->document) || !strcmp(node->type,"xui.popup"))
+        edges=XUI_WINDOW_EDGE_RIGHT|XUI_WINDOW_EDGE_BOTTOM;
+    else if (!strcmp(node->type,"xui.window")) {
+        if (!xuiWindowIsResizable(widget) || xuiWindowIsMaximized(widget)) return 0;
+        edges=xuiWindowGetResizeEdges(widget);
+        if (xuiWindowIsCollapsed(widget)) edges&=XUI_WINDOW_EDGE_LEFT|XUI_WINDOW_EDGE_RIGHT;
+    }
+    int axes=manual_resize_axes(widget);
+    if (!(axes&RESIZE_WIDTH)) edges&=~(XUI_WINDOW_EDGE_LEFT|XUI_WINDOW_EDGE_RIGHT);
+    if (!(axes&RESIZE_HEIGHT)) edges&=~(XUI_WINDOW_EDGE_TOP|XUI_WINDOW_EDGE_BOTTOM);
+    return edges;
+}
+
+typedef struct selection_handle {
+    xui_rect_t rect;
+    uint32_t edges;
+} selection_handle;
+
+/* Use the actual edges, never the boundary created by a scrolling ancestor.
+   Keep the handles in screen pixels and spread them out on very thin controls. */
+static int selection_handles(uid_editor *e,uid_id id,xui_widget widget,selection_handle out[8]) {
+    uint32_t allowed=manual_edges(e,id,widget);
+    if (!allowed) return 0;
+    xui_rect_t r=xuiWidgetGetWorldRect(widget),visible=visible_rect(widget);
+    if (visible.fW<=0 || visible.fH<=0) return 0;
+    const uint32_t horizontal[]={XUI_WINDOW_EDGE_LEFT,0,XUI_WINDOW_EDGE_RIGHT};
+    const uint32_t vertical[]={XUI_WINDOW_EDGE_TOP,0,XUI_WINDOW_EDGE_BOTTOM};
+    int count=0;
+    for (int j=0;j<3;++j) for (int i=0;i<3;++i) {
+        uint32_t edges=horizontal[i]|vertical[j];
+        if (!edges || (edges&allowed)!=edges) continue;
+        int x=r.fX+r.fW*i/2, y=r.fY+r.fH*j/2;
+        if (!contains(visible,x,y)) continue;
+        if (r.fW<20) x=r.fX+r.fW/2+(i-1)*10;
+        if (r.fH<20) y=r.fY+r.fH/2+(j-1)*10;
+        out[count++]=(selection_handle){{x-4,y-4,8,8},edges};
+    }
+    return count;
+}
+
+static uint32_t selection_handle_at(uid_editor *e,float x,float y) {
+    if (*e->tool || e->selected_part || e->tab_order.count) return 0;
+    for (int i=e->selection_count-1;i>=0;--i) {
+        uid_id id=e->selected[i];
+        if (size_layout_kind(e,id,NULL)!=XUI_LAYOUT_MANUAL) continue;
+        selection_handle handles[8];
+        int count=selection_handles(e,id,uidEditorNodeWidget(e,id),handles);
+        for (int h=0;h<count;++h)
+            if (contains(handles[h].rect,x,y)) return handles[h].edges;
+    }
+    return 0;
+}
+
+static int resize_cursor(uint32_t edges) {
+    if (!(edges&(XUI_WINDOW_EDGE_LEFT|XUI_WINDOW_EDGE_RIGHT))) return XUI_CURSOR_RESIZE_NS;
+    if (!(edges&(XUI_WINDOW_EDGE_TOP|XUI_WINDOW_EDGE_BOTTOM))) return XUI_CURSOR_RESIZE_EW;
+    return edges==(XUI_WINDOW_EDGE_LEFT|XUI_WINDOW_EDGE_TOP) ||
+           edges==(XUI_WINDOW_EDGE_RIGHT|XUI_WINDOW_EDGE_BOTTOM) ? XUI_CURSOR_RESIZE_NWSE : XUI_CURSOR_RESIZE_NESW;
+}
+
 static xui_rect_t child_size_handle(uid_editor *e,uid_id id,xui_widget widget,int vertical) {
     const uid_node_i *node=uid_node(e->document,id);
     if (!node || !uidLayoutCanPlace(node->type)) return (xui_rect_t){0};
@@ -785,7 +857,7 @@ static void paint_spacing(uid_editor *e,xui_rect_t origin,xui_draw_context draw)
 }
 static void on_notice(const uid_notice *n, void *u) {
     uid_editor *e = u;
-    if (n->document == e->document) {
+    if (n->document == e->document && !e->committing_bounds) {
         e->refresh = 1;
         invalidate(e);
     }
@@ -981,16 +1053,38 @@ static int fill_children(xui_widget w, xui_rect_t r, void *user) {
     xui_widget child = xuiWidgetGetFirstChild(w);
     return child ? xuiLayoutArrangeChild(w, child, r) : XUI_OK;
 }
+static xui_rect_t form_extent(const uid_editor *e) {
+    uid_id root=uidDocumentRoot(e->document);
+    return (xui_rect_t){0,0,
+        (int)lround(uid_num(e->document,root,"width",800)*e->zoom),
+        (int)lround(uid_num(e->document,root,"height",480)*e->zoom)};
+}
+
+static int setup_canvas_scroll(uid_editor *e) {
+    xui_widget root=e->scene->root;
+    /* The canvas paints the form without a frame. Clip authored children
+       at the same edge, including controls that extend beyond the form. */
+    xui_cache_policy_t policy={.iSize=sizeof(policy),.iPolicy=XUI_CACHE_POLICY_NONE};
+    int result=xuiWidgetSetCachePolicy(root,&policy);
+    if (result==XUI_OK) result=xuiWidgetSetOverflow(root,XUI_OVERFLOW_CLIP);
+    if (result!=XUI_OK) return result;
+    xui_rect_t size=form_extent(e);
+    float width=0,height=0;
+    result=xuiScrollViewGetContentSize(e->scroll,&width,&height);
+    if (result!=XUI_OK || (width==size.fW && height==size.fH)) return result;
+    return xuiScrollViewSetContentSize(e->scroll,size.fW,size.fH);
+}
+
 static int canvas_layout(xui_widget w, xui_rect_t r, void *u) {
     uid_editor *e = u;
-    uid_id root = uidDocumentRoot(e->document);
-    if (e->scene && e->scene->root)
-        xuiLayoutArrangeChild(
-            w, e->scene->root,
-            (xui_rect_t){r.fX + 24, r.fY + 46,
-                         (int)lround(uid_num(e->document, root, "width", 800) * e->zoom),
-                         (int)lround(uid_num(e->document, root, "height", 480) * e->zoom)});
-    return xuiLayoutArrangeChild(w, e->overlay, r);
+    xui_rect_t bounds=form_extent(e);
+    bounds.fX=r.fX+(e->scroll ? 0 : 24);
+    bounds.fY=r.fY+(e->scroll ? 0 : 46);
+    if (e->scene && e->scene->root) {
+        int result=xuiLayoutArrangeChild(w,e->scene->root,bounds);
+        if (result!=XUI_OK) return result;
+    }
+    return xuiLayoutArrangeChild(w, e->overlay, e->scroll ? bounds : r);
 }
 
 int uidEditorRestoreStacking(uid_editor *e) {
@@ -1045,16 +1139,15 @@ static int scalar_kind(const uid_node_i *node) {
     return 0;
 }
 
-static int canvas_paint(xui_widget w, xui_draw_context draw, uint32_t state, void *u) {
-    uid_editor *e = u;
-    xui_rect_t r = xuiWidgetGetContentRect(w);
-    char title[192];
+void uidEditorFormatStatus(const uid_editor *e, char *title, size_t capacity) {
     uid_node_info n;
-    (void)state;
-    e->proxy.drawRectFill(&e->proxy, draw, r, 0xE7EDF5FFu);
-    uidNodeGet(e->document, uidDocumentRoot(e->document), &n);
+    if (!title || !capacity) return;
+    title[0]=0;
+    if (!e || uidNodeGet(e->document,uidDocumentRoot(e->document),&n)!=UID_OK) return;
     const char *hint="";
-    if (e->selection_count==1 && !e->selected_part && !*e->tool && !e->tab_order.count) {
+    if (e->tab_order.count)
+        hint="   |   依次选择控件，Enter 应用，Esc 取消";
+    else if (e->selection_count==1 && !e->selected_part && !*e->tool) {
         const uid_node_i *node=uid_node(e->document,e->selected[0]);
         int kind=scalar_kind(node);
         if (kind && xuiWidgetGetEffectiveEnabled(uidEditorNodeWidget(e,node->id)))
@@ -1062,9 +1155,28 @@ static int canvas_paint(xui_widget w, xui_draw_context draw, uint32_t state, voi
         else if (node && !strcmp(node->type,"xui.chart") && xuiWidgetGetEffectiveEnabled(uidEditorNodeWidget(e,node->id)))
             hint="   |   Alt+拖动移动坐标图数据点";
     }
-    snprintf(title, sizeof(title), "%s  /  %.0f x %.0f   |   %.0f%%%s", n.name,
+    snprintf(title, capacity, "%s  /  %.0f x %.0f   |   %.0f%%%s", n.name,
              uid_num(e->document, n.id, "width", 800), uid_num(e->document, n.id, "height", 480),
              e->zoom * 100,hint);
+}
+
+static int canvas_paint(xui_widget w, xui_draw_context draw, uint32_t state, void *u) {
+    uid_editor *e = u;
+    xui_rect_t r = xuiWidgetGetContentRect(w);
+    char title[256];
+    (void)state;
+    if (e->scroll) {
+        xui_rect_t form=form_extent(e);
+        form.fX=r.fX;
+        form.fY=r.fY;
+        if (r.fW>form.fW || r.fH>form.fH) {
+            int result=e->proxy.drawRectFill(&e->proxy,draw,r,0xE9ECEFFFu);
+            if (result!=XUI_OK) return result;
+        }
+        return e->proxy.drawRectFill(&e->proxy,draw,form,0xFFFFFFFFu);
+    }
+    e->proxy.drawRectFill(&e->proxy, draw, r, 0xE7EDF5FFu);
+    uidEditorFormatStatus(e,title,sizeof(title));
     return e->proxy.drawText(&e->proxy, draw, &(xui_text_item_t){.iSize=sizeof(xui_text_item_t), .pFont=host_font(e), .sText=title, .iTextSize=-1, .iFlags=XUI_TEXT_SHAPE_DEFAULT | ((XUI_TEXT_ALIGN_LEFT | XUI_TEXT_ALIGN_MIDDLE | XUI_TEXT_CLIP) & XUI_TEXT_RTL ? XUI_TEXT_SHAPE_RTL : 0)}, (xui_rect_t){r.fX + 24, r.fY + 8, r.fW - 30, 30}, 0x41536AFFu, XUI_TEXT_ALIGN_LEFT | XUI_TEXT_ALIGN_MIDDLE | XUI_TEXT_CLIP);
 }
 static int collection_row_at(uid_editor *e, uid_id id, float x, float y, xui_rect_t *row, int *is_tree) {
@@ -1390,12 +1502,6 @@ static void paint_tab_order(uid_editor *e,xui_rect_t origin,xui_draw_context dra
         if (i==order->cursor) e->proxy.drawRectStroke(&e->proxy,draw,badge,1,0x233246FFu);
         e->proxy.drawText(&e->proxy,draw,&text,badge,0xFFFFFFFFu,align);
     }
-    if (origin.fW>24 && origin.fH>30) {
-        xui_rect_t hint={16,6,origin.fW>422 ? 390 : origin.fW-22,24};
-        text.sText="依次选择控件，Enter 应用，Esc 取消";
-        e->proxy.drawRectFill(&e->proxy,draw,hint,0xEDF4FCFFu);
-        e->proxy.drawText(&e->proxy,draw,&text,hint,0x234B76FFu,align);
-    }
 }
 
 static xui_rect_t image_draw_world(xui_widget image) {
@@ -1451,6 +1557,7 @@ static int overlay_paint(xui_widget w, xui_draw_context draw, uint32_t state, vo
         e->proxy.drawLine(&e->proxy,draw,e->start_x-origin.fX,e->start_y-origin.fY,
                           e->current_x-origin.fX,e->current_y-origin.fY,2,0x1974D2FFu);
     for (i = 0; i < e->selection_count; ++i) {
+        if (e->scroll && e->selected[i]==uidDocumentRoot(e->document)) continue;
         xui_widget item = uidEditorNodeWidget(e, e->selected[i]);
         if (!item)
             continue;
@@ -1480,7 +1587,6 @@ static int overlay_paint(xui_widget w, xui_draw_context draw, uint32_t state, vo
             xui_widget table=table_view_for(e,e->selected[i]);
             if (table) paint_table_column(e,table,origin,draw);
         }
-        int window=node && !strcmp(node->type,"xui.window");
         int managed=size_layout_kind(e,e->selected[i],NULL);
         if (!*e->tool && !e->selected_part && e->selection_count==1 && managed==XUI_LAYOUT_DOCK) {
             dock_size_handle handle=dock_handle(e,e->selected[i],item);
@@ -1500,11 +1606,17 @@ static int overlay_paint(xui_widget w, xui_draw_context draw, uint32_t state, vo
                 e->proxy.drawRectFill(&e->proxy,draw,handle,0x1974D2FFu);
             }
         }
-        if (!e->selected_part && resize_visible && (managed==XUI_LAYOUT_TABLE ||
-            (managed==XUI_LAYOUT_MANUAL && manual_resize_axes(item) && (!window ||
-            (xuiWindowIsResizable(item) && !xuiWindowIsMaximized(item) && !xuiWindowIsCollapsed(item) &&
-             (xuiWindowGetResizeEdges(item)&(XUI_WINDOW_EDGE_RIGHT|XUI_WINDOW_EDGE_BOTTOM))==
-                 (XUI_WINDOW_EDGE_RIGHT|XUI_WINDOW_EDGE_BOTTOM))))))
+        if (!*e->tool && !e->selected_part && managed==XUI_LAYOUT_MANUAL) {
+            selection_handle handles[8];
+            int count=selection_handles(e,e->selected[i],item,handles);
+            for (int h=0;h<count;++h) {
+                xui_rect_t handle=handles[h].rect;
+                handle.fX-=origin.fX;
+                handle.fY-=origin.fY;
+                e->proxy.drawRectFill(&e->proxy,draw,handle,0x1974D2FFu);
+            }
+        }
+        if (!*e->tool && !e->selected_part && resize_visible && managed==XUI_LAYOUT_TABLE)
             e->proxy.drawRectFill(&e->proxy, draw, (xui_rect_t){r.fX + r.fW - 4, r.fY + r.fH - 4, 8, 8},
                                   0x1974D2FFu);
     }
@@ -1539,14 +1651,16 @@ static int overlay_paint(xui_widget w, xui_draw_context draw, uint32_t state, vo
             e->proxy.drawRectStroke(&e->proxy,draw,r,2,0x4F99E1FFu);
         }
     }
-    if (e->drag == 1 && !has_placement_guide && e->snap && e->selection_count) {
+    if ((e->drag==1 || e->drag==DRAG_PENDING_MOVE) && !has_placement_guide && e->snap && e->selection_count) {
         xui_widget item = uidEditorNodeWidget(e, e->selected[0]);
         if (item) {
             r = xuiWidgetGetWorldRect(item);
-            x = r.fX - origin.fX;
-            y = r.fY - origin.fY;
-            e->proxy.drawLine(&e->proxy, draw, x, 0, x, origin.fH, 1, 0xDA7F2EFFu);
-            e->proxy.drawLine(&e->proxy, draw, 0, y, origin.fW, y, 1, 0xDA7F2EFFu);
+            x = r.fX - origin.fX + ((e->resize_edges&XUI_WINDOW_EDGE_RIGHT) ? r.fW : 0);
+            y = r.fY - origin.fY + ((e->resize_edges&XUI_WINDOW_EDGE_BOTTOM) ? r.fH : 0);
+            if (!e->resize_edges || (e->resize_edges&(XUI_WINDOW_EDGE_LEFT|XUI_WINDOW_EDGE_RIGHT)))
+                e->proxy.drawLine(&e->proxy, draw, x, 0, x, origin.fH, 1, 0xDA7F2EFFu);
+            if (!e->resize_edges || (e->resize_edges&(XUI_WINDOW_EDGE_TOP|XUI_WINDOW_EDGE_BOTTOM)))
+                e->proxy.drawLine(&e->proxy, draw, 0, y, origin.fW, y, 1, 0xDA7F2EFFu);
         }
     }
     int reparent=e->drag==DRAG_TREE_REPARENT && !(e->collection_modifiers&XUI_MOD_CTRL);
@@ -1605,12 +1719,38 @@ int uidEditorFlushPendingEdits(uid_editor *e) {
                                         "or press Escape."));
     return UID_OK;
 }
+/* A full refresh (1) always wins. Only reuse visible, manually placed
+   controls whose selection cannot switch a page or raise a preview window. */
+enum { REFRESH_SELECTION=2, REFRESH_BOUNDS=3 };
+
+static int local_control(uid_editor *e,uid_id id) {
+    const uid_node_i *node=uid_node(e->document,id);
+    xui_widget widget=uidEditorNodeWidget(e,id);
+    if (!node || !widget || !uidLayoutCanHost(node->type) || !strcmp(node->type,"xui.popup") ||
+        !strcmp(node->type,"xui.window") || !xuiWidgetGetEffectiveVisible(widget)) return 0;
+    while (node->parent) {
+        xui_widget parent=layout_child_host(e,node->id);
+        if (!parent || xuiWidgetGetLayoutType(parent)!=XUI_LAYOUT_MANUAL) return 0;
+        node=uid_node(e->document,node->parent);
+        if (!node || (node->parent && strcmp(node->type,"xui.panel") && strcmp(node->type,"xui.widget"))) return 0;
+    }
+    return 1;
+}
+
+static int can_refresh_locally(uid_editor *e) {
+    return e->scroll && e->scene && e->refresh!=1 && !e->picker_node && !e->selected_part &&
+           !e->drop_preview_count && !e->dock_preview_count && e->selection_count==1 &&
+           local_control(e,e->selected[0]);
+}
+
 int uidEditorSelect(uid_editor *e, uid_id id, int extend) {
     int i, r;
     if (!e || !uid_node(e->document, id))
         return UID_NOT_FOUND;
     if ((r = uidEditorFlushPendingEdits(e)))
         return r;
+    /* A second selection can arrive before the previous drag was painted. */
+    int reuse=!extend && !e->drag && e->refresh!=REFRESH_BOUNDS && can_refresh_locally(e);
     e->reveal_node = 0;
     e->selected_part = 0;
     if (id == uidDocumentRoot(e->document) ||
@@ -1629,7 +1769,7 @@ int uidEditorSelect(uid_editor *e, uid_id id, int extend) {
         e->selected[e->selection_count++] = id;
     if (!e->selection_count)
         e->selected[e->selection_count++] = uidDocumentRoot(e->document);
-    e->refresh = 1;
+    e->refresh = reuse && local_control(e,id) ? REFRESH_SELECTION : 1;
     invalidate(e);
     return UID_OK;
 }
@@ -1640,6 +1780,7 @@ static int select_outline_part(uid_editor *e, uid_id owner, int part) {
     int result=uidEditorSelect(e,owner,0);
     if (!result) {
         e->selected_part=part;
+        e->refresh=1;
         e->property[0]=0;
     }
     return result;
@@ -5492,6 +5633,12 @@ static int canvas_cursor(xui_widget widget, int x, int y, void *user) {
     uid_editor *e=user;
     (void)widget;
     if (*e->tool) return XUI_CURSOR_INHERIT;
+    if (e->drag==1 && e->resize_edges) return resize_cursor(e->resize_edges);
+    if (e->drag==DRAG_WINDOW_FRAME && e->window_edges) return resize_cursor(e->window_edges);
+    if (!e->drag && !(xuiInputGetModifiers(e->host.xui)&(XUI_MOD_CTRL|XUI_MOD_SHIFT|XUI_MOD_ALT))) {
+        uint32_t edges=selection_handle_at(e,x,y);
+        if (edges) return resize_cursor(edges);
+    }
     if (e->drag==DRAG_SECTION_ROW) return XUI_CURSOR_MOVE;
     if (e->drag==DRAG_LAYOUT_SPACING)
         return e->spacing.vertical ? XUI_CURSOR_RESIZE_EW : XUI_CURSOR_RESIZE_NS;
@@ -5572,9 +5719,12 @@ static int capture_split_sizes(uid_editor *e, xui_widget split) {
 }
 static int change_rect(uid_editor *e, uid_id id, xui_rect_t r) {
     const uid_node_i *node=uid_node(e->document,id);
-    if (node && !strcmp(node->type,"xui.popup") && e->resize) {
-        uid_change caps[]={{id,"metrics.maxWidth",uidNumber(r.fW)},{id,"metrics.maxHeight",uidNumber(r.fH)}};
-        return uidSetProperties(e->document,caps,2);
+    if (node && !strcmp(node->type,"xui.popup") && e->drag==1 && e->resize_edges) {
+        uid_change caps[2];
+        int count=0;
+        if (e->resize_edges&XUI_WINDOW_EDGE_RIGHT) caps[count++]=(uid_change){id,"metrics.maxWidth",uidNumber(r.fW)};
+        if (e->resize_edges&XUI_WINDOW_EDGE_BOTTOM) caps[count++]=(uid_change){id,"metrics.maxHeight",uidNumber(r.fH)};
+        return count ? uidSetProperties(e->document,caps,count) : UID_OK;
     }
     uid_change c[] = {{id, "x", uidNumber(r.fX)},
                       {id, "y", uidNumber(r.fY)},
@@ -6525,26 +6675,55 @@ static int begin_window_drag(uid_editor *e, uid_id id, const xui_event_t *event)
     return 1;
 }
 
+static void begin_selection_resize(uid_editor *e,uint32_t edges) {
+    if (report(e,uidBegin(e->document,"Resize"))!=UID_OK) return;
+    if (xuiSetPointerCapture(e->host.xui,e->overlay)!=XUI_OK) {
+        uidCancel(e->document);
+        return;
+    }
+    e->resize_edges=edges;
+    e->drag=1;
+    for (int i=0;i<e->selection_count;++i) {
+        uid_id id=e->selected[i];
+        e->starts[i]=node_rect(e->document,id);
+        const uid_node_i *node=uid_node(e->document,id);
+        if (node && !strcmp(node->type,"xui.popup")) {
+            xui_rect_t current=xuiWidgetGetRect(uidEditorNodeWidget(e,id));
+            e->starts[i].fW=current.fW/e->zoom;
+            e->starts[i].fH=current.fH/e->zoom;
+        }
+    }
+    invalidate(e);
+}
+
+static void resize_rect(uid_editor *e,uid_id id,xui_rect_t *r,uint32_t edges,float dx,float dy) {
+    int minw=id==uidDocumentRoot(e->document) ? UID_MIN_FORM_SIZE : UID_MIN_CONTROL_SIZE;
+    int minh=minw;
+    const uid_node_i *node=uid_node(e->document,id);
+    if (node && !strcmp(node->type,"xui.window")) {
+        minw=(int)ceil(fmax(8,uid_num(e->document,id,"metrics.minWidth",120)));
+        minh=(int)ceil(fmax(8,uid_num(e->document,id,"metrics.minHeight",80)));
+    }
+    /* Clamp the new size before deriving the origin from the fixed edge. */
+    if (edges&(XUI_WINDOW_EDGE_LEFT|XUI_WINDOW_EDGE_RIGHT)) {
+        int width=(int)fminf(4096,fmaxf(minw,r->fW+((edges&XUI_WINDOW_EDGE_LEFT) ? -dx : dx)));
+        if (edges&XUI_WINDOW_EDGE_LEFT) r->fX+=r->fW-width;
+        r->fW=width;
+    }
+    if (edges&(XUI_WINDOW_EDGE_TOP|XUI_WINDOW_EDGE_BOTTOM)) {
+        int height=(int)fminf(4096,fmaxf(minh,r->fH+((edges&XUI_WINDOW_EDGE_TOP) ? -dy : dy)));
+        if (edges&XUI_WINDOW_EDGE_TOP) r->fY+=r->fH-height;
+        r->fH=height;
+    }
+}
+
 static int update_window_frame(uid_editor *e, float dx, float dy) {
     if (e->snap) { dx=roundf(dx/8)*8; dy=roundf(dy/8)*8; }
     xui_rect_t r=e->starts[0];
     if (!e->window_edges) {
         r.fX+=(int)dx;
         r.fY+=(int)dy;
-    } else {
-        int minw=(int)ceil(fmax(8,uid_num(e->document,e->drag_parent,"metrics.minWidth",120)));
-        int minh=(int)ceil(fmax(8,uid_num(e->document,e->drag_parent,"metrics.minHeight",80)));
-        if (e->window_edges&XUI_WINDOW_EDGE_LEFT) {
-            int width=(int)fminf(4096,fmaxf(minw,r.fW-dx));
-            r.fX+=r.fW-width;
-            r.fW=width;
-        } else if (e->window_edges&XUI_WINDOW_EDGE_RIGHT) r.fW=(int)fminf(4096,fmaxf(minw,r.fW+dx));
-        if (e->window_edges&XUI_WINDOW_EDGE_TOP) {
-            int height=(int)fminf(4096,fmaxf(minh,r.fH-dy));
-            r.fY+=r.fH-height;
-            r.fH=height;
-        } else if (e->window_edges&XUI_WINDOW_EDGE_BOTTOM) r.fH=(int)fminf(4096,fmaxf(minh,r.fH+dy));
-    }
+    } else resize_rect(e,e->drag_parent,&r,e->window_edges,dx,dy);
     return change_rect(e,e->drag_parent,r);
 }
 
@@ -7662,6 +7841,11 @@ static int canvas_event(xui_widget w, const xui_event_t *event, void *u) {
     if (event->iType == XUI_EVENT_FOCUS && e->scroll)
         return XUI_EVENT_DISPATCH_STOP;
     if (e->tab_order.count) return tab_order_input(e,event);
+    if (e->drag==1 && e->resize_edges &&
+        (event->iType==XUI_EVENT_POINTER_DOWN || event->iType==XUI_EVENT_POINTER_DOUBLE_CLICK ||
+         (event->iType==XUI_EVENT_POINTER_UP && event->iButton!=XUI_POINTER_BUTTON_LEFT) ||
+         (event->iType==XUI_EVENT_KEY_DOWN && event->iKey!=XUI_KEY_ESCAPE)))
+        return XUI_EVENT_DISPATCH_STOP;
     if (event->iType==XUI_EVENT_KEY_DOWN || event->iType==XUI_EVENT_KEY_UP ||
         event->iType==XUI_EVENT_POINTER_MOVE || event->iType==XUI_EVENT_POINTER_DOWN ||
         event->iType==XUI_EVENT_POINTER_UP)
@@ -7905,7 +8089,7 @@ static int canvas_event(xui_widget w, const xui_event_t *event, void *u) {
         e->start_x = e->current_x = event->fX;
         e->start_y = e->current_y = event->fY;
         e->drag_changed = 0;
-        e->resize = 0;
+        e->resize_edges = 0;
         e->drop_placement=(layout_placement){0};
         if (e->spacing_guides_visible && begin_track_drag(e,event)) return XUI_EVENT_DISPATCH_STOP;
         if (e->spacing_guides_visible && e->selection_count==1 &&
@@ -7924,6 +8108,11 @@ static int canvas_event(xui_widget w, const xui_event_t *event, void *u) {
         }
         if (e->spacing_guides_visible && begin_spacing(e,event)) return XUI_EVENT_DISPATCH_STOP;
         if (!(event->iModifiers&(XUI_MOD_CTRL|XUI_MOD_SHIFT|XUI_MOD_ALT))) {
+            uint32_t edges=selection_handle_at(e,event->fX,event->fY);
+            if (edges) {
+                begin_selection_resize(e,edges);
+                return XUI_EVENT_DISPATCH_STOP;
+            }
             uid_id corner=span_handle_at(e,event->fX,event->fY);
             if (corner && begin_layout_child(e,corner,LAYOUT_CHILD_SPAN,event)) return XUI_EVENT_DISPATCH_STOP;
             int dock=dock_handle_at(e,event->fX,event->fY);
@@ -7974,23 +8163,28 @@ static int canvas_event(xui_widget w, const xui_event_t *event, void *u) {
                 invalidate(e);
                 return XUI_EVENT_DISPATCH_STOP;
             }
-            xui_widget hit_widget=uidEditorNodeWidget(e,id);
-            rect = xuiWidgetGetWorldRect(hit_widget);
-            e->resize = managed!=XUI_LAYOUT_DOCK && managed!=XUI_LAYOUT_FLOW &&
-                        size_layout_kind(e,id,NULL)!=XUI_LAYOUT_OVERLAY && manual_resize_axes(hit_widget) &&
-                        abs(event->fX - (rect.fX + rect.fW)) <= 9 &&
-                        abs(event->fY - (rect.fY + rect.fH)) <= 9;
             int tree_view=hit_node && !strcmp(hit_node->type,"xui.treeView");
             int modifiers=event->iModifiers&(XUI_MOD_CTRL|XUI_MOD_SHIFT|XUI_MOD_ALT);
+            /* Keep the existing one-gesture bottom-right resize before selection. */
+            if (!modifiers && hit_node && !selected(e,id) && size_layout_kind(e,id,NULL)==XUI_LAYOUT_MANUAL) {
+                xui_widget item=uidEditorNodeWidget(e,id);
+                xui_rect_t bounds=xuiWidgetGetWorldRect(item);
+                uint32_t edges=manual_edges(e,id,item)&(XUI_WINDOW_EDGE_RIGHT|XUI_WINDOW_EDGE_BOTTOM);
+                if (edges && abs(event->fX-(bounds.fX+bounds.fW))<=9 &&
+                    abs(event->fY-(bounds.fY+bounds.fH))<=9) {
+                    if (uidEditorSelect(e,id,0)==UID_OK) begin_selection_resize(e,edges);
+                    return XUI_EVENT_DISPATCH_STOP;
+                }
+            }
             xui_widget tree=tree_view ? uidEditorNodeWidget(e,id) : NULL;
             int tree_row=-1;
-            int decoration=tree && !e->resize && !modifiers ?
+            int decoration=tree && !modifiers ?
                 tree_decoration_at(tree,event->fX,event->fY,&tree_row) : 0;
-            int tree_gesture=tree && !e->resize && (modifiers&XUI_MOD_ALT) && !(modifiers&XUI_MOD_SHIFT) &&
+            int tree_gesture=tree && (modifiers&XUI_MOD_ALT) && !(modifiers&XUI_MOD_SHIFT) &&
                 (tree_row=tree_row_at(e,id,event->fX,event->fY))>=0;
-            int list_row=!e->resize && (modifiers&XUI_MOD_ALT) ? list_row_at(e,id,event->fX,event->fY) : -1;
+            int list_row=(modifiers&XUI_MOD_ALT) ? list_row_at(e,id,event->fX,event->fY) : -1;
             int table_row=-1,table_column=-1;
-            int table_selection=!e->resize && (modifiers&XUI_MOD_ALT) && !(modifiers&XUI_MOD_SHIFT) &&
+            int table_selection=(modifiers&XUI_MOD_ALT) && !(modifiers&XUI_MOD_SHIFT) &&
                 table_cell_at(e,id,event->fX,event->fY,&table_row,&table_column);
             if (decoration || tree_gesture || list_row>=0 || table_selection) {
                 if ((e->selection_count!=1 || e->selected[0]!=id || (table_selection && e->selected_part)) &&
@@ -8019,7 +8213,7 @@ static int canvas_event(xui_widget w, const xui_event_t *event, void *u) {
                 else e->drag=list_row>=0 ? DRAG_LIST_SELECTION : decoration ? DRAG_TREE_DECORATION : DRAG_TREE_REPARENT;
                 invalidate(e);
                 return XUI_EVENT_DISPATCH_STOP;
-            } else if (!e->resize && !(event->iModifiers & (XUI_MOD_CTRL | XUI_MOD_SHIFT | XUI_MOD_ALT)) &&
+            } else if (!(event->iModifiers & (XUI_MOD_CTRL | XUI_MOD_SHIFT | XUI_MOD_ALT)) &&
                        e->selection_count == 1 && e->selected[0] == id &&
                        (e->drag_row = collection_row_at(e,id,event->fX,event->fY,NULL,&i)) >= 0) {
                 e->drag_parent = id;
@@ -8032,23 +8226,25 @@ static int canvas_event(xui_widget w, const xui_event_t *event, void *u) {
                     uidEditorSelect(e, id, 1);
                 else if (e->selected_part || !selected(e, id))
                     uidEditorSelect(e, id, 0);
-                if (id == uidDocumentRoot(e->document) && !e->resize)
+                if (id == uidDocumentRoot(e->document))
                     e->drag = 3;
                 else {
-                    if (uidBegin(e->document, e->resize ? "Resize" : "Move selection"))
-                        return XUI_EVENT_DISPATCH_STOP;
-                    e->drag = 1;
-                    if (!e->resize && e->selection_count==1) record_drag_source_slot(e,e->selected[0]);
-                    else if (!e->resize) record_move_roots(e);
-                    for (i = 0; i < e->selection_count; ++i) {
-                        uid_id selected_id=e->selected[i];
-                        e->starts[i]=node_rect(e->document,selected_id);
-                        const uid_node_i *selected_node=uid_node(e->document,selected_id);
-                        if (!e->resize || !selected_node || strcmp(selected_node->type,"xui.popup")) continue;
-                        xui_rect_t current=xuiWidgetGetRect(uidEditorNodeWidget(e,selected_id));
-                        e->starts[i].fW=current.fW/e->zoom;
-                        e->starts[i].fH=current.fH/e->zoom;
+                    /* A plain click never needs the two serialized history
+                       snapshots. Keep capture and selection feedback now,
+                       open the transaction before the first move instead. */
+                    if (!managed && !e->document->before && can_refresh_locally(e) &&
+                        e->selected[0]==id && !(event->iModifiers&(XUI_MOD_CTRL|XUI_MOD_SHIFT))) {
+                        e->move_revision=uidDocumentRevision(e->document);
+                        e->move_node=id;
+                        e->drag=DRAG_PENDING_MOVE;
+                    } else {
+                        if (uidBegin(e->document,"Move selection"))
+                            return XUI_EVENT_DISPATCH_STOP;
+                        e->drag=1;
                     }
+                    if (e->selection_count==1) record_drag_source_slot(e,e->selected[0]);
+                    else record_move_roots(e);
+                    for (i=0;i<e->selection_count;++i) e->starts[i]=node_rect(e->document,e->selected[i]);
                 }
             }
         }
@@ -8057,6 +8253,18 @@ static int canvas_event(xui_widget w, const xui_event_t *event, void *u) {
         return XUI_EVENT_DISPATCH_STOP;
     }
     if (event->iType == XUI_EVENT_POINTER_MOVE && e->drag) {
+        int old_guide=e->drop_placement.guide.fW>0 || e->drop_preview_count;
+        if (e->drag==DRAG_PENDING_MOVE) {
+            if (event->fX==e->start_x && event->fY==e->start_y)
+                return XUI_EVENT_DISPATCH_STOP;
+            if (uidDocumentRevision(e->document)!=e->move_revision ||
+                e->selection_count!=1 || e->selected[0]!=e->move_node ||
+                report(e,uidBegin(e->document,"Move selection"))!=UID_OK) {
+                cancel_drag(e);
+                return XUI_EVENT_DISPATCH_STOP;
+            }
+            e->drag=1;
+        }
         e->current_x = event->fX;
         e->current_y = event->fY;
         dx = (event->fX - e->start_x) / e->zoom;
@@ -8064,7 +8272,7 @@ static int canvas_event(xui_widget w, const xui_event_t *event, void *u) {
         if (fabsf(dx) + fabsf(dy) > 2)
             e->drag_changed = 1;
         if (e->drag_changed && e->selection_count>0 &&
-            ((e->drag==1 && !e->resize) || (e->drag==DRAG_WINDOW_FRAME && !e->window_edges))) {
+            ((e->drag==1 && !e->resize_edges) || (e->drag==DRAG_WINDOW_FRAME && !e->window_edges))) {
             r=track_section_drop(e,e->selected[0],event->fX,event->fY);
             if (!r && !section_drop_header(e,event->fX,event->fY,e->selected[0]).owner) {
                 container_drop target=container_drop_at(e,e->selected[0],event->fX,event->fY);
@@ -8085,17 +8293,26 @@ static int canvas_event(xui_widget w, const xui_event_t *event, void *u) {
             }
             for (i = 0; i < e->selection_count; ++i) {
                 id = e->selected[i];
-                if (!e->resize && selected_ancestor(e, id))
+                if (!e->resize_edges && selected_ancestor(e, id))
                     continue;
                 rect = e->starts[i];
-                if (e->resize) {
-                    int minimum = id == uidDocumentRoot(e->document) ? UID_MIN_FORM_SIZE : UID_MIN_CONTROL_SIZE;
-                    int axes=manual_resize_axes(uidEditorNodeWidget(e,id));
-                    if (axes&RESIZE_WIDTH) rect.fW = (int)fmaxf(minimum, rect.fW + dx);
-                    if (axes&RESIZE_HEIGHT) rect.fH = (int)fmaxf(minimum, rect.fH + dy);
+                if (e->resize_edges) {
+                    if (size_layout_kind(e,id,NULL)!=XUI_LAYOUT_MANUAL) continue;
+                    uint32_t edges=e->resize_edges&manual_edges(e,id,uidEditorNodeWidget(e,id));
+                    if (!edges) continue;
+                    resize_rect(e,id,&rect,edges,dx,dy);
                 } else if (id != uidDocumentRoot(e->document)) {
                     rect.fX += (int)dx;
                     rect.fY += (int)dy;
+                }
+                /* Several high-resolution pointer events can map to one grid
+                   cell. Still hit-test drop targets and track the real pointer. */
+                if (e->snap && !e->refresh && !old_guide && !e->drop_placement.guide.fW &&
+                    id!=uidDocumentRoot(e->document) && can_refresh_locally(e)) {
+                    xui_rect_t current=node_rect(e->document,id);
+                    if (current.fX==rect.fX && current.fY==rect.fY &&
+                        current.fW==rect.fW && current.fH==rect.fH)
+                        return XUI_EVENT_DISPATCH_STOP;
                 }
                 if ((r = change_rect(e, id, rect)))
                     break;
@@ -8104,7 +8321,8 @@ static int canvas_event(xui_widget w, const xui_event_t *event, void *u) {
                 report(e, r);
                 cancel_drag(e);
             } else
-                e->refresh = 1;
+                e->refresh = can_refresh_locally(e) && e->selected[0]!=uidDocumentRoot(e->document) ?
+                             REFRESH_BOUNDS : 1;
         } else if (e->drag==DRAG_POPUP_LABEL) {
             r=move_popup_label(e,event->fX,event->fY,0);
             if (r) { report(e,r); cancel_drag(e); }
@@ -8132,11 +8350,20 @@ static int canvas_event(xui_widget w, const xui_event_t *event, void *u) {
             if (r) { report(e,r); cancel_drag(e); }
             else e->refresh=1;
         }
-        invalidate(e);
+        /* The preview's SetRect and the property grid invalidate their own
+           bounds. The scroll canvas paints only the fixed form background. */
+        if (e->drag==1 && e->refresh==REFRESH_BOUNDS) invalidate_overlay(e);
+        else invalidate(e);
         return XUI_EVENT_DISPATCH_STOP;
     }
     if (event->iType == XUI_EVENT_POINTER_UP && e->drag) {
         int drag = e->drag;
+        /* Pointer capture can deliver a drop over the inactive workspace. */
+        if (e->scroll && (drag==1 || drag==2 || drag==DRAG_WINDOW_FRAME) &&
+            !contains(xuiWidgetGetWorldRect(w),event->fX,event->fY)) {
+            cancel_drag(e);
+            return XUI_EVENT_DISPATCH_STOP;
+        }
         int collection_gesture=collection_gesture_active(e);
         if (drag==DRAG_TIMELINE_PLAYHEAD || drag==DRAG_TIMELINE_SELECTION)
             trackTimeline(e,event->fX,event->fY);
@@ -8149,18 +8376,29 @@ static int canvas_event(xui_widget w, const xui_event_t *event, void *u) {
         if (collection_gesture)
             xuiReleasePointerCaptureEx(e->host.xui,e->collection_pointer,e->collection_pointer_type,e->overlay);
         else xuiReleasePointerCapture(e->host.xui,e->overlay);
+        if (drag==DRAG_PENDING_MOVE) {
+            invalidate_overlay(e);
+            return XUI_EVENT_DISPATCH_STOP;
+        }
         if (drag == 1 || drag==DRAG_WINDOW_FRAME) {
             int moving=e->drag_changed && e->selection_count>0 &&
-                (drag==1 ? !e->resize : !e->window_edges);
+                (drag==1 ? !e->resize_edges : !e->window_edges);
             container_drop target=moving ? container_drop_at(e,e->selected[0],event->fX,event->fY) : (container_drop){0};
             if (target.blocked || (moving && section_drop_header(e,event->fX,event->fY,e->selected[0]).owner)) {
                 r=uidCancel(e->document);
+                e->refresh=1;
             } else {
                 if (target.to) r=move_into_slot(e,event->fX,event->fY,target);
                 if (r) (void)uidCancel(e->document);
-                else r=uidCommit(e->document);
+                else {
+                    /* Only a same-parent move/resize has already been applied
+                       to the live preview. Other observers still see the commit. */
+                    e->committing_bounds=drag==1 && !target.to && can_refresh_locally(e);
+                    r=uidCommit(e->document);
+                    e->committing_bounds=0;
+                }
             }
-            if (e->drop_preview_count) e->refresh=1;
+            if (r || target.to || e->drop_preview_count) e->refresh=1;
             e->drop_preview_count=0;
             clear_drop_tracks(e);
             report(e, r);
@@ -8263,7 +8501,7 @@ static int canvas_event(xui_widget w, const xui_event_t *event, void *u) {
             if (!e->selection_count)
                 e->selected[e->selection_count++] = uidDocumentRoot(e->document);
         }
-        e->refresh = 1;
+        if (drag!=1 || !can_refresh_locally(e)) e->refresh=1;
         invalidate(e);
         return XUI_EVENT_DISPATCH_STOP;
     }
@@ -8547,6 +8785,49 @@ static int refresh_outline(uid_editor *e) {
     return UID_OK;
 }
 
+static void report_selection(uid_editor *e) {
+    if (e->reported_count != e->selection_count ||
+        memcmp(e->reported_selection, e->selected, (size_t)e->selection_count * sizeof(uid_id))) {
+        e->reported_count = e->selection_count;
+        memcpy(e->reported_selection, e->selected, (size_t)e->selection_count * sizeof(uid_id));
+        if (e->host.selection_changed) {
+            ++e->context->callbacks;
+            e->host.selection_changed(e, e->selected, e->selection_count, e->host.user);
+            --e->context->callbacks;
+        }
+    }
+}
+
+static int refresh_local(uid_editor *e,int bounds) {
+    uid_id id=e->selected[0];
+    int changed=e->reported_count!=1 || e->reported_selection[0]!=id;
+    if (bounds) {
+        xui_rect_t r=node_rect(e->document,id);
+        int result=xuiWidgetSetRect(uidEditorNodeWidget(e,id),(xui_rect_t){
+            lround(r.fX*e->zoom),lround(r.fY*e->zoom),lround(r.fW*e->zoom),lround(r.fH*e->zoom)});
+        if (result!=XUI_OK) return result;
+    }
+    if (changed || e->reveal_node) {
+        (void)xuiTreeViewSetSelected(e->tree,(int)id);
+        if (e->reveal_node) (void)xuiTreeViewEnsureVisible(e->tree,(int)id);
+    }
+    if (changed || !bounds) return refresh_grid(e);
+    if (!e->events) {
+        static const char *keys[]={"x","y","width","height"};
+        for (int i=0;i<4;++i) {
+            int row=xuiPropertyGridFindProperty(e->grid,keys[i]);
+            if (row<0) continue;
+            uid_value v;
+            char value[48];
+            grid_property_value(e,id,keys[i],&v);
+            value_text(v,value,sizeof(value));
+            int result=xuiPropertyGridSetValue(e->grid,row,value);
+            if (result!=XUI_OK) return result;
+        }
+    }
+    return UID_OK;
+}
+
 int uidEditorUpdate(uid_editor *e) {
     xui_rect_t rect;
     int i, r;
@@ -8657,21 +8938,24 @@ int uidEditorUpdate(uid_editor *e) {
         return UID_OK;
     if (xuiPropertyGridIsEditing(e->grid))
         return UID_OK;
+    if (can_refresh_locally(e)) {
+        int bounds=e->refresh==REFRESH_BOUNDS;
+        e->refresh=0;
+        e->syncing=1;
+        r=refresh_local(e,bounds);
+        e->syncing=0;
+        if (!r) {
+            report_selection(e);
+            if (bounds) invalidate_overlay(e);
+            else invalidate(e);
+            return UID_OK;
+        }
+        /* Fall back to the full preview if a native update failed. */
+    }
     if (e->picker_node) end_picker(e,design_picker(e,e->picker_node));
     xui_widget focus=xuiGetFocusWidget(e->host.xui);
     e->refresh_focus=focus==e->overlay || focus==e->context_menu || focus==e->context_events ? focus : NULL;
     e->refresh = 0;
-    if (e->scroll) {
-        uid_id root = uidDocumentRoot(e->document);
-        float width = (float)(uid_num(e->document, root, "width", 800) * e->zoom + 48);
-        float height = (float)(uid_num(e->document, root, "height", 480) * e->zoom + 70);
-        float old_width = 0, old_height = 0;
-        xuiScrollViewGetContentSize(e->scroll, &old_width, &old_height);
-        if (width != old_width || height != old_height) {
-            r = xuiScrollViewSetContentSize(e->scroll, width, height);
-            if (r != XUI_OK) return report(e, UID_ERROR);
-        }
-    }
     for (i = e->selection_count - 1; i >= 0; --i)
         if (!uid_node(e->document, e->selected[i]))
             memmove(&e->selected[i], &e->selected[i + 1],
@@ -8695,6 +8979,8 @@ int uidEditorUpdate(uid_editor *e) {
     r = xuiWidgetRemoveFromParent(e->scene->root);
     if (r == XUI_OK)
         r = xuiWidgetInsertBefore(e->canvas, e->scene->root, e->overlay);
+    if (r == XUI_OK && e->scroll)
+        r = setup_canvas_scroll(e);
     if (r == XUI_OK)
         r = prepare_preview_stacking(e);
     if (r != XUI_OK)
@@ -8722,16 +9008,7 @@ int uidEditorUpdate(uid_editor *e) {
     e->table_reveal=selected_part_kind(e)==OUTLINE_TABLE_COLUMN && e->table_reveal!=TABLE_REVEAL_HOLD_SCROLL ?
         TABLE_REVEAL_PENDING : TABLE_REVEAL_NONE;
     e->syncing = 0;
-    if (e->reported_count != e->selection_count ||
-        memcmp(e->reported_selection, e->selected, (size_t)e->selection_count * sizeof(uid_id))) {
-        e->reported_count = e->selection_count;
-        memcpy(e->reported_selection, e->selected, (size_t)e->selection_count * sizeof(uid_id));
-        if (e->host.selection_changed) {
-            ++e->context->callbacks;
-            e->host.selection_changed(e, e->selected, e->selection_count, e->host.user);
-            --e->context->callbacks;
-        }
-    }
+    report_selection(e);
     invalidate(e);
     return UID_OK;
 }
