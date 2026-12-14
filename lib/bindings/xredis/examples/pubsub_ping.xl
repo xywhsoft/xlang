@@ -1,0 +1,34 @@
+import "xredis" as redis
+
+func main(...) as int
+    auto reader = redis.ReplyReader.open()
+    try
+        // A PING with no argument gets a simple string.
+        auto plain = reader.feed(b"+PONG\r\n")
+        if plain == null then throw RuntimeError "missing PONG" end
+        try
+            auto status, event, value = redis.PubSub.pongRead(plain)
+            assert status == redis.XREDIS_PUBSUB_EVENT and event.Kind == redis.XREDIS_PUBSUB_PONG
+            assert value == null
+            println("PING -> PONG")
+        finally
+            plain.release()
+        end
+
+        // PING with an explicit empty argument echoes a zero-length bulk string.
+        auto echo = reader.feed(b"$0\r\n\r\n")
+        if echo == null then throw RuntimeError "missing echo" end
+        try
+            auto status, event, value = redis.PubSub.pongRead(echo, b"")
+            assert status == redis.XREDIS_PUBSUB_EVENT and event.Envelope == redis.XREDIS_REPLY_BULK_STRING
+            if value == null then throw RuntimeError "missing payload" end
+            println("echo bytes", value.length)
+        finally
+            echo.release()
+        end
+        reader.finish()
+    finally
+        reader.close()
+    end
+    return 0
+end

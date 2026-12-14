@@ -1,0 +1,27 @@
+import "xredis" as redis
+
+func main(...) as int
+    // The command contains one channel name. Count bytes before writing.
+    array<bytes> channels = [b"weather"]
+    auto size = redis.PubSub.commandSize(redis.XREDIS_PUBSUB_CMD_SUBSCRIBE, channels)
+    auto wire = Buffer(int(size))
+    assert wire.resize(int(size))
+    assert redis.PubSub.commandWrite(wire, redis.XREDIS_PUBSUB_CMD_SUBSCRIBE, channels) == size
+    assert wire.toBytes() == b"*2\r\n$9\r\nSUBSCRIBE\r\n$7\r\nweather\r\n"
+
+    // Feed a complete RESP3 push, as if it arrived from the server.
+    auto reader = redis.ReplyReader.open()
+    auto reply = reader.feed(b">3\r\n+message\r\n+weather\r\n$4\r\nrain\r\n")
+    reader.close()
+    if reply == null then throw RuntimeError "missing message" end
+    try
+        auto status, event, channel, pattern, payload = redis.PubSub.eventRead(reply)
+        assert status == redis.XREDIS_PUBSUB_EVENT and event.Kind == redis.XREDIS_PUBSUB_MESSAGE
+        assert pattern == null
+        if channel == null or payload == null then throw RuntimeError "missing message data" end
+        println(encoding.decodeUtf8(channel), encoding.decodeUtf8(payload))
+    finally
+        reply.release()
+    end
+    return 0
+end

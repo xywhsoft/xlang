@@ -18,6 +18,8 @@ from stage_xjwt_dynamic import write_text, xrt_imports
 
 
 CASES = {
+    "test_pubsub": ("Pub/Sub wire: all ACK/message families, binary/empty/null/counts, contextual PONG, "
+                    "exact atomic commands, fragmentation, attributes, aliases and zero-heap ownership"),
     "test_pool_connect": ("automatic pools: bounded setup/refill, jittered retry, hard deadlines, "
                           "no replay and physical close/context barrier"),
     "test_pool_shared_connect": ("shared reconnect: bounded attempts/readiness, physical generations, "
@@ -54,7 +56,8 @@ POOL_HEADERS = {
 GUARDS = {f"if defined(XREDIS_FEATURE_XREDIS_{name})" for name in
           ("CLIENT", "DIAL", "TRANSACTION", "WATCH", "TLS", "TLS_AUTH", "POOL", "POOL_SHARED",
            "POOL_ASKING", "POOL_SHARED_ASKING", "POOL_TRANSACTION", "POOL_WATCH",
-           "POOL_CONNECT", "POOL_SHARED_CONNECT")}
+           "POOL_CONNECT", "POOL_SHARED_CONNECT", "PUBSUB")}
+PUBLIC = r"xredis(?:Client|Watch|Pool|Lease|SharedPool|PubSub)[A-Z]\w+"
 INFERENCE = "tests/fixtures/tls_host_inference.h"
 FIXTURES = ("tests/fixtures/tls_server.h", "tests/fixtures/tls_identity_legacy.h",
             "tests/fixtures/x509_legacy_cert.h", f"{TESTS}/support/tls_peer.h", "include/xrt/core.h")
@@ -71,6 +74,7 @@ PREAMBLE = "".join(f"#define XRT_MODULE_{name}\n" for name in MODULES) + """\
 #define XREDIS_MODULE_XREDIS_POOL_TRANSACTION
 #define XREDIS_MODULE_XREDIS_POOL_SHARED_ASKING
 #define XREDIS_MODULE_XREDIS_POOL_SHARED_CONNECT
+#define XREDIS_MODULE_XREDIS_PUBSUB
 #include <xredis.h>
 """
 IMPLEMENTATION = """\
@@ -133,7 +137,7 @@ def materialize(xrt, ref, out):
 def expect_run(command, work, env, case):
     text = run(command, work, env, timeout=150)
     # redisConnectPeerStart runs its own listener and prints no backend.
-    if case in POOL_HEADERS["pool_connect_peer.h"]:
+    if case == "test_pubsub" or case in POOL_HEADERS["pool_connect_peer.h"]:
         if text != f"[PASS] {CASES[case]}\nxredis host done":
             raise ValueError(f"unexpected {case} output: {text}")
         return {"backend": None, "output": text}
@@ -229,9 +233,10 @@ def check(xl, xrt, ref, out):
     hashes = materialize(xrt, ref, original_tree)
     source = out / "driver"
     fixture, patch = prepare_driver(original_tree, source)
-    # The split-header includes in test_pool_asking refer to the two already
+    # The split-header includes in the tests refer to the two already
     # loaded, byte-verified amalgamations. Do not mix in a second SDK.
-    for path, header in (("xredis/pool_asking.h", "xredis.h"), ("xrt/memory.h", "xrt.h")):
+    for path, header in (("xredis/pool_asking.h", "xredis.h"), ("xredis/pubsub.h", "xredis.h"),
+                         ("xrt/memory.h", "xrt.h")):
         target = source / path
         target.parent.mkdir(parents=True, exist_ok=True)
         write_text(target, f"#include <{header}>\n")
@@ -248,7 +253,7 @@ def check(xl, xrt, ref, out):
     write_text(unit, PREAMBLE + IMPLEMENTATION)
     run([*flags, "-c", unit, "-o", obj], out, env)
     symbols = run(["nm", "-g", "--defined-only", obj], out, env)
-    exports = set(re.findall(r"^\w+\s+T\s+(xredis(?:Client|Watch|Pool|Lease|SharedPool)[A-Z]\w+)$", symbols, re.M))
+    exports = set(re.findall(rf"^\w+\s+T\s+({PUBLIC})$", symbols, re.M))
     if delta := exports ^ client:
         raise ValueError(f"client exports differ from inventory: {sorted(delta)}")
     resident = set(re.findall(r"^XL6_HOST_XRT_SYMBOL\((\w+)\)$", HOST.read_text(encoding="utf8"), re.M))
@@ -280,7 +285,7 @@ def check(xl, xrt, ref, out):
         test_obj = work / "probe.o"
         run([*flags, "-c", probe, "-o", test_obj], work, env)
         undefined = run(["nm", "-u", test_obj], work, env)
-        calls = set(re.findall(r"\b(xredis(?:Client|Watch|Pool|Lease|SharedPool)[A-Z]\w+)\s*$", undefined, re.M))
+        calls = set(re.findall(rf"\b({PUBLIC})\s*$", undefined, re.M))
         referenced.update(calls)
 
         args = [entry, peer, "--inc-path", vendor, "--inc-path", source, "--inc-path", source / "include"]
@@ -296,13 +301,16 @@ def check(xl, xrt, ref, out):
         if case == "test_tls_auth":
             required.remove(source / TESTS / "test_tls_auth.c")
             required.append(source / TESTS / "test_tls.c")
-        if case in ("test_client", "test_client_init", "test_dial", "test_pool_connect"):
+        if case in ("test_client", "test_client_init", "test_dial", "test_pool_connect", "test_pubsub"):
             for path in FIXTURES:
                 required.remove(source / path)
-        if case in ("test_client", "test_client_init", "test_pool_connect"):
+        if case in ("test_client", "test_client_init", "test_pool_connect", "test_pubsub"):
             required.remove(source / TESTS / "support/dial_peer.h")
-        if case in ("test_client", "test_pool_connect"):
+        if case in ("test_client", "test_pool_connect", "test_pubsub"):
             required.remove(source / TESTS / "support/client_init_peer.h")
+        if case == "test_pubsub":
+            required.remove(source / TESTS / "support/client_peer.h")
+            required.extend([source / "xredis/pubsub.h", source / "xrt/memory.h"])
         for name, users in POOL_HEADERS.items():
             if case not in users:
                 required.remove(source / TESTS / "support" / name)
@@ -327,7 +335,7 @@ def check(xl, xrt, ref, out):
                 patch["driver"] if path == fixture else digest):
             raise ValueError(f"changed upstream source: {path}")
     engine = {name: sha256(xl.parent / name) for name in sorted(ENGINE_NAMES) if (xl.parent / name).is_file()}
-    report = dict(scope="Upstream TCP and TLS fixture tests only. "
+    report = dict(scope="Upstream Pub/Sub wire and TCP and TLS fixture tests only. "
                         "No xlang Client binding or packaged provider is exercised.",
                   revision=ref, productTree=tree, toolSha256=sha256(Path(__file__)), runtimeFiles=engine,
                   fixtureChanges={fixture: patch},

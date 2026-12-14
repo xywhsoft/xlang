@@ -13,5 +13,8 @@ double xredisBenchRun(void* buffer, size_t capacity, bool write, size_t count);
 double xredisBenchEvents(xbytesview input, size_t count);
 double xredisBenchReplies(xbytesview input, size_t count);
 double xredisBenchGet(const xredisreply* reply, size_t count);
+double xredisBenchSubscribe(void* buffer, size_t capacity, size_t count);
+double xredisBenchMessage(const xredisreply* reply, size_t count);
+double xredisBenchPong(const xredisreply* reply, size_t count);
 
 #endif

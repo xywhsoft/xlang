@@ -106,7 +106,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 3 | `xsmtp` | `xmail` | 已核对 43 个 C 函数，依赖 25 个邮件符号。独立包和 SMTP 语言接口待接入。 |
 | 4 | `xcron` | | 表达式与日历的 9 个原生入口通过双端 JIT、独立 AOT、分配失败及成本对照。调度器的 7 个入口在隔离原型中完成双端 AOT 和 Linux JIT，Windows JIT 待解决。本地时区和旧 `crontab` 迁移待完成 |
 | 4 | `xmqtt` | | 228 个原生入口已纳入双端动态库与静态归档候选。TCP、TLS、WS 和 WSS 客户端覆盖数字地址、主机名、预设端点、会话、持久化及 MQTT 5 增强认证。自动重连支持按代租约、订阅意图和原生日志恢复。TCP、TLS、WS 和 WSS 服务端支持混合监听、原生授权、TLS 证书策略和 MQTT 5 增强认证。服务端支持离线快照恢复、保留消息在线提交、在线会话及合并事务。客户端已升级流移交以及旧 `mqtt` 迁移继续处理。历史 Inbox 恢复沿用原生离线接口 |
-| 4 | `xredis` | | 已核对 215 个原生函数，映射 89 个函数、119 个常量、181 个字段和 3 种回调。双平台候选覆盖命令、回复、TCP、拨号、事务、WATCH、TLS、客户端证书、独占池和共享池、租约、ASKING 与自动补连。其余 126 个函数、旧包退役和正式交付待完成。[补连回执](../dev/release-materials/provenance/xrt-xredis-connect-candidate-20261214.json) |
+| 4 | `xredis` | | 已核对 215 个原生函数，映射 93 个函数、147 个常量、190 个字段和 3 种回调。双平台候选覆盖命令、回复、发布订阅编解码、TCP、拨号、事务、WATCH、TLS、客户端证书、独占池和共享池、租约、ASKING 与自动补连。其余 122 个函数、旧包退役和正式交付待完成。[发布订阅回执](../dev/release-materials/provenance/xrt-xredis-pubsub-candidate-20261214.json) |
 | 4 | `xrpc` | | 按模块核对客户端和双向通信 |
 | 4 | `xrudp` | | 独立验证可靠传输和资源退场 |
 | 4 | `xssh` | | 升级现有源码绑定并补齐接口 |
@@ -694,6 +694,32 @@ python tools/check_xredis_client_host.py --xl $xl --xrt D:/GIT/xrt --ref cfeac8b
 ```powershell
 python tools/check_xredis_bench.py --xl $xl --workload connect --linkage static --pairs 11 --warm 32 --out "$out/connect-static"
 python tools/check_xredis_bench.py --xl $xl --workload connect --linkage dynamic --pairs 11 --warm 32 --out "$out/connect-dynamic"
+```
+
+## xredis 发布订阅编解码
+
+这一阶段增加 `PubSub.commandSize`、`commandWrite`、`eventRead` 和 `pongRead`。[订阅天气频道](../lib/bindings/xredis/examples/pubsub_message.xl)先演示构造命令和读取推送，[辨认 PING 回复](../lib/bindings/xredis/examples/pubsub_ping.xl)再说明无参数和空字节串的区别。上游事件的 `Reply` 就是输入对象。标量和节点编号放入 `PubSubEvent`，三个可空的字节串由编译器分别复制。原始属性和结构化载荷仍需从同一份活跃回复读取。上游在没有匹配事件时保留调用方输出，适配器只返回有符号状态、空字节串引用和无效节点编号，不读取未写入的字段。
+
+[双平台验收回执](../dev/release-materials/provenance/xrt-xredis-pubsub-candidate-20261214.json)锁定 XRT `9a169026`。两端均从 48 个文件的独立归档恢复，核对各自的 231 份编译输入报告。现有候选共映射 93 个原生函数、147 个常量、28 个结构的 190 个字段和 3 种回调。
+
+- 每端 33 组测试和 17 个示例通过源码 JIT 和独立 AOT，共执行 100 次。解包后验证自动、动态、静态三种链接方式和宿主不兼容场景，共 303 次。另有 128 次复跑，三个共享模块各验证静态和动态链接下连续调用两次后卸载。16 组上游 C 测试实际引用了客户端及发布订阅的 72 个函数。
+- [协议用例](../lib/bindings/xredis/test/pubsub_contract.xl)包括 7 种命令、6 种确认、常规消息、模式消息、分片消息和结构化失效通知。[错误用例](../lib/bindings/xredis/test/pubsub_failures.xl)核对 1024 个名称的上限、缓冲区原子写入、已释放回复和异常格式。[分配失败用例](../lib/bindings/xredis/test/pubsub_allocations.xl)在每个失败点重试。单独扩大到 32 轮后，每端静态和动态各记录 1888 次分配和 1888 次释放。另拒绝 11 种 C 声明偏差、5 种 xlang 字段宽度偏差和 4 种错误实参。
+- [真实 Redis 8.0.5](../lib/bindings/xredis/test/client_interop.xl)在明文回环上使用独立 TCP 订阅端和托管发布端，先订阅带零字节的频道，再接收二进制消息并退订。RESP2 检查数组，RESP3 检查推送。明文、TLS 和双向 TLS 均检查普通、空参数及二进制 PING。托管订阅状态、通知和回放另行验收。
+
+[手写 C](../lib/bindings/xredis/bench/reference.c) 与 [xlang](../lib/bindings/xredis/bench/pubsub.xl) 使用同一个独立程序和原生库，交替启动 11 对进程。每个进程先做一次，再执行 512 次。表内是每次操作的耗时中位数，按 C / xlang 排列，单位为微秒。
+
+| 平台与链接 | 编码首次 | 编码重复 | 消息首次 | 消息重复 | PONG 首次 | PONG 重复 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Windows 静态 | 2.7 / 25.7 | 0.083 / 6.252 | 2.1 / 15.4 | 0.043 / 6.258 | 1.6 / 12.1 | 0.029 / 2.988 |
+| Windows 动态 | 5.4 / 27.5 | 0.079 / 6.891 | 3.4 / 17.4 | 0.044 / 6.601 | 3.0 / 10.3 | 0.027 / 3.078 |
+| Linux 静态 | 0.6 / 8.0 | 0.076 / 2.356 | 0.4 / 3.3 | 0.034 / 1.882 | 0.4 / 2.2 | 0.026 / 0.920 |
+| Linux 动态 | 3.7 / 12.2 | 0.078 / 6.006 | 0.5 / 6.5 | 0.038 / 5.797 | 0.5 / 4.1 | 0.025 / 2.666 |
+
+该组 C 路径借用原生视图，分配中位数均为 0。xlang 每次计量和写入分别固定输入并构造描述符表，合计多分配 2 次。读取模式消息多分配 3 次，复制 2、4、3 个字节。读取 PING 回显多分配 1 次，复制 3 字节。句柄访问、投影、返回值比较和计时边界也影响结果。加载、构造输入、解析原始回复、网络和错误诊断不在计时内。并行编译会影响时延，当前有可测开销。
+
+```powershell
+python tools/check_xredis_bench.py --xl $xl --workload pubsub --linkage static --pairs 11 --warm 512 --out "$out/pubsub-static"
+python tools/check_xredis_bench.py --xl $xl --workload pubsub --linkage dynamic --pairs 11 --warm 512 --out "$out/pubsub-dynamic"
 ```
 
 ## xwork 原生接口与依赖

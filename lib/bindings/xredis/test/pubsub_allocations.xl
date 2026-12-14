@@ -1,0 +1,125 @@
+import "xredis" as redis
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+extern "xmemdebugsnapshot" struct HeapSnapshot @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heapSnapshot() as HeapSnapshot
+
+func event(redis.Reply frame)
+    auto code, metadata, channel, pattern, value = redis.PubSub.eventRead(frame)
+    assert code == redis.XREDIS_PUBSUB_EVENT and metadata.Kind == redis.XREDIS_PUBSUB_PMESSAGE
+    assert (channel ?? b"") == b"chan" and (pattern ?? b"") == b"p*"
+    assert (value ?? b"") == b"payload"
+end
+
+func pong(redis.Reply frame)
+    auto code, metadata, value = redis.PubSub.pongRead(frame, b"a\x00b")
+    assert code == redis.XREDIS_PUBSUB_EVENT and metadata.Kind == redis.XREDIS_PUBSUB_PONG
+    assert (value ?? b"") == b"a\x00b"
+end
+
+func outputs(redis.Reply frame, bool message) as int
+    for budget in range(32)
+        bool caught = false
+        bool injected = false
+        assert failAfter(uint64(budget))
+        try
+            if message then event(frame) else pong(frame) end
+        catch Error
+            caught = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert caught == injected
+        if not caught then return budget end
+        // Verify the original immutable tree after each partial output failure.
+        if message then event(frame) else pong(frame) end
+    end
+    throw RuntimeError "no successful output budget"
+end
+
+func inputs(array<bytes> names, Buffer wire) as int
+    auto op = redis.XREDIS_PUBSUB_CMD_PING
+    for budget in range(32)
+        assert redis.Command.write(wire, [b"ECHO", b"abc"]) == c_size(23)
+        auto saved = wire.toBytes()
+        bool caught = false
+        bool injected = false
+        assert failAfter(uint64(budget))
+        try
+            auto size = redis.PubSub.commandSize(op, names)
+            assert redis.PubSub.commandWrite(wire, op, names) == size
+        catch Error
+            caught = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert caught == injected
+        if not caught then
+            assert wire.toBytes() == b"*2\r\n$4\r\nPING\r\n$3\r\na\x00b\r\n"
+            return budget
+        end
+        assert wire.toBytes() == saved
+        names[0] = b"a\x00b"
+        assert redis.PubSub.commandWrite(wire, op, names) == c_size(23)
+    end
+    throw RuntimeError "no successful input budget"
+end
+
+func main(...) as int
+    auto reader = redis.ReplyReader.open()
+    auto push = reader.feed(b">4\r\n+pmessage\r\n+p*\r\n+chan\r\n+payload\r\n")
+    auto echo = reader.feed(b"$3\r\na\x00b\r\n")
+    reader.close()
+    if push == null or echo == null then throw RuntimeError "missing replies" end
+    array<bytes> names = [b"a\x00b"]
+    auto wire = Buffer(23)
+    assert wire.resize(23)
+    auto a = inputs(names, wire)
+    auto b = outputs(push, true)
+    auto c = outputs(echo, false)
+    assert a >= 2 and b >= 3 and c >= 1
+    auto start = heapSnapshot()
+    for run in range(8)
+        assert inputs(names, wire) == a
+        assert outputs(push, true) == b
+        assert outputs(echo, false) == c
+    end
+    auto finish = heapSnapshot()
+    push.release()
+    echo.release()
+    assert start.Enabled and finish.Enabled
+    assert finish.AllocCount > start.AllocCount
+    assert finish.AllocCount - start.AllocCount == finish.FreeCount - start.FreeCount
+    assert finish.LiveCount == start.LiveCount and finish.LiveBytes == start.LiveBytes
+    assert finish.DoubleFreeCount == start.DoubleFreeCount and finish.InvalidFreeCount == start.InvalidFreeCount
+    assert finish.OverflowCount == start.OverflowCount and finish.UnderflowCount == start.UnderflowCount
+    assert finish.UseAfterFreeCount == start.UseAfterFreeCount
+    println("xredis PubSub input pins, partial output rollback and retries passed")
+    return 0
+end

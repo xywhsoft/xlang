@@ -1,0 +1,128 @@
+import "xredis" as redis
+
+func parse(bytes frame) as redis.Reply
+    auto reader = redis.ReplyReader.open()
+    try
+        auto result = reader.feed(frame)
+        if result == null then throw RuntimeError "missing reply" end
+        assert reader.consumed == c_size(frame.length)
+        reader.finish()
+        return result
+    finally
+        reader.close()
+    end
+end
+
+func command(c_uint opcode, bytes word, array<bytes> names, int count)
+    array<bytes> args = [word]
+    for i in range(count)
+        args.push(names[i])
+    end
+    auto size = redis.PubSub.commandSize(opcode, names, count)
+    assert size == redis.Command.size(args)
+    auto reference = Buffer(int(size))
+    assert reference.resize(int(size))
+    assert redis.Command.write(reference, args) == size
+    auto actual = Buffer(int(size))
+    assert actual.resize(int(size))
+    assert redis.PubSub.commandWrite(actual, opcode, names, count) == size
+    assert actual.toBytes() == reference.toBytes()
+end
+
+func commands()
+    array<bytes> words = [b"SUBSCRIBE", b"PSUBSCRIBE", b"SSUBSCRIBE",
+        b"UNSUBSCRIBE", b"PUNSUBSCRIBE", b"SUNSUBSCRIBE", b"PING"]
+    array<bytes> names = [b"a\x00\r\n", b"", b"same", b"same"]
+    for i in range(7)
+        for n in range(5)
+            if (i >= 3 or n > 0) and (i != 6 or n <= 1) then
+                command(c_uint(i), words[i], names, n)
+            end
+        end
+    end
+end
+
+func ack(bytes frame, c_uint expected, uint64 count, bool missing)
+    auto reply = parse(frame)
+    auto status, event, channel, pattern, payload = redis.PubSub.eventRead(reply)
+    reply.release()
+    assert status == redis.XREDIS_PUBSUB_EVENT and event.Kind == expected
+    assert event.Subscriptions == count and uint64(event.PayloadNode) == redis.XREDIS_REPLY_NONE
+    assert payload == null
+    if missing then
+        assert event.Flags == redis.XREDIS_PUBSUB_NAME_ABSENT and channel == null and pattern == null
+    elseif expected == redis.XREDIS_PUBSUB_PSUBSCRIBE then
+        assert channel == null and (pattern ?? b"") == b"p*"
+    else
+        assert event.Flags == 0 and channel != null and pattern == null
+        assert (channel ?? b"?") == b""
+    end
+end
+
+func messages()
+    auto reply = parse(b"*3\r\n+message\r\n$3\r\na\x00b\r\n$4\r\nv\x00\r\n\r\n")
+    auto status, event, channel, pattern, payload = redis.PubSub.eventRead(reply)
+    reply.release()
+    assert status == redis.XREDIS_PUBSUB_EVENT and event.Kind == redis.XREDIS_PUBSUB_MESSAGE
+    assert event.Envelope == redis.XREDIS_REPLY_ARRAY and pattern == null
+    assert (channel ?? b"") == b"a\x00b" and (payload ?? b"") == b"v\x00\r\n"
+
+    auto push = parse(b">4\r\n+pmessage\r\n+p*\r\n$0\r\n\r\n$0\r\n\r\n")
+    auto ps, pe, pc, pp, pb = redis.PubSub.eventRead(push)
+    push.release()
+    assert ps == redis.XREDIS_PUBSUB_EVENT and pe.Kind == redis.XREDIS_PUBSUB_PMESSAGE
+    assert pe.Envelope == redis.XREDIS_REPLY_PUSH and (pp ?? b"") == b"p*"
+    assert (pc ?? b"?") == b"" and (pb ?? b"?") == b""
+
+    auto shard = parse(b">3\r\n+smessage\r\n+channel\r\n+shard\r\n")
+    auto ss, se, sc, sp, sb = redis.PubSub.eventRead(shard)
+    shard.release()
+    assert ss == redis.XREDIS_PUBSUB_EVENT and se.Kind == redis.XREDIS_PUBSUB_SMESSAGE
+    assert (sc ?? b"") == b"channel" and sp == null and (sb ?? b"") == b"shard"
+
+    auto structured = parse(b"*3\r\n+message\r\n+__redis__:invalidate\r\n*2\r\n$0\r\n\r\n$1\r\nx\r\n")
+    auto st, meta, topic, pat, body = redis.PubSub.eventRead(structured)
+    assert st == redis.XREDIS_PUBSUB_EVENT and meta.Flags == redis.XREDIS_PUBSUB_STRUCTURED
+    assert (topic ?? b"") == b"__redis__:invalidate" and body == null and pat == null
+    auto node, data = structured.get(meta.PayloadNode)
+    assert node.Type == redis.XREDIS_REPLY_ARRAY and node.ChildCount == 2
+    structured.release()
+end
+
+func pongs()
+    auto simple = parse(b"+PONG\r\n")
+    auto code, info, payload = redis.PubSub.pongRead(simple)
+    assert code == redis.XREDIS_PUBSUB_EVENT and info.Kind == redis.XREDIS_PUBSUB_PONG
+    assert info.Envelope == redis.XREDIS_REPLY_SIMPLE_STRING and payload == null
+    auto bad, ignored, absent = redis.PubSub.pongRead(simple, b"")
+    assert bad == redis.XREDIS_PUBSUB_MALFORMED and absent == null
+    simple.release()
+    auto empty = parse(b"$0\r\n\r\n")
+    auto wrong, skip, none = redis.PubSub.pongRead(empty)
+    assert wrong == redis.XREDIS_PUBSUB_MALFORMED and none == null
+    auto matched, echo, value = redis.PubSub.pongRead(empty, b"")
+    assert matched == redis.XREDIS_PUBSUB_EVENT and (value ?? b"?") == b""
+    empty.release()
+    auto arrayPong = parse(b"*2\r\n+pong\r\n$4\r\na\x00\r\n\r\n")
+    auto valid, pong, binary = redis.PubSub.pongRead(arrayPong, b"a\x00\r\n")
+    assert valid == redis.XREDIS_PUBSUB_EVENT and pong.Envelope == redis.XREDIS_REPLY_ARRAY
+    auto other, msg, data = redis.PubSub.pongRead(arrayPong, b"a\x00\r!")
+    assert other == redis.XREDIS_PUBSUB_MALFORMED and data == null
+    arrayPong.release()
+    assert (binary ?? b"") == b"a\x00\r\n"
+end
+
+func main(...) as int
+    commands()
+    messages()
+    ack(b"*3\r\n+subscribe\r\n$0\r\n\r\n:1\r\n", redis.XREDIS_PUBSUB_SUBSCRIBE, uint64(1), false)
+    ack(b">3\r\n+psubscribe\r\n+p*\r\n:9223372036854775807\r\n", redis.XREDIS_PUBSUB_PSUBSCRIBE, uint64(9223372036854775807), false)
+    ack(b">3\r\n+ssubscribe\r\n$0\r\n\r\n:2\r\n", redis.XREDIS_PUBSUB_SSUBSCRIBE, uint64(2), false)
+    ack(b"*3\r\n+unsubscribe\r\n$-1\r\n:2\r\n", redis.XREDIS_PUBSUB_UNSUBSCRIBE, uint64(2), true)
+    ack(b">3\r\n+punsubscribe\r\n_\r\n:0\r\n", redis.XREDIS_PUBSUB_PUNSUBSCRIBE, uint64(0), true)
+    ack(b">3\r\n+sunsubscribe\r\n_\r\n:0\r\n", redis.XREDIS_PUBSUB_SUNSUBSCRIBE, uint64(0), true)
+    ack(b">3\r\n+unsubscribe\r\n$0\r\n\r\n:0\r\n", redis.XREDIS_PUBSUB_UNSUBSCRIBE, uint64(0), false)
+    pongs()
+    println("xredis PubSub wire commands, event families and contextual PONG passed")
+    return 0
+end

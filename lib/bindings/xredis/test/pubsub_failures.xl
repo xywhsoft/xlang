@@ -1,0 +1,102 @@
+import "xredis" as redis
+
+func rejected(Buffer wire, c_uint op, array<bytes> names, c_int code)
+    auto saved = wire.toBytes()
+    int errors = 0
+    try
+        auto size = redis.PubSub.commandSize(op, names)
+    catch Error failure
+        assert failure.domain == "xrt.redis" and failure.code == code
+        errors += 1
+    end
+    try
+        auto wrote = redis.PubSub.commandWrite(wire, op, names)
+    catch Error failure
+        assert failure.domain == "xrt.redis" and failure.code == code
+        errors += 1
+    end
+    assert errors == 2 and wire.toBytes() == saved
+end
+
+func commands()
+    auto wire = Buffer(20)
+    assert wire.resize(20)
+    array<bytes> none = []
+    array<bytes> names = [b"", b""]
+    auto ping = redis.XREDIS_PUBSUB_CMD_PING
+    assert redis.PubSub.commandWrite(wire, ping, names, 1) == c_size(20)
+    for i in range(3)
+        rejected(wire, c_uint(i), none, redis.XREDIS_PUBSUB_ARGUMENT)
+    end
+    rejected(wire, c_uint(7), none, redis.XREDIS_PUBSUB_ARGUMENT)
+    rejected(wire, ping, names, redis.XREDIS_PUBSUB_ARGUMENT)
+    auto saved = wire.toBytes()
+    bool caught = false
+    try
+        auto bad = redis.PubSub.commandWrite(wire, ping, names, -2)
+    catch Error
+        caught = true
+    end
+    assert caught and wire.toBytes() == saved
+    assert redis.PubSub.commandWrite(wire, ping, none, 8) == c_size(14)
+    assert wire.toBytes() == b"*1\r\n$4\r\nPING\r\n$0\r\n\r\n"
+
+    auto sub = redis.XREDIS_PUBSUB_CMD_SUBSCRIBE
+    for i in range(1023)
+        names.push(b"")
+    end
+    rejected(wire, sub, names, redis.XREDIS_PUBSUB_LIMIT)
+    auto size = redis.PubSub.commandSize(sub, names, 1024)
+    assert size == c_size(6166)
+    assert wire.resize(int(size) - 1)
+    saved = wire.toBytes()
+    caught = false
+    try
+        auto bad = redis.PubSub.commandWrite(wire, sub, names, 1024)
+    catch RangeError failure
+        caught = failure.domain == "xrt.redis" and failure.code == redis.XREDIS_PUBSUB_CAPACITY
+    end
+    assert caught and wire.toBytes() == saved
+    assert wire.resize(int(size))
+    assert redis.PubSub.commandWrite(wire, sub, names, 1024) == size
+end
+
+func miss(bytes input, c_int expected)
+    auto reader = redis.ReplyReader.open()
+    auto reply = reader.feed(input)
+    reader.close()
+    if reply == null then throw RuntimeError "missing reply" end
+    auto status, event, channel, pattern, payload = redis.PubSub.eventRead(reply)
+    assert status == expected and channel == null and pattern == null and payload == null
+    assert event.Flags == 0 and event.Subscriptions == 0 and uint64(event.PayloadNode) == redis.XREDIS_REPLY_NONE
+    auto code, pong, value = redis.PubSub.pongRead(reply)
+    assert code == expected and value == null and uint64(pong.PayloadNode) == redis.XREDIS_REPLY_NONE
+    reply.release()
+    int closed = 0
+    try
+        auto s, e, c, p, b = redis.PubSub.eventRead(reply)
+    catch Error
+        closed += 1
+    end
+    try
+        auto s, e, b = redis.PubSub.pongRead(reply, b"")
+    catch Error
+        closed += 1
+    end
+    assert closed == 2
+end
+
+func main(...) as int
+    commands()
+    miss(b"-ERR unavailable\r\n", redis.XREDIS_PUBSUB_OTHER)
+    miss(b">2\r\n+invalidate\r\n_\r\n", redis.XREDIS_PUBSUB_OTHER)
+    miss(b"*2\r\n+message\r\n+name\r\n", redis.XREDIS_PUBSUB_MALFORMED)
+    miss(b">3\r\n+subscribe\r\n+name\r\n:0\r\n", redis.XREDIS_PUBSUB_MALFORMED)
+    miss(b">3\r\n+unsubscribe\r\n_\r\n:-1\r\n", redis.XREDIS_PUBSUB_MALFORMED)
+    miss(b">3\r\n+psubscribe\r\n_\r\n:1\r\n", redis.XREDIS_PUBSUB_MALFORMED)
+    miss(b">3\r\n+message\r\n+__redis__:invalidate\r\n_\r\n", redis.XREDIS_PUBSUB_MALFORMED)
+    miss(b"*3\r\n+message\r\n+__redis__:invalidate\r\n*1\r\n:5\r\n", redis.XREDIS_PUBSUB_MALFORMED)
+    miss(b"*2\r\n+pong\r\n$-1\r\n", redis.XREDIS_PUBSUB_MALFORMED)
+    println("xredis PubSub bounds, atomic writes, malformed events and closed replies passed")
+    return 0
+end

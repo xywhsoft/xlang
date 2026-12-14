@@ -1,6 +1,6 @@
-# xredis 命令、回复、客户端与连接池
+# xredis 命令、回复、发布订阅、客户端与连接池
 
-从 `import "xredis" as redis` 开始。前六个示例只处理内存中的数据，后九个在本机回环地址分配临时端口，均无需安装 Redis。先学命令和回复，再建立单条 TCP 或 TLS 连接，最后练习复用和补建连接。旧 `redis` 的动态回复接口和快捷命令仍在迁移范围内。
+从 `import "xredis" as redis` 开始。前八个示例只处理内存中的数据，后九个在本机回环地址分配临时端口，均无需安装 Redis。先学命令和回复，练习辨认推送消息，再建立单条 TCP 或 TLS 连接，最后练习复用和补建连接。旧 `redis` 的动态回复接口和快捷命令仍在迁移范围内。
 
 ## 按顺序练习
 
@@ -11,15 +11,17 @@
 4. [连续两条回复](examples/reply_pipeline.xl) 把每次的工作量限定到三个字节，用 `consumed` 推进偏移。预期输出 `sum 83`。
 5. [遍历映射](examples/reply_map.xl) 保留重复键，按顺序输出 `k 1` 和 `k 2`。
 6. [按事件处理](examples/read_events.xl) 只在回调内读取正文，累计各段长度。预期输出 `payload bytes 5`。
-7. [发送 PING](examples/client_ping.xl) 异步提交一条命令，分段接收并核对请求，返回回复。清空请求后继续读取回复，输出 `PING -> PONG`。
-8. [协商 RESP3](examples/client_hello.xl) 校验握手命令，返回含服务名、版本和协议号的映射，读取协商结果并输出 `HELLO 3`。
-9. [按域名连接](examples/dial_localhost.xl) 用标准库解析 `localhost`，限定 IPv4，使用 RESP2 收发 PING。预期输出 `localhost PING succeeded`。
-10. [执行事务](examples/transaction.xl) 用 MULTI、PING、EXEC 看清提交、排队与执行的区别。预期输出 `EXEC returned PONG`。
-11. [放弃 WATCH](examples/watch.xl) 观察 UNWATCH 的清理完成信号，随后在原连接上发送 PING。预期输出 `WATCH closed and reusable`。
-12. [验证 TLS 对端](examples/tls_localhost.xl) 在本机建立 TLS 连接，等待 HELLO 回复后才报告就绪。预期输出 `verified localhost HELLO 3`。保留示例旁的 `fixtures` 目录，教学 CA、私钥与固定校验时间仅供本机练习。
-13. [借出与归还](examples/pool_lease.xl) 用同一条连接先后取得两次独占租约。观察 `returnToPool()` 与 `closed()` 的先后关系。预期输出 `one connection, two leases`。
-14. [共享连接](examples/shared_pool.xl) 先后提交 PING 和 ECHO，先等第二个结果，再检查两个回复。预期输出 `shared PING and ECHO completed`。
-15. [自动补连](examples/pool_refill.xl) 把第 13 课的归还改为中止。再次借出时，连接池仍只有一个槽位，累计已连通两条连接。预期输出 `one slot, two connections`。
+7. [订阅天气频道](examples/pubsub_message.xl) 编码 `SUBSCRIBE weather`，把一条模拟的 RESP3 推送分成频道和正文，输出 `weather rain`。
+8. [辨认 PING 回复](examples/pubsub_ping.xl) 区分无参数和显式空参数。预期分两行输出 `PING -> PONG` 和 `echo bytes 0`。
+9. [发送 PING](examples/client_ping.xl) 异步提交一条命令，分段接收并核对请求，返回回复。清空请求后继续读取回复，输出 `PING -> PONG`。
+10. [协商 RESP3](examples/client_hello.xl) 校验握手命令，返回含服务名、版本和协议号的映射，读取协商结果并输出 `HELLO 3`。
+11. [按域名连接](examples/dial_localhost.xl) 用标准库解析 `localhost`，限定 IPv4，使用 RESP2 收发 PING。预期输出 `localhost PING succeeded`。
+12. [执行事务](examples/transaction.xl) 用 MULTI、PING、EXEC 看清提交、排队与执行的区别。预期输出 `EXEC returned PONG`。
+13. [放弃 WATCH](examples/watch.xl) 观察 UNWATCH 的清理完成信号，随后在原连接上发送 PING。预期输出 `WATCH closed and reusable`。
+14. [验证 TLS 对端](examples/tls_localhost.xl) 在本机建立 TLS 连接，等待 HELLO 回复后才报告就绪。预期输出 `verified localhost HELLO 3`。保留示例旁的 `fixtures` 目录，教学 CA、私钥与固定校验时间仅供本机练习。
+15. [借出与归还](examples/pool_lease.xl) 用同一条连接先后取得两次独占租约。观察 `returnToPool()` 与 `closed()` 的先后关系。预期输出 `one connection, two leases`。
+16. [共享连接](examples/shared_pool.xl) 先后提交 PING 和 ECHO，先等第二个结果，再检查两个回复。预期输出 `shared PING and ECHO completed`。
+17. [自动补连](examples/pool_refill.xl) 把第 15 课的归还改为中止。再次借出时，连接池仍只有一个槽位，累计已连通两条连接。预期输出 `one slot, two connections`。
 
 在仓库根目录使用源码候选时，指定包含本包的目录。下面用 PowerShell 保留原有包搜索路径设置。
 
@@ -33,6 +35,8 @@ try {
     ./release/win_x64/xl.exe run lib/bindings/xredis/examples/reply_pipeline.xl
     ./release/win_x64/xl.exe run lib/bindings/xredis/examples/reply_map.xl
     ./release/win_x64/xl.exe run lib/bindings/xredis/examples/read_events.xl
+    ./release/win_x64/xl.exe run lib/bindings/xredis/examples/pubsub_message.xl
+    ./release/win_x64/xl.exe run lib/bindings/xredis/examples/pubsub_ping.xl
     ./release/win_x64/xl.exe run lib/bindings/xredis/examples/client_ping.xl
     ./release/win_x64/xl.exe run lib/bindings/xredis/examples/client_hello.xl
     ./release/win_x64/xl.exe run lib/bindings/xredis/examples/dial_localhost.xl
@@ -56,6 +60,16 @@ try {
 `Buffer(n)` 只预留空间。先用 `resize(n)` 设置可写长度。上游函数只写返回值指定的字节数，不追加终止符，不改动缓冲区剩余部分。容量不足时产生 `RangeError`，错误域为 `xrt.redis`，错误码为 `XREDIS_COMMAND_CAPACITY`。失败时整个缓冲区保持调用前的内容，可以扩容后重试。空数组对应 `XREDIS_COMMAND_ARGUMENT`。另保留上游的溢出与重叠错误码。
 
 两个方法按调用借用输入。编译器固定输入数组并临时构造一张 `xbytesview` 表，记录实际地址和字节数，返回前释放。内联函数将上游布尔状态转换为编译器输出参数所需的整数状态，每次只调用一次原生函数。原生成功路径自身无需分配，xlang 的描述符表有额外成本。
+
+## 订阅命令与推送消息
+
+`PubSub.commandSize(op, names)` 和 `PubSub.commandWrite(wire, op, names)` 用常量指定命令，数组只放名称或 PING 参数。订阅频道、模式或分片频道时传 1 至 1024 个名称。对应退订命令接受空数组，表示退订这一类的所有名称。PING 允许零个或一个参数。这些方法仅编码，不建立连接或保存订阅状态。
+
+调用 `PubSub.eventRead(reply)` 得到状态、事件信息、频道、模式和正文。先检查状态。只有 `XREDIS_PUBSUB_EVENT` 表示识别到有效事件。无关回复、格式错误和参数错误分别返回 `OTHER`、`MALFORMED`、`ERROR`（均加 `XREDIS_PUBSUB_` 前缀）。`Envelope` 记录实际封装。订阅确认中的 `Subscriptions` 保留服务端计数，分片与普通订阅分开计数。退订全部时可能收到名称缺失标记 `XREDIS_PUBSUB_NAME_ABSENT`，该值与名称为 `b""` 的频道有区别。
+
+三个可空字节串按需复制，可在 `reply.release()` 后继续使用。事件信息不增加回复引用。通过 `PayloadNode` 访问结构化失效通知，或查询原回复上的属性时，须保留同一个 `Reply`。确认消息的节点编号是 `XREDIS_REPLY_NONE`。
+
+已知当前等待 PING 回复时调用 `PubSub.pongRead(reply)`。如果请求带参数，调用 `PubSub.pongRead(reply, expected)` 核对原始字节，包括空串。可以把第 8 课第二次调用的 `b""` 去掉再观察状态，空串回显会变成 `XREDIS_PUBSUB_MALFORMED`。
 
 ## 每次交付一条完整回复
 

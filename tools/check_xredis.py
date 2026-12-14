@@ -27,6 +27,9 @@ CONTRACTS = {"command_contract": "xredis binary command and prefix checks passed
              "reader_contract": "xredis event pause, scoped data and reentry passed",
              "reader_failures": "xredis callback errors, protocol and reset passed",
              "reply_allocations": "xredis readers and replies allocation recovery passed",
+             "pubsub_contract": "xredis PubSub wire commands, event families and contextual PONG passed",
+             "pubsub_failures": "xredis PubSub bounds, atomic writes, malformed events and closed replies passed",
+             "pubsub_allocations": "xredis PubSub input pins, partial output rollback and retries passed",
              "client_contract": "xredis sync, async, pipeline, push and independent references passed",
              "client_init": "xredis managed negotiation, fallback and setup barrier passed",
              "client_failures": "xredis admission, cancellation, stale replies and last owner passed",
@@ -50,6 +53,7 @@ CONTRACTS = {"command_contract": "xredis binary command and prefix checks passed
              "pool_allocations": "xredis pool creation, acquisition and factory rollback passed"}
 EXAMPLES = {"ping": "PING 14", "binary_set": "SET 31", "read_reply": "payload bytes 5",
             "read_events": "payload bytes 5", "reply_pipeline": "sum 83", "reply_map": "k 1\nk 2",
+            "pubsub_message": "weather rain", "pubsub_ping": "PING -> PONG\necho bytes 0",
             "client_ping": "PING -> PONG", "client_hello": "HELLO 3", "dial_localhost": "localhost PING succeeded",
             "transaction": "EXEC returned PONG", "watch": "WATCH closed and reusable",
             "tls_localhost": "verified localhost HELLO 3", "pool_lease": "one connection, two leases",
@@ -58,7 +62,7 @@ EXAMPLES = {"ping": "PING 14", "binary_set": "SET 31", "read_reply": "payload by
 
 MODULES = ("COMMAND", "READER", "REPLY", "CLIENT", "DIAL", "TRANSACTION", "WATCH", "TLS", "TLS_AUTH",
            "POOL", "POOL_TRANSACTION", "POOL_WATCH", "POOL_ASKING", "POOL_SHARED", "POOL_SHARED_ASKING",
-           "POOL_CONNECT", "POOL_SHARED_CONNECT")
+           "POOL_CONNECT", "POOL_SHARED_CONNECT", "PUBSUB")
 TLS_MODULES = {"XRT_MODULE_TLS_" + part for part in (
     "STREAM", "CLIENT_AUTH", "CLIENT_RESUME", "RECORD_AES", "RECORD_CHACHA", "SCHEDULE_SHA256",
     "SCHEDULE_SHA384", "KEY_EXCHANGE_X25519", "KEY_EXCHANGE_P256", "KEY_EXCHANGE_P384")}
@@ -333,6 +337,31 @@ def connector_contract(table, language, unit):
             raise ValueError(f"review Redis private {route}")
 
 
+def pubsub_contract(language, adapter):
+    for index, start, count in ((1, 1, 2), (3, 2, 3)):
+        spans = (f'@c_array_group({index},{start},1,"size_t",{count}) @c_array_record({index},"xbytesview") '
+                 f'@c_array_span_field({index},"Data","Size",0,"const uint8_t*","size_t")')
+        if language.count(spans) != 1:
+            raise ValueError("review Pub/Sub command inputs")
+    if (language.count('@c_const(0)') != 3 or language.count('func pongRead(') != 2
+            or any(part not in language for part in (
+                '@c_outputs(1,2,3,4,5) @c_output_view(3,"bytes") @c_output_view(4,"bytes") @c_output_view(5,"bytes") '
+                'func eventRead(Reply reply) as (c_int,PubSubEvent,bytes?,bytes?,bytes?)',
+                '@c_null(1,"const xbytesview*") @c_outputs(2,3,4) @c_output_view(4,"bytes") func pongRead(Reply reply)',
+                '@c_bytes_view(1) @c_outputs(2,3,4) @c_output_view(4,"bytes") func pongRead(Reply reply, bytes expected)'))
+            or language.count('as (c_int,PubSubEvent,bytes?)') != 2
+            or any(part not in adapter for part in (
+                'xredisPubSubCommandSize(command, names, count, required)',
+                'xredisPubSubCommandWrite(output, capacity, command, names, count, written)',
+                'status = xredisPubSubEventRead(reply, &event)', 'status = xredisPubSubPongRead(reply, expected, &event)',
+                'xl6RedisPubSubPongRead(reply, &expected, result, output, payload)',
+                'if (status == XREDIS_PUBSUB_EVENT)', '.PayloadNode = XREDIS_REPLY_NONE',
+                '*channel = *pattern = *payload = (xbytesview){0}', 'return status;',
+                '*result = xl6RedisPubSubProject(status, &event, output, channel, pattern, payload)',
+                '*result = xl6RedisPubSubProject(status, &event, output, &channel, &pattern, payload)'))):
+        raise ValueError("review Pub/Sub event status, owner and optional bytes")
+
+
 def language_mapping(table, manifest):
     artifact = manifest["artifact"]
     if set(artifact.get("runtimeSymbols", ())) != {
@@ -351,6 +380,10 @@ def language_mapping(table, manifest):
         raise ValueError("review Redis sources")
     if "src/pool.xl" not in artifact["xlSources"]:
         raise ValueError("missing Redis pool definitions")
+    if "src/pubsub.xl" not in artifact["xlSources"]:
+        raise ValueError("missing Redis Pub/Sub definitions")
+    pubsub_adapter = (PACKAGE / "include/xlang_xredis_pubsub.h").read_text(encoding="utf8")
+    pubsub_contract((PACKAGE / "src/pubsub.xl").read_text(encoding="utf8"), pubsub_adapter)
     language = "\n".join((PACKAGE / name).read_text(encoding="utf8") for name in artifact["xlSources"] if name != "src/pool.xl")
     adapter = "\n".join(p.read_text(encoding="utf8") for p in [
         *sorted((PACKAGE / "include").glob("*.h")),
@@ -368,6 +401,7 @@ def language_mapping(table, manifest):
     if len(entries) != len(constants) or constants.keys() != expected:
         raise ValueError(f"review Redis constant mappings: {sorted(constants.keys() ^ expected)}")
     groups = {"Command": ("size", "write"),
+              "PubSub": ("commandSize", "commandWrite", "eventRead", "pongRead"),
               "Reader": ("configInit", "open", "close", "reset", "info", "feed", "finish"),
               "ReplyReader": ("configInit", "open", "close", "reset", "info", "feed", "finish"),
               "Reply": ("retain", "release", "info", "get", "doubleValue"),
@@ -418,7 +452,8 @@ def language_mapping(table, manifest):
                     raise ValueError(f"missing release: {native}")
             else:
                 impl = "visit" + suffix if visitor else target
-                body = re.search(rf'^(?:static (?:inline )?)?(?:bool|int) {impl}\([^{{;]*\)\s*{{(.*?)^\}}',
+                result_type = "void" if group == "PubSub" and method.endswith("Read") else "(?:bool|int)"
+                body = re.search(rf'^(?:static (?:inline )?)?{result_type} {impl}\([^{{;]*\)\s*{{(.*?)^\}}',
                                  adapter, re.M | re.S)
                 if not body or len(re.findall(rf'\b{native}\(', body[1])) != 1:
                     raise ValueError(f"review calls to {native}")
@@ -447,6 +482,7 @@ def language_mapping(table, manifest):
             actual.append("Data")
         else:
             typename = {"xredisreplyvalue": "XL6RedisReplyValue", "xredisclientinitconfig": "XL6RedisClientInitConfig",
+                        "xredispubsubevent": "XL6RedisPubSubEvent",
                         "xredisleaseresult": "XL6RedisLeaseResult", "xredisaskingresult": "XL6RedisAskingResult",
                         "xredisclienttlsconfig": "XL6RedisClientTlsConfig",
                         "xredispoolconnectconfig": "XL6RedisPoolConnectConfig",
@@ -455,9 +491,17 @@ def language_mapping(table, manifest):
             block, = re.findall(rf'^export extern "{typename}" struct [^\n]+\n(.*?)^end$', language, re.M | re.S)
             actual = re.findall(r"^    \w+ (\w+)$", block, re.M)
             if name == "xredisreplyvalue":
-                if re.findall(r"\bnode\.(\w+)", adapter) != [*actual, "Data"] or '@c_output_view(3,"bytes")' not in language:
+                if (re.findall(r"\bnode\.(\w+)", adapter) != [*actual, "Data"]
+                        or '@c_output_view(3,"bytes") func get(c_size index) as (ReplyValue,bytes?)' not in language):
                     raise ValueError("review reply metadata and payload")
                 actual.insert(5, "Data")
+            elif name == "xredispubsubevent":
+                # Reply is the caller's handle. The three views become independent optional bytes.
+                views = re.findall(r"\*(\w+) = event->(\w+);", pubsub_adapter)
+                if (views != [("channel", "Channel"), ("pattern", "Pattern"), ("payload", "Payload")]
+                        or re.findall(r"event->(\w+)", pubsub_adapter) != [*actual, *(key for _, key in views)]):
+                    raise ValueError("review Pub/Sub event projection")
+                actual = ["Reply", *actual[:3], *(key for _, key in views), *actual[3:]]
             elif name == "xredispoolconnectconfig":
                 projected, = re.findall(r"\(XL6RedisPoolConnectConfig\)\{(.*?)\};", adapter, re.S)
                 native, = re.findall(r"\(xredispoolconnectconfig\)\{(.*?)\};", adapter, re.S)

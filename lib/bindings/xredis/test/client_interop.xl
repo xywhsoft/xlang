@@ -2,7 +2,7 @@ import "xredis" as redis
 from "./fixtures/pool_peer.xl" import openPool, borrow, returned
 
 // The test runner supplies a disposable Redis instance on IPv4 loopback.
-func expectReply(redis.Request request, c_uint expectedStatus, c_uint expectedType, bytes expected)
+func expectReply(redis.Request request, c_uint expectedStatus, c_uint expectedType, bytes expected, bool ping=false)
     assert request.waitFor(5000) == redis.XWAIT_OK
     auto done, outcome = request.poll()
     assert done == 1 and outcome.Status == expectedStatus and outcome.Delivery == redis.XREDIS_REPLIED
@@ -13,6 +13,17 @@ func expectReply(redis.Request request, c_uint expectedStatus, c_uint expectedTy
     try
         auto node, body = reply.get(reply.info().Root)
         assert node.Type == expectedType
+        if ping then
+            if expectedType == redis.XREDIS_REPLY_SIMPLE_STRING then
+                auto code, event, value = redis.PubSub.pongRead(reply)
+                assert code == redis.XREDIS_PUBSUB_EVENT and event.Kind == redis.XREDIS_PUBSUB_PONG
+                assert event.Envelope == expectedType and value == null
+            else
+                auto code, event, value = redis.PubSub.pongRead(reply, expected)
+                assert code == redis.XREDIS_PUBSUB_EVENT and event.Kind == redis.XREDIS_PUBSUB_PONG
+                assert event.Envelope == expectedType and value != null and value == expected
+            end
+        end
         if expectedStatus == redis.XREDIS_REQUEST_OK then
             assert (body ?? b"") == expected
         else
@@ -20,6 +31,78 @@ func expectReply(redis.Request request, c_uint expectedStatus, c_uint expectedTy
         end
     finally
         reply.release()
+    end
+end
+
+// This loopback subscriber has at most one response pending. Split every
+// response into small chunks to exercise the real wire format and ownership.
+func receiveFrame(TcpStream peer) as redis.Reply
+    auto reader = redis.ReplyReader.open()
+    try
+        for step in range(256)
+            bytes part = peer.recv(11, 5000)
+            assert part.length > 0
+            auto reply = reader.feed(part)
+            assert reader.consumed == c_size(part.length)
+            if reply != null then
+                reader.finish()
+                return reply
+            end
+        end
+        throw RuntimeError "response exceeds test limit"
+    finally
+        reader.close()
+    end
+end
+
+func subscription(TcpStream peer, c_uint op, bytes name, c_uint envelope, c_uint kind, uint64 count)
+    array<bytes> names = [name]
+    auto size = redis.PubSub.commandSize(op, names)
+    auto wire = Buffer(int(size))
+    assert wire.resize(int(size))
+    assert redis.PubSub.commandWrite(wire, op, names) == size
+    assert peer.send(wire) == NetStatus.ok
+    auto reply = receiveFrame(peer)
+    auto status, event, channel, pattern, value = redis.PubSub.eventRead(reply)
+    reply.release()
+    assert status == redis.XREDIS_PUBSUB_EVENT and event.Kind == kind and event.Envelope == envelope
+    assert event.Subscriptions == count and (channel ?? b"") == name and pattern == null and value == null
+end
+
+func pubsubWire(NetEngine engine, NetAddress address, c_uint version, redis.Client publisher)
+    auto peer = TcpStream(engine, address)
+    auto request = redis.Request.allocate()
+    try
+        assert peer.wait(TcpWait.open, 5000) == NetStatus.ok
+        auto envelope = redis.XREDIS_REPLY_ARRAY
+        if version == redis.XREDIS_RESP3 then
+            assert peer.send(b"*2\r\n$5\r\nHELLO\r\n$1\r\n3\r\n") == NetStatus.ok
+            auto greeting = receiveFrame(peer)
+            auto root, raw = greeting.get(greeting.info().Root)
+            greeting.release()
+            assert root.Type == redis.XREDIS_REPLY_MAP
+            envelope = redis.XREDIS_REPLY_PUSH
+        end
+        bytes name = b"news\x00channel"
+        bytes message = b"A\x00B\xff\r\n"
+        subscription(peer, redis.XREDIS_PUBSUB_CMD_SUBSCRIBE, name, envelope, redis.XREDIS_PUBSUB_SUBSCRIBE, uint64(1))
+        assert publisher.call([b"PUBLISH", name, message], -1, 5000, request) == redis.XREDIS_ADMISSION_ACCEPTED
+        assert request.waitFor(5000) == redis.XWAIT_OK
+        auto result = request.reply()
+        if result == null then throw RuntimeError "missing publish count" end
+        auto sent, data = result.get(result.info().Root)
+        result.release()
+        assert sent.Type == redis.XREDIS_REPLY_INTEGER and sent.Integer == 1
+        auto reply = receiveFrame(peer)
+        auto status, event, channel, pattern, payload = redis.PubSub.eventRead(reply)
+        reply.release()
+        assert status == redis.XREDIS_PUBSUB_EVENT and event.Kind == redis.XREDIS_PUBSUB_MESSAGE
+        assert event.Envelope == envelope and (channel ?? b"") == name and pattern == null
+        assert (payload ?? b"") == message
+        subscription(peer, redis.XREDIS_PUBSUB_CMD_UNSUBSCRIBE, name, envelope, redis.XREDIS_PUBSUB_UNSUBSCRIBE, uint64(0))
+    finally
+        request.close()
+        peer.close()
     end
 end
 
@@ -164,6 +247,9 @@ func exercise(NetEngine engine, NetResolver resolver, NetAddress address, c_uint
         end
 
         transactions(client)
+        if route == 0 and (env.get("XREDIS_TEST_TLS_DIR") ?? "") == "" then
+            pubsubWire(engine, address, version, client)
+        end
         auto accepted = client.info().Accepted
         auto echo = redis.Request.allocate()
         auto ping = redis.Request.allocate()
@@ -171,13 +257,17 @@ func exercise(NetEngine engine, NetResolver resolver, NetAddress address, c_uint
             bytes payload = b"A\x00B\xff\r\n"
             assert client.callAsync([b"ECHO", payload], -1, 5000, echo) == redis.XREDIS_ADMISSION_ACCEPTED
             assert client.callAsync([b"PING"], -1, 5000, ping) == redis.XREDIS_ADMISSION_ACCEPTED
-            expectReply(ping, redis.XREDIS_REQUEST_OK, redis.XREDIS_REPLY_SIMPLE_STRING, b"PONG")
+            expectReply(ping, redis.XREDIS_REQUEST_OK, redis.XREDIS_REPLY_SIMPLE_STRING, b"PONG", true)
             expectReply(echo, redis.XREDIS_REQUEST_OK, redis.XREDIS_REPLY_BULK_STRING, payload)
+            assert client.call([b"PING", payload], -1, 5000, ping) == redis.XREDIS_ADMISSION_ACCEPTED
+            expectReply(ping, redis.XREDIS_REQUEST_OK, redis.XREDIS_REPLY_BULK_STRING, payload, true)
+            assert client.call([b"PING", b""], -1, 5000, ping) == redis.XREDIS_ADMISSION_ACCEPTED
+            expectReply(ping, redis.XREDIS_REQUEST_OK, redis.XREDIS_REPLY_BULK_STRING, b"", true)
             assert client.call([b"ECHO"], -1, 5000, echo) == redis.XREDIS_ADMISSION_ACCEPTED
             expectReply(echo, redis.XREDIS_REQUEST_SERVER_ERROR, redis.XREDIS_REPLY_SIMPLE_ERROR, b"")
             assert client.call([b"ECHO", b""], -1, 5000, echo) == redis.XREDIS_ADMISSION_ACCEPTED
             expectReply(echo, redis.XREDIS_REQUEST_OK, redis.XREDIS_REPLY_BULK_STRING, b"")
-            assert client.info().Accepted == accepted + uint64(4)
+            assert client.info().Accepted == accepted + uint64(6)
         finally
             echo.close()
             ping.close()

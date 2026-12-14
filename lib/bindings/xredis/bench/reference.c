@@ -81,3 +81,42 @@ double xredisBenchGet(const xredisreply* reply, size_t count)
     }
     return xrtTimer() - start;
 }
+
+double xredisBenchSubscribe(void* buffer, size_t capacity, size_t count)
+{
+    const xbytesview names[] = {XRT_BYTES_LITERAL("one"), XRT_BYTES_LITERAL("A\0B")};
+    double start = xrtTimer();
+    for (size_t i = 0; i < count; ++i) {
+        size_t size, written;
+        if (!xredisPubSubCommandSize(XREDIS_PUBSUB_CMD_SUBSCRIBE, names, 2, &size) || size != 37 ||
+            !xredisPubSubCommandWrite(buffer, capacity, XREDIS_PUBSUB_CMD_SUBSCRIBE, names, 2, &written) ||
+            written != size) return -1;
+    }
+    return xrtTimer() - start;
+}
+
+double xredisBenchMessage(const xredisreply* reply, size_t count)
+{
+    double start = xrtTimer();
+    for (size_t i = 0; i < count; ++i) {
+        xredispubsubevent event;
+        if (xredisPubSubEventRead(reply, &event) != XREDIS_PUBSUB_EVENT || event.Kind != XREDIS_PUBSUB_PMESSAGE ||
+            event.Channel.Size != 4 || memcmp(event.Channel.Data, "chan", 4) ||
+            event.Pattern.Size != 2 || memcmp(event.Pattern.Data, "c*", 2) ||
+            event.Payload.Size != 3 || memcmp(event.Payload.Data, "A\0B", 3)) return -1;
+    }
+    return xrtTimer() - start;
+}
+
+double xredisBenchPong(const xredisreply* reply, size_t count)
+{
+    const xbytesview expected = XRT_BYTES_LITERAL("A\0B");
+    double start = xrtTimer();
+    for (size_t i = 0; i < count; ++i) {
+        xredispubsubevent event;
+        if (xredisPubSubPongRead(reply, &expected, &event) != XREDIS_PUBSUB_EVENT ||
+            event.Kind != XREDIS_PUBSUB_PONG || event.Payload.Size != 3 ||
+            memcmp(event.Payload.Data, "A\0B", 3)) return -1;
+    }
+    return xrtTimer() - start;
+}

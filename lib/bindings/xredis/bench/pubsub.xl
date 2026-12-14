@@ -1,0 +1,90 @@
+import "xredis" as redis
+
+extern "RedisHeap" struct Heap @header("reference.h")
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xredisBenchHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Heap
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+extern "xredisBenchSubscribe" @header("reference.h") @no_raise @c_span(0,"void*","size_t") func referenceSubscribe(Buffer wire, c_size count) as c_double
+extern "xredisBenchMessage" @header("reference.h") @no_raise @c_const(0) func referenceMessage(redis.Reply frame, c_size count) as c_double
+extern "xredisBenchPong" @header("reference.h") @no_raise @c_const(0) func referencePong(redis.Reply frame, c_size count) as c_double
+
+func encode(bool native, int count)
+    array<bytes> names = [b"one", b"A\x00B"]
+    auto op = redis.XREDIS_PUBSUB_CMD_SUBSCRIBE
+    auto wire = Buffer(37)
+    assert wire.resize(37)
+    c_double elapsed = 0
+    auto before = heap()
+    if native then
+        elapsed = referenceSubscribe(wire, c_size(count))
+    else
+        auto start = now()
+        for i in range(count)
+            auto size = redis.PubSub.commandSize(op, names)
+            assert size == c_size(37)
+            assert redis.PubSub.commandWrite(wire, op, names) == size
+        end
+        elapsed = now() - start
+    end
+    auto after = heap()
+    assert elapsed >= 0 and wire.toBytes() == b"*3\r\n$9\r\nSUBSCRIBE\r\n$3\r\none\r\n$3\r\nA\x00B\r\n"
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func readFrame(bool native, bool message, int count)
+    auto reader = redis.ReplyReader.open()
+    bytes input = message ? b">4\r\n+pmessage\r\n+c*\r\n+chan\r\n$3\r\nA\x00B\r\n" : b"$3\r\nA\x00B\r\n"
+    auto frame = reader.feed(input)
+    reader.close()
+    if frame == null then throw RuntimeError "missing benchmark input" end
+    bytes expected = b"A\x00B"
+    c_double elapsed = 0
+    auto before = heap()
+    if native then
+        if message then
+            elapsed = referenceMessage(frame, c_size(count))
+        else
+            elapsed = referencePong(frame, c_size(count))
+        end
+    elseif message then
+        auto start = now()
+        for i in range(count)
+            auto status, event, channel, pattern, value = redis.PubSub.eventRead(frame)
+            assert status == redis.XREDIS_PUBSUB_EVENT and event.Kind == redis.XREDIS_PUBSUB_PMESSAGE
+            assert (channel ?? b"") == b"chan" and (pattern ?? b"") == b"c*" and (value ?? b"") == expected
+        end
+        elapsed = now() - start
+    else
+        auto start = now()
+        for i in range(count)
+            auto status, event, value = redis.PubSub.pongRead(frame, expected)
+            assert status == redis.XREDIS_PUBSUB_EVENT and event.Kind == redis.XREDIS_PUBSUB_PONG
+            assert (value ?? b"") == expected
+        end
+        elapsed = now() - start
+    end
+    auto after = heap()
+    frame.release()
+    assert elapsed >= 0
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto opts = os.args()
+    assert opts.length == 4 and (opts[1] == "c" or opts[1] == "xlang")
+    assert opts[3] == "encode" or opts[3] == "event" or opts[3] == "pong"
+    int count = int(opts[2])
+    assert count >= 1 and count <= 1000
+    bool native = opts[1] == "c"
+    if opts[3] == "encode" then
+        encode(native, 1)
+        encode(native, count)
+    else
+        readFrame(native, opts[3] == "event", 1)
+        readFrame(native, opts[3] == "event", count)
+    end
+    return 0
+end

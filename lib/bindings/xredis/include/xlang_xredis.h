@@ -9,6 +9,7 @@
 #define XREDIS_MODULE_XREDIS_POOL_TRANSACTION
 #define XREDIS_MODULE_XREDIS_POOL_SHARED_ASKING
 #define XREDIS_MODULE_XREDIS_POOL_SHARED_CONNECT
+#define XREDIS_MODULE_XREDIS_PUBSUB
 #include "../vendor/xredis.h"
 
 /* @c_output reads an int status. Widen only the bool, preserving the XRT

@@ -38,9 +38,11 @@ class RedisMappingTests(unittest.TestCase):
 
     def test_upstream_subset(self):
         mapping, constants, records = self.audit()
-        self.assertEqual(len(mapping), 89)
-        self.assertEqual(len(constants), 119)
-        self.assertEqual(sum(map(len, records.values())), 181)
+        self.assertEqual(len(mapping), 93)
+        self.assertEqual(len(constants), 147)
+        self.assertEqual(sum(map(len, records.values())), 190)
+        self.assertEqual(mapping["xredisPubSubEventRead"], "PubSub.eventRead")
+        self.assertEqual(mapping["xredisPubSubPongRead"], "PubSub.pongRead")
         self.assertEqual(mapping["xredisPoolConnect"], "Pool.connect")
         self.assertEqual(mapping["xredisPoolConnectConfigInit"], "Pool.connectConfigInit")
         self.assertEqual(mapping["xredisPoolConnectInfo"], "Pool.connectInfo")
@@ -61,6 +63,21 @@ class RedisMappingTests(unittest.TestCase):
         self.assertEqual(mapping["xredisClientClose"], "Client.close")
         self.assertEqual(mapping["xredisReaderCreate"], "Reader.open")
         self.assertEqual(mapping["xredisReplyRelease"], "Reply.release")
+
+    def test_pubsub_channel_pattern(self):
+        self.reject("include/xlang_xredis_pubsub.h", "*pattern = event->Pattern", "*pattern = event->Channel")
+
+    def test_pubsub_wrong_status(self):
+        self.reject("include/xlang_xredis_pubsub.h", "return status;", "return status == XREDIS_PUBSUB_EVENT;")
+
+    def test_pubsub_absent_vs_empty(self):
+        self.reject("include/xlang_xredis_pubsub.h", "reply, &expected,", "reply, NULL,")
+
+    def test_pubsub_output_lifetime(self):
+        self.reject("src/pubsub.xl", '@c_output_view(3,"bytes")', '')
+
+    def test_pubsub_wrong_prefix(self):
+        self.reject("src/pubsub.xl", '@c_array_group(3,2,1,"size_t",3)', '@c_array_group(3,2,1,"size_t",2)')
 
     def test_native_reader_missing(self):
         self.manifest["artifact"]["cSources"].remove("native/reader.c")
