@@ -11,7 +11,7 @@
 2026-12-14 将接入基线更新到本地和远端主线 `4dec969e`。相对 12 月 7 日，`xllm-session` 更新了大型检查点加载和快照恢复时的工具状态处理。其余 24 个实现头及所有产品的声明头、模块清单与许可证保持一致。宿主 SDK 版本以各次运行回执为准。
 
 ```powershell
-python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref 9a169026336c55dc2901fe494101e622bcc55fce --check
+python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref 0eb65f0e4a0de9c5c203b0e00f86965c2e90c2cf --check
 ```
 
 同日[在隔离目录重新生成 25 个产品的实现头和声明头](../dev/release-materials/provenance/xrt-extlibs-regeneration-20261214.json)。远端 `4dec969e` 的 50 个头文件均可逐字节复现。本地 `7ba052d3` 只有 `xwork` 的两个头文件与重生成结果不同，源码新增的 `XWORK_MCP_TRANSPORT_SSE` 和 `XWORK_MCP_TRANSPORT_LAN_HTTP` 尚未写入已提交的合并头。接入 `xwork` 前应复核届时的源码和合并头。
@@ -30,10 +30,12 @@ python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref 9a169026336c55dc2901
 
 随后将接入基线更新至本地 `9a169026`，当时远端 `2c8fe835` 与其在 25 个产品上相同。[隔离重建回执](../dev/release-materials/provenance/xrt-extlibs-regeneration-9a169026-20261214.json)确认全部 50 份头文件均可重建。相对 `b9bf0c6d`，扩展目录仅更新了 `xmqtt` 的日志线程故障测试与 `xredis` 的事务配置初始化测试。Core 模块清单另有变化，原生包使用的宿主 SDK 仍按各自回执核对。
 
+2026-12-15 本地和远端同步至 `0eb65f0e`。[隔离重建回执](../dev/release-materials/provenance/xrt-extlibs-regeneration-0eb65f0e-20261215.json)核对了全部 50 份头文件。相对 `9a169026`，`xacme` 调整首次本地握手的测试超时，`xredis` 等待 Sentinel 退出 TILT 后再计时。25 个扩展的实现头、声明头、模块清单和许可证保持一致。Core 模块清单有变动。回执中的 `snapshotSha256` 对应按键排序的外部 `committed.json`，与仓库的 `upstream.json` 逐项比较后内容一致。
+
 复核命令需要新的外部目录。工具先在 `baselineChanges` 中列出两份提交间的源码、清单、许可证和声明变化，再将同一提交的 Git 归档和重新生成结果比较，写入 `differences`。后一项有声明差异时额外生成逐项清单。退出码 0 表示本次生成可复现，2 表示生成结果与归档存在差异，1 表示检查未完成。
 
 ```powershell
-python tools/check_xrt_extlib_regeneration.py --xrt D:/GIT/xrt --ref 9a169026336c55dc2901fe494101e622bcc55fce --out E:/xlang-acceptance/recheck-9a169026
+python tools/check_xrt_extlib_regeneration.py --xrt D:/GIT/xrt --ref 0eb65f0e4a0de9c5c203b0e00f86965c2e90c2cf --out E:/xlang-acceptance/recheck-0eb65f0e
 ```
 
 ## 按声明核对接入范围
