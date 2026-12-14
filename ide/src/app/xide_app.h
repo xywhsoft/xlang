@@ -48,6 +48,15 @@ typedef struct xide_editor_position {
     int offset,line,column,valid;
 } xide_editor_position;
 
+/* Scratch for the fold gutter. A window of document lines also covers wrapped
+ * rows. Large jumps across collapsed blocks start a new window. */
+typedef struct xide_fold_gutter {
+    xui_widget editor;
+    uint32_t generation;
+    int first;
+    uint64_t starts[32];
+} xide_fold_gutter;
+
 enum xide_window_id {
     XIDE_COMMANDS, XIDE_WORKSPACE, XIDE_PROPERTIES, XIDE_HOME,
     XIDE_HELP, XIDE_PROBLEMS, XIDE_OUTPUT, XIDE_TERMINAL, XIDE_TASKS, XIDE_OUTLINE, XIDE_USAGES, XIDE_CALLS,
@@ -102,6 +111,7 @@ typedef struct xide_app {
     xide_document *activeDocument,*reopenDocument;
     struct uid_clipboard* formClipboard;
     xide_editor_position editorPosition;
+    xide_fold_gutter foldGutter;
     char editorStatus[256];
     xui_widget_event_proc dockFocusHandler,dockBlurHandler;
     void *dockFocusUser,*dockBlurUser;

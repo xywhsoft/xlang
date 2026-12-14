@@ -212,12 +212,65 @@ int xideAppCapture(xide_app* app,const char* path)
     }
     free(pixels); return result;
 }
+/* The first layout always runs, including IME positioning. The two catalog
+   passes may change sizes or open a popup. Re-enter layout only if necessary. */
+static int pendingWork(xui_context context,uint32_t flags)
+{
+    xui_widget roots[]={xuiGetRootWidget(context),xuiOverlayRoot(context)};
+    for(int i=0;i<2;++i) if(roots[i]) {
+        xui_debug_widget_info_t info={.iSize=sizeof(info)};
+        if(xuiDebugWidgetInspect(roots[i],&info)!=XUI_OK ||
+           (info.iSubtreeDirtyFlags & flags)) return 1;
+    }
+    return 0;
+}
+
+/* Compose into the retained viewport texture. Keep the normal full present
+   because the window backbuffer need not preserve its previous contents. */
+static int paintWorkbench(xide_app* app,int width,int height,int reset)
+{
+    xui_context context=app->context;
+    xui_rect_i_t full={0,0,width,height},damage[4];
+    uint32_t background=ideThemeColor(app->theme,IDE_BG);
+    int n=xuiGetDamageRects(context,damage,4);
+    /* A stationary pointer or a snapped drag can request another frame
+       without changing any pixels. Hidden widgets may keep style/cache flags
+       until shown. A visible invalidation also records damage in XUI. */
+    uint32_t structural=XUI_WIDGET_DIRTY_LAYOUT|XUI_WIDGET_DIRTY_TREE;
+    if(!reset && n==0 && !pendingWork(context,structural|XUI_WIDGET_DIRTY_RENDER))
+        return XUI_OK;
+    if(!reset && app->proxy.surfaceClearRect && n>0 && n<=4 &&
+       app->dpiScale==floorf(app->dpiScale) && !pendingWork(context,structural)) {
+        int64_t area=0;
+        for(int i=0;i<n;++i) {
+            xui_rect_i_t r=damage[i];
+            if(r.iX<0 || r.iY<0 || r.iW<=0 || r.iH<=0 ||
+               r.iX>width-r.iW || r.iY>height-r.iH) goto repaint;
+            area+=(int64_t)r.iW*r.iH;
+        }
+        if(area<=(int64_t)width*height/3*2) {
+            for(int i=0;i<n;++i) {
+                xui_rect_i_t r=damage[i];
+                xui_rect_t box={r.iX,r.iY,r.iW,r.iH};
+                TRY(app->proxy.surfaceClearRect(&app->proxy,app->target,box,background));
+            }
+            TRY(xuiRender(context,app->target,damage,n));
+            return XUI_OK;
+        }
+    }
+repaint:
+    TRY(app->proxy.surfaceClear(&app->proxy,app->target,background));
+    TRY(xuiRender(context,app->target,&full,1));
+    return XUI_OK;
+}
+
 static int frame(void* user)
 {
     xide_app* app = user;
     if (!app->context) TRY(xideAppCreate(app));
     TRY_XGE(xgeBegin());
     float scale=effectiveScale(app);
+    int reset=!app->frames || scale!=app->dpiScale;
     if(scale!=app->dpiScale) {
         /* Scale and viewport/font changes invalidate these bitmaps. Release them
            before recreating resources so old layouts do not amplify the peak. */
@@ -229,6 +282,7 @@ static int frame(void* user)
     if (width != app->viewportWidth || height != app->viewportHeight) {
         /* Release old-layout caches before allocating the new viewport target. */
         TRY(xuiPurgeCaches(app->context,0));
+        reset=1;
         TRY(createTarget(app, width, height));
         app->viewportWidth = width; app->viewportHeight = height;
         TRY(xuiInputViewport(app->context, (float)width, (float)height));
@@ -240,12 +294,16 @@ static int frame(void* user)
  xideToolchainViewPoll(app); xideRecoveryViewPoll(app);
     xideAssociationViewPoll(app);xideUpdatePoll(app);
     if(app->frameError)return app->frameError;
-    xideWorkbenchLayout(app); TRY(xuiLayout(app->context)); xideCatalogViewLayout(app); TRY(xuiLayout(app->context)); TRY(xuiTerminalFit(app->panels[XIDE_TERMINAL]));
+    xideWorkbenchLayout(app); TRY(xuiLayout(app->context));
+    xideCatalogViewLayout(app);
+    if(pendingWork(app->context,XUI_WIDGET_DIRTY_LAYOUT)) TRY(xuiLayout(app->context));
+    TRY(xuiTerminalFit(app->panels[XIDE_TERMINAL]));
     if(app->initialChapterRequested && xideCatalogViewSettled(app)) {
         if(!xideHelpJump(xideCatalogHelpDocument(app),(size_t)app->initialChapter)) return XUI_ERROR_INVALID_ARGUMENT;
         app->initialChapterRequested=0;
     }
-    xideCatalogViewAfterLayout(app); TRY(xuiLayout(app->context));
+    xideCatalogViewAfterLayout(app);
+    if(pendingWork(app->context,XUI_WIDGET_DIRTY_LAYOUT)) TRY(xuiLayout(app->context));
     xideFormViewsAfterLayout(app); xideSessionAfterLayout(app); xideSessionPoll(app);
     TRY(xuiUpdate(app->context, xgeGetDelta()));
     /* Workers can finish while layout/update runs. Take already-ready work
@@ -255,9 +313,8 @@ static int frame(void* user)
         xideCompletionViewPoll(app); TRY(xuiLayout(app->context));
     }
     TRY(xideCatalogViewPrepareRender(app));
-    TRY(app->proxy.surfaceClear(&app->proxy, app->target, ideThemeColor(app->theme, IDE_BG)));
-    xui_rect_i_t full = {0, 0, width, height};
-    TRY(xuiRender(app->context, app->target, &full, 1));
+    int painted=paintWorkbench(app,width,height,reset);
+    if(painted!=XUI_OK) return painted;
     xgeClear(ideThemeColor(app->theme, IDE_BG));
     TRY(xideDpiSurfacePresent(app->dpiProxy,app->target,xgeGetWidth(),xgeGetHeight()));
     ++app->frames;
@@ -321,7 +378,15 @@ static void completionSwap(xide_app* app,int waiting)
 int xideAppFrame(void* user)
 {
     xide_app* app = user;
+    /* Give queued input through presentation a short scheduling preference
+       under CPU contention. Respect any non-default thread priority, and
+       restore before idle work, recovery or a failed frame can return. */
+    HANDLE thread=GetCurrentThread();
+    int raised=app->context && xgeInputEventPendingCount()>0 &&
+               GetThreadPriority(thread)==THREAD_PRIORITY_NORMAL &&
+               SetThreadPriority(thread,THREAD_PRIORITY_ABOVE_NORMAL);
     int result = frame(user);
+    if(raised)SetThreadPriority(thread,THREAD_PRIORITY_NORMAL);
     completionSwap(app,result==XGE_OK && xideCompletionViewWaiting(app));
     if (result != XGE_OK) {
         app->frameError = result;

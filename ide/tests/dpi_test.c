@@ -79,6 +79,58 @@ cleanup:
     if(target) proxy->surfaceDestroy(proxy,target);
     xuiTextShapeFree(&shape); free(first); free(second); return okay;
 }
+/* Compare the native contextual path with repeated draws of the same
+ * standalone line. Clip, placement and syntax colors can change on a hit. */
+static int repeatedTextPixels(xide_app* app)
+{
+    xui_proxy proxy=&app->proxy;
+    xui_surface target=NULL;
+    xui_draw_context draw=NULL;
+    xui_surface_desc_t desc={XUI_SURFACE_KIND_TEXTURE,XUI_SURFACE_FORMAT_RGBA8,240,36,
+                             XUI_SURFACE_USAGE_TARGET|XUI_SURFACE_ALPHA_PREMULTIPLIED};
+    int w=0,h=0,okay=0;
+    unsigned char *reference=NULL,*actual=NULL;
+    if(proxy->surfaceCreate(proxy,&target,&desc)!=XUI_OK ||
+       xideDpiSurfaceReadPixels(app->dpiProxy,target,NULL,0,&w,&h)!=XUI_OK || w<=0 || h<=0)goto cleanup;
+    size_t bytes=(size_t)w*h*4;
+    reference=malloc(bytes);
+    actual=malloc(bytes);
+    if(!reference || !actual)goto cleanup;
+    const char* lines[]={"    return office + 17;","    return office - 17;","00128","-","return 中文"};
+    for(size_t i=0;i<sizeof(lines)/sizeof(*lines);++i){
+        int plain=i==2 || i==3;
+        int n=(int)strlen(lines[i]);
+        xui_text_item_t item={.iSize=sizeof(item),.pFont=app->codeFont,.sText=lines[i],
+                              .iTextSize=plain ? -1 : n,.iFlags=XUI_TEXT_SHAPE_DEFAULT};
+        for(int pass=0;pass<3;++pass){
+            xui_text_paint_span_t span={.iSize=sizeof(span),.iStart=pass,.iEnd=6,
+                                        .iColor=pass==1 ? 0x2f90e0ffu : 0xbd5050ffu};
+            xui_rect_t area={3+pass,2,pass==2 ? 112 : 232,30};
+            for(int native=1;native>=0;--native){
+                item.sContext=native ? item.sText : NULL;
+                item.iContextSize=native ? n : 0;
+                if(proxy->surfaceClear(proxy,target,0)!=XUI_OK || proxy->drawBegin(proxy,&draw,target)!=XUI_OK)goto cleanup;
+                int result=plain ? proxy->drawText(proxy,draw,&item,area,XUI_COLOR_WHITE,XUI_TEXT_CLIP) :
+                    proxy->drawTextSpans(proxy,draw,&item,area,XUI_COLOR_WHITE,XUI_TEXT_CLIP,&span,1);
+                int ended=proxy->drawEnd(proxy,draw);
+                draw=NULL;
+                if(result!=XUI_OK || ended!=XUI_OK ||
+                   xideDpiSurfaceReadPixels(app->dpiProxy,target,native ? reference : actual,w*4,&w,&h)!=XUI_OK)goto cleanup;
+            }
+            if(memcmp(reference,actual,bytes))goto cleanup;
+            size_t p=3;
+            while(p<bytes && !actual[p])p+=4;
+            if(p>=bytes)goto cleanup;
+        }
+    }
+    okay=1;
+cleanup:
+    if(draw)proxy->drawEnd(proxy,draw);
+    if(target)proxy->surfaceDestroy(proxy,target);
+    free(actual);
+    free(reference);
+    return okay;
+}
 static int pixels(void)
 {
     xide_dpi_proxy* state=NULL; xui_proxy_t proxy={0}; xui_surface target=NULL,wide=NULL,image=NULL; xui_font font=NULL; xui_draw_context draw=NULL; char* path=NULL; int okay=0,w=0,h=0,stage=0;
@@ -134,6 +186,7 @@ static int verify(void* user)
         CHECK(xideWorkbenchReset(app)==XUI_OK && xideEditorShow(app,f->phase==5 ? f->xl : f->c)==XUI_OK);
         CHECK(xideAppFrame(app)==XGE_OK && inspect(f,scale));
         CHECK(retainedTextPixels(&app->proxy,app->codeFont));
+        CHECK(repeatedTextPixels(app));
         char name[64]; snprintf(name,sizeof(name),"native-dpi-%d.png",100+(f->phase-1)*25); char* image=xidePathResolve(f->directory,name); CHECK(image);
         int captured=xideAppCapture(app,image); free(image); CHECK(captured==XUI_OK);
         int w=0,h=0; CHECK(xideDpiSurfaceReadPixels(app->dpiProxy,app->target,NULL,0,&w,&h)==XUI_OK && closeInt(w,xgeGetWidth()) && closeInt(h,xgeGetHeight()));
@@ -159,7 +212,8 @@ static int verify(void* user)
     }
     return XGE_OK;
 cleanup:
-    xideAppDestroy(app); xgeSetQuitRequestCallback(NULL,NULL); xgeQuit(); return XGE_OK;
+    /* The worker owns app teardown after xgeRun returns. */
+    xgeSetQuitRequestCallback(NULL,NULL); xgeQuit(); return XGE_OK;
 }
 static DWORD WINAPI worker(void* user)
 {

@@ -7,6 +7,7 @@
 #include "ui/language_view.h"
 #include "ui/completion_view.h"
 #include "platform/path.h"
+#include <math.h>
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
@@ -19,14 +20,84 @@ int xidePreferencesStartDocument(xide_app* a)
     free(a->documentFontPath);a->documentFontPath=xideUiFontDefaultPath();a->documentFontSize=16;
     return xideFontLoad(a,a->documentFontPath,16,&a->documentFont,&e) ? XUI_OK : XUI_ERROR;
 }
+/* The stock gutter searches every fold range for every painted line. Use
+ * the live ranges once per render window, including folds installed by the
+ * language server. The render generation changes even on scroll-only frames. */
+static int foldHeader(xide_fold_gutter* cache,xui_widget editor,int line)
+{
+    enum { WINDOW_LINES=64*sizeof(cache->starts)/sizeof(cache->starts[0]) };
+    xui_render_stats_t stats={.iSize=sizeof(stats)};
+    int known=xuiGetRenderStats(xuiWidgetGetContext(editor),&stats)==XUI_OK;
+    if(!known || cache->generation!=stats.iGeneration || cache->editor!=editor ||
+       line<cache->first || line-cache->first>=WINDOW_LINES){
+        xui_code_fold_state state=xuiCodeEditGetFoldState(editor);
+        int count=xuiCodeFoldStateGetCount(state);
+        cache->editor=known ? editor : NULL;
+        cache->generation=stats.iGeneration;
+        cache->first=line;
+        memset(cache->starts,0,sizeof(cache->starts));
+        for(int i=0;i<count;++i){
+            xui_code_fold_range_t range;
+            if(xuiCodeFoldStateGetRange(state,i,&range)!=XUI_OK || range.iStartLine<line)continue;
+            int bit=range.iStartLine-line;
+            if(bit<WINDOW_LINES)cache->starts[bit/64]|=UINT64_C(1)<<(bit%64);
+        }
+    }
+    int bit=line-cache->first;
+    return (cache->starts[bit/64]>>(bit%64))&1;
+}
+
+static int paintFold(xui_widget editor,int id,int line,xui_draw_context draw,xui_rect_t rect,void* user)
+{
+    (void)id;
+    if(line<0 || !foldHeader(user,editor,line))return XUI_OK;
+    xui_context context=xuiWidgetGetContext(editor);
+    xui_font font=xuiCodeEditGetFont(editor);
+    if(!font)font=xuiGetDefaultFont(context);
+    xui_proxy_t proxy;
+    TRY(xuiGetProxy(context,&proxy));
+    if(!font || !proxy.drawText)return XUI_OK;
+    xui_style_property_t property={.iSize=sizeof(property)};
+    uint32_t color=0x475569FFu;
+    if(xuiWidgetGetResolvedStyleProperty(editor,"codeedit.fold.color",&property)==XUI_OK &&
+       property.tValue.iType==XUI_STYLE_VALUE_COLOR)color=property.tValue.iColor;
+    xui_font_metrics_t metrics={0};
+    float offset=0;
+    if(proxy.fontGetMetrics && proxy.fontGetMetrics(&proxy,font,&metrics)==XUI_OK){
+        float glyph=metrics.fAscent+fabsf(metrics.fDescent);
+        if(glyph>0 && rect.fH>glyph)offset=roundf((rect.fH-glyph)*0.5f);
+    }
+    xui_text_item_t item={.iSize=sizeof(item),.pFont=font,.sText="-",.iTextSize=-1,.iFlags=XUI_TEXT_SHAPE_DEFAULT};
+    xui_rect_t mark={rect.fX+4,rect.fY+offset,8,rect.fH-offset};
+    return proxy.drawText(&proxy,draw,&item,mark,color,XUI_TEXT_ALIGN_LEFT|XUI_TEXT_ALIGN_TOP|XUI_TEXT_CLIP);
+}
+
+static int installFoldGutter(xide_app* app,xui_widget editor)
+{
+    xui_code_margin_model model=xuiCodeEditGetMargins(editor);
+    int count=xuiCodeMarginModelGetCount(model);
+    for(int i=0;i<count;++i){
+        xui_code_margin_info_t margin={.iSize=sizeof(margin)};
+        TRY(xuiCodeMarginModelGet(model,i,&margin));
+        if(margin.iKind!=XUI_CODE_MARGIN_FOLD)continue;
+        /* Keep the native margin identity and its click handler. Preferences
+         * reload the defaults, so install the painter after each reload. */
+        xui_code_margin_desc_t desc={.iSize=sizeof(desc),.iId=margin.iId,.iKind=margin.iKind,
+            .fWidth=margin.fWidth,.iFlags=margin.iFlags,.onRender=paintFold,.pUser=&app->foldGutter};
+        return xuiCodeMarginModelAdd(model,&desc);
+    }
+    return XUI_OK;
+}
+
 int xidePreferencesEditor(xide_app* a,xui_widget editor,const xide_settings_options* o)
 {
-    (void)a;if(!editor)return XUI_OK;
+    if(!editor)return XUI_OK;
     TRY(xuiCodeEditSetTabColumns(editor,o->tabColumns));TRY(xuiCodeEditSetIndentColumns(editor,o->indentColumns));
     TRY(xuiCodeEditSetExpandTabs(editor,o->expandTabs));TRY(xuiCodeEditSetWordWrap(editor,o->wordWrap));
     int lines=0,markers=0,fold=0,diagnostics=0;
     TRY(xuiCodeEditGetDefaultMargins(editor,&lines,&markers,&fold,&diagnostics));
     TRY(xuiCodeEditSetDefaultMargins(editor,o->lineNumbers,markers,o->foldMargin,diagnostics));
+    if(a && o->foldMargin)TRY(installFoldGutter(a,editor));
     int automatic=0,minimum=0,maximum=0;float delay=0;
     TRY(xuiCodeEditGetCompletionOptions(editor,&automatic,&minimum,&maximum,&delay));
     TRY(xuiCodeEditSetCompletionOptions(editor,o->completion,minimum,maximum,delay));

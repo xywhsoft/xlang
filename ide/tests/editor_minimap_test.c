@@ -2,6 +2,7 @@
 #include "app/xide_app.h"
 #include "ui/editor_view.h"
 #include "platform/path.h"
+#include "services/preferences.h"
 #include "theme/theme.h"
 #include <windows.h>
 #include <math.h>
@@ -18,6 +19,66 @@ typedef struct fixture {
 } fixture;
 #define CHECK(expr) do { ++f->checks; if(!(expr)) { fprintf(stderr,"editor_minimap_test:%d: %s\n",__LINE__,#expr); f->failed=1; goto cleanup; } } while(0)
 static int frame(xide_app* app) { return xideAppFrame(app)==XGE_OK && !app->frameError; }
+
+/* Compare the actual gutter pixels to CodeEdit's default renderer. Keep
+ * the caret, scrollbars and status text outside the comparison. */
+static int gutterPixels(xide_app* app,xui_widget editor,xui_rect_t* area,unsigned char* pixels)
+{
+    xui_code_margin_model model=xuiCodeEditGetMargins(editor);
+    int id=0;
+    for(int i=0;i<xuiCodeMarginModelGetCount(model);++i){
+        xui_code_margin_info_t info={.iSize=sizeof(info)};
+        if(xuiCodeMarginModelGet(model,i,&info)!=XUI_OK)return 0;
+        if(info.iKind==XUI_CODE_MARGIN_FOLD)id=info.iId;
+    }
+    xui_rect_t world=xuiWidgetGetWorldRect(editor);
+    if(!id || xuiCodeMarginModelGetRect(model,id,world,area)!=XUI_OK)return 0;
+    int x=(int)lroundf(area->fX*app->dpiScale),y=(int)lroundf(world.fY*app->dpiScale);
+    int width=(int)lroundf(area->fW*app->dpiScale),height=(int)lroundf(100*app->dpiScale);
+    int w=0,h=0;
+    if(xideDpiSurfaceReadPixels(app->dpiProxy,app->target,NULL,0,&w,&h)!=XUI_OK ||
+       x<0 || y<0 || width<1 || width>32 || height>200 || x+width>w || y+height>h)return 0;
+    unsigned char* surface=malloc((size_t)w*h*4);
+    if(!surface)return 0;
+    int ok=xideDpiSurfaceReadPixels(app->dpiProxy,app->target,surface,w*4,&w,&h)==XUI_OK;
+    if(ok)for(int row=0;row<height;++row)
+        memcpy(pixels+row*width*4,surface+((y+row)*w+x)*4,width*4);
+    free(surface);
+    return ok;
+}
+
+static int foldGutter(fixture* f,xui_widget editor)
+{
+    xide_app* app=&f->app;
+    xui_code_fold_state folds=xuiCodeEditGetFoldState(editor);
+    xui_code_fold_range_t range={sizeof(range),0,4,0,XUI_CODE_FOLD_HEADER};
+    xui_rect_t area;
+    unsigned char native[32*200*4]={0},indexed[sizeof(native)]={0},moved[sizeof(native)]={0};
+    CHECK(xuiCodeEditSetScroll(editor,0,0)==XUI_OK);
+    CHECK(xuiCodeFoldStateSetRanges(folds,&range,1)==XUI_OK);
+    CHECK(xuiCodeEditSetDefaultMargins(editor,1,0,1,0)==XUI_OK && frame(app));
+    CHECK(gutterPixels(app,editor,&area,native));
+    CHECK(xidePreferencesEditor(app,editor,xideSettingsOptions(&app->preferences))==XUI_OK && frame(app));
+    CHECK(app->foldGutter.editor==editor && gutterPixels(app,editor,&area,indexed));
+    CHECK(!memcmp(native,indexed,sizeof(native)));
+    /* A range can move without changing the document or the number of ranges. */
+    range.iStartLine=1;
+    CHECK(xuiCodeFoldStateSetRanges(folds,&range,1)==XUI_OK && frame(app));
+    CHECK(gutterPixels(app,editor,&area,moved) && memcmp(moved,indexed,sizeof(moved)));
+    range.iStartLine=0;
+    CHECK(xuiCodeFoldStateSetRanges(folds,&range,1)==XUI_OK && frame(app));
+    float x=area.fX+area.fW/2,y=area.fY+10;
+    for(int i=0;i<2;++i){
+        int visible=-1;
+        CHECK(xuiInputPointerDown(app->context,x,y,XUI_POINTER_BUTTON_LEFT,XUI_POINTER_BUTTON_LEFT)==XUI_OK &&
+              xuiInputPointerUp(app->context,x,y,XUI_POINTER_BUTTON_LEFT,0)==XUI_OK && frame(app));
+        CHECK(xuiCodeFoldStateIsLineVisible(folds,1,&visible)==XUI_OK && visible==i);
+    }
+    xuiCodeFoldStateClear(folds);
+    return frame(app);
+cleanup:
+    return 0;
+}
 static int minimap(xui_widget editor)
 {
     int visible=0;float width=0;
@@ -60,6 +121,7 @@ static int run(void* user)
                 property.tValue.iColor==((ideThemeColor(theme,IDE_ACCENT)&0xffffff00u)|46u));
             for(int dpi=0;dpi<3;++dpi) {
                 app->dpiOverride=dpi==0?1.0f:dpi==1?1.25f:2.0f;CHECK(frame(app));
+                if(theme==IDE_THEME_GRAPHITE || theme==IDE_THEME_CLASSIC)CHECK(foldGutter(f,edit));
                 CHECK(minimap(edit) && !xuiWidgetGetVisible(xuiCodeEditGetVScrollBarWidget(edit)));
                 xui_rect_t map=xuiCodeEditGetMinimapRect(edit),world=xuiWidgetGetWorldRect(edit);
                 CHECK(map.fW>0 && map.fW<=96.0f && map.fH>0 && map.fX+map.fW<=world.fW+0.01f);

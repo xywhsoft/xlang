@@ -13,7 +13,21 @@ typedef struct dpi_font { unsigned magic; xui_font base,raw,pending; float size;
     struct dpi_font* next; } dpi_font;
 typedef struct dpi_surface { unsigned magic; xui_surface raw,pending; xui_surface_desc_t desc; float factor; uint32_t generation; struct dpi_surface* next; } dpi_surface;
 typedef struct dpi_draw { unsigned magic; xui_draw_context raw; dpi_surface* target; float scale; xui_rect_t clip; int clipped; } dpi_draw;
-struct xide_dpi_proxy { xui_proxy_t raw; float scale; dpi_font* fonts; dpi_surface* surfaces; int draws; };
+enum { DPI_CACHE_SLOTS=128, DPI_CACHE_BYTES=96 };
+typedef struct dpi_run {
+    xui_font font;
+    int length;
+    char text[DPI_CACHE_BYTES];
+    xui_text_shape_t shape;
+} dpi_run;
+struct xide_dpi_proxy {
+    xui_proxy_t raw;
+    float scale;
+    dpi_font* fonts;
+    dpi_surface* surfaces;
+    int draws;
+    dpi_run runs[DPI_CACHE_SLOTS];
+};
 static xide_dpi_proxy* state(xui_proxy proxy) { return proxy ? proxy->pUser : NULL; }
 static dpi_font* font(xui_font value) { dpi_font* f=(dpi_font*)value; return f && f->magic==FONT_MAGIC ? f : NULL; }
 static dpi_surface* surface(xui_surface value) { dpi_surface* s=(dpi_surface*)value; return s && s->magic==SURFACE_MAGIC ? s : NULL; }
@@ -207,9 +221,20 @@ static int drawTextShapeRangeSpans(xui_proxy p,xui_draw_context value,const xui_
     return result==XUI_OK ? s->raw.drawTextShapeRangeSpans(&s->raw,d->raw,&physical,start,end,rect(area,d->scale),color,flags,offset,spans,count) : result;
 }
 
+static void forgetRuns(xide_dpi_proxy* s,xui_font raw)
+{
+    for(int i=0;i<DPI_CACHE_SLOTS;++i){
+        dpi_run* run=s->runs+i;
+        if(run->font && (!raw || run->font==raw)){
+            if(run->shape.pPaint)xuiTextShapeFree(&run->shape);
+            *run=(dpi_run){0};
+        }
+    }
+}
 static void fontDestroy(xui_proxy p,xui_font value)
 {
     xide_dpi_proxy* s=state(p); dpi_font* f=font(value); if(!s || !f) return;
+    forgetRuns(s,f->raw);
     dpi_font** at=&s->fonts; while(*at && *at!=f) at=&(*at)->next; if(*at) *at=f->next;
     if(f->raw!=f->base) { s->raw.fontDestroy(&s->raw,f->raw); } s->raw.fontDestroy(&s->raw,f->base); if(f->pending) s->raw.fontDestroy(&s->raw,f->pending); f->magic=0; free(f);
 }
@@ -369,18 +394,74 @@ static int drawCircleFill(xui_proxy pProxy, xui_draw_context pDraw, float fX, fl
 static int drawCircleStroke(xui_proxy pProxy, xui_draw_context pDraw, float fX, float fY, float fRadius, float fWidth, uint32_t iColor)
 { xide_dpi_proxy* s=state(pProxy); if(!s) return XUI_ERROR_INVALID_ARGUMENT;return s->raw.drawCircleStroke(&s->raw,rawDraw(pDraw),fX*drawScale(pDraw),fY*drawScale(pDraw),fRadius*drawScale(pDraw),fWidth*drawScale(pDraw),iColor); }
 
+/* Reuse short, self-contained ASCII runs in the physical font. Shape on
+ * the second occurrence only. Paint attributes, viewport and spans remain
+ * per draw. Keep the native path for contextual and complex text. */
+static int drawRun(xide_dpi_proxy* s,xui_draw_context draw,const xui_text_item_t* item,
+    xui_rect_t area,uint32_t color,uint32_t flags,const xui_text_paint_span_t* spans,int count)
+{
+    if(!s->raw.textShape || !s->raw.drawTextShapeRangeSpans || !draw || !item->sText ||
+       item->iFlags!=XUI_TEXT_SHAPE_DEFAULT || flags!=XUI_TEXT_CLIP || item->sContext ||
+       item->iContextSize || item->iContextOffset || item->sLanguage || item->iScript ||
+       item->pShape || item->iRangeStart || item->iRangeEnd || item->pPaintSpans ||
+       item->iPaintSpanCount || item->fDrawOffsetX || item->iTextSize < -1 ||
+       item->iTextSize>DPI_CACHE_BYTES)return XUI_ERROR_UNSUPPORTED;
+    int n=item->iTextSize;
+    if(n<0)n=(int)strnlen(item->sText,DPI_CACHE_BYTES+1);
+    if(!n || n>DPI_CACHE_BYTES || (!spans && n>10))return XUI_ERROR_UNSUPPORTED;
+    uint32_t hash=2166136261u;
+    for(int i=0;i<n;++i){
+        unsigned char byte=(unsigned char)item->sText[i];
+        if(byte<32 || byte>126)return XUI_ERROR_UNSUPPORTED;
+        if(!spans && (byte<'0' || byte>'9') && byte!='-')return XUI_ERROR_UNSUPPORTED;
+        hash=(hash^byte)*16777619u;
+    }
+    dpi_run* run=s->runs+hash%DPI_CACHE_SLOTS;
+    if(run->font!=item->pFont || run->length!=n || memcmp(run->text,item->sText,n)){
+        if(run->shape.pPaint)xuiTextShapeFree(&run->shape);
+        run->font=item->pFont;
+        run->length=n;
+        memcpy(run->text,item->sText,n);
+        return XUI_ERROR_UNSUPPORTED;
+    }
+    if(!run->shape.pPaint){
+        xui_text_item_t keep=*item;
+        keep.iFlags|=XUI_TEXT_SHAPE_RETAIN_PAINT;
+        /* Retaining glyphs is optional. A low-memory miss must still allow
+         * the normal draw and must not replace the caller's diagnostic. */
+        xui_text_shape_t shape={.iSize=sizeof(shape)};
+        xerror* prior=xrtTakeError();
+        int result=s->raw.textShape(&s->raw,&keep,&shape);
+        if(result==XUI_OK && shape.pPaint && shape.iPaintBytes<=16384)
+            run->shape=shape;
+        else
+            xuiTextShapeFree(&shape);
+        xrtErrorFree(xrtTakeError());
+        if(prior)xrtSetErrorTake(prior);
+        if(!run->shape.pPaint)return XUI_ERROR_UNSUPPORTED;
+    }
+    return s->raw.drawTextShapeRangeSpans(&s->raw,draw,&run->shape,0,n,area,color,flags,0,spans,count);
+}
 static int drawText(xui_proxy p,xui_draw_context value,const xui_text_item_t* input,xui_rect_t area,uint32_t color,uint32_t flags)
 {
     xide_dpi_proxy* s=state(p); xui_text_item_t item; xui_text_shape_t borrowed;
     int result=mapTextItem(s,input,1,&item,&borrowed);
-    return result==XUI_OK ? s->raw.drawText(&s->raw,rawDraw(value),&item,rect(area,drawScale(value)),color,flags) : result;
+    if(result!=XUI_OK)return result;
+    area=rect(area,drawScale(value));
+    int cached=drawRun(s,rawDraw(value),&item,area,color,flags,NULL,0);
+    if(cached!=XUI_ERROR_UNSUPPORTED)return cached;
+    return s->raw.drawText(&s->raw,rawDraw(value),&item,area,color,flags);
 }
 static int drawTextSpans(xui_proxy p,xui_draw_context value,const xui_text_item_t* input,
     xui_rect_t area,uint32_t color,uint32_t flags,const xui_text_paint_span_t* spans,int count)
 {
     xide_dpi_proxy* s=state(p); xui_text_item_t item; xui_text_shape_t borrowed;
     int result=mapTextItem(s,input,1,&item,&borrowed);
-    return result==XUI_OK ? s->raw.drawTextSpans(&s->raw,rawDraw(value),&item,rect(area,drawScale(value)),color,flags,spans,count) : result;
+    if(result!=XUI_OK)return result;
+    area=rect(area,drawScale(value));
+    int cached=drawRun(s,rawDraw(value),&item,area,color,flags,spans,count);
+    if(cached!=XUI_ERROR_UNSUPPORTED)return cached;
+    return s->raw.drawTextSpans(&s->raw,rawDraw(value),&item,area,color,flags,spans,count);
 }
 
 static int clipboardSetItems(xui_proxy pProxy, const xui_clipboard_item_t* pItems, int iItemCount)
@@ -417,6 +498,7 @@ int xideDpiProxySetScale(xide_dpi_proxy* s,float scale)
         for(dpi_surface* item=s->surfaces;item;item=item->next) { if(item->pending) s->raw.surfaceDestroy(&s->raw,item->pending); item->pending=NULL; }
         return result;
     }
+    forgetRuns(s,NULL);
     for(dpi_font* f=s->fonts;f;f=f->next) { if(f->raw!=f->base) s->raw.fontDestroy(&s->raw,f->raw); f->raw=f->pending; f->pending=NULL; }
     for(dpi_surface* item=s->surfaces;item;item=item->next) if(item->pending) { s->raw.surfaceDestroy(&s->raw,item->raw); item->raw=item->pending; item->pending=NULL; item->factor=scale; bump((xui_surface)item); }
     s->scale=scale; return XUI_OK;
