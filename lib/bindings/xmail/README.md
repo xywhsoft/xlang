@@ -1,6 +1,6 @@
 # xmail 离线邮件练习
 
-这里使用 XRT 的邮件内容模块。源码、静态归档和动态库候选已映射 89 个公开函数中的 47 个，提供借用输入的消息视图、四种游标和拥有独立存储的 MIME 树。尚未接入网络传输，SMTP、POP3 和 IMAP 将分别作为独立包。旧组合包的调用方还不能切换到这个候选。
+这里使用 XRT 的邮件内容模块。当前候选已映射 89 个公开函数中的 60 个，支持读写字段、遍历消息、解析 MIME 树、分段组装和增量点号转义。尚未接入网络传输，SMTP、POP3 和 IMAP 将分别作为独立包。旧组合包的调用方还不能切换到这个候选。
 
 ## 从邮件字段到附件
 
@@ -17,6 +17,9 @@ xl run lib/bindings/xmail/examples/read_multipart.xl
 xl run lib/bindings/xmail/examples/read_tree.xl
 xl run lib/bindings/xmail/examples/read_attachment.xl
 xl run lib/bindings/xmail/examples/limit_tree.xl
+xl run lib/bindings/xmail/examples/build_message.xl
+xl run lib/bindings/xmail/examples/build_multipart.xl
+xl run lib/bindings/xmail/examples/write_dot_stream.xl
 ```
 
 1. [展开字段](examples/compose_header.xl)先验证名称和值，再把折行还原成一行。输出 `Weekly report`。生成的新字段包含末尾的 CRLF。
@@ -29,6 +32,9 @@ xl run lib/bindings/xmail/examples/limit_tree.xl
 8. [读取 MIME 树](examples/read_tree.xl)比较带传输编码的原文和解码后的字节。输出 `decoded bytes 10`。
 9. [提取附件](examples/read_attachment.xl)先检查节点的元数据，再取出需要的附件。输出 `attachment bytes 3`。
 10. [限制解析深度](examples/limit_tree.xl)用同一封转发邮件观察一层与两层上限的区别。输出 `total parts 2`。
+11. [组装邮件](examples/build_message.xl)依次写主题、空行和正文，用回调收集字节。输出 `message bytes 23`。
+12. [写入并读回附件](examples/build_multipart.xl)为正文和附件分别写字段，再用 MIME 树验证内容。输出 `parts 2`。
+13. [处理跨块换行](examples/write_dot_stream.xl)把 CR 和 LF 拆到两次调用中，观察下一行开头的点号如何转义。输出 `wire bytes 19`。
 
 ## 接口约定
 
@@ -70,6 +76,18 @@ XRT 新分配的结果通过显式指针和长度交给编译器处理所有权�
 
 参见[嵌套消息和附件](test/tree_contract.xl)及[格式错误、资源限制和分配失败](test/tree_failures.xl)。
 
+## 分段输出和回调
+
+`Builder.init(sink)` 持有回调，直到释放组装器。`header` 写普通字段，`wordHeader` 编码非 ASCII 内容，`headerBlock` 接受以 CRLF 结束且不含空行的完整字段块。`addressHeader` 和 `addressList` 的数量参数传 `-1` 时要求两个数组等长。非负值是上限，实际取姓名数、地址数和上限三者中的最小值。要求精确数量时，请先检查两个数组的长度。
+
+`headersEnd()` 写空行并切换到正文。`body(data)` 接受任意字节，不自动编码附件。用 `partBegin` 开始新分段，用 `multipart` 写结束分隔线。`written` 统计已被回调接受的字节，`tail()` 复制最后至多两个字节。`finish()` 完成组装，仍需要在 `finally` 中调用 `close()` 释放对象。
+
+`DotWriter` 的 `write` 和 `finish` 分别接收当次回调。输入块末尾的 CR 会保留到下次写入，缺少 LF 时可补齐后重试。`finish(sink)` 会写出终止行，直接关闭不会补写。
+
+`WriteProc` 在调用期间借用 `WriteChunk`。只统计长度时读 `chunk.size`，需要保留数据时调用 `chunk.copy()`。回调返回 `false` 或抛错后，组装器进入 `XMAIL_BUILDER_FAILED`，点号写入器标记为 `finished`。回调不能递归写同一个对象。回调内关闭会立即使别名失效，底层存储等活动调用返回后再释放。
+
+参见[完整往返](test/stream_contract.xl)、[拒写、重试及回调内关闭](test/stream_failures.xl)和[分配故障与恢复](test/stream_allocations.xl)。
+
 ## 开发验收
 
 将 `$xl` 指向隔离目录中的编译器，`$xrt` 指向上游 Git 仓库，`$sdk` 指向配套的头文件目录，`$out` 使用新的验收目录。原生包要求编译器旁的 `extlibs/xmail` 尚不存在。不要覆盖旧组合包。
@@ -84,4 +102,6 @@ python tools/check_xmail_bench.py --xl $xl --workload message --linkage static -
 python tools/check_xmail_bench.py --xl $xl --workload message --linkage dynamic --pairs 21 --warm 256 --out "$out/message-dynamic"
 python tools/check_xmail_bench.py --xl $xl --workload tree --linkage static --pairs 21 --warm 128 --out "$out/tree-static"
 python tools/check_xmail_bench.py --xl $xl --workload tree --linkage dynamic --pairs 21 --warm 128 --out "$out/tree-dynamic"
+python tools/check_xmail_bench.py --xl $xl --workload stream --linkage static --pairs 21 --warm 128 --out "$out/stream-static"
+python tools/check_xmail_bench.py --xl $xl --workload stream --linkage dynamic --pairs 21 --warm 128 --out "$out/stream-dynamic"
 ```

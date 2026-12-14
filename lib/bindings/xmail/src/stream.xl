@@ -1,0 +1,53 @@
+export const c_uint XMAIL_MULTIPART_FIRST = 1
+export const c_uint XMAIL_MULTIPART_NEXT = 2
+export const c_uint XMAIL_MULTIPART_CLOSE = 3
+
+export const c_uint XMAIL_BUILDER_HEADERS = 0
+export const c_uint XMAIL_BUILDER_BODY = 1
+export const c_uint XMAIL_BUILDER_CLOSED = 2
+export const c_uint XMAIL_BUILDER_FAILED = 3
+
+export extern "const xbytesview*" class WriteChunk @header("xlang_xmail_stream.h") @lifetime("callback")
+    native point handle
+    extern "Size" @no_raise @c_field get size() as c_size
+    extern "xl6MailChunkCopy" @no_raise @c_result("bytes_view") func copy() as bytes
+end
+
+export typedef WriteProc = func(WriteChunk) as bool
+
+extern "xl6MailDropDotWriter" @header("xlang_xmail_stream.h") @no_raise @nonblocking @c_result("local_drop") func _dropDotWriter(DotWriter writer)
+
+export extern "xmaildotwriter*" class DotWriter @header("xlang_xmail_stream.h") @lifetime("owned") @policy("xl6MailDotWriterPolicy") @scope("XL6MailStreamCall")
+    native point handle
+
+    static extern "xl6MailDotWriterInit" @no_raise @c_result("owned_view") @factory(0,0,_dropDotWriter) func init() as DotWriter
+    extern "LineStart" @c_field get lineStart() as bool
+    extern "PendingCr" @c_field get pendingCr() as bool
+    extern "Finished" @c_field get finished() as bool
+    extern "xl6MailDotWriterWrite" @no_raise @c_bytes_view(0) @c_sync_callback(1,-1,0,"last","xlang_xmail_stream.h") @c_result("bool_status") func write(bytes data, WriteProc sink)
+    extern "xl6MailDotWriterFinish" @no_raise @c_sync_callback(0,-1,0,"last","xlang_xmail_stream.h") @c_result("bool_status") func finish(WriteProc sink)
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+extern "xl6MailDropBuilder" @header("xlang_xmail_stream.h") @no_raise @nonblocking @c_result("local_drop") func _dropBuilder(Builder builder)
+
+export extern "xmailbuilder*" class Builder @header("xlang_xmail_stream.h") @lifetime("owned") @policy("xl6MailBuilderPolicy") @scope("XL6MailStreamCall")
+    native point handle
+
+    static extern "xl6MailBuilderInit" @no_raise @c_owned_callback(0,-1,"XL6MailWriteOwner",0) @c_result("owned_view") @factory(3,0,_dropBuilder) func init(WriteProc sink) as Builder
+    extern "Written" @c_field get written() as c_size
+    extern "State" @c_field get state() as c_uint
+    extern "TailSize" @c_field get tailSize() as c_size
+    extern "Busy" @c_field get busy() as bool
+    extern "xl6MailBuilderTail" @no_raise @c_const(0) @c_result("bytes_view") func tail() as bytes
+    extern "xrtMailBuilderHeader" @no_raise @c_text_view(0) @c_text_view(1) @c_result("bool_status") func header(string name, string value, c_size lineSize=0)
+    extern "xrtMailBuilderWordHeader" @no_raise @c_text_view(0) @c_text_view(1) @c_result("bool_status") func wordHeader(string name, string value, c_uint encoding, c_size lineSize=0)
+    extern "xrtMailBuilderAddressHeader" @no_raise @c_text_view(0) @c_array_group(2,1,2,"size_t",3) @c_array_record(2,"xmailaddress") @c_array_span_field(2,"Name.Data","Name.Size",0,"const char*","size_t") @c_array_span_field(2,"Address.Data","Address.Size",1,"const char*","size_t") @c_result("bool_status") func addressHeader(string name, array<string> names, array<string> addresses, int count, c_uint encoding, c_uint flags, c_size lineSize=0)
+    extern "xrtMailBuilderHeaderBlock" @no_raise @c_text_view(0) @c_result("bool_status") func headerBlock(string block)
+    extern "xrtMailBuilderHeadersEnd" @no_raise @c_result("bool_status") func headersEnd()
+    extern "xrtMailBuilderBody" @no_raise @c_span(0,"const void*","size_t") @c_result("bool_status") func body(bytes data)
+    extern "xrtMailBuilderMultipart" @no_raise @c_text_view(0) @c_result("bool_status") func multipart(string boundary, c_uint mark)
+    extern "xrtMailBuilderPartBegin" @no_raise @c_text_view(0) @c_result("bool_status") func partBegin(string boundary, c_uint mark)
+    extern "xrtMailBuilderFinish" @no_raise @c_result("bool_status") func finish()
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

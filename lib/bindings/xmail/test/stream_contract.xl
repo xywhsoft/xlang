@@ -1,0 +1,156 @@
+import "xmail" as mail
+
+class Output
+    Buffer data = Buffer(256)
+    mail.WriteChunk? last = null
+    int calls = 0
+end
+
+func save(Output target, mail.WriteChunk chunk) as bool
+    target.calls += 1
+    assert chunk.size > c_size(0)
+    target.last = chunk
+    auto value = chunk.copy()
+    assert int(chunk.size) == value.length
+    return target.data.append(value)
+end
+
+func expired(Output target)
+    auto part = target.last
+    if part == null then throw RuntimeError "expected output" end
+    int refused = 0
+    try
+        auto n = part.size
+    catch Error
+        refused += 1
+    end
+    try
+        part.copy()
+    catch Error
+        refused += 1
+    end
+    assert refused == 2
+end
+
+func open(Output target) as mail.Builder
+    return mail.Builder.init(func(mail.WriteChunk chunk) as bool
+        return save(target, chunk)
+    end)
+end
+
+func fields()
+    auto output = Output()
+    auto builder = open(output)
+    try
+        assert builder.state == mail.XMAIL_BUILDER_HEADERS and not builder.busy
+        assert builder.written == c_size(0) and builder.tailSize == c_size(0) and builder.tail() == b""
+        builder.header("MIME-Version", "1.0")
+        expired(output)
+        builder.wordHeader("Subject", "邮件", mail.XMAIL_WORD_BASE64)
+        array<string> names = ["Alice", "Bob"]
+        array<string> addresses = ["alice@example.org", "bob@example.org"]
+        builder.addressHeader("To", names, addresses, -1, mail.XMAIL_WORD_BASE64, mail.XMAIL_ADDRESS_DEFAULT)
+        builder.addressHeader("Cc", names, addresses, 1, mail.XMAIL_WORD_Q, mail.XMAIL_ADDRESS_DEFAULT)
+        builder.addressHeader("Bcc", names, ["alice@example.org"], 3, mail.XMAIL_WORD_Q, mail.XMAIL_ADDRESS_DEFAULT)
+        builder.headerBlock("X-Test: one\r\nX-Test: two\r\n")
+        builder.headersEnd()
+        assert builder.state == mail.XMAIL_BUILDER_BODY and builder.tail() == b"\r\n"
+        builder.body(b"")
+        assert output.calls == 7
+        builder.body(b"x\x00y")
+        assert builder.tailSize == c_size(2) and builder.tail() == b"\x00y"
+        builder.body(b"\xff")
+        assert builder.tail() == b"y\xff"
+        builder.finish()
+        assert builder.state == mail.XMAIL_BUILDER_CLOSED and output.calls == 9
+        auto wire = output.data.toBytes()
+        bytes recipient = b"To: Alice <alice@example.org>, Bob <bob@example.org>\r\nCc: Alice <alice@example.org>\r\n"
+        assert wire == b"MIME-Version: 1.0\r\nSubject: =?UTF-8?B?6YKu5Lu2?=\r\n" + recipient + b"Bcc: Alice <alice@example.org>\r\nX-Test: one\r\nX-Test: two\r\n\r\nx\x00y\xff"
+        assert int(builder.written) == wire.length
+        expired(output)
+    finally
+        builder.close()
+    end
+    expired(output)
+end
+
+func multipart()
+    auto output = Output()
+    auto builder = open(output)
+    try
+        builder.header("Content-Type", "multipart/mixed; boundary=mail")
+        builder.headersEnd()
+        builder.partBegin("mail", mail.XMAIL_MULTIPART_FIRST)
+        assert builder.state == mail.XMAIL_BUILDER_HEADERS
+        builder.header("Content-Type", "text/plain")
+        builder.headersEnd()
+        builder.body(b"notes\r\n")
+        builder.partBegin("mail", mail.XMAIL_MULTIPART_NEXT)
+        builder.header("Content-Disposition", "attachment; filename=data.bin")
+        builder.header("Content-Transfer-Encoding", "base64")
+        builder.headersEnd()
+        builder.body(b"AAEC")
+        builder.multipart("mail", mail.XMAIL_MULTIPART_CLOSE)
+        builder.finish()
+        assert int(builder.written) == output.data.toBytes().length
+    finally
+        builder.close()
+    end
+    auto tree = mail.Tree.parse(output.data.toBytes())
+    try
+        auto root = tree.root()
+        assert tree.partCount == c_size(3) and root.childCount == c_size(2)
+        assert (root.child(c_size(0)).data() ?? b"") == b"notes"
+        auto file = root.child(c_size(1))
+        assert file.attachment and (file.fileName() ?? b"") == b"data.bin"
+        assert (file.data() ?? b"") == b"\x00\x01\x02"
+    finally
+        tree.close()
+    end
+end
+
+func incremental()
+    auto output = Output()
+    auto sink = func(mail.WriteChunk chunk) as bool
+        return save(output, chunk)
+    end
+    auto writer = mail.DotWriter.init()
+    try
+        assert writer.lineStart and not writer.pendingCr and not writer.finished
+        writer.write(b".", sink)
+        assert not writer.lineStart
+        expired(output)
+        writer.write(b"one\r", sink)
+        writer.write(b"", sink)
+        assert writer.pendingCr
+        writer.write(b"\nsecond\x00\r\n", sink)
+        assert writer.lineStart and not writer.pendingCr
+        writer.write(b"..last", sink)
+        writer.finish(sink)
+        assert writer.finished
+        expired(output)
+    finally
+        writer.close()
+    end
+    auto wire = output.data.toBytes()
+    assert wire == b"..one\r\nsecond\x00\r\n...last\r\n.\r\n"
+    assert mail.dotDecode(wire, true) == b".one\r\nsecond\x00\r\n..last\r\n"
+    auto empty = mail.DotWriter.init()
+    auto endOutput = Output()
+    try
+        empty.finish(func(mail.WriteChunk chunk) as bool
+            return save(endOutput, chunk)
+        end)
+        assert endOutput.data.toBytes() == b".\r\n"
+    finally
+        empty.close()
+    end
+end
+
+func main(...) as int
+    fields()
+    multipart()
+    incremental()
+    println("xmail builder, multipart round trip and incremental dot stream passed")
+    return 0
+end

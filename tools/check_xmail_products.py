@@ -78,11 +78,41 @@ def full_source(name, out, sdk):
     return "\n".join(lines) + "\n"
 
 
+def stream_mapping(table, source, adapter):
+    callback = table["callbacks"].get("xmailwriteproc", [])
+    if len(callback) != 1 or callback[0]["declaration"] != "typedef bool (*xmailwriteproc)(xbytesview Data, ptr pUserData);":
+        raise ValueError("unexpected xmail output callback ABI")
+    for pattern in (
+        r'export typedef WriteProc = func\(WriteChunk\) as bool$',
+        r'export extern "const xbytesview\*" class WriteChunk .*@lifetime\("callback"\)',
+        r'extern "xl6MailBuilderInit" .*@c_owned_callback\(0,-1,"XL6MailWriteOwner",0\).*init\(WriteProc sink\)',
+        r'extern "xl6MailDotWriterWrite" .*@c_sync_callback\(1,-1,0,"last","xlang_xmail_stream.h"\).*WriteProc sink\)',
+        r'extern "xl6MailDotWriterFinish" .*@c_sync_callback\(0,-1,0,"last","xlang_xmail_stream.h"\).*WriteProc sink\)',
+    ):
+        if not re.search(pattern, source, re.M):
+            raise ValueError(f"invalid stream callback binding: {pattern}")
+    for pattern in (
+        r'xl6MailBuilderInit\([^;{]*\)\s*\{(?:(?!\n\}).)*?!owner->Hold\(owner->reference.Data\)',
+        r'xl6MailDropBuilder\([^;{]*\)\s*\{[^}]*owner->Owner.Drop\(owner->Owner.reference.Data\)',
+        r'xl6MailBuilderPolicy\s*=\s*\{[^}]*\.TraceRaw\s*=\s*traceBuilder\b',
+        r'traceBuilder\([^;{]*\)\s*\{[^}]*visit\(builder->Owner.reference, user\)',
+        r'xrtMailBuilderInit\(&builder->Native, writeBuilderChunk, builder\)',
+        r'xrtMailDotWriterWrite\(writer, data, deliverChunk, &target\)',
+        r'xrtMailDotWriterFinish\(writer, deliverChunk, &target\)',
+    ):
+        if not re.search(pattern, adapter, re.S):
+            raise ValueError(f"invalid stream callback adapter: {pattern}")
+    return {"xmailwriteproc": {"declaration": callback[0]["declaration"], "binding": "WriteProc",
+                               "borrowed": "WriteChunk", "retained": ["Builder.init"],
+                               "synchronous": ["DotWriter.write", "DotWriter.finish"]}}
+
+
 def language_mapping(table):
     artifact = json.loads((PACKAGE / "xlang.package.json").read_bytes())["artifact"]
     source = "\n".join((PACKAGE / f).read_text(encoding="utf8") for f in artifact["xlSources"])
     adapter = "\n".join(p.read_text(encoding="utf8") for p in sorted((PACKAGE / "include").glob("*.h")))
     adapter += "\n" + "\n".join((PACKAGE / f).read_text(encoding="utf8") for f in artifact["cSources"])
+    callbacks = stream_mapping(table, source, adapter)
     mapping, constants, fields = {}, {}, {}
     owner = ""
     for raw in source.splitlines():
@@ -127,6 +157,14 @@ def language_mapping(table):
                 raise ValueError(f"duplicate getter: {member}")
             if "@c_field" in line:
                 access = symbol
+            elif member == "WriteChunk.copy":
+                if not re.search(rf"\b{symbol}\(const xbytesview\* chunk\)\s*\{{\s*return \*chunk;\s*\}}", adapter):
+                    raise ValueError("unmatched mail chunk getter")
+                access = "Data,Size"
+            elif member == "Builder.tail":
+                if not re.search(rf"\b{symbol}\([^;{{]+\)\s*\{{\s*return \(xbytesview\)\{{builder->Tail, builder->TailSize\}};", adapter):
+                    raise ValueError("unmatched mail tail getter")
+                access = "Tail,TailSize"
             else:
                 field = re.search(rf"\b{symbol}\([^;{{]+\)\s*\{{(?:(?!^\}}).)*?\breturn [^;]*?->([\w.]+)",
                                   adapter, re.S | re.M)
@@ -171,6 +209,12 @@ def language_mapping(table):
                 kind = "pointer and length to owned output"
             elif name == "xrtMailTreeParse":
                 kind = "owned tree containing upstream source copy and parts"
+            elif name == "xrtMailBuilderInit":
+                kind = "owned builder with retained output callback"
+            elif name == "xrtMailDotWriterInit":
+                kind = "owned incremental dot writer"
+            elif owner == "DotWriter":
+                kind = "synchronous output callback with reentry protection"
             elif "@factory" in line:
                 kind = "owned view retaining immutable input"
             elif method == "next":
@@ -184,7 +228,7 @@ def language_mapping(table):
 
     if not constants or not mapping or mapping.keys() & NETWORK:
         raise ValueError("incomplete or out-of-scope offline surface")
-    return mapping, constants, fields
+    return mapping, constants, fields, callbacks
 
 
 def resident_symbols():
@@ -195,7 +239,7 @@ def audit(xrt, sdk, out):
     out.mkdir(parents=True, exist_ok=False)
     lock, tables = locked_inputs(xrt, out)
     resident = resident_symbols()
-    mapping, constants, fields = language_mapping(tables["xmail"])
+    mapping, constants, fields, callbacks = language_mapping(tables["xmail"])
     env = dict(os.environ)
     flags = ["gcc", "-std=gnu11", "-Wall", "-Wextra", "-Werror", "-O2", "-I", sdk]
     proof = {"revision": lock["revision"], "sdkSha256": sha256(sdk / "xrt.h"), "hostSha256": sha256(HOST),
@@ -244,7 +288,7 @@ def audit(xrt, sdk, out):
     if missing := imports - resident:
         raise ValueError(f"offline object lacks resident symbols: {sorted(missing)}")
     proof["offline"] = {"exports": sorted(public), "resident": sorted(imports), "objectSha256": digest,
-                        "mapping": mapping, "constants": constants, "viewFields": fields}
+                        "mapping": mapping, "constants": constants, "viewFields": fields, "callbacks": callbacks}
     path = out / "report.json"
     write_text(path, json.dumps(proof, indent=2, sort_keys=True) + "\n")
     return path

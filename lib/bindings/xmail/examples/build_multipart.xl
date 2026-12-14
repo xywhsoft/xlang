@@ -1,0 +1,43 @@
+import "xmail" as mail
+
+func main(...) as int
+    auto message = Buffer(256)
+    auto builder = mail.Builder.init(func(mail.WriteChunk chunk) as bool
+        return message.append(chunk.copy())
+    end)
+    try
+        // 示例的两段内容都不会出现分隔行 --lesson。
+        builder.header("MIME-Version", "1.0")
+        builder.header("Content-Type", "multipart/mixed; boundary=lesson")
+        builder.headersEnd()
+
+        builder.partBegin("lesson", mail.XMAIL_MULTIPART_FIRST)
+        builder.header("Content-Type", "text/plain")
+        builder.headersEnd()
+        builder.body(b"See attachment.")
+
+        // 每段各有自己的字段和正文。AAEC 是三个字节 00 01 02 的 Base64。
+        builder.partBegin("lesson", mail.XMAIL_MULTIPART_NEXT)
+        builder.header("Content-Disposition", "attachment; filename=sample.bin")
+        builder.header("Content-Transfer-Encoding", "base64")
+        builder.headersEnd()
+        builder.body(b"AAEC")
+        builder.multipart("lesson", mail.XMAIL_MULTIPART_CLOSE)
+        builder.finish()
+    finally
+        builder.close()
+    end
+
+    // 用前面学过的 MIME 树读回刚才写出的邮件。
+    auto tree = mail.Tree.parse(message.toBytes())
+    try
+        auto root = tree.root()
+        assert (root.child(c_size(0)).data() ?? b"") == b"See attachment."
+        auto file = root.child(c_size(1))
+        assert file.attachment and (file.data() ?? b"") == b"\x00\x01\x02"
+        println("parts", root.childCount)
+    finally
+        tree.close()
+    end
+    return 0
+end

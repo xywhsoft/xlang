@@ -7,7 +7,7 @@ from check_xmail_content import check_installed
 
 PACKAGE = BINDINGS / "xmail"
 WORKLOADS = {"mime": ("encode", "decode"), "message": ("inspect", "lookup", "multipart", "reuse", "owned"),
-             "tree": ("inspect", "nested", "attachment")}
+             "tree": ("inspect", "nested", "attachment"), "stream": ("builder", "reuse", "dot")}
 
 
 def measure(xl, out, workload, mode, pairs, warm):

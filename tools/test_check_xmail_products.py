@@ -30,9 +30,14 @@ class MailSurfaceTests(unittest.TestCase):
         path.write_text(source.replace(before, after, 1), encoding="utf8")
 
     def test_coverage_counts_upstream_names_once(self):
-        mapping, constants, fields = mail.language_mapping(self.table)
-        self.assertEqual((len(self.table["functions"]), len(mapping), len(constants)), (89, 47, 50))
-        self.assertEqual((len(fields), sum(map(len, fields.values()))), (7, 67))
+        mapping, constants, fields, callbacks = mail.language_mapping(self.table)
+        self.assertEqual((len(self.table["functions"]), len(mapping), len(constants)), (89, 60, 57))
+        self.assertEqual((len(fields), sum(map(len, fields.values()))), (10, 77))
+        self.assertEqual(fields["WriteChunk"]["copy"], "Data,Size")
+        self.assertEqual(fields["Builder"]["tail"], "Tail,TailSize")
+        self.assertEqual(callbacks["xmailwriteproc"]["retained"], ["Builder.init"])
+        self.assertEqual(callbacks["xmailwriteproc"]["synchronous"], ["DotWriter.write", "DotWriter.finish"])
+        self.assertEqual(mapping["xrtMailBuilderBody"]["members"]["Builder.body"], "direct")
         self.assertEqual(fields["Part"]["child"], "Children")
         self.assertEqual(fields["Part"]["mediaParameters"], "ContentType.Parameters")
         self.assertEqual(fields["Tree"]["root"], "Root")
@@ -79,6 +84,26 @@ class MailSurfaceTests(unittest.TestCase):
         self.mutate("xlang.package.json", ', "native/tree.c"', "")
         with self.assertRaisesRegex(ValueError, "current cSources"):
             check_installed(self.package)
+
+    def test_stream_callback_lifetime_checked(self):
+        self.mutate("src/stream.xl", '@lifetime("callback")', '@lifetime("owned")')
+        with patch.object(mail, "PACKAGE", self.package), self.assertRaisesRegex(ValueError, "callback binding"):
+            mail.language_mapping(self.table)
+
+    def test_builder_must_trace_callback(self):
+        self.mutate("native/stream.c", ".TraceRaw = traceBuilder", ".TraceRaw = NULL")
+        with patch.object(mail, "PACKAGE", self.package), self.assertRaisesRegex(ValueError, "callback adapter"):
+            mail.language_mapping(self.table)
+
+    def test_builder_must_drop_callback(self):
+        self.mutate("native/stream.c", "owner->Owner.Drop(owner->Owner.reference.Data)", "true")
+        with patch.object(mail, "PACKAGE", self.package), self.assertRaisesRegex(ValueError, "callback adapter"):
+            mail.language_mapping(self.table)
+
+    def test_wrong_tail_size(self):
+        self.mutate("include/xlang_xmail_stream.h", "builder->TailSize", "builder->Written")
+        with patch.object(mail, "PACKAGE", self.package), self.assertRaisesRegex(ValueError, "tail getter"):
+            mail.language_mapping(self.table)
 
 
 if __name__ == "__main__":

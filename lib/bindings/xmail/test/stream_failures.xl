@@ -1,0 +1,189 @@
+import "xmail" as mail
+
+class Seen
+    mail.Builder? builder = null
+    int calls = 0
+    bool refused = false
+end
+
+func rejected()
+    for kind in range(2)
+        auto seen = Seen()
+        auto sink = func(mail.WriteChunk chunk) as bool
+            seen.calls += 1
+            if seen.calls == 1 then return true end
+            if kind == 0 then return false end
+            throw RuntimeError "mail sink failed"
+        end
+        auto builder = mail.Builder.init(sink)
+        try
+            builder.headersEnd()
+            bool refused = false
+            try
+                builder.body(b"x")
+            catch Error failure
+                if kind == 0 then
+                    assert failure.domain == "xrt.mail" and failure.code == mail.XMAIL_ERROR_CALLBACK
+                else
+                    assert failure.domain == "xlang" and failure.message == "mail sink failed"
+                end
+                refused = true
+            end
+            assert refused and seen.calls == 2 and not builder.busy
+            assert builder.state == mail.XMAIL_BUILDER_FAILED
+            assert builder.written == c_size(2) and builder.tail() == b"\r\n"
+            refused = false
+            try
+                builder.body(b"retry")
+            catch Error
+                refused = true
+            end
+            assert refused and seen.calls == 2
+        finally
+            builder.close()
+        end
+        seen.calls = 0
+        auto writer = mail.DotWriter.init()
+        try
+            bool refused = false
+            try
+                writer.write(b".abc", sink)
+            catch Error failure
+                if kind == 0 then
+                    assert failure.domain == "xrt.mail" and failure.code == mail.XMAIL_ERROR_CALLBACK
+                else
+                    assert failure.domain == "xlang" and failure.message == "mail sink failed"
+                end
+                refused = true
+            end
+            assert refused and seen.calls == 2 and writer.finished
+            refused = false
+            try
+                writer.finish(sink)
+            catch Error
+                refused = true
+            end
+            assert refused and seen.calls == 2
+        finally
+            writer.close()
+        end
+    end
+end
+
+func recovery()
+    auto output = Buffer(64)
+    auto sink = func(mail.WriteChunk chunk) as bool
+        return output.append(chunk.copy())
+    end
+    auto builder = mail.Builder.init(sink)
+    try
+        for k in range(5)
+            bool refused = false
+            try
+                if k == 0 then builder.body(b"early") end
+                if k == 1 then builder.headerBlock("X: early\r\n\r\n") end
+                if k == 2 then builder.addressHeader("To", ["A"], ["bad"], -1, mail.XMAIL_WORD_Q, mail.XMAIL_ADDRESS_DEFAULT) end
+                if k == 3 then builder.addressHeader("To", ["A", "B"], ["a@example.org"], -1, mail.XMAIL_WORD_Q, mail.XMAIL_ADDRESS_DEFAULT) end
+                if k == 4 then builder.addressHeader("To", ["A"], ["a@example.org"], -2, mail.XMAIL_WORD_Q, mail.XMAIL_ADDRESS_DEFAULT) end
+            catch Error failure
+                if k == 0 then assert failure.code == mail.XMAIL_ERROR_PROTOCOL end
+                if k == 1 then assert failure.domain == "xrt.mail" end
+                if k == 2 then assert failure.code == mail.XMAIL_ERROR_ADDRESS end
+                if k >= 3 then assert failure.domain == "xrt.core" end
+                refused = true
+            end
+            assert refused and builder.state == mail.XMAIL_BUILDER_HEADERS and builder.written == c_size(0)
+        end
+        builder.headersEnd()
+        builder.finish()
+        assert output.toBytes() == b"\r\n"
+    finally
+        builder.close()
+    end
+    auto writer = mail.DotWriter.init()
+    try
+        writer.write(b"ok\r", sink)
+        for k in range(2)
+            bool refused = false
+            try
+                if k == 0 then writer.write(b"bad", sink) else writer.finish(sink) end
+            catch Error failure
+                refused = failure.domain == "xrt.mail" and failure.code == mail.XMAIL_ERROR_LINE
+            end
+            assert refused and writer.pendingCr and not writer.finished
+            assert output.toBytes() == b"\r\nok"
+        end
+        writer.write(b"\n", sink)
+        writer.finish(sink)
+        assert output.toBytes() == b"\r\nok\r\n.\r\n"
+    finally
+        writer.close()
+    end
+end
+
+func nested()
+    for k in range(2)
+        auto seen = Seen()
+        auto builder = mail.Builder.init(func(mail.WriteChunk data) as bool
+            auto live = seen.builder
+            if live == null then return false end
+            assert live.busy and live.written == c_size(0)
+            if k == 1 then
+                live.close()
+            else
+                try
+                    live.header("Nested", "ignored")
+                catch Error failure
+                    seen.refused = failure.domain == "xrt.mail" and failure.code == mail.XMAIL_ERROR_CALLBACK
+                end
+            end
+            return true
+        end)
+        seen.builder = builder
+        builder.header("Key", "ok")
+        seen.builder = null
+        bool closed = false
+        try
+            auto written = builder.written
+            assert written == c_size(9)
+        catch Error
+            closed = true
+        end
+        assert closed == (k == 1) and seen.refused == (k == 0)
+        if not closed then builder.close() end
+        seen.refused = false
+        auto writer = mail.DotWriter.init()
+        auto alias = writer
+        writer.write(b"part", func(mail.WriteChunk data) as bool
+            if k == 1 then
+                alias.close()
+            else
+                try
+                    alias.finish(func(mail.WriteChunk nested) as bool
+                        return false
+                    end)
+                catch Error failure
+                    seen.refused = failure.domain == "xrt.mail" and failure.code == mail.XMAIL_ERROR_CALLBACK
+                end
+            end
+            return true
+        end)
+        closed = false
+        try
+            auto finished = writer.finished
+            assert not finished
+        catch Error
+            closed = true
+        end
+        assert closed == (k == 1) and seen.refused == (k == 0)
+        if not closed then writer.close() end
+    end
+end
+
+func main(...) as int
+    rejected()
+    recovery()
+    nested()
+    println("xmail stream callback errors, retry, reentry and close passed")
+    return 0
+end

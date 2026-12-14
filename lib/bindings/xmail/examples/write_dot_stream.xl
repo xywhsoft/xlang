@@ -1,0 +1,24 @@
+import "xmail" as mail
+
+func main(...) as int
+    auto wire = Buffer(64)
+    auto sink = func(mail.WriteChunk chunk) as bool
+        return wire.append(chunk.copy())
+    end
+    auto writer = mail.DotWriter.init()
+    try
+        // 两个输入块在 CR 和 LF 之间断开。写入器会记住未完成的换行。
+        writer.write(b"hello\r", sink)
+        assert writer.pendingCr
+        writer.write(b"\n.world", sink)
+        // 行首的点号要再写一次，最后单独一行点号表示结束。
+        writer.finish(sink)
+    finally
+        writer.close()
+    end
+    auto encoded = wire.toBytes()
+    assert encoded == b"hello\r\n..world\r\n.\r\n"
+    assert mail.dotDecode(encoded, true) == b"hello\r\n.world\r\n"
+    println("wire bytes", encoded.length)
+    return 0
+end

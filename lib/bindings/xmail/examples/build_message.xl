@@ -1,0 +1,21 @@
+import "xmail" as mail
+
+func main(...) as int
+    // 每次回调收到一小段数据。要在返回后保留内容，先复制这一段。
+    auto message = Buffer(64)
+    auto builder = mail.Builder.init(func(mail.WriteChunk chunk) as bool
+        return message.append(chunk.copy())
+    end)
+    try
+        builder.header("Subject", "Hello")
+        // 空行分隔邮件头和正文。
+        builder.headersEnd()
+        builder.body(b"Hi!\r\n")
+        builder.finish()
+        assert message.toBytes() == b"Subject: Hello\r\n\r\nHi!\r\n"
+        println("message bytes", builder.written)
+    finally
+        builder.close()
+    end
+    return 0
+end
