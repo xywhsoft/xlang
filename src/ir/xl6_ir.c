@@ -46,6 +46,7 @@ typedef struct XL6_IrReadIndex {
     size_t nativeSpecialCount;
     int nativeSpecialsIndexed;
     bool initializersOrdered;
+    bool foreignParametersOrdered;
 } XL6_IrReadIndex;
 
 #if defined(_WIN32) && defined(__TINYC__)
@@ -143,6 +144,18 @@ static void xl6IrOpenReadIndex(XL6_IrReadIndex* index, const XL6_IrModule* modul
         for (size_t i = 1; i < module->valueInitializerCount; ++i) {
             if (module->valueInitializers[i-1].declaration >= module->valueInitializers[i].declaration) {
                 index->initializersOrdered = false;
+                break;
+            }
+        }
+    }
+    /* Attribute rows for one declaration are normally contiguous. Never
+     * require this of a transformed module or use it across read scopes. */
+    if (module->foreignParameters && module->foreignParameterCount > 16 &&
+        module->foreignParameterCount <= module->foreignParameterCapacity) {
+        index->foreignParametersOrdered = true;
+        for (size_t i = 1; i < module->foreignParameterCount; ++i) {
+            if (module->foreignParameters[i-1].declaration > module->foreignParameters[i].declaration) {
+                index->foreignParametersOrdered = false;
                 break;
             }
         }
@@ -3900,6 +3913,8 @@ static int xl6IrAppendExitCleanupActions(XL6_IrModule* module, XL6_IrExitPlan* p
     return 1;
 }
 
+static int xl6IrValueDeclarationUsesInitializerAbi(const XL6_IrNode* declaration);
+
 static int xl6IrValueInitializerMayRaise(
     const XL6_IrModule* module, XL6_IrNodeId declaration)
 {
@@ -3944,7 +3959,10 @@ int xl6IrNodeRequiresThrowExitPlan(
            node->indexWriteErrorAbi == XL6_IR_ERROR_ABI_MAY_RAISE ||
            node->kind == XL6_IR_NODE_LOOP ||
            xl6IrNodeIsResolvedSyntaxCall(node) ||
-           xl6IrValueInitializerMayRaise(module, nodeId);
+           /* Only declarations admitted by the initializer builder can
+            * contribute an error through this table. */
+           (xl6IrValueDeclarationUsesInitializerAbi(node) &&
+            xl6IrValueInitializerMayRaise(module, nodeId));
 }
 
 int xl6IrNodeRequiresAnyExitPlan(
@@ -11493,6 +11511,25 @@ static int xl6IrBuildCAbiIsNumericScalar(XL6_IrCAbi abi)
     return xl6IrBuildCAbiIsIntegerScalar(abi) || abi == XL6_IR_C_ABI_F64 ||
            abi == XL6_IR_C_ABI_F32 ||
            abi == XL6_IR_C_ABI_C_FLOAT || abi == XL6_IR_C_ABI_C_DOUBLE;
+}
+
+/* Return a candidate range. Callers still check the declaration so an
+ * unsorted table or a lookup outside a read scope keeps first-match order. */
+static size_t xl6IrForeignParameterRange(const XL6_IrModule* module,
+    XL6_IrNodeId declaration, size_t* end)
+{
+    const XL6_IrReadIndex* index = xl6IrReadIndexFor(module);
+    size_t first = 0, last = module->foreignParameterCount;
+    *end = last;
+    if (!index || !index->foreignParametersOrdered) return 0;
+    while (first < last) {
+        size_t mid = first + (last - first) / 2;
+        if (module->foreignParameters[mid].declaration < declaration) first = mid + 1;
+        else last = mid;
+    }
+    while (last < *end && module->foreignParameters[last].declaration == declaration) ++last;
+    *end = last;
+    return first;
 }
 
 #include "src/ir/xl6_ir_foreign_region.c"
@@ -23958,7 +23995,8 @@ const XL6_ForeignParameterContract* xl6IrForeignParameterGet(const XL6_IrModule*
     size_t offset=(declaration->sourceKind==XL6_AST_NATIVE_EXTERN_FUNC || declaration->sourceKind==XL6_AST_GET ||
         declaration->sourceKind==XL6_AST_LET) && !(declaration->flags&XL6_AST_FLAG_STATIC) ? 1u : 0u;
     if(parameter<offset || parameter>=target->parameterCount)return NULL;
-    for(size_t i=0;i<module->foreignParameterCount;++i) {
+    size_t end;
+    for(size_t i=xl6IrForeignParameterRange(module,target->declaration,&end);i<end;++i) {
         const XL6_ForeignParameterContract* contract=&module->foreignParameters[i];
         if(contract->declaration==target->declaration && contract->parameter==parameter-offset)return contract;
     }
@@ -42102,6 +42140,8 @@ static int xl6IrVerifyModuleIndexed(const XL6_IrModule* module, XL6_DiagList* di
                                 : XL6_IR_RUNTIME_RESOURCE_KEY_ORDER_INVALID)) )
             return xl6IrDiag(diags, declaration,
                 "XLIR value initializer has no exact declaration/type/default ABI");
+        const XL6_IrReadIndex* index = xl6IrReadIndexFor(module);
+        if ( index && index->initializersOrdered ) continue;
         for ( prior = 0; prior < i; ++prior )
             if ( module->valueInitializers[prior].declaration == initializer->declaration )
                 return xl6IrDiag(diags, declaration,
@@ -42112,19 +42152,14 @@ static int xl6IrVerifyModuleIndexed(const XL6_IrModule* module, XL6_DiagList* di
         XL6_IrNodeId declarationId = (XL6_IrNodeId)(i + 1);
         XL6_IrNodeId explicitExpression;
         XL6_IrInitializerAbi defaultAbi;
-        size_t matches = 0;
-        size_t initializerIndex;
         if ( !xl6IrValueDeclarationUsesInitializerAbi(declaration) ) continue;
         explicitExpression = xl6IrValueDeclarationExplicitInitializer(module, declaration);
         defaultAbi = xl6IrDefaultValueInitializerAbi(module, declaration->storageType);
         if ( explicitExpression == XL6_IR_NODE_INVALID &&
              defaultAbi == XL6_IR_INITIALIZER_NONE ) continue;
-        for ( initializerIndex = 0;
-              initializerIndex < module->valueInitializerCount;
-              ++initializerIndex )
-            if ( module->valueInitializers[initializerIndex].declaration == declarationId )
-                matches += 1;
-        if ( matches != 1 ) return xl6IrDiag(diags, declaration,
+        /* The previous pass has proved uniqueness, including for unordered
+         * input. Only the presence of the required row remains to be checked. */
+        if ( !xl6IrValueInitializerGet(module, declarationId) ) return xl6IrDiag(diags, declaration,
             "XLIR value declaration has no unique canonical initializer ABI");
     }
     for ( i = 0; i < module->nativeHandleProjectCount; ++i ) {

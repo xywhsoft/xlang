@@ -4,7 +4,8 @@ static uint64 xl6IrRegionSpanLimits(const XL6_IrModule* module,uint32 declaratio
     if(module->foreignParameterCount>module->foreignParameterCapacity ||
         (module->foreignParameterCount && !module->foreignParameters))return UINT64_MAX;
     uint64 mask=0;
-    for(size_t i=0;i<module->foreignParameterCount;++i){
+    size_t end;
+    for(size_t i=xl6IrForeignParameterRange(module,declaration,&end);i<end;++i){
         const XL6_ForeignParameterContract* row=&module->foreignParameters[i];
         if(row->declaration!=declaration || !row->spanLimitIndexPlusOne)continue;
         if(row->parameter>=64 || row->spanLimitIndexPlusOne>64 ||

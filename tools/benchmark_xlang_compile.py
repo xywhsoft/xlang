@@ -80,7 +80,9 @@ def main():
         "checkbox": (examples / "xui/checkbox.xl", None),
     }
     selected = args.cases or list(cases)
-    # Opt in to the larger import graph without changing the standard suite.
+    # Opt in to the different XUI import graphs without changing the standard suite.
+    cases["xui_single"] = (out / "xui.xl", "xui ok")
+    cases["code_editing"] = (examples / "xui/code_editing.xl", "Hello xlang")
     cases["xui_shared"] = (out / "shared.xl", "shared ok")
     if set(selected) - cases.keys():
         parser.error("unknown case, choose from " + ", ".join(cases))
@@ -89,6 +91,9 @@ def main():
     out.mkdir(parents=True)
     (out / "hello.xl").write_text('print("hello")\n', encoding="utf-8")
     (out / "xge.xl").write_text("import xge\nprint(xge.getBuildFeatures())\n", encoding="utf-8")
+    if "xui_single" in selected:
+        (out / "xui.xl").write_text(
+            'import xui\nassert int(xui.XUI_VERSION_MAJOR) > 0\nprintln("xui ok")\n', encoding="utf-8")
     if "xui_shared" in selected:
         imports, checks = [], []
         for n in range(4):

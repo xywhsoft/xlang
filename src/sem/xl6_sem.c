@@ -21807,7 +21807,8 @@ static const XL6_AstNode* xl6SemForeignOwnershipHelper(XL6_SemContext* ctx,
 #include "src/sem/xl6_sem_foreign_native_sequence.c"
 #include "src/sem/xl6_sem_foreign_owned_output.c"
 #include "src/sem/xl6_sem_foreign_snapshot.c"
-static int xl6SemCheckForeignFunctionDeclaration(XL6_SemContext* ctx, XL6_AstNode* node,const XL6_AstNode* ownerClass)
+static int xl6SemCheckForeignFunctionDeclaration(XL6_SemContext* ctx, XL6_AstNode* node,
+    const XL6_AstNode* ownerClass, XL6_ForeignCallFacts* checked)
 {
     XL6_ForeignCallFacts facts;
     const XL6_AstNode* attrs = xl6ForeignFunctionAttributes(node);
@@ -21821,6 +21822,7 @@ static int xl6SemCheckForeignFunctionDeclaration(XL6_SemContext* ctx, XL6_AstNod
         xl6SemErrorNode(ctx, node, "invalid declarative C call contract");
         return 0;
     }
+    *checked = facts;
     XL6_AstNode* params = node->childCount > 1 ? node->children[1] : NULL;
     size_t count = params ? params->childCount : 0;
     if (xl6ForeignCallIsLocalDrop(&facts)) {
@@ -22367,7 +22369,10 @@ static int xl6SemCheckExternCAbi(XL6_SemContext* ctx, XL6_AstNode* node,const XL
 
     ok = 1;
 
-    if (!xl6SemCheckForeignFunctionDeclaration(ctx, node,ownerClass)) return 0;
+    /* The declaration check decodes and validates the complete attribute list.
+     * Reuse those facts for every parameter and result of this signature. */
+    XL6_ForeignCallFacts facts = {0};
+    if ( !xl6SemCheckForeignFunctionDeclaration(ctx, node, ownerClass, &facts) ) return 0;
 
     /* A declared generic value input has no concrete C value ABI until
      * specialization. Its closed descriptor selects a const slot-address
@@ -22416,12 +22421,11 @@ static int xl6SemCheckExternCAbi(XL6_SemContext* ctx, XL6_AstNode* node,const XL
                 continue;
             }
             typeNode = (XL6_AstNode*)xl6SemResolveAliasType(ctx, typeNode);
-            XL6_ForeignCallFacts parameterFacts={0};
-            if(xl6ForeignFunctionRead(node,&parameterFacts) && i<64 &&
-                ((parameterFacts.retainedCallbacks|parameterFacts.physicalPairs) & (UINT64_C(1)<<i)))continue;
+            if(i<64 &&
+                ((facts.retainedCallbacks|facts.physicalPairs) & (UINT64_C(1)<<i)))continue;
             if(xl6SemForeignRegionParameter(node,i))continue;
             if(xl6ForeignPackForParameter(node,i,NULL) || xl6ForeignArrayForParameter(node,i,NULL))continue;
-            if(i<64 && (parameterFacts.constAggregateAddresses&(UINT64_C(1)<<i)))continue;
+            if(i<64 && (facts.constAggregateAddresses&(UINT64_C(1)<<i)))continue;
             if ( typeNode != NULL && xl6TextEquals(typeNode->text, "function") ) {
                 if ( (param->flags & XL6_AST_FLAG_C_CALLBACK) != 0 &&
                      !xl6SemCheckCAbiCallbackType(ctx, typeNode, param) ) {
@@ -22473,11 +22477,10 @@ static int xl6SemCheckExternCAbi(XL6_SemContext* ctx, XL6_AstNode* node,const XL
         }
         return ok;
     }
-    XL6_ForeignCallFacts outputFacts={0};
-    int hasOutputProduct=xl6ForeignFunctionRead(node,&outputFacts) &&
-        (xl6ForeignValueOutputIsMulti(outputFacts.valueOutput) ||
-         xl6ForeignValueOutputIsRecord(outputFacts.valueOutput) ||
-         xl6ForeignValueOutputIsOwned(outputFacts.valueOutput));
+    int hasOutputProduct =
+        (xl6ForeignValueOutputIsMulti(facts.valueOutput) ||
+         xl6ForeignValueOutputIsRecord(facts.valueOutput) ||
+         xl6ForeignValueOutputIsOwned(facts.valueOutput));
     if ( returns != NULL && returns->childCount > 1 &&
          !hasOutputProduct && !xl6SemIsCAbiProductReturns(ctx, returns) ) {
         xl6SemErrorNode(ctx, returns->children[1] != NULL ? returns->children[1] : returns,
@@ -22487,15 +22490,14 @@ static int xl6SemCheckExternCAbi(XL6_SemContext* ctx, XL6_AstNode* node,const XL
     if ( returns != NULL && returns->childCount == 1 ) {
         XL6_AstNode* typeNode = returns->children[0];
         typeNode = (XL6_AstNode*)xl6SemResolveAliasType(ctx, typeNode);
-        XL6_ForeignCallFacts viewFacts={0};
-        if(xl6ForeignFunctionRead(node,&viewFacts) && viewFacts.borrowedViewResult)
+        if(facts.borrowedViewResult)
             return ok; /* Exact view kind/nullability contract checked above. */
-        if(xl6ForeignValueOutputBase(viewFacts.valueOutput)==
+        if(xl6ForeignValueOutputBase(facts.valueOutput)==
             XL6_FOREIGN_VALUE_OUTPUT_NATIVE_SEQUENCE_STATUS)
             return ok; /* Exact POD, count and independent owner contract checked above. */
-        if(xl6ForeignValueOutputIsOwned(viewFacts.valueOutput))
+        if(xl6ForeignValueOutputIsOwned(facts.valueOutput))
             return ok; /* Exact byte output ownership contract checked above. */
-        if(viewFacts.valueOutput && xl6SemIsCAbiFixedOutputType(ctx,typeNode))
+        if(facts.valueOutput && xl6SemIsCAbiFixedOutputType(ctx,typeNode))
             return ok; /* Pointer output storage, never a raw by-value C array return. */
         if ( typeNode != NULL && xl6SemIsFutureLikeTypeName(typeNode->text) ) {
             return ok;

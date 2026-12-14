@@ -182,10 +182,32 @@ static int xl6IrForeignOverloadsCompatible(const XL6_IrModule* module,const XL6_
 }
 static int xl6IrVerifyForeignOverloads(const XL6_IrModule* module,XL6_DiagList* diags)
 {
+    /* Keep the original declaration order within a C entry. A failed
+     * optional index allocation falls back to the same pairwise verifier. */
+    typedef struct { size_t first, last; } Overloads;
+    xmap names = {0};
+    size_t* next = module->callTargetCount > 16 && module->callTargetCount <= SIZE_MAX / sizeof(size_t)
+        ? xrtMalloc(module->callTargetCount * sizeof(size_t)) : NULL;
+    int initialized = next && xrtMapInit(&names, sizeof(Overloads));
+    int indexed = initialized;
+    int ok = 1;
     for(size_t i=0;i<module->callTargetCount;++i){
         const XL6_IrCallTarget* a=&module->callTargets[i];const XL6_IrNode* left=xl6IrNodeGet(module,a->declaration);
         if(a->kind!=XL6_IR_CALL_TARGET_EXTERN_C || !left || !xl6IrForeignOperationInvokesFunction(a->foreignOperationAbi))continue;
-        for(size_t j=0;j<i;++j){
+        size_t first = 0;
+        if (indexed) {
+            bool added;
+            Overloads* group = xrtMapGetOrAdd(&names,
+                (xbytesview){a->cName, strlen(a->cName)}, &added);
+            if (!group) indexed = 0;
+            else {
+                if (added) group->first = i;
+                else next[group->last] = i;
+                group->last = i;
+                first = group->first;
+            }
+        }
+        for(size_t j=first;j<i;j=indexed ? next[j] : j+1){
             const XL6_IrCallTarget* b=&module->callTargets[j];const XL6_IrNode* right=xl6IrNodeGet(module,b->declaration);
             if(b->kind!=XL6_IR_CALL_TARGET_EXTERN_C || !right || a->declaration==b->declaration || strcmp(a->cName,b->cName) ||
                 left->sourceKind!=right->sourceKind || left->declarationOwnerType!=right->declarationOwnerType ||
@@ -217,8 +239,14 @@ static int xl6IrVerifyForeignOverloads(const XL6_IrModule* module,XL6_DiagList* 
                 !xl6ForeignInputHasFixedInputs(left->foreignCall.inputMappingFacts) && !xl6ForeignInputHasFixedInputs(right->foreignCall.inputMappingFacts) &&
                 !xl6ForeignValueOutputIsRecord(left->foreignCall.valueOutput) &&
                 !xl6ForeignValueOutputIsRecord(right->foreignCall.valueOutput) && !lifetimeVariants && !policyInputVariants && !retainedOutputs)continue;
-            if(!xl6IrForeignOverloadsCompatible(module,a,b))return xl6IrDiag(diags,NULL,"native target overloads disagree on their sealed physical, effect or ownership contract");
+            if(!xl6IrForeignOverloadsCompatible(module,a,b)){
+                ok = xl6IrDiag(diags,NULL,"native target overloads disagree on their sealed physical, effect or ownership contract");
+                break;
+            }
         }
+        if (!ok) break;
     }
-    return 1;
+    if (initialized) xrtMapUnit(&names);
+    xrtFree(next);
+    return ok;
 }
