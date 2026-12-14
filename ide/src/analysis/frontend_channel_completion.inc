@@ -1,3 +1,5 @@
+#include "analysis/frontend_channel_async.inc"
+
 /* The ABI lists are also the semantic checker's source of channel names.
  * Project only calls, never the removed Into variants or a write target. */
 static void xlsSemChannelMembers(XL6_SemContext* ctx,const XL6_AstNode* concrete,
@@ -15,6 +17,9 @@ static void xlsSemChannelMembers(XL6_SemContext* ctx,const XL6_AstNode* concrete
     XL6_CompletionQuery* q=ctx->completionQuery;
     const XL6_AstNode* types=xl6SemTypeNodeGenericArgs(concrete);
     if(!types || types->childCount!=1){q->error="missing channel element type";return;}
+    xlsSemChannelAsyncMembers(ctx,types,query,signature);
+    if(q->error || (signature && signature->targetName &&
+       xl6StdlibImplicitMethodInternalName("channel",signature->targetName)))return;
     if(!xlsSemPositionalSignature(ctx,signature))return;
     XL6_AstNode timeout={.kind=XL6_AST_TYPE,.text="int"},deadline={.kind=XL6_AST_TYPE,.text="uint64"};
     XL6_AstNode token={.kind=XL6_AST_TYPE,.text="CancellationToken"};

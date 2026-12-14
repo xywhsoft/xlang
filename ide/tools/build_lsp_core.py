@@ -717,6 +717,12 @@ def prepare_native_stdlib(frontend: Path, output: Path) -> tuple[Path, Path, dic
             '    xlsStdlibScanEnd();\n    ok = builder.ok && xl6StdlibMergeGeneratedDecls(root, builder.data, diags);',
     }
     if current:
+        # Preserve the compiler's actual concurrent-library visibility even
+        # when a member marker hides the spelling which would load its helpers.
+        channel = '        if(needsChannelDirect)xl6StdlibBuilderAppend(&builder,xl6StdlibChannelDirectFutureSource);'
+        if channel in source:
+            changes[channel] = ('        if(xlsActiveStdlibScan && xlsActiveStdlibScan->completion) '
+                                'xlsFrontendEnableChannelLibrary();\n' + channel)
         changes.pop('    xl6StdlibApplyDeps(used);\n    needsCoreClass =')
         changes['    xl6StdlibApplyDeps(used);\n    /* Resolve the whole declaration island']='    xl6StdlibApplyDeps(used);\n    xlsStdlibScanBegin(root);\n    /* Resolve the whole declaration island'
     for old, new in changes.items():

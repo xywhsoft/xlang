@@ -275,6 +275,11 @@ static int verify(void* user)
  CHECK(prepare(&app,xl,indexedArg,"rowOld",3) && invoke(&app) && has(v,"rowLocal") && v->count==1);
  CHECK(key(&app,XUI_KEY_ENTER,0) && strstr(xuiCodeEditGetText(xl->editor),"return g.zzCell[rowLocal] // keep\n"));
  CHECK(key(&app,'Z',XUI_MOD_CTRL) && !strcmp(xuiCodeEditGetText(xl->editor),indexedArg));
+ const char* channelResult="import concurrent\nfunc read(channel<string> pipe,CancellationToken token) as int\n auto p=pipe.recvAsyncUntilCOld(3,token) // keep\n return 0\nend\n";
+ CHECK(prepare(&app,xl,channelResult,"recvAsyncUntilCOld",15) && invoke(&app) && v->count==1 && has(v,"recvAsyncUntilCancel"));
+ CHECK(!strcmp(v->items[0].sDetail,"func(uint64,CancellationToken) as future<ChannelReceiveResult<string>>"));
+ CHECK(key(&app,XUI_KEY_ENTER,0) && strstr(xuiCodeEditGetText(xl->editor),"pipe.recvAsyncUntilCancel(3,token) // keep\n"));
+ CHECK(key(&app,'Z',XUI_MOD_CTRL) && !strcmp(xuiCodeEditGetText(xl->editor),channelResult));
  const char* builtinSplit="func read(string text) as int\n auto words=text.splOld(\",\") // keep\n return 0\nend\n";
  CHECK(prepare(&app,xl,builtinSplit,"splOld",3) && invoke(&app) && v->count==1 && has(v,"split"));
  CHECK(!strcmp(v->items[0].sDetail,"func(string,int,int) as array<string>") && key(&app,XUI_KEY_ENTER,0));

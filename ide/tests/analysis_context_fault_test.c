@@ -34,6 +34,8 @@ static bool fixtureByte(xstrbuf* b,char c) {return fixtureOp() && xrtStrBufAppen
 #define xlsFrontendContextAbsolute privateContextAbsolute
 #define xlsFrontendTypeLabel privateTypeLabel
 #define xlsFrontendDisplayType privateDisplayType
+#define xlsFrontendEnableChannelLibrary privateEnableChannelLibrary
+#define xlsFrontendChannelLibraryAvailable privateChannelLibraryAvailable
 #define xlsFrontendNamespaceReady privateNamespaceReady
 #define xlsFrontendNamespaceStart privateNamespaceStart
 #define xlsFrontendNamespaceAdd privateNamespaceAdd
@@ -101,6 +103,12 @@ int main(void)
         calls=0;failAt=i;CHECK(!privateDisplayType(original));
     }
     CHECK(privateContextEnd(&scope) && !live);
+    calls=0;failAt=1;privateContextBegin(&scope,NULL);privateEnableChannelLibrary();
+    CHECK(!privateChannelLibraryAvailable() && !privateContextEnd(&scope) && (scope.failed&2) && !live);
+    calls=failAt=0;privateContextBegin(&scope,NULL);privateEnableChannelLibrary();
+    CHECK(privateChannelLibraryAvailable() && !privateNamespaceActive());
+    privateContextBegin(&nested,NULL);CHECK(!privateChannelLibraryAvailable() && privateContextEnd(&nested));
+    CHECK(privateChannelLibraryAvailable() && privateContextEnd(&scope) && !privateChannelLibraryAvailable() && !live);
     xls_context_spec spec={.kind=XLS_CONTEXT_XLANG,.entry="C:/scope/main.xl",.directory="C:/scope",.analysisProfile="fixture",.targetKind="exe",.packagePath="packages"};
     xls_context* context=xlsContextCreate(&spec,4096,NULL);CHECK(context);
     calls=0;failAt=1;privateContextBegin(&scope,context);CHECK(!privateContextPackagePath());

@@ -1,4 +1,5 @@
 #include "analysis/frontend_context.h"
+#include "analysis/frontend_channel_methods.h"
 #include "analysis/frontend_completion_pool.h"
 #include "analysis/frozen_inputs.h"
 #include "analysis/input_batch.h"
@@ -24,7 +25,7 @@ typedef struct namespace_names {
     xmap entries,labels;
     xstrbuf display;
     size_t count,bytes,labelCount,labelBytes;
-    int active,labelsReady;
+    int active,labelsReady,channelLibrary;
 } namespace_names;
 static void dropNamespaceEntry(xbytesview key,void* value,void* user)
 {
@@ -182,6 +183,16 @@ failed:
     return NULL;
 }
 
+void xlsFrontendEnableChannelLibrary(void)
+{
+    namespace_names* names=cursorNames();
+    if(names)names->channelLibrary=1;
+}
+int xlsFrontendChannelLibraryAvailable(void)
+{
+    const namespace_names* names=current ? current->namespaceNames : NULL;
+    return names && names->channelLibrary;
+}
 int xlsFrontendNamespaceReady(void) { return current!=NULL; }
 int xlsFrontendNamespaceActive(void)
 { return current && current->namespaceNames && ((namespace_names*)current->namespaceNames)->active; }

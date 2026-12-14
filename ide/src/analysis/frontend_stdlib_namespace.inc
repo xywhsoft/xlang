@@ -3,6 +3,16 @@
 #include "analysis/frontend_namespace_cursor.h"
 
 #include "analysis/frontend_string_methods.h"
+#include "analysis/frontend_channel_methods.h"
+
+const char* xlsFrontendChannelMethodNext(size_t* cursor)
+{
+    while(*cursor<sizeof(xl6StdlibImplicitMethods)/sizeof(*xl6StdlibImplicitMethods)){
+        const XL6_StdlibImplicitMethod* method=&xl6StdlibImplicitMethods[(*cursor)++];
+        if(xl6StdlibTextEquals(method->typeName,"channel"))return method->methodName;
+    }
+    return NULL;
+}
 
 int xlsFrontendStringMethodNext(size_t* cursor,const char** name,const char** internal,const char** source)
 {
