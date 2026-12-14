@@ -204,13 +204,17 @@ static void xl6IrCgenEmitHeaderOpaqueDeclarations(
  * for the generated C translation unit. */
 static int xl6IrCgenEmitHeaderBody(
     XL6_Output* out, const XL6_IrModule* module, const char* guardName, XL6_DiagList* diags,
-    XL6_IrCgenHeaderBindingVisitor visitor, void* context, int nativeContract)
+    XL6_IrCgenHeaderBindingVisitor visitor, void* context,
+    const XL6_IrCgenPlan* prepared, int nativeContract)
 {
     XL6_IrCgenHeaderOpaqueNeeds opaqueNeeds = {0};
     unsigned char* publicTypes = NULL;
     size_t i;
-    if ( out == NULL || guardName == NULL || guardName[0] == '\0' ||
-         !xl6IrCgenVerifyEmittable(module, diags) ) return 0;
+    if ( out == NULL || guardName == NULL || guardName[0] == '\0' ) return 0;
+    if ( prepared ) {
+        if ( !nativeContract || !module || prepared->module != module ||
+             module->stage != XL6_IR_STAGE_LOWERED ) return 0;
+    } else if ( !xl6IrCgenVerifyEmittable(module, diags) ) return 0;
     if ( module->types.count != 0 ) {
         publicTypes = (unsigned char*)xrtCalloc(
             module->types.count, sizeof(*publicTypes));
@@ -369,7 +373,7 @@ int xl6IrCgenEmitHeaderWithBindings(
     XL6_Output* out, const XL6_IrModule* module, const char* guardName, XL6_DiagList* diags,
     XL6_IrCgenHeaderBindingVisitor visitor, void* context)
 {
-    return xl6IrCgenEmitHeaderBody(out, module, guardName, diags, visitor, context, 0);
+    return xl6IrCgenEmitHeaderBody(out, module, guardName, diags, visitor, context, NULL, 0);
 }
 
 int xl6IrCgenEmitHeader(XL6_Output* out, const XL6_IrModule* module,
@@ -378,8 +382,15 @@ int xl6IrCgenEmitHeader(XL6_Output* out, const XL6_IrModule* module,
     return xl6IrCgenEmitHeaderWithBindings(out, module, guardName, diags, NULL, NULL);
 }
 
+int xl6IrCgenEmitPreparedNativeHeader(XL6_Output* out, const XL6_IrCgenPlan* plan,
+    const char* guardName, XL6_DiagList* diags)
+{
+    return plan && xl6IrCgenEmitHeaderBody(out, plan->module, guardName, diags,
+        NULL, NULL, plan, 1);
+}
+
 int xl6IrCgenEmitNativeContractHeader(XL6_Output* out, const XL6_IrModule* module,
     const char* guardName, XL6_DiagList* diags)
 {
-    return xl6IrCgenEmitHeaderBody(out, module, guardName, diags, NULL, NULL, 1);
+    return xl6IrCgenEmitHeaderBody(out, module, guardName, diags, NULL, NULL, NULL, 1);
 }

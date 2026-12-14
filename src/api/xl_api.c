@@ -1336,16 +1336,21 @@ static int xlEnsureUnitXlirLowered(XL_Context* ctx, XL6_CompileUnit* unit)
         xlSetError(ctx, "verified XLIR is unavailable");
         return 0;
     }
-    if ( unit->ir.stage == XL6_IR_STAGE_TYPED ) {
+    const bool lowerNow = unit->ir.stage == XL6_IR_STAGE_TYPED;
+    if ( lowerNow ) {
         if ( !xl6IrLowerModule(&unit->ir, &unit->parse.diags) ) {
             unit->irReady = 0;
             xlSetCompileStageError(ctx, unit, "ir-lower");
             return 0;
         }
     }
+    /* Lowering ends with a complete verification. Only reuse that result
+     * here, before leaving this call, if no package records were attached.
+     * A previously lowered unit always needs a fresh check. */
     if ( unit->ir.stage != XL6_IR_STAGE_LOWERED ||
          !xl6CompileUnitPrepareCompiledPackages(unit) ||
-         !xl6IrVerifyModule(&unit->ir, &unit->parse.diags) ||
+         ((!lowerNow || unit->ir.compiledPackages != NULL) &&
+          !xl6IrVerifyModule(&unit->ir, &unit->parse.diags)) ||
          !xl6CompileUnitPrepareCSourceGroups(unit) ) {
         unit->irReady = 0;
         xlSetCompileStageError(ctx, unit, "ir-verify");
@@ -1759,7 +1764,8 @@ static int xlCHeaderBinding(void* user, XL6_SymbolId symbol, const char* name,
 }
 
 static int xlEmitUnitHeaderToMemoryMapped(XL_Context* ctx, XL6_CompileUnit* unit,
-    const char* guardName, char** outText, xvalue** outBindings, int nativeContract)
+    const char* guardName, char** outText, xvalue** outBindings, int nativeContract,
+    const XL6_IrCgenPlan* prepared)
 {
     XL6_Output out;
     int ok;
@@ -1772,8 +1778,13 @@ static int xlEmitUnitHeaderToMemoryMapped(XL_Context* ctx, XL6_CompileUnit* unit
         xlSetError(ctx, "compile unit is empty");
         return 0;
     }
-    if ( !xlEnsureUnitXlirLowered(ctx, unit) )
+    /* A native sidecar always follows successful module.c emission on this
+     * same unit. Standalone header queries still enter through lowering. */
+    if ( !nativeContract && !xlEnsureUnitXlirLowered(ctx, unit) ) return 0;
+    if ( prepared && (!nativeContract || prepared->module != &unit->ir) ) {
+        xlSetError(ctx, "C header plan belongs to a different module");
         return 0;
+    }
     if ( !xl6OutputOpenMemory(&out) ) {
         xlSetError(ctx, "cannot create header memory output");
         return 0;
@@ -1783,13 +1794,15 @@ static int xlEmitUnitHeaderToMemoryMapped(XL_Context* ctx, XL6_CompileUnit* unit
         *outBindings = NULL;
         bindings.records = xrtValueArray();
     }
-    ok = nativeContract
-        ? xl6IrCgenEmitNativeContractHeader(&out, &unit->ir,
-            guardName != NULL && guardName[0] != '\0' ? guardName : "XL6_GENERATED_HEADER_H",
-            &unit->parse.diags)
-        : xl6IrCgenEmitHeaderWithBindings(&out, &unit->ir,
-            guardName != NULL && guardName[0] != '\0' ? guardName : "XL6_GENERATED_HEADER_H",
-            &unit->parse.diags, outBindings != NULL ? xlCHeaderBinding : NULL, &bindings);
+    if ( guardName == NULL || guardName[0] == '\0' ) guardName = "XL6_GENERATED_HEADER_H";
+    if ( prepared ) {
+        ok = xl6IrCgenEmitPreparedNativeHeader(&out, prepared, guardName, &unit->parse.diags);
+    } else if ( nativeContract ) {
+        ok = xl6IrCgenEmitNativeContractHeader(&out, &unit->ir, guardName, &unit->parse.diags);
+    } else {
+        ok = xl6IrCgenEmitHeaderWithBindings(&out, &unit->ir, guardName, &unit->parse.diags,
+            outBindings != NULL ? xlCHeaderBinding : NULL, &bindings);
+    }
     if ( ok && !xl6OutputHasFailed(&out) ) {
         *outText = xl6OutputTakeMemoryText(&out, NULL);
     }
@@ -1809,12 +1822,6 @@ static int xlEmitUnitHeaderToMemoryMapped(XL_Context* ctx, XL6_CompileUnit* unit
     }
     xrtValueRelease(bindings.records);
     return ok && *outText != NULL;
-}
-
-static int xlEmitUnitNativeHeaderToMemory(XL_Context* ctx, XL6_CompileUnit* unit,
-    const char* guardName, char** outText)
-{
-    return xlEmitUnitHeaderToMemoryMapped(ctx, unit, guardName, outText, NULL, 1);
 }
 
 static int xlMountDynamicTccBinary(XL_Context* ctx, const char* virtualPath, const void* data, size_t size)
@@ -1911,7 +1918,7 @@ static int xlBuildCSourceWrapperText(XL_Context* ctx, const char* sourcePath,
  * TCC owns disk/VFS transport; no second wrapper or ABI inference path exists. */
 static int xlCompileUnitCSourceFiles(
     XL_Context* ctx, TCCState* s, XL6_CompileUnit* unit,
-    const XL_StringList* cSourceFiles)
+    const XL_StringList* cSourceFiles, const XL6_IrCgenPlan* prepared)
 {
     char* headerText = NULL;
     size_t group, i, ordinal = 0;
@@ -1928,7 +1935,8 @@ static int xlCompileUnitCSourceFiles(
         xlSetError(ctx, "too many C source files");
         return 0;
     }
-    if ( !xlEmitUnitNativeHeaderToMemory(ctx, unit, xlNativeCHeaderGuard, &headerText) )
+    if ( !xlEmitUnitHeaderToMemoryMapped(ctx, unit, xlNativeCHeaderGuard, &headerText,
+            NULL, 1, prepared) )
         return 0;
     if ( !xlSaveTempTextByName(ctx, "module.h", headerText) ) goto cleanup;
     for ( group = 0; group < 2; ++group ) {
@@ -2793,7 +2801,7 @@ static int xlCompileUnitToExternalOutputWithC(
         goto cleanup;
     }
     xlAddDefaultTccRuntime(s, ctx, outputType);
-    if ( !xlCompileUnitCSourceFiles(ctx, s, unit, cSourceFiles) ) {
+    if ( !xlCompileUnitCSourceFiles(ctx, s, unit, cSourceFiles, &emission) ) {
         goto cleanup;
     }
     /* The linker consumes the same bytes used to prove disjointness, even
@@ -3857,7 +3865,7 @@ static XL_Module* xlCompileUnitToModuleWithC(
     if ( !xlTccCompileGeneratedModule(ctx, s, cText) ) {
         goto cleanup;
     }
-    if ( !xlCompileUnitCSourceFiles(ctx, s, unit, cSourceFiles) ) {
+    if ( !xlCompileUnitCSourceFiles(ctx, s, unit, cSourceFiles, NULL) ) {
         goto cleanup;
     }
     /* Publish language roots before archive selection as well as refreshing
@@ -6006,7 +6014,7 @@ static int xlcCheckInternal(XLC_Context* ctx, const char* outputPath, int jsonOu
         }
     }
     if (withBridge && success) {
-        success = xlEmitUnitHeaderToMemoryMapped(ctx->runtime, &unit, xlNativeCHeaderGuard, &headerText, &bindings, 0);
+        success = xlEmitUnitHeaderToMemoryMapped(ctx->runtime, &unit, xlNativeCHeaderGuard, &headerText, &bindings, 0, NULL);
         if (success && strlen(headerText) > 1024u * 1024u) {
             xlSetError(ctx->runtime, "C bridge declarations exceed the 1 MiB query limit");
             success = 0;

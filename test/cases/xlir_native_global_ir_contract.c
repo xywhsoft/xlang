@@ -24,9 +24,25 @@ static char* emit(const XL6_IrModule* ir, int native, int mapped)
     char* text = xl6OutputTakeMemoryText(&out, NULL); assert(text);
     xl6OutputDiscard(&out); return text;
 }
+static void check_prepared_header(const XL6_IrModule* ir, const char* expected)
+{
+    XL6_IrCgenPlan plan = {0};
+    XL6_Output out;
+    assert(xl6OutputOpenMemory(&out));
+    assert(!xl6IrCgenEmitPreparedNativeHeader(&out, NULL, "GLOBAL_CONTRACT", NULL));
+    assert(!xl6IrCgenEmitPreparedNativeHeader(&out, &plan, "GLOBAL_CONTRACT", NULL));
+    assert(xl6IrCgenPrepare(&plan, ir, NULL, NULL));
+    assert(xl6IrCgenEmitPreparedNativeHeader(&out, &plan, "GLOBAL_CONTRACT", NULL));
+    char* text = xl6OutputTakeMemoryText(&out, NULL);
+    assert(text && !strcmp(text, expected));
+    xrtFree(text);
+    xl6OutputDiscard(&out);
+}
 static void reject(const XL6_IrModule* ir)
 {
     assert(!xl6IrVerifyModule(ir, NULL));
+    XL6_IrCgenPlan plan = {0};
+    assert(!xl6IrCgenPrepare(&plan, ir, NULL, NULL) && !plan.module);
     for (unsigned mode = 0; mode < 3; ++mode) {
         XL6_Output out; size_t length = SIZE_MAX; assert(xl6OutputOpenMemory(&out));
         assert(!(mode == 0 ? xl6IrCgenEmitC(&out, ir, NULL) :
@@ -49,6 +65,7 @@ int main(int argc, char** argv)
     char* public = emit(&ir, 0, 0);
     char* mapped = emit(&ir, 0, 1);
     char* native = emit(&ir, 1, 0);
+    check_prepared_header(&ir, native);
     assert(bindings && !strcmp(public, mapped) && strstr(public, "xl_native_global_read"));
     assert(!strstr(public, "native_global_counter") && !strstr(public, "native_global_enabled") &&
         !strstr(public, "native_global_size"));
