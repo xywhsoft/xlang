@@ -1,0 +1,39 @@
+import "xredis" as redis
+
+// Return a status immediately. Only an OK factory must supply a fresh client.
+func trySeed(redis.SentinelSeedAttempt attempt) as c_uint
+    if attempt.seed == c_size(0) then
+        println("seed", attempt.seed, "unreachable")
+        return redis.XREDIS_SENTINEL_UNREACHABLE
+    end
+    println("seed", attempt.seed, "authentication failed")
+    return redis.XREDIS_SENTINEL_AUTH_FAILED
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        auto config = redis.SentinelDiscovery.configInit()
+        config.SeedCount = c_size(3)
+        auto discovery = redis.SentinelDiscovery.open(engine, config, b"main", trySeed,
+            func(redis.SentinelMasterAttempt attempt) as c_uint
+                return redis.XREDIS_SENTINEL_FACTORY
+            end)
+        try
+            while discovery.step() != redis.XREDIS_SENTINEL_DONE
+                time.sleep(1)
+            end
+            // A transport failure allows another seed. Authentication stops the search.
+            auto result, host = discovery.result()
+            assert result.Status == redis.XREDIS_SENTINEL_AUTH_FAILED
+            println("stopped after", result.SeedAttempts, "seeds")
+        finally
+            discovery.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

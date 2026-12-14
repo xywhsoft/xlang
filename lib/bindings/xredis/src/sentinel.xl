@@ -1,0 +1,155 @@
+export const c_uint XREDIS_SENTINEL_POOL_DISCOVERING = 0
+export const c_uint XREDIS_SENTINEL_POOL_ONLINE = 1
+export const c_uint XREDIS_SENTINEL_POOL_RECONFIGURING = 2
+export const c_uint XREDIS_SENTINEL_POOL_CLOSING = 3
+export const c_uint XREDIS_SENTINEL_POOL_CLOSED = 4
+
+export extern "XL6RedisSentinelPoolConfig" struct SentinelPoolConfig @header("xlang_xredis_client.h")
+    c_size Size
+    SentinelConfig Discovery
+    c_size MaxConnecting
+    int64 RetryMin
+    int64 RetryMax
+end
+
+export extern "xredissentinelpoolinfo" struct SentinelPoolInfo @header("xlang_xredis_client.h")
+    c_size Size
+    c_uint Phase
+    uint64 Generation
+    uint64 Changes
+    c_size PreferredSeed
+    c_ushort Port
+    c_uint LastStatus
+    PoolConnectInfo Connect
+end
+
+export extern "xredissentineleventconfig" struct SentinelEventConfig @header("xlang_xredis_client.h")
+    c_size Size
+    c_size WorkMessages
+    int64 AttemptTimeout
+    int64 RetryMin
+    int64 RetryMax
+    int64 HintInterval
+end
+
+export extern "xredissentineleventinfo" struct SentinelEventInfo @header("xlang_xredis_client.h")
+    c_size Size
+    c_size Seed
+    SubscriptionSessionInfo Session
+    c_uint LastSeedStatus
+    uint64 Matched
+    uint64 Ignored
+    uint64 Hints
+end
+
+export extern "XL6RedisSentinelPoolEvent*" class SentinelPoolEvent @header("xlang_xredis_client.h") @lifetime("callback")
+    native point handle
+    extern "xl6RedisSentinelPoolEventSnapshot" @no_raise @c_output(1,1) func info() as SentinelPoolInfo
+    extern "xl6RedisSentinelPoolEventRetain" @no_raise @c_result("owned_view") @factory(1,0,_dropPool) func retain() as Pool
+end
+
+export typedef SentinelPoolNotify = func(SentinelPoolEvent)
+
+export const c_uint XREDIS_SENTINEL_PENDING = 0
+export const c_uint XREDIS_SENTINEL_OK = 1
+export const c_uint XREDIS_SENTINEL_UNREACHABLE = 2
+export const c_uint XREDIS_SENTINEL_UNKNOWN_SERVICE = 3
+export const c_uint XREDIS_SENTINEL_STALE_ROLE = 4
+export const c_uint XREDIS_SENTINEL_TIMEOUT = 5
+export const c_uint XREDIS_SENTINEL_CANCELLED = 6
+export const c_uint XREDIS_SENTINEL_AUTH_FAILED = 7
+export const c_uint XREDIS_SENTINEL_SERVER_ERROR = 8
+export const c_uint XREDIS_SENTINEL_PROTOCOL = 9
+export const c_uint XREDIS_SENTINEL_LIMIT = 10
+export const c_uint XREDIS_SENTINEL_MEMORY = 11
+export const c_uint XREDIS_SENTINEL_FACTORY = 12
+export const c_int XREDIS_SENTINEL_STEP_ERROR = -1
+export const c_int XREDIS_SENTINEL_WAIT = 0
+export const c_int XREDIS_SENTINEL_MORE = 1
+export const c_int XREDIS_SENTINEL_DONE = 2
+
+export extern "XL6RedisSentinelConfig" struct SentinelConfig @header("xlang_xredis_client.h")
+    c_size Size
+    c_size SeedCount
+    c_size PreferredSeed
+    c_size MaxRounds
+    c_size MaxServiceBytes
+    c_size MaxHostBytes
+    int64 Timeout
+    int64 SeedTimeout
+    int64 RetryDelay
+    c_uint Protocol
+    RoleLimits Role
+end
+
+export extern "XL6RedisSentinelResult" struct SentinelResult @header("xlang_xredis_client.h")
+    c_size Size
+    c_uint Status
+    c_ushort Port
+    c_size PreferredSeed
+    c_size Rounds
+    c_size SeedAttempts
+    c_size MasterAttempts
+    c_size UnknownReplies
+    c_size StaleReplies
+    bool ReadyObserved
+    bool RequestObserved
+    c_uint ReadyStatus
+    c_uint RequestStatus
+end
+
+export extern "XL6RedisPoolConnectAttempt*" class SentinelSeedAttempt @header("xlang_xredis_client.h") @lifetime("callback")
+    native point handle
+    extern "Slot" @c_field get seed() as c_size
+    extern "Timeout" @c_field get timeout() as int64
+    extern "xl6RedisAttemptConnectInit" @no_raise @c_ref(2) @c_ref(3) @c_bytes_view(4) @c_bytes_view(5) @c_bytes_view(6) @c_result("bool_status") func connectInit(NetAddress remote, uint64 affinity, ClientConfig config, ClientInitConfig init, bytes username=b"", bytes password=b"", bytes name=b"")
+    extern "xl6RedisAttemptDialAddresses" @no_raise @c_ref(2) @c_ref(3) @c_ref(4) @c_bytes_view(5) @c_bytes_view(6) @c_bytes_view(7) @c_result("bool_status") func dialAddresses(NetAddressList addresses, uint64 affinity, ClientConfig config, ClientInitConfig init, ClientDialConfig dial, bytes username=b"", bytes password=b"", bytes name=b"")
+    extern "xl6RedisAttemptDial" @no_raise @c_text_view(1) @c_ref(4) @c_ref(5) @c_ref(6) @c_bytes_view(7) @c_bytes_view(8) @c_bytes_view(9) @c_result("bool_status") func dial(NetResolver resolver, string host, c_ushort port, uint64 affinity, ClientConfig config, ClientInitConfig init, ClientDialConfig dial, bytes username=b"", bytes password=b"", bytes name=b"")
+    extern "xl6RedisAttemptTlsAuthDialAddressesV1" @no_raise @c_ref(2) @c_ref(3) @c_ref(4) @c_ref(6) @c_text_view(8) @c_text_view(9) @c_bytes_view(10) @c_bytes_view(11) @c_bytes_view(12) @c_result("bool_status") func tlsAuthDialAddressesV1(NetAddressList addresses, uint64 affinity, ClientConfig config, ClientInitConfig init, ClientTlsConfig tls, TlsClientContext context, ClientTlsAuthConfigV1 auth, TlsIdentity identity, string serverName="", string verifyName="", bytes username=b"", bytes password=b"", bytes name=b"")
+    extern "xl6RedisAttemptTlsAuthDialV1" @no_raise @c_text_view(1) @c_ref(4) @c_ref(5) @c_ref(6) @c_ref(8) @c_text_view(10) @c_text_view(11) @c_bytes_view(12) @c_bytes_view(13) @c_bytes_view(14) @c_result("bool_status") func tlsAuthDialV1(NetResolver resolver, string host, c_ushort port, uint64 affinity, ClientConfig config, ClientInitConfig init, ClientTlsConfig tls, TlsClientContext context, ClientTlsAuthConfigV1 auth, TlsIdentity identity, string serverName="", string verifyName="", bytes username=b"", bytes password=b"", bytes name=b"")
+    extern "xl6RedisAttemptTlsAuthConnectV1" @no_raise @c_ref(2) @c_ref(3) @c_ref(4) @c_ref(6) @c_text_view(8) @c_text_view(9) @c_bytes_view(10) @c_bytes_view(11) @c_bytes_view(12) @c_result("bool_status") func tlsAuthConnectV1(NetAddress remote, uint64 affinity, ClientConfig config, ClientInitConfig init, ClientTlsConfig tls, TlsClientContext context, ClientTlsAuthConfigV1 auth, TlsIdentity identity, string serverName="", string verifyName="", bytes username=b"", bytes password=b"", bytes name=b"")
+    extern "xl6RedisAttemptTlsDialAddresses" @no_raise @c_ref(2) @c_ref(3) @c_ref(4) @c_text_view(6) @c_text_view(7) @c_bytes_view(8) @c_bytes_view(9) @c_bytes_view(10) @c_result("bool_status") func tlsDialAddresses(NetAddressList addresses, uint64 affinity, ClientConfig config, ClientInitConfig init, ClientTlsConfig tls, TlsClientContext context, string serverName="", string verifyName="", bytes username=b"", bytes password=b"", bytes name=b"")
+    extern "xl6RedisAttemptTlsDial" @no_raise @c_text_view(1) @c_ref(4) @c_ref(5) @c_ref(6) @c_text_view(8) @c_text_view(9) @c_bytes_view(10) @c_bytes_view(11) @c_bytes_view(12) @c_result("bool_status") func tlsDial(NetResolver resolver, string host, c_ushort port, uint64 affinity, ClientConfig config, ClientInitConfig init, ClientTlsConfig tls, TlsClientContext context, string serverName="", string verifyName="", bytes username=b"", bytes password=b"", bytes name=b"")
+    extern "xl6RedisAttemptTlsConnect" @no_raise @c_ref(2) @c_ref(3) @c_ref(4) @c_text_view(6) @c_text_view(7) @c_bytes_view(8) @c_bytes_view(9) @c_bytes_view(10) @c_result("bool_status") func tlsConnect(NetAddress remote, uint64 affinity, ClientConfig config, ClientInitConfig init, ClientTlsConfig tls, TlsClientContext context, string serverName="", string verifyName="", bytes username=b"", bytes password=b"", bytes name=b"")
+end
+
+export extern "XL6RedisPoolConnectAttempt*" class SentinelMasterAttempt @header("xlang_xredis_client.h") @lifetime("callback")
+    native point handle
+    extern "xl6RedisSentinelEndpoint" @no_raise @c_outputs(1,2) @c_status(1) @c_output_view(2,"bytes") func endpoint() as (c_ushort,bytes?)
+    extern "Timeout" @c_field get timeout() as int64
+    extern "xl6RedisAttemptConnectInit" @no_raise @c_ref(2) @c_ref(3) @c_bytes_view(4) @c_bytes_view(5) @c_bytes_view(6) @c_result("bool_status") func connectInit(NetAddress remote, uint64 affinity, ClientConfig config, ClientInitConfig init, bytes username=b"", bytes password=b"", bytes name=b"")
+    extern "xl6RedisAttemptDialAddresses" @no_raise @c_ref(2) @c_ref(3) @c_ref(4) @c_bytes_view(5) @c_bytes_view(6) @c_bytes_view(7) @c_result("bool_status") func dialAddresses(NetAddressList addresses, uint64 affinity, ClientConfig config, ClientInitConfig init, ClientDialConfig dial, bytes username=b"", bytes password=b"", bytes name=b"")
+    extern "xl6RedisAttemptDial" @no_raise @c_text_view(1) @c_ref(4) @c_ref(5) @c_ref(6) @c_bytes_view(7) @c_bytes_view(8) @c_bytes_view(9) @c_result("bool_status") func dial(NetResolver resolver, string host, c_ushort port, uint64 affinity, ClientConfig config, ClientInitConfig init, ClientDialConfig dial, bytes username=b"", bytes password=b"", bytes name=b"")
+    extern "xl6RedisAttemptTlsAuthDialAddressesV1" @no_raise @c_ref(2) @c_ref(3) @c_ref(4) @c_ref(6) @c_text_view(8) @c_text_view(9) @c_bytes_view(10) @c_bytes_view(11) @c_bytes_view(12) @c_result("bool_status") func tlsAuthDialAddressesV1(NetAddressList addresses, uint64 affinity, ClientConfig config, ClientInitConfig init, ClientTlsConfig tls, TlsClientContext context, ClientTlsAuthConfigV1 auth, TlsIdentity identity, string serverName="", string verifyName="", bytes username=b"", bytes password=b"", bytes name=b"")
+    extern "xl6RedisAttemptTlsAuthDialV1" @no_raise @c_text_view(1) @c_ref(4) @c_ref(5) @c_ref(6) @c_ref(8) @c_text_view(10) @c_text_view(11) @c_bytes_view(12) @c_bytes_view(13) @c_bytes_view(14) @c_result("bool_status") func tlsAuthDialV1(NetResolver resolver, string host, c_ushort port, uint64 affinity, ClientConfig config, ClientInitConfig init, ClientTlsConfig tls, TlsClientContext context, ClientTlsAuthConfigV1 auth, TlsIdentity identity, string serverName="", string verifyName="", bytes username=b"", bytes password=b"", bytes name=b"")
+    extern "xl6RedisAttemptTlsAuthConnectV1" @no_raise @c_ref(2) @c_ref(3) @c_ref(4) @c_ref(6) @c_text_view(8) @c_text_view(9) @c_bytes_view(10) @c_bytes_view(11) @c_bytes_view(12) @c_result("bool_status") func tlsAuthConnectV1(NetAddress remote, uint64 affinity, ClientConfig config, ClientInitConfig init, ClientTlsConfig tls, TlsClientContext context, ClientTlsAuthConfigV1 auth, TlsIdentity identity, string serverName="", string verifyName="", bytes username=b"", bytes password=b"", bytes name=b"")
+    extern "xl6RedisAttemptTlsDialAddresses" @no_raise @c_ref(2) @c_ref(3) @c_ref(4) @c_text_view(6) @c_text_view(7) @c_bytes_view(8) @c_bytes_view(9) @c_bytes_view(10) @c_result("bool_status") func tlsDialAddresses(NetAddressList addresses, uint64 affinity, ClientConfig config, ClientInitConfig init, ClientTlsConfig tls, TlsClientContext context, string serverName="", string verifyName="", bytes username=b"", bytes password=b"", bytes name=b"")
+    extern "xl6RedisAttemptTlsDial" @no_raise @c_text_view(1) @c_ref(4) @c_ref(5) @c_ref(6) @c_text_view(8) @c_text_view(9) @c_bytes_view(10) @c_bytes_view(11) @c_bytes_view(12) @c_result("bool_status") func tlsDial(NetResolver resolver, string host, c_ushort port, uint64 affinity, ClientConfig config, ClientInitConfig init, ClientTlsConfig tls, TlsClientContext context, string serverName="", string verifyName="", bytes username=b"", bytes password=b"", bytes name=b"")
+    extern "xl6RedisAttemptTlsConnect" @no_raise @c_ref(2) @c_ref(3) @c_ref(4) @c_text_view(6) @c_text_view(7) @c_bytes_view(8) @c_bytes_view(9) @c_bytes_view(10) @c_result("bool_status") func tlsConnect(NetAddress remote, uint64 affinity, ClientConfig config, ClientInitConfig init, ClientTlsConfig tls, TlsClientContext context, string serverName="", string verifyName="", bytes username=b"", bytes password=b"", bytes name=b"")
+end
+
+export typedef SentinelSeedConnect = func(SentinelSeedAttempt) as c_uint
+export typedef SentinelMasterConnect = func(SentinelMasterAttempt) as c_uint
+
+extern "xl6RedisSentinelDiscoveryDestroy" @header("xlang_xredis_client.h") @no_raise @nonblocking @c_result("local_drop") func _destroyDiscovery(SentinelDiscovery discovery)
+extern "xrtFutureDestroy" @header("xlang_xredis_client.h") @no_raise @nonblocking @c_result("local_drop") func _destroyDiscoveryPending(SentinelPending pending)
+
+export extern "xfuture*" class SentinelPending @header("xlang_xredis_client.h") @lifetime("owned") @policy("xl6RedisDiscoveryPendingPolicy")
+    native point handle
+    extern "xrtFutureWaitFor" @no_raise func waitFor(int64 timeout=-1) as c_int
+    extern "xrtFutureCancel" @no_raise func cancel() as bool
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "XL6RedisDiscovery*" class SentinelDiscovery @header("xlang_xredis_client.h") @lifetime("owned") @policy("xl6RedisDiscoveryPolicy")
+    native point handle
+    static extern "xl6RedisSentinelConfigInit" @no_raise @c_output(0,1) func configInit() as SentinelConfig
+    static extern "xl6RedisSentinelDiscoveryCreate" @no_raise @c_ref(1) @c_bytes_view(2) @c_pack(3,"XL6RedisDiscoveryHandlers",3,2) @c_pack_callback_group(3,"Data",4) @c_pack_field(3,"Seed",3,"owned_callback") @c_pack_field(3,"Master",4,"owned_callback") @c_owned_callback(3,-1,"XL6RedisPoolOwner",0) @c_owned_callback(4,-1,"XL6RedisPoolOwner",0) @c_result("owned_view") @factory(5,0,_destroyDiscovery) func open(NetEngine engine, SentinelConfig config, bytes service, SentinelSeedConnect seed, SentinelMasterConnect master) as SentinelDiscovery
+    extern "xl6RedisSentinelDiscoveryStep" @no_raise @c_result("integer_min",0) func step() as c_int
+    extern "xl6RedisSentinelDiscoveryPending" @no_raise @c_result("owned_view") @factory(1,0,_destroyDiscoveryPending) func pending() as SentinelPending?
+    extern "xl6RedisSentinelDiscoveryNextWake" @no_raise func nextWake() as c_double
+    extern "xl6RedisSentinelDiscoveryResult" @no_raise @c_outputs(1,2) @c_status(1) @c_output_view(2,"bytes") func result() as (SentinelResult,bytes?)
+    extern "xl6RedisSentinelDiscoveryTakeClient" @no_raise @c_result("owned_view") @factory(1,0,_releaseClient) func takeClient() as Client
+    extern "xl6RedisSentinelDiscoveryCancel" @no_raise @c_result("bool_status") func cancel()
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

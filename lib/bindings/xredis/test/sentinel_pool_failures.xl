@@ -1,0 +1,80 @@
+import concurrent
+import "xredis" as redis
+
+func verify(NetEngine engine)
+    auto slot = redis.PoolSlot.allocate()
+    auto poolConfig = redis.Pool.configInit()
+    auto options = redis.Pool.sentinelConfigInit()
+    assert options.MaxConnecting == 4 and options.RetryMin == 100 and options.RetryMax == 10000
+    assert options.Discovery.SeedCount == 1 and options.Discovery.Protocol == redis.XREDIS_RESP3
+    auto listen = redis.Pool.sentinelEventConfigInit()
+    assert listen.WorkMessages == 16 and listen.AttemptTimeout == 5000
+    assert listen.RetryMin == 100 and listen.RetryMax == 10000 and listen.HintInterval == 50
+    auto drops = AtomicInt64()
+    auto notifications = AtomicInt64()
+    auto snapshots = AtomicInt64()
+    auto seeds = AtomicInt64()
+    auto seed = func(redis.SentinelSeedAttempt attempt) as c_uint
+        seeds.store(seeds.load() + 1)
+        return redis.XREDIS_SENTINEL_AUTH_FAILED
+    end
+    auto master = func(redis.SentinelMasterAttempt attempt) as c_uint
+        return redis.XREDIS_SENTINEL_FACTORY
+    end
+    auto notify = func(redis.SentinelPoolEvent event)
+        auto info = event.info()
+        notifications.store(notifications.load() + 1)
+        auto retained = event.retain()
+        auto latest = retained.sentinelInfo()
+        assert latest.Generation == 0
+        retained.release()
+        // Drop runs after the last CLOSING snapshot, before the closed Future.
+        if info.Phase == redis.XREDIS_SENTINEL_POOL_CLOSING then snapshots.store(1) end
+    end
+    auto drop = func()
+        drops.store(drops.load() + 1)
+    end
+    options.MaxConnecting = c_size(0)
+    auto rejected = redis.Pool.sentinel(engine, uint64(0), c_size(1), poolConfig, options, b"main",
+        slot, seed, master, notify, drop)
+    assert rejected == redis.XREDIS_ADMISSION_ERROR and drops.load() == 0 and seeds.load() == 0
+    bool raised = false
+    try
+        slot.raiseAdmissionError()
+    catch Error failure
+        raised = failure.domain == "xrt.redis"
+    end
+    assert raised
+    options.MaxConnecting = c_size(1)
+    auto status = redis.Pool.sentinel(engine, uint64(0), c_size(1), poolConfig, options, b"main",
+        slot, seed, master, notify, drop)
+    if status == redis.XREDIS_ADMISSION_ERROR then slot.raiseAdmissionError() end
+    assert status == redis.XREDIS_ADMISSION_ACCEPTED
+    auto pool = slot.take()
+    slot.close()
+    auto closed = pool.closed()
+    assert closed.waitFor(5000) == redis.XWAIT_OK
+    closed.close()
+    auto snapshot = pool.sentinelInfo()
+    assert snapshot.Phase == redis.XREDIS_SENTINEL_POOL_CLOSED and snapshot.LastStatus == redis.XREDIS_SENTINEL_AUTH_FAILED
+    assert snapshot.Generation == 0 and snapshot.Changes == 0
+    assert notifications.load() > 0 and drops.load() == 1 and seeds.load() == 1
+    assert snapshots.load() == 1
+    assert pool.sentinelRefresh() == redis.XREDIS_ADMISSION_CLOSED
+    assert pool.sentinelSetRefreshInterval(0) == redis.XREDIS_ADMISSION_CLOSED
+    assert pool.sentinelListen(listen) == redis.XREDIS_ADMISSION_CLOSED
+    pool.release()
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    try
+        verify(engine)
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xredis Sentinel pool admission, retain in notify and final cleanup passed")
+    return 0
+end

@@ -1,0 +1,118 @@
+import "xredis" as redis
+
+// As in the previous lesson, the Sentinel and both primaries share a listener.
+func start(NetEngine engine, NetAddress local) as redis.Pool
+    auto slot = redis.PoolSlot.allocate()
+    auto config = redis.Pool.sentinelConfigInit()
+    config.Discovery.Protocol = redis.XREDIS_RESP2
+    config.Discovery.SeedTimeout = 5000
+    config.Discovery.Timeout = 15000
+    config.Discovery.MaxRounds = c_size(1)
+    auto options = redis.Client.configInit()
+    auto setup = redis.Client.initConfigInit()
+    setup.Mode = redis.XREDIS_INIT_RESP2
+    try
+        auto status = redis.Pool.sentinel(engine, uint64(0), c_size(1), redis.Pool.configInit(), config, b"main", slot,
+            func(redis.SentinelSeedAttempt seed) as c_uint
+                seed.connectInit(local, uint64(0), options, setup)
+                return redis.XREDIS_SENTINEL_OK
+            end, func(redis.SentinelMasterAttempt master) as c_uint
+                auto port, name = master.endpoint()
+                // Only the verified query determines the next candidate.
+                assert (name ?? b"") == b"node" and (port == 6101 or port == 6102)
+                master.connectInit(local, uint64(0), options, setup)
+                return redis.XREDIS_SENTINEL_OK
+            end)
+        if status == redis.XREDIS_ADMISSION_ERROR then slot.raiseAdmissionError() end
+        assert status == redis.XREDIS_ADMISSION_ACCEPTED
+        return slot.take()
+    finally
+        slot.close()
+    end
+end
+
+func expect(TcpStream peer, bytes expected)
+    bytes wire = b""
+    while wire.length < expected.length
+        bytes chunk = peer.recv(expected.length - wire.length, 5000)
+        assert chunk.length > 0
+        wire = wire + chunk
+    end
+    assert wire == expected
+end
+
+func send(TcpStream peer, bytes data)
+    assert peer.send(Buffer(data)) == NetStatus.ok
+end
+
+func candidate(TcpListener listener, bool changed) as TcpStream
+    auto seed = listener.accept(5000)
+    expect(seed, b"*3\r\n$8\r\nSENTINEL\r\n$23\r\nGET-MASTER-ADDR-BY-NAME\r\n$4\r\nmain\r\n")
+    send(seed, changed ? b"*2\r\n+node\r\n+6102\r\n" : b"*2\r\n+node\r\n+6101\r\n")
+    auto peer = listener.accept(5000)
+    seed.close()
+    expect(peer, b"*1\r\n$4\r\nROLE\r\n")
+    send(peer, b"*3\r\n+master\r\n:12\r\n*0\r\n")
+    return peer
+end
+
+func online(redis.Pool pool, uint64 generation)
+    for i in range(5000)
+        auto info = pool.sentinelInfo()
+        if info.Generation == generation and info.Phase == redis.XREDIS_SENTINEL_POOL_ONLINE then
+            println("generation", info.Generation, "port", info.Port)
+            return
+        end
+        time.sleep(1)
+    end
+    throw RuntimeError "pool did not come online"
+end
+
+func run(NetEngine engine, TcpListener listener)
+    auto pool = start(engine, listener.localAddress())
+    auto closed = pool.closed()
+    auto first = candidate(listener, false)
+    online(pool, uint64(1))
+
+    auto options = redis.Pool.sentinelEventConfigInit()
+    options.HintInterval = 10
+    assert pool.sentinelListen(options) == redis.XREDIS_ADMISSION_ACCEPTED
+    auto events = listener.accept(5000)
+    expect(events, b"*2\r\n$9\r\nSUBSCRIBE\r\n$14\r\n+switch-master\r\n")
+    send(events, b"*3\r\n$9\r\nsubscribe\r\n$14\r\n+switch-master\r\n:1\r\n")
+
+    // The first check catches up with changes made before SUBSCRIBE.
+    auto initial = candidate(listener, false)
+    // The notification advertises 2222. The pool queries again and checks ROLE.
+    send(events, b"*3\r\n+message\r\n++switch-master\r\n+main a 6101 b 2222\r\n")
+    auto refresh = candidate(listener, true)
+    auto replacement = candidate(listener, true)
+    online(pool, uint64(2))
+    assert pool.sentinelEventInfo().Matched == 1
+    pool.close()
+    assert closed.waitFor(5000) == redis.XWAIT_OK
+    closed.close()
+    pool.release()
+    first.close()
+    initial.close()
+    events.close()
+    refresh.close()
+    replacement.close()
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            run(engine, listener)
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

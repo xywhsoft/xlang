@@ -1,0 +1,147 @@
+import "xredis" as redis
+from "./fixtures/pool_peer.xl" import expect, send
+
+func waitPending(redis.SentinelDiscovery discovery)
+    auto pending = discovery.pending()
+    if pending != null then
+        try
+            assert pending.waitFor(5000) == redis.XWAIT_OK
+        finally
+            pending.close()
+        end
+    end
+end
+
+func finish(redis.SentinelDiscovery discovery) as redis.SentinelResult
+    for turn in range(5000)
+        auto step = discovery.step()
+        if step == redis.XREDIS_SENTINEL_DONE then
+            auto result, host = discovery.result()
+            assert discovery.pending() == null and discovery.nextWake() == 0
+            assert discovery.step() == redis.XREDIS_SENTINEL_DONE
+            return result
+        end
+        if step == redis.XREDIS_SENTINEL_WAIT then time.sleep(1) end
+    end
+    throw RuntimeError "Sentinel candidate did not retire"
+end
+
+func factoryCases(NetEngine engine)
+    auto config = redis.SentinelDiscovery.configInit()
+    assert config.Timeout == 5000 and config.SeedTimeout == 300 and config.RetryDelay == 100
+    assert config.MaxRounds == 3 and config.MaxHostBytes == 1024 and config.MaxServiceBytes == 65536
+    assert config.SeedCount == 1 and config.Protocol == redis.XREDIS_RESP3
+    auto seed = func(redis.SentinelSeedAttempt attempt) as c_uint
+        // XRT rounds the deadline up with nextafter(), then uses ceil() for milliseconds.
+        assert attempt.seed == 0 and attempt.timeout > 0 and attempt.timeout <= 301
+        return redis.XREDIS_SENTINEL_AUTH_FAILED
+    end
+    auto master = func(redis.SentinelMasterAttempt attempt) as c_uint
+        return redis.XREDIS_SENTINEL_FACTORY
+    end
+    for mode in range(4)
+        auto invalid = redis.SentinelDiscovery.configInit()
+        if mode == 1 then invalid.Role.Size = c_size(0) end
+        if mode == 2 then invalid.PreferredSeed = c_size(1) end
+        if mode == 3 then invalid.MaxRounds = c_size(0) end
+        bool rejected = false
+        try
+            auto extra = redis.SentinelDiscovery.open(engine, invalid, mode == 0 ? b"" : b"name", seed, master)
+            extra.close()
+        catch Error failure
+            rejected = failure.domain == "xrt.redis"
+        end
+        assert rejected
+    end
+    auto failure = redis.SentinelDiscovery.open(engine, config, b"name", seed, master)
+    auto result = finish(failure)
+    failure.close()
+    assert result.Status == redis.XREDIS_SENTINEL_AUTH_FAILED and result.SeedAttempts == 1
+    assert result.MasterAttempts == 0 and result.Rounds == 1 and not result.ReadyObserved
+    auto empty = redis.SentinelDiscovery.open(engine, config, b"name",
+        func(redis.SentinelSeedAttempt attempt) as c_uint
+            // OK requires the transfer of a fresh private client.
+            return redis.XREDIS_SENTINEL_OK
+        end, master)
+    assert finish(empty).Status == redis.XREDIS_SENTINEL_FACTORY
+    empty.close()
+    auto cancelled = redis.SentinelDiscovery.open(engine, config, b"name", seed, master)
+    cancelled.cancel()
+    auto aborted = finish(cancelled)
+    assert aborted.Status == redis.XREDIS_SENTINEL_CANCELLED and aborted.SeedAttempts == 0
+    cancelled.close()
+    config.Timeout = 1
+    auto expired = redis.SentinelDiscovery.open(engine, config, b"name", seed, master)
+    time.sleep(5)
+    auto timed = finish(expired)
+    assert timed.Status == redis.XREDIS_SENTINEL_TIMEOUT and timed.SeedAttempts == 0
+    expired.close()
+end
+
+func wire(NetEngine engine, TcpListener listener, bytes response, c_uint expected, bool limit=false)
+    auto config = redis.SentinelDiscovery.configInit()
+    config.Protocol = redis.XREDIS_RESP2
+    config.SeedTimeout = 5000
+    config.MaxRounds = c_size(1)
+    if limit then config.MaxHostBytes = c_size(2) end
+    auto client = redis.Client.configInit()
+    auto setup = redis.Client.initConfigInit()
+    setup.Mode = redis.XREDIS_INIT_RESP2
+    auto local = listener.localAddress()
+    auto discovery = redis.SentinelDiscovery.open(engine, config, b"k",
+        func(redis.SentinelSeedAttempt attempt) as c_uint
+            attempt.connectInit(local, uint64(0), client, setup)
+            return redis.XREDIS_SENTINEL_OK
+        end, func(redis.SentinelMasterAttempt attempt) as c_uint
+            return redis.XREDIS_SENTINEL_FACTORY
+        end)
+    auto first = discovery.step()
+    assert first == redis.XREDIS_SENTINEL_WAIT or first == redis.XREDIS_SENTINEL_MORE
+    auto peer = listener.accept(5000)
+    waitPending(discovery)
+    assert discovery.step() == redis.XREDIS_SENTINEL_WAIT
+    expect(peer, b"*3\r\n$8\r\nSENTINEL\r\n$23\r\nGET-MASTER-ADDR-BY-NAME\r\n$1\r\nk\r\n")
+    auto query = discovery.pending()
+    if query == null then throw RuntimeError "missing observer" end
+    if expected == redis.XREDIS_SENTINEL_CANCELLED then
+        discovery.cancel()
+    else
+        send(peer, response)
+        assert query.waitFor(5000) == redis.XWAIT_OK
+    end
+    auto result = finish(discovery)
+    assert result.Status == expected and result.SeedAttempts == 1 and result.MasterAttempts == 0
+    assert result.UnknownReplies == c_size(expected == redis.XREDIS_SENTINEL_UNKNOWN_SERVICE ? 1 : 0)
+    discovery.close()
+    assert query.waitFor(5000) == redis.XWAIT_OK
+    query.close()
+    peer.close()
+end
+
+func check(NetEngine engine, TcpListener listener)
+    factoryCases(engine)
+    wire(engine, listener, b"*-1\r\n", redis.XREDIS_SENTINEL_UNKNOWN_SERVICE)
+    wire(engine, listener, b"-NOPERM sentinel\r\n", redis.XREDIS_SENTINEL_SERVER_ERROR)
+    wire(engine, listener, b"*2\r\n+node\r\n+0\r\n", redis.XREDIS_SENTINEL_PROTOCOL)
+    wire(engine, listener, b"*2\r\n$3\r\nh\x00x\r\n+6379\r\n", redis.XREDIS_SENTINEL_PROTOCOL)
+    wire(engine, listener, b"*2\r\n+node\r\n+6379\r\n", redis.XREDIS_SENTINEL_LIMIT, true)
+    wire(engine, listener, b"", redis.XREDIS_SENTINEL_CANCELLED)
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            check(engine, listener)
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xredis Sentinel bounds, deadlines, wire rejection and cancellation passed")
+    return 0
+end

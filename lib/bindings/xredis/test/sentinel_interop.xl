@@ -1,0 +1,200 @@
+import "xredis" as redis
+from "./fixtures/pool_peer.xl" import borrow, returned
+
+// The supervisor owns both processes. Verify the endpoint before every dial.
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func timer() as c_double
+
+func seedFactory(NetAddress address, c_uint version) as redis.SentinelSeedConnect
+    auto config = redis.Client.configInit()
+    auto setup = redis.Client.initConfigInit()
+    if version == redis.XREDIS_RESP2 then setup.Mode = redis.XREDIS_INIT_RESP2 end
+    string root = env.get("XREDIS_TEST_TLS_DIR") ?? ""
+    if root == "" then
+        return func(redis.SentinelSeedAttempt attempt) as c_uint
+            assert attempt.seed == c_size(0), "unexpected seed index"
+            attempt.connectInit(address, uint64(0), config, setup)
+            return redis.XREDIS_SENTINEL_OK
+        end
+    end
+    auto trust = TrustStore()
+    assert trust.add(Certificate.fromDer(file.readBytes(root + "/ca.der")))
+    auto context = TlsClientContext(TlsVerifier(trust.snapshot(), TlsVerificationPolicy()))
+    auto tls = redis.Client.tlsConfigInit()
+    if (env.get("XREDIS_TEST_AUTH") ?? "") == "required" then
+        auto cert = Certificate.fromDer(file.readBytes(root + "/client.der"))
+        auto key = RsaPrivateKey.fromPkcs1(file.readBytes(root + "/client-key.der"))
+        auto identity = TlsIdentity.fromRsa([cert], key)
+        auto auth = redis.Client.tlsAuthConfigInitV1()
+        return func(redis.SentinelSeedAttempt attempt) as c_uint
+            assert attempt.seed == c_size(0), "unexpected seed index"
+            attempt.tlsAuthConnectV1(address, uint64(0), config, setup, tls, context, auth, identity, "", "127.0.0.1")
+            return redis.XREDIS_SENTINEL_OK
+        end
+    end
+    return func(redis.SentinelSeedAttempt attempt) as c_uint
+        assert attempt.seed == c_size(0), "unexpected seed index"
+        attempt.tlsConnect(address, uint64(0), config, setup, tls, context, "", "127.0.0.1")
+        return redis.XREDIS_SENTINEL_OK
+    end
+end
+
+func masterFactory(NetAddress address, c_uint version) as redis.SentinelMasterConnect
+    auto config = redis.Client.configInit()
+    auto setup = redis.Client.initConfigInit()
+    if version == redis.XREDIS_RESP2 then setup.Mode = redis.XREDIS_INIT_RESP2 end
+    string root = env.get("XREDIS_TEST_TLS_DIR") ?? ""
+    if root == "" then
+        return func(redis.SentinelMasterAttempt attempt) as c_uint
+            auto port, host = attempt.endpoint()
+            assert (host ?? b"") == b"127.0.0.1" and port == c_ushort(address.port), "unexpected primary"
+            attempt.connectInit(address, uint64(0), config, setup)
+            return redis.XREDIS_SENTINEL_OK
+        end
+    end
+    auto trust = TrustStore()
+    assert trust.add(Certificate.fromDer(file.readBytes(root + "/ca.der")))
+    auto context = TlsClientContext(TlsVerifier(trust.snapshot(), TlsVerificationPolicy()))
+    auto tls = redis.Client.tlsConfigInit()
+    if (env.get("XREDIS_TEST_AUTH") ?? "") == "required" then
+        auto cert = Certificate.fromDer(file.readBytes(root + "/client.der"))
+        auto key = RsaPrivateKey.fromPkcs1(file.readBytes(root + "/client-key.der"))
+        auto identity = TlsIdentity.fromRsa([cert], key)
+        auto auth = redis.Client.tlsAuthConfigInitV1()
+        return func(redis.SentinelMasterAttempt attempt) as c_uint
+            auto port, host = attempt.endpoint()
+            assert (host ?? b"") == b"127.0.0.1" and port == c_ushort(address.port), "unexpected primary"
+            attempt.tlsAuthConnectV1(address, uint64(0), config, setup, tls, context, auth, identity, "", "127.0.0.1")
+            return redis.XREDIS_SENTINEL_OK
+        end
+    end
+    return func(redis.SentinelMasterAttempt attempt) as c_uint
+        auto port, host = attempt.endpoint()
+        assert (host ?? b"") == b"127.0.0.1" and port == c_ushort(address.port), "unexpected primary"
+        attempt.tlsConnect(address, uint64(0), config, setup, tls, context, "", "127.0.0.1")
+        return redis.XREDIS_SENTINEL_OK
+    end
+end
+
+func verifyReply(redis.Request request)
+    auto ok, result = request.poll()
+    assert ok == 1 and result.Status == redis.XREDIS_REQUEST_OK, "PING failed"
+    auto reply = request.reply()
+    if reply == null then throw RuntimeError "missing PONG" end
+    auto node, body = reply.get(reply.info().Root)
+    reply.release()
+    assert node.Type == redis.XREDIS_REPLY_SIMPLE_STRING and (body ?? b"") == b"PONG"
+    request.clear()
+end
+
+func discover(NetEngine engine, redis.SentinelSeedConnect seed, redis.SentinelMasterConnect master, c_uint protocol, int port)
+    auto options = redis.SentinelDiscovery.configInit()
+    options.Protocol = protocol
+    options.Timeout = 15000
+    options.SeedTimeout = 5000
+    auto lookup = redis.SentinelDiscovery.open(engine, options, b"main", seed, master)
+    try
+        for turn in range(30000)
+            auto step = lookup.step()
+            if step == redis.XREDIS_SENTINEL_DONE then break end
+            if step == redis.XREDIS_SENTINEL_WAIT then
+                auto pending = lookup.pending()
+                auto remaining = lookup.nextWake() - timer()
+                if pending != null then
+                    int64 delay = remaining > 0.05 ? int64(50) : int64(1)
+                    auto status = pending.waitFor(delay)
+                    pending.close()
+                    assert status == redis.XWAIT_OK or status == redis.XWAIT_TIMEOUT
+                elseif remaining > 0 then
+                    time.sleep(1)
+                end
+            end
+        end
+        auto result, host = lookup.result()
+        assert result.Status == redis.XREDIS_SENTINEL_OK and result.Port == c_ushort(port), "discovery did not verify the primary"
+        assert (host ?? b"") == b"127.0.0.1" and result.PreferredSeed == 0 and result.StaleReplies == 0
+        auto client = lookup.takeClient()
+        auto closed = client.closed()
+        auto request = redis.Request.allocate()
+        try
+            assert client.info().Protocol == protocol
+            assert client.call([b"PING"], -1, 5000, request) == redis.XREDIS_ADMISSION_ACCEPTED
+            verifyReply(request)
+        finally
+            request.close()
+            client.close()
+            client.release()
+            assert closed.waitFor(5000) == redis.XWAIT_OK
+            closed.close()
+        end
+    finally
+        lookup.close()
+    end
+end
+
+func maintain(NetEngine engine, redis.SentinelSeedConnect seed, redis.SentinelMasterConnect master, c_uint protocol, int port)
+    auto options = redis.Pool.sentinelConfigInit()
+    options.Discovery.Protocol = protocol
+    options.Discovery.Timeout = 15000
+    options.Discovery.SeedTimeout = 5000
+    auto slot = redis.PoolSlot.allocate()
+    auto status = redis.Pool.sentinel(engine, uint64(0), c_size(1), redis.Pool.configInit(),
+        options, b"main", slot, seed, master)
+    if status == redis.XREDIS_ADMISSION_ERROR then slot.raiseAdmissionError() end
+    assert status == redis.XREDIS_ADMISSION_ACCEPTED, "pool not accepted"
+    auto pool = slot.take()
+    slot.close()
+    auto closed = pool.closed()
+    auto ping = redis.Request.allocate()
+    try
+        auto lease = borrow(pool)
+        assert lease.call([b"PING"], -1, 5000, ping) == redis.XREDIS_ADMISSION_ACCEPTED
+        verifyReply(ping)
+        assert returned(lease).Reusable
+        auto current = pool.sentinelInfo()
+        assert current.Port == c_ushort(port) and current.Generation == 1 and current.LastStatus == redis.XREDIS_SENTINEL_OK
+        assert pool.sentinelListen(redis.Pool.sentinelEventConfigInit()) == redis.XREDIS_ADMISSION_ACCEPTED
+        for i in range(10000)
+            auto seen = pool.sentinelEventInfo()
+            if seen.Session.State == redis.XREDIS_SESSION_ONLINE and seen.Hints > 0 then break end
+            time.sleep(1)
+        end
+        auto confirmed = pool.sentinelEventInfo()
+        assert confirmed.Session.State == redis.XREDIS_SESSION_ONLINE and confirmed.Hints > 0, "missing switch subscription"
+        assert pool.sentinelRefresh() == redis.XREDIS_ADMISSION_ACCEPTED
+        auto again = borrow(pool)
+        assert again.call([b"PING"], -1, 5000, ping) == redis.XREDIS_ADMISSION_ACCEPTED
+        verifyReply(ping)
+        assert returned(again).Reusable
+        assert pool.sentinelInfo().Generation == 1
+    finally
+        ping.close()
+        pool.close()
+        pool.release()
+        assert closed.waitFor(10000) == redis.XWAIT_OK
+        closed.close()
+    end
+end
+
+func check(NetEngine engine, int seedPort, int masterPort, c_uint protocol)
+    auto seed = seedFactory(NetAddress.loopback(4, seedPort), protocol)
+    auto master = masterFactory(NetAddress.loopback(4, masterPort), protocol)
+    discover(engine, seed, master, protocol, masterPort)
+    maintain(engine, seed, master, protocol, masterPort)
+end
+
+func main(...) as int
+    auto args = os.args()
+    int seedPort = int(args[args.length - 2])
+    int masterPort = int(args[args.length - 1])
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    try
+        check(engine, seedPort, masterPort, redis.XREDIS_RESP2)
+        check(engine, seedPort, masterPort, redis.XREDIS_RESP3)
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    println("xredis Sentinel RESP2 and RESP3 discovery, pool and switch listener passed")
+    return 0
+end

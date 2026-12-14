@@ -1,7 +1,7 @@
 """Test a restored xredis package against a disposable loopback Redis server."""
 
 import argparse
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 import json
 import os
 from pathlib import Path
@@ -23,6 +23,7 @@ from stage_xjwt_dynamic import write_text
 
 EXPECTED = "xredis RESP2 and RESP3 live pipeline, binary, server error, leases, shared pools and reconnect passed"
 
+SENTINEL_EXPECTED = "xredis Sentinel RESP2 and RESP3 discovery, pool and switch listener passed"
 
 def credentials(folder, mutual):
     """Create fresh test-only credentials inside the server's temporary directory."""
@@ -73,7 +74,59 @@ def read_identity(connection):
     return {key: values[key] for key in ("redis_version", "process_id", "run_id")}
 
 
-def serve(transport):
+@contextmanager
+def sentinel_loopback(binary, folder, master, tls, mutual):
+    """Run a separate local Sentinel process monitoring only our temporary primary."""
+    with socket.socket() as reservation:
+        reservation.bind(("127.0.0.1", 0))
+        port = reservation.getsockname()[1]
+    lines = ["bind 127.0.0.1", "protected-mode yes", "daemonize no",
+             f"port {0 if tls else port}", f"sentinel monitor main 127.0.0.1 {master} 1"]
+    if tls:
+        lines.extend([f"tls-port {port}", "tls-cert-file server.pem", "tls-key-file server.key",
+                      "tls-ca-cert-file ca.pem", "tls-replication yes",
+                      "tls-auth-clients " + ("yes" if mutual else "no")])
+        if mutual:
+            lines.extend(["tls-client-cert-file client.pem", "tls-client-key-file client.key"])
+    path = Path(folder) / "sentinel.conf"
+    path.write_text("\n".join(lines) + "\n", encoding="ascii", newline="\n")
+    log = Path(folder) / "sentinel.log"
+    with log.open("wb") as output, subprocess.Popen([binary, str(path), "--sentinel"], cwd=folder,
+            stdout=output, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL) as child:
+        try:
+            deadline = time.monotonic() + 12
+            while child.poll() is None and time.monotonic() < deadline:
+                try:
+                    identity = server_identity(port, tls, mutual)
+                except OSError:
+                    time.sleep(0.05)
+                    continue
+                if int(identity["process_id"]) != child.pid or child.poll() is not None:
+                    raise ValueError("unexpected Sentinel process")
+                if mutual:
+                    try:
+                        server_identity(port, tls, False)
+                    except (ssl.SSLError, ConnectionResetError):
+                        pass
+                    else:
+                        raise ValueError("Sentinel accepted a peer without client authentication")
+                yield {"port": port, "identity": identity}
+                if child.poll() is not None or server_identity(port, tls, mutual) != identity:
+                    raise RuntimeError("temporary Sentinel changed during verification")
+                break
+            else:
+                raise RuntimeError(log.read_text(encoding="utf8", errors="replace")[-1200:])
+        finally:
+            if child.poll() is None:
+                child.terminate()
+                try:
+                    child.wait(10)
+                except subprocess.TimeoutExpired:
+                    child.kill()
+                    child.wait()
+
+
+def serve(transport, sentinel=False):
     binary = shutil.which("redis-server")
     if not binary:
         raise FileNotFoundError("redis-server must be on the server host's PATH")
@@ -111,13 +164,14 @@ def serve(transport):
                             pass
                         else:
                             raise ValueError("Redis accepted a peer without client authentication")
-                    print(json.dumps(dict(port=port, identity=identity, binary=binary, sha256=sha256(Path(binary)),
-                                          fixture=folder if tls else None, public=public, transport=transport)),
-                          flush=True)
-                    # Parent closure also delivers EOF. Never shut down a server by port.
-                    sys.stdin.readline()
-                    if child.poll() is not None:
-                        raise RuntimeError("temporary Redis server exited during verification")
+                    with (sentinel_loopback(binary, folder, port, tls, mutual) if sentinel else nullcontext()) as seed:
+                        print(json.dumps(dict(port=port, identity=identity, binary=binary, sha256=sha256(Path(binary)),
+                                              sentinel=seed, fixture=folder if tls else None, public=public, transport=transport)),
+                              flush=True)
+                        # Parent closure also delivers EOF. Never shut down a server by port.
+                        sys.stdin.readline()
+                        if child.poll() is not None:
+                            raise RuntimeError("temporary Redis server exited during verification")
                     break
                 else:
                     raise RuntimeError(log.read_text(encoding="utf8", errors="replace")[-1200:])
@@ -132,12 +186,14 @@ def serve(transport):
 
 
 @contextmanager
-def instance(wsl, transport):
+def instance(wsl, transport, sentinel=False):
     if wsl:
         command = ["wsl.exe", "-d", wsl, "--", "python3", "-B", "-u", "tools/check_xredis_interop.py", "--serve"]
     else:
         command = [sys.executable, "-B", "-u", str(Path(__file__).resolve()), "--serve"]
     command.extend(["--transport", transport])
+    if sentinel:
+        command.append("--sentinel")
     with TemporaryDirectory(prefix="xredis-peer-") as local, subprocess.Popen(
             command, cwd=ROOT, stdin=subprocess.PIPE, stdout=subprocess.PIPE) as child:
         try:
@@ -170,7 +226,14 @@ def instance(wsl, transport):
                     time.sleep(0.1)
             if identity != server["identity"]:
                 raise ValueError("the client and supervisor reached different servers")
+            seed = server.get("sentinel")
+            if bool(seed) != sentinel:
+                raise ValueError("unexpected Sentinel mode")
+            if seed and server_identity(seed["port"], tls, mutual) != seed["identity"]:
+                raise ValueError("unexpected Sentinel identity")
             yield server
+            if seed and server_identity(seed["port"], tls, mutual) != seed["identity"]:
+                raise ValueError("Sentinel changed during the test")
             if server_identity(server["port"], tls, mutual) != identity:
                 raise ValueError("Redis instance changed during the test")
         finally:
@@ -179,11 +242,16 @@ def instance(wsl, transport):
                 raise RuntimeError("temporary Redis supervisor failed")
 
 
-def check(xl, out, wsl, transport):
+def check(xl, out, wsl, transport, sentinel=False):
     package = xl.parent / "extlibs/xredis"
     check_installed(package)
     providers = artifacts(package)
-    test = PACKAGE / "test/client_interop.xl"
+    test = PACKAGE / ("test/sentinel_interop.xl" if sentinel else "test/client_interop.xl")
+    expected = SENTINEL_EXPECTED if sentinel else EXPECTED
+    fixtures = [test.parent / "fixtures/pool_peer.xl"]
+    if not sentinel:
+        fixtures.append(test.parent / "fixtures/client_idle.xl")
+    sources = [package / name for name in json.loads((PACKAGE / "xlang.package.json").read_bytes())["artifact"]["xlSources"]]
     out.mkdir(parents=True)
     env = dict(os.environ)
     env.pop("XLANG_PACKAGE_PATH", None)
@@ -203,10 +271,7 @@ def check(xl, out, wsl, transport):
         if (not proof["complete"] or proof.get("XLANG_PACKAGE_PATH")
                 or proof["artifact"]["sha256"] != sha256(image)
                 or any(files.get(path) != sha256(path) for path in (
-                    test, test.parent / "fixtures/pool_peer.xl", test.parent / "fixtures/client_idle.xl",
-                    providers[mode], package / "src/tracking.xl", package / "src/role.xl",
-                    package / "src/client.xl", package / "src/pool.xl",
-                    package / "src/session.xl", package / "src/subscriptions.xl"))):
+                    test, *fixtures, providers[mode], *sources))):
             raise ValueError(f"unexpected {mode} inputs")
         imports = binary_imports(image, work, env, run)
         names = {key.lower() for key in imports}
@@ -222,20 +287,27 @@ def check(xl, out, wsl, transport):
         compiled[mode] = image, active
         results[mode] = dict(imageSha256=sha256(image), inputsSha256=sha256(inputs),
                              providerSha256=sha256(providers[mode]), imports=imports)
-    with instance(wsl, transport) as server:
-        port = str(server["port"])
+    with instance(wsl, transport, sentinel) as server:
+        ports = [str(server["port"])]
+        if sentinel:
+            ports.insert(0, str(server["sentinel"]["port"]))
         for mode, (image, active) in compiled.items():
             if transport != "plain":
                 for settings in (env, active):
                     settings["XREDIS_TEST_TLS_DIR"] = server["clientDir"]
                     settings["XREDIS_TEST_AUTH"] = "required" if transport == "mtls" else "none"
-            results[mode]["jit"] = run([xl, "run", test, "--native-linkage", mode, "--", port], out, env, EXPECTED)
-            results[mode]["aot"] = run([image, port], image.parent, active, EXPECTED)
-            print(mode, EXPECTED)
+            results[mode]["jit"] = run([xl, "run", test, "--native-linkage", mode, "--", *ports], out, env, expected)
+            results[mode]["aot"] = run([image, *ports], image.parent, active, expected)
+            print(mode, expected)
     report = dict(testSha256=sha256(test), compilerSha256=sha256(xl), harnessSha256=sha256(Path(__file__)),
                   serverSha256=server["sha256"], serverVersion=server["identity"]["redis_version"],
                   serverHost=wsl or "local", transport=transport, publicCertificates=server["public"],
                   rejectedMissingIdentity=transport == "mtls", modes=results)
+    if sentinel:
+        report["sentinelVersion"] = server["sentinel"]["identity"]["redis_version"]
+        report["separateProcesses"] = server["identity"]["run_id"] != server["sentinel"]["identity"]["run_id"]
+        if not report["separateProcesses"]:
+            raise ValueError("Sentinel must be a separate process")
     write_text(out / "report.json", json.dumps(report, indent=2) + "\n")
 
 
@@ -243,16 +315,17 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--serve", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--transport", choices=["plain", "tls", "mtls"], default="plain")
+    parser.add_argument("--sentinel", action="store_true", help="test discovery and pool against a separate Sentinel")
     parser.add_argument("--wsl", help="use redis-server in this WSL distribution for a Windows client")
     parser.add_argument("--xl", type=Path)
     parser.add_argument("--out", type=Path)
     args = parser.parse_args()
     if args.serve:
-        serve(args.transport)
+        serve(args.transport, args.sentinel)
         return
     if not args.xl or not args.out:
         parser.error("supply --xl and --out")
-    check(args.xl.resolve(), args.out.resolve(), args.wsl, args.transport)
+    check(args.xl.resolve(), args.out.resolve(), args.wsl, args.transport, args.sentinel)
 
 
 if __name__ == "__main__":

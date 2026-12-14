@@ -828,4 +828,6 @@ REDIS_POLICY(WatchClosed, "xredis.watch.closed", releaseObserver, XL6_FOREIGN_VI
 #include "session.inc"
 #include "tracking.inc"
 #include "role.inc"
+#include "sentinel.inc"
+#include "sentinel_pool.inc"
 #undef REDIS_POLICY

@@ -1,0 +1,198 @@
+import "xredis" as redis
+import concurrent
+
+extern "RedisSample" struct Sample @header("sentinel_reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xredisSampleHeap" @header("sentinel_reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xredisSampleSentinel" @header("sentinel_reference.h") @no_raise @c_output(4,1) func reference(NetEngine engine, NetAddress address, c_size count, c_int scenario) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func report(int count, c_double elapsed, Sample before, Sample after)
+    assert elapsed >= 0
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func answer(TcpStream peer, bytes request, Buffer response)
+    bytes wire = peer.recv(request.length, 5000)
+    while wire.length < request.length
+        bytes chunk = peer.recv(request.length - wire.length, 5000)
+        assert chunk.length > 0
+        wire = wire + chunk
+    end
+    assert wire == request
+    assert peer.send(response) == NetStatus.ok
+end
+
+func server(TcpListener listener, int count, Event stop) as func() as int
+    return func() as int
+        bytes query = b"*3\r\n$8\r\nSENTINEL\r\n$23\r\nGET-MASTER-ADDR-BY-NAME\r\n$4\r\nmain\r\n"
+        bytes role = b"*1\r\n$4\r\nROLE\r\n"
+        auto address = Buffer(b"*2\r\n+node\r\n+6379\r\n")
+        auto primary = Buffer(b"*3\r\n+master\r\n:12\r\n*0\r\n")
+        auto peer = listener.accept(10000)
+        for i in range(count)
+            if i > 0 then
+                auto seed = listener.accept(10000)
+                peer.close()
+                peer = seed
+            end
+            answer(peer, query, address)
+            auto master = listener.accept(10000)
+            peer.close()
+            peer = master
+            answer(peer, role, primary)
+        end
+        assert stop.wait(10000)
+        peer.close()
+        return count
+    end
+end
+
+func discover(NetEngine engine, NetAddress local, redis.ClientConfig config, redis.ClientInitConfig setup)
+    auto options = redis.SentinelDiscovery.configInit()
+    options.Protocol = redis.XREDIS_RESP2
+    options.SeedTimeout = 5000
+    options.Timeout = 15000
+    auto discovery = redis.SentinelDiscovery.open(engine, options, b"main",
+        func(redis.SentinelSeedAttempt seed) as c_uint
+            assert seed.seed == 0
+            seed.connectInit(local, uint64(0), config, setup)
+            return redis.XREDIS_SENTINEL_OK
+        end, func(redis.SentinelMasterAttempt master) as c_uint
+            auto port, name = master.endpoint()
+            assert port == 6379 and (name ?? b"") == b"node"
+            master.connectInit(local, uint64(0), config, setup)
+            return redis.XREDIS_SENTINEL_OK
+        end)
+    while true
+        auto step = discovery.step()
+        if step == redis.XREDIS_SENTINEL_DONE then break end
+        if step == redis.XREDIS_SENTINEL_WAIT then
+            auto pending = discovery.pending()
+            if pending != null then
+                assert pending.waitFor(5000) == redis.XWAIT_OK
+                pending.close()
+            else
+                time.sleep(1)
+            end
+        end
+    end
+    auto result, host = discovery.result()
+    assert result.Status == redis.XREDIS_SENTINEL_OK and result.Port == 6379 and (host ?? b"") == b"node"
+    auto client = discovery.takeClient()
+    discovery.close()
+    auto closed = client.closed()
+    client.close()
+    client.release()
+    assert closed.waitFor(5000) == redis.XWAIT_OK
+    closed.close()
+end
+
+func snapshot(redis.Pool pool)
+    auto info = pool.sentinelInfo()
+    assert info.Generation == 1 and info.Port == 6379 and info.Phase == redis.XREDIS_SENTINEL_POOL_ONLINE
+end
+
+func maintain(NetEngine engine, NetAddress local, redis.ClientConfig config, redis.ClientInitConfig setup, int reads)
+    auto options = redis.Pool.sentinelConfigInit()
+    options.Discovery.Protocol = redis.XREDIS_RESP2
+    options.Discovery.SeedTimeout = 5000
+    options.Discovery.Timeout = 15000
+    auto ready = Event()
+    auto slot = redis.PoolSlot.allocate()
+    auto status = redis.Pool.sentinel(engine, uint64(0), c_size(1), redis.Pool.configInit(), options, b"main", slot,
+        func(redis.SentinelSeedAttempt seed) as c_uint
+            assert seed.seed == 0
+            seed.connectInit(local, uint64(0), config, setup)
+            return redis.XREDIS_SENTINEL_OK
+        end, func(redis.SentinelMasterAttempt master) as c_uint
+            auto port, name = master.endpoint()
+            assert port == 6379 and (name ?? b"") == b"node"
+            master.connectInit(local, uint64(0), config, setup)
+            return redis.XREDIS_SENTINEL_OK
+        end, func(redis.SentinelPoolEvent event)
+            if event.info().Phase == redis.XREDIS_SENTINEL_POOL_ONLINE then ready.set() end
+        end)
+    if status == redis.XREDIS_ADMISSION_ERROR then slot.raiseAdmissionError() end
+    assert status == redis.XREDIS_ADMISSION_ACCEPTED
+    auto pool = slot.take()
+    slot.close()
+    assert ready.wait(5000)
+    if reads > 0 then
+        auto before = heap()
+        auto start = now()
+        for i in range(reads)
+            snapshot(pool)
+        end
+        auto elapsed = now() - start
+        auto after = heap()
+        report(reads, elapsed, before, after)
+    else
+        snapshot(pool)
+    end
+    auto closed = pool.closed()
+    pool.close()
+    pool.release()
+    assert closed.waitFor(5000) == redis.XWAIT_OK
+    closed.close()
+end
+
+func measure(NetEngine engine, NetAddress address, int count, c_int scenario)
+    auto config = redis.Client.configInit()
+    auto setup = redis.Client.initConfigInit()
+    setup.Mode = redis.XREDIS_INIT_RESP2
+    if scenario == 2 then
+        maintain(engine, address, config, setup, count)
+        return
+    end
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 0 then
+            discover(engine, address, config, setup)
+        else
+            maintain(engine, address, config, setup, 0)
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    report(count, elapsed, before, after)
+end
+
+func batch(NetEngine engine, bool native, int count, c_int scenario)
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto address = listener.localAddress()
+    auto stop = Event()
+    int connections = scenario == 2 ? 1 : count
+    auto worker = thread(server(listener, connections, stop))
+    if native then
+        auto sample = reference(engine, address, c_size(count), scenario)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+    else
+        measure(engine, address, count, scenario)
+    end
+    stop.set()
+    assert worker.waitTimeout(10000) and worker.wait() and worker.exitCode() == connections
+    listener.close()
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    assert args[3] == "discovery" or args[3] == "pool" or args[3] == "snapshot"
+    bool native = args[1] == "c"
+    c_int scenario = c_int(args[3] == "discovery" ? 0 : (args[3] == "pool" ? 1 : 2))
+    int count = int(args[2])
+    assert count > 0 and count <= 1000
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    batch(engine, native, 1, scenario)
+    batch(engine, native, count, scenario)
+    engine.close()
+    assert engine.wait(5000)
+    return 0
+end

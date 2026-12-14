@@ -1,0 +1,118 @@
+import "xredis" as redis
+
+// A single loopback listener plays both roles. The announced host and port
+// are a logical name in this example. Resolve them before a real connection.
+func discover(NetEngine engine, NetAddress local) as redis.SentinelDiscovery
+    auto config = redis.SentinelDiscovery.configInit()
+    config.Protocol = redis.XREDIS_RESP2
+    config.SeedTimeout = 5000
+    config.Timeout = 15000
+    auto client = redis.Client.configInit()
+    auto setup = redis.Client.initConfigInit()
+    setup.Mode = redis.XREDIS_INIT_RESP2
+    return redis.SentinelDiscovery.open(engine, config, b"main",
+        func(redis.SentinelSeedAttempt seed) as c_uint
+            seed.connectInit(local, uint64(0), client, setup)
+            return redis.XREDIS_SENTINEL_OK
+        end, func(redis.SentinelMasterAttempt master) as c_uint
+            auto port, name = master.endpoint()
+            assert (name ?? b"") == b"node" and port == 6379
+            master.connectInit(local, uint64(0), client, setup)
+            return redis.XREDIS_SENTINEL_OK
+        end)
+end
+
+func expect(TcpStream peer, bytes expected)
+    bytes wire = b""
+    while wire.length < expected.length
+        bytes chunk = peer.recv(expected.length - wire.length, 5000)
+        assert chunk.length > 0
+        wire = wire + chunk
+    end
+    assert wire == expected
+end
+
+func send(TcpStream peer, bytes data)
+    assert peer.send(Buffer(data)) == NetStatus.ok
+end
+
+func answer(redis.SentinelDiscovery discovery, TcpListener listener, bool seed) as TcpStream
+    // Advance to the next connection, then wait for readiness before serving it.
+    while true
+        auto step = discovery.step()
+        auto result, host = discovery.result()
+        if step == redis.XREDIS_SENTINEL_DONE then throw RuntimeError "discovery stopped" end
+        if (seed and result.SeedAttempts == 1) or result.MasterAttempts == 1 then break end
+        if step == redis.XREDIS_SENTINEL_WAIT then time.sleep(1) end
+    end
+    auto peer = listener.accept(5000)
+    auto ready = discovery.pending()
+    if ready != null then
+        try
+            assert ready.waitFor(5000) == redis.XWAIT_OK
+        finally
+            ready.close()
+        end
+    end
+    discovery.step()
+    if seed then
+        expect(peer, b"*3\r\n$8\r\nSENTINEL\r\n$23\r\nGET-MASTER-ADDR-BY-NAME\r\n$4\r\nmain\r\n")
+        send(peer, b"*2\r\n+node\r\n+6379\r\n")
+    else
+        expect(peer, b"*1\r\n$4\r\nROLE\r\n")
+        send(peer, b"*3\r\n+master\r\n:12\r\n*0\r\n")
+    end
+    return peer
+end
+
+func run(NetEngine engine, TcpListener listener)
+    auto discovery = discover(engine, listener.localAddress())
+    auto seed = answer(discovery, listener, true)
+    auto master = answer(discovery, listener, false)
+    seed.close()
+    while discovery.step() != redis.XREDIS_SENTINEL_DONE
+        time.sleep(1)
+    end
+    auto result, host = discovery.result()
+    assert result.Status == redis.XREDIS_SENTINEL_OK
+    println("verified primary port", result.Port)
+
+    // Take once. The verified connection now belongs to the caller.
+    auto client = discovery.takeClient()
+    discovery.close()
+    auto closed = client.closed()
+    auto request = redis.Request.allocate()
+    try
+        assert client.callAsync([b"PING"], -1, 5000, request) == redis.XREDIS_ADMISSION_ACCEPTED
+        expect(master, b"*1\r\n$4\r\nPING\r\n")
+        send(master, b"+PONG\r\n")
+        assert request.waitFor(5000) == redis.XWAIT_OK
+        auto done, outcome = request.poll()
+        assert done == 1 and outcome.Status == redis.XREDIS_REQUEST_OK
+        println("PING on transferred connection")
+    finally
+        request.close()
+        client.close()
+        client.release()
+        assert closed.waitFor(5000) == redis.XWAIT_OK
+        closed.close()
+        master.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            run(engine, listener)
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

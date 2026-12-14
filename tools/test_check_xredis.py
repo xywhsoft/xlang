@@ -38,9 +38,15 @@ class RedisMappingTests(unittest.TestCase):
 
     def test_upstream_subset(self):
         mapping, constants, records = self.audit()
-        self.assertEqual(len(mapping), 141)
-        self.assertEqual(len(constants), 200)
-        self.assertEqual(sum(map(len, records.values())), 304)
+        self.assertEqual(len(mapping), 158)
+        self.assertEqual(len(constants), 222)
+        self.assertEqual(sum(map(len, records.values())), 362)
+        self.assertEqual(len(records), 57)
+        self.assertEqual(mapping["xredisSentinelDiscoveryCreate"], "SentinelDiscovery.open")
+        self.assertEqual(mapping["xredisSentinelDiscoveryTakeClient"], "SentinelDiscovery.takeClient")
+        self.assertEqual(mapping["xredisSentinelEventConfigInit"], "Pool.sentinelEventConfigInit")
+        self.assertEqual(mapping["xredisSentinelPoolCreate"], "Pool.sentinel")
+        self.assertEqual(mapping["xredisSentinelPoolListen"], "Pool.sentinelListen")
         self.assertEqual(mapping["xredisClientTrackingTake"], "Client.trackingTake")
         self.assertEqual(mapping["xredisClientCachingCallAsync"], "Client.cachingCallAsync")
         self.assertEqual(mapping["xredisTrackingEventRead"], "Tracking.eventRead")
@@ -92,6 +98,86 @@ class RedisMappingTests(unittest.TestCase):
 
     def test_pubsub_wrong_prefix(self):
         self.reject("src/pubsub.xl", '@c_array_group(3,2,1,"size_t",3)', '@c_array_group(3,2,1,"size_t",2)')
+
+    def test_sentinel_seed_result(self):
+        self.reject("src/sentinel.xl", "func(SentinelSeedAttempt) as c_uint",
+                    "func(SentinelSeedAttempt) as bool")
+
+    def test_sentinel_master_endpoint(self):
+        self.reject("src/sentinel.xl", "as (c_ushort,bytes?)",
+                    "as (c_uint,bytes?)")
+
+    def test_sentinel_seed_timeout(self):
+        self.reject("native/sentinel.inc", "{seed, 0, timeout, engine",
+                    "{seed, 0, 0, engine")
+
+    def test_sentinel_master_route(self):
+        self.reject("native/sentinel.inc", "group->Handlers.Master, &attempt.Start",
+                    "group->Handlers.Seed, &attempt.Start")
+
+    def test_sentinel_factory_error(self):
+        self.reject("native/sentinel.inc", "xredisClientRelease(attempt->Client);",
+                    "")
+
+    def test_sentinel_config(self):
+        self.reject("native/sentinel.inc", "service, config->SeedCount",
+                    "service, config->PreferredSeed")
+
+    def test_sentinel_result(self):
+        self.reject("native/sentinel.inc", "result.Endpoint.Host",
+                    "(xbytesview){0}")
+
+    def test_sentinel_one_shot(self):
+        self.reject("native/sentinel.inc", "if (!allocateClient(output)) return -1;",
+                    "")
+
+    def test_sentinel_pending(self):
+        self.reject("src/sentinel.xl", "@factory(1,0,_destroyDiscoveryPending)",
+                    "@factory(1,0,_releaseClient)")
+
+    def test_sentinel_deadline(self):
+        self.reject("src/sentinel.xl", "func nextWake() as c_double",
+                    "func nextWake() as int64")
+
+    def test_sentinel_pool_factory(self):
+        self.reject("native/sentinel_pool.inc", "handlers->Seed, handlers->Master",
+                    "handlers->Master, handlers->Seed")
+
+    def test_sentinel_pool_status(self):
+        self.reject("native/sentinel_pool.inc", "native.RetryMin = options->RetryMin;",
+                    "native.RetryMin = options->RetryMax;")
+
+    def test_sentinel_notify(self):
+        self.reject("src/pool.xl", '@c_pack_field(7,"Notify",9,"owned_callback")',
+                    '@c_pack_field(7,"Notify",8,"owned_callback")')
+
+    def test_sentinel_borrow(self):
+        self.reject("native/sentinel_pool.inc", "xl6RedisPoolRetain(event->Pool, output)",
+                    "1")
+
+    def test_sentinel_revive(self):
+        self.reject("native/pool.inc", "xrtAtomic32FetchAdd(&pool->Storage, 1, XMEMORY_RELAXED);",
+                    "")
+
+    def test_sentinel_closing(self):
+        self.reject("native/sentinel_pool.inc", "if (group->Pool) releasePoolStorage(group->Pool);",
+                    "")
+
+    def test_sentinel_rollback(self):
+        self.reject("native/sentinel_pool.inc", "if (status != XREDIS_ADMISSION_ACCEPTED && group)",
+                    "if (group)")
+
+    def test_sentinel_published(self):
+        self.reject("native/sentinel_pool.inc", "return publishPool(&input, NULL, 0, slot, status);",
+                    "return status;")
+
+    def test_sentinel_drop(self):
+        self.reject("native/sentinel_pool.inc", "native.Drop = sentinelPoolDrop;",
+                    "native.Drop = NULL;")
+
+    def test_sentinel_eventinfo(self):
+        self.reject("src/pool.xl", 'extern "xl6RedisSentinelPoolEventInfo"',
+                    'extern "xl6RedisSentinelPoolInfo"')
 
     def test_tracking_target(self):
         self.reject("src/client.xl", "func trackingTake(TrackingPush push)",

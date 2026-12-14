@@ -1,0 +1,104 @@
+import concurrent
+import "xredis" as redis
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func allocateDiscovery(NetEngine engine, redis.SentinelSeedConnect seed, redis.SentinelMasterConnect master)
+    auto config = redis.SentinelDiscovery.configInit()
+    for budget in range(96)
+        redis.SentinelDiscovery? discovery = null
+        bool injected = false
+        bool raised = false
+        assert failAfter(uint64(budget))
+        try
+            discovery = redis.SentinelDiscovery.open(engine, config, b"main", seed, master)
+        catch Error
+            raised = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        if discovery != null then
+            assert not raised and not injected and budget > 0
+            discovery.close()
+            return
+        end
+        assert raised and injected
+    end
+    throw RuntimeError "no successful discovery allocation"
+end
+
+func recover(NetEngine engine)
+    auto slot = redis.PoolSlot.allocate()
+    auto options = redis.Pool.sentinelConfigInit()
+    auto config = redis.Pool.configInit()
+    auto drops = AtomicInt64()
+    auto attempts = AtomicInt64()
+    auto notes = AtomicInt64()
+    redis.SentinelSeedConnect seed = func(redis.SentinelSeedAttempt attempt) as c_uint
+        attempts.fetchAdd(1)
+        return redis.XREDIS_SENTINEL_AUTH_FAILED
+    end
+    redis.SentinelMasterConnect master = func(redis.SentinelMasterAttempt attempt) as c_uint
+        return redis.XREDIS_SENTINEL_FACTORY
+    end
+    redis.SentinelPoolNotify note = func(redis.SentinelPoolEvent snapshot)
+        auto info = snapshot.info()
+        auto owner = snapshot.retain()
+        owner.release()
+        notes.fetchAdd(1)
+    end
+    redis.PoolConnectDrop drop = func()
+        drops.fetchAdd(1)
+    end
+    allocateDiscovery(engine, seed, master)
+    assert attempts.load() == 0
+    int failed = 0
+    for budget in range(192)
+        c_int status = redis.XREDIS_ADMISSION_ERROR
+        bool thrown = false
+        bool injected = false
+        assert failAfter(uint64(budget))
+        try
+            status = redis.Pool.sentinel(engine, uint64(0), c_size(1), config, options, b"main",
+                slot, seed, master, note, drop)
+        catch Error
+            thrown = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        if status == redis.XREDIS_ADMISSION_ACCEPTED then
+            assert not thrown and failed >= 3
+            auto pool = slot.take()
+            slot.close()
+            auto closed = pool.closed()
+            // Drop the last caller reference before the final notification.
+            // Its callback still needs to inspect and retain the closing pool.
+            pool.release()
+            assert closed.waitFor(5000) == redis.XWAIT_OK
+            closed.close()
+            assert drops.load() == 1 and notes.load() > 0
+            return
+        end
+        assert injected and status == redis.XREDIS_ADMISSION_ERROR
+        assert drops.load() == 0 and attempts.load() == 0 and notes.load() == 0
+        if not thrown then failed += 1 end
+    end
+    throw RuntimeError "no successful Sentinel pool allocation"
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        recover(engine)
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xredis Sentinel allocation rollback and notification lifetime passed")
+    return 0
+end

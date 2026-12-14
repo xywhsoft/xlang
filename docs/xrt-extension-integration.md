@@ -110,7 +110,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 3 | `xsmtp` | `xmail` | 已核对 43 个 C 函数，依赖 25 个邮件符号。独立包和 SMTP 语言接口待接入。 |
 | 4 | `xcron` | | 表达式与日历的 9 个原生入口通过双端 JIT、独立 AOT、分配失败及成本对照。调度器的 7 个入口在隔离原型中完成双端 AOT 和 Linux JIT，Windows JIT 待解决。本地时区和旧 `crontab` 迁移待完成 |
 | 4 | `xmqtt` | | 228 个原生入口已纳入双端动态库与静态归档候选。TCP、TLS、WS 和 WSS 客户端覆盖数字地址、主机名、预设端点、会话、持久化及 MQTT 5 增强认证。自动重连支持按代租约、订阅意图和原生日志恢复。TCP、TLS、WS 和 WSS 服务端支持混合监听、原生授权、TLS 证书策略和 MQTT 5 增强认证。服务端支持离线快照恢复、保留消息在线提交、在线会话及合并事务。客户端已升级流移交以及旧 `mqtt` 迁移继续处理。历史 Inbox 恢复沿用原生离线接口 |
-| 4 | `xredis` | | 已核对 215 个原生函数，映射 141 个函数、200 个常量、304 个字段和 6 种回调。双平台候选覆盖命令、回复、发布订阅、订阅恢复与自动重连、TCP、拨号、事务、WATCH、TLS、客户端证书、独占池和共享池、租约、ASKING、自动补连、客户端缓存跟踪与 ROLE。其余 74 个函数、旧包退役和正式交付待完成。[跟踪与角色回执](../dev/release-materials/provenance/xrt-xredis-tracking-role-candidate-20261215.json) |
+| 4 | `xredis` | | 已核对 215 个原生函数，映射 158 个函数、222 个常量、362 个字段和 9 种回调。双平台候选覆盖命令、回复、发布订阅、订阅恢复与自动重连、TCP、拨号、事务、WATCH、TLS、客户端证书、独占池和共享池、租约、ASKING、自动补连、客户端缓存跟踪、ROLE、Sentinel 发现、主节点连接池与切换订阅。其余 57 个集群函数、旧包退役和正式交付待完成。[Sentinel 回执](../dev/release-materials/provenance/xrt-xredis-sentinel-candidate-20261215.json) |
 | 4 | `xrpc` | | 按模块核对客户端和双向通信 |
 | 4 | `xrudp` | | 独立验证可靠传输和资源退场 |
 | 4 | `xssh` | | 升级现有源码绑定并补齐接口 |
@@ -846,6 +846,39 @@ python tools/check_xredis_bench.py --xl $xl --workload session --linkage dynamic
 ```powershell
 python tools/check_xredis_bench.py --xl $xl --workload tracking --linkage static --pairs 11 --warm 32 --out "$out/tracking-static"
 python tools/check_xredis_bench.py --xl $xl --workload tracking --linkage dynamic --pairs 11 --warm 32 --out "$out/tracking-dynamic"
+```
+
+## xredis Sentinel 发现与切换
+
+[第 25 课](../lib/bindings/xredis/examples/sentinel_seeds.xl)用三个种子地址说明何时换下一个地址、何时终止发现。[第 26 课](../lib/bindings/xredis/examples/sentinel_handoff.xl)验证主节点身份，移交连接，销毁发现对象后用原连接发送 PING。[第 27 课](../lib/bindings/xredis/examples/sentinel_switch.xl)收到端口 2222 的通知，重新查询后验证端口 6102 的主节点，连接池代次从 1 变为 2。
+
+[双平台回执](../dev/release-materials/provenance/xrt-xredis-sentinel-candidate-20261215.json)记录 XRT `56bbc31e` 的 17 个新增函数和 3 种回调。累计映射 158/215 个函数、222 个常量、57 个结构中的 362 个字段和 9 种回调。两端均从当时的本地交付目录单独提取编译器、运行库与 SDK，逐文件核对了每端 2093 个输入。两份 `xrt.h` 的 SHA-256 均以 `de2141bd` 开头。结果只适用于回执列明的实测版本。正式运行包和旧 `redis` 未替换。
+
+- 发现过程由调用者串行推进。种子和主节点回调使用借用的尝试对象，连接回调中不得重入当前发现对象。只有成功启动专用客户端并返回 OK 时才移交引用。回调启动后又抛出异常会关闭并释放候选。观察者单独持有原生 Future，已验证的客户端只能取走一次。
+- 连接池沿用原生维护和订阅机制。通知回调能在外部持有者释放后检查并保留正在关闭的池。通知结束前保留存储，拒绝创建不会调用用户的 Drop。过期的角色结果不能挤掉可用主节点。对端切换时，可能已执行的命令不会重放。
+- 每端以真实 Redis 8.0.5 主节点和独立 Sentinel 进程验证 RESP2、RESP3、发现、接管、池内 PING、监听及首次补查。明文、TLS 和双向 TLS 各跑静态和动态 JIT 与独立 AOT。双向 TLS 还验证缺少客户端证书时被拒绝。Windows 首次双向 TLS 运行停在监督程序的服务身份检查，重新建立独立实例后四种组合通过。错误通知、角色过期、切换和未决请求收尾由可控对端验证。真实服务未执行主从切换。
+- 每端 27 组上游 C 测试覆盖 137 个客户端相关导出。141 项 Redis 映射测试和 39 项共用检查通过。24 个 C 声明变体、12 个字段宽度变体及 12 个错误类型调用均被拒绝。两端及两种链接下，发现和池创建分别在分配预算 9 和 13 首次成功。客户端移交前注入分配失败仍可重试取走并完成 PING。
+- Linux 测试曾把 5000 毫秒当成回调参数的绝对上限。上游用 `nextafter` 向上调整截止时间，再以 `ceil` 计算剩余毫秒数。在相邻两次时钟读数相同的情况下可以得到 5001。测试允许这 1 毫秒的取整差异，绑定原样传递超时。
+- 每端 56 个测试与 27 个范例以源码 JIT 和独立 AOT 执行 166 次。76 个文件的归档还原后，自动、动态、静态链接与宿主不兼容检查共执行 501 次。六个新测试和三课另复跑 288 次。六个共享模块在两种链接下各运行两次并卸载。每端核验 380 份编译报告。
+
+[手写 C](../lib/bindings/xredis/bench/sentinel_reference.c) 与 [xlang](../lib/bindings/xredis/bench/sentinel.xl) 使用同一回环对端、安装包、协议和超时。每种情况交替运行 11 对进程。各进程首次执行后再连续执行 32 次。表内为每次操作的中位耗时，单位为微秒，按 C / xlang 排列。
+
+| 平台与链接 | 阶段 | 发现与移交 | 单成员池完整周期 | 读取已上线池的状态 |
+| --- | --- | ---: | ---: | ---: |
+| Windows 静态 | 首次 | 1784.9 / 3258.0 | 3550.1 / 2535.7 | 0.4 / 3.0 |
+| Windows 静态 | 重复 | 1496.86 / 1843.63 | 1488.11 / 1703.44 | 0.1031 / 0.6906 |
+| Windows 动态 | 首次 | 25053.4 / 47055.5 | 25909.2 / 25050.1 | 0.9 / 6.4 |
+| Windows 动态 | 重复 | 1651.67 / 2250.29 | 1327.62 / 1800.46 | 0.1094 / 0.6969 |
+| Linux 静态 | 首次 | 849.0 / 923.1 | 853.4 / 946.8 | 0.4 / 1.7 |
+| Linux 静态 | 重复 | 714.01 / 765.30 | 704.81 / 753.37 | 0.0500 / 0.3375 |
+| Linux 动态 | 首次 | 1417.7 / 1453.5 | 1184.5 / 1492.4 | 0.9 / 2.4 |
+| Linux 动态 | 重复 | 1924.64 / 2052.65 | 1256.58 / 1385.07 | 0.1125 / 0.6094 |
+
+发现包含查询、角色校验、移交、关闭与等待。池周期包含创建、维护、通知、读取与关闭。分配中位数相减，发现首次多 38 至 43 次，重复时每次多 38 次。池周期首次多 43 至 57 次，重复时每次约多 43 次。额外成本包括持有回调和引擎引用、设置与结果转换、端点字节复制、观察者管理和异常检查。最后一个外部池持有者释放时还要更新存储引用计数。读取已上线池的状态没有观察到额外堆分配，仍有句柄检查和结构投影开销。并行构建期间，含网络和调度的计时波动较大，尤其是 Windows 动态链接首次调用。不能据此认定零开销。
+
+```powershell
+python tools/check_xredis_bench.py --xl $xl --workload sentinel --linkage static --pairs 11 --warm 32 --out "$out/sentinel-static"
+python tools/check_xredis_bench.py --xl $xl --workload sentinel --linkage dynamic --pairs 11 --warm 32 --out "$out/sentinel-dynamic"
 ```
 
 ## xwork 原生接口与依赖

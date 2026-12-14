@@ -1,0 +1,145 @@
+import "xredis" as redis
+from "./fixtures/pool_peer.xl" import expect, send
+
+func lookup(NetEngine engine, NetAddress local) as redis.SentinelDiscovery
+    auto config = redis.SentinelDiscovery.configInit()
+    config.Protocol = redis.XREDIS_RESP2
+    config.Timeout = 15000
+    config.SeedTimeout = 5000
+    config.SeedCount = c_size(2)
+    auto client = redis.Client.configInit()
+    auto setup = redis.Client.initConfigInit()
+    setup.Mode = redis.XREDIS_INIT_RESP2
+    return redis.SentinelDiscovery.open(engine, config, b"m\x00n",
+        func(redis.SentinelSeedAttempt attempt) as c_uint
+            if attempt.seed == c_size(0) then return redis.XREDIS_SENTINEL_UNREACHABLE end
+            // XRT rounds the deadline up with nextafter(), then uses ceil() for milliseconds.
+            assert attempt.seed == c_size(1) and attempt.timeout > 0 and attempt.timeout <= 5001
+            attempt.connectInit(local, uint64(0), client, setup)
+            return redis.XREDIS_SENTINEL_OK
+        end, func(redis.SentinelMasterAttempt attempt) as c_uint
+            auto port, host = attempt.endpoint()
+            assert port == 6379 and (host ?? b"") == b"node" and attempt.timeout > 0
+            // Resolve the fixture's logical endpoint to our second loopback connection.
+            attempt.connectInit(local, uint64(0), client, setup)
+            return redis.XREDIS_SENTINEL_OK
+        end)
+end
+
+func waitPending(redis.SentinelDiscovery discovery)
+    auto pending = discovery.pending()
+    if pending != null then
+        try
+            assert pending.waitFor(5000) == redis.XWAIT_OK
+        finally
+            pending.close()
+        end
+    end
+end
+
+func dial(redis.SentinelDiscovery discovery, TcpListener listener, bool master) as TcpStream
+    // Drive one phase per turn. Stop immediately after the factory runs.
+    for tick in range(10000)
+        auto step = discovery.step()
+        auto result, host = discovery.result()
+        assert result.Status == redis.XREDIS_SENTINEL_PENDING and discovery.nextWake() > 0
+        if (master and result.MasterAttempts == 1) or (not master and result.SeedAttempts == 2) then
+            auto peer = listener.accept(5000)
+            waitPending(discovery)
+            assert discovery.step() == redis.XREDIS_SENTINEL_WAIT
+            return peer
+        end
+        if step == redis.XREDIS_SENTINEL_WAIT then time.sleep(1) end
+    end
+    throw RuntimeError "private factory did not start"
+end
+
+func checkUnavailable(redis.SentinelDiscovery discovery)
+    bool missing = false
+    try
+        auto extra = discovery.takeClient()
+        extra.release()
+    catch Error failure
+        missing = failure.domain == "xrt.redis"
+    end
+    assert missing
+end
+
+func ping(redis.Client client, TcpStream peer)
+    auto closed = client.closed()
+    auto request = redis.Request.allocate()
+    try
+        assert client.callAsync([b"PING"], -1, 5000, request) == redis.XREDIS_ADMISSION_ACCEPTED
+        expect(peer, b"*1\r\n$4\r\nPING\r\n")
+        send(peer, b"+PONG\r\n")
+        assert request.waitFor(5000) == redis.XWAIT_OK
+        auto ok, outcome = request.poll()
+        assert ok == 1 and outcome.Status == redis.XREDIS_REQUEST_OK
+        auto reply = request.reply()
+        if reply == null then throw RuntimeError "missing PONG" end
+        auto node, body = reply.get(reply.info().Root)
+        reply.release()
+        assert (body ?? b"") == b"PONG"
+    finally
+        request.close()
+        client.close()
+        client.release()
+        assert closed.waitFor(5000) == redis.XWAIT_OK
+        closed.close()
+    end
+end
+
+func check(NetEngine engine, TcpListener listener)
+    auto discovery = lookup(engine, listener.localAddress())
+    checkUnavailable(discovery)
+    auto seed = dial(discovery, listener, false)
+    expect(seed, b"*3\r\n$8\r\nSENTINEL\r\n$23\r\nGET-MASTER-ADDR-BY-NAME\r\n$3\r\nm\x00n\r\n")
+    auto query = discovery.pending()
+    if query == null then throw RuntimeError "missing pending observer" end
+    assert query.waitFor(0) == redis.XWAIT_TIMEOUT
+    send(seed, b"*2\r\n+node\r\n+6379\r\n")
+    assert query.waitFor(5000) == redis.XWAIT_OK
+    auto master = dial(discovery, listener, true)
+    seed.close()
+    expect(master, b"*1\r\n$4\r\nROLE\r\n")
+    checkUnavailable(discovery)
+    send(master, b"*3\r\n+master\r\n:12\r\n*0\r\n")
+    waitPending(discovery)
+    for tick in range(5000)
+        auto step = discovery.step()
+        if step == redis.XREDIS_SENTINEL_DONE then break end
+        if step == redis.XREDIS_SENTINEL_WAIT then time.sleep(1) end
+    end
+    auto result, name = discovery.result()
+    assert result.Status == redis.XREDIS_SENTINEL_OK and result.Port == 6379
+    assert result.SeedAttempts == 2 and result.MasterAttempts == 1 and result.Rounds == 1
+    assert result.PreferredSeed == c_size(1) and result.StaleReplies == 0 and result.UnknownReplies == 0
+    assert result.ReadyObserved and result.ReadyStatus == redis.XREDIS_READY_OK
+    assert result.RequestObserved and result.RequestStatus == redis.XREDIS_REQUEST_OK
+    assert discovery.nextWake() == 0 and discovery.pending() == null
+    auto client = discovery.takeClient()
+    checkUnavailable(discovery)
+    discovery.close()
+    assert (name ?? b"") == b"node" and query.waitFor(0) == redis.XWAIT_OK
+    query.close()
+    ping(client, master)
+    master.close()
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            check(engine, listener)
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xredis Sentinel seed fallback, role verification and one-shot handoff passed")
+    return 0
+end

@@ -1,0 +1,68 @@
+import "xredis" as redis
+
+class Captured
+    redis.SentinelSeedAttempt? seed = null
+end
+
+func expired(redis.SentinelSeedAttempt? seed)
+    if seed == null then throw RuntimeError "missing seed" end
+    bool denied = false
+    try
+        auto timeout = seed.timeout
+    catch Error
+        denied = true
+    end
+    assert denied
+end
+
+func seedFailure(NetEngine engine, NetAddress local, bool started)
+    auto options = redis.SentinelDiscovery.configInit()
+    auto config = redis.Client.configInit()
+    auto init = redis.Client.initConfigInit()
+    auto seen = Captured()
+    auto discovery = redis.SentinelDiscovery.open(engine, options, b"main",
+        func(redis.SentinelSeedAttempt attempt) as c_uint
+            seen.seed = attempt
+            if started then attempt.connectInit(local, uint64(0), config, init) end
+            throw RuntimeError "failed seed"
+        end, func(redis.SentinelMasterAttempt attempt) as c_uint
+            return redis.XREDIS_SENTINEL_FACTORY
+        end)
+    int calls = 0
+    try
+        auto status = discovery.step()
+        auto result, host = discovery.result()
+    catch RuntimeError failure
+        assert failure.message == "failed seed"
+        calls += 1
+    end
+    assert calls == 1
+    expired(seen.seed)
+    assert discovery.step() == redis.XREDIS_SENTINEL_DONE
+    auto result, name = discovery.result()
+    assert result.Status == redis.XREDIS_SENTINEL_FACTORY and result.SeedAttempts == 1
+    discovery.close()
+end
+
+func check(NetEngine engine, TcpListener listener)
+    seedFailure(engine, listener.localAddress(), false)
+    seedFailure(engine, listener.localAddress(), true)
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            check(engine, listener)
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xredis Sentinel callback lifetime and exception before and after connect passed")
+    return 0
+end

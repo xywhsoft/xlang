@@ -33,6 +33,12 @@ CONTRACTS = {"command_contract": "xredis binary command and prefix checks passed
              "subscriber_contract": "xredis subscriber duplicate ACKs, shared notifications, FIFO batches and closed queue passed",
              "subscriber_failures": "xredis subscriber mode rejection, registry rollback and close notifications passed",
              "subscriber_allocations": "xredis subscriber adoption, epoch, command and batch allocation recovery passed",
+             "sentinel_allocations": "xredis Sentinel allocation rollback and notification lifetime passed",
+             "sentinel_callbacks": "xredis Sentinel callback lifetime and exception before and after connect passed",
+             "sentinel_contract": "xredis Sentinel seed fallback, role verification and one-shot handoff passed",
+             "sentinel_failures": "xredis Sentinel bounds, deadlines, wire rejection and cancellation passed",
+             "sentinel_pool_failures": "xredis Sentinel pool admission, retain in notify and final cleanup passed",
+             "sentinel_pool": "xredis Sentinel pool role gate, switch hints and no replay passed",
              "tracking_contract": "xredis tracking event passed",
              "tracking_order": "xredis tracking sequence, adjacent caching outcomes and transferred pushes passed",
              "tracking_failures": "xredis tracking prefix limits, caching cancellation and late FIFO drain passed",
@@ -68,7 +74,10 @@ CONTRACTS = {"command_contract": "xredis binary command and prefix checks passed
              "pool_connect_failures": "xredis pool rejection, outage deadlines, cancellation and shutdown passed",
              "pool_factory_lifetime": "xredis expired attempts and exception-safe client transfer passed",
              "pool_allocations": "xredis pool creation, acquisition and factory rollback passed"}
-EXAMPLES = {"ping": "PING 14", "binary_set": "SET 31", "read_reply": "payload bytes 5",
+EXAMPLES = {"sentinel_seeds": "seed 0 unreachable\nseed 1 authentication failed\nstopped after 2 seeds",
+            "sentinel_handoff": "verified primary port 6379\nPING on transferred connection",
+            "sentinel_switch": "generation 1 port 6101\ngeneration 2 port 6102",
+            "ping": "PING 14", "binary_set": "SET 31", "read_reply": "payload bytes 5",
             "read_events": "payload bytes 5", "reply_pipeline": "sum 83", "reply_map": "k 1\nk 2",
             "pubsub_message": "weather rain", "pubsub_ping": "PING -> PONG\necho bytes 0",
             "subscriber_weather": "weather rain",
@@ -87,7 +96,8 @@ EXAMPLES = {"ping": "PING 14", "binary_set": "SET 31", "read_reply": "payload by
 MODULES = ("COMMAND", "READER", "REPLY", "CLIENT", "DIAL", "TRANSACTION", "WATCH", "TLS", "TLS_AUTH",
            "POOL", "POOL_TRANSACTION", "POOL_WATCH", "POOL_ASKING", "POOL_SHARED", "POOL_SHARED_ASKING",
            "POOL_CONNECT", "POOL_SHARED_CONNECT", "PUBSUB", "SUBSCRIBER", "SUBSCRIBER_NOTIFY", "SUBSCRIPTIONS",
-           "SUBSCRIPTION_SESSION", "TRACKING", "ROLE", "ROLE_CLIENT")
+           "SUBSCRIPTION_SESSION", "TRACKING", "ROLE", "ROLE_CLIENT",
+           "SENTINEL", "SENTINEL_POOL", "SENTINEL_EVENTS")
 TLS_MODULES = {"XRT_MODULE_TLS_" + part for part in (
     "STREAM", "CLIENT_AUTH", "CLIENT_RESUME", "RECORD_AES", "RECORD_CHACHA", "SCHEDULE_SHA256",
     "SCHEDULE_SHA384", "KEY_EXCHANGE_X25519", "KEY_EXCHANGE_P256", "KEY_EXCHANGE_P384")}
@@ -304,6 +314,12 @@ def pool_contract(language, client, unit):
 
 def connector_contract(table, language, unit):
     signatures = {
+        "xredissentinelseedconnect": "typedef xredissentinelstatus (*xredissentinelseedconnect)(xnetengine* Engine,"
+                                      "size_t Seed,int64 Timeout,ptr Data,xredisclient** Client);",
+        "xredissentinelmasterconnect": "typedef xredissentinelstatus (*xredissentinelmasterconnect)(xnetengine* Engine,"
+                                        "const xredissentinelendpoint* Endpoint,int64 Timeout,ptr Data,xredisclient** Client);",
+        "xredissentinelpoolnotify": "typedef void (*xredissentinelpoolnotify)(xredispool* Pool,"
+                                     "const xredissentinelpoolinfo* Info,ptr Data);",
         "xredissubscriptionsessionconnect": "typedef bool (*xredissubscriptionsessionconnect)(xnetengine* Engine,"
                                             "uint64 Attempt, int64 Timeout,ptr Data,xredisclient** Client);",
         "xredissubscriptionsessionnotify": "typedef void (*xredissubscriptionsessionnotify)(xredissubscriptionsession* Session,"
@@ -550,6 +566,70 @@ def role_contract(binding, unit):
         raise ValueError("review Redis role source and cursor ownership")
 
 
+def sentinel_contract(sentinel, discovery, maintenance, pool, pool_unit):
+    if ('#include "sentinel_pool.inc"' not in (PACKAGE / "native/client.c").read_text(encoding="utf8")
+            or '#define XREDIS_MODULE_XREDIS_SENTINEL_EVENTS' not in (PACKAGE / "include/xlang_xredis.h").read_text(encoding="utf8")):
+        raise ValueError("review Redis Sentinel dependencies")
+    routes = re.findall(r'^    extern "xl6RedisAttempt.+$', pool, re.M)
+    for phase in ("Seed", "Master"):
+        attempt, = re.findall(rf'class Sentinel{phase}Attempt [^\n]+@lifetime\("callback"\)\n(.*?)^end$',
+                              sentinel, re.M | re.S)
+        if (len(routes) != 9 or routes != re.findall(r'^    extern "xl6RedisAttempt.+$', attempt, re.M)
+                or 'extern "Timeout" @c_field get timeout() as int64' not in attempt
+                or f'export typedef Sentinel{phase}Connect = func(Sentinel{phase}Attempt) as c_uint' not in sentinel
+                or (phase == "Seed") != ('extern "Slot" @c_field get seed() as c_size' in attempt)
+                or (phase == "Master") != ('extern "xl6RedisSentinelEndpoint"' in attempt)):
+            raise ValueError(f"review Redis Sentinel {phase} callback")
+    for group, source, index, fields in (("Discovery", sentinel, 3, ("Seed", "Master")),
+                                         ("Pool", pool, 7, ("Seed", "Master", "Notify", "Drop"))):
+        line, = re.findall(rf'^    static extern "xl6RedisSentinel{group}Create" (.+)$', source, re.M)
+        pack = "XL6RedisDiscoveryHandlers" if index == 3 else "XL6RedisSentinelPoolHandlers"
+        if (f'@c_pack({index},"{pack}",{index},{len(fields)}) @c_pack_callback_group({index},"Data",{index + 1})' not in line
+                or 'SentinelSeedConnect seed, SentinelMasterConnect master' not in line
+                or any(f'@c_pack_field({index},"{name}",{i},"owned_callback")' not in line
+                       or f'@c_owned_callback({i},-1,"XL6RedisPoolOwner",0)' not in line
+                       for i, name in enumerate(fields, index))):
+            raise ValueError(f"review Redis Sentinel {group} callback group")
+    for token in ('@factory(5,0,_destroyDiscovery) func open(NetEngine engine, SentinelConfig config, bytes service,',
+                  '@factory(1,0,_destroyDiscoveryPending) func pending() as SentinelPending?',
+                  '@factory(1,0,_releaseClient) func takeClient() as Client',
+                  'extern "xl6RedisSentinelDiscoveryNextWake" @no_raise func nextWake() as c_double',
+                  'extern "xrtFutureDestroy" @header("xlang_xredis_client.h") @no_raise @nonblocking '
+                  '@c_result("local_drop") func _destroyDiscoveryPending(SentinelPending pending)',
+                  'extern "xl6RedisSentinelPoolEventSnapshot" @no_raise @c_output(1,1) func info() as SentinelPoolInfo',
+                  '@factory(1,0,_dropPool) func retain() as Pool', 'export typedef SentinelPoolNotify = func(SentinelPoolEvent)'):
+        if token not in sentinel:
+            raise ValueError(f"review Redis Sentinel callback or view: {token}")
+    if (discovery.count("xl6CallbackFailureRecordV1(result)") != 1
+            or maintenance.count("xl6CallbackFailureRecordV1(result)") != 2
+            or any(token not in discovery for token in (
+                "owner->Hold(owner->reference.Data)", "group->Owner.Drop(group->Owner.reference.Data)",
+                "if (!attempt->Client) return XREDIS_SENTINEL_FACTORY;", "if (status == XREDIS_SENTINEL_OK)",
+                "xredisClientClose(attempt->Client);", "xredisClientRelease(attempt->Client);",
+                "*output = attempt->Client;", "status = connect(attempt, group->Handlers.Data);",
+                "XL6RedisPoolConnectAttempt attempt = {seed, 0, timeout, engine, group->EngineHandle, NULL};",
+                "RedisMasterAttempt attempt = {{0, 0, timeout, engine, group->EngineHandle, NULL}, endpoint};",
+                "discoveryConnect(group, group->Handlers.Seed, &attempt, output)",
+                "discoveryConnect(group, group->Handlers.Master, &attempt.Start, output)",
+                "if (!allocateClient(output)) return -1;\n    if (xredisSentinelDiscoveryTakeClient(",
+                "xredisSentinelDiscoveryDestroy(discovery->Native);\n    dropDiscoveryFactories(",
+                'REDIS_POLICY(DiscoveryPending, "xredis.sentinel.pending", releaseObserver,'))
+            or any(token not in maintenance for token in (
+                "if (status != XREDIS_ADMISSION_ACCEPTED && group)", "group->Pool = input.Owner;",
+                "xrtAtomic32FetchAdd(&input.Owner->Storage, 1, XMEMORY_RELAXED)",
+                "if (group->Pool) releasePoolStorage(group->Pool);", "xl6RedisPoolRetain(event->Pool, output)",
+                "XL6RedisDiscoveryHandlers pair = {handlers->Seed, handlers->Master, handlers->Data};",
+                "XL6RedisSentinelPoolEvent event = {group->Pool, info};", "*output = *event->Info;",
+                "group->Notify(&event, group->Factories.Handlers.Data)", "group->Drop(group->Factories.Handlers.Data)",
+                "return publishPool(&input, NULL, 0, slot, status);"))
+            or maintenance.count("dropDiscoveryFactories(&group->Factories)") != 2
+            or any(token not in pool_unit for token in (
+                "xrtAtomic32Init(&input->Owner->Storage, 1);", "xrtAtomic32FetchAdd(&pool->Owners, 1, XMEMORY_RELAXED) == 0",
+                "xrtAtomic32FetchAdd(&pool->Storage, 1, XMEMORY_RELAXED);", "releasePoolStorage(pool);",
+                "xrtAtomic32FetchSub(&pool->Storage, 1, XMEMORY_ACQ_REL) == 1"))):
+        raise ValueError("review Redis Sentinel lifetime and handoff")
+
+
 def language_mapping(table, manifest):
     artifact = manifest["artifact"]
     if set(artifact.get("runtimeSymbols", ())) != {
@@ -574,7 +654,7 @@ def language_mapping(table, manifest):
     pubsub_contract((PACKAGE / "src/pubsub.xl").read_text(encoding="utf8"), pubsub_adapter)
     if "src/subscriber.xl" not in artifact["xlSources"]:
         raise ValueError("missing Redis subscriber definitions")
-    for name in ("tracking", "role"):
+    for name in ("tracking", "role", "sentinel"):
         if (f"src/{name}.xl" not in artifact["xlSources"]
                 or f'#include "{name}.inc"' not in (PACKAGE / "native/client.c").read_text(encoding="utf8")
                 or f'#include "xlang_xredis_{name}.h"' not in (PACKAGE / "include/xlang_xredis_client.h").read_text(encoding="utf8")):
@@ -585,7 +665,7 @@ def language_mapping(table, manifest):
         raise ValueError("missing Redis subscription recovery definitions")
     language = "\n".join((PACKAGE / name).read_text(encoding="utf8") for name in artifact["xlSources"]
                          if name not in ("src/pool.xl", "src/subscriber.xl", "src/subscriptions.xl",
-                                         "src/session.xl", "src/tracking.xl", "src/role.xl"))
+                                         "src/session.xl", "src/tracking.xl", "src/role.xl", "src/sentinel.xl"))
     adapter = "\n".join(p.read_text(encoding="utf8") for p in [
         *sorted((PACKAGE / "include").glob("*.h")),
         *(PACKAGE / name for name in artifact["cSources"] if name != "native/xredis.c")])
@@ -620,12 +700,20 @@ def language_mapping(table, manifest):
     role_contract(role, role_unit)
     language += "\n" + tracking + "\n" + role
     adapter += "\n" + tracking_unit + "\n" + role_unit
+    sentinel = (PACKAGE / "src/sentinel.xl").read_text(encoding="utf8")
+    discovery = (PACKAGE / "native/sentinel.inc").read_text(encoding="utf8")
+    maintenance = (PACKAGE / "native/sentinel_pool.inc").read_text(encoding="utf8")
+    sentinel_contract(sentinel, discovery, maintenance, pool, pool_unit)
+    language += "\n" + sentinel
+    adapter += "\n" + discovery + "\n" + maintenance
     entries = re.findall(r"^export const (?:c_int|c_uint|uint64|c_size) (XREDIS_\w+) = (-?\d+)$", language, re.M)
     constants = dict(entries)
     expected = selected(table["enumerators"]).keys() | selected(table["macros"]).keys()
     if len(entries) != len(constants) or constants.keys() != expected:
         raise ValueError(f"review Redis constant mappings: {sorted(constants.keys() ^ expected)}")
     groups = {"Command": ("size", "write"),
+              "SentinelDiscovery": ("configInit", "open", "step", "pending", "nextWake", "result", "takeClient",
+                                    "cancel", "close"),
               "Tracking": ("configInit", "eventRead"),
               "Role": ("limitsInit", "read", "replicaNext", "masterNext"),
               "PubSub": ("commandSize", "commandWrite", "eventRead", "pongRead"),
@@ -646,7 +734,9 @@ def language_mapping(table, manifest):
                          "trackingObserve", "trackingInfo", "trackingConfigureAsync", "trackingTake",
                          "trackingCall", "trackingCallAsync", "cachingCall", "cachingCallAsync"),
               "Pool": ("configInit", "open", "retain", "release", "acquireAsync", "acquire", "info", "close", "closed",
-                       "connectConfigInit", "connect", "connectInfo"),
+                       "connectConfigInit", "connect", "connectInfo", "sentinelConfigInit", "sentinel",
+                       "sentinelRefresh", "sentinelSetRefreshInterval", "sentinelInfo", "sentinelEventConfigInit",
+                       "sentinelListen", "sentinelEventInfo"),
               "SharedPool": ("open", "call", "callAsync", "askingCall", "askingCallAsync", "connect"),
               "Lease": ("retain", "release", "call", "callAsync", "returnToPool", "abort", "closed", "watch",
                         "watchAsync", "transaction", "transactionAsync", "askingCall", "askingCallAsync"),
@@ -663,6 +753,11 @@ def language_mapping(table, manifest):
                 method, method[0].upper() + method[1:])
             # Subscriber methods operate on the original Client throughout its lifetime.
             prefix = "" if group == "Client" and method.startswith("subscriber") else group
+            if group == "SentinelDiscovery" and method == "configInit":
+                prefix = "Sentinel"
+            if group == "Pool" and method.startswith("sentinel"):
+                prefix = "Sentinel" if method == "sentinelEventConfigInit" else "SentinelPool"
+                suffix = suffix.removeprefix("Sentinel") or "Create"
             native = "xredis" + prefix + suffix
             if native in ("xredisWatchAbort", "xredisLeaseReturn", "xredisLeaseAbort"):
                 if block.count(f'extern "{native}" @no_raise @c_result("bool_status") func {method}()') != 1:
@@ -674,7 +769,7 @@ def language_mapping(table, manifest):
             matches = re.findall(rf'^    (?:static )?extern "{target}" .* func {method}\(.*$', block, re.M)
             count = {"open": 2, "connect": 2, "connectInit": 2, "dial": 4, "dialAddresses": 4,
                      "start": 2, "subscriberStart": 2}.get(method, 1)
-            if method in ("open", "connect") and group in ("Pool", "SharedPool", "SubscriptionSession"):
+            if method in ("open", "connect") and group in ("Pool", "SharedPool", "SubscriptionSession", "SentinelDiscovery"):
                 count = 1
             if group == "Role" and method == "read":
                 count = 2
@@ -694,6 +789,8 @@ def language_mapping(table, manifest):
                 impl = "visit" + suffix if visitor else target
                 result_type = "void" if (group in ("PubSub", "Tracking") and method.endswith("Read")
                                          or native == "xredisSubscriptionSnapshotAt") else "(?:bool|int)"
+                if native == "xredisSentinelDiscoveryNextWake":
+                    result_type = "double"
                 body = re.search(rf'^(?:static (?:inline )?)?{result_type} {impl}\([^{{;]*\)\s*{{(.*?)^\}}',
                                  adapter, re.M | re.S)
                 if not body or len(re.findall(rf'\b{native}\(', body[1])) != 1:
@@ -703,7 +800,7 @@ def language_mapping(table, manifest):
         raise ValueError("incomplete Redis API mapping")
     callback, = table["callbacks"]["xredisreadproc"]
     if (callback["declaration"] != "typedef xredisreadaction (*xredisreadproc)(const xredisreadevent* Event, ptr User);"
-            or language.count('@lifetime("callback")') != 4 or 'export typedef ReadProc = func(ReadEvent) as c_int' not in language
+            or language.count('@lifetime("callback")') != 7 or 'export typedef ReadProc = func(ReadEvent) as c_int' not in language
             or language.count(',-1,"XL6RedisReadOwner",2)') != 2 or ".TraceRaw = traceReader" not in adapter
             or ".RequestClose = idle" not in adapter or "owner->Hold(" not in adapter or "reader->Owner.Drop(" not in adapter):
         raise ValueError("review Redis callback ABI and ownership")
@@ -712,7 +809,12 @@ def language_mapping(table, manifest):
         if record["kind"] == "enum":
             continue
         expected = list(field_names(record["fieldDeclarations"]))
-        if name == "xredistrackingpush":
+        if name == "xredissentinelendpoint":
+            if ('*port = endpoint->Port;' not in discovery or '*host = endpoint->Host;' not in discovery
+                    or '@c_output_view(2,"bytes") func endpoint() as (c_ushort,bytes?)' not in sentinel):
+                raise ValueError("review Redis Sentinel endpoint")
+            actual = ["Host", "Port"]
+        elif name == "xredistrackingpush":
             push = tracking.split("class TrackingPush ")[1].split("\nend")[0]
             actual = ["Reply", *re.findall(r'extern "(\w+)" @c_field get ', push)]
         elif name == "xredissubscriptionsessioncurrent":
@@ -736,6 +838,8 @@ def language_mapping(table, manifest):
                         "xredistrackingconfig": "XL6RedisTrackingConfig", "xredistrackingresult": "XL6RedisTrackingResult",
                         "xrediscachingresult": "XL6RedisCachingResult", "xredistrackingevent": "XL6RedisTrackingEvent",
                         "xredisrolecursor": "XL6RedisRoleCursor", "xredisroleinfo": "XL6RedisRoleInfo",
+                        "xredissentinelconfig": "XL6RedisSentinelConfig", "xredissentinelresult": "XL6RedisSentinelResult",
+                        "xredissentinelpoolconfig": "XL6RedisSentinelPoolConfig",
                         "xredisrolereplica": "XL6RedisRoleReplica",
                         "xredissubscriptionsessionconfig": "XL6RedisSessionConfig",
                         "xredissubscriptionreplayresult": "XL6RedisSubscriptionReplayResult",
@@ -778,7 +882,7 @@ def language_mapping(table, manifest):
                         or "init->Flags, username, password," not in setup
                         or "name, init->Database" not in setup
                         or adapter.count("setupView(&setup, init, username, password, name)") != 18
-                        or language.count('bytes username=b"", bytes password=b"", bytes name=b""') != 40):
+                        or language.count('bytes username=b"", bytes password=b"", bytes name=b""') != 58):
                     raise ValueError("review Redis setup fields")
                 actual[3:3] = ["Username", "Password", "Name"]
             elif name == "xredistrackingconfig":
@@ -808,6 +912,30 @@ def language_mapping(table, manifest):
                 if re.findall(r"replica\.(\w+)", role_unit) != [*actual, "Host"]:
                     raise ValueError("review Redis replica address")
                 actual.insert(0, "Host")
+            elif name == "xredissentinelconfig":
+                projected, = re.findall(r"\(XL6RedisSentinelConfig\)\{(.*?)\};", discovery, re.S)
+                native, = re.findall(r"\(xredissentinelconfig\)\{(.*?)\};", discovery, re.S)
+                if (re.findall(r"config->(\w+)", projected) != actual or re.findall(r"config->(\w+)", native) != actual
+                        or "config->Size, service, config->SeedCount" not in native
+                        or "discoverySeed, discoveryMaster, group" not in native):
+                    raise ValueError("review Redis Sentinel factory configuration")
+                actual[1:1] = ["Service"]
+                actual += ["ConnectSeed", "ConnectMaster", "Data"]
+            elif name == "xredissentinelresult":
+                projected, = re.findall(r"\(XL6RedisSentinelResult\)\{(.*?)\};", discovery, re.S)
+                if ("result.Endpoint.Port" not in projected or "*host = result.Endpoint.Host;" not in discovery
+                        or '@c_output_view(2,"bytes") func result() as (SentinelResult,bytes?)' not in sentinel
+                        or re.findall(r"result\.(\w+)", projected.replace("Endpoint.Port", "Port")) != actual):
+                    raise ValueError("review Redis Sentinel discovery result")
+                actual[actual.index("Port")] = "Endpoint"
+            elif name == "xredissentinelpoolconfig":
+                if (re.findall(r"output->(\w+) =", maintenance) != actual
+                        or re.findall(r"options\.(\w+)", maintenance) != actual
+                        or sorted(re.findall(r"options->(\w+)", maintenance)) != sorted(actual)
+                        or "native.Notify = sentinelPoolNotify;" not in maintenance
+                        or "native.Drop = sentinelPoolDrop;" not in maintenance):
+                    raise ValueError("review Redis Sentinel pool configuration")
+                actual += ["Notify", "Drop"]
             elif name == "xredissubscriptionsessionconfig":
                 projected, = re.findall(r"\(XL6RedisSessionConfig\)\{(.*?)\};", session_unit, re.S)
                 native, = re.findall(r"xredissubscriptionsessionconfig options = \{(.*?)\};", session_unit, re.S)

@@ -1,0 +1,150 @@
+import "xredis" as redis
+from "./fixtures/pool_peer.xl" import expect, send, borrow, returned
+
+func start(NetEngine engine, NetAddress local) as redis.Pool
+    auto slot = redis.PoolSlot.allocate()
+    auto config = redis.Pool.sentinelConfigInit()
+    config.Discovery.Protocol = redis.XREDIS_RESP2
+    config.Discovery.SeedTimeout = 5000
+    config.Discovery.Timeout = 15000
+    config.Discovery.MaxRounds = c_size(1)
+    auto options = redis.Client.configInit()
+    auto setup = redis.Client.initConfigInit()
+    setup.Mode = redis.XREDIS_INIT_RESP2
+    try
+        auto status = redis.Pool.sentinel(engine, uint64(0), c_size(1), redis.Pool.configInit(), config, b"main", slot,
+            func(redis.SentinelSeedAttempt seed) as c_uint
+                seed.connectInit(local, uint64(0), options, setup)
+                return redis.XREDIS_SENTINEL_OK
+            end, func(redis.SentinelMasterAttempt master) as c_uint
+                auto port, name = master.endpoint()
+                // Only the verified query determines the next candidate.
+                assert (name ?? b"") == b"node" and (port == 6101 or port == 6102)
+                master.connectInit(local, uint64(0), options, setup)
+                return redis.XREDIS_SENTINEL_OK
+            end)
+        if status == redis.XREDIS_ADMISSION_ERROR then slot.raiseAdmissionError() end
+        assert status == redis.XREDIS_ADMISSION_ACCEPTED
+        return slot.take()
+    finally
+        slot.close()
+    end
+end
+
+func candidate(TcpListener listener, bool changed, bool stale=false) as TcpStream
+    auto seed = listener.accept(5000)
+    expect(seed, b"*3\r\n$8\r\nSENTINEL\r\n$23\r\nGET-MASTER-ADDR-BY-NAME\r\n$4\r\nmain\r\n")
+    send(seed, changed ? b"*2\r\n+node\r\n+6102\r\n" : b"*2\r\n+node\r\n+6101\r\n")
+    auto peer = listener.accept(5000)
+    seed.close()
+    expect(peer, b"*1\r\n$4\r\nROLE\r\n")
+    send(peer, stale ? b"*5\r\n+slave\r\n+h\r\n:6390\r\n+connected\r\n:8\r\n" : b"*3\r\n+master\r\n:12\r\n*0\r\n")
+    return peer
+end
+
+func subscribe(redis.Pool pool, TcpListener listener) as TcpStream
+    auto options = redis.Pool.sentinelEventConfigInit()
+    options.WorkMessages = c_size(1)
+    options.HintInterval = 10
+    assert pool.sentinelListen(options) == redis.XREDIS_ADMISSION_ACCEPTED
+    assert pool.sentinelListen(options) == redis.XREDIS_ADMISSION_OVERLOADED
+    auto peer = listener.accept(5000)
+    expect(peer, b"*2\r\n$9\r\nSUBSCRIBE\r\n$14\r\n+switch-master\r\n")
+    send(peer, b"*3\r\n$9\r\nsubscribe\r\n$14\r\n+switch-master\r\n:1\r\n")
+    // Subscription confirmation itself triggers one catch-up query.
+    auto probe = candidate(listener, false)
+    for i in range(5000)
+        auto info = pool.sentinelEventInfo()
+        if info.Hints == 1 and info.Session.State == redis.XREDIS_SESSION_ONLINE then break end
+        time.sleep(1)
+    end
+    send(peer, b"*3\r\n+message\r\n++switch-master\r\n+xx a 1111 b 2222\r\n")
+    for i in range(5000)
+        if pool.sentinelEventInfo().Ignored == 1 then break end
+        time.sleep(1)
+    end
+    auto event = pool.sentinelEventInfo()
+    assert event.Session.State == redis.XREDIS_SESSION_ONLINE and event.Session.Generations == 1
+    assert event.Ignored == 1 and event.Matched == 0 and event.Hints == 1
+    assert event.LastSeedStatus == redis.XREDIS_SENTINEL_OK
+    probe.close()
+    return peer
+end
+
+func check(NetEngine engine, TcpListener listener)
+    auto pool = start(engine, listener.localAddress())
+    auto closed = pool.closed()
+    auto first = candidate(listener, false)
+    auto old = borrow(pool)
+    auto initial = pool.sentinelInfo()
+    assert initial.Generation == 1 and initial.Port == 6101 and initial.LastStatus == redis.XREDIS_SENTINEL_OK
+    assert pool.sentinelSetRefreshInterval(60000) == redis.XREDIS_ADMISSION_ACCEPTED
+    assert pool.sentinelSetRefreshInterval(0) == redis.XREDIS_ADMISSION_ACCEPTED
+
+    // An announced replica must not evict a working master.
+    assert pool.sentinelRefresh() == redis.XREDIS_ADMISSION_ACCEPTED
+    auto stale = candidate(listener, true, true)
+    for i in range(5000)
+        if pool.sentinelInfo().LastStatus == redis.XREDIS_SENTINEL_STALE_ROLE then break end
+        time.sleep(1)
+    end
+    auto kept = pool.sentinelInfo()
+    assert kept.Generation == 1 and kept.Port == 6101 and kept.LastStatus == redis.XREDIS_SENTINEL_STALE_ROLE
+    stale.close()
+    auto events = subscribe(pool, listener)
+    auto request = redis.Request.allocate()
+    assert old.callAsync([b"HOLD"], -1, 15000, request) == redis.XREDIS_ADMISSION_ACCEPTED
+    expect(first, b"*1\r\n$4\r\nHOLD\r\n")
+    // This event says 2222. The fresh query and ROLE supply the real port, 6102.
+    send(events, b"*3\r\n+message\r\n++switch-master\r\n+main a 1111 b 2222\r\n")
+    auto refresh = candidate(listener, true)
+    auto second = candidate(listener, true)
+    auto lease = borrow(pool)
+    auto changed = pool.sentinelInfo()
+    assert changed.Generation == 2 and changed.Changes == 1 and changed.Port == 6102
+    auto counters = pool.sentinelEventInfo()
+    assert counters.Hints == 2 and counters.Matched == 1 and counters.Ignored == 1
+    assert request.waitFor(5000) == redis.XWAIT_OK
+    auto done, outcome = request.poll()
+    assert done == 1 and outcome.Status != redis.XREDIS_REQUEST_OK
+    assert outcome.Delivery == redis.XREDIS_MAY_HAVE_EXECUTED
+    old.release()
+    first.close()
+    refresh.close()
+    request.clear()
+    assert lease.callAsync([b"PING"], -1, 5000, request) == redis.XREDIS_ADMISSION_ACCEPTED
+    // The first business command on the new generation must be PING, never HOLD.
+    expect(second, b"*1\r\n$4\r\nPING\r\n")
+    send(second, b"+PONG\r\n")
+    assert request.waitFor(5000) == redis.XWAIT_OK
+    auto ready, pong = request.poll()
+    assert ready == 1 and pong.Status == redis.XREDIS_REQUEST_OK
+    request.close()
+    assert returned(lease).Reusable
+    pool.close()
+    assert closed.waitFor(5000) == redis.XWAIT_OK
+    assert pool.sentinelEventInfo().Matched == 1
+    assert pool.sentinelInfo().Phase == redis.XREDIS_SENTINEL_POOL_CLOSED
+    closed.close()
+    pool.release()
+    second.close()
+    events.close()
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            check(engine, listener)
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xredis Sentinel pool role gate, switch hints and no replay passed")
+    return 0
+end

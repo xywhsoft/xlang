@@ -6,6 +6,9 @@
 struct XL6RedisPool {
     xredispool* Native;
     xatomic32 Owners;
+    /* One reference for all language owners, plus one for a Sentinel
+     * notification worker until its final Drop. */
+    xatomic32 Storage;
 };
 
 struct XL6RedisPoolSlot {
@@ -78,6 +81,7 @@ static bool preparePool(RedisPoolInput* input, xvalue* engine, XL6RedisClient* c
         if (input->Owner) {
             input->Owner->Native = NULL;
             xrtAtomic32Init(&input->Owner->Owners, 1);
+            xrtAtomic32Init(&input->Owner->Storage, 1);
             return true;
         }
     }
@@ -422,9 +426,17 @@ int xl6RedisPoolRetain(XL6RedisPool* pool, XL6RedisPool** output)
 {
     *output = NULL;
     if (!xredisPoolRetain(pool->Native)) return -1;
-    xrtAtomic32FetchAdd(&pool->Owners, 1, XMEMORY_RELAXED);
+    /* A final worker notification may escape after the last caller released
+     * its owner. The worker's storage hold covers this transition. */
+    if (xrtAtomic32FetchAdd(&pool->Owners, 1, XMEMORY_RELAXED) == 0)
+        xrtAtomic32FetchAdd(&pool->Storage, 1, XMEMORY_RELAXED);
     *output = pool;
     return 0;
+}
+
+static void releasePoolStorage(XL6RedisPool* pool)
+{
+    if (xrtAtomic32FetchSub(&pool->Storage, 1, XMEMORY_ACQ_REL) == 1) xrtFree(pool);
 }
 
 void xl6RedisPoolRelease(XL6RedisPool* pool)
@@ -433,7 +445,7 @@ void xl6RedisPoolRelease(XL6RedisPool* pool)
     xredispool* native = pool->Native;
     if (xrtAtomic32FetchSub(&pool->Owners, 1, XMEMORY_ACQ_REL) == 1) {
         xredisPoolClose(native);
-        xrtFree(pool);
+        releasePoolStorage(pool);
     }
     xredisPoolRelease(native);
 }

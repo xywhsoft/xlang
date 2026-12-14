@@ -18,6 +18,9 @@ from stage_xjwt_dynamic import write_text, xrt_imports
 
 
 CASES = {
+    "test_sentinel": "Sentinel discovery tests passed",
+    "test_sentinel_pool": "Sentinel pool tests passed",
+    "test_sentinel_events": "Sentinel event listener tests passed",
     "test_tracking": ("tracking: exact receive order, copied binary configuration, typed invalidation/flush/redirection, "
                       "aliases, deadlines, cancellation, zero-allocation reads and OOM"),
     "test_caching": ("caching: adjacent binary groups, explicit control/query outcomes, two "
@@ -70,12 +73,19 @@ POOL_HEADERS = {
     "pool_asking_peer.h": {"test_pool_asking", "test_pool_shared_asking"},
     "pool_sessions_peer.h": {"test_pool_sessions"},
 }
+SENTINEL_HEADERS = {
+    "tests/support/sentinel_peer.h": {"test_sentinel"},
+    "examples/sentinel/replica_policy.h": {"test_sentinel"},
+    "src/internal/sentinel_config.h": {"test_sentinel", "test_sentinel_pool"},
+    "tests/support/sentinel_pool_peer.h": {"test_sentinel_pool", "test_sentinel_events"},
+    "tests/support/sentinel_events_peer.h": {"test_sentinel_events"},
+}
 GUARDS = {f"if defined(XREDIS_FEATURE_XREDIS_{name})" for name in
           ("CLIENT", "DIAL", "TRANSACTION", "WATCH", "TLS", "TLS_AUTH", "POOL", "POOL_SHARED",
            "POOL_ASKING", "POOL_SHARED_ASKING", "POOL_TRANSACTION", "POOL_WATCH",
            "POOL_CONNECT", "POOL_SHARED_CONNECT", "PUBSUB", "SUBSCRIBER", "SUBSCRIBER_NOTIFY", "SUBSCRIPTIONS",
-           "SUBSCRIPTION_SESSION", "TRACKING", "ROLE", "ROLE_CLIENT")}
-PUBLIC = r"xredis(?:Client|Watch|Pool|Lease|SharedPool|PubSub|Subscriber|Subscriptions|SubscriptionSnapshot|SubscriptionReplay|SubscriptionSession|Role|Tracking)[A-Z]\w+"
+           "SUBSCRIPTION_SESSION", "TRACKING", "ROLE", "ROLE_CLIENT", "SENTINEL", "SENTINEL_POOL", "SENTINEL_EVENTS")}
+PUBLIC = r"xredis(?:Client|Watch|Pool|Lease|SharedPool|PubSub|Subscriber|Subscriptions|SubscriptionSnapshot|SubscriptionReplay|SubscriptionSession|Role|Tracking|Sentinel)[A-Z]\w+"
 INFERENCE = "tests/fixtures/tls_host_inference.h"
 FIXTURES = ("tests/fixtures/tls_server.h", "tests/fixtures/tls_identity_legacy.h",
             "tests/fixtures/x509_legacy_cert.h", f"{TESTS}/support/tls_peer.h", "include/xrt/core.h")
@@ -96,6 +106,7 @@ PREAMBLE = "".join(f"#define XRT_MODULE_{name}\n" for name in MODULES) + """\
 #define XREDIS_MODULE_XREDIS_SUBSCRIPTION_SESSION
 #define XREDIS_MODULE_XREDIS_TRACKING
 #define XREDIS_MODULE_XREDIS_ROLE_CLIENT
+#define XREDIS_MODULE_XREDIS_SENTINEL_EVENTS
 #include <xredis.h>
 """
 IMPLEMENTATION = """\
@@ -168,6 +179,7 @@ def materialize(xrt, ref, out):
              f"{TESTS}/support/client_init_peer.h", f"{TESTS}/support/dial_peer.h",
              f"{TESTS}/support/transaction_peer.h", f"{TESTS}/support/watch_peer.h",
              *(f"{TESTS}/support/{name}" for name in POOL_HEADERS),
+             *(f"extlibs/xredis/{name}" for name in SENTINEL_HEADERS),
              f"{TESTS}/support/subscription_session_peer.h", f"{TESTS}/support/role_client_peer.h",
              f"{TESTS}/subscriptions_slot_vectors.h", *(f"{TESTS}/{case}.c" for case in CASES), HEADER]
     blobs = read_blobs(xrt, ref, paths)
@@ -184,6 +196,26 @@ def expect_run(command, work, env, case):
     # The notification suite sweeps 2048 independent allocation budgets,
     # each with its own bounded IO work. Keep every original per-event limit.
     text = run(command, work, env, timeout=600 if case == "test_subscriber_notify" else 150)
+    if case.startswith("test_sentinel"):
+        expected = []
+        match = re.search(r"^redis local peer backend: (\S+)$", text, re.M)
+        if case == "test_sentinel":
+            expected.append("Sentinel replica selection tests passed")
+        elif case == "test_sentinel_events":
+            expected.extend(f"listener TLS={secure} RESP2={resp2}" for secure, resp2 in ((0, 1), (0, 0), (1, 0), (1, 1)))
+        elif case == "test_sentinel_pool":
+            expected.extend(f"repair factory={factory} TLS={secure} RESP2={resp2}"
+                            for secure in range(2) for factory in range(3) for resp2 in range(2))
+            expected.extend(f"switch close={closed} refresh={refresh}"
+                            for closed, refresh in ((0, 0), (1, 0), (0, 1), (0, 2), (1, 1)))
+            expected.extend(["Sentinel proactive refresh tests passed", "Sentinel fixed seed recovery tests passed",
+                             "fault tests"])
+        lines = text.splitlines()
+        if match:
+            lines.remove(match[0])
+        if not match or lines != [*expected, CASES[case], "xredis host done"]:
+            raise ValueError(f"unexpected {case} output: {text}")
+        return {"backend": match[1], "output": text}
     if case == "test_subscription_session":
         expected = ["[case] " + name for name in ("flow3", "flow2", "held target", "concurrent", "large", "failures")]
         if text.splitlines() != [*expected, "[PASS] " + CASES[case], "xredis host done"]:
@@ -338,6 +370,8 @@ def check(xl, xrt, ref, out):
                          ("xredis/subscriber.h", "xredis.h"), ("xredis/subscriber_notify.h", "xredis.h"),
                          ("xredis/subscriptions.h", "xredis.h"), ("xredis/subscription_session.h", "xredis.h"),
                          ("xredis/tracking.h", "xredis.h"), ("xredis/role.h", "xredis.h"),
+                         ("xredis/sentinel.h", "xredis.h"), ("xredis/sentinel_pool.h", "xredis.h"),
+                         ("xredis/sentinel_events.h", "xredis.h"), ("xredis/dial.h", "xredis.h"),
                          ("xredis/role_client.h", "xredis.h"), ("xrt/thread.h", "xrt.h"), ("xrt/memory.h", "xrt.h")):
         target = source / path
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -420,7 +454,18 @@ def check(xl, xrt, ref, out):
         if case in ("test_client", "test_pool_connect", "test_pubsub",
                     "test_subscriber", "test_subscriber_notify", "test_subscriptions", "test_tracking", "test_role"):
             required.remove(source / TESTS / "support/client_init_peer.h")
-        if case == "test_role_client":
+        for name, users in SENTINEL_HEADERS.items():
+            if case not in users:
+                required.remove(source / "extlibs/xredis" / name)
+        # The amalgamation already defines the internal sentinel_config.h guard.
+        # Only the replica and direct discovery fixture includes the public split header.
+        if case == "test_sentinel":
+            required.append(source / "xredis/sentinel.h")
+        if case in ("test_sentinel_pool", "test_sentinel_events"):
+            required.extend([source / "xredis/sentinel_pool.h", source / "xredis/dial.h"])
+        if case == "test_sentinel_events":
+            required.append(source / "xredis/sentinel_events.h")
+        if case in ("test_role_client", "test_sentinel"):
             required.append(source / "xredis/role_client.h")
         else:
             required.remove(source / TESTS / "support/role_client_peer.h")
@@ -447,6 +492,8 @@ def check(xl, xrt, ref, out):
             required.remove(source / TESTS / "support/client_peer.h")
             required.extend([source / "xredis/pubsub.h", source / "xrt/memory.h"])
         for name, users in POOL_HEADERS.items():
+            if name == "pool_connect_peer.h" and case in ("test_sentinel_pool", "test_sentinel_events"):
+                continue
             if case not in users:
                 required.remove(source / TESTS / "support" / name)
         if case == "test_pool_asking":
@@ -470,7 +517,7 @@ def check(xl, xrt, ref, out):
                 patch["driver"] if path == fixture else digest):
             raise ValueError(f"changed upstream source: {path}")
     engine = {name: sha256(xl.parent / name) for name in sorted(ENGINE_NAMES) if (xl.parent / name).is_file()}
-    report = dict(scope="Upstream tracking, caching, ROLE, Pub/Sub, subscription replay and session, TCP and TLS fixtures plus pool and subscription reference tests. "
+    report = dict(scope="Upstream Sentinel, tracking, caching, ROLE, Pub/Sub, subscription replay and session, TCP and TLS fixtures plus pool and subscription reference tests. "
                         "No xlang Client binding or packaged provider is exercised.",
                   revision=ref, productTree=tree, toolSha256=sha256(Path(__file__)), runtimeFiles=engine,
                   fixtureChanges={fixture: patch},

@@ -1,6 +1,6 @@
 # xredis 命令、回复、发布订阅、客户端与连接池
 
-从 `import "xredis" as redis` 开始。24 个示例都无需安装 Redis。第 1 至 8 课、第 19、22 和 24 课只处理内存中的数据。其他示例在本机回环地址分配临时端口。先学命令和回复，再练习辨认推送消息、建立和复用连接，接着学习订阅消息和断线重连，最后处理缓存失效并检查服务角色。旧 `redis` 的动态回复接口和快捷命令仍在迁移范围内。
+从 `import "xredis" as redis` 开始。27 个示例都无需安装 Redis。第 1 至 8 课、第 19、22 和 24 课只处理内存中的数据。第 25 课只模拟种子连接失败。其他示例在本机回环地址分配临时端口。先学命令和回复，再练习辨认推送消息、建立和复用连接，接着学习订阅消息和断线重连，随后处理缓存失效、检查服务角色，最后通过 Sentinel 发现主节点并跟随切换。旧 `redis` 的动态回复接口和快捷命令仍在迁移范围内。
 
 ## 按顺序练习
 
@@ -29,6 +29,9 @@
 22. [读出失效键](examples/tracking_keys.xl) 遍历一条推送中的两个键。第一个键内含零字节，第二个键为空。依次输出 `invalidate key bytes 3` 和 `invalidate key bytes 0`。
 23. [按接收顺序丢弃旧值](examples/tracking_sequence.xl) 先取推送，再取查询结果。比较同一连接的序号，输出 `reply 1 invalidation 2` 和 `discard old value`。
 24. [查看副本](examples/role_replicas.xl) 从一条 ROLE 回复读出主节点的复制偏移量，再逐项查看副本。输出 `primary offset 12` 和 `replica port 6380 offset 11`。
+25. [选择下一个种子](examples/sentinel_seeds.xl) 第一个种子不可达，第二个认证失败。观察为什么只尝试了三个种子中的两个，最后输出 `stopped after 2 seeds`。
+26. [移交已验证的连接](examples/sentinel_handoff.xl) 用本地对端分别扮演 Sentinel 和主节点。输出 `verified primary port 6379` 后关闭发现对象，在接管的连接上执行 PING。
+27. [跟随主节点切换](examples/sentinel_switch.xl) 事件里的端口是 2222。观察池重新发现并验证的地址，输出 `generation 1 port 6101` 和 `generation 2 port 6102`。
 
 在仓库根目录使用源码候选时，指定包含本包的目录。下面用 PowerShell 保留原有包搜索路径设置。
 
@@ -60,6 +63,9 @@ try {
     ./release/win_x64/xl.exe run lib/bindings/xredis/examples/tracking_keys.xl
     ./release/win_x64/xl.exe run lib/bindings/xredis/examples/tracking_sequence.xl
     ./release/win_x64/xl.exe run lib/bindings/xredis/examples/role_replicas.xl
+    ./release/win_x64/xl.exe run lib/bindings/xredis/examples/sentinel_seeds.xl
+    ./release/win_x64/xl.exe run lib/bindings/xredis/examples/sentinel_handoff.xl
+    ./release/win_x64/xl.exe run lib/bindings/xredis/examples/sentinel_switch.xl
 } finally {
     $env:XLANG_PACKAGE_PATH = $old
 }
@@ -287,6 +293,23 @@ end
 - `role.info()` 返回角色信息、主机名和链路状态文本。主节点用 `replicaNext()` 遍历副本。副本用 `MasterPort` 与主机名识别主节点，偏移量为 -1 时表示未知。Sentinel 用 `masterNext()` 遍历监视的名称。以返回的布尔值判断是否还有下一项，空名称也可能是合法条目。
 - 名称会复制为 xlang 字节串。如果复制时内存分配失败，原生游标可能已前进。保留源回复，重新调用 `read()` 后从头遍历。`clear()` 释放保留的回复，`close()` 同时释放结果槽位。
 - 若业务要求特定角色，在连接初始化的 `Flags` 中选择 `XREDIS_INIT_REQUIRE_MASTER`、`XREDIS_INIT_REQUIRE_REPLICA` 或 `XREDIS_INIT_REQUIRE_SENTINEL` 中的一项。客户端在报告就绪和发送业务命令之前完成检查。要求副本角色并不能保证数据已同步。
+
+## 用 Sentinel 发现主节点
+
+种子是预先知道的 Sentinel 地址。第 25 课把配置中的种子数设为 3。连接回调根据 `attempt.seed` 从自己的地址表取出一个地址，索引从 0 开始。种子不可达或超时可以换下一个。认证失败会结束发现。第 26 课用一个临时监听器模拟两种服务器，实际使用时，按种子表和主节点回调给出的地址分别建连。
+
+1. 从 `SentinelDiscovery.configInit()` 获取默认值。默认协议是 RESP3，整个发现限时 5000 毫秒，每个种子的连接和查询合计限时 300 毫秒。调用 `SentinelDiscovery.open(engine, config, service, seed, master)` 时，服务名是带长度的 `bytes`。每个回调只负责启动一条新的专用连接，连接设置使用本次剩余时间。主节点回调的 `endpoint()` 返回端口和主机名字节，拿到地址后仍须通过 ROLE 验证。
+2. 回调内可以选择直接连接、拨号、TLS 或带客户端证书的 TLS。成功启动后返回 `XREDIS_SENTINEL_OK`，返回其他状态时不移交连接。回调参数只能在本次回调内使用。不要阻塞工作线程，也不要把一次尝试的连接用于其他请求。
+3. 在同一个执行流程中反复调用 `step()`。收到 `MORE` 就继续。收到 `WAIT` 时可通过 `pending()` 取得需要单独关闭的观察者，也要留意 `nextWake()` 指定的单调时钟绝对秒数。没有观察者时仍可能需要等待重试或连接收尾。取消整个发现要调用 `discovery.cancel()`，如需确认已收尾则继续推进到 `DONE`。
+4. `result()` 返回状态记录和可空的主机名字节。只有在 `DONE` 且状态为 `XREDIS_SENTINEL_OK` 后，才能用 `takeClient()` 移交一次。此后由调用者关闭并释放客户端。若没有取走，`discovery.close()` 会清理候选连接。重连时重新执行发现。
+
+## 让连接池跟随切换
+
+第 27 课使用 `Pool.sentinelConfigInit()` 配置发现策略，再把普通池配置、发现配置、服务名、结果槽和两个连接回调传给 `Pool.sentinel()`。接受后从槽中取出池。用 `sentinelInfo()` 读取当前阶段、代次、端口、最近一次发现结果和补连统计。通知回调中的 `event.info()` 是当次快照，需要在回调结束后访问池时先 `event.retain()`，用完释放。关闭过程中收到的通知可能仍处于 CLOSING 阶段。等待 `closed()` 完成后再检查最终状态。
+
+- 需要主动核实时调用 `sentinelRefresh()`，也可以用 `sentinelSetRefreshInterval()` 设置周期，传入 0 关闭周期刷新。
+- 从 `Pool.sentinelEventConfigInit()` 取得配置，调用 `sentinelListen()` 启动监听。订阅确认后会补查一次。匹配服务名的 `+switch-master` 消息会触发重新查询和角色检查。用 `sentinelEventInfo()` 区分匹配、忽略和实际触发刷新的次数。
+- 角色不符的候选不能替换仍可用的主节点。切换时，旧连接上尚未收到回复的命令可能已经执行，池不会自动重放。业务层应先核对执行结果再决定是否重试。
 
 ## 源码来源
 
