@@ -5,12 +5,12 @@ from check_xredis import PACKAGE, check_installed
 
 
 WORKLOADS = {"command": ("size", "write"), "reply": ("events", "replies", "get"),
-             "client": ("ping", "closedInfo")}
+             "client": ("ping", "closedInfo"), "dial": ("host", "addresses")}
 
 
 def measure(xl, out, workload, mode, pairs, warm):
     check_installed(xl.parent / "extlibs/xredis")
-    reference = "client_reference.c" if workload == "client" else "reference.c"
+    reference = f"{workload}_reference.c" if workload in ("client", "dial") else "reference.c"
     measure_installed(xl, out, workload, mode, pairs, warm, source=PACKAGE / f"bench/{workload}.xl",
                       reference=PACKAGE / "bench" / reference, peers=("xredis",), scenarios=WORKLOADS[workload])
 

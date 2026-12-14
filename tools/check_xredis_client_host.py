@@ -19,14 +19,15 @@ from stage_xjwt_dynamic import write_text, xrt_imports
 CASES = {
     "test_client": "client: TCP/async/sync/pipeline/binary/push/deadline/cancel/tombstone/grace/close",
     "test_client_init": "managed setup: HELLO3/AUTH/ACL/name/database/RESP2/fallback/READONLY/barrier/deadline/OOM/close/reentry",
+    "test_dial": "Dial: host snapshot/async DNS/address fallback/init/deadline/cancel/close/limits/OOM/late resolver lifetime",
 }
 TESTS = "extlibs/xredis/tests"
 HEADER = "single/extlibs/xredis.h"
-GUARD = "if defined(XREDIS_FEATURE_XREDIS_CLIENT)"
-MODULES = ("CORE", "ATOMIC", "NUMBER_FLOAT", "NUMBER_INTEGER", "FUTURE", "NET_TCP", "THREAD")
+GUARDS = {"if defined(XREDIS_FEATURE_XREDIS_CLIENT)", "if defined(XREDIS_FEATURE_XREDIS_DIAL)"}
+MODULES = ("CORE", "ATOMIC", "NUMBER_FLOAT", "NUMBER_INTEGER", "FUTURE", "NET_TCP_DIAL", "THREAD")
 PREAMBLE = "".join(f"#define XRT_MODULE_{name}\n" for name in MODULES) + """\
 #include <xrt.h>
-#define XREDIS_MODULE_XREDIS_CLIENT
+#define XREDIS_MODULE_XREDIS_DIAL
 #include <xredis.h>
 """
 IMPLEMENTATION = """\
@@ -46,7 +47,8 @@ end
 
 def materialize(xrt, ref, out):
     paths = ["tests/test.h", f"{TESTS}/test.h", f"{TESTS}/support/client_peer.h",
-             f"{TESTS}/support/client_init_peer.h", *(f"{TESTS}/{case}.c" for case in CASES), HEADER]
+             f"{TESTS}/support/client_init_peer.h", f"{TESTS}/support/dial_peer.h",
+             *(f"{TESTS}/{case}.c" for case in CASES), HEADER]
     blobs = read_blobs(xrt, ref, paths)
     if blobs[HEADER] != (PACKAGE / "vendor/xredis.h").read_bytes():
         raise ValueError("test revision has a different xredis implementation")
@@ -93,7 +95,7 @@ def check(xl, xrt, ref, out):
         raise ValueError("review changes in upstream xredis and refresh the inventory first")
     source = out / "upstream"
     hashes = materialize(xrt, ref, source)
-    client = {name for name, (row,) in table["functions"].items() if GUARD in row["guards"]}
+    client = {name for name, (row,) in table["functions"].items() if GUARDS.intersection(row["guards"])}
     if not client:
         raise ValueError("missing client declarations")
     sdk = xl.parent / "include"
@@ -135,6 +137,8 @@ def check(xl, xrt, ref, out):
         inputs = work / "inputs.json"
         run([xl, "build", *args, "--input-report", inputs, "-o", image], work, env, timeout=150)
         required = [source / path for path in hashes if path.endswith(".h") or path.endswith("/" + case + ".c")]
+        if case != "test_dial":
+            required.remove(source / TESTS / "support/dial_peer.h")
         if case == "test_client":
             required.remove(source / TESTS / "support/client_init_peer.h")
         count = check_inputs(inputs, [entry, peer, sdk / "xrt.h", *required], image)

@@ -1,0 +1,1661 @@
+{
+  "format": "xlang-xrt-xredis-dial-candidate-1",
+  "status": "isolated-candidate",
+  "upstream": {
+    "inventory": "4dec969efdfbebbe08760d19787b8277dbcbec11",
+    "hostTestRevision": "cbc4965287f5ae3db8eb19c8a1529401329060d4",
+    "verifiedLocal": "64b4e808b0e75c970b023dd17cd950c0d57395db",
+    "verifiedRemote": "cbc4965287f5ae3db8eb19c8a1529401329060d4",
+    "productTree": "9dad2794c698031f6de8c30e728dd567ff263ecd",
+    "implementation": {
+      "path": "single/extlibs/xredis.h",
+      "sha256": "96158b1581c0567bd2ef042f744f52543eb2d3665eb8f8973ff57c9064d6e2d6"
+    },
+    "declaration": {
+      "path": "single/extlibs/xredis_decl.h",
+      "sha256": "6e37a0454101685bfdb6a2e2e899eb296979a0f1251791da5ed926ef2c406394"
+    },
+    "manifest": {
+      "path": "extlibs/xredis/config/modules.json",
+      "sha256": "9373fa19983bf70a340635cf697f1b8e617fc27ba9172de057258f53c26301fd"
+    },
+    "license": {
+      "path": "LICENSE",
+      "sha256": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af"
+    }
+  },
+  "previousClient": {
+    "path": "dev/release-materials/provenance/xrt-xredis-client-candidate-20261214.json",
+    "sha256": "385048c9e59cba3848f0fcd1dde1117def2b8789d9275a09bf44838d9f4ae6f8"
+  },
+  "previousInterop": {
+    "path": "dev/release-materials/provenance/xrt-xredis-client-interop-20261214.json",
+    "sha256": "0255ec2f039e4b21d17a140c54611ffdb1a00f316e9b98600ef9dc9d6ced151e"
+  },
+  "previousHost": {
+    "path": "dev/release-materials/provenance/xrt-xredis-client-host-20261214.json",
+    "sha256": "d32ec3e384210f9e44e1ba1149311577a05e8d0b34fc80b4d1c24c8f5ec96d66"
+  },
+  "inputsSha256": {
+    "dev/extlibs/xrt-integration/declarations.json": "1e0dd5dbbf9b14f4d04138a1daf7aca5c006426ab07ae8a1745a2cc5d949e9f3",
+    "dev/extlibs/xrt-integration/upstream.json": "e9e3c8b89d577ace83def215abb7b3f7f5bfca571130fa7cfde824214fb8fa12",
+    "lib/bindings/xredis/.gitattributes": "915eadd82782b320e22b7a86a498a5aabda213e5d040e86f46c67b9a569fdaf1",
+    "lib/bindings/xredis/bench/client.xl": "997db5acb9d712cd7fd2fe3677c8ffac1c1cbfdb4e3d57d246520c273ec931af",
+    "lib/bindings/xredis/bench/client_reference.c": "57bb132541d7ed6930ed8e1cfe3185b8fca3345c5cffc1078b0e5c416e6a6ccc",
+    "lib/bindings/xredis/bench/client_reference.h": "1c3c91a69da3a77b255c1f2efee84bae72ddc980316a10270ef96dd22bff5b2c",
+    "lib/bindings/xredis/bench/command.xl": "6f88adad4f467dfb40b2c84cf0f99172d18cf409bbb1f9ac3566783619e4fe9e",
+    "lib/bindings/xredis/bench/dial.xl": "9abe3a92a32d8e68e17bc5a1635e0916d19d251c682673b2102152ed02e0e2a6",
+    "lib/bindings/xredis/bench/dial_reference.c": "7bc7f6ae1211788b6a161082a9988c3245149fcbe084abaac4af01e5d4f57e9b",
+    "lib/bindings/xredis/bench/dial_reference.h": "e715088784aea4640d5704d96d9313216ad9b0f0aa83f069e53fcc0b03de2da8",
+    "lib/bindings/xredis/bench/reference.c": "f36afe7110f62bdaec4e371583d949dba11bf3ce64a7a44b87a24c25517b9c3b",
+    "lib/bindings/xredis/bench/reference.h": "dd67bab6ba8eb2ede6442c93ecd61e45fe01785edfb3f55b4dfc5ec2737b6e7c",
+    "lib/bindings/xredis/bench/reply.xl": "49b717cdc1713376594d91b21a2602af9ce23a31ce5e56d99ea676f4024583b3",
+    "lib/bindings/xredis/examples/binary_set.xl": "bc6820fff77d34a8f2424cb95836385bd96f79a9fb83af53eec107e6c1ae139b",
+    "lib/bindings/xredis/examples/client_hello.xl": "5337c91548f9001cae078b6da89d6338ead02fc872781fc6ddc95c49561c7f23",
+    "lib/bindings/xredis/examples/client_ping.xl": "a10e8d698f14435ec601d6204141876fec632861f6078d32bd6f3f5aa1ce0ed2",
+    "lib/bindings/xredis/examples/dial_localhost.xl": "3fbf3fe829a6618cde8957bce80b433971d8d5220fae386324bcbed02f8c9180",
+    "lib/bindings/xredis/examples/ping.xl": "cb56e0e15b91cb27030c406d52774aa4070ac1b47405d82c8f18b994f2e9e0a7",
+    "lib/bindings/xredis/examples/read_events.xl": "0a6e4898d351371b506fe7a4cc7976f55adf585eae4914234f21805ddad794d7",
+    "lib/bindings/xredis/examples/read_reply.xl": "b40c2fd062589ac25e187b6ddb22abbc55c01c1f489c4636b70b3703defd5f57",
+    "lib/bindings/xredis/examples/reply_map.xl": "f985321bed749cd86bbb6f0e1f647117bdd05e8d2e1db700ea3a12a996c9e5d8",
+    "lib/bindings/xredis/examples/reply_pipeline.xl": "3383d94b99b5092ed6ee66d4204d7f468b232cac90b76ecdac339f2477700fdd",
+    "lib/bindings/xredis/hosted/bootstrap.c": "40d10b121028d9ec3d7dc74e18b1348be2554163138ef280e4d337a77052329f",
+    "lib/bindings/xredis/hosted/bootstrap.xl": "523ee9e08537cbf93cbfdbb24a32f19ffb1d572d4ba1c1670cf2d62d4022774f",
+    "lib/bindings/xredis/hosted/contract.h": "87c3e775db2516d535dc822b3738b2385cbeb3d141c7ca29aa1dc1ed4de84727",
+    "lib/bindings/xredis/hosted/provider.c": "8b5feb0613e0ba20c9da9f2e7ab048ae87d0634235393db34ed0f05acd904d24",
+    "lib/bindings/xredis/hosted/static_bootstrap.c": "3503727652b9183a3619086dc38c64a33734d6b3b51c5b9d46453d60b2915929",
+    "lib/bindings/xredis/include/xlang_xredis.h": "abbb289a8a7d3b58a0dee7228de2e1c6ba11708c8b8f4b7c29810aadb2911887",
+    "lib/bindings/xredis/include/xlang_xredis_client.h": "20e650413a4fe3ea24e01c8ed532e6f18bee22bcfce6678adc32444670e6922a",
+    "lib/bindings/xredis/include/xlang_xredis_reader.h": "2821e8f469e6e3ed3ee491f09bf5cb49c53ab0f84ac417ef803f9ca7d4a1c4fc",
+    "lib/bindings/xredis/include/xlang_xredis_reply.h": "c9d0c8b113aabe5f964299bf5b9ae3138b780ed1d52eab2d6fd1acf219b9debe",
+    "lib/bindings/xredis/native/client.c": "0238a727f0dacc8a82aa9341bff80b2d7b84eb6aebfcfc2dae96ed9aa643c224",
+    "lib/bindings/xredis/native/reader.c": "f30188b4839fc585065105b6cfa020d2077af7e24f269a3c34b00181786c627b",
+    "lib/bindings/xredis/native/reply.c": "99b7e8d9cd743900842e3c050965b7123e7154e6b06742012182c01532a67646",
+    "lib/bindings/xredis/native/xredis.c": "d4b5192201d1dcc2da47525582ebc55ee2aaa05725507a22113f4719c6406c69",
+    "lib/bindings/xredis/README.md": "47242ceaa702e7676766d70d0c4aa3ee588e36cd00ff5df25620089d9e72afc3",
+    "lib/bindings/xredis/src/client.xl": "853bd85b6cd7033ea5a9e9d2e81bbd0b8f29d1e8111a1ff484a01390ac6caaef",
+    "lib/bindings/xredis/src/command.xl": "e561a196d79360c25f9754ec447bd8bde733a4574abf7ed604d609eabf18c16e",
+    "lib/bindings/xredis/src/reader.xl": "61886d336c132287c0799368b8785a069bcbac2936a867bf9f7c1dce34168f05",
+    "lib/bindings/xredis/src/reply.xl": "d67d62e1d7ac5bd1c875a30c80e41f2ce2db1116b45ffce3bdd85b6ead30e1cd",
+    "lib/bindings/xredis/test/client_allocations.xl": "5b2b09e9a9f016ad0e3b09aebe6e8ea808d2a9f20f2ff4cac0a852b639fd321a",
+    "lib/bindings/xredis/test/client_contract.xl": "16de2391f44c335a00ae83745d76633ccb79498a2386bd552ac1625bf8924cfd",
+    "lib/bindings/xredis/test/client_dial.xl": "77ad0437b686f17460cac23234f5b537d4f55f1943539f69793e628a309dde21",
+    "lib/bindings/xredis/test/client_dial_allocations.xl": "8d26ed499cea01eeb59ad3ef3cffdae69c8ea0314e14089d97fca09f3bccd4c7",
+    "lib/bindings/xredis/test/client_dial_failures.xl": "4f22ceef3c817602aed67dd642f87da5bdec7daac855c03c324025625e00c3c9",
+    "lib/bindings/xredis/test/client_failures.xl": "84321ae260feb783380d665a61f9eb9f3facfc4741d3b802239e79510654aded",
+    "lib/bindings/xredis/test/client_init.xl": "f819b6e8f5c7c9fa1b786aa85defc78e2abb8e3b0247becfa6234a173a7ad3c1",
+    "lib/bindings/xredis/test/client_interop.xl": "b9ce367813b15dc854087bd044551c016abd31f33d01efaed1b7acb630fe346b",
+    "lib/bindings/xredis/test/command_allocations.xl": "01119c87bfab4731865d46761b59c90b21fe8280fa30d6c9263d04b7785019a3",
+    "lib/bindings/xredis/test/command_contract.xl": "cd813468199292bfed2de69b3316b446453270442c1befedb80c221571e9444d",
+    "lib/bindings/xredis/test/command_failures.xl": "9c6d1c40c17b0c4ff88f1d87763201a84316320a7cd76c327b3f254bfd00b664",
+    "lib/bindings/xredis/test/native_binding_contract.xl": "eff6ceb4adf2635f7904c85917a95c81d688e70e4dba54102ea7d326bcc3640f",
+    "lib/bindings/xredis/test/native_peer.c": "6bfb0f6f78ccff114cb8848117187177c45c65f1abc92b1572f2af1ad9ca07a0",
+    "lib/bindings/xredis/test/reader_contract.xl": "ae90e2492f42745c48f4c2f9b6fef60f0c863cb64de17ed01bde8bd4cdfc24e3",
+    "lib/bindings/xredis/test/reader_failures.xl": "d78252d53cb252c632ead66439251738582e18e774097ff7f61715eb54e1ceaf",
+    "lib/bindings/xredis/test/reply_allocations.xl": "e87c7ea81bbcb6dd27e99f499f84239fc79bcf402385a69ec5d7db4b7a6cc5f0",
+    "lib/bindings/xredis/test/reply_contract.xl": "6e05fbc0aa8da8f9752736ed8007d905fe19ebd2d1cddd8cc4cad325830c1e9e",
+    "lib/bindings/xredis/test/reply_failures.xl": "45f788449ab75ce9fec2695646797f8850ed0f66b14257c2a35f7847e4f24fa1",
+    "lib/bindings/xredis/test/reply_handoff.xl": "314f49cb654c2edc0209c8f490623d2a2ed11bf54c4b02e502bb2a5ad9eca248",
+    "lib/bindings/xredis/vendor/LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+    "lib/bindings/xredis/vendor/xredis.h": "96158b1581c0567bd2ef042f744f52543eb2d3665eb8f8973ff57c9064d6e2d6",
+    "lib/bindings/xredis/xlang.package.json": "7266392c5988f4f5b129e8036acb1d3a8579e8406591585dec56ed7efeb8f164",
+    "src/runtime/xl6_host_xrt.h": "511285dda32f38c4e5937663929bec384094778338ee7fd11efa47fd42e4ea33",
+    "src/runtime/xl6_host_xrt_symbols.h": "750d8f176145abe96d4b1f6875de06b10eadbc5a66e0fcf970a474b32aaafcab",
+    "tools/check_xhttp_client.py": "0e0bd96e4768cc72efbed3464d64c11dd7851defe0500c794d941e12bf05b9d5",
+    "tools/check_xhttp_native.py": "0ab294ba728529be2274efb4639684db7464e7b55972d41a59916a8b4c6a6b52",
+    "tools/check_xhttp_policy.py": "8a3526646e573a71e862050a49b15395a26c51798cbff7b486c836af69c62d90",
+    "tools/check_xhttp_server_bench.py": "fcf85942da473d94ef37b4744c8785f8c551401769411c7b6f2dd8921f128a04",
+    "tools/check_xjwt.py": "1c18875130ecd2667e1d4aabe650bc36d1f77a34572195bce3da9a648e221161",
+    "tools/check_xredis.py": "8b6b4b4300cc159bab9c66445aa3319dc969ab8697212d16bbe84e1763e76d54",
+    "tools/check_xredis_bench.py": "a6d52e1dcaae4513cce6a58077bde77678a4937e2aba036085ffcde2cfcd92a4",
+    "tools/check_xredis_client_host.py": "949da8507512e33875eb54d973bd0481761eb3612d62ab19db37e3b576d14d16",
+    "tools/check_xredis_interop.py": "c5260e232f395804a377c1285cd725988313ec1b8871cc5f4ea15260055cad22",
+    "tools/check_xrt_extlib_regeneration.py": "33b34a9cf08cf1ac34a952d968237cfd385c0c7cd97babf203a274d0270c9e69",
+    "tools/check_xrt_shared_consumer.py": "3ded6c9db2f4ab23e1d72fa62846c028b8b408e419290677f4c5d67f6ec0d9f4",
+    "tools/inventory_xrt_extlibs.py": "85f76770f41613c64e7f6fe244373f4f11106d6dcbc43df83e5c014af97b5434",
+    "tools/snapshot_xrt_extlibs.py": "3b51aefbae18f8de5e0b68b4377fa64fc40cf9fa69d92ec0a75ae8f74de522d0",
+    "tools/stage_xjwt_dynamic.py": "992cadaea9eb35d1845dae4f4d0986cce796619ddf2e226a1adc4755a14b7e5c",
+    "tools/stage_xredis_native.py": "66a66071b261aeadad3d3e8c80a78f7faf42910d60e502a2ea411f822a939220",
+    "tools/stage_xrt_source_package.py": "b9c9741d065a8ebf5e0ce9e53d63518b3dcb5faaae18a56bfcf5acf9a296f10b",
+    "tools/test_check_xredis.py": "cf5d2e3a4b286e2805841d264ec5a9c758c05df5cdfb58bf48cdf0a422451ef7",
+    "tools/xrt_declaration_probe.py": "bf3bd6ca4afda11f223a5ff52a7806817ac423718d4298e133422429ebbeb2b9"
+  },
+  "normalizedLfSha256": {
+    "tools/check_xredis.py": "36f776f845ed7c14265f4f907ba94f39f96df04f04b33c2a45089e73579b8169"
+  },
+  "recipeRoot": "E:/xlang-acceptance/xredis-dial-20261214",
+  "recipeSha256": {
+    "host.py": "5128f4d7f4ea60a0736480a20bdb46436d3dc568584bf51e879d765b585d62d7",
+    "install.py": "cf9e9e34d0eaf0301ff0bca4be09341ff5cf6117c62c784cba936470f2920657",
+    "extra.py": "3e9c182b7b919bbd2ec98a00f8e797ed92c26c9bd43c0895752d819f24b3a315",
+    "mirror.py": "0e81ebba1ed14f371c406aaeab841e90408f1fd4d281e077a1ae4edfa5943fda",
+    "negative.py": "cfa146087dde40de31fe6ad8cddea4cfa55217df42b10d02235ad9c1d899cf68",
+    "stress.py": "7b7f3826976a90185962125d2bcf37693da20ac66e3e022b93b7967274d371e8",
+    "proof.py": "af7128e8cf89067a30e8238f7f0f6f6d49b27b790c4a5fe3ac54c3817ac67aef"
+  },
+  "coverage": {
+    "original": 215,
+    "mapped": 37,
+    "unmapped": 178,
+    "client": {
+      "xredisClientCall": "Client.call",
+      "xredisClientCallAsync": "Client.callAsync",
+      "xredisClientClose": "Client.close",
+      "xredisClientClosed": "Client.closed",
+      "xredisClientConfigInit": "Client.configInit",
+      "xredisClientConnect": "Client.connect",
+      "xredisClientConnectInit": "Client.connectInit",
+      "xredisClientDial": "Client.dial",
+      "xredisClientDialAddresses": "Client.dialAddresses",
+      "xredisClientDialConfigInit": "Client.dialConfigInit",
+      "xredisClientInfo": "Client.info",
+      "xredisClientInitConfigInit": "Client.initConfigInit",
+      "xredisClientReady": "Client.ready",
+      "xredisClientRelease": "Client.release",
+      "xredisClientRetain": "Client.retain",
+      "xredisClientTakePush": "Client.takePush"
+    },
+    "constants": 110,
+    "fields": 111,
+    "records": 13,
+    "callbacks": 1,
+    "additionalCoreWaitCodes": 5,
+    "additionalCoreFamilies": 3,
+    "streamFields": 9,
+    "mappingTests": 27
+  },
+  "ownership": "Host text is passed as a view and copied by xredis before return. XRT retains an address list on submission. The host path allocates a resolver owner before submission and keeps a reference through a Closed watcher, independently of the last Client. Explicit early resolver close or wait is unsupported. Join the resolver after all clients close and join the engine before unloading.",
+  "scope": "Numeric TCP plus host and address-list dial. Live loopback Redis over RESP2 and RESP3. No TLS, pool, public DNS, cluster, production release, legacy replacement or zero-cost claim.",
+  "tests": {
+    "contracts": {
+      "command_contract": "xredis binary command and prefix checks passed",
+      "command_failures": "xredis command errors and retry passed",
+      "command_allocations": "xredis allocation recovery passed",
+      "reply_contract": "xredis owned replies, metadata, scalar forms and lifetimes passed",
+      "reply_handoff": "xredis immutable handoff and final release passed",
+      "reply_failures": "xredis terminal errors, limits, EOF and recovery passed",
+      "reader_contract": "xredis event pause, scoped data and reentry passed",
+      "reader_failures": "xredis callback errors, protocol and reset passed",
+      "reply_allocations": "xredis readers and replies allocation recovery passed",
+      "client_contract": "xredis sync, async, pipeline, push and independent references passed",
+      "client_init": "xredis managed negotiation, fallback and setup barrier passed",
+      "client_failures": "xredis admission, cancellation, stale replies and last owner passed",
+      "client_allocations": "xredis client allocation rollback and retained results passed",
+      "client_dial": "xredis dial options, fallback and HELLO passed",
+      "client_dial_failures": "xredis dial rejection, setup timeout and last owner passed",
+      "client_dial_allocations": "xredis dial allocation rollback and resolver ownership passed"
+    },
+    "examples": {
+      "ping": "PING 14",
+      "binary_set": "SET 31",
+      "read_reply": "payload bytes 5",
+      "read_events": "payload bytes 5",
+      "reply_pipeline": "sum 83",
+      "reply_map": "k 1\nk 2",
+      "client_ping": "PING -> PONG",
+      "client_hello": "HELLO 3",
+      "dial_localhost": "localhost PING succeeded"
+    },
+    "sharedCallsPerMode": 2,
+    "liveRoutes": [
+      "numeric",
+      "localhost IPv4",
+      "address list"
+    ],
+    "liveProtocols": [
+      "RESP2",
+      "RESP3"
+    ],
+    "disposition": "Heap baseline after 256 rejected calls. 32 further rejected host submissions per measured run. Failure injection covers calling-thread allocations up to submission for both factories. Controlled DNS delays, late completion and cancellation use the upstream C peer."
+  },
+  "performance": {
+    "pairs": 21,
+    "warm": 32,
+    "scenarios": [
+      "localhost IPv4",
+      "one IPv4 endpoint"
+    ],
+    "operation": "Dial, HELLO 3, validate negotiated protocol, close, await Closed and release. Same provider and xl loopback peer. Each process measures a first connection then a second batch on the same engine and resolver. Includes worker scheduling, transport, peer activity and process-wide XRT heap deltas. Excludes process and module loading, engine, resolver, listener creation, endpoint construction, policy defaults, thread join and engine shutdown.",
+    "costs": "Additional argument marshalling, engine/endpoint handle access and scopes per call, ownership counter, foreign views and preflight, Ready/Closed acquisition and checks, status projection, final release. The host route additionally retains the resolver, allocates a watch owner, observes Closed again, attaches the native watcher and releases it at completion. Both routes in C borrow fixture handles outside timing. This benchmark uses default initialization. Explicit setup also projects scalars and three borrowed byte views; host bytes are copied inside upstream. Timing and allocation medians include asynchronous work."
+  },
+  "platforms": {
+    "win": {
+      "evidenceRoot": "E:/xlang-acceptance/xredis-dial-20261214/win",
+      "fileIndexSha256": "f54c7466afd05d0b2cb04c1878815c15b93823037cc72ed5d63360af74259c10",
+      "verifiedFiles": 2574,
+      "verifiedInputReports": 114,
+      "compiler": "xlang 0.6.2 (0x00000602)",
+      "compilerSha256": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b",
+      "runtimeFiles": {
+        "xl.dll": "554b2268415446a6dfa404e8769460419e10663a4250ebdd1a7cb45f9017b412",
+        "xlc.dll": "3fb949326f5167b36dae9cac7c42565be3afddbf8cd4ba2d1e3c273945b468e4"
+      },
+      "build": {
+        "platform": "win_x64",
+        "nativeCompiler": "gcc (GCC) 16.2.0",
+        "sdkSha256": "1bf78a7cc3d8537c20a8fb5498a267fd88181f4c7a916412b7dbaa510616ca0c",
+        "upstreamSha256": "96158b1581c0567bd2ef042f744f52543eb2d3665eb8f8973ff57c9064d6e2d6",
+        "exports": [
+          "xl6XredisNativeBindV1",
+          "xredisClientCall",
+          "xredisClientCallAsync",
+          "xredisClientClose",
+          "xredisClientClosed",
+          "xredisClientConfigInit",
+          "xredisClientConnect",
+          "xredisClientConnectInit",
+          "xredisClientDial",
+          "xredisClientDialAddresses",
+          "xredisClientDialConfigInit",
+          "xredisClientInfo",
+          "xredisClientInitConfigInit",
+          "xredisClientReady",
+          "xredisClientRelease",
+          "xredisClientRetain",
+          "xredisClientTakePush",
+          "xredisCommandSize",
+          "xredisCommandWrite",
+          "xredisReaderConfigInit",
+          "xredisReaderCreate",
+          "xredisReaderDestroy",
+          "xredisReaderFeed",
+          "xredisReaderFinish",
+          "xredisReaderInfo",
+          "xredisReaderReset",
+          "xredisReplyDouble",
+          "xredisReplyGet",
+          "xredisReplyInfo",
+          "xredisReplyReaderConfigInit",
+          "xredisReplyReaderCreate",
+          "xredisReplyReaderDestroy",
+          "xredisReplyReaderFeed",
+          "xredisReplyReaderFinish",
+          "xredisReplyReaderInfo",
+          "xredisReplyReaderReset",
+          "xredisReplyRelease",
+          "xredisReplyRetain"
+        ],
+        "imports": [
+          "__xrtNetEngineSchedule",
+          "xrtAtomic32CompareExchange",
+          "xrtAtomic32FetchAdd",
+          "xrtAtomic32FetchSub",
+          "xrtAtomic32Init",
+          "xrtAtomic32Load",
+          "xrtAtomic32Store",
+          "xrtCalloc",
+          "xrtCancelDestroy",
+          "xrtCancelUnwatch",
+          "xrtCancelWatch",
+          "xrtErrorCreate",
+          "xrtErrorFree",
+          "xrtErrorKind",
+          "xrtErrorRef",
+          "xrtFree",
+          "xrtFutureCancelToken",
+          "xrtFutureDestroy",
+          "xrtFutureRef",
+          "xrtFutureWait",
+          "xrtGetError",
+          "xrtMalloc",
+          "xrtMutexInit",
+          "xrtMutexLock",
+          "xrtMutexUnit",
+          "xrtMutexUnlock",
+          "xrtNetAddrListCount",
+          "xrtNetAddrListDestroy",
+          "xrtNetAddrListGet",
+          "xrtNetAddrListRef",
+          "xrtNetBufConsume",
+          "xrtNetBufFront",
+          "xrtNetBufSize",
+          "xrtNetDial",
+          "xrtNetDialAddresses",
+          "xrtNetDialCancel",
+          "xrtNetDialConfigInit",
+          "xrtNetDialDestroy",
+          "xrtNetEngineCurrent",
+          "xrtNetEnginePin",
+          "xrtNetEngineTimerCancelCurrent",
+          "xrtNetEngineUnpin",
+          "xrtNetEngineWorker",
+          "xrtNetEngineWorkerCount",
+          "xrtNetPost",
+          "xrtNetPostInit",
+          "xrtNetStreamAbort",
+          "xrtNetStreamBuffer",
+          "xrtNetStreamConfigInit",
+          "xrtNetStreamConfigValid",
+          "xrtNetStreamConnect",
+          "xrtNetStreamDestroy",
+          "xrtNetStreamPause",
+          "xrtNetStreamResume",
+          "xrtNetStreamSendRef",
+          "xrtNetStreamState",
+          "xrtNetWorkerIndex",
+          "xrtNumParse",
+          "xrtPromiseCreate",
+          "xrtPromiseDestroy",
+          "xrtPromiseResolve",
+          "xrtPromiseResolveOwned",
+          "xrtSecureZero",
+          "xrtSetErrorInfo",
+          "xrtTimer",
+          "xrtUIntWrite"
+        ],
+        "adapters": {
+          "native/reply.c": {
+            "sha256": "39e7ed2541c29dee8a41c320b26fcff7c8d33a1f8c4e0f97f6c174dcd48a94a7",
+            "imports": [
+              "xrtFree",
+              "xrtMalloc",
+              "xrtSetErrorTake",
+              "xrtTakeError"
+            ]
+          },
+          "native/reader.c": {
+            "sha256": "1aca60960f663d744904189f1a1a0fa148e0843cf26d34bb8fb7a7ca7bbd4e22",
+            "imports": [
+              "xrtCalloc",
+              "xrtFree",
+              "xrtSetErrorInfo",
+              "xrtSetErrorTake",
+              "xrtTakeError"
+            ]
+          },
+          "native/client.c": {
+            "sha256": "a311f14b7637344198502e3b46be84d12b4b941c6100e3b9d773ca2bcb3aac99",
+            "imports": [
+              "xrtAtomic32FetchAdd",
+              "xrtAtomic32FetchSub",
+              "xrtAtomic32Init",
+              "xrtErrorFree",
+              "xrtErrorRef",
+              "xrtFree",
+              "xrtFutureCancel",
+              "xrtFutureDestroy",
+              "xrtFutureResult",
+              "xrtFutureState",
+              "xrtFutureWaitFor",
+              "xrtFutureWatchAdd",
+              "xrtFutureWatchInit",
+              "xrtMalloc",
+              "xrtSetErrorInfo",
+              "xrtSetErrorTake",
+              "xrtTakeError",
+              "xrtValueObjectGet"
+            ]
+          }
+        },
+        "layoutSha256": "044cf59f7251f29492b44a07dbd41d1dade3013c69762447fa287b04b91b0756",
+        "auditSha256": "89409ad618b594a0877250de7fb561745d0a48ec1d317541edf6586f50508884",
+        "contractSha256": "87c3e775db2516d535dc822b3738b2385cbeb3d141c7ca29aa1dc1ed4de84727",
+        "hostHeaderSha256": "511285dda32f38c4e5937663929bec384094778338ee7fd11efa47fd42e4ea33",
+        "archiveSha256": "b59f7d24b276f3bfc196064e297670f10e1eab09de00955eeb0ea4aa5a0b279e",
+        "imageSha256": "985d94fb1241158c91c91582c225d72c17034c5d91e43565004de6113057cf8b",
+        "manifestSha256": "afe18eb80fd983af79762dd373f9fa24d87f4b66816391b8387695846abf9b1d",
+        "variantManifestSha256": "90cccde92ab4ae6155ed494c75ad7e70878dd0a00347043b49e6fa49807685b3"
+      },
+      "archive": {
+        "file": "xredis-dial-win-x64-2.zip",
+        "sha256": "cc6a13b244f55144cb1c15c8fd4ddd46a51a6ed07e38ba886b8ba8ca771e589a",
+        "files": 34,
+        "restorationSha256": "5a2096feda704725ee2c126cc35085d41d2b87c3c49ef8aefd59a9a87e7bcbe4"
+      },
+      "hostTests": {
+        "reportSha256": "d4e02321d1b68f7d326cf502491112b14032bdfce12ccc1d56eaf0eac13e72e3",
+        "cases": {
+          "test_client": {
+            "aot": {
+              "backend": "iocp",
+              "output": "redis local peer backend: iocp\n[PASS] xredis client: TCP/async/sync/pipeline/binary/push/deadline/cancel/tombstone/grace/close\nxredis host done"
+            },
+            "dependencies": [
+              "msvcrt.dll",
+              "ucrtbase.dll",
+              "kernel32.dll",
+              "ws2_32.dll",
+              "IPHLPAPI.dll",
+              "SHELL32.dll"
+            ],
+            "entrySha256": "f3ea77e46e6f2d87ff7a2f7cbdcf77f4d6a9f06e20fc8c0c6264b2855c7f5450",
+            "imageSha256": "5159421e213f7f18d3ecc44d1142a0353b186bb61c29075136ac65e7b5424f34",
+            "inputsSha256": "e70aa0497380be6929386a32526f5912883e2470dd62ca5661bcd9e33cc599b8",
+            "jit": {
+              "backend": "iocp",
+              "output": "redis local peer backend: iocp\n[PASS] xredis client: TCP/async/sync/pipeline/binary/push/deadline/cancel/tombstone/grace/close\nxredis host done"
+            },
+            "peerSha256": "5f50a3e408c8704518448636d8c0a8ef434f43ea2a1331c1e5d8708ac0eb1a58",
+            "probeSha256": "9a0b8934f6a84a22cd1f96a20c8bee2c8c0b4d6bcb186055cab4ca2296b70b31",
+            "referenced": [
+              "xredisClientCall",
+              "xredisClientCallAsync",
+              "xredisClientClose",
+              "xredisClientClosed",
+              "xredisClientConfigInit",
+              "xredisClientConnect",
+              "xredisClientInfo",
+              "xredisClientRelease",
+              "xredisClientRetain",
+              "xredisClientTakePush"
+            ],
+            "testObjectSha256": "3d739a31e85d4a5ef9bd6dd8a3fb140bb506861fe2f1cf1deca367fb15a666d4",
+            "verifiedInputs": 116
+          },
+          "test_client_init": {
+            "aot": {
+              "backend": "iocp",
+              "output": "redis local peer backend: iocp\n[PASS] xredis managed setup: HELLO3/AUTH/ACL/name/database/RESP2/fallback/READONLY/barrier/deadline/OOM/close/reentry\nxredis host done"
+            },
+            "dependencies": [
+              "msvcrt.dll",
+              "ucrtbase.dll",
+              "kernel32.dll",
+              "ws2_32.dll",
+              "IPHLPAPI.dll",
+              "SHELL32.dll"
+            ],
+            "entrySha256": "f3ea77e46e6f2d87ff7a2f7cbdcf77f4d6a9f06e20fc8c0c6264b2855c7f5450",
+            "imageSha256": "7a41f813114d116380fd0320680d867b44577014b14af1cf90973a3916a56a6f",
+            "inputsSha256": "f73aac02607218b0824cae9b0e13be79dc389b76dc1fe3a9115b95f5d994021b",
+            "jit": {
+              "backend": "iocp",
+              "output": "redis local peer backend: iocp\n[PASS] xredis managed setup: HELLO3/AUTH/ACL/name/database/RESP2/fallback/READONLY/barrier/deadline/OOM/close/reentry\nxredis host done"
+            },
+            "peerSha256": "7fef094d03354726e3414d65b93423bef00faaebd9cff2d0043da3ecdfe358b9",
+            "probeSha256": "bfff73967e96d770dbaa87a45f0979f3c471c5085eee1a78e9ed7f2a993d02b3",
+            "referenced": [
+              "xredisClientCallAsync",
+              "xredisClientClose",
+              "xredisClientClosed",
+              "xredisClientConfigInit",
+              "xredisClientConnectInit",
+              "xredisClientInfo",
+              "xredisClientInitConfigInit",
+              "xredisClientReady",
+              "xredisClientRelease",
+              "xredisClientTakePush"
+            ],
+            "testObjectSha256": "bc212efde8cab4224e7f9e42d010f3bb53880cfbea325cf8c55ef3f045fd8830",
+            "verifiedInputs": 117
+          },
+          "test_dial": {
+            "aot": {
+              "backend": "iocp",
+              "output": "redis local peer backend: iocp\n[PASS] xredis Dial: host snapshot/async DNS/address fallback/init/deadline/cancel/close/limits/OOM/late resolver lifetime\nxredis host done"
+            },
+            "dependencies": [
+              "msvcrt.dll",
+              "ucrtbase.dll",
+              "kernel32.dll",
+              "ws2_32.dll",
+              "IPHLPAPI.dll",
+              "SHELL32.dll"
+            ],
+            "entrySha256": "f3ea77e46e6f2d87ff7a2f7cbdcf77f4d6a9f06e20fc8c0c6264b2855c7f5450",
+            "imageSha256": "97713ba74df44d3739d2ae8266b1a645e3f817f5d6ee10a058c71111e445aff2",
+            "inputsSha256": "ff1d8716789251f1ab6b50167aa0d81cd732ee2ed4f0427d58c815c967750f36",
+            "jit": {
+              "backend": "iocp",
+              "output": "redis local peer backend: iocp\n[PASS] xredis Dial: host snapshot/async DNS/address fallback/init/deadline/cancel/close/limits/OOM/late resolver lifetime\nxredis host done"
+            },
+            "peerSha256": "3a36e92d64d063ab58674aa6c160479f48376be17bb0f74c1c12f90fecca0479",
+            "probeSha256": "bc1eab5a9cc784af738d28b2776361495a03ffe5afafd8d598de5f3d84aae5b7",
+            "referenced": [
+              "xredisClientCall",
+              "xredisClientCallAsync",
+              "xredisClientClose",
+              "xredisClientClosed",
+              "xredisClientConfigInit",
+              "xredisClientDial",
+              "xredisClientDialAddresses",
+              "xredisClientDialConfigInit",
+              "xredisClientInfo",
+              "xredisClientInitConfigInit",
+              "xredisClientReady",
+              "xredisClientRelease"
+            ],
+            "testObjectSha256": "0b7749c02192383dc1f6872849f9617956f9ad0a7bdf5e291b96b57ba78b3b76",
+            "verifiedInputs": 118
+          }
+        },
+        "runtimeImports": 66
+      },
+      "live": {
+        "reportSha256": "2e95ed45f5d3438d361a59bfe4592f549bcb858b56153da46360af6e4ababab4",
+        "testSha256": "b9ce367813b15dc854087bd044551c016abd31f33d01efaed1b7acb630fe346b",
+        "compilerSha256": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b",
+        "harnessSha256": "c5260e232f395804a377c1285cd725988313ec1b8871cc5f4ea15260055cad22",
+        "serverSha256": "0f3f5d696b7dabd9af484c2d8844dbb0c9bc7722ddf794f63b911a9795509293",
+        "serverVersion": "8.0.5",
+        "serverHost": "Ubuntu",
+        "modes": {
+          "static": {
+            "imageSha256": "b223c659616a1f4e2e89cfdd720afe5ea6612d167e36c04d7f1239cba091c9b5",
+            "inputsSha256": "067988412ac78151cde6570cb3fc4854654cc057e1e6f51de2f95a0acdf80759",
+            "providerSha256": "b59f7d24b276f3bfc196064e297670f10e1eab09de00955eeb0ea4aa5a0b279e",
+            "imports": [
+              "msvcrt.dll",
+              "ucrtbase.dll",
+              "kernel32.dll",
+              "SHELL32.dll",
+              "ws2_32.dll"
+            ],
+            "jit": "xredis RESP2 and RESP3 live pipeline, binary, server error and reuse passed",
+            "aot": "xredis RESP2 and RESP3 live pipeline, binary, server error and reuse passed"
+          },
+          "dynamic": {
+            "imageSha256": "cdc194d39a447ea66e3190cd10f7a60169dd5655b7d2198230e5e10ec2009dbc",
+            "inputsSha256": "d802b2111e25e451de36d4efc10f12a80bee0c4394a12ed5c44a5146fe648614",
+            "providerSha256": "985d94fb1241158c91c91582c225d72c17034c5d91e43565004de6113057cf8b",
+            "imports": [
+              "msvcrt.dll",
+              "xredis_native.dll",
+              "kernel32.dll",
+              "SHELL32.dll",
+              "ws2_32.dll",
+              "ucrtbase.dll"
+            ],
+            "jit": "xredis RESP2 and RESP3 live pipeline, binary, server error and reuse passed",
+            "aot": "xredis RESP2 and RESP3 live pipeline, binary, server error and reuse passed"
+          }
+        }
+      },
+      "runs": {
+        "source": {
+          "executions": 50,
+          "reportSha256": "d05106b2cc840230400d3cc196e6d3b95f6f2571059b27fa159004ce7d090d06"
+        },
+        "native": {
+          "executions": 153,
+          "reportSha256": "aece5e45e7321a24c73a6ecf19d81bd3805a238d51c90dcaedf2d82759ee58ba"
+        }
+      },
+      "shared": {
+        "client_dial": {
+          "reportSha256": "ff5dfd7ce204c2229aa6afa469df01949689782a79111d1a19220978ea21f2c6",
+          "images": {
+            "static": "98d792f1923914cab0b6489c1871e2b0992331c9da9f2dcff99117f21995e318",
+            "dynamic": "cb1d34bb75d0cde18b43d6155d28456cad4dced9ecc67864ef35a8b59abedbdd"
+          }
+        },
+        "client_dial_failures": {
+          "reportSha256": "44e49ee19d809ae63a768b72d02730dd8f391b650398cdd0fd09833f86edc58f",
+          "images": {
+            "static": "6fd80d3a433178e52ffdcbaa160e41e90492624cf3fdfa2a625f4e95c371da99",
+            "dynamic": "f086fb14b976efc2ec9f8f27495eccb1749b18e9cd265c27309bf6bc40f5e750"
+          }
+        }
+      },
+      "repeatedExecutions": 96,
+      "repetitionReportSha256": "cc72cf63fbde1f89b1bb36dea0b0814854e863ac3284f3d62b1fba9bf9d1fd93",
+      "rejected": {
+        "abi": 38,
+        "recordWidth": 7,
+        "reportSha256": "f60cf141f053e125b7f376cd600db873ef9db0795f4e79dd0b24ea241f3a75e0"
+      },
+      "heap": {
+        "static": {
+          "hostBudget": 18,
+          "addressesBudget": 16,
+          "rejects": 32,
+          "liveCount": 36047,
+          "liveBytes": 15107406,
+          "allocations": 192,
+          "frees": 192,
+          "logSha256": "8e500d25a476d4f5bfafafa6b4eb68400c62c505279156c708272e5975ca6689"
+        },
+        "dynamic": {
+          "hostBudget": 18,
+          "addressesBudget": 16,
+          "rejects": 32,
+          "liveCount": 36054,
+          "liveBytes": 15107587,
+          "allocations": 192,
+          "frees": 192,
+          "logSha256": "0ececd2aa4912c96806aed43b38e451d8efc4eefeedf7835c843684b0cdea236"
+        }
+      },
+      "bench": {
+        "static": {
+          "host": {
+            "reportSha256": "aec5c1768e870bfcf4f1e256f5acb5d5f84618470f0fd9ee600493f5faabadf8",
+            "imageSha256": "b816c8a29dce401674e1a55ff491d274d42b0b8998c9e2a369de6307b6bbb305",
+            "inputsSha256": "0a6902f0be881404ee6b0fec861100db6b2b25924831549b301b8c36077e5058",
+            "imports": [
+              "msvcrt.dll",
+              "ucrtbase.dll",
+              "kernel32.dll",
+              "SHELL32.dll",
+              "ws2_32.dll",
+              "IPHLPAPI.dll"
+            ],
+            "compilerSha256": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b",
+            "linkage": "static",
+            "pairs": 21,
+            "warm": 32,
+            "samplesSha256": "10060684f6aa022f9822a7f6eccc294b6b0b8c3617e19b741d4b446f0597a57d",
+            "measurements": {
+              "cold": {
+                "c": {
+                  "samples": 21,
+                  "medianMicroseconds": 5151.099991053343,
+                  "microsecondsRange": [
+                    4143.900005146861,
+                    6573.099992237985
+                  ],
+                  "medianAllocations": 88.0,
+                  "allocationRange": [
+                    79.0,
+                    105.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 21,
+                  "medianMicroseconds": 5006.900057196617,
+                  "microsecondsRange": [
+                    3948.6000314354897,
+                    6526.39998588711
+                  ],
+                  "medianAllocations": 99.0,
+                  "allocationRange": [
+                    91.0,
+                    110.0
+                  ],
+                  "medianReallocations": 0.0
+                }
+              },
+              "warm": {
+                "c": {
+                  "samples": 21,
+                  "medianMicroseconds": 542.1718742582016,
+                  "microsecondsRange": [
+                    449.9062488321215,
+                    1046.368750394322
+                  ],
+                  "medianAllocations": 45.875,
+                  "allocationRange": [
+                    45.6875,
+                    46.59375
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 21,
+                  "medianMicroseconds": 567.7406225004233,
+                  "microsecondsRange": [
+                    506.9124999863561,
+                    691.2468743394129
+                  ],
+                  "medianAllocations": 54.90625,
+                  "allocationRange": [
+                    54.78125,
+                    55.5625
+                  ],
+                  "medianReallocations": 0.0
+                }
+              }
+            }
+          },
+          "addresses": {
+            "reportSha256": "55a85d0f5bfb72bf2fd9920a7e38ced55971a90aee4a4f320ee5f8e8fa4d2d42",
+            "imageSha256": "b816c8a29dce401674e1a55ff491d274d42b0b8998c9e2a369de6307b6bbb305",
+            "inputsSha256": "0a6902f0be881404ee6b0fec861100db6b2b25924831549b301b8c36077e5058",
+            "imports": [
+              "msvcrt.dll",
+              "ucrtbase.dll",
+              "kernel32.dll",
+              "SHELL32.dll",
+              "ws2_32.dll",
+              "IPHLPAPI.dll"
+            ],
+            "compilerSha256": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b",
+            "linkage": "static",
+            "pairs": 21,
+            "warm": 32,
+            "samplesSha256": "eeb0e89263e019da93d5aadf1ea6df2d9af16991fd0506cd4b214db1c8372337",
+            "measurements": {
+              "cold": {
+                "c": {
+                  "samples": 21,
+                  "medianMicroseconds": 1141.499960795045,
+                  "microsecondsRange": [
+                    890.2000263333321,
+                    11166.999931447208
+                  ],
+                  "medianAllocations": 88.0,
+                  "allocationRange": [
+                    68.0,
+                    101.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 21,
+                  "medianMicroseconds": 1285.5000095441937,
+                  "microsecondsRange": [
+                    775.1000812277198,
+                    15441.900002770126
+                  ],
+                  "medianAllocations": 103.0,
+                  "allocationRange": [
+                    76.0,
+                    108.0
+                  ],
+                  "medianReallocations": 0.0
+                }
+              },
+              "warm": {
+                "c": {
+                  "samples": 21,
+                  "medianMicroseconds": 611.9374993431848,
+                  "microsecondsRange": [
+                    496.299999213079,
+                    1116.240626288345
+                  ],
+                  "medianAllocations": 44.90625,
+                  "allocationRange": [
+                    44.59375,
+                    45.625
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 21,
+                  "medianMicroseconds": 604.6437520126346,
+                  "microsecondsRange": [
+                    474.6656231873203,
+                    1344.36249936698
+                  ],
+                  "medianAllocations": 51.875,
+                  "allocationRange": [
+                    51.71875,
+                    52.65625
+                  ],
+                  "medianReallocations": 0.0
+                }
+              }
+            }
+          }
+        },
+        "dynamic": {
+          "host": {
+            "reportSha256": "98d2dbb7074ccb55ab1faf122f0e454e6e0195d741114c84530d35c161093518",
+            "imageSha256": "f9ea5e04420028229a7f9d072d73e84b5211ec852bebc89198dc6f46aad5f17a",
+            "inputsSha256": "e6e0b820dfb94471ec08ed6f581a1c60a74951639ca05e0e8870d4f6e51d19e9",
+            "imports": [
+              "msvcrt.dll",
+              "xredis_native.dll",
+              "kernel32.dll",
+              "SHELL32.dll",
+              "ws2_32.dll",
+              "IPHLPAPI.dll",
+              "ucrtbase.dll"
+            ],
+            "compilerSha256": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b",
+            "linkage": "dynamic",
+            "pairs": 21,
+            "warm": 32,
+            "samplesSha256": "167653c1688fbba5f9f32895607c3183e532003482f91c2225704380130d3fe9",
+            "measurements": {
+              "cold": {
+                "c": {
+                  "samples": 21,
+                  "medianMicroseconds": 4166.40006005764,
+                  "microsecondsRange": [
+                    3331.1001025140285,
+                    5477.700033225119
+                  ],
+                  "medianAllocations": 83.0,
+                  "allocationRange": [
+                    71.0,
+                    105.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 21,
+                  "medianMicroseconds": 4361.90003529191,
+                  "microsecondsRange": [
+                    3517.0000046491623,
+                    4983.999999240041
+                  ],
+                  "medianAllocations": 93.0,
+                  "allocationRange": [
+                    83.0,
+                    101.0
+                  ],
+                  "medianReallocations": 0.0
+                }
+              },
+              "warm": {
+                "c": {
+                  "samples": 21,
+                  "medianMicroseconds": 466.2312494474463,
+                  "microsecondsRange": [
+                    390.21874908939935,
+                    543.1406243587844
+                  ],
+                  "medianAllocations": 45.8125,
+                  "allocationRange": [
+                    45.6875,
+                    46.59375
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 21,
+                  "medianMicroseconds": 492.60937521466985,
+                  "microsecondsRange": [
+                    430.3531241021119,
+                    565.4781234625261
+                  ],
+                  "medianAllocations": 54.78125,
+                  "allocationRange": [
+                    54.5625,
+                    55.0625
+                  ],
+                  "medianReallocations": 0.0
+                }
+              }
+            }
+          },
+          "addresses": {
+            "reportSha256": "e5c5c27e7dd9b577d6e6aa1743fa9388158a5046c75ba7e3f23309d56c8c1b86",
+            "imageSha256": "f9ea5e04420028229a7f9d072d73e84b5211ec852bebc89198dc6f46aad5f17a",
+            "inputsSha256": "e6e0b820dfb94471ec08ed6f581a1c60a74951639ca05e0e8870d4f6e51d19e9",
+            "imports": [
+              "msvcrt.dll",
+              "xredis_native.dll",
+              "kernel32.dll",
+              "SHELL32.dll",
+              "ws2_32.dll",
+              "IPHLPAPI.dll",
+              "ucrtbase.dll"
+            ],
+            "compilerSha256": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b",
+            "linkage": "dynamic",
+            "pairs": 21,
+            "warm": 32,
+            "samplesSha256": "579a4eb6b51238cb512ca69c2a7336269db4267c4fe34726e5681f575a1cd9a6",
+            "measurements": {
+              "cold": {
+                "c": {
+                  "samples": 21,
+                  "medianMicroseconds": 828.899908810854,
+                  "microsecondsRange": [
+                    603.6999402567744,
+                    1478.4999657422304
+                  ],
+                  "medianAllocations": 82.0,
+                  "allocationRange": [
+                    67.0,
+                    91.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 21,
+                  "medianMicroseconds": 931.8999946117401,
+                  "microsecondsRange": [
+                    741.7999440804124,
+                    1168.3000484481454
+                  ],
+                  "medianAllocations": 83.0,
+                  "allocationRange": [
+                    75.0,
+                    98.0
+                  ],
+                  "medianReallocations": 0.0
+                }
+              },
+              "warm": {
+                "c": {
+                  "samples": 21,
+                  "medianMicroseconds": 446.6218779271003,
+                  "microsecondsRange": [
+                    400.15937338466756,
+                    528.3812497509643
+                  ],
+                  "medianAllocations": 44.8125,
+                  "allocationRange": [
+                    44.6875,
+                    44.96875
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 21,
+                  "medianMicroseconds": 493.39999895892106,
+                  "microsecondsRange": [
+                    440.7625019666739,
+                    555.9250021178741
+                  ],
+                  "medianAllocations": 51.875,
+                  "allocationRange": [
+                    51.65625,
+                    52.53125
+                  ],
+                  "medianReallocations": 0.0
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "linux": {
+      "evidenceRoot": "E:/xlang-acceptance/xredis-dial-20261214/linux",
+      "fileIndexSha256": "381db2aa8d8517415adf80d4fb41998a8f40f8b16b13c5e5bbdbfa7a54620064",
+      "verifiedFiles": 2570,
+      "verifiedInputReports": 114,
+      "compiler": "xlang 0.6.2 (0x00000602)",
+      "compilerSha256": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+      "runtimeFiles": {
+        "libxl.so": "21f3e6d6feae3fdc85e0f523bf453ce8b0b0485cf92fc3c017f364ac560d9c84",
+        "libxlc.so": "10790cf590668193e3e87e65b5cd26228bf67348eb4c7728e7d5523725a5cad3"
+      },
+      "build": {
+        "platform": "linux_x64",
+        "nativeCompiler": "gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+        "sdkSha256": "420fe7cc8d307fd8981c753b05d0442282a474b58e749f15e8fdbe5244ee9384",
+        "upstreamSha256": "96158b1581c0567bd2ef042f744f52543eb2d3665eb8f8973ff57c9064d6e2d6",
+        "exports": [
+          "xl6XredisNativeBindV1",
+          "xredisClientCall",
+          "xredisClientCallAsync",
+          "xredisClientClose",
+          "xredisClientClosed",
+          "xredisClientConfigInit",
+          "xredisClientConnect",
+          "xredisClientConnectInit",
+          "xredisClientDial",
+          "xredisClientDialAddresses",
+          "xredisClientDialConfigInit",
+          "xredisClientInfo",
+          "xredisClientInitConfigInit",
+          "xredisClientReady",
+          "xredisClientRelease",
+          "xredisClientRetain",
+          "xredisClientTakePush",
+          "xredisCommandSize",
+          "xredisCommandWrite",
+          "xredisReaderConfigInit",
+          "xredisReaderCreate",
+          "xredisReaderDestroy",
+          "xredisReaderFeed",
+          "xredisReaderFinish",
+          "xredisReaderInfo",
+          "xredisReaderReset",
+          "xredisReplyDouble",
+          "xredisReplyGet",
+          "xredisReplyInfo",
+          "xredisReplyReaderConfigInit",
+          "xredisReplyReaderCreate",
+          "xredisReplyReaderDestroy",
+          "xredisReplyReaderFeed",
+          "xredisReplyReaderFinish",
+          "xredisReplyReaderInfo",
+          "xredisReplyReaderReset",
+          "xredisReplyRelease",
+          "xredisReplyRetain"
+        ],
+        "imports": [
+          "__xrtNetEngineSchedule",
+          "xrtAtomic32CompareExchange",
+          "xrtAtomic32FetchAdd",
+          "xrtAtomic32FetchSub",
+          "xrtAtomic32Init",
+          "xrtAtomic32Load",
+          "xrtAtomic32Store",
+          "xrtCalloc",
+          "xrtCancelDestroy",
+          "xrtCancelUnwatch",
+          "xrtCancelWatch",
+          "xrtErrorCreate",
+          "xrtErrorFree",
+          "xrtErrorKind",
+          "xrtErrorRef",
+          "xrtFree",
+          "xrtFutureCancelToken",
+          "xrtFutureDestroy",
+          "xrtFutureRef",
+          "xrtFutureWait",
+          "xrtGetError",
+          "xrtMalloc",
+          "xrtMutexInit",
+          "xrtMutexLock",
+          "xrtMutexUnit",
+          "xrtMutexUnlock",
+          "xrtNetAddrListCount",
+          "xrtNetAddrListDestroy",
+          "xrtNetAddrListGet",
+          "xrtNetAddrListRef",
+          "xrtNetBufConsume",
+          "xrtNetBufFront",
+          "xrtNetBufSize",
+          "xrtNetDial",
+          "xrtNetDialAddresses",
+          "xrtNetDialCancel",
+          "xrtNetDialConfigInit",
+          "xrtNetDialDestroy",
+          "xrtNetEngineBackendInfo",
+          "xrtNetEngineCurrent",
+          "xrtNetEnginePin",
+          "xrtNetEngineTimerCancelCurrent",
+          "xrtNetEngineUnpin",
+          "xrtNetEngineWorker",
+          "xrtNetEngineWorkerCount",
+          "xrtNetPost",
+          "xrtNetPostInit",
+          "xrtNetStreamAbort",
+          "xrtNetStreamBuffer",
+          "xrtNetStreamConfigInit",
+          "xrtNetStreamConfigValid",
+          "xrtNetStreamConnect",
+          "xrtNetStreamDestroy",
+          "xrtNetStreamPause",
+          "xrtNetStreamResume",
+          "xrtNetStreamSendRef",
+          "xrtNetStreamSendRefs",
+          "xrtNetStreamState",
+          "xrtNetWorkerIndex",
+          "xrtNumParse",
+          "xrtPromiseCreate",
+          "xrtPromiseDestroy",
+          "xrtPromiseResolve",
+          "xrtPromiseResolveOwned",
+          "xrtSecureZero",
+          "xrtSetErrorInfo",
+          "xrtTimer",
+          "xrtUIntWrite"
+        ],
+        "adapters": {
+          "native/reply.c": {
+            "sha256": "2d1a0f4ce1d76f8fc6efab8831afa7ef96122dfa8b7f7fb630b7324f4b5cd513",
+            "imports": [
+              "xrtFree",
+              "xrtMalloc",
+              "xrtSetErrorTake",
+              "xrtTakeError"
+            ]
+          },
+          "native/reader.c": {
+            "sha256": "64181d951258338372b41e5dbd365c7d6740d7104c0fd2bcff22c0f7056e0b52",
+            "imports": [
+              "xrtCalloc",
+              "xrtFree",
+              "xrtSetErrorInfo",
+              "xrtSetErrorTake",
+              "xrtTakeError"
+            ]
+          },
+          "native/client.c": {
+            "sha256": "de220c59a03a2c6397ca7fba69240983eba3c92064c224fbd56caeaf5b73b71b",
+            "imports": [
+              "xrtAtomic32FetchAdd",
+              "xrtAtomic32FetchSub",
+              "xrtAtomic32Init",
+              "xrtErrorFree",
+              "xrtErrorRef",
+              "xrtFree",
+              "xrtFutureCancel",
+              "xrtFutureDestroy",
+              "xrtFutureResult",
+              "xrtFutureState",
+              "xrtFutureWaitFor",
+              "xrtFutureWatchAdd",
+              "xrtFutureWatchInit",
+              "xrtMalloc",
+              "xrtSetErrorInfo",
+              "xrtSetErrorTake",
+              "xrtTakeError",
+              "xrtValueObjectGet"
+            ]
+          }
+        },
+        "layoutSha256": "044cf59f7251f29492b44a07dbd41d1dade3013c69762447fa287b04b91b0756",
+        "auditSha256": "025802e7cebafa0319b171105e5cddc8b15f14c80a7213104649192bab282cef",
+        "contractSha256": "87c3e775db2516d535dc822b3738b2385cbeb3d141c7ca29aa1dc1ed4de84727",
+        "hostHeaderSha256": "511285dda32f38c4e5937663929bec384094778338ee7fd11efa47fd42e4ea33",
+        "archiveSha256": "e3e323caf50eb1255c0971cb1d7fd86a9662afa4b4f9dad8581fa3edbfb6762b",
+        "imageSha256": "267b1a944ab629304e6a5b66753879c401b1d1977c8b9013b0234be9b7eda4bd",
+        "manifestSha256": "4db1ab4648fe6e944219d9919715178ab51e6213128f89a4a1c37e10ca5f5510",
+        "variantManifestSha256": "73210f9143ef8269e0d6b4e741c4a8b4ef6179c0767252a38dd132dba0833450"
+      },
+      "archive": {
+        "file": "xredis-dial-linux-x64-2.zip",
+        "sha256": "8221f7a1b6413f695b3b20cd7855ef9ebd517165446e1308d635fc13e7369982",
+        "files": 34,
+        "restorationSha256": "b9915166140a1da73a23e3a5ae87dc9c947dc487243b3b0c83d8d870ed45ef37"
+      },
+      "hostTests": {
+        "reportSha256": "24ff4bedb005e2a1d4117e36d151d1fa021d6f13cf7cdba130e5e5d2f6d91ca7",
+        "cases": {
+          "test_client": {
+            "aot": {
+              "backend": "epoll",
+              "output": "redis local peer backend: epoll\n[PASS] xredis client: TCP/async/sync/pipeline/binary/push/deadline/cancel/tombstone/grace/close\nxredis host done"
+            },
+            "dependencies": [
+              "libm.so.6",
+              "libmvec.so.1",
+              "libc.so.6",
+              "ld-linux-x86-64.so.2"
+            ],
+            "entrySha256": "f3ea77e46e6f2d87ff7a2f7cbdcf77f4d6a9f06e20fc8c0c6264b2855c7f5450",
+            "imageSha256": "4b429f69b0823e0310fbb6ad82ccc8f2b1c9a08f8a7b9a6174c9357ea1ca55b3",
+            "inputsSha256": "2173840cacda8fd6f160b5c4918d348001c42fa664b6bea1852acfa76af35c01",
+            "jit": {
+              "backend": "epoll",
+              "output": "redis local peer backend: epoll\n[PASS] xredis client: TCP/async/sync/pipeline/binary/push/deadline/cancel/tombstone/grace/close\nxredis host done"
+            },
+            "peerSha256": "5f50a3e408c8704518448636d8c0a8ef434f43ea2a1331c1e5d8708ac0eb1a58",
+            "probeSha256": "9a0b8934f6a84a22cd1f96a20c8bee2c8c0b4d6bcb186055cab4ca2296b70b31",
+            "referenced": [
+              "xredisClientCall",
+              "xredisClientCallAsync",
+              "xredisClientClose",
+              "xredisClientClosed",
+              "xredisClientConfigInit",
+              "xredisClientConnect",
+              "xredisClientInfo",
+              "xredisClientRelease",
+              "xredisClientRetain",
+              "xredisClientTakePush"
+            ],
+            "testObjectSha256": "d71cb385c9c925e0932c5e3fc881e1b76523ced6680169afa4264c7ffed245ea",
+            "verifiedInputs": 204
+          },
+          "test_client_init": {
+            "aot": {
+              "backend": "epoll",
+              "output": "redis local peer backend: epoll\n[PASS] xredis managed setup: HELLO3/AUTH/ACL/name/database/RESP2/fallback/READONLY/barrier/deadline/OOM/close/reentry\nxredis host done"
+            },
+            "dependencies": [
+              "libm.so.6",
+              "libmvec.so.1",
+              "libc.so.6",
+              "ld-linux-x86-64.so.2"
+            ],
+            "entrySha256": "f3ea77e46e6f2d87ff7a2f7cbdcf77f4d6a9f06e20fc8c0c6264b2855c7f5450",
+            "imageSha256": "900e6d4d6827a6e13de64b7930c941bcbbd57e7e09d9baf38ccb23d5d21db1f7",
+            "inputsSha256": "901a2e65c636398725959f7a2d73413d445198f949593973bb3365c940b93a91",
+            "jit": {
+              "backend": "epoll",
+              "output": "redis local peer backend: epoll\n[PASS] xredis managed setup: HELLO3/AUTH/ACL/name/database/RESP2/fallback/READONLY/barrier/deadline/OOM/close/reentry\nxredis host done"
+            },
+            "peerSha256": "7fef094d03354726e3414d65b93423bef00faaebd9cff2d0043da3ecdfe358b9",
+            "probeSha256": "bfff73967e96d770dbaa87a45f0979f3c471c5085eee1a78e9ed7f2a993d02b3",
+            "referenced": [
+              "xredisClientCallAsync",
+              "xredisClientClose",
+              "xredisClientClosed",
+              "xredisClientConfigInit",
+              "xredisClientConnectInit",
+              "xredisClientInfo",
+              "xredisClientInitConfigInit",
+              "xredisClientReady",
+              "xredisClientRelease",
+              "xredisClientTakePush"
+            ],
+            "testObjectSha256": "eb7ae1b4fca2f46dd97acc6b92e64af09ea53b3d05a259f0873e7930a528ba00",
+            "verifiedInputs": 205
+          },
+          "test_dial": {
+            "aot": {
+              "backend": "epoll",
+              "output": "redis local peer backend: epoll\n[PASS] xredis Dial: host snapshot/async DNS/address fallback/init/deadline/cancel/close/limits/OOM/late resolver lifetime\nxredis host done"
+            },
+            "dependencies": [
+              "libm.so.6",
+              "libmvec.so.1",
+              "libc.so.6",
+              "ld-linux-x86-64.so.2"
+            ],
+            "entrySha256": "f3ea77e46e6f2d87ff7a2f7cbdcf77f4d6a9f06e20fc8c0c6264b2855c7f5450",
+            "imageSha256": "5006d594efaf10de4ea0c264043500832828d65c922944e3bfa03912092ac81d",
+            "inputsSha256": "066d2e894fc9775f6c2f8c79e4249f3ffc9c7fb2a61095427afc5c7eb24fbe3a",
+            "jit": {
+              "backend": "epoll",
+              "output": "redis local peer backend: epoll\n[PASS] xredis Dial: host snapshot/async DNS/address fallback/init/deadline/cancel/close/limits/OOM/late resolver lifetime\nxredis host done"
+            },
+            "peerSha256": "3a36e92d64d063ab58674aa6c160479f48376be17bb0f74c1c12f90fecca0479",
+            "probeSha256": "bc1eab5a9cc784af738d28b2776361495a03ffe5afafd8d598de5f3d84aae5b7",
+            "referenced": [
+              "xredisClientCall",
+              "xredisClientCallAsync",
+              "xredisClientClose",
+              "xredisClientClosed",
+              "xredisClientConfigInit",
+              "xredisClientDial",
+              "xredisClientDialAddresses",
+              "xredisClientDialConfigInit",
+              "xredisClientInfo",
+              "xredisClientInitConfigInit",
+              "xredisClientReady",
+              "xredisClientRelease"
+            ],
+            "testObjectSha256": "76445737f64c8f721008e265f5766341b8823d1b4f8bdf3a0eecda0f30af1bfc",
+            "verifiedInputs": 206
+          }
+        },
+        "runtimeImports": 68
+      },
+      "live": {
+        "reportSha256": "b4a7e0721950134ab1848a037fa40605f815c698b39f8af324c89c858bf047b8",
+        "testSha256": "b9ce367813b15dc854087bd044551c016abd31f33d01efaed1b7acb630fe346b",
+        "compilerSha256": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+        "harnessSha256": "c5260e232f395804a377c1285cd725988313ec1b8871cc5f4ea15260055cad22",
+        "serverSha256": "0f3f5d696b7dabd9af484c2d8844dbb0c9bc7722ddf794f63b911a9795509293",
+        "serverVersion": "8.0.5",
+        "serverHost": "local",
+        "modes": {
+          "static": {
+            "imageSha256": "bbfd543e18fd3ecbbaef4826d2ace0c7b845546501db8b4a8d78311e990336a8",
+            "inputsSha256": "973c702fdc54254495dd486f31dd19408c1363fcf060afcdd2727cf090ee6862",
+            "providerSha256": "e3e323caf50eb1255c0971cb1d7fd86a9662afa4b4f9dad8581fa3edbfb6762b",
+            "imports": [
+              "libm.so.6",
+              "libmvec.so.1",
+              "libc.so.6",
+              "ld-linux-x86-64.so.2"
+            ],
+            "jit": "xredis RESP2 and RESP3 live pipeline, binary, server error and reuse passed",
+            "aot": "xredis RESP2 and RESP3 live pipeline, binary, server error and reuse passed"
+          },
+          "dynamic": {
+            "imageSha256": "636f95f02c789ec13d7aa1e0ca4360339cad2803a2592468a635f96f3f15c6d2",
+            "inputsSha256": "0720393f379dc25b28986d7f51b8d7e328b0c487a56eb690158a78104419cba3",
+            "providerSha256": "267b1a944ab629304e6a5b66753879c401b1d1977c8b9013b0234be9b7eda4bd",
+            "imports": [
+              "libm.so.6",
+              "libmvec.so.1",
+              "libxredis_native.so",
+              "libc.so.6",
+              "ld-linux-x86-64.so.2"
+            ],
+            "jit": "xredis RESP2 and RESP3 live pipeline, binary, server error and reuse passed",
+            "aot": "xredis RESP2 and RESP3 live pipeline, binary, server error and reuse passed"
+          }
+        }
+      },
+      "runs": {
+        "source": {
+          "executions": 50,
+          "reportSha256": "29c4a07f72308b9cf9a6b969a2f510f9553e94094af81923b3e89b6731874474"
+        },
+        "native": {
+          "executions": 153,
+          "reportSha256": "76b8617241b83d00c7ec03fc6639c3f556b3e8df7bbed51080d4c7388a2bbe0d"
+        }
+      },
+      "shared": {
+        "client_dial": {
+          "reportSha256": "5f02b456ced3d985a08b91b320081d6f04a43acaa7a60476f9c805841f12216c",
+          "images": {
+            "static": "ff099a090f319bfa97b50eb4731105216d326b5f4d6c56d62bf74c752b3e82ca",
+            "dynamic": "0b518e7951e4552918644b577947523886487838cc7f75e60a895f76c78a540c"
+          }
+        },
+        "client_dial_failures": {
+          "reportSha256": "27453798aae4425049ecb7b109b2b7437001a56eacb28ff124bfff83075e1457",
+          "images": {
+            "static": "aaabc4eeb9341dde3f995fee423dce3d5c15931600f84dddb3f34c53e25b076b",
+            "dynamic": "fe15886852fdf1da060a3a9e97c1e2df69a70787789caa46a02877f9af7b692a"
+          }
+        }
+      },
+      "repeatedExecutions": 96,
+      "repetitionReportSha256": "aeabadbded80082c81562632955a10d2f8cfb3816ec1598d9a941118a0ceb827",
+      "rejected": {
+        "abi": 38,
+        "recordWidth": 7,
+        "reportSha256": "afdc989654f8421e46ef09da6c425cb95f656deba9c0045d2c05b55c2c6f41ee"
+      },
+      "heap": {
+        "static": {
+          "hostBudget": 18,
+          "addressesBudget": 16,
+          "rejects": 32,
+          "liveCount": 36018,
+          "liveBytes": 15105992,
+          "allocations": 192,
+          "frees": 192,
+          "logSha256": "56b464dbc5b6ff778dd0f1d2bb1a097e7b6b26e27ab73ffd2a144f76662e2608"
+        },
+        "dynamic": {
+          "hostBudget": 18,
+          "addressesBudget": 16,
+          "rejects": 32,
+          "liveCount": 36025,
+          "liveBytes": 15106170,
+          "allocations": 192,
+          "frees": 192,
+          "logSha256": "d6a5ff63fb0771f8a0bed592883cc13360df8bab309bf9ebd707bc0e875bdcbd"
+        }
+      },
+      "bench": {
+        "static": {
+          "host": {
+            "reportSha256": "4de63e169c50700b01d7beafb66f5aad2ab4673b407a0386ddab7f873daf8165",
+            "imageSha256": "9261b859104a3bd38a99ac5818e028e75370f1cd7bb83a804d5be18437c5eee2",
+            "inputsSha256": "5dddf31b9ec4eeaf6240360f1ce3382e23abd76912f741a170618d1678196ef3",
+            "imports": [
+              "libm.so.6",
+              "libmvec.so.1",
+              "libc.so.6",
+              "ld-linux-x86-64.so.2"
+            ],
+            "compilerSha256": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+            "linkage": "static",
+            "pairs": 21,
+            "warm": 32,
+            "samplesSha256": "b8d5b5d05af9fe9f6ddce18ca1ca263dae9334d35534fc45920c25d5339bc17f",
+            "measurements": {
+              "cold": {
+                "c": {
+                  "samples": 21,
+                  "medianMicroseconds": 884.099999893806,
+                  "microsecondsRange": [
+                    678.5000000490982,
+                    1029.7999999693275
+                  ],
+                  "medianAllocations": 74.0,
+                  "allocationRange": [
+                    74.0,
+                    75.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 21,
+                  "medianMicroseconds": 851.8999999296284,
+                  "microsecondsRange": [
+                    690.8000000294123,
+                    1444.5000000478103
+                  ],
+                  "medianAllocations": 83.0,
+                  "allocationRange": [
+                    83.0,
+                    84.0
+                  ],
+                  "medianReallocations": 0.0
+                }
+              },
+              "warm": {
+                "c": {
+                  "samples": 21,
+                  "medianMicroseconds": 500.49687499864604,
+                  "microsecondsRange": [
+                    450.1062499997488,
+                    522.1218749973389
+                  ],
+                  "medianAllocations": 48.53125,
+                  "allocationRange": [
+                    48.53125,
+                    48.5625
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 21,
+                  "medianMicroseconds": 500.57187500129885,
+                  "microsecondsRange": [
+                    430.4437500017855,
+                    711.849999998293
+                  ],
+                  "medianAllocations": 57.53125,
+                  "allocationRange": [
+                    57.53125,
+                    57.5625
+                  ],
+                  "medianReallocations": 0.0
+                }
+              }
+            }
+          },
+          "addresses": {
+            "reportSha256": "10128709d3d4ec5efbfa8e34e40ddee249ba6a2d1c022f162da152b71ff0ba34",
+            "imageSha256": "9261b859104a3bd38a99ac5818e028e75370f1cd7bb83a804d5be18437c5eee2",
+            "inputsSha256": "5dddf31b9ec4eeaf6240360f1ce3382e23abd76912f741a170618d1678196ef3",
+            "imports": [
+              "libm.so.6",
+              "libmvec.so.1",
+              "libc.so.6",
+              "ld-linux-x86-64.so.2"
+            ],
+            "compilerSha256": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+            "linkage": "static",
+            "pairs": 21,
+            "warm": 32,
+            "samplesSha256": "9ff7be3691eec5d85da21fbd515e049ef14bba8b51da7296be2a1d07fc34e5fa",
+            "measurements": {
+              "cold": {
+                "c": {
+                  "samples": 21,
+                  "medianMicroseconds": 493.3000000164611,
+                  "microsecondsRange": [
+                    386.8000000011307,
+                    605.1999999954205
+                  ],
+                  "medianAllocations": 69.0,
+                  "allocationRange": [
+                    69.0,
+                    69.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 21,
+                  "medianMicroseconds": 561.1000000271815,
+                  "microsecondsRange": [
+                    422.500000013315,
+                    845.3000000372413
+                  ],
+                  "medianAllocations": 76.0,
+                  "allocationRange": [
+                    76.0,
+                    76.0
+                  ],
+                  "medianReallocations": 0.0
+                }
+              },
+              "warm": {
+                "c": {
+                  "samples": 21,
+                  "medianMicroseconds": 420.1031249984055,
+                  "microsecondsRange": [
+                    373.7281250018043,
+                    456.79062500170176
+                  ],
+                  "medianAllocations": 47.53125,
+                  "allocationRange": [
+                    47.53125,
+                    47.59375
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 21,
+                  "medianMicroseconds": 449.12812500186305,
+                  "microsecondsRange": [
+                    388.8218750027761,
+                    559.9781250005265
+                  ],
+                  "medianAllocations": 54.53125,
+                  "allocationRange": [
+                    54.53125,
+                    54.5625
+                  ],
+                  "medianReallocations": 0.0
+                }
+              }
+            }
+          }
+        },
+        "dynamic": {
+          "host": {
+            "reportSha256": "89fff3d193f2f81de4f373d76a13203ebe97ac9b827ae1a95bbcea2b86371055",
+            "imageSha256": "761f31e045fe20b1729a658ba9c7da1611db343e195b39cbec4b1961cdf862a6",
+            "inputsSha256": "685750803d37f08b3e6c62f7e1a09738c5bf3ffff136645e28fb49169b016e69",
+            "imports": [
+              "libm.so.6",
+              "libmvec.so.1",
+              "libxredis_native.so",
+              "libc.so.6",
+              "ld-linux-x86-64.so.2"
+            ],
+            "compilerSha256": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+            "linkage": "dynamic",
+            "pairs": 21,
+            "warm": 32,
+            "samplesSha256": "2aeda60364a51692d2f9ae801998ba2ff15ff90fa97a0721013f7877b5fa0022",
+            "measurements": {
+              "cold": {
+                "c": {
+                  "samples": 21,
+                  "medianMicroseconds": 995.3999999652297,
+                  "microsecondsRange": [
+                    824.9999999634383,
+                    1378.3000000557877
+                  ],
+                  "medianAllocations": 74.0,
+                  "allocationRange": [
+                    74.0,
+                    74.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 21,
+                  "medianMicroseconds": 1022.400000010748,
+                  "microsecondsRange": [
+                    777.5000000265209,
+                    1115.5000000826476
+                  ],
+                  "medianAllocations": 83.0,
+                  "allocationRange": [
+                    83.0,
+                    83.0
+                  ],
+                  "medianReallocations": 0.0
+                }
+              },
+              "warm": {
+                "c": {
+                  "samples": 21,
+                  "medianMicroseconds": 592.4781250001843,
+                  "microsecondsRange": [
+                    534.3093749985428,
+                    823.1812500021363
+                  ],
+                  "medianAllocations": 48.53125,
+                  "allocationRange": [
+                    48.53125,
+                    48.625
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 21,
+                  "medianMicroseconds": 627.0593749988507,
+                  "microsecondsRange": [
+                    544.5812499971225,
+                    772.4437499980752
+                  ],
+                  "medianAllocations": 57.53125,
+                  "allocationRange": [
+                    57.5,
+                    57.59375
+                  ],
+                  "medianReallocations": 0.0
+                }
+              }
+            }
+          },
+          "addresses": {
+            "reportSha256": "242da66d936d4a2d8eb2e4c9f2320f5b3effc5965882823779d641466ef004b9",
+            "imageSha256": "761f31e045fe20b1729a658ba9c7da1611db343e195b39cbec4b1961cdf862a6",
+            "inputsSha256": "685750803d37f08b3e6c62f7e1a09738c5bf3ffff136645e28fb49169b016e69",
+            "imports": [
+              "libm.so.6",
+              "libmvec.so.1",
+              "libxredis_native.so",
+              "libc.so.6",
+              "ld-linux-x86-64.so.2"
+            ],
+            "compilerSha256": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+            "linkage": "dynamic",
+            "pairs": 21,
+            "warm": 32,
+            "samplesSha256": "f8182060d7775ee9ace1c16b86757e723e2678b46a928a9c0fb8e19677e4aed7",
+            "measurements": {
+              "cold": {
+                "c": {
+                  "samples": 21,
+                  "medianMicroseconds": 750.4999999810025,
+                  "microsecondsRange": [
+                    632.2999998928935,
+                    921.2999999590465
+                  ],
+                  "medianAllocations": 69.0,
+                  "allocationRange": [
+                    68.0,
+                    69.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 21,
+                  "medianMicroseconds": 757.5999999289706,
+                  "microsecondsRange": [
+                    613.4999999858337,
+                    882.7000000337648
+                  ],
+                  "medianAllocations": 76.0,
+                  "allocationRange": [
+                    76.0,
+                    76.0
+                  ],
+                  "medianReallocations": 0.0
+                }
+              },
+              "warm": {
+                "c": {
+                  "samples": 21,
+                  "medianMicroseconds": 621.4531249995048,
+                  "microsecondsRange": [
+                    511.96562500166465,
+                    957.5906249992272
+                  ],
+                  "medianAllocations": 47.53125,
+                  "allocationRange": [
+                    47.5,
+                    47.625
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 21,
+                  "medianMicroseconds": 698.9468750013828,
+                  "microsecondsRange": [
+                    542.6312499992036,
+                    1262.0718750007143
+                  ],
+                  "medianAllocations": 54.53125,
+                  "allocationRange": [
+                    54.5,
+                    54.625
+                  ],
+                  "medianReallocations": 0.0
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

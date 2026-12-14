@@ -47,6 +47,32 @@ static inline int xl6RedisClientInitConfigInit(XL6RedisClientInitConfig* output)
     return 1;
 }
 
+static inline int xl6RedisClientDialConfigInit(xredisclientdialconfig* output)
+{
+    return xredisClientDialConfigInit(output);
+}
+
+int xl6RedisClientDial(xvalue* engine, xvalue* resolver, xstrview host, uint16 port, uint64 affinity,
+    const xredisclientconfig* config, const XL6RedisClientInitConfig* init, const xredisclientdialconfig* dial,
+    xbytesview username, xbytesview password, xbytesview name, XL6RedisClient** result);
+int xl6RedisClientDialAddresses(xvalue* engine, xvalue* addresses, uint64 affinity,
+    const xredisclientconfig* config, const XL6RedisClientInitConfig* init, const xredisclientdialconfig* dial,
+    xbytesview username, xbytesview password, xbytesview name, XL6RedisClient** result);
+
+static inline int xl6RedisClientDialDefault(xvalue* engine, xvalue* resolver, xstrview host, uint16 port,
+    uint64 affinity, const xredisclientconfig* config, const xredisclientdialconfig* dial, XL6RedisClient** result)
+{
+    return xl6RedisClientDial(engine, resolver, host, port, affinity, config, NULL, dial,
+        (xbytesview){0}, (xbytesview){0}, (xbytesview){0}, result);
+}
+
+static inline int xl6RedisClientDialAddressesDefault(xvalue* engine, xvalue* addresses, uint64 affinity,
+    const xredisclientconfig* config, const xredisclientdialconfig* dial, XL6RedisClient** result)
+{
+    return xl6RedisClientDialAddresses(engine, addresses, affinity, config, NULL, dial,
+        (xbytesview){0}, (xbytesview){0}, (xbytesview){0}, result);
+}
+
 int xl6RedisClientConnect(xvalue* engine, xvalue* remote, uint64 affinity,
     const xredisclientconfig* config, XL6RedisClient** result);
 int xl6RedisClientConnectInit(xvalue* engine, xvalue* remote, uint64 affinity,

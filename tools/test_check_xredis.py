@@ -38,9 +38,11 @@ class RedisMappingTests(unittest.TestCase):
 
     def test_upstream_subset(self):
         mapping, constants, records = self.audit()
-        self.assertEqual(len(mapping), 34)
-        self.assertEqual(len(constants), 108)
-        self.assertEqual(sum(map(len, records.values())), 105)
+        self.assertEqual(len(mapping), 37)
+        self.assertEqual(len(constants), 110)
+        self.assertEqual(sum(map(len, records.values())), 111)
+        self.assertEqual(mapping["xredisClientDial"], "Client.dial")
+        self.assertEqual(mapping["xredisClientDialAddresses"], "Client.dialAddresses")
         self.assertEqual(mapping["xredisClientCallAsync"], "Client.callAsync")
         self.assertEqual(mapping["xredisClientClose"], "Client.close")
         self.assertEqual(mapping["xredisReaderCreate"], "Reader.open")
@@ -90,6 +92,21 @@ class RedisMappingTests(unittest.TestCase):
 
     def test_admission(self):
         self.reject("native/client.c", "xredisClientCallAsync(", "xredisClientCall(")
+
+    def test_dial_defaults(self):
+        self.reject("src/client.xl", '@c_null(6,"const xredisclientdialconfig*")', "")
+
+    def test_dial_resolver_lifetime(self):
+        self.reject("native/client.c", "XFUTURE_WATCH_PENDING", "XFUTURE_WATCH_READY")
+
+    def test_dial_resource(self):
+        self.reject("native/client.c", "xl6ExecutionResourceReleaseV1(owner->Resource)", "xrtFree(owner->Resource)")
+
+    def test_dial_family(self):
+        self.reject("src/client.xl", "XNET_FAMILY_IPV6 = 6", "XNET_FAMILY_IPV6 = 4")
+
+    def test_dial_view(self):
+        self.reject("src/client.xl", "@c_text_view(2)", "@c_text_view(1)")
 
     def test_close_is_not_release(self):
         self.reject("src/client.xl", '"xl6RedisClientClose"', '"xl6RedisClientRelease"')

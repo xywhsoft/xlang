@@ -1,6 +1,6 @@
 # xredis 命令、回复与 TCP 客户端
 
-从 `import "xredis" as redis` 开始。当前候选使用上游 `xredis_command`、`xredis_reader`、`xredis_reply` 和 `xredis_client` 四个模块。前六个示例只处理内存中的数据，后两个在本机回环地址分配临时端口，均无需安装 Redis。旧 `redis` 的动态回复接口和快捷命令仍在迁移范围内。
+从 `import "xredis" as redis` 开始。当前候选使用上游 `xredis_command`、`xredis_reader`、`xredis_reply`、`xredis_client` 和 `xredis_dial` 五个模块。前六个示例只处理内存中的数据，后三个在本机回环地址分配临时端口，均无需安装 Redis。旧 `redis` 的动态回复接口和快捷命令仍在迁移范围内。
 
 ## 按顺序练习
 
@@ -13,6 +13,7 @@
 6. [按事件处理](examples/read_events.xl) 只在回调内读取正文，累计各段长度。预期输出 `payload bytes 5`。
 7. [发送 PING](examples/client_ping.xl) 异步提交一条命令，分段接收并核对请求，返回回复。清空请求后继续读取回复，输出 `PING -> PONG`。
 8. [协商 RESP3](examples/client_hello.xl) 校验握手命令，返回含服务名、版本和协议号的映射，读取协商结果并输出 `HELLO 3`。
+9. [按域名连接](examples/dial_localhost.xl) 用标准库解析 `localhost`，限定 IPv4，使用 RESP2 收发 PING。预期输出 `localhost PING succeeded`。
 
 在仓库根目录使用源码候选时，指定包含本包的目录。下面用 PowerShell 保留原有包搜索路径设置。
 
@@ -28,6 +29,7 @@ try {
     ./release/win_x64/xl.exe run lib/bindings/xredis/examples/read_events.xl
     ./release/win_x64/xl.exe run lib/bindings/xredis/examples/client_ping.xl
     ./release/win_x64/xl.exe run lib/bindings/xredis/examples/client_hello.xl
+    ./release/win_x64/xl.exe run lib/bindings/xredis/examples/dial_localhost.xl
 } finally {
     $env:XLANG_PACKAGE_PATH = $old
 }
@@ -68,7 +70,7 @@ try {
 
 ## 使用 TCP 客户端
 
-先启动 `NetEngine`，传入数字地址 `NetAddress`。`Client.connect(engine, remote)` 只建立连接。`Client.connectInit(engine, remote)` 默认要求 RESP3，业务命令会等初始化成功才发送。两种连接均可指定第三个参数 `uint64` 亲和值和 `Client.configInit()` 得到的配置。这里不做域名解析、TLS、重连或重放。
+先启动 `NetEngine`，传入数字地址 `NetAddress`。`Client.connect(engine, remote)` 只建立连接。`Client.connectInit(engine, remote)` 默认要求 RESP3，业务命令会等初始化成功才发送。两种连接均可指定第三个参数 `uint64` 亲和值和 `Client.configInit()` 得到的配置。这两个入口只接受数字地址。目前没有接入 TLS、自动重连和重放。
 
 需要自定义握手时，把 `Client.initConfigInit()` 得到的设置放在连接配置之后，也可以省去连接配置。随后按顺序传入用户名、密码和客户端名三个 `bytes`，默认均为空。设置对应的 `Flags` 标明有意使用的字段，包括显式空值和数据库 0。只在建立连接时借用这三个输入。配置中的 `Size` 由初始化方法填写。选择 `XREDIS_INIT_AUTO` 时只有服务端明确不支持协议或 HELLO 才允许降级。检查 `ready().waitFor(...)`、`poll()` 返回的状态与 `Downgraded`，按需取得 `hello()` 的独立引用。用完关闭这个就绪观察对象。
 
@@ -86,6 +88,28 @@ try {
 `request.reply()` 和 `ready.hello()` 为非空回复增加独立引用，`client.takePush()` 转交一条推送，队列为空时返回 `null`。每条引用最后调用 `release()`。请求位置限定在创建线程使用。`clear()` 放下旧结果以便复用，`close()` 释放位置，两者都不会取消已提交的请求。
 
 跨线程使用连接前先 `client.retain()`，每个持有者独立 `release()`。所有持有者共享同一条连接，任意一方的 `close()` 都会发起关闭。最后一个引用释放时也会请求关闭。正常退出时显式 `close()`，等待 `closed()` 返回的观察对象完成，释放观察对象与连接，最后关闭并等待引擎退出。在卸载原生模块前必须等到引擎工作线程退出。
+
+## 按域名或地址列表连接
+
+只有主机名时，创建共享的 `NetResolver()`，将解析器、主机名和端口交给 `Client.dial`。已有候选地址时，用 `Client.dialAddresses` 跳过域名解析。两个入口默认都要完成 HELLO 3。提交成功后继续等待 `ready()` 并检查状态。
+
+```xl
+auto policy = redis.Client.dialConfigInit()
+policy.Family = redis.XNET_FAMILY_IPV4
+policy.MaxAttempts = c_uint(2)
+auto client = redis.Client.dial(engine, resolver, "localhost", c_ushort(6379), uint64(0), policy)
+```
+
+已有地址时可以把上面的最后一行换成下面两行。每个地址须带非零端口，最多 64 个地址，至少一个符合所选地址族。原生库在提交时保留列表，调用方可以释放自己的引用。
+
+```xl
+auto endpoints = NetAddressList([NetAddress.loopback(4, 6379), NetAddress.loopback(4, 6380)])
+auto client = redis.Client.dialAddresses(engine, endpoints, uint64(0), policy)
+```
+
+- 不带配置时可省略亲和值，默认 0。要传配置时，在亲和值后依次传入 `ClientConfig`、`ClientInitConfig`、`ClientDialConfig` 的任意子集。提供初始化配置时才可在最后附加用户名、密码和客户端名。
+- 默认允许任一地址族，拨号超时 30000 毫秒，后续尝试间隔 250 毫秒，最多尝试 8 次，主机名最长 1024 字节。不可传入含零字节的主机名。初始化超时独立计算，覆盖解析和连接等待。
+- 所有使用同一解析器的客户端都完成 `closed()` 后，再执行 `resolver.close()` 和 `resolver.wait(5000)`，最后关闭并等待引擎。提前显式关闭共享解析器不受支持。
 
 ## 源码来源
 

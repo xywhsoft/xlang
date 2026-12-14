@@ -22,10 +22,20 @@ func expectReply(redis.Request request, c_uint expectedStatus, c_uint expectedTy
     end
 end
 
-func exercise(NetEngine engine, NetAddress address, c_uint version)
+func openClient(NetEngine engine, NetResolver resolver, NetAddress address, c_uint version, int route) as redis.Client
     auto setup = redis.Client.initConfigInit()
     if version == redis.XREDIS_RESP2 then setup.Mode = redis.XREDIS_INIT_RESP2 end
-    auto client = redis.Client.connectInit(engine, address, uint64(0), setup)
+    if route == 0 then return redis.Client.connectInit(engine, address, uint64(0), setup) end
+    if route == 1 then
+        auto policy = redis.Client.dialConfigInit()
+        policy.Family = redis.XNET_FAMILY_IPV4
+        return redis.Client.dial(engine, resolver, "localhost", c_ushort(address.port), uint64(0), setup, policy)
+    end
+    return redis.Client.dialAddresses(engine, NetAddressList([address]), uint64(0), setup)
+end
+
+func exercise(NetEngine engine, NetResolver resolver, NetAddress address, c_uint version, int route)
+    auto client = openClient(engine, resolver, address, version, route)
     try
         auto ready = client.ready()
         try
@@ -83,8 +93,16 @@ func main(...) as int
     auto engine = NetEngine(NetEngineOptions().withWorkers(2))
     engine.start()
     try
-        exercise(engine, address, redis.XREDIS_RESP2)
-        exercise(engine, address, redis.XREDIS_RESP3)
+        auto resolver = NetResolver()
+        try
+            for route in range(3)
+                exercise(engine, resolver, address, redis.XREDIS_RESP2, route)
+                exercise(engine, resolver, address, redis.XREDIS_RESP3, route)
+            end
+        finally
+            resolver.close()
+            assert resolver.wait(5000)
+        end
     finally
         engine.close()
         assert engine.wait(5000)

@@ -1,0 +1,105 @@
+import "xredis" as redis
+
+func expect(TcpStream peer, bytes expected)
+    bytes wire = b""
+    while wire.length < expected.length
+        bytes chunk = peer.recv(expected.length - wire.length, 5000)
+        assert chunk.length > 0
+        wire = wire + chunk
+    end
+    assert wire == expected
+end
+
+func send(TcpStream peer, bytes data)
+    assert peer.send(Buffer(data)) == NetStatus.ok
+end
+
+func byHost(NetEngine engine, NetResolver resolver, c_ushort port, int variant, redis.ClientConfig config, redis.ClientInitConfig init, redis.ClientDialConfig policy) as redis.Client
+    if variant == 0 then return redis.Client.dial(engine, resolver, "localhost", port) end
+    if variant == 1 then return redis.Client.dial(engine, resolver, "localhost", port, uint64(0), config) end
+    if variant == 2 then return redis.Client.dial(engine, resolver, "localhost", port, uint64(0), policy) end
+    if variant == 3 then return redis.Client.dial(engine, resolver, "localhost", port, uint64(0), config, policy) end
+    if variant == 4 then return redis.Client.dial(engine, resolver, "localhost", port, uint64(0), init, b"", b"", b"demo") end
+    if variant == 5 then return redis.Client.dial(engine, resolver, "localhost", port, uint64(0), config, init, b"", b"", b"demo") end
+    if variant == 6 then return redis.Client.dial(engine, resolver, "localhost", port, uint64(0), init, policy, b"", b"", b"demo") end
+    return redis.Client.dial(engine, resolver, "localhost", port, uint64(0), config, init, policy, b"", b"", b"demo")
+end
+
+func byList(NetEngine engine, NetAddressList addresses, int variant, redis.ClientConfig config, redis.ClientInitConfig init, redis.ClientDialConfig policy) as redis.Client
+    if variant == 0 then return redis.Client.dialAddresses(engine, addresses) end
+    if variant == 1 then return redis.Client.dialAddresses(engine, addresses, uint64(0), config) end
+    if variant == 2 then return redis.Client.dialAddresses(engine, addresses, uint64(0), policy) end
+    if variant == 3 then return redis.Client.dialAddresses(engine, addresses, uint64(0), config, policy) end
+    if variant == 4 then return redis.Client.dialAddresses(engine, addresses, uint64(0), init, b"", b"", b"demo") end
+    if variant == 5 then return redis.Client.dialAddresses(engine, addresses, uint64(0), config, init, b"", b"", b"demo") end
+    if variant == 6 then return redis.Client.dialAddresses(engine, addresses, uint64(0), init, policy, b"", b"", b"demo") end
+    return redis.Client.dialAddresses(engine, addresses, uint64(0), config, init, policy, b"", b"", b"demo")
+end
+
+func exchange(redis.Client client, TcpListener listener, bool named)
+    auto ready = client.ready()
+    auto closed = client.closed()
+    auto peer = listener.accept(5000)
+    if named then
+        expect(peer, b"*4\r\n$5\r\nHELLO\r\n$1\r\n3\r\n$7\r\nSETNAME\r\n$4\r\ndemo\r\n")
+    else
+        expect(peer, b"*2\r\n$5\r\nHELLO\r\n$1\r\n3\r\n")
+    end
+    assert ready.waitFor(0) == redis.XWAIT_TIMEOUT
+    send(peer, b"%3\r\n+server\r\n+redis\r\n+version\r\n+fixture\r\n+proto\r\n:3\r\n")
+    assert ready.waitFor(5000) == redis.XWAIT_OK
+    auto done, result = ready.poll()
+    assert done == 1 and result.Status == redis.XREDIS_READY_OK
+    assert result.Negotiated and result.HasHello and client.info().Ready
+    ready.close()
+    client.close()
+    client.release()
+    assert closed.waitFor(5000) == redis.XWAIT_OK
+    closed.close()
+    peer.close()
+end
+
+func exercise(NetEngine engine, NetResolver resolver, TcpListener listener)
+    auto target = listener.localAddress()
+    auto reserve = NetEngine(NetEngineOptions().withWorkers(1))
+    reserve.start()
+    auto bad = TcpListener(reserve, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto refused = bad.localAddress()
+    bad.close()
+    reserve.close()
+    assert reserve.wait(5000)
+    auto config = redis.Client.configInit()
+    auto init = redis.Client.initConfigInit()
+    init.Flags = redis.XREDIS_INIT_SETNAME
+    auto policy = redis.Client.dialConfigInit()
+    assert policy.Family == redis.XNET_FAMILY_UNSPEC and policy.Timeout == 30000 and policy.FallbackDelay == 250
+    assert policy.MaxAttempts == 8 and policy.MaxHostBytes == 1024
+    policy.Family = redis.XNET_FAMILY_IPV4
+    policy.MaxAttempts = c_uint(2)
+    policy.FallbackDelay = int64(1)
+    for i in range(8)
+        auto byName = byHost(engine, resolver, c_ushort(target.port), i, config, init, policy)
+        exchange(byName, listener, i >= 4)
+        // The original list leaves scope before the worker is guaranteed to start.
+        auto byAddress = byList(engine, NetAddressList([refused, target]), i, config, init, policy)
+        exchange(byAddress, listener, i >= 4)
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto resolver = NetResolver()
+    try
+        exercise(engine, resolver, listener)
+    finally
+        resolver.close()
+        assert resolver.wait(5000)
+        listener.close()
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xredis dial options, fallback and HELLO passed")
+    return 0
+end

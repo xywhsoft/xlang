@@ -20,13 +20,14 @@ typedef struct RedisEndpoint {
     XL6_ExecutionScopeV1 Scope;
 } RedisEndpoint;
 
-static bool enterEndpoint(RedisEndpoint* endpoint, xvalue* engine, xvalue* remote, XL6RedisClient** result)
+static bool enterEndpoint(RedisEndpoint* endpoint, xvalue* engine, xvalue* remote,
+    const XL6_NativeHandlePolicyV1* policy, XL6RedisClient** result)
 {
     *result = NULL;
     const xstrview handle = XRT_STR_LITERAL("handle");
     if (!xl6NativeHandleAccessBeginV1(xrtValueObjectGet(engine, handle), xl6NetEngineHandlePolicyV1Get(),
             XL6_NATIVE_HANDLE_ACCESS_CALL_V1, &endpoint->Engine)) return false;
-    if (xl6NativeHandleAccessBeginV1(xrtValueObjectGet(remote, handle), xl6NetAddressHandlePolicyV1Get(),
+    if (xl6NativeHandleAccessBeginV1(xrtValueObjectGet(remote, handle), policy,
             XL6_NATIVE_HANDLE_ACCESS_CALL_V1, &endpoint->Remote)) {
         if (xl6ExecutionResourceEnterV1(endpoint->Engine.raw, true, &endpoint->Scope)) {
             *result = xrtMalloc(sizeof(**result));
@@ -65,10 +66,19 @@ int xl6RedisClientConnect(xvalue* engine, xvalue* remote, uint64 affinity,
     const xredisclientconfig* config, XL6RedisClient** result)
 {
     RedisEndpoint endpoint = {0};
-    if (!enterEndpoint(&endpoint, engine, remote, result)) return -1;
+    if (!enterEndpoint(&endpoint, engine, remote, xl6NetAddressHandlePolicyV1Get(), result)) return -1;
     bool connected = xredisClientConnect(endpoint.Scope.engine, endpoint.Remote.raw, affinity,
         config, &(*result)->Native);
     return leaveEndpoint(&endpoint, result, connected);
+}
+
+static const xredisclientinitconfig* setupView(xredisclientinitconfig* storage,
+    const XL6RedisClientInitConfig* init, xbytesview username, xbytesview password, xbytesview name)
+{
+    if (!init) return NULL;
+    *storage = (xredisclientinitconfig){init->Size, init->Mode, init->Flags, username, password,
+        name, init->Database, init->Timeout, init->MaxWireBytes};
+    return storage;
 }
 
 int xl6RedisClientConnectInit(xvalue* engine, xvalue* remote, uint64 affinity,
@@ -76,12 +86,80 @@ int xl6RedisClientConnectInit(xvalue* engine, xvalue* remote, uint64 affinity,
     xbytesview username, xbytesview password, xbytesview name, XL6RedisClient** result)
 {
     RedisEndpoint endpoint = {0};
-    if (!enterEndpoint(&endpoint, engine, remote, result)) return -1;
-    xredisclientinitconfig setup = {0};
-    if (init) setup = (xredisclientinitconfig){init->Size, init->Mode, init->Flags, username, password,
-        name, init->Database, init->Timeout, init->MaxWireBytes};
+    if (!enterEndpoint(&endpoint, engine, remote, xl6NetAddressHandlePolicyV1Get(), result)) return -1;
+    xredisclientinitconfig setup;
     bool connected = xredisClientConnectInit(endpoint.Scope.engine, endpoint.Remote.raw, affinity,
-        config, init ? &setup : NULL, &(*result)->Native);
+        config, setupView(&setup, init, username, password, name), &(*result)->Native);
+    return leaveEndpoint(&endpoint, result, connected);
+}
+
+int xl6RedisClientDialAddresses(xvalue* engine, xvalue* addresses, uint64 affinity,
+    const xredisclientconfig* config, const XL6RedisClientInitConfig* init, const xredisclientdialconfig* dial,
+    xbytesview username, xbytesview password, xbytesview name, XL6RedisClient** result)
+{
+    RedisEndpoint endpoint = {0};
+    if (!enterEndpoint(&endpoint, engine, addresses, xl6NetAddressListHandlePolicyV1Get(), result)) return -1;
+    xredisclientinitconfig setup;
+    bool connected = xredisClientDialAddresses(endpoint.Scope.engine, endpoint.Remote.raw, affinity,
+        config, setupView(&setup, init, username, password, name), dial, &(*result)->Native);
+    return leaveEndpoint(&endpoint, result, connected);
+}
+
+/* Dial can post the first resolver access to a worker after returning. Keep
+ * an independent resource owner until Closed, even if every Client view is
+ * released immediately. The caller still joins the shared resolver separately. */
+typedef struct RedisResolverOwner {
+    xfuturewatch Watch;
+    XL6_ExecutionResourceV1* Resource;
+} RedisResolverOwner;
+
+static void resolverClosed(void* data) { (void)data; }
+
+static void dropResolver(void* data)
+{
+    RedisResolverOwner* owner = data;
+    xl6ExecutionResourceReleaseV1(owner->Resource);
+    xrtFree(owner);
+}
+
+int xl6RedisClientDial(xvalue* engine, xvalue* resolver, xstrview host, uint16 port, uint64 affinity,
+    const xredisclientconfig* config, const XL6RedisClientInitConfig* init, const xredisclientdialconfig* dial,
+    xbytesview username, xbytesview password, xbytesview name, XL6RedisClient** result)
+{
+    RedisEndpoint endpoint = {0};
+    if (!enterEndpoint(&endpoint, engine, resolver, xl6NetResolverHandlePolicyV1Get(), result)) return -1;
+    XL6_ExecutionScopeV1 scope = {0};
+    if (!xl6ExecutionResourceEnterV1(endpoint.Remote.raw, true, &scope))
+        return leaveEndpoint(&endpoint, result, false);
+    RedisResolverOwner* owner = xrtMalloc(sizeof(*owner));
+    bool connected = false;
+    if (owner) {
+        owner->Resource = xl6ExecutionResourceRetainV1(endpoint.Remote.raw);
+        if (owner->Resource && xrtFutureWatchInit(&owner->Watch, resolverClosed, dropResolver, owner)) {
+            xredisclientinitconfig setup;
+            connected = xredisClientDial(endpoint.Scope.engine, scope.resolver, host, port, affinity,
+                config, setupView(&setup, init, username, password, name), dial, &(*result)->Native);
+        }
+    }
+    if (connected) {
+        xfuture* closed = xredisClientClosed((*result)->Native);
+        xfuturewatchresult added = closed ? xrtFutureWatchAdd(closed, &owner->Watch) : XFUTURE_WATCH_ERROR;
+        /* Only PENDING transferred both storage and the release right. */
+        if (added == XFUTURE_WATCH_PENDING) owner = NULL;
+        if (added == XFUTURE_WATCH_ERROR) {
+            xerror* error = xrtTakeError();
+            xredisClientClose((*result)->Native);
+            xredisClientRelease((*result)->Native);
+            (*result)->Native = NULL;
+            connected = false;
+            xrtSetErrorTake(error);
+        }
+        xrtFutureDestroy(closed);
+    }
+    xerror* failure = connected ? NULL : xrtTakeError();
+    if (owner) dropResolver(owner);
+    xl6ExecutionResourceLeaveV1(&scope);
+    if (!connected) xrtSetErrorTake(failure);
     return leaveEndpoint(&endpoint, result, connected);
 }
 

@@ -94,7 +94,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 3 | `xsmtp` | `xmail` | 已核对 43 个 C 函数，依赖 25 个邮件符号。独立包和 SMTP 语言接口待接入。 |
 | 4 | `xcron` | | 表达式与日历的 9 个原生入口通过双端 JIT、独立 AOT、分配失败及成本对照。调度器的 7 个入口在隔离原型中完成双端 AOT 和 Linux JIT，Windows JIT 待解决。本地时区和旧 `crontab` 迁移待完成 |
 | 4 | `xmqtt` | | 228 个原生入口已纳入双端动态库与静态归档候选。TCP、TLS、WS 和 WSS 客户端覆盖数字地址、主机名、预设端点、会话、持久化及 MQTT 5 增强认证。自动重连支持按代租约、订阅意图和原生日志恢复。TCP、TLS、WS 和 WSS 服务端支持混合监听、原生授权、TLS 证书策略和 MQTT 5 增强认证。服务端支持离线快照恢复、保留消息在线提交、在线会话及合并事务。客户端已升级流移交以及旧 `mqtt` 迁移继续处理。历史 Inbox 恢复沿用原生离线接口 |
-| 4 | `xredis` | | 已核对全部 215 个原生函数，映射 34 个函数、108 个常量、105 个字段和 1 个事件回调。命令、事件读取、完整回复与 TCP 客户端通过双平台源码与原生候选检查。其余 181 个函数、旧包退役和正式交付待完成。[客户端回执](../dev/release-materials/provenance/xrt-xredis-client-candidate-20261214.json) |
+| 4 | `xredis` | | 已核对全部 215 个原生函数，映射 37 个函数、110 个常量、111 个字段和 1 个事件回调。命令、事件读取、完整回复、TCP 客户端、域名和地址列表拨号通过双平台源码与原生候选检查。其余 178 个函数、旧包退役和正式交付待完成。[拨号回执](../dev/release-materials/provenance/xrt-xredis-dial-candidate-20261214.json) |
 | 4 | `xrpc` | | 按模块核对客户端和双向通信 |
 | 4 | `xrudp` | | 独立验证可靠传输和资源退场 |
 | 4 | `xssh` | | 升级现有源码绑定并补齐接口 |
@@ -512,6 +512,35 @@ python tools/check_xredis_bench.py --xl $xl --workload client --linkage dynamic 
 ```powershell
 python tools/check_xredis_interop.py --xl $xl --out "$out/live-win" --wsl Ubuntu
 python3 tools/check_xredis_interop.py --xl $xl --out "$out/live-linux"
+```
+
+## Redis 域名和地址列表拨号
+
+[拨号回执](../dev/release-materials/provenance/xrt-xredis-dial-candidate-20261214.json)记录本地 `64b4e808`、远端 `cbc49652` 和实际使用的两份宿主 SDK。两次上游快照的 Redis 源码树、实现头、声明头、模块清单和许可证都与 `4dec969e` 一致。候选增加 `Client.dialConfigInit`、`Client.dial` 和 `Client.dialAddresses`，覆盖上游 Dial 的 3 个函数、6 个配置字段和 2 个限值。另核对 XRT 的 3 个地址族常量。详见[运行步骤与使用约定](../lib/bindings/xredis/README.md)和[域名示例](../lib/bindings/xredis/examples/dial_localhost.xl)。
+
+- 两个入口各有 8 种配置组合。省略的配置在编译时映射成空指针。没有指定初始化策略时执行严格 HELLO 3。主机名以有界视图传入，上游在返回前复制，显式地址列表由原生库保留引用。
+- 解析工作可能在工厂方法返回后才开始。域名入口在提交前增加解析器资源引用，通过原生关闭通知释放，独立于最后一个客户端引用。所有连接完成关闭后才能显式关闭并等待共享解析器，再关闭并等待引擎。提前显式关闭解析器超出支持范围。
+- Windows IOCP 和 Linux epoll 都在宿主中运行上游原版 `test_client`、`test_client_init`、`test_dial`。可控解析对端覆盖延迟结果和取消。xlang 测试使用标准库解析器与临时地址列表，检查首地址拒绝后的回退、握手字节、参数错误、超时和最后一个引用释放。
+- 每平台还原 34 个包文件，16 个测试和 9 个示例在源码模式执行 50 次，在原生候选的自动、静态、动态模式连同绑定检查执行 153 次。两项共享库用例各在静态和动态模式调用两次后卸载。另对 3 个拨号程序分别复跑两种独立程序各 16 次，共 96 次。每平台复核 114 份编译输入报告。
+- 两平台各拒绝 38 项 C 声明或常量错误、7 项 xlang 字段类型错误。对提交线程逐个分配点注入失败，域名路径和地址列表路径分别在预算 18 和 16 时首次成功。预热后再拒绝 32 次非法主机名，每轮观测都分配并释放 192 次，存活数量和字节数不变。
+- 在同一批还原包上，真实 Redis 8.0.5 分别通过数字地址、localhost 和显式地址列表连接。两端均覆盖 RESP2 和严格 RESP3、静态与动态链接的 JIT 和独立 AOT。验证二进制回显、流水线、服务端错误与连接复用，范围限单节点回环网络。
+
+### 建立连接的成本
+
+每种场景各 21 对进程交替起跑，表内为手写 C / xlang 的每连接耗时中位数，单位微秒。每个进程先建立一条连接，再复用引擎和解析器建立 32 条新连接。每次包含拨号、HELLO 3、验证协商结果、关闭、等待关闭并释放。双方使用同一原生库和回环测试端。计时不含启动进程、装载模块、创建引擎、监听器、解析器和地址列表，也不含最终线程回收。
+
+| 平台与链接 | 域名首次 | 域名第二批 | 地址列表首次 | 地址列表第二批 |
+| --- | ---: | ---: | ---: | ---: |
+| Windows 静态 | 5151.1 / 5006.9 | 542.17 / 567.74 | 1141.5 / 1285.5 | 611.94 / 604.64 |
+| Windows 动态 | 4166.4 / 4361.9 | 466.23 / 492.61 | 828.9 / 931.9 | 446.62 / 493.40 |
+| Linux 静态 | 884.1 / 851.9 | 500.50 / 500.57 | 493.3 / 561.1 | 420.10 / 449.13 |
+| Linux 动态 | 995.4 / 1022.4 | 592.48 / 627.06 | 750.5 / 757.6 | 621.45 / 698.95 |
+
+首次连接时进程分配次数的中位数为 C 69–88 次、xlang 76–103 次。第二批中域名路径每次约多 9 次，地址列表路径约多 7 次。计数和耗时都包含测试端及异步调度。C 在计时前借用测试环境的句柄。xlang 每次有句柄借用、执行作用域、连接所有权计数、对象创建和释放、就绪与关闭结果检查等成本。域名路径另有解析器引用、关闭观察对象分配和通知注册。指定初始化配置时还需投影标量与三个字节视图，本次计时使用默认初始化。没有零开销结论。TLS、连接池等 178 个函数及旧包替换仍待完成。
+
+```powershell
+python tools/check_xredis_bench.py --xl $xl --workload dial --linkage static --pairs 21 --warm 32 --out "$out/dial-static"
+python tools/check_xredis_bench.py --xl $xl --workload dial --linkage dynamic --pairs 21 --warm 32 --out "$out/dial-dynamic"
 ```
 
 ## 验收

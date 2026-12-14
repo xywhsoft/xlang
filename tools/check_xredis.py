@@ -30,13 +30,16 @@ CONTRACTS = {"command_contract": "xredis binary command and prefix checks passed
              "client_contract": "xredis sync, async, pipeline, push and independent references passed",
              "client_init": "xredis managed negotiation, fallback and setup barrier passed",
              "client_failures": "xredis admission, cancellation, stale replies and last owner passed",
-             "client_allocations": "xredis client allocation rollback and retained results passed"}
+             "client_allocations": "xredis client allocation rollback and retained results passed",
+             "client_dial": "xredis dial options, fallback and HELLO passed",
+             "client_dial_failures": "xredis dial rejection, setup timeout and last owner passed",
+             "client_dial_allocations": "xredis dial allocation rollback and resolver ownership passed"}
 EXAMPLES = {"ping": "PING 14", "binary_set": "SET 31", "read_reply": "payload bytes 5",
             "read_events": "payload bytes 5", "reply_pipeline": "sum 83", "reply_map": "k 1\nk 2",
-            "client_ping": "PING -> PONG", "client_hello": "HELLO 3"}
+            "client_ping": "PING -> PONG", "client_hello": "HELLO 3", "dial_localhost": "localhost PING succeeded"}
 
 
-MODULES = ("COMMAND", "READER", "REPLY", "CLIENT")
+MODULES = ("COMMAND", "READER", "REPLY", "CLIENT", "DIAL")
 STREAM_FIELDS = ("ReadSize", "ReadLimit", "WriteHighWater", "WriteLowWater", "WriteLimit",
                  "ConnectTimeout", "ReadMode", "NoDelay", "KeepAlive")
 
@@ -46,7 +49,45 @@ def selected(items):
     return {name: rows for name, rows in items.items() if guards.intersection(rows[0]["guards"])}
 
 
+def dial_contract(language, adapter):
+    if any(part not in adapter for part in (
+            "xl6NetAddressListHandlePolicyV1Get()", "xl6NetResolverHandlePolicyV1Get()",
+            "owner->Resource = xl6ExecutionResourceRetainV1(endpoint.Remote.raw)",
+            "xl6ExecutionResourceReleaseV1(owner->Resource)", "xredisClientClosed((*result)->Native)",
+            "xrtFutureWatchInit(&owner->Watch, resolverClosed, dropResolver, owner)",
+            "xrtFutureWatchAdd(closed, &owner->Watch)", "if (added == XFUTURE_WATCH_PENDING) owner = NULL",
+            "if (owner) dropResolver(owner)", "xrtFutureDestroy(closed)",
+            "xl6RedisClientDial(engine, resolver, host, port, affinity, config, NULL, dial,",
+            "xl6RedisClientDialAddresses(engine, addresses, affinity, config, NULL, dial,")):
+        raise ValueError("review Redis dial ownership and defaults")
+    for method, base in (("dial", 5), ("dialAddresses", 3)):
+        target = "xl6RedisClient" + method[0].upper() + method[1:]
+        rows = re.findall(rf'^    static extern "(\w+)" (.*) func {method}\((.*)\) as Client$', language, re.M)
+        masks = set()
+        for symbol, attributes, args in rows:
+            config, init, policy = mask = tuple(name in args for name in ("ClientConfig ", "ClientInitConfig ",
+                                                                           "ClientDialConfig "))
+            masks.add(mask)
+            expected = ["@no_raise"]
+            if method == "dial":
+                expected.append("@c_text_view(2)")
+            if not config:
+                expected.append(f'@c_null({base},"const xredisclientconfig*")')
+            refs = config + init + policy
+            expected.extend(f"@c_ref({base + index})" for index in range(refs))
+            if not policy:
+                expected.append(f'@c_null({base + 1 + init},"const xredisclientdialconfig*")')
+            if init:
+                expected.extend(f"@c_bytes_view({base + refs + index})" for index in range(3))
+            expected.extend(['@c_result("owned_view")', f"@factory({base + (6 if init else 2)},0,_releaseClient)"])
+            if symbol != target + ("" if init else "Default") or attributes != " ".join(expected):
+                raise ValueError(f"review Redis {method} config, views and ownership")
+        if len(rows) != 8 or len(masks) != 8:
+            raise ValueError(f"incomplete Redis {method} overloads")
+
+
 def client_contract(language, adapter):
+    dial_contract(language, adapter)
     # Distinguish native close (a request) from releasing one retained owner.
     if any(part not in adapter for part in (
             "xrtAtomic32FetchAdd(&client->Owners, 1, XMEMORY_RELAXED)",
@@ -73,17 +114,22 @@ def client_contract(language, adapter):
     wait = re.findall(r"^export const c_int (XWAIT_\w+) = (-?\d+)$", language, re.M)
     if wait != [(f"XWAIT_{name}", str(i)) for i, name in enumerate(("ERROR", "OK", "TIMEOUT", "CANCELLED", "CLOSED"), -1)]:
         raise ValueError("review XRT wait results")
-    return dict(wait)
+    family = re.findall(r"^export const c_uint (XNET_FAMILY_\w+) = (\d+)$", language, re.M)
+    if family != [("XNET_FAMILY_UNSPEC", "0"), ("XNET_FAMILY_IPV4", "4"), ("XNET_FAMILY_IPV6", "6")]:
+        raise ValueError("review XRT address families")
+    return dict(wait + family)
 
 
 def language_mapping(table, manifest):
     artifact = manifest["artifact"]
     if set(artifact.get("runtimeSymbols", ())) != {
             "xl6ExecutionResourceEnterV1", "xl6ExecutionResourceLeaveV1", "xl6NativeHandleAccessBeginV1",
-            "xl6NativeHandleAccessEndV1", "xl6NetAddressHandlePolicyV1Get", "xl6NetEngineHandlePolicyV1Get"}:
+            "xl6NativeHandleAccessEndV1", "xl6NetAddressHandlePolicyV1Get", "xl6NetEngineHandlePolicyV1Get",
+            "xl6NetAddressListHandlePolicyV1Get", "xl6NetResolverHandlePolicyV1Get",
+            "xl6ExecutionResourceRetainV1", "xl6ExecutionResourceReleaseV1"}:
         raise ValueError("review Redis client runtime symbols")
     if set(artifact["xrtModules"]) != {"XRT_MODULE_CORE", "XRT_MODULE_ATOMIC", "XRT_MODULE_NUMBER_FLOAT",
-                                       "XRT_MODULE_NUMBER_INTEGER", "XRT_MODULE_NET_TCP", "XRT_MODULE_FUTURE",
+                                       "XRT_MODULE_NUMBER_INTEGER", "XRT_MODULE_NET_TCP_DIAL", "XRT_MODULE_FUTURE",
                                        "XRT_MODULE_VALUE_CONTAINER"}:
         raise ValueError("review Redis module requirements")
     if set(artifact["cSources"]) != {"native/xredis.c", "native/reply.c", "native/reader.c", "native/client.c"}:
@@ -102,8 +148,11 @@ def language_mapping(table, manifest):
               "ReplyReader": ("configInit", "open", "close", "reset", "info", "feed", "finish"),
               "Reply": ("retain", "release", "info", "get", "doubleValue"),
               "Client": ("configInit", "initConfigInit", "connect", "connectInit", "retain", "release",
-                         "ready", "closed", "call", "callAsync", "info", "takePush", "close")}
+                         "ready", "closed", "call", "callAsync", "info", "takePush", "close",
+                         "dialConfigInit", "dial", "dialAddresses")}
     client_contract(language, adapter)
+    if CONTRACTS.keys() & EXAMPLES.keys():
+        raise ValueError("Redis tests and examples need distinct run names")
     mapping = {}
     for group, methods in groups.items():
         block, = re.findall(rf'^export (?:extern "[^"]+" )?class {group}\b[^\n]*\n(.*?)^end$', language, re.M | re.S)
@@ -114,7 +163,8 @@ def language_mapping(table, manifest):
             drop = suffix in ("Destroy", "Release")
             target = "xl6ForeignViewCloseV1" if drop else "xl6Redis" + group + suffix
             matches = re.findall(rf'^    (?:static )?extern "{target}" .* func {method}\(.*$', block, re.M)
-            if len(matches) != (2 if method in ("open", "connect", "connectInit") else 1):
+            count = {"open": 2, "connect": 2, "connectInit": 2, "dial": 4, "dialAddresses": 4}.get(method, 1)
+            if len(matches) != count:
                 raise ValueError(f"missing or ambiguous method: {group}.{method}")
             if method == "connectInit" and (len(re.findall(
                     r'^    static extern "xl6RedisClientConnectInitDefault" .* func connectInit\(', block, re.M)) != 2
@@ -157,11 +207,12 @@ def language_mapping(table, manifest):
                     raise ValueError("review reply metadata and payload")
                 actual.insert(5, "Data")
             elif name == "xredisclientinitconfig":
-                setup, = re.findall(r"setup = \(xredisclientinitconfig\)\{(.*?)\};", adapter, re.S)
+                setup, = re.findall(r"\*storage = \(xredisclientinitconfig\)\{(.*?)\};", adapter, re.S)
                 if (re.findall(r"init->(\w+)", setup) != actual
                         or "init->Flags, username, password," not in setup
                         or "name, init->Database" not in setup
-                        or language.count('bytes username=b"", bytes password=b"", bytes name=b""') != 2):
+                        or adapter.count("setupView(&setup, init, username, password, name)") != 3
+                        or language.count('bytes username=b"", bytes password=b"", bytes name=b""') != 10):
                     raise ValueError("review Redis setup fields")
                 actual[3:3] = ["Username", "Password", "Name"]
             elif name in ("xredisreadyresult", "xredisrequestresult"):
@@ -214,7 +265,7 @@ def audit(xrt, sdk, out):
     probe = out / "abi.c"
     # The declaration probe compares unsigned sentinels through long long.
     witness = {k: "-1" if v == "18446744073709551615" else v for k, v in constants.items()}
-    witness.update(re.findall(r"^export const c_int (XWAIT_\w+) = (-?\d+)$",
+    witness.update(re.findall(r"^export const c_u?int ((?:XWAIT|XNET_FAMILY)_\w+) = (-?\d+)$",
                               (PACKAGE / "src/client.xl").read_text(encoding="utf8"), re.M))
     write_text(probe, declaration_probe(table, witness, include='#include "full.c"', api="XREDIS_API"))
     run([*flags, "-fsyntax-only", probe], out, env)

@@ -1,0 +1,91 @@
+import "xredis" as redis
+
+func invalid(NetEngine engine, NetResolver resolver, NetAddress target)
+    auto addresses = NetAddressList([target])
+    auto port = c_ushort(target.port)
+    for i in range(12)
+        auto policy = redis.Client.dialConfigInit()
+        if i == 0 then policy.MaxHostBytes = c_size(8) end
+        if i == 1 then policy.MaxAttempts = redis.XREDIS_DIAL_ADDRESSES_MAX + c_uint(1) end
+        if i == 2 then policy.MaxHostBytes = c_size(redis.XREDIS_DIAL_HOST_MAX) + c_size(1) end
+        if i == 3 then policy.FallbackDelay = int64(-1) end
+        if i == 4 then policy.Timeout = int64(-2) end
+        if i == 5 then policy.Size = c_size(0) end
+        if i == 6 then policy.Family = c_uint(5) end
+        if i == 7 then policy.MaxAttempts = c_uint(0) end
+        if i == 11 then policy.Family = redis.XNET_FAMILY_IPV6 end
+        string host = i == 8 ? "local\x00host" : (i == 9 ? "" : "localhost")
+        bool rejected = false
+        try
+            if i == 11 or i == 7 then
+                auto bad = redis.Client.dialAddresses(engine, addresses, uint64(0), policy)
+                bad.release()
+            else
+                auto bad = redis.Client.dial(engine, resolver, host, i == 10 ? c_ushort(0) : port, uint64(0), policy)
+                bad.release()
+            end
+        catch Error failure
+            rejected = failure.code == redis.XREDIS_CLIENT_ARGUMENT and failure.domain == "xrt.redis"
+        end
+        assert rejected
+    end
+end
+
+func interrupt(NetEngine engine, NetResolver resolver, TcpListener listener, bool timeout)
+    auto init = redis.Client.initConfigInit()
+    if timeout then init.Timeout = int64(500) end
+    auto policy = redis.Client.dialConfigInit()
+    policy.Family = redis.XNET_FAMILY_IPV4
+    auto client = redis.Client.dial(engine, resolver, "localhost", c_ushort(listener.localAddress().port), uint64(0), init, policy)
+    auto closed = client.closed()
+    auto ready = client.ready()
+    auto peer = listener.accept(5000)
+    assert peer.recv(1, 5000) == b"*"
+    if timeout then
+        assert ready.waitFor(5000) == redis.XWAIT_OK
+    else
+        assert ready.waitFor(0) == redis.XWAIT_TIMEOUT
+        client.close()
+    end
+    client.release()
+    assert closed.waitFor(5000) == redis.XWAIT_OK
+    auto done, result = ready.poll()
+    assert done == 1 and result.Status == (timeout ? redis.XREDIS_READY_TIMEOUT : redis.XREDIS_READY_CLOSED)
+    assert not result.HasHello and ready.hello() == null
+    peer.close()
+    ready.close()
+    closed.close()
+end
+
+func dropLastOwner(NetEngine engine, NetResolver resolver, TcpListener listener)
+    auto client = redis.Client.dial(engine, resolver, "localhost", c_ushort(listener.localAddress().port))
+    auto closed = client.closed()
+    auto ready = client.ready()
+    client.release()
+    assert closed.waitFor(5000) == redis.XWAIT_OK
+    auto done, result = ready.poll()
+    assert done == 1 and result.Status == redis.XREDIS_READY_CLOSED
+    ready.close()
+    closed.close()
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto resolver = NetResolver()
+    try
+        invalid(engine, resolver, listener.localAddress())
+        interrupt(engine, resolver, listener, false)
+        interrupt(engine, resolver, listener, true)
+        dropLastOwner(engine, resolver, listener)
+    finally
+        resolver.close()
+        assert resolver.wait(5000)
+        listener.close()
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xredis dial rejection, setup timeout and last owner passed")
+    return 0
+end
