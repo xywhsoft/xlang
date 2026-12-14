@@ -16,6 +16,7 @@ typedef struct xide_legacy_session_result { size_t opened,unavailable; int appli
    Existing session state is protected. A save failure leaves applied live state. */
 int xideSessionApplyLegacyHints(xide_app* app,const xvalue* hints,xide_legacy_session_result* result,xide_model_error* error);
 int xideSessionStart(xide_app* app);
+int xideSessionHasStoredLayout(const xide_app* app);
 int xideSessionSave(xide_app* app,int cleanExit,xide_model_error* error);
 /* Startup restoration may intentionally make Save a no-op. Fatal-error UI must
    not describe that no-op as a newly saved checkpoint. */

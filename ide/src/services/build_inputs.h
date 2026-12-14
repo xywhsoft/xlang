@@ -11,6 +11,8 @@ int xideBuildInputsPackagePath(char** out,xide_model_error* error);
 xide_build_inputs* xideBuildInputsLoad(const char* receipt,const char* artifact,
     const char* packagePath,xide_build_cancel cancel,void* user,xide_model_error* error);
 void xideBuildInputsDestroy(xide_build_inputs* inputs);
+/* Update the IDE receipt after a verified same-volume rename. */
+int xideBuildInputsMoved(xide_build_inputs* inputs,const char* path,xide_model_error* error);
 int xideBuildInputsValidate(xide_build_inputs* inputs,xide_model_error* error);
 int xideBuildInputsHasFile(const xide_build_inputs* inputs,const char* path);
 /* Worker borrows immutable graph paths: actual files then resolution candidates. */

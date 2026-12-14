@@ -342,6 +342,8 @@ static int readTest(const xvalue* root,const char* base,xide_test_config* test,x
     test->environment=environment ? xrtValueClone(environment) : xrtValueObject(); test->source=xrtValueClone(value);
     return test->environment && test->source;
 }
+#include "model/release_layout.inc"
+
 static int readConfiguration(const xvalue* root,const char* base,xide_configuration* config,xide_model_error* error)
 {
     if(!isObject(root)) return fail(error,XIDE_MODEL_INVALID,"Invalid configuration object.");
@@ -380,6 +382,7 @@ static int projectFromJson(xide_project* project,const char* path,const xvalue* 
     for(size_t i=0;ok && i<project->resources.count;++i) if(!xidePathHasExtension(project->resources.items[i],".json") && !xidePathHasExtension(project->resources.items[i],".xlon")) { fail(error,XIDE_MODEL_INVALID,"Compiler resources must be .json or .xlon configurations."); ok=0; }
     xvalue* ide=get(root,"ide"); if(ok && ide && !isObject(ide)) { fail(error,XIDE_MODEL_INVALID,"Invalid ide metadata."); ok=0; }
     char* ideFormat=NULL;
+    if(ok) ok=decodeReleaseDirectory(ide,project->releaseDirectory,error);
     if(ok && ide) {
         ok=readString(ide,"format","xlang-ide-project-1",1,&ideFormat,error);
         if(ok && strcmp(ideFormat,"xlang-ide-project-1")) { fail(error,XIDE_MODEL_INVALID,"Unsupported IDE project metadata format."); ok=0; }
@@ -394,6 +397,17 @@ static int projectFromJson(xide_project* project,const char* path,const xvalue* 
         for(size_t j=0;ok && j<project->configurationCount;++j) if(!strcmp(project->configurations[j].id,config.id)) { fail(error,XIDE_MODEL_CONFLICT,"Duplicate configuration ID."); ok=0; }
         if(ok) ok=reserve((void**)&project->configurations,&project->configurationCapacity,project->configurationCount+1,sizeof(config));
         if(ok) project->configurations[project->configurationCount++]=config; else configurationClear(&config);
+    }
+    /* A CLI-only .xlp need not carry any IDE metadata. Keep an explicitly
+       empty configuration list distinct from an omitted one. */
+    if(ok && !configs){
+        xvalue* defaults=xrtJsonParse(view("{\"id\":\"development\",\"name\":\"默认配置\"}"));
+        xide_configuration config={0};
+        ok=defaults && readConfiguration(defaults,base,&config,error) &&
+            reserve((void**)&project->configurations,&project->configurationCapacity,1,sizeof(config));
+        if(ok)project->configurations[project->configurationCount++]=config;
+        else configurationClear(&config);
+        xrtValueRelease(defaults);
     }
     if(ok) ok=readString(ide,"activeConfiguration",project->configurationCount ? project->configurations[0].id : "",0,&project->activeConfiguration,error);
     if(ok && *project->activeConfiguration && !xideProjectFindConfiguration(project,project->activeConfiguration)) { fail(error,XIDE_MODEL_INVALID,"Active configuration ID does not exist."); ok=0; }
@@ -475,6 +489,7 @@ static int workspaceDecode(xide_workspace* workspace,const char* path,const xval
     }
     if(ok && *temporary.startupProject && !xideWorkspaceFindProject(&temporary,temporary.startupProject)) { fail(error,XIDE_MODEL_INVALID,"startupProject must reference an existing project ID."); ok=0; }
     if(ok) ok=readFilesWithOptions(root,base,&temporary.files,options,error);
+    if(ok) ok=decodeReleaseDirectory(get(root,"ide"),temporary.releaseDirectory,error);
     if(ok) { temporary.source=xrtValueClone(root); temporary.manifest=copy(absolutePath); ok=temporary.source && temporary.manifest; }
     free(format); free(base); free(absolutePath);
     if(!ok) { xideWorkspaceClear(&temporary); if(error && !error->code) fail(error,XIDE_MODEL_INVALID,"Invalid workspace data."); return 0; }
@@ -551,6 +566,7 @@ static xvalue* projectJson(const xide_project* project,const char* base)
         xrtValueObjectSetNew(root,view("cSources"),listJson(&project->cSources,base)) && xrtValueObjectSetNew(root,view("resources"),listJson(&project->resources,base)) &&
         setString(ide,"format","xlang-ide-project-1") && setString(ide,"name",project->name) && setString(ide,"description",project->description) && setString(ide,"activeConfiguration",project->activeConfiguration ? project->activeConfiguration : "") &&
         xrtValueObjectSetNew(ide,view("files"),filesJson(&project->files,base,1)) && xrtValueObjectSet(ide,view("libraries"),project->libraries);
+    if(ok && *project->releaseDirectory) ok=setString(ide,"releaseDirectory",project->releaseDirectory);
     for(size_t i=0;ok && i<project->configurationCount;++i) ok=xrtValueArrayAppendNew(configs,configurationJson(&project->configurations[i],base));
     free(entry);
     if(ok) ok=xrtValueObjectSetNew(ide,view("configurations"),configs); else xrtValueRelease(configs);
@@ -574,6 +590,11 @@ xvalue* xideWorkspaceExport(const xide_workspace* workspace,xide_model_error* er
         const xide_project* p=&workspace->projects[i]; xvalue* item=xrtValueClone(p->referenceSource); char* relative=xidePathRelative(base,p->manifest);
         ok=item && relative && setString(item,"id",p->id) && setString(item,"path",relative); free(relative);
         if(ok) ok=xrtValueArrayAppendNew(projects,item); else xrtValueRelease(item);
+    }
+    if(ok && *workspace->releaseDirectory) {
+        xvalue* meta=get(root,"ide") ? xrtValueClone(get(root,"ide")) : xrtValueObject();
+        ok=meta && setString(meta,"releaseDirectory",workspace->releaseDirectory) && xrtValueObjectSet(root,view("ide"),meta);
+        xrtValueRelease(meta);
     }
     if(ok) ok=xrtValueObjectSetNew(root,view("projects"),projects); else xrtValueRelease(projects);
     free(base); if(!ok) { xrtValueRelease(root); fail(error,XIDE_MODEL_MEMORY,"Cannot export workspace snapshot."); return NULL; } return root;
@@ -618,6 +639,11 @@ int xideWorkspaceSave(xide_workspace* workspace,const char* path,xide_model_erro
         xvalue* item=xrtValueClone(project->referenceSource); char* relative=xidePathRelative(base,project->manifest);
         ok=item && relative && setString(item,"id",project->id) && setString(item,"path",relative); free(relative);
         if(ok) ok=xrtValueArrayAppendNew(projects,item); else xrtValueRelease(item);
+    }
+    if(ok && *workspace->releaseDirectory) {
+        xvalue* meta=get(root,"ide") ? xrtValueClone(get(root,"ide")) : xrtValueObject();
+        ok=meta && setString(meta,"releaseDirectory",workspace->releaseDirectory) && xrtValueObjectSet(root,view("ide"),meta);
+        xrtValueRelease(meta);
     }
     if(ok) ok=xrtValueObjectSetNew(root,view("projects"),projects); else xrtValueRelease(projects);
     if(ok) ok=unchangedManifest(target,workspace->manifest,workspace->source,error) && writeManifest(target,root,error);
@@ -666,7 +692,8 @@ int xideProjectCreate(xide_project* project,const char* manifest,const char* nam
     int ok=temporary.manifest && temporary.entry && temporary.name && temporary.description && temporary.activeConfiguration && temporary.kind && temporary.source && temporary.libraries && ensureFile(&temporary.files,temporary.entry,"xlang",error);
     xide_configuration config={0};
     if(ok) {
-        config.id=copy("development"); config.name=copy("开发配置"); config.output=xidePathResolve(base,"build/development/app.exe"); config.workingDirectory=copy(base);
+        strcpy(temporary.releaseDirectory,XIDE_RELEASE_DEFAULT);
+        config.id=copy("development"); config.name=copy("开发配置"); config.output=xideReleaseOutput(temporary.manifest,XIDE_RELEASE_DEFAULT,name,"exe"); config.workingDirectory=copy(base);
         config.environment=xrtValueObject(); config.source=xrtValueObject(); config.runSource=xrtValueObject();
         ok=config.id && config.name && config.output && config.workingDirectory && config.environment && config.source && config.runSource &&
             reserve((void**)&temporary.configurations,&temporary.configurationCapacity,1,sizeof(config));
@@ -683,6 +710,12 @@ int xideProjectSetMetadata(xide_project* project,const char* name,const char* de
     if(!strcmp(project->name,name) && !strcmp(project->description,description) && !strcmp(project->kind,kind)) return 1;
     char *n=copy(name),*d=copy(description),*k=copy(kind);
     if(!n || !d || !k) { free(n); free(d); free(k); return fail(error,XIDE_MODEL_MEMORY,"Cannot update properties."); }
+    xide_configuration* config=xideProjectFindConfiguration(project,"development");
+    if(*project->releaseDirectory && followsReleaseDirectory(project,config)) {
+        char* output=xideReleaseOutput(project->manifest,project->releaseDirectory,name,kind);
+        if(!output) { free(n); free(d); free(k); return fail(error,XIDE_MODEL_INVALID,"工程名称不能用作输出文件名。"); }
+        free(config->output);config->output=output;
+    }
     free(project->name); free(project->description); free(project->kind); project->name=n; project->description=d; project->kind=k; project->dirty=1; return 1;
 }
 int xideProjectSetEntry(xide_project* project,const char* path,xide_model_error* error)
@@ -752,6 +785,12 @@ int xideProjectApplyProperties(xide_project* project,const char* name,const char
     if(!path || !n || !d || !k) { free(path); free(n); free(d); free(k); return fail(error,XIDE_MODEL_MEMORY,"Cannot apply project properties."); }
     if(!ensureFile(&project->files,path,"xlang",error)) { free(path); free(n); free(d); free(k); return 0; }
     int changed=strcmp(project->name,name) || strcmp(project->description,description) || strcmp(project->kind,kind) || !xidePathEqual(project->entry,path);
+    xide_configuration* config=xideProjectFindConfiguration(project,"development");
+    if(*project->releaseDirectory && followsReleaseDirectory(project,config)) {
+        char* output=xideReleaseOutput(project->manifest,project->releaseDirectory,name,kind);
+        if(!output) { free(path); free(n); free(d); free(k); return fail(error,XIDE_MODEL_INVALID,"工程名称不能用作输出文件名。"); }
+        free(config->output);config->output=output;
+    }
     free(project->name); free(project->description); free(project->kind); free(project->entry);
     project->name=n; project->description=d; project->kind=k; project->entry=path;
     if(changed) project->dirty=1;

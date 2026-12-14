@@ -35,9 +35,10 @@ int xideTaskToolchain(xide_task* task,xide_toolchain_profile* out);
 xide_task* xideTasksBuild(xide_tasks* tasks,const xide_project* project,const char* configurationId,const char* compiler,int run,xide_model_error* error);
 /* Copy named dirty-document paths before starting any worker. Those matching
    discovered inputs invalidate this request; unrelated documents are untouched. */
+xide_task* xideTasksBuildInWorkspace(xide_tasks*,const xide_workspace*,const xide_project*,const char*,const char*,int,const xide_strings*,xide_model_error*);
 xide_task* xideTasksBuildGuarded(xide_tasks* tasks,const xide_project* project,const char* configurationId,const char* compiler,int run,const xide_strings* pendingInputs,xide_model_error* error);
-/* A real .c/.xl entry, without a project/workspace manifest. Outputs and logs
-   live under the source directory's private .xlang-ide cache. */
+/* A real .c/.xl entry, without a project/workspace manifest. The final
+   image and runtime files live in release/win_x64 beside the source. */
 xide_task* xideTasksBuildFileGuarded(xide_tasks* tasks,const char* path,const char* compiler,int run,const xide_strings* pendingInputs,xide_model_error* error);
 xide_task* xideTasksTest(xide_tasks* tasks,const xide_project* project,const char* configurationId,xide_model_error* error);
 void xideTasksPoll(xide_tasks* tasks);
@@ -69,7 +70,10 @@ const char* xideTaskProjectId(const xide_task* task);
 const char* xideTaskConfigurationId(const xide_task* task);
 const char* xideTaskProjectName(const xide_task* task);
 const char* xideTaskArtifact(const xide_task* task);
+/* Borrowed after XIDE_TASK_DONE, valid while the history entry is retained. */
+const xvalue* xideTaskInvocation(const xide_task* task);
 const char* xideTaskOutput(const xide_task* task);
+const char* xideTaskDeliverySummary(const xide_task* task);
 const char* xideTaskBuildLog(const xide_task* task);
 const char* xideTaskRunLog(const xide_task* task);
 const char* xideTaskTestLog(const xide_task* task);
@@ -80,7 +84,7 @@ const char* xideTaskInputReceipt(const xide_task* task);
 size_t xideTaskInputCount(xide_task* task);
 char* xideTaskInputPath(xide_task* task,size_t index);
 /* Cursor is an absolute byte offset. If output was dropped, dropped reports
-   the gap; raw per-phase files retain the complete original process output. */
+   the gap. Ordinary builds use the console unless file logging is enabled. */
 size_t xideTaskReadLog(xide_task* task,uint64_t* cursor,void* bytes,size_t capacity,uint64_t* dropped);
 size_t xideTaskReadTerminal(xide_task* task,uint64_t* cursor,void* bytes,size_t capacity,uint64_t* dropped);
 int xideTaskWrite(xide_task* task,const void* bytes,size_t size);

@@ -1,12 +1,15 @@
 #define _WIN32_WINNT 0x0601
+#include "ui/catalog_view.h"
 #include "app/xide_app.h"
 #include "ui/editor_view.h"
 #include "ui/task_view.h"
 #include "ui/main_toolbar.h"
 #include "services/execution_target.h"
 #include "ui/workspace_view.h"
+#include "ui/workbench_windows.h"
 #include "platform/path.h"
 #include "platform/file_io.h"
+#include "services/toolchain.h"
 #include <windows.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -42,11 +45,21 @@ static int runFileOnce(xide_app* a)
 }
 static int invocationHas(xide_task* task,const char* source)
 {
-    char* directory=xidePathDirectory(xideTaskBuildLog(task)); char* path=directory ? xidePathResolve(directory,"build-invocation.json") : NULL;
-    size_t size=0; unsigned char* raw=path ? xideIoReadAllLimit(path,1024*1024,&size) : NULL;
-    xvalue* root=raw ? xrtJsonParse((xstrview){(char*)raw,size}) : NULL; xstrview actual={0};
-    int okay=root && xrtValueGetString(xrtValueArrayGet(xrtValueObjectGet(root,(xstrview){"arguments",9}),1),&actual) && actual.Size==strlen(source) && !memcmp(actual.Data,source,actual.Size);
-    xrtValueRelease(root); xrtFree(raw); free(directory); free(path); return okay;
+    const xvalue* root=xideTaskInvocation(task); xstrview actual={0};
+    const xvalue* arguments=root ? xrtValueObjectGet(root,xrtStrView("arguments")) : NULL;
+    int okay=arguments && xrtValueGetString(xrtValueArrayGet(arguments,1),&actual) &&
+        actual.Size==strlen(source) && !memcmp(actual.Data,source,actual.Size);
+    size_t gcCount=0;
+    for(size_t i=0;okay && i<xrtValueCount(arguments);++i) {
+        xstrview value={0};
+        if(xrtValueGetString(xrtValueArrayGet(arguments,i),&value) &&
+           value.Size==sizeof("--gc-sections")-1 && !memcmp(value.Data,"--gc-sections",value.Size)) ++gcCount;
+    }
+    xide_toolchain_profile profile={0};
+    okay=okay && xideTaskToolchain(task,&profile) &&
+        gcCount==(size_t)((profile.options&XIDE_TOOL_BUILD_GC_SECTIONS)!=0);
+    xideToolchainProfileClear(&profile);
+    return okay;
 }
 static int verify(void* user)
 {
@@ -57,15 +70,18 @@ static int verify(void* user)
     char* id=xideCreateId("standalone"); char* root=KEEP(id ? xidePathResolve(f->directory,id) : NULL); free(id);
     CHECK(root && xrtDirCreateAll(root));
     char *c=KEEP(xidePathResolve(root,"独立 C.c")),*xl=KEEP(xidePathResolve(root,"独立 xlang.xl")),*header=KEEP(xidePathResolve(root,"value.h")),*dep=KEEP(xidePathResolve(root,"dep.xl"));
-    char *settings=KEEP(xidePathResolve(root,"settings.json")),*relative=KEEP(xidePathResolve(root,"relative.txt")),*xlp=KEEP(xidePathResolve(root,"工程.xlp")),*beta=KEEP(xidePathResolve(root,"其他.xlp")),*xlw=KEEP(xidePathResolve(root,"工作空间.xlw"));
+    char *settings=KEEP(xidePathResolve(root,"settings.json")),*relative=KEEP(xidePathResolve(root,"release/win_x64/relative.txt")),*xlp=KEEP(xidePathResolve(root,"工程.xlp")),*beta=KEEP(xidePathResolve(root,"其他.xlp")),*xlw=KEEP(xidePathResolve(root,"工作空间.xlw"));
     char *cImage=KEEP(xidePathResolve(root,"single-c.png")),*xlImage=KEEP(xidePathResolve(root,"single-xlang.png"));
     CHECK(c && xl && header && dep && settings && relative && xlp && beta && xlw && cImage && xlImage);
     const char* cText="#include <stdio.h>\n#include \"value.h\"\nint main(void) { FILE* f=fopen(\"relative.txt\",\"rb\"); if(!f) return 1; int v=fgetc(f); fclose(f); puts(\"C_SINGLE_42\"); return v!='O' || VALUE!=42; }\n";
     const char* xlText="import dep\nfunc main(...) as int\n if dep.value() != 42 then\n  return 1\n end\n print(\"XL_SINGLE_42\")\n return 0\nend\n";
+    char* targetDir=xidePathDirectory(relative); CHECK(targetDir && xideIoCreateDirectories(targetDir)); free(targetDir);
     CHECK(writeText(c,cText) && writeText(xl,xlText) && writeText(header,"#define VALUE 42\n") && writeText(dep,"export func value() as int\n return 42\nend\n") && writeText(relative,"OK"));
-    app.hidden=1; app.noSession=1; app.compilerPath=f->compiler; app.settingsPath=settings;
+    app.hidden=1; app.noSession=1; app.compilerPath=f->compiler; app.settingsPath=settings; app.initialFile=c;
     CHECK(xideAppCreate(&app)==XUI_OK && xgeBegin()==XGE_OK); began=1;
-    CHECK(!app.workspaceModel.projectCount && !app.workspaceModel.manifest && xideEditorOpen(&app,c,&error));
+    CHECK(!app.workspaceModel.projectCount && !app.workspaceModel.manifest && app.activeDocument && xidePathEqual(app.activeDocument->path,c));
+    CHECK(!xideWorkbenchWindowVisible(&app,XIDE_COMMANDS) && !xideWorkbenchWindowVisible(&app,XIDE_PROPERTIES) &&
+          !xideWorkbenchWindowVisible(&app,XIDE_WORKSPACE));
     xide_document* cDoc=app.activeDocument;
     CHECK(xideActionQuery(&app,XIDE_ACTION_BUILD).enabled && xideActionQuery(&app,XIDE_ACTION_RUN).enabled && key(&app,XUI_KEY_F7));
     xide_task* task=xideTaskViewSelected(&app); CHECK(task && waitTask(&app,task,&info) && info.state==XIDE_TASK_SUCCEEDED && info.built && !info.ran && info.inputsVerified && invocationHas(task,c));
@@ -91,6 +107,16 @@ static int verify(void* user)
     xide_document* unnamed=xideDocumentNew(&app.documents,"xlang",&error); CHECK(unnamed && xideEditorShow(&app,unnamed)==XUI_OK && xideActionQuery(&app,XIDE_ACTION_RUN).enabled);
     size_t tasks=xideTasksCount(app.tasks); CHECK(xideActionExecute(&app,XIDE_ACTION_RUN)==XIDE_ACTION_DISPATCHED && xideTasksCount(app.tasks)==tasks && !unnamed->path);
     CHECK(xideEditorClose(&app,unnamed,1,&error) && xideEditorShow(&app,xlDoc)==XUI_OK);
+    CHECK(xideActionExecute(&app,XIDE_ACTION_PROJECT_FROM_FILE)==XIDE_ACTION_DISPATCHED);
+    CHECK(app.projectSessionPath && app.workspaceModel.projectCount==1 &&
+          xidePathEqual(app.workspaceModel.projects[0].entry,xl) && !app.workspaceModel.manifest);
+    CHECK(xideWorkbenchWindowVisible(&app,XIDE_COMMANDS)==1 && xideWorkbenchWindowVisible(&app,XIDE_PROPERTIES)==1 &&
+          xideWorkbenchWindowVisible(&app,XIDE_WORKSPACE)==1);
+    CHECK(key(&app,XUI_KEY_F5));
+    task=xideTaskViewSelected(&app);
+    CHECK(task && waitTask(&app,task,&info) && info.state==XIDE_TASK_SUCCEEDED && info.ran);
+    CHECK(xideActionQuery(&app,XIDE_ACTION_OUTPUT_FOLDER).enabled &&
+          xideActionQuery(&app,XIDE_ACTION_OUTPUT_CONTENTS).enabled && *xideTaskDeliverySummary(task));
     CHECK(xideProjectCreate(&project,xlp,"独立工程",xl,&error) && xideProjectSave(&project,NULL,&error)); xideProjectClear(&project);
     CHECK(xideWorkspaceOpen(&app,xlp,1,&error) && !app.workspaceModel.manifest && app.projectSessionPath && app.workspaceModel.projectCount==1 && key(&app,XUI_KEY_F5));
     task=xideTaskViewSelected(&app); CHECK(task && waitTask(&app,task,&info) && info.state==XIDE_TASK_SUCCEEDED && info.ran && !xidePathExists(xlw));
@@ -108,7 +134,15 @@ static int verify(void* user)
     CHECK(task && waitTask(&app,task,&info) && info.state==XIDE_TASK_SUCCEEDED && info.ran && invocationHas(task,c) && !strcmp(app.selectedProject,"selected") && !strcmp(app.workspaceModel.startupProject,"startup"));
     CHECK(key(&app,XUI_KEY_F5)); task=xideTaskViewSelected(&app);
     CHECK(task && waitTask(&app,task,&info) && info.state==XIDE_TASK_SUCCEEDED && info.ran && !strcmp(xideTaskProjectId(task),"startup"));
-    printf("standalone_task_test passed: %d checks; real C/xlang file builds and runs without manifests, source CWD/header/imports/receipts, per-file output isolation, save before build, failure preserves old executable, unsaved dependency block, untitled cancellation, independent xlp and workspace selected/startup targets, explicit file override, two native images.\n",f->checks);
+    char* demo=KEEP(xidePathResolve(root,"示例.xl"));
+    CHECK(demo && writeText(demo,"println(42)\n"));
+    xide_document* active=app.activeDocument;
+    CHECK(xideCatalogViewRunExample(&app,demo));
+    task=xideTaskViewSelected(&app);
+    CHECK(task && waitTask(&app,task,&info) && info.state==XIDE_TASK_SUCCEEDED && info.ran);
+    CHECK(app.activeDocument==active && xideExecutionMode(&app)==XIDE_TARGET_STARTUP);
+    CHECK(strstr(xideTaskOutput(task),"help-examples") && !invocationHas(task,demo));
+    printf("standalone_task_test passed: %d checks; real C/xlang file builds and runs without manifests, output CWD/header/imports/receipts, per-file output isolation, save before build, failure preserves old executable, unsaved dependency block, untitled cancellation, independent xlp and workspace selected/startup targets, explicit file override, two native images.\n",f->checks);
 cleanup:
     xrtFree(oldOutput); xrtFree(actual); xideProjectClear(&project); xideWorkspaceClear(&workspace);
     if(began) xgeEnd();

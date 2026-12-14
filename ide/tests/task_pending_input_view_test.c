@@ -62,6 +62,7 @@ static int verify(void* user)
     headerWide=wide(header); aliasWide=wide(alias); CHECK(headerWide && aliasWide);
     locked=CreateFileW(headerWide,GENERIC_READ,FILE_SHARE_READ,NULL,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,NULL); CHECK(locked!=INVALID_HANDLE_VALUE);
     CHECK(!xideDocumentSave(h,NULL,0,&error) && h->dirty && other->dirty && sameFile(header,saved));
+    CHECK(error.code==XIDE_MODEL_IO && *error.message && !xrtGetError());
     CHECK(CloseHandle(locked)); locked=INVALID_HANDLE_VALUE; memset(&error,0,sizeof(error));
     xideDispatchAction(&app,XIDE_ACTION_SAVE_FILE); CHECK(settle(&app) && !h->dirty && other->dirty && sameFile(header,draft) && xuiCodeDocumentCanUndo(xuiCodeEditGetDocument(h->editor)));
     xideDispatchAction(&app,XIDE_ACTION_RUN); xide_task* success=xideTaskViewSelected(&app);

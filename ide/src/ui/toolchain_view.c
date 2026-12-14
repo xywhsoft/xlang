@@ -40,6 +40,7 @@ static void describe(xide_toolchain_view* v)
  if(n<sizeof(text)) n+=(size_t)snprintf(text+n,sizeof(text)-n,"\nbuild 行声明的选项：");
  const char* options[]={"-o","--inc-path","--lib-path","--link","--res","-shared","--save-temps","--emit-header","--backend"};
  for(unsigned i=0;i<9 && n<sizeof(text);++i) if(p->options&(1u<<i)) n+=(size_t)snprintf(text+n,sizeof(text)-n,"%s ",options[i]);
+ if(n<sizeof(text) && (p->options&XIDE_TOOL_BUILD_GC_SECTIONS)) n+=(size_t)snprintf(text+n,sizeof(text)-n,"--gc-sections ");
  if(n<sizeof(text)) n+=(size_t)snprintf(text+n,sizeof(text)-n,"\nbuild 实际输入记录：%s",p->options&XIDE_TOOL_BUILD_INPUT_REPORT ? "声明 --input-report" : "未声明；构建仅使用直接文件和资源守护");
  if(n<sizeof(text)) n+=(size_t)snprintf(text+n,sizeof(text)-n,"\ncheck --json：%s；abi --json：%s\n\n",p->options&XIDE_TOOL_CHECK_JSON ? "声明" : "未声明",p->options&XIDE_TOOL_ABI_JSON ? "声明" : "未声明");
  const char* files[]={"编译器","xlc.dll","xl.dll"};

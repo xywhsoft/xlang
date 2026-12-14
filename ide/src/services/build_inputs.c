@@ -18,7 +18,7 @@ typedef struct input { char* path; wchar_t* key; xfileinfo info; unsigned char h
 typedef struct probe { char* path; wchar_t* key; int exists,native; } probe;
 struct xide_build_inputs {
  input *files,artifact; probe* probes; size_t count,probeCount,nativeCount;
- char* receipt; xide_build_cancel cancel; void* user;
+ char* receipt; xvalue* document; xide_build_cancel cancel; void* user;
 };
 static xstrview sv(const char* s) { return (xstrview){s,strlen(s)}; }
 static const xvalue* get(const xvalue* v,const char* key) { return v && xrtValueType(v)==XVALUE_OBJECT ? xideMetaField(v,sv(key)) : NULL; }
@@ -89,7 +89,7 @@ void xideBuildInputsDestroy(xide_build_inputs* r) {
  if(!r) return;
  if(r->files) for(size_t i=0;i<r->count;++i) { free(r->files[i].path); free(r->files[i].key); }
  if(r->probes) for(size_t i=0;i<r->probeCount;++i) { free(r->probes[i].path); free(r->probes[i].key); }
- free(r->files); free(r->probes); free(r->artifact.path); free(r->artifact.key); free(r->receipt); free(r);
+ free(r->files); free(r->probes); free(r->artifact.path); free(r->artifact.key); free(r->receipt); xrtValueRelease(r->document); free(r);
 }
 int xideBuildInputsValidate(xide_build_inputs* r,xide_model_error* e) {
  if(!r) return fail(e,"Missing compiler input receipt",NULL);
@@ -137,5 +137,35 @@ xide_build_inputs* xideBuildInputsLoad(const char* receipt,const char* artifact,
 invalid:
  fail(e,"Invalid, duplicate, contradictory or oversized compiler input receipt",receipt); xideBuildInputsDestroy(r); r=NULL;
 done:
- xrtValueRelease(root); return r;
+ if(r) r->document=root; else xrtValueRelease(root);
+ return r;
+}
+
+int xideBuildInputsMoved(xide_build_inputs* r,const char* path,xide_model_error* error) {
+ xfileinfo stat;
+ if(!r || !path || !r->document || !xideIoReceiptStat(path,&stat))
+  return fail(error,"Unable to inspect published file",path);
+ input* artifact=&r->artifact;
+ xfileinfo current=xideReceiptInfo(&stat,artifact->schema);
+ /* NTFS updates ChangeTime on rename. File ID, write time, attributes,
+    size and SHA-256 must still match the compiler's observations. */
+ artifact->info.Changed=current.Changed;
+ if(!infoEqual(&current,&artifact->info))return fail(error,"Published file identity changed",path);
+ char* resolved=xidePathResolveLexical(NULL,path);
+ wchar_t* key=wide(resolved);
+ if(!resolved || !key) {free(resolved);free(key);return 0;}
+ free(artifact->key);free(artifact->path);
+ artifact->key=key;artifact->path=resolved;
+ if(!xideBuildInputsValidate(r,error))return 0;
+ char stamp[32];
+ snprintf(stamp,sizeof(stamp),"%lld",(long long)current.Changed);
+ xvalue* row=xrtValueObjectGet(r->document,sv("artifact"));
+ xvalue* metadata=row ? xrtValueObjectGet(row,sv("metadata")) : NULL;
+ if(!metadata || !xrtValueObjectSetNew(row,sv("path"),xrtValueString(sv(resolved))) ||
+    !xrtValueObjectSetNew(metadata,sv(artifact->schema==1?"changedUs":"changedMs"),xrtValueString(sv(stamp))))return 0;
+ size_t size=0;
+ char* data=xrtJsonStringify(r->document,false,&size);
+ int ok=data && size<=REPORT_LIMIT && xideIoWriteAtomic(r->receipt,(xbytesview){(unsigned char*)data,size});
+ xrtFree(data);xrtValueRelease(r->document);r->document=NULL;
+ return ok || fail(error,"Unable to retain verified application receipt",path);
 }

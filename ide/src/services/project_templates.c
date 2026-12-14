@@ -8,24 +8,24 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#define README_APP "# xlang 工程\n\n使用 IDE 的项目菜单调整文件与构建配置。选择项目后按 F7 构建，设为启动项目后按 F5 构建并运行。\n\nmain.xl 是入口；生成的 build/ 目录不进入版本管理。\n"
+#define README_APP "# xlang 工程\n\n使用 IDE 的项目菜单调整文件与构建配置。选择项目后按 F7 构建，设为启动项目后按 F5 构建并运行。\n\nmain.xl 是入口。可分发文件在 release/win_x64/ 下。\n"
 static const xide_template_file blankFiles[]={
  {"main.xl","xlang","// 在这里开始编写 xlang 应用。\nfunc main(...) as int\n    return 0\nend\n"},
- {".gitignore","text","build/\n"},{"README.md","text",README_APP}
+ {".gitignore","text","release/*/*.exe\nrelease/*/*.dll\nlogs/*.log\n"},{"README.md","text",README_APP}
 };
 static const xide_template_file consoleFiles[]={
  {"main.xl","xlang","func main(...) as int\n    print(\"Hello, xlang!\")\n    return 0\nend\n"},
- {".gitignore","text","build/\n"},{"README.md","text",README_APP}
+ {".gitignore","text","release/*/*.exe\nrelease/*/*.dll\nlogs/*.log\n"},{"README.md","text",README_APP}
 };
 static const xide_template_file mixedFiles[]={
  {"main.xl","xlang","// c_int 对应 C 的 int，保持边界声明一致。\nextern \"native_answer\" func nativeAnswer() as c_int\n\nfunc main(...) as int\n    if nativeAnswer() != 42 then\n        return 1\n    end\n    print(\"C_XLANG_OK\")\n    return 0\nend\n"},
  {"native.c","c","#include \"native.h\"\n\nint native_answer(void)\n{\n    return 42;\n}\n"},
  {"native.h","header","#ifndef XLANG_NATIVE_H\n#define XLANG_NATIVE_H\n#ifdef __cplusplus\nextern \"C\" {\n#endif\nint native_answer(void);\n#ifdef __cplusplus\n}\n#endif\n#endif\n"},
- {".gitignore","text","build/\n"},{"README.md","text",README_APP "\n本模板由 main.xl 调用 native.c 的 native_answer；native.h 与 xlang extern 声明使用相同的 C int ABI。\n"}
+ {".gitignore","text","release/*/*.exe\nrelease/*/*.dll\nlogs/*.log\n"},{"README.md","text",README_APP "\n本模板由 main.xl 调用 native.c 的 native_answer；native.h 与 xlang extern 声明使用相同的 C int ABI。\n"}
 };
 static const xide_template_file dllFiles[]={
  {"main.xl","xlang","// 纯导出模块，由宿主加载；无需应用 main。\nexport \"xlang_add\" func add(c_int left, c_int right) as c_int\n    return left + right\nend\n"},
- {".gitignore","text","build/\n"},{"README.md","text","# xlang 动态库\n\n使用 IDE 的 F7 构建 DLL，由 C 或其他宿主加载。导出 xlang_add，C 声明为 int xlang_add(int left, int right)。\n\n动态库没有独立运行入口；构建目录为 build/。\n"}
+ {".gitignore","text","release/*/*.exe\nrelease/*/*.dll\nlogs/*.log\n"},{"README.md","text","# xlang 动态库\n\n使用 IDE 的 F7 构建 DLL，由 C 或其他宿主加载。导出 xlang_add，C 声明为 int xlang_add(int left, int right)。\n\n动态库需要宿主加载。生成目录为 release/win_x64/。\n"}
 };
 static const xide_template_file formFiles[]={
  {"main.xl","xlang",
@@ -115,7 +115,7 @@ static const xide_template_file formFiles[]={
  {"MainForm.designer.xl","xlang",NULL},
  {"MainForm.events.g.xl","xlang",NULL},
  {"MainForm.xl","xlang","import xui\nfrom \"./MainForm.designer.xl\" import FormControls\n\n// 双击设计画布上的控件即可添加事件。\n"},
- {".gitignore","text","build/\n"}
+ {".gitignore","text","release/*/*.exe\nrelease/*/*.dll\nlogs/*.log\n"}
 };
 static const xide_project_template definitions[]={
  {"blank","空白 xlang 应用","生成最小 main 入口与开发配置，适合从头编写应用。","exe",blankFiles,sizeof(blankFiles)/sizeof(*blankFiles)},
@@ -127,8 +127,7 @@ static const xide_project_template definitions[]={
 struct xide_template_plan { char *parent,*directory,*manifestText; xide_project project; const xide_project_template* definition; int committed; };
 static int fail(xide_model_error* e,int code,const char* s) { if(e) { e->code=code; snprintf(e->message,sizeof(e->message),"%s",s); } return 0; }
 static char* copy(const char* s) { size_t n=strlen(s)+1; char* p=malloc(n); if(p) memcpy(p,s,n); return p; }
-static xstrview sv(const char* s) { return (xstrview){s,strlen(s)}; }
-static int put(xvalue* v,const char* key,const char* s) { return xrtValueObjectSetNew(v,sv(key),xrtValueString(sv(s))); }
+
 static wchar_t* wide(const char* s)
 {
  int n=s ? MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,s,-1,NULL,0) : 0; wchar_t* w=n ? malloc((size_t)n*sizeof(*w)) : NULL;
@@ -182,10 +181,7 @@ xide_template_plan* xideTemplatePlanPrepare(const char* parent,const char* name,
  char* manifest=okay ? xidePathResolve(p->directory,"project.xlp") : NULL;
  if(okay) okay=manifest && xideProjectCreate(&p->project,manifest,name,"main.xl",e) && xideProjectSetMetadata(&p->project,name,d->description,d->kind,e);
  for(size_t i=1;okay && i<d->fileCount;++i) okay=xideProjectAddFile(&p->project,d->files[i].path,d->files[i].kind,e);
- if(okay) {
-  xvalue* configs=xideProjectConfigurationsJson(&p->project); xvalue* first=configs ? xrtValueArrayGet(configs,0) : NULL;
-  okay=first && put(first,"output",!strcmp(d->kind,"dll") ? "build/development/app.dll" : "build/development/app.exe") && xideProjectApplyConfigurations(&p->project,configs,"development",e); xrtValueRelease(configs);
- }
+
  if(okay) { p->project.id=xideCreateId("project"); p->project.referenceSource=xrtValueObject(); okay=p->project.id && p->project.referenceSource; }
  xvalue* json=okay ? xideProjectExport(&p->project,e) : NULL; size_t length=0;
  if(json) { p->manifestText=xrtJsonStringify(json,true,&length); okay=p->manifestText!=NULL; xrtValueRelease(p->project.source); p->project.source=json; json=NULL; p->project.dirty=0; }

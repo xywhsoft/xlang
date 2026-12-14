@@ -1,10 +1,11 @@
 #include "services/tasks.h"
+#include "model/release_layout.h"
 #include "services/resource_inputs.h"
 #include "services/build_inputs.h"
 #include "platform/path.h"
-#include "platform/text_file.h"
 #include "platform/file_io.h"
 #include "platform/task_stage.h"
+#include "platform/text_file.h"
 #include <windows.h>
 #include <objbase.h>
 #include <stdlib.h>
@@ -24,7 +25,12 @@ struct xide_task {
     xide_task_info info;
     char *projectId,*configurationId,*name,*manifest,*kind,*entry,*compiler,*directory,*workingDirectory,*output;
     char *stageDirectory,*artifact,*snapshot,*probeLog,*buildLog,*runLog,*promotion,*testProgram,*testLog;
-    char *receipt,*invocation,*packagePath;
+    char *receipt,*packagePath;
+    xide_task* parent;
+    xide_tasks* dependencies;
+    struct delivery_plan* provisional;
+    char *deliverySummary,*missingLibrary;
+    xvalue* invocation;
     xide_build_inputs* buildInputs;
     xide_strings cSources,resources,includePaths,libraryPaths,linkLibraries,arguments,changedPaths,pendingInputs;
     xprocessenv* environment; size_t environmentCount;
@@ -39,7 +45,7 @@ struct xide_task {
     uint64_t inputRevision,checkedInputRevision; size_t checkedChanges;
     ULONGLONG began;
 };
-struct xide_tasks { xide_toolchains* toolchains; xide_task** items; size_t count,capacity; uint64_t nextId,nextLease,holdToken; xide_task* active; char* maintenanceRoots[64]; ULONGLONG maintenanceTimes[64]; size_t maintenanceCount; };
+struct xide_tasks { xide_toolchains* toolchains; xide_task** items; size_t count,capacity; uint64_t nextId,nextLease,holdToken; xide_task *active,*batchRoot; char* maintenanceRoots[64]; ULONGLONG maintenanceTimes[64]; size_t maintenanceCount; };
 static char* copy(const char* text)
 {
     if(!text) return NULL;
@@ -91,6 +97,7 @@ static void logText(xide_task* task,const char* format,...)
 }
 static int interrupted(xide_task* task)
 {
+    if(task->parent && interrupted(task->parent))return 1;
     EnterCriticalSection(&task->lock);
     int result=task->cancel || task->invalidated;
     size_t start=task->checkedInputRevision==task->inputRevision ? task->checkedChanges : 0,count=task->changedPaths.count;
@@ -228,6 +235,7 @@ static xvalue* listValue(const xide_strings* strings)
     for(size_t i=0;i<strings->count;++i) if(!xrtValueArrayAppendNew(array,xrtValueString(view(strings->items[i])))) { xrtValueRelease(array); return NULL; }
     return array;
 }
+#include "services/task_files.inc"
 static int snapshotManifest(xide_task* task)
 {
     xvalue* root=xrtValueClone(task->source);
@@ -237,8 +245,10 @@ static int snapshotManifest(xide_task* task)
     okay=json && xideIoWriteAtomic(task->snapshot,(xbytesview){(unsigned char*)json,size});
     xrtFree(json); xrtValueRelease(root); if(!okay) setFailure(task,"Unable to create compiler project snapshot"); return okay;
 }
+static void observeMissingLibrary(xide_task* task,const char* line);
 static void parseDiagnostic(xide_task* task,const char* line)
 {
+    observeMissingLibrary(task,line);
     /* Parse the numeric location after the path, retaining Windows drive colons.
        Columns remain compiler coordinates; byte/character conversion is a UI job. */
     for(const char* colon=strchr(line,':');colon;colon=strchr(colon+1,':')) {
@@ -329,9 +339,9 @@ static int snapshotInvocation(xide_task* task,const char** arguments,size_t coun
         char hash[65]; for(int j=0;j<32;++j) snprintf(hash+2*j,3,"%02x",task->toolchain.stamp.files[i].sha256[j]);
         okay=xrtValueObjectSetNew(root,view(names[i]),task->toolchain.stamp.present[i] ? xrtValueString(view(hash)) : xrtValueNull());
     }
-    size_t size=0; char* json=okay ? xrtJsonStringify(root,true,&size) : NULL;
-    okay=json && xideIoWriteAtomic(task->invocation,(xbytesview){(unsigned char*)json,size}); xrtFree(json); xrtValueRelease(root);
-    if(!okay) { setFailure(task,"Unable to retain the actual compiler invocation"); } return okay;
+    if(!okay) { xrtValueRelease(root); setFailure(task,"Unable to retain the actual compiler invocation"); return 0; }
+    task->invocation=root;
+    return 1;
 }
 static int loadBuildInputs(xide_task* task)
 {
@@ -355,6 +365,12 @@ static int loadBuildInputs(xide_task* task)
 static int validateBuildInputs(xide_task* task)
 {
     xide_model_error e={0};
+    if(task->dependencies)for(size_t i=0;i<task->dependencies->count;++i){
+        xide_task* child=task->dependencies->items[i];
+        if(child->buildInputs && !xideBuildInputsValidate(child->buildInputs,&e)){
+            setFailure(task,"引用工程 %s 在构建期间改变，%s",child->name,e.message);return 0;
+        }
+    }
     if(!captureInputs(task,1) || interrupted(task)) return 0;
     if(task->buildInputs && !xideBuildInputsValidate(task->buildInputs,&e)) { setFailure(task,"%s",e.message); return 0; }
     if(!xideToolchainValidate(task->compiler,&task->toolchain.stamp,&e)) { setFailure(task,"%s",e.message); return 0; }
@@ -395,6 +411,8 @@ static size_t reportPendingInputs(xide_task* task)
     }
     return added;
 }
+#include "services/runtime_delivery.inc"
+#include "services/restore_native.inc"
 typedef struct maintenance_cancel { xide_task* task; ULONGLONG deadline; } maintenance_cancel;
 static int maintenanceCancelled(void* user)
 { maintenance_cancel* state=user; return GetTickCount64()>state->deadline || interrupted(state->task); }
@@ -416,6 +434,7 @@ static void finishStage(xide_task* task)
     logText(task,"[Task cache] removed=%llu stages/%llu files; bytes=%llu; retained=%llu skipped=%llu%s%s\n",(unsigned long long)stats.deletedStages,(unsigned long long)stats.deletedFiles,(unsigned long long)stats.releasedBytes,(unsigned long long)stats.retained,(unsigned long long)stats.skipped,okay ? "" : "; ",okay ? "" : error.message);
     free(root); free(paths);
 }
+static int compileProjectReferences(xide_task* root);
 static DWORD WINAPI taskWorker(void* data)
 {
     xide_task* task=data; char probe[65536]={0}; int success=0; size_t pendingNotices=0;
@@ -437,8 +456,7 @@ static DWORD WINAPI taskWorker(void* data)
     /* Physical identity checks can open files. Keep the potentially large
        input scan on this worker rather than the caller/UI thread. */
     if(interrupted(task) || !taskOutputValid(task,task->output)) goto finished;
-    xide_model_error stageError={0}; task->stage=xideTaskStageBegin(task->stageDirectory,&stageError);
-    if(!task->stage) { setFailure(task,"%s",stageError.message); goto finished; }
+    if(!prepareBuildDirectory(task)) goto finished;
     if(!captureInputs(task,0)) goto finished;
     if(!task->singleFile) {
     input_file* manifest=&task->inputs[0]; size_t start=manifest->size>=3 && !memcmp(manifest->baseline,"\xef\xbb\xbf",3) ? 3 : 0;
@@ -446,6 +464,7 @@ static DWORD WINAPI taskWorker(void* data)
     int same=current && xrtValueEqual(current,task->source); xrtValueRelease(current);
     if(!same) { setFailure(task,"Project manifest changed outside the loaded model; reopen it before building"); goto finished; }
     if(!captureResourceInputs(task)) goto finished;
+    if(!compileProjectReferences(task))goto finished;
     if(!snapshotManifest(task)) goto finished;
     }
     xide_toolchain_stamp stamp={0}; xide_model_error toolError={0};
@@ -462,52 +481,92 @@ static DWORD WINAPI taskWorker(void* data)
     if((task->includePaths.count && !(observed.options&XIDE_TOOL_INCLUDE)) || (task->libraryPaths.count && !(observed.options&XIDE_TOOL_LIBRARY)) || (task->linkLibraries.count && !(observed.options&XIDE_TOOL_LINK))) {
         setFailure(task,"Compiler help does not advertise the configured include/library/link options"); goto finished;
     }
-    size_t count=4+2*(task->includePaths.count+task->libraryPaths.count+task->linkLibraries.count)+(report ? 2 : 0);
+    bool gcSections=(observed.options&XIDE_TOOL_BUILD_GC_SECTIONS)!=0;
+    if(gcSections && !task->singleFile) {
+        const xvalue* setting=xrtValueObjectGet(task->source,view("gcSections"));
+        bool requested;
+        if(setting && xrtValueType(setting)==XVALUE_BOOL && xrtValueGetBool(setting,&requested)) gcSections=requested;
+    }
+    size_t count=4+2*(task->includePaths.count+task->libraryPaths.count+task->linkLibraries.count)+gcSections+(report ? 2 : 0);
     const char** arguments=calloc(count+1,sizeof(*arguments)); if(!arguments) { setFailure(task,"Unable to allocate compiler arguments"); goto finished; }
     arguments[0]="build"; arguments[1]=task->snapshot; arguments[2]="-o"; arguments[3]=task->artifact; size_t cursor=4;
     const xide_strings* lists[]={&task->includePaths,&task->libraryPaths,&task->linkLibraries}; const char* options[]={"--inc-path","--lib-path","--link"};
     for(size_t i=0;i<3;++i) for(size_t j=0;j<lists[i]->count;++j) { arguments[cursor++]=options[i]; arguments[cursor++]=lists[i]->items[j]; }
+    if(gcSections) arguments[cursor++]="--gc-sections";
     if(report) { arguments[cursor++]="--input-report"; arguments[cursor++]=task->receipt; }
     if(!snapshotInvocation(task,arguments,count)) { free(arguments); goto finished; }
-    request.arguments=arguments; request.argumentCount=count; request.logPath=task->buildLog;
+    request.arguments=arguments; request.argumentCount=count; request.logPath=*task->buildLog ? task->buildLog : NULL;
     xprocessenv buildEnvironment={"XLANG_PACKAGE_PATH",task->packagePath}; request.environment=&buildEnvironment; request.environmentCount=1;
     logText(task,report ? "[Build input coverage] Actual compiler disk inputs and search candidates are required.\n" : "[Build input coverage] Compiler does not advertise --input-report; only direct/project/resource guards are available.\n");
-    logText(task,"[Build] %s\nRaw build log: %s\nRaw run log: %s\n",task->manifest,task->buildLog,task->runLog);
-    int built=runProcess(task,&request,XIDE_TASK_BUILD,NULL,0); free(arguments);
+    logText(task,"[Build] %s\n[Output] %s\n",task->manifest,task->output);
+    char* exportFile=NULL;
+    if(strcmp(task->kind,"exe")){
+        exportFile=copy(task->artifact);
+        if(!exportFile){free(arguments);goto finished;}
+        strcpy(exportFile+strlen(exportFile)-3,"def");
+        if(xideIoExists(exportFile)){
+            setFailure(task,"导出描述文件已存在，已停止构建。");free(arguments);free(exportFile);goto finished;
+        }
+    }
+    int built=runProcess(task,&request,XIDE_TASK_BUILD,NULL,0);
+    for(unsigned retry=0;!built && task->missingLibrary && !interrupted(task) && retry<8;++retry){
+        if(!restoreNativeFile(task)){
+            setFailure(task,"扩展缺少 %s，未找到校验值一致的本地副本。请修复对应的 win_x64 扩展包。",
+                       xidePathFilename(task->missingLibrary));break;
+        }
+        logText(task,"[已恢复] %s\n",task->missingLibrary);
+        free(task->missingLibrary);task->missingLibrary=NULL;
+        taskRemoveFile(task->artifact);taskRemoveFile(task->receipt);
+        if(exportFile)taskRemoveFile(exportFile);
+        EnterCriticalSection(&task->lock);task->info.error[0]=0;LeaveCriticalSection(&task->lock);
+        if(!captureInputs(task,1))break;
+        built=runProcess(task,&request,XIDE_TASK_BUILD,NULL,0);
+    }
+    free(arguments);
+    /* TCC writes a .def with the transient linker's image name. A project
+       reference consumes the final DLL directly, not this private sidecar. */
+    if(exportFile){taskRemoveFile(exportFile);free(exportFile);}
     if(!built) goto finished;
     if(!xidePathExists(task->artifact)) { setFailure(task,"Compiler reported success without producing this task's artifact"); goto finished; }
     if(report && !loadBuildInputs(task)) goto finished;
-    if(!validateBuildInputs(task) || !taskOutputValid(task,task->output) || !taskOutputValid(task,task->promotion)) goto finished;
-    /* Copy to a task-owned sibling volume before atomic replacement; a locked
-       destination leaves the old artifact intact and makes this task fail. */
-    if(!xideIoCopy(task->artifact,task->promotion,true)) { setFailure(task,"Unable to copy the newly built artifact for publication"); goto finished; }
-    if(task->buildInputs && !xideBuildInputsArtifactValid(task->buildInputs,task->promotion,&toolError)) { setFailure(task,"%s",toolError.message); goto finished; }
-    if(!validateBuildInputs(task) || !taskOutputValid(task,task->output) || interrupted(task)) goto finished;
-    if(!xideIoMove(task->promotion,task->output,true)) {
-        if(!interrupted(task)) setFailure(task,"Unable to publish the newly built artifact: %s",task->output);
-        goto finished;
-    }
+    if(!validateBuildInputs(task) || !taskOutputValid(task,task->output) || !publishApplication(task)) goto finished;
     EnterCriticalSection(&task->lock); task->info.built=1; task->info.inputsVerified=report; ++task->info.revision; LeaveCriticalSection(&task->lock);
     logText(task,"[Build succeeded] %s\n",task->output);
     if(task->run) {
-        if(!validateBuildInputs(task)) goto finished;
+        if(interrupted(task)) goto finished;
         if(task->buildInputs && !xideBuildInputsArtifactValid(task->buildInputs,task->output,&toolError)) { setFailure(task,"%s",toolError.message); goto finished; }
         /* Only this serial task can publish/start its successful generation.
            Starting from the configured directory retains sibling DLL lookup. */
         request=(xide_process_spec){.program=task->output,.directory=task->workingDirectory,.arguments=(const char* const*)task->arguments.items,.argumentCount=task->arguments.count,
-            .environment=task->environment,.environmentCount=task->environmentCount,.interactive=1,.logPath=task->runLog};
+            .environment=task->environment,.environmentCount=task->environmentCount,.interactive=1,.logPath=*task->runLog ? task->runLog : NULL};
         logText(task,"[Run] %s\n",task->output);
         if(!runProcess(task,&request,XIDE_TASK_RUN,NULL,0)) goto finished;
     }
     success=1;
 finished:
+    finishProjectDeliveries(task,0);
+    if(task->dependencies){xideTasksDestroy(task->dependencies);task->dependencies=NULL;}
     pendingNotices=reportPendingInputs(task);
     for(size_t i=0;i<task->inputCount;++i) { xrtFree(task->inputs[i].baseline); task->inputs[i].baseline=NULL; }
+    if(!task->test) {
+        taskRemoveFile(task->artifact);
+
+    }
     finishStage(task);
     EnterCriticalSection(&task->lock);
     if(task->invalidated && !*task->info.error) snprintf(task->info.error,sizeof(task->info.error),"%s",pendingNotices ? "构建已停止：相关输入在提交时未保存，请从问题页打开并保存后重新构建。" : "Input was edited or remains unsaved; save the input and request a new task");
     task->info.invalidated=task->invalidated; task->info.durationMs=GetTickCount64()-task->began;
     task->info.state=task->cancel ? XIDE_TASK_CANCELLED : success && !task->invalidated ? XIDE_TASK_SUCCEEDED : XIDE_TASK_FAILED;
+    if(task->info.state==XIDE_TASK_FAILED && !task->diagnosticCount && *task->info.error && !task->test) {
+        xide_diagnostic* diagnostic=calloc(1,sizeof(*diagnostic));
+        if(diagnostic) {
+            diagnostic->path=copy(task->entry);diagnostic->message=copy(task->info.error);
+            if(diagnostic->path && diagnostic->message) {
+                free(task->diagnostics);task->diagnostics=diagnostic;
+                task->diagnosticCount=task->diagnosticCapacity=1;
+            }else { xideDiagnosticClear(diagnostic);free(diagnostic); }
+        }
+    }
     task->info.phase=XIDE_TASK_DONE; ++task->info.revision;
     char message[1024]; snprintf(message,sizeof(message),"[Task %s, %llu ms]%s%s\n",task->cancel ? "cancelled" : success && !task->invalidated ? "succeeded" : "failed",(unsigned long long)task->info.durationMs,*task->info.error ? " " : "",task->info.error);
     ringAppend(&task->log,message,strlen(message)); LeaveCriticalSection(&task->lock);
@@ -515,10 +574,17 @@ finished:
 }
 static void destroyTask(xide_task* task)
 {
+
     if(!task) return;
     xideTaskCancel(task); if(task->worker) { WaitForSingleObject(task->worker,INFINITE); CloseHandle(task->worker); }
+    if(!task->test) {
+        taskRemoveFile(task->receipt);
+        if(!task->singleFile) taskRemoveFile(task->snapshot);
+    }
+    xrtValueRelease(task->invocation);
+    free(task->deliverySummary);free(task->missingLibrary);
     char** strings[]={&task->projectId,&task->configurationId,&task->name,&task->manifest,&task->kind,&task->entry,&task->compiler,&task->directory,&task->workingDirectory,&task->output,
-        &task->stageDirectory,&task->artifact,&task->snapshot,&task->probeLog,&task->buildLog,&task->runLog,&task->promotion,&task->testProgram,&task->testLog,&task->receipt,&task->invocation,&task->packagePath};
+        &task->stageDirectory,&task->artifact,&task->snapshot,&task->probeLog,&task->buildLog,&task->runLog,&task->promotion,&task->testProgram,&task->testLog,&task->receipt,&task->packagePath};
     for(size_t i=0;i<sizeof(strings)/sizeof(*strings);++i) free(*strings[i]);
     xide_strings* lists[]={&task->cSources,&task->resources,&task->includePaths,&task->libraryPaths,&task->linkLibraries,&task->arguments,&task->changedPaths,&task->pendingInputs};
     for(size_t i=0;i<sizeof(lists)/sizeof(*lists);++i) stringsClear(lists[i]);
@@ -574,7 +640,7 @@ static int claimMaintenance(xide_tasks* tasks,const char* directory)
     else ++tasks->maintenanceCount;
     tasks->maintenanceRoots[index]=path; tasks->maintenanceTimes[index]=now; return 1;
 }
-static xide_task* startTask(xide_tasks* tasks,const xide_project* project,const char* configurationId,const char* compiler,int run,int test,int singleFile,const xide_strings* pendingInputs,xide_model_error* error)
+static xide_task* startTask(xide_tasks* tasks,const xide_workspace* owner,const xide_project* project,const char* configurationId,const char* compiler,int run,int test,int singleFile,const xide_strings* pendingInputs,xide_model_error* error)
 {
     if(error) memset(error,0,sizeof(*error));
     if(tasks&&tasks->holdToken){fail(error,"Task admission is paused for a source transaction");if(error)error->code=XIDE_MODEL_CONFLICT;return NULL;}
@@ -582,29 +648,43 @@ static xide_task* startTask(xide_tasks* tasks,const xide_project* project,const 
     if(run && strcmp(project->kind,"exe")) { fail(error,"A DLL project needs an explicit host and cannot be run directly"); return NULL; }
     const xide_configuration* config=NULL;
     for(size_t i=0;i<project->configurationCount;++i) if(!configurationId || !*configurationId || !strcmp(project->configurations[i].id,configurationId)) { config=&project->configurations[i]; break; }
-    if(!config || (!test && (!config->output || !*config->output))) { fail(error,"Select an existing task configuration (build requires an output file)"); return NULL; }
+    if(!config) { fail(error,"Select an existing task configuration (build requires an output file)"); return NULL; }
     if(test && (!config->test.program || !*config->test.program || !xidePathHasExtension(config->test.program,".exe"))) { fail(error,"Configure an explicit .exe test program; scripts require an explicitly configured interpreter"); return NULL; }
     /* Apply newly observed dirty inputs to outstanding requests as well. Their
        identity checks stay on the worker; a completed task is never reused. */
     char* packagePath=NULL;
+    char *output=NULL,*working=NULL;
     if(!test && !xideBuildInputsPackagePath(&packagePath,error)) return NULL;
+    if(test) { output=copy(""); working=copy(config->test.workingDirectory); }
+    else if(!resolveTaskTarget(owner,project,config,singleFile,&output,&working)) {
+        free(output);free(working);free(packagePath);
+        fail(error,"无法确定输出位置，请检查工程名和发布目录。");return NULL;
+    }
+    if(tasks->batchRoot){
+        char* dir=xidePathDirectory(tasks->batchRoot->output);
+        char* image=dir ? xidePathResolveLexical(dir,xidePathFilename(output)):NULL;
+        free(output);free(working);working=dir;output=image;
+        if(!output){free(working);free(packagePath);return NULL;}
+    }
     if(pendingInputs) for(size_t i=0;i<pendingInputs->count;++i) xideTasksInvalidateInput(tasks,pendingInputs->items[i]);
     size_t pending=0;
     for(size_t i=0;i<tasks->count;++i) {
         xide_task* existing=tasks->items[i]; xide_task_info info={0}; xideTaskInfo(existing,&info);
         if(info.state<=XIDE_TASK_CANCELLING) ++pending;
         if(info.state<=XIDE_TASK_CANCELLING && info.state!=XIDE_TASK_CANCELLING && !info.invalidated && existing->run==!!run && existing->test==!!test && existing->singleFile==!!singleFile && xidePathEqual(existing->manifest,project->manifest) && !strcmp(existing->configurationId,config->id) &&
+            (test || xidePathLexicalEqual(existing->output,output)) &&
             xrtValueEqual(existing->source,project->source) && stringsEqual(&existing->pendingInputs,pendingInputs) &&
             (test || xidePathEqual(existing->compiler,compiler)) &&
-            (existing->packagePath && packagePath ? !strcmp(existing->packagePath,packagePath) : existing->packagePath==packagePath)) { free(packagePath); return existing; }
+            (existing->packagePath && packagePath ? !strcmp(existing->packagePath,packagePath) : existing->packagePath==packagePath)) { free(packagePath);free(output);free(working); return existing; }
     }
-    if(pending>=XIDE_TASK_PENDING_LIMIT) { free(packagePath); fail(error,"Task queue is full (32 outstanding requests); wait or stop an existing task"); return NULL; }
-    xide_task* task=calloc(1,sizeof(*task)); if(!task) { free(packagePath); fail(error,"Unable to allocate task"); return NULL; }
+    if(pending>=XIDE_TASK_PENDING_LIMIT) { free(packagePath);free(output);free(working); fail(error,"Task queue is full (32 outstanding requests); wait or stop an existing task"); return NULL; }
+    xide_task* task=calloc(1,sizeof(*task)); if(!task) { free(packagePath);free(output);free(working); fail(error,"Unable to allocate task"); return NULL; }
     task->packagePath=packagePath;
+    task->parent=tasks->batchRoot;
     InitializeCriticalSection(&task->lock); task->toolchains=tasks->toolchains; task->info.id=tasks->nextId++; task->info.state=XIDE_TASK_QUEUED; task->info.phase=XIDE_TASK_PREPARE; task->info.revision=1; task->run=!!run;
     task->test=!!test; task->singleFile=!!singleFile; task->info.kind=test ? XIDE_TASK_KIND_TEST : run ? XIDE_TASK_KIND_RUN : XIDE_TASK_KIND_BUILD;
     task->projectId=copy(project->id ? project->id : ""); task->configurationId=copy(config->id); task->name=copy(project->name); task->manifest=copy(project->manifest); task->kind=copy(project->kind);
-    task->entry=copy(project->entry); task->compiler=test ? copy("") : xidePathResolve(NULL,compiler); task->directory=xidePathDirectory(project->manifest); task->workingDirectory=copy(test ? config->test.workingDirectory : config->workingDirectory); task->output=copy(test ? "" : config->output);
+    task->entry=copy(project->entry); task->compiler=test ? copy("") : xidePathResolve(NULL,compiler); task->directory=xidePathDirectory(project->manifest); task->workingDirectory=working; task->output=output;
     task->testProgram=copy(test ? config->test.program : "");
     task->source=xrtValueClone(project->source); task->log.bytes=malloc(RING_INITIAL); task->terminal.bytes=malloc(RING_INITIAL); task->log.capacity=task->terminal.capacity=RING_INITIAL;
     if(!task->projectId || !task->configurationId || !task->name || !task->manifest || !task->kind || !task->entry || !task->compiler || !task->directory || !task->workingDirectory || !task->output || !task->source || !task->log.bytes || !task->terminal.bytes) goto allocationFailure;
@@ -612,15 +692,20 @@ static xide_task* startTask(xide_tasks* tasks,const xide_project* project,const 
     char* outputDirectory=test ? copy(task->directory) : xidePathDirectory(task->output); GUID guid;
     if(!outputDirectory || CoCreateGuid(&guid)!=S_OK) { free(outputDirectory); goto allocationFailure; }
     char relative[160]; snprintf(relative,sizeof(relative),".xlang-ide-build/%08lx-%04x-%04x-%02x%02x-%02x%02x%02x%02x%02x%02x",(unsigned long)guid.Data1,guid.Data2,guid.Data3,guid.Data4[0],guid.Data4[1],guid.Data4[2],guid.Data4[3],guid.Data4[4],guid.Data4[5],guid.Data4[6],guid.Data4[7]);
+    if(!test) {
+        free(outputDirectory);
+        if(!buildFiles(task,strrchr(relative,'/')+1)) goto allocationFailure;
+    } else {
     task->stageDirectory=xidePathResolve(outputDirectory,relative); free(outputDirectory);
     if(!task->stageDirectory) goto allocationFailure;
     char* cacheRoot=xidePathDirectory(task->stageDirectory); if(cacheRoot) task->maintainCache=claimMaintenance(tasks,cacheRoot); free(cacheRoot);
     task->artifact=xidePathResolve(task->stageDirectory,!strcmp(task->kind,"exe") ? "program.exe" : "module.dll"); task->snapshot=singleFile ? copy(task->entry) : xidePathResolve(task->stageDirectory,"request.xlp");
     task->probeLog=xidePathResolve(task->stageDirectory,"compiler-help.log"); task->buildLog=xidePathResolve(task->stageDirectory,"build.log"); task->runLog=xidePathResolve(task->stageDirectory,"run.log"); task->promotion=xidePathResolve(task->stageDirectory,"publish.tmp");
     task->testLog=xidePathResolve(task->stageDirectory,"test.log");
-    task->receipt=xidePathResolve(task->stageDirectory,"inputs.json"); task->invocation=xidePathResolve(task->stageDirectory,"build-invocation.json");
+    task->receipt=xidePathResolve(task->stageDirectory,"inputs.json");
     if(!task->artifact || !task->snapshot || !task->probeLog || !task->buildLog || !task->runLog || !task->promotion || !task->testLog) goto allocationFailure;
-    if(!task->receipt || !task->invocation) goto allocationFailure;
+    if(!task->receipt) goto allocationFailure;
+    }
     if(!stringsCopy(&task->cSources,&project->cSources) || !stringsCopy(&task->resources,&project->resources) || !stringsCopy(&task->includePaths,&config->includePaths) || !stringsCopy(&task->libraryPaths,&config->libraryPaths) || !stringsCopy(&task->linkLibraries,&config->linkLibraries) || !stringsCopy(&task->arguments,test ? &config->test.arguments : &config->arguments)) goto allocationFailure;
     if(pendingInputs && pendingInputs->count && (!stringsCopy(&task->changedPaths,pendingInputs) || !stringsCopy(&task->pendingInputs,pendingInputs))) goto allocationFailure;
     if(!addInput(task,project->manifest,1) || !addInput(task,project->entry,!test)) goto allocationFailure;
@@ -642,33 +727,46 @@ static xide_task* startTask(xide_tasks* tasks,const xide_project* project,const 
         size_t capacity=tasks->capacity ? tasks->capacity*2 : 16; xide_task** items=realloc(tasks->items,capacity*sizeof(*items)); if(!items) goto allocationFailure;
         tasks->items=items; tasks->capacity=capacity;
     }
-    tasks->items[tasks->count++]=task; xideTasksPoll(tasks); return task;
+    tasks->items[tasks->count++]=task; if(!tasks->batchRoot)xideTasksPoll(tasks); return task;
 allocationFailure:
     fail(error,"Unable to allocate the immutable task request"); destroyTask(task); return NULL;
 }
+#include "services/project_build.inc"
 xide_task* xideTasksBuild(xide_tasks* tasks,const xide_project* project,const char* configurationId,const char* compiler,int run,xide_model_error* error)
-{ return startTask(tasks,project,configurationId,compiler,run,0,0,NULL,error); }
+{ return startTask(tasks,NULL,project,configurationId,compiler,run,0,0,NULL,error); }
+xide_task* xideTasksBuildInWorkspace(xide_tasks* tasks,const xide_workspace* owner,const xide_project* project,const char* configurationId,const char* compiler,int run,const xide_strings* pendingInputs,xide_model_error* error)
+{
+    if(!owner || !project)return startTask(tasks,owner,project,configurationId,compiler,run,0,0,pendingInputs,error);
+    size_t pending=pendingInputs ? pendingInputs->count:0;
+    xide_strings guarded={0};
+    guarded.items=calloc(pending+owner->projectCount+1,sizeof(*guarded.items));
+    if(!guarded.items)return NULL;
+    for(size_t i=0;i<pending;++i)guarded.items[guarded.count++]=pendingInputs->items[i];
+    for(size_t i=0;i<owner->projectCount;++i)
+        if(owner->projects[i].dirty && owner->projects[i].manifest)
+            guarded.items[guarded.count++]=owner->projects[i].manifest;
+    xide_task* task=startTask(tasks,owner,project,configurationId,compiler,run,0,0,&guarded,error);
+    free(guarded.items);return task;
+}
 xide_task* xideTasksBuildGuarded(xide_tasks* tasks,const xide_project* project,const char* configurationId,const char* compiler,int run,const xide_strings* pendingInputs,xide_model_error* error)
-{ return startTask(tasks,project,configurationId,compiler,run,0,0,pendingInputs,error); }
+{ return startTask(tasks,NULL,project,configurationId,compiler,run,0,0,pendingInputs,error); }
 xide_task* xideTasksTest(xide_tasks* tasks,const xide_project* project,const char* configurationId,xide_model_error* error)
-{ return startTask(tasks,project,configurationId,NULL,0,1,0,NULL,error); }
+{ return startTask(tasks,NULL,project,configurationId,NULL,0,1,0,NULL,error); }
 xide_task* xideTasksBuildFileGuarded(xide_tasks* tasks,const char* path,const char* compiler,int run,const xide_strings* pendingInputs,xide_model_error* error)
 {
     if(error) memset(error,0,sizeof(*error));
     if(tasks&&tasks->holdToken){fail(error,"Task admission is paused for a source transaction");if(error)error->code=XIDE_MODEL_CONFLICT;return NULL;}
     if(!path || (!xidePathHasExtension(path,".c") && !xidePathHasExtension(path,".xl"))) { fail(error,"Single-file builds require a saved .c or .xl source file"); return NULL; }
     char* entry=xidePathResolve(NULL,path); char* directory=entry ? xidePathDirectory(entry) : NULL;
-    char* cache=directory ? xidePathResolve(directory,".xlang-ide/single-file") : NULL;
-    char* target=cache ? xidePathResolve(cache,xidePathFilename(entry)) : NULL;
-    char* output=target ? xidePathResolve(target,"program.exe") : NULL;
+    char* output=copy("");
     xvalue *source=xrtValueObject(),*environment=xrtValueObject(); xide_task* task=NULL;
-    if(!entry || !directory || !cache || !target || !output || !source || !environment) fail(error,"Unable to prepare the single-file build request");
+    if(!entry || !directory || !output || !source || !environment) fail(error,"Unable to prepare the single-file build request");
     else {
         xide_configuration config={.id="single-file",.name="单文件",.output=output,.workingDirectory=directory,.environment=environment};
         xide_project project={.id=entry,.manifest=entry,.name=(char*)xidePathFilename(entry),.kind="exe",.entry=entry,.available=1,.source=source,.configurations=&config,.configurationCount=1};
-        task=startTask(tasks,&project,NULL,compiler,run,0,1,pendingInputs,error);
+        task=startTask(tasks,NULL,&project,NULL,compiler,run,0,1,pendingInputs,error);
     }
-    xrtValueRelease(source); xrtValueRelease(environment); free(entry); free(directory); free(cache); free(target); free(output); return task;
+    xrtValueRelease(source); xrtValueRelease(environment); free(entry); free(directory); free(output); return task;
 }
 void xideTasksPoll(xide_tasks* tasks)
 {
@@ -746,7 +844,19 @@ void xideTaskInfo(xide_task* task,xide_task_info* info)
 const char* xideTaskProjectId(const xide_task* task) { return task ? task->projectId : ""; }
 const char* xideTaskConfigurationId(const xide_task* task) { return task ? task->configurationId : ""; }
 const char* xideTaskProjectName(const xide_task* task) { return task ? task->name : ""; }
-const char* xideTaskArtifact(const xide_task* task) { return task && !task->test ? task->artifact : ""; }
+const char* xideTaskArtifact(const xide_task* task)
+{
+    if(!task || task->test)return "";
+    xide_task_info info={0};
+    xideTaskInfo((xide_task*)task,&info);
+    return info.built ? task->output : task->artifact;
+}
+const xvalue* xideTaskInvocation(const xide_task* task) { return task ? task->invocation : NULL; }
+const char* xideTaskDeliverySummary(const xide_task* task)
+{
+    xide_task_info info={0};xideTaskInfo((xide_task*)task,&info);
+    return info.built && task->deliverySummary ? task->deliverySummary : "";
+}
 const char* xideTaskOutput(const xide_task* task) { return task ? task->output : ""; }
 const char* xideTaskBuildLog(const xide_task* task) { return task && !task->test ? task->buildLog : ""; }
 const char* xideTaskRunLog(const xide_task* task) { return task && !task->test ? task->runLog : ""; }

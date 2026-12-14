@@ -58,13 +58,17 @@ finished:
     return -1;
 }
 static int writeText(const char* path,const char* text) { return xrtFileWriteAtomic(path,(xbytesview){(unsigned char*)text,strlen(text)}); }
-static int completedStage(xide_task* task)
+static int directImage(xide_task* task)
 {
-    char* directory=xidePathDirectory(xideTaskBuildLog(task)); char* marker=directory ? xidePathResolveLexical(directory,".xide-stage") : NULL; wchar_t* wide=marker ? xidePathNativeWide(marker) : NULL;
-    HANDLE h=wide ? CreateFileW(wide,GENERIC_READ,FILE_SHARE_READ|FILE_SHARE_WRITE|FILE_SHARE_DELETE,NULL,OPEN_EXISTING,FILE_FLAG_OPEN_REPARSE_POINT,NULL) : INVALID_HANDLE_VALUE; unsigned char bytes[848]; DWORD count=0;
-    int okay=h!=INVALID_HANDLE_VALUE && ReadFile(h,bytes,sizeof(bytes),&count,NULL) && count==sizeof(bytes) && !memcmp(bytes,"xlang-ide-stage1",16) && bytes[20]==2;
-    if(h!=INVALID_HANDLE_VALUE) CloseHandle(h);
-    free(directory); free(marker); free(wide); return okay;
+    const xvalue* request=xideTaskInvocation(task);
+    xstrview image={0};
+    const xvalue* path=request ? xrtValueObjectGet(request,xrtStrView("artifact")):NULL;
+    if(!path || !xrtValueGetString(path,&image) || !image.Size)return 0;
+    char* origin=xidePathDirectory(image.Data);
+    char* final=xidePathDirectory(xideTaskOutput(task));
+    int okay=origin && final && xidePathLexicalEqual(origin,final) &&
+        !xidePathExists(image.Data) && !strstr(origin,".xlang-ide-build");
+    free(origin);free(final);return okay;
 }
 static int loadProject(xide_project* project,const char* manifest,const char* mode,xide_model_error* error)
 {
@@ -106,13 +110,13 @@ int main(void)
     CHECK(waitTask(tasks,task,&info,10000,1)); CHECK(info.state==XIDE_TASK_SUCCEEDED && info.built && info.ran && xidePathExists(output));
     uint64_t cursor=0,dropped=0; char log[16384]={0}; size=xideTaskReadTerminal(task,&cursor,log,sizeof(log)-1,&dropped); log[size]=0;
     CHECK(!dropped && strstr(log,"ARG[中文 参数]") && strstr(log,"ARG[a\"b]") && strstr(log,"终端输入") && strstr(log,"中文 构建运行"));
-    CHECK(xidePathExists(xideTaskBuildLog(task)) && xidePathExists(xideTaskRunLog(task)) && !xidePathEqual(xideTaskArtifact(task),output));
-    CHECK(completedStage(task));
+    CHECK(!*xideTaskBuildLog(task) && !*xideTaskRunLog(task) && xidePathEqual(xideTaskArtifact(task),output));
+    CHECK(directImage(task));
     bytes=xrtFileReadAll(output,&size); CHECK(bytes && size>1000); size_t oldSize=size; old=bytes; bytes=NULL;
     CHECK(writeText(entry,"FAKE_FAIL\n") && loadProject(&project,manifest,"echo",&error));
     task=xideTasksBuild(tasks,&project,"dev",arguments[0],1,&error); CHECK(task && waitTask(tasks,task,&info,10000,0));
     CHECK(info.state==XIDE_TASK_FAILED && !info.built && !info.ran && info.exit.Code==9 && xideTaskDiagnosticCount(task)==1);
-    CHECK(completedStage(task));
+    CHECK(directImage(task));
     CHECK(xideTaskDiagnostic(task,0,&diagnostic) && xidePathEqual(diagnostic.path,entry) && diagnostic.line==3 && diagnostic.column==5 && strstr(diagnostic.message,"真实失败")); xideDiagnosticClear(&diagnostic);
     bytes=xrtFileReadAll(output,&size); CHECK(bytes && size==oldSize && !memcmp(bytes,old,size)); xrtFree(bytes); bytes=NULL; xrtFree(old); old=NULL;
     CHECK(writeText(entry,"FAKE_NONE\n")); task=xideTasksBuild(tasks,&project,"dev",arguments[0],1,&error); CHECK(task && waitTask(tasks,task,&info,10000,0)); CHECK(info.state==XIDE_TASK_FAILED && !info.ran && strstr(info.error,"without producing"));
@@ -135,7 +139,7 @@ int main(void)
     CHECK(loadProject(&project,manifest,"echo",&error));
     int wideSize=MultiByteToWideChar(CP_UTF8,0,output,-1,NULL,0); wchar_t* outputWide=malloc((size_t)wideSize*sizeof(*outputWide)); CHECK(outputWide); MultiByteToWideChar(CP_UTF8,0,output,-1,outputWide,wideSize);
     locked=CreateFileW(outputWide,GENERIC_READ,FILE_SHARE_READ,NULL,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,NULL); free(outputWide); CHECK(locked!=INVALID_HANDLE_VALUE);
-    task=xideTasksBuild(tasks,&project,"dev",arguments[0],1,&error); CHECK(task && waitTask(tasks,task,&info,10000,0) && info.state==XIDE_TASK_FAILED && !info.ran && strstr(info.error,"publish")); CloseHandle(locked); locked=INVALID_HANDLE_VALUE;
+    task=xideTasksBuild(tasks,&project,"dev",arguments[0],1,&error); CHECK(task && waitTask(tasks,task,&info,10000,0) && info.state==XIDE_TASK_FAILED && !info.ran && strstr(info.error,"无法替换")); CloseHandle(locked); locked=INVALID_HANDLE_VALUE;
     CHECK(writeText(manifest,"{}")); task=xideTasksBuild(tasks,&project,"dev",arguments[0],0,&error); CHECK(task && waitTask(tasks,task,&info,10000,0) && info.state==XIDE_TASK_FAILED && strstr(info.error,"outside the loaded model"));
     CHECK(loadProject(&project,manifest,"echo",&error)); CHECK(!xideTasksBuild(tasks,&project,"missing",arguments[0],0,&error));
     CHECK(xideProjectSetMetadata(&project,project.name,project.description,"dll",&error)); CHECK(xideProjectSave(&project,NULL,&error)); CHECK(!xideTasksBuild(tasks,&project,"dev",arguments[0],1,&error) && strstr(error.message,"host"));
@@ -153,11 +157,10 @@ int main(void)
         puts("task_test real DEMO6 integration passed: mixed C/xlang, include/library/link flags, Unicode paths, successful run and actual compiler diagnostics.");
     }
     char* outputDirectory=xidePathDirectory(output); char* cache=outputDirectory ? xidePathResolveLexical(outputDirectory,".xlang-ide-build") : NULL; free(outputDirectory); CHECK(cache);
-    FILETIME time={0}; GetSystemTimeAsFileTime(&time); uint64_t future=(((uint64_t)time.dwHighDateTime<<32)|time.dwLowDateTime)+XIDE_TASK_STAGE_GRACE_TICKS+UINT64_C(86400)*10000000; xide_task_stage_stats stats={0};
-    int kept=xideTaskStagePrune(cache,0,future,NULL,NULL,NULL,&stats,&error) && !stats.deletedStages; CHECK(kept);
+    CHECK(!xidePathExists(cache));
     xideTasksDestroy(tasks); tasks=NULL;
-    kept=xideTaskStagePrune(cache,0,future,NULL,NULL,NULL,&stats,&error) && stats.deletedStages>0 && xidePathExists(output); free(cache); CHECK(kept);
-    puts("task_test passed: immutable requests, interactive run, queue/coalescing, stale/absent artifact protection, diagnostics, cancellation, invalidation, external manifest, locked destination and history-stage leases released on task destruction.");
+    CHECK(!xidePathExists(cache) && xidePathExists(output));free(cache);
+    puts("task_test passed: immutable requests, interactive run, queue/coalescing, stale/absent artifact protection, diagnostics, cancellation, invalidation, external manifest, locked destination and direct output without build stages.");
 cleanup:
     if(locked!=INVALID_HANDLE_VALUE) CloseHandle(locked);
     xideDiagnosticClear(&diagnostic); xideTasksDestroy(tasks); xideProjectClear(&project); xrtFree(bytes); xrtFree(old); free(root); free(manifest); free(entry); free(output); free(include); free(library); free(native); free(alias);

@@ -72,11 +72,14 @@ int main(void)
  CHECK(info.state==XIDE_TASK_SUCCEEDED && info.built && info.ran);
  if(argc==3) CHECK(info.inputReport && info.inputsVerified);
  output=xidePathResolveLexical(NULL,xideTaskOutput(first)); stage=xidePathDirectory(xideTaskArtifact(first));
- snapshot=stage ? xidePathResolveLexical(stage,"request.xlp") : NULL; invocation=stage ? xidePathResolveLexical(stage,"build-invocation.json") : NULL;
- CHECK(output && snapshot && invocation && length(snapshot)>240 && length(snapshot)<260 && length(invocation)>=260 && length(xideTaskBuildLog(first))>=250);
- json=readJson(snapshot); xstrview path={0}; CHECK(json && xrtValueGetString(get(json,"entry"),&path) && ordinary(path.Data) && !strcmp(path.Data,entry)); xrtValueRelease(json); json=NULL;
- json=readJson(invocation); CHECK(json && xrtValueGetString(get(json,"compiler"),&path) && ordinary(path.Data) && xidePathEqual(path.Data,compiler)); xrtValueRelease(json); json=NULL;
- CHECK(xidePathExists(xideTaskBuildLog(first)) && xidePathExists(xideTaskRunLog(first)));
+ const xvalue* invocationData=xideTaskInvocation(first);xstrview path={0};
+ CHECK(invocationData && xrtValueGetString(xrtValueArrayGet(get(invocationData,"arguments"),1),&path));
+ snapshot=xidePathResolveLexical(NULL,path.Data);
+ invocation=stage ? xidePathResolveLexical(stage,"build-invocation.json") : NULL;
+ CHECK(output && snapshot && invocation && !xidePathExists(invocation) && !strstr(stage,".xlang-ide-build"));
+ json=readJson(snapshot); CHECK(json && xrtValueGetString(get(json,"entry"),&path) && ordinary(path.Data) && !strcmp(path.Data,entry)); xrtValueRelease(json); json=NULL;
+ CHECK(xrtValueGetString(get(invocationData,"compiler"),&path) && ordinary(path.Data) && xidePathEqual(path.Data,compiler));
+ CHECK(!*xideTaskBuildLog(first) && !*xideTaskRunLog(first) && xidePathEqual(xideTaskArtifact(first),output));
  old=xideIoReadAllLimit(output,16u*1024u*1024u,&oldSize); CHECK(old && oldSize>1000);
  wchar_t* target=xidePathNativeWide(output); locked=target ? CreateFileW(target,GENERIC_READ,FILE_SHARE_READ,NULL,OPEN_EXISTING,0,NULL) : INVALID_HANDLE_VALUE; free(target); CHECK(locked!=INVALID_HANDLE_VALUE);
  xide_task* blocked=xideTasksBuild(tasks,&project,NULL,compiler,1,&error); CHECK(blocked && waitTask(tasks,blocked,&info));
@@ -105,7 +108,7 @@ int main(void)
  if(processInfo.ioError) fprintf(stderr,"deep process: %s\n",processInfo.error);
  CHECK(processInfo.started && !processInfo.ioError && processInfo.exit.Kind==XPROCESS_EXIT_CODE && processInfo.exit.Code==0 && strstr(text,"RUN_STARTED") && strstr(text,"中文😀 参数") && strstr(text,"ARG[a\"b]") && strstr(text,"ARG[ends\\]"));
  CHECK(xidePathExists(deepLog));
- printf("Task path checks: %d passed; snapshot=%zu invocation=%zu deep=%zu UTF16; realCompiler=%d\n",checks,length(snapshot),length(invocation),length(deep),argc==3);
+ printf("Task path checks: %d passed; snapshot=%zu no invocation file, output=%zu deep=%zu UTF16; realCompiler=%d\n",checks,length(snapshot),length(output),length(deep),argc==3);
 cleanup:
  if(locked!=INVALID_HANDLE_VALUE) { CloseHandle(locked); } xideProcessDestroy(process); xideTasksDestroy(tasks); xideBuildInputsDestroy(receipt); xideProjectClear(&project); xideProjectClear(&round); xrtValueRelease(json); xrtFree(old); xrtFree(now);
  char** paths[]={&root,&manifest,&entry,&native,&output,&stage,&snapshot,&invocation,&deep,&deepManifest,&deepReceipt,&deepArtifact,&deepAlias,&deepProgram,&deepLog,&selfDir,&selfProgram,&package};

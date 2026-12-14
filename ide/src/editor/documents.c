@@ -252,9 +252,16 @@ static int xideDocumentSaveImpl(xide_document* document,const char* path,int fla
         if(error) *error=protectionError;
         free(target); free(title); free(language); xideTextFileClear(&encoded); return saveFinished(document,0);
     }
-    if(!xrtFileWriteAtomic(target,(xbytesview){encoded.raw,encoded.rawLength})) {
+    /* Report the save failure through xide_model_error. A pending XRT error
+     * would also fail the enclosing XGE frame after the user retries. */
+    xerror* prior=xrtTakeError();
+    int written=xrtFileWriteAtomic(target,(xbytesview){encoded.raw,encoded.rawLength});
+    xerror* writeError=xrtTakeError();
+    xrtSetErrorTake(prior);
+    xrtErrorFree(writeError);
+    if(!written) {
         xideTaskStageRelease(reference);
-        free(target); free(title); free(language); xideTextFileClear(&encoded); return saveFinished(document,failure(error,XIDE_MODEL_IO,"Atomic document save failed; the original file and dirty state are retained."));
+        free(target); free(title); free(language); xideTextFileClear(&encoded); return saveFinished(document,failure(error,XIDE_MODEL_IO,"无法保存文档，请检查文件是否被占用以及目录写入权限。原文件和未保存的编辑均已保留。"));
     }
     xideTaskStageRelease(document->stageReference); document->stageReference=reference;
     free(document->path); free(document->title); free(document->language); document->path=target; document->title=title; document->language=language;

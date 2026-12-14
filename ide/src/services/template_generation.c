@@ -159,7 +159,7 @@ static DWORD WINAPI generate(void* user){
     char* manifest=xidePathResolve(directory,"project.xlp");xide_model_error error={0};const xide_project_template* builtin=j->definition.builtin ? xideProjectTemplateFind(j->definition.id):NULL;const char* kind=builtin ? builtin->kind:plan ? xideTemplateString(plan,"kind","exe"):"exe";
     okay=manifest&&xideProjectCreate(&project,manifest,j->name,entry,&error)&&xideProjectSetMetadata(&project,j->name,j->definition.description,kind,&error);
     for(size_t i=0;okay&&i<count;++i)if(strcmp(files[i].path,entry))okay=xideProjectAddFile(&project,files[i].path,files[i].kind,&error);
-    if(okay&&strcmp(kind,"exe")){xvalue* configurations=xideProjectConfigurationsJson(&project);xvalue* first=configurations ? xrtValueArrayGet(configurations,0):NULL;okay=first&&put(first,"output","build/development/app.dll")&&xideProjectApplyConfigurations(&project,configurations,"development",&error);xrtValueRelease(configurations);}
+
     xvalue* exported=okay ? xideProjectExport(&project,&error):NULL;size_t length=0;char* json=exported ? xrtJsonStringify(exported,1,&length):NULL;xrtValueRelease(exported);
     okay=okay&&json&&addOutput(&files,&count,"project.xlp",(unsigned char*)json,length,"project");xrtFree(json);
     if(okay&&j->workspaceMode==1&&j->workspaceDirectory&&!xidePathExists(base))okay=xideIoCreateDirectories(base);

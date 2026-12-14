@@ -93,7 +93,13 @@ int xideToolchainParseHelp(const char* help,size_t length,uint32_t* commands,uin
   for(unsigned i=0;i<10;++i) {
    size_t n=strlen(names[i]); if(strncmp(line,names[i],n) || (line[n] && !isspace((unsigned char)line[n]))) continue;
    c|=1u<<i;
-   if(i==0) { const char* flags[]={"-o","--inc-path","--lib-path","--link","--res","-shared","--save-temps","--emit-header","--backend"}; for(unsigned j=0;j<9;++j) if(token(line,flags[j])) o|=1u<<j; if(token(line,"--shared")) o|=XIDE_TOOL_SHARED; if(token(line,"--input-report")) o|=XIDE_TOOL_BUILD_INPUT_REPORT; }
+   if(i==0) {
+    const char* flags[]={"-o","--inc-path","--lib-path","--link","--res","-shared","--save-temps","--emit-header","--backend"};
+    for(unsigned j=0;j<9;++j) if(token(line,flags[j])) o|=1u<<j;
+    if(token(line,"--shared")) o|=XIDE_TOOL_SHARED;
+    if(token(line,"--input-report")) o|=XIDE_TOOL_BUILD_INPUT_REPORT;
+    if(token(line,"--gc-sections")) o|=XIDE_TOOL_BUILD_GC_SECTIONS;
+   }
    if(i==2) { if(token(line,"--json")) o|=XIDE_TOOL_CHECK_JSON; if(token(line,"--source-overlay")) o|=XIDE_TOOL_CHECK_OVERLAY; if(token(line,"--source-report")) o|=XIDE_TOOL_CHECK_SOURCE_REPORT; if(token(line,"--semantic-index")) o|=XIDE_TOOL_CHECK_SEMANTIC_INDEX; if(token(line,"--completion-at")) o|=XIDE_TOOL_CHECK_COMPLETION; }
    if(i==7 && token(line,"--json")) o|=XIDE_TOOL_ABI_JSON;
    if(i==9) { if(token(line,"--json")) o|=XIDE_TOOL_CBRIDGE_JSON; if(token(line,"--c-environment")) o|=XIDE_TOOL_CBRIDGE_ENVIRONMENT; }

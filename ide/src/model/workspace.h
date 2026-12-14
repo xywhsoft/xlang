@@ -33,6 +33,7 @@ typedef struct xide_project {
     size_t configurationCount,configurationCapacity;
     xvalue *source,*referenceSource,*libraries;
     int available,dirty;
+    char releaseDirectory[256];
 } xide_project;
 typedef struct xide_workspace {
     char *manifest,*name,*startupProject;
@@ -41,6 +42,7 @@ typedef struct xide_workspace {
     xide_files files;
     xvalue* source;
     int dirty;
+    char releaseDirectory[256];
 } xide_workspace;
 /* Object-like macro name, optionally =single-line UTF-8 replacement. */
 int xideCAnalysisMacroValid(const char* value,int define);

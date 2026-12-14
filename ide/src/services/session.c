@@ -724,6 +724,10 @@ static void restore(xide_app* app)
     }
     s->scrollPending=1; s->restoring=0; xrtValueRelease(recovered);
 }
+int xideSessionHasStoredLayout(const xide_app* app)
+{
+    return app->session && app->session->layout.existed;
+}
 int xideSessionStart(xide_app* app)
 {
     if(app->session || app->noSession || (app->hidden && !app->sessionRoot)) return 1;

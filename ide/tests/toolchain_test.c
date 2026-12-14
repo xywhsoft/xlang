@@ -87,10 +87,12 @@ static int verify(void* user)
  char *image=KEEP(xidePathResolve(root,"native-toolchain-info.png")),*imageFailed=KEEP(xidePathResolve(root,"native-toolchain-failed.png")),*imageLarge=KEEP(xidePathResolve(root,"native-toolchain-large-font.png")),*imageReal=KEEP(xidePathResolve(root,"native-toolchain-real.png"));
  CHECK(root && tools && other && compiler && mode && count && xrtDirCreateAll(tools) && xrtDirCreateAll(other) && xrtFileCopy(helper,compiler,true) && writeText(mode,"normal"));
  uint32_t commands=123,options=456;
- const char* scoped="This compiler does not support build -o.\nxl run <file> --link lib --res config\nxl build <file> -o out --linking bad\nxl check <file> --json\nxl abi <file>\n";
+ const char* scoped="This compiler does not support build -o.\nxl run <file> --link lib --res config --gc-sections\nxl build <file> -o out --linking bad --gc-sections-extra\nxl check <file> --json\nxl abi <file>\n";
  CHECK(xideToolchainParseHelp(scoped,strlen(scoped),&commands,&options,&error) && commands==(XIDE_TOOL_BUILD|XIDE_TOOL_RUN|XIDE_TOOL_CHECK|XIDE_TOOL_ABI) && options==(XIDE_TOOL_OUTPUT|XIDE_TOOL_CHECK_JSON));
  CHECK(!xideToolchainParseHelp("a\0b",3,&commands,&options,&error) && commands==(XIDE_TOOL_BUILD|XIDE_TOOL_RUN|XIDE_TOOL_CHECK|XIDE_TOOL_ABI));
  CHECK(!xideToolchainParseHelp("\xff",1,&commands,&options,&error) && !xideToolchainParseHelp("",0,&commands,&options,&error));
+ const char* buildGc="xl build <file> -o out [--gc-sections]\n";
+ CHECK(xideToolchainParseHelp(buildGc,strlen(buildGc),&commands,&options,&error) && commands==XIDE_TOOL_BUILD && options==(XIDE_TOOL_OUTPUT|XIDE_TOOL_BUILD_GC_SECTIONS));
  cache=xideToolchainsCreate(); CHECK(cache && request(cache,compiler,root,0,&p,&error) && !p.cached && !strcmp(p.fileVersion,"1.2.3.4") && p.commands==511 && p.options==2047 && p.stamp.present[0] && !p.stamp.present[1] && !p.stamp.present[2] && counter(count)==1);
  CHECK(xideToolchainProfileCopy(&saved,&p) && saved.compiler!=p.compiler && saved.help!=p.help && request(cache,compiler,root,0,&p,&error) && p.cached && counter(count)==1 && request(cache,compiler,root,1,&p,&error) && !p.cached && counter(count)==2);
  CHECK(request(cache,compiler,other,0,&p,&error) && !p.cached && xidePathEqual(p.directory,other));
