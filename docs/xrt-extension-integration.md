@@ -16,6 +16,14 @@ python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref 4dec969efdfbebbe0876
 
 同日[在隔离目录重新生成 25 个产品的实现头和声明头](../dev/release-materials/provenance/xrt-extlibs-regeneration-20261214.json)。远端 `4dec969e` 的 50 个头文件均可逐字节复现。本地 `7ba052d3` 只有 `xwork` 的两个头文件与重生成结果不同，源码新增的 `XWORK_MCP_TRANSPORT_SSE` 和 `XWORK_MCP_TRANSPORT_LAN_HTTP` 尚未写入已提交的合并头。接入 `xwork` 前应复核届时的源码和合并头。
 
+当日远端后来前进到 `3b99afa8`。[再次核验的回执](../dev/release-materials/provenance/xrt-extlibs-regeneration-3b99afa8-20261214.json)对照了 `4dec969e`、`3b99afa8` 和本地 `fc56d21c` 三份独立源码。后两份生成的 50 个产品头完全相同，只有 `xwork` 的实现头与声明头和各自 Git 中的文件不一致。其余 24 个产品的源码树和 48 个头都与接入基线一致。该比较不包括 Core，运行仍使用每份回执锁定的实际 SDK。
+
+复核命令需要新的外部目录。工具逐个检查 Git 归档中的头文件，再执行该版本的生成器和自检。差异写入 `report.json`，声明有变化时额外生成逐项清单。退出码 0 表示完全一致，2 表示存在差异，1 表示检查未完成。
+
+```powershell
+python tools/check_xrt_extlib_regeneration.py --xrt D:/GIT/xrt --ref 3b99afa8daf45dd680f0b01710f5112fa85c8899 --out E:/xlang-acceptance/recheck-3b99afa8
+```
+
 ## 按声明核对接入范围
 
 [声明清单](../dev/extlibs/xrt-integration/declarations.json) 按产品记录预处理前的声明数量和详细清单的 SHA-256。基线含 3,331 处公开函数声明，按产品内函数名去重后合计 3,330 个。`xacme` 的 `xrtAcmeGrantUnit` 有两处声明。另有 116 个回调类型名和 87 个直接声明为函数指针的结构字段。使用回调类型的普通字段保留在结构声明里。
@@ -91,7 +99,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 4 | `xtp` | `xws`, `xrudp` | 按传输模块验证，覆盖 TCP、TLS、WS 和 XRUDP |
 | 5 | `xllm` | | 独立语言包和离线 provider 测试 |
 | 5 | `xllm-session` | `xllm` | 独立会话 API 与生命周期验收 |
-| 5 | `xwork` | `xllm-session`, `xhttp-client` | 验证工作流与依赖组合 |
+| 5 | `xwork` | `xllm-session`, `xhttp-client` | 最新源码新增两个传输枚举，远端合并头尚未同步。接入时须以源码重新生成的声明与实现一起核对。 |
 
 `xjwt` 已将静态归档和平台动态库纳入同一安装包。Windows 和 Linux 在隔离运行树验证三种选择模式的五组 JIT 与独立 AOT 合同、两个教学示例，并由原生宿主加载、调用和卸载两种下游共享模块。默认 JIT 使用动态库，默认 AOT 使用静态归档；所选产物缺失或 ABI 不匹配时报告错误。正式运行树安装仍待验收。 [接口及成本回执](../dev/release-materials/provenance/xrt-xjwt-api-and-cost-candidate-20261204.json) · [源码交付候选回执](../dev/release-materials/provenance/xrt-xjwt-source-delivery-20261204.json) · [动态交付候选回执](../dev/release-materials/provenance/xrt-xjwt-dynamic-candidate-20261204.json) · [统一安装包回执](../dev/release-materials/provenance/xrt-xjwt-unified-native-candidate-20261204.json)
 

@@ -1,0 +1,436 @@
+{
+  "format": "xrt-extension-regeneration-comparison-1",
+  "capturedAt": "2026-12-14T14:17:50+08:00",
+  "baseline": "4dec969efdfbebbe08760d19787b8277dbcbec11",
+  "remote": "3b99afa8daf45dd680f0b01710f5112fa85c8899",
+  "local": "3c4a728893c3fb76b56520a8340f0fdf100fd36f",
+  "priorSha256": "614ed0b851d48388dc6e06fbbd8f2de2c00d8345389dcbfdbe134f0eb0d5bf1e",
+  "observations": {
+    "4dec969e": {
+      "amalgamateSha256": "7e36619fdf56f3ae228a9052e9f1b9674b4557ecb4652edb17b0f681fcbcc814",
+      "archiveSha256": "a030fd5b0bc49d89798faede2d3fe1386464765b113989dead1b940c98d2953a",
+      "changedProductTrees": [],
+      "differences": {},
+      "evidenceRoot": "E:/xlang-acceptance/xrt-extlib-refresh-20261214/4dec969e",
+      "format": "xrt-extension-header-regeneration-2",
+      "inputHeaderCount": 50,
+      "logSha256": "f02fe05f7d9e7c742c62459a4694c5aeddd20bb9e8ad13d92d3be8ba2686a83f",
+      "recipeSha256": "33b34a9cf08cf1ac34a952d968237cfd385c0c7cd97babf203a274d0270c9e69",
+      "regenerated": {
+        "xacme": {
+          "declarationHeader": "3623c1cb4d9622eef75a12289092d0e20d1d978b8d0b39d7c5643b485657e171",
+          "implementationHeader": "5ad7c4cea698e2b4cff400104d91d4dd02f14a919853d18060afe72c4e1724f6"
+        },
+        "xcron": {
+          "declarationHeader": "1e777db936a5954a2601ad5420ae3ef38581225fecbb0fb1fa228e6e180c9dce",
+          "implementationHeader": "6d2fa1cb30e5fad0ebcf35376cfe013d3c80b767d1c0c95fff261244d2bc4f50"
+        },
+        "xhttp": {
+          "declarationHeader": "a01a69fc4bbabc629b66cbfa851ad20f787d4f7c16b34633d0b3caa4e9eb22b5",
+          "implementationHeader": "2a2061efd13fcc9bf360f625766298a675fcf07c537f1e0c94b5cad159991c6a"
+        },
+        "xhttp-client": {
+          "declarationHeader": "8f23b574563aca32c111e95d0ce009c5d0bef71ad9d92c8784b5e8d35dabd01c",
+          "implementationHeader": "203d5bfd0ed6c3b4085df930b96712ff65a90b1656227957bf8a8fb11e3ed952"
+        },
+        "xhttp-policy": {
+          "declarationHeader": "707f23170dd1fe7857566a2d206b92162d65e403dc11c66bf718c782ae1897dc",
+          "implementationHeader": "476474d3879a04b193560be4abee77426791007fbc9daceb8bd68c1b5676d338"
+        },
+        "xhttp-server": {
+          "declarationHeader": "4d784d7d7d5f1fa828e96e9cbcfc13e6b25e4ce24aef3c2184eaa68c612c22b7",
+          "implementationHeader": "1bbdf5d8992f94165714c0e4a1e11fc12937fd830c3a1ab8c16a26c1300b3568"
+        },
+        "ximap": {
+          "declarationHeader": "74d934216599caf5ff460846f74d7a941ce51fdde4842b256fc802027be692c8",
+          "implementationHeader": "05efd8f37ea9ee5fd083ed33ca4e176ee4e1bc55d7d2333c2864bc79f4fb7cca"
+        },
+        "xjwt": {
+          "declarationHeader": "f0ff9d35b462f5ddb2957363aa3d8ebb53925334118a95faa5e6d7e1a8abf4ea",
+          "implementationHeader": "fa1b5355d0ab95bcc978b69509803eb0c091538e81ebd6c6a5853f110ebf1ac4"
+        },
+        "xllm": {
+          "declarationHeader": "103d02d395a90ec245a10b5ca23e69b50f3cf7f7d7dd5673a1bdc38b91956d3a",
+          "implementationHeader": "4d8a8fee4af2502d29aaef139f896537a05aae6cc7f66580c16b998727f13b8b"
+        },
+        "xllm-session": {
+          "declarationHeader": "27465d762e64803a77fc77c7b2bf8d5d42fb286b73e354760f29540d738f142a",
+          "implementationHeader": "9a911acdf3a0b8212f88c64c35accbff5b39aeb3072d4b9b9cf485b721068ba1"
+        },
+        "xmail": {
+          "declarationHeader": "78748952952e0485e00434dc822f922eb8305159c9b60efcd6b9ed29dd365d3c",
+          "implementationHeader": "17a1e00d74f3d811aa9493cac745fb6847494fec58f43b04b5315dbccde5d0e4"
+        },
+        "xmqtt": {
+          "declarationHeader": "1d765770e4ed51fedaa5366a60def38ff9297e2b9e572feedea5ea1ad84056be",
+          "implementationHeader": "f291a294936ab3464690314ce9626244f731c5820f279e6902bea419a1fa63cc"
+        },
+        "xoauth2": {
+          "declarationHeader": "e88d9f077bd7a1cff76f3007bb9674e3ae84a1b9a0bb93b91a08e77554cc95b4",
+          "implementationHeader": "ca190eea057c77a7698973d09c7cce5bf1fd91fb44b5cf49c2021a1d1b8042e3"
+        },
+        "xpop3": {
+          "declarationHeader": "37cb71f9185349d041292f17cebae7f646a60b9c5844c0d578e7e712d5da7953",
+          "implementationHeader": "0a29e83127657270f62bbb8f3321cd38fa297a9ecea77aae00b80d3bff07035a"
+        },
+        "xredis": {
+          "declarationHeader": "6e37a0454101685bfdb6a2e2e899eb296979a0f1251791da5ed926ef2c406394",
+          "implementationHeader": "96158b1581c0567bd2ef042f744f52543eb2d3665eb8f8973ff57c9064d6e2d6"
+        },
+        "xrpc": {
+          "declarationHeader": "f033726f4a43f94b2e95e94f8d6894468b0e5746126a726c1c177601bedb5846",
+          "implementationHeader": "790dfe63941ceb01c5919780f275536885d609ac9a54507f02c4fd61250d9f9f"
+        },
+        "xrudp": {
+          "declarationHeader": "5707aff9d7c66f03ee75e129e9921b45c993bbac1faee41ddded6439bfa54896",
+          "implementationHeader": "10c33975c9de57567d9d67f3162eb4d54ac7a20995cfebca44b6ed6687cf3919"
+        },
+        "xsmtp": {
+          "declarationHeader": "702012240413d9a7f66a3c432fd06d2c071449f7682eaa413d414f2cbe734fdd",
+          "implementationHeader": "5eff53950c5dfb8fc924cd8e348179c69e85a212a5d1d876105ebeba4bb316f8"
+        },
+        "xssh": {
+          "declarationHeader": "88c76538ff7f5f2dda4dbd2cafd84e91e454716e18d0c46d075f945cd9c07f3d",
+          "implementationHeader": "f6eedbd9d6628120cc978e96f6237f777047c5f1cbe3a2f2fdb363fab3aceb11"
+        },
+        "xtp": {
+          "declarationHeader": "3180c8bec8e23a8504a92ee5fb5d4a07ca554bf71f4e063bbf74acf40de929a9",
+          "implementationHeader": "ea3ba8c0306ae30883ecf951c4bd7fe4f213ff76ec4919f74d9e01004283f0ae"
+        },
+        "xwork": {
+          "declarationHeader": "226ce75000a09c1351ed18f3aa249c5ffe0bef287eaeeff770bbe5b2f2ed73dc",
+          "implementationHeader": "18b03e69bb2705be6eae81d44cfb94d01a5b5592ac273c46b3daf95e4d495ee5"
+        },
+        "xws": {
+          "declarationHeader": "d086d9493f516df340aaae3cb2ee8091ad8e10999f6c7ede1b71c23fd1cdcde2",
+          "implementationHeader": "cf95d9878239fc610eb51d82b9235b035981ad9887c7347c641dd16da20e7c33"
+        },
+        "xws-client": {
+          "declarationHeader": "72f612fcbbf74727490c3002003e16df7218c9f168a68e59bada526f749bbac4",
+          "implementationHeader": "762e3f99e868924e37c2cb97af3076fa3c75b131078b2233f634664fa6b66eac"
+        },
+        "xws-group": {
+          "declarationHeader": "0c62c95159e8c0f4869be1997968e75e5dd4d85e6bad9a1a0011780387faef4f",
+          "implementationHeader": "39e6f72d5c3975072019dbda83f9d63258b6441b31b764e7b976be9dad804a1f"
+        },
+        "xws-server": {
+          "declarationHeader": "e2b17de1d9bab7dd6936b39f335836098bf197a80ea47beb67ef1b05423ba346",
+          "implementationHeader": "5ab700be8d3a3c55e80a2be9cffd15680033b7daf2ebc4f1008c4d8f49fdb7c3"
+        }
+      },
+      "revision": "4dec969efdfbebbe08760d19787b8277dbcbec11",
+      "snapshotSha256": "d36ea3018e2e44253ea3625eb2f73224eb64cf7c4d9077bc09f5941248b0d626",
+      "sourceBaseline": "4dec969efdfbebbe08760d19787b8277dbcbec11",
+      "sourceBaselineSha256": "e9e3c8b89d577ace83def215abb7b3f7f5bfca571130fa7cfde824214fb8fa12",
+      "reportSha256": "d75b380554997a57c7697f502eec0253ed4cbd133228f02f77fb053bdeab6f43",
+      "xworkTree": "71096061555367a0cf7a6e238d44aebb5c9d9541"
+    },
+    "3b99afa8": {
+      "amalgamateSha256": "7e36619fdf56f3ae228a9052e9f1b9674b4557ecb4652edb17b0f681fcbcc814",
+      "archiveSha256": "de603063d1c2751ade7f6dfed3b6b3d41db5582c41ff4a404efac272567f832e",
+      "changedProductTrees": [
+        "xwork"
+      ],
+      "differences": {
+        "single/extlibs/xwork.h": {
+          "originalSha256": "18b03e69bb2705be6eae81d44cfb94d01a5b5592ac273c46b3daf95e4d495ee5",
+          "regeneratedSha256": "a5e50c5c1bae342712fe3d5f938f04872491539d7bb07a7fa826e3ad17bc6251"
+        },
+        "single/extlibs/xwork_decl.h": {
+          "names": {
+            "enumerators": {
+              "added": [
+                "XWORK_MCP_TRANSPORT_LAN_HTTP",
+                "XWORK_MCP_TRANSPORT_SSE"
+              ],
+              "changed": [],
+              "removed": []
+            },
+            "records": {
+              "added": [],
+              "changed": [
+                "xwork_mcp_transport"
+              ],
+              "removed": []
+            }
+          },
+          "originalSha256": "226ce75000a09c1351ed18f3aa249c5ffe0bef287eaeeff770bbe5b2f2ed73dc",
+          "regeneratedInventorySha256": "bd271bfa4fa766aabfd2ea3e7bfcad2cbcf67b1f69878038b21812f2d22ee631",
+          "regeneratedSha256": "1a8ae7136daea641a0a97bb1f714b7fa401e639e0031789e7413780b9b27a7c5"
+        }
+      },
+      "evidenceRoot": "E:/xlang-acceptance/xrt-extlib-refresh-20261214/3b99afa8",
+      "format": "xrt-extension-header-regeneration-2",
+      "inputHeaderCount": 50,
+      "logSha256": "f02fe05f7d9e7c742c62459a4694c5aeddd20bb9e8ad13d92d3be8ba2686a83f",
+      "recipeSha256": "33b34a9cf08cf1ac34a952d968237cfd385c0c7cd97babf203a274d0270c9e69",
+      "regenerated": {
+        "xacme": {
+          "declarationHeader": "3623c1cb4d9622eef75a12289092d0e20d1d978b8d0b39d7c5643b485657e171",
+          "implementationHeader": "5ad7c4cea698e2b4cff400104d91d4dd02f14a919853d18060afe72c4e1724f6"
+        },
+        "xcron": {
+          "declarationHeader": "1e777db936a5954a2601ad5420ae3ef38581225fecbb0fb1fa228e6e180c9dce",
+          "implementationHeader": "6d2fa1cb30e5fad0ebcf35376cfe013d3c80b767d1c0c95fff261244d2bc4f50"
+        },
+        "xhttp": {
+          "declarationHeader": "a01a69fc4bbabc629b66cbfa851ad20f787d4f7c16b34633d0b3caa4e9eb22b5",
+          "implementationHeader": "2a2061efd13fcc9bf360f625766298a675fcf07c537f1e0c94b5cad159991c6a"
+        },
+        "xhttp-client": {
+          "declarationHeader": "8f23b574563aca32c111e95d0ce009c5d0bef71ad9d92c8784b5e8d35dabd01c",
+          "implementationHeader": "203d5bfd0ed6c3b4085df930b96712ff65a90b1656227957bf8a8fb11e3ed952"
+        },
+        "xhttp-policy": {
+          "declarationHeader": "707f23170dd1fe7857566a2d206b92162d65e403dc11c66bf718c782ae1897dc",
+          "implementationHeader": "476474d3879a04b193560be4abee77426791007fbc9daceb8bd68c1b5676d338"
+        },
+        "xhttp-server": {
+          "declarationHeader": "4d784d7d7d5f1fa828e96e9cbcfc13e6b25e4ce24aef3c2184eaa68c612c22b7",
+          "implementationHeader": "1bbdf5d8992f94165714c0e4a1e11fc12937fd830c3a1ab8c16a26c1300b3568"
+        },
+        "ximap": {
+          "declarationHeader": "74d934216599caf5ff460846f74d7a941ce51fdde4842b256fc802027be692c8",
+          "implementationHeader": "05efd8f37ea9ee5fd083ed33ca4e176ee4e1bc55d7d2333c2864bc79f4fb7cca"
+        },
+        "xjwt": {
+          "declarationHeader": "f0ff9d35b462f5ddb2957363aa3d8ebb53925334118a95faa5e6d7e1a8abf4ea",
+          "implementationHeader": "fa1b5355d0ab95bcc978b69509803eb0c091538e81ebd6c6a5853f110ebf1ac4"
+        },
+        "xllm": {
+          "declarationHeader": "103d02d395a90ec245a10b5ca23e69b50f3cf7f7d7dd5673a1bdc38b91956d3a",
+          "implementationHeader": "4d8a8fee4af2502d29aaef139f896537a05aae6cc7f66580c16b998727f13b8b"
+        },
+        "xllm-session": {
+          "declarationHeader": "27465d762e64803a77fc77c7b2bf8d5d42fb286b73e354760f29540d738f142a",
+          "implementationHeader": "9a911acdf3a0b8212f88c64c35accbff5b39aeb3072d4b9b9cf485b721068ba1"
+        },
+        "xmail": {
+          "declarationHeader": "78748952952e0485e00434dc822f922eb8305159c9b60efcd6b9ed29dd365d3c",
+          "implementationHeader": "17a1e00d74f3d811aa9493cac745fb6847494fec58f43b04b5315dbccde5d0e4"
+        },
+        "xmqtt": {
+          "declarationHeader": "1d765770e4ed51fedaa5366a60def38ff9297e2b9e572feedea5ea1ad84056be",
+          "implementationHeader": "f291a294936ab3464690314ce9626244f731c5820f279e6902bea419a1fa63cc"
+        },
+        "xoauth2": {
+          "declarationHeader": "e88d9f077bd7a1cff76f3007bb9674e3ae84a1b9a0bb93b91a08e77554cc95b4",
+          "implementationHeader": "ca190eea057c77a7698973d09c7cce5bf1fd91fb44b5cf49c2021a1d1b8042e3"
+        },
+        "xpop3": {
+          "declarationHeader": "37cb71f9185349d041292f17cebae7f646a60b9c5844c0d578e7e712d5da7953",
+          "implementationHeader": "0a29e83127657270f62bbb8f3321cd38fa297a9ecea77aae00b80d3bff07035a"
+        },
+        "xredis": {
+          "declarationHeader": "6e37a0454101685bfdb6a2e2e899eb296979a0f1251791da5ed926ef2c406394",
+          "implementationHeader": "96158b1581c0567bd2ef042f744f52543eb2d3665eb8f8973ff57c9064d6e2d6"
+        },
+        "xrpc": {
+          "declarationHeader": "f033726f4a43f94b2e95e94f8d6894468b0e5746126a726c1c177601bedb5846",
+          "implementationHeader": "790dfe63941ceb01c5919780f275536885d609ac9a54507f02c4fd61250d9f9f"
+        },
+        "xrudp": {
+          "declarationHeader": "5707aff9d7c66f03ee75e129e9921b45c993bbac1faee41ddded6439bfa54896",
+          "implementationHeader": "10c33975c9de57567d9d67f3162eb4d54ac7a20995cfebca44b6ed6687cf3919"
+        },
+        "xsmtp": {
+          "declarationHeader": "702012240413d9a7f66a3c432fd06d2c071449f7682eaa413d414f2cbe734fdd",
+          "implementationHeader": "5eff53950c5dfb8fc924cd8e348179c69e85a212a5d1d876105ebeba4bb316f8"
+        },
+        "xssh": {
+          "declarationHeader": "88c76538ff7f5f2dda4dbd2cafd84e91e454716e18d0c46d075f945cd9c07f3d",
+          "implementationHeader": "f6eedbd9d6628120cc978e96f6237f777047c5f1cbe3a2f2fdb363fab3aceb11"
+        },
+        "xtp": {
+          "declarationHeader": "3180c8bec8e23a8504a92ee5fb5d4a07ca554bf71f4e063bbf74acf40de929a9",
+          "implementationHeader": "ea3ba8c0306ae30883ecf951c4bd7fe4f213ff76ec4919f74d9e01004283f0ae"
+        },
+        "xwork": {
+          "declarationHeader": "1a8ae7136daea641a0a97bb1f714b7fa401e639e0031789e7413780b9b27a7c5",
+          "implementationHeader": "a5e50c5c1bae342712fe3d5f938f04872491539d7bb07a7fa826e3ad17bc6251"
+        },
+        "xws": {
+          "declarationHeader": "d086d9493f516df340aaae3cb2ee8091ad8e10999f6c7ede1b71c23fd1cdcde2",
+          "implementationHeader": "cf95d9878239fc610eb51d82b9235b035981ad9887c7347c641dd16da20e7c33"
+        },
+        "xws-client": {
+          "declarationHeader": "72f612fcbbf74727490c3002003e16df7218c9f168a68e59bada526f749bbac4",
+          "implementationHeader": "762e3f99e868924e37c2cb97af3076fa3c75b131078b2233f634664fa6b66eac"
+        },
+        "xws-group": {
+          "declarationHeader": "0c62c95159e8c0f4869be1997968e75e5dd4d85e6bad9a1a0011780387faef4f",
+          "implementationHeader": "39e6f72d5c3975072019dbda83f9d63258b6441b31b764e7b976be9dad804a1f"
+        },
+        "xws-server": {
+          "declarationHeader": "e2b17de1d9bab7dd6936b39f335836098bf197a80ea47beb67ef1b05423ba346",
+          "implementationHeader": "5ab700be8d3a3c55e80a2be9cffd15680033b7daf2ebc4f1008c4d8f49fdb7c3"
+        }
+      },
+      "revision": "3b99afa8daf45dd680f0b01710f5112fa85c8899",
+      "snapshotSha256": "916fe77bfbeed4352df8c1da28aa7041f352906c971f85bafaa730ae3f5ba20e",
+      "sourceBaseline": "4dec969efdfbebbe08760d19787b8277dbcbec11",
+      "sourceBaselineSha256": "e9e3c8b89d577ace83def215abb7b3f7f5bfca571130fa7cfde824214fb8fa12",
+      "reportSha256": "e451f87f842010fed05aa0f9878f61274bb57d663807aa9de67c0e6e4ea779c1",
+      "xworkTree": "fcde2eaf011a0435c5cfd900dc1f4fce12ca9198"
+    },
+    "fc56d21c": {
+      "amalgamateSha256": "7e36619fdf56f3ae228a9052e9f1b9674b4557ecb4652edb17b0f681fcbcc814",
+      "archiveSha256": "e8874ec58d61da39121aa3ff2ec6fb7fc361a0fa7398416dc412df800f6643f0",
+      "changedProductTrees": [
+        "xwork"
+      ],
+      "differences": {
+        "single/extlibs/xwork.h": {
+          "originalSha256": "18b03e69bb2705be6eae81d44cfb94d01a5b5592ac273c46b3daf95e4d495ee5",
+          "regeneratedSha256": "a5e50c5c1bae342712fe3d5f938f04872491539d7bb07a7fa826e3ad17bc6251"
+        },
+        "single/extlibs/xwork_decl.h": {
+          "names": {
+            "enumerators": {
+              "added": [
+                "XWORK_MCP_TRANSPORT_LAN_HTTP",
+                "XWORK_MCP_TRANSPORT_SSE"
+              ],
+              "changed": [],
+              "removed": []
+            },
+            "records": {
+              "added": [],
+              "changed": [
+                "xwork_mcp_transport"
+              ],
+              "removed": []
+            }
+          },
+          "originalSha256": "226ce75000a09c1351ed18f3aa249c5ffe0bef287eaeeff770bbe5b2f2ed73dc",
+          "regeneratedInventorySha256": "30a6cb635155961f0007a24422706d7f0368bee77ec675e494ba3a9dc401982e",
+          "regeneratedSha256": "1a8ae7136daea641a0a97bb1f714b7fa401e639e0031789e7413780b9b27a7c5"
+        }
+      },
+      "evidenceRoot": "E:/xlang-acceptance/xrt-extlib-refresh-20261214/fc56d21c",
+      "format": "xrt-extension-header-regeneration-2",
+      "inputHeaderCount": 50,
+      "logSha256": "f02fe05f7d9e7c742c62459a4694c5aeddd20bb9e8ad13d92d3be8ba2686a83f",
+      "recipeSha256": "33b34a9cf08cf1ac34a952d968237cfd385c0c7cd97babf203a274d0270c9e69",
+      "regenerated": {
+        "xacme": {
+          "declarationHeader": "3623c1cb4d9622eef75a12289092d0e20d1d978b8d0b39d7c5643b485657e171",
+          "implementationHeader": "5ad7c4cea698e2b4cff400104d91d4dd02f14a919853d18060afe72c4e1724f6"
+        },
+        "xcron": {
+          "declarationHeader": "1e777db936a5954a2601ad5420ae3ef38581225fecbb0fb1fa228e6e180c9dce",
+          "implementationHeader": "6d2fa1cb30e5fad0ebcf35376cfe013d3c80b767d1c0c95fff261244d2bc4f50"
+        },
+        "xhttp": {
+          "declarationHeader": "a01a69fc4bbabc629b66cbfa851ad20f787d4f7c16b34633d0b3caa4e9eb22b5",
+          "implementationHeader": "2a2061efd13fcc9bf360f625766298a675fcf07c537f1e0c94b5cad159991c6a"
+        },
+        "xhttp-client": {
+          "declarationHeader": "8f23b574563aca32c111e95d0ce009c5d0bef71ad9d92c8784b5e8d35dabd01c",
+          "implementationHeader": "203d5bfd0ed6c3b4085df930b96712ff65a90b1656227957bf8a8fb11e3ed952"
+        },
+        "xhttp-policy": {
+          "declarationHeader": "707f23170dd1fe7857566a2d206b92162d65e403dc11c66bf718c782ae1897dc",
+          "implementationHeader": "476474d3879a04b193560be4abee77426791007fbc9daceb8bd68c1b5676d338"
+        },
+        "xhttp-server": {
+          "declarationHeader": "4d784d7d7d5f1fa828e96e9cbcfc13e6b25e4ce24aef3c2184eaa68c612c22b7",
+          "implementationHeader": "1bbdf5d8992f94165714c0e4a1e11fc12937fd830c3a1ab8c16a26c1300b3568"
+        },
+        "ximap": {
+          "declarationHeader": "74d934216599caf5ff460846f74d7a941ce51fdde4842b256fc802027be692c8",
+          "implementationHeader": "05efd8f37ea9ee5fd083ed33ca4e176ee4e1bc55d7d2333c2864bc79f4fb7cca"
+        },
+        "xjwt": {
+          "declarationHeader": "f0ff9d35b462f5ddb2957363aa3d8ebb53925334118a95faa5e6d7e1a8abf4ea",
+          "implementationHeader": "fa1b5355d0ab95bcc978b69509803eb0c091538e81ebd6c6a5853f110ebf1ac4"
+        },
+        "xllm": {
+          "declarationHeader": "103d02d395a90ec245a10b5ca23e69b50f3cf7f7d7dd5673a1bdc38b91956d3a",
+          "implementationHeader": "4d8a8fee4af2502d29aaef139f896537a05aae6cc7f66580c16b998727f13b8b"
+        },
+        "xllm-session": {
+          "declarationHeader": "27465d762e64803a77fc77c7b2bf8d5d42fb286b73e354760f29540d738f142a",
+          "implementationHeader": "9a911acdf3a0b8212f88c64c35accbff5b39aeb3072d4b9b9cf485b721068ba1"
+        },
+        "xmail": {
+          "declarationHeader": "78748952952e0485e00434dc822f922eb8305159c9b60efcd6b9ed29dd365d3c",
+          "implementationHeader": "17a1e00d74f3d811aa9493cac745fb6847494fec58f43b04b5315dbccde5d0e4"
+        },
+        "xmqtt": {
+          "declarationHeader": "1d765770e4ed51fedaa5366a60def38ff9297e2b9e572feedea5ea1ad84056be",
+          "implementationHeader": "f291a294936ab3464690314ce9626244f731c5820f279e6902bea419a1fa63cc"
+        },
+        "xoauth2": {
+          "declarationHeader": "e88d9f077bd7a1cff76f3007bb9674e3ae84a1b9a0bb93b91a08e77554cc95b4",
+          "implementationHeader": "ca190eea057c77a7698973d09c7cce5bf1fd91fb44b5cf49c2021a1d1b8042e3"
+        },
+        "xpop3": {
+          "declarationHeader": "37cb71f9185349d041292f17cebae7f646a60b9c5844c0d578e7e712d5da7953",
+          "implementationHeader": "0a29e83127657270f62bbb8f3321cd38fa297a9ecea77aae00b80d3bff07035a"
+        },
+        "xredis": {
+          "declarationHeader": "6e37a0454101685bfdb6a2e2e899eb296979a0f1251791da5ed926ef2c406394",
+          "implementationHeader": "96158b1581c0567bd2ef042f744f52543eb2d3665eb8f8973ff57c9064d6e2d6"
+        },
+        "xrpc": {
+          "declarationHeader": "f033726f4a43f94b2e95e94f8d6894468b0e5746126a726c1c177601bedb5846",
+          "implementationHeader": "790dfe63941ceb01c5919780f275536885d609ac9a54507f02c4fd61250d9f9f"
+        },
+        "xrudp": {
+          "declarationHeader": "5707aff9d7c66f03ee75e129e9921b45c993bbac1faee41ddded6439bfa54896",
+          "implementationHeader": "10c33975c9de57567d9d67f3162eb4d54ac7a20995cfebca44b6ed6687cf3919"
+        },
+        "xsmtp": {
+          "declarationHeader": "702012240413d9a7f66a3c432fd06d2c071449f7682eaa413d414f2cbe734fdd",
+          "implementationHeader": "5eff53950c5dfb8fc924cd8e348179c69e85a212a5d1d876105ebeba4bb316f8"
+        },
+        "xssh": {
+          "declarationHeader": "88c76538ff7f5f2dda4dbd2cafd84e91e454716e18d0c46d075f945cd9c07f3d",
+          "implementationHeader": "f6eedbd9d6628120cc978e96f6237f777047c5f1cbe3a2f2fdb363fab3aceb11"
+        },
+        "xtp": {
+          "declarationHeader": "3180c8bec8e23a8504a92ee5fb5d4a07ca554bf71f4e063bbf74acf40de929a9",
+          "implementationHeader": "ea3ba8c0306ae30883ecf951c4bd7fe4f213ff76ec4919f74d9e01004283f0ae"
+        },
+        "xwork": {
+          "declarationHeader": "1a8ae7136daea641a0a97bb1f714b7fa401e639e0031789e7413780b9b27a7c5",
+          "implementationHeader": "a5e50c5c1bae342712fe3d5f938f04872491539d7bb07a7fa826e3ad17bc6251"
+        },
+        "xws": {
+          "declarationHeader": "d086d9493f516df340aaae3cb2ee8091ad8e10999f6c7ede1b71c23fd1cdcde2",
+          "implementationHeader": "cf95d9878239fc610eb51d82b9235b035981ad9887c7347c641dd16da20e7c33"
+        },
+        "xws-client": {
+          "declarationHeader": "72f612fcbbf74727490c3002003e16df7218c9f168a68e59bada526f749bbac4",
+          "implementationHeader": "762e3f99e868924e37c2cb97af3076fa3c75b131078b2233f634664fa6b66eac"
+        },
+        "xws-group": {
+          "declarationHeader": "0c62c95159e8c0f4869be1997968e75e5dd4d85e6bad9a1a0011780387faef4f",
+          "implementationHeader": "39e6f72d5c3975072019dbda83f9d63258b6441b31b764e7b976be9dad804a1f"
+        },
+        "xws-server": {
+          "declarationHeader": "e2b17de1d9bab7dd6936b39f335836098bf197a80ea47beb67ef1b05423ba346",
+          "implementationHeader": "5ab700be8d3a3c55e80a2be9cffd15680033b7daf2ebc4f1008c4d8f49fdb7c3"
+        }
+      },
+      "revision": "fc56d21ca2684004d265e5df9c463e3774ca40d9",
+      "snapshotSha256": "354f7af4155186a6bc47d442feb1c8c56b459c744e27171f18d93d3d5548865b",
+      "sourceBaseline": "4dec969efdfbebbe08760d19787b8277dbcbec11",
+      "sourceBaselineSha256": "e9e3c8b89d577ace83def215abb7b3f7f5bfca571130fa7cfde824214fb8fa12",
+      "reportSha256": "a52ade49bd687dd0c06eab3b5b11095a7a5040d59a19adb2ccf53e5ed17a43c8",
+      "xworkTree": "fcde2eaf011a0435c5cfd900dc1f4fce12ca9198"
+    }
+  },
+  "inputsSha256": {
+    "tools/check_xrt_extlib_regeneration.py": "33b34a9cf08cf1ac34a952d968237cfd385c0c7cd97babf203a274d0270c9e69",
+    "tools/inventory_xrt_extlibs.py": "85f76770f41613c64e7f6fe244373f4f11106d6dcbc43df83e5c014af97b5434",
+    "tools/snapshot_xrt_extlibs.py": "3b51aefbae18f8de5e0b68b4377fa64fc40cf9fa69d92ec0a75ae8f74de522d0"
+  },
+  "result": [
+    "The earlier baseline reproduces all 50 extension headers from committed sources.",
+    "Only xwork changed among the 25 products. Remote and local xwork source trees agree. Neither committed amalgamation includes the two new transport constants. The regenerated outputs match across both snapshots and the earlier 7ba052d3 observation.",
+    "The 24 other products match the baseline byte for byte. Core is outside these comparisons. Existing candidates retain their original compiler and SDK locks.",
+    "The generated xwork inventory is a source observation only. Do not treat the old amalgamation as current or the regenerated one as delivered."
+  ]
+}
