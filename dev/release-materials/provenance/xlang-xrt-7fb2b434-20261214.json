@@ -1,0 +1,124 @@
+{
+  "date": "2026-12-14",
+  "scope": "Local compiler and runtime build with matched XRT and xruntime SDK headers. No XGE binaries or extension packages replaced.",
+  "xrtRevision": "7fb2b434986c5b8ec42c1c2b5ab714d45b538c82",
+  "snapshotCommit": "7daa897b48becad98743a8ed7b5faed385a7926b",
+  "build": "GCC -O2 with repository release flags and parallel compilation. Local inputs include pre-existing edits, so the snapshot commit alone does not reproduce the compiler binaries.",
+  "publicFunctions": {
+    "xrt": {
+      "previous": 3516,
+      "current": 3577,
+      "added": 61,
+      "removed": 0,
+      "changedFunctionDeclarations": 0
+    },
+    "xruntime": {
+      "previous": 465,
+      "current": 469,
+      "added": 4,
+      "removed": 0,
+      "changedFunctionDeclarations": 0
+    }
+  },
+  "xgeSourceAlignment": {
+    "status": "passed",
+    "revision": "7fb2b434986c5b8ec42c1c2b5ab714d45b538c82",
+    "products": [
+      {
+        "kind": "implementation",
+        "sha256": "de2141bd90ac867c505945d6d191642dc591a7481a68016a53f3225e5981c875",
+        "bytes": 9410858
+      },
+      {
+        "kind": "declarations",
+        "sha256": "47069dd1f04ef6bfce34b7955beece0f895d94db273da43da2ec46b20b2a030a",
+        "bytes": 1560469
+      }
+    ],
+    "scope": "Source snapshots only; runtime instance and binary deployment require separate verification"
+  },
+  "platforms": {
+    "win_x64": {
+      "checksPassed": 27,
+      "extraResults": "F:/xlang-validation/xrt-sync-20261214/extra-win_x64/results.json",
+      "extraResultsSha256": "24dc1772512e976c4f8591de4e1e952dd67c59eeb8aa962cabe71ebce29eedb2",
+      "sha256": {
+        "xl.exe": "99c29332e88d9e9028f474d8f7b429f054ef6f5ab14acdb1517c27b1b0bb2b5c",
+        "xlc.dll": "51679c978312d3123c69671e52509ecee53671c4dd7b57c412619a17cb07e543",
+        "xl.dll": "6f7ed8d5513cfb3766fc441ebd10922f3c5fcdd45bf9aec32b16b47310ebe1e3",
+        "xl.def": "3581bb4e427bc9892157e01f7424bbc386509b134d039aaf72b5b166c8bf884e",
+        "xlc.def": "f713fa927844aaa212ed2ffaa53df8923a4e1ea1ded827564f7e160b3551d3e4"
+      },
+      "sdkFilesVerified": 17,
+      "testsPassed": true,
+      "results": "F:/xlang-validation/xrt-sync-20261214/win_x64-installed2/result.json",
+      "resultsSha256": "a951ab50255197a7f4ddf6b9f5d2c06e390de245fea13e7986e49d2f10545fe9",
+      "defaultStandalone": {
+        "sha256": "98e163c46863cc675fbe039b2fa4c409fdc8fbafc7780822086f3d89f54d5b2a",
+        "dependencies": [
+          "msvcrt.dll",
+          "kernel32.dll",
+          "ws2_32.dll",
+          "IPHLPAPI.dll",
+          "SHELL32.dll",
+          "ucrtbase.dll"
+        ],
+        "passed": true
+      },
+      "profileChecks": [
+        "console",
+        "json",
+        "unlisted",
+        "gc",
+        "includes"
+      ]
+    },
+    "linux_x64": {
+      "checksPassed": 27,
+      "extraResults": "F:/xlang-validation/xrt-sync-20261214/extra-linux_x64/results.json",
+      "extraResultsSha256": "e8b944501f853f62bb3983fda520749164d888c965503f3f8f35d5585d0de6d2",
+      "sha256": {
+        "xl": "6cc64e6d69a2733d71188df86af338a3360100b61124655d10a9fbf546123ab8",
+        "libxl.so": "bfc8eb05225e14477e3a7f0239e818f124fa95a5325456a01a75151e82738ab7",
+        "libxlc.so": "3a7e3b57e9a66470a32b6644e5f5ae56f333292ea01d9a2ad3470bc2ae15102a"
+      },
+      "sdkFilesVerified": 17,
+      "testsPassed": true,
+      "results": "F:/xlang-validation/xrt-sync-20261214/linux_x64-installed2/result.json",
+      "resultsSha256": "57edafcd36e82be2f791e7dd403d48e9bbfb962e6bbfa76ebf70a946f5b57893",
+      "defaultStandalone": {
+        "sha256": "34d589f3ed4c0fa8fa909b4524d7dd53a699aaca7cac80982d60eafb2aff3032",
+        "dependencies": [
+          "libm.so.6",
+          "libmvec.so.1",
+          "libc.so.6",
+          "ld-linux-x86-64.so.2"
+        ],
+        "passed": true,
+        "staticNativeNoDivHelper": true,
+        "sharedNativeNoDivHelper": true
+      }
+    }
+  },
+  "upstreamDuringVerification": {
+    "observedMaster": "b9bf0c6d62e92c5b67c5425294c102f46252e8df",
+    "pinReason": "XGE worktree and xlang use the same source revision. Upstream master advanced during the build. Public declaration headers stayed identical and the XRT implementation changed."
+  },
+  "xrtTableEntries": 4049,
+  "nativeLinkRoots": 448,
+  "tests": [
+    "Check, JIT, build with --gc-sections and execute stdlib_net_engine.xl and xruntime_dynamic_fields.xl",
+    "Load all public functions and three extension link symbols from each library",
+    "Run xrt_snapshot_additions.c, stdlib_number_integer_only.xl, cgen_try_finally_pending_control.xl and currency_scalar.xl with JIT and standalone --gc-sections builds and check imported libraries",
+    "Build and execute xrt_snapshot_additions.c with default options, including a full-width divisor and remainder. Check executable dependencies."
+  ],
+  "linuxStandaloneDivision": "Native precompiled objects use XRT_INT128_FORCE_PORTABLE_DIVISION to avoid a libgcc dependency during TCC linking.",
+  "sdkSha256": {
+    "include/xrt.h": "de2141bd90ac867c505945d6d191642dc591a7481a68016a53f3225e5981c875",
+    "include/xruntime.h": "bd2c01a0953671cbffef83ed6db736445ad3252a52a56a08d96e15f31601d1ab",
+    "include/xruntime_features.h": "35ff6ab5bc4d7b5dcf5773efc2ffa4e9857aa48fb169c17683d3afdf15051372",
+    "include/xrt_decl.h": "47069dd1f04ef6bfce34b7955beece0f895d94db273da43da2ec46b20b2a030a",
+    "include/xruntime_decl.h": "3650ee34a618fdfc269c6f7f4ba2b6a7c44d125544e3eb86f863905b8fb1e0ba",
+    "include/xl6_host_xrt_symbols.h": "9f48a4666c11d0fa0dab7a8a5f17f8aa61e86431086e3fd6add3a397c771bb12"
+  }
+}
