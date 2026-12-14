@@ -1,0 +1,647 @@
+{
+  "diagnosis": {
+    "profilingOnly": true,
+    "xuiStdlibStageStartMs": 2089.055,
+    "xuiNextStageStartMs": 6544.15,
+    "xgeObservedSectionNameComparisons": 154824367
+  },
+  "scope": "Windows x64 compiler phase 1. Local development acceptance only. The Linux check covers the XHTTP package on the installed Linux compiler.",
+  "date": "2026-12-14",
+  "version": "0.6.2",
+  "evidenceRoot": "F:/CodexTestData/xlcompile1",
+  "archive": {
+    "directory": "delivery",
+    "archive": "xlang-0.6.2-compile-phase1-win_x64.zip",
+    "size": 56573531,
+    "files": 3518,
+    "sha256": "5ce21e426fe641861b4c8a860569b176b9acc09cdb6054bf415755d581034272"
+  },
+  "commits": [
+    "37b216c77",
+    "14b5932d2",
+    "db97216ee",
+    "22544361a",
+    "ff8ad602f",
+    "d93f529e1",
+    "51299cea1",
+    "123bc1636",
+    "1421ee49b"
+  ],
+  "build": {
+    "producer": "gcc (GCC) 16.2.0",
+    "compilerSha256": "51679c978312d3123c69671e52509ecee53671c4dd7b57c412619a17cb07e543",
+    "runtimeSha256": "6f7ed8d5513cfb3766fc441ebd10922f3c5fcdd45bf9aec32b16b47310ebe1e3",
+    "cliSha256": "99c29332e88d9e9028f474d8f7b429f054ef6f5ab14acdb1517c27b1b0bb2b5c",
+    "xrtSha256": "de2141bd90ac867c505945d6d191642dc591a7481a68016a53f3225e5981c875",
+    "xruntimeSha256": "bd2c01a0953671cbffef83ed6db736445ad3252a52a56a08d96e15f31601d1ab",
+    "xhttpHeaderSha256": "2a2061efd13fcc9bf360f625766298a675fcf07c537f1e0c94b5cad159991c6a",
+    "nativeSha256": {
+      "xhttp_native.dll": "fb705174693a70f0f2ab1e8b19fe3f513bae6e031793974bbe1dcacf5e7f7aa1",
+      "libxhttp_native.a": "aca4e297a71f9e2a0f77888c15298ed9ac2a36fd24607fd4ef59835c2cd2e8ec",
+      "libxhttp_adapters.a": "f8a7ca15b3feb1c7053d25b4969dc187643e4241e9d628b3a82a6adac1527cef"
+    },
+    "windowsAdapterSources": 19,
+    "XRTProfiles": [
+      "console",
+      "json"
+    ],
+    "backup": "build/xlcompile-20261214/xhttp"
+  },
+  "baseline": {
+    "compilerSha256": "576eacc9c24ef2198a77c46abd594ec32f09e17e7fd1cab9f8bbf08a51aa0675",
+    "sourceRevision": "87793f13b",
+    "recipe": "Same SDK, CLI, runtime, XHTTP header and link inputs. Restore pre-optimization implementations for standard library selection, imports, compiled-package scanning, IR verification, COFF lookup and profile dispatch. Retain unrelated link guards. Use source adapters. Re-linking the unmodified candidate with its original image base reproduced the installed DLL byte for byte.",
+    "objects": {
+      "28": {
+        "baseline": "aacde8f4389cfa5c1235c734857027f26cce5c30319fe103bf57e724d7dd7cba",
+        "optimized": "d35946c9c6b78140871e83cb7c90e9bd2fc193ffd0e37b93cf63b3a194e27932"
+      },
+      "1347": {
+        "baseline": "9953b20239241752b9db8a01961988692f6bf958bc398f60a103242ed84db5ac",
+        "optimized": "eb1484b2ee9d23f084f3b77166fa30d5a7d2b0e555384d05532eebb15f813489"
+      },
+      "1357": {
+        "baseline": "73ca4f13115777c86a08732d5a7680587858a81f13890912490f2cf9bb93569b",
+        "optimized": "6234f07ae0ad5956814c6e6e15087979bba25a3447a377e64c1c90e9ae3a5074"
+      },
+      "1358": {
+        "baseline": "165660c0275ba0d594bb4e4ca546194a08ff5cf09fc669995dd081c4619ac837",
+        "optimized": "250f137629d4bb4a680207e9011e16c8ea52c665493e34a59877b0835ad8ca90"
+      },
+      "1369": {
+        "baseline": "f60c4de294b881f862447d503c001c85ce5abe2b9f6f3bcd77ebcbe56580cbad",
+        "optimized": "97fab64c45b2babab932e2c5cdba95bdca83619499a0bb28f1aa10b7ec405c74"
+      },
+      "1382": {
+        "baseline": "744022e3814cafeb47a4a5759a1dcde11b159762f19c0a55fa34d872b227a917",
+        "optimized": "c7824f819690b1dc642cdd0f6756bbcbebde61aec018bfc16d5b19546f7a9426"
+      }
+    }
+  },
+  "method": {
+    "command": "python -B tools/benchmark_xlang_compile.py --baseline F:/CodexTestData/xlcompile1/before/xl.exe --candidate F:/CodexTestData/xlcompile1/current/xl.exe --release F:/CodexTestData/xlcompile1/current --out F:/CodexTestData/xlcompile1/serial-pairs --rounds 4 --actions build run",
+    "timingColumns": [
+      "baselineMedianSeconds",
+      "candidateMedianSeconds",
+      "elapsedReductionPercent"
+    ],
+    "exeBytesColumns": [
+      "baselineFirst",
+      "candidateFirst"
+    ],
+    "sampling": "Fresh process per sample with alternating order. Build time excludes execution. Run includes JIT and program execution. File caches remain enabled. Concurrent measurements overlap other builds and regressions. Serial measurements follow them."
+  },
+  "serial": {
+    "path": "serial-pairs/results.json",
+    "sha256": "02a9c6c4073287ee96b85dad926df181017043b201b2868f3b1cfc61172348b1",
+    "rounds": 4,
+    "measurements": {
+      "hello-build": {
+        "wall": [
+          0.178888,
+          0.071636,
+          60.0
+        ],
+        "cpu": [
+          0.171875,
+          0.0625,
+          63.6
+        ],
+        "exeBytes": [
+          149504,
+          149504
+        ]
+      },
+      "hello-run": {
+        "wall": [
+          0.052079,
+          0.05023,
+          3.6
+        ],
+        "cpu": [
+          0.054688,
+          0.046875,
+          14.3
+        ]
+      },
+      "json-build": {
+        "wall": [
+          0.317593,
+          0.182423,
+          42.6
+        ],
+        "cpu": [
+          0.3125,
+          0.179688,
+          42.5
+        ],
+        "exeBytes": [
+          1272832,
+          1272832
+        ]
+      },
+      "json-run": {
+        "wall": [
+          0.195063,
+          0.171305,
+          12.2
+        ],
+        "cpu": [
+          0.109375,
+          0.09375,
+          14.3
+        ]
+      },
+      "acme-build": {
+        "wall": [
+          0.998386,
+          0.806303,
+          19.2
+        ],
+        "cpu": [
+          0.945312,
+          0.804688,
+          14.9
+        ],
+        "exeBytes": [
+          4854272,
+          4855808
+        ]
+      },
+      "acme-run": {
+        "wall": [
+          0.449546,
+          0.332291,
+          26.1
+        ],
+        "cpu": [
+          0.429688,
+          0.335938,
+          21.8
+        ]
+      },
+      "http-build": {
+        "wall": [
+          2.520333,
+          0.977757,
+          61.2
+        ],
+        "cpu": [
+          2.476562,
+          0.953125,
+          61.5
+        ],
+        "exeBytes": [
+          512512,
+          510976
+        ]
+      },
+      "http-run": {
+        "wall": [
+          1.919982,
+          0.466577,
+          75.7
+        ],
+        "cpu": [
+          1.90625,
+          0.453125,
+          76.2
+        ]
+      },
+      "xge-build": {
+        "wall": [
+          2.292114,
+          0.990656,
+          56.8
+        ],
+        "cpu": [
+          2.28125,
+          1.0,
+          56.2
+        ],
+        "exeBytes": [
+          258560,
+          258560
+        ]
+      },
+      "xge-run": {
+        "wall": [
+          0.991009,
+          0.565134,
+          43.0
+        ],
+        "cpu": [
+          0.984375,
+          0.5625,
+          42.9
+        ]
+      },
+      "game-build": {
+        "wall": [
+          4.113992,
+          2.593425,
+          37.0
+        ],
+        "cpu": [
+          4.085938,
+          2.5625,
+          37.3
+        ],
+        "exeBytes": [
+          6346752,
+          6346752
+        ]
+      },
+      "checkbox-build": {
+        "wall": [
+          35.128676,
+          11.130741,
+          68.3
+        ],
+        "cpu": [
+          34.75,
+          10.859375,
+          68.8
+        ],
+        "exeBytes": [
+          8571904,
+          8571904
+        ]
+      }
+    }
+  },
+  "concurrent": {
+    "path": "matched-pairs/results.json",
+    "sha256": "3a8b5c359f3b8ede0cddc2e62ef28e2a90a5cb7a1725946b33e79623ef665fbd",
+    "rounds": 4,
+    "measurements": {
+      "hello-build": {
+        "wall": [
+          0.661884,
+          0.145213,
+          78.1
+        ],
+        "cpu": [
+          0.234375,
+          0.117188,
+          50.0
+        ],
+        "exeBytes": [
+          149504,
+          149504
+        ]
+      },
+      "hello-run": {
+        "wall": [
+          0.100476,
+          0.157859,
+          -57.1
+        ],
+        "cpu": [
+          0.070312,
+          0.070312,
+          0.0
+        ]
+      },
+      "json-build": {
+        "wall": [
+          0.586974,
+          0.439836,
+          25.1
+        ],
+        "cpu": [
+          0.476562,
+          0.296875,
+          37.7
+        ],
+        "exeBytes": [
+          1272832,
+          1272832
+        ]
+      },
+      "json-run": {
+        "wall": [
+          0.256695,
+          0.236847,
+          7.7
+        ],
+        "cpu": [
+          0.171875,
+          0.171875,
+          0.0
+        ]
+      },
+      "acme-build": {
+        "wall": [
+          1.855267,
+          1.62169,
+          12.6
+        ],
+        "cpu": [
+          1.515625,
+          1.257812,
+          17.0
+        ],
+        "exeBytes": [
+          4855808,
+          4857344
+        ]
+      },
+      "acme-run": {
+        "wall": [
+          1.175568,
+          0.973968,
+          17.1
+        ],
+        "cpu": [
+          0.6875,
+          0.554688,
+          19.3
+        ]
+      },
+      "http-build": {
+        "wall": [
+          4.579783,
+          1.676573,
+          63.4
+        ],
+        "cpu": [
+          3.382812,
+          1.3125,
+          61.2
+        ],
+        "exeBytes": [
+          512512,
+          510976
+        ]
+      },
+      "http-run": {
+        "wall": [
+          3.321318,
+          1.154877,
+          65.2
+        ],
+        "cpu": [
+          2.679688,
+          0.679688,
+          74.6
+        ]
+      },
+      "xge-build": {
+        "wall": [
+          5.835336,
+          2.430542,
+          58.3
+        ],
+        "cpu": [
+          3.414062,
+          1.609375,
+          52.9
+        ],
+        "exeBytes": [
+          258560,
+          258560
+        ]
+      },
+      "xge-run": {
+        "wall": [
+          1.949985,
+          1.349931,
+          30.8
+        ],
+        "cpu": [
+          1.5,
+          0.890625,
+          40.6
+        ]
+      },
+      "game-build": {
+        "wall": [
+          7.527822,
+          5.533635,
+          26.5
+        ],
+        "cpu": [
+          6.304688,
+          3.492188,
+          44.6
+        ],
+        "exeBytes": [
+          6346752,
+          6346752
+        ]
+      },
+      "checkbox-build": {
+        "wall": [
+          51.719948,
+          16.09829,
+          68.9
+        ],
+        "cpu": [
+          44.9375,
+          13.34375,
+          70.3
+        ],
+        "exeBytes": [
+          8571904,
+          8572416
+        ]
+      }
+    }
+  },
+  "checks": {
+    "windowsXhttpCases": 105,
+    "windowsXhttpJitRuns": 210,
+    "windowsXhttpStandaloneRuns": 313,
+    "installedXhttpCases": 7,
+    "linuxXhttpCases": [
+      "headers-language",
+      "headers-oom",
+      "body",
+      "derive-origin",
+      "multipart",
+      "host-contract"
+    ],
+    "compiledPackageRows": 24,
+    "coffRows": 25,
+    "projectionRows": 20,
+    "profileCases": 6,
+    "portableCases": [
+      "console",
+      "json",
+      "xacme",
+      "xhttp",
+      "2048",
+      "checkbox"
+    ],
+    "graphicsFrames": 2,
+    "updatedXge": {
+      "scope": "New XGE and XUI package bytes landed after the benchmark SDK was frozen. The installed compiler and XHTTP binaries were unchanged. All six examples were rerun from the installed runtime using the refreshed packages.",
+      "cases": 6,
+      "benchXgeManifestSha256": "eaa684374949ca311e597858f1b64a8132089060ceaeaa103c62bc8af14ca684",
+      "runtimeXgeManifestSha256": "6aed88c3b3712edc10cf982ad5b894bf97c9e39a441ab4590a186ed2b727a6c7",
+      "changedInventoryEntries": 32
+    },
+    "cgen": {
+      "scope": "Front-end and IR builds prior to the two XRT profiles. Same absolute source paths. Compare exit status, diagnostics, and generated C digest.",
+      "before": "79bf34c3c4e79c5b77124cec17023d2b7c3aa19f65baf535220de57845c4c713",
+      "after": "ddf2615b4c8611800bd6ad1b50e775e8b576cc21e05a5c8688254ab03b1a2b29",
+      "cases": 2051,
+      "accepted": 1826,
+      "rejected": 225,
+      "differences": 0,
+      "replayedPairs": 60,
+      "reason": "The first comparison included 48 XUI outputs with a changed dependency and one baseline import allocation failure. Both compilers were rerun for the affected group against identical frozen XGE/XUI packages. The original and replay receipts are retained."
+    },
+    "rebuiltCompiler": {
+      "compilerSha256": "41a3112082f737f88a1b987e62d73adc8821558cb0ccd1e3367bd8603ff6914d",
+      "scope": "Recompiled Win64 compiler translation units from ff8ad602f with the updated profile tools, XHTTP staged with the later b9bf0c6d header. Rebuilt the matching CLI as well. Reused xl.dll from the paired SDK. This separate proof is not the archived binary.",
+      "cliSha256": "3e98ce22bb6ea7af89b3c48584aaea3556315968cea9ee2ac33df92a822378ac",
+      "cases": 6,
+      "profileCases": 5,
+      "xhttpCases": 4
+    }
+  },
+  "knownIssues": [
+    "foreign_pack_ir.c expects an IR rejection when a projection uses a different legal field identifier. The baseline and optimized verifier both accept it. The actual C compiler rejects the missing field in both builds. The original test remains unchanged.",
+    "An early Windows build and two tests hit the OS commit limit. The compiler was rebuilt one translation unit at a time with the matching CLI. Cases were rerun with memory available."
+  ],
+  "reports": [
+    {
+      "path": "profile.log",
+      "sha256": "c271607d133b9641834dc0341193b1d7c400f03baa83488e95d4863c74d9a4f4"
+    },
+    {
+      "path": "stats/xge.log",
+      "sha256": "09b4da90b2b68e69ff9f35907128d61cb201df9bbff2a6e01c0f39d3df812a21"
+    },
+    {
+      "path": "stats/tcc-coff.inc",
+      "sha256": "c9a118c151887cba7a9e06a26311957077ab9e23fc47dd87b1f03a71a6e75220"
+    },
+    {
+      "path": "clean/build/tmp/isolated-xlc/records.jsonl",
+      "sha256": "82ba004eb7d3d4ee371d884096c9dc5886715e850d6970cf89779dea895ebfd7"
+    },
+    {
+      "path": "postfix/relinked.rsp",
+      "sha256": "50c56c62931060a1f761ba07feb67ecd2a65f30d83cd697ffb90daee1968d79e"
+    },
+    {
+      "path": "clean-final.log",
+      "sha256": "0a956c00a76c700ae72bfd54f75e72442d434ba064bc68241d2e9e44498dc533"
+    },
+    {
+      "path": "liveprofiles3/profiles.json",
+      "sha256": "96c9e4e0d24eacf83e1abc9db28362db96016278e1106fdbaae834ef7f2016e7"
+    },
+    {
+      "path": "current-compack/results.json",
+      "sha256": "14376c8243af9e88165b2a69836487dda387c2ebe308374bdaa5d94159ba9946"
+    },
+    {
+      "path": "tcc-comdat2/results.json",
+      "sha256": "d24b6d6fef0c225ecee2dbb816828eaf214bbef745d9510231357f011210f7f2"
+    },
+    {
+      "path": "current-projection/results.json",
+      "sha256": "e14f106f8ffd72f3fbd14cb5505f95e214b5b1acf12ede26a644468b64024090"
+    },
+    {
+      "path": "final-ir.log",
+      "sha256": "7c1ee77b34a53ee33d9b670d95d0eef9fa805df630916ced543016fd5ed4101c"
+    },
+    {
+      "path": "mut-orig.log",
+      "sha256": "12e3d6ed19cda83d9ebdec3357e2339681349dfb0ac876280ca48c6108adabdb"
+    },
+    {
+      "path": "pack-proof/results.json",
+      "sha256": "582867f41fab1a2ac56a81236b3e2794314af56ede839de284f429b9e3145357"
+    },
+    {
+      "path": "inplace-http/report.json",
+      "sha256": "aef187752bcc455bb3f6181f575a43ff1a0c26d63b6f7c4256c7b9a057a732e2"
+    },
+    {
+      "path": "current105/state.json",
+      "sha256": "eea25d9175868f5887f5b20d70bbedbab68172ae62dff693dbafc63130a4a89d"
+    },
+    {
+      "path": "qual-lin/report.json",
+      "sha256": "f90ecd13041f3e0c4815a776cbd64b98ee129e5259c4fd29a2596bccf6c166f6"
+    },
+    {
+      "path": "current-http/build.json",
+      "sha256": "50c8515852f6f44de7d737efbca926b9cfe6d19247c7ac35d4bf6b336ac81a1c"
+    },
+    {
+      "path": "before-http/build.json",
+      "sha256": "07bfef6c65c5c50c5d93b269da5e4a546b76d7ee0473fa15f46215fc1dc85fc6"
+    },
+    {
+      "path": "delivery/receipt.json",
+      "sha256": "46a25fb64c5a1bd7eacc2fc23ea05be4959eea2e09c19d3ebc540c3de96537ce"
+    },
+    {
+      "path": "current-receipt.json",
+      "sha256": "1589a18d58da9ea69017e12f65cd63b5796f0f3eb28de0be711a3ca19704d106"
+    },
+    {
+      "path": "before/inputs.json",
+      "sha256": "f9d8357b21b38e50a958f719662ddc17173c9b48b10afa30f450649be046f2fe"
+    },
+    {
+      "path": "runtime-proof/receipt.json",
+      "sha256": "dcd7bb7704f95680d9a6777ea80204815c34c28222f7df6262fb0f4df5c93236"
+    },
+    {
+      "path": "runtime-proof/inventory.json",
+      "sha256": "37994fcf80870caa006c8c97fcd67b6f4c771f7919d486ebd3f1b710bd0a8f9c"
+    },
+    {
+      "path": "http-final-marker/report.json",
+      "sha256": "91e418c0a6d8d653783d0c52d6857d0f3cc48b8f67ab68a6453536f0040fb897"
+    },
+    {
+      "path": "test-im/orig.json",
+      "sha256": "ce7063ee8476260cd6f0348ed7d923bcfe46b8e0be4b24851b660393460be204"
+    },
+    {
+      "path": "test-im/im.json",
+      "sha256": "abb7eb0954ff4e49718a71993a32d128e9ff555ffc0864fdfcab3a89d38d2cb8"
+    },
+    {
+      "path": "replay/verified.json",
+      "sha256": "ca62a991222d0bf27ce79245ed912c28c88f0eee3c8961072c17eefb37d17b58"
+    },
+    {
+      "path": "replay/baseline.json",
+      "sha256": "a505847819511b5cea1c3ff9b7db9237ff802e7d627e83f5031462fc65ee6ce6"
+    },
+    {
+      "path": "replay/candidate.json",
+      "sha256": "a505847819511b5cea1c3ff9b7db9237ff802e7d627e83f5031462fc65ee6ce6"
+    },
+    {
+      "path": "postfix/probes/receipt.json",
+      "sha256": "1b22e842255f7d4b8d06084c74645d24e85f34231746b45a632660d4fc4d8de3"
+    },
+    {
+      "path": "postfix/compiled.json",
+      "sha256": "cc10e369c794b573c5c19f27b549c93dc6b826607852c375c2d9760fd9d17120"
+    },
+    {
+      "path": "clean-profiles/profiles.json",
+      "sha256": "d4cec03cb9ab4d9845a22266b5b8d3e14d47ba307044b71911b22ce70901e37c"
+    },
+    {
+      "path": "clean-http/report.json",
+      "sha256": "94b42c94bfc168f69c2f9cab168088eeeaea867682c9a3ad474f96c3d1a63544"
+    },
+    {
+      "path": "postfix/staged/build.json",
+      "sha256": "09b3f0bd61a169b783006c4a4d66ce7492d797f05e3440b3bdde3c64d92aa789"
+    }
+  ]
+}
