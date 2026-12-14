@@ -1,0 +1,113 @@
+import "xredis" as redis
+
+func parse(bytes input) as redis.Reply
+    auto reader = redis.ReplyReader.open()
+    try
+        auto frame = reader.feed(input)
+        if frame == null then throw RuntimeError "expected reply" end
+        assert int(reader.consumed) == input.length
+        reader.finish()
+        return frame
+    finally
+        reader.close()
+    end
+end
+
+func fragments()
+    auto config = redis.ReplyReader.configInit()
+    auto limits = config.Reader
+    assert limits.Protocol == redis.XREDIS_RESP3 and limits.Flags == c_uint(0)
+    assert limits.MaxDepth == c_size(64) and limits.MaxFeedBytes == c_size(65536)
+    assert limits.MaxFrameBytes == uint64(67108864) and limits.MaxBulkBytes == uint64(16777216)
+    assert limits.MaxLineBytes == uint64(65536) and limits.MaxValues == uint64(1000000)
+    assert limits.MaxContainerItems == uint64(1000000) and config.MaxOwnedBytes == c_size(67108864)
+    auto reader = redis.ReplyReader.open(config)
+    assert reader.feed(b"*2\r\n:123\r\n$5\r\nhe") == null
+    auto partial = reader.info()
+    assert partial.Reader.FrameValues == uint64(3) and partial.Reader.OpenContainers == c_size(1)
+    assert partial.PartialNodes == c_size(3) and partial.PartialPayloadBytes == c_size(5)
+    assert partial.PartialReservedBytes > c_size(0) and partial.PeakOwnedBytes >= partial.PartialReservedBytes
+    auto frame = reader.feed(b"llo\r\n:2\r\n")
+    if frame == null then throw RuntimeError "missing array" end
+    assert reader.consumed == c_size(5)
+    auto finished = reader.info()
+    assert finished.PartialNodes == c_size(0) and finished.PartialReservedBytes == c_size(0)
+    assert finished.Reader.CompletedFrames == uint64(1) and finished.Reader.LastFrameValues == uint64(3)
+    assert finished.Reader.LastFrameBytes == uint64(21) and finished.Reader.FrameBytes == uint64(0)
+    reader.reset()
+    assert reader.consumed == c_size(0) and reader.info().Reader.StreamBytes == uint64(0)
+    reader.close()
+    auto alias = frame
+    auto retained = frame.retain()
+    auto info = frame.info()
+    assert info.Nodes == c_size(3) and info.PayloadBytes == c_size(8)
+    assert info.PeakBytes >= info.ReservedBytes and info.ReservedBytes > c_size(0)
+    frame.release()
+    bool expired = false
+    try
+        auto wrong = alias.info()
+    catch Error
+        expired = true
+    end
+    assert expired
+    auto root, empty = retained.get(info.Root)
+    assert root.ChildCount == c_size(2) and empty == null
+    auto first, number = retained.get(root.FirstChild)
+    assert first.Integer == int64(123) and (number ?? b"") == b"123"
+    auto second, text = retained.get(first.Next)
+    assert uint64(second.Next) == redis.XREDIS_REPLY_NONE
+    retained.release()
+    assert (text ?? b"") == b"hello"
+end
+
+func scalars()
+    auto reply = parse(b"*11\r\n$-1\r\n*-1\r\n_\r\n$0\r\n\r\n#t\r\n,1.250\r\n(12345678901234567890\r\n!3\r\nerr\r\n=7\r\ntxt:abc\r\n-ERR data\r\n~0\r\n")
+    auto bulk, a = reply.get(c_size(1))
+    auto arrayNull, b = reply.get(c_size(2))
+    auto resp3, c = reply.get(c_size(3))
+    auto empty, d = reply.get(c_size(4))
+    assert bulk.Type == redis.XREDIS_REPLY_BULK_STRING and bulk.Flags == redis.XREDIS_REPLY_NULL_VALUE
+    assert arrayNull.Type == redis.XREDIS_REPLY_ARRAY and arrayNull.Flags == redis.XREDIS_REPLY_NULL_VALUE
+    assert resp3.Type == redis.XREDIS_REPLY_NULL and empty.Type == redis.XREDIS_REPLY_BULK_STRING
+    assert empty.Flags == c_uint(0) and a == null and b == null and c == null and d == null
+    auto truth, raw = reply.get(c_size(5))
+    assert truth.Boolean and (raw ?? b"") == b"t"
+    auto number, lexeme = reply.get(c_size(6))
+    assert (lexeme ?? b"") == b"1.250" and reply.doubleValue(c_size(6)) == 1.25
+    auto big, digits = reply.get(c_size(7))
+    assert big.Type == redis.XREDIS_REPLY_BIG_NUMBER and (digits ?? b"") == b"12345678901234567890"
+    auto failure, errorText = reply.get(c_size(8))
+    assert failure.Type == redis.XREDIS_REPLY_BULK_ERROR and (errorText ?? b"") == b"err"
+    auto formatted, original = reply.get(c_size(9))
+    assert formatted.Type == redis.XREDIS_REPLY_VERBATIM and (original ?? b"") == b"txt:abc"
+    auto serverError, message = reply.get(c_size(10))
+    assert serverError.Type == redis.XREDIS_REPLY_SIMPLE_ERROR and (message ?? b"") == b"ERR data"
+    auto members, ignored = reply.get(c_size(11))
+    assert members.Type == redis.XREDIS_REPLY_SET and members.ChildCount == c_size(0)
+    reply.release()
+end
+
+func metadata()
+    auto reply = parse(b"|1\r\n+ttl\r\n:7\r\n|0\r\n>2\r\n+notice\r\n$?\r\n;2\r\nab\r\n;3\r\nc\x00d\r\n;0\r\n")
+    auto info = reply.info()
+    assert info.Root == c_size(4) and info.Nodes == c_size(7)
+    auto push, empty = reply.get(info.Root)
+    assert push.Type == redis.XREDIS_REPLY_PUSH and push.ChildCount == c_size(2)
+    auto attr, a = reply.get(push.Attributes)
+    assert attr.Type == redis.XREDIS_REPLY_ATTRIBUTE and attr.ChildCount == c_size(2)
+    auto other, b = reply.get(attr.Next)
+    assert other.ChildCount == c_size(0) and uint64(other.Next) == redis.XREDIS_REPLY_NONE
+    auto name, text = reply.get(push.FirstChild)
+    auto payload, raw = reply.get(name.Next)
+    assert (text ?? b"") == b"notice" and payload.Flags == redis.XREDIS_REPLY_STREAMED
+    assert payload.Length == uint64(5) and (raw ?? b"") == b"abc\x00d"
+    reply.release()
+end
+
+func main(...) as int
+    fragments()
+    scalars()
+    metadata()
+    println("xredis owned replies, metadata, scalar forms and lifetimes passed")
+    return 0
+end

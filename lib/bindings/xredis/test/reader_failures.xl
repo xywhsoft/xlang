@@ -1,0 +1,86 @@
+import "xredis" as redis
+
+func refusals()
+    for mode in range(3)
+        int calls = 0
+        auto handler = func(redis.ReadEvent event) as c_int
+            calls += 1
+            if calls != 1 then return redis.XREDIS_READ_NEXT end
+            if mode == 0 then return redis.XREDIS_READ_FAIL end
+            if mode == 1 then return c_int(99) end
+            throw RuntimeError "event handler failed"
+        end
+        auto reader = redis.Reader.open(handler)
+        try
+            int failed = 0
+            for attempt in range(2)
+                try
+                    auto ignored = reader.feed(b"+ok\r\n")
+                catch Error cause
+                    if mode == 2 and attempt == 0 then
+                        assert cause.message == "event handler failed"
+                    else
+                        assert cause.domain == "xrt.redis" and cause.code == redis.XREDIS_READER_CALLBACK
+                    end
+                    assert reader.info().Error == redis.XREDIS_READER_CALLBACK
+                    if attempt == 0 then
+                        assert reader.consumed == c_size(1)
+                    else
+                        assert reader.consumed == c_size(0)
+                    end
+                    failed += 1
+                end
+            end
+            assert failed == 2 and calls == 1
+            reader.reset()
+            assert reader.feed(b"+ok\r\n") == redis.XREDIS_READER_READY
+            reader.finish()
+        finally
+            reader.close()
+        end
+    end
+end
+
+func protocol()
+    auto cfg = redis.Reader.configInit()
+    cfg.Protocol = redis.XREDIS_RESP2
+    auto handler = func(redis.ReadEvent event) as c_int
+        return redis.XREDIS_READ_NEXT
+    end
+    auto reader = redis.Reader.open(cfg, handler)
+    try
+        int failures = 0
+        try
+            auto bad = reader.feed(b"#t\r\n")
+        catch Error failure
+            assert failure.code == redis.XREDIS_READER_PROTOCOL
+            failures += 1
+        end
+        reader.reset()
+        assert reader.feed(b"$4\r\nab") == redis.XREDIS_READER_MORE
+        try
+            reader.finish()
+        catch Error failure
+            assert failure.code == redis.XREDIS_READER_TRUNCATED
+            failures += 1
+        end
+        reader.reset()
+        try
+            auto outOfBounds = reader.feed(b"", c_size(1))
+        catch Error failure
+            assert failure.code == redis.XREDIS_READER_ARGUMENT
+            failures += 1
+        end
+        assert failures == 3 and reader.info().StreamBytes == uint64(0)
+        assert reader.feed(b":1\r\n") == redis.XREDIS_READER_READY
+    finally
+        reader.close()
+    end
+end
+
+func main(...) as int
+    refusals()
+    protocol()
+    println("xredis callback errors, protocol and reset passed")
+    return 0
+end

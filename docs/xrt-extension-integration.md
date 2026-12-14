@@ -94,7 +94,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 3 | `xsmtp` | `xmail` | 已核对 43 个 C 函数，依赖 25 个邮件符号。独立包和 SMTP 语言接口待接入。 |
 | 4 | `xcron` | | 表达式与日历的 9 个原生入口通过双端 JIT、独立 AOT、分配失败及成本对照。调度器的 7 个入口在隔离原型中完成双端 AOT 和 Linux JIT，Windows JIT 待解决。本地时区和旧 `crontab` 迁移待完成 |
 | 4 | `xmqtt` | | 228 个原生入口已纳入双端动态库与静态归档候选。TCP、TLS、WS 和 WSS 客户端覆盖数字地址、主机名、预设端点、会话、持久化及 MQTT 5 增强认证。自动重连支持按代租约、订阅意图和原生日志恢复。TCP、TLS、WS 和 WSS 服务端支持混合监听、原生授权、TLS 证书策略和 MQTT 5 增强认证。服务端支持离线快照恢复、保留消息在线提交、在线会话及合并事务。客户端已升级流移交以及旧 `mqtt` 迁移继续处理。历史 Inbox 恢复沿用原生离线接口 |
-| 4 | `xredis` | | 已核对 215 个原生函数。命令测长和写入两个函数通过 Windows、Linux 的源码、动态库和静态归档候选验收。回复读取、客户端、集群等 213 个接口及旧 `redis` 迁移待完成。[命令回执](../dev/release-materials/provenance/xrt-xredis-command-candidate-20261214.json) |
+| 4 | `xredis` | | 已核对全部 215 个原生函数，映射 21 个函数、55 个常量和 1 个事件回调。命令、事件读取和完整回复通过双平台源码与原生候选检查。其余 194 个函数、旧包退役和正式交付待完成。[回复回执](../dev/release-materials/provenance/xrt-xredis-reply-candidate-20261214.json) |
 | 4 | `xrpc` | | 按模块核对客户端和双向通信 |
 | 4 | `xrudp` | | 独立验证可靠传输和资源退场 |
 | 4 | `xssh` | | 升级现有源码绑定并补齐接口 |
@@ -403,9 +403,9 @@ python tools/check_xmail_bench.py --xl $xl --workload locals --linkage static --
 
 [两个例子](../lib/bindings/xredis/README.md)先测量 PING 的长度，再用现有缓冲区写含零字节和换行的 SET。两者直接接收 `array<bytes>`，不扫描终止符。上游 `xredisCommandSize` 和 `xredisCommandWrite` 失败时均不提交输出，因此允许抛出原生异常。[内联适配](../lib/bindings/xredis/include/xlang_xredis.h)只把布尔状态转成 `@c_output` 所要求的整数状态。用原始布尔签名直接声明时，两端编译器都拒绝不匹配的 ABI。
 
-[检查工具](../tools/check_xredis.py)将完整的 215 个函数、123 个结构或枚举、387 个字段、18 个别名、12 个回调类型、268 个枚举值和 29 个宏与目标平台真实 C 声明比较。完整目标文件在 Windows 和 Linux 分别引用 105 和 107 个已登记的 XRT 符号。Linux 多出 `xrtNetEngineBackendInfo` 和 `xrtNetStreamSendRefs`。两个候选包仅启用命令模块，只需宿主的 `xrtSetErrorInfo`。两端已在 XRT `9d278380` 的独立源码树运行原版 `test_command`，覆盖 10,000 组随机命令、重叠、溢出和诊断分配失败。另在本地 `94d315dd` 重新生成全部 50 个扩展头，结果与 `9d278380` 一致，`xwork` 仍有两份合并头未同步。
+[检查工具](../tools/check_xredis.py)将完整的 215 个函数、123 个结构或枚举、387 个字段、18 个别名、12 个回调类型、268 个枚举值和 29 个宏与目标平台真实 C 声明比较。完整目标文件在 Windows 和 Linux 分别引用 105 和 107 个已登记的 XRT 符号。Linux 多出 `xrtNetEngineBackendInfo` 和 `xrtNetStreamSendRefs`。首轮的两个候选包仅启用命令模块，只需宿主的 `xrtSetErrorInfo`。两端已在 XRT `9d278380` 的独立源码树运行原版 `test_command`，覆盖 10,000 组随机命令、重叠、溢出和诊断分配失败。另在本地 `94d315dd` 重新生成全部 50 个扩展头，结果与 `9d278380` 一致，`xwork` 仍有两份合并头未同步。
 
-每端 3 个测试和 2 个示例均通过源码 JIT 与独立 AOT。将原生包从压缩包恢复后，每端再通过 33 项检查，含 3 项错误绑定拒绝测试。下游静态与动态共享模块都在同一进程内调用两次并卸载。另有 10 项故意更改签名、类型、布局及常量的 C 负例被拒绝。[分配失败检查](../lib/bindings/xredis/test/command_allocations.xl)中，预算 0 和 1 分别影响连续测量与写入的两次分配。失败时保留原缓冲区，解除数组固定后可重试。每种链接方式下 8 轮分配和释放各 304 次，存活对象与字节数未增长。
+首轮每端 3 个测试和 2 个示例均通过源码 JIT 与独立 AOT。将原生包从压缩包恢复后，每端再通过 33 项检查，含 3 项错误绑定拒绝测试。下游静态与动态共享模块都在同一进程内调用两次并卸载。另有 10 项故意更改签名、类型、布局及常量的 C 负例被拒绝。[分配失败检查](../lib/bindings/xredis/test/command_allocations.xl)中，预算 0 和 1 分别影响连续测量与写入的两次分配。失败时保留原缓冲区，解除数组固定后可重试。每种链接方式下 8 轮分配和释放各 304 次，存活对象与字节数未增长。
 
 [手写 C](../lib/bindings/xredis/bench/reference.c)与 [xlang](../lib/bindings/xredis/bench/command.xl)使用同一份原生实现、同一条 31 字节 SET 命令，输入和输出预先准备好。每个场景交替启动 21 对进程，测量首次操作和随后 1,000 次。每次检查返回长度，写入后在计时外验证所有字节。未计入进程启动、模块初始化和动态符号绑定。下表是静态、动态两种链接的中位数范围，单位为微秒。
 
@@ -426,6 +426,34 @@ python tools/stage_xredis_native.py --sdk "$homeDir/include" --host-include "$ho
 python tools/check_xredis.py --xl $xl --xrt D:/GIT/xrt --out "$out/native"
 python tools/check_xrt_shared_consumer.py --xl $xl --package xredis --case command_contract --expected "xredis binary command and prefix checks passed" --out "$out/shared"
 python tools/check_xredis_bench.py --xl $xl --linkage static --pairs 21 --warm 1000 --out "$out/static"
+```
+
+## Redis 增量读取与回复树
+
+本轮的 [xredis 候选](../lib/bindings/xredis/README.md)包含命令、事件读取和完整回复三个模块。[映射检查](../tools/check_xredis.py)按模块选择 21 个原生函数、55 个常量、7 组共 55 个字段和一个回调类型。另有 [12 个检查工具测试](../tools/test_check_xredis.py)。上游原版 `test_reader`、`test_reply` 和 `test_command` 均以远端 `9d278380` 的独立源码在两端执行。本地复核到 `7f1d8454` 时，扩展源码和已提交的扩展头与远端相同。运行包使用各自回执指定的宿主 SDK。
+
+[ReplyReader](../lib/bindings/xredis/src/reply.xl) 按调用借用输入，支持从上次未消费的偏移继续读取。原生读取器只在整帧就绪时交付一个独立强引用。适配代码为读取器增加一份状态记录，使抛出原生异常后仍能读取已消费数。未进入原生调用的预留失败保留上次进度。正常等待更多数据与工作预算耗尽返回空值，通过 `status` 区分。已完成的回复可跨读取器重置和关闭继续读取。[跨线程测试](../lib/bindings/xredis/test/reply_handoff.xl)在交接前保留独立引用，工作线程读取后释放。节点查询保留属性链、重复键与顺序，返回指针以外的元数据并复制选中节点的载荷。
+
+[Reader](../lib/bindings/xredis/src/reader.xl) 在创建时持有并登记闭包引用。事件只在回调内有效，调用 `data()` 才复制字节。已验证回调暂停后从零长度输入恢复、已交付事件不重放、回调内读取状态、拒绝重入修改和关闭、原始回调异常与后续终止状态。原生创建和销毁分别映射为 `open` 和 `close`，保留 xlang 的构造与析构语法。`XREDIS_REPLY_NONE` 在本轮的两个 64 位目标均以 `uint64` 表示。
+
+每端 9 个测试与 6 个示例分别通过 30 项源码和 93 项原生包检查。后者从 28 个文件的压缩包还原，含自动、静态、动态选择及 3 项错误绑定检查。两端各有 19 个 ABI 负例被拒绝。回复和事件两种下游共享模块均按两种链接方式连续调用两次，再检查物理卸载。[故障检查](../lib/bindings/xredis/test/reply_allocations.xl)在已有半帧时观察到 3 个调用前预留失败和 2 个原生解析分配失败。前者保留原半帧，后者释放部分存储并保留内存错误。在两端每种链接方式下，完整回复和事件流程的首次成功预算分别为 17 和 12。8 轮逐次故障和重试各有 5,368 次分配和等量释放。
+
+[性能对照](../lib/bindings/xredis/bench/reply.xl)与[手写 C](../lib/bindings/xredis/bench/reference.c)使用同一原生实现和 19 字节的双元素数组。每端每种链接方式和场景交替启动 21 对进程。计时不含进程启动、绑定和输入准备。下表是预热后 256 次操作的每次耗时中位数范围，单位为微秒。每批各创建和销毁一次读取器，单节点场景在计时前已完成解析。
+
+| 场景 | Windows C | Windows xlang | Linux C | Linux xlang |
+| --- | ---: | ---: | ---: | ---: |
+| 事件回调统计两段数据 | 0.131–0.186 | 17.930–21.029 | 0.147–0.168 | 6.893–17.376 |
+| 解析、检查三个节点并释放 | 3.406–3.832 | 13.292–14.152 | 1.101–3.211 | 4.756–9.891 |
+| 取单节点并核对四字节 | 0.016–0.0164 | 3.058–3.296 | 0.011–0.015 | 1.107–2.117 |
+
+事件流程每批 C 分配 1 次，xlang 分配 10 次，还有回调进入退出、临时视图有效性检查和闭包管理。整帧首次操作分配 5 次和 10 次，预热后每帧平均分配 3.008 次和 5.020 次，包括回复所有权登记及释放。查询节点时 C 直接借用，xlang 每次还分配一次并复制四字节。当前未达到零额外开销。[首次与预热结果、输入和样本索引](../dev/release-materials/provenance/xrt-xredis-reply-candidate-20261214.json)
+
+复测时沿用上一节的隔离工具链，动态链接的基准将 `static` 换为 `dynamic` 并使用新目录。
+
+```powershell
+python tools/check_xrt_shared_consumer.py --xl $xl --package xredis --case reply_contract --expected "xredis owned replies, metadata, scalar forms and lifetimes passed" --out "$out/shared-replies"
+python tools/check_xrt_shared_consumer.py --xl $xl --package xredis --case reader_contract --expected "xredis event pause, scoped data and reentry passed" --out "$out/shared-events"
+python tools/check_xredis_bench.py --xl $xl --workload reply --linkage static --pairs 21 --warm 256 --out "$out/reply-static"
 ```
 
 ## 验收

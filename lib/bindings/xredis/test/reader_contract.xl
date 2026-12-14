@@ -1,0 +1,107 @@
+import "xredis" as redis
+
+class Seen
+    redis.ReadEvent? last = null
+    redis.Reader? reader = null
+    int events = 0
+    int rejected = 0
+    bytes data = b""
+end
+
+func paused()
+    auto state = Seen()
+    auto handler = func(redis.ReadEvent event) as c_int
+        state.events += 1
+        state.last = event
+        assert event.type == redis.XREDIS_REPLY_INTEGER and event.depth == c_size(0)
+        if event.kind == redis.XREDIS_READ_BEGIN then
+            assert event.length == redis.XREDIS_LENGTH_UNKNOWN and event.data() == null
+        elseif event.kind == redis.XREDIS_READ_DATA then
+            state.data = event.data() ?? b""
+        else
+            assert event.kind == redis.XREDIS_READ_END and event.integer == int64(42)
+            assert event.length == uint64(2) and event.flags == c_uint(0)
+        end
+        return redis.XREDIS_READ_PAUSE
+    end
+    auto reader = redis.Reader.open(handler)
+    try
+        bytes wire = b":42\r\n"
+        int offset = 0
+        for step in range(3)
+            assert reader.feed(wire, c_size(offset)) == redis.XREDIS_READER_PAUSED
+            offset += int(reader.consumed)
+            assert reader.info().Paused
+            auto previous = state.last
+            if previous == null then throw RuntimeError "missing event" end
+            bool expired = false
+            try
+                auto raw = previous.data()
+            catch Error
+                expired = true
+            end
+            assert expired
+        end
+        assert offset == 5 and state.events == 3 and state.data == b"42"
+        assert reader.feed(b"") == redis.XREDIS_READER_READY and reader.consumed == c_size(0)
+        assert state.events == 3 and not reader.info().Paused
+        reader.finish()
+        reader.reset()
+        assert reader.info().CompletedFrames == uint64(0) and reader.consumed == c_size(0)
+    finally
+        reader.close()
+    end
+end
+
+func inside()
+    auto state = Seen()
+    auto handler = func(redis.ReadEvent event) as c_int
+        auto reader = state.reader
+        if reader == null then throw RuntimeError "reader missing" end
+        state.events += 1
+        assert reader.info().Error == redis.XREDIS_READER_OK
+        if event.kind == redis.XREDIS_READ_END then
+            assert event.boolean
+            return redis.XREDIS_READ_NEXT
+        end
+        if event.kind != redis.XREDIS_READ_BEGIN then return redis.XREDIS_READ_NEXT end
+        for op in range(4)
+            try
+                if op == 0 then
+                    auto nested = reader.feed(b"+nested\r\n")
+                elseif op == 1 then
+                    reader.reset()
+                elseif op == 2 then
+                    reader.finish()
+                else
+                    reader.close()
+                end
+            catch Error failure
+                assert failure.domain == "xrt.redis" and failure.code == redis.XREDIS_READER_STATE
+                state.rejected += 1
+            end
+        end
+        return redis.XREDIS_READ_NEXT
+    end
+    auto cfg = redis.Reader.configInit()
+    cfg.MaxFeedBytes = c_size(2)
+    auto reader = redis.Reader.open(cfg, handler)
+    state.reader = reader
+    try
+        assert reader.feed(b"#t\r\n") == redis.XREDIS_READER_YIELD
+        assert reader.consumed == c_size(2)
+        assert reader.feed(b"#t\r\n", c_size(2)) == redis.XREDIS_READER_READY
+        assert state.rejected == 4 and state.events == 3
+        reader.finish()
+    finally
+        reader.close()
+        state.reader = null
+    end
+end
+
+func main(...) as int
+    paused()
+    inside()
+    println("xredis event pause, scoped data and reentry passed")
+    return 0
+end

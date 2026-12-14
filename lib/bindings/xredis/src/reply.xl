@@ -1,0 +1,136 @@
+export const c_uint XREDIS_RESP2 = 2
+export const c_uint XREDIS_RESP3 = 3
+
+export const c_uint XREDIS_REPLY_SIMPLE_STRING = 1
+export const c_uint XREDIS_REPLY_SIMPLE_ERROR = 2
+export const c_uint XREDIS_REPLY_INTEGER = 3
+export const c_uint XREDIS_REPLY_BULK_STRING = 4
+export const c_uint XREDIS_REPLY_ARRAY = 5
+export const c_uint XREDIS_REPLY_NULL = 6
+export const c_uint XREDIS_REPLY_BOOLEAN = 7
+export const c_uint XREDIS_REPLY_DOUBLE = 8
+export const c_uint XREDIS_REPLY_BIG_NUMBER = 9
+export const c_uint XREDIS_REPLY_BULK_ERROR = 10
+export const c_uint XREDIS_REPLY_VERBATIM = 11
+export const c_uint XREDIS_REPLY_MAP = 12
+export const c_uint XREDIS_REPLY_ATTRIBUTE = 13
+export const c_uint XREDIS_REPLY_SET = 14
+export const c_uint XREDIS_REPLY_PUSH = 15
+export const c_uint XREDIS_REPLY_NULL_VALUE = 1
+export const c_uint XREDIS_REPLY_STREAMED = 2
+export const uint64 XREDIS_LENGTH_UNKNOWN = 18446744073709551615
+export const c_uint XREDIS_READER_LEGACY_NAN = 1
+export const uint64 XREDIS_REPLY_NONE = 18446744073709551615
+
+export const c_uint XREDIS_READER_OK = 0
+export const c_uint XREDIS_READER_ARGUMENT = 1001
+export const c_uint XREDIS_READER_STATE = 1002
+export const c_uint XREDIS_READER_PROTOCOL = 1003
+export const c_uint XREDIS_READER_LIMIT = 1004
+export const c_uint XREDIS_READER_CALLBACK = 1005
+export const c_uint XREDIS_READER_TRUNCATED = 1006
+
+export const c_uint XREDIS_REPLY_OK = 0
+export const c_uint XREDIS_REPLY_ARGUMENT = 2001
+export const c_uint XREDIS_REPLY_STATE = 2002
+export const c_uint XREDIS_REPLY_PROTOCOL = 2003
+export const c_uint XREDIS_REPLY_LIMIT = 2004
+export const c_uint XREDIS_REPLY_MEMORY = 2005
+export const c_uint XREDIS_REPLY_TRUNCATED = 2006
+
+export const c_int XREDIS_REPLY_ERROR = -1
+export const c_int XREDIS_REPLY_MORE = 0
+export const c_int XREDIS_REPLY_READY = 1
+export const c_int XREDIS_REPLY_YIELD = 2
+
+export extern "xredisreaderconfig" struct ReaderConfig @header("xlang_xredis_reply.h")
+    c_size Size
+    c_uint Protocol
+    c_uint Flags
+    c_size MaxDepth
+    uint64 MaxFrameBytes
+    uint64 MaxBulkBytes
+    uint64 MaxLineBytes
+    uint64 MaxContainerItems
+    uint64 MaxValues
+    c_size MaxFeedBytes
+end
+
+export extern "xredisreaderinfo" struct ReaderInfo @header("xlang_xredis_reply.h")
+    c_size Size
+    uint64 StreamBytes
+    uint64 FrameBytes
+    uint64 FrameValues
+    uint64 LastFrameBytes
+    uint64 LastFrameValues
+    uint64 CompletedFrames
+    c_size OpenContainers
+    bool Paused
+    c_uint Error
+    uint64 ErrorOffset
+end
+
+export extern "xredisreplyreaderconfig" struct ReplyReaderConfig @header("xlang_xredis_reply.h")
+    c_size Size
+    ReaderConfig Reader
+    c_size MaxOwnedBytes
+end
+
+export extern "xredisreplyreaderinfo" struct ReplyReaderInfo @header("xlang_xredis_reply.h")
+    c_size Size
+    ReaderInfo Reader
+    c_uint Error
+    c_size PartialNodes
+    c_size PartialPayloadBytes
+    c_size PartialReservedBytes
+    c_size PeakOwnedBytes
+end
+
+export extern "xredisreplyinfo" struct ReplyInfo @header("xlang_xredis_reply.h")
+    c_size Size
+    c_size Root
+    c_size Nodes
+    c_size PayloadBytes
+    c_size ReservedBytes
+    c_size PeakBytes
+end
+
+export extern "XL6RedisReplyValue" struct ReplyValue @header("xlang_xredis_reply.h")
+    c_uint Type
+    c_uint Flags
+    uint64 Length
+    int64 Integer
+    bool Boolean
+    c_size ChildCount
+    c_size FirstChild
+    c_size Next
+    c_size Attributes
+end
+
+extern "xredisReplyRelease" @header("xlang_xredis_reply.h") @no_raise @nonblocking @c_result("local_drop") func _releaseReply(Reply reply)
+extern "xl6RedisReplyReaderDestroy" @header("xlang_xredis_reply.h") @no_raise @nonblocking @c_result("local_drop") func _destroyReplyReader(ReplyReader reader)
+
+export extern "xredisreply*" class Reply @header("xlang_xredis_reply.h") @lifetime("owned") @policy("xl6RedisReplyPolicy")
+    native point handle
+
+    extern "xl6RedisReplyRetain" @no_raise @c_result("owned_view") @factory(1,0,_releaseReply) func retain() as Reply
+    extern "xl6RedisReplyInfo" @no_raise @c_const(0) @c_output(1,1) @c_output_size(1,"Size") func info() as ReplyInfo
+    extern "xl6RedisReplyGet" @no_raise @c_const(0) @c_outputs(2,3) @c_status(1) @c_output_view(3,"bytes") func get(c_size index) as (ReplyValue,bytes?)
+    extern "xl6RedisReplyDouble" @no_raise @c_const(0) @c_output(2,1) func doubleValue(c_size index) as c_double
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func release()
+end
+
+export extern "XL6RedisReplyReader*" class ReplyReader @header("xlang_xredis_reply.h") @lifetime("owned") @policy("xl6RedisReplyReaderPolicy")
+    native point handle
+
+    static extern "xl6RedisReplyReaderConfigInit" @no_raise @c_output(0,1) func configInit() as ReplyReaderConfig
+    static extern "xl6RedisReplyReaderCreate" @no_raise @c_null(0,"const xredisreplyreaderconfig*") @c_result("owned_view") @factory(1,0,_destroyReplyReader) func open() as ReplyReader
+    static extern "xl6RedisReplyReaderCreate" @no_raise @c_ref(0) @c_result("owned_view") @factory(1,0,_destroyReplyReader) func open(ReplyReaderConfig config) as ReplyReader
+    extern "xl6RedisReplyReaderFeed" @no_raise @c_bytes_view(0) @c_result("owned_view") @factory(3,0,_releaseReply) func feed(bytes input, c_size offset=0) as Reply?
+    extern "Status" @c_field get status() as c_int
+    extern "Consumed" @c_field get consumed() as c_size
+    extern "xl6RedisReplyReaderInfo" @no_raise @c_const(0) @c_output(1,1) @c_output_size(1,"Size") func info() as ReplyReaderInfo
+    extern "xl6RedisReplyReaderReset" @no_raise @c_result("bool_status") func reset()
+    extern "xl6RedisReplyReaderFinish" @no_raise @c_result("bool_status") func finish()
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

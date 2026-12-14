@@ -10,5 +10,8 @@ typedef struct RedisHeap {
 
 void xredisBenchHeap(RedisHeap* output);
 double xredisBenchRun(void* buffer, size_t capacity, bool write, size_t count);
+double xredisBenchEvents(xbytesview input, size_t count);
+double xredisBenchReplies(xbytesview input, size_t count);
+double xredisBenchGet(const xredisreply* reply, size_t count);
 
 #endif

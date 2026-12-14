@@ -1,0 +1,172 @@
+import "xredis" as redis
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+extern "xmemdebugsnapshot" struct HeapSnapshot @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heapSnapshot() as HeapSnapshot
+
+func owned()
+    auto reader = redis.ReplyReader.open()
+    try
+        assert reader.feed(b"*2\r\n:1\r\n$5\r\nhe") == null
+        auto frame = reader.feed(b"llo\r\n")
+        if frame == null then throw RuntimeError "missing reply" end
+        auto keep = frame.retain()
+        frame.release()
+        auto node, data = keep.get(c_size(2))
+        assert (data ?? b"") == b"hello"
+        keep.release()
+        reader.finish()
+    finally
+        reader.close()
+    end
+end
+
+func events()
+    int count = 0
+    auto callback = func(redis.ReadEvent event) as c_int
+        count += 1
+        if event.kind == redis.XREDIS_READ_DATA then
+            auto data = event.data()
+            assert data != null
+        end
+        return redis.XREDIS_READ_NEXT
+    end
+    auto reader = redis.Reader.open(callback)
+    try
+        assert reader.feed(b"+OK\r\n") == redis.XREDIS_READER_READY
+        reader.finish()
+        assert count == 3
+    finally
+        reader.close()
+    end
+end
+
+func sweep(bool streaming) as int
+    for budget in range(128)
+        bool failed = false
+        bool injected = false
+        assert failAfter(uint64(budget))
+        try
+            if streaming then
+                events()
+            else
+                owned()
+            end
+        catch Error
+            failed = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert failed == injected
+        if not failed then return budget end
+        if streaming then
+            events()
+        else
+            owned()
+        end
+    end
+    throw RuntimeError "no successful budget"
+end
+
+func replyBudget()
+    auto reader = redis.ReplyReader.open()
+    int preflight = 0
+    int terminal = 0
+    bool done = false
+    try
+        for budget in range(32)
+            reader.reset()
+            assert reader.feed(b"*2\r\n:1\r\n") == null
+            auto before = reader.info()
+            assert before.PartialNodes == c_size(2)
+            bool failed = false
+            bool triggered = false
+            redis.Reply? result = null
+            assert failAfter(uint64(budget))
+            try
+                result = reader.feed(b"$90\r\n012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789\r\n")
+            catch Error
+                failed = true
+            finally
+                triggered = failureTriggered()
+                clearFailure()
+            end
+            assert triggered == failed
+            if not failed then
+                if result == null then throw RuntimeError "missing complete frame" end
+                result.release()
+                done = true
+                break
+            end
+            auto state = reader.info()
+            assert result == null
+            if state.Error == redis.XREDIS_REPLY_MEMORY then
+                assert state.PartialNodes == c_size(0) and state.PartialReservedBytes == c_size(0)
+                assert reader.status == redis.XREDIS_REPLY_ERROR
+                assert state.Reader.StreamBytes == before.Reader.StreamBytes + uint64(reader.consumed)
+                terminal += 1
+            else
+                // The compiler reserves the result root before calling XRT.
+                assert state.Error == redis.XREDIS_REPLY_OK and state.PartialNodes == before.PartialNodes
+                assert state.Reader.StreamBytes == before.Reader.StreamBytes
+                preflight += 1
+            end
+            reader.reset()
+            auto ok = reader.feed(b"+OK\r\n")
+            if ok == null then throw RuntimeError "retry did not recover" end
+            ok.release()
+        end
+        assert done and preflight > 0 and terminal > 0
+    finally
+        reader.close()
+    end
+end
+
+func main(...) as int
+    replyBudget()
+    owned()
+    events()
+    auto a = sweep(false)
+    auto b = sweep(true)
+    assert a >= 6 and b >= 4
+    auto start = heapSnapshot()
+    for i in range(8)
+        assert sweep(false) == a
+        assert sweep(true) == b
+    end
+    auto finish = heapSnapshot()
+    assert start.Enabled and finish.Enabled
+    assert finish.AllocCount > start.AllocCount
+    assert finish.AllocCount - start.AllocCount == finish.FreeCount - start.FreeCount
+    assert finish.LiveCount == start.LiveCount and finish.LiveBytes == start.LiveBytes
+    assert finish.DoubleFreeCount == start.DoubleFreeCount and finish.InvalidFreeCount == start.InvalidFreeCount
+    assert finish.OverflowCount == start.OverflowCount and finish.UnderflowCount == start.UnderflowCount
+    assert finish.UseAfterFreeCount == start.UseAfterFreeCount
+    println("xredis readers and replies allocation recovery passed")
+    return 0
+end

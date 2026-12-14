@@ -1,4 +1,4 @@
-"""Audit all xredis declarations and run the command binding on a real xlang toolchain."""
+"""Audit all xredis declarations and run the RESP codec on a real xlang toolchain."""
 
 import argparse
 import hashlib
@@ -13,15 +13,100 @@ from check_xjwt import ROOT, run, sha256
 from inventory_xrt_extlibs import BASELINE, DEFAULT_OUT, inventory, render
 from snapshot_xrt_extlibs import read_blobs
 from stage_xjwt_dynamic import write_text, xrt_imports
-from xrt_declaration_probe import declaration_probe
+from xrt_declaration_probe import declaration_probe, field_name
 
 
 PACKAGE = BINDINGS / "xredis"
 HOST = ROOT / "src/runtime/xl6_host_xrt_symbols.h"
 CONTRACTS = {"command_contract": "xredis binary command and prefix checks passed",
              "command_failures": "xredis command errors and retry passed",
-             "command_allocations": "xredis allocation recovery passed"}
-EXAMPLES = {"ping": "PING 14", "binary_set": "SET 31"}
+             "command_allocations": "xredis allocation recovery passed",
+             "reply_contract": "xredis owned replies, metadata, scalar forms and lifetimes passed",
+             "reply_handoff": "xredis immutable handoff and final release passed",
+             "reply_failures": "xredis terminal errors, limits, EOF and recovery passed",
+             "reader_contract": "xredis event pause, scoped data and reentry passed",
+             "reader_failures": "xredis callback errors, protocol and reset passed",
+             "reply_allocations": "xredis readers and replies allocation recovery passed"}
+EXAMPLES = {"ping": "PING 14", "binary_set": "SET 31", "read_reply": "payload bytes 5",
+            "read_events": "payload bytes 5", "reply_pipeline": "sum 83", "reply_map": "k 1\nk 2"}
+
+
+MODULES = ("COMMAND", "READER", "REPLY")
+
+
+def selected(items):
+    guards = {f"if defined(XREDIS_FEATURE_XREDIS_{module})" for module in MODULES}
+    return {name: rows for name, rows in items.items() if guards.intersection(rows[0]["guards"])}
+
+
+def language_mapping(table, manifest):
+    artifact = manifest["artifact"]
+    if set(artifact["xrtModules"]) != {"XRT_MODULE_CORE", "XRT_MODULE_ATOMIC", "XRT_MODULE_NUMBER_FLOAT"}:
+        raise ValueError("review Redis codec module requirements")
+    if set(artifact["cSources"]) != {"native/xredis.c", "native/reply.c", "native/reader.c"}:
+        raise ValueError("review Redis codec sources")
+    language = "\n".join((PACKAGE / name).read_text(encoding="utf8") for name in artifact["xlSources"])
+    adapter = "\n".join(p.read_text(encoding="utf8") for p in [
+        *sorted((PACKAGE / "include").glob("*.h")),
+        *(PACKAGE / name for name in artifact["cSources"] if name != "native/xredis.c")])
+    entries = re.findall(r"^export const (?:c_int|c_uint|uint64) (XREDIS_\w+) = (-?\d+)$", language, re.M)
+    constants = dict(entries)
+    expected = selected(table["enumerators"]).keys() | selected(table["macros"]).keys()
+    if len(entries) != len(constants) or constants.keys() != expected:
+        raise ValueError(f"review Redis constant mappings: {sorted(constants.keys() ^ expected)}")
+    groups = {"Command": ("size", "write"),
+              "Reader": ("configInit", "open", "close", "reset", "info", "feed", "finish"),
+              "ReplyReader": ("configInit", "open", "close", "reset", "info", "feed", "finish"),
+              "Reply": ("retain", "release", "info", "get", "doubleValue")}
+    mapping = {}
+    for group, methods in groups.items():
+        block, = re.findall(rf'^export (?:extern "[^"]+" )?class {group}\b[^\n]*\n(.*?)^end$', language, re.M | re.S)
+        for method in methods:
+            suffix = {"open": "Create", "close": "Destroy", "doubleValue": "Double"}.get(
+                method, method[0].upper() + method[1:])
+            native = "xredis" + group + suffix
+            target = "xl6ForeignViewCloseV1" if method in ("close", "release") else "xl6Redis" + group + suffix
+            matches = re.findall(rf'^    (?:static )?extern "{target}" .* func {method}\(.*$', block, re.M)
+            if len(matches) != (2 if method == "open" else 1):
+                raise ValueError(f"missing or ambiguous method: {group}.{method}")
+            if method in ("close", "release"):
+                if not all('@c_control(0)' in line for line in matches) or not re.search(rf'\b{native}\(', adapter):
+                    raise ValueError(f"missing release: {native}")
+            else:
+                body = re.search(rf'\b{target}\([^{{;]*\)\s*{{(.*?)^\}}', adapter, re.M | re.S)
+                if not body or len(re.findall(rf'\b{native}\(', body[1])) != 1:
+                    raise ValueError(f"review calls to {native}")
+            mapping[native] = group + "." + method
+    if mapping.keys() != selected(table["functions"]).keys():
+        raise ValueError("incomplete Redis codec API")
+    callback, = table["callbacks"]["xredisreadproc"]
+    if (callback["declaration"] != "typedef xredisreadaction (*xredisreadproc)(const xredisreadevent* Event, ptr User);"
+            or language.count('@lifetime("callback")') != 1 or 'export typedef ReadProc = func(ReadEvent) as c_int' not in language
+            or language.count(',-1,"XL6RedisReadOwner",2)') != 2 or ".TraceRaw = traceReader" not in adapter
+            or ".RequestClose = idle" not in adapter or "owner->Hold(" not in adapter or "reader->Owner.Drop(" not in adapter):
+        raise ValueError("review Redis callback ABI and ownership")
+    fields = {}
+    for name, (record,) in selected(table["records"]).items():
+        if record["kind"] == "enum":
+            continue
+        expected = [field_name(f) for f in record["fieldDeclarations"]]
+        if name == "xredisreadevent":
+            actual = re.findall(r'extern "(\w+)" @c_field get ', language.split("class ReadEvent ")[1].split("\nend")[0])
+            if "return event->Data;" not in adapter:
+                raise ValueError("read event data is missing")
+            actual.append("Data")
+        else:
+            typename = "XL6RedisReplyValue" if name == "xredisreplyvalue" else name
+            block, = re.findall(rf'^export extern "{typename}" struct [^\n]+\n(.*?)^end$', language, re.M | re.S)
+            actual = re.findall(r"^    \w+ (\w+)$", block, re.M)
+            if name == "xredisreplyvalue":
+                if re.findall(r"\bnode\.(\w+)", adapter) != [*actual, "Data"] or '@c_output_view(3,"bytes")' not in language:
+                    raise ValueError("review reply metadata and payload")
+                actual.insert(5, "Data")
+        if actual != expected:
+            raise ValueError(f"review {name} fields: {actual}, expected {expected}")
+        fields[name] = actual
+    return mapping, constants, fields
 
 
 def lock_inputs(xrt, out):
@@ -52,20 +137,8 @@ def audit(xrt, sdk, out):
     table = lock_inputs(xrt, out)
     env = dict(os.environ)
     flags = ["gcc", "-std=gnu11", "-O2", "-Wall", "-Wextra", "-Werror", "-I", sdk, "-I", PACKAGE / "include"]
-    language = (PACKAGE / "src/command.xl").read_text(encoding="utf8")
-    constants = dict(re.findall(r"^export const c_int (XREDIS_\w+) = (\d+)$", language, re.M))
-    command = {key for key in table["enumerators"] if key.startswith("XREDIS_COMMAND_")}
-    if not command or constants.keys() != command:
-        raise ValueError("incomplete command constants")
-    adapter = (PACKAGE / "include/xlang_xredis.h").read_text(encoding="utf8")
-    mapping = {}
-    for name, method in (("xredisCommandSize", "size"), ("xredisCommandWrite", "write")):
-        widened = name.replace("xredis", "xl6Redis")
-        if (not re.search(rf'static extern "{widened}" .* func {method}\(.*\) as c_size$', language, re.M)
-                or not re.search(rf'static inline int {widened}\([^{{]+\)\s*{{\s*return {name}\(', adapter)):
-            raise ValueError(f"missing command binding: {name}")
-        mapping[name] = "Command." + method
-
+    manifest = json.loads((PACKAGE / "xlang.package.json").read_bytes())
+    mapping, constants, fields = language_mapping(table, manifest)
     single = (PACKAGE / "vendor/xredis.h").read_text(encoding="utf8")
     # The feature table normally precedes declarations in an upstream build.
     modules = sorted(set(re.findall(r"^#define (XRT_MODULE_\w+)", single, re.M)))
@@ -73,7 +146,9 @@ def audit(xrt, sdk, out):
     write_text(full, "".join("#define " + key + "\n" for key in modules) +
                '#include <xrt.h>\n#define XREDIS_MODULE_ALL\n#define XREDIS_IMPLEMENTATION\n#include "../vendor/xredis.h"\n')
     probe = out / "abi.c"
-    write_text(probe, declaration_probe(table, constants, include='#include "full.c"', api="XREDIS_API"))
+    # The declaration probe compares unsigned sentinels through long long.
+    witness = {k: "-1" if v == "18446744073709551615" else v for k, v in constants.items()}
+    write_text(probe, declaration_probe(table, witness, include='#include "full.c"', api="XREDIS_API"))
     run([*flags, "-fsyntax-only", probe], out, env)
     catalog = set(re.findall(r"^XL6_HOST_XRT_SYMBOL\((\w+)\)$", HOST.read_text(encoding="utf8"), re.M))
 
@@ -88,25 +163,26 @@ def audit(xrt, sdk, out):
                     missing=sorted(set(imports) - catalog), objectSha256=sha256(obj))
 
     complete = compile_object(full, out / "full.o", [], table["functions"].keys())
-    manifest = json.loads((PACKAGE / "xlang.package.json").read_bytes())
     options = ["-D" + key for key in manifest["artifact"]["xrtModules"]]
-    candidate = compile_object(PACKAGE / "native/xredis.c", out / "command.o", options, mapping.keys())
+    candidate = compile_object(PACKAGE / "native/xredis.c", out / "codec.o", options, mapping.keys())
     if candidate["missing"]:
-        raise ValueError("command module requires missing host symbols")
+        raise ValueError("Redis codec requires missing host symbols")
     result = dict(revision=table["revision"], sdkSha256=sha256(sdk / "xrt.h"), hostSha256=sha256(HOST),
                   inventorySha256=sha256(out / "xredis.json"), probeSha256=sha256(probe), unitSha256=sha256(full),
                   compiler=run(["gcc", "--version"], out, env).splitlines()[0], coreModules=modules,
                   counts={key: len(table[key]) for key in ("functions", "aliases", "records", "macros",
                                                            "enumerators", "callbacks", "callbackFields")},
                   fields=sum(len(r[0].get("fieldDeclarations", [])) for r in table["records"].values()),
-                  diagnostic=complete, command=candidate, mapping=mapping, constants=constants,
+                  diagnostic=complete, codec=candidate, mapping=mapping, constants=constants, codecFields=fields,
                   unmapped=sorted(table["functions"].keys() - mapping.keys()))
     write_text(out / "report.json", json.dumps(result, indent=2, sort_keys=True) + "\n")
     return result
 
 
 def check_installed(package):
-    for name in ("src/command.xl", "include/xlang_xredis.h", "vendor/xredis.h", "vendor/LICENSE",
+    artifact = json.loads((PACKAGE / "xlang.package.json").read_bytes())["artifact"]
+    for name in (*artifact["xlSources"], *(p for p in artifact["cSources"] if p != "native/xredis.c"),
+                 *(p.relative_to(PACKAGE) for p in (PACKAGE / "include").glob("*.h")), "vendor/xredis.h", "vendor/LICENSE",
                  *(f"examples/{name}.xl" for name in EXAMPLES)):
         if sha256(package / name) != sha256(PACKAGE / name):
             raise ValueError(f"restage the native xredis package before testing {name}")

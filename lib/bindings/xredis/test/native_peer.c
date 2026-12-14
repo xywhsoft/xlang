@@ -42,8 +42,8 @@ bool xredisRejectBadHost(void)
     if (xl6XredisNativeBindV1(&bad, missing, &absent) != XREDIS_HOST_CONTRACT ||
         attempts || absent) return false;
     if (xl6XredisNativeBindV1(&good, missing, &absent) != XREDIS_HOST_SYMBOL ||
-        attempts != 1 || !absent || strcmp(absent, "xrtSetErrorInfo")) return false;
+        attempts != 1 || !absent || strcmp(absent, XL6_XREDIS_FIRST_SYMBOL)) return false;
     attempts = 0;
     return xl6XredisNativeBindV1(&good, different, &absent) == XREDIS_HOST_RUNTIME &&
-        attempts == 1 && absent == NULL;
+        attempts == XL6_XREDIS_REQUIRED_COUNT && absent == NULL;
 }

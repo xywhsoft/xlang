@@ -1,0 +1,130 @@
+import "xredis" as redis
+
+func invalid(redis.ReplyReaderConfig config)
+    bool rejected = false
+    try
+        auto reader = redis.ReplyReader.open(config)
+        reader.close()
+    catch Error failure
+        assert failure.domain == "xrt.redis"
+        assert failure.code == redis.XREDIS_REPLY_ARGUMENT or failure.code == redis.XREDIS_READER_ARGUMENT
+        rejected = true
+    end
+    assert rejected
+end
+
+func terminal(redis.ReplyReaderConfig config, bytes wire, c_uint errorCode, bool eof=false)
+    auto reader = redis.ReplyReader.open(config)
+    try
+        int caught = 0
+        try
+            auto frame = reader.feed(wire)
+            if eof then reader.finish() end
+        catch Error failure
+            assert failure.domain == "xrt.redis" and failure.code == errorCode
+            caught += 1
+        end
+        auto info = reader.info()
+        assert info.Error == errorCode
+        assert info.PartialNodes == c_size(0) and info.PartialPayloadBytes == c_size(0)
+        assert info.PartialReservedBytes == c_size(0)
+        assert uint64(reader.consumed) == info.Reader.StreamBytes
+        if not eof then assert reader.status == redis.XREDIS_REPLY_ERROR end
+        try
+            auto refused = reader.feed(b"+ok\r\n")
+        catch Error failure
+            assert failure.code == errorCode and reader.consumed == c_size(0)
+            caught += 1
+        end
+        assert caught == 2
+        reader.reset()
+        auto clean = reader.info()
+        assert clean.Error == redis.XREDIS_REPLY_OK and clean.PeakOwnedBytes == c_size(0)
+        assert clean.Reader.StreamBytes == uint64(0) and clean.Reader.ErrorOffset == uint64(0)
+        if config.MaxOwnedBytes > c_size(1) then
+            auto value = reader.feed(b":1\r\n")
+            if value == null then throw RuntimeError "reset did not recover" end
+            value.release()
+            reader.finish()
+        end
+    finally
+        reader.close()
+    end
+end
+
+func limits()
+    auto cfg = redis.ReplyReader.configInit()
+    terminal(cfg, b"*2\r\n+hello\r\n$2\r\nab!\r\n", redis.XREDIS_REPLY_PROTOCOL)
+    terminal(cfg, b"|0\r\n", redis.XREDIS_REPLY_TRUNCATED, true)
+    terminal(cfg, b"$5\r\nhi", redis.XREDIS_REPLY_TRUNCATED, true)
+    auto settings = cfg.Reader
+    settings.Protocol = redis.XREDIS_RESP2
+    cfg.Reader = settings
+    terminal(cfg, b"_\r\n", redis.XREDIS_REPLY_PROTOCOL)
+    settings.Protocol = redis.XREDIS_RESP3
+    settings.MaxDepth = c_size(1)
+    cfg.Reader = settings
+    terminal(cfg, b"*1\r\n*1\r\n:1\r\n", redis.XREDIS_REPLY_LIMIT)
+    settings.MaxBulkBytes = uint64(2)
+    cfg.Reader = settings
+    terminal(cfg, b"$3\r\n", redis.XREDIS_REPLY_LIMIT)
+    cfg.MaxOwnedBytes = c_size(1)
+    terminal(cfg, b":1\r\n", redis.XREDIS_REPLY_LIMIT)
+    cfg.MaxOwnedBytes = c_size(0)
+    invalid(cfg)
+    cfg = redis.ReplyReader.configInit()
+    settings = cfg.Reader
+    settings.MaxFeedBytes = c_size(0)
+    cfg.Reader = settings
+    invalid(cfg)
+end
+
+func badAccess()
+    auto reader = redis.ReplyReader.open()
+    auto frame = reader.feed(b"*2\r\n,1e9999\r\n+ok\r\n")
+    if frame == null then throw RuntimeError "expected array" end
+    int failed = 0
+    try
+        auto bad, ignored = frame.get(c_size(3))
+    catch Error failure
+        assert failure.code == redis.XREDIS_REPLY_ARGUMENT
+        failed += 1
+    end
+    try
+        auto ignored = frame.doubleValue(c_size(2))
+    catch Error failure
+        assert failure.code == redis.XREDIS_REPLY_ARGUMENT
+        failed += 1
+    end
+    try
+        auto ignored = frame.doubleValue(c_size(1))
+    catch RangeError
+        failed += 1
+    end
+    auto number, lexeme = frame.get(c_size(1))
+    assert (lexeme ?? b"") == b"1e9999"
+    frame.release()
+    auto before = reader.consumed
+    try
+        auto bad = reader.feed(b"", c_size(1))
+    catch Error failure
+        assert failure.code == redis.XREDIS_REPLY_ARGUMENT
+        failed += 1
+    end
+    assert reader.consumed == before and reader.status == redis.XREDIS_REPLY_READY
+    reader.finish()
+    reader.close()
+    try
+        auto bad = reader.feed(b"")
+    catch Error
+        failed += 1
+    end
+    assert failed == 5
+end
+
+func main(...) as int
+    limits()
+    badAccess()
+    println("xredis terminal errors, limits, EOF and recovery passed")
+    return 0
+end

@@ -17,7 +17,7 @@
 #define REDIS_FIELD(Type, Field) offsetof(Type, Field), sizeof(((Type*)0)->Field)
 static const uint32 xl6RedisLayout[] = {
     REDIS_TYPE(xbytesview), REDIS_FIELD(xbytesview, Data), REDIS_FIELD(xbytesview, Size),
-    REDIS_TYPE(xrediscommanderror),
+#include "xredis_layout.inc"
 };
 #undef REDIS_TYPE
 #undef REDIS_FIELD

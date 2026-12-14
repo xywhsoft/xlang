@@ -1,0 +1,33 @@
+import "xredis" as redis
+
+func main(...) as int
+    // 一段输入里有两条回复。每次只将尚未读取的部分交给解析器。
+    auto config = redis.ReplyReader.configInit()
+    auto limits = config.Reader
+    limits.MaxFeedBytes = c_size(3)
+    config.Reader = limits
+    auto reader = redis.ReplyReader.open(config)
+    bytes wire = b":41\r\n:42\r\n"
+    int offset = 0
+    int sum = 0
+    try
+        while offset < wire.length
+            auto frame = reader.feed(wire, c_size(offset))
+            offset += int(reader.consumed)
+            if frame == null then
+                assert reader.status == redis.XREDIS_REPLY_YIELD
+                continue
+            end
+            auto item, raw = frame.get(frame.info().Root)
+            assert item.Type == redis.XREDIS_REPLY_INTEGER
+            sum += int(item.Integer)
+            frame.release()
+        end
+        reader.finish()
+        assert sum == 83
+        println("sum", sum)
+    finally
+        reader.close()
+    end
+    return 0
+end

@@ -1,0 +1,21 @@
+import "xredis" as redis
+
+func main(...) as int
+    auto reader = redis.ReplyReader.open()
+    // 第一段只有部分正文。等待更多字节，不发布半条回复。
+    assert reader.feed(b"$5\r\nhe") == null
+    assert reader.status == redis.XREDIS_REPLY_MORE and reader.consumed == c_size(6)
+    auto reply = reader.feed(b"llo\r\n")
+    if reply == null then throw RuntimeError "expected a complete reply" end
+    assert reader.status == redis.XREDIS_REPLY_READY
+    reader.finish()
+    reader.close()
+
+    // 完整回复已经拥有数据，关闭读取器后仍能读。
+    auto value, data = reply.get(reply.info().Root)
+    assert value.Type == redis.XREDIS_REPLY_BULK_STRING
+    reply.release()
+    assert (data ?? b"") == b"hello"
+    println("payload bytes", int(value.Length))
+    return 0
+end

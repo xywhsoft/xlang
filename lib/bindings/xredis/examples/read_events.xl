@@ -1,0 +1,22 @@
+import "xredis" as redis
+
+func main(...) as int
+    // 事件只在回调期间有效。这里仅统计正文长度。
+    int total = 0
+    auto count = func(redis.ReadEvent event) as c_int
+        if event.kind == redis.XREDIS_READ_DATA then
+            total += (event.data() ?? b"").length
+        end
+        return redis.XREDIS_READ_NEXT
+    end
+    auto reader = redis.Reader.open(count)
+    try
+        assert reader.feed(b"$5\r\nab") == redis.XREDIS_READER_MORE
+        assert reader.feed(b"cde\r\n") == redis.XREDIS_READER_READY
+        reader.finish()
+        println("payload bytes", total)
+    finally
+        reader.close()
+    end
+    return 0
+end

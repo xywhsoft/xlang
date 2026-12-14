@@ -1,0 +1,101 @@
+import "xredis" as redis
+
+extern "RedisHeap" struct Heap @header("reference.h")
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xredisBenchHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Heap
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+extern "xredisBenchEvents" @header("reference.h") @no_raise @c_bytes_view(0) func referenceEvents(bytes input, c_size count) as c_double
+extern "xredisBenchReplies" @header("reference.h") @no_raise @c_bytes_view(0) func referenceReplies(bytes input, c_size count) as c_double
+extern "xredisBenchGet" @header("reference.h") @no_raise @c_const(0) func referenceGet(redis.Reply reply, c_size count) as c_double
+
+func events(bytes input, int count)
+    int fragments = 0
+    auto handle = func(redis.ReadEvent event) as c_int
+        if event.kind == redis.XREDIS_READ_DATA then fragments += 1 end
+        return redis.XREDIS_READ_NEXT
+    end
+    auto reader = redis.Reader.open(handle)
+    for i in range(count)
+        assert reader.feed(input) == redis.XREDIS_READER_READY and int(reader.consumed) == input.length
+    end
+    reader.finish()
+    reader.close()
+    assert fragments == count * 2
+end
+
+func replies(bytes input, int count)
+    auto reader = redis.ReplyReader.open()
+    for i in range(count)
+        auto reply = reader.feed(input)
+        if reply == null then throw RuntimeError "expected reply" end
+        assert int(reader.consumed) == input.length and reply.info().Nodes == c_size(3)
+        reply.release()
+    end
+    reader.finish()
+    reader.close()
+end
+
+func measure(bool native, string operation, int count, bytes input)
+    c_double elapsed = 0
+    if operation == "get" then
+        auto reader = redis.ReplyReader.open()
+        auto reply = reader.feed(input)
+        reader.close()
+        if reply == null then throw RuntimeError "expected reply" end
+        auto before = heap()
+        if native then
+            elapsed = referenceGet(reply, c_size(count))
+        else
+            auto start = now()
+            for i in range(count)
+                auto value, data = reply.get(c_size(2))
+                assert value.Type == redis.XREDIS_REPLY_BULK_STRING and (data ?? b"") == b"A\x00B\xff"
+            end
+            elapsed = now() - start
+        end
+        auto after = heap()
+        reply.release()
+        assert elapsed >= 0
+        println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+        return
+    end
+    bool streaming = operation == "events"
+    auto before = heap()
+    if native then
+        if streaming then
+            elapsed = referenceEvents(input, c_size(count))
+        else
+            elapsed = referenceReplies(input, c_size(count))
+        end
+    else
+        if streaming then
+            auto start = now()
+            events(input, count)
+            elapsed = now() - start
+        else
+            auto start = now()
+            replies(input, count)
+            elapsed = now() - start
+        end
+    end
+    auto after = heap()
+    assert elapsed >= 0
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto opts = os.args()
+    assert opts.length == 4 and (opts[1] == "c" or opts[1] == "xlang")
+    assert opts[3] == "get" or opts[3] == "events" or opts[3] == "replies"
+    int count = int(opts[2])
+    assert count >= 1 and count <= 1000
+    bytes input = b"*2\r\n:42\r\n$4\r\nA\x00B\xff\r\n"
+    bool native = opts[1] == "c"
+    string operation = string(opts[3])
+    measure(native, operation, 1, input)
+    measure(native, operation, count, input)
+    return 0
+end

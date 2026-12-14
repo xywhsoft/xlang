@@ -1,4 +1,4 @@
-"""Stage matching static and hosted xredis command providers in a fresh package slot."""
+"""Stage matching static and hosted xredis RESP codec providers in a fresh package slot."""
 
 import argparse
 from copy import deepcopy
@@ -10,12 +10,22 @@ import shutil
 from tempfile import TemporaryDirectory
 
 from check_xjwt import ROOT, run, sha256
-from check_xredis import PACKAGE, audit
+from check_xredis import PACKAGE, audit, selected
+from xrt_declaration_probe import field_name
 from stage_xjwt_dynamic import exports_from_binary, write_text, xrt_imports
 from stage_xrt_source_package import stage
 
 
 HOSTED = PACKAGE / "hosted"
+
+
+def layout(table):
+    lines = []
+    for name, (row,) in sorted(selected(table["records"]).items()):
+        lines.append(f"    REDIS_TYPE({name}),")
+        for field in row.get("fieldDeclarations", []):
+            lines.append(f"    REDIS_FIELD({name}, {field_name(field)}),")
+    return "\n".join(lines) + "\n"
 
 
 def build(package, sdk, host_include, repository, out):
@@ -45,13 +55,22 @@ def build(package, sdk, host_include, repository, out):
     imports = xrt_imports(direct, out, env)
     defined = run(["nm", "-g", "--defined-only", direct], out, env)
     exports = sorted(set(re.findall(r"^\w+\s+T\s+(xredis[A-Z]\w+)$", defined, re.M)))
-    if exports != checked["command"]["exports"] or imports != checked["command"]["resident"]:
-        raise ValueError("xredis command object differs from the checked surface")
-    if imports != ["xrtSetErrorInfo"] or native["cSources"] != ["native/xredis.c"]:
-        raise ValueError("review the changed xredis command module closure")
+    if exports != checked["codec"]["exports"] or imports != checked["codec"]["resident"]:
+        raise ValueError("xredis codec object differs from the checked surface")
+    if not imports or "xrtSetErrorInfo" not in imports:
+        raise ValueError("xredis codec needs the host error domain")
+    adapters = {}
+    for name in native["cSources"]:
+        if name == "native/xredis.c":
+            continue
+        obj = out / (Path(name).stem + ".o")
+        run(["gcc", *flags, "-c", package / name, "-o", obj], out, env)
+        adapters[name] = {"sha256": sha256(obj), "imports": xrt_imports(obj, out, env)}
+    write_text(include / "xredis_layout.inc", layout(json.loads((out / "audit/xredis.json").read_bytes())))
     write_text(out / "xredis_slots.inc", "".join(f"XREDIS_HOST_SLOT({name})\n" for name in imports))
     write_text(out / "xredis_redirects.h", "".join(f"#undef {name}\n#define {name} (*host_{name})\n" for name in imports))
     write_text(include / "xredis_host_sha.h",
+               f'#define XL6_XREDIS_REQUIRED_COUNT {len(imports)}u\n#define XL6_XREDIS_FIRST_SYMBOL "{imports[0]}"\n'
                f'#define XL6_XREDIS_XRT_SHA256 "{xrt_sha}"\n#define XL6_XREDIS_SHA256 "{xredis_sha}"\n')
     shutil.copy2(HOSTED / "contract.h", include / "xredis_host.h")
     hosted = out / "xredis-hosted.o"
@@ -81,7 +100,7 @@ def build(package, sdk, host_include, repository, out):
     archive = static_dir / "libxredis_native.a"
     run(["ar", "rcs", archive, direct], out, env)
     shutil.copy2(HOSTED / "static_bootstrap.c", static_dir / "bootstrap.c")
-    static["artifact"]["cSources"] = ["bootstrap.c"]
+    static["artifact"]["cSources"] = [f"../../{name}" for name in native["cSources"]] + ["bootstrap.c"]
     static["artifact"]["includeDirs"] = ["../../include"]
     static["artifact"]["nativeLink"] = {"functionSections": True, "dataSections": True, "gcSections": True}
     static["links"] = [f"./{archive.name}"]
@@ -101,6 +120,7 @@ def build(package, sdk, host_include, repository, out):
         raise ValueError("an xredis native input changed during artifact construction")
     return {"platform": platform, "nativeCompiler": run(["gcc", "--version"], out, env).splitlines()[0],
             "sdkSha256": xrt_sha, "upstreamSha256": xredis_sha, "exports": shared_exports, "imports": imports,
+            "adapters": adapters, "layoutSha256": sha256(include / "xredis_layout.inc"),
             "auditSha256": sha256(audit_path), "contractSha256": sha256(include / "xredis_host.h"),
             "hostHeaderSha256": sha256(host_header),
             "archiveSha256": sha256(archive), "imageSha256": sha256(image),

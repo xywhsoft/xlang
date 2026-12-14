@@ -1,0 +1,24 @@
+import "xredis" as redis
+
+func main(...) as int
+    // RESP3 的 MAP 允许重复键。按链表顺序读取，每个键后面紧跟一个值。
+    auto reader = redis.ReplyReader.open()
+    auto reply = reader.feed(b"%2\r\n+k\r\n:1\r\n+k\r\n:2\r\n")
+    reader.close()
+    if reply == null then throw RuntimeError "incomplete map" end
+    try
+        auto root, payload = reply.get(reply.info().Root)
+        assert root.Type == redis.XREDIS_REPLY_MAP and root.Length == uint64(2)
+        auto index = root.FirstChild
+        while uint64(index) != redis.XREDIS_REPLY_NONE
+            auto key, name = reply.get(index)
+            auto value, raw = reply.get(key.Next)
+            assert (name ?? b"") == b"k"
+            println("k", int(value.Integer))
+            index = value.Next
+        end
+    finally
+        reply.release()
+    end
+    return 0
+end
