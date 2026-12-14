@@ -409,6 +409,7 @@ def main() -> int:
                 resources.append(Resource(virtual, root / "src/runtime" / name))
         for row in manifest_data["objects"]:
             if not compiler_catalog and row.get("product") != "xrt":continue
+            if not compiler_catalog and row.get("recipeSha256"):continue
             source = Path(row["source"])
             if hashlib.sha256(source.read_bytes()).hexdigest() != row["sha256"]:
                 raise RuntimeError("stale precompiled object: " + str(source))

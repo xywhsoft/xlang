@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Build ordinary target ELF objects for fixed language/TCC units; no embedded catalogs.
 
-Objects are target/compiler/profile bound. Ordinary generated C and selected
-XRT modules remain source compiled, preserving fine-grained deployment.
+Objects are target/compiler/profile bound. Trimmed XRT profiles match exact
+generated translation units. Other module sets keep their own fine-grained build.
 """
 from __future__ import annotations
-import argparse, hashlib, json, os, re, subprocess, struct
+import argparse, hashlib, json, os, re, shutil, subprocess, struct
 from pathlib import Path
 from runtime_layout import runtime_directory, source_directories
 
@@ -14,6 +14,36 @@ def run(command, root):
     p = subprocess.run([str(x) for x in command], cwd=root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     if p.returncode:
         raise RuntimeError(" ".join(map(str, command))+"\n"+p.stdout.decode("utf-8", "replace"))
+
+
+def compile_trimmed_profiles(root, cc, dist, out):
+    """Build plain executable objects with the catalog's actual implementation headers."""
+    if os.name != "nt":
+        return []
+    directory = out / "trimmed-native"
+    sdk = directory / "__xl_runtime"
+    sdk.mkdir(parents=True, exist_ok=True)
+    for path in ("lib/xrt/xrt.h", "lib/xruntime/xruntime.h", "lib/xruntime/xruntime_features.h"):
+        shutil.copyfile(root / path, sdk / Path(path).name)
+    flags = ["-B" + str(dist), "-std=c11", "-D_CRT_SECURE_NO_WARNINGS", "-I" + str(directory)]
+    rows = []
+    for recipe in sorted((root / "tools/xrt-profiles").glob("*.c")):
+        # --save-temps writes the source generated in memory. Windows text
+        # files may use CRLF, while the compiler hashes the original LF bytes.
+        source = recipe.read_text(encoding="utf-8").encode("utf-8")
+        digest = hashlib.sha256(source).hexdigest()
+        unit = directory / recipe.name
+        unit.write_bytes(source)
+        obj = unit.with_suffix(".o")
+        run([cc, *flags, "-c", unit, "-o", obj], root)
+        symbols = defined_symbols(obj)
+        if "xrtFree" not in symbols or any(s.startswith("xl6") for s in symbols):
+            raise RuntimeError(f"invalid trimmed XRT product: {recipe}")
+        rows.append(dict(product="xrt", virtual=f"__xl_objects/trimmed-native/{digest}.o",
+                         source=str(obj), bytes=obj.stat().st_size,
+                         sha256=hashlib.sha256(obj.read_bytes()).hexdigest(),
+                         recipe=recipe.name, recipeSha256=digest, compileFlags=flags))
+    return rows
 
 
 def source_fingerprint(root):
@@ -206,9 +236,14 @@ def main():
         profile="shared-native" if shared else "static-native"
         native_object=out/(profile+".o")
         native_flags=native_common+["-DXL_STATIC_EMBED"]+(["-DXL6_BUILD_SHARED"] if shared else [])
+        # TCC links these objects without libgcc. Native 128-bit division can
+        # emit __udivmodti4 even for decimal formatting. Keep native multiply.
+        if args.native_cc:
+            native_flags.append("-DXRT_INT128_FORCE_PORTABLE_DIVISION")
         run([native_cc,*native_flags,"-c",native_source,"-o",native_object],root)
         native_objects.append(native_object)
         rows.append(dict(product="xrt",virtual="__xl_objects/"+profile+"/xrt.o",source=str(native_object),sha256=hashlib.sha256(native_object.read_bytes()).hexdigest(),bytes=native_object.stat().st_size))
+    rows.extend(compile_trimmed_profiles(root, cc, dist, out))
     from gen_xrt_symbol_table import _api_names
     expected=set(_api_names(root/"lib/xrt/xrt.h"))|set(_api_names(root/"lib/xruntime/xruntime.h"))
     for native_object in native_objects:

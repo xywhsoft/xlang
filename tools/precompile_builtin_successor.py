@@ -36,7 +36,7 @@ def unit(row):
 
 
 def flags_for(parent,row):
-    if parent['schema']==2:return row['compileFlags']
+    if parent['schema']==2 or row.get('recipeSha256'):return row['compileFlags']
     profile,relative=unit(row)
     flags=list(parent['flags'])
     if relative is None:

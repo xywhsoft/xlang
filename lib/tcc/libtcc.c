@@ -892,6 +892,16 @@ LIBTCCAPI unsigned tcc_native_link_features(void)
 #endif
 }
 
+/* Private to the statically linked xlang compiler. A plain prebuilt object
+   must never replace a translation unit with section-granular linking. */
+#if defined(_WIN64) && defined(XL_STATIC_TCC)
+int xl_tcc_plain_executable(const TCCState *s)
+{
+    return s && s->output_type == TCC_OUTPUT_EXE && !s->function_sections &&
+           !s->data_sections && !s->gc_sections && !s->print_gc_sections;
+}
+#endif
+
 LIBTCCAPI TCCState *tcc_new(void)
 {
     TCCState *s;

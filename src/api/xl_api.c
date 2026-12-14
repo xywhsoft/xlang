@@ -2642,6 +2642,34 @@ static bool xlCanOptimizeStaticNative(XL_Context* ctx, const XL6_CompileUnit* un
     return true;
 }
 
+#if defined(_WIN64) && defined(XL_STATIC_TCC_VFS) && !defined(XL_STATIC_EMBED) && !defined(XL_RUNTIME_ONLY_DLL)
+#define XL_TRIMMED_XRT_OBJECTS 1
+/* Only the compiler's immutable catalog may supply these objects. The
+ * digest covers the complete generated translation unit, including module
+ * order, definitions and any extra resident components. A miss uses the
+ * regular compiler. A failed object load must abort this link. */
+static int xlTryTrimmedXrtObject(XL_Context* ctx, TCCState* state, const char* source)
+{
+    extern int xl_tcc_plain_executable(const TCCState*);
+    static const char digits[] = "0123456789abcdef";
+    unsigned char hash[32];
+    char path[128] = "__xl_objects/trimmed-native/";
+    size_t size, pos = strlen(path);
+    if (!xl_tcc_plain_executable(state) || !xrtSha256(source, strlen(source), hash)) return 0;
+    for (size_t i = 0; i < sizeof(hash); ++i) {
+        path[pos++] = digits[hash[i] >> 4];
+        path[pos++] = digits[hash[i] & 15];
+    }
+    memcpy(path + pos, ".o", 3);
+    if (!tcc_vfs_read_builtin(path, NULL, 0, &size)) return 0;
+    if (!size || xl__tcc.tcc_add_file(state, path) != 0) {
+        if (!ctx->lastError) xlSetError2(ctx, "cannot load selected XRT object", path);
+        return -1;
+    }
+    return xlSaveTempTextByName(ctx, "xl6_xrt_object.txt", path) ? 1 : -1;
+}
+#endif
+
 static bool xlHasOpaqueExecutableNativeDependencies(const XL_Context* ctx, const XL6_ImportDeps* deps,
     const XL_StringList* cSourceFiles)
 {
@@ -2802,8 +2830,16 @@ static int xlCompileUnitToExternalOutputWithC(
         if (!xlCompileAotXrtWithGcc(ctx, s, runtimeSource)) goto cleanup;
     } else
 #endif
-	if ( !xlTccCompileSourceText(ctx, s, XL_TCC_VFS_XRT_C, runtimeSource, "cannot compile selected XRT/xruntime product") ) {
-        goto cleanup;
+    {
+        int reused = 0;
+#ifdef XL_TRIMMED_XRT_OBJECTS
+        if (outputType == TCC_OUTPUT_EXE && !options.debugMode &&
+            !ctx->includePaths.count && !unit->importDeps.includeDirs.count &&
+            !xlHasOpaqueExecutableNativeDependencies(ctx, &unit->importDeps, cSourceFiles))
+            reused = xlTryTrimmedXrtObject(ctx, s, runtimeSource);
+#endif
+        if (reused < 0 || (!reused && !xlTccCompileSourceText(ctx, s, XL_TCC_VFS_XRT_C,
+                runtimeSource, "cannot compile selected XRT/xruntime product"))) goto cleanup;
     }
     }
     ok = xl6BuildInputOutputValid(outputPath) && xl__tcc.tcc_output_file(s, outputPath) == 0;
