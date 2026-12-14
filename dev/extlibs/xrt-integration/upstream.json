@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "repository": "xrt",
-  "revision": "0eb65f0e4a0de9c5c203b0e00f86965c2e90c2cf",
+  "revision": "56bbc31edeaad4986b0407a7d74d5d00c3fc15fa",
   "coreManifest": {
     "path": "config/modules.json",
     "sha256": "802b903ae872e3ace8f3416b128563037ec0799b8b499322644914759180ddb7"
@@ -360,7 +360,7 @@
       "moduleStates": {}
     },
     "xredis": {
-      "tree": "3790742dbec1c012d4a4dff719d686c9e0bda5a6",
+      "tree": "6b878dfa374ef84382bb5b3ffd164c77c9546a67",
       "manifestProduct": "xredis",
       "manifest": {
         "path": "extlibs/xredis/config/modules.json",
