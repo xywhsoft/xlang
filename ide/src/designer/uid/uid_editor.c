@@ -195,6 +195,9 @@ struct uid_editor {
     float zoom, start_x, start_y, current_x, current_y;
     xui_rect_t starts[UID_MAX_NODES];
     xui_rect_t drag_source_slot;
+    /* Top-level members in document order, captured before tab hover can hide the source. */
+    struct { uid_id id; int index,manual; xui_rect_t world,source; } move_roots[UID_MAX_NODES];
+    int move_root_count;
     uid_id drag_parent;
     const char *drag_slot;
     char drag_slot_text[UID_ID_CAPACITY];
@@ -2855,9 +2858,12 @@ static int refresh_grid(uid_editor *e) {
     }
     return UID_OK;
 }
-static int in_subtree(const uid_document *d, uid_id id, uid_id root) {
-    for (uid_node_i *node = uid_node(d, id); root && node; node = uid_node(d, node->parent))
-        if (node->id == root) return 1;
+static int excluded_from_drop(const uid_editor *e, uid_id id, uid_id moving) {
+    if (!moving) return 0;
+    if (e->selection_count>1 && selected(e,moving))
+        return selected(e,id) || selected_ancestor(e,id);
+    for (const uid_node_i *node=uid_node(e->document,id);node;node=uid_node(e->document,node->parent))
+        if (node->id==moving) return 1;
     return 0;
 }
 
@@ -2934,7 +2940,7 @@ static uid_id hit(uid_editor *e, float x, float y, int container, uid_id exclude
     for (i = uidNodeCount(e->document) - 1; i >= 0; --i) {
         uidNodeAt(e->document, i, &n);
         d = uidFindControl(e->context, n.type);
-        if ((container && (!d || !(d->flags & UID_CONTAINER))) || in_subtree(e->document, n.id, excluded))
+        if (container && (!d || !(d->flags & UID_CONTAINER)))
             continue;
         xui_widget w = uidEditorNodeWidget(e, n.id);
         if (!strcmp(n.type,"xui.dockPanel")) {
@@ -2944,7 +2950,7 @@ static uid_id hit(uid_editor *e, float x, float y, int container, uid_id exclude
             xui_widget menu=canvas_menu(w);
             if (visible_at(menu,x,y)) w=menu;
         }
-        if (visible_at(w,x,y) && (!top || paints_above(w, top))) {
+        if (visible_at(w,x,y) && !excluded_from_drop(e,n.id,excluded) && (!top || paints_above(w, top))) {
             result = n.id;
             top = w;
         }
@@ -5526,7 +5532,17 @@ static container_drop container_drop_at(uid_editor *e,uid_id id,float x,float y)
     if (!node || !node->parent) return (container_drop){0};
     container_drop target=drop_host_at(e,x,y,id);
     if (target.blocked) return target;
-    if (!target.to || (target.parent==node->parent && !strcmp(node->slot,target.slot))) return (container_drop){0};
+    if (!target.to) return (container_drop){0};
+    if (e->selection_count>1 && selected(e,id)) {
+        if (!e->move_root_count) return (container_drop){.blocked=1};
+        for (int i=0;i<e->move_root_count;++i) {
+            const uid_node_i *member=uid_node(e->document,e->move_roots[i].id);
+            if (!member) return (container_drop){.blocked=1};
+            if (member->parent!=target.parent || strcmp(member->slot,target.slot)) return target;
+        }
+        return (container_drop){0};
+    }
+    if (target.parent==node->parent && !strcmp(node->slot,target.slot)) return (container_drop){0};
     target.from=slot_widget(e,node->parent,node->slot);
     if (!target.from ||
         (!slot_has_drop_layout(target.to) && !slot_has_drop_layout(target.from) &&
@@ -5538,6 +5554,29 @@ static void record_drag_source_slot(uid_editor *e, uid_id id) {
     const uid_node_i *node=uid_node(e->document,id);
     xui_widget source=node && node->parent ? slot_widget(e,node->parent,node->slot) : NULL;
     e->drag_source_slot=source ? xuiWidgetGetWorldRect(source) : (xui_rect_t){0};
+}
+
+static void record_move_roots(uid_editor *e) {
+    e->move_root_count=0;
+    for (int n=0;n<uidNodeCount(e->document);++n) {
+        uid_node_info node;
+        if (uidNodeAt(e->document,n,&node)!=UID_OK || !node.parent) continue;
+        int index=0;
+        while (index<e->selection_count && e->selected[index]!=node.id) ++index;
+        if (index==e->selection_count || selected_ancestor(e,node.id)) continue;
+        xui_widget widget=uidEditorNodeWidget(e,node.id);
+        xui_widget source=slot_widget(e,node.parent,node.slot);
+        if (!widget || !source) {
+            e->move_root_count=0;
+            return;
+        }
+        int i=e->move_root_count++;
+        e->move_roots[i].id=node.id;
+        e->move_roots[i].index=index;
+        e->move_roots[i].world=xuiWidgetGetWorldRect(widget);
+        e->move_roots[i].manual=size_layout_kind(e,node.id,NULL)==XUI_LAYOUT_MANUAL;
+        e->move_roots[i].source=xuiWidgetGetWorldRect(source);
+    }
 }
 
 static int read_table_tracks(uid_editor *e,xui_widget host,table_layout_tracks *measured) {
@@ -5887,8 +5926,8 @@ static void plan_flow_order(uid_editor *e,container_drop target,uid_id excluded,
     int top=INT_MAX,bottom=INT_MIN;
     for (int i=0;i<uidNodeCount(e->document);++i) {
         uid_node_info node;
-        if (uidNodeAt(e->document,i,&node)!=UID_OK || node.id==excluded || node.parent!=target.parent ||
-            strcmp(node.slot,target.slot)) continue;
+        if (uidNodeAt(e->document,i,&node)!=UID_OK || node.parent!=target.parent ||
+            strcmp(node.slot,target.slot) || excluded_from_drop(e,node.id,excluded)) continue;
         xui_widget widget=uidEditorNodeWidget(e,node.id);
         if (!widget || xuiWidgetGetParent(widget)!=target.to) continue;
         int mode=xuiWidgetGetFlowMode(widget);
@@ -5931,8 +5970,8 @@ static void plan_sibling_drop(uid_editor *e,container_drop target,uid_id exclude
     float closest=INFINITY, nearest_center=INFINITY;
     for (int i=0;i<uidNodeCount(e->document);++i) {
         uid_node_info item;
-        if (uidNodeAt(e->document,i,&item)!=UID_OK || item.id==excluded || item.parent!=target.parent ||
-            strcmp(item.slot,target.slot)) continue;
+        if (uidNodeAt(e->document,i,&item)!=UID_OK || item.parent!=target.parent ||
+            strcmp(item.slot,target.slot) || excluded_from_drop(e,item.id,excluded)) continue;
         xui_widget widget=uidEditorNodeWidget(e,item.id);
         if (!widget || xuiWidgetGetParent(widget)!=target.to) continue;
         xui_rect_t visible=visible_rect(widget);
@@ -6025,7 +6064,7 @@ static int apply_layout_drop(uid_editor *e,uid_id id,const layout_placement *dro
     return uidSetProperties(e->document,fields,count);
 }
 
-static int apply_paste_layout(uid_editor *e,uid_id id,container_drop target,float x,float y,
+static int apply_group_layout(uid_editor *e,uid_id id,container_drop target,float x,float y,
                              table_layout_tracks *measured,layout_placement *order) {
     if (has_sibling_order(order->kind)) {
         const uid_node_i *node=uid_node(e->document,id);
@@ -6046,7 +6085,38 @@ static void clear_drop_tracks(uid_editor *e) {
     e->drop_tracks=(table_layout_tracks){0};
 }
 
+static int move_group_into_slot(uid_editor *e,float x,float y,container_drop target) {
+    xui_rect_t to=xuiWidgetGetWorldRect(target.to);
+    layout_placement order={0};
+    int kind=xuiWidgetGetLayoutType(target.to);
+    if (has_sibling_order(kind)) {
+        order.kind=kind;
+        plan_sibling_drop(e,target,e->selected[0],x,y,&order);
+    }
+    /* The caller owns the single move transaction, including any sibling reordering. */
+    for (int i=0;i<e->move_root_count;++i) {
+        uid_id id=e->move_roots[i].id;
+        int index=e->move_roots[i].index;
+        if (index>=e->selection_count || e->selected[index]!=id) return UID_INVALID;
+        xui_rect_t geometry=node_rect(e->document,id);
+        /* Translate the shared slot origin once in design coordinates. Rounding
+           individual screen positions changes sibling spacing at fractional zoom.
+           Layout-managed children have no such authored position. */
+        int manual=e->move_roots[i].manual;
+        xui_rect_t world=e->move_roots[i].world,from=manual ? e->move_roots[i].source : world;
+        geometry.fX+=(int)lround((from.fX-to.fX)/e->zoom)-(manual ? 0 : e->starts[index].fX);
+        geometry.fY+=(int)lround((from.fY-to.fY)/e->zoom)-(manual ? 0 : e->starts[index].fY);
+        int result=uidReparentNode(e->document,id,target.parent,target.slot);
+        if (!result) result=change_rect(e,id,geometry);
+        if (!result) result=apply_group_layout(e,id,target,x+world.fX-e->move_roots[0].world.fX,
+            y+world.fY-e->move_roots[0].world.fY,&e->drop_tracks,&order);
+        if (result) return result;
+    }
+    return UID_OK;
+}
+
 static int move_into_slot(uid_editor *e,float x,float y,container_drop target) {
+    if (e->selection_count>1) return move_group_into_slot(e,x,y,target);
     uid_id id=e->selected[0];
     layout_placement drop;
     int result=plan_node_drop(e,id,target,x,y,&e->drop_tracks,&drop);
@@ -6679,7 +6749,7 @@ static int paste_selection(uid_editor *e, clipboard_target target) {
                     {created[i], "y", uidNumber(round(y-top))},
                 };
                 result = uidSetProperties(e->document, position, 2);
-                if (!result) result=apply_paste_layout(e,created[i],destination,origin.fX+(float)(x*e->zoom),
+                if (!result) result=apply_group_layout(e,created[i],destination,origin.fX+(float)(x*e->zoom),
                                                        origin.fY+(float)(y*e->zoom),&measured,&order);
             }
             if (!result) result = uidCommit(e->document);
@@ -7861,6 +7931,7 @@ static int canvas_event(xui_widget w, const xui_event_t *event, void *u) {
                         return XUI_EVENT_DISPATCH_STOP;
                     e->drag = 1;
                     if (!e->resize && e->selection_count==1) record_drag_source_slot(e,e->selected[0]);
+                    else if (!e->resize) record_move_roots(e);
                     for (i = 0; i < e->selection_count; ++i) {
                         uid_id selected_id=e->selected[i];
                         e->starts[i]=node_rect(e->document,selected_id);
@@ -7884,7 +7955,7 @@ static int canvas_event(xui_widget w, const xui_event_t *event, void *u) {
         dy = (event->fY - e->start_y) / e->zoom;
         if (fabsf(dx) + fabsf(dy) > 2)
             e->drag_changed = 1;
-        if (e->drag_changed && e->selection_count==1 &&
+        if (e->drag_changed && e->selection_count>0 &&
             ((e->drag==1 && !e->resize) || (e->drag==DRAG_WINDOW_FRAME && !e->window_edges))) {
             r=track_section_drop(e,e->selected[0],event->fX,event->fY);
             if (!r && !section_drop_header(e,event->fX,event->fY,e->selected[0]).owner) {
@@ -7971,7 +8042,7 @@ static int canvas_event(xui_widget w, const xui_event_t *event, void *u) {
             xuiReleasePointerCaptureEx(e->host.xui,e->collection_pointer,e->collection_pointer_type,e->overlay);
         else xuiReleasePointerCapture(e->host.xui,e->overlay);
         if (drag == 1 || drag==DRAG_WINDOW_FRAME) {
-            int moving=e->drag_changed && e->selection_count==1 &&
+            int moving=e->drag_changed && e->selection_count>0 &&
                 (drag==1 ? !e->resize : !e->window_edges);
             container_drop target=moving ? container_drop_at(e,e->selected[0],event->fX,event->fY) : (container_drop){0};
             if (target.blocked || (moving && section_drop_header(e,event->fX,event->fY,e->selected[0]).owner)) {
@@ -8145,9 +8216,15 @@ static void reveal_section(xui_widget widget, int kind, int id) {
 }
 
 static void reveal_selection_path(uid_editor *e) {
-    if (e->selection_count!=1) return;
+    if (!e->selection_count) return;
     xui_widget focus=xuiGetFocusWidget(e->host.xui);
     const uid_node_i *child=uid_node(e->document,e->selected[0]);
+    /* Keep the destination visible after dropping siblings on an inactive page.
+       A selection spanning different pages must not switch between them. */
+    for (int i=1;i<e->selection_count;++i) {
+        const uid_node_i *other=uid_node(e->document,e->selected[i]);
+        if (!child || !other || child->parent!=other->parent || strcmp(child->slot,other->slot)) return;
+    }
     if (!(e->scene_options&UID_SCENE_SHOW_HIDDEN))
         for (const uid_node_i *ancestor=child;ancestor;ancestor=uid_node(e->document,ancestor->parent))
             if (uid_num(e->document,ancestor->id,"visible",1)==0) return;
