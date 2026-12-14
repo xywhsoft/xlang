@@ -103,6 +103,8 @@ def paired_suites(selection_required, type_hierarchy_required=False, candidate_v
         suites += ('inlay_bindings',)
     if version >= (0, 175):
         suites += ('inlay_types',)
+    if version >= (0, 176):
+        suites += ('inlay_parameters',)
     return suites
 
 
