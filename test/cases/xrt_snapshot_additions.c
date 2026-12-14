@@ -26,6 +26,11 @@ static void check_wide_numbers(void)
     xrtValueRelease(boxed);
     assert(xrtInt128Write(&restored, 10, text, sizeof(text), &size, 0));
     assert(size == sizeof(number)-1 && !memcmp(text, number, size));
+    /* Exercise full-width division in standalone links without libgcc. */
+    xuint128 dividend = { 7, 3 }, divisor = { 1, 1 }, quotient, remainder;
+    assert(xrtUInt128DivRem(&dividend, &divisor, &quotient, &remainder) == XINT128_OK);
+    assert(quotient.High == 0 && quotient.Low == 3);
+    assert(remainder.High == 0 && remainder.Low == 4);
 
     assert(xrtLongCurrencyParse((xstrview){amount, sizeof(amount)-1}, &money));
     boxed = xrtValueLongCurrency(&money);

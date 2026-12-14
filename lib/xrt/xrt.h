@@ -191178,7 +191178,7 @@ static bool __xrtTlsClientProof13(const xtlsclientstate* state, xtlstranscript* 
 	if (!auth->Selected) return true;
 	uint8 content[160];
 	size_t contentSize = xrtTls13CertificateVerifyContentSize(XTLS_CLIENT, state->HashSize);
-	size_t proof;
+	size_t proof = 0;
 	bool ok = contentSize && contentSize <= sizeof(content) &&
 		xrtTls13CertificateVerifyContentEncode(XTLS_CLIENT,
 			(xbytesview){ digest, state->HashSize }, content, sizeof(content)) &&
@@ -218307,19 +218307,18 @@ bool __xrtEcdsaVerifyDer(
 	size_t iScalarSize, size_t iPublicSize, cstr sOperation
 )
 {
-	xrt_crypto_check Result = __xrtEcdsaCheckDer(
-		iCurve, pHash, iHashSize, pDer, iDerSize, pPublic, iScalarSize, iPublicSize
-	);
-
-	if ( Result == XRT_CRYPTO_CHECK_VALID ) {
-		return true;
-	}
-	if ( Result == XRT_CRYPTO_CHECK_ARGUMENT ) {
+	/* The public API reports the failing stage. Internal check callers keep
+	 * the diagnostic-free path above. */
+	uint8 Signature[XRT_ECDSA_VERIFY_DER_RAW_MAX_SIZE];
+	if (!pHash || !iHashSize || !pPublic || iScalarSize > sizeof(Signature) / 2u) {
 		__xrtErrorSetInvalidArgument();
-	} else if ( Result != XRT_CRYPTO_CHECK_ERROR ) {
-		__xrtEcdsaError(sOperation, "the ECDSA signature verification failed");
+		return false;
 	}
-	return false;
+	if (!xrtEcdsaDerDecode(pDer, iDerSize, Signature, iScalarSize)) return false;
+	bool valid = __xrtEcdsaVerify(iCurve, pHash, iHashSize, Signature, pPublic,
+		iScalarSize, iPublicSize, sOperation);
+	xrtSecureZero(Signature, sizeof(Signature));
+	return valid;
 }
 
 #endif
