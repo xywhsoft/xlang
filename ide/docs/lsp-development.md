@@ -1,10 +1,26 @@
 # xlang LSP 长期实施计划
 
+## 当前目标与随包版本
+
+**优先交付下一个 xlang 版本能稳定使用的 IDE 和语言服务。** 功能冻结后优先修复启动、输入卡顿、错误诊断、补全、资源回收和打包兼容性问题。保留日常性能回归检查。单纯追求更低延迟的优化推迟到发布之后，预计收益低于 10% 的项目可以跳过。
+
+当前本地随包版本为 **0.177**，已安装到 `release/win_x64` 和 `release/linux_x64`。[本地交付记录](../../dev/release-materials/provenance/lsp-stable-local-delivery-20261214.json)列出了文件摘要、测试和回退副本。Windows 必须保留同批次的 `xlang_ide.exe`、`xlang_ide_xge.dll`、`xlang-ls.exe`。Linux x64 使用 `xlang-ls`。发行包中还有引擎及其他资源，组件压缩包仅用于集成。
+
+两平台安装后各通过 15 组协议复测。Windows 从原路径打开 C 和 xlang 文件，确认只有 xlang 启动服务，并通过输入、命令帮助、行内提示、签名、补全和自动诊断检查。同版计时校准未通过的结果仍保留，严格性能状态为 `performance-pending`。本轮版本对比通过 96/96 项，结合双平台功能和稳定性结果，采用 0.177 随包。下文按时间保留每轮当时的评估。
+
+切换引擎或生成发行包后，从仓库根目录运行以下检查。`--sha256` 使用本地交付记录中**解压后服务程序**的摘要，`--output` 使用发行目录外的新路径。也可以传入 `--runtime` 指向解压后的平台目录。此命令检查服务、编译器和实际运行库，无需旧版本参与计时。
+
+```sh
+python -B -X utf8 ide/tools/check_lsp_bundled_runtime.py --version 0.177 --sha256 <服务文件摘要> --output <验收目录>
+```
+
+本轮未发布线上更新。命令目录记录的 `xl.exe` 和当前本地编译器的摘要仍不匹配。整包发布前要用最终引擎匹配的命令目录完成[构建发布检查](build-publication.md)，切换引擎后重跑随包检查。
+
 [从仓库重建语言服务和 Windows IDE 候选](lsp-pinned-frontend.md)
 
-## 0.177 局部整数初值的增量验证
+## 0.177 局部整数初值的增量验证（原性能评估）
 
-**随包仍推荐 [0.166](../../dev/release-materials/provenance/lsp-enum-completion-20261214.json)。** 0.177 的功能和版本间性能对比均通过，同版校准未通过，发布判定为 `performance-pending`。 [构建、原始数据索引和验收结果](../../dev/release-materials/provenance/lsp-initializer-verification-20261214.json)
+当时按严格性能标准推荐 [0.166](../../dev/release-materials/provenance/lsp-enum-completion-20261214.json)。0.177 的功能和版本间性能对比均通过，同版校准未通过，性能判定为 `performance-pending`。 [构建、原始数据索引和验收结果](../../dev/release-materials/provenance/lsp-initializer-verification-20261214.json)
 
 在顶层普通函数或导出函数的最外层语句块中，将 `int seed = 7` 改成 `int seed = 8` 时，服务可复用已验证的类型化 IR。新旧值必须是 0 到 127 的等宽十进制字面量。服务先核对完整输入键、源码位置、声明与显式初值的父子关系，再用编译器确认两边的存储类型相同且无转换。没有可复用的已验证结果、位数变化、嵌套语句块、常量、字段、隐式转换或错误恢复均沿用完整验证。
 
