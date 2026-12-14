@@ -1,0 +1,56 @@
+{
+  "date": "2026-12-14",
+  "scope": "Local Windows x64 rebuild and regression checks for F-89 through F-94",
+  "version": "0.6.2",
+  "fixCommits": {
+    "F-89": "b9b9e31ce",
+    "F-91": "0a08c185c",
+    "F-92": "c2e1718ab",
+    "F-93 and F-90 diagnostics": "1fbc6ed69",
+    "F-94": "d42e2d379"
+  },
+  "xrtIntegerParser": "e745dde018cb5e1acdf6c012693a32aa8de15f5b",
+  "build": "Local working tree including pre-existing compiler, CLI and TCC edits. GCC -O2 with parallel compilation of the release response files, rebuilt TCC bootstrap, precompiled runtime and VFS resources.",
+  "artifacts": [
+    {
+      "path": "release/win_x64/xl.dll",
+      "bytes": 15994880,
+      "sha256": "ec580ce6ecb8099813277c2e09129278cb7fcda22477c15d09da6ded11a32d52"
+    },
+    {
+      "path": "release/win_x64/xlc.dll",
+      "bytes": 22524928,
+      "sha256": "f87555c4d8df2d5849643cf7c62c01cb23b8057ab2f0a6d0a1e4630e552ce4bb"
+    },
+    {
+      "path": "release/win_x64/xl.def",
+      "bytes": 246699,
+      "sha256": "e8284ddc71689c6d84189d1ce13ae80574c3a2436ef13710e174d4c81f5168f9"
+    },
+    {
+      "path": "release/win_x64/xlc.def",
+      "bytes": 247777,
+      "sha256": "b00e5304ff72328819474e857245f1062b6fb68af17a4ed4db4a0a5cb8e8556c"
+    },
+    {
+      "path": "release/win_x64/xl.exe",
+      "bytes": 74240,
+      "sha256": "7632766554fc60b5821efa8c1e926563357ce8caea57595453abaab5dea20f7d"
+    }
+  ],
+  "verification": {
+    "summary": "F:/xlang-validation/fix-20261214/verification.md",
+    "sha256": "0e3a3d024aba34661ada3b357fc77aa018b5d830dfbfe11ce60cafbd675efb0d",
+    "jitAndAotCases": 22,
+    "nativeHostChecks": 2,
+    "expectedNonzero": [
+      "F-92 returns 1",
+      "F-93 raises drawBegin -3 at main.xl:10:32",
+      "abs raises status 7 at main.xl:3:16"
+    ],
+    "notes": [
+      "F-90 keeps default-context drawing separate from explicit proxy drawing. Mixed calls return -2.",
+      "The failing F-93 JIT script also reports deferred retirement."
+    ]
+  }
+}
