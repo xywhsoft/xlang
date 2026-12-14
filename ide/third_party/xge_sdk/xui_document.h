@@ -670,6 +670,8 @@ XUI_API int xuiDocumentCreate(const xui_doc_desc_t* desc, xui_document* out);
  * no old raw Document or allocator family is silently promoted. Derived models
  * preserve this Native provenance. Raw APIs remain explicit C interoperability. */
 XUI_API int xuiDocumentCreateOwned(const xui_doc_desc_t* desc, xui_document* out);
+/* Test managed provenance, not read or mutation readiness. NULL and legacy
+ * Documents return false, even if created with the default allocator. */
 XUI_API bool xuiDocumentIsOwned(xui_document document);
 /* Existing valid strong releases remain legal after graph Claim. New AddRef
  * and model publication reject claimed/retiring roots. Physical Count/Trace,
@@ -680,43 +682,138 @@ XUI_API int xuiDocumentAddRef(xui_document document);
 /* Explicit safe sharing creates one real Native owner. Output is independent
  * caller storage, set NULL before validation; raw origins are never promoted. */
 XUI_API int xuiDocumentShareOwned(xui_document document, xui_document* out);
+/* Release one managed Document owner, including after Claim. For checked
+ * owner releases, consumed is required and *consumed reports removal
+ * independently of status: never release that owner again if true. The last
+ * release can return XUI_STATUS_DEFERRED, or XUI_ERROR_BUSY on the wrong
+ * thread, without consuming. A latched notification or observer Drop failure
+ * can return XUI_ERROR_CALLBACK_FAILED after consumption. Legacy/NULL is
+ * INVALID_ARGUMENT. */
 XUI_API int xuiDocumentReleaseOwnerChecked(xui_document document, bool* consumed);
+/* Like xuiDocumentReleaseOwnerChecked without the consumption output. Use
+ * that form if deciding whether to retry; failure need not leave an owner. */
 XUI_API int xuiDocumentReleaseChecked(xui_document document);
+/* Borrow the managed Document's graph identity without retaining it. Empty
+ * for NULL or legacy; keep a real owner or pin while using it. Trace includes
+ * pending Prepare, owned observer captures and any owned latched diagnostic.
+ * For payload readability see xuiDocumentModelOwnershipReadReady. */
 XUI_API xrtownershipref xuiDocumentOwnership(xui_document document);
+/* Acquire one owner of this immutable managed revision, on any thread.
+ * For managed AddRef/ShareOwned, NULL or legacy/wrong kind is INVALID_ARGUMENT,
+ * Claim or retirement is INVALID_STATE, and RC saturation is XUI_DOC_ERROR_LIMIT. */
 XUI_API int xuiDocumentSnapshotAddRef(xui_document_snapshot snapshot);
+/* Store the same managed snapshot with one additional owner, without copying
+ * the revision. Required caller output is set to NULL before validation. */
 XUI_API int xuiDocumentSnapshotShareOwned(xui_document_snapshot snapshot, xui_document_snapshot* out);
+/* Drop one managed snapshot owner from any thread, even after Claim. The last
+ * release drops its retained state. Do not use borrowed data without
+ * another live, read-ready owner; retry only if *consumed is false. */
 XUI_API int xuiDocumentSnapshotReleaseOwnerChecked(xui_document_snapshot snapshot, bool* consumed);
+/* Drop a managed snapshot owner without reporting consumption separately.
+ * Use xuiDocumentSnapshotReleaseOwnerChecked for a consumption decision. */
 XUI_API int xuiDocumentSnapshotReleaseChecked(xui_document_snapshot snapshot);
+/* Borrow the managed snapshot's graph identity without a hold. Empty for
+ * NULL or legacy. Its retained native revision has no graph child edges. */
 XUI_API xrtownershipref xuiDocumentSnapshotOwnership(xui_document_snapshot snapshot);
+/* Acquire one owner of a managed ChangeSet from any thread, e.g. to keep a
+ * notification argument past the callback. Claim blocks new holds. */
 XUI_API int xuiDocumentChangeSetAddRef(xui_document_change_set change);
+/* Acquire one owner of the same managed ChangeSet; no operation array is
+ * copied. Required caller output is set to NULL before validation. */
 XUI_API int xuiDocumentChangeSetShareOwned(xui_document_change_set change, xui_document_change_set* out);
+/* Drop one managed ChangeSet owner, even after Claim. Last release frees
+ * the operation array and drops retained states. *consumed tells whether
+ * the owner was removed. Borrowed operations require a read-ready owner. */
 XUI_API int xuiDocumentChangeSetReleaseOwnerChecked(xui_document_change_set change, bool* consumed);
+/* Release a managed ChangeSet owner without a consumption output. Use
+ * xuiDocumentChangeSetReleaseOwnerChecked if that output is needed. */
 XUI_API int xuiDocumentChangeSetReleaseChecked(xui_document_change_set change);
+/* Borrow the graph identity of a held managed ChangeSet; NULL and legacy
+ * yield an empty reference. Its retained native states are not graph edges. */
 XUI_API xrtownershipref xuiDocumentChangeSetOwnership(xui_document_change_set change);
+/* Acquire one owner of a managed Prepare, suitable for worker handoff.
+ * This does not start Run, clear cancellation, or admit a claimed Prepare. */
 XUI_API int xuiDocumentPrepareAddRef(xui_document_prepare prepare);
+/* Share the same managed Prepare, including its generation and execution
+ * state, with one new owner. Required caller output starts NULL. */
 XUI_API int xuiDocumentPrepareShareOwned(xui_document_prepare prepare, xui_document_prepare* out);
+/* Drop one managed Prepare owner. Run holds its own reference; dropping a
+ * caller owner does not request cancellation. Final retirement cancels and
+ * drops retained results. Busy final retirement returns XUI_STATUS_DEFERRED
+ * without consuming the owner. */
 XUI_API int xuiDocumentPrepareReleaseOwnerChecked(xui_document_prepare prepare, bool* consumed);
+/* Drop a managed Prepare owner, returning cleanup status but not consumption.
+ * Use xuiDocumentPrepareReleaseOwnerChecked if final cleanup may need retry. */
 XUI_API int xuiDocumentPrepareReleaseChecked(xui_document_prepare prepare);
+/* Borrow graph metadata from a held managed Prepare, or return an empty
+ * reference for NULL/legacy. Trace covers its visual and publication-plan
+ * ChangeSet slots, not a live Document. */
 XUI_API xrtownershipref xuiDocumentPrepareOwnership(xui_document_prepare prepare);
+/* Acquire one owner of a managed immutable fragment. This retains its
+ * standalone snapshot indirectly; legacy imports cannot be promoted. */
 XUI_API int xuiDocumentFragmentAddRef(xui_document_fragment fragment);
+/* Return the same managed fragment with one new owner, not a copy of its
+ * roots. Required caller output is set to NULL before validation. */
 XUI_API int xuiDocumentFragmentShareOwned(xui_document_fragment fragment, xui_document_fragment* out);
+/* Drop one managed fragment owner, even after Claim. Last retirement drops
+ * the fragment's snapshot. *consumed can be true even on a cleanup error. */
 XUI_API int xuiDocumentFragmentReleaseOwnerChecked(xui_document_fragment fragment, bool* consumed);
+/* Release a managed fragment owner and report cleanup status only. Use
+ * xuiDocumentFragmentReleaseOwnerChecked before deciding whether to retry. */
 XUI_API int xuiDocumentFragmentReleaseChecked(xui_document_fragment fragment);
+/* Borrow the graph identity of a held managed fragment; empty for NULL or
+ * legacy. Trace reports the fragment's owned snapshot while attached. */
 XUI_API xrtownershipref xuiDocumentFragmentOwnership(xui_document_fragment fragment);
+/* Acquire one owner of an immutable index built from a managed Markdown
+ * snapshot. This keeps its indexed revision, not the live Document, alive. */
 XUI_API int xuiDocumentSourceIndexAddRef(xui_document_source_index index);
+/* Acquire one owner of the same managed index, without rebuilding records
+ * or changing their ordinals. Required caller output starts NULL. */
 XUI_API int xuiDocumentSourceIndexShareOwned(xui_document_source_index index, xui_document_source_index* out);
+/* Drop a managed source-index owner, even after Claim. Last retirement frees
+ * the index tables and drops their source snapshot. *consumed is independent
+ * of the cleanup status. */
 XUI_API int xuiDocumentSourceIndexReleaseOwnerChecked(xui_document_source_index index, bool* consumed);
+/* Release a managed source-index owner without a consumption output. Use
+ * xuiDocumentSourceIndexReleaseOwnerChecked to determine whether to retry. */
 XUI_API int xuiDocumentSourceIndexReleaseChecked(xui_document_source_index index);
+/* Borrow graph metadata from a held managed index; empty for NULL or legacy.
+ * Trace reports the held snapshot used for original-source reads. */
 XUI_API xrtownershipref xuiDocumentSourceIndexOwnership(xui_document_source_index index);
 /* Transaction is unique: no public AddRef. Its Count includes the one actual
  * owner duty and actual temporary collector/call pins, not an invented RC. */
 XUI_API int xuiDocumentTxnReleaseOwnerChecked(xui_document_transaction transaction, bool* consumed);
+/* Release the unique managed transaction owner, implicitly aborting any
+ * open draft and releasing the writer even if a collector pin survives.
+ * Active calls defer; wrong-thread retirement returns XUI_ERROR_BUSY. Use
+ * xuiDocumentTxnReleaseOwnerChecked to distinguish those unconsumed outcomes
+ * from an error dropping the Document after consumption. */
 XUI_API int xuiDocumentTxnReleaseChecked(xui_document_transaction transaction);
+/* Borrow the managed transaction's graph identity, empty for NULL or legacy.
+ * Commit/Abort do not consume its owner. Trace reports the owned Document
+ * until detached; a collector pin keeps only the header after retirement. */
 XUI_API xrtownershipref xuiDocumentTxnOwnership(xui_document_transaction transaction);
+/* Resolve a held Document-model graph reference to the static XRT lifecycle
+ * table (Hold/Drop, Claim/Restore, Finalize/Clear/Finish), or NULL for a
+ * foreign or empty reference. Resolution adds no hold and is not a read test. */
 XUI_API const xrtownershipadapterv1* xuiDocumentModelOwnershipAdapterV1(xrtownershipref reference);
+/* Resolve the static preparation table of a held Document-model reference,
+ * or NULL for a foreign or empty reference. Ready is a pure preflight;
+ * Prepare checks the matching Claim token and reports READY, BUSY, or FAILED. */
 XUI_API const xrtownershippreparationv1* xuiDocumentModelOwnershipPreparationV1(xrtownershipref reference);
+/* Resolve the static quiescence table, or NULL for a foreign or empty
+ * reference. Under graph freeze Busy checks creator and active work, such
+ * as notification or Prepare Run/Publish; it does not grant business reads. */
 XUI_API const xrtownershipquiescencev1* xuiDocumentModelOwnershipQuiescenceV1(xrtownershipref reference);
+/* Resolve the static checked completion table, or NULL for a foreign or empty
+ * reference. With the matching Claim, Step completes physical cleanup after
+ * Clear. Use pure DropReady before DropChecked; DropChecked consumes one
+ * collector hold even when it reports cleanup failure. */
 XUI_API const xrtownershipfinishv2* xuiDocumentModelOwnershipCompletionV2(xrtownershipref reference);
+/* Resolve the static semantic-finalization table, or NULL for a foreign or
+ * empty reference. Check CanStep under freeze for the held Claim token, then
+ * call Step outside freeze instead of V1 Finalize. Step reports success
+ * separately from completion, e.g. while waiting for a Document's writer. */
 XUI_API const xrtownershipfinalizationv1* xuiDocumentModelOwnershipFinalizationV1(xrtownershipref reference);
 /* Pure business-read admission. Claimed but intact payloads remain readable;
  * semantic Finalize/Clear retires business reads. Independent metadata
@@ -850,12 +947,22 @@ XUI_API int xuiDocumentSubscribe(xui_document document, xui_doc_change_proc call
  * Commit publishes content before notifications; failure cannot undo it. */
 XUI_API int xuiDocumentSubscribeOwned(xui_document document, xui_doc_change_owned_proc callback,
     void* user, const xui_callback_owner_t* owner, uint64_t* token);
+/* Remove a nonzero subscription token; an unknown token is a no-op. For
+ * managed Documents use the creator thread before Claim. During notification
+ * removal takes effect immediately but owner Drop waits for traversal to end.
+ * A Drop failure reported here does not restore the removed subscription. */
 XUI_API int xuiDocumentUnsubscribeChecked(xui_document document, uint64_t token);
 /* Explicit checked delivery of the first nullable notification failure.
  * clear detaches that exact batch before delivery; reentrant new failures are
  * never erased by a prior batch. Count/revision are creator-thread pure reads. */
 XUI_API int xuiDocumentCheckNotifications(xui_document document, bool clear);
+/* Count failures in the pending notification batch, saturating at UINT64_MAX.
+ * Read on the managed Document's creator thread before retirement; returns
+ * zero for no pending failures or no readable managed Document. Does not clear. */
 XUI_API uint64_t xuiDocumentGetNotificationFailureCount(xui_document document);
+/* Return the last committed revision at which a notification failed in the
+ * pending batch, not the revision of its first diagnostic. Same creator-thread
+ * read contract as the count; zero when no readable batch is pending. */
 XUI_API uint64_t xuiDocumentGetNotificationFailureRevision(xui_document document);
 /* The first raw callback status in the pending batch (any nonzero int).
  * Checked notification/retirement failure is always the negative
@@ -900,6 +1007,12 @@ XUI_API int xuiDocumentSaveFile(xui_document document, const char* path, uint32_
  * other filesystem read failures return XUI_DOC_ERROR_IO. Native and Markdown
  * are accepted input formats. */
 XUI_API int xuiDocumentOpenFile(const char* path, uint32_t format, const xui_doc_desc_t* desc, uint64_t max_file_bytes, xui_document* out);
+/* Open a NUL-terminated UTF-8 path in native or Markdown format. Success
+ * returns one new managed Document owner, clean with no import undo entry.
+ * *out is NULL on failure; desc may be NULL but cannot specify allocator
+ * callbacks or userdata. max_file_bytes is a byte cap (0: 256 MiB);
+ * exceeding it returns XUI_DOC_ERROR_LIMIT, other read failures XUI_DOC_ERROR_IO.
+ * Release with xuiDocumentReleaseOwnerChecked. */
 XUI_API int xuiDocumentOpenFileOwned(const char* path, uint32_t format, const xui_doc_desc_t* desc, uint64_t max_file_bytes, xui_document* out);
 /* Inspect a Rich snapshot before explicitly converting it to Markdown.
  * Reports one entry per affected node in document order; a root ROUNDTRIP
@@ -914,11 +1027,25 @@ XUI_API int xuiDocumentSnapshotAnalyzeMarkdownConversion(
  * Its immutable records remain valid while the result is retained. */
 XUI_API int xuiDocumentSnapshotCollectMarkdownLosses(
     xui_document_snapshot snapshot, uint32_t dialect, xui_document_markdown_losses* out);
+/* Acquire one owner of the immutable loss report without retaining the
+ * input snapshot or repeating analysis. A claimed result rejects new holds. */
 XUI_API int xuiDocumentMarkdownLossesAddRef(xui_document_markdown_losses losses);
+/* Write the same loss report with one additional owner, not a copy of its
+ * entries. Required caller output is set to NULL before validation. */
 XUI_API int xuiDocumentMarkdownLossesShareOwned(xui_document_markdown_losses losses, xui_document_markdown_losses* out);
+/* Drop one report owner, even after Claim. *consumed is true only if that
+ * owner was removed. Last retirement frees the borrowed loss entries. */
 XUI_API int xuiDocumentMarkdownLossesReleaseOwnerChecked(xui_document_markdown_losses losses, bool* consumed);
+/* Drop one report owner and return status only. Use
+ * xuiDocumentMarkdownLossesReleaseOwnerChecked to track consumption. */
 XUI_API int xuiDocumentMarkdownLossesReleaseChecked(xui_document_markdown_losses losses);
+/* Borrow the graph identity of a held loss result, or an empty reference for
+ * NULL or wrong kind. Its entry array introduces no graph child edges. */
 XUI_API xrtownershipref xuiDocumentMarkdownLossesOwnership(xui_document_markdown_losses losses);
+/* Borrow a stable, immutable array of loss records in document order; count
+ * is an element count, not bytes. Keep the report held and read-ready, and
+ * do not free the array. Both outputs are required and reset to NULL/0 on
+ * failure. A still-pinned result after Clear returns XUI_ERROR_INVALID_STATE. */
 XUI_API int xuiDocumentMarkdownLossesGetEntries(xui_document_markdown_losses losses,
     const xui_doc_markdown_loss_t** entries, size_t* count);
 /* Explicit lossless Rich -> Markdown conversion. On any reported loss or
@@ -1001,11 +1128,22 @@ XUI_API int xuiDocumentFragmentExportHtml(xui_document_fragment fragment,
  * Unsupported presentation details may be dropped. */
 XUI_API int xuiDocumentFragmentImportHtml(const char* html, uint64_t bytes,
     xui_document_fragment* out);
+/* Import bytes of UTF-8 HTML (excluding any terminator) into an independent
+ * managed Rich fragment. Like the legacy import, it discards active content.
+ * Invalid UTF-8 or embedded NUL gives XUI_DOC_ERROR_UTF8, input over 256 MiB
+ * gives XUI_DOC_ERROR_LIMIT, and no importable content gives UNSUPPORTED.
+ * Input is borrowed only for the call; *out is NULL on failure or one owner
+ * to drop with xuiDocumentFragmentReleaseOwnerChecked on success. */
 XUI_API int xuiDocumentFragmentImportHtmlOwned(const char* html, uint64_t bytes,
     xui_document_fragment* out);
 /* Deserialize a native buffer into an independent fragment. */
 XUI_API int xuiDocumentFragmentDeserialize(const char* data, uint64_t bytes,
     xui_document_fragment* out);
+/* Decode the counted native fragment buffer, including its binary header
+ * but not the export's trailing NUL. Bad headers are INVALID_ARGUMENT; a
+ * non-Rich payload or invalid root wrapper gives XUI_DOC_ERROR_FORMAT.
+ * No input bytes are retained. *out is NULL on failure or one managed
+ * fragment owner to drop with xuiDocumentFragmentReleaseOwnerChecked. */
 XUI_API int xuiDocumentFragmentDeserializeOwned(const char* data, uint64_t bytes,
     xui_document_fragment* out);
 /* Copy a fragment's roots into the target transaction. */
@@ -1028,6 +1166,13 @@ XUI_API int xuiDocumentTxnMoveNode(xui_document_transaction transaction, xui_doc
 XUI_API int xuiDocumentTxnReplaceText(xui_document_transaction transaction, xui_doc_node_id node, uint64_t start, uint64_t end, const char* utf8, uint64_t bytes);
 /* Replace a node's semantic and presentation attributes. */
 XUI_API int xuiDocumentTxnSetAttributes(xui_document_transaction transaction, xui_doc_node_id node, const xui_doc_attributes_t* attributes);
+/* Replace all attributes on the given draft node of a semantic transaction.
+ * The font family takes 0..63 UTF-8 bytes without an embedded NUL, and language
+ * is an optional NUL-terminated BCP 47 tag. Strings are not retained by
+ * reference. A NULL view, oversized length or missing font data for a nonzero
+ * length returns INVALID_ARGUMENT; embedded NUL returns XUI_DOC_ERROR_SCHEMA.
+ * These view errors do not poison the transaction. Once unpacked, ordinary
+ * SetAttributes failure rules apply, including Markdown representability. */
 XUI_API int xuiDocumentTxnSetNodeAttributes(xui_document_transaction transaction, xui_doc_node_id node, const xui_doc_node_attributes_view_t* attributes);
 /* Set a node's resource, info and title strings. */
 XUI_API int xuiDocumentTxnSetResource(xui_document_transaction transaction, xui_doc_node_id node, const char* resource, const char* info, const char* title);
@@ -1228,11 +1373,25 @@ XUI_API int xuiDocumentSnapshotFindEx(xui_document_snapshot snapshot, uint32_t d
 XUI_API int xuiDocumentSnapshotFindOwned(xui_document_snapshot snapshot, uint32_t domain,
     const char* pattern, uint64_t pattern_bytes, uint32_t flags,
     const xui_doc_range_t* scope, xui_document_matches* out);
+/* Acquire one owner of the immutable match array independently of the input
+ * snapshot. Claim or retirement prevents new owners. */
 XUI_API int xuiDocumentMatchesAddRef(xui_document_matches matches);
+/* Store the same managed match result with one additional owner, without
+ * copying ranges. Required caller output is set to NULL before validation. */
 XUI_API int xuiDocumentMatchesShareOwned(xui_document_matches matches, xui_document_matches* out);
+/* Drop one match-result owner even after Claim; *consumed says whether it
+ * was removed. Last retirement frees the range array, not a source snapshot. */
 XUI_API int xuiDocumentMatchesReleaseOwnerChecked(xui_document_matches matches, bool* consumed);
+/* Drop one match-result owner without a consumption output. Use
+ * xuiDocumentMatchesReleaseOwnerChecked when that distinction matters. */
 XUI_API int xuiDocumentMatchesReleaseChecked(xui_document_matches matches);
+/* Borrow the graph identity of a held match result, or an empty reference
+ * for NULL or wrong kind. The ranges do not own a snapshot or Document. */
 XUI_API xrtownershipref xuiDocumentMatchesOwnership(xui_document_matches matches);
+/* Borrow a stable, immutable array of ranges in search order, with their
+ * original revision identity. count is the number of ranges. Do not free
+ * the array; keep the result held and read-ready. Both outputs are required
+ * and reset to NULL/0 on failure; a cleared payload gives INVALID_STATE. */
 XUI_API int xuiDocumentMatchesGetRanges(xui_document_matches matches,
     const xui_doc_range_t** ranges, size_t* count);
 /* Replace every match in one atomic root transaction. An unsupported structural
@@ -1521,6 +1680,12 @@ XUI_API int xuiDocumentLoadMarkdown(xui_document document, const char* utf8, uin
 XUI_API int xuiDocumentSerialize(xui_document_snapshot snapshot, char** out, uint64_t* bytes);
 /* Create a Document from native serialized data. */
 XUI_API int xuiDocumentDeserialize(const xui_doc_desc_t* desc, const char* data, uint64_t bytes, xui_document* out);
+/* Read bytes of native Document JSON (no terminating NUL required) into
+ * one new, clean managed Document owner. The stream selects profile/dialect;
+ * optional desc supplies limits and history options, not custom allocator
+ * callbacks or userdata. Bad JSON or unsupported schema versions return
+ * XUI_DOC_ERROR_FORMAT; the input cap is 1 GiB. Input is not retained, and
+ * *out stays NULL on failure. Release with xuiDocumentReleaseOwnerChecked. */
 XUI_API int xuiDocumentDeserializeOwned(const xui_doc_desc_t* desc, const char* data, uint64_t bytes, xui_document* out);
 /* Allocate a UTF-8 HTML export of the snapshot. */
 XUI_API int xuiDocumentExportHtml(xui_document_snapshot snapshot, char** out, uint64_t* bytes);

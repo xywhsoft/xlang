@@ -1151,7 +1151,10 @@ typedef struct xwork_mcp_environment {
 
 typedef enum xwork_mcp_transport {
     XWORK_MCP_TRANSPORT_STDIO = 0,
-    XWORK_MCP_TRANSPORT_STREAMABLE_HTTP = 1
+    XWORK_MCP_TRANSPORT_STREAMABLE_HTTP = 1,
+    XWORK_MCP_TRANSPORT_SSE = 2,
+    /* Explicitly selected private IPv4 transport without credentials. */
+    XWORK_MCP_TRANSPORT_LAN_HTTP = 3
 } xwork_mcp_transport;
 
 typedef struct xwork_mcp_http_header {

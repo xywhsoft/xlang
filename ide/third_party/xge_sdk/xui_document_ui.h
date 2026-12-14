@@ -109,6 +109,8 @@ XUI_API int xuiDocumentImageResourceLoadFile(xui_context context, const char* re
 /* Status-only forms skip observation of the published entry. */
 XUI_API int xuiDocumentImageResourceLoadMemoryStatus(xui_context context, const char* resource_name,
     const void* encoded, uint64_t encoded_bytes, const xui_doc_image_load_limits_t* limits);
+/* Synchronously load a host-authorized file with the same limits and registry
+ * replacement as LoadFile, without observing or returning the new entry. */
 XUI_API int xuiDocumentImageResourceLoadFileStatus(xui_context context, const char* resource_name,
     const char* authorized_path, const xui_doc_image_load_limits_t* limits);
 #endif
@@ -143,9 +145,18 @@ XUI_API int xuiDocumentImageResourceCancel(xui_doc_image_request request);
  * consumed describes the handle's accepted logical close, separately from a
  * checked cleanup error. No worker destroys/unloads itself at its return tail. */
 XUI_API int xuiDocumentImageResourceReleaseOwnerChecked(xui_doc_image_request request,bool* consumed);
+/* Request nonblocking close and cancellation on the creator thread. Returns
+ * checked status only; use ReleaseOwnerChecked to distinguish consumption
+ * from cleanup failure. */
 XUI_API int xuiDocumentImageResourceReleaseChecked(xui_doc_image_request request);
+/* Release the image request. Use the checked variant to observe a rejected release. */
 XUI_API void xuiDocumentImageResourceRelease(xui_doc_image_request request);
+/* Borrow the live request's Context; NULL for NULL or a logically closed
+ * request whose storage has not yet been reclaimed. */
 XUI_API xui_context xuiDocumentImageResourceGetContext(xui_doc_image_request request);
+/* Register a weak watch on the creator thread. Logical close notifies it
+ * without waiting for the decoder. Keep the zero-initialized link and
+ * callback data/code alive until notification or xuiLifetimeUnwatch. */
 XUI_API int xuiDocumentImageResourceLifetimeWatch(xui_doc_image_request request,
     xui_lifetime_link_t* link,xui_lifetime_invalidate_proc invalidate,void* user);
 #endif
@@ -164,18 +175,40 @@ XUI_API int xuiDocumentImageResourceGetAsyncStats(xui_context context, xui_doc_i
  * the unique owner can still release those resources. Legacy raw C callbacks
  * keep their explicit caller-borrowed userdata contract. */
 XUI_API int xuiDocumentRendererCreate(xui_context context, const xui_doc_renderer_desc_t* desc, xui_document_renderer* out);
+/* Initialize fresh callback-output storage, with no font selected, on the
+ * renderer's creator thread. Requires a renderer backed by an owned Proxy. */
 XUI_API int xuiDocumentFontOutputInit(xui_document_renderer renderer,xui_doc_font_output_t* output);
+/* Retain an owned Font compatible with the output's Proxy, without consuming
+ * the caller's reference. NULL clears the selection. A refused release of
+ * the old Font keeps it selected; cleanup failure after consumption does not
+ * roll back the replacement. Use on the output's creator thread. */
 XUI_API int xuiDocumentFontOutputSetFont(xui_doc_font_output_t* output,xui_font font);
 /* Clear the selection while keeping the callback output ready for reuse. */
 XUI_API int xuiDocumentFontOutputClear(xui_doc_font_output_t* output);
+/* Borrow the selected Font during the callback, until selection changes or
+ * disposal. Returns NULL when no Font is selected or the output is not live. */
 XUI_API xui_font xuiDocumentFontOutputGetFont(const xui_doc_font_output_t* output); /* borrowed */
+/* Release the remaining Font on the creator thread and zero the record if
+ * consumed, even if cleanup reports an error. A refused release leaves the
+ * record intact; a zeroed record is already disposed. */
 XUI_API int xuiDocumentFontOutputDisposeChecked(xui_doc_font_output_t* output);
 /* Independent owning callback slots. Font: 0 fallback, 1 selected, negative
  * checked failure. Object callbacks keep the same handled/fallback convention. */
 XUI_API int xuiDocumentRendererSetFontResolverOwned(xui_document_renderer renderer,
     xui_doc_font_owned_proc callback,void* user,const xui_callback_owner_t* owner);
+/* Replace the independent measure callback, retaining its supplied owner.
+ * Requires an owned Proxy and no descriptor measure callback or attached
+ * Web provider for installation. NULL callback with NULL owner clears it.
+ * Return XUI_OK with size and baseline, XUI_ERROR_UNSUPPORTED for built-in
+ * fallback, or another error to fail layout. InvalidateObjects remeasures
+ * cached geometry after a change. */
 XUI_API int xuiDocumentRendererSetObjectMeasureOwned(xui_document_renderer renderer,
     xui_doc_object_measure_owned_proc callback,void* user,const xui_callback_owner_t* owner);
+/* Replace the independent draw callback, retaining its supplied owner.
+ * Requires an owned Proxy and no descriptor draw callback or attached Web
+ * provider for installation. NULL callback with NULL owner clears it.
+ * The draw session is borrowed for the call. Return XUI_OK if drawn,
+ * XUI_ERROR_UNSUPPORTED for built-in fallback, or another error to fail Draw. */
 XUI_API int xuiDocumentRendererSetObjectDrawOwned(xui_document_renderer renderer,
     xui_doc_object_draw_owned_proc callback,void* user,const xui_callback_owner_t* owner);
 #if XUI_ENABLE_WEBVIEW
@@ -191,11 +224,28 @@ XUI_API void xuiDocumentRendererRelease(xui_document_renderer renderer);
 /* Logical close request: no native owner is consumed; existing metadata
  * watches remain valid until checked release physically consumes the owner. */
 XUI_API int xuiDocumentRendererRequestClose(xui_document_renderer renderer);
+/* On the creator thread, request close and retire the unique renderer, even
+ * after Context expiry. Active calls or pending cleanup may defer retirement.
+ * Required consumed remains false until the owner is taken; true invalidates
+ * the handle even if the function returns a cleanup error. */
 XUI_API int xuiDocumentRendererReleaseOwnerChecked(xui_document_renderer renderer,bool* consumed);
+/* Checked renderer close and retirement without a consumption output. Use
+ * ReleaseOwnerChecked to tell whether a failed cleanup left an owner to retry. */
 XUI_API int xuiDocumentRendererReleaseChecked(xui_document_renderer renderer);
+/* Borrow the renderer's Context, or NULL if absent, expired or being destroyed.
+ * A logical renderer close alone does not clear this metadata. */
 XUI_API xui_context xuiDocumentRendererGetContext(xui_document_renderer renderer);
+/* Test whether retirement preflight fails, including on the wrong thread,
+ * during active calls or when retained layout resources are not ready. */
 XUI_API bool xuiDocumentRendererOwnershipBusy(xui_document_renderer renderer);
+/* Visit the renderer's owned edges on its creator thread without retaining
+ * them. Returns false for an invalid or active renderer, raw descriptor
+ * callbacks, a failed child trace or a visitor that stops traversal. */
 XUI_API bool xuiDocumentRendererTraceOwnership(xui_document_renderer renderer,xrtownershipvisitor visit,void* user);
+/* Register a weak watch on the creator thread using a zero-initialized link.
+ * Notified when checked release consumes the renderer, not on logical close
+ * or Context expiry alone. Keep link and callback data/code alive until
+ * notification or xuiLifetimeUnwatch. */
 XUI_API int xuiDocumentRendererLifetimeWatch(xui_document_renderer renderer,xui_lifetime_link_t* link,xui_lifetime_invalidate_proc invalidated,void* user);
 /* Bind a committed snapshot and optional change set. */
 XUI_API int xuiDocumentRendererSetSnapshot(xui_document_renderer renderer, xui_document_snapshot snapshot, xui_document_change_set changes);
@@ -277,13 +327,25 @@ XUI_API int xuiDocumentRendererGetRangeRects(xui_document_renderer renderer,
  * The immutable geometry can outlive the renderer and snapshot. */
 XUI_API int xuiDocumentRendererCollectRangeRects(xui_document_renderer renderer,
     const xui_doc_range_t* range, xui_document_range_rects* out);
+/* Acquire one owner of the immutable geometry without retaining the renderer
+ * or snapshot. A claimed or retiring result rejects new owners. */
 XUI_API int xuiDocumentRangeRectsAddRef(xui_document_range_rects rectangles);
+/* Return the same result with one extra owner, without copying the entries.
+ * The required output is cleared before validation. */
 XUI_API int xuiDocumentRangeRectsShareOwned(xui_document_range_rects rectangles,
     xui_document_range_rects* out);
+/* Drop one owner; the last retirement frees the entries. The required
+ * consumed output reports whether this reference was taken. */
 XUI_API int xuiDocumentRangeRectsReleaseOwnerChecked(xui_document_range_rects rectangles,
     bool* consumed);
+/* Drop one owner and return checked status without reporting consumption. */
 XUI_API int xuiDocumentRangeRectsReleaseChecked(xui_document_range_rects rectangles);
+/* Borrow the graph identity of a held result without acquiring a reference.
+ * Returns an empty reference for NULL or wrong kind. */
 XUI_API xrtownershipref xuiDocumentRangeRectsOwnership(xui_document_range_rects rectangles);
+/* Borrow the immutable document-space entries in document order while a
+ * result owner is held. Both outputs are required; on failure any supplied
+ * entries and count outputs are cleared to NULL and zero. */
 XUI_API int xuiDocumentRangeRectsGetEntries(xui_document_range_rects rectangles,
     const xui_doc_rect_t** entries, size_t* count);
 /* Draw visible content, selection and objects in the supplied clip. */
@@ -321,13 +383,26 @@ XUI_API int xuiDocumentWebProviderCreate(const xui_doc_web_provider_desc_t* desc
  * destruction tail have completed. consumed is independent of cleanup status. */
 XUI_API int xuiDocumentWebProviderReleaseOwnerChecked(xui_doc_web_provider provider,
     bool* consumed);
+/* Request logical close on the creator thread and return checked status.
+ * Use ReleaseOwnerChecked to observe acceptance separately from cleanup. */
 XUI_API int xuiDocumentWebProviderReleaseChecked(xui_doc_web_provider provider);
+/* Release the provider and its worker. Use the checked variant to observe a rejected release. */
 XUI_API void xuiDocumentWebProviderRelease(xui_doc_web_provider provider);
+/* Borrow the live provider's Context; NULL for NULL or a logically closed
+ * provider whose storage has not yet been reclaimed. */
 XUI_API xui_context xuiDocumentWebProviderGetContext(xui_doc_web_provider provider);
+/* Register a weak watch on the creator thread, notified at logical close.
+ * Keep the zero-initialized link and callback data/code alive until
+ * notification or xuiLifetimeUnwatch. */
 XUI_API int xuiDocumentWebProviderLifetimeWatch(xui_doc_web_provider provider,
     xui_lifetime_link_t* link,xui_lifetime_invalidate_proc invalidate,void* user);
+/* Replace the host invalidation callback with caller-borrowed userdata and
+ * code. NULL clears it without detaching renderer observers. */
 XUI_API int xuiDocumentWebProviderSetInvalidate(xui_doc_web_provider provider,
     xui_doc_web_invalidate_proc callback,void* user);
+/* Replace the host invalidation callback on the creator thread, retaining
+ * the supplied owner across registration and in-flight notification. Pass
+ * NULL callback and owner to clear the slot. */
 XUI_API int xuiDocumentWebProviderSetInvalidateOwned(xui_doc_web_provider provider,
     xui_doc_web_invalidate_proc callback,void* user,const xui_callback_owner_t* owner);
 /* Worker failure is a nonfatal display state. Browser-process loss schedules
@@ -417,13 +492,27 @@ XUI_API xui_widget xuiDocumentHtmlInteractionGetWindow(xui_doc_html_interaction 
 XUI_API xui_widget xuiDocumentHtmlInteractionGetWebView(xui_doc_html_interaction interaction);
 /* Release the HTML panel before its context is destroyed. */
 XUI_API void xuiDocumentHtmlInteractionRelease(xui_doc_html_interaction interaction);
+/* Request nonblocking logical close on the creator thread and invalidate
+ * watches. The Context keeps storage until native callbacks and delegate
+ * references drain. Required consumed reports acceptance of a new close,
+ * independently of cleanup status; an already pending close consumes nothing. */
 XUI_API int xuiDocumentHtmlInteractionReleaseOwnerChecked(xui_doc_html_interaction interaction, bool* consumed);
+/* Request logical close and return checked status without consumption. Use
+ * ReleaseOwnerChecked to distinguish acceptance from cleanup failure. */
 XUI_API int xuiDocumentHtmlInteractionReleaseChecked(xui_doc_html_interaction interaction);
+/* Borrow the live panel's Context on the creator thread. Returns NULL for
+ * NULL, off-thread calls, or a closing panel or Context. */
 XUI_API xui_context xuiDocumentHtmlInteractionGetContext(xui_doc_html_interaction interaction);
+/* Register a weak watch on the creator thread, notified at logical close.
+ * Keep the zero-initialized link and callback data/code alive until
+ * notification or xuiLifetimeUnwatch. */
 XUI_API int xuiDocumentHtmlInteractionLifetimeWatch(xui_doc_html_interaction interaction, xui_lifetime_link_t* link, xui_lifetime_invalidate_proc invalidate, void* user);
 /* The raw setter is caller-managed C interoperability. Owned stores a real
  * callback owner, traces it and snapshots it through the final native tail. */
 XUI_API int xuiDocumentHtmlInteractionSetOpenLink(xui_doc_html_interaction interaction, xui_doc_html_open_link_proc callback, void* user);
+/* Replace either HTTP(S) link callback with the view-based form on the
+ * creator thread. Retains the supplied owner, including an invocation hold
+ * through callback return. Pass NULL callback and owner to clear both forms. */
 XUI_API int xuiDocumentHtmlInteractionSetOpenLinkOwned(xui_doc_html_interaction interaction, xui_doc_html_open_link_view_proc callback, void* user, const xui_callback_owner_t* owner);
 #endif
 
@@ -447,6 +536,9 @@ typedef struct xui_doc_view_desc_t {
 XUI_API xui_widget_type xuiDocumentViewGetType(xui_context context);
 /* Create a DocumentView bound to its configured Document. */
 XUI_API int xuiDocumentViewCreate(xui_context context, const xui_doc_view_desc_t* desc, xui_widget* out);
+/* Replace the view's activation callback, including the descriptor callback,
+ * with an optionally owned callback receiving a borrowed resource view.
+ * Pass NULL callback and owner to disable activation notification. */
 XUI_API int xuiDocumentViewSetActivateOwned(xui_widget view, xui_doc_view_activate_owned_proc callback, void* user, const xui_callback_owner_t* owner);
 /* Bind a Document and refresh view state. */
 XUI_API int xuiDocumentViewSetDocument(xui_widget view, xui_document document);
@@ -553,7 +645,14 @@ XUI_API int xuiMessageListSetNodeDocument(xui_widget list, const char* message_i
 XUI_API int xuiMessageListSetNodeWebProvider(xui_widget list, const char* message_id,
     xui_doc_web_provider provider);
 #endif
+/* Replace activation for an existing message Document binding, retaining the
+ * supplied owner. The resource view is callback-borrowed. NULL callback and
+ * owner disable notification; an absent message or binding returns NOT_FOUND. */
 XUI_API int xuiMessageListSetNodeDocumentActivateOwned(xui_widget list, const char* message_id, xui_doc_view_activate_owned_proc callback, void* user, const xui_callback_owner_t* owner);
+/* Replace task-toggle notification for an existing message Document binding,
+ * retaining the supplied owner. checked is the requested state; the host
+ * must edit the Document. NULL callback and owner disable notification;
+ * an absent message or binding returns NOT_FOUND. */
 XUI_API int xuiMessageListSetNodeDocumentTaskToggleOwned(xui_widget list, const char* message_id, xui_doc_task_toggle_proc callback, void* user, const xui_callback_owner_t* owner);
 /* Return the Document bound to one MessageList item. */
 XUI_API xui_document xuiMessageListGetNodeDocument(xui_widget list, const char* message_id);

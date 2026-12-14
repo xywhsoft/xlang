@@ -1,6 +1,6 @@
-"""Stage a normal-builder XGE IDE SDK without changing the installed SDK.
+"""Stage a matched SDK from the public default or historical IDE build.
 
-The IDE is a separate process and imports its XRT from the IDE-profile engine.
+The default engine owns both the UI and its XRT runtime.
 Language programs instead use the separately staged host-XRT engine package.
 Public headers, configuration, import library and image remain a matched set.
 """
@@ -19,6 +19,7 @@ def read(path):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--standard', action='store_true', help='Use the unmodified default XGE build')
     for name in ('root','native-root','engine-build','source-manifest','parent-sdk','out','report'):
         parser.add_argument('--'+name,type=Path,required=True)
     args=parser.parse_args()
@@ -35,16 +36,19 @@ def main():
         assert sha(native/row['path'])==row['sha256'],row['path']
     metadata=read(build/'build-report.json')
     assert metadata['api_major']==3 and metadata['public_abi_schema']==2
-    assert metadata['profile']=='ide' and metadata['xrt_mode']=='embedded' and metadata['linked']
+    assert metadata['profile']==('default' if args.standard else 'ide')
+    assert metadata['xrt_mode']=='embedded' and metadata['linked']
+    if args.standard:
+        assert not metadata['defines'] and metadata['runtime_bytes']==(build/'xge.dll').stat().st_size
     assert not metadata['runtime_dependencies'] and '-O2' in metadata['flags']
     assert [v for v in metadata['flags'] if v.startswith('-DXGE_DEBUGMODE=')]==['-DXGE_DEBUGMODE=0']
     config=(build/'xge_build_config.h').read_text(encoding='utf-8')
     match=re.search(r'^#define XGE_BUILD_ABI_FINGERPRINT UINT64_C\(0x([0-9a-f]{16})\)$',config,re.M)
-    assert match and '#define XGE_XRT_PROFILE_IDE\n' in config
+    assert match and ('#define XGE_XRT_PROFILE_IDE\n' in config)==(not args.standard)
     actual=hashlib.sha256((config[:match.start()]+public_abi_inputs(native)+metadata['compiler'][2]+'0').encode()).hexdigest()[:16]
     assert actual==match.group(1),'SDK public ABI fingerprint differs from the actual build'
     upstream=read(native/'extlibs/xrt/upstream.json')
-    declaration=root/'release/win_x64/include/xrt_decl.h'
+    declaration=native/'extlibs/xrt/xrt_decl.h' if args.standard else root/'release/win_x64/include/xrt_decl.h'
     assert sha(native/'extlibs/xrt/xrt.h')==upstream['header_sha256']
     assert sha(declaration)==upstream['declaration_header_sha256']
     original=read(parent/'sdk_manifest.json')
@@ -91,11 +95,18 @@ def main():
         sourceManifestSha256=sha(source_manifest),fullSourceTreeNotIncludedInConsumerSdk=True)
     (out/'xge-source-files.json').write_text(json.dumps(descriptor,indent=2)+'\n',encoding='utf-8')
     files=[dict(path=p.relative_to(out).as_posix(),sha256=sha(p)) for p in sorted(out.rglob('*')) if p.is_file()]
-    manifest=dict(schemaVersion=2,profile='xlang-ide-xge3-matched-set',version='3.0.0',
-        policy=original['policy'],buildDefines=['XGE_XRT_PROFILE_IDE'],xrtDirectory='extlibs/xrt',
+    exports=original['requiredExports']
+    if args.standard:
+        exports=[name for name in exports if not name.startswith('xrt')]
+        exports+=['xrtBase64Encode','xrtMalloc','xrtFree','xrtValueRelease','xrtFileReadAll',
+                  'xrtProcessSpawn','xrtProcessKillTree','xrtHexEncode','xrtHexDecode','xrtSha256Init',
+                  'xuiCodeEditGetVisibleLineRanges','xuiCodeEditApplyInlayHints']
+    manifest=dict(schemaVersion=2,profile='xge-default' if args.standard else 'xlang-ide-xge3-matched-set',version='3.0.0',
+        policy=original['policy'],buildDefines=[] if args.standard else ['XGE_XRT_PROFILE_IDE'],xrtDirectory='extlibs/xrt',
         xrtDeclarationMode='upstream',
-        configurationHeader='xge_build_config.h',requiredXrtModules=original['requiredXrtModules'],
-        requiredExports=original['requiredExports'],privateCandidate=True,formalRelease=False,
+        configurationHeader='xge_build_config.h',requiredXrtModules=['XRT_MODULE_CODEC_BASE64','XRT_MODULE_JSON','XRT_MODULE_VALUE','XRT_MODULE_FILE_WHOLE',
+            'XRT_MODULE_PROCESS','XRT_MODULE_CRYPTO_SHA256','XRT_MODULE_CODEC_HEX'] if args.standard else original['requiredXrtModules'],
+        requiredExports=exports,privateCandidate=not args.standard,formalRelease=False,
         provenance=dict(sourceCommit=frozen['baseHEAD'],sourceWorktreeDirty=bool(frozen['overlay']),
             sourceFreeze=evidence+'source-freeze.json',sourceFreezeSha256=sha(source_manifest),
             sourceBuildReport=evidence+'source-build-report.json',sourceBuildReportSha256=sha(build/'build-report.json'),

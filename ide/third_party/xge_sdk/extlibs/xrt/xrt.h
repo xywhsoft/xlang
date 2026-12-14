@@ -10619,7 +10619,8 @@ XRT_API bool xrtFutureResult(const xfuture* pFuture, xfutureresult* pResult);
 
 
 
-/* 返回成功值；非成功终态会把对应错误设置到当前执行上下文。 */
+/* 借用成功值，允许 NULL；成功保留当前错误，其他状态设置相应错误。
+ * 如需区分成功空值与失败，使用 xrtFutureResult 并检查 State。 */
 XRT_API ptr xrtFutureValue(const xfuture* pFuture);
 
 
@@ -10729,7 +10730,7 @@ XRT_API xwaitresult xrtFutureWaitForCancel(
 
 
 
-/* 以借用方式完成成功结果，值的生命周期由调用方保证。 */
+/* 以借用方式完成成功结果，pValue 可为 NULL，值的生命周期由调用方保证。 */
 XRT_API bool xrtPromiseResolve(xpromise* pPromise, ptr pValue);
 
 
@@ -13338,6 +13339,13 @@ XRT_API xnetretireresult xrtNetEngineTryDestroy(xnetengine* pEngine);
 
 
 
+/* Kernel socket buffer defaults for future TCP connects and listeners.
+ * Zero leaves the OS default for that direction. Existing listeners keep
+ * their original settings for all accepted connections. */
+XRT_API bool xrtNetEngineSetTcpSocketBuffersV1(
+    xnetengine* pEngine, uint32 iSendBytes, uint32 iReceiveBytes
+);
+
 /* 建立全部 Worker、端口和线程；已经运行时幂等成功。 */
 XRT_API bool xrtNetEngineStart(xnetengine* pEngine);
 
@@ -13460,7 +13468,7 @@ XRT_API uint64 __xrtNetEngineSchedule(xnetengine* pEngine,
 	xnettimerproc pProc, ptr pData);
 #endif
 
-/* 按单调时钟截止时间调度 Timer；成功返回非零 ID。 */
+/* 按相对毫秒数调度一次定时器，与 xrtNetEngineAfter 等价。成功返回非零 ID。 */
 XRT_API uint64 xrtNetEngineSchedule(xnetengine* pEngine,
 	uint64 iAffinity, int64 iTimeout,
 	xnettimerproc pProc, ptr pData);
@@ -16415,8 +16423,9 @@ typedef struct xvalueviewv1 {
 XRT_API bool xrtValueViewBeginV1(const xvalue* pValue, xvalueviewv1* pView);
 XRT_API bool xrtValueViewEndV1(xvalueviewv1* pView);
 XRT_API size_t xrtValueViewCountV1(const xvalueviewv1* pView);
-/* At is checked, zero-based; Object keys retain insertion order. Find is
- * Object-only, with exact byte keys. Missing Find returns NULL without error. */
+/* At is checked and zero-based. Array access is constant-time. Object access
+ * walks from the nearer end in insertion order; use ViewObjectIter for a pass.
+ * Find is Object-only, with exact byte keys. Missing Find returns NULL without error. */
 XRT_API const xvalue* xrtValueViewAtV1(const xvalueviewv1* pView, size_t iIndex, xstrview* pKey);
 XRT_API const xvalue* xrtValueViewFindV1(const xvalueviewv1* pView, xstrview Key);
 #endif
@@ -17110,7 +17119,8 @@ XRT_API xvalue* xrtValueObjectGet(const xvalue* pObject, xstrview Key);
 
 
 
-/* 按首次插入顺序返回借用的键和值；替换已有键不会改变顺序。 */
+/* 按首次插入顺序从较近一端查找借用的键和值。替换已有键不改变顺序。
+ * 单次最坏 O(n)，完整遍历请使用 xrtValueIterBegin/Next/End。 */
 XRT_API xvalue* xrtValueObjectAt(
 	const xvalue* pObject,
 	size_t iIndex,
@@ -22960,11 +22970,12 @@ XRT_EXTERN_C_END
 
 
 #if defined(XRT_FEATURE_NUMBER_FORMAT)
-	#ifndef XRT_FEATURE_NUMBER_FORMAT_INTEGER
+	/* The original aggregate-only spelling selects both formatters. */
+	#if !defined(XRT_FEATURE_NUMBER_FORMAT_INTEGER) && !defined(XRT_FEATURE_NUMBER_FORMAT_FLOAT)
 		#define XRT_FEATURE_NUMBER_FORMAT_INTEGER
-	#endif
-	#ifndef XRT_FEATURE_NUMBER_FORMAT_FLOAT
 		#define XRT_FEATURE_NUMBER_FORMAT_FLOAT
+	#elif !defined(XRT_FEATURE_NUMBER_FORMAT_INTEGER) || !defined(XRT_FEATURE_NUMBER_FORMAT_FLOAT)
+		#error "XRT_FEATURE_NUMBER_FORMAT requires both integer and floating-point formatters"
 	#endif
 #endif
 
@@ -34699,7 +34710,8 @@ XRT_API void xrtTlsResumeRelease(xtlsresume* pResume);
 
 
 
-/* 发布恢复对象的只读信息快照；输出视图不得超过对象引用生命周期。 */
+/* 发布恢复对象的只读信息快照；输出视图不得超过对象引用生命周期。
+ * 绑定客户端身份的票据仅可在进程内复用，快照不导出 Secret。 */
 XRT_API bool xrtTlsResumeInfo(
 	const xtlsresume* pResume,
 	xtlsresumeinfo* pInfo
@@ -39698,8 +39710,7 @@ XRT_EXTERN_C_BEGIN
 XRT_API void xrtTlsClientAuthConfigInitV1(xtlsclientauthconfigv1* pConfig);
 
 /* Full TLS 1.2/1.3 certificate handshakes. The old client config ABI is unchanged.
- * This first auth contract rejects Resume/ResumeOnly and disables ticket
- * retention until local-identity binding of resumed credentials is available.
+ * V1 rejects Resume/ResumeOnly and disables ticket retention.
  * Signers run synchronously on the session owner and must not reenter/destroy
  * that session. A NULL session config has the existing client defaults. */
 XRT_API xtlssession* xrtTlsClientCreateAuthV1(
@@ -39707,6 +39718,26 @@ XRT_API xtlssession* xrtTlsClientCreateAuthV1(
 	const xtlsclientauthconfigv1* pAuth,
 	xnetbufpool* pPool
 );
+
+#define XTLS_CLIENT_AUTH_RESUME 0x01u
+#define XTLS_CLIENT_AUTH_POST_HANDSHAKE 0x02u
+#define XTLS_CLIENT_AUTH_POST_MAX 16u
+
+/* V2 with zero flags is equivalent to V1. RESUME requires tls_client_resume.
+ * Only a ticket obtained with the same retained Identity object can be used.
+ * A resumed handshake can satisfy RequireCertificate without a new signature.
+ * Tickets never retain the signer. Keep Identity alive across connections.
+ * POST_HANDSHAKE advertises TLS 1.3 post-handshake authentication. Set
+ * RequireCertificate=false if the first request may arrive after READY. */
+XRT_API xtlssession* xrtTlsClientCreateAuthV2(
+	const xtlsclientconfig* pSession,
+	const xtlsclientauthconfigv1* pAuth,
+	uint32 iFlags,
+	xnetbufpool* pPool
+);
+
+/* Number of queued post-handshake responses, including empty certificates. */
+XRT_API size_t xrtTlsClientPostAuthCountV2(const xtlssession* pSession);
 
 /* True after a nonempty local Certificate/proof flight is queued. This is not
  * transport delivery or proof of the server's authentication decision. */

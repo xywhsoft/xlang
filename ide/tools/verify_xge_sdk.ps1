@@ -66,8 +66,11 @@ try {
     $configPath = Join-Path $resolvedRoot ($xrtDirectory + '/xrt_config.h')
     $configText = Get-Content -LiteralPath $configPath -Raw
     if ($manifest.schemaVersion -eq 2) {
-        if (@($manifest.buildDefines).Count -ne 1 -or
-            $manifest.buildDefines[0] -ne 'XGE_XRT_PROFILE_IDE') {
+        $standard = $manifest.profile -eq 'xge-default'
+        if ($standard) {
+            if (@($manifest.buildDefines).Count -ne 0) { throw 'Unexpected public XGE profile override.' }
+        } elseif (@($manifest.buildDefines).Count -ne 1 -or
+                  $manifest.buildDefines[0] -ne 'XGE_XRT_PROFILE_IDE') {
             throw 'Expected the mainline XGE IDE build profile.'
         }
         $gcc = Get-Command 'gcc' -ErrorAction Stop
@@ -78,11 +81,16 @@ try {
             if ([IO.Path]::IsPathRooted($configurationHeader) -or $configurationHeader -match '(^|[\\/])\.\.([\\/]|$)') { throw 'Invalid SDK configuration header.' }
             $profileFlags += @('-include', (Join-Path $resolvedRoot $configurationHeader))
         }
+        if (!$standard) { $profileFlags += '-DXGE_XRT_PROFILE_IDE=' }
         # Inspect the effective profile, not text in an inactive #if block.
         $configText = ('' | & $gcc.Source @profileFlags -dM -E -x c -DXGE_DLL -DXUI_DLL `
-            -DXGE_XRT_PROFILE_IDE= -include $configPath -include $headerPath - 2>&1) -join "`n"
+            -include $configPath -include $headerPath - 2>&1) -join "`n"
         if ($LASTEXITCODE -ne 0) {
             throw "Unable to preprocess the XGE IDE profile: $configText"
+        }
+        if ($standard -and ($configText -match '(?m)^#define XGE_XRT_PROFILE_IDE\b' -or
+            $configText -notmatch '(?m)^#define XGE_BUILD_PROFILE 0\s*$')) {
+            throw 'The public XGE SDK requires the default build profile.'
         }
         if ($configText -notmatch '(?m)^#define XRT_USE_SHARED(?:\s|$)' -or
             $configText -match '(?m)^#define XRT_BUILD_SHARED(?:\s|$)') {

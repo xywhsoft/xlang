@@ -68,6 +68,14 @@
 	#define XRT_MODULE_DEFLATE
 #endif
 
+/* Public desktop applications can use the same XRT instance for child
+ * processes, binary digests and their textual representation. */
+#if !defined(XGE_XRT_HOST) && (XGE_BUILD_PROFILE == XGE_PROFILE_DEFAULT || XGE_BUILD_PROFILE == XGE_PROFILE_FULL_DEV)
+    #define XRT_MODULE_PROCESS
+    #define XRT_MODULE_CODEC_HEX
+    #define XRT_MODULE_CRYPTO_SHA256
+#endif
+
 /* IDE extensions and XGE share the runtime exported by xge.dll. */
 #if defined(XGE_XRT_PROFILE_IDE)
 	#define XWORK_MODULE_XWORK

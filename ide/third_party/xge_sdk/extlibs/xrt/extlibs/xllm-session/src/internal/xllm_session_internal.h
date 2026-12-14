@@ -183,6 +183,10 @@ void xllm_session__truncate_apply(xllm_session *pSession, uint64_t uThroughSeque
 bool xllm_session__state_require(xllm_session *pSession, xllm_session_state eExpected,
                                  xllm_error *pError, const char *sOperation);
 void xllm_session__state_set(xllm_session *pSession, xllm_session_state eState);
+bool xllm_session__append_message(xllm_session *pSession, uint64_t uTurn,
+                                   const xllm_message *pMessage, uint32_t uFlags,
+                                   size_t iFirstPairCandidate, bool bUpdateState);
+void xllm_session__finish_snapshot_entries(xllm_session *pSession);
 uint64_t xllm_session__input_budget(const xllm_session *pSession);
 bool xllm_session__entry_is_active(const xllm_session *pSession, const xllm_session_entry *pEntry);
 const xllm_session_entry *xllm_session__latest_pinned_system(const xllm_session *pSession);

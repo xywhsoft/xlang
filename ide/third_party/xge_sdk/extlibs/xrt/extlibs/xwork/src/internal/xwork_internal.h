@@ -615,6 +615,7 @@ bool xwork__json_bool(xvalue *pObject, const char *sKey, bool bDefault, bool *pV
 uint64_t xwork__json_u64(xvalue *pObject, const char *sKey, uint64_t uDefault, bool *pValid);
 
 char *xwork__resolve_path(const xwork_agent *pAgent, const char *sPath, xwork_error *pError);
+char *xwork__resolve_artifact_path(const xwork_agent *pAgent, const char *sPath, xwork_error *pError);
 char *xwork__read_recover_path(xwork_agent *pAgent, const char *sPath);
 const char *xwork__file_root_for_path(const xwork_agent *pAgent, const char *sPath);
 char *xwork__relative_path(const xwork_agent *pAgent, const char *sPath);
