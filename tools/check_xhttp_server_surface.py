@@ -1,0 +1,286 @@
+"""Check the xhttp-server declaration inventory against a staged server and its language API.
+
+The C probe compares the authoritative declaration header with the actual
+implementation header selected by the package. The language table is reviewed
+separately. A symbol used only inside an adapter is not a public method.
+"""
+
+import argparse
+from collections import Counter
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+
+from inventory_xrt_extlibs import BASELINE, DEFAULT_OUT, inventory, render
+from snapshot_xrt_extlibs import read_blobs
+
+
+PRODUCT = "xhttp-server"
+BINDINGS = BASELINE.parents[3] / "lib/bindings"
+ADAPTERS = ("src/server.xl", "native/server.c", "include/xlang_http_service.h")
+# Abbreviate only the common xrtHttp prefix. An entry without a restriction
+# describes the ordinary mapping, not proof of testing or delivery.
+MAPPED = {
+    "ServerRef": "HttpServer.retain",
+    "ServerDestroy": "HttpServer.close",
+    "ServerState": "HttpServer.state HttpServerControl.state",
+    "ServerStats": "HttpServer.stats HttpServerControl.stats",
+    "ServerSecure": "HttpServer.secure",
+    "ServerEndpointCount": "HttpServer.endpointCount",
+    "ServerListenerCount": "HttpServer.listenerCount",
+    "ServerDrain": "HttpServer.drain",
+    "ServerAbort": "HttpServer.abort",
+    "ServerWaitAsync": "HttpServer.waitAsync",
+    "ConnReply": "HttpConnection.reply",
+    "RouterConfigInit": "HttpServerRouter.defaults",
+    "ServerRouterCreate": "HttpServerRouter.open",
+    "ServerRouterRef": "HttpServerRouter.retain",
+    "ServerRouterDestroy": "HttpServerRouter.close",
+    "ServerRouterCount": "HttpServerRouter.count",
+    "ServerRouterFrozen": "HttpServerRouter.frozen",
+    "ServerRouterFreeze": "HttpServerRouter.freeze",
+}
+LIMITED = {
+    "ServerConfigInit": ("HttpServer.defaults", "One listen address. Other Network fields use native defaults."),
+    "ServerStart": ("HttpServer.start", "One address, buffered request and optional shutdown."),
+    "ServerStartTls": ("HttpServer.startTls", "Same event restrictions with TLS context and optional stream options."),
+    "ServerLocal": ("HttpServer.localPort", "Only the host-order port is returned."),
+    "ServerError": ("HttpServer.raiseCause", "Raise a copy of the error instead of lending the native pointer."),
+    "ConnTls": ("HttpConnection.tls", "Callback-only stream view for protocol, version and cipher."),
+    "RouteParam": ("HttpRouteParams.value", "Raw value copied into bytes, no borrowed name/value record."),
+    "ServerRouteEvents": ("HttpServerRouter.route", "Buffered Request with automatic Release only."),
+    "ServerRouterStart": ("HttpServerRouter.start", "One address and native default fallback."),
+    "ServerRouterStartTls": ("HttpServerRouter.startTls", "Same restrictions, internal shutdown for TLS callbacks."),
+    **{"Conn" + name: ("HttpConnection." + name.lower(), "Only on the callback-scoped connection.")
+       for name in ("State", "Secure", "Endpoint", "Stats", "Close", "Abort")},
+}
+INTERNAL = {
+    "ServerRouteEventsInit": ("HttpServerRouter.route", "Initializes the private request/release table."),
+    "ServerTlsConfigInit": ("HttpServer.startTls HttpServerRouter.startTls", "Initializes the TLS snapshot."),
+    "ConnRespond": ("HttpConnection.reply", "Headers overload builds its own reply. No public HttpReply argument."),
+}
+
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def declarations(xrt):
+    baseline = json.loads(BASELINE.read_bytes())
+    revision = baseline["revision"]
+    header = baseline["products"][PRODUCT]["declarationHeader"]
+    blob = read_blobs(xrt, revision, [header["path"]])[header["path"]]
+    if sha(blob) != header["sha256"]:
+        raise ValueError("upstream declaration header differs from the lock")
+    data = dict(product=PRODUCT, revision=revision, header=header, **inventory(blob.decode("utf-8")))
+    index = json.loads(DEFAULT_OUT.read_bytes())
+    if sha(render(data)) != index["products"][PRODUCT]["inventorySha256"]:
+        raise ValueError("stale xhttp-server inventory")
+    return baseline, data
+
+
+def single(rows):
+    entry, = rows
+    return entry["declaration"]
+
+
+def field_name(field):
+    callback = re.search(r"\(\s*\*\s*(\w+)\s*\)", field)
+    match = callback or re.search(r"(\w+)(?:\[[^\]]+\])?$", field)
+    if not match:
+        raise ValueError(f"unsupported field: {field}")
+    return match[1]
+
+
+def probe(data, constants):
+    # Compare actual types, not casts or assignments. Keep nested field types
+    # intact, changing only the new record's tag and typedef name.
+    lines = ['#include "xlang_http_service.h"', '#include <stddef.h>',
+             '#define TYPE(a,b) _Static_assert(__builtin_types_compatible_p(a,b), #a)',
+             '#define SAME(a,b) _Static_assert((a)==(b), #a)']
+    for name, rows in data["functions"].items():
+        signature = single(rows).removeprefix("XHTTP_SERVER_API ")
+        renamed, count = re.subn(rf"\b{name}(?=\s*\()", "expected_" + name, signature)
+        if count != 1:
+            raise ValueError(f"unsupported declaration for {name}")
+        lines.append("extern " + renamed)
+        lines.append(f"TYPE(__typeof__(&{name}), __typeof__(&expected_{name}));")
+    for section in ("aliases", "callbacks"):
+        for name, rows in data[section].items():
+            # A forward declaration has the same tag as the typedef.
+            old = single(rows)
+            pos = old.rindex(name)
+            lines.append(old[:pos] + "expected_" + old[pos:])
+            lines.append(f"TYPE({name}, expected_{name});")
+    for name, rows in data["macros"].items():
+        directive, key, value = single(rows).split(maxsplit=2)
+        if (directive, key) != ("define", name):
+            raise ValueError(f"unsupported macro {name}")
+        lines.append(f"SAME({name}, ({value}));")
+        lines.append(f"TYPE(__typeof__({name}), __typeof__({value}));")
+    for name, rows in data["records"].items():
+        record, = rows
+        expected = "expected_" + name
+        definition = re.sub(rf"\b{name}\b", expected, record["declaration"])
+        if record["kind"] == "enum":
+            members = [key for key, entries in data["enumerators"].items() if entries[0]["owner"] == name]
+            for key in members:
+                definition = re.sub(rf"\b{key}\b", "expected_" + key, definition)
+            lines.append(definition)
+            for key in members:
+                lines.append(f"SAME((long long){key}, (long long)expected_{key});")
+                if key in constants:
+                    lines.append(f"SAME((long long){key}, {constants[key]});")
+        else:
+            lines.append(definition)
+            for field in record["fieldDeclarations"]:
+                key = field_name(field)
+                lines.append(f"SAME(offsetof({name}, {key}), offsetof({expected}, {key}));")
+                lines.append(f"TYPE(__typeof__((({name}*)0)->{key}), __typeof__((({expected}*)0)->{key}));")
+        lines.append(f"SAME(sizeof({name}), sizeof({expected}));")
+        lines.append(f"SAME(_Alignof({name}), _Alignof({expected}));")
+    return "\n".join(lines) + "\n"
+
+
+def language_functions(functions, sources):
+    xl = sources["src/server.xl"]
+    members = set()
+    for owner, body in re.findall(r'^export extern "[^"]+" class (\w+).*?\n(.*?)^end$', xl, re.M | re.S):
+        for name in re.findall(r'^\s*(?:static )?extern [^\n]*? (?:get|func) (\w+)\(', body, re.M):
+            members.add(owner + "." + name)
+    refs = set()
+    for path, source in sources.items():
+        if path.endswith(".xl"):
+            refs.update(re.findall(r'\bextern "(xrtHttp\w+)"', source))
+        else:
+            code = re.sub(r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\])*"', ' ', source, flags=re.S)
+            refs.update(re.findall(r'\bxrtHttp\w+\b', code))
+    used = {}
+    for status, mappings in (("mapped", MAPPED), ("limited", LIMITED), ("internal", INTERNAL)):
+        for suffix, entry in mappings.items():
+            name = "xrtHttp" + suffix
+            xl_names, note = (entry, None) if isinstance(entry, str) else entry
+            missing = set(xl_names.split()) - members
+            if missing or name in used:
+                raise ValueError(f"{name}: missing members {sorted(missing)} or duplicate mapping")
+            used[name] = {"status": status, "members": xl_names.split()}
+            if note:
+                used[name]["scope"] = note
+    delta = set(used) ^ (refs & functions.keys())
+    if delta:
+        raise ValueError(f"review service adapter references: {sorted(delta)}")
+    return {name: used.get(name, {"status": "unmapped"}) for name in functions}
+
+
+def language_types(data, xl):
+    """List restricted views and private fields separately from public records."""
+    handles = {}
+    for ctype, name, lifetime in re.findall(
+            r'^export extern "(\w+)\*" class (\w+) [^\n]*?@lifetime\("(\w+)"\)', xl, re.M):
+        if ctype in data["aliases"]:
+            handles.setdefault(ctype, {})[name] = lifetime
+    callbacks = {"xhttpserverrouteproc": "HttpRouteHandler", "xhttpserverevents.Request": "HttpServerRequestHandler",
+                 "xhttpserverevents.Shutdown": "HttpServerShutdownHandler"}
+    for key, alias in callbacks.items():
+        if key not in data["callbacks"] and key not in data["callbackFields"]:
+            raise ValueError(f"unknown native callback {key}")
+        if not re.search(rf"^export typedef {alias} = func\(", xl, re.M):
+            raise ValueError(f"missing callback declaration {alias}")
+    callbacks["xhttpserverrouterreleaseproc"] = "internal: releaseRoute"
+    projections = {
+        "xhttpserverconfig": {"Network": "limited: NetAddress for one endpoint"},
+        "xhttprouteparam": {"Name": "lookup key only", "Value": "HttpRouteParams.value copies bytes"},
+        "xhttpserverevents": {"Request": callbacks["xhttpserverevents.Request"],
+                              "Shutdown": callbacks["xhttpserverevents.Shutdown"], "Data": "internal"},
+        "xhttpserverrouteevents": {"Request": callbacks["xhttpserverrouteproc"], "Release": "internal",
+                                   "Data": "internal"},
+        "xhttpservertlsconfig": {"Handshake": "TlsServerContext", "Stream": "TlsStreamOptions"},
+    }
+    scalar_types = {"size_t": "c_size", "xhttpserverstate": "c_uint", "xhttpconnstate": "c_uint",
+                    "xhttp1serverconfig": "xhttp.Http1ServerConfig"}
+    for record, name in (("xhttpserverconfig", "HttpServerConfig"), ("xhttpserverstats", "HttpServerStats"),
+                         ("xhttpconnstats", "HttpConnectionStats"), ("xhttprouterconfig", "HttpRouterConfig")):
+        ctype = "XL6HttpServiceConfig" if name == "HttpServerConfig" else record
+        match = re.search(rf'^export extern "{ctype}" struct {name} [^\n]+\n(.*?)^end$', xl, re.M | re.S)
+        fields = projections.setdefault(record, {})
+        expected = []
+        for field in data["records"][record][0]["fieldDeclarations"]:
+            c_type, key = field.split()
+            if key not in fields:
+                expected.append([scalar_types.get(c_type, c_type), key])
+                fields[key] = name + "." + key
+        if not match or [s.split() for s in match[1].splitlines()] != expected:
+            raise ValueError(f"check field order and types of {name}")
+    for name, fields in projections.items():
+        actual = {field_name(s) for s in data["records"][name][0]["fieldDeclarations"]}
+        if fields.keys() - actual:
+            raise ValueError(f"unknown fields in {name}")
+    return {"opaqueViews": handles, "callbacks": callbacks, "fields": projections,
+            "scope": "Omitted items have no reviewed public mapping. Internal release callbacks are private."}
+
+
+def run(xrt, sdk, packages, out):
+    baseline, data = declarations(xrt)
+    package = packages / PRODUCT
+    sources = {}
+    for relative in ADAPTERS:
+        sources[relative] = (package / relative).read_text(encoding="utf-8")
+        if sources[relative] != (BINDINGS / PRODUCT / relative).read_text(encoding="utf-8"):
+            raise ValueError(f"restage {PRODUCT}/{relative}")
+    functions = language_functions(data["functions"], sources)
+    types = language_types(data, sources["src/server.xl"])
+    constants = {k: int(v) for k, v in re.findall(r"^export const c_u?int (XHTTP_\w+) = (-?\d+)$",
+                                                  sources["src/server.xl"], re.M)}
+    unknown = constants.keys() - data["enumerators"].keys()
+    if unknown:
+        raise ValueError(f"unmatched public XHTTP constants: {sorted(unknown)}")
+    for key, entries in data["enumerators"].items():
+        if entries[0]["owner"] in ("xhttpserverstate", "xhttpserverroutererror") and key not in constants:
+            raise ValueError(f"missing language constant {key}")
+    modules = {}
+    for name in ("xhttp", PRODUCT):
+        root = packages / name
+        digest = sha((root / "vendor" / (name + ".h")).read_bytes())
+        if digest != baseline["products"][name]["implementationHeader"]["sha256"]:
+            raise ValueError(f"wrong implementation header for {name}")
+        artifact = json.loads((root / "xlang.package.json").read_bytes())["artifact"]
+        modules.update(dict.fromkeys(artifact["xrtModules"]))
+    out.mkdir(parents=True)
+    check = out / "surface.c"
+    check.write_text(probe(data, constants), encoding="utf-8", newline="\n")
+    includes = [sdk, packages / "xhttp/include", package / "include", packages.parent / "include"]
+    command = ["gcc", "-std=gnu11", "-Wall", "-Wextra", "-Werror", "-fsyntax-only",
+               *("-D" + name for name in modules), *("-I" + str(path) for path in includes)]
+    subprocess.run([*command, check], check=True, timeout=120)
+    report = {
+        "product": PRODUCT, "revision": data["revision"], "inventorySha256": sha(render(data)),
+        "scope": "C declarations against the selected header and reviewed language mappings only. No runtime credit.",
+        "compiler": subprocess.check_output(["gcc", "--version"], text=True).splitlines()[0],
+        "platform": os.name, "sdkSha256": sha((sdk / "xrt.h").read_bytes()), "probeSha256": sha(check.read_bytes()),
+        "adapterSha256": {path: sha((package / path).read_bytes()) for path in sources},
+        "counts": {section: len(data[section]) for section in ("functions", "callbacks", "callbackFields",
+                                                              "aliases", "records", "enumerators", "macros")},
+        "fieldCount": sum(len(rows[0].get("fieldDeclarations", [])) for rows in data["records"].values()),
+        "languageFunctions": functions, "byStatus": dict(Counter(r["status"] for r in functions.values())),
+        "languageConstants": constants, "languageTypes": types,
+    }
+    (out / "report.json").write_bytes(render(report))
+    print(out / "report.json", report["byStatus"])
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for flag in ("xrt", "sdk", "package-root", "out"):
+        parser.add_argument("--" + flag, type=Path, required=True)
+    args = parser.parse_args()
+    try:
+        run(args.xrt.resolve(), args.sdk.resolve(), args.package_root.resolve(), args.out.resolve())
+    except (ValueError, OSError, KeyError, subprocess.SubprocessError) as error:
+        parser.exit(1, f"xhttp-server surface check failed: {error}\n")
+
+
+if __name__ == "__main__":
+    main()

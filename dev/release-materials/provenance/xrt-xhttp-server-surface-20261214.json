@@ -1,0 +1,772 @@
+{
+  "adapterSha256": {
+    "include/xlang_http_service.h": "6f3bbd12a01ed2cc61206fc3fda12429a15ba3f05fa5309b1b763fe24dcde85b",
+    "native/server.c": "ca94ab17d5789a37125e2dd09604bfcf1a9fd102ecb7ffb687042e4f35509ce3",
+    "src/server.xl": "4f0e0fd7a29d3c8f182189a16cac69474ee9dcbffb0978b7f3362c95a8251fc9"
+  },
+  "byStatus": {
+    "internal": 3,
+    "limited": 16,
+    "mapped": 18,
+    "unmapped": 104
+  },
+  "compiler": "gcc (GCC) 16.2.0",
+  "counts": {
+    "aliases": 8,
+    "callbackFields": 7,
+    "callbacks": 6,
+    "enumerators": 112,
+    "functions": 141,
+    "macros": 6,
+    "records": 41
+  },
+  "fieldCount": 111,
+  "inventorySha256": "cd23ca83d99a50249425d14997fb112160d3fe7b6bd8510a48781a133d547611",
+  "languageConstants": {
+    "XHTTP_SERVER_ABORTING": 2,
+    "XHTTP_SERVER_CLOSED": 3,
+    "XHTTP_SERVER_DRAINING": 1,
+    "XHTTP_SERVER_ROUTER_ERROR_ARGUMENT": 1,
+    "XHTTP_SERVER_ROUTER_ERROR_INTERNAL": 8,
+    "XHTTP_SERVER_ROUTER_ERROR_LIMIT": 4,
+    "XHTTP_SERVER_ROUTER_ERROR_MEMORY": 5,
+    "XHTTP_SERVER_ROUTER_ERROR_RESPONSE": 6,
+    "XHTTP_SERVER_ROUTER_ERROR_START": 7,
+    "XHTTP_SERVER_ROUTER_ERROR_STATE": 2,
+    "XHTTP_SERVER_ROUTER_ERROR_TARGET": 3,
+    "XHTTP_SERVER_RUNNING": 0
+  },
+  "languageFunctions": {
+    "xrtHttpBodyFileAdopt": {
+      "status": "unmapped"
+    },
+    "xrtHttpBodyFileConfigInit": {
+      "status": "unmapped"
+    },
+    "xrtHttpBodyFileFuture": {
+      "status": "unmapped"
+    },
+    "xrtHttpBodyFileRangeFuture": {
+      "status": "unmapped"
+    },
+    "xrtHttpConnAbort": {
+      "members": [
+        "HttpConnection.abort"
+      ],
+      "scope": "Only on the callback-scoped connection.",
+      "status": "limited"
+    },
+    "xrtHttpConnClose": {
+      "members": [
+        "HttpConnection.close"
+      ],
+      "scope": "Only on the callback-scoped connection.",
+      "status": "limited"
+    },
+    "xrtHttpConnDestroy": {
+      "status": "unmapped"
+    },
+    "xrtHttpConnEndpoint": {
+      "members": [
+        "HttpConnection.endpoint"
+      ],
+      "scope": "Only on the callback-scoped connection.",
+      "status": "limited"
+    },
+    "xrtHttpConnError": {
+      "status": "unmapped"
+    },
+    "xrtHttpConnFile": {
+      "status": "unmapped"
+    },
+    "xrtHttpConnFileRange": {
+      "status": "unmapped"
+    },
+    "xrtHttpConnInform": {
+      "status": "unmapped"
+    },
+    "xrtHttpConnLocal": {
+      "status": "unmapped"
+    },
+    "xrtHttpConnPauseRequestBody": {
+      "status": "unmapped"
+    },
+    "xrtHttpConnRef": {
+      "status": "unmapped"
+    },
+    "xrtHttpConnRemote": {
+      "status": "unmapped"
+    },
+    "xrtHttpConnReply": {
+      "members": [
+        "HttpConnection.reply"
+      ],
+      "status": "mapped"
+    },
+    "xrtHttpConnReplyBody": {
+      "status": "unmapped"
+    },
+    "xrtHttpConnRequest": {
+      "status": "unmapped"
+    },
+    "xrtHttpConnRequestBodyPaused": {
+      "status": "unmapped"
+    },
+    "xrtHttpConnRespond": {
+      "members": [
+        "HttpConnection.reply"
+      ],
+      "scope": "Headers overload builds its own reply. No public HttpReply argument.",
+      "status": "internal"
+    },
+    "xrtHttpConnRespondFuture": {
+      "status": "unmapped"
+    },
+    "xrtHttpConnRespondRaw": {
+      "status": "unmapped"
+    },
+    "xrtHttpConnRespondRawBody": {
+      "status": "unmapped"
+    },
+    "xrtHttpConnRespondRawRef": {
+      "status": "unmapped"
+    },
+    "xrtHttpConnRespondRawRefs": {
+      "status": "unmapped"
+    },
+    "xrtHttpConnRespondRawTake": {
+      "status": "unmapped"
+    },
+    "xrtHttpConnResumeRequestBody": {
+      "status": "unmapped"
+    },
+    "xrtHttpConnSecure": {
+      "members": [
+        "HttpConnection.secure"
+      ],
+      "scope": "Only on the callback-scoped connection.",
+      "status": "limited"
+    },
+    "xrtHttpConnServer": {
+      "status": "unmapped"
+    },
+    "xrtHttpConnSetRequestBodyLimit": {
+      "status": "unmapped"
+    },
+    "xrtHttpConnState": {
+      "members": [
+        "HttpConnection.state"
+      ],
+      "scope": "Only on the callback-scoped connection.",
+      "status": "limited"
+    },
+    "xrtHttpConnStatic": {
+      "status": "unmapped"
+    },
+    "xrtHttpConnStats": {
+      "members": [
+        "HttpConnection.stats"
+      ],
+      "scope": "Only on the callback-scoped connection.",
+      "status": "limited"
+    },
+    "xrtHttpConnTcp": {
+      "status": "unmapped"
+    },
+    "xrtHttpConnTls": {
+      "members": [
+        "HttpConnection.tls"
+      ],
+      "scope": "Callback-only stream view for protocol, version and cipher.",
+      "status": "limited"
+    },
+    "xrtHttpConnUpgrade": {
+      "status": "unmapped"
+    },
+    "xrtHttpConnUpgradeRaw": {
+      "status": "unmapped"
+    },
+    "xrtHttpConnUpgradeResponse": {
+      "status": "unmapped"
+    },
+    "xrtHttpConnWorker": {
+      "status": "unmapped"
+    },
+    "xrtHttpReplyCompress": {
+      "status": "unmapped"
+    },
+    "xrtHttpReplyCompressConfigInit": {
+      "status": "unmapped"
+    },
+    "xrtHttpReplyFileFuture": {
+      "status": "unmapped"
+    },
+    "xrtHttpReplyFileRangeFuture": {
+      "status": "unmapped"
+    },
+    "xrtHttpReplyFromStatic": {
+      "status": "unmapped"
+    },
+    "xrtHttpReplyStatic": {
+      "status": "unmapped"
+    },
+    "xrtHttpReplyStaticFuture": {
+      "status": "unmapped"
+    },
+    "xrtHttpRouteMatch": {
+      "status": "unmapped"
+    },
+    "xrtHttpRouteParam": {
+      "members": [
+        "HttpRouteParams.value"
+      ],
+      "scope": "Raw value copied into bytes, no borrowed name/value record.",
+      "status": "limited"
+    },
+    "xrtHttpRouteValidate": {
+      "status": "unmapped"
+    },
+    "xrtHttpRouterAdd": {
+      "status": "unmapped"
+    },
+    "xrtHttpRouterBytes": {
+      "status": "unmapped"
+    },
+    "xrtHttpRouterConfigInit": {
+      "members": [
+        "HttpServerRouter.defaults"
+      ],
+      "status": "mapped"
+    },
+    "xrtHttpRouterCount": {
+      "status": "unmapped"
+    },
+    "xrtHttpRouterCreate": {
+      "status": "unmapped"
+    },
+    "xrtHttpRouterDestroy": {
+      "status": "unmapped"
+    },
+    "xrtHttpRouterFreeze": {
+      "status": "unmapped"
+    },
+    "xrtHttpRouterFrozen": {
+      "status": "unmapped"
+    },
+    "xrtHttpRouterMatch": {
+      "status": "unmapped"
+    },
+    "xrtHttpRouterMethods": {
+      "status": "unmapped"
+    },
+    "xrtHttpRouterNodes": {
+      "status": "unmapped"
+    },
+    "xrtHttpServerAbort": {
+      "members": [
+        "HttpServer.abort"
+      ],
+      "status": "mapped"
+    },
+    "xrtHttpServerAny": {
+      "status": "unmapped"
+    },
+    "xrtHttpServerConfigInit": {
+      "members": [
+        "HttpServer.defaults"
+      ],
+      "scope": "One listen address. Other Network fields use native defaults.",
+      "status": "limited"
+    },
+    "xrtHttpServerDelete": {
+      "status": "unmapped"
+    },
+    "xrtHttpServerDestroy": {
+      "members": [
+        "HttpServer.close"
+      ],
+      "status": "mapped"
+    },
+    "xrtHttpServerDrain": {
+      "members": [
+        "HttpServer.drain"
+      ],
+      "status": "mapped"
+    },
+    "xrtHttpServerEndpointCount": {
+      "members": [
+        "HttpServer.endpointCount"
+      ],
+      "status": "mapped"
+    },
+    "xrtHttpServerError": {
+      "members": [
+        "HttpServer.raiseCause"
+      ],
+      "scope": "Raise a copy of the error instead of lending the native pointer.",
+      "status": "limited"
+    },
+    "xrtHttpServerEventsInit": {
+      "status": "unmapped"
+    },
+    "xrtHttpServerGet": {
+      "status": "unmapped"
+    },
+    "xrtHttpServerListenerCount": {
+      "members": [
+        "HttpServer.listenerCount"
+      ],
+      "status": "mapped"
+    },
+    "xrtHttpServerLocal": {
+      "members": [
+        "HttpServer.localPort"
+      ],
+      "scope": "Only the host-order port is returned.",
+      "status": "limited"
+    },
+    "xrtHttpServerMiddlewareCount": {
+      "status": "unmapped"
+    },
+    "xrtHttpServerMuxConfigInit": {
+      "status": "unmapped"
+    },
+    "xrtHttpServerMuxCreate": {
+      "status": "unmapped"
+    },
+    "xrtHttpServerMuxDefault": {
+      "status": "unmapped"
+    },
+    "xrtHttpServerMuxDestroy": {
+      "status": "unmapped"
+    },
+    "xrtHttpServerMuxHost": {
+      "status": "unmapped"
+    },
+    "xrtHttpServerMuxMatch": {
+      "status": "unmapped"
+    },
+    "xrtHttpServerMuxRef": {
+      "status": "unmapped"
+    },
+    "xrtHttpServerMuxRemove": {
+      "status": "unmapped"
+    },
+    "xrtHttpServerMuxStart": {
+      "status": "unmapped"
+    },
+    "xrtHttpServerMuxStartTls": {
+      "status": "unmapped"
+    },
+    "xrtHttpServerMuxStats": {
+      "status": "unmapped"
+    },
+    "xrtHttpServerNetwork": {
+      "status": "unmapped"
+    },
+    "xrtHttpServerNext": {
+      "status": "unmapped"
+    },
+    "xrtHttpServerPatch": {
+      "status": "unmapped"
+    },
+    "xrtHttpServerPost": {
+      "status": "unmapped"
+    },
+    "xrtHttpServerPut": {
+      "status": "unmapped"
+    },
+    "xrtHttpServerRef": {
+      "members": [
+        "HttpServer.retain"
+      ],
+      "status": "mapped"
+    },
+    "xrtHttpServerReplyCompress": {
+      "status": "unmapped"
+    },
+    "xrtHttpServerRoute": {
+      "status": "unmapped"
+    },
+    "xrtHttpServerRouteEvents": {
+      "members": [
+        "HttpServerRouter.route"
+      ],
+      "scope": "Buffered Request with automatic Release only.",
+      "status": "limited"
+    },
+    "xrtHttpServerRouteEventsInit": {
+      "members": [
+        "HttpServerRouter.route"
+      ],
+      "scope": "Initializes the private request/release table.",
+      "status": "internal"
+    },
+    "xrtHttpServerRouterCount": {
+      "members": [
+        "HttpServerRouter.count"
+      ],
+      "status": "mapped"
+    },
+    "xrtHttpServerRouterCreate": {
+      "members": [
+        "HttpServerRouter.open"
+      ],
+      "status": "mapped"
+    },
+    "xrtHttpServerRouterDestroy": {
+      "members": [
+        "HttpServerRouter.close"
+      ],
+      "status": "mapped"
+    },
+    "xrtHttpServerRouterDispatch": {
+      "status": "unmapped"
+    },
+    "xrtHttpServerRouterFreeze": {
+      "members": [
+        "HttpServerRouter.freeze"
+      ],
+      "status": "mapped"
+    },
+    "xrtHttpServerRouterFrozen": {
+      "members": [
+        "HttpServerRouter.frozen"
+      ],
+      "status": "mapped"
+    },
+    "xrtHttpServerRouterRef": {
+      "members": [
+        "HttpServerRouter.retain"
+      ],
+      "status": "mapped"
+    },
+    "xrtHttpServerRouterStart": {
+      "members": [
+        "HttpServerRouter.start"
+      ],
+      "scope": "One address and native default fallback.",
+      "status": "limited"
+    },
+    "xrtHttpServerRouterStartTls": {
+      "members": [
+        "HttpServerRouter.startTls"
+      ],
+      "scope": "Same restrictions, internal shutdown for TLS callbacks.",
+      "status": "limited"
+    },
+    "xrtHttpServerSecure": {
+      "members": [
+        "HttpServer.secure"
+      ],
+      "status": "mapped"
+    },
+    "xrtHttpServerStart": {
+      "members": [
+        "HttpServer.start"
+      ],
+      "scope": "One address, buffered request and optional shutdown.",
+      "status": "limited"
+    },
+    "xrtHttpServerStartTls": {
+      "members": [
+        "HttpServer.startTls"
+      ],
+      "scope": "Same event restrictions with TLS context and optional stream options.",
+      "status": "limited"
+    },
+    "xrtHttpServerState": {
+      "members": [
+        "HttpServer.state",
+        "HttpServerControl.state"
+      ],
+      "status": "mapped"
+    },
+    "xrtHttpServerStats": {
+      "members": [
+        "HttpServer.stats",
+        "HttpServerControl.stats"
+      ],
+      "status": "mapped"
+    },
+    "xrtHttpServerTlsConfigInit": {
+      "members": [
+        "HttpServer.startTls",
+        "HttpServerRouter.startTls"
+      ],
+      "scope": "Initializes the TLS snapshot.",
+      "status": "internal"
+    },
+    "xrtHttpServerUse": {
+      "status": "unmapped"
+    },
+    "xrtHttpServerUseOwned": {
+      "status": "unmapped"
+    },
+    "xrtHttpServerWaitAsync": {
+      "members": [
+        "HttpServer.waitAsync"
+      ],
+      "status": "mapped"
+    },
+    "xrtHttpSseReplyCreate": {
+      "status": "unmapped"
+    },
+    "xrtHttpSseSend": {
+      "status": "unmapped"
+    },
+    "xrtHttpSseSendComment": {
+      "status": "unmapped"
+    },
+    "xrtHttpSseSendEvent": {
+      "status": "unmapped"
+    },
+    "xrtHttpStaticFileDestroy": {
+      "status": "unmapped"
+    },
+    "xrtHttpStaticFileFuture": {
+      "status": "unmapped"
+    },
+    "xrtHttpStaticFileInfo": {
+      "status": "unmapped"
+    },
+    "xrtHttpStaticFileOpen": {
+      "status": "unmapped"
+    },
+    "xrtHttpStaticFileRef": {
+      "status": "unmapped"
+    },
+    "xrtHttpStaticFileRepresentation": {
+      "status": "unmapped"
+    },
+    "xrtHttpStaticFileSize": {
+      "status": "unmapped"
+    },
+    "xrtHttpStaticFileTakeBody": {
+      "status": "unmapped"
+    },
+    "xrtHttpStaticFileTakeBodyAll": {
+      "status": "unmapped"
+    },
+    "xrtHttpStaticFileTakeFile": {
+      "status": "unmapped"
+    },
+    "xrtHttpStaticFileTakeMultipartBody": {
+      "status": "unmapped"
+    },
+    "xrtHttpStaticMultipartBodyAdopt": {
+      "status": "unmapped"
+    },
+    "xrtHttpStaticPathConfigInit": {
+      "status": "unmapped"
+    },
+    "xrtHttpStaticPathFree": {
+      "status": "unmapped"
+    },
+    "xrtHttpStaticPathInit": {
+      "status": "unmapped"
+    },
+    "xrtHttpStaticPathMap": {
+      "status": "unmapped"
+    },
+    "xrtHttpStaticPathWrite": {
+      "status": "unmapped"
+    },
+    "xrtHttpStaticPlanBuild": {
+      "status": "unmapped"
+    },
+    "xrtHttpStaticPlanConfigInit": {
+      "status": "unmapped"
+    },
+    "xrtHttpStaticReplyConfigInit": {
+      "status": "unmapped"
+    },
+    "xrtHttpStaticResponseBuild": {
+      "status": "unmapped"
+    },
+    "xrtHttpStaticResponseConfigInit": {
+      "status": "unmapped"
+    },
+    "xrtHttpStaticServeConfigInit": {
+      "status": "unmapped"
+    },
+    "xrtHttpUpgradeAbort": {
+      "status": "unmapped"
+    }
+  },
+  "languageTypes": {
+    "callbacks": {
+      "xhttpserverevents.Request": "HttpServerRequestHandler",
+      "xhttpserverevents.Shutdown": "HttpServerShutdownHandler",
+      "xhttpserverrouteproc": "HttpRouteHandler",
+      "xhttpserverrouterreleaseproc": "internal: releaseRoute"
+    },
+    "fields": {
+      "xhttpconnstats": {
+        "BufferedBytes": "HttpConnectionStats.BufferedBytes",
+        "FinalCommitted": "HttpConnectionStats.FinalCommitted",
+        "QueuedBytes": "HttpConnectionStats.QueuedBytes",
+        "RequestActive": "HttpConnectionStats.RequestActive",
+        "RequestBodyPaused": "HttpConnectionStats.RequestBodyPaused",
+        "RequestWireBytes": "HttpConnectionStats.RequestWireBytes",
+        "Requests": "HttpConnectionStats.Requests",
+        "ResponseWireBytes": "HttpConnectionStats.ResponseWireBytes",
+        "Secure": "HttpConnectionStats.Secure",
+        "State": "HttpConnectionStats.State"
+      },
+      "xhttprouteparam": {
+        "Name": "lookup key only",
+        "Value": "HttpRouteParams.value copies bytes"
+      },
+      "xhttprouterconfig": {
+        "MaxBytes": "HttpRouterConfig.MaxBytes",
+        "MaxNodes": "HttpRouterConfig.MaxNodes",
+        "MaxRoutes": "HttpRouterConfig.MaxRoutes"
+      },
+      "xhttpserverconfig": {
+        "BodyTimeout": "HttpServerConfig.BodyTimeout",
+        "HeaderTimeout": "HttpServerConfig.HeaderTimeout",
+        "Http1": "HttpServerConfig.Http1",
+        "IdleTimeout": "HttpServerConfig.IdleTimeout",
+        "MaxConnections": "HttpServerConfig.MaxConnections",
+        "MaxInformations": "HttpServerConfig.MaxInformations",
+        "Network": "limited: NetAddress for one endpoint",
+        "RequestTimeout": "HttpServerConfig.RequestTimeout",
+        "WriteSize": "HttpServerConfig.WriteSize",
+        "WriteTimeout": "HttpServerConfig.WriteTimeout"
+      },
+      "xhttpserverevents": {
+        "Data": "internal",
+        "Request": "HttpServerRequestHandler",
+        "Shutdown": "HttpServerShutdownHandler"
+      },
+      "xhttpserverrouteevents": {
+        "Data": "internal",
+        "Release": "internal",
+        "Request": "HttpRouteHandler"
+      },
+      "xhttpserverstats": {
+        "Accepted": "HttpServerStats.Accepted",
+        "Connections": "HttpServerStats.Connections",
+        "Endpoints": "HttpServerStats.Endpoints",
+        "Informations": "HttpServerStats.Informations",
+        "Listeners": "HttpServerStats.Listeners",
+        "PeakConnections": "HttpServerStats.PeakConnections",
+        "ProtocolErrors": "HttpServerStats.ProtocolErrors",
+        "Rejected": "HttpServerStats.Rejected",
+        "Requests": "HttpServerStats.Requests",
+        "Responses": "HttpServerStats.Responses",
+        "Secure": "HttpServerStats.Secure",
+        "State": "HttpServerStats.State",
+        "Timeouts": "HttpServerStats.Timeouts",
+        "Upgraded": "HttpServerStats.Upgraded"
+      },
+      "xhttpservertlsconfig": {
+        "Handshake": "TlsServerContext",
+        "Stream": "TlsStreamOptions"
+      }
+    },
+    "opaqueViews": {
+      "xhttpconn": {
+        "HttpConnection": "callback"
+      },
+      "xhttpserver": {
+        "HttpServer": "owned",
+        "HttpServerControl": "callback"
+      },
+      "xhttpserverrouter": {
+        "HttpServerRouter": "owned"
+      },
+      "xtlsstream": {
+        "HttpTlsStreamView": "callback"
+      }
+    },
+    "scope": "Omitted items have no reviewed public mapping. Internal release callbacks are private."
+  },
+  "platform": "nt",
+  "probeSha256": "775cd54b6162c7877d4cb732c081fd2377e70b2ec4245b44f7608b7c34946999",
+  "product": "xhttp-server",
+  "revision": "4dec969efdfbebbe08760d19787b8277dbcbec11",
+  "scope": "C declarations against the selected header and reviewed language mappings only. No runtime credit.",
+  "sdkSha256": "420fe7cc8d307fd8981c753b05d0442282a474b58e749f15e8fdbe5244ee9384",
+  "format": "xrt-xlang-extension-surface-1",
+  "status": "windows-declaration-and-source-review",
+  "capturedAt": "2026-12-14T13:07:53+08:00",
+  "candidate": {
+    "path": "dev/release-materials/provenance/xrt-xhttp-server-router-tls-candidate-20261214.json",
+    "sha256": "630a2578302027867d04e2c25ae46a439344e1b19efa001a9158c77bbb64163d"
+  },
+  "evidenceRoot": "E:/xlang-acceptance/xhttp-server-router-tls-20261214/surface-win-v2",
+  "reportSha256": "8a4c09c330582c8b543511a11c2dfe43aeed652eadd2179c00ba3cfdb1966746",
+  "negative": {
+    "reply-const": {
+      "status": 1,
+      "sourceSha256": "aa2044e889cf90c8bbc82d25dc07e4f7842b0f242a2ab29d12d05193f98919f9",
+      "logSha256": "6b28a613b461acdf40d549a4cfcfda289babda6a55f6dd2b88e855c25e7f00c9"
+    },
+    "param-const": {
+      "status": 1,
+      "sourceSha256": "cb5daf258f05d89c94ede475d8b7c0646fe8de02b9e18b352a2c387aaeb37bcb",
+      "logSha256": "59c3dbf036cd69d32bf45bf1f106768b413a1f0820fc8198c8cf1d42a09c090e"
+    },
+    "shutdown-result": {
+      "status": 1,
+      "sourceSha256": "abdaf92ce35626da4f7dde1f5b501dd26c0e66eb27f9c45807042054d8e66297",
+      "logSha256": "89e21ebd81f28e8a66423d56fc53dd581dbfce2a4414a1d0f8356b572792a049"
+    },
+    "stats-order": {
+      "status": 1,
+      "sourceSha256": "4c49778ab381d5ed1be035595f2d08c14ccafa8b8facfaec8d213e3c5194dddd",
+      "logSha256": "214bd8c6b369d66f2a65a5e6310fec2ce08ea64a80dadba8e520ccc7951fda82"
+    },
+    "connection-state": {
+      "status": 1,
+      "sourceSha256": "7288e764e2e3fdccf8fbd2d6b094d4999a7252fd6dfaaeed0f2656528a90e5e9",
+      "logSha256": "a694939bb1f69f01d693ca89083e2048c107ffd21370cdb835850378dad61fae"
+    },
+    "router-error": {
+      "status": 1,
+      "sourceSha256": "a408d9fef90ea08edccd15b428fbbb37680921d25ca99f35455275951b17863e",
+      "logSha256": "3267411af8699770049804b8fb8e6cca779e6105a8ce106b6c57eea7cae9ed86"
+    },
+    "static-field-limit": {
+      "status": 1,
+      "sourceSha256": "557cf37c48db1c69176e4826e745520c3f44de7e21ff1d76f8204989ff5586a6",
+      "logSha256": "dcb6a2304826335273e2ad743f8b382403c65c016e6461323d10b7f360a2dbcd"
+    },
+    "alias": {
+      "status": 1,
+      "sourceSha256": "8662af128568e113551c1dfc9aae766026b92781b57a18fa1f3ade481fe18aee",
+      "logSha256": "8c8f6fc870d433ee3b1369d113b3aedf67b6e43f99a9ab6242d74a377a304cbf"
+    }
+  },
+  "negativeScriptSha256": "43650fa32e00a56e5f8f6edfe59fc2e8e695e140653fb027b3e1ccf788dca5b1",
+  "checkInputs": [
+    {
+      "path": "tools/check_xhttp_server_surface.py",
+      "sha256": "6a362069d112aceca70cf4d6e36fd873e425424b8a135a363269b89f6c61c1c5"
+    },
+    {
+      "path": "tools/test_check_xhttp_server_surface.py",
+      "sha256": "b717a97b71573aae098b7251b337ebd41d4cb6081ebf7a6ca572421eea6f1269"
+    },
+    {
+      "path": "tools/inventory_xrt_extlibs.py",
+      "sha256": "85f76770f41613c64e7f6fe244373f4f11106d6dcbc43df83e5c014af97b5434"
+    },
+    {
+      "path": "tools/snapshot_xrt_extlibs.py",
+      "sha256": "3b51aefbae18f8de5e0b68b4377fa64fc40cf9fa69d92ec0a75ae8f74de522d0"
+    }
+  ],
+  "statusDefinitions": {
+    "mapped": "Ordinary public mapping in this package. Runtime evidence is separate.",
+    "limited": "Public projection restricted in representation, lifetime, configuration or supported events.",
+    "internal": "Adapter initializes or calls this function, without exposing it as a separate operation.",
+    "unmapped": "No reviewed entry in this package. Native exports, examples, other products and prototypes do not count."
+  },
+  "limitations": [
+    "Compilation checks the staged C header against the locked declaration set, not an ABI guarantee for another SDK or platform. Linked images and executed scenarios are documented in the candidate receipt.",
+    "Only the scoped service adapters and their declared views are reviewed. No xlang call is inferred from a C export, a convenience function with similar behavior, or a usage in other XRT products."
+  ]
+}

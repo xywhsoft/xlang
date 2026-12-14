@@ -37,6 +37,18 @@ python tools/inventory_xrt_extlibs.py --xrt D:/GIT/xrt --check --details "$env:T
 | `xws` | 68 | 68 | 无 |
 | `xws-server` | 14 | 14 | 无 |
 
+### 从原生导出核对到 xlang 方法
+
+[`xhttp-server` 逐项清单](../dev/release-materials/provenance/xrt-xhttp-server-surface-20261214.json) 记录了 141 个函数在这个包中的对应关系。18 个有常规映射，16 个有使用范围或返回类型的限制，3 个只供适配代码内部使用，104 个尚未映射。比如 `localPort` 只返回本机地址中的端口。带响应头的 `reply` 内部调用 `xrtHttpConnRespond`，调用方还不能传入自己的 `HttpReply`。
+
+Windows 的 GCC 已对照上游声明头检查候选包的 141 个函数、8 个别名、6 个回调类型、41 个结构或枚举、111 个结构字段（含 7 个函数指针字段）、112 个枚举值和 6 个宏。语言层公开了其中 12 个枚举值。8 项故意改错的编译测试均被拒绝。运行和交付状态仍按各自回执核对。
+
+复查时用 `$sdk` 指向含 `xrt.h` 的配套 SDK，`$packages` 指向已安装同一版 `xhttp` 和 `xhttp-server` 的候选树 `extlibs` 目录，输出到新目录。生成的 `surface.c` 可查看每条类型、偏移和取值断言。
+
+```powershell
+python tools/check_xhttp_server_surface.py --xrt D:/GIT/xrt --sdk $sdk --package-root $packages --out "$env:TEMP/xhttp-server-surface"
+```
+
 ## 产品与首轮工作顺序
 
 依赖列表示上游声明的产品清单关系。构建时按所选模块的 `depends` 求实际闭包。例如 `xoauth2` 的 OIDC 模块使用 `xjwt`，`xtp` 的 WebSocket 和 XRUDP 传输模块各有自己的依赖。
