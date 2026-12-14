@@ -1,0 +1,139 @@
+{
+  "schema": "xlang.xui-toolbox.v1",
+  "date": "2026-12-15",
+  "platform": "win_x64",
+  "path": "release/win_x64/xlang_ide.exe",
+  "sha256": "3ab7457fa994ea57e67450cad12da19ab849c97a20d0b3c0c774359220934685",
+  "previousSha256": "6bf4b36418bae66271eb64a26372f1b2104f3bff59fce2299db0b533c5c582c9",
+  "externalPublishPerformed": false,
+  "localOnly": true,
+  "displayVersion": "0.8.0",
+  "sourceCommit": "6212d3d89989966e441a3fd120b0a58725d6b0f6",
+  "build": {
+    "baseDelivery": {
+      "path": "dev/release-materials/provenance/xui-designer-20261215.json",
+      "sha256": "367e5b401fe6d9a1990f99e2fda9bcbaacfe9cb117e70a5054fae8312c90451b"
+    },
+    "baselineInputs": {
+      "path": "F:/CodexBuilds/xide-goal2-20261215/baseline080/ide/build/Release/gui-candidate-build-inputs.json",
+      "sha256": "601ca4394c2b08c69dc8585918d87b3318424a1be0b5f04b488c01c5161d98ce"
+    },
+    "inputs": {
+      "path": "F:/CodexTestData/xide-toolbox-20261215/gui.json",
+      "sha256": "4df18833e36c0c2c792c15457abf8cc69593669246ad948a4d0e17edc30bf963"
+    },
+    "inputCount": 1591,
+    "sources": [
+      {
+        "path": "ide/src/designer/uid/uid_editor.c",
+        "sha256": "73f1e8094e151dbf9e034e582d0dac54ed5c19eee6c959b7c6c558bc129edf41"
+      },
+      {
+        "path": "ide/src/designer/uid/uid_toolbox_icons.h",
+        "sha256": "b1be4e21c49caa38a421def7f81b9577c10520b89c6fd80eefa3dc9fcdbbe710"
+      },
+      {
+        "path": "ide/tests/form_view_test.c",
+        "sha256": "a67ca9df0dbbeeec4dcf902e31fb7bdc540ff113fdbc86c30b1c793b203f1f8e"
+      }
+    ],
+    "object": {
+      "path": "ide/build/Release/toolbox-20261215/src_designer_uid_uid_editor.c.o",
+      "sha256": "f3c368f85d75982add032324aa23964781e0a29d3c112bae8cd2dfcb84eb280b"
+    },
+    "method": "The original objects reproduced the prior local GUI after normalizing PE timestamp and checksum. Recompiled uid_editor.c on that designer baseline and linked the GUI. Source hashes include pre-existing local designer edits. The toolbox commit contains only the incremental changes.",
+    "flagsFile": {
+      "path": "ide/build/Release/toolbox-20261215/gui.rsp",
+      "sha256": "046eb8d28503baeaea8fdcb6d5f655f6828d3850addf975ed9b87161e08a19c9"
+    }
+  },
+  "rollbackCopy": {
+    "path": "F:/CodexTestData/xide-toolbox-20261215/previous/xlang_ide.exe",
+    "sha256": "6bf4b36418bae66271eb64a26372f1b2104f3bff59fce2299db0b533c5c582c9"
+  },
+  "runtime": {
+    "release/win_x64/xlang_ide.exe": "3ab7457fa994ea57e67450cad12da19ab849c97a20d0b3c0c774359220934685",
+    "release/win_x64/xge.dll": "dce94855d563b55da55dc71f540400759dc9685dae47012441bed9c9d68fbe88",
+    "release/win_x64/xlangs.exe": "ea98461f76884649ee89e8ea804a317f12a2d49d2d0b36d2851b824aaeaa82b7",
+    "release/win_x64/xlc.dll": "9f618f8b204d8d4c6328b38b0864705c280e3d3db949b036c55afa7e62c21009",
+    "release/win_x64/xl.exe": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+    "release/win_x64/data/version.json": "f2055209886ed2057ad4372393b73fe7ea5e7fb1a984875e7d653606aff07b88"
+  },
+  "results": {
+    "gallery": "62 controls placed, saved and reopened. Verified left-aligned icon and label columns, one selected tool, repeat selection, Escape and reset after placement.",
+    "svg": "Read back 63 non-empty icon regions for all registered tools including the pointer.",
+    "editor": "C and xlang input, focus, Unicode, IME and undo passed.",
+    "dpiPercent": [
+      100,
+      125,
+      150,
+      175,
+      200
+    ],
+    "installedScreenshots": "Light at 100% and graphite dark at 150% matched the tested candidate byte for byte."
+  },
+  "checks": {
+    "run-form_view_test": {
+      "receipt": {
+        "path": "F:/CodexTestData/xide-toolbox-20261215/run-form_view_test/receipt.json",
+        "sha256": "a6cda8df8904c9b0e34a7d8138f7bdf3fd95985283001370f447c4975385d3b0"
+      },
+      "log": {
+        "path": "F:/CodexTestData/xide-toolbox-20261215/run-form_view_test/test.log",
+        "sha256": "ad08291b65f3235af93fd2e010e155396e752356d3443d2e3e7fc136337844a1"
+      }
+    },
+    "run-editor_view_test": {
+      "receipt": {
+        "path": "F:/CodexTestData/xide-toolbox-20261215/run-editor_view_test/receipt.json",
+        "sha256": "b42d4a9ca9500cc52f4be3feaad3698534fdd185daca0e67d12897f80aa090f3"
+      },
+      "log": {
+        "path": "F:/CodexTestData/xide-toolbox-20261215/run-editor_view_test/test.log",
+        "sha256": "4d508004fb235d83f8364d1001f6fc932c4ff3e918a92f554fea8058b8f57075"
+      }
+    },
+    "check-input_test": {
+      "receipt": {
+        "path": "F:/CodexTestData/xide-toolbox-20261215/check-input_test/receipt.json",
+        "sha256": "9b69602a208200406f10445525487534cb8900764426d3b0b777b834f18f5b3e"
+      },
+      "log": {
+        "path": "F:/CodexTestData/xide-toolbox-20261215/check-input_test/test.log",
+        "sha256": "d992b451c3b31e7ddd85ed2d1da08c97c7ed3e8c1b7fb3bf5ca8fbd44164c9c0"
+      }
+    },
+    "check-dpi_test": {
+      "receipt": {
+        "path": "F:/CodexTestData/xide-toolbox-20261215/check-dpi_test/receipt.json",
+        "sha256": "33c154747daae0d979c20edec739bc12c4f19fd7ba06e854ee214826724a4000"
+      },
+      "log": {
+        "path": "F:/CodexTestData/xide-toolbox-20261215/check-dpi_test/test.log",
+        "sha256": "b7ef49ce5e4a1fb2fea52311cb6a799aa69af85d6f5eb6a41c086766c294ac2a"
+      }
+    }
+  },
+  "evidence": [
+    {
+      "path": "F:/CodexTestData/xide-toolbox-20261215/probe/log.txt",
+      "sha256": "3bd731f9c93fe791a2b104013849be47759f8944b3225ca12c5f97277af8e3cf"
+    },
+    {
+      "path": "F:/CodexTestData/xide-toolbox-20261215/probe/atlas.png",
+      "sha256": "a20ffa7be7e8ef69526bd77bf4f50e7ec6bc10f33520b7c5ee34f4847d5782f4"
+    },
+    {
+      "path": "F:/CodexTestData/xide-toolbox-20261215/installed.json",
+      "sha256": "ef0dde83286c5860abf1fc2d7546ee19093d9240efc6fa24ce50722c93bd28ec"
+    },
+    {
+      "path": "F:/CodexTestData/xide-toolbox-20261215/installed/editor.png",
+      "sha256": "9ba89c88fbb37b224efcad86e265031088ab1162d36595518a10800fcbb6558d"
+    },
+    {
+      "path": "F:/CodexTestData/xide-toolbox-20261215/installed-dark/editor.png",
+      "sha256": "33b446e9f5c742097d2abf28a3d827c2587b7821a85e2b22da71bc62a91f3731"
+    }
+  ]
+}

@@ -2,6 +2,16 @@
   "schema": 1,
   "date": "2026-11-25",
   "primaryDirectory": "D:/GIT/x-lang",
+  "localXuiToolbox": {
+    "date": "2026-12-15",
+    "platform": "win_x64",
+    "path": "release/win_x64/xlang_ide.exe",
+    "sha256": "3ab7457fa994ea57e67450cad12da19ab849c97a20d0b3c0c774359220934685",
+    "previousSha256": "6bf4b36418bae66271eb64a26372f1b2104f3bff59fce2299db0b533c5c582c9",
+    "externalPublishPerformed": false,
+    "provenance": "dev/release-materials/provenance/xui-toolbox-20261215.json",
+    "provenanceSha256": "71447d6369b27c055d4ad883ab560a52a37d7b53a45c42ed45b0f6b8e2292d5f"
+  },
   "localBackendCompiler": {
     "date": "2026-12-15",
     "platform": "win_x64",
