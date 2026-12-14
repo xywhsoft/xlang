@@ -1,10 +1,3 @@
-/* Closed feature model computed from verified XLIR before C emission. */
-typedef struct XL6_IrCgenNeeds {
-#define XL6_IR_CGEN_NEED(Type, Field, Group) Type Field;
-#include "src/cgen/xl6_ir_cgen_needs.inc"
-#undef XL6_IR_CGEN_NEED
-} XL6_IrCgenNeeds;
-
 static int xl6IrCgenNeedsXrtDeclarations(const XL6_IrCgenNeeds* needs)
 {
     return needs != NULL &&

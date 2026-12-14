@@ -323,9 +323,18 @@ static int xl6IrCgenVisitNativeGroup(XL6_IrCgenNativeGroup group, uint64_t opera
 int xl6IrCgenVisitNativeModules(const XL6_IrModule* module, XL6_DiagList* diags,
     const XL6_IrCgenOptions* options, XL6_IrCgenNativeModuleVisitor visitor, void* context)
 {
-    XL6_IrCgenNeeds needs;
-    if (!visitor) return 0;
-    if (!xl6IrCgenBuildNeeds(module,&needs,diags,options)) return 0;
+    XL6_IrCgenPlan plan;
+    return visitor && xl6IrCgenPrepare(&plan,module,diags,options) &&
+        xl6IrCgenVisitNativeModulesForPlan(&plan,visitor,context);
+}
+
+int xl6IrCgenVisitNativeModulesForPlan(const XL6_IrCgenPlan* plan,
+    XL6_IrCgenNativeModuleVisitor visitor, void* context)
+{
+    if (!plan || !plan->module || !visitor) return 0;
+    const XL6_IrModule* module = plan->module;
+    const XL6_IrCgenOptions* options = &plan->options;
+    const XL6_IrCgenNeeds needs = plan->needs;
     if ((module->exportCount != 0 || needs.needsBoundMethodRuntime || xl6IrCgenHasRawExecutionActivity(module) ||
          (module->abi.hostExecutionAbi == XL6_IR_MODULE_HOST_EXECUTION_RESIDENT_BORROWED_ACTIVITY_V1 &&
           (module->abi.entryKind != XL6_IR_MODULE_ENTRY_NONE || (options && options->emitScriptEntry)))) &&
@@ -568,8 +577,18 @@ static int xl6IrCgenVisitOptionsSymbols(XL6_IrCgenNativeModuleVisitor visitor,vo
 int xl6IrCgenVisitResidentSymbols(const XL6_IrModule* module, XL6_DiagList* diags,
     const XL6_IrCgenOptions* options, XL6_IrCgenNativeModuleVisitor visitor, void* context)
 {
-    XL6_IrCgenNeeds needs;
-    if (!visitor || !xl6IrCgenBuildNeeds(module,&needs,diags,options)) return 0;
+    XL6_IrCgenPlan plan;
+    return visitor && xl6IrCgenPrepare(&plan,module,diags,options) &&
+        xl6IrCgenVisitResidentSymbolsForPlan(&plan,visitor,context);
+}
+
+int xl6IrCgenVisitResidentSymbolsForPlan(const XL6_IrCgenPlan* plan,
+    XL6_IrCgenNativeModuleVisitor visitor, void* context)
+{
+    if (!plan || !plan->module || !visitor) return 0;
+    const XL6_IrModule* module = plan->module;
+    const XL6_IrCgenOptions* options = &plan->options;
+    const XL6_IrCgenNeeds needs = plan->needs;
     if (xl6IrCgenNeedsTccRuntime(module) &&
         !visitor(context,"xl6ArrayInputAcquireBoundedV1")) return 0;
     if (needs.needsLocalReader && !visitor(context, "xl6_xrt_io_reader_destroy")) return 0;

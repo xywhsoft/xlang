@@ -31,6 +31,27 @@ typedef struct XL6_IrCgenEntryContractV1 {
     const char* discoverSymbol;
 } XL6_IrCgenEntryContractV1;
 typedef int (*XL6_IrCgenNativeModuleVisitor)(void* context, const char* moduleName);
+/* A single, synchronous artifact build borrows an immutable lowered module.
+ * The entry ownership contract is filled in after dependency planning. Never
+ * retain this analysis across compiler API calls or changes to the IR. */
+typedef struct XL6_IrCgenNeeds {
+#define XL6_IR_CGEN_NEED(Type, Field, Group) Type Field;
+#include "src/cgen/xl6_ir_cgen_needs.inc"
+#undef XL6_IR_CGEN_NEED
+} XL6_IrCgenNeeds;
+typedef struct XL6_IrCgenPlan {
+    const XL6_IrModule* module;
+    XL6_IrCgenOptions options;
+    XL6_IrCgenNeeds needs;
+} XL6_IrCgenPlan;
+int xl6IrCgenPrepare(XL6_IrCgenPlan* plan, const XL6_IrModule* module,
+    XL6_DiagList* diags, const XL6_IrCgenOptions* options);
+int xl6IrCgenVisitNativeModulesForPlan(const XL6_IrCgenPlan* plan,
+    XL6_IrCgenNativeModuleVisitor visitor, void* context);
+int xl6IrCgenVisitResidentSymbolsForPlan(const XL6_IrCgenPlan* plan,
+    XL6_IrCgenNativeModuleVisitor visitor, void* context);
+int xl6IrCgenEmitPrepared(XL6_Output* out, const XL6_IrCgenPlan* plan, XL6_DiagList* diags);
+
 /* Enumerates the native implementation requirements selected from verified
  * Lowered XLIR. Does not emit C, read AST, or inspect source/identifier text. */
 int xl6IrCgenVisitNativeModules(const XL6_IrModule* module, XL6_DiagList* diags,

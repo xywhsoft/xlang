@@ -1354,9 +1354,9 @@ static int xlEnsureUnitXlirLowered(XL_Context* ctx, XL6_CompileUnit* unit)
     return 1;
 }
 
-static int xlCgenToMemory(XL_Context* ctx, XL6_CompileUnit* unit,
-                          char** outText,
-                          const XL6_IrCgenOptions* requestedOptions)
+static int xlEmitCgenMemory(XL_Context* ctx, XL6_CompileUnit* unit, char** outText,
+                            const XL6_IrCgenOptions* requestedOptions,
+                            const XL6_IrCgenPlan* prepared)
 {
     XL6_IrCgenOptions options = {0};
     XL6_Output out;
@@ -1364,9 +1364,14 @@ static int xlCgenToMemory(XL_Context* ctx, XL6_CompileUnit* unit,
 
     if ( outText == NULL ) return 0;
     *outText = NULL;
-    if ( !xlEnsureUnitXlirLowered(ctx, unit) ) return 0;
-    if ( !xl6IrCgenVerifyEmittable(&unit->ir, &unit->parse.diags) ) {
-        xlSetCompileStageError(ctx, unit, "cgen-verify");
+    if ( prepared == NULL ) {
+        if ( !xlEnsureUnitXlirLowered(ctx, unit) ) return 0;
+        if ( !xl6IrCgenVerifyEmittable(&unit->ir, &unit->parse.diags) ) {
+            xlSetCompileStageError(ctx, unit, "cgen-verify");
+            return 0;
+        }
+    } else if ( prepared->module != &unit->ir ) {
+        xlSetError(ctx, "C emission plan belongs to a different module");
         return 0;
     }
     if ( !xl6OutputOpenMemory(&out) ) {
@@ -1374,7 +1379,8 @@ static int xlCgenToMemory(XL_Context* ctx, XL6_CompileUnit* unit,
         return 0;
     }
     if ( requestedOptions != NULL ) options = *requestedOptions;
-    ok = xl6IrCgenEmitCEx(&out, &unit->ir, &unit->parse.diags, &options);
+    ok = prepared ? xl6IrCgenEmitPrepared(&out, prepared, &unit->parse.diags)
+                  : xl6IrCgenEmitCEx(&out, &unit->ir, &unit->parse.diags, &options);
     if ( ok && !xl6OutputHasFailed(&out) )
         *outText = xl6OutputTakeMemoryText(&out, NULL);
     if ( xl6OutputHasFailed(&out) ) {
@@ -1388,6 +1394,12 @@ static int xlCgenToMemory(XL_Context* ctx, XL6_CompileUnit* unit,
     }
     xl6OutputClose(&out);
     return ok && *outText != NULL;
+}
+
+static int xlCgenToMemory(XL_Context* ctx, XL6_CompileUnit* unit, char** outText,
+                          const XL6_IrCgenOptions* options)
+{
+    return xlEmitCgenMemory(ctx, unit, outText, options, NULL);
 }
 
 static void xlTccDynamicVfsClear(void)
@@ -2692,6 +2704,7 @@ static int xlCompileUnitToExternalOutputWithC(
     char* runtimeSource;
     XL_StaticImportDefinition* definitions = NULL;
     XL6_ArtifactRuntimePlan artifactRuntime;
+    XL6_IrCgenPlan emission;
     XL6_ArtifactOwnershipPlan entryOwnership={0};
     XL6_IrCgenEntryContractV1 entryContract={sizeof(entryContract),false,NULL,0,NULL};
     XL6_IrCgenOptions options = {0};
@@ -2724,9 +2737,9 @@ static int xlCompileUnitToExternalOutputWithC(
     if (!xlEnsureUnitXlirLowered(ctx, unit)) goto cleanup;
     options.staticNativeReadLoops = options.emitMainWrapper && !options.debugMode &&
         xlCanOptimizeStaticNative(ctx, unit, &definitions);
-    if (!xl6ArtifactRuntimePlanBuildWithOptions(&unit->ir, options.emitMainWrapper
+    if (!xl6ArtifactPrepareEmission(&unit->ir, options.emitMainWrapper
             ? XL6_ARTIFACT_ENTRY_EXECUTABLE_V1 : XL6_ARTIFACT_ENTRY_CHECKED_MODULE_V1,
-            &options, &artifactRuntime, &unit->parse.diags)) {
+            &options, &artifactRuntime, &emission, &unit->parse.diags)) {
         xlSetCompileDiagError(ctx, unit);
         goto cleanup;
     }
@@ -2757,9 +2770,9 @@ static int xlCompileUnitToExternalOutputWithC(
             if(xl6ArtifactRuntimeSetHas(&artifactRuntime.components,XL6_ARTIFACT_CODE_FINALIZER))
                 entryContract.discoverSymbol="xl6ClassOwnershipDiscoverV1";
         }
-        options.entryContract=&entryContract;
+        emission.options.entryContract=&entryContract;
     }
-    if(!xlCgenToMemory(ctx,unit,&cText,&options))goto cleanup;
+    if(!xlEmitCgenMemory(ctx,unit,&cText,NULL,&emission))goto cleanup;
     if ( !xlSaveTempTextByName(ctx, "module.c", cText) ) {
         goto cleanup;
     }

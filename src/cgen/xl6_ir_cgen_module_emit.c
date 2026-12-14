@@ -1,9 +1,19 @@
-static int xl6IrCgenEmitIndexedModule(XL6_Output* out, const XL6_IrModule* module,
+int xl6IrCgenPrepare(XL6_IrCgenPlan* plan, const XL6_IrModule* module,
                      XL6_DiagList* diags, const XL6_IrCgenOptions* options)
 {
-    XL6_IrCgenNeeds needs = {0};
+    if (!plan) return 0;
+    plan->module = NULL;
+    plan->options = options ? *options : (XL6_IrCgenOptions){0};
+    if (!xl6IrCgenBuildNeeds(module,&plan->needs,diags,options)) return 0;
+    plan->module = module;
+    return 1;
+}
+
+static int xl6IrCgenEmitIndexedModule(XL6_Output* out, const XL6_IrModule* module,
+                     XL6_DiagList* diags, const XL6_IrCgenOptions* options, XL6_IrCgenNeeds needs)
+{
     size_t i;
-    if (out==NULL || !xl6IrCgenBuildNeeds(module,&needs,diags,options) || !xl6IrCgenVerifyEntryContract(module,diags,options)) return 0;
+    if (!xl6IrCgenVerifyEntryContract(module,diags,options)) return 0;
     if(options && options->emitMainWrapper && !options->entryContract->managed &&
         (needs.needsXValueClassFinalizerRuntime || needs.needsClassValueIdentityRuntime ||
          module->exportCount || needs.needsClosureRuntime || needs.needsCellRuntime ||
@@ -176,10 +186,19 @@ static int xl6IrCgenEmitIndexedModule(XL6_Output* out, const XL6_IrModule* modul
 int xl6IrCgenEmitCEx(XL6_Output* out,const XL6_IrModule* module,
                     XL6_DiagList* diags,const XL6_IrCgenOptions* options)
 {
+    XL6_IrCgenPlan plan;
+    return out && xl6IrCgenPrepare(&plan,module,diags,options) &&
+        xl6IrCgenEmitPrepared(out,&plan,diags);
+}
+
+int xl6IrCgenEmitPrepared(XL6_Output* out, const XL6_IrCgenPlan* plan, XL6_DiagList* diags)
+{
+    if (!out || !plan || !plan->module) return 0;
+    const XL6_IrModule* module = plan->module;
     XL6_IrCgenValueIndex* previous=xl6IrCgenActiveValues;
     XL6_IrCgenValueIndex index=xl6IrCgenBuildValueIndex(module);
     bool installed = index.sites && xl6IrCgenSetActiveValues(&index);
-    int result=xl6IrCgenEmitIndexedModule(out,module,diags,options);
+    int result=xl6IrCgenEmitIndexedModule(out,module,diags,&plan->options,plan->needs);
     if (installed && !xl6IrCgenSetActiveValues(previous)) abort();
     free(index.arraySlots);
     free(index.borrowSlots);

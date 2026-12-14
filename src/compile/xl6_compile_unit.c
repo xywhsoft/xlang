@@ -1369,6 +1369,14 @@ int xl6ArtifactRuntimePlanBuild(const XL6_IrModule* module, XL6_ArtifactEntryAbi
 int xl6ArtifactRuntimePlanBuildWithOptions(const XL6_IrModule* module, XL6_ArtifactEntryAbi entry,
     const XL6_IrCgenOptions* options, XL6_ArtifactRuntimePlan* plan, XL6_DiagList* diags)
 {
+    XL6_IrCgenPlan emission;
+    return xl6ArtifactPrepareEmission(module,entry,options,plan,&emission,diags);
+}
+
+int xl6ArtifactPrepareEmission(const XL6_IrModule* module, XL6_ArtifactEntryAbi entry,
+    const XL6_IrCgenOptions* options, XL6_ArtifactRuntimePlan* plan,
+    XL6_IrCgenPlan* emission, XL6_DiagList* diags)
+{
     XL6_ArtifactTypeWork work;
     XL6_IrCgenOptions cOptions={0};
     if(options)cOptions=*options;
@@ -1388,7 +1396,10 @@ int xl6ArtifactRuntimePlanBuildWithOptions(const XL6_IrModule* module, XL6_Artif
         xl6DiagAdd(diags,0,0,"Artifact runtime plan requires Lowered XLIR");
         return 0;
     }
-    if (!xl6IrVerifyModule(module,diags)) return 0;
+    /* Prepare verifies lowered IR and the C ABI before any dependency walk. */
+    cOptions.emitScriptEntry=entry!=XL6_ARTIFACT_ENTRY_FRAGMENT;
+    cOptions.emitMainWrapper=entry==XL6_ARTIFACT_ENTRY_EXECUTABLE_V1;
+    if (!xl6IrCgenPrepare(emission,module,diags,&cOptions)) return 0;
     memset(&work,0,sizeof(work)); work.module=module;
     if (module->types.count > SIZE_MAX/sizeof(*work.queue)) return 0;
     work.seen=xrtMalloc(module->types.count ? module->types.count : 1);
@@ -1700,10 +1711,8 @@ int xl6ArtifactRuntimePlanBuildWithOptions(const XL6_IrModule* module, XL6_Artif
         xl6ArtifactTypeRequire(&work,type->callableResultType);
     }
     xrtFree(work.seen); xrtFree(work.queue);
-    cOptions.emitScriptEntry=entry!=XL6_ARTIFACT_ENTRY_FRAGMENT;
-    cOptions.emitMainWrapper=entry==XL6_ARTIFACT_ENTRY_EXECUTABLE_V1;
     XL6_ArtifactResidentVisit residentVisit={&roots,diags};
-    if (!xl6IrCgenVisitResidentSymbols(module,diags,&cOptions,xl6ArtifactVisitResidentSymbol,&residentVisit)) return 0;
+    if (!xl6IrCgenVisitResidentSymbolsForPlan(emission,xl6ArtifactVisitResidentSymbol,&residentVisit)) return 0;
     if (!xl6ArtifactRuntimeClosePlan(&roots,plan)) return 0;
     if (!xl6ArtifactNativeModuleRequire(plan,"XRT_MODULE_TEMP_MEMORY") ||
         !xl6ArtifactNativeModuleRequire(plan,"XRT_MODULE_THREAD_KEY") ||
@@ -1720,9 +1729,7 @@ int xl6ArtifactRuntimePlanBuildWithOptions(const XL6_IrModule* module, XL6_Artif
         for (size_t i=0;i<sizeof(valueAbiModules)/sizeof(valueAbiModules[0]);++i)
             if (!xl6ArtifactNativeModuleRequire(plan,valueAbiModules[i])) goto native_capacity_failure;
     }
-    cOptions.emitScriptEntry=entry!=XL6_ARTIFACT_ENTRY_FRAGMENT;
-    cOptions.emitMainWrapper=entry==XL6_ARTIFACT_ENTRY_EXECUTABLE_V1;
-    if (!xl6IrCgenVisitNativeModules(module,diags,&cOptions,xl6ArtifactVisitNativeModule,plan)) {
+    if (!xl6IrCgenVisitNativeModulesForPlan(emission,xl6ArtifactVisitNativeModule,plan)) {
         memset(plan,0,sizeof(*plan));
         xl6DiagAdd(diags,0,0,"Cannot build verified C implementation dependencies");
         return 0;

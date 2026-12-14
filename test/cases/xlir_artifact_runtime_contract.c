@@ -16,7 +16,9 @@ static int empty_plan(const XL6_ArtifactRuntimePlan* plan)
 
 static int closure_contract(void)
 {
-    unsigned char reaches[XL6_ARTIFACT_RUNTIME_COUNT][XL6_ARTIFACT_RUNTIME_COUNT]={{0}};
+    /* This registry runs once per test process. Keep its quadratic scratch
+     * matrix outside the Windows executable's default stack. */
+    static unsigned char reaches[XL6_ARTIFACT_RUNTIME_COUNT][XL6_ARTIFACT_RUNTIME_COUNT];
     XL6_ArtifactRuntimePlan plan;
     XL6_ArtifactRuntimeSet empty = {{0}};
     for (unsigned i=0;i<XL6_ARTIFACT_RUNTIME_COUNT;++i) {
@@ -93,9 +95,10 @@ static int closure_contract(void)
     CHECK(xl6ArtifactRuntimeSymbolOwner("xl6ArrayIteratorAdvanceValueV1")==XL6_ARTIFACT_ARRAY_VALUE_ITERATOR);
     CHECK(xl6ArtifactRuntimeSymbolOwner("xl6StackOwnershipAdapterV1")==XL6_ARTIFACT_RUNTIME_COUNT);
     XL6_ArtifactRuntimeSet sequence=xl6ArtifactRuntimeSetSingleton(XL6_ARTIFACT_SEQUENCE);
-    CHECK(xl6ArtifactRuntimeClosePlan(&sequence,&plan) && plan.sourceCount==1);
+    CHECK(xl6ArtifactRuntimeClosePlan(&sequence,&plan) && plan.sourceCount==2 &&
+        xl6ArtifactRuntimeSetHas(&plan.components,XL6_ARTIFACT_FOREIGN_ERROR));
     XL6_ArtifactRuntimeSet extraction=xl6ArtifactRuntimeSetSingleton(XL6_ARTIFACT_ARRAY_EXTRACT_VALUE);
-    CHECK(xl6ArtifactRuntimeClosePlan(&extraction,&plan) && plan.sourceCount==3 &&
+    CHECK(xl6ArtifactRuntimeClosePlan(&extraction,&plan) && plan.sourceCount==4 &&
         xl6ArtifactRuntimeSetHas(&plan.components,XL6_ARTIFACT_SEQUENCE) &&
         xl6ArtifactRuntimeSetHas(&plan.components,XL6_ARTIFACT_ERROR_VALUE));
     XL6_ArtifactRuntimeSet textExtraction=xl6ArtifactRuntimeSetSingleton(XL6_ARTIFACT_ARRAY_EXTRACT_STRING);
@@ -116,19 +119,19 @@ static int closure_contract(void)
             CHECK(strcmp(plan.nativeModules[j],"XRUNTIME_MODULE_TYPED_STACK"));
     }
     XL6_ArtifactRuntimeSet array=xl6ArtifactRuntimeSetSingleton(XL6_ARTIFACT_ARRAY_TYPED);
-    CHECK(xl6ArtifactRuntimeClosePlan(&array,&plan) && plan.sourceCount==2);
+    CHECK(xl6ArtifactRuntimeClosePlan(&array,&plan) && plan.sourceCount==3);
     CHECK(xl6ArtifactRuntimeSetHas(&plan.components,XL6_ARTIFACT_SEQUENCE) &&
         !xl6ArtifactRuntimeSetHas(&plan.components,XL6_ARTIFACT_STACK));
     XL6_ArtifactRuntimeSet stack=xl6ArtifactRuntimeSetSingleton(XL6_ARTIFACT_STACK);
-    CHECK(xl6ArtifactRuntimeClosePlan(&stack,&plan) && plan.sourceCount==2);
+    CHECK(xl6ArtifactRuntimeClosePlan(&stack,&plan) && plan.sourceCount==3);
     CHECK(xl6ArtifactRuntimeSetHas(&plan.components,XL6_ARTIFACT_SEQUENCE) &&
         !xl6ArtifactRuntimeSetHas(&plan.components,XL6_ARTIFACT_ARRAY_TYPED));
     XL6_ArtifactRuntimeSet typedCursor=xl6ArtifactRuntimeSetSingleton(XL6_ARTIFACT_ARRAY_ITERATOR);
-    CHECK(xl6ArtifactRuntimeClosePlan(&typedCursor,&plan) && plan.sourceCount==2 &&
+    CHECK(xl6ArtifactRuntimeClosePlan(&typedCursor,&plan) && plan.sourceCount==3 &&
         !xl6ArtifactRuntimeSetHas(&plan.components,XL6_ARTIFACT_ARRAY_VALUE_ITERATOR) &&
         !xl6ArtifactRuntimeSetHas(&plan.components,XL6_ARTIFACT_VALUE_ITERATOR));
     XL6_ArtifactRuntimeSet valueCursor=xl6ArtifactRuntimeSetSingleton(XL6_ARTIFACT_ARRAY_VALUE_ITERATOR);
-    CHECK(xl6ArtifactRuntimeClosePlan(&valueCursor,&plan) && plan.sourceCount==3 &&
+    CHECK(xl6ArtifactRuntimeClosePlan(&valueCursor,&plan) && plan.sourceCount==4 &&
         xl6ArtifactRuntimeSetHas(&plan.components,XL6_ARTIFACT_ARRAY_ITERATOR) &&
         !xl6ArtifactRuntimeSetHas(&plan.components,XL6_ARTIFACT_ARRAY_TYPED) &&
         !xl6ArtifactRuntimeSetHas(&plan.components,XL6_ARTIFACT_ARRAY_INPUT));
@@ -375,6 +378,33 @@ static int allocation_contract(const XL6_IrModule* module)
     return 1;
 }
 
+static int emission_contract(XL6_CompileUnit* unit, const XL6_ArtifactRuntimePlan* expected)
+{
+    XL6_IrCgenPlan emission;
+    XL6_ArtifactRuntimePlan runtime;
+    XL6_IrCgenOptions options={.emitScriptEntry=1};
+    XL6_DiagList* diags=&unit->parse.diags;
+    XL6_Output out;
+    char *direct=NULL, *prepared=NULL;
+    CHECK(xl6ArtifactPrepareEmission(&unit->ir,XL6_ARTIFACT_ENTRY_CHECKED_MODULE_V1,
+        &options,&runtime,&emission,diags));
+    CHECK(!memcmp(expected,&runtime,sizeof(runtime)) && emission.module==&unit->ir);
+    CHECK(xl6OutputOpenMemory(&out));
+    if (xl6IrCgenEmitCEx(&out,&unit->ir,diags,&options) && !xl6OutputHasFailed(&out))
+        direct=xl6OutputTakeMemoryText(&out,NULL);
+    xl6OutputClose(&out);
+    if (xl6OutputOpenMemory(&out)) {
+        if (xl6IrCgenEmitPrepared(&out,&emission,diags) && !xl6OutputHasFailed(&out))
+            prepared=xl6OutputTakeMemoryText(&out,NULL);
+        xl6OutputClose(&out);
+    }
+    int equal=direct && prepared && *direct && !strcmp(direct,prepared);
+    xrtFree(direct);
+    xrtFree(prepared);
+    CHECK(equal);
+    return 1;
+}
+
 static int fixture_contract(const char* path)
 {
     XL6_CompileUnit unit;
@@ -395,6 +425,7 @@ static int fixture_contract(const char* path)
         !xl6ArtifactRuntimePlanBuild(&unit.ir,XL6_ARTIFACT_ENTRY_CHECKED_MODULE_V1,&plan,&unit.parse.diags) ||
         !xl6ArtifactRuntimePlanBuild(&unit.ir,XL6_ARTIFACT_ENTRY_CHECKED_MODULE_V1,&repeat,&unit.parse.diags) ||
         memcmp(&plan,&repeat,sizeof(plan))) goto done;
+    if (strstr(path,"cgen_basic") && !emission_contract(&unit,&plan)) goto done;
     options.debugMode=1;
     if(!xl6ArtifactRuntimePlanBuildWithOptions(&unit.ir,XL6_ARTIFACT_ENTRY_CHECKED_MODULE_V1,
         &options,&repeat,&unit.parse.diags))goto done;
