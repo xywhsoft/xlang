@@ -35,6 +35,11 @@ def declaration_probe(data, constants, *, include, api):
         for name, rows in data[section].items():
             # A forward declaration has the same tag as the typedef.
             old = single(rows)
+            if name in data["records"] and re.fullmatch(rf"(?:struct|union)\s+{name};", old):
+                # A tag-only declaration such as "struct result;" introduces
+                # no typedef. The later definition supplies the public alias.
+                lines.append(f"TYPE({old[:-1]}, {name});")
+                continue
             pos = old.rindex(name)
             prefix = "expected_alias_" if name in data["records"] else "expected_"
             lines.append(old[:pos] + prefix + old[pos:])
@@ -43,7 +48,12 @@ def declaration_probe(data, constants, *, include, api):
         directive, key, value = single(rows).split(maxsplit=2)
         if (directive, key) != ("define", name):
             raise ValueError(f"unsupported macro {name}")
-        lines.append(f"SAME({name}, ({value}));")
+        if value.startswith('"'):
+            # Compare the entire literal, including embedded NULs and its terminator.
+            lines.append(f"SAME(sizeof({name}), sizeof({value}));")
+            lines.append(f"SAME(__builtin_memcmp({name}, {value}, sizeof({value})), 0);")
+        else:
+            lines.append(f"SAME({name}, ({value}));")
         lines.append(f"TYPE(__typeof__({name}), __typeof__({value}));")
     for name, rows in data["records"].items():
         record, = rows

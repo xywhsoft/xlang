@@ -101,7 +101,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 4 | `xtp` | `xws`, `xrudp` | 按传输模块验证，覆盖 TCP、TLS、WS 和 XRUDP |
 | 5 | `xllm` | | 独立语言包和离线 provider 测试 |
 | 5 | `xllm-session` | `xllm` | 独立会话 API 与生命周期验收 |
-| 5 | `xwork` | `xllm-session`, `xhttp-client` | 最新源码新增两个传输枚举，远端合并头尚未同步。接入时须以源码重新生成的声明与实现一起核对。 |
+| 5 | `xwork` | `xllm-session`, `xhttp-client` | 合并头已同步。双平台核对 198 个原生函数、605 个字段和 245 个直接依赖符号。尚未链接或接入语言层。[原生回执](../dev/release-materials/provenance/xrt-xwork-abi-64b4e808-20261214.json) |
 
 `xjwt` 已将静态归档和平台动态库纳入同一安装包。Windows 和 Linux 在隔离运行树验证三种选择模式的五组 JIT 与独立 AOT 合同、两个教学示例，并由原生宿主加载、调用和卸载两种下游共享模块。默认 JIT 使用动态库，默认 AOT 使用静态归档；所选产物缺失或 ABI 不匹配时报告错误。正式运行树安装仍待验收。 [接口及成本回执](../dev/release-materials/provenance/xrt-xjwt-api-and-cost-candidate-20261204.json) · [源码交付候选回执](../dev/release-materials/provenance/xrt-xjwt-source-delivery-20261204.json) · [动态交付候选回执](../dev/release-materials/provenance/xrt-xjwt-dynamic-candidate-20261204.json) · [统一安装包回执](../dev/release-materials/provenance/xrt-xjwt-unified-native-candidate-20261204.json)
 
@@ -541,6 +541,27 @@ python3 tools/check_xredis_interop.py --xl $xl --out "$out/live-linux"
 ```powershell
 python tools/check_xredis_bench.py --xl $xl --workload dial --linkage static --pairs 21 --warm 32 --out "$out/dial-static"
 python tools/check_xredis_bench.py --xl $xl --workload dial --linkage dynamic --pairs 21 --warm 32 --out "$out/dial-dynamic"
+```
+
+## xwork 原生接口与依赖
+
+[接口检查回执](../dev/release-materials/provenance/xrt-xwork-abi-64b4e808-20261214.json)采用 XRT `64b4e808`，复核 `c15d9793` 时 25 个产品的源码树与头文件均相同。此前远端 `cbc49652` 的两个 xwork 合并头缺少新传输方式。此次本地提交中的实现头和声明头均与重新生成的结果一致，所有 50 个产品头可逐字节复现。
+
+xwork 3.11.0 的 ABI 版本为 10。Windows 和 Linux 各自用上游 Core 与 xlang SDK 编译，核对 198 个公开函数、72 个结构或枚举、605 个字段、23 项别名或前置声明、137 个枚举值、11 个宏和 17 个回调类型。两端的 SDK 都拒绝了错误的输出指针、回调返回类型、SSE 枚举值、消息数组长度和版本文本。目标文件中另有 116 个 `xwork__` 内部定义，打包时需限制可见性。
+
+| 直接依赖 | 符号数 | 核对依据 |
+| --- | ---: | --- |
+| XRT Core | 165 | xlang 宿主登记表 |
+| xhttp | 15 | 两端原生候选动态导出和静态归档 |
+| xhttp-client | 10 | 两端原生候选动态导出和静态归档 |
+| xllm | 17 | 单独编译的上游目标文件 |
+| xllm-session | 38 | 单独编译的上游目标文件 |
+
+编译单独的 xwork 目标文件时，与上游多文件构建一样包含同版本的 `xllm_time.h`。检查工具先比对该文件与 xllm 合并头内的时间函数。两个模型库同时声明了 `xllmEstimateMessageTokens` 和 `xllmEstimateTextTokens`，只有 xllm 定义，故只计入 xllm。系统与 C 运行库导入另列。此阶段仅检查声明、目标文件和依赖符号，仍需实际链接、语言层绑定、执行与交付。
+
+```powershell
+python tools/check_xwork_host.py --xrt D:/GIT/xrt --ref 64b4e808b0e75c970b023dd17cd950c0d57395db --sdk $sdk --out "$out/xwork-abi"
+python -B -m unittest discover -s tools -p test_xrt_declaration_probe.py
 ```
 
 ## 验收
