@@ -16,8 +16,9 @@ func main(...) as int
     auto frame = reader.feed(b":42\r\n")
     if frame == null then throw RuntimeError "expected reply" end
     reader.close()
-    auto worker = thread(handoff(frame.retain()))
+    auto job = handoff(frame.retain())
     frame.release()
+    auto worker = thread(job)
     assert worker.waitTimeout(30000) and worker.wait()
     assert worker.exitCode() == 42
     println("xredis immutable handoff and final release passed")

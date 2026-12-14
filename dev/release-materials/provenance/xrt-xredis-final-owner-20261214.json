@@ -1,0 +1,92 @@
+{
+  "format": "xlang-xrt-xredis-final-owner-1",
+  "status": "isolated-candidate",
+  "revision": "8d2e0ff3612bc4aeec58dd6bbc26a2ac90026d16",
+  "baseReceipt": "dev/release-materials/provenance/xrt-xredis-reply-candidate-20261214.json",
+  "baseSha256": "7161e246a6621f76b4f5e6000d4e2a86f00cef95a6f977072dbc7ad706975700",
+  "verifiedInputs": 61,
+  "lineEndings": {
+    "tools/check_xredis.py": {
+      "commitSha256": "d528c20c66119e5a8439ab9d20d561864cdb1c7a9aadbb9cc8373ec62d3c68ae",
+      "runSha256": "2d8622312d2c7ed552646b6ec42762f13d41bd478eb73bce46102c05b56fea1d",
+      "difference": "Only the final newline was CRLF during execution and LF in Git."
+    }
+  },
+  "scope": "Only the test order changed. The creating thread releases its reference before launching the worker. The worker retains, releases, reads, then performs the final release. No new binaries shipped.",
+  "source": "lib/bindings/xredis/test/reply_handoff.xl",
+  "sourceSha256": "314f49cb654c2edc0209c8f490623d2a2ed11bf54c4b02e502bb2a5ad9eca248",
+  "platforms": {
+    "win": {
+      "root": "E:/xlang-acceptance/xredis-reply-20261214/win/final-owner",
+      "reportSha256": "76e4e7df38dd9a2a5c2f5c0015fd842fadd5f823e0a82f87682b511323de2d1f",
+      "compilerSha256": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b",
+      "originalSha256": "092351a3c429b4af01a37128e0b213b22fbc418bb84f9ec051b0e74e56dc8290",
+      "orderedSha256": "314f49cb654c2edc0209c8f490623d2a2ed11bf54c4b02e502bb2a5ad9eca248",
+      "recipeSha256": "64e26f869f75a840f0839ca4da851ae9c1f38c143180ddf1e96d252c248cfa3f",
+      "runs": {
+        "static": {
+          "jit": "xredis immutable handoff and final release passed",
+          "standaloneProcesses": 32,
+          "imports": [
+            "msvcrt.dll",
+            "kernel32.dll",
+            "ucrtbase.dll"
+          ],
+          "inputsSha256": "4c64bbaf72da4ab5a7b99f62b43d7abea8d29429ad3b84c2787450ebb4a021f2",
+          "imageSha256": "6e11e7db4b73f2571553ab6d8c6c6579c4a6745443519121e5233033a740b3cb",
+          "providerSha256": "0f73856c1a1c6e61f19805d6a9de299a7e85ce931a0a4be1d64c50d4dcb882ca"
+        },
+        "dynamic": {
+          "jit": "xredis immutable handoff and final release passed",
+          "standaloneProcesses": 32,
+          "imports": [
+            "msvcrt.dll",
+            "xredis_native.dll",
+            "kernel32.dll",
+            "ucrtbase.dll"
+          ],
+          "inputsSha256": "9fc9027a787968f43a4b319270dfb6a681ce9f281c6bed9554f16edb78778fd7",
+          "imageSha256": "1c949e15a966654efc2cc1490e2f97314b9a1d7da4e70df85571bd50c54692f6",
+          "providerSha256": "aaa8f605fca69916533a266d8ad732729f6acbec740293f10d09c92a81a40d0d"
+        }
+      }
+    },
+    "linux": {
+      "root": "E:/xlang-acceptance/xredis-reply-20261214/extras/linux/final-owner",
+      "reportSha256": "fbe67ef4bfd49dc75d4da2b505a0f45a608d2de75fd521311d03a321489a9d27",
+      "compilerSha256": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+      "originalSha256": "092351a3c429b4af01a37128e0b213b22fbc418bb84f9ec051b0e74e56dc8290",
+      "orderedSha256": "314f49cb654c2edc0209c8f490623d2a2ed11bf54c4b02e502bb2a5ad9eca248",
+      "recipeSha256": "64e26f869f75a840f0839ca4da851ae9c1f38c143180ddf1e96d252c248cfa3f",
+      "runs": {
+        "static": {
+          "jit": "xredis immutable handoff and final release passed",
+          "standaloneProcesses": 32,
+          "imports": [
+            "libm.so.6",
+            "libmvec.so.1",
+            "libc.so.6",
+            "ld-linux-x86-64.so.2"
+          ],
+          "inputsSha256": "55bd743caa754d93525b3192735f581ea6cb10ed33670cfab46cbf50fcb25b7e",
+          "imageSha256": "b808e2f90a1ef313d8e4b2ed34b4ac71716bf10ad455146c8705d7f5272cdce4",
+          "providerSha256": "bfd75a235f14743518caa2f258debbe08162cf7c3353cc347bead120bccca2bb"
+        },
+        "dynamic": {
+          "jit": "xredis immutable handoff and final release passed",
+          "standaloneProcesses": 32,
+          "imports": [
+            "libm.so.6",
+            "libmvec.so.1",
+            "libxredis_native.so",
+            "libc.so.6",
+            "ld-linux-x86-64.so.2"
+          ],
+          "inputsSha256": "a0cd7bf9bef7cdb4d89db0fb43e1383c1a901240b3f105cf47004a033ab0a795",
+          "imageSha256": "2c45eaa3afec9203a8c3321746ea00dec4a87236e78d6ae40bf74de34316caac",
+          "providerSha256": "92f888edaa86e8746bcfb527668063a0c52e2a71c4b5358dac3f5773308a1322"
+        }
+      }
+    }
+  }
+}
