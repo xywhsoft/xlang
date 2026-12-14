@@ -36,14 +36,11 @@ typedef struct XL6_ImportSymbolTable {
 } XL6_ImportSymbolTable;
 
 typedef struct XL6_ImportNameMapItem {
-    char* name;
     char* internalName;
+    size_t ordinal;
 } XL6_ImportNameMapItem;
 
-typedef struct XL6_ImportNameMap {
-    XL6_ImportNameMapItem* items;
-    size_t count;
-} XL6_ImportNameMap;
+typedef xmap XL6_ImportNameMap;
 
 static int xl6ImportsTextEquals(const char* a, const char* b)
 {
@@ -964,88 +961,60 @@ static void xl6ImportsSymbolTableFree(XL6_ImportSymbolTable* table)
     memset(table, 0, sizeof(*table));
 }
 
-static void xl6ImportsNameMapInit(XL6_ImportNameMap* map)
+static xbytesview xl6ImportsNameKey(const char* name)
 {
-    if ( map != NULL ) {
-        memset(map, 0, sizeof(*map));
-    }
+    return (xbytesview){(const uint8*)name, strlen(name)};
 }
 
-static void xl6ImportsNameMapFree(XL6_ImportNameMap* map)
+static void xl6ImportsDropName(xbytesview key, ptr value, ptr context)
 {
-    size_t i;
+    (void)key;
+    (void)context;
+    xrtFree(((XL6_ImportNameMapItem*)value)->internalName);
+}
 
-    if ( map == NULL ) {
-        return;
-    }
-    for ( i = 0; i < map->count; ++i ) {
-        xrtFree(map->items[i].name);
-        xrtFree(map->items[i].internalName);
-    }
-    xrtFree(map->items);
-    memset(map, 0, sizeof(*map));
+static int xl6ImportsNameMapInit(XL6_ImportNameMap* map)
+{
+    return xrtMapInit(map, sizeof(XL6_ImportNameMapItem)) &&
+           xrtMapSetDrop(map, xl6ImportsDropName, NULL);
 }
 
 static const char* xl6ImportsNameMapFind(const XL6_ImportNameMap* map, const char* name)
 {
-    size_t i;
-
-    if ( map == NULL || name == NULL ) {
-        return NULL;
-    }
-    for ( i = 0; i < map->count; ++i ) {
-        if ( xl6ImportsTextEquals(map->items[i].name, name) ) {
-            return map->items[i].internalName;
-        }
-    }
-    return NULL;
+    if ( !map || !name || !*name ) return NULL;
+    const XL6_ImportNameMapItem* item = xrtMapConstGet(map, xl6ImportsNameKey(name));
+    return item ? item->internalName : NULL;
 }
 
 static char* xl6ImportsNameMapRewriteDotted(const XL6_ImportNameMap* map, const char* name)
 {
-    size_t i;
-
-    if ( map == NULL || name == NULL ) {
-        return NULL;
-    }
-    for ( i = 0; i < map->count; ++i ) {
-        size_t prefixLen = strlen(map->items[i].name);
-
-        if ( strncmp(name, map->items[i].name, prefixLen) == 0 &&
-             name[prefixLen] == '.' ) {
-            return (char*)xrtFormat("%s%s", map->items[i].internalName, name + prefixLen);
+    if ( !map || !name ) return NULL;
+    /* Overlapping aliases keep the original first-insertion precedence,
+     * independent of the lengths or hash order of matching prefixes. */
+    const XL6_ImportNameMapItem* first = NULL;
+    const char* suffix = NULL;
+    for ( const char* dot = strchr(name, '.'); dot; dot = strchr(dot + 1, '.') ) {
+        if ( dot == name ) continue;
+        xbytesview key = {(const uint8*)name, (size_t)(dot - name)};
+        const XL6_ImportNameMapItem* item = xrtMapConstGet(map, key);
+        if ( item && (!first || item->ordinal < first->ordinal) ) {
+            first = item;
+            suffix = dot;
         }
     }
-    return NULL;
+    return first ? (char*)xrtFormat("%s%s", first->internalName, suffix) : NULL;
 }
 
 static int xl6ImportsNameMapAdd(XL6_ImportNameMap* map, const char* name, const char* internalName)
 {
-    XL6_ImportNameMapItem* newItems;
-    XL6_ImportNameMapItem* item;
-
-    if ( map == NULL || name == NULL || name[0] == '\0' || internalName == NULL || internalName[0] == '\0' ) {
-        return 1;
-    }
-    if ( xl6ImportsNameMapFind(map, name) != NULL ) {
-        return 1;
-    }
-    newItems = (XL6_ImportNameMapItem*)xrtRealloc(map->items, (map->count + 1) * sizeof(*map->items));
-    if ( newItems == NULL ) {
+    if ( !map || !name || !*name || !internalName || !*internalName ) return 1;
+    if ( xl6ImportsNameMapFind(map, name) ) return 1;
+    XL6_ImportNameMapItem item = {xl6ImportsDupText(internalName), xrtMapCount(map)};
+    if ( !item.internalName ) return 0;
+    if ( !xrtMapSet(map, xl6ImportsNameKey(name), &item) ) {
+        xrtFree(item.internalName);
         return 0;
     }
-    map->items = newItems;
-    item = &map->items[map->count];
-    memset(item, 0, sizeof(*item));
-    item->name = xl6ImportsDupText(name);
-    item->internalName = xl6ImportsDupText(internalName);
-    if ( item->name == NULL || item->internalName == NULL ) {
-        xrtFree(item->name);
-        xrtFree(item->internalName);
-        memset(item, 0, sizeof(*item));
-        return 0;
-    }
-    map->count += 1;
     return 1;
 }
 
@@ -1430,20 +1399,33 @@ static int xl6ImportsIsModulePublicDecl(const XL6_AstNode* node)
            (node->kind == XL6_AST_EXTERN_VAR && (node->flags & XL6_AST_FLAG_PUBLIC) != 0);
 }
 
-static int xl6ImportsModuleHasDeclName(const XL6_AstNode* moduleRoot, const char* name)
+/* Names may occur more than once (overloads). Keep live counts while
+ * renaming so a collision is tested against the same visible declarations
+ * as a linear scan at this exact point in source order. */
+static int xl6ImportsCountDecl(xmap* names, const char* name)
 {
-    size_t i;
+    bool added;
+    if ( !name || !*name ) return 1;
+    size_t* count = xrtMapGetOrAdd(names, xl6ImportsNameKey(name), &added);
+    if ( !count ) return 0;
+    *count = added ? 1 : *count + 1;
+    return 1;
+}
 
-    if ( moduleRoot == NULL || name == NULL || name[0] == '\0' ) {
-        return 0;
+static int xl6ImportsIndexDecls(xmap* names, const XL6_AstNode* root)
+{
+    if ( !xrtMapInit(names, sizeof(size_t)) ) return 0;
+    for ( size_t i = 0; i < root->childCount; ++i ) {
+        if ( !xl6ImportsCountDecl(names, xl6ImportsDeclName(root->children[i])) ) return 0;
     }
-    for ( i = 0; i < moduleRoot->childCount; ++i ) {
-        const char* declName = xl6ImportsDeclName(moduleRoot->children[i]);
-        if ( xl6ImportsTextEquals(declName, name) ) {
-            return 1;
-        }
-    }
-    return 0;
+    return 1;
+}
+
+static int xl6ImportsHasDecl(const xmap* names, const char* name)
+{
+    if ( !name || !*name ) return 0;
+    const size_t* count = xrtMapConstGet(names, xl6ImportsNameKey(name));
+    return count && *count;
 }
 
 static int xl6ImportsIsInternalImportName(const char* name);
@@ -1476,8 +1458,11 @@ static void xl6ImportsDropDuplicateImportedDecls(XL6_AstNode* dstRoot, XL6_AstNo
     if ( dstRoot == NULL || srcRoot == NULL ) {
         return;
     }
-    i = 0;
-    while ( i < srcRoot->childCount ) {
+    if ( !srcRoot->childCount || !dstRoot->childCount ) return;
+    xmap names = {0};
+    int indexed = xl6ImportsIndexDecls(&names, dstRoot);
+    size_t kept = 0;
+    for ( i = 0; i < srcRoot->childCount; ++i ) {
         XL6_AstNode* child = srcRoot->children[i];
         const char* declName = xl6ImportsDeclName(child);
 
@@ -1485,20 +1470,22 @@ static void xl6ImportsDropDuplicateImportedDecls(XL6_AstNode* dstRoot, XL6_AstNo
          * Its declarations and original initialization statements each occur
          * once per module instance. Source coordinates distinguish intentionally
          * repeated code; namespaces distinguish separate imports of one file. */
-        if ( (xl6ImportsIsInternalImportName(declName) &&
-              xl6ImportsModuleHasDeclName(dstRoot, declName)) ||
-             xl6ImportsHasInitializationStatement(dstRoot, child) ) {
-            xl6AstFree(child);
-            if ( i + 1 < srcRoot->childCount ) {
-                memmove(srcRoot->children + i,
-                        srcRoot->children + i + 1,
-                        (srcRoot->childCount - i - 1) * sizeof(*srcRoot->children));
+        int duplicate = 0;
+        if ( xl6ImportsIsInternalImportName(declName) ) {
+            if ( indexed ) duplicate = xl6ImportsHasDecl(&names, declName);
+            else {
+                /* This merge cannot signal allocation failure. */
+                for ( size_t j = 0; !duplicate && j < dstRoot->childCount; ++j )
+                    duplicate = xl6ImportsTextEquals(xl6ImportsDeclName(dstRoot->children[j]), declName);
             }
-            srcRoot->childCount -= 1;
-            continue;
         }
-        i += 1;
+        if ( duplicate || xl6ImportsHasInitializationStatement(dstRoot, child) )
+            xl6AstFree(child);
+        else
+            srcRoot->children[kept++] = child;
     }
+    srcRoot->childCount = kept;
+    xrtMapUnit(&names);
 }
 
 static int xl6ImportsIsInternalImportName(const char* name)
@@ -1892,15 +1879,15 @@ static int xl6ImportsPrepareSourceModule(
     XL6_ImportSymbolTable* symbols,
     XL6_DiagList* diags)
 {
-    XL6_ImportNameMap map;
+    XL6_ImportNameMap map = {0};
     size_t i;
     int ok;
 
     if ( moduleRoot == NULL || symbols == NULL || ns == NULL || ns[0] == '\0' ) {
         return 1;
     }
-    xl6ImportsNameMapInit(&map);
-    ok = 1;
+    xmap names = {0};
+    ok = xl6ImportsNameMapInit(&map) && xl6ImportsIndexDecls(&names, moduleRoot);
 
     for ( i = 0; ok && i < moduleRoot->childCount; ++i ) {
         XL6_AstNode* child = moduleRoot->children[i];
@@ -1933,7 +1920,7 @@ static int xl6ImportsPrepareSourceModule(
             {
                 char* importedName = xl6ImportsImportedPublicNameForInternal(moduleRoot, fileNamespaces, oldNameCopy);
                 if ( importedName != NULL ) {
-                    if ( !xl6ImportsModuleHasNaturalDeclName(moduleRoot, importedName) ) {
+                    if ( xl6ImportsIsInternalImportName(importedName) || !xl6ImportsHasDecl(&names, importedName) ) {
                         ok = xl6ImportsNameMapAdd(&map, importedName, oldNameCopy);
                     }
                     xrtFree(importedName);
@@ -1946,7 +1933,7 @@ static int xl6ImportsPrepareSourceModule(
         if ( publicName == NULL &&
              internalName != NULL &&
              !xl6ImportsTextEquals(oldNameCopy, internalName) &&
-             xl6ImportsModuleHasDeclName(moduleRoot, internalName) &&
+             xl6ImportsHasDecl(&names, internalName) &&
              !xl6ImportsTextEquals(xl6ImportsNameMapFind(&map, oldNameCopy), internalName) ) {
             xrtFree(internalName);
             internalName = xl6ImportsMakeLocalInternalName(ns, oldNameCopy);
@@ -1960,8 +1947,13 @@ static int xl6ImportsPrepareSourceModule(
         ok = xl6ImportsNameMapAdd(&map, oldNameCopy, internalName);
         if ( ok && !xl6ImportsTextEquals(oldNameCopy, internalName) ) {
             xl6ImportsSetDeclName(child, internalName);
-            if ( xl6ImportsDeclName(child) == NULL ) {
+            size_t* previous = xrtMapGet(&names, xl6ImportsNameKey(oldNameCopy));
+            const char* renamed = xl6ImportsDeclName(child);
+            if ( !renamed || !previous || !*previous ) {
                 ok = 0;
+            } else {
+                --*previous;
+                ok = xl6ImportsCountDecl(&names, renamed);
             }
         }
         if ( ok && xl6ImportsIsModulePublicDecl(child) ) {
@@ -1981,7 +1973,8 @@ static int xl6ImportsPrepareSourceModule(
     if ( !ok && diags != NULL ) {
         xl6DiagAdd(diags, 1, 1, "source import symbol rewrite failed");
     }
-    xl6ImportsNameMapFree(&map);
+    xrtMapUnit(&names);
+    xrtMapUnit(&map);
     return ok;
 }
 
@@ -3229,7 +3222,7 @@ static int xl6ImportsExpandModuleWithFiles(XL6_AstNode* root, const char* source
 {
     XL6_ImportDeps localDeps;
     XL6_ImportSymbolTable symbols;
-    XL6_ImportNameMap directImports;
+    XL6_ImportNameMap directImports = {0};
     char* activeSource;
     size_t i;
     size_t initialCount;
@@ -3290,9 +3283,9 @@ static int xl6ImportsExpandModuleWithFiles(XL6_AstNode* root, const char* source
     ++deps->nativeFeatureDepth;
     xl6ImportsAddSourceCompanionC(sourcePath, deps);
     xl6ImportsSymbolTableInit(&symbols);
-    xl6ImportsNameMapInit(&directImports);
-    initialCount = root->childCount;
-    ok = 1;
+    ok = xl6ImportsNameMapInit(&directImports);
+    /* Keep diagnosing later imports even after a previous one failed. */
+    initialCount = ok ? root->childCount : 0;
     for ( i = 0; i < initialCount; ++i ) {
         XL6_AstNode* child = root->children[i];
         if ( child != NULL && child->kind == XL6_AST_IMPORT ) {
@@ -3373,7 +3366,7 @@ static int xl6ImportsExpandModuleWithFiles(XL6_AstNode* root, const char* source
         ok = 0;
     }
     --deps->nativeFeatureDepth;
-    xl6ImportsNameMapFree(&directImports);
+    xrtMapUnit(&directImports);
     xl6ImportsSymbolTableFree(&symbols);
     if ( activeSourcePushed ) {
         xl6ImportsStringListPop(&deps->activeSources);

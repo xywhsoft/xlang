@@ -73,13 +73,27 @@ static int xl6CompiledSelect(XL6_CompileUnit* unit,const char* name,unsigned dep
     info->compiledRoot=1;return 1;
 }
 
+static int xl6CompiledRequestDeclaration(const XL6_AstNode* node)
+{
+    return node && node->kind==XL6_AST_EXTERN_FUNC && node->text &&
+        (!strcmp(node->text,"\"xl6_xlang_compiled_package\"") || !strcmp(node->text,"xl6_xlang_compiled_package"));
+}
+
+static int xl6CompiledHasRequestDeclaration(const XL6_AstNode* node)
+{
+    if (!node) return 0;
+    if (xl6CompiledRequestDeclaration(node)) return 1;
+    for (size_t i=0;i<node->childCount;++i)
+        if (xl6CompiledHasRequestDeclaration(node->children[i])) return 1;
+    return 0;
+}
+
 static int xl6CompiledRequests(XL6_CompileUnit* unit,XL6_AstNode* node)
 {
     if(!node)return 1;
     if(node->kind==XL6_AST_CALL && node->semanticTargetSymbolId) {
         XL6_AstNode* target=xl6CompiledDeclaration(unit->parse.root,node->semanticTargetSymbolId);
-        if(target && target->kind==XL6_AST_EXTERN_FUNC && target->text &&
-            (!strcmp(target->text,"\"xl6_xlang_compiled_package\"") || !strcmp(target->text,"xl6_xlang_compiled_package"))) {
+        if(xl6CompiledRequestDeclaration(target)) {
             XL6_AstNode* args=node->childCount>1?node->children[1]:NULL;
             XL6_AstNode* arg=args && args->childCount==1?args->children[0]:NULL;
             XL6_AstNode* value=arg && arg->kind==XL6_AST_ARG && arg->childCount?arg->children[0]:arg;
@@ -109,7 +123,10 @@ static void xl6CompiledMark(XL6_AstNode* node)
 
 static int xl6CompileUnitSelectCompiledPackages(XL6_CompileUnit* unit)
 {
-    if(!xl6CompiledRequests(unit,unit->parse.root))return 0;
+    /* Most programs do not publish packages. Avoid a full declaration
+     * search per call unless this entry point is present in the unit. */
+    if(xl6CompiledHasRequestDeclaration(unit->parse.root) &&
+       !xl6CompiledRequests(unit,unit->parse.root))return 0;
     for(size_t p=0;p<unit->importDeps.packageInfoCount;++p) {
         XL6_ImportPackageInfo* info=&unit->importDeps.packageInfos[p];
         if(info->compiledRoot!=1)continue;

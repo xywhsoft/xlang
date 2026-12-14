@@ -51,7 +51,7 @@ try {
         @(Get-ChildItem -LiteralPath 'test/cases' -Filter '*compiled_package*' -File)+
         @(Get-ChildItem -LiteralPath 'test/fixtures' -Directory | Where-Object Name -Like 'compiled_*' |
             Get-ChildItem -Recurse -File)+
-        @(Get-ChildItem -LiteralPath 'release/win_x64/examples/embedded_package','release/include' -Recurse -File)+
+        @(Get-ChildItem -LiteralPath 'release/win_x64/examples/embedded_package','release/win_x64/include' -Recurse -File)+
         @((Get-Item -LiteralPath 'src/ast/xl6_ast.h'))
     if($runtime){$inputs+=@('xl.exe','xl.dll','xlc.dll'|ForEach-Object {Get-Item -LiteralPath (Join-Path $runtime $_)})}
     if($public){$inputs+=@((Get-Item -LiteralPath (Join-Path $public 'build.json')))}
@@ -79,7 +79,7 @@ try {
             Invoke-Step ('consumer-strict-'+$optimization) $cc @('-std=c11','-Wall','-Wextra','-Werror',('-'+$optimization),
                 '-Wno-unused-function','-Wno-unused-variable','-Wno-unused-parameter','-Wno-unused-label',
                 '-Wno-unused-but-set-variable','-Wno-unused-const-variable','-Wno-missing-field-initializers',
-                ('-I'+(Join-Path $public 'include')),('-I'+(Join-Path $root 'release/include')),
+                ('-I'+(Join-Path $public 'include')),('-I'+(Join-Path $root 'release/win_x64/include')),
                 '-c',$generated,'-o',(Join-Path $native ($optimization+'.o')))
         }
         $report.SourceAcceptance=$true
@@ -93,7 +93,7 @@ try {
                 Copy-Item -LiteralPath (Join-Path $runtime ($library+'.dll')) -Destination $dll
                 $client=Join-Path $native 'registry.exe'
                 Invoke-Step ($library+'-'+$optimization+'-build') $cc @('-std=c11','-Wall','-Wextra','-Werror',('-'+$optimization),
-                    ('-I'+$root),('-I'+(Join-Path $root 'release')),
+                    ('-I'+$root),('-I'+(Join-Path $root 'release/win_x64')),
                     'test/cases/compiled_package_registry.c',$dll,'-o',$client)
                 $poison=Join-Path $native '__xl_compiled__';New-Item -ItemType Directory -Path $poison | Out-Null
                 Copy-Item -LiteralPath 'test/cases/compiled_package_poison.c' -Destination (Join-Path $poison 'leaf.c')
@@ -104,7 +104,7 @@ try {
         }
         $native=Join-Path $out 'xlc-O2';$dll=Join-Path $native 'xlc.dll';$client=Join-Path $native 'compiler.exe'
         Invoke-Step 'xlc-consumer-build' $cc @('-std=c11','-Wall','-Wextra','-Werror','-O2',
-            ('-I'+(Join-Path $root 'release')),'test/cases/compiled_package_compiler.c',$dll,'-o',$client)
+            ('-I'+(Join-Path $root 'release/win_x64')),'test/cases/compiled_package_compiler.c',$dll,'-o',$client)
         Push-Location -LiteralPath $native
         try {Invoke-Step 'xlc-consumer' $client @($dll,(Join-Path $root 'res/tcc/win64/x86_64'),(Join-Path $native 'consumer.c'))}
         finally {Pop-Location}
