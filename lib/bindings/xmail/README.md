@@ -1,6 +1,6 @@
 # xmail 离线邮件练习
 
-这里使用 XRT 的邮件内容模块。当前候选已映射 89 个公开函数中的 60 个，支持读写字段、遍历消息、解析 MIME 树、分段组装和增量点号转义。尚未接入网络传输，SMTP、POP3 和 IMAP 将分别作为独立包。旧组合包的调用方还不能切换到这个候选。
+这里使用 XRT 的邮件内容模块。当前候选已映射 89 个公开函数中的 61 个，支持读写字段、合并参数、遍历消息、解析 MIME 树、分段组装和增量点号转义。尚未接入网络传输，SMTP、POP3 和 IMAP 将分别作为独立包。旧组合包的调用方还不能切换到这个候选。
 
 ## 从邮件字段到附件
 
@@ -13,6 +13,7 @@ xl run lib/bindings/xmail/examples/convert_body.xl
 xl run lib/bindings/xmail/examples/format_envelope.xl
 xl run lib/bindings/xmail/examples/read_address_group.xl
 xl run lib/bindings/xmail/examples/read_message.xl
+xl run lib/bindings/xmail/examples/read_parameter.xl
 xl run lib/bindings/xmail/examples/read_multipart.xl
 xl run lib/bindings/xmail/examples/read_tree.xl
 xl run lib/bindings/xmail/examples/read_attachment.xl
@@ -28,13 +29,14 @@ xl run lib/bindings/xmail/examples/write_dot_stream.xl
 4. [格式化发件人和日期](examples/format_envelope.xl)先验证地址，再组合显示名和地址。输出两行 `Alice <alice@example.org>` 和 `Tue, 02 Jan 2024 03:04:05 +0800`。
 5. [遍历地址组](examples/read_address_group.xl)区分组的开始、邮箱和结束，只统计邮箱。输出 `mailboxes 2`。
 6. [解码整封邮件的正文](examples/read_message.xl)先读取传输编码，再解码包含零字节的正文。输出 `decoded bytes 4`。
-7. [逐段读取多段邮件](examples/read_multipart.xl)让游标在原消息关闭后继续工作。输出 `parts 2`。
-8. [读取 MIME 树](examples/read_tree.xl)比较带传输编码的原文和解码后的字节。输出 `decoded bytes 10`。
-9. [提取附件](examples/read_attachment.xl)先检查节点的元数据，再取出需要的附件。输出 `attachment bytes 3`。
-10. [限制解析深度](examples/limit_tree.xl)用同一封转发邮件观察一层与两层上限的区别。输出 `total parts 2`。
-11. [组装邮件](examples/build_message.xl)依次写主题、空行和正文，用回调收集字节。输出 `message bytes 23`。
-12. [写入并读回附件](examples/build_multipart.xl)为正文和附件分别写字段，再用 MIME 树验证内容。输出 `parts 2`。
-13. [处理跨块换行](examples/write_dot_stream.xl)把 CR 和 LF 拆到两次调用中，观察下一行开头的点号如何转义。输出 `wire bytes 19`。
+7. [合并分段文件名](examples/read_parameter.xl)查找两段参数并按给出的字符集解码。输出 `café.txt`。
+8. [逐段读取多段邮件](examples/read_multipart.xl)让游标在原消息关闭后继续工作。输出 `parts 2`。
+9. [读取 MIME 树](examples/read_tree.xl)比较带传输编码的原文和解码后的字节。输出 `decoded bytes 10`。
+10. [提取附件](examples/read_attachment.xl)先检查节点的元数据，再取出需要的附件。输出 `attachment bytes 3`。
+11. [限制解析深度](examples/limit_tree.xl)用同一封转发邮件观察一层与两层上限的区别。输出 `total parts 2`。
+12. [组装邮件](examples/build_message.xl)依次写主题、空行和正文，用回调收集字节。输出 `message bytes 23`。
+13. [写入并读回附件](examples/build_multipart.xl)为正文和附件分别写字段，再用 MIME 树验证内容。输出 `parts 2`。
+14. [处理跨块换行](examples/write_dot_stream.xl)把 CR 和 LF 拆到两次调用中，观察下一行开头的点号如何转义。输出 `wire bytes 19`。
 
 ## 接口约定
 
@@ -50,6 +52,12 @@ xl run lib/bindings/xmail/examples/write_dot_stream.xl
 | `date`、`dateParse`、`messageId`、`messageIdParse`、`boundary` | 日期沿用 XRT 的 `xtime` 值，时区偏移按秒计算。`+0800` 对应 `28800`。 |
 | `param`、`mediaTypeParse`、`dispositionParse`、`transferParse` | 写入参数，解析媒体类型、处置方式和传输编码。未知编码返回 `XMAIL_TRANSFER_UNKNOWN`。 |
 | `dot`、`dotDecode`、`dotLine`、`lineRead` | 按字节处理行首点号和行尾。`lineRead` 未收到完整行时返回 `XMAIL_NEXT_END`，消费量为零。 |
+
+## 读取 MIME 参数
+
+`Param.find(parameters, name)` 接收分号开头的参数字节和不带星号的基础名称。名称匹配忽略 ASCII 大小写，分段按编号合并。缺失返回 `null`，空参数的 `data()` 返回 `b""`，重复段、缺段及错误的百分号编码会抛出异常。`sections` 是分段数，`extended` 和 `continued` 分别表示使用扩展编码和连续段。
+
+解码后的字节沿用原字符集。读取 `charset()` 和 `language()` 时按需复制，未提供的标签是 `null`，提供了空语言标签时是 `b""`。找到结果后用 `try/finally` 关闭它，已取得的字节在关闭后仍可使用。参见[查找和寿命](test/param_contract.xl)及[错误和分配故障](test/param_failures.xl)。
 
 ## 消息和游标的寿命
 
@@ -104,4 +112,6 @@ python tools/check_xmail_bench.py --xl $xl --workload tree --linkage static --pa
 python tools/check_xmail_bench.py --xl $xl --workload tree --linkage dynamic --pairs 21 --warm 128 --out "$out/tree-dynamic"
 python tools/check_xmail_bench.py --xl $xl --workload stream --linkage static --pairs 21 --warm 128 --out "$out/stream-static"
 python tools/check_xmail_bench.py --xl $xl --workload stream --linkage dynamic --pairs 21 --warm 128 --out "$out/stream-dynamic"
+python tools/check_xmail_bench.py --xl $xl --workload param --linkage static --pairs 21 --warm 128 --out "$out/param-static"
+python tools/check_xmail_bench.py --xl $xl --workload param --linkage dynamic --pairs 21 --warm 128 --out "$out/param-dynamic"
 ```

@@ -50,6 +50,21 @@ export extern "XL6MailAddressCursor*" class AddressCursor @header("xlang_xmail_m
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
 end
 
+extern "xl6MailParamInfoDrop" @header("xlang_xmail_message.h") @no_raise @nonblocking @c_result("local_drop") func _dropParam(Param value)
+
+export extern "xmailparaminfo*" class Param @header("xlang_xmail_message.h") @lifetime("owned") @policy("xl6MailParamInfoPolicy")
+    native point handle
+
+    static extern "xl6MailParamFind" @no_raise @c_text_view(1) @c_result("owned_view") @factory(2,0,_dropParam) func find(bytes parameters, string name) as Param?
+    extern "Sections" @c_field get sections() as c_size
+    extern "Extended" @c_field get extended() as bool
+    extern "Continued" @c_field get continued() as bool
+    extern "xl6MailParamCharset" @no_raise @c_const(0) @c_result("bytes_view") func charset() as bytes?
+    extern "xl6MailParamLanguage" @no_raise @c_const(0) @c_result("bytes_view") func language() as bytes?
+    extern "xl6MailParamData" @c_const(0) func data() as bytes
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
 extern "xl6MailParamDrop" @header("xlang_xmail_message.h") @no_raise @nonblocking @c_result("local_drop") func _dropParamCursor(ParamCursor value)
 
 export extern "XL6MailParamCursor*" class ParamCursor @header("xlang_xmail_message.h") @lifetime("owned") @policy("xl6MailParamPolicy")

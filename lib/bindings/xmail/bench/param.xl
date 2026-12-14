@@ -1,0 +1,86 @@
+import "xmail" as mail
+
+extern "MailHeap" struct Heap @header("reference.h")
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xmailBenchHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Heap
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+extern "xmailBenchMissingParam" @header("param_reference.h") @no_raise @c_bytes_view(0) func missing(bytes source) as bool
+extern "xmailBenchReadParam" @header("param_reference.h") @no_raise @c_bytes_view(0) func read(bytes source) as bool
+extern "xmailBenchSaveParam" @header("param_reference.h") @no_raise @c_bytes_view(0) func save(bytes source) as bool
+
+func measure(bool native, bool miss, bool keep, int count, bytes source)
+    auto before = heap()
+    c_double start = now()
+    if miss then
+        if native then
+            for i in range(count)
+                assert missing(source)
+            end
+        else
+            for i in range(count)
+                assert mail.Param.find(source, "missing") == null
+            end
+        end
+    elseif keep then
+        if native then
+            for i in range(count)
+                assert save(source)
+            end
+        else
+            for i in range(count)
+                auto part = mail.Param.find(source, "filename")
+                if part == null then throw RuntimeError "missing parameter" end
+                bytes? value = null
+                bytes? charset = null
+                bytes? language = null
+                try
+                    value = part.data()
+                    charset = part.charset()
+                    language = part.language()
+                finally
+                    part.close()
+                end
+                assert value != null and value.length == 10
+                assert charset != null and charset.length == 5
+                assert language != null and language.length == 2
+            end
+        end
+    else
+        if native then
+            for i in range(count)
+                assert read(source)
+            end
+        else
+            for i in range(count)
+                auto part = mail.Param.find(source, "filename")
+                if part == null then throw RuntimeError "missing parameter" end
+                try
+                    assert part.sections == c_size(2) and part.data().length == 10
+                finally
+                    part.close()
+                end
+            end
+        end
+    end
+    c_double elapsed = now() - start
+    auto after = heap()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    assert args[3] == "missing" or args[3] == "read" or args[3] == "save"
+    int count = int(args[2])
+    assert count >= 1 and count <= 1000
+    bytes source = b"; filename=legacy.txt; filename*0*=UTF-8'en'%E4%B8%AD; filename*1*=%E6%96%87.txt"
+    bool native = args[1] == "c"
+    bool miss = args[3] == "missing"
+    bool keep = args[3] == "save"
+    measure(native, miss, keep, 1, source)
+    measure(native, miss, keep, count, source)
+    return 0
+end

@@ -1,0 +1,20 @@
+import "xmail" as mail
+
+func main(...) as int
+    // filename 分两段传输。第一段给出字符集和语言，第二段补上扩展名。
+    bytes parameters = b"; filename*0*=ISO-8859-1'fr'caf%E9; filename*1*=.txt"
+    auto name = mail.Param.find(parameters, "filename")
+    if name == null then throw RuntimeError "missing filename" end
+    try
+        assert name.continued and name.sections == c_size(2)
+        assert (name.language() ?? b"") == b"fr"
+        // 查找只解码原始字节。确认字符集后再转换成 UTF-8。
+        assert (name.charset() ?? b"") == b"ISO-8859-1"
+        auto text = mail.charsetToUtf8("ISO-8859-1", name.data())
+        assert text == "café.txt"
+        println(text)
+    finally
+        name.close()
+    end
+    return 0
+end

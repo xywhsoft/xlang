@@ -144,6 +144,77 @@ const XL6_ForeignViewDescriptorV1 xl6MailAddressPolicy = {
     .Destroy = destroyAddressCursor
 };
 
+/* XRT allocates the decoded bytes but borrows two tags from the input.
+ * Adopt the exact result allocation. Pin the input only when needed. */
+typedef struct MailParamOwner {
+    xmailparaminfo Info;
+    xvalue* Input;
+    xvalue* Data;
+} MailParamOwner;
+
+int xl6MailParamFind(xvalue* source, xstrview name, xmailparaminfo** output)
+{
+    *output = NULL;
+    xbytesview parameters;
+    if (!xrtValueGetBytes(source, &parameters)) return -1;
+    xmailparaminfo info;
+    size_t size;
+    bytes data = (bytes)xrtMailParamFind(xl6MailAsText(parameters), name, &size, &info);
+    if (!data) return xrtGetError() ? -1 : 0;
+    MailParamOwner* owner = xrtMalloc(sizeof(*owner));
+    if (owner) {
+        owner->Info = info;
+        owner->Input = NULL;
+        if (info.Charset.Data || info.Language.Data) {
+            owner->Input = xrtValueRetain(source);
+            if (!owner->Input) goto failed;
+        }
+        owner->Data = xrtValueBytesTake(&data, size);
+        if (!owner->Data) goto failed;
+        *output = &owner->Info;
+        return 0;
+    }
+failed:
+    {
+        xerror* primary = xrtTakeError();
+        if (owner && owner->Input) xrtValueRelease(owner->Input);
+        xrtFree(owner);
+        xrtFree(data);
+        if (primary) xrtSetErrorTake(primary);
+        return -1;
+    }
+}
+
+xvalue* xl6MailParamData(const xmailparaminfo* info)
+{
+    const MailParamOwner* owner = (const MailParamOwner*)info;
+    return xrtValueRetain(owner->Data);
+}
+
+void xl6MailParamInfoDrop(xmailparaminfo* info)
+{
+    MailParamOwner* owner = (MailParamOwner*)info;
+    if (!owner) return;
+    if (owner->Input) xrtValueRelease(owner->Input);
+    xrtValueRelease(owner->Data);
+    xrtFree(owner);
+}
+
+static bool destroyParamInfo(void* raw)
+{
+    xl6MailParamInfoDrop(raw);
+    return true;
+}
+
+const XL6_ForeignViewDescriptorV1 xl6MailParamInfoPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1),
+    .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xmail.param",
+    .watchAlignment = 1,
+    .callAlignment = 1,
+    .Destroy = destroyParamInfo
+};
+
 int xl6MailParamCursorInit(xvalue* source, XL6MailParamCursor** output)
 {
     *output = NULL;

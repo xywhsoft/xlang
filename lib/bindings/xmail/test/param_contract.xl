@@ -1,0 +1,84 @@
+import "xmail" as mail
+
+func filename() as mail.Param
+    bytes second = b"; filename*1*=%E6%96%87.txt"
+    bytes first = b"; filename*0*=UTF-8'en'%E4%B8%AD"
+    auto part = mail.Param.find(b"; filename=legacy.txt" + second + first, "FILENAME")
+    if part == null then throw RuntimeError "missing filename" end
+    return part
+end
+
+func retained()
+    auto part = filename()
+    auto alias = part
+    bytes saved = b""
+    bytes? language = null
+    bytes? charset = null
+    try
+        assert part.extended and part.continued and part.sections == c_size(2)
+        saved = part.data()
+        assert saved == part.data()
+        language = part.language()
+        charset = part.charset()
+    finally
+        part.close()
+    end
+    assert (language ?? b"") == b"en" and (charset ?? b"") == b"UTF-8"
+    assert saved == b"\xe4\xb8\xad\xe6\x96\x87.txt"
+    int denied = 0
+    try
+        alias.data()
+    catch Error
+        denied += 1
+    end
+    try
+        alias.charset()
+    catch Error
+        denied += 1
+    end
+    try
+        auto n = alias.sections
+    catch Error
+        denied += 1
+    end
+    assert denied == 3
+end
+
+func variants()
+    assert mail.Param.find(b"; key=1", "missing") == null
+    assert mail.Param.find(b"", "key") == null
+    auto empty = mail.Param.find(b"; key=\"\"", "key")
+    if empty == null then throw RuntimeError "missing empty parameter" end
+    try
+        assert empty.data() == b"" and empty.sections == c_size(1)
+        assert not empty.extended and not empty.continued
+        assert empty.language() == null and empty.charset() == null
+    finally
+        empty.close()
+    end
+    auto quoted = mail.Param.find(b"; key=\"a\\\"b\"", "key")
+    if quoted == null then throw RuntimeError "missing quoted string" end
+    try
+        assert quoted.data() == b"a\"b"
+    finally
+        quoted.close()
+    end
+    auto raw = mail.Param.find(b"; key*=x-unknown''caf%E9", "key")
+    if raw == null then throw RuntimeError "missing bytes" end
+    try
+        assert raw.extended and not raw.continued
+        assert (raw.charset() ?? b"") == b"x-unknown"
+        auto tag = raw.language()
+        assert tag != null and tag.length == 0
+        assert raw.data() == b"caf\xe9"
+    finally
+        raw.close()
+    end
+end
+
+func main(...) as int
+    retained()
+    variants()
+    println("xmail parameter lookup, segments and lifetimes passed")
+    return 0
+end

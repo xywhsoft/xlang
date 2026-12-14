@@ -152,6 +152,12 @@ def language_mapping(table):
                     raise ValueError("missing tree destructor")
                 mapping["xrtMailTreeFree"] = {"members": {member: "checked root close and automatic destruction"}}
             continue
+        if member == "Param.data":
+            if (symbol != "xl6MailParamData" or method in fields[owner] or
+                    not re.search(r'\bxl6MailParamData\([^;{]+\)\s*\{[^}]*return xrtValueRetain\(owner->Data\);', adapter)):
+                raise ValueError("invalid parameter data getter")
+            fields[owner][method] = "Data"
+            continue
         if owner and ("@c_field" in line or 'bytes_view"' in line or 'owner_view"' in line or f" get {method}(" in line):
             if method in fields[owner]:
                 raise ValueError(f"duplicate getter: {member}")
@@ -209,6 +215,11 @@ def language_mapping(table):
                 kind = "pointer and length to owned output"
             elif name == "xrtMailTreeParse":
                 kind = "owned tree containing upstream source copy and parts"
+            elif name == "xrtMailParamFind":
+                if not all(token in calls for token in ("xrtValueBytesTake(&data, size)", "xrtValueRetain(source)",
+                                                        "xrtGetError() ? -1 : 0", "xrtFree(data)")):
+                    raise ValueError("missing parameter ownership or status mapping")
+                kind = "optional decoded parameter with adopted data and borrowed tags"
             elif name == "xrtMailBuilderInit":
                 kind = "owned builder with retained output callback"
             elif name == "xrtMailDotWriterInit":

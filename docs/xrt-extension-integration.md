@@ -86,7 +86,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 2 | `xws-client` | `xws`, `xhttp-client` | 原生候选覆盖 17 个入口。语言层执行 URL 和自定义请求的 WS/WSS 握手、消息回调、取消与连接和响应移交。其余 Future 和握手检查接口继续推进。 [握手候选回执](../dev/release-materials/provenance/xrt-xws-client-connect-candidate-20261206.json) |
 | 2 | `xws-group` | `xws` | 双平台候选覆盖 38 个原生入口。类型化语言层覆盖组成员、稳定快照、复制广播、控制帧、逐槽结果、等待与取消。真实回环广播、部分拒绝和取消通过双平台 JIT 与独立 AOT，静态和动态示例通过恢复安装包后的复核。三项共享引用入口及下游模块退役继续验收。 [组管理候选回执](../dev/release-materials/provenance/xrt-xws-group-candidate-20261207.json) |
 | 2 | `xws-server` | `xws`, `xhttp-server`（传递依赖 `xhttp`） | 双平台候选提供 14 个原生入口。语言层已验证配置、握手检查、拒绝响应、回调式 Upgrade、预校验提交、附加响应头、101 Reply 和自定义压缩策略。回环验收覆盖早到帧、TLS、策略拒绝和异常，以及用修改后的窗口压缩和解压消息。候选编译器按包声明的依赖排列静态归档。Windows 和 Linux 的静态与动态 JIT 均实跑两种导入顺序，压缩窗口示例输出一致。上游清单中的 `xws-client` 供集成测试使用。`Server.upgradeAsync` 可在请求 Worker 提交，交给等待线程后只取走一次连接。两端已验证取消、结果丢弃和分配失败回滚。四组回环对照的稳态分配次数中位数比手写 C 多 6.46 至 6.71 次。`Server.route` 已对接 `HttpServerRouter`，支持 Origin、授权和连接事件。14 个原生函数中，12 个已有完整候选映射，2 个仍有范围限制。Future 暂未接入消息事件，`hasConnection` 仅报告连接是否可取。 [基础候选](../dev/release-materials/provenance/xrt-xws-server-candidate-20261207.json) · [预校验提交回执](../dev/release-materials/provenance/xrt-xws-server-accept-candidate-20261207.json) · [压缩策略回执](../dev/release-materials/provenance/xrt-xws-server-deflate-candidate-20261208.json) · [静态归档顺序回执](../dev/release-materials/provenance/xrt-xws-server-static-order-candidate-20261208.json) · [Future 接口、验收与性能回执](../dev/release-materials/provenance/xrt-xws-server-future-candidate-20261214.json) · [固定路由回执](../dev/release-materials/provenance/xrt-xws-server-routes-candidate-20261214.json) |
-| 3 | `xmail` | | Windows 和 Linux 离线候选导出 87 个原生函数，xlang 已映射 89 个公开函数中的 60 个，含 13 个教学示例。剩余 29 个函数涉及缓冲区写入、参数合并、整封消息组装和网络配置。[回执](../dev/release-materials/provenance/xrt-xmail-stream-candidate-20261214.json) |
+| 3 | `xmail` | | Windows 和 Linux 离线候选导出 87 个原生函数，xlang 已映射 89 个公开函数中的 61 个，含 14 个教学示例。剩余 28 个函数涉及缓冲区写入、参数输出、整封消息组装和网络配置。[回执](../dev/release-materials/provenance/xrt-xmail-param-candidate-20261214.json) |
 | 3 | `ximap` | `xmail` | 已核对 101 个 C 函数，依赖 25 个邮件符号。独立包和 IMAP 语言接口待接入。 |
 | 3 | `xpop3` | `xmail` | 已核对 47 个 C 函数，依赖 22 个邮件符号。独立包和 POP3 语言接口待接入。 |
 | 3 | `xsmtp` | `xmail` | 已核对 43 个 C 函数，依赖 25 个邮件符号。独立包和 SMTP 语言接口待接入。 |
@@ -313,9 +313,9 @@ Windows 六组对照分别测量读取片段长度、逐片复制、暂停后恢
 
 ## 从离线邮件内容开始
 
-[邮件教程和运行命令](../lib/bindings/xmail/README.md)从字段折行、二进制附件、传输编码与字符集开始，再练习地址、日期、整封邮件、分段正文和嵌套 MIME 树。最后练习组装邮件、写入并读回附件和跨块换行。Windows 与 Linux 各运行 10 份契约和故障用例、13 个示例。每个平台源码通过 46 项，还原后的原生包通过 141 项，后者含 3 项原生绑定拒绝测试。静态和动态两种链接方式都已运行独立程序、共享模块及卸载测试。
+[邮件教程和运行命令](../lib/bindings/xmail/README.md)从字段折行、二进制附件、传输编码与字符集开始，再练习地址、日期、整封邮件、分段文件名、分段正文和嵌套 MIME 树。最后练习组装邮件、写入并读回附件和跨块换行。Windows 与 Linux 各运行 12 份契约和故障用例、14 个示例。每个平台源码通过 52 项，还原后的原生包通过 159 项，后者含 3 项原生绑定拒绝测试。静态和动态两种链接方式都已运行独立程序、共享模块及卸载测试。
 
-消息及四种游标各自持有输入字节。解析或推进时，XRT 直接读取输入。派生游标能在原消息关闭后继续工作。读取字段时复制所选片段，保留空字段与缺失字段的区别。清单按上游符号去重，地址校验与地址拆分共用一个函数，直接打开和从消息派生的两种游标也各自共用初始化函数。另核对了 57 个常量、77 个字段访问入口和输出回调。[分配失败与重试](../lib/bindings/xmail/test/message_failures.xl)逐次注入失败，再检查重复执行后的存活对象数、存活字节数和内存错误计数。
+消息及四种游标各自持有输入字节。解析或推进时，XRT 直接读取输入。派生游标能在原消息关闭后继续工作。读取字段时复制所选片段，保留空字段与缺失字段的区别。清单按上游符号去重，地址校验与地址拆分共用一个函数，直接打开和从消息派生的两种游标也各自共用初始化函数。另核对了 57 个常量、83 个字段访问入口和输出回调。[分配失败与重试](../lib/bindings/xmail/test/message_failures.xl)逐次注入失败，再检查重复执行后的存活对象数、存活字节数和内存错误计数。
 
 `Tree.parse` 由 XRT 复制原始报文并管理所有节点。`Part` 子视图会保活整棵树，树显式关闭后原有节点和别名均不可再读。只在调用方索取字节时复制对应片段。已验证中文分段文件名、二进制附件、转发邮件、空正文、六种解析预算、三种显式兼容标志及分配失败回滚。[嵌套附件测试](../lib/bindings/xmail/test/tree_contract.xl) · [错误和堆检查](../lib/bindings/xmail/test/tree_failures.xl)
 
@@ -362,6 +362,18 @@ python dev/extlibs/xrt-integration/xmail-write-output-20261214/check.py --xl $xl
 | 点号转义和结束 | 0.126–0.128 / 25.214–27.071 | 0.080–0.117 / 8.815–20.483 | 0.6–5.5 / 25.3–98.0 | 0 / 7 |
 
 手写 C 在栈上保存状态。xlang 还需要分配受管对象、建立捕获环境、登记和检查活动视图、进入和退出回调、传播错误与回收引用。组装器每次输出还会保留和释放回调引用。两端均未复制输出块，未测量 `chunk.copy()` 的成本。地址列表另需固定数组、分配临时记录、遍历并填入各字符串的地址和长度。性能目标仍未达成。[流式输出回执和样本索引](../dev/release-materials/provenance/xrt-xmail-stream-candidate-20261214.json)
+
+[参数查找](../lib/bindings/xmail/examples/read_parameter.xl)用 `Param.find` 调用 `xrtMailParamFind`。缺失返回 `null`，空值保留为零长度字节串，格式错误会抛出原生异常。结果接管上游分配的原始字节，只在字符集或语言标签借用输入时持有它。读取值时保留引用，读取标签时复制对应片段。已验证[乱序分段、回退名称、未知字符集和关闭后的访问](../lib/bindings/xmail/test/param_contract.xl)及[错误和分配回滚](../lib/bindings/xmail/test/param_failures.xl)。每个平台每种链接方式覆盖分配预算 0 到 15 的失败并重试，8 轮共 3,136 次分配与等量释放，存活块数和字节数保持不变。
+
+[参数查找性能](../lib/bindings/xmail/bench/param.xl)使用同一份带普通文件名和两段扩展文件名的输入。每个平台、链接方式和场景交替运行 21 对进程，每个进程先计一次，再计 128 次。表中为耗时中位数相对于手写 C 的倍数，不含进程启动与模块初始化。保存场景中两端均接管解码值并复制两个标签。
+
+| 操作 | Windows 预热 | Linux 预热 | 两端首次调用 | 每次分配 C / xlang |
+| --- | ---: | ---: | ---: | ---: |
+| 未命中 | 16.03–16.98 | 6.85–14.00 | 2.91–7.29 | 0 / 3 |
+| 命中并读取段数和值长度 | 4.91–5.02 | 2.72–4.65 | 3.46–6.12 | 1 / 6 |
+| 保存值和两个标签 | 3.06–3.21 | 2.35–3.27 | 2.80–4.75 | 4 / 8 |
+
+生成代码在调用前为可能返回的对象预留根记录。即使未命中也有分配成本，命中还涉及对象存储、字节值管理、输入保活、访问检查、错误处理和释放。[参数查找回执和原始样本索引](../dev/release-materials/provenance/xrt-xmail-param-candidate-20261214.json)
 
 ## 验收
 

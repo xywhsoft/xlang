@@ -31,8 +31,11 @@ class MailSurfaceTests(unittest.TestCase):
 
     def test_coverage_counts_upstream_names_once(self):
         mapping, constants, fields, callbacks = mail.language_mapping(self.table)
-        self.assertEqual((len(self.table["functions"]), len(mapping), len(constants)), (89, 60, 57))
-        self.assertEqual((len(fields), sum(map(len, fields.values()))), (10, 77))
+        self.assertEqual((len(self.table["functions"]), len(mapping), len(constants)), (89, 61, 57))
+        self.assertEqual((len(fields), sum(map(len, fields.values()))), (11, 83))
+        self.assertEqual(set(mapping["xrtMailParamFind"]["members"]), {"Param.find"})
+        self.assertEqual(fields["Param"]["charset"], "Charset")
+        self.assertEqual(fields["Param"]["language"], "Language")
         self.assertEqual(fields["WriteChunk"]["copy"], "Data,Size")
         self.assertEqual(fields["Builder"]["tail"], "Tail,TailSize")
         self.assertEqual(callbacks["xmailwriteproc"]["retained"], ["Builder.init"])
@@ -103,6 +106,16 @@ class MailSurfaceTests(unittest.TestCase):
     def test_wrong_tail_size(self):
         self.mutate("include/xlang_xmail_stream.h", "builder->TailSize", "builder->Written")
         with patch.object(mail, "PACKAGE", self.package), self.assertRaisesRegex(ValueError, "tail getter"):
+            mail.language_mapping(self.table)
+
+    def test_missing_and_failed_lookups_not_conflated(self):
+        self.mutate("native/message.c", "xrtGetError() ? -1 : 0", "0")
+        with patch.object(mail, "PACKAGE", self.package), self.assertRaisesRegex(ValueError, "parameter ownership"):
+            mail.language_mapping(self.table)
+
+    def test_param_data_must_outlive_the_owner(self):
+        self.mutate("native/message.c", "return xrtValueRetain(owner->Data);", "return owner->Data;")
+        with patch.object(mail, "PACKAGE", self.package), self.assertRaisesRegex(ValueError, "data getter"):
             mail.language_mapping(self.table)
 
 

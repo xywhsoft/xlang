@@ -158,6 +158,21 @@ static inline bool xl6MailAddressInGroup(const XL6MailAddressCursor* owner)
     return owner->Cursor.InGroup;
 }
 
+extern const XL6_ForeignViewDescriptorV1 xl6MailParamInfoPolicy;
+int xl6MailParamFind(xvalue* source, xstrview name, xmailparaminfo** output);
+void xl6MailParamInfoDrop(xmailparaminfo* info);
+xvalue* xl6MailParamData(const xmailparaminfo* info);
+
+static inline xbytesview xl6MailParamCharset(const xmailparaminfo* info)
+{
+    return xl6MailAsBytes(info->Charset);
+}
+
+static inline xbytesview xl6MailParamLanguage(const xmailparaminfo* info)
+{
+    return xl6MailAsBytes(info->Language);
+}
+
 typedef struct XL6MailParamCursor {
     xmailparamcursor Cursor;
     xmailparamview Current;
