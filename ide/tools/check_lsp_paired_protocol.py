@@ -99,6 +99,8 @@ def paired_suites(selection_required, type_hierarchy_required=False, candidate_v
         suites += ('class_display',)
     if version >= (0, 173):
         suites += ('future_members',)
+    if version >= (0, 174):
+        suites += ('inlay_bindings',)
     return suites
 
 
