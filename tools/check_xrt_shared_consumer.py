@@ -62,6 +62,21 @@ print('shared consumer and selected providers physically unloaded')
 """
 
 
+def shared_entry(program):
+    if program.count("func main(...) as int") != 1 or program.count("return 0") != 1:
+        raise ValueError("use a self-contained contract with one successful return")
+    # The loader needs a stable C symbol, but a test can already have an
+    # exercise() helper. Give the generated xlang declaration a free name.
+    identifiers = set(re.findall(r"\b\w+\b", program))
+    name = "exercise"
+    suffix = 0
+    while name in identifiers:
+        suffix += 1
+        name = f"exercise{suffix}"
+    return (program.replace("func main(...) as int", f'export "exercise_xrt" func {name}() as c_int')
+            .replace("return 0", "return c_int(0)"))
+
+
 def verify(xl, out, package, case, expected):
     source_root = ROOT / "lib/bindings" / package
     test = source_root / "test" / (case + ".xl")
@@ -85,10 +100,7 @@ def verify(xl, out, package, case, expected):
         target.parent.mkdir(exist_ok=True, parents=True)
         shutil.copyfile(source, target)
         fixtures[target.resolve()] = sha256(original)
-    if program.count("func main(...) as int") != 1 or program.count("return 0") != 1:
-        raise ValueError("use a self-contained contract with one successful return")
-    entry.write_text(program.replace("func main(...) as int", 'export "exercise_xrt" func exercise() as c_int')
-                     .replace("return 0", "return c_int(0)"), encoding="utf8", newline="\n")
+    entry.write_text(shared_entry(program), encoding="utf8", newline="\n")
     manifest = json.loads((source_root / "xlang.package.json").read_bytes())
     sources = [*(Path(src) for src in manifest["artifact"]["xlSources"]), Path(f"vendor/{package}.h")]
     env = dict(os.environ)
