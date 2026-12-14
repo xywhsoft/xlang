@@ -638,7 +638,8 @@ static int xl6IrVerifyForeignParameters(const XL6_IrModule* module,XL6_DiagList*
         if(!xl6IrForeignParameterRowValid(row) || !declaration || declaration->kind!=XL6_IR_NODE_FUNC_DECL || declaration->childCount<2)goto invalid;
         const XL6_IrNode* params=xl6IrNodeGet(module,module->children[declaration->firstChild+1]);
         if(!params || params->kind!=XL6_IR_NODE_LIST || row->parameter>=params->childCount ||
-            row->spanLimitIndexPlusOne>params->childCount)goto invalid;
+            row->spanLimitIndexPlusOne>params->childCount ||
+            (row->spanLimitIndexPlusOne && !declaration->foreignCall.spanPrefixCount))goto invalid;
         if(row->parameter<64){
             uint64 bit=UINT64_C(1)<<row->parameter;
             if(!(bit&(row->kind!=XL6_FOREIGN_PARAMETER_RETAINED_CALLBACK ? declaration->foreignCall.physicalPairs : declaration->foreignCall.retainedCallbacks)))goto invalid;
@@ -665,8 +666,10 @@ static int xl6IrVerifyForeignParameters(const XL6_IrModule* module,XL6_DiagList*
     for(size_t n=0;n<module->nodeCount;++n) {
         const XL6_IrNode* declaration=&module->nodes[n];
         size_t prefixes=0;
-        for(size_t i=0;i<module->foreignParameterCount;++i)
-            prefixes+=module->foreignParameters[i].declaration==n+1 && module->foreignParameters[i].spanLimitIndexPlusOne!=0;
+        if(declaration->foreignCall.spanPrefixCount){
+            for(size_t i=0;i<module->foreignParameterCount;++i)
+                prefixes+=module->foreignParameters[i].declaration==n+1 && module->foreignParameters[i].spanLimitIndexPlusOne!=0;
+        }
         if(prefixes!=declaration->foreignCall.spanPrefixCount ||
             (prefixes!=0)!=xl6ForeignInputHasSpanPrefixes(declaration->foreignCall.inputMappingFacts))goto invalid;
         if(prefixes){
@@ -680,6 +683,7 @@ static int xl6IrVerifyForeignParameters(const XL6_IrModule* module,XL6_DiagList*
             }
         }
         uint64 mask=declaration->foreignCall.physicalPairs|declaration->foreignCall.retainedCallbacks;
+        if(!mask)continue;
         for(size_t p=0;p<64;++p)if(mask&(UINT64_C(1)<<p)) {
             int found=0;
             for(size_t i=0;i<module->foreignParameterCount;++i)

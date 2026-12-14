@@ -221,6 +221,7 @@ static void readIndexLookupOrder(void)
 {
     XL6_IrInstruction instructions[] = {{.result = 5}, {.result = 2}, {.result = 5}};
     XL6_IrCallSite sites[] = {{.origin = 20}, {.origin = 4}, {.origin = 20}};
+    XL6_IrValueInitializer initializers[] = {{.declaration = 2}, {.declaration = 4}, {.declaration = 9}};
     XL6_IrModule module = {0};
     XL6_IrModule other = {0};
     XL6_IrReadIndex index, nested;
@@ -229,8 +230,14 @@ static void readIndexLookupOrder(void)
     module.instructionCount = module.instructionCapacity = 3;
     module.callSites = sites;
     module.callSiteCount = module.callSiteCapacity = 3;
+    module.valueInitializers = initializers;
+    module.valueInitializerCount = module.valueInitializerCapacity = 3;
     xl6IrOpenReadIndex(&index, &module, 1);
     require(index.valuePositions != NULL && index.callSitePositions != NULL, "read indexes built");
+    require(index.initializersOrdered && xl6IrValueInitializerGet(&module, 2) == initializers &&
+        xl6IrValueInitializerGet(&module, 9) == initializers + 2 &&
+        !xl6IrValueInitializerGet(&module, 3) && !xl6IrValueInitializerGet(&other, 4),
+        "ordered initializer endpoints, gaps and module isolation");
     require(xl6IrValueDefinition(&module, 5, &position) == &instructions[0] && position == 0,
         "first definition wins");
     require(xl6IrValueDefinition(&module, 2, &position) == &instructions[1] && position == 1,
@@ -248,7 +255,11 @@ static void readIndexLookupOrder(void)
     require(xl6IrReadIndexFor(&module) == &index, "prior scope restored");
     xl6IrCloseReadIndex(&index);
     instructions[2].result = UINT32_MAX;
+    initializers[2].declaration = 2;
     xl6IrOpenReadIndex(&index, &module, 1);
+    require(!index.initializersOrdered && xl6IrValueInitializerGet(&module, 2) == initializers &&
+        xl6IrValueInitializerGet(&module, 4) == initializers + 1,
+        "unordered initializers retain the first matching row");
     require(index.valuePositions == NULL &&
         xl6IrValueDefinition(&module, UINT32_MAX, &position) == &instructions[2] && position == 2,
         "sparse index uses original walk");

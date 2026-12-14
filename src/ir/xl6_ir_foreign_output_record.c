@@ -109,12 +109,12 @@ static int xl6IrVerifyOutputRecords(const XL6_IrModule* m,XL6_DiagList* diags)
     }
     for(size_t n=0;n<m->nodeCount;++n){
         const XL6_IrNode* node=&m->nodes[n];size_t records=0,fields=0;
+        /* Both row kinds already require xl6IrOutputRecordReturns above. */
+        if(!xl6ForeignValueOutputIsRecord(node->foreignCall.valueOutput))continue;
         for(size_t r=0;r<m->foreignOutputRecordCount;++r)records+=m->foreignOutputRecords[r].declaration==n+1;
         for(size_t r=0;r<m->foreignOutputFieldCount;++r)fields+=m->foreignOutputFields[r].declaration==n+1;
-        if(xl6ForeignValueOutputIsRecord(node->foreignCall.valueOutput)){
-            const XL6_IrNode* returns=xl6IrOutputRecordReturns(m,(XL6_IrNodeId)n+1);
-            if(records!=1 || !returns || fields!=returns->childCount)goto invalid;
-        }else if(records || fields)goto invalid;
+        const XL6_IrNode* returns=xl6IrOutputRecordReturns(m,(XL6_IrNodeId)n+1);
+        if(records!=1 || !returns || fields!=returns->childCount)goto invalid;
     }
     return 1;
 invalid:return xl6IrDiag(diags,NULL,"borrowed output records need one physical group, disjoint field paths, exact POD, scoped C-string snapshots or retained results and closed declaration/type/ownership contracts");

@@ -432,7 +432,21 @@ static int xl6IrVerifyPacks(const XL6_IrModule* m,XL6_DiagList* diags)
         for(size_t j=0;j<i;++j){const XL6_ForeignPackFieldContract* old=&m->foreignPackFields[j];
             if(old->declaration==row->declaration && old->packPhysicalIndex==row->packPhysicalIndex && !strcmp(old->field,row->field))goto invalid;}
     }
-    for(size_t n=0;n<m->nodeCount;++n){size_t packs=0,fields=0;for(size_t i=0;i<m->foreignPackCount;++i)packs+=m->foreignPacks[i].declaration==n+1;
+    /* Fixed inputs, packs and their fields have already proved their
+     * owners above. Check packed arrays too before using the owner bits
+     * to restrict the reverse coverage check to relevant declarations. */
+    for(size_t g=0;g<m->foreignArrayGroupCount;++g){
+        const XL6_ForeignArrayGroupContract* row=&m->foreignArrayGroups[g];
+        if(!row->packPhysicalIndexPlusOne)continue;
+        const XL6_IrNode* owner=xl6IrNodeGet(m,row->declaration);
+        if(!owner || !xl6ForeignInputHasPacks(owner->foreignCall.inputMappingFacts))goto invalid;
+    }
+    for(size_t n=0;n<m->nodeCount;++n){
+        if(!xl6ForeignInputHasPacks(m->nodes[n].foreignCall.inputMappingFacts) &&
+           !xl6ForeignInputHasFixedInputs(m->nodes[n].foreignCall.inputMappingFacts) &&
+           !xl6ForeignInputHasSpanPrefixes(m->nodes[n].foreignCall.inputMappingFacts))continue;
+        size_t packs=0,fields=0;
+        for(size_t i=0;i<m->foreignPackCount;++i)packs+=m->foreignPacks[i].declaration==n+1;
         for(size_t i=0;i<m->foreignPackFieldCount;++i)fields+=m->foreignPackFields[i].declaration==n+1;
         for(size_t g=0;g<m->foreignArrayGroupCount;++g)fields+=m->foreignArrayGroups[g].declaration==n+1 && m->foreignArrayGroups[g].packPhysicalIndexPlusOne!=0;
         if((packs!=0)!=xl6ForeignInputHasPacks(m->nodes[n].foreignCall.inputMappingFacts) || (packs!=0)!=(fields!=0))goto invalid;

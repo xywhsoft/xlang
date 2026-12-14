@@ -45,6 +45,7 @@ typedef struct XL6_IrReadIndex {
     XL6_IrNodeId* nativeSpecials;
     size_t nativeSpecialCount;
     int nativeSpecialsIndexed;
+    bool initializersOrdered;
 } XL6_IrReadIndex;
 
 #if defined(_WIN32) && defined(__TINYC__)
@@ -133,6 +134,19 @@ static void xl6IrOpenReadIndex(XL6_IrReadIndex* index, const XL6_IrModule* modul
     *index = (XL6_IrReadIndex){0};
     index->module = module;
     xl6IrIndexNativeSpecials(index, module);
+    /* The builder appends initializers in declaration order. Verify that
+     * property once per read scope. Unordered tables and duplicate IDs
+     * retain the original first-match lookup and verifier diagnostics. */
+    if (module->valueInitializers && module->valueInitializerCount > 1 &&
+        module->valueInitializerCount <= module->valueInitializerCapacity) {
+        index->initializersOrdered = true;
+        for (size_t i = 1; i < module->valueInitializerCount; ++i) {
+            if (module->valueInitializers[i-1].declaration >= module->valueInitializers[i].declaration) {
+                index->initializersOrdered = false;
+                break;
+            }
+        }
+    }
     if (verify) {
         xl6IrIndexValueDefinitions(index, module);
         xl6IrIndexCallSites(index, module);
@@ -3825,13 +3839,8 @@ static int xl6IrAppendExitCleanupActions(XL6_IrModule* module, XL6_IrExitPlan* p
 static int xl6IrValueInitializerMayRaise(
     const XL6_IrModule* module, XL6_IrNodeId declaration)
 {
-    size_t i;
-    if ( module == NULL || declaration == XL6_IR_NODE_INVALID ) return 0;
-    for ( i = 0; i < module->valueInitializerCount; ++i )
-        if ( module->valueInitializers[i].declaration == declaration )
-            return module->valueInitializers[i].errorAbi ==
-                XL6_IR_ERROR_ABI_MAY_RAISE;
-    return 0;
+    const XL6_IrValueInitializer* initializer = xl6IrValueInitializerGet(module, declaration);
+    return initializer && initializer->errorAbi == XL6_IR_ERROR_ABI_MAY_RAISE;
 }
 
 int xl6IrNodeRequiresThrowExitPlan(
@@ -24256,6 +24265,18 @@ const XL6_IrValueInitializer* xl6IrValueInitializerGet(
 {
     size_t i;
     if ( module == NULL || declaration == XL6_IR_NODE_INVALID ) return NULL;
+    const XL6_IrReadIndex* index = xl6IrReadIndexFor(module);
+    if (index && index->initializersOrdered) {
+        size_t first = 0, last = module->valueInitializerCount;
+        while (first < last) {
+            size_t mid = first + (last - first) / 2;
+            const XL6_IrValueInitializer* row = &module->valueInitializers[mid];
+            if (row->declaration == declaration) return row;
+            if (row->declaration < declaration) first = mid + 1;
+            else last = mid;
+        }
+        return NULL;
+    }
     for ( i = 0; i < module->valueInitializerCount; ++i )
         if ( module->valueInitializers[i].declaration == declaration )
             return &module->valueInitializers[i];
@@ -43285,7 +43306,13 @@ static int xl6IrVerifyModuleIndexed(const XL6_IrModule* module, XL6_DiagList* di
                     "lowered XLIR contains orphan trivial storage");
         }
     }
-    incoming = (uint32*)xrtCalloc(module->nodeCount, sizeof(*incoming));
+    /* Reuse the incoming-edge counters as exit-list heads after checking
+     * the tree. Plan indices are one-based, with zero as the end marker. */
+    if (module->exitPlanCount > UINT32_MAX ||
+        module->nodeCount > SIZE_MAX / sizeof(*incoming) ||
+        module->exitPlanCount > SIZE_MAX / sizeof(*incoming) - module->nodeCount)
+        return xl6IrDiag(diags, NULL, "cannot verify XLIR module");
+    incoming = (uint32*)xrtCalloc(module->nodeCount + module->exitPlanCount, sizeof(*incoming));
     if ( incoming == NULL ) {
         return xl6IrDiag(diags, NULL, "cannot verify XLIR module");
     }
@@ -43792,44 +43819,54 @@ static int xl6IrVerifyModuleIndexed(const XL6_IrModule* module, XL6_DiagList* di
             xrtFree(incoming);
             return xl6IrDiag(diags, &module->nodes[i], "XLIR tree contains an orphan or cycle");
         }
+        incoming[i] = 0;
     }
-    xrtFree(incoming);
-    for ( i = 0; i < module->nodeCount; ++i ) {
+    /* Plan origins and kinds were validated above. Link in reverse so
+     * diagnostics visit nodes and plans in their original order. */
+    uint32* nextPlan = incoming + module->nodeCount;
+    for (i = module->exitPlanCount; i > 0; --i) {
+        size_t origin = (size_t)module->exitPlans[i - 1].origin - 1;
+        nextPlan[i - 1] = incoming[origin];
+        incoming[origin] = (uint32)i;
+    }
+    for (i = 0; i < module->nodeCount; ++i) {
         const XL6_IrNode* node = &module->nodes[i];
-        size_t j, matchingPlans = 0, failurePlans = 0, closePlans = 0;
-        if (node->generatorClosePointAbi != xl6IrGeneratorClosePointForNode(module, (XL6_IrNodeId)(i + 1)))
+        XL6_IrNodeId id = (XL6_IrNodeId)(i + 1);
+        size_t matchingPlans = 0, failurePlans = 0, closePlans = 0;
+        if (node->generatorClosePointAbi != xl6IrGeneratorClosePointForNode(module, id)) {
+            xrtFree(incoming);
             return xl6IrDiag(diags, node, "XLIR generator close point disagrees with its lexical cleanup boundary");
-        exits += xl6IrGeneratorNodeNeedsClosePlan(module, (XL6_IrNodeId)(i + 1));
-        for ( j = 0; j < module->exitPlanCount; ++j ) {
-            if ( module->exitPlans[j].origin == (XL6_IrNodeId)(i + 1) ) {
-                closePlans += module->exitPlans[j].point == XL6_IR_EXIT_POINT_GENERATOR_CLOSE;
-                matchingPlans += module->exitPlans[j].point != XL6_IR_EXIT_POINT_FUNCTION_FAILURE &&
-                    module->exitPlans[j].point != XL6_IR_EXIT_POINT_GENERATOR_CLOSE;
-                failurePlans += module->exitPlans[j].point == XL6_IR_EXIT_POINT_AFTER_SCOPE_FAILURE ||
-                    module->exitPlans[j].point == XL6_IR_EXIT_POINT_AFTER_LOOP_ITERATION_FAILURE ||
-                    module->exitPlans[j].point == XL6_IR_EXIT_POINT_AFTER_LOOP_RESOURCE_FAILURE ||
-                    (module->exitPlans[j].point == XL6_IR_EXIT_POINT_BEFORE_NODE &&
-                     module->exitPlans[j].kind == XL6_SEM_EXIT_THROW &&
-                     xl6IrNodeHasDistinctEvaluationFailure(module, (XL6_IrNodeId)(i + 1)));
-                {
-                    size_t previous;
-                    for (previous = 0; previous < j; ++previous)
-                        if (module->exitPlans[previous].origin == module->exitPlans[j].origin &&
-                            module->exitPlans[previous].point == module->exitPlans[j].point &&
-                            module->exitPlans[previous].kind == module->exitPlans[j].kind)
-                            return xl6IrDiag(diags, node, "XLIR exit outcome has duplicate continuation plans");
+        }
+        size_t expectedClose = xl6IrGeneratorNodeNeedsClosePlan(module, id);
+        size_t distinctFailure = xl6IrNodeHasDistinctEvaluationFailure(module, id);
+        exits += expectedClose;
+        for (uint32 j = incoming[i]; j; j = nextPlan[j - 1]) {
+            const XL6_IrExitPlan* plan = &module->exitPlans[j - 1];
+            closePlans += plan->point == XL6_IR_EXIT_POINT_GENERATOR_CLOSE;
+            matchingPlans += plan->point != XL6_IR_EXIT_POINT_FUNCTION_FAILURE &&
+                plan->point != XL6_IR_EXIT_POINT_GENERATOR_CLOSE;
+            failurePlans += plan->point == XL6_IR_EXIT_POINT_AFTER_SCOPE_FAILURE ||
+                plan->point == XL6_IR_EXIT_POINT_AFTER_LOOP_ITERATION_FAILURE ||
+                plan->point == XL6_IR_EXIT_POINT_AFTER_LOOP_RESOURCE_FAILURE ||
+                (plan->point == XL6_IR_EXIT_POINT_BEFORE_NODE &&
+                 plan->kind == XL6_SEM_EXIT_THROW && distinctFailure);
+            for (uint32 k = incoming[i]; k != j; k = nextPlan[k - 1]) {
+                const XL6_IrExitPlan* previous = &module->exitPlans[k - 1];
+                if (previous->point == plan->point && previous->kind == plan->kind) {
+                    xrtFree(incoming);
+                    return xl6IrDiag(diags, node, "XLIR exit outcome has duplicate continuation plans");
                 }
             }
         }
-        if ( closePlans != (size_t)xl6IrGeneratorNodeNeedsClosePlan(module, (XL6_IrNodeId)(i + 1)) ||
-             failurePlans != (node->kind == XL6_IR_NODE_BLOCK ? 1u : node->kind == XL6_IR_NODE_LOOP ? 2u : 0u)
-                + xl6IrNodeHasDistinctEvaluationFailure(module, (XL6_IrNodeId)(i + 1)) ||
-             matchingPlans - failurePlans != (xl6IrNodeRequiresAnyExitPlan(
-                                  module, (XL6_IrNodeId)(i + 1))
-                                  ? 1u : 0u) ) {
+        if (closePlans != expectedClose ||
+            failurePlans != (node->kind == XL6_IR_NODE_BLOCK ? 1u : node->kind == XL6_IR_NODE_LOOP ? 2u : 0u)
+                + distinctFailure ||
+            matchingPlans - failurePlans != (xl6IrNodeRequiresAnyExitPlan(module, id) ? 1u : 0u)) {
+            xrtFree(incoming);
             return xl6IrDiag(diags, node, "XLIR semantic exit has no unique explicit exit plan");
         }
     }
+    xrtFree(incoming);
     for ( i = 0; i < module->closureTargetCount; ++i ) {
         const XL6_IrClosureTarget* closure = &module->closureTargets[i];
         if (closure->kind == XL6_IR_CLOSURE_TARGET_C_VARIADIC_NATIVE) {
@@ -44439,13 +44476,11 @@ static int xl6IrVerifyModuleIndexed(const XL6_IrModule* module, XL6_DiagList* di
                     return xl6IrDiag(diags, NULL,
                         "XLIR non-enum instruction carries tagged-enum metadata");
                 }
-                if ( instruction->result != XL6_IR_VALUE_INVALID ) {
-                    size_t prior;
-                    for ( prior = 0; prior < block->firstInstruction + j; ++prior ) {
-                        if ( module->instructions[prior].result == instruction->result )
-                            return xl6IrDiag(diags, NULL, "XLIR value has multiple definitions");
-                    }
-                }
+                /* The read index keeps the first definition, including for
+                 * malformed duplicates. Sparse IDs use the same linear walk. */
+                if ( instruction->result != XL6_IR_VALUE_INVALID &&
+                     xl6IrValueDefinition(module, instruction->result, NULL) != instruction )
+                    return xl6IrDiag(diags, NULL, "XLIR value has multiple definitions");
                 if ( instruction->kind != XL6_IR_INSTR_VALUE &&
                      instruction->targetValue != XL6_IR_VALUE_INVALID ) {
                     return xl6IrDiag(diags, NULL, "XLIR non-value instruction has a merge value target");
