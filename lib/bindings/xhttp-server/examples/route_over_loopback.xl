@@ -1,0 +1,59 @@
+// xl run lib/bindings/xhttp-server/examples/route_over_loopback.xl
+// 用路径参数选择一条记录。预期输出 200 blue。
+import "xhttp-server" as server
+
+func serve(NetEngine engine) as server.HttpServer
+    auto router = server.HttpServerRouter.open(server.HttpServerRouter.defaults())
+    try
+        router.route("GET", "/colors/{name}",
+            func(server.HttpServerControl service, server.HttpConnection connection,
+                 server.HttpRequestView request, server.HttpRouteParams params)
+                auto name = params.value("name")
+                if name == null then throw RuntimeError "missing route parameter" end
+                assert connection.reply(200, "text/plain", name) == server.XNET_RESULT_OK
+            end)
+        // 冻结后可以并发分发请求，不能再添加路由。
+        router.freeze()
+        return router.start(engine, NetAddress.loopback(4, 0), server.HttpServer.defaults())
+    finally
+        // 运行中的服务器持有自己的路由表引用。
+        router.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto service = serve(engine)
+        try
+            auto client = TcpStream(engine, NetAddress.loopback(4, int(service.localPort())))
+            try
+                assert client.send(b"GET /colors/blue HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n") == NetStatus.ok
+                auto wire = Buffer()
+                while not string.contains(wire.text(), "\r\n\r\nblue")
+                    auto part = client.recv(128, 5000)
+                    assert part.length > 0 and wire.append(part)
+                end
+                assert string.startsWith(wire.text(), "HTTP/1.1 200 OK\r\n")
+                println("200 blue")
+            finally
+                client.close()
+            end
+        finally
+            assert service.drain()
+            auto stopped = service.waitAsync()
+            try
+                assert stopped.waitFor(5000) == server.XWAIT_OK
+                stopped.raiseCause()
+            finally
+                stopped.close()
+                service.close()
+            end
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

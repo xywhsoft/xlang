@@ -1,0 +1,165 @@
+import "xhttp-server" as server
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func unexpected(server.HttpServerControl runtime, server.HttpConnection connection,
+                server.HttpRequestView request, server.HttpRouteParams params)
+    throw RuntimeError "routed request failure"
+end
+
+func rejectedRoute(server.HttpServerRouter router, string pattern)
+    auto before = router.count
+    bool refused = false
+    try
+        router.route("GET", pattern, unexpected)
+    catch Error
+        refused = true
+    end
+    assert refused and router.count == before
+end
+
+func allocationFailures()
+    for limit in range(96)
+        auto router = server.HttpServerRouter.open(server.HttpServerRouter.defaults())
+        try
+            bool rejected = false
+            bool injected = false
+            assert failAfter(uint64(limit))
+            try
+                router.route("GET", "/items/{id}", unexpected)
+            catch Error
+                rejected = true
+            finally
+                injected = failureTriggered()
+                clearFailure()
+            end
+            assert rejected == injected
+            if not rejected then
+                assert limit > 0 and router.count == c_size(1)
+                return
+            end
+            assert router.count == c_size(0)
+            router.route("GET", "/items/{id}", unexpected)
+            router.freeze()
+            assert router.frozen and router.count == c_size(1)
+        finally
+            router.close()
+        end
+    end
+    throw RuntimeError "no successful route registration"
+end
+
+func exchange(NetEngine engine, int port, bytes head, string status, string body="") as string
+    auto peer = TcpStream(engine, NetAddress.loopback(4, port))
+    try
+        assert peer.send(head) == NetStatus.ok
+        auto wire = Buffer()
+        while not string.contains(wire.text(), "\r\n\r\n" + body)
+            auto part = peer.recv(256, 5000)
+            assert part.length > 0 and wire.append(part)
+        end
+        assert string.startsWith(wire.text(), "HTTP/1.1 " + status + " "), wire.text()
+        return wire.text()
+    finally
+        peer.close()
+    end
+end
+
+class Observations
+    server.HttpRouteParams? saved = null
+    int calls = 0
+end
+
+func start(NetEngine engine, Observations observed) as server.HttpServer
+    auto options = server.HttpServerRouter.defaults()
+    assert options.MaxNodes > c_size(0) and options.MaxBytes > c_size(0)
+    options.MaxRoutes = c_size(2)
+    auto router = server.HttpServerRouter.open(options)
+    try
+        assert not router.frozen and router.count == c_size(0)
+        auto address = NetAddress.loopback(4, 0)
+        auto config = server.HttpServer.defaults()
+        bool refused = false
+        try
+            auto early = router.start(engine, address, config)
+            early.abort()
+            early.close()
+        catch Error
+            refused = true
+        end
+        assert refused
+        rejectedRoute(router, "relative")
+        router.route("GET", "/items/{id}",
+            func(server.HttpServerControl runtime, server.HttpConnection connection,
+                 server.HttpRequestView request, server.HttpRouteParams params)
+                assert runtime.state == server.XHTTP_SERVER_RUNNING and request.method() == "GET"
+                assert params.count == c_size(1) and params.value("ID") == null
+                auto value = params.value("id")
+                if value == null then throw RuntimeError "missing parameter" end
+                assert value == b"a%2Fb"
+                observed.saved = params
+                observed.calls += 1
+                assert connection.reply(200, "text/plain", value) == server.XNET_RESULT_OK
+            end)
+        rejectedRoute(router, "/items/{id}")
+        router.route("GET", "/throws", unexpected)
+        rejectedRoute(router, "/too-many")
+        auto retained = router.retain()
+        try
+            retained.freeze()
+            assert router.count == c_size(2) and router.frozen
+            rejectedRoute(router, "/late")
+            router.close()
+            return retained.start(engine, address, config)
+        finally
+            retained.close()
+        end
+    finally
+        router.close()
+    end
+end
+
+func main(...) as int
+    allocationFailures()
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto observed = Observations()
+        auto service = start(engine, observed)
+        try
+            int port = int(service.localPort())
+            exchange(engine, port, b"GET /missing HTTP/1.1\r\nHost: localhost\r\n\r\n", "404")
+            auto methods = exchange(engine, port, b"POST /items/5 HTTP/1.1\r\nHost: localhost\r\nContent-Length: 0\r\n\r\n", "405")
+            assert string.contains(methods, "GET") and string.contains(methods, "OPTIONS")
+            exchange(engine, port, b"OPTIONS /items/5 HTTP/1.1\r\nHost: localhost\r\n\r\n", "204")
+            exchange(engine, port, b"GET /throws HTTP/1.1\r\nHost: localhost\r\n\r\n", "500", "Internal Server Error")
+            exchange(engine, port, b"GET /items/a%2Fb?sort=asc HTTP/1.1\r\nHost: localhost\r\n\r\n", "200", "a%2Fb")
+        finally
+            assert service.drain()
+            auto wait = service.waitAsync()
+            try
+                assert wait.waitFor(5000) == server.XWAIT_OK
+                wait.raiseCause()
+            finally
+                wait.close()
+                service.close()
+            end
+        end
+        auto expired = observed.saved
+        if expired == null then throw RuntimeError "missing callback view" end
+        bool rejected = false
+        try
+            expired.value("id")
+        catch Error
+            rejected = true
+        end
+        assert rejected and observed.calls == 1
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xhttp-server router ownership, dispatch, scoped params and rollback passed")
+    return 0
+end

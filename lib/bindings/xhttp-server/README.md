@@ -4,10 +4,11 @@
 
 ```powershell
 xl run lib/bindings/xhttp-server/examples/serve_over_loopback.xl
+xl run lib/bindings/xhttp-server/examples/route_over_loopback.xl
 xl run lib/bindings/xhttp-server/examples/serve_https_over_loopback.xl
 ```
 
-两例均在回环地址绑定动态端口，分别输出 `200 hello` 和 `200 secure`。HTTPS 示例使用配套公开教学证书，只用于本机练习。
+三个示例均在回环地址绑定动态端口，依次输出 `200 hello`、`200 blue` 和 `200 secure`。HTTPS 示例使用配套公开教学证书，只用于本机练习。
 
 ## 启动与等待
 
@@ -18,4 +19,14 @@ xl run lib/bindings/xhttp-server/examples/serve_https_over_loopback.xl
 - 接收方预先创建 `HttpRequestSlot`，处理器用 `request.retainInto(slot)` 放入一个原生请求引用。接收方用 `slot.take()` 取得 `xhttp.HttpServerRequest`，可以在服务器关闭后查询请求。空槽返回 `null`，已占用的槽保留现有请求。
 - 关停时先 `drain()` 排空或 `abort()` 中止，再等待 `waitAsync()`，最后释放服务器和引擎。取消其中一个等待只影响该等待。`close()` 释放当前句柄；`retain()` 增加一份独立原生引用。
 
-多端点、流式请求事件、`HttpReply` 提交、Upgrade、服务端 Future 响应和原生路由接入继续推进。
+## 按路径分发请求
+
+[路径参数示例](examples/route_over_loopback.xl) 用 `HttpServerRouter.defaults()` 取得路由数、节点数和字节数上限，再用 `HttpServerRouter.open(config)` 创建路由表。
+
+1. 调用 `router.route("GET", "/colors/{name}", handler)` 注册完整请求处理函数。原生路由表复制方法和路径模板。重复注册或达到限额时抛出错误，已注册的路由保持可用。
+2. 调用 `router.freeze()` 后才能用 `router.start(engine, address, config)` 启动明文服务器。冻结后不能再注册路由。服务运行期间持有路由表引用，启动成功后可以关闭应用端的路由表。
+3. 在处理函数中用 `params.value("name")` 读取原始路径段。名称区分大小写，缺失返回 `null`。例如 `/colors/a%2Fb?x=1` 对应字节 `b"a%2Fb"`。参数视图只在回调内有效。
+
+原生分发器处理未匹配的路径、方法不匹配和自动 OPTIONS 响应。路由处理函数抛出异常时，若尚未提交响应，服务端返回 500。已提交的响应不能替换，此时连接将中止。
+
+多端点、流式请求事件、`HttpReply` 提交、Upgrade、服务端 Future 响应、分阶段路由事件和中间件仍待接入。

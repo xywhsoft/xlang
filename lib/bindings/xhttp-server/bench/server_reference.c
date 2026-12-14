@@ -54,6 +54,48 @@ void* xhttpServiceBenchStart(xvalue* engine)
     return startServer(engine, NULL);
 }
 
+static void replyParam(xhttpserver* server, xhttpconn* connection, const xhttpserverrequest* request,
+    const xhttprouteparam* params, size_t count, ptr data)
+{
+    (void)server;
+    (void)request;
+    (void)data;
+    const xhttprouteparam* id = xrtHttpRouteParam(params, count, XRT_STR_LITERAL("id"));
+    if (!id || xrtHttpConnReply(connection, 200, XRT_STR_LITERAL("text/plain"),
+            (xbytesview){(const uint8*)id->Value.Data, id->Value.Size}) != XNET_RESULT_OK)
+        (void)xrtHttpConnAbort(connection);
+}
+
+static bool startRouter(xnetengine* engine, const xtlsclientconfig* tls, void* opaque)
+{
+    (void)tls;
+    ServiceBenchStart* start = opaque;
+    xhttpserverconfig config;
+    xrtHttpServerConfigInit(&config);
+    if (!xrtNetAddrLoopback(&config.Network.Listen.Address, XNET_FAMILY_IPV4, 0)) return false;
+    xhttprouterconfig limits;
+    xrtHttpRouterConfigInit(&limits);
+    xhttpserverrouter* router = xrtHttpServerRouterCreate(&limits);
+    if (!router) return false;
+    if (xrtHttpServerRoute(router, XRT_STR_LITERAL("GET"), XRT_STR_LITERAL("/items/{id}"), replyParam, NULL) &&
+        xrtHttpServerRouterFreeze(router))
+        start->server = xrtHttpServerRouterStart(engine, &config, router, NULL);
+    xrtHttpServerRouterDestroy(router);
+    return start->server != NULL;
+}
+
+void* xhttpServiceBenchStartRouter(xvalue* engine)
+{
+    ServiceBenchStart start = {0};
+    if (xl6ForeignNetClientVisitV1(xrtValueObjectGet(engine, XRT_STR_LITERAL("handle")), NULL, startRouter, &start))
+        return start.server;
+    if (start.server) {
+        (void)xrtHttpServerAbort(start.server);
+        xrtHttpServerDestroy(start.server);
+    }
+    return NULL;
+}
+
 void* xhttpServiceBenchStartTls(xvalue* engine, xvalue* context)
 {
     xvalue* handle = xrtValueObjectGet(context, XRT_STR_LITERAL("handle"));

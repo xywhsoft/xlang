@@ -14,8 +14,15 @@ typedef struct ServiceStart {
     xhttpserverconfig Config;
     xhttpserverevents Events;
     const xhttpservertlsconfig* Tls;
+    xhttpserverrouter* Router;
     xhttpserver* Native;
 } ServiceStart;
+
+typedef struct RouteCallback {
+    XL6HttpRouteHandler Handler;
+    void* Data;
+    XL6HttpServiceOwner Owner;
+} RouteCallback;
 
 struct XL6HttpRequestSlot {
     xatomicptr Request;
@@ -39,6 +46,16 @@ static void releaseCallbacks(ServiceCallbacks* callbacks)
     if (primary) xrtSetErrorTake(primary);
 }
 
+static void failedRequest(xhttpconn* connection)
+{
+    static const uint8 body[] = "Internal Server Error";
+    if (xrtHttpConnReply(connection, 500, XRT_STR_LITERAL("text/plain; charset=utf-8"),
+                         (xbytesview){body, sizeof(body) - 1}) != XNET_RESULT_OK) {
+        /* An already committed response cannot be replaced by a 500. */
+        (void)xrtHttpConnAbort(connection);
+    }
+}
+
 static void request(xhttpserver* server, xhttpconn* connection, const xhttpserverrequest* value, void* data)
 {
     const ServiceCallbacks* callbacks = data;
@@ -49,12 +66,51 @@ static void request(xhttpserver* server, xhttpconn* connection, const xhttpserve
         if (result.ok) return;
         xrtErrorFree(result.error);
     }
-    static const uint8 body[] = "Internal Server Error";
-    if (xrtHttpConnReply(connection, 500, XRT_STR_LITERAL("text/plain; charset=utf-8"),
-                         (xbytesview){body, sizeof(body) - 1}) != XNET_RESULT_OK) {
-        /* An already committed response cannot be replaced by a 500. */
-        (void)xrtHttpConnAbort(connection);
+    failedRequest(connection);
+}
+
+static void routedRequest(xhttpserver* server, xhttpconn* connection, const xhttpserverrequest* value,
+    const xhttprouteparam* params, size_t count, void* data)
+{
+    const RouteCallback* route = data;
+    const XL6HttpRouteParams captures = {params, count};
+    xl6_error_scope scope = {0};
+    if (xl6ErrorScopeBegin(&scope)) {
+        route->Handler(server, connection, value, &captures, route->Data);
+        xl6_error_result result = xl6ErrorScopeEnd(&scope);
+        if (result.ok) return;
+        xrtErrorFree(result.error);
     }
+    failedRequest(connection);
+}
+
+static void releaseRoute(void* data)
+{
+    RouteCallback* route = data;
+    xerror* primary = xrtTakeError();
+    (void)route->Owner.Drop(route->Owner.reference.Data);
+    xrtFree(route);
+    if (primary) xrtSetErrorTake(primary);
+}
+
+bool xl6HttpServerRoute(xhttpserverrouter* router, xstrview method, xstrview pattern, XL6HttpRouteHandler handler,
+    void* data, const XL6HttpServiceOwner* owner)
+{
+    RouteCallback* route = xrtMalloc(sizeof(*route));
+    if (!route) return false;
+    if (!owner->Hold(owner->reference.Data)) {
+        xrtFree(route);
+        return false;
+    }
+    *route = (RouteCallback){handler, data, *owner};
+    xhttpserverrouteevents events;
+    xrtHttpServerRouteEventsInit(&events);
+    events.Request = routedRequest;
+    events.Release = releaseRoute;
+    events.Data = route;
+    if (xrtHttpServerRouteEvents(router, method, pattern, &events)) return true;
+    releaseRoute(route);
+    return false;
 }
 
 int xl6HttpServiceReplyWithHeaders(xhttpconn* connection, uint16 status, xstrview type,
@@ -93,6 +149,11 @@ static bool startOnEngine(xnetengine* engine, const xtlsclientconfig* tls, void*
 {
     (void)tls;
     ServiceStart* start = opaque;
+    if (start->Router) {
+        /* A null fallback keeps XRT's own 404, 405 and OPTIONS handling. */
+        start->Native = xrtHttpServerRouterStart(engine, &start->Config, start->Router, NULL);
+        return start->Native != NULL;
+    }
     start->Native = start->Tls
         ? xrtHttpServerStartTls(engine, &start->Config, start->Tls, &start->Events)
         : xrtHttpServerStart(engine, &start->Config, &start->Events);
@@ -114,29 +175,48 @@ static bool borrowHandle(xvalue* object, const XL6_NativeHandlePolicyV1* policy,
     return handle && xl6NativeHandleAccessBeginV1(handle, policy, XL6_NATIVE_HANDLE_ACCESS_CALL_V1, access);
 }
 
+static bool configureService(xhttpserverconfig* output, xvalue* address, const XL6HttpServiceConfig* config)
+{
+    xrtHttpServerConfigInit(output);
+    XL6_NativeHandleAccessV1 access = {0};
+    if (!borrowHandle(address, xl6NetAddressHandlePolicyV1Get(), &access)) return false;
+    output->Network.Listen.Address = *(const xnetaddr*)access.raw;
+    if (!xl6NativeHandleAccessEndV1(&access)) return false;
+    output->Http1 = config->Http1;
+    output->WriteSize = config->WriteSize;
+    output->HeaderTimeout = config->HeaderTimeout;
+    output->BodyTimeout = config->BodyTimeout;
+    output->RequestTimeout = config->RequestTimeout;
+    output->IdleTimeout = config->IdleTimeout;
+    output->WriteTimeout = config->WriteTimeout;
+    output->MaxConnections = config->MaxConnections;
+    output->MaxInformations = config->MaxInformations;
+    return true;
+}
+
+int xl6HttpServerRouterStart(xhttpserverrouter* router, xvalue* engine, xvalue* address,
+    const XL6HttpServiceConfig* config, xhttpserver** output)
+{
+    *output = NULL;
+    xvalue* handle = xrtValueObjectGet(engine, XRT_STR_LITERAL("handle"));
+    ServiceStart start = {.Router = router};
+    if (!handle || !configureService(&start.Config, address, config)) return -1;
+    if (!xl6ForeignNetClientVisitV1(handle, NULL, startOnEngine, &start) || !start.Native) {
+        xl6HttpServiceDropStartup(start.Native);
+        return -1;
+    }
+    *output = start.Native;
+    return 0;
+}
+
 static int startService(xvalue* engine, xvalue* address, const XL6HttpServiceConfig* config,
     const xhttpservertlsconfig* tls, xvalue* tlsOwner, const XL6HttpServiceHandlers* handlers,
     const XL6HttpServiceOwner* owner, xhttpserver** output)
 {
     *output = NULL;
     xvalue* engineHandle = xrtValueObjectGet(engine, XRT_STR_LITERAL("handle"));
-    if (!engineHandle) return -1;
-
     ServiceStart start = {.Tls = tls};
-    xrtHttpServerConfigInit(&start.Config);
-    XL6_NativeHandleAccessV1 access = {0};
-    if (!borrowHandle(address, xl6NetAddressHandlePolicyV1Get(), &access)) return -1;
-    start.Config.Network.Listen.Address = *(const xnetaddr*)access.raw;
-    if (!xl6NativeHandleAccessEndV1(&access)) return -1;
-    start.Config.Http1 = config->Http1;
-    start.Config.WriteSize = config->WriteSize;
-    start.Config.HeaderTimeout = config->HeaderTimeout;
-    start.Config.BodyTimeout = config->BodyTimeout;
-    start.Config.RequestTimeout = config->RequestTimeout;
-    start.Config.IdleTimeout = config->IdleTimeout;
-    start.Config.WriteTimeout = config->WriteTimeout;
-    start.Config.MaxConnections = config->MaxConnections;
-    start.Config.MaxInformations = config->MaxInformations;
+    if (!engineHandle || !configureService(&start.Config, address, config)) return -1;
 
     ServiceCallbacks* callbacks = xrtMalloc(sizeof(*callbacks));
     if (!callbacks) return -1;
@@ -223,6 +303,17 @@ static bool destroyService(void* raw)
     xrtHttpServerDestroy(raw);
     return true;
 }
+
+static bool destroyRouter(void* raw)
+{
+    xrtHttpServerRouterDestroy(raw);
+    return true;
+}
+
+const XL6_ForeignViewDescriptorV1 xl6HttpServerRouterPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xhttp-server.router", .watchAlignment = 1, .callAlignment = 1, .Destroy = destroyRouter
+};
 
 static bool destroyWait(void* raw)
 {

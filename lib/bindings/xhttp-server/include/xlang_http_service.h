@@ -24,6 +24,14 @@ typedef struct XL6HttpServiceHandlers {
 
 typedef struct XL6HttpRequestSlot XL6HttpRequestSlot;
 
+typedef struct XL6HttpRouteParams {
+    const xhttprouteparam* Items;
+    size_t Count;
+} XL6HttpRouteParams;
+typedef void (*XL6HttpRouteHandler)(xhttpserver*, xhttpconn*, const xhttpserverrequest*,
+    const XL6HttpRouteParams*, void*);
+
+extern const XL6_ForeignViewDescriptorV1 xl6HttpServerRouterPolicy;
 extern const XL6_ForeignViewDescriptorV1 xl6HttpServicePolicy;
 extern const XL6_ForeignViewDescriptorV1 xl6HttpServiceWaitPolicy;
 extern const XL6_ForeignViewDescriptorV1 xl6HttpRequestSlotPolicy;
@@ -48,6 +56,27 @@ int xl6HttpServiceStartTls(xvalue*, xvalue*, const XL6HttpServiceConfig*, xvalue
     const XL6HttpServiceHandlers*, const XL6HttpServiceOwner*, xhttpserver**);
 #define xl6HttpServiceStartTlsWithOptions xl6HttpServiceStartTls
 void xl6HttpServiceDropStartup(xhttpserver*);
+
+static inline int xl6HttpServerRouterOpen(const xhttprouterconfig* config, xhttpserverrouter** output)
+{
+    *output = xrtHttpServerRouterCreate(config);
+    return *output ? 0 : -1;
+}
+
+static inline int xl6HttpServerRouterRetain(xhttpserverrouter* router, xhttpserverrouter** output)
+{
+    *output = xrtHttpServerRouterRef(router);
+    return *output ? 0 : -1;
+}
+
+static inline xbytesview xl6HttpRouteValue(const XL6HttpRouteParams* params, xstrview name)
+{
+    const xhttprouteparam* field = xrtHttpRouteParam(params->Items, params->Count, name);
+    return field ? (xbytesview){(const uint8*)field->Value.Data, field->Value.Size} : (xbytesview){0};
+}
+
+bool xl6HttpServerRoute(xhttpserverrouter*, xstrview, xstrview, XL6HttpRouteHandler, void*, const XL6HttpServiceOwner*);
+int xl6HttpServerRouterStart(xhttpserverrouter*, xvalue*, xvalue*, const XL6HttpServiceConfig*, xhttpserver**);
 
 static inline uint32 xl6HttpServiceState(const xhttpserver* service)
 {

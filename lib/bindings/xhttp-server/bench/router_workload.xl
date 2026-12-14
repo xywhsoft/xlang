@@ -1,0 +1,102 @@
+import "xhttp-server" as server
+
+extern "ServiceHeap" struct Heap @header("server_reference.h")
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xhttpServiceBenchHeap" @header("server_reference.h") @no_raise @c_output(0) func heap() as Heap
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+extern "xhttpServiceBenchStartRouter" @header("server_reference.h") @no_raise func cStart(NetEngine engine) as point
+extern "xhttpServiceBenchPort" @header("server_reference.h") @no_raise func cPort(point service) as c_ushort
+extern "xhttpServiceBenchStop" @header("server_reference.h") @no_raise func cStop(point service) as bool
+
+func reply(server.HttpServerControl runtime, server.HttpConnection connection,
+           server.HttpRequestView request, server.HttpRouteParams params)
+    auto id = params.value("id")
+    if id == null then throw RuntimeError "missing id" end
+    assert connection.reply(200, "text/plain", id) == server.XNET_RESULT_OK
+end
+
+func serve(NetEngine engine) as server.HttpServer
+    auto router = server.HttpServerRouter.open(server.HttpServerRouter.defaults())
+    try
+        router.route("GET", "/items/{id}", reply)
+        router.freeze()
+        return router.start(engine, NetAddress.loopback(4, 0), server.HttpServer.defaults())
+    finally
+        router.close()
+    end
+end
+
+func exchange(TcpStream peer)
+    assert peer.send(b"GET /items/a%2Fb?sort=asc HTTP/1.1\r\nHost: localhost\r\n\r\n") == NetStatus.ok
+    auto wire = Buffer()
+    while not string.contains(wire.text(), "\r\n\r\na%2Fb")
+        auto part = peer.recv(256, 5000)
+        assert part.length > 0 and wire.append(part)
+    end
+    assert string.startsWith(wire.text(), "HTTP/1.1 200 OK\r\n")
+end
+
+func measure(NetEngine engine, c_ushort port, int count, Heap initial, c_double started)
+    auto peer = TcpStream(engine, NetAddress.loopback(4, int(port)))
+    try
+        exchange(peer)
+        c_double cold = now() - started
+        auto first = heap()
+        println(1, cold, first.Allocations - initial.Allocations, first.Reallocations - initial.Reallocations)
+        auto before = heap()
+        c_double start = now()
+        for index in range(count)
+            exchange(peer)
+        end
+        c_double warm = now() - start
+        auto after = heap()
+        println(count, warm, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+    finally
+        peer.close()
+    end
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 3 and (args[1] == "c" or args[1] == "xlang")
+    int count = int(args[2])
+    assert count > 0 and count <= 1000
+    bool native = args[1] == "c"
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto before = heap()
+        c_double started = now()
+        if native then
+            auto service = cStart(engine)
+            assert service != null
+            try
+                measure(engine, cPort(service), count, before, started)
+            finally
+                assert cStop(service)
+            end
+        else
+            auto service = serve(engine)
+            try
+                measure(engine, service.localPort(), count, before, started)
+            finally
+                assert service.drain()
+                auto stopped = service.waitAsync()
+                try
+                    assert stopped.waitFor(5000) == server.XWAIT_OK
+                    stopped.raiseCause()
+                finally
+                    stopped.close()
+                    service.close()
+                end
+            end
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

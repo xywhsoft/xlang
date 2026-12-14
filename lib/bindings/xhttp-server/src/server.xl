@@ -7,6 +7,20 @@ export const c_uint XHTTP_SERVER_CLOSED = 3
 export const c_int XNET_RESULT_OK = 0
 export const c_int XWAIT_OK = 0
 export const c_int XWAIT_TIMEOUT = 1
+export const c_int XHTTP_SERVER_ROUTER_ERROR_ARGUMENT = 1
+export const c_int XHTTP_SERVER_ROUTER_ERROR_STATE = 2
+export const c_int XHTTP_SERVER_ROUTER_ERROR_TARGET = 3
+export const c_int XHTTP_SERVER_ROUTER_ERROR_LIMIT = 4
+export const c_int XHTTP_SERVER_ROUTER_ERROR_MEMORY = 5
+export const c_int XHTTP_SERVER_ROUTER_ERROR_RESPONSE = 6
+export const c_int XHTTP_SERVER_ROUTER_ERROR_START = 7
+export const c_int XHTTP_SERVER_ROUTER_ERROR_INTERNAL = 8
+
+export extern "xhttprouterconfig" struct HttpRouterConfig @header("xlang_http_service.h")
+    c_size MaxRoutes
+    c_size MaxNodes
+    c_size MaxBytes
+end
 
 export extern "XL6HttpServiceConfig" struct HttpServerConfig @header("xlang_http_service.h")
     xhttp.Http1ServerConfig Http1
@@ -55,6 +69,26 @@ extern "xrtHttpServerDestroy" @header("xlang_http_service.h") @no_raise @nonbloc
 extern "xl6HttpServiceWaitDrop" @header("xlang_http_service.h") @no_raise @nonblocking @c_result("local_drop") func _dropServerWait(HttpServerWait future)
 extern "xl6HttpServiceRequestDrop" @header("xlang_http_service.h") @no_raise @nonblocking @c_result("local_drop") func _dropServiceRequest(xhttp.HttpServerRequest request)
 extern "xl6HttpRequestSlotDrop" @header("xlang_http_service.h") @no_raise @nonblocking @c_result("local_drop") func _dropServiceRequestSlot(HttpRequestSlot slot)
+extern "xrtHttpServerRouterDestroy" @header("xlang_http_service.h") @no_raise @nonblocking @c_result("local_drop") func _dropServerRouter(HttpServerRouter router)
+
+export extern "xhttpserverrouter*" class HttpServerRouter @header("xlang_http_service.h") @lifetime("owned") @policy("xl6HttpServerRouterPolicy")
+    native point handle
+    static extern "xrtHttpRouterConfigInit" @no_raise @c_output(0) func defaults() as HttpRouterConfig
+    static extern "xl6HttpServerRouterOpen" @no_raise @c_ref(0) @c_result("owned_view") @factory(1,0,_dropServerRouter) func open(HttpRouterConfig config) as HttpServerRouter
+    extern "xl6HttpServerRouterRetain" @no_raise @c_result("owned_view") @factory(1,0,_dropServerRouter) func retain() as HttpServerRouter
+    extern "xl6HttpServerRoute" @no_raise @c_text_view(0) @c_text_view(1) @c_owned_callback(2,-1,"XL6HttpServiceOwner",0) @c_result("bool_status") func route(string method, string pattern, HttpRouteHandler request)
+    extern "xrtHttpServerRouterCount" @no_raise @c_const(0) get count() as c_size
+    extern "xrtHttpServerRouterFrozen" @no_raise @c_const(0) get frozen() as bool
+    extern "xrtHttpServerRouterFreeze" @no_raise @c_result("bool_status") func freeze()
+    extern "xl6HttpServerRouterStart" @no_raise @c_ref(2) @c_result("owned_view") @factory(4,0,_dropServerStartup) func start(NetEngine engine, NetAddress address, HttpServerConfig config) as HttpServer
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "const XL6HttpRouteParams*" class HttpRouteParams @header("xlang_http_service.h") @lifetime("callback")
+    native point handle
+    extern "Count" @c_field get count() as c_size
+    extern "xl6HttpRouteValue" @no_raise @c_text_view(0) @c_result("bytes_view") func value(string name) as bytes?
+end
 
 export extern "xhttpserver*" class HttpServer @header("xlang_http_service.h") @lifetime("owned") @policy("xl6HttpServicePolicy")
     native point handle
@@ -129,4 +163,5 @@ export extern "xfuture*" class HttpServerWait @header("xlang_http_service.h") @l
 end
 
 export typedef HttpServerRequestHandler = func(HttpServerControl,HttpConnection,HttpRequestView)
+export typedef HttpRouteHandler = func(HttpServerControl,HttpConnection,HttpRequestView,HttpRouteParams)
 export typedef HttpServerShutdownHandler = func(HttpServerControl)

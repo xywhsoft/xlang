@@ -84,9 +84,11 @@ func checkConnectionClose(NetEngine engine, string mode)
                 assert connection.close()
             elseif mode == "abort" then
                 assert connection.abort()
+            elseif mode == "committed" then
+                assert connection.reply(200, "text/plain", b"ok") == server.XNET_RESULT_OK
             end
             assert invoked.post()
-            if mode == "throw" then throw RuntimeError "intentional server callback failure" end
+            if mode == "throw" or mode == "committed" then throw RuntimeError "intentional server callback failure" end
         end)
     try
         auto peer = TcpStream(engine, NetAddress.loopback(4, int(service.localPort())))
@@ -95,6 +97,13 @@ func checkConnectionClose(NetEngine engine, string mode)
             assert invoked.waitTimeout(5000)
             if mode == "close" then
                 assert peer.recv(1, 5000).length == 0, "graceful close reaches EOF"
+            elseif mode == "throw" then
+                auto wire = Buffer()
+                while not string.contains(wire.text(), "\r\n\r\nInternal Server Error")
+                    auto part = peer.recv(256, 5000)
+                    assert part.length > 0 and wire.append(part)
+                end
+                assert string.startsWith(wire.text(), "HTTP/1.1 500 Internal Server Error\r\n")
             else
                 uint64 deadline = time.monotonic() + uint64(5000)
                 while peer.state != TcpStreamState.closed and time.monotonic() < deadline
@@ -120,6 +129,7 @@ func main(...) as int
         checkConnectionClose(engine, "close")
         checkConnectionClose(engine, "abort")
         checkConnectionClose(engine, "throw")
+        checkConnectionClose(engine, "committed")
     finally
         engine.close()
         assert engine.wait(5000)

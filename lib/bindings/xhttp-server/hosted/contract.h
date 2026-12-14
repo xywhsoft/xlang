@@ -63,6 +63,12 @@ static const uint32 xl6HttpServiceLayout[] = {
     SERVICE_FIELD(xtlsstreamconfig, CloseTimeout), SERVICE_FIELD(xtlsstreamconfig, AsyncBytesLimit),
     SERVICE_FIELD(xtlsstreamconfig, AsyncCountLimit), SERVICE_FIELD(xtlsstreamconfig, AsyncBatch),
     SERVICE_TYPE(xnetresult), SERVICE_TYPE(xhttpserverstate), SERVICE_TYPE(xhttpconnstate),
+    SERVICE_TYPE(xhttprouterconfig), SERVICE_FIELD(xhttprouterconfig, MaxRoutes),
+    SERVICE_FIELD(xhttprouterconfig, MaxNodes), SERVICE_FIELD(xhttprouterconfig, MaxBytes),
+    SERVICE_TYPE(xhttprouteparam), SERVICE_FIELD(xhttprouteparam, Name), SERVICE_FIELD(xhttprouteparam, Value),
+    SERVICE_TYPE(xhttpserverrouteevents), SERVICE_FIELD(xhttpserverrouteevents, Headers),
+    SERVICE_FIELD(xhttpserverrouteevents, Body), SERVICE_FIELD(xhttpserverrouteevents, Request),
+    SERVICE_FIELD(xhttpserverrouteevents, Release), SERVICE_FIELD(xhttpserverrouteevents, Data),
 };
 #undef SERVICE_TYPE
 #undef SERVICE_FIELD
@@ -77,7 +83,7 @@ typedef struct XhttpServiceContract {
     const char* serverSha256;
 } XhttpServiceContract;
 
-#define XL6_XHTTP_SERVICE_CONTRACT_INIT {sizeof(XhttpServiceContract), 2u, XL6_XHTTP_SERVICE_TARGET, \
+#define XL6_XHTTP_SERVICE_CONTRACT_INIT {sizeof(XhttpServiceContract), 3u, XL6_XHTTP_SERVICE_TARGET, \
     sizeof(xl6HttpServiceLayout), xl6HttpServiceLayout, XL6_XHTTP_SERVICE_XRT_SHA256, \
     XL6_XHTTP_SERVICE_HTTP_SHA256, XL6_XHTTP_SERVICE_SHA256}
 
