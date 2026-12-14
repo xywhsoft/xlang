@@ -1286,6 +1286,7 @@ static int awaitFormRun(xide_app* app, xide_task* task, const char* marker)
         !dropped && strstr(output,marker);
     if (!okay) fprintf(stderr,"Form F5 task: %s\nBuild log: %s\nRun log: %s\n%s\n",
                       info.error,xideTaskBuildLog(task),xideTaskRunLog(task),output);
+    else printf("F5\t%s\t%s\n",marker,xideTaskProjectName(task));
     return okay;
 }
 
@@ -5641,7 +5642,9 @@ static int testAdvancedInputs(xide_app* app,uid_context* registry,const char* di
         {num,"x",uidNumber(24)},{num,"y",uidNumber(143)},{num,"width",uidNumber(220)},{num,"height",uidNumber(40)},
         {num,"common.tabIndex",uidNumber(22)},{num,"common.imeMode",uidNumber(XUI_IME_DISABLED)},
         {num,"metrics.spinnerWidth",uidNumber(31)},{num,"text.placeholder",uidString("输入数量")},
+        {num,"data.menuTitles",uidArray("[{\"command\":\"copy\",\"text\":\"复制数量\"}]")},
         {body,"x",uidNumber(24)},{body,"y",uidNumber(185)},{body,"width",uidNumber(590)},{body,"height",uidNumber(225)},
+        {body,"data.menuTitles",uidArray("[{\"command\":\"copy\",\"text\":\"复制正文\"}]")},
         {body,"common.tabIndex",uidNumber(4)},
         {body,"behavior.lineNumbers",uidBool(1)},{body,"metrics.lineNumberWidth",uidNumber(54)},
         {label,"x",uidNumber(24)},{label,"y",uidNumber(437)},{label,"width",uidNumber(320)},{label,"text",uidString("等待输入")}};
@@ -5912,6 +5915,8 @@ static int runAdvancedInputProject(xide_app *app,const char *directory,const cha
         "   auto borderWidth, tagHeight=tags.getVisualMetrics()\n"
         "   assert tags.getMaxTags()==4 and tagHeight==c_float(27), \"tag count and height\"\n"
         "   assert (inputMenuTitle(tags.getInputWidget() as Widget,xui.XUI_INPUT_MENU_COPY) as string)==\"复制标签\", \"tag context menu\"\n"
+        "   assert (inputMenuTitle(numeric.getInputWidget() as Widget,xui.XUI_INPUT_MENU_COPY) as string)==\"复制数量\", \"numeric context menu\"\n"
+        "   assert (editor.getMenuTitle(xui.XUI_INPUT_MENU_COPY) as string)==\"复制正文\", \"text context menu\"\n"
         "   assert tags.setText(\"新增项\")==0\n   tags.commit()\n"
         "   assert tags.getTagCount()==3 and (form.control_label1.getText() as string)==\"标签事件\", \"tag commit and event\"\n"
         "   auto minimum, maximum=numeric.getRange()\n"
@@ -10067,6 +10072,9 @@ static int testCodeEdit(xide_app *app,uid_context *registry,const char *director
         {label,"text",uidString("等待代码变更")},
         {default_editor,"x",uidNumber(540)},{default_editor,"y",uidNumber(25)},{default_editor,"width",uidNumber(230)},
         {default_editor,"data.text",uidString("int alpha = 1;\nint beta = alpha;\n")},
+        {default_editor,"data.diagnostics",uidArray("[{\"severity\":2,\"start\":4,\"end\":9,\"message\":\"示例诊断\"}]")},
+        {default_editor,"data.indicators",uidArray("[{\"id\":1,\"start\":4,\"end\":9}]")},
+        {default_editor,"data.folds",uidArray("[{\"startLine\":1,\"endLine\":2}]")},
         {default_editor,"data.selections",uidArray("[{\"anchor\":4,\"caret\":8}]")},
         {default_editor,"find.pattern",uidString("alpha")},{default_editor,"find.replacement",uidString("OMEGA")},
         {default_editor,"find.previewMode",uidNumber(3)},{default_editor,"behavior.findWindow",uidNumber(2)},
@@ -10345,6 +10353,7 @@ static int runCodeEditProject(xide_app *app,const char *directory,const char *co
         "   auto defaultNumbers,defaultMarkers,defaultFolds,defaultDiagnostics=form.control_codeEdit2.getDefaultMargins()\n"
         "   assert defaultNumbers==1 and defaultMarkers==1 and defaultFolds==1 and defaultDiagnostics==1, \"default gutters\"\n"
         "   auto authoredFind=form.control_codeEdit2\n"
+        "   assert authoredFind.diagnosticCount()==1 and authoredFind.foldState().getCount()==1, \"code annotations and fold range\"\n"
         "   auto initialDialog=authoredFind.getFindWindow()\n"
         "   assert initialDialog!=null and isFindOpen(initialDialog as Widget)==1, \"authored replace window\"\n"
         "   assert authoredFind.getFindResultCount()==2, \"authored search count\"\n"
