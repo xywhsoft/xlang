@@ -1,0 +1,357 @@
+{
+  "products": {
+    "xacme": {
+      "functionDeclarations": 44,
+      "inventorySha256": "8d04c301adfab06c838d91f30cf4bbd26ede1a68e9ba207bb0d40b13332b4581",
+      "uniqueNames": {
+        "aliases": 2,
+        "callbackFields": 0,
+        "callbacks": 3,
+        "enumerators": 31,
+        "functions": 43,
+        "inline": 0,
+        "macros": 7,
+        "records": 15
+      }
+    },
+    "xcron": {
+      "functionDeclarations": 16,
+      "inventorySha256": "3db0dd4d3a2baaa43e76b6f5db88b03af73b5c4535fc707a870828e9d0bd0a8d",
+      "uniqueNames": {
+        "aliases": 2,
+        "callbackFields": 0,
+        "callbacks": 1,
+        "enumerators": 33,
+        "functions": 16,
+        "inline": 0,
+        "macros": 6,
+        "records": 11
+      }
+    },
+    "xhttp": {
+      "functionDeclarations": 719,
+      "inventorySha256": "1c85aa4f8382b1d2f6c701c514bd48fb2370598fadb8385c425a1ecef6da7838",
+      "uniqueNames": {
+        "aliases": 15,
+        "callbackFields": 0,
+        "callbacks": 14,
+        "enumerators": 355,
+        "functions": 719,
+        "inline": 31,
+        "macros": 66,
+        "records": 180
+      }
+    },
+    "xhttp-client": {
+      "functionDeclarations": 87,
+      "inventorySha256": "4db688321fed9263863d4587cfb97e8851981fa2284ffe12832c5fa9cc615dac",
+      "uniqueNames": {
+        "aliases": 10,
+        "callbackFields": 0,
+        "callbacks": 12,
+        "enumerators": 102,
+        "functions": 87,
+        "inline": 0,
+        "macros": 26,
+        "records": 37
+      }
+    },
+    "xhttp-policy": {
+      "functionDeclarations": 134,
+      "inventorySha256": "a8596d888ba024f89fa81d6fd5d71d91c3fd4bfb3d99b455293c4f509f72f8ef",
+      "uniqueNames": {
+        "aliases": 7,
+        "callbackFields": 10,
+        "callbacks": 1,
+        "enumerators": 213,
+        "functions": 134,
+        "inline": 0,
+        "macros": 42,
+        "records": 77
+      }
+    },
+    "xhttp-server": {
+      "functionDeclarations": 141,
+      "inventorySha256": "cd23ca83d99a50249425d14997fb112160d3fe7b6bd8510a48781a133d547611",
+      "uniqueNames": {
+        "aliases": 8,
+        "callbackFields": 7,
+        "callbacks": 6,
+        "enumerators": 112,
+        "functions": 141,
+        "inline": 0,
+        "macros": 6,
+        "records": 41
+      }
+    },
+    "ximap": {
+      "functionDeclarations": 101,
+      "inventorySha256": "076d3ecc6687df25c851f1db093dd080012a6456cf9b7ab6c43aa0ba55677294",
+      "uniqueNames": {
+        "aliases": 1,
+        "callbackFields": 0,
+        "callbacks": 0,
+        "enumerators": 41,
+        "functions": 101,
+        "inline": 0,
+        "macros": 43,
+        "records": 41
+      }
+    },
+    "xjwt": {
+      "functionDeclarations": 24,
+      "inventorySha256": "4fb4987f8cf8b99bedc4a51df7341f9d3ffab5e1eb1858dc07bfb7ca82761e3c",
+      "uniqueNames": {
+        "aliases": 3,
+        "callbackFields": 0,
+        "callbacks": 0,
+        "enumerators": 19,
+        "functions": 24,
+        "inline": 0,
+        "macros": 3,
+        "records": 4
+      }
+    },
+    "xllm": {
+      "functionDeclarations": 71,
+      "inventorySha256": "0fdc7bce440cc5803b7629a5e97cbd2410b59b6c1bec4a8f120963cd718272a9",
+      "uniqueNames": {
+        "aliases": 11,
+        "callbackFields": 8,
+        "callbacks": 3,
+        "enumerators": 85,
+        "functions": 71,
+        "inline": 1,
+        "macros": 19,
+        "records": 36
+      }
+    },
+    "xllm-session": {
+      "functionDeclarations": 99,
+      "inventorySha256": "57a7e152f45204176a790cde4604538347de9e4e40c4a32fbd96d19375d285e1",
+      "uniqueNames": {
+        "aliases": 4,
+        "callbackFields": 12,
+        "callbacks": 1,
+        "enumerators": 41,
+        "functions": 99,
+        "inline": 0,
+        "macros": 30,
+        "records": 22
+      }
+    },
+    "xmail": {
+      "functionDeclarations": 89,
+      "inventorySha256": "8d4cf47f2552000d51636e8cd0bc35ca0e59116cdb28aac1b8050adf1bc20782",
+      "uniqueNames": {
+        "aliases": 1,
+        "callbackFields": 0,
+        "callbacks": 1,
+        "enumerators": 53,
+        "functions": 89,
+        "inline": 0,
+        "macros": 21,
+        "records": 38
+      }
+    },
+    "xmqtt": {
+      "functionDeclarations": 228,
+      "inventorySha256": "7d428fdc317033cb8335c22b051d9620143a0369d5c91e37ff83a2d3745a4a0a",
+      "uniqueNames": {
+        "aliases": 20,
+        "callbackFields": 0,
+        "callbacks": 20,
+        "enumerators": 274,
+        "functions": 228,
+        "inline": 0,
+        "macros": 31,
+        "records": 117
+      }
+    },
+    "xoauth2": {
+      "functionDeclarations": 27,
+      "inventorySha256": "4fce2e0bc52d99396cbac7f3f3e660d20e5ef3b696daabf5873f87987668b037",
+      "uniqueNames": {
+        "aliases": 2,
+        "callbackFields": 0,
+        "callbacks": 1,
+        "enumerators": 11,
+        "functions": 27,
+        "inline": 0,
+        "macros": 3,
+        "records": 5
+      }
+    },
+    "xpop3": {
+      "functionDeclarations": 47,
+      "inventorySha256": "c87fbec23ad3e87c99e9e6d32a2305553da757cae56a92bf876b4896c3e4d26d",
+      "uniqueNames": {
+        "aliases": 1,
+        "callbackFields": 0,
+        "callbacks": 0,
+        "enumerators": 10,
+        "functions": 47,
+        "inline": 0,
+        "macros": 17,
+        "records": 10
+      }
+    },
+    "xredis": {
+      "functionDeclarations": 215,
+      "inventorySha256": "728fcfd0d596b55a21dadff0672028c0a2e66a4d9b45a6ca1948e02550ee3136",
+      "uniqueNames": {
+        "aliases": 18,
+        "callbackFields": 0,
+        "callbacks": 12,
+        "enumerators": 268,
+        "functions": 215,
+        "inline": 0,
+        "macros": 29,
+        "records": 123
+      }
+    },
+    "xrpc": {
+      "functionDeclarations": 63,
+      "inventorySha256": "2905f1f4f25d2c65eab99492e6f58c8586444e6038cbc5120c5e1aec75f1f00d",
+      "uniqueNames": {
+        "aliases": 7,
+        "callbackFields": 3,
+        "callbacks": 3,
+        "enumerators": 102,
+        "functions": 63,
+        "inline": 0,
+        "macros": 6,
+        "records": 48
+      }
+    },
+    "xrudp": {
+      "functionDeclarations": 220,
+      "inventorySha256": "2ee39672808514fd4a7534f7c6fba45bb60cde65becd1de560a56a05613a5acc",
+      "uniqueNames": {
+        "aliases": 11,
+        "callbackFields": 6,
+        "callbacks": 5,
+        "enumerators": 73,
+        "functions": 220,
+        "inline": 0,
+        "macros": 104,
+        "records": 65
+      }
+    },
+    "xsmtp": {
+      "functionDeclarations": 43,
+      "inventorySha256": "3c5ef457f9c5f882248477597e4dcae2a76477bd41a8e6826801fe7e6429e063",
+      "uniqueNames": {
+        "aliases": 1,
+        "callbackFields": 0,
+        "callbacks": 0,
+        "enumerators": 11,
+        "functions": 43,
+        "inline": 0,
+        "macros": 17,
+        "records": 10
+      }
+    },
+    "xssh": {
+      "functionDeclarations": 586,
+      "inventorySha256": "a436676170267a77b67ab2bd5261a9b693f7cae4a6fe113d596312d3290749b3",
+      "uniqueNames": {
+        "aliases": 4,
+        "callbackFields": 26,
+        "callbacks": 7,
+        "enumerators": 263,
+        "functions": 586,
+        "inline": 0,
+        "macros": 188,
+        "records": 148
+      }
+    },
+    "xtp": {
+      "functionDeclarations": 42,
+      "inventorySha256": "1057b4f4b06c2c134b1365efb117322e0192901eb19704eff10fa55fa7f30792",
+      "uniqueNames": {
+        "aliases": 2,
+        "callbackFields": 5,
+        "callbacks": 2,
+        "enumerators": 64,
+        "functions": 42,
+        "inline": 10,
+        "macros": 8,
+        "records": 47
+      }
+    },
+    "xwork": {
+      "functionDeclarations": 198,
+      "inventorySha256": "fcf4ffc78d6051304d526a199a0c69771b55fef2f74d27b434767859335f8310",
+      "uniqueNames": {
+        "aliases": 23,
+        "callbackFields": 0,
+        "callbacks": 17,
+        "enumerators": 135,
+        "functions": 198,
+        "inline": 0,
+        "macros": 11,
+        "records": 72
+      }
+    },
+    "xws": {
+      "functionDeclarations": 68,
+      "inventorySha256": "87e74b333d01d6a87de2313543d81124d7363b10a72cbd62b4185290350e2e34",
+      "uniqueNames": {
+        "aliases": 2,
+        "callbackFields": 10,
+        "callbacks": 0,
+        "enumerators": 21,
+        "functions": 68,
+        "inline": 0,
+        "macros": 8,
+        "records": 7
+      }
+    },
+    "xws-client": {
+      "functionDeclarations": 17,
+      "inventorySha256": "5cee437cc685c70b6209f04599e303bf77d1b3f66fd86f6cafab493e800581b4",
+      "uniqueNames": {
+        "aliases": 1,
+        "callbackFields": 0,
+        "callbacks": 1,
+        "enumerators": 2,
+        "functions": 17,
+        "inline": 0,
+        "macros": 0,
+        "records": 3
+      }
+    },
+    "xws-group": {
+      "functionDeclarations": 38,
+      "inventorySha256": "110928fc7739552fac2f791987be341ecafbeb41159108aa3b58c1ff3743b05d",
+      "uniqueNames": {
+        "aliases": 3,
+        "callbackFields": 0,
+        "callbacks": 0,
+        "enumerators": 11,
+        "functions": 38,
+        "inline": 0,
+        "macros": 0,
+        "records": 3
+      }
+    },
+    "xws-server": {
+      "functionDeclarations": 14,
+      "inventorySha256": "5eaed0acc52d6291ae207b48c63f0fba11811ff68e239b1a6c9806a21b1c9211",
+      "uniqueNames": {
+        "aliases": 1,
+        "callbackFields": 0,
+        "callbacks": 6,
+        "enumerators": 12,
+        "functions": 14,
+        "inline": 0,
+        "macros": 0,
+        "records": 6
+      }
+    }
+  },
+  "revision": "4dec969efdfbebbe08760d19787b8277dbcbec11",
+  "schema": 1,
+  "scope": "declarations-before-preprocessing"
+}

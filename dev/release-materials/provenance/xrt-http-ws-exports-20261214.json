@@ -1,0 +1,427 @@
+{
+  "format": "xrt-extlibs-symbol-comparison-1",
+  "capturedAt": "2026-12-14T12:20:51+08:00",
+  "baseline": {
+    "path": "dev/extlibs/xrt-integration/upstream.json",
+    "sha256": "e9e3c8b89d577ace83def215abb7b3f7f5bfca571130fa7cfde824214fb8fa12"
+  },
+  "declarations": {
+    "path": "dev/extlibs/xrt-integration/declarations.json",
+    "sha256": "1e0dd5dbbf9b14f4d04138a1daf7aca5c006426ab07ae8a1745a2cc5d949e9f3"
+  },
+  "inputs": [
+    {
+      "path": "tools/snapshot_xrt_extlibs.py",
+      "sha256": "3b51aefbae18f8de5e0b68b4377fa64fc40cf9fa69d92ec0a75ae8f74de522d0"
+    },
+    {
+      "path": "tools/inventory_xrt_extlibs.py",
+      "sha256": "85f76770f41613c64e7f6fe244373f4f11106d6dcbc43df83e5c014af97b5434"
+    },
+    {
+      "path": "tools/stage_xjwt_dynamic.py",
+      "sha256": "992cadaea9eb35d1845dae4f4d0986cce796619ddf2e226a1adc4755a14b7e5c"
+    },
+    {
+      "path": "tools/check_xhttp_policy.py",
+      "sha256": "8a3526646e573a71e862050a49b15395a26c51798cbff7b486c836af69c62d90"
+    },
+    {
+      "path": "tools/check_xjwt.py",
+      "sha256": "1c18875130ecd2667e1d4aabe650bc36d1f77a34572195bce3da9a648e221161"
+    }
+  ],
+  "scope": [
+    "Six pinned candidate packages, not a release. Two stacks per platform. The client stack supplies xhttp-client and xhttp-policy. The current WebSocket stack supplies the other four.",
+    "For each package the implementation header matches the pinned Git blob. The static archive and dynamic image hashes match their manifests. Intersect the global text symbols from nm and the dynamic export table separately with the distinct public function names in the pinned declaration inventory.",
+    "The common set is identical in the four comparisons per product. Its hash is SHA-256 over sorted names joined with LF and no final LF. Absent names are grouped by the innermost preprocessor condition. No selection of a module or platform is inferred from the declaration alone.",
+    "This checks names only. Language-level mappings, C type compatibility, ownership and runtime semantics need independent evidence. Inline functions, macros and Core are excluded."
+  ],
+  "evidenceRoot": "E:/xlang-acceptance/xws-server-routes-20261214",
+  "evidenceSha256": {
+    "compare_http.py": "b57c8d81220fccb5f39130b2dad73febdb3ccf636861dbbe51224a8561072b11",
+    "comparison-win.json": "dd62752d4f2d3603d53099a0a2e91aa3b4adbae715154933659381a29502220a",
+    "comparison-linux.json": "db1b1482922fac1d6fc42e84b41ec2665c55af2348e28be5e74bb58abc2a69f3",
+    "comparison_receipt.py": "1ab8016d1aff5648fda01e3a8486b52aafe9566e22749a3e48a2cb6a7195cbe7"
+  },
+  "products": {
+    "xhttp": {
+      "headerFunctions": 719,
+      "commonCount": 605,
+      "commonSha256": "66cc01c8e00b4cb8ff6e468e6256d667a60d1cc84d35bfe4b9adda0cf712da1f",
+      "otherDynamicExports": [
+        "xl6XhttpNativeBindV1"
+      ],
+      "absentByGuard": {
+        "if defined(XHTTP_FEATURE_HTTP_CACHE_STATUS)": [
+          "xrtHttpCacheStatusCursorInit",
+          "xrtHttpCacheStatusFieldCursorInit",
+          "xrtHttpCacheStatusFieldNext",
+          "xrtHttpCacheStatusNext",
+          "xrtHttpCacheStatusValid"
+        ],
+        "if defined(XHTTP_FEATURE_HTTP_CACHE_STATUS_WRITE)": [
+          "xrtHttpCacheStatusWrite"
+        ],
+        "if defined(XHTTP_FEATURE_HTTP_DIGEST)": [
+          "xrtHttpDigestCursorInit",
+          "xrtHttpDigestFieldNext",
+          "xrtHttpDigestNext",
+          "xrtHttpDigestPreferenceFieldNext",
+          "xrtHttpDigestPreferenceNext",
+          "xrtHttpDigestPreferenceValid",
+          "xrtHttpDigestRead",
+          "xrtHttpDigestValid"
+        ],
+        "if defined(XHTTP_FEATURE_HTTP_DIGEST_WRITE)": [
+          "xrtHttpDigestPreferenceWrite",
+          "xrtHttpDigestWrite"
+        ],
+        "if defined(XHTTP_FEATURE_HTTP_DIGEST_SHA2)": [
+          "xrtHttpDigestSha256Write",
+          "xrtHttpDigestSha2Verify",
+          "xrtHttpDigestSha512Write"
+        ],
+        "if defined(XHTTP_FEATURE_HTTP_FORWARDED_WRITE)": [
+          "xrtHttpForwardedBuild",
+          "xrtHttpForwardedElementWrite",
+          "xrtHttpForwardedWrite"
+        ],
+        "if defined(XHTTP_FEATURE_HTTP_FORWARDED)": [
+          "xrtHttpForwardedCount",
+          "xrtHttpForwardedCursorInit",
+          "xrtHttpForwardedElementParse",
+          "xrtHttpForwardedFieldCount",
+          "xrtHttpForwardedFieldCursorInit",
+          "xrtHttpForwardedFieldNext",
+          "xrtHttpForwardedHostValid",
+          "xrtHttpForwardedNext",
+          "xrtHttpForwardedNodeValid",
+          "xrtHttpForwardedPairNext",
+          "xrtHttpForwardedProtoValid",
+          "xrtHttpForwardedValid"
+        ],
+        "if defined(XHTTP_FEATURE_HTTP_LINK)": [
+          "xrtHttpLinkAnchorBuild",
+          "xrtHttpLinkAnchorWrite",
+          "xrtHttpLinkCursorInit",
+          "xrtHttpLinkElementParse",
+          "xrtHttpLinkFieldCursorInit",
+          "xrtHttpLinkFieldNext",
+          "xrtHttpLinkNext",
+          "xrtHttpLinkParam",
+          "xrtHttpLinkRelationFind",
+          "xrtHttpLinkTargetResolve",
+          "xrtHttpLinkTargetResolveBuild",
+          "xrtHttpLinkTitleBuild",
+          "xrtHttpLinkTitleWrite",
+          "xrtHttpLinkValid"
+        ],
+        "if defined(XHTTP_FEATURE_HTTP_LINK_WRITE)": [
+          "xrtHttpLinkBuild",
+          "xrtHttpLinkElementWrite",
+          "xrtHttpLinkWrite"
+        ],
+        "if defined(XHTTP_FEATURE_HTTP_PRIORITY)": [
+          "xrtHttpPriorityInit",
+          "xrtHttpPriorityOverlay",
+          "xrtHttpPriorityParse",
+          "xrtHttpPriorityValueParse"
+        ],
+        "if defined(XHTTP_FEATURE_HTTP_PRIORITY_WRITE)": [
+          "xrtHttpPriorityWrite"
+        ],
+        "if defined(XHTTP_FEATURE_HTTP_PROXY_ALIAS)": [
+          "xrtHttpProxyAliasCursorInit",
+          "xrtHttpProxyAliasNext",
+          "xrtHttpProxyAliasRead",
+          "xrtHttpProxyAliasesValid"
+        ],
+        "if defined(XHTTP_FEATURE_HTTP_PROXY_ALIAS_WRITE)": [
+          "xrtHttpProxyAliasWrite",
+          "xrtHttpProxyAliasesBuild",
+          "xrtHttpProxyAliasesWrite"
+        ],
+        "if defined(XHTTP_FEATURE_HTTP_PROXY_STATUS)": [
+          "xrtHttpProxyStatusCursorInit",
+          "xrtHttpProxyStatusFieldCursorInit",
+          "xrtHttpProxyStatusFieldNext",
+          "xrtHttpProxyStatusNext",
+          "xrtHttpProxyStatusValid"
+        ],
+        "if defined(XHTTP_FEATURE_HTTP_PROXY_STATUS_WRITE)": [
+          "xrtHttpProxyStatusWrite"
+        ],
+        "if defined(XHTTP_FEATURE_HTTP_CLIENT_CONTENT_TYPE)": [
+          "xrtHttpResponseContentType"
+        ],
+        "if defined(XHTTP_FEATURE_HTTP_STRUCTURED)": [
+          "xrtHttpStructuredBareNext",
+          "xrtHttpStructuredBytesDecode",
+          "xrtHttpStructuredDictionaryAt",
+          "xrtHttpStructuredDictionaryCount",
+          "xrtHttpStructuredDictionaryFieldAt",
+          "xrtHttpStructuredDictionaryFieldCount",
+          "xrtHttpStructuredDictionaryFieldFind",
+          "xrtHttpStructuredDictionaryFieldNext",
+          "xrtHttpStructuredDictionaryFind",
+          "xrtHttpStructuredDictionaryMapFieldNext",
+          "xrtHttpStructuredDictionaryMapNext",
+          "xrtHttpStructuredDictionaryNext",
+          "xrtHttpStructuredDictionaryValid",
+          "xrtHttpStructuredDisplayDecode",
+          "xrtHttpStructuredFieldCursorInit",
+          "xrtHttpStructuredInnerNext",
+          "xrtHttpStructuredInnerValid",
+          "xrtHttpStructuredItemField",
+          "xrtHttpStructuredItemParse",
+          "xrtHttpStructuredKeyValid",
+          "xrtHttpStructuredListFieldNext",
+          "xrtHttpStructuredListNext",
+          "xrtHttpStructuredListValid",
+          "xrtHttpStructuredMapCursorInit",
+          "xrtHttpStructuredParameterAt",
+          "xrtHttpStructuredParameterCount",
+          "xrtHttpStructuredParameterFind",
+          "xrtHttpStructuredParameterNext",
+          "xrtHttpStructuredStringDecode",
+          "xrtHttpStructuredTokenValid"
+        ],
+        "if defined(XHTTP_FEATURE_HTTP_STRUCTURED_WRITE)": [
+          "xrtHttpStructuredBareWrite",
+          "xrtHttpStructuredDictionaryWrite",
+          "xrtHttpStructuredItemWrite",
+          "xrtHttpStructuredListWrite"
+        ],
+        "if defined(XHTTP_FEATURE_HTTP_VIA_WRITE)": [
+          "xrtHttpViaBuild",
+          "xrtHttpViaElementWrite",
+          "xrtHttpViaWrite"
+        ],
+        "if defined(XHTTP_FEATURE_HTTP_VIA)": [
+          "xrtHttpViaCommentDecode",
+          "xrtHttpViaCursorInit",
+          "xrtHttpViaElementParse",
+          "xrtHttpViaFieldCursorInit",
+          "xrtHttpViaFieldNext",
+          "xrtHttpViaNext",
+          "xrtHttpViaValid"
+        ]
+      },
+      "platforms": {
+        "win": {
+          "package": "E:\\xlang-acceptance\\xws-server-routes-20261214\\runtime-win\\extlibs\\xhttp",
+          "manifestSha256": "973904d4ef556793cb1ecdc375e98874b67bf3e7858c3c237e70b667cb2cadb7",
+          "linkages": {
+            "dynamic": "6eba269a8344c5750012a65b19e6e83ba3dc05ea34f7736f259a8b2fd6a71e2a",
+            "static": "1c22178c1fb338d1633f16be904e3ef11578180051e5f4c6ced84fb85f2e63b6"
+          }
+        },
+        "linux": {
+          "package": "/var/tmp/xws-server-routes-20261214/runtime-linux/extlibs/xhttp",
+          "manifestSha256": "65577369d6465247b69bf25b1da77e228a740ec480e22d333f6e00cffad6c8d3",
+          "linkages": {
+            "dynamic": "c45c718ce021b06b519048afa610bd747f61ed4a3971f9287d1e252015180766",
+            "static": "8ab420c4d03ba58ba3168cd86821c606bab9dc3887bcc33a8f448d873147f893"
+          }
+        }
+      }
+    },
+    "xhttp-policy": {
+      "headerFunctions": 134,
+      "commonCount": 94,
+      "commonSha256": "f755435388abf6f75577d34a1d8635d9347647c482c91c42b606c14e39d143e4",
+      "otherDynamicExports": [
+        "xl6XhttpPolicyNativeBindV1"
+      ],
+      "absentByGuard": {
+        "if defined(XHTTP_FEATURE_HTTP_CLIENT_PREPARE_AUTH_DIGEST_SESSION)": [
+          "xrtHttp1RequestPrepareDigest",
+          "xrtHttp1RequestPrepareProxyDigest"
+        ],
+        "if defined(XHTTP_FEATURE_HTTP_AUTH_DIGEST_CLIENT)": [
+          "xrtHttpDigestChallengeChoose",
+          "xrtHttpDigestClientAuth",
+          "xrtHttpDigestInfoVerify",
+          "xrtHttpDigestPolicyInit"
+        ],
+        "if defined(XHTTP_FEATURE_HTTP_AUTH_DIGEST_SHA2)": [
+          "xrtHttpDigestEqual",
+          "xrtHttpDigestHash",
+          "xrtHttpDigestRequest",
+          "xrtHttpDigestRspAuth",
+          "xrtHttpDigestSecret",
+          "xrtHttpDigestUserHash"
+        ],
+        "if defined(XHTTP_FEATURE_HTTP_AUTH_DIGEST_SESSION)": [
+          "xrtHttpDigestExchangeAuth",
+          "xrtHttpDigestExchangeProof",
+          "xrtHttpDigestExchangeRelease",
+          "xrtHttpDigestExchangeRetain",
+          "xrtHttpDigestSessionAccept",
+          "xrtHttpDigestSessionAuthorize",
+          "xrtHttpDigestSessionCreate",
+          "xrtHttpDigestSessionRelease",
+          "xrtHttpDigestSessionRetain",
+          "xrtHttpDigestSessionUpdate"
+        ],
+        "if defined(XHTTP_FEATURE_HTTP_AUTH_DIGEST_NONCE_RANDOM)": [
+          "xrtHttpDigestNonceCreate"
+        ],
+        "if defined(XHTTP_FEATURE_HTTP_AUTH_DIGEST_NONCE)": [
+          "xrtHttpDigestNonceVerify",
+          "xrtHttpDigestNonceWrite"
+        ],
+        "if defined(XHTTP_FEATURE_HTTP_AUTH_DIGEST_VERIFY)": [
+          "xrtHttpDigestProofVerify",
+          "xrtHttpDigestVerify"
+        ],
+        "if defined(XHTTP_FEATURE_HTTP_AUTH_DIGEST_REPLAY)": [
+          "xrtHttpDigestReplayCheck",
+          "xrtHttpDigestReplayCheckKey",
+          "xrtHttpDigestReplayClear",
+          "xrtHttpDigestReplayConfigInit",
+          "xrtHttpDigestReplayCreate",
+          "xrtHttpDigestReplayDestroy",
+          "xrtHttpDigestReplayKey",
+          "xrtHttpDigestReplayPurge",
+          "xrtHttpDigestReplayStats"
+        ],
+        "if defined(XHTTP_FEATURE_HTTP_CLIENT_RESPONSE_AUTH_DIGEST_CHOOSE)": [
+          "xrtHttpResponseDigestChallengeChoose",
+          "xrtHttpResponseProxyDigestChallengeChoose"
+        ],
+        "if defined(XHTTP_FEATURE_HTTP_CLIENT_RESPONSE_AUTH_DIGEST_SESSION)": [
+          "xrtHttpResponseDigestSessionAccept",
+          "xrtHttpResponseProxyDigestSessionAccept"
+        ]
+      },
+      "platforms": {
+        "win": {
+          "package": "E:\\xlang-acceptance\\xhttp-client-upgrade-20261206\\final-delivery-win\\extlibs\\xhttp-policy",
+          "manifestSha256": "cb2d5f3ca85f7435885606b9616d590f80e794295a8dd28a0f9be67445bea7a9",
+          "linkages": {
+            "dynamic": "5f0602fe3aeed018260e4b6b8086a7586aeec2ee9d0acfc7023a02cbf4453dd4",
+            "static": "4fb7905825cecfe7ca33842f5a38fc3fdcdc07b44e4484d5a17afc44e78a1293"
+          }
+        },
+        "linux": {
+          "package": "/var/tmp/xhttp-client-upgrade-20261206/final-delivery-linux/extlibs/xhttp-policy",
+          "manifestSha256": "2eed445d5a6f8a4852386abf1aec57388df611955642f336e5f905cd3de36f11",
+          "linkages": {
+            "dynamic": "d911ef0cbca7e67f16b8b8741ccb2fe0f91d54e1d8a46f7a79d54a13bef126b6",
+            "static": "ef7da2dff16c3513fbbc5d86ef53b23194c7afe1b51eee6681ba45248066e63f"
+          }
+        }
+      }
+    },
+    "xhttp-client": {
+      "headerFunctions": 87,
+      "commonCount": 87,
+      "commonSha256": "4892ce2e790278bb782698710e9db88e847b0f9e145200bfd041ab8ce52a30ef",
+      "otherDynamicExports": [
+        "xl6XhttpClientNativeBindV1"
+      ],
+      "absentByGuard": {},
+      "platforms": {
+        "win": {
+          "package": "E:\\xlang-acceptance\\xhttp-client-upgrade-20261206\\final-delivery-win\\extlibs\\xhttp-client",
+          "manifestSha256": "57860f23c8ff08fc329feade1c840de7fe7f11083b9c45644c86d5f6dda5c226",
+          "linkages": {
+            "dynamic": "d1d7105e3932adc4cbf32aaaa94fd9b48f1dcdb4067061157c98fab101fab294",
+            "static": "62a9c698050d3a20548f248e7eb41968e045848d126f44ef1dab6ac3c249043f"
+          }
+        },
+        "linux": {
+          "package": "/var/tmp/xhttp-client-upgrade-20261206/final-delivery-linux/extlibs/xhttp-client",
+          "manifestSha256": "a0ca538e363f10a23132386d16da8b7415196fbe2dfed730acbac977d7332c11",
+          "linkages": {
+            "dynamic": "972cd7a317d4310df29f46c8251aec8fbe7a3b6cd47aa25ec612b25120602e59",
+            "static": "910763f3d2a17b263607c5e812ac3f0984226cf4964e17435a4c226ff50eb503"
+          }
+        }
+      }
+    },
+    "xhttp-server": {
+      "headerFunctions": 141,
+      "commonCount": 141,
+      "commonSha256": "0276cc698e51cad6a7c5c7c5e5001860f0b0c8975c1f4b6035dd0695027bfbef",
+      "otherDynamicExports": [
+        "xl6XhttpServiceNativeBindV1"
+      ],
+      "absentByGuard": {},
+      "platforms": {
+        "win": {
+          "package": "E:\\xlang-acceptance\\xws-server-routes-20261214\\runtime-win\\extlibs\\xhttp-server",
+          "manifestSha256": "9ce84bcbca3a47da5305e07e4079ef310739470e9a2622874fd4e2e7af5b7dd1",
+          "linkages": {
+            "dynamic": "e6f5054193ae2d84de42b36f16f04bcd67ed116ce3d087d069537f9142cf92ac",
+            "static": "5e97fad72cfde479b995bca5ce57c6bcaa0168915627add69ec146d28e7584c8"
+          }
+        },
+        "linux": {
+          "package": "/var/tmp/xws-server-routes-20261214/runtime-linux/extlibs/xhttp-server",
+          "manifestSha256": "aee837e80f34235e8fc197e8f0aa3d7a956c4b8e3036e4d7efb747dc1eb37f9b",
+          "linkages": {
+            "dynamic": "02868ec6286ebe18c58832cc5dc62575bcb1bbc52782f0a2165c553338d0562a",
+            "static": "4403717dd9c734084453ca90b18bc14d2cfc4e37771175ced05ea17322717a72"
+          }
+        }
+      }
+    },
+    "xws": {
+      "headerFunctions": 68,
+      "commonCount": 68,
+      "commonSha256": "c84526248a14cddc05cd132471b0b1751329bea36f85181985275863a3f8bed0",
+      "otherDynamicExports": [
+        "xl6XwsNativeBindV1"
+      ],
+      "absentByGuard": {},
+      "platforms": {
+        "win": {
+          "package": "E:\\xlang-acceptance\\xws-server-routes-20261214\\runtime-win\\extlibs\\xws",
+          "manifestSha256": "32e7f685799d2dbafccf756abec98a34131eed351d7d21961450903f9c7abbe0",
+          "linkages": {
+            "dynamic": "c474ea8da414fb687d34eb1c578852896785446120b06681c92fb59f3cd93725",
+            "static": "f8c5c02aff0b1ba2f39a977e1ab690715fdf35295397b6e387e90a46f94da8c5"
+          }
+        },
+        "linux": {
+          "package": "/var/tmp/xws-server-routes-20261214/runtime-linux/extlibs/xws",
+          "manifestSha256": "4c3c10c63b20b98f23122e859e7684bfc3fee09a00d50c137b8131397987f092",
+          "linkages": {
+            "dynamic": "00344786bcc5786e09d9c4e3ef39230a352f0d852ecc687e1d34aca0ef38d235",
+            "static": "87ac80782b1e49015324a86b8e259549776b725655aada1185ba1ab4919b45c6"
+          }
+        }
+      }
+    },
+    "xws-server": {
+      "headerFunctions": 14,
+      "commonCount": 14,
+      "commonSha256": "5981fcc34d93e63ea65c65e940b450298f8417c1fd5b0401ad51400d43a96934",
+      "otherDynamicExports": [
+        "xl6XwsServerNativeBindV1"
+      ],
+      "absentByGuard": {},
+      "platforms": {
+        "win": {
+          "package": "E:\\xlang-acceptance\\xws-server-routes-20261214\\runtime-win\\extlibs\\xws-server",
+          "manifestSha256": "62e99511c60513d6edc95df1a2f8d7c18ddfd9045895804981fde76d62825bca",
+          "linkages": {
+            "dynamic": "fc77b91d0ac4b501016ec6a7d702f1990ae9c0dea4bb7c2badec66fdbf74a7c0",
+            "static": "ba18a6921c81892004342c808b12174442af607701c73a2778336e71f58b43bd"
+          }
+        },
+        "linux": {
+          "package": "/var/tmp/xws-server-routes-20261214/runtime-linux/extlibs/xws-server",
+          "manifestSha256": "ed1a39fb724925d9f77b1477cd193f4218502f79fa125d71e900d991fe0c2bdf",
+          "linkages": {
+            "dynamic": "228bc549c4f722e71d6ae5a93029d7325897541ddd4050e17da4cec99a6eb6e4",
+            "static": "a60cb7843cda821525537f033764f5d26be9ba32df3f9efac9657784b8bcdc6c"
+          }
+        }
+      }
+    }
+  }
+}

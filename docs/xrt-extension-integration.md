@@ -14,6 +14,27 @@
 python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref 4dec969efdfbebbe08760d19787b8277dbcbec11 --check
 ```
 
+## 按声明核对接入范围
+
+[声明清单](../dev/extlibs/xrt-integration/declarations.json) 按产品记录预处理前的声明数量和详细清单的 SHA-256。基线含 3,331 处公开函数声明，按产品内函数名去重后合计 3,330 个。`xacme` 的 `xrtAcmeGrantUnit` 有两处声明。另有 116 个回调类型名和 87 个直接声明为函数指针的结构字段。使用回调类型的普通字段保留在结构声明里。
+
+以下命令从锁定的 Git 对象重建详细清单，每个产品生成一个 JSON 文件。文件包含声明、字段、枚举成员、宏、所在行和条件编译分支。查看同名项时要检查所有分支。内联函数单列，其中可能包含内部辅助函数。详细文件保存在仓库外。
+
+```powershell
+python tools/inventory_xrt_extlibs.py --xrt D:/GIT/xrt --check --details "$env:TEMP/xrt-declarations-4dec969e"
+```
+
+[六个候选包的符号对照](../dev/release-materials/provenance/xrt-http-ws-exports-20261214.json) 逐名比较 Windows 和 Linux 的动态导出与静态归档。四次比较的结果一致。下表只统计与公开函数声明同名的符号。类型、行为、语言层覆盖和实际交付分别验收。
+
+| 产品 | 声明函数名 | 候选包匹配数 | 尚未导出的范围 |
+| --- | ---: | ---: | --- |
+| `xhttp` | 719 | 605 | 114 个，涉及结构化字段、Link、Forwarded、Via 等 |
+| `xhttp-policy` | 134 | 94 | 40 个，涉及 Digest 会话、重放检查、校验等 |
+| `xhttp-client` | 87 | 87 | 无 |
+| `xhttp-server` | 141 | 141 | 无 |
+| `xws` | 68 | 68 | 无 |
+| `xws-server` | 14 | 14 | 无 |
+
 ## 产品与首轮工作顺序
 
 依赖列表示上游声明的产品清单关系。构建时按所选模块的 `depends` 求实际闭包。例如 `xoauth2` 的 OIDC 模块使用 `xjwt`，`xtp` 的 WebSocket 和 XRUDP 传输模块各有自己的依赖。
