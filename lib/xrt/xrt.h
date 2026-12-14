@@ -20505,11 +20505,12 @@ XRT_EXTERN_C_END
 
 
 #if defined(XRT_FEATURE_NUMBER_FORMAT)
-	#ifndef XRT_FEATURE_NUMBER_FORMAT_INTEGER
+	/* The original aggregate-only spelling selects both formatters. */
+	#if !defined(XRT_FEATURE_NUMBER_FORMAT_INTEGER) && !defined(XRT_FEATURE_NUMBER_FORMAT_FLOAT)
 		#define XRT_FEATURE_NUMBER_FORMAT_INTEGER
-	#endif
-	#ifndef XRT_FEATURE_NUMBER_FORMAT_FLOAT
 		#define XRT_FEATURE_NUMBER_FORMAT_FLOAT
+	#elif !defined(XRT_FEATURE_NUMBER_FORMAT_INTEGER) || !defined(XRT_FEATURE_NUMBER_FORMAT_FLOAT)
+		#error "XRT_FEATURE_NUMBER_FORMAT requires both integer and floating-point formatters"
 	#endif
 #endif
 
@@ -102026,8 +102027,8 @@ static bool __xrtValueWideType(xvaluetype Type)
 
 static size_t __xrtValueWideTailSize(xvaluetype Type)
 {
-	return (sizeof(((xvalue*)0)->Data) < sizeof(xuint128)) && __xrtValueWideType(Type)
-		? sizeof(xuint128) : 0;
+	const size_t Tail = sizeof(((xvalue*)0)->Data) < sizeof(xuint128) ? sizeof(xuint128) : 0;
+	return __xrtValueWideType(Type) ? Tail : 0;
 }
 
 static xuint128 __xrtValueReadWide(const xvalue* pValue)
@@ -173714,6 +173715,7 @@ static void __xrtWsStreamProtocolFail(
 static void __xrtWsStreamRead(xwsstream* pConnection)
 {
 	uint8 Scratch[__XRT_WS_MASK_CHUNK];
+	bool bPaused = false;
 
 	if ( pConnection->Reading ||
 		pConnection->ProtocolFailed ||
@@ -173731,16 +173733,13 @@ static void __xrtWsStreamRead(xwsstream* pConnection)
 		return;
 	}
 	pConnection->Reading = true;
-	while ( (xrtWsStreamState(pConnection) !=
-		 XWS_STREAM_CLOSED) &&
-		!xrtAtomic32Load(
-			&pConnection->ReadPaused,
-			XMEMORY_ACQUIRE
-		) ) {
+	while ( xrtWsStreamState(pConnection) != XWS_STREAM_CLOSED ) {
 		const xnetbuf* pBuffer;
 		xnetspan Span;
 		size_t iChunk;
 
+		bPaused = xrtAtomic32Load(&pConnection->ReadPaused, XMEMORY_ACQUIRE) != 0;
+		if ( bPaused ) break;
 		if ( !pConnection->FrameActive ) {
 			int iBegin = __xrtWsStreamFrameBegin(pConnection);
 
@@ -173773,12 +173772,8 @@ static void __xrtWsStreamRead(xwsstream* pConnection)
 				}
 				break;
 			}
-			if ( xrtAtomic32Load(
-				&pConnection->ReadPaused,
-				XMEMORY_ACQUIRE
-			) ) {
-				break;
-			}
+			/* MessageBegin can pause or close the stream. */
+			continue;
 		}
 		if ( pConnection->FrameRemaining == 0 ) {
 			if ( !__xrtWsStreamFrameEnd(pConnection) ) {
@@ -173855,7 +173850,9 @@ static void __xrtWsStreamRead(xwsstream* pConnection)
 		pConnection->FrameOffset += iChunk;
 	}
 	pConnection->Reading = false;
-	__xrtWsStreamInputFinish(pConnection);
+	/* Resume can clear ReadPaused on another thread after we observed it.
+	 * Only the next drive can finish the interrupted frame before EOF. */
+	if ( !bPaused ) __xrtWsStreamInputFinish(pConnection);
 	xrtWsStreamDestroy(pConnection);
 }
 
@@ -174476,9 +174473,11 @@ static void __xrtWsStreamTlsClose(
 	 * finishes parsing. Errors and explicit abort always terminate promptly. */
 	if ( (Result == XNET_RESULT_OK) && (pError == NULL) &&
 		(xrtWsStreamState(pConnection) == XWS_STREAM_OPEN) &&
-		(pConnection->Reading || xrtWsStreamPaused(pConnection)) ) {
+		!pConnection->TransportClosing && !pConnection->ProtocolFailed ) {
 		pConnection->InputEnded = true;
 		pConnection->NativeCloseDeferred = true;
+		/* Resume may already be posted but not yet applied on this Worker. */
+		__xrtWsStreamRead(pConnection);
 		return;
 	}
 	__xrtWsStreamTransportClose(
@@ -211385,7 +211384,7 @@ static xrt_x509_decision __xrtX509PathSearch(
 	}
 
 	if ( bTooDeep ) {
-		__xrtErrorSetRange();
+		__xrtX509PathBuildError(XERR_RANGE, "path output capacity is too small", NULL);
 		Decision = __xrtX509CheckError();
 	} else if ( bHasDecision ) {
 		Decision = Best;
@@ -264467,7 +264466,9 @@ static bool __xrtNetFileOwnedSchedule(xnetfile* f);
 static void __xrtNetFileOwnedControl(xnetworker* worker, ptr data);
 static void __xrtNetFileOwnedStart(xnetworker* worker, ptr data);
 static void __xrtNetFileOwnedComplete(xnetworker* worker, const xnetportevent* event, ptr data);
-static const xrtownershipops __xrtNetFileOwnedOps, __xrtNetFileOwnedOperationOps;
+static bool __xrtNetFileOwnedOperationCount(const void* data, size_t* count);
+static bool __xrtNetFileOwnedOperationTrace(const void* data, xrtownershipvisitor visit, ptr context);
+static const xrtownershipops __xrtNetFileOwnedOperationOps={__xrtNetFileOwnedOperationCount,__xrtNetFileOwnedOperationTrace};
 
 /* Preserve a structured completion failure even when allocating its detailed
  * diagnostic failed. XRT's emergency allocation error is non-allocating. */
@@ -264580,7 +264581,6 @@ static bool __xrtNetFileOwnedOperationTrace(const void* data, xrtownershipvisito
     if (!xrtFutureBridgeWatchOwnershipV1(&op->Bridge,&watch)) return false;
     return !watch.Data || visit(watch,context);
 }
-static const xrtownershipops __xrtNetFileOwnedOperationOps={__xrtNetFileOwnedOperationCount,__xrtNetFileOwnedOperationTrace};
 static const xfutureproducerownershipv1 __xrtNetFileOwnedProducer={sizeof(__xrtNetFileOwnedProducer),__xrtNetFileOwnedOperationDrop};
 static const xfutureproducerownershipv1 __xrtNetFileOwnedCloseProducer={sizeof(__xrtNetFileOwnedCloseProducer),__xrtNetFileOwnedDrop};
 static void __xrtNetFileOwnedBufferDrop(ptr value, ptr unused) { (void)unused; xrtBufferDestroy(value); }
@@ -273297,7 +273297,9 @@ struct xtlsdial {
 	bool OwnershipOpened, OwnershipFinishing, OwnershipFinished;
 };
 
-static const xrtownershipops __xrtTlsDialOwnershipOps;
+static bool __xrtTlsDialOwnedCount(const void* data, size_t* count);
+static bool __xrtTlsDialOwnedTrace(const void* data, xrtownershipvisitor visit, ptr context);
+static const xrtownershipops __xrtTlsDialOwnershipOps = {__xrtTlsDialOwnedCount, __xrtTlsDialOwnedTrace};
 static void __xrtTlsDialOwnedTryRelease(xtlsdial*);
 static void __xrtTlsDialOwnedTransportDone(xtlsdial*, xnetresult, xnetstream*, const xerror*);
 static bool __xrtTlsDialOwnedCancel(xtlsdial*);
@@ -274677,7 +274679,6 @@ static bool __xrtTlsDialOwnedTrace(const void* data, xrtownershipvisitor visit, 
 		(!d->OwnedSession || xrtTlsSessionOwnershipTrace(d->OwnedSession, visit, context)) &&
 		(!d->Error || visit(xrtErrorOwnership(d->Error), context));
 }
-static const xrtownershipops __xrtTlsDialOwnershipOps = {__xrtTlsDialOwnedCount, __xrtTlsDialOwnedTrace};
 XRT_API xrtownershipref xrtTlsDialOwnership(const xtlsdial* d)
 { return (xrtownershipref){d, d ? &__xrtTlsDialOwnershipOps : NULL}; }
 XRT_API const xrtownershipquiescencev1* xrtTlsDialOwnershipQuiescenceV1Get(void)
@@ -275009,12 +275010,12 @@ xfuture* __xrtNetStreamDialFutureCreateOwned(const xrt_net_dial_future_policy* p
     if (process) __xrtNetStreamDialFutureProcess(c);
     __xrtNetStreamDialFutureDrop(c); return future;
 failed: {
-    xerror* error = xrtTakeError(); xrtownershipscope s = {0}; __xrtNetStreamDialFutureBegin(c, &s);
+    xerror* error = xrtTakeError(); xrtownershipscope cleanup = {0}; __xrtNetStreamDialFutureBegin(c, &cleanup);
     if (c->Received || c->Value || c->Error) abort();
     xpromise* promise = c->Promise; c->Promise = NULL; xcancelwatch* watch = c->Watch; c->Watch = NULL;
-    c->Publishing = false; c->Completed = true; ++c->Active; __xrtNetStreamDialFutureEnd(c, &s);
+    c->Publishing = false; c->Completed = true; ++c->Active; __xrtNetStreamDialFutureEnd(c, &cleanup);
     xrtCancelUnwatch(watch); xrtPromiseDestroy(promise); xrtFutureDestroy(future);
-    __xrtNetStreamDialFutureBegin(c, &s); --c->Active; __xrtNetStreamDialFutureEnd(c, &s);
+    __xrtNetStreamDialFutureBegin(c, &cleanup); --c->Active; __xrtNetStreamDialFutureEnd(c, &cleanup);
     __xrtNetStreamDialFutureDrop(c); xrtClearError(); xrtSetErrorTake(error); return NULL;
 }}
 xfuture* __xrtNetStreamDialFutureCreate(const xrt_net_dial_future_policy* policy,
@@ -315916,23 +315917,23 @@ static bool __xrtTemplateWriteText(
 		case XVALUE_UINT128:
 		case XVALUE_LONG_CURRENCY:
 		{
-			char Text[XRT_INT128_TEXT_CAPACITY];
-			size_t Size;
+			char NumberText[XRT_INT128_TEXT_CAPACITY];
+			size_t Size = 0;
 			bool bWritten;
 			if ( pValue->Type == XVALUE_INT128 ) {
 				xint128 Value;
 				bWritten = xrtValueGetInt128(pValue->Value, &Value) &&
-					xrtInt128Write(&Value, 10, Text, sizeof(Text), &Size, 0);
+					xrtInt128Write(&Value, 10, NumberText, sizeof(NumberText), &Size, 0);
 			} else if ( pValue->Type == XVALUE_UINT128 ) {
 				xuint128 Value;
 				bWritten = xrtValueGetUInt128(pValue->Value, &Value) &&
-					xrtUInt128Write(&Value, 10, Text, sizeof(Text), &Size, 0);
+					xrtUInt128Write(&Value, 10, NumberText, sizeof(NumberText), &Size, 0);
 			} else {
 				xlongcurrency Value;
 				bWritten = xrtValueGetLongCurrency(pValue->Value, &Value) &&
-					xrtLongCurrencyWrite(&Value, Text, sizeof(Text), &Size);
+					xrtLongCurrencyWrite(&Value, NumberText, sizeof(NumberText), &Size);
 			}
-			if ( bWritten ) return __xrtTemplateEmit(pRender, pNode, (xstrview){ Text, Size });
+			if ( bWritten ) return __xrtTemplateEmit(pRender, pNode, (xstrview){ NumberText, Size });
 			break;
 		}
 		case XVALUE_TIME:
@@ -321883,7 +321884,6 @@ XRT_API bool xrtLogFlush(xlogger* pLogger)
 /* Explicit native ownership: Logger -> immutable snapshot -> each Sink.
  * Unknown callback payloads refuse graph admission. These descriptors do not
  * certify arbitrary C sinks or allow guessing their private userdata layout. */
-static const xrtownershipops __xrtLogOps, __xrtLogSnapshotOps, __xrtLogSinkOps;
 XRT_API bool xrtLogSinkBindOwnershipV1(xlogsink* Sink, const xlogsinkownershipv1* Policy)
 {
 	xrtownershipscope Scope = {0};
@@ -321905,10 +321905,6 @@ XRT_API bool xrtLogSinkWorkerSafe(const xlogsink* Sink)
  return Sink && Sink->Ownership && Sink->Ownership->WorkerSafe &&
   Sink->Ownership->WorkerSafe(Sink->UserData);
 }
-XRT_API xrtownershipref xrtLogOwnership(const xlogger* Logger)
-{ return (xrtownershipref){Logger,Logger ? &__xrtLogOps : NULL}; }
-XRT_API xrtownershipref xrtLogSinkOwnership(const xlogsink* Sink)
-{ return (xrtownershipref){Sink,Sink && Sink->Ownership ? &__xrtLogSinkOps : NULL}; }
 #define XRT_LOG_OWNER(Name, Type, Retain, Release) \
 static bool Name##Count(const void* Data,size_t* Count) { \
  const Type* Owner=Data; \
@@ -321931,12 +321927,7 @@ XRT_LOG_OWNER(__xrtLog, xlogger, xrtLogRef, xrtLogFree)
 XRT_LOG_OWNER(__xrtLogSnapshot, xlogsinksnapshot, __xrtLogSnapshotRef, __xrtLogSnapshotFree)
 XRT_LOG_OWNER(__xrtLogSink, xlogsink, xrtLogSinkRef, xrtLogSinkFree)
 #undef XRT_LOG_OWNER
-static bool __xrtLogTrace(const void* Data,xrtownershipvisitor Visit,void* Context)
-{
- const xlogger* Logger=Data;
- return Logger && Visit && (!Logger->Sinks ||
-  Visit((xrtownershipref){Logger->Sinks,&__xrtLogSnapshotOps},Context));
-}
+static bool __xrtLogTrace(const void* Data,xrtownershipvisitor Visit,void* Context);
 static bool __xrtLogSnapshotTrace(const void* Data,xrtownershipvisitor Visit,void* Context)
 {
  const xlogsinksnapshot* Snapshot=Data;
@@ -321991,6 +321982,16 @@ XRT_LOG_ADAPTER(__xrtLog)
 XRT_LOG_ADAPTER(__xrtLogSnapshot)
 XRT_LOG_ADAPTER(__xrtLogSink)
 #undef XRT_LOG_ADAPTER
+static bool __xrtLogTrace(const void* Data,xrtownershipvisitor Visit,void* Context)
+{
+ const xlogger* Logger=Data;
+ return Logger && Visit && (!Logger->Sinks ||
+  Visit((xrtownershipref){Logger->Sinks,&__xrtLogSnapshotOps},Context));
+}
+XRT_API xrtownershipref xrtLogOwnership(const xlogger* Logger)
+{ return (xrtownershipref){Logger,Logger ? &__xrtLogOps : NULL}; }
+XRT_API xrtownershipref xrtLogSinkOwnership(const xlogsink* Sink)
+{ return (xrtownershipref){Sink,Sink && Sink->Ownership ? &__xrtLogSinkOps : NULL}; }
 XRT_API const xrtownershipadapterv1* xrtLogOwnershipAdapterV1(xrtownershipref Ref)
 {
  if(!Ref.Data)return NULL;
@@ -325333,7 +325334,6 @@ typedef struct xlogasyncstate {
 	uint64 Flushes;
 } xlogasyncstate;
 
-static const xrtownershipops __xrtLogAsyncStateOps;
 
 
 
@@ -326616,7 +326616,6 @@ typedef struct xlogringstate {
 	xlogringflush Flush;
 } xlogringstate;
 
-static const xrtownershipops __xrtLogRingStateOps;
 
 
 
@@ -330845,6 +330844,13 @@ static bool __xrtProcessStop(
 	(void)xrtMutexLock(&pProcess->Lock);
 	if ( pProcess->State == XPROCESS_EXITED ) {
 		(void)xrtMutexUnlock(&pProcess->Lock);
+#if defined(_WIN32) || defined(_WIN64)
+		/* A retained Job still owns descendants after the root has exited.
+		 * Leave the published root status intact. Never signal a recycled PID. */
+		if ( Stop == XPROCESS_STOP_KILL_TREE && pProcess->Job != NULL ) {
+			return pProc(pProcess);
+		}
+#endif
 		return true;
 	}
 	(void)xrtMutexUnlock(&pProcess->Lock);

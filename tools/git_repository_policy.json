@@ -4469,6 +4469,11 @@
       "bytes": 9258838,
       "path": "lib/xrt/xrt.h",
       "reason": "Reviewed committed XRT804 source, SHA-256 7dd32c65c0779e94e630768902cc3e6eb79e25c7ddbc2d264603d36bae7220b0; additive strict DATA flag with unchanged function/layout ABI. Full O2 compiler/FFI qualification: dev/release-materials/provenance/foreign-data-snapshot-arguments-20261117.json. Final native SDK/runtime delivery remains separate."
+    },
+    "85fb82fa1ea0599ef1c69859ed0a1ee3da1f8ee7": {
+      "bytes": 9411964,
+      "path": "lib/xrt/xrt.h",
+      "reason": "Pinned XRT 6e188edb and public XGE 68ed1e1e desktop SDK, SHA-256 1157ed36aca39ad5f175e557ced01747741eac6ba269c433a6e29f5f4a64c437"
     }
   }
 }
