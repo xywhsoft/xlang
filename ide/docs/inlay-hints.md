@@ -30,19 +30,14 @@ end
 
 ## 构建配套的 Windows IDE
 
-当前仓库固定的 XGE SDK 未提供行内提示。使用支持两个 CodeEdit 接口的配套 SDK 才能启用绘制。已有匹配的 SDK 可直接指定 `-XgeSdkRoot`。
+行内提示随 XGE 默认构建提供。XUI 的 `xuiCodeEditGetVisibleLineRanges` 查询可见逻辑行，`xuiCodeEditApplyInlayHints` 按文档版本替换提示。IDE 负责请求、取消和过滤语言服务的结果。布局、命中测试、折叠与绘制由 XGE 的 CodeEdit 统一处理。
 
-需要重建时，在仓库根目录运行下列 PowerShell 命令。使用 Python 3.10 或以上版本、Git、GCC 和 windres。将示例中的路径换成实际构建目录。输出目录必须为 Git 仓库和运行目录之外的新目录。脚本默认读取父 SDK 的 `xge-source-files.json` 中记录的原始源码位置，源码另存时可加 `--source` 指向副本。
+在仓库根目录准备 Windows 候选版本。
 
 ```powershell
-$build = 'F:\Builds\xlang-inlays'
-python -B ide/tools/prepare_inlay_sdk.py --out $build
-if ($LASTEXITCODE) { throw 'XGE build failed' }
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File ide/tools/build.ps1 -Configuration Release -PinnedFrontend -CandidateOnly -XgeSdkRoot "$build\sdk"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File ide/tools/build.ps1 -Configuration Release -PinnedFrontend -CandidateOnly
 ```
-
-准备工具逐项核对父 SDK 和源码，应用从 XGE 分支提交 `23c313358896be30e8ea2e9795f1f1bdbf99dda6` 移植的两个文件改动，保留父 SDK 的双向文本支持。它使用父 SDK 自带的 XRT 声明建立构建契约。仅检查并准备源码可追加 `--source-only`。工具不会修改原源码、固定 SDK 或发布目录。
 
 确认 GUI 构建记录含 `-DXIDE_ENABLE_XUI_INLAYS=1`。配套检查由 `check_lsp_paired_gui.py` 自动加入 `inlay_view_test`，覆盖视口滚动、折叠、IME、切换语言、UTF-8 字节偏移、参数名和类型提示。协议回归包括 `check_lsp_inlay_hints.py`、`check_lsp_inlay_bindings.py`、`check_lsp_inlay_types.py` 和 `check_lsp_inlay_parameters.py`。
 
-发布时将验证过的 `xlang_ide.exe`、对应的私有 `xlang_ide_xge.dll` 和 `xlang-ls.exe` 一同交付。语言运行时使用的 `xge.dll` 保持独立。仅替换语言服务无法让缺少绘制接口的旧 IDE 显示提示。
+Windows 交付时同时校验 IDE、匹配的 `xge.dll` 和语言服务。构建直接使用 `ide/third_party/xge_sdk` 的头文件和导入库。更新 SDK 需一起更换头文件、配置、导入库和 DLL，再全量编译 GUI。

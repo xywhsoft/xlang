@@ -1,4 +1,4 @@
-"""Derive a private DLL import name without changing SDK exports or metadata."""
+"""Validate the unmodified XGE import archive and its public DLL name."""
 import argparse
 import hashlib
 import json
@@ -6,14 +6,13 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
-import tempfile
 
 
 def runtime_basename(ide):
     text = (Path(ide) / 'src/platform/runtime_library.h').read_text(encoding='utf-8')
     names = re.findall(r'^#define XIDE_RUNTIME_DLL_BASENAME "([a-z][a-z0-9_]*\.dll)"$', text, re.M)
-    if len(names) != 1 or names[0] == 'xge.dll':
-        raise ValueError('Expected one private IDE runtime basename')
+    if len(names) != 1 or names[0] != 'xge.dll':
+        raise ValueError('Expected the public XGE runtime basename')
     return names[0]
 
 
@@ -59,39 +58,19 @@ def derive(ide, sdk, output, cc):
     source = sdk / 'xge.lib'
     before = source.read_bytes()
     members = archive_members(before)
-    hits = [key for key, body in members.items() if b'xge.dll\0' in body]
-    if len(hits) != 1:
-        raise ValueError('Expected exactly one SDK DLL-name member')
-    member = hits[0]
+    tool = cc.with_name('dlltool.exe')
+    observed = subprocess.check_output([str(tool), '-I', str(source)], text=True).strip()
+    if observed != name or source.read_bytes() != before:
+        raise ValueError('Expected an import archive for ' + name)
     output.parent.mkdir(parents=True, exist_ok=True)
-    tools = {key: cc.with_name(key + '.exe') for key in ('ar', 'objcopy', 'dlltool')}
-    for tool in tools.values():
-        if not tool.is_file():
-            raise ValueError('Missing compiler companion: ' + str(tool))
-    with tempfile.TemporaryDirectory(prefix='ide-import-', dir=output.parent) as work:
-        work = Path(work)
-        obj, section, candidate = work / member, work / 'name.bin', work / 'xge.lib'
-        obj.write_bytes(members[member])
-        subprocess.run([str(tools['objcopy']), '--dump-section', '.idata$7=' + str(section), str(obj)], check=True)
-        if section.read_bytes().rstrip(b'\0') != b'xge.dll':
-            raise ValueError('Unexpected DLL-name section')
-        section.write_bytes(name.encode('ascii') + b'\0')
-        subprocess.run([str(tools['objcopy']), '--update-section', '.idata$7=' + str(section), str(obj)], check=True)
-        candidate.write_bytes(before)
-        subprocess.run([str(tools['ar']), 'rcs', str(candidate), str(obj)], check=True)
-        after = candidate.read_bytes()
-        changed = archive_members(after)
-        if set(changed) != set(members) or [key for key in members if members[key] != changed[key]] != [member]:
-            raise ValueError('Import symbols changed outside the DLL-name member')
-        observed = subprocess.check_output([str(tools['dlltool']), '-I', str(candidate)], text=True).strip()
-        if observed != name or source.read_bytes() != before:
-            raise ValueError('Private import validation failed')
-        # Publish only after validating every member. The SDK remains untouched.
-        shutil.copyfile(candidate, output)
+    shutil.copyfile(source, output)
+    after = output.read_bytes()
+    if after != before:
+        raise ValueError('Import archive changed while staging')
     sha = lambda data: hashlib.sha256(data).hexdigest()
     return dict(runtimeBasename=name, sdkImportSha256=sha(before), importSha256=sha(after),
-                sdkDllSha256=sha((sdk / 'xge.dll').read_bytes()), changedMember=member,
-                unchangedMembers=len(members) - 1, importLibrary=str(output.resolve()))
+                sdkDllSha256=sha((sdk / 'xge.dll').read_bytes()), changedMember=None,
+                unchangedMembers=len(members), importLibrary=str(output.resolve()))
 
 
 def main():
@@ -104,7 +83,7 @@ def main():
     result = derive(args.ide, args.sdk, args.output, args.cc)
     receipt = args.output.with_suffix('.json')
     receipt.write_text(json.dumps(result, indent=2) + '\n', encoding='utf-8')
-    print('Private IDE runtime:', result['runtimeBasename'])
+    print('Shared XGE runtime:', result['runtimeBasename'])
 
 
 if __name__ == '__main__':

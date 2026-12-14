@@ -1,4 +1,4 @@
-"""Exercise publication interruption and shared-engine preservation."""
+"""Exercise publication interruption and migration to the shared engine."""
 import argparse
 import json
 import os
@@ -28,7 +28,7 @@ def main():
                 sources[n].write_bytes(('NEW-' + n).encode())
                 if n != name or existing_dll:
                     (runtime / n).write_bytes(('OLD-' + n).encode())
-            (runtime / 'xge.dll').write_bytes(b'ENGINE ABI OWNED BY OTHER PACKAGE')
+            (runtime / 'xlang_ide_xge.dll').write_bytes(b'OLD PRIVATE SDK')
             (runtime / 'settings.json').write_bytes(b'USER SETTINGS')
             original = {p.name: p.read_bytes() for p in runtime.iterdir()}
             calls = []
@@ -44,15 +44,16 @@ def main():
                 assert failure == -1 and result['status'] == 'passed'
                 for n in names:
                     assert (runtime / n).read_bytes() == sources[n].read_bytes()
-                for n in ('xge.dll', 'settings.json'):
-                    assert (runtime / n).read_bytes() == original[n]
+                assert not (runtime / 'xlang_ide_xge.dll').exists()
+                assert (case / 'receipt/xlang_ide_xge.dll').read_bytes() == b'OLD PRIVATE SDK'
+                assert (runtime / 'settings.json').read_bytes() == original['settings.json']
             except PermissionError:
                 assert failure != -1
                 assert {p.name: p.read_bytes() for p in runtime.iterdir()} == original
                 result = json.loads((case / 'receipt/publication.json').read_text())
                 assert result['status'] == 'rolled-back'
             assert not list(runtime.glob('.xide-publish-*'))
-            rows.append(dict(failureAfter=failure, existingPrivateDll=existing_dll, status=result['status']))
+            rows.append(dict(failureAfter=failure, existingSharedDll=existing_dll, status=result['status']))
     for invalid in (b'', b'!<arch>\ncorrupt', b'!<arch>\n' + b'x' * 60):
         try:
             archive_members(invalid)
@@ -61,7 +62,7 @@ def main():
         else:
             raise AssertionError('Invalid archive accepted')
     (root / 'result.json').write_text(json.dumps(dict(status='passed', cases=rows), indent=2) + '\n')
-    print('PASS runtime publication: 8 success/interruption cases, engine/settings preserved')
+    print('PASS runtime publication: 8 success/interruption cases, legacy DLL retired and settings preserved')
 
 
 if __name__ == '__main__':

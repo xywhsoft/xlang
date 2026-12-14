@@ -81,7 +81,7 @@ def check_correctness(report, candidate_directory):
     type_hierarchy_required = report.get('typeHierarchyGuiRequired', False)
     if selection_required or type_hierarchy_required or 'inputReportSha256' in protocol:
         check_protocol_runs(protocol, Path(protocol_ref['path']), report['matrixInput']['sha256'], baseline,
-                            candidate['xlang_ide_xge.dll'], selection_required=selection_required,
+                            candidate['xge.dll'], selection_required=selection_required,
                             type_hierarchy_required=type_hierarchy_required, candidate_version=report['candidateVersion'])
     require(gui_count >= 11 and protocol_count >= 46, 'Incomplete paired IDE or protocol coverage.')
 
@@ -172,7 +172,7 @@ def check_matrix(path, mode, report, report_digest, expected_digest=None):
         report_digest = binding['sha256']
     if receipt['candidateReportSha256'] != report_digest and 'candidateReport' in receipt:
         # These matrices exercise stdio only. The paired IDE and decoder still
-        # need fresh receipts for the current GUI and its private SDK.
+        # need fresh receipts for the current GUI and the matched SDK.
         completed = {
             'functional-only': ('functional-results-passed',),
             'calibration': ('calibration-passed', 'calibration-failed'),
@@ -223,7 +223,7 @@ def check_matrix(path, mode, report, report_digest, expected_digest=None):
     images = {base_image: baseline['xlang-ls.exe']}
     if mode != 'calibration':
         images[other_image] = candidate['xlang-ls.exe']
-    for name in ('xl.dll', 'xlc.dll', 'xge.dll'):
+    for name in ('xl.dll', 'xlc.dll'):
         require(plan['protected'].get(str(base_image.with_name(name))) == baseline[name],
                 f'{mode} used different runtime bytes: {name}')
     pairs = plan['pairs']

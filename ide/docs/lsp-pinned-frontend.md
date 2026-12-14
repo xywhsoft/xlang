@@ -37,7 +37,7 @@ python -B -X utf8 ide/tools/run_lsp_native_tests.py --build ide/build/Release/ls
 powershell -NoProfile -ExecutionPolicy Bypass -File ide/tools/build.ps1 -Configuration Release -PinnedFrontend -CandidateOnly
 ```
 
-默认使用 `ide/third_party/xge_sdk`。需要其他版本时，用 `-XgeSdkRoot` 指向与 GUI 源码匹配的整套 SDK。IDE 的私有运行库为 `xlang_ide_xge.dll`。验证候选时，使用构建记录中匹配的 SDK DLL，避免混用已有安装中的 DLL。
+默认使用 `ide/third_party/xge_sdk`。需要其他版本时，用 `-XgeSdkRoot` 指向与 GUI 源码匹配的整套 SDK。IDE 直接导入公共运行库 `xge.dll`。验证候选时，使用构建记录中匹配的 SDK DLL，避免混用已有安装中的 DLL。
 
 在 `ide/build/Release/gui-candidate-build-inputs.json` 中读取 `languageServerPath` 和 `languageServerBuild.report`，可找到同次构建的服务和完整校验记录。GUI 候选为同目录中的 `xlang_ide.link.exe`。构建不会替换用户运行目录，也不会发布命令目录或资源。候选模式下不加 `-Tests`。已有独立服务可用 `-GuiOnly -LanguageServerPath <程序>` 替换 `-PinnedFrontend`。
 

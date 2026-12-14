@@ -20,9 +20,9 @@ from lsp_profile_inputs import runtime_programs
 
 ROOT = Path(__file__).resolve().parents[2]
 BENCHMARK = Path(__file__).with_name('benchmark_lsp_analysis.py')
-BASELINE_FILES = ('xl.exe', 'xl.dll', 'xlc.dll', 'xge.dll', 'xlang_ide_xge.dll', 'xlang_ide.exe', 'xlang-ls.exe')
-ANALYSIS_BASELINE_FILES = ('xl.exe', 'xl.dll', 'xlc.dll', 'xge.dll', 'xlang-ls.exe')
-CANDIDATE_FILES = ('xlang_ide.exe', 'xlang_ide_xge.dll', 'xlang-ls.exe', 'gui-candidate-build-inputs.json')
+BASELINE_FILES = ('xl.exe', 'xl.dll', 'xlc.dll', 'xge.dll', 'xlang_ide.exe', 'xlang-ls.exe')
+ANALYSIS_BASELINE_FILES = ('xl.exe', 'xl.dll', 'xlc.dll', 'xlang-ls.exe')
+CANDIDATE_FILES = ('xlang_ide.exe', 'xge.dll', 'xlang-ls.exe', 'gui-candidate-build-inputs.json')
 FUNCTIONS = (32, 512)
 TOPOLOGIES = ('single', 'imported')
 EDITS = ('literal', 'declaration', 'trailing-comment')
@@ -60,7 +60,7 @@ def verify_candidate(report_path, runtime, candidate_directory=None, *, analysis
     build = read_json(candidate / 'gui-candidate-build-inputs.json')
     require(build['languageServerSha256'] == candidate_hashes['xlang-ls.exe'] and
             build['outputs']['xlang_ide'] == candidate_hashes['xlang_ide.exe'] and
-            build['runtimeLibrary']['sdkDllSha256'] == candidate_hashes['xlang_ide_xge.dll'] and
+            build['runtimeLibrary']['sdkDllSha256'] == candidate_hashes['xge.dll'] and
             build['cLspEnabled'] is False, 'The build receipt does not bind the candidate IDE, SDK and server.')
     require(sha(report_path) == report_digest, 'Candidate report changed during verification.')
     return report, report_digest, candidate

@@ -24,7 +24,7 @@ FIXTURES = {
     'formatting_view_test': ('', '--manual'),
     'call_hierarchy_view_test': ('', '--manual'),
 }
-PAIR = ('xlang_ide.exe', 'xlang_ide_xge.dll', 'xlang-ls.exe')
+PAIR = ('xlang_ide.exe', 'xge.dll', 'xlang-ls.exe')
 INLAY_FLAG = '-DXIDE_ENABLE_XUI_INLAYS=1'
 
 

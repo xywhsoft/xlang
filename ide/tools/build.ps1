@@ -33,8 +33,9 @@ $versionParts=@($displayVersion.Split('.') | ForEach-Object { [int]$_ })
 if (@($versionParts | Where-Object { $_ -gt 65535 }).Count) { throw 'IDE version component exceeds Windows version resource limit.' }
 $versionHeader=Join-Path $objectRoot 'xide_version.h'
 [IO.File]::WriteAllText($versionHeader,"#define XIDE_VERSION `"$displayVersion`"`n#define XIDE_VERSION_RESOURCE $($versionParts -join ','),0`n",[Text.Encoding]::ASCII)
-$flags = @('-std=c11','-Wall','-Wextra','-Werror','-Wno-unused-parameter','-DXGE_DLL','-DXUI_DLL','-DXGE_XRT_PROFILE_IDE=','-DXGE_DEBUGMODE=0','-finput-charset=UTF-8','-fexec-charset=UTF-8','-I'+(Join-Path $ideRoot 'src'),'-I'+$sdkRoot,'-I'+(Join-Path $sdkRoot 'lib\xrt'))
+$flags = @('-std=c11','-Wall','-Wextra','-Werror','-Wno-unused-parameter','-DXGE_DLL','-DXUI_DLL','-DXGE_DEBUGMODE=0','-finput-charset=UTF-8','-fexec-charset=UTF-8','-I'+(Join-Path $ideRoot 'src'),'-I'+$sdkRoot,'-I'+(Join-Path $sdkRoot 'lib\xrt'))
 $sdkManifest = Get-Content -LiteralPath (Join-Path $sdkRoot 'sdk_manifest.json') -Raw | ConvertFrom-Json
+if ($sdkManifest.profile -ne 'xge-default') { $flags += '-DXGE_XRT_PROFILE_IDE=' }
 if ($sdkManifest.xrtDirectory) { $flags += '-I' + (Join-Path $sdkRoot $sdkManifest.xrtDirectory) }
 if ($sdkManifest.configurationHeader) { $flags += @('-include', (Join-Path $sdkRoot $sdkManifest.configurationHeader)) }
 $xuiHeader = Get-Content -LiteralPath (Join-Path $sdkRoot 'xui.h') -Raw
@@ -171,11 +172,11 @@ foreach ($source in $sources) {
     if ($LASTEXITCODE -ne 0) { throw "Compile failed: $source" }
     $objects += $object
 }
-$privateImport = Join-Path $objectRoot 'xide-runtime.lib'
-& python -X utf8 -B (Join-Path $PSScriptRoot 'ide_runtime_library.py') --ide $ideRoot --sdk $sdkRoot --output $privateImport --cc $compiler
-if ($LASTEXITCODE -ne 0) { throw 'Private IDE runtime import derivation failed.' }
-$runtimeLibrary = Get-Content -LiteralPath ([IO.Path]::ChangeExtension($privateImport,'json')) -Raw | ConvertFrom-Json
-$libraries = @($privateImport,'-lm','-lws2_32','-lwinhttp','-liphlpapi','-lgdi32','-luser32','-lshell32','-lopengl32','-lole32','-lwinmm','-lavrt','-lversion','-lbcrypt','-ladvapi32')
+$xgeImport = Join-Path $objectRoot 'xide-runtime.lib'
+& python -X utf8 -B (Join-Path $PSScriptRoot 'ide_runtime_library.py') --ide $ideRoot --sdk $sdkRoot --output $xgeImport --cc $compiler
+if ($LASTEXITCODE -ne 0) { throw 'Public XGE import verification failed.' }
+$runtimeLibrary = Get-Content -LiteralPath ([IO.Path]::ChangeExtension($xgeImport,'json')) -Raw | ConvertFrom-Json
+$libraries = @($xgeImport,'-lm','-lws2_32','-lwinhttp','-liphlpapi','-lgdi32','-luser32','-lshell32','-lopengl32','-lole32','-lwinmm','-lavrt','-lversion','-lbcrypt','-ladvapi32')
 if (-not $PinnedFrontend -and -not $FrontendRoot) {
     $portableInputs=Join-Path $ideRoot 'data\portable-build-inputs.json'
     if (Test-Path -LiteralPath $portableInputs) {

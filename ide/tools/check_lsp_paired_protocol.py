@@ -122,7 +122,7 @@ def check_protocol_runs(protocol, receipt, input_digest, baseline, sdk_digest, *
             'The paired protocol suite is incomplete or out of order.')
     decoder = receipt.parent / 'decoder'
     require(sha(decoder / 'semantic_color_result_test.exe') == protocol['decoderSha256'] and
-            sha(decoder / 'xlang_ide_xge.dll') == protocol['decoderSdkSha256'] == sdk_digest,
+            sha(decoder / 'xge.dll') == protocol['decoderSdkSha256'] == sdk_digest,
             'The semantic color decoder or its matched XGE binary changed.')
     for row in suites:
         log = receipt.parent / (row['name'] + '.log')
@@ -169,7 +169,7 @@ def run(args):
         decoder_directory = output / 'decoder'
         decoder_directory.mkdir()
         decoder = decoder_directory / 'semantic_color_result_test.exe'
-        sdk = decoder_directory / 'xlang_ide_xge.dll'
+        sdk = decoder_directory / 'xge.dll'
         shutil.copy2(candidate / sdk.name, sdk)
         receipt['decoderSdkSha256'] = sha(sdk)
         require(receipt['decoderSdkSha256'] == report['candidate'][sdk.name], 'Decoder XGE copy differs.')

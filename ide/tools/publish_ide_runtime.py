@@ -58,6 +58,14 @@ def publish(runtime, sources, output, replace=os.replace):
             previous[name] = sha(target)
         else:
             previous[name] = None
+    obsolete = []
+    for current, prior in (('xge.dll', 'xlang_ide_xge.dll'),):
+        legacy = runtime / prior
+        if {current, 'xlang_ide.exe'} <= sources.keys() and prior not in sources and legacy.exists():
+            ordinary(legacy)
+            writable(legacy)
+            previous[prior] = sha(legacy)
+            obsolete.append(legacy)
     output.mkdir(parents=True)
     report = dict(status='prepared', runtime=str(runtime), sources={n: str(p) for n, p in sources.items()},
                   expected=hashes, previous=previous, installed=[], rolledBack=[])
@@ -75,6 +83,10 @@ def publish(runtime, sources, output, replace=os.replace):
 
     save()
     try:
+        for legacy in obsolete:
+            shutil.copyfile(legacy, output / legacy.name)
+            if sha(output / legacy.name) != previous[legacy.name]:
+                raise ValueError('Legacy dependency changed during backup')
         for name, source in sources.items():
             if previous[name] is not None:
                 shutil.copyfile(runtime / name, output / name)
@@ -93,9 +105,22 @@ def publish(runtime, sources, output, replace=os.replace):
             save()
         if any(sha(runtime / name) != digest for name, digest in hashes.items()):
             raise ValueError('Installed runtime changed')
+        # Keep the old IDE usable until the replacement pair is verified.
+        for legacy in obsolete:
+            ordinary(legacy)
+            if sha(legacy) != previous[legacy.name]:
+                raise ValueError('Legacy dependency changed during publication')
+            legacy.unlink()
+            report.setdefault('retired', []).append(legacy.name)
         report['status'] = 'passed'
     except BaseException as error:
         report['error'] = str(error)
+        for name in reversed(report.get('retired', [])):
+            restore = stage(name, output / name)
+            staged[name] = restore
+            # Windows rename refuses to overwrite a concurrently recreated file.
+            os.rename(restore, runtime / name)
+            report['rolledBack'].append(name)
         for name in reversed(installed):
             target = runtime / name
             # Never overwrite a concurrent or externally replaced file.
@@ -129,13 +154,15 @@ def main():
     name = runtime_basename(a.ide)
     sdk = a.sdk if a.sdk is not None else a.ide / 'third_party/xge_sdk'
     manifest = json.loads((sdk / 'sdk_manifest.json').read_text(encoding='utf-8-sig'))
+    if manifest.get('profile') != 'xge-default':
+        raise ValueError('Only the default XGE build can replace the shared desktop runtime')
     expected = next(row['sha256'] for row in manifest['files'] if row['path'] == 'xge.dll')
     if sha(a.dll) != expected:
         raise ValueError('IDE DLL differs from selected SDK')
     imports = re.findall(r'DLL Name:\s*(\S+)', subprocess.check_output([str(a.objdump), '-p', str(a.gui)], text=True))
-    if name not in imports or 'xge.dll' in imports:
-        raise ValueError('IDE does not import its private matched runtime')
-    # Dependency first, GUI last: the old GUI never imports the new DLL name.
+    if [lib.lower() for lib in imports if 'xge' in lib.lower()] != [name]:
+        raise ValueError('Expected the GUI to import only the matched public XGE runtime')
+    # Install dependencies before the GUI and retire old names only after verification.
     sources = {name: a.dll}
     if a.updater:
         updater_imports = re.findall(r'DLL Name:\s*(\S+)', subprocess.check_output([str(a.objdump), '-p', str(a.updater)], text=True))

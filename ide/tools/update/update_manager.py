@@ -25,8 +25,8 @@ import prepare_update as maker
 
 ROOT = Path(__file__).resolve().parents[3]
 PLATFORMS = ('win_x64', 'linux_x64', 'linux_arm', 'linux_arm64')
-IDE_RUNTIME = 'xlang_ide_xge.dll' # Matches src/platform/runtime_library.h; manager also runs standalone.
-TOP = {'xlang_ide.exe','xlang-ls.exe',IDE_RUNTIME,'xge.dll','xl.exe','xl.dll','xlc.dll','xl.def','xlc.def','update.exe',
+IDE_RUNTIME = 'xge.dll' # Matches src/platform/runtime_library.h; manager also runs standalone.
+TOP = {'xlang_ide.exe','xlang-ls.exe',IDE_RUNTIME,'xl.exe','xl.dll','xlc.dll','xl.def','xlc.def','update.exe',
        'xlang_ide','xlang-ls','update','xl','libxl.so','libxlc.so','libxge.so','README.md','QUICKSTART.md'}
 META = ('update.json','update.lzma','version.txt')
 HEX = re.compile(r'[0-9a-f]{64}(?:-[1-9][0-9]*)?\.lzma\Z')
@@ -185,7 +185,7 @@ def runtime_inputs(source,mdo):
 
 def validate_runtime(source):
     if not (source/'xlang_ide.exe').exists(): return
-    for name in (IDE_RUNTIME,'xge.dll','xlang-ls.exe','xl.exe','xl.dll','xlc.dll','data/commands.json','data/catalog-sources/index.json'):
+    for name in (IDE_RUNTIME,'xlang-ls.exe','xl.exe','xl.dll','xlc.dll','data/commands.json','data/catalog-sources/index.json'):
         if not (source/name).is_file(): raise ValueError('incomplete IDE runtime: '+name)
     catalog=read(source/'data/commands.json')
     bindings=catalog.get('binding',{}).get('compilerFiles',{})
@@ -280,8 +280,12 @@ def make(args,store):
         for p,sha in inputs:
             if digest(p)!=sha: raise ValueError('input changed during preparation: '+str(p))
         notes=Path(args.notes_file).read_text(encoding='utf-8') if args.notes_file else args.notes or ''
+        current_paths={f['path'] for f in files}
+        removed={p for p in known-current_paths if managed(p,args.include_mdo) and p not in ('update.exe','update')}
+        if args.platform=='win_x64' and {'xlang_ide.exe', IDE_RUNTIME} <= current_paths and 'xlang_ide_xge.dll' in known:
+            removed.add('xlang_ide_xge.dll')
         manifest={'schema':4,'platform':args.platform,'version':args.version,'displayVersion':display,'forceUpdate':args.force_update,'notes':notes,'files':files,
-                  'delete':sorted(p for p in known-{f['path'] for f in files} if managed(p,args.include_mdo) and p not in ('update.exe','update'))}
+                  'delete':sorted(removed)}
         data=signed(manifest,key,crypto,args.co_sign_key)
         maker.write_atomic(staging/'update.json',data);maker.write_atomic(staging/'update.lzma',maker.lzma_alone(data));write(staging/'version.txt',{'version':args.version,'displayVersion':display,'forceUpdate':args.force_update})
         oldspec=object_specs(old);specs=object_specs(manifest);batch=store/f'ver{args.version}';batch.mkdir()

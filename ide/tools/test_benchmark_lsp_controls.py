@@ -95,24 +95,24 @@ class BenchmarkAdmissionTests(unittest.TestCase):
             metadata = candidate / 'gui-candidate-build-inputs.json'
             metadata.write_text(json.dumps(dict(
                 languageServerSha256=expected['xlang-ls.exe'], outputs={'xlang_ide': expected['xlang_ide.exe']},
-                runtimeLibrary={'sdkDllSha256': expected['xlang_ide_xge.dll']}, cLspEnabled=False)), encoding='utf8')
+                runtimeLibrary={'sdkDllSha256': expected['xge.dll']}, cLspEnabled=False)), encoding='utf8')
             expected[metadata.name] = sha(metadata)
             report = root / 'pair.json'
             report.write_text(json.dumps(dict(platform='win_x64', candidateDirectory=str(candidate), candidate=expected,
                 liveReleaseAfter={name: sha(runtime / name) for name in matrix.BASELINE_FILES})), encoding='utf8')
 
-            for name in ('xlang_ide.exe', 'xlang_ide_xge.dll'):
+            for name in ('xlang_ide.exe', 'xge.dll'):
                 (runtime / name).write_bytes(b'rebuilt installed GUI')
             matrix.verify_candidate(report, runtime, analysis_only=True)
-            with self.assertRaisesRegex(ValueError, 'xlang_ide'):
+            with self.assertRaisesRegex(ValueError, 'xge.dll'):
                 matrix.verify_candidate(report, runtime)
             before = (runtime / 'xlc.dll').read_bytes()
             (runtime / 'xlc.dll').write_bytes(b'changed compiler')
             with self.assertRaisesRegex(ValueError, 'xlc.dll'):
                 matrix.verify_candidate(report, runtime, analysis_only=True)
             (runtime / 'xlc.dll').write_bytes(before)
-            (candidate / 'xlang_ide_xge.dll').write_bytes(b'changed candidate SDK')
-            with self.assertRaisesRegex(ValueError, 'xlang_ide_xge.dll'):
+            (candidate / 'xge.dll').write_bytes(b'changed candidate SDK')
+            with self.assertRaisesRegex(ValueError, 'xge.dll'):
                 matrix.verify_candidate(report, runtime, analysis_only=True)
 
 class CheckpointTests(unittest.TestCase):
@@ -209,13 +209,13 @@ class PairedProtocolReceiptTests(unittest.TestCase):
         self.directory = Path(temporary.name)
         decoder = self.directory / 'decoder'
         decoder.mkdir()
-        self.sdk = decoder / 'xlang_ide_xge.dll'
+        self.sdk = decoder / 'xge.dll'
         self.sdk.write_bytes(b'matched SDK')
         self.sdk_digest = sha(self.sdk)
         executable = decoder / 'semantic_color_result_test.exe'
         executable.write_bytes(b'test decoder')
         self.baseline = {**{name: 'analysis hash' for name in ANALYSIS_BASELINE_FILES},
-                         'xlang_ide.exe': 'old installed GUI', 'xlang_ide_xge.dll': 'old installed SDK'}
+                         'xlang_ide.exe': 'old installed GUI', 'xge.dll': 'old installed SDK'}
         self.protocol = dict(inputReportSha256='test input', liveReleaseBefore=self.baseline,
                              liveReleaseAfter=self.baseline, decoderSha256=sha(executable),
                              decoderSdkSha256=self.sdk_digest, suites=[])
@@ -474,7 +474,7 @@ class PairedProtocolReceiptTests(unittest.TestCase):
             self.check()
 
     def test_paired_protocol_tracks_only_the_analysis_runtime_after_admission(self):
-        after = {**self.baseline, 'xlang_ide.exe': 'current GUI', 'xlang_ide_xge.dll': 'current installed SDK'}
+        after = {**self.baseline, 'xlang_ide.exe': 'current GUI', 'xge.dll': 'current installed SDK'}
         self.protocol['liveReleaseAfter'] = after
         self.check()
         for name in ANALYSIS_BASELINE_FILES:
@@ -983,7 +983,7 @@ class ReleaseMatrixReceiptTests(unittest.TestCase):
             self.plan['calibrationPolicy'] = CALIBRATION_POLICY
             self.refresh_gates()
         installed = {'xlang-ls.exe': 'baseline-hash', 'xl.exe': 'compiler-hash', 'xl.dll': 'engine-hash',
-                     'xlc.dll': 'frontend-hash', 'xge.dll': 'xge-hash', 'xlang_ide_xge.dll': 'private-gui-hash',
+                     'xlc.dll': 'frontend-hash', 'xge.dll': 'xge-hash',
                      'xlang_ide.exe': 'gui-hash'}
         candidate = {'xlang-ls.exe': 'candidate-hash'}
         base_image = PureWindowsPath(r'D:\runtime\xlang-ls.exe')
@@ -993,7 +993,7 @@ class ReleaseMatrixReceiptTests(unittest.TestCase):
             other_image = base_image.with_name('.lsp-profile-test.exe')
             images[other_image] = candidate['xlang-ls.exe']
         self.plan['protected'] = {str(path): digest for path, digest in images.items()}
-        for name in ('xl.dll', 'xlc.dll', 'xge.dll'):
+        for name in ('xl.dll', 'xlc.dll'):
             self.plan['protected'][str(base_image.with_name(name))] = installed[name]
         if wrong_runtime:
             self.plan['protected'][str(base_image.with_name('xlc.dll'))] = 'wrong-frontend-hash'
@@ -1074,7 +1074,7 @@ class ReleaseMatrixReceiptTests(unittest.TestCase):
             receipt.write_text(json.dumps(recorded), encoding='utf8')
             assembled = dict(report, matrixInput=dict(path=str(original), sha256=preview_digest))
             assembled['liveReleaseAfter'] = report['liveReleaseAfter'].copy()
-            assembled['liveReleaseAfter']['xlang_ide_xge.dll'] = 'updated-installed-gui'
+            assembled['liveReleaseAfter']['xge.dll'] = 'updated-installed-gui'
             self.assertEqual(check_matrix(receipt, 'comparison', assembled, 'assembled-hash'),
                              check_matrix(receipt, 'comparison', report, preview_digest))
             assembled['liveReleaseAfter']['xlc.dll'] = 'updated-compiler'
@@ -1134,7 +1134,7 @@ class ReleaseMatrixReceiptTests(unittest.TestCase):
                 receipt, _, original = self.candidate_evidence(directory, mode)
                 original['platform'] = 'win_x64'
                 original['candidate'].update({
-                    'xlang_ide.exe': 'old-candidate-gui', 'xlang_ide_xge.dll': 'old-candidate-sdk',
+                    'xlang_ide.exe': 'old-candidate-gui', 'xge.dll': 'old-candidate-sdk',
                 })
                 original_path = directory / 'original.json'
                 original_path.write_text(json.dumps(original), encoding='utf8')
@@ -1143,9 +1143,9 @@ class ReleaseMatrixReceiptTests(unittest.TestCase):
                                 candidateHashes=original['candidate'])
                 receipt.write_text(json.dumps(recorded), encoding='utf8')
                 updated = dict(original, liveReleaseAfter={**original['liveReleaseAfter'],
-                                                           'xlang_ide_xge.dll': 'current-installed-sdk'},
+                                                           'xge.dll': 'current-installed-sdk'},
                                candidate={**original['candidate'], 'xlang_ide.exe': 'current-candidate-gui',
-                                          'xlang_ide_xge.dll': 'current-candidate-sdk'})
+                                          'xge.dll': 'current-candidate-sdk'})
 
                 def verify(report):
                     current = directory / 'current.json'

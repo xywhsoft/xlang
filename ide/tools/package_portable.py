@@ -27,7 +27,7 @@ MAX_TOTAL = 1024 * 1024 * 1024
 from ide_runtime_library import runtime_basename
 IDE_RUNTIME = runtime_basename(Path(__file__).resolve().parents[1])
 CORE = ("xlang_ide.exe", "xlang-ls.exe", IDE_RUNTIME,
-        "xl.exe", "xl.dll", "xlc.dll", "xge.dll")
+        "xl.exe", "xl.dll", "xlc.dll")
 SYSTEM_DLLS = set("advapi32.dll bcrypt.dll comdlg32.dll dbghelp.dll dwrite.dll gdi32.dll imm32.dll iphlpapi.dll kernel32.dll msvcrt.dll ntdll.dll ole32.dll oleaut32.dll shell32.dll user32.dll version.dll winhttp.dll winmm.dll ws2_32.dll wsock32.dll".split())
 RESERVED = {"con", "prn", "aux", "nul", *(f"com{i}" for i in range(10)), *(f"lpt{i}" for i in range(10))}
 
@@ -350,7 +350,7 @@ def current_build_release(ide, report_path):
 
 def assemble(args):
     ide = Path(__file__).resolve().parents[1]
-    release, sdk = ide.parent / "release", ide / "third_party/xge_sdk"
+    release, sdk = ide.parent / "release/win_x64", ide / "third_party/xge_sdk"
     build_report = getattr(args, 'build_report', None)
     current_build = None
     if build_report:
@@ -407,7 +407,7 @@ def assemble(args):
     require(verify_font_resources(release / "data/fonts") == font_materials, "Release offline fonts are stale")
     for row in font_materials["files"]:
         add(ide / row["path"], row["path"], row["sha256"])
-    compiler_files = [compiler/name for name in ("xl.exe", "xl.dll", "xlc.dll", "xge.dll")]
+    compiler_files = [compiler/name for name in ("xl.exe", "xl.dll", "xlc.dll")]
     for directory in ("include", "extlibs"):
         compiler_files += tree(compiler/directory)
     for source in compiler_files:

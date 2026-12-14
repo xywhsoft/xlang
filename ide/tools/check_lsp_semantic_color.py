@@ -49,7 +49,7 @@ def main():
     if server.parent != decoder.parent and args.decoder_sdk_sha256 is None:
         p.error("An isolated decoder requires its matching XGE digest.")
     sha = lambda path: hashlib.sha256(Path(path).read_bytes()).hexdigest()
-    sdk = decoder.parent / "xlang_ide_xge.dll"
+    sdk = decoder.parent / "xge.dll"
     if args.decoder_sdk_sha256 is not None and (not sdk.is_file() or sha(sdk) != args.decoder_sdk_sha256):
         p.error("The isolated decoder XGE binary differs from the expected digest.")
     out = args.output.resolve()
