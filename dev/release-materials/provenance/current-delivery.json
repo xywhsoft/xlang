@@ -2,6 +2,16 @@
   "schema": 1,
   "date": "2026-11-25",
   "primaryDirectory": "D:/GIT/x-lang",
+  "localTypedIrCompiler": {
+    "date": "2026-12-15",
+    "platform": "win_x64",
+    "path": "release/win_x64/xlc.dll",
+    "sha256": "7a72e207fd94cfa25349d3bd8d5a0c0a080de04330b1b626571639360a718417",
+    "previousSha256": "9a17bbf0250a54f55607ddd13c4f488ef17d49f1cefda73d01f9bd71a7f8c119",
+    "provenance": "dev/release-materials/provenance/xlang-typed-ir-20261215.json",
+    "provenanceSha256": "d75009d49059043e212ca4d60f0cd77de4e403577ef48a62756156bb445c9a47",
+    "externalPublishPerformed": false
+  },
   "localInterfaceCompiler": {
     "date": "2026-12-15",
     "platform": "win_x64",

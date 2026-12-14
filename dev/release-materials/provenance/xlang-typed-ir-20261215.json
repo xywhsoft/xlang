@@ -1,0 +1,214 @@
+{
+  "schema": 1,
+  "date": "2026-12-15",
+  "platform": "win_x64",
+  "externalPublishPerformed": false,
+  "sourceCommit": "b134abcec20075b99c76f8648daa831209b9c714",
+  "baselineCommit": "45c6e8b45c6b0bc610000a61d77b123ee9878610",
+  "delivery": {
+    "path": "release/win_x64/xlc.dll",
+    "version": "xlang 0.8.0 (0x00000800)",
+    "sha256": "7a72e207fd94cfa25349d3bd8d5a0c0a080de04330b1b626571639360a718417",
+    "previousSha256": "9a17bbf0250a54f55607ddd13c4f488ef17d49f1cefda73d01f9bd71a7f8c119",
+    "bytes": 22898688,
+    "bytesBefore": 22894592,
+    "build": "Incremental relink of local 0.8.0 with the prior toolchain and pinned dependencies. Verified both old GCC objects and eight embedded TCC objects byte-for-byte before rebuilding. Only xlc.dll replaced.",
+    "catalogResources": 2995,
+    "changedEmbeddedObjects": 8,
+    "changedEmbeddedHeaders": [],
+    "previousImage": "D:/GIT/x-lang/build/compile-front-20261215/original-86d1c830-0875-4cce-8919-4bd9f409c58b.dll",
+    "rollbackCopy": "F:/CodexTestData/xl-front-20261215/live/original.dll",
+    "runningProcessNote": "A long-running process retained the old loaded image during the switch. New compiler launches use the verified replacement."
+  },
+  "scope": "Single-import XUI and XGE. Reuse foreign call facts within a signature. Verify overloads in native entry order. Limit ordered parameter searches to the declaration. Skip unrelated initializer lookups, preserve validation of malformed and unordered tables.",
+  "profiling": {
+    "method": "Separate instrumented single XUI import followed by printing its major version. Figures below describe the baseline before optimization.",
+    "typedNodes": 62170,
+    "initializers": 1841,
+    "discardedExperiment": "Preallocating IR nodes and a small child scratch array reduced check CPU by 0 to 1.3 percent and was omitted."
+  },
+  "cli": {
+    "method": "Seconds. Four alternating pairs of fresh processes per command. Median wall time and process CPU. Excludes pacing and running emitted binaries. Concurrent work affects wall time. Negative reductions indicate increases.",
+    "units": "seconds",
+    "rounds": 4,
+    "results": {
+      "xui_single-check": {
+        "wall": {
+          "baseline": 3.5855034999999997,
+          "candidate": 2.9239235,
+          "reductionPercent": 18.5
+        },
+        "cpu": {
+          "baseline": 2.3203125,
+          "candidate": 1.703125,
+          "reductionPercent": 26.6
+        }
+      },
+      "xui_single-build": {
+        "wall": {
+          "baseline": 7.091064,
+          "candidate": 5.728299,
+          "reductionPercent": 19.2
+        },
+        "cpu": {
+          "baseline": 4.890625,
+          "candidate": 4.1328125,
+          "reductionPercent": 15.5
+        }
+      },
+      "code_editing-check": {
+        "wall": {
+          "baseline": 3.3963595,
+          "candidate": 3.046812,
+          "reductionPercent": 10.3
+        },
+        "cpu": {
+          "baseline": 2.3515625,
+          "candidate": 1.78125,
+          "reductionPercent": 24.3
+        }
+      },
+      "code_editing-build": {
+        "wall": {
+          "baseline": 6.487421,
+          "candidate": 5.089543,
+          "reductionPercent": 21.5
+        },
+        "cpu": {
+          "baseline": 4.8046875,
+          "candidate": 3.9375,
+          "reductionPercent": 18.0
+        }
+      },
+      "xge-check": {
+        "wall": {
+          "baseline": 0.514675,
+          "candidate": 0.583544,
+          "reductionPercent": -13.4
+        },
+        "cpu": {
+          "baseline": 0.3203125,
+          "candidate": 0.265625,
+          "reductionPercent": 17.1
+        }
+      },
+      "xge-build": {
+        "wall": {
+          "baseline": 1.8533895,
+          "candidate": 1.740395,
+          "reductionPercent": 6.1
+        },
+        "cpu": {
+          "baseline": 1.4296875,
+          "candidate": 1.21875,
+          "reductionPercent": 14.8
+        }
+      }
+    },
+    "xgeCheckRetest": {
+      "reason": "All first four pairs had higher wall times despite lower median CPU. Added twelve pairs in a separate session after other local validation.",
+      "additionalRounds": 12,
+      "additionalMedians": {
+        "cpu": {
+          "baseline": 0.40625,
+          "candidate": 0.3515625,
+          "reductionPercent": 13.5
+        },
+        "wall": {
+          "baseline": 0.7765865000000001,
+          "candidate": 0.7451675,
+          "reductionPercent": 4.0
+        }
+      },
+      "allSixteenPairs": {
+        "cpu": {
+          "baseline": 0.3671875,
+          "candidate": 0.328125,
+          "reductionPercent": 10.6
+        },
+        "wall": {
+          "baseline": 0.675542,
+          "candidate": 0.7041744999999999,
+          "reductionPercent": -4.2
+        }
+      }
+    }
+  },
+  "regression": {
+    "standaloneIndexTest": "Nonadjacent native overloads, reordered foreign parameters and initializers, invalid span, missing and duplicate initializers.",
+    "rejectedIrMutations": {
+      "projectionOverloads": 10,
+      "arrayProjection": 142,
+      "region": 229,
+      "spanPrefix": 130,
+      "spanRegionPrefix": 55,
+      "borrowedValueRecord": 55
+    },
+    "projectionSuiteRows": 20,
+    "packageSources": 69,
+    "matchingCgenOrDiagnostics": 42,
+    "rejectedFixtures": 7,
+    "matchingGeneratedCAndExe": [
+      "checkbox",
+      "shared",
+      "single",
+      "2048",
+      "code_editing"
+    ],
+    "inputFiles": 296,
+    "identicalInputReportFileLists": true,
+    "matchingCheckboxFrameSha256": "7d77416d365e264ef9ede0d79591303df8694488c098529e19704749389a7f8c",
+    "embeddedCompiler": "stdlib_xlang_embed passed",
+    "releaseAotAndJit": [
+      "console",
+      "xge",
+      "game",
+      "checkbox",
+      "editing"
+    ]
+  },
+  "evidenceRoot": "F:/CodexTestData/xl-front-20261215",
+  "evidenceSha256": {
+    "before.json": "b3cb907a3be22a35573c871000312f8e45c5154e6d6f285a64c5561273f02c33",
+    "candidate/link.rsp": "1d865af0cc4c9bc80446ceb31dc0585136e427a6ed44115c15628421695c0e37",
+    "candidate/tcc_builtin_resources.c.stamp.json": "45a9d7326f6439dd931dae00160cb5422e6601c28a7d3ac7b8246687cd98f002",
+    "ship.log": "218f2e96cdd70c58988293db3c8f4ec78ade41c92ec9f3929d9dd0c3aca7ccee",
+    "whole.log": "9cf33f7585762153fa1787b860d075ebe671188af31df06ee09ce091d8730a8c",
+    "start.log": "82e073b2159ee8cc9fb7a105d6e36769b8526f5d604d0175c11e5756fb8b9333",
+    "detail2.log": "ec74540ebac6364c41e6d84d1305f0601e63bb186c334965c698a751d7e8762a",
+    "post.log": "456530f386bac44a1548e4292eea009c79ad534652f5b178cd7cae10a0b507c1",
+    "reserve-speed.log": "3fd39d3fe2010ff1f4aebf87c2808982c33d302e798e3c11fa7189cc6f04b18f",
+    "combo-speed.log": "d21877ab606e794f9256c974227aaa8b448ad9ee98c4817e444fbc958f331e61",
+    "native.log": "060120741fa90e95103ea99d41ee1a4c9845eccb75b2235da4b18592700b48d8",
+    "native/contracts.exe": "6984fd8338ed09898dc9d45d99035d2bb4371bc34ef85b7824b7ab6ff7226635",
+    "native/link.rsp": "e1e86d884eaa0ff89feca7daf1385dcb4b5f62df4639854d2a34341bbe19694d",
+    "projection/results.json": "ee073dbd443b8f9492b08d5c5265be25544f44e41068c522e320ebfa8db58a00",
+    "out/baseline-input.json": "2f2691901ff78e87d5b5b84cd16d54fbff23c74ea99843c62bdd9ca4f72fe8aa",
+    "out/candidate-input.json": "c63a4bb6fad38c69a29e8dce86d0114c57edff589fb4ce77a7f9203dece9dfe5",
+    "out/diag.json": "1ee6531ced3d6e70a2e76e997893e407b80026918f5f873bbcb08338681b9299",
+    "out/checks.json": "ee64f82a9945d00a49c7522792a59c766109c5e69d2a7529ebd3abfecdbce32c",
+    "proof.log": "dda60500cfeb853962fb5d9fd7a759a104668ae6c47b3f3ec2014d2f7b44f034",
+    "diag.log": "5234af191c1186b16951da07f4562d9c54a9168c96e70d527a8ccb86527291a9",
+    "serial/results.json": "3335574c29a9c52a7dd0f8fbfe41e182994af42459f994e3c795b7a201a5f2ee",
+    "serial.log": "bb59266c6b91ff1ed5a7f83ca4c51d3e2dde14e43e2e090717b14baabd9dc4ee",
+    "accept.log": "2313af67f1dc20a388711addd145939b0a3f3c0cd95f34195614c9f0ba714780",
+    "live/result.json": "7a9ae4066c740afc114b11a78424209c37e3b7b72c2687fd0d65032491647a4f",
+    "budget.json": "7825162ad50f262ea0dc147daa6eae4b63c24a2e875ce3953f414559da02d3ac",
+    "serial.py": "7f5a6d8e1bbf3f79fe2cb12b6a84d3f911705e746d1833f3f1d75bfc08cbccb4",
+    "proof.py": "6caee5abec6327add38a5710a110a50d8d09f24e12ff03e0221513af7e88def8",
+    "diag.py": "8ffdd1dc6644cc2c40c3df5a5f8e98a5a622b835f40f3c9855cdb767bd5ab9ab",
+    "live.py": "6c115dc979ab192e931d507d085a32cc6304bcea99779530f942abef0902048f",
+    "ship.py": "109160d4f3ffaed00dc4dd3d3b5eda552acc2888560bc5c0479ed5c6b44080f2",
+    "native.py": "ae2d137556f3b88a9161d3a08e264efa5816bab402766b71dd05b1156f4ff062",
+    "linklatest.py": "563469f9587910c1ca3b2d6ae9861bab5396e73bb089cc02714fcc390c24dfd0",
+    "whole.py": "a276e106aaf59dabcda7ce263886eb50897f3e923b8d1f40123a87a1641c60e6",
+    "post.py": "515eef960d7a17536b347bd6405bd270c81b220f87f90196f784de7cd135135f",
+    "detail.py": "b6fee719446ddcd1e4f0bf580b260b6d88273366c7150670c0b4bd7f265ce743",
+    "more/results.json": "3f0cc57cf3ba779efdb2624161d1689f36876dbd6df647b351fbb01fe22878e0",
+    "xge-more.log": "0c4437a19559f4eda77cf2769191a801efb03f317cc02f3a6e3660b50092e5cc",
+    "xge_more.py": "00eb43e281a775a44cb43e83cee49f141604340ec7bb4767303435bc6ae8fd7f",
+    "live.log": "cf8be1b92201f1270b6a3fc791ec60a254c5fd5e9f3410328cd7c8f4cc509c2c",
+    "deploy.py": "374633f7688f69c1bed1523559969be69ce49f1cacabffe9c6071dd97b3d8500",
+    "renamecheck.py": "00103d1e6308a181d20411f6b06b5620f6f8e47b43dce7a97ed58e410a2f42ef"
+  }
+}
