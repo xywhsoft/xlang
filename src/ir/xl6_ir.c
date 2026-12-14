@@ -3009,14 +3009,74 @@ static int xl6IrEnsureSymbolSlot(XL6_IrModule* module, XL6_SymbolId symbol)
     return 1;
 }
 
-static const XL6_AstNode* xl6IrFindTypeDecl(const XL6_AstNode* root, const XL6_AstNode* type)
+/* Only the recursive AST import borrows these nodes. Preserve the first match
+ * in source order, including aliases, and never mix ID and spelling lookups. */
+typedef struct XL6_IrAstTypes {
+    const XL6_AstNode* root;
+    xmap aliases, byId, byName;
+    bool indexed;
+} XL6_IrAstTypes;
+
+static int xl6IrIsTypeDecl(const XL6_AstNode* item)
 {
+    return item && (item->kind == XL6_AST_CLASS || item->kind == XL6_AST_PROTOCOL ||
+                    xl6AstKindIsAggregate(item->kind) || item->kind == XL6_AST_ENUM);
+}
+
+static int xl6IrIndexAstType(xmap* map, const void* key, size_t size, const XL6_AstNode* item)
+{
+    bool added;
+    const XL6_AstNode** slot = xrtMapGetOrAdd(map, (xbytesview){key, size}, &added);
+    if ( !slot ) return 0;
+    if ( added ) *slot = item;
+    return 1;
+}
+
+static int xl6IrIndexAstTypes(XL6_IrAstTypes* types)
+{
+    const XL6_AstNode* root = types->root;
+    if ( root->childCount < 64 ) return 1;
+    if ( !xrtMapInit(&types->aliases, sizeof(root)) ) return 0;
+    if ( !xrtMapInit(&types->byId, sizeof(root)) ) {
+        xrtMapUnit(&types->aliases);
+        return 0;
+    }
+    if ( !xrtMapInit(&types->byName, sizeof(root)) ) {
+        xrtMapUnit(&types->byId);
+        xrtMapUnit(&types->aliases);
+        return 0;
+    }
+    types->indexed = true;
+    for ( size_t i = 0; i < root->childCount; ++i ) {
+        const XL6_AstNode* item = root->children[i];
+        if ( !item ) continue;
+        if ( item->kind == XL6_AST_TYPE_ALIAS || item->kind == XL6_AST_EXTERN_TYPE_ALIAS ) {
+            if ( item->text && !xl6IrIndexAstType(&types->aliases, item->text, strlen(item->text), item) ) return 0;
+        } else if ( xl6IrIsTypeDecl(item) ) {
+            if ( item->semanticTypeId != XL6_TYPE_ID_INVALID &&
+                 !xl6IrIndexAstType(&types->byId, &item->semanticTypeId, sizeof(item->semanticTypeId), item) ) return 0;
+            if ( item->text && !xl6IrIndexAstType(&types->byName, item->text, strlen(item->text), item) ) return 0;
+        }
+    }
+    return 1;
+}
+
+static const XL6_AstNode* xl6IrFindTypeDecl(const XL6_IrAstTypes* types, const XL6_AstNode* type)
+{
+    const XL6_AstNode* root = types->root;
     size_t i;
     if ( root == NULL || type == NULL ) return NULL;
+    if ( types->indexed ) {
+        const XL6_AstNode* const* found = NULL;
+        if ( type->semanticTypeId != XL6_TYPE_ID_INVALID )
+            found = xrtMapConstGet(&types->byId, (xbytesview){(const uint8*)&type->semanticTypeId, sizeof(type->semanticTypeId)});
+        else if ( type->text )
+            found = xrtMapConstGet(&types->byName, (xbytesview){(const uint8*)type->text, strlen(type->text)});
+        return found ? *found : NULL;
+    }
     for ( i = 0; i < root->childCount; ++i ) {
         const XL6_AstNode* item = root->children[i];
-        if ( item == NULL || (item->kind != XL6_AST_CLASS && item->kind != XL6_AST_PROTOCOL &&
-                              !xl6AstKindIsAggregate(item->kind) && item->kind != XL6_AST_ENUM) ) continue;
+        if ( !xl6IrIsTypeDecl(item) ) continue;
         if ( type->semanticTypeId != XL6_TYPE_ID_INVALID && item->semanticTypeId == type->semanticTypeId ) return item;
         if ( type->semanticTypeId == XL6_TYPE_ID_INVALID && item->text != NULL && type->text != NULL &&
              strcmp(item->text, type->text) == 0 ) return item;
@@ -3024,10 +3084,9 @@ static const XL6_AstNode* xl6IrFindTypeDecl(const XL6_AstNode* root, const XL6_A
     return NULL;
 }
 
-static XL6_IrTypeKind xl6IrTypeKindFromAst(const XL6_AstNode* root, const XL6_AstNode* type, size_t paramCount)
+static XL6_IrTypeKind xl6IrTypeKindFromAst(const XL6_AstNode* declaration, const XL6_AstNode* type, size_t paramCount)
 {
     if (type && xl6ForeignArrayExtent(type->text, NULL)) return XL6_IR_TYPE_C_ARRAY;
-    const XL6_AstNode* declaration;
     if ( strcmp(type->text, "function") == 0 ) return XL6_IR_TYPE_FUNCTION;
     if ( strcmp(type->text, "__tuple") == 0 ) return XL6_IR_TYPE_TUPLE;
     if ( strcmp(type->text, "weak") == 0 ) return XL6_IR_TYPE_WEAK;
@@ -3035,7 +3094,6 @@ static XL6_IrTypeKind xl6IrTypeKindFromAst(const XL6_AstNode* root, const XL6_As
     if ( type->semanticTypeAbiId == XL6_TYPE_ABI_ID_INVALID && type->semanticTypeId != XL6_TYPE_ID_INVALID )
         return XL6_IR_TYPE_TYPE_PARAM;
     if ( (type->flags & XL6_AST_FLAG_CLASS_HANDLE) != 0 ) return XL6_IR_TYPE_CLASS;
-    declaration = xl6IrFindTypeDecl(root, type);
     if ( declaration != NULL ) {
         if ( declaration->kind == XL6_AST_CLASS ) return XL6_IR_TYPE_CLASS;
         /* The bare declaration names the protocol family; every applied
@@ -3125,8 +3183,9 @@ static XL6_SymbolId xl6IrNativeHandleDestroySymbol(
     return 0;
 }
 
-static XL6_IrTypeId xl6IrInternAstType(XL6_IrModule* module, const XL6_AstNode* root, const XL6_AstNode* type)
+static XL6_IrTypeId xl6IrInternIndexedAstType(XL6_IrModule* module, const XL6_IrAstTypes* types, const XL6_AstNode* type)
 {
+    const XL6_AstNode* root = types->root;
     XL6_AstNode normalized;
     XL6_IrTypeId* params = NULL;
     XL6_IrTypeId* returns = NULL;
@@ -3143,7 +3202,7 @@ static XL6_IrTypeId xl6IrInternAstType(XL6_IrModule* module, const XL6_AstNode* 
     const XL6_AstNode* nominalDeclaration;
     XL6_SymbolId nominalSymbol;
     XL6_IrType* item;
-    type = xl6TypeResolveAlias(root, type);
+    type = xl6TypeResolveAliasIndexed(root, type, types->indexed ? &types->aliases : NULL);
     /* The parser's named-variadic shorthand has no generic argument nodes.
      * Resolve it once at the frontend boundary to the canonical erased Dict,
      * rather than publishing a spelling-only generic with no value witness.
@@ -3160,12 +3219,13 @@ static XL6_IrTypeId xl6IrInternAstType(XL6_IrModule* module, const XL6_AstNode* 
         params = (XL6_IrTypeId*)xrtCalloc(paramCount, sizeof(*params));
         if ( params == NULL ) return XL6_IR_TYPE_INVALID;
         for ( i = 0; i < paramCount; ++i ) {
-            if ( (params[i] = xl6IrInternAstType(module, root, type->children[0]->children[i])) == XL6_IR_TYPE_INVALID ) {
+            if ( (params[i] = xl6IrInternIndexedAstType(module, types, type->children[0]->children[i])) == XL6_IR_TYPE_INVALID ) {
                 xrtFree(params); return XL6_IR_TYPE_INVALID;
             }
         }
     }
-    kind = xl6IrTypeKindFromAst(root, type, paramCount);
+    nominalDeclaration = xl6IrFindTypeDecl(types, type);
+    kind = xl6IrTypeKindFromAst(nominalDeclaration, type, paramCount);
     if ( kind == XL6_IR_TYPE_FUNCTION && paramCount != 0 ) {
         const XL6_AstNode* parameterList = type->children[0];
         parameterModes = (XL6_IrParameterMode*)xrtMalloc(
@@ -3187,7 +3247,6 @@ static XL6_IrTypeId xl6IrInternAstType(XL6_IrModule* module, const XL6_AstNode* 
             }
         }
     }
-    nominalDeclaration = xl6IrFindTypeDecl(root, type);
     nominalSymbol = nominalDeclaration != NULL
         ? nominalDeclaration->semanticSymbolId : XL6_SYMBOL_ID_INVALID;
     XL6_ForeignClassDecl foreign={0};
@@ -3206,7 +3265,7 @@ static XL6_IrTypeId xl6IrInternAstType(XL6_IrModule* module, const XL6_AstNode* 
             XL6_AstNode ownerType={0};ownerType.kind=XL6_AST_TYPE;ownerType.text=ownerDeclaration->text;
             ownerType.semanticTypeId=ownerDeclaration->semanticTypeId;
             ownerType.semanticTypeAbiId=ownerDeclaration->semanticTypeAbiId;
-            foreignOwner=xl6IrInternAstType(module,root,&ownerType);
+            foreignOwner=xl6IrInternIndexedAstType(module,types,&ownerType);
             if(!foreignOwner){xrtFree(params);xrtFree(parameterModes);xrtFree(parameterAbis);return XL6_IR_TYPE_INVALID;}
         }
     }
@@ -3233,7 +3292,7 @@ static XL6_IrTypeId xl6IrInternAstType(XL6_IrModule* module, const XL6_AstNode* 
             return XL6_IR_TYPE_INVALID;
         }
         for ( i = 0; i < returnCount; ++i ) {
-            if ( (returns[i] = xl6IrInternAstType(module, root, type->children[1]->children[i])) == XL6_IR_TYPE_INVALID ) {
+            if ( (returns[i] = xl6IrInternIndexedAstType(module, types, type->children[1]->children[i])) == XL6_IR_TYPE_INVALID ) {
                 xrtFree(params); xrtFree(parameterModes); xrtFree(parameterAbis);
                 xrtFree(returns); return XL6_IR_TYPE_INVALID;
             }
@@ -3282,8 +3341,7 @@ static XL6_IrTypeId xl6IrInternAstType(XL6_IrModule* module, const XL6_AstNode* 
             : XL6_IR_C_ABI_RUNTIME_XVALUE_PTR)
         : (kind == XL6_IR_TYPE_PROTOCOL ||
            (kind == XL6_IR_TYPE_GENERIC_INSTANCE &&
-            xl6IrFindTypeDecl(root, type) != NULL &&
-            xl6IrFindTypeDecl(root, type)->kind == XL6_AST_PROTOCOL))
+            nominalDeclaration != NULL && nominalDeclaration->kind == XL6_AST_PROTOCOL))
         ? XL6_IR_C_ABI_RUNTIME_XVALUE_PTR
         : xl6IrCAbiFromFrontend(type->semanticTypeAbiId, name);
     if ( kind == XL6_IR_TYPE_GENERIC_INSTANCE &&
@@ -3413,6 +3471,12 @@ static XL6_IrTypeId xl6IrInternAstType(XL6_IrModule* module, const XL6_AstNode* 
     }
     module->types.count += 1;
     return (XL6_IrTypeId)module->types.count;
+}
+
+static XL6_IrTypeId xl6IrInternAstType(XL6_IrModule* module, const XL6_AstNode* root, const XL6_AstNode* type)
+{
+    XL6_IrAstTypes types = {.root = root};
+    return xl6IrInternIndexedAstType(module, &types, type);
 }
 
 static int xl6IrNodeContains(
@@ -4704,7 +4768,7 @@ static const XL6_AstNode* xl6IrDeclaredStorageType(const XL6_AstNode* node)
 }
 
 static XL6_IrNodeId xl6IrBuildAstNode(
-    XL6_IrModule* module, const XL6_AstNode* root, const XL6_AstNode* source,
+    XL6_IrModule* module, const XL6_IrAstTypes* types, const XL6_AstNode* source,
     const XL6_AstNode* parent, size_t childIndex, XL6_DiagList* diags, int* ok)
 {
     XL6_IrNodeId id;
@@ -5009,10 +5073,10 @@ static XL6_IrNodeId xl6IrBuildAstNode(
     }
     if ( node->symbol != XL6_SYMBOL_ID_INVALID && module->symbolNodes[node->symbol] == XL6_IR_NODE_INVALID ) module->symbolNodes[node->symbol] = id;
     if ( source->kind == XL6_AST_TYPE && (source->text == NULL || strcmp(source->text, "auto") != 0) )
-        type = xl6IrInternAstType(module, root, source);
+        type = xl6IrInternIndexedAstType(module, types, source);
     if ( source->inferredType != NULL && source->inferredType->kind == XL6_AST_TYPE &&
          source->inferredType->text != NULL && source->inferredType->text[0] != '\0' )
-        type = xl6IrInternAstType(module, root, source->inferredType);
+        type = xl6IrInternIndexedAstType(module, types, source->inferredType);
     if ( type == XL6_IR_TYPE_INVALID && source->kind == XL6_AST_NAME && source->semanticSymbolId != XL6_SYMBOL_ID_INVALID &&
          (size_t)source->semanticSymbolId < module->symbolNodeCapacity ) {
         const XL6_IrNode* declaration = xl6IrNodeGet(module, module->symbolNodes[source->semanticSymbolId]);
@@ -5038,7 +5102,7 @@ static XL6_IrNodeId xl6IrBuildAstNode(
     node->typeValueTarget = XL6_IR_TYPE_INVALID;
     declared = xl6IrDeclaredStorageType(source);
     if ( declared != NULL ) {
-        XL6_IrTypeId storageType = xl6IrInternAstType(module, root, declared);
+        XL6_IrTypeId storageType = xl6IrInternIndexedAstType(module, types, declared);
         if ( storageType == XL6_IR_TYPE_INVALID ) { xl6DiagAdd(diags, source->line, source->column, "typed XLIR cannot intern declaration storage type"); *ok = 0; }
         else node->storageType = storageType;
     }
@@ -5068,7 +5132,7 @@ static XL6_IrNodeId xl6IrBuildAstNode(
         literalType.semanticTypeAbiId = source->semanticTypeAbiId;
         literalType.line = source->line;
         literalType.column = source->column;
-        node->typeValueTarget = xl6IrInternAstType(module, root, &literalType);
+        node->typeValueTarget = xl6IrInternIndexedAstType(module, types, &literalType);
         if ( node->typeValueTarget == XL6_IR_TYPE_INVALID ) {
             xl6DiagAdd(diags, source->line, source->column,
                 "typed XLIR cannot bind a type literal to its exact target TypeId");
@@ -5089,7 +5153,7 @@ static XL6_IrNodeId xl6IrBuildAstNode(
         xl6DiagAdd(diags, source->line, source->column, "typed XLIR child list is out of memory"); *ok = 0;
     }
     for ( i = 0; children != NULL && i < sourceChildCount; ++i ) {
-        children[i] = xl6IrBuildAstNode(module, root, source->children[i], source, i, diags, ok);
+        children[i] = xl6IrBuildAstNode(module, types, source->children[i], source, i, diags, ok);
         if ( children[i] != XL6_IR_NODE_INVALID ) {
             XL6_IrNode* child = (XL6_IrNode*)xl6IrNodeGet(module, children[i]);
             if ( child != NULL ) child->parent = id;
@@ -22317,7 +22381,20 @@ int xl6IrBuildModuleFromAst(XL6_IrModule* module, const XL6_AstNode* root, XL6_D
     errorType.text = "error";
     errorType.semanticTypeAbiId = xl6TypeAbiIdText("xlang.error");
     if ( ok && xl6IrInternAstType(module, root, &errorType) == XL6_IR_TYPE_INVALID ) ok = 0;
-    if ( ok ) module->root = xl6IrBuildAstNode(module, root, root, NULL, 0, diags, &ok);
+    if ( ok ) {
+        XL6_IrAstTypes types = {.root = root};
+        if ( !xl6IrIndexAstTypes(&types) ) {
+            xl6DiagAdd(diags, 0, 0, "cannot allocate XLIR type declaration index");
+            ok = 0;
+        } else {
+            module->root = xl6IrBuildAstNode(module, &types, root, NULL, 0, diags, &ok);
+        }
+        if ( types.indexed ) {
+            xrtMapUnit(&types.byName);
+            xrtMapUnit(&types.byId);
+            xrtMapUnit(&types.aliases);
+        }
+    }
     if ( ok && module->root != XL6_IR_NODE_INVALID &&
          !xl6IrInternDeclaredClassTypes(module, root, diags) ) ok = 0;
     if (ok && !xl6IrClosePointerQualifiers(module)) ok = 0;

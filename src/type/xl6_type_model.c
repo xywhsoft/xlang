@@ -82,6 +82,12 @@ static const XL6_AstNode* xl6TypeFindAlias(const XL6_AstNode* root, const char* 
 
 const XL6_AstNode* xl6TypeResolveAlias(const XL6_AstNode* root, const XL6_AstNode* typeNode)
 {
+    return xl6TypeResolveAliasIndexed(root, typeNode, NULL);
+}
+
+const XL6_AstNode* xl6TypeResolveAliasIndexed(const XL6_AstNode* root,
+    const XL6_AstNode* typeNode, const xmap* aliases)
+{
     int guard;
 
     /*
@@ -93,7 +99,13 @@ const XL6_AstNode* xl6TypeResolveAlias(const XL6_AstNode* root, const XL6_AstNod
         if ( typeNode == NULL || typeNode->kind != XL6_AST_TYPE || typeNode->text == NULL || typeNode->childCount > 0 ) {
             return typeNode;
         }
-        aliasNode = xl6TypeFindAlias(root, typeNode->text);
+        if ( aliases ) {
+            xbytesview key = {(const uint8*)typeNode->text, strlen(typeNode->text)};
+            const XL6_AstNode* const* found = xrtMapConstGet(aliases, key);
+            aliasNode = found ? *found : NULL;
+        } else {
+            aliasNode = xl6TypeFindAlias(root, typeNode->text);
+        }
         if ( aliasNode == NULL || aliasNode->childCount == 0 ) {
             return typeNode;
         }

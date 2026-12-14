@@ -8,6 +8,9 @@
 int xl6TypeParseIntegerMagnitude(const char* text, uint64_t* value);
 
 const XL6_AstNode* xl6TypeResolveAlias(const XL6_AstNode* root, const XL6_AstNode* typeNode);
+/* Optional first-declaration map for repeated queries on an immutable AST. */
+const XL6_AstNode* xl6TypeResolveAliasIndexed(const XL6_AstNode* root,
+    const XL6_AstNode* typeNode, const xmap* aliases);
 const char* xl6TypeCanonicalBuiltinName(const char* name);
 char* xl6TypeToCanonicalString(const XL6_AstNode* root, const XL6_AstNode* typeNode);
 /* Same canonical formatter; NULL on allocation or byte/depth/visit limits. */
