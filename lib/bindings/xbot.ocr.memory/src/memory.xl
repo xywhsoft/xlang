@@ -1,0 +1,151 @@
+import onnx.memory
+import ximage
+import xbot
+
+extern "xbot_ocr_xl_open" @c_cstr(0) @c_cstr(1) @c_cstr(2) @c_cstr(3) @c_cstr(4) func __open(string dll, string det, string cls, string rec, string dict, point error, c_size cap) as point
+extern "xbot_ocr_xl_close" func __close(point engine)
+extern "xbot_ocr_xl_rgb" func __rgb(point engine, point pixels, c_size size, c_int width, c_int height, c_int stride, point error, c_size cap) as point
+extern "xbot_ocr_xl_result_close" func __resultClose(point result)
+extern "xbot_ocr_xl_count" func __count(point result) as c_size
+extern "xbot_ocr_xl_text" func __text(point result, c_size index) as string
+extern "xbot_ocr_xl_score" func __score(point result, c_size index) as c_double
+extern "xbot_ocr_xl_point" func __point(point result, c_size index, c_int pointIndex, c_int axis) as c_double
+extern "xbot_ocr_xl_error" func __error(point error) as string
+
+// Axis-aligned bounds in source-image pixels, not the original quadrilateral.
+export class OCRBox
+    float x = 0.0
+    float y = 0.0
+    float width = 0.0
+    float height = 0.0
+    string text = ""
+    float score = 0.0
+end
+
+export class OCRResult
+    array<OCRBox> boxes = array[]
+    string text = ""
+
+    // Copy geometry into a different coordinate space; never mutates this result.
+    func Translate(int dx, int dy) as OCRResult
+        OCRResult result = OCRResult()
+        result.text = self.text
+        for item in self.boxes
+            OCRBox box = OCRBox()
+            box.x = item.x + float(dx)
+            box.y = item.y + float(dy)
+            box.width = item.width
+            box.height = item.height
+            box.text = item.text
+            box.score = item.score
+            result.boxes.append(box)
+        end
+        return result
+    end
+
+    // Exact, case-sensitive substring within each recognized box, in OCR order.
+    // The returned array is new; its OCRBox objects are shared with this result.
+    func FindText(string query, float minScore = 0.0) as array<OCRBox>
+        if query == "" then throw ValueError "FindText: empty query" end
+        if not (minScore >= 0.0 and minScore <= 1.0) then throw ValueError "FindText: invalid score" end
+        array<OCRBox> found = array[]
+        for box in self.boxes
+            if box.score >= minScore and string.contains(box.text, query) then found.append(box) end
+        end
+        return found
+    end
+
+    // Filter completed whole-image OCR, not crop/re-inference. Half-open ROI;
+    // boxes must have positive area and overlap the ROI by a positive area.
+    func FindTextInRegion(string query, int x, int y, int width, int height, float minScore = 0.0) as array<OCRBox>
+        if x < 0 or y < 0 or width <= 0 or height <= 0 or x > 2147483647 or y > 2147483647 or width > 2147483647 or height > 2147483647 then
+            throw ValueError "FindTextInRegion: invalid region"
+        end
+        array<OCRBox> found = array[]
+        array<OCRBox> matches = self.FindText(query, minScore)
+        float left = float(x)
+        float top = float(y)
+        float right = left + float(width)
+        float bottom = top + float(height)
+        for box in matches
+            float bx = box.x
+            float by = box.y
+            float bw = box.width
+            float bh = box.height
+            if bw > 0.0 and bh > 0.0 and bx < right and by < bottom and bx + bw > left and by + bh > top then
+                found.append(box)
+            end
+        end
+        return found
+    end
+end
+
+// The engine owns sessions. Call Close after use; not safe for concurrent calls.
+export class MemoryOCR
+    private point handle
+    create(string dll, string det, string cls, string rec, string dict)
+        for value in array[dll,det,cls,rec,dict]
+            if value == "" or string.indexOf(value, "\0", false, string.byteLen(value), 1) >= 0 then throw ValueError "OCR: invalid model path" end
+        end
+        Buffer error = Buffer()
+        if not error.resize(1024) then throw MemoryError "OCR: error buffer allocation failed" end
+        self.handle = __open(dll,det,cls,rec,dict,error.data(),c_size(error.len()))
+        if self.handle == null then throw RuntimeError "OCR: " + __error(error.data()) end
+    end
+    func Close()
+        if self.handle != null then
+            __close(self.handle)
+            self.handle = null
+        end
+    end
+    func Image(ximage.RGBImage image) as OCRResult
+        if self.handle == null then throw RuntimeError "OCR: engine is closed" end
+        Buffer rgb = image.Pixels()
+        Buffer error = Buffer()
+        if not error.resize(1024) then throw MemoryError "OCR: error buffer allocation failed" end
+        point result = __rgb(self.handle,rgb.data(),c_size(rgb.len()),c_int(image.Width()),c_int(image.Height()),c_int(image.Width()*3),error.data(),c_size(error.len()))
+        if result == null then throw RuntimeError "OCR: " + __error(error.data()) end
+        try
+            OCRResult output = OCRResult()
+            int count = int(__count(result))
+            int i = 0
+            while i < count
+                string text = __text(result,c_size(i))
+                if text != "" then
+                    OCRBox box = OCRBox()
+                    float left = float(__point(result,c_size(i),0,0))
+                    float right = left
+                    float top = float(__point(result,c_size(i),0,1))
+                    float bottom = top
+                    int p = 1
+                    while p < 4
+                        float x = float(__point(result,c_size(i),c_int(p),0))
+                        float y = float(__point(result,c_size(i),c_int(p),1))
+                        if x < left then left=x end
+                        if x > right then right=x end
+                        if y < top then top=y end
+                        if y > bottom then bottom=y end
+                        p += 1
+                    end
+                    box.x=left
+                    box.y=top
+                    box.width=right-left
+                    box.height=bottom-top
+                    box.text=text
+                    box.score=float(__score(result,c_size(i)))
+                    output.boxes.append(box)
+                    if output.text != "" then output.text += "\n" end
+                    output.text += text
+                end
+                i += 1
+            end
+            return output
+        finally
+            __resultClose(result)
+        end
+    end
+    func Frame(xbot.DeviceFrame frame, int background=0xffffff) as OCRResult
+        auto rgb = ximage.FromRgba(frame.image.CopyRgba(),frame.image.Width(),frame.image.Height(),frame.image.Stride(),background)
+        return self.Image(rgb).Translate(frame.left,frame.top)
+    end
+end

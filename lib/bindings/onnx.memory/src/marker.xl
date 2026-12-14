@@ -1,0 +1,2 @@
+// Internal source-package marker; sessions are used only by the OCR bridge.
+export const int ABI_VERSION = 1

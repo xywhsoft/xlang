@@ -1,0 +1,43 @@
+import xbot.ocr
+
+func main(...) as int
+    string image = env.get("XBOT_OCR_TEST_IMAGE") ?? ""
+    assert image != "" and file.exists(image), "set XBOT_OCR_TEST_IMAGE to the HELLO 123 fixture"
+    xbot.ocr.OCRResult result = xbot.ocr.OCRImage(image)
+    assert result.text == "HELLO123", result.text
+    array<xbot.ocr.OCRBox> boxes = result.boxes
+    assert boxes.length > 0, "expected a text box"
+    xbot.ocr.OCRBox first = boxes[0]
+    assert first.text == "HELLO123"
+    assert first.score > 0.0 and first.score <= 1.0
+    assert first.width > 0.0 and first.height > 0.0
+    assert result.FindText("HELLO").length > 0
+    assert result.FindText("hello").length == 0
+    assert result.FindTextInRegion("HELLO", 0, 0, 800, 200).length > 0
+    assert result.FindTextInRegion("HELLO", 0, 0, 1, 1).length == 0
+    string blank = env.get("XBOT_OCR_TEST_BLANK") ?? ""
+    assert blank != "" and file.exists(blank), "set XBOT_OCR_TEST_BLANK"
+    xbot.ocr.OCRResult empty = xbot.ocr.OCRImage(blank)
+    assert empty.text == "" and empty.boxes.length == 0, "blank image is a successful empty result"
+    assert empty.FindText("HELLO").length == 0
+    // The first result remains usable after subsequent engine/output cleanup.
+    assert first.text == "HELLO123" and result.text == "HELLO123"
+    bool failed = false
+    try
+        xbot.ocr.OCRImage(image + ".missing")
+    catch RuntimeError error
+        failed = true
+    end
+    assert failed, "missing image must raise"
+    bool rejected = false
+    try
+        xbot.ocr.OCRImage(image + "\0hidden")
+    catch ValueError error
+        rejected = true
+    end
+    assert rejected, "embedded NUL must raise"
+    xbot.ocr.OCRResult afterError = xbot.ocr.OCRImage(image)
+    assert afterError.text == "HELLO123", "OCR must recover after errors"
+    println("xbot.ocr real inference: PASS")
+    return 0
+end

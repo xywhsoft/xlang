@@ -1,0 +1,111 @@
+import rapidocr
+
+// Axis-aligned bounds in source-image pixels, not the original quadrilateral.
+export class OCRBox
+    float x = 0.0
+    float y = 0.0
+    float width = 0.0
+    float height = 0.0
+    string text = ""
+    float score = 0.0
+end
+
+export class OCRResult
+    array<OCRBox> boxes = array[]
+    string text = ""
+
+    // Copy geometry into a different coordinate space; never mutates this result.
+    func Translate(int dx, int dy) as OCRResult
+        OCRResult result = OCRResult()
+        result.text = self.text
+        for item in self.boxes
+            OCRBox box = OCRBox()
+            box.x = item.x + float(dx)
+            box.y = item.y + float(dy)
+            box.width = item.width
+            box.height = item.height
+            box.text = item.text
+            box.score = item.score
+            result.boxes.append(box)
+        end
+        return result
+    end
+
+    // Exact, case-sensitive substring within each recognized box, in OCR order.
+    // The returned array is new; its OCRBox objects are shared with this result.
+    func FindText(string query, float minScore = 0.0) as array<OCRBox>
+        if query == "" then throw ValueError "FindText: empty query" end
+        if not (minScore >= 0.0 and minScore <= 1.0) then throw ValueError "FindText: invalid score" end
+        array<OCRBox> found = array[]
+        for box in self.boxes
+            if box.score >= minScore and string.contains(box.text, query) then found.append(box) end
+        end
+        return found
+    end
+
+    // Filter completed whole-image OCR, not crop/re-inference. Half-open ROI;
+    // boxes must have positive area and overlap the ROI by a positive area.
+    func FindTextInRegion(string query, int x, int y, int width, int height, float minScore = 0.0) as array<OCRBox>
+        if x < 0 or y < 0 or width <= 0 or height <= 0 or x > 2147483647 or y > 2147483647 or width > 2147483647 or height > 2147483647 then
+            throw ValueError "FindTextInRegion: invalid region"
+        end
+        array<OCRBox> found = array[]
+        array<OCRBox> matches = self.FindText(query, minScore)
+        float left = float(x)
+        float top = float(y)
+        float right = left + float(width)
+        float bottom = top + float(height)
+        for box in matches
+            float bx = box.x
+            float by = box.y
+            float bw = box.width
+            float bh = box.height
+            if bw > 0.0 and bh > 0.0 and bx < right and by < bottom and bx + bw > left and by + bh > top then
+                found.append(box)
+            end
+        end
+        return found
+    end
+end
+
+// Results own their text and geometry; neither RapidOCR handle escapes this call.
+export func OCRImage(string path) as OCRResult
+    auto engine = rapidocr.RapidOCR()
+    try
+        if not engine.valid() then
+            throw RuntimeError "RapidOCR model sessions are unavailable"
+        end
+        auto output = engine.op_call(path)
+        try
+            if not output.ok() then
+                string reason = output.error()
+                if reason == "" then reason = "RapidOCR returned an error without details" end
+                throw RuntimeError "OCRImage: " + reason
+            end
+            OCRResult result = OCRResult()
+            result.text = output.text()
+            // RapidOCR validates raw boxes/txts/scores and returns rectangles.
+            // Threshold zero retains non-empty recognized text.
+            string itemsJson = output.to_ocr_json(0.0)
+            var items = json.parse(itemsJson)
+            if items == null then
+                throw RuntimeError "OCRImage: invalid RapidOCR result"
+            end
+            for item in items
+                OCRBox box = OCRBox()
+                box.x = float(item["x"])
+                box.y = float(item["y"])
+                box.width = float(item["w"])
+                box.height = float(item["h"])
+                box.text = string(item["Text"])
+                box.score = float(item["Ratio"])
+                result.boxes.append(box)
+            end
+            return result
+        finally
+            output.release()
+        end
+    finally
+        engine.release()
+    end
+end

@@ -1,0 +1,37 @@
+import xbot.ocr.memory
+import ximage
+import xbot
+func main(...) as int
+    bool failed = false
+    try
+        xbot.ocr.memory.MemoryOCR("missing.dll","a","b","c","d")
+    catch RuntimeError error
+        failed = true
+    end
+    assert failed
+    string base = "release/win_x64/extlibs/rapidocr/models/"
+    auto engine = xbot.ocr.memory.MemoryOCR("release/win_x64/extlibs/onnxruntime/bin/onnxruntime.dll",base+"ch_PP-OCRv4_det_infer.onnx",base+"ch_ppocr_mobile_v2.0_cls_infer.onnx",base+"ch_PP-OCRv4_rec_infer.onnx",base+"ppocr_keys_v1.txt")
+    try
+        auto image = ximage.LoadImage("lib/bindings/xbot.ocr/test/fixtures/hello.png")
+        auto result = engine.Image(image)
+        assert string.contains(result.text,"HELLO") and string.contains(result.text,"123")
+        auto frame = xbot.DeviceFrame(xbot.DecodeImage(Buffer(file.readBytes("lib/bindings/xbot.ocr/test/fixtures/hello.png"))), -100, 50)
+        auto translated = engine.Frame(frame)
+        assert translated.text == result.text and translated.boxes.length == result.boxes.length
+        assert translated.boxes[0].x == result.boxes[0].x - 100.0 and translated.boxes[0].y == result.boxes[0].y + 50.0
+        auto blank = ximage.LoadImage("lib/bindings/xbot.ocr/test/fixtures/blank.png")
+        assert engine.Image(blank).boxes.length == 0
+        println("memory frame OCR: " + translated.text)
+    finally
+        engine.Close()
+    end
+    engine.Close()
+    failed = false
+    try
+        engine.Image(ximage.LoadImage("lib/bindings/xbot.ocr/test/fixtures/blank.png"))
+    catch RuntimeError error
+        failed = true
+    end
+    assert failed
+    return 0
+end

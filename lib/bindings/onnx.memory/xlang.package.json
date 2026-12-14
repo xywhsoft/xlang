@@ -1,0 +1,9 @@
+{
+  "format": "xlang-package-1",
+  "name": "onnx.memory",
+  "version": "0.1.0",
+  "abiVersion": "1",
+  "kind": "xlang-extlib",
+  "artifact": {"kind": "source", "cSources": ["native/onnx_memory.c"], "includeDirs": ["include", "vendor"], "xrtModules": ["XRT_MODULE_UNICODE"], "xlSources": ["src/marker.xl"]},
+  "links": [], "loadlibs": [], "dependencies": []
+}

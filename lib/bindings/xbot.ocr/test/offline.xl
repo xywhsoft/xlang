@@ -1,0 +1,56 @@
+import xbot.ocr
+
+func main(...) as int
+    xbot.ocr.OCRResult result = xbot.ocr.OCRResult()
+    xbot.ocr.OCRBox one = xbot.ocr.OCRBox()
+    one.text = "HELLO123"
+    one.score = 0.9
+    one.x = 10.0
+    one.y = 20.0
+    one.width = 30.0
+    one.height = 10.0
+    result.boxes.append(one)
+    xbot.ocr.OCRBox two = xbot.ocr.OCRBox()
+    two.text = "HELLO"
+    two.score = 0.5
+    two.x = 40.0
+    two.y = 20.0
+    two.width = 10.0
+    two.height = 10.0
+    result.boxes.append(two)
+    auto mapped = result.Translate(-100, 50)
+    assert mapped.boxes.length == 2 and mapped.boxes[0].x == -90.0 and mapped.boxes[0].y == 70.0
+    assert mapped.boxes[0].width == 30.0 and mapped.boxes[0].text == "HELLO123"
+    mapped.boxes[0].x = 100.0
+    assert result.boxes[0].x == 10.0
+    assert result.FindText("HELLO").length == 2
+    assert result.FindText("hello").length == 0
+    assert result.FindText("123", 0.9).length == 1
+    assert result.FindText("HELLO", 0.6).length == 1
+    assert result.FindTextInRegion("HELLO", 0, 20, 40, 10).length == 1
+    assert result.FindTextInRegion("HELLO", 40, 20, 10, 10).length == 1
+    assert result.FindTextInRegion("HELLO", 0, 30, 100, 2).length == 0
+    bool rejected = false
+    try
+        result.FindText("")
+    catch ValueError e
+        rejected = true
+    end
+    assert rejected
+    rejected = false
+    try
+        result.FindTextInRegion("x", 0, 0, 0, 1)
+    catch ValueError e
+        rejected = true
+    end
+    assert rejected
+    rejected = false
+    try
+        result.FindText("x", 1.1)
+    catch ValueError e
+        rejected = true
+    end
+    assert rejected
+    println("xbot.ocr offline find: PASS")
+    return 0
+end
