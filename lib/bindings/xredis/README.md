@@ -1,6 +1,6 @@
 # xredis 命令、回复、发布订阅、客户端与连接池
 
-从 `import "xredis" as redis` 开始。前八个示例只处理内存中的数据，后九个在本机回环地址分配临时端口，均无需安装 Redis。先学命令和回复，练习辨认推送消息，再建立单条 TCP 或 TLS 连接，最后练习复用和补建连接。旧 `redis` 的动态回复接口和快捷命令仍在迁移范围内。
+从 `import "xredis" as redis` 开始。前八个示例只处理内存中的数据，后十个在本机回环地址分配临时端口，均无需安装 Redis。先学命令和回复，练习辨认推送消息，再建立单条 TCP 或 TLS 连接，再练习复用和补建连接，最后让一条连接专门接收订阅消息。旧 `redis` 的动态回复接口和快捷命令仍在迁移范围内。
 
 ## 按顺序练习
 
@@ -22,6 +22,7 @@
 15. [借出与归还](examples/pool_lease.xl) 用同一条连接先后取得两次独占租约。观察 `returnToPool()` 与 `closed()` 的先后关系。预期输出 `one connection, two leases`。
 16. [共享连接](examples/shared_pool.xl) 先后提交 PING 和 ECHO，先等第二个结果，再检查两个回复。预期输出 `shared PING and ECHO completed`。
 17. [自动补连](examples/pool_refill.xl) 把第 15 课的归还改为中止。再次借出时，连接池仍只有一个槽位，累计已连通两条连接。预期输出 `one slot, two connections`。
+18. [接收天气消息](examples/subscriber_weather.xl) 把第 7 课的内存示例换成真实回环连接。等待订阅确认，再检查可读通知并从推送队列取得消息，输出 `weather rain`。
 
 在仓库根目录使用源码候选时，指定包含本包的目录。下面用 PowerShell 保留原有包搜索路径设置。
 
@@ -46,6 +47,7 @@ try {
     ./release/win_x64/xl.exe run lib/bindings/xredis/examples/pool_lease.xl
     ./release/win_x64/xl.exe run lib/bindings/xredis/examples/shared_pool.xl
     ./release/win_x64/xl.exe run lib/bindings/xredis/examples/pool_refill.xl
+    ./release/win_x64/xl.exe run lib/bindings/xredis/examples/subscriber_weather.xl
 } finally {
     $env:XLANG_PACKAGE_PATH = $old
 }
@@ -213,6 +215,18 @@ end
 
 可在工厂之后传入无参清理回调。创建被拒绝时，调用方仍负责清理。创建成功后，池停止重试并清理完连接才执行一次清理回调。等 `closed()` 完成后再关闭解析器和引擎。保留池引用还能读取 `connectInfo()`，其中 `Connected` 是累计成功次数，`Failures` 也计入运行期间因中止租约而退役的连接。补连不会重放旧命令。若断线时写操作的 `Delivery` 是 `XREDIS_MAY_HAVE_EXECUTED`，先核实业务结果，避免重复写入。
 
+## 专用订阅连接
+
+先等待 `client.ready()`，确认客户端处于空闲状态，再调用 `client.subscriberStart()`。默认最多登记 4096 个订阅，名称总计最多 1 MiB。需要调整时，先设置 `Client.subscriberConfigInit()` 返回的配置。启动成功后，该连接专供订阅使用，直到关闭。连接仍忙或已进入订阅模式会返回 `XREDIS_ADMISSION_OVERLOADED`，已关闭会返回 `XREDIS_ADMISSION_CLOSED`，无效配置与分配失败会抛出原生错误。
+
+`SubscriberRequest.allocate()` 创建可复用的请求。用 `subscriberCommandAsync` 提交命令后调用 `waitFor`，或者在引擎工作线程外调用同步的 `subscriberCommand`。两种方法均返回准入状态。若返回 `XREDIS_ADMISSION_ERROR`，调用请求的 `raiseAdmissionError()` 读取诊断。准入后用 `poll()` 检查实际结果，登记超限可能产生 `XREDIS_REQUEST_LIMIT` 和 `XREDIS_NOT_SENT`。取消已发送的命令后，服务端的订阅仍可能变化。复用前调用 `clear()`，用完调用 `close()`。
+
+`Acknowledged` 统计本次命令已确认的名称，包括重复项。`Subscriptions` 和 `ShardSubscriptions` 分别统计普通订阅与分片订阅。请求的 `reply()` 单独持有最后的确认、PONG 或服务端错误。用 `client.subscriberInfo()` 查看当前登记表和消息计数。原生库不自动重连或重放。
+
+消息进入推送队列。通过 `client.subscriberReadable(signal)` 登记由 `SubscriberReadable.allocate()` 创建的观察对象。多个观察者可以同时醒来，取消息前仍要检查队列。复用观察对象前先 `clear()`，最终调用 `close()`。如果连接关闭后队列仍有消息，可以继续读取。队列排空且连接已关闭时，再次登记会返回 `XREDIS_ADMISSION_CLOSED`。
+
+用 `client.takePush()` 每次取一条，或用 `ReplyBatch.allocate(c_size(8))` 预留八个位置，再调用 `client.subscriberTakeBatch(batch)`。返回值为本次取出的数量，队列空时返回 0。两种方法共享同一个先进先出队列。用 `batch.next()` 逐条取得回复，用完分别 `release()`。`batch.pending` 表示尚未取出的数量。再次填充前须取完或显式 `clear()`。清空或关闭批次只释放尚未取出的引用。
+
 ## 源码来源
 
-`vendor/xredis.h` 和 `vendor/LICENSE` 是 XRT 的原始合并头和 MIT 许可证。当前候选以 `c15d9793` 为基线，复核 `cfeac8be` 时 Redis 产品源码树、两个合并头和许可证均未变化。包版本标识用于 xlang 发行格式。
+`vendor/xredis.h` 和 `vendor/LICENSE` 是 XRT 的原始合并头和 MIT 许可证。当前接入基线为 `9a169026`，原生包中的 `upstream.json` 记录构建版本和校验值。包版本标识用于 xlang 发行格式。

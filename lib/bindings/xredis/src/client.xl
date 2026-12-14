@@ -365,6 +365,14 @@ export extern "XL6RedisClient*" class Client @header("xlang_xredis_client.h") @l
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func release()
     extern "xl6RedisClientReady" @no_raise @c_result("owned_view") @factory(1,0,_destroyReady) func ready() as Ready
     extern "xl6RedisClientClosed" @no_raise @c_result("owned_view") @factory(1,0,_destroyClosed) func closed() as Closed
+    static extern "xl6RedisSubscriberConfigInit" @no_raise @c_output(0,1) func subscriberConfigInit() as SubscriberConfig
+    extern "xl6RedisSubscriberStart" @no_raise @c_null(1,"const xredissubscriberconfig*") @c_output(2,1) func subscriberStart() as c_int
+    extern "xl6RedisSubscriberStart" @no_raise @c_ref(0) @c_output(2,1) func subscriberStart(SubscriberConfig config) as c_int
+    extern "xl6RedisSubscriberInfo" @no_raise @c_output(1,1) @c_output_size(1,"Size") func subscriberInfo() as SubscriberInfo
+    extern "xl6RedisSubscriberCommand" @no_raise @c_array_group(2,1,1,"size_t",2) @c_array_record(2,"xbytesview") @c_array_span_field(2,"Data","Size",0,"const uint8_t*","size_t") func subscriberCommand(c_uint command, array<bytes> names, int count, int64 timeout, SubscriberRequest result) as c_int
+    extern "xl6RedisSubscriberCommandAsync" @no_raise @c_array_group(2,1,1,"size_t",2) @c_array_record(2,"xbytesview") @c_array_span_field(2,"Data","Size",0,"const uint8_t*","size_t") func subscriberCommandAsync(c_uint command, array<bytes> names, int count, int64 timeout, SubscriberRequest result) as c_int
+    extern "xl6RedisSubscriberReadable" @no_raise func subscriberReadable(SubscriberReadable signal) as c_int
+    extern "xl6RedisSubscriberTakeBatch" @no_raise @c_output(2,1) func subscriberTakeBatch(ReplyBatch batch) as c_size
     extern "xl6RedisClientInfo" @no_raise @c_output(1,1) @c_output_size(1,"Size") func info() as ClientInfo
     extern "xl6RedisClientClose" @no_raise @c_result("bool_status") func close()
     extern "xl6RedisClientTakePush" @no_raise @c_result("owned_view") @factory(1,0,_releaseReply) func takePush() as Reply?

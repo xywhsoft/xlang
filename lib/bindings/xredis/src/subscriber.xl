@@ -1,0 +1,60 @@
+export extern "xredissubscriberconfig" struct SubscriberConfig @header("xlang_xredis_client.h")
+    c_size Size
+    c_size MaxSubscriptions
+    c_size MaxNameBytes
+end
+
+export extern "xredissubscriberinfo" struct SubscriberInfo @header("xlang_xredis_client.h")
+    c_size Size
+    c_size Entries
+    c_size NameBytes
+    c_size RegistryBytes
+    uint64 Subscriptions
+    uint64 ShardSubscriptions
+    uint64 Acknowledgements
+    uint64 Messages
+    uint64 Sidebands
+end
+
+export extern "XL6RedisSubscriberResult" struct SubscriberResult @header("xlang_xredis_client.h")
+    RequestResult Request
+    c_size Acknowledged
+    uint64 Subscriptions
+    uint64 ShardSubscriptions
+end
+
+extern "xl6RedisRequestDestroy" @header("xlang_xredis_client.h") @no_raise @nonblocking @c_result("local_drop") func _destroySubscriberRequest(SubscriberRequest request)
+extern "xl6RedisRequestDestroy" @header("xlang_xredis_client.h") @no_raise @nonblocking @c_result("local_drop") func _destroySubscriberReadable(SubscriberReadable request)
+extern "xl6RedisReplyBatchDestroy" @header("xlang_xredis_client.h") @no_raise @nonblocking @c_result("local_drop") func _destroyReplyBatch(ReplyBatch batch)
+
+export extern "XL6RedisRequest*" class SubscriberRequest @header("xlang_xredis_client.h") @lifetime("owned") @policy("xl6RedisSubscriberRequestPolicy")
+    native point handle
+    static extern "xl6RedisRequestAllocate" @no_raise @c_result("owned_view") @factory(0,0,_destroySubscriberRequest) func allocate() as SubscriberRequest
+    extern "xl6RedisRequestWaitFor" @no_raise func waitFor(int64 timeout=-1) as c_int
+    extern "xl6RedisRequestCancel" @no_raise func cancel() as bool
+    extern "xl6RedisSubscriberPoll" @no_raise @c_outputs(-1,1) func poll() as (c_int,SubscriberResult)
+    extern "xl6RedisRequestReply" @no_raise @c_result("owned_view") @factory(1,0,_releaseReply) func reply() as Reply?
+    extern "xl6RedisRequestRaiseAdmissionError" @no_raise @c_result("bool_status") func raiseAdmissionError()
+    extern "xl6RedisRequestRaiseCause" @no_raise @c_result("bool_status") func raiseCause()
+    extern "xl6RedisRequestClear" @no_raise func clear()
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "XL6RedisRequest*" class SubscriberReadable @header("xlang_xredis_client.h") @lifetime("owned") @policy("xl6RedisSubscriberReadablePolicy")
+    native point handle
+    static extern "xl6RedisRequestAllocate" @no_raise @c_result("owned_view") @factory(0,0,_destroySubscriberReadable) func allocate() as SubscriberReadable
+    extern "xl6RedisRequestWaitFor" @no_raise func waitFor(int64 timeout=-1) as c_int
+    extern "xl6RedisRequestRaiseAdmissionError" @no_raise @c_result("bool_status") func raiseAdmissionError()
+    extern "xl6RedisRequestClear" @no_raise func clear()
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "XL6RedisReplyBatch*" class ReplyBatch @header("xlang_xredis_client.h") @lifetime("owned") @policy("xl6RedisReplyBatchPolicy")
+    native point handle
+    static extern "xl6RedisReplyBatchAllocate" @no_raise @c_result("owned_view") @factory(1,0,_destroyReplyBatch) func allocate(c_size capacity) as ReplyBatch
+    extern "Capacity" @c_field get capacity() as c_size
+    extern "Pending" @c_field get pending() as c_size
+    extern "xl6RedisReplyBatchNext" @no_raise @c_result("owned_view") @factory(1,0,_releaseReply) func next() as Reply?
+    extern "xl6RedisReplyBatchClear" @no_raise func clear()
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

@@ -106,7 +106,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 3 | `xsmtp` | `xmail` | 已核对 43 个 C 函数，依赖 25 个邮件符号。独立包和 SMTP 语言接口待接入。 |
 | 4 | `xcron` | | 表达式与日历的 9 个原生入口通过双端 JIT、独立 AOT、分配失败及成本对照。调度器的 7 个入口在隔离原型中完成双端 AOT 和 Linux JIT，Windows JIT 待解决。本地时区和旧 `crontab` 迁移待完成 |
 | 4 | `xmqtt` | | 228 个原生入口已纳入双端动态库与静态归档候选。TCP、TLS、WS 和 WSS 客户端覆盖数字地址、主机名、预设端点、会话、持久化及 MQTT 5 增强认证。自动重连支持按代租约、订阅意图和原生日志恢复。TCP、TLS、WS 和 WSS 服务端支持混合监听、原生授权、TLS 证书策略和 MQTT 5 增强认证。服务端支持离线快照恢复、保留消息在线提交、在线会话及合并事务。客户端已升级流移交以及旧 `mqtt` 迁移继续处理。历史 Inbox 恢复沿用原生离线接口 |
-| 4 | `xredis` | | 已核对 215 个原生函数，映射 93 个函数、147 个常量、190 个字段和 3 种回调。双平台候选覆盖命令、回复、发布订阅编解码、TCP、拨号、事务、WATCH、TLS、客户端证书、独占池和共享池、租约、ASKING 与自动补连。其余 122 个函数、旧包退役和正式交付待完成。[发布订阅回执](../dev/release-materials/provenance/xrt-xredis-pubsub-candidate-20261214.json) |
+| 4 | `xredis` | | 已核对 215 个原生函数，映射 100 个函数、147 个常量、206 个字段和 3 种回调。双平台候选覆盖命令、回复、发布订阅编解码、托管订阅、可读通知、批量读取、TCP、拨号、事务、WATCH、TLS、客户端证书、独占池和共享池、租约、ASKING 与自动补连。其余 115 个函数、旧包退役和正式交付待完成。[托管订阅回执](../dev/release-materials/provenance/xrt-xredis-subscriber-candidate-20261215.json) |
 | 4 | `xrpc` | | 按模块核对客户端和双向通信 |
 | 4 | `xrudp` | | 独立验证可靠传输和资源退场 |
 | 4 | `xssh` | | 升级现有源码绑定并补齐接口 |
@@ -720,6 +720,34 @@ python tools/check_xredis_bench.py --xl $xl --workload connect --linkage dynamic
 ```powershell
 python tools/check_xredis_bench.py --xl $xl --workload pubsub --linkage static --pairs 11 --warm 512 --out "$out/pubsub-static"
 python tools/check_xredis_bench.py --xl $xl --workload pubsub --linkage dynamic --pairs 11 --warm 512 --out "$out/pubsub-dynamic"
+```
+
+## xredis 托管订阅与批量读取
+
+[天气频道示例](../lib/bindings/xredis/examples/subscriber_weather.xl)将空闲连接交给订阅器，从回环对端收到确认和一条消息，打印 `weather rain`。订阅请求和可读通知分别由 `SubscriberRequest`、`SubscriberReadable` 持有。通知仅表示队列可读或连接已关闭，不为观察者保留消息。[批量读取用例](../lib/bindings/xredis/test/subscriber_contract.xl)演示如何复用 `ReplyBatch`。队列为空时返回 0 并保留原错误，批内有未读回复时拒绝覆盖。`next()` 每次移交一个回复，`clear()` 和 `close()` 只释放未读的部分。
+
+[双平台验收回执](../dev/release-materials/provenance/xrt-xredis-subscriber-candidate-20261215.json)锁定 XRT `9a169026`。本阶段增加 7 个原生函数，累计覆盖 100/215 个函数、147 个常量、31 个结构的 206 个字段和 3 种回调。订阅集合、恢复回放和会话管理仍待接入。
+
+- Windows 和 Linux 各从 51 个文件的归档恢复，逐项核对 249 份编译输入报告。每端 36 组测试和 18 个示例通过源码 JIT 和独立 AOT，共执行 108 次。恢复包的自动、动态、静态链接及不兼容宿主验证共执行 327 次。另有 128 次复跑，三个共享模块分别在静态和动态链接下连续调用两次后卸载。
+- [真实 Redis 8.0.5 测试](../lib/bindings/xredis/test/client_interop.xl)在每端执行 12 次，覆盖 RESP2、RESP3，明文、TLS、双向 TLS，以及数字地址、DNS 和地址列表。使用带零字节的名称验证普通、模式、分片订阅，核对发布、全部退订、批量读取和关闭后的状态。
+- [分配失败测试](../lib/bindings/xredis/test/subscriber_allocations.xl)覆盖批容器、订阅启动、通知、名称描述符和原生请求。领取回复时若返回对象预分配失败，原有两条回复仍可读取。每端静态和动态各加测 32 轮，各记录 192 次分配和 192 次释放。另拒绝 13 种 C 声明偏差、6 种字段宽度偏差和 8 种错误实参。
+- [回滚测试](../lib/bindings/xredis/test/subscriber_failures.xl)最初在收到 `NOT_SENT` 后立即检查注册表，Windows 诊断版 32 次中有 3 次抢在物理清理完成前读取。现在等对端收到下一条 PING 后检查条目数、名称字节和订阅数均已归零，Windows JIT 连续 32 次通过。
+- 18 组上游 C 测试实际引用 79 个函数，未启用通知模块的私有探针。Windows 首次完整运行的 `test_dial` 报 `atomic wait expired`。原样单跑时 JIT 4 次均失败，独立 AOT 4 次中失败 1 次。带跟踪的 3 次未复现，原样完整重跑通过 1 次。这个间歇性超时的原因仍待确认。
+
+[手写 C](../lib/bindings/xredis/bench/subscriber_reference.c) 与 [xlang](../lib/bindings/xredis/bench/subscriber.xl) 交替启动 11 对独立进程，每个进程先执行一次，再重复 32 次。收发计时包含建立客户端、启用订阅、确认、可读通知、领取批内消息、比较及关闭。状态查询复用已有连接，分别测量活跃和物理关闭后的查询。表内为每次操作的耗时中位数，按 C / xlang 排列，单位为微秒。
+
+| 平台与链接 | 收发首次 | 收发重复 | 活跃查询重复 | 关闭后查询重复 |
+| --- | --- | --- | --- | --- |
+| Windows 静态 | 2172.5 / 1581.3 | 344.353 / 197.906 | 0.088 / 1.403 | 0.091 / 1.469 |
+| Windows 动态 | 1221.5 / 1672.7 | 177.891 / 244.750 | 0.091 / 1.781 | 0.097 / 1.681 |
+| Linux 静态 | 667.4 / 712.1 | 188.991 / 203.038 | 0.047 / 0.531 | 0.047 / 0.556 |
+| Linux 动态 | 684.4 / 811.3 | 223.872 / 461.391 | 0.094 / 1.269 | 0.097 / 1.175 |
+
+按各组合的分配中位数相减，xlang 首次收发多 8 至 36 次分配，重复收发平均每次多 5.375 至 5.5 次。计数含对端活动，计时也受并行构建影响。C 使用栈上槽位和借用视图。xlang 另有句柄借用、命令与通知对象、批容器、输入描述符、错误保存和恢复、返回对象预分配及结果转换，并复制 1 字节频道和 3 字节消息。关闭后查询的 xlang 分配中位数为零，仍有调用和状态转换开销。这些数据不足以证明零开销。
+
+```powershell
+python tools/check_xredis_bench.py --xl $xl --workload subscriber --linkage static --pairs 11 --warm 32 --out "$out/subscriber-static"
+python tools/check_xredis_bench.py --xl $xl --workload subscriber --linkage dynamic --pairs 11 --warm 32 --out "$out/subscriber-dynamic"
 ```
 
 ## xwork 原生接口与依赖

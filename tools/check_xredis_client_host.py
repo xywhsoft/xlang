@@ -18,6 +18,11 @@ from stage_xjwt_dynamic import write_text, xrt_imports
 
 
 CASES = {
+    "test_subscriber": ("subscriber native: pipelined ACK correlation, binary/duplicate/empty names, separate counts, "
+                        "unordered unsubscribe-all, messages, late cancel/timeout, malformed ACKs, server error, "
+                        "overflow/lifetime and constructor/owner OOM rollback"),
+    "test_subscriber_notify": ("subscriber notifications: shared epochs, batch FIFO, cancelable private waits, "
+                               "owner callbacks/rearm, close/retained queues, allocation-prefix rollback and streaming"),
     "test_pubsub": ("Pub/Sub wire: all ACK/message families, binary/empty/null/counts, contextual PONG, "
                     "exact atomic commands, fragmentation, attributes, aliases and zero-heap ownership"),
     "test_pool_connect": ("automatic pools: bounded setup/refill, jittered retry, hard deadlines, "
@@ -56,15 +61,15 @@ POOL_HEADERS = {
 GUARDS = {f"if defined(XREDIS_FEATURE_XREDIS_{name})" for name in
           ("CLIENT", "DIAL", "TRANSACTION", "WATCH", "TLS", "TLS_AUTH", "POOL", "POOL_SHARED",
            "POOL_ASKING", "POOL_SHARED_ASKING", "POOL_TRANSACTION", "POOL_WATCH",
-           "POOL_CONNECT", "POOL_SHARED_CONNECT", "PUBSUB")}
-PUBLIC = r"xredis(?:Client|Watch|Pool|Lease|SharedPool|PubSub)[A-Z]\w+"
+           "POOL_CONNECT", "POOL_SHARED_CONNECT", "PUBSUB", "SUBSCRIBER", "SUBSCRIBER_NOTIFY")}
+PUBLIC = r"xredis(?:Client|Watch|Pool|Lease|SharedPool|PubSub|Subscriber)[A-Z]\w+"
 INFERENCE = "tests/fixtures/tls_host_inference.h"
 FIXTURES = ("tests/fixtures/tls_server.h", "tests/fixtures/tls_identity_legacy.h",
             "tests/fixtures/x509_legacy_cert.h", f"{TESTS}/support/tls_peer.h", "include/xrt/core.h")
 MODULES = ("CORE", "ATOMIC", "NUMBER_FLOAT", "NUMBER_INTEGER", "FUTURE", "NET_TCP_DIAL", "THREAD",
            "TLS_STREAM", "TLS_CLIENT_RESUME", "TLS_RECORD_AES", "TLS_RECORD_CHACHA", "TLS_SCHEDULE_SHA256",
            "TLS_SCHEDULE_SHA384", "TLS_KEY_EXCHANGE_X25519", "TLS_KEY_EXCHANGE_P256", "TLS_KEY_EXCHANGE_P384",
-           "TLS_CLIENT_AUTH", "TLS_IDENTITY_RSA", "MEMORY_STATS")
+           "TLS_CLIENT_AUTH", "TLS_IDENTITY_RSA", "MEMORY_STATS", "HASH64")
 PREAMBLE = "".join(f"#define XRT_MODULE_{name}\n" for name in MODULES) + """\
 #include <xrt.h>
 #define XREDIS_MODULE_XREDIS_DIAL
@@ -74,7 +79,7 @@ PREAMBLE = "".join(f"#define XRT_MODULE_{name}\n" for name in MODULES) + """\
 #define XREDIS_MODULE_XREDIS_POOL_TRANSACTION
 #define XREDIS_MODULE_XREDIS_POOL_SHARED_ASKING
 #define XREDIS_MODULE_XREDIS_POOL_SHARED_CONNECT
-#define XREDIS_MODULE_XREDIS_PUBSUB
+#define XREDIS_MODULE_XREDIS_SUBSCRIBER_NOTIFY
 #include <xredis.h>
 """
 IMPLEMENTATION = """\
@@ -142,8 +147,15 @@ def expect_run(command, work, env, case):
             raise ValueError(f"unexpected {case} output: {text}")
         return {"backend": None, "output": text}
     match = re.search(r"^redis local peer backend: (\S+)$", text, re.M)
-    prefix = "[PASS]" if case == "test_tls_host" else "[PASS] " if case.startswith("test_pool") else "[PASS] xredis "
+    prefix = "[PASS]" if case == "test_tls_host" else "[PASS] " if case.startswith(("test_pool", "test_subscriber")) else "[PASS] xredis "
     notices = ["[HOST NOTICES] old=0 new=0"] * 16 if case == "test_tls_host" else []
+    if case == "test_subscriber_notify":
+        # notifyOOM tests 2048 budgets. Signal delivery can precede Promise
+        # release. Upstream separately checks zero live bytes after the owner turn.
+        tails = re.search(r"^epoch_post_signal_tails_observed: ([0-9]+)$", text, re.M)
+        if not tails or int(tails[1]) > 2048:
+            raise ValueError(f"unexpected subscriber readiness observations: {text}")
+        notices.append(tails[0])
     if not match or sorted(text.splitlines()) != sorted(
             [match[0], *notices, prefix + CASES[case], "xredis host done"]):
         raise ValueError(f"unexpected {case} output: {text}")
@@ -236,6 +248,7 @@ def check(xl, xrt, ref, out):
     # The split-header includes in the tests refer to the two already
     # loaded, byte-verified amalgamations. Do not mix in a second SDK.
     for path, header in (("xredis/pool_asking.h", "xredis.h"), ("xredis/pubsub.h", "xredis.h"),
+                         ("xredis/subscriber.h", "xredis.h"), ("xredis/subscriber_notify.h", "xredis.h"),
                          ("xrt/memory.h", "xrt.h")):
         target = source / path
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -304,10 +317,16 @@ def check(xl, xrt, ref, out):
         if case in ("test_client", "test_client_init", "test_dial", "test_pool_connect", "test_pubsub"):
             for path in FIXTURES:
                 required.remove(source / path)
-        if case in ("test_client", "test_client_init", "test_pool_connect", "test_pubsub"):
+        if case in ("test_client", "test_client_init", "test_pool_connect", "test_pubsub",
+                    "test_subscriber", "test_subscriber_notify"):
             required.remove(source / TESTS / "support/dial_peer.h")
-        if case in ("test_client", "test_pool_connect", "test_pubsub"):
+        if case in ("test_client", "test_pool_connect", "test_pubsub",
+                    "test_subscriber", "test_subscriber_notify"):
             required.remove(source / TESTS / "support/client_init_peer.h")
+        if case.startswith("test_subscriber"):
+            required.append(source / "xredis/subscriber.h")
+        if case == "test_subscriber_notify":
+            required.extend([source / "xredis/subscriber_notify.h", source / TESTS / "test_subscriber.c"])
         if case == "test_pubsub":
             required.remove(source / TESTS / "support/client_peer.h")
             required.extend([source / "xredis/pubsub.h", source / "xrt/memory.h"])

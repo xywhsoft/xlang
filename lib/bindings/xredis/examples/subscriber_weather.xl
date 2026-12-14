@@ -1,0 +1,79 @@
+import "xredis" as redis
+
+func watchWeather(redis.Client client, TcpStream peer)
+    auto ready = client.ready()
+    assert ready.waitFor(5000) == redis.XWAIT_OK
+    ready.close()
+    // A ready, idle client can become a dedicated subscriber until close.
+    assert client.subscriberStart() == redis.XREDIS_ADMISSION_ACCEPTED
+    auto request = redis.SubscriberRequest.allocate()
+    auto signal = redis.SubscriberReadable.allocate()
+    try
+        assert client.subscriberReadable(signal) == redis.XREDIS_ADMISSION_ACCEPTED
+        auto status = client.subscriberCommandAsync(redis.XREDIS_PUBSUB_CMD_SUBSCRIBE, [b"weather"], -1, 5000, request)
+        if status == redis.XREDIS_ADMISSION_ERROR then request.raiseAdmissionError() end
+        assert status == redis.XREDIS_ADMISSION_ACCEPTED
+
+        // The local peer confirms one subscription and delivers one message.
+        bytes expected = b"*2\r\n$9\r\nSUBSCRIBE\r\n$7\r\nweather\r\n"
+        bytes wire = b""
+        while wire.length < expected.length
+            bytes chunk = peer.recv(expected.length - wire.length, 5000)
+            assert chunk.length > 0
+            wire = wire + chunk
+        end
+        assert wire == expected
+        assert peer.send(b"*3\r\n+subscribe\r\n+weather\r\n:1\r\n*3\r\n+message\r\n+weather\r\n+rain\r\n") == NetStatus.ok
+
+        assert request.waitFor(5000) == redis.XWAIT_OK
+        auto done, result = request.poll()
+        assert done == 1 and result.Request.Status == redis.XREDIS_REQUEST_OK
+        assert result.Acknowledged == c_size(1) and result.Subscriptions == 1
+        assert signal.waitFor(5000) == redis.XWAIT_OK
+        auto reply = client.takePush()
+        if reply == null then throw RuntimeError "no message in the queue" end
+        try
+            auto code, event, channel, pattern, body = redis.PubSub.eventRead(reply)
+            assert code == redis.XREDIS_PUBSUB_EVENT and event.Kind == redis.XREDIS_PUBSUB_MESSAGE
+            assert (channel ?? b"") == b"weather" and pattern == null
+            if body == null then throw RuntimeError "missing payload" end
+            println("weather", encoding.decodeUtf8(body))
+        finally
+            reply.release()
+        end
+    finally
+        signal.close()
+        request.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            auto client = redis.Client.connect(engine, listener.localAddress())
+            try
+                auto peer = listener.accept(5000)
+                try
+                    watchWeather(client, peer)
+                finally
+                    peer.close()
+                end
+            finally
+                client.close()
+                auto closed = client.closed()
+                client.release()
+                assert closed.waitFor(5000) == redis.XWAIT_OK
+                closed.close()
+            end
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

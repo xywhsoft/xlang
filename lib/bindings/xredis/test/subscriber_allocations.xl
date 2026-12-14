@@ -1,0 +1,249 @@
+import "xredis" as redis
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+extern "xmemdebugsnapshot" struct HeapSnapshot @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heapSnapshot() as HeapSnapshot
+
+func storage() as int
+    for budget in range(32)
+        bool failed = false
+        bool injected = false
+        assert failAfter(uint64(budget))
+        try
+            auto batch = redis.ReplyBatch.allocate(c_size(4))
+            batch.close()
+        catch Error
+            failed = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert failed == injected
+        if not failed then return budget end
+    end
+    throw RuntimeError "no successful batch budget"
+end
+
+func adopt(redis.Client client)
+    for budget in range(32)
+        bool failed = false
+        bool injected = false
+        assert failAfter(uint64(budget))
+        try
+            assert client.subscriberStart() == redis.XREDIS_ADMISSION_ACCEPTED
+        catch Error
+            failed = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert failed == injected
+        if not failed then
+            assert budget > 0
+            return
+        end
+    end
+    throw RuntimeError "no successful subscriber adoption budget"
+end
+
+func observe(redis.Client client, redis.SubscriberReadable signal)
+    for budget in range(32)
+        c_int result = redis.XREDIS_ADMISSION_ERROR
+        bool injected = false
+        assert failAfter(uint64(budget))
+        try
+            result = client.subscriberReadable(signal)
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        if result == redis.XREDIS_ADMISSION_ACCEPTED then
+            assert not injected and budget > 0
+            return
+        end
+        assert injected and result == redis.XREDIS_ADMISSION_ERROR
+        bool reported = false
+        try
+            signal.raiseAdmissionError()
+        catch Error
+            reported = true
+        end
+        assert reported
+    end
+    throw RuntimeError "no successful notification budget"
+end
+
+func requestWithFaults(redis.Client client, redis.SubscriberRequest request)
+    array<bytes> ping = [b"n"]
+    int preflight = 0
+    int nativeFailures = 0
+    for budget in range(128)
+        c_int result = redis.XREDIS_ADMISSION_ERROR
+        bool failed = false
+        bool injected = false
+        assert failAfter(uint64(budget))
+        try
+            result = client.subscriberCommandAsync(redis.XREDIS_PUBSUB_CMD_SUBSCRIBE, ping, -1, 5000, request)
+        catch Error
+            failed = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        if result == redis.XREDIS_ADMISSION_ACCEPTED then
+            assert not failed and not injected
+            assert preflight > 0 and nativeFailures > 0
+            return
+        end
+        assert result == redis.XREDIS_ADMISSION_ERROR and injected
+        if failed then
+            preflight += 1
+        else
+            bool reported = false
+            try
+                request.raiseAdmissionError()
+            catch Error
+                reported = true
+            end
+            assert reported
+            nativeFailures += 1
+        end
+        auto state, empty = request.poll()
+        assert state == 0 and not empty.Request.HasReply and client.info().Accepted == uint64(0)
+    end
+    throw RuntimeError "no successful admission budget"
+end
+
+func expect(TcpStream peer, bytes expected)
+    bytes wire = b""
+    while wire.length < expected.length
+        bytes chunk = peer.recv(expected.length - wire.length, 5000)
+        assert chunk.length > 0
+        wire = wire + chunk
+    end
+    assert wire == expected
+end
+
+func message(redis.Reply? reply, bytes expected)
+    if reply == null then throw RuntimeError "missing push" end
+    auto status, event, channel, pattern, value = redis.PubSub.eventRead(reply)
+    reply.release()
+    assert status == redis.XREDIS_PUBSUB_EVENT and event.Kind == redis.XREDIS_PUBSUB_MESSAGE
+    assert (channel ?? b"") == b"n" and pattern == null and (value ?? b"") == expected
+end
+
+func transfer(redis.ReplyBatch batch) as redis.Reply
+    for budget in range(32)
+        bool failed = false
+        bool injected = false
+        redis.Reply? reply = null
+        assert failAfter(uint64(budget))
+        try
+            reply = batch.next()
+        catch Error
+            failed = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert failed == injected
+        if reply != null then
+            assert not failed and budget > 0 and batch.pending == c_size(1)
+            return reply
+        end
+        // The compiler must reserve the owned result before consuming the slot.
+        assert failed and batch.pending == c_size(2)
+    end
+    throw RuntimeError "no successful batch transfer budget"
+end
+
+func check(NetEngine engine, TcpListener listener)
+    auto client = redis.Client.connect(engine, listener.localAddress())
+    auto peer = listener.accept(5000)
+    auto ready = client.ready()
+    assert ready.waitFor(5000) == redis.XWAIT_OK
+    ready.close()
+    auto signal = redis.SubscriberReadable.allocate()
+    auto cmd = redis.SubscriberRequest.allocate()
+    auto batch = redis.ReplyBatch.allocate(c_size(2))
+    adopt(client)
+    observe(client, signal)
+    requestWithFaults(client, cmd)
+    expect(peer, b"*2\r\n$9\r\nSUBSCRIBE\r\n$1\r\nn\r\n")
+    assert peer.send(b"*3\r\n+subscribe\r\n+n\r\n:1\r\n") == NetStatus.ok
+    assert cmd.waitFor(5000) == redis.XWAIT_OK
+    cmd.clear()
+    assert client.subscriberCommandAsync(redis.XREDIS_PUBSUB_CMD_PING, [], -1, 5000, cmd) == redis.XREDIS_ADMISSION_ACCEPTED
+    expect(peer, b"*1\r\n$4\r\nPING\r\n")
+    assert peer.send(b"*3\r\n+message\r\n+n\r\n+one\r\n*3\r\n+message\r\n+n\r\n+two\r\n*2\r\n+pong\r\n$0\r\n\r\n") == NetStatus.ok
+    assert signal.waitFor(5000) == redis.XWAIT_OK and cmd.waitFor(5000) == redis.XWAIT_OK
+    signal.close()
+    cmd.close()
+    assert client.subscriberTakeBatch(batch) == c_size(2)
+    auto first = transfer(batch)
+    batch.clear()
+    assert batch.pending == c_size(0) and batch.next() == null
+    batch.close()
+    auto closed = client.closed()
+    client.close()
+    client.release()
+    peer.close()
+    assert closed.waitFor(5000) == redis.XWAIT_OK
+    closed.close()
+    message(first, b"one")
+end
+
+func main(...) as int
+    auto threshold = storage()
+    assert threshold >= 2
+    auto before = heapSnapshot()
+    for i in range(16)
+        assert storage() == threshold
+    end
+    auto after = heapSnapshot()
+    assert before.Enabled and after.Enabled
+    assert before.LiveCount == after.LiveCount and before.LiveBytes == after.LiveBytes
+    assert after.AllocCount > before.AllocCount and after.AllocCount - before.AllocCount == after.FreeCount - before.FreeCount
+    assert before.InvalidFreeCount == after.InvalidFreeCount and before.DoubleFreeCount == after.DoubleFreeCount
+    assert before.UseAfterFreeCount == after.UseAfterFreeCount and before.OverflowCount == after.OverflowCount
+    assert before.UnderflowCount == after.UnderflowCount
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            check(engine, listener)
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xredis subscriber adoption, epoch, command and batch allocation recovery passed")
+    return 0
+end

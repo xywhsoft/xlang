@@ -289,6 +289,40 @@ int xl6RedisWatchClosedPoll(xfuture* future, xrediswatchclosedresult* output);
 #define xl6RedisClientWatchDefault xl6RedisClientWatch
 #define xl6RedisClientWatchAsyncDefault xl6RedisClientWatchAsync
 
+typedef struct XL6RedisSubscriberResult {
+    XL6RedisRequestResult Request;
+    size_t Acknowledged;
+    uint64 Subscriptions, ShardSubscriptions;
+} XL6RedisSubscriberResult;
+
+typedef struct XL6RedisReplyBatch {
+    size_t Capacity, Head, Pending;
+    xredisreply* Replies[];
+} XL6RedisReplyBatch;
+
+extern const XL6_ForeignViewDescriptorV1 xl6RedisSubscriberRequestPolicy;
+extern const XL6_ForeignViewDescriptorV1 xl6RedisSubscriberReadablePolicy;
+extern const XL6_ForeignViewDescriptorV1 xl6RedisReplyBatchPolicy;
+
+static inline int xl6RedisSubscriberConfigInit(xredissubscriberconfig* config)
+{
+    return xredisSubscriberConfigInit(config);
+}
+
+int xl6RedisSubscriberStart(XL6RedisClient* client, const xredissubscriberconfig* config, int* admission);
+int xl6RedisSubscriberCommand(XL6RedisClient* client, xredispubsubcommand command, const xbytesview* names,
+    size_t count, int64 timeout, XL6RedisRequest* request);
+int xl6RedisSubscriberCommandAsync(XL6RedisClient* client, xredispubsubcommand command, const xbytesview* names,
+    size_t count, int64 timeout, XL6RedisRequest* request);
+int xl6RedisSubscriberInfo(XL6RedisClient* client, xredissubscriberinfo* info);
+int xl6RedisSubscriberPoll(XL6RedisRequest* request, XL6RedisSubscriberResult* output);
+int xl6RedisSubscriberReadable(XL6RedisClient* client, XL6RedisRequest* signal);
+int xl6RedisSubscriberTakeBatch(XL6RedisClient* client, XL6RedisReplyBatch* batch, size_t* taken);
+int xl6RedisReplyBatchAllocate(size_t capacity, XL6RedisReplyBatch** output);
+int xl6RedisReplyBatchNext(XL6RedisReplyBatch* batch, xredisreply** output);
+void xl6RedisReplyBatchClear(XL6RedisReplyBatch* batch);
+void xl6RedisReplyBatchDestroy(XL6RedisReplyBatch* batch);
+
 #include "xlang_xredis_pool.h"
 
 #endif

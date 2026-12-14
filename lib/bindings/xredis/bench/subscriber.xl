@@ -1,0 +1,137 @@
+import "xredis" as redis
+
+extern "RedisSample" struct Sample @header("subscriber_reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xredisSampleHeap" @header("subscriber_reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xredisSampleSubscriber" @header("subscriber_reference.h") @no_raise @c_output(5,1) func reference(NetEngine engine, NetAddress address, c_size count, bool info, bool closed) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func server(TcpListener listener, int count, Event stop) as func() as int
+    return func() as int
+        auto peer = listener.accept(10000)
+        bytes expected = b"*2\r\n$9\r\nSUBSCRIBE\r\n$1\r\nn\r\n"
+        auto delivered = Buffer(b"*3\r\n+subscribe\r\n+n\r\n:1\r\n*3\r\n+message\r\n+n\r\n$3\r\nA\x00B\r\n")
+        for i in range(count)
+            bytes wire = peer.recv(expected.length, 5000)
+            while wire.length < expected.length
+                bytes chunk = peer.recv(expected.length - wire.length, 5000)
+                assert chunk.length > 0
+                wire = wire + chunk
+            end
+            assert wire == expected
+            assert peer.send(delivered) == NetStatus.ok
+        end
+        assert stop.wait(10000)
+        peer.close()
+        return count
+    end
+end
+
+func startSubscriber(NetEngine engine, NetAddress address) as redis.Client
+    auto client = redis.Client.connect(engine, address)
+    auto ready = client.ready()
+    assert ready.waitFor(5000) == redis.XWAIT_OK
+    assert client.subscriberStart() == redis.XREDIS_ADMISSION_ACCEPTED
+    ready.close()
+    return client
+end
+
+func shutdownClient(redis.Client client)
+    client.close()
+    auto closed = client.closed()
+    assert closed.waitFor(5000) == redis.XWAIT_OK
+    closed.close()
+end
+
+func report(int count, c_double elapsed, Sample before, Sample after)
+    assert elapsed >= 0
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func measure(NetEngine engine, NetAddress address, int count, bool native, bool info, bool closed)
+    if native then
+        auto sample = reference(engine, address, c_size(count), info, closed)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+    elseif info then
+        auto client = startSubscriber(engine, address)
+        if closed then shutdownClient(client) end
+        auto before = heap()
+        auto start = now()
+        for i in range(count)
+            auto state = client.subscriberInfo()
+            assert state.Entries == c_size(0) and state.Messages == 0
+        end
+        auto elapsed = now() - start
+        auto after = heap()
+        if not closed then shutdownClient(client) end
+        client.release()
+        report(count, elapsed, before, after)
+    else
+        array<bytes> names = [b"n"]
+        auto before = heap()
+        auto start = now()
+        auto client = startSubscriber(engine, address)
+        auto cmd = redis.SubscriberRequest.allocate()
+        auto signal = redis.SubscriberReadable.allocate()
+        auto batch = redis.ReplyBatch.allocate(c_size(1))
+        for i in range(count)
+            assert client.subscriberReadable(signal) == redis.XREDIS_ADMISSION_ACCEPTED
+            assert client.subscriberCommand(redis.XREDIS_PUBSUB_CMD_SUBSCRIBE, names, 1, 5000, cmd) == redis.XREDIS_ADMISSION_ACCEPTED
+            auto done, result = cmd.poll()
+            assert done == 1 and result.Request.Status == redis.XREDIS_REQUEST_OK
+            assert result.Acknowledged == c_size(1) and result.Subscriptions == 1
+            assert signal.waitFor(5000) == redis.XWAIT_OK
+            assert client.subscriberTakeBatch(batch) == c_size(1)
+            auto reply = batch.next()
+            if reply == null then throw RuntimeError "missing delivery" end
+            auto code, event, channel, pattern, value = redis.PubSub.eventRead(reply)
+            assert code == redis.XREDIS_PUBSUB_EVENT and event.Kind == redis.XREDIS_PUBSUB_MESSAGE
+            assert (channel ?? b"") == b"n" and pattern == null and (value ?? b"") == b"A\x00B"
+            reply.release()
+            signal.clear()
+            cmd.clear()
+        end
+        batch.close()
+        signal.close()
+        cmd.close()
+        shutdownClient(client)
+        client.release()
+        auto elapsed = now() - start
+        auto after = heap()
+        report(count, elapsed, before, after)
+    end
+end
+
+func batch(NetEngine engine, bool native, bool info, bool closed, int count)
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto address = listener.localAddress()
+    auto stop = Event()
+    int pending = info ? 0 : count
+    auto worker = thread(server(listener, pending, stop))
+    measure(engine, address, count, native, info, closed)
+    stop.set()
+    assert worker.waitTimeout(10000) and worker.wait() and worker.exitCode() == pending
+    listener.close()
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    assert args[3] == "delivery" or args[3] == "info" or args[3] == "closedInfo"
+    bool native = args[1] == "c"
+    bool info = args[3] != "delivery"
+    bool closed = args[3] == "closedInfo"
+    int count = int(args[2])
+    assert count > 0 and count <= 1000
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    batch(engine, native, info, closed, 1)
+    batch(engine, native, info, closed, count)
+    engine.close()
+    assert engine.wait(5000)
+    return 0
+end

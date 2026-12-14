@@ -224,6 +224,93 @@ func transactions(redis.Client client)
     end
 end
 
+func control(redis.Client subscriber, redis.SubscriberRequest cmd, c_uint operation, array<bytes> names, int regular, int shard)
+    auto status = subscriber.subscriberCommand(operation, names, -1, 5000, cmd)
+    if status == redis.XREDIS_ADMISSION_ERROR then cmd.raiseAdmissionError() end
+    assert status == redis.XREDIS_ADMISSION_ACCEPTED
+    auto done, result = cmd.poll()
+    assert done == 1 and result.Request.Status == redis.XREDIS_REQUEST_OK and result.Request.HasReply
+    assert result.Request.Delivery == redis.XREDIS_REPLIED and result.Acknowledged == c_size(1)
+    assert result.Subscriptions == uint64(regular) and result.ShardSubscriptions == uint64(shard)
+    cmd.clear()
+end
+
+func publish(redis.Client publisher, bytes verb, bytes topic, bytes payload, int receivers)
+    auto request = redis.Request.allocate()
+    try
+        assert publisher.call([verb, topic, payload], -1, 5000, request) == redis.XREDIS_ADMISSION_ACCEPTED
+        auto reply = request.reply()
+        if reply == null then throw RuntimeError "missing delivery count" end
+        auto node, raw = reply.get(reply.info().Root)
+        reply.release()
+        assert node.Type == redis.XREDIS_REPLY_INTEGER and node.Integer == int64(receivers)
+    finally
+        request.close()
+    end
+end
+
+func managedSubscriber(NetEngine engine, NetResolver resolver, NetAddress address, c_uint version, int route, redis.Client publisher)
+    auto client = openClient(engine, resolver, address, version, route)
+    auto cmd = redis.SubscriberRequest.allocate()
+    auto signal = redis.SubscriberReadable.allocate()
+    auto batch = redis.ReplyBatch.allocate(c_size(3))
+    try
+        auto ready = client.ready()
+        assert ready.waitFor(5000) == redis.XWAIT_OK
+        auto opened, state = ready.poll()
+        ready.close()
+        assert opened == 1 and state.Status == redis.XREDIS_READY_OK and state.Protocol == version
+        assert client.subscriberStart() == redis.XREDIS_ADMISSION_ACCEPTED
+        bytes topic = b"events\x00blue"
+        bytes payload = b"A\x00B\xff\r\n"
+        control(client, cmd, redis.XREDIS_PUBSUB_CMD_SUBSCRIBE, [topic], 1, 0)
+        control(client, cmd, redis.XREDIS_PUBSUB_CMD_PSUBSCRIBE, [b"events*"], 2, 0)
+        control(client, cmd, redis.XREDIS_PUBSUB_CMD_SSUBSCRIBE, [topic], 2, 1)
+        assert client.subscriberReadable(signal) == redis.XREDIS_ADMISSION_ACCEPTED
+        publish(publisher, b"PUBLISH", topic, payload, 2)
+        publish(publisher, b"SPUBLISH", topic, payload, 1)
+        assert signal.waitFor(5000) == redis.XWAIT_OK
+        // Each server reply follows the previous messages on this subscription.
+        control(client, cmd, redis.XREDIS_PUBSUB_CMD_UNSUBSCRIBE, [], 1, 1)
+        control(client, cmd, redis.XREDIS_PUBSUB_CMD_PUNSUBSCRIBE, [], 0, 1)
+        control(client, cmd, redis.XREDIS_PUBSUB_CMD_SUNSUBSCRIBE, [], 0, 0)
+        auto info = client.subscriberInfo()
+        assert info.Messages == 3 and info.Acknowledgements == 6
+        assert client.subscriberTakeBatch(batch) == c_size(3)
+        int regular = 0
+        int patterns = 0
+        int shards = 0
+        for i in range(3)
+            auto reply = batch.next()
+            if reply == null then throw RuntimeError "missing subscriber delivery" end
+            auto code, event, channel, pattern, body = redis.PubSub.eventRead(reply)
+            reply.release()
+            assert code == redis.XREDIS_PUBSUB_EVENT and (channel ?? b"") == topic and (body ?? b"") == payload
+            if event.Kind == redis.XREDIS_PUBSUB_MESSAGE then
+                assert pattern == null
+                regular += 1
+            elseif event.Kind == redis.XREDIS_PUBSUB_PMESSAGE then
+                assert (pattern ?? b"") == b"events*"
+                patterns += 1
+            else
+                assert event.Kind == redis.XREDIS_PUBSUB_SMESSAGE and pattern == null
+                shards += 1
+            end
+        end
+        assert regular == 1 and patterns == 1 and shards == 1
+        assert batch.pending == c_size(0) and client.subscriberTakeBatch(batch) == c_size(0)
+    finally
+        batch.close()
+        signal.close()
+        cmd.close()
+        auto closed = client.closed()
+        client.close()
+        client.release()
+        assert closed.waitFor(5000) == redis.XWAIT_OK
+        closed.close()
+    end
+end
+
 func exercise(NetEngine engine, NetResolver resolver, NetAddress address, c_uint version, int route)
     auto client = openClient(engine, resolver, address, version, route)
     try
@@ -247,6 +334,7 @@ func exercise(NetEngine engine, NetResolver resolver, NetAddress address, c_uint
         end
 
         transactions(client)
+        managedSubscriber(engine, resolver, address, version, route, client)
         if route == 0 and (env.get("XREDIS_TEST_TLS_DIR") ?? "") == "" then
             pubsubWire(engine, address, version, client)
         end

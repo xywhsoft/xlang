@@ -1,0 +1,114 @@
+import "xredis" as redis
+
+func expect(TcpStream peer, bytes expected)
+    bytes wire = b""
+    while wire.length < expected.length
+        bytes chunk = peer.recv(expected.length - wire.length, 5000)
+        assert chunk.length > 0
+        wire = wire + chunk
+    end
+    assert wire == expected
+end
+
+func message(redis.Reply? reply, bytes expected)
+    if reply == null then throw RuntimeError "missing push" end
+    auto status, event, channel, pattern, value = redis.PubSub.eventRead(reply)
+    reply.release()
+    assert status == redis.XREDIS_PUBSUB_EVENT and event.Kind == redis.XREDIS_PUBSUB_MESSAGE
+    assert (channel ?? b"") == b"n" and pattern == null and (value ?? b"") == expected
+end
+
+func check(NetEngine engine, TcpListener listener)
+    auto client = redis.Client.connect(engine, listener.localAddress())
+    auto peer = listener.accept(5000)
+    auto cmd = redis.SubscriberRequest.allocate()
+    auto a = redis.SubscriberReadable.allocate()
+    auto b = redis.SubscriberReadable.allocate()
+    auto batch = redis.ReplyBatch.allocate(c_size(2))
+    auto ready = client.ready()
+    assert ready.waitFor(5000) == redis.XWAIT_OK
+    ready.close()
+    auto config = redis.Client.subscriberConfigInit()
+    assert config.MaxSubscriptions == c_size(4096) and config.MaxNameBytes == c_size(1048576)
+    config.MaxSubscriptions = c_size(4)
+    assert client.subscriberStart(config) == redis.XREDIS_ADMISSION_ACCEPTED
+    assert client.subscriberStart() == redis.XREDIS_ADMISSION_OVERLOADED
+    assert client.subscriberTakeBatch(batch) == c_size(0)
+    assert batch.capacity == c_size(2) and batch.pending == c_size(0) and batch.next() == null
+    assert client.subscriberReadable(a) == redis.XREDIS_ADMISSION_ACCEPTED
+    assert client.subscriberReadable(b) == redis.XREDIS_ADMISSION_ACCEPTED
+    array<bytes> names = [b"n", b"n", b"unused"]
+    assert client.subscriberCommandAsync(redis.XREDIS_PUBSUB_CMD_SUBSCRIBE, names, 2, 5000, cmd) == redis.XREDIS_ADMISSION_ACCEPTED
+    names[0] = b"changed"
+    expect(peer, b"*3\r\n$9\r\nSUBSCRIBE\r\n$1\r\nn\r\n$1\r\nn\r\n")
+    assert peer.send(b"*3\r\n+subscribe\r\n+n\r\n:1\r\n*3\r\n+subscribe\r\n+n\r\n:1\r\n") == NetStatus.ok
+    assert cmd.waitFor(5000) == redis.XWAIT_OK
+    auto done, result = cmd.poll()
+    assert done == 1 and result.Request.Status == redis.XREDIS_REQUEST_OK and result.Request.HasReply
+    assert result.Acknowledged == c_size(2) and result.Subscriptions == 1 and result.ShardSubscriptions == 0
+    auto retained = cmd.reply()
+    cmd.clear()
+    // A later PONG serves as a FIFO barrier for all four preceding pushes.
+    assert client.subscriberCommandAsync(redis.XREDIS_PUBSUB_CMD_PING, [], -1, 5000, cmd) == redis.XREDIS_ADMISSION_ACCEPTED
+    expect(peer, b"*1\r\n$4\r\nPING\r\n")
+    assert peer.send(b"*3\r\n+message\r\n+n\r\n+one\r\n*3\r\n+message\r\n+n\r\n+two\r\n*3\r\n+message\r\n+n\r\n+three\r\n*3\r\n+message\r\n+n\r\n+four\r\n*2\r\n+pong\r\n$0\r\n\r\n") == NetStatus.ok
+    assert cmd.waitFor(5000) == redis.XWAIT_OK
+    auto completed, pong = cmd.poll()
+    assert completed == 1 and pong.Request.Status == redis.XREDIS_REQUEST_OK
+    cmd.close()
+    assert a.waitFor(5000) == redis.XWAIT_OK and b.waitFor(5000) == redis.XWAIT_OK
+    a.clear()
+    b.clear()
+    auto info = client.subscriberInfo()
+    assert info.Entries == c_size(1) and info.NameBytes == c_size(1)
+    assert info.Subscriptions == 1 and info.Acknowledgements == 2 and info.Messages == 4
+    assert client.subscriberTakeBatch(batch) == c_size(2) and batch.pending == c_size(2)
+    bool refused = false
+    try
+        auto illegal = client.subscriberTakeBatch(batch)
+    catch Error failure
+        refused = failure.domain == "xrt.redis" and failure.code == redis.XREDIS_CLIENT_STATE
+    end
+    assert refused and batch.pending == c_size(2)
+    auto first = batch.next()
+    message(batch.next(), b"two")
+    assert batch.next() == null
+    message(client.takePush(), b"three")
+    auto closed = client.closed()
+    client.close()
+    peer.close()
+    assert closed.waitFor(5000) == redis.XWAIT_OK
+    closed.close()
+    assert client.subscriberReadable(a) == redis.XREDIS_ADMISSION_ACCEPTED
+    assert a.waitFor(5000) == redis.XWAIT_OK
+    assert client.subscriberTakeBatch(batch) == c_size(1)
+    assert client.subscriberReadable(b) == redis.XREDIS_ADMISSION_CLOSED
+    client.release()
+    a.close()
+    b.close()
+    message(first, b"one")
+    message(batch.next(), b"four")
+    batch.close()
+    if retained == null then throw RuntimeError "missing last ACK" end
+    auto status, event, name, pattern, data = redis.PubSub.eventRead(retained)
+    retained.release()
+    assert status == redis.XREDIS_PUBSUB_EVENT and event.Subscriptions == 1 and (name ?? b"") == b"n"
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            check(engine, listener)
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xredis subscriber duplicate ACKs, shared notifications, FIFO batches and closed queue passed")
+    return 0
+end

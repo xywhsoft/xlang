@@ -822,5 +822,6 @@ REDIS_POLICY(TransactionRequest, "xredis.transaction.request", releaseRequest, 0
 REDIS_POLICY(WatchRequest, "xredis.watch.request", releaseRequest, 0);
 REDIS_POLICY(Watch, "xredis.watch", releaseWatch, XL6_FOREIGN_VIEW_THREAD_NEUTRAL_LEAF);
 REDIS_POLICY(WatchClosed, "xredis.watch.closed", releaseObserver, XL6_FOREIGN_VIEW_THREAD_NEUTRAL_LEAF);
+#include "subscriber.inc"
 #include "pool.inc"
 #undef REDIS_POLICY

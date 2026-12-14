@@ -38,9 +38,12 @@ class RedisMappingTests(unittest.TestCase):
 
     def test_upstream_subset(self):
         mapping, constants, records = self.audit()
-        self.assertEqual(len(mapping), 93)
+        self.assertEqual(len(mapping), 100)
         self.assertEqual(len(constants), 147)
-        self.assertEqual(sum(map(len, records.values())), 190)
+        self.assertEqual(sum(map(len, records.values())), 206)
+        self.assertEqual(mapping["xredisSubscriberStart"], "Client.subscriberStart")
+        self.assertEqual(mapping["xredisSubscriberCommandAsync"], "Client.subscriberCommandAsync")
+        self.assertEqual(mapping["xredisSubscriberTakeBatch"], "Client.subscriberTakeBatch")
         self.assertEqual(mapping["xredisPubSubEventRead"], "PubSub.eventRead")
         self.assertEqual(mapping["xredisPubSubPongRead"], "PubSub.pongRead")
         self.assertEqual(mapping["xredisPoolConnect"], "Pool.connect")
@@ -78,6 +81,39 @@ class RedisMappingTests(unittest.TestCase):
 
     def test_pubsub_wrong_prefix(self):
         self.reject("src/pubsub.xl", '@c_array_group(3,2,1,"size_t",3)', '@c_array_group(3,2,1,"size_t",2)')
+
+    def test_subscriber_dependency(self):
+        self.manifest["artifact"]["xrtModules"].remove("XRT_MODULE_HASH64")
+        with self.assertRaises(ValueError):
+            self.audit()
+
+    def test_subscriber_borrowed_request(self):
+        self.reject("src/client.xl", "SubscriberRequest result", "Request result")
+
+    def test_subscriber_mode_rejection(self):
+        self.reject("native/subscriber.inc", "*admission != XREDIS_ADMISSION_ERROR", "*admission == 0")
+
+    def test_subscriber_signal_not_request(self):
+        self.reject("src/subscriber.xl", "_destroySubscriberReadable) func allocate() as SubscriberReadable",
+                    "_destroySubscriberReadable) func allocate() as SubscriberReadable\n    func reply() as Reply?")
+
+    def test_subscriber_error_owner(self):
+        self.reject("native/subscriber.inc", "signal->AdmissionError = xrtTakeError()", "signal->AdmissionError = NULL")
+
+    def test_subscriber_counts(self):
+        self.reject("native/subscriber.inc", "result->ShardSubscriptions", "result->Subscriptions")
+
+    def test_subscriber_batch_reuse(self):
+        self.reject("native/subscriber.inc", "if (batch->Pending)", "if (batch->Pending > 1)")
+
+    def test_subscriber_batch_overflow(self):
+        self.reject("native/subscriber.inc", "SIZE_MAX - sizeof(**output)", "SIZE_MAX")
+
+    def test_subscriber_batch_transfer(self):
+        self.reject("native/subscriber.inc", "*output = batch->Replies[batch->Head++]", "*output = batch->Replies[0]")
+
+    def test_subscriber_batch_clear(self):
+        self.reject("native/subscriber.inc", "xredisReplyRelease(batch->Replies[batch->Head++])", "++batch->Head")
 
     def test_native_reader_missing(self):
         self.manifest["artifact"]["cSources"].remove("native/reader.c")

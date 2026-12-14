@@ -6,6 +6,7 @@ from check_xredis import PACKAGE, check_installed
 
 WORKLOADS = {"command": ("size", "write"), "reply": ("events", "replies", "get"),
              "pubsub": ("encode", "event", "pong"),
+             "subscriber": ("delivery", "info", "closedInfo"),
              "client": ("ping", "closedInfo"), "dial": ("host", "addresses"),
              "transaction": ("one", "nine", "watch"), "tls": ("host", "addresses", "auth"),
              "pool": ("acquire", "lease", "shared"), "connect": ("lifecycle", "refill")}

@@ -30,6 +30,9 @@ CONTRACTS = {"command_contract": "xredis binary command and prefix checks passed
              "pubsub_contract": "xredis PubSub wire commands, event families and contextual PONG passed",
              "pubsub_failures": "xredis PubSub bounds, atomic writes, malformed events and closed replies passed",
              "pubsub_allocations": "xredis PubSub input pins, partial output rollback and retries passed",
+             "subscriber_contract": "xredis subscriber duplicate ACKs, shared notifications, FIFO batches and closed queue passed",
+             "subscriber_failures": "xredis subscriber mode rejection, registry rollback and close notifications passed",
+             "subscriber_allocations": "xredis subscriber adoption, epoch, command and batch allocation recovery passed",
              "client_contract": "xredis sync, async, pipeline, push and independent references passed",
              "client_init": "xredis managed negotiation, fallback and setup barrier passed",
              "client_failures": "xredis admission, cancellation, stale replies and last owner passed",
@@ -54,6 +57,7 @@ CONTRACTS = {"command_contract": "xredis binary command and prefix checks passed
 EXAMPLES = {"ping": "PING 14", "binary_set": "SET 31", "read_reply": "payload bytes 5",
             "read_events": "payload bytes 5", "reply_pipeline": "sum 83", "reply_map": "k 1\nk 2",
             "pubsub_message": "weather rain", "pubsub_ping": "PING -> PONG\necho bytes 0",
+            "subscriber_weather": "weather rain",
             "client_ping": "PING -> PONG", "client_hello": "HELLO 3", "dial_localhost": "localhost PING succeeded",
             "transaction": "EXEC returned PONG", "watch": "WATCH closed and reusable",
             "tls_localhost": "verified localhost HELLO 3", "pool_lease": "one connection, two leases",
@@ -62,7 +66,7 @@ EXAMPLES = {"ping": "PING 14", "binary_set": "SET 31", "read_reply": "payload by
 
 MODULES = ("COMMAND", "READER", "REPLY", "CLIENT", "DIAL", "TRANSACTION", "WATCH", "TLS", "TLS_AUTH",
            "POOL", "POOL_TRANSACTION", "POOL_WATCH", "POOL_ASKING", "POOL_SHARED", "POOL_SHARED_ASKING",
-           "POOL_CONNECT", "POOL_SHARED_CONNECT", "PUBSUB")
+           "POOL_CONNECT", "POOL_SHARED_CONNECT", "PUBSUB", "SUBSCRIBER", "SUBSCRIBER_NOTIFY")
 TLS_MODULES = {"XRT_MODULE_TLS_" + part for part in (
     "STREAM", "CLIENT_AUTH", "CLIENT_RESUME", "RECORD_AES", "RECORD_CHACHA", "SCHEDULE_SHA256",
     "SCHEDULE_SHA384", "KEY_EXCHANGE_X25519", "KEY_EXCHANGE_P256", "KEY_EXCHANGE_P384")}
@@ -362,6 +366,46 @@ def pubsub_contract(language, adapter):
         raise ValueError("review Pub/Sub event status, owner and optional bytes")
 
 
+def subscriber_contract(client, subscriber, unit):
+    for name in ("SubscriberRequest", "SubscriberReadable", "ReplyBatch"):
+        if f'@policy("xl6Redis{name}Policy")' not in subscriber or f'REDIS_POLICY({name},' not in unit:
+            raise ValueError("review Redis subscriber ownership")
+    readable, = re.findall(r" class SubscriberReadable [^\n]+\n(.*?)^end$", subscriber, re.M | re.S)
+    if (set(re.findall(r" func (\w+)\(", readable)) != {"allocate", "waitFor", "raiseAdmissionError", "clear", "close"}
+            or subscriber.count('@factory(1,0,_releaseReply)') != 2
+            or '@factory(1,0,_destroyReplyBatch)' not in subscriber
+            or '#include "subscriber.inc"' not in (PACKAGE / "native/client.c").read_text(encoding="utf8")
+            or any(part not in client for part in (
+                '@c_null(1,"const xredissubscriberconfig*") @c_output(2,1) func subscriberStart()',
+                '@c_ref(0) @c_output(2,1) func subscriberStart(SubscriberConfig config)',
+                '@c_output(1,1) @c_output_size(1,"Size") func subscriberInfo() as SubscriberInfo',
+                'func subscriberReadable(SubscriberReadable signal)',
+                '@c_output(2,1) func subscriberTakeBatch(ReplyBatch batch) as c_size'))):
+        raise ValueError("review subscriber compiler bindings")
+    if (unit.count("if (!prepareRequest(request))") != 2
+            or unit.count("if (status == XREDIS_ADMISSION_ERROR) request->AdmissionError = xrtTakeError()") != 2
+            or any(part not in unit for part in (
+                "offsetof(xredissubscriberresult, Request) == 0", "*admission = xredisSubscriberStart(client->Native, config)",
+                "return *admission != XREDIS_ADMISSION_ERROR", "if (!prepareRequest(signal))",
+                "xredisSubscriberReadable(client->Native, &signal->Future)",
+                "if (status == XREDIS_ADMISSION_ERROR) signal->AdmissionError = xrtTakeError()",
+                "if (!capacity || capacity > (SIZE_MAX - sizeof(**output)) / sizeof(xredisreply*))",
+                "size_t count = 0;", "if (!ready && xrtGetError())",
+                "xredisSubscriberTakeBatch(client->Native, batch->Replies, batch->Capacity, &count)",
+                "batch->Pending = count;", "*output = batch->Replies[batch->Head++];",
+                "xredisReplyRelease(batch->Replies[batch->Head++]);", "xl6RedisReplyBatchClear(batch);"))
+            or unit.count("if (batch->Pending)") != 2 or unit.count("--batch->Pending;") != 2
+            or "xredisReplyRetain(" in unit):
+        raise ValueError("review subscriber queue and reference transfer")
+    for suffix in ("Command", "CommandAsync"):
+        if (f'xredisSubscriber{suffix}(client->Native, command, names, count, timeout, &request->Future)' not in unit
+                or ('@c_array_group(2,1,1,"size_t",2) @c_array_record(2,"xbytesview") '
+                    '@c_array_span_field(2,"Data","Size",0,"const uint8_t*","size_t") '
+                    f'func subscriber{suffix}(c_uint command, array<bytes> names, int count, int64 timeout, '
+                    'SubscriberRequest result) as c_int') not in client):
+            raise ValueError("review subscriber command admission")
+
+
 def language_mapping(table, manifest):
     artifact = manifest["artifact"]
     if set(artifact.get("runtimeSymbols", ())) != {
@@ -374,7 +418,7 @@ def language_mapping(table, manifest):
         raise ValueError("review Redis client runtime symbols")
     if set(artifact["xrtModules"]) != {"XRT_MODULE_CORE", "XRT_MODULE_ATOMIC", "XRT_MODULE_NUMBER_FLOAT",
                                        "XRT_MODULE_NUMBER_INTEGER", "XRT_MODULE_NET_TCP_DIAL", "XRT_MODULE_FUTURE",
-                                       "XRT_MODULE_VALUE_CONTAINER"} | TLS_MODULES:
+                                       "XRT_MODULE_VALUE_CONTAINER", "XRT_MODULE_HASH64"} | TLS_MODULES:
         raise ValueError("review Redis module requirements")
     if set(artifact["cSources"]) != {"native/xredis.c", "native/reply.c", "native/reader.c", "native/client.c"}:
         raise ValueError("review Redis sources")
@@ -384,7 +428,10 @@ def language_mapping(table, manifest):
         raise ValueError("missing Redis Pub/Sub definitions")
     pubsub_adapter = (PACKAGE / "include/xlang_xredis_pubsub.h").read_text(encoding="utf8")
     pubsub_contract((PACKAGE / "src/pubsub.xl").read_text(encoding="utf8"), pubsub_adapter)
-    language = "\n".join((PACKAGE / name).read_text(encoding="utf8") for name in artifact["xlSources"] if name != "src/pool.xl")
+    if "src/subscriber.xl" not in artifact["xlSources"]:
+        raise ValueError("missing Redis subscriber definitions")
+    language = "\n".join((PACKAGE / name).read_text(encoding="utf8") for name in artifact["xlSources"]
+                         if name not in ("src/pool.xl", "src/subscriber.xl"))
     adapter = "\n".join(p.read_text(encoding="utf8") for p in [
         *sorted((PACKAGE / "include").glob("*.h")),
         *(PACKAGE / name for name in artifact["cSources"] if name != "native/xredis.c")])
@@ -395,6 +442,11 @@ def language_mapping(table, manifest):
     language += "\n" + pool
     connector_contract(table, language, pool_unit)
     adapter += "\n" + pool_unit
+    subscriber = (PACKAGE / "src/subscriber.xl").read_text(encoding="utf8")
+    subscriber_unit = (PACKAGE / "native/subscriber.inc").read_text(encoding="utf8")
+    subscriber_contract(language, subscriber, subscriber_unit)
+    language += "\n" + subscriber
+    adapter += "\n" + subscriber_unit
     entries = re.findall(r"^export const (?:c_int|c_uint|uint64) (XREDIS_\w+) = (-?\d+)$", language, re.M)
     constants = dict(entries)
     expected = selected(table["enumerators"]).keys() | selected(table["macros"]).keys()
@@ -409,7 +461,9 @@ def language_mapping(table, manifest):
                          "ready", "closed", "call", "callAsync", "info", "takePush", "close",
                          "dialConfigInit", "dial", "dialAddresses", "transactionConfigInit", "transaction",
                          "transactionAsync", "watch", "watchAsync", "tlsConfigInit", "tlsConnect", "tlsDial",
-                         "tlsDialAddresses", "tlsAuthConnectV1", "tlsAuthDialV1", "tlsAuthDialAddressesV1"),
+                         "tlsDialAddresses", "tlsAuthConnectV1", "tlsAuthDialV1", "tlsAuthDialAddressesV1",
+                         "subscriberConfigInit", "subscriberStart", "subscriberCommand", "subscriberCommandAsync",
+                         "subscriberInfo", "subscriberReadable", "subscriberTakeBatch"),
               "Pool": ("configInit", "open", "retain", "release", "acquireAsync", "acquire", "info", "close", "closed",
                        "connectConfigInit", "connect", "connectInfo"),
               "SharedPool": ("open", "call", "callAsync", "askingCall", "askingCallAsync", "connect"),
@@ -426,16 +480,19 @@ def language_mapping(table, manifest):
             suffix = {"open": "Create", "close": "Close" if group in ("Client", "Pool") else "Destroy",
                       "returnToPool": "Return", "doubleValue": "Double"}.get(
                 method, method[0].upper() + method[1:])
-            native = "xredis" + group + suffix
+            # Subscriber methods operate on the original Client throughout its lifetime.
+            prefix = "" if group == "Client" and method.startswith("subscriber") else group
+            native = "xredis" + prefix + suffix
             if native in ("xredisWatchAbort", "xredisLeaseReturn", "xredisLeaseAbort"):
                 if block.count(f'extern "{native}" @no_raise @c_result("bool_status") func {method}()') != 1:
                     raise ValueError(f"review direct {native}")
                 mapping[native] = group + "." + method
                 continue
             drop = suffix in ("Destroy", "Release")
-            target = "xl6ForeignViewCloseV1" if drop else "xl6Redis" + group + suffix
+            target = "xl6ForeignViewCloseV1" if drop else "xl6Redis" + prefix + suffix
             matches = re.findall(rf'^    (?:static )?extern "{target}" .* func {method}\(.*$', block, re.M)
-            count = {"open": 2, "connect": 2, "connectInit": 2, "dial": 4, "dialAddresses": 4}.get(method, 1)
+            count = {"open": 2, "connect": 2, "connectInit": 2, "dial": 4, "dialAddresses": 4,
+                     "subscriberStart": 2}.get(method, 1)
             if method in ("open", "connect") and group in ("Pool", "SharedPool"):
                 count = 1
             visitor = method.startswith("tls") and method != "tlsConfigInit"
@@ -483,6 +540,7 @@ def language_mapping(table, manifest):
         else:
             typename = {"xredisreplyvalue": "XL6RedisReplyValue", "xredisclientinitconfig": "XL6RedisClientInitConfig",
                         "xredispubsubevent": "XL6RedisPubSubEvent",
+                        "xredissubscriberresult": "XL6RedisSubscriberResult",
                         "xredisleaseresult": "XL6RedisLeaseResult", "xredisaskingresult": "XL6RedisAskingResult",
                         "xredisclienttlsconfig": "XL6RedisClientTlsConfig",
                         "xredispoolconnectconfig": "XL6RedisPoolConnectConfig",
@@ -525,7 +583,7 @@ def language_mapping(table, manifest):
                         or language.count('bytes username=b"", bytes password=b"", bytes name=b""') != 31):
                     raise ValueError("review Redis setup fields")
                 actual[3:3] = ["Username", "Password", "Name"]
-            elif name in ("xredisreadyresult", "xredisrequestresult", "xredistransactionresult",
+            elif name in ("xredisreadyresult", "xredisrequestresult", "xredistransactionresult", "xredissubscriberresult",
                           "xrediswatchresult", "xredisleaseresult", "xredisaskingresult"):
                 projected, = re.findall(rf"\({typename}\)\{{((?:result->|requestResult\().*?)\}};", adapter, re.S)
                 flags = sum(key.startswith("Has") for key in actual)
@@ -615,7 +673,8 @@ def check_installed(package):
     artifact = json.loads((PACKAGE / "xlang.package.json").read_bytes())["artifact"]
     for name in (*artifact["xlSources"], *(p for p in artifact["cSources"] if p != "native/xredis.c"),
                  *(p.relative_to(PACKAGE) for p in (PACKAGE / "include").glob("*.h")), "vendor/xredis.h", "vendor/LICENSE",
-                 "native/pool.inc", "examples/fixtures/tls_lesson_identity.xl", *(f"examples/{name}.xl" for name in EXAMPLES)):
+                 "native/pool.inc", "native/subscriber.inc", "examples/fixtures/tls_lesson_identity.xl",
+                 *(f"examples/{name}.xl" for name in EXAMPLES)):
         if sha256(package / name) != sha256(PACKAGE / name):
             raise ValueError(f"restage the native xredis package before testing {name}")
 
