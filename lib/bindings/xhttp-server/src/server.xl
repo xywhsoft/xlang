@@ -81,6 +81,8 @@ export extern "xhttpserverrouter*" class HttpServerRouter @header("xlang_http_se
     extern "xrtHttpServerRouterFrozen" @no_raise @c_const(0) get frozen() as bool
     extern "xrtHttpServerRouterFreeze" @no_raise @c_result("bool_status") func freeze()
     extern "xl6HttpServerRouterStart" @no_raise @c_ref(2) @c_result("owned_view") @factory(4,0,_dropServerStartup) func start(NetEngine engine, NetAddress address, HttpServerConfig config) as HttpServer
+    extern "xl6HttpServerRouterStartTls" @no_raise @c_ref(2) @c_null(5,"xvalue*") @c_result("owned_view") @factory(6,0,_dropServerStartup) func startTls(NetEngine engine, NetAddress address, HttpServerConfig config, TlsServerContext context) as HttpServer
+    extern "xl6HttpServerRouterStartTlsWithOptions" @no_raise @c_ref(2) @c_result("owned_view") @factory(6,0,_dropServerStartup) func startTls(NetEngine engine, NetAddress address, HttpServerConfig config, TlsServerContext context, TlsStreamOptions options) as HttpServer
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
 end
 

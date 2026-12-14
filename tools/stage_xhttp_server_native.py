@@ -45,6 +45,11 @@ def build(package, sdk, root, out):
         flags.append("-fPIC")
     includes = [sdk, peer["include"], package / "include", package / "native", out]
     flags += [*(f"-D{module}" for module in modules), *(arg for include in includes for arg in ("-I", include))]
+    probe = HOSTED.parent / "test/router_tls_abi.c"
+    probe_sha = sha256(probe)
+    run(["gcc", *flags, "-fsyntax-only", probe], out, env)
+    if sha256(probe) != probe_sha:
+        raise ValueError("xhttp-server TLS router ABI contract changed during staging")
     entry = package / "native/xhttp_server.c"
     direct = out / "service-direct.o"
     run(["gcc", *flags, "-c", entry, "-o", direct], out, env)
@@ -118,7 +123,7 @@ def build(package, sdk, root, out):
             root, requirements, platform, sdk_sha, consumer=NAME) != peer:
         raise ValueError("a pinned input changed during xhttp-server staging")
     return {"platform": platform, "compiler": run(["gcc", "--version"], out, env).splitlines()[0],
-            "sdkSha256": sdk_sha, "sourceSha256": server_sha, "exports": exports,
+            "sdkSha256": sdk_sha, "sourceSha256": server_sha, "exports": exports, "routerTlsAbiSha256": probe_sha,
             "residentImports": sorted(resident), "dependencyImports": {"xhttp": sorted(peer_imports)},
             "dependencySha256": {"xhttp": {"source": peer["sourceSha256"], **peer["hashes"]}},
             "sdkTlsServerRole": {"inputSha256": role_inputs, "headerSha256": sha256(role_header)},

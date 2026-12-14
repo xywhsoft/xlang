@@ -23,6 +23,7 @@ def main():
             source_root=BINDINGS / "xws-server",
             peers=("xhttp", "xhttp-server", "xws", "xws-server"),
             contracts={
+                "route_tls_contract": "xws-server HTTPS and WSS routes, secure origin and shutdown handoff passed",
                 "route_contract": "xws-server fixed routes, origin, authorization, release and rollback passed",
                 "server_contract":
                 "xws-server early frames, control frames, scoped completion, rollback and rejection passed",

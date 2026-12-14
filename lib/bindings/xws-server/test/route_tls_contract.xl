@@ -1,0 +1,148 @@
+import "xhttp-server" as http
+import "xws-server" as websocket
+import "xws" as ws
+import "../examples/loopback_wire.xl" as wire
+from "../../xhttp-server/examples/tls_lesson_identity.xl" import lessonClientContext, lessonServerContext
+
+class Observed
+    AtomicInt32 selected = AtomicInt32()
+    AtomicInt32 authorized = AtomicInt32()
+    AtomicInt32 forbidden = AtomicInt32()
+end
+
+func serve(NetEngine engine, Observed seen, sem closed, sem released) as http.HttpServer
+    auto router = http.HttpServerRouter.open(http.HttpServerRouter.defaults())
+    try
+        router.route("GET", "/health", func(http.HttpServerControl runtime, http.HttpConnection connection,
+                http.HttpRequestView request, http.HttpRouteParams params)
+            assert connection.secure and params.count == c_size(0)
+            assert connection.reply(200, "text/plain", b"ok") == http.XNET_RESULT_OK
+        end)
+        auto config = websocket.Server.routeDefaults()
+        config.Origin = websocket.XWS_SERVER_ORIGIN_SAME_HOST
+        websocket.Server.route(router, "/rooms/{room}", config, "chat",
+            authorize=func(http.HttpConnection httpConn, http.HttpRequestView request,
+                           http.HttpRouteParams params, websocket.HandshakeView handshake) as bool
+                auto tls = httpConn.tls()
+                if tls == null then throw RuntimeError "missing route TLS" end
+                assert httpConn.secure and (tls.protocol() ?? b"") == b"http/1.1"
+                assert (handshake.protocol() ?? "") == "chat"
+                seen.authorized.fetchAdd(1)
+                return (params.value("room") ?? b"") == b"public"
+            end,
+            open=func(http.HttpConnection source, ws.ConnectionView peer)
+                assert peer.text("ready") == ws.XNET_RESULT_OK
+            end,
+            onError=func(http.HttpConnection connection, websocket.HandshakeErrorView? error)
+                if error == null then throw RuntimeError "missing WSS policy error" end
+                assert error.code == websocket.XWS_SERVER_ROUTER_ERROR_AUTHORIZATION
+                seen.forbidden.fetchAdd(1)
+            end,
+            release=func()
+                assert released.post()
+            end,
+            endMessage=func(ws.ConnectionView peer)
+                assert peer.text("after") == ws.XNET_RESULT_OK
+            end,
+            close=func(ws.ConnectionView peer, ws.CloseView status)
+                assert status.remoteCode == ws.XWS_CLOSE_NORMAL and closed.post()
+            end)
+        router.freeze()
+        auto identity = lessonServerContext().identity
+        auto role = TlsServerContext(TlsParameters(), func(TlsServerRequest hello) as TlsServerChoice?
+            assert hello.serverName == b"localhost"
+            seen.selected.fetchAdd(1)
+            return TlsServerChoice(identity)
+        end).withProtocols([b"http/1.1"], true)
+        return router.startTls(engine, NetAddress.loopback(4, 0), http.HttpServer.defaults(), role)
+    finally
+        router.close()
+    end
+end
+
+func request(NetEngine engine, NetAddress target, TlsClientContext trust, bytes head, int expected)
+    auto peer = TlsStream(engine, target, trust, "localhost")
+    try
+        assert peer.waitOpen(5000)
+        assert peer.send(head, -1, 5000) == head.length
+        auto result = wire.responseHead(peer)
+        assert result.statusCode == expected
+        if expected == 200 then assert wire.take(peer, 2) == b"ok" end
+    finally
+        peer.close()
+    end
+end
+
+func forbidden(NetEngine engine, NetAddress target, TlsClientContext trust, string path, string origin)
+    auto headers = WsUpgrade.client("localhost", WsClientOptions("chat")).headers()
+    headers.add("Origin", origin)
+    request(engine, target, trust, Http1.requestHead("GET", path, headers), 403)
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto seen = Observed()
+        auto closed = sem(0, 2)
+        auto released = sem(0, 2)
+        auto service = serve(engine, seen, closed, released)
+        bool drained = false
+        try
+            auto target = NetAddress.loopback(4, int(service.localPort()))
+            auto trust = lessonClientContext().withProtocols([b"http/1.1"])
+            request(engine, target, trust, b"GET /health HTTP/1.1\r\nHost: localhost\r\n\r\n", 200)
+            request(engine, target, trust, b"GET /missing HTTP/1.1\r\nHost: localhost\r\n\r\n", 404)
+            request(engine, target, trust, b"POST /health HTTP/1.1\r\nHost: localhost\r\nContent-Length: 0\r\n\r\n", 405)
+            request(engine, target, trust, b"OPTIONS /health HTTP/1.1\r\nHost: localhost\r\n\r\n", 204)
+            forbidden(engine, target, trust, "/rooms/public", "http://localhost")
+            forbidden(engine, target, trust, "/rooms/public", "https://localhost:80")
+            forbidden(engine, target, trust, "/rooms/private", "https://localhost")
+            auto peer = TlsStream(engine, target, trust, "localhost")
+            try
+                assert peer.waitOpen(5000) and service.secure
+                auto pending = WsUpgrade.client("localhost", WsClientOptions("chat"))
+                auto fields = pending.headers()
+                fields.add("Origin", "https://localhost:443")
+                auto head = Http1.requestHead("GET", "/rooms/public", fields)
+                assert peer.send(head, -1, 5000) == head.length
+                auto response = wire.responseHead(peer)
+                assert response.statusCode == 101 and pending.checkResponse(response).protocol == "chat"
+                assert wire.take(peer, 7) == b"\x81\x05ready"
+                assert seen.selected.load() == 8 and seen.authorized.load() == 2 and seen.forbidden.load() == 3
+                assert service.drain()
+                auto endOfService = service.waitAsync()
+                try
+                    assert endOfService.waitFor(5000) == http.XWAIT_OK
+                    endOfService.raiseCause()
+                finally
+                    endOfService.close()
+                end
+                drained = true
+                service.close()
+                // HTTP has dropped its TLS role. The upgraded TLS stream and its route remain live.
+                assert not released.tryWait()
+                bytes frame = b"\x81\x85\x01\x02\x03\x04dcqhx"
+                assert peer.send(frame, -1, 5000) == frame.length
+                assert wire.take(peer, 7) == b"\x81\x05after"
+                bytes close = b"\x88\x82\x01\x02\x03\x04\x02\xea"
+                assert peer.send(close, -1, 5000) == close.length
+                assert wire.take(peer, 4) == b"\x88\x02\x03\xe8"
+            finally
+                peer.close()
+            end
+            assert closed.waitTimeout(5000) and released.waitTimeout(5000)
+            assert not closed.tryWait() and not released.tryWait()
+        finally
+            if not drained then
+                service.abort()
+                service.close()
+            end
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    println("xws-server HTTPS and WSS routes, secure origin and shutdown handoff passed")
+    return 0
+end

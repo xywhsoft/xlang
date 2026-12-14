@@ -33,10 +33,11 @@ def main():
                    "service_contract": "xhttp-server keep-alive, request scope and shutdown passed",
                    "service_failures": "xhttp-server start rollback, callback failure and abort passed",
                    "router_contract": "xhttp-server router ownership, dispatch, scoped params and rollback passed",
-                   "service_tls_contract": "xhttp-server HTTPS trust, selector lifetime and resumption passed",
-                   "service_tls_failures": "xhttp-server HTTPS ALPN rejection, allocation rollback and handshake timeout passed",
+                   "service_tls_contract": "xhttp-server direct and routed HTTPS trust, selector lifetime and resumption passed",
+                   "service_tls_failures":
+                   "xhttp-server direct and routed HTTPS ALPN rejection, allocation rollback and handshake timeout passed",
                }, examples={"serve_over_loopback": "200 hello", "serve_https_over_loopback": "200 secure",
-                            "route_over_loopback": "200 blue"})
+                            "route_over_loopback": "200 blue", "route_https_over_loopback": "200 blue"})
     except (OSError, ValueError, KeyError, RuntimeError, subprocess.TimeoutExpired) as error:
         parser.exit(1, f"xhttp-server verification failed: {error}\n")
     print(args.out / "report.json")

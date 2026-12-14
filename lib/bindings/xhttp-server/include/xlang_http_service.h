@@ -77,6 +77,9 @@ static inline xbytesview xl6HttpRouteValue(const XL6HttpRouteParams* params, xst
 
 bool xl6HttpServerRoute(xhttpserverrouter*, xstrview, xstrview, XL6HttpRouteHandler, void*, const XL6HttpServiceOwner*);
 int xl6HttpServerRouterStart(xhttpserverrouter*, xvalue*, xvalue*, const XL6HttpServiceConfig*, xhttpserver**);
+int xl6HttpServerRouterStartTls(xhttpserverrouter*, xvalue*, xvalue*, const XL6HttpServiceConfig*,
+    xvalue*, xvalue*, xhttpserver**);
+#define xl6HttpServerRouterStartTlsWithOptions xl6HttpServerRouterStartTls
 
 static inline uint32 xl6HttpServiceState(const xhttpserver* service)
 {

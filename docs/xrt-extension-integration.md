@@ -49,7 +49,7 @@ python tools/inventory_xrt_extlibs.py --xrt D:/GIT/xrt --check --details "$env:T
 | 2 | `xhttp` | | 双平台静态和动态候选含 605 个原生入口。覆盖 HTTP 字段、缓存语义、正文、客户端交换和认证、服务端缓冲请求和应答、URL 编码表单、multipart、Retry-After 和 SSE 封包及解析。服务端会话事件、其余消息模块、旧包退役和正式运行包验收继续推进 |
 | 2 | `xhttp-policy` | `xhttp` | 独立候选含 94 个原生入口，覆盖重定向、重试、Cookie Jar、字段适配、缓存保存与复用决策、验证、更新、失效、范围片段和内存缓存。缓存响应组装、语言层自定义存储回调、Digest 和 Cookie Jar 的语言层公共后缀回调待接入 |
 | 2 | `xhttp-client` | `xhttp`, `xhttp-policy` | 候选提供上游全部 87 个原生入口，其中 70 个已有完整语言映射，Worker 和两个借用传输查询另有部分映射。覆盖高层客户端、Future、重定向、连接池、HTTPS、TLS 恢复、代理、Cookie、解压、缓存、重试、SSE 会话、直接 Call 和 GET/POST/任意方法便利提交、异步请求正文及 Upgrade 后的 TCP/TLS 移交。底层流、共享 Resolver 和旧包迁移待完成 |
-| 2 | `xhttp-server` | `xhttp` | Windows 和 Linux 的动态库和静态归档包含全部 141 个上游入口。语言候选支持单端点 HTTP/HTTPS、缓冲请求、固定正文响应、请求引用移交、关停与统计。`HttpServerRouter` 已支持注册完整请求处理函数、读取原始路径参数、冻结和启动明文服务。已验证默认 404、405、OPTIONS、异常响应和回调引用释放。复用连接的回环测试中，每个请求比分发到手写 C 处理函数多 3 次分配。多端点、`HttpReply` 提交、分阶段事件、路由中间件及路由 TLS 启动仍待接入。 [HTTPS 候选回执](../dev/release-materials/provenance/xrt-xhttp-server-tls-candidate-20261206.json) · [路由验收及 WebSocket 复核](../dev/release-materials/provenance/xrt-xhttp-server-router-candidate-20261214.json) |
+| 2 | `xhttp-server` | `xhttp` | Windows 和 Linux 的动态库和静态归档包含全部 141 个上游入口。语言候选支持单端点 HTTP/HTTPS、缓冲请求、固定正文响应、请求引用移交、关停与统计。`HttpServerRouter` 已支持注册完整请求处理函数、读取原始路径参数、冻结和启动明文服务。`startTls` 已通过 Windows 验收，Linux 待复验。已验证默认 404、405、OPTIONS、异常响应和回调引用释放。复用连接的回环测试中，每个请求比分发到手写 C 处理函数多 3 次分配。多端点、`HttpReply` 提交、分阶段事件、路由中间件及自定义回退处理仍待接入。 [HTTPS 候选回执](../dev/release-materials/provenance/xrt-xhttp-server-tls-candidate-20261206.json) · [路由验收及 WebSocket 复核](../dev/release-materials/provenance/xrt-xhttp-server-router-candidate-20261214.json) · [HTTPS 与 WSS 路由回执](../dev/release-materials/provenance/xrt-xhttp-server-router-tls-candidate-20261214.json) |
 | 2 | `xws` | | 双平台静态和动态候选含全部 68 个原生入口。语言层覆盖连接配置、消息与关闭回调视图、文本和二进制 Future、排空、关停、Worker 回调内的普通及压缩分片 Writer 和连续 `Buffer` 的所有权移交。原始传输接管、跨回调的 Writer 生命周期、`NetBytes` 引用发送与旧包替换继续推进。 [连接配置回执](../dev/release-materials/provenance/xrt-xws-native-config-candidate-20261206.json) · [分片 Writer 回执](../dev/release-materials/provenance/xrt-xws-writer-candidate-20261207.json) · [Buffer 移交回执](../dev/release-materials/provenance/xrt-xws-take-candidate-20261207.json) |
 | 2 | `xws-client` | `xws`, `xhttp-client` | 原生候选覆盖 17 个入口。语言层执行 URL 和自定义请求的 WS/WSS 握手、消息回调、取消与连接和响应移交。其余 Future 和握手检查接口继续推进。 [握手候选回执](../dev/release-materials/provenance/xrt-xws-client-connect-candidate-20261206.json) |
 | 2 | `xws-group` | `xws` | 双平台候选覆盖 38 个原生入口。类型化语言层覆盖组成员、稳定快照、复制广播、控制帧、逐槽结果、等待与取消。真实回环广播、部分拒绝和取消通过双平台 JIT 与独立 AOT，静态和动态示例通过恢复安装包后的复核。三项共享引用入口及下游模块退役继续验收。 [组管理候选回执](../dev/release-materials/provenance/xrt-xws-group-candidate-20261207.json) |
@@ -241,7 +241,7 @@ MQTT 5 服务端增强认证接入原生配置、可选认证和强制认证三�
 
 [房间路由示例](../lib/bindings/xws-server/examples/route_by_room.xl) 先拒绝受限房间，再访问公开房间，预期输出 `403 101 ready`。路由表冻结后可以启动服务。关闭 HTTP 服务后，已升级的两条连接仍能收发消息。第一条连接关闭时，路由仍持有回调。最后一条连接关闭后，应用的 `release` 只执行一次。注册失败不触发它。
 
-两端的回环测试还覆盖来源策略、授权回调抛错、压缩协商、失效视图和分配失败回滚。归档还原后分别构建静态与动态独立程序和下游共享模块。共享模块在同一进程运行两次后，宿主验证了模块和动态依赖的卸载。上游 C 测试另行覆盖 TLS 路由，语言层的路由 TLS 启动仍待接入。
+两端的回环测试还覆盖来源策略、授权回调抛错、压缩协商、失效视图和分配失败回滚。归档还原后分别构建静态与动态独立程序和下游共享模块。共享模块在同一进程运行两次后，宿主验证了模块和动态依赖的卸载。
 
 在包含四个匹配扩展包的候选运行树中，用 `--xl` 指向该树的编译器。每次运行使用新的输出目录。下面的命令测量静态链接，换成 `--linkage dynamic` 可测动态链接。用 `--workload future` 可复测异步升级。
 
@@ -250,6 +250,20 @@ python tools/check_xws_server_bench.py --xl $xl --workload route --linkage stati
 ```
 
 每组交替启动 9 对手写 C 与 xlang 进程，分别记录首次操作和后续 48 次操作。注册阶段包含同样的路由表创建、冻结和释放。无回调注册时每次多分配 2 次，注册授权与打开回调时多 11 次。单独将路径和子协议字符串提前构造后，这两个差值降至 0 和 9 次。实际升级从客户端发送请求计时到收到 101 和首帧，四组稳态耗时中位数为手写 C 的 1.01 至 1.10 倍，每次多分配约 3 次。计时包含调度，堆计数覆盖整个进程。
+
+## 为 HTTP 和 WebSocket 路由启用 TLS
+
+[HTTPS 路由示例](../lib/bindings/xhttp-server/examples/route_https_over_loopback.xl) 从明文颜色路由继续。冻结后调用 `router.startTls(engine, address, config, context)`，用验证过证书的客户端请求 `/colors/blue`，预期输出 `200 blue`。第五个实参可以传 `TlsStreamOptions`。服务只在配置证书选择器或会话恢复回调时额外持有 TLS 上下文，启动失败回滚，正常启动则在最终关停时释放。
+
+[同端口回环测试](../lib/bindings/xws-server/test/route_tls_contract.xl) 同时提供 HTTPS 健康检查和 WSS 房间。错误来源和无权访问的房间均返回 403。客户端进入公开房间后关闭 HTTP 服务，已升级的连接还能收发消息，正常关闭后只释放一次路由回调。Windows 已验证源码和安装包、静态和动态独立程序、下游共享模块及卸载。Ubuntu 在创建虚拟机时返回 `0x800705aa`，本轮 Linux 验收待补。[HTTPS 与 WSS 路由回执](../dev/release-materials/provenance/xrt-xhttp-server-router-tls-candidate-20261214.json)
+
+下面的命令分别测试固定证书和证书选择器。将 `--linkage` 换为 `dynamic` 时使用新的输出目录。
+
+```powershell
+python tools/check_xhttp_server_bench.py --xl $xl --workload router_tls --linkage static --out "$env:TEMP/xhttp-router-tls-static"
+```
+
+Windows 四组测试中，首次建表、启动、握手并完成一次 GET 比手写 C 多分配 25 次。复用 TLS 连接时，每次 GET 的分配中位数多 3 次，耗时中位数为 C 的 1.004 至 1.089 倍。对照实验把方法、路径、参数名和响应类型提前创建，后两项由回调捕获，首次差额增至 26 次，稳态降至 1 次。`params.value("id")` 把借用的五字节路径参数复制为独立的 `bytes`。两侧共用客户端和证书选择器，计时不含服务关停。
 
 ## 验收
 

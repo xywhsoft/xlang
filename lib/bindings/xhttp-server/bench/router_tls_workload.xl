@@ -1,0 +1,119 @@
+import "xhttp-server" as server
+from "../examples/tls_lesson_identity.xl" import lessonClientContext, lessonServerContext
+
+extern "ServiceHeap" struct Heap @header("server_reference.h")
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xhttpServiceBenchHeap" @header("server_reference.h") @no_raise @c_output(0) func heap() as Heap
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+extern "xhttpServiceBenchStartRouterTls" @header("server_reference.h") @no_raise func cStart(NetEngine engine, TlsServerContext role) as point
+extern "xhttpServiceBenchPort" @header("server_reference.h") @no_raise func cPort(point service) as c_ushort
+extern "xhttpServiceBenchStop" @header("server_reference.h") @no_raise func cStop(point service) as bool
+
+func serve(NetEngine engine, TlsServerContext role) as server.HttpServer
+    auto router = server.HttpServerRouter.open(server.HttpServerRouter.defaults())
+    try
+        router.route("GET", "/items/{id}", func(server.HttpServerControl runtime, server.HttpConnection connection,
+                server.HttpRequestView request, server.HttpRouteParams params)
+            auto id = params.value("id")
+            if id == null then throw RuntimeError "missing id" end
+            assert connection.reply(200, "text/plain", id) == server.XNET_RESULT_OK
+        end)
+        router.freeze()
+        return router.startTls(engine, NetAddress.loopback(4, 0), server.HttpServer.defaults(), role)
+    finally
+        router.close()
+    end
+end
+
+func roleFor(bool selector, AtomicInt32 selected) as TlsServerContext
+    if not selector then return lessonServerContext().withProtocols([b"http/1.1"], true) end
+    auto identity = lessonServerContext().identity
+    return TlsServerContext(TlsParameters(), func(TlsServerRequest hello) as TlsServerChoice?
+        assert hello.serverName == b"localhost"
+        selected.fetchAdd(1)
+        return TlsServerChoice(identity)
+    end).withProtocols([b"http/1.1"], true)
+end
+
+func exchange(TlsStream peer)
+    bytes query = b"GET /items/a%2Fb?sort=asc HTTP/1.1\r\nHost: localhost\r\n\r\n"
+    assert peer.send(query, -1, 5000) == query.length
+    auto wire = Buffer()
+    while not string.contains(wire.text(), "\r\n\r\na%2Fb")
+        auto part = peer.recv(256, 5000)
+        assert part.length > 0 and wire.append(part)
+    end
+    assert string.startsWith(wire.text(), "HTTP/1.1 200 OK\r\n")
+end
+
+func measure(NetEngine engine, c_ushort port, TlsClientContext trust, int count, Heap initial, c_double started)
+    auto peer = TlsStream(engine, NetAddress.loopback(4, int(port)), trust, "localhost")
+    try
+        assert peer.waitOpen(5000) and peer.info(5000).protocol == b"http/1.1"
+        exchange(peer)
+        c_double cold = now() - started
+        auto first = heap()
+        println(1, cold, first.Allocations - initial.Allocations, first.Reallocations - initial.Reallocations)
+        auto before = heap()
+        c_double start = now()
+        for index in range(count)
+            exchange(peer)
+        end
+        c_double warm = now() - start
+        auto after = heap()
+        println(count, warm, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+    finally
+        peer.close()
+    end
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    assert args[3] == "fixed" or args[3] == "selector"
+    int count = int(args[2])
+    assert count > 0 and count <= 1000
+    bool native = args[1] == "c"
+    bool selector = args[3] == "selector"
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto selected = AtomicInt32()
+        auto role = roleFor(selector, selected)
+        auto trust = lessonClientContext().withProtocols([b"http/1.1"])
+        auto before = heap()
+        c_double started = now()
+        if native then
+            auto service = cStart(engine, role)
+            assert service != null
+            try
+                measure(engine, cPort(service), trust, count, before, started)
+            finally
+                assert cStop(service)
+            end
+        else
+            auto service = serve(engine, role)
+            try
+                measure(engine, service.localPort(), trust, count, before, started)
+            finally
+                assert service.drain()
+                auto stopped = service.waitAsync()
+                try
+                    assert stopped.waitFor(5000) == server.XWAIT_OK
+                    stopped.raiseCause()
+                finally
+                    stopped.close()
+                    service.close()
+                end
+            end
+        end
+        assert selected.load() == (selector ? 1 : 0)
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

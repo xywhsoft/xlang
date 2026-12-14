@@ -6,6 +6,7 @@
 typedef struct ServiceBenchStart {
     xhttpserver* server;
     const xhttpservertlsconfig* tls;
+    xvalue* selector;
 } ServiceBenchStart;
 
 void xhttpServiceBenchHeap(ServiceHeap* output)
@@ -37,10 +38,11 @@ static bool start(xnetengine* engine, const xtlsclientconfig* tls, void* opaque)
     return input->server != NULL;
 }
 
-static void* startServer(xvalue* engine, const xhttpservertlsconfig* tls)
+static void* startServer(xvalue* engine, XL6_ForeignNetClientVisitV1 visit,
+    const xhttpservertlsconfig* tls, xvalue* selector)
 {
-    ServiceBenchStart input = {.tls = tls};
-    if (xl6ForeignNetClientVisitV1(xrtValueObjectGet(engine, XRT_STR_LITERAL("handle")), NULL, start, &input))
+    ServiceBenchStart input = {.tls = tls, .selector = selector};
+    if (xl6ForeignNetClientVisitV1(xrtValueObjectGet(engine, XRT_STR_LITERAL("handle")), NULL, visit, &input))
         return input.server;
     if (input.server) {
         (void)xrtHttpServerAbort(input.server);
@@ -51,7 +53,7 @@ static void* startServer(xvalue* engine, const xhttpservertlsconfig* tls)
 
 void* xhttpServiceBenchStart(xvalue* engine)
 {
-    return startServer(engine, NULL);
+    return startServer(engine, start, NULL, NULL);
 }
 
 static void replyParam(xhttpserver* server, xhttpconn* connection, const xhttpserverrequest* request,
@@ -66,6 +68,12 @@ static void replyParam(xhttpserver* server, xhttpconn* connection, const xhttpse
         (void)xrtHttpConnAbort(connection);
 }
 
+static void releaseSelector(xhttpserver* server, void* data)
+{
+    (void)server;
+    xrtValueRelease(data);
+}
+
 static bool startRouter(xnetengine* engine, const xtlsclientconfig* tls, void* opaque)
 {
     (void)tls;
@@ -78,25 +86,29 @@ static bool startRouter(xnetengine* engine, const xtlsclientconfig* tls, void* o
     xhttpserverrouter* router = xrtHttpServerRouterCreate(&limits);
     if (!router) return false;
     if (xrtHttpServerRoute(router, XRT_STR_LITERAL("GET"), XRT_STR_LITERAL("/items/{id}"), replyParam, NULL) &&
-        xrtHttpServerRouterFreeze(router))
-        start->server = xrtHttpServerRouterStart(engine, &config, router, NULL);
+        xrtHttpServerRouterFreeze(router)) {
+        xhttpserverevents events = {0};
+        if (start->selector) {
+            events.Shutdown = releaseSelector;
+            events.Data = xrtValueRetain(start->selector);
+        }
+        if (!start->selector || events.Data) {
+            start->server = start->tls
+                ? xrtHttpServerRouterStartTls(engine, &config, start->tls, router, events.Data ? &events : NULL)
+                : xrtHttpServerRouterStart(engine, &config, router, NULL);
+            if (!start->server && events.Data) xrtValueRelease(events.Data);
+        }
+    }
     xrtHttpServerRouterDestroy(router);
     return start->server != NULL;
 }
 
 void* xhttpServiceBenchStartRouter(xvalue* engine)
 {
-    ServiceBenchStart start = {0};
-    if (xl6ForeignNetClientVisitV1(xrtValueObjectGet(engine, XRT_STR_LITERAL("handle")), NULL, startRouter, &start))
-        return start.server;
-    if (start.server) {
-        (void)xrtHttpServerAbort(start.server);
-        xrtHttpServerDestroy(start.server);
-    }
-    return NULL;
+    return startServer(engine, startRouter, NULL, NULL);
 }
 
-void* xhttpServiceBenchStartTls(xvalue* engine, xvalue* context)
+static void* startTlsServer(xvalue* engine, xvalue* context, XL6_ForeignNetClientVisitV1 visit)
 {
     xvalue* handle = xrtValueObjectGet(context, XRT_STR_LITERAL("handle"));
     XL6_NativeHandleAccessV1 access = {0};
@@ -110,13 +122,29 @@ void* xhttpServiceBenchStartTls(xvalue* engine, xvalue* context)
     tls.Handshake.Protocols = role->protocols ? role->protocols->views : NULL;
     tls.Handshake.ProtocolCount = role->protocols ? role->protocols->count : 0;
     tls.Handshake.RequireProtocol = role->requireProtocol;
-    xhttpserver* service = startServer(engine, &tls);
+    xvalue* selector = NULL;
+    if (visit == startRouter && role->selector.data) {
+        tls.Handshake.Select = role->selector.ops->Select;
+        tls.Handshake.SelectContext = role->selector.data;
+        selector = access.value;
+    }
+    xhttpserver* service = startServer(engine, visit, &tls, selector);
     if (xl6NativeHandleAccessEndV1(&access)) return service;
     if (service) {
         (void)xrtHttpServerAbort(service);
         xrtHttpServerDestroy(service);
     }
     return NULL;
+}
+
+void* xhttpServiceBenchStartTls(xvalue* engine, xvalue* context)
+{
+    return startTlsServer(engine, context, start);
+}
+
+void* xhttpServiceBenchStartRouterTls(xvalue* engine, xvalue* context)
+{
+    return startTlsServer(engine, context, startRouter);
 }
 
 uint16 xhttpServiceBenchPort(void* server)
