@@ -1,5 +1,35 @@
 # 原生 xlang 语义补全
 
+## 字符串和容器的成员提示（0.167 至 0.169）
+
+把下面的代码保存为 `words.xl`。运行后会分两行输出 `MIDDLE` 和 `3`。
+
+```xlang
+func main(...) as int
+    string line="one,two"
+    auto words=line.split(",")
+    words.insert(1,"middle")
+    println(words[1].toUpper())
+    println(words.length.toString())
+    return 0
+end
+```
+
+用 Ctrl+Space 查看候选，按 Tab 或 Enter 接受。用 Ctrl+Shift+Space 查看当前参数。下表用 `▏` 标出光标。
+
+| 编辑位置 | IDE 中可以看到的内容 |
+| --- | --- |
+| `line.spl▏` | `split` 返回 `array<string>`。 |
+| `line.split(▏` | 第一个参数是 `string sep`。调用者已经给出了 `line`，因此不再列出接收者。 |
+| `words.insert(1, ▏` | 当前参数是 `string value`。把数组改成 `array<int>` 后，提示会变为 `int value`。 |
+| `words[1].toU▏` | 提供 `toUpper`，其返回类型为 `string`。 |
+| `words.len▏` | 提供只读属性 `length`，类型为 `int`。 |
+| `words.length.toS▏` | 提供无参的 `toString()`，返回 `string`。 |
+
+支持 `array`、`list`、`set` 和 `dict` 的编译器内置方法。数组的 `remove` 接收索引和可选数量，字典的 `remove` 接收字符串键。容器方法仅接受位置参数。服务按接收者的静态类型选择候选，不会猜测 `var` 在运行中的实际容器类型。对可空字符串可写 `value?.length`，返回类型为 `int?`。内置成员没有用户源码中的声明位置。
+
+[长度与转换测试](../tools/check_lsp_builtin_members.py) · [容器方法测试](../tools/check_lsp_container_members.py) · [字符串方法测试](../tools/check_lsp_string_members.py)
+
 ## 枚举值、构造项与导入类型（0.164 至 0.166）
 
 把下面的代码保存为 `answers.xl`，运行后会输出 `hello`。
