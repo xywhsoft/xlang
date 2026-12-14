@@ -1,0 +1,25 @@
+/* Namespacing applies only to this source build, not to the vendored files. */
+#define MH_Initialize xlminhook_private_Initialize
+#define MH_Uninitialize xlminhook_private_Uninitialize
+#define MH_CreateHook xlminhook_private_CreateHook
+#define MH_CreateHookApi xlminhook_private_CreateHookApi
+#define MH_CreateHookApiEx xlminhook_private_CreateHookApiEx
+#define MH_RemoveHook xlminhook_private_RemoveHook
+#define MH_EnableHook xlminhook_private_EnableHook
+#define MH_DisableHook xlminhook_private_DisableHook
+#define MH_QueueEnableHook xlminhook_private_QueueEnableHook
+#define MH_QueueDisableHook xlminhook_private_QueueDisableHook
+#define MH_ApplyQueued xlminhook_private_ApplyQueued
+#define MH_StatusToString xlminhook_private_StatusToString
+#define InitializeBuffer xlminhook_private_InitializeBuffer
+#define UninitializeBuffer xlminhook_private_UninitializeBuffer
+#define AllocateBuffer xlminhook_private_AllocateBuffer
+#define FreeBuffer xlminhook_private_FreeBuffer
+#define IsExecutableAddress xlminhook_private_IsExecutableAddress
+#define CreateTrampolineFunction xlminhook_private_CreateTrampolineFunction
+#define hde64_disasm xlminhook_private_hde64_disasm
+#define hde64_table xlminhook_private_hde64_table
+#define g_isLocked xlminhook_private_g_isLocked
+#define g_hHeap xlminhook_private_g_hHeap
+#define g_hooks xlminhook_private_g_hooks
+#define g_pMemoryBlocks xlminhook_private_g_pMemoryBlocks

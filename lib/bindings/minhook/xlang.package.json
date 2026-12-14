@@ -1,0 +1,15 @@
+{
+  "format": "xlang-package-1",
+  "name": "minhook",
+  "version": "0.1.0",
+  "abiVersion": "1",
+  "kind": "xlang-extlib",
+  "artifact": {
+    "kind": "source",
+    "xlSources": ["src/minhook.xl"],
+    "includeDirs": ["include"]
+  },
+  "links": ["build/libxlminhook.a"],
+  "loadlibs": [],
+  "dependencies": []
+}

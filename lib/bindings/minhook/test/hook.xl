@@ -1,0 +1,27 @@
+import minhook
+extern "fixture_init" @header("fixture.h") @no_raise func init() as c_int
+extern "fixture_target" @header("fixture.h") @no_raise func target() as uint64
+extern "fixture_detour" @header("fixture.h") @no_raise func detour() as uint64
+extern "fixture_call" @header("fixture.h") @no_raise func call(uint64 address, c_int value) as c_int
+extern "fixture_free" @header("fixture.h") @no_raise func freeFixture()
+
+assert(init() == 1)
+auto t = target()
+assert(call(t, 3) == 4)
+assert(minhook.Hook.enable(uint64(0)) == minhook.ARGUMENT)
+auto invalid, empty = minhook.Hook.install(uint64(0), detour())
+assert(invalid == minhook.ARGUMENT and empty == 0)
+auto status, original = minhook.Hook.install(t, detour())
+assert(status == minhook.OK and original != 0)
+auto duplicate, ignored = minhook.Hook.install(t, detour())
+assert(duplicate == minhook.STATE and ignored == 0)
+assert(minhook.Hook.enable(t) == minhook.OK)
+assert(call(t, 3) == 103 and call(original, 3) == 4)
+assert(minhook.Hook.disable(t) == minhook.OK)
+assert(call(t, 3) == 4)
+assert(minhook.Hook.remove(t) == minhook.OK)
+assert(minhook.Hook.remove(t) == minhook.STATE)
+auto second, secondOriginal = minhook.Hook.install(t, detour())
+assert(second == minhook.OK and secondOriginal != 0)
+assert(minhook.Hook.remove(t) == minhook.OK)
+freeFixture()

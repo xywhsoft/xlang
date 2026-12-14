@@ -1,0 +1,12 @@
+export const c_int OK = 0
+export const c_int ARGUMENT = -100
+export const c_int BUSY = -101
+export const c_int STATE = -102
+export const c_int OWNERSHIP = -103
+
+export class Hook
+    static extern "xlmh_create" @header("xlang_minhook.h") @no_raise @c_outputs(-1,2) func install(uint64 target, uint64 detour) as (c_int,uint64)
+    static extern "xlmh_enable" @header("xlang_minhook.h") @no_raise func enable(uint64 target) as c_int
+    static extern "xlmh_disable" @header("xlang_minhook.h") @no_raise func disable(uint64 target) as c_int
+    static extern "xlmh_remove" @header("xlang_minhook.h") @no_raise func remove(uint64 target) as c_int
+end
