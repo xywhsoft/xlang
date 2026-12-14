@@ -72,6 +72,25 @@ def derive(source, frontend):
         ' if (decl && !staticClass && decl->kind==XL6_AST_PROTOCOL) {\n'
         '  xlsSemProtocolMembers(ctx,decl,concrete,signature,queryNode,assignment,index);goto done;\n'
         ' }\n' + class_only)
+    # Factor the admitted method's static result out of type inference.
+    # The original call site still owns its receiver. Completion can borrow
+    # the checked type once for all methods instead of rechecking each one.
+    ruler = 'static const char* xl6SemExprStaticTypeName(XL6_SemContext* ctx, XL6_AstNode* expr)\n{'
+    gate = '                if ( isContainerMethod ) {\n'
+    start = source.index(gate, source.index(ruler)) + len(gate)
+    end = source.index('\n                }\n                xl6AstFree(receiverType);', start)
+    rule = source[start:end]
+    if rule.count('xl6AstFree(receiverType);') != 5 or not rule.endswith('return "bool";'):
+        raise ValueError('audit container result inference and receiver ownership')
+    borrowed = '\n'.join(line[16:] for line in rule.splitlines() if 'xl6AstFree(receiverType);' not in line)
+    borrowed = borrowed.replace('containerCallee->text', 'method')
+    source = replace_one(source, rule,
+        '                    const char* result = xlsSemContainerResultName(ctx,receiverType,containerCallee->text);\n'
+        '                    xl6AstFree(receiverType);\n'
+        '                    return result;')
+    source = replace_one(source, ruler,
+        'static const char* xlsSemContainerResultName(XL6_SemContext* ctx,const XL6_AstNode* receiverType,const char* method)\n'
+        '{\n' + borrowed + '\n}\n\n' + ruler)
     # Class accessors share the existing inheritance and visibility walk.
     field = '   int field=member&&member->kind==XL6_AST_FIELD;'
     source = replace_one(source, field,

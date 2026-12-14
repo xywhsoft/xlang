@@ -112,6 +112,13 @@ static int verify(void* user)
        selected.iAnchorOffset==7 && selected.iCaretOffset==12 && xuiGetFocusWidget(app.context)==d->editor);
  CHECK(key(&app,XUI_KEY_ESCAPE,0) && !s->wanted && !xideSignatureViewIsOpen(&app));
 
+ const char* containerCall="func read(array<string> data) as int\n data.insert(0,\"value\")\n return 0\nend\n";
+ CHECK(prepare(&app,d,containerCall,"insert(0,",9) && xideSignatureViewAction(&app,XIDE_ACTION_SIGNATURE) && waitHint(&app));
+ CHECK(s->result->count==1 && s->result->items[0].activeParameter==1 &&
+       !strcmp(xuiCodeEditGetText(s->preview),"data.insert(int index, string value) as bool"));
+ CHECK(xuiCodeSelectionGetState(xuiCodeEditGetSelection(s->preview),&selected)==XUI_OK &&
+       selected.iAnchorOffset==23 && selected.iCaretOffset==35 && xuiGetFocusWidget(app.context)==d->editor);
+ CHECK(key(&app,XUI_KEY_ESCAPE,0) && !s->wanted && !xideSignatureViewIsOpen(&app));
  const char* enumCtor="enum Result<T>\n zzPair(int key,T value)\n zzNone\nend\n"
                       "func read() as int\n auto item=Result::<string>.zzPair(1,\"abc\")\n return 0\nend\n";
  CHECK(prepare(&app,d,enumCtor,"zzPair(1,",9) && xideSignatureViewAction(&app,XIDE_ACTION_SIGNATURE) && waitHint(&app));
