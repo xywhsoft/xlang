@@ -1,10 +1,10 @@
 {
   "schema": 1,
   "repository": "xrt",
-  "revision": "4dec969efdfbebbe08760d19787b8277dbcbec11",
+  "revision": "c15d9793ad857fa6f34e2627d08074aac6de1479",
   "coreManifest": {
     "path": "config/modules.json",
-    "sha256": "a1bb65f362c27c5ffdb4fc6deee8ae9e30e5c8f2b898b2fbf626a0a121681e38"
+    "sha256": "7d81f805f8ca3ca4ca4d5fad99284cc41599d22cc8cb9d0afc3bbd82cbc67034"
   },
   "rootLicense": {
     "path": "LICENSE",
@@ -551,7 +551,7 @@
       }
     },
     "xwork": {
-      "tree": "71096061555367a0cf7a6e238d44aebb5c9d9541",
+      "tree": "3864e14d3cc537cf70e949a087bd478ecf7c8f30",
       "manifestProduct": "xwork",
       "manifest": {
         "path": "extlibs/xwork/config/modules.json",
@@ -559,11 +559,11 @@
       },
       "implementationHeader": {
         "path": "single/extlibs/xwork.h",
-        "sha256": "18b03e69bb2705be6eae81d44cfb94d01a5b5592ac273c46b3daf95e4d495ee5"
+        "sha256": "a5e50c5c1bae342712fe3d5f938f04872491539d7bb07a7fa826e3ad17bc6251"
       },
       "declarationHeader": {
         "path": "single/extlibs/xwork_decl.h",
-        "sha256": "226ce75000a09c1351ed18f3aa249c5ffe0bef287eaeeff770bbe5b2f2ed73dc"
+        "sha256": "1a8ae7136daea641a0a97bb1f714b7fa401e639e0031789e7413780b9b27a7c5"
       },
       "licenses": [],
       "dependencyManifests": [

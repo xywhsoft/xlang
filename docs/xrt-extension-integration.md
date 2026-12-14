@@ -11,7 +11,7 @@
 2026-12-14 将接入基线更新到本地和远端主线 `4dec969e`。相对 12 月 7 日，`xllm-session` 更新了大型检查点加载和快照恢复时的工具状态处理。其余 24 个实现头及所有产品的声明头、模块清单与许可证保持一致。宿主 SDK 版本以各次运行回执为准。
 
 ```powershell
-python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref 4dec969efdfbebbe08760d19787b8277dbcbec11 --check
+python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref c15d9793ad857fa6f34e2627d08074aac6de1479 --check
 ```
 
 同日[在隔离目录重新生成 25 个产品的实现头和声明头](../dev/release-materials/provenance/xrt-extlibs-regeneration-20261214.json)。远端 `4dec969e` 的 50 个头文件均可逐字节复现。本地 `7ba052d3` 只有 `xwork` 的两个头文件与重生成结果不同，源码新增的 `XWORK_MCP_TRANSPORT_SSE` 和 `XWORK_MCP_TRANSPORT_LAN_HTTP` 尚未写入已提交的合并头。接入 `xwork` 前应复核届时的源码和合并头。
@@ -20,10 +20,12 @@ python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref 4dec969efdfbebbe0876
 
 同日本地和远端已同步到 `9d278380`。[最新再生成回执](../dev/release-materials/provenance/xrt-extlibs-regeneration-9d278380-20261214.json)确认相对 `3b99afa8`，25 个扩展的源码和 50 个重生成头没有变化，Core 合并头已变化。`xwork` 仍有两份已提交的头与源码不符，单独保留差异清单。
 
+当晚本地和远端同步到 `c15d9793`，已将[接入基线与声明索引更新至此版本](../dev/release-materials/provenance/xrt-extlibs-regeneration-c15d9793-20261214.json)。25 个产品的全部 50 个合并头可逐字节重建。相对 `4dec969e`，只有 xwork 的产品树、实现头与声明头变化。`xwork_mcp_transport` 增加 `XWORK_MCP_TRANSPORT_SSE` 和 `XWORK_MCP_TRANSPORT_LAN_HTTP`，所有函数签名、产品依赖和许可证不变。每份详细声明文件包含提交 ID，因此 25 项摘要都已刷新。Core 的模块清单另有更新，各候选包仍以实际编译时锁定的 SDK 为准。
+
 复核命令需要新的外部目录。工具逐个检查 Git 归档中的头文件，再执行该版本的生成器和自检。差异写入 `report.json`，声明有变化时额外生成逐项清单。退出码 0 表示完全一致，2 表示存在差异，1 表示检查未完成。
 
 ```powershell
-python tools/check_xrt_extlib_regeneration.py --xrt D:/GIT/xrt --ref 9d278380fa449e1a74f503bf25de74652bab9232 --out E:/xlang-acceptance/recheck-9d278380
+python tools/check_xrt_extlib_regeneration.py --xrt D:/GIT/xrt --ref c15d9793ad857fa6f34e2627d08074aac6de1479 --out E:/xlang-acceptance/recheck-c15d9793
 ```
 
 ## 按声明核对接入范围
@@ -33,7 +35,7 @@ python tools/check_xrt_extlib_regeneration.py --xrt D:/GIT/xrt --ref 9d278380fa4
 以下命令从锁定的 Git 对象重建详细清单，每个产品生成一个 JSON 文件。文件包含声明、字段、枚举成员、宏、所在行和条件编译分支。查看同名项时要检查所有分支。内联函数单列，其中可能包含内部辅助函数。详细文件保存在仓库外。
 
 ```powershell
-python tools/inventory_xrt_extlibs.py --xrt D:/GIT/xrt --check --details "$env:TEMP/xrt-declarations-4dec969e"
+python tools/inventory_xrt_extlibs.py --xrt D:/GIT/xrt --check --details "$env:TEMP/xrt-declarations-c15d9793"
 ```
 
 [六个候选包的符号对照](../dev/release-materials/provenance/xrt-http-ws-exports-20261214.json) 逐名比较 Windows 和 Linux 的动态导出与静态归档。四次比较的结果一致。下表只统计与公开函数声明同名的符号。类型、行为、语言层覆盖和实际交付分别验收。
