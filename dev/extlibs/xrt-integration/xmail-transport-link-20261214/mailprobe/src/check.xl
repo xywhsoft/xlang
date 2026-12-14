@@ -1,0 +1,1 @@
+export extern "mailProbeHas" @header("mail_probe.h") @no_raise @c_cstr(0) func has(string name) as bool

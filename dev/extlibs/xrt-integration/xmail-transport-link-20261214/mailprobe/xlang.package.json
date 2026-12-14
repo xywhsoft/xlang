@@ -1,0 +1,27 @@
+{
+  "format": "xlang-package-1",
+  "name": "mailprobe",
+  "version": "1.0.0",
+  "abiVersion": "1",
+  "kind": "xlang-extlib",
+  "artifact": {
+    "kind": "source",
+    "cSources": [],
+    "xlSources": [
+      "src/check.xl"
+    ],
+    "includeDirs": [
+      "include"
+    ],
+    "xrtModules": [
+      "XRT_MODULE_NET_TCP_DIAL_SYNC",
+      "XRT_MODULE_NET_TCP_SYNC"
+    ],
+    "runtimeSymbols": [
+      "xl6HostXrtResolveV1"
+    ]
+  },
+  "links": [],
+  "loadlibs": [],
+  "dependencies": []
+}

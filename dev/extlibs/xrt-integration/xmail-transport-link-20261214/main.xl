@@ -1,0 +1,10 @@
+import mailprobe as probe
+
+func main(...) as int
+    assert probe.has("xrtNetConnect") and probe.has("xrtNetStreamRecv") and probe.has("xrtNetStreamWait")
+    assert probe.has("__xrtNetEngineSchedule") and not probe.has("unknownXmailSymbol")
+    println("connect", probe.has("__xrtNetConnect"))
+    println("receive", probe.has("__xrtNetStreamRecv"))
+    println("wait", probe.has("__xrtNetStreamWait"))
+    return 0
+end

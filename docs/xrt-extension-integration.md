@@ -323,6 +323,8 @@ Windows 六组对照分别测量读取片段长度、逐片复制、暂停后恢
 
 [邮件四库检查工具](../tools/check_xmail_products.py)按上游声明复核 280 个函数、99 个结构或枚举、316 个字段、4 个别名、1 个回调、115 个枚举值和 98 个宏。工具将完整产品编译成独立目标文件以便检查依赖。完整的邮件传输代码使用 `__xrtNetConnect`、`__xrtNetStreamRecv` 和 `__xrtNetStreamWait`，当前宿主符号表没有提供这三个接收绝对截止时间的函数。协议库还需要共享邮件内部接口。旧组合包的消息树、组装、解析和协议客户端仍在使用原入口，本候选没有覆盖发布目录。
 
+[双平台复现](../dev/extlibs/xrt-integration/xmail-transport-link-20261214/README.md)确认上游公开头缺少这三处声明。加入同版内部声明并合并四库目标文件后，89 个 XRT 导入中仍有这三项未登记。Windows 的 `xl.dll` 和 Linux 的 `libxl.so` 都导出它们，但两端 JIT 与独立 AOT 的扩展查询均返回空。此项只验证声明、导入和查询，未收发邮件。[链接诊断回执](../dev/release-materials/provenance/xrt-xmail-transport-link-20261214.json)
+
 返回新数据的函数用内联适配保留长度并移交 XRT 内存。写入外部缓冲区的 `Write` 接口还需要同时保留布尔状态和输出长度。以 `xrtMailBase64Write` 编码一个字节为例，空指针查询返回成功和 6，容量为 6 时返回失败和 6，容量为 7 时返回成功和 6。最后一个字节用于写入末尾的零。当前 `@c_outputs(-1,5)` 要求首项为 `c_int`，不能用它直接声明布尔返回值。可用以下命令复现。
 
 ```powershell
