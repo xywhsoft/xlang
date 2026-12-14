@@ -93,7 +93,7 @@ def main():
      for name in names:
       c=units[name];p=Path(c[c.index('-c')+1]);copies[name]=p.read_text('utf8');assert ({str(Path(q).resolve()):h for q,h in originalBindings.items()} | {str(Path(q).resolve()):h for q,h in b['inputs'].items()}).get(str(p.resolve()))==sha(p),p;rec['inputs'][str(p)]=sha(p)
      if args.preflight_only:
-      verify_build(b,B,acceptance);rec['status']='preflight-passed';rec['programs']=dict(normal=dict(path=str(B/'xlang-ls.exe'),sha256=sha(B/'xlang-ls.exe')));return
+      verify_build(b,B,acceptance);rec['status']='preflight-passed';rec['programs']=dict(normal=dict(path=str(B/'xlangs.exe'),sha256=sha(B/'xlangs.exe')));return
      def session(body):
       body=body.replace('{','{\n    double lifecycleTotal=xrtTimer();',1)
       body=calls(body,{'xlsInputBatchCreateInContext','xlsSyntaxBuild','xlsSemanticCheckCreateBatch','xlsSemanticCheckValidate','xlsSemanticCheckInputUsage'},'session.')
@@ -229,7 +229,7 @@ void xlsLifecycleBegin(void);void xlsLifecycleAdd(size_t,double);void xlsLifecyc
      c=units['check'];obj=O/'diagnostic.o';run(c[:c.index('-c')]+['-I'+str(O),'-c',str(diag),'-o',str(obj)],'compile-diagnostic')
      exe=O/'profile-ls.exe';link=normalLink.copy();assert all(p in {str(Path(x).resolve()) for x in link if x.endswith('.o')} for p in host)
      link=[str(core) if x==originalCore else host.get(str(Path(x).resolve()),x) if x.endswith('.o') else x for x in link];link[link.index('-o')+1]=str(exe);link.insert(link.index(str(core)),str(obj));run(link,'link')
-     rec['programs']=dict(diagnostic=dict(path=str(exe),sha256=sha(exe)),normal=dict(path=str(B/'xlang-ls.exe'),sha256=sha(B/'xlang-ls.exe')));rec['labels']=labels
+     rec['programs']=dict(diagnostic=dict(path=str(exe),sha256=sha(exe)),normal=dict(path=str(B/'xlangs.exe'),sha256=sha(B/'xlangs.exe')));rec['labels']=labels
      for p,h in rec['inputs'].items():assert sha(p)==h,p
      for path,h in rec['linkedInputs'].items():assert sha(path)==h,path
      verify_build(b,B,acceptance)

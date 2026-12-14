@@ -32,7 +32,7 @@ def normal_recipe(baseline, profile):
     for link in reversed(baseline['commands']):
         if '-c' in link or '-MM' in link or '-o' not in link:continue
         output=Path(link[link.index('-o')+1])
-        if output.name!='xlang-ls.exe' or not output.is_file():continue
+        if output.name!='xlangs.exe' or not output.is_file():continue
         if sha(output)!=profile['programs']['normal']['sha256']:continue
         actual={str(Path(p).resolve()):sha(p) for p in link if p.endswith(('.o','.a'))}
         if actual==expected:return command,link

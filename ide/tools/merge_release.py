@@ -16,7 +16,7 @@ from ide_runtime_library import runtime_basename
 
 IDE = Path(__file__).resolve().parents[1]
 REPO = IDE.parent
-APPLICATIONS = ('xlang_ide.exe', 'xlang-ls.exe', runtime_basename(IDE))
+APPLICATIONS = ('xlang_ide.exe', 'xlangs.exe', runtime_basename(IDE))
 ENGINE = ('xl.exe', 'xl.dll', 'xlc.dll')
 
 
@@ -99,7 +99,7 @@ def merge(source, application_release, output, language_server=None):
     selected, development = {}, {}
     material_root = REPO / 'dev/release-materials'
     for name, digest in original.items():
-        if name in ('xlang_ide_console.exe', 'xlang_ide_xge.dll', 'xge.dll'):
+        if name in ('xlang_ide_console.exe', 'xlang-ls.exe', 'xlang_ide_xge.dll', 'xge.dll'):
             continue
         if name.startswith(('toolchains/xlang/', 'toolchains/clangd/', 'sources/clangd-adaptation/', 'notices/clangd/', 'provenance/clangd-adaptation/')) or name == 'provenance/clangd-inputs.json':
             continue
@@ -111,7 +111,7 @@ def merge(source, application_release, output, language_server=None):
         else:
             selected[name] = (source / name, digest)
     for name in APPLICATIONS:
-        path = language_server.resolve(strict=True) if name == 'xlang-ls.exe' and language_server else applications / name
+        path = language_server.resolve(strict=True) if name == 'xlangs.exe' and language_server else applications / name
         selected[name] = (path, sha(path))
     # Commands/fonts copied by the real build belong to the same source build.
     if application_release:
@@ -140,7 +140,7 @@ def merge(source, application_release, output, language_server=None):
     value = preferences(origin, target, value)
     report = dict(format='xlang-ide-release-merge-1', status='prepared', source=str(source), target=str(target),
                   createdUtc=datetime.now(timezone.utc).isoformat(), applicationRelease=str(applications),
-                  languageServerSource=str(selected['xlang-ls.exe'][0]),
+                  languageServerSource=str(selected['xlangs.exe'][0]),
                   previousFiles=original, protectedFiles=protected, installed={},
                   developmentMaterials=dict(directory=str(material_root), installed={}),
                   engine={name: protected[name] for name in ENGINE},

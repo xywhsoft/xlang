@@ -20,7 +20,7 @@ def check(runtime, output):
         raise ValueError('Keep validation artifacts outside the runtime directory')
     output.mkdir(parents=True, exist_ok=False)
     executable = runtime/'xlang_ide.exe'
-    protected = [executable, runtime/IDE_RUNTIME, runtime/'xlang-ls.exe']
+    protected = [executable, runtime/IDE_RUNTIME, runtime/'xlangs.exe']
     settings = runtime/'option/settings.json'
     if settings.exists():
         protected.append(settings)
@@ -67,7 +67,8 @@ def check(runtime, output):
         if name == 'restore-missing-tab':
             checkpoint = json.loads((output/session/'global/session.json').read_bytes())
             report['missingTabPreserved'] = (
-                missing_tab.name in message and 'Unable to read text file.' in message
+                missing_tab.name in message
+                and ('Unable to read text file.' in message or 'Unable to read text file within its size limit.' in message)
                 and any(Path(tab.get('path', '')).name == missing_tab.name for tab in checkpoint['openDocuments'])
             )
             save()

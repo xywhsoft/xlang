@@ -79,7 +79,7 @@ def main():
     compiler = args.compiler.resolve()
     root = args.output.resolve()
     root.mkdir(parents=True, exist_ok=False)
-    assets = [fixture, fixture.parent / "xlang-ls.exe", fixture.parent / "xge.dll"]
+    assets = [fixture, fixture.parent / "xlangs.exe", fixture.parent / "xge.dll"]
     protected = {str(p): digest(p) for p in assets}
     evidence = {
         "status": "running", "unit": "ms", "scope":

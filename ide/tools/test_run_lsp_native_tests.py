@@ -23,7 +23,7 @@ class NativeSuiteTests(unittest.TestCase):
         self.directory.mkdir()
         self.output = self.root / 'results'
         self.metadata = self.directory / 'build-result.json'
-        self.installed = self.runtime / 'xlang-ls.exe'
+        self.installed = self.runtime / 'xlangs.exe'
         self.installed.write_bytes(b'installed')
         self.source = self.root / 'original.c'
         self.source.write_bytes(b'source')
@@ -32,7 +32,7 @@ class NativeSuiteTests(unittest.TestCase):
         self.build = dict(status='passed', testsBuilt=True, testsRun=False, serverBuilt=True,
                           inputs={str(self.source): digest(self.source)}, objectOutputs={str(obj): digest(obj)},
                           outputs={}, commands=[])
-        for name in ('model_decode_batch_test', 'workspace_edit_spool_fault_test', 'xlang-ls', 'xlang-analysis-core.a'):
+        for name in ('model_decode_batch_test', 'workspace_edit_spool_fault_test', 'xlangs' if os.name == 'nt' else 'xlang-ls', 'xlang-analysis-core.a'):
             path = self.directory / (name + ('.exe' if os.name == 'nt' and not name.endswith('.a') else ''))
             path.write_bytes(name.encode())
             self.build['outputs'][path.name] = digest(path)

@@ -26,7 +26,7 @@ MAX_FILE = 256 * 1024 * 1024
 MAX_TOTAL = 1024 * 1024 * 1024
 from ide_runtime_library import runtime_basename
 IDE_RUNTIME = runtime_basename(Path(__file__).resolve().parents[1])
-CORE = ("xlang_ide.exe", "xlang-ls.exe", IDE_RUNTIME,
+CORE = ("xlang_ide.exe", "xlangs.exe", IDE_RUNTIME,
         "xl.exe", "xl.dll", "xlc.dll")
 SYSTEM_DLLS = set("advapi32.dll bcrypt.dll comdlg32.dll dbghelp.dll dwrite.dll gdi32.dll imm32.dll iphlpapi.dll kernel32.dll msvcrt.dll ntdll.dll ole32.dll oleaut32.dll shell32.dll user32.dll version.dll winhttp.dll winmm.dll ws2_32.dll wsock32.dll".split())
 RESERVED = {"con", "prn", "aux", "nul", *(f"com{i}" for i in range(10)), *(f"lpt{i}" for i in range(10))}
@@ -506,7 +506,7 @@ def assemble(args):
         sdk_description += '，并包含 provenance/compatibility-patches 中记录的 IDE 兼容补丁'
     quickstart = quickstart.replace('本候选 SDK 来自成套的 SDK62 严格构建', sdk_description)
     if not with_c_lsp:
-        quickstart = quickstart.replace("在 C 导出调用处使用 F12 可定位 xlang 声明。", "xlang 由 xlang-ls 提供语言服务；C 保留语法编辑和编译运行，不启用 C LSP。")
+        quickstart = quickstart.replace("在 C 导出调用处使用 F12 可定位 xlang 声明。", "xlang 由 xlangs.exe 提供语言服务；C 保留语法编辑和编译运行，不启用 C LSP。")
         quickstart = quickstart.replace("包内 xlang 与 clangd 工具", "包内 xlang 工具")
     if c_server_materials['inputTraceProtocol'] == 1:
         quickstart += '\n默认 C 语言服务器带实际输入观察扩展：已读取的间接头文件、缺失探测和搜索候选变化会撤下旧语义结果，再重新分析。未列入项目的已观察头可用 F12 打开。可在偏好中选择普通 clangd；它继续使用显式输入守护。sources/clangd-adaptation 和 provenance/clangd-adaptation 保留扩展源码差异与构建记录，notices/clangd 保留运行库材料。本扩展不宣告 TCC/Clang 预处理或 ABI 全面等价。\n'

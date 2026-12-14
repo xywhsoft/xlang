@@ -20,7 +20,7 @@ def fixtures(build, directory):
             or not build.get('serverBuilt') or build.get('testOverrides')):
         raise ValueError('Expected an unmodified --server --build-only build')
     suffix = '.exe' if os.name == 'nt' else ''
-    products = {'xlang-analysis-core.a', 'xlang-ls' + suffix}
+    products = {'xlang-analysis-core.a', 'xlangs.exe' if os.name == 'nt' else 'xlang-ls'}
     outputs = build['outputs']
     if not products < outputs.keys():
         raise ValueError('Missing native test programs, core archive or platform server')

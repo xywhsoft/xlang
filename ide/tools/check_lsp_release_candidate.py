@@ -75,7 +75,7 @@ def check_correctness(report, candidate_directory):
     selection_required = any(PureWindowsPath(path).name == 'language_selection.inc'
                              for path in build.get('inputs', ()))
     protocol, protocol_ref = reported_record(report['protocol'])
-    require(protocol['status'] == 'passed' and protocol['serverSha256'] == candidate['xlang-ls.exe'] and
+    require(protocol['status'] == 'passed' and protocol['serverSha256'] == candidate['xlangs.exe'] and
             protocol['passed'] == len(protocol['suites']), 'Protocol acceptance belongs to a different server or failed.')
     protocol_count = check_runs(protocol['suites'], 'name', report['protocolGroups'])
     type_hierarchy_required = report.get('typeHierarchyGuiRequired', False)
@@ -144,7 +144,7 @@ def check_correctness(report, candidate_directory):
     workspace, workspace_ref = reported_record(workspace_entry['result'])
     require(workspace['status'] == 'passed' and type(workspace['exit']) is int and workspace['exit'] == 0 and
             workspace['serverVersion'] == report['candidateVersion'] and
-            workspace['serverSha256'] == candidate['xlang-ls.exe'] and
+            workspace['serverSha256'] == candidate['xlangs.exe'] and
             workspace['sourceLines'] == workspace_entry['sourceLines'] > 0 and
             workspace['roots'] == workspace_entry['roots'] > 0,
             'Workspace acceptance belongs to a different server or was incomplete.')
@@ -187,7 +187,7 @@ def check_matrix(path, mode, report, report_digest, expected_digest=None):
         recorded_baseline, recorded_candidate = original['liveReleaseAfter'], original['candidate']
         for name in ANALYSIS_BASELINE_FILES:
             require(recorded_baseline[name] == baseline[name], f'{label} matrix baseline changed: {name}')
-        require(recorded_candidate['xlang-ls.exe'] == candidate['xlang-ls.exe'],
+        require(recorded_candidate['xlangs.exe'] == candidate['xlangs.exe'],
                 f'{label} matrix candidate language server changed.')
         report_digest = reused_input['sha256']
     require(receipt['schema'] == 1 and receipt['inputsVerified'] is True and receipt['mode'] == mode and
@@ -218,11 +218,11 @@ def check_matrix(path, mode, report, report_digest, expected_digest=None):
                 f'{mode} command disagrees with its CPU affinity policy.')
     base_image = PureWindowsPath(command[command.index('--baseline') + 1])
     other_image = PureWindowsPath(command[command.index('--candidate') + 1])
-    require(base_image.name == 'xlang-ls.exe' and base_image.parent == other_image.parent and
+    require(base_image.name == 'xlangs.exe' and base_image.parent == other_image.parent and
             (base_image == other_image) == (mode == 'calibration'), f'{mode} selected the wrong benchmark images.')
-    images = {base_image: baseline['xlang-ls.exe']}
+    images = {base_image: baseline['xlangs.exe']}
     if mode != 'calibration':
-        images[other_image] = candidate['xlang-ls.exe']
+        images[other_image] = candidate['xlangs.exe']
     for name in ('xl.dll', 'xlc.dll'):
         require(plan['protected'].get(str(base_image.with_name(name))) == baseline[name],
                 f'{mode} used different runtime bytes: {name}')

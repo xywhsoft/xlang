@@ -42,7 +42,7 @@
 
 ```powershell
 python -X utf8 -B .\ide\tools\build_lsp_core.py --frontend-root .\ide\build\lsp-m87-20261030-111f4b15\frontend --output .\ide\build\selection-core-new --server
-python -X utf8 -B .\ide\tools\check_lsp_selection.py --server .\ide\build\selection-core-new\xlang-ls.exe --output .\ide\build\selection-protocol-new
+python -X utf8 -B .\ide\tools\check_lsp_selection.py --server .\ide\build\selection-core-new\xlangs.exe --output .\ide\build\selection-protocol-new
 ```
 
 阶段证据包括 `current-full-v2`、`additional-native-v1`、`protocol-current-v2`、`negatives-v1`、`negative-placement-v1`、`selection-extra-result.json`、`deep-protocol-v1`、两次配对运行和最终审核记录。此前失败的编译、链接和协议记录均保留。

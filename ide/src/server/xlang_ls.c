@@ -1552,7 +1552,7 @@ int main(int argc,char** argv)
  server s={0}; s.pending=-1; s.exitCode=1;
 #ifdef _WIN32
  int argc=0; wchar_t** argv=CommandLineToArgvW(GetCommandLineW(),&argc);
- if(argc!=3 || !argv || wcscmp(argv[1],L"--compiler")) { fputs("Usage: xlang-ls --compiler absolute-xl.exe\n",stderr); if(argv) LocalFree(argv); return 2; }
+ if(argc!=3 || !argv || wcscmp(argv[1],L"--compiler")) { fputs("Usage: xlangs.exe --compiler absolute-xl.exe\n",stderr); if(argv) LocalFree(argv); return 2; }
  char* compiler=utf8(argv[2]); LocalFree(argv); s.compiler=compiler ? xidePathResolveLexical(NULL,compiler) : NULL; free(compiler);
  wchar_t cwd[32768]; if(GetCurrentDirectoryW(32768,cwd)) s.directory=utf8(cwd);
 #else

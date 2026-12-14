@@ -335,7 +335,7 @@ static char* serverPath(void)
 {
  wchar_t module[32768]; DWORD n=GetModuleFileNameW(NULL,module,32768); if(!n || n>=32768) return NULL;
  char path[131072]; if(!WideCharToMultiByte(CP_UTF8,WC_ERR_INVALID_CHARS,xideStartupResourceModule(module),-1,path,sizeof(path),NULL,NULL)) return NULL;
- char* directory=xidePathDirectory(path); char* server=directory ? xidePathResolveLexical(directory,"xlang-ls.exe") : NULL; free(directory); return server;
+ char* directory=xidePathDirectory(path); char* server=directory ? xidePathResolveLexical(directory,"xlangs.exe") : NULL; free(directory); return server;
 }
 static int beginSnapshots(xide_app* app);
 static int beginCheck(xide_app* app)
@@ -416,7 +416,7 @@ static int connectClientPath(xide_app* app,const char* path)
  if(!v->client || state>=XIDE_LS_STOPPED || !samePackage || !v->compiler || !xidePathEqual(compiler,v->compiler) || ((!v->autoView || app->disableAutomaticDiagnostics || (v->autoProbed && !v->autoEnabled)) && !xidePathEqual(directory,v->directory))) {
   reset(app); v->packagePath=package; package=NULL; v->packageCaptured=1; char* program=serverPath(); xide_model_error e={0}; v->compiler=copy(compiler); v->directory=copy(directory); v->nextId=1;
   v->client=program && v->compiler && v->directory ? xideLanguageClientStart(program,compiler,directory,&e) : NULL; free(program);
-  if(!v->client) { snprintf(v->message,sizeof(v->message),"%s",*e.message ? e.message : "无法启动 xlang-ls；请重新构建 IDE。"); free(directory); return 0; }
+  if(!v->client) { snprintf(v->message,sizeof(v->message),"%s",*e.message ? e.message : "无法启动 xlangs.exe；请重新构建 IDE。"); free(directory); return 0; }
   xideLanguageClientSetWake(v->client,languageWake,app);
   if(!referenceReceiverInstall(v)){reset(app);free(directory);return 0;}
   xvalue* configuration=xideExecutionAnalysisPacket(app,v->packagePath,1,&e);
@@ -895,14 +895,23 @@ void xideLanguageViewPoll(xide_app* app)
  }
  uint64_t edited=editStamp(app); if(v->snapshotMode && v->automatic && edited!=v->observedEdits && v->invalidated) v->recheckAt=GetTickCount64()+500;
  if(v->onDemandMode && v->semanticRefreshAt && edited!=v->observedEdits) v->semanticRefreshAt=GetTickCount64()+75;
+ int editing=edited!=v->observedEdits;
  v->observedEdits=edited;
  if(!v->autoEnabled && v->document && (!v->document->open || v->document->id!=v->documentId)) { if(v->checkRetryAt) { v->checkRetryAt=0; v->busy=0; } clearDiagnostics(app); closeDocument(v); v->document=NULL; v->pendingSave=NULL; v->automatic=0; v->recheckAt=v->semanticRefreshAt=0; v->invalidated=1; }
  if(!v->autoEnabled && v->document && !v->invalidated && !current(v)) {
   if(v->snapshotMode) invalidateSnapshot(app,"文档快照已变化，旧诊断已撤销；正在等待重新检查。");
   else { v->invalidated=1; clearDiagnostics(app); snprintf(v->message,sizeof(v->message),"文档已变化，旧诊断已撤销；保存后可重新检查。"); }
  }
- xvalue* m; int count=0;
- while(count++<128) {
+ /* Keep a burst of server replies from occupying the input thread for an
+    entire frame. Finish each reply before yielding, preserving wire order. */
+ LARGE_INTEGER receiveStart,now;
+ QueryPerformanceCounter(&receiveStart);
+ xvalue* m; int count=0,yielded=0;
+ /* Leave more of an edit frame for shaping and painting the active file.
+    A quiet frame drains the normal batch. Never interrupt a single reply. */
+ int batchLimit=editing ? 32 : 128;
+ LONGLONG budget=v->highlightClock.QuadPart/(editing ? 4000 : 1000);
+ while(count++<batchLimit) {
   if(automaticBlocked(v)) break;
   if(v->deferredMessage && v->deferredSession!=v->highlightSession) v->deferredDiscard=1;
   if(v->deferredMessage && v->deferredDiscard) {
@@ -1011,8 +1020,15 @@ void xideLanguageViewPoll(xide_app* app)
   }
   if(m && !xideHighlightDecoderDiscard(v->highlightDecoder,m)) { v->deferredMessage=m; v->deferredDiscard=1; v->deferredSession=v->highlightSession; }
   if(v->deferredMessage) break;
+  QueryPerformanceCounter(&now);
+  if(count==batchLimit || now.QuadPart-receiveStart.QuadPart>=budget) {
+   yielded=xideLanguageClientHasPending(v->client);
+   if(yielded)xgeRenderRequest();
+   break;
+  }
  }
- if(v->client) { char error[768]={0}; enum xide_language_client_state state=xideLanguageClientState(v->client,error,sizeof(error)); if(state>=XIDE_LS_STOPPED) { int unexpected=v->busy || state==XIDE_LS_FAILED; reset(app); if(unexpected) snprintf(v->message,sizeof(v->message),"语言服务已结束：%.620s；再次检查会重新启动。",*error ? error : "进程退出"); } }
+ /* A stopped producer can still have queued replies from its last write. */
+ if(v->client && !yielded) { char error[768]={0}; enum xide_language_client_state state=xideLanguageClientState(v->client,error,sizeof(error)); if(state>=XIDE_LS_STOPPED) { int unexpected=v->busy || state==XIDE_LS_FAILED; reset(app); if(unexpected) snprintf(v->message,sizeof(v->message),"语言服务已结束：%.620s；再次检查会重新启动。",*error ? error : "进程退出"); } }
  if(!v->busy && v->pendingSave) { xide_document* d=v->pendingSave; v->pendingSave=NULL; if(v->snapshotMode) { if(v->automatic) v->recheckAt=GetTickCount64()+500; } else if(eligible(d)) checkMode(app,0,d); }
  if(v->checkRetryAt && GetTickCount64()>=v->checkRetryAt) { v->checkRetryAt=0; if(!current(v) || !beginCheck(app)) { v->busy=0; v->preemptDeadline=0; } }
  if(v->snapshotMode && v->automatic && v->recheckAt && !v->busy && GetTickCount64()>=v->recheckAt && v->document && v->document->open && v->document->id==v->documentId && canSnapshot(app,v->document)) checkMode(app,1,v->document);

@@ -20,9 +20,9 @@ from lsp_profile_inputs import runtime_programs
 
 ROOT = Path(__file__).resolve().parents[2]
 BENCHMARK = Path(__file__).with_name('benchmark_lsp_analysis.py')
-BASELINE_FILES = ('xl.exe', 'xl.dll', 'xlc.dll', 'xge.dll', 'xlang_ide.exe', 'xlang-ls.exe')
-ANALYSIS_BASELINE_FILES = ('xl.exe', 'xl.dll', 'xlc.dll', 'xlang-ls.exe')
-CANDIDATE_FILES = ('xlang_ide.exe', 'xge.dll', 'xlang-ls.exe', 'gui-candidate-build-inputs.json')
+BASELINE_FILES = ('xl.exe', 'xl.dll', 'xlc.dll', 'xge.dll', 'xlang_ide.exe', 'xlangs.exe')
+ANALYSIS_BASELINE_FILES = ('xl.exe', 'xl.dll', 'xlc.dll', 'xlangs.exe')
+CANDIDATE_FILES = ('xlang_ide.exe', 'xge.dll', 'xlangs.exe', 'gui-candidate-build-inputs.json')
 FUNCTIONS = (32, 512)
 TOPOLOGIES = ('single', 'imported')
 EDITS = ('literal', 'declaration', 'trailing-comment')
@@ -58,7 +58,7 @@ def verify_candidate(report_path, runtime, candidate_directory=None, *, analysis
     verify_files(runtime, baseline_hashes, ANALYSIS_BASELINE_FILES if analysis_only else BASELINE_FILES)
     verify_files(candidate, candidate_hashes, CANDIDATE_FILES)
     build = read_json(candidate / 'gui-candidate-build-inputs.json')
-    require(build['languageServerSha256'] == candidate_hashes['xlang-ls.exe'] and
+    require(build['languageServerSha256'] == candidate_hashes['xlangs.exe'] and
             build['outputs']['xlang_ide'] == candidate_hashes['xlang_ide.exe'] and
             build['runtimeLibrary']['sdkDllSha256'] == candidate_hashes['xge.dll'] and
             build['cLspEnabled'] is False, 'The build receipt does not bind the candidate IDE, SDK and server.')
@@ -311,7 +311,7 @@ def capture_checkpoint(args):
     plan_path = benchmark / 'plan.json'
     plan_sha = sha(plan_path)
     plan = read_json(plan_path)
-    baseline = runtime / 'xlang-ls.exe'
+    baseline = runtime / 'xlangs.exe'
     images = {baseline: report['liveReleaseAfter'][baseline.name]}
     comparison = baseline
     if args.mode != 'calibration':
@@ -385,7 +385,7 @@ def run(args):
             receipt.update(status='resource-preflight', error=str(error))
             return 3
 
-        baseline = runtime / 'xlang-ls.exe'
+        baseline = runtime / 'xlangs.exe'
         programs = {}
         if args.mode != 'calibration':
             programs['server'] = {'path': str(candidate / baseline.name), 'sha256': candidate_hashes[baseline.name]}

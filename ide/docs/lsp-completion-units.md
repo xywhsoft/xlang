@@ -15,7 +15,7 @@
 要复查连续输入的时延，在仓库根目录运行以下命令。将两个示例路径换成要比较的候选程序和新的测试输出目录。测试借用编译器所在目录的运行库，结束后移除临时程序。
 
 ~~~powershell
-python -B ide/tools/benchmark_lsp_word_edits.py --baseline release/win_x64/xlang-ls.exe --candidate F:/candidate/xlang-ls.exe --compiler release/win_x64/xl.exe --output F:/measurements/word-middle --placement middle
+python -B ide/tools/benchmark_lsp_word_edits.py --baseline release/win_x64/xlangs.exe --candidate F:/candidate/xlangs.exe --compiler release/win_x64/xl.exe --output F:/measurements/word-middle --placement middle
 ~~~
 
 Linux 使用对应的 `release/linux_x64/xlang-ls` 和 `release/linux_x64/xl`。默认样例约 1 MiB，使用 `--bytes 8192` 可测小文件。`--placement start`、`middle`、`end` 控制查询函数相对辅助函数的位置。每对测试依次启动两个独立进程，下一对交换顺序。输出的 `result.json` 分别列出首次打开和增删单个字符的往返时间，保留每次请求的候选、替换范围和逻辑工作量，供两版逐项核对。IDE 按键到提交渲染的耗时由 `check_completion_frames.py --word-view` 单独测量。

@@ -203,7 +203,7 @@ if ($PinnedFrontend) {
 if (-not $Tests) { $nativeArguments+='--skip-tests' }
 & python @nativeArguments
 if ($LASTEXITCODE -ne 0) { throw 'Standalone language server/core build failed.' }
-$pendingServer=Join-Path $nativeRoot 'xlang-ls.exe'
+$pendingServer=Join-Path $nativeRoot 'xlangs.exe'
 $languageServerHash=Get-XideSha256 $pendingServer
 $nativeReport=Join-Path $nativeRoot 'build-result.json'
 $nativeBuildReceipt=@{report=$nativeReport;reportSha256=(Get-XideSha256 $nativeReport);frontendRoot=[IO.Path]::GetFullPath($FrontendRoot)}
@@ -237,7 +237,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Pinned offline font resource verification fail
 Assert-XideBuildInputs $buildInputs
 Assert-XideCatalog
 if ((Get-XideSha256 $pendingServer) -ne $languageServerHash) { throw 'Qualified language server changed before publication.' }
-$serverTarget=Join-Path $releaseRoot 'xlang-ls.exe'
+$serverTarget=Join-Path $releaseRoot 'xlangs.exe'
 $sdkDll=Join-Path $sdkRoot 'xge.dll'
 $releaseDll=Join-Path $releaseRoot $runtimeLibrary.runtimeBasename
 $guiExe=Join-Path $releaseRoot 'xlang_ide.exe'

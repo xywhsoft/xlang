@@ -25,7 +25,7 @@ def check(runtime, output, version, expected):
     if output.is_relative_to(runtime) or output.is_relative_to(RELEASE.resolve()):
         raise ValueError('Put test results outside the runtime and release tree.')
     windows = sys.platform == 'win32'
-    server = runtime / ('xlang-ls.exe' if windows else 'xlang-ls')
+    server = runtime / ('xlangs.exe' if windows else 'xlang-ls')
     compiler = runtime / ('xl.exe' if windows else 'xl')
     libraries = ('xl.dll', 'xlc.dll') if windows else ('libxl.so', 'libxlc.so')
     files = (server, compiler, *(runtime / name for name in libraries))

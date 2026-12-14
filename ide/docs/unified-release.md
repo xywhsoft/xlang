@@ -4,7 +4,7 @@
 
 ```text
 release/
-  xlang_ide.exe、xlang-ls.exe、xge.dll
+  xlang_ide.exe、xlangs.exe、xge.dll
   xl.exe、xl.dll、xlc.dll
   include/、extlibs/、examples/、projects/、res/
   data/                  命令帮助、离线字体

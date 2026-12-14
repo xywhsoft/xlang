@@ -8,7 +8,31 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "services/language_client.h"
+
+/* Prepend a bounded stream of ordinary notifications to the real client.
+   Keep the transport untouched and count only the owner-thread receives. */
+static int noticesLeft;
+static xvalue* testNext(xide_language_client* client,size_t* bytes);
+static int testPending(xide_language_client* client)
+{return noticesLeft>0 || xideLanguageClientHasPending(client);}
+#define xideLanguageClientNextSized testNext
+#define xideLanguageClientHasPending testPending
 #include "../src/ui/language_view.c"
+#undef xideLanguageClientHasPending
+#undef xideLanguageClientNextSized
+static xvalue* testNext(xide_language_client* client,size_t* bytes)
+{
+ if(!noticesLeft)return xideLanguageClientNextSized(client,bytes);
+ xvalue* m=xrtValueObject();
+ if(!m || !put(m,"jsonrpc",xrtValueString(sv("2.0"))) || !put(m,"method",xrtValueString(sv("test/notice")))){
+  xrtValueRelease(m);return NULL;
+ }
+ *bytes=sizeof("{\"jsonrpc\":\"2.0\",\"method\":\"test/notice\"}")-1;
+ --noticesLeft;
+ return m;
+}
+
 typedef struct fixture {const char *root,*compiler;HDESK desktop;int started,failed,checks,legacy;} fixture;
 #define CHECK(e) do{++f->checks;if(!(e)){fprintf(stderr,"automatic_view:%d %s; %s; enabled=%d sync=%d receipt=%d\n",__LINE__,#e,xideLanguageViewMessage(&app),app.languageView ? app.languageView->autoEnabled : 0,app.languageView ? app.languageView->syncMode : 0,app.languageView ? app.languageView->receiptReady : 0);f->failed=1;goto cleanup;}}while(0)
 static int writeText(const char* path,const char* text) {return xrtFileWriteAtomic(path,(xbytesview){(const unsigned char*)text,strlen(text)});}
@@ -77,7 +101,19 @@ static int run(void* user)
  CHECK(xideEditorOpen(&app,side,&error));xide_document* b=app.activeDocument;CHECK(waitGroup(&app,side,0) && waitGroup(&app,entry,1));
  uint64_t independent=group(&app,entry)->token;
  CHECK(xuiCodeEditSetText(b->editor,other)==XUI_OK && waitGroup(&app,side,1) && group(&app,entry)->valid && group(&app,entry)->token==independent && marks(a)==1 && marks(b)==1 && xideLanguageViewDiagnosticCount(&app)==2);
- CHECK(xuiCodeEditSetText(a->editor,good)==XUI_OK && waitGroup(&app,entry,0) && group(&app,side)->valid && marks(a)==0 && marks(b)==1 && xideLanguageViewDiagnosticCount(&app)==1);
+ CHECK(xuiCodeEditSetText(a->editor,good)==XUI_OK);
+ noticesLeft=160;
+ CHECK(settle(&app) && noticesLeft>=128 && noticesLeft<160);
+ int firstBatch=160-noticesLeft;
+ uint64_t drainUntil=GetTickCount64()+10000;
+ while(noticesLeft && GetTickCount64()<drainUntil) {
+  int before=noticesLeft;
+  CHECK(settle(&app) && before-noticesLeft<=128);
+  if(noticesLeft==before) Sleep(1);
+ }
+ CHECK(!noticesLeft);
+ printf("Edited frame received %d of 160 notifications, remaining notifications drained.\n",firstBatch);
+ CHECK(waitGroup(&app,entry,0) && group(&app,side)->valid && marks(a)==0 && marks(b)==1 && xideLanguageViewDiagnosticCount(&app)==1);
  CHECK(xideEditorShow(&app,a)==XUI_OK && xideActionExecute(&app,XIDE_ACTION_CHECK_CURRENT)==XIDE_ACTION_DISPATCHED);
  uint64_t until=GetTickCount64()+15000;do {CHECK(settle(&app));if(!app.languageView->busy) break;Sleep(2);}while(GetTickCount64()<until);
  CHECK(!app.languageView->busy && waitGroup(&app,entry,0) && marks(b)==1);

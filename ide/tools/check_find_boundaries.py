@@ -45,7 +45,7 @@ def main():
         for p,digest in protected.items(): assert sha(p)==digest,str(p)
     verify()
     root=IDE/'build'/('find-boundaries-'+uuid.uuid4().hex[:12]);release=root/'release';release.mkdir(parents=True)
-    for name in ('xge.dll','xlang-ls.exe'):shutil.copy2(dll if name=='xge.dll' else base/'release'/name,release/name)
+    for name in ('xge.dll','xlangs.exe'):shutil.copy2(dll if name=='xge.dll' else base/'release'/name,release/name)
     if args.view:shutil.copytree(base/'release/data',release/'data')
     shutil.copy2(source,root/source.name);shutil.copy2(__file__,root/Path(__file__).name)
     flags=['-std=c11','-Wall','-Wextra','-Werror','-Wno-unused-parameter','-DXGE_DLL','-DXUI_DLL','-DXGE_XRT_PROFILE_IDE','-DXGE_DEBUGMODE=0','-O2','-finput-charset=UTF-8','-fexec-charset=UTF-8','-I'+str(base/'src'),'-I'+str(sdk),'-I'+str(sdk/'lib/xrt')]

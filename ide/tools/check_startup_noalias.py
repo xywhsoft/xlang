@@ -19,7 +19,7 @@ from check_startup_alias import native, logical, sha
 def check(fixture, output, compiler=None):
     fixture=Path(fixture).absolute();release=fixture.parent
     proof=Path(output).absolute()/('startup-noalias-'+uuid.uuid4().hex);proof.mkdir(parents=True)
-    sources=[fixture,release/'xlang_ide.exe',release/'xlang-ls.exe',release/IDE_RUNTIME,release/'data/commands.json',*sorted((release/'data/fonts').iterdir())]
+    sources=[fixture,release/'xlang_ide.exe',release/'xlangs.exe',release/IDE_RUNTIME,release/'data/commands.json',*sorted((release/'data/fonts').iterdir())]
     inputs={str(p):sha(p) for p in sources};directory=proof/'deep-program'
     k=ctypes.WinDLL('kernel32',use_last_error=True)
     k.CreateFileW.restype=ctypes.c_void_p;k.CreateFileW.argtypes=[ctypes.c_wchar_p,ctypes.c_ulong,ctypes.c_ulong,ctypes.c_void_p,ctypes.c_ulong,ctypes.c_ulong,ctypes.c_void_p]

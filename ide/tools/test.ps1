@@ -10,24 +10,24 @@ if (-not $SkipBuild) {
     & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'build.ps1') -Configuration $Configuration -Tests -ReleaseDirectory $releaseRoot -EnableCLsp:$EnableCLsp
     if ($LASTEXITCODE -ne 0) { throw 'Build failed.' }
 }
-& python -X utf8 -B (Join-Path $PSScriptRoot 'check_lsp_folding.py') --server (Join-Path $releaseRoot 'xlang-ls.exe') --output (Join-Path $testRoot ('resident-folding-'+[Guid]::NewGuid().ToString('N')))
+& python -X utf8 -B (Join-Path $PSScriptRoot 'check_lsp_folding.py') --server (Join-Path $releaseRoot 'xlangs.exe') --output (Join-Path $testRoot ('resident-folding-'+[Guid]::NewGuid().ToString('N')))
 if ($LASTEXITCODE -ne 0) { throw 'Resident native folding, cache and cancellation gate failed.' }
-& python -X utf8 -B (Join-Path $PSScriptRoot 'check_lsp_native_completion.py') --server (Join-Path $releaseRoot 'xlang-ls.exe') --output (Join-Path $testRoot ('native-completion-'+[Guid]::NewGuid().ToString('N')))
+& python -X utf8 -B (Join-Path $PSScriptRoot 'check_lsp_native_completion.py') --server (Join-Path $releaseRoot 'xlangs.exe') --output (Join-Path $testRoot ('native-completion-'+[Guid]::NewGuid().ToString('N')))
 if ($LASTEXITCODE -ne 0) { throw 'Native semantic completion, source guards and cancellation gate failed.' }
-& python -X utf8 -B (Join-Path $PSScriptRoot 'check_lsp_namespace_completion.py') --server (Join-Path $releaseRoot 'xlang-ls.exe') --output (Join-Path $testRoot ('namespace-completion-'+[Guid]::NewGuid().ToString('N')))
+& python -X utf8 -B (Join-Path $PSScriptRoot 'check_lsp_namespace_completion.py') --server (Join-Path $releaseRoot 'xlangs.exe') --output (Join-Path $testRoot ('namespace-completion-'+[Guid]::NewGuid().ToString('N')))
 if ($LASTEXITCODE -ne 0) { throw 'Native namespace exports, semantic overloads and source guards gate failed.' }
-& python -X utf8 -B (Join-Path $PSScriptRoot 'check_lsp_analysis_configuration.py') --server (Join-Path $releaseRoot 'xlang-ls.exe') --output (Join-Path $testRoot ('analysis-configuration-'+[Guid]::NewGuid().ToString('N')))
+& python -X utf8 -B (Join-Path $PSScriptRoot 'check_lsp_analysis_configuration.py') --server (Join-Path $releaseRoot 'xlangs.exe') --output (Join-Path $testRoot ('analysis-configuration-'+[Guid]::NewGuid().ToString('N')))
 if ($LASTEXITCODE -ne 0) { throw 'Configured native analysis, disk entry and configuration fencing gate failed.' }
 & (Join-Path $releaseRoot 'analysis_catalog_test.exe')
 if ($LASTEXITCODE -ne 0) { throw 'Analysis context wire/catalog ownership and selection gate failed.' }
 $configurationCompiler = if ($CompilerPath) { $CompilerPath } else { Join-Path $releaseRoot 'absent-executor\xl.exe' }
 & (Join-Path $releaseRoot 'analysis_configuration_view_test.exe') (Join-Path $testRoot ('analysis-configuration-view-'+[Guid]::NewGuid().ToString('N'))) $configurationCompiler
 if ($LASTEXITCODE -ne 0) { throw 'IDE project/configuration analysis routing gate failed.' }
-& python -X utf8 -B (Join-Path $PSScriptRoot 'check_lsp_native_analysis.py') --server (Join-Path $releaseRoot 'xlang-ls.exe') --output (Join-Path $testRoot ('native-analysis-'+[Guid]::NewGuid().ToString('N')))
+& python -X utf8 -B (Join-Path $PSScriptRoot 'check_lsp_native_analysis.py') --server (Join-Path $releaseRoot 'xlangs.exe') --output (Join-Path $testRoot ('native-analysis-'+[Guid]::NewGuid().ToString('N')))
 if ($LASTEXITCODE -ne 0) { throw 'Native semantic/IR diagnostics, guarded index and navigation gate failed.' }
-& python -X utf8 -B (Join-Path $PSScriptRoot 'check_lsp_diagnostic_dependencies.py') --server (Join-Path $releaseRoot 'xlang-ls.exe') --receiver (Join-Path $releaseRoot 'diagnostic_dependencies_test.exe') --receiver (Join-Path $releaseRoot 'diagnostic_stream_test.exe') --output (Join-Path $testRoot ('diagnostic-dependencies-'+[Guid]::NewGuid().ToString('N')))
+& python -X utf8 -B (Join-Path $PSScriptRoot 'check_lsp_diagnostic_dependencies.py') --server (Join-Path $releaseRoot 'xlangs.exe') --receiver (Join-Path $releaseRoot 'diagnostic_dependencies_test.exe') --receiver (Join-Path $releaseRoot 'diagnostic_stream_test.exe') --output (Join-Path $testRoot ('diagnostic-dependencies-'+[Guid]::NewGuid().ToString('N')))
 if ($LASTEXITCODE -ne 0) { throw 'Shared exact diagnostic dependency dictionary gate failed.' }
-& python -X utf8 -B (Join-Path $PSScriptRoot 'check_lsp_overlay_proofs.py') --server (Join-Path $releaseRoot 'xlang-ls.exe') --output (Join-Path $testRoot ('diagnostic-overlay-proofs-'+[Guid]::NewGuid().ToString('N')))
+& python -X utf8 -B (Join-Path $PSScriptRoot 'check_lsp_overlay_proofs.py') --server (Join-Path $releaseRoot 'xlangs.exe') --output (Join-Path $testRoot ('diagnostic-overlay-proofs-'+[Guid]::NewGuid().ToString('N')))
 if ($LASTEXITCODE -ne 0) { throw 'Causal diagnostic overlay input proof gate failed.' }
 if ($NativeExtensionCompilerPath -and $EnableCLsp) {
     if (-not $CServerPath) { throw 'Native extension checks require CServerPath.' }
@@ -312,7 +312,7 @@ if ($CompletionCompilerPath) {
     if ($LASTEXITCODE -ne 0) { throw 'Native semantic completion gate failed.' }
     & python (Join-Path $PSScriptRoot 'check_language_completions.py') --compiler $CompletionCompilerPath
     if ($LASTEXITCODE -ne 0) { throw 'Guarded cursor completion protocol gate failed.' }
-    & python -X utf8 -B (Join-Path $PSScriptRoot 'check_lsp_incremental.py') --server (Join-Path $releaseRoot 'xlang-ls.exe') --compiler $CompletionCompilerPath --output (Join-Path $testRoot ('lsp-incremental-'+[Guid]::NewGuid().ToString('N')))
+    & python -X utf8 -B (Join-Path $PSScriptRoot 'check_lsp_incremental.py') --server (Join-Path $releaseRoot 'xlangs.exe') --compiler $CompletionCompilerPath --output (Join-Path $testRoot ('lsp-incremental-'+[Guid]::NewGuid().ToString('N')))
     if ($LASTEXITCODE -ne 0) { throw 'Atomic incremental document protocol gate failed.' }
 }
 $taskArguments=@((Join-Path $testRoot 'tasks'))

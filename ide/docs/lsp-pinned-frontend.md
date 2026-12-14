@@ -2,7 +2,7 @@
 
 适用于语言服务 0.147 至 0.177 和引擎前端 0.6.2。在仓库根目录运行以下命令。需要本地 Git 历史、Python 3.11 以上版本、GCC 和配套的 binutils。Windows GUI 还需要 PowerShell、windres 和成套的 XGE SDK。
 
-重建 0.177 随包组合时，使用源码提交 `a48d32838` 和[支持行内提示的配套 XGE SDK](inlay-hints.md)。重新编译可能改变程序摘要。打包时使用本次构建记录的 SHA-256，按[当前交付说明](lsp-development.md#当前目标与随包版本)复测实际文件。
+复现原始 0.177 随包组合（Windows 旧文件名为 `xlang-ls.exe`）时，使用源码提交 `a48d32838` 和[支持行内提示的配套 XGE SDK](inlay-hints.md)。重新编译可能改变程序摘要。打包时使用本次构建记录的 SHA-256，按[当前交付说明](lsp-development.md#当前目标与随包版本)复测实际文件。
 
 ## 仅构建语言服务
 
@@ -12,7 +12,7 @@ Windows 和 Linux 使用同一入口。每次指定一个尚不存在的输出�
 python -B -X utf8 ide/tools/build_lsp_core.py --server --pinned-frontend --configuration Release --skip-tests --jobs 2 --output ide/build/Release/ls-0147
 ```
 
-Linux 可将 `python` 换成 `python3`。成功后，输出目录包含 `xlang-ls.exe` 或 `xlang-ls`、静态分析核心、前端输入目录 `frontend-inputs` 和构建记录 `build-result.json`。这个命令只编译，保留现有 `release/`。
+Linux 可将 `python` 换成 `python3`。成功后，输出目录包含 `xlangs.exe` 或 `xlang-ls`、静态分析核心、前端输入目录 `frontend-inputs` 和构建记录 `build-result.json`。这个命令只编译，保留现有 `release/`。
 
 - 用 `--build-only` 替换 `--skip-tests` 可以编译并链接原生测试。去掉这两个选项会同时执行测试。完整原生测试还读取根目录 `test/cases/` 中的 25 个语言用例以及 `ide/tests/`。
 - 已有经过校验的前端源码时，可将 `--pinned-frontend` 换为 `--frontend-root <目录>`。两个选项互斥。省略两者时仍校验本地源码，发现前端版本混用会停止。

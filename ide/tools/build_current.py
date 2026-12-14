@@ -135,7 +135,7 @@ def compile_snapshot(options, root, report):
         if not native_build or sha(Path(native_build['report'])) != native_build['reportSha256']:
             raise ValueError('Standalone language-server build receipt is missing or changed')
         native_report = json.loads(Path(native_build['report']).read_text(encoding='utf-8'))
-        if native_report['status'] != 'passed' or not native_report['serverBuilt'] or native_report['outputs']['xlang-ls.exe'] != outputs['release/xlang-ls.exe']:
+        if native_report['status'] != 'passed' or not native_report['serverBuilt'] or native_report['outputs']['xlangs.exe'] != outputs['release/xlangs.exe']:
             raise ValueError('Standalone language-server output does not match its build receipt')
     report.update(status='current-source-build-passed' if exit_code == 0 else 'current-source-build-failed',
                   exitCode=exit_code, elapsedSeconds=round(time.monotonic() - started, 3),

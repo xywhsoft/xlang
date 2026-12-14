@@ -21,7 +21,7 @@ def main():
             runtime, inputs = case / 'runtime', case / 'inputs'
             runtime.mkdir(parents=True)
             inputs.mkdir()
-            names = (name, 'xlang-ls.exe', 'xlang_ide.exe')
+            names = (name, 'xlangs.exe', 'xlang_ide.exe')
             sources = {}
             for n in names:
                 sources[n] = inputs / n
@@ -29,6 +29,8 @@ def main():
                 if n != name or existing_dll:
                     (runtime / n).write_bytes(('OLD-' + n).encode())
             (runtime / 'xlang_ide_xge.dll').write_bytes(b'OLD PRIVATE SDK')
+            if existing_dll:
+                (runtime / 'xlang-ls.exe').write_bytes(b'LEGACY SERVER')
             (runtime / 'settings.json').write_bytes(b'USER SETTINGS')
             original = {p.name: p.read_bytes() for p in runtime.iterdir()}
             calls = []
@@ -42,6 +44,9 @@ def main():
             try:
                 result = publish(runtime, sources, case / 'receipt', replace)
                 assert failure == -1 and result['status'] == 'passed'
+                assert not (runtime / 'xlang-ls.exe').exists()
+                if existing_dll:
+                    assert (case / 'receipt/xlang-ls.exe').read_bytes() == b'LEGACY SERVER'
                 for n in names:
                     assert (runtime / n).read_bytes() == sources[n].read_bytes()
                 assert not (runtime / 'xlang_ide_xge.dll').exists()

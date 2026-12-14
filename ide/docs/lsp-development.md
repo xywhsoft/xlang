@@ -4,7 +4,9 @@
 
 **优先交付下一个 xlang 版本能稳定使用的 IDE 和语言服务。** 功能冻结后优先修复启动、输入卡顿、错误诊断、补全、资源回收和打包兼容性问题。保留日常性能回归检查。单纯追求更低延迟的优化推迟到发布之后，预计收益低于 10% 的项目可以跳过。
 
-当前本地随包版本为 **0.177**，已安装到 `release/win_x64` 和 `release/linux_x64`。[本地交付记录](../../dev/release-materials/provenance/lsp-stable-local-delivery-20261214.json)列出了文件摘要、测试和回退副本。Windows 必须保留同批次的 `xlang_ide.exe`、`xlang_ide_xge.dll`、`xlang-ls.exe`。Linux x64 使用 `xlang-ls`。发行包中还有引擎及其他资源，组件压缩包仅用于集成。
+当前本地随包版本为 **0.177**。Windows 使用 `release/win_x64/xlangs.exe`，需与同批次的 `xlang_ide.exe` 和配套的 XGE 运行库一起交付。Linux x64 仍使用 `release/linux_x64/xlang-ls`。文件摘要、测试和备份位置见 [Windows 改名记录](../../dev/release-materials/provenance/xlangs-win64-20261215.json)和[原始双平台交付记录](../../dev/release-materials/provenance/lsp-stable-local-delivery-20261214.json)。
+
+旧版 Windows 更新器会拒绝清单中的新文件名。发布改名后的安装包前，需先给旧客户端换用支持 `xlangs.exe` 的更新器。新清单会移除上一版管理的 `xlang-ls.exe`。
 
 两平台安装后各通过 15 组协议复测。Windows 从原路径打开 C 和 xlang 文件，确认只有 xlang 启动服务，并通过输入、命令帮助、行内提示、签名、补全和自动诊断检查。同版计时校准未通过的结果仍保留，严格性能状态为 `performance-pending`。本轮版本对比通过 96/96 项，结合双平台功能和稳定性结果，采用 0.177 随包。下文按时间保留每轮当时的评估。
 
@@ -2808,7 +2810,7 @@ Windows 的 stdio 矩阵核验安装中的语言服务、编译器及其运行�
 
 ```powershell
 python -X utf8 -B .\tools\benchmark_lsp.py `
-  --server ..\release\xlang-ls.exe `
+  --server ..\release\win_x64\xlangs.exe `
   --compiler ..\release\xl.exe `
   --output .\build\lsp-next-20261022\baseline-initial
 ```

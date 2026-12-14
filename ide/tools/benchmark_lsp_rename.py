@@ -115,7 +115,7 @@ def main():
         parser.error('expected 2..1000 files, positive cycles and a reduction in [0, 100)')
     release = (Path(__file__).resolve().parents[2]/'release').resolve(strict=True)
     runtime = release/('win_x64' if os.name == 'nt' else 'linux_x64')
-    installed = runtime/('xlang-ls.exe' if os.name == 'nt' else 'xlang-ls')
+    installed = runtime/('xlangs.exe' if os.name == 'nt' else 'xlang-ls')
     output = args.output.resolve()
     if output.is_relative_to(release):
         parser.error('use a fresh output directory outside release')

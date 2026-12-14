@@ -14,7 +14,7 @@ def main():
         if sha(name)!=digest:raise ValueError('GUI candidate input changed: '+name)
     runtime=Path(record['runtime']);sdk=ROOT/'ide/third_party/xge_sdk'
     if sha(runtime/runtime_basename(ROOT/'ide'))!=sha(sdk/'xge.dll'):raise ValueError('Shared XGE differs from compiled SDK')
-    if sha(runtime/'xlang-ls.exe')!=record['languageServerSha256']:raise ValueError('runtime language server changed')
+    if sha(runtime/'xlangs.exe')!=record['languageServerSha256']:raise ValueError('runtime language server changed')
     evidence=ROOT/'ide/build/Release/update/gui-validation';evidence.mkdir(parents=True,exist_ok=True)
     owned=[]
     try:

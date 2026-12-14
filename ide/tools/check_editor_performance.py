@@ -109,7 +109,7 @@ def main():
     root.mkdir()
     release = root/"release"
     release.mkdir()
-    for name in ("xge.dll", "xlang-ls.exe"):
+    for name in ("xge.dll", "xlangs.exe"):
         shutil.copy2(sdk_dll if name == "xge.dll" else base/"release"/name, release/name)
     shutil.copytree(base/"release/data", release/"data")
     shutil.copy2(source, root/source.name)

@@ -13,7 +13,7 @@ class AcceptanceTests(unittest.TestCase):
         self.tmp=tempfile.TemporaryDirectory(prefix='lsp-acceptance-')
         self.root=Path(self.tmp.name);assert self.root.resolve().parent==Path(tempfile.gettempdir()).resolve()
         self.build={'inputs':{},'outputs':{}}
-        for name in ('first.exe','second.exe','xlang-ls.exe','xlang-analysis-core.a'):
+        for name in ('first.exe','second.exe','xlangs.exe','xlang-analysis-core.a'):
             p=self.root/name;p.write_bytes(('bytes:'+name).encode());self.build['outputs'][name]=digest(p)
         self.receipt={'status':'passed','runs':[dict(name=n,program=str(self.root/(n+'.exe')),programSha256=self.build['outputs'][n+'.exe'],exit=0)for n in ('first','second')]}
     def tearDown(self):
@@ -66,7 +66,7 @@ class AcceptanceTests(unittest.TestCase):
         self.override();self.build['testOverrides']['first']['link'][-1]=str(self.root/'different.exe')
         with self.assertRaisesRegex(ValueError,'source/output'):self.verify()
     def test_empty_fixture_set(self):
-        self.build['outputs']={'xlang-ls.exe':self.build['outputs']['xlang-ls.exe']};self.receipt['runs']=[]
+        self.build['outputs']={'xlangs.exe':self.build['outputs']['xlangs.exe']};self.receipt['runs']=[]
         with self.assertRaisesRegex(ValueError,'no fixture'):self.verify()
     def test_build_only_requires_separate_receipt(self):
         self.build.update(status='passed',runs=[])
@@ -75,7 +75,7 @@ class AcceptanceTests(unittest.TestCase):
         import json
         self.build.update(status='passed',runs=[]);path=self.root/'acceptance.json';path.write_text(json.dumps(self.receipt))
         verify_build(self.build,self.root,path)
-        (self.root/'xlang-ls.exe').write_bytes(b'changed service')
+        (self.root/'xlangs.exe').write_bytes(b'changed service')
         with self.assertRaisesRegex(ValueError,'normal build output changed'):verify_build(self.build,self.root,path)
 
 
@@ -85,7 +85,7 @@ class RuntimeAliasTests(unittest.TestCase):
         self.root=Path(self.tmp.name);assert self.root.resolve().parent==Path(tempfile.gettempdir()).resolve()
         self.runtime=self.root/'runtime';self.runtime.mkdir();self.source=self.root/'source.exe';self.source.write_bytes(b'MZ source')
         self.programs={name:dict(path=str(self.source),sha256=digest(self.source))for name in('normal','diagnostic')}
-        self.installed=self.runtime/'xlang-ls.exe';self.installed.write_bytes(b'installed image')
+        self.installed=self.runtime/'xlangs.exe';self.installed.write_bytes(b'installed image')
     def tearDown(self):
         assert self.root.resolve().parent==Path(tempfile.gettempdir()).resolve();self.tmp.cleanup()
     def assert_installed(self):self.assertEqual(self.installed.read_bytes(),b'installed image')

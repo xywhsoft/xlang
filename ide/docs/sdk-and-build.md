@@ -30,7 +30,7 @@ Windows PowerShell、GCC、windres 和 objdump 需要在 PATH 中。当前机器
 
 独立 `.c` 文件编译为 `build/<Configuration>/` 下的对象，再链接图形 IDE；语言服务有独立入口。使用 `-Wall -Wextra -Werror`。所有 SDK 和应用头文件取自本工作区，不查找参考项目目录。
 
-独立服务产物为 `release/xlang-ls.exe`，和 GUI 共用相邻固定 `xge.dll`。服务入口单独编译并只链接协议、保存后检查、工具链与平台模块；不初始化图形窗口，编译器继续是子进程。
+Windows 语言服务编译为 `xlangs.exe`，发布时位于 `release/win_x64/`。IDE 从自身所在目录启动服务。Linux 产物仍为 `xlang-ls`。
 
 产物位于 `release/`，测试图片位于 `build/tests/render/`。字体暂使用 Windows 字体：微软雅黑用于 UI、Consolas 用于代码，并给代码字体注册中文回退。界面和代码字体可以在各自的原生设置中独立选择并保存，默认均为 16 DIP；控件行高和模态内容随界面字号更新，代码区域依代码字号度量。全工作台 DPI 渲染已接入，实体混合 DPI 验收继续实施。
 
@@ -143,7 +143,7 @@ Windows 资源属性新增 model/resources.c、ui/resource_view.c 及 resource_v
 
 语言服务基础新增 protocol/lsp_wire、services/language_check、services/language_client 与 ui/language_view 四个应用模块，以及独立 server/xlang_ls 入口。新增 lsp_test、language_view_test 和受控进程夹具；process_test 验证 stdout/stderr 分离、独立有界环和原始日志。完整回归继续执行既有双语法、工程、保存/迁移/恢复及真实 C/xlang 混编验收。详见 [语言服务](language-service.md)。
 
-最终语言服务基础增量在完整重建下通过 55 应用模块、43 类测试、54 动作和 90 张新鲜原生图验收。独立 xlang-ls.exe 的导入表不包含编译器 DLL 或 XUI 调用，使用固定 xge.dll 的 XRT；核心文件和完整 2098 文件快照保持一致。最终日志及指纹见 [实施进度](progress.md)。
+最终语言服务基础增量在完整重建下通过 55 应用模块、43 类测试、54 动作和 90 张新鲜原生图验收。当时的独立语言服务导入表不包含编译器 DLL 或 XUI 调用，使用固定 xge.dll 的 XRT；核心文件和完整 2098 文件快照保持一致。最终日志及指纹见 [实施进度](progress.md)。
 
 
 编译器覆盖前置使用独立源码构建与新的 2098 文件运行快照，保留旧快照与固定 SDK。原生 C API 宿主和 CLI 20 组门禁验证虚拟入口/递归模块、源码包依赖、来源、边界/隔离、Cgen/build/run 及原字节不变；Python 仅为开发验收驱动。新工具链下既有 IDE 协议/原生视图也通过。已有前端 char* 文本断言和两个 API 范例的失败经旧 DLL 对照复现，未称全编译器回归通过。路径、日志、指纹与具体边界见 [实施进度](progress.md) 和 [源码覆盖接口](../../docs/IDE源码覆盖接口.md)。

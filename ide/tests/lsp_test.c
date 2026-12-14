@@ -37,7 +37,7 @@ int main(int argc,char** argv)
  CHECK(argc>=2 && argc<=3); char unique[90]; snprintf(unique,sizeof(unique),"protocol-%lu-%llu",GetCurrentProcessId(),(unsigned long long)GetTickCount64());
  char *root=KEEP(xidePathResolve(argv[1],unique)),*tools=KEEP(xidePathResolve(root,"工具😀")),*compiler=KEEP(xidePathResolve(tools,"xl.exe")),*mode=KEEP(xidePathResolve(root,"language-mode.txt")),*entry=KEEP(xidePathResolve(root,"中文 空格😀.xl")),*checkSignal=KEEP(xidePathResolve(root,"language-signal.txt"));
  wchar_t module[32768]; char binary[131072]; CHECK(GetModuleFileNameW(NULL,module,32768)); wchar_t* slash=wcsrchr(module,L'\\'); CHECK(slash); wcscpy(slash+1,L"xide_language_program.exe"); CHECK(WideCharToMultiByte(CP_UTF8,0,module,-1,binary,sizeof(binary),NULL,NULL));
- char* fixture=KEEP(xidePathResolve(NULL,binary)); wcscpy(slash+1,L"xlang-ls.exe"); CHECK(WideCharToMultiByte(CP_UTF8,0,module,-1,binary,sizeof(binary),NULL,NULL)); char* server=KEEP(xidePathResolve(NULL,binary));
+ char* fixture=KEEP(xidePathResolve(NULL,binary)); wcscpy(slash+1,L"xlangs.exe"); CHECK(WideCharToMultiByte(CP_UTF8,0,module,-1,binary,sizeof(binary),NULL,NULL)); char* server=KEEP(xidePathResolve(NULL,binary));
  CHECK(root && tools && compiler && mode && entry && checkSignal && xrtDirCreateAll(tools) && xrtFileCopy(fixture,compiler,true));
  m=xrtJsonParse(sv("{\"jsonrpc\":\"2.0\",\"method\":\"中文😀\"}")); CHECK(m && (frame=xideLspFrame(m,&length,&error)));
  for(size_t i=0;i<length;++i) CHECK(xideLspStreamFeed(&stream,frame+i,1,received,&count,&error));

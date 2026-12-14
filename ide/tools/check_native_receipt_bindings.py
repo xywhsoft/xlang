@@ -34,7 +34,7 @@ def verify(receipt,root,required,out):
         bindings.append(dict(required=str(expected),sha256=sha(expected),consumers=matches))
     linked={};archives=set()
     for program,recipe in receipt['linkRecipes'].items():
-        logical=Path(program).stem.replace('xlang-ls','xlang_ls')
+        logical='xlang_ls' if Path(program).name in ('xlangs.exe','xlang-ls') else Path(program).stem
         primary=[obj for source,obj in sourceRows if source.stem==logical]
         actual={Path(p).resolve()for p in recipe if p.endswith('.o')}
         assert actual<=set(objects),('Linked object outside actual rows',program,actual-set(objects))

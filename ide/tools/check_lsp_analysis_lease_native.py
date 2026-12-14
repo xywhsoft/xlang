@@ -26,7 +26,7 @@ def main():
     target = args.runtime.resolve() / '.lsp-analysis-lease-native-test.exe'
     assert not target.exists()
     commands = build['commands']
-    link = next(c.copy() for c in commands if '-o' in c and Path(c[c.index('-o')+1]).name == 'xlang-ls.exe')
+    link = next(c.copy() for c in commands if '-o' in c and Path(c[c.index('-o')+1]).name == 'xlangs.exe')
     accessors = {
         'worker': '\nxtaskpool* xideTestWorkerPool(xls_worker* s){return s->pool;}\n',
         'diagnostic_store': '\nxtaskpool* xideTestDiagnosticPool(xide_diagnostic_store* s){return s->pool;}\n',

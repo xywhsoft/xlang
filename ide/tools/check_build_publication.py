@@ -77,7 +77,7 @@ function global:python {
         $xideTestDirectory=$xideTestArguments[$xideTestAt+1]
         if(-not [IO.Path]::GetFullPath($xideTestDirectory).StartsWith([IO.Path]::GetFullPath($env:XIDE_TEST_SANDBOX)+'\',[StringComparison]::OrdinalIgnoreCase)){throw 'Synthetic native path escapes sandbox'}
         [void][IO.Directory]::CreateDirectory($xideTestDirectory)
-        $global:XideTestNative=Join-Path $xideTestDirectory 'xlang-ls.exe'
+        $global:XideTestNative=Join-Path $xideTestDirectory 'xlangs.exe'
         [IO.File]::WriteAllText($global:XideTestNative,"SYNTHETIC-NATIVE-SERVER`n")
         [IO.File]::WriteAllText((Join-Path $xideTestDirectory 'build-result.json'),'{"status":"synthetic-passed","notAnActualNativeBuild":true}')
     } elseif($xideTestTool.EndsWith('font_resources.py')) {
@@ -116,7 +116,7 @@ def main():
     shutil.copyfile(bin_dir/'gcc.exe',bin_dir/'windres.exe')
     before_script=subprocess.check_output(['git','show',a.previous+':ide/tools/build.ps1'],cwd=root)
     current_script=(IDE/'tools/build.ps1').read_bytes()
-    real_guard=[root/'release'/name for name in ['xlang_ide.exe','xlang-ls.exe','xge.dll','option/settings.json','data/commands.json','data/catalog-sources/index.json']]
+    real_guard=[root/'release'/name for name in ['xlang_ide.exe','xlangs.exe','xge.dll','option/settings.json','data/commands.json','data/catalog-sources/index.json']]
     protected={str(x):sha(x) for x in real_guard}
     protected[str(IDE/'tools/build.ps1')]=sha(IDE/'tools/build.ps1')
     protected[str(Path(__file__).resolve())]=sha(Path(__file__))
@@ -125,7 +125,7 @@ def main():
     def save():(out/'result.json').write_bytes((json.dumps(record,ensure_ascii=False,indent=2)+'\n').encode('utf8'))
     def case(label,raw,mode,gui_only,previous=False):
         folder=out/label;folder.mkdir();runtime=folder/'runtime';runtime.mkdir();objects=folder/'objects'
-        for name,data in [('xlang_ide.exe',b'PREVIOUS-GUI'),('xlang-ls.exe',b'PREVIOUS-SERVER'),('xge.dll',b'PREVIOUS-SDK')]:
+        for name,data in [('xlang_ide.exe',b'PREVIOUS-GUI'),('xlangs.exe',b'PREVIOUS-SERVER'),('xge.dll',b'PREVIOUS-SDK')]:
             (runtime/name).write_bytes(data)
         (runtime/'option').mkdir();(runtime/'option/settings.json').write_bytes(b'{"preserve":true}\n')
         (runtime/'keep.txt').write_bytes(b'USER-DATA\n')
@@ -153,7 +153,7 @@ def main():
         changed=[x for x,h in before.items() if sha(x)!=h]
         row=dict(label=label,mode=mode,guiOnly=gui_only,previous=previous,exit=proc.returncode,changed=changed,log=str(folder/'run.log'),logSha256=sha(folder/'run.log'))
         record['cases'].append(row);save();print(label,proc.returncode,flush=True)
-        programs=[str(runtime/name) for name in ['xlang_ide.exe','xlang-ls.exe','xge.dll']]
+        programs=[str(runtime/name) for name in ['xlang_ide.exe','xlangs.exe','xge.dll']]
         if previous:
             assert proc.returncode and any(x in changed for x in programs) and 'SYNTHETIC catalog rejection' in output_text,row
         elif mode=='success':
@@ -161,7 +161,7 @@ def main():
             metadata=json.loads((objects/'gui-build-inputs.json').read_text('utf-8-sig'))
             assert metadata['cLspEnabled'] is False
             assert metadata['outputs']['xlang_ide']==sha(runtime/'xlang_ide.exe')
-            assert metadata['outputs']['xlang_ls']==sha(runtime/'xlang-ls.exe')
+            assert metadata['outputs']['xlang_ls']==sha(runtime/'xlangs.exe')
             assert not (runtime/'xlang_ide_console.exe').exists()
         else:
             assert proc.returncode and not changed,row

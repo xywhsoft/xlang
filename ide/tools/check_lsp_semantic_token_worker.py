@@ -30,7 +30,7 @@ def main():
         assert sha(row['actualObject'])==row['actualObjectSha256']
         for p,h in row['dependencies'].items():assert sha(p)==h,p
     source=out/'worker_barrier.c';source.write_text(BARRIER,encoding='utf8');obj=out/'worker_barrier.o';row=next(x for x in b['dependencyAudit']if Path(x['command'][x['command'].index('-c')+1]).stem=='semantic_token_positions');command=row['command'].copy();command[command.index('-c')+1]=str(source);command[command.index('-o')+1]=str(obj)
-    link=next(c.copy()for c in b['commands']if '-o'in c and Path(c[c.index('-o')+1]).name=='xlang-ls.exe');exe=out/'barrier-ls.exe';link[link.index('-o')+1]=str(exe);link.insert(1,str(obj));link.append('-Wl,--wrap=xideTokenPositionsCreate')
+    link=next(c.copy()for c in b['commands']if '-o'in c and Path(c[c.index('-o')+1]).name=='xlangs.exe');exe=out/'barrier-ls.exe';link[link.index('-o')+1]=str(exe);link.insert(1,str(obj));link.append('-Wl,--wrap=xideTokenPositionsCreate')
     for name,c in [('compile',command),('link',link)]:
         p=subprocess.run(c,capture_output=True,timeout=180);(out/(name+'.log')).write_bytes(p.stdout+p.stderr);report['commands'].append(dict(command=c,exit=p.returncode));assert not p.returncode,(name,p.stderr.decode(errors='replace')[-1200:])
     alias=root/'release/win_x64/.lsp-semantic-token-worker-barrier.exe';assert not alias.exists();alias.write_bytes(exe.read_bytes());h=sha(alias);report['serverSha256']=h

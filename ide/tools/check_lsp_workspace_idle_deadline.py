@@ -68,7 +68,7 @@ static void xideIdleDeadlineProbe(void) {
 '''
     worker_source.write_text(prefix+body.replace(needle, needle+'\n        if(input->kind==QUERY_CHECK)xideIdleDeadlineProbe();', 1), encoding='utf-8')
     worker_object, worker_deps = compile_unit('worker_probe', worker_command, worker_source)
-    link = next(c.copy() for c in reversed(b['commands']) if '-c' not in c and '-o' in c and Path(c[c.index('-o')+1]).name == 'xlang-ls.exe')
+    link = next(c.copy() for c in reversed(b['commands']) if '-c' not in c and '-o' in c and Path(c[c.index('-o')+1]).name == 'xlangs.exe')
     link.insert(1, worker_object)  # Satisfy worker symbols before the core archive.
     server = root/'ide/src/server/xlang_ls.c'
     server_object = next(v for v in link if v.endswith('xlang_ls.o'))

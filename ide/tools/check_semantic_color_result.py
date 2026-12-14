@@ -55,7 +55,7 @@ def main():
     libraries = receipt["libraries"]
     compiler = receipt["compiler"]
     protected = {str(runtime / name): sha(runtime / name) for name in
-                 ("xlang_ide.exe", "xlang-ls.exe", "xl.exe", "xl.dll", "xlc.dll", "xge.dll")}
+                 ("xlang_ide.exe", "xlangs.exe", "xl.exe", "xl.dll", "xlc.dll", "xge.dll")}
     assert sha(Path(libraries[0]).with_name("xge.dll")) == protected[str(runtime / "xge.dll")]
     commands, rows, runs, mutants = [], [], [], []
     report = dict(status="failed", commands=commands, consumers=rows, runs=runs,

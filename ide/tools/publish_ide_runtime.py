@@ -59,7 +59,7 @@ def publish(runtime, sources, output, replace=os.replace):
         else:
             previous[name] = None
     obsolete = []
-    for current, prior in (('xge.dll', 'xlang_ide_xge.dll'),):
+    for current, prior in (('xlangs.exe', 'xlang-ls.exe'), ('xge.dll', 'xlang_ide_xge.dll')):
         legacy = runtime / prior
         if {current, 'xlang_ide.exe'} <= sources.keys() and prior not in sources and legacy.exists():
             ordinary(legacy)
@@ -169,7 +169,7 @@ def main():
         if any('xge' in dependency.lower() for dependency in updater_imports):
             raise ValueError('The standalone updater must not depend on XGE')
         sources['update.exe'] = a.updater
-    sources.update({'xlang-ls.exe': a.server, 'xlang_ide.exe': a.gui})
+    sources.update({'xlangs.exe': a.server, 'xlang_ide.exe': a.gui})
     report = publish(a.runtime, sources, a.output)
     print('IDE/LS matched runtime publication:', report['status'])
 

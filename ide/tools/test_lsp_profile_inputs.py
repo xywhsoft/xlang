@@ -17,7 +17,7 @@ class ProfileInputTests(unittest.TestCase):
         self.check=self.core/'check.o';self.snapshot=self.host/'f117-language_snapshot.o'
         self.check_cmd=['cc','-c',str(self.source/'check.c'),'-o',str(self.check)]
         self.snapshot_cmd=['cc','-c',str(self.source/'language_snapshot.c'),'-o',str(self.snapshot)]
-        self.link=['cc',str(self.snapshot),'core.a','-o','xlang-ls.exe']
+        self.link=['cc',str(self.snapshot),'core.a','-o','xlangs.exe']
         self.members={'check.o':digest(self.check)}
         self.object_hashes={str(self.snapshot):digest(self.snapshot)}
     def tearDown(self):

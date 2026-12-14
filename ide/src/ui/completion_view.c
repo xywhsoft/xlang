@@ -151,7 +151,7 @@ static char* cvserverPath(void)
 {
  wchar_t module[32768]; char path[131072]; DWORD n=GetModuleFileNameW(NULL,module,32768);
  if(!n || n>=32768 || !WideCharToMultiByte(CP_UTF8,WC_ERR_INVALID_CHARS,xideStartupResourceModule(module),-1,path,sizeof(path),NULL,NULL)) return NULL;
- char* directory=xidePathDirectory(path); char* result=directory ? xidePathResolveLexical(directory,"xlang-ls.exe") : NULL; free(directory); return result;
+ char* directory=xidePathDirectory(path); char* result=directory ? xidePathResolveLexical(directory,"xlangs.exe") : NULL; free(directory); return result;
 }
 static int cvconnectionCurrent(xide_completion_view* v)
 {

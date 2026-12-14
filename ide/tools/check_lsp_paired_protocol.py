@@ -151,7 +151,7 @@ def run(args):
     temp = output / 'tmp'
     temp.mkdir()
     env = dict(os.environ, TMP=str(temp), TEMP=str(temp))
-    receipt = dict(status='failed', inputReportSha256=digest, serverSha256=report['candidate']['xlang-ls.exe'],
+    receipt = dict(status='failed', inputReportSha256=digest, serverSha256=report['candidate']['xlangs.exe'],
                    suites=[], passed=0, liveReleaseBefore=baseline, linkInputs=linked)
 
     def check(name, argv):
@@ -177,7 +177,7 @@ def run(args):
                                      *resources, *meta['libraries'], '-o', decoder])
         require(built, f'Semantic color decoder failed to link. See {output / (DECODER_BUILD + ".log")}.')
         receipt['decoderSha256'] = sha(decoder)
-        programs = dict(server=dict(path=candidate / 'xlang-ls.exe', sha256=receipt['serverSha256']))
+        programs = dict(server=dict(path=candidate / 'xlangs.exe', sha256=receipt['serverSha256']))
         with runtime_programs(programs, runtime) as active:
             for name in paired_suites(frozen / 'src/ui/language_selection.inc' in inputs,
                                       report.get('typeHierarchyGuiRequired', False), report['candidateVersion']):

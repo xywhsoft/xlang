@@ -18,7 +18,22 @@ static int settle(xide_app* a) { if(xuiDispatchPendingEvents(a->context)!=XUI_OK
 static int waitCheck(xide_app* a) { uint64_t until=GetTickCount64()+15000; do { if(!settle(a)) return 0; if(!xideLanguageViewBusy(a)) return 1; Sleep(5); } while(GetTickCount64()<until); return 0; }
 static int capture(xide_app* a,const char* p) { if(!settle(a) || xuiUpdate(a->context,0)!=XUI_OK) return 0; xui_rect_i_t r={0,0,a->viewportWidth,a->viewportHeight}; return a->proxy.surfaceClear(&a->proxy,a->target,0xffeeeeeeu)==XUI_OK && xuiRender(a->context,a->target,&r,1)==XUI_OK && xideAppCapture(a,p)==XGE_OK; }
 static int resize(xide_app* a,int w,int h) { xui_surface_desc_t d={0}; d.iKind=XUI_SURFACE_KIND_TEXTURE; d.iWidth=w; d.iHeight=h; d.iFormat=XUI_SURFACE_FORMAT_RGBA8; d.iFlags=XUI_SURFACE_USAGE_TARGET|XUI_SURFACE_ALPHA_PREMULTIPLIED; xui_surface target=NULL; if(a->proxy.surfaceCreate(&a->proxy,&target,&d)!=XUI_OK) return 0; a->proxy.surfaceDestroy(&a->proxy,a->target); a->target=target; a->viewportWidth=w; a->viewportHeight=h; return xuiInputViewport(a->context,(float)w,(float)h)==XUI_OK && settle(a); }
-static int menuCheck(xide_app* a) { int index=-1; for(int i=0;i<xuiMenuGetItemCount(a->fileMenu);++i) if(xuiMenuGetItem(a->fileMenu,i)->iValue==XIDE_ACTION_CHECK_SAVED) index=i; if(index<0 || xuiMenuOpenAt(a->fileMenu,a->root,80,20)!=XUI_OK || !settle(a)) return 0; xui_rect_t r=xuiMenuGetItemRect(a->fileMenu,index),world=xuiWidgetGetWorldRect(a->fileMenu); float x=world.fX+r.fX+r.fW/2,y=world.fY+r.fY+r.fH/2; return xuiInputPointerMove(a->context,x,y,0)==XUI_OK && xuiInputPointerDown(a->context,x,y,XUI_POINTER_BUTTON_LEFT,XUI_POINTER_BUTTON_LEFT)==XUI_OK && xuiInputPointerUp(a->context,x,y,XUI_POINTER_BUTTON_LEFT,0)==XUI_OK && settle(a); }
+static int menuCheck(xide_app* app)
+{
+    for(int m=0;m<xuiMenuBarGetItemCount(app->menuBar);++m){
+        xui_widget menu=xuiMenuBarGetItem(app->menuBar,m)->pMenu;
+        for(int i=0;i<xuiMenuGetItemCount(menu);++i){
+            if(xuiMenuGetItem(menu,i)->iValue!=XIDE_ACTION_CHECK_SAVED)continue;
+            if(xuiMenuOpenAt(menu,app->root,80,20)!=XUI_OK || !settle(app))return 0;
+            xui_rect_t item=xuiMenuGetItemRect(menu,i),world=xuiWidgetGetWorldRect(menu);
+            float x=world.fX+item.fX+item.fW/2,y=world.fY+item.fY+item.fH/2;
+            return xuiInputPointerMove(app->context,x,y,0)==XUI_OK &&
+                xuiInputPointerDown(app->context,x,y,XUI_POINTER_BUTTON_LEFT,XUI_POINTER_BUTTON_LEFT)==XUI_OK &&
+                xuiInputPointerUp(app->context,x,y,XUI_POINTER_BUTTON_LEFT,0)==XUI_OK && settle(app);
+        }
+    }
+    return 0;
+}
 static int token(xui_widget editor,const char* word,int kind) { const char* text=xuiCodeEditGetText(editor),*p=strstr(text,word); xui_code_token_t ts[256]; int count=0; if(!p || xuiCodeTokenBufferGetTokens(xuiCodeEditGetTokenBuffer(editor),xuiCodeDocumentGetVersion(xuiCodeEditGetDocument(editor)),ts,256,&count)!=XUI_OK) return 0; for(int i=0;i<count;++i) if(ts[i].iStartOffset==(int)(p-text) && ts[i].iKind==kind) return 1; return 0; }
 static int centerBottom(xide_app* a,xide_document* d) { xui_dock_window_info_t editor={.iSize=sizeof(editor)},problem={.iSize=sizeof(problem)}; xui_dock_pane_info_t ep={.iSize=sizeof(ep)},pp={.iSize=sizeof(pp)}; return xuiDockPanelGetWindowInfo(a->dock,d->window,&editor)==XUI_OK && xuiDockPanelGetWindowInfo(a->dock,a->windows[XIDE_PROBLEMS],&problem)==XUI_OK && xuiDockPanelGetPaneInfo(a->dock,editor.iPane,&ep)==XUI_OK && xuiDockPanelGetPaneInfo(a->dock,problem.iPane,&pp)==XUI_OK && ep.tRect.fX==pp.tRect.fX && ep.tRect.fW==pp.tRect.fW && pp.tRect.fY>=ep.tRect.fY+ep.tRect.fH; }
 static int killOwnedServer(void)
@@ -26,7 +41,7 @@ static int killOwnedServer(void)
  HANDLE snapshot=CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS,0); if(snapshot==INVALID_HANDLE_VALUE) return 0;
  PROCESSENTRY32W process={.dwSize=sizeof(process)}; int killed=0;
  if(Process32FirstW(snapshot,&process)) do {
-  if(process.th32ParentProcessID==GetCurrentProcessId() && !_wcsicmp(process.szExeFile,L"xlang-ls.exe")) {
+  if(process.th32ParentProcessID==GetCurrentProcessId() && !_wcsicmp(process.szExeFile,L"xlangs.exe")) {
    HANDLE owned=OpenProcess(PROCESS_TERMINATE|SYNCHRONIZE,FALSE,process.th32ProcessID); if(owned) { killed=TerminateProcess(owned,77) && WaitForSingleObject(owned,2000)==WAIT_OBJECT_0; CloseHandle(owned); } break;
   }
  } while(Process32NextW(snapshot,&process)); CloseHandle(snapshot); return killed;

@@ -10,7 +10,7 @@ UTF-16 `didChange` 范围变化及同一通知内的顺序多次编辑继续兼�
 
 `experimental.retainedSemanticChecks` 表示默认原生检查使用常驻检查会话，`retainedNativeInputs` 表示原生请求以不可变正文引用捕获输入。原生快照响应的 `analysis` 字段提供实际完整检查调用次数 `builds`、验证后复用次数 `cacheHits`、输入守卫拒绝次数 `invalidations`、当前输入文档数／字节数及捕获／适配／分析线程身份。计数来自核心会话，不是按请求推测的命中率；语法折叠的既有 `xlang/analysisStats` 计数仍单独报告。
 
-本轮接通独立 C 程序 `xlang-ls.exe`、后台 stdio 客户端、真实编译器检查、CodeEdit 错误标注及中央问题窗格。首版仍是传统 IDE，C/xlang 的词法高亮、折叠和目录补全保持可用。
+本轮接通独立 C 程序 `xlangs.exe`、后台 stdio 客户端、真实编译器检查、CodeEdit 错误标注及中央问题窗格。首版仍是传统 IDE，C/xlang 的词法高亮、折叠和目录补全保持可用。
 
 GUI 提供当前 `.xl` 文档快照检查，使用所有已打开命名 `.xl` 的正文及版本覆盖入口、递归源码和源码包；逐文件 CodeEdit 标注和中央问题定位已接入，修改后可自动复查。独立 C 后台及 stdio 使用 `xlang/check`；旧 `xlang/checkSaved` 和保存后菜单保持兼容。开发版的 F12、悬停和大纲均支持无需事先检查的按需查询。原生候选使用独立客户端和当前光标快照，详见 [补全服务](semantic-completion-service.md)。工程多输入及跨语言规则继续实施，详见 [定义跳转](definition-navigation.md) 与 [大纲及悬停](outline-hover.md)。
 

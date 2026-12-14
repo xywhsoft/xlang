@@ -17,7 +17,7 @@ def main():
     assert m['cLspEnabled'] is False
     runtime=Path(m['release']).resolve();out=a.output.resolve();out.mkdir(parents=True,exist_ok=False)
     record={'status':'running','build':str(a.build.resolve()),'runtime':str(runtime),'tests':[]}
-    binaries=['xlang_ide.exe','xlang-ls.exe','xge.dll','xl.exe','xl.dll','xlc.dll']
+    binaries=['xlang_ide.exe','xlangs.exe','xge.dll','xl.exe','xl.dll','xlc.dll']
     protected={str(runtime/name):sha(runtime/name) for name in binaries}
     def save():
         (out/'result.json').write_text(json.dumps(record,indent=2)+'\n','utf8')

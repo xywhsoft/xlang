@@ -13,7 +13,7 @@ while index<len(flags):
  if flags[index]=='-iquote':index+=2
  else:filtered.append(flags[index]);index+=1
 flags=filtered
-link=next(c for c in data['commands'] if '-o' in c and Path(c[-1]).name=='xlang-ls.exe');libs=[v for v in link if v.startswith('-l')]
+link=next(c for c in data['commands'] if '-o' in c and Path(c[-1]).name=='xlangs.exe');libs=[v for v in link if v.startswith('-l')]
 fixture=ide/'tests/analysis_ir_sparse_decode_test.c';exe=out/'serializer.exe';sha=lambda p:hashlib.sha256(Path(p).read_bytes()).hexdigest()
 pins=[Path(__file__).resolve(),fixture,build/'frontend/xl6_ir.c',build/'xlang-analysis-core.a',build/'build-result.json',ide/'src/analysis/frontend_ir_memo.inc',ide/'src/analysis/frontend_ir_persistent.inc']
 inputs={str(path):sha(path) for path in pins};report=dict(complete=False,passed=False,scope=__doc__,inputs=inputs,rows=[])

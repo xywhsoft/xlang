@@ -1,13 +1,13 @@
 # C LSP 构建选项
 
-2026-10-31 起，传统 IDE 默认不启用 C 语言 LSP。此前随包的服务是 **clangd**；`xlang-ls.exe` 是 xlang 自身的语言服务，继续保留。
+2026-10-31 起，传统 IDE 默认不启用 C 语言 LSP。此前随包的服务是 **clangd**；`xlangs.exe` 是 xlang 自身的语言服务，继续保留。
 
 ## 默认行为
 
 - `src/app/features.h` 默认定义 `XIDE_ENABLE_C_LSP=0`。C 服务、后台输入观察、语义补全及 C 视图实现保留在源码中，通过宏排除；构建脚本也不编译对应的 9 个翻译单元。
 - 不创建、轮询或启动 C 服务，不显示 C 服务器选择入口、`--c-server` 参数和 C 分析专用配置项。C 的 LSP 诊断、定义跳转、悬浮和语义补全停用。
 - C／xlang 双语法编辑、中文与 IME、撤销、本地命令目录补全继续可用。C 单文件、混合项目的编译运行仍由 xlang 工具链负责，不需要 clangd。
-- xlang 的自动诊断、语义补全、定义跳转、悬浮、大纲和参数提示保持原有服务路径；本轮没有更换 `xlang-ls.exe`、XGE 或编译引擎。
+- xlang 的自动诊断、语义补全、定义跳转、悬浮、大纲和参数提示保持原有服务路径；本轮没有更换 `xlangs.exe`、XGE 或编译引擎。
 - 旧偏好中的 `toolchain.cServer` 在加载时忽略，下一次合法保存时移除；原有编译器、字体和未知字段保留，外部修改冲突仍受保护。项目清单中的 `cAnalysis` 兼容数据保留，常规构建头文件路径等配置不受影响。
 
 根 `release/` 已清理 `toolchains/clangd/` 以及对应的 adaptation 源码、通知和来源材料。默认便携包只打包 xlang 工具链，不再要求 C 服务器输入目录或其清单；载荷和 ZIP 校验拒绝在关闭 C LSP 时带入这些资产。`portable-build-inputs.json` 的 `c_lsp_enabled` 默认为 `false`。
@@ -17,7 +17,7 @@
 在仓库根执行：
 
 ```powershell
-ide/build.bat -Configuration Release -GuiOnly -LanguageServerPath D:\GIT\x-lang\release\xlang-ls.exe -ReleaseDirectory D:\GIT\x-lang\release
+ide/build.bat -Configuration Release -GuiOnly -LanguageServerPath D:\GIT\x-lang\release\win_x64\xlangs.exe -ReleaseDirectory D:\GIT\x-lang\release\win_x64
 python -X utf8 -B ide/tools/check_c_lsp_disabled.py --output ide/build/Release/c-lsp-disabled-check
 ```
 

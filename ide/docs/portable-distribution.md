@@ -21,7 +21,7 @@ SDK 来源、具名与内嵌许可文本、编译器材料及待完成的发行�
 ```text
 xlang-ide/
   xlang_ide.exe
-  xlang-ls.exe
+  xlangs.exe
   xge.dll
   data/commands.json
   data/fonts/{Consolas-with-Yahei_Nerd_Font.ttf,NotoSansMonoCJKsc-Regular.otf,LICENSE,COPYRIGHT.txt,source.json}

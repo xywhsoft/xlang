@@ -42,7 +42,7 @@ def main():
         'func choose(string left,string right) as int\r\n return 0\r\nend\r\n'
         'func main(...) as int\r\n return choose(7, "hello")\r\nend\r\n')
     program.write_bytes(body.encode('utf8'))
-    protected = {str(p): sha(p) for p in [fixture, fixture.parent/'xlang-ls.exe',
+    protected = {str(p): sha(p) for p in [fixture, fixture.parent/'xlangs.exe',
         fixture.parent/'xge.dll', program, Path(__file__), Path(__file__).with_name('check_lsp_module_semantics.py')]}
     rows, cold, commands = [], [], []
     modes = [5] if args.roots else list(range(5 if args.scope else 4))

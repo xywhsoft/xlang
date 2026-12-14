@@ -19,17 +19,17 @@ static bool arrayAppend(xarray* array,const void* items,size_t count)
     if(array->ItemSize==sizeof(xui_code_token_t) && count==1)++singleTokens;
     return !rejectArray() && xrtArrayAppend(array,items,count);
 }
-static char* snapshot(const char* text,size_t length)
-{return skipCopy ? NULL : xrtStrDupN(text,length);}
+static void* snapshot(size_t bytes)
+{return skipCopy ? NULL : xrtMalloc(bytes);}
 /* Exercise the real refresh and count whole-body acquisition. Faults affect
  * only its XRT arrays, not the SDK context or our comparison oracle. */
 #define xuiCodeDocumentGetText readBody
 #define xrtArrayInit arrayInit
 #define xrtArrayReserve arrayReserve
 #define xrtArrayAppend arrayAppend
-#define xrtStrDupN snapshot
+#define xrtMalloc snapshot
 #include "../src/lang/languages.c"
-#undef xrtStrDupN
+#undef xrtMalloc
 #undef xuiCodeDocumentGetText
 #undef xrtArrayInit
 #undef xrtArrayReserve
@@ -143,6 +143,11 @@ static int changeLine(xui_widget editor,const char* find,const char* replacement
     singleTokens=foldWalks=0;
     CHECK(xideRefreshEditorSyntax(editor)==XUI_OK);
     CHECK(incremental ? singleTokens<32 : singleTokens>1000);
+    if(editorLex.editor==editor){
+        CHECK(!strcmp(editorLex.text,xuiCodeDocumentGetText(doc)));
+        CHECK(editorLex.textCapacity+editorLex.tokens.Capacity*sizeof(xui_code_token_t)+
+              editorLex.folds.Capacity*sizeof(xui_code_fold_range_t)<=XIDE_LEX_BUDGET);
+    }
     size_t refreshWalks=foldWalks;
     CHECK(equivalent(editor));
     foldWalks=refreshWalks; /* Exclude the independent full-provider oracle. */
@@ -166,10 +171,14 @@ static int largeEdits(xui_context context,xui_widget editor)
     CHECK(editorLex.length==xuiCodeDocumentGetLength(xuiCodeEditGetDocument(editor)));
     CHECK(!strcmp(editorLex.text,xuiCodeEditGetText(editor)) && equivalent(editor));
     CHECK(editorLex.folds.ItemSize==sizeof(xui_code_fold_range_t) && editorLex.folds.Count>=3);
+    void* tokens=editorLex.tokens.Data;
+    char* snapshotText=editorLex.text;
     CHECK(changeLine(editor,"first()","start()",1));
+    CHECK(editorLex.tokens.Data==tokens && editorLex.text==snapshotText);
     xui_code_fold_state state=xuiCodeEditGetFoldState(editor);
     CHECK(xuiCodeFoldStateToggleLine(state,0)==XUI_OK);
     CHECK(changeLine(editor,"中文A","中文输入😀",1) && !foldWalks);
+    CHECK(editorLex.tokens.Data==tokens && editorLex.text==snapshotText);
     xui_code_fold_range_t range={0};
     CHECK(xuiCodeFoldStateGetRange(state,0,&range)==XUI_OK && (range.iFlags&XUI_CODE_FOLD_COLLAPSED));
     CHECK(xuiCodeFoldStateToggleLine(state,0)==XUI_OK);
@@ -206,14 +215,19 @@ static int largeEdits(xui_context context,xui_widget editor)
      * snapshot can publish unverified tokens on the next refresh. */
     xuiCodeTokenBufferClear(xuiCodeEditGetTokenBuffer(editor));
     singleTokens=0;CHECK(xideRefreshEditorSyntax(editor)==XUI_OK && singleTokens<32 && equivalent(editor));
-    skipCopy=1;CHECK(changeLine(editor,"tail","tail2",1));skipCopy=0;
-    CHECK(!editorLex.editor && changeLine(editor,"tail2","tail3",0));
+    skipCopy=1;
+    CHECK(changeLine(editor,"tail","tail2",1) && editorLex.editor==editor);
+    char large[5000];memset(large,'z',sizeof(large)-1);large[sizeof(large)-1]=0;
+    CHECK(changeLine(editor,"tail2",large,1));
+    skipCopy=0;
+    CHECK(!editorLex.editor && changeLine(editor,large,"tail3",0));
     const char* current=xuiCodeDocumentGetText(doc);
     const char* target=strstr(current,"return 9");CHECK(target);
     int at=(int)(target-current);
     CHECK(xuiCodeDocumentReplace(doc,at,at+8,"return longer")==XUI_OK);
-    /* Reject reserve, prefix append, new tokens, and suffix append. */
-    for(size_t failure=2;failure<=6;++failure){
+    /* The line has two tokens. Reject initialization, both appends and
+     * the final reserve, before any byte of the cache can be changed. */
+    for(size_t failure=1;failure<=4;++failure){
         arrayCalls=0;failAt=failure;
         int status=xideRefreshEditorSyntax(editor);failAt=0;
         CHECK(status==XUI_ERROR_OUT_OF_MEMORY && editorLex.editor==editor);
@@ -245,6 +259,67 @@ static int largeEdits(xui_context context,xui_widget editor)
     xrtStrBufFree(&body);
     return 1;
 }
+static int cChange(xui_widget editor,const char* find,const char* replacement,int local)
+{
+    xui_code_document doc=xuiCodeEditGetDocument(editor);
+    const char* text=xuiCodeDocumentGetText(doc);
+    const char* match=strstr(text,find);
+    CHECK(match);
+    int at=(int)(match-text);
+    CHECK(xuiCodeDocumentReplace(doc,at,at+(int)strlen(find),replacement)==XUI_OK);
+    bodyReads=0;
+    CHECK(xideRefreshEditorSyntax(editor)==XUI_OK && editorLex.builtinC);
+    CHECK(bodyReads==(local ? 1 : 2));
+    CHECK(!strcmp(editorLex.text,xuiCodeDocumentGetText(doc)));
+    CHECK(equivalent(editor));
+    return 1;
+}
+static int cEdits(xui_widget editor)
+{
+    xstrbuf body;xrtStrBufInit(&body);
+    CHECK(xrtStrBufAppend(&body,xrtStrView("int header;\n#if FEATURE\nint f(void) {\r\n")));
+    for(int i=0;i<2500;++i)
+        CHECK(xrtStrBufAppend(&body,xrtStrView("    int value = 9; // 0123456789abcdef\r\n")));
+    CHECK(xrtStrBufAppend(&body,xrtStrView(
+        "    int 中文 = 12; // field\r\n    /* note\ncontinued\n*/\n"
+        "#define VALUE \\\n    100\n    const char *s=\"quote\";\n    return 中文;\n}\n#endif\n// last")));
+    CHECK(xuiCodeEditSetText(editor,body.Data)==XUI_OK);
+    xrtStrBufFree(&body);
+    CHECK(xideConfigureEditorLanguage(editor,"xlang")==XUI_OK && !editorLex.builtinC);
+    CHECK(xideConfigureEditorLanguage(editor,"c")==XUI_OK && editorLex.builtinC && equivalent(editor));
+    xui_code_document doc=xuiCodeEditGetDocument(editor);
+    xui_code_fold_state folds=xuiCodeEditGetFoldState(editor);
+    CHECK(xuiCodeFoldStateToggleLine(folds,2)==XUI_OK);
+    void* tokens=editorLex.tokens.Data;
+    char* snapshotText=editorLex.text;
+    CHECK(cChange(editor,"header","longer_name",1));
+    CHECK(editorLex.tokens.Data==tokens && editorLex.text==snapshotText);
+    CHECK(cChange(editor,"中文 =","中文变量 =",1));
+    CHECK(cChange(editor,"field","数字",1));
+    CHECK(cChange(editor,"last","last!",1));
+    xui_code_fold_range_t ranges[8];int count=0,collapsed=0;
+    CHECK(xuiCodeFoldStateGetRanges(folds,ranges,8,&count)==XUI_OK);
+    for(int i=0;i<count;++i)if(ranges[i].iStartLine==2 && (ranges[i].iFlags&XUI_CODE_FOLD_COLLAPSED))++collapsed;
+    CHECK(collapsed==1);
+    CHECK(cChange(editor,"continued","new note",0));
+    CHECK(cChange(editor,"100\n","110\n",0));
+    CHECK(cChange(editor,"quote","escaped\\\"",0));
+    CHECK(cChange(editor,"FEATURE","ALTERNATE",0));
+    CHECK(cChange(editor,"return 中文;","return 中文; /*",0));
+    CHECK(cChange(editor,"; /*\n}","; */\n}",0));
+    CHECK(cChange(editor,"; */\n}",";\n}\n// new",0));
+    CHECK(xuiCodeDocumentUndo(doc)==XUI_OK && xideRefreshEditorSyntax(editor)==XUI_OK && equivalent(editor));
+    CHECK(xuiCodeDocumentRedo(doc)==XUI_OK && xideRefreshEditorSyntax(editor)==XUI_OK && equivalent(editor));
+    xrtArrayUnit(&editorLex.folds);editorLex.folds=(xarray){0};
+    CHECK(cChange(editor,"last!","end!",0));
+    CHECK(xuiCodeDocumentInsert(doc,0,"static ")==XUI_OK);
+    arrayCalls=0;failAt=2;
+    int result=xideRefreshEditorSyntax(editor);failAt=0;
+    CHECK(result==XUI_ERROR_OUT_OF_MEMORY && xideRefreshEditorSyntax(editor)==XUI_OK && equivalent(editor));
+    CHECK(xideConfigureEditorLanguage(editor,"xlang")==XUI_OK && !editorLex.builtinC && equivalent(editor));
+    CHECK(xuiCodeEditSetText(editor,"")==XUI_OK && xideConfigureEditorLanguage(editor,"c")==XUI_OK && equivalent(editor));
+    return 1;
+}
 static int customLex(xui_code_document document,int start,int end,xui_code_token_t* tokens,int capacity,int* count,void* user)
 {
     (void)start;(void)end;(void)user;int length=xuiCodeDocumentGetLength(document);*count=length ? 1 : 0;
@@ -267,7 +342,7 @@ static int customProvider(xui_widget editor)
 int main(void)
 {
     xui_context context=NULL;xui_widget editor=NULL;int okay=xuiCreate(&context)==XUI_OK && xuiCodeEditCreate(context,&editor,NULL)==XUI_OK;
-    if(okay) okay=reservedWords() && xideRegisterLanguages(xuiCodeEditGetLanguageRegistry(editor))==XUI_OK && refreshCases(editor) && collapseAndSwitch(editor) && allocationFailures(editor) && largeEdits(context,editor) && customProvider(editor);
+    if(okay) okay=reservedWords() && xideRegisterLanguages(xuiCodeEditGetLanguageRegistry(editor))==XUI_OK && refreshCases(editor) && collapseAndSwitch(editor) && allocationFailures(editor) && largeEdits(context,editor) && cEdits(editor) && customProvider(editor);
     if(context) xuiDestroy(context);
     if(okay) printf("language_refresh_test passed: %zu checks; single lexical pass/body access bound, full-cache/provider equivalence, empty/Unicode/CRLF/CR/multiline/incomplete/1MiB, collapse preservation and moved expansion, raw language switch, custom providers, all XRT array-operation failures and recovery.\n",checks);
     return okay ? 0 : 1;

@@ -1463,7 +1463,7 @@ def main() -> None:
                 runs.append(dict(name=name,stdout=result.stdout.decode("utf-8")))
             outputs[program.name] = sha(program)
         if args.server:
-            program = output / ("xlang-ls" + suffix)
+            program = output / ("xlangs.exe" if os.name == "nt" else "xlang-ls")
             server_objects = [str(objects[Path(source).stem]) for source in SERVER_SOURCES]
             run([str(cc), *server_objects, str(core), "-Wl,--gc-sections", *libraries, "-o", str(program)], "server-link")
             outputs[program.name] = sha(program)

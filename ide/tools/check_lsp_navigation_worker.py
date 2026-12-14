@@ -53,12 +53,12 @@ def build_barrier(build,out,record):
     source=out/'navigation_barrier.c';source.write_text(barrier_source(),encoding='utf8',newline='\n');obj=out/'navigation_barrier.o';server=out/'barrier-ls.exe';temporary=out/'compiler-temp';temporary.mkdir()
     compile_template=next(c for c in b['commands'] if '-c' in c and Path(c[c.index('-c')+1]).stem=='semantic_definition')
     compile_command=compile_template[:compile_template.index('-c')]+['-c',str(source),'-o',str(obj)]
-    link=next(c for c in b['commands'] if '-c' not in c and str(build/'xlang-ls.exe') in c);link=[str(server) if x==str(build/'xlang-ls.exe') else x for x in link];link.insert(link.index(str(build/'xlang-analysis-core.a')),str(obj));link+=['-Wl,--wrap=xideSemanticNavigationResolve','-Wl,--wrap=xideSemanticNavigationBind']
+    link=next(c for c in b['commands'] if '-c' not in c and str(build/'xlangs.exe') in c);link=[str(server) if x==str(build/'xlangs.exe') else x for x in link];link.insert(link.index(str(build/'xlang-analysis-core.a')),str(obj));link+=['-Wl,--wrap=xideSemanticNavigationResolve','-Wl,--wrap=xideSemanticNavigationBind']
     env=dict(os.environ,TMP=str(temporary),TEMP=str(temporary));env['PATH']=str(Path(b['compiler']).parent)+os.pathsep+env.get('PATH','');record['commands']=[]
     for name,command in [('compile',compile_command),('link',link)]:
         cp=subprocess.run(command,cwd=out,env=env,capture_output=True,timeout=180);log=out/(name+'.log');log.write_bytes(cp.stdout+cp.stderr);record['commands'].append(dict(command=command,exit=cp.returncode,log=str(log)));assert cp.returncode==0,(name,log.read_text('utf8',errors='replace')[-2400:])
     verify_build(b,build);record['normalBuild']=str(build);record['protected'].update({str(build/'build-result.json'):sha(build/'build-result.json'),str(source):sha(source),str(obj):sha(obj)})
-    return server,build/'xlang-ls.exe'
+    return server,build/'xlangs.exe'
 
 
 def main():

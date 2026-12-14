@@ -30,7 +30,7 @@ static int killOwnedServer(void)
  HANDLE snapshot=CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS,0); if(snapshot==INVALID_HANDLE_VALUE) return 0;
  PROCESSENTRY32W process={.dwSize=sizeof(process)}; int killed=0;
  if(Process32FirstW(snapshot,&process)) do {
-  if(process.th32ParentProcessID==GetCurrentProcessId() && !_wcsicmp(process.szExeFile,L"xlang-ls.exe")) {
+  if(process.th32ParentProcessID==GetCurrentProcessId() && !_wcsicmp(process.szExeFile,L"xlangs.exe")) {
    HANDLE owned=OpenProcess(PROCESS_TERMINATE|SYNCHRONIZE,FALSE,process.th32ProcessID); if(owned) { killed=TerminateProcess(owned,77) && WaitForSingleObject(owned,2000)==WAIT_OBJECT_0; CloseHandle(owned); } break;
   }
  } while(Process32NextW(snapshot,&process)); CloseHandle(snapshot); return killed;

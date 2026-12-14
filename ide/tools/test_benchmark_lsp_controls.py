@@ -94,7 +94,7 @@ class BenchmarkAdmissionTests(unittest.TestCase):
             expected = {name: sha(candidate / name) for name in matrix.CANDIDATE_FILES[:-1]}
             metadata = candidate / 'gui-candidate-build-inputs.json'
             metadata.write_text(json.dumps(dict(
-                languageServerSha256=expected['xlang-ls.exe'], outputs={'xlang_ide': expected['xlang_ide.exe']},
+                languageServerSha256=expected['xlangs.exe'], outputs={'xlang_ide': expected['xlang_ide.exe']},
                 runtimeLibrary={'sdkDllSha256': expected['xge.dll']}, cLspEnabled=False)), encoding='utf8')
             expected[metadata.name] = sha(metadata)
             report = root / 'pair.json'
@@ -982,16 +982,16 @@ class ReleaseMatrixReceiptTests(unittest.TestCase):
         if repeatability:
             self.plan['calibrationPolicy'] = CALIBRATION_POLICY
             self.refresh_gates()
-        installed = {'xlang-ls.exe': 'baseline-hash', 'xl.exe': 'compiler-hash', 'xl.dll': 'engine-hash',
+        installed = {'xlangs.exe': 'baseline-hash', 'xl.exe': 'compiler-hash', 'xl.dll': 'engine-hash',
                      'xlc.dll': 'frontend-hash', 'xge.dll': 'xge-hash',
                      'xlang_ide.exe': 'gui-hash'}
-        candidate = {'xlang-ls.exe': 'candidate-hash'}
-        base_image = PureWindowsPath(r'D:\runtime\xlang-ls.exe')
+        candidate = {'xlangs.exe': 'candidate-hash'}
+        base_image = PureWindowsPath(r'D:\runtime\xlangs.exe')
         other_image = base_image
-        images = {base_image: installed['xlang-ls.exe']}
+        images = {base_image: installed['xlangs.exe']}
         if mode != 'calibration':
             other_image = base_image.with_name('.lsp-profile-test.exe')
-            images[other_image] = candidate['xlang-ls.exe']
+            images[other_image] = candidate['xlangs.exe']
         self.plan['protected'] = {str(path): digest for path, digest in images.items()}
         for name in ('xl.dll', 'xlc.dll'):
             self.plan['protected'][str(base_image.with_name(name))] = installed[name]
@@ -1161,7 +1161,7 @@ class ReleaseMatrixReceiptTests(unittest.TestCase):
                         changed = dict(updated, liveReleaseAfter={**updated['liveReleaseAfter'], key: 'changed'})
                         with self.assertRaisesRegex(ValueError, 'matrix baseline changed'):
                             verify(changed)
-                changed = dict(updated, candidate={**updated['candidate'], 'xlang-ls.exe': 'changed'})
+                changed = dict(updated, candidate={**updated['candidate'], 'xlangs.exe': 'changed'})
                 with self.assertRaisesRegex(ValueError, 'candidate language server changed'):
                     verify(changed)
                 original_path.write_text('{}', encoding='utf8')
@@ -1313,7 +1313,7 @@ class FunctionalResumeTests(unittest.TestCase):
         if checkpoint:
             runtime = self.folder / 'release/win_x64'
             runtime.mkdir(parents=True)
-            images = dict(baseline=runtime/'xlang-ls.exe', candidate=runtime/('.lsp-profile-'+'1'*32+'.exe'))
+            images = dict(baseline=runtime/'xlangs.exe', candidate=runtime/('.lsp-profile-'+'1'*32+'.exe'))
         for version, executable in images.items():
             executable.write_text(version, encoding='utf8')
         if calibration:
@@ -1322,8 +1322,8 @@ class FunctionalResumeTests(unittest.TestCase):
             report_path = self.folder/'candidate.json'
             self.write(report_path, {'fixture': True})
             self.receipt.update(candidateReportSha256=sha(report_path),
-                                installedHashes={'xlang-ls.exe': sha(images['baseline'])},
-                                candidateHashes={'xlang-ls.exe': sha(images['candidate'])})
+                                installedHashes={'xlangs.exe': sha(images['baseline'])},
+                                candidateHashes={'xlangs.exe': sha(images['candidate'])})
             report = dict(liveReleaseAfter=self.receipt['installedHashes'], candidate=self.receipt['candidateHashes'],
                           installedVersion='baseline', candidateVersion='candidate')
         started = []

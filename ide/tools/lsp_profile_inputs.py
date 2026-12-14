@@ -31,7 +31,7 @@ def verify_native_runs(build,root,receipt):
     core=root/'xlang-analysis-core.a'
     for name,h in build['outputs'].items():
         path=Path(name)
-        if path.name=='xlang-ls.exe' or not (path.suffix=='.exe' or path.name.endswith('_test')):continue
+        if path.name=='xlangs.exe' or not (path.suffix=='.exe' or path.name.endswith('_test')):continue
         logical=path.stem
         if logical in expected:raise ValueError('duplicate native output: '+logical)
         path=path.resolve() if path.is_absolute() else (root/path).resolve()
@@ -145,7 +145,7 @@ def select_units(build,link,member_hashes,names):
 
 def profile_inputs(build,root,output,names,run):
     links=[command for command in build['commands'] if '-c' not in command and '-MM' not in command and '-o' in command and
-           Path(command[command.index('-o')+1]).name=='xlang-ls.exe']
+           Path(command[command.index('-o')+1]).name=='xlangs.exe']
     if not links:raise ValueError('Native language-server link command is missing')
     link=links[-1].copy();cores=[part for part in link if part.endswith('xlang-analysis-core.a')]
     if len(cores)!=1 or digest(cores[0])!=digest(root/'xlang-analysis-core.a'):

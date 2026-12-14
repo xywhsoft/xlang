@@ -7,14 +7,14 @@ from build_lsp_lifecycle_profile import verify_build,sha
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--build',type=Path,required=True);p.add_argument('--server',type=Path,required=True);p.add_argument('--output',type=Path,required=True);a=p.parse_args()
     build=a.build.resolve();server=a.server.resolve(strict=True);out=a.output.resolve();out.mkdir(parents=True,exist_ok=False);r=json.loads((build/'build-result.json').read_text(encoding='utf-8'));verify_build(r,build)
-    assert sha(server)==r['outputs']['xlang-ls.exe'];ide=Path(__file__).resolve().parents[1];tool=ide/'tools/check_lsp_native_selection.py'
+    assert sha(server)==r['outputs']['xlangs.exe'];ide=Path(__file__).resolve().parents[1];tool=ide/'tools/check_lsp_native_selection.py'
     protected={**r['inputs'],str(tool):sha(tool),str(Path(__file__).resolve()):sha(__file__)};report=dict(status='running',scope=__doc__,cases=[],commands=[],protected=protected)
     def save():(out/'result.json').write_bytes((json.dumps(report,indent=2)+'\n').encode())
     def run(name,cmd,rejected=False,needle=None):
         value=subprocess.run(cmd,cwd=out,capture_output=True,timeout=180);log=out/(name+'.log');log.write_bytes(value.stdout+value.stderr);report['commands'].append(dict(name=name,command=cmd,exit=value.returncode,logSha256=sha(log)));save()
         assert value.returncode==(1 if rejected else 0),(name,value.returncode,value.stderr[-1600:])
         if needle:assert needle in value.stderr,(name,value.stderr[-1600:])
-    host=next(c for c in r['commands'] if '-c' not in c and c[-1]==str(build/'xlang-ls.exe'))
+    host=next(c for c in r['commands'] if '-c' not in c and c[-1]==str(build/'xlangs.exe'))
     try:
         run('normal-protocol',[sys.executable,'-X','utf8','-B',str(tool),'--server',str(server),'--output',str(out/'normal-protocol')]);report['cases'].append('normal-protocol-control')
         # The actual single-allocation fixture includes the core implementation.

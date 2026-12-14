@@ -8,7 +8,7 @@ p.add_argument('--only-package',action='store_true',help='Supplement only the ma
 a=p.parse_args();build,core,out=[getattr(a,n).resolve() for n in ('build','core','out')];out.mkdir(exist_ok=False)
 ide=Path(__file__).resolve().parents[1];sha=lambda p:hashlib.sha256(Path(p).read_bytes()).hexdigest();data=json.loads((build/'build-result.json').read_text());assert data['status']=='passed'
 command=next(c for c in data['commands'] if '-c' in c and any(Path(v).name=='check.c' for v in c));flags=command[1:command.index('-c')]
-link=next(c for c in data['commands'] if any(Path(v).name=='xlang-ls.exe' for v in c) and '-o' in c);libs=[v for v in link if v.startswith('-l')]
+link=next(c for c in data['commands'] if any(Path(v).name=='xlangs.exe' for v in c) and '-o' in c);libs=[v for v in link if v.startswith('-l')]
 fixture=ide/'tests/analysis_final_interop_test.c';exe=out/'final-frontend.exe'
 pins=[build/'build-result.json',build/'xlang-analysis-core.a',fixture,Path(__file__).resolve()]
 inputs={str(p):sha(p) for p in pins};report=dict(complete=False,passed=False,scope=__doc__,inputs=inputs,rows=[])
