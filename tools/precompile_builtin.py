@@ -16,6 +16,29 @@ def run(command, root):
         raise RuntimeError(" ".join(map(str, command))+"\n"+p.stdout.decode("utf-8", "replace"))
 
 
+def trimmed_recipes(root):
+    # The generator emits LF in memory even on a CRLF checkout.
+    return {path.name: path.read_text(encoding="utf-8").encode("utf-8")
+            for path in sorted((root / "tools/xrt-profiles").glob("*.c"))}
+
+
+def validate_trimmed_profiles(root, manifest):
+    """Recipes live outside the normal C source inventory. Check them on reuse."""
+    prefix = "__xl_objects/trimmed-native/"
+    entries = [row for row in manifest["objects"]
+               if row["virtual"].startswith(prefix) or "recipeSha256" in row]
+    if not entries:  # Legacy catalogs and targets without these profiles.
+        return
+    expected = {name: hashlib.sha256(data).hexdigest() for name, data in trimmed_recipes(root).items()}
+    for row in entries:
+        digest = expected.pop(row.get("recipe"), None)
+        if (not digest or manifest["target"] != "win64" or row.get("product") != "xrt"
+                or row.get("recipeSha256") != digest or row["virtual"] != prefix + digest + ".o"):
+            raise ValueError("stale or mislabeled trimmed XRT object: " + row["virtual"])
+    if expected:
+        raise ValueError("missing trimmed XRT objects: " + ", ".join(expected))
+
+
 def compile_trimmed_profiles(root, cc, dist, out):
     """Build plain executable objects with the catalog's actual implementation headers."""
     if os.name != "nt":
@@ -25,24 +48,22 @@ def compile_trimmed_profiles(root, cc, dist, out):
     sdk.mkdir(parents=True, exist_ok=True)
     for path in ("lib/xrt/xrt.h", "lib/xruntime/xruntime.h", "lib/xruntime/xruntime_features.h"):
         shutil.copyfile(root / path, sdk / Path(path).name)
-    flags = ["-B" + str(dist), "-std=c11", "-D_CRT_SECURE_NO_WARNINGS", "-I" + str(directory)]
+    # Relative filenames keep __FILE__ assertions stable across build roots.
+    flags = ["-B" + str(dist), "-std=c11", "-D_CRT_SECURE_NO_WARNINGS", "-I."]
     rows = []
-    for recipe in sorted((root / "tools/xrt-profiles").glob("*.c")):
-        # --save-temps writes the source generated in memory. Windows text
-        # files may use CRLF, while the compiler hashes the original LF bytes.
-        source = recipe.read_text(encoding="utf-8").encode("utf-8")
+    for recipe, source in trimmed_recipes(root).items():
         digest = hashlib.sha256(source).hexdigest()
-        unit = directory / recipe.name
+        unit = directory / recipe
         unit.write_bytes(source)
         obj = unit.with_suffix(".o")
-        run([cc, *flags, "-c", unit, "-o", obj], root)
+        run([cc, *flags, "-c", unit.name, "-o", obj.name], directory)
         symbols = defined_symbols(obj)
         if "xrtFree" not in symbols or any(s.startswith("xl6") for s in symbols):
             raise RuntimeError(f"invalid trimmed XRT product: {recipe}")
         rows.append(dict(product="xrt", virtual=f"__xl_objects/trimmed-native/{digest}.o",
                          source=str(obj), bytes=obj.stat().st_size,
                          sha256=hashlib.sha256(obj.read_bytes()).hexdigest(),
-                         recipe=recipe.name, recipeSha256=digest, compileFlags=flags))
+                         recipe=recipe, recipeSha256=digest, compileFlags=flags))
     return rows
 
 

@@ -1,13 +1,34 @@
 """验证嵌套 VFS 只引用本次输出目录，不回退到默认构建目录。"""
 
 from pathlib import Path
+import hashlib
 import tempfile
 import unittest
 
 import gen_tcc_vfs_resources as vfs
+from precompile_builtin import validate_trimmed_profiles
 
 
 class OutputDirectoryTests(unittest.TestCase):
+    def test_trimmed_profile_reuse_requires_the_same_implementation(self):
+        with tempfile.TemporaryDirectory(prefix="xl-vfs-profile-") as directory:
+            root = Path(directory)
+            recipe = root / "tools/xrt-profiles/console.c"
+            recipe.parent.mkdir(parents=True)
+            recipe.write_bytes(b"#define XRT_MODULE_CONSOLE\r\n")
+            digest = hashlib.sha256(b"#define XRT_MODULE_CONSOLE\n").hexdigest()
+            row = dict(product="xrt", recipe=recipe.name, recipeSha256=digest,
+                       virtual=f"__xl_objects/trimmed-native/{digest}.o")
+            manifest = dict(target="win64", objects=[row])
+            validate_trimmed_profiles(root, manifest)
+            with self.assertRaises(ValueError):
+                validate_trimmed_profiles(root, dict(manifest, objects=[row, row]))
+            with self.assertRaises(ValueError):
+                validate_trimmed_profiles(root, dict(manifest, objects=[dict(row, virtual="old.o")]))
+            recipe.write_bytes(b"#define XRT_MODULE_ALL\n")
+            with self.assertRaises(ValueError):
+                validate_trimmed_profiles(root, manifest)
+
     def test_relative_resource(self):
         root = Path.cwd()
         self.assertEqual(

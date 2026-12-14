@@ -41,7 +41,8 @@ def validate_precompiled_manifest(path: Path, root: Path):
         validate_mixed_manifest(path, root, verify_sources=not external_headers)
     elif schema != 1:
         raise RuntimeError("unsupported serialized-object manifest schema")
-    from precompile_builtin import source_fingerprint
+    from precompile_builtin import source_fingerprint, validate_trimmed_profiles
+    validate_trimmed_profiles(root, manifest)
     if manifest["sources"] != source_fingerprint(root):
         raise RuntimeError("precompiled objects do not match current source tree")
     return manifest, dict(schema=schema, readOnlyPackaging=True,

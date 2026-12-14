@@ -6,7 +6,7 @@ schema 2 never describes inherited bytes as freshly compiled target code.
 """
 from pathlib import Path,PurePosixPath
 import argparse,copy,hashlib,json,os,subprocess,time
-from precompile_builtin import source_dependencies,source_fingerprint
+from precompile_builtin import source_dependencies,source_fingerprint,validate_trimmed_profiles
 from runtime_layout import source_directories,runtime_directory
 
 
@@ -55,6 +55,8 @@ def plan(parent_path,old_root,new_root,distribution):
     parent=json.loads(parent_path.read_text());old_root=old_root.resolve();new_root=new_root.resolve()
     if parent['schema']not in (1,2):raise ValueError('Unsupported parent manifest')
     if parent['sources']!=source_fingerprint(old_root):raise ValueError('Parent source fingerprint changed')
+    validate_trimmed_profiles(old_root,parent)
+    validate_trimmed_profiles(new_root,parent)
     if parent['nativeSystemHeaders']!=hashlib.sha256(b'').hexdigest():
         raise ValueError('Native system-header digest requires external recomputation; this CLI qualifies TCC SDK headers only')
     old_headers=header_inventory(old_root);new_headers=header_inventory(new_root)
