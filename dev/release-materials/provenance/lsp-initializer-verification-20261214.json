@@ -1,0 +1,2259 @@
+{
+  "schema": 1,
+  "service": "0.177",
+  "sourceCommit": "a48d32838a38c3b48588fdd8a87fa1621a962cc0",
+  "sources": {
+    "path": "F:\\CodexTestData\\lsp532\\source.json",
+    "sha256": "9d046e8cf395cab1ec58b4592bb541b887ecca8749f9eeaaa1c9bfc4579c00d2",
+    "bytes": 400397
+  },
+  "cases": {
+    "path": "F:\\CodexTestData\\lsp532\\cases.json",
+    "sha256": "21eda5d8b91dab9e938162471ba65acebba7a23f94756a6a2ae17ad243f2b920",
+    "bytes": 2991
+  },
+  "engineRevision": "9ac7cb783acd1554af8a6dd49c73af2eee1743ed",
+  "candidateOnly": true,
+  "platforms": {
+    "win_x64": {
+      "server": {
+        "path": "F:\\CodexTestData\\lsp532\\ide\\build\\Release\\full\\xlang-ls.exe",
+        "sha256": "1579709806fc8c01ab91f3239f35e1f8dae1e37d869b78d78b6fb791a85bf4ac",
+        "bytes": 11844832
+      },
+      "build": {
+        "path": "F:\\CodexTestData\\lsp532\\ide\\build\\Release\\full\\build-result.json",
+        "sha256": "d91297f21491edeb533c4bd2059c873c4f640cba3206f2ba21159f71cda34a97",
+        "bytes": 2346143
+      },
+      "inputs": 1008,
+      "objects": 139,
+      "protocol": {
+        "path": "F:\\CodexTestData\\lsp532\\pair\\protocol\\result.json",
+        "sha256": "69730babfd8f100d86349e604895fe1c078f225fc6b3fddd74b1d086d2087ec8",
+        "bytes": 109805
+      },
+      "protocolGroups": 90,
+      "standardRename": {
+        "path": "F:\\CodexTestData\\lsp532\\pair\\protocol\\standard_rename\\result.json",
+        "sha256": "9ad5a5f03df2dcaf30ccba53d4265a91548f208f71613a209e126f882dfe5123",
+        "bytes": 361327
+      },
+      "standardRenameCases": 32,
+      "completion": {
+        "statement_completion": {
+          "checks": 86,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp532\\pair\\protocol\\statement_completion\\result.json",
+            "sha256": "2852cfb1877c185f89dcd0ea5ce49bc6629d4bbcc4cfe59a179d1a20a2d72a47",
+            "bytes": 3121
+          }
+        },
+        "assignment_completion": {
+          "checks": 38,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp532\\pair\\protocol\\assignment_completion\\result.json",
+            "sha256": "67697de3ca2abd05c670982987b834305a1ab6a7dd9469fff000a88ff757db86",
+            "bytes": 1139
+          }
+        },
+        "completion_overflow": {
+          "checks": 10,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp532\\pair\\protocol\\completion_overflow\\result.json",
+            "sha256": "0997916f073e5718888af1418229f5a00255be3eb836a72446c82c9a560c8651",
+            "bytes": 501
+          }
+        },
+        "member_assignment": {
+          "checks": 42,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp532\\pair\\protocol\\member_assignment\\result.json",
+            "sha256": "a0c638a8590eb5ee269f55636885cd5fd0e16d32b74e371e8e459c6aea011b59",
+            "bytes": 1107
+          }
+        },
+        "property_completion": {
+          "checks": 76,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp532\\pair\\protocol\\property_completion\\result.json",
+            "sha256": "49f953d021aadaf75be2b7f23dbd6ab1726eb6272e716eee99002f31f2b31a36",
+            "bytes": 3799
+          }
+        },
+        "indexed_property": {
+          "checks": 70,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp532\\pair\\protocol\\indexed_property\\result.json",
+            "sha256": "b6504b537488b303d49b0cac661132b8c61ab33e383751639d13df5649d7733e",
+            "bytes": 2665
+          }
+        },
+        "property_arguments": {
+          "checks": 70,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp532\\pair\\protocol\\property_arguments\\result.json",
+            "sha256": "be4544e82503e812874152646d92817f9746a90a220c44930398cf7161a31305",
+            "bytes": 3023
+          }
+        },
+        "word_projection": {
+          "checks": 18,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp532\\pair\\protocol\\word_projection\\result.json",
+            "sha256": "965ab784f9993c02568525d59236f98757b0e8de93f59151f397236c103ff0f4",
+            "bytes": 703
+          }
+        },
+        "signature_overloads": {
+          "checks": 34,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp532\\pair\\protocol\\signature_overloads\\result.json",
+            "sha256": "526b32a820e419b6e7e29906e236acbeafe3dcb7ca6800021f9ef96d5b61a62b",
+            "bytes": 1163
+          }
+        },
+        "indexed_signature": {
+          "checks": 122,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp532\\pair\\protocol\\indexed_signature\\result.json",
+            "sha256": "ed7a24540dc59e300365b443bfbb6fbb1c6d46fa0c67854bd802964659512066",
+            "bytes": 4239
+          }
+        },
+        "signature_suffix": {
+          "checks": 76,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp532\\pair\\protocol\\signature_suffix\\result.json",
+            "sha256": "6caafb1808ddf7a699eaea84bca253ad2087255d08a8ba0688bb752c62c78b66",
+            "bytes": 2399
+          }
+        },
+        "protocol_methods": {
+          "checks": 40,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp532\\pair\\protocol\\protocol_methods\\result.json",
+            "sha256": "b92249add92258b1e3f05011bba3275ef1eb7c2b498be540f8545f96d395880c",
+            "bytes": 1269
+          }
+        },
+        "protocol_properties": {
+          "checks": 92,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp532\\pair\\protocol\\protocol_properties\\result.json",
+            "sha256": "545ee9057f4d1934a4f42512069d8b31612ce1a16d1ce9774f6d6c7e96df1e72",
+            "bytes": 2953
+          }
+        },
+        "callee_recovery": {
+          "checks": 64,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp532\\pair\\protocol\\callee_recovery\\result.json",
+            "sha256": "2334ddabbd2f47c7dde56085b584b38d2ad3a6dde09a01d69c40a15e510af575",
+            "bytes": 2281
+          }
+        },
+        "enum_members": {
+          "checks": 66,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp532\\pair\\protocol\\enum_members\\result.json",
+            "sha256": "760e3bced2d319f5ed800ed585ff19e058962884aaf6128d5131541379067430",
+            "bytes": 2477
+          }
+        },
+        "enum_signature": {
+          "checks": 66,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp532\\pair\\protocol\\enum_signature\\result.json",
+            "sha256": "104c94bfb5720a5f0122506c59f2ae9bcad9e8923387ae1ca5799a26f973a087",
+            "bytes": 2543
+          }
+        },
+        "type_display": {
+          "checks": 80,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp532\\pair\\protocol\\type_display\\result.json",
+            "sha256": "2a4f050e3ae7b10a5baa323118a58bc772ceeaba76d9fe767814b5984f733260",
+            "bytes": 7039
+          }
+        },
+        "builtin_members": {
+          "checks": 52,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp532\\pair\\protocol\\builtin_members\\result.json",
+            "sha256": "9907b91ae2b77a171d866b75bd89c7223a0488772229772b64b1851435b69869",
+            "bytes": 1885
+          }
+        },
+        "container_members": {
+          "checks": 86,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp532\\pair\\protocol\\container_members\\result.json",
+            "sha256": "85d2338ca3d70648790c22b13f46bc24507a1d907d316265f99feb295788ada9",
+            "bytes": 2653
+          }
+        },
+        "string_members": {
+          "checks": 64,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp532\\pair\\protocol\\string_members\\result.json",
+            "sha256": "56bb593d82fb1dae5b143a020edf9410de78d7dfe5385c63a2c058a592ea4928",
+            "bytes": 2129
+          }
+        },
+        "channel_members": {
+          "checks": 104,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp532\\pair\\protocol\\channel_members\\result.json",
+            "sha256": "0b37bc0852d20c2fa4ff7c9528100993922f114e4fae2e64338f169f9c526ce8",
+            "bytes": 3085
+          }
+        },
+        "channel_async": {
+          "checks": 76,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp532\\pair\\protocol\\channel_async\\result.json",
+            "sha256": "f93a58777e98e6a4ddec2a25b8fe17fde3329415b75e355074ccf4bfef6a5a9d",
+            "bytes": 2619
+          }
+        },
+        "class_display": {
+          "checks": 56,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp532\\pair\\protocol\\class_display\\result.json",
+            "sha256": "29059084e870ee6146f94e40d147b6ceb98f7a9806690c96121406f0f5a2812f",
+            "bytes": 2379
+          }
+        },
+        "future_members": {
+          "checks": 88,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp532\\pair\\protocol\\future_members\\result.json",
+            "sha256": "65eb49aa67b5ee59e5507e366d530cea4709f51f6437272c65eaf6a77d4c1536",
+            "bytes": 3217
+          }
+        },
+        "inlay_bindings": {
+          "checks": 40,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp532\\pair\\protocol\\inlay_bindings\\result.json",
+            "sha256": "12b4ef72c8659319411672f877f161d96bac290142d75666173f2fe0ed9860c6",
+            "bytes": 1343
+          }
+        },
+        "inlay_types": {
+          "checks": 32,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp532\\pair\\protocol\\inlay_types\\result.json",
+            "sha256": "6192851bcc863ee68db8b1aa43c1c35e65aeba388d8e28fe01d420a908631884",
+            "bytes": 1153
+          }
+        },
+        "inlay_parameters": {
+          "checks": 44,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp532\\pair\\protocol\\inlay_parameters\\result.json",
+            "sha256": "4371dd479360e2feffa923f5094eb4b1f8d00af7956fe65dc0d30fc003c0758c",
+            "bytes": 1427
+          }
+        },
+        "initializer_verification": {
+          "checks": 64,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp532\\pair\\protocol\\initializer_verification\\result.json",
+            "sha256": "a07a76ccafc901e92fee0b8ca930527d89f8bb89fb9f6a17388fd55c507706a0",
+            "bytes": 26324
+          }
+        }
+      },
+      "editorSoak": {
+        "path": "F:\\CodexTestData\\lsp532\\windows-retained-snapshot-editor-soak\\candidate\\result.json",
+        "sha256": "f775bb3d9e771153741b7558d8df0e4bb8d4a39544f1dcfd639b5729a98272a4",
+        "bytes": 432539
+      },
+      "epochs": 40,
+      "checksPerEpoch": 12,
+      "largeWorkspace": {
+        "receipt": {
+          "path": "F:\\CodexTestData\\lsp532\\workspace-windows\\workspace\\result.json",
+          "sha256": "7419099cd05b27b2f929639822a8c1d417df106aa3507017c48b962db44a17a8",
+          "bytes": 4257298
+        },
+        "sourceLines": 1092488,
+        "roots": 161,
+        "edits": 8,
+        "closeCycles": 2,
+        "reclaimedBytes": 566878208,
+        "memoryField": "private"
+      },
+      "initializerEdits": {
+        "evidence": {
+          "path": "F:\\CodexTestData\\lsp532\\changes-win_x64\\result.json",
+          "sha256": "26e44075de67932571d015f40a10f72ba4ca6d20e80451fb5577d5f0db480688",
+          "bytes": 2648009
+        },
+        "counterDelta": {
+          "path": "F:\\CodexTestData\\lsp532\\changes-win_x64\\initializer-delta.json",
+          "sha256": "ac1c3d992628af109372750b874d8f0db4039d8c30feea6f509c9bb7d9ff640f",
+          "bytes": 1017
+        },
+        "scope": "Targeted previous build vs candidate over real stdio, 6 isolated pairs per case, 15 checks per process, alternated launch order, idle indexing off. Not a formal gate.",
+        "queries": 720,
+        "cases": {
+          "32-single-declaration": {
+            "cold": {
+              "baseline": {
+                "samples": 6,
+                "median": 48.837900000000005,
+                "p95": 65.0941
+              },
+              "candidate": {
+                "samples": 6,
+                "median": 57.49705,
+                "p95": 73.8787
+              },
+              "improvementPercent": -17.730389717821595
+            },
+            "first": {
+              "baseline": {
+                "samples": 6,
+                "median": 26.13655,
+                "p95": 30.47
+              },
+              "candidate": {
+                "samples": 6,
+                "median": 25.22535,
+                "p95": 32.1849
+              },
+              "improvementPercent": 3.4863055759080663
+            },
+            "hot": {
+              "baseline": {
+                "samples": 72,
+                "median": 9.8769,
+                "p95": 13.6351
+              },
+              "candidate": {
+                "samples": 72,
+                "median": 7.89025,
+                "p95": 12.3526
+              },
+              "improvementPercent": 20.11410462797031
+            },
+            "exact": {
+              "baseline": {
+                "samples": 6,
+                "median": 0.5870500000000001,
+                "p95": 1.4771
+              },
+              "candidate": {
+                "samples": 6,
+                "median": 0.46214999999999995,
+                "p95": 0.5617
+              },
+              "improvementPercent": 21.275870879822854
+            }
+          },
+          "32-imported-declaration": {
+            "cold": {
+              "baseline": {
+                "samples": 6,
+                "median": 51.98365,
+                "p95": 69.5633
+              },
+              "candidate": {
+                "samples": 6,
+                "median": 47.766000000000005,
+                "p95": 67.1
+              },
+              "improvementPercent": 8.113416429973642
+            },
+            "first": {
+              "baseline": {
+                "samples": 6,
+                "median": 23.544150000000002,
+                "p95": 29.7908
+              },
+              "candidate": {
+                "samples": 6,
+                "median": 22.4573,
+                "p95": 25.9803
+              },
+              "improvementPercent": 4.616221014562017
+            },
+            "hot": {
+              "baseline": {
+                "samples": 72,
+                "median": 11.2223,
+                "p95": 14.3481
+              },
+              "candidate": {
+                "samples": 72,
+                "median": 9.11125,
+                "p95": 12.2525
+              },
+              "improvementPercent": 18.81120625896653
+            },
+            "exact": {
+              "baseline": {
+                "samples": 6,
+                "median": 1.258,
+                "p95": 1.4828
+              },
+              "candidate": {
+                "samples": 6,
+                "median": 1.2418,
+                "p95": 1.3938
+              },
+              "improvementPercent": 1.2877583465818798
+            }
+          },
+          "512-single-declaration": {
+            "cold": {
+              "baseline": {
+                "samples": 6,
+                "median": 779.84485,
+                "p95": 861.1919
+              },
+              "candidate": {
+                "samples": 6,
+                "median": 789.3904,
+                "p95": 1001.0042
+              },
+              "improvementPercent": -1.2240319340443229
+            },
+            "first": {
+              "baseline": {
+                "samples": 6,
+                "median": 345.7357,
+                "p95": 375.5168
+              },
+              "candidate": {
+                "samples": 6,
+                "median": 369.11805000000004,
+                "p95": 679.4116
+              },
+              "improvementPercent": -6.763070750287015
+            },
+            "hot": {
+              "baseline": {
+                "samples": 72,
+                "median": 111.0048,
+                "p95": 158.1343
+              },
+              "candidate": {
+                "samples": 72,
+                "median": 82.56805,
+                "p95": 128.4744
+              },
+              "improvementPercent": 25.61758590619505
+            },
+            "exact": {
+              "baseline": {
+                "samples": 6,
+                "median": 0.4994,
+                "p95": 0.6199
+              },
+              "candidate": {
+                "samples": 6,
+                "median": 0.5768,
+                "p95": 0.7333
+              },
+              "improvementPercent": -15.498598317981571
+            }
+          },
+          "512-imported-declaration": {
+            "cold": {
+              "baseline": {
+                "samples": 6,
+                "median": 848.99035,
+                "p95": 924.0916
+              },
+              "candidate": {
+                "samples": 6,
+                "median": 947.9953,
+                "p95": 1137.1162
+              },
+              "improvementPercent": -11.66149297221104
+            },
+            "first": {
+              "baseline": {
+                "samples": 6,
+                "median": 355.301,
+                "p95": 484.6315
+              },
+              "candidate": {
+                "samples": 6,
+                "median": 372.20640000000003,
+                "p95": 413.8065
+              },
+              "improvementPercent": -4.758050216576937
+            },
+            "hot": {
+              "baseline": {
+                "samples": 72,
+                "median": 124.99525,
+                "p95": 163.0822
+              },
+              "candidate": {
+                "samples": 72,
+                "median": 96.0934,
+                "p95": 151.7003
+              },
+              "improvementPercent": 23.122358649628683
+            },
+            "exact": {
+              "baseline": {
+                "samples": 6,
+                "median": 1.2505000000000002,
+                "p95": 1.3357
+              },
+              "candidate": {
+                "samples": 6,
+                "median": 1.25305,
+                "p95": 2.3485
+              },
+              "improvementPercent": -0.2039184326269261
+            }
+          }
+        }
+      }
+    },
+    "linux_x64": {
+      "server": {
+        "path": "F:\\CodexTestData\\lsp532\\ide\\build\\Release\\linux\\xlang-ls",
+        "sha256": "9a6fbf9ed561a1a25816b613679035bb08599e82d8a84a7a6d23517ebdb93495",
+        "bytes": 6933720
+      },
+      "build": {
+        "path": "F:\\CodexTestData\\lsp532\\ide\\build\\Release\\linux\\build-result.json",
+        "sha256": "9cb35db28d943a4c41736590d7aa97bd04f513d246c2ac99aa01d3b08c3a37a2",
+        "bytes": 2165726
+      },
+      "inputs": 953,
+      "objects": 117,
+      "protocol": {
+        "path": "F:\\CodexTestData\\lsp532\\linux-protocol\\result.json",
+        "sha256": "62c2ce8d636f16675f205bb55ca5d90559de123206f26b304d3af5b9eb8cb9ec",
+        "bytes": 47800
+      },
+      "protocolGroups": 89,
+      "standardRename": {
+        "path": "F:\\CodexTestData\\lsp532\\linux-protocol\\standard_rename\\result.json",
+        "sha256": "b23460e5ca23941272981bc0597e9bc9d01339c9c00cbbc33145cfdcd6bc6d12",
+        "bytes": 353896
+      },
+      "standardRenameCases": 32,
+      "completion": {
+        "statement_completion": {
+          "checks": 86,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp532\\linux-protocol\\statement_completion\\result.json",
+            "sha256": "8e6e67fedc0f37edaf7dbef54ef1fe89a4a3122a17d214b6c63c9eb633537caa",
+            "bytes": 3027
+          }
+        },
+        "assignment_completion": {
+          "checks": 38,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp532\\linux-protocol\\assignment_completion\\result.json",
+            "sha256": "64c2648348552320745c1e90409fa4f87a64c6cd09180921833ebff7f0026acd",
+            "bytes": 1093
+          }
+        },
+        "completion_overflow": {
+          "checks": 10,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp532\\linux-protocol\\completion_overflow\\result.json",
+            "sha256": "3b1312f648f16c49d40cee2d4b7e7468b6ec1ce931fc580e83e2c99eb9e03f37",
+            "bytes": 483
+          }
+        },
+        "member_assignment": {
+          "checks": 42,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp532\\linux-protocol\\member_assignment\\result.json",
+            "sha256": "0be5fbd20f6c9c412e60a6b5d9f56b3414788f0ff04044e7757ebe10e739c595",
+            "bytes": 1057
+          }
+        },
+        "property_completion": {
+          "checks": 76,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp532\\linux-protocol\\property_completion\\result.json",
+            "sha256": "a18bcfcc6b5fdf38d6fb6caf08e4bf215c2213da6a11187490600417847c3aac",
+            "bytes": 3607
+          }
+        },
+        "indexed_property": {
+          "checks": 70,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp532\\linux-protocol\\indexed_property\\result.json",
+            "sha256": "c2e18ea2cb9e8b3268850a74e808dfedfd4dda94b28f17cb82dd8a84f2c2852b",
+            "bytes": 2587
+          }
+        },
+        "property_arguments": {
+          "checks": 70,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp532\\linux-protocol\\property_arguments\\result.json",
+            "sha256": "cf0bcb3be9c7e5de1fab3ab5c3bab8c07c4b9f8106f01daa1e623af82e503cad",
+            "bytes": 2945
+          }
+        },
+        "word_projection": {
+          "checks": 18,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp532\\linux-protocol\\word_projection\\result.json",
+            "sha256": "6ecb10dee16d2908026cbd3b9236a7b141752b82afdf0145473a6d02054f574d",
+            "bytes": 677
+          }
+        },
+        "signature_overloads": {
+          "checks": 34,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp532\\linux-protocol\\signature_overloads\\result.json",
+            "sha256": "6c868fdd49fe5321d546d7c82cb17cf4f9cfe932470cecbdb1083689c7faf7f3",
+            "bytes": 1121
+          }
+        },
+        "indexed_signature": {
+          "checks": 122,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp532\\linux-protocol\\indexed_signature\\result.json",
+            "sha256": "e26da6b90c283e3d2a3b9019bdde5a2655f4bf85391f9449196aabf35fca993d",
+            "bytes": 4109
+          }
+        },
+        "signature_suffix": {
+          "checks": 76,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp532\\linux-protocol\\signature_suffix\\result.json",
+            "sha256": "f406798217e8195703f4091ac5dab9cdf28b2b9661d4f1b38b948b27df5a8101",
+            "bytes": 2315
+          }
+        },
+        "protocol_methods": {
+          "checks": 40,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp532\\linux-protocol\\protocol_methods\\result.json",
+            "sha256": "4c8879973aafcc7b28f61ea3fbce063150ceab31445283f701a1063bc59a2626",
+            "bytes": 1221
+          }
+        },
+        "protocol_properties": {
+          "checks": 92,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp532\\linux-protocol\\protocol_properties\\result.json",
+            "sha256": "89b12f782a74d3bd5c31920145cc8045c7cf5b8ce892194d92075f716edff09b",
+            "bytes": 2853
+          }
+        },
+        "callee_recovery": {
+          "checks": 64,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp532\\linux-protocol\\callee_recovery\\result.json",
+            "sha256": "92cb205c105ec218f9e12a711eecb869318ae4103b62d967d53fd76d581ec0f4",
+            "bytes": 2209
+          }
+        },
+        "enum_members": {
+          "checks": 66,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp532\\linux-protocol\\enum_members\\result.json",
+            "sha256": "a6d8ea91eaf626deb6bfa705b8b17feb44380b8599c6395d2dc380b873f5d822",
+            "bytes": 2403
+          }
+        },
+        "enum_signature": {
+          "checks": 66,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp532\\linux-protocol\\enum_signature\\result.json",
+            "sha256": "c7489bcfb0310d6c179d8a3f1abd1e64f092a2b1ff1fb4969bc6b4dee0ff735a",
+            "bytes": 2469
+          }
+        },
+        "type_display": {
+          "checks": 80,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp532\\linux-protocol\\type_display\\result.json",
+            "sha256": "2585d7e5489934dac842074ef809292896eef9ced7f47e0ce5af7a721c11a6ea",
+            "bytes": 6717
+          }
+        },
+        "builtin_members": {
+          "checks": 52,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp532\\linux-protocol\\builtin_members\\result.json",
+            "sha256": "6f2e8f3dffd5b616125bee234bab99e2281872a1defdab2bb5247183aedd87cd",
+            "bytes": 1825
+          }
+        },
+        "container_members": {
+          "checks": 86,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp532\\linux-protocol\\container_members\\result.json",
+            "sha256": "741fccd10542d27311e7debf33c263842ea47e769de1d76becaaa3b2d6642478",
+            "bytes": 2559
+          }
+        },
+        "string_members": {
+          "checks": 64,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp532\\linux-protocol\\string_members\\result.json",
+            "sha256": "5de9ce0855ccc0bc94da6dd4da87cb2f638a1e11c6f9079311eaf2702b48ba98",
+            "bytes": 2057
+          }
+        },
+        "channel_members": {
+          "checks": 104,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp532\\linux-protocol\\channel_members\\result.json",
+            "sha256": "6075f101830fbd4ac157202d3fa609924fc6b8bd0d90a0b47c4f7beff5f1d6cc",
+            "bytes": 2973
+          }
+        },
+        "channel_async": {
+          "checks": 76,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp532\\linux-protocol\\channel_async\\result.json",
+            "sha256": "9a176197111b46818c3695dee3d267cb66b2401a1dd553384f83b6db69a1554c",
+            "bytes": 2535
+          }
+        },
+        "class_display": {
+          "checks": 56,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp532\\linux-protocol\\class_display\\result.json",
+            "sha256": "6717ea6e88cfb21d74bf745e6cd82ba0ea788c6cce4591a276b6137e9acae3fd",
+            "bytes": 2315
+          }
+        },
+        "future_members": {
+          "checks": 88,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp532\\linux-protocol\\future_members\\result.json",
+            "sha256": "05b4bd1b328f1eaffe4766420822879270f9105611262bcd04261b5af4bf0454",
+            "bytes": 3121
+          }
+        },
+        "inlay_bindings": {
+          "checks": 40,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp532\\linux-protocol\\inlay_bindings\\result.json",
+            "sha256": "aff925b59d108b58918a5f3e42caf9ea02f6a0e4c64fc1e13e6a6ce85030f154",
+            "bytes": 1295
+          }
+        },
+        "inlay_types": {
+          "checks": 32,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp532\\linux-protocol\\inlay_types\\result.json",
+            "sha256": "00b976c1019ccc135a2246458a3c241bcda33f95e84cd534062a358bc2169ad5",
+            "bytes": 1113
+          }
+        },
+        "inlay_parameters": {
+          "checks": 44,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp532\\linux-protocol\\inlay_parameters\\result.json",
+            "sha256": "437b28472636e032b40c924173bc7e01d23c97ba60fc11d4d36f800a6ce0df57",
+            "bytes": 1375
+          }
+        },
+        "initializer_verification": {
+          "checks": 64,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp532\\linux-protocol\\initializer_verification\\result.json",
+            "sha256": "8cec3125456a2a1af88c231fc936870b42f34081f6f45b86e7fc1e1aab37cd78",
+            "bytes": 25226
+          }
+        }
+      },
+      "editorSoak": {
+        "path": "F:\\CodexTestData\\lsp532\\linux-retained-snapshot-editor-soak\\candidate\\result.json",
+        "sha256": "f77ad2d5c7167116874b57e716503c6d5402e42ba3e85e2758ad0840be73c115",
+        "bytes": 383671
+      },
+      "epochs": 40,
+      "checksPerEpoch": 12,
+      "largeWorkspace": {
+        "receipt": {
+          "path": "F:\\CodexTestData\\lsp532\\workspace-linux\\workspace\\result.json",
+          "sha256": "d8e504c0b2b8381a9874cbf289b6f1d9a24c194789c521574e4c3e6fbec1180f",
+          "bytes": 1552191
+        },
+        "sourceLines": 1092488,
+        "roots": 161,
+        "edits": 8,
+        "closeCycles": 2,
+        "reclaimedBytes": 743235584,
+        "memoryField": "privateResident"
+      },
+      "initializerEdits": {
+        "evidence": {
+          "path": "F:\\CodexTestData\\lsp532\\changes-linux_x64\\result.json",
+          "sha256": "cb559b03d1e0e84ed6907543627680aa55adb88553be04e2d52f4108b67c90d4",
+          "bytes": 2688529
+        },
+        "counterDelta": {
+          "path": "F:\\CodexTestData\\lsp532\\changes-linux_x64\\initializer-delta.json",
+          "sha256": "016be2c6f507069506ae215198bd6340f6c3da31a24a4be3505cb31bd97c6a39",
+          "bytes": 984
+        },
+        "scope": "Targeted previous build vs candidate over real stdio, 6 isolated pairs per case, 15 checks per process, alternated launch order, idle indexing off. Not a formal gate.",
+        "queries": 720,
+        "cases": {
+          "32-single-declaration": {
+            "cold": {
+              "baseline": {
+                "samples": 6,
+                "median": 76.79160049999999,
+                "p95": 92.975001
+              },
+              "candidate": {
+                "samples": 6,
+                "median": 71.9297005,
+                "p95": 78.489801
+              },
+              "improvementPercent": 6.331291402111083
+            },
+            "first": {
+              "baseline": {
+                "samples": 6,
+                "median": 24.8481505,
+                "p95": 29.663001
+              },
+              "candidate": {
+                "samples": 6,
+                "median": 25.5828505,
+                "p95": 26.365008
+              },
+              "improvementPercent": -2.9567592968337886
+            },
+            "hot": {
+              "baseline": {
+                "samples": 72,
+                "median": 8.2597515,
+                "p95": 12.3149
+              },
+              "candidate": {
+                "samples": 72,
+                "median": 6.46535,
+                "p95": 9.935904
+              },
+              "improvementPercent": 21.724642684468176
+            },
+            "exact": {
+              "baseline": {
+                "samples": 6,
+                "median": 0.6121000000000001,
+                "p95": 0.7978
+              },
+              "candidate": {
+                "samples": 6,
+                "median": 0.5803,
+                "p95": 0.6278
+              },
+              "improvementPercent": 5.195229537657253
+            }
+          },
+          "32-imported-declaration": {
+            "cold": {
+              "baseline": {
+                "samples": 6,
+                "median": 86.857928,
+                "p95": 94.106231
+              },
+              "candidate": {
+                "samples": 6,
+                "median": 95.235581,
+                "p95": 233.277276
+              },
+              "improvementPercent": -9.645236989765626
+            },
+            "first": {
+              "baseline": {
+                "samples": 6,
+                "median": 38.294706,
+                "p95": 49.509916
+              },
+              "candidate": {
+                "samples": 6,
+                "median": 42.2435635,
+                "p95": 72.413324
+              },
+              "improvementPercent": -10.311758236242907
+            },
+            "hot": {
+              "baseline": {
+                "samples": 72,
+                "median": 19.6243065,
+                "p95": 25.614508
+              },
+              "candidate": {
+                "samples": 72,
+                "median": 18.185056000000003,
+                "p95": 21.263007
+              },
+              "improvementPercent": 7.334019676058345
+            },
+            "exact": {
+              "baseline": {
+                "samples": 6,
+                "median": 7.505601,
+                "p95": 8.066803
+              },
+              "candidate": {
+                "samples": 6,
+                "median": 7.419803,
+                "p95": 7.982803
+              },
+              "improvementPercent": 1.14311965157754
+            }
+          },
+          "512-single-declaration": {
+            "cold": {
+              "baseline": {
+                "samples": 6,
+                "median": 922.0835360000001,
+                "p95": 967.209256
+              },
+              "candidate": {
+                "samples": 6,
+                "median": 920.2489965,
+                "p95": 968.04457
+              },
+              "improvementPercent": 0.19895588939352615
+            },
+            "first": {
+              "baseline": {
+                "samples": 6,
+                "median": 440.36958849999996,
+                "p95": 727.210682
+              },
+              "candidate": {
+                "samples": 6,
+                "median": 448.83728699999995,
+                "p95": 501.479277
+              },
+              "improvementPercent": -1.9228617781811286
+            },
+            "hot": {
+              "baseline": {
+                "samples": 72,
+                "median": 155.4095955,
+                "p95": 206.371795
+              },
+              "candidate": {
+                "samples": 72,
+                "median": 106.495991,
+                "p95": 154.059097
+              },
+              "improvementPercent": 31.47399254378729
+            },
+            "exact": {
+              "baseline": {
+                "samples": 6,
+                "median": 0.7082999999999999,
+                "p95": 0.8793
+              },
+              "candidate": {
+                "samples": 6,
+                "median": 0.6849495,
+                "p95": 0.9194
+              },
+              "improvementPercent": 3.2966963151207063
+            }
+          },
+          "512-imported-declaration": {
+            "cold": {
+              "baseline": {
+                "samples": 6,
+                "median": 1105.8712289999999,
+                "p95": 1229.132178
+              },
+              "candidate": {
+                "samples": 6,
+                "median": 1106.024451,
+                "p95": 1265.32384
+              },
+              "improvementPercent": -0.013855320220113043
+            },
+            "first": {
+              "baseline": {
+                "samples": 6,
+                "median": 480.4899325,
+                "p95": 651.588786
+              },
+              "candidate": {
+                "samples": 6,
+                "median": 510.2409675,
+                "p95": 547.593187
+              },
+              "improvementPercent": -6.191812353945636
+            },
+            "hot": {
+              "baseline": {
+                "samples": 72,
+                "median": 166.70759650000002,
+                "p95": 223.434595
+              },
+              "candidate": {
+                "samples": 72,
+                "median": 120.593295,
+                "p95": 188.063088
+              },
+              "improvementPercent": 27.661787745827183
+            },
+            "exact": {
+              "baseline": {
+                "samples": 6,
+                "median": 7.5891494999999995,
+                "p95": 8.0549
+              },
+              "candidate": {
+                "samples": 6,
+                "median": 8.174099,
+                "p95": 9.781
+              },
+              "improvementPercent": -7.707708222113707
+            }
+          }
+        }
+      }
+    }
+  },
+  "windowsGui": {
+    "pair": {
+      "path": "F:\\CodexTestData\\lsp532\\pair\\candidate.json",
+      "sha256": "3016f6d06c2de5458a815306e3b1446421642c5baf90b6161e628d7f7559fc32",
+      "bytes": 1276
+    },
+    "formalInput": {
+      "path": "F:\\CodexTestData\\lsp532\\pair\\formal-candidate.json",
+      "sha256": "2b97ed036dd9ebdf8a2958408132fab88eaf68479538669bcaed445c46da28ce",
+      "bytes": 2470
+    },
+    "gui": {
+      "path": "F:\\CodexTestData\\lsp532\\pair\\gui\\result.json",
+      "sha256": "249891dc0386125dc1692b797cd8f2432540d2380202dddbc4061352f729d37d",
+      "bytes": 313490
+    },
+    "groups": 20,
+    "completionAssertions": 416,
+    "decoder": {
+      "path": "F:\\CodexTestData\\lsp532\\decoder177\\result.json",
+      "sha256": "749918562a16a048e3e6f38cf8c2d06165f0b8aeaedaf8de8768506d327ef972",
+      "bytes": 21226
+    },
+    "decoderChecks": 4491,
+    "existingIde": {
+      "path": "F:\\CodexTestData\\lsp532\\compat\\result.json",
+      "sha256": "613d36d23f6181a0326084a651d57d808c877e6ecd44e444ccee2e0c21de8212",
+      "bytes": 4644
+    },
+    "catalogChecks": {
+      "ide": {
+        "path": "F:\\CodexTestData\\lsp532\\catalog-ide.log",
+        "sha256": "81fc774e723af9eff139028d3e2978d4bbb862dbc5ba55bf73bf2b0c1e9c097d",
+        "bytes": 34
+      },
+      "release": {
+        "path": "F:\\CodexTestData\\lsp532\\catalog-release.log",
+        "sha256": "81fc774e723af9eff139028d3e2978d4bbb862dbc5ba55bf73bf2b0c1e9c097d",
+        "bytes": 34
+      }
+    },
+    "catalogError": "Catalog compiler changed: xl.exe",
+    "xge": {
+      "parentEvidence": {
+        "path": "D:\\GIT\\x-lang\\dev\\release-materials\\provenance\\lsp-inlay-completion-20261214.json",
+        "sha256": "7cf8131f987ada4ef81b2e9fee7680a319bd50aecbede7e23e29d19bf89d116f",
+        "bytes": 67033
+      },
+      "matchedSdk": {
+        "path": "F:\\CodexTestData\\lsp531\\sdk\\sdk_manifest.json",
+        "sha256": "23559ea032ecde990e1c87073a7bea1830b017808504bf3a0a5af94f88b4c5fb",
+        "bytes": 95839
+      },
+      "pairedDll": {
+        "path": "F:\\CodexTestData\\lsp531\\sdk\\xge.dll",
+        "sha256": "7ab573ff15b43bfae1effb2b20a5ae87c572810d666f0871f80a0f3beab5b594",
+        "bytes": 12768434
+      }
+    },
+    "inlays": {
+      "checks": 245,
+      "log": {
+        "path": "F:\\CodexTestData\\lsp532\\pair\\gui\\inlay_view_test.log",
+        "sha256": "6b2f1e2707a36d5ff1a14b38b01f983185d30c0755977022743fc44188c32459",
+        "bytes": 60
+      },
+      "image": {
+        "path": "F:\\CodexTestData\\lsp532\\pair\\gui\\inlay_view_test\\inlay-parameters.png",
+        "sha256": "a0153c117502fc269bd95cfc0e795da7a73e514e3a89badf8cefffe90e281057",
+        "bytes": 107743
+      }
+    },
+    "signatureWindow": {
+      "acceptance": "signature_view_test passed: 121 checks; actual shared native client/XUIwindow,manual/automatic/IME,active parameter,shared completion,overloads,drag/resize/themes,focus/Esc/source identity guards;render=F:/CodexTestData/lsp532/pair/gui/signature_view_test/signature.png",
+      "log": {
+        "path": "F:\\CodexTestData\\lsp532\\pair\\gui\\signature_view_test.log",
+        "sha256": "51622355272faf776edc2807c4e3409e8dc7017be9c1ac6c61f20a08e17d8731",
+        "bytes": 516
+      }
+    }
+  },
+  "native": {
+    "build": {
+      "path": "F:\\CodexTestData\\lsp532\\ide\\build\\Release\\native\\build-result.json",
+      "sha256": "5ff06ad847d7ad95aa8408c886e1aa230dd56992363532ea9656ad3c12dc315c",
+      "bytes": 4642283
+    },
+    "results": {
+      "path": "F:\\CodexTestData\\lsp532\\all-native\\result.json",
+      "sha256": "088aa6e63a3b453c5d879bfeeac589a538bf5e7ab11c9269d9baf066e030ebe4",
+      "bytes": 163751
+    },
+    "passed": 249,
+    "focused": {
+      "analysis_ir_input_test": "input-g0-v0 encoded=26 reused=0 captured=24 avoided=0 proof=8752\ninput-g1-v0 encoded=0 reused=0 captured=0 avoided=0 proof=8752\ninput-g2-v0 encoded=0 reused=0 captured=0 avoided=0 proof=8752\ninput-g3-v1 encoded=3 reused=23 captured=1 avoided=40646 proof=8752\ninput-g4-v2 encoded=3 reused=23 captured=1 avoided=40646 proof=8752\ninput-g5-v3 encoded=27 reused=0 captured=24 avoided=0 proof=8752\ninput-g6-v4 encoded=26 reused=0 captured=24 avoided=0 proof=8752\ninput-g7-v5 encoded=5 reused=21 captured=3 avoided=37114 proof=8752\ninput-g8-v6 encoded=5 reused=21 captured=20 avoided=37114 proof=8752\ninput-g9-v7 encoded=4 reused=22 captured=19 avoided=38880 proof=8752\ninput-g10-v8 encoded=3 reused=23 captured=1 avoided=40646 proof=8752\ninput-g11-v9 encoded=4 reused=22 captured=19 avoided=38880 proof=8752\ninput-g12-v10 encoded=4 reused=22 captured=19 avoided=38880 proof=8752\ninput-g13-v11 encoded=4 reused=22 captured=19 avoided=38880 proof=8752\nexpression-g0 edits=0 verified=1 native=0\nexpression-g1 edits=1 verified=1 native=24\nexpression-g2 edits=2 verified=1 native=23\nexpression-g3 edits=2 verified=0 native=25\nexpression-g4 edits=0 verified=1 native=0\nexpression-g5 edits=2 verified=1 native=23\nexpression-g6 edits=0 verified=1 native=23\nexpression-g7 edits=2 verified=0 native=23\nexpression-g8 edits=0 verified=1 native=23\nexpression-g9 edits=1 verified=0 native=24\nexpression-g10 edits=2 verified=0 native=24\nexpression-g11 edits=0 verified=1 native=23\nexpression-g12 edits=0 verified=1 native=5\nexpression-g13 edits=1 verified=1 native=24\nexpression-g14 edits=2 verified=1 native=23\nexpression-g15 edits=0 verified=1 native=24\nexpression-g16 edits=0 verified=1 native=5\nexpression-g17 edits=0 verified=1 native=23\nexpression-g18 edits=0 verified=1 native=5\nexpression-g19 edits=0 verified=1 native=23\nexpression-g20 edits=0 verified=1 native=24\nexpression-g21 edits=1 verified=1 native=24\nexpression-g22 edits=0 verified=1 native=23\nexpression-g23 edits=0 verified=1 native=5\nexpression-g24 edits=0 verified=1 native=5\nexpression-g25 edits=2 verified=0 native=23\nexpression-g26 edits=2 verified=0 native=23\nexpression-g27 edits=2 verified=0 native=24\nsmall magnitudes: 129 full IR comparisons, 128 shared table edits, 125 incremental checks\nlocal initializers: 129 full IR comparisons, 128 shared table edits, 125 incremental checks\nlocal initializers: 3 full IR comparisons, 0 shared table edits, 0 incremental checks\nanalysis_ir_input_test passed: 7493 checks,3842 complete canonical key oracles;actual checked pipeline and fresh full IR/AST/diagnostics,negative entity and lexical/domain/identity guards,bounded queries,real allocation failures and borrowed key ownership,held owners",
+      "analysis_completion_pool_fault_test": "completion pool producer passed: 16555 checks;4 buffer producer allocator refusal positions;private names allocate0,canonical copy/native ownership,0/tiny/exact-1/exact budget,nested/zero/abort/outside-context scopes,original filtered response intact",
+      "analysis_final_environment_test": "analysis_final_environment_test passed:4297 checks;all native TypeInfo fields,registry sequence,exact declarations,complete root plan frame,and real final receipt boundaries",
+      "analysis_context_fault_test": "analysis_context_fault_test passed: 78 checks; 13 allocation/container failure seams, alias ownership, nested scope and exact capacity",
+      "analysis_cursor_syntax_test": "cursor fragments=40 retained declarations=20040 parsed bytes=3208\nanalysis_cursor_syntax_test passed: 3751 checks",
+      "semantic_completion_wire_test": "semantic_completion_wire_test passed: completion limits and sparse ranges with BOM and shared text"
+    }
+  },
+  "controls": {
+    "path": "F:\\CodexTestData\\lsp532\\controls.log",
+    "sha256": "7aecbfbd7e6d6bd6b78bc5717209f3ef98ccc5fdb948d6bb60ff2afddc03c906",
+    "bytes": 175
+  },
+  "testCommit": "a48d32838a38c3b48588fdd8a87fa1621a962cc0",
+  "newTests": {
+    "initializer_verification": {
+      "path": "D:\\GIT\\x-lang\\ide\\tools\\check_lsp_initializer_verification.py",
+      "sha256": "f47afefd17642a3e51c259f5d6cb38e2345e959e222a3bcc2e5dea30c79e9be6",
+      "bytes": 2647,
+      "snapshotSha256": "f47afefd17642a3e51c259f5d6cb38e2345e959e222a3bcc2e5dea30c79e9be6",
+      "normalization": "Only CRLF to LF in the protocol test script when comparing the working file with the Git snapshot. Build inputs verified byte for byte."
+    },
+    "operand_verification": {
+      "path": "D:\\GIT\\x-lang\\ide\\tools\\check_lsp_operand_verification.py",
+      "sha256": "ba7da13b29a1b29d0edab7e61d022791c5d1df6e88f853279988f9a40847c691",
+      "bytes": 3622,
+      "snapshotSha256": "ba7da13b29a1b29d0edab7e61d022791c5d1df6e88f853279988f9a40847c691",
+      "normalization": "Only CRLF to LF in the protocol test script when comparing the working file with the Git snapshot. Build inputs verified byte for byte."
+    }
+  },
+  "functionalMatrix": {
+    "receipt": {
+      "path": "F:\\CodexTestData\\lsp532\\pair\\functional-clean\\qualification.json",
+      "sha256": "4cbb1ab9102ca125f81e7336dd9b04f7e928ef136e103feff980d9628c6398dc",
+      "bytes": 3153
+    },
+    "queries": 1440
+  },
+  "archives": {
+    "version": "0.177",
+    "source": "a48d32838a38c3b48588fdd8a87fa1621a962cc0",
+    "candidateOnly": true,
+    "platforms": {
+      "win_x64": {
+        "program": {
+          "path": "F:\\CodexTestData\\lsp532\\dist\\win_x64\\xlang-ls.exe",
+          "bytes": 11844832,
+          "sha256": "1579709806fc8c01ab91f3239f35e1f8dae1e37d869b78d78b6fb791a85bf4ac"
+        },
+        "archive": {
+          "path": "F:\\CodexTestData\\lsp532\\dist\\xlang-ls-0.177-win_x64.zip",
+          "bytes": 4007728,
+          "sha256": "b3b2772dc5afee62044490040b1f9bfe3d712b6ffaa56681eafd4bd1c4ddd626"
+        },
+        "recheck": {
+          "path": "F:\\CodexTestData\\lsp532\\validate-win_x64\\result.json",
+          "sha256": "0154b583562673f8edaab29ad76196c2018835d171484350b3fbce9b8fcc9032",
+          "bytes": 5127
+        },
+        "suites": [
+          "standard_rename",
+          "incremental",
+          "signature_help",
+          "statement_completion",
+          "assignment_completion",
+          "completion_overflow",
+          "member_assignment",
+          "property_completion",
+          "indexed_property",
+          "property_arguments",
+          "word_projection",
+          "signature_overloads",
+          "indexed_signature",
+          "signature_suffix",
+          "protocol_methods",
+          "protocol_properties",
+          "callee_recovery",
+          "enum_members",
+          "enum_signature",
+          "type_display",
+          "builtin_members",
+          "container_members",
+          "string_members",
+          "channel_members",
+          "channel_async",
+          "class_display",
+          "future_members",
+          "inlay_bindings",
+          "inlay_types",
+          "inlay_parameters",
+          "initializer_verification"
+        ]
+      },
+      "linux_x64": {
+        "program": {
+          "path": "F:\\CodexTestData\\lsp532\\dist\\linux_x64\\xlang-ls",
+          "bytes": 6933720,
+          "sha256": "9a6fbf9ed561a1a25816b613679035bb08599e82d8a84a7a6d23517ebdb93495"
+        },
+        "archive": {
+          "path": "F:\\CodexTestData\\lsp532\\dist\\xlang-ls-0.177-linux_x64.tar.gz",
+          "bytes": 2547037,
+          "sha256": "5ee662fd9a88453e8af0ead934b6daf9fd33fde5e58dc5ecca9353e5f7c2be03"
+        },
+        "recheck": {
+          "path": "F:\\CodexTestData\\lsp532\\validate-linux_x64\\result.json",
+          "sha256": "973fda72c26ee4c0c45d4acb87e24f78a65fcc4afd62d92245640d7f9d757b65",
+          "bytes": 4965
+        },
+        "suites": [
+          "standard_rename",
+          "incremental",
+          "signature_help",
+          "statement_completion",
+          "assignment_completion",
+          "completion_overflow",
+          "member_assignment",
+          "property_completion",
+          "indexed_property",
+          "property_arguments",
+          "word_projection",
+          "signature_overloads",
+          "indexed_signature",
+          "signature_suffix",
+          "protocol_methods",
+          "protocol_properties",
+          "callee_recovery",
+          "enum_members",
+          "enum_signature",
+          "type_display",
+          "builtin_members",
+          "container_members",
+          "string_members",
+          "channel_members",
+          "channel_async",
+          "class_display",
+          "future_members",
+          "inlay_bindings",
+          "inlay_types",
+          "inlay_parameters",
+          "initializer_verification"
+        ]
+      }
+    },
+    "windowsMatched": {
+      "archive": {
+        "path": "F:\\CodexTestData\\lsp532\\dist\\xlang-ide-lsp-0.177-win_x64.zip",
+        "bytes": 13007227,
+        "sha256": "3ad04c61d4404e07ddb3087dff217ac353360e42e219630ab95bd4966cc72964"
+      },
+      "files": {
+        "xlang_ide.exe": "c864e9c27b4d504599d8950f2f218a90887981ee6a8fc58fceb43f78ce72bfc7",
+        "xlang_ide_xge.dll": "7ab573ff15b43bfae1effb2b20a5ae87c572810d666f0871f80a0f3beab5b594",
+        "xlang-ls.exe": "1579709806fc8c01ab91f3239f35e1f8dae1e37d869b78d78b6fb791a85bf4ac"
+      }
+    },
+    "checksums": {
+      "path": "F:\\CodexTestData\\lsp532\\dist\\SHA256SUMS",
+      "bytes": 461,
+      "sha256": "b716fe2d71da1812f22568e4488d707d04d93b6e6fa0c0026f9c55cde51748d7"
+    }
+  },
+  "externalPublishPerformed": false,
+  "installedFilesChanged": false,
+  "checks": {
+    "candidateManifest": "2b97ed036dd9ebdf8a2958408132fab88eaf68479538669bcaed445c46da28ce",
+    "verifiedInputs": {
+      "path": "F:\\CodexTestData\\lsp532\\functional-evidence.json",
+      "sha256": "f7198b548bbb170e85f6251a3208712812cac4986e868a63af542e246c7515ae",
+      "bytes": 29520
+    },
+    "release": {
+      "path": "F:\\CodexTestData\\lsp532\\pair\\formal-candidate.json",
+      "sha256": "2b97ed036dd9ebdf8a2958408132fab88eaf68479538669bcaed445c46da28ce",
+      "bytes": 2470
+    },
+    "setup": {
+      "path": "F:\\CodexTestData\\lsp532\\verify-final.py",
+      "sha256": "a18bb0e29bed061ebab6691dcc3a1f2c724490aee0573eb914e41bc41c5971cf",
+      "bytes": 9715
+    },
+    "archives": {
+      "path": "F:\\CodexTestData\\lsp532\\pack.py",
+      "sha256": "78f49434837f598e8d08b9919339717340d12d70b7a9ca9126ebaca46d5f9714",
+      "bytes": 3240
+    },
+    "archiveTest": {
+      "path": "F:\\CodexTestData\\lsp532\\check-thirtyone.py",
+      "sha256": "4c3e07822b0706d0eed7e6c187b69e0f68ac5f3f5a471378067c4946e329fcbc",
+      "bytes": 2537
+    },
+    "scope": "Existing release preserved. Windows IDE overlay requires its paired private XGE and the rest of the runtime. Command catalog does not match current xl.exe. No whole-client build or deployment."
+  },
+  "checkedAt": "2026-12-14",
+  "testsNote": "Repeated small exact-width decimal literals in immediate local initializers. The same typed verifier guard, binding and position checks still apply. Full diagnostics, semantic facts and IR dump oracles are retained.",
+  "initializerVerification": {
+    "scope": "The typed verifier source digest remains pinned. The only newly accepted case is a direct local same-storage initializer in the immediate block of a top-level ordinary or exported function. Require 0..127, equal decimal width, same coordinates and verified parent. Unavailable proof, moved spans, conversions, nested blocks, fields, constants and static data keep the full path.",
+    "fullComparisons": 129,
+    "acceptedTransitions": 125,
+    "zeroReuseComparisons": 3,
+    "protocolChecksPerPlatform": 64,
+    "inputs": {
+      "ide/src/analysis/frontend_ir_expressions.inc": "0b9cd2f0bc9deda03507b7db4b5b8169c4ac16e15d946d889f738eecad203ce8",
+      "ide/src/server/xlang_ls.c": "669c4a1fcd045abfef5c896417631e9a2a19f24dbfa03e322c3ef0d4a6f2a351",
+      "ide/tests/analysis_ir_input_test.c": "685df3d0bd04147c25008988f343e6fc2bfe7df07cbf49a76446eeb3fb6739ed",
+      "ide/tools/check_lsp_initializer_verification.py": "f47afefd17642a3e51c259f5d6cb38e2345e959e222a3bcc2e5dea30c79e9be6",
+      "ide/tools/check_lsp_operand_verification.py": "ba7da13b29a1b29d0edab7e61d022791c5d1df6e88f853279988f9a40847c691",
+      "ide/tools/check_lsp_paired_protocol.py": "4850c1651ce6684924ac844a84efa2aa58bc487b5c9ceca419a35ab1dc9cbc7f",
+      "ide/tools/test_benchmark_lsp_controls.py": "8293144689410d01be33f08bbd5c24edf1bfe4f712d8484338d633cebc810afb"
+    },
+    "previous": {
+      "path": "D:\\GIT\\x-lang\\dev\\release-materials\\provenance\\lsp-inlay-completion-20261214.json",
+      "sha256": "7cf8131f987ada4ef81b2e9fee7680a319bd50aecbede7e23e29d19bf89d116f",
+      "bytes": 67033
+    },
+    "pairedDriver": {
+      "path": "F:\\CodexTestData\\lsp532\\compare.py",
+      "sha256": "ef2390daa3f4d92ee9326cfc0a0556097f48865f8b15f3a0f6795c25abaa0b17",
+      "bytes": 3978
+    },
+    "counterDriver": {
+      "path": "F:\\CodexTestData\\lsp532\\workdelta.py",
+      "sha256": "746dbc8dfb93e609c9e2c0177ad8848d6158e4eb1575a3fe01a26bb8ec720295",
+      "bytes": 2602
+    },
+    "lifecycle": {
+      "raw": {
+        "path": "F:\\CodexTestData\\lsp532\\life\\result.json",
+        "sha256": "20cfc4ddc2b963513c7a671c13e7aa683a240bee9e2e1d4aa507ce06eaa5184f",
+        "bytes": 1575263
+      },
+      "review": {
+        "path": "F:\\CodexTestData\\lsp532\\life\\review.json",
+        "sha256": "8d9302826c6d1b3cd4fbb6954b526e0748f9ac164b012623c69f872624f6d02d",
+        "bytes": 1382555
+      },
+      "scope": "Compare a private lifecycle image with its unchanged normal LS over stdio.\n\nTimings are inclusive diagnostic samples with idle workspace indexing disabled\nin both images. They are not formal performance gates, IDE latency, or evidence\nthat a retirement ordinal belongs to a query.",
+      "hotMediansMs": {
+        "adapter.total": 158.972999896,
+        "body.ir-and-finish": 68.5696,
+        "body.semantic": 27.757800068,
+        "body.index": 23.181800032
+      }
+    },
+    "pilot": {
+      "scope": "temporary diagnostic relink against 0.176",
+      "build": {
+        "path": "F:\\CodexTestData\\lsp532\\ide\\build\\Release\\init-a\\pilot.json",
+        "sha256": "4987ba7a10b095b2711d21c15f43135123f6ae61e93696f2bb1af5e2359bb219",
+        "bytes": 5991
+      },
+      "driver": {
+        "path": "F:\\CodexTestData\\lsp532\\screen.py",
+        "sha256": "8a8189cde5f7014de06ea300b89c5b7cb8d4fc528b36e78cf085b5a0ea34b2e5",
+        "bytes": 1870
+      },
+      "result": {
+        "path": "F:\\CodexTestData\\lsp532\\screen-a\\result.json",
+        "sha256": "ecad98730cfc4977cb5f75751fed3e925c3df6a3be25a3ae80560c590f240f0c",
+        "bytes": 6429200
+      },
+      "counterDelta": {
+        "path": "F:\\CodexTestData\\lsp532\\screen-a\\initializer-delta.json",
+        "sha256": "85a565a2ad8590ef61ea26e135d5320b9abbc56fdda46811f9cc4652d9e2af4f",
+        "bytes": 1014
+      },
+      "hotP50Improvements": {
+        "32-single-declaration": 18.06,
+        "32-imported-declaration": 15.95,
+        "512-single-declaration": 28.55,
+        "512-imported-declaration": 24.23
+      },
+      "failedGates": [
+        {
+          "name": "512-single-declaration/cold/wireP50",
+          "actual": 754.8294,
+          "limit": 746.355645,
+          "passed": false,
+          "baseline": 710.8149,
+          "ratio": 1.05
+        }
+      ]
+    }
+  },
+  "profileTests": {
+    "path": "F:\\CodexTestData\\lsp532\\accept-tools.log",
+    "sha256": "9e0d68343974e241e982109d06fd9fee7fc170f4511c4304dc743a54c15805c0",
+    "bytes": 130
+  },
+  "changes": [
+    "a48d32838a38c3b48588fdd8a87fa1621a962cc0"
+  ],
+  "windowsAnalysis": {
+    "schema": 1,
+    "status": "performance-pending",
+    "platform": "win_x64",
+    "sourceCommit": "a48d32838a38c3b48588fdd8a87fa1621a962cc0",
+    "candidateReport": {
+      "path": "F:/CodexTestData/lsp532/pair/formal-candidate.json",
+      "sha256": "2b97ed036dd9ebdf8a2958408132fab88eaf68479538669bcaed445c46da28ce",
+      "bytes": 2470
+    },
+    "programs": {
+      "xlang_ide.exe": "c864e9c27b4d504599d8950f2f218a90887981ee6a8fc58fceb43f78ce72bfc7",
+      "xlang_ide_xge.dll": "7ab573ff15b43bfae1effb2b20a5ae87c572810d666f0871f80a0f3beab5b594",
+      "xlang-ls.exe": "1579709806fc8c01ab91f3239f35e1f8dae1e37d869b78d78b6fb791a85bf4ac",
+      "gui-candidate-build-inputs.json": "cb1f035f4917a3f419192317004ae540367a77a357637ea56aa50af0adfc41d4"
+    },
+    "readiness": {
+      "path": "F:/CodexTestData/lsp532/formal/readiness.json",
+      "sha256": "4c63aadbedafdd7ee9f76f7150ff7f77b1fbd81cd4a8a20b35e05eb5b59560a7",
+      "bytes": 4945
+    },
+    "functional": {
+      "path": "F:/CodexTestData/lsp532/functional-evidence.json",
+      "sha256": "f7198b548bbb170e85f6251a3208712812cac4986e868a63af542e246c7515ae",
+      "bytes": 29520
+    },
+    "driver": {
+      "path": "F:/CodexTestData/lsp532/formal/run.py",
+      "sha256": "bd4543bc35ea5e38331b62de6e9e98d18cd77c893a14c7bae8b7f49e3c46acfa",
+      "bytes": 6345
+    },
+    "registration": {
+      "path": "F:/CodexTestData/lsp532/formal/registration.json",
+      "sha256": "b615f54a86f9322118d922571a966d9daced2074a403c38b795d00de3e1a984a",
+      "bytes": 7394
+    },
+    "decision": {
+      "path": "F:/CodexTestData/lsp532/formal/readiness.json",
+      "sha256": "4c63aadbedafdd7ee9f76f7150ff7f77b1fbd81cd4a8a20b35e05eb5b59560a7",
+      "bytes": 4945
+    },
+    "candidateVersion": "0.177",
+    "installedVersion": "0.147",
+    "installedHashes": {
+      "xl.exe": "7632766554fc60b5821efa8c1e926563357ce8caea57595453abaab5dea20f7d",
+      "xl.dll": "ec580ce6ecb8099813277c2e09129278cb7fcda22477c15d09da6ded11a32d52",
+      "xlc.dll": "f87555c4d8df2d5849643cf7c62c01cb23b8057ab2f0a6d0a1e4630e552ce4bb",
+      "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+      "xlang_ide_xge.dll": "fcff647fb16551b940f7b9191bd1abded97e0fc2c6a0383ff6999f2af3299ae9",
+      "xlang_ide.exe": "745f9d5c9e3bcacdc9d1c26d439f3eb1e123f437027b0c1e42ad9ad6adfc4404",
+      "xlang-ls.exe": "84bf81feb348d9e3537e7e3c3694ca28b4f7b55760d06d686de14421c5cd072a"
+    },
+    "candidate": {
+      "xlang_ide.exe": "c864e9c27b4d504599d8950f2f218a90887981ee6a8fc58fceb43f78ce72bfc7",
+      "xlang_ide_xge.dll": "7ab573ff15b43bfae1effb2b20a5ae87c572810d666f0871f80a0f3beab5b594",
+      "xlang-ls.exe": "1579709806fc8c01ab91f3239f35e1f8dae1e37d869b78d78b6fb791a85bf4ac",
+      "gui-candidate-build-inputs.json": "cb1f035f4917a3f419192317004ae540367a77a357637ea56aa50af0adfc41d4"
+    },
+    "scope": "Paired native check requests including changed inputs. The same-image calibration uses the installed 0.147 server on both sides. The comparison tests cumulative differences against 0.177. Checks ordinary analysis regressions only. Does not measure signature help, rename or completion latency.",
+    "processPairsPerCase": {
+      "32": 128,
+      "512": 32
+    },
+    "results": {
+      "calibration": {
+        "status": "calibration-failed",
+        "queries": 28800,
+        "processes": 1920,
+        "gateCount": 84,
+        "minimumAvailableCommitGiB": 4.371040344238281,
+        "cpuAffinity": {
+          "serverMask": 816,
+          "clientMask": 192,
+          "systemMask": 4095
+        },
+        "hostCpuTime": {
+          "policy": "windows-system-filetime-v1",
+          "samples": 1920,
+          "belowClockResolution": 0,
+          "minimumIdlePercent": 0.30864197530864196,
+          "medianIdlePercent": 38.020833333333336,
+          "maximumIdlePercent": 69.47194719471948
+        },
+        "counterComparison": {
+          "path": "F:/CodexTestData/lsp532/formal/calibration/benchmark/initializer-delta.json",
+          "sha256": "ae2ec33b412240cce275843b49bdd7aa1f3948d789b76206986ba4add4c4de9d",
+          "bytes": 1885
+        },
+        "counterSummary": {
+          "same": 14400,
+          "incremental": 0,
+          "repeated": 0
+        },
+        "receipt": {
+          "path": "F:/CodexTestData/lsp532/formal/calibration/qualification.json",
+          "sha256": "e45e30e6ccdb9a4e1fa71d5fcf5df9c93ad417d456757ebfd673a2e438c5149c",
+          "bytes": 4178
+        },
+        "raw": {
+          "path": "F:/CodexTestData/lsp532/formal/calibration/benchmark/result.json",
+          "sha256": "2c33370fb534ccdd20127a4c33c34d4ecb68ef1b6f1595ac6ed0e92a50f7b064",
+          "bytes": 194932799
+        },
+        "inspection": {
+          "path": "F:/CodexTestData/lsp532/formal/calibration-diagnostics.json",
+          "sha256": "264e686d05545b6a568b09b47ff65295478f6234df2e131cbbea24e2c90e4979",
+          "bytes": 31247
+        },
+        "matchedRequests": 14400,
+        "matchingWorkCounterPairs": 14400,
+        "passed": 75,
+        "failures": [
+          {
+            "name": "512-single-literal/hot/wireP95",
+            "actual": 122.0901,
+            "limit": 118.88562,
+            "passed": false,
+            "baseline": 122.0901,
+            "candidate": 113.2244
+          },
+          {
+            "name": "512-single-declaration/cold/wireP50",
+            "actual": 805.3231,
+            "limit": 802.66998,
+            "passed": false,
+            "baseline": 805.3231,
+            "candidate": 764.4476,
+            "ratio": 1.05
+          },
+          {
+            "name": "512-single-declaration/hot/wireP95",
+            "actual": 185.0312,
+            "limit": 175.33824,
+            "passed": false,
+            "baseline": 185.0312,
+            "candidate": 166.9888
+          },
+          {
+            "name": "512-single-declaration/hot/cpuP50",
+            "actual": 125.0,
+            "limit": 114.84375,
+            "passed": false,
+            "baseline": 125.0,
+            "candidate": 109.375
+          },
+          {
+            "name": "512-single-trailing-comment/first/wireP50",
+            "actual": 84.2215,
+            "limit": 83.92314,
+            "passed": false,
+            "baseline": 79.9268,
+            "candidate": 84.2215,
+            "ratio": 1.05
+          },
+          {
+            "name": "512-single-trailing-comment/hot/wireP95",
+            "actual": 115.044,
+            "limit": 69.287925,
+            "passed": false,
+            "baseline": 65.9885,
+            "candidate": 115.044
+          },
+          {
+            "name": "512-imported-literal/hot/wireP95",
+            "actual": 176.9127,
+            "limit": 159.168135,
+            "passed": false,
+            "baseline": 151.5887,
+            "candidate": 176.9127
+          },
+          {
+            "name": "512-imported-declaration/hot/cpuP50",
+            "actual": 140.625,
+            "limit": 131.25,
+            "passed": false,
+            "baseline": 125.0,
+            "candidate": 140.625
+          },
+          {
+            "name": "512-imported-trailing-comment/hot/wireP95",
+            "actual": 133.5526,
+            "limit": 129.35979,
+            "passed": false,
+            "baseline": 133.5526,
+            "candidate": 123.1998
+          }
+        ],
+        "hotMedianReductionRange": [
+          -4.57,
+          3.74
+        ],
+        "hotWireMs": {
+          "32-single-literal": {
+            "baseline": {
+              "p50": 4.7139,
+              "p95": 6.5459
+            },
+            "candidate": {
+              "p50": 4.6991,
+              "p95": 6.5407
+            },
+            "medianReductionPercent": 0.31
+          },
+          "32-single-declaration": {
+            "baseline": {
+              "p50": 8.1429,
+              "p95": 11.2573
+            },
+            "candidate": {
+              "p50": 8.1666,
+              "p95": 11.2503
+            },
+            "medianReductionPercent": -0.29
+          },
+          "32-single-trailing-comment": {
+            "baseline": {
+              "p50": 4.4596,
+              "p95": 6.6763
+            },
+            "candidate": {
+              "p50": 4.4896,
+              "p95": 6.5972
+            },
+            "medianReductionPercent": -0.67
+          },
+          "32-imported-literal": {
+            "baseline": {
+              "p50": 8.5996,
+              "p95": 11.8618
+            },
+            "candidate": {
+              "p50": 8.4763,
+              "p95": 11.9167
+            },
+            "medianReductionPercent": 1.43
+          },
+          "32-imported-declaration": {
+            "baseline": {
+              "p50": 12.459,
+              "p95": 18.1284
+            },
+            "candidate": {
+              "p50": 12.4884,
+              "p95": 18.5908
+            },
+            "medianReductionPercent": -0.24
+          },
+          "32-imported-trailing-comment": {
+            "baseline": {
+              "p50": 8.2707,
+              "p95": 12.5357
+            },
+            "candidate": {
+              "p50": 8.2731,
+              "p95": 12.8882
+            },
+            "medianReductionPercent": -0.03
+          },
+          "512-single-literal": {
+            "baseline": {
+              "p50": 66.0342,
+              "p95": 122.0901
+            },
+            "candidate": {
+              "p50": 63.5635,
+              "p95": 113.2244
+            },
+            "medianReductionPercent": 3.74
+          },
+          "512-single-declaration": {
+            "baseline": {
+              "p50": 120.2329,
+              "p95": 185.0312
+            },
+            "candidate": {
+              "p50": 117.157,
+              "p95": 166.9888
+            },
+            "medianReductionPercent": 2.56
+          },
+          "512-single-trailing-comment": {
+            "baseline": {
+              "p50": 52.8625,
+              "p95": 65.9885
+            },
+            "candidate": {
+              "p50": 55.2793,
+              "p95": 115.044
+            },
+            "medianReductionPercent": -4.57
+          },
+          "512-imported-literal": {
+            "baseline": {
+              "p50": 106.7484,
+              "p95": 151.5887
+            },
+            "candidate": {
+              "p50": 105.8489,
+              "p95": 176.9127
+            },
+            "medianReductionPercent": 0.84
+          },
+          "512-imported-declaration": {
+            "baseline": {
+              "p50": 133.5202,
+              "p95": 188.2592
+            },
+            "candidate": {
+              "p50": 135.8996,
+              "p95": 179.9545
+            },
+            "medianReductionPercent": -1.78
+          },
+          "512-imported-trailing-comment": {
+            "baseline": {
+              "p50": 91.9886,
+              "p95": 133.5526
+            },
+            "candidate": {
+              "p50": 91.1627,
+              "p95": 123.1998
+            },
+            "medianReductionPercent": 0.9
+          }
+        },
+        "failureDetails": [
+          {
+            "gate": {
+              "name": "512-single-literal/hot/wireP95",
+              "actual": 122.0901,
+              "limit": 118.88562,
+              "passed": false,
+              "baseline": 122.0901,
+              "candidate": 113.2244
+            },
+            "pairedShifts": {
+              "samples": 384,
+              "checkTimeSamples": 384,
+              "medianCandidateMinusBaseline": {
+                "wireMs": -1.2597500000000004,
+                "processCycles": -4615222.5,
+                "reportedCheckMs": -2.0,
+                "outsideReportedCheckMs": -0.010799999999999699
+              }
+            },
+            "pairedShiftsByFirstArm": {
+              "baseline": {
+                "samples": 192,
+                "checkTimeSamples": 192,
+                "medianCandidateMinusBaseline": {
+                  "wireMs": -2.2379999999999924,
+                  "processCycles": -5933480.0,
+                  "reportedCheckMs": -2.0,
+                  "outsideReportedCheckMs": -0.029350000000004428
+                }
+              },
+              "candidate": {
+                "samples": 192,
+                "checkTimeSamples": 192,
+                "medianCandidateMinusBaseline": {
+                  "wireMs": -1.1652000000000022,
+                  "processCycles": -4105850.0,
+                  "reportedCheckMs": -1.0,
+                  "outsideReportedCheckMs": 0.002600000000001046
+                }
+              }
+            }
+          },
+          {
+            "gate": {
+              "name": "512-single-declaration/cold/wireP50",
+              "actual": 805.3231,
+              "limit": 802.66998,
+              "passed": false,
+              "baseline": 805.3231,
+              "candidate": 764.4476,
+              "ratio": 1.05
+            },
+            "pairedShifts": {
+              "samples": 32,
+              "checkTimeSamples": 32,
+              "medianCandidateMinusBaseline": {
+                "wireMs": -46.5881,
+                "processCycles": -126357455.0,
+                "reportedCheckMs": -45.0,
+                "outsideReportedCheckMs": 0.5924499999999853
+              }
+            },
+            "pairedShiftsByFirstArm": {
+              "baseline": {
+                "samples": 16,
+                "checkTimeSamples": 16,
+                "medianCandidateMinusBaseline": {
+                  "wireMs": -32.23354999999998,
+                  "processCycles": -97209035.0,
+                  "reportedCheckMs": -29.0,
+                  "outsideReportedCheckMs": 0.30044999999995525
+                }
+              },
+              "candidate": {
+                "samples": 16,
+                "checkTimeSamples": 16,
+                "medianCandidateMinusBaseline": {
+                  "wireMs": -61.77094999999997,
+                  "processCycles": -159429655.0,
+                  "reportedCheckMs": -61.5,
+                  "outsideReportedCheckMs": 0.5924499999999853
+                }
+              }
+            }
+          },
+          {
+            "gate": {
+              "name": "512-single-declaration/hot/wireP95",
+              "actual": 185.0312,
+              "limit": 175.33824,
+              "passed": false,
+              "baseline": 185.0312,
+              "candidate": 166.9888
+            },
+            "pairedShifts": {
+              "samples": 384,
+              "checkTimeSamples": 384,
+              "medianCandidateMinusBaseline": {
+                "wireMs": -2.5806500000000057,
+                "processCycles": -9149910.0,
+                "reportedCheckMs": -3.0,
+                "outsideReportedCheckMs": -0.2064499999999967
+              }
+            },
+            "pairedShiftsByFirstArm": {
+              "baseline": {
+                "samples": 192,
+                "checkTimeSamples": 192,
+                "medianCandidateMinusBaseline": {
+                  "wireMs": -0.743300000000005,
+                  "processCycles": -1701525.0,
+                  "reportedCheckMs": -1.0,
+                  "outsideReportedCheckMs": -0.015299999999996317
+                }
+              },
+              "candidate": {
+                "samples": 192,
+                "checkTimeSamples": 192,
+                "medianCandidateMinusBaseline": {
+                  "wireMs": -4.944850000000002,
+                  "processCycles": -16611175.0,
+                  "reportedCheckMs": -5.0,
+                  "outsideReportedCheckMs": -0.35600000000000165
+                }
+              }
+            }
+          },
+          {
+            "gate": {
+              "name": "512-single-trailing-comment/first/wireP50",
+              "actual": 84.2215,
+              "limit": 83.92314,
+              "passed": false,
+              "baseline": 79.9268,
+              "candidate": 84.2215,
+              "ratio": 1.05
+            },
+            "pairedShifts": {
+              "samples": 32,
+              "checkTimeSamples": 32,
+              "medianCandidateMinusBaseline": {
+                "wireMs": 2.1083,
+                "processCycles": 5349715.0,
+                "reportedCheckMs": 1.5,
+                "outsideReportedCheckMs": 0.2629000000000019
+              }
+            },
+            "pairedShiftsByFirstArm": {
+              "baseline": {
+                "samples": 16,
+                "checkTimeSamples": 16,
+                "medianCandidateMinusBaseline": {
+                  "wireMs": 4.826749999999997,
+                  "processCycles": 16768535.0,
+                  "reportedCheckMs": 3.5,
+                  "outsideReportedCheckMs": -0.1191999999999993
+                }
+              },
+              "candidate": {
+                "samples": 16,
+                "checkTimeSamples": 16,
+                "medianCandidateMinusBaseline": {
+                  "wireMs": -0.5767999999999986,
+                  "processCycles": -2474027.5,
+                  "reportedCheckMs": -1.0,
+                  "outsideReportedCheckMs": 0.6736000000000004
+                }
+              }
+            }
+          },
+          {
+            "gate": {
+              "name": "512-single-trailing-comment/hot/wireP95",
+              "actual": 115.044,
+              "limit": 69.287925,
+              "passed": false,
+              "baseline": 65.9885,
+              "candidate": 115.044
+            },
+            "pairedShifts": {
+              "samples": 384,
+              "checkTimeSamples": 384,
+              "medianCandidateMinusBaseline": {
+                "wireMs": 2.8427000000000007,
+                "processCycles": 10182375.0,
+                "reportedCheckMs": 3.0,
+                "outsideReportedCheckMs": 0.26980000000000004
+              }
+            },
+            "pairedShiftsByFirstArm": {
+              "baseline": {
+                "samples": 192,
+                "checkTimeSamples": 192,
+                "medianCandidateMinusBaseline": {
+                  "wireMs": 2.5381,
+                  "processCycles": 7560402.5,
+                  "reportedCheckMs": 2.0,
+                  "outsideReportedCheckMs": 0.24284999999999712
+                }
+              },
+              "candidate": {
+                "samples": 192,
+                "checkTimeSamples": 192,
+                "medianCandidateMinusBaseline": {
+                  "wireMs": 3.1667500000000004,
+                  "processCycles": 11885720.0,
+                  "reportedCheckMs": 3.0,
+                  "outsideReportedCheckMs": 0.31550000000000367
+                }
+              }
+            }
+          },
+          {
+            "gate": {
+              "name": "512-imported-literal/hot/wireP95",
+              "actual": 176.9127,
+              "limit": 159.168135,
+              "passed": false,
+              "baseline": 151.5887,
+              "candidate": 176.9127
+            },
+            "pairedShifts": {
+              "samples": 384,
+              "checkTimeSamples": 384,
+              "medianCandidateMinusBaseline": {
+                "wireMs": 0.19925000000000637,
+                "processCycles": 920325.0,
+                "reportedCheckMs": 0.0,
+                "outsideReportedCheckMs": 0.07050000000000267
+              }
+            },
+            "pairedShiftsByFirstArm": {
+              "baseline": {
+                "samples": 192,
+                "checkTimeSamples": 192,
+                "medianCandidateMinusBaseline": {
+                  "wireMs": 0.8603000000000023,
+                  "processCycles": 4009775.0,
+                  "reportedCheckMs": 1.0,
+                  "outsideReportedCheckMs": 0.18765000000001208
+                }
+              },
+              "candidate": {
+                "samples": 192,
+                "checkTimeSamples": 192,
+                "medianCandidateMinusBaseline": {
+                  "wireMs": -0.7748500000000078,
+                  "processCycles": -2044822.5,
+                  "reportedCheckMs": -1.0,
+                  "outsideReportedCheckMs": -0.09940000000000282
+                }
+              }
+            }
+          },
+          {
+            "gate": {
+              "name": "512-imported-trailing-comment/hot/wireP95",
+              "actual": 133.5526,
+              "limit": 129.35979,
+              "passed": false,
+              "baseline": 133.5526,
+              "candidate": 123.1998
+            },
+            "pairedShifts": {
+              "samples": 384,
+              "checkTimeSamples": 384,
+              "medianCandidateMinusBaseline": {
+                "wireMs": -0.4513499999999979,
+                "processCycles": -2065035.0,
+                "reportedCheckMs": -1.0,
+                "outsideReportedCheckMs": -0.09314999999999429
+              }
+            },
+            "pairedShiftsByFirstArm": {
+              "baseline": {
+                "samples": 192,
+                "checkTimeSamples": 192,
+                "medianCandidateMinusBaseline": {
+                  "wireMs": 0.14674999999999727,
+                  "processCycles": -246680.0,
+                  "reportedCheckMs": 0.0,
+                  "outsideReportedCheckMs": -0.0426000000000073
+                }
+              },
+              "candidate": {
+                "samples": 192,
+                "checkTimeSamples": 192,
+                "medianCandidateMinusBaseline": {
+                  "wireMs": -1.1953500000000048,
+                  "processCycles": -4723687.5,
+                  "reportedCheckMs": -1.0,
+                  "outsideReportedCheckMs": -0.1938999999999993
+                }
+              }
+            }
+          }
+        ]
+      },
+      "comparison": {
+        "status": "performance-matrix-passed",
+        "queries": 28800,
+        "processes": 1920,
+        "gateCount": 96,
+        "minimumAvailableCommitGiB": 4.249347686767578,
+        "cpuAffinity": {
+          "serverMask": 816,
+          "clientMask": 192,
+          "systemMask": 4095
+        },
+        "hostCpuTime": {
+          "policy": "windows-system-filetime-v1",
+          "samples": 1920,
+          "belowClockResolution": 0,
+          "minimumIdlePercent": 0.0,
+          "medianIdlePercent": 46.41428571428571,
+          "maximumIdlePercent": 79.16666666666667
+        },
+        "counterComparison": {
+          "path": "F:/CodexTestData/lsp532/formal/comparison/benchmark/initializer-delta.json",
+          "sha256": "eb160d5600203c2d31db2b23c3d01b1b83e7b38d66953b29d3a3df91efe90b99",
+          "bytes": 1901
+        },
+        "counterSummary": {
+          "same": 10560,
+          "incremental": 3520,
+          "repeated": 320
+        },
+        "receipt": {
+          "path": "F:/CodexTestData/lsp532/formal/comparison/qualification.json",
+          "sha256": "51f517ba1931fb4e146579d46f901801785ba9cbd369d5a05d05f1116525bf39",
+          "bytes": 3683
+        },
+        "raw": {
+          "path": "F:/CodexTestData/lsp532/formal/comparison/benchmark/result.json",
+          "sha256": "dae989b302a50b1e0e530817498f63167ec49101f9cdfda6a1bc61d8e9b05608",
+          "bytes": 194773179
+        },
+        "inspection": {
+          "path": "F:/CodexTestData/lsp532/formal/comparison-diagnostics.json",
+          "sha256": "d5b108556635ba018b879c8b5d9ee31e0d0580ce361a1bdcb3d4469cd30dc6e9",
+          "bytes": 10246
+        },
+        "matchedRequests": 14400,
+        "matchingWorkCounterPairs": 10560,
+        "passed": 96,
+        "failures": [],
+        "hotMedianReductionRange": [
+          -2.23,
+          29.72
+        ],
+        "hotWireMs": {
+          "32-single-literal": {
+            "baseline": {
+              "p50": 6.2423,
+              "p95": 10.509
+            },
+            "candidate": {
+              "p50": 6.3002,
+              "p95": 9.7274
+            },
+            "medianReductionPercent": -0.93
+          },
+          "32-single-declaration": {
+            "baseline": {
+              "p50": 7.938,
+              "p95": 10.7934
+            },
+            "candidate": {
+              "p50": 6.3232,
+              "p95": 10.0105
+            },
+            "medianReductionPercent": 20.34
+          },
+          "32-single-trailing-comment": {
+            "baseline": {
+              "p50": 3.7647,
+              "p95": 5.7497
+            },
+            "candidate": {
+              "p50": 3.821,
+              "p95": 5.5479
+            },
+            "medianReductionPercent": -1.5
+          },
+          "32-imported-literal": {
+            "baseline": {
+              "p50": 6.8958,
+              "p95": 9.2455
+            },
+            "candidate": {
+              "p50": 6.8467,
+              "p95": 9.3248
+            },
+            "medianReductionPercent": 0.71
+          },
+          "32-imported-declaration": {
+            "baseline": {
+              "p50": 9.942,
+              "p95": 14.8264
+            },
+            "candidate": {
+              "p50": 8.3183,
+              "p95": 12.627
+            },
+            "medianReductionPercent": 16.33
+          },
+          "32-imported-trailing-comment": {
+            "baseline": {
+              "p50": 6.2453,
+              "p95": 8.5371
+            },
+            "candidate": {
+              "p50": 6.2415,
+              "p95": 8.9136
+            },
+            "medianReductionPercent": 0.06
+          },
+          "512-single-literal": {
+            "baseline": {
+              "p50": 69.5608,
+              "p95": 107.3009
+            },
+            "candidate": {
+              "p50": 71.111,
+              "p95": 111.7919
+            },
+            "medianReductionPercent": -2.23
+          },
+          "512-single-declaration": {
+            "baseline": {
+              "p50": 113.9583,
+              "p95": 154.8272
+            },
+            "candidate": {
+              "p50": 80.0874,
+              "p95": 124.4878
+            },
+            "medianReductionPercent": 29.72
+          },
+          "512-single-trailing-comment": {
+            "baseline": {
+              "p50": 49.4299,
+              "p95": 60.2768
+            },
+            "candidate": {
+              "p50": 48.9483,
+              "p95": 58.6705
+            },
+            "medianReductionPercent": 0.97
+          },
+          "512-imported-literal": {
+            "baseline": {
+              "p50": 99.685,
+              "p95": 151.418
+            },
+            "candidate": {
+              "p50": 99.62,
+              "p95": 136.0106
+            },
+            "medianReductionPercent": 0.07
+          },
+          "512-imported-declaration": {
+            "baseline": {
+              "p50": 133.8488,
+              "p95": 181.4034
+            },
+            "candidate": {
+              "p50": 101.1241,
+              "p95": 151.757
+            },
+            "medianReductionPercent": 24.45
+          },
+          "512-imported-trailing-comment": {
+            "baseline": {
+              "p50": 82.2122,
+              "p95": 113.2918
+            },
+            "candidate": {
+              "p50": 82.9828,
+              "p95": 107.9296
+            },
+            "medianReductionPercent": -0.94
+          }
+        }
+      }
+    },
+    "external": {
+      "path": "F:\\CodexTestData\\lsp532\\performance.json",
+      "sha256": "5c2c44835da10dbffbcbd6d54f5b5280e9d8bd527cb1a556fa1123081e2aa797",
+      "bytes": 36396
+    }
+  },
+  "decision": {
+    "status": "performance-pending",
+    "recommendedService": "0.166",
+    "previousQualifiedRelease": {
+      "path": "D:\\GIT\\x-lang\\dev\\release-materials\\provenance\\lsp-enum-completion-20261214.json",
+      "sha256": "1de82036c5ac36365ec070bd8c146eb6824e8c05d15f67ebd640f4061eef6449",
+      "bytes": 55386
+    },
+    "verifiedStablePackages": {
+      "path": "F:\\CodexTestData\\lsp528\\dist\\SHA256SUMS",
+      "bytes": 461,
+      "sha256": "b8c6431653eb6904e38be77f6e1ccb287191288327f575997b8016383957bec6"
+    },
+    "formalPerformancePlatform": "win_x64",
+    "calibrations": 1,
+    "comparisons": 1,
+    "scope": "Keep the last qualified build. The original Windows performance criteria did not all pass. No release replacement or publication.",
+    "verifier": {
+      "path": "F:\\CodexTestData\\lsp532\\receipt.py",
+      "sha256": "ef5b736b4425a010b52595e0d610c99dbc996cb7e26a28d170860250cf769840",
+      "bytes": 5099
+    },
+    "source": {
+      "path": "F:\\CodexTestData\\lsp532\\report.json",
+      "sha256": "945fbad6f71f4e7af3019cc3aefcf81581a75fc858a51f8195d4fb9bb5485db7",
+      "bytes": 73752
+    }
+  }
+}
