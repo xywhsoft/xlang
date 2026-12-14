@@ -142727,6 +142727,7 @@ XRT_API void xrtMemStatsGet(xmemstats* pStats)
 
 #if defined(XRT_FEATURE_NUMBER_INTEGER)
 
+#include <stdio.h>
 
 
 #if defined(XRT_FEATURE_NUMBER_INTEGER)
@@ -143117,6 +143118,7 @@ static bool __xrtNumberBasePrefix(
 /* 解析已经处理符号和前缀的无符号幅值。 */
 static bool __xrtNumberMagnitude(
 	xstrview Text,
+	cstr sOriginal,
 	size_t iPosition,
 	uint32 iBase,
 	uint32 iFlags,
@@ -143143,7 +143145,19 @@ static bool __xrtNumberMagnitude(
 			bSeparator = true;
 			continue;
 		}
-		if ( !__xrtNumberDigit(iByte, &iDigit) || (iDigit >= iBase) ) {
+		if ( !__xrtNumberDigit(iByte, &iDigit) ) {
+			char sMessage[112];
+			size_t iByteNumber = (size_t)(Text.Data - sOriginal) + iPosition + 1u;
+
+			(void)snprintf(sMessage, sizeof(sMessage),
+				"unexpected %s in integer text at byte %llu (0x%02X)",
+				__xrtNumberAsciiSpace(iByte) ? "whitespace" : "character",
+				(unsigned long long)iByteNumber, (unsigned)iByte);
+			__xrtNumberError(XERR_PROTOCOL, XNUMBER_ERROR_FORMAT,
+				sOperation, sMessage);
+			return false;
+		}
+		if ( iDigit >= iBase ) {
 			__xrtNumberError(XERR_PROTOCOL, XNUMBER_ERROR_FORMAT,
 				sOperation, "integer text contains a digit outside its base");
 			return false;
@@ -143196,7 +143210,7 @@ XRT_API bool xrtUIntParse(xstrview Text, uint32 iBase,
 	}
 	if ( !__xrtNumberBasePrefix(
 		Trimmed, &iPosition, &iBase, iFlags, "uint-parse") ||
-		 !__xrtNumberMagnitude(Trimmed, iPosition, iBase, iFlags,
+		 !__xrtNumberMagnitude(Trimmed, Text.Data, iPosition, iBase, iFlags,
 		UINT64_MAX, &iValue, "uint-parse") ) {
 		return false;
 	}
@@ -143240,7 +143254,7 @@ XRT_API bool xrtIntParse(xstrview Text, uint32 iBase,
 	}
 	iLimit = bNegative ?
 		((uint64)INT64_MAX + UINT64_C(1)) : (uint64)INT64_MAX;
-	if ( !__xrtNumberMagnitude(Trimmed, iPosition, iBase, iFlags,
+	if ( !__xrtNumberMagnitude(Trimmed, Text.Data, iPosition, iBase, iFlags,
 		iLimit, &iMagnitude, "int-parse") ) {
 		return false;
 	}

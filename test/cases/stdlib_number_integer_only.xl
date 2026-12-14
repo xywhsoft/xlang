@@ -1,4 +1,31 @@
 assert int.parse("42\0x", 10, 0, 2) == 42
+assert int.parse(" 6 ", 10, int(NumberParseFlags.allowWhitespace)) == 6
+int rejected = 0
+try
+    int.parse(" 6")
+catch ValueError e
+    assert e.message == "unexpected whitespace in integer text at byte 1 (0x20)"
+    rejected += 1
+end
+try
+    uint64.parse("6 ")
+catch ValueError e
+    assert e.message == "unexpected whitespace in integer text at byte 2 (0x20)"
+    rejected += 1
+end
+try
+    int.parse(" 6! ", 10, int(NumberParseFlags.allowWhitespace))
+catch ValueError e
+    assert e.message == "unexpected character in integer text at byte 3 (0x21)"
+    rejected += 1
+end
+try
+    int.parse("6a")
+catch ValueError e
+    assert e.message == "integer text contains a digit outside its base"
+    rejected += 1
+end
+assert rejected == 4
 assert int8.parse("-128") == int8(-128)
 assert uint32.parse("4294967295") == uint32(4294967295)
 assert int.toString(uint64.parse("18446744073709551615"), 16) == "ffffffffffffffff"

@@ -1,0 +1,19 @@
+{
+  "Schema": 1,
+  "Purpose": "Distinguish unexpected integer input bytes from out-of-base digits",
+  "Integration": "Apply the integer parser change only, with no public API changes",
+  "CanonicalCommit": "e745dde018cb5e1acdf6c012693a32aa8de15f5b",
+  "CanonicalSources": [
+    {
+      "Path": "src/text/number_integer.c",
+      "Sha256": "3b9917b2ba1e8da3d4ce1f5be20d52f0240903d8698c873d0d79b7a5aea57d85"
+    }
+  ],
+  "Consumers": [
+    {
+      "Path": "lib/xrt/xrt.h",
+      "BeforeSha256": "4df25f279fc457b68cb55538b262e2d466c4018a75a2eca81eab4009633139bb",
+      "AfterSha256": "b8f1e8024908de3ead96cb662cd380e6e472140773aab319dd8a7a1a81f9524b"
+    }
+  ]
+}
