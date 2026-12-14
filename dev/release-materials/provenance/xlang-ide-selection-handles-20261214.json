@@ -1,0 +1,152 @@
+{
+  "schema": 1,
+  "scope": "Local Windows GUI only. Eight selection handles in the XUI form designer. No other runtime component replaced.",
+  "externalPublishPerformed": false,
+  "baseDelivery": "dev/release-materials/provenance/lsp-stable-local-delivery-20261214.json",
+  "baseSourceCommit": "a48d32838a38c3b48588fdd8a87fa1621a962cc0",
+  "sourceChanges": [
+    {
+      "path": "ide/src/designer/uid/uid_editor.c",
+      "bytes": 422636,
+      "sha256": "0e3019c7ed27099550e918ed2df4fc9cec644b99d53625d163dcacd08e645c3d"
+    }
+  ],
+  "testSource": {
+    "path": "ide/tests/form_view_test.c",
+    "bytes": 1856201,
+    "sha256": "b19d8e1b494aeed5d0635035bbd815c12ee52f5df73650e622419b81693df137"
+  },
+  "previousGui": {
+    "path": "F:/CodexBuilds/xide-eight-grips-20261214/previous/xlang_ide.exe",
+    "bytes": 5225631,
+    "sha256": "c864e9c27b4d504599d8950f2f218a90887981ee6a8fc58fceb43f78ce72bfc7"
+  },
+  "configuration": "Release",
+  "buildInputs": {
+    "path": "F:/CodexBuilds/xide-eight-grips-20261214/candidate/ide/build/Release/gui-candidate-build-inputs.json",
+    "bytes": 267035,
+    "sha256": "288f4b20c488c46a867100da3f91c3dc607517816cbf2f10a8badfd7961f74d5"
+  },
+  "baseBuildInputs": {
+    "path": "F:/CodexTestData/lsp532/p532/ide/build/Release/gui-candidate-build-inputs.json",
+    "bytes": 268895,
+    "sha256": "cb1f035f4917a3f419192317004ae540367a77a357637ea56aa50af0adfc41d4"
+  },
+  "inputCount": 1375,
+  "changedGuiInput": "ide/src/designer/uid/uid_editor.c",
+  "inlayHintsEnabled": true,
+  "runtimeLibrary": {
+    "path": "release/win_x64/xlang_ide_xge.dll",
+    "bytes": 12768434,
+    "sha256": "7ab573ff15b43bfae1effb2b20a5ae87c572810d666f0871f80a0f3beab5b594"
+  },
+  "languageServer": {
+    "path": "release/win_x64/xlang-ls.exe",
+    "bytes": 11844832,
+    "sha256": "1579709806fc8c01ab91f3239f35e1f8dae1e37d869b78d78b6fb791a85bf4ac"
+  },
+  "formViewTests": {
+    "default": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-eight-grips-20261214/verified/default-run.log",
+        "bytes": 6769,
+        "sha256": "612988132f8708b98eca656397903b250c98c4bd9436508110efbcf357500589"
+      }
+    },
+    "canvas-arrange": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-eight-grips-20261214/verified/canvas-arrange-run.log",
+        "bytes": 302,
+        "sha256": "770c7b247025dbd9994f1087b3f4ae26a75de708abf9994145181de907979013"
+      }
+    },
+    "canvas-stacking": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-eight-grips-20261214/verified/canvas-stacking-run.log",
+        "bytes": 298,
+        "sha256": "9729c87909a102ab62c9b30accb0b3afe7c111fcb61eba10d35baa33238b5abf"
+      }
+    },
+    "child-placement": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-eight-grips-20261214/verified/child-placement-run.log",
+        "bytes": 818,
+        "sha256": "71aac4fa21454f470386a7b3fa8251681d7ec8c63430026247ea08276402f108"
+      }
+    },
+    "legacy-fill": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-eight-grips-20261214/verified/legacy-fill-run.log",
+        "bytes": 191,
+        "sha256": "264c6cd7b7c0a0170c6b385fcbd993e82fd2d1c077341328337e5b824399cd69"
+      }
+    },
+    "popup": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-eight-grips-20261214/verified/popup-run.log",
+        "bytes": 397,
+        "sha256": "bc0f904599452df62f7eb53e682bf424bfaca5e9faefcf1b4b6ef5c0947c39ba"
+      }
+    },
+    "section-drop": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-eight-grips-20261214/verified/section-drop-run.log",
+        "bytes": 332,
+        "sha256": "99214755118e3c957cd5970a40a3494d43c22d3c2e07e4d481cb3e5fe9841dc0"
+      }
+    }
+  },
+  "priorCursorFailure": {
+    "path": "F:/CodexBuilds/xide-eight-grips-20261214/before/default-run.log",
+    "bytes": 180,
+    "sha256": "215d32b5c6a5941ee6d99af2878f5b0c3489466a768357d881a65444a01f8ad0"
+  },
+  "candidateRender": {
+    "form": {
+      "exit": 0,
+      "logSha256": "80813c9c1bf247a4950d8f98cf6d479ed814b7be7a24e9909c1d348b87e6853e",
+      "screenshotSha256": "634b18a9f17bf8b5fa0465e05eb870e3ff577f8fbe7cebe649219c6f94842138",
+      "framesMinimum": 24
+    },
+    "xl": {
+      "exit": 0,
+      "logSha256": "80813c9c1bf247a4950d8f98cf6d479ed814b7be7a24e9909c1d348b87e6853e",
+      "screenshotSha256": "9a59dbcf4b417df62e8ac4f9fdc116f7642a363ed410b760936e63968557a44a",
+      "framesMinimum": 24
+    }
+  },
+  "verification": "Offscreen XUI color samples, cursor and drag across all eight handles on a selection, minimum size, grid snapping, zoom, Escape, undo, redo and reopen. Separate bounded GUI launches for form and xlang documents.",
+  "exampleImage": {
+    "path": "F:/CodexBuilds/xide-eight-grips-20261214/preview/handles.png",
+    "bytes": 2244,
+    "sha256": "e58c8b69239c09d2cf22bb7e7b97e560229f960d4649eddffe84633d329d5d1f"
+  },
+  "exampleNote": "Separate diagnostic capture of the same editor object with Chinese fixture text and font.",
+  "installedRender": {
+    "form": {
+      "exit": 0,
+      "logSha256": "80813c9c1bf247a4950d8f98cf6d479ed814b7be7a24e9909c1d348b87e6853e",
+      "screenshotSha256": "634b18a9f17bf8b5fa0465e05eb870e3ff577f8fbe7cebe649219c6f94842138",
+      "framesMinimum": 24
+    },
+    "xl": {
+      "exit": 0,
+      "logSha256": "80813c9c1bf247a4950d8f98cf6d479ed814b7be7a24e9909c1d348b87e6853e",
+      "screenshotSha256": "31c4d797351b6fc175f6c4464ca16b378c743caaddcd95f6994d9d5c7baafe0e",
+      "framesMinimum": 24
+    }
+  },
+  "status": "installed-locally",
+  "program": {
+    "path": "release/win_x64/xlang_ide.exe",
+    "bytes": 5228806,
+    "sha256": "1a1766b9c23728b02f2eb3b3ed21b62d6b250db4e09af8094502c6e7c928f0d0"
+  }
+}

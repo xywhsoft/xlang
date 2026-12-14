@@ -63,15 +63,106 @@
     "externalPublishPerformed": false
   },
   "deliveryDirectory": "release",
-  "exampleCurriculum": {"entry": "examples/learn/README.md", "installedOn": ["win_x64", "linux_x64"], "lessons": 1805, "provenance": "dev/release-materials/provenance/example-curriculum-batch-136-20261204.json", "sha256": "a31684609a2c819f037fae9d956cf75dc97dd1fd07bfa175f5102a247ceaf75c"},
+  "exampleCurriculum": {
+    "entry": "examples/learn/README.md",
+    "installedOn": [
+      "win_x64",
+      "linux_x64"
+    ],
+    "lessons": 1805,
+    "provenance": "dev/release-materials/provenance/example-curriculum-batch-136-20261204.json",
+    "sha256": "a31684609a2c819f037fae9d956cf75dc97dd1fd07bfa175f5102a247ceaf75c"
+  },
   "externalPublishPerformed": true,
-  "yamlExtensionRuntime": {"version": "2.0.0", "installedOn": ["win_x64", "linux_x64"], "provenance": "dev/release-materials/provenance/yaml-extlib-installed-20261202.json", "sha256": "d4a23f4d2b2f00ae7e27c1ac68da38f613c9b9a3aa2faa2f6447f1b2e057ee95"},
-  "postgresqlExtensionRuntime": {"version": "2.0.0", "packages": ["postgresql"], "installedOn": ["win_x64", "linux_x64"], "provenance": "dev/release-materials/provenance/postgresql-extlib-installed-20261202.json", "sha256": "7e970c5256b130e04c1d9d0c8d72c35ce7f09ef67f47956fc6c9251640377dca"},
-  "mysqlExtensionRuntime": {"version": "2.0.0", "packages": ["mysql"], "installedOn": ["win_x64", "linux_x64"], "provenance": "dev/release-materials/provenance/mysql-extlib-installed-20261202.json", "sha256": "c16419a9f9f2d8b273a74aaebde5bb4052ab4fc22688fd06431a62435c6d74a0"},
-  "mongodbExtensionRuntime": {"version": "2.0.0", "packages": ["mongodb"], "installedOn": ["win_x64", "linux_x64"], "provenance": "dev/release-materials/provenance/mongodb-extlib-installed-20261202.json", "sha256": "83b88d995c450cd606d8c15585bc7a81f53ad41cc403b2c10d4331ee26445409"},
-  "rabbitmqExtensionRuntime": {"version": "2.0.0", "packages": ["rabbitmq"], "installedOn": ["win_x64", "linux_x64"], "provenance": "dev/release-materials/provenance/rabbitmq-extlib-installed-20261202.json", "sha256": "af724b78de38d78590e041964fef9b17db0d40cc2f2bb9152cc89e7dadfd10bb"},
-  "kvExtensionRuntime": {"version": "2.0.0", "packages": ["rocksdb", "leveldb"], "installedOn": ["win_x64", "linux_x64"], "provenance": "dev/release-materials/provenance/kv-extlibs-path-encoding-20261202.json", "sha256": "d9dea4fe431645b7f1a95c71c1b42fbfaacfb61820bd3feec14484f3ad3d32cf"},
-  "desktopExtensionRuntime": {"version": "2.0.0", "packages": ["freetype", "glad", "imgui", "jieba", "pdf", "sciter", "webview", "libusb"], "installedOn": ["win_x64", "linux_x64"], "provenance": "dev/release-materials/provenance/desktop-extlibs-installed-20261203.json", "sha256": "a3b3cdcd38a1f612f15a7c209056180a750eaea3d1424848d972e48f587d189c"},
+  "yamlExtensionRuntime": {
+    "version": "2.0.0",
+    "installedOn": [
+      "win_x64",
+      "linux_x64"
+    ],
+    "provenance": "dev/release-materials/provenance/yaml-extlib-installed-20261202.json",
+    "sha256": "d4a23f4d2b2f00ae7e27c1ac68da38f613c9b9a3aa2faa2f6447f1b2e057ee95"
+  },
+  "postgresqlExtensionRuntime": {
+    "version": "2.0.0",
+    "packages": [
+      "postgresql"
+    ],
+    "installedOn": [
+      "win_x64",
+      "linux_x64"
+    ],
+    "provenance": "dev/release-materials/provenance/postgresql-extlib-installed-20261202.json",
+    "sha256": "7e970c5256b130e04c1d9d0c8d72c35ce7f09ef67f47956fc6c9251640377dca"
+  },
+  "mysqlExtensionRuntime": {
+    "version": "2.0.0",
+    "packages": [
+      "mysql"
+    ],
+    "installedOn": [
+      "win_x64",
+      "linux_x64"
+    ],
+    "provenance": "dev/release-materials/provenance/mysql-extlib-installed-20261202.json",
+    "sha256": "c16419a9f9f2d8b273a74aaebde5bb4052ab4fc22688fd06431a62435c6d74a0"
+  },
+  "mongodbExtensionRuntime": {
+    "version": "2.0.0",
+    "packages": [
+      "mongodb"
+    ],
+    "installedOn": [
+      "win_x64",
+      "linux_x64"
+    ],
+    "provenance": "dev/release-materials/provenance/mongodb-extlib-installed-20261202.json",
+    "sha256": "83b88d995c450cd606d8c15585bc7a81f53ad41cc403b2c10d4331ee26445409"
+  },
+  "rabbitmqExtensionRuntime": {
+    "version": "2.0.0",
+    "packages": [
+      "rabbitmq"
+    ],
+    "installedOn": [
+      "win_x64",
+      "linux_x64"
+    ],
+    "provenance": "dev/release-materials/provenance/rabbitmq-extlib-installed-20261202.json",
+    "sha256": "af724b78de38d78590e041964fef9b17db0d40cc2f2bb9152cc89e7dadfd10bb"
+  },
+  "kvExtensionRuntime": {
+    "version": "2.0.0",
+    "packages": [
+      "rocksdb",
+      "leveldb"
+    ],
+    "installedOn": [
+      "win_x64",
+      "linux_x64"
+    ],
+    "provenance": "dev/release-materials/provenance/kv-extlibs-path-encoding-20261202.json",
+    "sha256": "d9dea4fe431645b7f1a95c71c1b42fbfaacfb61820bd3feec14484f3ad3d32cf"
+  },
+  "desktopExtensionRuntime": {
+    "version": "2.0.0",
+    "packages": [
+      "freetype",
+      "glad",
+      "imgui",
+      "jieba",
+      "pdf",
+      "sciter",
+      "webview",
+      "libusb"
+    ],
+    "installedOn": [
+      "win_x64",
+      "linux_x64"
+    ],
+    "provenance": "dev/release-materials/provenance/desktop-extlibs-installed-20261203.json",
+    "sha256": "a3b3cdcd38a1f612f15a7c209056180a750eaea3d1424848d972e48f587d189c"
+  },
   "primaryIntegrationRevision": "0acbb50bf2e35a17de0327a6c28ae89dd82f3fee",
   "integrations": {
     "tomlCalendarCommit": "65eb0f3dc",
@@ -88,20 +179,24 @@
     "extensionSourceRevision": "8806c6b6f642e7e532fb16801246b2e6318a70ca"
   },
   "compiler": {
-    "sourceRevision": "5797fb8754cb66d518085cf0a535e0b0b6f93e7f",
+    "sourceRevision": "9ac7cb783acd1554af8a6dd49c73af2eee1743ed",
     "version": "0.8.0",
     "versionCode": 2048,
     "versionCodeHex": "0x00000800",
-    "xrtRevision": "804cc769de3030118c2b46ef7af69543d1b82d9d",
+    "xrtRevision": "e2ceb59a0fa16f71c6291056a77b394903abd920",
     "rebuiltThisDelivery": true,
     "optimization": "-O2",
-    "buildScope": "Full compiler and runtime, embedded resources and platform SDKs rebuilt on Windows and Linux",
-    "currentBuildProvenance": "F:/xlang-validation/xge-full-20261110/converged-compiler-win-r2/build.json",
-    "linuxBuildProvenance": "//wsl.localhost/Ubuntu/var/tmp/xlang-validation/xge-full-20261110/converged-compiler-linux-r2/build.json"
+    "buildScope": "Local CLI, compiler and runtime libraries, import definitions and matched SDK headers (win_x64, linux_x64)",
+    "currentBuildProvenance": "dev/release-materials/provenance/xlang-version-test-20261202.json",
+    "linuxBuildProvenance": "dev/release-materials/provenance/xlang-version-test-20261202.json",
+    "platformSourceRevisions": {
+      "win_x64": "9ac7cb783acd1554af8a6dd49c73af2eee1743ed",
+      "linux_x64": "9ac7cb783acd1554af8a6dd49c73af2eee1743ed"
+    }
   },
   "ide": {
     "languageServer": "Matched native frontend and stdio qualification for the installed runtime.",
-    "guiTranslationUnits": 113,
+    "guiTranslationUnits": 208,
     "compiler": "GCC 16.2.0",
     "warnings": [
       "-Wall",
@@ -122,7 +217,7 @@
       "licenseUrl": "http://www.microsoft.com/typography/fonts/default.aspx"
     },
     "fontChangeSourceParent": "b16a95bbf022efcafc7b965d1bd9b5b945c0d881",
-    "currentBuildProvenance": "dev/release-materials/provenance/ide-session-startup-20261127.json",
+    "currentBuildProvenance": "F:/CodexBuilds/xlang-ide-ui-native-integers-verified-01a22adb/final/verified/result.json",
     "cLspEnabled": false,
     "applicationIcon": {
       "source": "ide/data/xlang_ide.ico",
@@ -136,21 +231,15 @@
       "provenance": "docs/reports/release-materials-migration-20261031.json",
       "buildCommand": "pwsh -NoProfile -File ide/tools/build.ps1 -Configuration Release -GuiOnly -LanguageServerPath D:/GIT/x-lang/release/xlang-ls.exe -ReleaseDirectory D:/GIT/x-lang/release"
     },
-    "sha256": "ec7cfc29dd9b71b1ac966653c8b9d6e952cd107e6e806040b068e144dee630ca",
+    "sha256": "c0c1ca1e07f3b6bcc7428d1a3769b41457848cc0c953b4d014a7d1d36d08bd4a",
     "sourceIdentity": {
-      "guiBaseSourceRevision": "7770cae084bc51a79934796be13a24f95e62ec3e",
-      "overlayBaseRevision": "ea2eb7b406d6e5f8cd2ab7e300b9615ee5b6e001",
-      "sourceOverlay": {
-        "path": "dev/release-materials/sources/ide-unified-new-open-20261109/manifest.json",
-        "sha256": "fbc461c4142890238bb360db83281debb00183ac083827b5d908e240bb374002",
-        "bytes": 8646
-      },
+      "guiBaseSourceRevision": "6daa25d6bbee094e8ea7e0316a315ba7acad3089",
       "build": {
-        "path": "dev/release-materials/provenance/ide-unified-new-open-20261109/evidence.zip",
-        "sha256": "1421d74dfd36fcdb9f1a723afaa9eef3f91620a51e61cdf78f82471612f44a7d",
-        "bytes": 4901344
+        "path": "F:/CodexBuilds/xlang-ide-ui-native-integers-verified-01a22adb/final/gui-candidate-build-inputs.json",
+        "sha256": "3d2c9781acfd5cfa65b590a25f88cd537a8b9301859ed6d1c6f4d2c6140e64d4",
+        "bytes": 305460
       },
-      "matchedSdkManifestSha256": "223a64f59ef77701f4729e87b328bd4509300df1e46bf015f2487e5803ab926c"
+      "matchedSdkManifestSha256": "0023b4f7c67afe4a4bf93c7f2df962dbb06e808c7f12e8449f3d2987984f01a0"
     },
     "previousMatchedGuiProvenance": "dev/release-materials/provenance/ide-updater-20261103.json",
     "openglStartupCompatibility": {
@@ -208,20 +297,20 @@
     "updateStateDirectory": "ide/build/update-runtime/<platform>-<install-path-sha256>",
     "previousBuildProvenanceBeforeDialogBackdrop": "dev/release-materials/provenance/ide-release-maintenance-20261106.json",
     "dialogBackdrop": "viewport-sized absolute overlay; dialog above backdrop; child/IME-aware Escape",
-    "previousBuildProvenance": "dev/release-materials/provenance/release-0.6.2-20261109/receipt.json",
+    "previousBuildProvenance": "F:/CodexBuilds/xlang-ide-ui-property-grid-precision-01a22adb/verified/result.json",
     "sourceRevision": "ea2eb7b406d6e5f8cd2ab7e300b9615ee5b6e001",
     "previousSourceIdentity": {
-      "guiBaseSourceRevision": "7b2b33c5e7b179b35d80883da47ffc49a813ded3",
-      "overlayBaseRevision": "7770cae084bc51a79934796be13a24f95e62ec3e",
+      "guiBaseSourceRevision": "7770cae084bc51a79934796be13a24f95e62ec3e",
+      "overlayBaseRevision": "ea2eb7b406d6e5f8cd2ab7e300b9615ee5b6e001",
       "sourceOverlay": {
-        "path": "dev/release-materials/sources/ide-template-form-layout-20261109/manifest.json",
-        "sha256": "20d092953495898853f7c1c3264c8a21fb53f11bf9705e2618581096eed4063f",
-        "bytes": 2693
+        "path": "dev/release-materials/sources/ide-unified-new-open-20261109/manifest.json",
+        "sha256": "fbc461c4142890238bb360db83281debb00183ac083827b5d908e240bb374002",
+        "bytes": 8646
       },
       "build": {
-        "path": "dev/release-materials/provenance/ide-template-form-layout-20261109/evidence.zip",
-        "sha256": "f0a7724f2967eecae696c1a3ca99d8cbd8a371ca3d94c824b7027f17b927c8c8",
-        "bytes": 3220570
+        "path": "dev/release-materials/provenance/ide-unified-new-open-20261109/evidence.zip",
+        "sha256": "1421d74dfd36fcdb9f1a723afaa9eef3f91620a51e61cdf78f82471612f44a7d",
+        "bytes": 4901344
       },
       "matchedSdkManifestSha256": "223a64f59ef77701f4729e87b328bd4509300df1e46bf015f2487e5803ab926c"
     },
@@ -397,7 +486,12 @@
       "sha256": "89f590e785ac51cc7c27619d3e453cdb0ce330144050a40364f275f44e788042",
       "bytes": 9891
     },
-    "versionBuildInputs": "F:/xlang-validation/release-0.6.2-20261109/gui-build/gui-build-inputs.json"
+    "versionBuildInputs": "F:/xlang-validation/release-0.6.2-20261109/gui-build/gui-build-inputs.json",
+    "privateRuntime": {
+      "path": "D:/GIT/x-lang/release/win_x64/xlang_ide_xge.dll",
+      "sha256": "fe79c0fb6863aa46d112442858cbd45bbb70e5721971901ad158e8444af89269",
+      "bytes": 12604791
+    }
   },
   "catalog": {
     "status": "passed",
@@ -7018,9 +7112,10 @@
     },
     {
       "path": "release/win_x64/static/xge3/packages/_xge_native/xlang.package.json",
-      "sha256": "740a35d2c0c2e0f531bd5bbd65276a934c6a4f0a9c70f17fb52ccb273b509c9c",
-      "bytes": 8060,
-      "origin": "xge-matched-local-delivery-20261125"
+      "sha256": "3d37cab7d772a2788425585aad2669a84d4d4a3d31fb2b1585709b32bd88e855",
+      "bytes": 8348,
+      "origin": "ide-ui-designer-date-range-20261203",
+      "previousSha256": "740a35d2c0c2e0f531bd5bbd65276a934c6a4f0a9c70f17fb52ccb273b509c9c"
     },
     {
       "path": "release/win_x64/static/xge3/packages/xge/xlang.package.json",
@@ -7043,32 +7138,32 @@
   ],
   "products": [
     {
-      "sha256": "45cabcb2f9931fe29f5c8ecd57cddaf25df8a2043e41e1bb053adbb38804c43e",
+      "sha256": "ff7e5c7d531a7a157e262b341cea39fbed472d57722f1f4f610cccb45345ba1d",
       "bytes": 72704,
       "path": "release/win_x64/xl.exe",
-      "origin": "xge-matched-local-delivery-20261125",
-      "previousSha256": "5288c4e8be9f420ef98caeb11be362017be925f2ad81a0d56946cc6a8c721081"
+      "origin": "xlang-version-test-20261202",
+      "previousSha256": "45cabcb2f9931fe29f5c8ecd57cddaf25df8a2043e41e1bb053adbb38804c43e"
     },
     {
-      "sha256": "8835257aa1a4a50fc81f592c0dc724a2d3ad1b5f9b240fcdf8be506c76033141",
-      "bytes": 15486464,
+      "sha256": "40f219aa9f2b0cdc73e397939bba974325181865bca3d636d9db51803e82f341",
+      "bytes": 15567872,
       "path": "release/win_x64/xl.dll",
-      "origin": "xge-matched-local-delivery-20261125",
-      "previousSha256": "f31ddbe973ed48d261014ec64fa6b0ba48791fc0313192a19d59467254c0fcd6"
+      "origin": "xlang-version-test-20261202",
+      "previousSha256": "8835257aa1a4a50fc81f592c0dc724a2d3ad1b5f9b240fcdf8be506c76033141"
     },
     {
-      "sha256": "9066d2eb7c08a189ff05eb8d73ab0fe495a8a6f7cd2c9faac0f16dce576cf9a8",
-      "bytes": 21749248,
+      "sha256": "af062d1e2066000ae2b5349cd7c12698704a90ae28b8cf7a04bf9cfe0229d218",
+      "bytes": 21868032,
       "path": "release/win_x64/xlc.dll",
-      "origin": "xge-matched-local-delivery-20261125",
-      "previousSha256": "64b2e9830569c84580335b0a2b15a59ce13552ba1ba51933fc82cd75808c0728"
+      "origin": "xlang-version-test-20261202",
+      "previousSha256": "9066d2eb7c08a189ff05eb8d73ab0fe495a8a6f7cd2c9faac0f16dce576cf9a8"
     },
     {
       "sha256": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
       "bytes": 47224,
       "path": "release/linux_x64/xl",
-      "origin": "xge-matched-local-delivery-20261125",
-      "previousSha256": "faa25e49bdf8c5ce8ccdb084810075b406cc6dd499a59577664616eb2a08265b"
+      "origin": "xlang-version-test-20261202",
+      "previousSha256": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862"
     },
     {
       "path": "release/linux_x64/xlang-ls",
@@ -7078,32 +7173,34 @@
       "previousSha256": "074123e931d8ba146fdd959728a24e6bd399ec9f525dda8589311e50017355c0"
     },
     {
-      "sha256": "8042b26ffc0e63a2dd6e3fa20d2001df578ce9bd615caacdf9ed2b79cc95acd4",
-      "bytes": 16702416,
+      "sha256": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+      "bytes": 16784568,
       "path": "release/linux_x64/libxl.so",
-      "origin": "xge-matched-local-delivery-20261125",
-      "previousSha256": "235f7e46d1e264d33907eb230e920d93e34a34dca583f1b63d6b8b72cd2a66cd"
+      "origin": "xlang-version-test-20261202",
+      "previousSha256": "8042b26ffc0e63a2dd6e3fa20d2001df578ce9bd615caacdf9ed2b79cc95acd4"
     },
     {
-      "sha256": "1fdf5d382c78b0b2e5e031fd874cbc2af6a7d4fd03d1167bd63df1dc3a14d8e5",
-      "bytes": 22809840,
+      "sha256": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907",
+      "bytes": 22924760,
       "path": "release/linux_x64/libxlc.so",
-      "origin": "xge-matched-local-delivery-20261125",
-      "previousSha256": "644d740a458440b6626ef96e1a8c7cee22f5510194126d31b04b8ead4f4297d0"
+      "origin": "xlang-version-test-20261202",
+      "previousSha256": "1fdf5d382c78b0b2e5e031fd874cbc2af6a7d4fd03d1167bd63df1dc3a14d8e5"
     },
     {
-      "sha256": "ec7cfc29dd9b71b1ac966653c8b9d6e952cd107e6e806040b068e144dee630ca",
-      "bytes": 2524669,
+      "sha256": "2907bbd5087a34a84ce987c942d59488a57b0aef9846980d13fa0905a784ee5a",
+      "bytes": 5254262,
       "path": "release/win_x64/xlang_ide.exe",
-      "origin": "ide-session-startup-20261127",
-      "previousSha256": "c16bf9eb661f5ba3be74207398c0b1a91a4dc8659d979402d2d0a20bedf710da"
+      "origin": "xlangs-win64-20261215",
+      "previousSha256": "23c0fe34b504745968caf187453ad467729a439e71650c3297b16735942c930a",
+      "provenance": "dev/release-materials/provenance/xlangs-win64-20261215.json"
     },
     {
-      "sha256": "1579709806fc8c01ab91f3239f35e1f8dae1e37d869b78d78b6fb791a85bf4ac",
+      "sha256": "ea98461f76884649ee89e8ea804a317f12a2d49d2d0b36d2851b824aaeaa82b7",
       "bytes": 11844832,
-      "path": "release/win_x64/xlang-ls.exe",
-      "origin": "lsp-stable-local-delivery-20261214",
-      "previousSha256": "84bf81feb348d9e3537e7e3c3694ca28b4f7b55760d06d686de14421c5cd072a"
+      "path": "release/win_x64/xlangs.exe",
+      "origin": "xlangs-win64-20261215",
+      "previousSha256": "1579709806fc8c01ab91f3239f35e1f8dae1e37d869b78d78b6fb791a85bf4ac",
+      "provenance": "dev/release-materials/provenance/xlangs-win64-20261215.json"
     },
     {
       "sha256": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
@@ -7114,11 +7211,11 @@
     },
     {
       "path": "release/win_x64/update.exe",
-      "sha256": "4c5266fce0a541b9b96fe92b3d2f7d94598aff3b052e420b08b6d47db5e5c6c2",
-      "bytes": 1484288,
-      "origin": "retained-local-IDE-delivery",
-      "previousSha256": "72ab3b3a081e192fe2253b5ca4c87c417b8142814d89d0713a678f8e722a8e10",
-      "provenance": "dev/release-materials/provenance/lsp-stable-refresh-20261123.json"
+      "sha256": "4524e0bae90385973b57a5333dc19ab8294148f35c3f1e47e512533e4078941b",
+      "bytes": 1499136,
+      "origin": "xlangs-win64-20261215",
+      "previousSha256": "4c5266fce0a541b9b96fe92b3d2f7d94598aff3b052e420b08b6d47db5e5c6c2",
+      "provenance": "dev/release-materials/provenance/xlangs-win64-20261215.json"
     },
     {
       "path": "release/linux_x64/update",
@@ -7156,17 +7253,17 @@
     },
     {
       "path": "release/win_x64/xl.def",
-      "sha256": "dc27a83497769de274a25af2d7450d1fa3b4b7d565f9bf51e8a8c585d440e1dc",
-      "bytes": 245059,
-      "origin": "xge-matched-local-delivery-20261125",
-      "previousSha256": "6184cb83f3cdfd9aa117d74eff3f0687d30a22a9c223030c9aee6e7bc82251ad"
+      "sha256": "cc61170df948af530c1bf2f2389bcfcb94b79d9ca318e5aed88c025b2fdc3b7d",
+      "bytes": 246055,
+      "origin": "xlang-version-test-20261202",
+      "previousSha256": "dc27a83497769de274a25af2d7450d1fa3b4b7d565f9bf51e8a8c585d440e1dc"
     },
     {
       "path": "release/win_x64/xlc.def",
-      "sha256": "bb0c1cfd97bace99b3ef73358b5b26c418d22db87d30afb75ad969a3e6ac8ed2",
-      "bytes": 246078,
-      "origin": "xge-matched-local-delivery-20261125",
-      "previousSha256": "b4dd1ebdc0cabd775981db5c198687b44f805aaae4cf059ae449871f465ffa57"
+      "sha256": "9014146f6dc03285a9897f4bf9e694698038c4c93adb7fa202873e8f44ed8001",
+      "bytes": 247074,
+      "origin": "xlang-version-test-20261202",
+      "previousSha256": "bb0c1cfd97bace99b3ef73358b5b26c418d22db87d30afb75ad969a3e6ac8ed2"
     },
     {
       "path": "release/win_x64/data/template-icons/blank.png",
@@ -7260,9 +7357,10 @@
     },
     {
       "path": "release/win_x64/xlang_ide_xge.dll",
-      "sha256": "4d4aa16176f54fa3770ff1f7e09372391a70a324e2c53750d62c7d4646b985f2",
-      "bytes": 12225770,
-      "origin": "xge-matched-local-delivery-20261125"
+      "sha256": "fe79c0fb6863aa46d112442858cbd45bbb70e5721971901ad158e8444af89269",
+      "bytes": 12604791,
+      "origin": "ide-ui-native-integers",
+      "previousSha256": "b11e8d23157caa134e771f95dbab472b9873bed3e9d37ab7b6e8d052d3019f31"
     }
   ],
   "acceptance": {
@@ -8033,44 +8131,52 @@
     "schema": 1,
     "stage": "stability-first",
     "directory": "release/win_x64",
-    "provenance": "dev/release-materials/provenance/lsp-stable-local-delivery-20261214.json",
-    "sourceCommit": "a48d32838a38c3b48588fdd8a87fa1621a962cc0",
+    "provenance": "dev/release-materials/provenance/xlangs-win64-20261215.json",
+    "sourceCommit": null,
     "languageServerVersion": "0.177",
     "displayVersion": "0.6.2",
     "ideRuntimeLibrary": "xlang_ide_xge.dll",
+    "guiProvenance": "dev/release-materials/provenance/xlangs-win64-20261215.json",
     "runtime": {
-      "xlang_ide.exe": "c864e9c27b4d504599d8950f2f218a90887981ee6a8fc58fceb43f78ce72bfc7",
-      "xlang_ide_xge.dll": "7ab573ff15b43bfae1effb2b20a5ae87c572810d666f0871f80a0f3beab5b594",
-      "xlang-ls.exe": "1579709806fc8c01ab91f3239f35e1f8dae1e37d869b78d78b6fb791a85bf4ac",
-      "update.exe": "4c5266fce0a541b9b96fe92b3d2f7d94598aff3b052e420b08b6d47db5e5c6c2"
+      "update.exe": "4524e0bae90385973b57a5333dc19ab8294148f35c3f1e47e512533e4078941b",
+      "xlangs.exe": "ea98461f76884649ee89e8ea804a317f12a2d49d2d0b36d2851b824aaeaa82b7",
+      "xlang_ide.exe": "2907bbd5087a34a84ce987c942d59488a57b0aef9846980d13fa0905a784ee5a",
+      "xlang_ide_xge.dll": "7ab573ff15b43bfae1effb2b20a5ae87c572810d666f0871f80a0f3beab5b594"
     },
     "preservedEngine": {
-      "xl.exe": "7632766554fc60b5821efa8c1e926563357ce8caea57595453abaab5dea20f7d",
-      "xl.dll": "ec580ce6ecb8099813277c2e09129278cb7fcda22477c15d09da6ded11a32d52",
-      "xlc.dll": "f87555c4d8df2d5849643cf7c62c01cb23b8057ab2f0a6d0a1e4630e552ce4bb",
+      "xl.exe": "99c29332e88d9e9028f474d8f7b429f054ef6f5ab14acdb1517c27b1b0bb2b5c",
+      "xl.dll": "6f7ed8d5513cfb3766fc441ebd10922f3c5fcdd45bf9aec32b16b47310ebe1e3",
+      "xlc.dll": "3e6ac6835a938da8fb78e4f63effac8309ba869ab6ae9d18d00aeda6b7a875ca",
       "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3"
     },
     "readiness": {
-      "path": "F:/CodexTestData/lsp533/baseline-decision.json",
-      "bytes": 4945,
-      "sha256": "4c63aadbedafdd7ee9f76f7150ff7f77b1fbd81cd4a8a20b35e05eb5b59560a7"
+      "path": "dev/release-materials/provenance/xlangs-win64-20261215.json",
+      "bytes": 6095,
+      "sha256": "3c30c43146e8e044c7f18ab49b18218c4d3350fa04901c0009dc4c17183e5bf7"
     },
-    "functionalAcceptancePassed": true,
+    "functionalAcceptancePassed": false,
     "originalProgramNamesPaired": true,
     "wholeLspPerformanceQualified": false,
     "externalPublishPerformed": false,
     "status": "installed-locally",
     "performanceStatus": "performance-pending",
     "installedProtocol": {
-      "path": "F:/CodexTestData/lsp533/win-recheck/result.json",
-      "bytes": 3912,
-      "sha256": "2a0b75788427c8cbabe169ccbc833ef2df1310cd85233771cdcca96252ccb299"
-    }
+      "path": "F:/CodexTestData/xlangs-rename-20261215/bundled/result.json",
+      "bytes": 3910,
+      "sha256": "68c6d28c6cbe95e28e4b731b8553159434b9d7fd6a1ca86b550b0c356c11d83d"
+    },
+    "sourceInputs": {
+      "path": "F:/CodexTestData/xlangs-rename-20261215/inputs.json",
+      "bytes": 251076,
+      "sha256": "4d120552405dff68dc99fbe410dfac2b4116da57388ff1e63ff22dd8caa049f5"
+    },
+    "renameValidationPassed": true,
+    "knownFailure": "language_view_test.c:65"
   },
   "localIdeLspCandidate": {
     "schema": 1,
     "stage": "windows-0.177-stability-first",
-    "status": "installed-locally",
+    "status": "superseded-locally",
     "provenance": "dev/release-materials/provenance/lsp-stable-local-delivery-20261214.json",
     "sourceCommit": "a48d32838a38c3b48588fdd8a87fa1621a962cc0",
     "languageServerVersion": "0.177",
@@ -8080,10 +8186,11 @@
       "bytes": 11844832,
       "sha256": "1579709806fc8c01ab91f3239f35e1f8dae1e37d869b78d78b6fb791a85bf4ac"
     },
+    "guiProvenance": "dev/release-materials/provenance/xlang-ide-smooth-20261214.json",
     "gui": {
       "path": "release/win_x64/xlang_ide.exe",
-      "bytes": 5225631,
-      "sha256": "c864e9c27b4d504599d8950f2f218a90887981ee6a8fc58fceb43f78ce72bfc7"
+      "bytes": 5246710,
+      "sha256": "f4c3ee3fc18df3851fa35bfe37c53e796f3c3ede10357afb1ee4689b22367c79"
     },
     "sdkDllSha256": "7ab573ff15b43bfae1effb2b20a5ae87c572810d666f0871f80a0f3beab5b594",
     "candidateReport": {
@@ -8113,7 +8220,8 @@
     "externalPublishPerformed": false,
     "calibrationPassed": false,
     "wholeLspPerformanceQualified": false,
-    "performanceStatus": "performance-pending"
+    "performanceStatus": "performance-pending",
+    "supersededBy": "dev/release-materials/provenance/xlangs-win64-20261215.json"
   },
   "localProductVersion": {
     "status": "installed",

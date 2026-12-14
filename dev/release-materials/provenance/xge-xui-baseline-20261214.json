@@ -1,0 +1,390 @@
+{
+  "schema": 1,
+  "date": "2026-12-14",
+  "scope": "Recovery baseline only. Local header inventories, source checks and registry probe. No candidate delivery or full runtime qualification.",
+  "xlang": "f475da6c8901154ad57527244590d4fb3fa2ed23",
+  "xge": "014cefc70fab6caa80a1d59f1859c2fc0d9f543b",
+  "previousDesignerCommit": "43acfa2edcd43c5dfcc573b00be9806f2e239481",
+  "previousExtensionDeliveryCommit": "b0482ae0111c1ac9564ca5f12a516aa384800cd0",
+  "languageXrt": "e2ceb59a0fa16f71c6291056a77b394903abd920",
+  "xgeEmbeddedXrt": "d93ac3ac7290ca65c4683d47a1206a0b47f3ce93",
+  "headers": {
+    "description": "Compare the four listed public headers, including conditional declarations, independent of feature selection. Deltas point from the local header set to upstream. Counts exclude xnative_transfer.h. The pinned IDE headers and installed private DLL are separate artifacts.",
+    "tool": {
+      "path": "tools/check_xge3_bindings.py",
+      "sha256": "025974c9a0fc5f346583379ee573302429a53d74e38dd9541831a49571ca68f7"
+    },
+    "upstream": {
+      "counts": {
+        "functions": 5965,
+        "types": 1112,
+        "constants": 1867,
+        "enums": 40,
+        "enumConstants": 316,
+        "functionMacros": 7,
+        "callableFields": 197,
+        "parseErrors": 0
+      },
+      "headers": {
+        "xge.h": "310eb764f0faa4c5f11813fe2080f7728e95bd3d9a46089a18a7d1b2ab0ebc6c",
+        "xui.h": "02cc67b6b75ea18abc9f0103216ebfc2336d8c906b589e01b4e4d8a037aa0afc",
+        "xui_document.h": "f23e7c415452dae69221af423c0ac18fe88e3b9a1577a9c23ddcf27c30e5fc27",
+        "xui_document_ui.h": "88dde459708afe5ed3990d87845e0b9e9d3933beb5feef252b29e7ed64adb534"
+      },
+      "deltaToUpstream": {}
+    },
+    "windowsDefault": {
+      "counts": {
+        "functions": 5963,
+        "types": 1111,
+        "constants": 1866,
+        "enums": 40,
+        "enumConstants": 316,
+        "functionMacros": 7,
+        "callableFields": 197,
+        "parseErrors": 0
+      },
+      "headers": {
+        "xge.h": "08d9975a9dfc006fb19cf91d2e00d3479743548a28e80f50a8d5b96e0cbf5f2e",
+        "xui.h": "df41b5ae41d3a478224d5198539dacde0971387fe6f073ac300cbdb5f554a41b",
+        "xui_document.h": "ed43d60aa1dedb167aff20177c02478813b0f28bf5083758e288df9f07572693",
+        "xui_document_ui.h": "f71b81ba01d0cee4fd17a3b1286b94eed83e3809fb05b00c0c5e36309f238775"
+      },
+      "deltaToUpstream": {
+        "functions": {
+          "added": [
+            "xuiTableViewClearMergeSpans",
+            "xuiTableViewSetMergeSpans"
+          ],
+          "removed": [],
+          "modified": []
+        },
+        "types": {
+          "added": [
+            "xui_table_view_merge_span_t"
+          ],
+          "removed": [],
+          "modified": []
+        },
+        "constants": {
+          "added": [
+            "XUI_LAYOUT_MANUAL_FILL"
+          ],
+          "removed": [],
+          "modified": []
+        }
+      },
+      "matches": [
+        "release/win_x64/extlibs/_xge_native/include",
+        "release/win_x64/static/xge3/packages/_xge_native/include"
+      ]
+    },
+    "linuxAndWindowsDebug": {
+      "counts": {
+        "functions": 5951,
+        "types": 1111,
+        "constants": 1857,
+        "enums": 40,
+        "enumConstants": 316,
+        "functionMacros": 7,
+        "callableFields": 197,
+        "parseErrors": 0
+      },
+      "headers": {
+        "xge.h": "71e9b32fae9739115b66f9777a47644c9eff9baa15bea3c62076c8f6925f6e09",
+        "xui.h": "0fceb2998fd24efe372e5c26fa83679cd150ece65b1816d0387ca3dd3415e3a2",
+        "xui_document.h": "ed43d60aa1dedb167aff20177c02478813b0f28bf5083758e288df9f07572693",
+        "xui_document_ui.h": "f71b81ba01d0cee4fd17a3b1286b94eed83e3809fb05b00c0c5e36309f238775"
+      },
+      "deltaToUpstream": {
+        "functions": {
+          "added": [
+            "xgeShapeExGetSvgPathSize",
+            "xuiCodeEditOpenFindWithOptions",
+            "xuiContextXgeClearSurface",
+            "xuiContextXgeCreateSurfaceRGBA",
+            "xuiContextXgeDrawSurface",
+            "xuiContextXgeLoadFont",
+            "xuiCreateXge",
+            "xuiSplitLayoutGetDividerLimits",
+            "xuiSplitLayoutSetDividerPosition",
+            "xuiTableViewClearMergeSpans",
+            "xuiTableViewSetMergeSpans",
+            "xuiTerminalSetScrollPosition",
+            "xuiToastCreatePreviewWidget",
+            "xuiTreeViewHitTest"
+          ],
+          "removed": [],
+          "modified": []
+        },
+        "types": {
+          "added": [
+            "xui_table_view_merge_span_t"
+          ],
+          "removed": [],
+          "modified": [
+            "xui_text_id_t"
+          ]
+        },
+        "constants": {
+          "added": [
+            "XGE_EVENT_MOUSE_CANCEL",
+            "XUI_CACHE_DRAW_UNCACHED",
+            "XUI_CHART_SYMBOL_NONE",
+            "XUI_HAS_TOAST_PREVIEW_WIDGET",
+            "XUI_LAYOUT_MANUAL_FILL",
+            "XUI_TERMINAL_HAS_SCROLL_POSITION",
+            "XUI_TREE_VIEW_HIT_CHECKBOX",
+            "XUI_TREE_VIEW_HIT_EXPANDER",
+            "XUI_TREE_VIEW_HIT_NONE",
+            "XUI_TREE_VIEW_HIT_ROW"
+          ],
+          "removed": [],
+          "modified": []
+        }
+      },
+      "matches": [
+        "release/win_x64/profiles/xge-debug/host/_xge_native/include",
+        "release/win_x64/profiles/xge-debug/static/_xge_native/include",
+        "release/linux_x64/extlibs/_xge_native/include",
+        "release/linux_x64/profiles/xge-debug/host/_xge_native/include",
+        "release/linux_x64/profiles/xge-debug/static/_xge_native/include",
+        "release/linux_x64/profiles/xge-egl/host/_xge_native/include",
+        "release/linux_x64/profiles/xge-egl/static/_xge_native/include",
+        "release/linux_x64/static/xge3/packages/_xge_native/include"
+      ]
+    },
+    "idePinned": {
+      "counts": {
+        "functions": 5963,
+        "types": 1111,
+        "constants": 1867,
+        "enums": 40,
+        "enumConstants": 316,
+        "functionMacros": 7,
+        "callableFields": 197,
+        "parseErrors": 0
+      },
+      "headers": {
+        "xge.h": "08d9975a9dfc006fb19cf91d2e00d3479743548a28e80f50a8d5b96e0cbf5f2e",
+        "xui.h": "56cb54c7058eb798bc46020f86f145da1fd0c69689a2214a54d4e10e0925980d",
+        "xui_document.h": "ed43d60aa1dedb167aff20177c02478813b0f28bf5083758e288df9f07572693",
+        "xui_document_ui.h": "f71b81ba01d0cee4fd17a3b1286b94eed83e3809fb05b00c0c5e36309f238775"
+      },
+      "deltaToUpstream": {
+        "functions": {
+          "added": [
+            "xuiTableViewClearMergeSpans",
+            "xuiTableViewSetMergeSpans"
+          ],
+          "removed": [],
+          "modified": []
+        },
+        "types": {
+          "added": [
+            "xui_table_view_merge_span_t"
+          ],
+          "removed": [],
+          "modified": []
+        }
+      }
+    }
+  },
+  "bindings": {
+    "directXlDeclarationsAmong14": {
+      "xgeShapeExGetSvgPathSize": "lib/bindings/xge/src/shapes.xl",
+      "xuiContextXgeLoadFont": "lib/bindings/xui/src/managed.xl",
+      "xuiContextXgeCreateSurfaceRGBA": "lib/bindings/xui/src/managed.xl",
+      "xuiContextXgeClearSurface": "lib/bindings/xui/src/managed.xl",
+      "xuiContextXgeDrawSurface": "lib/bindings/xui/src/managed.xl",
+      "xuiTerminalSetScrollPosition": "lib/bindings/xui/src/managed.xl",
+      "xuiCreateXge": "lib/bindings/xui/src/managed.xl"
+    },
+    "withoutDirectXlDeclaration": [
+      "xuiCodeEditOpenFindWithOptions",
+      "xuiSplitLayoutGetDividerLimits",
+      "xuiSplitLayoutSetDividerPosition",
+      "xuiTableViewClearMergeSpans",
+      "xuiTableViewSetMergeSpans",
+      "xuiToastCreatePreviewWidget",
+      "xuiTreeViewHitTest"
+    ],
+    "scope": "Literal extern names in the four source packages. Native helpers and IDE-generated declarations require separate review.",
+    "constantCheck": "Unreviewed public constants",
+    "unreviewed": [
+      "XGE_EVENT_MOUSE_CANCEL",
+      "XUI_LAYOUT_MANUAL_FILL",
+      "XUI_TERMINAL_HAS_SCROLL_POSITION",
+      "XUI_TREE_VIEW_HIT_NONE",
+      "XUI_TREE_VIEW_HIT_ROW",
+      "XUI_TREE_VIEW_HIT_EXPANDER",
+      "XUI_TREE_VIEW_HIT_CHECKBOX",
+      "XUI_TR_FILE_UP_ONE_LEVEL",
+      "XUI_TR_FILE_REFRESH"
+    ],
+    "compiledNativeValues": {
+      "XUI_TR_FILE_UP_ONE_LEVEL": 113,
+      "XUI_TR_FILE_REFRESH": 114,
+      "XUI_TR_COUNT": 115,
+      "XUI_LAYOUT_MANUAL_FILL": 8
+    },
+    "xlangTrCount": 113,
+    "xlangConstants": {
+      "path": "lib/bindings/xui/src/constants.xl",
+      "sha256": "d117a7a96810ce32b7955bfd8ba4c471bd001c03f281d9f32a807cdf8a553525"
+    }
+  },
+  "designer": {
+    "rebuiltRegistryMatchesPreviousBytes": true,
+    "controlCount": 62,
+    "additionalFormRoots": 1,
+    "sourcePropertyRows": 6825,
+    "distinctIdeTargets": 6822,
+    "sharedDestinations": {
+      "xui.splitLayout.panes": [
+        "behavior.pane0Mode",
+        "behavior.pane1Mode",
+        "data.paneCount",
+        "data.panes"
+      ]
+    },
+    "registrationCounts": {
+      "specific": 1627,
+      "alias": 24,
+      "specialized": 88,
+      "opened": 88,
+      "layout": 3038,
+      "widget": 1984,
+      "font": 176
+    },
+    "openedEvidenceDate": "2026-12-08",
+    "unchangedApplySnapshots": 492,
+    "historicalOpenedRoutes": 493,
+    "sourceFiles": [
+      {
+        "path": "D:/GIT/xge/apps/UIDesign/src/ui_design_registry.c",
+        "sha256": "30335bd3e60bfb09aa7b1ff64fad87b6f27d13f02120d578615fd64dc11bda10"
+      },
+      {
+        "path": "D:/GIT/xge/apps/UIDesign/src/ui_design_inspector.c",
+        "sha256": "3dbbfd751edf0d20db35b1416c0770e46812ea088713ff3c52b8cce85796e450"
+      }
+    ],
+    "sdkManifest": {
+      "path": "ide/third_party/xge_sdk/sdk_manifest.json",
+      "sha256": "3740435eb645266980dee16fad257db54204e31201d06dd6785d47bbbc6981e9"
+    },
+    "registry": {
+      "path": "F:/CodexBuilds/xide-sync-014cefc7-20261214/registry/ide-registry.tsv",
+      "sha256": "e3b364aeb04f86d298e2d4bad4e075c55191601e11bc0a7c67f421b5d5db1a71"
+    },
+    "mapping": {
+      "path": "F:/CodexBuilds/xide-sync-014cefc7-20261214/registry/mapping.tsv",
+      "sha256": "e981f4cefb19967c831c6a37e8a24f629d8cad95932495980f824f4731150b07"
+    },
+    "perControl": {
+      "path": "F:/CodexBuilds/xide-sync-014cefc7-20261214/registry/summary.json",
+      "sha256": "9fe2307b91bd0621ff3be601677063b46a9236ca78e0b31eb3edf86b7e86ce0b"
+    },
+    "scope": "Recompiled 27 designer units and registry probe with the repository IDE SDK. Matched prior registry, source hashes, property targets and editor flags. Opened counts use the historical log. No new F5 or GUI run."
+  },
+  "checks": {
+    "winCompiler": "gcc.EXE (GCC) 16.2.0",
+    "winFlags": [
+      "default",
+      "XGE_ENABLE_3D=1"
+    ],
+    "hosted": "compile failed in single/xge.c",
+    "static": "compile failed in single/xge.c",
+    "declaration": "CoInitializeEx / COINIT_APARTMENTTHREADED / CoUninitialize",
+    "syntaxOnly": "Same static unit failed before and passed with Win32 objbase.h included in a disposable snapshot. No link or runtime inference.",
+    "installedIdeExportsAbsentFromUpstream": [
+      "xuiCodeEditApplyInlayHints",
+      "xuiCodeEditGetVisibleLineRanges"
+    ],
+    "installedIdeRuntime": {
+      "path": "release/win_x64/xlang_ide_xge.dll",
+      "sha256": "7ab573ff15b43bfae1effb2b20a5ae87c572810d666f0871f80a0f3beab5b594"
+    },
+    "privateInlayMergeConflicts": {
+      "xui.h.merge": 1,
+      "xui_code_edit.c.merge": 6
+    }
+  },
+  "previousEvidence": [
+    {
+      "path": "dev/release-materials/provenance/xge-installed-qualification-20261125.json",
+      "sha256": "39eb33d05dab4f2d3ce16cae87f238df8f14a2f47835d4c8ba00073e95673f15"
+    },
+    {
+      "path": "dev/release-materials/provenance/lsp-stable-local-delivery-20261214.json",
+      "sha256": "d005f24608e64206fb76832e462556936783e078054589abc10a89057737ca5c"
+    },
+    {
+      "path": "F:/CodexBuilds/xide-table-full-text-runtime-20261209/registry-recheck/result.json",
+      "sha256": "8ddfe53b4f0a71b3a6fc3edadfb3b46dd29aca8bbce902717ff742a5ef463818"
+    },
+    {
+      "path": "F:/CodexBuilds/xide-dock-drop-20261208/gallery-delivery.json",
+      "sha256": "3a63fabf07b10e861c1758c1d783b31192cefd03f80ff2e4971207e79b328f9f"
+    },
+    {
+      "path": "F:/CodexBuilds/xide-property-grid-draft-limits-20261209/delivery.json",
+      "sha256": "94261e9b9f2d9d19038e1a9b7b35fb4d8e7c07cede2830b5f62ac69de86b5dd4"
+    },
+    {
+      "path": "F:/CodexBuilds/xide-migration-audit-1796636799/current-coverage.json",
+      "sha256": "eef8a3f6e2ced85706dcc2f02d4b7774069682f42b03210b2334988b29017b4a"
+    },
+    {
+      "path": "F:/CodexBuilds/xide-dock-drop-20261208/final-gallery/all-controls/test-all-controls.log",
+      "sha256": "f7f463bc3a53e8385e01bc5609d80f3ed88f481636d1dceea73fa2aaec08b77f"
+    }
+  ],
+  "localEvidence": [
+    {
+      "path": "F:/CodexBuilds/xide-sync-014cefc7-20261214/registry/schema_probe.c",
+      "sha256": "8d980cef1f7a04f51b5cf8e629c78cc63c458ff2a22c3a8d0ca81292b04e010f"
+    },
+    {
+      "path": "F:/CodexBuilds/xide-sync-014cefc7-20261214/native-values.c",
+      "sha256": "32f6731cf4c2d898f644906bda611136f0f06f8cd98c3d5fa6287e66f273bf4b"
+    },
+    {
+      "path": "F:/CodexBuilds/xide-sync-014cefc7-20261214/native-values.txt",
+      "sha256": "9a00e9dc6884cf00ca4f36fd3f4cf3b48d7420afc064714262451f61643c0ff5"
+    },
+    {
+      "path": "F:/CodexBuilds/xide-sync-014cefc7-20261214/const-scan.log",
+      "sha256": "687b380756050099413db54e01b265ee6e3128ff10bd70c709828baeae92c7ae"
+    },
+    {
+      "path": "F:/CodexBuilds/xide-sync-014cefc7-20261214/build-hosted.log",
+      "sha256": "32d59aa5cabfc51c4e4392b670bd031e39274f9cb653b0636ebdafd0a45fe20e"
+    },
+    {
+      "path": "F:/CodexBuilds/xide-sync-014cefc7-20261214/native-static/compile-0.log",
+      "sha256": "00c0202b7528f8fff09c71c0d557e94558a529c83a0c2dde78cd7ac9c6c59427"
+    },
+    {
+      "path": "F:/CodexBuilds/xide-sync-014cefc7-20261214/com-baseline.log",
+      "sha256": "00c0202b7528f8fff09c71c0d557e94558a529c83a0c2dde78cd7ac9c6c59427"
+    },
+    {
+      "path": "F:/CodexBuilds/xide-sync-014cefc7-20261214/com-objbase.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "F:/CodexBuilds/xide-sync-014cefc7-20261214/diff.py",
+      "sha256": "a98f2ef9f95151da308c76f6ef21532ecc34aad8f1cd61ac722af07ac5abce76"
+    },
+    {
+      "path": "F:/CodexBuilds/xide-sync-014cefc7-20261214/verify.py",
+      "sha256": "365e9bd322d8cd6a7c28ef06905c7bd01861d25bd43fbffdaf3ee6f5d694112b"
+    },
+    {
+      "path": "F:/CodexBuilds/xide-sync-014cefc7-20261214/probe.py",
+      "sha256": "4d7809970b4b56eb7e94116dde487638b062ca76cce7cc2c5343089bf4d5c752"
+    }
+  ]
+}

@@ -1,0 +1,223 @@
+{
+  "schema": 1,
+  "scope": "Local Windows GUI only. XUI designer uses the scaled form size for the white editing area. Unused space is dark gray. All other runtime components preserved.",
+  "externalPublishPerformed": false,
+  "baseDelivery": "dev/release-materials/provenance/xlang-ide-full-canvas-20261214.json",
+  "baseSourceCommit": "a48d32838a38c3b48588fdd8a87fa1621a962cc0",
+  "sourceChanges": [
+    {
+      "path": "ide/src/designer/uid/uid_editor.c",
+      "bytes": 423866,
+      "sha256": "a3938fcd717044c084def94942a4963921180002cadc13bfee754ea882275159"
+    }
+  ],
+  "testSource": {
+    "path": "ide/tests/form_view_test.c",
+    "bytes": 1860475,
+    "sha256": "2c58ae3500a51823aa7bb7a490ac95a83a1e1f66f50157d50f2dd6860a338e00"
+  },
+  "previousGui": {
+    "path": "F:/CodexBuilds/xide-canvas-bounds-20261214/previous/xlang_ide.exe",
+    "bytes": 5230693,
+    "sha256": "603cbb831ecda7871192dea601eaadb4739663b929fb8cfd89d5848745b08556"
+  },
+  "configuration": "Release",
+  "buildInputs": {
+    "path": "F:/CodexBuilds/xide-canvas-bounds-20261214/candidate/ide/build/Release/gui-candidate-build-inputs.json",
+    "bytes": 269259,
+    "sha256": "3c564fd3965c99aa27d37b0baa7add490a244a2c4c500568e4e3b44d2e32ec36"
+  },
+  "baseBuildInputs": {
+    "path": "F:/CodexBuilds/xide-full-canvas-20261214/candidate/ide/build/Release/gui-candidate-build-inputs.json",
+    "bytes": 267035,
+    "sha256": "4acb176fbef5e5a5528504861a6e02ef37e2e1c24e4a6e4ae33f587e1577d794"
+  },
+  "inputCount": 1375,
+  "inlayHintsEnabled": true,
+  "runtimeLibrary": {
+    "path": "release/win_x64/xlang_ide_xge.dll",
+    "bytes": 12768434,
+    "sha256": "7ab573ff15b43bfae1effb2b20a5ae87c572810d666f0871f80a0f3beab5b594"
+  },
+  "languageServer": {
+    "path": "release/win_x64/xlang-ls.exe",
+    "bytes": 11844832,
+    "sha256": "1579709806fc8c01ab91f3239f35e1f8dae1e37d869b78d78b6fb791a85bf4ac"
+  },
+  "formViewTests": {
+    "default": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-canvas-bounds-20261214/verified/default-run.log",
+        "bytes": 6868,
+        "sha256": "27f914ace744caa826d8b31cf353ccae46bc6b9ea41d098ccc5f8d963c21172d"
+      }
+    },
+    "canvas-arrange": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-canvas-bounds-20261214/verified/canvas-arrange-run.log",
+        "bytes": 401,
+        "sha256": "26e0dd51caf1d40455772a9e33340dd0911b09c507a57446a0720a2234085f03"
+      }
+    },
+    "canvas-stacking": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-canvas-bounds-20261214/verified/canvas-stacking-run.log",
+        "bytes": 298,
+        "sha256": "9729c87909a102ab62c9b30accb0b3afe7c111fcb61eba10d35baa33238b5abf"
+      }
+    },
+    "child-placement": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-canvas-bounds-20261214/verified/child-placement-run.log",
+        "bytes": 818,
+        "sha256": "71aac4fa21454f470386a7b3fa8251681d7ec8c63430026247ea08276402f108"
+      }
+    },
+    "legacy-fill": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-canvas-bounds-20261214/verified/legacy-fill-run.log",
+        "bytes": 191,
+        "sha256": "264c6cd7b7c0a0170c6b385fcbd993e82fd2d1c077341328337e5b824399cd69"
+      }
+    },
+    "popup": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-canvas-bounds-20261214/verified/popup-run.log",
+        "bytes": 397,
+        "sha256": "bc0f904599452df62f7eb53e682bf424bfaca5e9faefcf1b4b6ef5c0947c39ba"
+      }
+    },
+    "section-drop": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-canvas-bounds-20261214/verified/section-drop-run.log",
+        "bytes": 332,
+        "sha256": "99214755118e3c957cd5970a40a3494d43c22d3c2e07e4d481cb3e5fe9841dc0"
+      }
+    },
+    "scalar-canvas": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-canvas-bounds-20261214/verified/scalar-canvas-run.log",
+        "bytes": 192,
+        "sha256": "e05bcc76873ce009a7476562af42d8dd197a40c75ea90332ae8c24ea8e3ff371"
+      }
+    },
+    "common": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-canvas-bounds-20261214/verified/common-run.log",
+        "bytes": 890,
+        "sha256": "b01a6021f3eeedc68c9b9e33e0bebfb0ce34c1c31370f364b2b1b3f5d49c55be"
+      }
+    },
+    "toolbox-gallery": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-canvas-bounds-20261214/verified/toolbox-gallery-run.log",
+        "bytes": 2142,
+        "sha256": "ad08291b65f3235af93fd2e010e155396e752356d3443d2e3e7fc136337844a1"
+      }
+    },
+    "canvas-clipboard": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-canvas-bounds-20261214/verified/canvas-clipboard-run.log",
+        "bytes": 182,
+        "sha256": "e9b3213a3df9de5abaff15cc655ebdc38b6c801c89e22e937fc9a5928b3ecebe"
+      }
+    },
+    "canvas-spacing": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-canvas-bounds-20261214/verified/canvas-spacing-run.log",
+        "bytes": 365,
+        "sha256": "eb0e8602c8eb0c0c93eb95c91396ff3d38fc738f2eade670d6c997b3960996a7"
+      }
+    },
+    "window": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-canvas-bounds-20261214/verified/window-run.log",
+        "bytes": 870,
+        "sha256": "25720f3c2445d57c0f1c0bbcaa610386afb9ff7270fdc679141f7ff933b77b74"
+      }
+    },
+    "startup-viewports": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-canvas-bounds-20261214/verified/startup-viewports-run.log",
+        "bytes": 104,
+        "sha256": "bd4d80ccfeba0759dac663f63582c37665755a5bed008be979e113703d28baec"
+      }
+    },
+    "dock-window-origins": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-canvas-bounds-20261214/verified/dock-window-origins-run.log",
+        "bytes": 204,
+        "sha256": "b8d25e110c4f3b4dbf7ae454ed267e91c5e31c5f2fcef7568f68679e822a41f1"
+      }
+    }
+  },
+  "candidateRender": {
+    "form": {
+      "exit": 0,
+      "logSha256": "80813c9c1bf247a4950d8f98cf6d479ed814b7be7a24e9909c1d348b87e6853e",
+      "screenshotSha256": "17879ebd5652a9c7c229edeb724ce3b27537704cc0b547d6c2219e2d85086bac",
+      "framesMinimum": 24
+    },
+    "wide": {
+      "exit": 0,
+      "logSha256": "80813c9c1bf247a4950d8f98cf6d479ed814b7be7a24e9909c1d348b87e6853e",
+      "screenshotSha256": "27331e16a1b85b4857963165177f00b1ec3c24ab18e017e4f197f4ee8149a48e",
+      "framesMinimum": 24
+    },
+    "xl": {
+      "exit": 0,
+      "logSha256": "80813c9c1bf247a4950d8f98cf6d479ed814b7be7a24e9909c1d348b87e6853e",
+      "screenshotSha256": "61a771cdd546babc69c7e8625ce9dc80a82a4bd9061420b2b4f55c819a1d369a",
+      "framesMinimum": 24
+    }
+  },
+  "verification": "Checked white and gray pixel boundaries at 80, 100 and 110 percent, clipped overflow, rejected outside drops, scroll extent, design and code mode status, Tab and Alt hints, all eight resize handles, managed layout sizes, and toolbox placement. Bounded GUI launches opened the form and a source file with isolated settings.",
+  "exampleImage": {
+    "path": "F:/CodexBuilds/xide-canvas-bounds-20261214/preview/selection.png",
+    "bytes": 81319,
+    "sha256": "df6abf7a9e2528a2fd34d9309342fb87b079c2eea099c79ad16ae443c6aa4c2d"
+  },
+  "exampleNote": "Offscreen fixture uses Chinese text and a Chinese UI font for the selection example.",
+  "installedImage": "F:/CodexBuilds/xide-canvas-bounds-20261214/installed-check-wide/frame.png",
+  "installedRender": {
+    "form": {
+      "exit": 0,
+      "logSha256": "80813c9c1bf247a4950d8f98cf6d479ed814b7be7a24e9909c1d348b87e6853e",
+      "screenshotSha256": "17879ebd5652a9c7c229edeb724ce3b27537704cc0b547d6c2219e2d85086bac",
+      "framesMinimum": 24
+    },
+    "wide": {
+      "exit": 0,
+      "logSha256": "80813c9c1bf247a4950d8f98cf6d479ed814b7be7a24e9909c1d348b87e6853e",
+      "screenshotSha256": "27331e16a1b85b4857963165177f00b1ec3c24ab18e017e4f197f4ee8149a48e",
+      "framesMinimum": 24
+    },
+    "xl": {
+      "exit": 0,
+      "logSha256": "80813c9c1bf247a4950d8f98cf6d479ed814b7be7a24e9909c1d348b87e6853e",
+      "screenshotSha256": "9a59dbcf4b417df62e8ac4f9fdc116f7642a363ed410b760936e63968557a44a",
+      "framesMinimum": 24
+    }
+  },
+  "status": "installed-locally",
+  "program": {
+    "path": "release/win_x64/xlang_ide.exe",
+    "bytes": 5230752,
+    "sha256": "59945366b9a09b9529f32a75305804570aefbef6a620a24e27806350f3495227"
+  }
+}

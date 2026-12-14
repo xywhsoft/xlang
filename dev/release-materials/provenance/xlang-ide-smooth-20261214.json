@@ -1,0 +1,1431 @@
+{
+  "schema": 1,
+  "scope": "Local Windows GUI. Limit workbench composition to validated small integer-scale damage, reuse clean frames and skip redundant layout passes. Local snap and selection processing, deferred history for manual moves. Smaller receive batches during xlang edit frames.",
+  "externalPublishPerformed": false,
+  "baseDelivery": "dev/release-materials/provenance/xlang-ide-response-20261214.json",
+  "baseSourceCommit": "a48d32838a38c3b48588fdd8a87fa1621a962cc0",
+  "configuration": "Release",
+  "previousGui": {
+    "path": "F:/CodexBuilds/xide-smooth-20261214/previous/xlang_ide.exe",
+    "sha256": "395a27802c7b2d63a2632a5da18c50052b4c388df01d83deba0693b0fa8eeead",
+    "bytes": 5242718
+  },
+  "inputCount": 1375,
+  "snapshot": "Previous local Release objects. Recompiled xide_app.c, language_view.c and uid_editor.c, then relinked once more with only uid_editor.c changed. No shared header or ABI changes. Other working tree edits excluded.",
+  "sourceChanges": [
+    {
+      "path": "ide/src/app/xide_app.c",
+      "sha256": "8a7c0394cd8633da834d9e6e7c8785924f38aec27dcbfd44a9d3c45275f45684",
+      "bytes": 23973
+    },
+    {
+      "path": "ide/src/designer/uid/uid_editor.c",
+      "sha256": "02232278ac55538a70bc83a2a45b7802be239f4b5cffd3f25d60e68e33bdbbf1",
+      "bytes": 429929
+    },
+    {
+      "path": "ide/src/ui/language_view.c",
+      "sha256": "f37ed0ce45ebcc4f6c27ddf130c80bf189de9679acc0447805c26ba1c35530e5",
+      "bytes": 113784
+    }
+  ],
+  "buildInputs": {
+    "path": "F:/CodexBuilds/xide-smooth-20261214/final/gui-candidate-build-inputs.json",
+    "sha256": "3ee47fdbb4d17180eae50a6c8b4d9bde26599659c400f48cff41ddb628c11860",
+    "bytes": 303095
+  },
+  "baseBuildInputs": {
+    "path": "F:/CodexBuilds/xide-response-20261214/queued/gui-candidate-build-inputs.json",
+    "sha256": "1021d13ee4c2d56011e543c896c5587fad14ba2b42b898fb0fe0d09370a9ad9c",
+    "bytes": 302880
+  },
+  "intermediateBuildInputs": {
+    "path": "F:/CodexBuilds/xide-smooth-20261214/ready/gui-candidate-build-inputs.json",
+    "sha256": "16fa81ca9b4691f829ce0d9911d89d8021ecf2c2f6c5ecf51110536140ce787c",
+    "bytes": 302912
+  },
+  "buildLogs": [
+    {
+      "path": "F:/CodexBuilds/xide-smooth-20261214/ready.log",
+      "sha256": "3bf1c037ff2dfdc6e7ffa844451cd9b8f3737177d867a262b790cb1c3c2c0d6a",
+      "bytes": 199
+    },
+    {
+      "path": "F:/CodexBuilds/xide-smooth-20261214/relink.log",
+      "sha256": "4a8571587e960f613c8cfe88b8c38958730f62af3eb3b1575cede79d1e9ee134",
+      "bytes": 81
+    }
+  ],
+  "runtimeLibrary": {
+    "path": "release/win_x64/xlang_ide_xge.dll",
+    "sha256": "7ab573ff15b43bfae1effb2b20a5ae87c572810d666f0871f80a0f3beab5b594",
+    "bytes": 12768434
+  },
+  "languageServer": {
+    "path": "release/win_x64/xlang-ls.exe",
+    "sha256": "1579709806fc8c01ab91f3239f35e1f8dae1e37d869b78d78b6fb791a85bf4ac",
+    "bytes": 11844832
+  },
+  "preservedEngine": {
+    "xl.exe": "99c29332e88d9e9028f474d8f7b429f054ef6f5ab14acdb1517c27b1b0bb2b5c",
+    "xl.dll": "6f7ed8d5513cfb3766fc441ebd10922f3c5fcdd45bf9aec32b16b47310ebe1e3",
+    "xlc.dll": "51679c978312d3123c69671e52509ecee53671c4dd7b57c412619a17cb07e543",
+    "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3"
+  },
+  "engineNote": "Only the IDE GUI was replaced. Retain the compiler and engine files supplied by a concurrent build. The exploratory intermediate comparison encountered a change in xl.dll and xlc.dll. Its incomplete identity check excludes the whole run from the final results.",
+  "intermediateTimingLog": {
+    "path": "F:/CodexBuilds/xide-smooth-20261214/pair.log",
+    "sha256": "f531e6a29aa005e96e5eb2c2c9f2f630a3151e5333d8d00da56e7874f5a89d37",
+    "bytes": 3401
+  },
+  "probe": {
+    "path": "ide/tests/interaction_latency_probe.c",
+    "sha256": "6c7df2844b5673db1ed117a0d6d2121175c16323e43b2af698fac96f93debdcd",
+    "bytes": 9373
+  },
+  "runner": {
+    "path": "ide/tools/measure_interaction_latency.py",
+    "sha256": "860434c337d2b1a555786bad3af528ca4183f9ef3eb31d4cdb93523e181d8c06",
+    "bytes": 9407
+  },
+  "automaticTest": {
+    "path": "ide/tests/automatic_diagnostics_view_test.c",
+    "sha256": "d575bb1e1b440e699b43cacf67cf420aeeb48e4995f8131f3064fd202747b8a6",
+    "bytes": 19392
+  },
+  "designerTest": {
+    "path": "ide/tests/form_view_test.c",
+    "sha256": "0a401da5e5d9adbb192cac546096c173c991e792f0942073acebab1023d5ef64",
+    "bytes": 1861223
+  },
+  "editorTests": {
+    "semantic_color_view_test": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-smooth-20261214/final-tests/semantic_color_view_test-run.log",
+        "sha256": "7f0f27c0115a0940fc1230021d146cdbe081b00ce474725dd8b2201c5921bac4",
+        "bytes": 369
+      }
+    },
+    "completion_frame_test": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-smooth-20261214/final-tests/completion_frame_test-run.log",
+        "sha256": "28e678fa0764dd91f22868e938a3867d64780c4410589c740f4f600cd4d53691",
+        "bytes": 2784
+      }
+    },
+    "document_test": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-smooth-20261214/final-tests/document_test-run.log",
+        "sha256": "a1918de92089888206131abc8c527dca305a087aa76d7a7297f0dbfe8aae2adb",
+        "bytes": 279
+      }
+    },
+    "input_test": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-smooth-20261214/final-tests/input_test-run.log",
+        "sha256": "d992b451c3b31e7ddd85ed2d1da08c97c7ed3e8c1b7fb3bf5ca8fbd44164c9c0",
+        "bytes": 302
+      }
+    },
+    "editor_view_test": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-smooth-20261214/final-tests/editor_view_test-run.log",
+        "sha256": "4d508004fb235d83f8364d1001f6fc932c4ff3e918a92f554fea8058b8f57075",
+        "bytes": 225
+      }
+    },
+    "dpi_test": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-smooth-20261214/final-tests/dpi_test-run.log",
+        "sha256": "b7ef49ce5e4a1fb2fea52311cb6a799aa69af85d6f5eb6a41c086766c294ac2a",
+        "bytes": 408
+      }
+    },
+    "automatic_diagnostics_view_test": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-smooth-20261214/final-tests/automatic_diagnostics_view_test-run.log",
+        "sha256": "71fda13451750519bf138cf518cc45e7aa36dd744ef62b52bdce4cc1162d6261",
+        "bytes": 511
+      }
+    }
+  },
+  "formViewTests": {
+    "canvas-arrange": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-smooth-20261214/final-tests/canvas-arrange-run.log",
+        "sha256": "d6459d5833cca7125e2591f91c0ec0b62c4d52fa46a7ffb0eb0a50ae7c82e9d2",
+        "bytes": 407
+      }
+    },
+    "canvas-stacking": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-smooth-20261214/final-tests/canvas-stacking-run.log",
+        "sha256": "9729c87909a102ab62c9b30accb0b3afe7c111fcb61eba10d35baa33238b5abf",
+        "bytes": 298
+      }
+    },
+    "child-placement": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-smooth-20261214/final-tests/child-placement-run.log",
+        "sha256": "71aac4fa21454f470386a7b3fa8251681d7ec8c63430026247ea08276402f108",
+        "bytes": 818
+      }
+    },
+    "canvas-spacing": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-smooth-20261214/final-tests/canvas-spacing-run.log",
+        "sha256": "eb0e8602c8eb0c0c93eb95c91396ff3d38fc738f2eade670d6c997b3960996a7",
+        "bytes": 365
+      }
+    },
+    "section-drop": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-smooth-20261214/final-tests/section-drop-run.log",
+        "sha256": "99214755118e3c957cd5970a40a3494d43c22d3c2e07e4d481cb3e5fe9841dc0",
+        "bytes": 332
+      }
+    },
+    "popup": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-smooth-20261214/final-tests/popup-run.log",
+        "sha256": "bc0f904599452df62f7eb53e682bf424bfaca5e9faefcf1b4b6ef5c0947c39ba",
+        "bytes": 397
+      }
+    },
+    "canvas-clipboard": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-smooth-20261214/final-tests/canvas-clipboard-run.log",
+        "sha256": "e9b3213a3df9de5abaff15cc655ebdc38b6c801c89e22e937fc9a5928b3ecebe",
+        "bytes": 182
+      }
+    },
+    "startup-viewports": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-smooth-20261214/final-tests/startup-viewports-run.log",
+        "sha256": "bd4d80ccfeba0759dac663f63582c37665755a5bed008be979e113703d28baec",
+        "bytes": 104
+      }
+    },
+    "dock-window-origins": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-smooth-20261214/final-tests/dock-window-origins-run.log",
+        "sha256": "b8d25e110c4f3b4dbf7ae454ed267e91c5e31c5f2fcef7568f68679e822a41f1",
+        "bytes": 204
+      }
+    }
+  },
+  "additionalEditorTests": {
+    "editor_minimap_test": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-smooth-20261214/verify/editor_minimap_test-run.log",
+        "sha256": "77fb47bce169d212be56477698a7a57c609f4f2e9065b42bb925d7000f1f0f98",
+        "bytes": 208
+      }
+    },
+    "settings_menu_frame_test": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-smooth-20261214/verify/settings_menu_frame_test-run.log",
+        "sha256": "c9c1ccd683154d918cfbc534e511bcddc1f4418c29f2c6a3d52dfddfbca99351",
+        "bytes": 188
+      }
+    },
+    "inlay_view_test": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-smooth-20261214/verify/inlay_view_test-run.log",
+        "sha256": "6b2f1e2707a36d5ff1a14b38b01f983185d30c0755977022743fc44188c32459",
+        "bytes": 60
+      }
+    },
+    "language_refresh_test": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-smooth-20261214/verify/language_refresh_test-run.log",
+        "sha256": "ee6a49229778e1ea10d01a433706e41b9318eb128f0b4f0824e28e701b5b7618",
+        "bytes": 294
+      }
+    }
+  },
+  "testScope": "Final GUI objects for seven editor and language suites and nine designer cases. Four additional suites used the preceding build before the deferred-click change. Source comparison initially stopped three test harnesses due to LF versus CRLF. Verified normalized source equality and ran those three on the final build. Tests including language_view.c use the exact updated implementation. Diagnostics test includes 160 synthetic notifications as well as the separate 385-message backpressure fixture.",
+  "pixelComparison": {
+    "scope": "Compare the retained workbench target to an independent full render of each sampled frame at 1600x900, 100% scale. Six scenarios before the selection-history change, both designer scenarios repeated afterward. Diagnostic runs excluded from timings.",
+    "framesPerCase": 108,
+    "intermediate": {
+      "path": "F:/CodexBuilds/xide-smooth-20261214/pixels/summary.json",
+      "sha256": "9fdac65d1790edd43ca78badb83c000c5f2e568fb0625113a5ee4a2fcdc8b67b",
+      "bytes": 1554
+    },
+    "finalDesigner": [
+      {
+        "path": "F:/CodexBuilds/xide-smooth-20261214/final-pixels/form-0/times.txt",
+        "sha256": "3fef537fc71f3e72a87ae4fbc16d5648f1fcc9fd1cb137ddbf40d3477ec0ea84",
+        "bytes": 3403
+      },
+      {
+        "path": "F:/CodexBuilds/xide-smooth-20261214/final-pixels/fine-0/times.txt",
+        "sha256": "5e60ab341227f546648d4a21aca23d8e6f8d485c2a2535ae090b8ef8c0f29b90",
+        "bytes": 3405
+      }
+    ],
+    "log": {
+      "path": "F:/CodexBuilds/xide-smooth-20261214/final-pixels.log",
+      "sha256": "374ee43c8b1b385d85e0ce73b68f2ea46d06f9a515be4f879ed1dbb46bafd220",
+      "bytes": 350
+    }
+  },
+  "candidateRender": {
+    "form": {
+      "exit": 0,
+      "logSha256": "80813c9c1bf247a4950d8f98cf6d479ed814b7be7a24e9909c1d348b87e6853e",
+      "screenshotSha256": "3f2360babae8e0bad6c1a0b49406b474fdccc34ba8ab50d430e680734648f763",
+      "framesMinimum": 24
+    },
+    "wide": {
+      "exit": 0,
+      "logSha256": "80813c9c1bf247a4950d8f98cf6d479ed814b7be7a24e9909c1d348b87e6853e",
+      "screenshotSha256": "70f22edd1d5a7829fc683d0e3179d8b0a46c5a1800e0c3bff0b091d6e2739fc9",
+      "framesMinimum": 24
+    },
+    "xl": {
+      "exit": 0,
+      "logSha256": "80813c9c1bf247a4950d8f98cf6d479ed814b7be7a24e9909c1d348b87e6853e",
+      "screenshotSha256": "31c4d797351b6fc175f6c4464ca16b378c743caaddcd95f6994d9d5c7baafe0e",
+      "framesMinimum": 24
+    }
+  },
+  "continuous": {
+    "method": "Two paired rounds, opposite orders. Hidden 1600x900, 100 percent scale. Wall time from synthetic input through return of workbench frame, excluding OS queueing, startup and screen scanout. 32 successive XGE code insertions followed by 32 deletes then wheel steps. Auto enabled only for auto. Tabs adds 23 blank tabs. Designer uses direct XUI pointer dispatch on 240 controls. Fine steps 1 pixel, form steps 8. P95 nearest rank. Machine load varied. No performance gates.",
+    "raw": {
+      "path": "F:/CodexBuilds/xide-smooth-20261214/lastpairs/summary.json",
+      "sha256": "bd1d863590d6e596b223e7da882f33f9041a36daa5d04379440675b291b0eb3c",
+      "bytes": 22872
+    },
+    "fixtures": [
+      {
+        "path": "F:/CodexBuilds/xide-smooth-20261214/lastpairs/new/large.xl",
+        "sha256": "8d4f336476ee143d45ff1dd3617dfc62d54442e53a8c6a93a686c6249ac3fef3",
+        "bytes": 527796
+      },
+      {
+        "path": "F:/CodexBuilds/xide-smooth-20261214/lastpairs/new/large.c",
+        "sha256": "4bb1062a3a8d6a66133ca286b27140030f63296662263c0af6e1168ff23d7bbc",
+        "bytes": 492796
+      },
+      {
+        "path": "F:/CodexBuilds/xide-smooth-20261214/lastpairs/new/form.xform.json",
+        "sha256": "066ccf6dc801f38d508ea18bfaac9756630542b0aec256e5e509622ee75962b7",
+        "bytes": 104433
+      }
+    ],
+    "results": [
+      {
+        "case": "auto",
+        "phase": "type",
+        "version": "old",
+        "n": 64,
+        "medianMs": 12.20235,
+        "p95Ms": 13.9709,
+        "maxMs": 17.9989,
+        "over33ms": 0
+      },
+      {
+        "case": "auto",
+        "phase": "delete",
+        "version": "old",
+        "n": 64,
+        "medianMs": 12.167950000000001,
+        "p95Ms": 15.2754,
+        "maxMs": 16.5478,
+        "over33ms": 0
+      },
+      {
+        "case": "auto",
+        "phase": "wheel",
+        "version": "old",
+        "n": 64,
+        "medianMs": 4.47205,
+        "p95Ms": 6.808,
+        "maxMs": 7.153,
+        "over33ms": 0
+      },
+      {
+        "case": "auto",
+        "phase": "idle",
+        "version": "old",
+        "n": 24,
+        "medianMs": 2.0712,
+        "p95Ms": 3.9142,
+        "maxMs": 5.0164,
+        "over33ms": 0
+      },
+      {
+        "case": "auto",
+        "phase": "type",
+        "version": "new",
+        "n": 64,
+        "medianMs": 11.32525,
+        "p95Ms": 17.8757,
+        "maxMs": 37.3447,
+        "over33ms": 1
+      },
+      {
+        "case": "auto",
+        "phase": "delete",
+        "version": "new",
+        "n": 64,
+        "medianMs": 11.47305,
+        "p95Ms": 14.2956,
+        "maxMs": 15.6093,
+        "over33ms": 0
+      },
+      {
+        "case": "auto",
+        "phase": "wheel",
+        "version": "new",
+        "n": 64,
+        "medianMs": 4.0059000000000005,
+        "p95Ms": 6.6391,
+        "maxMs": 6.8697,
+        "over33ms": 0
+      },
+      {
+        "case": "auto",
+        "phase": "idle",
+        "version": "new",
+        "n": 24,
+        "medianMs": 1.6406,
+        "p95Ms": 3.7507,
+        "maxMs": 4.1588,
+        "over33ms": 0
+      },
+      {
+        "case": "fine",
+        "phase": "select",
+        "version": "old",
+        "n": 64,
+        "medianMs": 9.989,
+        "p95Ms": 12.3874,
+        "maxMs": 24.5123,
+        "over33ms": 0
+      },
+      {
+        "case": "fine",
+        "phase": "release",
+        "version": "old",
+        "n": 64,
+        "medianMs": 5.99915,
+        "p95Ms": 7.3726,
+        "maxMs": 7.6053,
+        "over33ms": 0
+      },
+      {
+        "case": "fine",
+        "phase": "begin",
+        "version": "old",
+        "n": 2,
+        "medianMs": 9.57875,
+        "p95Ms": 9.67,
+        "maxMs": 9.67,
+        "over33ms": 0
+      },
+      {
+        "case": "fine",
+        "phase": "drag",
+        "version": "old",
+        "n": 64,
+        "medianMs": 3.2460500000000003,
+        "p95Ms": 4.5342,
+        "maxMs": 6.6564,
+        "over33ms": 0
+      },
+      {
+        "case": "fine",
+        "phase": "drop",
+        "version": "old",
+        "n": 2,
+        "medianMs": 16.23885,
+        "p95Ms": 16.699,
+        "maxMs": 16.699,
+        "over33ms": 0
+      },
+      {
+        "case": "fine",
+        "phase": "idle",
+        "version": "old",
+        "n": 20,
+        "medianMs": 2.2641999999999998,
+        "p95Ms": 3.6922,
+        "maxMs": 4.6414,
+        "over33ms": 0
+      },
+      {
+        "case": "fine",
+        "phase": "select",
+        "version": "new",
+        "n": 64,
+        "medianMs": 6.90935,
+        "p95Ms": 9.583,
+        "maxMs": 10.6928,
+        "over33ms": 0
+      },
+      {
+        "case": "fine",
+        "phase": "release",
+        "version": "new",
+        "n": 64,
+        "medianMs": 2.2952500000000002,
+        "p95Ms": 3.6232,
+        "maxMs": 4.2227,
+        "over33ms": 0
+      },
+      {
+        "case": "fine",
+        "phase": "begin",
+        "version": "new",
+        "n": 2,
+        "medianMs": 6.8903,
+        "p95Ms": 7.0484,
+        "maxMs": 7.0484,
+        "over33ms": 0
+      },
+      {
+        "case": "fine",
+        "phase": "drag",
+        "version": "new",
+        "n": 64,
+        "medianMs": 1.29725,
+        "p95Ms": 4.4166,
+        "maxMs": 9.743,
+        "over33ms": 0
+      },
+      {
+        "case": "fine",
+        "phase": "drop",
+        "version": "new",
+        "n": 2,
+        "medianMs": 19.11845,
+        "p95Ms": 19.4321,
+        "maxMs": 19.4321,
+        "over33ms": 0
+      },
+      {
+        "case": "fine",
+        "phase": "idle",
+        "version": "new",
+        "n": 20,
+        "medianMs": 0.85625,
+        "p95Ms": 2.2651,
+        "maxMs": 2.8293,
+        "over33ms": 0
+      },
+      {
+        "case": "xl",
+        "phase": "type",
+        "version": "old",
+        "n": 64,
+        "medianMs": 11.224599999999999,
+        "p95Ms": 15.3747,
+        "maxMs": 17.934,
+        "over33ms": 0
+      },
+      {
+        "case": "xl",
+        "phase": "delete",
+        "version": "old",
+        "n": 64,
+        "medianMs": 11.19985,
+        "p95Ms": 14.7592,
+        "maxMs": 16.4667,
+        "over33ms": 0
+      },
+      {
+        "case": "xl",
+        "phase": "wheel",
+        "version": "old",
+        "n": 64,
+        "medianMs": 4.1797,
+        "p95Ms": 6.5622,
+        "maxMs": 6.8436,
+        "over33ms": 0
+      },
+      {
+        "case": "xl",
+        "phase": "idle",
+        "version": "old",
+        "n": 24,
+        "medianMs": 1.8047499999999999,
+        "p95Ms": 3.9982,
+        "maxMs": 4.1264,
+        "over33ms": 0
+      },
+      {
+        "case": "xl",
+        "phase": "type",
+        "version": "new",
+        "n": 64,
+        "medianMs": 10.7079,
+        "p95Ms": 13.2189,
+        "maxMs": 15.0116,
+        "over33ms": 0
+      },
+      {
+        "case": "xl",
+        "phase": "delete",
+        "version": "new",
+        "n": 64,
+        "medianMs": 10.561599999999999,
+        "p95Ms": 13.4937,
+        "maxMs": 14.4948,
+        "over33ms": 0
+      },
+      {
+        "case": "xl",
+        "phase": "wheel",
+        "version": "new",
+        "n": 64,
+        "medianMs": 3.7301,
+        "p95Ms": 6.4398,
+        "maxMs": 7.7862,
+        "over33ms": 0
+      },
+      {
+        "case": "xl",
+        "phase": "idle",
+        "version": "new",
+        "n": 24,
+        "medianMs": 1.2723499999999999,
+        "p95Ms": 3.4522,
+        "maxMs": 3.6058,
+        "over33ms": 0
+      },
+      {
+        "case": "form",
+        "phase": "select",
+        "version": "old",
+        "n": 64,
+        "medianMs": 9.898800000000001,
+        "p95Ms": 14.1824,
+        "maxMs": 16.9004,
+        "over33ms": 0
+      },
+      {
+        "case": "form",
+        "phase": "release",
+        "version": "old",
+        "n": 64,
+        "medianMs": 5.9793,
+        "p95Ms": 7.8994,
+        "maxMs": 10.0395,
+        "over33ms": 0
+      },
+      {
+        "case": "form",
+        "phase": "begin",
+        "version": "old",
+        "n": 2,
+        "medianMs": 9.011050000000001,
+        "p95Ms": 10.3787,
+        "maxMs": 10.3787,
+        "over33ms": 0
+      },
+      {
+        "case": "form",
+        "phase": "drag",
+        "version": "old",
+        "n": 64,
+        "medianMs": 3.56915,
+        "p95Ms": 5.6233,
+        "maxMs": 6.6744,
+        "over33ms": 0
+      },
+      {
+        "case": "form",
+        "phase": "drop",
+        "version": "old",
+        "n": 2,
+        "medianMs": 18.2994,
+        "p95Ms": 19.9172,
+        "maxMs": 19.9172,
+        "over33ms": 0
+      },
+      {
+        "case": "form",
+        "phase": "idle",
+        "version": "old",
+        "n": 20,
+        "medianMs": 2.37845,
+        "p95Ms": 3.366,
+        "maxMs": 3.8075,
+        "over33ms": 0
+      },
+      {
+        "case": "form",
+        "phase": "select",
+        "version": "new",
+        "n": 64,
+        "medianMs": 6.801,
+        "p95Ms": 8.1188,
+        "maxMs": 9.9665,
+        "over33ms": 0
+      },
+      {
+        "case": "form",
+        "phase": "release",
+        "version": "new",
+        "n": 64,
+        "medianMs": 2.3562,
+        "p95Ms": 3.3443,
+        "maxMs": 3.9576,
+        "over33ms": 0
+      },
+      {
+        "case": "form",
+        "phase": "begin",
+        "version": "new",
+        "n": 2,
+        "medianMs": 6.3942,
+        "p95Ms": 6.6183,
+        "maxMs": 6.6183,
+        "over33ms": 0
+      },
+      {
+        "case": "form",
+        "phase": "drag",
+        "version": "new",
+        "n": 64,
+        "medianMs": 3.77095,
+        "p95Ms": 6.8831,
+        "maxMs": 8.5693,
+        "over33ms": 0
+      },
+      {
+        "case": "form",
+        "phase": "drop",
+        "version": "new",
+        "n": 2,
+        "medianMs": 17.21985,
+        "p95Ms": 17.6455,
+        "maxMs": 17.6455,
+        "over33ms": 0
+      },
+      {
+        "case": "form",
+        "phase": "idle",
+        "version": "new",
+        "n": 20,
+        "medianMs": 0.84935,
+        "p95Ms": 1.2984,
+        "maxMs": 1.9797,
+        "over33ms": 0
+      },
+      {
+        "case": "c",
+        "phase": "type",
+        "version": "old",
+        "n": 64,
+        "medianMs": 10.09435,
+        "p95Ms": 13.1649,
+        "maxMs": 13.7386,
+        "over33ms": 0
+      },
+      {
+        "case": "c",
+        "phase": "delete",
+        "version": "old",
+        "n": 64,
+        "medianMs": 10.2476,
+        "p95Ms": 13.1391,
+        "maxMs": 14.9699,
+        "over33ms": 0
+      },
+      {
+        "case": "c",
+        "phase": "wheel",
+        "version": "old",
+        "n": 64,
+        "medianMs": 3.7746500000000003,
+        "p95Ms": 5.7078,
+        "maxMs": 6.8498,
+        "over33ms": 0
+      },
+      {
+        "case": "c",
+        "phase": "idle",
+        "version": "old",
+        "n": 24,
+        "medianMs": 1.6879,
+        "p95Ms": 3.5694,
+        "maxMs": 5.8862,
+        "over33ms": 0
+      },
+      {
+        "case": "c",
+        "phase": "type",
+        "version": "new",
+        "n": 64,
+        "medianMs": 9.87575,
+        "p95Ms": 11.587,
+        "maxMs": 12.8353,
+        "over33ms": 0
+      },
+      {
+        "case": "c",
+        "phase": "delete",
+        "version": "new",
+        "n": 64,
+        "medianMs": 9.7797,
+        "p95Ms": 13.2443,
+        "maxMs": 15.2719,
+        "over33ms": 0
+      },
+      {
+        "case": "c",
+        "phase": "wheel",
+        "version": "new",
+        "n": 64,
+        "medianMs": 3.4809,
+        "p95Ms": 5.9024,
+        "maxMs": 12.1469,
+        "over33ms": 0
+      },
+      {
+        "case": "c",
+        "phase": "idle",
+        "version": "new",
+        "n": 24,
+        "medianMs": 1.2293500000000002,
+        "p95Ms": 1.8141,
+        "maxMs": 4.6633,
+        "over33ms": 0
+      },
+      {
+        "case": "tabs",
+        "phase": "type",
+        "version": "old",
+        "n": 64,
+        "medianMs": 11.42435,
+        "p95Ms": 13.9971,
+        "maxMs": 16.4167,
+        "over33ms": 0
+      },
+      {
+        "case": "tabs",
+        "phase": "delete",
+        "version": "old",
+        "n": 64,
+        "medianMs": 11.44145,
+        "p95Ms": 15.176,
+        "maxMs": 16.9355,
+        "over33ms": 0
+      },
+      {
+        "case": "tabs",
+        "phase": "wheel",
+        "version": "old",
+        "n": 64,
+        "medianMs": 4.35505,
+        "p95Ms": 6.8043,
+        "maxMs": 7.2776,
+        "over33ms": 0
+      },
+      {
+        "case": "tabs",
+        "phase": "idle",
+        "version": "old",
+        "n": 24,
+        "medianMs": 1.94925,
+        "p95Ms": 3.565,
+        "maxMs": 4.2101,
+        "over33ms": 0
+      },
+      {
+        "case": "tabs",
+        "phase": "type",
+        "version": "new",
+        "n": 64,
+        "medianMs": 10.82465,
+        "p95Ms": 14.0089,
+        "maxMs": 15.9393,
+        "over33ms": 0
+      },
+      {
+        "case": "tabs",
+        "phase": "delete",
+        "version": "new",
+        "n": 64,
+        "medianMs": 11.031600000000001,
+        "p95Ms": 13.5011,
+        "maxMs": 15.7134,
+        "over33ms": 0
+      },
+      {
+        "case": "tabs",
+        "phase": "wheel",
+        "version": "new",
+        "n": 64,
+        "medianMs": 3.8560999999999996,
+        "p95Ms": 6.0723,
+        "maxMs": 6.3651,
+        "over33ms": 0
+      },
+      {
+        "case": "tabs",
+        "phase": "idle",
+        "version": "new",
+        "n": 24,
+        "medianMs": 1.3427,
+        "p95Ms": 2.9237,
+        "maxMs": 3.3968,
+        "over33ms": 0
+      }
+    ],
+    "derived": [
+      {
+        "cases": [
+          "form",
+          "fine"
+        ],
+        "phase": "select",
+        "old": {
+          "n": 128,
+          "median": 9.9389,
+          "p95": 12.7174,
+          "max": 24.5123,
+          "over33": 0
+        },
+        "new": {
+          "n": 128,
+          "median": 6.8477,
+          "p95": 8.9993,
+          "max": 10.6928,
+          "over33": 0
+        }
+      },
+      {
+        "cases": [
+          "form",
+          "fine"
+        ],
+        "phase": "release",
+        "old": {
+          "n": 128,
+          "median": 5.9879999999999995,
+          "p95": 7.6974,
+          "max": 10.0395,
+          "over33": 0
+        },
+        "new": {
+          "n": 128,
+          "median": 2.3289,
+          "p95": 3.4705,
+          "max": 4.2227,
+          "over33": 0
+        }
+      },
+      {
+        "cases": [
+          "form",
+          "fine"
+        ],
+        "phase": "click",
+        "old": {
+          "n": 128,
+          "median": 16.02545,
+          "p95": 19.6265,
+          "max": 29.5928,
+          "over33": 0
+        },
+        "new": {
+          "n": 128,
+          "median": 9.257000000000001,
+          "p95": 11.4797,
+          "max": 13.742799999999999,
+          "over33": 0
+        }
+      },
+      {
+        "cases": [
+          "fine"
+        ],
+        "phase": "drag",
+        "old": {
+          "n": 64,
+          "median": 3.2460500000000003,
+          "p95": 4.5342,
+          "max": 6.6564,
+          "over33": 0
+        },
+        "new": {
+          "n": 64,
+          "median": 1.29725,
+          "p95": 4.4166,
+          "max": 9.743,
+          "over33": 0
+        }
+      },
+      {
+        "cases": [
+          "form"
+        ],
+        "phase": "drag",
+        "old": {
+          "n": 64,
+          "median": 3.56915,
+          "p95": 5.6233,
+          "max": 6.6744,
+          "over33": 0
+        },
+        "new": {
+          "n": 64,
+          "median": 3.77095,
+          "p95": 6.8831,
+          "max": 8.5693,
+          "over33": 0
+        }
+      },
+      {
+        "cases": [
+          "xl"
+        ],
+        "phase": "type",
+        "old": {
+          "n": 64,
+          "median": 11.224599999999999,
+          "p95": 15.3747,
+          "max": 17.934,
+          "over33": 0
+        },
+        "new": {
+          "n": 64,
+          "median": 10.7079,
+          "p95": 13.2189,
+          "max": 15.0116,
+          "over33": 0
+        }
+      },
+      {
+        "cases": [
+          "xl"
+        ],
+        "phase": "delete",
+        "old": {
+          "n": 64,
+          "median": 11.19985,
+          "p95": 14.7592,
+          "max": 16.4667,
+          "over33": 0
+        },
+        "new": {
+          "n": 64,
+          "median": 10.561599999999999,
+          "p95": 13.4937,
+          "max": 14.4948,
+          "over33": 0
+        }
+      },
+      {
+        "cases": [
+          "xl"
+        ],
+        "phase": "wheel",
+        "old": {
+          "n": 64,
+          "median": 4.1797,
+          "p95": 6.5622,
+          "max": 6.8436,
+          "over33": 0
+        },
+        "new": {
+          "n": 64,
+          "median": 3.7301,
+          "p95": 6.4398,
+          "max": 7.7862,
+          "over33": 0
+        }
+      },
+      {
+        "cases": [
+          "auto"
+        ],
+        "phase": "type",
+        "old": {
+          "n": 64,
+          "median": 12.20235,
+          "p95": 13.9709,
+          "max": 17.9989,
+          "over33": 0
+        },
+        "new": {
+          "n": 64,
+          "median": 11.32525,
+          "p95": 17.8757,
+          "max": 37.3447,
+          "over33": 1
+        }
+      },
+      {
+        "cases": [
+          "auto"
+        ],
+        "phase": "delete",
+        "old": {
+          "n": 64,
+          "median": 12.167950000000001,
+          "p95": 15.2754,
+          "max": 16.5478,
+          "over33": 0
+        },
+        "new": {
+          "n": 64,
+          "median": 11.47305,
+          "p95": 14.2956,
+          "max": 15.6093,
+          "over33": 0
+        }
+      },
+      {
+        "cases": [
+          "auto"
+        ],
+        "phase": "wheel",
+        "old": {
+          "n": 64,
+          "median": 4.47205,
+          "p95": 6.808,
+          "max": 7.153,
+          "over33": 0
+        },
+        "new": {
+          "n": 64,
+          "median": 4.0059000000000005,
+          "p95": 6.6391,
+          "max": 6.8697,
+          "over33": 0
+        }
+      },
+      {
+        "cases": [
+          "tabs"
+        ],
+        "phase": "type",
+        "old": {
+          "n": 64,
+          "median": 11.42435,
+          "p95": 13.9971,
+          "max": 16.4167,
+          "over33": 0
+        },
+        "new": {
+          "n": 64,
+          "median": 10.82465,
+          "p95": 14.0089,
+          "max": 15.9393,
+          "over33": 0
+        }
+      },
+      {
+        "cases": [
+          "tabs"
+        ],
+        "phase": "delete",
+        "old": {
+          "n": 64,
+          "median": 11.44145,
+          "p95": 15.176,
+          "max": 16.9355,
+          "over33": 0
+        },
+        "new": {
+          "n": 64,
+          "median": 11.031600000000001,
+          "p95": 13.5011,
+          "max": 15.7134,
+          "over33": 0
+        }
+      },
+      {
+        "cases": [
+          "tabs"
+        ],
+        "phase": "wheel",
+        "old": {
+          "n": 64,
+          "median": 4.35505,
+          "p95": 6.8043,
+          "max": 7.2776,
+          "over33": 0
+        },
+        "new": {
+          "n": 64,
+          "median": 3.8560999999999996,
+          "p95": 6.0723,
+          "max": 6.3651,
+          "over33": 0
+        }
+      },
+      {
+        "cases": [
+          "c"
+        ],
+        "phase": "type",
+        "old": {
+          "n": 64,
+          "median": 10.09435,
+          "p95": 13.1649,
+          "max": 13.7386,
+          "over33": 0
+        },
+        "new": {
+          "n": 64,
+          "median": 9.87575,
+          "p95": 11.587,
+          "max": 12.8353,
+          "over33": 0
+        }
+      },
+      {
+        "cases": [
+          "c"
+        ],
+        "phase": "delete",
+        "old": {
+          "n": 64,
+          "median": 10.2476,
+          "p95": 13.1391,
+          "max": 14.9699,
+          "over33": 0
+        },
+        "new": {
+          "n": 64,
+          "median": 9.7797,
+          "p95": 13.2443,
+          "max": 15.2719,
+          "over33": 0
+        }
+      },
+      {
+        "cases": [
+          "c"
+        ],
+        "phase": "wheel",
+        "old": {
+          "n": 64,
+          "median": 3.7746500000000003,
+          "p95": 5.7078,
+          "max": 6.8498,
+          "over33": 0
+        },
+        "new": {
+          "n": 64,
+          "median": 3.4809,
+          "p95": 5.9024,
+          "max": 12.1469,
+          "over33": 0
+        }
+      },
+      {
+        "cases": [
+          "form",
+          "fine"
+        ],
+        "phase": "begin",
+        "old": {
+          "n": 4,
+          "median": 9.57875,
+          "p95": 10.3787,
+          "max": 10.3787,
+          "over33": 0
+        },
+        "new": {
+          "n": 4,
+          "median": 6.67525,
+          "p95": 7.0484,
+          "max": 7.0484,
+          "over33": 0
+        }
+      },
+      {
+        "cases": [
+          "form",
+          "fine"
+        ],
+        "phase": "first",
+        "old": {
+          "n": 4,
+          "median": 3.7052,
+          "p95": 3.8932,
+          "max": 3.8932,
+          "over33": 0
+        },
+        "new": {
+          "n": 4,
+          "median": 7.24025,
+          "p95": 9.743,
+          "max": 9.743,
+          "over33": 0
+        }
+      },
+      {
+        "cases": [
+          "form",
+          "fine"
+        ],
+        "phase": "pressFirst",
+        "old": {
+          "n": 4,
+          "median": 13.33015,
+          "p95": 14.1795,
+          "max": 14.1795,
+          "over33": 0
+        },
+        "new": {
+          "n": 4,
+          "median": 13.9155,
+          "p95": 16.7914,
+          "max": 16.7914,
+          "over33": 0
+        }
+      },
+      {
+        "cases": [
+          "form",
+          "fine"
+        ],
+        "phase": "drop",
+        "old": {
+          "n": 4,
+          "median": 16.6903,
+          "p95": 19.9172,
+          "max": 19.9172,
+          "over33": 0
+        },
+        "new": {
+          "n": 4,
+          "median": 18.22515,
+          "p95": 19.4321,
+          "max": 19.4321,
+          "over33": 0
+        }
+      }
+    ],
+    "autoFollowup": {
+      "reason": "The first two paired rounds had a higher automatic xlang input P95. Two additional alternating pairs were collected and pooled with all earlier samples. Original results kept above.",
+      "raw": {
+        "path": "F:/CodexBuilds/xide-smooth-20261214/lastpairs/auto-extra.json",
+        "sha256": "79bde766d2d2ea66c1c036d70406a43f7eeb1707818d7f983bbbd03de82f8a9d",
+        "bytes": 7716
+      },
+      "results": [
+        {
+          "cases": [
+            "auto"
+          ],
+          "phase": "type",
+          "old": {
+            "n": 128,
+            "median": 11.67905,
+            "p95": 14.3254,
+            "max": 17.9989,
+            "over33": 0
+          },
+          "new": {
+            "n": 128,
+            "median": 11.520800000000001,
+            "p95": 15.1794,
+            "max": 37.3447,
+            "over33": 1
+          }
+        },
+        {
+          "cases": [
+            "auto"
+          ],
+          "phase": "delete",
+          "old": {
+            "n": 128,
+            "median": 11.990549999999999,
+            "p95": 14.943,
+            "max": 16.5478,
+            "over33": 0
+          },
+          "new": {
+            "n": 128,
+            "median": 11.46105,
+            "p95": 13.9531,
+            "max": 15.6093,
+            "over33": 0
+          }
+        },
+        {
+          "cases": [
+            "auto"
+          ],
+          "phase": "wheel",
+          "old": {
+            "n": 128,
+            "median": 4.48165,
+            "p95": 7.0105,
+            "max": 7.6626,
+            "over33": 0
+          },
+          "new": {
+            "n": 128,
+            "median": 4.0908,
+            "p95": 6.508,
+            "max": 6.9786,
+            "over33": 0
+          }
+        }
+      ]
+    }
+  },
+  "documentation": {
+    "path": "ide/docs/interaction-latency.md",
+    "sha256": "bb42a150c3992796ece683d36625f81e9feab90ca19bff9731591199b53acec5",
+    "bytes": 17588
+  },
+  "installedRender": {
+    "form": {
+      "exit": 0,
+      "logSha256": "80813c9c1bf247a4950d8f98cf6d479ed814b7be7a24e9909c1d348b87e6853e",
+      "screenshotSha256": "3f2360babae8e0bad6c1a0b49406b474fdccc34ba8ab50d430e680734648f763",
+      "framesMinimum": 24
+    },
+    "wide": {
+      "exit": 0,
+      "logSha256": "80813c9c1bf247a4950d8f98cf6d479ed814b7be7a24e9909c1d348b87e6853e",
+      "screenshotSha256": "70f22edd1d5a7829fc683d0e3179d8b0a46c5a1800e0c3bff0b091d6e2739fc9",
+      "framesMinimum": 24
+    },
+    "xl": {
+      "exit": 0,
+      "logSha256": "80813c9c1bf247a4950d8f98cf6d479ed814b7be7a24e9909c1d348b87e6853e",
+      "screenshotSha256": "31c4d797351b6fc175f6c4464ca16b378c743caaddcd95f6994d9d5c7baafe0e",
+      "framesMinimum": 24
+    }
+  },
+  "status": "installed-locally",
+  "program": {
+    "path": "release/win_x64/xlang_ide.exe",
+    "sha256": "f4c3ee3fc18df3851fa35bfe37c53e796f3c3ede10357afb1ee4689b22367c79",
+    "bytes": 5246710
+  }
+}

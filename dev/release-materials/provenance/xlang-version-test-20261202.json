@@ -1,0 +1,122 @@
+{
+  "date": "2026-12-02",
+  "sourceRevision": "9ac7cb783acd1554af8a6dd49c73af2eee1743ed",
+  "product": {
+    "version": "0.6.2",
+    "versionCode": 1538,
+    "versionCodeHex": "0x00000602"
+  },
+  "embeddingAbi": 1,
+  "xrtRevision": "e2ceb59a0fa16f71c6291056a77b394903abd920",
+  "compilerOptimization": "-O2",
+  "scope": "Local CLI, compiler and runtime libraries, import definitions and matched SDK headers",
+  "externalPublishPerformed": false,
+  "platforms": {
+    "win_x64": {
+      "suites": {
+        "version": {
+          "path": "F:\\xlv-20261202\\build\\validation\\version\\results.json",
+          "checks": 14,
+          "sha256": "59f0a30a40188a55f5c92e2883712dd2293be8f32c8f1e0557b0c94da46dd0a7"
+        },
+        "runtime": {
+          "path": "F:\\xlv-20261202\\build\\validation\\runtime\\results.json",
+          "checks": 10,
+          "sha256": "c69462f373e013fc4c9dee60487b8f579ac0a3590984c39faea81b287e599b2b"
+        },
+        "delivery": {
+          "path": "F:\\xlv-20261202\\build\\validation\\delivery\\results.json",
+          "checks": 17,
+          "sha256": "6710913d76d8cfffc94869eb5b7f463cd08cbb7cc765dc784bcce78deee9eea2"
+        },
+        "sdk": {
+          "path": "F:\\xlv-20261202\\build\\validation\\sdk\\results.json",
+          "checks": 0,
+          "sha256": "53f481099b7ec2510b00287f729b3b1c36dbf7bb05fc635e676fd28df345c850"
+        }
+      },
+      "products": [
+        {
+          "path": "release/win_x64/xl.exe",
+          "sha256": "ff7e5c7d531a7a157e262b341cea39fbed472d57722f1f4f610cccb45345ba1d",
+          "bytes": 72704
+        },
+        {
+          "path": "release/win_x64/xl.dll",
+          "sha256": "40f219aa9f2b0cdc73e397939bba974325181865bca3d636d9db51803e82f341",
+          "bytes": 15567872
+        },
+        {
+          "path": "release/win_x64/xlc.dll",
+          "sha256": "af062d1e2066000ae2b5349cd7c12698704a90ae28b8cf7a04bf9cfe0229d218",
+          "bytes": 21868032
+        },
+        {
+          "path": "release/win_x64/xl.def",
+          "sha256": "cc61170df948af530c1bf2f2389bcfcb94b79d9ca318e5aed88c025b2fdc3b7d",
+          "bytes": 246055
+        },
+        {
+          "path": "release/win_x64/xlc.def",
+          "sha256": "9014146f6dc03285a9897f4bf9e694698038c4c93adb7fa202873e8f44ed8001",
+          "bytes": 247074
+        }
+      ],
+      "updatedSdkHeaders": 49,
+      "sdkManifest": {
+        "path": "F:\\xlv-20261202\\build\\validation\\sdk\\installed-header-set.json",
+        "sha256": "4eb947223a70329cf3aeb9afe5115bd80555af1a7bb77b2f7e69b70df1cb6b4f"
+      },
+      "rollbackDirectory": "F:\\xlv-20261202\\previous-runtime\\win_x64",
+      "installedVersionVerified": true
+    },
+    "linux_x64": {
+      "suites": {
+        "version": {
+          "path": "\\\\wsl.localhost\\Ubuntu\\var\\tmp\\xlang-validation\\version-test-20261202-9ac7cb783\\build\\validation\\version\\results.json",
+          "checks": 9,
+          "sha256": "97abdb5cdeb9eeae0b2a86fa5f8c18b6d432171038dbc8978480190d8ac587ed"
+        },
+        "runtime": {
+          "path": "\\\\wsl.localhost\\Ubuntu\\var\\tmp\\xlang-validation\\version-test-20261202-9ac7cb783\\build\\validation\\runtime\\results.json",
+          "checks": 12,
+          "sha256": "27b8f840aee67abe198cfc7c0e18c48c1914e06224d5783f34a23498b2a09436"
+        },
+        "delivery": {
+          "path": "\\\\wsl.localhost\\Ubuntu\\var\\tmp\\xlang-validation\\version-test-20261202-9ac7cb783\\build\\validation\\delivery\\results.json",
+          "checks": 17,
+          "sha256": "3de539491b18b89a065b6eea3832b9f9ae74b825c7ff9b03b5122d355ff0d30c"
+        },
+        "sdk": {
+          "path": "\\\\wsl.localhost\\Ubuntu\\var\\tmp\\xlang-validation\\version-test-20261202-9ac7cb783\\build\\validation\\sdk\\results.json",
+          "checks": 0,
+          "sha256": "9de6d9c19c1881464919de89a1436fc8053ae632a87da958cbc4025a28948766"
+        }
+      },
+      "products": [
+        {
+          "path": "release/linux_x64/xl",
+          "sha256": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+          "bytes": 47224
+        },
+        {
+          "path": "release/linux_x64/libxl.so",
+          "sha256": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+          "bytes": 16784568
+        },
+        {
+          "path": "release/linux_x64/libxlc.so",
+          "sha256": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907",
+          "bytes": 22924760
+        }
+      ],
+      "updatedSdkHeaders": 49,
+      "sdkManifest": {
+        "path": "\\\\wsl.localhost\\Ubuntu\\var\\tmp\\xlang-validation\\version-test-20261202-9ac7cb783\\build\\validation\\sdk\\installed-header-set.json",
+        "sha256": "a740f9df5b8d2ccd4a94ea17294921140483c60a23fd78b8758b8ea54d22aa31"
+      },
+      "rollbackDirectory": "F:\\xlv-20261202\\previous-runtime\\linux_x64",
+      "installedVersionVerified": true
+    }
+  }
+}

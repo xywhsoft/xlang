@@ -1,0 +1,952 @@
+{
+  "schema": 1,
+  "scope": "Local Windows GUI only. Reuse the live manual-layout designer preview on eligible selections and geometry changes. Cache isolated C edits and avoid redundant C and xlang fold updates.",
+  "externalPublishPerformed": false,
+  "baseDelivery": "dev/release-materials/provenance/xlang-ide-canvas-light-20261214.json",
+  "baseSourceCommit": "a48d32838a38c3b48588fdd8a87fa1621a962cc0",
+  "sourceChanges": [
+    {
+      "path": "ide/src/designer/uid/uid_editor.c",
+      "bytes": 427504,
+      "sha256": "9e50a940047abb398e390869b5dbbfde8e52e32e30c54ebc131bc5564ccee826"
+    },
+    {
+      "path": "ide/src/lang/languages.c",
+      "bytes": 28121,
+      "sha256": "2086ae978e4ae9b15076485d90b80ddca39af6af8e62c982987a17a8121c0f25"
+    },
+    {
+      "path": "ide/src/lang/xlang_edit_lexer.inc",
+      "bytes": 7088,
+      "sha256": "e4a6fcfda147303e9a6ad6ca15cc15a1281af059a9a29c914dcacebfcd125a46"
+    }
+  ],
+  "testSource": {
+    "path": "ide/tests/form_view_test.c",
+    "bytes": 1861223,
+    "sha256": "0a401da5e5d9adbb192cac546096c173c991e792f0942073acebab1023d5ef64"
+  },
+  "previousGui": {
+    "path": "F:/CodexBuilds/xide-latency-20261214/previous/xlang_ide.exe",
+    "bytes": 5230752,
+    "sha256": "d2a6a12fb37c6fe0fec2d5a65d07aad195d294165d4ced327471fd8a31c0a25e"
+  },
+  "configuration": "Release",
+  "buildInputs": {
+    "path": "F:/CodexBuilds/xide-latency-20261214/candidate/ide/build/Release/gui-candidate-build-inputs.json",
+    "bytes": 262587,
+    "sha256": "78cf242dfc8d159bf7303885d9e317738a4d1d0cc2d3a4141657c110a5e38e57"
+  },
+  "baseBuildInputs": {
+    "path": "F:/CodexBuilds/xide-canvas-light-20261214/candidate/ide/build/Release/gui-candidate-build-inputs.json",
+    "bytes": 268147,
+    "sha256": "fea3eccea705ab390696fd1cd4a33eec4d45f85d38df1371807e4418f9f8a621"
+  },
+  "inputCount": 1375,
+  "inlayHintsEnabled": true,
+  "runtimeLibrary": {
+    "path": "release/win_x64/xlang_ide_xge.dll",
+    "bytes": 12768434,
+    "sha256": "7ab573ff15b43bfae1effb2b20a5ae87c572810d666f0871f80a0f3beab5b594"
+  },
+  "languageServer": {
+    "path": "release/win_x64/xlang-ls.exe",
+    "bytes": 11844832,
+    "sha256": "1579709806fc8c01ab91f3239f35e1f8dae1e37d869b78d78b6fb791a85bf4ac"
+  },
+  "formViewTests": {
+    "default": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-latency-20261214/verified/default-run.log",
+        "bytes": 6874,
+        "sha256": "5533e2ff23a8b27c16854e40ec5738a4be65aa4ea39f62ef817f1d779f561b62"
+      }
+    },
+    "canvas-arrange": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-latency-20261214/verified/canvas-arrange-run.log",
+        "bytes": 407,
+        "sha256": "d6459d5833cca7125e2591f91c0ec0b62c4d52fa46a7ffb0eb0a50ae7c82e9d2"
+      }
+    },
+    "canvas-stacking": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-latency-20261214/verified/canvas-stacking-run.log",
+        "bytes": 298,
+        "sha256": "9729c87909a102ab62c9b30accb0b3afe7c111fcb61eba10d35baa33238b5abf"
+      }
+    },
+    "child-placement": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-latency-20261214/verified/child-placement-run.log",
+        "bytes": 818,
+        "sha256": "71aac4fa21454f470386a7b3fa8251681d7ec8c63430026247ea08276402f108"
+      }
+    },
+    "legacy-fill": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-latency-20261214/verified/legacy-fill-run.log",
+        "bytes": 191,
+        "sha256": "264c6cd7b7c0a0170c6b385fcbd993e82fd2d1c077341328337e5b824399cd69"
+      }
+    },
+    "popup": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-latency-20261214/verified/popup-run.log",
+        "bytes": 397,
+        "sha256": "bc0f904599452df62f7eb53e682bf424bfaca5e9faefcf1b4b6ef5c0947c39ba"
+      }
+    },
+    "section-drop": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-latency-20261214/verified/section-drop-run.log",
+        "bytes": 332,
+        "sha256": "99214755118e3c957cd5970a40a3494d43c22d3c2e07e4d481cb3e5fe9841dc0"
+      }
+    },
+    "scalar-canvas": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-latency-20261214/verified/scalar-canvas-run.log",
+        "bytes": 192,
+        "sha256": "e05bcc76873ce009a7476562af42d8dd197a40c75ea90332ae8c24ea8e3ff371"
+      }
+    },
+    "common": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-latency-20261214/verified/common-run.log",
+        "bytes": 890,
+        "sha256": "b01a6021f3eeedc68c9b9e33e0bebfb0ce34c1c31370f364b2b1b3f5d49c55be"
+      }
+    },
+    "toolbox-gallery": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-latency-20261214/verified/toolbox-gallery-run.log",
+        "bytes": 2142,
+        "sha256": "ad08291b65f3235af93fd2e010e155396e752356d3443d2e3e7fc136337844a1"
+      }
+    },
+    "canvas-clipboard": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-latency-20261214/verified/canvas-clipboard-run.log",
+        "bytes": 182,
+        "sha256": "e9b3213a3df9de5abaff15cc655ebdc38b6c801c89e22e937fc9a5928b3ecebe"
+      }
+    },
+    "canvas-spacing": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-latency-20261214/verified/canvas-spacing-run.log",
+        "bytes": 365,
+        "sha256": "eb0e8602c8eb0c0c93eb95c91396ff3d38fc738f2eade670d6c997b3960996a7"
+      }
+    },
+    "window": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-latency-20261214/verified/window-run.log",
+        "bytes": 870,
+        "sha256": "25720f3c2445d57c0f1c0bbcaa610386afb9ff7270fdc679141f7ff933b77b74"
+      }
+    },
+    "startup-viewports": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-latency-20261214/verified/startup-viewports-run.log",
+        "bytes": 104,
+        "sha256": "bd4d80ccfeba0759dac663f63582c37665755a5bed008be979e113703d28baec"
+      }
+    },
+    "dock-window-origins": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-latency-20261214/verified/dock-window-origins-run.log",
+        "bytes": 204,
+        "sha256": "b8d25e110c4f3b4dbf7ae454ed267e91c5e31c5f2fcef7568f68679e822a41f1"
+      }
+    }
+  },
+  "testLink": {
+    "path": "F:/CodexBuilds/xide-latency-20261214/verified/form_view_test.rsp",
+    "bytes": 21832,
+    "sha256": "34614a27b917ee12b8d0005ce2a9aade4a1a239d580fdeba090c46f219ad7522"
+  },
+  "testBuild": "Release GUI candidate objects and matched runtime. The language refresh test includes the implementation for allocation fault injection. The form test harness uses -O0 with the Release objects.",
+  "candidateRender": {
+    "form": {
+      "exit": 0,
+      "logSha256": "80813c9c1bf247a4950d8f98cf6d479ed814b7be7a24e9909c1d348b87e6853e",
+      "screenshotSha256": "3f2360babae8e0bad6c1a0b49406b474fdccc34ba8ab50d430e680734648f763",
+      "framesMinimum": 24
+    },
+    "wide": {
+      "exit": 0,
+      "logSha256": "80813c9c1bf247a4950d8f98cf6d479ed814b7be7a24e9909c1d348b87e6853e",
+      "screenshotSha256": "70f22edd1d5a7829fc683d0e3179d8b0a46c5a1800e0c3bff0b091d6e2739fc9",
+      "framesMinimum": 24
+    },
+    "xl": {
+      "exit": 0,
+      "logSha256": "80813c9c1bf247a4950d8f98cf6d479ed814b7be7a24e9909c1d348b87e6853e",
+      "screenshotSha256": "9a59dbcf4b417df62e8ac4f9fdc116f7642a363ed410b760936e63968557a44a",
+      "framesMinimum": 24
+    }
+  },
+  "verification": "Verified live preview and property grid across eight resize directions, undo, placement, layout, scrolling and clipping. Checked C and xlang input, click focus, deletion, undo, IME, minimap, highlighting and fold equivalence with full providers. Bounded hidden GUI launches use isolated settings.",
+  "exampleImage": {
+    "path": "F:/CodexBuilds/xide-latency-20261214/preview/selection.png",
+    "bytes": 81310,
+    "sha256": "d18f4ef477a819fed0ab56ff882168f996373fd4971dc39531a90b1b9f7ffee3"
+  },
+  "exampleNote": "Offscreen fixture uses Chinese text and a Chinese UI font for the selection example.",
+  "installedImage": "F:/CodexBuilds/xide-latency-20261214/installed-check-wide/frame.png",
+  "editorTests": {
+    "language_refresh_test": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-latency-20261214/matched/language_refresh_test-run.log",
+        "bytes": 294,
+        "sha256": "a2ebe81f53601790b363929b14762e83609faf15f2273415dcd602c783a5a8df"
+      },
+      "source": {
+        "path": "F:/CodexBuilds/xide-latency-20261214/candidate/ide/tests/language_refresh_test.c",
+        "bytes": 21410,
+        "sha256": "76170d33d4b4bcbd62dcdc05a407aefeb191a4fea2341b0e73db0c6c3fd6bfb1"
+      }
+    },
+    "language_test": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-latency-20261214/matched/language_test-run.log",
+        "bytes": 158,
+        "sha256": "c190ce869518fb92629f8220bcf13f8b814b7b13994e09b79f223ebfbaaed85f"
+      },
+      "source": {
+        "path": "F:/CodexBuilds/xide-latency-20261214/candidate/ide/tests/language_test.c",
+        "bytes": 7539,
+        "sha256": "d18b5ff134ee95cd33cf4ee008eb54a800c611aa38636e5b7a6a46ae929bf44c"
+      }
+    },
+    "data_language_test": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-latency-20261214/matched/data_language_test-run.log",
+        "bytes": 181,
+        "sha256": "14978ca21b96e4c882484d518b8ba0fe5a2adc5b1cf9e051a5e416eb55a32752"
+      },
+      "source": {
+        "path": "F:/CodexBuilds/xide-latency-20261214/candidate/ide/tests/data_language_test.c",
+        "bytes": 6865,
+        "sha256": "2c9e1b5dac17028e59b73792aa73fdfa8e9951443e50e12dcdd30ae16a10a47d"
+      }
+    },
+    "editor_view_test": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-latency-20261214/matched/editor_view_test-run.log",
+        "bytes": 225,
+        "sha256": "4d508004fb235d83f8364d1001f6fc932c4ff3e918a92f554fea8058b8f57075"
+      },
+      "source": {
+        "path": "F:/CodexBuilds/xide-latency-20261214/candidate/ide/tests/editor_view_test.c",
+        "bytes": 9501,
+        "sha256": "0656d636dd5977e0b65bc533156fc30b2ccb739c876c985c5aa666a6306d3e08"
+      }
+    },
+    "input_test": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-latency-20261214/matched/input_test-run.log",
+        "bytes": 302,
+        "sha256": "d992b451c3b31e7ddd85ed2d1da08c97c7ed3e8c1b7fb3bf5ca8fbd44164c9c0"
+      },
+      "source": {
+        "path": "F:/CodexBuilds/xide-latency-20261214/candidate/ide/tests/input_test.c",
+        "bytes": 18693,
+        "sha256": "3ba449dd1abc04c8f2591e744a159052e8291a02c3e0a5318916d2e0e537e5b0"
+      }
+    },
+    "document_test": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-latency-20261214/matched/document_test-run.log",
+        "bytes": 279,
+        "sha256": "a1918de92089888206131abc8c527dca305a087aa76d7a7297f0dbfe8aae2adb"
+      },
+      "source": {
+        "path": "F:/CodexBuilds/xide-latency-20261214/candidate/ide/tests/document_test.c",
+        "bytes": 13848,
+        "sha256": "90cadc7208fb599fb2e0686e79586b1063ed31b9b1bc2a0370c655b907f7e0e4"
+      }
+    },
+    "document_sync_test": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-latency-20261214/matched/document_sync_test-run.log",
+        "bytes": 202,
+        "sha256": "82f2e59f24f866a98bd691f6ba9e0d2c89addf46759979c7a0270bab58ae4053"
+      },
+      "source": {
+        "path": "F:/CodexBuilds/xide-latency-20261214/candidate/ide/tests/document_sync_test.c",
+        "bytes": 16242,
+        "sha256": "d08f04468e4161bf2b87468e1cd6fe0becd769cefcd109cbc4ea9b849ad3ea0b"
+      }
+    },
+    "editor_lsp_coordinates_test": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-latency-20261214/matched/editor_lsp_coordinates_test-run.log",
+        "bytes": 174,
+        "sha256": "6243db4d0eaa86ff6d474e43161252abfb07ba0968ea557d0144e9532ef72f51"
+      },
+      "source": {
+        "path": "F:/CodexBuilds/xide-latency-20261214/candidate/ide/tests/editor_lsp_coordinates_test.c",
+        "bytes": 4325,
+        "sha256": "152e97cdf2c660bbd7275fce1d703fd51ed175fae6e19db236d80718cbcbdaf7"
+      }
+    },
+    "editor_minimap_test": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-latency-20261214/matched/editor_minimap_test-run.log",
+        "bytes": 208,
+        "sha256": "96994d58fbea7846fb8897a754c48c10683de92dfe24b843135613972dd55c7c"
+      },
+      "source": {
+        "path": "F:/CodexBuilds/xide-latency-20261214/candidate/ide/tests/editor_minimap_test.c",
+        "bytes": 7734,
+        "sha256": "08af155b45d7ab71254d506ff04712579b51dbce9877ba67ff75cdb800d80df7"
+      }
+    },
+    "data_language_view_test": {
+      "exit": 0,
+      "log": {
+        "path": "F:/CodexBuilds/xide-latency-20261214/matched/data_language_view_test-run.log",
+        "bytes": 212,
+        "sha256": "10495fab8a0f115ef51a3337ee5545daf84c06a94347a1e61d2c582f12537228"
+      },
+      "source": {
+        "path": "F:/CodexBuilds/xide-latency-20261214/candidate/ide/tests/data_language_view_test.c",
+        "bytes": 6736,
+        "sha256": "57a6becbd242a74e1c606b05640870369c9d6e7389dca33baaea782c83da1f96"
+      }
+    }
+  },
+  "buildLog": {
+    "path": "F:/CodexBuilds/xide-latency-20261214/gui-build.log",
+    "bytes": 288,
+    "sha256": "02c9ef4a1c3e8e06f51bd931f2f0e1bee26886c6a8719602a1f5e76a24d4017f"
+  },
+  "probe": {
+    "path": "ide/tests/interaction_latency_probe.c",
+    "bytes": 5850,
+    "sha256": "b684ecb37be72bb4df04652b75f2d3cdb157c027945fddf7e578630cd1573306"
+  },
+  "runner": {
+    "path": "ide/tools/measure_interaction_latency.py",
+    "bytes": 5755,
+    "sha256": "28162b5e4647ce0c0e5a004b4256c2aeca09243e195d6291e0e7674729aea52b"
+  },
+  "timingScope": "Single paired run on Windows. Hidden 1600x900 workbench, DPI 1, no vsync, eight warmup frames. Each main phase has 32 samples. Wall time in ms includes XUI input, event dispatch and next application frame. Excludes OS queueing, display scanout and startup. Auto diagnostics requested for mid-auto-large.xl only. No timing thresholds.",
+  "benchmarks": {
+    "old": {
+      "summary": {
+        "path": "F:/CodexBuilds/xide-latency-20261214/paired-old/summary.json",
+        "bytes": 7338,
+        "sha256": "f8dc4739871abb854b352c934cbef8a485d508f4e358a3bd28a65469bbdcdcfb"
+      },
+      "status": {
+        "path": "F:/CodexBuilds/xide-latency-20261214/paired-old/mid-auto-large.xl-run/stderr.txt",
+        "bytes": 41,
+        "sha256": "49935f089d0d98eec1b255a7ffc6adedb1c71b99868660e0a9392ffbaf27ea3f"
+      },
+      "languageServerObserved": {
+        "path": "F:/CodexBuilds/xide-latency-20261214/paired-old/lsp-observed.json",
+        "bytes": 154,
+        "sha256": "6ec58f8f724d70a563d9217b19a9c573642c1c67b0bed12d68f97635efa406ec"
+      }
+    },
+    "new": {
+      "summary": {
+        "path": "F:/CodexBuilds/xide-latency-20261214/paired-new/summary.json",
+        "bytes": 7294,
+        "sha256": "90d24adc40e5ac174d7b62269d00104ebf745b19004c85b2efd89f01490776e9"
+      },
+      "status": {
+        "path": "F:/CodexBuilds/xide-latency-20261214/paired-new/mid-auto-large.xl-run/stderr.txt",
+        "bytes": 70,
+        "sha256": "64d06c91083936313e3cd4d747075061728f280e6069a61ed827746c3c57eebf"
+      },
+      "languageServerObserved": {
+        "path": "F:/CodexBuilds/xide-latency-20261214/paired-new/lsp-observed.json",
+        "bytes": 335,
+        "sha256": "98653df7a3f1d8c7d4f5b5fa146a78ed3f7c85b9cae0a16978b3767ad204f4f7"
+      }
+    }
+  },
+  "timingColumns": [
+    "median",
+    "p95 nearest rank",
+    "maximum"
+  ],
+  "timings": [
+    {
+      "case": "mid-large.xl",
+      "phase": "type",
+      "n": 32,
+      "oldMs": [
+        10.339,
+        12.447,
+        15.517
+      ],
+      "newMs": [
+        11.392,
+        17.289,
+        18.959
+      ]
+    },
+    {
+      "case": "mid-large.xl",
+      "phase": "delete",
+      "n": 32,
+      "oldMs": [
+        10.721,
+        12.178,
+        12.945
+      ],
+      "newMs": [
+        11.475,
+        15.156,
+        15.211
+      ]
+    },
+    {
+      "case": "mid-large.xl",
+      "phase": "wheel",
+      "n": 32,
+      "oldMs": [
+        5.292,
+        7.617,
+        7.821
+      ],
+      "newMs": [
+        5.342,
+        7.25,
+        8.902
+      ]
+    },
+    {
+      "case": "mid-large.c",
+      "phase": "type",
+      "n": 32,
+      "oldMs": [
+        64.511,
+        81.542,
+        94.948
+      ],
+      "newMs": [
+        10.82,
+        14.796,
+        15.291
+      ]
+    },
+    {
+      "case": "mid-large.c",
+      "phase": "delete",
+      "n": 32,
+      "oldMs": [
+        67.459,
+        79.352,
+        95.621
+      ],
+      "newMs": [
+        11.785,
+        15.978,
+        16.176
+      ]
+    },
+    {
+      "case": "mid-large.c",
+      "phase": "wheel",
+      "n": 32,
+      "oldMs": [
+        4.666,
+        6.996,
+        7.898
+      ],
+      "newMs": [
+        7.04,
+        9.805,
+        12.934
+      ]
+    },
+    {
+      "case": "form.xform.json",
+      "phase": "select",
+      "n": 32,
+      "oldMs": [
+        214.067,
+        236.254,
+        1842.392
+      ],
+      "newMs": [
+        8.824,
+        11.034,
+        11.182
+      ]
+    },
+    {
+      "case": "form.xform.json",
+      "phase": "release",
+      "n": 32,
+      "oldMs": [
+        216.784,
+        244.626,
+        252.127
+      ],
+      "newMs": [
+        5.165,
+        7.208,
+        7.458
+      ]
+    },
+    {
+      "case": "form.xform.json",
+      "phase": "begin",
+      "n": 1,
+      "oldMs": [
+        201.203,
+        201.203,
+        201.203
+      ],
+      "newMs": [
+        7.526,
+        7.526,
+        7.526
+      ]
+    },
+    {
+      "case": "form.xform.json",
+      "phase": "drag",
+      "n": 32,
+      "oldMs": [
+        227.077,
+        253.397,
+        260.343
+      ],
+      "newMs": [
+        3.939,
+        5.146,
+        5.26
+      ]
+    },
+    {
+      "case": "form.xform.json",
+      "phase": "drop",
+      "n": 1,
+      "oldMs": [
+        238.623,
+        238.623,
+        238.623
+      ],
+      "newMs": [
+        21.745,
+        21.745,
+        21.745
+      ]
+    },
+    {
+      "case": "large.xl",
+      "phase": "type",
+      "n": 32,
+      "oldMs": [
+        14.849,
+        18.107,
+        21.301
+      ],
+      "newMs": [
+        14.84,
+        17.807,
+        18.505
+      ]
+    },
+    {
+      "case": "large.xl",
+      "phase": "delete",
+      "n": 32,
+      "oldMs": [
+        12.944,
+        16.797,
+        17.902
+      ],
+      "newMs": [
+        13.816,
+        22.763,
+        23.416
+      ]
+    },
+    {
+      "case": "large.xl",
+      "phase": "wheel",
+      "n": 32,
+      "oldMs": [
+        6.602,
+        9.407,
+        9.626
+      ],
+      "newMs": [
+        7.036,
+        9.56,
+        10.328
+      ]
+    },
+    {
+      "case": "large.c",
+      "phase": "type",
+      "n": 32,
+      "oldMs": [
+        71.587,
+        84.942,
+        98.154
+      ],
+      "newMs": [
+        11.491,
+        14.118,
+        15.596
+      ]
+    },
+    {
+      "case": "large.c",
+      "phase": "delete",
+      "n": 32,
+      "oldMs": [
+        70.15,
+        85.291,
+        91.586
+      ],
+      "newMs": [
+        11.369,
+        15.418,
+        17.14
+      ]
+    },
+    {
+      "case": "large.c",
+      "phase": "wheel",
+      "n": 32,
+      "oldMs": [
+        5.724,
+        7.211,
+        7.46
+      ],
+      "newMs": [
+        6.253,
+        8.15,
+        10.968
+      ]
+    },
+    {
+      "case": "mid-auto-large.xl",
+      "phase": "type",
+      "n": 32,
+      "oldMs": [
+        13.408,
+        17.829,
+        19.73
+      ],
+      "newMs": [
+        11.152,
+        14.055,
+        14.238
+      ]
+    },
+    {
+      "case": "mid-auto-large.xl",
+      "phase": "delete",
+      "n": 32,
+      "oldMs": [
+        14.076,
+        18.832,
+        19.317
+      ],
+      "newMs": [
+        11.168,
+        15.477,
+        16.152
+      ]
+    },
+    {
+      "case": "mid-auto-large.xl",
+      "phase": "wheel",
+      "n": 32,
+      "oldMs": [
+        6.251,
+        8.481,
+        8.91
+      ],
+      "newMs": [
+        5.89,
+        8.687,
+        8.921
+      ]
+    }
+  ],
+  "codeReplicates": {
+    "method": "Pooled 4 pairs of 32 samples per action at mid-file. Includes first pair above. Alternating old/new then new/old. Same probe binaries and fixtures. One new auto-diagnostics input measured 71.4647 ms, including 65.0131 ms in the frame.",
+    "raw": {
+      "path": "F:/CodexBuilds/xide-latency-20261214/repeats/summary.json",
+      "bytes": 12140,
+      "sha256": "ccf7e32ee3fc2f4eb5258c68f43a4e628b5326f8975a4e78c528fa6d66062e50"
+    },
+    "results": [
+      {
+        "case": "mid-auto-large.xl",
+        "phase": "type",
+        "version": "old",
+        "n": 128,
+        "medianMs": 14.005,
+        "p95Ms": 19.73,
+        "maxMs": 28.4162,
+        "medianDispatchMs": 5.829,
+        "medianFrameMs": 7.955
+      },
+      {
+        "case": "mid-auto-large.xl",
+        "phase": "delete",
+        "version": "old",
+        "n": 128,
+        "medianMs": 13.951,
+        "p95Ms": 19.294,
+        "maxMs": 24.8276,
+        "medianDispatchMs": 5.862,
+        "medianFrameMs": 7.893
+      },
+      {
+        "case": "mid-auto-large.xl",
+        "phase": "wheel",
+        "version": "old",
+        "n": 128,
+        "medianMs": 6.122,
+        "p95Ms": 8.481,
+        "maxMs": 21.1477,
+        "medianDispatchMs": 0.197,
+        "medianFrameMs": 5.897
+      },
+      {
+        "case": "mid-auto-large.xl",
+        "phase": "type",
+        "version": "new",
+        "n": 128,
+        "medianMs": 11.546,
+        "p95Ms": 16.917,
+        "maxMs": 71.4647,
+        "medianDispatchMs": 4.364,
+        "medianFrameMs": 7.147
+      },
+      {
+        "case": "mid-auto-large.xl",
+        "phase": "delete",
+        "version": "new",
+        "n": 128,
+        "medianMs": 11.945,
+        "p95Ms": 16.57,
+        "maxMs": 20.6262,
+        "medianDispatchMs": 4.333,
+        "medianFrameMs": 7.279
+      },
+      {
+        "case": "mid-auto-large.xl",
+        "phase": "wheel",
+        "version": "new",
+        "n": 128,
+        "medianMs": 5.514,
+        "p95Ms": 8.687,
+        "maxMs": 10.2299,
+        "medianDispatchMs": 0.188,
+        "medianFrameMs": 5.333
+      },
+      {
+        "case": "mid-large.xl",
+        "phase": "type",
+        "version": "old",
+        "n": 128,
+        "medianMs": 11.384,
+        "p95Ms": 14.056,
+        "maxMs": 20.4268,
+        "medianDispatchMs": 4.786,
+        "medianFrameMs": 6.384
+      },
+      {
+        "case": "mid-large.xl",
+        "phase": "delete",
+        "version": "old",
+        "n": 128,
+        "medianMs": 11.441,
+        "p95Ms": 14.787,
+        "maxMs": 18.5146,
+        "medianDispatchMs": 4.822,
+        "medianFrameMs": 6.289
+      },
+      {
+        "case": "mid-large.xl",
+        "phase": "wheel",
+        "version": "old",
+        "n": 128,
+        "medianMs": 5.193,
+        "p95Ms": 7.123,
+        "maxMs": 7.8214,
+        "medianDispatchMs": 0.185,
+        "medianFrameMs": 4.974
+      },
+      {
+        "case": "mid-large.xl",
+        "phase": "type",
+        "version": "new",
+        "n": 128,
+        "medianMs": 10.95,
+        "p95Ms": 13.97,
+        "maxMs": 18.9589,
+        "medianDispatchMs": 4.41,
+        "medianFrameMs": 6.562
+      },
+      {
+        "case": "mid-large.xl",
+        "phase": "delete",
+        "version": "new",
+        "n": 128,
+        "medianMs": 10.932,
+        "p95Ms": 14.67,
+        "maxMs": 17.375,
+        "medianDispatchMs": 4.377,
+        "medianFrameMs": 6.417
+      },
+      {
+        "case": "mid-large.xl",
+        "phase": "wheel",
+        "version": "new",
+        "n": 128,
+        "medianMs": 5.015,
+        "p95Ms": 6.974,
+        "maxMs": 9.5522,
+        "medianDispatchMs": 0.187,
+        "medianFrameMs": 4.806
+      },
+      {
+        "case": "mid-large.c",
+        "phase": "type",
+        "version": "old",
+        "n": 128,
+        "medianMs": 67.212,
+        "p95Ms": 102.063,
+        "maxMs": 123.2204,
+        "medianDispatchMs": 61.014,
+        "medianFrameMs": 6.487
+      },
+      {
+        "case": "mid-large.c",
+        "phase": "delete",
+        "version": "old",
+        "n": 128,
+        "medianMs": 70.152,
+        "p95Ms": 100.322,
+        "maxMs": 113.7771,
+        "medianDispatchMs": 62.587,
+        "medianFrameMs": 8.25
+      },
+      {
+        "case": "mid-large.c",
+        "phase": "wheel",
+        "version": "old",
+        "n": 128,
+        "medianMs": 4.989,
+        "p95Ms": 7.85,
+        "maxMs": 9.3987,
+        "medianDispatchMs": 0.179,
+        "medianFrameMs": 4.796
+      },
+      {
+        "case": "mid-large.c",
+        "phase": "type",
+        "version": "new",
+        "n": 128,
+        "medianMs": 10.953,
+        "p95Ms": 15.291,
+        "maxMs": 17.8925,
+        "medianDispatchMs": 4.366,
+        "medianFrameMs": 6.589
+      },
+      {
+        "case": "mid-large.c",
+        "phase": "delete",
+        "version": "new",
+        "n": 128,
+        "medianMs": 11.703,
+        "p95Ms": 15.759,
+        "maxMs": 21.3347,
+        "medianDispatchMs": 4.491,
+        "medianFrameMs": 6.893
+      },
+      {
+        "case": "mid-large.c",
+        "phase": "wheel",
+        "version": "new",
+        "n": 128,
+        "medianMs": 5.984,
+        "p95Ms": 8.709,
+        "maxMs": 12.934,
+        "medianDispatchMs": 0.196,
+        "medianFrameMs": 5.782
+      }
+    ]
+  },
+  "documentation": {
+    "path": "ide/docs/interaction-latency.md",
+    "bytes": 4329,
+    "sha256": "228caa837f9d6493b8edb5d6a638202bb23f90f00f89be7b82b7a7d348071fa4"
+  },
+  "supplementalProfiling": {
+    "phaseLog": {
+      "path": "F:/CodexBuilds/xide-latency-20261214/phase.log",
+      "bytes": 741,
+      "sha256": "c0ccdc8de39754ab10c8a72c64f097d0a5bff249290d639ae44eb19d7d192261"
+    },
+    "scope": "Separate instrumented runs, excluded from pooled results. Frame stage timings included occasional draw spikes. The specific 71.46 ms observation is uninstrumented and its root cause remains unconfirmed."
+  },
+  "snapshot": "Uses the prior installed GUI snapshot plus the three production inputs listed here. Parallel changes in toolchain, tasks and toolchain view excluded.",
+  "installedRender": {
+    "form": {
+      "exit": 0,
+      "logSha256": "80813c9c1bf247a4950d8f98cf6d479ed814b7be7a24e9909c1d348b87e6853e",
+      "screenshotSha256": "3f2360babae8e0bad6c1a0b49406b474fdccc34ba8ab50d430e680734648f763",
+      "framesMinimum": 24
+    },
+    "wide": {
+      "exit": 0,
+      "logSha256": "80813c9c1bf247a4950d8f98cf6d479ed814b7be7a24e9909c1d348b87e6853e",
+      "screenshotSha256": "70f22edd1d5a7829fc683d0e3179d8b0a46c5a1800e0c3bff0b091d6e2739fc9",
+      "framesMinimum": 24
+    },
+    "xl": {
+      "exit": 0,
+      "logSha256": "80813c9c1bf247a4950d8f98cf6d479ed814b7be7a24e9909c1d348b87e6853e",
+      "screenshotSha256": "31c4d797351b6fc175f6c4464ca16b378c743caaddcd95f6994d9d5c7baafe0e",
+      "framesMinimum": 24
+    }
+  },
+  "status": "installed-locally",
+  "program": {
+    "path": "release/win_x64/xlang_ide.exe",
+    "bytes": 5237254,
+    "sha256": "d146c51ab0cd2dbede6bdfc7941158789d83a458355a31314cbb6da72de3db28"
+  }
+}

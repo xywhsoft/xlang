@@ -1,0 +1,102 @@
+{
+  "scope": "Default function and data sections in xlang static archives, opt-in CLI and project final-link section GC, and executed xlang/GCC mixed binaries.",
+  "passed": true,
+  "shippingDelivery": false,
+  "gate": {
+    "path": "D:/GIT/x-lang/tools/check_xlang_project_gc.py",
+    "sha256": "8ebf01f356c82f31cf40279e28d4f4eb5bf9b9d5349f17f0f084056c56378b9b",
+    "bytes": 8310
+  },
+  "staticArchiveRegressionGate": {
+    "path": "D:/GIT/x-lang/tools/check_xlang_static_archive.py",
+    "sha256": "8c6531dc4f031baa47e3db96eb2c8369535ed04dc5ef1223b8617b2f804c68c2",
+    "bytes": 8020
+  },
+  "windowsX64": {
+    "profile": "Focused MinGW CLI and compiler DLL built from current source with the staged compiler VFS.",
+    "gccVersion": "16.2.0",
+    "passed": true,
+    "checks": 36,
+    "report": {
+      "path": "F:/xlang-validation/project-section-gc-20261202/win/report.json",
+      "sha256": "54bc79081c4488bdf8b7f28352104d911f4cf263e7f56d6bb253ec560234ac4d",
+      "bytes": 10870
+    },
+    "images": [
+      {
+        "path": "D:/GIT/x-lang/release/section-gc-win-validation/xl.exe",
+        "sha256": "01ad48987258bf8d85b857dd4fe2cb6a29604b150dacdc49e95093b26fe7d37d",
+        "bytes": 142536
+      },
+      {
+        "path": "D:/GIT/x-lang/release/section-gc-win-validation/xlc.dll",
+        "sha256": "5fb6d8619865abe00886892cb1a974afdc87996ed0453a14da5b48e0fa88b26e",
+        "bytes": 32062884
+      }
+    ],
+    "mixedExecutableBytes": {
+      "plain": 635904,
+      "gcSections": 336384
+    },
+    "staticArchiveRegression": {
+      "entries": 17,
+      "ltoTested": false,
+      "report": {
+        "path": "F:/xlang-validation/project-section-gc-20261202/static-archive-win/report.json",
+        "sha256": "31d08389dda765e36d9da24b6f645b3a45314a0b012313d4df4ef3d8fdb2a12c",
+        "bytes": 7535
+      }
+    }
+  },
+  "linuxX64": {
+    "profile": "WSL current-source CLI, compiler API, XLIR C generator and TinyCC overlay with the existing Linux compiler runtime and VFS.",
+    "gccVersion": "15.2.0",
+    "passed": true,
+    "checks": 36,
+    "report": {
+      "path": "F:/xlang-validation/project-section-gc-20261202/linux-current/report.json",
+      "sha256": "a2be6b81395314378f713a1f455f78818bf2e049d721e23f2fe60bb5b7fcba20",
+      "bytes": 10025
+    },
+    "images": [
+      {
+        "path": "D:/GIT/x-lang/release/section-gc-linux-validation/xl",
+        "sha256": "649487566a716892dc9ea8fb031501e2e047f0b2229e08ffcd5c3bed5b9be7a8",
+        "bytes": 64440
+      },
+      {
+        "path": "D:/GIT/x-lang/release/section-gc-linux-validation/libxl_gc_validation.so",
+        "sha256": "ccaa90e41ba2d9623b4bb18ae4305d68409cd6399edf4076b3be11f81710722c",
+        "bytes": 3836784
+      },
+      {
+        "path": "D:/GIT/x-lang/release/linux_x64/libxlc.so",
+        "sha256": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907",
+        "bytes": 22924760
+      }
+    ],
+    "mixedExecutableBytes": {
+      "plain": 686719,
+      "gcSections": 443080
+    },
+    "staticArchiveRegression": {
+      "entries": 23,
+      "ltoTested": true,
+      "report": {
+        "path": "F:/xlang-validation/project-section-gc-20261202/static-archive-linux-current/report.json",
+        "sha256": "631dfc85c42472be8c4ed254e5191973351f45d8cae5a2e6ef02ec8368d88530",
+        "bytes": 8709
+      }
+    }
+  },
+  "windowsCEnvironment": {
+    "path": "F:/xlang-validation/project-section-gc-20261202/c-environment/report.json",
+    "sha256": "847e8e79746503b3c528d262a457e26e265b56877fb0db0e98cbf70401a028d3",
+    "bytes": 309
+  },
+  "windowsPackageOptionRegression": {
+    "path": "F:/xlang-validation/project-section-gc-20261202/package-options-win/report.json",
+    "sha256": "744424bb4903acac18e7dc74ccf94a511c861970923ea5d0a68e8b252052c496",
+    "bytes": 105966
+  }
+}

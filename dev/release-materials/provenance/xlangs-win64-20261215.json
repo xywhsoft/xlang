@@ -1,0 +1,130 @@
+{
+  "schema": 1,
+  "date": "2026-12-15",
+  "scope": "Windows x64 language server executable rename and paired local installation",
+  "externalPublishPerformed": false,
+  "languageServerVersion": "0.177",
+  "protocolName": "xlang-ls",
+  "linuxExecutable": "xlang-ls",
+  "directory": "release/win_x64",
+  "runtime": {
+    "update.exe": "4524e0bae90385973b57a5333dc19ab8294148f35c3f1e47e512533e4078941b",
+    "xlangs.exe": "ea98461f76884649ee89e8ea804a317f12a2d49d2d0b36d2851b824aaeaa82b7",
+    "xlang_ide.exe": "2907bbd5087a34a84ce987c942d59488a57b0aef9846980d13fa0905a784ee5a",
+    "xlang_ide_xge.dll": "7ab573ff15b43bfae1effb2b20a5ae87c572810d666f0871f80a0f3beab5b594"
+  },
+  "previous": {
+    "update.exe": "4c5266fce0a541b9b96fe92b3d2f7d94598aff3b052e420b08b6d47db5e5c6c2",
+    "xlang_ide.exe": "23c0fe34b504745968caf187453ad467729a439e71650c3297b16735942c930a",
+    "xlang-ls.exe": "1579709806fc8c01ab91f3239f35e1f8dae1e37d869b78d78b6fb791a85bf4ac"
+  },
+  "backup": "ide/build/Release/rename-20261215/publication",
+  "build": {
+    "server": {
+      "path": "ide/build/Release/rename-20261215/server/build-result.json",
+      "bytes": 2438765,
+      "sha256": "bf6100e1fa7088624324fb79fac8351ccda1b18f24f8bfef6d7a03a73ee9cfa3"
+    },
+    "relink": {
+      "path": "ide/build/Release/rename-20261215/server-verified/verify.json",
+      "bytes": 6502,
+      "sha256": "92d44196f9265f617ab4abf09f54082e0c19a63a36aee52c9759878e428007a2"
+    },
+    "gui": {
+      "path": "F:/CodexTestData/xlangs-rename-20261215/matched/ide/build/Release/gui-candidate-build-inputs.json",
+      "bytes": 290007,
+      "sha256": "6af74bee679b44054e8a96ebd29f67f1789d768c76ec6c5d15a2a0388f716e04"
+    },
+    "updater": {
+      "path": "ide/build/Release/rename-20261215/matched-update/build.json",
+      "bytes": 5373,
+      "sha256": "c44979fe737e60f39754aa672be3bf7ab89e0b36c3e59d0ba83979d991a8b5b8"
+    },
+    "publication": {
+      "path": "ide/build/Release/rename-20261215/publication/publication.json",
+      "bytes": 1224,
+      "sha256": "1fdbb2565a01a2c51431d4d179c489f3ea51a65106027da756083d338ed768d3"
+    },
+    "compiler": "E:\\software\\w64devkit\\bin\\gcc.exe",
+    "cLspEnabled": false,
+    "guiObjects": 212,
+    "inputs": {
+      "path": "F:/CodexTestData/xlangs-rename-20261215/inputs.json",
+      "bytes": 251076,
+      "sha256": "4d120552405dff68dc99fbe410dfac2b4116da57388ff1e63ff22dd8caa049f5"
+    },
+    "note": "Frozen installed toolbar source cohort with Windows rename and the matching private XGE SDK. Concurrent shared XGE integration excluded. A later process.c recompile produced an identical object and equivalent linked server except for timestamp and checksum."
+  },
+  "checks": {
+    "bundled": {
+      "path": "F:/CodexTestData/xlangs-rename-20261215/bundled/result.json",
+      "bytes": 3910,
+      "sha256": "68c6d28c6cbe95e28e4b731b8553159434b9d7fd6a1ca86b550b0c356c11d83d"
+    },
+    "protocolSuites": 15,
+    "startup": {
+      "path": "F:/CodexTestData/xlangs-rename-20261215/startup-check/results.json",
+      "bytes": 6046,
+      "sha256": "da258c32d3954ce2b4a0cb7b1f096969ecc9c41354a7da89f3fdd9cf3cba0b86"
+    },
+    "renderedStarts": 6,
+    "input": {
+      "path": "F:/CodexTestData/xlangs-rename-20261215/gui-retry/input_test.log",
+      "bytes": 302,
+      "sha256": "d992b451c3b31e7ddd85ed2d1da08c97c7ed3e8c1b7fb3bf5ca8fbd44164c9c0"
+    },
+    "completion": {
+      "path": "F:/CodexTestData/xlangs-rename-20261215/gui-smoke/completion_view_test.log",
+      "bytes": 537,
+      "sha256": "8d8090857f75ca99587fb1f000e843056fc2291370bd55c20ea36425c5cf3895"
+    },
+    "navigation": {
+      "path": "F:/CodexTestData/xlangs-rename-20261215/gui-smoke/definition_view_test.log",
+      "bytes": 454,
+      "sha256": "3f1147f0f728097dc61cdd4277dd0c13e497f13f4e5a1d0b31cadba864171b19"
+    },
+    "diagnostics": {
+      "path": "F:/CodexTestData/xlangs-rename-20261215/diagnosis/automatic.log",
+      "bytes": 511,
+      "sha256": "3fa1aaac72e68508ee9a7bdb4d17106bd6317f6772c027e5582ac0030f680b49"
+    },
+    "nativeProcessRestart": {
+      "path": "F:/CodexTestData/xlangs-rename-20261215/native-restart/result.log",
+      "bytes": 81,
+      "sha256": "febb4c36c88a273fa4dba62216c2de53fd4f190eecf7d7dc210ae250ba4d39d5"
+    },
+    "runtimePublication": {
+      "path": "F:/CodexTestData/xlangs-rename-20261215/current-publication-test/result.json",
+      "bytes": 891,
+      "sha256": "7361eda2211c59ddf9f81a14b01d58fed8766b9f98bd025f07dd1eb9d78254e7"
+    },
+    "tools": {
+      "path": "F:/CodexTestData/xlangs-rename-20261215/unit.log",
+      "bytes": 545,
+      "sha256": "b6f1244b1e712a205d6df2d52aee9f7ef4572399e4960a34691e17dd0dec630d"
+    },
+    "updates": {
+      "path": "F:/CodexTestData/xlangs-rename-20261215/managerchecks.log",
+      "bytes": 14474,
+      "sha256": "4e56959a016f51006a45358d2088cc746f4eadc2e6d3677774063cb449fbcecb"
+    },
+    "updaterPassed": 44,
+    "platformSkips": 2
+  },
+  "knownFailure": {
+    "fixture": "language_view_test.c:65",
+    "explanation": "The legacy simulated compiler expects a fixed Unicode diagnostic. Both old and new native servers report undeclared identifier 'missingName' at the expected bytes 13-14. The native restart and automatic diagnostic checks passed separately.",
+    "before": {
+      "path": "F:/CodexTestData/xlangs-rename-20261215/diagnosis/control.log",
+      "bytes": 508,
+      "sha256": "e7888a1fdb088fbb59fe1defeb5b2151a5faf2f5a32047e385d9d6800125126e"
+    },
+    "after": {
+      "path": "F:/CodexTestData/xlangs-rename-20261215/diagnosis/candidate.log",
+      "bytes": 508,
+      "sha256": "e7888a1fdb088fbb59fe1defeb5b2151a5faf2f5a32047e385d9d6800125126e"
+    }
+  },
+  "startupNotes": "Two attempts exceeded the default 60 s timeout. All six recorded runs under startup-verified rendered in 3.00 to 5.17 s. The missing tab was correctly reported and preserved. Updated the assertion to recognize the current diagnostic.",
+  "upgrade": "Older updater binaries reject a manifest containing xlangs.exe. They require an updater refresh before the renamed payload. No update channel was changed."
+}
