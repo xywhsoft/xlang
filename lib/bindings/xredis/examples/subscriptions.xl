@@ -1,0 +1,27 @@
+import "xredis" as redis
+
+func main(...) as int
+    // Keep the desired channels locally, even when there is no connection.
+    auto channels = redis.Subscriptions.open()
+    try
+        auto status, revision = channels.apply(redis.XREDIS_PUBSUB_CMD_SUBSCRIBE, [b"weather", b"weather"])
+        assert status == redis.XREDIS_ADMISSION_ACCEPTED and revision == 1
+        auto before = channels.snapshot()
+        try
+            auto added, current = channels.apply(redis.XREDIS_PUBSUB_CMD_SUBSCRIBE, [b"news"])
+            assert added == redis.XREDIS_ADMISSION_ACCEPTED and current == 2
+
+            // An earlier snapshot still describes the first revision.
+            auto found, family, name = before.at(0)
+            assert found == 1 and family == redis.XREDIS_PUBSUB_CMD_SUBSCRIBE
+            if name == null then throw RuntimeError "missing channel" end
+            println("first channel", encoding.decodeUtf8(name))
+            println("channels now", channels.info().Entries)
+        finally
+            before.release()
+        end
+    finally
+        channels.release()
+    end
+    return 0
+end

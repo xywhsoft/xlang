@@ -1,0 +1,77 @@
+import "xredis" as redis
+
+// This local peer plays the server in the lesson. A real server sends its own ACK.
+func acknowledge(TcpStream peer)
+    bytes expected = b"*2\r\n$9\r\nSUBSCRIBE\r\n$7\r\nweather\r\n"
+    bytes wire = b""
+    while wire.length < expected.length
+        bytes chunk = peer.recv(expected.length - wire.length, 5000)
+        assert chunk.length > 0
+        wire = wire + chunk
+    end
+    assert wire == expected
+    assert peer.send(b"*3\r\n+subscribe\r\n+weather\r\n:1\r\n") == NetStatus.ok
+end
+
+func restoreWeather(redis.Client client, TcpStream peer)
+    auto ready = client.ready()
+    assert ready.waitFor(5000) == redis.XWAIT_OK
+    ready.close()
+    auto channels = redis.Subscriptions.open()
+    auto replay = redis.SubscriptionReplay.allocate()
+    auto pending = redis.SubscriberRequest.allocate()
+    try
+        auto status, revision = channels.apply(redis.XREDIS_PUBSUB_CMD_SUBSCRIBE, [b"weather"])
+        assert status == redis.XREDIS_ADMISSION_ACCEPTED
+        assert replay.start(channels, client) == redis.XREDIS_ADMISSION_ACCEPTED
+
+        // Each step sends or observes at most one batch. This set needs one batch.
+        assert replay.step() == redis.XREDIS_SUBSCRIPTIONS_WAIT
+        acknowledge(peer)
+        // The ACK may arrive before we obtain the pending request.
+        if replay.pending(pending) == 1 then
+            assert pending.waitFor(5000) == redis.XWAIT_OK
+        end
+        while replay.step() == redis.XREDIS_SUBSCRIPTIONS_MORE
+            time.sleep(1)
+        end
+        auto result = replay.result()
+        assert result.Status == redis.XREDIS_SUBSCRIPTIONS_OK and result.Revision == revision
+        println("restored", result.Acknowledged)
+    finally
+        pending.close()
+        replay.close()
+        channels.release()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            auto client = redis.Client.connect(engine, listener.localAddress())
+            try
+                auto peer = listener.accept(5000)
+                try
+                    restoreWeather(client, peer)
+                finally
+                    peer.close()
+                end
+            finally
+                client.close()
+                auto closed = client.closed()
+                client.release()
+                assert closed.waitFor(5000) == redis.XWAIT_OK
+                closed.close()
+            end
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

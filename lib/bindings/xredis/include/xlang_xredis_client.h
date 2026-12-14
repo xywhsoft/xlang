@@ -323,6 +323,7 @@ int xl6RedisReplyBatchNext(XL6RedisReplyBatch* batch, xredisreply** output);
 void xl6RedisReplyBatchClear(XL6RedisReplyBatch* batch);
 void xl6RedisReplyBatchDestroy(XL6RedisReplyBatch* batch);
 
+#include "xlang_xredis_subscriptions.h"
 #include "xlang_xredis_pool.h"
 
 #endif

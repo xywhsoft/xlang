@@ -249,7 +249,35 @@ func publish(redis.Client publisher, bytes verb, bytes topic, bytes payload, int
     end
 end
 
-func managedSubscriber(NetEngine engine, NetResolver resolver, NetAddress address, c_uint version, int route, redis.Client publisher)
+func restore(redis.Subscriptions store, redis.Client client, redis.SubscriberRequest cmd)
+    auto config = redis.SubscriptionReplay.configInit()
+    config.MaxBatchNames = c_size(1)
+    auto replay = redis.SubscriptionReplay.allocate()
+    try
+        assert replay.start(store, client, config) == redis.XREDIS_ADMISSION_ACCEPTED
+        while true
+            auto step = replay.step()
+            if step == redis.XREDIS_SUBSCRIPTIONS_DONE then break end
+            if step == redis.XREDIS_SUBSCRIPTIONS_WAIT then
+                if replay.pending(cmd) == 1 then
+                    assert cmd.waitFor(5000) == redis.XWAIT_OK
+                    cmd.clear()
+                end
+            else
+                assert step == redis.XREDIS_SUBSCRIPTIONS_MORE
+                time.sleep(1)
+            end
+        end
+        auto result = replay.result()
+        assert result.Status == redis.XREDIS_SUBSCRIPTIONS_OK and result.Revision == 3
+        assert result.Acknowledged == c_size(3) and result.Batches == c_size(3)
+        assert result.Subscriptions == 2 and result.ShardSubscriptions == 1
+    finally
+        replay.close()
+    end
+end
+
+func receivePublished(NetEngine engine, NetResolver resolver, NetAddress address, c_uint version, int route, redis.Client publisher, bytes topic, redis.Subscriptions? desired)
     auto client = openClient(engine, resolver, address, version, route)
     auto cmd = redis.SubscriberRequest.allocate()
     auto signal = redis.SubscriberReadable.allocate()
@@ -260,12 +288,15 @@ func managedSubscriber(NetEngine engine, NetResolver resolver, NetAddress addres
         auto opened, state = ready.poll()
         ready.close()
         assert opened == 1 and state.Status == redis.XREDIS_READY_OK and state.Protocol == version
-        assert client.subscriberStart() == redis.XREDIS_ADMISSION_ACCEPTED
-        bytes topic = b"events\x00blue"
         bytes payload = b"A\x00B\xff\r\n"
-        control(client, cmd, redis.XREDIS_PUBSUB_CMD_SUBSCRIBE, [topic], 1, 0)
-        control(client, cmd, redis.XREDIS_PUBSUB_CMD_PSUBSCRIBE, [b"events*"], 2, 0)
-        control(client, cmd, redis.XREDIS_PUBSUB_CMD_SSUBSCRIBE, [topic], 2, 1)
+        if desired == null then
+            assert client.subscriberStart() == redis.XREDIS_ADMISSION_ACCEPTED
+            control(client, cmd, redis.XREDIS_PUBSUB_CMD_SUBSCRIBE, [topic], 1, 0)
+            control(client, cmd, redis.XREDIS_PUBSUB_CMD_PSUBSCRIBE, [b"events*"], 2, 0)
+            control(client, cmd, redis.XREDIS_PUBSUB_CMD_SSUBSCRIBE, [topic], 2, 1)
+        else
+            restore(desired, client, cmd)
+        end
         assert client.subscriberReadable(signal) == redis.XREDIS_ADMISSION_ACCEPTED
         publish(publisher, b"PUBLISH", topic, payload, 2)
         publish(publisher, b"SPUBLISH", topic, payload, 1)
@@ -308,6 +339,22 @@ func managedSubscriber(NetEngine engine, NetResolver resolver, NetAddress addres
         client.release()
         assert closed.waitFor(5000) == redis.XWAIT_OK
         closed.close()
+    end
+end
+
+func managedSubscriber(NetEngine engine, NetResolver resolver, NetAddress address, c_uint version, int route, redis.Client publisher)
+    bytes topic = b"events\x00blue"
+    auto store = redis.Subscriptions.open()
+    try
+        auto regular, one = store.apply(redis.XREDIS_PUBSUB_CMD_SUBSCRIBE, [topic, topic])
+        auto pattern, two = store.apply(redis.XREDIS_PUBSUB_CMD_PSUBSCRIBE, [b"events*"])
+        auto shard, three = store.apply(redis.XREDIS_PUBSUB_CMD_SSUBSCRIBE, [topic])
+        assert regular == 0 and pattern == 0 and shard == 0 and one == 1 and two == 2 and three == 3
+        receivePublished(engine, resolver, address, version, route, publisher, topic, null)
+        // The first connection is now physically closed. Restore the same set on a fresh one.
+        receivePublished(engine, resolver, address, version, route, publisher, topic, store)
+    finally
+        store.release()
     end
 end
 

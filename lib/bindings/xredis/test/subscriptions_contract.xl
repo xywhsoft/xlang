@@ -1,0 +1,146 @@
+import "xredis" as redis
+
+func expect(TcpStream peer, bytes expected)
+    bytes wire = b""
+    while wire.length < expected.length
+        bytes chunk = peer.recv(expected.length - wire.length, 5000)
+        assert chunk.length > 0
+        wire = wire + chunk
+    end
+    assert wire == expected
+end
+
+func snapshots()
+    auto config = redis.Subscriptions.configInit()
+    assert config.MaxSubscriptions == c_size(4096) and config.MaxNameBytes == c_size(1048576)
+    assert config.MaxChangeBytes == c_size(1048576)
+    auto store = redis.Subscriptions.open(config)
+    auto owner = store.retain()
+    store.release()
+    auto first = owner.info()
+    assert first.Revision == 0 and first.Entries == c_size(0) and not first.Preparing
+    auto added, rev = owner.apply(redis.XREDIS_PUBSUB_CMD_SUBSCRIBE, [b"a\x00b", b"a\x00b"])
+    assert added == redis.XREDIS_ADMISSION_ACCEPTED and rev == 1
+    auto original = owner.snapshot()
+    auto retained = original.retain()
+    original.release()
+    auto same, unchanged = owner.apply(redis.XREDIS_PUBSUB_CMD_SUBSCRIBE, [b"a\x00b", b"drop"], 1)
+    assert same == redis.XREDIS_ADMISSION_ACCEPTED and unchanged == 1
+    auto p, pr = owner.apply(redis.XREDIS_PUBSUB_CMD_PSUBSCRIBE, [b""])
+    auto s, sr = owner.apply(redis.XREDIS_PUBSUB_CMD_SSUBSCRIBE, [b"shard"])
+    assert p == 0 and pr == 2 and s == 0 and sr == 3
+    auto saved = owner.snapshot()
+    auto all, ar = owner.apply(redis.XREDIS_PUBSUB_CMD_UNSUBSCRIBE, [])
+    auto pattern, patternRev = owner.apply(redis.XREDIS_PUBSUB_CMD_PUNSUBSCRIBE, [])
+    auto shard, shardRev = owner.apply(redis.XREDIS_PUBSUB_CMD_SUNSUBSCRIBE, [])
+    assert all == 0 and ar == 4 and pattern == 0 and patternRev == 5 and shard == 0 and shardRev == 6
+    assert owner.info().Entries == c_size(0)
+    owner.release()
+    auto old = retained.info()
+    assert old.Revision == 1 and old.NameBytes == c_size(3) and old.Entries == c_size(1)
+    auto oldFound, oldFamily, copy = retained.at(0)
+    retained.release()
+    assert oldFound == 1 and oldFamily == redis.XREDIS_PUBSUB_CMD_SUBSCRIBE and (copy ?? b"") == b"a\x00b"
+    auto info = saved.info()
+    assert info.Entries == c_size(3) and info.NameBytes == c_size(8) and info.Revision == 3
+    assert info.ReferencedEntryBytes > info.NameBytes and info.SnapshotBytes > c_size(0)
+    auto has, type, value = saved.at(1)
+    assert has == 1 and type == redis.XREDIS_PUBSUB_CMD_PSUBSCRIBE
+    assert value != null and value == b""
+    auto last, kind, name = saved.at(2)
+    assert last == 1 and kind == redis.XREDIS_PUBSUB_CMD_SSUBSCRIBE and (name ?? b"") == b"shard"
+    auto endFlag, endFamily, missing = saved.at(3)
+    assert endFlag == 0 and missing == null
+    saved.release()
+end
+
+func nextBatch(redis.SubscriptionReplay replay) as c_int
+    for i in range(5000)
+        auto state = replay.step()
+        if state != redis.XREDIS_SUBSCRIPTIONS_MORE then return state end
+        time.sleep(1)
+    end
+    throw RuntimeError "replay stalled"
+end
+
+func check(NetEngine engine, TcpListener listener)
+    snapshots()
+    auto store = redis.Subscriptions.open()
+    auto a, revision = store.apply(redis.XREDIS_PUBSUB_CMD_SUBSCRIBE, [b"n"])
+    auto b, latest = store.apply(redis.XREDIS_PUBSUB_CMD_PSUBSCRIBE, [b"p*"])
+    assert a == 0 and revision == 1 and b == 0 and latest == 2
+    auto client = redis.Client.connect(engine, listener.localAddress())
+    auto peer = listener.accept(5000)
+    auto ready = client.ready()
+    assert ready.waitFor(5000) == redis.XWAIT_OK
+    ready.close()
+    auto replay = redis.SubscriptionReplay.allocate()
+    auto config = redis.SubscriptionReplay.configInit()
+    assert config.MaxBatchNames == c_size(64) and config.MaxBatchBytes == c_size(65536) and config.Timeout == 5000
+    config.MaxBatchNames = c_size(1)
+    assert replay.start(store, client, config) == redis.XREDIS_ADMISSION_ACCEPTED
+    auto before = replay.result()
+    assert before.Revision == 2 and before.Status == redis.XREDIS_SUBSCRIPTIONS_PENDING
+    auto pending = redis.SubscriberRequest.allocate()
+    assert replay.pending(pending) == 0
+    assert client.subscriberCommandAsync(redis.XREDIS_PUBSUB_CMD_PING, [], -1, 5000, pending) == redis.XREDIS_ADMISSION_OVERLOADED
+    assert nextBatch(replay) == redis.XREDIS_SUBSCRIPTIONS_WAIT
+    expect(peer, b"*2\r\n$9\r\nSUBSCRIBE\r\n$1\r\nn\r\n")
+    assert replay.pending(pending) == 1 and pending.waitFor(0) == redis.XWAIT_TIMEOUT
+    auto duplicate = redis.SubscriberRequest.allocate()
+    assert replay.pending(duplicate) == 1
+    assert peer.send(b"*3\r\n+subscribe\r\n+n\r\n:1\r\n") == NetStatus.ok
+    assert pending.waitFor(5000) == redis.XWAIT_OK
+    pending.clear()
+    assert nextBatch(replay) == redis.XREDIS_SUBSCRIPTIONS_WAIT
+    expect(peer, b"*2\r\n$10\r\nPSUBSCRIBE\r\n$2\r\np*\r\n")
+    assert replay.pending(pending) == 1
+    assert peer.send(b"*3\r\n+psubscribe\r\n+p*\r\n:2\r\n") == NetStatus.ok
+    assert pending.waitFor(5000) == redis.XWAIT_OK
+    pending.clear()
+    assert nextBatch(replay) == redis.XREDIS_SUBSCRIPTIONS_DONE
+    auto done = replay.result()
+    assert done.Revision == 2 and done.Status == redis.XREDIS_SUBSCRIPTIONS_OK
+    assert done.NativeStatus == redis.XREDIS_REQUEST_OK and done.Acknowledged == c_size(2) and done.Batches == c_size(2)
+    assert done.Subscriptions == 2 and done.ShardSubscriptions == 0 and not done.HasErrorReply and not done.HasCause
+    assert replay.pending(pending) == 0 and replay.errorReply() == null and not replay.cancel()
+    replay.raiseCause()
+    auto changed, after = store.apply(redis.XREDIS_PUBSUB_CMD_UNSUBSCRIBE, [])
+    assert changed == 0 and after == 3 and replay.result().Revision == 2
+    store.release()
+    replay.close()
+    assert client.subscriberCommandAsync(redis.XREDIS_PUBSUB_CMD_PING, [], -1, 5000, pending) == redis.XREDIS_ADMISSION_ACCEPTED
+    expect(peer, b"*1\r\n$4\r\nPING\r\n")
+    assert peer.send(b"*2\r\n+pong\r\n$0\r\n\r\n") == NetStatus.ok
+    assert pending.waitFor(5000) == redis.XWAIT_OK
+    auto ok, pong = pending.poll()
+    assert ok == 1 and pong.Request.Status == redis.XREDIS_REQUEST_OK
+    pending.close()
+    auto closed = client.closed()
+    client.close()
+    client.release()
+    peer.close()
+    assert closed.waitFor(5000) == redis.XWAIT_OK
+    closed.close()
+    auto observed, earlier = duplicate.poll()
+    assert observed == 1 and earlier.Request.Status == redis.XREDIS_REQUEST_OK and earlier.Subscriptions == 1
+    duplicate.close()
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            check(engine, listener)
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xredis subscription edits, isolated snapshots and bounded replay passed")
+    return 0
+end

@@ -1,0 +1,194 @@
+import "xredis" as redis
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+extern "xmemdebugsnapshot" struct HeapSnapshot @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heapSnapshot() as HeapSnapshot
+
+func openStore() as redis.Subscriptions
+    for budget in range(32)
+        redis.Subscriptions? store = null
+        bool failed = false
+        bool injected = false
+        assert failAfter(uint64(budget))
+        try
+            store = redis.Subscriptions.open()
+        catch Error
+            failed = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert failed == injected
+        if store != null then
+            assert not failed and budget > 0
+            return store
+        end
+        assert failed
+    end
+    throw RuntimeError "no successful store budget"
+end
+
+func edit(redis.Subscriptions store) as int
+    array<bytes> names = [b"one", b"two", b"one", b""]
+    for budget in range(64)
+        bool failed = false
+        bool injected = false
+        assert failAfter(uint64(budget))
+        try
+            auto status, revision = store.apply(redis.XREDIS_PUBSUB_CMD_SUBSCRIBE, names)
+            assert status == 0 and revision == 2
+        catch Error
+            failed = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert failed == injected
+        auto info = store.info()
+        assert not info.Preparing
+        if not failed then
+            assert info.Revision == 2 and info.Entries == c_size(4) and info.NameBytes == c_size(10)
+            return budget
+        end
+        assert info.Revision == 1 and info.Entries == c_size(1) and info.NameBytes == c_size(4)
+        auto latest = store.snapshot()
+        auto present, family, name = latest.at(0)
+        latest.release()
+        assert present == 1 and (name ?? b"") == b"seed"
+    end
+    throw RuntimeError "no successful edit budget"
+end
+
+func copyName(redis.SubscriptionSnapshot snapshot) as int
+    for budget in range(32)
+        bool failed = false
+        bool injected = false
+        bytes? copy = null
+        assert failAfter(uint64(budget))
+        try
+            auto present, family, name = snapshot.at(0)
+            assert present == 1 and family == redis.XREDIS_PUBSUB_CMD_SUBSCRIBE
+            copy = name
+        catch Error
+            failed = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert failed == injected
+        if not failed then
+            assert (copy ?? b"") == b"seed"
+            return budget
+        end
+        assert copy == null and snapshot.info().Revision == 1
+    end
+    throw RuntimeError "no successful name budget"
+end
+
+func exercise()
+    auto store = openStore()
+    auto status, first = store.apply(redis.XREDIS_PUBSUB_CMD_SUBSCRIBE, [b"seed"])
+    assert status == 0 and first == 1
+    auto snapshot = store.snapshot()
+    assert edit(store) >= 5
+    store.release()
+    assert copyName(snapshot) > 0
+    snapshot.release()
+end
+
+func check(NetEngine engine, TcpListener listener)
+    auto store = redis.Subscriptions.open()
+    auto added, revision = store.apply(redis.XREDIS_PUBSUB_CMD_SUBSCRIBE, [b"n"])
+    assert added == 0 and revision == 1
+    auto client = redis.Client.connect(engine, listener.localAddress())
+    auto peer = listener.accept(5000)
+    auto ready = client.ready()
+    assert ready.waitFor(5000) == redis.XWAIT_OK
+    ready.close()
+    auto replay = redis.SubscriptionReplay.allocate()
+    auto config = redis.SubscriptionReplay.configInit()
+    config.Registry.MaxNameBytes = c_size(128)
+    config.Registry.MaxSubscriptions = c_size(8)
+    int success = -1
+    for budget in range(64)
+        bool failed = false
+        bool injected = false
+        assert failAfter(uint64(budget))
+        try
+            assert replay.start(store, client, config) == redis.XREDIS_ADMISSION_ACCEPTED
+        catch Error
+            failed = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert failed == injected and store.info().Revision == 1
+        if not failed then
+            success = budget
+            break
+        end
+    end
+    assert success > 0 and replay.result().Revision == 1
+    store.release()
+    auto closed = client.closed()
+    assert replay.cancel()
+    replay.close()
+    assert closed.waitFor(5000) == redis.XWAIT_OK
+    closed.close()
+    client.release()
+    peer.close()
+end
+
+func main(...) as int
+    exercise()
+    auto before = heapSnapshot()
+    for i in range(16)
+        exercise()
+    end
+    auto after = heapSnapshot()
+    assert before.Enabled and after.Enabled
+    assert before.LiveCount == after.LiveCount and before.LiveBytes == after.LiveBytes
+    assert after.AllocCount > before.AllocCount and after.AllocCount - before.AllocCount == after.FreeCount - before.FreeCount
+    assert before.InvalidFreeCount == after.InvalidFreeCount and before.DoubleFreeCount == after.DoubleFreeCount
+    assert before.UseAfterFreeCount == after.UseAfterFreeCount and before.OverflowCount == after.OverflowCount
+    assert before.UnderflowCount == after.UnderflowCount
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            check(engine, listener)
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xredis atomic subscription edits, snapshot copies and replay allocation recovery passed")
+    return 0
+end

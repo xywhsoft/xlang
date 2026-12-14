@@ -1,0 +1,160 @@
+import "xredis" as redis
+
+extern "RedisSample" struct Sample @header("subscriptions_reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xredisSampleHeap" @header("subscriptions_reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xredisSampleSubscriptions" @header("subscriptions_reference.h") @no_raise @c_output(2,1) func reference(c_size count, bool snapshot) as Sample
+extern "xredisSampleReplay" @header("subscriptions_reference.h") @no_raise @c_output(3,1) func referenceReplay(NetEngine engine, NetAddress address, c_size count) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func report(int count, c_double elapsed, Sample before, Sample after)
+    assert elapsed >= 0
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func addName(redis.Subscriptions store, array<bytes> names)
+    auto status, revision = store.apply(redis.XREDIS_PUBSUB_CMD_SUBSCRIBE, names, 1)
+    assert status == redis.XREDIS_ADMISSION_ACCEPTED and revision == 1
+end
+
+func offline(int count, bool native, bool snapshot)
+    if native then
+        auto result = reference(c_size(count), snapshot)
+        println(count, result.Elapsed, result.Allocations, result.Reallocations)
+        return
+    end
+    array<bytes> names = [b"a\x00b"]
+    if snapshot then
+        auto store = redis.Subscriptions.open()
+        addName(store, names)
+        auto before = heap()
+        auto start = now()
+        for i in range(count)
+            auto view = store.snapshot()
+            auto found, family, name = view.at(0)
+            assert found == 1 and family == redis.XREDIS_PUBSUB_CMD_SUBSCRIBE
+            assert name != null and name == names[0]
+            view.release()
+        end
+        auto elapsed = now() - start
+        auto after = heap()
+        store.release()
+        report(count, elapsed, before, after)
+    else
+        auto before = heap()
+        auto start = now()
+        for i in range(count)
+            auto store = redis.Subscriptions.open()
+            addName(store, names)
+            addName(store, names)
+            auto status, revision = store.apply(redis.XREDIS_PUBSUB_CMD_UNSUBSCRIBE, names, 1)
+            assert status == redis.XREDIS_ADMISSION_ACCEPTED and revision == 2
+            store.release()
+        end
+        auto elapsed = now() - start
+        auto after = heap()
+        report(count, elapsed, before, after)
+    end
+end
+
+func server(TcpListener listener, int count, Event stop) as func() as int
+    return func() as int
+        auto peer = listener.accept(10000)
+        bytes expected = b"*2\r\n$9\r\nSUBSCRIBE\r\n$3\r\na\x00b\r\n"
+        auto ack = Buffer(b"*3\r\n+subscribe\r\n$3\r\na\x00b\r\n:1\r\n")
+        for i in range(count)
+            if i > 0 then
+                auto next = listener.accept(10000)
+                peer.close()
+                peer = next
+            end
+            bytes wire = peer.recv(expected.length, 5000)
+            while wire.length < expected.length
+                bytes chunk = peer.recv(expected.length - wire.length, 5000)
+                assert chunk.length > 0
+                wire = wire + chunk
+            end
+            assert wire == expected
+            assert peer.send(ack) == NetStatus.ok
+        end
+        assert stop.wait(10000)
+        peer.close()
+        return count
+    end
+end
+
+func restore(NetEngine engine, NetAddress address, redis.Subscriptions store)
+    auto client = redis.Client.connect(engine, address)
+    auto ready = client.ready()
+    assert ready.waitFor(5000) == redis.XWAIT_OK
+    ready.close()
+    auto replay = redis.SubscriptionReplay.allocate()
+    auto pending = redis.SubscriberRequest.allocate()
+    assert replay.start(store, client) == redis.XREDIS_ADMISSION_ACCEPTED
+    assert replay.step() == redis.XREDIS_SUBSCRIPTIONS_WAIT
+    if replay.pending(pending) == 1 then
+        assert pending.waitFor(5000) == redis.XWAIT_OK
+    end
+    pending.close()
+    assert replay.step() == redis.XREDIS_SUBSCRIPTIONS_DONE
+    auto result = replay.result()
+    assert result.Status == redis.XREDIS_SUBSCRIPTIONS_OK and result.Revision == 1
+    assert result.Acknowledged == c_size(1) and result.Batches == c_size(1)
+    replay.close()
+    client.close()
+    auto closed = client.closed()
+    assert closed.waitFor(5000) == redis.XWAIT_OK
+    closed.close()
+    client.release()
+end
+
+func online(NetEngine engine, int count, bool native)
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto address = listener.localAddress()
+    auto stop = Event()
+    auto worker = thread(server(listener, count, stop))
+    if native then
+        auto result = referenceReplay(engine, address, c_size(count))
+        println(count, result.Elapsed, result.Allocations, result.Reallocations)
+    else
+        auto store = redis.Subscriptions.open()
+        addName(store, [b"a\x00b"])
+        auto before = heap()
+        auto start = now()
+        for i in range(count)
+            restore(engine, address, store)
+        end
+        auto elapsed = now() - start
+        auto after = heap()
+        store.release()
+        report(count, elapsed, before, after)
+    end
+    stop.set()
+    assert worker.waitTimeout(10000) and worker.wait() and worker.exitCode() == count
+    listener.close()
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    assert args[3] == "edit" or args[3] == "snapshot" or args[3] == "replay"
+    bool native = args[1] == "c"
+    int count = int(args[2])
+    assert count > 0 and count <= 1000
+    if args[3] == "replay" then
+        auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+        engine.start()
+        online(engine, 1, native)
+        online(engine, count, native)
+        engine.close()
+        assert engine.wait(5000)
+    else
+        offline(1, native, args[3] == "snapshot")
+        offline(count, native, args[3] == "snapshot")
+    end
+    return 0
+end

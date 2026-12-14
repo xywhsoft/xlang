@@ -108,7 +108,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 3 | `xsmtp` | `xmail` | 已核对 43 个 C 函数，依赖 25 个邮件符号。独立包和 SMTP 语言接口待接入。 |
 | 4 | `xcron` | | 表达式与日历的 9 个原生入口通过双端 JIT、独立 AOT、分配失败及成本对照。调度器的 7 个入口在隔离原型中完成双端 AOT 和 Linux JIT，Windows JIT 待解决。本地时区和旧 `crontab` 迁移待完成 |
 | 4 | `xmqtt` | | 228 个原生入口已纳入双端动态库与静态归档候选。TCP、TLS、WS 和 WSS 客户端覆盖数字地址、主机名、预设端点、会话、持久化及 MQTT 5 增强认证。自动重连支持按代租约、订阅意图和原生日志恢复。TCP、TLS、WS 和 WSS 服务端支持混合监听、原生授权、TLS 证书策略和 MQTT 5 增强认证。服务端支持离线快照恢复、保留消息在线提交、在线会话及合并事务。客户端已升级流移交以及旧 `mqtt` 迁移继续处理。历史 Inbox 恢复沿用原生离线接口 |
-| 4 | `xredis` | | 已核对 215 个原生函数，映射 100 个函数、147 个常量、206 个字段和 3 种回调。双平台候选覆盖命令、回复、发布订阅编解码、托管订阅、可读通知、批量读取、TCP、拨号、事务、WATCH、TLS、客户端证书、独占池和共享池、租约、ASKING 与自动补连。其余 115 个函数、旧包退役和正式交付待完成。[托管订阅回执](../dev/release-materials/provenance/xrt-xredis-subscriber-candidate-20261215.json) |
+| 4 | `xredis` | | 已核对 215 个原生函数，映射 118 个函数、161 个常量、234 个字段和 3 种回调。双平台候选覆盖命令、回复、发布订阅编解码、托管订阅、快照与订阅恢复、TCP、拨号、事务、WATCH、TLS、客户端证书、独占池和共享池、租约、ASKING 与自动补连。其余 97 个函数、旧包退役和正式交付待完成。[订阅恢复回执](../dev/release-materials/provenance/xrt-xredis-subscriptions-candidate-20261215.json) |
 | 4 | `xrpc` | | 按模块核对客户端和双向通信 |
 | 4 | `xrudp` | | 独立验证可靠传输和资源退场 |
 | 4 | `xssh` | | 升级现有源码绑定并补齐接口 |
@@ -750,6 +750,37 @@ python tools/check_xredis_bench.py --xl $xl --workload pubsub --linkage dynamic 
 ```powershell
 python tools/check_xredis_bench.py --xl $xl --workload subscriber --linkage static --pairs 11 --warm 32 --out "$out/subscriber-static"
 python tools/check_xredis_bench.py --xl $xl --workload subscriber --linkage dynamic --pairs 11 --warm 32 --out "$out/subscriber-dynamic"
+```
+
+## xredis 订阅清单、快照与恢复
+
+[第 19 课](../lib/bindings/xredis/examples/subscriptions.xl)用 `Subscriptions` 离线记录期望订阅，演示去重、快照和版本变化。[第 20 课](../lib/bindings/xredis/examples/subscription_replay.xl)在新的回环连接上驱动一次 `SubscriptionReplay`，核对确认数和版本。两课均可独立运行，无需数据库。回放只重新订阅，断开期间丢失的消息无法找回。自动重连会话另行接入。
+
+[双平台回执](../dev/release-materials/provenance/xrt-xredis-subscriptions-candidate-20261215.json)锁定 XRT `0eb65f0e`。本阶段新增 18 个原生函数，累计映射 118/215 个函数、161 个常量、36 个结构的 234 个字段和 3 种回调。其余 97 个函数涉及订阅会话、客户端缓存跟踪、角色、Sentinel 和集群。 验收期间本地 XRT 更新至 `56bbc31e`，相对于基线仅两份 Sentinel 测试脚本改变了端口区间。本批未使用这两份脚本，回执分别记录了版本和差异。
+
+- [集合与恢复测试](../lib/bindings/xredis/test/subscriptions_contract.xl)覆盖重复编辑、按类退订、二进制与空名称、快照引用和分批恢复。快照可以独立于集合存在，`at()` 复制出的名称也可以独立于快照存在。空名称与越界分别返回空字节串和空引用。回放期间连接拒绝其他控制命令。回放完成后可继续使用该连接。
+- [失败测试](../lib/bindings/xredis/test/subscriptions_failures.xl)覆盖编辑限额、版本过期、取消、超时、服务端拒绝、错误确认数和提前销毁。复用未清空的观察对象会被拒绝。销毁回放对象后，已取得的观察者和服务端错误回复仍可读。[分配失败测试](../lib/bindings/xredis/test/subscriptions_allocations.xl)核对每个失败预算下的状态和重试。两端静态、动态各做 32 轮离线扫描，均记录 2272 次分配和 2272 次释放，存活数量与字节数不变。另拒绝 15 种 C 声明偏差、7 种字段宽度偏差和 8 种错误实参。
+- Windows 和 Linux 各跑 39 组测试、20 个示例，源码 JIT 和独立 AOT 共执行 118 次。各从 56 个文件的独立归档恢复后再验证自动、动态、静态链接和不兼容宿主，共执行 357 次。另有 160 次复跑。三个共享模块各在两种链接方式下调用两次再卸载。每端核对 270 份编译输入报告。
+- [真实 Redis 8.0.5](../lib/bindings/xredis/test/client_interop.xl)每端执行 12 次，覆盖 RESP2、RESP3、明文、TLS、双向 TLS、数字地址、DNS 和地址列表。第一条连接逐项订阅，第二条在第一条物理关闭后从清单分三批恢复。两次均核对普通、模式、分片的二进制消息及全部退订。
+
+[上游 C 测试驱动](../tools/check_xredis_client_host.py)增加订阅集合测试，单独补测保留集合、读取集合状态和保留快照，19 组共引用 97 个函数。保留原有 TLS 清理顺序调整与认证超时测试。Windows 的 `test_dial` 诊断两次均观察到 30 毫秒的初始化期限已到、状态为 `XREDIS_READY_TIMEOUT`、DNS 查询仍为零。驱动保留原来的初始化、拨号短期限和结束状态断言，另为两类超时各加一次 1000 毫秒的测试，在长预算下强制等待 DNS 进入阻塞。仅调整测试驱动，原始上游文件和供应方合并头未改。
+
+Windows 通知套件曾在 JIT 和独立 AOT 下超过外层的 150 秒限制。两次单独的 JIT 复跑也超时，带进度记录的一次用时 68.171 秒并完成全部 2048 个分配预算。完整套件的外层限制单独调至 600 秒后两端通过，保留所有单次等待时限。耗时波动的原因仍待确认。Linux 首次跨盘读取源码时 JIT 超过 240 秒，改为逐文件校验的 WSL 本地副本后完成源码回归。
+
+[手写 C](../lib/bindings/xredis/bench/subscriptions_reference.c) 与 [xlang](../lib/bindings/xredis/bench/subscriptions.xl) 交替启动 11 对进程，每个进程先做一次，再重复 32 次。编辑包括创建集合、加入同一名称两次、移除并释放。读取包括从已有集合取得快照、比较一个 3 字节名称并释放。恢复包括建立新连接、恢复一个名称、核对确认和版本、关闭与释放。表内为每次操作的耗时中位数，按 C / xlang 排列，单位为微秒。
+
+| 平台与链接 | 编辑首次 | 编辑重复 | 读取首次 | 读取重复 | 恢复首次 | 恢复重复 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Windows 静态 | 20.5 / 66.4 | 6.272 / 21.678 | 0.6 / 29.8 | 0.134 / 13.222 | 1158.6 / 1258.1 | 571.003 / 686.581 |
+| Windows 动态 | 20.2 / 84.9 | 6.391 / 25.916 | 1.0 / 34.7 | 0.141 / 15.006 | 1667.8 / 2428.1 | 765.606 / 1005.956 |
+| Linux 静态 | 10.0 / 29.1 | 2.063 / 8.109 | 0.4 / 14.5 | 0.056 / 4.631 | 614.0 / 619.3 | 729.862 / 773.522 |
+| Linux 动态 | 18.9 / 44.3 | 6.734 / 23.022 | 1.2 / 17.9 | 0.150 / 12.022 | 699.7 / 745.9 | 859.444 / 847.528 |
+
+编辑和读取两项的首次与重复分配中位数相同，分别为 C / xlang 的 8 / 13 次与 0 / 3 次。编辑另有集合所有者、三次输入固定与描述符构造，读取另有快照所有者和名称复制。恢复的分配中位数相减，首次多 7 至 22 次，重复平均每次多 12.875 至 12.969 次。差异包括回放槽位、请求持有者、客户端句柄、就绪与关闭观察者、状态转换和错误检查。回放复用上游队列、锁与原生 Future，不创建代理 Future。分配包括对端活动，测试期间也有并行构建，不能据此认定零开销。
+
+```powershell
+python tools/check_xredis_bench.py --xl $xl --workload subscriptions --linkage static --pairs 11 --warm 32 --out "$out/subscriptions-static"
+python tools/check_xredis_bench.py --xl $xl --workload subscriptions --linkage dynamic --pairs 11 --warm 32 --out "$out/subscriptions-dynamic"
 ```
 
 ## xwork 原生接口与依赖

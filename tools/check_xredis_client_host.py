@@ -18,6 +18,8 @@ from stage_xjwt_dynamic import write_text, xrt_imports
 
 
 CASES = {
+    "test_subscriptions": ("desired subscriptions: atomic versioned sets, shared immutable names, snapshot lifetime/OOM, "
+                           "bounded multi-generation replay, stale/cancel/timeout/error/limit and creation rollback"),
     "test_subscriber": ("subscriber native: pipelined ACK correlation, binary/duplicate/empty names, separate counts, "
                         "unordered unsubscribe-all, messages, late cancel/timeout, malformed ACKs, server error, "
                         "overflow/lifetime and constructor/owner OOM rollback"),
@@ -61,8 +63,8 @@ POOL_HEADERS = {
 GUARDS = {f"if defined(XREDIS_FEATURE_XREDIS_{name})" for name in
           ("CLIENT", "DIAL", "TRANSACTION", "WATCH", "TLS", "TLS_AUTH", "POOL", "POOL_SHARED",
            "POOL_ASKING", "POOL_SHARED_ASKING", "POOL_TRANSACTION", "POOL_WATCH",
-           "POOL_CONNECT", "POOL_SHARED_CONNECT", "PUBSUB", "SUBSCRIBER", "SUBSCRIBER_NOTIFY")}
-PUBLIC = r"xredis(?:Client|Watch|Pool|Lease|SharedPool|PubSub|Subscriber)[A-Z]\w+"
+           "POOL_CONNECT", "POOL_SHARED_CONNECT", "PUBSUB", "SUBSCRIBER", "SUBSCRIBER_NOTIFY", "SUBSCRIPTIONS")}
+PUBLIC = r"xredis(?:Client|Watch|Pool|Lease|SharedPool|PubSub|Subscriber|Subscriptions|SubscriptionSnapshot|SubscriptionReplay)[A-Z]\w+"
 INFERENCE = "tests/fixtures/tls_host_inference.h"
 FIXTURES = ("tests/fixtures/tls_server.h", "tests/fixtures/tls_identity_legacy.h",
             "tests/fixtures/x509_legacy_cert.h", f"{TESTS}/support/tls_peer.h", "include/xrt/core.h")
@@ -80,6 +82,7 @@ PREAMBLE = "".join(f"#define XRT_MODULE_{name}\n" for name in MODULES) + """\
 #define XREDIS_MODULE_XREDIS_POOL_SHARED_ASKING
 #define XREDIS_MODULE_XREDIS_POOL_SHARED_CONNECT
 #define XREDIS_MODULE_XREDIS_SUBSCRIBER_NOTIFY
+#define XREDIS_MODULE_XREDIS_SUBSCRIPTIONS
 #include <xredis.h>
 """
 IMPLEMENTATION = """\
@@ -113,6 +116,30 @@ int xredisHostTest(void)
     return status;
 }
 """
+# The upstream model observes snapshot info but only retains internally.
+# Exercise the three public calls directly in the separate consumer too.
+SUBSCRIPTIONS_DRIVER = """\
+int xredisHostTest(void)
+{
+    xredissubscriptions* store = subscriptionsStore();
+    testRequire(xredisSubscriptionsRetain(store), "retain desired set");
+    xredisSubscriptionsRelease(store);
+    xbytesview channel = XRT_BYTES_LITERAL("weather");
+    uint64 revision = subscriptionsEdit(store, XREDIS_PUBSUB_CMD_SUBSCRIBE, &channel, 1);
+    xredissubscriptionsinfo info = {0};
+    info.Size = sizeof(info);
+    testRequire(xredisSubscriptionsInfo(store, &info) && info.Revision == revision &&
+        info.Entries == 1 && info.NameBytes == channel.Size && !info.Preparing, "retained set info");
+    xredissubscriptionsnapshot* snapshot = NULL;
+    testRequire(xredisSubscriptionsSnapshot(store, &snapshot) &&
+        xredisSubscriptionSnapshotRetain(snapshot), "retain desired snapshot");
+    xredisSubscriptionSnapshotRelease(snapshot);
+    xredisSubscriptionsRelease(store);
+    testRequire(subscriptionsHas(snapshot, XREDIS_PUBSUB_CMD_SUBSCRIBE, channel), "independent snapshot");
+    xredisSubscriptionSnapshotRelease(snapshot);
+    return upstreamSubscriptionsTest();
+}
+"""
 ENTRY = """\
 extern "xredisHostTest" @no_raise func test() as c_int
 func main(...) as int
@@ -128,7 +155,7 @@ def materialize(xrt, ref, out):
              f"{TESTS}/support/client_init_peer.h", f"{TESTS}/support/dial_peer.h",
              f"{TESTS}/support/transaction_peer.h", f"{TESTS}/support/watch_peer.h",
              *(f"{TESTS}/support/{name}" for name in POOL_HEADERS),
-             *(f"{TESTS}/{case}.c" for case in CASES), HEADER]
+             f"{TESTS}/subscriptions_slot_vectors.h", *(f"{TESTS}/{case}.c" for case in CASES), HEADER]
     blobs = read_blobs(xrt, ref, paths)
     if blobs[HEADER] != (PACKAGE / "vendor/xredis.h").read_bytes():
         raise ValueError("test revision has a different xredis implementation")
@@ -140,14 +167,20 @@ def materialize(xrt, ref, out):
 
 
 def expect_run(command, work, env, case):
-    text = run(command, work, env, timeout=150)
+    # The notification suite sweeps 2048 independent allocation budgets,
+    # each with its own bounded IO work. Keep every original per-event limit.
+    text = run(command, work, env, timeout=600 if case == "test_subscriber_notify" else 150)
     # redisConnectPeerStart runs its own listener and prints no backend.
     if case == "test_pubsub" or case in POOL_HEADERS["pool_connect_peer.h"]:
         if text != f"[PASS] {CASES[case]}\nxredis host done":
             raise ValueError(f"unexpected {case} output: {text}")
         return {"backend": None, "output": text}
     match = re.search(r"^redis local peer backend: (\S+)$", text, re.M)
-    prefix = "[PASS]" if case == "test_tls_host" else "[PASS] " if case.startswith(("test_pool", "test_subscriber")) else "[PASS] xredis "
+    prefix = "[PASS] xredis "
+    if case == "test_tls_host":
+        prefix = "[PASS]"
+    elif case.startswith(("test_pool", "test_subscriber")) or case == "test_subscriptions":
+        prefix = "[PASS] "
     notices = ["[HOST NOTICES] old=0 new=0"] * 16 if case == "test_tls_host" else []
     if case == "test_subscriber_notify":
         # notifyOOM tests 2048 budgets. Signal delivery can precede Promise
@@ -232,6 +265,29 @@ def auth_driver(original):
     return original
 
 
+def dial_driver(original):
+    # The 30 ms setup or dial can expire before the resolver starts. Keep
+    # both deadlines and terminal assertions. Repeat each timeout with a
+    # longer budget and require a blocked lookup on those two passes.
+    edits = {
+        "static void dialInterrupted(void)\n{\n\tfor (size_t Trial = 0; Trial < 4; ++Trial) {":
+            "static void dialInterrupted(void)\n{\n\tfor (size_t Pass = 0; Pass < 6; ++Pass) {\n"
+            "\t\tconst size_t Trial = Pass == 4 ? 1 : Pass == 5 ? 3 : Pass;",
+        "Init.Timeout = Trial == 1 ? 30 : Trial == 2 ? 0 : 5000;":
+            "Init.Timeout = Trial == 1 ? (Pass == 4 ? 1000 : 30) : Trial == 2 ? 0 : 5000;",
+        "if (Trial == 3) Dial.Timeout = 30;":
+            "if (Trial == 3) Dial.Timeout = Pass == 5 ? 1000 : 30;",
+        "if (Trial != 2) redisPeerWait(&Peer.Entered, 1);":
+            "if (Pass == 0 || Pass >= 4) redisPeerWait(&Peer.Entered, 1);",
+        "int main(void)": "int xredisHostTest(void)",
+    }
+    for before, after in edits.items():
+        if original.count(before) != 1:
+            raise ValueError(f"review DNS deadline test driver: {before}")
+        original = original.replace(before, after)
+    return original
+
+
 def check(xl, xrt, ref, out):
     out.mkdir(parents=True)
     table = lock_inputs(xrt, out)
@@ -249,6 +305,7 @@ def check(xl, xrt, ref, out):
     # loaded, byte-verified amalgamations. Do not mix in a second SDK.
     for path, header in (("xredis/pool_asking.h", "xredis.h"), ("xredis/pubsub.h", "xredis.h"),
                          ("xredis/subscriber.h", "xredis.h"), ("xredis/subscriber_notify.h", "xredis.h"),
+                         ("xredis/subscriptions.h", "xredis.h"),
                          ("xrt/memory.h", "xrt.h")):
         target = source / path
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -281,7 +338,9 @@ def check(xl, xrt, ref, out):
         entry, peer, probe = work / "entry.xl", work / "host.c", work / "probe.c"
         include = f'#define main xredisHostTest\n#include "{TESTS}/{case}.c"\n#undef main\n'
         write_text(entry, ENTRY)
-        if case == "test_tls_auth":
+        if case == "test_dial":
+            unit_test = dial_driver((source / TESTS / "test_dial.c").read_text(encoding="utf8"))
+        elif case == "test_tls_auth":
             # This upstream test includes test_tls.c under its own main macro,
             # then undefines it. Rename only its final entry for the xl driver.
             include = f'#include "{TESTS}/{case}.c"\n'
@@ -289,12 +348,13 @@ def check(xl, xrt, ref, out):
             unit_test = auth_driver(original)
         elif case == "test_pool":
             unit_test = include.replace("main xredisHostTest", "main upstreamPoolTest") + POOL_DRIVER
+        elif case == "test_subscriptions":
+            unit_test = include.replace("main xredisHostTest", "main upstreamSubscriptionsTest") + SUBSCRIPTIONS_DRIVER
         else:
             unit_test = include
         write_text(peer, PREAMBLE + IMPLEMENTATION + unit_test)
-        # Compile separately to check actual references, including the extra
-        # retain/release pair in the pool driver. No implementation in this unit.
-        write_text(probe, PREAMBLE + (unit_test if case == "test_pool" else include))
+        # Include the extra reference tests in the independently compiled consumer.
+        write_text(probe, PREAMBLE + (unit_test if case in ("test_pool", "test_subscriptions") else include))
         test_obj = work / "probe.o"
         run([*flags, "-c", probe, "-o", test_obj], work, env)
         undefined = run(["nm", "-u", test_obj], work, env)
@@ -302,7 +362,7 @@ def check(xl, xrt, ref, out):
         referenced.update(calls)
 
         args = [entry, peer, "--inc-path", vendor, "--inc-path", source, "--inc-path", source / "include"]
-        if case == "test_tls_auth":
+        if case in ("test_tls_auth", "test_dial"):
             args.extend(["--inc-path", source / TESTS])
         jit = expect_run([xl, "run", *args], work, env, case)
         image = work / ("standalone.exe" if os.name == "nt" else "standalone")
@@ -311,6 +371,8 @@ def check(xl, xrt, ref, out):
         required = [source / path for path in hashes if path.endswith(".h") or path.endswith("/" + case + ".c")]
         if case != "test_tls_host":
             required.remove(source / INFERENCE)
+        if case == "test_dial":
+            required.remove(source / TESTS / "test_dial.c")
         if case == "test_tls_auth":
             required.remove(source / TESTS / "test_tls_auth.c")
             required.append(source / TESTS / "test_tls.c")
@@ -318,13 +380,17 @@ def check(xl, xrt, ref, out):
             for path in FIXTURES:
                 required.remove(source / path)
         if case in ("test_client", "test_client_init", "test_pool_connect", "test_pubsub",
-                    "test_subscriber", "test_subscriber_notify"):
+                    "test_subscriber", "test_subscriber_notify", "test_subscriptions"):
             required.remove(source / TESTS / "support/dial_peer.h")
         if case in ("test_client", "test_pool_connect", "test_pubsub",
-                    "test_subscriber", "test_subscriber_notify"):
+                    "test_subscriber", "test_subscriber_notify", "test_subscriptions"):
             required.remove(source / TESTS / "support/client_init_peer.h")
-        if case.startswith("test_subscriber"):
+        if case.startswith("test_subscriber") or case == "test_subscriptions":
             required.append(source / "xredis/subscriber.h")
+        if case == "test_subscriptions":
+            required.extend([source / "xredis/subscriptions.h", source / TESTS / "test_subscriber.c"])
+        else:
+            required.remove(source / TESTS / "subscriptions_slot_vectors.h")
         if case == "test_subscriber_notify":
             required.extend([source / "xredis/subscriber_notify.h", source / TESTS / "test_subscriber.c"])
         if case == "test_pubsub":
@@ -354,11 +420,12 @@ def check(xl, xrt, ref, out):
                 patch["driver"] if path == fixture else digest):
             raise ValueError(f"changed upstream source: {path}")
     engine = {name: sha256(xl.parent / name) for name in sorted(ENGINE_NAMES) if (xl.parent / name).is_file()}
-    report = dict(scope="Upstream Pub/Sub wire and TCP and TLS fixture tests only. "
+    report = dict(scope="Upstream Pub/Sub, subscription replay, TCP and TLS fixtures plus pool and subscription reference tests. "
                         "No xlang Client binding or packaged provider is exercised.",
                   revision=ref, productTree=tree, toolSha256=sha256(Path(__file__)), runtimeFiles=engine,
                   fixtureChanges={fixture: patch},
                   authTimeoutsMs=dict(shortSetup=30, requireBlockedLookup=1000),
+                  dialTimeoutsMs=dict(shortSetup=30, shortDial=30, requireBlockedSetup=1000, requireBlockedDial=1000),
                   inventoryRevision=table["revision"], inventorySha256=sha256(out / "xredis.json"),
                   upstream=hashes, compilerSha256=sha256(xl), sdkSha256=sha256(sdk / "xrt.h"), hostSha256=sha256(HOST),
                   gcc=run(["gcc", "--version"], out, env).splitlines()[0], moduleInputs=MODULES,

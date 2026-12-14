@@ -38,9 +38,13 @@ class RedisMappingTests(unittest.TestCase):
 
     def test_upstream_subset(self):
         mapping, constants, records = self.audit()
-        self.assertEqual(len(mapping), 100)
-        self.assertEqual(len(constants), 147)
-        self.assertEqual(sum(map(len, records.values())), 206)
+        self.assertEqual(len(mapping), 118)
+        self.assertEqual(len(constants), 161)
+        self.assertEqual(sum(map(len, records.values())), 234)
+        self.assertEqual(mapping["xredisSubscriptionsCreate"], "Subscriptions.open")
+        self.assertEqual(mapping["xredisSubscriptionSnapshotAt"], "SubscriptionSnapshot.at")
+        self.assertEqual(mapping["xredisSubscriptionReplayCreate"], "SubscriptionReplay.start")
+        self.assertEqual(mapping["xredisSubscriptionReplayDestroy"], "SubscriptionReplay.close")
         self.assertEqual(mapping["xredisSubscriberStart"], "Client.subscriberStart")
         self.assertEqual(mapping["xredisSubscriberCommandAsync"], "Client.subscriberCommandAsync")
         self.assertEqual(mapping["xredisSubscriberTakeBatch"], "Client.subscriberTakeBatch")
@@ -81,6 +85,38 @@ class RedisMappingTests(unittest.TestCase):
 
     def test_pubsub_wrong_prefix(self):
         self.reject("src/pubsub.xl", '@c_array_group(3,2,1,"size_t",3)', '@c_array_group(3,2,1,"size_t",2)')
+
+    def test_recovery_source_required(self):
+        self.manifest["artifact"]["xlSources"].remove("src/subscriptions.xl")
+        with self.assertRaises(ValueError):
+            self.audit()
+
+    def test_recovery_revision_output(self):
+        self.reject("include/xlang_xredis_subscriptions.h", "*revision = 0;", "")
+
+    def test_recovery_snapshot_end(self):
+        self.reject("include/xlang_xredis_subscriptions.h", "*found ? view.Name : (xbytesview){0}", "view.Name")
+
+    def test_recovery_snapshot_copy(self):
+        self.reject("src/subscriptions.xl", '@c_output_view(4,"bytes")', '@c_output_view(4,"text")')
+
+    def test_recovery_overwrite(self):
+        self.reject("native/subscriptions.inc", "if (replay->Native)", "if (false)")
+
+    def test_recovery_pending_owner(self):
+        self.reject("native/subscriptions.inc", "if (!replay->Native || request->Future)", "if (!replay->Native)")
+
+    def test_recovery_reply_lifetime(self):
+        self.reject("native/subscriptions.inc", "xl6RedisReplyRetain(result.ErrorReply, output)", "0")
+
+    def test_recovery_cause(self):
+        self.reject("native/subscriptions.inc", "raiseCause(result.Cause)", "true")
+
+    def test_recovery_acknowledged(self):
+        self.reject("native/subscriptions.inc", "result.Acknowledged, result.Batches", "result.Batches, result.Acknowledged")
+
+    def test_recovery_release(self):
+        self.reject("native/subscriptions.inc", "xredisSubscriptionReplayDestroy(replay->Native)", "(void)replay")
 
     def test_subscriber_dependency(self):
         self.manifest["artifact"]["xrtModules"].remove("XRT_MODULE_HASH64")

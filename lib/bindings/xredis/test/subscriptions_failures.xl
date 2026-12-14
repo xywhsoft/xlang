@@ -1,0 +1,195 @@
+import "xredis" as redis
+
+func expect(TcpStream peer, bytes expected)
+    bytes wire = b""
+    while wire.length < expected.length
+        bytes chunk = peer.recv(expected.length - wire.length, 5000)
+        assert chunk.length > 0
+        wire = wire + chunk
+    end
+    assert wire == expected
+end
+
+func limits()
+    auto config = redis.Subscriptions.configInit()
+    config.MaxSubscriptions = c_size(0)
+    int invalid = 0
+    try
+        auto wrong = redis.Subscriptions.open(config)
+        wrong.release()
+    catch Error failure
+        assert failure.domain == "xrt.redis" and failure.code == redis.XREDIS_CLIENT_ARGUMENT
+        invalid += 1
+    end
+    config.MaxSubscriptions = c_size(1)
+    config.MaxNameBytes = c_size(2)
+    config.MaxChangeBytes = c_size(3)
+    auto store = redis.Subscriptions.open(config)
+    auto large, ignored = store.apply(redis.XREDIS_PUBSUB_CMD_SUBSCRIBE, [b"abc"])
+    assert large == redis.XREDIS_ADMISSION_OVERLOADED and ignored == 0
+    auto added, rev = store.apply(redis.XREDIS_PUBSUB_CMD_SUBSCRIBE, [b"n"])
+    assert added == 0 and rev == 1
+    auto full, skipped = store.apply(redis.XREDIS_PUBSUB_CMD_PSUBSCRIBE, [b"n"])
+    assert full == redis.XREDIS_ADMISSION_OVERLOADED and skipped == 0
+    auto limit, none = store.apply(redis.XREDIS_PUBSUB_CMD_UNSUBSCRIBE, [b"n", b"abc"])
+    assert limit == redis.XREDIS_ADMISSION_OVERLOADED and none == 0
+    try
+        auto status, number = store.apply(redis.XREDIS_PUBSUB_CMD_PING, [b"n"])
+    catch Error failure
+        assert failure.domain == "xrt.redis" and failure.code == redis.XREDIS_CLIENT_ARGUMENT
+        invalid += 1
+    end
+    try
+        auto empty, number = store.apply(redis.XREDIS_PUBSUB_CMD_SSUBSCRIBE, [])
+    catch Error failure
+        assert failure.code == redis.XREDIS_CLIENT_ARGUMENT
+        invalid += 1
+    end
+    assert invalid == 3
+    auto info = store.info()
+    assert info.Revision == 1 and info.NameBytes == c_size(1) and not info.Preparing
+    auto view = store.snapshot()
+    view.release()
+    store.release()
+    try
+        auto present, kind, name = view.at(0)
+    catch Error
+        invalid += 1
+    end
+    try
+        auto other = store.snapshot()
+        other.release()
+    catch Error
+        invalid += 1
+    end
+    assert invalid == 5
+end
+
+func interrupted(NetEngine engine, TcpListener listener, c_uint reason)
+    auto store = redis.Subscriptions.open()
+    auto added, revision = store.apply(redis.XREDIS_PUBSUB_CMD_SUBSCRIBE, [b"n"])
+    assert added == 0 and revision == 1
+    auto client = redis.Client.connect(engine, listener.localAddress())
+    auto peer = listener.accept(5000)
+    auto ready = client.ready()
+    assert ready.waitFor(5000) == redis.XWAIT_OK
+    ready.close()
+    auto closed = client.closed()
+    auto replay = redis.SubscriptionReplay.allocate()
+    auto observer = redis.SubscriberRequest.allocate()
+    auto config = redis.SubscriptionReplay.configInit()
+    config.MaxBatchNames = c_size(0)
+    int rejected = 0
+    try
+        auto invalid = replay.start(store, client, config)
+    catch Error failure
+        assert failure.domain == "xrt.redis" and failure.code == redis.XREDIS_CLIENT_ARGUMENT
+        rejected += 1
+    end
+    try
+        auto step = replay.step()
+    catch Error failure
+        assert failure.code == redis.XREDIS_CLIENT_ARGUMENT
+        rejected += 1
+    end
+    assert rejected == 2
+    config.MaxBatchNames = c_size(1)
+    if reason == redis.XREDIS_SUBSCRIPTIONS_TIMEOUT then config.Timeout = 0 end
+    if reason == redis.XREDIS_SUBSCRIPTIONS_LIMIT then config.MaxBatchBytes = c_size(1) end
+    assert replay.start(store, client, config) == 0
+    try
+        auto duplicate = replay.start(store, client)
+    catch Error failure
+        assert failure.code == redis.XREDIS_CLIENT_STATE
+        rejected += 1
+    end
+    assert rejected == 3
+    bool inFlight = reason != redis.XREDIS_SUBSCRIPTIONS_TIMEOUT and reason != redis.XREDIS_SUBSCRIPTIONS_LIMIT
+    if inFlight
+        assert replay.step() == redis.XREDIS_SUBSCRIPTIONS_WAIT
+        expect(peer, b"*2\r\n$9\r\nSUBSCRIBE\r\n$1\r\nn\r\n")
+        assert replay.pending(observer) == 1
+        try
+            auto overwrite = replay.pending(observer)
+        catch Error failure
+            assert failure.code == redis.XREDIS_CLIENT_STATE
+            rejected += 1
+        end
+        assert rejected == 4 and observer.waitFor(0) == redis.XWAIT_TIMEOUT
+        if reason == redis.XREDIS_SUBSCRIPTIONS_CANCELLED
+            assert replay.cancel()
+        elseif reason == redis.XREDIS_SUBSCRIPTIONS_STALE
+            auto edited, newer = store.apply(redis.XREDIS_PUBSUB_CMD_UNSUBSCRIBE, [])
+            assert edited == 0 and newer == 2
+        elseif reason == redis.XREDIS_SUBSCRIPTIONS_SERVER_ERROR
+            assert peer.send(b"-ERR denied\r\n") == NetStatus.ok
+            assert observer.waitFor(5000) == redis.XWAIT_OK
+        elseif reason == redis.XREDIS_SUBSCRIPTIONS_PROTOCOL
+            assert peer.send(b"*3\r\n+subscribe\r\n+n\r\n:2\r\n") == NetStatus.ok
+            assert observer.waitFor(5000) == redis.XWAIT_OK
+        end
+    end
+    store.release()
+    // Destroying unfinished work closes the transport without joining the worker.
+    if reason == redis.XREDIS_SUBSCRIPTIONS_PENDING
+        replay.close()
+    else
+        assert replay.step() == redis.XREDIS_SUBSCRIPTIONS_DONE
+        assert not replay.cancel()
+        assert replay.step() == redis.XREDIS_SUBSCRIPTIONS_DONE
+    end
+    assert closed.waitFor(5000) == redis.XWAIT_OK
+    closed.close()
+    client.release()
+    peer.close()
+    if reason != redis.XREDIS_SUBSCRIPTIONS_PENDING
+        auto result = replay.result()
+        assert result.Status == reason and result.Revision == 1 and result.Batches == c_size(0)
+        auto errorReply = replay.errorReply()
+        replay.close()
+        if reason == redis.XREDIS_SUBSCRIPTIONS_SERVER_ERROR
+            assert result.HasErrorReply and result.NativeStatus == redis.XREDIS_REQUEST_SERVER_ERROR
+            if errorReply == null then throw RuntimeError "lost server error" end
+            auto value, text = errorReply.get(0)
+            errorReply.release()
+            assert value.Type == redis.XREDIS_REPLY_SIMPLE_ERROR and (text ?? b"") == b"ERR denied"
+        else
+            assert errorReply == null and not result.HasErrorReply
+        end
+    end
+    if inFlight
+        assert observer.waitFor(5000) == redis.XWAIT_OK
+        auto complete, request = observer.poll()
+        assert complete == 1 and request.Request.Status != redis.XREDIS_REQUEST_OK
+    end
+    observer.close()
+end
+
+func check(NetEngine engine, TcpListener listener)
+    limits()
+    interrupted(engine, listener, redis.XREDIS_SUBSCRIPTIONS_STALE)
+    interrupted(engine, listener, redis.XREDIS_SUBSCRIPTIONS_CANCELLED)
+    interrupted(engine, listener, redis.XREDIS_SUBSCRIPTIONS_TIMEOUT)
+    interrupted(engine, listener, redis.XREDIS_SUBSCRIPTIONS_LIMIT)
+    interrupted(engine, listener, redis.XREDIS_SUBSCRIPTIONS_SERVER_ERROR)
+    interrupted(engine, listener, redis.XREDIS_SUBSCRIPTIONS_PROTOCOL)
+    interrupted(engine, listener, redis.XREDIS_SUBSCRIPTIONS_PENDING)
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            check(engine, listener)
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xredis subscription limits, stale recovery, cancellation and retained server errors passed")
+    return 0
+end
