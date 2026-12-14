@@ -1,15 +1,17 @@
 # XRT 扩展接入 xlang
 
-首批接入以远端 XRT `6e0bc21385900fb65de37a00012e2a8673c80d60` 为起点。2026-12-04 复核时，本地和远端主线均为当前基线 `8ff3dda72a75c44a2b47b8305e894cd1989cade3`，含 `xjwt` 的 PEM 格式回退修复和 `xoauth2` 的成功响应诊断修复。范围为 `extlibs` 中的 25 个独立产品。宿主使用的 XRT Core 和 `xruntime` 不计入接入数量。
+首批接入以远端 XRT `6e0bc21385900fb65de37a00012e2a8673c80d60` 为起点。2026-12-04 复核时，本地和远端主线均为 `8ff3dda72a75c44a2b47b8305e894cd1989cade3`，含 `xjwt` 的 PEM 格式回退修复和 `xoauth2` 的成功响应诊断修复。范围为 `extlibs` 中的 25 个独立产品。宿主使用的 XRT Core 和 `xruntime` 不计入接入数量。
 
 [上游基线](../dev/extlibs/xrt-integration/upstream.json) 记录产品源码树 ID、模块清单、实现及声明头、许可证的 SHA-256，以及依赖和非 `implemented` 模块。校验读取 Git 对象里的原始字节，工作区未提交改动和换行设置不影响结果。接入某个产品前和交付前分别复核上游增量。
 
 2026-12-06 复核远端 `f6084d31`，25 个扩展产品的源码树与基线一致。供应方 XRT Core 已变化。候选继续锁定实际使用的宿主 SDK，并在回执中单独记录上游原生测试使用的 Core。
 
-2026-12-07 复核远端 `d93ac3ac`，相对上次复核，`xhttp` 的分配失败测试将分配器上下文保存至进程退出。最新版本的 25 个实现及声明头均与上游基线相同。新回执继续记录实际使用的宿主 SDK。
+2026-12-07 复核远端 `d93ac3ac`，相对上次复核，`xhttp` 的分配失败测试将分配器上下文保存至进程退出。当时的 25 个实现及声明头均与 12 月 4 日基线相同。
+
+2026-12-14 将接入基线更新到本地和远端主线 `4dec969e`。相对 12 月 7 日，`xllm-session` 更新了大型检查点加载和快照恢复时的工具状态处理。其余 24 个实现头及所有产品的声明头、模块清单与许可证保持一致。宿主 SDK 版本以各次运行回执为准。
 
 ```powershell
-python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref 8ff3dda72a75c44a2b47b8305e894cd1989cade3 --check
+python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref 4dec969efdfbebbe08760d19787b8277dbcbec11 --check
 ```
 
 ## 产品与首轮工作顺序

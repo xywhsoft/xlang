@@ -1,10 +1,10 @@
 {
   "schema": 1,
   "repository": "xrt",
-  "revision": "8ff3dda72a75c44a2b47b8305e894cd1989cade3",
+  "revision": "4dec969efdfbebbe08760d19787b8277dbcbec11",
   "coreManifest": {
     "path": "config/modules.json",
-    "sha256": "b2151fdd005aa2b69b37adb75b2d2676224c6a0912ba2b3bcb1a9db6238a415e"
+    "sha256": "a1bb65f362c27c5ffdb4fc6deee8ae9e30e5c8f2b898b2fbf626a0a121681e38"
   },
   "rootLicense": {
     "path": "LICENSE",
@@ -124,7 +124,7 @@
       "moduleStates": {}
     },
     "xhttp": {
-      "tree": "e15d0d1fa61a4f74e61ae492b1c55ccaad5f0850",
+      "tree": "d8a3e23bc79f1ef43d301f24402cf7dae01da654",
       "manifestProduct": "xhttp",
       "manifest": {
         "path": "extlibs/xhttp/config/modules.json",
@@ -186,7 +186,7 @@
       "moduleStates": {}
     },
     "xllm-session": {
-      "tree": "e4a7880e6a4834ff0cab79d2f14831e55033b519",
+      "tree": "95dc6c86e660bac8da5563cb5aa91c1fd31dc628",
       "manifestProduct": "xllm_session",
       "manifest": {
         "path": "extlibs/xllm-session/config/modules.json",
@@ -194,7 +194,7 @@
       },
       "implementationHeader": {
         "path": "single/extlibs/xllm-session.h",
-        "sha256": "d017a799d489a6065df00ad440a5fccf7cdd834902452ecb74a82b7349d056d0"
+        "sha256": "9a911acdf3a0b8212f88c64c35accbff5b39aeb3072d4b9b9cf485b721068ba1"
       },
       "declarationHeader": {
         "path": "single/extlibs/xllm-session_decl.h",
