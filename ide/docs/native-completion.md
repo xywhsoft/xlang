@@ -1,5 +1,33 @@
 # 原生 xlang 语义补全
 
+## 通道与异步结果的成员提示（0.170 至 0.173）
+
+把下面的代码保存为 `channels.xl`。通道可以缓存一个值。等异步发送完成后，`pipe.count()` 会返回 `1`。
+
+```xlang
+import concurrent
+func main(...) as int
+    channel<int> pipe=channel::<int>(1)
+    auto sending=pipe.sendAsync(42)
+    assert sending.wait()
+    println(pipe.count())
+    pipe.close()
+    return 0
+end
+```
+
+按 Ctrl+Space 查看候选，按 Ctrl+Shift+Space 查看当前参数。下表用 `▏` 标出光标。
+
+| 编辑位置 | IDE 中可以看到的内容 |
+| --- | --- |
+| `pipe.co▏` | `count()` 返回 `int`。 |
+| `pipe.sendA▏` | `sendAsync` 接受一个 `int`，返回 `future<int>`。删除 `import concurrent` 后，这个候选会消失，同步方法仍然可用。 |
+| `pipe.sendAsync(▏` | 提示第一个参数 `int value`。修改通道的元素类型后，提示会跟着更新。 |
+| `sending.wa▏` | `wait()` 返回 `bool`，另有带超时和截止时间的等待方法。 |
+| `sending.then(▏` | 提示回调类型 `func(int) as U`。这里的 `U` 代表回调的返回类型。传入返回字符串的回调后，下一次 `.then(` 会提示字符串参数。 |
+
+输入 `.catch(` 和 `.finally(` 也能查看各自的回调参数。普通的 `if` 或 `try` 语句中的同名关键字不会触发这些成员提示。取消令牌和接收结果显示为 `CancellationToken` 和 `ChannelReceiveResult<int>`，隐藏编译器内部的句柄类型。
+
 ## 字符串和容器的成员提示（0.167 至 0.169）
 
 把下面的代码保存为 `words.xl`。运行后会分两行输出 `MIDDLE` 和 `3`。
