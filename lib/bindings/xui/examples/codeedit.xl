@@ -12,6 +12,8 @@ Window.show("Code editor / minimap and syntax", func(xui.Context ui, xui.Widget 
   source += "// Example line "+string(line)+"\n"
  end
  editor.setText(source)
+ // 提示锚定在 UTF-8 字节偏移 4，即 main 前。编辑文本后旧提示自动消失。
+ editor.applyInlayHints(editor.documentVersion(), [4], ["entry: "])
  editor.setMinimap(1, 100)
  editor.setTabColumns(4)
  editor.setBracketMatching(1)

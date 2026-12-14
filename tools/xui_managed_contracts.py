@@ -1068,6 +1068,36 @@ METHODS.update({
 })
 
 
+# Versioned CodeEdit results, explicit merge topology and current widget APIs.
+METHODS.update({
+    'xuiCodeEditApplyInlayHints': ['int xuiCodeEditApplyInlayHints(xui_widget widget, uint32_t documentVersion, const xui_code_inlay_hint_t* hints, int count)', 'CodeEdit',
+        ['extern "xuiCodeEditApplyInlayHints" @no_raise @c_array_group(2,1,2,"int",3) @c_array_record(2,"xui_code_inlay_hint_t","iSize","uint32_t") @c_array_field(2,"iOffset",0,"value") @c_array_field(2,"sLabel",1,"c_string") @c_result("status",0) func applyInlayHints(c_uint version,array<c_int> offsets,array<string> labels,int size=-1)']],
+    'xuiCodeEditGetVisibleLineRanges': ['int xuiCodeEditGetVisibleLineRanges(xui_widget pWidget, xui_code_range_t* pRanges, int iRangeCapacity, int* pRangeCount, uint32_t* pDocumentVersion)', 'CodeEdit',
+        ['extern "xuiCodeEditGetVisibleLineRanges" @no_raise @c_span(0,"xui_code_range_t*","int") @c_outputs(3,4) @c_status(0) func copyVisibleLineRanges(Buffer? output=null) as (c_int,c_uint)']],
+    'xuiCodeEditOpenFindWithOptions': ['int xuiCodeEditOpenFindWithOptions(xui_widget pWidget, int bReplace, const xui_find_options_t* pOptions)', 'CodeEdit',
+        ['extern "xuiCodeEditOpenFindWithOptions" @no_raise @c_pack(2,"xui_find_options_t",1,7) @c_pack_size(2,"iSize","uint32_t") @c_pack_field(2,"sPattern",1,"c_string") @c_pack_field(2,"iFlags",2,"value") @c_pack_field(2,"iStartOffset",3,"value") @c_pack_field(2,"iRangeStart",4,"value") @c_pack_field(2,"iRangeEnd",5,"value") @c_pack_field(2,"iMaxResults",6,"value") @c_pack_field(2,"sReplacement",7,"c_string") func openFindWithOptions(c_int replaceMode,string query,c_uint flags=0,c_int start=-1,c_int rangeStart=0,c_int rangeEnd=-1,c_int maxResults=0,string replacement="") as c_int']],
+    'xuiSplitLayoutGetDividerLimits': ['int xuiSplitLayoutGetDividerLimits(xui_widget widget, int divider, float* minimum, float* maximum)', 'SplitLayout',
+        ['extern "xuiSplitLayoutGetDividerLimits" @no_raise @c_outputs(2,3) @c_status(0) func getDividerLimits(c_int divider) as (c_float,c_float)']],
+    'xuiSplitLayoutSetDividerPosition': ['int xuiSplitLayoutSetDividerPosition(xui_widget widget, int divider, float position)', 'SplitLayout',
+        ['extern "xuiSplitLayoutSetDividerPosition" @no_raise @c_result("status",0) func setDividerPosition(c_int divider,c_float position)']],
+    'xuiTableViewSetMergeSpans': ['int xuiTableViewSetMergeSpans(xui_widget pWidget, const xui_table_view_merge_span_t* spans, int count)', 'TableView',
+        ['extern "xuiTableViewSetMergeSpans" @no_raise @c_array_group(1,0,1,"int",1) @c_array_input(1,0,"const xui_table_view_merge_span_t*","value") @c_result("status",0) func setMergeSpans(array<TableViewMergeSpan> spans,int size=-1)']],
+    'xuiTableViewClearMergeSpans': ['int xuiTableViewClearMergeSpans(xui_widget pWidget)', 'TableView',
+        ['extern "xuiTableViewClearMergeSpans" @no_raise @c_result("status",0) func clearMergeSpans()']],
+    'xuiToastCreatePreviewWidget': ['int xuiToastCreatePreviewWidget(xui_context pContext, xui_widget* ppWidget)', 'Context',
+        ['extern "xuiToastCreatePreviewWidget" @no_raise @c_result("owner_view",0) @factory(1,0,rollbackWidget) func toastPreviewWidget() as Widget']],
+    'xuiTreeViewHitTest': ['int xuiTreeViewHitTest(xui_widget pWidget, float fX, float fY, int* pNodeId)', 'TreeView',
+        ['extern "xuiTreeViewHitTest" @no_raise @c_outputs(-1,3) func hitTest(c_float x,c_float y) as (c_int,c_int)']],
+})
+RECORDS.update({
+    'xui_code_inlay_hint_t': 'typedef struct xui_code_inlay_hint_t xui_code_inlay_hint_t;',
+    'xui_table_view_merge_span_t': 'typedef struct xui_table_view_merge_span_t { int iRow, iColumn, iRowSpan, iColSpan; } xui_table_view_merge_span_t;',
+})
+TYPE_SHAPES.update({
+    'xui_code_inlay_hint_t': 'df20a16ae090c8220f3b9a7d41407970502845f7c8a370f2979dba598c835d6d',
+    'xui_table_view_merge_span_t': '8ce1c95244ba6957d7e6c7e3c2f2696b26ec79adec7a86f92aee7f22db1f9e69',
+})
+
 # CodeEdit diagnostic publication and independent query snapshots.
 METHODS.update({
     'xuiCodeEditGetDocumentVersion': ['int xuiCodeEditGetDocumentVersion(xui_widget widget, uint32_t* version)', 'CodeEdit',

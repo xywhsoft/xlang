@@ -12,8 +12,25 @@ Use `xui.create(proxy)` for a supplied backend.
 
 Use `TableView.setMergeSpans(spans)` to copy an array of `TableViewMergeSpan`
 records. `iRow` and `iColumn` are zero-based model coordinates. `iRowSpan`
-and `iColSpan` are positive counts. An empty list suppresses all merges.
-`clearMergeSpans()` restores the adapter and merge provider.
+and `iColSpan` are positive counts. Anchors must be unique. The first anchor
+in row-major order wins overlaps. Spans clip to the current model, ignoring
+anchors outside it. Refresh retains the list, so replace it when coordinates
+change. Invalid lists leave the previous list intact. An empty list suppresses
+all merges. `clearMergeSpans()` restores the adapter and merge provider.
+
+`CodeEdit.copyVisibleLineRanges(output=null)` returns the total range count
+and the corresponding document version. Pass a Buffer sized to a multiple of
+8 bytes to receive as many pairs of native 32-bit signed integers as fit.
+Each pair is a zero-based, half-open source line interval. Wrapping counts
+each source line once. Folded lines and virtual completion rows are omitted.
+Hidden editors return zero ranges. Use the version from the call that filled
+the buffer, and retry if its total exceeds capacity.
+
+`CodeEdit.applyInlayHints(version, offsets, labels)` replaces the hints at
+ordered UTF-8 byte offsets on grapheme boundaries. The editor copies nonempty
+single-line labels and preserves their order at equal offsets. A stale version
+or invalid input leaves the existing hints intact. Use two empty arrays to
+clear them. Editing the text also clears them. See `examples/codeedit.xl`.
 
 `SplitLayout.getDividerLimits(index)` returns the minimum and maximum
 positions for `setDividerPosition(index, position)`. `TreeView.hitTest(x, y)`
