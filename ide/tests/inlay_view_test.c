@@ -11,13 +11,21 @@
 
 static xui_widget expectedEditor;
 static int shown, strings, publications, firstOffset;
+static int anchors[4];
 
 static int recordHints(xui_widget editor,uint32_t version,const xui_code_inlay_hint_t* hints,int count)
 {
  int status=xuiCodeEditApplyInlayHints(editor,version,hints,count);
  if(status==XUI_OK && editor==expectedEditor) {
   shown=count;strings=0;firstOffset=count?hints[0].iOffset:-1;
-  for(int i=0;i<count;++i)if(!strcmp(hints[i].sLabel,": string"))++strings;
+  for(int i=0;i<count;++i){
+   const char* label=hints[i].sLabel;
+   if(!strcmp(label,": string"))++strings;
+   if(i<4){
+    static const char* const labels[]={": Box",": string","width: ","height: "};
+    anchors[i]=!strcmp(label,labels[i]) ? hints[i].iOffset : -1;
+   }
+  }
   if(count)++publications;
  }
  return status;
@@ -188,6 +196,32 @@ static int run(void* user)
  CHECK(!memcmp(xuiCodeDocumentGetText(ctext),"//int",5));
  CHECK(OK(xuiCodeDocumentUndo(ctext)) && !memcmp(xuiCodeDocumentGetText(ctext),"//数",5));
  CHECK(xideEditorShow(&app,xl)==XUI_OK && waitHints(&app,0,0,0));
+ /* Check offsets actually submitted to CodeEdit, including a mixed result
+    binding and parameter names after multi-byte source on the same line. */
+ const char* sample="class Box\n int size=0\nend\n"
+  "func make() as (Box,string)\n return Box(),\"box\"\nend\n"
+  "func resize(int width,int height) as int\n return width+height\nend\n"
+  "func run() as int\n auto box,name=make()\n string 文本=\"🙂\"; return resize(800, -600)\nend\n";
+ CHECK(OK(xuiCodeEditSetText(xl->editor,sample)) && OK(xuiCodeEditSetScroll(xl->editor,0,0)));
+ int point=(int)(strstr(sample,"800")-sample);
+ CHECK(OK(xuiEditSetSelection(xl->editor,point,point)));
+ uint32_t version=xuiCodeDocumentGetVersion(text);
+ int undo=xuiCodeDocumentCanUndo(text),start=0,finish=0;
+ CHECK(waitHints(&app,0,1,1) && shown==4);
+ CHECK(anchors[0]==strstr(sample,"box,name")-sample+3 &&
+  anchors[1]==strstr(sample,"name=make")-sample+4);
+ CHECK(anchors[2]==point && anchors[3]==strstr(sample,"-600")-sample);
+ CHECK(capture(&app,f->root,"inlay-parameters.png"));
+ CHECK(OK(xuiEditGetSelection(xl->editor,&start,&finish)) && start==point && finish==point);
+ CHECK(xuiCodeDocumentGetVersion(text)==version && xuiCodeDocumentCanUndo(text)==undo &&
+  !strcmp(xuiCodeDocumentGetText(text),sample));
+ CHECK(OK(xuiSetFocusWidget(app.context,xl->editor)) && OK(xuiInputText(app.context,'1')) &&
+  OK(xuiDispatchPendingEvents(app.context)) && !shown);
+ CHECK(waitHints(&app,0,1,1) && shown==4 && anchors[2]==point &&
+  anchors[3]==strstr(sample,"-600")-sample+1);
+ CHECK(OK(xuiCodeDocumentUndo(text)) && waitHints(&app,0,1,1) && shown==4 &&
+  anchors[2]==point && anchors[3]==strstr(sample,"-600")-sample &&
+  !strcmp(xuiCodeDocumentGetText(text),sample));
  printf("inlay_view_test passed: %d native checks, %d publications\n",f->checks,publications);
 cleanup:
  xrtValueRelease(late);
