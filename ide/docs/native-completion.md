@@ -1,5 +1,48 @@
 # 原生 xlang 语义补全
 
+## 枚举值、构造项与导入类型（0.164 至 0.166）
+
+把下面的代码保存为 `answers.xl`，运行后会输出 `hello`。
+
+```xlang
+enum Status as int32
+    ready=1
+    done=2
+end
+
+enum Answer<T>
+    found(int key, T value)
+    empty
+end
+
+func main(...) as int
+    Status state=Status.ready
+    Answer<string> result=Answer::<string>.found(int(state), "hello")
+    match result
+    case found(key, text)
+        println(text)
+    case empty
+        println("empty")
+    end
+    return 0
+end
+```
+
+在 IDE 中可用 Ctrl+Space 手动补全，用 Ctrl+Shift+Space 查看参数提示。`▏` 表示光标位置。
+
+| 编辑位置 | 操作结果 |
+| --- | --- |
+| `Status.▏` | 提供 `ready` 和 `done`，显示类型 `Status`。 |
+| `Answer::<string>.▏` | 列出 `found` 和 `empty`，详情显示参数类型和返回类型。 |
+| `Answer::<string>.fo▏und(int(state), "hello")` | Tab 或 Enter 只替换名称，保留两边已有的代码。 |
+| `Answer::<string>.found(int(state), ▏` | 即使还没输入右括号，也能显示 `string value` 为当前参数。 |
+
+数值枚举成员直接作为值使用。带构造项的枚举需要调用构造项，即使没有参数也要写成 `Answer::<string>.empty()`。构造项只接收位置参数。使用泛型枚举时请显式写出类型参数，服务不会将未确定的 `T` 提示为已解析的类型。
+
+如果另一个文件以 `export enum Answer<T>` 导出这个类型，通过 `import my_dep as reply` 引入，补全详情和参数提示会显示 `reply.Answer<string>`。修改别名或依赖文件中的声明后，无需先保存即可重新查询。导入名称只影响展示，跳转位置仍指向声明所在文件。
+
+[枚举成员测试](../tools/check_lsp_enum_members.py) · [构造参数测试](../tools/check_lsp_enum_signature.py) · [跨文件类型显示测试](../tools/check_lsp_type_display.py)
+
 ## 通过协议使用方法和属性（0.161 至 0.163）
 
 将下面的示例保存为 `values.xl`，运行后会打印 `hello`。在 `edit` 函数中输入 `view.` 可以看到 `echo`。这里的 `view` 声明为 `Values<string>`，因此 `echo` 的参数和返回值都是 `string`。只有实现类 `Strings` 声明的 `data` 字段不会出现在协议成员列表里。

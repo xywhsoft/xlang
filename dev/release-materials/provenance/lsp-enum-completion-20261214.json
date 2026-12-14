@@ -1,0 +1,1528 @@
+{
+  "schema": 1,
+  "service": "0.166",
+  "sourceCommit": "b730d28b75a4558b38f5d1fb9b79db996b74b8bd",
+  "sources": {
+    "path": "F:\\CodexTestData\\lsp528\\source.json",
+    "sha256": "aef82fc1c238f655a5cc09e40cd5ce7d89c9828b17297c4726d228cfd450c8d5",
+    "bytes": 397482
+  },
+  "cases": {
+    "path": "F:\\CodexTestData\\lsp528\\cases.json",
+    "sha256": "6ee196cfcd787efb4a02d0cad9639f59c10de3b41ab58eb0cb1495f1fa375a6d",
+    "bytes": 2991
+  },
+  "engineRevision": "9ac7cb783acd1554af8a6dd49c73af2eee1743ed",
+  "candidateOnly": true,
+  "platforms": {
+    "win_x64": {
+      "server": {
+        "path": "F:\\CodexTestData\\lsp528\\ide\\build\\Release\\full\\xlang-ls.exe",
+        "sha256": "7632ff4a651138ff05ce7b07de5c2a59d4ca1c4f33adec88ff25e2f823e0c070",
+        "bytes": 11818392
+      },
+      "build": {
+        "path": "F:\\CodexTestData\\lsp528\\ide\\build\\Release\\full\\build-result.json",
+        "sha256": "8eb959a8b5606e7acfc6f27aa0423aefbc4e67c3ebccda9c6a4044e3ce96d147",
+        "bytes": 2344257
+      },
+      "inputs": 996,
+      "objects": 139,
+      "protocol": {
+        "path": "F:\\CodexTestData\\lsp528\\pair\\protocol\\result.json",
+        "sha256": "f1ae18fe35df2ac62c68a836a91a4452e0e68e5a1f85be750f488484e2327ac5",
+        "bytes": 103682
+      },
+      "protocolGroups": 79,
+      "standardRename": {
+        "path": "F:\\CodexTestData\\lsp528\\pair\\protocol\\standard_rename\\result.json",
+        "sha256": "729e47b2f7a46fcf62e4cef0d3bf13bb0c035e5994b953c408731d521ef90508",
+        "bytes": 361333
+      },
+      "standardRenameCases": 32,
+      "completion": {
+        "statement_completion": {
+          "checks": 86,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp528\\pair\\protocol\\statement_completion\\result.json",
+            "sha256": "2852cfb1877c185f89dcd0ea5ce49bc6629d4bbcc4cfe59a179d1a20a2d72a47",
+            "bytes": 3121
+          }
+        },
+        "assignment_completion": {
+          "checks": 38,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp528\\pair\\protocol\\assignment_completion\\result.json",
+            "sha256": "67697de3ca2abd05c670982987b834305a1ab6a7dd9469fff000a88ff757db86",
+            "bytes": 1139
+          }
+        },
+        "completion_overflow": {
+          "checks": 10,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp528\\pair\\protocol\\completion_overflow\\result.json",
+            "sha256": "0997916f073e5718888af1418229f5a00255be3eb836a72446c82c9a560c8651",
+            "bytes": 501
+          }
+        },
+        "member_assignment": {
+          "checks": 42,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp528\\pair\\protocol\\member_assignment\\result.json",
+            "sha256": "a0c638a8590eb5ee269f55636885cd5fd0e16d32b74e371e8e459c6aea011b59",
+            "bytes": 1107
+          }
+        },
+        "property_completion": {
+          "checks": 76,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp528\\pair\\protocol\\property_completion\\result.json",
+            "sha256": "49f953d021aadaf75be2b7f23dbd6ab1726eb6272e716eee99002f31f2b31a36",
+            "bytes": 3799
+          }
+        },
+        "indexed_property": {
+          "checks": 70,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp528\\pair\\protocol\\indexed_property\\result.json",
+            "sha256": "b6504b537488b303d49b0cac661132b8c61ab33e383751639d13df5649d7733e",
+            "bytes": 2665
+          }
+        },
+        "property_arguments": {
+          "checks": 70,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp528\\pair\\protocol\\property_arguments\\result.json",
+            "sha256": "be4544e82503e812874152646d92817f9746a90a220c44930398cf7161a31305",
+            "bytes": 3023
+          }
+        },
+        "word_projection": {
+          "checks": 18,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp528\\pair\\protocol\\word_projection\\result.json",
+            "sha256": "965ab784f9993c02568525d59236f98757b0e8de93f59151f397236c103ff0f4",
+            "bytes": 703
+          }
+        },
+        "signature_overloads": {
+          "checks": 34,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp528\\pair\\protocol\\signature_overloads\\result.json",
+            "sha256": "526b32a820e419b6e7e29906e236acbeafe3dcb7ca6800021f9ef96d5b61a62b",
+            "bytes": 1163
+          }
+        },
+        "indexed_signature": {
+          "checks": 122,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp528\\pair\\protocol\\indexed_signature\\result.json",
+            "sha256": "ed7a24540dc59e300365b443bfbb6fbb1c6d46fa0c67854bd802964659512066",
+            "bytes": 4239
+          }
+        },
+        "signature_suffix": {
+          "checks": 76,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp528\\pair\\protocol\\signature_suffix\\result.json",
+            "sha256": "6caafb1808ddf7a699eaea84bca253ad2087255d08a8ba0688bb752c62c78b66",
+            "bytes": 2399
+          }
+        },
+        "protocol_methods": {
+          "checks": 40,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp528\\pair\\protocol\\protocol_methods\\result.json",
+            "sha256": "b92249add92258b1e3f05011bba3275ef1eb7c2b498be540f8545f96d395880c",
+            "bytes": 1269
+          }
+        },
+        "protocol_properties": {
+          "checks": 92,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp528\\pair\\protocol\\protocol_properties\\result.json",
+            "sha256": "545ee9057f4d1934a4f42512069d8b31612ce1a16d1ce9774f6d6c7e96df1e72",
+            "bytes": 2953
+          }
+        },
+        "callee_recovery": {
+          "checks": 64,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp528\\pair\\protocol\\callee_recovery\\result.json",
+            "sha256": "2334ddabbd2f47c7dde56085b584b38d2ad3a6dde09a01d69c40a15e510af575",
+            "bytes": 2281
+          }
+        },
+        "enum_members": {
+          "checks": 66,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp528\\pair\\protocol\\enum_members\\result.json",
+            "sha256": "760e3bced2d319f5ed800ed585ff19e058962884aaf6128d5131541379067430",
+            "bytes": 2477
+          }
+        },
+        "enum_signature": {
+          "checks": 66,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp528\\pair\\protocol\\enum_signature\\result.json",
+            "sha256": "104c94bfb5720a5f0122506c59f2ae9bcad9e8923387ae1ca5799a26f973a087",
+            "bytes": 2543
+          }
+        },
+        "type_display": {
+          "checks": 80,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp528\\pair\\protocol\\type_display\\result.json",
+            "sha256": "2a4f050e3ae7b10a5baa323118a58bc772ceeaba76d9fe767814b5984f733260",
+            "bytes": 7039
+          }
+        }
+      },
+      "editorSoak": {
+        "path": "F:\\CodexTestData\\lsp528\\windows-retained-snapshot-editor-soak\\candidate\\result.json",
+        "sha256": "eee4e504f5e126b478cb5384ce79a192c6e51c5f4f2d293797f988f8adc74a06",
+        "bytes": 432500
+      },
+      "epochs": 40,
+      "checksPerEpoch": 12,
+      "largeWorkspace": {
+        "receipt": {
+          "path": "F:\\CodexTestData\\lsp528\\workspace-windows\\workspace\\result.json",
+          "sha256": "b77c93f65644b9ed442fdcfa05c328d201ec58771250ef1f3fe3fc5d356c0521",
+          "bytes": 4257507
+        },
+        "sourceLines": 1092488,
+        "roots": 161,
+        "edits": 8,
+        "closeCycles": 2,
+        "reclaimedBytes": 545046528,
+        "memoryField": "private"
+      }
+    },
+    "linux_x64": {
+      "server": {
+        "path": "F:\\CodexTestData\\lsp528\\ide\\build\\Release\\linux\\xlang-ls",
+        "sha256": "a196443b172ea2b90c0dcc935e4c04f82f7959fd3accc7fde8d9a6d8cc115f6f",
+        "bytes": 6915968
+      },
+      "build": {
+        "path": "F:\\CodexTestData\\lsp528\\ide\\build\\Release\\linux\\build-result.json",
+        "sha256": "c10ab1434c7cef048a3e38dc90c0668174f61355926397f920c8b16888e45a93",
+        "bytes": 2163887
+      },
+      "inputs": 941,
+      "objects": 117,
+      "protocol": {
+        "path": "F:\\CodexTestData\\lsp528\\linux-protocol\\result.json",
+        "sha256": "b0b3a918cfa769b610b91611d36df3992f616cd05298210730f43c7ff5e11348",
+        "bytes": 42044
+      },
+      "protocolGroups": 78,
+      "standardRename": {
+        "path": "F:\\CodexTestData\\lsp528\\linux-protocol\\standard_rename\\result.json",
+        "sha256": "518cf08447bd25ffd87abc3ce864fb09032e43e3ca4e3a1d855e46e8f087d9dc",
+        "bytes": 353899
+      },
+      "standardRenameCases": 32,
+      "completion": {
+        "statement_completion": {
+          "checks": 86,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp528\\linux-protocol\\statement_completion\\result.json",
+            "sha256": "8e6e67fedc0f37edaf7dbef54ef1fe89a4a3122a17d214b6c63c9eb633537caa",
+            "bytes": 3027
+          }
+        },
+        "assignment_completion": {
+          "checks": 38,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp528\\linux-protocol\\assignment_completion\\result.json",
+            "sha256": "64c2648348552320745c1e90409fa4f87a64c6cd09180921833ebff7f0026acd",
+            "bytes": 1093
+          }
+        },
+        "completion_overflow": {
+          "checks": 10,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp528\\linux-protocol\\completion_overflow\\result.json",
+            "sha256": "3b1312f648f16c49d40cee2d4b7e7468b6ec1ce931fc580e83e2c99eb9e03f37",
+            "bytes": 483
+          }
+        },
+        "member_assignment": {
+          "checks": 42,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp528\\linux-protocol\\member_assignment\\result.json",
+            "sha256": "0be5fbd20f6c9c412e60a6b5d9f56b3414788f0ff04044e7757ebe10e739c595",
+            "bytes": 1057
+          }
+        },
+        "property_completion": {
+          "checks": 76,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp528\\linux-protocol\\property_completion\\result.json",
+            "sha256": "a18bcfcc6b5fdf38d6fb6caf08e4bf215c2213da6a11187490600417847c3aac",
+            "bytes": 3607
+          }
+        },
+        "indexed_property": {
+          "checks": 70,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp528\\linux-protocol\\indexed_property\\result.json",
+            "sha256": "c2e18ea2cb9e8b3268850a74e808dfedfd4dda94b28f17cb82dd8a84f2c2852b",
+            "bytes": 2587
+          }
+        },
+        "property_arguments": {
+          "checks": 70,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp528\\linux-protocol\\property_arguments\\result.json",
+            "sha256": "cf0bcb3be9c7e5de1fab3ab5c3bab8c07c4b9f8106f01daa1e623af82e503cad",
+            "bytes": 2945
+          }
+        },
+        "word_projection": {
+          "checks": 18,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp528\\linux-protocol\\word_projection\\result.json",
+            "sha256": "6ecb10dee16d2908026cbd3b9236a7b141752b82afdf0145473a6d02054f574d",
+            "bytes": 677
+          }
+        },
+        "signature_overloads": {
+          "checks": 34,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp528\\linux-protocol\\signature_overloads\\result.json",
+            "sha256": "6c868fdd49fe5321d546d7c82cb17cf4f9cfe932470cecbdb1083689c7faf7f3",
+            "bytes": 1121
+          }
+        },
+        "indexed_signature": {
+          "checks": 122,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp528\\linux-protocol\\indexed_signature\\result.json",
+            "sha256": "e26da6b90c283e3d2a3b9019bdde5a2655f4bf85391f9449196aabf35fca993d",
+            "bytes": 4109
+          }
+        },
+        "signature_suffix": {
+          "checks": 76,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp528\\linux-protocol\\signature_suffix\\result.json",
+            "sha256": "f406798217e8195703f4091ac5dab9cdf28b2b9661d4f1b38b948b27df5a8101",
+            "bytes": 2315
+          }
+        },
+        "protocol_methods": {
+          "checks": 40,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp528\\linux-protocol\\protocol_methods\\result.json",
+            "sha256": "4c8879973aafcc7b28f61ea3fbce063150ceab31445283f701a1063bc59a2626",
+            "bytes": 1221
+          }
+        },
+        "protocol_properties": {
+          "checks": 92,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp528\\linux-protocol\\protocol_properties\\result.json",
+            "sha256": "89b12f782a74d3bd5c31920145cc8045c7cf5b8ce892194d92075f716edff09b",
+            "bytes": 2853
+          }
+        },
+        "callee_recovery": {
+          "checks": 64,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp528\\linux-protocol\\callee_recovery\\result.json",
+            "sha256": "92cb205c105ec218f9e12a711eecb869318ae4103b62d967d53fd76d581ec0f4",
+            "bytes": 2209
+          }
+        },
+        "enum_members": {
+          "checks": 66,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp528\\linux-protocol\\enum_members\\result.json",
+            "sha256": "a6d8ea91eaf626deb6bfa705b8b17feb44380b8599c6395d2dc380b873f5d822",
+            "bytes": 2403
+          }
+        },
+        "enum_signature": {
+          "checks": 66,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp528\\linux-protocol\\enum_signature\\result.json",
+            "sha256": "c7489bcfb0310d6c179d8a3f1abd1e64f092a2b1ff1fb4969bc6b4dee0ff735a",
+            "bytes": 2469
+          }
+        },
+        "type_display": {
+          "checks": 80,
+          "report": {
+            "path": "F:\\CodexTestData\\lsp528\\linux-protocol\\type_display\\result.json",
+            "sha256": "2585d7e5489934dac842074ef809292896eef9ced7f47e0ce5af7a721c11a6ea",
+            "bytes": 6717
+          }
+        }
+      },
+      "editorSoak": {
+        "path": "F:\\CodexTestData\\lsp528\\linux-retained-snapshot-editor-soak\\candidate\\result.json",
+        "sha256": "5587ebd016dacef3ebdc3eb742176a7c4c4675c47a3f14e94cf1806b7b57acaa",
+        "bytes": 383662
+      },
+      "epochs": 40,
+      "checksPerEpoch": 12,
+      "largeWorkspace": {
+        "receipt": {
+          "path": "F:\\CodexTestData\\lsp528\\workspace-linux\\workspace\\result.json",
+          "sha256": "1a9a8c1e50808c151774dfa49013908c7584cf1998b4b952afa5b1ab6b31cffc",
+          "bytes": 1692915
+        },
+        "sourceLines": 1092488,
+        "roots": 161,
+        "edits": 8,
+        "closeCycles": 2,
+        "reclaimedBytes": 722526208,
+        "memoryField": "privateResident"
+      }
+    }
+  },
+  "windowsGui": {
+    "pair": {
+      "path": "F:\\CodexTestData\\lsp528\\pair\\candidate.json",
+      "sha256": "0dab3d67b2edf16cfdbaf775753104daddc405bccd30225f8817c38c0b421fa0",
+      "bytes": 1276
+    },
+    "formalInput": {
+      "path": "F:\\CodexTestData\\lsp528\\pair\\formal-candidate.json",
+      "sha256": "eb2bfb784bb484eb5bd218342229cd35756c7fbc325b31662d1816335447bf01",
+      "bytes": 2477
+    },
+    "gui": {
+      "path": "F:\\CodexTestData\\lsp528\\pair\\gui\\result.json",
+      "sha256": "13dfee25f3203c560acefcd0fc40ce4a72d839bbdf4e3fe47e39051af3451738",
+      "bytes": 291815
+    },
+    "groups": 19,
+    "completionAssertions": 403,
+    "decoder": {
+      "path": "F:\\CodexTestData\\lsp528\\decoder166\\result.json",
+      "sha256": "808cc7427529bbee23ca5b2b977ddf3f4724a3468c61b3d4b8f21c4cff89d9d6",
+      "bytes": 21303
+    },
+    "decoderChecks": 4491,
+    "existingIde": {
+      "path": "F:\\CodexTestData\\lsp528\\compat\\result.json",
+      "sha256": "1f8f8aff45490c4c4cdb3501183a9376a0f363fe666ed61486df6fda3a854730",
+      "bytes": 4644
+    },
+    "catalogChecks": {
+      "ide": {
+        "path": "F:\\CodexTestData\\lsp528\\catalog-ide.log",
+        "sha256": "81fc774e723af9eff139028d3e2978d4bbb862dbc5ba55bf73bf2b0c1e9c097d",
+        "bytes": 34
+      },
+      "release": {
+        "path": "F:\\CodexTestData\\lsp528\\catalog-release.log",
+        "sha256": "81fc774e723af9eff139028d3e2978d4bbb862dbc5ba55bf73bf2b0c1e9c097d",
+        "bytes": 34
+      }
+    },
+    "catalogError": "Catalog compiler changed: xl.exe",
+    "signatureWindow": {
+      "acceptance": "signature_view_test passed: 110 checks; actual shared native client/XUIwindow,manual/automatic/IME,active parameter,shared completion,overloads,drag/resize/themes,focus/Esc/source identity guards;render=F:/CodexTestData/lsp528/pair/gui/signature_view_test/signature.png",
+      "log": {
+        "path": "F:\\CodexTestData\\lsp528\\pair\\gui\\signature_view_test.log",
+        "sha256": "79842d59551f711af9bb0e2655fa498123d6079f59f414cba582def3bcb07cda",
+        "bytes": 516
+      }
+    }
+  },
+  "native": {
+    "build": {
+      "path": "F:\\CodexTestData\\lsp528\\ide\\build\\Release\\native\\build-result.json",
+      "sha256": "55b0b9f9507e0b0c528ebbafc69eac96c8fa46d6c32edeb24a29e2dbddca43dd",
+      "bytes": 4640397
+    },
+    "results": {
+      "path": "F:\\CodexTestData\\lsp528\\all-native\\result.json",
+      "sha256": "7e671fc9e8ef36ee32736c268de786219e0ba2dece3794ed77518c9899226c42",
+      "bytes": 163747
+    },
+    "passed": 249,
+    "focused": {
+      "analysis_completion_pool_fault_test": "completion pool producer passed: 16555 checks;4 buffer producer allocator refusal positions;private names allocate0,canonical copy/native ownership,0/tiny/exact-1/exact budget,nested/zero/abort/outside-context scopes,original filtered response intact",
+      "analysis_final_environment_test": "analysis_final_environment_test passed:4297 checks;all native TypeInfo fields,registry sequence,exact declarations,complete root plan frame,and real final receipt boundaries",
+      "analysis_context_fault_test": "analysis_context_fault_test passed: 68 checks; 13 allocation/container failure seams, alias ownership, nested scope and exact capacity",
+      "analysis_cursor_syntax_test": "cursor fragments=40 retained declarations=20040 parsed bytes=3208\nanalysis_cursor_syntax_test passed: 3751 checks",
+      "semantic_completion_wire_test": "semantic_completion_wire_test passed: completion limits and sparse ranges with BOM and shared text"
+    }
+  },
+  "controls": {
+    "path": "F:\\CodexTestData\\lsp528\\controls.log",
+    "sha256": "5025db51fbb35c65e2134149cd751c184bef4c53a09a5915ed0ee036e7010cd9",
+    "bytes": 175
+  },
+  "testCommit": "d3ed5f7b29ccf8735bfe81af4fd748faad521556",
+  "newTests": {
+    "enum_members": {
+      "path": "D:\\GIT\\x-lang\\ide\\tools\\check_lsp_enum_members.py",
+      "sha256": "4212c8f043f4049ff201529a7079779ae8cd6b08d354d035abbf34cfc1c3f34f",
+      "bytes": 4406,
+      "snapshotSha256": "4212c8f043f4049ff201529a7079779ae8cd6b08d354d035abbf34cfc1c3f34f",
+      "normalization": "Only CRLF to LF in the protocol test script when comparing the working file with the Git snapshot. Build inputs verified byte for byte."
+    },
+    "enum_signature": {
+      "path": "D:\\GIT\\x-lang\\ide\\tools\\check_lsp_enum_signature.py",
+      "sha256": "d10d0cee930758864630b457e584307ab69b2a494799650484cd5216c673dd24",
+      "bytes": 3365,
+      "snapshotSha256": "d10d0cee930758864630b457e584307ab69b2a494799650484cd5216c673dd24",
+      "normalization": "Only CRLF to LF in the protocol test script when comparing the working file with the Git snapshot. Build inputs verified byte for byte."
+    },
+    "type_display": {
+      "path": "D:\\GIT\\x-lang\\ide\\tools\\check_lsp_type_display.py",
+      "sha256": "db11dae05c5e2c56cdd02ca366e6708df225fc07f1b35ed1a6c16be618f7f56d",
+      "bytes": 3651,
+      "snapshotSha256": "db11dae05c5e2c56cdd02ca366e6708df225fc07f1b35ed1a6c16be618f7f56d",
+      "normalization": "Only CRLF to LF in the protocol test script when comparing the working file with the Git snapshot. Build inputs verified byte for byte."
+    }
+  },
+  "functionalMatrix": {
+    "receipt": {
+      "path": "F:\\CodexTestData\\lsp528\\pair\\functional-serial-clean\\qualification.json",
+      "sha256": "932eb10effe0dc9d9fb6a942881cc8ae85d4082f0ba8971ad6b17c5b6001cf21",
+      "bytes": 3159
+    },
+    "queries": 1440,
+    "interrupted": {
+      "reason": "First functional-only run hit the Windows system commit floor. Serial rerun uses a new directory and no previous samples.",
+      "receipt": {
+        "path": "F:\\CodexTestData\\lsp528\\pair\\functional-clean\\qualification.json",
+        "sha256": "446a1c63a9b1387a638f11b91aa450a91f206024957e0e3b5bcd1ee22e5327df",
+        "bytes": 3548
+      },
+      "log": {
+        "path": "F:\\CodexTestData\\lsp528\\pair\\functional-clean\\benchmark.log",
+        "sha256": "16eacbf9c86992a23f2cc485c1a0e3c1c2f67f935b62568f91c9b54f85354a04",
+        "bytes": 3092
+      },
+      "driver": {
+        "path": "F:\\CodexTestData\\lsp528\\serial.py",
+        "sha256": "3185d5ddd7b1aade6873bc80bb514cd009e1feebcfabe1eb59e8b167926d3390",
+        "bytes": 4018
+      }
+    }
+  },
+  "archives": {
+    "version": "0.166",
+    "source": "b730d28b75a4558b38f5d1fb9b79db996b74b8bd",
+    "candidateOnly": true,
+    "platforms": {
+      "win_x64": {
+        "program": {
+          "path": "F:\\CodexTestData\\lsp528\\dist\\win_x64\\xlang-ls.exe",
+          "bytes": 11818392,
+          "sha256": "7632ff4a651138ff05ce7b07de5c2a59d4ca1c4f33adec88ff25e2f823e0c070"
+        },
+        "archive": {
+          "path": "F:\\CodexTestData\\lsp528\\dist\\xlang-ls-0.166-win_x64.zip",
+          "bytes": 3998141,
+          "sha256": "db538d6efa481695b40f1f328e7ec8770bb4d1c93a7039891c59777bf601e417"
+        },
+        "recheck": {
+          "path": "F:\\CodexTestData\\lsp528\\validate-win_x64\\result.json",
+          "sha256": "f5a8120cbf3c178d326bf4063b38306e331dc185fb763efc3fd8141429073b0f",
+          "bytes": 3421
+        },
+        "suites": [
+          "standard_rename",
+          "incremental",
+          "signature_help",
+          "statement_completion",
+          "assignment_completion",
+          "completion_overflow",
+          "member_assignment",
+          "property_completion",
+          "indexed_property",
+          "property_arguments",
+          "word_projection",
+          "signature_overloads",
+          "indexed_signature",
+          "signature_suffix",
+          "protocol_methods",
+          "protocol_properties",
+          "callee_recovery",
+          "enum_members",
+          "enum_signature",
+          "type_display"
+        ]
+      },
+      "linux_x64": {
+        "program": {
+          "path": "F:\\CodexTestData\\lsp528\\dist\\linux_x64\\xlang-ls",
+          "bytes": 6915968,
+          "sha256": "a196443b172ea2b90c0dcc935e4c04f82f7959fd3accc7fde8d9a6d8cc115f6f"
+        },
+        "archive": {
+          "path": "F:\\CodexTestData\\lsp528\\dist\\xlang-ls-0.166-linux_x64.tar.gz",
+          "bytes": 2534162,
+          "sha256": "2ce9d60354bf794f8090deb43ec1d84d03d79a87a93e1930be244924e2bb6a21"
+        },
+        "recheck": {
+          "path": "F:\\CodexTestData\\lsp528\\validate-linux_x64\\result.json",
+          "sha256": "dcfceda61b92aa06c198388c9cc8e6539509e79b7c578b36f00ff0865d601663",
+          "bytes": 3314
+        },
+        "suites": [
+          "standard_rename",
+          "incremental",
+          "signature_help",
+          "statement_completion",
+          "assignment_completion",
+          "completion_overflow",
+          "member_assignment",
+          "property_completion",
+          "indexed_property",
+          "property_arguments",
+          "word_projection",
+          "signature_overloads",
+          "indexed_signature",
+          "signature_suffix",
+          "protocol_methods",
+          "protocol_properties",
+          "callee_recovery",
+          "enum_members",
+          "enum_signature",
+          "type_display"
+        ]
+      }
+    },
+    "windowsMatched": {
+      "archive": {
+        "path": "F:\\CodexTestData\\lsp528\\dist\\xlang-ide-lsp-0.166-win_x64.zip",
+        "bytes": 12989899,
+        "sha256": "7839a261b6e2e9e82df6b7c6f784ffa928c58c135efaf0363add01af1be0aeaa"
+      },
+      "files": {
+        "xlang_ide.exe": "0e5dc9a7c3d6f2aeb9bd9513254828aad1b3188b9045a9da34272506e20d15a0",
+        "xlang_ide_xge.dll": "788cd8ed72d4921e40b8983ecb6f7ffe93108ac86cbebca2fcd6023b72b3c0bf",
+        "xlang-ls.exe": "7632ff4a651138ff05ce7b07de5c2a59d4ca1c4f33adec88ff25e2f823e0c070"
+      }
+    },
+    "checksums": {
+      "path": "F:\\CodexTestData\\lsp528\\dist\\SHA256SUMS",
+      "bytes": 461,
+      "sha256": "b8c6431653eb6904e38be77f6e1ccb287191288327f575997b8016383957bec6"
+    }
+  },
+  "externalPublishPerformed": false,
+  "installedFilesChanged": false,
+  "checks": {
+    "candidateManifest": "eb2bfb784bb484eb5bd218342229cd35756c7fbc325b31662d1816335447bf01",
+    "verifiedInputs": {
+      "path": "F:\\CodexTestData\\lsp528\\functional-evidence.json",
+      "sha256": "0acb888a5a566126f2b51eb4ca75f118a91d36b6f7233fceb0ae762082f6ac48",
+      "bytes": 21016
+    },
+    "release": {
+      "path": "F:\\CodexTestData\\lsp528\\pair\\formal-candidate.json",
+      "sha256": "eb2bfb784bb484eb5bd218342229cd35756c7fbc325b31662d1816335447bf01",
+      "bytes": 2477
+    },
+    "setup": {
+      "path": "F:\\CodexTestData\\lsp528\\verify-final.py",
+      "sha256": "0bc98ecddf4d3293a90d7b2e875739b9aca935bafb04a088377978bb51ab6155",
+      "bytes": 9032
+    },
+    "archives": {
+      "path": "F:\\CodexTestData\\lsp528\\pack.py",
+      "sha256": "744e32c6e865051f89cce43d329a8122d66814dc494e5687b064a3fd48e3dedb",
+      "bytes": 3240
+    },
+    "archiveTest": {
+      "path": "F:\\CodexTestData\\lsp528\\check-twenty.py",
+      "sha256": "76fd2da3c31654b6ea15e3e6282b7440714af6d5490d189706a8c5523ea93750",
+      "bytes": 2338
+    },
+    "scope": "Existing release preserved. Windows IDE overlay requires its paired private XGE and the rest of the runtime. Command catalog does not match current xl.exe. No whole-client build or deployment."
+  },
+  "checkedAt": "2026-12-14",
+  "testsNote": "Enum members and constructors, positional payload signature help, public import spellings in completions and signatures. Win x64 GUI with matched private XGE. Linux x64 via WSL. Performance covers ordinary analysis on Windows.",
+  "reproduction": {
+    "previous": {
+      "path": "F:\\CodexTestData\\lsp527\\receipt.json",
+      "sha256": "dd38b750217ee2f3d5c175abcb6a1f6d567facff6c83306bb6560ee67c130dd8",
+      "bytes": 42758
+    },
+    "script": {
+      "path": "F:\\CodexTestData\\lsp528\\probe.py",
+      "sha256": "4fdce92ff4557f8c0f624ad2ddf20f085095f50a5c5ad441977ac61a916983fb",
+      "bytes": 2071
+    },
+    "priorVersion": "0.163",
+    "logs": [
+      {
+        "path": "F:\\CodexTestData\\lsp528\\previous.log",
+        "sha256": "d56c5554d249a65e496a09cebe8c5ad4591ae2bb1d9abc5d9153a4274700130a",
+        "bytes": 960
+      },
+      {
+        "path": "F:\\CodexTestData\\lsp528\\candidate.log",
+        "sha256": "143dc98e9c6c59b534a66fbfe59a84e542e5586b819a2677f298bba87af5867d",
+        "bytes": 1523
+      }
+    ],
+    "original": [
+      "Status.| -> False receiver member completion is not supported for this semantic type []",
+      "Status.zz|Old -> False receiver member completion is not supported for this semantic type []",
+      "s.zz|Old -> False receiver member completion is not supported for this semantic type []",
+      "Result.zz| -> False receiver member completion is not supported for this semantic type []",
+      "Result::<string>.zz|Old(\"x\") -> False cursor query is unavailable []",
+      "Result::<string>.| -> False receiver semantics are unavailable []",
+      "Packet.zz|Old(2,\"test\") -> False cursor query is unavailable []",
+      "Packet.zzPair(1,|) -> None",
+      "Result::<string>.zzError(\"hi\",|) -> None",
+      "Packet.zzPair(| -> None",
+      "Result::<array<Result<int>>>.zzOk(| -> None"
+    ],
+    "candidate": [
+      "Status.| -> True None [('zzGood', 20, 'Status', 1), ('zzBad', 20, 'Status', 2)]",
+      "Status.zz|Old -> True None [('zzGood', 20, 'Status', 1), ('zzBad', 20, 'Status', 2)]",
+      "s.zz|Old -> False receiver member completion is not supported for this semantic type []",
+      "Result.zz| -> False explicit enum type arguments are required []",
+      "Result::<string>.zz|Old(\"x\") -> True None [('zzOk', 20, 'func(string) as Result<string>', 5), ('zzError', 20, 'func(string,int) as Result<string>', 6), ('zzEmpty', 20, 'func() as Result<string>', 7)]",
+      "Result::<string>.| -> True None [('zzOk', 20, 'func(string) as Result<string>', 5), ('zzError', 20, 'func(string,int) as Result<string>', 6), ('zzEmpty', 20, 'func() as Result<string>', 7)]",
+      "Packet.zz|Old(2,\"test\") -> True None [('zzPair', 20, 'func(int,string) as Packet', 10), ('zzSingle', 20, 'func() as Packet', 11)]",
+      "Packet.zzPair(1,|) -> (0, 1, ['Packet.zzPair(int key, string value) as Packet'])",
+      "Result::<string>.zzError(\"hi\",|) -> (0, 1, ['Result::<string>.zzError(string message, int reason) as Result<string>'])",
+      "Packet.zzPair(| -> (0, 0, ['Packet.zzPair(int key, string value) as Packet'])",
+      "Result::<array<Result<int>>>.zzOk(| -> (0, 0, ['Result::<array<Result<int>>>.zzOk(array<Result<int>> value) as Result<array<Result<int>>>'])"
+    ],
+    "importedTypes": {
+      "script": {
+        "path": "F:\\CodexTestData\\lsp528\\alias.py",
+        "sha256": "50d3e23ab6c1575bafe480c3b9903189669cc6bf81abdcb49869a511e9b345c4",
+        "bytes": 2341
+      },
+      "results": {
+        "path": "F:\\CodexTestData\\lsp528\\final-alias.log",
+        "sha256": "326665afd9f7f2de8739f313dddb97c64452f92bc02feb3a62b95b71a57c6563",
+        "bytes": 2618
+      },
+      "passed": 20,
+      "note": "Spelling respects import namespaces. Compiler handle wrappers are retained in canonical class types."
+    }
+  },
+  "example": {
+    "source": {
+      "path": "F:\\CodexTestData\\lsp528\\answers.xl",
+      "sha256": "40923a42bde306c84b671f48144a8034f135066b01063ab6c2d107109ff78e05",
+      "bytes": 360
+    },
+    "check": {
+      "path": "F:\\CodexTestData\\lsp528\\example-check.log",
+      "sha256": "9f2a59a60e65fbcd5a3e1b7248adf92890ce3a32b19e43fb4751c2657196de13",
+      "bytes": 4
+    },
+    "run": {
+      "path": "F:\\CodexTestData\\lsp528\\example-run.log",
+      "sha256": "cd2eca3535741f27a8ae40c31b0c41d4057a7a7b912b33b9aed86485d1c84676",
+      "bytes": 7
+    },
+    "compiler": {
+      "path": "D:\\GIT\\x-lang\\release\\win_x64\\xl.exe",
+      "sha256": "4a035e0425f4e0b3dc555a656d4448aec09a4daa27e150d37c2f2240eccff5fe",
+      "bytes": 72704
+    },
+    "result": "hello"
+  },
+  "changes": [
+    "d3ed5f7b29ccf8735bfe81af4fd748faad521556",
+    "1be6c50348b1f94d2d4d0343eb067ac1a6e098fc",
+    "b730d28b75a4558b38f5d1fb9b79db996b74b8bd"
+  ],
+  "windowsAnalysis": {
+    "schema": 1,
+    "status": "ready",
+    "platform": "win_x64",
+    "sourceCommit": "b730d28b75a4558b38f5d1fb9b79db996b74b8bd",
+    "candidateReport": {
+      "path": "F:/CodexTestData/lsp528/pair/formal-candidate.json",
+      "sha256": "eb2bfb784bb484eb5bd218342229cd35756c7fbc325b31662d1816335447bf01",
+      "bytes": 2477
+    },
+    "programs": {
+      "xlang_ide.exe": "0e5dc9a7c3d6f2aeb9bd9513254828aad1b3188b9045a9da34272506e20d15a0",
+      "xlang_ide_xge.dll": "788cd8ed72d4921e40b8983ecb6f7ffe93108ac86cbebca2fcd6023b72b3c0bf",
+      "xlang-ls.exe": "7632ff4a651138ff05ce7b07de5c2a59d4ca1c4f33adec88ff25e2f823e0c070",
+      "gui-candidate-build-inputs.json": "4c46d62405c43f7e1ea9bf71f27151e2947b66fdc7563b123c4f623d39038d48"
+    },
+    "readiness": {
+      "path": "F:/CodexTestData/lsp528/confirm/readiness.json",
+      "sha256": "31388befa6c8745420245661d5a466d18333781dd8d7739202c36fa12ec04e58",
+      "bytes": 4513
+    },
+    "functional": {
+      "path": "F:/CodexTestData/lsp528/functional-evidence.json",
+      "sha256": "0acb888a5a566126f2b51eb4ca75f118a91d36b6f7233fceb0ae762082f6ac48",
+      "bytes": 21016
+    },
+    "driver": {
+      "path": "F:/CodexTestData/lsp528/confirm/run.py",
+      "sha256": "0dc3ee4cdbf91fe61dc146f64658aa9992cd307d2e5dd5105eb306b21e11a2f4",
+      "bytes": 6210
+    },
+    "registration": {
+      "path": "F:/CodexTestData/lsp528/confirm/registration.json",
+      "sha256": "691faafe8fcab2ab504c5c62bc3822476d055c5919bdc0fa33c20c96faef6a4b",
+      "bytes": 6497
+    },
+    "decision": {
+      "path": "F:/CodexTestData/lsp528/confirm/readiness.json",
+      "sha256": "31388befa6c8745420245661d5a466d18333781dd8d7739202c36fa12ec04e58",
+      "bytes": 4513
+    },
+    "candidateVersion": "0.166",
+    "installedVersion": "0.147",
+    "installedHashes": {
+      "xl.exe": "4a035e0425f4e0b3dc555a656d4448aec09a4daa27e150d37c2f2240eccff5fe",
+      "xl.dll": "2406ef6dc702810adb73235dbc2b7ec85ce36ffd69a98cf0f569ed234d91f800",
+      "xlc.dll": "da7c982e5a5ef52bcd4188d385fe9a2483f121f07e61c1d29fa5fc7dfbc735d6",
+      "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+      "xlang_ide_xge.dll": "fcff647fb16551b940f7b9191bd1abded97e0fc2c6a0383ff6999f2af3299ae9",
+      "xlang_ide.exe": "745f9d5c9e3bcacdc9d1c26d439f3eb1e123f437027b0c1e42ad9ad6adfc4404",
+      "xlang-ls.exe": "84bf81feb348d9e3537e7e3c3694ca28b4f7b55760d06d686de14421c5cd072a"
+    },
+    "candidate": {
+      "xlang_ide.exe": "0e5dc9a7c3d6f2aeb9bd9513254828aad1b3188b9045a9da34272506e20d15a0",
+      "xlang_ide_xge.dll": "788cd8ed72d4921e40b8983ecb6f7ffe93108ac86cbebca2fcd6023b72b3c0bf",
+      "xlang-ls.exe": "7632ff4a651138ff05ce7b07de5c2a59d4ca1c4f33adec88ff25e2f823e0c070",
+      "gui-candidate-build-inputs.json": "4c46d62405c43f7e1ea9bf71f27151e2947b66fdc7563b123c4f623d39038d48"
+    },
+    "scope": "Paired native check requests including changed inputs. The same-image calibration uses the installed 0.147 server on both sides. The comparison tests cumulative differences against 0.166. Checks ordinary analysis regressions only. Does not measure signature help, rename or completion latency.",
+    "processPairsPerCase": {
+      "32": 128,
+      "512": 32
+    },
+    "results": {
+      "calibration": {
+        "status": "calibration-passed",
+        "queries": 28800,
+        "processes": 1920,
+        "gateCount": 84,
+        "minimumAvailableCommitGiB": 7.703945159912109,
+        "cpuAffinity": {
+          "serverMask": 816,
+          "clientMask": 192,
+          "systemMask": 4095
+        },
+        "hostCpuTime": {
+          "policy": "windows-system-filetime-v1",
+          "samples": 1920,
+          "belowClockResolution": 0,
+          "minimumIdlePercent": 16.216216216216218,
+          "medianIdlePercent": 56.4184050412864,
+          "maximumIdlePercent": 77.44791666666667
+        },
+        "receipt": {
+          "path": "F:/CodexTestData/lsp528/confirm/calibration/qualification.json",
+          "sha256": "525ffdfa2b6d13e890273cb648b2e876967eb2c4e7aa50a07b9715e27c886106",
+          "bytes": 3760
+        },
+        "raw": {
+          "path": "F:/CodexTestData/lsp528/confirm/calibration/benchmark/result.json",
+          "sha256": "b3170d1c4d65e88b02cda3717dbb46e492bf34658ff93eb5f5a7157d1d4b6dfd",
+          "bytes": 195039035
+        },
+        "inspection": {
+          "path": "F:/CodexTestData/lsp528/confirm/calibration-diagnostics.json",
+          "sha256": "4181179d4bbaae99b452111991c0c0355d26ebeac813441befe56c13ea6f4f42",
+          "bytes": 10244
+        },
+        "matchedRequests": 14400,
+        "matchingWorkCounterPairs": 14400,
+        "passed": 84,
+        "failures": [],
+        "hotMedianReductionRange": [
+          -0.8,
+          1.75
+        ],
+        "hotWireMs": {
+          "32-single-literal": {
+            "baseline": {
+              "p50": 4.816,
+              "p95": 6.4505
+            },
+            "candidate": {
+              "p50": 4.8216,
+              "p95": 6.4149
+            },
+            "medianReductionPercent": -0.12
+          },
+          "32-single-declaration": {
+            "baseline": {
+              "p50": 7.8834,
+              "p95": 10.6857
+            },
+            "candidate": {
+              "p50": 7.8456,
+              "p95": 10.4413
+            },
+            "medianReductionPercent": 0.48
+          },
+          "32-single-trailing-comment": {
+            "baseline": {
+              "p50": 3.7435,
+              "p95": 4.6278
+            },
+            "candidate": {
+              "p50": 3.7416,
+              "p95": 4.5007
+            },
+            "medianReductionPercent": 0.05
+          },
+          "32-imported-literal": {
+            "baseline": {
+              "p50": 6.8607,
+              "p95": 8.6919
+            },
+            "candidate": {
+              "p50": 6.8645,
+              "p95": 8.6923
+            },
+            "medianReductionPercent": -0.06
+          },
+          "32-imported-declaration": {
+            "baseline": {
+              "p50": 9.7384,
+              "p95": 12.1807
+            },
+            "candidate": {
+              "p50": 9.7622,
+              "p95": 12.0526
+            },
+            "medianReductionPercent": -0.24
+          },
+          "32-imported-trailing-comment": {
+            "baseline": {
+              "p50": 6.0024,
+              "p95": 7.5183
+            },
+            "candidate": {
+              "p50": 6.0398,
+              "p95": 7.5299
+            },
+            "medianReductionPercent": -0.62
+          },
+          "512-single-literal": {
+            "baseline": {
+              "p50": 67.543,
+              "p95": 96.5863
+            },
+            "candidate": {
+              "p50": 68.0829,
+              "p95": 97.6424
+            },
+            "medianReductionPercent": -0.8
+          },
+          "512-single-declaration": {
+            "baseline": {
+              "p50": 108.5055,
+              "p95": 141.9042
+            },
+            "candidate": {
+              "p50": 106.611,
+              "p95": 141.2848
+            },
+            "medianReductionPercent": 1.75
+          },
+          "512-single-trailing-comment": {
+            "baseline": {
+              "p50": 48.0403,
+              "p95": 54.4733
+            },
+            "candidate": {
+              "p50": 48.1819,
+              "p95": 53.4817
+            },
+            "medianReductionPercent": -0.29
+          },
+          "512-imported-literal": {
+            "baseline": {
+              "p50": 105.2787,
+              "p95": 131.1354
+            },
+            "candidate": {
+              "p50": 103.9611,
+              "p95": 130.4034
+            },
+            "medianReductionPercent": 1.25
+          },
+          "512-imported-declaration": {
+            "baseline": {
+              "p50": 124.2175,
+              "p95": 161.6596
+            },
+            "candidate": {
+              "p50": 124.1368,
+              "p95": 161.2456
+            },
+            "medianReductionPercent": 0.06
+          },
+          "512-imported-trailing-comment": {
+            "baseline": {
+              "p50": 78.0106,
+              "p95": 84.8669
+            },
+            "candidate": {
+              "p50": 77.7762,
+              "p95": 85.6563
+            },
+            "medianReductionPercent": 0.3
+          }
+        }
+      },
+      "comparison": {
+        "status": "performance-matrix-passed",
+        "queries": 28800,
+        "processes": 1920,
+        "gateCount": 96,
+        "minimumAvailableCommitGiB": 7.699981689453125,
+        "cpuAffinity": {
+          "serverMask": 816,
+          "clientMask": 192,
+          "systemMask": 4095
+        },
+        "hostCpuTime": {
+          "policy": "windows-system-filetime-v1",
+          "samples": 1920,
+          "belowClockResolution": 0,
+          "minimumIdlePercent": 14.814814814814815,
+          "medianIdlePercent": 54.76190476190476,
+          "maximumIdlePercent": 81.05813193990856
+        },
+        "receipt": {
+          "path": "F:/CodexTestData/lsp528/formal/comparison/qualification.json",
+          "sha256": "c622c06b4aed3a4f673cea2f29f2f2414a404bebf91e5624c60c508b7327fb9f",
+          "bytes": 3697
+        },
+        "raw": {
+          "path": "F:/CodexTestData/lsp528/formal/comparison/benchmark/result.json",
+          "sha256": "27338156586f1110e6d669ebcaebefd712ddaa5857eb51134ea8b59f9cd7d6f1",
+          "bytes": 194765009
+        },
+        "inspection": {
+          "path": "F:/CodexTestData/lsp528/formal/comparison-diagnostics.json",
+          "sha256": "aced3153583220769d4d6fa9873f846cdbd881c4ac2b664ea6e30cbbbe12f067",
+          "bytes": 10239
+        },
+        "matchedRequests": 14400,
+        "matchingWorkCounterPairs": 14400,
+        "passed": 96,
+        "failures": [],
+        "hotMedianReductionRange": [
+          -2.25,
+          2.22
+        ],
+        "hotWireMs": {
+          "32-single-literal": {
+            "baseline": {
+              "p50": 4.5172,
+              "p95": 6.1513
+            },
+            "candidate": {
+              "p50": 4.5378,
+              "p95": 6.0596
+            },
+            "medianReductionPercent": -0.46
+          },
+          "32-single-declaration": {
+            "baseline": {
+              "p50": 7.6596,
+              "p95": 9.8501
+            },
+            "candidate": {
+              "p50": 7.7005,
+              "p95": 10.1012
+            },
+            "medianReductionPercent": -0.53
+          },
+          "32-single-trailing-comment": {
+            "baseline": {
+              "p50": 3.6602,
+              "p95": 4.4606
+            },
+            "candidate": {
+              "p50": 3.7425,
+              "p95": 4.8306
+            },
+            "medianReductionPercent": -2.25
+          },
+          "32-imported-literal": {
+            "baseline": {
+              "p50": 6.6268,
+              "p95": 8.5312
+            },
+            "candidate": {
+              "p50": 6.6902,
+              "p95": 8.6759
+            },
+            "medianReductionPercent": -0.96
+          },
+          "32-imported-declaration": {
+            "baseline": {
+              "p50": 10.1054,
+              "p95": 12.4442
+            },
+            "candidate": {
+              "p50": 10.1796,
+              "p95": 12.6174
+            },
+            "medianReductionPercent": -0.73
+          },
+          "32-imported-trailing-comment": {
+            "baseline": {
+              "p50": 6.7601,
+              "p95": 8.3086
+            },
+            "candidate": {
+              "p50": 6.834,
+              "p95": 8.1958
+            },
+            "medianReductionPercent": -1.09
+          },
+          "512-single-literal": {
+            "baseline": {
+              "p50": 64.9271,
+              "p95": 92.7885
+            },
+            "candidate": {
+              "p50": 65.6471,
+              "p95": 96.2089
+            },
+            "medianReductionPercent": -1.11
+          },
+          "512-single-declaration": {
+            "baseline": {
+              "p50": 107.866,
+              "p95": 144.2046
+            },
+            "candidate": {
+              "p50": 109.1728,
+              "p95": 143.0022
+            },
+            "medianReductionPercent": -1.21
+          },
+          "512-single-trailing-comment": {
+            "baseline": {
+              "p50": 52.8029,
+              "p95": 57.4143
+            },
+            "candidate": {
+              "p50": 51.631,
+              "p95": 57.0964
+            },
+            "medianReductionPercent": 2.22
+          },
+          "512-imported-literal": {
+            "baseline": {
+              "p50": 98.1542,
+              "p95": 129.1905
+            },
+            "candidate": {
+              "p50": 99.9864,
+              "p95": 130.3943
+            },
+            "medianReductionPercent": -1.87
+          },
+          "512-imported-declaration": {
+            "baseline": {
+              "p50": 121.4285,
+              "p95": 160.1334
+            },
+            "candidate": {
+              "p50": 122.9758,
+              "p95": 160.8805
+            },
+            "medianReductionPercent": -1.27
+          },
+          "512-imported-trailing-comment": {
+            "baseline": {
+              "p50": 79.0356,
+              "p95": 90.0034
+            },
+            "candidate": {
+              "p50": 78.7393,
+              "p95": 89.3655
+            },
+            "medianReductionPercent": 0.37
+          }
+        }
+      }
+    },
+    "cpuConfirmation": {
+      "initial": {
+        "measured": {
+          "observedStepMs": 15.625,
+          "baseline": {
+            "samples": 384,
+            "zeroCpuSamples": 0,
+            "cpuP50Ms": 125.0,
+            "medianRank": 192,
+            "equalRanks": [
+              186,
+              337
+            ],
+            "sampledCpuTotalMs": 46171.875,
+            "sampledCpuMeanMs": 120.2392578125,
+            "processCyclesP50": 406565880,
+            "processCyclesTotal": 161653226876
+          },
+          "candidate": {
+            "samples": 384,
+            "zeroCpuSamples": 0,
+            "cpuP50Ms": 109.375,
+            "medianRank": 192,
+            "equalRanks": [
+              13,
+              194
+            ],
+            "sampledCpuTotalMs": 46109.375,
+            "sampledCpuMeanMs": 120.07649739583333,
+            "processCyclesP50": 405270705,
+            "processCyclesTotal": 161351884718
+          }
+        },
+        "relativeChange": {
+          "sampledCpuMeanMs": -0.001353637901861271,
+          "processCyclesP50": -0.003185646075366644,
+          "processCyclesTotal": -0.0018641270813056776
+        }
+      },
+      "confirmation": {
+        "measured": {
+          "observedStepMs": 15.625,
+          "baseline": {
+            "samples": 384,
+            "zeroCpuSamples": 0,
+            "cpuP50Ms": 125.0,
+            "medianRank": 192,
+            "equalRanks": [
+              144,
+              319
+            ],
+            "sampledCpuTotalMs": 47203.125,
+            "sampledCpuMeanMs": 122.9248046875,
+            "processCyclesP50": 422862650,
+            "processCyclesTotal": 165209687058
+          },
+          "candidate": {
+            "samples": 384,
+            "zeroCpuSamples": 0,
+            "cpuP50Ms": 125.0,
+            "medianRank": 192,
+            "equalRanks": [
+              130,
+              330
+            ],
+            "sampledCpuTotalMs": 47421.875,
+            "sampledCpuMeanMs": 123.49446614583333,
+            "processCyclesP50": 423475675,
+            "processCyclesTotal": 165868079579
+          }
+        },
+        "relativeChange": {
+          "sampledCpuMeanMs": 0.004634227077126685,
+          "processCyclesP50": 0.0014497024033690575,
+          "processCyclesTotal": 0.003985193197350911
+        }
+      }
+    },
+    "confirmationPassed": true,
+    "external": {
+      "path": "F:\\CodexTestData\\lsp528\\confirmation.json",
+      "sha256": "ca42ee28c1cc1623254352ae4d9f7a7dde9a702b372f3c78f7706bfa04988150",
+      "bytes": 35775
+    }
+  },
+  "initialCalibration": {
+    "readiness": {
+      "path": "F:/CodexTestData/lsp528/formal/readiness.json",
+      "sha256": "7935f317ed7caf0be7d7ca8d0733bd71b8a4f3ebdf3c15709e95c53de2eecbda",
+      "bytes": 4580
+    },
+    "status": "performance-pending",
+    "registration": {
+      "path": "F:/CodexTestData/lsp528/formal/registration.json",
+      "sha256": "44695de9d5172a57f9e1edd4084b28a29451bc12de99bb697b0f3c81b08fb095",
+      "bytes": 5612
+    },
+    "driver": {
+      "path": "F:/CodexTestData/lsp528/formal/run.py",
+      "sha256": "a85fd5b415b27dccb2adcd25469e614f50720468ec53aec6ebd55048ea1d2a1c",
+      "bytes": 5118
+    },
+    "external": {
+      "path": "F:\\CodexTestData\\lsp528\\performance.json",
+      "sha256": "07f96785a3772ab108be2acc2dfc22c0c77648d887f5ad7fdeee61bab3420433",
+      "bytes": 33824
+    },
+    "results": {
+      "status": "calibration-failed",
+      "queries": 28800,
+      "processes": 1920,
+      "gateCount": 84,
+      "minimumAvailableCommitGiB": 7.553165435791016,
+      "cpuAffinity": {
+        "serverMask": 816,
+        "clientMask": 192,
+        "systemMask": 4095
+      },
+      "hostCpuTime": {
+        "policy": "windows-system-filetime-v1",
+        "samples": 1920,
+        "belowClockResolution": 0,
+        "minimumIdlePercent": 19.444444444444443,
+        "medianIdlePercent": 60.82902193514313,
+        "maximumIdlePercent": 77.94117647058823
+      },
+      "receipt": {
+        "path": "F:/CodexTestData/lsp528/formal/calibration/qualification.json",
+        "sha256": "2dd7498e41d723f469c0274c090417ebc666b9c12ddc8fa4b71ae9cfb2e7b702",
+        "bytes": 3819
+      },
+      "raw": {
+        "path": "F:/CodexTestData/lsp528/formal/calibration/benchmark/result.json",
+        "sha256": "48e624898c250e090a97afdbea781b54266ca894e2de4e8d149a5f9f20bdecb9",
+        "bytes": 194889800
+      },
+      "inspection": {
+        "path": "F:/CodexTestData/lsp528/formal/calibration-diagnostics.json",
+        "sha256": "d42fa43342992c093b22aa7ede2d5d471600c80ce71dd778d884a10b01801632",
+        "bytes": 10760
+      },
+      "matchedRequests": 14400,
+      "matchingWorkCounterPairs": 14400,
+      "passed": 83,
+      "failures": [
+        {
+          "name": "512-imported-declaration/hot/cpuP50",
+          "actual": 125.0,
+          "limit": 114.84375,
+          "passed": false,
+          "baseline": 125.0,
+          "candidate": 109.375
+        }
+      ],
+      "hotMedianReductionRange": [
+        -2.99,
+        3.06
+      ],
+      "hotWireMs": {
+        "32-single-literal": {
+          "baseline": {
+            "p50": 5.0357,
+            "p95": 6.6268
+          },
+          "candidate": {
+            "p50": 5.0196,
+            "p95": 6.8028
+          },
+          "medianReductionPercent": 0.32
+        },
+        "32-single-declaration": {
+          "baseline": {
+            "p50": 8.0154,
+            "p95": 10.0627
+          },
+          "candidate": {
+            "p50": 8.0583,
+            "p95": 10.134
+          },
+          "medianReductionPercent": -0.54
+        },
+        "32-single-trailing-comment": {
+          "baseline": {
+            "p50": 3.9564,
+            "p95": 4.6702
+          },
+          "candidate": {
+            "p50": 3.9776,
+            "p95": 4.7285
+          },
+          "medianReductionPercent": -0.54
+        },
+        "32-imported-literal": {
+          "baseline": {
+            "p50": 6.1121,
+            "p95": 8.4164
+          },
+          "candidate": {
+            "p50": 6.1308,
+            "p95": 8.3224
+          },
+          "medianReductionPercent": -0.31
+        },
+        "32-imported-declaration": {
+          "baseline": {
+            "p50": 9.4154,
+            "p95": 11.5567
+          },
+          "candidate": {
+            "p50": 9.4608,
+            "p95": 11.6127
+          },
+          "medianReductionPercent": -0.48
+        },
+        "32-imported-trailing-comment": {
+          "baseline": {
+            "p50": 5.0169,
+            "p95": 5.643
+          },
+          "candidate": {
+            "p50": 5.023,
+            "p95": 5.4948
+          },
+          "medianReductionPercent": -0.12
+        },
+        "512-single-literal": {
+          "baseline": {
+            "p50": 60.899,
+            "p95": 88.7698
+          },
+          "candidate": {
+            "p50": 59.0366,
+            "p95": 89.2608
+          },
+          "medianReductionPercent": 3.06
+        },
+        "512-single-declaration": {
+          "baseline": {
+            "p50": 110.5685,
+            "p95": 145.2814
+          },
+          "candidate": {
+            "p50": 113.8771,
+            "p95": 139.9036
+          },
+          "medianReductionPercent": -2.99
+        },
+        "512-single-trailing-comment": {
+          "baseline": {
+            "p50": 46.6589,
+            "p95": 52.7002
+          },
+          "candidate": {
+            "p50": 47.1928,
+            "p95": 54.9598
+          },
+          "medianReductionPercent": -1.14
+        },
+        "512-imported-literal": {
+          "baseline": {
+            "p50": 95.6709,
+            "p95": 122.1925
+          },
+          "candidate": {
+            "p50": 95.0144,
+            "p95": 123.8694
+          },
+          "medianReductionPercent": 0.69
+        },
+        "512-imported-declaration": {
+          "baseline": {
+            "p50": 119.0414,
+            "p95": 155.8255
+          },
+          "candidate": {
+            "p50": 118.732,
+            "p95": 152.8628
+          },
+          "medianReductionPercent": 0.26
+        },
+        "512-imported-trailing-comment": {
+          "baseline": {
+            "p50": 78.3036,
+            "p95": 87.4597
+          },
+          "candidate": {
+            "p50": 78.7777,
+            "p95": 88.5894
+          },
+          "medianReductionPercent": -0.61
+        }
+      }
+    },
+    "inspection": {
+      "gate": {
+        "name": "512-imported-declaration/hot/cpuP50",
+        "actual": 125.0,
+        "limit": 114.84375,
+        "passed": false,
+        "baseline": 125.0,
+        "candidate": 109.375
+      },
+      "observedCpuStepMs": 15.625,
+      "cpuMedianGapMs": 15.625,
+      "processCyclesP50": {
+        "baseline": 406565880,
+        "candidate": 405270705
+      },
+      "pairedCycleDeltaP50": -1083687.5,
+      "zeroCpuSamples": {
+        "baseline": 0,
+        "candidate": 0
+      }
+    }
+  },
+  "confirmation": {
+    "preparation": {
+      "path": "F:\\CodexTestData\\lsp528\\prepare-confirm.py",
+      "sha256": "d09ccdd23ea55461175063e02434919c57a783d5a8b5c04acdcc131549390271",
+      "bytes": 3882
+    },
+    "verification": {
+      "path": "F:\\CodexTestData\\lsp528\\confirm-performance.py",
+      "sha256": "d5bd4ef7496ade6fc2f83c0228ae6657e2f187a61cf96225f6d1227f414ea2fb",
+      "bytes": 5226
+    },
+    "policy": "One 15.625 ms CPU tick on 512-imported-declaration/hot/cpuP50 only. See 0.139 and 0.140 policy. One independent full calibration, unchanged 0.147 to 0.166 comparison, binaries, affinity, tool hashes and schedule. Preserve both rounds. No pooling and no further retries.",
+    "requirements": {
+      "fullCalibrationGates": 84,
+      "scenario": "512-imported-declaration",
+      "maximumIncreaseEachRound": 0.05,
+      "symmetric": true,
+      "measurements": [
+        "sampledCpuMeanMs",
+        "processCyclesP50",
+        "processCyclesTotal"
+      ]
+    },
+    "pooled": false
+  },
+  "decision": {
+    "status": "ready",
+    "recommendedService": "0.166",
+    "previousQualifiedRelease": {
+      "path": "D:\\GIT\\x-lang\\dev\\release-materials\\provenance\\lsp-protocol-completion-20261214.json",
+      "sha256": "dd38b750217ee2f3d5c175abcb6a1f6d567facff6c83306bb6560ee67c130dd8",
+      "bytes": 42758
+    },
+    "verifiedStablePackages": {
+      "path": "F:\\CodexTestData\\lsp528\\dist\\SHA256SUMS",
+      "bytes": 461,
+      "sha256": "b8c6431653eb6904e38be77f6e1ccb287191288327f575997b8016383957bec6"
+    },
+    "formalPerformancePlatform": "win_x64",
+    "calibrations": 2,
+    "comparisons": 1,
+    "scope": "Comparison passed. Independent calibration and supplemental CPU checks passed after a single timer tick miss on the first calibration. Qualified language server and Windows IDE components for integration. No whole-client build or deployment.",
+    "verifier": {
+      "path": "F:\\CodexTestData\\lsp528\\receipt-confirmed.py",
+      "sha256": "e0a7b3b2c87b1d8fdd97d248d8efa7a5dc0e06d4e68cef123d3d5197461c4c2d",
+      "bytes": 8114
+    },
+    "source": {
+      "path": "F:\\CodexTestData\\lsp528\\report.json",
+      "sha256": "c5f862f38e0df8e93c70b94ffc7103f2861b2f60d606e250507e6b4cd3d4c0e8",
+      "bytes": 45857
+    }
+  }
+}
