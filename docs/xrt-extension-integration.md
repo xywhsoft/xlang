@@ -18,10 +18,12 @@ python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref 4dec969efdfbebbe0876
 
 当日远端后来前进到 `3b99afa8`。[再次核验的回执](../dev/release-materials/provenance/xrt-extlibs-regeneration-3b99afa8-20261214.json)对照了 `4dec969e`、`3b99afa8` 和本地 `fc56d21c` 三份独立源码。后两份生成的 50 个产品头完全相同，只有 `xwork` 的实现头与声明头和各自 Git 中的文件不一致。其余 24 个产品的源码树和 48 个头都与接入基线一致。该比较不包括 Core，运行仍使用每份回执锁定的实际 SDK。
 
+同日本地和远端已同步到 `9d278380`。[最新再生成回执](../dev/release-materials/provenance/xrt-extlibs-regeneration-9d278380-20261214.json)确认相对 `3b99afa8`，25 个扩展的源码和 50 个重生成头没有变化，Core 合并头已变化。`xwork` 仍有两份已提交的头与源码不符，单独保留差异清单。
+
 复核命令需要新的外部目录。工具逐个检查 Git 归档中的头文件，再执行该版本的生成器和自检。差异写入 `report.json`，声明有变化时额外生成逐项清单。退出码 0 表示完全一致，2 表示存在差异，1 表示检查未完成。
 
 ```powershell
-python tools/check_xrt_extlib_regeneration.py --xrt D:/GIT/xrt --ref 3b99afa8daf45dd680f0b01710f5112fa85c8899 --out E:/xlang-acceptance/recheck-3b99afa8
+python tools/check_xrt_extlib_regeneration.py --xrt D:/GIT/xrt --ref 9d278380fa449e1a74f503bf25de74652bab9232 --out E:/xlang-acceptance/recheck-9d278380
 ```
 
 ## 按声明核对接入范围
