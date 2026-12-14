@@ -1,0 +1,274 @@
+{
+  "schema": 1,
+  "date": "2026-12-15",
+  "platform": "win_x64",
+  "externalPublishPerformed": false,
+  "sourceCommit": "45c6e8b45c6b0bc610000a61d77b123ee9878610",
+  "baselineCommit": "e7195dfd905a95ff6b22eac09aef7b2d94d5e7f0",
+  "delivery": {
+    "path": "release/win_x64/xlc.dll",
+    "version": "xlang 0.8.0 (0x00000800)",
+    "sha256": "9a17bbf0250a54f55607ddd13c4f488ef17d49f1cefda73d01f9bd71a7f8c119",
+    "previousSha256": "f38b325f71c93811913bd04b2c53e9a7f49170264b53f7d7a11895d4400474df",
+    "bytes": 22894592,
+    "bytesBefore": 22890496,
+    "build": "Relinked the previous local 0.8.0 build using its pinned dependencies. Verified the original two GCC and eight embedded TCC objects byte-for-byte before recompilation. Replaced only xlc.dll.",
+    "catalogResources": 2995,
+    "changedEmbeddedObjects": 8,
+    "changedEmbeddedHeaders": [
+      "src/parser/xl6_parser_api.h"
+    ]
+  },
+  "scope": "In-memory declaration reuse within one import expansion, after matching the full source bytes. Export lookup uses a name index with namespace checks. No cross-compilation cache or skipped semantic checks.",
+  "profile": {
+    "units": "ms of process CPU, single instrumented baseline check of four modules importing XUI",
+    "imports": 2437.5,
+    "semantics": 390.63,
+    "ir": 453.12
+  },
+  "instrumentation": {
+    "method": "Counter build separate from performance measurements.",
+    "shared": {
+      "repeatedBranches": 3,
+      "filesPerBranch": 26,
+      "skippedDeclarationTreesPerBranch": 915,
+      "totalSkipped": 2745
+    },
+    "checkbox": {
+      "repeatedBranches": 1,
+      "totalSkipped": 915
+    },
+    "nestedFallbackRestored": 3
+  },
+  "cli": {
+    "method": "Seconds. Four rounds for each command per compiler, alternating order in fresh processes. Timing excludes pacing between processes and execution of the generated binary. Concurrent jobs affect wall time. Negative reductions indicate increases.",
+    "units": "seconds",
+    "rounds": 4,
+    "results": {
+      "xui_shared-check": {
+        "wall": {
+          "baseline": 5.798923,
+          "candidate": 3.7093415,
+          "reductionPercent": 36.0
+        },
+        "cpu": {
+          "baseline": 5.140625,
+          "candidate": 2.9921875,
+          "reductionPercent": 41.8
+        }
+      },
+      "xui_shared-build": {
+        "wall": {
+          "baseline": 7.180744000000001,
+          "candidate": 4.5860255,
+          "reductionPercent": 36.1
+        },
+        "cpu": {
+          "baseline": 6.34375,
+          "candidate": 4.3359375,
+          "reductionPercent": 31.7
+        }
+      },
+      "checkbox-check": {
+        "wall": {
+          "baseline": 4.1951165,
+          "candidate": 3.870513,
+          "reductionPercent": 7.7
+        },
+        "cpu": {
+          "baseline": 3.6171875,
+          "candidate": 3.1953125,
+          "reductionPercent": 11.7
+        }
+      },
+      "checkbox-build": {
+        "wall": {
+          "baseline": 7.2955825,
+          "candidate": 7.4318335,
+          "reductionPercent": -1.9
+        },
+        "cpu": {
+          "baseline": 6.8671875,
+          "candidate": 6.5390625,
+          "reductionPercent": 4.8
+        }
+      },
+      "xge-check": {
+        "wall": {
+          "baseline": 0.428039,
+          "candidate": 0.42589449999999995,
+          "reductionPercent": 0.5
+        },
+        "cpu": {
+          "baseline": 0.34375,
+          "candidate": 0.3671875,
+          "reductionPercent": -6.8
+        }
+      },
+      "xge-build": {
+        "wall": {
+          "baseline": 1.182844,
+          "candidate": 1.0753895,
+          "reductionPercent": 9.1
+        },
+        "cpu": {
+          "baseline": 1.15625,
+          "candidate": 1.046875,
+          "reductionPercent": 9.5
+        }
+      },
+      "game-check": {
+        "wall": {
+          "baseline": 0.486699,
+          "candidate": 0.450315,
+          "reductionPercent": 7.5
+        },
+        "cpu": {
+          "baseline": 0.4375,
+          "candidate": 0.40625,
+          "reductionPercent": 7.1
+        }
+      },
+      "game-build": {
+        "wall": {
+          "baseline": 1.840745,
+          "candidate": 2.5600955,
+          "reductionPercent": -39.1
+        },
+        "cpu": {
+          "baseline": 1.8125,
+          "candidate": 1.9609375,
+          "reductionPercent": -8.2
+        }
+      }
+    },
+    "gameBuildRetest": {
+      "reason": "High variation in the first four pairs, e.g. 5.47 s wall vs 1.44 s CPU for one candidate.",
+      "additionalRounds": 8,
+      "additionalMedians": {
+        "cpu": {
+          "baseline": 2.078125,
+          "candidate": 2.015625,
+          "reductionPercent": 3.0
+        },
+        "wall": {
+          "baseline": 3.368286,
+          "candidate": 3.0248850000000003,
+          "reductionPercent": 10.2
+        }
+      },
+      "allTwelvePairs": {
+        "cpu": {
+          "baseline": 2.0625,
+          "candidate": 1.984375,
+          "reductionPercent": 3.8
+        },
+        "wall": {
+          "baseline": 2.60499,
+          "candidate": 2.89977,
+          "reductionPercent": -11.3
+        }
+      }
+    }
+  },
+  "regression": {
+    "parserFixtures": 4416,
+    "accepted": 4358,
+    "identicalParserLog": "1b0ad34562bf608f38a9d3640eb2c2acfe399a0b2590566cb8786bcc976ba7fc",
+    "packageSources": 69,
+    "matchingCgenOrDiagnostics": 21,
+    "rejectedFixtures": 7,
+    "matchingGeneratedCAndExe": [
+      "checkbox",
+      "shared",
+      "2048",
+      "code_editing"
+    ],
+    "inputFiles": 296,
+    "matchingCheckboxFrameSha256": "7d77416d365e264ef9ede0d79591303df8694488c098529e19704749389a7f8c",
+    "embeddedCompiler": "stdlib_xlang_embed passed",
+    "releaseAotAndJit": [
+      "console",
+      "xge",
+      "game",
+      "checkbox",
+      "editing"
+    ],
+    "identicalInputReportFileLists": true
+  },
+  "validationNotes": "An initial overlapping run stopped with a baseline cgen-emit error and a candidate preprocessor error. Discarded both partial runs and repeated serially. Host commit headroom was low. No confirmed single root cause.",
+  "evidenceRoot": "F:/CodexTestData/xl-sem-20261215",
+  "evidenceSha256": {
+    "before.json": "e47782fa198c48cdf39b367c9c947273dc92810f324a0037abe785839976fdc0",
+    "candidate/link.rsp": "fa1fb1ff5d858806a9301a87388d4198e4b5312221460673050a214075d9b817",
+    "candidate/tcc_builtin_resources.c.stamp.json": "35e00e0d36daad167166a095a988774a8819d6574c4841671aa3903e96150b22",
+    "ship2.log": "9d96d0c47d2ac8592a0ea551ae0a4a5f1078361e795f6bb571a3d1a5b7e6b4ef",
+    "timed.log": "a7fb0ea2c766ab4fdff5f0762c31980d3083de9d44a0d3b4e794080ed0355a40",
+    "count.log": "eee355e6e5c23dae49ea4d52de21dec5066c216ec2c4d63df0210da87c52295c",
+    "batch-speed.log": "c3c8f6729a98ce7736159247b22a5d3d060f540882e725d2f6690f46e36c61e5",
+    "indexed-speed.log": "1cddf746c1472d0cb7d22fd305a932109e2490e1cfdb471958639b1b6258caf2",
+    "probe2.log": "c0315e895b14174b0bcf9699976fe6aba90dee528ab7f51d8ebca25292f8eb7c",
+    "corpus/results.json": "762af3314d6591cfa586cb1fb1b7df88c0eea542aea5388db3e391b5d79cba49",
+    "proof-overlap.log": "3906d5a15b09cd40c33f6223167523155f51f5f43792421f116d139134b1af82",
+    "pairs.log": "80ecb7becf4895f819d9500b1a9e8692f033c5f4579d0c83703114c96c34553b",
+    "out/diag.json": "dee48411c316520f6f7a2cbee85701c3f58402de40f5a16fdea300ca3bd3aa99",
+    "out/checks.json": "76b0364adf9d6876281b1584312be6d5a6927b12bcf685a8f6ca836b5f8e3018",
+    "proof.log": "6d26d25203786290425c1e6173a7ed1beb1979d5a9565ea62b39587ffeba081a",
+    "diag.log": "063b51d03f87e4c370faebfc02c426419f55150b5034dfd6adf9f1e001c090cd",
+    "serial/results.json": "fb4991b25ed857960ebb08b0be8dd952618b25ff638736d4766c70e5d688d63e",
+    "serial.log": "7a477f044bb4643b7ba5b63e516ef8a44a701453edbdd33b1f056ffbea9437f1",
+    "accept.log": "2313af67f1dc20a388711addd145939b0a3f3c0cd95f34195614c9f0ba714780",
+    "live/result.json": "5efce9b48c4d47c93481d7f49f8418db09608015c448e66dae2bb092ebea3dd7",
+    "budget.json": "fbbeb2ba387eb6aa9a33bc4a8c99f2183ff400d2551549671b541ebfa775ab1b",
+    "memory.json": "8620b2c9bc4cc4b90cae488ce9274843ace2992cf0edcc294762906d2649eed8",
+    "serial.py": "5e9ffda7942b2bd30d7f30f4a86f08a63b14205785604f4b3775f493d769bbe5",
+    "mem.py": "1cc3737e8144754036e4c68aa56fdd2102e1afd272ebad080329e27773af9517",
+    "proof.py": "0788f8b29944514b812f523bafde0cb0d68b1612728e8fc396effa77bc84ca41",
+    "diag.py": "a9e3a7bc6598b55865fdfe31394b0d01c6c663a8488240caefda4f04892bb531",
+    "live.py": "cdfc7e92572ae7fd33ac2b1afcd6b6af6f347c2a97b625fb5c167b5e8193dc92",
+    "ship2.py": "85912fb2f7601154c5c663df5e7256dec943d97910b762fe9c30cc2e38bd040d",
+    "count.py": "3f12d56b5c018cda1dc3d6b20183bf7bff8e42d61fd98806d2fd68a068aed7b7",
+    "timed.py": "b0288e35ed55241488c1dc6f73b6aebd8012f3f727fb4eff92a55c83bcee2017",
+    "game/results.json": "9f521a417279af1899a855eef3f7c845334c143e3adbbb161d30694995a44ccd",
+    "game.log": "ff7f705c6ab58c4f08721afb0737ba1137c2095afcb96b09ef0f54b5b6160dc4",
+    "game.py": "e6c40810cddb090e5de303009542307e99a6cb101192db88e67a9a63b98e5f00",
+    "out/baseline-input.json": "7090df96605f2cb645339e3185b2d93caf1b64e3ded2f80282930c2eeaf573c9",
+    "out/candidate-input.json": "5a9a6697f0b236723adfebb05c4e1f6bfdb13c5c44b4935efe67f6e842074980",
+    "inputs.py": "31d38c2eed8a0ca8ef8dd2204b3267733256565549d36dc5185197f94050f808"
+  },
+  "memory": {
+    "method": "Separate runs, two fresh CLI processes per version in ABBA order. Median of peak commit and working set from GetProcessMemoryInfo sampled at 20 ms intervals.",
+    "medianMiB": {
+      "xui_shared-check": {
+        "baseline": {
+          "peakCommitMiB": 228.41,
+          "peakWorkingSetMiB": 231.66
+        },
+        "candidate": {
+          "peakCommitMiB": 181.84,
+          "peakWorkingSetMiB": 188.14
+        }
+      },
+      "xui_shared-build": {
+        "baseline": {
+          "peakCommitMiB": 241.03,
+          "peakWorkingSetMiB": 249.5
+        },
+        "candidate": {
+          "peakCommitMiB": 202.26,
+          "peakWorkingSetMiB": 211.72
+        }
+      },
+      "checkbox-check": {
+        "baseline": {
+          "peakCommitMiB": 286.85,
+          "peakWorkingSetMiB": 291.27
+        },
+        "candidate": {
+          "peakCommitMiB": 247.75,
+          "peakWorkingSetMiB": 252.93
+        }
+      }
+    }
+  }
+}
