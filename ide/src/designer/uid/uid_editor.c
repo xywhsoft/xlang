@@ -25,6 +25,7 @@
 #include "uid_picker.h"
 #include "uid_table_edit_xui.h"
 #include "uid_table_fields.h"
+#include "uid_toolbox_icons.h"
 #include <ctype.h>
 
 typedef struct ui_action {
@@ -170,6 +171,7 @@ struct uid_editor {
     uid_document *document;
     uid_editor_desc host;
     xui_widget root, canvas, overlay, tree, grid, heading, toolbox, palette, inspector, scroll, edit_text;
+    xui_surface tool_icons;
     uid_preview *scene;
     preview_stacking stacking[UID_MAX_NODES];
     int stacking_count;
@@ -788,6 +790,99 @@ static void on_notice(const uid_notice *n, void *u) {
         invalidate(e);
     }
 }
+enum {
+    TOOL_ICON = 16, TOOL_INSET = 8, TOOL_PAD = 2, TOOL_CELL = TOOL_ICON + 2 * TOOL_PAD,
+    TOOL_COLUMNS = 8, TOOL_SCALE = 2, TOOL_ROW = 26, TOOL_STEP = TOOL_ROW + 1,
+    TOOL_ICON_COUNT = sizeof(uid_tool_icons) / sizeof(uid_tool_icons[0])
+};
+
+/* One SVG upload per editor. A transparent gutter isolates filtered cells.
+ * Proxies without an SVG loader can still use the text-only toolbox. */
+static xui_surface toolbox_icons(xui_proxy proxy) {
+    if (!proxy->surfaceLoadSvgMemory || !proxy->surfaceDestroy) return NULL;
+    int width = TOOL_COLUMNS * TOOL_CELL;
+    int height = ((TOOL_ICON_COUNT + TOOL_COLUMNS - 1) / TOOL_COLUMNS) * TOOL_CELL;
+    size_t size = 256;
+    for (int i = 0; i < TOOL_ICON_COUNT; ++i) size += strlen(uid_tool_icons[i].svg) + 48;
+    char *svg = malloc(size);
+    if (!svg) return NULL;
+    int used = snprintf(svg, size, "<svg xmlns='http://www.w3.org/2000/svg' width='%d' height='%d' "
+        "viewBox='0 0 %d %d' fill='none' stroke-linejoin='round' stroke-linecap='round'>",
+        width, height, width, height);
+    xui_surface surface = NULL;
+    for (int i = 0; i < TOOL_ICON_COUNT; ++i) {
+        if (used < 0 || (size_t)used >= size) goto done;
+        int n = snprintf(svg + used, size - used, "<g transform='translate(%d %d)'>%s</g>",
+            i % TOOL_COLUMNS * TOOL_CELL + TOOL_PAD, i / TOOL_COLUMNS * TOOL_CELL + TOOL_PAD,
+            uid_tool_icons[i].svg);
+        if (n < 0) goto done;
+        used += n;
+    }
+    if ((size_t)used + sizeof("</svg>") <= size) {
+        memcpy(svg + used, "</svg>", sizeof("</svg>"));
+        if (proxy->surfaceLoadSvgMemory(proxy, &surface, svg, used + 6,
+                width * TOOL_SCALE, height * TOOL_SCALE, 0) != XUI_OK) surface = NULL;
+    }
+done:
+    free(svg);
+    return surface;
+}
+
+static int select_tool_button(xui_widget button, int selected) {
+    /* Hover has priority over checked in XUI. Keep the selection visible
+     * under the pointer as well as after the pointer leaves the row. */
+    const xui_style_property_t flat[] = {
+        {.iSize=sizeof(xui_style_property_t), .sName="button.normal_color",
+         .tValue={.iSize=sizeof(xui_style_value_t), .iType=XUI_STYLE_VALUE_COLOR, .iColor=0}},
+        {.iSize=sizeof(xui_style_property_t), .sName="button.border_color",
+         .tValue={.iSize=sizeof(xui_style_value_t), .iType=XUI_STYLE_VALUE_COLOR, .iColor=0}},
+        {.iSize=sizeof(xui_style_property_t), .sName="button.hover_color",
+         .tValue={.iSize=sizeof(xui_style_value_t), .iType=XUI_STYLE_VALUE_TOKEN,
+                  .sText=selected ? "ide.selection" : "ide.hover"}}
+    };
+    int r = xuiButtonSetSelected(button, selected);
+    return r ? r : xuiWidgetSetInlineStyle(button, flat, 3);
+}
+
+static int toolbox_button(uid_editor *e, xui_widget button, const char *type) {
+    /* Button's regular icon centers the icon and text together. Use its
+     * independent image layer to keep a fixed leading column instead. */
+    int r = select_tool_button(button, !type);
+    if (!r) r = xuiButtonSetTextFlags(button, XUI_TEXT_ALIGN_LEFT | XUI_TEXT_ALIGN_MIDDLE | XUI_TEXT_CLIP);
+    int left = e->tool_icons ? TOOL_INSET + TOOL_ICON + TOOL_INSET : TOOL_INSET;
+    if (!r) r = xuiWidgetSetPadding(button, (xui_thickness_t){left, 0, TOOL_INSET, 0});
+    if (r || !e->tool_icons) return r;
+    int i = 0;
+    while (uid_tool_icons[i].type && strcmp(uid_tool_icons[i].type, type ? type : "")) ++i;
+    xui_rect_t src = {(i % TOOL_COLUMNS * TOOL_CELL + TOOL_PAD) * TOOL_SCALE,
+                      (i / TOOL_COLUMNS * TOOL_CELL + TOOL_PAD) * TOOL_SCALE,
+                      TOOL_ICON * TOOL_SCALE, TOOL_ICON * TOOL_SCALE};
+    r = xuiButtonSetBadgeSurface(button, e->tool_icons, src);
+    if (!r) r = xuiButtonSetBadgeAnchor(button, XUI_BUTTON_BADGE_WIDGET_TOP_RIGHT);
+    if (!r) r = xuiButtonSetBadgeSize(button, TOOL_ICON);
+    if (!r) r = xuiButtonSetBadgeVisible(button, 1);
+    return r;
+}
+
+static void sync_tool_buttons(uid_editor *e) {
+    if (!e->palette) return;
+    for (int i = 0; i < e->action_count; ++i) {
+        ui_action *a = &e->actions[i];
+        if (a->command != ACT_POINTER && a->command != ACT_TOOL) continue;
+        int selected = a->type ? !strcmp(a->type, e->tool) : !*e->tool;
+        if (selected || xuiButtonIsSelected(a->widget))
+            (void)select_tool_button(a->widget, selected);
+    }
+}
+
+static int toolbox_key(xui_widget widget, const xui_event_t *event, void *user) {
+    uid_editor *e = user;
+    (void)widget;
+    if (event->iKey != XUI_KEY_ESCAPE || !*e->tool) return XUI_OK;
+    uidEditorSetTool(e, NULL);
+    return XUI_EVENT_DISPATCH_STOP;
+}
+
 static int make_button(uid_editor *e, const char *label, int command, const char *type,
                        void (*fn)(xui_widget, void *)) {
     xui_button_desc_t d = {0};
@@ -808,6 +903,8 @@ static int make_button(uid_editor *e, const char *label, int command, const char
         parent = command == ACT_POINTER || command == ACT_TOOL ? e->palette : e->inspector;
     if (!r)
         r = xuiWidgetAddChild(parent, a->widget);
+    if (!r && parent == e->palette)
+        r = toolbox_button(e, a->widget, type);
     if (!r)
         r = xuiButtonSetClick(a->widget, fn, a);
     return r;
@@ -854,9 +951,16 @@ static int panel_layout(xui_widget w, xui_rect_t r, void *u) {
         for (int i = 0; i < e->action_count; ++i) {
             ui_action *a = &e->actions[i];
             if (a->command != ACT_POINTER && a->command != ACT_TOOL) continue;
-            int result = xuiLayoutArrangeChild(w, a->widget, (xui_rect_t){r.fX + 4, y, width, 28});
+            int result = xuiLayoutArrangeChild(w, a->widget, (xui_rect_t){r.fX + 4, y, width, TOOL_ROW});
+            /* Widget badges are anchored at the top right. Subtract the
+             * arranged width so the icon stays at the left when docked or resized. */
+            if (!result && e->tool_icons) {
+                xui_rect_t row = xuiWidgetGetRect(a->widget);
+                result = xuiButtonSetBadgeOffset(a->widget,
+                    TOOL_INSET + TOOL_ICON - row.fW, (row.fH - TOOL_ICON) / 2);
+            }
             if (result != XUI_OK) return result;
-            y += 31;
+            y += TOOL_STEP;
         }
         return XUI_OK;
     }
@@ -1560,6 +1664,7 @@ int uidEditorSetTool(uid_editor *e, const char *type) {
         snprintf(e->tool, sizeof(e->tool), "%s", type);
     } else
         e->tool[0] = 0;
+    sync_tool_buttons(e);
     invalidate(e);
     return UID_OK;
 }
@@ -2036,8 +2141,11 @@ static void action(xui_widget w, void *u) {
         (void)uidEditorRunCommand(e, a->command - ACT_UNDO);
         return;
     }
-    if (uidEditorFlushPendingEdits(e))
+    if (uidEditorFlushPendingEdits(e)) {
+        /* XUI toggles selectable buttons before dispatching the click. */
+        if (a->command == ACT_POINTER || a->command == ACT_TOOL) sync_tool_buttons(e);
         return;
+    }
     switch (a->command) {
     case ACT_PROPERTIES:
         uidEditorShowEvents(e, 0);
@@ -8702,6 +8810,8 @@ int uidEditorCreate(uid_context *c, uid_document *doc, const uid_editor_desc *de
         if (!r) r = xuiWidgetSetLayoutType(e->palette, XUI_LAYOUT_MANUAL);
         if (!r) r = xuiWidgetSetLayoutType(e->inspector, XUI_LAYOUT_MANUAL);
         if (!r) r = xuiWidgetSetLayoutChildrenCallback(e->palette, panel_layout, e);
+        if (!r) r = xuiWidgetSetEventInterest(e->palette, XUI_EVENT_MASK_KEYBOARD, 1);
+        if (!r) r = xuiWidgetSetEventHandler(e->palette, XUI_EVENT_KEY_DOWN, toolbox_key, e);
         if (!r) r = xuiWidgetSetLayoutChildrenCallback(e->inspector, panel_layout, e);
         if (r) goto fail;
     }
@@ -8784,6 +8894,7 @@ int uidEditorCreate(uid_context *c, uid_document *doc, const uid_editor_desc *de
         BUTTON("编辑全文", ACT_EDIT_TEXT, NULL);
         (void)xuiWidgetSetEnabled(e->edit_text, 0);
     }
+    if (e->palette) e->tool_icons = toolbox_icons(&e->proxy);
     BUTTON(desc->separate_panels ? "选择" : "Pointer / select", ACT_POINTER, NULL);
     for (i = 0; i < uidControlCount(c); ++i) {
         control = uidControlAt(c, i);
@@ -8794,7 +8905,7 @@ int uidEditorCreate(uid_context *c, uid_document *doc, const uid_editor_desc *de
     }
 #undef BUTTON
     if (e->toolbox) {
-        r = xuiScrollViewSetContentSize(e->toolbox, 0, (e->tool_count + 1) * 31 + 8);
+        r = xuiScrollViewSetContentSize(e->toolbox, 0, (e->tool_count + 1) * TOOL_STEP + 8);
         if (r) goto fail;
     }
     r = uidSubscribe(c, on_notice, e, &e->subscription);
@@ -8808,6 +8919,7 @@ int uidEditorCreate(uid_context *c, uid_document *doc, const uid_editor_desc *de
 fail:
     uidUnsubscribe(c, e->subscription);
     if (e->toolbox) xuiWidgetDestroy(e->toolbox);
+    if (e->tool_icons) e->proxy.surfaceDestroy(&e->proxy, e->tool_icons);
     if (e->inspector) xuiWidgetDestroy(e->inspector);
     if (desc->separate_panels && e->tree) xuiWidgetDestroy(e->tree);
     if (e->root)
@@ -8835,6 +8947,7 @@ void uidEditorDestroy(uid_editor *e) {
     free(e->menu_message_id);
     uidClipboardDestroy(e->local_clipboard);
     if (e->toolbox) xuiWidgetDestroy(e->toolbox);
+    if (e->tool_icons) e->proxy.surfaceDestroy(&e->proxy, e->tool_icons);
     if (e->inspector) xuiWidgetDestroy(e->inspector);
     if (e->host.separate_panels && e->tree) xuiWidgetDestroy(e->tree);
     if (e->root)

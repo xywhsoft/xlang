@@ -21578,6 +21578,45 @@ static int runDockLayoutProject(xide_app *app,const char *directory,const char *
 static int runPropertyRoutingProject(xide_app *,const uid_document *,const char *,const char *,const char *,
                                      xide_model_error *);
 
+static int toolboxSelection(xui_widget selected)
+{
+    if (!selected || !xuiButtonIsSelected(selected)) return 0;
+    for (xui_widget row=xuiWidgetGetFirstChild(xuiWidgetGetParent(selected));row;row=xuiWidgetGetNextSibling(row))
+        if (row!=selected && xuiButtonIsSelected(row)) return 0;
+    return 1;
+}
+
+static int toolboxIcons(xide_app *app, int controls)
+{
+    xui_widget pointer=findButton(app->panels[XIDE_FORM_TOOLBOX],xuiButtonGetType(app->context),"选择");
+    if (!toolboxSelection(pointer)) return 0;
+    int count=0;
+    for (xui_widget row=xuiWidgetGetFirstChild(xuiWidgetGetParent(pointer));row;row=xuiWidgetGetNextSibling(row)) {
+        xui_surface surface=NULL;
+        xui_rect_t source={0},rect=xuiWidgetGetRect(row);
+        float x=0,y=0,size=xuiButtonGetBadgeSize(row);
+        if (!xuiButtonGetBadgeVisible(row) || size!=16 ||
+            xuiButtonGetBadgeAnchor(row)!=XUI_BUTTON_BADGE_WIDGET_TOP_RIGHT ||
+            xuiButtonGetBadgeOffset(row,&x,&y)!=XUI_OK || rect.fW+x-size!=8 || y*2+size!=rect.fH ||
+            xuiWidgetGetPadding(row).fLeft!=32 ||
+            xuiButtonGetTextFlags(row)!=(XUI_TEXT_ALIGN_LEFT|XUI_TEXT_ALIGN_MIDDLE|XUI_TEXT_CLIP) ||
+            xuiButtonGetBadgeSurface(row,&surface,&source)!=XUI_OK || !surface ||
+            source.fW<16 || source.fH!=source.fW) return 0;
+        for (xui_widget other=xuiWidgetGetNextSibling(row);other;other=xuiWidgetGetNextSibling(other)) {
+            xui_surface next=NULL;
+            xui_rect_t crop={0};
+            if (xuiButtonGetBadgeSurface(other,&next,&crop)!=XUI_OK ||
+                (next==surface && crop.fX==source.fX && crop.fY==source.fY)) return 0;
+        }
+        ++count;
+    }
+    xui_widget button=findButton(app->panels[XIDE_FORM_TOOLBOX],xuiButtonGetType(app->context),"Button");
+    return count==controls+1 && button && clickWidget(app,button,16,-1) && toolboxSelection(button) &&
+        clickWidget(app,button,-1,-1) && toolboxSelection(button) &&
+        xuiInputKeyDown(app->context,XUI_KEY_ESCAPE,0)==XUI_OK &&
+        xuiInputKeyUp(app->context,XUI_KEY_ESCAPE,0)==XUI_OK && settle(app) && toolboxSelection(pointer);
+}
+
 static int addGalleryControl(xide_app *app,xide_document *doc,const uid_control_desc *control,xui_rect_t bounds)
 {
     xui_widget toolbox=findType(app->panels[XIDE_FORM_TOOLBOX],xuiScrollViewGetType(app->context));
@@ -21585,7 +21624,7 @@ static int addGalleryControl(xide_app *app,xide_document *doc,const uid_control_
     xui_widget overlay=xideFormViewFocus(doc), scroll=xuiWidgetGetParent(overlay);
     while (scroll && xuiWidgetGetType(scroll)!=xuiScrollViewGetType(app->context)) scroll=xuiWidgetGetParent(scroll);
     if (!tool || !scroll || xuiScrollViewEnsureChildVisible(toolbox,tool)!=XUI_OK ||
-        !settle(app) || !clickWidget(app,tool,-1,-1)) return 0;
+        !settle(app) || !clickWidget(app,tool,-1,-1) || !toolboxSelection(tool)) return 0;
     /* The artboard begins below and to the right of the canvas title. */
     xui_rect_t cell={24+bounds.fX,46+bounds.fY,bounds.fW,bounds.fH};
     xui_rect_t reveal={cell.fX-16,cell.fY-16,cell.fW+32,cell.fH+32};
@@ -21594,7 +21633,8 @@ static int addGalleryControl(xide_app *app,xide_document *doc,const uid_control_
     int x=origin.fX+cell.fX,y=origin.fY+cell.fY;
     if (xuiHitTest(app->context,x,y,0)!=overlay ||
         xuiHitTest(app->context,x+cell.fW,y+cell.fH,0)!=overlay) return 0;
-    return dragPointer(app,x,y,x+cell.fW,y+cell.fH);
+    return dragPointer(app,x,y,x+cell.fW,y+cell.fH) &&
+        toolboxSelection(findButton(toolbox,xuiButtonGetType(app->context),"选择"));
 }
 
 static int readGalleryModel(uid_context *registry,xide_document *document,uid_document **result)
@@ -21622,6 +21662,7 @@ static int testToolboxGallery(xide_app *app,uid_context *registry,const char *di
           xideIoWriteAtomic(path,(xbytesview){(cbytes)json,size}) && xideEditorOpen(app,path,&error) && settle(app));
     xide_document *document=app->activeDocument;
     xui_widget_type buttons=xuiButtonGetType(app->context);
+    CHECK(toolboxIcons(app,controlCount));
     for (int i=0;i<uidControlCount(registry);++i) {
         const uid_control_desc *control=uidControlAt(registry,i);
         if (control->flags&UID_ROOT) continue;
