@@ -2,6 +2,16 @@
   "schema": 1,
   "date": "2026-11-25",
   "primaryDirectory": "D:/GIT/x-lang",
+  "localGraphicsCompiler": {
+    "date": "2026-12-15",
+    "platform": "win_x64",
+    "path": "release/win_x64/xlc.dll",
+    "sha256": "3e6ac6835a938da8fb78e4f63effac8309ba869ab6ae9d18d00aeda6b7a875ca",
+    "previousSha256": "51679c978312d3123c69671e52509ecee53671c4dd7b57c412619a17cb07e543",
+    "provenance": "dev/release-materials/provenance/xlang-graphics-compile-20261215.json",
+    "provenanceSha256": "87df3b66cc43b7f097cbe7bc05192c7dbfe35285ab159e11d725dc2b35fac8c1",
+    "externalPublishPerformed": false
+  },
   "deliveryDirectory": "release",
   "exampleCurriculum": {"entry": "examples/learn/README.md", "installedOn": ["win_x64", "linux_x64"], "lessons": 1805, "provenance": "dev/release-materials/provenance/example-curriculum-batch-136-20261204.json", "sha256": "a31684609a2c819f037fae9d956cf75dc97dd1fd07bfa175f5102a247ceaf75c"},
   "externalPublishPerformed": false,

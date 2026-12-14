@@ -1,0 +1,315 @@
+{
+  "schema": 1,
+  "date": "2026-12-15",
+  "platform": "win_x64",
+  "scope": "xlang 0.6.2 standalone build speed, second pass on XGE and XUI",
+  "installedLocally": true,
+  "externalPublishPerformed": false,
+  "commits": [
+    "5a90ccf2f02553f48de6c42f72c827f32d59d256",
+    "b657d9a6752aa419c0e77618020f8f9397527837",
+    "c2f503b4cf378f4f2e1590824a7521a8fde7375e",
+    "fe378fbf19b707af778e32f44045f2cf5b2b9743"
+  ],
+  "delivery": {
+    "path": "release/win_x64/xlc.dll",
+    "sha256": "3e6ac6835a938da8fb78e4f63effac8309ba869ab6ae9d18d00aeda6b7a875ca",
+    "previousSha256": "51679c978312d3123c69671e52509ecee53671c4dd7b57c412619a17cb07e543",
+    "bytes": 22886400,
+    "bytesBefore": 22867968,
+    "embeddedObjects": 1633,
+    "worktreeSourceFingerprint": "291631fd9a0743ffdb2315d1530dedf8935ae442e5243dd7e6fc8a0a6a7345b7",
+    "updatedObjects": [
+      28,
+      1347,
+      1352,
+      1357,
+      1369,
+      1373,
+      1384
+    ],
+    "buildBase": "F:/xlang-validation/xrt-sync-20261214/tmp",
+    "relink": "reference.rsp reproduces the installed baseline DLL. Rebuilt compiler and embedded catalog against the local release source inputs, including existing native linkage and static library work. The listed commits cover only the graphics compilation changes and checks."
+  },
+  "runtimeInputs": {
+    "xl.exe": "99c29332e88d9e9028f474d8f7b429f054ef6f5ab14acdb1517c27b1b0bb2b5c",
+    "xl.dll": "6f7ed8d5513cfb3766fc441ebd10922f3c5fcdd45bf9aec32b16b47310ebe1e3",
+    "include/xrt.h": "de2141bd90ac867c505945d6d191642dc591a7481a68016a53f3225e5981c875",
+    "include/xruntime.h": "bd2c01a0953671cbffef83ed6db736445ad3252a52a56a08d96e15f31601d1ab",
+    "extlibs/xhttp/xlang.package.json": "ce2e54582a64022f310a362de3209b995339019699918779dedc8075746ea14f",
+    "extlibs/xge/xlang.package.json": "3c3b832d57c7c731cc691826005aef5884080a03e919b00bf1563fa771b534c7",
+    "extlibs/_xge_native/xlang.package.json": "6aed88c3b3712edc10cf982ad5b894bf97c9e39a441ab4590a186ed2b727a6c7",
+    "extlibs/xui/xlang.package.json": "cd7731f57ee20e6693f968b1b91a49397f29ad769fe677f17ce167d367bd4537",
+    "extlibs/xacme/xlang.package.json": "e1769def560551933e2ed07cee7e8c1aa55741ad616334e92201a229f88bbcd4",
+    "extlibs/xhttp/native/static/xlang.package.json": "f1098f2254c236f0df9b9d2b66dd67b6df17ddb0d36aa66b917968af6bda06b5"
+  },
+  "measurement": {
+    "unit": "seconds",
+    "method": "Four alternating pairs. Each process uses a new output directory. Same CLI, runtime and packages. Host also running unrelated jobs. Wall and CPU medians calculated separately. AOT timings exclude execution. JIT includes execution.",
+    "results": {
+      "xge-build": {
+        "wall": {
+          "baseline": 1.87255,
+          "candidate": 1.541829,
+          "reductionPercent": 17.7
+        },
+        "cpu": {
+          "baseline": 1.585938,
+          "candidate": 1.359375,
+          "reductionPercent": 14.3
+        }
+      },
+      "xge-run": {
+        "wall": {
+          "baseline": 0.95248,
+          "candidate": 0.914072,
+          "reductionPercent": 4.0
+        },
+        "cpu": {
+          "baseline": 0.84375,
+          "candidate": 0.828125,
+          "reductionPercent": 1.9
+        }
+      },
+      "game-build": {
+        "wall": {
+          "baseline": 3.641949,
+          "candidate": 2.102886,
+          "reductionPercent": 42.3
+        },
+        "cpu": {
+          "baseline": 3.28125,
+          "candidate": 1.953125,
+          "reductionPercent": 40.5
+        }
+      },
+      "checkbox-build": {
+        "wall": {
+          "baseline": 12.607389,
+          "candidate": 7.795207,
+          "reductionPercent": 38.2
+        },
+        "cpu": {
+          "baseline": 12.078125,
+          "candidate": 7.335938,
+          "reductionPercent": 39.3
+        }
+      },
+      "hello-build": {
+        "wall": {
+          "baseline": 0.107618,
+          "candidate": 0.104585,
+          "reductionPercent": 2.8
+        },
+        "cpu": {
+          "baseline": 0.09375,
+          "candidate": 0.09375,
+          "reductionPercent": 0.0
+        }
+      },
+      "hello-run": {
+        "wall": {
+          "baseline": 0.075199,
+          "candidate": 0.080017,
+          "reductionPercent": -6.4
+        },
+        "cpu": {
+          "baseline": 0.070312,
+          "candidate": 0.070312,
+          "reductionPercent": 0.0
+        }
+      },
+      "json-build": {
+        "wall": {
+          "baseline": 0.312581,
+          "candidate": 0.268852,
+          "reductionPercent": 14.0
+        },
+        "cpu": {
+          "baseline": 0.28125,
+          "candidate": 0.242188,
+          "reductionPercent": 13.9
+        }
+      },
+      "json-run": {
+        "wall": {
+          "baseline": 0.206408,
+          "candidate": 0.198298,
+          "reductionPercent": 3.9
+        },
+        "cpu": {
+          "baseline": 0.15625,
+          "candidate": 0.164062,
+          "reductionPercent": -5.0
+        }
+      },
+      "http-build": {
+        "wall": {
+          "baseline": 1.289118,
+          "candidate": 1.06698,
+          "reductionPercent": 17.2
+        },
+        "cpu": {
+          "baseline": 1.1875,
+          "candidate": 1.015625,
+          "reductionPercent": 14.5
+        }
+      },
+      "http-run": {
+        "wall": {
+          "baseline": 0.720506,
+          "candidate": 0.715721,
+          "reductionPercent": 0.7
+        },
+        "cpu": {
+          "baseline": 0.671875,
+          "candidate": 0.640625,
+          "reductionPercent": 4.7
+        }
+      },
+      "acme-build": {
+        "wall": {
+          "baseline": 1.2916,
+          "candidate": 0.937663,
+          "reductionPercent": 27.4
+        },
+        "cpu": {
+          "baseline": 1.210938,
+          "candidate": 0.882812,
+          "reductionPercent": 27.1
+        }
+      },
+      "acme-run": {
+        "wall": {
+          "baseline": 0.562841,
+          "candidate": 0.650405,
+          "reductionPercent": -15.6
+        },
+        "cpu": {
+          "baseline": 0.523438,
+          "candidate": 0.507812,
+          "reductionPercent": 3.0
+        }
+      }
+    },
+    "additionalJitEightPairs": {
+      "acme-run": {
+        "wall": {
+          "baseline": 1.573532,
+          "candidate": 1.409473,
+          "reductionPercent": 10.4
+        },
+        "cpu": {
+          "baseline": 0.5,
+          "candidate": 0.507812,
+          "reductionPercent": -1.6
+        }
+      },
+      "hello-run": {
+        "wall": {
+          "baseline": 0.205614,
+          "candidate": 0.208348,
+          "reductionPercent": -1.3
+        },
+        "cpu": {
+          "baseline": 0.070312,
+          "candidate": 0.0625,
+          "reductionPercent": 11.1
+        }
+      },
+      "xge-run": {
+        "wall": {
+          "baseline": 1.669407,
+          "candidate": 1.403576,
+          "reductionPercent": 15.9
+        },
+        "cpu": {
+          "baseline": 0.734375,
+          "candidate": 0.679688,
+          "reductionPercent": 7.4
+        }
+      }
+    },
+    "limits": "Timing differences on short runs varied with host load. JIT results do not establish a consistent speedup. No Linux timing or deployment."
+  },
+  "validation": {
+    "samePathAotByteEquality": {
+      "xge": {
+        "xl": "e78f452120c4112db13631a56a6ad1255086e3927fbb44fd46d0b27c867a725e",
+        "c": "f457903666bb4b99ab6a1a5e8e9cb7624e75d364095aff2db020ff294fdb4721",
+        "xrt": "87ff1c373f4c359f6f6be997a3092aa17db7b91fdc4ba94fcb5976fbe008bb1b",
+        "exe": "77eab53656db58abc7f0ee90c32e424949fc258ac7a94b1de0daf9b1fd7e8a15",
+        "exeBytes": 258048
+      },
+      "game": {
+        "xl": "fa304a8dff29703203bd373f5a2d8f006ec000b0fab700d1d38e54d950a8965d",
+        "c": "ebd30b81d9fc98bd25c52aaea4fff3d844f215ce9c0fdbb2dd219256aa976da6",
+        "xrt": "fb709f81df978560430eac9c407c3f310b6820526a660ec965660236cc1227cf",
+        "exe": "7eb7c769eb930671a2572f332fadfe2da450c6332dae9d0b74e6eeae16df4d64",
+        "exeBytes": 6371840
+      },
+      "checkbox": {
+        "xl": "214c832ac4ba881e25c06bc0c4fff22970afce5bfd45548076d2b75b037892b4",
+        "c": "a62390f6bfae4bc545bce630f204edbfe0cc47317870b3187765655f74eda9cc",
+        "xrt": "a7b47409b773593c0c586bbc4ec116c46a13d4c39c8876785ecc3011655a06c2",
+        "exe": "0904a4a444eeb26e6ded0e54a250a41e4a8614d64d656d3f1fda7645240f7391",
+        "exeBytes": 8601600
+      }
+    },
+    "matchingRgbaFrames": 6,
+    "frameSize": [
+      800,
+      600
+    ],
+    "frameSha256": "7d77416d365e264ef9ede0d79591303df8694488c098529e19704749389a7f8c",
+    "aotAndJitLocalRelease": [
+      "console",
+      "xge",
+      "game",
+      "checkbox",
+      "editing"
+    ],
+    "pairedGeneratedCOrDiagnostics": 24,
+    "aliasStressSizes": [
+      1,
+      62,
+      63,
+      64,
+      65,
+      1400
+    ],
+    "contractClosurePairs": 2143296,
+    "allocationBudgets": 9,
+    "compilerStageDiagnostics": 10,
+    "projectionChecks": 20,
+    "foreignIrMutations": {
+      "overloads": 10,
+      "arrays": 142,
+      "borrowed": 55,
+      "spanPrefixes": 130,
+      "spanRegions": 55
+    },
+    "trimmedXrtSelectionAndFallback": 6,
+    "notes": "The three module_types fixtures use test/fixtures as their package path. Their corrected results are in extra/imports.json. Discarded experimental import symbol map after a JIT error and sub-10% check improvement. Small ASTs avoid cleanup of uninitialized maps."
+  },
+  "evidenceRoot": "F:/CodexTestData/xlcompile2",
+  "evidenceSha256": {
+    "reference.rsp": "68a24734d343c5ba18676b06fd407b68d2dbfffbe1a00ad256c44d2b9e9c8e27",
+    "base.json": "e780668d32e4c6dc080276192175ca654d7bbdaeb18923e50cd6bc5b2657ffcc",
+    "shipping/link.rsp": "b01c65da4109613a1fe41bcc0bd004f76411612577f5c31a756b8b65d0ad92b7",
+    "pairs/results.json": "bbc5436da8c3dd5845914b93b53eb7d4fb09a6e55c108a89e185e00784bbe67e",
+    "jit-control/results.json": "999f4081110f9b0addd7081fbc77af5cbb9c56add570b948b31520f7883872b4",
+    "paired/checks.json": "75fa04df29a577c668b6b83f30076ae972fa463ce782d6883a4fa7d89d46c0c2",
+    "live/result.json": "1c79d92ddba6c988aae577a30fb3ad0123e6ea8729cbf3d605081ee724a91177",
+    "contracts/projection/results.json": "0a698380197ba318d7ebd10b163ea3318c7c2a50b8b533643427105753340f81",
+    "contracts/profiles/profiles.json": "c0022b6e7bcd3485a6dae2d3e76b31862dadaa5d1db3bac1225ce40435b37cc1",
+    "extra/passed.json": "015d22aebd9f66f04a3358a49fe021c7988915471645adcbda1d5a18e14b7cba",
+    "extra/imports.json": "9052f6a57b2736623997973063b40ff5108d31468491664d90133826f58b72b4",
+    "final-artifact.log": "d92214a7d06eb6c0d74f39f1e39d9e80ceedb0b2c9e230025c1e6d52fdb8b1aa",
+    "final-diag.log": "b09100f61b682e98c72cf004066d5074d3b13251e0ccd99708c931ae10ee6ef5",
+    "contracts/foreign_array_projection_ir.log": "fbbc7f56a6b6e25400a02b21864b1abedff51c3568d3b5f0660c9a26d2064d86",
+    "contracts/foreign_span_prefix_ir.log": "19e08b1927e44142ed6f43a53427d0facf5c1704a87da69ac5c3a26b526c295f",
+    "contracts/foreign_span_region_prefix_ir.log": "ea960e36ea35ee2e3fe96622427a2c3cc24b5c56827374b5d13940fe64850fef",
+    "contracts/foreign_borrowed_value_record_ir.log": "75c9c14cf2903dfeb4c98dd2041e4bf43eaefed59ac32bdcb25a4be59de0d5b7"
+  }
+}
