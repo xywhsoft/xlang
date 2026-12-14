@@ -1,5 +1,7 @@
 #include <xrt.h>
 #include "analysis/context.h"
+#include "analysis/frontend_cursor_type.h"
+#include "src/type/xl6_type_model.h"
 #include <stdio.h>
 #include <string.h>
 static size_t calls,failAt,live;
@@ -109,6 +111,23 @@ int main(void)
     CHECK(privateChannelLibraryAvailable() && !privateNamespaceActive());
     privateContextBegin(&nested,NULL);CHECK(!privateChannelLibraryAvailable() && privateContextEnd(&nested));
     CHECK(privateChannelLibraryAvailable() && privateContextEnd(&scope) && !privateChannelLibraryAvailable() && !live);
+    /* Only flagged carriers are transparent in cursor output. They still
+     * count against the compiler's recursion and visit budgets. */
+    XL6_AstNode item={.kind=XL6_AST_TYPE,.text="Meter"};
+    XL6_AstNode* arg=&item;
+    XL6_AstNode args={.kind=XL6_AST_LIST,.children=&arg,.childCount=1,.childCapacity=1};
+    XL6_AstNode* list=&args;
+    XL6_AstNode type={.kind=XL6_AST_TYPE,.text="__class_handle",.children=&list,.childCount=1,.childCapacity=1};
+    char* display=xlsCursorTypeStringLimited(NULL,&type,128,8,16);
+    CHECK(display && !strcmp(display,"__class_handle<Meter>"));xrtFree(display);
+    type.flags=XL6_AST_FLAG_CLASS_HANDLE;
+    CHECK(!xlsCursorTypeStringLimited(NULL,&type,128,1,16));
+    CHECK(!xlsCursorTypeStringLimited(NULL,&type,128,8,1));
+    CHECK(!xlsCursorTypeStringLimited(NULL,&type,4,8,16));
+    display=xlsCursorTypeStringLimited(NULL,&type,128,8,16);
+    CHECK(display && !strcmp(display,"Meter"));xrtFree(display);
+    char* canonical=xl6TypeToCanonicalStringLimited(NULL,&type,128,8,16);
+    CHECK(canonical && !strcmp(canonical,"__class_handle<Meter>"));xrtFree(canonical);
     xls_context_spec spec={.kind=XLS_CONTEXT_XLANG,.entry="C:/scope/main.xl",.directory="C:/scope",.analysisProfile="fixture",.targetKind="exe",.packagePath="packages"};
     xls_context* context=xlsContextCreate(&spec,4096,NULL);CHECK(context);
     calls=0;failAt=1;privateContextBegin(&scope,context);CHECK(!privateContextPackagePath());

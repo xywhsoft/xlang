@@ -66,6 +66,7 @@ def main():
             assert 'result' in initialized, initialized
             c.send('initialized', {})
             return c
+        c.service_version = tuple(map(int, reply['result']['serverInfo']['version'].split('.')))
         caps = reply['result']['capabilities']['experimental']
         native = backend != 'cli'
         assert caps['nativeCursorCompletion'] == native, caps
@@ -162,7 +163,7 @@ end
         mixed = client()
         mixed.open(entry, operators)
         for marker, label, detail in (('value + scalarRes', 'scalarResult', 'int'),
-                                     ('+ classRes', 'classResult', '__class_handle<Meter>'),
+                                     ('+ classRes', 'classResult', 'Meter' if mixed.service_version >= (0, 172) else '__class_handle<Meter>'),
                                      ('+ listRes', 'listResult', 'list<string>'),
                                      ('return flowRes', 'flowResult', 'int')):
             completion = result(mixed, request(mixed, operators, marker, 1), 1, [label])

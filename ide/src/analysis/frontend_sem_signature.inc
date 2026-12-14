@@ -1,6 +1,7 @@
 /* Included after the original member-completion enumerator. Its visibility,
  * inheritance and concrete class substitution remain the shared compiler's. */
 #include "analysis/frontend_completion_path.h"
+#include "analysis/frontend_cursor_type.h"
 #ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
 #define xlsSignatureCallRankAdd xl6CallRankAdd
 #define xlsSignatureGenericType(ctx,decl,args,at) xl6SemFunctionTypeFromGenericCallable(ctx,decl,args,at)
@@ -12,7 +13,7 @@ static int xlsSignatureText(xstrbuf* buffer,const char* text)
 {return text && buffer->Size<=32768 && strlen(text)<=32768-buffer->Size && xrtStrBufAppend(buffer,(xstrview){text,strlen(text)});}
 static int xlsSignatureType(XL6_SemContext* ctx,xstrbuf* buffer,const XL6_AstNode* type)
 {
-    char* text=xlsFrontendDisplayType(xl6TypeToCanonicalStringLimited(ctx->root,type,8192,128,65536));
+    char* text=xlsFrontendDisplayType(xlsCursorTypeStringLimited(ctx->root,type,8192,128,65536));
     int okay=text && xlsSignatureText(buffer,text);xrtFree(text);return okay;
 }
 static int xlsSignatureNameIndex(const xls_signature_parameter* params,size_t count,const char* name,size_t size)

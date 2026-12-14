@@ -38,7 +38,10 @@ def derive(source, frontend):
                          '#include "analysis/frontend_assignment_completion.inc"\n' +
                          capture + '\n{\n    return xlsSemCaptureAt(ctx,node,NULL,NULL);\n}\n' + capture_at + '\n{')
     canonical = 'text=xl6TypeToCanonicalStringLimited(ctx->root,type,8192,128,65536);'
-    source = replace_one(source, canonical, canonical + 'text=xlsFrontendDisplayType(text);')
+    display = canonical.replace('xl6TypeToCanonicalStringLimited', 'xlsCursorTypeStringLimited')
+    source = replace_one(source, canonical, display + 'text=xlsFrontendDisplayType(text);')
+    type_function = 'static char* xl6SemCompletionType(XL6_SemContext* ctx,const XL6_AstNode* type)\n{'
+    source = replace_one(source, type_function, '#include "analysis/frontend_cursor_type.h"\n' + type_function)
     # A member in the receiver or the right hand side is a read. Pass the
     # operation only for the exact target, never as mutable context state.
     members = 'static void xl6SemCompletionMembers(XL6_SemContext* ctx,XL6_AstNode* queryNode)'

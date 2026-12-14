@@ -110,10 +110,38 @@ def types(frontend: Path, output: Path) -> tuple[Path, Path, dict]:
         raise ValueError('shared alias lookup seam changed')
     source = source.replace(old, '#include "analysis/frontend_types.inc"\n'
         'static const XL6_AstNode* xlsTypeFindAliasOriginal(const XL6_AstNode* root, const char* name)\n{')
+    # Keep the canonical renderer unchanged for indexes, equality and IR.
+    # Only the two cursor projections hide compiler-tagged handle nodes.
+    field = '    size_t maxBytes, maxDepth, visitsLeft, depth;'
+    point = '    if ( xl6TypeTextEquals(typeNode->text, "function") && typeNode->childCount == 2 ) {'
+    limited = 'char* xl6TypeToCanonicalStringLimited('
+    if any(source.count(seam) != 1 for seam in (field, point, limited)):
+        raise ValueError('audit cursor type rendering bounds and internal handle markers')
+    source = source.replace(field, field + '\n    int cursorDisplay;')
+    source = source.replace(point, '''    if ( builder->cursorDisplay && (typeNode->flags & XL6_AST_FLAG_CLASS_HANDLE) &&
+         xl6TypeTextEquals(typeNode->text, "__class_handle") && typeNode->childCount == 1 ) {
+        args = typeNode->children[0];
+        if ( args && args->kind == XL6_AST_LIST && args->childCount == 1 && args->children[0] ) {
+            xl6TypeAppendCanonicalBody(builder, root, args->children[0]);
+            return;
+        }
+    }
+''' + point)
+    # Derive the second entry from the same bounded body. The builder is
+    # private to this translation unit and its initializer clears the flag.
+    start = source.index(limited)
+    end = source.index('\n}\n', start) + 3
+    renderer = source[start:end]
+    init = '    xl6TypeStringBuilderInit(&builder);'
+    if renderer.count(init) != 1 or 'memset(builder, 0, sizeof(*builder));' not in source:
+        raise ValueError('audit scoped display builder initialization')
+    display = renderer.replace(limited, 'char* xlsCursorTypeStringLimited(').replace(
+        init, init + '\n    builder.cursorDisplay = 1;')
+    source += '\n#include "analysis/frontend_cursor_type.h"\n' + display
     compiled = output / 'frontend/xl6_type_model.c'
     compiled.write_text(source, encoding='utf-8', newline='\n')
     return original, compiled, dict(source=str(original), sourceSha256=hashlib.sha256(body).hexdigest(),
-        compiledSource=str(compiled), compiledSha256=sha(compiled), auditedSeams=1,
-        change='ordered alias candidates in explicit immutable IR scope; original alias rules retained',
+        compiledSource=str(compiled), compiledSha256=sha(compiled), auditedSeams=4,
+        change='ordered alias candidates in explicit immutable IR scope and cursor-only rendering of class handle targets',
         pointerBudgetBytes=8 * 1024 * 1024,
         auditedDependencies={path:digest for path,digest in audited.items() if path!=str(original)})

@@ -39,7 +39,7 @@ def exercise(client, entry, shared, cases):
         assert sorted(items) == sorted((k, 2, v) for k, v in expected.items() if k.startswith(prefix)), items
         cases.append(expr)
     def handle(t):
-        return '__class_handle<' + t + '>'
+        return '__class_handle<' + t + '>' if doc.server_version < (0, 172) else t
     received = 'future<' + handle('ChannelReceiveResult<string>') + '>'
     token = handle('CancellationToken') + ' token'
     for expr, label, active in (

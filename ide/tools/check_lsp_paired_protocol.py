@@ -95,6 +95,8 @@ def paired_suites(selection_required, type_hierarchy_required=False, candidate_v
         suites += ('channel_members',)
     if version >= (0, 171):
         suites += ('channel_async',)
+    if version >= (0, 172):
+        suites += ('class_display',)
     return suites
 
 
