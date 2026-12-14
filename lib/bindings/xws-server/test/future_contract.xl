@@ -1,0 +1,191 @@
+import "xhttp-server" as http
+import "xws-server" as websocket
+import "xws" as ws
+import "../examples/loopback_wire.xl" as wire
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func expectAborted(TcpStream peer)
+    uint64 deadline = time.monotonic() + uint64(5000)
+    while peer.state != TcpStreamState.closed and time.monotonic() < deadline
+        time.sleep(1)
+    end
+    assert peer.state == TcpStreamState.closed, "the native Upgrade owner did not abort its connection"
+end
+
+func failSubmission(http.HttpConnection connection, websocket.ServerConfig config)
+    for budget in range(2)
+        bool failed = false
+        assert failAfter(uint64(budget))
+        try
+            auto unexpected = websocket.Server.upgradeAsync(connection, config, "chat")
+            unexpected.close()
+        catch MemoryError
+            failed = true
+        finally
+            bool injected = failureTriggered()
+            clearFailure()
+            assert injected
+        end
+        assert failed
+    end
+end
+
+func failTake(websocket.UpgradeResult result)
+    bool failed = false
+    assert failAfter(uint64(0))
+    try
+        auto unexpected = result.takeConnection()
+        if unexpected != null then unexpected.close() end
+    catch MemoryError
+        failed = true
+    finally
+        bool injected = failureTriggered()
+        clearFailure()
+        assert injected
+    end
+    assert failed and result.hasConnection
+end
+
+func verifyTransfer(websocket.UpgradeFuture pending, TcpStream peer)
+    auto first = pending.result()
+    if first == null then throw RuntimeError "missing result" end
+    auto second = pending.result()
+    if second == null then throw RuntimeError "result was consumed by observation" end
+    auto kept = first.retain()
+    first.close()
+    pending.close()
+    try
+        assert kept.hasConnection and second.hasConnection
+        failTake(kept)
+        auto connection = second.takeConnection()
+        if connection == null then throw RuntimeError "missing connection" end
+        try
+            assert not kept.hasConnection and not second.hasConnection
+            assert kept.takeConnection() == null and second.takeConnection() == null
+            kept.close()
+            second.close()
+            assert (connection.protocol() ?? "") == "chat"
+            auto sent = connection.textAsync("ok")
+            try
+                assert sent.waitFor(5000) == ws.XWAIT_OK
+                sent.raiseCause()
+                assert sent.state == ws.XFUTURE_RESOLVED
+                assert wire.take(peer, 4) == b"\x81\x02ok"
+            finally
+                sent.close()
+            end
+        finally
+            connection.abort()
+            connection.close()
+        end
+    finally
+        kept.close()
+        second.close()
+    end
+end
+
+func runCase(NetEngine engine, string path)
+    auto submitted = sem(0, 1)
+    websocket.UpgradeFuture? offered = null
+    auto config = websocket.Server.defaults()
+    config.EnableDeflate = true
+    bool negotiated = false
+    auto service = http.HttpServer.start(engine, NetAddress.loopback(4, 0), http.HttpServer.defaults(),
+        func(http.HttpServerControl runtime, http.HttpConnection connection, http.HttpRequestView request)
+            if path == "/invalid" then
+                bool refused = false
+                try
+                    auto unexpected = websocket.Server.upgradeAsync(connection, config, "chat")
+                    unexpected.close()
+                catch Error
+                    refused = true
+                end
+                assert refused and connection.reply(400, "text/plain", b"") == ws.XNET_RESULT_OK
+                assert submitted.post()
+                return
+            end
+            if path == "/take" then failSubmission(connection, config) end
+            auto pending = websocket.Server.upgradeAsync(connection, config, "chat",
+                selectDeflate=func(websocket.DeflateOfferView offer, websocket.DeflateResponseEditor response) as bool
+                    negotiated = true
+                    return false
+                end)
+            // The sole Worker cannot finish the handshake until this handler returns.
+            assert pending.state == websocket.XFUTURE_PENDING and pending.result() == null
+            assert pending.waitFor(0) == http.XWAIT_TIMEOUT
+            if path == "/cancel" then assert pending.cancel() end
+            offered = pending
+            assert submitted.post()
+        end)
+    try
+        auto peer = TcpStream(engine, NetAddress.loopback(4, int(service.localPort())))
+        try
+            auto offer = WsDeflateOffer(WsDeflateFlags.serverMaxWindow, 13)
+            auto client = WsUpgrade.client("localhost", WsClientOptions("chat").withDeflate(offer))
+            string method = path == "/invalid" ? "POST" : "GET"
+            assert peer.send(Http1.requestHead(method, path, client.headers())) == NetStatus.ok
+            assert submitted.waitTimeout(5000), path
+            if path == "/invalid" then
+                assert wire.responseHead(peer).statusCode == 400
+                return
+            end
+            auto pending = offered
+            if pending == null then throw RuntimeError "missing submitted Future" end
+            try
+                assert negotiated and pending.waitFor(5000) == ws.XWAIT_OK
+                if path == "/cancel" then
+                    assert pending.state == websocket.XFUTURE_CANCELLED and pending.result() == null
+                    expectAborted(peer)
+                    return
+                end
+                pending.raiseCause()
+                assert pending.state == websocket.XFUTURE_RESOLVED
+                auto response = wire.responseHead(peer)
+                assert response.statusCode == 101 and not client.checkResponse(response).deflateEnabled
+                if path == "/take" then
+                    verifyTransfer(pending, peer)
+                else
+                    auto last = pending.result()
+                    if last == null then throw RuntimeError "missing unclaimed result" end
+                    pending.close()
+                    assert last.hasConnection
+                    last.close()
+                    expectAborted(peer)
+                end
+            finally
+                pending.close()
+            end
+        finally
+            peer.close()
+        end
+    finally
+        assert service.drain()
+        auto stopped = service.waitAsync()
+        try
+            assert stopped.waitFor(5000) == ws.XWAIT_OK
+            stopped.raiseCause()
+        finally
+            stopped.close()
+            service.close()
+        end
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        runCase(engine, "/take")
+        runCase(engine, "/cancel")
+        runCase(engine, "/abandon")
+        runCase(engine, "/invalid")
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    println("xws-server Upgrade Future transfer, cancellation, abandonment and rollback passed")
+    return 0
+end

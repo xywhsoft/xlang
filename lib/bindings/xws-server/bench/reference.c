@@ -7,6 +7,39 @@ void xwsServerBenchHeap(UpgradeBenchHeap* output)
     *output = (UpgradeBenchHeap){heap.AllocCount, heap.ReallocCount};
 }
 
+// The benchmark sends one request at a time. Its semaphore publishes the
+// Worker write to the measuring thread before either side handles another request.
+static xfuture* submittedFuture;
+
+bool xwsServerBenchSubmitFuture(xhttpconn* connection, const XL6XwsServerConfig* config, xstrview protocols)
+{
+    const xwsserverconfig native = xl6XwsServerNativeConfig(config, protocols);
+    submittedFuture = xrtWsUpgradeAsync(connection, &native, NULL, NULL);
+    if (!submittedFuture) return false;
+    xrtErrorFree(xrtTakeError());
+    return true;
+}
+
+bool xwsServerBenchTakeFuture(void)
+{
+    xfuture* pending = submittedFuture;
+    submittedFuture = NULL;
+    xfutureresult value;
+    xwsserverresult* result = NULL;
+    if (xrtFutureWaitFor(pending, 5000) == XWAIT_OK && xrtFutureResult(pending, &value) &&
+        value.State == XFUTURE_RESOLVED) {
+        result = xrtWsServerResultRef(value.Value);
+    }
+    xrtFutureDestroy(pending);
+    if (!result) return false;
+    xwsconn* connection = xrtWsServerResultTakeConnection(result);
+    xrtWsServerResultDestroy(result);
+    if (!connection) return false;
+    bool ok = xrtWsConnState(connection) == XWS_CONN_OPEN && xrtWsConnAbort(connection);
+    xrtWsConnDestroy(connection);
+    return ok;
+}
+
 static void complete(xhttpconn* source, xnetresult result, xwsconn* connection, const xerror* error, ptr data)
 {
     (void)source;

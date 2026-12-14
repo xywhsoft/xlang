@@ -137,6 +137,15 @@ def build(package, sdk, out, root):
     write_text(package / "include" / f"{stem}_host_sha.h",
                "".join(f'#define XL6_{prefix}_{key}_SHA256 "{value}"\n' for key, value in hashes.items()))
     shutil.copy2(hosted_files / "contract.h", package / "include" / f"{stem}_host.h")
+    # nm checks symbol names only. Check signatures, callbacks and fields
+    # against the package headers without shipping the test or running target code.
+    abi_checks = {}
+    if name == "xws-server":
+        probe = BINDINGS / name / "test/abi_contract.c"
+        abi_checks["abiContractSha256"] = sha256(probe)
+        run(["gcc", *flags, "-fsyntax-only", probe], out, env)
+        if sha256(probe) != abi_checks["abiContractSha256"]:
+            raise ValueError("the xws-server ABI contract changed during staging")
     hosted = out / f"{stem}-hosted.o"
     run(["gcc", *flags, "-c", hosted_files / "provider.c", "-o", hosted], out, env)
     if remaining := xrt_imports(hosted, out, env):
@@ -187,7 +196,7 @@ def build(package, sdk, out, root):
         raise ValueError("a pinned input changed during xws staging")
     return {"platform": platform, "compiler": run(["gcc", "--version"], out, env).splitlines()[0],
             "sdkSha256": sdk_sha, "sourceSha256": source_sha, "declarationSha256": declarations_sha,
-            "api": dict(sorted(surface.items())), "exports": exports, "residentImports": sorted(resident),
+            "api": dict(sorted(surface.items())), "exports": exports, "residentImports": sorted(resident), **abi_checks,
             "dependencyImports": dependency_imports,
             "dependencySha256": {peer: {"source": row["sourceSha256"], **row["hashes"]} for peer, row in peers.items()},
             "imageSha256": sha256(image), "archiveSha256": sha256(archive),

@@ -1,0 +1,84 @@
+// xl run lib/bindings/xws-server/examples/await_upgrade.xl
+// 在回环端口完成一次 Upgrade，预期输出 101 ready。
+import "xhttp-server" as http
+import "xws-server" as websocket
+import "xws" as ws
+import "./loopback_wire.xl" as wire
+
+func takeUpgrade(websocket.UpgradeFuture pending) as ws.Connection
+    try
+        assert pending.waitFor(5000) == ws.XWAIT_OK
+        pending.raiseCause()
+        auto result = pending.result()
+        if result == null then throw RuntimeError "Upgrade did not complete" end
+        try
+            // 取走连接后，它的生命周期由调用方管理。
+            auto connection = result.takeConnection()
+            if connection != null then return connection end
+            throw RuntimeError "connection already taken"
+        finally
+            result.close()
+        end
+    finally
+        pending.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto submitted = sem(0, 1)
+        websocket.UpgradeFuture? upgrade = null
+        auto service = http.HttpServer.start(engine, NetAddress.loopback(4, 0), http.HttpServer.defaults(),
+            func(http.HttpServerControl runtime, http.HttpConnection connection, http.HttpRequestView request)
+                // 请求 Worker 提交后立即返回，主线程等待结果。
+                upgrade = websocket.Server.upgradeAsync(connection, websocket.Server.defaults(), "demo.v1")
+                assert submitted.post()
+            end)
+        try
+            auto peer = TcpStream(engine, NetAddress.loopback(4, int(service.localPort())))
+            try
+                auto client = WsUpgrade.client("localhost", WsClientOptions("demo.v1"))
+                assert peer.send(Http1.requestHead("GET", "/events", client.headers())) == NetStatus.ok
+                assert submitted.waitTimeout(5000)
+                auto pending = upgrade
+                if pending == null then throw RuntimeError "missing Upgrade Future" end
+                auto connection = takeUpgrade(pending)
+                try
+                    auto response = wire.responseHead(peer)
+                    assert response.statusCode == 101 and client.checkResponse(response).protocol == "demo.v1"
+                    auto sent = connection.textAsync("ready")
+                    try
+                        assert sent.waitFor(5000) == ws.XWAIT_OK
+                        sent.raiseCause()
+                        assert sent.state == ws.XFUTURE_RESOLVED
+                    finally
+                        sent.close()
+                    end
+                    assert wire.take(peer, 7) == b"\x81\x05ready"
+                    println(response.statusCode, "ready")
+                finally
+                    connection.abort()
+                    connection.close()
+                end
+            finally
+                peer.close()
+            end
+        finally
+            assert service.drain()
+            auto stopped = service.waitAsync()
+            try
+                assert stopped.waitFor(5000) == ws.XWAIT_OK
+                stopped.raiseCause()
+            finally
+                stopped.close()
+                service.close()
+            end
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    return 0
+end

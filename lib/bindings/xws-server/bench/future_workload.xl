@@ -1,0 +1,118 @@
+import "xhttp-server" as http
+import "xws" as ws
+import "xws-server" as websocket
+
+extern "UpgradeBenchHeap" struct BenchHeap @header("reference.h")
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xwsServerBenchHeap" @header("reference.h") @no_raise @c_output(0) func heap() as BenchHeap
+extern "xwsServerBenchSubmitFuture" @header("reference.h") @no_raise @c_ref(1) @c_text_view(2) func submitNative(http.HttpConnection connection, websocket.ServerConfig config, string protocols) as bool
+extern "xwsServerBenchTakeFuture" @header("reference.h") @no_raise func takeNative() as bool
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func awaitResult(websocket.UpgradeFuture pending) as websocket.UpgradeResult
+    try
+        assert pending.waitFor(5000) == ws.XWAIT_OK
+        auto result = pending.result()
+        if result == null then throw RuntimeError "missing Upgrade result" end
+        return result
+    finally
+        pending.close()
+    end
+end
+
+func takeBound(websocket.UpgradeFuture pending) as ws.Connection
+    auto result = awaitResult(pending)
+    try
+        auto connection = result.takeConnection()
+        if connection == null then throw RuntimeError "missing connection" end
+        return connection
+    finally
+        result.close()
+    end
+end
+
+class PendingUpgrade
+    websocket.UpgradeFuture? pending = null
+end
+
+func measure(NetEngine engine, int port, PendingUpgrade slot, sem submitted, bool native, int count)
+    c_double elapsed = 0.0
+    uint64 allocations = uint64(0)
+    uint64 reallocations = uint64(0)
+    for trial in range(count)
+        auto client = WsUpgrade.client("localhost", WsClientOptions("chat"))
+        auto request = Http1.requestHead("GET", "/measure", client.headers())
+        auto peer = TcpStream(engine, NetAddress.loopback(4, port))
+        try
+            auto before = heap()
+            c_double startTime = now()
+            assert peer.send(request) == NetStatus.ok
+            assert submitted.waitTimeout(5000)
+            if native then
+                assert takeNative()
+            else
+                auto pending = slot.pending
+                if pending == null then throw RuntimeError "missing submitted Future" end
+                slot.pending = null
+                auto connection = takeBound(pending)
+                try
+                    assert connection.state == ws.XWS_CONN_OPEN and connection.abort()
+                finally
+                    connection.close()
+                end
+            end
+            elapsed += now() - startTime
+            auto after = heap()
+            allocations += after.Allocations - before.Allocations
+            reallocations += after.Reallocations - before.Reallocations
+        finally
+            peer.close()
+        end
+    end
+    println(count, elapsed, allocations, reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 3 and (args[1] == "c" or args[1] == "xlang")
+    bool native = args[1] == "c"
+    int warm = int(args[2])
+    assert warm > 0 and warm <= 1000
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto config = websocket.Server.defaults()
+        auto submitted = sem(0, 1)
+        auto slot = PendingUpgrade()
+        auto service = http.HttpServer.start(engine, NetAddress.loopback(4, 0), http.HttpServer.defaults(),
+            func(http.HttpServerControl runtime, http.HttpConnection connection, http.HttpRequestView request)
+                if native then
+                    assert submitNative(connection, config, "chat")
+                else
+                    slot.pending = websocket.Server.upgradeAsync(connection, config, "chat")
+                end
+                assert submitted.post()
+            end)
+        try
+            measure(engine, int(service.localPort()), slot, submitted, native, 1)
+            measure(engine, int(service.localPort()), slot, submitted, native, warm)
+        finally
+            assert service.drain()
+            auto stopped = service.waitAsync()
+            try
+                assert stopped.waitFor(5000) == ws.XWAIT_OK
+                stopped.raiseCause()
+            finally
+                stopped.close()
+                service.close()
+            end
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    return 0
+end

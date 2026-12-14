@@ -1,6 +1,31 @@
 #include "xlang_xws_server.h"
 #include <__xl_runtime/xl_foreign_error.h>
 
+static bool destroyUpgradeFuture(void* raw)
+{
+    xrtFutureDestroy(raw);
+    return true;
+}
+
+// The request Worker must return before Upgrade can finish. A waiting thread
+// owns the result it obtains from the synchronized native Future.
+const XL6_ForeignViewDescriptorV1 xl6XwsUpgradeFuturePolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xws-server.future", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = destroyUpgradeFuture, .flags = XL6_FOREIGN_VIEW_THREAD_NEUTRAL_LEAF
+};
+
+static bool destroyUpgradeResult(void* raw)
+{
+    xrtWsServerResultDestroy(raw);
+    return true;
+}
+
+const XL6_ForeignViewDescriptorV1 xl6XwsUpgradeResultPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xws-server.result", .watchAlignment = 1, .callAlignment = 1, .Destroy = destroyUpgradeResult
+};
+
 bool xl6XwsServerSelectDeflate(const xwsdeflate* offer, xwsdeflate* response, ptr data)
 {
     const XL6XwsDeflatePolicy* policy = data;

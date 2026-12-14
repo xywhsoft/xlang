@@ -55,6 +55,8 @@ bool xl6XwsServerWithHeaders(XL6XwsEditHeaders, ptr);
 bool xl6XwsServerWithReply(const xwsserverhandshake*, XL6XwsInspectReply, ptr);
 
 bool xl6XwsServerSelectDeflate(const xwsdeflate*, xwsdeflate*, ptr);
+extern const XL6_ForeignViewDescriptorV1 xl6XwsUpgradeFuturePolicy;
+extern const XL6_ForeignViewDescriptorV1 xl6XwsUpgradeResultPolicy;
 
 static inline bool xl6XwsServerCheckRequest(const xhttpserverrequest* request, const XL6XwsServerConfig* config,
     xstrview protocols, XL6XwsInspectHandshake inspect, ptr data, XL6XwsInspectHandshakeError onError, ptr errorData,
@@ -89,6 +91,58 @@ static inline void xl6XwsServerSetDeflatePolicy(xwsserverconfig* config, XL6XwsD
     if (!policy->select) return;
     config->AcceptDeflate = xl6XwsServerSelectDeflate;
     config->DeflateData = policy;
+}
+
+static inline int xl6XwsUpgradeAsync(xhttpconn* connection, const XL6XwsServerConfig* config,
+    xstrview protocols, XL6XwsSelectDeflate select, ptr data, xfuture** output)
+{
+    xwsserverconfig native = xl6XwsServerNativeConfig(config, protocols);
+    XL6XwsDeflatePolicy policy = {select, data};
+    xl6XwsServerSetDeflatePolicy(&native, &policy);
+    *output = xrtWsUpgradeAsync(connection, &native, NULL, NULL);
+    if (!*output) return -1;
+    // Successful optional-header lookups can leave the same diagnostic as xrtWsUpgrade.
+    xrtErrorFree(xrtTakeError());
+    return 0;
+}
+
+static inline void xl6XwsDropUpgradeFuture(xfuture* future)
+{
+    if (!future) return;
+    xerror* primary = xrtTakeError();
+    (void)xrtFutureCancel(future);
+    xrtFutureDestroy(future);
+    xrtSetErrorTake(primary);
+}
+
+static inline int xl6XwsUpgradeResultRetain(xwsserverresult* result, xwsserverresult** output)
+{
+    *output = xrtWsServerResultRef(result);
+    return *output ? 0 : -1;
+}
+
+static inline int xl6XwsUpgradeFutureResult(const xfuture* future, xwsserverresult** output)
+{
+    xfutureresult result;
+    *output = NULL;
+    if (!xrtFutureResult(future, &result)) {
+        if (xrtErrorKind(xrtGetError()) != XERR_AGAIN) return -1;
+        xrtClearError();
+        return 0;
+    }
+    if (result.State != XFUTURE_RESOLVED) return 0;
+    return xl6XwsUpgradeResultRetain(result.Value, output);
+}
+
+static inline bool xl6XwsUpgradeHasConnection(const xwsserverresult* result)
+{
+    return xrtWsServerResultConnection(result) != NULL;
+}
+
+static inline int xl6XwsUpgradeTakeConnection(xwsserverresult* result, xwsconn** output)
+{
+    *output = xrtWsServerResultTakeConnection(result);
+    return 0;
 }
 
 static inline void xl6XwsServerDeflateParameters(const xwsdeflate* value, xwsdeflate* output) { *output = *value; }
