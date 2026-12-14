@@ -96,7 +96,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 3 | `xsmtp` | `xmail` | 已核对 43 个 C 函数，依赖 25 个邮件符号。独立包和 SMTP 语言接口待接入。 |
 | 4 | `xcron` | | 表达式与日历的 9 个原生入口通过双端 JIT、独立 AOT、分配失败及成本对照。调度器的 7 个入口在隔离原型中完成双端 AOT 和 Linux JIT，Windows JIT 待解决。本地时区和旧 `crontab` 迁移待完成 |
 | 4 | `xmqtt` | | 228 个原生入口已纳入双端动态库与静态归档候选。TCP、TLS、WS 和 WSS 客户端覆盖数字地址、主机名、预设端点、会话、持久化及 MQTT 5 增强认证。自动重连支持按代租约、订阅意图和原生日志恢复。TCP、TLS、WS 和 WSS 服务端支持混合监听、原生授权、TLS 证书策略和 MQTT 5 增强认证。服务端支持离线快照恢复、保留消息在线提交、在线会话及合并事务。客户端已升级流移交以及旧 `mqtt` 迁移继续处理。历史 Inbox 恢复沿用原生离线接口 |
-| 4 | `xredis` | | 已核对全部 215 个原生函数，映射 51 个函数、116 个常量、131 个字段和 1 个事件回调。命令、事件读取、完整回复、TCP 客户端、拨号、事务与 WATCH 通过双平台源码与原生候选检查。其余 164 个函数、旧包退役和正式交付待完成。[事务回执](../dev/release-materials/provenance/xrt-xredis-transaction-candidate-20261214.json) |
+| 4 | `xredis` | | 已核对全部 215 个原生函数，映射 58 个函数、116 个常量、138 个字段和 1 个事件回调。命令、事件读取、完整回复、TCP 客户端、拨号、事务、WATCH、TLS 和客户端证书认证通过双平台候选检查。其余 157 个函数、旧包退役和正式交付待完成。[TLS 回执](../dev/release-materials/provenance/xrt-xredis-tls-candidate-20261214.json) |
 | 4 | `xrpc` | | 按模块核对客户端和双向通信 |
 | 4 | `xrudp` | | 独立验证可靠传输和资源退场 |
 | 4 | `xssh` | | 升级现有源码绑定并补齐接口 |
@@ -579,6 +579,40 @@ python tools/check_xredis_bench.py --xl $xl --workload dial --linkage dynamic --
 python tools/check_xredis_bench.py --xl $xl --workload transaction --linkage static --pairs 21 --warm 32 --out "$out/tx-static"
 python tools/check_xredis_bench.py --xl $xl --workload transaction --linkage dynamic --pairs 21 --warm 32 --out "$out/tx-dynamic"
 ```
+
+## Redis TLS 与客户端证书认证
+
+[TLS 回执](../dev/release-materials/provenance/xrt-xredis-tls-candidate-20261214.json)对应 XRT `c15d9793`。新增 `xredis_tls` 的 4 个函数、`xredis_tls_auth` 的 3 个函数和 7 个 Redis 字段。两个平台的原生包各导出 58 个上游函数及 1 个绑定入口，分别从 Windows 与 Linux 宿主取得 86、88 个 XRT 符号。动态装载时额外核对会话、TLS 流、身份认证和名称视图的字段偏移及宽度。
+
+从[本地 TLS 示例](../lib/bindings/xredis/examples/tls_localhost.xl)开始，先验证证书，再让模拟对端回复 HELLO。三种地址来源与两种认证方式分别支持省略或显式传入连接配置和初始化配置。[接口测试](../lib/bindings/xredis/test/tls_contract.xl)运行全部 24 种组合，让配置、地址列表和身份离开作用域后完成握手与 Redis 初始化。[失败测试](../lib/bindings/xredis/test/tls_failures.xl)校验名称不符、误用仅支持服务端认证的证书作为客户端身份、服务端未请求客户端证书、明文对端、超时与最后一个持有者释放。
+
+- 通过已存在的 `xl6ForeignNetClientVisitV1` 进入引擎并借用 `TlsClientContext`。每个入口直接调用各自的原生函数。名称用带长度的视图传入，TLS 会话负责持有快照与引用。签名身份只在受理期间借用。主机名路径在接收前预留解析器引用，由 `Closed` 观察者释放。使用者负责等待解析器与引擎退出。
+- 43 项映射检查通过。每平台另有 60 份错误 C 声明、16 种错误 xlang 字段类型及 3 个请求结果类型混用的负例被拒绝。上游 8 个 C 测试在宿主 JIT 和独立 AOT 中执行，共引用 37 个 Client 和 Watch 符号。原始探针直接编译上游测试。TLS 认证测试自行定义和撤销 `main` 宏，嵌入运行时仅重命名最后的入口。域名推断覆盖 DNS、IPv4、IPv6 和长主机名共 16 组，每组额外通知数为零。
+- [内存测试](../lib/bindings/xredis/test/tls_allocations.xl)逐点注入调用线程分配失败。带可选身份的主机名和地址列表入口分别从预算 23、21 开始成功，随后完成 HELLO。预热诊断历史后，32 次拒绝非法写入上限共分配和释放各 288 次，存活对象数与字节数不变。
+- 每平台 23 个测试和 12 个示例在源码模式执行 70 次。还原包通过自动、静态、动态 JIT 与独立 AOT，共 213 次，含绑定拒绝测试。共享库的正常、失败路径各连续调用两次后卸载。TLS 接口、失败、分配三个独立程序在每种链接下另重复 16 次。更新教程后重封装 38 个文件，核对除 README 外每个字节均相同，在最终还原目录重新执行 TLS 示例的静态、动态 JIT 与独立 AOT。每平台共复核 167 份编译输入报告。
+- [真实 Redis 8.0.5 互通](../tools/check_xredis_interop.py)覆盖明文、单向 TLS 和强制双向 TLS。TLS 服务关闭明文端口。临时 CA 和证书在测试结束后清理，回执只保留公开证书哈希。双向 TLS 服务先拒绝无证书探针，再用 xlang 的临时 RSA 客户端身份执行三种地址来源、RESP2 和 RESP3 的二进制管线、事务、WATCH、错误恢复。两平台静态与动态 JIT 和独立 AOT 均通过。尚未通过语言层验证票据恢复与外部签名器。
+
+服务端环境需要 `redis-server` 和 `openssl`。Windows 上用 Ubuntu WSL 启动服务，Linux 上省略 `--wsl Ubuntu`。每个输出目录应为新目录。
+
+```powershell
+python tools/check_xredis_interop.py --xl $xl --wsl Ubuntu --transport tls --out "$out/live-tls"
+python tools/check_xredis_interop.py --xl $xl --wsl Ubuntu --transport mtls --out "$out/live-mtls"
+python tools/check_xredis_bench.py --xl $xl --workload tls --linkage static --pairs 11 --warm 4 --out "$out/tls-static"
+python tools/check_xredis_bench.py --xl $xl --workload tls --linkage dynamic --pairs 11 --warm 4 --out "$out/tls-dynamic"
+```
+
+### 新建 TLS 连接的成本
+
+[手写 C](../lib/bindings/xredis/bench/tls_reference.c)与 [xlang](../lib/bindings/xredis/bench/tls.xl)使用同一可执行文件、原生库和回环服务端。每种场景交替运行 11 对独立进程。首轮完成一次连接，第二批重新建连四次。表中为每条连接的中位毫秒数，顺序为 C / xlang。计时包括 TLS 握手、HELLO 3、物理关闭及对端活动，排除进程启动、库装载、引擎启动、证书和身份创建。可选身份场景的本地服务端不请求客户端签名，实际签名由强制双向 TLS 互通验证。
+
+| 平台和链接 | 主机名首轮 | 主机名第二批 | 列表首轮 | 列表第二批 | 列表与可选身份首轮 | 列表与可选身份第二批 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Windows 静态 | 47.02 / 46.02 | 41.22 / 40.88 | 44.51 / 43.97 | 41.00 / 41.66 | 51.71 / 52.49 | 50.88 / 51.13 |
+| Windows 动态 | 46.58 / 48.12 | 42.04 / 40.86 | 42.10 / 38.52 | 40.34 / 38.97 | 49.16 / 45.02 | 44.99 / 47.14 |
+| Linux 静态 | 9.00 / 9.43 | 9.18 / 9.28 | 8.95 / 9.29 | 8.88 / 9.03 | 9.99 / 10.51 | 10.58 / 11.50 |
+| Linux 动态 | 39.27 / 42.12 | 41.35 / 39.79 | 42.05 / 39.07 | 40.73 / 40.21 | 50.12 / 48.90 | 48.41 / 48.35 |
+
+两平台两种链接方式下，首轮和第二批每条主机名连接的进程分配中位数均比 C 多 11 次，列表和带可选身份的列表均多 9 次。C 在计时前借用公共输入，xlang 每次进入引擎作用域、固定上下文、借用目标及可选身份、映射配置和名称、分配连接与结果视图并追踪释放。主机名另持有解析器并注册关闭观察者。桥接层没有另行复制密钥字节，原生 TLS 仍需保存握手输入。Linux 静态与动态的 C 基线差异也很大，原因尚未隔离。计时受调度与对端影响，不能据此宣称零开销。
 
 ## xwork 原生接口与依赖
 

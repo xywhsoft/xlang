@@ -85,6 +85,121 @@ static inline int xl6RedisClientConnectInitDefault(xvalue* engine, xvalue* remot
         (xbytesview){0}, (xbytesview){0}, (xbytesview){0}, result);
 }
 
+typedef struct XL6RedisClientTlsConfig {
+    size_t Size;
+    xtlsstreamconfig Stream;
+    xredisclientdialconfig Dial;
+    size_t MaxMetadataBytes, WriteBytes;
+    bool ServerNameFromHost;
+} XL6RedisClientTlsConfig;
+
+typedef struct XL6RedisClientTlsAuthConfigV1 {
+    size_t Size, MaxCertificates, MaxCertificateBytes, MaxTranscriptBytes;
+    bool RequireCertificate;
+} XL6RedisClientTlsAuthConfigV1;
+
+static inline int xl6RedisClientTlsConfigInit(XL6RedisClientTlsConfig* output)
+{
+    xredisclienttlsconfig tls;
+    if (!xredisClientTlsConfigInit(&tls)) return 0;
+    *output = (XL6RedisClientTlsConfig){tls.Size, tls.Stream, tls.Dial, tls.MaxMetadataBytes,
+        tls.WriteBytes, tls.ServerNameFromHost};
+    return 1;
+}
+
+static inline int xl6RedisClientTlsAuthConfigInitV1(XL6RedisClientTlsAuthConfigV1* output)
+{
+    xtlsclientauthconfigv1 auth;
+    xrtTlsClientAuthConfigInitV1(&auth);
+    *output = (XL6RedisClientTlsAuthConfigV1){auth.Size, auth.MaxCertificates,
+        auth.MaxCertificateBytes, auth.MaxTranscriptBytes, auth.RequireCertificate};
+    return 1;
+}
+
+int xl6RedisClientTlsConnect(xvalue* engine, xvalue* remote, uint64 affinity,
+    const xredisclientconfig* config, const XL6RedisClientInitConfig* init, const XL6RedisClientTlsConfig* tls,
+    xvalue* context, xstrview serverName, xstrview verifyName,
+    xbytesview username, xbytesview password, xbytesview name, XL6RedisClient** result);
+
+static inline int xl6RedisClientTlsConnectDefault(xvalue* engine, xvalue* remote, uint64 affinity,
+    const xredisclientconfig* config, const XL6RedisClientTlsConfig* tls,
+    xvalue* context, xstrview serverName, xstrview verifyName, XL6RedisClient** result)
+{
+    return xl6RedisClientTlsConnect(engine, remote, affinity, config, NULL, tls, context,
+        serverName, verifyName, (xbytesview){0}, (xbytesview){0}, (xbytesview){0}, result);
+}
+
+int xl6RedisClientTlsDial(xvalue* engine, xvalue* resolver, xstrview host, uint16 port, uint64 affinity,
+    const xredisclientconfig* config, const XL6RedisClientInitConfig* init, const XL6RedisClientTlsConfig* tls,
+    xvalue* context, xstrview serverName, xstrview verifyName,
+    xbytesview username, xbytesview password, xbytesview name, XL6RedisClient** result);
+
+static inline int xl6RedisClientTlsDialDefault(xvalue* engine, xvalue* resolver, xstrview host, uint16 port, uint64 affinity,
+    const xredisclientconfig* config, const XL6RedisClientTlsConfig* tls,
+    xvalue* context, xstrview serverName, xstrview verifyName, XL6RedisClient** result)
+{
+    return xl6RedisClientTlsDial(engine, resolver, host, port, affinity, config, NULL, tls, context,
+        serverName, verifyName, (xbytesview){0}, (xbytesview){0}, (xbytesview){0}, result);
+}
+
+int xl6RedisClientTlsDialAddresses(xvalue* engine, xvalue* addresses, uint64 affinity,
+    const xredisclientconfig* config, const XL6RedisClientInitConfig* init, const XL6RedisClientTlsConfig* tls,
+    xvalue* context, xstrview serverName, xstrview verifyName,
+    xbytesview username, xbytesview password, xbytesview name, XL6RedisClient** result);
+
+static inline int xl6RedisClientTlsDialAddressesDefault(xvalue* engine, xvalue* addresses, uint64 affinity,
+    const xredisclientconfig* config, const XL6RedisClientTlsConfig* tls,
+    xvalue* context, xstrview serverName, xstrview verifyName, XL6RedisClient** result)
+{
+    return xl6RedisClientTlsDialAddresses(engine, addresses, affinity, config, NULL, tls, context,
+        serverName, verifyName, (xbytesview){0}, (xbytesview){0}, (xbytesview){0}, result);
+}
+
+int xl6RedisClientTlsAuthConnectV1(xvalue* engine, xvalue* remote, uint64 affinity,
+    const xredisclientconfig* config, const XL6RedisClientInitConfig* init, const XL6RedisClientTlsConfig* tls,
+    xvalue* context, const XL6RedisClientTlsAuthConfigV1* auth, xvalue* identity,
+    xstrview serverName, xstrview verifyName,
+    xbytesview username, xbytesview password, xbytesview name, XL6RedisClient** result);
+
+static inline int xl6RedisClientTlsAuthConnectV1Default(xvalue* engine, xvalue* remote, uint64 affinity,
+    const xredisclientconfig* config, const XL6RedisClientTlsConfig* tls,
+    xvalue* context, const XL6RedisClientTlsAuthConfigV1* auth, xvalue* identity,
+    xstrview serverName, xstrview verifyName, XL6RedisClient** result)
+{
+    return xl6RedisClientTlsAuthConnectV1(engine, remote, affinity, config, NULL, tls, context,
+        auth, identity, serverName, verifyName, (xbytesview){0}, (xbytesview){0}, (xbytesview){0}, result);
+}
+
+int xl6RedisClientTlsAuthDialV1(xvalue* engine, xvalue* resolver, xstrview host, uint16 port, uint64 affinity,
+    const xredisclientconfig* config, const XL6RedisClientInitConfig* init, const XL6RedisClientTlsConfig* tls,
+    xvalue* context, const XL6RedisClientTlsAuthConfigV1* auth, xvalue* identity,
+    xstrview serverName, xstrview verifyName,
+    xbytesview username, xbytesview password, xbytesview name, XL6RedisClient** result);
+
+static inline int xl6RedisClientTlsAuthDialV1Default(xvalue* engine, xvalue* resolver, xstrview host, uint16 port, uint64 affinity,
+    const xredisclientconfig* config, const XL6RedisClientTlsConfig* tls,
+    xvalue* context, const XL6RedisClientTlsAuthConfigV1* auth, xvalue* identity,
+    xstrview serverName, xstrview verifyName, XL6RedisClient** result)
+{
+    return xl6RedisClientTlsAuthDialV1(engine, resolver, host, port, affinity, config, NULL, tls, context,
+        auth, identity, serverName, verifyName, (xbytesview){0}, (xbytesview){0}, (xbytesview){0}, result);
+}
+
+int xl6RedisClientTlsAuthDialAddressesV1(xvalue* engine, xvalue* addresses, uint64 affinity,
+    const xredisclientconfig* config, const XL6RedisClientInitConfig* init, const XL6RedisClientTlsConfig* tls,
+    xvalue* context, const XL6RedisClientTlsAuthConfigV1* auth, xvalue* identity,
+    xstrview serverName, xstrview verifyName,
+    xbytesview username, xbytesview password, xbytesview name, XL6RedisClient** result);
+
+static inline int xl6RedisClientTlsAuthDialAddressesV1Default(xvalue* engine, xvalue* addresses, uint64 affinity,
+    const xredisclientconfig* config, const XL6RedisClientTlsConfig* tls,
+    xvalue* context, const XL6RedisClientTlsAuthConfigV1* auth, xvalue* identity,
+    xstrview serverName, xstrview verifyName, XL6RedisClient** result)
+{
+    return xl6RedisClientTlsAuthDialAddressesV1(engine, addresses, affinity, config, NULL, tls, context,
+        auth, identity, serverName, verifyName, (xbytesview){0}, (xbytesview){0}, (xbytesview){0}, result);
+}
+
 int xl6RedisClientRetain(XL6RedisClient* client, XL6RedisClient** result);
 void xl6RedisClientRelease(XL6RedisClient* client);
 int xl6RedisClientReady(XL6RedisClient* client, xfuture** result);

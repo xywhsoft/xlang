@@ -1,0 +1,122 @@
+import concurrent
+import "xredis" as redis
+from "../examples/fixtures/tls_lesson_identity.xl" import lessonClientContext, lessonServerContext
+from "../test/fixtures/tls_client.xl" import testClientIdentity
+
+extern "RedisSample" struct Sample @header("tls_reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xredisSampleHeap" @header("tls_reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xredisSampleTls" @header("tls_reference.h") @no_raise @c_output(9,1) func reference(NetEngine engine, NetResolver resolver, NetAddressList addresses, TlsClientContext context, TlsIdentity identity, c_ushort port, c_size count, bool byHost, bool authenticated) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func server(TlsServer listener, int count, AtomicInt64 complete) as func() as int
+    return func() as int
+        auto hello = b"%3\r\n+server\r\n+redis\r\n+version\r\n+fixture\r\n+proto\r\n:3\r\n"
+        bytes expected = b"*2\r\n$5\r\nHELLO\r\n$1\r\n3\r\n"
+        auto peer = listener.accept(10000)
+        for i in range(count)
+            bytes wire = b""
+            while wire.length < expected.length
+                auto chunk = peer.recv(expected.length - wire.length, 5000)
+                assert chunk.length > 0
+                wire = wire + chunk
+            end
+            assert wire == expected
+            assert peer.send(hello, -1, 10000) == hello.length
+            // A later connection can only be submitted after Closed. Keep the
+            // current stream alive until then, even on a delayed TCP teardown.
+            if i + 1 < count then
+                auto next = listener.accept(10000)
+                peer.close()
+                peer = next
+            else
+                for delay in range(5000)
+                    if complete.load() != 0 then break end
+                    time.sleep(1)
+                end
+                assert complete.load() == 1
+                peer.close()
+            end
+        end
+        return count
+    end
+end
+
+func openClient(NetEngine engine, NetResolver resolver, NetAddressList addresses, c_ushort port,
+    bool byHost, bool authenticated, redis.ClientTlsConfig options, TlsClientContext context,
+    redis.ClientTlsAuthConfigV1 auth, TlsIdentity identity) as redis.Client
+    if byHost then
+        return redis.Client.tlsDial(engine, resolver, "localhost", port, uint64(0), options, context)
+    end
+    if authenticated then
+        return redis.Client.tlsAuthDialAddressesV1(engine, addresses, uint64(0), options, context, auth, identity, "localhost")
+    end
+    return redis.Client.tlsDialAddresses(engine, addresses, uint64(0), options, context, "localhost")
+end
+
+func batch(NetEngine engine, NetResolver resolver, bool native, bool byHost, bool authenticated, int count)
+    auto listener = tls.listen(engine, TcpListenOptions(NetAddress.loopback(4, 0)), lessonServerContext())
+    auto context = lessonClientContext()
+    auto identity = testClientIdentity()
+    auto target = listener.local()
+    auto port = c_ushort(target.port)
+    auto addresses = NetAddressList([target])
+    auto complete = AtomicInt64()
+    auto worker = thread(server(listener, count, complete))
+    if native then
+        auto sample = reference(engine, resolver, addresses, context, identity, port, c_size(count), byHost, authenticated)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+    else
+        auto options = redis.Client.tlsConfigInit()
+        auto auth = redis.Client.tlsAuthConfigInitV1()
+        auth.RequireCertificate = false
+        options.Dial.Family = redis.XNET_FAMILY_IPV4
+        auto before = heap()
+        auto start = now()
+        for i in range(count)
+            auto client = openClient(engine, resolver, addresses, port, byHost, authenticated, options, context, auth, identity)
+            auto ready = client.ready()
+            assert ready.waitFor(5000) == redis.XWAIT_OK
+            auto done, result = ready.poll()
+            assert done == 1 and result.Status == redis.XREDIS_READY_OK
+            assert result.Negotiated and result.Protocol == redis.XREDIS_RESP3
+            ready.close()
+            client.close()
+            auto closed = client.closed()
+            assert closed.waitFor(5000) == redis.XWAIT_OK
+            closed.close()
+            client.release()
+        end
+        auto elapsed = now() - start
+        auto after = heap()
+        println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+    end
+    complete.fetchAdd(1)
+    assert worker.waitTimeout(10000) and worker.wait() and worker.exitCode() == count
+    listener.close()
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    assert args[3] == "host" or args[3] == "addresses" or args[3] == "auth"
+    bool authenticated = args[3] == "auth"
+    bool native = args[1] == "c"
+    bool byHost = args[3] == "host"
+    int count = int(args[2])
+    assert count > 0 and count <= 1000
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    auto resolver = NetResolver()
+    batch(engine, resolver, native, byHost, authenticated, 1)
+    batch(engine, resolver, native, byHost, authenticated, count)
+    resolver.close()
+    assert resolver.wait(5000)
+    engine.close()
+    assert engine.wait(5000)
+    return 0
+end

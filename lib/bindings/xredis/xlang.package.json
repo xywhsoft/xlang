@@ -13,10 +13,15 @@
                        "xl6NativeHandleAccessBeginV1", "xl6NativeHandleAccessEndV1",
                        "xl6NetAddressHandlePolicyV1Get", "xl6NetEngineHandlePolicyV1Get",
                        "xl6NetAddressListHandlePolicyV1Get", "xl6NetResolverHandlePolicyV1Get",
-                       "xl6ExecutionResourceRetainV1", "xl6ExecutionResourceReleaseV1"],
+                       "xl6ExecutionResourceRetainV1", "xl6ExecutionResourceReleaseV1",
+                       "xl6ForeignNetClientVisitV1", "xl6TlsIdentityHandlePolicyV1Get"],
     "xrtModules": ["XRT_MODULE_CORE", "XRT_MODULE_ATOMIC", "XRT_MODULE_NUMBER_FLOAT",
                    "XRT_MODULE_NUMBER_INTEGER", "XRT_MODULE_NET_TCP_DIAL", "XRT_MODULE_FUTURE",
-                   "XRT_MODULE_VALUE_CONTAINER"]
+                   "XRT_MODULE_VALUE_CONTAINER", "XRT_MODULE_TLS_CLIENT_AUTH", "XRT_MODULE_TLS_STREAM",
+                   "XRT_MODULE_TLS_CLIENT_RESUME", "XRT_MODULE_TLS_RECORD_AES", "XRT_MODULE_TLS_RECORD_CHACHA",
+                   "XRT_MODULE_TLS_SCHEDULE_SHA256", "XRT_MODULE_TLS_SCHEDULE_SHA384",
+                   "XRT_MODULE_TLS_KEY_EXCHANGE_X25519", "XRT_MODULE_TLS_KEY_EXCHANGE_P256",
+                   "XRT_MODULE_TLS_KEY_EXCHANGE_P384"]
   },
   "links": [],
   "loadlibs": [],

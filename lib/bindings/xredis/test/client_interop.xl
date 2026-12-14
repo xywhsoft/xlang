@@ -25,6 +25,40 @@ end
 func openClient(NetEngine engine, NetResolver resolver, NetAddress address, c_uint version, int route) as redis.Client
     auto setup = redis.Client.initConfigInit()
     if version == redis.XREDIS_RESP2 then setup.Mode = redis.XREDIS_INIT_RESP2 end
+    string root = env.get("XREDIS_TEST_TLS_DIR") ?? ""
+    if root != "" then
+        auto trust = TrustStore()
+        assert trust.add(Certificate.fromDer(file.readBytes(root + "/ca.der")))
+        auto context = TlsClientContext(TlsVerifier(trust.snapshot(), TlsVerificationPolicy()))
+        auto options = redis.Client.tlsConfigInit()
+        options.Dial.Family = redis.XNET_FAMILY_IPV4
+        auto port = c_ushort(address.port)
+        if (env.get("XREDIS_TEST_AUTH") ?? "") == "required" then
+            auto cert = Certificate.fromDer(file.readBytes(root + "/client.der"))
+            auto key = RsaPrivateKey.fromPkcs1(file.readBytes(root + "/client-key.der"))
+            auto identity = TlsIdentity.fromRsa([cert], key)
+            auto auth = redis.Client.tlsAuthConfigInitV1()
+            assert auth.RequireCertificate
+            if route == 0 then
+                return redis.Client.tlsAuthConnectV1(engine, address, uint64(0), setup, options, context,
+                    auth, identity, "", "127.0.0.1")
+            end
+            if route == 1 then
+                return redis.Client.tlsAuthDialV1(engine, resolver, "localhost", port, uint64(0), setup,
+                    options, context, auth, identity)
+            end
+            return redis.Client.tlsAuthDialAddressesV1(engine, NetAddressList([address]), uint64(0), setup,
+                options, context, auth, identity, "localhost")
+        end
+        if route == 0 then
+            return redis.Client.tlsConnect(engine, address, uint64(0), setup, options, context, "", "127.0.0.1")
+        end
+        if route == 1 then
+            return redis.Client.tlsDial(engine, resolver, "localhost", port, uint64(0), setup, options, context)
+        end
+        return redis.Client.tlsDialAddresses(engine, NetAddressList([address]), uint64(0), setup, options,
+            context, "localhost")
+    end
     if route == 0 then return redis.Client.connectInit(engine, address, uint64(0), setup) end
     if route == 1 then
         auto policy = redis.Client.dialConfigInit()

@@ -17,6 +17,9 @@ from stage_xjwt_dynamic import write_text, xrt_imports
 
 
 CASES = {
+    "test_tls_auth": ("TLS authentication: retained signer/configs before DNS; three factories; "
+                      "binary pipeline; no-request policy; faults/quota/close/lifetimes"),
+    "test_tls_host": "16 Redis DNS/IPv4/IPv6/long-host cases, wire SNI, pinned identity, explicit overrides and quiet inference",
     "test_transaction": ("atomic transactions: staged MULTI/QUEUED/EXEC/DISCARD; exclusive FIFO; "
                          "typed uncertainty; TLS; failure/cancel/quota/lifetimes"),
     "test_watch": ("WATCH: exclusive ready/idle claim; binary reads; sealed commit; conflict/queue/runtime errors; "
@@ -29,18 +32,20 @@ CASES = {
 }
 TESTS = "extlibs/xredis/tests"
 HEADER = "single/extlibs/xredis.h"
-GUARDS = {f"if defined(XREDIS_FEATURE_XREDIS_{name})" for name in ("CLIENT", "DIAL", "TRANSACTION", "WATCH", "TLS")}
+GUARDS = {f"if defined(XREDIS_FEATURE_XREDIS_{name})" for name in
+          ("CLIENT", "DIAL", "TRANSACTION", "WATCH", "TLS", "TLS_AUTH")}
+INFERENCE = "tests/fixtures/tls_host_inference.h"
 FIXTURES = ("tests/fixtures/tls_server.h", "tests/fixtures/tls_identity_legacy.h",
             "tests/fixtures/x509_legacy_cert.h", f"{TESTS}/support/tls_peer.h", "include/xrt/core.h")
 MODULES = ("CORE", "ATOMIC", "NUMBER_FLOAT", "NUMBER_INTEGER", "FUTURE", "NET_TCP_DIAL", "THREAD",
            "TLS_STREAM", "TLS_CLIENT_RESUME", "TLS_RECORD_AES", "TLS_RECORD_CHACHA", "TLS_SCHEDULE_SHA256",
            "TLS_SCHEDULE_SHA384", "TLS_KEY_EXCHANGE_X25519", "TLS_KEY_EXCHANGE_P256", "TLS_KEY_EXCHANGE_P384",
-           "TLS_IDENTITY_RSA", "MEMORY_STATS")
+           "TLS_CLIENT_AUTH", "TLS_IDENTITY_RSA", "MEMORY_STATS")
 PREAMBLE = "".join(f"#define XRT_MODULE_{name}\n" for name in MODULES) + """\
 #include <xrt.h>
 #define XREDIS_MODULE_XREDIS_DIAL
 #define XREDIS_MODULE_XREDIS_WATCH
-#define XREDIS_MODULE_XREDIS_TLS
+#define XREDIS_MODULE_XREDIS_TLS_AUTH
 #include <xredis.h>
 """
 IMPLEMENTATION = """\
@@ -59,7 +64,7 @@ end
 
 
 def materialize(xrt, ref, out):
-    paths = [*FIXTURES, "tests/test.h", f"{TESTS}/test.h", f"{TESTS}/support/client_peer.h",
+    paths = [*FIXTURES, INFERENCE, "tests/test.h", f"{TESTS}/test.h", f"{TESTS}/support/client_peer.h",
              f"{TESTS}/support/client_init_peer.h", f"{TESTS}/support/dial_peer.h",
              f"{TESTS}/support/transaction_peer.h", f"{TESTS}/support/watch_peer.h",
              *(f"{TESTS}/{case}.c" for case in CASES), HEADER]
@@ -76,8 +81,10 @@ def materialize(xrt, ref, out):
 def expect_run(command, work, env, case):
     text = run(command, work, env, timeout=150)
     match = re.search(r"^redis local peer backend: (\S+)$", text, re.M)
+    prefix = "[PASS]" if case == "test_tls_host" else "[PASS] xredis "
+    notices = ["[HOST NOTICES] old=0 new=0"] * 16 if case == "test_tls_host" else []
     if not match or sorted(text.splitlines()) != sorted(
-            [match[0], "[PASS] xredis " + CASES[case], "xredis host done"]):
+            [match[0], *notices, prefix + CASES[case], "xredis host done"]):
         raise ValueError(f"unexpected {case} output: {text}")
     return {"backend": match[1], "output": text}
 
@@ -137,7 +144,17 @@ def check(xl, xrt, ref, out):
         entry, peer, probe = work / "entry.xl", work / "host.c", work / "probe.c"
         include = f'#define main xredisHostTest\n#include "{TESTS}/{case}.c"\n#undef main\n'
         write_text(entry, ENTRY)
-        write_text(peer, PREAMBLE + IMPLEMENTATION + include)
+        if case == "test_tls_auth":
+            # This upstream test includes test_tls.c under its own main macro,
+            # then undefines it. Rename only its final entry for the xl driver.
+            include = f'#include "{TESTS}/{case}.c"\n'
+            original = (source / TESTS / f"{case}.c").read_text(encoding="utf8")
+            if original.count("int main(void)") != 1:
+                raise ValueError("review TLS auth test entry")
+            unit_test = original.replace("int main(void)", "int xredisHostTest(void)")
+        else:
+            unit_test = include
+        write_text(peer, PREAMBLE + IMPLEMENTATION + unit_test)
         # Compile the unmodified tests separately to check actual symbol references.
         write_text(probe, PREAMBLE + include)
         test_obj = work / "probe.o"
@@ -147,11 +164,18 @@ def check(xl, xrt, ref, out):
         referenced.update(calls)
 
         args = [entry, peer, "--inc-path", vendor, "--inc-path", source, "--inc-path", source / "include"]
+        if case == "test_tls_auth":
+            args.extend(["--inc-path", source / TESTS])
         jit = expect_run([xl, "run", *args], work, env, case)
         image = work / ("standalone.exe" if os.name == "nt" else "standalone")
         inputs = work / "inputs.json"
         run([xl, "build", *args, "--input-report", inputs, "-o", image], work, env, timeout=150)
         required = [source / path for path in hashes if path.endswith(".h") or path.endswith("/" + case + ".c")]
+        if case != "test_tls_host":
+            required.remove(source / INFERENCE)
+        if case == "test_tls_auth":
+            required.remove(source / TESTS / "test_tls_auth.c")
+            required.append(source / TESTS / "test_tls.c")
         if case in ("test_client", "test_client_init", "test_dial"):
             for path in FIXTURES:
                 required.remove(source / path)

@@ -1,0 +1,66 @@
+import "xredis" as redis
+
+from "./fixtures/tls_lesson_identity.xl" import lessonClientContext, lessonServerContext
+
+// The lesson CA is for this local peer only. Supply the certificate's DNS
+// name explicitly when connecting to a prepared address.
+func negotiate(NetEngine engine, TlsServer listener)
+    auto client = redis.Client.tlsConnect(engine, listener.local(), uint64(0), redis.Client.tlsConfigInit(),
+        lessonClientContext(), "localhost")
+    try
+        auto ready = client.ready()
+        try
+            auto peer = listener.accept(10000)
+            try
+                bytes expected = b"*2\r\n$5\r\nHELLO\r\n$1\r\n3\r\n"
+                bytes wire = b""
+                while wire.length < expected.length
+                    bytes chunk = peer.recv(expected.length - wire.length, 10000)
+                    assert chunk.length > 0
+                    wire = wire + chunk
+                end
+                assert wire == expected
+                // TLS succeeded. Redis still needs a valid HELLO reply.
+                assert ready.waitFor(0) == redis.XWAIT_TIMEOUT
+                auto response = b"%3\r\n+server\r\n+redis\r\n+version\r\n+demo\r\n+proto\r\n:3\r\n"
+                assert peer.send(response, -1, 10000) == response.length
+                assert ready.waitFor(10000) == redis.XWAIT_OK
+                auto done, outcome = ready.poll()
+                if outcome.HasCause then ready.raiseCause() end
+                assert done == 1 and outcome.Status == redis.XREDIS_READY_OK
+                assert outcome.Negotiated and outcome.Protocol == redis.XREDIS_RESP3
+                println("verified localhost HELLO", outcome.Protocol)
+            finally
+                peer.close()
+            end
+        finally
+            ready.close()
+        end
+    finally
+        client.close()
+        auto closed = client.closed()
+        client.release()
+        try
+            assert closed.waitFor(10000) == redis.XWAIT_OK
+        finally
+            closed.close()
+        end
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto listener = tls.listen(engine, TcpListenOptions(NetAddress.loopback(4, 0)), lessonServerContext())
+        try
+            negotiate(engine, listener)
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    return 0
+end

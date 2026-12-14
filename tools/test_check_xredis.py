@@ -38,9 +38,11 @@ class RedisMappingTests(unittest.TestCase):
 
     def test_upstream_subset(self):
         mapping, constants, records = self.audit()
-        self.assertEqual(len(mapping), 51)
+        self.assertEqual(len(mapping), 58)
         self.assertEqual(len(constants), 116)
-        self.assertEqual(sum(map(len, records.values())), 131)
+        self.assertEqual(sum(map(len, records.values())), 138)
+        self.assertEqual(mapping["xredisClientTlsDial"], "Client.tlsDial")
+        self.assertEqual(mapping["xredisClientTlsAuthDialAddressesV1"], "Client.tlsAuthDialAddressesV1")
         self.assertEqual(mapping["xredisClientTransaction"], "Client.transaction")
         self.assertEqual(mapping["xredisWatchCommitAsync"], "Watch.commitAsync")
         self.assertEqual(mapping["xredisClientDial"], "Client.dial")
@@ -54,6 +56,33 @@ class RedisMappingTests(unittest.TestCase):
         self.manifest["artifact"]["cSources"].remove("native/reader.c")
         with self.assertRaises(ValueError):
             self.audit()
+
+    def test_tls_context(self):
+        self.reject("native/client.c", "xrtValueObjectGet(context, key)", "NULL")
+
+    def test_tls_verification_name(self):
+        self.reject("native/client.c", "VerifyName = call->VerifyName", "VerifyName = call->ServerName")
+
+    def test_tls_snapshot(self):
+        self.reject("native/client.c", "options->WriteBytes", "options->MaxMetadataBytes")
+
+    def test_tls_identity(self):
+        self.reject("native/client.c", "call->Identity = signer.raw", "call->Identity = NULL")
+
+    def test_tls_certificate_policy(self):
+        self.reject("native/client.c", "options->RequireCertificate", "false")
+
+    def test_tls_auth_order(self):
+        self.reject("src/client.xl", "ClientTlsAuthConfigV1 auth, TlsIdentity identity", "TlsIdentity identity")
+
+    def test_tls_factory_index(self):
+        self.reject("src/client.xl", "@factory(16,0,_releaseClient)", "@factory(15,0,_releaseClient)")
+
+    def test_tls_dns_retention(self):
+        self.reject("native/client.c", "reserveResolver(endpoint.raw)", "NULL")
+
+    def test_tls_stream_fields(self):
+        self.reject("src/client.xl", "c_size AsyncBytesLimit", "c_size AsyncCountLimit")
 
     def test_float_dependency_missing(self):
         self.manifest["artifact"]["xrtModules"].remove("XRT_MODULE_NUMBER_FLOAT")

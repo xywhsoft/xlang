@@ -1,6 +1,6 @@
-# xredis 命令、回复与 TCP 客户端
+# xredis 命令、回复与 TCP、TLS 客户端
 
-从 `import "xredis" as redis` 开始。当前候选使用上游 `xredis_command`、`xredis_reader`、`xredis_reply`、`xredis_client`、`xredis_dial`、`xredis_transaction` 和 `xredis_watch` 七个模块。前六个示例只处理内存中的数据，后五个在本机回环地址分配临时端口，均无需安装 Redis。旧 `redis` 的动态回复接口和快捷命令仍在迁移范围内。
+从 `import "xredis" as redis` 开始。当前候选使用上游 `xredis_command`、`xredis_reader`、`xredis_reply`、`xredis_client`、`xredis_dial`、`xredis_transaction`、`xredis_watch`、`xredis_tls` 和 `xredis_tls_auth` 九个模块。前六个示例只处理内存中的数据，后六个在本机回环地址分配临时端口，均无需安装 Redis。旧 `redis` 的动态回复接口和快捷命令仍在迁移范围内。
 
 ## 按顺序练习
 
@@ -16,6 +16,7 @@
 9. [按域名连接](examples/dial_localhost.xl) 用标准库解析 `localhost`，限定 IPv4，使用 RESP2 收发 PING。预期输出 `localhost PING succeeded`。
 10. [执行事务](examples/transaction.xl) 用 MULTI、PING、EXEC 看清提交、排队与执行的区别。预期输出 `EXEC returned PONG`。
 11. [放弃 WATCH](examples/watch.xl) 观察 UNWATCH 的清理完成信号，随后在原连接上发送 PING。预期输出 `WATCH closed and reusable`。
+12. [验证 TLS 对端](examples/tls_localhost.xl) 在本机建立 TLS 连接，等待 HELLO 回复后才报告就绪。预期输出 `verified localhost HELLO 3`。保留示例旁的 `fixtures` 目录，教学 CA、私钥与固定校验时间仅供本机练习。
 
 在仓库根目录使用源码候选时，指定包含本包的目录。下面用 PowerShell 保留原有包搜索路径设置。
 
@@ -34,6 +35,7 @@ try {
     ./release/win_x64/xl.exe run lib/bindings/xredis/examples/dial_localhost.xl
     ./release/win_x64/xl.exe run lib/bindings/xredis/examples/transaction.xl
     ./release/win_x64/xl.exe run lib/bindings/xredis/examples/watch.xl
+    ./release/win_x64/xl.exe run lib/bindings/xredis/examples/tls_localhost.xl
 } finally {
     $env:XLANG_PACKAGE_PATH = $old
 }
@@ -74,7 +76,7 @@ try {
 
 ## 使用 TCP 客户端
 
-先启动 `NetEngine`，传入数字地址 `NetAddress`。`Client.connect(engine, remote)` 只建立连接。`Client.connectInit(engine, remote)` 默认要求 RESP3，业务命令会等初始化成功才发送。两种连接均可指定第三个参数 `uint64` 亲和值和 `Client.configInit()` 得到的配置。这两个入口只接受数字地址。目前没有接入 TLS、自动重连和重放。
+先启动 `NetEngine`，传入数字地址 `NetAddress`。`Client.connect(engine, remote)` 只建立连接。`Client.connectInit(engine, remote)` 默认要求 RESP3，业务命令会等初始化成功才发送。两种连接均可指定第三个参数 `uint64` 亲和值和 `Client.configInit()` 得到的配置。这两个入口只接受数字地址，使用明文传输。需要 TLS 时使用下文的专用入口。客户端不会自动重连或重放命令。
 
 需要自定义握手时，把 `Client.initConfigInit()` 得到的设置放在连接配置之后，也可以省去连接配置。随后按顺序传入用户名、密码和客户端名三个 `bytes`，默认均为空。设置对应的 `Flags` 标明有意使用的字段，包括显式空值和数据库 0。只在建立连接时借用这三个输入。配置中的 `Size` 由初始化方法填写。选择 `XREDIS_INIT_AUTO` 时只有服务端明确不支持协议或 HELLO 才允许降级。检查 `ready().waitFor(...)`、`poll()` 返回的状态与 `Downgraded`，按需取得 `hello()` 的独立引用。用完关闭这个就绪观察对象。
 
@@ -92,6 +94,22 @@ try {
 `request.reply()` 和 `ready.hello()` 为非空回复增加独立引用，`client.takePush()` 转交一条推送，队列为空时返回 `null`。每条引用最后调用 `release()`。请求位置限定在创建线程使用。`clear()` 放下旧结果以便复用，`close()` 释放位置，两者都不会取消已提交的请求。
 
 跨线程使用连接前先 `client.retain()`，每个持有者独立 `release()`。所有持有者共享同一条连接，任意一方的 `close()` 都会发起关闭。最后一个引用释放时也会请求关闭。正常退出时显式 `close()`，等待 `closed()` 返回的观察对象完成，释放观察对象与连接，最后关闭并等待引擎退出。在卸载原生模块前必须等到引擎工作线程退出。
+
+## 验证 TLS 对端
+
+用 `Client.tlsConfigInit()` 取得 TLS 流、拨号、元数据和写入限制。元数据与每轮明文写入的默认上限各为 64 KiB。标准库的 `TlsClientContext` 提供验证器、会话策略与 ALPN。示例用本地 CA 验证服务端，实际使用时应配置自己的信任来源和时间策略。
+
+| 已有信息 | 调用方式 | 名称选择 |
+| --- | --- | --- |
+| 数字地址 | `Client.tlsConnect(engine, remote, uint64(0), options, context, "localhost")` | 显式传入证书 DNS 名称 |
+| 主机与端口 | `Client.tlsDial(engine, resolver, "localhost", port, uint64(0), options, context)` | 默认从主机名推断。数字主机只推断验证名 |
+| 地址列表 | `Client.tlsDialAddresses(engine, addresses, uint64(0), options, context, "", "localhost")` | 示例仅指定验证名，省略 SNI |
+
+亲和值后、`options` 前可依次插入连接配置和初始化配置，也可只指定其中一项。上下文后依次是服务端名称和验证名。指定初始化配置时，还可追加 Redis 用户名、密码、客户端名三个字节串。完整的初始化超时包含 TLS 握手。验签失败不会退回明文。只有 `ready().poll()` 表明已成功，才能按协商的协议使用连接。
+
+服务端要求双向 TLS 时，分别改用 `tlsAuthConnectV1`、`tlsAuthDialV1` 或 `tlsAuthDialAddressesV1`，在上下文后、两个名称前传入 `Client.tlsAuthConfigInitV1()` 和标准库 `TlsIdentity`。使用允许客户端认证的证书和匹配的密钥。默认要求服务端发出证书请求，仅当业务允许无客户端证明时才将 `RequireCertificate` 设为 `false`。这三个入口要求完整握手，不支持显式会话恢复。
+
+上游在受理期间保存名称、协议和必要的共享引用。解析器应保留到连接关闭，验证器及签名器依赖的外部资源应保留到引擎退出。关闭流程与 TCP 客户端相同。
 
 ## 按域名或地址列表连接
 

@@ -1,4 +1,4 @@
-"""Audit all xredis declarations and run the RESP codec and TCP client with xl."""
+"""Audit all xredis declarations and run the RESP codec, TCP and TLS clients with xl."""
 
 import argparse
 import hashlib
@@ -37,14 +37,21 @@ CONTRACTS = {"command_contract": "xredis binary command and prefix checks passed
              "transaction_contract": "xredis transaction FIFO, binary snapshot, DISCARD and EXEC passed",
              "transaction_failures": "xredis transaction admission, cancellation and immutable certainty passed",
              "transaction_allocations": "xredis transaction allocation rollback and retained queue error passed",
-             "watch_contract": "xredis WATCH isolation, conflict, UNWATCH and physical reuse passed"}
+             "watch_contract": "xredis WATCH isolation, conflict, UNWATCH and physical reuse passed",
+             "tls_contract": "xredis TLS six factories, names, setup and identity retention passed",
+             "tls_failures": "xredis TLS rejection, deadline, authentication failures and physical close passed",
+             "tls_allocations": "xredis TLS allocation rollback and retry passed"}
 EXAMPLES = {"ping": "PING 14", "binary_set": "SET 31", "read_reply": "payload bytes 5",
             "read_events": "payload bytes 5", "reply_pipeline": "sum 83", "reply_map": "k 1\nk 2",
             "client_ping": "PING -> PONG", "client_hello": "HELLO 3", "dial_localhost": "localhost PING succeeded",
-            "transaction": "EXEC returned PONG", "watch": "WATCH closed and reusable"}
+            "transaction": "EXEC returned PONG", "watch": "WATCH closed and reusable",
+            "tls_localhost": "verified localhost HELLO 3"}
 
 
-MODULES = ("COMMAND", "READER", "REPLY", "CLIENT", "DIAL", "TRANSACTION", "WATCH")
+MODULES = ("COMMAND", "READER", "REPLY", "CLIENT", "DIAL", "TRANSACTION", "WATCH", "TLS", "TLS_AUTH")
+TLS_MODULES = {"XRT_MODULE_TLS_" + part for part in (
+    "STREAM", "CLIENT_AUTH", "CLIENT_RESUME", "RECORD_AES", "RECORD_CHACHA", "SCHEDULE_SHA256",
+    "SCHEDULE_SHA384", "KEY_EXCHANGE_X25519", "KEY_EXCHANGE_P256", "KEY_EXCHANGE_P384")}
 STREAM_FIELDS = ("ReadSize", "ReadLimit", "WriteHighWater", "WriteLowWater", "WriteLimit",
                  "ConnectTimeout", "ReadMode", "NoDelay", "KeepAlive")
 
@@ -57,7 +64,7 @@ def selected(items):
 def dial_contract(language, adapter):
     if any(part not in adapter for part in (
             "xl6NetAddressListHandlePolicyV1Get()", "xl6NetResolverHandlePolicyV1Get()",
-            "owner->Resource = xl6ExecutionResourceRetainV1(endpoint.Remote.raw)",
+            "owner->Resource = xl6ExecutionResourceRetainV1(resource)", "reserveResolver(endpoint.Remote.raw)",
             "xl6ExecutionResourceReleaseV1(owner->Resource)", "xredisClientClosed((*result)->Native)",
             "xrtFutureWatchInit(&owner->Watch, resolverClosed, dropResolver, owner)",
             "xrtFutureWatchAdd(closed, &owner->Watch)", "if (added == XFUTURE_WATCH_PENDING) owner = NULL",
@@ -119,7 +126,63 @@ def transaction_contract(language, adapter):
         raise ValueError("review Redis transaction descriptors")
 
 
+def tls_contract(language, adapter):
+    for token in ("xl6ForeignNetClientVisitV1(xrtValueObjectGet(engine, key)",
+                  "xrtValueObjectGet(context, key), visit, call)", "xl6TlsIdentityHandlePolicyV1Get()",
+                  "call->Identity = signer.raw;", "xl6NativeHandleAccessEndV1(&signer)",
+                  "owner = reserveResolver(endpoint.raw)", "finishResolver(result, owner, &scope, accepted)",
+                  "tls->Session.ServerName = call->ServerName;", "tls->Session.VerifyName = call->VerifyName;",
+                  "xrtTlsClientAuthConfigInitV1(&auth)", "options->Size, call->Identity, options->MaxCertificates",
+                  "options->MaxCertificateBytes, options->MaxTranscriptBytes, options->RequireCertificate"):
+        if token not in adapter:
+            raise ValueError(f"review Redis TLS lifetime or configuration: {token}")
+    for record, names in {
+            "xtlsstreamconfig": "HandshakeTimeout CloseTimeout AsyncBytesLimit AsyncCountLimit AsyncBatch",
+            "XL6RedisClientTlsAuthConfigV1": "Size MaxCertificates MaxCertificateBytes MaxTranscriptBytes RequireCertificate"
+    }.items():
+        fields, = re.findall(rf'^export extern "{record}" struct [^\n]+\n(.*?)^end$', language, re.M | re.S)
+        if re.findall(r"^    \w+ (\w+)$", fields, re.M) != names.split():
+            raise ValueError(f"review Redis TLS settings: {record}")
+    for route, receiver, policy in (("Connect", "remote", "NetAddress"), ("Dial", "resolver", "NetResolver"),
+                                    ("DialAddresses", "addresses", "NetAddressList")):
+        for auth in (False, True):
+            suffix = "Tls" + ("Auth" if auth else "") + route + ("V1" if auth else "")
+            symbol = "xl6RedisClient" + suffix
+            method = "t" + suffix[1:]
+            identity = "identity" if auth else "NULL"
+            if (f"visitTls(engine, context, {receiver}, xl6{policy}HandlePolicyV1Get(), {identity}," not in adapter
+                    or f"&call, visit{suffix}, result)" not in adapter
+                    or f"return xredisClient{suffix}(engine, call->Remote," not in adapter):
+                raise ValueError(f"review Redis TLS route: {suffix}")
+            variants = set()
+            for entry, attrs, params in re.findall(
+                    rf'^    static extern "({symbol}(?:Default)?)" @no_raise (.*) func {method}\((.*)\) as Client$',
+                    language, re.M):
+                config, init = "ClientConfig config" in params, "ClientInitConfig init" in params
+                variants.add((config, init))
+                expected = []
+                args = params.split(", ")
+                for i, param in enumerate(args):
+                    if param.startswith("string "):
+                        expected.append(f"@c_text_view({i})")
+                    elif param.startswith("bytes "):
+                        expected.append(f"@c_bytes_view({i})")
+                    elif param.startswith("Client"):
+                        expected.append(f"@c_ref({i})")
+                    elif param == "uint64 affinity" and not config:
+                        expected.append(f'@c_null({i + 1},"const xredisclientconfig*")')
+                expected.extend(['@c_result("owned_view")', f'@factory({len(args) + int(not config)},0,_releaseClient)'])
+                if (entry != symbol + ("" if init else "Default") or attrs != " ".join(expected)
+                        or ("ClientTlsAuthConfigV1 auth, TlsIdentity identity" in params) != auth
+                        or 'ClientTlsConfig tls, TlsClientContext context' not in params
+                        or 'string serverName="", string verifyName=""' not in params):
+                    raise ValueError(f"review Redis TLS factory: {method}")
+            if len(variants) != 4:
+                raise ValueError(f"missing Redis TLS variants: {method}")
+
+
 def client_contract(language, adapter):
+    tls_contract(language, adapter)
     dial_contract(language, adapter)
     transaction_contract(language, adapter)
     # Distinguish native close (a request) from releasing one retained owner.
@@ -140,7 +203,7 @@ def client_contract(language, adapter):
     if (language.count('@c_array_group(1,0,1,"size_t",1) @c_array_record(1,"xbytesview")') != 14
             or language.count('@factory(1,0,_releaseReply)') != 7
             or language.count('@factory(4,0,_releaseClient)') != 4
-            or language.count('@factory(8,0,_releaseClient)') != 2):
+            or language.count('@factory(8,0,_releaseClient)') != 6):
         raise ValueError("review Redis client factories and arrays")
     block, = re.findall(r'^export extern "xnetstreamconfig" struct StreamConfig [^\n]+\n(.*?)^end$', language, re.M | re.S)
     if tuple(re.findall(r"^    \w+ (\w+)$", block, re.M)) != STREAM_FIELDS:
@@ -160,11 +223,12 @@ def language_mapping(table, manifest):
             "xl6ExecutionResourceEnterV1", "xl6ExecutionResourceLeaveV1", "xl6NativeHandleAccessBeginV1",
             "xl6NativeHandleAccessEndV1", "xl6NetAddressHandlePolicyV1Get", "xl6NetEngineHandlePolicyV1Get",
             "xl6NetAddressListHandlePolicyV1Get", "xl6NetResolverHandlePolicyV1Get",
-            "xl6ExecutionResourceRetainV1", "xl6ExecutionResourceReleaseV1"}:
+            "xl6ExecutionResourceRetainV1", "xl6ExecutionResourceReleaseV1",
+            "xl6ForeignNetClientVisitV1", "xl6TlsIdentityHandlePolicyV1Get"}:
         raise ValueError("review Redis client runtime symbols")
     if set(artifact["xrtModules"]) != {"XRT_MODULE_CORE", "XRT_MODULE_ATOMIC", "XRT_MODULE_NUMBER_FLOAT",
                                        "XRT_MODULE_NUMBER_INTEGER", "XRT_MODULE_NET_TCP_DIAL", "XRT_MODULE_FUTURE",
-                                       "XRT_MODULE_VALUE_CONTAINER"}:
+                                       "XRT_MODULE_VALUE_CONTAINER"} | TLS_MODULES:
         raise ValueError("review Redis module requirements")
     if set(artifact["cSources"]) != {"native/xredis.c", "native/reply.c", "native/reader.c", "native/client.c"}:
         raise ValueError("review Redis sources")
@@ -184,7 +248,8 @@ def language_mapping(table, manifest):
               "Client": ("configInit", "initConfigInit", "connect", "connectInit", "retain", "release",
                          "ready", "closed", "call", "callAsync", "info", "takePush", "close",
                          "dialConfigInit", "dial", "dialAddresses", "transactionConfigInit", "transaction",
-                         "transactionAsync", "watch", "watchAsync"),
+                         "transactionAsync", "watch", "watchAsync", "tlsConfigInit", "tlsConnect", "tlsDial",
+                         "tlsDialAddresses", "tlsAuthConnectV1", "tlsAuthDialV1", "tlsAuthDialAddressesV1"),
               "Watch": ("configInit", "retain", "release", "closed", "abort", "call", "callAsync",
                         "commit", "commitAsync")}
     client_contract(language, adapter)
@@ -206,6 +271,9 @@ def language_mapping(table, manifest):
             target = "xl6ForeignViewCloseV1" if drop else "xl6Redis" + group + suffix
             matches = re.findall(rf'^    (?:static )?extern "{target}" .* func {method}\(.*$', block, re.M)
             count = {"open": 2, "connect": 2, "connectInit": 2, "dial": 4, "dialAddresses": 4}.get(method, 1)
+            visitor = method.startswith("tls") and method != "tlsConfigInit"
+            if visitor:
+                count = 2
             if len(matches) != count:
                 raise ValueError(f"missing or ambiguous method: {group}.{method}")
             if method == "connectInit" and (len(re.findall(
@@ -216,7 +284,8 @@ def language_mapping(table, manifest):
                 if not all('@c_control(0)' in line for line in matches) or not re.search(rf'\b{native}\(', adapter):
                     raise ValueError(f"missing release: {native}")
             else:
-                body = re.search(rf'^(?:static inline )?(?:bool|int) {target}\([^{{;]*\)\s*{{(.*?)^\}}',
+                impl = "visit" + suffix if visitor else target
+                body = re.search(rf'^(?:static (?:inline )?)?(?:bool|int) {impl}\([^{{;]*\)\s*{{(.*?)^\}}',
                                  adapter, re.M | re.S)
                 if not body or len(re.findall(rf'\b{native}\(', body[1])) != 1:
                     raise ValueError(f"review calls to {native}")
@@ -245,6 +314,7 @@ def language_mapping(table, manifest):
             actual.append("Data")
         else:
             typename = {"xredisreplyvalue": "XL6RedisReplyValue", "xredisclientinitconfig": "XL6RedisClientInitConfig",
+                        "xredisclienttlsconfig": "XL6RedisClientTlsConfig",
                         "xredistransactionresult": "XL6RedisTransactionResult", "xrediswatchresult": "XL6RedisWatchResult",
                         "xredisreadyresult": "XL6RedisReadyResult", "xredisrequestresult": "XL6RedisRequestResult"}.get(name, name)
             block, = re.findall(rf'^export extern "{typename}" struct [^\n]+\n(.*?)^end$', language, re.M | re.S)
@@ -253,13 +323,20 @@ def language_mapping(table, manifest):
                 if re.findall(r"\bnode\.(\w+)", adapter) != [*actual, "Data"] or '@c_output_view(3,"bytes")' not in language:
                     raise ValueError("review reply metadata and payload")
                 actual.insert(5, "Data")
+            elif name == "xredisclienttlsconfig":
+                projected, = re.findall(r"\(XL6RedisClientTlsConfig\)\{(.*?)\};", adapter, re.S)
+                native, = re.findall(r"\(xredisclienttlsconfig\)\{(.*?)\};", adapter, re.S)
+                if (re.findall(r"tls\.(\w+)", projected) != actual or "options->Size, *session," not in native
+                        or re.findall(r"options->(\w+)", native) != actual):
+                    raise ValueError("review Redis TLS session projection")
+                actual.insert(1, "Session")
             elif name == "xredisclientinitconfig":
                 setup, = re.findall(r"\*storage = \(xredisclientinitconfig\)\{(.*?)\};", adapter, re.S)
                 if (re.findall(r"init->(\w+)", setup) != actual
                         or "init->Flags, username, password," not in setup
                         or "name, init->Database" not in setup
-                        or adapter.count("setupView(&setup, init, username, password, name)") != 3
-                        or language.count('bytes username=b"", bytes password=b"", bytes name=b""') != 10):
+                        or adapter.count("setupView(&setup, init, username, password, name)") != 9
+                        or language.count('bytes username=b"", bytes password=b"", bytes name=b""') != 22):
                     raise ValueError("review Redis setup fields")
                 actual[3:3] = ["Username", "Password", "Name"]
             elif name in ("xredisreadyresult", "xredisrequestresult", "xredistransactionresult", "xrediswatchresult"):
@@ -350,7 +427,7 @@ def check_installed(package):
     artifact = json.loads((PACKAGE / "xlang.package.json").read_bytes())["artifact"]
     for name in (*artifact["xlSources"], *(p for p in artifact["cSources"] if p != "native/xredis.c"),
                  *(p.relative_to(PACKAGE) for p in (PACKAGE / "include").glob("*.h")), "vendor/xredis.h", "vendor/LICENSE",
-                 *(f"examples/{name}.xl" for name in EXAMPLES)):
+                 "examples/fixtures/tls_lesson_identity.xl", *(f"examples/{name}.xl" for name in EXAMPLES)):
         if sha256(package / name) != sha256(PACKAGE / name):
             raise ValueError(f"restage the native xredis package before testing {name}")
 

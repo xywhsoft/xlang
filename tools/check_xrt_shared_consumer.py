@@ -4,6 +4,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -69,6 +70,21 @@ def verify(xl, out, package, case, expected):
     out.mkdir(parents=True)
     entry = out / "consumer.xl"
     program = test.read_text(encoding="utf8")
+    # A relocated entry must keep its relative imports. Only stage explicit
+    # local fixture modules, and use the restored example bytes when available.
+    fixtures = {}
+    for name in re.findall(r'^from "((?:\./|\.\./examples/)fixtures/[\w-]+\.xl)" import ', program, re.M):
+        entry = out / "inputs/test/consumer.xl"
+        entry.parent.mkdir(parents=True, exist_ok=True)
+        relative = (test.parent / name).resolve().relative_to(source_root.resolve())
+        original = source_root / relative
+        source = installed / relative if relative.parts[0] == "examples" else original
+        if sha256(source) != sha256(original):
+            raise ValueError(f"restage the shared fixture {relative}")
+        target = out / "inputs" / relative
+        target.parent.mkdir(exist_ok=True, parents=True)
+        shutil.copyfile(source, target)
+        fixtures[target.resolve()] = sha256(original)
     if program.count("func main(...) as int") != 1 or program.count("return 0") != 1:
         raise ValueError("use a self-contained contract with one successful return")
     entry.write_text(program.replace("func main(...) as int", 'export "exercise_xrt" func exercise() as c_int')
@@ -92,6 +108,7 @@ def verify(xl, out, package, case, expected):
         if (not traced["complete"] or traced.get("XLANG_PACKAGE_PATH")
                 or recorded.get(providers[mode]) != sha256(providers[mode])
                 or recorded.get(entry) != sha256(entry)
+                or any(recorded.get(path) != digest for path, digest in fixtures.items())
                 or any(recorded.get(installed / path) != sha256(source_root / path) for path in sources)):
             raise ValueError(f"unexpected {mode} shared inputs")
         imports = binary_imports(image, target, env, run)

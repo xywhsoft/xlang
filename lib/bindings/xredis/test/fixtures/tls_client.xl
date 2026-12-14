@@ -1,0 +1,14 @@
+// Public, self-signed test vector with the P-256 generator as its public
+// key (scalar 1). No test adds this certificate to a trust store.
+export func testClientIdentity() as TlsIdentity
+    auto cert = Certificate.fromDer(codec.base64Decode(
+        "MIIBZzCCAQygAwIBAgIBATAKBggqhkjOPQQDAjAhMR8wHQYDVQQDDBZ4cmVkaXMgbG9jYWwgdGVz" +
+        "dCBvbmx5MB4XDTI1MDEwMTAwMDAwMFoXDTM1MDEwMTAwMDAwMFowITEfMB0GA1UEAwwWeHJlZGlz" +
+        "IGxvY2FsIHRlc3Qgb25seTBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABGsX0fLhLEJH+Lzm5WOk" +
+        "QPJ3A32BLeszoPShOUXYmMKWT+NC4v4af5uO5+tKfA+eFivOM1drMV7Oy7ZAaDe/UfWjNTAzMAwG" +
+        "A1UdEwEB/wQCMAAwDgYDVR0PAQH/BAQDAgeAMBMGA1UdJQQMMAoGCCsGAQUFBwMCMAoGCCqGSM49" +
+        "BAMCA0kAMEYCIQDe1XtZV80Rd7qJ7egZ9TGD645cSGW8I1Jyjz8x1FDwdQIhAL8LCNR++CZ/plkR" +
+        "LQmoBXWnuuiXFdFeN8a8sNItFZVv"))
+    auto scalar = codec.base64Decode("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE=")
+    return TlsIdentity.fromP256([cert], P256Key(scalar))
+end

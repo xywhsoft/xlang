@@ -24,6 +24,13 @@ def layout(table):
              *(f"    REDIS_FIELD(xnetstreamconfig, {key})," for key in STREAM_FIELDS),
              "    REDIS_TYPE(xfutureresult),", "    REDIS_FIELD(xfutureresult, State),",
              "    REDIS_FIELD(xfutureresult, Value),", "    REDIS_FIELD(xfutureresult, Error),"]
+    for name, fields in {
+            "xtlsclientconfig": "Context ServerName VerifyName Protocols ProtocolCount Verifier Resume ResumeLimit ResumeOnly",
+            "xtlsstreamconfig": "HandshakeTimeout CloseTimeout AsyncBytesLimit AsyncCountLimit AsyncBatch",
+            "xtlsclientauthconfigv1": "Size Identity MaxCertificates MaxCertificateBytes MaxTranscriptBytes RequireCertificate",
+            "xstrview": "Data Size"}.items():
+        lines.append(f"    REDIS_TYPE({name}),")
+        lines.extend(f"    REDIS_FIELD({name}, {field})," for field in fields.split())
     for name, (row,) in sorted(selected(table["records"]).items()):
         lines.append(f"    REDIS_TYPE({name}),")
         for field in row.get("fieldDeclarations", []):

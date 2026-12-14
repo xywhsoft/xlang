@@ -1,0 +1,125 @@
+import "xredis" as redis
+from "../examples/fixtures/tls_lesson_identity.xl" import lessonClientContext, lessonServerContext
+from "./fixtures/tls_client.xl" import testClientIdentity
+
+func expect(TlsStream peer, bytes expected)
+    bytes wire = b""
+    while wire.length < expected.length
+        bytes chunk = peer.recv(expected.length - wire.length, 10000)
+        assert chunk.length > 0
+        wire = wire + chunk
+    end
+    assert wire == expected
+end
+
+func send(TlsStream peer, bytes data)
+    assert peer.send(data, -1, 10000) == data.length
+end
+
+func exchange(redis.Client client, TlsServer listener, bool named)
+    auto ready = client.ready()
+    auto closed = client.closed()
+    auto peer = listener.accept(10000)
+    if named then
+        expect(peer, b"*4\r\n$5\r\nHELLO\r\n$1\r\n3\r\n$7\r\nSETNAME\r\n$4\r\ndemo\r\n")
+    else
+        expect(peer, b"*2\r\n$5\r\nHELLO\r\n$1\r\n3\r\n")
+    end
+    assert ready.waitFor(0) == redis.XWAIT_TIMEOUT
+    send(peer, b"%3\r\n+server\r\n+redis\r\n+version\r\n+fixture\r\n+proto\r\n:3\r\n")
+    assert ready.waitFor(10000) == redis.XWAIT_OK
+    auto done, result = ready.poll()
+    assert done == 1 and result.Status == redis.XREDIS_READY_OK
+    assert result.Negotiated and result.HasHello and client.info().Ready
+    ready.close()
+    client.close()
+    client.release()
+    assert closed.waitFor(10000) == redis.XWAIT_OK
+    closed.close()
+    peer.close()
+end
+
+// Optional authentication for this fixture only. The local server does not
+// request a client certificate. Required proofs run against a separate Redis.
+func submit(NetEngine engine, NetResolver resolver, NetAddress remote, int route, int variant) as redis.Client
+    auto config = redis.Client.configInit()
+    auto init = redis.Client.initConfigInit()
+    init.Flags = redis.XREDIS_INIT_SETNAME
+    auto options = redis.Client.tlsConfigInit()
+    assert options.Size > 0 and options.MaxMetadataBytes == 65536 and options.WriteBytes == 65536
+    assert options.ServerNameFromHost and options.Stream.AsyncCountLimit > 0
+    options.Dial.Family = redis.XNET_FAMILY_IPV4
+    options.WriteBytes = c_size(2)
+    auto auth = redis.Client.tlsAuthConfigInitV1()
+    assert auth.Size > 0 and auth.RequireCertificate
+    auth.RequireCertificate = false
+    auto identity = testClientIdentity()
+    auto context = lessonClientContext()
+    auto addresses = NetAddressList([remote])
+    auto port = c_ushort(remote.port)
+    if route == 0 then
+        if variant == 0 then return redis.Client.tlsConnect(engine, remote, uint64(0), options, context, "localhost", "") end
+        if variant == 1 then return redis.Client.tlsConnect(engine, remote, uint64(0), config, options, context, "localhost", "") end
+        if variant == 2 then return redis.Client.tlsConnect(engine, remote, uint64(0), init, options, context, "localhost", "", b"", b"", b"demo") end
+        return redis.Client.tlsConnect(engine, remote, uint64(0), config, init, options, context, "localhost", "", b"", b"", b"demo")
+    end
+    if route == 1 then
+        if variant == 0 then return redis.Client.tlsDial(engine, resolver, "localhost", port, uint64(0), options, context, "", "") end
+        if variant == 1 then return redis.Client.tlsDial(engine, resolver, "localhost", port, uint64(0), config, options, context, "", "") end
+        if variant == 2 then return redis.Client.tlsDial(engine, resolver, "localhost", port, uint64(0), init, options, context, "", "", b"", b"", b"demo") end
+        return redis.Client.tlsDial(engine, resolver, "localhost", port, uint64(0), config, init, options, context, "", "", b"", b"", b"demo")
+    end
+    if route == 2 then
+        if variant == 0 then return redis.Client.tlsDialAddresses(engine, addresses, uint64(0), options, context, "", "localhost") end
+        if variant == 1 then return redis.Client.tlsDialAddresses(engine, addresses, uint64(0), config, options, context, "", "localhost") end
+        if variant == 2 then return redis.Client.tlsDialAddresses(engine, addresses, uint64(0), init, options, context, "", "localhost", b"", b"", b"demo") end
+        return redis.Client.tlsDialAddresses(engine, addresses, uint64(0), config, init, options, context, "", "localhost", b"", b"", b"demo")
+    end
+    if route == 3 then
+        if variant == 0 then return redis.Client.tlsAuthConnectV1(engine, remote, uint64(0), options, context, auth, identity, "localhost", "") end
+        if variant == 1 then return redis.Client.tlsAuthConnectV1(engine, remote, uint64(0), config, options, context, auth, identity, "localhost", "") end
+        if variant == 2 then return redis.Client.tlsAuthConnectV1(engine, remote, uint64(0), init, options, context, auth, identity, "localhost", "", b"", b"", b"demo") end
+        return redis.Client.tlsAuthConnectV1(engine, remote, uint64(0), config, init, options, context, auth, identity, "localhost", "", b"", b"", b"demo")
+    end
+    if route == 4 then
+        if variant == 0 then return redis.Client.tlsAuthDialV1(engine, resolver, "localhost", port, uint64(0), options, context, auth, identity, "", "") end
+        if variant == 1 then return redis.Client.tlsAuthDialV1(engine, resolver, "localhost", port, uint64(0), config, options, context, auth, identity, "", "") end
+        if variant == 2 then return redis.Client.tlsAuthDialV1(engine, resolver, "localhost", port, uint64(0), init, options, context, auth, identity, "", "", b"", b"", b"demo") end
+        return redis.Client.tlsAuthDialV1(engine, resolver, "localhost", port, uint64(0), config, init, options, context, auth, identity, "", "", b"", b"", b"demo")
+    end
+    if route == 5 then
+        if variant == 0 then return redis.Client.tlsAuthDialAddressesV1(engine, addresses, uint64(0), options, context, auth, identity, "", "localhost") end
+        if variant == 1 then return redis.Client.tlsAuthDialAddressesV1(engine, addresses, uint64(0), config, options, context, auth, identity, "", "localhost") end
+        if variant == 2 then return redis.Client.tlsAuthDialAddressesV1(engine, addresses, uint64(0), init, options, context, auth, identity, "", "localhost", b"", b"", b"demo") end
+        return redis.Client.tlsAuthDialAddressesV1(engine, addresses, uint64(0), config, init, options, context, auth, identity, "", "localhost", b"", b"", b"demo")
+    end
+    throw RuntimeError "bad TLS route"
+end
+
+func exercise(NetEngine engine, NetResolver resolver, TlsServer listener)
+    for route in range(6)
+        for variant in range(4)
+            // The session must hold its own inputs after submit leaves scope.
+            auto client = submit(engine, resolver, listener.local(), route, variant)
+            exchange(client, listener, variant >= 2)
+        end
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    auto listener = tls.listen(engine, TcpListenOptions(NetAddress.loopback(4, 0)), lessonServerContext())
+    auto resolver = NetResolver()
+    try
+        exercise(engine, resolver, listener)
+    finally
+        resolver.close()
+        assert resolver.wait(10000)
+        listener.close()
+        engine.close()
+        assert engine.wait(10000)
+    end
+    println("xredis TLS six factories, names, setup and identity retention passed")
+    return 0
+end

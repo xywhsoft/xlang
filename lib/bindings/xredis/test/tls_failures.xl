@@ -1,0 +1,132 @@
+import "xredis" as redis
+from "../examples/fixtures/tls_lesson_identity.xl" import lessonClientContext, lessonServerContext
+from "./fixtures/tls_client.xl" import testClientIdentity
+
+func invalid(NetEngine engine, NetResolver resolver, NetAddress target)
+    auto context = lessonClientContext()
+    auto port = c_ushort(target.port)
+    auto identity = testClientIdentity()
+    for i in range(14)
+        auto options = redis.Client.tlsConfigInit()
+        auto auth = redis.Client.tlsAuthConfigInitV1()
+        if i == 0 then options.Size = c_size(0) end
+        if i == 1 then options.Stream.AsyncBatch = c_uint(0) end
+        if i == 2 then options.Stream.HandshakeTimeout = int64(-1) end
+        if i == 3 then options.MaxMetadataBytes = c_size(8) end
+        if i == 4 then options.WriteBytes = c_size(1048577) end
+        if i == 5 then options.ServerNameFromHost = false end
+        if i == 6 then options.Dial.MaxHostBytes = c_size(8) end
+        if i == 7 then auth.Size = c_size(0) end
+        bool rejected = false
+        try
+            if i == 8 then
+                auto client = redis.Client.tlsConnect(engine, target, uint64(0), options, context)
+                client.release()
+            elseif i == 9 then
+                auto client = redis.Client.tlsDialAddresses(engine, NetAddressList([target]), uint64(0), options, context)
+                client.release()
+            elseif i == 10 then
+                // The server-only certificate cannot sign as a client.
+                auth.RequireCertificate = false
+                auto client = redis.Client.tlsAuthConnectV1(engine, target, uint64(0), options, context, auth,
+                    lessonServerContext().identity, "localhost")
+                client.release()
+            else
+                string server = i == 11 ? "local\x00host" : ""
+                string verify = i == 12 ? "localhost\x00" : ""
+                string host = i == 13 ? "loc\x00alhost" : "localhost"
+                auto client = redis.Client.tlsAuthDialV1(engine, resolver, host, port, uint64(0), options,
+                    context, auth, identity, server, verify)
+                client.release()
+            end
+        catch Error failure
+            rejected = true
+            if i != 7 and i != 10 then
+                assert failure.code == redis.XREDIS_CLIENT_ARGUMENT and failure.domain == "xrt.redis"
+            end
+        end
+        assert rejected
+    end
+end
+
+func requireFailure(redis.Client client, c_uint status)
+    auto closed = client.closed()
+    auto ready = client.ready()
+    assert ready.waitFor(10000) == redis.XWAIT_OK
+    auto done, result = ready.poll()
+    assert done == 1 and result.Status == status and not result.HasHello
+    assert ready.hello() == null
+    if status == redis.XREDIS_READY_DISCONNECTED then
+        assert result.HasCause
+        bool raised = false
+        try
+            ready.raiseCause()
+        catch Error
+            raised = true
+        end
+        assert raised
+    end
+    client.release()
+    assert closed.waitFor(10000) == redis.XWAIT_OK
+    ready.close()
+    closed.close()
+end
+
+func exercise(NetEngine engine, NetResolver resolver, TlsServer listener)
+    auto target = listener.local()
+    invalid(engine, resolver, target)
+    auto options = redis.Client.tlsConfigInit()
+    auto context = lessonClientContext()
+    auto wrongName = redis.Client.tlsConnect(engine, target, uint64(0), options, context, "localhost", "wrong.invalid")
+    requireFailure(wrongName, redis.XREDIS_READY_DISCONNECTED)
+    // This TLS server does not request a client certificate.
+    auto mandatory = redis.Client.tlsAuthConnectV1(engine, target, uint64(0), options, context,
+        redis.Client.tlsAuthConfigInitV1(), testClientIdentity(), "localhost")
+    requireFailure(mandatory, redis.XREDIS_READY_DISCONNECTED)
+
+    auto stalled = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto port = c_ushort(stalled.localAddress().port)
+    options.Dial.Family = redis.XNET_FAMILY_IPV4
+    for i in range(3)
+        auto init = redis.Client.initConfigInit()
+        if i == 0 then init.Timeout = int64(750) end
+        auto client = redis.Client.tlsDial(engine, resolver, "localhost", port, uint64(0), init, options, context)
+        auto peer = stalled.accept(10000)
+        // A plaintext endpoint sees a TLS handshake, never HELLO or AUTH.
+        assert peer.recv(1, 10000) == b"\x16"
+        if i == 0 then
+            requireFailure(client, redis.XREDIS_READY_TIMEOUT)
+        elseif i == 1 then
+            client.close()
+            requireFailure(client, redis.XREDIS_READY_CLOSED)
+        else
+            assert peer.send(Buffer(b"-ERR plaintext\r\n")) == NetStatus.ok
+            requireFailure(client, redis.XREDIS_READY_DISCONNECTED)
+        end
+        peer.close()
+    end
+    auto dropping = redis.Client.tlsDial(engine, resolver, "localhost", port, uint64(0), options, context)
+    auto closed = dropping.closed()
+    dropping.release()
+    assert closed.waitFor(10000) == redis.XWAIT_OK
+    closed.close()
+    stalled.close()
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    auto listener = tls.listen(engine, TcpListenOptions(NetAddress.loopback(4, 0)), lessonServerContext())
+    auto resolver = NetResolver()
+    try
+        exercise(engine, resolver, listener)
+    finally
+        resolver.close()
+        assert resolver.wait(10000)
+        listener.close()
+        engine.close()
+        assert engine.wait(10000)
+    end
+    println("xredis TLS rejection, deadline, authentication failures and physical close passed")
+    return 0
+end
