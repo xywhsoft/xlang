@@ -2,8 +2,7 @@
 #define XLANG_XREDIS_H
 
 #include <xrt.h>
-#define XREDIS_MODULE_XREDIS_COMMAND
-#define XREDIS_MODULE_XREDIS_REPLY
+#define XREDIS_MODULE_XREDIS_CLIENT
 #include "../vendor/xredis.h"
 
 /* @c_output reads an int status. Widen only the bool, preserving the XRT

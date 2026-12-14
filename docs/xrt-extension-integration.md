@@ -94,7 +94,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 3 | `xsmtp` | `xmail` | 已核对 43 个 C 函数，依赖 25 个邮件符号。独立包和 SMTP 语言接口待接入。 |
 | 4 | `xcron` | | 表达式与日历的 9 个原生入口通过双端 JIT、独立 AOT、分配失败及成本对照。调度器的 7 个入口在隔离原型中完成双端 AOT 和 Linux JIT，Windows JIT 待解决。本地时区和旧 `crontab` 迁移待完成 |
 | 4 | `xmqtt` | | 228 个原生入口已纳入双端动态库与静态归档候选。TCP、TLS、WS 和 WSS 客户端覆盖数字地址、主机名、预设端点、会话、持久化及 MQTT 5 增强认证。自动重连支持按代租约、订阅意图和原生日志恢复。TCP、TLS、WS 和 WSS 服务端支持混合监听、原生授权、TLS 证书策略和 MQTT 5 增强认证。服务端支持离线快照恢复、保留消息在线提交、在线会话及合并事务。客户端已升级流移交以及旧 `mqtt` 迁移继续处理。历史 Inbox 恢复沿用原生离线接口 |
-| 4 | `xredis` | | 已核对全部 215 个原生函数，映射 21 个函数、55 个常量和 1 个事件回调。命令、事件读取和完整回复通过双平台源码与原生候选检查。其余 194 个函数、旧包退役和正式交付待完成。[回复回执](../dev/release-materials/provenance/xrt-xredis-reply-candidate-20261214.json) |
+| 4 | `xredis` | | 已核对全部 215 个原生函数，映射 34 个函数、108 个常量、105 个字段和 1 个事件回调。命令、事件读取、完整回复与 TCP 客户端通过双平台源码与原生候选检查。其余 181 个函数、旧包退役和正式交付待完成。[客户端回执](../dev/release-materials/provenance/xrt-xredis-client-candidate-20261214.json) |
 | 4 | `xrpc` | | 按模块核对客户端和双向通信 |
 | 4 | `xrudp` | | 独立验证可靠传输和资源退场 |
 | 4 | `xssh` | | 升级现有源码绑定并补齐接口 |
@@ -466,6 +466,39 @@ python tools/check_xredis_bench.py --xl $xl --workload reply --linkage static --
 
 ```powershell
 python tools/check_xredis_client_host.py --xl $xl --xrt D:/GIT/xrt --ref cbc4965287f5ae3db8eb19c8a1529401329060d4 --out "$out/client-host"
+```
+
+## Redis TCP 客户端候选
+
+同日将 `xredis_client` 的 13 个函数接入 [Client、Ready、Closed 和 Request](../lib/bindings/xredis/src/client.xl)。扩展源码树和两个合并头与 `cbc49652` 一致。现在覆盖 34/215 个原生函数。除了扩展的 108 个常量和 12 组共 105 个字段，还核对了 Core 的 5 个等待结果和 9 个流配置字段。[两个本机示例](../lib/bindings/xredis/README.md)分别演示普通连接和严格 RESP3 协商。
+
+连接创建按调用借用标准库引擎和地址。初始化配置的三个字节视图在原生编码后即可失效。每个连接增加一个共享计数，独立统计 xlang 所持引用。每次保留和释放都对应上游的引用操作，最后一个 xlang 引用释放时还会请求关闭。`close()` 发起关闭，`closed()` 返回观察对象。卸载模块前必须等待引擎工作线程退出。
+
+同步和异步命令分别直接调用原生 `Call` 和 `CallAsync`。可复用的请求位置独立保存提交错误和已接收请求的 Future。队列满、连接关闭、未完成和完成后的状态均可分辨。对已发送的第一条请求取消后，测试确认排队容量仍受限，迟到回复被丢弃，第二条命令收到它自己的回复。`Request.reply()` 和 `Ready.hello()` 取得独立强引用，`takePush()` 直接转交引用。
+
+两端各运行 13 个测试和 8 个示例，源码包通过 42 项检查。由 33 个文件组成的原生包还原后通过 129 项检查，含 3 次错误绑定拒绝。普通连接和初始化两种下游共享模块按静态、动态链接分别调用两次后均已卸载。每端另有 128 次独立进程复验，GCC 拒绝 29 个 ABI 负例，xl 拒绝 3 个字段宽度错误。Linux 动态库使用系统数学库的 `nextafter`。两种链接方式都显式声明了网络访问和资源作用域所需的 6 个运行时符号。
+
+[分配故障测试](../lib/bindings/xredis/test/client_allocations.xl)中，连接创建、命令提交、保留结果三段的首次成功预算分别为 15、6 和 8。提交阶段有 1 次进入原生代码前失败，5 次在原生调用中失败。关闭引擎后对保留操作重复 8 轮逐次故障和恢复，各有 800 次分配与等量释放，存活数和字节数均未增加。
+
+[xlang 负载](../lib/bindings/xredis/bench/client.xl)和[手写 C](../lib/bindings/xredis/bench/client_reference.c)使用同一候选库，每种链接方式和场景交错启动 21 对独立进程。下表为每次操作的中位数，单位为微秒，每个单元格按 C / xlang 排列。每批使用新的连接，首批 1 次，第二批 128 次。PING 包括连接建立、同步请求、检查 PONG、关闭和等待，含本机对端与调度的影响。状态查询只测连接关闭后的 `info()`。进程启动、模块装入、引擎及监听器创建、准备命令均在计时之外。
+
+| 平台与链接 | 首次 PING | 第二批 PING | 首次查询 | 第二批查询 |
+| --- | ---: | ---: | ---: | ---: |
+| Windows 静态 | 938.1 / 959.7 | 98.85 / 118.80 | 0.30 / 17.40 | 0.056 / 1.165 |
+| Windows 动态 | 890.0 / 854.1 | 96.77 / 115.83 | 1.90 / 20.30 | 0.061 / 1.320 |
+| Linux 静态 | 419.6 / 439.2 | 109.40 / 118.42 | 0.20 / 1.90 | 0.024 / 0.420 |
+| Linux 动态 | 513.2 / 560.7 | 138.66 / 162.22 | 0.40 / 2.90 | 0.057 / 0.862 |
+
+首次 PING 的进程堆分配中位数为 C 62–85 次、xlang 74–93 次，第二批每次约 14.32–14.40 和 18.38–18.45 次。计数包含对端和异步工作。额外成本包括句柄借用、执行作用域、连接计数和请求位置、参数视图表、Future 状态检查、结果转换、回复引用登记与四字节载荷复制。C 直接读取借用节点。查询阶段双方分配中位数均为零，xlang 仍需检查对象、调用适配函数并返回结构。未达到零额外开销。[回执及样本索引](../dev/release-materials/provenance/xrt-xredis-client-candidate-20261214.json)
+
+此前的宿主回执只运行了原版 C 测试，本次候选包括 xlang 方法。两份回执的测试均使用本机测试对端。旧 `redis` 仍支持已有 `TcpStream`、动态返回值、完整性判断和快捷命令，中央用例与教学示例仍引用它。DNS、TLS、连接池等尚未纳入候选，保留旧包。
+
+```powershell
+python -B -m unittest discover -s tools -p test_check_xredis.py
+python tools/check_xrt_shared_consumer.py --xl $xl --package xredis --case client_contract --expected "xredis sync, async, pipeline, push and independent references passed" --out "$out/shared-client"
+python tools/check_xrt_shared_consumer.py --xl $xl --package xredis --case client_init --expected "xredis managed negotiation, fallback and setup barrier passed" --out "$out/shared-init"
+python tools/check_xredis_bench.py --xl $xl --workload client --linkage static --pairs 21 --warm 128 --out "$out/client-static"
+python tools/check_xredis_bench.py --xl $xl --workload client --linkage dynamic --pairs 21 --warm 128 --out "$out/client-dynamic"
 ```
 
 ## 验收

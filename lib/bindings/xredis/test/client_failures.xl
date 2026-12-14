@@ -1,0 +1,120 @@
+import "xredis" as redis
+
+func expect(TcpStream peer, bytes expected)
+    bytes wire = b""
+    while wire.length < expected.length
+        bytes chunk = peer.recv(expected.length - wire.length, 5000)
+        assert chunk.length > 0
+        wire = wire + chunk
+    end
+    assert wire == expected
+end
+
+func send(TcpStream peer, bytes data)
+    assert peer.send(Buffer(data)) == NetStatus.ok
+end
+
+func invalid(NetEngine engine, NetAddress target)
+    auto config = redis.Client.configInit()
+    config.MaxInFlight = c_size(0)
+    int rejected = 0
+    try
+        auto bad = redis.Client.connect(engine, target, uint64(0), config)
+        bad.release()
+    catch Error failure
+        assert failure.code == redis.XREDIS_CLIENT_ARGUMENT and failure.domain == "xrt.redis"
+        rejected += 1
+    end
+    try
+        auto init = redis.Client.initConfigInit()
+        auto bad = redis.Client.connectInit(engine, target, uint64(0), redis.Client.configInit(), init, b"", b"", b"unselected")
+        bad.release()
+    catch Error failure
+        assert failure.code == redis.XREDIS_CLIENT_ARGUMENT and failure.domain == "xrt.redis"
+        rejected += 1
+    end
+    assert rejected == 2
+end
+
+func cancelAndDrain(NetEngine engine, TcpListener listener)
+    auto config = redis.Client.configInit()
+    config.MaxRequests = c_size(2)
+    config.MaxInFlight = c_size(2)
+    auto client = redis.Client.connect(engine, listener.localAddress(), uint64(0), config)
+    auto closed = client.closed()
+    auto peer = listener.accept(5000)
+    auto first = redis.Request.allocate()
+    auto second = redis.Request.allocate()
+    auto spare = redis.Request.allocate()
+    assert client.callAsync([b"SUBSCRIBE", b"channel"], -1, 5000, first) == redis.XREDIS_ADMISSION_ERROR
+    bool mode = false
+    try
+        first.raiseAdmissionError()
+    catch Error failure
+        mode = failure.code == redis.XREDIS_CLIENT_COMMAND_MODE and failure.domain == "xrt.redis"
+    end
+    assert mode
+    assert client.callAsync([b"PING"], -1, -1, first) == redis.XREDIS_ADMISSION_ACCEPTED
+    first.raiseAdmissionError()
+    assert client.callAsync([b"PING"], -1, -1, second) == redis.XREDIS_ADMISSION_ACCEPTED
+    expect(peer, b"*1\r\n$4\r\nPING\r\n*1\r\n$4\r\nPING\r\n")
+    assert client.callAsync([b"PING"], -1, 5000, spare) == redis.XREDIS_ADMISSION_OVERLOADED
+    spare.raiseAdmissionError()
+    assert first.cancel()
+    assert first.waitFor(5000) == redis.XWAIT_OK
+    auto done, cancelled = first.poll()
+    assert done == 1 and cancelled.Status == redis.XREDIS_REQUEST_CANCELLED
+    assert cancelled.Delivery == redis.XREDIS_MAY_HAVE_EXECUTED and not cancelled.HasReply
+    assert first.reply() == null
+    first.close()
+    // Logical cancellation does not free the sent FIFO slot.
+    assert client.callAsync([b"PING"], -1, 5000, spare) == redis.XREDIS_ADMISSION_OVERLOADED
+    send(peer, b"+STALE\r\n+SECOND\r\n")
+    assert second.waitFor(5000) == redis.XWAIT_OK
+    auto response = second.reply()
+    if response == null then throw RuntimeError "second response missing" end
+    second.close()
+    auto value, data = response.get(c_size(0))
+    assert (data ?? b"") == b"SECOND"
+    response.release()
+    assert client.info().DiscardedReplies == uint64(1)
+    client.close()
+    assert closed.waitFor(5000) == redis.XWAIT_OK
+    assert client.callAsync([b"PING"], -1, 5000, spare) == redis.XREDIS_ADMISSION_CLOSED
+    auto vacant, empty = spare.poll()
+    assert vacant == 0 and not empty.HasReply
+    spare.close()
+    closed.close()
+    peer.close()
+    client.release()
+end
+
+func lastOwner(NetEngine engine, TcpListener listener)
+    auto client = redis.Client.connect(engine, listener.localAddress())
+    auto closed = client.closed()
+    auto peer = listener.accept(5000)
+    auto copy = client.retain()
+    client.release()
+    assert closed.waitFor(0) == redis.XWAIT_TIMEOUT
+    copy.release()
+    assert closed.waitFor(5000) == redis.XWAIT_OK
+    closed.close()
+    peer.close()
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    try
+        invalid(engine, listener.localAddress())
+        cancelAndDrain(engine, listener)
+        lastOwner(engine, listener)
+    finally
+        listener.close()
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xredis admission, cancellation, stale replies and last owner passed")
+    return 0
+end

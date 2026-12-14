@@ -1,0 +1,88 @@
+#ifndef XLANG_XREDIS_CLIENT_H
+#define XLANG_XREDIS_CLIENT_H
+
+#include "xlang_xredis_reply.h"
+
+typedef struct XL6RedisClient XL6RedisClient;
+typedef struct XL6RedisRequest XL6RedisRequest;
+
+/* ConnectInit borrows the three byte views only during setup encoding. */
+typedef struct XL6RedisClientInitConfig {
+    size_t Size;
+    xredisinitmode Mode;
+    uint32 Flags, Database;
+    int64 Timeout;
+    size_t MaxWireBytes;
+} XL6RedisClientInitConfig;
+
+typedef struct XL6RedisReadyResult {
+    xredisreadystatus Status;
+    xredisinitstep Step;
+    xredisprotocol Protocol;
+    bool Negotiated, Downgraded, HasHello, HasCause;
+} XL6RedisReadyResult;
+
+typedef struct XL6RedisRequestResult {
+    xredisrequeststatus Status;
+    xredisdelivery Delivery;
+    bool HasReply, HasCause;
+} XL6RedisRequestResult;
+
+extern const XL6_ForeignViewDescriptorV1 xl6RedisClientPolicy;
+extern const XL6_ForeignViewDescriptorV1 xl6RedisReadyPolicy;
+extern const XL6_ForeignViewDescriptorV1 xl6RedisClosedPolicy;
+extern const XL6_ForeignViewDescriptorV1 xl6RedisRequestPolicy;
+
+static inline int xl6RedisClientConfigInit(xredisclientconfig* config)
+{
+    return xredisClientConfigInit(config);
+}
+
+static inline int xl6RedisClientInitConfigInit(XL6RedisClientInitConfig* output)
+{
+    xredisclientinitconfig init;
+    if (!xredisClientInitConfigInit(&init)) return 0;
+    *output = (XL6RedisClientInitConfig){init.Size, init.Mode, init.Flags, init.Database,
+        init.Timeout, init.MaxWireBytes};
+    return 1;
+}
+
+int xl6RedisClientConnect(xvalue* engine, xvalue* remote, uint64 affinity,
+    const xredisclientconfig* config, XL6RedisClient** result);
+int xl6RedisClientConnectInit(xvalue* engine, xvalue* remote, uint64 affinity,
+    const xredisclientconfig* config, const XL6RedisClientInitConfig* init,
+    xbytesview username, xbytesview password, xbytesview name, XL6RedisClient** result);
+static inline int xl6RedisClientConnectInitDefault(xvalue* engine, xvalue* remote, uint64 affinity,
+    const xredisclientconfig* config, XL6RedisClient** result)
+{
+    return xl6RedisClientConnectInit(engine, remote, affinity, config, NULL,
+        (xbytesview){0}, (xbytesview){0}, (xbytesview){0}, result);
+}
+
+int xl6RedisClientRetain(XL6RedisClient* client, XL6RedisClient** result);
+void xl6RedisClientRelease(XL6RedisClient* client);
+int xl6RedisClientReady(XL6RedisClient* client, xfuture** result);
+int xl6RedisClientClosed(XL6RedisClient* client, xfuture** result);
+int xl6RedisClientInfo(XL6RedisClient* client, xredisclientinfo* info);
+bool xl6RedisClientClose(XL6RedisClient* client);
+int xl6RedisClientTakePush(XL6RedisClient* client, xredisreply** result);
+int xl6RedisClientCall(XL6RedisClient* client, const xbytesview* args, size_t count, int64 timeout,
+    XL6RedisRequest* request);
+int xl6RedisClientCallAsync(XL6RedisClient* client, const xbytesview* args, size_t count, int64 timeout,
+    XL6RedisRequest* request);
+
+int xl6RedisReadyPoll(xfuture* future, XL6RedisReadyResult* output);
+int xl6RedisReadyHello(xfuture* future, xredisreply** output);
+bool xl6RedisReadyRaiseCause(xfuture* future);
+
+int xl6RedisRequestAllocate(XL6RedisRequest** result);
+void xl6RedisRequestDestroy(XL6RedisRequest* request);
+void xl6RedisRequestClear(XL6RedisRequest* request);
+int xl6RedisRequestWaitFor(XL6RedisRequest* request, int64 timeout);
+bool xl6RedisRequestCancel(XL6RedisRequest* request);
+int xl6RedisRequestPoll(XL6RedisRequest* request, XL6RedisRequestResult* output);
+int xl6RedisRequestReply(XL6RedisRequest* request, xredisreply** output);
+bool xl6RedisRequestRaiseCause(XL6RedisRequest* request);
+bool xl6RedisRequestRaiseAdmissionError(XL6RedisRequest* request);
+
+#endif

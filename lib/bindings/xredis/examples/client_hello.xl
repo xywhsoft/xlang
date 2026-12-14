@@ -1,0 +1,61 @@
+import "xredis" as redis
+
+// Strict RESP3 validates HELLO before allowing any application command.
+func negotiate(NetEngine engine, TcpListener listener)
+    auto client = redis.Client.connectInit(engine, listener.localAddress())
+    try
+        auto ready = client.ready()
+        try
+            auto peer = listener.accept(5000)
+            try
+                bytes expected = b"*2\r\n$5\r\nHELLO\r\n$1\r\n3\r\n"
+                bytes wire = b""
+                while wire.length < expected.length
+                    bytes chunk = peer.recv(expected.length - wire.length, 5000)
+                    assert chunk.length > 0
+                    wire = wire + chunk
+                end
+                assert wire == expected
+                // This local peer advertises a server, a version and protocol 3.
+                auto response = Buffer(b"%3\r\n+server\r\n+redis\r\n+version\r\n+demo\r\n+proto\r\n:3\r\n")
+                assert peer.send(response) == NetStatus.ok
+                assert ready.waitFor(5000) == redis.XWAIT_OK
+                auto done, outcome = ready.poll()
+                if outcome.HasCause then ready.raiseCause() end
+                assert done == 1 and outcome.Status == redis.XREDIS_READY_OK
+                assert outcome.Negotiated and outcome.Protocol == redis.XREDIS_RESP3
+                println("HELLO", outcome.Protocol)
+            finally
+                peer.close()
+            end
+        finally
+            ready.close()
+        end
+    finally
+        client.close()
+        auto closed = client.closed()
+        client.release()
+        try
+            assert closed.waitFor(5000) == redis.XWAIT_OK
+        finally
+            closed.close()
+        end
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            negotiate(engine, listener)
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

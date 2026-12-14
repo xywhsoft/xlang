@@ -1,0 +1,73 @@
+import "xredis" as redis
+
+// A local TCP peer answers one command. No Redis installation is needed.
+func ping(NetEngine engine, TcpListener listener)
+    auto client = redis.Client.connect(engine, listener.localAddress())
+    try
+        auto request = redis.Request.allocate()
+        try
+            auto accepted = client.callAsync([b"PING"], -1, 5000, request)
+            if accepted == redis.XREDIS_ADMISSION_ERROR then request.raiseAdmissionError() end
+            assert accepted == redis.XREDIS_ADMISSION_ACCEPTED
+
+            // TCP can split the 14-byte command across several reads.
+            auto peer = listener.accept(5000)
+            try
+                bytes wire = b""
+                while wire.length < 14
+                    bytes chunk = peer.recv(14 - wire.length, 5000)
+                    assert chunk.length > 0
+                    wire = wire + chunk
+                end
+                assert wire == b"*1\r\n$4\r\nPING\r\n"
+                assert peer.send(Buffer(b"+PONG\r\n")) == NetStatus.ok
+
+                assert request.waitFor(5000) == redis.XWAIT_OK
+                auto done, result = request.poll()
+                assert done == 1 and result.Status == redis.XREDIS_REQUEST_OK
+                auto reply = request.reply()
+                if reply == null then throw RuntimeError "missing PONG" end
+                try
+                    // reply() retains its own reference.
+                    request.clear()
+                    auto node, text = reply.get(reply.info().Root)
+                    assert node.Type == redis.XREDIS_REPLY_SIMPLE_STRING
+                    assert (text ?? b"") == b"PONG"
+                    println("PING -> PONG")
+                finally
+                    reply.release()
+                end
+            finally
+                peer.close()
+            end
+        finally
+            request.close()
+        end
+    finally
+        client.close()
+        auto closed = client.closed()
+        client.release()
+        try
+            assert closed.waitFor(5000) == redis.XWAIT_OK
+        finally
+            closed.close()
+        end
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            ping(engine, listener)
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

@@ -1,0 +1,131 @@
+import "xredis" as redis
+
+func expect(TcpStream peer, bytes expected)
+    bytes wire = b""
+    while wire.length < expected.length
+        bytes chunk = peer.recv(expected.length - wire.length, 5000)
+        assert chunk.length > 0
+        wire = wire + chunk
+    end
+    assert wire == expected
+end
+
+func send(TcpStream peer, bytes data)
+    assert peer.send(Buffer(data)) == NetStatus.ok
+end
+
+func synchronous(redis.Client retained) as func() as int
+    return func() as int
+        auto request = redis.Request.allocate()
+        try
+            assert retained.call([b"PING", b"unused"], 1, 5000, request) == redis.XREDIS_ADMISSION_ACCEPTED
+            auto done, result = request.poll()
+            assert done == 1 and result.Status == redis.XREDIS_REQUEST_OK
+            assert result.Delivery == redis.XREDIS_REPLIED and result.HasReply and not result.HasCause
+            auto reply = request.reply()
+            if reply == null then throw RuntimeError "sync reply missing" end
+            request.close()
+            auto item, text = reply.get(c_size(0))
+            reply.release()
+            assert (text ?? b"") == b"PONG"
+        finally
+            retained.release()
+        end
+        return 42
+    end
+end
+
+func exercise(NetEngine engine, TcpListener listener)
+    auto config = redis.Client.configInit()
+    assert config.MaxRequests == c_size(1024) and config.DrainTimeout == 5000
+    assert config.Replies.Reader.Protocol == redis.XREDIS_RESP3
+    config.ReadBytes = c_size(3)
+    config.ReadFrames = c_size(1)
+    auto client = redis.Client.connect(engine, listener.localAddress(), uint64(1), config)
+    auto ready = client.ready()
+    auto closed = client.closed()
+    auto peer = listener.accept(5000)
+    assert ready.waitFor(5000) == redis.XWAIT_OK
+    auto started, setup = ready.poll()
+    assert started == 1 and setup.Status == redis.XREDIS_READY_OK
+    assert not setup.Negotiated and not setup.HasHello and setup.Protocol == redis.XREDIS_PROTOCOL_UNKNOWN
+    assert ready.hello() == null and closed.waitFor(0) == redis.XWAIT_TIMEOUT
+    ready.raiseCause()
+    auto extra = client.retain()
+    extra.release()
+    assert client.info().State == redis.XREDIS_CLIENT_OPEN and client.takePush() == null
+    auto worker = thread(synchronous(client.retain()))
+    expect(peer, b"*1\r\n$4\r\nPING\r\n")
+    send(peer, b"+PONG\r\n")
+    assert worker.waitTimeout(10000) and worker.wait() and worker.exitCode() == 42
+
+    auto first = redis.Request.allocate()
+    auto second = redis.Request.allocate()
+    assert client.callAsync([b"ECHO", b"A\x00B"], -1, 5000, first) == redis.XREDIS_ADMISSION_ACCEPTED
+    assert client.callAsync([b"GET", b"absent"], -1, 5000, second) == redis.XREDIS_ADMISSION_ACCEPTED
+    expect(peer, b"*2\r\n$4\r\nECHO\r\n$3\r\nA\x00B\r\n*2\r\n$3\r\nGET\r\n$6\r\nabsent\r\n")
+    auto pending, empty = first.poll()
+    assert pending == 0 and not empty.HasReply and first.waitFor(0) == redis.XWAIT_TIMEOUT
+    // Rejected slot reuse cannot replace the first operation.
+    assert client.callAsync([b"PING"], -1, 5000, first) == redis.XREDIS_ADMISSION_ERROR
+    bool busy = false
+    try
+        first.raiseAdmissionError()
+    catch Error error
+        busy = error.code == redis.XREDIS_CLIENT_STATE
+    end
+    assert busy
+    send(peer, b">2\r\n+message\r\n:9\r\n$3\r\nA\x00B\r\n-ERR no value\r\n")
+    assert second.waitFor(5000) == redis.XWAIT_OK
+    auto complete, failed = second.poll()
+    assert complete == 1 and failed.Status == redis.XREDIS_REQUEST_SERVER_ERROR and failed.HasReply
+    assert failed.Delivery == redis.XREDIS_REPLIED
+    auto failure = second.reply()
+    if failure == null then throw RuntimeError "error reply missing" end
+    second.close()
+    auto tag, body = failure.get(c_size(0))
+    assert tag.Type == redis.XREDIS_REPLY_SIMPLE_ERROR and (body ?? b"") == b"ERR no value"
+    failure.release()
+    auto push = client.takePush()
+    if push == null then throw RuntimeError "push missing" end
+    assert client.takePush() == null
+    auto response = first.reply()
+    if response == null then throw RuntimeError "binary response missing" end
+    first.clear()
+    assert client.call([b"PING"], -1, 0, first) == redis.XREDIS_ADMISSION_ACCEPTED
+    auto timed, timeout = first.poll()
+    assert timed == 1 and timeout.Status == redis.XREDIS_REQUEST_TIMEOUT
+    assert timeout.Delivery == redis.XREDIS_NOT_SENT and not timeout.HasReply and first.reply() == null
+    first.close()
+    client.close()
+    client.close()
+    assert closed.waitFor(5000) == redis.XWAIT_OK
+    auto info = client.info()
+    assert info.State == redis.XREDIS_CLIENT_CLOSED and info.Requests == c_size(0)
+    assert info.CommandBytes == c_size(0) and info.Completed == info.Accepted
+    client.release()
+    peer.close()
+    closed.close()
+    ready.close()
+    auto node, text = response.get(c_size(0))
+    assert (text ?? b"") == b"A\x00B"
+    response.release()
+    auto message, unused = push.get(c_size(0))
+    assert message.Type == redis.XREDIS_REPLY_PUSH
+    push.release()
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    try
+        exercise(engine, listener)
+    finally
+        listener.close()
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xredis sync, async, pipeline, push and independent references passed")
+    return 0
+end

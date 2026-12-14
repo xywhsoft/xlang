@@ -1,6 +1,6 @@
-# xredis 命令与回复
+# xredis 命令、回复与 TCP 客户端
 
-从 `import "xredis" as redis` 开始。当前候选使用上游 `xredis_command`、`xredis_reader` 和 `xredis_reply` 三个模块。六个示例均可离线运行，无需 Redis 实例。旧 `redis` 的动态回复接口和在线命令仍在迁移范围内。
+从 `import "xredis" as redis` 开始。当前候选使用上游 `xredis_command`、`xredis_reader`、`xredis_reply` 和 `xredis_client` 四个模块。前六个示例只处理内存中的数据，后两个在本机回环地址分配临时端口，均无需安装 Redis。旧 `redis` 的动态回复接口和快捷命令仍在迁移范围内。
 
 ## 按顺序练习
 
@@ -11,6 +11,8 @@
 4. [连续两条回复](examples/reply_pipeline.xl) 把每次的工作量限定到三个字节，用 `consumed` 推进偏移。预期输出 `sum 83`。
 5. [遍历映射](examples/reply_map.xl) 保留重复键，按顺序输出 `k 1` 和 `k 2`。
 6. [按事件处理](examples/read_events.xl) 只在回调内读取正文，累计各段长度。预期输出 `payload bytes 5`。
+7. [发送 PING](examples/client_ping.xl) 异步提交一条命令，分段接收并核对请求，返回回复。清空请求后继续读取回复，输出 `PING -> PONG`。
+8. [协商 RESP3](examples/client_hello.xl) 校验握手命令，返回含服务名、版本和协议号的映射，读取协商结果并输出 `HELLO 3`。
 
 在仓库根目录使用源码候选时，指定包含本包的目录。下面用 PowerShell 保留原有包搜索路径设置。
 
@@ -24,6 +26,8 @@ try {
     ./release/win_x64/xl.exe run lib/bindings/xredis/examples/reply_pipeline.xl
     ./release/win_x64/xl.exe run lib/bindings/xredis/examples/reply_map.xl
     ./release/win_x64/xl.exe run lib/bindings/xredis/examples/read_events.xl
+    ./release/win_x64/xl.exe run lib/bindings/xredis/examples/client_ping.xl
+    ./release/win_x64/xl.exe run lib/bindings/xredis/examples/client_hello.xl
 } finally {
     $env:XLANG_PACKAGE_PATH = $old
 }
@@ -62,6 +66,27 @@ try {
 
 `Reader.open(callback)` 或 `Reader.open(config, callback)` 持有回调到关闭。回调可读 `info()`，不能重入 `feed`、`reset`、`finish` 或 `close`。事件仅在回调内有效。`event.data()` 按需复制该段字节。`Reader.feed` 直接返回状态，`consumed` 保留本次已消费数。返回 `XREDIS_READ_PAUSE` 后该事件已交付，必须用未消费的后缀恢复，即使剩下零字节。协议、资源限制或回调失败后丢弃半成品并重置读取器。
 
+## 使用 TCP 客户端
+
+先启动 `NetEngine`，传入数字地址 `NetAddress`。`Client.connect(engine, remote)` 只建立连接。`Client.connectInit(engine, remote)` 默认要求 RESP3，业务命令会等初始化成功才发送。两种连接均可指定第三个参数 `uint64` 亲和值和 `Client.configInit()` 得到的配置。这里不做域名解析、TLS、重连或重放。
+
+需要自定义握手时，把 `Client.initConfigInit()` 得到的设置放在连接配置之后，也可以省去连接配置。随后按顺序传入用户名、密码和客户端名三个 `bytes`，默认均为空。设置对应的 `Flags` 标明有意使用的字段，包括显式空值和数据库 0。只在建立连接时借用这三个输入。配置中的 `Size` 由初始化方法填写。选择 `XREDIS_INIT_AUTO` 时只有服务端明确不支持协议或 HELLO 才允许降级。检查 `ready().waitFor(...)`、`poll()` 返回的状态与 `Downgraded`，按需取得 `hello()` 的独立引用。用完关闭这个就绪观察对象。
+
+用 `Request.allocate()` 准备一个结果位置，调用 `client.callAsync(args, -1, timeout, request)`。第二个参数是参数个数，-1 表示全部。第三个参数为毫秒，-1 无限等待，0 立即到期。`call` 同步等待请求完成，不能在同一引擎的工作线程上调用。
+
+| 提交结果 | 下一步 |
+| --- | --- |
+| `XREDIS_ADMISSION_ACCEPTED` | 用 `request.waitFor(ms)` 等待，返回 `XWAIT_TIMEOUT` 只表示本次等待超时。用 `poll()` 读取完成标记和结果 |
+| `XREDIS_ADMISSION_OVERLOADED` | 当前没有容量。先处理已有请求，再决定是否提交 |
+| `XREDIS_ADMISSION_CLOSED` | 连接已关闭，未提交新请求 |
+| `XREDIS_ADMISSION_ERROR` | 用 `request.raiseAdmissionError()` 抛出提交诊断。原有请求仍保留 |
+
+`poll()` 的第一项为 0 表示空位置或未完成，1 表示有结果，-1 表示读取结果失败。仅在 1 时使用第二项。`Status` 区分成功、服务端错误、超时和取消等结果。`Delivery` 区分未发送、可能已执行和已回复。调用 `cancel()` 后继续等待终态，已发送的请求仍占用队列位置直到其回复被排空或连接关闭。处理 `HasCause` 时调用 `raiseCause()`。服务端错误也可以有回复。
+
+`request.reply()` 和 `ready.hello()` 为非空回复增加独立引用，`client.takePush()` 转交一条推送，队列为空时返回 `null`。每条引用最后调用 `release()`。请求位置限定在创建线程使用。`clear()` 放下旧结果以便复用，`close()` 释放位置，两者都不会取消已提交的请求。
+
+跨线程使用连接前先 `client.retain()`，每个持有者独立 `release()`。所有持有者共享同一条连接，任意一方的 `close()` 都会发起关闭。最后一个引用释放时也会请求关闭。正常退出时显式 `close()`，等待 `closed()` 返回的观察对象完成，释放观察对象与连接，最后关闭并等待引擎退出。在卸载原生模块前必须等到引擎工作线程退出。
+
 ## 源码来源
 
-`vendor/xredis.h` 和 `vendor/LICENSE` 是 XRT 的原始合并头和 MIT 许可证。锁定版本为 `4dec969e`，复核 `9d278380` 时产品源码树和两个合并头均未变化。包版本标识用于 xlang 发行格式。
+`vendor/xredis.h` 和 `vendor/LICENSE` 是 XRT 的原始合并头和 MIT 许可证。锁定版本为 `4dec969e`，复核 `cbc49652` 时产品源码树和两个合并头均未变化。包版本标识用于 xlang 发行格式。

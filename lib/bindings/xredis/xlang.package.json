@@ -6,10 +6,15 @@
   "kind": "xlang-extlib",
   "artifact": {
     "kind": "source",
-    "cSources": ["native/xredis.c", "native/reply.c", "native/reader.c"],
-    "xlSources": ["src/command.xl", "src/reply.xl", "src/reader.xl"],
+    "cSources": ["native/xredis.c", "native/reply.c", "native/reader.c", "native/client.c"],
+    "xlSources": ["src/command.xl", "src/reply.xl", "src/reader.xl", "src/client.xl"],
     "includeDirs": ["include"],
-    "xrtModules": ["XRT_MODULE_CORE", "XRT_MODULE_ATOMIC", "XRT_MODULE_NUMBER_FLOAT"]
+    "runtimeSymbols": ["xl6ExecutionResourceEnterV1", "xl6ExecutionResourceLeaveV1",
+                       "xl6NativeHandleAccessBeginV1", "xl6NativeHandleAccessEndV1",
+                       "xl6NetAddressHandlePolicyV1Get", "xl6NetEngineHandlePolicyV1Get"],
+    "xrtModules": ["XRT_MODULE_CORE", "XRT_MODULE_ATOMIC", "XRT_MODULE_NUMBER_FLOAT",
+                   "XRT_MODULE_NUMBER_INTEGER", "XRT_MODULE_NET_TCP", "XRT_MODULE_FUTURE",
+                   "XRT_MODULE_VALUE_CONTAINER"]
   },
   "links": [],
   "loadlibs": [],

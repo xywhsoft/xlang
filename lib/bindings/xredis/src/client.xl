@@ -1,0 +1,196 @@
+export const c_uint XREDIS_CLIENT_CONNECTING = 0
+export const c_uint XREDIS_CLIENT_OPEN = 1
+export const c_uint XREDIS_CLIENT_CLOSING = 2
+export const c_uint XREDIS_CLIENT_CLOSED = 3
+
+export const c_uint XREDIS_REQUEST_OK = 0
+export const c_uint XREDIS_REQUEST_SERVER_ERROR = 1
+export const c_uint XREDIS_REQUEST_TIMEOUT = 2
+export const c_uint XREDIS_REQUEST_CANCELLED = 3
+export const c_uint XREDIS_REQUEST_CLOSED = 4
+export const c_uint XREDIS_REQUEST_DISCONNECTED = 5
+export const c_uint XREDIS_REQUEST_PROTOCOL = 6
+export const c_uint XREDIS_REQUEST_LIMIT = 7
+export const c_uint XREDIS_REQUEST_MEMORY = 8
+export const c_uint XREDIS_REQUEST_INITIALIZATION = 9
+
+export const c_uint XREDIS_NOT_SENT = 0
+export const c_uint XREDIS_MAY_HAVE_EXECUTED = 1
+export const c_uint XREDIS_REPLIED = 2
+
+export const c_int XREDIS_ADMISSION_ERROR = -1
+export const c_int XREDIS_ADMISSION_ACCEPTED = 0
+export const c_int XREDIS_ADMISSION_OVERLOADED = 1
+export const c_int XREDIS_ADMISSION_CLOSED = 2
+
+export const c_uint XREDIS_CLIENT_ARGUMENT = 3001
+export const c_uint XREDIS_CLIENT_STATE = 3002
+export const c_uint XREDIS_CLIENT_COMMAND_MODE = 3003
+export const c_uint XREDIS_CLIENT_INITIALIZATION_FAILED = 3004
+
+export const c_uint XREDIS_INIT_AUTO = 0
+export const c_uint XREDIS_INIT_RESP2 = 2
+export const c_uint XREDIS_INIT_RESP3 = 3
+
+export const c_uint XREDIS_INIT_AUTH = 1
+export const c_uint XREDIS_INIT_USERNAME = 2
+export const c_uint XREDIS_INIT_SETNAME = 4
+export const c_uint XREDIS_INIT_SELECT = 8
+export const c_uint XREDIS_INIT_CLUSTER_READONLY = 128
+
+export const c_uint XREDIS_PROTOCOL_UNKNOWN = 0
+
+export const c_uint XREDIS_INIT_NONE = 0
+export const c_uint XREDIS_INIT_HELLO = 1
+export const c_uint XREDIS_INIT_AUTHENTICATE = 2
+export const c_uint XREDIS_INIT_NAME = 3
+export const c_uint XREDIS_INIT_DATABASE = 4
+export const c_uint XREDIS_INIT_DONE = 5
+export const c_uint XREDIS_INIT_ROLE = 6
+export const c_uint XREDIS_INIT_READONLY = 7
+
+export const c_uint XREDIS_READY_OK = 0
+export const c_uint XREDIS_READY_AUTH_FAILED = 1
+export const c_uint XREDIS_READY_UNSUPPORTED = 2
+export const c_uint XREDIS_READY_SERVER_ERROR = 3
+export const c_uint XREDIS_READY_PROTOCOL = 4
+export const c_uint XREDIS_READY_TIMEOUT = 5
+export const c_uint XREDIS_READY_CLOSED = 6
+export const c_uint XREDIS_READY_DISCONNECTED = 7
+export const c_uint XREDIS_READY_LIMIT = 8
+export const c_uint XREDIS_READY_MEMORY = 9
+export const c_uint XREDIS_READY_ROLE_MISMATCH = 10
+
+export extern "xnetstreamconfig" struct StreamConfig @header("xlang_xredis_client.h")
+    c_size ReadSize
+    c_size ReadLimit
+    c_size WriteHighWater
+    c_size WriteLowWater
+    c_size WriteLimit
+    int64 ConnectTimeout
+    c_uint ReadMode
+    bool NoDelay
+    bool KeepAlive
+end
+
+export extern "xredisclientconfig" struct ClientConfig @header("xlang_xredis_client.h")
+    c_size Size
+    StreamConfig Stream
+    ReplyReaderConfig Replies
+    c_size MaxRequests
+    c_size MaxCommandBytes
+    c_size MaxCommandBytesTotal
+    c_size MaxInFlight
+    c_size MaxPushes
+    c_size MaxPushBytes
+    c_size WorkRequests
+    c_size ReadBytes
+    c_size ReadFrames
+    int64 DrainTimeout
+end
+
+export extern "XL6RedisClientInitConfig" struct ClientInitConfig @header("xlang_xredis_client.h")
+    c_size Size
+    c_uint Mode
+    c_uint Flags
+    c_uint Database
+    int64 Timeout
+    c_size MaxWireBytes
+end
+
+export extern "xredisclientinfo" struct ClientInfo @header("xlang_xredis_client.h")
+    c_size Size
+    c_uint State
+    c_size Requests
+    c_size CommandBytes
+    c_size Pushes
+    c_size PushBytes
+    uint64 Accepted
+    uint64 Rejected
+    uint64 Completed
+    uint64 DiscardedReplies
+    c_uint CloseStatus
+    bool Ready
+    c_uint Protocol
+    bool Negotiated
+    bool Downgraded
+    c_uint InitStep
+    c_size InitBytes
+end
+
+export extern "XL6RedisRequestResult" struct RequestResult @header("xlang_xredis_client.h")
+    c_uint Status
+    c_uint Delivery
+    bool HasReply
+    bool HasCause
+end
+
+export extern "XL6RedisReadyResult" struct ReadyResult @header("xlang_xredis_client.h")
+    c_uint Status
+    c_uint Step
+    c_uint Protocol
+    bool Negotiated
+    bool Downgraded
+    bool HasHello
+    bool HasCause
+end
+
+export const c_int XWAIT_ERROR = -1
+export const c_int XWAIT_OK = 0
+export const c_int XWAIT_TIMEOUT = 1
+export const c_int XWAIT_CANCELLED = 2
+export const c_int XWAIT_CLOSED = 3
+
+extern "xl6RedisClientRelease" @header("xlang_xredis_client.h") @no_raise @nonblocking @c_result("local_drop") func _releaseClient(Client client)
+extern "xl6RedisRequestDestroy" @header("xlang_xredis_client.h") @no_raise @nonblocking @c_result("local_drop") func _destroyRequest(Request request)
+extern "xrtFutureDestroy" @header("xlang_xredis_client.h") @no_raise @nonblocking @c_result("local_drop") func _destroyReady(Ready ready)
+extern "xrtFutureDestroy" @header("xlang_xredis_client.h") @no_raise @nonblocking @c_result("local_drop") func _destroyClosed(Closed closed)
+
+export extern "xfuture*" class Closed @header("xlang_xredis_client.h") @lifetime("owned") @policy("xl6RedisClosedPolicy")
+    native point handle
+    extern "xrtFutureWaitFor" @no_raise func waitFor(int64 timeout=-1) as c_int
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "xfuture*" class Ready @header("xlang_xredis_client.h") @lifetime("owned") @policy("xl6RedisReadyPolicy")
+    native point handle
+    extern "xrtFutureWaitFor" @no_raise func waitFor(int64 timeout=-1) as c_int
+    extern "xl6RedisReadyPoll" @no_raise @c_outputs(-1,1) func poll() as (c_int,ReadyResult)
+    extern "xl6RedisReadyHello" @no_raise @c_result("owned_view") @factory(1,0,_releaseReply) func hello() as Reply?
+    extern "xl6RedisReadyRaiseCause" @no_raise @c_result("bool_status") func raiseCause()
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "XL6RedisRequest*" class Request @header("xlang_xredis_client.h") @lifetime("owned") @policy("xl6RedisRequestPolicy")
+    native point handle
+    static extern "xl6RedisRequestAllocate" @no_raise @c_result("owned_view") @factory(0,0,_destroyRequest) func allocate() as Request
+    extern "xl6RedisRequestWaitFor" @no_raise func waitFor(int64 timeout=-1) as c_int
+    extern "xl6RedisRequestCancel" @no_raise func cancel() as bool
+    extern "xl6RedisRequestPoll" @no_raise @c_outputs(-1,1) func poll() as (c_int,RequestResult)
+    extern "xl6RedisRequestReply" @no_raise @c_result("owned_view") @factory(1,0,_releaseReply) func reply() as Reply?
+    extern "xl6RedisRequestRaiseAdmissionError" @no_raise @c_result("bool_status") func raiseAdmissionError()
+    extern "xl6RedisRequestRaiseCause" @no_raise @c_result("bool_status") func raiseCause()
+    extern "xl6RedisRequestClear" @no_raise func clear()
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "XL6RedisClient*" class Client @header("xlang_xredis_client.h") @lifetime("owned") @policy("xl6RedisClientPolicy")
+    native point handle
+    static extern "xl6RedisClientConfigInit" @no_raise @c_output(0,1) func configInit() as ClientConfig
+    static extern "xl6RedisClientInitConfigInit" @no_raise @c_output(0,1) func initConfigInit() as ClientInitConfig
+    static extern "xl6RedisClientConnect" @no_raise @c_null(3,"const xredisclientconfig*") @c_result("owned_view") @factory(4,0,_releaseClient) func connect(NetEngine engine, NetAddress remote, uint64 affinity=0) as Client
+    static extern "xl6RedisClientConnect" @no_raise @c_ref(3) @c_result("owned_view") @factory(4,0,_releaseClient) func connect(NetEngine engine, NetAddress remote, uint64 affinity, ClientConfig config) as Client
+    static extern "xl6RedisClientConnectInitDefault" @no_raise @c_null(3,"const xredisclientconfig*") @c_result("owned_view") @factory(4,0,_releaseClient) func connectInit(NetEngine engine, NetAddress remote, uint64 affinity=0) as Client
+    static extern "xl6RedisClientConnectInitDefault" @no_raise @c_ref(3) @c_result("owned_view") @factory(4,0,_releaseClient) func connectInit(NetEngine engine, NetAddress remote, uint64 affinity, ClientConfig config) as Client
+    static extern "xl6RedisClientConnectInit" @no_raise @c_null(3,"const xredisclientconfig*") @c_ref(3) @c_bytes_view(4) @c_bytes_view(5) @c_bytes_view(6) @c_result("owned_view") @factory(8,0,_releaseClient) func connectInit(NetEngine engine, NetAddress remote, uint64 affinity, ClientInitConfig init, bytes username=b"", bytes password=b"", bytes name=b"") as Client
+    static extern "xl6RedisClientConnectInit" @no_raise @c_ref(3) @c_ref(4) @c_bytes_view(5) @c_bytes_view(6) @c_bytes_view(7) @c_result("owned_view") @factory(8,0,_releaseClient) func connectInit(NetEngine engine, NetAddress remote, uint64 affinity, ClientConfig config, ClientInitConfig init, bytes username=b"", bytes password=b"", bytes name=b"") as Client
+    extern "xl6RedisClientRetain" @no_raise @c_result("owned_view") @factory(1,0,_releaseClient) func retain() as Client
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func release()
+    extern "xl6RedisClientReady" @no_raise @c_result("owned_view") @factory(1,0,_destroyReady) func ready() as Ready
+    extern "xl6RedisClientClosed" @no_raise @c_result("owned_view") @factory(1,0,_destroyClosed) func closed() as Closed
+    extern "xl6RedisClientInfo" @no_raise @c_output(1,1) @c_output_size(1,"Size") func info() as ClientInfo
+    extern "xl6RedisClientClose" @no_raise @c_result("bool_status") func close()
+    extern "xl6RedisClientTakePush" @no_raise @c_result("owned_view") @factory(1,0,_releaseReply) func takePush() as Reply?
+    extern "xl6RedisClientCall" @no_raise @c_array_group(1,0,1,"size_t",1) @c_array_record(1,"xbytesview") @c_array_span_field(1,"Data","Size",0,"const uint8_t*","size_t") func call(array<bytes> arguments, int count, int64 timeout, Request result) as c_int
+    extern "xl6RedisClientCallAsync" @no_raise @c_array_group(1,0,1,"size_t",1) @c_array_record(1,"xbytesview") @c_array_span_field(1,"Data","Size",0,"const uint8_t*","size_t") func callAsync(array<bytes> arguments, int count, int64 timeout, Request result) as c_int
+end

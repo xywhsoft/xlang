@@ -1,4 +1,4 @@
-"""Guard the Redis codec surface independently of execution or a release tree."""
+"""Guard the Redis binding surface independently of execution or a release tree."""
 
 import json
 from pathlib import Path
@@ -38,9 +38,11 @@ class RedisMappingTests(unittest.TestCase):
 
     def test_upstream_subset(self):
         mapping, constants, records = self.audit()
-        self.assertEqual(len(mapping), 21)
-        self.assertEqual(len(constants), 55)
-        self.assertEqual(sum(map(len, records.values())), 55)
+        self.assertEqual(len(mapping), 34)
+        self.assertEqual(len(constants), 108)
+        self.assertEqual(sum(map(len, records.values())), 105)
+        self.assertEqual(mapping["xredisClientCallAsync"], "Client.callAsync")
+        self.assertEqual(mapping["xredisClientClose"], "Client.close")
         self.assertEqual(mapping["xredisReaderCreate"], "Reader.open")
         self.assertEqual(mapping["xredisReplyRelease"], "Reply.release")
 
@@ -52,6 +54,11 @@ class RedisMappingTests(unittest.TestCase):
     def test_float_dependency_missing(self):
         self.manifest["artifact"]["xrtModules"].remove("XRT_MODULE_NUMBER_FLOAT")
         with self.assertRaises(ValueError):
+            self.audit()
+
+    def test_execution_scope_missing(self):
+        self.manifest["artifact"]["runtimeSymbols"].remove("xl6ExecutionResourceLeaveV1")
+        with self.assertRaisesRegex(ValueError, "runtime symbols"):
             self.audit()
 
     def test_reply_call(self):
@@ -80,6 +87,33 @@ class RedisMappingTests(unittest.TestCase):
 
     def test_borrowed_bytes(self):
         self.reject("src/reply.xl", '@c_output_view(3,"bytes")', "")
+
+    def test_admission(self):
+        self.reject("native/client.c", "xredisClientCallAsync(", "xredisClientCall(")
+
+    def test_close_is_not_release(self):
+        self.reject("src/client.xl", '"xl6RedisClientClose"', '"xl6RedisClientRelease"')
+
+    def test_single_owner(self):
+        self.reject("native/client.c", "1, XMEMORY_ACQ_REL) == 1", "1, XMEMORY_ACQ_REL) != 1")
+
+    def test_hello_retained(self):
+        self.reject("native/client.c", "xl6RedisReplyRetain(result->Hello, output)", "0")
+
+    def test_credential_view_order(self):
+        self.reject("native/client.c", "username, password,", "password, username,")
+
+    def test_stream_fields(self):
+        self.reject("src/client.xl", "bool NoDelay", "bool Delay")
+
+    def test_deadline(self):
+        self.reject("native/client.c", "count, timeout, &request->Future", "count, -1, &request->Future")
+
+    def test_outcome(self):
+        self.reject("native/client.c", "result->Delivery,", "result->Status,")
+
+    def test_native_wait_status(self):
+        self.reject("src/client.xl", "XWAIT_TIMEOUT = 1", "XWAIT_TIMEOUT = 0")
 
 
 if __name__ == "__main__":

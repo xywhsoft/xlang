@@ -1,0 +1,115 @@
+import "xredis" as redis
+
+extern "RedisSample" struct Sample @header("client_reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xredisSampleHeap" @header("client_reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xredisSampleClient" @header("client_reference.h") @no_raise @c_output(4,1) func reference(NetEngine engine, NetAddress address, c_size count, bool info) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func server(TcpListener listener, int count) as func() as int
+    return func() as int
+        auto peer = listener.accept(10000)
+        auto pong = Buffer(b"+PONG\r\n")
+        for i in range(count)
+            bytes wire = peer.recv(14, 5000)
+            while wire.length < 14
+                bytes chunk = peer.recv(14 - wire.length, 5000)
+                assert chunk.length > 0
+                wire = wire + chunk
+            end
+            assert wire == b"*1\r\n$4\r\nPING\r\n"
+            assert peer.send(pong) == NetStatus.ok
+        end
+        peer.close()
+        return count
+    end
+end
+
+func shutdownClient(redis.Client client)
+    client.close()
+    auto closed = client.closed()
+    assert closed.waitFor(5000) == redis.XWAIT_OK
+    closed.close()
+end
+
+func report(int count, c_double elapsed, Sample before, Sample after)
+    assert elapsed >= 0
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func measure(NetEngine engine, NetAddress address, int count, bool native, bool info)
+    if native then
+        auto sample = reference(engine, address, c_size(count), info)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+    elseif info then
+        auto client = redis.Client.connect(engine, address)
+        shutdownClient(client)
+        auto before = heap()
+        auto start = now()
+        for i in range(count)
+            auto state = client.info()
+            assert state.State == redis.XREDIS_CLIENT_CLOSED and state.Requests == c_size(0)
+        end
+        auto elapsed = now() - start
+        auto after = heap()
+        client.release()
+        report(count, elapsed, before, after)
+    else
+        array<bytes> command = [b"PING"]
+        auto before = heap()
+        auto start = now()
+        auto client = redis.Client.connect(engine, address)
+        auto request = redis.Request.allocate()
+        for i in range(count)
+            assert client.call(command, 1, 5000, request) == redis.XREDIS_ADMISSION_ACCEPTED
+            auto done, result = request.poll()
+            assert done == 1 and result.Status == redis.XREDIS_REQUEST_OK and result.Delivery == redis.XREDIS_REPLIED
+            auto reply = request.reply()
+            if reply == null then throw RuntimeError "expected PONG" end
+            auto node, text = reply.get(c_size(0))
+            assert node.Type == redis.XREDIS_REPLY_SIMPLE_STRING and (text ?? b"") == b"PONG"
+            reply.release()
+            request.clear()
+        end
+        request.close()
+        shutdownClient(client)
+        client.release()
+        auto elapsed = now() - start
+        auto after = heap()
+        report(count, elapsed, before, after)
+    end
+end
+
+func batch(NetEngine engine, bool native, bool info, int count)
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto address = listener.localAddress()
+    if info then
+        measure(engine, address, count, native, true)
+    else
+        auto worker = thread(server(listener, count))
+        measure(engine, address, count, native, false)
+        assert worker.waitTimeout(10000) and worker.wait() and worker.exitCode() == count
+    end
+    listener.close()
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    assert args[3] == "ping" or args[3] == "closedInfo"
+    bool native = args[1] == "c"
+    bool info = args[3] == "closedInfo"
+    int count = int(args[2])
+    assert count > 0 and count <= 1000
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    batch(engine, native, info, 1)
+    batch(engine, native, info, count)
+    engine.close()
+    assert engine.wait(5000)
+    return 0
+end

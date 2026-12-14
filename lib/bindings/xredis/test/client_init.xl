@@ -1,0 +1,125 @@
+import "xredis" as redis
+
+func expect(TcpStream peer, bytes expected)
+    bytes wire = b""
+    while wire.length < expected.length
+        bytes chunk = peer.recv(expected.length - wire.length, 5000)
+        assert chunk.length > 0
+        wire = wire + chunk
+    end
+    assert wire == expected
+end
+
+func send(TcpStream peer, bytes data)
+    assert peer.send(Buffer(data)) == NetStatus.ok
+end
+
+func managed(NetEngine engine, TcpListener listener, bool downgrade, bool reject, bool malformed=false)
+    auto config = redis.Client.configInit()
+    auto init = redis.Client.initConfigInit()
+    assert init.Mode == redis.XREDIS_INIT_RESP3 and init.MaxWireBytes == c_size(65536) and init.Timeout == 5000
+    if downgrade then
+        init.Mode = redis.XREDIS_INIT_AUTO
+        init.Flags = redis.XREDIS_INIT_SETNAME | redis.XREDIS_INIT_SELECT
+    end
+    auto remote = listener.localAddress()
+    auto client = connectManaged(engine, remote, config, init, downgrade, reject, malformed)
+    auto ready = client.ready()
+    auto closed = client.closed()
+    auto peer = listener.accept(5000)
+    auto request = redis.Request.allocate()
+    assert client.callAsync([b"PING"], -1, 5000, request) == redis.XREDIS_ADMISSION_ACCEPTED
+    auto pending, unused = ready.poll()
+    assert pending == 0 and ready.waitFor(0) == redis.XWAIT_TIMEOUT
+    assert not client.info().Ready
+    if downgrade then
+        expect(peer, b"*4\r\n$5\r\nHELLO\r\n$1\r\n3\r\n$7\r\nSETNAME\r\n$4\r\ndemo\r\n")
+        send(peer, b"-NOPROTO unsupported protocol version\r\n")
+        expect(peer, b"*3\r\n$6\r\nCLIENT\r\n$7\r\nSETNAME\r\n$4\r\ndemo\r\n")
+        send(peer, b"+OK\r\n")
+        expect(peer, b"*2\r\n$6\r\nSELECT\r\n$1\r\n0\r\n")
+        send(peer, b"+OK\r\n")
+    else
+        expect(peer, b"*2\r\n$5\r\nHELLO\r\n$1\r\n3\r\n")
+        if malformed then
+            send(peer, b"%2\r\n+server\r\n+redis\r\n+proto\r\n:3\r\n")
+        elseif reject then
+            send(peer, b"-NOPROTO unsupported protocol version\r\n")
+        else
+            send(peer, b"%3\r\n+server\r\n+redis\r\n+version\r\n+fixture\r\n+proto\r\n:3\r\n")
+        end
+    end
+
+    assert ready.waitFor(5000) == redis.XWAIT_OK
+    auto done, status = ready.poll()
+    assert done == 1
+    if reject or malformed then
+        assert status.Status == (malformed ? redis.XREDIS_READY_PROTOCOL : redis.XREDIS_READY_UNSUPPORTED)
+        assert status.Step == redis.XREDIS_INIT_HELLO
+        assert status.HasCause and not status.HasHello and ready.hello() == null
+        assert request.waitFor(5000) == redis.XWAIT_OK
+        auto finished, result = request.poll()
+        assert finished == 1 and result.Status == redis.XREDIS_REQUEST_INITIALIZATION
+        assert result.Delivery == redis.XREDIS_NOT_SENT and not result.HasReply
+        bool reported = false
+        try
+            ready.raiseCause()
+        catch Error failure
+            reported = failure.code == redis.XREDIS_CLIENT_INITIALIZATION_FAILED
+        end
+        assert reported
+    else
+        assert status.Status == redis.XREDIS_READY_OK and status.Step == redis.XREDIS_INIT_DONE
+        assert status.Downgraded == downgrade and status.Negotiated != downgrade
+        assert status.Protocol == (downgrade ? redis.XREDIS_RESP2 : redis.XREDIS_RESP3)
+        assert status.HasHello != downgrade and not status.HasCause and client.info().Ready
+        expect(peer, b"*1\r\n$4\r\nPING\r\n")
+        send(peer, b"+PONG\r\n")
+        assert request.waitFor(5000) == redis.XWAIT_OK
+        auto complete, success = request.poll()
+        assert complete == 1 and success.Status == redis.XREDIS_REQUEST_OK
+    end
+    request.close()
+    client.close()
+    assert closed.waitFor(5000) == redis.XWAIT_OK
+    assert client.info().InitBytes == c_size(0)
+    client.release()
+    peer.close()
+    closed.close()
+
+    // The readiness observer owns the HELLO result independently of the client.
+    auto hello = ready.hello()
+    ready.close()
+    if hello != null then
+        auto root, text = hello.get(hello.info().Root)
+        assert root.Type == redis.XREDIS_REPLY_MAP and not downgrade and not reject
+        hello.release()
+    else
+        assert downgrade or reject or malformed
+    end
+end
+
+func connectManaged(NetEngine engine, NetAddress remote, redis.ClientConfig config, redis.ClientInitConfig init, bool downgrade, bool reject, bool malformed) as redis.Client
+    if downgrade then return redis.Client.connectInit(engine, remote, uint64(0), config, init, b"", b"", b"demo") end
+    if reject then return redis.Client.connectInit(engine, remote, uint64(0), config) end
+    if malformed then return redis.Client.connectInit(engine, remote, uint64(0), init) end
+    return redis.Client.connectInit(engine, remote)
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    try
+        managed(engine, listener, false, false)
+        managed(engine, listener, true, false)
+        managed(engine, listener, false, true)
+        managed(engine, listener, false, false, true)
+    finally
+        listener.close()
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xredis managed negotiation, fallback and setup barrier passed")
+    return 0
+end

@@ -1,4 +1,4 @@
-"""Stage matching static and hosted xredis RESP codec providers in a fresh package slot."""
+"""Stage matching static and hosted xredis providers in a fresh package slot."""
 
 import argparse
 from copy import deepcopy
@@ -10,7 +10,7 @@ import shutil
 from tempfile import TemporaryDirectory
 
 from check_xjwt import ROOT, run, sha256
-from check_xredis import PACKAGE, audit, selected
+from check_xredis import PACKAGE, STREAM_FIELDS, audit, selected
 from xrt_declaration_probe import field_name
 from stage_xjwt_dynamic import exports_from_binary, write_text, xrt_imports
 from stage_xrt_source_package import stage
@@ -20,7 +20,10 @@ HOSTED = PACKAGE / "hosted"
 
 
 def layout(table):
-    lines = []
+    lines = ["    REDIS_TYPE(xnetaddr),", "    REDIS_TYPE(xnetstreamconfig),",
+             *(f"    REDIS_FIELD(xnetstreamconfig, {key})," for key in STREAM_FIELDS),
+             "    REDIS_TYPE(xfutureresult),", "    REDIS_FIELD(xfutureresult, State),",
+             "    REDIS_FIELD(xfutureresult, Value),", "    REDIS_FIELD(xfutureresult, Error),"]
     for name, (row,) in sorted(selected(table["records"]).items()):
         lines.append(f"    REDIS_TYPE({name}),")
         for field in row.get("fieldDeclarations", []):
@@ -86,7 +89,7 @@ def build(package, sdk, host_include, repository, out):
     else:
         table = out / "xredis.map"
         write_text(table, "{\n    global:\n" + "".join(f"        {name};\n" for name in shared_exports) + "    local: *;\n};\n")
-        link = [f"-Wl,-soname,{image.name}", f"-Wl,--version-script={table}", "-Wl,-z,defs"]
+        link = [f"-Wl,-soname,{image.name}", f"-Wl,--version-script={table}", "-Wl,-z,defs", "-lm"]
     run(["gcc", "-shared", hosted, *link, "-o", image], out, env)
     if exports_from_binary(image, out, env) != shared_exports:
         raise ValueError("the shared image exports a different xredis ABI")
@@ -108,7 +111,7 @@ def build(package, sdk, host_include, repository, out):
     variant = static_dir / "xlang.package.json"
     write_text(variant, json.dumps(static, indent=2) + "\n")
     native["cSources"].append("native/host_bootstrap.c")
-    native["runtimeSymbols"] = ["xl6HostXrtResolveV1"]
+    native["runtimeSymbols"].append("xl6HostXrtResolveV1")
     shutil.copy2(HOSTED / "bootstrap.c", package / "native/host_bootstrap.c")
     manifest["links"] = manifest["loadlibs"] = [image.relative_to(package).as_posix()]
     manifest["native"] = {"linkage": "dynamic", "singleton": True, "platform": platform, "version": manifest["version"],
