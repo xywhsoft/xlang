@@ -41,6 +41,7 @@ static void xlsSemDirectMethod(XL6_SemContext* ctx,xls_signature_scope* signatur
 }
 
 #include "analysis/frontend_channel_completion.inc"
+#include "analysis/frontend_future_completion.inc"
 #include "analysis/frontend_container_completion.inc"
 #include "analysis/frontend_string_completion.inc"
 
@@ -48,6 +49,10 @@ static int xlsSemBuiltinMembers(XL6_SemContext* ctx,const XL6_AstNode* concrete,
     XL6_AstNode* query,xls_signature_scope* signature,const XL6_AstNode* assignment,const XL6_AstNode* index)
 {
     XL6_CompletionQuery* q=ctx->completionQuery;
+    if(xl6SemIsFutureLikeTypeName(concrete->text)){
+        if(query->kind==XL6_AST_MEMBER && !assignment && !index)xlsSemFutureMembers(ctx,concrete,query,signature);
+        return 1;
+    }
     if(xl6SemIsChannelTypeName(concrete->text)){
         if(query->kind==XL6_AST_MEMBER && !assignment && !index)xlsSemChannelMembers(ctx,concrete,query,signature);
         return 1;

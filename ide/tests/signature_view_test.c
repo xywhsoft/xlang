@@ -112,6 +112,11 @@ static int verify(void* user)
        selected.iAnchorOffset==7 && selected.iCaretOffset==12 && xuiGetFocusWidget(app.context)==d->editor);
  CHECK(key(&app,XUI_KEY_ESCAPE,0) && !s->wanted && !xideSignatureViewIsOpen(&app));
 
+ const char* futureCall="func read(future<string> pending) as int\n auto next=pending.catch(recover)\n return 0\nend\n";
+ CHECK(prepare(&app,d,futureCall,"catch(recover)",6) && xideSignatureViewAction(&app,XIDE_ACTION_SIGNATURE) && waitHint(&app));
+ CHECK(s->result->count==1 && s->result->items[0].activeParameter==0 &&
+       !strcmp(xuiCodeEditGetText(s->preview),"pending.catch(func(error) as string callback) as future<string>"));
+ CHECK(xuiGetFocusWidget(app.context)==d->editor && key(&app,XUI_KEY_ESCAPE,0) && !s->wanted);
  const char* channelCall="func read(channel<string> pipe) as int\n auto ok=pipe.sendTimeout(\"x\",5)\n return 0\nend\n";
  CHECK(prepare(&app,d,channelCall,"sendTimeout(\"x\",",16) && xideSignatureViewAction(&app,XIDE_ACTION_SIGNATURE) && waitHint(&app));
  CHECK(s->result->count==1 && s->result->items[0].activeParameter==1 &&

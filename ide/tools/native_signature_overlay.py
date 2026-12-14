@@ -91,6 +91,25 @@ def parser(frontend: Path, output: Path) -> tuple[Path, Path, dict]:
     # argument. Classify tokens exactly once, after the entire stream exists.
     reader = reader.replace('static int xl6ParserReadTokens(', 'static int xlsParserReadRawTokens(')
     source = source[:start] + helper + reader + '    return 1;' + source[end:]
+    # Match the parser's member_name_tok without treating a control-flow
+    # keyword elsewhere as an identifier. Both call and cursor scans use it.
+    grammar = (frontend/'src/parser/xl6_parser.y').read_text(encoding='utf8')
+    import re
+    keywords = re.findall(r'^member_name_tok\(A\) ::= (KW_\w+)\(N\)\.', grammar, re.MULTILINE)
+    if not keywords or any(word not in ('KW_AUTO','KW_GET','KW_LET','KW_STATIC','KW_END',
+                                         'KW_THEN','KW_CATCH','KW_FINALLY') for word in keywords):
+        raise ValueError('audit contextual member name tokens in the shared grammar')
+    member = 'static int xl6ParserCompletionToken('
+    pick = 'token.kind==XL6_TK_IDENT&&token.startOffset<=q->offset'
+    if source.count(member)!=1 or source.count(pick)!=1:
+        raise ValueError('audit cursor member token projection')
+    conditions = ' || '.join('kind==XL6_'+word for word in keywords)
+    helper = ('static int xlsCursorIdentifier(XL6_TokenKind kind, XL6_TokenKind previous)\n'
+              '{\n    if(kind==XL6_TK_IDENT)return 1;\n'
+              '    if(previous!=XL6_TK_DOT && previous!=XL6_TK_SAFE_DOT)return 0;\n'
+              '    return ' + conditions + ';\n}\n\n')
+    source = source.replace(member, helper + member)
+    source = source.replace(pick,'xlsCursorIdentifier(token.kind,i ? stream->tokens[i-1].kind : XL6_TK_EOF)&&token.startOffset<=q->offset')
     marker = 'static int xl6ParseSourceInternal('
     assert source.count(marker) == 1
     source = source.replace(marker, '#include "analysis/frontend_signature_parser.inc"\n\n' + marker)

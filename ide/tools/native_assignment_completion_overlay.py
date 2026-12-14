@@ -110,6 +110,18 @@ def derive(source, frontend):
                            '{\n    const char* result;\n' + projected + '    return result;\n}\n\n' + check)
 
     source = share_result(source, 'Channel')
+    source = share_result(source, 'Future')
+    # Enumerate the checker's admitted future calls. Audit any new argument
+    # shapes before showing a guessed signature for a future operation.
+    import re
+    arity = 'static int xl6SemFutureMethodArgCount(const char* name)\n{'
+    start = source.index(arity)
+    body = source[start:source.index('\n}\n', start)]
+    names = re.findall(r'xl6TextEquals\(name, "(\w+)"\)', body)
+    if len(names) != 19 or len(set(names)) != len(names):
+        raise ValueError('audit future method arities and callback shapes')
+    table = 'static const char* const xlsFutureMethods[]={' + ','.join('"' + n + '"' for n in names) + '};\n'
+    source = replace_one(source, arity, table + arity)
     # Class accessors share the existing inheritance and visibility walk.
     field = '   int field=member&&member->kind==XL6_AST_FIELD;'
     source = replace_one(source, field,

@@ -275,6 +275,10 @@ static int verify(void* user)
  CHECK(prepare(&app,xl,indexedArg,"rowOld",3) && invoke(&app) && has(v,"rowLocal") && v->count==1);
  CHECK(key(&app,XUI_KEY_ENTER,0) && strstr(xuiCodeEditGetText(xl->editor),"return g.zzCell[rowLocal] // keep\n"));
  CHECK(key(&app,'Z',XUI_MOD_CTRL) && !strcmp(xuiCodeEditGetText(xl->editor),indexedArg));
+ const char* continuation="func read(future<int> pending) as int\n auto value=pending.then(convert) // keep\n return 0\nend\n";
+ CHECK(prepare(&app,xl,continuation,"then(convert)",2) && invoke(&app) && v->count==1 && has(v,"then"));
+ CHECK(!strcmp(v->items[0].sDetail,"func(func(int) as U) as future<U>") && xuiGetFocusWidget(app.context)==xl->editor);
+ CHECK(key(&app,XUI_KEY_ESCAPE,0) && !strcmp(xuiCodeEditGetText(xl->editor),continuation));
  const char* channelResult="import concurrent\nfunc read(channel<string> pipe,CancellationToken token) as int\n auto p=pipe.recvAsyncUntilCOld(3,token) // keep\n return 0\nend\n";
  CHECK(prepare(&app,xl,channelResult,"recvAsyncUntilCOld",15) && invoke(&app) && v->count==1 && has(v,"recvAsyncUntilCancel"));
  CHECK(!strcmp(v->items[0].sDetail,"func(uint64,CancellationToken) as future<ChannelReceiveResult<string>>"));

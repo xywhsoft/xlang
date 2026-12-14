@@ -58,7 +58,7 @@ static int xlsCompletionCallee(const XL6_ParseTokenStream* stream,size_t first,s
         first=at-1;
         kind=stream->tokens[first-1].kind;
     }
-    if(kind!=XL6_TK_IDENT && kind!=XL6_TK_RPAREN && kind!=XL6_TK_RBRACKET)return 0;
+    if(!xlsCursorIdentifier(kind,first>=2 ? stream->tokens[first-2].kind : XL6_TK_EOF) && kind!=XL6_TK_RPAREN && kind!=XL6_TK_RBRACKET)return 0;
     if(name)*name=first-1;
     return first<2 || (stream->tokens[first-2].kind!=XL6_KW_FUNC && stream->tokens[first-2].kind!=XL6_KW_GET &&
                        stream->tokens[first-2].kind!=XL6_KW_LET);
@@ -134,7 +134,7 @@ static int xlsCompletionOpenSuffix(const XL6_ParseTokenStream* stream,size_t cur
        group->kind!=XL6_TK_SAFE_LBRACKET)return 0;
     if(dot && open==cursor+1)return 1;
     if(dot)++cursor;
-    if(stream->tokens[cursor].kind!=XL6_TK_IDENT)return 0;
+    if(!xlsCursorIdentifier(stream->tokens[cursor].kind,cursor ? stream->tokens[cursor-1].kind : XL6_TK_EOF))return 0;
     if(group->kind!=XL6_TK_LPAREN)return open==cursor+1;
     size_t name;
     return xlsCompletionCallee(stream,open,&name) && name==cursor;
@@ -159,7 +159,7 @@ static int xlsCompleteExpression(XL6_Lexer* lexer,XL6_ParseTokenStream* stream,X
         if(!(i%1024) && xlsFrontendCancelPoll()){query->error="completion scan cancelled";return 0;}
         const XL6_Token* token=&stream->tokens[i];
         if(cursor==SIZE_MAX){
-            if((token->kind==XL6_TK_IDENT && token->startOffset<=query->offset && query->offset<=token->endOffset) ||
+            if((xlsCursorIdentifier(token->kind,i ? stream->tokens[i-1].kind : XL6_TK_EOF) && token->startOffset<=query->offset && query->offset<=token->endOffset) ||
                ((token->kind==XL6_TK_DOT || token->kind==XL6_TK_SAFE_DOT) && token->endOffset==query->offset))
                 cursor=i;
             else if(i && (token->kind==XL6_TK_EOF || token->startOffset>=query->offset) &&

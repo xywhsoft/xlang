@@ -127,7 +127,7 @@ xls_call_context* xlsCallContextCreate(xls_text* text,size_t limit,int (*cancell
             }
             ++result->work.genericDeclines;for(size_t j=depth;j>0;--j)if(stack[j-1].call!=XLS_CALL_NONE){stack[j-1].known=0;break;}
         }
-        if(token->kind==XL6_TK_IDENT){
+        if(xlsCursorIdentifier(token->kind,i ? tokens.tokens[i-1].kind : XL6_TK_EOF)){
             expressions[i]=(xls_call_expr){token->startOffset,token->startOffset,token->endOffset,1};
             if(i>=2 && (tokens.tokens[i-1].kind==XL6_TK_DOT || tokens.tokens[i-1].kind==XL6_TK_SAFE_DOT) && expressions[i-2].tail)expressions[i].start=expressions[i-2].start;
         }
@@ -138,7 +138,7 @@ xls_call_context* xlsCallContextCreate(xls_text* text,size_t limit,int (*cancell
             /* Only a named member can denote an indexed class property.
              * Do not consume a surrounding call for a list literal or a[i]. */
             int subscript=(token->kind==XL6_TK_LBRACKET || token->kind==XL6_TK_SAFE_LBRACKET) &&
-                i>=3 && tokens.tokens[i-2].kind==XL6_TK_DOT && tokens.tokens[i-1].kind==XL6_TK_IDENT;
+                i>=3 && tokens.tokens[i-2].kind==XL6_TK_DOT && xlsCursorIdentifier(tokens.tokens[i-1].kind,tokens.tokens[i-2].kind);
             if((token->kind==XL6_TK_LPAREN || subscript) && i && expressions[i-1].tail && !declaration){
                 xls_call_expr callee=expressions[i-1];level.call=result->frameCount++;
                 result->frames[level.call]=(xls_call_frame){callee.start,tokens.tokens[i-1].endOffset,callee.nameStart,callee.nameEnd,token->endOffset,result->size,0};
