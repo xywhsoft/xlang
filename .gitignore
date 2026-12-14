@@ -28,6 +28,9 @@
 /dev/release-materials/sources/
 /dev/release-materials/provenance/*
 !/dev/release-materials/provenance/current-delivery.json
+!/dev/release-materials/provenance/xlang-version-test-20261202.json
+!/dev/release-materials/provenance/xlang-project-section-gc-20261202.json
+!/dev/release-materials/provenance/xlang-ide-default-gc-20261204.json
 !/dev/release-materials/provenance/xlang-windows-f89-f94-20261214.json
 !/dev/release-materials/provenance/xlang-xrt-7fb2b434-20261214.json
 !/dev/release-materials/provenance/xui-designer-20261215.json
@@ -36,7 +39,17 @@
 !/dev/release-materials/provenance/xlang-ide-toolbar-20261215.json
 !/dev/release-materials/provenance/xlang-ide-shared-xge-20261215.json
 !/dev/release-materials/provenance/release-0.8.0-20261215.json
+!/dev/release-materials/provenance/xlangs-win64-20261215.json
 !/dev/release-materials/provenance/xge-matched-ide-candidate-20261125.json
+!/dev/release-materials/provenance/xge-xui-baseline-20261214.json
+!/dev/release-materials/provenance/xlang-ide-selection-handles-20261214.json
+!/dev/release-materials/provenance/xlang-ide-full-canvas-20261214.json
+!/dev/release-materials/provenance/xlang-ide-canvas-bounds-20261214.json
+!/dev/release-materials/provenance/xlang-ide-canvas-light-20261214.json
+!/dev/release-materials/provenance/xlang-ide-interaction-latency-20261214.json
+!/dev/release-materials/provenance/xlang-ide-frame-latency-20261214.json
+!/dev/release-materials/provenance/xlang-ide-response-20261214.json
+!/dev/release-materials/provenance/xlang-ide-smooth-20261214.json
 !/dev/release-materials/provenance/ide-c-lsp-disabled-20261031.json
 !/dev/release-materials/provenance/ide-icon-font-portability-20261031.json
 !/dev/release-materials/provenance/xge-render-resources-20261109.json
@@ -259,6 +272,8 @@
 # xlang IDE generated output and local session state
 /ide/build/
 /ide/.xlang-ide/
+/examples/**/.xlang-ide/
+/erl_crash.dump
 
 # Local release maintenance state, archives and publisher helpers
 /dev/local-state/
