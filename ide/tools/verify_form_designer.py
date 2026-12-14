@@ -1,5 +1,7 @@
 """Run IDE form fixtures and replay their saved projects with static and dynamic XGE."""
 import argparse
+from collections import defaultdict
+import csv
 import hashlib
 import json
 import os
@@ -53,14 +55,85 @@ def replay(runtime, project, source, marker, target, env):
         if marker.encode("utf-8") not in (folder / "run.log").read_bytes():
             raise ValueError(f"Missing {marker} for {source} with {kind} linkage")
         logs[kind] = digest(folder / "run.log")
+    if logs["static"] != logs["dynamic"]:
+        raise ValueError(f"Static and dynamic output differ for {source}, see {target}")
     return {"request": digest(source), "logs": logs, "marker": marker,
-            "sameLog": logs["static"] == logs["dynamic"]}
+            "sameLog": True}
 
 
 def sources(project):
     return {p.relative_to(project).as_posix(): digest(p) for p in project.rglob("*")
             if p.is_file() and p.suffix.lower() in {".xl", ".json", ".xlp", ".c"}
             and p.relative_to(project).parts[0] not in {"build", "release", ".xlang-ide"}}
+
+
+def form_values(path):
+    for node in json.loads(path.read_bytes())["nodes"]:
+        for prop in node.get("properties", []):
+            yield (node["type"], prop["id"]), prop["value"]
+
+
+def compiled_forms(folder):
+    """Only credit forms whose generated code was used by both builds."""
+    for run in folder.glob("run-*"):
+        inputs = []
+        for kind in ("static", "dynamic"):
+            report = json.loads((run / kind / "inputs.json").read_bytes())
+            inputs.append({Path(f["path"]).resolve(): f["sha256"] for f in report["files"]
+                           if f["path"].endswith(".designer.xl")})
+        if inputs[0] != inputs[1]:
+            raise ValueError(f"Different generated forms in {run}")
+        for path in (folder / "project").glob("*.xform.json"):
+            generated = path.with_name(path.name.removesuffix(".xform.json") + ".designer.xl").resolve()
+            if generated in inputs[0]:
+                if digest(generated) != inputs[0][generated]:
+                    raise ValueError(f"Generated form changed after compilation: {generated}")
+                yield path
+
+
+def write_coverage(mapping, properties, gallery, forms, destination):
+    """Join upstream rows with independent model, dialog and saved-form evidence."""
+    with properties.open(encoding="utf-8-sig", newline="") as stream:
+        rows = csv.reader(stream, delimiter="\t")
+        next(rows)
+        probes = {(control, key): list(map(int, values)) for control, key, *values in rows}
+    routes = defaultdict(set)
+    for line in (gallery / "check.log").read_text(encoding="utf-8-sig").splitlines():
+        fields = line.split("\t")
+        if fields[0] in {"OPENED", "CANCELLED", "UNCHANGED"}:
+            routes[fields[0]].add(tuple(fields[1:]))
+    defaults = dict(form_values(gallery / "project/PropertyRouting.xform.json"))
+    saved, different, legacy = (defaultdict(set) for _ in range(3))
+    for mode, paths in forms.items():
+        for path in set(paths):
+            for key, value in form_values(path):
+                saved[key].add(mode)
+                if defaults.get(key) != value:
+                    different[key].add(mode)
+                if mode in {"legacy-v1", "legacy-fill", "legacy-capacity", "uidesign-shell"} and path.name != "Aliases.xform.json":
+                    legacy[key].add(mode)
+    table = []
+    with mapping.open(encoding="utf-8-sig", newline="") as stream:
+        rows = csv.reader(stream, delimiter="\t")
+        next(rows)
+        for control, group, original, key, _, kind, custom, _ in rows:
+            pair = (control, key)
+            values = probes[pair]
+            if values[0] != int(kind) or values[3] or max(values[1:]) != 2:
+                raise ValueError(f"Unverified property {pair}")
+            dialog = [int(pair in routes[name]) for name in ("OPENED", "CANCELLED", "UNCHANGED")]
+            if group == "specific" and custom == "1":
+                if not all(dialog) or values[5] != 2 or not different[pair]:
+                    raise ValueError(f"Incomplete custom editor coverage for {pair}")
+            cases = [" ".join(sorted(grouped[pair])) for grouped in (saved, different, legacy)]
+            table.append([control, group, original, key, *values, *dialog, *cases])
+    if not table:
+        raise ValueError(f"No properties found in {mapping}")
+    with destination.open("x", encoding="utf-8", newline="") as stream:
+        writer = csv.writer(stream, delimiter="\t", lineterminator="\n")
+        writer.writerow(("control group upstream ide kind emptyOrLow highOrText invalid namedSlot "
+                         "sample opened cancelled unchanged savedInF5 differentFromGallery legacyFixture").split())
+        writer.writerows(table)
 
 
 def main():
@@ -71,8 +144,11 @@ def main():
     parser.add_argument("--runtime", type=Path, default=IDE.parent / "release/win_x64")
     parser.add_argument("--out", type=Path, required=True, help="New evidence directory")
     parser.add_argument("--shell-source", type=Path, help="exercise.uidproj, overlap.json and sdk_preview.json")
+    parser.add_argument("--mapping", type=Path, help="Generate coverage.tsv from an upstream mapping.tsv after a full run")
     parser.add_argument("--mode", action="append", choices=modes + ["properties", "codegen"])
     args = parser.parse_args()
+    if args.mapping and args.mode:
+        parser.error("--mapping requires all modes")
     selected = args.mode or ["properties", "codegen"] + modes
     runtime, tests, out = (p.resolve() for p in (args.runtime, args.tests, args.out))
     if "uidesign-shell" in selected and not args.shell_source:
@@ -122,6 +198,9 @@ def main():
         report["cases"][mode] = {"binary": digest(command[0]), "log": digest(log),
                                  "sources": saved, "runs": runs}
         (out / "results.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    if args.mapping:
+        write_coverage(args.mapping, out / "properties/properties.tsv", out / "all-controls",
+                       {mode: compiled_forms(out / mode) for mode in modes}, out / "coverage.tsv")
 
 
 if __name__ == "__main__":
