@@ -4,9 +4,37 @@ export const c_uint XHTTP_SERVER_RUNNING = 0
 export const c_uint XHTTP_SERVER_DRAINING = 1
 export const c_uint XHTTP_SERVER_ABORTING = 2
 export const c_uint XHTTP_SERVER_CLOSED = 3
+export const c_uint XHTTP_CONN_REQUEST = 0
+export const c_uint XHTTP_CONN_BODY = 1
+export const c_uint XHTTP_CONN_WAITING = 2
+export const c_uint XHTTP_CONN_INFORMATION = 3
+export const c_uint XHTTP_CONN_RESPONSE = 4
+export const c_uint XHTTP_CONN_UPGRADED = 5
+export const c_uint XHTTP_CONN_CLOSING = 6
+export const c_uint XHTTP_CONN_CLOSED = 7
+export const c_uint XHTTP_SERVER_BODY_BUFFER = 0
+export const c_uint XHTTP_SERVER_BODY_STREAM = 1
+export const c_uint XHTTP_SERVER_BODY_REJECT = 2
+export const c_uint XHTTP_SERVER_BODY_DISCARD = 3
 export const c_int XNET_RESULT_OK = 0
 export const c_int XWAIT_OK = 0
 export const c_int XWAIT_TIMEOUT = 1
+export const c_int XHTTP_SERVER_ERROR_ARGUMENT = 1
+export const c_int XHTTP_SERVER_ERROR_CONFIG = 2
+export const c_int XHTTP_SERVER_ERROR_LISTEN = 3
+export const c_int XHTTP_SERVER_ERROR_TLS = 4
+export const c_int XHTTP_SERVER_ERROR_CONNECTION = 5
+export const c_int XHTTP_SERVER_ERROR_PROTOCOL = 6
+export const c_int XHTTP_SERVER_ERROR_RESPONSE = 7
+export const c_int XHTTP_SERVER_ERROR_CALLBACK = 8
+export const c_int XHTTP_SERVER_ERROR_TIMEOUT_HEADER = 9
+export const c_int XHTTP_SERVER_ERROR_TIMEOUT_BODY = 10
+export const c_int XHTTP_SERVER_ERROR_TIMEOUT_REQUEST = 11
+export const c_int XHTTP_SERVER_ERROR_TIMEOUT_IDLE = 12
+export const c_int XHTTP_SERVER_ERROR_TIMEOUT_WRITE = 13
+export const c_int XHTTP_SERVER_ERROR_UPGRADE = 14
+export const c_int XHTTP_SERVER_ERROR_STATE = 15
+export const c_int XHTTP_SERVER_ERROR_INTERNAL = 16
 export const c_int XHTTP_SERVER_ROUTER_ERROR_ARGUMENT = 1
 export const c_int XHTTP_SERVER_ROUTER_ERROR_STATE = 2
 export const c_int XHTTP_SERVER_ROUTER_ERROR_TARGET = 3
@@ -77,6 +105,7 @@ export extern "xhttpserverrouter*" class HttpServerRouter @header("xlang_http_se
     static extern "xl6HttpServerRouterOpen" @no_raise @c_ref(0) @c_result("owned_view") @factory(1,0,_dropServerRouter) func open(HttpRouterConfig config) as HttpServerRouter
     extern "xl6HttpServerRouterRetain" @no_raise @c_result("owned_view") @factory(1,0,_dropServerRouter) func retain() as HttpServerRouter
     extern "xl6HttpServerRoute" @no_raise @c_text_view(0) @c_text_view(1) @c_owned_callback(2,-1,"XL6HttpServiceOwner",0) @c_result("bool_status") func route(string method, string pattern, HttpRouteHandler request)
+    extern "xl6HttpServerRouteEvents" @no_raise @c_text_view(0) @c_text_view(1) @c_pack(3,"XL6HttpRouteHandlers",2,4) @c_pack_callback_group(3,"Data",4) @c_pack_field(3,"Request",2,"owned_callback") @c_pack_field(3,"Headers",3,"owned_callback") @c_pack_field(3,"Body",4,"owned_callback") @c_pack_field(3,"Release",5,"owned_callback") @c_owned_callback(2,-1,"XL6HttpServiceOwner",0) @c_owned_callback(3,-1,"XL6HttpServiceOwner",0) @c_owned_callback(4,-1,"XL6HttpServiceOwner",0) @c_owned_callback(5,-1,"XL6HttpServiceOwner",0) @c_result("bool_status") func routeEvents(string method, string pattern, HttpRouteHandler request, HttpRouteHeaders? headers=null, HttpRouteBody? body=null, HttpRouteRelease? release=null)
     extern "xrtHttpServerRouterCount" @no_raise @c_const(0) get count() as c_size
     extern "xrtHttpServerRouterFrozen" @no_raise @c_const(0) get frozen() as bool
     extern "xrtHttpServerRouterFreeze" @no_raise @c_result("bool_status") func freeze()
@@ -121,6 +150,12 @@ end
 export extern "xhttpconn*" class HttpConnection @header("xlang_http_service.h") @lifetime("callback")
     native point handle
     extern "xl6HttpServiceConnectionState" @no_raise @c_const(0) get state() as c_uint
+    extern "xrtHttpConnServer" @no_raise @c_const(0) @c_result("scope_view",0) func server() as HttpServerControl
+    extern "xrtHttpConnRequest" @no_raise @c_const(0) @c_result("scope_view",0) func request() as HttpRequestView?
+    extern "xrtHttpConnSetRequestBodyLimit" @no_raise func setRequestBodyLimit(uint64 maxBody) as bool
+    extern "xrtHttpConnPauseRequestBody" @no_raise func pauseRequestBody() as bool
+    extern "xrtHttpConnResumeRequestBody" @no_raise func resumeRequestBody() as bool
+    extern "xrtHttpConnRequestBodyPaused" @no_raise @c_const(0) get requestBodyPaused() as bool
     extern "xrtHttpConnSecure" @no_raise @c_const(0) get secure() as bool
     extern "xrtHttpConnTls" @no_raise @c_result("scope_view",0) func tls() as HttpTlsStreamView?
     extern "xrtHttpConnEndpoint" @no_raise @c_const(0) get endpoint() as c_size
@@ -129,6 +164,12 @@ export extern "xhttpconn*" class HttpConnection @header("xlang_http_service.h") 
     extern "xl6HttpServiceReplyWithHeaders" @no_raise @c_text_view(1) @c_bytes_view(2) @c_text_view(3) func reply(c_ushort status, string contentType, bytes body, string headers) as c_int
     extern "xrtHttpConnClose" @no_raise func close() as bool
     extern "xrtHttpConnAbort" @no_raise func abort() as bool
+end
+
+export extern "const xbytesview*" class HttpRequestChunk @header("xlang_http_service.h") @lifetime("callback")
+    native point handle
+    extern "Size" @no_raise @c_field get size() as c_size
+    extern "xl6HttpRequestChunkBytes" @no_raise @c_result("bytes_view") func copy() as bytes
 end
 
 export extern "xtlsstream*" class HttpTlsStreamView @header("xlang_http_service.h") @lifetime("callback")
@@ -166,4 +207,7 @@ end
 
 export typedef HttpServerRequestHandler = func(HttpServerControl,HttpConnection,HttpRequestView)
 export typedef HttpRouteHandler = func(HttpServerControl,HttpConnection,HttpRequestView,HttpRouteParams)
+export typedef HttpRouteHeaders = func(HttpServerControl,HttpConnection,HttpRequestView,HttpRouteParams) as c_uint
+export typedef HttpRouteBody = func(HttpServerControl,HttpConnection,HttpRequestView,HttpRouteParams,HttpRequestChunk) as bool
+export typedef HttpRouteRelease = func()
 export typedef HttpServerShutdownHandler = func(HttpServerControl)

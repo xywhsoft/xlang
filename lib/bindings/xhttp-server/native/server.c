@@ -1,5 +1,6 @@
 #include "xlang_http_service.h"
 #include <__xl_runtime/xl6_native_handle.h>
+#include <__xl_runtime/xl6_callback_failure.h>
 #include "xhttp_service_tls_role.h"
 #include <__xl_runtime/xl_foreign_error.h>
 #include <xl_foreign_net.h>
@@ -23,6 +24,14 @@ typedef struct RouteCallback {
     void* Data;
     XL6HttpServiceOwner Owner;
 } RouteCallback;
+
+/* A request-only route keeps its original allocation and dispatch. */
+typedef struct RouteEvents {
+    RouteCallback Request;
+    XL6HttpRouteHeaders Headers;
+    XL6HttpRouteBody Body;
+    void (*Release)(void*);
+} RouteEvents;
 
 struct XL6HttpRequestSlot {
     xatomicptr Request;
@@ -84,6 +93,38 @@ static void routedRequest(xhttpserver* server, xhttpconn* connection, const xhtt
     failedRequest(connection);
 }
 
+static xhttpserverbodypolicy routedHeaders(xhttpserver* server, xhttpconn* connection,
+    const xhttpserverrequest* request, const xhttprouteparam* params, size_t count, void* data)
+{
+    const RouteEvents* route = data;
+    const XL6HttpRouteParams captures = {params, count};
+    xl6_error_scope scope = {0};
+    if (xl6ErrorScopeBegin(&scope)) {
+        uint32 policy = route->Headers(server, connection, request, &captures, route->Request.Data);
+        xl6_error_result result = xl6ErrorScopeEnd(&scope);
+        if (result.ok) return (xhttpserverbodypolicy)policy;
+        xrtErrorFree(result.error);
+    }
+    failedRequest(connection);
+    return XHTTP_SERVER_BODY_REJECT;
+}
+
+static bool routedBody(xhttpserver* server, xhttpconn* connection, const xhttpserverrequest* request,
+    const xhttprouteparam* params, size_t count, xbytesview bytes, void* data)
+{
+    const RouteEvents* route = data;
+    const XL6HttpRouteParams captures = {params, count};
+    xl6_error_scope scope = {0};
+    if (xl6ErrorScopeBegin(&scope)) {
+        bool accepted = route->Body(server, connection, request, &captures, &bytes, route->Request.Data);
+        xl6_error_result result = xl6ErrorScopeEnd(&scope);
+        if (result.ok) return accepted;
+        xrtErrorFree(result.error);
+    }
+    failedRequest(connection);
+    return false;
+}
+
 static void releaseRoute(void* data)
 {
     RouteCallback* route = data;
@@ -93,24 +134,62 @@ static void releaseRoute(void* data)
     if (primary) xrtSetErrorTake(primary);
 }
 
-bool xl6HttpServerRoute(xhttpserverrouter* router, xstrview method, xstrview pattern, XL6HttpRouteHandler handler,
-    void* data, const XL6HttpServiceOwner* owner)
+static void releaseRouteEvents(void* data)
 {
-    RouteCallback* route = xrtMalloc(sizeof(*route));
+    RouteEvents* route = data;
+    xl6_error_scope scope = {0};
+    xl6_error_result result;
+    if (xl6ErrorScopeBegin(&scope)) {
+        route->Release(route->Request.Data);
+        result = xl6ErrorScopeEnd(&scope);
+    } else {
+        result = (xl6_error_result){false, xrtTakeError()};
+    }
+    releaseRoute(data);
+    if (!result.ok) xl6CallbackFailureRecordV1(result);
+}
+
+static bool registerRoute(xhttpserverrouter* router, xstrview method, xstrview pattern,
+    const XL6HttpRouteHandlers* handlers, const XL6HttpServiceOwner* owner)
+{
+    bool extended = handlers->Headers || handlers->Body || handlers->Release;
+    RouteCallback* route = xrtMalloc(extended ? sizeof(RouteEvents) : sizeof(RouteCallback));
     if (!route) return false;
     if (!owner->Hold(owner->reference.Data)) {
         xrtFree(route);
         return false;
     }
-    *route = (RouteCallback){handler, data, *owner};
+    *route = (RouteCallback){handlers->Request, handlers->Data, *owner};
     xhttpserverrouteevents events;
     xrtHttpServerRouteEventsInit(&events);
+    if (extended) {
+        RouteEvents* all = (RouteEvents*)route;
+        all->Headers = handlers->Headers;
+        all->Body = handlers->Body;
+        all->Release = handlers->Release;
+        events.Headers = all->Headers ? routedHeaders : NULL;
+        events.Body = all->Body ? routedBody : NULL;
+    }
     events.Request = routedRequest;
-    events.Release = releaseRoute;
+    events.Release = handlers->Release ? releaseRouteEvents : releaseRoute;
     events.Data = route;
     if (xrtHttpServerRouteEvents(router, method, pattern, &events)) return true;
+    /* XRT accepts the application Release obligation only on success. */
     releaseRoute(route);
     return false;
+}
+
+bool xl6HttpServerRoute(xhttpserverrouter* router, xstrview method, xstrview pattern, XL6HttpRouteHandler handler,
+    void* data, const XL6HttpServiceOwner* owner)
+{
+    const XL6HttpRouteHandlers handlers = {.Request = handler, .Data = data};
+    return registerRoute(router, method, pattern, &handlers, owner);
+}
+
+bool xl6HttpServerRouteEvents(xhttpserverrouter* router, xstrview method, xstrview pattern,
+    const XL6HttpRouteHandlers* handlers, const XL6HttpServiceOwner* owner)
+{
+    return registerRoute(router, method, pattern, handlers, owner);
 }
 
 int xl6HttpServiceReplyWithHeaders(xhttpconn* connection, uint16 status, xstrview type,

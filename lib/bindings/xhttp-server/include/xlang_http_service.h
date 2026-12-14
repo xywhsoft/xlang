@@ -30,6 +30,17 @@ typedef struct XL6HttpRouteParams {
 } XL6HttpRouteParams;
 typedef void (*XL6HttpRouteHandler)(xhttpserver*, xhttpconn*, const xhttpserverrequest*,
     const XL6HttpRouteParams*, void*);
+typedef uint32 (*XL6HttpRouteHeaders)(xhttpserver*, xhttpconn*, const xhttpserverrequest*,
+    const XL6HttpRouteParams*, void*);
+typedef bool (*XL6HttpRouteBody)(xhttpserver*, xhttpconn*, const xhttpserverrequest*,
+    const XL6HttpRouteParams*, const xbytesview*, void*);
+typedef struct XL6HttpRouteHandlers {
+    XL6HttpRouteHandler Request;
+    XL6HttpRouteHeaders Headers;
+    XL6HttpRouteBody Body;
+    void (*Release)(void*);
+    void* Data;
+} XL6HttpRouteHandlers;
 
 extern const XL6_ForeignViewDescriptorV1 xl6HttpServerRouterPolicy;
 extern const XL6_ForeignViewDescriptorV1 xl6HttpServicePolicy;
@@ -76,6 +87,8 @@ static inline xbytesview xl6HttpRouteValue(const XL6HttpRouteParams* params, xst
 }
 
 bool xl6HttpServerRoute(xhttpserverrouter*, xstrview, xstrview, XL6HttpRouteHandler, void*, const XL6HttpServiceOwner*);
+bool xl6HttpServerRouteEvents(xhttpserverrouter*, xstrview, xstrview, const XL6HttpRouteHandlers*, const XL6HttpServiceOwner*);
+static inline xbytesview xl6HttpRequestChunkBytes(const xbytesview* chunk) { return *chunk; }
 int xl6HttpServerRouterStart(xhttpserverrouter*, xvalue*, xvalue*, const XL6HttpServiceConfig*, xhttpserver**);
 int xl6HttpServerRouterStartTls(xhttpserverrouter*, xvalue*, xvalue*, const XL6HttpServiceConfig*,
     xvalue*, xvalue*, xhttpserver**);

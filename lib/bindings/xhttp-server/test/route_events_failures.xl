@@ -1,0 +1,191 @@
+import "xhttp-server" as http
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func complete(http.HttpServerControl service, http.HttpConnection conn,
+              http.HttpRequestView request, http.HttpRouteParams params)
+    assert request.target() == b"/ok" and (request.body() ?? b"") == b"ok"
+    bool rejected = false
+    try
+        conn.pauseRequestBody()
+    catch Error failure
+        rejected = failure.code == http.XHTTP_SERVER_ERROR_STATE and failure.domain == "xrt.http.server"
+    end
+    assert rejected and not conn.requestBodyPaused
+    assert conn.reply(200, "text/plain", b"ok") == http.XNET_RESULT_OK
+end
+
+func choose(http.HttpServerControl service, http.HttpConnection conn,
+            http.HttpRequestView request, http.HttpRouteParams params) as c_uint
+    auto key = params.value("case") ?? b""
+    if key == b"headers" then throw RuntimeError "header selection failed" end
+    if key == b"declared" then
+        bool refused = false
+        try
+            conn.setRequestBodyLimit(uint64(1))
+        catch Error failure
+            refused = failure.code == http.XHTTP_SERVER_ERROR_PROTOCOL and failure.domain == "xrt.http.server"
+            assert failure.cause != null
+        end
+        assert refused
+    end
+    if key == b"limit" then assert conn.setRequestBodyLimit(uint64(2)) end
+    if key == b"invalid" then return c_uint(99) end
+    return http.XHTTP_SERVER_BODY_STREAM
+end
+
+func accept(http.HttpServerControl service, http.HttpConnection conn,
+            http.HttpRequestView request, http.HttpRouteParams params, http.HttpRequestChunk chunk) as bool
+    auto key = params.value("case") ?? b""
+    if key == b"body" then throw RuntimeError "body handler failed" end
+    if key == b"stop" then return false end
+    return key == b"limit"
+end
+
+func registration()
+    for limit in range(128)
+        auto router = http.HttpServerRouter.open(http.HttpServerRouter.defaults())
+        auto retired = sem(0, 2)
+        auto notify = func()
+            assert retired.post()
+        end
+        bool rejected = false
+        bool injected = false
+        try
+            assert failAfter(uint64(limit))
+            try
+                router.routeEvents("POST", "/{case}", complete, choose, accept, notify)
+            catch Error
+                rejected = true
+            finally
+                injected = failureTriggered()
+                clearFailure()
+            end
+            assert rejected == injected
+            if rejected then
+                assert router.count == c_size(0) and not retired.tryWait()
+                router.routeEvents("POST", "/{case}", complete, choose, accept, notify)
+            end
+            bool duplicate = false
+            try
+                router.routeEvents("POST", "/{case}", complete, choose, accept, notify)
+            catch Error
+                duplicate = true
+            end
+            assert duplicate and not retired.tryWait()
+            router.freeze()
+            bool frozen = false
+            try
+                router.routeEvents("POST", "/late", complete, choose, accept, notify)
+            catch Error
+                frozen = true
+            end
+            assert frozen and router.count == c_size(1)
+            auto other = router.retain()
+            try
+                router.close()
+                assert not retired.tryWait()
+            finally
+                other.close()
+            end
+        finally
+            router.close()
+        end
+        assert retired.tryWait() and not retired.tryWait()
+        if not injected then
+            assert limit > 1
+            return
+        end
+    end
+    throw RuntimeError "allocation sweep did not reach success"
+end
+
+func releaseFailure()
+    auto router = http.HttpServerRouter.open(http.HttpServerRouter.defaults())
+    auto calls = AtomicInt32()
+    bool reported = false
+    try
+        router.routeEvents("POST", "/done", complete, release=func()
+            calls.fetchAdd(1)
+            throw RuntimeError "route release failed"
+        end)
+        router.close()
+    catch RuntimeError error
+        assert error.message == "route release failed"
+        reported = true
+    finally
+        router.close()
+    end
+    assert reported and calls.load() == 1
+end
+
+func serve(NetEngine engine) as http.HttpServer
+    auto router = http.HttpServerRouter.open(http.HttpServerRouter.defaults())
+    try
+        router.routeEvents("POST", "/fail/{case}", complete, choose, accept)
+        router.routeEvents("POST", "/missing", complete, headers=choose)
+        router.routeEvents("POST", "/ok", complete)
+        router.freeze()
+        return router.start(engine, NetAddress.loopback(4, 0), http.HttpServer.defaults())
+    finally
+        router.close()
+    end
+end
+
+func send(NetEngine engine, int port, bytes path, string status)
+    auto peer = TcpStream(engine, NetAddress.loopback(4, port))
+    try
+        bytes head = b"POST " + path + b" HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n"
+        if path == b"/fail/limit" then
+            assert peer.send(head + b"Transfer-Encoding: chunked\r\n\r\n3\r\nbig\r\n0\r\n\r\n") == NetStatus.ok
+        else
+            assert peer.send(head + b"Content-Length: 2\r\n\r\nok") == NetStatus.ok
+        end
+        auto response = Buffer()
+        while not string.contains(response.text(), "\r\n\r\n")
+            auto data = peer.recv(256, 5000)
+            assert data.length > 0 and response.append(data)
+        end
+        assert string.startsWith(response.text(), "HTTP/1.1 " + status + " "), response.text()
+    finally
+        peer.close()
+    end
+end
+
+func main(...) as int
+    registration()
+    releaseFailure()
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto service = serve(engine)
+        try
+            int port = int(service.localPort())
+            send(engine, port, b"/fail/headers", "500")
+            send(engine, port, b"/fail/body", "500")
+            send(engine, port, b"/fail/stop", "500")
+            send(engine, port, b"/fail/limit", "413")
+            send(engine, port, b"/fail/declared", "413")
+            send(engine, port, b"/fail/invalid", "500")
+            send(engine, port, b"/missing", "500")
+            send(engine, port, b"/ok", "200")
+        finally
+            assert service.drain()
+            auto wait = service.waitAsync()
+            try
+                assert wait.waitFor(5000) == http.XWAIT_OK
+                wait.raiseCause()
+            finally
+                wait.close()
+                service.close()
+            end
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xhttp-server route callback failures, body limit, registration rollback and release passed")
+    return 0
+end

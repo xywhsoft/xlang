@@ -1,0 +1,176 @@
+import "xhttp-server" as http
+
+class Observed
+    int started = 0
+    int completed = 0
+    int fragments = 0
+    bytes received = b""
+    http.HttpRequestChunk? fragment = null
+    http.HttpRequestView? request = null
+    http.HttpServerControl? service = null
+    http.HttpRouteParams? params = null
+end
+
+func serve(NetEngine engine, Observed seen, sem released) as http.HttpServer
+    auto router = http.HttpServerRouter.open(http.HttpServerRouter.defaults())
+    try
+        router.routeEvents("POST", "/upload/{mode}",
+            func(http.HttpServerControl service, http.HttpConnection conn,
+                 http.HttpRequestView req, http.HttpRouteParams params)
+                assert conn.state == http.XHTTP_CONN_WAITING and not conn.requestBodyPaused
+                assert req.bodyBytes == uint64(5)
+                auto borrowed = conn.request()
+                if borrowed == null then throw RuntimeError "missing complete request" end
+                assert borrowed.bodyBytes == req.bodyBytes
+                auto mode = params.value("mode") ?? b""
+                if mode == b"buffer" then
+                    assert (req.body() ?? b"") == b"a\x00b\xffc"
+                else
+                    assert (req.body() ?? b"").length == 0
+                    if mode == b"stream" then
+                        assert seen.fragments >= 2 and seen.received == b"a\x00b\xffc"
+                    else
+                        assert mode == b"discard"
+                    end
+                end
+                seen.completed += 1
+                assert conn.reply(200, "text/plain", mode) == http.XNET_RESULT_OK
+            end,
+            headers=func(http.HttpServerControl service, http.HttpConnection conn,
+                         http.HttpRequestView req, http.HttpRouteParams params) as c_uint
+                assert conn.state == http.XHTTP_CONN_REQUEST and not conn.requestBodyPaused
+                auto parent = conn.server()
+                assert parent.state == service.state and service.state == http.XHTTP_SERVER_RUNNING
+                auto borrowed = conn.request()
+                if borrowed == null then throw RuntimeError "missing header request" end
+                assert borrowed.target() == req.target() and req.method() == "POST"
+                seen.service = parent
+                seen.request = borrowed
+                seen.started += 1
+                auto mode = params.value("mode") ?? b""
+                if mode == b"reject" then
+                    assert conn.reply(403, "text/plain", b"denied") == http.XNET_RESULT_OK
+                    return http.XHTTP_SERVER_BODY_REJECT
+                end
+                assert conn.setRequestBodyLimit(uint64(5))
+                if mode == b"discard" then return http.XHTTP_SERVER_BODY_DISCARD end
+                if mode == b"buffer" then return http.XHTTP_SERVER_BODY_BUFFER end
+                assert mode == b"stream" and conn.resumeRequestBody()
+                return http.XHTTP_SERVER_BODY_STREAM
+            end,
+            body=func(http.HttpServerControl service, http.HttpConnection conn, http.HttpRequestView req,
+                      http.HttpRouteParams params, http.HttpRequestChunk chunk) as bool
+                assert conn.state == http.XHTTP_CONN_BODY and not conn.requestBodyPaused
+                assert (params.value("mode") ?? b"") == b"stream"
+                assert req.target() == b"/upload/stream" and chunk.size > c_size(0)
+                auto copy = chunk.copy()
+                assert int(chunk.size) == copy.length
+                seen.received = seen.received + copy
+                seen.fragments += 1
+                if seen.fragments == 1 then
+                    seen.params = params
+                    seen.fragment = chunk
+                    assert conn.pauseRequestBody()
+                    assert conn.requestBodyPaused and conn.stats().RequestBodyPaused
+                    // Resume schedules work on the connection Worker after this callback.
+                    assert conn.resumeRequestBody() and conn.resumeRequestBody()
+                end
+                return true
+            end,
+            release=func()
+                assert released.post()
+            end)
+        router.freeze()
+        return router.start(engine, NetAddress.loopback(4, 0), http.HttpServer.defaults())
+    finally
+        router.close()
+    end
+end
+
+func exchange(TcpStream peer, bytes head, int status, string expected)
+    assert peer.send(head) == NetStatus.ok
+    auto wire = Buffer()
+    while not string.contains(wire.text(), "\r\n\r\n" + expected)
+        auto part = peer.recv(256, 5000)
+        assert part.length > 0 and wire.append(part)
+    end
+    assert string.startsWith(wire.text(), "HTTP/1.1 " + string(status) + " "), wire.text()
+end
+
+func checkExpired(Observed seen)
+    auto chunk = seen.fragment
+    auto req = seen.request
+    auto service = seen.service
+    auto params = seen.params
+    if chunk == null or req == null or service == null or params == null then
+        throw RuntimeError "missing callback views"
+    end
+    int failures = 0
+    try
+        auto data = chunk.copy()
+    catch Error
+        failures += 1
+    end
+    try
+        auto size = chunk.size
+    catch Error
+        failures += 1
+    end
+    try
+        req.method()
+    catch Error
+        failures += 1
+    end
+    try
+        service.stats()
+    catch Error
+        failures += 1
+    end
+    try
+        params.value("mode")
+    catch Error
+        failures += 1
+    end
+    assert failures == 5 and seen.received == b"a\x00b\xffc"
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto seen = Observed()
+        auto released = sem(0, 2)
+        auto service = serve(engine, seen, released)
+        try
+            auto peer = TcpStream(engine, NetAddress.loopback(4, int(service.localPort())))
+            try
+                bytes payload = b"2\r\na\x00\r\n3\r\nb\xffc\r\n0\r\n\r\n"
+                exchange(peer, b"POST /upload/stream HTTP/1.1\r\nHost: localhost\r\nTransfer-Encoding: chunked\r\n\r\n" + payload, 200, "stream")
+                exchange(peer, b"POST /upload/discard HTTP/1.1\r\nHost: localhost\r\nTransfer-Encoding: chunked\r\n\r\n" + payload, 200, "discard")
+                exchange(peer, b"POST /upload/buffer HTTP/1.1\r\nHost: localhost\r\nContent-Length: 5\r\n\r\na\x00b\xffc", 200, "buffer")
+                exchange(peer, b"POST /upload/reject HTTP/1.1\r\nHost: localhost\r\nContent-Length: 9\r\nConnection: close\r\n\r\n", 403, "denied")
+                assert not released.tryWait()
+            finally
+                peer.close()
+            end
+        finally
+            assert service.drain()
+            auto wait = service.waitAsync()
+            try
+                assert wait.waitFor(5000) == http.XWAIT_OK
+                wait.raiseCause()
+            finally
+                wait.close()
+                service.close()
+            end
+        end
+        assert released.waitTimeout(5000) and not released.tryWait()
+        assert seen.started == 4 and seen.completed == 3
+        checkExpired(seen)
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xhttp-server route phases, body policies, pause, copied bytes and scoped views passed")
+    return 0
+end

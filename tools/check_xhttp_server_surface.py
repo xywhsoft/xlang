@@ -42,6 +42,9 @@ MAPPED = {
     "ServerRouterCount": "HttpServerRouter.count",
     "ServerRouterFrozen": "HttpServerRouter.frozen",
     "ServerRouterFreeze": "HttpServerRouter.freeze",
+    "ServerRouteEvents": "HttpServerRouter.routeEvents HttpServerRouter.route",
+    "ConnSetRequestBodyLimit": "HttpConnection.setRequestBodyLimit",
+    "ConnPauseRequestBody": "HttpConnection.pauseRequestBody",
 }
 LIMITED = {
     "ServerConfigInit": ("HttpServer.defaults", "One listen address. Other Network fields use native defaults."),
@@ -51,14 +54,17 @@ LIMITED = {
     "ServerError": ("HttpServer.raiseCause", "Raise a copy of the error instead of lending the native pointer."),
     "ConnTls": ("HttpConnection.tls", "Callback-only stream view for protocol, version and cipher."),
     "RouteParam": ("HttpRouteParams.value", "Raw value copied into bytes, no borrowed name/value record."),
-    "ServerRouteEvents": ("HttpServerRouter.route", "Buffered Request with automatic Release only."),
+    "ConnServer": ("HttpConnection.server", "Borrowed HttpServerControl valid during this callback only."),
+    "ConnRequest": ("HttpConnection.request", "Nullable scoped request with a subset of request operations."),
+    "ConnResumeRequestBody": ("HttpConnection.resumeRequestBody", "No retained cross-thread connection yet."),
+    "ConnRequestBodyPaused": ("HttpConnection.requestBodyPaused", "Only on the callback-scoped connection."),
     "ServerRouterStart": ("HttpServerRouter.start", "One address and native default fallback."),
     "ServerRouterStartTls": ("HttpServerRouter.startTls", "Same restrictions, internal shutdown for TLS callbacks."),
     **{"Conn" + name: ("HttpConnection." + name.lower(), "Only on the callback-scoped connection.")
        for name in ("State", "Secure", "Endpoint", "Stats", "Close", "Abort")},
 }
 INTERNAL = {
-    "ServerRouteEventsInit": ("HttpServerRouter.route", "Initializes the private request/release table."),
+    "ServerRouteEventsInit": ("HttpServerRouter.route HttpServerRouter.routeEvents", "Initializes the event table."),
     "ServerTlsConfigInit": ("HttpServer.startTls HttpServerRouter.startTls", "Initializes the TLS snapshot."),
     "ConnRespond": ("HttpConnection.reply", "Headers overload builds its own reply. No public HttpReply argument."),
 }
@@ -66,6 +72,27 @@ INTERNAL = {
 
 def sha(data):
     return hashlib.sha256(data).hexdigest()
+
+
+def exported_constants(xl):
+    values = {}
+    for line in xl.splitlines():
+        if not line.strip().startswith("export const "):
+            continue
+        match = re.fullmatch(r"export const c_u?int ([A-Z]\w*) = (-?\d+)", line.strip())
+        if not match or match[1] in values:
+            raise ValueError(f"unsupported or repeated xhttp-server constant: {line}")
+        values[match[1]] = int(match[2])
+    if not values:
+        raise ValueError("no xhttp-server constants found")
+    return values
+
+
+def constant_probe(xl):
+    lines = ['#include "xlang_http_service.h"']
+    for name, value in exported_constants(xl).items():
+        lines.append(f'_Static_assert((long long){name} == {value}, "{name}");')
+    return "\n".join(lines) + "\n"
 
 
 def declarations(xrt):
@@ -142,6 +169,9 @@ def probe(data, constants):
                 lines.append(f"TYPE(__typeof__((({name}*)0)->{key}), __typeof__((({expected}*)0)->{key}));")
         lines.append(f"SAME(sizeof({name}), sizeof({expected}));")
         lines.append(f"SAME(_Alignof({name}), _Alignof({expected}));")
+    # Body policy belongs to the dependency xhttp, not the server's enums.
+    for key in sorted(constants.keys() - data["enumerators"].keys()):
+        lines.append(f"SAME((long long){key}, {constants[key]});")
     return "\n".join(lines) + "\n"
 
 
@@ -182,20 +212,24 @@ def language_types(data, xl):
             r'^export extern "(\w+)\*" class (\w+) [^\n]*?@lifetime\("(\w+)"\)', xl, re.M):
         if ctype in data["aliases"]:
             handles.setdefault(ctype, {})[name] = lifetime
-    callbacks = {"xhttpserverrouteproc": "HttpRouteHandler", "xhttpserverevents.Request": "HttpServerRequestHandler",
+    callbacks = {"xhttpserverrouteproc": "HttpRouteHandler", "xhttpserverrouteheadersproc": "HttpRouteHeaders",
+                 "xhttpserverroutebodyproc": "HttpRouteBody", "xhttpserverrouterreleaseproc": "HttpRouteRelease",
+                 "xhttpserverevents.Request": "HttpServerRequestHandler",
                  "xhttpserverevents.Shutdown": "HttpServerShutdownHandler"}
     for key, alias in callbacks.items():
         if key not in data["callbacks"] and key not in data["callbackFields"]:
             raise ValueError(f"unknown native callback {key}")
         if not re.search(rf"^export typedef {alias} = func\(", xl, re.M):
             raise ValueError(f"missing callback declaration {alias}")
-    callbacks["xhttpserverrouterreleaseproc"] = "internal: releaseRoute"
     projections = {
         "xhttpserverconfig": {"Network": "limited: NetAddress for one endpoint"},
         "xhttprouteparam": {"Name": "lookup key only", "Value": "HttpRouteParams.value copies bytes"},
         "xhttpserverevents": {"Request": callbacks["xhttpserverevents.Request"],
                               "Shutdown": callbacks["xhttpserverevents.Shutdown"], "Data": "internal"},
-        "xhttpserverrouteevents": {"Request": callbacks["xhttpserverrouteproc"], "Release": "internal",
+        "xhttpserverrouteevents": {"Request": callbacks["xhttpserverrouteproc"],
+                                   "Headers": callbacks["xhttpserverrouteheadersproc"],
+                                   "Body": callbacks["xhttpserverroutebodyproc"],
+                                   "Release": callbacks["xhttpserverrouterreleaseproc"],
                                    "Data": "internal"},
         "xhttpservertlsconfig": {"Handshake": "TlsServerContext", "Stream": "TlsStreamOptions"},
     }
@@ -219,7 +253,7 @@ def language_types(data, xl):
         if fields.keys() - actual:
             raise ValueError(f"unknown fields in {name}")
     return {"opaqueViews": handles, "callbacks": callbacks, "fields": projections,
-            "scope": "Omitted items have no reviewed public mapping. Internal release callbacks are private."}
+            "scope": "Omitted items have no reviewed public mapping. Route data and ownership stay private."}
 
 
 def run(xrt, sdk, packages, out):
@@ -232,13 +266,14 @@ def run(xrt, sdk, packages, out):
             raise ValueError(f"restage {PRODUCT}/{relative}")
     functions = language_functions(data["functions"], sources)
     types = language_types(data, sources["src/server.xl"])
-    constants = {k: int(v) for k, v in re.findall(r"^export const c_u?int (XHTTP_\w+) = (-?\d+)$",
-                                                  sources["src/server.xl"], re.M)}
-    unknown = constants.keys() - data["enumerators"].keys()
-    if unknown:
-        raise ValueError(f"unmatched public XHTTP constants: {sorted(unknown)}")
+    constants = {k: v for k, v in exported_constants(sources["src/server.xl"]).items() if k.startswith("XHTTP_")}
+    policies = {"XHTTP_SERVER_BODY_" + key for key in ("BUFFER", "STREAM", "REJECT", "DISCARD")}
+    delta = (constants.keys() - data["enumerators"].keys()) ^ policies
+    if delta:
+        raise ValueError(f"unmatched or missing public XHTTP constants: {sorted(delta)}")
     for key, entries in data["enumerators"].items():
-        if entries[0]["owner"] in ("xhttpserverstate", "xhttpserverroutererror") and key not in constants:
+        if entries[0]["owner"] in ("xhttpserverstate", "xhttpserverroutererror", "xhttpservererror",
+                                    "xhttpconnstate") and key not in constants:
             raise ValueError(f"missing language constant {key}")
     modules = {}
     for name in ("xhttp", PRODUCT):
@@ -265,7 +300,8 @@ def run(xrt, sdk, packages, out):
                                                               "aliases", "records", "enumerators", "macros")},
         "fieldCount": sum(len(rows[0].get("fieldDeclarations", [])) for rows in data["records"].values()),
         "languageFunctions": functions, "byStatus": dict(Counter(r["status"] for r in functions.values())),
-        "languageConstants": constants, "languageTypes": types,
+        "languageConstants": {k: v for k, v in constants.items() if k not in policies},
+        "xhttpBodyPolicies": {k: constants[k] for k in policies}, "languageTypes": types,
     }
     (out / "report.json").write_bytes(render(report))
     print(out / "report.json", report["byStatus"])

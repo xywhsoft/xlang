@@ -17,7 +17,7 @@ from check_xjwt import binary_imports, run, sha256
 
 BENCH = BINDINGS / "xhttp-server" / "bench"
 PEERS = ("xhttp", "xhttp-server")
-WORKLOADS = {"router": ("http",), "router_tls": ("fixed", "selector")}
+WORKLOADS = {"router": ("http",), "router_tls": ("fixed", "selector"), "stream": ("inspect", "copy", "pause")}
 
 
 def order(pairs):

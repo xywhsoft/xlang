@@ -1,0 +1,75 @@
+// xl run lib/bindings/xhttp-server/examples/stream_upload_over_loopback.xl
+// 接续路径路由示例。客户端上传两块正文，服务端按片段处理。预期输出 200 streamed。
+import "xhttp-server" as server
+
+func choose(server.HttpServerControl service, server.HttpConnection connection,
+            server.HttpRequestView request, server.HttpRouteParams params) as c_uint
+    // 读完请求头后，为本次上传单独设定 8 字节的上限。
+    assert connection.setRequestBodyLimit(uint64(8))
+    return server.XHTTP_SERVER_BODY_STREAM
+end
+
+func receive(server.HttpServerControl service, server.HttpConnection connection,
+             server.HttpRequestView request, server.HttpRouteParams params, server.HttpRequestChunk chunk) as bool
+    // 网络片段不一定对应客户端分块。size 不复制正文，若要留到回调外使用可调用 chunk.copy()。
+    assert chunk.size > c_size(0)
+    return true
+end
+
+func finish(server.HttpServerControl service, server.HttpConnection connection,
+            server.HttpRequestView request, server.HttpRouteParams params)
+    // 流式请求只保留总字节数，不再拼接一份完整正文。
+    assert (params.value("name") ?? b"") == b"note"
+    assert request.bodyBytes == uint64(5) and (request.body() ?? b"").length == 0
+    assert connection.reply(200, "text/plain", b"streamed") == server.XNET_RESULT_OK
+end
+
+func serve(NetEngine engine) as server.HttpServer
+    auto router = server.HttpServerRouter.open(server.HttpServerRouter.defaults())
+    try
+        router.routeEvents("POST", "/upload/{name}", finish, headers=choose, body=receive)
+        router.freeze()
+        return router.start(engine, NetAddress.loopback(4, 0), server.HttpServer.defaults())
+    finally
+        router.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto service = serve(engine)
+        try
+            auto client = TcpStream(engine, NetAddress.loopback(4, int(service.localPort())))
+            try
+                bytes head = b"POST /upload/note HTTP/1.1\r\nHost: localhost\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n"
+                assert client.send(head) == NetStatus.ok
+                assert client.send(b"2\r\nhe\r\n3\r\nllo\r\n0\r\n\r\n") == NetStatus.ok
+                auto wire = Buffer()
+                while not string.contains(wire.text(), "\r\n\r\nstreamed")
+                    auto part = client.recv(128, 5000)
+                    assert part.length > 0 and wire.append(part)
+                end
+                assert string.startsWith(wire.text(), "HTTP/1.1 200 OK\r\n")
+                println("200 streamed")
+            finally
+                client.close()
+            end
+        finally
+            assert service.drain()
+            auto stopped = service.waitAsync()
+            try
+                assert stopped.waitFor(5000) == server.XWAIT_OK
+                stopped.raiseCause()
+            finally
+                stopped.close()
+                service.close()
+            end
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

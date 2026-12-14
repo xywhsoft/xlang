@@ -7,9 +7,10 @@ xl run lib/bindings/xhttp-server/examples/serve_over_loopback.xl
 xl run lib/bindings/xhttp-server/examples/route_over_loopback.xl
 xl run lib/bindings/xhttp-server/examples/serve_https_over_loopback.xl
 xl run lib/bindings/xhttp-server/examples/route_https_over_loopback.xl
+xl run lib/bindings/xhttp-server/examples/stream_upload_over_loopback.xl
 ```
 
-四个示例均在回环地址绑定动态端口，依次输出 `200 hello`、`200 blue`、`200 secure` 和 `200 blue`。HTTPS 示例使用配套公开教学证书，只用于本机练习。
+五个示例均在回环地址绑定动态端口，依次输出 `200 hello`、`200 blue`、`200 secure`、`200 blue` 和 `200 streamed`。HTTPS 示例使用配套公开教学证书，只用于本机练习。
 
 ## 启动与等待
 
@@ -36,4 +37,13 @@ xl run lib/bindings/xhttp-server/examples/route_https_over_loopback.xl
 
 服务器在启动时保存证书、握手参数和协议列表。证书选择器与会话票据查询回调由每个运行中的服务单独持有，直到服务最终关停。失败启动会释放本次取得的引用，原路由表仍可重试。路由表本身不持有 TLS 配置。
 
-多端点、流式请求事件、`HttpReply` 提交、Upgrade、服务端 Future 响应、分阶段路由事件和中间件仍待接入。
+## 分阶段接收上传
+
+[分块上传示例](examples/stream_upload_over_loopback.xl) 用 `router.routeEvents("POST", "/upload/{name}", finish, headers=choose, body=receive)` 注册处理函数。完整请求处理函数 `finish` 必填，其他回调可选。
+
+1. `headers` 在读完请求头时选择策略。默认的 `XHTTP_SERVER_BODY_BUFFER` 会保留正文。`XHTTP_SERVER_BODY_STREAM` 把片段逐次交给 `body`。`XHTTP_SERVER_BODY_DISCARD` 只统计字节数。`XHTTP_SERVER_BODY_REJECT` 拒绝上传，应用可先发送拒绝响应。此时可在 `headers` 内用 `connection.setRequestBodyLimit(n)` 限制本次正文，单位为字节，零表示只接受空正文。
+2. `body` 通过 `chunk.size` 读取片段长度。需要保留字节时调用 `chunk.copy()`。返回 `false` 终止请求。暂停时当前片段已被接受，`connection.pauseRequestBody()` 暂停后续片段，`connection.requestBodyPaused` 可查询状态。可在回调内调用 `connection.resumeRequestBody()` 安排恢复，重复恢复安全。暂停期间正文空闲超时仍生效。
+3. 完整请求到达时，`finish` 可以读 `request.bodyBytes` 并发送响应。流式和丢弃模式不会额外保存整份正文。回调里的 `connection.server()`、`connection.request()`、路径参数和正文片段都只在本次回调内有效。保存引用不能延长有效期。
+4. 可用 `release` 回调回收路由共享的应用状态。注册成功后，路由表最后一次释放时调用一次。注册失败由调用方处理，不触发 `release`。同一路由可以同时处理多个请求，应用应将每次上传的状态分开。
+
+当前连接只在回调内借用。多端点监听、无路由的流式事件、跨线程持有连接、`HttpReply` 提交、Upgrade、服务端 Future 响应和中间件仍待接入。

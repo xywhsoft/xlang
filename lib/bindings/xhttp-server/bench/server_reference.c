@@ -3,10 +3,16 @@
 #include "xhttp_service_tls_role.h"
 #include <xl_foreign_net.h>
 
+typedef struct StreamOptions {
+    bool copy;
+    bool pause;
+} StreamOptions;
+
 typedef struct ServiceBenchStart {
     xhttpserver* server;
     const xhttpservertlsconfig* tls;
     xvalue* selector;
+    StreamOptions* stream;
 } ServiceBenchStart;
 
 void xhttpServiceBenchHeap(ServiceHeap* output)
@@ -38,10 +44,8 @@ static bool start(xnetengine* engine, const xtlsclientconfig* tls, void* opaque)
     return input->server != NULL;
 }
 
-static void* startServer(xvalue* engine, XL6_ForeignNetClientVisitV1 visit,
-    const xhttpservertlsconfig* tls, xvalue* selector)
+static void* startServer(xvalue* engine, XL6_ForeignNetClientVisitV1 visit, ServiceBenchStart input)
 {
-    ServiceBenchStart input = {.tls = tls, .selector = selector};
     if (xl6ForeignNetClientVisitV1(xrtValueObjectGet(engine, XRT_STR_LITERAL("handle")), NULL, visit, &input))
         return input.server;
     if (input.server) {
@@ -53,7 +57,49 @@ static void* startServer(xvalue* engine, XL6_ForeignNetClientVisitV1 visit,
 
 void* xhttpServiceBenchStart(xvalue* engine)
 {
-    return startServer(engine, start, NULL, NULL);
+    return startServer(engine, start, (ServiceBenchStart){0});
+}
+
+static xhttpserverbodypolicy selectStream(xhttpserver* server, xhttpconn* conn, const xhttpserverrequest* request,
+    const xhttprouteparam* params, size_t count, ptr data)
+{
+    (void)server; (void)request; (void)params; (void)count; (void)data;
+    return xrtHttpConnSetRequestBodyLimit(conn, 5) ? XHTTP_SERVER_BODY_STREAM : XHTTP_SERVER_BODY_REJECT;
+}
+
+static bool consumeStream(xhttpserver* server, xhttpconn* conn, const xhttpserverrequest* request,
+    const xhttprouteparam* params, size_t count, xbytesview chunk, ptr data)
+{
+    (void)server; (void)request; (void)params; (void)count;
+    const StreamOptions* options = data;
+    if (!chunk.Size) return false;
+    if (options->copy) {
+        void* owned = xrtMemDup(chunk.Data, chunk.Size);
+        if (!owned) return false;
+        xrtFree(owned);
+    }
+    return !options->pause || (xrtHttpConnPauseRequestBody(conn) && xrtHttpConnRequestBodyPaused(conn) &&
+        xrtHttpConnResumeRequestBody(conn));
+}
+
+static void finishStream(xhttpserver* server, xhttpconn* conn, const xhttpserverrequest* request,
+    const xhttprouteparam* params, size_t count, ptr data)
+{
+    (void)server; (void)params; (void)count; (void)data;
+    if (xrtHttpServerRequestBodyBytes(request) != 5 || xrtHttpConnReply(conn, 200, XRT_STR_LITERAL("text/plain"),
+            XRT_BYTES_LITERAL("ok")) != XNET_RESULT_OK)
+        (void)xrtHttpConnAbort(conn);
+}
+
+static bool registerStream(xhttpserverrouter* router, StreamOptions* options)
+{
+    xhttpserverrouteevents events;
+    xrtHttpServerRouteEventsInit(&events);
+    events.Headers = selectStream;
+    events.Body = consumeStream;
+    events.Request = finishStream;
+    events.Data = options;
+    return xrtHttpServerRouteEvents(router, XRT_STR_LITERAL("POST"), XRT_STR_LITERAL("/upload"), &events);
 }
 
 static void replyParam(xhttpserver* server, xhttpconn* connection, const xhttpserverrequest* request,
@@ -85,8 +131,9 @@ static bool startRouter(xnetengine* engine, const xtlsclientconfig* tls, void* o
     xrtHttpRouterConfigInit(&limits);
     xhttpserverrouter* router = xrtHttpServerRouterCreate(&limits);
     if (!router) return false;
-    if (xrtHttpServerRoute(router, XRT_STR_LITERAL("GET"), XRT_STR_LITERAL("/items/{id}"), replyParam, NULL) &&
-        xrtHttpServerRouterFreeze(router)) {
+    bool registered = start->stream ? registerStream(router, start->stream)
+        : xrtHttpServerRoute(router, XRT_STR_LITERAL("GET"), XRT_STR_LITERAL("/items/{id}"), replyParam, NULL);
+    if (registered && xrtHttpServerRouterFreeze(router)) {
         xhttpserverevents events = {0};
         if (start->selector) {
             events.Shutdown = releaseSelector;
@@ -105,7 +152,14 @@ static bool startRouter(xnetengine* engine, const xtlsclientconfig* tls, void* o
 
 void* xhttpServiceBenchStartRouter(xvalue* engine)
 {
-    return startServer(engine, startRouter, NULL, NULL);
+    return startServer(engine, startRouter, (ServiceBenchStart){0});
+}
+
+void* xhttpServiceBenchStartStream(xvalue* engine, bool copy, bool pause)
+{
+    static StreamOptions inspect = {0}, duplicate = {.copy = true}, suspend = {.pause = true};
+    if (copy && pause) return NULL;
+    return startServer(engine, startRouter, (ServiceBenchStart){.stream = copy ? &duplicate : pause ? &suspend : &inspect});
 }
 
 static void* startTlsServer(xvalue* engine, xvalue* context, XL6_ForeignNetClientVisitV1 visit)
@@ -128,7 +182,7 @@ static void* startTlsServer(xvalue* engine, xvalue* context, XL6_ForeignNetClien
         tls.Handshake.SelectContext = role->selector.data;
         selector = access.value;
     }
-    xhttpserver* service = startServer(engine, visit, &tls, selector);
+    xhttpserver* service = startServer(engine, visit, (ServiceBenchStart){.tls = &tls, .selector = selector});
     if (xl6NativeHandleAccessEndV1(&access)) return service;
     if (service) {
         (void)xrtHttpServerAbort(service);

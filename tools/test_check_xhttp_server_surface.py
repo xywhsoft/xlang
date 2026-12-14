@@ -1,7 +1,7 @@
 import unittest
 
 from check_xhttp_server_surface import (
-    ADAPTERS, BINDINGS, INTERNAL, LIMITED, MAPPED, PRODUCT, field_name, language_functions, probe,
+    ADAPTERS, BINDINGS, INTERNAL, LIMITED, MAPPED, PRODUCT, constant_probe, field_name, language_functions, probe,
 )
 from inventory_xrt_extlibs import inventory
 
@@ -18,6 +18,18 @@ class ServiceSurfaceTests(unittest.TestCase):
         self.assertEqual(rows["xrtHttpConnRespond"]["status"], "internal")
         self.assertEqual(rows["xrtHttpServerRouterStartTls"]["status"], "limited")
         self.assertEqual(rows["xrtHttpServerRef"]["members"], ["HttpServer.retain"])
+        self.assertEqual(rows["xrtHttpServerRouteEvents"]["status"], "mapped")
+        self.assertEqual(rows["xrtHttpConnResumeRequestBody"]["status"], "limited")
+
+    def test_all_constants_checked_during_staging(self):
+        source = constant_probe(self.sources["src/server.xl"])
+        self.assertIn("XHTTP_SERVER_ERROR_TIMEOUT_REQUEST == 11", source)
+        self.assertIn("XHTTP_SERVER_ERROR_TIMEOUT_IDLE == 12", source)
+        self.assertIn("XHTTP_SERVER_BODY_DISCARD == 3", source)
+        self.assertIn("XWAIT_OK == 0", source)
+        for bad in ("", "export const c_int A = B", "export const c_int A = 1\nexport const c_int A = 2"):
+            with self.assertRaises(ValueError):
+                constant_probe(bad)
 
     def test_unreviewed_reference(self):
         self.sources["native/server.c"] += "\nxrtHttpConnInform(connection, reply);"

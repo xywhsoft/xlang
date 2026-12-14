@@ -9,6 +9,7 @@ import re
 import shutil
 from tempfile import TemporaryDirectory
 
+from check_xhttp_server_surface import constant_probe
 from check_xjwt import ROOT, binary_imports, run, sha256
 from stage_xhttp_client_native import dependency
 from stage_xjwt_dynamic import exports_from_binary, write_text, xrt_imports
@@ -45,11 +46,16 @@ def build(package, sdk, root, out):
         flags.append("-fPIC")
     includes = [sdk, peer["include"], package / "include", package / "native", out]
     flags += [*(f"-D{module}" for module in modules), *(arg for include in includes for arg in ("-I", include))]
-    probe = HOSTED.parent / "test/router_tls_abi.c"
-    probe_sha = sha256(probe)
-    run(["gcc", *flags, "-fsyntax-only", probe], out, env)
-    if sha256(probe) != probe_sha:
-        raise ValueError("xhttp-server TLS router ABI contract changed during staging")
+    language = package / "src/server.xl"
+    constants = out / "server_constants.c"
+    write_text(constants, constant_probe(language.read_text(encoding="utf-8")))
+    probes = {"constantsAbiSha256": constants,
+              "routerTlsAbiSha256": HOSTED.parent / "test/router_tls_abi.c",
+              "routeEventsAbiSha256": HOSTED.parent / "test/route_events_abi.c"}
+    checksums = {name: sha256(path) for name, path in probes.items()}
+    run(["gcc", *flags, "-fsyntax-only", *probes.values()], out, env)
+    if any(sha256(path) != checksums[name] for name, path in probes.items()):
+        raise ValueError("xhttp-server router ABI contract changed during staging")
     entry = package / "native/xhttp_server.c"
     direct = out / "service-direct.o"
     run(["gcc", *flags, "-c", entry, "-o", direct], out, env)
@@ -123,7 +129,7 @@ def build(package, sdk, root, out):
             root, requirements, platform, sdk_sha, consumer=NAME) != peer:
         raise ValueError("a pinned input changed during xhttp-server staging")
     return {"platform": platform, "compiler": run(["gcc", "--version"], out, env).splitlines()[0],
-            "sdkSha256": sdk_sha, "sourceSha256": server_sha, "exports": exports, "routerTlsAbiSha256": probe_sha,
+            "sdkSha256": sdk_sha, "sourceSha256": server_sha, "exports": exports, **checksums,
             "residentImports": sorted(resident), "dependencyImports": {"xhttp": sorted(peer_imports)},
             "dependencySha256": {"xhttp": {"source": peer["sourceSha256"], **peer["hashes"]}},
             "sdkTlsServerRole": {"inputSha256": role_inputs, "headerSha256": sha256(role_header)},
