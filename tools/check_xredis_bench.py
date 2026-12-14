@@ -9,6 +9,7 @@ WORKLOADS = {"command": ("size", "write"), "reply": ("events", "replies", "get")
              "subscriber": ("delivery", "info", "closedInfo"),
              "subscriptions": ("edit", "snapshot", "replay"),
              "session": ("lifecycle", "current"),
+             "tracking": ("event", "role", "tracked", "grouped"),
              "client": ("ping", "closedInfo"), "dial": ("host", "addresses"),
              "transaction": ("one", "nine", "watch"), "tls": ("host", "addresses", "auth"),
              "pool": ("acquire", "lease", "shared"), "connect": ("lifecycle", "refill")}

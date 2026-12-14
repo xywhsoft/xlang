@@ -1,0 +1,149 @@
+import "xredis" as redis
+
+func expect(TcpStream peer, bytes expected)
+    bytes wire = b""
+    while wire.length < expected.length
+        bytes chunk = peer.recv(expected.length - wire.length, 5000)
+        assert chunk.length > 0
+        wire = wire + chunk
+    end
+    assert wire == expected
+end
+
+func send(TcpStream peer, bytes data)
+    assert peer.send(Buffer(data)) == NetStatus.ok
+end
+
+func checkBody(redis.Reply? reply, bytes expected)
+    if reply == null then throw RuntimeError "missing retained reply" end
+    auto value, payload = reply.get(reply.info().Root)
+    reply.release()
+    assert (payload ?? b"") == expected
+end
+
+func check(NetEngine engine, TcpListener listener)
+    auto limits = redis.Client.configInit()
+    limits.ReadFrames = 1
+    limits.ReadBytes = 3
+    auto client = redis.Client.connectInit(engine, listener.localAddress(), uint64(0), limits, redis.Client.initConfigInit())
+    auto closed = client.closed()
+    auto ready = client.ready()
+    auto peer = listener.accept(5000)
+    expect(peer, b"*2\r\n$5\r\nHELLO\r\n$1\r\n3\r\n")
+    send(peer, b"%3\r\n+server\r\n+redis\r\n+version\r\n+fixture\r\n+proto\r\n:3\r\n")
+    assert ready.waitFor(5000) == redis.XWAIT_OK
+    auto opened, hello = ready.poll()
+    assert opened == 1 and hello.Status == redis.XREDIS_READY_OK and hello.Protocol == redis.XREDIS_RESP3
+    ready.close()
+    auto call = redis.TrackingRequest.allocate()
+    auto cache = redis.CachingRequest.allocate()
+    auto push = redis.TrackingPush.allocate()
+    bool disabled = false
+    try
+        auto bad = client.trackingTake(push)
+    catch Error failure
+        disabled = failure.domain == "xrt.redis"
+    end
+    assert disabled
+    assert client.trackingCallAsync([b"PING"], -1, 5000, call) == redis.XREDIS_ADMISSION_ERROR
+    bool error = false
+    try
+        call.raiseAdmissionError()
+    catch Error failure
+        error = failure.domain == "xrt.redis"
+    end
+    assert error
+    assert client.trackingObserve(c_size(1)) == redis.XREDIS_ADMISSION_OVERLOADED
+    assert client.trackingObserve() == redis.XREDIS_ADMISSION_ACCEPTED
+    assert client.trackingObserve() == redis.XREDIS_ADMISSION_ACCEPTED
+    assert not client.trackingTake(push)
+    auto state = client.trackingInfo()
+    assert state.Enabled and state.Rejected == 1 and state.Bytes > 0 and state.Sequence == 0
+    auto config = redis.Tracking.configInit()
+    config.Flags = redis.XREDIS_TRACKING_OPTIN
+    assert client.trackingConfigureAsync(config, [], -1, 5000, call) == 0
+    expect(peer, b"*4\r\n$6\r\nCLIENT\r\n$8\r\nTRACKING\r\n$2\r\nON\r\n$5\r\nOPTIN\r\n")
+    send(peer, b"+OK\r\n")
+    assert call.waitFor(5000) == redis.XWAIT_OK
+    auto done, result = call.poll()
+    assert done == 1 and result.Request.Status == redis.XREDIS_REQUEST_OK and result.Sequence == 1
+    call.clear()
+    assert client.cachingCallAsync(true, [b"GET", b"a\x00b", b"unused"], 2, 5000, cache) == 0
+    expect(peer, b"*3\r\n$6\r\nCLIENT\r\n$7\r\nCACHING\r\n$3\r\nYES\r\n*2\r\n$3\r\nGET\r\n$3\r\na\x00b\r\n")
+    send(peer, b"+OK\r\n>2\r\n+invalidate\r\n*1\r\n$3\r\na\x00b\r\n+blue\r\n")
+    assert cache.waitFor(5000) == redis.XWAIT_OK
+    auto received, both = cache.poll()
+    assert received == 1 and both.ControlReceived
+    assert both.Control.Request.Status == redis.XREDIS_REQUEST_OK and both.Control.Sequence == 2
+    assert both.Query.Request.Status == redis.XREDIS_REQUEST_OK and both.Query.Sequence == 4
+    auto control = cache.controlReply()
+    auto value = cache.reply()
+    cache.clear()
+    assert client.trackingTake(push) and push.sequence == 3
+    bool held = false
+    try
+        auto again = client.trackingTake(push)
+    catch Error failure
+        held = failure.domain == "xrt.redis"
+    end
+    assert held and push.sequence == 3
+
+    // The query can succeed independently of a rejected control prefix.
+    assert client.cachingCallAsync(false, [b"GET", b"x"], -1, 5000, cache) == 0
+    expect(peer, b"*3\r\n$6\r\nCLIENT\r\n$7\r\nCACHING\r\n$2\r\nNO\r\n*2\r\n$3\r\nGET\r\n$1\r\nx\r\n")
+    send(peer, b"-ERR control\r\n+uncacheable\r\n")
+    assert cache.waitFor(5000) == redis.XWAIT_OK
+    auto read, failed = cache.poll()
+    assert read == 1 and failed.ControlReceived and failed.Control.Request.Status == redis.XREDIS_REQUEST_SERVER_ERROR
+    assert failed.Control.Sequence == 5 and failed.Query.Sequence == 6 and failed.Query.Request.Status == 0
+    auto rejected = cache.controlReply()
+    auto succeeded = cache.reply()
+    cache.close()
+    assert client.trackingCallAsync([b"PING"], -1, 5000, call) == 0
+    expect(peer, b"*1\r\n$4\r\nPING\r\n")
+    send(peer, b"+PONG\r\n")
+    assert call.waitFor(5000) == redis.XWAIT_OK
+    auto complete, ping = call.poll()
+    assert complete == 1 and ping.Sequence == 7 and ping.Request.Status == redis.XREDIS_REQUEST_OK
+    assert client.trackingInfo().Sequence == 7
+    client.close()
+    client.release()
+    assert closed.waitFor(5000) == redis.XWAIT_OK
+    peer.close()
+    closed.close()
+
+    auto pong = call.reply()
+    call.close()
+    auto frame = push.takeReply()
+    assert push.takeReply() == null
+    push.close()
+    if frame == null then throw RuntimeError "lost invalidation" end
+    auto status, event = redis.Tracking.eventRead(frame)
+    assert status == redis.XREDIS_TRACKING_EVENT and event.Kind == redis.XREDIS_TRACKING_KEYS and event.Keys == c_size(1)
+    auto key, text = frame.get(event.FirstKey)
+    frame.release()
+    assert (text ?? b"") == b"a\x00b"
+    checkBody(control, b"OK")
+    checkBody(value, b"blue")
+    checkBody(rejected, b"ERR control")
+    checkBody(succeeded, b"uncacheable")
+    checkBody(pong, b"PONG")
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            check(engine, listener)
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xredis tracking sequence, adjacent caching outcomes and transferred pushes passed")
+    return 0
+end

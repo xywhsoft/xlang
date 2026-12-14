@@ -1,5 +1,6 @@
 import "xredis" as redis
 from "./fixtures/pool_peer.xl" import openPool, borrow, returned
+from "./fixtures/client_idle.xl" import waitIdle
 
 // The test runner supplies a disposable Redis instance on IPv4 loopback.
 func expectReply(redis.Request request, c_uint expectedStatus, c_uint expectedType, bytes expected, bool ping=false)
@@ -108,6 +109,7 @@ end
 
 func openClient(NetEngine engine, NetResolver resolver, NetAddress address, c_uint version, int route) as redis.Client
     auto setup = redis.Client.initConfigInit()
+    setup.Flags = redis.XREDIS_INIT_REQUIRE_MASTER
     if version == redis.XREDIS_RESP2 then setup.Mode = redis.XREDIS_INIT_RESP2 end
     string root = env.get("XREDIS_TEST_TLS_DIR") ?? ""
     if root != "" then
@@ -179,7 +181,8 @@ func transactions(redis.Client client)
     array<c_size> widths = [c_size(2), c_size(1)]
     try
         auto options = redis.Watch.configInit()
-        assert client.watch([b"key\x00\xff"], -1, options, start) == redis.XREDIS_ADMISSION_ACCEPTED
+        waitIdle(client)
+        assert client.watch([b"key\x00\xff"], -1, options, start) == redis.XREDIS_ADMISSION_ACCEPTED, "WATCH must be accepted on the idle connection"
         auto done, result = start.poll()
         assert done == 1 and result.Request.Status == redis.XREDIS_REQUEST_OK and result.HasWatch
         auto scope = start.watch()
@@ -479,6 +482,99 @@ func managedSubscriber(NetEngine engine, NetResolver resolver, NetAddress addres
     end
 end
 
+func inspectRole(redis.Client client)
+    auto request = redis.Request.allocate()
+    auto role = redis.Role.allocate()
+    try
+        assert client.call([b"ROLE"], -1, 5000, request) == redis.XREDIS_ADMISSION_ACCEPTED
+        auto done, result = request.poll()
+        assert done == 1 and result.Status == redis.XREDIS_REQUEST_OK
+        auto reply = request.reply()
+        if reply == null then throw RuntimeError "empty ROLE response" end
+        assert role.read(reply) == redis.XREDIS_ROLE_VALUE
+        reply.release()
+        request.clear()
+        auto info, host, link = role.info()
+        assert info.Kind == redis.XREDIS_ROLE_MASTER and info.Offset >= 0
+        assert info.Replicas.Remaining == c_size(0)
+    finally
+        request.close()
+        role.close()
+    end
+end
+
+func trackedValue(redis.Reply? reply, bytes expected)
+    if reply == null then throw RuntimeError "empty tracking response" end
+    auto item, body = reply.get(reply.info().Root)
+    reply.release()
+    assert (body ?? b"") == expected
+end
+
+func configureTracking(redis.Client reader, redis.TrackingRequest request, bool enable)
+    auto options = redis.Tracking.configInit()
+    options.Enabled = enable
+    if enable then options.Flags = redis.XREDIS_TRACKING_OPTIN end
+    assert reader.trackingConfigureAsync(options, [], -1, 5000, request) == redis.XREDIS_ADMISSION_ACCEPTED
+    assert request.waitFor(5000) == redis.XWAIT_OK
+    auto done, reply = request.poll()
+    assert done == 1 and reply.Request.Status == redis.XREDIS_REQUEST_OK
+    trackedValue(request.reply(), b"OK")
+    request.clear()
+end
+
+func checkTracking(NetEngine engine, NetResolver resolver, NetAddress address, int route, redis.Client reader)
+    auto writer = readyMember(engine, resolver, address, redis.XREDIS_RESP3, route)
+    auto closed = writer.closed()
+    auto request = redis.TrackingRequest.allocate()
+    auto pair = redis.CachingRequest.allocate()
+    auto push = redis.TrackingPush.allocate()
+    auto write = redis.Request.allocate()
+    try
+        bytes key = b"topic\x00blue"
+        assert writer.call([b"SET", key, b"a\x00b"], -1, 5000, write) == 0
+        expectReply(write, redis.XREDIS_REQUEST_OK, redis.XREDIS_REPLY_SIMPLE_STRING, b"OK")
+        assert reader.trackingObserve() == redis.XREDIS_ADMISSION_ACCEPTED
+        configureTracking(reader, request, true)
+        assert reader.cachingCall(true, [b"GET", key], -1, 5000, pair) == 0
+        auto done, result = pair.poll()
+        assert done == 1 and result.ControlReceived and result.Control.Request.Status == 0
+        assert result.Query.Request.Status == 0 and result.Query.Sequence > result.Control.Sequence
+        trackedValue(pair.controlReply(), b"OK")
+        trackedValue(pair.reply(), b"a\x00b")
+        pair.clear()
+        assert writer.call([b"SET", key, b"changed"], -1, 5000, write) == 0
+        expectReply(write, redis.XREDIS_REQUEST_OK, redis.XREDIS_REPLY_SIMPLE_STRING, b"OK")
+        for i in range(5000)
+            if reader.trackingTake(push) then break end
+            time.sleep(1)
+        end
+        assert push.sequence > result.Query.Sequence
+        auto frame = push.takeReply()
+        if frame == null then throw RuntimeError "missing cache invalidation" end
+        auto status, event = redis.Tracking.eventRead(frame)
+        assert status == redis.XREDIS_TRACKING_EVENT and event.Kind == redis.XREDIS_TRACKING_KEYS
+        assert event.Keys == c_size(1)
+        auto node, name = frame.get(event.FirstKey)
+        frame.release()
+        assert (name ?? b"") == key
+        assert reader.trackingCall([b"GET", key], -1, 5000, request) == 0
+        auto read, latest = request.poll()
+        assert read == 1 and latest.Request.Status == 0 and latest.Sequence > push.sequence
+        trackedValue(request.reply(), b"changed")
+        request.clear()
+        configureTracking(reader, request, false)
+    finally
+        request.close()
+        pair.close()
+        push.close()
+        write.close()
+        writer.close()
+        writer.release()
+        assert closed.waitFor(5000) == redis.XWAIT_OK
+        closed.close()
+    end
+end
+
 func exercise(NetEngine engine, NetResolver resolver, NetAddress address, c_uint version, int route)
     auto client = openClient(engine, resolver, address, version, route)
     try
@@ -501,6 +597,8 @@ func exercise(NetEngine engine, NetResolver resolver, NetAddress address, c_uint
             ready.close()
         end
 
+        inspectRole(client)
+        if version == redis.XREDIS_RESP3 then checkTracking(engine, resolver, address, route, client) end
         transactions(client)
         managedSubscriber(engine, resolver, address, version, route, client)
         if route == 0 and (env.get("XREDIS_TEST_TLS_DIR") ?? "") == "" then

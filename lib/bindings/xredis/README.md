@@ -1,6 +1,6 @@
 # xredis 命令、回复、发布订阅、客户端与连接池
 
-从 `import "xredis" as redis` 开始。21 个示例都无需安装 Redis。第 1 至 8 课和第 19 课只处理内存中的数据。其他示例在本机回环地址分配临时端口。先学命令和回复，再练习辨认推送消息、建立和复用连接，最后学习订阅消息和断线重连。旧 `redis` 的动态回复接口和快捷命令仍在迁移范围内。
+从 `import "xredis" as redis` 开始。24 个示例都无需安装 Redis。第 1 至 8 课、第 19、22 和 24 课只处理内存中的数据。其他示例在本机回环地址分配临时端口。先学命令和回复，再练习辨认推送消息、建立和复用连接，接着学习订阅消息和断线重连，最后处理缓存失效并检查服务角色。旧 `redis` 的动态回复接口和快捷命令仍在迁移范围内。
 
 ## 按顺序练习
 
@@ -26,6 +26,9 @@
 19. [离线记录订阅](examples/subscriptions.xl) 把重复的天气频道合并为一项，保留快照后再添加新闻频道。依次输出 `first channel weather` 和 `channels now 2`。
 20. [在新连接上恢复订阅](examples/subscription_replay.xl) 用第 19 课的集合保存天气频道，在新连接上发送订阅，等待确认后核对版本。输出 `restored 1`。
 21. [断线后自动重连](examples/subscription_session.xl) 在本机主动断开一次连接。会话用同一份清单重新订阅。依次输出 `generation 1 revision 1` 和 `generation 2 revision 1`。
+22. [读出失效键](examples/tracking_keys.xl) 遍历一条推送中的两个键。第一个键内含零字节，第二个键为空。依次输出 `invalidate key bytes 3` 和 `invalidate key bytes 0`。
+23. [按接收顺序丢弃旧值](examples/tracking_sequence.xl) 先取推送，再取查询结果。比较同一连接的序号，输出 `reply 1 invalidation 2` 和 `discard old value`。
+24. [查看副本](examples/role_replicas.xl) 从一条 ROLE 回复读出主节点的复制偏移量，再逐项查看副本。输出 `primary offset 12` 和 `replica port 6380 offset 11`。
 
 在仓库根目录使用源码候选时，指定包含本包的目录。下面用 PowerShell 保留原有包搜索路径设置。
 
@@ -54,6 +57,9 @@ try {
     ./release/win_x64/xl.exe run lib/bindings/xredis/examples/subscriptions.xl
     ./release/win_x64/xl.exe run lib/bindings/xredis/examples/subscription_replay.xl
     ./release/win_x64/xl.exe run lib/bindings/xredis/examples/subscription_session.xl
+    ./release/win_x64/xl.exe run lib/bindings/xredis/examples/tracking_keys.xl
+    ./release/win_x64/xl.exe run lib/bindings/xredis/examples/tracking_sequence.xl
+    ./release/win_x64/xl.exe run lib/bindings/xredis/examples/role_replicas.xl
 } finally {
     $env:XLANG_PACKAGE_PATH = $old
 }
@@ -192,6 +198,8 @@ end
 
 在已就绪且空闲的托管连接上用 `client.watch(keys, -1, start)` 或 `watchAsync` 开始。结果位置用 `WatchRequest.allocate()` 创建。可在结果位置之前插入 `Watch.configInit()` 得到的配置。默认整个作用域为 5000 毫秒，包含应用判断的时间，另有 5000 毫秒清理时限。
 
+刚收到上一条回复时，网络线程可能尚未释放请求占用。独占使用的连接可以先检查 `client.info().Requests` 是否归零。在多个调用方共用连接时，检查之后仍可能出现新的请求。以 `watch()` 的受理结果为准，忙时返回 `XREDIS_ADMISSION_OVERLOADED`。已受理的请求应等到完成，避免重复发送。
+
 1. 等待已接受的启动请求完成。即使启动失败，也可用 `start.watch()` 获取独立引用并检查 `scope.closed()`。只有启动成功才可继续读写。
 2. 用 `scope.call` 或 `scope.callAsync` 读取当前值。连接此时拒绝其他普通请求。用 `scope.commit` 或 `scope.commitAsync` 提交参数列和命令长度列，后接超时和 `TransactionRequest`。只能成功提交一次。发生冲突时空 EXEC 对应 `XREDIS_TRANSACTION_ABORTED`，不会自动重试。
 3. 不打算提交时调用 `scope.abort()`。释放引用不会主动放弃 WATCH。等待关闭观察对象并检查 `Reusable`，再决定能否复用客户端。最后关闭观察对象和请求位置，释放每个作用域引用。
@@ -260,6 +268,25 @@ end
 用 `SubscriptionCurrent.allocate()` 准备空槽，调用 `session.current(current)`。恢复或更新中返回 `OVERLOADED`，开始关闭后返回 `CLOSED`。只有返回 `ACCEPTED` 后才能用它接收消息。记录 `generation` 和 `revision`，用 `subscriberReadable()` 等待，再用 `takePush()` 或 `subscriberTakeBatch()` 读取。旧连接的剩余消息仍可读取，断线期间的消息不会补发。调用 `clear()` 后可复用槽位，`release()` 释放槽位。两者都不会关闭会话的连接。
 
 结束时先保存 `session.closed()` 的观察者，再调用 `session.close()` 和 `session.release()`，等待观察者完成后读取 `poll()` 并关闭观察者。物理关闭完成后清单才可直接编辑。
+
+## 判断缓存值是否已经过期
+
+第 22 课只处理一条收到的消息。用 `Tracking.eventRead(reply)` 判断它是否为失效通知。返回 `XREDIS_TRACKING_EVENT` 后再检查 `Kind`。遇到 `KEYS` 时从 `FirstKey` 开始，按节点的 `Next` 恰好读取 `Keys` 项。遍历期间保留原回复。用节点类型和长度区分空键与空值。遇到 `FLUSH` 时清空缓存。遇到 `REDIRECT_BROKEN` 时停用依赖该重定向的缓存，直到重新建立跟踪。
+
+第 23 课演示先处理失效通知、后取到查询结果的情况。记录同一条连接上的接收顺序。输出的查询序号为 1，失效序号为 2，即使刚取到旧值，也必须丢弃。序号 0 表示没有可用的接收顺序，跨连接也不能比较序号。
+
+1. 开始时清空本地缓存，调用 `client.trackingObserve()` 启用本地排序，默认内存预算为 64 KiB。检查受理状态。重复启用已成功的观察不会重新计数。用 `trackingInfo()` 查询当前序号和内存占用。
+2. 真实服务器还需启用 `CLIENT TRACKING`。从 `Tracking.configInit()` 取得配置，设置 `Enabled` 和所需标志，使用 `trackingConfigureAsync(config, prefixes, -1, 5000, request)` 提交，等待并检查结果。`prefixes` 传入二进制前缀数组，最多 64 个。接收直接推送需要已经协商为 RESP3 的托管连接。RESP2 发送端需配置正数重定向 ID。第 23 课用本机对端主动发送消息，省去了这一步。
+3. 用 `TrackingRequest` 接收配置和 `trackingCall()` 或 `trackingCallAsync()` 的结果。在 `OPTIN` 模式下，用 `CachingRequest` 和 `cachingCall(true, args, -1, 5000, pair)` 连续发送 `CLIENT CACHING YES` 和查询。控制命令失败时查询仍可能执行。先检查 `ControlReceived`，再分别检查 `Control` 与 `Query` 的状态和序号。两者都成功后还需排除后续失效通知，才能缓存结果。用 `controlReply()` 和 `reply()` 取得各自的回复，用完分别释放。
+4. 用 `TrackingPush.allocate()` 准备空槽位。`trackingTake(push)` 返回真时保存 `push.sequence`，用 `push.takeReply()` 接管一条推送，处理后释放。返回假表示当前无可取推送。尚未启用观察时调用会报错。跟踪期间由同一个消费者按序处理推送，避免混用 `takePush()`。复用前用 `clear()` 清理槽位或请求，结束后用 `close()` 释放。
+
+## 确认连接对端的角色
+
+第 24 课读一条主节点的 `ROLE` 回复。用 `Role.allocate()` 准备结果，调用 `role.read(reply)`。需要限制条目数和负载字节数时，从 `Role.limitsInit()` 取得配置并作为第二个参数传入。只有 `XREDIS_ROLE_VALUE` 会替换已保存的结果并保留新回复。解析失败时，先检查返回码，避免误读前一次的结果。
+
+- `role.info()` 返回角色信息、主机名和链路状态文本。主节点用 `replicaNext()` 遍历副本。副本用 `MasterPort` 与主机名识别主节点，偏移量为 -1 时表示未知。Sentinel 用 `masterNext()` 遍历监视的名称。以返回的布尔值判断是否还有下一项，空名称也可能是合法条目。
+- 名称会复制为 xlang 字节串。如果复制时内存分配失败，原生游标可能已前进。保留源回复，重新调用 `read()` 后从头遍历。`clear()` 释放保留的回复，`close()` 同时释放结果槽位。
+- 若业务要求特定角色，在连接初始化的 `Flags` 中选择 `XREDIS_INIT_REQUIRE_MASTER`、`XREDIS_INIT_REQUIRE_REPLICA` 或 `XREDIS_INIT_REQUIRE_SENTINEL` 中的一项。客户端在报告就绪和发送业务命令之前完成检查。要求副本角色并不能保证数据已同步。
 
 ## 源码来源
 

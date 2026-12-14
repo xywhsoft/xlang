@@ -1,0 +1,27 @@
+import "xredis" as redis
+
+// Inspect a captured ROLE reply. Redis encodes replica ports and offsets
+// as decimal text. The native cursor converts them as it advances.
+func main(...) as int
+    auto reader = redis.ReplyReader.open()
+    auto reply = reader.feed(b"*3\r\n+master\r\n:12\r\n*1\r\n*3\r\n+localhost\r\n+6380\r\n+11\r\n")
+    reader.close()
+    if reply == null then throw RuntimeError "incomplete ROLE response" end
+    auto role = redis.Role.allocate()
+    try
+        auto status = role.read(reply)
+        reply.release()  // A successful read retains the source until clear or close.
+        assert status == redis.XREDIS_ROLE_VALUE
+        auto info, masterHost, link = role.info()
+        assert info.Kind == redis.XREDIS_ROLE_MASTER
+        println("primary offset", info.Offset)
+        for i in range(int(info.Replicas.Remaining))
+            auto found, replica, host = role.replicaNext()
+            assert found and (host ?? b"") == b"localhost"
+            println("replica port", replica.Port, "offset", replica.Offset)
+        end
+    finally
+        role.close()
+    end
+    return 0
+end

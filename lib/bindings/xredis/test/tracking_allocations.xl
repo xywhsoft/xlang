@@ -1,0 +1,148 @@
+import "xredis" as redis
+from "./fixtures/client_idle.xl" import waitIdle
+
+func expect(TcpStream peer, bytes expected)
+    bytes wire = b""
+    while wire.length < expected.length
+        bytes chunk = peer.recv(expected.length - wire.length, 5000)
+        assert chunk.length > 0
+        wire = wire + chunk
+    end
+    assert wire == expected
+end
+
+func send(TcpStream peer, bytes data)
+    assert peer.send(Buffer(data)) == NetStatus.ok
+end
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func observe(redis.Client client)
+    for budget in range(32)
+        c_int status = redis.XREDIS_ADMISSION_ERROR
+        bool injected = false
+        assert failAfter(uint64(budget))
+        try
+            status = client.trackingObserve()
+        catch Error
+            status = redis.XREDIS_ADMISSION_ERROR
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        auto state = client.trackingInfo()
+        assert not state.Preparing and state.Reserved == 0
+        if status == redis.XREDIS_ADMISSION_ACCEPTED then
+            assert state.Enabled and state.Bytes > 0 and not injected and budget > 0
+            return
+        end
+        assert injected and status == redis.XREDIS_ADMISSION_ERROR and not state.Enabled and state.Bytes == 0
+    end
+    throw RuntimeError "tracking allocation never recovered"
+end
+
+func tracked(redis.Client client, TcpStream peer)
+    auto call = redis.TrackingRequest.allocate()
+    array<bytes> args = [b"PING"]
+    for budget in range(128)
+        c_int status = redis.XREDIS_ADMISSION_ERROR
+        bool injected = false
+        assert failAfter(uint64(budget))
+        try
+            status = client.trackingCallAsync(args, -1, 5000, call)
+        catch Error
+            status = redis.XREDIS_ADMISSION_ERROR
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        if status == redis.XREDIS_ADMISSION_ACCEPTED then
+            assert budget > 0 and not injected
+            expect(peer, b"*1\r\n$4\r\nPING\r\n")
+            send(peer, b"+PONG\r\n")
+            assert call.waitFor(5000) == redis.XWAIT_OK
+            auto done, result = call.poll()
+            assert done == 1 and result.Request.Status == redis.XREDIS_REQUEST_OK and result.Sequence == 1
+            call.close()
+            return
+        end
+        auto idle, empty = call.poll()
+        assert idle == 0 and injected and status == redis.XREDIS_ADMISSION_ERROR
+        auto info = client.info()
+        assert info.Accepted == 0 and info.Requests == 0 and info.CommandBytes == 0
+    end
+    throw RuntimeError "observed call never recovered"
+end
+
+func grouped(redis.Client client, TcpStream peer)
+    auto pair = redis.CachingRequest.allocate()
+    array<bytes> args = [b"GET", b"k\x00a"]
+    for budget in range(128)
+        c_int status = redis.XREDIS_ADMISSION_ERROR
+        bool injected = false
+        assert failAfter(uint64(budget))
+        try
+            status = client.cachingCallAsync(true, args, -1, 5000, pair)
+        catch Error
+            status = redis.XREDIS_ADMISSION_ERROR
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        if status == redis.XREDIS_ADMISSION_ACCEPTED then
+            assert budget > 0 and not injected
+            expect(peer, b"*3\r\n$6\r\nCLIENT\r\n$7\r\nCACHING\r\n$3\r\nYES\r\n*2\r\n$3\r\nGET\r\n$3\r\nk\x00a\r\n")
+            send(peer, b"+OK\r\n+value\r\n")
+            assert pair.waitFor(5000) == redis.XWAIT_OK
+            auto done, result = pair.poll()
+            assert done == 1 and result.ControlReceived and result.Control.Sequence == 2 and result.Query.Sequence == 3
+            pair.close()
+            return
+        end
+        auto idle, empty = pair.poll()
+        assert idle == 0 and injected and status == redis.XREDIS_ADMISSION_ERROR
+        auto info = client.info()
+        assert info.Accepted == 1 and info.Requests == 0 and info.CommandBytes == 0
+    end
+    throw RuntimeError "caching group never recovered"
+end
+
+func check(NetEngine engine, TcpListener listener)
+    auto setup = redis.Client.initConfigInit()
+    setup.Mode = redis.XREDIS_INIT_RESP2
+    auto client = redis.Client.connectInit(engine, listener.localAddress(), uint64(0), setup)
+    auto peer = listener.accept(5000)
+    auto ready = client.ready()
+    assert ready.waitFor(5000) == redis.XWAIT_OK
+    ready.close()
+    observe(client)
+    tracked(client, peer)
+    waitIdle(client)
+    grouped(client, peer)
+    auto closed = client.closed()
+    client.close()
+    client.release()
+    assert closed.waitFor(5000) == redis.XWAIT_OK
+    closed.close()
+    peer.close()
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            check(engine, listener)
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xredis observation and adjacent query allocation rollback passed")
+    return 0
+end

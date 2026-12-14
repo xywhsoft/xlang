@@ -1,0 +1,96 @@
+import "xredis" as redis
+
+func expect(TcpStream peer, bytes expected)
+    bytes wire = b""
+    while wire.length < expected.length
+        bytes chunk = peer.recv(expected.length - wire.length, 5000)
+        assert chunk.length > 0
+        wire = wire + chunk
+    end
+    assert wire == expected
+end
+
+func send(TcpStream peer, bytes data)
+    assert peer.send(Buffer(data)) == NetStatus.ok
+end
+
+func check(NetEngine engine, TcpListener listener)
+    auto setup = redis.Client.initConfigInit()
+    setup.Mode = redis.XREDIS_INIT_RESP2
+    auto client = redis.Client.connectInit(engine, listener.localAddress(), uint64(0), setup)
+    auto peer = listener.accept(5000)
+    auto ready = client.ready()
+    assert ready.waitFor(5000) == redis.XWAIT_OK
+    ready.close()
+    assert client.trackingObserve() == redis.XREDIS_ADMISSION_ACCEPTED
+    auto call = redis.TrackingRequest.allocate()
+    auto pair = redis.CachingRequest.allocate()
+    auto config = redis.Tracking.configInit()
+    assert client.trackingConfigureAsync(config, [], -1, 5000, call) == redis.XREDIS_ADMISSION_ERROR
+    config.Flags = redis.XREDIS_TRACKING_REDIRECT | redis.XREDIS_TRACKING_BCAST
+    config.Redirect = 7
+    assert client.trackingConfigureAsync(config, [b"k\x00x", b"ignored"], 1, 5000, call) == 0
+    expect(peer, b"*8\r\n$6\r\nCLIENT\r\n$8\r\nTRACKING\r\n$2\r\nON\r\n$8\r\nREDIRECT\r\n$1\r\n7\r\n$6\r\nPREFIX\r\n$3\r\nk\x00x\r\n$5\r\nBCAST\r\n")
+    send(peer, b"+OK\r\n")
+    assert call.waitFor(5000) == redis.XWAIT_OK
+    auto done, configReply = call.poll()
+    assert done == 1 and configReply.Request.Status == 0 and configReply.Sequence == 1
+    call.clear()
+    assert client.cachingCallAsync(true, [b"MULTI"], -1, 5000, pair) == redis.XREDIS_ADMISSION_ERROR
+    assert client.cachingCallAsync(true, [b"GET", b"k"], -1, 5000, pair) == 0
+    assert client.cachingCallAsync(true, [b"GET", b"k"], -1, 5000, pair) == redis.XREDIS_ADMISSION_ERROR
+    expect(peer, b"*3\r\n$6\r\nCLIENT\r\n$7\r\nCACHING\r\n$3\r\nYES\r\n*2\r\n$3\r\nGET\r\n$1\r\nk\r\n")
+    send(peer, b"+OK\r\n")
+    for i in range(5000)
+        if client.trackingInfo().Sequence == 2 then break end
+        time.sleep(1)
+    end
+    assert client.trackingInfo().Sequence == 2
+    assert pair.cancel()
+    assert pair.waitFor(5000) == redis.XWAIT_OK
+    auto stopped, frozen = pair.poll()
+    assert stopped == 1 and frozen.ControlReceived and frozen.Control.Sequence == 2
+    assert frozen.Query.Request.Status == redis.XREDIS_REQUEST_CANCELLED and frozen.Query.Sequence == 0
+    assert frozen.Query.Request.Delivery == redis.XREDIS_MAY_HAVE_EXECUTED
+    // The cancelled query still consumes exactly one slot on the wire.
+    send(peer, b"+late\r\n")
+    assert client.trackingCallAsync([b"PING"], -1, 5000, call) == 0
+    expect(peer, b"*1\r\n$4\r\nPING\r\n")
+    send(peer, b"+PONG\r\n")
+    assert call.waitFor(5000) == redis.XWAIT_OK
+    auto finished, ping = call.poll()
+    assert finished == 1 and ping.Request.Status == 0 and ping.Sequence == 4
+    auto same, snapshot = pair.poll()
+    assert same == 1 and snapshot.Query.Sequence == 0 and snapshot.Control.Sequence == 2
+    auto reply = call.reply()
+    if reply == null then throw RuntimeError "lost ping" end
+    auto node, payload = reply.get(reply.info().Root)
+    reply.release()
+    assert (payload ?? b"") == b"PONG"
+    call.close()
+    pair.close()
+    auto closed = client.closed()
+    client.close()
+    client.release()
+    assert closed.waitFor(5000) == redis.XWAIT_OK
+    closed.close()
+    peer.close()
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            check(engine, listener)
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xredis tracking prefix limits, caching cancellation and late FIFO drain passed")
+    return 0
+end

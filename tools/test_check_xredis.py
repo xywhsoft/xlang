@@ -38,9 +38,13 @@ class RedisMappingTests(unittest.TestCase):
 
     def test_upstream_subset(self):
         mapping, constants, records = self.audit()
-        self.assertEqual(len(mapping), 127)
-        self.assertEqual(len(constants), 169)
-        self.assertEqual(sum(map(len, records.values())), 261)
+        self.assertEqual(len(mapping), 141)
+        self.assertEqual(len(constants), 200)
+        self.assertEqual(sum(map(len, records.values())), 304)
+        self.assertEqual(mapping["xredisClientTrackingTake"], "Client.trackingTake")
+        self.assertEqual(mapping["xredisClientCachingCallAsync"], "Client.cachingCallAsync")
+        self.assertEqual(mapping["xredisTrackingEventRead"], "Tracking.eventRead")
+        self.assertEqual(mapping["xredisRoleReplicaNext"], "Role.replicaNext")
         self.assertEqual(mapping["xredisSubscriptionSessionCreate"], "SubscriptionSession.open")
         self.assertEqual(mapping["xredisSubscriptionSessionCurrent"], "SubscriptionSession.current")
         self.assertEqual(mapping["xredisSubscriptionSessionRelease"], "SubscriptionSession.release")
@@ -88,6 +92,98 @@ class RedisMappingTests(unittest.TestCase):
 
     def test_pubsub_wrong_prefix(self):
         self.reject("src/pubsub.xl", '@c_array_group(3,2,1,"size_t",3)', '@c_array_group(3,2,1,"size_t",2)')
+
+    def test_tracking_target(self):
+        self.reject("src/client.xl", "func trackingTake(TrackingPush push)",
+                    "func trackingTake(Reply reply)")
+
+    def test_tracking_apply(self):
+        self.reject("native/tracking.inc", "count ? prefixes : NULL, count",
+                    "NULL, count")
+
+    def test_tracking_setup(self):
+        self.reject("native/tracking.inc", "config->Flags, config->Redirect",
+                    "config->Redirect, config->Flags")
+
+    def test_tracking_delivery(self):
+        self.reject("native/tracking.inc", "&result->Request), result->Sequence",
+                    "&result->Request), 0")
+
+    def test_tracking_push_owner(self):
+        self.reject("native/tracking.inc", "if (push->Reply) xredisReplyRelease(push->Reply);",
+                    "")
+
+    def test_tracking_push_transfer(self):
+        self.reject("native/tracking.inc", "push->Reply = NULL;",
+                    "")
+
+    def test_tracking_key_index(self):
+        self.reject("native/tracking.inc", "event.FirstKey, event.Keys",
+                    "event.Keys, event.FirstKey")
+
+    def test_tracking_empty_error(self):
+        self.reject("native/tracking.inc", "if (!*found && xrtGetError())",
+                    "if (!*found)")
+
+    def test_tracking_async(self):
+        self.reject("native/tracking.inc", "xredisClientTrackingCallAsync(client->Native, args, count, timeout",
+                    "xredisClientTrackingCallAsync(client->Native, args, count, 0")
+
+    def test_caching_control(self):
+        self.reject("native/tracking.inc", "trackingResult(&result->Control)",
+                    "trackingResult(&result->Query)")
+
+    def test_caching_request_prefix(self):
+        self.reject("native/tracking.inc", "offsetof(xrediscachingresult, Query)",
+                    "offsetof(xrediscachingresult, Control)")
+
+    def test_caching_error_reply(self):
+        self.reject("native/tracking.inc", "result->Control.Request.Reply",
+                    "result->Query.Request.Reply")
+
+    def test_caching_error_cause(self):
+        self.reject("native/tracking.inc", "result->Control.Request.Cause",
+                    "result->Query.Request.Cause")
+
+    def test_caching_async(self):
+        self.reject("native/tracking.inc", "xredisClientCachingCallAsync(client->Native, caching,",
+                    "xredisClientCachingCallAsync(client->Native, false,")
+
+    def test_role_read_retention(self):
+        self.reject("native/role.inc", "if (!xredisReplyRetain(reply)) return 0;",
+                    "")
+
+    def test_role_release(self):
+        self.reject("native/role.inc", "if (role->Source) xredisReplyRelease(role->Source);",
+                    "")
+
+    def test_role_replicas(self):
+        self.reject("native/role.inc", "xredisRoleReplicaNext(&role->Value.Replicas",
+                    "xredisRoleReplicaNext(&role->Value.Monitored")
+
+    def test_role_monitored(self):
+        self.reject("native/role.inc", "xredisRoleMasterNext(&role->Value.Monitored",
+                    "xredisRoleMasterNext(&role->Value.Replicas")
+
+    def test_role_cursor(self):
+        self.reject("native/role.inc", "cursor->Next, cursor->Remaining",
+                    "cursor->Remaining, cursor->Next")
+
+    def test_role_host(self):
+        self.reject("native/role.inc", "*masterHost = value->MasterHost",
+                    "*masterHost = value->LinkText")
+
+    def test_role_status(self):
+        self.reject("native/role.inc", "replica.Port, replica.Offset",
+                    "replica.Offset, replica.Port")
+
+    def test_role_limit(self):
+        self.reject("src/role.xl", "@c_ref(1) @c_output(3,1)",
+                    "@c_ref(0) @c_output(3,1)")
+
+    def test_role_exhaustion(self):
+        self.reject("native/role.inc", "if (!found && xrtGetError())",
+                    "if (!found)")
 
     def test_session_source_required(self):
         self.manifest["artifact"]["xlSources"].remove("src/session.xl")

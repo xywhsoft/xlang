@@ -1,0 +1,177 @@
+import "xredis" as redis
+
+extern "RedisSample" struct Sample @header("tracking_reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xredisSampleHeap" @header("tracking_reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xredisSampleInspect" @header("tracking_reference.h") @no_raise @c_const(0) @c_output(3,1) func referenceInspect(redis.Reply reply, c_size count, bool role) as Sample
+extern "xredisSampleTracking" @header("tracking_reference.h") @no_raise @c_output(4,1) func referenceQuery(NetEngine engine, NetAddress address, c_size count, bool caching) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func report(int count, c_double elapsed, Sample before, Sample after)
+    assert elapsed >= 0
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func invalidation(redis.Reply reply)
+    auto status, event = redis.Tracking.eventRead(reply)
+    assert status == redis.XREDIS_TRACKING_EVENT and event.Kind == redis.XREDIS_TRACKING_KEYS and event.Keys == c_size(1)
+    auto node, key = reply.get(event.FirstKey)
+    assert (key ?? b"") == b"a\x00b"
+end
+
+func inspect(bool native, int count, bool identity)
+    auto reader = redis.ReplyReader.open()
+    bytes wire = identity ? b"*3\r\n+master\r\n:3\r\n*1\r\n*3\r\n$3\r\nh\x00x\r\n:6380\r\n:2\r\n" : b">2\r\n+invalidate\r\n*1\r\n$3\r\na\x00b\r\n"
+    auto reply = reader.feed(wire)
+    reader.close()
+    if reply == null then throw RuntimeError "incomplete frame" end
+    if native then
+        auto sample = referenceInspect(reply, c_size(count), identity)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+    elseif identity then
+        auto role = redis.Role.allocate()
+        auto before = heap()
+        auto start = now()
+        for i in range(count)
+            assert role.read(reply) == redis.XREDIS_ROLE_VALUE
+            auto found, replica, host = role.replicaNext()
+            assert found and replica.Port == 6380 and replica.Offset == 2 and (host ?? b"") == b"h\x00x"
+        end
+        auto elapsed = now() - start
+        auto after = heap()
+        role.close()
+        report(count, elapsed, before, after)
+    else
+        auto before = heap()
+        auto start = now()
+        for i in range(count)
+            invalidation(reply)
+        end
+        auto elapsed = now() - start
+        auto after = heap()
+        report(count, elapsed, before, after)
+    end
+    reply.release()
+end
+
+func expect(TcpStream peer, bytes expected)
+    bytes wire = b""
+    while wire.length < expected.length
+        bytes chunk = peer.recv(expected.length - wire.length, 5000)
+        assert chunk.length > 0
+        wire = wire + chunk
+    end
+    assert wire == expected
+end
+
+func send(TcpStream peer, bytes data)
+    assert peer.send(Buffer(data)) == NetStatus.ok
+end
+
+func server(TcpListener listener, int count, bool caching, Event stop) as func() as int
+    return func() as int
+        auto peer = listener.accept(10000)
+        bytes expected = b"*2\r\n$3\r\nGET\r\n$3\r\na\x00b\r\n"
+        bytes reply = b">2\r\n+invalidate\r\n*1\r\n$3\r\na\x00b\r\n+blue\r\n"
+        if caching then
+            expected = b"*3\r\n$6\r\nCLIENT\r\n$7\r\nCACHING\r\n$3\r\nYES\r\n" + expected
+            reply = b"+OK\r\n" + reply
+        end
+        auto data = Buffer(reply)
+        expect(peer, b"*2\r\n$5\r\nHELLO\r\n$1\r\n3\r\n")
+        send(peer, b"%3\r\n+server\r\n+redis\r\n+version\r\n+fixture\r\n+proto\r\n:3\r\n")
+        for i in range(count)
+            expect(peer, expected)
+            assert peer.send(data) == NetStatus.ok
+        end
+        assert stop.wait(10000)
+        peer.close()
+        return count
+    end
+end
+
+func query(NetEngine engine, NetAddress address, int count, bool caching)
+    auto client = redis.Client.connectInit(engine, address)
+    auto ready = client.ready()
+    assert ready.waitFor(5000) == redis.XWAIT_OK
+    assert client.trackingObserve() == redis.XREDIS_ADMISSION_ACCEPTED
+    ready.close()
+    array<bytes> args = [b"GET", b"a\x00b"]
+    auto call = redis.TrackingRequest.allocate()
+    auto pair = redis.CachingRequest.allocate()
+    auto push = redis.TrackingPush.allocate()
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        auto sequence = uint64((i + 1) * (caching ? 3 : 2))
+        if caching then
+            assert client.cachingCall(true, args, 2, 5000, pair) == redis.XREDIS_ADMISSION_ACCEPTED
+            auto done, result = pair.poll()
+            assert done == 1 and result.ControlReceived and result.Control.Request.Status == redis.XREDIS_REQUEST_OK
+            assert result.Control.Sequence == sequence - uint64(2)
+            assert result.Query.Request.Status == redis.XREDIS_REQUEST_OK and result.Query.Sequence == sequence
+        else
+            assert client.trackingCall(args, 2, 5000, call) == redis.XREDIS_ADMISSION_ACCEPTED
+            auto done, result = call.poll()
+            assert done == 1 and result.Request.Status == redis.XREDIS_REQUEST_OK and result.Sequence == sequence
+        end
+        assert client.trackingTake(push) and push.sequence == sequence - uint64(1)
+        auto reply = push.takeReply()
+        if reply == null then throw RuntimeError "missing invalidation" end
+        invalidation(reply)
+        reply.release()
+        if caching then pair.clear() else call.clear() end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    report(count, elapsed, before, after)
+    push.close()
+    pair.close()
+    call.close()
+    auto closed = client.closed()
+    client.close()
+    client.release()
+    assert closed.waitFor(5000) == redis.XWAIT_OK
+    closed.close()
+end
+
+func batch(NetEngine engine, int count, bool native, bool caching)
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto address = listener.localAddress()
+    auto stop = Event()
+    auto worker = thread(server(listener, count, caching, stop))
+    if native then
+        auto sample = referenceQuery(engine, address, c_size(count), caching)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+    else
+        query(engine, address, count, caching)
+    end
+    stop.set()
+    assert worker.waitTimeout(10000) and worker.wait() and worker.exitCode() == count
+    listener.close()
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    bool native = args[1] == "c"
+    int count = int(args[2])
+    assert count > 0 and count <= 1000
+    if args[3] == "event" or args[3] == "role" then
+        inspect(native, 1, args[3] == "role")
+        inspect(native, count, args[3] == "role")
+    else
+        assert args[3] == "tracked" or args[3] == "grouped"
+        auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+        engine.start()
+        batch(engine, 1, native, args[3] == "grouped")
+        batch(engine, count, native, args[3] == "grouped")
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

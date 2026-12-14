@@ -33,6 +33,13 @@ CONTRACTS = {"command_contract": "xredis binary command and prefix checks passed
              "subscriber_contract": "xredis subscriber duplicate ACKs, shared notifications, FIFO batches and closed queue passed",
              "subscriber_failures": "xredis subscriber mode rejection, registry rollback and close notifications passed",
              "subscriber_allocations": "xredis subscriber adoption, epoch, command and batch allocation recovery passed",
+             "tracking_contract": "xredis tracking event passed",
+             "tracking_order": "xredis tracking sequence, adjacent caching outcomes and transferred pushes passed",
+             "tracking_failures": "xredis tracking prefix limits, caching cancellation and late FIFO drain passed",
+             "tracking_allocations": "xredis observation and adjacent query allocation rollback passed",
+             "role_contract": "xredis ROLE shapes, bounds, cursor retention and exhaustion passed",
+             "role_client": "xredis ROLE admission, identity checks and setup barriers passed",
+             "role_allocations": "xredis ROLE allocation and cursor restart after a failed name copy passed",
              "session_contract": "xredis session reconnection, generation isolation, incremental edits and callback retirement passed",
              "session_failures": "xredis session factory retry, exclusive claim, late references and callback expiry passed",
              "session_callbacks": "xredis session factory, notification and drop exception delivery passed",
@@ -65,6 +72,9 @@ EXAMPLES = {"ping": "PING 14", "binary_set": "SET 31", "read_reply": "payload by
             "read_events": "payload bytes 5", "reply_pipeline": "sum 83", "reply_map": "k 1\nk 2",
             "pubsub_message": "weather rain", "pubsub_ping": "PING -> PONG\necho bytes 0",
             "subscriber_weather": "weather rain",
+            "tracking_keys": "invalidate key bytes 3\ninvalidate key bytes 0",
+            "tracking_sequence": "reply 1 invalidation 2\ndiscard old value",
+            "role_replicas": "primary offset 12\nreplica port 6380 offset 11",
             "subscription_session": "generation 1 revision 1\ngeneration 2 revision 1",
             "subscriptions": "first channel weather\nchannels now 2",
             "subscription_replay": "restored 1",
@@ -77,7 +87,7 @@ EXAMPLES = {"ping": "PING 14", "binary_set": "SET 31", "read_reply": "payload by
 MODULES = ("COMMAND", "READER", "REPLY", "CLIENT", "DIAL", "TRANSACTION", "WATCH", "TLS", "TLS_AUTH",
            "POOL", "POOL_TRANSACTION", "POOL_WATCH", "POOL_ASKING", "POOL_SHARED", "POOL_SHARED_ASKING",
            "POOL_CONNECT", "POOL_SHARED_CONNECT", "PUBSUB", "SUBSCRIBER", "SUBSCRIBER_NOTIFY", "SUBSCRIPTIONS",
-           "SUBSCRIPTION_SESSION")
+           "SUBSCRIPTION_SESSION", "TRACKING", "ROLE", "ROLE_CLIENT")
 TLS_MODULES = {"XRT_MODULE_TLS_" + part for part in (
     "STREAM", "CLIENT_AUTH", "CLIENT_RESUME", "RECORD_AES", "RECORD_CHACHA", "SCHEDULE_SHA256",
     "SCHEDULE_SHA384", "KEY_EXCHANGE_X25519", "KEY_EXCHANGE_P256", "KEY_EXCHANGE_P384")}
@@ -231,7 +241,7 @@ def client_contract(language, adapter):
                 or adapter.count("if (!prepareRequest(request))") != 10
                 or adapter.count("if (status == XREDIS_ADMISSION_ERROR) request->AdmissionError = xrtTakeError()") != 10):
             raise ValueError("review Redis request admission")
-    if (language.count('@c_array_group(1,0,1,"size_t",1) @c_array_record(1,"xbytesview")') != 14
+    if (language.count('@c_array_group(1,0,1,"size_t",1) @c_array_record(1,"xbytesview")') != 16
             or language.count('@factory(1,0,_releaseReply)') != 7
             or language.count('@factory(4,0,_releaseClient)') != 4
             or language.count('@factory(8,0,_releaseClient)') != 6):
@@ -497,6 +507,49 @@ def session_contract(session, pool, unit):
         raise ValueError("review Redis generation read access")
 
 
+def tracking_contract(client, binding, unit):
+    for name in ("TrackingRequest", "CachingRequest", "TrackingPush"):
+        if f'@policy("xl6Redis{name}Policy")' not in binding or f'REDIS_POLICY({name},' not in unit:
+            raise ValueError("review Redis tracking ownership")
+    for method in ("TrackingCall", "CachingCall"):
+        prefix = "caching, " if method == "CachingCall" else ""
+        for suffix in ("", "Async"):
+            if f"xredisClient{method}{suffix}(client->Native, {prefix}args, count, timeout, &request->Future)" not in unit:
+                raise ValueError("review Redis tracked query arguments")
+    for token in ("offsetof(xredistrackingresult, Request) == 0", "offsetof(xrediscachingresult, Query) == 0",
+                  "xl6RedisReplyRetain(reply, output)", "xredisreply* reply = result->Control.Request.Reply;",
+                  "raiseCause(result->Control.Request.Cause)", "if (push->Reply) {",
+                  "if (push->Reply) xredisReplyRelease(push->Reply)", "*output = push->Reply;",
+                  "push->Reply = NULL;", "if (!*found && xrtGetError())", "*status == XREDIS_TRACKING_EVENT",
+                  "xredisClientTrackingConfigureAsync(client->Native, &native, timeout, &request->Future)"):
+        if token not in unit:
+            raise ValueError(f"review Redis tracking lifetime: {token}")
+    if (unit.count("if (!prepareRequest(request))") != 5
+            or unit.count("if (status == XREDIS_ADMISSION_ERROR) request->AdmissionError = xrtTakeError()") != 5
+            or binding.count('@factory(1,0,_releaseReply)') != 4
+            or '@c_output(2,1) func trackingTake(TrackingPush push)' not in client
+            or '@c_ref(0) @c_array_group(2,1,1,"size_t",2)' not in client
+            or 'func trackingConfigureAsync(TrackingConfig config, array<bytes> prefixes, int count, int64 timeout, '
+               'TrackingRequest result)' not in client):
+        raise ValueError("review Redis tracking admission and reply ownership")
+
+
+def role_contract(binding, unit):
+    for token in ('@policy("xl6RedisRolePolicy")', '@c_null(2,"const xredisrolelimits*") @c_output(3,1)',
+                  '@c_ref(1) @c_output(3,1) func read(Reply reply, RoleLimits limits)',
+                  '@c_output_view(2,"bytes") @c_output_view(3,"bytes") func info()',
+                  '@c_output_view(3,"bytes") func replicaNext()', '@c_output_view(2,"bytes") func masterNext()'):
+        if token not in binding:
+            raise ValueError(f"review Redis role projection: {token}")
+    if (not re.search(r'if \(\*status == XREDIS_ROLE_VALUE\) \{\s+if \(!xredisReplyRetain\(reply\)\) return 0;'
+                      r'\s+xl6RedisRoleClear\(role\);\s+role->Source = reply;\s+role->Value = value;', unit)
+            or "if (role->Source) xredisReplyRelease(role->Source)" not in unit
+            or "xredisRoleReplicaNext(&role->Value.Replicas, &replica)" not in unit
+            or "xredisRoleMasterNext(&role->Value.Monitored, name)" not in unit
+            or "if (!found && xrtGetError())" not in unit):
+        raise ValueError("review Redis role source and cursor ownership")
+
+
 def language_mapping(table, manifest):
     artifact = manifest["artifact"]
     if set(artifact.get("runtimeSymbols", ())) != {
@@ -521,12 +574,18 @@ def language_mapping(table, manifest):
     pubsub_contract((PACKAGE / "src/pubsub.xl").read_text(encoding="utf8"), pubsub_adapter)
     if "src/subscriber.xl" not in artifact["xlSources"]:
         raise ValueError("missing Redis subscriber definitions")
+    for name in ("tracking", "role"):
+        if (f"src/{name}.xl" not in artifact["xlSources"]
+                or f'#include "{name}.inc"' not in (PACKAGE / "native/client.c").read_text(encoding="utf8")
+                or f'#include "xlang_xredis_{name}.h"' not in (PACKAGE / "include/xlang_xredis_client.h").read_text(encoding="utf8")):
+            raise ValueError(f"missing Redis {name} sources")
     if "src/session.xl" not in artifact["xlSources"]:
         raise ValueError("missing Redis subscription session definitions")
     if "src/subscriptions.xl" not in artifact["xlSources"]:
         raise ValueError("missing Redis subscription recovery definitions")
     language = "\n".join((PACKAGE / name).read_text(encoding="utf8") for name in artifact["xlSources"]
-                         if name not in ("src/pool.xl", "src/subscriber.xl", "src/subscriptions.xl", "src/session.xl"))
+                         if name not in ("src/pool.xl", "src/subscriber.xl", "src/subscriptions.xl",
+                                         "src/session.xl", "src/tracking.xl", "src/role.xl"))
     adapter = "\n".join(p.read_text(encoding="utf8") for p in [
         *sorted((PACKAGE / "include").glob("*.h")),
         *(PACKAGE / name for name in artifact["cSources"] if name != "native/xredis.c")])
@@ -553,12 +612,22 @@ def language_mapping(table, manifest):
     session_contract(session, pool, session_unit)
     language += "\n" + session
     adapter += "\n" + session_unit
-    entries = re.findall(r"^export const (?:c_int|c_uint|uint64) (XREDIS_\w+) = (-?\d+)$", language, re.M)
+    tracking = (PACKAGE / "src/tracking.xl").read_text(encoding="utf8")
+    tracking_unit = (PACKAGE / "native/tracking.inc").read_text(encoding="utf8")
+    tracking_contract(language, tracking, tracking_unit)
+    role = (PACKAGE / "src/role.xl").read_text(encoding="utf8")
+    role_unit = (PACKAGE / "native/role.inc").read_text(encoding="utf8")
+    role_contract(role, role_unit)
+    language += "\n" + tracking + "\n" + role
+    adapter += "\n" + tracking_unit + "\n" + role_unit
+    entries = re.findall(r"^export const (?:c_int|c_uint|uint64|c_size) (XREDIS_\w+) = (-?\d+)$", language, re.M)
     constants = dict(entries)
     expected = selected(table["enumerators"]).keys() | selected(table["macros"]).keys()
     if len(entries) != len(constants) or constants.keys() != expected:
         raise ValueError(f"review Redis constant mappings: {sorted(constants.keys() ^ expected)}")
     groups = {"Command": ("size", "write"),
+              "Tracking": ("configInit", "eventRead"),
+              "Role": ("limitsInit", "read", "replicaNext", "masterNext"),
               "PubSub": ("commandSize", "commandWrite", "eventRead", "pongRead"),
               "SubscriptionSession": ("configInit", "open", "retain", "release", "apply", "info", "current", "close", "closed"),
               "Subscriptions": ("configInit", "open", "retain", "release", "apply", "info", "snapshot"),
@@ -573,7 +642,9 @@ def language_mapping(table, manifest):
                          "transactionAsync", "watch", "watchAsync", "tlsConfigInit", "tlsConnect", "tlsDial",
                          "tlsDialAddresses", "tlsAuthConnectV1", "tlsAuthDialV1", "tlsAuthDialAddressesV1",
                          "subscriberConfigInit", "subscriberStart", "subscriberCommand", "subscriberCommandAsync",
-                         "subscriberInfo", "subscriberReadable", "subscriberTakeBatch"),
+                         "subscriberInfo", "subscriberReadable", "subscriberTakeBatch",
+                         "trackingObserve", "trackingInfo", "trackingConfigureAsync", "trackingTake",
+                         "trackingCall", "trackingCallAsync", "cachingCall", "cachingCallAsync"),
               "Pool": ("configInit", "open", "retain", "release", "acquireAsync", "acquire", "info", "close", "closed",
                        "connectConfigInit", "connect", "connectInfo"),
               "SharedPool": ("open", "call", "callAsync", "askingCall", "askingCallAsync", "connect"),
@@ -605,6 +676,8 @@ def language_mapping(table, manifest):
                      "start": 2, "subscriberStart": 2}.get(method, 1)
             if method in ("open", "connect") and group in ("Pool", "SharedPool", "SubscriptionSession"):
                 count = 1
+            if group == "Role" and method == "read":
+                count = 2
             visitor = method.startswith("tls") and method != "tlsConfigInit"
             if visitor:
                 count = 2
@@ -619,7 +692,7 @@ def language_mapping(table, manifest):
                     raise ValueError(f"missing release: {native}")
             else:
                 impl = "visit" + suffix if visitor else target
-                result_type = "void" if (group == "PubSub" and method.endswith("Read")
+                result_type = "void" if (group in ("PubSub", "Tracking") and method.endswith("Read")
                                          or native == "xredisSubscriptionSnapshotAt") else "(?:bool|int)"
                 body = re.search(rf'^(?:static (?:inline )?)?{result_type} {impl}\([^{{;]*\)\s*{{(.*?)^\}}',
                                  adapter, re.M | re.S)
@@ -639,7 +712,10 @@ def language_mapping(table, manifest):
         if record["kind"] == "enum":
             continue
         expected = list(field_names(record["fieldDeclarations"]))
-        if name == "xredissubscriptionsessioncurrent":
+        if name == "xredistrackingpush":
+            push = tracking.split("class TrackingPush ")[1].split("\nend")[0]
+            actual = ["Reply", *re.findall(r'extern "(\w+)" @c_field get ', push)]
+        elif name == "xredissubscriptionsessioncurrent":
             current = session.split("class SubscriptionCurrent ")[1].split("\nend")[0]
             actual = ["Client", *re.findall(r'extern "(\w+)" @c_field get ', current)]
         elif name == "xredissubscriptionview":
@@ -657,6 +733,10 @@ def language_mapping(table, manifest):
             typename = {"xredisreplyvalue": "XL6RedisReplyValue", "xredisclientinitconfig": "XL6RedisClientInitConfig",
                         "xredispubsubevent": "XL6RedisPubSubEvent",
                         "xredissubscriberresult": "XL6RedisSubscriberResult",
+                        "xredistrackingconfig": "XL6RedisTrackingConfig", "xredistrackingresult": "XL6RedisTrackingResult",
+                        "xrediscachingresult": "XL6RedisCachingResult", "xredistrackingevent": "XL6RedisTrackingEvent",
+                        "xredisrolecursor": "XL6RedisRoleCursor", "xredisroleinfo": "XL6RedisRoleInfo",
+                        "xredisrolereplica": "XL6RedisRoleReplica",
                         "xredissubscriptionsessionconfig": "XL6RedisSessionConfig",
                         "xredissubscriptionreplayresult": "XL6RedisSubscriptionReplayResult",
                         "xredisleaseresult": "XL6RedisLeaseResult", "xredisaskingresult": "XL6RedisAskingResult",
@@ -701,6 +781,33 @@ def language_mapping(table, manifest):
                         or language.count('bytes username=b"", bytes password=b"", bytes name=b""') != 40):
                     raise ValueError("review Redis setup fields")
                 actual[3:3] = ["Username", "Password", "Name"]
+            elif name == "xredistrackingconfig":
+                projected, = re.findall(r"\(XL6RedisTrackingConfig\)\{(.*?)\};", tracking_unit, re.S)
+                native, = re.findall(r"xredistrackingconfig native = \{(.*?)\};", tracking_unit, re.S)
+                if (re.findall(r"config\.(\w+)", projected) != actual or re.findall(r"config->(\w+)", native) != actual
+                        or "count ? prefixes : NULL, count" not in native):
+                    raise ValueError("review Redis tracking prefixes")
+                actual += ["Prefixes", "PrefixCount"]
+            elif name in ("xredistrackingresult", "xrediscachingresult"):
+                projected, = re.findall(rf"\({typename}\)\{{((?:requestResult|trackingResult)\(.*?)\}};", tracking_unit, re.S)
+                if re.findall(r"result->(\w+)", projected) != actual:
+                    raise ValueError("review Redis receive sequence and control results")
+            elif name == "xredistrackingevent":
+                if re.findall(r"event\.(\w+)", tracking_unit) != actual:
+                    raise ValueError("review Redis tracking event")
+                actual.insert(0, "Reply")
+            elif name == "xredisrolecursor":
+                if re.findall(r"cursor->(\w+)", role_unit) != actual:
+                    raise ValueError("review Redis role cursor")
+                actual.insert(0, "Source")
+            elif name == "xredisroleinfo":
+                if re.findall(r"value->(\w+)", role_unit) != [*actual, "MasterHost", "LinkText"]:
+                    raise ValueError("review Redis role status")
+                actual[2:2] = ["MasterHost", "LinkText"]
+            elif name == "xredisrolereplica":
+                if re.findall(r"replica\.(\w+)", role_unit) != [*actual, "Host"]:
+                    raise ValueError("review Redis replica address")
+                actual.insert(0, "Host")
             elif name == "xredissubscriptionsessionconfig":
                 projected, = re.findall(r"\(XL6RedisSessionConfig\)\{(.*?)\};", session_unit, re.S)
                 native, = re.findall(r"xredissubscriptionsessionconfig options = \{(.*?)\};", session_unit, re.S)

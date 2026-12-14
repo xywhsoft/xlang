@@ -110,7 +110,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 3 | `xsmtp` | `xmail` | 已核对 43 个 C 函数，依赖 25 个邮件符号。独立包和 SMTP 语言接口待接入。 |
 | 4 | `xcron` | | 表达式与日历的 9 个原生入口通过双端 JIT、独立 AOT、分配失败及成本对照。调度器的 7 个入口在隔离原型中完成双端 AOT 和 Linux JIT，Windows JIT 待解决。本地时区和旧 `crontab` 迁移待完成 |
 | 4 | `xmqtt` | | 228 个原生入口已纳入双端动态库与静态归档候选。TCP、TLS、WS 和 WSS 客户端覆盖数字地址、主机名、预设端点、会话、持久化及 MQTT 5 增强认证。自动重连支持按代租约、订阅意图和原生日志恢复。TCP、TLS、WS 和 WSS 服务端支持混合监听、原生授权、TLS 证书策略和 MQTT 5 增强认证。服务端支持离线快照恢复、保留消息在线提交、在线会话及合并事务。客户端已升级流移交以及旧 `mqtt` 迁移继续处理。历史 Inbox 恢复沿用原生离线接口 |
-| 4 | `xredis` | | 已核对 215 个原生函数，映射 127 个函数、169 个常量、261 个字段和 6 种回调。双平台候选覆盖命令、回复、发布订阅、订阅恢复与自动重连、TCP、拨号、事务、WATCH、TLS、客户端证书、独占池和共享池、租约、ASKING 与自动补连。其余 88 个函数、旧包退役和正式交付待完成。[订阅会话回执](../dev/release-materials/provenance/xrt-xredis-session-candidate-20261215.json) |
+| 4 | `xredis` | | 已核对 215 个原生函数，映射 141 个函数、200 个常量、304 个字段和 6 种回调。双平台候选覆盖命令、回复、发布订阅、订阅恢复与自动重连、TCP、拨号、事务、WATCH、TLS、客户端证书、独占池和共享池、租约、ASKING、自动补连、客户端缓存跟踪与 ROLE。其余 74 个函数、旧包退役和正式交付待完成。[跟踪与角色回执](../dev/release-materials/provenance/xrt-xredis-tracking-role-candidate-20261215.json) |
 | 4 | `xrpc` | | 按模块核对客户端和双向通信 |
 | 4 | `xrudp` | | 独立验证可靠传输和资源退场 |
 | 4 | `xssh` | | 升级现有源码绑定并补齐接口 |
@@ -813,6 +813,39 @@ python tools/check_xredis_bench.py --xl $xl --workload subscriptions --linkage d
 ```powershell
 python tools/check_xredis_bench.py --xl $xl --workload session --linkage static --pairs 11 --warm 32 --out "$out/session-static"
 python tools/check_xredis_bench.py --xl $xl --workload session --linkage dynamic --pairs 11 --warm 32 --out "$out/session-dynamic"
+```
+
+## xredis 缓存失效顺序与服务器角色
+
+[第 22 课](../lib/bindings/xredis/examples/tracking_keys.xl)读取含零字节的键和空键。[第 23 课](../lib/bindings/xredis/examples/tracking_sequence.xl)先取出失效推送，再看先到的查询结果。两者在同一连接上的接收序号分别为 2 和 1，旧值不能放回缓存。序号不能跨连接比较。观察接收顺序和要求服务器启用跟踪是两个分开的操作。[第 24 课](../lib/bindings/xredis/examples/role_replicas.xl)从 ROLE 回复逐项读取副本地址与复制偏移。
+
+[双平台回执](../dev/release-materials/provenance/xrt-xredis-tracking-role-candidate-20261215.json)记录 XRT `56bbc31e` 新增的 14 个函数，累计映射 141/215 个函数、200 个常量、50 个结构中的 304 个字段和 6 种回调。此批次余下的 74 个函数由 Sentinel 的 17 个和集群的 57 个组成。旧版 `redis` 和正式运行目录保持原样。两端沿用订阅会话回执锁定的独立编译器和 SDK。验收期间工作区的运行包已有更新，此处结果只覆盖回执中的实测版本。
+
+- `TrackingPush` 接收原队列的引用，调用者只能取走一次回复。相邻的缓存控制和查询共用原生 Future，各自保留执行状态、接收序号、回复和错误。取消与迟到的回复仍遵循上游队列顺序。
+- ROLE 解析成功后保留来源，失败时保留上一份有效结果，替换和清空时释放。复制名称失败时原生游标可能已经前移，重试应从保留的输入重新读取。
+- 真实 Redis 8.0.5 以明文、TLS 和双向 TLS 验证 RESP2、RESP3、三种寻址路径、身份及显式 ROLE。RESP3 使用第二个客户端修改键并验证 OPTIN 失效通知。RESP2 重定向帧、其他角色、取消、超时和错误注入由本地对端覆盖。
+- Linux 原型测试中，64 个逻辑请求均已完成时仍可能剩下一个正在收尾的请求。独占测试连接会先确认已就绪、未关闭且请求数为零，再提交一次 WATCH。另测忙连接返回过载。没有增加自动重试。
+- 两端各运行 24 组上游 C 测试，核对 120 个客户端相关导出。每端 121 项映射测试和 39 项共享模块测试通过。20 项 C 声明变动、12 项字段宽度变动和 10 项持有者类型错误均被拒绝。动态及静态路径分别测到 ROLE 的 32 次故障与恢复检查共分配和释放 288 次，活跃分配数不变。
+- 每端的 50 项测试和 24 个范例以源码 JIT 和独立 AOT 执行 148 次。分别还原 69 个文件的归档后，自动、动态、静态链接和宿主不兼容检查共执行 447 次。新增的七项测试与三课另复跑 320 次。七个共享模块在两种链接下均完成两次调用后卸载。每端核验 343 份编译输入报告。
+
+[手写 C](../lib/bindings/xredis/bench/tracking_reference.c) 与 [xlang](../lib/bindings/xredis/bench/tracking.xl) 使用同一安装包和本地对端，每种情况交替启动 11 对进程。各进程先执行一次，再连续执行 32 次。下表按 C / xlang 列出每次操作的中位耗时，单位为微秒。
+
+| 平台与链接 | 阶段 | 读取失效键 | 读取副本 | 跟踪 GET | CACHING 与 GET |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Windows 静态 | 首次 | 2.2 / 23.4 | 4.6 / 14.1 | 614.5 / 232.8 | 391.5 / 443.8 |
+| Windows 静态 | 重复 | 0.0500 / 4.2125 | 0.0969 / 3.8656 | 475.79 / 359.44 | 551.14 / 323.77 |
+| Windows 动态 | 首次 | 3.7 / 30.0 | 4.3 / 14.2 | 167.8 / 598.6 | 193.3 / 262.1 |
+| Windows 动态 | 重复 | 0.0563 / 4.3250 | 0.0906 / 3.9531 | 169.18 / 274.39 | 173.89 / 377.00 |
+| Linux 静态 | 首次 | 0.4 / 3.9 | 0.6 / 2.9 | 144.0 / 166.8 | 159.4 / 196.9 |
+| Linux 静态 | 重复 | 0.0437 / 1.4812 | 0.0844 / 1.3687 | 129.68 / 148.13 | 132.95 / 176.71 |
+| Linux 动态 | 首次 | 0.5 / 6.2 | 1.1 / 4.9 | 173.6 / 185.8 | 187.9 / 224.0 |
+| Linux 动态 | 重复 | 0.0469 / 3.4156 | 0.0719 / 3.1687 | 152.99 / 173.43 | 171.18 / 210.37 |
+
+前两列使用已解析的回复。xlang 生成独立的键或主机名字节，每次多一次分配，ROLE 还涉及来源引用和游标错误检查。后两列使用已协商的连接和预先准备的结果槽，计入收发、结果检查、提取失效键和清空槽位。xlang 每次多四次分配，包含句柄检查、参数与返回结构转换、结果管理和字节复制。四项均未观察到重新分配。查询计时含对端活动和调度延迟，同时有其他构建运行，不能据此断言某端更快或桥接零开销。
+
+```powershell
+python tools/check_xredis_bench.py --xl $xl --workload tracking --linkage static --pairs 11 --warm 32 --out "$out/tracking-static"
+python tools/check_xredis_bench.py --xl $xl --workload tracking --linkage dynamic --pairs 11 --warm 32 --out "$out/tracking-dynamic"
 ```
 
 ## xwork 原生接口与依赖

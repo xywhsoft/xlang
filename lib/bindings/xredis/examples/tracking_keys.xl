@@ -1,0 +1,27 @@
+import "xredis" as redis
+
+// Decode a RESP3 invalidation without starting Redis. The two keys contain
+// three bytes (including a zero byte) and zero bytes respectively.
+func main(...) as int
+    auto reader = redis.ReplyReader.open()
+    auto reply = reader.feed(b">2\r\n+invalidate\r\n*2\r\n$3\r\na\x00b\r\n$0\r\n\r\n")
+    reader.close()
+    if reply == null then throw RuntimeError "incomplete push" end
+    try
+        auto status, event = redis.Tracking.eventRead(reply)
+        assert status == redis.XREDIS_TRACKING_EVENT and event.Kind == redis.XREDIS_TRACKING_KEYS
+        auto index = event.FirstKey
+        for i in range(int(event.Keys))
+            auto node, payload = reply.get(index)
+            assert node.Type == redis.XREDIS_REPLY_BULK_STRING
+            // Reply.get returns null for a zero-length payload, including a valid empty key.
+            bytes key = payload ?? b""
+            assert uint64(key.length) == node.Length
+            println("invalidate key bytes", key.length)
+            index = node.Next
+        end
+    finally
+        reply.release()
+    end
+    return 0
+end

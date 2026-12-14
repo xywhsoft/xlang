@@ -18,6 +18,14 @@ from stage_xjwt_dynamic import write_text, xrt_imports
 
 
 CASES = {
+    "test_tracking": ("tracking: exact receive order, copied binary configuration, typed invalidation/flush/redirection, "
+                      "aliases, deadlines, cancellation, zero-allocation reads and OOM"),
+    "test_caching": ("caching: adjacent binary groups, explicit control/query outcomes, two "
+                     "workers/reentry, cancellation/deadline drain, immutable retained results and concurrent producers"),
+    "test_role": ("ROLE: complete shapes, decimals, limits, streams/attributes, all fragments, "
+                  "binary ownership, aliases, quota/zero-heap and concurrent cursors"),
+    "test_role_client": ("role-client: all identities, setup modes/factories, barriers, partial "
+                         "TLS, typed/redacted failures and physical cleanup"),
     "test_subscription_session": ("automatic subscription session: worker factories, shared attempt deadline, bounded "
                                   "backoff, live diffs, generations, native receive, fatal/retry/close/OOM and independent lifetimes"),
     "test_subscriptions": ("desired subscriptions: atomic versioned sets, shared immutable names, snapshot lifetime/OOM, "
@@ -66,8 +74,8 @@ GUARDS = {f"if defined(XREDIS_FEATURE_XREDIS_{name})" for name in
           ("CLIENT", "DIAL", "TRANSACTION", "WATCH", "TLS", "TLS_AUTH", "POOL", "POOL_SHARED",
            "POOL_ASKING", "POOL_SHARED_ASKING", "POOL_TRANSACTION", "POOL_WATCH",
            "POOL_CONNECT", "POOL_SHARED_CONNECT", "PUBSUB", "SUBSCRIBER", "SUBSCRIBER_NOTIFY", "SUBSCRIPTIONS",
-           "SUBSCRIPTION_SESSION")}
-PUBLIC = r"xredis(?:Client|Watch|Pool|Lease|SharedPool|PubSub|Subscriber|Subscriptions|SubscriptionSnapshot|SubscriptionReplay|SubscriptionSession)[A-Z]\w+"
+           "SUBSCRIPTION_SESSION", "TRACKING", "ROLE", "ROLE_CLIENT")}
+PUBLIC = r"xredis(?:Client|Watch|Pool|Lease|SharedPool|PubSub|Subscriber|Subscriptions|SubscriptionSnapshot|SubscriptionReplay|SubscriptionSession|Role|Tracking)[A-Z]\w+"
 INFERENCE = "tests/fixtures/tls_host_inference.h"
 FIXTURES = ("tests/fixtures/tls_server.h", "tests/fixtures/tls_identity_legacy.h",
             "tests/fixtures/x509_legacy_cert.h", f"{TESTS}/support/tls_peer.h", "include/xrt/core.h")
@@ -86,6 +94,8 @@ PREAMBLE = "".join(f"#define XRT_MODULE_{name}\n" for name in MODULES) + """\
 #define XREDIS_MODULE_XREDIS_POOL_SHARED_CONNECT
 #define XREDIS_MODULE_XREDIS_SUBSCRIBER_NOTIFY
 #define XREDIS_MODULE_XREDIS_SUBSCRIPTION_SESSION
+#define XREDIS_MODULE_XREDIS_TRACKING
+#define XREDIS_MODULE_XREDIS_ROLE_CLIENT
 #include <xredis.h>
 """
 IMPLEMENTATION = """\
@@ -158,7 +168,7 @@ def materialize(xrt, ref, out):
              f"{TESTS}/support/client_init_peer.h", f"{TESTS}/support/dial_peer.h",
              f"{TESTS}/support/transaction_peer.h", f"{TESTS}/support/watch_peer.h",
              *(f"{TESTS}/support/{name}" for name in POOL_HEADERS),
-             f"{TESTS}/support/subscription_session_peer.h",
+             f"{TESTS}/support/subscription_session_peer.h", f"{TESTS}/support/role_client_peer.h",
              f"{TESTS}/subscriptions_slot_vectors.h", *(f"{TESTS}/{case}.c" for case in CASES), HEADER]
     blobs = read_blobs(xrt, ref, paths)
     if blobs[HEADER] != (PACKAGE / "vendor/xredis.h").read_bytes():
@@ -180,7 +190,7 @@ def expect_run(command, work, env, case):
             raise ValueError(f"unexpected {case} output: {text}")
         return {"backend": None, "output": text}
     # redisConnectPeerStart runs its own listener and prints no backend.
-    if case == "test_pubsub" or case in POOL_HEADERS["pool_connect_peer.h"]:
+    if case in ("test_pubsub", "test_role") or case in POOL_HEADERS["pool_connect_peer.h"]:
         if text != f"[PASS] {CASES[case]}\nxredis host done":
             raise ValueError(f"unexpected {case} output: {text}")
         return {"backend": None, "output": text}
@@ -188,7 +198,8 @@ def expect_run(command, work, env, case):
     prefix = "[PASS] xredis "
     if case == "test_tls_host":
         prefix = "[PASS]"
-    elif case.startswith(("test_pool", "test_subscriber")) or case == "test_subscriptions":
+    elif case.startswith(("test_pool", "test_subscriber")) or case in (
+            "test_subscriptions", "test_tracking", "test_caching", "test_role_client"):
         prefix = "[PASS] "
     notices = ["[HOST NOTICES] old=0 new=0"] * 16 if case == "test_tls_host" else []
     if case == "test_subscriber_notify":
@@ -326,7 +337,8 @@ def check(xl, xrt, ref, out):
     for path, header in (("xredis/pool_asking.h", "xredis.h"), ("xredis/pubsub.h", "xredis.h"),
                          ("xredis/subscriber.h", "xredis.h"), ("xredis/subscriber_notify.h", "xredis.h"),
                          ("xredis/subscriptions.h", "xredis.h"), ("xredis/subscription_session.h", "xredis.h"),
-                         ("xrt/memory.h", "xrt.h")):
+                         ("xredis/tracking.h", "xredis.h"), ("xredis/role.h", "xredis.h"),
+                         ("xredis/role_client.h", "xredis.h"), ("xrt/thread.h", "xrt.h"), ("xrt/memory.h", "xrt.h")):
         target = source / path
         target.parent.mkdir(parents=True, exist_ok=True)
         write_text(target, f"#include <{header}>\n")
@@ -398,15 +410,25 @@ def check(xl, xrt, ref, out):
         if case == "test_tls_auth":
             required.remove(source / TESTS / "test_tls_auth.c")
             required.append(source / TESTS / "test_tls.c")
-        if case in ("test_client", "test_client_init", "test_dial", "test_pool_connect", "test_pubsub"):
+        if case in ("test_client", "test_client_init", "test_dial", "test_pool_connect", "test_pubsub",
+                    "test_tracking", "test_role"):
             for path in FIXTURES:
                 required.remove(source / path)
         if case in ("test_client", "test_client_init", "test_pool_connect", "test_pubsub",
-                    "test_subscriber", "test_subscriber_notify", "test_subscriptions", "test_subscription_session"):
+                    "test_subscriber", "test_subscriber_notify", "test_subscriptions", "test_tracking", "test_role"):
             required.remove(source / TESTS / "support/dial_peer.h")
         if case in ("test_client", "test_pool_connect", "test_pubsub",
-                    "test_subscriber", "test_subscriber_notify", "test_subscriptions", "test_subscription_session"):
+                    "test_subscriber", "test_subscriber_notify", "test_subscriptions", "test_tracking", "test_role"):
             required.remove(source / TESTS / "support/client_init_peer.h")
+        if case == "test_role_client":
+            required.append(source / "xredis/role_client.h")
+        else:
+            required.remove(source / TESTS / "support/role_client_peer.h")
+        if case == "test_role":
+            required.remove(source / TESTS / "support/client_peer.h")
+            required.extend([source / "xredis/role.h", source / "xrt/memory.h", source / "xrt/thread.h"])
+        if case in ("test_tracking", "test_caching"):
+            required.append(source / "xredis/tracking.h")
         if case.startswith("test_subscriber") or case == "test_subscriptions":
             required.append(source / "xredis/subscriber.h")
         if case == "test_subscription_session":
@@ -448,7 +470,7 @@ def check(xl, xrt, ref, out):
                 patch["driver"] if path == fixture else digest):
             raise ValueError(f"changed upstream source: {path}")
     engine = {name: sha256(xl.parent / name) for name in sorted(ENGINE_NAMES) if (xl.parent / name).is_file()}
-    report = dict(scope="Upstream Pub/Sub, subscription replay and session, TCP and TLS fixtures plus pool and subscription reference tests. "
+    report = dict(scope="Upstream tracking, caching, ROLE, Pub/Sub, subscription replay and session, TCP and TLS fixtures plus pool and subscription reference tests. "
                         "No xlang Client binding or packaged provider is exercised.",
                   revision=ref, productTree=tree, toolSha256=sha256(Path(__file__)), runtimeFiles=engine,
                   fixtureChanges={fixture: patch},

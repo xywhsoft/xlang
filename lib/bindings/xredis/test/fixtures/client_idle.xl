@@ -1,0 +1,13 @@
+import "xredis" as redis
+
+// A successful Future can wake the caller before XRT retires its request.
+// Only use this on a dedicated test connection with no other producers.
+export func waitIdle(redis.Client client)
+    for tick in range(5000)
+        auto state = client.info()
+        assert state.Ready and state.State == redis.XREDIS_CLIENT_OPEN, "client left the ready state"
+        if state.Requests == 0 then return end
+        time.sleep(1)
+    end
+    throw RuntimeError "client did not retire the previous request"
+end

@@ -1,0 +1,50 @@
+import "xredis" as redis
+
+func parse(bytes frame) as redis.Reply
+    auto reader = redis.ReplyReader.open()
+    try
+        auto result = reader.feed(frame)
+        if result == null then throw RuntimeError "missing reply" end
+        assert reader.consumed == c_size(frame.length)
+        reader.finish()
+        return result
+    finally
+        reader.close()
+    end
+end
+
+func check(bytes wire, c_int expected, c_uint kind, c_size keys, uint64 redirect)
+    auto frame = parse(wire)
+    auto status, event = redis.Tracking.eventRead(frame)
+    frame.release()
+    assert status == expected
+    if status == redis.XREDIS_TRACKING_EVENT then
+        assert event.Kind == kind and event.Keys == keys and event.Redirect == redirect
+    else
+        assert event.FirstKey == c_size(redis.XREDIS_REPLY_NONE)
+    end
+end
+
+func main(...) as int
+    check(b">2\r\n+invalidate\r\n_\r\n", redis.XREDIS_TRACKING_EVENT, redis.XREDIS_TRACKING_FLUSH, 0, 0)
+    check(b">2\r\n+invalidate\r\n*0\r\n", redis.XREDIS_TRACKING_EVENT, redis.XREDIS_TRACKING_KEYS, 0, 0)
+    check(b"*3\r\n+message\r\n+__redis__:invalidate\r\n*-1\r\n", redis.XREDIS_TRACKING_EVENT, redis.XREDIS_TRACKING_FLUSH, 0, 0)
+    check(b"*3\r\n+message\r\n+__redis__:invalidate\r\n*1\r\n$1\r\nx\r\n", redis.XREDIS_TRACKING_EVENT, redis.XREDIS_TRACKING_KEYS, 1, 0)
+    check(b">2\r\n+tracking-redir-broken\r\n:27\r\n", redis.XREDIS_TRACKING_EVENT, redis.XREDIS_TRACKING_REDIRECT_BROKEN, 0, 27)
+    check(b">2\r\n+invalidate\r\n*1\r\n+k\r\n", redis.XREDIS_TRACKING_MALFORMED, 0, 0, 0)
+    check(b">2\r\n+invalidate\r\n*1\r\n$-1\r\n", redis.XREDIS_TRACKING_MALFORMED, 0, 0, 0)
+    check(b"*2\r\n+invalidate\r\n*0\r\n", redis.XREDIS_TRACKING_OTHER, 0, 0, 0)
+    auto config = redis.Tracking.configInit()
+    assert config.Enabled and config.Flags == 0
+    auto frame = parse(b">2\r\n+invalidate\r\n*2\r\n$3\r\na\x00b\r\n$0\r\n\r\n")
+    auto status, event = redis.Tracking.eventRead(frame)
+    assert status == redis.XREDIS_TRACKING_EVENT and event.Kind == redis.XREDIS_TRACKING_KEYS
+    assert event.Keys == c_size(2)
+    auto first, binary = frame.get(event.FirstKey)
+    auto last, empty = frame.get(first.Next)
+    assert (binary ?? b"") == b"a\x00b"
+    assert last.Type == redis.XREDIS_REPLY_BULK_STRING and last.Length == 0 and empty == null
+    frame.release()
+    println("xredis tracking event passed")
+    return 0
+end

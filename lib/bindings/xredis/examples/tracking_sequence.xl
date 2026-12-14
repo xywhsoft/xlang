@@ -1,0 +1,78 @@
+import "xredis" as redis
+
+func expect(TcpStream peer, bytes expected)
+    bytes wire = b""
+    while wire.length < expected.length
+        bytes chunk = peer.recv(expected.length - wire.length, 5000)
+        assert chunk.length > 0
+        wire = wire + chunk
+    end
+    assert wire == expected
+end
+
+func send(TcpStream peer, bytes data)
+    assert peer.send(Buffer(data)) == NetStatus.ok
+end
+
+func readKey(redis.Client client, TcpStream peer)
+    // Observe assigns sequence numbers locally. A real server needs a
+    // separate CLIENT TRACKING configuration to produce invalidations.
+    assert client.trackingObserve() == redis.XREDIS_ADMISSION_ACCEPTED
+    auto request = redis.TrackingRequest.allocate()
+    auto push = redis.TrackingPush.allocate()
+    try
+        assert client.trackingCallAsync([b"GET", b"k"], -1, 5000, request) == redis.XREDIS_ADMISSION_ACCEPTED
+        expect(peer, b"*2\r\n$3\r\nGET\r\n$1\r\nk\r\n")
+        // The local peer returns the value, then invalidates that same key.
+        send(peer, b"+old\r\n>2\r\n+invalidate\r\n*1\r\n$1\r\nk\r\n")
+        for i in range(5000)
+            if client.trackingTake(push) then break end
+            time.sleep(1)
+        end
+        auto frame = push.takeReply()
+        if frame == null then throw RuntimeError "missing invalidation" end
+        auto status, event = redis.Tracking.eventRead(frame)
+        assert status == redis.XREDIS_TRACKING_EVENT and event.Kind == redis.XREDIS_TRACKING_KEYS
+        auto node, key = frame.get(event.FirstKey)
+        frame.release()
+        assert (key ?? b"") == b"k"
+
+        // We inspected the push first. Compare receive order on the same connection.
+        assert request.waitFor(5000) == redis.XWAIT_OK
+        auto done, outcome = request.poll()
+        assert done == 1 and outcome.Request.Status == redis.XREDIS_REQUEST_OK
+        println("reply", outcome.Sequence, "invalidation", push.sequence)
+        if push.sequence > outcome.Sequence then println("discard old value") end
+    finally
+        push.close()
+        request.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        auto client = redis.Client.connect(engine, listener.localAddress())
+        auto closed = client.closed()
+        try
+            auto peer = listener.accept(5000)
+            try
+                readKey(client, peer)
+            finally
+                peer.close()
+            end
+        finally
+            client.close()
+            client.release()
+            assert closed.waitFor(5000) == redis.XWAIT_OK
+            closed.close()
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

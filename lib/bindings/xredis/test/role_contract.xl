@@ -1,0 +1,86 @@
+import "xredis" as redis
+
+func parse(bytes frame) as redis.Reply
+    auto reader = redis.ReplyReader.open()
+    try
+        auto result = reader.feed(frame)
+        if result == null then throw RuntimeError "missing reply" end
+        assert reader.consumed == c_size(frame.length)
+        reader.finish()
+        return result
+    finally
+        reader.close()
+    end
+end
+
+func readRole(redis.Role role, bytes wire) as c_int
+    auto reply = parse(wire)
+    c_int status = redis.XREDIS_ROLE_ERROR
+    try
+        status = role.read(reply)
+    finally
+        reply.release()
+    end
+    return status
+end
+
+func main(...) as int
+    auto role = redis.Role.allocate()
+    auto limits = redis.Role.limitsInit()
+    assert limits.MaxEntries == c_size(4096) and limits.MaxPayloadBytes == c_size(1048576)
+    bytes master = b"*3\r\n+master\r\n:12\r\n*2\r\n*3\r\n+h\r\n+65535\r\n+11\r\n*3\r\n$3\r\na\x00b\r\n:0\r\n:9\r\n"
+    assert readRole(role, master) == redis.XREDIS_ROLE_VALUE
+    auto info, noHost, noLink = role.info()
+    assert info.Kind == redis.XREDIS_ROLE_MASTER and info.Offset == 12
+    assert noHost == null and noLink == null and info.Replicas.Remaining == c_size(2)
+    auto found, one, host = role.replicaNext()
+    assert found and (host ?? b"") == b"h" and one.Port == c_ushort(65535) and one.Offset == 11
+    auto before, ignoredHost, ignoredLink = role.info()
+    assert before.Replicas.Remaining == c_size(1)
+    auto reply = parse(master)
+    limits.MaxEntries = 0
+    assert role.read(reply, limits) == redis.XREDIS_ROLE_LIMIT
+    limits = redis.Role.limitsInit()
+    limits.MaxPayloadBytes = 0
+    assert role.read(reply, limits) == redis.XREDIS_ROLE_LIMIT
+    reply.release()
+    assert readRole(role, b"+PONG\r\n") == redis.XREDIS_ROLE_OTHER
+    assert readRole(role, b"-ERR server\r\n") == redis.XREDIS_ROLE_SERVER_ERROR
+    assert readRole(role, b"*2\r\n+master\r\n:1\r\n") == redis.XREDIS_ROLE_MALFORMED
+    auto unchanged, ignored, none = role.info()
+    assert unchanged.Replicas.Remaining == c_size(1) and unchanged.Replicas.Next == before.Replicas.Next
+    auto more, two, binary = role.replicaNext()
+    assert more and two.Port == 0 and two.Offset == 9
+    auto exhausted, empty, missing = role.replicaNext()
+    assert not exhausted and missing == null
+    assert readRole(role, b"*5\r\n+slave\r\n+host\r\n:6390\r\n+future-state\r\n:-1\r\n") == redis.XREDIS_ROLE_VALUE
+    auto slave, primary, link = role.info()
+    assert slave.Kind == redis.XREDIS_ROLE_REPLICA and slave.Link == redis.XREDIS_ROLE_LINK_OTHER
+    assert slave.MasterPort == 6390 and slave.Offset == -1
+    bool invalid = false
+    try
+        auto hit, name = role.masterNext()
+    catch Error failure
+        invalid = failure.domain == "xrt.redis"
+    end
+    assert invalid
+    assert readRole(role, b"*2\r\n+sentinel\r\n*2\r\n+main\r\n$0\r\n\r\n") == redis.XREDIS_ROLE_VALUE
+    auto sentinel, m, l = role.info()
+    assert sentinel.Kind == redis.XREDIS_ROLE_SENTINEL and sentinel.Monitored.Remaining == c_size(2)
+    auto ok, first = role.masterNext()
+    auto again, blank = role.masterNext()
+    auto endList, absent = role.masterNext()
+    assert ok and again and blank == null and not endList and absent == null
+    role.clear()
+    bool cleared = false
+    try
+        auto stale, value, detail = role.info()
+    catch Error failure
+        cleared = failure.domain == "xrt.redis"
+    end
+    role.close()
+    assert cleared and (binary ?? b"") == b"a\x00b" and (primary ?? b"") == b"host"
+    assert (link ?? b"") == b"future-state" and (first ?? b"") == b"main"
+    println("xredis ROLE shapes, bounds, cursor retention and exhaustion passed")
+    return 0
+end

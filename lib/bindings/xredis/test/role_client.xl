@@ -1,0 +1,100 @@
+import "xredis" as redis
+
+func expect(TcpStream peer, bytes expected)
+    bytes wire = b""
+    while wire.length < expected.length
+        bytes chunk = peer.recv(expected.length - wire.length, 5000)
+        assert chunk.length > 0
+        wire = wire + chunk
+    end
+    assert wire == expected
+end
+
+func send(TcpStream peer, bytes data)
+    assert peer.send(Buffer(data)) == NetStatus.ok
+end
+
+func verify(NetEngine engine, TcpListener listener, c_uint required, bytes frame, c_uint expected)
+    auto setup = redis.Client.initConfigInit()
+    setup.Mode = redis.XREDIS_INIT_RESP2
+    setup.Flags = required
+    auto client = redis.Client.connectInit(engine, listener.localAddress(), uint64(0), setup)
+    auto closed = client.closed()
+    auto ready = client.ready()
+    auto pending = redis.Request.allocate()
+    assert client.callAsync([b"PING"], -1, 5000, pending) == redis.XREDIS_ADMISSION_ACCEPTED
+    auto peer = listener.accept(5000)
+    expect(peer, b"*1\r\n$4\r\nROLE\r\n")
+    send(peer, frame)
+    assert ready.waitFor(5000) == redis.XWAIT_OK
+    auto done, state = ready.poll()
+    assert done == 1 and state.Status == expected and not state.HasHello
+    if expected == redis.XREDIS_READY_OK then
+        expect(peer, b"*1\r\n$4\r\nPING\r\n")
+        // The queued PING has been sent but not answered. WATCH must not
+        // claim this connection until the request has physically retired.
+        auto watch = redis.WatchRequest.allocate()
+        assert client.watchAsync([b"key"], -1, watch) == redis.XREDIS_ADMISSION_OVERLOADED
+        auto accepted, unused = watch.poll()
+        assert accepted == 0
+        watch.close()
+        send(peer, b"+PONG\r\n")
+    else
+        assert state.Step == redis.XREDIS_INIT_ROLE
+    end
+    assert pending.waitFor(5000) == redis.XWAIT_OK
+    auto observed, result = pending.poll()
+    assert observed == 1
+    if expected == redis.XREDIS_READY_OK then
+        assert result.Status == redis.XREDIS_REQUEST_OK and result.Delivery == redis.XREDIS_REPLIED
+    else
+        assert result.Status == redis.XREDIS_REQUEST_INITIALIZATION and result.Delivery == redis.XREDIS_NOT_SENT
+    end
+    pending.close()
+    ready.close()
+    client.close()
+    client.release()
+    assert closed.waitFor(5000) == redis.XWAIT_OK
+    closed.close()
+    peer.close()
+end
+
+func check(NetEngine engine, TcpListener listener)
+    bytes master = b"*3\r\n+master\r\n:0\r\n*0\r\n"
+    bytes replica = b"*5\r\n+slave\r\n+h\r\n:6390\r\n+connected\r\n:8\r\n"
+    bytes sentinel = b"*2\r\n+sentinel\r\n*1\r\n+main\r\n"
+    verify(engine, listener, redis.XREDIS_INIT_REQUIRE_MASTER, master, redis.XREDIS_READY_OK)
+    verify(engine, listener, redis.XREDIS_INIT_REQUIRE_REPLICA, replica, redis.XREDIS_READY_OK)
+    verify(engine, listener, redis.XREDIS_INIT_REQUIRE_SENTINEL, sentinel, redis.XREDIS_READY_OK)
+    verify(engine, listener, redis.XREDIS_INIT_REQUIRE_MASTER, replica, redis.XREDIS_READY_ROLE_MISMATCH)
+    verify(engine, listener, redis.XREDIS_INIT_REQUIRE_REPLICA, b"+OK\r\n", redis.XREDIS_READY_PROTOCOL)
+    verify(engine, listener, redis.XREDIS_INIT_REQUIRE_MASTER, b"-NOPERM role\r\n", redis.XREDIS_READY_SERVER_ERROR)
+    auto setup = redis.Client.initConfigInit()
+    setup.Flags = redis.XREDIS_INIT_REQUIRE_REPLICA | redis.XREDIS_INIT_REQUIRE_MASTER
+    bool refused = false
+    try
+        auto client = redis.Client.connectInit(engine, listener.localAddress(), uint64(0), setup)
+        client.release()
+    catch Error failure
+        refused = failure.domain == "xrt.redis"
+    end
+    assert refused
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            check(engine, listener)
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xredis ROLE admission, identity checks and setup barriers passed")
+    return 0
+end

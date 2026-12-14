@@ -203,8 +203,10 @@ def check(xl, out, wsl, transport):
         if (not proof["complete"] or proof.get("XLANG_PACKAGE_PATH")
                 or proof["artifact"]["sha256"] != sha256(image)
                 or any(files.get(path) != sha256(path) for path in (
-                    test, test.parent / "fixtures/pool_peer.xl", providers[mode],
-                    package / "src/client.xl", package / "src/pool.xl"))):
+                    test, test.parent / "fixtures/pool_peer.xl", test.parent / "fixtures/client_idle.xl",
+                    providers[mode], package / "src/tracking.xl", package / "src/role.xl",
+                    package / "src/client.xl", package / "src/pool.xl",
+                    package / "src/session.xl", package / "src/subscriptions.xl"))):
             raise ValueError(f"unexpected {mode} inputs")
         imports = binary_imports(image, work, env, run)
         names = {key.lower() for key in imports}

@@ -1,0 +1,84 @@
+import "xredis" as redis
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func parse(bytes frame) as redis.Reply
+    auto reader = redis.ReplyReader.open()
+    try
+        auto result = reader.feed(frame)
+        if result == null then throw RuntimeError "missing reply" end
+        assert reader.consumed == c_size(frame.length)
+        reader.finish()
+        return result
+    finally
+        reader.close()
+    end
+end
+
+func allocate() as redis.Role
+    for budget in range(64)
+        redis.Role? role = null
+        bool injected = false
+        bool thrown = false
+        assert failAfter(uint64(budget))
+        try
+            role = redis.Role.allocate()
+        catch Error
+            thrown = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        if role != null then
+            assert not injected and not thrown and budget > 0
+            return role
+        end
+        assert thrown and injected
+    end
+    throw RuntimeError "no successful role allocation"
+end
+
+func copyName(redis.Role role, redis.Reply reply)
+    // The native cursor has advanced by the time xlang allocates the bytes.
+    // Reset from the original reply before retrying a failed projection.
+    for budget in range(32)
+        assert role.read(reply) == redis.XREDIS_ROLE_VALUE
+        bool injected = false
+        bool failed = false
+        assert failAfter(uint64(budget))
+        try
+            auto found, node, name = role.replicaNext()
+            assert found and node.Offset == 3 and name != null and name == b"h\x00x"
+        catch Error
+            failed = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        if not failed then
+            assert not injected and budget > 0
+            return
+        end
+        assert injected
+    end
+    throw RuntimeError "no successful replica name copy"
+end
+
+func check(redis.Reply reply)
+    auto role = allocate()
+    copyName(role, reply)
+    role.clear()
+    role.close()
+end
+
+func main(...) as int
+    auto reply = parse(b"*3\r\n+master\r\n:7\r\n*1\r\n*3\r\n$3\r\nh\x00x\r\n:6380\r\n:3\r\n")
+    for i in range(16)
+        check(reply)
+    end
+    reply.release()
+    println("xredis ROLE allocation and cursor restart after a failed name copy passed")
+    return 0
+end
