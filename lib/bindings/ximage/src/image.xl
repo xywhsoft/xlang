@@ -1,0 +1,123 @@
+import stb_image
+import stb_image_resize2
+
+extern "ximage_rgba_to_rgb" func __rgba(point input, c_size inputSize, c_int width, c_int height, c_int stride, point output, c_size outputSize, c_int background) as c_int
+
+extern "ximage_tensor_rgb" func __tensor(point input, c_size inputSize, c_int width, c_int height, c_int stride, point output, c_size outputSize, c_int bgr, c_double scale, c_double mean0, c_double mean1, c_double mean2, c_double std0, c_double std1, c_double std2) as c_int
+
+extern "ximage_perspective" func __perspective(point input, c_size inputSize, c_int sw, c_int sh, c_int stride, c_double x0, c_double y0, c_double x1, c_double y1, c_double x2, c_double y2, c_double x3, c_double y3, point output, c_size outputSize, c_int width, c_int height) as c_int
+
+// Immutable packed RGB8. All construction and output are independently owned.
+export class RGBImage
+    private Buffer pixels
+    private int widthValue
+    private int heightValue
+    create(Buffer input, int width, int height, int stride=0)
+        if width <= 0 or height <= 0 or width > 16384 or height > 16384 then throw ValueError "ximage: invalid dimensions" end
+        if width > 67108864 / 3 or height > 67108864 / (width * 3) then throw RangeError "ximage: image limit" end
+        int row = width * 3
+        if stride == 0 then stride = row end
+        if stride < row or stride > 2147483647 or input.len() < row or height - 1 > (input.len() - row) / stride then throw ValueError "ximage: short buffer or invalid stride" end
+        Buffer packed = Buffer()
+        if not packed.resize(row * height) then throw MemoryError "ximage: allocation failed" end
+        int y = 0
+        while y < height
+            int x = 0
+            while x < row
+                packed.setByte(y * row + x, input[y * stride + x])
+                x += 1
+            end
+            y += 1
+        end
+        self.pixels = packed
+        self.widthValue = width
+        self.heightValue = height
+    end
+    func Width() as int
+        return self.widthValue
+    end
+    func Height() as int
+        return self.heightValue
+    end
+    // Returns an independent copy; no borrowed pointer escapes.
+    func Pixels() as Buffer
+        return Buffer(self.pixels)
+    end
+    // Return independent float32 NCHW bytes. bgr=true reverses RGB channels.
+    func TensorBytes(bool bgr = true, float scale = 0.0039215689, float mean = 0.5, float std = 0.5) as Buffer
+        int size = self.widthValue * self.heightValue * 3 * 4
+        Buffer result = Buffer()
+        if not result.resize(size) then throw MemoryError "ximage: tensor allocation failed" end
+        int rc = int(__tensor(self.pixels.data(), c_size(self.pixels.len()), c_int(self.widthValue), c_int(self.heightValue), c_int(self.widthValue * 3), result.data(), c_size(result.len()), c_int(int(bgr)), c_double(scale), c_double(mean), c_double(mean), c_double(mean), c_double(std), c_double(std), c_double(std)))
+        if rc != 0 then throw ValueError "ximage: invalid tensor input" end
+        return result
+    end
+    func Resize(int width, int height) as RGBImage
+        Buffer result = stb_image_resize2.resizeLinear(self.pixels, self.widthValue, self.heightValue, 3, width, height)
+        return RGBImage(result, width, height)
+    end
+    // Ordered TL,TR,BR,BL corners; pixel-center interpolation, no implicit clipping.
+    func Perspective(float x0, float y0, float x1, float y1, float x2, float y2, float x3, float y3, int width, int height) as RGBImage
+        if width < 2 or height < 2 or width > 16384 or height > 16384 or height > 67108864 / (width * 3) then throw ValueError "ximage: invalid perspective output" end
+        Buffer output = Buffer()
+        if not output.resize(width * height * 3) then throw MemoryError "ximage: allocation failed" end
+        int rc = int(__perspective(self.pixels.data(), c_size(self.pixels.len()), c_int(self.widthValue), c_int(self.heightValue), c_int(self.widthValue * 3), c_double(x0), c_double(y0), c_double(x1), c_double(y1), c_double(x2), c_double(y2), c_double(x3), c_double(y3), output.data(), c_size(output.len()), c_int(width), c_int(height)))
+        if rc != 0 then throw ValueError "ximage: invalid perspective geometry" end
+        return RGBImage(output, width, height)
+    end
+    func Rotate180() as RGBImage
+        int w = self.widthValue
+        int h = self.heightValue
+        Buffer output = Buffer()
+        if not output.resize(w * h * 3) then throw MemoryError "ximage: allocation failed" end
+        int i = 0
+        while i < w * h
+            int source = (w * h - 1 - i) * 3
+            output.setByte(i * 3, self.pixels[source])
+            output.setByte(i * 3 + 1, self.pixels[source + 1])
+            output.setByte(i * 3 + 2, self.pixels[source + 2])
+            i += 1
+        end
+        return RGBImage(output, w, h)
+    end
+    func PadRight(int width, int value = 128) as RGBImage
+        if width < self.widthValue or width > 16384 or value < 0 or value > 255 then throw ValueError "ximage: invalid padding" end
+        if self.heightValue > 67108864 / (width * 3) then throw RangeError "ximage: image limit" end
+        Buffer output = Buffer()
+        if not output.resize(width * self.heightValue * 3) then throw MemoryError "ximage: allocation failed" end
+        int y = 0
+        while y < self.heightValue
+            int x = 0
+            while x < width * 3
+                int v = value
+                if x < self.widthValue * 3 then v = self.pixels[y * self.widthValue * 3 + x] end
+                output.setByte(y * width * 3 + x, v)
+                x += 1
+            end
+            y += 1
+        end
+        return RGBImage(output, width, self.heightValue)
+    end
+end
+
+// Explicit alpha compositing against a caller-selected 24-bit RGB background.
+export func FromRgba(Buffer input, int width, int height, int stride=0, int background=0xffffff) as RGBImage
+    if width <= 0 or height <= 0 or width > 16384 or height > 16384 or height > 67108864 / (width * 3) then throw ValueError "ximage: invalid dimensions" end
+    if stride == 0 then stride = width * 4 end
+    if stride < width * 4 or stride > 2147483647 or background < 0 or background > 0xffffff then throw ValueError "ximage: invalid rgba parameters" end
+    Buffer output = Buffer()
+    if not output.resize(width * height * 3) then throw MemoryError "ximage: allocation failed" end
+    if __rgba(input.data(), c_size(input.len()), c_int(width), c_int(height), c_int(stride), output.data(), c_size(output.len()), c_int(background)) != 0 then throw ValueError "ximage: invalid rgba buffer" end
+    return RGBImage(output, width, height)
+end
+
+// Decode image bytes entirely in memory; alpha is discarded as a channel,
+// without implicit composition; stb performs the conversion to RGB.
+export func Decode(bytes encoded) as RGBImage
+    auto input = stb_image.loadBytes(Buffer(encoded), 3)
+    return RGBImage(input.pixels(), int(input.width()), int(input.height()))
+end
+export func LoadImage(string path) as RGBImage
+    auto input = stb_image.load(path, 3)
+    return RGBImage(input.pixels(), int(input.width()), int(input.height()))
+end

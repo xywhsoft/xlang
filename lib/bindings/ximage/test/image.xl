@@ -1,0 +1,48 @@
+from ximage import RGBImage, LoadImage, Decode, FromRgba
+func main(...) as int
+    auto rgba = FromRgba(Buffer.fromHex("ff00008000000000"), 2, 1)
+    assert rgba.Pixels().hex() == "ff7f7fffffff"
+    Buffer input = Buffer.fromHex("ff000000ff00aabbcc0000ffffffff112233")
+    auto image = RGBImage(input, 2, 2, 9)
+    assert image.Width() == 2 and image.Height() == 2
+    assert image.TensorBytes().len() == 48
+    bool invalidTensor = false
+    try
+        image.TensorBytes(true, 1.0, 0.0, 0.0)
+    catch error
+        invalidTensor = true
+    end
+    assert invalidTensor
+    Buffer p = image.Pixels()
+    assert p.hex() == "ff000000ff000000ffffffff"
+    input.setByte(0, 0)
+    assert image.Pixels()[0] == 255
+    assert image.Rotate180().Pixels().hex() == "ffffff0000ff00ff00ff0000"
+    assert image.PadRight(3, 128).Pixels().hex() == "ff000000ff008080800000ffffffff808080"
+    auto perspective = image.Perspective(0.0, 0.0, 1.0, 0.0, 1.0, 1.0, 0.0, 1.0, 2, 2)
+    assert perspective.Pixels().hex() == image.Pixels().hex()
+    auto middle = image.Perspective(0.0, 0.0, 1.0, 0.0, 1.0, 1.0, 0.0, 1.0, 3, 3)
+    assert middle.Pixels()[12] == 128 and middle.Pixels()[13] == 128 and middle.Pixels()[14] == 128
+    bool badGeometry = false
+    try
+        image.Perspective(0.0, 0.0, 1.0, 1.0, 1.0, 0.0, 0.0, 1.0, 2, 2)
+    catch error
+        badGeometry = true
+    end
+    assert badGeometry
+    auto scaled = image.Resize(2, 2)
+    assert scaled.Pixels().hex() == image.Pixels().hex()
+    bool invalid = false
+    try
+        RGBImage(Buffer.fromHex("00"), 2, 2)
+    catch error
+        invalid = true
+    end
+    assert invalid
+    string path = "release/win_x64/examples/extlibs/assets/tiny.png"
+    auto a = LoadImage(path)
+    auto b = Decode(file.readBytes(path))
+    assert a.Width() == b.Width() and a.Height() == b.Height() and a.Pixels().hex() == b.Pixels().hex()
+    println("ximage memory core ok")
+    return 0
+end

@@ -1,0 +1,14 @@
+{
+  "format": "xlang-package-1",
+  "name": "ximage",
+  "version": "0.1.0",
+  "abiVersion": "1",
+  "kind": "xlang-extlib",
+  "artifact": {"kind": "source", "cSources": ["native/perspective.c", "native/tensor.c", "native/rgba.c"], "includeDirs": ["include"], "xlSources": ["src/image.xl"]},
+  "links": [],
+  "loadlibs": [],
+  "dependencies": [
+    {"name": "stb_image", "version": "0.1.0", "abiVersion": "1"},
+    {"name": "stb_image_resize2", "version": "0.1.0", "abiVersion": "1"}
+  ]
+}
