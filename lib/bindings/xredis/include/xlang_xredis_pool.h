@@ -5,6 +5,81 @@
 
 typedef struct XL6RedisPool XL6RedisPool;
 typedef struct XL6RedisPoolSlot XL6RedisPoolSlot;
+typedef struct XL6RedisPoolConnectConfig {
+    size_t Size;
+    xredisprotocol Protocol;
+    size_t MaxConnecting;
+    int64 AttemptTimeout, RetryMin, RetryMax;
+} XL6RedisPoolConnectConfig;
+
+/* Callback-local storage. The created client never becomes a language view. */
+typedef struct XL6RedisPoolConnectAttempt {
+    size_t Slot;
+    uint64 Attempt;
+    int64 Timeout;
+    xnetengine* Engine;
+    xvalue* EngineHandle;
+    xredisclient* Client;
+} XL6RedisPoolConnectAttempt;
+
+typedef struct XL6RedisPoolHandlers {
+    void (*Connect)(XL6RedisPoolConnectAttempt*, void*);
+    void (*Drop)(void*);
+    void* Data;
+} XL6RedisPoolHandlers;
+
+typedef struct XL6RedisPoolOwner {
+    xrtownershipref reference;
+    bool (*Hold)(const void*);
+    bool (*Drop)(const void*);
+} XL6RedisPoolOwner;
+
+int xl6RedisPoolConnectConfigInit(XL6RedisPoolConnectConfig* output);
+int xl6RedisPoolConnectInfo(XL6RedisPool* pool, xredispoolconnectinfo* output);
+int xl6RedisPoolConnect(xvalue* engine, uint64 affinity, size_t count, const xredispoolconfig* config,
+    const XL6RedisPoolConnectConfig* options, XL6RedisPoolSlot* slot,
+    const XL6RedisPoolHandlers* handlers, const XL6RedisPoolOwner* owner);
+int xl6RedisSharedPoolConnect(xvalue* engine, uint64 affinity, size_t count, const xredispoolconfig* config,
+    const XL6RedisPoolConnectConfig* options, XL6RedisPoolSlot* slot,
+    const XL6RedisPoolHandlers* handlers, const XL6RedisPoolOwner* owner);
+#define xl6RedisPoolConnectDefault xl6RedisPoolConnect
+#define xl6RedisSharedPoolConnectDefault xl6RedisSharedPoolConnect
+bool xl6RedisAttemptConnectInit(XL6RedisPoolConnectAttempt* attempt, xvalue* remote, uint64 affinity,
+    const xredisclientconfig* config, const XL6RedisClientInitConfig* init,
+    xbytesview username, xbytesview password, xbytesview name);
+bool xl6RedisAttemptDialAddresses(XL6RedisPoolConnectAttempt* attempt, xvalue* addresses, uint64 affinity,
+    const xredisclientconfig* config, const XL6RedisClientInitConfig* init, const xredisclientdialconfig* dial,
+    xbytesview username, xbytesview password, xbytesview name);
+bool xl6RedisAttemptDial(XL6RedisPoolConnectAttempt* attempt, xvalue* resolver, xstrview host, uint16 port, uint64 affinity,
+    const xredisclientconfig* config, const XL6RedisClientInitConfig* init, const xredisclientdialconfig* dial,
+    xbytesview username, xbytesview password, xbytesview name);
+bool xl6RedisAttemptTlsAuthDialAddressesV1(XL6RedisPoolConnectAttempt* attempt, xvalue* addresses, uint64 affinity,
+    const xredisclientconfig* config, const XL6RedisClientInitConfig* init, const XL6RedisClientTlsConfig* tls,
+    xvalue* context, const XL6RedisClientTlsAuthConfigV1* auth, xvalue* identity,
+    xstrview serverName, xstrview verifyName,
+    xbytesview username, xbytesview password, xbytesview name);
+bool xl6RedisAttemptTlsAuthDialV1(XL6RedisPoolConnectAttempt* attempt, xvalue* resolver, xstrview host, uint16 port, uint64 affinity,
+    const xredisclientconfig* config, const XL6RedisClientInitConfig* init, const XL6RedisClientTlsConfig* tls,
+    xvalue* context, const XL6RedisClientTlsAuthConfigV1* auth, xvalue* identity,
+    xstrview serverName, xstrview verifyName,
+    xbytesview username, xbytesview password, xbytesview name);
+bool xl6RedisAttemptTlsAuthConnectV1(XL6RedisPoolConnectAttempt* attempt, xvalue* remote, uint64 affinity,
+    const xredisclientconfig* config, const XL6RedisClientInitConfig* init, const XL6RedisClientTlsConfig* tls,
+    xvalue* context, const XL6RedisClientTlsAuthConfigV1* auth, xvalue* identity,
+    xstrview serverName, xstrview verifyName,
+    xbytesview username, xbytesview password, xbytesview name);
+bool xl6RedisAttemptTlsDialAddresses(XL6RedisPoolConnectAttempt* attempt, xvalue* addresses, uint64 affinity,
+    const xredisclientconfig* config, const XL6RedisClientInitConfig* init, const XL6RedisClientTlsConfig* tls,
+    xvalue* context, xstrview serverName, xstrview verifyName,
+    xbytesview username, xbytesview password, xbytesview name);
+bool xl6RedisAttemptTlsDial(XL6RedisPoolConnectAttempt* attempt, xvalue* resolver, xstrview host, uint16 port, uint64 affinity,
+    const xredisclientconfig* config, const XL6RedisClientInitConfig* init, const XL6RedisClientTlsConfig* tls,
+    xvalue* context, xstrview serverName, xstrview verifyName,
+    xbytesview username, xbytesview password, xbytesview name);
+bool xl6RedisAttemptTlsConnect(XL6RedisPoolConnectAttempt* attempt, xvalue* remote, uint64 affinity,
+    const xredisclientconfig* config, const XL6RedisClientInitConfig* init, const XL6RedisClientTlsConfig* tls,
+    xvalue* context, xstrview serverName, xstrview verifyName,
+    xbytesview username, xbytesview password, xbytesview name);
 typedef struct XL6RedisLeaseResult {
     xredisrequeststatus Status;
     bool HasLease;

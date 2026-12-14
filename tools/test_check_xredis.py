@@ -38,9 +38,13 @@ class RedisMappingTests(unittest.TestCase):
 
     def test_upstream_subset(self):
         mapping, constants, records = self.audit()
-        self.assertEqual(len(mapping), 85)
+        self.assertEqual(len(mapping), 89)
         self.assertEqual(len(constants), 119)
-        self.assertEqual(sum(map(len, records.values())), 165)
+        self.assertEqual(sum(map(len, records.values())), 181)
+        self.assertEqual(mapping["xredisPoolConnect"], "Pool.connect")
+        self.assertEqual(mapping["xredisPoolConnectConfigInit"], "Pool.connectConfigInit")
+        self.assertEqual(mapping["xredisPoolConnectInfo"], "Pool.connectInfo")
+        self.assertEqual(mapping["xredisSharedPoolConnect"], "SharedPool.connect")
         self.assertEqual(mapping["xredisPoolCreate"], "Pool.open")
         self.assertEqual(mapping["xredisSharedPoolCallAsync"], "SharedPool.callAsync")
         self.assertEqual(mapping["xredisLeaseReturn"], "Lease.returnToPool")
@@ -68,6 +72,24 @@ class RedisMappingTests(unittest.TestCase):
                   "unsigned A[LENGTH(1,2)], B[8]"]
         self.assertEqual(list(redis.field_names(fields)),
                          ["Members", "Live", "Idle", "Leased", "Pending", "Done", "Drop", "A", "B"])
+
+    def test_attempt_escape(self):
+        self.reject("src/pool.xl", '@lifetime("callback")', '@lifetime("owned")')
+
+    def test_attempt_timeout(self):
+        self.reject("native/pool.inc", "setup.Timeout = attempt->Timeout", "setup.Timeout = -1")
+
+    def test_factory_rollback(self):
+        self.reject("native/pool.inc", "freeFactory(native->Data)", "dropFactory(native->Data)")
+
+    def test_factory_pack(self):
+        self.reject("src/pool.xl", '@c_pack_callback_group(6,"Data",7)', '@c_pack_callback_group(6,"Data",6)')
+
+    def test_attempt_tls(self):
+        self.reject("native/pool.inc", "visitTlsAuthDialV1)", "visitTlsAuthConnectV1)")
+
+    def test_attempt_dial_owner(self):
+        self.reject("native/pool.inc", "finishResolver(&attempt->Client", "finishResolver(NULL")
 
     def test_pool_earlier_field(self):
         self.reject("src/pool.xl", "c_size Live", "c_size Other")

@@ -1,6 +1,6 @@
 # xredis 命令、回复、客户端与连接池
 
-从 `import "xredis" as redis` 开始。前六个示例只处理内存中的数据，后八个在本机回环地址分配临时端口，均无需安装 Redis。先学命令和回复，再建立单条 TCP 或 TLS 连接，最后练习在多个请求之间复用连接。旧 `redis` 的动态回复接口和快捷命令仍在迁移范围内。
+从 `import "xredis" as redis` 开始。前六个示例只处理内存中的数据，后九个在本机回环地址分配临时端口，均无需安装 Redis。先学命令和回复，再建立单条 TCP 或 TLS 连接，最后练习复用和补建连接。旧 `redis` 的动态回复接口和快捷命令仍在迁移范围内。
 
 ## 按顺序练习
 
@@ -19,6 +19,7 @@
 12. [验证 TLS 对端](examples/tls_localhost.xl) 在本机建立 TLS 连接，等待 HELLO 回复后才报告就绪。预期输出 `verified localhost HELLO 3`。保留示例旁的 `fixtures` 目录，教学 CA、私钥与固定校验时间仅供本机练习。
 13. [借出与归还](examples/pool_lease.xl) 用同一条连接先后取得两次独占租约。观察 `returnToPool()` 与 `closed()` 的先后关系。预期输出 `one connection, two leases`。
 14. [共享连接](examples/shared_pool.xl) 先后提交 PING 和 ECHO，先等第二个结果，再检查两个回复。预期输出 `shared PING and ECHO completed`。
+15. [自动补连](examples/pool_refill.xl) 把第 13 课的归还改为中止。再次借出时，连接池仍只有一个槽位，累计已连通两条连接。预期输出 `one slot, two connections`。
 
 在仓库根目录使用源码候选时，指定包含本包的目录。下面用 PowerShell 保留原有包搜索路径设置。
 
@@ -40,6 +41,7 @@ try {
     ./release/win_x64/xl.exe run lib/bindings/xredis/examples/tls_localhost.xl
     ./release/win_x64/xl.exe run lib/bindings/xredis/examples/pool_lease.xl
     ./release/win_x64/xl.exe run lib/bindings/xredis/examples/shared_pool.xl
+    ./release/win_x64/xl.exe run lib/bindings/xredis/examples/pool_refill.xl
 } finally {
     $env:XLANG_PACKAGE_PATH = $old
 }
@@ -186,6 +188,16 @@ end
 ### 分别读取 ASKING 和业务回复
 
 需要相邻发送 ASKING 和业务命令时，使用租约或共享池的 `askingCall` 或 `askingCallAsync`，传入业务参数数组、数量、超时和 `AskingRequest`。完成后检查 `ControlReceived`、`Control` 和 `Query`。例如单机 Redis 可能拒绝 ASKING，同时仍成功执行 PING。用 `controlReply()` 和 `reply()` 分别取得两份回复并逐一释放。传输失败时分别用 `raiseControlCause()` 和 `raiseCause()` 查看原因。此处没有自动重定向或重试。
+
+## 让连接池补建连接
+
+用 `Pool.connectConfigInit()` 取得补连设置。默认协议是 RESP3，同时最多建立 4 条连接，每次限时 5 秒。失败后从 100 毫秒开始退避，最长 10 秒。并发数受槽位总数限制。使用 RESP2 时，同时设置 `options.Protocol` 和客户端的 `setup.Mode`，让每次重连采用一致的会话配置。
+
+调用 `Pool.connect(engine, affinity, count, options, slot, factory)` 或 `SharedPool.connect`。需要另设租期或配额时，在 `options` 前传入 `Pool.configInit()` 得到的配置。受理后就能从 `slot` 取出池，此时连接可能仍在建立。独占池可以在获取租约的时限内等待补连。共享池没有可用成员时会返回 `XREDIS_ADMISSION_OVERLOADED`，调用方需处理这次未受理的请求。
+
+工厂在池的工作线程上执行，有可能早于创建调用返回。回调内可读 `next.slot`、`next.attempt` 和 `next.timeout`。用 `next.connectInit`、`dial` 或 `dialAddresses` 启动一条私有连接。TLS 和双向认证分别用对应的 `tls…` 和 `tlsAuth…V1` 方法。参数沿用完整的客户端配置，省去引擎，初始化总时限由本次尝试提供。在回调外准备好证书和解析器，禁止在回调里等待网络或保存 `next`。不启动就返回会触发退避。成功启动后不能再启动第二条连接。
+
+可在工厂之后传入无参清理回调。创建被拒绝时，调用方仍负责清理。创建成功后，池停止重试并清理完连接才执行一次清理回调。等 `closed()` 完成后再关闭解析器和引擎。保留池引用还能读取 `connectInfo()`，其中 `Connected` 是累计成功次数，`Failures` 也计入运行期间因中止租约而退役的连接。补连不会重放旧命令。若断线时写操作的 `Delivery` 是 `XREDIS_MAY_HAVE_EXECUTED`，先核实业务结果，避免重复写入。
 
 ## 源码来源
 

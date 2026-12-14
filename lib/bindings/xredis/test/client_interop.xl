@@ -291,6 +291,101 @@ func pools(NetEngine engine, NetResolver resolver, NetAddress address, c_uint ve
     end
 end
 
+// Build credentials before entering the pool worker. Each factory can outlive
+// this stack frame and must be usable again after a physical disconnect.
+func factory(NetResolver resolver, NetAddress address, c_uint version, int route) as redis.PoolConnectProc
+    auto config = redis.Client.configInit()
+    auto setup = redis.Client.initConfigInit()
+    if version == redis.XREDIS_RESP2 then setup.Mode = redis.XREDIS_INIT_RESP2 end
+    setup.Flags = redis.XREDIS_INIT_SETNAME
+    auto port = c_ushort(address.port)
+    auto addresses = NetAddressList([address])
+    string root = env.get("XREDIS_TEST_TLS_DIR") ?? ""
+    if root == "" then
+        auto dial = redis.Client.dialConfigInit()
+        dial.Family = redis.XNET_FAMILY_IPV4
+        return func(redis.PoolConnectAttempt next)
+            if route == 0 then
+                next.connectInit(address, uint64(0), config, setup, b"", b"", b"private")
+            elseif route == 1 then
+                next.dial(resolver, "localhost", port, uint64(0), config, setup, dial, b"", b"", b"private")
+            else
+                next.dialAddresses(addresses, uint64(0), config, setup, dial, b"", b"", b"private")
+            end
+        end
+    end
+    auto trust = TrustStore()
+    assert trust.add(Certificate.fromDer(file.readBytes(root + "/ca.der")))
+    auto context = TlsClientContext(TlsVerifier(trust.snapshot(), TlsVerificationPolicy()))
+    auto tls = redis.Client.tlsConfigInit()
+    tls.Dial.Family = redis.XNET_FAMILY_IPV4
+    if (env.get("XREDIS_TEST_AUTH") ?? "") == "required" then
+        auto cert = Certificate.fromDer(file.readBytes(root + "/client.der"))
+        auto key = RsaPrivateKey.fromPkcs1(file.readBytes(root + "/client-key.der"))
+        auto identity = TlsIdentity.fromRsa([cert], key)
+        auto auth = redis.Client.tlsAuthConfigInitV1()
+        return func(redis.PoolConnectAttempt next)
+            if route == 0 then
+                next.tlsAuthConnectV1(address, uint64(0), config, setup, tls, context, auth, identity,
+                    "", "127.0.0.1", b"", b"", b"private")
+            elseif route == 1 then
+                next.tlsAuthDialV1(resolver, "localhost", port, uint64(0), config, setup, tls, context,
+                    auth, identity, "", "", b"", b"", b"private")
+            else
+                next.tlsAuthDialAddressesV1(addresses, uint64(0), config, setup, tls, context,
+                    auth, identity, "localhost", "", b"", b"", b"private")
+            end
+        end
+    end
+    return func(redis.PoolConnectAttempt next)
+        if route == 0 then
+            next.tlsConnect(address, uint64(0), config, setup, tls, context, "", "127.0.0.1", b"", b"", b"private")
+        elseif route == 1 then
+            next.tlsDial(resolver, "localhost", port, uint64(0), config, setup, tls, context, "", "", b"", b"", b"private")
+        else
+            next.tlsDialAddresses(addresses, uint64(0), config, setup, tls, context, "localhost", "", b"", b"", b"private")
+        end
+    end
+end
+
+func automatic(NetEngine engine, NetResolver resolver, NetAddress address, c_uint version, int route)
+    auto slot = redis.PoolSlot.allocate()
+    auto options = redis.Pool.connectConfigInit()
+    options.Protocol = version
+    options.RetryMin = 5
+    options.RetryMax = 10
+    auto status = redis.Pool.connect(engine, uint64(0), c_size(1), redis.Pool.configInit(), options, slot,
+        factory(resolver, address, version, route))
+    if status == redis.XREDIS_ADMISSION_ERROR then slot.raiseAdmissionError() end
+    assert status == redis.XREDIS_ADMISSION_ACCEPTED
+    auto pool = slot.take()
+    slot.close()
+    auto request = redis.Request.allocate()
+    auto closed = pool.closed()
+    try
+        for generation in range(2)
+            auto lease = borrow(pool)
+            assert lease.call([b"CLIENT", b"GETNAME"], -1, 5000, request) == redis.XREDIS_ADMISSION_ACCEPTED
+            expectReply(request, redis.XREDIS_REQUEST_OK, redis.XREDIS_REPLY_BULK_STRING, b"private")
+            if generation == 0 then
+                lease.abort()
+                lease.release()
+            else
+                assert returned(lease).Reusable
+            end
+        end
+        auto info = pool.connectInfo()
+        // XRT counts the aborted online generation as one failure too.
+        assert info.Connected == 2 and info.Attempts == 2 and info.Failures == 1
+    finally
+        request.close()
+        pool.close()
+        pool.release()
+        assert closed.waitFor(5000) == redis.XWAIT_OK
+        closed.close()
+    end
+end
+
 func main(...) as int
     auto args = os.args()
     // xl run also exposes its launcher arguments. The port is always last.
@@ -306,6 +401,8 @@ func main(...) as int
                 exercise(engine, resolver, address, redis.XREDIS_RESP3, route)
                 pools(engine, resolver, address, redis.XREDIS_RESP2, route)
                 pools(engine, resolver, address, redis.XREDIS_RESP3, route)
+                automatic(engine, resolver, address, redis.XREDIS_RESP2, route)
+                automatic(engine, resolver, address, redis.XREDIS_RESP3, route)
             end
         finally
             resolver.close()
@@ -315,6 +412,6 @@ func main(...) as int
         engine.close()
         assert engine.wait(5000)
     end
-    println("xredis RESP2 and RESP3 live pipeline, binary, server error, leases and shared pools passed")
+    println("xredis RESP2 and RESP3 live pipeline, binary, server error, leases, shared pools and reconnect passed")
     return 0
 end

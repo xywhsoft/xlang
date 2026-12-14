@@ -44,17 +44,21 @@ CONTRACTS = {"command_contract": "xredis binary command and prefix checks passed
              "pool_contract": "xredis pool acquisition, FIFO, physical return and retirement passed",
              "pool_shared": "xredis shared pool quota, selection and ASKING outcomes passed",
              "pool_sessions": "xredis leased WATCH and transaction barriers passed",
-             "pool_allocations": "xredis pool creation and acquisition rollback passed"}
+             "pool_connect": "xredis private pool factory, backoff, replacement and drop passed",
+             "pool_connect_failures": "xredis pool rejection, outage deadlines, cancellation and shutdown passed",
+             "pool_factory_lifetime": "xredis expired attempts and exception-safe client transfer passed",
+             "pool_allocations": "xredis pool creation, acquisition and factory rollback passed"}
 EXAMPLES = {"ping": "PING 14", "binary_set": "SET 31", "read_reply": "payload bytes 5",
             "read_events": "payload bytes 5", "reply_pipeline": "sum 83", "reply_map": "k 1\nk 2",
             "client_ping": "PING -> PONG", "client_hello": "HELLO 3", "dial_localhost": "localhost PING succeeded",
             "transaction": "EXEC returned PONG", "watch": "WATCH closed and reusable",
             "tls_localhost": "verified localhost HELLO 3", "pool_lease": "one connection, two leases",
-            "shared_pool": "shared PING and ECHO completed"}
+            "shared_pool": "shared PING and ECHO completed", "pool_refill": "one slot, two connections"}
 
 
 MODULES = ("COMMAND", "READER", "REPLY", "CLIENT", "DIAL", "TRANSACTION", "WATCH", "TLS", "TLS_AUTH",
-           "POOL", "POOL_TRANSACTION", "POOL_WATCH", "POOL_ASKING", "POOL_SHARED", "POOL_SHARED_ASKING")
+           "POOL", "POOL_TRANSACTION", "POOL_WATCH", "POOL_ASKING", "POOL_SHARED", "POOL_SHARED_ASKING",
+           "POOL_CONNECT", "POOL_SHARED_CONNECT")
 TLS_MODULES = {"XRT_MODULE_TLS_" + part for part in (
     "STREAM", "CLIENT_AUTH", "CLIENT_RESUME", "RECORD_AES", "RECORD_CHACHA", "SCHEDULE_SHA256",
     "SCHEDULE_SHA384", "KEY_EXCHANGE_X25519", "KEY_EXCHANGE_P256", "KEY_EXCHANGE_P384")}
@@ -71,7 +75,8 @@ def dial_contract(language, adapter):
     if any(part not in adapter for part in (
             "xl6NetAddressListHandlePolicyV1Get()", "xl6NetResolverHandlePolicyV1Get()",
             "owner->Resource = xl6ExecutionResourceRetainV1(resource)", "reserveResolver(endpoint.Remote.raw)",
-            "xl6ExecutionResourceReleaseV1(owner->Resource)", "xredisClientClosed((*result)->Native)",
+            "xl6ExecutionResourceReleaseV1(owner->Resource)", "xredisClientClosed(*result)",
+            "finishResolver(&(*result)->Native, owner, &scope, connected)",
             "xrtFutureWatchInit(&owner->Watch, resolverClosed, dropResolver, owner)",
             "xrtFutureWatchAdd(closed, &owner->Watch)", "if (added == XFUTURE_WATCH_PENDING) owner = NULL",
             "if (owner) dropResolver(owner)", "xrtFutureDestroy(closed)",
@@ -133,10 +138,11 @@ def transaction_contract(language, adapter):
 
 
 def tls_contract(language, adapter):
-    for token in ("xl6ForeignNetClientVisitV1(xrtValueObjectGet(engine, key)",
+    for token in ('visitNativeTls(xrtValueObjectGet(engine, XRT_STR_LITERAL("handle")), context, remote,',
+                  "xl6ForeignNetClientVisitV1(engineHandle,",
                   "xrtValueObjectGet(context, key), visit, call)", "xl6TlsIdentityHandlePolicyV1Get()",
                   "call->Identity = signer.raw;", "xl6NativeHandleAccessEndV1(&signer)",
-                  "owner = reserveResolver(endpoint.raw)", "finishResolver(result, owner, &scope, accepted)",
+                  "owner = reserveResolver(endpoint.raw)", "finishResolver(call->Result, owner, &scope, accepted)",
                   "tls->Session.ServerName = call->ServerName;", "tls->Session.VerifyName = call->VerifyName;",
                   "xrtTlsClientAuthConfigInitV1(&auth)", "options->Size, call->Identity, options->MaxCertificates",
                   "options->MaxCertificateBytes, options->MaxTranscriptBytes, options->RequireCertificate"):
@@ -267,6 +273,66 @@ def pool_contract(language, client, unit):
                 raise ValueError(f"review Redis {symbol} configuration")
 
 
+def connector_contract(table, language, unit):
+    signatures = {
+        "xredispoolconnectproc": "typedef bool (*xredispoolconnectproc)(xnetengine* Engine, size_t Slot, "
+                                 "uint64 Attempt, int64 Timeout, ptr Data, xredisclient** Client);",
+        "xredispoolconnectdrop": "typedef void (*xredispoolconnectdrop)(ptr Data);"}
+    if selected(table["callbacks"]).keys() != signatures.keys() | {"xredisreadproc"}:
+        raise ValueError("review Redis callbacks")
+    for name, signature in signatures.items():
+        row, = table["callbacks"][name]
+        if " ".join(row["declaration"].split()) != signature:
+            raise ValueError(f"review {name} signature")
+    for token in ("owner->Hold(owner->reference.Data)", "factory->Owner.Drop(factory->Owner.reference.Data)",
+                  "status != XREDIS_ADMISSION_ACCEPTED && native->Data", "freeFactory(native->Data)",
+                  "factory->Handlers.Drop(factory->Handlers.Data)", "xrtValueRelease(factory->EngineHandle)",
+                  "factory->Handlers.Connect(&current, factory->Handlers.Data)", "if (!current.Client) return false;",
+                  "*client = current.Client;", "finishResolver(&attempt->Client, owner, &scope, connected)"):
+        if token not in unit:
+            raise ValueError(f"review connector ownership: {token}")
+    if (unit.count("xl6CallbackFailureRecordV1(result)") != 2
+            or "export typedef PoolConnectProc = func(PoolConnectAttempt)" not in language
+            or "export typedef PoolConnectDrop = func()" not in language
+            or language.count('extern "xl6RedisPoolConnectInfo" @no_raise @c_output(1,1) @c_output_size(1,"Size")') != 2):
+        raise ValueError("review Redis pool callback projection")
+    for group in ("Pool", "SharedPool"):
+        for suffix, first in (("", 6), ("Default", 5)):
+            symbol = f"xl6Redis{group}Connect{suffix}"
+            line, = re.findall(rf'^    static extern "{symbol}" (.+)$', language, re.M)
+            for token in (f'{group}Slot result, PoolConnectProc factory, PoolConnectDrop? drop=null) as c_int',
+                          '@c_null(3,"const xredispoolconfig*") @c_ref(3)' if suffix else '@c_ref(3) @c_ref(4)',
+                          f'@c_pack(6,"XL6RedisPoolHandlers",{first},2)', '@c_pack_callback_group(6,"Data",7)',
+                          f'@c_pack_field(6,"Connect",{first},"owned_callback")',
+                          f'@c_pack_field(6,"Drop",{first + 1},"owned_callback")',
+                          f'@c_owned_callback({first},-1,"XL6RedisPoolOwner",0)',
+                          f'@c_owned_callback({first + 1},-1,"XL6RedisPoolOwner",0)'):
+                if token not in line:
+                    raise ValueError(f"review {symbol}: {token}")
+    attempt, = re.findall(r'class PoolConnectAttempt [^\n]+@lifetime\("callback"\)\n(.*?)^end$', language, re.M | re.S)
+    if re.findall(r'extern "(\w+)" @c_field get (\w+)\(\) as (\w+)', attempt) != [
+            ("Slot", "slot", "c_size"), ("Attempt", "attempt", "uint64"), ("Timeout", "timeout", "int64")]:
+        raise ValueError("review Redis pool attempt fields")
+    # Every private constructor mirrors the corresponding full client method
+    # minus engine and client output. No view may escape to issue commands.
+    routes = ("ConnectInit", "Dial", "DialAddresses", "TlsConnect", "TlsDial", "TlsDialAddresses",
+              "TlsAuthConnectV1", "TlsAuthDialV1", "TlsAuthDialAddressesV1")
+    if attempt.count(" func ") != len(routes):
+        raise ValueError("review Redis private factory surface")
+    for route in routes:
+        line, = [entry for entry in language.splitlines() if f'static extern "xl6RedisClient{route}"' in entry
+                 and "ClientConfig config" in entry and "ClientInitConfig init" in entry and "@c_null" not in entry]
+        expected = line.replace('static extern "xl6RedisClient', 'extern "xl6RedisAttempt')
+        expected = re.sub(r"@c_result.* func ", '@c_result("bool_status") func ', expected)
+        expected = re.sub(r"\((\d+)\)", lambda m: f"({int(m[1]) - 1})", expected)
+        expected = expected.replace("NetEngine engine, ", "").removesuffix(" as Client")
+        body, = re.findall(rf'^bool xl6RedisAttempt{route}\(.*?^\}}', unit, re.M | re.S)
+        if (expected not in attempt.splitlines() or "if (!canStartAttempt(attempt)) return false;" not in body
+                or "setup.Timeout = attempt->Timeout;" not in body or "&attempt->Client" not in body
+                or (f"visit{route})" if route.startswith("Tls") else f"xredisClient{route}(attempt->Engine,") not in body):
+            raise ValueError(f"review Redis private {route}")
+
+
 def language_mapping(table, manifest):
     artifact = manifest["artifact"]
     if set(artifact.get("runtimeSymbols", ())) != {
@@ -274,7 +340,8 @@ def language_mapping(table, manifest):
             "xl6NativeHandleAccessEndV1", "xl6NetAddressHandlePolicyV1Get", "xl6NetEngineHandlePolicyV1Get",
             "xl6NetAddressListHandlePolicyV1Get", "xl6NetResolverHandlePolicyV1Get",
             "xl6ExecutionResourceRetainV1", "xl6ExecutionResourceReleaseV1",
-            "xl6ForeignNetClientVisitV1", "xl6TlsIdentityHandlePolicyV1Get"}:
+            "xl6ForeignNetClientVisitV1", "xl6TlsIdentityHandlePolicyV1Get",
+            "xl6ErrorScopeBegin", "xl6ErrorScopeEnd", "xl6CallbackFailureRecordV1"}:
         raise ValueError("review Redis client runtime symbols")
     if set(artifact["xrtModules"]) != {"XRT_MODULE_CORE", "XRT_MODULE_ATOMIC", "XRT_MODULE_NUMBER_FLOAT",
                                        "XRT_MODULE_NUMBER_INTEGER", "XRT_MODULE_NET_TCP_DIAL", "XRT_MODULE_FUTURE",
@@ -293,6 +360,7 @@ def language_mapping(table, manifest):
     pool_unit = (PACKAGE / "native/pool.inc").read_text(encoding="utf8")
     pool_contract(pool, adapter, pool_unit)
     language += "\n" + pool
+    connector_contract(table, language, pool_unit)
     adapter += "\n" + pool_unit
     entries = re.findall(r"^export const (?:c_int|c_uint|uint64) (XREDIS_\w+) = (-?\d+)$", language, re.M)
     constants = dict(entries)
@@ -308,8 +376,9 @@ def language_mapping(table, manifest):
                          "dialConfigInit", "dial", "dialAddresses", "transactionConfigInit", "transaction",
                          "transactionAsync", "watch", "watchAsync", "tlsConfigInit", "tlsConnect", "tlsDial",
                          "tlsDialAddresses", "tlsAuthConnectV1", "tlsAuthDialV1", "tlsAuthDialAddressesV1"),
-              "Pool": ("configInit", "open", "retain", "release", "acquireAsync", "acquire", "info", "close", "closed"),
-              "SharedPool": ("open", "call", "callAsync", "askingCall", "askingCallAsync"),
+              "Pool": ("configInit", "open", "retain", "release", "acquireAsync", "acquire", "info", "close", "closed",
+                       "connectConfigInit", "connect", "connectInfo"),
+              "SharedPool": ("open", "call", "callAsync", "askingCall", "askingCallAsync", "connect"),
               "Lease": ("retain", "release", "call", "callAsync", "returnToPool", "abort", "closed", "watch",
                         "watchAsync", "transaction", "transactionAsync", "askingCall", "askingCallAsync"),
               "Watch": ("configInit", "retain", "release", "closed", "abort", "call", "callAsync",
@@ -333,7 +402,7 @@ def language_mapping(table, manifest):
             target = "xl6ForeignViewCloseV1" if drop else "xl6Redis" + group + suffix
             matches = re.findall(rf'^    (?:static )?extern "{target}" .* func {method}\(.*$', block, re.M)
             count = {"open": 2, "connect": 2, "connectInit": 2, "dial": 4, "dialAddresses": 4}.get(method, 1)
-            if method == "open" and group in ("Pool", "SharedPool"):
+            if method in ("open", "connect") and group in ("Pool", "SharedPool"):
                 count = 1
             visitor = method.startswith("tls") and method != "tlsConfigInit"
             if visitor:
@@ -358,7 +427,7 @@ def language_mapping(table, manifest):
         raise ValueError("incomplete Redis API mapping")
     callback, = table["callbacks"]["xredisreadproc"]
     if (callback["declaration"] != "typedef xredisreadaction (*xredisreadproc)(const xredisreadevent* Event, ptr User);"
-            or language.count('@lifetime("callback")') != 1 or 'export typedef ReadProc = func(ReadEvent) as c_int' not in language
+            or language.count('@lifetime("callback")') != 2 or 'export typedef ReadProc = func(ReadEvent) as c_int' not in language
             or language.count(',-1,"XL6RedisReadOwner",2)') != 2 or ".TraceRaw = traceReader" not in adapter
             or ".RequestClose = idle" not in adapter or "owner->Hold(" not in adapter or "reader->Owner.Drop(" not in adapter):
         raise ValueError("review Redis callback ABI and ownership")
@@ -380,6 +449,7 @@ def language_mapping(table, manifest):
             typename = {"xredisreplyvalue": "XL6RedisReplyValue", "xredisclientinitconfig": "XL6RedisClientInitConfig",
                         "xredisleaseresult": "XL6RedisLeaseResult", "xredisaskingresult": "XL6RedisAskingResult",
                         "xredisclienttlsconfig": "XL6RedisClientTlsConfig",
+                        "xredispoolconnectconfig": "XL6RedisPoolConnectConfig",
                         "xredistransactionresult": "XL6RedisTransactionResult", "xrediswatchresult": "XL6RedisWatchResult",
                         "xredisreadyresult": "XL6RedisReadyResult", "xredisrequestresult": "XL6RedisRequestResult"}.get(name, name)
             block, = re.findall(rf'^export extern "{typename}" struct [^\n]+\n(.*?)^end$', language, re.M | re.S)
@@ -388,6 +458,13 @@ def language_mapping(table, manifest):
                 if re.findall(r"\bnode\.(\w+)", adapter) != [*actual, "Data"] or '@c_output_view(3,"bytes")' not in language:
                     raise ValueError("review reply metadata and payload")
                 actual.insert(5, "Data")
+            elif name == "xredispoolconnectconfig":
+                projected, = re.findall(r"\(XL6RedisPoolConnectConfig\)\{(.*?)\};", adapter, re.S)
+                native, = re.findall(r"\(xredispoolconnectconfig\)\{(.*?)\};", adapter, re.S)
+                if (re.findall(r"native\.(\w+)", projected) != actual or re.findall(r"options->(\w+)", native) != actual
+                        or "options->Size, startAttempt, dropFactory, factory," not in native):
+                    raise ValueError("review Redis pool connector projection")
+                actual[1:1] = ["Connect", "Drop", "Data"]
             elif name == "xredisclienttlsconfig":
                 projected, = re.findall(r"\(XL6RedisClientTlsConfig\)\{(.*?)\};", adapter, re.S)
                 native, = re.findall(r"\(xredisclienttlsconfig\)\{(.*?)\};", adapter, re.S)
@@ -400,8 +477,8 @@ def language_mapping(table, manifest):
                 if (re.findall(r"init->(\w+)", setup) != actual
                         or "init->Flags, username, password," not in setup
                         or "name, init->Database" not in setup
-                        or adapter.count("setupView(&setup, init, username, password, name)") != 9
-                        or language.count('bytes username=b"", bytes password=b"", bytes name=b""') != 22):
+                        or adapter.count("setupView(&setup, init, username, password, name)") != 18
+                        or language.count('bytes username=b"", bytes password=b"", bytes name=b""') != 31):
                     raise ValueError("review Redis setup fields")
                 actual[3:3] = ["Username", "Password", "Name"]
             elif name in ("xredisreadyresult", "xredisrequestresult", "xredistransactionresult",
@@ -484,6 +561,7 @@ def audit(xrt, sdk, out):
                                                            "enumerators", "callbacks", "callbackFields")},
                   fields=sum(len(list(field_names(r[0].get("fieldDeclarations", [])))) for r in table["records"].values()),
                   diagnostic=complete, codec=candidate, mapping=mapping, constants=constants, codecFields=fields,
+                  mappedCallbacks=sorted(selected(table["callbacks"])),
                   unmapped=sorted(table["functions"].keys() - mapping.keys()))
     write_text(out / "report.json", json.dumps(result, indent=2, sort_keys=True) + "\n")
     return result

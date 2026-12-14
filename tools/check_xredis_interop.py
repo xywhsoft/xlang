@@ -21,7 +21,7 @@ from check_xredis import PACKAGE, check_installed
 from stage_xjwt_dynamic import write_text
 
 
-EXPECTED = "xredis RESP2 and RESP3 live pipeline, binary, server error, leases and shared pools passed"
+EXPECTED = "xredis RESP2 and RESP3 live pipeline, binary, server error, leases, shared pools and reconnect passed"
 
 
 def credentials(folder, mutual):

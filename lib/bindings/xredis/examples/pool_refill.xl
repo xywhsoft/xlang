@@ -1,0 +1,85 @@
+import "xredis" as redis
+
+// One slot always points at the same service. RESP2 needs no HELLO exchange,
+// so the local listener only has to accept the two TCP connections.
+func maintain(NetEngine engine, NetAddress address) as redis.Pool
+    auto options = redis.Pool.connectConfigInit()
+    options.Protocol = redis.XREDIS_RESP2
+    auto setup = redis.Client.initConfigInit()
+    setup.Mode = redis.XREDIS_INIT_RESP2
+    auto config = redis.Client.configInit()
+    auto slot = redis.PoolSlot.allocate()
+    try
+        auto status = redis.Pool.connect(engine, uint64(0), c_size(1), options, slot,
+            func(redis.PoolConnectAttempt next)
+                // Called once per attempt on a worker. Start setup and return.
+                next.connectInit(address, uint64(0), config, setup)
+            end)
+        if status == redis.XREDIS_ADMISSION_ERROR then slot.raiseAdmissionError() end
+        assert status == redis.XREDIS_ADMISSION_ACCEPTED
+        return slot.take()
+    finally
+        slot.close()
+    end
+end
+
+func borrow(redis.Pool pool) as redis.Lease
+    auto request = redis.LeaseRequest.allocate()
+    try
+        auto status = pool.acquire(5000, request)
+        if status == redis.XREDIS_ADMISSION_ERROR then request.raiseAdmissionError() end
+        assert status == redis.XREDIS_ADMISSION_ACCEPTED
+        auto done, result = request.poll()
+        assert done == 1 and result.Status == redis.XREDIS_REQUEST_OK
+        auto lease = request.lease()
+        if lease == null then throw RuntimeError "missing lease" end
+        return lease
+    finally
+        request.close()
+    end
+end
+
+func exercise(NetEngine engine, TcpListener listener)
+    auto pool = maintain(engine, listener.localAddress())
+    auto closed = pool.closed()
+    try
+        auto first = listener.accept(5000)
+        auto lease = borrow(pool)
+        // Discard this connection. The pool keeps the slot and refills it.
+        lease.abort()
+        lease.release()
+        first.close()
+
+        // This acquisition can wait for the replacement to become ready.
+        auto next = borrow(pool)
+        auto second = listener.accept(5000)
+        auto returned = next.closed()
+        next.returnToPool()
+        next.release()
+        assert returned.waitFor(5000) == redis.XWAIT_OK
+        returned.close()
+        assert pool.info().Members == 1 and pool.connectInfo().Connected == 2
+        println("one slot, two connections")
+        pool.close()
+        second.close()
+    finally
+        pool.close()
+        pool.release()
+        assert closed.waitFor(5000) == redis.XWAIT_OK
+        closed.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    try
+        exercise(engine, listener)
+    finally
+        listener.close()
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

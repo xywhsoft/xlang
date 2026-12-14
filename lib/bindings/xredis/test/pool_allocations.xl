@@ -1,3 +1,4 @@
+import concurrent
 import "xredis" as redis
 from "./fixtures/pool_peer.xl" import member, openPool, borrow, expect, send, returned
 
@@ -149,17 +150,62 @@ func exercise(NetEngine engine, TcpListener listener)
     q.close()
 end
 
+func recoverFactory(NetEngine engine)
+    auto slot = redis.PoolSlot.allocate()
+    auto options = redis.Pool.connectConfigInit()
+    auto drops = AtomicInt64()
+    redis.PoolConnectProc refuse = func(redis.PoolConnectAttempt next)
+        return
+    end
+    redis.PoolConnectDrop drop = func()
+        drops.fetchAdd(1)
+    end
+    // Sweep the language callback group, factory storage and native pool.
+    // A failed creation never consumes the user's cleanup obligation.
+    int failures = 0
+    for budget in range(256)
+        c_int status = redis.XREDIS_ADMISSION_ERROR
+        bool injected = false
+        bool thrown = false
+        assert failAfter(uint64(budget))
+        try
+            status = redis.Pool.connect(engine, uint64(0), c_size(1), options, slot, refuse, drop)
+        catch Error
+            thrown = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        if status == redis.XREDIS_ADMISSION_ACCEPTED then
+            assert not thrown and failures >= 3
+            auto pool = slot.take()
+            slot.close()
+            auto closed = pool.closed()
+            pool.close()
+            pool.release()
+            assert closed.waitFor(5000) == redis.XWAIT_OK
+            closed.close()
+            assert drops.load() == 1
+            return
+        end
+        assert injected and status == redis.XREDIS_ADMISSION_ERROR and drops.load() == 0
+        if not thrown then failures += 1 end
+    end
+    throw RuntimeError "pool factory did not recover"
+end
+
 func main(...) as int
     auto engine = NetEngine(NetEngineOptions().withWorkers(2))
     engine.start()
     auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
     try
         exercise(engine, listener)
+        recoverFactory(engine)
     finally
         listener.close()
         engine.close()
         assert engine.wait(5000)
     end
-    println("xredis pool creation and acquisition rollback passed")
+    println("xredis pool creation, acquisition and factory rollback passed")
     return 0
 end

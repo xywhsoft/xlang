@@ -1,0 +1,117 @@
+import concurrent
+import "xredis" as redis
+
+class Observation
+    redis.PoolConnectAttempt? first = null
+    redis.PoolConnectAttempt? second = null
+end
+
+func checkExpired(redis.PoolConnectAttempt? saved, NetAddress address)
+    if saved == null then throw RuntimeError "attempt was not observed" end
+    int expired = 0
+    try
+        auto slot = saved.slot
+    catch Error
+        expired += 1
+    end
+    try
+        saved.connectInit(address, uint64(0), redis.Client.configInit(), redis.Client.initConfigInit())
+    catch Error
+        expired += 1
+    end
+    assert expired == 2
+end
+
+func exercise(NetEngine engine, TcpListener listener)
+    auto address = listener.localAddress()
+    auto seen = Observation()
+    auto drops = AtomicInt64()
+    auto phase = AtomicInt64()
+    auto slot = redis.PoolSlot.allocate()
+    auto options = redis.Pool.connectConfigInit()
+    options.Protocol = redis.XREDIS_RESP2
+    options.RetryMin = 2
+    options.RetryMax = 5
+    assert redis.Pool.connect(engine, uint64(0), c_size(1), options, slot,
+        func(redis.PoolConnectAttempt next)
+            auto step = phase.load()
+            if step == 1 then
+                phase.store(2)
+                seen.first = next
+                throw RuntimeError "failure before starting"
+            end
+            if step != 3 then return end
+            phase.store(4)
+            seen.second = next
+            auto setup = redis.Client.initConfigInit()
+            setup.Mode = redis.XREDIS_INIT_RESP2
+            next.connectInit(address, uint64(0), redis.Client.configInit(), setup)
+            throw RuntimeError "failure after starting"
+        end, func()
+            drops.fetchAdd(1)
+            throw RuntimeError "failure while retiring"
+        end) == redis.XREDIS_ADMISSION_ACCEPTED
+    auto pool = slot.take()
+    slot.close()
+    // Deliver one failure at a time. An asynchronous runtime diagnostic
+    // can surface at any eligible boundary on the receiving thread.
+    for i in range(2)
+        bool reported = false
+        try
+            phase.store(i == 0 ? 1 : 3)
+            for tick in range(5000)
+                auto info = pool.connectInfo()
+                time.sleep(1)
+            end
+        catch RuntimeError error
+            assert error.message == (i == 0 ? "failure before starting" : "failure after starting")
+            reported = true
+        end
+        assert reported, "factory exception was not delivered"
+    end
+    auto peer = listener.accept(5000)
+    auto request = redis.LeaseRequest.allocate()
+    assert pool.acquire(5000, request) == redis.XREDIS_ADMISSION_ACCEPTED
+    auto lease = request.lease()
+    if lease == null then throw RuntimeError "accepted client lost after exception" end
+    request.close()
+    auto returned = lease.closed()
+    lease.returnToPool()
+    lease.release()
+    assert returned.waitFor(5000) == redis.XWAIT_OK
+    returned.close()
+    auto closed = pool.closed()
+    bool notified = false
+    try
+        pool.close()
+        assert closed.waitFor(5000) == redis.XWAIT_OK
+        auto snapshot = pool.connectInfo()
+    catch RuntimeError error
+        assert error.message == "failure while retiring"
+        notified = true
+    end
+    assert notified, "drop exception was not delivered"
+    assert closed.waitFor(5000) == redis.XWAIT_OK
+    assert pool.connectInfo().Attempts >= 2 and pool.connectInfo().Connected == 1
+    pool.release()
+    closed.close()
+    peer.close()
+    assert drops.load() == 1
+    checkExpired(seen.first, address)
+    checkExpired(seen.second, address)
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    try
+        exercise(engine, listener)
+    finally
+        listener.close()
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xredis expired attempts and exception-safe client transfer passed")
+    return 0
+end

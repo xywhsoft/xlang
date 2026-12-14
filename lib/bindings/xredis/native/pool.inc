@@ -1,5 +1,7 @@
-/* Fixed-membership pools share the client unit's private request and view
+/* Both pool modes share the client unit's private request and view
  * helpers. A creation slot belongs to its caller until take() succeeds. */
+#include <__xl_runtime/xl6_callback_failure.h>
+#include <__xl_runtime/xl_foreign_error.h>
 
 struct XL6RedisPool {
     xredispool* Native;
@@ -128,6 +130,292 @@ int xl6RedisSharedPoolCreate(xvalue* engine, uint64 affinity, XL6RedisClient* co
     xredisadmission status = xredisSharedPoolCreate(input.Scope.engine, affinity, input.Members,
         count, config, &input.Owner->Native);
     return publishPool(&input, clients, count, slot, status);
+}
+
+int xl6RedisPoolConnectConfigInit(XL6RedisPoolConnectConfig* output)
+{
+    xredispoolconnectconfig native;
+    if (!xredisPoolConnectConfigInit(&native)) return 0;
+    *output = (XL6RedisPoolConnectConfig){native.Size, native.Protocol, native.MaxConnecting,
+        native.AttemptTimeout, native.RetryMin, native.RetryMax};
+    return 1;
+}
+
+int xl6RedisPoolConnectInfo(XL6RedisPool* pool, xredispoolconnectinfo* output)
+{
+    return xredisPoolConnectInfo(pool->Native, output);
+}
+
+/* This reference belongs to XRT from acceptance to Drop. The worker may
+ * already be running before the creator can publish its Pool view. */
+typedef struct RedisPoolFactory {
+    XL6RedisPoolHandlers Handlers;
+    XL6RedisPoolOwner Owner;
+    xvalue* EngineHandle;
+} RedisPoolFactory;
+
+static void freeFactory(RedisPoolFactory* factory)
+{
+    (void)factory->Owner.Drop(factory->Owner.reference.Data);
+    xrtValueRelease(factory->EngineHandle);
+    xrtFree(factory);
+}
+
+static void dropFactory(ptr data)
+{
+    RedisPoolFactory* factory = data;
+    if (factory->Handlers.Drop) {
+        xl6_error_scope scope = {0};
+        xl6_error_result result;
+        if (xl6ErrorScopeBegin(&scope)) {
+            factory->Handlers.Drop(factory->Handlers.Data);
+            result = xl6ErrorScopeEnd(&scope);
+        } else result = (xl6_error_result){false, xrtTakeError()};
+        if (!result.ok) xl6CallbackFailureRecordV1(result);
+    }
+    freeFactory(factory);
+}
+
+static bool startAttempt(xnetengine* engine, size_t slot, uint64 attempt, int64 timeout,
+    ptr data, xredisclient** client)
+{
+    RedisPoolFactory* factory = data;
+    XL6RedisPoolConnectAttempt current = {slot, attempt, timeout, engine, factory->EngineHandle, NULL};
+    xl6_error_scope scope = {0};
+    xl6_error_result result;
+    if (xl6ErrorScopeBegin(&scope)) {
+        factory->Handlers.Connect(&current, factory->Handlers.Data);
+        result = xl6ErrorScopeEnd(&scope);
+    } else result = (xl6_error_result){false, xrtTakeError()};
+    if (!result.ok) xl6CallbackFailureRecordV1(result);
+    /* Even a later callback exception cannot revoke a successful start.
+     * Only the worker can now retire this generation and its physical tail. */
+    if (!current.Client) return false;
+    *client = current.Client;
+    return true;
+}
+
+static bool prepareFactory(xvalue* engine, const XL6RedisPoolConnectConfig* options,
+    const XL6RedisPoolHandlers* handlers, const XL6RedisPoolOwner* owner,
+    xredispoolconnectconfig* native)
+{
+    RedisPoolFactory* factory = xrtMalloc(sizeof(*factory));
+    if (!factory) return false;
+    factory->EngineHandle = xrtValueRetain(xrtValueObjectGet(engine, XRT_STR_LITERAL("handle")));
+    if (!factory->EngineHandle || !owner->Hold(owner->reference.Data)) {
+        xerror* cause = xrtTakeError();
+        if (factory->EngineHandle) xrtValueRelease(factory->EngineHandle);
+        xrtFree(factory);
+        xrtSetErrorTake(cause);
+        return false;
+    }
+    factory->Handlers = *handlers;
+    factory->Owner = *owner;
+    *native = (xredispoolconnectconfig){options->Size, startAttempt, dropFactory, factory,
+        options->Protocol, options->MaxConnecting, options->AttemptTimeout, options->RetryMin, options->RetryMax};
+    return true;
+}
+
+static int publishFactory(RedisPoolInput* input, XL6RedisPoolSlot* slot,
+    xredisadmission status, const xredispoolconnectconfig* native)
+{
+    int result = publishPool(input, NULL, 0, slot, status);
+    /* Check the native decision, even if ending managed access failed. */
+    if (status != XREDIS_ADMISSION_ACCEPTED && native->Data) freeFactory(native->Data);
+    return result;
+}
+
+int xl6RedisPoolConnect(xvalue* engine, uint64 affinity, size_t count, const xredispoolconfig* config,
+    const XL6RedisPoolConnectConfig* options, XL6RedisPoolSlot* slot,
+    const XL6RedisPoolHandlers* handlers, const XL6RedisPoolOwner* owner)
+{
+    RedisPoolInput input = {0};
+    if (!preparePool(&input, engine, NULL, 0, slot)) return XREDIS_ADMISSION_ERROR;
+    xredispoolconnectconfig native = {0};
+    xredisadmission status = XREDIS_ADMISSION_ERROR;
+    if (prepareFactory(engine, options, handlers, owner, &native))
+        status = xredisPoolConnect(input.Scope.engine, affinity, count, config, &native, &input.Owner->Native);
+    return publishFactory(&input, slot, status, &native);
+}
+
+int xl6RedisSharedPoolConnect(xvalue* engine, uint64 affinity, size_t count, const xredispoolconfig* config,
+    const XL6RedisPoolConnectConfig* options, XL6RedisPoolSlot* slot,
+    const XL6RedisPoolHandlers* handlers, const XL6RedisPoolOwner* owner)
+{
+    RedisPoolInput input = {0};
+    if (!preparePool(&input, engine, NULL, 0, slot)) return XREDIS_ADMISSION_ERROR;
+    xredispoolconnectconfig native = {0};
+    xredisadmission status = XREDIS_ADMISSION_ERROR;
+    if (prepareFactory(engine, options, handlers, owner, &native))
+        status = xredisSharedPoolConnect(input.Scope.engine, affinity, count, config, &native, &input.Owner->Native);
+    return publishFactory(&input, slot, status, &native);
+}
+
+static bool canStartAttempt(XL6RedisPoolConnectAttempt* attempt)
+{
+    if (!attempt->Client) return true;
+    xrtSetErrorInfo(XERR_STATE, "xrt.redis", XREDIS_CLIENT_STATE, "private client already started");
+    return false;
+}
+
+static bool finishAttempt(XL6_NativeHandleAccessV1* remote, bool connected)
+{
+    xerror* failure = connected ? NULL : xrtTakeError();
+    bool ended = xl6NativeHandleAccessEndV1(remote);
+    if (!connected) xrtSetErrorTake(failure);
+    return connected && ended;
+}
+
+bool xl6RedisAttemptConnectInit(XL6RedisPoolConnectAttempt* attempt, xvalue* remote, uint64 affinity,
+    const xredisclientconfig* config, const XL6RedisClientInitConfig* init,
+    xbytesview username, xbytesview password, xbytesview name)
+{
+    if (!canStartAttempt(attempt)) return false;
+    XL6_NativeHandleAccessV1 endpoint = {0};
+    if (!xl6NativeHandleAccessBeginV1(xrtValueObjectGet(remote, XRT_STR_LITERAL("handle")),
+            xl6NetAddressHandlePolicyV1Get(), XL6_NATIVE_HANDLE_ACCESS_CALL_V1, &endpoint)) return false;
+    xredisclientinitconfig setup;
+    setupView(&setup, init, username, password, name);
+    setup.Timeout = attempt->Timeout;
+    bool connected = xredisClientConnectInit(attempt->Engine, endpoint.raw, affinity,
+        config, &setup, &attempt->Client);
+    return finishAttempt(&endpoint, connected);
+}
+
+bool xl6RedisAttemptDialAddresses(XL6RedisPoolConnectAttempt* attempt, xvalue* addresses, uint64 affinity,
+    const xredisclientconfig* config, const XL6RedisClientInitConfig* init, const xredisclientdialconfig* dial,
+    xbytesview username, xbytesview password, xbytesview name)
+{
+    if (!canStartAttempt(attempt)) return false;
+    XL6_NativeHandleAccessV1 endpoint = {0};
+    if (!xl6NativeHandleAccessBeginV1(xrtValueObjectGet(addresses, XRT_STR_LITERAL("handle")),
+            xl6NetAddressListHandlePolicyV1Get(), XL6_NATIVE_HANDLE_ACCESS_CALL_V1, &endpoint)) return false;
+    xredisclientinitconfig setup;
+    setupView(&setup, init, username, password, name);
+    setup.Timeout = attempt->Timeout;
+    bool connected = xredisClientDialAddresses(attempt->Engine, endpoint.raw, affinity,
+        config, &setup, dial, &attempt->Client);
+    return finishAttempt(&endpoint, connected);
+}
+
+bool xl6RedisAttemptDial(XL6RedisPoolConnectAttempt* attempt, xvalue* resolver, xstrview host, uint16 port, uint64 affinity,
+    const xredisclientconfig* config, const XL6RedisClientInitConfig* init, const xredisclientdialconfig* dial,
+    xbytesview username, xbytesview password, xbytesview name)
+{
+    if (!canStartAttempt(attempt)) return false;
+    XL6_NativeHandleAccessV1 endpoint = {0};
+    if (!xl6NativeHandleAccessBeginV1(xrtValueObjectGet(resolver, XRT_STR_LITERAL("handle")),
+            xl6NetResolverHandlePolicyV1Get(), XL6_NATIVE_HANDLE_ACCESS_CALL_V1, &endpoint)) return false;
+    XL6_ExecutionScopeV1 scope = {0};
+    if (!xl6ExecutionResourceEnterV1(endpoint.raw, true, &scope))
+        return finishAttempt(&endpoint, false);
+    RedisResolverOwner* owner = reserveResolver(endpoint.raw);
+    xredisclientinitconfig setup;
+    setupView(&setup, init, username, password, name);
+    setup.Timeout = attempt->Timeout;
+    bool connected = owner && xredisClientDial(attempt->Engine, scope.resolver, host, port, affinity,
+        config, &setup, dial, &attempt->Client);
+    connected = finishResolver(&attempt->Client, owner, &scope, connected);
+    return finishAttempt(&endpoint, connected);
+}
+
+bool xl6RedisAttemptTlsAuthDialAddressesV1(XL6RedisPoolConnectAttempt* attempt, xvalue* addresses, uint64 affinity,
+    const xredisclientconfig* config, const XL6RedisClientInitConfig* init, const XL6RedisClientTlsConfig* tls,
+    xvalue* context, const XL6RedisClientTlsAuthConfigV1* auth, xvalue* identity,
+    xstrview serverName, xstrview verifyName,
+    xbytesview username, xbytesview password, xbytesview name)
+{
+    if (!canStartAttempt(attempt)) return false;
+    xredisclientinitconfig setup;
+    RedisTlsCall call = {.Affinity = affinity, .Config = config,
+        .Init = setupView(&setup, init, username, password, name), .Tls = tls,
+        .ServerName = serverName, .VerifyName = verifyName, .Auth = auth};
+    setup.Timeout = attempt->Timeout;
+    call.Result = &attempt->Client;
+    return visitNativeTls(attempt->EngineHandle, context, addresses, xl6NetAddressListHandlePolicyV1Get(), identity,
+        &call, visitTlsAuthDialAddressesV1);
+}
+
+bool xl6RedisAttemptTlsAuthDialV1(XL6RedisPoolConnectAttempt* attempt, xvalue* resolver, xstrview host, uint16 port, uint64 affinity,
+    const xredisclientconfig* config, const XL6RedisClientInitConfig* init, const XL6RedisClientTlsConfig* tls,
+    xvalue* context, const XL6RedisClientTlsAuthConfigV1* auth, xvalue* identity,
+    xstrview serverName, xstrview verifyName,
+    xbytesview username, xbytesview password, xbytesview name)
+{
+    if (!canStartAttempt(attempt)) return false;
+    xredisclientinitconfig setup;
+    RedisTlsCall call = {.Host = host, .Port = port, .Affinity = affinity, .Config = config,
+        .Init = setupView(&setup, init, username, password, name), .Tls = tls,
+        .ServerName = serverName, .VerifyName = verifyName, .Auth = auth};
+    setup.Timeout = attempt->Timeout;
+    call.Result = &attempt->Client;
+    return visitNativeTls(attempt->EngineHandle, context, resolver, xl6NetResolverHandlePolicyV1Get(), identity,
+        &call, visitTlsAuthDialV1);
+}
+
+bool xl6RedisAttemptTlsAuthConnectV1(XL6RedisPoolConnectAttempt* attempt, xvalue* remote, uint64 affinity,
+    const xredisclientconfig* config, const XL6RedisClientInitConfig* init, const XL6RedisClientTlsConfig* tls,
+    xvalue* context, const XL6RedisClientTlsAuthConfigV1* auth, xvalue* identity,
+    xstrview serverName, xstrview verifyName,
+    xbytesview username, xbytesview password, xbytesview name)
+{
+    if (!canStartAttempt(attempt)) return false;
+    xredisclientinitconfig setup;
+    RedisTlsCall call = {.Affinity = affinity, .Config = config,
+        .Init = setupView(&setup, init, username, password, name), .Tls = tls,
+        .ServerName = serverName, .VerifyName = verifyName, .Auth = auth};
+    setup.Timeout = attempt->Timeout;
+    call.Result = &attempt->Client;
+    return visitNativeTls(attempt->EngineHandle, context, remote, xl6NetAddressHandlePolicyV1Get(), identity,
+        &call, visitTlsAuthConnectV1);
+}
+
+bool xl6RedisAttemptTlsDialAddresses(XL6RedisPoolConnectAttempt* attempt, xvalue* addresses, uint64 affinity,
+    const xredisclientconfig* config, const XL6RedisClientInitConfig* init, const XL6RedisClientTlsConfig* tls,
+    xvalue* context, xstrview serverName, xstrview verifyName,
+    xbytesview username, xbytesview password, xbytesview name)
+{
+    if (!canStartAttempt(attempt)) return false;
+    xredisclientinitconfig setup;
+    RedisTlsCall call = {.Affinity = affinity, .Config = config,
+        .Init = setupView(&setup, init, username, password, name), .Tls = tls,
+        .ServerName = serverName, .VerifyName = verifyName};
+    setup.Timeout = attempt->Timeout;
+    call.Result = &attempt->Client;
+    return visitNativeTls(attempt->EngineHandle, context, addresses, xl6NetAddressListHandlePolicyV1Get(), NULL,
+        &call, visitTlsDialAddresses);
+}
+
+bool xl6RedisAttemptTlsDial(XL6RedisPoolConnectAttempt* attempt, xvalue* resolver, xstrview host, uint16 port, uint64 affinity,
+    const xredisclientconfig* config, const XL6RedisClientInitConfig* init, const XL6RedisClientTlsConfig* tls,
+    xvalue* context, xstrview serverName, xstrview verifyName,
+    xbytesview username, xbytesview password, xbytesview name)
+{
+    if (!canStartAttempt(attempt)) return false;
+    xredisclientinitconfig setup;
+    RedisTlsCall call = {.Host = host, .Port = port, .Affinity = affinity, .Config = config,
+        .Init = setupView(&setup, init, username, password, name), .Tls = tls,
+        .ServerName = serverName, .VerifyName = verifyName};
+    setup.Timeout = attempt->Timeout;
+    call.Result = &attempt->Client;
+    return visitNativeTls(attempt->EngineHandle, context, resolver, xl6NetResolverHandlePolicyV1Get(), NULL,
+        &call, visitTlsDial);
+}
+
+bool xl6RedisAttemptTlsConnect(XL6RedisPoolConnectAttempt* attempt, xvalue* remote, uint64 affinity,
+    const xredisclientconfig* config, const XL6RedisClientInitConfig* init, const XL6RedisClientTlsConfig* tls,
+    xvalue* context, xstrview serverName, xstrview verifyName,
+    xbytesview username, xbytesview password, xbytesview name)
+{
+    if (!canStartAttempt(attempt)) return false;
+    xredisclientinitconfig setup;
+    RedisTlsCall call = {.Affinity = affinity, .Config = config,
+        .Init = setupView(&setup, init, username, password, name), .Tls = tls,
+        .ServerName = serverName, .VerifyName = verifyName};
+    setup.Timeout = attempt->Timeout;
+    call.Result = &attempt->Client;
+    return visitNativeTls(attempt->EngineHandle, context, remote, xl6NetAddressHandlePolicyV1Get(), NULL,
+        &call, visitTlsConnect);
 }
 
 int xl6RedisPoolRetain(XL6RedisPool* pool, XL6RedisPool** output)

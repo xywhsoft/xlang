@@ -12,6 +12,44 @@ export extern "xredispoolconfig" struct PoolConfig @header("xlang_xredis_client.
     c_size WorkItems
 end
 
+export extern "XL6RedisPoolConnectConfig" struct PoolConnectConfig @header("xlang_xredis_client.h")
+    c_size Size
+    c_uint Protocol
+    c_size MaxConnecting
+    int64 AttemptTimeout
+    int64 RetryMin
+    int64 RetryMax
+end
+
+export extern "xredispoolconnectinfo" struct PoolConnectInfo @header("xlang_xredis_client.h")
+    c_size Size
+    c_size Connecting
+    c_size Waiting
+    uint64 Attempts
+    uint64 Failures
+    uint64 Connected
+    c_uint LastFailure
+end
+
+export extern "XL6RedisPoolConnectAttempt*" class PoolConnectAttempt @header("xlang_xredis_client.h") @lifetime("callback")
+    native point handle
+    extern "Slot" @c_field get slot() as c_size
+    extern "Attempt" @c_field get attempt() as uint64
+    extern "Timeout" @c_field get timeout() as int64
+    extern "xl6RedisAttemptConnectInit" @no_raise @c_ref(2) @c_ref(3) @c_bytes_view(4) @c_bytes_view(5) @c_bytes_view(6) @c_result("bool_status") func connectInit(NetAddress remote, uint64 affinity, ClientConfig config, ClientInitConfig init, bytes username=b"", bytes password=b"", bytes name=b"")
+    extern "xl6RedisAttemptDialAddresses" @no_raise @c_ref(2) @c_ref(3) @c_ref(4) @c_bytes_view(5) @c_bytes_view(6) @c_bytes_view(7) @c_result("bool_status") func dialAddresses(NetAddressList addresses, uint64 affinity, ClientConfig config, ClientInitConfig init, ClientDialConfig dial, bytes username=b"", bytes password=b"", bytes name=b"")
+    extern "xl6RedisAttemptDial" @no_raise @c_text_view(1) @c_ref(4) @c_ref(5) @c_ref(6) @c_bytes_view(7) @c_bytes_view(8) @c_bytes_view(9) @c_result("bool_status") func dial(NetResolver resolver, string host, c_ushort port, uint64 affinity, ClientConfig config, ClientInitConfig init, ClientDialConfig dial, bytes username=b"", bytes password=b"", bytes name=b"")
+    extern "xl6RedisAttemptTlsAuthDialAddressesV1" @no_raise @c_ref(2) @c_ref(3) @c_ref(4) @c_ref(6) @c_text_view(8) @c_text_view(9) @c_bytes_view(10) @c_bytes_view(11) @c_bytes_view(12) @c_result("bool_status") func tlsAuthDialAddressesV1(NetAddressList addresses, uint64 affinity, ClientConfig config, ClientInitConfig init, ClientTlsConfig tls, TlsClientContext context, ClientTlsAuthConfigV1 auth, TlsIdentity identity, string serverName="", string verifyName="", bytes username=b"", bytes password=b"", bytes name=b"")
+    extern "xl6RedisAttemptTlsAuthDialV1" @no_raise @c_text_view(1) @c_ref(4) @c_ref(5) @c_ref(6) @c_ref(8) @c_text_view(10) @c_text_view(11) @c_bytes_view(12) @c_bytes_view(13) @c_bytes_view(14) @c_result("bool_status") func tlsAuthDialV1(NetResolver resolver, string host, c_ushort port, uint64 affinity, ClientConfig config, ClientInitConfig init, ClientTlsConfig tls, TlsClientContext context, ClientTlsAuthConfigV1 auth, TlsIdentity identity, string serverName="", string verifyName="", bytes username=b"", bytes password=b"", bytes name=b"")
+    extern "xl6RedisAttemptTlsAuthConnectV1" @no_raise @c_ref(2) @c_ref(3) @c_ref(4) @c_ref(6) @c_text_view(8) @c_text_view(9) @c_bytes_view(10) @c_bytes_view(11) @c_bytes_view(12) @c_result("bool_status") func tlsAuthConnectV1(NetAddress remote, uint64 affinity, ClientConfig config, ClientInitConfig init, ClientTlsConfig tls, TlsClientContext context, ClientTlsAuthConfigV1 auth, TlsIdentity identity, string serverName="", string verifyName="", bytes username=b"", bytes password=b"", bytes name=b"")
+    extern "xl6RedisAttemptTlsDialAddresses" @no_raise @c_ref(2) @c_ref(3) @c_ref(4) @c_text_view(6) @c_text_view(7) @c_bytes_view(8) @c_bytes_view(9) @c_bytes_view(10) @c_result("bool_status") func tlsDialAddresses(NetAddressList addresses, uint64 affinity, ClientConfig config, ClientInitConfig init, ClientTlsConfig tls, TlsClientContext context, string serverName="", string verifyName="", bytes username=b"", bytes password=b"", bytes name=b"")
+    extern "xl6RedisAttemptTlsDial" @no_raise @c_text_view(1) @c_ref(4) @c_ref(5) @c_ref(6) @c_text_view(8) @c_text_view(9) @c_bytes_view(10) @c_bytes_view(11) @c_bytes_view(12) @c_result("bool_status") func tlsDial(NetResolver resolver, string host, c_ushort port, uint64 affinity, ClientConfig config, ClientInitConfig init, ClientTlsConfig tls, TlsClientContext context, string serverName="", string verifyName="", bytes username=b"", bytes password=b"", bytes name=b"")
+    extern "xl6RedisAttemptTlsConnect" @no_raise @c_ref(2) @c_ref(3) @c_ref(4) @c_text_view(6) @c_text_view(7) @c_bytes_view(8) @c_bytes_view(9) @c_bytes_view(10) @c_result("bool_status") func tlsConnect(NetAddress remote, uint64 affinity, ClientConfig config, ClientInitConfig init, ClientTlsConfig tls, TlsClientContext context, string serverName="", string verifyName="", bytes username=b"", bytes password=b"", bytes name=b"")
+end
+
+export typedef PoolConnectProc = func(PoolConnectAttempt)
+export typedef PoolConnectDrop = func()
+
 export extern "xredispoolinfo" struct PoolInfo @header("xlang_xredis_client.h")
     c_size Size
     c_uint State
@@ -118,6 +156,10 @@ end
 
 export extern "XL6RedisPool*" class Pool @header("xlang_xredis_client.h") @lifetime("owned") @policy("xl6RedisPoolPolicy")
     native point handle
+    static extern "xl6RedisPoolConnectConfigInit" @no_raise @c_output(0,1) func connectConfigInit() as PoolConnectConfig
+    static extern "xl6RedisPoolConnect" @no_raise @c_ref(3) @c_ref(4) @c_pack(6,"XL6RedisPoolHandlers",6,2) @c_pack_callback_group(6,"Data",7) @c_pack_field(6,"Connect",6,"owned_callback") @c_pack_field(6,"Drop",7,"owned_callback") @c_owned_callback(6,-1,"XL6RedisPoolOwner",0) @c_owned_callback(7,-1,"XL6RedisPoolOwner",0) func connect(NetEngine engine, uint64 affinity, c_size count, PoolConfig config, PoolConnectConfig options, PoolSlot result, PoolConnectProc factory, PoolConnectDrop? drop=null) as c_int
+    static extern "xl6RedisPoolConnectDefault" @no_raise @c_null(3,"const xredispoolconfig*") @c_ref(3) @c_pack(6,"XL6RedisPoolHandlers",5,2) @c_pack_callback_group(6,"Data",7) @c_pack_field(6,"Connect",5,"owned_callback") @c_pack_field(6,"Drop",6,"owned_callback") @c_owned_callback(5,-1,"XL6RedisPoolOwner",0) @c_owned_callback(6,-1,"XL6RedisPoolOwner",0) func connect(NetEngine engine, uint64 affinity, c_size count, PoolConnectConfig options, PoolSlot result, PoolConnectProc factory, PoolConnectDrop? drop=null) as c_int
+    extern "xl6RedisPoolConnectInfo" @no_raise @c_output(1,1) @c_output_size(1,"Size") func connectInfo() as PoolConnectInfo
     static extern "xl6RedisPoolConfigInit" @no_raise @c_output(0,1) func configInit() as PoolConfig
     static extern "xl6RedisPoolCreate" @no_raise @c_array_group(2,2,1,"size_t",3) @c_array_input(2,0,"XL6RedisClient* const*","view_raw") @c_ref(4) func open(NetEngine engine, uint64 affinity, array<Client> clients, int count, PoolConfig config, PoolSlot result) as c_int
     static extern "xl6RedisPoolCreateDefault" @no_raise @c_array_group(2,2,1,"size_t",3) @c_array_input(2,0,"XL6RedisClient* const*","view_raw") @c_null(4,"const xredispoolconfig*") func open(NetEngine engine, uint64 affinity, array<Client> clients, int count, PoolSlot result) as c_int
@@ -140,6 +182,9 @@ end
 
 export extern "XL6RedisPool*" class SharedPool @header("xlang_xredis_client.h") @lifetime("owned") @policy("xl6RedisSharedPoolPolicy")
     native point handle
+    static extern "xl6RedisSharedPoolConnect" @no_raise @c_ref(3) @c_ref(4) @c_pack(6,"XL6RedisPoolHandlers",6,2) @c_pack_callback_group(6,"Data",7) @c_pack_field(6,"Connect",6,"owned_callback") @c_pack_field(6,"Drop",7,"owned_callback") @c_owned_callback(6,-1,"XL6RedisPoolOwner",0) @c_owned_callback(7,-1,"XL6RedisPoolOwner",0) func connect(NetEngine engine, uint64 affinity, c_size count, PoolConfig config, PoolConnectConfig options, SharedPoolSlot result, PoolConnectProc factory, PoolConnectDrop? drop=null) as c_int
+    static extern "xl6RedisSharedPoolConnectDefault" @no_raise @c_null(3,"const xredispoolconfig*") @c_ref(3) @c_pack(6,"XL6RedisPoolHandlers",5,2) @c_pack_callback_group(6,"Data",7) @c_pack_field(6,"Connect",5,"owned_callback") @c_pack_field(6,"Drop",6,"owned_callback") @c_owned_callback(5,-1,"XL6RedisPoolOwner",0) @c_owned_callback(6,-1,"XL6RedisPoolOwner",0) func connect(NetEngine engine, uint64 affinity, c_size count, PoolConnectConfig options, SharedPoolSlot result, PoolConnectProc factory, PoolConnectDrop? drop=null) as c_int
+    extern "xl6RedisPoolConnectInfo" @no_raise @c_output(1,1) @c_output_size(1,"Size") func connectInfo() as PoolConnectInfo
     static extern "xl6RedisSharedPoolCreate" @no_raise @c_array_group(2,2,1,"size_t",3) @c_array_input(2,0,"XL6RedisClient* const*","view_raw") @c_ref(4) func open(NetEngine engine, uint64 affinity, array<Client> clients, int count, PoolConfig config, SharedPoolSlot result) as c_int
     static extern "xl6RedisSharedPoolCreateDefault" @no_raise @c_array_group(2,2,1,"size_t",3) @c_array_input(2,0,"XL6RedisClient* const*","view_raw") @c_null(4,"const xredispoolconfig*") func open(NetEngine engine, uint64 affinity, array<Client> clients, int count, SharedPoolSlot result) as c_int
     extern "xl6RedisPoolRetain" @no_raise @c_result("owned_view") @factory(1,0,_dropSharedPool) func retain() as SharedPool

@@ -1,0 +1,104 @@
+import concurrent
+import "xredis" as redis
+
+func observe(redis.LeaseRequest request, c_uint status)
+    assert request.waitFor(5000) == redis.XWAIT_OK
+    auto done, outcome = request.poll()
+    assert done == 1 and outcome.Status == status and not outcome.HasLease
+    request.clear()
+end
+
+func outage(NetEngine engine, AtomicInt64 calls, AtomicInt64 drops)
+    auto slot = redis.PoolSlot.allocate()
+    auto options = redis.Pool.connectConfigInit()
+    auto config = redis.Pool.configInit()
+    options.MaxConnecting = c_size(1)
+    options.AttemptTimeout = 0
+    options.RetryMin = 2
+    options.RetryMax = 5
+    redis.PoolConnectProc refuse = func(redis.PoolConnectAttempt next)
+        calls.fetchAdd(1)
+    end
+    redis.PoolConnectDrop drop = func()
+        drops.fetchAdd(1)
+    end
+    assert redis.Pool.connect(engine, uint64(0), c_size(2), config, options, slot, refuse, drop) == redis.XREDIS_ADMISSION_ERROR
+    bool failed = false
+    try
+        slot.raiseAdmissionError()
+    catch Error
+        failed = true
+    end
+    assert failed and calls.load() == 0 and drops.load() == 0
+    options.AttemptTimeout = 1000
+    options.RetryMax = 1
+    assert redis.Pool.connect(engine, uint64(0), c_size(2), options, slot, refuse, drop) == redis.XREDIS_ADMISSION_ERROR
+    options.RetryMax = 5
+    assert redis.Pool.connect(engine, uint64(0), c_size(2), config, options, slot, refuse, drop) == redis.XREDIS_ADMISSION_ACCEPTED
+    assert redis.Pool.connect(engine, uint64(0), c_size(2), options, slot, refuse, drop) == redis.XREDIS_ADMISSION_ERROR
+    auto pool = slot.take()
+    slot.close()
+    auto closed = pool.closed()
+    auto request = redis.LeaseRequest.allocate()
+    for tick in range(5000)
+        if pool.connectInfo().Failures >= 3 then break end
+        time.sleep(1)
+    end
+    auto info = pool.connectInfo()
+    assert info.Failures >= 3 and info.Connected == 0 and info.LastFailure == redis.XREDIS_REQUEST_INITIALIZATION
+    assert info.Connecting <= 1 and info.Waiting + info.Connecting == 2
+    assert pool.acquire(10, request) == redis.XREDIS_ADMISSION_ACCEPTED
+    observe(request, redis.XREDIS_REQUEST_TIMEOUT)
+    assert pool.acquireAsync(-1, request) == redis.XREDIS_ADMISSION_ACCEPTED
+    assert request.cancel()
+    observe(request, redis.XREDIS_REQUEST_CANCELLED)
+    assert pool.acquireAsync(-1, request) == redis.XREDIS_ADMISSION_ACCEPTED
+    assert drops.load() == 0
+    pool.close()
+    observe(request, redis.XREDIS_REQUEST_CLOSED)
+    request.close()
+    assert closed.waitFor(5000) == redis.XWAIT_OK
+    assert drops.load() == 1 and pool.connectInfo().Attempts == uint64(calls.load())
+    closed.close()
+    pool.release()
+end
+
+func unavailable(NetEngine engine, AtomicInt64 drops)
+    auto slot = redis.SharedPoolSlot.allocate()
+    auto options = redis.Pool.connectConfigInit()
+    assert redis.SharedPool.connect(engine, uint64(1), c_size(1), options, slot,
+        func(redis.PoolConnectAttempt next)
+            return
+        end, func()
+            drops.fetchAdd(1)
+        end) == redis.XREDIS_ADMISSION_ACCEPTED
+    auto pool = slot.take()
+    slot.close()
+    auto closed = pool.closed()
+    auto request = redis.Request.allocate()
+    assert pool.callAsync([b"PING"], -1, 5000, request) == redis.XREDIS_ADMISSION_OVERLOADED
+    request.close()
+    pool.close()
+    pool.close()
+    pool.release()
+    assert closed.waitFor(5000) == redis.XWAIT_OK
+    closed.close()
+    assert drops.load() == 2
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto calls = AtomicInt64()
+    auto drops = AtomicInt64()
+    try
+        outage(engine, calls, drops)
+        unavailable(engine, drops)
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    assert drops.load() == 2
+    println("xredis pool rejection, outage deadlines, cancellation and shutdown passed")
+    return 0
+end

@@ -1,0 +1,148 @@
+import concurrent
+import "xredis" as redis
+from "./fixtures/pool_peer.xl" import borrow, returned, expect, send
+
+func replenish(NetEngine engine, TcpListener listener)
+    auto address = listener.localAddress()
+    auto calls = AtomicInt64()
+    auto drops = AtomicInt64()
+    auto duplicates = AtomicInt64()
+    auto slot = redis.PoolSlot.allocate()
+    auto options = redis.Pool.connectConfigInit()
+    assert options.Protocol == redis.XREDIS_RESP3 and options.MaxConnecting == 4
+    assert options.AttemptTimeout == 5000 and options.RetryMin == 100 and options.RetryMax == 10000
+    options.Protocol = redis.XREDIS_RESP2
+    options.AttemptTimeout = 4321
+    options.RetryMin = 2
+    options.RetryMax = 5
+    auto status = redis.Pool.connect(engine, uint64(0), c_size(1), options, slot,
+        func(redis.PoolConnectAttempt next)
+            assert next.slot == 0 and next.timeout == 4321
+            calls.fetchAdd(1)
+            assert next.attempt == uint64(calls.load())
+            if next.attempt == 1 then return end
+            auto setup = redis.Client.initConfigInit()
+            setup.Mode = redis.XREDIS_INIT_RESP2
+            setup.Timeout = 0
+            auto config = redis.Client.configInit()
+            next.connectInit(address, uint64(0), config, setup)
+            try
+                next.connectInit(address, uint64(0), config, setup)
+            catch Error
+                duplicates.fetchAdd(1)
+            end
+        end, func()
+            drops.fetchAdd(1)
+        end)
+    if status == redis.XREDIS_ADMISSION_ERROR then slot.raiseAdmissionError() end
+    assert status == redis.XREDIS_ADMISSION_ACCEPTED
+    auto pool = slot.take()
+    slot.close()
+    auto peer = listener.accept(5000)
+    auto lease = borrow(pool)
+    auto first = pool.connectInfo()
+    assert first.Attempts == 2 and first.Failures == 1 and first.Connected == 1
+    assert first.Connecting == 0 and first.Waiting == 0 and first.LastFailure == redis.XREDIS_REQUEST_INITIALIZATION
+    auto retired = lease.closed()
+    lease.abort()
+    lease.release()
+    assert retired.waitFor(5000) == redis.XWAIT_OK
+    auto done, outcome = retired.poll()
+    assert done == 1 and not outcome.Reusable
+    retired.close()
+    peer.close()
+    auto replacement = listener.accept(5000)
+    auto second = borrow(pool)
+    assert returned(second).Reusable
+    assert pool.connectInfo().Connected == 2 and pool.connectInfo().Failures == 2
+    assert duplicates.load() == 2 and calls.load() == 3 and drops.load() == 0
+    auto closed = pool.closed()
+    pool.close()
+    assert closed.waitFor(5000) == redis.XWAIT_OK
+    assert drops.load() == 1 and pool.info().Retired == 2
+    assert pool.connectInfo().Attempts == 3
+    closed.close()
+    pool.release()
+    replacement.close()
+end
+
+func online(redis.SharedPool pool, uint64 generation)
+    for tick in range(5000)
+        if pool.connectInfo().Connected == generation and pool.info().Idle == 1 then return end
+        time.sleep(1)
+    end
+    throw RuntimeError "shared pool failed to reconnect"
+end
+
+func reconnectShared(NetEngine engine, NetResolver resolver, TcpListener listener)
+    auto slot = redis.SharedPoolSlot.allocate()
+    auto options = redis.Pool.connectConfigInit()
+    options.Protocol = redis.XREDIS_RESP2
+    options.RetryMin = 2
+    options.RetryMax = 5
+    auto address = listener.localAddress()
+    auto addresses = NetAddressList([address])
+    auto port = c_ushort(address.port)
+    auto status = redis.SharedPool.connect(engine, uint64(0), c_size(1), redis.Pool.configInit(), options, slot,
+        func(redis.PoolConnectAttempt next)
+            auto setup = redis.Client.initConfigInit()
+            setup.Mode = redis.XREDIS_INIT_RESP2
+            auto dial = redis.Client.dialConfigInit()
+            dial.Family = redis.XNET_FAMILY_IPV4
+            if next.attempt == 1 then
+                next.dial(resolver, "localhost", port, uint64(0), redis.Client.configInit(), setup, dial)
+            else
+                next.dialAddresses(addresses, uint64(0), redis.Client.configInit(), setup, dial)
+            end
+        end)
+    if status == redis.XREDIS_ADMISSION_ERROR then slot.raiseAdmissionError() end
+    assert status == redis.XREDIS_ADMISSION_ACCEPTED
+    auto shared = slot.take()
+    slot.close()
+    auto pending = redis.Request.allocate()
+    auto peer = listener.accept(5000)
+    online(shared, uint64(1))
+    assert shared.callAsync([b"INCR", b"x"], -1, 5000, pending) == redis.XREDIS_ADMISSION_ACCEPTED
+    expect(peer, b"*2\r\n$4\r\nINCR\r\n$1\r\nx\r\n")
+    peer.close()
+    assert pending.waitFor(5000) == redis.XWAIT_OK
+    auto done, uncertain = pending.poll()
+    assert done == 1 and uncertain.Status == redis.XREDIS_REQUEST_DISCONNECTED
+    assert uncertain.Delivery == redis.XREDIS_MAY_HAVE_EXECUTED
+    pending.clear()
+    auto replacement = listener.accept(5000)
+    online(shared, uint64(2))
+    assert shared.callAsync([b"PING"], -1, 5000, pending) == redis.XREDIS_ADMISSION_ACCEPTED
+    // The uncertain INCR must never be replayed on the new connection.
+    expect(replacement, b"*1\r\n$4\r\nPING\r\n")
+    send(replacement, b"+PONG\r\n")
+    assert pending.waitFor(5000) == redis.XWAIT_OK
+    auto ready, answer = pending.poll()
+    assert ready == 1 and answer.Status == redis.XREDIS_REQUEST_OK
+    assert shared.connectInfo().Connected == 2
+    pending.close()
+    auto closed = shared.closed()
+    shared.release()
+    assert closed.waitFor(5000) == redis.XWAIT_OK
+    closed.close()
+    replacement.close()
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto resolver = NetResolver()
+    try
+        replenish(engine, listener)
+        reconnectShared(engine, resolver, listener)
+    finally
+        resolver.close()
+        assert resolver.wait(5000)
+        listener.close()
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xredis private pool factory, backoff, replacement and drop passed")
+    return 0
+end

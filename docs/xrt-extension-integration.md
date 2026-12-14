@@ -104,7 +104,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 3 | `xsmtp` | `xmail` | 已核对 43 个 C 函数，依赖 25 个邮件符号。独立包和 SMTP 语言接口待接入。 |
 | 4 | `xcron` | | 表达式与日历的 9 个原生入口通过双端 JIT、独立 AOT、分配失败及成本对照。调度器的 7 个入口在隔离原型中完成双端 AOT 和 Linux JIT，Windows JIT 待解决。本地时区和旧 `crontab` 迁移待完成 |
 | 4 | `xmqtt` | | 228 个原生入口已纳入双端动态库与静态归档候选。TCP、TLS、WS 和 WSS 客户端覆盖数字地址、主机名、预设端点、会话、持久化及 MQTT 5 增强认证。自动重连支持按代租约、订阅意图和原生日志恢复。TCP、TLS、WS 和 WSS 服务端支持混合监听、原生授权、TLS 证书策略和 MQTT 5 增强认证。服务端支持离线快照恢复、保留消息在线提交、在线会话及合并事务。客户端已升级流移交以及旧 `mqtt` 迁移继续处理。历史 Inbox 恢复沿用原生离线接口 |
-| 4 | `xredis` | | 已核对 215 个原生函数，映射 85 个函数、119 个常量、165 个字段和 1 个事件回调。命令、回复、TCP、拨号、事务、WATCH、TLS、客户端证书认证、固定成员的独占与共享池、租约及 ASKING 已纳入双平台候选。其余 130 个函数、旧包退役和正式交付待完成。[连接池回执](../dev/release-materials/provenance/xrt-xredis-pool-candidate-20261214.json) |
+| 4 | `xredis` | | 已核对 215 个原生函数，映射 89 个函数、119 个常量、181 个字段和 3 种回调。双平台候选覆盖命令、回复、TCP、拨号、事务、WATCH、TLS、客户端证书、独占池和共享池、租约、ASKING 与自动补连。其余 126 个函数、旧包退役和正式交付待完成。[补连回执](../dev/release-materials/provenance/xrt-xredis-connect-candidate-20261214.json) |
 | 4 | `xrpc` | | 按模块核对客户端和双向通信 |
 | 4 | `xrudp` | | 独立验证可靠传输和资源退场 |
 | 4 | `xssh` | | 升级现有源码绑定并补齐接口 |
@@ -665,6 +665,33 @@ Windows 的认证测试暴露了一个时间顺序假设。初始化在 30 毫�
 
 ```powershell
 python tools/check_xredis_client_host.py --xl $xl --xrt D:/GIT/xrt --ref cfeac8be96145f51d1982844878803a0ccb560ff --out "$out/pool-connect-host"
+```
+
+### xredis 自动补连候选
+
+[双端回执](../dev/release-materials/provenance/xrt-xredis-connect-candidate-20261214.json)覆盖 `Pool.connectConfigInit`、`Pool.connect`、`SharedPool.connect` 和两种池的 `connectInfo`。用户可从[固定池借还](../lib/bindings/xredis/examples/pool_lease.xl)过渡到[单槽位自动补连](../lib/bindings/xredis/examples/pool_refill.xl)。当前映射 89 个原生函数、119 个常量、27 个结构中的 181 个字段和 3 种回调。剩余 126 个函数包括订阅、客户端跟踪、Sentinel 和集群等。旧 `redis` 的迁移与正式交付仍在进行中。
+
+- 建池前为工厂回调和可选清理回调取得一份独立引用，保留引擎句柄。受理失败时只回滚本次持有，用户仍负责自己的上下文。受理后由池在线程上串行调用工厂，允许先于创建函数返回。关闭完成前执行一次清理，释放回调组和引擎句柄。
+- `PoolConnectAttempt` 在本次调用期间有效，提供槽位、尝试序号和时限。九种构造方式涵盖数字地址、主机名及预设地址列表，每种都可用明文、TLS 或双向 TLS。只将本次建立的私有客户端交给原生连接池。提前返回会退避。已启动后再次启动会失败，后续抛错也不会撤回已成功的移交。异常由运行时在可接收错误的边界传回。
+- [行为用例](../lib/bindings/xredis/test/pool_connect.xl)核对断线前结果未知的 INCR 在新连接上没有重发。独占池可等待补连，共享池在无可用连接时返回过载。[故障用例](../lib/bindings/xredis/test/pool_connect_failures.xl)覆盖配置、取消、超时和关闭。[生命周期用例](../lib/bindings/xredis/test/pool_factory_lifetime.xl)覆盖启动前、启动后和清理时抛错，以及回调退出后的属性读取与建连拒绝。
+- 每端 30 个测试、15 个示例分别通过源码 JIT 和独立 AOT，共 90 次执行。解包后以自动、动态、静态模式重复，另有 3 次宿主兼容性检查，共 273 次。新增的生命周期用例单独计入两组总数。各端另有 128 次补连、停机、分配与教学示例复跑，64 次异常场景复跑。两个共享宿主用例均验证重复调用后卸载。
+- 各端拒绝 85 种原生声明偏差、24 种字段类型偏差、11 种错误的语言实参。创建时逐次注入分配失败，首次成功的分配预算为 10，前 10 个预算中有 6 次返回原生拒绝状态。真实 Redis 8.0.5 测试用 RESP2 和 RESP3 分别覆盖九种连接方式，主动放弃租约后检查替代连接的 CLIENT GETNAME。
+- 实际原生包编译时锁定 `c15d9793`，更新到 `b9bf0c6d` 时复核 ABI 与全部产品输入，仅刷新包内 `upstream.json` 的版本，逐一对比其余文件后从新归档运行示例。后续本地 `8ef7b311` 对 xredis 只改动了事务测试，增加配置初始化断言。另行锁定该版本，在两端重跑 15 组上游 C 用例的 JIT 和独立 AOT，沿用上面的夹具调整。SDK、宿主文件及动态库与静态归档以回执中的实际哈希为准。
+
+[手写 C](../lib/bindings/xredis/bench/connect_reference.c) 和 [xlang](../lib/bindings/xredis/bench/connect.xl) 复用同一可执行程序、同一提供库和 RESP2 回环对端。每种场景交替启动 11 对独立进程。首批各执行一次建池、借还和关闭。第二批分别建 32 个池或在一个池内连续借出 32 次，后者前 31 次中止租约，重试上下限均为 1 毫秒。下表为每次操作耗时中位数，单位微秒，顺序为 C / xlang。
+
+| 平台与链接 | 分别建池首批 | 分别建池第二批 | 同池首批 | 同池补连第二批 |
+| --- | --- | --- | --- | --- |
+| Windows 静态 | 1175.6 / 1922.2 | 567.4 / 1090.5 | 1018.9 / 1148.3 | 1999.8 / 1903.9 |
+| Windows 动态 | 1410.5 / 1932.7 | 798.1 / 1297.7 | 2473.2 / 4290.0 | 4871.2 / 6353.5 |
+| Linux 静态 | 361.9 / 421.9 | 277.2 / 306.6 | 350.5 / 424.5 | 1316.1 / 1335.2 |
+| Linux 动态 | 426.0 / 501.5 | 338.5 / 398.6 | 442.5 / 528.3 | 1371.5 / 1416.8 |
+
+首批每次操作两侧分配次数中位数相差 21 至 25 次，第二批分别建池时约相差 25 次，同池补连时约相差 7.2 至 7.6 次。重新分配次数中位数均为 0。计时包含配置、工厂创建、连接启动、借还、退避、关闭和释放，排除引擎与对端启动、提供库加载及对端退出等待。手写 C 在计时前借入引擎和地址，工厂上下文位于栈上。xlang 额外固定引擎和地址，持有回调与句柄，分配池与请求位置，进入回调和错误作用域，复制标量配置，借用字节视图，检查私有输出，处理租约、观察对象与结果投影。网络线程和并发调度影响计数与耗时，尤其是 Windows 动态组。未单独计量 DNS 持有、证书验证及失败诊断。当前存在可测开销。
+
+```powershell
+python tools/check_xredis_bench.py --xl $xl --workload connect --linkage static --pairs 11 --warm 32 --out "$out/connect-static"
+python tools/check_xredis_bench.py --xl $xl --workload connect --linkage dynamic --pairs 11 --warm 32 --out "$out/connect-dynamic"
 ```
 
 ## xwork 原生接口与依赖

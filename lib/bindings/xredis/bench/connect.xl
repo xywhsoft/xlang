@@ -1,0 +1,114 @@
+import "xredis" as redis
+import concurrent
+
+extern "RedisSample" struct Sample @header("connect_reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xredisSampleHeap" @header("connect_reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xredisSampleConnect" @header("connect_reference.h") @no_raise @c_output(4,1) func reference(NetEngine engine, NetAddress address, c_size count, bool refill) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+// Both timed regions use this same idle RESP2 loopback peer. Keep each
+// accepted connection open until its client has already closed.
+func server(TcpListener listener, int count, Event stop) as func() as int
+    return func() as int
+        auto peer = listener.accept(10000)
+        for i in range(count - 1)
+            auto next = listener.accept(10000)
+            peer.close()
+            peer = next
+        end
+        assert stop.wait(10000)
+        peer.close()
+        return count
+    end
+end
+
+func maintain(NetEngine engine, NetAddress address, int count)
+    auto config = redis.Client.configInit()
+    auto setup = redis.Client.initConfigInit()
+    auto options = redis.Pool.connectConfigInit()
+    setup.Mode = redis.XREDIS_INIT_RESP2
+    options.Protocol = redis.XREDIS_RESP2
+    options.RetryMin = 1
+    options.RetryMax = 1
+    auto slot = redis.PoolSlot.allocate()
+    assert redis.Pool.connect(engine, uint64(0), c_size(1), options, slot,
+        func(redis.PoolConnectAttempt next)
+            next.connectInit(address, uint64(0), config, setup)
+        end) == redis.XREDIS_ADMISSION_ACCEPTED
+    auto pool = slot.take()
+    slot.close()
+    auto request = redis.LeaseRequest.allocate()
+    for i in range(count)
+        assert pool.acquire(5000, request) == redis.XREDIS_ADMISSION_ACCEPTED
+        auto done, result = request.poll()
+        assert done == 1 and result.Status == redis.XREDIS_REQUEST_OK
+        auto lease = request.lease()
+        if lease == null then throw RuntimeError "missing lease" end
+        request.clear()
+        auto returned = lease.closed()
+        bool discard = i + 1 < count
+        if discard then lease.abort() else lease.returnToPool() end
+        lease.release()
+        assert returned.waitFor(5000) == redis.XWAIT_OK
+        auto ready, state = returned.poll()
+        assert ready == 1 and state.Reusable != discard
+        returned.close()
+    end
+    request.close()
+    auto info = pool.connectInfo()
+    assert info.Attempts == uint64(count) and info.Connected == uint64(count)
+    auto closed = pool.closed()
+    pool.close()
+    assert closed.waitFor(5000) == redis.XWAIT_OK
+    closed.close()
+    pool.release()
+end
+
+func measure(NetEngine engine, NetAddress address, int count, bool refill)
+    auto before = heap()
+    auto start = now()
+    for i in range(refill ? 1 : count)
+        maintain(engine, address, refill ? count : 1)
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func batch(NetEngine engine, bool native, int count, bool refill)
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto address = listener.localAddress()
+    auto stop = Event()
+    auto worker = thread(server(listener, count, stop))
+    if native then
+        auto sample = reference(engine, address, c_size(count), refill)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+    else
+        measure(engine, address, count, refill)
+    end
+    stop.set()
+    assert worker.waitTimeout(10000) and worker.wait() and worker.exitCode() == count
+    listener.close()
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    assert args[3] == "lifecycle" or args[3] == "refill"
+    bool native = args[1] == "c"
+    bool refill = args[3] == "refill"
+    int count = int(args[2])
+    assert count > 0 and count <= 1000
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    batch(engine, native, 1, refill)
+    batch(engine, native, count, refill)
+    engine.close()
+    assert engine.wait(5000)
+    return 0
+end

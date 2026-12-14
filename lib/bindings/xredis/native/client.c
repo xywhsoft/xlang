@@ -143,19 +143,19 @@ static RedisResolverOwner* reserveResolver(XL6_ExecutionResourceV1* resource)
     return NULL;
 }
 
-static bool finishResolver(XL6RedisClient** result, RedisResolverOwner* owner,
+static bool finishResolver(xredisclient** result, RedisResolverOwner* owner,
     XL6_ExecutionScopeV1* scope, bool connected)
 {
     if (connected) {
-        xfuture* closed = xredisClientClosed((*result)->Native);
+        xfuture* closed = xredisClientClosed(*result);
         xfuturewatchresult added = closed ? xrtFutureWatchAdd(closed, &owner->Watch) : XFUTURE_WATCH_ERROR;
         /* Only PENDING transferred both storage and the release right. */
         if (added == XFUTURE_WATCH_PENDING) owner = NULL;
         if (added == XFUTURE_WATCH_ERROR) {
             xerror* error = xrtTakeError();
-            xredisClientClose((*result)->Native);
-            xredisClientRelease((*result)->Native);
-            (*result)->Native = NULL;
+            xredisClientClose(*result);
+            xredisClientRelease(*result);
+            *result = NULL;
             connected = false;
             xrtSetErrorTake(error);
         }
@@ -181,7 +181,7 @@ int xl6RedisClientDial(xvalue* engine, xvalue* resolver, xstrview host, uint16 p
     xredisclientinitconfig setup;
     bool connected = owner && xredisClientDial(endpoint.Scope.engine, scope.resolver, host, port, affinity,
         config, setupView(&setup, init, username, password, name), dial, &(*result)->Native);
-    connected = finishResolver(result, owner, &scope, connected);
+    connected = finishResolver(&(*result)->Native, owner, &scope, connected);
     return leaveEndpoint(&endpoint, result, connected);
 }
 
@@ -217,14 +217,13 @@ static void authView(xtlsclientauthconfigv1* auth, const RedisTlsCall* call)
         options->MaxCertificateBytes, options->MaxTranscriptBytes, options->RequireCertificate};
 }
 
-static int visitTls(xvalue* engine, xvalue* context, xvalue* remote, const XL6_NativeHandlePolicyV1* policy,
-    xvalue* identity, RedisTlsCall* call, XL6_ForeignNetClientVisitV1 visit, XL6RedisClient** result)
+static bool visitNativeTls(xvalue* engineHandle, xvalue* context, xvalue* remote,
+    const XL6_NativeHandlePolicyV1* policy, xvalue* identity, RedisTlsCall* call, XL6_ForeignNetClientVisitV1 visit)
 {
     const xstrview key = XRT_STR_LITERAL("handle");
-    *result = NULL;
     XL6_NativeHandleAccessV1 endpoint = {0}, signer = {0};
     if (!xl6NativeHandleAccessBeginV1(xrtValueObjectGet(remote, key), policy,
-            XL6_NATIVE_HANDLE_ACCESS_CALL_V1, &endpoint)) return -1;
+            XL6_NATIVE_HANDLE_ACCESS_CALL_V1, &endpoint)) return false;
     XL6_ExecutionScopeV1 scope = {0};
     bool entered = false, signerHeld = false, connected = false;
     RedisResolverOwner* owner = NULL;
@@ -234,8 +233,6 @@ static int visitTls(xvalue* engine, xvalue* context, xvalue* remote, const XL6_N
         if (!signerHeld) goto done;
         call->Identity = signer.raw;
     }
-    if (!allocateClient(result)) goto done;
-    call->Result = &(*result)->Native;
     call->Remote = endpoint.raw;
     if (policy == xl6NetResolverHandlePolicyV1Get()) {
         entered = xl6ExecutionResourceEnterV1(endpoint.raw, true, &scope);
@@ -244,22 +241,32 @@ static int visitTls(xvalue* engine, xvalue* context, xvalue* remote, const XL6_N
         if (!owner) goto done;
         call->Remote = scope.resolver;
     }
-    connected = xl6ForeignNetClientVisitV1(xrtValueObjectGet(engine, key),
+    connected = xl6ForeignNetClientVisitV1(engineHandle,
         xrtValueObjectGet(context, key), visit, call);
 done:
     /* A cleanup error after native acceptance still needs the Closed watch. */
     if (entered) {
-        bool accepted = (*result)->Native != NULL;
+        bool accepted = *call->Result != NULL;
         xerror* failure = accepted && !connected ? xrtTakeError() : NULL;
-        connected = finishResolver(result, owner, &scope, accepted) && connected;
+        connected = finishResolver(call->Result, owner, &scope, accepted) && connected;
         if (failure) xrtSetErrorTake(failure);
     }
     xerror* error = connected ? NULL : xrtTakeError();
     bool signerEnded = !signerHeld || xl6NativeHandleAccessEndV1(&signer);
     bool remoteEnded = xl6NativeHandleAccessEndV1(&endpoint);
-    if (connected && signerEnded && remoteEnded) return 0;
-    if (connected) error = xrtTakeError();
-    if (*result && (*result)->Native) xl6RedisClientRelease(*result);
+    if (!connected) xrtSetErrorTake(error);
+    return connected && signerEnded && remoteEnded;
+}
+
+static int visitTls(xvalue* engine, xvalue* context, xvalue* remote, const XL6_NativeHandlePolicyV1* policy,
+    xvalue* identity, RedisTlsCall* call, XL6_ForeignNetClientVisitV1 visit, XL6RedisClient** result)
+{
+    if (!allocateClient(result)) return -1;
+    call->Result = &(*result)->Native;
+    if (visitNativeTls(xrtValueObjectGet(engine, XRT_STR_LITERAL("handle")), context, remote,
+            policy, identity, call, visit)) return 0;
+    xerror* error = xrtTakeError();
+    if ((*result)->Native) xl6RedisClientRelease(*result);
     else xrtFree(*result);
     *result = NULL;
     xrtSetErrorTake(error);
