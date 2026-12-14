@@ -1,0 +1,94 @@
+import "xredis" as redis
+
+// The test runner supplies a disposable Redis instance on IPv4 loopback.
+func expectReply(redis.Request request, c_uint expectedStatus, c_uint expectedType, bytes expected)
+    assert request.waitFor(5000) == redis.XWAIT_OK
+    auto done, outcome = request.poll()
+    assert done == 1 and outcome.Status == expectedStatus and outcome.Delivery == redis.XREDIS_REPLIED
+    assert outcome.HasReply
+    auto reply = request.reply()
+    if reply == null then throw RuntimeError "missing server reply" end
+    request.clear()
+    try
+        auto node, body = reply.get(reply.info().Root)
+        assert node.Type == expectedType
+        if expectedStatus == redis.XREDIS_REQUEST_OK then
+            assert (body ?? b"") == expected
+        else
+            assert (body ?? b"").length > 0
+        end
+    finally
+        reply.release()
+    end
+end
+
+func exercise(NetEngine engine, NetAddress address, c_uint version)
+    auto setup = redis.Client.initConfigInit()
+    if version == redis.XREDIS_RESP2 then setup.Mode = redis.XREDIS_INIT_RESP2 end
+    auto client = redis.Client.connectInit(engine, address, uint64(0), setup)
+    try
+        auto ready = client.ready()
+        try
+            assert ready.waitFor(5000) == redis.XWAIT_OK
+            auto done, result = ready.poll()
+            assert done == 1 and result.Status == redis.XREDIS_READY_OK and result.Protocol == version
+            assert result.Negotiated == (version == redis.XREDIS_RESP3) and not result.Downgraded
+            auto hello = ready.hello()
+            if hello != null then
+                assert version == redis.XREDIS_RESP3
+                auto root, unused = hello.get(hello.info().Root)
+                assert root.Type == redis.XREDIS_REPLY_MAP
+                hello.release()
+            else
+                assert version == redis.XREDIS_RESP2
+            end
+        finally
+            ready.close()
+        end
+
+        auto echo = redis.Request.allocate()
+        auto ping = redis.Request.allocate()
+        try
+            bytes payload = b"A\x00B\xff\r\n"
+            assert client.callAsync([b"ECHO", payload], -1, 5000, echo) == redis.XREDIS_ADMISSION_ACCEPTED
+            assert client.callAsync([b"PING"], -1, 5000, ping) == redis.XREDIS_ADMISSION_ACCEPTED
+            expectReply(ping, redis.XREDIS_REQUEST_OK, redis.XREDIS_REPLY_SIMPLE_STRING, b"PONG")
+            expectReply(echo, redis.XREDIS_REQUEST_OK, redis.XREDIS_REPLY_BULK_STRING, payload)
+            assert client.call([b"ECHO"], -1, 5000, echo) == redis.XREDIS_ADMISSION_ACCEPTED
+            expectReply(echo, redis.XREDIS_REQUEST_SERVER_ERROR, redis.XREDIS_REPLY_SIMPLE_ERROR, b"")
+            assert client.call([b"ECHO", b""], -1, 5000, echo) == redis.XREDIS_ADMISSION_ACCEPTED
+            expectReply(echo, redis.XREDIS_REQUEST_OK, redis.XREDIS_REPLY_BULK_STRING, b"")
+            assert client.info().Accepted == uint64(4)
+        finally
+            echo.close()
+            ping.close()
+        end
+    finally
+        client.close()
+        auto closed = client.closed()
+        client.release()
+        try
+            assert closed.waitFor(5000) == redis.XWAIT_OK
+        finally
+            closed.close()
+        end
+    end
+end
+
+func main(...) as int
+    auto args = os.args()
+    // xl run also exposes its launcher arguments. The port is always last.
+    assert args.length >= 2
+    auto address = NetAddress.loopback(4, int(args[args.length - 1]))
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    try
+        exercise(engine, address, redis.XREDIS_RESP2)
+        exercise(engine, address, redis.XREDIS_RESP3)
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xredis RESP2 and RESP3 live pipeline, binary, server error and reuse passed")
+    return 0
+end

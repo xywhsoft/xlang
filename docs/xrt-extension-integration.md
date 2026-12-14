@@ -501,6 +501,19 @@ python tools/check_xredis_bench.py --xl $xl --workload client --linkage static -
 python tools/check_xredis_bench.py --xl $xl --workload client --linkage dynamic --pairs 21 --warm 128 --out "$out/client-dynamic"
 ```
 
+### Redis 8.0.5 互通
+
+随后使用同一批还原包进行[真实服务测试](../lib/bindings/xredis/test/client_interop.xl)。[测试工具](../tools/check_xredis_interop.py)启动独立的 Redis 8.0.5 子进程，只绑定 IPv4 回环地址，保留保护模式并关闭快照与追加日志。服务端检查进程 ID，客户端检查测试前后的实例 ID。Windows 通过 WSL 本机转发、Linux 直接连接 Ubuntu 中各自启动的临时实例。测试结束后只终止自己创建的子进程。
+
+两端各通过静态和动态 JIT、独立 AOT。每次分别建立 RESP2 和严格 RESP3 连接，先异步发送含零字节、非 UTF-8 字节和换行的 ECHO 与 PING，再逆序读取结果。发送缺少参数的 ECHO 后收到明确的服务端错误，在原连接上继续回显空字节串。[互通回执](../dev/release-materials/provenance/xrt-xredis-client-interop-20261214.json)关联了候选提交和原生库哈希。范围仅限 TCP 单节点，未测试 TLS、域名解析、集群或故障转移。
+
+复测需要服务端环境的 PATH 包含 `redis-server`。Windows 客户端搭配 Ubuntu WSL 时使用下面的第一条命令，在 Linux 上直接使用第二条命令。
+
+```powershell
+python tools/check_xredis_interop.py --xl $xl --out "$out/live-win" --wsl Ubuntu
+python3 tools/check_xredis_interop.py --xl $xl --out "$out/live-linux"
+```
+
 ## 验收
 
 每个产品沿用 [XGE3 验收状态](xge3-xui3-full-coverage-plan.md) 从合同审查、声明、ABI 和运行验证推进到实际交付。候选包和已有版本分别记录。只有更新到基线并通过适用验收的包计入交付。

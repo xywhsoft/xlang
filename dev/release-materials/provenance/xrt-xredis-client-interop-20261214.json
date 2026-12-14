@@ -1,0 +1,95 @@
+{
+  "format": "xlang-xrt-xredis-client-interop-1",
+  "status": "isolated-candidate",
+  "candidateCommit": "c2d09765c52f839dc722b893b071ea26d11f193e",
+  "candidateReceipt": "dev/release-materials/provenance/xrt-xredis-client-candidate-20261214.json",
+  "candidateSha256": "385048c9e59cba3848f0fcd1dde1117def2b8789d9275a09bf44838d9f4ae6f8",
+  "verifiedCandidateInputs": 73,
+  "server": "Temporary Redis server on IPv4 loopback, protected mode enabled, no persistence. Supervisor verifies its own child PID and controller matches run ID before and after the suite. Both servers ran in Ubuntu. Windows used the WSL loopback path.",
+  "cases": "Both RESP2 and strict RESP3, two asynchronous calls read in reverse order, binary ECHO, PING, ECHO arity error, then empty ECHO on the same connection. No stored application data.",
+  "scope": "No changes to the package, engine, mapping count or release. No remote server, TLS, DNS, failover, ACL or cluster test.",
+  "test": "lib/bindings/xredis/test/client_interop.xl",
+  "tool": "tools/check_xredis_interop.py",
+  "platforms": {
+    "win": {
+      "root": "E:/xlang-acceptance/xredis-client-binding-20261214/win/live-2",
+      "reportSha256": "fd2292097f23c61149528c5e58f650d7e0cdb8b7909b04c854164865dd5d45ad",
+      "testSha256": "20d3b76cbd9da6d6c36147f403554e6d88619b3c7bb65294d67ae043ed85ed87",
+      "compilerSha256": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b",
+      "harnessSha256": "c5260e232f395804a377c1285cd725988313ec1b8871cc5f4ea15260055cad22",
+      "serverSha256": "0f3f5d696b7dabd9af484c2d8844dbb0c9bc7722ddf794f63b911a9795509293",
+      "serverVersion": "8.0.5",
+      "serverHost": "Ubuntu",
+      "modes": {
+        "static": {
+          "imageSha256": "218dba384d542903fafdcf45d5cbeb758a8eba31d4d59dfbd80aa32990bbf072",
+          "inputsSha256": "29f1d385389c71af3eb0e71597d3f5be78ca41208a73be922267eebb5a99a392",
+          "providerSha256": "8f7f5112e2912f424937ececc91e174880dd2c2ceb3cdb6b589240414a389d1d",
+          "imports": [
+            "msvcrt.dll",
+            "ucrtbase.dll",
+            "kernel32.dll",
+            "SHELL32.dll",
+            "ws2_32.dll"
+          ],
+          "jit": "xredis RESP2 and RESP3 live pipeline, binary, server error and reuse passed",
+          "aot": "xredis RESP2 and RESP3 live pipeline, binary, server error and reuse passed"
+        },
+        "dynamic": {
+          "imageSha256": "cae88b3922c76b95198f385ead32ced7327098f707e0573929099da8d94e5c0b",
+          "inputsSha256": "8461175134b3267d60053a342c25001eec28d8b6de7025844d5ec75c9210e50f",
+          "providerSha256": "176488faf993e080826544ccfa482f102034fa620faf4c40470224104d87288b",
+          "imports": [
+            "msvcrt.dll",
+            "xredis_native.dll",
+            "kernel32.dll",
+            "SHELL32.dll",
+            "ws2_32.dll",
+            "ucrtbase.dll"
+          ],
+          "jit": "xredis RESP2 and RESP3 live pipeline, binary, server error and reuse passed",
+          "aot": "xredis RESP2 and RESP3 live pipeline, binary, server error and reuse passed"
+        }
+      }
+    },
+    "linux": {
+      "root": "E:/xlang-acceptance/xredis-client-binding-20261214/linux/live-2",
+      "reportSha256": "a8015ab458bfb27c96561bbc91fe603407ba9300a81574db2dc449b5c6ad7e09",
+      "testSha256": "20d3b76cbd9da6d6c36147f403554e6d88619b3c7bb65294d67ae043ed85ed87",
+      "compilerSha256": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+      "harnessSha256": "c5260e232f395804a377c1285cd725988313ec1b8871cc5f4ea15260055cad22",
+      "serverSha256": "0f3f5d696b7dabd9af484c2d8844dbb0c9bc7722ddf794f63b911a9795509293",
+      "serverVersion": "8.0.5",
+      "serverHost": "local",
+      "modes": {
+        "static": {
+          "imageSha256": "52a718a0efcdabf4832a5f2bb58effa8cc3e02dcde3a475247fdcaa14a24e09a",
+          "inputsSha256": "b77bde5b5de7dfc04b95e37bf07c9dcee30b36fb09059409f7d5912c2676b491",
+          "providerSha256": "9c41d944d4a350f96031491a066752f4a16e8328afa22307ad298944a4b0654d",
+          "imports": [
+            "libm.so.6",
+            "libmvec.so.1",
+            "libc.so.6",
+            "ld-linux-x86-64.so.2"
+          ],
+          "jit": "xredis RESP2 and RESP3 live pipeline, binary, server error and reuse passed",
+          "aot": "xredis RESP2 and RESP3 live pipeline, binary, server error and reuse passed"
+        },
+        "dynamic": {
+          "imageSha256": "3acf37f1d4a70b9a44819b1df6bd525e07d1f147d9b09b7cee1c719b6c2c5c73",
+          "inputsSha256": "145439e675788db87c81b2a82edc97096e05e6b12629faed6e73ab4bbdbf002d",
+          "providerSha256": "a60c209094a52937a0165bee1bf26969166ae02c6c976b433ab89fe2f2b30276",
+          "imports": [
+            "libm.so.6",
+            "libmvec.so.1",
+            "libxredis_native.so",
+            "libc.so.6",
+            "ld-linux-x86-64.so.2"
+          ],
+          "jit": "xredis RESP2 and RESP3 live pipeline, binary, server error and reuse passed",
+          "aot": "xredis RESP2 and RESP3 live pipeline, binary, server error and reuse passed"
+        }
+      }
+    }
+  }
+}
