@@ -78,8 +78,25 @@ static int scenario(unsigned kind,size_t budget,int readers)
 static int fallback(void)
 {
  char* path=xrtPathAbs("completion-annotations-invalid.xl");CHECK(path);
- const char* text="func main(...) as int\n int value = 7\n return value.\nend\n";xls_analysis_document doc={"entry",path,xlsTextCreate(text,strlen(text),1024,NULL),11,1};xls_completion_session* s=xlsCompletionSessionCreate(NULL);CHECK(s && doc.text);
- size_t offset=(size_t)(strstr(text,"value.")-text)+strlen("value.");xls_semantic_completion* r=xlsCompletionSessionQuery(s,&doc,1,"entry","entry",offset,NULL,NULL,NULL,0);CHECK(r && !xlsSemanticCompletionInfo(r).available && !xlsSemanticCompletionTailWork(r).deferred && xlsSemanticCompletionAst(r));
+ const char* text="func main(...) as int\n return value.\nend\n";
+ xls_analysis_document doc={"entry",path,xlsTextCreate(text,strlen(text),1024,NULL),11,1};
+ xls_completion_session* s=xlsCompletionSessionCreate(NULL);CHECK(s && doc.text);
+ size_t offset=(size_t)(strstr(text,"value.")-text)+strlen("value.");
+ xls_semantic_completion* r=xlsCompletionSessionQuery(s,&doc,1,"entry","entry",offset,NULL,NULL,NULL,0);
+ CHECK(r && !xlsSemanticCompletionInfo(r).available && !xlsSemanticCompletionTailWork(r).deferred && xlsSemanticCompletionAst(r));
+ xlsSemanticCompletionDestroy(r);xlsTextRelease(doc.text);
+
+ /* Declaring the receiver makes the same cursor a valid intrinsic lookup.
+  * Its callable has neither a source selection nor a user symbol. */
+ text="func main(...) as int\n int value = 7\n return value.\nend\n";
+ doc=(xls_analysis_document){"entry",path,xlsTextCreate(text,strlen(text),1024,NULL),11,2};CHECK(doc.text);
+ offset=(size_t)(strstr(text,"value.")-text)+strlen("value.");
+ r=xlsCompletionSessionQuery(s,&doc,1,"entry","entry",offset,NULL,NULL,NULL,0);
+ CHECK(r && xlsSemanticCompletionInfo(r).available && xlsSemanticCompletionInfo(r).count==1);
+ xls_completion_item item;
+ CHECK(xlsSemanticCompletionItem(r,0,&item) && !item.hasSelection && !item.symbol);
+ CHECK(sameText(item.label,"toString") && sameText(item.kind,"method") && sameText(item.detail,"func() as string"));
+ CHECK(xlsSemanticCompletionAst(r));
  xlsSemanticCompletionDestroy(r);xlsCompletionSessionDestroy(s);xlsTextRelease(doc.text);xrtFree(path);return 1;
 }
 
