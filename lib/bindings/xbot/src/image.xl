@@ -1,0 +1,401 @@
+// RGBA8, row-major, top-left origin. Buffer data is copied on construction.
+// GetColor returns 0xRRGGBB (alpha ignored). FindImage returns the best hit
+// with found=false for no hit. It is not OpenCV/Python's algorithm: color/gray use mean absolute
+// error; binary uses thresholded Rec.709 F1. Template alpha=0 masks pixels,
+// other alpha values are opaque. Scales use nearest-neighbor, not rotation or
+// perspective invariance. Search is bounded to 1M placements/100M samples.
+import stb_image
+
+extern "xbot_bridge_color" func __image_color(point data, c_size size, c_int w, c_int h, c_int stride, c_int x, c_int y) as c_int
+extern "xbot_bridge_rule_size" func __rule_size() as c_size
+extern "xbot_bridge_rule_set" func __rule_set(point records, c_size bytes, c_int index, c_int kind, c_int rgb, c_int tolerance, c_double h, c_double s, c_double v, c_double th, c_double ts, c_double tv) as c_int
+extern "xbot_bridge_binary_mask" func __binary_mask(point data, c_size size, c_int w, c_int h, c_int stride, point rules, c_size bytes, c_int count, point output, c_size outputSize, c_int outputStride) as c_int
+extern "xbot_bridge_binary_template" func __binary_template(point data, c_size size, c_int w, c_int h, c_int stride, c_int threshold, point output, c_size outputSize, c_int outputStride) as c_int
+extern "xbot_bridge_stats_size" func __stats_size() as c_size
+extern "xbot_bridge_stats" func __image_stats(point data, c_size size, c_int w, c_int h, c_int stride, c_int x, c_int y, c_int rw, c_int rh, point result, c_size resultSize) as c_int
+extern "xbot_bridge_stats_double" func __stats_double(point result, c_size size, c_int field) as c_double
+extern "xbot_bridge_stats_hue_defined" func __stats_hue_defined(point result, c_size size) as c_int
+extern "xbot_bridge_hist_size" func __hist_size() as c_size
+extern "xbot_bridge_hist" func __image_hist(point data, c_size size, c_int w, c_int h, c_int stride, c_int x, c_int y, c_int rw, c_int rh, point result, c_size resultSize) as c_int
+extern "xbot_bridge_hist_bin" func __hist_bin(point result, c_size size, c_int channel, c_int bin) as uint64
+extern "xbot_bridge_hist_compare" func __hist_compare(point a, point b, c_size size, c_int rgb) as c_double
+extern "xbot_bridge_template_size" func __template_size() as c_size
+extern "xbot_bridge_indexed_size" func __indexed_size() as c_size
+extern "xbot_bridge_template_set" func __template_set(point list, c_size bytes, c_int index, point data, c_size size, c_int w, c_int h, c_int stride) as c_int
+extern "xbot_bridge_search_many" func __search_many(point data, c_size size, c_int w, c_int h, c_int stride, point templates, c_size templateBytes, c_int templateCount, c_int x, c_int y, c_int rw, c_int rh, c_int mode, c_int threshold, c_double score, c_double minScale, c_double maxScale, c_int scales, c_int samples, c_double refX, c_double refY, c_int tolerance, c_int rule, c_int low, c_int high, c_int invert, point result, c_size resultBytes, c_int capacity) as c_int
+extern "xbot_bridge_search_many_nms" func __search_many_nms(point data, c_size size, c_int w, c_int h, c_int stride, point templates, c_size templateBytes, c_int templateCount, c_int x, c_int y, c_int rw, c_int rh, c_int mode, c_int threshold, c_double score, c_double minScale, c_double maxScale, c_int scales, c_int samples, c_double refX, c_double refY, c_int tolerance, c_int rule, c_int low, c_int high, c_int invert, point result, c_size resultBytes, c_int capacity, c_double nms) as c_int
+extern "xbot_bridge_indexed_int" func __indexed_int(point result, c_size size, c_int index, c_int field) as c_int
+extern "xbot_bridge_indexed_double" func __indexed_double(point result, c_size size, c_int index, c_int field) as c_double
+extern "xbot_bridge_result_size" func __match_size() as c_size
+extern "xbot_bridge_search" func __image_search(point data, c_size size, c_int w, c_int h, c_int stride, point templ, c_size tsize, c_int tw, c_int th, c_int ts, c_int rx, c_int ry, c_int rw, c_int rh, c_int mode, c_int threshold, c_double score, c_double minScale, c_double maxScale, c_int scales, c_int samples, c_double refX, c_double refY, point result, c_size resultSize) as c_int
+extern "xbot_bridge_result_int" func __match_int(point result, c_size size, c_int field) as c_int
+extern "xbot_bridge_result_double" func __match_double(point result, c_size size, c_int field) as c_double
+
+export const int IMAGE_COLOR = 0
+export const int IMAGE_GRAY = 1
+export const int IMAGE_BINARY = 2
+
+func __image_int(int value)
+    if value < 0 or value > 2147483647 then
+        throw RangeError "xbot image: integer outside native range"
+    end
+end
+
+// RGB boxes use inclusive per-channel 0xRRGGBB tolerance. HSV hue is in
+// degrees [0,360), tolerance in [0,180]; S/V and tolerances are in [0,1].
+// HSV ignores pixels with S or V < 0.05. Rules are combined by union.
+export class ColorRule
+    private int kind
+    private int rgb
+    private int tolerance
+    private float h
+    private float s
+    private float v
+    private float th
+    private float ts
+    private float tv
+    create(int kind, int rgb = 0, int tolerance = 0, float h = 0.0, float s = 0.0, float v = 0.0, float th = 0.0, float ts = 0.0, float tv = 0.0)
+        self.kind = kind
+        self.rgb = rgb
+        self.tolerance = tolerance
+        self.h = h
+        self.s = s
+        self.v = v
+        self.th = th
+        self.ts = ts
+        self.tv = tv
+    end
+    static func RGB(int rgb, int tolerance = 0) as ColorRule
+        return ColorRule(0, rgb, tolerance)
+    end
+    static func HSV(float h, float s, float v, float toleranceH = 0.0, float toleranceS = 0.0, float toleranceV = 0.0) as ColorRule
+        return ColorRule(1, 0, 0, h, s, v, toleranceH, toleranceS, toleranceV)
+    end
+    func __write(point records, int bytes, int index) as int
+        if self.kind < 0 or self.kind > 1 or self.rgb < 0 or self.rgb > 0xffffff or self.tolerance < 0 or self.tolerance > 0xffffff then throw ValueError "xbot image: invalid color rule" end
+        return int(__rule_set(records, c_size(bytes), c_int(index), c_int(self.kind), c_int(self.rgb), c_int(self.tolerance), c_double(self.h), c_double(self.s), c_double(self.v), c_double(self.th), c_double(self.ts), c_double(self.tv)))
+    end
+end
+
+export class ImageMatch
+    bool found
+    int x
+    int y
+    int width
+    int height
+    float score
+    float scale
+    int templateIndex
+    create(bool isFound, int px, int py, int w, int h, float s, float sc, int index = 0)
+        self.found = isFound
+        self.x = px
+        self.y = py
+        self.width = w
+        self.height = h
+        self.score = s
+        self.scale = sc
+        self.templateIndex = index
+    end
+end
+
+export class RegionStats
+    bool hueDefined
+    float hue
+    float saturation
+    float value
+    float brightness
+    create(bool hasHue, float h, float s, float v, float b)
+        self.hueDefined = hasHue
+        self.hue = h
+        self.saturation = s
+        self.value = v
+        self.brightness = b
+    end
+end
+
+export class Histogram
+    private Buffer payload
+    create(Buffer data)
+        if data.len() != int(__hist_size()) then throw ValueError "xbot image: invalid histogram" end
+        self.payload = Buffer(data)
+    end
+    // 0=R, 1=G, 2=B, 3=Rec.709 gray. Counts are unnormalized.
+    func Bin(int channel, int bin) as uint64
+        if channel < 0 or channel > 3 or bin < 0 or bin > 255 then throw ValueError "xbot image: invalid histogram bin" end
+        return __hist_bin(self.payload.data(), c_size(self.payload.len()), c_int(channel), c_int(bin))
+    end
+    func Compare(Histogram other, bool rgb = true) as float
+        float score = float(__hist_compare(self.payload.data(), other.payload.data(), c_size(self.payload.len()), c_int(int(rgb))))
+        if score < 0.0 then throw ValueError "xbot image: invalid histogram" end
+        return score
+    end
+end
+
+export class Image
+    private Buffer pixels
+    private int w
+    private int h
+    private int rowStride
+
+    // stride=0 means tightly packed; padding is permitted.
+    create(Buffer rgba, int width, int height, int stride = 0)
+        __image_int(width)
+        __image_int(height)
+        __image_int(stride)
+        if width == 0 or height == 0 or width > 536870911 then
+            throw ValueError "xbot image: invalid dimensions"
+        end
+        if stride == 0 then stride = width * 4 end
+        if stride < width * 4 then throw ValueError "xbot image: invalid stride" end
+        // Division avoids overflowing the required byte count.
+        if rgba.len() < width * 4 or height - 1 > (rgba.len() - width * 4) / stride then
+            throw ValueError "xbot image: buffer too short"
+        end
+        self.pixels = Buffer(rgba)
+        if self.pixels.len() != rgba.len() then throw MemoryError "xbot image: copy failed" end
+        self.w = width
+        self.h = height
+        self.rowStride = stride
+    end
+    // Copy the backing RGBA bytes; callers never receive a borrowed pointer.
+    func CopyRgba() as Buffer
+        return Buffer(self.pixels)
+    end
+    func Stride() as int
+        return self.rowStride
+    end
+    func Width() as int
+        return self.w
+    end
+    func Height() as int
+        return self.h
+    end
+    func GetColor(int x, int y) as int
+        __image_int(x)
+        __image_int(y)
+        int value = int(__image_color(self.pixels.data(), c_size(self.pixels.len()), c_int(self.w), c_int(self.h), c_int(self.rowStride), c_int(x), c_int(y)))
+        if value < 0 then throw ValueError "xbot image: invalid pixel" end
+        return value
+    end
+
+    // Returns a new tightly packed image; alpha is preserved, transparent pixels
+    // are background. Empty rules select no pixels. At most 64 rules and 100M
+    // pixel-rule evaluations. The original image is never modified.
+    func BinaryMask(array<ColorRule> rules) as Image
+        if rules.length > 64 then throw RangeError "xbot image: color rule budget exceeded" end
+        int count = rules.length
+        int work = count
+        if work == 0 then work = 1 end
+        if self.h > 100000000 / self.w or self.w * self.h > 100000000 / work then throw RangeError "xbot image: mask budget exceeded" end
+        int bytes = int(__rule_size()) * count
+        Buffer records = Buffer()
+        if bytes > 0 and not records.resize(bytes) then throw MemoryError "xbot image: rule allocation failed" end
+        int i = 0
+        while i < count
+            if rules[i].__write(records.data(), bytes, i) != 0 then throw ValueError "xbot image: invalid color rule" end
+            i += 1
+        end
+        int stride = self.w * 4
+        int outputBytes = stride * self.h
+        Buffer output = Buffer()
+        if not output.resize(outputBytes) then throw MemoryError "xbot image: mask allocation failed" end
+        int rc = int(__binary_mask(self.pixels.data(), c_size(self.pixels.len()), c_int(self.w), c_int(self.h), c_int(self.rowStride), records.data(), c_size(bytes), c_int(count), output.data(), c_size(outputBytes), c_int(stride)))
+        if rc == -2 then throw RangeError "xbot image: mask budget exceeded" end
+        if rc != 0 then throw ValueError "xbot image: invalid color rule or image" end
+        return Image(output, self.w, self.h, stride)
+    end
+    // Separately threshold template luminance; do not apply source color rules to it.
+    func BinaryTemplate(int threshold = 128) as Image
+        if threshold < 0 or threshold > 255 then throw ValueError "xbot image: invalid threshold" end
+        if self.h > 100000000 / self.w then throw RangeError "xbot image: mask budget exceeded" end
+        int stride = self.w * 4
+        int outputBytes = stride * self.h
+        Buffer output = Buffer()
+        if not output.resize(outputBytes) then throw MemoryError "xbot image: mask allocation failed" end
+        int rc = int(__binary_template(self.pixels.data(), c_size(self.pixels.len()), c_int(self.w), c_int(self.h), c_int(self.rowStride), c_int(threshold), output.data(), c_size(outputBytes), c_int(stride)))
+        if rc == -2 then throw RangeError "xbot image: mask budget exceeded" end
+        if rc != 0 then throw ValueError "xbot image: invalid template" end
+        return Image(output, self.w, self.h, stride)
+    end
+
+    // Half-open ROI; hue is S*V weighted with S/V >= 0.05. Brightness is 0..1.
+    func GetRegionHSV(int x, int y, int width, int height) as RegionStats
+        __image_int(x)
+        __image_int(y)
+        __image_int(width)
+        __image_int(height)
+        int n = int(__stats_size())
+        Buffer output = Buffer()
+        if not output.resize(n) then throw MemoryError "xbot image: stats allocation failed" end
+        int rc = int(__image_stats(self.pixels.data(), c_size(self.pixels.len()), c_int(self.w), c_int(self.h), c_int(self.rowStride), c_int(x), c_int(y), c_int(width), c_int(height), output.data(), c_size(n)))
+        if rc == -2 then throw RangeError "xbot image: region budget exceeded" end
+        if rc != 0 then throw ValueError "xbot image: invalid region" end
+        return RegionStats(__stats_hue_defined(output.data(), c_size(n)) != 0, float(__stats_double(output.data(), c_size(n), c_int(0))), float(__stats_double(output.data(), c_size(n), c_int(1))), float(__stats_double(output.data(), c_size(n), c_int(2))), float(__stats_double(output.data(), c_size(n), c_int(3))))
+    end
+    func GetHue(int x, int y) as float?
+        RegionStats stats = self.GetRegionHSV(x, y, 1, 1)
+        if not stats.hueDefined then return null end
+        return stats.hue
+    end
+    func GetSaturation(int x, int y) as float
+        return self.GetRegionHSV(x, y, 1, 1).saturation
+    end
+    func GetBrightness(int x, int y) as float
+        return self.GetRegionHSV(x, y, 1, 1).brightness
+    end
+    func GetRegionHue(int x, int y, int width, int height) as float?
+        RegionStats stats = self.GetRegionHSV(x, y, width, height)
+        if not stats.hueDefined then return null end
+        return stats.hue
+    end
+    func GetRegionSaturation(int x, int y, int width, int height) as float
+        return self.GetRegionHSV(x, y, width, height).saturation
+    end
+    func GetRegionBrightness(int x, int y, int width, int height) as float
+        return self.GetRegionHSV(x, y, width, height).brightness
+    end
+
+    // 256 bins per RGB channel and Rec.709 gray, count-normalized on comparison.
+    func GetHistogram(int x, int y, int width, int height) as Histogram
+        __image_int(x)
+        __image_int(y)
+        __image_int(width)
+        __image_int(height)
+        int n = int(__hist_size())
+        Buffer output = Buffer()
+        if not output.resize(n) then throw MemoryError "xbot image: histogram allocation failed" end
+        int rc = int(__image_hist(self.pixels.data(), c_size(self.pixels.len()), c_int(self.w), c_int(self.h), c_int(self.rowStride), c_int(x), c_int(y), c_int(width), c_int(height), output.data(), c_size(n)))
+        if rc == -2 then throw RangeError "xbot image: histogram budget exceeded" end
+        if rc != 0 then throw ValueError "xbot image: invalid histogram region" end
+        return Histogram(output)
+    end
+
+    // Exhaustive global search. tolerance=-1 uses legacy RGB mean error; otherwise
+    // 0xRRGGBB gives inclusive per-channel tolerances and score is pixel pass rate.
+    // rule=0 uses gray threshold; rule=1 selects inclusive RGB box [low,high].
+    // invert reverses the predicate on both source and template; pre-binarized
+    // templates require the same predicate to classify them correctly. The search
+    // predicate supports one RGB box; use BinaryMask and BinaryTemplate first for
+    // HSV or rule unions, then search in IMAGE_BINARY mode with threshold 1..255
+    // (default 128). Template alpha=0 masks pixels.
+    // Identical rectangles are deduplicated across templates and scales; results
+    // are ranked by score, reference distance, coordinates, scale, template index.
+    // All templates share one search budget (including masked pixels). No overlap
+    // suppression except identical rectangles; scanning and result retention are
+    // exhaustive and may be slow even before the budget is exhausted.
+    func FindImages(array<Image> templates, int maxResults = 32, int mode = 0, float minScore = 0.9, int threshold = 128, int x = 0, int y = 0, int width = 0, int height = 0, float minScale = 1.0, float maxScale = 1.0, int scaleCount = 1, int maxSamples = 100000000, float referenceX = 0.0, float referenceY = 0.0, int tolerance = -1, int rule = 0, int low = 0, int high = 0, bool invert = false) as array<ImageMatch>
+        __image_int(x)
+        __image_int(y)
+        __image_int(width)
+        __image_int(height)
+        __image_int(mode)
+        __image_int(threshold)
+        __image_int(scaleCount)
+        __image_int(maxSamples)
+        __image_int(rule)
+        __image_int(low)
+        __image_int(high)
+        if tolerance < -1 or tolerance > 0xffffff or maxResults < 0 or maxResults > 256 or templates.length < 1 or templates.length > 64 then throw ValueError "xbot image: invalid search options" end
+        if width == 0 then width = self.w - x end
+        if height == 0 then height = self.h - y end
+        if width <= 0 or height <= 0 then throw ValueError "xbot image: invalid ROI" end
+        Buffer descriptors = Buffer()
+        int descriptorBytes = int(__template_size()) * templates.length
+        if not descriptors.resize(descriptorBytes) then throw MemoryError "xbot image: template allocation failed" end
+        int i = 0
+        while i < templates.length
+            Image t = templates[i]
+            if __template_set(descriptors.data(), c_size(descriptorBytes), c_int(i), t.pixels.data(), c_size(t.pixels.len()), c_int(t.w), c_int(t.h), c_int(t.rowStride)) != 0 then throw ValueError "xbot image: invalid template" end
+            i += 1
+        end
+        Buffer output = Buffer()
+        int outputBytes = int(__indexed_size()) * maxResults
+        if not output.resize(outputBytes) then throw MemoryError "xbot image: result allocation failed" end
+        int rc = int(__search_many(self.pixels.data(), c_size(self.pixels.len()), c_int(self.w), c_int(self.h), c_int(self.rowStride), descriptors.data(), c_size(descriptorBytes), c_int(templates.length), c_int(x), c_int(y), c_int(width), c_int(height), c_int(mode), c_int(threshold), c_double(minScore), c_double(minScale), c_double(maxScale), c_int(scaleCount), c_int(maxSamples), c_double(referenceX), c_double(referenceY), c_int(tolerance), c_int(rule), c_int(low), c_int(high), c_int(int(invert)), output.data(), c_size(outputBytes), c_int(maxResults)))
+        if rc == -2 then throw RangeError "xbot image: search budget exceeded" end
+        if rc < 0 then throw ValueError "xbot image: invalid search" end
+        array<ImageMatch> matches = []
+        i = 0
+        while i < rc
+            matches.append(ImageMatch(true, int(__indexed_int(output.data(), c_size(outputBytes), c_int(i), c_int(0))), int(__indexed_int(output.data(), c_size(outputBytes), c_int(i), c_int(1))), int(__indexed_int(output.data(), c_size(outputBytes), c_int(i), c_int(2))), int(__indexed_int(output.data(), c_size(outputBytes), c_int(i), c_int(3))), float(__indexed_double(output.data(), c_size(outputBytes), c_int(i), c_int(0))), float(__indexed_double(output.data(), c_size(outputBytes), c_int(i), c_int(1))), int(__indexed_int(output.data(), c_size(outputBytes), c_int(i), c_int(4)))))
+            i += 1
+        end
+        return matches
+    end
+
+    // Greedy global IoU NMS, strict > threshold; identical rectangles always deduplicated.
+    // Rescans are charged to the shared budget; LIMIT is reported, never partial results.
+    func FindImagesNms(array<Image> templates, int maxResults = 32, int mode = 0, float minScore = 0.9, int threshold = 128, int x = 0, int y = 0, int width = 0, int height = 0, float minScale = 1.0, float maxScale = 1.0, int scaleCount = 1, int maxSamples = 100000000, float referenceX = 0.0, float referenceY = 0.0, int tolerance = -1, int rule = 0, int low = 0, int high = 0, bool invert = false, float nms = 0.5) as array<ImageMatch>
+        __image_int(x)
+        __image_int(y)
+        __image_int(width)
+        __image_int(height)
+        __image_int(mode)
+        __image_int(threshold)
+        __image_int(scaleCount)
+        __image_int(maxSamples)
+        __image_int(rule)
+        __image_int(low)
+        __image_int(high)
+        if tolerance < -1 or tolerance > 0xffffff or maxResults < 0 or maxResults > 256 or templates.length < 1 or templates.length > 64 then throw ValueError "xbot image: invalid search options" end
+        if width == 0 then width = self.w - x end
+        if height == 0 then height = self.h - y end
+        if width <= 0 or height <= 0 then throw ValueError "xbot image: invalid ROI" end
+        Buffer descriptors = Buffer()
+        int descriptorBytes = int(__template_size()) * templates.length
+        if not descriptors.resize(descriptorBytes) then throw MemoryError "xbot image: template allocation failed" end
+        int i = 0
+        while i < templates.length
+            Image t = templates[i]
+            if __template_set(descriptors.data(), c_size(descriptorBytes), c_int(i), t.pixels.data(), c_size(t.pixels.len()), c_int(t.w), c_int(t.h), c_int(t.rowStride)) != 0 then throw ValueError "xbot image: invalid template" end
+            i += 1
+        end
+        Buffer output = Buffer()
+        int outputBytes = int(__indexed_size()) * maxResults
+        if not output.resize(outputBytes) then throw MemoryError "xbot image: result allocation failed" end
+        int rc = int(__search_many_nms(self.pixels.data(), c_size(self.pixels.len()), c_int(self.w), c_int(self.h), c_int(self.rowStride), descriptors.data(), c_size(descriptorBytes), c_int(templates.length), c_int(x), c_int(y), c_int(width), c_int(height), c_int(mode), c_int(threshold), c_double(minScore), c_double(minScale), c_double(maxScale), c_int(scaleCount), c_int(maxSamples), c_double(referenceX), c_double(referenceY), c_int(tolerance), c_int(rule), c_int(low), c_int(high), c_int(int(invert)), output.data(), c_size(outputBytes), c_int(maxResults), c_double(nms)))
+        if rc == -2 then throw RangeError "xbot image: search budget exceeded" end
+        if rc < 0 then throw ValueError "xbot image: invalid search" end
+        array<ImageMatch> matches = []
+        i = 0
+        while i < rc
+            matches.append(ImageMatch(true, int(__indexed_int(output.data(), c_size(outputBytes), c_int(i), c_int(0))), int(__indexed_int(output.data(), c_size(outputBytes), c_int(i), c_int(1))), int(__indexed_int(output.data(), c_size(outputBytes), c_int(i), c_int(2))), int(__indexed_int(output.data(), c_size(outputBytes), c_int(i), c_int(3))), float(__indexed_double(output.data(), c_size(outputBytes), c_int(i), c_int(0))), float(__indexed_double(output.data(), c_size(outputBytes), c_int(i), c_int(1))), int(__indexed_int(output.data(), c_size(outputBytes), c_int(i), c_int(4)))))
+            i += 1
+        end
+        return matches
+    end
+
+    // ROI defaults to the whole image. A single best result is retained; tie
+    // breaking uses distance to reference, then y/x/size/scale. No hit has found=false.
+    func FindImage(Image templ, int mode = 0, float minScore = 0.9, int threshold = 128, int x = 0, int y = 0, int width = 0, int height = 0, float minScale = 1.0, float maxScale = 1.0, int scaleCount = 1, int maxSamples = 100000000, float referenceX = 0.0, float referenceY = 0.0) as ImageMatch
+        __image_int(x)
+        __image_int(y)
+        __image_int(width)
+        __image_int(height)
+        __image_int(mode)
+        __image_int(threshold)
+        __image_int(scaleCount)
+        __image_int(maxSamples)
+        if width == 0 then width = self.w - x end
+        if height == 0 then height = self.h - y end
+        if width <= 0 or height <= 0 then throw ValueError "xbot image: invalid ROI" end
+        int n = int(__match_size())
+        Buffer output = Buffer()
+        if not output.resize(n) then throw MemoryError "xbot image: result allocation failed" end
+        int rc = int(__image_search(self.pixels.data(), c_size(self.pixels.len()), c_int(self.w), c_int(self.h), c_int(self.rowStride), templ.pixels.data(), c_size(templ.pixels.len()), c_int(templ.w), c_int(templ.h), c_int(templ.rowStride), c_int(x), c_int(y), c_int(width), c_int(height), c_int(mode), c_int(threshold), c_double(minScore), c_double(minScale), c_double(maxScale), c_int(scaleCount), c_int(maxSamples), c_double(referenceX), c_double(referenceY), output.data(), c_size(output.len())))
+        if rc == -2 then throw RangeError "xbot image: search budget exceeded" end
+        if rc < 0 then throw ValueError "xbot image: invalid search" end
+        if rc == 0 then return ImageMatch(false, 0, 0, 0, 0, 0.0, 0.0) end
+        return ImageMatch(true, int(__match_int(output.data(), c_size(n), c_int(0))), int(__match_int(output.data(), c_size(n), c_int(1))), int(__match_int(output.data(), c_size(n), c_int(2))), int(__match_int(output.data(), c_size(n), c_int(3))), float(__match_double(output.data(), c_size(n), c_int(0))), float(__match_double(output.data(), c_size(n), c_int(1))))
+    end
+end
+
+// Decode through the public stb_image package and copy RGBA pixels.
+export func LoadImage(string path) as Image
+    stb_image.StbImage decoded = stb_image.load(path, 4)
+    return Image(decoded.pixels(), int(decoded.width()), int(decoded.height()))
+end
+export func DecodeImage(Buffer encoded) as Image
+    stb_image.StbImage decoded = stb_image.loadBytes(encoded, 4)
+    return Image(decoded.pixels(), int(decoded.width()), int(decoded.height()))
+end

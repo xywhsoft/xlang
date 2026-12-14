@@ -1,0 +1,17 @@
+from xbot import Size, Pixel, Ratio, Rect, ResolveRatio, OpResult, XBOT_VERSION
+
+func main(...) as int
+    Size s = Size(1920, 1080)
+    Pixel bottomRight = ResolveRatio(Ratio(1.0, 1.0), s)
+    assert bottomRight.x == 1919.0 and bottomRight.y == 1079.0, "ratio endpoint"
+    Pixel center = ResolveRatio(Ratio(0.5, 0.5), Size(3, 3))
+    assert center.x == 1.0 and center.y == 1.0, "ratio center"
+    Rect r = Rect(10, 20, 2, 3)
+    assert r.Contains(10, 20) and r.Contains(11, 22), "rect interior"
+    assert not r.Contains(12, 22) and not r.Contains(11, 23), "rect half-open"
+    OpResult result = OpResult(true, "ok", "")
+    assert result.ok() and not result.fail(), "operation result"
+    assert XBOT_VERSION != "", "version"
+    println("xbot types ok")
+    return 0
+end

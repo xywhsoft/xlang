@@ -1,0 +1,81 @@
+// Never sends real input and does not contact adb.
+from xbot import AutomationDevice, UseDesktop, UseWindow, UseAndroid, CaptureRegion, FindWindow, Click, Key, Text, Snapshot
+
+func main(...) as int
+    AutomationDevice android = UseAndroid("no-such-xbot-adb-executable", "fixture", 100)
+    assert android.Tap(-1, 0) == 1, "invalid tap rejected before process"
+    assert android.Swipe(0, 0, 1, 1, 0) == 1, "invalid swipe rejected"
+    assert android.Key(-1) == 1, "invalid key rejected"
+    assert android.Text("unsafe;input") == 1, "unsafe text rejected"
+    assert android.TextUtf8("invalid;ime", "中文") == 1, "unsafe IME rejected before process"
+    assert Click(android, -1, 0) != 0 and Key(android, -1) != 0
+    assert Text(android, "unsafe;input") != 0
+    assert Click(android, 0, 0, 1) != 0 and Key(android, 1, 1) != 0
+    auto status, bounds = android.Bounds()
+    assert status == -1, "wrong backend"
+    android.Close()
+    android.Close()
+    bool closed = false
+    try
+        android.Key(-1)
+    catch error
+        closed = true
+    end
+    assert closed, "closed device rejected"
+
+    auto missingStatus, missingWindow = FindWindow("xbot-window-not-found-3e7b5f", "", 0)
+    assert missingStatus == 0 and missingWindow == 0, "not found differs from enumeration error"
+    auto desktop = UseDesktop()
+    assert desktop.WindowState() == -1
+    auto desktopStatus, desktopBounds = desktop.Bounds()
+    assert desktopStatus == 0 and desktopBounds.width > 0 and desktopBounds.height > 0
+    auto frame = CaptureRegion(desktop, desktopBounds.left, desktopBounds.top, 1, 1)
+    assert frame.Width() == 1 and frame.Height() == 1
+    assert desktop.Mouse(0, 0, -1) == 1 and desktop.WinKey(0, 1) == 1, "invalid input cannot reach OS"
+    assert desktop.MessageMouse(0, 0, 0) != 0 and desktop.MessageKey(65, 1) != 0, "message mode rejects desktop"
+    desktop.Close()
+    bool invalidWindow = false
+    try
+        auto window = UseWindow(0)
+    catch error
+        invalidWindow = true
+    end
+    assert invalidWindow
+
+    // Optional harness-only fixtures. The harness creates both a hidden window
+    // and fake adb; never point these variables at a real device or user window.
+    auto fakePath = env.get("XBOT_TEST_FAKE_ADB")
+    if fakePath != null then
+        auto fake = UseAndroid(fakePath, "fixture", 1000)
+        auto shot = Snapshot(fake)
+        assert shot.left == 0 and shot.top == 0
+        assert shot.image.Width() == 2 and shot.image.Height() == 2
+        assert Click(fake, 1, 1) == 0
+        assert Click(fake, 2, 1) != 0
+        assert Key(fake, 66) == 0 and Text(fake, "hello world") == 0
+        fake.Close()
+        auto slow = UseAndroid(fakePath, "timeout", 200)
+        assert Click(slow, 0, 0) != 0, "uncertain timeout is returned without retry"
+        slow.Close()
+    end
+    auto hwndText = env.get("XBOT_TEST_FIXTURE_HWND")
+    if hwndText != null then
+        auto window = UseWindow(uint64(int(hwndText as string)))
+        assert window.WindowState() == 0, "hidden, non-foreground fixture"
+        auto shot = Snapshot(window)
+        assert shot.left == 0 and shot.top == 0
+        assert shot.image.Width() > 2 and shot.image.Height() > 2
+        assert Click(window, 2, 3) == 0
+        assert Click(window, -1, 0) != 0
+        assert Key(window, 65) == 0 and Text(window, "fixture") == 0
+        assert window.MessageKey(65, 1) == 0
+        assert Key(window, 65) != 0, "unified key must not release a held key"
+        assert window.MessageKey(65, 0) == 0
+        assert window.MessageMouse(2, 3, 1) == 0
+        assert Click(window, 2, 3) != 0, "unified click must not release a held button"
+        assert window.MessageMouse(2, 3, 2) == 0
+        window.Close()
+    end
+    println("xbot device api ok")
+    return 0
+end

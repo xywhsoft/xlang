@@ -1,0 +1,217 @@
+from xbot import Image, ImageMatch, ColorRule, LoadImage, DecodeImage, IMAGE_COLOR, IMAGE_GRAY, IMAGE_BINARY
+
+func main(...) as int
+    Buffer source = Buffer.fromHex("ff0000ff00ff00ff0000ffffffffff00")
+    Image im = Image(source, 2, 2)
+    assert im.Width() == 2 and im.Height() == 2
+    assert im.GetColor(0, 0) == 0xff0000
+    assert im.GetColor(1, 1) == 0xffffff
+    assert im.GetHue(0, 0) != null and im.GetSaturation(0, 0) == 1.0
+    assert im.GetHue(1, 1) == null
+    assert im.GetBrightness(0, 0) > 0.2125 and im.GetBrightness(0, 0) < 0.2127
+    auto stats = im.GetRegionHSV(0, 0, 2, 2)
+    assert stats.saturation > 0.7 and stats.saturation < 0.8
+    auto histogram = im.GetHistogram(0, 0, 2, 2)
+    assert histogram.Bin(0, 255) == 2 and histogram.Bin(3, 255) == 1
+    assert histogram.Compare(histogram) > 0.999
+    source.setByte(0, 0)
+    assert im.GetColor(0, 0) == 0xff0000, "owned copy"
+    Image red = Image(Buffer.fromHex("ff0000ff"), 1, 1)
+    ImageMatch hit = im.FindImage(red, IMAGE_COLOR, 1.0)
+    assert hit.found and hit.x == 0 and hit.y == 0 and hit.score == 1.0
+    hit = im.FindImage(red, IMAGE_GRAY, 1.0)
+    assert hit.found and hit.x == 0 and hit.y == 0
+    hit = im.FindImage(red, IMAGE_BINARY, 1.0, 128)
+    assert not hit.found, "empty binary foreground cannot match"
+    Image padded = Image(Buffer.fromHex("ff0000ff112233440000ffff55667788"), 1, 2, 8)
+    assert padded.GetColor(0, 1) == 0x0000ff
+    assert padded.Stride() == 8
+    Buffer rgbaCopy = padded.CopyRgba()
+    rgbaCopy.setByte(0, 0)
+    assert padded.GetColor(0, 0) == 0xff0000, "frame data copy is independent"
+    hit = im.FindImage(red, IMAGE_COLOR, 1.0, 128, 1, 0, 1, 2)
+    assert not hit.found, "ROI restricts placements"
+    Image white = Image(Buffer.fromHex("ffffffff"), 1, 1)
+    hit = im.FindImage(white, IMAGE_BINARY, 1.0, 128, 0, 0, 0, 0, 1.0, 2.0, 2)
+    assert hit.found and hit.x == 1 and hit.y == 0 and hit.scale == 1.0
+    Image wholeRed = Image(Buffer.fromHex("ff0000ffff0000ffff0000ffff0000ff"), 2, 2)
+    hit = wholeRed.FindImage(red, IMAGE_COLOR, 1.0, 128, 0, 0, 0, 0, 2.0, 2.0, 1)
+    assert hit.found and hit.width == 2 and hit.height == 2 and hit.scale == 2.0
+    hit = wholeRed.FindImage(red, IMAGE_COLOR, 1.0, 128, 0, 0, 0, 0, 1.0, 1.0, 1, 1000, 1.5, 1.5)
+    assert hit.found and hit.x == 1 and hit.y == 1, "reference ordering"
+    Image absent = Image(Buffer.fromHex("010203ff"), 1, 1)
+    assert not im.FindImage(absent, IMAGE_COLOR, 1.0).found
+    Image transparent = Image(Buffer.fromHex("ff000000"), 1, 1)
+    assert not im.FindImage(transparent, IMAGE_COLOR, 0.0).found
+    array<Image> templates = [red, white]
+    auto matches = wholeRed.FindImages(templates, 8, IMAGE_COLOR, 1.0)
+    assert matches.length == 4 and matches[0].templateIndex == 0
+    assert matches[0].x == 0 and matches[0].y == 0
+    matches = wholeRed.FindImages(templates, 2, IMAGE_COLOR, 1.0, 128, 0, 0, 0, 0, 1.0, 1.0, 1, 1000, 1.5, 1.5)
+    assert matches.length == 2 and matches[0].x == 1 and matches[0].y == 1
+    Image nearRed = Image(Buffer.fromHex("fe0000ff"), 1, 1)
+    array<Image> nearTemplates = [nearRed]
+    matches = im.FindImages(nearTemplates, 8, IMAGE_COLOR, 1.0, 128, 0, 0, 0, 0, 1.0, 1.0, 1, 1000, 0.0, 0.0, 0x010000)
+    assert matches.length == 1 and matches[0].x == 0
+    matches = im.FindImages(templates, 8, IMAGE_BINARY, 1.0, 128, 0, 0, 0, 0, 1.0, 1.0, 1, 1000, 0.0, 0.0, -1, 1, 0xff0000, 0xff0000)
+    assert matches.length == 1 and matches[0].x == 0 and matches[0].templateIndex == 0
+    matches = im.FindImages(templates, 0)
+    assert matches.length == 0
+    // Global NMS retains a non-overlapping hit beyond the pre-NMS top two.
+    Image line = Image(Buffer.fromHex("5a5a5aff646464ff646464ff646464ff5a5a5aff"), 5, 1)
+    Image pair = Image(Buffer.fromHex("646464ff646464ff"), 2, 1)
+    array<Image> pairs = [pair, pair]
+    matches = line.FindImagesNms(pairs, 2, IMAGE_COLOR, 0.9, 128, 0, 0, 0, 0, 1.0, 1.0, 1, 1000, 2.0, 0.0, -1, 0, 0, 0, false, 0.0)
+    assert matches.length == 2 and matches[0].x == 1 and matches[1].x == 3 and matches[0].templateIndex == 0
+    matches = line.FindImagesNms(pairs, 4, IMAGE_COLOR, 0.9, 128, 0, 0, 0, 0, 1.0, 1.0, 1, 1000, 2.0, 0.0, -1, 0, 0, 0, false, 1.0)
+    assert matches.length == 4
+    bool nmsCaught = false
+    try
+        line.FindImagesNms(pairs, 2, IMAGE_COLOR, 0.9, 128, 0, 0, 0, 0, 1.0, 1.0, 1, 31, 2.0, 0.0, -1, 0, 0, 0, false, 0.0)
+    catch RangeError e
+        nmsCaught = true
+    end
+    assert nmsCaught, "NMS rescan budget"
+    nmsCaught = false
+    try
+        line.FindImagesNms(pairs, 2, IMAGE_COLOR, 0.9, 128, 0, 0, 0, 0, 1.0, 1.0, 1, 1000, 2.0, 0.0, -1, 0, 0, 0, false, 1.1)
+    catch ValueError e
+        nmsCaught = true
+    end
+    assert nmsCaught, "invalid NMS threshold"
+    Image blue = Image(Buffer.fromHex("0000ffff"), 1, 1)
+    array<Image> otherTemplates = [red, blue]
+    matches = im.FindImages(otherTemplates, 8, IMAGE_COLOR, 1.0)
+    assert matches.length == 2 and matches[0].templateIndex == 0 and matches[1].templateIndex == 1
+    // Color selection is applied only to the source, not to the pre-binary template.
+    Image colorful = Image(Buffer.fromHex("0000ffffff0000ff00ff00ff0000ffff0000ffff000000ffff0000ff0000ffff"), 4, 2)
+    array<ColorRule> unionRules = [ColorRule.RGB(0xff0000), ColorRule.RGB(0x00ff00)]
+    Image mask = colorful.BinaryMask(unionRules)
+    assert mask.Width() == 4 and mask.Height() == 2
+    assert mask.GetColor(0, 0) == 0 and mask.GetColor(1, 0) == 0xffffff
+    assert mask.GetColor(2, 0) == 0xffffff and mask.GetColor(1, 1) == 0
+    assert colorful.GetColor(1, 0) == 0xff0000, "source remains owned and unchanged"
+    Image binaryTemplate = Image(Buffer.fromHex("ffffffffffffffff000000ffffffffff"), 2, 2).BinaryTemplate(128)
+    hit = mask.FindImage(binaryTemplate, IMAGE_BINARY, 1.0)
+    assert hit.found and hit.x == 1 and hit.y == 0 and hit.score == 1.0, "union binary search"
+    Image huePixels = Image(Buffer.fromHex("ff0004ffff0400ff00ff00ff808080ff010000ff"), 5, 1)
+    array<ColorRule> hueRules = [ColorRule.HSV(359.0, 1.0, 1.0, 3.0, 0.05, 0.05)]
+    Image hueMask = huePixels.BinaryMask(hueRules)
+    assert hueMask.GetColor(0, 0) == 0xffffff and hueMask.GetColor(1, 0) == 0xffffff, "HSV hue wraps"
+    assert hueMask.GetColor(2, 0) == 0 and hueMask.GetColor(3, 0) == 0 and hueMask.GetColor(4, 0) == 0
+    array<ColorRule> mixedRules = [ColorRule.HSV(359.0, 1.0, 1.0, 3.0, 0.05, 0.05), ColorRule.RGB(0x00ff00)]
+    Image mixedMask = huePixels.BinaryMask(mixedRules)
+    assert mixedMask.GetColor(0, 0) == 0xffffff and mixedMask.GetColor(2, 0) == 0xffffff and mixedMask.GetColor(3, 0) == 0
+    array<ColorRule> noRules = []
+    assert colorful.BinaryMask(noRules).GetColor(1, 0) == 0
+    array<ColorRule> toleranceRules = [ColorRule.RGB(0xff0000, 0x010000)]
+    assert nearRed.BinaryMask(toleranceRules).GetColor(0, 0) == 0xffffff
+    Image alphaMask = Image(Buffer.fromHex("ff000000ff000080"), 2, 1).BinaryMask(unionRules)
+    assert alphaMask.GetColor(0, 0) == 0 and alphaMask.GetColor(1, 0) == 0xffffff
+    Image maskedTemplate = Image(Buffer.fromHex("ffffffffffffff00"), 2, 1).BinaryTemplate()
+    Image alphaSource = Image(Buffer.fromHex("ffffffffffffffff"), 2, 1)
+    assert alphaSource.FindImage(maskedTemplate, IMAGE_BINARY, 1.0).found, "template alpha retained"
+    Image maskAsTemplate = Image(Buffer.fromHex("ff000000ff0000ff"), 2, 1).BinaryMask(unionRules)
+    assert alphaSource.FindImage(maskAsTemplate, IMAGE_BINARY, 1.0).found, "mask alpha retained"
+    assert padded.BinaryMask([ColorRule.RGB(0x0000ff)]).GetColor(0, 1) == 0xffffff
+    assert Image(Buffer.fromHex("7f7f7fff808080ff"), 2, 1).BinaryTemplate(128).GetColor(0, 0) == 0
+    assert Image(Buffer.fromHex("7f7f7fff808080ff"), 2, 1).BinaryTemplate(128).GetColor(1, 0) == 0xffffff
+    bool caught = false
+    try
+        colorful.BinaryMask([ColorRule.HSV(360.0, 1.0, 1.0)])
+    catch ValueError e
+        caught = true
+    end
+    assert caught, "invalid HSV rule"
+    caught = false
+    try
+        colorful.BinaryMask([ColorRule.RGB(0x1000000)])
+    catch ValueError e
+        caught = true
+    end
+    assert caught, "invalid RGB rule"
+    caught = false
+    try
+        colorful.BinaryTemplate(256)
+    catch ValueError e
+        caught = true
+    end
+    assert caught, "invalid template threshold"
+    array<ColorRule> tooMany = []
+    int ri = 0
+    while ri < 65
+        tooMany.append(ColorRule.RGB(0))
+        ri += 1
+    end
+    caught = false
+    try
+        colorful.BinaryMask(tooMany)
+    catch RangeError e
+        caught = true
+    end
+    assert caught, "rule count limit"
+    caught = false
+    try
+        im.FindImages(otherTemplates, 8, IMAGE_COLOR, 1.0, 128, 0, 0, 0, 0, 1.0, 1.0, 1, 7)
+    catch RangeError e
+        caught = true
+    end
+    assert caught, "global template budget"
+    caught = false
+    try
+        im.FindImages(otherTemplates, 8, IMAGE_BINARY, 1.0, 128, 0, 0, 0, 0, 1.0, 1.0, 1, 1000, 0.0, 0.0, -1, 1, 0xff0000, 0x00ffff)
+    catch ValueError e
+        caught = true
+    end
+    assert caught, "invalid RGB box"
+    caught = false
+    try
+        im.GetColor(4294967296, 0)
+    catch RangeError e
+        caught = true
+    end
+    assert caught
+    caught = false
+    try
+        Image(Buffer.fromHex("00"), 1, 1)
+    catch ValueError e
+        caught = true
+    end
+    assert caught
+    caught = false
+    try
+        im.FindImage(red, IMAGE_COLOR, 0.0, 128, 0, 0, 0, 0, 1.0, 1.0, 1, 1)
+    catch RangeError e
+        caught = true
+    end
+    assert caught, "work limit"
+    caught = false
+    try
+        im.FindImage(red, 3)
+    catch ValueError e
+        caught = true
+    end
+    assert caught, "invalid mode"
+    caught = false
+    try
+        im.GetColor(2, 0)
+    catch ValueError e
+        caught = true
+    end
+    assert caught, "out of bounds"
+    caught = false
+    try
+        DecodeImage(Buffer.fromHex("00"))
+    catch ValueError e
+        caught = true
+    end
+    assert caught, "invalid encoded image"
+    // Run from the repository root for both JIT and AOT.
+    string fixture = "release/win_x64/examples/extlibs/assets/tiny.png"
+    Image loaded = LoadImage(fixture)
+    Image decoded = DecodeImage(Buffer(file.readBytes(fixture)))
+    assert loaded.Width() == 16 and loaded.Height() == 16
+    assert loaded.GetColor(0, 0) == decoded.GetColor(0, 0)
+    println("xbot image api ok")
+    return 0
+end

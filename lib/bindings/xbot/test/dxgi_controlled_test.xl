@@ -1,0 +1,46 @@
+// Harness supplies coordinates inside its own visible non-activating fixture.
+// Never print or persist captured pixels.
+from xbot import UseDxgi, CaptureDxgiRegion
+
+func main(...) as int
+    auto xText = env.get("XBOT_DXGI_FIXTURE_X")
+    auto yText = env.get("XBOT_DXGI_FIXTURE_Y")
+    assert xText != null and yText != null, "controlled fixture required"
+    c_int x = c_int(int(xText as string))
+    c_int y = c_int(int(yText as string))
+    auto device = UseDxgi(0, 0)
+    auto status, bounds = device.DxgiBounds()
+    assert status == 0 and x >= bounds.left and y >= bounds.top
+    assert x + 16 <= bounds.left + bounds.width and y + 16 <= bounds.top + bounds.height
+    assert device.DxgiReset() == 0, "reset status visible to xlang"
+    bool rejected = false
+    try
+        auto invalid = CaptureDxgiRegion(device, bounds.left - 1, bounds.top, 1, 1, 0)
+    catch error
+        rejected = true
+    end
+    assert rejected, "capture errors currently surface as exceptions"
+    bool matched = false
+    for i in range(20)
+        try
+            auto frame = CaptureDxgiRegion(device, x, y, 16, 16, 100)
+            matched = true
+            for row in range(16)
+                for col in range(16)
+                    if frame.GetColor(col, row) != 0x1f7fdf then
+                        matched = false
+                    end
+                end
+            end
+            if matched then
+                break
+            end
+        catch error
+            // TIMEOUT and BUSY cannot currently be distinguished in xlang.
+        end
+    end
+    device.Close()
+    assert matched, "controlled fixture image not observed"
+    print("xlang controlled DXGI comparison passed")
+    return 0
+end

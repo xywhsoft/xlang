@@ -1,0 +1,131 @@
+// Devices own their native state; Close is idempotent through foreign-view control.
+// Do not use a borrowed HWND after its window has been destroyed or recycled.
+// Statuses are backend-specific: 0 is success, -1 is bridge/state failure.
+// Nonzero input status may still mean partial/complete execution: never retry blindly.
+// Windows SendInput is foreground-only; desktop input affects the current focus.
+export const c_int XBOT_MOUSE_MOVE = 0
+export const c_int XBOT_MOUSE_LEFT_DOWN = 1
+export const c_int XBOT_MOUSE_LEFT_UP = 2
+export const c_int XBOT_MOUSE_RIGHT_DOWN = 3
+export const c_int XBOT_MOUSE_RIGHT_UP = 4
+export const c_int XBOT_MOUSE_MIDDLE_DOWN = 5
+export const c_int XBOT_MOUSE_MIDDLE_UP = 6
+export const c_int XBOT_MOUSE_WHEEL = 7
+export extern "XbotBounds" struct DeviceBounds @header("xbot_device_bridge.h")
+    c_int left
+    c_int top
+    c_int width
+    c_int height
+end
+
+extern "xbotDeviceFree" @header("xbot_device_bridge.h") @no_raise @nonblocking @c_result("local_drop") func _dropDevice(AutomationDevice device)
+
+export extern "XbotDevice*" class AutomationDevice @header("xbot_device_bridge.h") @lifetime("owned") @policy("xbotDevicePolicy")
+    native point handle
+    // The native call is serialized per device. Negative bridge status denotes
+    // wrong device kind, busy, invalid bridge argument or allocation failure.
+    extern "xbotDeviceBounds" @no_raise @c_outputs(-1,1) func Bounds() as (c_int,DeviceBounds)
+    // DXGI uses explicit output bounds in physical desktop coordinates.
+    extern "xbotDeviceDxgiBounds" @no_raise @c_outputs(-1,1) func DxgiBounds() as (c_int,DeviceBounds)
+    extern "xbotDeviceDxgiReset" @no_raise func DxgiReset() as c_int
+    // Non-success throws; timeout is distinct natively but not yet exposed as a result value.
+    extern "xbotDeviceDxgiCapture" @no_raise @c_output_bytes(6,7,"void*","size_t","xrt",0) func DxgiCaptureRgba(c_int x, c_int y, c_int width, c_int height, c_uint timeoutMs) as bytes
+    // RGBA is 4 bytes/pixel; ROI coordinates use Bounds, including negative desktop origins.
+    extern "xbotDeviceCaptureRgba" @no_raise @c_output_bytes(5,6,"void*","size_t","xrt",0) func CaptureRgba(c_int x, c_int y, c_int width, c_int height) as bytes
+    // ADB signature check only, maximum 16 MiB; throws on nonzero status.
+    extern "xbotDeviceScreenshotPng" @no_raise @c_output_bytes(1,2,"void*","size_t","xrt",0) func ScreenshotPng() as bytes
+    extern "xbotDeviceTap" @no_raise func Tap(c_int x, c_int y) as c_int
+    extern "xbotDeviceSwipe" @no_raise func Swipe(c_int x1, c_int y1, c_int x2, c_int y2, c_int ms) as c_int
+    extern "xbotDeviceKey" @no_raise func Key(c_int keycode) as c_int
+    extern "xbotDeviceText" @no_raise @c_cstr(0) func Text(string text) as c_int
+    // Explicit compatible active IME required; no installation, switching or automatic retry.
+    extern "xbotDeviceTextUtf8" @no_raise @c_cstr(0) @c_cstr(1) func TextUtf8(string ime, string text) as c_int
+    // Unified operations are also exported as free functions below.
+    // -1 wrong kind/busy; -3 gone; otherwise bits 1 visible, 2 minimized,
+    // 4 foreground. Observation only; it cannot guarantee subsequent state.
+    extern "xbotDeviceWindowState" @no_raise func WindowState() as c_int
+    extern "xbotDeviceKind" @no_raise func Kind() as c_int
+    extern "xbotDeviceClickUnified" @no_raise func UnifiedClick(c_int x, c_int y, c_int mode) as c_int
+    extern "xbotDeviceKeyUnified" @no_raise func UnifiedKey(c_int key, c_int mode, c_int extended) as c_int
+    extern "xbotDeviceTextUnified" @no_raise @c_cstr(0) func UnifiedText(string text, c_int mode) as c_int
+    extern "xbotDeviceMouse" @no_raise func Mouse(c_int x, c_int y, c_int action, c_int wheel=0) as c_int
+    extern "xbotDeviceWinKey" @no_raise func WinKey(c_uint key, c_int down, c_int extended=0) as c_int
+    // Message mode queues to the bound window; success is not processing confirmation.
+    extern "xbotDeviceMessageMouse" @no_raise func MessageMouse(c_int x, c_int y, c_int action, c_int wheel=0) as c_int
+    extern "xbotDeviceMessageKey" @no_raise func MessageKey(c_uint key, c_int down, c_int extended=0) as c_int
+    extern "xbotDeviceMessageText" @no_raise @c_cstr(0) func MessageText(string text) as c_int
+    // Synchronous PrintWindow can block and successful return may be blank.
+    extern "xbotDeviceCapturePrintRgba" @no_raise @c_output_bytes(5,6,"void*","size_t","xrt",0) func CapturePrintRgba(c_int x, c_int y, c_int width, c_int height) as bytes
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func Close()
+end
+
+// mode 0: bound window asynchronous messages; desktop foreground SendInput;
+// Android adb. mode 1: Windows foreground SendInput only. No implicit fallback,
+// activation or retry. Key uses native VK/Android codes; extended is Windows-only.
+// -2 means first event submitted and second failed; any failure can be uncertain.
+// Async message success only confirms posting. Do not mix held raw message state.
+export func Click(AutomationDevice device, c_int x, c_int y, c_int mode=0) as c_int
+    return device.UnifiedClick(x, y, mode)
+end
+export func Key(AutomationDevice device, c_int key, c_int mode=0, c_int extended=0) as c_int
+    return device.UnifiedKey(key, mode, extended)
+end
+export func Text(AutomationDevice device, string text, c_int mode=0) as c_int
+    return device.UnifiedText(text, mode)
+end
+
+// Snapshot is an independent frame. Its left/top map image (0,0) to the
+// desktop virtual origin (possibly negative), window client, or Android screen.
+// Windows bounds/capture can race resize, DPI changes, or window destruction;
+// pixels can be obscured/blank/stale. Android rotation may race later clicks.
+// DXGI uses physical output coordinates; timeout raises, never returns stale data.
+export class DeviceFrame
+    Image image
+    int left
+    int top
+    create(Image image, int left, int top)
+        self.image = image
+        self.left = left
+        self.top = top
+    end
+end
+export func Snapshot(AutomationDevice device, c_uint timeoutMs=100) as DeviceFrame
+    c_int kind = device.Kind()
+    if kind == 2 then
+        return DeviceFrame(AndroidFrame(device), 0, 0)
+    end
+    if kind == 3 then
+        auto status, bounds = device.DxgiBounds()
+        if status != 0 then throw ValueError "xbot: DXGI bounds unavailable" end
+        return DeviceFrame(CaptureDxgiRegion(device, bounds.left, bounds.top, bounds.width, bounds.height, timeoutMs), int(bounds.left), int(bounds.top))
+    end
+    if kind != 1 then throw ValueError "xbot: device unavailable" end
+    auto status, bounds = device.Bounds()
+    if status != 0 then throw ValueError "xbot: bounds unavailable" end
+    return DeviceFrame(CaptureRegion(device, bounds.left, bounds.top, bounds.width, bounds.height), int(bounds.left), int(bounds.top))
+end
+
+// A Windows bounds-space rectangle converted into an independently owned image.
+export func CaptureRegion(AutomationDevice device, c_int x, c_int y, c_int width, c_int height) as Image
+    return Image(Buffer(device.CaptureRgba(x, y, width, height)), int(width), int(height))
+end
+export func CapturePrintRegion(AutomationDevice device, c_int x, c_int y, c_int width, c_int height) as Image
+    return Image(Buffer(device.CapturePrintRgba(x, y, width, height)), int(width), int(height))
+end
+export func CaptureDxgiRegion(AutomationDevice device, c_int x, c_int y, c_int width, c_int height, c_uint timeoutMs=100) as Image
+    return Image(Buffer(device.DxgiCaptureRgba(x, y, width, height, timeoutMs)), int(width), int(height))
+end
+// ADB screenshot is decoded in memory; errors propagate rather than becoming no match.
+export func AndroidFrame(AutomationDevice device) as Image
+    return DecodeImage(Buffer(device.ScreenshotPng()))
+end
+
+// Exact, case-sensitive title/class matches; empty strings mean any. The first
+// matching HWND is a snapshot and must be revalidated when bound.
+export extern "xbotFindWindow" @header("xbot_device_bridge.h") @no_raise @c_cstr(0) @c_cstr(1) @c_outputs(-1,3) func FindWindow(string title, string className, c_uint pid=0) as (c_int,uint64)
+
+// Constructors only bind/configure; they never send input or contact adb.
+export extern "xbotDeviceDesktop" @header("xbot_device_bridge.h") @no_raise @c_result("owned_view") @factory(0,0,_dropDevice) func UseDesktop() as AutomationDevice
+export extern "xbotDeviceWindow" @header("xbot_device_bridge.h") @no_raise @c_result("owned_view") @factory(1,0,_dropDevice) func UseWindow(uint64 hwnd) as AutomationDevice
+export extern "xbotDeviceDxgi" @header("xbot_device_bridge.h") @no_raise @c_result("owned_view") @factory(2,0,_dropDevice) func UseDxgi(c_uint adapter, c_uint output) as AutomationDevice
+export extern "xbotDeviceAndroid" @header("xbot_device_bridge.h") @no_raise @c_cstr(0) @c_cstr(1) @c_result("owned_view") @factory(3,0,_dropDevice) func UseAndroid(string adbPath, string serial, int64 timeoutMs=5000) as AutomationDevice
