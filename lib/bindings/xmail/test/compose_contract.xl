@@ -1,0 +1,145 @@
+import "xmail" as mail
+
+func message() as mail.Message
+    auto msg = mail.Message()
+    assert msg.wordEncoding == mail.XMAIL_WORD_BASE64 and msg.addressFlags == c_uint(0)
+    assert msg.headerLineSize == c_size(0)
+    msg.fromName = "Sender"
+    msg.fromAddress = "sender@example.org"
+    msg.replyToName = "Replies"
+    msg.replyToAddress = "support@example.org"
+    msg.toNames = ["Bob", "Lily"]
+    msg.toAddresses = ["bob@example.org", "lily@example.org"]
+    msg.ccNames = ["Copy"]
+    msg.ccAddresses = ["copy@example.org"]
+    msg.bccNames = ["Hidden"]
+    msg.bccAddresses = ["hidden@example.org"]
+    msg.subject = "Hello 中文"
+    msg.text = "plain 中文"
+    msg.html = "<p>hello</p>"
+    msg.attachmentFileNames = ["logo.png", "报告 1.bin"]
+    msg.attachmentMediaTypes = ["image/png", "application/octet-stream"]
+    msg.attachmentContentIds = ["logo@example.org", ""]
+    msg.attachmentData = [b"img", b"\x00\xff\x01"]
+    msg.attachmentInline = [true, false]
+    msg.headerNames = ["X-Tag", "X-Tag"]
+    msg.headerValues = ["first", "second"]
+    msg.date = "Tue, 02 Jan 2024 03:04:05 +0800"
+    msg.messageId = "<fixed@example.org>"
+    msg.messageIdDomain = "example.org"
+    msg.mixedBoundary = "mix-fixed"
+    msg.alternativeBoundary = "alt-fixed"
+    msg.relatedBoundary = "rel-fixed"
+    return msg
+end
+
+func header(mail.MessageView view, string key, c_size index=0) as bytes
+    auto status, name, value = view.header(key, index)
+    if status != mail.XMAIL_NEXT_ITEM or value == null then throw RuntimeError "missing header" end
+    return value
+end
+
+func inspect(bytes wire)
+    auto view = mail.MessageView.parse(wire)
+    try
+        assert header(view, "From") == b"Sender <sender@example.org>"
+        assert header(view, "Reply-To") == b"Replies <support@example.org>"
+        assert header(view, "To") == b"Bob <bob@example.org>, Lily <lily@example.org>"
+        assert header(view, "Cc") == b"Copy <copy@example.org>"
+        auto status, name, value = view.header("Bcc")
+        assert status == mail.XMAIL_NEXT_END and name == null and value == null
+        assert header(view, "Subject") == b"=?UTF-8?B?SGVsbG8g5Lit5paH?="
+        assert header(view, "Message-ID") == b"<fixed@example.org>"
+        assert header(view, "Date") == b"Tue, 02 Jan 2024 03:04:05 +0800"
+        assert header(view, "X-Tag") == b"first" and header(view, "X-Tag", c_size(1)) == b"second"
+        assert header(view, "Content-Type") == b"multipart/mixed; boundary=\"mix-fixed\""
+    finally
+        view.close()
+    end
+    auto tree = mail.Tree.parse(wire)
+    try
+        assert tree.partCount == c_size(7)
+        auto root = tree.root()
+        assert root.childCount == c_size(2)
+        auto alt = root.child(c_size(0))
+        assert (alt.mediaSubtype() ?? b"") == b"alternative"
+        assert (alt.child(c_size(0)).data() ?? b"") == b"plain \xe4\xb8\xad\xe6\x96\x87"
+        auto related = alt.child(c_size(1))
+        assert (related.mediaSubtype() ?? b"") == b"related"
+        assert (related.child(c_size(0)).data() ?? b"") == b"<p>hello</p>"
+        auto logo = related.child(c_size(1))
+        assert logo.inline and (logo.data() ?? b"") == b"img"
+        assert (logo.contentId() ?? b"") == b"logo@example.org"
+        auto file = root.child(c_size(1))
+        assert file.attachment and not file.inline
+        assert (file.data() ?? b"") == b"\x00\xff\x01"
+        assert (file.fileName() ?? b"") == b"\xe6\x8a\xa5\xe5\x91\x8a 1.bin"
+    finally
+        tree.close()
+    end
+end
+
+func generated()
+    auto msg = mail.Message()
+    msg.fromAddress = "alice@example.org"
+    msg.bccNames = [""]
+    msg.bccAddresses = ["hidden@example.org"]
+    msg.messageIdDomain = "mail.example.org"
+    msg.text = "hello"
+    msg.wordEncoding = mail.XMAIL_WORD_Q
+    msg.subject = "subject"
+    assert msg.valid()
+    auto view = mail.MessageView.parse(msg.compose())
+    try
+        auto id = mail.charsetToUtf8("UTF-8", header(view, "Message-ID"))
+        auto source, left, right = mail.messageIdParse(id, c_uint(0))
+        assert right == "mail.example.org"
+        assert header(view, "Date").length > 0
+        auto status, name, value = view.header("Bcc")
+        assert status == mail.XMAIL_NEXT_END and value == null
+    finally
+        view.close()
+    end
+end
+
+func main(...) as int
+    auto msg = message()
+    assert msg.valid()
+    auto wire = msg.compose()
+    inspect(wire)
+    // A different Bcc target must never affect the serialized bytes.
+    msg.bccAddresses[0] = "another@example.org"
+    assert wire == msg.compose()
+    auto saved = Buffer(2048)
+    int calls = 0
+    auto written = msg.composeWrite(func(mail.WriteChunk chunk) as bool
+        calls += 1
+        if calls == 1 then
+            assert wire == msg.compose()
+            // Pinned arguments and immutable texts keep the current call stable.
+            msg.fromAddress = "other@example.org"
+            msg.toAddresses = ["other@example.org", "last@example.org"]
+            msg.attachmentData = [b"new", b"other"]
+            msg.headerValues = ["new1", "new2"]
+            msg.html = "<p>new</p>"
+        end
+        return saved.append(chunk.copy())
+    end)
+    assert calls > 20 and int(written) == wire.length and saved.toBytes() == wire
+    assert msg.compose() != wire
+    msg = message()
+    msg.toCount = 1
+    msg.attachmentCount = 0
+    msg.headerCount = 1
+    auto short = mail.MessageView.parse(msg.compose())
+    try
+        assert header(short, "To") == b"Bob <bob@example.org>"
+        auto status, name, value = short.header("X-Tag", c_size(1))
+        assert status == mail.XMAIL_NEXT_END
+    finally
+        short.close()
+    end
+    generated()
+    println("xmail whole message, generated fields, nested MIME and streamed bytes passed")
+    return 0
+end

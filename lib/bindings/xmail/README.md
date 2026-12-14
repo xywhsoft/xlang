@@ -1,6 +1,6 @@
 # xmail 离线邮件练习
 
-这里使用 XRT 的邮件内容模块。当前候选已映射 89 个公开函数中的 61 个，支持读写字段、合并参数、遍历消息、解析 MIME 树、分段组装和增量点号转义。尚未接入网络传输，SMTP、POP3 和 IMAP 将分别作为独立包。旧组合包的调用方还不能切换到这个候选。
+这里使用 XRT 的邮件内容模块。当前候选已映射 89 个公开函数中的 65 个，支持读写字段、合并参数、遍历消息、解析 MIME 树、分段写入、增量点号转义和整封邮件组装。尚未接入网络传输，SMTP、POP3 和 IMAP 将分别作为独立包。旧组合包的调用方还不能切换到这个候选。
 
 ## 从邮件字段到附件
 
@@ -21,6 +21,8 @@ xl run lib/bindings/xmail/examples/limit_tree.xl
 xl run lib/bindings/xmail/examples/build_message.xl
 xl run lib/bindings/xmail/examples/build_multipart.xl
 xl run lib/bindings/xmail/examples/write_dot_stream.xl
+xl run lib/bindings/xmail/examples/compose_message.xl
+xl run lib/bindings/xmail/examples/compose_attachment.xl
 ```
 
 1. [展开字段](examples/compose_header.xl)先验证名称和值，再把折行还原成一行。输出 `Weekly report`。生成的新字段包含末尾的 CRLF。
@@ -37,6 +39,8 @@ xl run lib/bindings/xmail/examples/write_dot_stream.xl
 12. [组装邮件](examples/build_message.xl)依次写主题、空行和正文，用回调收集字节。输出 `message bytes 23`。
 13. [写入并读回附件](examples/build_multipart.xl)为正文和附件分别写字段，再用 MIME 树验证内容。输出 `parts 2`。
 14. [处理跨块换行](examples/write_dot_stream.xl)把 CR 和 LF 拆到两次调用中，观察下一行开头的点号如何转义。输出 `wire bytes 19`。
+15. [填写并组装整封邮件](examples/compose_message.xl)让 XRT 生成日期、消息编号和字段编码，再读回主题。输出 `Hello`。
+16. [流式组装附件](examples/compose_attachment.xl)提供原始字节，交给 XRT 编码并写入分段，最后读回文件名。输出 `sample.bin`。
 
 ## 接口约定
 
@@ -96,11 +100,30 @@ XRT 新分配的结果通过显式指针和长度交给编译器处理所有权�
 
 参见[完整往返](test/stream_contract.xl)、[拒写、重试及回调内关闭](test/stream_failures.xl)和[分配故障与恢复](test/stream_allocations.xl)。
 
+## 整封邮件组装
+
+`Message()` 按 XRT 默认值创建可修改的邮件描述。`fromName` 和 `fromAddress` 表示发件人，`replyToName` 和 `replyToAddress` 表示回复地址。用 `subject`、`text` 和 `html` 填写主题、纯文本和 HTML 正文。编码方式、地址标志和行宽分别由 `wordEncoding`、`addressFlags` 和 `headerLineSize` 控制。
+
+| 数据 | 同一位置的字段 | 数量上限 |
+| --- | --- | --- |
+| 收件人 | `toNames`、`toAddresses` | `toCount` |
+| 抄送 | `ccNames`、`ccAddresses` | `ccCount` |
+| 密送 | `bccNames`、`bccAddresses` | `bccCount` |
+| 附件 | `attachmentFileNames`、`attachmentMediaTypes`、`attachmentContentIds`、`attachmentData`、`attachmentInline` | `attachmentCount` |
+| 自定义字段 | `headerNames`、`headerValues` | `headerCount` |
+
+数量默认为 `-1`，同组数组必须等长。非负值只取不超过上限的公共前缀。缺少显示名或内容编号时，在对应位置提供空字符串。密送地址不写入邮件。空的 `date`、`messageId` 和各级分隔符由 XRT 在组装时按需生成。`messageIdDomain` 留空时从发件人地址推导。比较两次组装的原始字节时，显式指定日期、消息编号以及用到的 `mixedBoundary`、`alternativeBoundary` 和 `relatedBoundary`。
+
+`valid()` 只校验，不生成字段或调用输出回调。内容无效时返回 `false`，若 XRT 提供了诊断，可读取 `validationError`。分隔符不合法时这个字段可能为空。下一次校验会清除先前诊断。数组不等长、数量小于 `-1` 或分配失败等错误会抛出异常。
+
+`compose()` 返回完整字节。`composeWrite(sink)` 在成功时返回写出字节数。回调拒绝或抛错后，先前交给接收方的前缀可能已经生效，重试前先处理这些数据。调用期间不要原地修改输入数组。消息描述由 xlang 管理，无需关闭。参见[嵌套消息及密送测试](test/compose_contract.xl)、[错误和部分输出](test/compose_failures.xl)和[分配故障](test/compose_allocations.xl)。
+
 ## 开发验收
 
 将 `$xl` 指向隔离目录中的编译器，`$xrt` 指向上游 Git 仓库，`$sdk` 指向配套的头文件目录，`$out` 使用新的验收目录。原生包要求编译器旁的 `extlibs/xmail` 尚不存在。不要覆盖旧组合包。
 
 ```powershell
+python tools/generate_xmail_compose.py
 python tools/check_xmail_content.py --xl $xl --source --out "$out/source"
 python tools/stage_xmail_native.py --xrt $xrt --sdk $sdk --host-include "$(Split-Path $xl)/include" --package-root "$(Split-Path $xl)/extlibs" --out "$out/build"
 python tools/check_xmail_content.py --xl $xl --out "$out/native"
@@ -114,4 +137,6 @@ python tools/check_xmail_bench.py --xl $xl --workload stream --linkage static --
 python tools/check_xmail_bench.py --xl $xl --workload stream --linkage dynamic --pairs 21 --warm 128 --out "$out/stream-dynamic"
 python tools/check_xmail_bench.py --xl $xl --workload param --linkage static --pairs 21 --warm 128 --out "$out/param-static"
 python tools/check_xmail_bench.py --xl $xl --workload param --linkage dynamic --pairs 21 --warm 128 --out "$out/param-dynamic"
+python tools/check_xmail_bench.py --xl $xl --workload compose --linkage static --pairs 21 --warm 128 --out "$out/compose-static"
+python tools/check_xmail_bench.py --xl $xl --workload compose --linkage dynamic --pairs 21 --warm 128 --out "$out/compose-dynamic"
 ```

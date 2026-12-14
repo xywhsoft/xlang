@@ -7,7 +7,7 @@
   "artifact": {
     "kind": "source",
     "cSources": ["native/xmail.c", "native/message.c", "native/tree.c", "native/stream.c"],
-    "xlSources": ["src/mail.xl", "src/fields.xl", "src/message.xl", "src/tree.xl", "src/stream.xl"],
+    "xlSources": ["src/mail.xl", "src/fields.xl", "src/message.xl", "src/tree.xl", "src/stream.xl", "src/compose.xl"],
     "includeDirs": ["include"],
     "xrtModules": [
       "XRT_MODULE_CORE", "XRT_MODULE_VALUE", "XRT_MODULE_UNICODE", "XRT_MODULE_CODEC_BASE64",

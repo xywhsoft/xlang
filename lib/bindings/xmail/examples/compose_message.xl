@@ -1,0 +1,27 @@
+import "xmail" as mail
+
+func main(...) as int
+    // 填写发件人、收件人和正文。每个收件人的显示名与地址按位置对应。
+    auto msg = mail.Message()
+    msg.fromAddress = "alice@example.org"
+    msg.toNames = ["Bob"]
+    msg.toAddresses = ["bob@example.org"]
+    msg.subject = "Hello"
+    msg.text = "Lunch at noon?"
+    // 日期和消息编号留空，由库在组装时生成。
+    assert msg.valid()
+    auto wire = msg.compose()
+
+    // 读回主题。此例只在内存中组装邮件，不会发送。
+    auto view = mail.MessageView.parse(wire)
+    try
+        auto status, name, value = view.header("Subject")
+        assert status == mail.XMAIL_NEXT_ITEM
+        auto subject = mail.wordDecode(mail.charsetToUtf8("UTF-8", value ?? b""), c_uint(0))
+        assert subject == "Hello"
+        println(subject)
+    finally
+        view.close()
+    end
+    return 0
+end

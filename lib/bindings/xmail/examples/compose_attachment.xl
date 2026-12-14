@@ -1,0 +1,33 @@
+import "xmail" as mail
+
+func main(...) as int
+    auto msg = mail.Message()
+    msg.fromAddress = "alice@example.org"
+    msg.toNames = ["Bob"]
+    msg.toAddresses = ["bob@example.org"]
+    msg.text = "See attachment."
+
+    // 同一位置的五项描述一份附件。普通附件不需要内容编号。
+    msg.attachmentFileNames = ["sample.bin"]
+    msg.attachmentMediaTypes = ["application/octet-stream"]
+    msg.attachmentContentIds = [""]
+    msg.attachmentData = [b"\x00\x01\x02"]
+    msg.attachmentInline = [false]
+
+    // 回调只在当前调用中有效。要保存每一段，先复制到缓冲区。
+    auto wire = Buffer(1024)
+    auto written = msg.composeWrite(func(mail.WriteChunk chunk) as bool
+        return wire.append(chunk.copy())
+    end)
+    auto source = wire.toBytes()
+    assert int(written) == source.length
+    auto tree = mail.Tree.parse(source)
+    try
+        auto file = tree.root().child(c_size(1))
+        assert file.attachment and (file.data() ?? b"") == b"\x00\x01\x02"
+        println(mail.charsetToUtf8("UTF-8", file.fileName() ?? b""))
+    finally
+        tree.close()
+    end
+    return 0
+end

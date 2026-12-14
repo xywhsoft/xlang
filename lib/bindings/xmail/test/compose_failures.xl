@@ -1,0 +1,155 @@
+import "xmail" as mail
+
+func simple() as mail.Message
+    auto msg = mail.Message()
+    msg.fromAddress = "sender@example.org"
+    msg.toNames = ["Bob"]
+    msg.toAddresses = ["bob@example.org"]
+    msg.text = "Hello"
+    msg.date = "Tue, 02 Jan 2024 03:04:05 +0800"
+    msg.messageId = "<fixed@example.org>"
+    return msg
+end
+
+func rejected()
+    for k in range(10)
+        auto msg = simple()
+        if k == 0 then msg.fromAddress = "invalid" end
+        if k == 1 then msg.toCount = 0 end
+        if k == 2 then msg.date = "yesterday" end
+        if k == 3 then msg.messageId = "<missing-domain>" end
+        if k == 4 then msg.relatedBoundary = "bad\r\nboundary" end
+        if k == 5 then msg.replyToName = "No address" end
+        if k == 6 then msg.wordEncoding = c_uint(33) end
+        if k == 7 then msg.addressFlags = c_uint(4096) end
+        if k == 8 then
+            msg.headerNames = ["Bcc"]
+            msg.headerValues = ["private@example.org"]
+        end
+        if k == 9 then
+            msg.attachmentFileNames = ["a"]
+            msg.attachmentMediaTypes = ["broken"]
+            msg.attachmentContentIds = [""]
+            msg.attachmentData = [b"data"]
+            msg.attachmentInline = [false]
+        end
+        assert not msg.valid()
+        auto reason = msg.validationError
+        // XRT's boundary predicate returns plain false without a diagnostic.
+        if k == 4 then
+            assert reason == null
+        else
+            if reason == null then throw RuntimeError "expected diagnostic" end
+            assert reason.domain == "xrt.mail"
+            if k == 0 then assert reason.code == mail.XMAIL_ERROR_ADDRESS end
+        end
+        int calls = 0
+        int failed = 0
+        try
+            msg.composeWrite(func(mail.WriteChunk chunk) as bool
+                calls += 1
+                return true
+            end)
+        catch Error failure
+            if reason != null then
+                assert failure.domain == reason.domain and failure.code == reason.code
+            else
+                assert k == 4 and failure.domain == "xlang.foreign"
+            end
+            failed += 1
+        end
+        try
+            msg.compose()
+        catch Error failure
+            if reason != null then
+                assert failure.domain == reason.domain and failure.code == reason.code
+            else
+                assert k == 4 and failure.domain == "xlang.foreign"
+            end
+            failed += 1
+        end
+        assert calls == 0 and failed == 2
+        if k == 0 then
+            msg.fromAddress = "fixed@example.org"
+            assert msg.valid() and msg.validationError == null
+        end
+    end
+end
+
+func shape()
+    for k in range(6)
+        auto msg = simple()
+        if k == 0 then msg.toNames = [] end
+        if k == 1 then msg.ccAddresses = ["one@example.org"] end
+        if k == 2 then msg.bccNames = ["hidden"] end
+        if k == 3 then msg.attachmentInline = [true] end
+        if k == 4 then msg.headerValues = ["unexpected"] end
+        if k == 5 then msg.toCount = -2 end
+        int failed = 0
+        try
+            msg.valid()
+        catch Error failure
+            assert failure.domain == "xrt.core"
+            failed += 1
+        end
+        try
+            msg.compose()
+        catch Error failure
+            assert failure.domain == "xrt.core"
+            failed += 1
+        end
+        assert failed == 2 and msg.validationError == null
+    end
+end
+
+class Output
+    int calls = 0
+    mail.WriteChunk? last = null
+    Buffer prefix = Buffer(80)
+end
+
+func sinks()
+    auto msg = simple()
+    auto expected = msg.compose()
+    for k in range(3)
+        auto out = Output()
+        bool failed = false
+        try
+            msg.composeWrite(func(mail.WriteChunk chunk) as bool
+                out.calls += 1
+                out.last = chunk
+                if out.calls == 1 then return out.prefix.append(chunk.copy()) end
+                if k == 0 then return false end
+                if k == 1 then throw RuntimeError "mail writer stopped" end
+                msg.toAddresses[0] = "changed@example.org"
+                return true
+            end)
+        catch Error failure
+            if k == 0 then assert failure.domain == "xrt.mail" and failure.code == mail.XMAIL_ERROR_CALLBACK end
+            if k == 1 then assert failure.domain == "xlang" and failure.message == "mail writer stopped" end
+            if k == 2 then assert failure.domain == "xrt.core" end
+            failed = true
+        end
+        assert failed and out.calls == 2
+        assert out.prefix.toBytes() == b"Date: Tue, 02 Jan 2024 03:04:05 +0800\r\n"
+        auto last = out.last
+        if last == null then throw RuntimeError "missing chunk" end
+        bool expired = false
+        try
+            last.copy()
+        catch Error
+            expired = true
+        end
+        assert expired
+        msg.toAddresses[0] = "bob@example.org"
+        assert msg.compose() == expected
+    end
+end
+
+func main(...) as int
+    rejected()
+    shape()
+    sinks()
+    println("xmail composition validation, pinned inputs and partial output passed")
+    return 0
+end

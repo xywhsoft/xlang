@@ -1,0 +1,108 @@
+import "xmail" as mail
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+extern "xmemdebugsnapshot" struct HeapSnapshot @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heapSnapshot() as HeapSnapshot
+
+func exercise(mail.Message msg)
+    if not msg.valid() then throw RuntimeError "valid input rejected" end
+    auto wire = msg.compose()
+    int total = 0
+    auto written = msg.composeWrite(func(mail.WriteChunk part) as bool
+        total += int(part.size)
+        return true
+    end)
+    assert int(written) == total and total == wire.length
+end
+
+func failures(mail.Message msg)
+    bool success = false
+    for budget in range(256)
+        bool failed = false
+        bool injected = false
+        assert failAfter(uint64(budget))
+        try
+            exercise(msg)
+        catch Error
+            failed = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert failed == injected
+        if not failed then
+            assert budget >= 6
+            success = true
+            break
+        end
+        // The same arrays must be writable after every rollback.
+        msg.attachmentData[0] = b"\x00\x01"
+        msg.toAddresses[0] = "to@example.org"
+        exercise(msg)
+    end
+    assert success
+end
+
+func main(...) as int
+    auto msg = mail.Message()
+    msg.fromAddress = "from@example.org"
+    msg.toNames = ["To"]
+    msg.toAddresses = ["to@example.org"]
+    msg.ccNames = ["Copy"]
+    msg.ccAddresses = ["copy@example.org"]
+    msg.bccNames = ["Private"]
+    msg.bccAddresses = ["private@example.org"]
+    msg.headerNames = ["X-Project"]
+    msg.headerValues = ["test"]
+    msg.text = "text"
+    msg.html = "<p>html</p>"
+    msg.subject = "邮件"
+    msg.attachmentFileNames = ["附件.bin"]
+    msg.attachmentMediaTypes = ["application/octet-stream"]
+    msg.attachmentContentIds = [""]
+    msg.attachmentData = [b"\x00\x01"]
+    msg.attachmentInline = [false]
+    msg.date = "Tue, 02 Jan 2024 03:04:05 +0800"
+    msg.messageId = "<test@example.org>"
+    msg.mixedBoundary = "mix-fixed"
+    msg.alternativeBoundary = "alt-fixed"
+    exercise(msg)
+    failures(msg)
+    auto start = heapSnapshot()
+    for run in range(8)
+        failures(msg)
+    end
+    auto finish = heapSnapshot()
+    assert start.Enabled and finish.Enabled
+    assert finish.AllocCount > start.AllocCount
+    assert finish.LiveCount == start.LiveCount and finish.LiveBytes == start.LiveBytes
+    assert finish.DoubleFreeCount == start.DoubleFreeCount and finish.InvalidFreeCount == start.InvalidFreeCount
+    assert finish.OverflowCount == start.OverflowCount and finish.UnderflowCount == start.UnderflowCount
+    assert finish.UseAfterFreeCount == start.UseAfterFreeCount
+    println("xmail composition allocation recovery passed")
+    return 0
+end

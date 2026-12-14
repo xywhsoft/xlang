@@ -13,6 +13,7 @@ import re
 import subprocess
 
 from check_xjwt import ROOT, run, sha256
+from generate_xmail_compose import descriptor, generate
 from inventory_xrt_extlibs import BASELINE, DEFAULT_OUT, inventory, render
 from snapshot_xrt_extlibs import read_blobs
 from stage_xjwt_dynamic import write_text, xrt_imports
@@ -97,14 +98,39 @@ def stream_mapping(table, source, adapter):
         r'xl6MailBuilderPolicy\s*=\s*\{[^}]*\.TraceRaw\s*=\s*traceBuilder\b',
         r'traceBuilder\([^;{]*\)\s*\{[^}]*visit\(builder->Owner.reference, user\)',
         r'xrtMailBuilderInit\(&builder->Native, writeBuilderChunk, builder\)',
-        r'xrtMailDotWriterWrite\(writer, data, deliverChunk, &target\)',
-        r'xrtMailDotWriterFinish\(writer, deliverChunk, &target\)',
+        r'xrtMailDotWriterWrite\(writer, data, xl6MailDeliverChunk, &target\)',
+        r'xrtMailDotWriterFinish\(writer, xl6MailDeliverChunk, &target\)',
+        r'xl6MailDeliverChunk\([^;{]*\)\s*\{[^}]*sink->Write\(&data, sink->Context\)',
+        r'xrtMailComposeWrite\(message, xl6MailDeliverChunk, &sink, written\)',
     ):
         if not re.search(pattern, adapter, re.S):
             raise ValueError(f"invalid stream callback adapter: {pattern}")
     return {"xmailwriteproc": {"declaration": callback[0]["declaration"], "binding": "WriteProc",
                                "borrowed": "WriteChunk", "retained": ["Builder.init"],
-                               "synchronous": ["DotWriter.write", "DotWriter.finish"]}}
+                               "synchronous": ["DotWriter.write", "DotWriter.finish", "Message.composeWrite"]}}
+
+
+def composition_mapping(table, source, adapter):
+    if source.count(generate(table)) != 1:
+        raise ValueError("stale message composition declarations")
+    paths, *_ = descriptor(table)
+    for symbol, call in (
+        ("xl6MailMessageInit", "xrtMailMessageInit(&message)"),
+        ("xl6MailCompose", "xrtMailCompose(message, size)"),
+        ("xl6MailComposeWrite", "xrtMailComposeWrite(message, xl6MailDeliverChunk, &sink, written)"),
+    ):
+        body = re.search(rf"\b{symbol}\([^;{{]+\)\s*\{{(.*?)^\}}", adapter, re.M | re.S)
+        if not body or call not in body[1]:
+            raise ValueError(f"wrong native composition call in {symbol}")
+    methods = {
+        "xrtMailMessageInit": ("Message.create", "native defaults and empty managed inputs"),
+        "xrtMailMessageValid": ("Message.valid", "direct predicate preserving mail validation errors"),
+        "xrtMailCompose": ("Message.compose", "adopt XRT bytes and length"),
+        "xrtMailComposeWrite": ("Message.composeWrite", "synchronous callback with success-only byte count"),
+    }
+    if methods.keys() - table["functions"].keys():
+        raise ValueError("missing upstream message composition function")
+    return {key: {"members": {member: kind}} for key, (member, kind) in methods.items()}, paths
 
 
 def language_mapping(table):
@@ -113,7 +139,8 @@ def language_mapping(table):
     adapter = "\n".join(p.read_text(encoding="utf8") for p in sorted((PACKAGE / "include").glob("*.h")))
     adapter += "\n" + "\n".join((PACKAGE / f).read_text(encoding="utf8") for f in artifact["cSources"])
     callbacks = stream_mapping(table, source, adapter)
-    mapping, constants, fields = {}, {}, {}
+    mapping, paths = composition_mapping(table, source, adapter)
+    constants, fields = {}, {}
     owner = ""
     for raw in source.splitlines():
         line = raw.strip()
@@ -239,7 +266,7 @@ def language_mapping(table):
 
     if not constants or not mapping or mapping.keys() & NETWORK:
         raise ValueError("incomplete or out-of-scope offline surface")
-    return mapping, constants, fields, callbacks
+    return mapping, constants, fields, callbacks, paths
 
 
 def resident_symbols():
@@ -250,7 +277,7 @@ def audit(xrt, sdk, out):
     out.mkdir(parents=True, exist_ok=False)
     lock, tables = locked_inputs(xrt, out)
     resident = resident_symbols()
-    mapping, constants, fields, callbacks = language_mapping(tables["xmail"])
+    mapping, constants, fields, callbacks, paths = language_mapping(tables["xmail"])
     env = dict(os.environ)
     flags = ["gcc", "-std=gnu11", "-Wall", "-Wextra", "-Werror", "-O2", "-I", sdk]
     proof = {"revision": lock["revision"], "sdkSha256": sha256(sdk / "xrt.h"), "hostSha256": sha256(HOST),
@@ -299,7 +326,8 @@ def audit(xrt, sdk, out):
     if missing := imports - resident:
         raise ValueError(f"offline object lacks resident symbols: {sorted(missing)}")
     proof["offline"] = {"exports": sorted(public), "resident": sorted(imports), "objectSha256": digest,
-                        "mapping": mapping, "constants": constants, "viewFields": fields, "callbacks": callbacks}
+                        "mapping": mapping, "constants": constants, "viewFields": fields, "callbacks": callbacks,
+                        "messageInputs": paths}
     path = out / "report.json"
     write_text(path, json.dumps(proof, indent=2, sort_keys=True) + "\n")
     return path

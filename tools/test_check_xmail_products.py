@@ -30,8 +30,13 @@ class MailSurfaceTests(unittest.TestCase):
         path.write_text(source.replace(before, after, 1), encoding="utf8")
 
     def test_coverage_counts_upstream_names_once(self):
-        mapping, constants, fields, callbacks = mail.language_mapping(self.table)
-        self.assertEqual((len(self.table["functions"]), len(mapping), len(constants)), (89, 61, 57))
+        mapping, constants, fields, callbacks, inputs = mail.language_mapping(self.table)
+        self.assertEqual((len(self.table["functions"]), len(mapping), len(constants)), (89, 65, 57))
+        self.assertEqual(len(inputs), 34)
+        self.assertEqual(inputs["Attachments[].Data"], "attachmentData")
+        self.assertEqual(inputs["To[].Address"], "toAddresses")
+        self.assertEqual(inputs["BccCount"], "bccCount")
+        self.assertEqual(set(mapping["xrtMailMessageInit"]["members"]), {"Message.create"})
         self.assertEqual((len(fields), sum(map(len, fields.values()))), (11, 83))
         self.assertEqual(set(mapping["xrtMailParamFind"]["members"]), {"Param.find"})
         self.assertEqual(fields["Param"]["charset"], "Charset")
@@ -39,7 +44,8 @@ class MailSurfaceTests(unittest.TestCase):
         self.assertEqual(fields["WriteChunk"]["copy"], "Data,Size")
         self.assertEqual(fields["Builder"]["tail"], "Tail,TailSize")
         self.assertEqual(callbacks["xmailwriteproc"]["retained"], ["Builder.init"])
-        self.assertEqual(callbacks["xmailwriteproc"]["synchronous"], ["DotWriter.write", "DotWriter.finish"])
+        self.assertEqual(callbacks["xmailwriteproc"]["synchronous"],
+                         ["DotWriter.write", "DotWriter.finish", "Message.composeWrite"])
         self.assertEqual(mapping["xrtMailBuilderBody"]["members"]["Builder.body"], "direct")
         self.assertEqual(fields["Part"]["child"], "Children")
         self.assertEqual(fields["Part"]["mediaParameters"], "ContentType.Parameters")
@@ -116,6 +122,21 @@ class MailSurfaceTests(unittest.TestCase):
     def test_param_data_must_outlive_the_owner(self):
         self.mutate("native/message.c", "return xrtValueRetain(owner->Data);", "return owner->Data;")
         with patch.object(mail, "PACKAGE", self.package), self.assertRaisesRegex(ValueError, "data getter"):
+            mail.language_mapping(self.table)
+
+    def test_composition_columns_must_match(self):
+        self.mutate("src/compose.xl", '0,"Bcc","BccCount"', '0,"Cc","CcCount"')
+        with patch.object(mail, "PACKAGE", self.package), self.assertRaisesRegex(ValueError, "composition declarations"):
+            mail.language_mapping(self.table)
+
+    def test_compose_write_requires_output_count(self):
+        self.mutate("include/xlang_xmail_compose.h", "&sink, written", "&sink, NULL")
+        with patch.object(mail, "PACKAGE", self.package), self.assertRaisesRegex(ValueError, "callback adapter"):
+            mail.language_mapping(self.table)
+
+    def test_compose_must_call_native_initializer(self):
+        self.mutate("include/xlang_xmail_compose.h", "xrtMailMessageInit(&message)", "message = (xmailmessage){0}")
+        with patch.object(mail, "PACKAGE", self.package), self.assertRaisesRegex(ValueError, "composition call"):
             mail.language_mapping(self.table)
 
 

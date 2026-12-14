@@ -1,0 +1,96 @@
+import "xmail" as mail
+
+extern "MailHeap" struct Heap @header("reference.h")
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xmailBenchHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Heap
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+extern "xmailBenchValidateMessage" @header("compose_reference.h") @no_raise func validate(c_int count) as bool
+extern "xmailBenchCompose" @header("compose_reference.h") @no_raise func compose(c_int count) as bool
+extern "xmailBenchComposeWrite" @header("compose_reference.h") @no_raise func stream(c_int count) as bool
+extern "xmailBenchWireEqual" @header("compose_reference.h") @no_raise @c_bytes_view(0) func same(bytes wire) as bool
+
+func message() as mail.Message
+    auto msg = mail.Message()
+    msg.fromName = "Sender"
+    msg.fromAddress = "sender@example.org"
+    msg.replyToName = "Replies"
+    msg.replyToAddress = "support@example.org"
+    msg.toNames = ["Bob", "Lily"]
+    msg.toAddresses = ["bob@example.org", "lily@example.org"]
+    msg.ccNames = ["Copy"]
+    msg.ccAddresses = ["copy@example.org"]
+    msg.bccNames = ["Hidden"]
+    msg.bccAddresses = ["hidden@example.org"]
+    msg.subject = "Hello 中文"
+    msg.text = "plain 中文"
+    msg.html = "<p>hello</p>"
+    msg.attachmentFileNames = ["logo.png", "报告 1.bin"]
+    msg.attachmentMediaTypes = ["image/png", "application/octet-stream"]
+    msg.attachmentContentIds = ["logo@example.org", ""]
+    msg.attachmentData = [b"img", b"\x00\xff\x01"]
+    msg.attachmentInline = [true, false]
+    msg.headerNames = ["X-Tag", "X-Tag"]
+    msg.headerValues = ["first", "second"]
+    msg.date = "Tue, 02 Jan 2024 03:04:05 +0800"
+    msg.messageId = "<fixed@example.org>"
+    msg.messageIdDomain = "example.org"
+    msg.mixedBoundary = "mix-fixed"
+    msg.alternativeBoundary = "alt-fixed"
+    msg.relatedBoundary = "rel-fixed"
+    return msg
+end
+
+func measure(bool native, bool check, bool write, int count)
+    auto before = heap()
+    c_double start = now()
+    if native then
+        if check then
+            assert validate(c_int(count))
+        elseif write then
+            assert stream(c_int(count))
+        else
+            assert compose(c_int(count))
+        end
+    else
+        auto msg = message()
+        if check then
+            for i in range(count)
+                assert msg.valid()
+            end
+        elseif write then
+            for i in range(count)
+                int total = 0
+                auto size = msg.composeWrite(func(mail.WriteChunk chunk) as bool
+                    total += int(chunk.size)
+                    return true
+                end)
+                assert int(size) == total and total == 1194
+            end
+        else
+            for i in range(count)
+                assert msg.compose().length == 1194
+            end
+        end
+    end
+    c_double elapsed = now() - start
+    auto after = heap()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    assert args[3] == "valid" or args[3] == "owned" or args[3] == "stream"
+    int count = int(args[2])
+    assert count >= 1 and count <= 1000
+    bool native = args[1] == "c"
+    bool check = args[3] == "valid"
+    bool write = args[3] == "stream"
+    measure(native, check, write, 1)
+    measure(native, check, write, count)
+    assert same(message().compose())
+    return 0
+end

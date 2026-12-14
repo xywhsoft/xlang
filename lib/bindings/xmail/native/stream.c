@@ -2,21 +2,10 @@
 
 /* The upstream writer stores only the CRLF state. Keep the synchronous
  * sink on the caller stack and expose each view just for its callback. */
-typedef struct MailSink {
-    XL6MailWrite Write;
-    void* Context;
-} MailSink;
-
 typedef struct MailDotOwner {
     xmaildotwriter Native;
     bool Busy;
 } MailDotOwner;
-
-static bool deliverChunk(xbytesview data, void* context)
-{
-    const MailSink* sink = context;
-    return sink->Write(&data, sink->Context);
-}
 
 int xl6MailDotWriterInit(xmaildotwriter** output)
 {
@@ -53,8 +42,8 @@ bool xl6MailDotWriterWrite(xmaildotwriter* writer, xbytesview data, XL6MailWrite
 {
     MailDotOwner* owner = (MailDotOwner*)writer;
     if (!enterWriter(owner)) return false;
-    MailSink target = {sink, context};
-    bool ok = xrtMailDotWriterWrite(writer, data, deliverChunk, &target);
+    XL6MailSink target = {sink, context};
+    bool ok = xrtMailDotWriterWrite(writer, data, xl6MailDeliverChunk, &target);
     owner->Busy = false;
     return ok;
 }
@@ -63,8 +52,8 @@ bool xl6MailDotWriterFinish(xmaildotwriter* writer, XL6MailWrite sink, void* con
 {
     MailDotOwner* owner = (MailDotOwner*)writer;
     if (!enterWriter(owner)) return false;
-    MailSink target = {sink, context};
-    bool ok = xrtMailDotWriterFinish(writer, deliverChunk, &target);
+    XL6MailSink target = {sink, context};
+    bool ok = xrtMailDotWriterFinish(writer, xl6MailDeliverChunk, &target);
     owner->Busy = false;
     return ok;
 }
@@ -73,7 +62,7 @@ bool xl6MailDotWriterFinish(xmaildotwriter* writer, XL6MailWrite sink, void* con
  * callback address and context across calls, so the owner keeps one reference. */
 typedef struct MailBuilderOwner {
     xmailbuilder Native;
-    MailSink Sink;
+    XL6MailSink Sink;
     XL6MailWriteOwner Owner;
 } MailBuilderOwner;
 
@@ -103,7 +92,7 @@ int xl6MailBuilderInit(XL6MailWrite sink, void* context, const XL6MailWriteOwner
         xrtFree(builder);
         return -1;
     }
-    builder->Sink = (MailSink){sink, context};
+    builder->Sink = (XL6MailSink){sink, context};
     builder->Owner = *owner;
     *output = &builder->Native;
     return 0;

@@ -5,6 +5,19 @@
 #include <__xl_runtime/xl6_foreign_view.h>
 
 typedef bool (*XL6MailWrite)(const xbytesview*, void*);
+
+/* XRT passes its view by value. Borrow the address only during this callback. */
+typedef struct XL6MailSink {
+    XL6MailWrite Write;
+    void* Context;
+} XL6MailSink;
+
+static inline bool xl6MailDeliverChunk(xbytesview data, void* context)
+{
+    const XL6MailSink* sink = context;
+    return sink->Write(&data, sink->Context);
+}
+
 typedef struct XL6MailWriteOwner {
     xrtownershipref reference;
     bool (*Hold)(const void*);
