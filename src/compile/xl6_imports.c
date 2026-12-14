@@ -29,6 +29,7 @@ typedef struct XL6_ImportNamespace {
 } XL6_ImportNamespace;
 
 typedef struct XL6_ImportSymbolTable {
+    XL6_ParseCache* parseCache;
     XL6_ImportSymbol* items;
     size_t count;
     XL6_ImportNamespace* namespaces;
@@ -1460,7 +1461,7 @@ static void xl6ImportsDropDuplicateImportedDecls(XL6_AstNode* dstRoot, XL6_AstNo
     }
     if ( !srcRoot->childCount || !dstRoot->childCount ) return;
     xmap names = {0};
-    int indexed = xl6ImportsIndexDecls(&names, dstRoot);
+    int indexed = -1;
     size_t kept = 0;
     for ( i = 0; i < srcRoot->childCount; ++i ) {
         XL6_AstNode* child = srcRoot->children[i];
@@ -1472,6 +1473,9 @@ static void xl6ImportsDropDuplicateImportedDecls(XL6_AstNode* dstRoot, XL6_AstNo
          * repeated code; namespaces distinguish separate imports of one file. */
         int duplicate = 0;
         if ( xl6ImportsIsInternalImportName(declName) ) {
+            /* Most manifest files only add their own declarations. Index
+             * the accumulated module only when merging an imported one. */
+            if ( indexed < 0 ) indexed = xl6ImportsIndexDecls(&names, dstRoot);
             if ( indexed ) duplicate = xl6ImportsHasDecl(&names, declName);
             else {
                 /* This merge cannot signal allocation failure. */
@@ -1485,7 +1489,9 @@ static void xl6ImportsDropDuplicateImportedDecls(XL6_AstNode* dstRoot, XL6_AstNo
             srcRoot->children[kept++] = child;
     }
     srcRoot->childCount = kept;
-    xrtMapUnit(&names);
+    /* XRT reports an invalid state for a never-initialized map. A partial
+     * index still owns its buckets even if population fell back to scans. */
+    if ( indexed >= 0 ) xrtMapUnit(&names);
 }
 
 static int xl6ImportsIsInternalImportName(const char* name)
@@ -2368,7 +2374,8 @@ static int xl6ImportsResolveSourcePath(const XL6_ImportDeps* deps, const char* s
 }
 
 static int xl6ImportsExpandModuleWithFiles(XL6_AstNode* root, const char* sourcePath,
-    XL6_DiagList* diags, XL6_ImportDeps* deps, XL6_PackageStringList* fileNamespaces);
+    XL6_DiagList* diags, XL6_ImportDeps* deps, XL6_PackageStringList* fileNamespaces,
+    XL6_ParseCache* parseCache);
 
 static const char* xl6ImportsDirectSourceIdentity(XL6_ImportDeps* deps, const char* path,
     char* ns, size_t nsSize)
@@ -2416,7 +2423,8 @@ static int xl6ImportsMergeSourceFile(
     ok = xl6SourceOverlayParse(deps ? deps->sourceOverlay : NULL, sourcePath, &result);
     if ( ok ) ok = xl6AstBindSourceNamespace(result.root, ns);
     if ( ok ) {
-        ok = xl6ImportsExpandModuleWithFiles(result.root, sourcePath, diags, deps, &fileNamespaces);
+        ok = xl6ImportsExpandModuleWithFiles(result.root, sourcePath, diags, deps, &fileNamespaces,
+                                            symbols->parseCache);
     }
     if ( ok ) {
         ok = xl6ImportsPrepareSourceModule(result.root, ns, visibleNs, &fileNamespaces, symbols, diags);
@@ -2471,10 +2479,14 @@ static int xl6ImportsMergeManifestSourcesAsModule(
         }
         initialDiagCount = diags != NULL ? diags->count : 0;
         xl6ParseResultInit(&result);
-        ok = xl6SourceOverlayParse(deps ? deps->sourceOverlay : NULL, path, &result);
+        if ( symbols->parseCache )
+            ok = xl6ParseFileCached(path, &result, symbols->parseCache);
+        else
+            ok = xl6SourceOverlayParse(deps->sourceOverlay, path, &result);
         if ( ok ) ok = xl6AstBindSourceNamespace(result.root, ns);
         if ( ok ) {
-            ok = xl6ImportsExpandModuleWithFiles(result.root, path, diags, deps, &fileNamespaces);
+            ok = xl6ImportsExpandModuleWithFiles(result.root, path, diags, deps, &fileNamespaces,
+                                                symbols->parseCache);
         }
         if ( ok && result.root != NULL ) {
             /*
@@ -3214,15 +3226,17 @@ static int xl6ImportsRewriteNamespaceRefs(
 
 int xl6ImportsExpandModule(XL6_AstNode* root, const char* sourcePath, XL6_DiagList* diags, XL6_ImportDeps* deps)
 {
-    return xl6ImportsExpandModuleWithFiles(root, sourcePath, diags, deps, NULL);
+    return xl6ImportsExpandModuleWithFiles(root, sourcePath, diags, deps, NULL, NULL);
 }
 
 static int xl6ImportsExpandModuleWithFiles(XL6_AstNode* root, const char* sourcePath,
-    XL6_DiagList* diags, XL6_ImportDeps* deps, XL6_PackageStringList* fileNamespaces)
+    XL6_DiagList* diags, XL6_ImportDeps* deps, XL6_PackageStringList* fileNamespaces,
+    XL6_ParseCache* parseCache)
 {
     XL6_ImportDeps localDeps;
     XL6_ImportSymbolTable symbols;
     XL6_ImportNameMap directImports = {0};
+    XL6_ParseCache branchCache = {0};
     char* activeSource;
     size_t i;
     size_t initialCount;
@@ -3283,6 +3297,19 @@ static int xl6ImportsExpandModuleWithFiles(XL6_AstNode* root, const char* source
     ++deps->nativeFeatureDepth;
     xl6ImportsAddSourceCompanionC(sourcePath, deps);
     xl6ImportsSymbolTableInit(&symbols);
+    /* Allocate snapshots only below a fork in the import graph. Observed
+     * sources and completion queries must still visit the overlay reader. */
+    const XL6_SourceOverlay* overlay = deps->sourceOverlay;
+    if ( !parseCache && (!overlay || (!overlay->count && !overlay->report && !overlay->completionQuery)) ) {
+        int imports = 0;
+        for ( i = 0; i < root->childCount; ++i ) {
+            if ( root->children[i] && root->children[i]->kind == XL6_AST_IMPORT && ++imports == 2 ) {
+                parseCache = &branchCache;
+                break;
+            }
+        }
+    }
+    symbols.parseCache = parseCache;
     ok = xl6ImportsNameMapInit(&directImports);
     /* Keep diagnosing later imports even after a previous one failed. */
     initialCount = ok ? root->childCount : 0;
@@ -3350,13 +3377,13 @@ static int xl6ImportsExpandModuleWithFiles(XL6_AstNode* root, const char* source
             xrtFree(canonicalNs);
         }
     }
-    if ( ok ) {
+    if ( ok && xrtMapCount(&directImports) ) {
         ok = xl6ImportsRewriteInitialChildren(root, initialCount, &directImports);
     }
     if ( ok ) {
         ok = xl6ImportsMoveAppendedChildrenBeforeBody(root, initialCount, diags);
     }
-    if ( ok ) {
+    if ( ok && symbols.namespaceCount ) {
         ok = xl6ImportsRewriteNamespaceRefs(root, &symbols, diags);
     }
     if (ok && deps->nativeFeatureDepth == 1)
@@ -3368,6 +3395,7 @@ static int xl6ImportsExpandModuleWithFiles(XL6_AstNode* root, const char* source
     --deps->nativeFeatureDepth;
     xrtMapUnit(&directImports);
     xl6ImportsSymbolTableFree(&symbols);
+    xl6ParseCacheFree(&branchCache);
     if ( activeSourcePushed ) {
         xl6ImportsStringListPop(&deps->activeSources);
     }

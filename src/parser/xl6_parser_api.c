@@ -1289,7 +1289,7 @@ static int xl6ParserMultilineAnonBodyStart(
 static int xl6ParserInsertAnonBlockSeparators(XL6_ParseTokenStream* stream)
 {
     XL6_ParseTokenStream rewritten;
-    unsigned char* insertBefore;
+    unsigned char* insertBefore = NULL;
     size_t i;
     int paren;
     int bracket;
@@ -1298,11 +1298,6 @@ static int xl6ParserInsertAnonBlockSeparators(XL6_ParseTokenStream* stream)
     if ( stream == NULL || stream->count == 0 ) {
         return 1;
     }
-    insertBefore = (unsigned char*)xrtCalloc(stream->count, sizeof(unsigned char));
-    if ( insertBefore == NULL ) {
-        return 0;
-    }
-
     paren = 0;
     bracket = 0;
     brace = 0;
@@ -1333,6 +1328,10 @@ static int xl6ParserInsertAnonBlockSeparators(XL6_ParseTokenStream* stream)
                      kind != XL6_TK_SEP && kind != XL6_TK_EOF &&
                      stream->tokens[j - 1].endLine < stream->tokens[j].startLine &&
                      scanParen == baseParen && scanBracket == baseBracket && scanBrace == baseBrace ) {
+                    if ( !insertBefore ) {
+                        insertBefore = (unsigned char*)xrtCalloc(stream->count, sizeof(unsigned char));
+                        if ( !insertBefore ) return 0;
+                    }
                     insertBefore[j] = 1;
                 }
 
@@ -1355,6 +1354,7 @@ static int xl6ParserInsertAnonBlockSeparators(XL6_ParseTokenStream* stream)
         xl6ParserDelimiterStep(&stream->tokens[i], &paren, &bracket, &brace);
     }
 
+    if ( !insertBefore ) return 1;
     xl6ParseTokenStreamInit(&rewritten);
     for ( i = 0; i < stream->count; ++i ) {
         if ( insertBefore[i] ) {
@@ -1511,15 +1511,13 @@ static int xl6ParserQualifiedDeclTypeEnd(
     return 0;
 }
 
-static int xl6ParserRewriteQualifiedDeclTypes(XL6_ParseTokenStream* stream)
+static void xl6ParserRewriteQualifiedDeclTypes(XL6_ParseTokenStream* stream)
 {
-    XL6_ParseTokenStream rewritten;
+    size_t written = 0;
     size_t i;
 
-    if ( stream == NULL ) {
-        return 0;
-    }
-    xl6ParseTokenStreamInit(&rewritten);
+    /* The recognizer only looks forward. Fold in place, leaving the unread
+     * suffix and the classification of all other tokens intact. */
     for ( i = 0; i < stream->count; ++i ) {
         size_t end;
 
@@ -1531,23 +1529,16 @@ static int xl6ParserRewriteQualifiedDeclTypes(XL6_ParseTokenStream* stream)
             token.endOffset = last->endOffset;
             token.endLine = last->endLine;
             token.endColumn = last->endColumn;
-            if ( !xl6ParseTokenStreamAppend(&rewritten, &token) ) {
-                xl6ParseTokenStreamFree(&rewritten);
-                return 0;
-            }
-            rewritten.parserKinds[rewritten.count - 1] = XL6PG_QUALIFIED_TYPE;
+            stream->tokens[written] = token;
+            stream->parserKinds[written] = XL6PG_QUALIFIED_TYPE;
             i = end - 1;
-            continue;
+        } else if ( written != i ) {
+            stream->tokens[written] = stream->tokens[i];
+            stream->parserKinds[written] = stream->parserKinds[i];
         }
-        if ( !xl6ParseTokenStreamAppend(&rewritten, &stream->tokens[i]) ) {
-            xl6ParseTokenStreamFree(&rewritten);
-            return 0;
-        }
-        rewritten.parserKinds[rewritten.count - 1] = stream->parserKinds[i];
+        ++written;
     }
-    xl6ParseTokenStreamFree(stream);
-    *stream = rewritten;
-    return 1;
+    stream->count = written;
 }
 
 static int xl6ParserSplitNestedGenericShr(XL6_ParseTokenStream* stream)
@@ -1738,12 +1729,28 @@ static int xl6ParserReadTokens(XL6_Lexer* lexer, XL6_ParseTokenStream* stream, X
         }
     }
 
-    if ( !xl6ParserSplitNestedGenericShr(stream) ) {
+    /* Classifiers only split >>, insert separators or fold dotted types.
+     * None produces a new trigger for a later pass. Scan the compact kind
+     * array once before the completion adapter edits the token stream. */
+    int shr = 0, func = 0, dot = 0, array = 0, nullable = 0, loop = 0, match = 0, lt = 0;
+    for ( size_t i = 0; i < stream->count; ++i ) {
+        switch ( stream->parserKinds[i] ) {
+        case XL6PG_SHR: shr = 1; break;
+        case XL6PG_KW_FUNC: func = 1; break;
+        case XL6PG_DOT: dot = 1; break;
+        case XL6PG_LBRACKET: array = 1; break;
+        case XL6PG_QUESTION: nullable = 1; break;
+        case XL6PG_KW_WHILE: loop = 1; break;
+        case XL6PG_KW_MATCH: match = 1; break;
+        case XL6PG_LT: lt = 1; break;
+        }
+    }
+    if ( shr && !xl6ParserSplitNestedGenericShr(stream) ) {
         xl6DiagAdd(diags, token.startLine, token.startColumn, "内存不足，无法拆分嵌套泛型 token");
         return 0;
     }
-    xl6ParserMarkFunctionTypeTokens(stream);
-    if ( !xl6ParserInsertAnonBlockSeparators(stream) ) {
+    if ( func ) xl6ParserMarkFunctionTypeTokens(stream);
+    if ( func && !xl6ParserInsertAnonBlockSeparators(stream) ) {
         xl6DiagAdd(diags, token.startLine, token.startColumn, "内存不足，无法补齐匿名函数块分隔符");
         return 0;
     }
@@ -1751,16 +1758,15 @@ static int xl6ParserReadTokens(XL6_Lexer* lexer, XL6_ParseTokenStream* stream, X
      * Otherwise a member RHS followed by the next line's assignment name is
      * collapsed into a fictitious qualified declaration type. Type/function
      * classification already understands uncollapsed dotted type spellings. */
-    if ( !xl6ParserRewriteQualifiedDeclTypes(stream) ) {
-        xl6DiagAdd(diags, token.startLine, token.startColumn, "内存不足，无法标记限定类型");
-        return 0;
+    if ( dot ) xl6ParserRewriteQualifiedDeclTypes(stream);
+    if ( array ) xl6ParserMarkFixedArrayTypes(stream);
+    if ( nullable ) xl6ParserMarkNullableTypeQuestions(stream);
+    if ( loop ) xl6ParserMarkPostWhileTokens(stream);
+    if ( match ) xl6ParserMarkStatementMatchTokens(stream);
+    if ( lt ) {
+        xl6ParserMarkContainerLiteralTypeLt(stream);
+        xl6ParserMarkGenericDeclTypeLt(stream);
     }
-    xl6ParserMarkFixedArrayTypes(stream);
-    xl6ParserMarkNullableTypeQuestions(stream);
-    xl6ParserMarkPostWhileTokens(stream);
-    xl6ParserMarkStatementMatchTokens(stream);
-    xl6ParserMarkContainerLiteralTypeLt(stream);
-    xl6ParserMarkGenericDeclTypeLt(stream);
     return 1;
 }
 
@@ -1903,7 +1909,147 @@ int xl6ParseSourceWithCompletion(const char* source,const char* fileName,XL6_Par
  return xl6ParseSourceInternal(source,fileName,result,xl6CompletionTarget(q,fileName)?q:NULL);
 }
 
-int xl6ParseFile(const char* path, XL6_ParseResult* result)
+/* Keep only syntax, before any namespace binding or semantic rewrites. Each
+ * entry is a single allocation: preorder nodes, spellings, path and source.
+ * It is never persisted and is discarded before semantic checking starts. */
+enum { XL6_PARSE_CACHE_MIN_SOURCE = 4096, XL6_PARSE_CACHE_LIMIT = 16 * 1024 * 1024 };
+
+typedef struct XL6_SyntaxNode {
+    XL6_AstKind kind;
+    unsigned int flags;
+    int line, column;
+    XL6_AstRange range, tokenRange;
+    size_t childCount;
+    const char *text, *doc;
+    const unsigned char* literal;
+    size_t literalSize;
+    uint32 literalScalar;
+} XL6_SyntaxNode;
+
+typedef struct XL6_ParsedFile {
+    struct XL6_ParsedFile* next;
+    const char *path, *source;
+    size_t size;
+    XL6_SyntaxNode nodes[];
+} XL6_ParsedFile;
+
+void xl6ParseCacheFree(XL6_ParseCache* cache)
+{
+    while ( cache->files ) {
+        XL6_ParsedFile* file = cache->files;
+        cache->files = file->next;
+        xrtFree(file);
+    }
+    cache->bytes = 0;
+}
+
+static int xl6MeasureSyntax(const XL6_AstNode* node, size_t* count, size_t* remaining)
+{
+    /* An annotated tree requires more state than a parser-only snapshot. */
+    if ( !node || node->diagnosticName || node->inferredType ||
+         node->semanticDeclaredType || node->compiledPackageLink ||
+         *remaining < sizeof(XL6_SyntaxNode) ) return 0;
+    *remaining -= sizeof(XL6_SyntaxNode);
+    ++*count;
+    size_t text = node->text ? strlen(node->text) + 1 : 0;
+    size_t doc = node->doc ? strlen(node->doc) + 1 : 0;
+    if ( text > *remaining || doc > *remaining - text ||
+         node->literalSize > *remaining - text - doc ) return 0;
+    *remaining -= text + doc + node->literalSize;
+    for ( size_t i = 0; i < node->childCount; ++i )
+        if ( !xl6MeasureSyntax(node->children[i], count, remaining) ) return 0;
+    return 1;
+}
+
+static const char* xl6SaveSpelling(char** cursor, const char* text)
+{
+    if ( !text ) return NULL;
+    char* start = *cursor;
+    size_t size = strlen(text) + 1;
+    memcpy(start, text, size);
+    *cursor += size;
+    return start;
+}
+
+static void xl6SaveSyntax(const XL6_AstNode* node, XL6_SyntaxNode** cursor, char** strings)
+{
+    XL6_SyntaxNode* saved = (*cursor)++;
+    saved->kind = node->kind;
+    saved->flags = node->flags;
+    saved->line = node->line;
+    saved->column = node->column;
+    saved->range = node->range;
+    saved->tokenRange = node->tokenRange;
+    saved->childCount = node->childCount;
+    saved->text = xl6SaveSpelling(strings, node->text);
+    saved->doc = xl6SaveSpelling(strings, node->doc);
+    saved->literalScalar = node->literalScalar;
+    saved->literalSize = node->literalSize;
+    saved->literal = node->literalDecoded ? (const unsigned char*)*strings : NULL;
+    if ( node->literalSize ) {
+        memcpy(*strings, node->literalData, node->literalSize);
+        *strings += node->literalSize;
+    }
+    for ( size_t i = 0; i < node->childCount; ++i )
+        xl6SaveSyntax(node->children[i], cursor, strings);
+}
+
+static void xl6RememberParse(XL6_ParseCache* cache, const char* path,
+    const char* source, size_t size, const XL6_AstNode* root)
+{
+    if ( cache->bytes >= XL6_PARSE_CACHE_LIMIT ) return;
+    size_t available = XL6_PARSE_CACHE_LIMIT - cache->bytes;
+    size_t pathSize = strlen(path) + 1;
+    if ( size > available || sizeof(XL6_ParsedFile) > available - size ||
+         pathSize > available - size - sizeof(XL6_ParsedFile) ) return;
+    size_t remaining = available - size - sizeof(XL6_ParsedFile) - pathSize;
+    size_t count = 0;
+    if ( !xl6MeasureSyntax(root, &count, &remaining) ) return;
+    XL6_ParsedFile* file = xrtMalloc(available - remaining);
+    if ( !file ) return;
+    XL6_SyntaxNode* cursor = file->nodes;
+    char* text = (char*)(cursor + count);
+    xl6SaveSyntax(root, &cursor, &text);
+    file->path = xl6SaveSpelling(&text, path);
+    file->source = text;
+    file->size = size;
+    memcpy(text, source, size);
+    file->next = cache->files;
+    cache->files = file;
+    cache->bytes += available - remaining;
+}
+
+static XL6_AstNode* xl6RestoreSyntax(const XL6_SyntaxNode** cursor)
+{
+    const XL6_SyntaxNode* saved = (*cursor)++;
+    XL6_AstNode* node = xl6AstNew(saved->kind, NULL);
+    if ( !node ) return NULL;
+    node->flags = saved->flags;
+    node->line = saved->line;
+    node->column = saved->column;
+    node->range = saved->range;
+    node->tokenRange = saved->tokenRange;
+    node->literalScalar = saved->literalScalar;
+    if ( saved->literal && !xl6AstSetLiteralData(node, saved->literal, saved->literalSize) ) goto fail;
+    if ( saved->text && !(node->text = xrtStrDupN(saved->text, strlen(saved->text))) ) goto fail;
+    if ( saved->doc && !(node->doc = xrtStrDupN(saved->doc, strlen(saved->doc))) ) goto fail;
+    if ( saved->childCount ) {
+        node->children = xrtMalloc(saved->childCount * sizeof(*node->children));
+        if ( !node->children ) goto fail;
+        node->childCapacity = saved->childCount;
+        while ( node->childCount < saved->childCount ) {
+            XL6_AstNode* child = xl6RestoreSyntax(cursor);
+            if ( !child ) goto fail;
+            node->children[node->childCount++] = child;
+        }
+    }
+    return node;
+fail:
+    xl6AstFree(node);
+    return NULL;
+}
+
+int xl6ParseFileCached(const char* path, XL6_ParseResult* result, XL6_ParseCache* cache)
 {
     char* source;
     size_t len;
@@ -1912,14 +2058,36 @@ int xl6ParseFile(const char* path, XL6_ParseResult* result)
     if (!result || !path) return 0;
     result->diags.defaultFile = path;
     source = xrtFileReadText(path, XENCODING_UTF8, XUTF_STRICT, &len);
-    (void)len;
     if ( source == NULL ) {
         xrtFree(source);
         xl6DiagAdd(&result->diags, 1, 1, "无法读取源文件");
         return 0;
     }
 
+    if ( len < XL6_PARSE_CACHE_MIN_SOURCE ) cache = NULL;
+    if ( cache ) {
+        for ( XL6_ParsedFile* file = cache->files; file; file = file->next ) {
+            if ( file->size != len || strcmp(path, file->path) ||
+                 memcmp(source, file->source, len) ) continue;
+            const XL6_SyntaxNode* cursor = file->nodes;
+            XL6_AstNode* root = xl6RestoreSyntax(&cursor);
+            if ( root && xl6AstSetSourceTree(root, path) ) {
+                result->root = root;
+                xrtFree(source);
+                return 1;
+            }
+            xl6AstFree(root);
+            cache = NULL;
+            break;
+        }
+    }
     ok = xl6ParseSource(source, path, result);
+    if ( ok && cache ) xl6RememberParse(cache, path, source, len, result->root);
     xrtFree(source);
     return ok;
+}
+
+int xl6ParseFile(const char* path, XL6_ParseResult* result)
+{
+    return xl6ParseFileCached(path, result, NULL);
 }

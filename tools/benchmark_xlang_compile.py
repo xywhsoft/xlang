@@ -80,6 +80,8 @@ def main():
         "checkbox": (examples / "xui/checkbox.xl", None),
     }
     selected = args.cases or list(cases)
+    # Opt in to the larger import graph without changing the standard suite.
+    cases["xui_shared"] = (out / "shared.xl", "shared ok")
     if set(selected) - cases.keys():
         parser.error("unknown case, choose from " + ", ".join(cases))
     env = dict(os.environ)
@@ -87,6 +89,17 @@ def main():
     out.mkdir(parents=True)
     (out / "hello.xl").write_text('print("hello")\n', encoding="utf-8")
     (out / "xge.xl").write_text("import xge\nprint(xge.getBuildFeatures())\n", encoding="utf-8")
+    if "xui_shared" in selected:
+        imports, checks = [], []
+        for n in range(4):
+            name = f"view{n}"
+            (out / f"{name}.xl").write_text(
+                f"import xui as ui{n}\nexport func {name}() as int\n"
+                f" return int(ui{n}.XUI_VERSION_MAJOR)\nend\n", encoding="utf-8")
+            imports.append(f'from "./{name}.xl" import {name}')
+            checks.append(f"assert {name}() > 0")
+        (out / "shared.xl").write_text(
+            "\n".join([*imports, *checks, 'println("shared ok")', ""]), encoding="utf-8")
     report = {"complete": False, "units": "seconds", "rounds": args.rounds,
               "compilers": {key: identity(xl) for key, xl in compilers.items()}, "cases": {}}
     summary = out / "results.json"

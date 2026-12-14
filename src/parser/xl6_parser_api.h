@@ -26,4 +26,13 @@ int xl6ParseSourceWithCompletion(const char* source,const char* fileName,
     XL6_ParseResult* result,struct XL6_CompletionQuery* query);
 int xl6ParseFile(const char* path, XL6_ParseResult* result);
 
+/* Zero-initialize for one recursive import expansion. The cache never owns
+ * the returned AST and can be freed before any of its results. */
+typedef struct XL6_ParseCache {
+    struct XL6_ParsedFile* files;
+    size_t bytes;
+} XL6_ParseCache;
+int xl6ParseFileCached(const char* path, XL6_ParseResult* result, XL6_ParseCache* cache);
+void xl6ParseCacheFree(XL6_ParseCache* cache);
+
 #endif
