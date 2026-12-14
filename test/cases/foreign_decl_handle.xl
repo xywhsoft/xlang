@@ -27,6 +27,7 @@ func main(...) as int
     Child? candidate = child
     if candidate != null then
         expect(readCount(candidate), 0)
+        assert candidate == identity(child) and root != candidate
     end
     expect(child.childCount, 0)
     expect(readCount(root), 0)

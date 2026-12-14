@@ -53,6 +53,8 @@ func cases()
     DerivedRoot derived=createDerived(0)
     DerivedRoot? candidate=derived
     assert candidate!=null and readRoot(candidate)==42
+    Root baseView=derived
+    assert baseView==derived and derived==baseView and derived!=root
     array<Reader> mixed=[root,LocalReader(),InheritedReader(),child,derived]
     assert mixed[0].read()==42 and mixed[1].read()==99 and mixed[2].read()==99 and mixed[3].read()==17 and mixed[4].read()==42
     root.close()

@@ -28696,6 +28696,22 @@ static XL6_IrRuntimeOp xl6IrLowerDynamicArithmeticRuntimeOp(XL6_IrOpcode opcode)
     }
 }
 
+/* Compare related native handles in their nearest common declared base.
+ * A shared C representation alone does not imply a shared lifetime or owner. */
+static XL6_IrTypeId xl6IrLowerCommonHandleType(
+    const XL6_IrModule* module, XL6_IrTypeId left, XL6_IrTypeId right)
+{
+    XL6_IrTypeId base = left;
+    for (size_t depth = 0; base && depth < module->types.count; ++depth) {
+        const XL6_IrType* type = xl6IrTypeGet(&module->types, base);
+        if (!type || type->kind != XL6_IR_TYPE_CLASS || !type->foreignHeader) break;
+        if (xl6IrForeignHandleAssignable(module, base, right) &&
+            xl6IrForeignHandleAssignable(module, base, left)) return base;
+        base = type->foreignBase;
+    }
+    return XL6_IR_TYPE_INVALID;
+}
+
 /* Select an exact managed binary operation before evaluating either child.
  * String, dynamic and derived-class comparisons share one evaluation
  * transaction. Runtime argument binding, success cleanup and failure cleanup
@@ -28709,6 +28725,7 @@ static int xl6IrLowerManagedBinary(
     XL6_IrCAbi abis[2];
     XL6_IrTypeId sourceTypes[2];
     XL6_IrTypeId materializedTypes[2];
+    XL6_IrTypeId commonHandle = XL6_IR_TYPE_INVALID;
     XL6_IrTypeId operandType = XL6_IR_TYPE_INVALID;
     XL6_IrTypeId payloadType = XL6_IR_TYPE_INVALID;
     XL6_IrRuntimeOp operation = XL6_IR_RUNTIME_NONE;
@@ -28736,6 +28753,19 @@ static int xl6IrLowerManagedBinary(
         types[i] = xl6IrTypeGet(&ctx->module->types, sourceTypes[i]);
         if ( types[i] == NULL ) return 0;
         abis[i] = types[i]->cAbi;
+    }
+    if ((opcode == XL6_IR_OPCODE_EQ || opcode == XL6_IR_OPCODE_NE) &&
+        materializedTypes[0] != materializedTypes[1]) {
+        commonHandle = xl6IrLowerCommonHandleType(ctx->module, materializedTypes[0], materializedTypes[1]);
+        if (commonHandle && !xl6IrNativeValuePlanForType(xl6IrTypeGet(&ctx->module->types, commonHandle))) {
+            for (i = 0; i < 2; ++i) {
+                values[i] = xl6IrLowerNodeAsType(ctx, origin, ctx->module->children[node->firstChild + i],
+                    sources[i], commonHandle);
+                if (!values[i]) return -1;
+            }
+            *result = xl6IrLowerEmitBinary(ctx, origin, node->storageType, opcode, values[0], values[1]);
+            return *result ? 1 : -1;
+        }
     }
     layout = sourceTypes[0] == sourceTypes[1]
         ? xl6IrLowerClassLayoutGet(ctx->module, sourceTypes[0]) : NULL;
@@ -28788,12 +28818,12 @@ static int xl6IrLowerManagedBinary(
         case XL6_IR_OPCODE_APPROX: operation = XL6_IR_RUNTIME_STRING_APPROX; break;
         default: return 0;
         }
-    } else if ( (opcode == XL6_IR_OPCODE_EQ || opcode == XL6_IR_OPCODE_NE) &&
+    } else if ( commonHandle || ((opcode == XL6_IR_OPCODE_EQ || opcode == XL6_IR_OPCODE_NE) &&
                 materializedTypes[0] == materializedTypes[1] &&
-                xl6IrNativeValuePlanForType(xl6IrTypeGet(&ctx->module->types,materializedTypes[0])) ) {
+                xl6IrNativeValuePlanForType(xl6IrTypeGet(&ctx->module->types,materializedTypes[0]))) ) {
         nativeValues = 1;
         operation = XL6_IR_RUNTIME_NATIVE_VALUE_EQUAL;
-        operandType = payloadType = materializedTypes[0];
+        operandType = payloadType = commonHandle ? commonHandle : materializedTypes[0];
     } else if ( (opcode == XL6_IR_OPCODE_EQ || opcode == XL6_IR_OPCODE_NE) &&
                 types[0]->kind == XL6_IR_TYPE_CLASS &&
                 abis[0] == XL6_IR_C_ABI_RUNTIME_XVALUE_PTR && layout != NULL &&
@@ -28854,7 +28884,8 @@ static int xl6IrLowerManagedBinary(
             owned = xl6IrLowerEmitRuntimeCall(ctx, origin, operandType,
                 XL6_IR_RUNTIME_XVALUE_TO_STRING, &input, 1);
         } else {
-            owned = xl6IrLowerNode(ctx, child);
+            owned = commonHandle ? xl6IrLowerNodeAsType(ctx, origin, child, sources[i], commonHandle)
+                                 : xl6IrLowerNode(ctx, child);
             /* A flow-narrowed nullable name has already produced a concrete
              * string/bytes SSA value. Its copy and anchor must use that actual
              * TypeId, not the nullable type of the original storage. */
