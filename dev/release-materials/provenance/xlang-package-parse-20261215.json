@@ -1,0 +1,426 @@
+{
+  "schema": 1,
+  "date": "2026-12-15",
+  "platform": "win_x64",
+  "externalPublishPerformed": false,
+  "sourceCommit": "e7195dfd905a95ff6b22eac09aef7b2d94d5e7f0",
+  "delivery": {
+    "path": "release/win_x64/xlc.dll",
+    "version": "xlang 0.8.0 (0x00000800)",
+    "sha256": "f38b325f71c93811913bd04b2c53e9a7f49170264b53f7d7a11895d4400474df",
+    "previousSha256": "12efa8b40418cca9599188e24741f68d45525935135121c8564a591efc707117",
+    "bytes": 22890496,
+    "bytesBefore": 22886400,
+    "build": "Incremental relink on the installed 0.8.0 compiler cohort. Reproduced the original two GCC objects and eight embedded TCC objects byte-for-byte before recompilation. The rebuilt catalog retains the 0.8.0 headers. No other local runtime binaries replaced.",
+    "catalogResources": 2995,
+    "changedEmbeddedObjects": 8,
+    "changedEmbeddedHeaders": [
+      "src/parser/xl6_parser_api.h"
+    ]
+  },
+  "parser": {
+    "method": "CPU milliseconds, six alternating pairs. Read, parse and release all 40 XUI manifest sources five times in one process. No semantic analysis. Reuse is local to a single import expansion. First pass includes snapshot construction. Subsequent median covers 24 passes per variant.",
+    "cacheBudgetBytes": 16777216,
+    "snapshotBytes": 15231522,
+    "sourceThresholdBytes": 4096,
+    "medianMs": {
+      "firstPass": {
+        "before": 390.6,
+        "after": 273.4,
+        "reductionPercent": 30.0
+      },
+      "subsequentPass": {
+        "before": 414.05,
+        "after": 125.0,
+        "reductionPercent": 69.8
+      },
+      "fivePassTotal": {
+        "before": 2054.69,
+        "after": 765.625,
+        "reductionPercent": 62.7
+      }
+    }
+  },
+  "cli": {
+    "method": "Seconds, fresh CLI process per sample. Each case has two batches of four alternating pairs. Pooled medians include all eight samples per variant. Build excludes execution. Other compiler jobs on the host affected elapsed times. CPU totals are kernel plus user time for the CLI process.",
+    "firstBatch": "final and shared",
+    "secondBatch": "serial, without overlapping our validation runs",
+    "sharedCase": "Four separate files each importing XUI under their own alias, all reached by one entry point.",
+    "pooled": {
+      "xge-check": {
+        "wall": {
+          "before": 0.545094,
+          "after": 0.519791,
+          "reductionPercent": 4.6
+        },
+        "cpu": {
+          "before": 0.375,
+          "after": 0.34375,
+          "reductionPercent": 8.3
+        }
+      },
+      "xge-build": {
+        "wall": {
+          "before": 1.77062,
+          "after": 1.819466,
+          "reductionPercent": -2.8
+        },
+        "cpu": {
+          "before": 1.398438,
+          "after": 1.414062,
+          "reductionPercent": -1.1
+        }
+      },
+      "game-check": {
+        "wall": {
+          "before": 0.854167,
+          "after": 0.825533,
+          "reductionPercent": 3.4
+        },
+        "cpu": {
+          "before": 0.695312,
+          "after": 0.570312,
+          "reductionPercent": 18.0
+        }
+      },
+      "game-build": {
+        "wall": {
+          "before": 2.471051,
+          "after": 2.447885,
+          "reductionPercent": 0.9
+        },
+        "cpu": {
+          "before": 2.15625,
+          "after": 2.046875,
+          "reductionPercent": 5.1
+        }
+      },
+      "checkbox-check": {
+        "wall": {
+          "before": 5.225096,
+          "after": 4.676006,
+          "reductionPercent": 10.5
+        },
+        "cpu": {
+          "before": 4.484375,
+          "after": 3.804688,
+          "reductionPercent": 15.2
+        }
+      },
+      "checkbox-build": {
+        "wall": {
+          "before": 9.340442,
+          "after": 8.525655,
+          "reductionPercent": 8.7
+        },
+        "cpu": {
+          "before": 8.148438,
+          "after": 7.59375,
+          "reductionPercent": 6.8
+        }
+      },
+      "xui_shared-check": {
+        "wall": {
+          "before": 8.382447,
+          "after": 11.0929,
+          "reductionPercent": -32.3
+        },
+        "cpu": {
+          "before": 5.421875,
+          "after": 4.148438,
+          "reductionPercent": 23.5
+        }
+      },
+      "xui_shared-build": {
+        "wall": {
+          "before": 9.726442,
+          "after": 7.981592,
+          "reductionPercent": 17.9
+        },
+        "cpu": {
+          "before": 8.304688,
+          "after": 6.734375,
+          "reductionPercent": 18.9
+        }
+      }
+    },
+    "batches": {
+      "final": {
+        "xge-check": {
+          "wall": {
+            "before": 0.58929,
+            "after": 0.542093,
+            "reductionPercent": 8.0
+          },
+          "cpu": {
+            "before": 0.375,
+            "after": 0.351562,
+            "reductionPercent": 6.2
+          }
+        },
+        "xge-build": {
+          "wall": {
+            "before": 1.863484,
+            "after": 2.038368,
+            "reductionPercent": -9.4
+          },
+          "cpu": {
+            "before": 1.421875,
+            "after": 1.492188,
+            "reductionPercent": -4.9
+          }
+        },
+        "game-check": {
+          "wall": {
+            "before": 0.854167,
+            "after": 0.896598,
+            "reductionPercent": -5.0
+          },
+          "cpu": {
+            "before": 0.695312,
+            "after": 0.59375,
+            "reductionPercent": 14.6
+          }
+        },
+        "game-build": {
+          "wall": {
+            "before": 2.535608,
+            "after": 2.407147,
+            "reductionPercent": 5.1
+          },
+          "cpu": {
+            "before": 2.234375,
+            "after": 2.007812,
+            "reductionPercent": 10.1
+          }
+        },
+        "checkbox-check": {
+          "wall": {
+            "before": 5.084595,
+            "after": 4.237007,
+            "reductionPercent": 16.7
+          },
+          "cpu": {
+            "before": 4.421875,
+            "after": 3.765625,
+            "reductionPercent": 14.8
+          }
+        },
+        "checkbox-build": {
+          "wall": {
+            "before": 8.591694,
+            "after": 7.869179,
+            "reductionPercent": 8.4
+          },
+          "cpu": {
+            "before": 7.929688,
+            "after": 7.429688,
+            "reductionPercent": 6.3
+          }
+        }
+      },
+      "shared": {
+        "xui_shared-check": {
+          "wall": {
+            "before": 10.436251,
+            "after": 12.91612,
+            "reductionPercent": -23.8
+          },
+          "cpu": {
+            "before": 5.203125,
+            "after": 4.09375,
+            "reductionPercent": 21.3
+          }
+        },
+        "xui_shared-build": {
+          "wall": {
+            "before": 9.71665,
+            "after": 7.724238,
+            "reductionPercent": 20.5
+          },
+          "cpu": {
+            "before": 8.148438,
+            "after": 6.695312,
+            "reductionPercent": 17.8
+          }
+        }
+      },
+      "serial": {
+        "xui_shared-check": {
+          "wall": {
+            "before": 6.660018,
+            "after": 7.253935,
+            "reductionPercent": -8.9
+          },
+          "cpu": {
+            "before": 5.476562,
+            "after": 4.367188,
+            "reductionPercent": 20.3
+          }
+        },
+        "xui_shared-build": {
+          "wall": {
+            "before": 9.727912,
+            "after": 7.981592,
+            "reductionPercent": 18.0
+          },
+          "cpu": {
+            "before": 8.328125,
+            "after": 6.78125,
+            "reductionPercent": 18.6
+          }
+        },
+        "checkbox-check": {
+          "wall": {
+            "before": 5.369306,
+            "after": 4.803121,
+            "reductionPercent": 10.5
+          },
+          "cpu": {
+            "before": 4.539062,
+            "after": 3.851562,
+            "reductionPercent": 15.1
+          }
+        },
+        "checkbox-build": {
+          "wall": {
+            "before": 9.868505,
+            "after": 8.8661,
+            "reductionPercent": 10.2
+          },
+          "cpu": {
+            "before": 8.195312,
+            "after": 7.75,
+            "reductionPercent": 5.4
+          }
+        },
+        "xge-check": {
+          "wall": {
+            "before": 0.472336,
+            "after": 0.491319,
+            "reductionPercent": -4.0
+          },
+          "cpu": {
+            "before": 0.382812,
+            "after": 0.335938,
+            "reductionPercent": 12.2
+          }
+        },
+        "xge-build": {
+          "wall": {
+            "before": 1.77062,
+            "after": 1.715265,
+            "reductionPercent": 3.1
+          },
+          "cpu": {
+            "before": 1.375,
+            "after": 1.367188,
+            "reductionPercent": 0.6
+          }
+        },
+        "game-check": {
+          "wall": {
+            "before": 0.891782,
+            "after": 0.74537,
+            "reductionPercent": 16.4
+          },
+          "cpu": {
+            "before": 0.695312,
+            "after": 0.546875,
+            "reductionPercent": 21.3
+          }
+        },
+        "game-build": {
+          "wall": {
+            "before": 2.471051,
+            "after": 2.447885,
+            "reductionPercent": 0.9
+          },
+          "cpu": {
+            "before": 2.140625,
+            "after": 2.085938,
+            "reductionPercent": 2.6
+          }
+        }
+      }
+    },
+    "simultaneousCheck": {
+      "method": "Separate sensitivity check. Launched both processes together for four pairs on the same xui_shared input, alternating the thread submission order. Clock includes polling at 40 ms intervals. Peak working set from GetProcessMemoryInfo. Not pooled with the sequential timings.",
+      "beforeAfter": {
+        "seconds": [
+          6.91662,
+          5.379195
+        ],
+        "cpu": [
+          5.921875,
+          4.6484375
+        ],
+        "peakWorkingSet": [
+          376922112.0,
+          241147904.0
+        ]
+      }
+    }
+  },
+  "validation": {
+    "parserCases": 4415,
+    "accepted": 4357,
+    "identicalParserLog": "d51754696d784b0de742e744e4ac5e77f9ef1d801b62d0041f0c30b1859b27b4",
+    "astChecks": "69 real package sources plus an edit with unchanged length, decoded and empty literals, independent source bindings, failed parse, budget and lifetime checks.",
+    "importChecks": "Direct and transitive imports of a two-file package. Confirmed once-only initialization order, scoped aliases, visibility and diagnostic position in CLI.",
+    "cgenAndDiagnostics": {
+      "identicalC": 14,
+      "identicalRejections": 7
+    },
+    "samePathIdenticalOutputs": {
+      "checkbox": {
+        "module": "c74dcc29d9e86686e272be682c032356adbeb4db20f92fa54d07290cf51ea7b4",
+        "pe": "b8cf2b66ead6f137fcee6c9a97f6708575feea62867c45d011f61376d494af20",
+        "aot": "22018fa5b18fe5dba2e796dab835cecb4351a3255a27cd7de70cf19f34051eec",
+        "jit": "22018fa5b18fe5dba2e796dab835cecb4351a3255a27cd7de70cf19f34051eec",
+        "reportFiles": 296
+      },
+      "2048": {
+        "module": "ea582b3440a9d9ae0fc16a072c03591df98059291cd1a5cfa7a163f7bac8bd5a",
+        "pe": "218618e0343767c8084cf5ab7169b5079b3e049a352c7bb3a6558893b63a93db"
+      },
+      "code_editing": {
+        "module": "d8b4c7306006f00fadc7ff2f8696bc8cebf45ebff4a563ea5ca1e7673f7cce06",
+        "pe": "7b09b5a4bb42a83c6c85546cdc7a0e6351545940d9dbd7fc77347264f5163ff1"
+      }
+    },
+    "embeddedCompiler": "stdlib_xlang_embed.xl built and executed successfully",
+    "releaseAotAndJit": [
+      "console",
+      "xge",
+      "game",
+      "checkbox",
+      "editing"
+    ],
+    "releaseFrameSha256": "7d77416d365e264ef9ede0d79591303df8694488c098529e19704749389a7f8c",
+    "frameNote": "The isolated pair initially resolved a fallback system font. With the package font pinned the baseline JIT matched both installed outputs.",
+    "issuesFixed": "A lazy declaration index must skip cleanup when never initialized. Reproduced the JIT error and confirmed the guard independently before retesting the final compiler."
+  },
+  "evidenceRoot": "F:/CodexTestData/xl-parse-20261215",
+  "evidenceSha256": {
+    "before080.json": "7265eac94a616d00756d1dd9d95f8d0d6a4373c0a30c8d3732277ea9890d45c7",
+    "candidate/link.rsp": "2b4d90318eec7ede0339ca0a744d449bee32f456237227732266d687335d7ab5",
+    "candidate/tcc_builtin_resources.c.stamp.json": "5f74288c1a09f1701295eee3158e3ddede0805b8d93723930109fbd628d1970b",
+    "repair.log": "52a6aab7467cc3bfa19d8c0d212f02b945fb1b79f0ac50281b35180d2f92c12d",
+    "out/checks.json": "0bc19f7de663d87cbb7e45725bd9d202a9fec73ff831bb3a131e7b3e5db71ab3",
+    "out/diag.json": "dee48411c316520f6f7a2cbee85701c3f58402de40f5a16fdea300ca3bd3aa99",
+    "proof2.log": "da0e5a79dd534ec48286ec3dcf5cc48c8429779536450c57975d45a7d13aaf5b",
+    "corpus/results.json": "f5b14d4e94ebe921e0a0cf53e71c990f6dd1d9ba4dd57f9a67662a7096f7470e",
+    "live/result.json": "99be5d802a533d37d5eff0bcce1ccd97c7e98cc03363b2d815b3e6eb6de091a6",
+    "check-release.log": "69173baa61c25a478af8aceba6feb641e838551c803cca0d6dee605065243703",
+    "micro.json": "1ca22f4598cf5fa6b2f6fe4e67abad154f8957acf7ee4f81e7566c0ea8798a03",
+    "measure.py": "408fc5e9b0b25f41c54769f50bad2a6acf385a6cab4e7f5ab6d6235530d9b81d",
+    "parsebench.c": "3e7de2b7880bfc897c973a243cc58a8ab4afa2cd5a02aee49b9946dd568608da",
+    "parsebench.py": "5588295f322976d16d70be6f031d0970f072592053fc840dd083ef5e5911193a",
+    "budget.json": "627af23ffe50b2942019d341bb12edce1f53f084a5de682b5fd76bd06cf860f9",
+    "final/results.json": "547804f8a2bbf570855bcfb95d971960aa334d9e5fc1f9acd1d302f6f9290d7c",
+    "shared/results.json": "8910a5509bd209b04a4c3a2e45cc88406ee8b39f9c3d5aa4e8e511af71afd4f4",
+    "serial/results.json": "9dff8b204239393f4b5c1278ac891c276815fcb4fd72b1c6488a23cf25313af1",
+    "together.json": "ab8d7df03f688f749da8360467e34239ef63682ee9ccaf86e3b1d6eab96f5c3e"
+  }
+}

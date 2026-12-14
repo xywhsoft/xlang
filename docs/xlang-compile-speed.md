@@ -1,5 +1,36 @@
 # xlang 编译提速
 
+## 大型扩展库的解析与重复导入
+
+2026 年 12 月 15 日，在 Windows x64 的 xlang 0.8.0 上测试。复选框示例和它的窗口工具都导入 XUI。过去编译器会对同一组 40 个源文件进行两次解析。现在同一次导入展开中可以复用未绑定命名空间的语法树快照。
+
+- 只在存在多条导入分支时为包清单中至少 4 KiB 的源码建立快照。再次读取时逐字节核对路径和源码，文件长度相同也能识别改动。每个分支拿到独立的可变节点、源位置、文档和已解码的字面量。名称改写、类型检查、别名和初始化去重沿用原有规则。
+- 快照数据上限为 16 MiB，超出预算的文件走正常解析流程。导入结束后立即释放快照，磁盘上不生成缓存。未保存的源码覆盖、源码报告和补全查询仍走原来的读取流程。
+- 根据实际词元选择需要的语法预处理。带命名空间的声明类型直接在原词元数组内合并。导入时跳过空映射的改写，只在遇到需要去重的内部声明时建立索引。
+
+在独立解析测试中，每个进程连续读取、解析和释放 40 个 XUI 文件五遍，共做六组交替对照。五遍合计 CPU 时间中位数从 2.055 秒降到 0.766 秒，减少 62.7%。第一遍包含快照创建，后四遍单遍 CPU 时间中位数从 414 毫秒降到 125 毫秒。此处只测读取、解析和释放，不含语义检查、代码生成和链接。
+
+### 实际命令耗时
+
+下表按两组各四轮的全部样本计算中位数，单位为秒。每次均新启进程，交替执行新旧编译器。负值表示耗时增加。构建计时不含运行生成的程序。
+
+| 示例与命令 | 等待时间（原版 → 新版） | 等待减少 | CPU 时间（原版 → 新版） | CPU 减少 |
+| --- | ---: | ---: | ---: | ---: |
+| 四个模块导入 XUI `check` | 8.382 → 11.093 | -32.3% | 5.422 → 4.148 | 23.5% |
+| 四个模块导入 XUI `build` | 9.726 → 7.982 | 17.9% | 8.305 → 6.734 | 18.9% |
+| XUI 复选框 `check` | 5.225 → 4.676 | 10.5% | 4.484 → 3.805 | 15.2% |
+| XUI 复选框 `build` | 9.340 → 8.526 | 8.7% | 8.148 → 7.594 | 6.8% |
+| XGE 功能查询 `check` | 0.545 → 0.520 | 4.6% | 0.375 → 0.344 | 8.3% |
+| XGE 功能查询 `build` | 1.771 → 1.819 | -2.8% | 1.398 → 1.414 | -1.1% |
+| XGE 2048 `check` | 0.854 → 0.826 | 3.4% | 0.695 → 0.570 | 18.0% |
+| XGE 2048 `build` | 2.471 → 2.448 | 0.9% | 2.156 → 2.047 | 5.1% |
+
+四模块示例的入口分别导入四个文件，每个文件使用不同别名导入 XUI 并读取其版本常量。该示例的完整构建在两组测试中均有改善。单独检查时，CPU 时间减少，实际等待时间却增加。测试期间还有其他编译任务，等待时间波动明显，不能据此承诺所有项目检查都更快。完整记录见[本轮验收报告](../dev/release-materials/provenance/xlang-package-parse-20261215.json)。
+
+另做四组同步启动的多模块检查，独立统计。等待时间中位数为 6.917 → 5.379 秒，进程 CPU 时间为 5.922 → 4.648 秒，峰值工作集为 359.5 → 230.0 MiB。两个进程同时运行时会竞争资源，这组数据只用于观察负载影响。
+
+新旧解析器在 4,415 个用例上的接受、拒绝及匿名函数计数一致。另比对了 21 个用例的生成 C 代码或诊断。复选框、代码编辑和 2048 的生成 C 文件及可执行文件分别逐字节一致。使用发行包字体时，复选框的直接运行与独立程序渲染结果一致。另验证了内嵌编译器和本机发布目录中的五个示例。
+
 ## XGE 与 XUI 第二阶段
 
 2026 年 12 月 15 日在 Windows x64 上用同一套 XGE、XUI、XRT 和命令行工具交替测试四轮。基线是本轮开始时的本机发行目录，已包含第一阶段优化。每次 `xl build` 使用新进程和独立的输出目录。系统同时有其他编译任务，表内同时列出实际等待时间和进程 CPU 时间的中位数。请在同一行内比较，两个阶段使用的 SDK 和系统负载有差异。
@@ -78,13 +109,14 @@ python -B tools/stage_xhttp_native.py --sdk release/win_x64/include --package-ro
 ```powershell
 $xl = (Resolve-Path release/win_x64/xl.exe).Path
 $out = Join-Path $PWD ("build/compile-check-" + [guid]::NewGuid())
+python -B tools/check_package_parse.py --xl $xl --out "$out/parse"
 python -B tools/check_xrt_profiles.py --xl $xl --out "$out/profiles"
 python -B tools/check_xhttp_native.py --xl $xl --out "$out/http"
 & tools/check_compiled_packages.ps1 -RuntimeDirectory release/win_x64 -Directory "$out/packages"
 python -B tools/benchmark_xlang_compile.py --baseline $env:XL_BASELINE --candidate $xl --release release/win_x64 --out "$out/timings" --rounds 4 --actions build run
 ```
 
-基准需要 `examples` 下的标准库、游戏和 XUI 示例，以及 XACME 的 `test/basic.xl` 和 XHTTP 的 `examples/derive_origin_from_url.xl`。也可通过 `--cases hello json acme http xge game checkbox` 选择其中一部分。建议将计时和大规模回归分开运行。新进程能排除进程内缓存复用，操作系统的文件缓存仍然生效。
+基准需要 `examples` 下的标准库、游戏和 XUI 示例，以及 XACME 的 `test/basic.xl` 和 XHTTP 的 `examples/derive_origin_from_url.xl`。也可通过 `--cases hello json acme http xge game checkbox` 选择其中一部分。用 `--cases xui_shared checkbox xge game --actions check build` 复测本轮的大型扩展库用例。建议将计时和大规模回归分开运行。新进程能排除进程内缓存复用，操作系统的文件缓存仍然生效。
 
 本次使用同一套 SDK、命令行程序和运行库，单独还原优化前的编译器逻辑及 XHTTP 源码适配方式。对照中没有混入 XGE 版本升级。验收记录的 `evidenceRoot` 下保存了 `before` 和 `current` 两套匹配的工具链，`serial-pairs/results.json` 记录独立计时，`matched-pairs/results.json` 记录与其他测试并行时的结果。需要重现本轮计时时，把 `--release` 和 `--candidate` 分别指向 `current` 和 `current/xl.exe`。
 
@@ -94,4 +126,4 @@ python -B tools/benchmark_xlang_compile.py --baseline $env:XL_BASELINE --candida
 
 ## 下一步
 
-优先测量 XUI 多文件导入时重复解析的成本，并验证能否复用不受当前作用域改写影响的声明。继续保留不同项目的别名、可见性、诊断位置和包初始化顺序。单独的导入符号表试验仅使复选框检查耗时减少 6.9%，已撤回。
+在负载稳定的机器上复测多模块检查的等待时间、峰值内存和实际读盘量。若考虑扩大复用范围，先验证能否在保留别名、可见性、诊断位置和包初始化顺序的前提下减少后续语义分析的重复工作。
