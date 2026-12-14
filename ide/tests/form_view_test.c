@@ -7107,7 +7107,7 @@ static int testCascader(xide_app *app,uid_context *registry,const char *director
           uidAddNode(model,"xui.treeView",root,"content",&treeControl)==UID_OK &&
           uidAddNode(model,"xui.cascader",root,"content",&policy)==UID_OK);
     const uid_change properties[]={
-        {cascader,"x",uidNumber(24)},{cascader,"y",uidNumber(40)},{cascader,"width",uidNumber(285)},
+        {cascader,"x",uidNumber(24)},{cascader,"y",uidNumber(showTerminal ? 210 : 40)},{cascader,"width",uidNumber(285)},
         {cascader,"height",uidNumber(38)},{cascader,"metrics.columnWidth",uidNumber(126)},
         {cascader,"metrics.itemHeight",uidNumber(31)},{cascader,"metrics.popupMaxHeight",uidNumber(214)},
         {cascader,"text.separator",uidString(" > ")},{cascader,"appearance.placeholderColor",uidColor(0x1A4766FFu)},
@@ -7124,9 +7124,13 @@ static int testCascader(xide_app *app,uid_context *registry,const char *director
                                       "{\"id\":61,\"parent\":60,\"text\":\"随行子节点\",\"checkbox\":true,\"checked\":true},"
                                       "{\"id\":72,\"text\":\"目标分组\",\"expanded\":false,\"checkbox\":true},"
                                       "{\"id\":90,\"text\":\"同级节点\",\"enabled\":false,\"checkbox\":true}]")},
-        {policy,"x",uidNumber(24)},{policy,"y",uidNumber(431)},{policy,"width",uidNumber(285)},
+        {policy,"x",uidNumber(24)},{policy,"y",uidNumber(showTerminal ? 580 : 431)},{policy,"width",uidNumber(285)},
         {policy,"text.separator",uidString(" / ")},{policy,"behavior.selectAnyLevel",uidBool(1)},
         {policy,"data.selectedPath",uidNumber(2)}};
+    /* The edge-to-edge canvas also uses the former title and margin area.
+       Start the policy control below the docked viewport and keep the first
+       cascading selector in view after scrolling for the Ctrl-click check. */
+    if (showTerminal) CHECK(uidSetProperty(model,uidDocumentRoot(model),"height",uidNumber(640))==UID_OK);
     CHECK(uidSetProperties(model,properties,sizeof(properties)/sizeof(*properties))==UID_OK &&
           uidSetBinding(model,cascader,"selectionChanged","on_cascader1_selectionChanged")==UID_OK &&
           uidSetBinding(model,treeControl,"selectionChanged","on_tree1_selectionChanged")==UID_OK);
@@ -7143,6 +7147,11 @@ static int testCascader(xide_app *app,uid_context *registry,const char *director
     xui_widget_type editType=xuiTextEditGetType(app->context),checkType=xuiCheckBoxGetType(app->context);
     CHECK(findButton(app->panels[XIDE_FORM_TOOLBOX],buttonType,"Cascader"));
     CHECK(testCascaderLevelPolicy(app,document,canvas,policy,showTerminal));
+    if (showTerminal) {
+        xui_widget viewport=findType(xuiDockPanelGetWindowClient(app->dock,document->window),
+                                     xuiScrollViewGetType(app->context));
+        CHECK(viewport && xuiScrollViewSetOffset(viewport,0,0)==XUI_OK && settle(app));
+    }
     xui_widget widget=findType(canvas,type);
     uint32_t placeholder=0,selectedColor=0;
     CHECK(widget && xuiCascaderGetItemCount(widget)==4 &&
@@ -21247,13 +21256,19 @@ cleanup:
     return passed;
 }
 
-static int dropInDockClient(xide_app *app,xui_widget client)
+static int dropInClientAt(xide_app *app,xui_widget client,int localX,int localY)
 {
     xui_rect_t rect=xuiWidgetGetWorldRect(client);
-    int x=rect.fX+rect.fW/2,y=rect.fY+rect.fH/2;
+    int x=rect.fX+localX,y=rect.fY+localY;
     return rect.fW>40 && rect.fH>40 &&
         xuiInputPointerMove(app->context,x,y,XUI_POINTER_BUTTON_LEFT)==XUI_OK && settle(app) &&
         xuiInputPointerUp(app->context,x,y,XUI_POINTER_BUTTON_LEFT,0)==XUI_OK && settle(app);
+}
+
+static int dropInDockClient(xide_app *app,xui_widget client)
+{
+    xui_rect_t rect=xuiWidgetGetWorldRect(client);
+    return dropInClientAt(app,client,rect.fW/2,rect.fH/2);
 }
 
 static int testDockDrop(xide_app *app,uid_context *registry,const char *directory,xide_model_error *failure)
@@ -21261,15 +21276,23 @@ static int testDockDrop(xide_app *app,uid_context *registry,const char *director
     xide_model_error error={0};
     uid_document *model=NULL;
     char *path=xidePathResolve(directory,"DockDropForm.xform.json"),*json=NULL;
+    char *business=xidePathResolve(directory,"DockDropForm.xl");
+    xide_text_file saved={0};
+    static const char handler[]=
+        "import xui\nfrom \"./DockDropForm.designer.xl\" import FormControls\n"
+        "// 用户代码，保存和重新生成时保持原样。\n"
+        "export func on_peer_click(FormControls form, xui.Widget sender)\n"
+        " form.control_button1.setText(\"跨容器回调\")\nend\n";
     size_t length=0;
     int passed=0;
-    uid_id dockId,manual,host,managed;
+    uid_id dockId,manual,host,managed,peer,split,tabs,table;
     CHECK(path && uidDocumentCreate(registry,"DockDropForm",&model)==UID_OK);
     uid_id root=uidDocumentRoot(model);
     CHECK(uidAddNode(model,"xui.dockPanel",root,"content",&dockId)==UID_OK &&
           uidAddNode(model,"xui.button",root,"content",&manual)==UID_OK &&
           uidAddNode(model,"xui.panel",root,"content",&host)==UID_OK &&
-          uidAddNode(model,"xui.button",host,"content",&managed)==UID_OK);
+          uidAddNode(model,"xui.button",host,"content",&managed)==UID_OK &&
+          uidAddNode(model,"xui.button",root,"content",&peer)==UID_OK);
     const uid_change properties[]={
         {dockId,"x",uidNumber(240)},{dockId,"y",uidNumber(80)},
         {dockId,"width",uidNumber(440)},{dockId,"height",uidNumber(315)},
@@ -21278,11 +21301,40 @@ static int testDockDrop(xide_app *app,uid_context *registry,const char *director
             "{\"id\":29,\"title\":\"Auto hide\",\"region\":1,\"state\":1,\"active\":false,\"closable\":false}]")},
         {manual,"text",uidString("手动布局控件")},{manual,"x",uidNumber(28)},{manual,"y",uidNumber(36)},
         {manual,"width",uidNumber(126)},{manual,"height",uidNumber(34)},
+        {peer,"text",uidString("同组选项")},{peer,"x",uidNumber(44)},{peer,"y",uidNumber(76)},
+        {peer,"width",uidNumber(94)},{peer,"height",uidNumber(28)},
         {host,"x",uidNumber(28)},{host,"y",uidNumber(115)},{host,"width",uidNumber(168)},
         {host,"height",uidNumber(140)},{host,"layout.type",uidNumber(XUI_LAYOUT_ROW)},
         {managed,"text",uidString("托管布局控件")},{managed,"width",uidNumber(126)},{managed,"height",uidNumber(34)}
     };
     CHECK(uidSetProperties(model,properties,sizeof(properties)/sizeof(*properties))==UID_OK &&
+          uidSetBinding(model,peer,"click","on_peer_click")==UID_OK &&
+          uidAddNode(model,"xui.splitLayout",dockId,"window_10",&split)==UID_OK &&
+          uidAddNode(model,"xui.tabs",split,"pane1",&tabs)==UID_OK &&
+          uidAddNode(model,"xui.tableView",split,"pane2",&table)==UID_OK &&
+          uidRenameNode(model,table,"mergedTable")==UID_OK);
+    const uid_change nested[]={
+        {split,"x",uidNumber(2)},{split,"y",uidNumber(2)},
+        {split,"width",uidNumber(400)},{split,"height",uidNumber(240)},
+        {split,"sideBySide",uidBool(1)},
+        {tabs,"x",uidNumber(2)},{tabs,"y",uidNumber(2)},
+        {tabs,"width",uidNumber(184)},{tabs,"height",uidNumber(216)},
+        {tabs,"pages",uidArray("[{\"id\":41,\"title\":\"接收页面\"},{\"id\":63,\"title\":\"其他\"}]")},
+        {table,"x",uidNumber(2)},{table,"y",uidNumber(2)},
+        {table,"width",uidNumber(174)},{table,"height",uidNumber(96)},
+        {table,"columns",uidArray("[{\"id\":1,\"title\":\"甲\",\"width\":70,\"type\":0,\"resizable\":true},"
+                                  "{\"id\":2,\"title\":\"乙\",\"width\":70,\"type\":0,\"resizable\":true}]")},
+        {table,"rows",uidArray("[{\"id\":11,\"cells\":[{\"column\":1,\"text\":\"跨列\"}]},{\"id\":22,\"cells\":[]}]")},
+        {table,"merges",uidArray("[{\"row\":0,\"column\":0,\"rows\":1,\"columns\":2,\"enabled\":true}]")}
+    };
+    for (size_t index=0;index<sizeof(nested)/sizeof(*nested);++index) {
+        const uid_change *change=&nested[index];
+        int status=uidSetProperty(model,change->node,change->property,change->value);
+        if (status) fprintf(stderr,"Nested layout %s: %s (%d)\n",change->property,uidLastError(registry),status);
+        CHECK(status==UID_OK);
+    }
+    CHECK(business && xideIoWriteAtomic(business,(xbytesview){(cbytes)handler,sizeof(handler)-1}));
+    CHECK(uidReparentNode(model,dockId,tabs,"section_41")==UID_INVALID &&
           uidDocumentSerialize(model,&json,&length)==UID_OK &&
           xideIoWriteAtomic(path,(xbytesview){(cbytes)json,length}) && xideEditorOpen(app,path,&error) && settle(app));
     xide_document *document=app->activeDocument;
@@ -21296,23 +21348,72 @@ static int testDockDrop(xide_app *app,uid_context *registry,const char *director
     CHECK(xuiDockPanelHitTest(dock,target.tTabRect.fX+target.tTabRect.fW/2,
                              target.tTabRect.fY+target.tTabRect.fH/2,&hit)==XUI_OK &&
           hit.iType==XUI_DOCK_PANEL_HIT_PANE_TAB && hit.iWindow==1);
-    CHECK(pressSectionDrag(app,xuiWidgetGetWorldRect(placementButton(app,canvas,"手动布局控件"))) &&
+    /* Select in reverse order. The pointer grabs the other member of the set. */
+    CHECK(clickWidget(app,placementButton(app,canvas,"同组选项"),12,8) &&
+          xuiInputSetModifiers(app->context,XUI_MOD_CTRL)==XUI_OK &&
+          clickWidget(app,placementButton(app,canvas,"手动布局控件"),12,8) &&
+          xuiInputSetModifiers(app->context,0)==XUI_OK);
+    CHECK(pressSectionDrag(app,xuiWidgetGetWorldRect(placementButton(app,canvas,"同组选项"))) &&
           xuiGetPointerCapture(app->context)==xideFormViewFocus(document));
     CHECK(hoverSectionHeader(app,findType(canvas,docks),target.tTabRect,0));
     CHECK(xuiDockPanelGetPaneActiveWindow(findType(canvas,docks),target.iPane)==1);
     dock=findType(canvas,docks);
     CHECK(xuiDockPanelGetWindowInfo(dock,1,&target)==XUI_OK &&
           hoverSectionHeader(app,dock,target.tTabRect,1) && !document->dirty);
+    /* Keep the same selection across a nested page and the opposite pane. */
+    CHECK(xideActionExecute(app,XIDE_ACTION_FORM_ZOOM_IN)==XIDE_ACTION_DISPATCHED && settle(app));
+    xui_widget_type tabType=xuiTabsGetType(app->context),splitType=xuiSplitLayoutGetType(app->context);
+    xui_widget page=xuiTabsGetPageWidget(findType(canvas,tabType),0);
+    CHECK(pressSectionDrag(app,xuiWidgetGetWorldRect(placementButton(app,canvas,"手动布局控件"))) &&
+          dropInClientAt(app,page,32,38) && document->dirty);
+    page=xuiTabsGetPageWidget(findType(canvas,tabType),0);
+    CHECK(placementButton(app,page,"手动布局控件") && placementButton(app,page,"同组选项"));
+    CHECK(xideFormViewUndo(document,0) && settle(app) && !document->dirty &&
+          xideFormViewUndo(document,1) && settle(app));
+    xui_widget pane=xuiSplitLayoutGetPaneWidget(findType(canvas,splitType),1);
+    CHECK(pressSectionDrag(app,xuiWidgetGetWorldRect(placementButton(app,canvas,"同组选项"))) &&
+          dropInClientAt(app,pane,52,184));
+    pane=xuiSplitLayoutGetPaneWidget(findType(canvas,splitType),1);
+    CHECK(xuiWidgetGetParent(placementButton(app,pane,"手动布局控件"))==pane &&
+          xuiWidgetGetParent(placementButton(app,pane,"同组选项"))==pane &&
+          tableColumnSpan(findType(pane,xuiTableViewGetType(app->context)),0,0)==2);
+    CHECK(xideActionExecute(app,XIDE_ACTION_FORM_ZOOM_OUT)==XIDE_ACTION_DISPATCHED && settle(app));
     dock=findType(canvas,docks);
     CHECK(xuiDockPanelGetPaneActiveWindow(dock,target.iPane)==0 &&
           pressSectionDrag(app,xuiWidgetGetWorldRect(placementButton(app,canvas,"手动布局控件"))));
     dock=findType(canvas,docks);
     CHECK(xuiDockPanelGetWindowInfo(dock,1,&target)==XUI_OK && hoverSectionHeader(app,dock,target.tTabRect,0));
     dock=findType(canvas,docks);
-    CHECK(dropInDockClient(app,xuiDockPanelGetWindowClient(dock,1)) &&
-          placementButton(app,xuiDockPanelGetWindowClient(findType(canvas,docks),1),"手动布局控件"));
-    CHECK(xideFormViewUndo(document,0) && settle(app) && !document->dirty &&
+    CHECK(dropInDockClient(app,xuiDockPanelGetWindowClient(dock,1)));
+    CHECK(document->dirty);
+    dock=findType(canvas,docks);
+    CHECK(xuiDockPanelGetPaneActiveWindow(dock,target.iPane)==1);
+    CHECK(placementButton(app,xuiDockPanelGetWindowClient(dock,1),"手动布局控件"));
+    CHECK(placementButton(app,xuiDockPanelGetWindowClient(dock,1),"同组选项"));
+    CHECK(xideFormViewUndo(document,0) && settle(app) &&
+          placementButton(app,xuiSplitLayoutGetPaneWidget(findType(canvas,splitType),1),"同组选项") &&
           xideFormViewUndo(document,1) && settle(app));
+
+    /* A row uses sibling order, even when the selection was made backwards. */
+    xui_widget row=xuiWidgetGetParent(placementButton(app,canvas,"托管布局控件"));
+    xui_rect_t rowRect=xuiWidgetGetWorldRect(row);
+    CHECK(pressSectionDrag(app,xuiWidgetGetWorldRect(placementButton(app,canvas,"同组选项"))) &&
+          xuiInputPointerMove(app->context,rowRect.fX+16,rowRect.fY+12,XUI_POINTER_BUTTON_LEFT)==XUI_OK &&
+          settle(app) && xuiInputKeyDown(app->context,XUI_KEY_ESCAPE,0)==XUI_OK &&
+          xuiInputKeyUp(app->context,XUI_KEY_ESCAPE,0)==XUI_OK && settle(app) &&
+          xuiInputPointerUp(app->context,rowRect.fX+16,rowRect.fY+12,XUI_POINTER_BUTTON_LEFT,0)==XUI_OK && settle(app));
+    dock=findType(canvas,docks);
+    CHECK(placementButton(app,xuiDockPanelGetWindowClient(dock,1),"手动布局控件") &&
+          placementButton(app,xuiDockPanelGetWindowClient(dock,1),"同组选项"));
+    row=xuiWidgetGetParent(placementButton(app,canvas,"托管布局控件"));
+    CHECK(pressSectionDrag(app,xuiWidgetGetWorldRect(placementButton(app,canvas,"手动布局控件"))) &&
+          dropInClientAt(app,row,16,12));
+    row=xuiWidgetGetParent(placementButton(app,canvas,"托管布局控件"));
+    xui_widget leading=placementButton(app,row,"手动布局控件"),following=placementButton(app,row,"同组选项");
+    CHECK(leading && following && xuiWidgetGetNextSibling(leading)==following &&
+          xuiWidgetGetNextSibling(following)==placementButton(app,row,"托管布局控件"));
+    CHECK(xideFormViewUndo(document,0) && settle(app) &&
+          placementButton(app,xuiDockPanelGetWindowClient(findType(canvas,docks),1),"同组选项"));
 
     CHECK(pressSectionDrag(app,xuiWidgetGetWorldRect(placementButton(app,canvas,"托管布局控件"))));
     dock=findType(canvas,docks);
@@ -21332,9 +21433,14 @@ static int testDockDrop(xide_app *app,uid_context *registry,const char *director
           xuiDockPanelGetAutoHideExpandedWindow(dock)<0 &&
           findType(xuiDockPanelGetWindowClient(dock,1),xuiButtonGetType(app->context)) &&
           findType(xuiDockPanelGetWindowClient(dock,2),xuiButtonGetType(app->context)));
-    puts("DockPanel canvas drop: tab and auto-hide reveal, header cancel, undo/redo and reopen passed.");
+    CHECK(tableColumnSpan(findType(dock,xuiTableViewGetType(app->context)),0,0)==2 &&
+          strstr(xuiCodeEditGetText(app->activeDocument->editor),"on_peer_click"));
+    CHECK(xideTextFileRead(business,&saved,&error) && !strcmp(saved.text,handler));
+    puts("DockPanel canvas drop: nested tabs, split panes, merged table, group move, cancel, undo/redo and reopen passed.");
     passed=1;
 cleanup:
+    xideTextFileClear(&saved);
+    free(business);
     if (!passed && failure) *failure=error;
     if (model) uidDocumentDestroy(model);
     uidFree(json);
@@ -21362,11 +21468,24 @@ static int runDockMoveProject(xide_app *app,const char *directory,const char *co
         "   auto dropRoot=ui.widget()\n   assert ui.setRootWidget(dropRoot)==0 and dropRoot.setRect(rect)==0\n"
         "   auto dropped=buildDropForm(ui,dropRoot)\n   assert ui.layout()==0\n"
         "   auto dropDock=dropped.control_dock1\n"
+        "   assert (dropped.control_tabs1.getParent() as Widget)==(dropped.control_split1.getPaneWidget(c_int(0)) as Widget)\n"
+        "   assert (dropped.control_mergedTable.getParent() as Widget)==(dropped.control_split1.getPaneWidget(c_int(1)) as Widget)\n"
+        "   assert dropped.control_mergedTable.getCellRect(c_int(0),c_int(0)).fW>c_int(100)\n"
         "   assert (dropped.control_button1.getParent() as Widget)==(dropDock.getWindowClient(c_int(1)) as Widget)\n"
+        "   assert (dropped.control_button3.getParent() as Widget)==(dropDock.getWindowClient(c_int(1)) as Widget)\n"
+        "   auto a=dropped.control_button1.getRect()\n   auto b=dropped.control_button3.getRect()\n"
+        "   assert b.fX-a.fX==16 and b.fY-a.fY==40 and b.fW==94 and b.fH==28\n"
         "   assert (dropped.control_button2.getParent() as Widget)==(dropDock.getWindowClient(c_int(2)) as Widget)\n"
         "   assert (dropDock.getWindowClient(c_int(0)) as Widget).getEffectiveVisible()!=0\n"
         "   assert dropped.control_button1.getEffectiveVisible()==0 and dropped.control_button2.getEffectiveVisible()==0\n"
         "   assert dropDock.getAutoHideExpandedWindow()<0, \"auto-hide startup state preserved\"\n"
+        "   auto id,pane,state,region,last,side,tab,close,dockable,movable,resizable,edges,minW,minH,icon,outer,clientArea,tabRect,hideRect=dropDock.getWindowInfo(c_int(1))\n"
+        "   assert dropDock.setPaneActiveWindow(pane,c_int(1))==0 and ui.layout()==0\n"
+        "   auto peer=dropped.control_button3.getWorldRect()\n"
+        "   auto x=c_int(peer.fX+12)\n   auto y=c_int(peer.fY+8)\n"
+        "   assert ui.inputPointerMove(x,y,c_uint(0))==0 and ui.inputPointerDown(x,y,c_int(1),c_uint(1))==0\n"
+        "   assert ui.dispatchPendingEvents()==0 and ui.inputPointerUp(x,y,c_int(1),c_uint(0))==0\n"
+        "   assert ui.dispatchPendingEvents()==0 and (dropped.control_button1.getText() as string)==\"跨容器回调\"\n"
         "   println(\"FORM_F5_NATIVE_DOCK_MOVE\")\n  finally\n   ui.close()\n   proxy.close()\n  end\n"
         "  return c_int(1)\n end)\nfinally\n xge.setFrameCallback(null)\n xge.unit()\nend\n";
     char *form=xidePathResolve(directory,"DockMoveForm.xform.json"),*dropForm=xidePathResolve(directory,"DockDropForm.xform.json");
@@ -21560,6 +21679,53 @@ cleanup:
     return passed;
 }
 
+/* Generate real, typed user handlers using the same formatter as double-click.
+   Repeat from the saved model to check both bindings and business file bytes. */
+static int propertyEventHandlers(uid_context *registry,uid_document *model,const char *directory,int verify)
+{
+    xide_model_error error={0};
+    xide_text_file saved={0};
+    char *path=xidePathResolve(directory,"PropertyRouting.xl"),*text=NULL;
+    size_t length=0;
+    int count=0,passed=0;
+    CHECK(path);
+    for (int i=0;i<uidNodeCount(model);++i) {
+        uid_node_info node;
+        CHECK(uidNodeAt(model,i,&node)==UID_OK);
+        const uid_control_desc *type=uidFindControl(registry,node.type);
+        CHECK(type);
+        for (int j=0;j<type->event_count;++j) {
+            const char *event=type->events[j].id;
+            const xide_form_control *control=xideFormEventControl(node.type,event);
+            char name[UID_ID_CAPACITY],stub[XIDE_FORM_STEM_CAPACITY+512];
+            int n=snprintf(name,sizeof(name),"on_control_%d_event_%d",i,j);
+            CHECK(n>0 && (size_t)n<sizeof(name) && control &&
+                  xideFormFormatEventStub(count ? NULL : "PropertyRouting",name,control,stub,sizeof(stub),NULL)==XUI_OK);
+            if (verify) {
+                uid_binding binding;
+                CHECK(uidGetBinding(model,node.id,event,&binding)==UID_OK && !strcmp(binding.handler,name));
+                printf("BOUND\t%s\t%s\t%s\n",node.type,event,name);
+            } else CHECK(uidSetBinding(model,node.id,event,name)==UID_OK);
+            size_t size=strlen(stub);
+            char *grown=realloc(text,length+size+1);
+            CHECK(grown);
+            text=grown;
+            memcpy(text+length,stub,size+1);
+            length+=size;
+            ++count;
+        }
+    }
+    CHECK(count>0);
+    if (verify) CHECK(xideTextFileRead(path,&saved,&error) && saved.rawLength==length && !memcmp(saved.raw,text,length));
+    else CHECK(xideIoWriteAtomic(path,(xbytesview){(cbytes)text,length}));
+    passed=1;
+cleanup:
+    free(path);
+    free(text);
+    xideTextFileClear(&saved);
+    return passed;
+}
+
 static int testCustomPropertyRouting(xide_app *app,uid_context *registry,const char *directory,
                                      const char *compiler,int allControls,xide_model_error *failure)
 {
@@ -21591,6 +21757,7 @@ static int testCustomPropertyRouting(xide_app *app,uid_context *registry,const c
         if (markdown)
             CHECK(uidSetProperty(model,node,"data.markdown",uidString(body))==UID_OK);
     }
+    if (allControls) CHECK(propertyEventHandlers(registry,model,directory,0));
     CHECK(uidCommit(model)==UID_OK && uidDocumentSerialize(model,&json,&length)==UID_OK &&
           xideIoWriteAtomic(path,(xbytesview){(cbytes)json,length}) &&
           xideEditorOpen(app,path,&error) && settle(app));
@@ -21626,6 +21793,20 @@ static int testCustomPropertyRouting(xide_app *app,uid_context *registry,const c
                 xui_widget dialog=xuiOverlayTop(app->context);
                 CHECK(dialog);
                 xui_widget_type buttons=xuiWidgetFindType(app->context,"button");
+                if (allControls) {
+                    const char *before=xuiCodeEditGetText(document->editor);
+                    CHECK(before && (unchanged=_strdup(before))!=NULL);
+                    CHECK(clickWidget(app,findButton(dialog,buttons,"取消"),-1,-1) && settle(app) &&
+                          !xideFormViewsHasModal(app) && !document->dirty);
+                    const char *after=xuiCodeEditGetText(document->editor);
+                    CHECK(after && !strcmp(after,unchanged));
+                    free(unchanged);
+                    unchanged=NULL;
+                    printf("CANCELLED\t%s\t%s\n",node.type,property->id);
+                    CHECK(beginProperty(app,grid,index) && settle(app) && xideFormViewsHasModal(app));
+                    dialog=xuiOverlayTop(app->context);
+                    CHECK(dialog);
+                }
                 if (!strcmp(property->id,"data.markdown")) {
                     xui_widget text=findType(dialog,xuiTextEditGetType(app->context));
                     CHECK(text && !strcmp(xuiTextEditGetText(text),body) &&
@@ -21647,6 +21828,7 @@ static int testCustomPropertyRouting(xide_app *app,uid_context *registry,const c
                 CHECK(after && !strcmp(after,unchanged));
                 free(unchanged);
                 unchanged=NULL;
+                if (allControls) printf("UNCHANGED\t%s\t%s\n",node.type,property->id);
                 ++applied;
             }
             CHECK(!document->dirty);
@@ -21668,6 +21850,7 @@ static int testCustomPropertyRouting(xide_app *app,uid_context *registry,const c
           !strcmp(value.text,edit) && xideTextFileRead(source,&generated,&error) &&
           strstr(generated.text,"编辑器保留的末尾"));
     puts("Long Markdown edited, undone, redone, saved and reopened without truncation.");
+    if (allControls) CHECK(propertyEventHandlers(registry,reloaded,directory,1));
     const char *marker=allControls ? "FORM_F5_ALL_DESIGN_CONTROLS" : "FORM_F5_NATIVE_PROPERTY_ROUTES";
     CHECK(!compiler || runPropertyRoutingProject(app,reloaded,directory,compiler,marker,&error));
     passed=1;
