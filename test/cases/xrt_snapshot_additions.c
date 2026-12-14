@@ -1,15 +1,44 @@
 /* Link/dispatch proof for the additive producer revision. No sockets, DNS,
  * certificates or TLS handshakes: only local scalar/error API calls. */
 #define XRT_MODULE_ALL
+#define XRUNTIME_MODULE_ALL
 #include <xrt_decl.h>
+#include <xruntime_decl.h>
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
 static unsigned notices;
 static void notified(const xerror* error,ptr context)
 {(void)error;(void)context;++notices;}
+
+static void check_wide_numbers(void)
+{
+    static const char number[] = "18446744073709551616";
+    static const char amount[] = "12345678901234567890.1234";
+    xint128 wide, restored;
+    xlongcurrency money, copy;
+    char text[64];
+    size_t size = 0;
+
+    assert(xrtInt128Parse((xstrview){number, sizeof(number)-1}, 10, 0, &wide));
+    xvalue* boxed = xrtValueInt128(&wide);
+    assert(boxed && xrtValueGetInt128(boxed, &restored));
+    xrtValueRelease(boxed);
+    assert(xrtInt128Write(&restored, 10, text, sizeof(text), &size, 0));
+    assert(size == sizeof(number)-1 && !memcmp(text, number, size));
+
+    assert(xrtLongCurrencyParse((xstrview){amount, sizeof(amount)-1}, &money));
+    boxed = xrtValueLongCurrency(&money);
+    assert(boxed && xrtValueGetLongCurrency(boxed, &copy));
+    xrtValueRelease(boxed);
+    assert(xrtLongCurrencyCompare(&money, &copy) == 0);
+    assert(xrtTypeInt128() && xrtTypeUInt128() && xrtTypeCurrency() && xrtTypeLongCurrency());
+    assert(xrtTypeInt128() != xrtTypeUInt128() && xrtTypeCurrency() != xrtTypeLongCurrency());
+}
+
 int main(void)
 {
+    check_wide_numbers();
     xrtSetErrorHandler(notified,NULL);
     xrtSetErrorInfo(XERR_STATE,"snapshot",1,"owned current error");
     const xerror* current=xrtGetError();assert(current && notices==1);

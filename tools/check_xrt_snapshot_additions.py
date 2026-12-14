@@ -1,6 +1,6 @@
-"""Compile/dispatch the three additive XRT APIs through the actual C toolchain.
+"""Compile and dispatch additive XRT and xruntime APIs through the C toolchain.
 
-Only in-process error slots, numeric address parsing and NULL-session argument
+Only in-process wide numbers, error slots, numeric address parsing and NULL-session argument
 checking execute. No sockets, DNS, certificates or TLS handshakes are used.
 """
 from pathlib import Path
@@ -30,14 +30,18 @@ def main():
     names = ('xl.exe', 'xl.dll', 'xlc.dll') if win else ('xl', 'libxl.so', 'libxlc.so')
     files = [Path(__file__), Path(__file__).with_name('full_compiler_qualification.py'), source,
         objdump, build, snapshot / 'lib/xrt/xrt.h', snapshot / 'lib/xrt/xrt.snapshot.json',
-        snapshot / 'lib/xrt/upstream.json', compiler.parent / 'include/xrt_decl.h',
+        snapshot / 'lib/xruntime/xruntime.h', snapshot / 'lib/xruntime/xruntime.snapshot.json',
+        snapshot / 'lib/xruntime/xruntime_features.h', snapshot / 'lib/xrt/upstream.json',
+        compiler.parent / 'include/xrt_decl.h', compiler.parent / 'include/xruntime_decl.h',
         snapshot / 'src/api/xl_xrt_symbols.inc', snapshot / 'src/compile/xl6_artifact_native_symbols.inc',
         *(compiler.parent / n for n in names)]
     inputs = {str(p): sha(p) for p in files}
-    core = json.loads((snapshot / 'lib/xrt/xrt.snapshot.json').read_text(encoding='utf-8-sig'))
-    assert sha(compiler.parent / 'include/xrt_decl.h') == core['declarations']['sha256'].lower()
+    for product in ('xrt', 'xruntime'):
+        record = json.loads((snapshot / f'lib/{product}/{product}.snapshot.json').read_text(encoding='utf-8-sig'))
+        assert sha(compiler.parent / f'include/{product}_decl.h') == record['declarations']['sha256'].lower()
     symbols = (snapshot / 'src/api/xl_xrt_symbols.inc').read_text(encoding='utf-8-sig')
-    for name in ('xrtNetAddrTryParse', 'xrtTlsClientResumeCapacity', 'xrtTrySwapErrorTake'):
+    for name in ('xrtNetAddrTryParse', 'xrtTlsClientResumeCapacity', 'xrtTrySwapErrorTake',
+                 'xrtInt128Parse', 'xrtValueLongCurrency', 'xrtTypeLongCurrency'):
         assert 'XL_XRT_SYMBOL(' + name + ')' in symbols
     out.mkdir(parents=True, exist_ok=False)
     env = {k: v for k, v in os.environ.items() if not k.startswith('XL6_')}

@@ -388,6 +388,9 @@
 #ifndef XRUNTIME_MODULE_RUNTIME_TYPE
 #define XRUNTIME_MODULE_RUNTIME_TYPE
 #endif
+#ifndef XRT_MODULE_LONG_CURRENCY
+#define XRT_MODULE_LONG_CURRENCY
+#endif
 #endif
 
 /* runtime_object_graph 及其直接依赖。 */

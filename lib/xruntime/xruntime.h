@@ -445,6 +445,9 @@
 #ifndef XRUNTIME_MODULE_RUNTIME_TYPE
 #define XRUNTIME_MODULE_RUNTIME_TYPE
 #endif
+#ifndef XRT_MODULE_LONG_CURRENCY
+#define XRT_MODULE_LONG_CURRENCY
+#endif
 #endif
 
 /* runtime_object_graph 及其直接依赖。 */
@@ -604,7 +607,8 @@ typedef enum xrttypekind {
 	XRT_TYPE_ENUM,
 	XRT_TYPE_PROTOCOL,
 	XRT_TYPE_OPTIONAL,
-	XRT_TYPE_WEAK
+	XRT_TYPE_WEAK,
+	XRT_TYPE_CURRENCY
 } xrttypekind;
 
 
@@ -1025,6 +1029,10 @@ XRT_API const xrttype* xrtTypeInt32(void);
 XRT_API const xrttype* xrtTypeUInt32(void);
 XRT_API const xrttype* xrtTypeInt64(void);
 XRT_API const xrttype* xrtTypeUInt64(void);
+XRT_API const xrttype* xrtTypeInt128(void);
+XRT_API const xrttype* xrtTypeUInt128(void);
+XRT_API const xrttype* xrtTypeCurrency(void);
+XRT_API const xrttype* xrtTypeLongCurrency(void);
 XRT_API const xrttype* xrtTypeFloat32(void);
 XRT_API const xrttype* xrtTypeFloat64(void);
 XRT_API const xrttype* xrtTypeTime(void);
@@ -1955,8 +1963,8 @@ XRT_EXTERN_C_END
 
 
 #if defined(XRUNTIME_FEATURE_RUNTIME_CONVERT) && \
-	!defined(XRUNTIME_FEATURE_RUNTIME_TYPE)
-	#error "XRUNTIME_FEATURE_RUNTIME_CONVERT requires XRUNTIME_FEATURE_RUNTIME_TYPE"
+	(!defined(XRUNTIME_FEATURE_RUNTIME_TYPE) || !defined(XRT_FEATURE_LONG_CURRENCY))
+	#error "XRUNTIME_FEATURE_RUNTIME_CONVERT requires XRUNTIME_FEATURE_RUNTIME_TYPE and XRT_FEATURE_LONG_CURRENCY"
 #endif
 
 #if defined(XRUNTIME_FEATURE_RUNTIME_CONVERT_STRING) && \
@@ -4454,6 +4462,14 @@ XRT_EXTERN_C_END
 
 #define XRT_RUNTIME_TYPE_INHERITANCE_MAX 256u
 
+static inline bool __xrtTypeWideNumber(const xrttype* pType)
+{
+	return (pType->Size == sizeof(xuint128)) &&
+		((pType->Kind == XRT_TYPE_SIGNED_INT) ||
+		 (pType->Kind == XRT_TYPE_UNSIGNED_INT) ||
+		 (pType->Kind == XRT_TYPE_CURRENCY));
+}
+
 
 
 /* 检查借用字符串视图的指针、长度和空文本约束。 */
@@ -5247,7 +5263,6 @@ bool __xrtTypedDictOwnershipStorage(const xtypeddict*, const xrttype*);
 #if defined(XRUNTIME_FEATURE_RUNTIME_TYPE)
 
 
-
 #if defined(XRUNTIME_FEATURE_RUNTIME_TYPE)
 
 #define XRT_TYPE_FLAGS (XRT_TYPE_FLAG_TRIVIAL_COPY | \
@@ -5376,7 +5391,11 @@ static bool __xrtTypeScalarLayoutValid(const xrttype* pType)
 		case XRT_TYPE_SIGNED_INT:
 		case XRT_TYPE_UNSIGNED_INT:
 			return (pType->Size == 1u) || (pType->Size == 2u) ||
-				(pType->Size == 4u) || (pType->Size == 8u);
+				(pType->Size == 4u) || (pType->Size == 8u) ||
+				(pType->Size == sizeof(xuint128));
+		case XRT_TYPE_CURRENCY:
+			return (pType->Size == sizeof(xcurrency)) ||
+				(pType->Size == sizeof(xlongcurrency));
 		case XRT_TYPE_FLOAT:
 			return (pType->Size == sizeof(float)) ||
 				(pType->Size == sizeof(double));
@@ -5582,7 +5601,7 @@ static bool __xrtTypeShapeValidate(const xrttype* pType)
 	if (
 		(pType == NULL) ||
 		(pType->Kind <= XRT_TYPE_INVALID) ||
-		(pType->Kind > XRT_TYPE_WEAK) ||
+		(pType->Kind > XRT_TYPE_CURRENCY) ||
 		!__xrtTypeViewValid(&pType->Name, false) ||
 		!__xrtTypeViewValid(&pType->AbiName, false) ||
 		(pType->Id != __xrtTypeComputedId(pType->AbiName)) ||
@@ -5710,6 +5729,7 @@ static bool __xrtTypeBuiltinComparable(const xrttype* pType)
 		 (pType->Kind == XRT_TYPE_BOOL) ||
 		 (pType->Kind == XRT_TYPE_SIGNED_INT) ||
 		 (pType->Kind == XRT_TYPE_UNSIGNED_INT) ||
+		 (pType->Kind == XRT_TYPE_CURRENCY) ||
 		 (pType->Kind == XRT_TYPE_FLOAT) ||
 		 (pType->Kind == XRT_TYPE_TIME) ||
 		 (pType->Kind == XRT_TYPE_POINTER) ||
@@ -6095,6 +6115,18 @@ static bool __xrtTypeBuiltinCompare(const xrttype* pType,
 	uint64 iLeft;
 	uint64 iRight;
 
+	if ( __xrtTypeWideNumber(pType) ) {
+		xuint128 Left, Right;
+		/* Flipping the sign bit maps two's-complement order to unsigned order. */
+		const uint64 iBias = pType->Kind == XRT_TYPE_UNSIGNED_INT ? 0u : UINT64_C(1) << 63u;
+		memcpy(&Left, pLeft, sizeof(Left));
+		memcpy(&Right, pRight, sizeof(Right));
+		iLeft = Left.High ^ iBias;
+		iRight = Right.High ^ iBias;
+		*pResult = iLeft != iRight ? (iLeft > iRight) - (iLeft < iRight) :
+			(Left.Low > Right.Low) - (Left.Low < Right.Low);
+		return true;
+	}
 	switch ( pType->Kind ) {
 		case XRT_TYPE_NULL:
 			*pResult = 0;
@@ -6111,6 +6143,7 @@ static bool __xrtTypeBuiltinCompare(const xrttype* pType,
 			return true;
 		}
 		case XRT_TYPE_SIGNED_INT:
+		case XRT_TYPE_CURRENCY:
 		case XRT_TYPE_TIME:
 			if ( !__xrtTypeReadSigned(pLeft, pType->Size, &iLeftSigned) ||
 				 !__xrtTypeReadSigned(pRight, pType->Size, &iRightSigned) ) {
@@ -6166,6 +6199,13 @@ static bool __xrtTypeBuiltinHash(const xrttype* pType,
 	uint64 iValue;
 	int64 iSigned;
 
+	if ( __xrtTypeWideNumber(pType) ) {
+		xuint128 Bits;
+		memcpy(&Bits, pValue, sizeof(Bits));
+		*pHash = __xrtTypeHashU64(__xrtTypeHashU64(
+			UINT64_C(14695981039346656037), Bits.Low), Bits.High);
+		return true;
+	}
 	switch ( pType->Kind ) {
 		case XRT_TYPE_NULL:
 			iValue = 0u;
@@ -6180,6 +6220,7 @@ static bool __xrtTypeBuiltinHash(const xrttype* pType,
 			break;
 		}
 		case XRT_TYPE_SIGNED_INT:
+		case XRT_TYPE_CURRENCY:
 		case XRT_TYPE_TIME:
 			if ( !__xrtTypeReadSigned(pValue, pType->Size, &iSigned) ) {
 				return false;
@@ -7167,6 +7208,34 @@ XRT_BUILTIN_TYPE(
 	XRT_TYPE_FLAG_TRIVIAL_COPY | XRT_TYPE_FLAG_TRIVIAL_DROP |
 		XRT_TYPE_FLAG_COPYABLE | XRT_TYPE_FLAG_FINAL,
 	"uint64", uint64
+)
+XRT_BUILTIN_TYPE(
+	xrtTypeInt128, UINT64_C(0x66C931E5456BA1E7),
+	XRT_TYPE_SIGNED_INT,
+	XRT_TYPE_FLAG_TRIVIAL_COPY | XRT_TYPE_FLAG_TRIVIAL_DROP |
+		XRT_TYPE_FLAG_COPYABLE | XRT_TYPE_FLAG_FINAL,
+	"int128", xint128
+)
+XRT_BUILTIN_TYPE(
+	xrtTypeUInt128, UINT64_C(0x5C3579BB5DBEE312),
+	XRT_TYPE_UNSIGNED_INT,
+	XRT_TYPE_FLAG_TRIVIAL_COPY | XRT_TYPE_FLAG_TRIVIAL_DROP |
+		XRT_TYPE_FLAG_COPYABLE | XRT_TYPE_FLAG_FINAL,
+	"uint128", xuint128
+)
+XRT_BUILTIN_TYPE(
+	xrtTypeCurrency, UINT64_C(0x024644521B70CA6E),
+	XRT_TYPE_CURRENCY,
+	XRT_TYPE_FLAG_TRIVIAL_COPY | XRT_TYPE_FLAG_TRIVIAL_DROP |
+		XRT_TYPE_FLAG_COPYABLE | XRT_TYPE_FLAG_FINAL,
+	"currency", xcurrency
+)
+XRT_BUILTIN_TYPE(
+	xrtTypeLongCurrency, UINT64_C(0xE72E80D6B44637E8),
+	XRT_TYPE_CURRENCY,
+	XRT_TYPE_FLAG_TRIVIAL_COPY | XRT_TYPE_FLAG_TRIVIAL_DROP |
+		XRT_TYPE_FLAG_COPYABLE | XRT_TYPE_FLAG_FINAL,
+	"longcurrency", xlongcurrency
 )
 XRT_BUILTIN_TYPE(
 	xrtTypeFloat32, UINT64_C(0x4686ECDDD67F49D8),
@@ -11595,6 +11664,7 @@ static bool __xrtTypeConvertNumeric(const xrttype* pType)
 	return (pType->Kind == XRT_TYPE_BOOL) ||
 		(pType->Kind == XRT_TYPE_SIGNED_INT) ||
 		(pType->Kind == XRT_TYPE_UNSIGNED_INT) ||
+		(pType->Kind == XRT_TYPE_CURRENCY) ||
 		(pType->Kind == XRT_TYPE_FLOAT) ||
 		(pType->Kind == XRT_TYPE_TYPE);
 }
@@ -11625,6 +11695,18 @@ static bool __xrtTypeCanWidenBuiltin(
 
 	if ( xrtTypeSame(pSourceType, pTargetType) ) {
 		return xrtTypeIsCopyable(pSourceType);
+	}
+	if ( pTargetType->Kind == XRT_TYPE_CURRENCY ) {
+		switch ( pSourceType->Kind ) {
+			case XRT_TYPE_CURRENCY:
+				return pSourceType->Size <= pTargetType->Size;
+			case XRT_TYPE_BOOL:
+			case XRT_TYPE_SIGNED_INT:
+			case XRT_TYPE_UNSIGNED_INT:
+				return pSourceType->Size < pTargetType->Size;
+			default:
+				return false;
+		}
 	}
 	if ( (pSourceType->Kind == XRT_TYPE_NULL) &&
 		 (pTargetType->Kind == XRT_TYPE_POINTER) ) {
@@ -11668,6 +11750,13 @@ static bool __xrtTypeCanWidenBuiltin(
 
 
 
+static bool __xrtTypeExtendedNumber(const xrttype* pType)
+{
+	return (pType->Kind == XRT_TYPE_CURRENCY) || __xrtTypeWideNumber(pType);
+}
+
+
+
 /* 判断显式模式是否允许指定已验证类型组合。 */
 static bool __xrtTypeCanExplicitBuiltin(
 	const xrttype* pSourceType,
@@ -11676,6 +11765,10 @@ static bool __xrtTypeCanExplicitBuiltin(
 {
 	if ( __xrtTypeCanWidenBuiltin(pSourceType, pTargetType) ) {
 		return true;
+	}
+	if ( ((pSourceType->Kind == XRT_TYPE_FLOAT) && __xrtTypeExtendedNumber(pTargetType)) ||
+		 ((pTargetType->Kind == XRT_TYPE_FLOAT) && __xrtTypeExtendedNumber(pSourceType)) ) {
+		return false;
 	}
 	if ( __xrtTypeConvertNumeric(pSourceType) &&
 		 __xrtTypeConvertNumeric(pTargetType) ) {
@@ -11689,7 +11782,7 @@ static bool __xrtTypeCanExplicitBuiltin(
 		}
 	}
 	if ( pSourceType->Kind == XRT_TYPE_TIME ) {
-		if ( __xrtTypeConvertNumeric(pTargetType) ) {
+		if ( (pTargetType->Kind != XRT_TYPE_CURRENCY) && __xrtTypeConvertNumeric(pTargetType) ) {
 			return true;
 		}
 	}
@@ -12030,6 +12123,81 @@ static bool __xrtTypeConvertFloat(
 
 
 
+/* 读取完整整数位模式。货币使用其四位定点原始值。 */
+static bool __xrtTypeReadWideNumber(const xrttype* pType, const void* pSource, xint128* pBits)
+{
+	int64 iSigned;
+	uint64 iUnsigned;
+	bool bBool;
+	if ( __xrtTypeWideNumber(pType) ) {
+		memcpy(pBits, pSource, sizeof(*pBits));
+		return true;
+	}
+	switch ( pType->Kind ) {
+		case XRT_TYPE_NULL:
+			*pBits = (xint128){ 0, 0 };
+			return true;
+		case XRT_TYPE_BOOL:
+			if ( !__xrtTypeReadBool(pSource, pType->Size, &bBool) ) return false;
+			*pBits = (xint128){ bBool ? 1u : 0u, 0 };
+			return true;
+		case XRT_TYPE_SIGNED_INT:
+		case XRT_TYPE_TIME:
+		case XRT_TYPE_CURRENCY:
+			return __xrtTypeReadSigned(pSource, pType->Size, &iSigned) &&
+				(xrtInt128FromInt64(iSigned, pBits) == XINT128_OK);
+		case XRT_TYPE_UNSIGNED_INT:
+		case XRT_TYPE_TYPE:
+			if ( !__xrtTypeReadUnsigned(pSource, pType->Size, &iUnsigned) ) return false;
+			*pBits = (xint128){ iUnsigned, 0 };
+			return true;
+		default:
+			return false;
+	}
+}
+
+
+
+static bool __xrtTypeConvertWideNumber(const xrttype* pSourceType, const void* pSource,
+	const xrttype* pTargetType, ptr pTarget)
+{
+	xint128 Bits;
+	const bool bSourceCurrency = pSourceType->Kind == XRT_TYPE_CURRENCY;
+	const bool bTargetCurrency = pTargetType->Kind == XRT_TYPE_CURRENCY;
+	const bool bTargetUnsigned = (pTargetType->Kind == XRT_TYPE_UNSIGNED_INT) ||
+		(pTargetType->Kind == XRT_TYPE_TYPE);
+	if ( !__xrtTypeReadWideNumber(pSourceType, pSource, &Bits) ) return false;
+	if ( pTargetType->Kind == XRT_TYPE_BOOL ) {
+		return __xrtTypeWriteBool((Bits.Low != 0u) || (Bits.High != 0u), pTargetType->Size, pTarget);
+	}
+
+	const bool bSignBit = (Bits.High >> 63u) != 0;
+	if ( bSignBit && (bTargetUnsigned != (pSourceType->Kind == XRT_TYPE_UNSIGNED_INT)) ) {
+		return false;
+	}
+	if ( bSourceCurrency && !bTargetCurrency ) {
+		const xlongcurrency Amount = { Bits };
+		if ( xrtLongCurrencyToInt(&Amount, XCURRENCY_ROUND_TOWARD_ZERO, &Bits) != XINT128_OK ) return false;
+	} else if ( bTargetCurrency && !bSourceCurrency ) {
+		xlongcurrency Amount;
+		if ( xrtLongCurrencyFromInt(&Bits, &Amount) != XINT128_OK ) return false;
+		Bits = Amount.Raw;
+	}
+
+	if ( __xrtTypeWideNumber(pTargetType) ) {
+		memcpy(pTarget, &Bits, sizeof(Bits));
+		return true;
+	}
+	if ( bTargetUnsigned ) {
+		return (Bits.High == 0u) && __xrtTypeWriteUnsigned(Bits.Low, pTargetType->Size, pTarget);
+	}
+	int64 iSigned;
+	return (xrtInt128ToInt64(&Bits, &iSigned) == XINT128_OK) &&
+		__xrtTypeWriteSigned(iSigned, pTargetType->Size, pTarget);
+}
+
+
+
 /* 执行不依赖文本模块的内建标量转换。 */
 static bool __xrtTypeConvertBuiltin(
 	const xrttype* pSourceType,
@@ -12045,6 +12213,14 @@ static bool __xrtTypeConvertBuiltin(
 	ptr pPointer = NULL;
 	bool bSuccess = false;
 
+	if ( __xrtTypeExtendedNumber(pSourceType) || __xrtTypeExtendedNumber(pTargetType) ) {
+		bSuccess = __xrtTypeConvertWideNumber(pSourceType, pSource, pTargetType, pTarget);
+		if ( !bSuccess ) {
+			__xrtTypeConvertError(XERR_RANGE, XTYPE_CONVERT_ERROR_RANGE,
+				"convert", "the source value is outside the target representation");
+		}
+		return bSuccess;
+	}
 	if ( !__xrtTypeConvertRead(pSourceType, pSource, &Value) ) {
 		return false;
 	}
@@ -12521,6 +12697,7 @@ bool __xrtTypeStringCanConvert(
 		return (pTargetType->Kind == XRT_TYPE_BOOL) ||
 			(pTargetType->Kind == XRT_TYPE_SIGNED_INT) ||
 			(pTargetType->Kind == XRT_TYPE_UNSIGNED_INT) ||
+			(pTargetType->Kind == XRT_TYPE_CURRENCY) ||
 			(pTargetType->Kind == XRT_TYPE_FLOAT) ||
 			(pTargetType->Kind == XRT_TYPE_TIME) ||
 			(pTargetType->Kind == XRT_TYPE_TYPE);
@@ -12536,6 +12713,7 @@ bool __xrtTypeStringCanConvert(
 		(pSourceType->Kind == XRT_TYPE_BOOL) ||
 		(pSourceType->Kind == XRT_TYPE_SIGNED_INT) ||
 		(pSourceType->Kind == XRT_TYPE_UNSIGNED_INT) ||
+		(pSourceType->Kind == XRT_TYPE_CURRENCY) ||
 		(pSourceType->Kind == XRT_TYPE_FLOAT) ||
 		(pSourceType->Kind == XRT_TYPE_TIME) ||
 		(pSourceType->Kind == XRT_TYPE_POINTER) ||
@@ -12599,6 +12777,14 @@ static bool __xrtTypeStringParse(
 			return xrtTypeConvert(xrtTypeBool(), &bValue,
 				pTargetType, pTarget, XTYPE_CONVERT_EXPLICIT);
 		case XRT_TYPE_SIGNED_INT:
+			if ( __xrtTypeWideNumber(pTargetType) ) {
+				xint128 Value;
+				if ( !xrtInt128Parse(Text, 10u, 0u, &Value) ) {
+					return __xrtTypeStringParseFailed("the string is not a strict signed integer");
+				}
+				memcpy(pTarget, &Value, sizeof(Value));
+				return true;
+			}
 			if ( !xrtIntParse(Text, 10u, 0u, &iSigned) ) {
 				return __xrtTypeStringParseFailed(
 					"the string is not a strict signed integer"
@@ -12608,6 +12794,14 @@ static bool __xrtTypeStringParse(
 				pTargetType, pTarget, XTYPE_CONVERT_EXPLICIT);
 		case XRT_TYPE_UNSIGNED_INT:
 		case XRT_TYPE_TYPE:
+			if ( __xrtTypeWideNumber(pTargetType) ) {
+				xuint128 Value;
+				if ( !xrtUInt128Parse(Text, 10u, 0u, &Value) ) {
+					return __xrtTypeStringParseFailed("the string is not a strict unsigned integer");
+				}
+				memcpy(pTarget, &Value, sizeof(Value));
+				return true;
+			}
 			if ( !xrtUIntParse(Text, 10u, 0u, &iUnsigned) ) {
 				return __xrtTypeStringParseFailed(
 					"the string is not a strict unsigned integer"
@@ -12615,6 +12809,21 @@ static bool __xrtTypeStringParse(
 			}
 			return xrtTypeConvert(xrtTypeUInt64(), &iUnsigned,
 				pTargetType, pTarget, XTYPE_CONVERT_EXPLICIT);
+		case XRT_TYPE_CURRENCY:
+			if ( __xrtTypeWideNumber(pTargetType) ) {
+				xlongcurrency Value;
+				if ( !xrtLongCurrencyParse(Text, &Value) ) {
+					return __xrtTypeStringParseFailed("the string is not a strict currency value");
+				}
+				memcpy(pTarget, &Value, sizeof(Value));
+			} else {
+				xcurrency Value;
+				if ( !xrtCurrencyParse(Text, &Value) ) {
+					return __xrtTypeStringParseFailed("the string is not a strict currency value");
+				}
+				memcpy(pTarget, &Value, sizeof(Value));
+			}
+			return true;
 		case XRT_TYPE_FLOAT:
 			if ( !xrtNumParse(Text,
 				(uint32)XNUMBER_PARSE_SPECIAL, &fValue) ) {
@@ -12677,6 +12886,12 @@ static bool __xrtTypeStringFormatBuiltin(
 				XRT_STR_LITERAL("false");
 			return true;
 		case XRT_TYPE_SIGNED_INT:
+			if ( __xrtTypeWideNumber(pSourceType) ) {
+				xint128 Value;
+				memcpy(&Value, pSource, sizeof(Value));
+				if ( !xrtInt128Write(&Value, 10u, sBuffer, iCapacity, &iSize, 0u) ) return false;
+				break;
+			}
 			if ( !__xrtTypeReadSigned(
 				pSource, pSourceType->Size, &iSigned
 			) || !xrtIntWrite(
@@ -12687,12 +12902,29 @@ static bool __xrtTypeStringFormatBuiltin(
 			break;
 		case XRT_TYPE_UNSIGNED_INT:
 		case XRT_TYPE_TYPE:
+			if ( __xrtTypeWideNumber(pSourceType) ) {
+				xuint128 Value;
+				memcpy(&Value, pSource, sizeof(Value));
+				if ( !xrtUInt128Write(&Value, 10u, sBuffer, iCapacity, &iSize, 0u) ) return false;
+				break;
+			}
 			if ( !__xrtTypeReadUnsigned(
 				pSource, pSourceType->Size, &iUnsigned
 			) || !xrtUIntWrite(
 				iUnsigned, 10u, sBuffer, iCapacity, &iSize, 0u
 			) ) {
 				return false;
+			}
+			break;
+		case XRT_TYPE_CURRENCY:
+			if ( __xrtTypeWideNumber(pSourceType) ) {
+				xlongcurrency Value;
+				memcpy(&Value, pSource, sizeof(Value));
+				if ( !xrtLongCurrencyWrite(&Value, sBuffer, iCapacity, &iSize) ) return false;
+			} else {
+				xcurrency Value;
+				memcpy(&Value, pSource, sizeof(Value));
+				if ( !xrtCurrencyWrite(Value, sBuffer, iCapacity, &iSize) ) return false;
 			}
 			break;
 		case XRT_TYPE_FLOAT:
@@ -12920,6 +13152,10 @@ typedef union __xrt_value_convert_scalar {
 	bool Bool;
 	int64 Integer;
 	uint64 Unsigned;
+	xint128 Int128;
+	xuint128 UInt128;
+	xcurrency Currency;
+	xlongcurrency LongCurrency;
 	double Float;
 	xtime Time;
 	ptr Pointer;
@@ -13037,6 +13273,26 @@ XRT_API bool xrtValueConvertTo(
 			}
 			pSourceType = xrtTypeUInt64();
 			pValue = &Scalar.Unsigned;
+			break;
+		case XVALUE_INT128:
+			if ( !xrtValueGetInt128(pSource, &Scalar.Int128) ) return __xrtValueConvertReadFailed();
+			pSourceType = xrtTypeInt128();
+			pValue = &Scalar.Int128;
+			break;
+		case XVALUE_UINT128:
+			if ( !xrtValueGetUInt128(pSource, &Scalar.UInt128) ) return __xrtValueConvertReadFailed();
+			pSourceType = xrtTypeUInt128();
+			pValue = &Scalar.UInt128;
+			break;
+		case XVALUE_CURRENCY:
+			if ( !xrtValueGetCurrency(pSource, &Scalar.Currency) ) return __xrtValueConvertReadFailed();
+			pSourceType = xrtTypeCurrency();
+			pValue = &Scalar.Currency;
+			break;
+		case XVALUE_LONG_CURRENCY:
+			if ( !xrtValueGetLongCurrency(pSource, &Scalar.LongCurrency) ) return __xrtValueConvertReadFailed();
+			pSourceType = xrtTypeLongCurrency();
+			pValue = &Scalar.LongCurrency;
 			break;
 		case XVALUE_FLOAT:
 			if ( !xrtValueGetFloat(pSource, &Scalar.Float) ) {

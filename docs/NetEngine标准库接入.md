@@ -119,10 +119,9 @@ Engine 每端每种优化独立拒绝 450 项无效 IR 合同，六个正向 AOT
 每个方向以字节为单位，`0` 使用操作系统默认值。现有连接和监听器保留创建时的设置。
 操作系统可以调整实际容量。此设置与 `TcpStreamOptions` 的应用层读写队列容量独立。
 
-如果本机仍安装上一个匹配的 Windows SDK，构建前可应用随本修复提供的声明补丁，
-然后核对 SDK 与仓库快照。使用已经更新的 SDK 时只需运行校验命令。
+当前 XRT 快照已包含 TCP 缓冲接口。请使用与 `lib/xrt/upstream.json`
+中版本一致的 SDK，并在构建前校验完整快照。历史声明补丁仅适用于当时的旧版 SDK。
 
 ```powershell
-git apply --directory=release/win_x64/include lib/xrt/backports/net_tcp_socket_buffers_sdk.patch
 python tools/sync_xrt_snapshot.py --check
 ```

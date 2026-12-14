@@ -3,20 +3,20 @@
   "product": "xruntime",
   "implementation": {
     "source": "xrt/single/extlibs/xruntime.h",
-    "sha256": "6F8D5BFD50ED1A0FE2613183B90585B8D5FD96DD96A08EC0BA328CF0A3DDDE55",
-    "bytes": 683806
+    "sha256": "BD2C01A0953671CBFFEF83ED6DB736445AD3252A52A56A08D96E15F31601D1AB",
+    "bytes": 692704
   },
   "declarations": {
     "source": "xrt/single/extlibs/xruntime_decl.h",
-    "sha256": "1C6B222F422F1D897ED0B4BC810C3BCBC015C65DD5A00EFDAFD17E9E453322DE",
-    "bytes": 310370
+    "sha256": "3650EE34A618FDFC269C6F7F4BA2B6A7C44D125544E3EB86F863905B8FB1E0BA",
+    "bytes": 311762
   },
-  "publicApiCount": 465,
-  "ownedPublicApiCount": 465,
+  "publicApiCount": 469,
+  "ownedPublicApiCount": 469,
   "features": {
     "source": "xrt/extlibs/xruntime/include/xruntime/features.h",
-    "sha256": "393626877D28FA626E7B1FF5C17BD81C6E45A2D0CD9063D06567A3FBD9919BF9",
-    "bytes": 13516
+    "sha256": "35FF6AB5BC4D7B5DCF5773EFC2FFA4E9857AA48FB169C17683D3AFDF15051372",
+    "bytes": 13589
   },
-  "upstreamSha256": "6E6EB43BE39C835A2A6E2614048446C50004868FB26916807B8C783BA212AC54"
+  "upstreamSha256": "75DA9FE4376EBA17804C0D54ACB761F2C3FEB906107CD147B7F8236DC999E175"
 }

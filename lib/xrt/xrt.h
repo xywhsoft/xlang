@@ -23,6 +23,11 @@
  */
 
 /* 此文件由 tools/amalgamate.py 生成，请勿直接修改。 */
+#if defined(XRT_IMPLEMENTATION) && defined(__MINGW32__) && !defined(_WIN64)
+#if !defined(_WIN32_WINNT) && !defined(WINVER)
+#define _WIN32_WINNT 0x0601
+#endif
+#endif
 #if defined(XRT_IMPLEMENTATION) && defined(_MSC_VER) && \
 	!defined(_CRT_SECURE_NO_WARNINGS)
 	#define _CRT_SECURE_NO_WARNINGS
@@ -719,6 +724,9 @@
 #ifndef XRT_MODULE_CURRENCY
 #define XRT_MODULE_CURRENCY
 #endif
+#ifndef XRT_MODULE_LONG_CURRENCY
+#define XRT_MODULE_LONG_CURRENCY
+#endif
 #ifndef XRT_MODULE_NUMBER_FORMAT
 #define XRT_MODULE_NUMBER_FORMAT
 #endif
@@ -920,6 +928,9 @@
 #ifndef XRT_MODULE_CURRENCY
 #define XRT_MODULE_CURRENCY
 #endif
+#ifndef XRT_MODULE_LONG_CURRENCY
+#define XRT_MODULE_LONG_CURRENCY
+#endif
 #ifndef XRT_MODULE_NUMBER_INTEGER
 #define XRT_MODULE_NUMBER_INTEGER
 #endif
@@ -966,6 +977,9 @@
 #endif
 #ifndef XRT_MODULE_CURRENCY
 #define XRT_MODULE_CURRENCY
+#endif
+#ifndef XRT_MODULE_LONG_CURRENCY
+#define XRT_MODULE_LONG_CURRENCY
 #endif
 #ifndef XRT_MODULE_NUMBER_INTEGER
 #define XRT_MODULE_NUMBER_INTEGER
@@ -4317,10 +4331,33 @@
 #endif
 #endif
 
+/* long_currency 及其直接依赖。 */
+#if defined(XRT_MODULE_ALL) || defined(XRT_MODULE_LONG_CURRENCY)
+#ifndef XRT_FEATURE_LONG_CURRENCY
+#define XRT_FEATURE_LONG_CURRENCY
+#endif
+#ifndef XRT_MODULE_INT128
+#define XRT_MODULE_INT128
+#endif
+#ifndef XRT_MODULE_CURRENCY
+#define XRT_MODULE_CURRENCY
+#endif
+#endif
+
 /* currency 及其直接依赖。 */
 #if defined(XRT_MODULE_ALL) || defined(XRT_MODULE_CURRENCY)
 #ifndef XRT_FEATURE_CURRENCY
 #define XRT_FEATURE_CURRENCY
+#endif
+#ifndef XRT_MODULE_NUMBER_INTEGER
+#define XRT_MODULE_NUMBER_INTEGER
+#endif
+#endif
+
+/* int128 及其直接依赖。 */
+#if defined(XRT_MODULE_ALL) || defined(XRT_MODULE_INT128)
+#ifndef XRT_FEATURE_INT128
+#define XRT_FEATURE_INT128
 #endif
 #ifndef XRT_MODULE_NUMBER_INTEGER
 #define XRT_MODULE_NUMBER_INTEGER
@@ -5170,7 +5207,7 @@
 #define XRT_VERSION_MAJOR	2
 #define XRT_VERSION_MINOR	0
 #define XRT_VERSION_PATCH	0
-#define XRT_VERSION_TEXT		"2.0.0-dev"
+#define XRT_VERSION_TEXT		"2.0.0"
 
 
 
@@ -5244,6 +5281,24 @@ typedef int64 xtime;
 
 /* 货币金额的底层有符号整数，每单位包含 10000 个最小单位。 */
 typedef int64 xcurrency;
+
+
+
+/* 低字在前。整数的位布局不随编译器原生宽整数支持变化。 */
+typedef struct xint128 {
+	uint64 Low;
+	uint64 High;
+} xint128;
+
+typedef struct xuint128 {
+	uint64 Low;
+	uint64 High;
+} xuint128;
+
+/* 与 xcurrency 使用相同的小数位数。 */
+typedef struct xlongcurrency {
+	xint128 Raw;
+} xlongcurrency;
 
 
 
@@ -8099,7 +8154,8 @@ XRT_API bool xrtFutureResult(const xfuture* pFuture, xfutureresult* pResult);
 
 
 
-/* 返回成功值；非成功终态会把对应错误设置到当前执行上下文。 */
+/* 借用成功值，允许 NULL；成功保留当前错误，其他状态设置相应错误。
+ * 如需区分成功空值与失败，使用 xrtFutureResult 并检查 State。 */
 XRT_API ptr xrtFutureValue(const xfuture* pFuture);
 
 
@@ -8209,7 +8265,7 @@ XRT_API xwaitresult xrtFutureWaitForCancel(
 
 
 
-/* 以借用方式完成成功结果，值的生命周期由调用方保证。 */
+/* 以借用方式完成成功结果，pValue 可为 NULL，值的生命周期由调用方保证。 */
 XRT_API bool xrtPromiseResolve(xpromise* pPromise, ptr pValue);
 
 
@@ -10947,7 +11003,7 @@ XRT_API uint64 __xrtNetEngineSchedule(xnetengine* pEngine,
 	xnettimerproc pProc, ptr pData);
 #endif
 
-/* 按单调时钟截止时间调度 Timer；成功返回非零 ID。 */
+/* 按相对毫秒数调度一次定时器，与 xrtNetEngineAfter 等价。成功返回非零 ID。 */
 XRT_API uint64 xrtNetEngineSchedule(xnetengine* pEngine,
 	uint64 iAffinity, int64 iTimeout,
 	xnettimerproc pProc, ptr pData);
@@ -13723,7 +13779,10 @@ typedef enum xvaluetype {
 	XVALUE_UINT,
 	/* Unicode scalar value. Appended to preserve all published type ids. */
 	XVALUE_CHAR,
-	XVALUE_CURRENCY
+	XVALUE_CURRENCY,
+	XVALUE_INT128,
+	XVALUE_UINT128,
+	XVALUE_LONG_CURRENCY
 } xvaluetype;
 
 
@@ -13899,8 +13958,9 @@ typedef struct xvalueviewv1 {
 XRT_API bool xrtValueViewBeginV1(const xvalue* pValue, xvalueviewv1* pView);
 XRT_API bool xrtValueViewEndV1(xvalueviewv1* pView);
 XRT_API size_t xrtValueViewCountV1(const xvalueviewv1* pView);
-/* At is checked, zero-based; Object keys retain insertion order. Find is
- * Object-only, with exact byte keys. Missing Find returns NULL without error. */
+/* At is checked and zero-based. Array access is constant-time. Object access
+ * walks from the nearer end in insertion order; use ViewObjectIter for a pass.
+ * Find is Object-only, with exact byte keys. Missing Find returns NULL without error. */
 XRT_API const xvalue* xrtValueViewAtV1(const xvalueviewv1* pView, size_t iIndex, xstrview* pKey);
 XRT_API const xvalue* xrtValueViewFindV1(const xvalueviewv1* pView, xstrview Key);
 #endif
@@ -13964,6 +14024,11 @@ XRT_API xvalue* xrtValueInt(int64 iValue);
 
 /* 创建不可变的金额值。每单位金额对应 10000 个原始整数单位。 */
 XRT_API xvalue* xrtValueCurrency(xcurrency Value);
+
+/* 复制宽标量并返回拥有的不可变值引用。 */
+XRT_API xvalue* xrtValueInt128(const xint128* pValue);
+XRT_API xvalue* xrtValueUInt128(const xuint128* pValue);
+XRT_API xvalue* xrtValueLongCurrency(const xlongcurrency* pValue);
 
 
 
@@ -14156,6 +14221,11 @@ XRT_API bool xrtValueGetInt(const xvalue* pValue, int64* pResult);
 
 /* 精确读取金额值，类型不匹配时保持输出不变。 */
 XRT_API bool xrtValueGetCurrency(const xvalue* pValue, xcurrency* pResult);
+
+/* 精确读取宽标量，失败时保留输出。 */
+XRT_API bool xrtValueGetInt128(const xvalue* pValue, xint128* pResult);
+XRT_API bool xrtValueGetUInt128(const xvalue* pValue, xuint128* pResult);
+XRT_API bool xrtValueGetLongCurrency(const xvalue* pValue, xlongcurrency* pResult);
 
 
 
@@ -14584,7 +14654,8 @@ XRT_API xvalue* xrtValueObjectGet(const xvalue* pObject, xstrview Key);
 
 
 
-/* 按首次插入顺序返回借用的键和值；替换已有键不会改变顺序。 */
+/* 按首次插入顺序从较近一端查找借用的键和值。替换已有键不改变顺序。
+ * 单次最坏 O(n)，完整遍历请使用 xrtValueIterBegin/Next/End。 */
 XRT_API xvalue* xrtValueObjectAt(
 	const xvalue* pObject,
 	size_t iIndex,
@@ -20696,6 +20767,88 @@ XRT_EXTERN_C_END
 
 
 /* ========================================================================== */
+/* public: include/xrt/int128.h */
+/* ========================================================================== */
+
+#ifndef XRT_INT128_H
+#define XRT_INT128_H
+
+
+#if defined(XRT_FEATURE_INT128) && !defined(XRT_FEATURE_NUMBER_INTEGER)
+	#error "XRT_FEATURE_INT128 requires XRT_FEATURE_NUMBER_INTEGER"
+#endif
+
+#define XRT_INT128_TEXT_CAPACITY 132u
+
+#if defined(XRT_FEATURE_INT128)
+
+/* 受检运算返回状态，失败时保留输出。 */
+typedef enum xint128status {
+	XINT128_OK = 0,
+	XINT128_INVALID_ARGUMENT,
+	XINT128_OVERFLOW,
+	XINT128_DIVISION_BY_ZERO,
+	XINT128_INVALID_SHIFT
+} xint128status;
+
+XRT_EXTERN_C_BEGIN
+
+/* 比较的两个输入均须非空，结果为 -1、0 或 1。 */
+XRT_API int32 xrtInt128Compare(const xint128* pLeft, const xint128* pRight);
+XRT_API int32 xrtUInt128Compare(const xuint128* pLeft, const xuint128* pRight);
+
+XRT_API xint128status xrtInt128Add(const xint128* pLeft, const xint128* pRight, xint128* pResult);
+XRT_API xint128status xrtInt128Sub(const xint128* pLeft, const xint128* pRight, xint128* pResult);
+XRT_API xint128status xrtInt128Mul(const xint128* pLeft, const xint128* pRight, xint128* pResult);
+XRT_API xint128status xrtInt128Neg(const xint128* pValue, xint128* pResult);
+XRT_API xint128status xrtUInt128Add(const xuint128* pLeft, const xuint128* pRight, xuint128* pResult);
+XRT_API xint128status xrtUInt128Sub(const xuint128* pLeft, const xuint128* pRight, xuint128* pResult);
+XRT_API xint128status xrtUInt128Mul(const xuint128* pLeft, const xuint128* pRight, xuint128* pResult);
+
+/* 商向零截断。商和余数至少请求一项，两个输出不得重叠。 */
+XRT_API xint128status xrtInt128DivRem(const xint128* pLeft, const xint128* pRight,
+	xint128* pQuotient, xint128* pRemainder);
+XRT_API xint128status xrtUInt128DivRem(const xuint128* pLeft, const xuint128* pRight,
+	xuint128* pQuotient, xuint128* pRemainder);
+
+/* 移位计数须在 0..127 内。有符号左移要求非负，右移保留符号。 */
+XRT_API xint128status xrtInt128ShiftLeft(const xint128* pValue, uint64 iBits, xint128* pResult);
+XRT_API xint128status xrtInt128ShiftRight(const xint128* pValue, uint64 iBits, xint128* pResult);
+XRT_API xint128status xrtUInt128ShiftLeft(const xuint128* pValue, uint64 iBits, xuint128* pResult);
+XRT_API xint128status xrtUInt128ShiftRight(const xuint128* pValue, uint64 iBits, xuint128* pResult);
+
+XRT_API xint128status xrtInt128And(const xint128* pLeft, const xint128* pRight, xint128* pResult);
+XRT_API xint128status xrtInt128Or(const xint128* pLeft, const xint128* pRight, xint128* pResult);
+XRT_API xint128status xrtInt128Xor(const xint128* pLeft, const xint128* pRight, xint128* pResult);
+XRT_API xint128status xrtInt128Not(const xint128* pValue, xint128* pResult);
+XRT_API xint128status xrtUInt128And(const xuint128* pLeft, const xuint128* pRight, xuint128* pResult);
+XRT_API xint128status xrtUInt128Or(const xuint128* pLeft, const xuint128* pRight, xuint128* pResult);
+XRT_API xint128status xrtUInt128Xor(const xuint128* pLeft, const xuint128* pRight, xuint128* pResult);
+XRT_API xint128status xrtUInt128Not(const xuint128* pValue, xuint128* pResult);
+
+XRT_API xint128status xrtInt128FromInt64(int64 iValue, xint128* pResult);
+XRT_API xint128status xrtInt128ToInt64(const xint128* pValue, int64* pResult);
+XRT_API xint128status xrtUInt128FromUInt64(uint64 iValue, xuint128* pResult);
+XRT_API xint128status xrtUInt128ToUInt64(const xuint128* pValue, uint64* pResult);
+XRT_API xint128status xrtInt128FromUInt128(const xuint128* pValue, xint128* pResult);
+XRT_API xint128status xrtUInt128FromInt128(const xint128* pValue, xuint128* pResult);
+
+/* 沿用 number.h 的基数、标志、缓冲区与错误契约。 */
+XRT_API bool xrtInt128Parse(xstrview Text, uint32 iBase, uint32 iFlags, xint128* pValue);
+XRT_API bool xrtUInt128Parse(xstrview Text, uint32 iBase, uint32 iFlags, xuint128* pValue);
+XRT_API bool xrtInt128Write(const xint128* pValue, uint32 iBase,
+	char* sOutput, size_t iCapacity, size_t* pOutputSize, uint32 iFlags);
+XRT_API bool xrtUInt128Write(const xuint128* pValue, uint32 iBase,
+	char* sOutput, size_t iCapacity, size_t* pOutputSize, uint32 iFlags);
+XRT_API str xrtInt128String(const xint128* pValue, uint32 iBase, uint32 iFlags);
+XRT_API str xrtUInt128String(const xuint128* pValue, uint32 iBase, uint32 iFlags);
+
+XRT_EXTERN_C_END
+#endif
+#endif
+
+
+/* ========================================================================== */
 /* public: include/xrt/currency.h */
 /* ========================================================================== */
 
@@ -20768,6 +20921,58 @@ XRT_EXTERN_C_END
 
 #endif
 
+#endif
+
+
+/* ========================================================================== */
+/* public: include/xrt/long_currency.h */
+/* ========================================================================== */
+
+#ifndef XRT_LONG_CURRENCY_H
+#define XRT_LONG_CURRENCY_H
+
+
+#if defined(XRT_FEATURE_LONG_CURRENCY) && \
+	(!defined(XRT_FEATURE_CURRENCY) || !defined(XRT_FEATURE_INT128))
+	#error "XRT_FEATURE_LONG_CURRENCY requires XRT_FEATURE_CURRENCY and XRT_FEATURE_INT128"
+#endif
+
+#define XRT_LONG_CURRENCY_TEXT_CAPACITY 42u
+
+#if defined(XRT_FEATURE_LONG_CURRENCY)
+XRT_EXTERN_C_BEGIN
+
+XRT_API bool xrtLongCurrencyParse(xstrview Text, xlongcurrency* pValue);
+XRT_API bool xrtLongCurrencyWrite(const xlongcurrency* pValue,
+	char* sOutput, size_t iCapacity, size_t* pOutputSize);
+XRT_API str xrtLongCurrencyString(const xlongcurrency* pValue);
+
+/* 64 位和 128 位金额互转时，原始整数单位相同。 */
+XRT_API xint128status xrtLongCurrencyFromCurrency(xcurrency Value, xlongcurrency* pResult);
+XRT_API xint128status xrtLongCurrencyToCurrency(const xlongcurrency* pValue, xcurrency* pResult);
+/* 完整金额单位与四位定点之间转换。 */
+XRT_API xint128status xrtLongCurrencyFromInt(const xint128* pWhole, xlongcurrency* pResult);
+XRT_API xint128status xrtLongCurrencyToInt(const xlongcurrency* pValue,
+	xcurrencyround Mode, xint128* pWhole);
+
+/* 比较的两个输入均须非空。 */
+XRT_API int32 xrtLongCurrencyCompare(const xlongcurrency* pLeft, const xlongcurrency* pRight);
+XRT_API xint128status xrtLongCurrencyAdd(const xlongcurrency* pLeft,
+	const xlongcurrency* pRight, xlongcurrency* pResult);
+XRT_API xint128status xrtLongCurrencySub(const xlongcurrency* pLeft,
+	const xlongcurrency* pRight, xlongcurrency* pResult);
+XRT_API xint128status xrtLongCurrencyNeg(const xlongcurrency* pValue, xlongcurrency* pResult);
+XRT_API xint128status xrtLongCurrencyAbs(const xlongcurrency* pValue, xlongcurrency* pResult);
+XRT_API xint128status xrtLongCurrencyMulInt(const xlongcurrency* pValue,
+	int64 iFactor, xlongcurrency* pResult);
+/* 保留完整乘积，除法后舍入一次，失败时保留结果。 */
+XRT_API xint128status xrtLongCurrencyMulRatio(const xlongcurrency* pValue, int64 iNumerator,
+	int64 iDenominator, xcurrencyround Mode, xlongcurrency* pResult);
+XRT_API xint128status xrtLongCurrencyRound(const xlongcurrency* pValue, uint32 iDigits,
+	xcurrencyround Mode, xlongcurrency* pResult);
+
+XRT_EXTERN_C_END
+#endif
 #endif
 
 
@@ -25821,6 +26026,10 @@ XRT_EXTERN_C_END
 
 #if defined(XRT_FEATURE_NET_TCP) && !defined(XRT_FEATURE_NET_ENGINE)
 	#error "XRT TCP support requires network engine support"
+#endif
+
+#if defined(XRT_FEATURE_NET_TCP_WRITE_PROGRESS) && !defined(XRT_FEATURE_NET_TCP)
+	#error "XRT_DEPENDENCY:XRT_FEATURE_NET_TCP_WRITE_PROGRESS:XRT_FEATURE_NET_TCP"
 #endif
 
 #if defined(XRT_FEATURE_NET_TCP_RETIRE) && \
@@ -32035,7 +32244,8 @@ XRT_API void xrtTlsResumeRelease(xtlsresume* pResume);
 
 
 
-/* 发布恢复对象的只读信息快照；输出视图不得超过对象引用生命周期。 */
+/* 发布恢复对象的只读信息快照；输出视图不得超过对象引用生命周期。
+ * 绑定客户端身份的票据仅可在进程内复用，快照不导出 Secret。 */
 XRT_API bool xrtTlsResumeInfo(
 	const xtlsresume* pResume,
 	xtlsresumeinfo* pInfo
@@ -32769,6 +32979,10 @@ XRT_EXTERN_C_END
 #endif
 
 
+
+#if defined(XRT_FEATURE_TLS_STREAM_RETIRE) && !defined(XRT_FEATURE_TLS_STREAM)
+	#error "XRT_DEPENDENCY:XRT_FEATURE_TLS_STREAM_RETIRE:XRT_FEATURE_TLS_STREAM"
+#endif
 
 #if defined(XRT_FEATURE_TLS_STREAM_EVENT_EXCHANGE) && !defined(XRT_FEATURE_TLS_STREAM)
 	#error "TLS event exchange requires TLS Stream"
@@ -33732,6 +33946,10 @@ XRT_EXTERN_C_END
 #ifndef XRT_WEBSOCKET_STREAM_H
 #define XRT_WEBSOCKET_STREAM_H
 
+
+#if defined(XRT_FEATURE_WEBSOCKET_STREAM_WRITE_PROGRESS) && !defined(XRT_FEATURE_WEBSOCKET_STREAM)
+	#error "XRT_DEPENDENCY:XRT_FEATURE_WEBSOCKET_STREAM_WRITE_PROGRESS:XRT_FEATURE_WEBSOCKET_STREAM"
+#endif
 
 #if defined(XRT_FEATURE_WEBSOCKET_STREAM_TLS)
 #endif
@@ -37026,8 +37244,7 @@ XRT_EXTERN_C_BEGIN
 XRT_API void xrtTlsClientAuthConfigInitV1(xtlsclientauthconfigv1* pConfig);
 
 /* Full TLS 1.2/1.3 certificate handshakes. The old client config ABI is unchanged.
- * This first auth contract rejects Resume/ResumeOnly and disables ticket
- * retention until local-identity binding of resumed credentials is available.
+ * V1 rejects Resume/ResumeOnly and disables ticket retention.
  * Signers run synchronously on the session owner and must not reenter/destroy
  * that session. A NULL session config has the existing client defaults. */
 XRT_API xtlssession* xrtTlsClientCreateAuthV1(
@@ -37035,6 +37252,26 @@ XRT_API xtlssession* xrtTlsClientCreateAuthV1(
 	const xtlsclientauthconfigv1* pAuth,
 	xnetbufpool* pPool
 );
+
+#define XTLS_CLIENT_AUTH_RESUME 0x01u
+#define XTLS_CLIENT_AUTH_POST_HANDSHAKE 0x02u
+#define XTLS_CLIENT_AUTH_POST_MAX 16u
+
+/* V2 with zero flags is equivalent to V1. RESUME requires tls_client_resume.
+ * Only a ticket obtained with the same retained Identity object can be used.
+ * A resumed handshake can satisfy RequireCertificate without a new signature.
+ * Tickets never retain the signer. Keep Identity alive across connections.
+ * POST_HANDSHAKE advertises TLS 1.3 post-handshake authentication. Set
+ * RequireCertificate=false if the first request may arrive after READY. */
+XRT_API xtlssession* xrtTlsClientCreateAuthV2(
+	const xtlsclientconfig* pSession,
+	const xtlsclientauthconfigv1* pAuth,
+	uint32 iFlags,
+	xnetbufpool* pPool
+);
+
+/* Number of queued post-handshake responses, including empty certificates. */
+XRT_API size_t xrtTlsClientPostAuthCountV2(const xtlssession* pSession);
 
 /* True after a nonempty local Certificate/proof flight is queued. This is not
  * transport delivery or proof of the server's authentication decision. */
@@ -40183,6 +40420,11 @@ XRT_EXTERN_C_END
 	#error "XLON read and write features require XRT_FEATURE_CURRENCY"
 #endif
 
+#if (defined(XRT_FEATURE_XLON_SCAN) || defined(XRT_FEATURE_XLON_WRITE)) && \
+	!defined(XRT_FEATURE_LONG_CURRENCY)
+	#error "XLON read and write features require XRT_FEATURE_LONG_CURRENCY"
+#endif
+
 #if defined(XRT_FEATURE_XLON_READ) && \
 	(!defined(XRT_FEATURE_XLON_SCAN) || !defined(XRT_FEATURE_VALUE_CONTAINER))
 	#error "XRT_FEATURE_XLON_READ requires XLON_SCAN and VALUE_CONTAINER"
@@ -40385,7 +40627,10 @@ typedef enum xxloneventtype {
 	XXLON_EVENT_UINT,
 	/* Appended to preserve the numeric identity of published event kinds. */
 	XXLON_EVENT_CHAR,
-	XXLON_EVENT_CURRENCY
+	XXLON_EVENT_CURRENCY,
+	XXLON_EVENT_INT128,
+	XXLON_EVENT_UINT128,
+	XXLON_EVENT_LONG_CURRENCY
 } xxloneventtype;
 
 
@@ -40433,6 +40678,9 @@ typedef struct xxlonevent {
 		xbytesview Bytes;
 		xtime Time;
 		xcurrency Currency;
+		xint128 Integer128;
+		xuint128 Unsigned128;
+		xlongcurrency LongCurrency;
 		xxlontag Tag;
 	} Value;
 } xxlonevent;
@@ -40681,6 +40929,11 @@ XRT_API bool xrtXlonWriterTime(xxlonwriter* pWriter, xtime Time);
 
 /* 写入带四位十进制小数的金额标签。 */
 XRT_API bool xrtXlonWriterCurrency(xxlonwriter* pWriter, xcurrency Value);
+
+/* 写入保留类型的宽整数或长金额标签。 */
+XRT_API bool xrtXlonWriterInt128(xxlonwriter* pWriter, const xint128* pValue);
+XRT_API bool xrtXlonWriterUInt128(xxlonwriter* pWriter, const xuint128* pValue);
+XRT_API bool xrtXlonWriterLongCurrency(xxlonwriter* pWriter, const xlongcurrency* pValue);
 
 
 
@@ -41160,9 +41413,10 @@ XRT_EXTERN_C_END
 	 !defined(XRT_FEATURE_ARRAY) || \
 	 !defined(XRT_FEATURE_VALUE_CONTAINER) || \
 	 !defined(XRT_FEATURE_CURRENCY) || \
+	 !defined(XRT_FEATURE_LONG_CURRENCY) || \
 	 !defined(XRT_FEATURE_NUMBER_FORMAT) || \
 	 !defined(XRT_FEATURE_TIME_TEXT))
-	#error "XRT_FEATURE_TEMPLATE_CORE requires string, array, value_container, currency, number_format and time_text"
+	#error "XRT_FEATURE_TEMPLATE_CORE requires string, array, value_container, currency, long_currency, number_format and time_text"
 #endif
 
 #if defined(XRT_FEATURE_TEMPLATE_CONTROL) && \
@@ -43730,7 +43984,9 @@ typedef bool (*xprocessoutputproc)(
 
 /*
 	Run 选项把等待控制、输入、捕获边界和流式观察集中在一个稳定结构中。
-	Timeout 为 XRT_WAIT_FOREVER 时不超时；Cancel 只借用到 Run 返回。
+	Timeout 为非负毫秒数或 XRT_WAIT_FOREVER；StopGrace 必须非负。
+	同一个截止时间和 Cancel 覆盖子进程等待、输入和输出排空。Cancel 只借用到 Run 返回。
+	StopGrace 的分级停止以及已经开始的用户回调可能延后返回。
 */
 typedef struct xprocessrunoptions {
 	xbytesview Input;
@@ -43838,7 +44094,8 @@ typedef bool (*xprocesspipelineoutputproc)(
 
 
 
-/* Pipeline 选项独立表达首段输入、共享等待控制和逐流捕获边界。 */
+/* Pipeline 选项独立表达首段输入、共享等待控制和逐流捕获边界。
+ * Timeout 与 StopGrace 的取值和等待范围与 Run 相同。 */
 typedef struct xprocesspipelineoptions {
 	xbytesview Input;
 	int64 Timeout;
@@ -45799,6 +46056,9 @@ XRT_EXTERN_C_END
 			BOOL WINAPI CancelIoEx(HANDLE hFile, LPOVERLAPPED pOverlapped);
 		#endif
 	#else
+		#if (defined(_WIN32_WINNT) && _WIN32_WINNT < 0x0600) || (defined(WINVER) && WINVER < 0x0600)
+			#error "XRT needs SRWLock and FLS. Set _WIN32_WINNT >= 0x0600 before system headers."
+		#endif
 		#if defined(XRT_FEATURE_NET)
 			#include <winsock2.h>
 			#include <ws2tcpip.h>
@@ -46125,10 +46385,6 @@ static inline void __xrtSpinUnlock(xrt_spinlock* pLock)
 		(void)pthread_mutex_unlock(&pLock->Mutex);
 	#elif defined(_MSC_VER)
 		(void)_InterlockedExchange((volatile long*)&pLock->Value, 0);
-	#elif defined(__TINYC__) && defined(_WIN64) && defined(__x86_64__)
-		/* An aligned x86-64 store releases the lock. The compiler barrier
-		 * keeps protected accesses on this side of the store. */
-		__asm__ volatile ("movl $0, %0" : "=m"(pLock->Value) :: "memory");
 	#elif defined(__TINYC__) && (defined(_WIN32) || defined(_WIN64))
 		(void)InterlockedExchange((volatile LONG*)&pLock->Value, 0);
 	#else
@@ -46138,22 +46394,14 @@ static inline void __xrtSpinUnlock(xrt_spinlock* pLock)
 
 
 
-/* On x86-64 a load of a naturally aligned atomic operand needs no locked RMW.
- * The memory clobber constrains TinyCC; sequential stores still use exchange. */
-#if defined(__TINYC__) && defined(_WIN64) && defined(__x86_64__)
-#define XRT_TCC_ACQUIRE_LOAD(Instruction, Result, Source) \
-	__asm__ volatile (Instruction " %1, %0" : "=r"(Result) : "m"(Source) : "memory")
-#endif
-
 /* 原子读取 32 位引用计数。 */
 static inline int32 __xrtAtomicRefLoad(const volatile int32* pValue)
 {
-	#if defined(_MSC_VER)
+	#if (defined(__GNUC__) || defined(__clang__)) && !defined(__TINYC__)
+		/* 保留顺序一致性，无需通过 CAS 写回相同值。 */
+		return __atomic_load_n(pValue, __ATOMIC_SEQ_CST);
+	#elif defined(_MSC_VER)
 		return (int32)_InterlockedCompareExchange((volatile long*)pValue, 0, 0);
-	#elif defined(XRT_TCC_ACQUIRE_LOAD)
-		int32 iActual;
-		XRT_TCC_ACQUIRE_LOAD("movl", iActual, *pValue);
-		return iActual;
 	#elif defined(__TINYC__) && (defined(_WIN32) || defined(_WIN64))
 		return (int32)InterlockedCompareExchange((volatile LONG*)pValue, 0, 0);
 	#elif defined(__TINYC__) && (defined(__x86_64__) || defined(_M_X64))
@@ -46334,6 +46582,49 @@ xrt_error_context* __xrtErrorContextSwap(xrt_error_context* pContext);
 #ifndef XRT_INTERNAL_MEMORY_H
 #define XRT_INTERNAL_MEMORY_H
 
+
+
+
+#if !defined(__TINYC__) || defined(_WIN32) || defined(_WIN64)
+/* 私有对齐状态字。热路径只读，发布前的写入对观察者可见。 */
+static inline int32 __xrtMemoryLoad(const volatile int32* pState)
+{
+	#if (defined(__GNUC__) || defined(__clang__)) && !defined(__TINYC__)
+		return __atomic_load_n(pState, __ATOMIC_ACQUIRE);
+	#elif defined(_MSC_VER) && (defined(_M_IX86) || defined(_M_X64)) && !defined(_M_ARM64EC)
+		int32 iState = *pState;
+		_ReadWriteBarrier();
+		return iState;
+	#else
+		return __xrtAtomicRefLoad(pState);
+	#endif
+}
+
+static inline void __xrtMemoryPublish(volatile int32* pState, int32 iState)
+{
+	#if (defined(__GNUC__) || defined(__clang__)) && !defined(__TINYC__)
+		__atomic_store_n(pState, iState, __ATOMIC_RELEASE);
+	#else
+		(void)InterlockedExchange((volatile LONG*)pState, (LONG)iState);
+	#endif
+}
+
+/* 仅初始化者得到 0，其他线程等待成功 (2) 或终止失败 (3)。 */
+static inline int32 __xrtMemoryInitBegin(volatile int32* pState)
+{
+	int32 iState = __xrtMemoryLoad(pState);
+	if ( iState == 0 ) iState = __xrtAtomicRefCompareExchange(pState, 1, 0);
+	while ( iState == 1 ) {
+		#if defined(_WIN32) || defined(_WIN64)
+			(void)SwitchToThread();
+		#else
+			(void)sched_yield();
+		#endif
+		iState = __xrtMemoryLoad(pState);
+	}
+	return iState;
+}
+#endif
 
 
 
@@ -46935,11 +47226,6 @@ static inline uint32 __xrtAtomic32LoadValue(
 {
 	#if (defined(__GNUC__) || defined(__clang__)) && !defined(__TINYC__)
 		return __atomic_load_n(pValue, __xrtAtomicOrder(iOrder));
-	#elif defined(XRT_TCC_ACQUIRE_LOAD)
-		uint32 iActual;
-		(void)iOrder;
-		XRT_TCC_ACQUIRE_LOAD("movl", iActual, *pValue);
-		return iActual;
 	#else
 		return __xrtAtomic32CompareValue(
 			(volatile uint32*)pValue,
@@ -47175,11 +47461,6 @@ static inline uint64 __xrtAtomic64LoadValue(
 			__xrtAtomic64AlignedConst(pValue),
 			__xrtAtomicOrder(iOrder)
 		);
-	#elif defined(XRT_TCC_ACQUIRE_LOAD)
-		uint64 iActual;
-		(void)iOrder;
-		XRT_TCC_ACQUIRE_LOAD("movq", iActual, *pValue);
-		return iActual;
 	#else
 		return __xrtAtomic64CompareValue(
 			(volatile uint64*)pValue,
@@ -47415,11 +47696,6 @@ static inline ptr __xrtAtomicPtrLoadValue(
 {
 	#if (defined(__GNUC__) || defined(__clang__)) && !defined(__TINYC__)
 		return __atomic_load_n(pValue, __xrtAtomicOrder(iOrder));
-	#elif defined(XRT_TCC_ACQUIRE_LOAD)
-		ptr pActual;
-		(void)iOrder;
-		XRT_TCC_ACQUIRE_LOAD("movq", pActual, *pValue);
-		return pActual;
 	#else
 		return __xrtAtomicPtrCompareValue(
 			(ptr volatile*)pValue,
@@ -47432,8 +47708,6 @@ static inline ptr __xrtAtomicPtrLoadValue(
 }
 
 
-
-#undef XRT_TCC_ACQUIRE_LOAD
 
 /* 交换原始原子指针并返回旧值。 */
 static inline ptr __xrtAtomicPtrExchangeValue(
@@ -47985,6 +48259,55 @@ static inline uint32 __xrtWaitMilliseconds(int64 Milliseconds)
     if ( Milliseconds < 0 ) { return 0; }
     return Milliseconds >= UINT32_MAX ? UINT32_MAX - 1u : (uint32)Milliseconds;
 }
+
+#if !defined(_WIN32) && !defined(_WIN64)
+#include <errno.h>
+#include <time.h>
+
+/* 加到零基准或 CLOCK_REALTIME 样本上。向外取整，只在可表示时写回。 */
+static inline xwaitresult __xrtWaitAddSeconds(struct timespec* pTime, double Seconds)
+{
+    double Whole = floor(Seconds);
+    if ( !(Seconds >= 0 && Whole < 0x1p63) ) {
+        __xrtErrorSetInvalidArgument();
+        return XWAIT_ERROR;
+    }
+    long Nanos = pTime->tv_nsec + (long)ceil((Seconds - Whole) * 1e9);
+    int64 Delta = (int64)Whole + Nanos / 1000000000L;
+    if ( (int64)pTime->tv_sec > INT64_MAX - Delta ) {
+        __xrtErrorSetInvalidArgument();
+        return XWAIT_ERROR;
+    }
+    int64 Limit = (int64)pTime->tv_sec + Delta;
+    time_t Native = (time_t)Limit;
+    if ( (int64)Native != Limit ) {
+        __xrtErrorSetInvalidArgument();
+        return XWAIT_ERROR;
+    }
+    pTime->tv_sec = Native;
+    pTime->tv_nsec = Nanos % 1000000000L;
+    return XWAIT_OK;
+}
+
+/* xrtTimer 和单调条件变量使用同一时钟。每个原生等待最多一天。 */
+static inline xwaitresult __xrtWaitPosixDeadline(double Deadline, bool Monotonic,
+    struct timespec* pTime, void (*Report)(cstr, int, cstr))
+{
+    double Now = xrtTimer();
+    if ( !isfinite(Now) ) return XWAIT_ERROR;
+    if ( Now >= Deadline ) return XWAIT_TIMEOUT;
+    if ( Monotonic ) {
+        pTime->tv_sec = 0;
+        pTime->tv_nsec = 0;
+        return __xrtWaitAddSeconds(pTime, fmin(Deadline, Now + 86400.0));
+    }
+    if ( clock_gettime(CLOCK_REALTIME, pTime) != 0 ) {
+        Report("timer", errno, "condition clock is unavailable");
+        return XWAIT_ERROR;
+    }
+    return __xrtWaitAddSeconds(pTime, fmin(Deadline - Now, 86400.0));
+}
+#endif
 #endif
 #endif
 #endif
@@ -48200,16 +48523,6 @@ static inline xrt_event_impl* __xrtEventImpl(xevent* pEvent)
 /* 设置同步原语的平台错误。 */
 void __xrtSyncSetSystemError(cstr sOperation, int iCode, cstr sMessage);
 
-
-
-#if !defined(_WIN32) && !defined(_WIN64) && defined(XRT_FEATURE_WAIT)
-/* 把 XRT 截止时间转换为条件变量实际使用的绝对时钟。 */
-bool __xrtSyncDeadlineTime(
-	double iDeadline,
-	bool bMonotonic,
-	struct timespec* pTime
-);
-#endif
 
 #endif
 
@@ -49678,6 +49991,11 @@ static inline const xrt_future_bridge_impl* __xrtFutureBridgeConstImpl(
 
 #if defined(XRT_FEATURE_VALUE)
 
+/* Truncate binary64 to a 128-bit magnitude. False means non-finite or too
+ * large. Finite fractional input is reported separately from its magnitude. */
+bool __xrtValueTruncateFloatMagnitude(double Value, xuint128* pMagnitude,
+	bool* pNegative, bool* pFractional);
+
 /* Public ownership-mutating entries delegate to a private body so every
  * early return balances the outer transition. Nested calls use the same
  * domain, but mutations remain concurrent with each other: this is not a
@@ -49781,6 +50099,11 @@ void __xrtValueCallbackUnprotect(
 
 
 #if defined(XRT_FEATURE_VALUE_CONTAINER)
+
+#if defined(XRT_FEATURE_JSON_READ)
+/* 仅新键消费解析器的引用。返回 0 表示已插入，1 表示重复，-1 表示失败。 */
+int __xrtValueObjectInsertParsed(xvalue* pObject, xstrview Key, xvalue* pItem);
+#endif
 
 xrtownershipref __xrtValueBackingOwnership(const xvalue* pValue);
 const xrtownershipadapterv1* __xrtValueBackingOwnershipAdapterV1(xrtownershipref Reference);
@@ -50025,6 +50348,10 @@ void __xrtPoolSetVisiting(xpool* pPool, bool bVisiting);
 		size_t iSize,
 		ptr pOutput
 	);
+
+	#if defined(XRT_FEATURE_VALUE_CONTAINER)
+		ptr __xrtAVLTreeTakeStoredPtr(xavltree* pTree, const void* pKey, size_t iOffset);
+	#endif
 #endif
 
 #endif
@@ -50100,6 +50427,11 @@ bool __xrtMapValid(const xmap* pMap);
 /* 检查字节键映射当前是否允许查询和推进迭代器。 */
 bool __xrtMapCanRead(const xmap* pMap);
 
+#if defined(XRT_FEATURE_VALUE_CONTAINER)
+/* 只读按序访问，从较近的一端查找；失败时保留调用方的键。 */
+const void* __xrtMapOrderedAt(const xmap* pMap, size_t iIndex, xbytesview* pKey);
+#endif
+
 
 
 /* 检查字节键映射当前是否允许修改结构和生命周期。 */
@@ -50150,6 +50482,12 @@ ptr __xrtMapSetOrInit(
 	ptr pInitData,
 	bool* pNew
 );
+
+
+
+#if defined(XRT_FEATURE_VALUE_CONTAINER)
+ptr __xrtMapTakeStoredPtr(xmap* pMap, xbytesview Key);
+#endif
 
 
 
@@ -50222,6 +50560,12 @@ bool __xrtSetOwnsRange(
 /* 在用户回调期间拒绝当前集合的全部 API 重入。 */
 bool __xrtSetCallbackBegin(const xset* pSet);
 void __xrtSetCallbackEnd(const xset* pSet);
+
+
+
+#if defined(XRT_FEATURE_VALUE_CONTAINER)
+ptr __xrtSetTakeStoredPtr(xset* pSet, const void* pItem);
+#endif
 
 
 
@@ -51677,6 +52021,8 @@ bool __xrtCoSchedWake(xcoro* pCo);
 #if defined(XRT_FEATURE_NUMBER_INTEGER) || \
 	defined(XRT_FEATURE_CURRENCY) || \
 	defined(XRT_FEATURE_NUMBER_FLOAT) || \
+	defined(XRT_FEATURE_NUMBER_FORMAT_INTEGER) || \
+	defined(XRT_FEATURE_NUMBER_FORMAT_FLOAT) || \
 	defined(XRT_FEATURE_NUMBER_FORMAT)
 #ifndef XRT_INTERNAL_NUMBER_H
 #define XRT_INTERNAL_NUMBER_H
@@ -51748,6 +52094,13 @@ static inline bool __xrtNumberWriteResult(
 
 #endif
 
+#if defined(XRT_FEATURE_INT128)
+bool __xrtNumberDigit(uint8 iByte, uint32* pValue);
+bool __xrtNumberTrim(xstrview Text, uint32 iFlags, xstrview* pTrimmed, cstr sOperation);
+bool __xrtNumberBasePrefix(xstrview Text, size_t* pPosition, uint32* pBase,
+	uint32 iFlags, cstr sOperation);
+bool __xrtNumberWriteConfig(uint32 iBase, uint32 iFlags, size_t* pPrefixSize, cstr sOperation);
+#endif
 
 
 #if defined(XRT_FEATURE_NUMBER_FLOAT)
@@ -51781,699 +52134,850 @@ size_t __xrtNumberFloatFormat(
 
 
 /* ========================================================================== */
-/* internal: src/third_party/yyjson/yyjson_number_table.h */
+/* internal: src/internal/xrt_int128.h */
+/* ========================================================================== */
+
+#if defined(XRT_FEATURE_INT128) || \
+	defined(XRT_FEATURE_LONG_CURRENCY)
+#ifndef XRT_INTERNAL_INT128_H
+#define XRT_INTERNAL_INT128_H
+
+
+#if defined(XRT_FEATURE_INT128)
+
+/* _BitInt is enabled by a build that has verified its arithmetic and linkage. */
+#if !defined(XRT_INT128_FORCE_PORTABLE)
+	#if defined(__SIZEOF_INT128__) && (__SIZEOF_INT128__ == 16)
+		typedef unsigned __int128 xrt_native_uint128;
+		#define XRT_INTERNAL_NATIVE_UINT128
+	#elif defined(XRT_INT128_USE_BITINT) && defined(__BITINT_MAXWIDTH__) && (__BITINT_MAXWIDTH__ >= 128)
+		typedef unsigned _BitInt(128) xrt_native_uint128;
+		#define XRT_INTERNAL_NATIVE_UINT128
+	#endif
+#endif
+
+#define XRT_INT128_SIGN (UINT64_C(1) << 63u)
+
+static inline xuint128 __xrtWideBits(xint128 Value)
+{
+	return (xuint128){ Value.Low, Value.High };
+}
+
+static inline xint128 __xrtWideSigned(xuint128 Value)
+{
+	return (xint128){ Value.Low, Value.High };
+}
+
+static inline bool __xrtWideNegative(xuint128 Value)
+{
+	return (Value.High & XRT_INT128_SIGN) != 0;
+}
+
+static inline bool __xrtWideZero(xuint128 Value)
+{
+	return (Value.Low | Value.High) == 0;
+}
+
+static inline int32 __xrtWideCompare(xuint128 Left, xuint128 Right)
+{
+	if ( Left.High != Right.High ) {
+		return Left.High < Right.High ? -1 : 1;
+	}
+	return (Left.Low > Right.Low) - (Left.Low < Right.Low);
+}
+
+#if defined(XRT_INTERNAL_NATIVE_UINT128)
+static inline xrt_native_uint128 __xrtWideNative(xuint128 Value)
+{
+	return ((xrt_native_uint128)Value.High << 64u) | Value.Low;
+}
+
+static inline xuint128 __xrtWideSplit(xrt_native_uint128 Value)
+{
+	return (xuint128){ (uint64)Value, (uint64)(Value >> 64u) };
+}
+#endif
+
+static inline xuint128 __xrtWideAdd(xuint128 Left, xuint128 Right)
+{
+	#if defined(XRT_INTERNAL_NATIVE_UINT128)
+		return __xrtWideSplit(__xrtWideNative(Left) + __xrtWideNative(Right));
+	#else
+		uint64 iLow = Left.Low + Right.Low;
+		return (xuint128){ iLow, Left.High + Right.High + (iLow < Left.Low) };
+	#endif
+}
+
+static inline xuint128 __xrtWideSub(xuint128 Left, xuint128 Right)
+{
+	#if defined(XRT_INTERNAL_NATIVE_UINT128)
+		return __xrtWideSplit(__xrtWideNative(Left) - __xrtWideNative(Right));
+	#else
+		return (xuint128){ Left.Low - Right.Low, Left.High - Right.High - (Left.Low < Right.Low) };
+	#endif
+}
+
+static inline xuint128 __xrtWideNeg(xuint128 Value)
+{
+	return __xrtWideSub((xuint128){ 0, 0 }, Value);
+}
+
+static inline xuint128 __xrtWideMagnitude(xuint128 Value)
+{
+	return __xrtWideNegative(Value) ? __xrtWideNeg(Value) : Value;
+}
+
+static inline xuint128 __xrtWideSignedLimit(bool bNegative)
+{
+	return bNegative ? (xuint128){ 0, XRT_INT128_SIGN } :
+		(xuint128){ UINT64_MAX, XRT_INT128_SIGN - 1u };
+}
+
+/* Internal shifts take a validated count in 0..127. */
+static inline xuint128 __xrtWideLeft(xuint128 Value, uint32 iBits)
+{
+	#if defined(XRT_INTERNAL_NATIVE_UINT128)
+		return __xrtWideSplit(__xrtWideNative(Value) << iBits);
+	#else
+		if ( iBits == 0 ) return Value;
+		if ( iBits >= 64u ) return (xuint128){ 0, Value.Low << (iBits - 64u) };
+		return (xuint128){ Value.Low << iBits, (Value.High << iBits) | (Value.Low >> (64u - iBits)) };
+	#endif
+}
+
+static inline xuint128 __xrtWideRight(xuint128 Value, uint32 iBits)
+{
+	#if defined(XRT_INTERNAL_NATIVE_UINT128)
+		return __xrtWideSplit(__xrtWideNative(Value) >> iBits);
+	#else
+		if ( iBits == 0 ) return Value;
+		if ( iBits >= 64u ) return (xuint128){ Value.High >> (iBits - 64u), 0 };
+		return (xuint128){ (Value.Low >> iBits) | (Value.High << (64u - iBits)), Value.High >> iBits };
+	#endif
+}
+
+static inline xuint128 __xrtWideMul64(uint64 iLeft, uint64 iRight)
+{
+	#if defined(XRT_INTERNAL_NATIVE_UINT128)
+		return __xrtWideSplit((xrt_native_uint128)iLeft * iRight);
+	#else
+		uint64 iLeftLow = (uint32)iLeft, iLeftHigh = iLeft >> 32u;
+		uint64 iRightLow = (uint32)iRight, iRightHigh = iRight >> 32u;
+		uint64 iLow = iLeftLow * iRightLow;
+		uint64 iMiddle = iLeftHigh * iRightLow + (iLow >> 32u);
+		uint64 iCross = iLeftLow * iRightHigh + (uint32)iMiddle;
+		return (xuint128){ (iCross << 32u) | (uint32)iLow,
+			iLeftHigh * iRightHigh + (iMiddle >> 32u) + (iCross >> 32u) };
+	#endif
+}
+
+/* Full 128 by 64 product. The return value holds bits 128..191. */
+static inline uint64 __xrtWideMulWord(xuint128 Value, uint64 iFactor, xuint128* pLow)
+{
+	xuint128 Low = __xrtWideMul64(Value.Low, iFactor);
+	xuint128 High = __xrtWideMul64(Value.High, iFactor);
+	pLow->Low = Low.Low;
+	pLow->High = Low.High + High.Low;
+	return High.High + (pLow->High < Low.High);
+}
+
+/* Divide (High:Low) by Word with High < Word. Only the quotient's low word fits. */
+uint64 __xrtWideDivWord(uint64 iHigh, uint64 iLow, uint64 iWord, uint64* pRemainder);
+void __xrtWideDivide(xuint128 Left, xuint128 Right, xuint128* pQuotient, xuint128* pRemainder);
+bool __xrtWideMultiply(xuint128 Left, xuint128 Right, xuint128* pProduct);
+bool __xrtWideAppendDigit(xuint128* pValue, uint32 iBase, uint32 iDigit, xuint128 Limit);
+char* __xrtWideDigits(xuint128 Value, uint32 iBase, bool bUpper, char* sEnd);
+
+#endif
+#endif
+#endif
+
+
+/* ========================================================================== */
+/* internal: src/internal/xrt_number_float_table.h */
 /* ========================================================================== */
 
 #if defined(XRT_FEATURE_NUMBER_FLOAT)
-#ifndef XRT_THIRD_PARTY_YYJSON_NUMBER_TABLE_H
-#define XRT_THIRD_PARTY_YYJSON_NUMBER_TABLE_H
-
-
+/* Generated by tools/gen_number_float_table.py. */
+#ifndef XRT_INTERNAL_NUMBER_FLOAT_TABLE_H
+#define XRT_INTERNAL_NUMBER_FLOAT_TABLE_H
 
 #if defined(XRT_FEATURE_NUMBER_FLOAT)
+#define XRT_NUMBER_POWER10_MIN (-343)
+#define XRT_NUMBER_POWER10_MAX 324
 
-/*
-	yyjson 0.12.0 的十进制幂有效数表。
-	每个指数保存未向上舍入的 128 位有效数，供读取与写出共同使用。
-*/
-#define XRT_NUMBER_U64(iHigh, iLow) \
-	((((uint64)iHigh##UL) << 32u) + (uint64)iLow##UL)
-
+/* Each entry stores the high and low words of a 128-bit coefficient. */
 static const uint64 __xrtNumberPower10Table[] = {
-    XRT_NUMBER_U64(0xBF29DCAB, 0xA82FDEAE), XRT_NUMBER_U64(0x7432EE87, 0x3880FC33), /* ~= 10^-343 */
-    XRT_NUMBER_U64(0xEEF453D6, 0x923BD65A), XRT_NUMBER_U64(0x113FAA29, 0x06A13B3F), /* ~= 10^-342 */
-    XRT_NUMBER_U64(0x9558B466, 0x1B6565F8), XRT_NUMBER_U64(0x4AC7CA59, 0xA424C507), /* ~= 10^-341 */
-    XRT_NUMBER_U64(0xBAAEE17F, 0xA23EBF76), XRT_NUMBER_U64(0x5D79BCF0, 0x0D2DF649), /* ~= 10^-340 */
-    XRT_NUMBER_U64(0xE95A99DF, 0x8ACE6F53), XRT_NUMBER_U64(0xF4D82C2C, 0x107973DC), /* ~= 10^-339 */
-    XRT_NUMBER_U64(0x91D8A02B, 0xB6C10594), XRT_NUMBER_U64(0x79071B9B, 0x8A4BE869), /* ~= 10^-338 */
-    XRT_NUMBER_U64(0xB64EC836, 0xA47146F9), XRT_NUMBER_U64(0x9748E282, 0x6CDEE284), /* ~= 10^-337 */
-    XRT_NUMBER_U64(0xE3E27A44, 0x4D8D98B7), XRT_NUMBER_U64(0xFD1B1B23, 0x08169B25), /* ~= 10^-336 */
-    XRT_NUMBER_U64(0x8E6D8C6A, 0xB0787F72), XRT_NUMBER_U64(0xFE30F0F5, 0xE50E20F7), /* ~= 10^-335 */
-    XRT_NUMBER_U64(0xB208EF85, 0x5C969F4F), XRT_NUMBER_U64(0xBDBD2D33, 0x5E51A935), /* ~= 10^-334 */
-    XRT_NUMBER_U64(0xDE8B2B66, 0xB3BC4723), XRT_NUMBER_U64(0xAD2C7880, 0x35E61382), /* ~= 10^-333 */
-    XRT_NUMBER_U64(0x8B16FB20, 0x3055AC76), XRT_NUMBER_U64(0x4C3BCB50, 0x21AFCC31), /* ~= 10^-332 */
-    XRT_NUMBER_U64(0xADDCB9E8, 0x3C6B1793), XRT_NUMBER_U64(0xDF4ABE24, 0x2A1BBF3D), /* ~= 10^-331 */
-    XRT_NUMBER_U64(0xD953E862, 0x4B85DD78), XRT_NUMBER_U64(0xD71D6DAD, 0x34A2AF0D), /* ~= 10^-330 */
-    XRT_NUMBER_U64(0x87D4713D, 0x6F33AA6B), XRT_NUMBER_U64(0x8672648C, 0x40E5AD68), /* ~= 10^-329 */
-    XRT_NUMBER_U64(0xA9C98D8C, 0xCB009506), XRT_NUMBER_U64(0x680EFDAF, 0x511F18C2), /* ~= 10^-328 */
-    XRT_NUMBER_U64(0xD43BF0EF, 0xFDC0BA48), XRT_NUMBER_U64(0x0212BD1B, 0x2566DEF2), /* ~= 10^-327 */
-    XRT_NUMBER_U64(0x84A57695, 0xFE98746D), XRT_NUMBER_U64(0x014BB630, 0xF7604B57), /* ~= 10^-326 */
-    XRT_NUMBER_U64(0xA5CED43B, 0x7E3E9188), XRT_NUMBER_U64(0x419EA3BD, 0x35385E2D), /* ~= 10^-325 */
-    XRT_NUMBER_U64(0xCF42894A, 0x5DCE35EA), XRT_NUMBER_U64(0x52064CAC, 0x828675B9), /* ~= 10^-324 */
-    XRT_NUMBER_U64(0x818995CE, 0x7AA0E1B2), XRT_NUMBER_U64(0x7343EFEB, 0xD1940993), /* ~= 10^-323 */
-    XRT_NUMBER_U64(0xA1EBFB42, 0x19491A1F), XRT_NUMBER_U64(0x1014EBE6, 0xC5F90BF8), /* ~= 10^-322 */
-    XRT_NUMBER_U64(0xCA66FA12, 0x9F9B60A6), XRT_NUMBER_U64(0xD41A26E0, 0x77774EF6), /* ~= 10^-321 */
-    XRT_NUMBER_U64(0xFD00B897, 0x478238D0), XRT_NUMBER_U64(0x8920B098, 0x955522B4), /* ~= 10^-320 */
-    XRT_NUMBER_U64(0x9E20735E, 0x8CB16382), XRT_NUMBER_U64(0x55B46E5F, 0x5D5535B0), /* ~= 10^-319 */
-    XRT_NUMBER_U64(0xC5A89036, 0x2FDDBC62), XRT_NUMBER_U64(0xEB2189F7, 0x34AA831D), /* ~= 10^-318 */
-    XRT_NUMBER_U64(0xF712B443, 0xBBD52B7B), XRT_NUMBER_U64(0xA5E9EC75, 0x01D523E4), /* ~= 10^-317 */
-    XRT_NUMBER_U64(0x9A6BB0AA, 0x55653B2D), XRT_NUMBER_U64(0x47B233C9, 0x2125366E), /* ~= 10^-316 */
-    XRT_NUMBER_U64(0xC1069CD4, 0xEABE89F8), XRT_NUMBER_U64(0x999EC0BB, 0x696E840A), /* ~= 10^-315 */
-    XRT_NUMBER_U64(0xF148440A, 0x256E2C76), XRT_NUMBER_U64(0xC00670EA, 0x43CA250D), /* ~= 10^-314 */
-    XRT_NUMBER_U64(0x96CD2A86, 0x5764DBCA), XRT_NUMBER_U64(0x38040692, 0x6A5E5728), /* ~= 10^-313 */
-    XRT_NUMBER_U64(0xBC807527, 0xED3E12BC), XRT_NUMBER_U64(0xC6050837, 0x04F5ECF2), /* ~= 10^-312 */
-    XRT_NUMBER_U64(0xEBA09271, 0xE88D976B), XRT_NUMBER_U64(0xF7864A44, 0xC633682E), /* ~= 10^-311 */
-    XRT_NUMBER_U64(0x93445B87, 0x31587EA3), XRT_NUMBER_U64(0x7AB3EE6A, 0xFBE0211D), /* ~= 10^-310 */
-    XRT_NUMBER_U64(0xB8157268, 0xFDAE9E4C), XRT_NUMBER_U64(0x5960EA05, 0xBAD82964), /* ~= 10^-309 */
-    XRT_NUMBER_U64(0xE61ACF03, 0x3D1A45DF), XRT_NUMBER_U64(0x6FB92487, 0x298E33BD), /* ~= 10^-308 */
-    XRT_NUMBER_U64(0x8FD0C162, 0x06306BAB), XRT_NUMBER_U64(0xA5D3B6D4, 0x79F8E056), /* ~= 10^-307 */
-    XRT_NUMBER_U64(0xB3C4F1BA, 0x87BC8696), XRT_NUMBER_U64(0x8F48A489, 0x9877186C), /* ~= 10^-306 */
-    XRT_NUMBER_U64(0xE0B62E29, 0x29ABA83C), XRT_NUMBER_U64(0x331ACDAB, 0xFE94DE87), /* ~= 10^-305 */
-    XRT_NUMBER_U64(0x8C71DCD9, 0xBA0B4925), XRT_NUMBER_U64(0x9FF0C08B, 0x7F1D0B14), /* ~= 10^-304 */
-    XRT_NUMBER_U64(0xAF8E5410, 0x288E1B6F), XRT_NUMBER_U64(0x07ECF0AE, 0x5EE44DD9), /* ~= 10^-303 */
-    XRT_NUMBER_U64(0xDB71E914, 0x32B1A24A), XRT_NUMBER_U64(0xC9E82CD9, 0xF69D6150), /* ~= 10^-302 */
-    XRT_NUMBER_U64(0x892731AC, 0x9FAF056E), XRT_NUMBER_U64(0xBE311C08, 0x3A225CD2), /* ~= 10^-301 */
-    XRT_NUMBER_U64(0xAB70FE17, 0xC79AC6CA), XRT_NUMBER_U64(0x6DBD630A, 0x48AAF406), /* ~= 10^-300 */
-    XRT_NUMBER_U64(0xD64D3D9D, 0xB981787D), XRT_NUMBER_U64(0x092CBBCC, 0xDAD5B108), /* ~= 10^-299 */
-    XRT_NUMBER_U64(0x85F04682, 0x93F0EB4E), XRT_NUMBER_U64(0x25BBF560, 0x08C58EA5), /* ~= 10^-298 */
-    XRT_NUMBER_U64(0xA76C5823, 0x38ED2621), XRT_NUMBER_U64(0xAF2AF2B8, 0x0AF6F24E), /* ~= 10^-297 */
-    XRT_NUMBER_U64(0xD1476E2C, 0x07286FAA), XRT_NUMBER_U64(0x1AF5AF66, 0x0DB4AEE1), /* ~= 10^-296 */
-    XRT_NUMBER_U64(0x82CCA4DB, 0x847945CA), XRT_NUMBER_U64(0x50D98D9F, 0xC890ED4D), /* ~= 10^-295 */
-    XRT_NUMBER_U64(0xA37FCE12, 0x6597973C), XRT_NUMBER_U64(0xE50FF107, 0xBAB528A0), /* ~= 10^-294 */
-    XRT_NUMBER_U64(0xCC5FC196, 0xFEFD7D0C), XRT_NUMBER_U64(0x1E53ED49, 0xA96272C8), /* ~= 10^-293 */
-    XRT_NUMBER_U64(0xFF77B1FC, 0xBEBCDC4F), XRT_NUMBER_U64(0x25E8E89C, 0x13BB0F7A), /* ~= 10^-292 */
-    XRT_NUMBER_U64(0x9FAACF3D, 0xF73609B1), XRT_NUMBER_U64(0x77B19161, 0x8C54E9AC), /* ~= 10^-291 */
-    XRT_NUMBER_U64(0xC795830D, 0x75038C1D), XRT_NUMBER_U64(0xD59DF5B9, 0xEF6A2417), /* ~= 10^-290 */
-    XRT_NUMBER_U64(0xF97AE3D0, 0xD2446F25), XRT_NUMBER_U64(0x4B057328, 0x6B44AD1D), /* ~= 10^-289 */
-    XRT_NUMBER_U64(0x9BECCE62, 0x836AC577), XRT_NUMBER_U64(0x4EE367F9, 0x430AEC32), /* ~= 10^-288 */
-    XRT_NUMBER_U64(0xC2E801FB, 0x244576D5), XRT_NUMBER_U64(0x229C41F7, 0x93CDA73F), /* ~= 10^-287 */
-    XRT_NUMBER_U64(0xF3A20279, 0xED56D48A), XRT_NUMBER_U64(0x6B435275, 0x78C1110F), /* ~= 10^-286 */
-    XRT_NUMBER_U64(0x9845418C, 0x345644D6), XRT_NUMBER_U64(0x830A1389, 0x6B78AAA9), /* ~= 10^-285 */
-    XRT_NUMBER_U64(0xBE5691EF, 0x416BD60C), XRT_NUMBER_U64(0x23CC986B, 0xC656D553), /* ~= 10^-284 */
-    XRT_NUMBER_U64(0xEDEC366B, 0x11C6CB8F), XRT_NUMBER_U64(0x2CBFBE86, 0xB7EC8AA8), /* ~= 10^-283 */
-    XRT_NUMBER_U64(0x94B3A202, 0xEB1C3F39), XRT_NUMBER_U64(0x7BF7D714, 0x32F3D6A9), /* ~= 10^-282 */
-    XRT_NUMBER_U64(0xB9E08A83, 0xA5E34F07), XRT_NUMBER_U64(0xDAF5CCD9, 0x3FB0CC53), /* ~= 10^-281 */
-    XRT_NUMBER_U64(0xE858AD24, 0x8F5C22C9), XRT_NUMBER_U64(0xD1B3400F, 0x8F9CFF68), /* ~= 10^-280 */
-    XRT_NUMBER_U64(0x91376C36, 0xD99995BE), XRT_NUMBER_U64(0x23100809, 0xB9C21FA1), /* ~= 10^-279 */
-    XRT_NUMBER_U64(0xB5854744, 0x8FFFFB2D), XRT_NUMBER_U64(0xABD40A0C, 0x2832A78A), /* ~= 10^-278 */
-    XRT_NUMBER_U64(0xE2E69915, 0xB3FFF9F9), XRT_NUMBER_U64(0x16C90C8F, 0x323F516C), /* ~= 10^-277 */
-    XRT_NUMBER_U64(0x8DD01FAD, 0x907FFC3B), XRT_NUMBER_U64(0xAE3DA7D9, 0x7F6792E3), /* ~= 10^-276 */
-    XRT_NUMBER_U64(0xB1442798, 0xF49FFB4A), XRT_NUMBER_U64(0x99CD11CF, 0xDF41779C), /* ~= 10^-275 */
-    XRT_NUMBER_U64(0xDD95317F, 0x31C7FA1D), XRT_NUMBER_U64(0x40405643, 0xD711D583), /* ~= 10^-274 */
-    XRT_NUMBER_U64(0x8A7D3EEF, 0x7F1CFC52), XRT_NUMBER_U64(0x482835EA, 0x666B2572), /* ~= 10^-273 */
-    XRT_NUMBER_U64(0xAD1C8EAB, 0x5EE43B66), XRT_NUMBER_U64(0xDA324365, 0x0005EECF), /* ~= 10^-272 */
-    XRT_NUMBER_U64(0xD863B256, 0x369D4A40), XRT_NUMBER_U64(0x90BED43E, 0x40076A82), /* ~= 10^-271 */
-    XRT_NUMBER_U64(0x873E4F75, 0xE2224E68), XRT_NUMBER_U64(0x5A7744A6, 0xE804A291), /* ~= 10^-270 */
-    XRT_NUMBER_U64(0xA90DE353, 0x5AAAE202), XRT_NUMBER_U64(0x711515D0, 0xA205CB36), /* ~= 10^-269 */
-    XRT_NUMBER_U64(0xD3515C28, 0x31559A83), XRT_NUMBER_U64(0x0D5A5B44, 0xCA873E03), /* ~= 10^-268 */
-    XRT_NUMBER_U64(0x8412D999, 0x1ED58091), XRT_NUMBER_U64(0xE858790A, 0xFE9486C2), /* ~= 10^-267 */
-    XRT_NUMBER_U64(0xA5178FFF, 0x668AE0B6), XRT_NUMBER_U64(0x626E974D, 0xBE39A872), /* ~= 10^-266 */
-    XRT_NUMBER_U64(0xCE5D73FF, 0x402D98E3), XRT_NUMBER_U64(0xFB0A3D21, 0x2DC8128F), /* ~= 10^-265 */
-    XRT_NUMBER_U64(0x80FA687F, 0x881C7F8E), XRT_NUMBER_U64(0x7CE66634, 0xBC9D0B99), /* ~= 10^-264 */
-    XRT_NUMBER_U64(0xA139029F, 0x6A239F72), XRT_NUMBER_U64(0x1C1FFFC1, 0xEBC44E80), /* ~= 10^-263 */
-    XRT_NUMBER_U64(0xC9874347, 0x44AC874E), XRT_NUMBER_U64(0xA327FFB2, 0x66B56220), /* ~= 10^-262 */
-    XRT_NUMBER_U64(0xFBE91419, 0x15D7A922), XRT_NUMBER_U64(0x4BF1FF9F, 0x0062BAA8), /* ~= 10^-261 */
-    XRT_NUMBER_U64(0x9D71AC8F, 0xADA6C9B5), XRT_NUMBER_U64(0x6F773FC3, 0x603DB4A9), /* ~= 10^-260 */
-    XRT_NUMBER_U64(0xC4CE17B3, 0x99107C22), XRT_NUMBER_U64(0xCB550FB4, 0x384D21D3), /* ~= 10^-259 */
-    XRT_NUMBER_U64(0xF6019DA0, 0x7F549B2B), XRT_NUMBER_U64(0x7E2A53A1, 0x46606A48), /* ~= 10^-258 */
-    XRT_NUMBER_U64(0x99C10284, 0x4F94E0FB), XRT_NUMBER_U64(0x2EDA7444, 0xCBFC426D), /* ~= 10^-257 */
-    XRT_NUMBER_U64(0xC0314325, 0x637A1939), XRT_NUMBER_U64(0xFA911155, 0xFEFB5308), /* ~= 10^-256 */
-    XRT_NUMBER_U64(0xF03D93EE, 0xBC589F88), XRT_NUMBER_U64(0x793555AB, 0x7EBA27CA), /* ~= 10^-255 */
-    XRT_NUMBER_U64(0x96267C75, 0x35B763B5), XRT_NUMBER_U64(0x4BC1558B, 0x2F3458DE), /* ~= 10^-254 */
-    XRT_NUMBER_U64(0xBBB01B92, 0x83253CA2), XRT_NUMBER_U64(0x9EB1AAED, 0xFB016F16), /* ~= 10^-253 */
-    XRT_NUMBER_U64(0xEA9C2277, 0x23EE8BCB), XRT_NUMBER_U64(0x465E15A9, 0x79C1CADC), /* ~= 10^-252 */
-    XRT_NUMBER_U64(0x92A1958A, 0x7675175F), XRT_NUMBER_U64(0x0BFACD89, 0xEC191EC9), /* ~= 10^-251 */
-    XRT_NUMBER_U64(0xB749FAED, 0x14125D36), XRT_NUMBER_U64(0xCEF980EC, 0x671F667B), /* ~= 10^-250 */
-    XRT_NUMBER_U64(0xE51C79A8, 0x5916F484), XRT_NUMBER_U64(0x82B7E127, 0x80E7401A), /* ~= 10^-249 */
-    XRT_NUMBER_U64(0x8F31CC09, 0x37AE58D2), XRT_NUMBER_U64(0xD1B2ECB8, 0xB0908810), /* ~= 10^-248 */
-    XRT_NUMBER_U64(0xB2FE3F0B, 0x8599EF07), XRT_NUMBER_U64(0x861FA7E6, 0xDCB4AA15), /* ~= 10^-247 */
-    XRT_NUMBER_U64(0xDFBDCECE, 0x67006AC9), XRT_NUMBER_U64(0x67A791E0, 0x93E1D49A), /* ~= 10^-246 */
-    XRT_NUMBER_U64(0x8BD6A141, 0x006042BD), XRT_NUMBER_U64(0xE0C8BB2C, 0x5C6D24E0), /* ~= 10^-245 */
-    XRT_NUMBER_U64(0xAECC4991, 0x4078536D), XRT_NUMBER_U64(0x58FAE9F7, 0x73886E18), /* ~= 10^-244 */
-    XRT_NUMBER_U64(0xDA7F5BF5, 0x90966848), XRT_NUMBER_U64(0xAF39A475, 0x506A899E), /* ~= 10^-243 */
-    XRT_NUMBER_U64(0x888F9979, 0x7A5E012D), XRT_NUMBER_U64(0x6D8406C9, 0x52429603), /* ~= 10^-242 */
-    XRT_NUMBER_U64(0xAAB37FD7, 0xD8F58178), XRT_NUMBER_U64(0xC8E5087B, 0xA6D33B83), /* ~= 10^-241 */
-    XRT_NUMBER_U64(0xD5605FCD, 0xCF32E1D6), XRT_NUMBER_U64(0xFB1E4A9A, 0x90880A64), /* ~= 10^-240 */
-    XRT_NUMBER_U64(0x855C3BE0, 0xA17FCD26), XRT_NUMBER_U64(0x5CF2EEA0, 0x9A55067F), /* ~= 10^-239 */
-    XRT_NUMBER_U64(0xA6B34AD8, 0xC9DFC06F), XRT_NUMBER_U64(0xF42FAA48, 0xC0EA481E), /* ~= 10^-238 */
-    XRT_NUMBER_U64(0xD0601D8E, 0xFC57B08B), XRT_NUMBER_U64(0xF13B94DA, 0xF124DA26), /* ~= 10^-237 */
-    XRT_NUMBER_U64(0x823C1279, 0x5DB6CE57), XRT_NUMBER_U64(0x76C53D08, 0xD6B70858), /* ~= 10^-236 */
-    XRT_NUMBER_U64(0xA2CB1717, 0xB52481ED), XRT_NUMBER_U64(0x54768C4B, 0x0C64CA6E), /* ~= 10^-235 */
-    XRT_NUMBER_U64(0xCB7DDCDD, 0xA26DA268), XRT_NUMBER_U64(0xA9942F5D, 0xCF7DFD09), /* ~= 10^-234 */
-    XRT_NUMBER_U64(0xFE5D5415, 0x0B090B02), XRT_NUMBER_U64(0xD3F93B35, 0x435D7C4C), /* ~= 10^-233 */
-    XRT_NUMBER_U64(0x9EFA548D, 0x26E5A6E1), XRT_NUMBER_U64(0xC47BC501, 0x4A1A6DAF), /* ~= 10^-232 */
-    XRT_NUMBER_U64(0xC6B8E9B0, 0x709F109A), XRT_NUMBER_U64(0x359AB641, 0x9CA1091B), /* ~= 10^-231 */
-    XRT_NUMBER_U64(0xF867241C, 0x8CC6D4C0), XRT_NUMBER_U64(0xC30163D2, 0x03C94B62), /* ~= 10^-230 */
-    XRT_NUMBER_U64(0x9B407691, 0xD7FC44F8), XRT_NUMBER_U64(0x79E0DE63, 0x425DCF1D), /* ~= 10^-229 */
-    XRT_NUMBER_U64(0xC2109436, 0x4DFB5636), XRT_NUMBER_U64(0x985915FC, 0x12F542E4), /* ~= 10^-228 */
-    XRT_NUMBER_U64(0xF294B943, 0xE17A2BC4), XRT_NUMBER_U64(0x3E6F5B7B, 0x17B2939D), /* ~= 10^-227 */
-    XRT_NUMBER_U64(0x979CF3CA, 0x6CEC5B5A), XRT_NUMBER_U64(0xA705992C, 0xEECF9C42), /* ~= 10^-226 */
-    XRT_NUMBER_U64(0xBD8430BD, 0x08277231), XRT_NUMBER_U64(0x50C6FF78, 0x2A838353), /* ~= 10^-225 */
-    XRT_NUMBER_U64(0xECE53CEC, 0x4A314EBD), XRT_NUMBER_U64(0xA4F8BF56, 0x35246428), /* ~= 10^-224 */
-    XRT_NUMBER_U64(0x940F4613, 0xAE5ED136), XRT_NUMBER_U64(0x871B7795, 0xE136BE99), /* ~= 10^-223 */
-    XRT_NUMBER_U64(0xB9131798, 0x99F68584), XRT_NUMBER_U64(0x28E2557B, 0x59846E3F), /* ~= 10^-222 */
-    XRT_NUMBER_U64(0xE757DD7E, 0xC07426E5), XRT_NUMBER_U64(0x331AEADA, 0x2FE589CF), /* ~= 10^-221 */
-    XRT_NUMBER_U64(0x9096EA6F, 0x3848984F), XRT_NUMBER_U64(0x3FF0D2C8, 0x5DEF7621), /* ~= 10^-220 */
-    XRT_NUMBER_U64(0xB4BCA50B, 0x065ABE63), XRT_NUMBER_U64(0x0FED077A, 0x756B53A9), /* ~= 10^-219 */
-    XRT_NUMBER_U64(0xE1EBCE4D, 0xC7F16DFB), XRT_NUMBER_U64(0xD3E84959, 0x12C62894), /* ~= 10^-218 */
-    XRT_NUMBER_U64(0x8D3360F0, 0x9CF6E4BD), XRT_NUMBER_U64(0x64712DD7, 0xABBBD95C), /* ~= 10^-217 */
-    XRT_NUMBER_U64(0xB080392C, 0xC4349DEC), XRT_NUMBER_U64(0xBD8D794D, 0x96AACFB3), /* ~= 10^-216 */
-    XRT_NUMBER_U64(0xDCA04777, 0xF541C567), XRT_NUMBER_U64(0xECF0D7A0, 0xFC5583A0), /* ~= 10^-215 */
-    XRT_NUMBER_U64(0x89E42CAA, 0xF9491B60), XRT_NUMBER_U64(0xF41686C4, 0x9DB57244), /* ~= 10^-214 */
-    XRT_NUMBER_U64(0xAC5D37D5, 0xB79B6239), XRT_NUMBER_U64(0x311C2875, 0xC522CED5), /* ~= 10^-213 */
-    XRT_NUMBER_U64(0xD77485CB, 0x25823AC7), XRT_NUMBER_U64(0x7D633293, 0x366B828B), /* ~= 10^-212 */
-    XRT_NUMBER_U64(0x86A8D39E, 0xF77164BC), XRT_NUMBER_U64(0xAE5DFF9C, 0x02033197), /* ~= 10^-211 */
-    XRT_NUMBER_U64(0xA8530886, 0xB54DBDEB), XRT_NUMBER_U64(0xD9F57F83, 0x0283FDFC), /* ~= 10^-210 */
-    XRT_NUMBER_U64(0xD267CAA8, 0x62A12D66), XRT_NUMBER_U64(0xD072DF63, 0xC324FD7B), /* ~= 10^-209 */
-    XRT_NUMBER_U64(0x8380DEA9, 0x3DA4BC60), XRT_NUMBER_U64(0x4247CB9E, 0x59F71E6D), /* ~= 10^-208 */
-    XRT_NUMBER_U64(0xA4611653, 0x8D0DEB78), XRT_NUMBER_U64(0x52D9BE85, 0xF074E608), /* ~= 10^-207 */
-    XRT_NUMBER_U64(0xCD795BE8, 0x70516656), XRT_NUMBER_U64(0x67902E27, 0x6C921F8B), /* ~= 10^-206 */
-    XRT_NUMBER_U64(0x806BD971, 0x4632DFF6), XRT_NUMBER_U64(0x00BA1CD8, 0xA3DB53B6), /* ~= 10^-205 */
-    XRT_NUMBER_U64(0xA086CFCD, 0x97BF97F3), XRT_NUMBER_U64(0x80E8A40E, 0xCCD228A4), /* ~= 10^-204 */
-    XRT_NUMBER_U64(0xC8A883C0, 0xFDAF7DF0), XRT_NUMBER_U64(0x6122CD12, 0x8006B2CD), /* ~= 10^-203 */
-    XRT_NUMBER_U64(0xFAD2A4B1, 0x3D1B5D6C), XRT_NUMBER_U64(0x796B8057, 0x20085F81), /* ~= 10^-202 */
-    XRT_NUMBER_U64(0x9CC3A6EE, 0xC6311A63), XRT_NUMBER_U64(0xCBE33036, 0x74053BB0), /* ~= 10^-201 */
-    XRT_NUMBER_U64(0xC3F490AA, 0x77BD60FC), XRT_NUMBER_U64(0xBEDBFC44, 0x11068A9C), /* ~= 10^-200 */
-    XRT_NUMBER_U64(0xF4F1B4D5, 0x15ACB93B), XRT_NUMBER_U64(0xEE92FB55, 0x15482D44), /* ~= 10^-199 */
-    XRT_NUMBER_U64(0x99171105, 0x2D8BF3C5), XRT_NUMBER_U64(0x751BDD15, 0x2D4D1C4A), /* ~= 10^-198 */
-    XRT_NUMBER_U64(0xBF5CD546, 0x78EEF0B6), XRT_NUMBER_U64(0xD262D45A, 0x78A0635D), /* ~= 10^-197 */
-    XRT_NUMBER_U64(0xEF340A98, 0x172AACE4), XRT_NUMBER_U64(0x86FB8971, 0x16C87C34), /* ~= 10^-196 */
-    XRT_NUMBER_U64(0x9580869F, 0x0E7AAC0E), XRT_NUMBER_U64(0xD45D35E6, 0xAE3D4DA0), /* ~= 10^-195 */
-    XRT_NUMBER_U64(0xBAE0A846, 0xD2195712), XRT_NUMBER_U64(0x89748360, 0x59CCA109), /* ~= 10^-194 */
-    XRT_NUMBER_U64(0xE998D258, 0x869FACD7), XRT_NUMBER_U64(0x2BD1A438, 0x703FC94B), /* ~= 10^-193 */
-    XRT_NUMBER_U64(0x91FF8377, 0x5423CC06), XRT_NUMBER_U64(0x7B6306A3, 0x4627DDCF), /* ~= 10^-192 */
-    XRT_NUMBER_U64(0xB67F6455, 0x292CBF08), XRT_NUMBER_U64(0x1A3BC84C, 0x17B1D542), /* ~= 10^-191 */
-    XRT_NUMBER_U64(0xE41F3D6A, 0x7377EECA), XRT_NUMBER_U64(0x20CABA5F, 0x1D9E4A93), /* ~= 10^-190 */
-    XRT_NUMBER_U64(0x8E938662, 0x882AF53E), XRT_NUMBER_U64(0x547EB47B, 0x7282EE9C), /* ~= 10^-189 */
-    XRT_NUMBER_U64(0xB23867FB, 0x2A35B28D), XRT_NUMBER_U64(0xE99E619A, 0x4F23AA43), /* ~= 10^-188 */
-    XRT_NUMBER_U64(0xDEC681F9, 0xF4C31F31), XRT_NUMBER_U64(0x6405FA00, 0xE2EC94D4), /* ~= 10^-187 */
-    XRT_NUMBER_U64(0x8B3C113C, 0x38F9F37E), XRT_NUMBER_U64(0xDE83BC40, 0x8DD3DD04), /* ~= 10^-186 */
-    XRT_NUMBER_U64(0xAE0B158B, 0x4738705E), XRT_NUMBER_U64(0x9624AB50, 0xB148D445), /* ~= 10^-185 */
-    XRT_NUMBER_U64(0xD98DDAEE, 0x19068C76), XRT_NUMBER_U64(0x3BADD624, 0xDD9B0957), /* ~= 10^-184 */
-    XRT_NUMBER_U64(0x87F8A8D4, 0xCFA417C9), XRT_NUMBER_U64(0xE54CA5D7, 0x0A80E5D6), /* ~= 10^-183 */
-    XRT_NUMBER_U64(0xA9F6D30A, 0x038D1DBC), XRT_NUMBER_U64(0x5E9FCF4C, 0xCD211F4C), /* ~= 10^-182 */
-    XRT_NUMBER_U64(0xD47487CC, 0x8470652B), XRT_NUMBER_U64(0x7647C320, 0x0069671F), /* ~= 10^-181 */
-    XRT_NUMBER_U64(0x84C8D4DF, 0xD2C63F3B), XRT_NUMBER_U64(0x29ECD9F4, 0x0041E073), /* ~= 10^-180 */
-    XRT_NUMBER_U64(0xA5FB0A17, 0xC777CF09), XRT_NUMBER_U64(0xF4681071, 0x00525890), /* ~= 10^-179 */
-    XRT_NUMBER_U64(0xCF79CC9D, 0xB955C2CC), XRT_NUMBER_U64(0x7182148D, 0x4066EEB4), /* ~= 10^-178 */
-    XRT_NUMBER_U64(0x81AC1FE2, 0x93D599BF), XRT_NUMBER_U64(0xC6F14CD8, 0x48405530), /* ~= 10^-177 */
-    XRT_NUMBER_U64(0xA21727DB, 0x38CB002F), XRT_NUMBER_U64(0xB8ADA00E, 0x5A506A7C), /* ~= 10^-176 */
-    XRT_NUMBER_U64(0xCA9CF1D2, 0x06FDC03B), XRT_NUMBER_U64(0xA6D90811, 0xF0E4851C), /* ~= 10^-175 */
-    XRT_NUMBER_U64(0xFD442E46, 0x88BD304A), XRT_NUMBER_U64(0x908F4A16, 0x6D1DA663), /* ~= 10^-174 */
-    XRT_NUMBER_U64(0x9E4A9CEC, 0x15763E2E), XRT_NUMBER_U64(0x9A598E4E, 0x043287FE), /* ~= 10^-173 */
-    XRT_NUMBER_U64(0xC5DD4427, 0x1AD3CDBA), XRT_NUMBER_U64(0x40EFF1E1, 0x853F29FD), /* ~= 10^-172 */
-    XRT_NUMBER_U64(0xF7549530, 0xE188C128), XRT_NUMBER_U64(0xD12BEE59, 0xE68EF47C), /* ~= 10^-171 */
-    XRT_NUMBER_U64(0x9A94DD3E, 0x8CF578B9), XRT_NUMBER_U64(0x82BB74F8, 0x301958CE), /* ~= 10^-170 */
-    XRT_NUMBER_U64(0xC13A148E, 0x3032D6E7), XRT_NUMBER_U64(0xE36A5236, 0x3C1FAF01), /* ~= 10^-169 */
-    XRT_NUMBER_U64(0xF18899B1, 0xBC3F8CA1), XRT_NUMBER_U64(0xDC44E6C3, 0xCB279AC1), /* ~= 10^-168 */
-    XRT_NUMBER_U64(0x96F5600F, 0x15A7B7E5), XRT_NUMBER_U64(0x29AB103A, 0x5EF8C0B9), /* ~= 10^-167 */
-    XRT_NUMBER_U64(0xBCB2B812, 0xDB11A5DE), XRT_NUMBER_U64(0x7415D448, 0xF6B6F0E7), /* ~= 10^-166 */
-    XRT_NUMBER_U64(0xEBDF6617, 0x91D60F56), XRT_NUMBER_U64(0x111B495B, 0x3464AD21), /* ~= 10^-165 */
-    XRT_NUMBER_U64(0x936B9FCE, 0xBB25C995), XRT_NUMBER_U64(0xCAB10DD9, 0x00BEEC34), /* ~= 10^-164 */
-    XRT_NUMBER_U64(0xB84687C2, 0x69EF3BFB), XRT_NUMBER_U64(0x3D5D514F, 0x40EEA742), /* ~= 10^-163 */
-    XRT_NUMBER_U64(0xE65829B3, 0x046B0AFA), XRT_NUMBER_U64(0x0CB4A5A3, 0x112A5112), /* ~= 10^-162 */
-    XRT_NUMBER_U64(0x8FF71A0F, 0xE2C2E6DC), XRT_NUMBER_U64(0x47F0E785, 0xEABA72AB), /* ~= 10^-161 */
-    XRT_NUMBER_U64(0xB3F4E093, 0xDB73A093), XRT_NUMBER_U64(0x59ED2167, 0x65690F56), /* ~= 10^-160 */
-    XRT_NUMBER_U64(0xE0F218B8, 0xD25088B8), XRT_NUMBER_U64(0x306869C1, 0x3EC3532C), /* ~= 10^-159 */
-    XRT_NUMBER_U64(0x8C974F73, 0x83725573), XRT_NUMBER_U64(0x1E414218, 0xC73A13FB), /* ~= 10^-158 */
-    XRT_NUMBER_U64(0xAFBD2350, 0x644EEACF), XRT_NUMBER_U64(0xE5D1929E, 0xF90898FA), /* ~= 10^-157 */
-    XRT_NUMBER_U64(0xDBAC6C24, 0x7D62A583), XRT_NUMBER_U64(0xDF45F746, 0xB74ABF39), /* ~= 10^-156 */
-    XRT_NUMBER_U64(0x894BC396, 0xCE5DA772), XRT_NUMBER_U64(0x6B8BBA8C, 0x328EB783), /* ~= 10^-155 */
-    XRT_NUMBER_U64(0xAB9EB47C, 0x81F5114F), XRT_NUMBER_U64(0x066EA92F, 0x3F326564), /* ~= 10^-154 */
-    XRT_NUMBER_U64(0xD686619B, 0xA27255A2), XRT_NUMBER_U64(0xC80A537B, 0x0EFEFEBD), /* ~= 10^-153 */
-    XRT_NUMBER_U64(0x8613FD01, 0x45877585), XRT_NUMBER_U64(0xBD06742C, 0xE95F5F36), /* ~= 10^-152 */
-    XRT_NUMBER_U64(0xA798FC41, 0x96E952E7), XRT_NUMBER_U64(0x2C481138, 0x23B73704), /* ~= 10^-151 */
-    XRT_NUMBER_U64(0xD17F3B51, 0xFCA3A7A0), XRT_NUMBER_U64(0xF75A1586, 0x2CA504C5), /* ~= 10^-150 */
-    XRT_NUMBER_U64(0x82EF8513, 0x3DE648C4), XRT_NUMBER_U64(0x9A984D73, 0xDBE722FB), /* ~= 10^-149 */
-    XRT_NUMBER_U64(0xA3AB6658, 0x0D5FDAF5), XRT_NUMBER_U64(0xC13E60D0, 0xD2E0EBBA), /* ~= 10^-148 */
-    XRT_NUMBER_U64(0xCC963FEE, 0x10B7D1B3), XRT_NUMBER_U64(0x318DF905, 0x079926A8), /* ~= 10^-147 */
-    XRT_NUMBER_U64(0xFFBBCFE9, 0x94E5C61F), XRT_NUMBER_U64(0xFDF17746, 0x497F7052), /* ~= 10^-146 */
-    XRT_NUMBER_U64(0x9FD561F1, 0xFD0F9BD3), XRT_NUMBER_U64(0xFEB6EA8B, 0xEDEFA633), /* ~= 10^-145 */
-    XRT_NUMBER_U64(0xC7CABA6E, 0x7C5382C8), XRT_NUMBER_U64(0xFE64A52E, 0xE96B8FC0), /* ~= 10^-144 */
-    XRT_NUMBER_U64(0xF9BD690A, 0x1B68637B), XRT_NUMBER_U64(0x3DFDCE7A, 0xA3C673B0), /* ~= 10^-143 */
-    XRT_NUMBER_U64(0x9C1661A6, 0x51213E2D), XRT_NUMBER_U64(0x06BEA10C, 0xA65C084E), /* ~= 10^-142 */
-    XRT_NUMBER_U64(0xC31BFA0F, 0xE5698DB8), XRT_NUMBER_U64(0x486E494F, 0xCFF30A62), /* ~= 10^-141 */
-    XRT_NUMBER_U64(0xF3E2F893, 0xDEC3F126), XRT_NUMBER_U64(0x5A89DBA3, 0xC3EFCCFA), /* ~= 10^-140 */
-    XRT_NUMBER_U64(0x986DDB5C, 0x6B3A76B7), XRT_NUMBER_U64(0xF8962946, 0x5A75E01C), /* ~= 10^-139 */
-    XRT_NUMBER_U64(0xBE895233, 0x86091465), XRT_NUMBER_U64(0xF6BBB397, 0xF1135823), /* ~= 10^-138 */
-    XRT_NUMBER_U64(0xEE2BA6C0, 0x678B597F), XRT_NUMBER_U64(0x746AA07D, 0xED582E2C), /* ~= 10^-137 */
-    XRT_NUMBER_U64(0x94DB4838, 0x40B717EF), XRT_NUMBER_U64(0xA8C2A44E, 0xB4571CDC), /* ~= 10^-136 */
-    XRT_NUMBER_U64(0xBA121A46, 0x50E4DDEB), XRT_NUMBER_U64(0x92F34D62, 0x616CE413), /* ~= 10^-135 */
-    XRT_NUMBER_U64(0xE896A0D7, 0xE51E1566), XRT_NUMBER_U64(0x77B020BA, 0xF9C81D17), /* ~= 10^-134 */
-    XRT_NUMBER_U64(0x915E2486, 0xEF32CD60), XRT_NUMBER_U64(0x0ACE1474, 0xDC1D122E), /* ~= 10^-133 */
-    XRT_NUMBER_U64(0xB5B5ADA8, 0xAAFF80B8), XRT_NUMBER_U64(0x0D819992, 0x132456BA), /* ~= 10^-132 */
-    XRT_NUMBER_U64(0xE3231912, 0xD5BF60E6), XRT_NUMBER_U64(0x10E1FFF6, 0x97ED6C69), /* ~= 10^-131 */
-    XRT_NUMBER_U64(0x8DF5EFAB, 0xC5979C8F), XRT_NUMBER_U64(0xCA8D3FFA, 0x1EF463C1), /* ~= 10^-130 */
-    XRT_NUMBER_U64(0xB1736B96, 0xB6FD83B3), XRT_NUMBER_U64(0xBD308FF8, 0xA6B17CB2), /* ~= 10^-129 */
-    XRT_NUMBER_U64(0xDDD0467C, 0x64BCE4A0), XRT_NUMBER_U64(0xAC7CB3F6, 0xD05DDBDE), /* ~= 10^-128 */
-    XRT_NUMBER_U64(0x8AA22C0D, 0xBEF60EE4), XRT_NUMBER_U64(0x6BCDF07A, 0x423AA96B), /* ~= 10^-127 */
-    XRT_NUMBER_U64(0xAD4AB711, 0x2EB3929D), XRT_NUMBER_U64(0x86C16C98, 0xD2C953C6), /* ~= 10^-126 */
-    XRT_NUMBER_U64(0xD89D64D5, 0x7A607744), XRT_NUMBER_U64(0xE871C7BF, 0x077BA8B7), /* ~= 10^-125 */
-    XRT_NUMBER_U64(0x87625F05, 0x6C7C4A8B), XRT_NUMBER_U64(0x11471CD7, 0x64AD4972), /* ~= 10^-124 */
-    XRT_NUMBER_U64(0xA93AF6C6, 0xC79B5D2D), XRT_NUMBER_U64(0xD598E40D, 0x3DD89BCF), /* ~= 10^-123 */
-    XRT_NUMBER_U64(0xD389B478, 0x79823479), XRT_NUMBER_U64(0x4AFF1D10, 0x8D4EC2C3), /* ~= 10^-122 */
-    XRT_NUMBER_U64(0x843610CB, 0x4BF160CB), XRT_NUMBER_U64(0xCEDF722A, 0x585139BA), /* ~= 10^-121 */
-    XRT_NUMBER_U64(0xA54394FE, 0x1EEDB8FE), XRT_NUMBER_U64(0xC2974EB4, 0xEE658828), /* ~= 10^-120 */
-    XRT_NUMBER_U64(0xCE947A3D, 0xA6A9273E), XRT_NUMBER_U64(0x733D2262, 0x29FEEA32), /* ~= 10^-119 */
-    XRT_NUMBER_U64(0x811CCC66, 0x8829B887), XRT_NUMBER_U64(0x0806357D, 0x5A3F525F), /* ~= 10^-118 */
-    XRT_NUMBER_U64(0xA163FF80, 0x2A3426A8), XRT_NUMBER_U64(0xCA07C2DC, 0xB0CF26F7), /* ~= 10^-117 */
-    XRT_NUMBER_U64(0xC9BCFF60, 0x34C13052), XRT_NUMBER_U64(0xFC89B393, 0xDD02F0B5), /* ~= 10^-116 */
-    XRT_NUMBER_U64(0xFC2C3F38, 0x41F17C67), XRT_NUMBER_U64(0xBBAC2078, 0xD443ACE2), /* ~= 10^-115 */
-    XRT_NUMBER_U64(0x9D9BA783, 0x2936EDC0), XRT_NUMBER_U64(0xD54B944B, 0x84AA4C0D), /* ~= 10^-114 */
-    XRT_NUMBER_U64(0xC5029163, 0xF384A931), XRT_NUMBER_U64(0x0A9E795E, 0x65D4DF11), /* ~= 10^-113 */
-    XRT_NUMBER_U64(0xF64335BC, 0xF065D37D), XRT_NUMBER_U64(0x4D4617B5, 0xFF4A16D5), /* ~= 10^-112 */
-    XRT_NUMBER_U64(0x99EA0196, 0x163FA42E), XRT_NUMBER_U64(0x504BCED1, 0xBF8E4E45), /* ~= 10^-111 */
-    XRT_NUMBER_U64(0xC06481FB, 0x9BCF8D39), XRT_NUMBER_U64(0xE45EC286, 0x2F71E1D6), /* ~= 10^-110 */
-    XRT_NUMBER_U64(0xF07DA27A, 0x82C37088), XRT_NUMBER_U64(0x5D767327, 0xBB4E5A4C), /* ~= 10^-109 */
-    XRT_NUMBER_U64(0x964E858C, 0x91BA2655), XRT_NUMBER_U64(0x3A6A07F8, 0xD510F86F), /* ~= 10^-108 */
-    XRT_NUMBER_U64(0xBBE226EF, 0xB628AFEA), XRT_NUMBER_U64(0x890489F7, 0x0A55368B), /* ~= 10^-107 */
-    XRT_NUMBER_U64(0xEADAB0AB, 0xA3B2DBE5), XRT_NUMBER_U64(0x2B45AC74, 0xCCEA842E), /* ~= 10^-106 */
-    XRT_NUMBER_U64(0x92C8AE6B, 0x464FC96F), XRT_NUMBER_U64(0x3B0B8BC9, 0x0012929D), /* ~= 10^-105 */
-    XRT_NUMBER_U64(0xB77ADA06, 0x17E3BBCB), XRT_NUMBER_U64(0x09CE6EBB, 0x40173744), /* ~= 10^-104 */
-    XRT_NUMBER_U64(0xE5599087, 0x9DDCAABD), XRT_NUMBER_U64(0xCC420A6A, 0x101D0515), /* ~= 10^-103 */
-    XRT_NUMBER_U64(0x8F57FA54, 0xC2A9EAB6), XRT_NUMBER_U64(0x9FA94682, 0x4A12232D), /* ~= 10^-102 */
-    XRT_NUMBER_U64(0xB32DF8E9, 0xF3546564), XRT_NUMBER_U64(0x47939822, 0xDC96ABF9), /* ~= 10^-101 */
-    XRT_NUMBER_U64(0xDFF97724, 0x70297EBD), XRT_NUMBER_U64(0x59787E2B, 0x93BC56F7), /* ~= 10^-100 */
-    XRT_NUMBER_U64(0x8BFBEA76, 0xC619EF36), XRT_NUMBER_U64(0x57EB4EDB, 0x3C55B65A), /* ~= 10^-99 */
-    XRT_NUMBER_U64(0xAEFAE514, 0x77A06B03), XRT_NUMBER_U64(0xEDE62292, 0x0B6B23F1), /* ~= 10^-98 */
-    XRT_NUMBER_U64(0xDAB99E59, 0x958885C4), XRT_NUMBER_U64(0xE95FAB36, 0x8E45ECED), /* ~= 10^-97 */
-    XRT_NUMBER_U64(0x88B402F7, 0xFD75539B), XRT_NUMBER_U64(0x11DBCB02, 0x18EBB414), /* ~= 10^-96 */
-    XRT_NUMBER_U64(0xAAE103B5, 0xFCD2A881), XRT_NUMBER_U64(0xD652BDC2, 0x9F26A119), /* ~= 10^-95 */
-    XRT_NUMBER_U64(0xD59944A3, 0x7C0752A2), XRT_NUMBER_U64(0x4BE76D33, 0x46F0495F), /* ~= 10^-94 */
-    XRT_NUMBER_U64(0x857FCAE6, 0x2D8493A5), XRT_NUMBER_U64(0x6F70A440, 0x0C562DDB), /* ~= 10^-93 */
-    XRT_NUMBER_U64(0xA6DFBD9F, 0xB8E5B88E), XRT_NUMBER_U64(0xCB4CCD50, 0x0F6BB952), /* ~= 10^-92 */
-    XRT_NUMBER_U64(0xD097AD07, 0xA71F26B2), XRT_NUMBER_U64(0x7E2000A4, 0x1346A7A7), /* ~= 10^-91 */
-    XRT_NUMBER_U64(0x825ECC24, 0xC873782F), XRT_NUMBER_U64(0x8ED40066, 0x8C0C28C8), /* ~= 10^-90 */
-    XRT_NUMBER_U64(0xA2F67F2D, 0xFA90563B), XRT_NUMBER_U64(0x72890080, 0x2F0F32FA), /* ~= 10^-89 */
-    XRT_NUMBER_U64(0xCBB41EF9, 0x79346BCA), XRT_NUMBER_U64(0x4F2B40A0, 0x3AD2FFB9), /* ~= 10^-88 */
-    XRT_NUMBER_U64(0xFEA126B7, 0xD78186BC), XRT_NUMBER_U64(0xE2F610C8, 0x4987BFA8), /* ~= 10^-87 */
-    XRT_NUMBER_U64(0x9F24B832, 0xE6B0F436), XRT_NUMBER_U64(0x0DD9CA7D, 0x2DF4D7C9), /* ~= 10^-86 */
-    XRT_NUMBER_U64(0xC6EDE63F, 0xA05D3143), XRT_NUMBER_U64(0x91503D1C, 0x79720DBB), /* ~= 10^-85 */
-    XRT_NUMBER_U64(0xF8A95FCF, 0x88747D94), XRT_NUMBER_U64(0x75A44C63, 0x97CE912A), /* ~= 10^-84 */
-    XRT_NUMBER_U64(0x9B69DBE1, 0xB548CE7C), XRT_NUMBER_U64(0xC986AFBE, 0x3EE11ABA), /* ~= 10^-83 */
-    XRT_NUMBER_U64(0xC24452DA, 0x229B021B), XRT_NUMBER_U64(0xFBE85BAD, 0xCE996168), /* ~= 10^-82 */
-    XRT_NUMBER_U64(0xF2D56790, 0xAB41C2A2), XRT_NUMBER_U64(0xFAE27299, 0x423FB9C3), /* ~= 10^-81 */
-    XRT_NUMBER_U64(0x97C560BA, 0x6B0919A5), XRT_NUMBER_U64(0xDCCD879F, 0xC967D41A), /* ~= 10^-80 */
-    XRT_NUMBER_U64(0xBDB6B8E9, 0x05CB600F), XRT_NUMBER_U64(0x5400E987, 0xBBC1C920), /* ~= 10^-79 */
-    XRT_NUMBER_U64(0xED246723, 0x473E3813), XRT_NUMBER_U64(0x290123E9, 0xAAB23B68), /* ~= 10^-78 */
-    XRT_NUMBER_U64(0x9436C076, 0x0C86E30B), XRT_NUMBER_U64(0xF9A0B672, 0x0AAF6521), /* ~= 10^-77 */
-    XRT_NUMBER_U64(0xB9447093, 0x8FA89BCE), XRT_NUMBER_U64(0xF808E40E, 0x8D5B3E69), /* ~= 10^-76 */
-    XRT_NUMBER_U64(0xE7958CB8, 0x7392C2C2), XRT_NUMBER_U64(0xB60B1D12, 0x30B20E04), /* ~= 10^-75 */
-    XRT_NUMBER_U64(0x90BD77F3, 0x483BB9B9), XRT_NUMBER_U64(0xB1C6F22B, 0x5E6F48C2), /* ~= 10^-74 */
-    XRT_NUMBER_U64(0xB4ECD5F0, 0x1A4AA828), XRT_NUMBER_U64(0x1E38AEB6, 0x360B1AF3), /* ~= 10^-73 */
-    XRT_NUMBER_U64(0xE2280B6C, 0x20DD5232), XRT_NUMBER_U64(0x25C6DA63, 0xC38DE1B0), /* ~= 10^-72 */
-    XRT_NUMBER_U64(0x8D590723, 0x948A535F), XRT_NUMBER_U64(0x579C487E, 0x5A38AD0E), /* ~= 10^-71 */
-    XRT_NUMBER_U64(0xB0AF48EC, 0x79ACE837), XRT_NUMBER_U64(0x2D835A9D, 0xF0C6D851), /* ~= 10^-70 */
-    XRT_NUMBER_U64(0xDCDB1B27, 0x98182244), XRT_NUMBER_U64(0xF8E43145, 0x6CF88E65), /* ~= 10^-69 */
-    XRT_NUMBER_U64(0x8A08F0F8, 0xBF0F156B), XRT_NUMBER_U64(0x1B8E9ECB, 0x641B58FF), /* ~= 10^-68 */
-    XRT_NUMBER_U64(0xAC8B2D36, 0xEED2DAC5), XRT_NUMBER_U64(0xE272467E, 0x3D222F3F), /* ~= 10^-67 */
-    XRT_NUMBER_U64(0xD7ADF884, 0xAA879177), XRT_NUMBER_U64(0x5B0ED81D, 0xCC6ABB0F), /* ~= 10^-66 */
-    XRT_NUMBER_U64(0x86CCBB52, 0xEA94BAEA), XRT_NUMBER_U64(0x98E94712, 0x9FC2B4E9), /* ~= 10^-65 */
-    XRT_NUMBER_U64(0xA87FEA27, 0xA539E9A5), XRT_NUMBER_U64(0x3F2398D7, 0x47B36224), /* ~= 10^-64 */
-    XRT_NUMBER_U64(0xD29FE4B1, 0x8E88640E), XRT_NUMBER_U64(0x8EEC7F0D, 0x19A03AAD), /* ~= 10^-63 */
-    XRT_NUMBER_U64(0x83A3EEEE, 0xF9153E89), XRT_NUMBER_U64(0x1953CF68, 0x300424AC), /* ~= 10^-62 */
-    XRT_NUMBER_U64(0xA48CEAAA, 0xB75A8E2B), XRT_NUMBER_U64(0x5FA8C342, 0x3C052DD7), /* ~= 10^-61 */
-    XRT_NUMBER_U64(0xCDB02555, 0x653131B6), XRT_NUMBER_U64(0x3792F412, 0xCB06794D), /* ~= 10^-60 */
-    XRT_NUMBER_U64(0x808E1755, 0x5F3EBF11), XRT_NUMBER_U64(0xE2BBD88B, 0xBEE40BD0), /* ~= 10^-59 */
-    XRT_NUMBER_U64(0xA0B19D2A, 0xB70E6ED6), XRT_NUMBER_U64(0x5B6ACEAE, 0xAE9D0EC4), /* ~= 10^-58 */
-    XRT_NUMBER_U64(0xC8DE0475, 0x64D20A8B), XRT_NUMBER_U64(0xF245825A, 0x5A445275), /* ~= 10^-57 */
-    XRT_NUMBER_U64(0xFB158592, 0xBE068D2E), XRT_NUMBER_U64(0xEED6E2F0, 0xF0D56712), /* ~= 10^-56 */
-    XRT_NUMBER_U64(0x9CED737B, 0xB6C4183D), XRT_NUMBER_U64(0x55464DD6, 0x9685606B), /* ~= 10^-55 */
-    XRT_NUMBER_U64(0xC428D05A, 0xA4751E4C), XRT_NUMBER_U64(0xAA97E14C, 0x3C26B886), /* ~= 10^-54 */
-    XRT_NUMBER_U64(0xF5330471, 0x4D9265DF), XRT_NUMBER_U64(0xD53DD99F, 0x4B3066A8), /* ~= 10^-53 */
-    XRT_NUMBER_U64(0x993FE2C6, 0xD07B7FAB), XRT_NUMBER_U64(0xE546A803, 0x8EFE4029), /* ~= 10^-52 */
-    XRT_NUMBER_U64(0xBF8FDB78, 0x849A5F96), XRT_NUMBER_U64(0xDE985204, 0x72BDD033), /* ~= 10^-51 */
-    XRT_NUMBER_U64(0xEF73D256, 0xA5C0F77C), XRT_NUMBER_U64(0x963E6685, 0x8F6D4440), /* ~= 10^-50 */
-    XRT_NUMBER_U64(0x95A86376, 0x27989AAD), XRT_NUMBER_U64(0xDDE70013, 0x79A44AA8), /* ~= 10^-49 */
-    XRT_NUMBER_U64(0xBB127C53, 0xB17EC159), XRT_NUMBER_U64(0x5560C018, 0x580D5D52), /* ~= 10^-48 */
-    XRT_NUMBER_U64(0xE9D71B68, 0x9DDE71AF), XRT_NUMBER_U64(0xAAB8F01E, 0x6E10B4A6), /* ~= 10^-47 */
-    XRT_NUMBER_U64(0x92267121, 0x62AB070D), XRT_NUMBER_U64(0xCAB39613, 0x04CA70E8), /* ~= 10^-46 */
-    XRT_NUMBER_U64(0xB6B00D69, 0xBB55C8D1), XRT_NUMBER_U64(0x3D607B97, 0xC5FD0D22), /* ~= 10^-45 */
-    XRT_NUMBER_U64(0xE45C10C4, 0x2A2B3B05), XRT_NUMBER_U64(0x8CB89A7D, 0xB77C506A), /* ~= 10^-44 */
-    XRT_NUMBER_U64(0x8EB98A7A, 0x9A5B04E3), XRT_NUMBER_U64(0x77F3608E, 0x92ADB242), /* ~= 10^-43 */
-    XRT_NUMBER_U64(0xB267ED19, 0x40F1C61C), XRT_NUMBER_U64(0x55F038B2, 0x37591ED3), /* ~= 10^-42 */
-    XRT_NUMBER_U64(0xDF01E85F, 0x912E37A3), XRT_NUMBER_U64(0x6B6C46DE, 0xC52F6688), /* ~= 10^-41 */
-    XRT_NUMBER_U64(0x8B61313B, 0xBABCE2C6), XRT_NUMBER_U64(0x2323AC4B, 0x3B3DA015), /* ~= 10^-40 */
-    XRT_NUMBER_U64(0xAE397D8A, 0xA96C1B77), XRT_NUMBER_U64(0xABEC975E, 0x0A0D081A), /* ~= 10^-39 */
-    XRT_NUMBER_U64(0xD9C7DCED, 0x53C72255), XRT_NUMBER_U64(0x96E7BD35, 0x8C904A21), /* ~= 10^-38 */
-    XRT_NUMBER_U64(0x881CEA14, 0x545C7575), XRT_NUMBER_U64(0x7E50D641, 0x77DA2E54), /* ~= 10^-37 */
-    XRT_NUMBER_U64(0xAA242499, 0x697392D2), XRT_NUMBER_U64(0xDDE50BD1, 0xD5D0B9E9), /* ~= 10^-36 */
-    XRT_NUMBER_U64(0xD4AD2DBF, 0xC3D07787), XRT_NUMBER_U64(0x955E4EC6, 0x4B44E864), /* ~= 10^-35 */
-    XRT_NUMBER_U64(0x84EC3C97, 0xDA624AB4), XRT_NUMBER_U64(0xBD5AF13B, 0xEF0B113E), /* ~= 10^-34 */
-    XRT_NUMBER_U64(0xA6274BBD, 0xD0FADD61), XRT_NUMBER_U64(0xECB1AD8A, 0xEACDD58E), /* ~= 10^-33 */
-    XRT_NUMBER_U64(0xCFB11EAD, 0x453994BA), XRT_NUMBER_U64(0x67DE18ED, 0xA5814AF2), /* ~= 10^-32 */
-    XRT_NUMBER_U64(0x81CEB32C, 0x4B43FCF4), XRT_NUMBER_U64(0x80EACF94, 0x8770CED7), /* ~= 10^-31 */
-    XRT_NUMBER_U64(0xA2425FF7, 0x5E14FC31), XRT_NUMBER_U64(0xA1258379, 0xA94D028D), /* ~= 10^-30 */
-    XRT_NUMBER_U64(0xCAD2F7F5, 0x359A3B3E), XRT_NUMBER_U64(0x096EE458, 0x13A04330), /* ~= 10^-29 */
-    XRT_NUMBER_U64(0xFD87B5F2, 0x8300CA0D), XRT_NUMBER_U64(0x8BCA9D6E, 0x188853FC), /* ~= 10^-28 */
-    XRT_NUMBER_U64(0x9E74D1B7, 0x91E07E48), XRT_NUMBER_U64(0x775EA264, 0xCF55347D), /* ~= 10^-27 */
-    XRT_NUMBER_U64(0xC6120625, 0x76589DDA), XRT_NUMBER_U64(0x95364AFE, 0x032A819D), /* ~= 10^-26 */
-    XRT_NUMBER_U64(0xF79687AE, 0xD3EEC551), XRT_NUMBER_U64(0x3A83DDBD, 0x83F52204), /* ~= 10^-25 */
-    XRT_NUMBER_U64(0x9ABE14CD, 0x44753B52), XRT_NUMBER_U64(0xC4926A96, 0x72793542), /* ~= 10^-24 */
-    XRT_NUMBER_U64(0xC16D9A00, 0x95928A27), XRT_NUMBER_U64(0x75B7053C, 0x0F178293), /* ~= 10^-23 */
-    XRT_NUMBER_U64(0xF1C90080, 0xBAF72CB1), XRT_NUMBER_U64(0x5324C68B, 0x12DD6338), /* ~= 10^-22 */
-    XRT_NUMBER_U64(0x971DA050, 0x74DA7BEE), XRT_NUMBER_U64(0xD3F6FC16, 0xEBCA5E03), /* ~= 10^-21 */
-    XRT_NUMBER_U64(0xBCE50864, 0x92111AEA), XRT_NUMBER_U64(0x88F4BB1C, 0xA6BCF584), /* ~= 10^-20 */
-    XRT_NUMBER_U64(0xEC1E4A7D, 0xB69561A5), XRT_NUMBER_U64(0x2B31E9E3, 0xD06C32E5), /* ~= 10^-19 */
-    XRT_NUMBER_U64(0x9392EE8E, 0x921D5D07), XRT_NUMBER_U64(0x3AFF322E, 0x62439FCF), /* ~= 10^-18 */
-    XRT_NUMBER_U64(0xB877AA32, 0x36A4B449), XRT_NUMBER_U64(0x09BEFEB9, 0xFAD487C2), /* ~= 10^-17 */
-    XRT_NUMBER_U64(0xE69594BE, 0xC44DE15B), XRT_NUMBER_U64(0x4C2EBE68, 0x7989A9B3), /* ~= 10^-16 */
-    XRT_NUMBER_U64(0x901D7CF7, 0x3AB0ACD9), XRT_NUMBER_U64(0x0F9D3701, 0x4BF60A10), /* ~= 10^-15 */
-    XRT_NUMBER_U64(0xB424DC35, 0x095CD80F), XRT_NUMBER_U64(0x538484C1, 0x9EF38C94), /* ~= 10^-14 */
-    XRT_NUMBER_U64(0xE12E1342, 0x4BB40E13), XRT_NUMBER_U64(0x2865A5F2, 0x06B06FB9), /* ~= 10^-13 */
-    XRT_NUMBER_U64(0x8CBCCC09, 0x6F5088CB), XRT_NUMBER_U64(0xF93F87B7, 0x442E45D3), /* ~= 10^-12 */
-    XRT_NUMBER_U64(0xAFEBFF0B, 0xCB24AAFE), XRT_NUMBER_U64(0xF78F69A5, 0x1539D748), /* ~= 10^-11 */
-    XRT_NUMBER_U64(0xDBE6FECE, 0xBDEDD5BE), XRT_NUMBER_U64(0xB573440E, 0x5A884D1B), /* ~= 10^-10 */
-    XRT_NUMBER_U64(0x89705F41, 0x36B4A597), XRT_NUMBER_U64(0x31680A88, 0xF8953030), /* ~= 10^-9 */
-    XRT_NUMBER_U64(0xABCC7711, 0x8461CEFC), XRT_NUMBER_U64(0xFDC20D2B, 0x36BA7C3D), /* ~= 10^-8 */
-    XRT_NUMBER_U64(0xD6BF94D5, 0xE57A42BC), XRT_NUMBER_U64(0x3D329076, 0x04691B4C), /* ~= 10^-7 */
-    XRT_NUMBER_U64(0x8637BD05, 0xAF6C69B5), XRT_NUMBER_U64(0xA63F9A49, 0xC2C1B10F), /* ~= 10^-6 */
-    XRT_NUMBER_U64(0xA7C5AC47, 0x1B478423), XRT_NUMBER_U64(0x0FCF80DC, 0x33721D53), /* ~= 10^-5 */
-    XRT_NUMBER_U64(0xD1B71758, 0xE219652B), XRT_NUMBER_U64(0xD3C36113, 0x404EA4A8), /* ~= 10^-4 */
-    XRT_NUMBER_U64(0x83126E97, 0x8D4FDF3B), XRT_NUMBER_U64(0x645A1CAC, 0x083126E9), /* ~= 10^-3 */
-    XRT_NUMBER_U64(0xA3D70A3D, 0x70A3D70A), XRT_NUMBER_U64(0x3D70A3D7, 0x0A3D70A3), /* ~= 10^-2 */
-    XRT_NUMBER_U64(0xCCCCCCCC, 0xCCCCCCCC), XRT_NUMBER_U64(0xCCCCCCCC, 0xCCCCCCCC), /* ~= 10^-1 */
-    XRT_NUMBER_U64(0x80000000, 0x00000000), XRT_NUMBER_U64(0x00000000, 0x00000000), /* == 10^0 */
-    XRT_NUMBER_U64(0xA0000000, 0x00000000), XRT_NUMBER_U64(0x00000000, 0x00000000), /* == 10^1 */
-    XRT_NUMBER_U64(0xC8000000, 0x00000000), XRT_NUMBER_U64(0x00000000, 0x00000000), /* == 10^2 */
-    XRT_NUMBER_U64(0xFA000000, 0x00000000), XRT_NUMBER_U64(0x00000000, 0x00000000), /* == 10^3 */
-    XRT_NUMBER_U64(0x9C400000, 0x00000000), XRT_NUMBER_U64(0x00000000, 0x00000000), /* == 10^4 */
-    XRT_NUMBER_U64(0xC3500000, 0x00000000), XRT_NUMBER_U64(0x00000000, 0x00000000), /* == 10^5 */
-    XRT_NUMBER_U64(0xF4240000, 0x00000000), XRT_NUMBER_U64(0x00000000, 0x00000000), /* == 10^6 */
-    XRT_NUMBER_U64(0x98968000, 0x00000000), XRT_NUMBER_U64(0x00000000, 0x00000000), /* == 10^7 */
-    XRT_NUMBER_U64(0xBEBC2000, 0x00000000), XRT_NUMBER_U64(0x00000000, 0x00000000), /* == 10^8 */
-    XRT_NUMBER_U64(0xEE6B2800, 0x00000000), XRT_NUMBER_U64(0x00000000, 0x00000000), /* == 10^9 */
-    XRT_NUMBER_U64(0x9502F900, 0x00000000), XRT_NUMBER_U64(0x00000000, 0x00000000), /* == 10^10 */
-    XRT_NUMBER_U64(0xBA43B740, 0x00000000), XRT_NUMBER_U64(0x00000000, 0x00000000), /* == 10^11 */
-    XRT_NUMBER_U64(0xE8D4A510, 0x00000000), XRT_NUMBER_U64(0x00000000, 0x00000000), /* == 10^12 */
-    XRT_NUMBER_U64(0x9184E72A, 0x00000000), XRT_NUMBER_U64(0x00000000, 0x00000000), /* == 10^13 */
-    XRT_NUMBER_U64(0xB5E620F4, 0x80000000), XRT_NUMBER_U64(0x00000000, 0x00000000), /* == 10^14 */
-    XRT_NUMBER_U64(0xE35FA931, 0xA0000000), XRT_NUMBER_U64(0x00000000, 0x00000000), /* == 10^15 */
-    XRT_NUMBER_U64(0x8E1BC9BF, 0x04000000), XRT_NUMBER_U64(0x00000000, 0x00000000), /* == 10^16 */
-    XRT_NUMBER_U64(0xB1A2BC2E, 0xC5000000), XRT_NUMBER_U64(0x00000000, 0x00000000), /* == 10^17 */
-    XRT_NUMBER_U64(0xDE0B6B3A, 0x76400000), XRT_NUMBER_U64(0x00000000, 0x00000000), /* == 10^18 */
-    XRT_NUMBER_U64(0x8AC72304, 0x89E80000), XRT_NUMBER_U64(0x00000000, 0x00000000), /* == 10^19 */
-    XRT_NUMBER_U64(0xAD78EBC5, 0xAC620000), XRT_NUMBER_U64(0x00000000, 0x00000000), /* == 10^20 */
-    XRT_NUMBER_U64(0xD8D726B7, 0x177A8000), XRT_NUMBER_U64(0x00000000, 0x00000000), /* == 10^21 */
-    XRT_NUMBER_U64(0x87867832, 0x6EAC9000), XRT_NUMBER_U64(0x00000000, 0x00000000), /* == 10^22 */
-    XRT_NUMBER_U64(0xA968163F, 0x0A57B400), XRT_NUMBER_U64(0x00000000, 0x00000000), /* == 10^23 */
-    XRT_NUMBER_U64(0xD3C21BCE, 0xCCEDA100), XRT_NUMBER_U64(0x00000000, 0x00000000), /* == 10^24 */
-    XRT_NUMBER_U64(0x84595161, 0x401484A0), XRT_NUMBER_U64(0x00000000, 0x00000000), /* == 10^25 */
-    XRT_NUMBER_U64(0xA56FA5B9, 0x9019A5C8), XRT_NUMBER_U64(0x00000000, 0x00000000), /* == 10^26 */
-    XRT_NUMBER_U64(0xCECB8F27, 0xF4200F3A), XRT_NUMBER_U64(0x00000000, 0x00000000), /* == 10^27 */
-    XRT_NUMBER_U64(0x813F3978, 0xF8940984), XRT_NUMBER_U64(0x40000000, 0x00000000), /* == 10^28 */
-    XRT_NUMBER_U64(0xA18F07D7, 0x36B90BE5), XRT_NUMBER_U64(0x50000000, 0x00000000), /* == 10^29 */
-    XRT_NUMBER_U64(0xC9F2C9CD, 0x04674EDE), XRT_NUMBER_U64(0xA4000000, 0x00000000), /* == 10^30 */
-    XRT_NUMBER_U64(0xFC6F7C40, 0x45812296), XRT_NUMBER_U64(0x4D000000, 0x00000000), /* == 10^31 */
-    XRT_NUMBER_U64(0x9DC5ADA8, 0x2B70B59D), XRT_NUMBER_U64(0xF0200000, 0x00000000), /* == 10^32 */
-    XRT_NUMBER_U64(0xC5371912, 0x364CE305), XRT_NUMBER_U64(0x6C280000, 0x00000000), /* == 10^33 */
-    XRT_NUMBER_U64(0xF684DF56, 0xC3E01BC6), XRT_NUMBER_U64(0xC7320000, 0x00000000), /* == 10^34 */
-    XRT_NUMBER_U64(0x9A130B96, 0x3A6C115C), XRT_NUMBER_U64(0x3C7F4000, 0x00000000), /* == 10^35 */
-    XRT_NUMBER_U64(0xC097CE7B, 0xC90715B3), XRT_NUMBER_U64(0x4B9F1000, 0x00000000), /* == 10^36 */
-    XRT_NUMBER_U64(0xF0BDC21A, 0xBB48DB20), XRT_NUMBER_U64(0x1E86D400, 0x00000000), /* == 10^37 */
-    XRT_NUMBER_U64(0x96769950, 0xB50D88F4), XRT_NUMBER_U64(0x13144480, 0x00000000), /* == 10^38 */
-    XRT_NUMBER_U64(0xBC143FA4, 0xE250EB31), XRT_NUMBER_U64(0x17D955A0, 0x00000000), /* == 10^39 */
-    XRT_NUMBER_U64(0xEB194F8E, 0x1AE525FD), XRT_NUMBER_U64(0x5DCFAB08, 0x00000000), /* == 10^40 */
-    XRT_NUMBER_U64(0x92EFD1B8, 0xD0CF37BE), XRT_NUMBER_U64(0x5AA1CAE5, 0x00000000), /* == 10^41 */
-    XRT_NUMBER_U64(0xB7ABC627, 0x050305AD), XRT_NUMBER_U64(0xF14A3D9E, 0x40000000), /* == 10^42 */
-    XRT_NUMBER_U64(0xE596B7B0, 0xC643C719), XRT_NUMBER_U64(0x6D9CCD05, 0xD0000000), /* == 10^43 */
-    XRT_NUMBER_U64(0x8F7E32CE, 0x7BEA5C6F), XRT_NUMBER_U64(0xE4820023, 0xA2000000), /* == 10^44 */
-    XRT_NUMBER_U64(0xB35DBF82, 0x1AE4F38B), XRT_NUMBER_U64(0xDDA2802C, 0x8A800000), /* == 10^45 */
-    XRT_NUMBER_U64(0xE0352F62, 0xA19E306E), XRT_NUMBER_U64(0xD50B2037, 0xAD200000), /* == 10^46 */
-    XRT_NUMBER_U64(0x8C213D9D, 0xA502DE45), XRT_NUMBER_U64(0x4526F422, 0xCC340000), /* == 10^47 */
-    XRT_NUMBER_U64(0xAF298D05, 0x0E4395D6), XRT_NUMBER_U64(0x9670B12B, 0x7F410000), /* == 10^48 */
-    XRT_NUMBER_U64(0xDAF3F046, 0x51D47B4C), XRT_NUMBER_U64(0x3C0CDD76, 0x5F114000), /* == 10^49 */
-    XRT_NUMBER_U64(0x88D8762B, 0xF324CD0F), XRT_NUMBER_U64(0xA5880A69, 0xFB6AC800), /* == 10^50 */
-    XRT_NUMBER_U64(0xAB0E93B6, 0xEFEE0053), XRT_NUMBER_U64(0x8EEA0D04, 0x7A457A00), /* == 10^51 */
-    XRT_NUMBER_U64(0xD5D238A4, 0xABE98068), XRT_NUMBER_U64(0x72A49045, 0x98D6D880), /* == 10^52 */
-    XRT_NUMBER_U64(0x85A36366, 0xEB71F041), XRT_NUMBER_U64(0x47A6DA2B, 0x7F864750), /* == 10^53 */
-    XRT_NUMBER_U64(0xA70C3C40, 0xA64E6C51), XRT_NUMBER_U64(0x999090B6, 0x5F67D924), /* == 10^54 */
-    XRT_NUMBER_U64(0xD0CF4B50, 0xCFE20765), XRT_NUMBER_U64(0xFFF4B4E3, 0xF741CF6D), /* == 10^55 */
-    XRT_NUMBER_U64(0x82818F12, 0x81ED449F), XRT_NUMBER_U64(0xBFF8F10E, 0x7A8921A4), /* ~= 10^56 */
-    XRT_NUMBER_U64(0xA321F2D7, 0x226895C7), XRT_NUMBER_U64(0xAFF72D52, 0x192B6A0D), /* ~= 10^57 */
-    XRT_NUMBER_U64(0xCBEA6F8C, 0xEB02BB39), XRT_NUMBER_U64(0x9BF4F8A6, 0x9F764490), /* ~= 10^58 */
-    XRT_NUMBER_U64(0xFEE50B70, 0x25C36A08), XRT_NUMBER_U64(0x02F236D0, 0x4753D5B4), /* ~= 10^59 */
-    XRT_NUMBER_U64(0x9F4F2726, 0x179A2245), XRT_NUMBER_U64(0x01D76242, 0x2C946590), /* ~= 10^60 */
-    XRT_NUMBER_U64(0xC722F0EF, 0x9D80AAD6), XRT_NUMBER_U64(0x424D3AD2, 0xB7B97EF5), /* ~= 10^61 */
-    XRT_NUMBER_U64(0xF8EBAD2B, 0x84E0D58B), XRT_NUMBER_U64(0xD2E08987, 0x65A7DEB2), /* ~= 10^62 */
-    XRT_NUMBER_U64(0x9B934C3B, 0x330C8577), XRT_NUMBER_U64(0x63CC55F4, 0x9F88EB2F), /* ~= 10^63 */
-    XRT_NUMBER_U64(0xC2781F49, 0xFFCFA6D5), XRT_NUMBER_U64(0x3CBF6B71, 0xC76B25FB), /* ~= 10^64 */
-    XRT_NUMBER_U64(0xF316271C, 0x7FC3908A), XRT_NUMBER_U64(0x8BEF464E, 0x3945EF7A), /* ~= 10^65 */
-    XRT_NUMBER_U64(0x97EDD871, 0xCFDA3A56), XRT_NUMBER_U64(0x97758BF0, 0xE3CBB5AC), /* ~= 10^66 */
-    XRT_NUMBER_U64(0xBDE94E8E, 0x43D0C8EC), XRT_NUMBER_U64(0x3D52EEED, 0x1CBEA317), /* ~= 10^67 */
-    XRT_NUMBER_U64(0xED63A231, 0xD4C4FB27), XRT_NUMBER_U64(0x4CA7AAA8, 0x63EE4BDD), /* ~= 10^68 */
-    XRT_NUMBER_U64(0x945E455F, 0x24FB1CF8), XRT_NUMBER_U64(0x8FE8CAA9, 0x3E74EF6A), /* ~= 10^69 */
-    XRT_NUMBER_U64(0xB975D6B6, 0xEE39E436), XRT_NUMBER_U64(0xB3E2FD53, 0x8E122B44), /* ~= 10^70 */
-    XRT_NUMBER_U64(0xE7D34C64, 0xA9C85D44), XRT_NUMBER_U64(0x60DBBCA8, 0x7196B616), /* ~= 10^71 */
-    XRT_NUMBER_U64(0x90E40FBE, 0xEA1D3A4A), XRT_NUMBER_U64(0xBC8955E9, 0x46FE31CD), /* ~= 10^72 */
-    XRT_NUMBER_U64(0xB51D13AE, 0xA4A488DD), XRT_NUMBER_U64(0x6BABAB63, 0x98BDBE41), /* ~= 10^73 */
-    XRT_NUMBER_U64(0xE264589A, 0x4DCDAB14), XRT_NUMBER_U64(0xC696963C, 0x7EED2DD1), /* ~= 10^74 */
-    XRT_NUMBER_U64(0x8D7EB760, 0x70A08AEC), XRT_NUMBER_U64(0xFC1E1DE5, 0xCF543CA2), /* ~= 10^75 */
-    XRT_NUMBER_U64(0xB0DE6538, 0x8CC8ADA8), XRT_NUMBER_U64(0x3B25A55F, 0x43294BCB), /* ~= 10^76 */
-    XRT_NUMBER_U64(0xDD15FE86, 0xAFFAD912), XRT_NUMBER_U64(0x49EF0EB7, 0x13F39EBE), /* ~= 10^77 */
-    XRT_NUMBER_U64(0x8A2DBF14, 0x2DFCC7AB), XRT_NUMBER_U64(0x6E356932, 0x6C784337), /* ~= 10^78 */
-    XRT_NUMBER_U64(0xACB92ED9, 0x397BF996), XRT_NUMBER_U64(0x49C2C37F, 0x07965404), /* ~= 10^79 */
-    XRT_NUMBER_U64(0xD7E77A8F, 0x87DAF7FB), XRT_NUMBER_U64(0xDC33745E, 0xC97BE906), /* ~= 10^80 */
-    XRT_NUMBER_U64(0x86F0AC99, 0xB4E8DAFD), XRT_NUMBER_U64(0x69A028BB, 0x3DED71A3), /* ~= 10^81 */
-    XRT_NUMBER_U64(0xA8ACD7C0, 0x222311BC), XRT_NUMBER_U64(0xC40832EA, 0x0D68CE0C), /* ~= 10^82 */
-    XRT_NUMBER_U64(0xD2D80DB0, 0x2AABD62B), XRT_NUMBER_U64(0xF50A3FA4, 0x90C30190), /* ~= 10^83 */
-    XRT_NUMBER_U64(0x83C7088E, 0x1AAB65DB), XRT_NUMBER_U64(0x792667C6, 0xDA79E0FA), /* ~= 10^84 */
-    XRT_NUMBER_U64(0xA4B8CAB1, 0xA1563F52), XRT_NUMBER_U64(0x577001B8, 0x91185938), /* ~= 10^85 */
-    XRT_NUMBER_U64(0xCDE6FD5E, 0x09ABCF26), XRT_NUMBER_U64(0xED4C0226, 0xB55E6F86), /* ~= 10^86 */
-    XRT_NUMBER_U64(0x80B05E5A, 0xC60B6178), XRT_NUMBER_U64(0x544F8158, 0x315B05B4), /* ~= 10^87 */
-    XRT_NUMBER_U64(0xA0DC75F1, 0x778E39D6), XRT_NUMBER_U64(0x696361AE, 0x3DB1C721), /* ~= 10^88 */
-    XRT_NUMBER_U64(0xC913936D, 0xD571C84C), XRT_NUMBER_U64(0x03BC3A19, 0xCD1E38E9), /* ~= 10^89 */
-    XRT_NUMBER_U64(0xFB587849, 0x4ACE3A5F), XRT_NUMBER_U64(0x04AB48A0, 0x4065C723), /* ~= 10^90 */
-    XRT_NUMBER_U64(0x9D174B2D, 0xCEC0E47B), XRT_NUMBER_U64(0x62EB0D64, 0x283F9C76), /* ~= 10^91 */
-    XRT_NUMBER_U64(0xC45D1DF9, 0x42711D9A), XRT_NUMBER_U64(0x3BA5D0BD, 0x324F8394), /* ~= 10^92 */
-    XRT_NUMBER_U64(0xF5746577, 0x930D6500), XRT_NUMBER_U64(0xCA8F44EC, 0x7EE36479), /* ~= 10^93 */
-    XRT_NUMBER_U64(0x9968BF6A, 0xBBE85F20), XRT_NUMBER_U64(0x7E998B13, 0xCF4E1ECB), /* ~= 10^94 */
-    XRT_NUMBER_U64(0xBFC2EF45, 0x6AE276E8), XRT_NUMBER_U64(0x9E3FEDD8, 0xC321A67E), /* ~= 10^95 */
-    XRT_NUMBER_U64(0xEFB3AB16, 0xC59B14A2), XRT_NUMBER_U64(0xC5CFE94E, 0xF3EA101E), /* ~= 10^96 */
-    XRT_NUMBER_U64(0x95D04AEE, 0x3B80ECE5), XRT_NUMBER_U64(0xBBA1F1D1, 0x58724A12), /* ~= 10^97 */
-    XRT_NUMBER_U64(0xBB445DA9, 0xCA61281F), XRT_NUMBER_U64(0x2A8A6E45, 0xAE8EDC97), /* ~= 10^98 */
-    XRT_NUMBER_U64(0xEA157514, 0x3CF97226), XRT_NUMBER_U64(0xF52D09D7, 0x1A3293BD), /* ~= 10^99 */
-    XRT_NUMBER_U64(0x924D692C, 0xA61BE758), XRT_NUMBER_U64(0x593C2626, 0x705F9C56), /* ~= 10^100 */
-    XRT_NUMBER_U64(0xB6E0C377, 0xCFA2E12E), XRT_NUMBER_U64(0x6F8B2FB0, 0x0C77836C), /* ~= 10^101 */
-    XRT_NUMBER_U64(0xE498F455, 0xC38B997A), XRT_NUMBER_U64(0x0B6DFB9C, 0x0F956447), /* ~= 10^102 */
-    XRT_NUMBER_U64(0x8EDF98B5, 0x9A373FEC), XRT_NUMBER_U64(0x4724BD41, 0x89BD5EAC), /* ~= 10^103 */
-    XRT_NUMBER_U64(0xB2977EE3, 0x00C50FE7), XRT_NUMBER_U64(0x58EDEC91, 0xEC2CB657), /* ~= 10^104 */
-    XRT_NUMBER_U64(0xDF3D5E9B, 0xC0F653E1), XRT_NUMBER_U64(0x2F2967B6, 0x6737E3ED), /* ~= 10^105 */
-    XRT_NUMBER_U64(0x8B865B21, 0x5899F46C), XRT_NUMBER_U64(0xBD79E0D2, 0x0082EE74), /* ~= 10^106 */
-    XRT_NUMBER_U64(0xAE67F1E9, 0xAEC07187), XRT_NUMBER_U64(0xECD85906, 0x80A3AA11), /* ~= 10^107 */
-    XRT_NUMBER_U64(0xDA01EE64, 0x1A708DE9), XRT_NUMBER_U64(0xE80E6F48, 0x20CC9495), /* ~= 10^108 */
-    XRT_NUMBER_U64(0x884134FE, 0x908658B2), XRT_NUMBER_U64(0x3109058D, 0x147FDCDD), /* ~= 10^109 */
-    XRT_NUMBER_U64(0xAA51823E, 0x34A7EEDE), XRT_NUMBER_U64(0xBD4B46F0, 0x599FD415), /* ~= 10^110 */
-    XRT_NUMBER_U64(0xD4E5E2CD, 0xC1D1EA96), XRT_NUMBER_U64(0x6C9E18AC, 0x7007C91A), /* ~= 10^111 */
-    XRT_NUMBER_U64(0x850FADC0, 0x9923329E), XRT_NUMBER_U64(0x03E2CF6B, 0xC604DDB0), /* ~= 10^112 */
-    XRT_NUMBER_U64(0xA6539930, 0xBF6BFF45), XRT_NUMBER_U64(0x84DB8346, 0xB786151C), /* ~= 10^113 */
-    XRT_NUMBER_U64(0xCFE87F7C, 0xEF46FF16), XRT_NUMBER_U64(0xE6126418, 0x65679A63), /* ~= 10^114 */
-    XRT_NUMBER_U64(0x81F14FAE, 0x158C5F6E), XRT_NUMBER_U64(0x4FCB7E8F, 0x3F60C07E), /* ~= 10^115 */
-    XRT_NUMBER_U64(0xA26DA399, 0x9AEF7749), XRT_NUMBER_U64(0xE3BE5E33, 0x0F38F09D), /* ~= 10^116 */
-    XRT_NUMBER_U64(0xCB090C80, 0x01AB551C), XRT_NUMBER_U64(0x5CADF5BF, 0xD3072CC5), /* ~= 10^117 */
-    XRT_NUMBER_U64(0xFDCB4FA0, 0x02162A63), XRT_NUMBER_U64(0x73D9732F, 0xC7C8F7F6), /* ~= 10^118 */
-    XRT_NUMBER_U64(0x9E9F11C4, 0x014DDA7E), XRT_NUMBER_U64(0x2867E7FD, 0xDCDD9AFA), /* ~= 10^119 */
-    XRT_NUMBER_U64(0xC646D635, 0x01A1511D), XRT_NUMBER_U64(0xB281E1FD, 0x541501B8), /* ~= 10^120 */
-    XRT_NUMBER_U64(0xF7D88BC2, 0x4209A565), XRT_NUMBER_U64(0x1F225A7C, 0xA91A4226), /* ~= 10^121 */
-    XRT_NUMBER_U64(0x9AE75759, 0x6946075F), XRT_NUMBER_U64(0x3375788D, 0xE9B06958), /* ~= 10^122 */
-    XRT_NUMBER_U64(0xC1A12D2F, 0xC3978937), XRT_NUMBER_U64(0x0052D6B1, 0x641C83AE), /* ~= 10^123 */
-    XRT_NUMBER_U64(0xF209787B, 0xB47D6B84), XRT_NUMBER_U64(0xC0678C5D, 0xBD23A49A), /* ~= 10^124 */
-    XRT_NUMBER_U64(0x9745EB4D, 0x50CE6332), XRT_NUMBER_U64(0xF840B7BA, 0x963646E0), /* ~= 10^125 */
-    XRT_NUMBER_U64(0xBD176620, 0xA501FBFF), XRT_NUMBER_U64(0xB650E5A9, 0x3BC3D898), /* ~= 10^126 */
-    XRT_NUMBER_U64(0xEC5D3FA8, 0xCE427AFF), XRT_NUMBER_U64(0xA3E51F13, 0x8AB4CEBE), /* ~= 10^127 */
-    XRT_NUMBER_U64(0x93BA47C9, 0x80E98CDF), XRT_NUMBER_U64(0xC66F336C, 0x36B10137), /* ~= 10^128 */
-    XRT_NUMBER_U64(0xB8A8D9BB, 0xE123F017), XRT_NUMBER_U64(0xB80B0047, 0x445D4184), /* ~= 10^129 */
-    XRT_NUMBER_U64(0xE6D3102A, 0xD96CEC1D), XRT_NUMBER_U64(0xA60DC059, 0x157491E5), /* ~= 10^130 */
-    XRT_NUMBER_U64(0x9043EA1A, 0xC7E41392), XRT_NUMBER_U64(0x87C89837, 0xAD68DB2F), /* ~= 10^131 */
-    XRT_NUMBER_U64(0xB454E4A1, 0x79DD1877), XRT_NUMBER_U64(0x29BABE45, 0x98C311FB), /* ~= 10^132 */
-    XRT_NUMBER_U64(0xE16A1DC9, 0xD8545E94), XRT_NUMBER_U64(0xF4296DD6, 0xFEF3D67A), /* ~= 10^133 */
-    XRT_NUMBER_U64(0x8CE2529E, 0x2734BB1D), XRT_NUMBER_U64(0x1899E4A6, 0x5F58660C), /* ~= 10^134 */
-    XRT_NUMBER_U64(0xB01AE745, 0xB101E9E4), XRT_NUMBER_U64(0x5EC05DCF, 0xF72E7F8F), /* ~= 10^135 */
-    XRT_NUMBER_U64(0xDC21A117, 0x1D42645D), XRT_NUMBER_U64(0x76707543, 0xF4FA1F73), /* ~= 10^136 */
-    XRT_NUMBER_U64(0x899504AE, 0x72497EBA), XRT_NUMBER_U64(0x6A06494A, 0x791C53A8), /* ~= 10^137 */
-    XRT_NUMBER_U64(0xABFA45DA, 0x0EDBDE69), XRT_NUMBER_U64(0x0487DB9D, 0x17636892), /* ~= 10^138 */
-    XRT_NUMBER_U64(0xD6F8D750, 0x9292D603), XRT_NUMBER_U64(0x45A9D284, 0x5D3C42B6), /* ~= 10^139 */
-    XRT_NUMBER_U64(0x865B8692, 0x5B9BC5C2), XRT_NUMBER_U64(0x0B8A2392, 0xBA45A9B2), /* ~= 10^140 */
-    XRT_NUMBER_U64(0xA7F26836, 0xF282B732), XRT_NUMBER_U64(0x8E6CAC77, 0x68D7141E), /* ~= 10^141 */
-    XRT_NUMBER_U64(0xD1EF0244, 0xAF2364FF), XRT_NUMBER_U64(0x3207D795, 0x430CD926), /* ~= 10^142 */
-    XRT_NUMBER_U64(0x8335616A, 0xED761F1F), XRT_NUMBER_U64(0x7F44E6BD, 0x49E807B8), /* ~= 10^143 */
-    XRT_NUMBER_U64(0xA402B9C5, 0xA8D3A6E7), XRT_NUMBER_U64(0x5F16206C, 0x9C6209A6), /* ~= 10^144 */
-    XRT_NUMBER_U64(0xCD036837, 0x130890A1), XRT_NUMBER_U64(0x36DBA887, 0xC37A8C0F), /* ~= 10^145 */
-    XRT_NUMBER_U64(0x80222122, 0x6BE55A64), XRT_NUMBER_U64(0xC2494954, 0xDA2C9789), /* ~= 10^146 */
-    XRT_NUMBER_U64(0xA02AA96B, 0x06DEB0FD), XRT_NUMBER_U64(0xF2DB9BAA, 0x10B7BD6C), /* ~= 10^147 */
-    XRT_NUMBER_U64(0xC83553C5, 0xC8965D3D), XRT_NUMBER_U64(0x6F928294, 0x94E5ACC7), /* ~= 10^148 */
-    XRT_NUMBER_U64(0xFA42A8B7, 0x3ABBF48C), XRT_NUMBER_U64(0xCB772339, 0xBA1F17F9), /* ~= 10^149 */
-    XRT_NUMBER_U64(0x9C69A972, 0x84B578D7), XRT_NUMBER_U64(0xFF2A7604, 0x14536EFB), /* ~= 10^150 */
-    XRT_NUMBER_U64(0xC38413CF, 0x25E2D70D), XRT_NUMBER_U64(0xFEF51385, 0x19684ABA), /* ~= 10^151 */
-    XRT_NUMBER_U64(0xF46518C2, 0xEF5B8CD1), XRT_NUMBER_U64(0x7EB25866, 0x5FC25D69), /* ~= 10^152 */
-    XRT_NUMBER_U64(0x98BF2F79, 0xD5993802), XRT_NUMBER_U64(0xEF2F773F, 0xFBD97A61), /* ~= 10^153 */
-    XRT_NUMBER_U64(0xBEEEFB58, 0x4AFF8603), XRT_NUMBER_U64(0xAAFB550F, 0xFACFD8FA), /* ~= 10^154 */
-    XRT_NUMBER_U64(0xEEAABA2E, 0x5DBF6784), XRT_NUMBER_U64(0x95BA2A53, 0xF983CF38), /* ~= 10^155 */
-    XRT_NUMBER_U64(0x952AB45C, 0xFA97A0B2), XRT_NUMBER_U64(0xDD945A74, 0x7BF26183), /* ~= 10^156 */
-    XRT_NUMBER_U64(0xBA756174, 0x393D88DF), XRT_NUMBER_U64(0x94F97111, 0x9AEEF9E4), /* ~= 10^157 */
-    XRT_NUMBER_U64(0xE912B9D1, 0x478CEB17), XRT_NUMBER_U64(0x7A37CD56, 0x01AAB85D), /* ~= 10^158 */
-    XRT_NUMBER_U64(0x91ABB422, 0xCCB812EE), XRT_NUMBER_U64(0xAC62E055, 0xC10AB33A), /* ~= 10^159 */
-    XRT_NUMBER_U64(0xB616A12B, 0x7FE617AA), XRT_NUMBER_U64(0x577B986B, 0x314D6009), /* ~= 10^160 */
-    XRT_NUMBER_U64(0xE39C4976, 0x5FDF9D94), XRT_NUMBER_U64(0xED5A7E85, 0xFDA0B80B), /* ~= 10^161 */
-    XRT_NUMBER_U64(0x8E41ADE9, 0xFBEBC27D), XRT_NUMBER_U64(0x14588F13, 0xBE847307), /* ~= 10^162 */
-    XRT_NUMBER_U64(0xB1D21964, 0x7AE6B31C), XRT_NUMBER_U64(0x596EB2D8, 0xAE258FC8), /* ~= 10^163 */
-    XRT_NUMBER_U64(0xDE469FBD, 0x99A05FE3), XRT_NUMBER_U64(0x6FCA5F8E, 0xD9AEF3BB), /* ~= 10^164 */
-    XRT_NUMBER_U64(0x8AEC23D6, 0x80043BEE), XRT_NUMBER_U64(0x25DE7BB9, 0x480D5854), /* ~= 10^165 */
-    XRT_NUMBER_U64(0xADA72CCC, 0x20054AE9), XRT_NUMBER_U64(0xAF561AA7, 0x9A10AE6A), /* ~= 10^166 */
-    XRT_NUMBER_U64(0xD910F7FF, 0x28069DA4), XRT_NUMBER_U64(0x1B2BA151, 0x8094DA04), /* ~= 10^167 */
-    XRT_NUMBER_U64(0x87AA9AFF, 0x79042286), XRT_NUMBER_U64(0x90FB44D2, 0xF05D0842), /* ~= 10^168 */
-    XRT_NUMBER_U64(0xA99541BF, 0x57452B28), XRT_NUMBER_U64(0x353A1607, 0xAC744A53), /* ~= 10^169 */
-    XRT_NUMBER_U64(0xD3FA922F, 0x2D1675F2), XRT_NUMBER_U64(0x42889B89, 0x97915CE8), /* ~= 10^170 */
-    XRT_NUMBER_U64(0x847C9B5D, 0x7C2E09B7), XRT_NUMBER_U64(0x69956135, 0xFEBADA11), /* ~= 10^171 */
-    XRT_NUMBER_U64(0xA59BC234, 0xDB398C25), XRT_NUMBER_U64(0x43FAB983, 0x7E699095), /* ~= 10^172 */
-    XRT_NUMBER_U64(0xCF02B2C2, 0x1207EF2E), XRT_NUMBER_U64(0x94F967E4, 0x5E03F4BB), /* ~= 10^173 */
-    XRT_NUMBER_U64(0x8161AFB9, 0x4B44F57D), XRT_NUMBER_U64(0x1D1BE0EE, 0xBAC278F5), /* ~= 10^174 */
-    XRT_NUMBER_U64(0xA1BA1BA7, 0x9E1632DC), XRT_NUMBER_U64(0x6462D92A, 0x69731732), /* ~= 10^175 */
-    XRT_NUMBER_U64(0xCA28A291, 0x859BBF93), XRT_NUMBER_U64(0x7D7B8F75, 0x03CFDCFE), /* ~= 10^176 */
-    XRT_NUMBER_U64(0xFCB2CB35, 0xE702AF78), XRT_NUMBER_U64(0x5CDA7352, 0x44C3D43E), /* ~= 10^177 */
-    XRT_NUMBER_U64(0x9DEFBF01, 0xB061ADAB), XRT_NUMBER_U64(0x3A088813, 0x6AFA64A7), /* ~= 10^178 */
-    XRT_NUMBER_U64(0xC56BAEC2, 0x1C7A1916), XRT_NUMBER_U64(0x088AAA18, 0x45B8FDD0), /* ~= 10^179 */
-    XRT_NUMBER_U64(0xF6C69A72, 0xA3989F5B), XRT_NUMBER_U64(0x8AAD549E, 0x57273D45), /* ~= 10^180 */
-    XRT_NUMBER_U64(0x9A3C2087, 0xA63F6399), XRT_NUMBER_U64(0x36AC54E2, 0xF678864B), /* ~= 10^181 */
-    XRT_NUMBER_U64(0xC0CB28A9, 0x8FCF3C7F), XRT_NUMBER_U64(0x84576A1B, 0xB416A7DD), /* ~= 10^182 */
-    XRT_NUMBER_U64(0xF0FDF2D3, 0xF3C30B9F), XRT_NUMBER_U64(0x656D44A2, 0xA11C51D5), /* ~= 10^183 */
-    XRT_NUMBER_U64(0x969EB7C4, 0x7859E743), XRT_NUMBER_U64(0x9F644AE5, 0xA4B1B325), /* ~= 10^184 */
-    XRT_NUMBER_U64(0xBC4665B5, 0x96706114), XRT_NUMBER_U64(0x873D5D9F, 0x0DDE1FEE), /* ~= 10^185 */
-    XRT_NUMBER_U64(0xEB57FF22, 0xFC0C7959), XRT_NUMBER_U64(0xA90CB506, 0xD155A7EA), /* ~= 10^186 */
-    XRT_NUMBER_U64(0x9316FF75, 0xDD87CBD8), XRT_NUMBER_U64(0x09A7F124, 0x42D588F2), /* ~= 10^187 */
-    XRT_NUMBER_U64(0xB7DCBF53, 0x54E9BECE), XRT_NUMBER_U64(0x0C11ED6D, 0x538AEB2F), /* ~= 10^188 */
-    XRT_NUMBER_U64(0xE5D3EF28, 0x2A242E81), XRT_NUMBER_U64(0x8F1668C8, 0xA86DA5FA), /* ~= 10^189 */
-    XRT_NUMBER_U64(0x8FA47579, 0x1A569D10), XRT_NUMBER_U64(0xF96E017D, 0x694487BC), /* ~= 10^190 */
-    XRT_NUMBER_U64(0xB38D92D7, 0x60EC4455), XRT_NUMBER_U64(0x37C981DC, 0xC395A9AC), /* ~= 10^191 */
-    XRT_NUMBER_U64(0xE070F78D, 0x3927556A), XRT_NUMBER_U64(0x85BBE253, 0xF47B1417), /* ~= 10^192 */
-    XRT_NUMBER_U64(0x8C469AB8, 0x43B89562), XRT_NUMBER_U64(0x93956D74, 0x78CCEC8E), /* ~= 10^193 */
-    XRT_NUMBER_U64(0xAF584166, 0x54A6BABB), XRT_NUMBER_U64(0x387AC8D1, 0x970027B2), /* ~= 10^194 */
-    XRT_NUMBER_U64(0xDB2E51BF, 0xE9D0696A), XRT_NUMBER_U64(0x06997B05, 0xFCC0319E), /* ~= 10^195 */
-    XRT_NUMBER_U64(0x88FCF317, 0xF22241E2), XRT_NUMBER_U64(0x441FECE3, 0xBDF81F03), /* ~= 10^196 */
-    XRT_NUMBER_U64(0xAB3C2FDD, 0xEEAAD25A), XRT_NUMBER_U64(0xD527E81C, 0xAD7626C3), /* ~= 10^197 */
-    XRT_NUMBER_U64(0xD60B3BD5, 0x6A5586F1), XRT_NUMBER_U64(0x8A71E223, 0xD8D3B074), /* ~= 10^198 */
-    XRT_NUMBER_U64(0x85C70565, 0x62757456), XRT_NUMBER_U64(0xF6872D56, 0x67844E49), /* ~= 10^199 */
-    XRT_NUMBER_U64(0xA738C6BE, 0xBB12D16C), XRT_NUMBER_U64(0xB428F8AC, 0x016561DB), /* ~= 10^200 */
-    XRT_NUMBER_U64(0xD106F86E, 0x69D785C7), XRT_NUMBER_U64(0xE13336D7, 0x01BEBA52), /* ~= 10^201 */
-    XRT_NUMBER_U64(0x82A45B45, 0x0226B39C), XRT_NUMBER_U64(0xECC00246, 0x61173473), /* ~= 10^202 */
-    XRT_NUMBER_U64(0xA34D7216, 0x42B06084), XRT_NUMBER_U64(0x27F002D7, 0xF95D0190), /* ~= 10^203 */
-    XRT_NUMBER_U64(0xCC20CE9B, 0xD35C78A5), XRT_NUMBER_U64(0x31EC038D, 0xF7B441F4), /* ~= 10^204 */
-    XRT_NUMBER_U64(0xFF290242, 0xC83396CE), XRT_NUMBER_U64(0x7E670471, 0x75A15271), /* ~= 10^205 */
-    XRT_NUMBER_U64(0x9F79A169, 0xBD203E41), XRT_NUMBER_U64(0x0F0062C6, 0xE984D386), /* ~= 10^206 */
-    XRT_NUMBER_U64(0xC75809C4, 0x2C684DD1), XRT_NUMBER_U64(0x52C07B78, 0xA3E60868), /* ~= 10^207 */
-    XRT_NUMBER_U64(0xF92E0C35, 0x37826145), XRT_NUMBER_U64(0xA7709A56, 0xCCDF8A82), /* ~= 10^208 */
-    XRT_NUMBER_U64(0x9BBCC7A1, 0x42B17CCB), XRT_NUMBER_U64(0x88A66076, 0x400BB691), /* ~= 10^209 */
-    XRT_NUMBER_U64(0xC2ABF989, 0x935DDBFE), XRT_NUMBER_U64(0x6ACFF893, 0xD00EA435), /* ~= 10^210 */
-    XRT_NUMBER_U64(0xF356F7EB, 0xF83552FE), XRT_NUMBER_U64(0x0583F6B8, 0xC4124D43), /* ~= 10^211 */
-    XRT_NUMBER_U64(0x98165AF3, 0x7B2153DE), XRT_NUMBER_U64(0xC3727A33, 0x7A8B704A), /* ~= 10^212 */
-    XRT_NUMBER_U64(0xBE1BF1B0, 0x59E9A8D6), XRT_NUMBER_U64(0x744F18C0, 0x592E4C5C), /* ~= 10^213 */
-    XRT_NUMBER_U64(0xEDA2EE1C, 0x7064130C), XRT_NUMBER_U64(0x1162DEF0, 0x6F79DF73), /* ~= 10^214 */
-    XRT_NUMBER_U64(0x9485D4D1, 0xC63E8BE7), XRT_NUMBER_U64(0x8ADDCB56, 0x45AC2BA8), /* ~= 10^215 */
-    XRT_NUMBER_U64(0xB9A74A06, 0x37CE2EE1), XRT_NUMBER_U64(0x6D953E2B, 0xD7173692), /* ~= 10^216 */
-    XRT_NUMBER_U64(0xE8111C87, 0xC5C1BA99), XRT_NUMBER_U64(0xC8FA8DB6, 0xCCDD0437), /* ~= 10^217 */
-    XRT_NUMBER_U64(0x910AB1D4, 0xDB9914A0), XRT_NUMBER_U64(0x1D9C9892, 0x400A22A2), /* ~= 10^218 */
-    XRT_NUMBER_U64(0xB54D5E4A, 0x127F59C8), XRT_NUMBER_U64(0x2503BEB6, 0xD00CAB4B), /* ~= 10^219 */
-    XRT_NUMBER_U64(0xE2A0B5DC, 0x971F303A), XRT_NUMBER_U64(0x2E44AE64, 0x840FD61D), /* ~= 10^220 */
-    XRT_NUMBER_U64(0x8DA471A9, 0xDE737E24), XRT_NUMBER_U64(0x5CEAECFE, 0xD289E5D2), /* ~= 10^221 */
-    XRT_NUMBER_U64(0xB10D8E14, 0x56105DAD), XRT_NUMBER_U64(0x7425A83E, 0x872C5F47), /* ~= 10^222 */
-    XRT_NUMBER_U64(0xDD50F199, 0x6B947518), XRT_NUMBER_U64(0xD12F124E, 0x28F77719), /* ~= 10^223 */
-    XRT_NUMBER_U64(0x8A5296FF, 0xE33CC92F), XRT_NUMBER_U64(0x82BD6B70, 0xD99AAA6F), /* ~= 10^224 */
-    XRT_NUMBER_U64(0xACE73CBF, 0xDC0BFB7B), XRT_NUMBER_U64(0x636CC64D, 0x1001550B), /* ~= 10^225 */
-    XRT_NUMBER_U64(0xD8210BEF, 0xD30EFA5A), XRT_NUMBER_U64(0x3C47F7E0, 0x5401AA4E), /* ~= 10^226 */
-    XRT_NUMBER_U64(0x8714A775, 0xE3E95C78), XRT_NUMBER_U64(0x65ACFAEC, 0x34810A71), /* ~= 10^227 */
-    XRT_NUMBER_U64(0xA8D9D153, 0x5CE3B396), XRT_NUMBER_U64(0x7F1839A7, 0x41A14D0D), /* ~= 10^228 */
-    XRT_NUMBER_U64(0xD31045A8, 0x341CA07C), XRT_NUMBER_U64(0x1EDE4811, 0x1209A050), /* ~= 10^229 */
-    XRT_NUMBER_U64(0x83EA2B89, 0x2091E44D), XRT_NUMBER_U64(0x934AED0A, 0xAB460432), /* ~= 10^230 */
-    XRT_NUMBER_U64(0xA4E4B66B, 0x68B65D60), XRT_NUMBER_U64(0xF81DA84D, 0x5617853F), /* ~= 10^231 */
-    XRT_NUMBER_U64(0xCE1DE406, 0x42E3F4B9), XRT_NUMBER_U64(0x36251260, 0xAB9D668E), /* ~= 10^232 */
-    XRT_NUMBER_U64(0x80D2AE83, 0xE9CE78F3), XRT_NUMBER_U64(0xC1D72B7C, 0x6B426019), /* ~= 10^233 */
-    XRT_NUMBER_U64(0xA1075A24, 0xE4421730), XRT_NUMBER_U64(0xB24CF65B, 0x8612F81F), /* ~= 10^234 */
-    XRT_NUMBER_U64(0xC94930AE, 0x1D529CFC), XRT_NUMBER_U64(0xDEE033F2, 0x6797B627), /* ~= 10^235 */
-    XRT_NUMBER_U64(0xFB9B7CD9, 0xA4A7443C), XRT_NUMBER_U64(0x169840EF, 0x017DA3B1), /* ~= 10^236 */
-    XRT_NUMBER_U64(0x9D412E08, 0x06E88AA5), XRT_NUMBER_U64(0x8E1F2895, 0x60EE864E), /* ~= 10^237 */
-    XRT_NUMBER_U64(0xC491798A, 0x08A2AD4E), XRT_NUMBER_U64(0xF1A6F2BA, 0xB92A27E2), /* ~= 10^238 */
-    XRT_NUMBER_U64(0xF5B5D7EC, 0x8ACB58A2), XRT_NUMBER_U64(0xAE10AF69, 0x6774B1DB), /* ~= 10^239 */
-    XRT_NUMBER_U64(0x9991A6F3, 0xD6BF1765), XRT_NUMBER_U64(0xACCA6DA1, 0xE0A8EF29), /* ~= 10^240 */
-    XRT_NUMBER_U64(0xBFF610B0, 0xCC6EDD3F), XRT_NUMBER_U64(0x17FD090A, 0x58D32AF3), /* ~= 10^241 */
-    XRT_NUMBER_U64(0xEFF394DC, 0xFF8A948E), XRT_NUMBER_U64(0xDDFC4B4C, 0xEF07F5B0), /* ~= 10^242 */
-    XRT_NUMBER_U64(0x95F83D0A, 0x1FB69CD9), XRT_NUMBER_U64(0x4ABDAF10, 0x1564F98E), /* ~= 10^243 */
-    XRT_NUMBER_U64(0xBB764C4C, 0xA7A4440F), XRT_NUMBER_U64(0x9D6D1AD4, 0x1ABE37F1), /* ~= 10^244 */
-    XRT_NUMBER_U64(0xEA53DF5F, 0xD18D5513), XRT_NUMBER_U64(0x84C86189, 0x216DC5ED), /* ~= 10^245 */
-    XRT_NUMBER_U64(0x92746B9B, 0xE2F8552C), XRT_NUMBER_U64(0x32FD3CF5, 0xB4E49BB4), /* ~= 10^246 */
-    XRT_NUMBER_U64(0xB7118682, 0xDBB66A77), XRT_NUMBER_U64(0x3FBC8C33, 0x221DC2A1), /* ~= 10^247 */
-    XRT_NUMBER_U64(0xE4D5E823, 0x92A40515), XRT_NUMBER_U64(0x0FABAF3F, 0xEAA5334A), /* ~= 10^248 */
-    XRT_NUMBER_U64(0x8F05B116, 0x3BA6832D), XRT_NUMBER_U64(0x29CB4D87, 0xF2A7400E), /* ~= 10^249 */
-    XRT_NUMBER_U64(0xB2C71D5B, 0xCA9023F8), XRT_NUMBER_U64(0x743E20E9, 0xEF511012), /* ~= 10^250 */
-    XRT_NUMBER_U64(0xDF78E4B2, 0xBD342CF6), XRT_NUMBER_U64(0x914DA924, 0x6B255416), /* ~= 10^251 */
-    XRT_NUMBER_U64(0x8BAB8EEF, 0xB6409C1A), XRT_NUMBER_U64(0x1AD089B6, 0xC2F7548E), /* ~= 10^252 */
-    XRT_NUMBER_U64(0xAE9672AB, 0xA3D0C320), XRT_NUMBER_U64(0xA184AC24, 0x73B529B1), /* ~= 10^253 */
-    XRT_NUMBER_U64(0xDA3C0F56, 0x8CC4F3E8), XRT_NUMBER_U64(0xC9E5D72D, 0x90A2741E), /* ~= 10^254 */
-    XRT_NUMBER_U64(0x88658996, 0x17FB1871), XRT_NUMBER_U64(0x7E2FA67C, 0x7A658892), /* ~= 10^255 */
-    XRT_NUMBER_U64(0xAA7EEBFB, 0x9DF9DE8D), XRT_NUMBER_U64(0xDDBB901B, 0x98FEEAB7), /* ~= 10^256 */
-    XRT_NUMBER_U64(0xD51EA6FA, 0x85785631), XRT_NUMBER_U64(0x552A7422, 0x7F3EA565), /* ~= 10^257 */
-    XRT_NUMBER_U64(0x8533285C, 0x936B35DE), XRT_NUMBER_U64(0xD53A8895, 0x8F87275F), /* ~= 10^258 */
-    XRT_NUMBER_U64(0xA67FF273, 0xB8460356), XRT_NUMBER_U64(0x8A892ABA, 0xF368F137), /* ~= 10^259 */
-    XRT_NUMBER_U64(0xD01FEF10, 0xA657842C), XRT_NUMBER_U64(0x2D2B7569, 0xB0432D85), /* ~= 10^260 */
-    XRT_NUMBER_U64(0x8213F56A, 0x67F6B29B), XRT_NUMBER_U64(0x9C3B2962, 0x0E29FC73), /* ~= 10^261 */
-    XRT_NUMBER_U64(0xA298F2C5, 0x01F45F42), XRT_NUMBER_U64(0x8349F3BA, 0x91B47B8F), /* ~= 10^262 */
-    XRT_NUMBER_U64(0xCB3F2F76, 0x42717713), XRT_NUMBER_U64(0x241C70A9, 0x36219A73), /* ~= 10^263 */
-    XRT_NUMBER_U64(0xFE0EFB53, 0xD30DD4D7), XRT_NUMBER_U64(0xED238CD3, 0x83AA0110), /* ~= 10^264 */
-    XRT_NUMBER_U64(0x9EC95D14, 0x63E8A506), XRT_NUMBER_U64(0xF4363804, 0x324A40AA), /* ~= 10^265 */
-    XRT_NUMBER_U64(0xC67BB459, 0x7CE2CE48), XRT_NUMBER_U64(0xB143C605, 0x3EDCD0D5), /* ~= 10^266 */
-    XRT_NUMBER_U64(0xF81AA16F, 0xDC1B81DA), XRT_NUMBER_U64(0xDD94B786, 0x8E94050A), /* ~= 10^267 */
-    XRT_NUMBER_U64(0x9B10A4E5, 0xE9913128), XRT_NUMBER_U64(0xCA7CF2B4, 0x191C8326), /* ~= 10^268 */
-    XRT_NUMBER_U64(0xC1D4CE1F, 0x63F57D72), XRT_NUMBER_U64(0xFD1C2F61, 0x1F63A3F0), /* ~= 10^269 */
-    XRT_NUMBER_U64(0xF24A01A7, 0x3CF2DCCF), XRT_NUMBER_U64(0xBC633B39, 0x673C8CEC), /* ~= 10^270 */
-    XRT_NUMBER_U64(0x976E4108, 0x8617CA01), XRT_NUMBER_U64(0xD5BE0503, 0xE085D813), /* ~= 10^271 */
-    XRT_NUMBER_U64(0xBD49D14A, 0xA79DBC82), XRT_NUMBER_U64(0x4B2D8644, 0xD8A74E18), /* ~= 10^272 */
-    XRT_NUMBER_U64(0xEC9C459D, 0x51852BA2), XRT_NUMBER_U64(0xDDF8E7D6, 0x0ED1219E), /* ~= 10^273 */
-    XRT_NUMBER_U64(0x93E1AB82, 0x52F33B45), XRT_NUMBER_U64(0xCABB90E5, 0xC942B503), /* ~= 10^274 */
-    XRT_NUMBER_U64(0xB8DA1662, 0xE7B00A17), XRT_NUMBER_U64(0x3D6A751F, 0x3B936243), /* ~= 10^275 */
-    XRT_NUMBER_U64(0xE7109BFB, 0xA19C0C9D), XRT_NUMBER_U64(0x0CC51267, 0x0A783AD4), /* ~= 10^276 */
-    XRT_NUMBER_U64(0x906A617D, 0x450187E2), XRT_NUMBER_U64(0x27FB2B80, 0x668B24C5), /* ~= 10^277 */
-    XRT_NUMBER_U64(0xB484F9DC, 0x9641E9DA), XRT_NUMBER_U64(0xB1F9F660, 0x802DEDF6), /* ~= 10^278 */
-    XRT_NUMBER_U64(0xE1A63853, 0xBBD26451), XRT_NUMBER_U64(0x5E7873F8, 0xA0396973), /* ~= 10^279 */
-    XRT_NUMBER_U64(0x8D07E334, 0x55637EB2), XRT_NUMBER_U64(0xDB0B487B, 0x6423E1E8), /* ~= 10^280 */
-    XRT_NUMBER_U64(0xB049DC01, 0x6ABC5E5F), XRT_NUMBER_U64(0x91CE1A9A, 0x3D2CDA62), /* ~= 10^281 */
-    XRT_NUMBER_U64(0xDC5C5301, 0xC56B75F7), XRT_NUMBER_U64(0x7641A140, 0xCC7810FB), /* ~= 10^282 */
-    XRT_NUMBER_U64(0x89B9B3E1, 0x1B6329BA), XRT_NUMBER_U64(0xA9E904C8, 0x7FCB0A9D), /* ~= 10^283 */
-    XRT_NUMBER_U64(0xAC2820D9, 0x623BF429), XRT_NUMBER_U64(0x546345FA, 0x9FBDCD44), /* ~= 10^284 */
-    XRT_NUMBER_U64(0xD732290F, 0xBACAF133), XRT_NUMBER_U64(0xA97C1779, 0x47AD4095), /* ~= 10^285 */
-    XRT_NUMBER_U64(0x867F59A9, 0xD4BED6C0), XRT_NUMBER_U64(0x49ED8EAB, 0xCCCC485D), /* ~= 10^286 */
-    XRT_NUMBER_U64(0xA81F3014, 0x49EE8C70), XRT_NUMBER_U64(0x5C68F256, 0xBFFF5A74), /* ~= 10^287 */
-    XRT_NUMBER_U64(0xD226FC19, 0x5C6A2F8C), XRT_NUMBER_U64(0x73832EEC, 0x6FFF3111), /* ~= 10^288 */
-    XRT_NUMBER_U64(0x83585D8F, 0xD9C25DB7), XRT_NUMBER_U64(0xC831FD53, 0xC5FF7EAB), /* ~= 10^289 */
-    XRT_NUMBER_U64(0xA42E74F3, 0xD032F525), XRT_NUMBER_U64(0xBA3E7CA8, 0xB77F5E55), /* ~= 10^290 */
-    XRT_NUMBER_U64(0xCD3A1230, 0xC43FB26F), XRT_NUMBER_U64(0x28CE1BD2, 0xE55F35EB), /* ~= 10^291 */
-    XRT_NUMBER_U64(0x80444B5E, 0x7AA7CF85), XRT_NUMBER_U64(0x7980D163, 0xCF5B81B3), /* ~= 10^292 */
-    XRT_NUMBER_U64(0xA0555E36, 0x1951C366), XRT_NUMBER_U64(0xD7E105BC, 0xC332621F), /* ~= 10^293 */
-    XRT_NUMBER_U64(0xC86AB5C3, 0x9FA63440), XRT_NUMBER_U64(0x8DD9472B, 0xF3FEFAA7), /* ~= 10^294 */
-    XRT_NUMBER_U64(0xFA856334, 0x878FC150), XRT_NUMBER_U64(0xB14F98F6, 0xF0FEB951), /* ~= 10^295 */
-    XRT_NUMBER_U64(0x9C935E00, 0xD4B9D8D2), XRT_NUMBER_U64(0x6ED1BF9A, 0x569F33D3), /* ~= 10^296 */
-    XRT_NUMBER_U64(0xC3B83581, 0x09E84F07), XRT_NUMBER_U64(0x0A862F80, 0xEC4700C8), /* ~= 10^297 */
-    XRT_NUMBER_U64(0xF4A642E1, 0x4C6262C8), XRT_NUMBER_U64(0xCD27BB61, 0x2758C0FA), /* ~= 10^298 */
-    XRT_NUMBER_U64(0x98E7E9CC, 0xCFBD7DBD), XRT_NUMBER_U64(0x8038D51C, 0xB897789C), /* ~= 10^299 */
-    XRT_NUMBER_U64(0xBF21E440, 0x03ACDD2C), XRT_NUMBER_U64(0xE0470A63, 0xE6BD56C3), /* ~= 10^300 */
-    XRT_NUMBER_U64(0xEEEA5D50, 0x04981478), XRT_NUMBER_U64(0x1858CCFC, 0xE06CAC74), /* ~= 10^301 */
-    XRT_NUMBER_U64(0x95527A52, 0x02DF0CCB), XRT_NUMBER_U64(0x0F37801E, 0x0C43EBC8), /* ~= 10^302 */
-    XRT_NUMBER_U64(0xBAA718E6, 0x8396CFFD), XRT_NUMBER_U64(0xD3056025, 0x8F54E6BA), /* ~= 10^303 */
-    XRT_NUMBER_U64(0xE950DF20, 0x247C83FD), XRT_NUMBER_U64(0x47C6B82E, 0xF32A2069), /* ~= 10^304 */
-    XRT_NUMBER_U64(0x91D28B74, 0x16CDD27E), XRT_NUMBER_U64(0x4CDC331D, 0x57FA5441), /* ~= 10^305 */
-    XRT_NUMBER_U64(0xB6472E51, 0x1C81471D), XRT_NUMBER_U64(0xE0133FE4, 0xADF8E952), /* ~= 10^306 */
-    XRT_NUMBER_U64(0xE3D8F9E5, 0x63A198E5), XRT_NUMBER_U64(0x58180FDD, 0xD97723A6), /* ~= 10^307 */
-    XRT_NUMBER_U64(0x8E679C2F, 0x5E44FF8F), XRT_NUMBER_U64(0x570F09EA, 0xA7EA7648), /* ~= 10^308 */
-    XRT_NUMBER_U64(0xB201833B, 0x35D63F73), XRT_NUMBER_U64(0x2CD2CC65, 0x51E513DA), /* ~= 10^309 */
-    XRT_NUMBER_U64(0xDE81E40A, 0x034BCF4F), XRT_NUMBER_U64(0xF8077F7E, 0xA65E58D1), /* ~= 10^310 */
-    XRT_NUMBER_U64(0x8B112E86, 0x420F6191), XRT_NUMBER_U64(0xFB04AFAF, 0x27FAF782), /* ~= 10^311 */
-    XRT_NUMBER_U64(0xADD57A27, 0xD29339F6), XRT_NUMBER_U64(0x79C5DB9A, 0xF1F9B563), /* ~= 10^312 */
-    XRT_NUMBER_U64(0xD94AD8B1, 0xC7380874), XRT_NUMBER_U64(0x18375281, 0xAE7822BC), /* ~= 10^313 */
-    XRT_NUMBER_U64(0x87CEC76F, 0x1C830548), XRT_NUMBER_U64(0x8F229391, 0x0D0B15B5), /* ~= 10^314 */
-    XRT_NUMBER_U64(0xA9C2794A, 0xE3A3C69A), XRT_NUMBER_U64(0xB2EB3875, 0x504DDB22), /* ~= 10^315 */
-    XRT_NUMBER_U64(0xD433179D, 0x9C8CB841), XRT_NUMBER_U64(0x5FA60692, 0xA46151EB), /* ~= 10^316 */
-    XRT_NUMBER_U64(0x849FEEC2, 0x81D7F328), XRT_NUMBER_U64(0xDBC7C41B, 0xA6BCD333), /* ~= 10^317 */
-    XRT_NUMBER_U64(0xA5C7EA73, 0x224DEFF3), XRT_NUMBER_U64(0x12B9B522, 0x906C0800), /* ~= 10^318 */
-    XRT_NUMBER_U64(0xCF39E50F, 0xEAE16BEF), XRT_NUMBER_U64(0xD768226B, 0x34870A00), /* ~= 10^319 */
-    XRT_NUMBER_U64(0x81842F29, 0xF2CCE375), XRT_NUMBER_U64(0xE6A11583, 0x00D46640), /* ~= 10^320 */
-    XRT_NUMBER_U64(0xA1E53AF4, 0x6F801C53), XRT_NUMBER_U64(0x60495AE3, 0xC1097FD0), /* ~= 10^321 */
-    XRT_NUMBER_U64(0xCA5E89B1, 0x8B602368), XRT_NUMBER_U64(0x385BB19C, 0xB14BDFC4), /* ~= 10^322 */
-    XRT_NUMBER_U64(0xFCF62C1D, 0xEE382C42), XRT_NUMBER_U64(0x46729E03, 0xDD9ED7B5), /* ~= 10^323 */
-    XRT_NUMBER_U64(0x9E19DB92, 0xB4E31BA9), XRT_NUMBER_U64(0x6C07A2C2, 0x6A8346D1)  /* ~= 10^324 */
+	UINT64_C(0xBF29DCABA82FDEAE), UINT64_C(0x7432EE873880FC33), /* 10^-343 */
+	UINT64_C(0xEEF453D6923BD65A), UINT64_C(0x113FAA2906A13B3F), /* 10^-342 */
+	UINT64_C(0x9558B4661B6565F8), UINT64_C(0x4AC7CA59A424C507), /* 10^-341 */
+	UINT64_C(0xBAAEE17FA23EBF76), UINT64_C(0x5D79BCF00D2DF649), /* 10^-340 */
+	UINT64_C(0xE95A99DF8ACE6F53), UINT64_C(0xF4D82C2C107973DC), /* 10^-339 */
+	UINT64_C(0x91D8A02BB6C10594), UINT64_C(0x79071B9B8A4BE869), /* 10^-338 */
+	UINT64_C(0xB64EC836A47146F9), UINT64_C(0x9748E2826CDEE284), /* 10^-337 */
+	UINT64_C(0xE3E27A444D8D98B7), UINT64_C(0xFD1B1B2308169B25), /* 10^-336 */
+	UINT64_C(0x8E6D8C6AB0787F72), UINT64_C(0xFE30F0F5E50E20F7), /* 10^-335 */
+	UINT64_C(0xB208EF855C969F4F), UINT64_C(0xBDBD2D335E51A935), /* 10^-334 */
+	UINT64_C(0xDE8B2B66B3BC4723), UINT64_C(0xAD2C788035E61382), /* 10^-333 */
+	UINT64_C(0x8B16FB203055AC76), UINT64_C(0x4C3BCB5021AFCC31), /* 10^-332 */
+	UINT64_C(0xADDCB9E83C6B1793), UINT64_C(0xDF4ABE242A1BBF3D), /* 10^-331 */
+	UINT64_C(0xD953E8624B85DD78), UINT64_C(0xD71D6DAD34A2AF0D), /* 10^-330 */
+	UINT64_C(0x87D4713D6F33AA6B), UINT64_C(0x8672648C40E5AD68), /* 10^-329 */
+	UINT64_C(0xA9C98D8CCB009506), UINT64_C(0x680EFDAF511F18C2), /* 10^-328 */
+	UINT64_C(0xD43BF0EFFDC0BA48), UINT64_C(0x0212BD1B2566DEF2), /* 10^-327 */
+	UINT64_C(0x84A57695FE98746D), UINT64_C(0x014BB630F7604B57), /* 10^-326 */
+	UINT64_C(0xA5CED43B7E3E9188), UINT64_C(0x419EA3BD35385E2D), /* 10^-325 */
+	UINT64_C(0xCF42894A5DCE35EA), UINT64_C(0x52064CAC828675B9), /* 10^-324 */
+	UINT64_C(0x818995CE7AA0E1B2), UINT64_C(0x7343EFEBD1940993), /* 10^-323 */
+	UINT64_C(0xA1EBFB4219491A1F), UINT64_C(0x1014EBE6C5F90BF8), /* 10^-322 */
+	UINT64_C(0xCA66FA129F9B60A6), UINT64_C(0xD41A26E077774EF6), /* 10^-321 */
+	UINT64_C(0xFD00B897478238D0), UINT64_C(0x8920B098955522B4), /* 10^-320 */
+	UINT64_C(0x9E20735E8CB16382), UINT64_C(0x55B46E5F5D5535B0), /* 10^-319 */
+	UINT64_C(0xC5A890362FDDBC62), UINT64_C(0xEB2189F734AA831D), /* 10^-318 */
+	UINT64_C(0xF712B443BBD52B7B), UINT64_C(0xA5E9EC7501D523E4), /* 10^-317 */
+	UINT64_C(0x9A6BB0AA55653B2D), UINT64_C(0x47B233C92125366E), /* 10^-316 */
+	UINT64_C(0xC1069CD4EABE89F8), UINT64_C(0x999EC0BB696E840A), /* 10^-315 */
+	UINT64_C(0xF148440A256E2C76), UINT64_C(0xC00670EA43CA250D), /* 10^-314 */
+	UINT64_C(0x96CD2A865764DBCA), UINT64_C(0x380406926A5E5728), /* 10^-313 */
+	UINT64_C(0xBC807527ED3E12BC), UINT64_C(0xC605083704F5ECF2), /* 10^-312 */
+	UINT64_C(0xEBA09271E88D976B), UINT64_C(0xF7864A44C633682E), /* 10^-311 */
+	UINT64_C(0x93445B8731587EA3), UINT64_C(0x7AB3EE6AFBE0211D), /* 10^-310 */
+	UINT64_C(0xB8157268FDAE9E4C), UINT64_C(0x5960EA05BAD82964), /* 10^-309 */
+	UINT64_C(0xE61ACF033D1A45DF), UINT64_C(0x6FB92487298E33BD), /* 10^-308 */
+	UINT64_C(0x8FD0C16206306BAB), UINT64_C(0xA5D3B6D479F8E056), /* 10^-307 */
+	UINT64_C(0xB3C4F1BA87BC8696), UINT64_C(0x8F48A4899877186C), /* 10^-306 */
+	UINT64_C(0xE0B62E2929ABA83C), UINT64_C(0x331ACDABFE94DE87), /* 10^-305 */
+	UINT64_C(0x8C71DCD9BA0B4925), UINT64_C(0x9FF0C08B7F1D0B14), /* 10^-304 */
+	UINT64_C(0xAF8E5410288E1B6F), UINT64_C(0x07ECF0AE5EE44DD9), /* 10^-303 */
+	UINT64_C(0xDB71E91432B1A24A), UINT64_C(0xC9E82CD9F69D6150), /* 10^-302 */
+	UINT64_C(0x892731AC9FAF056E), UINT64_C(0xBE311C083A225CD2), /* 10^-301 */
+	UINT64_C(0xAB70FE17C79AC6CA), UINT64_C(0x6DBD630A48AAF406), /* 10^-300 */
+	UINT64_C(0xD64D3D9DB981787D), UINT64_C(0x092CBBCCDAD5B108), /* 10^-299 */
+	UINT64_C(0x85F0468293F0EB4E), UINT64_C(0x25BBF56008C58EA5), /* 10^-298 */
+	UINT64_C(0xA76C582338ED2621), UINT64_C(0xAF2AF2B80AF6F24E), /* 10^-297 */
+	UINT64_C(0xD1476E2C07286FAA), UINT64_C(0x1AF5AF660DB4AEE1), /* 10^-296 */
+	UINT64_C(0x82CCA4DB847945CA), UINT64_C(0x50D98D9FC890ED4D), /* 10^-295 */
+	UINT64_C(0xA37FCE126597973C), UINT64_C(0xE50FF107BAB528A0), /* 10^-294 */
+	UINT64_C(0xCC5FC196FEFD7D0C), UINT64_C(0x1E53ED49A96272C8), /* 10^-293 */
+	UINT64_C(0xFF77B1FCBEBCDC4F), UINT64_C(0x25E8E89C13BB0F7A), /* 10^-292 */
+	UINT64_C(0x9FAACF3DF73609B1), UINT64_C(0x77B191618C54E9AC), /* 10^-291 */
+	UINT64_C(0xC795830D75038C1D), UINT64_C(0xD59DF5B9EF6A2417), /* 10^-290 */
+	UINT64_C(0xF97AE3D0D2446F25), UINT64_C(0x4B0573286B44AD1D), /* 10^-289 */
+	UINT64_C(0x9BECCE62836AC577), UINT64_C(0x4EE367F9430AEC32), /* 10^-288 */
+	UINT64_C(0xC2E801FB244576D5), UINT64_C(0x229C41F793CDA73F), /* 10^-287 */
+	UINT64_C(0xF3A20279ED56D48A), UINT64_C(0x6B43527578C1110F), /* 10^-286 */
+	UINT64_C(0x9845418C345644D6), UINT64_C(0x830A13896B78AAA9), /* 10^-285 */
+	UINT64_C(0xBE5691EF416BD60C), UINT64_C(0x23CC986BC656D553), /* 10^-284 */
+	UINT64_C(0xEDEC366B11C6CB8F), UINT64_C(0x2CBFBE86B7EC8AA8), /* 10^-283 */
+	UINT64_C(0x94B3A202EB1C3F39), UINT64_C(0x7BF7D71432F3D6A9), /* 10^-282 */
+	UINT64_C(0xB9E08A83A5E34F07), UINT64_C(0xDAF5CCD93FB0CC53), /* 10^-281 */
+	UINT64_C(0xE858AD248F5C22C9), UINT64_C(0xD1B3400F8F9CFF68), /* 10^-280 */
+	UINT64_C(0x91376C36D99995BE), UINT64_C(0x23100809B9C21FA1), /* 10^-279 */
+	UINT64_C(0xB58547448FFFFB2D), UINT64_C(0xABD40A0C2832A78A), /* 10^-278 */
+	UINT64_C(0xE2E69915B3FFF9F9), UINT64_C(0x16C90C8F323F516C), /* 10^-277 */
+	UINT64_C(0x8DD01FAD907FFC3B), UINT64_C(0xAE3DA7D97F6792E3), /* 10^-276 */
+	UINT64_C(0xB1442798F49FFB4A), UINT64_C(0x99CD11CFDF41779C), /* 10^-275 */
+	UINT64_C(0xDD95317F31C7FA1D), UINT64_C(0x40405643D711D583), /* 10^-274 */
+	UINT64_C(0x8A7D3EEF7F1CFC52), UINT64_C(0x482835EA666B2572), /* 10^-273 */
+	UINT64_C(0xAD1C8EAB5EE43B66), UINT64_C(0xDA3243650005EECF), /* 10^-272 */
+	UINT64_C(0xD863B256369D4A40), UINT64_C(0x90BED43E40076A82), /* 10^-271 */
+	UINT64_C(0x873E4F75E2224E68), UINT64_C(0x5A7744A6E804A291), /* 10^-270 */
+	UINT64_C(0xA90DE3535AAAE202), UINT64_C(0x711515D0A205CB36), /* 10^-269 */
+	UINT64_C(0xD3515C2831559A83), UINT64_C(0x0D5A5B44CA873E03), /* 10^-268 */
+	UINT64_C(0x8412D9991ED58091), UINT64_C(0xE858790AFE9486C2), /* 10^-267 */
+	UINT64_C(0xA5178FFF668AE0B6), UINT64_C(0x626E974DBE39A872), /* 10^-266 */
+	UINT64_C(0xCE5D73FF402D98E3), UINT64_C(0xFB0A3D212DC8128F), /* 10^-265 */
+	UINT64_C(0x80FA687F881C7F8E), UINT64_C(0x7CE66634BC9D0B99), /* 10^-264 */
+	UINT64_C(0xA139029F6A239F72), UINT64_C(0x1C1FFFC1EBC44E80), /* 10^-263 */
+	UINT64_C(0xC987434744AC874E), UINT64_C(0xA327FFB266B56220), /* 10^-262 */
+	UINT64_C(0xFBE9141915D7A922), UINT64_C(0x4BF1FF9F0062BAA8), /* 10^-261 */
+	UINT64_C(0x9D71AC8FADA6C9B5), UINT64_C(0x6F773FC3603DB4A9), /* 10^-260 */
+	UINT64_C(0xC4CE17B399107C22), UINT64_C(0xCB550FB4384D21D3), /* 10^-259 */
+	UINT64_C(0xF6019DA07F549B2B), UINT64_C(0x7E2A53A146606A48), /* 10^-258 */
+	UINT64_C(0x99C102844F94E0FB), UINT64_C(0x2EDA7444CBFC426D), /* 10^-257 */
+	UINT64_C(0xC0314325637A1939), UINT64_C(0xFA911155FEFB5308), /* 10^-256 */
+	UINT64_C(0xF03D93EEBC589F88), UINT64_C(0x793555AB7EBA27CA), /* 10^-255 */
+	UINT64_C(0x96267C7535B763B5), UINT64_C(0x4BC1558B2F3458DE), /* 10^-254 */
+	UINT64_C(0xBBB01B9283253CA2), UINT64_C(0x9EB1AAEDFB016F16), /* 10^-253 */
+	UINT64_C(0xEA9C227723EE8BCB), UINT64_C(0x465E15A979C1CADC), /* 10^-252 */
+	UINT64_C(0x92A1958A7675175F), UINT64_C(0x0BFACD89EC191EC9), /* 10^-251 */
+	UINT64_C(0xB749FAED14125D36), UINT64_C(0xCEF980EC671F667B), /* 10^-250 */
+	UINT64_C(0xE51C79A85916F484), UINT64_C(0x82B7E12780E7401A), /* 10^-249 */
+	UINT64_C(0x8F31CC0937AE58D2), UINT64_C(0xD1B2ECB8B0908810), /* 10^-248 */
+	UINT64_C(0xB2FE3F0B8599EF07), UINT64_C(0x861FA7E6DCB4AA15), /* 10^-247 */
+	UINT64_C(0xDFBDCECE67006AC9), UINT64_C(0x67A791E093E1D49A), /* 10^-246 */
+	UINT64_C(0x8BD6A141006042BD), UINT64_C(0xE0C8BB2C5C6D24E0), /* 10^-245 */
+	UINT64_C(0xAECC49914078536D), UINT64_C(0x58FAE9F773886E18), /* 10^-244 */
+	UINT64_C(0xDA7F5BF590966848), UINT64_C(0xAF39A475506A899E), /* 10^-243 */
+	UINT64_C(0x888F99797A5E012D), UINT64_C(0x6D8406C952429603), /* 10^-242 */
+	UINT64_C(0xAAB37FD7D8F58178), UINT64_C(0xC8E5087BA6D33B83), /* 10^-241 */
+	UINT64_C(0xD5605FCDCF32E1D6), UINT64_C(0xFB1E4A9A90880A64), /* 10^-240 */
+	UINT64_C(0x855C3BE0A17FCD26), UINT64_C(0x5CF2EEA09A55067F), /* 10^-239 */
+	UINT64_C(0xA6B34AD8C9DFC06F), UINT64_C(0xF42FAA48C0EA481E), /* 10^-238 */
+	UINT64_C(0xD0601D8EFC57B08B), UINT64_C(0xF13B94DAF124DA26), /* 10^-237 */
+	UINT64_C(0x823C12795DB6CE57), UINT64_C(0x76C53D08D6B70858), /* 10^-236 */
+	UINT64_C(0xA2CB1717B52481ED), UINT64_C(0x54768C4B0C64CA6E), /* 10^-235 */
+	UINT64_C(0xCB7DDCDDA26DA268), UINT64_C(0xA9942F5DCF7DFD09), /* 10^-234 */
+	UINT64_C(0xFE5D54150B090B02), UINT64_C(0xD3F93B35435D7C4C), /* 10^-233 */
+	UINT64_C(0x9EFA548D26E5A6E1), UINT64_C(0xC47BC5014A1A6DAF), /* 10^-232 */
+	UINT64_C(0xC6B8E9B0709F109A), UINT64_C(0x359AB6419CA1091B), /* 10^-231 */
+	UINT64_C(0xF867241C8CC6D4C0), UINT64_C(0xC30163D203C94B62), /* 10^-230 */
+	UINT64_C(0x9B407691D7FC44F8), UINT64_C(0x79E0DE63425DCF1D), /* 10^-229 */
+	UINT64_C(0xC21094364DFB5636), UINT64_C(0x985915FC12F542E4), /* 10^-228 */
+	UINT64_C(0xF294B943E17A2BC4), UINT64_C(0x3E6F5B7B17B2939D), /* 10^-227 */
+	UINT64_C(0x979CF3CA6CEC5B5A), UINT64_C(0xA705992CEECF9C42), /* 10^-226 */
+	UINT64_C(0xBD8430BD08277231), UINT64_C(0x50C6FF782A838353), /* 10^-225 */
+	UINT64_C(0xECE53CEC4A314EBD), UINT64_C(0xA4F8BF5635246428), /* 10^-224 */
+	UINT64_C(0x940F4613AE5ED136), UINT64_C(0x871B7795E136BE99), /* 10^-223 */
+	UINT64_C(0xB913179899F68584), UINT64_C(0x28E2557B59846E3F), /* 10^-222 */
+	UINT64_C(0xE757DD7EC07426E5), UINT64_C(0x331AEADA2FE589CF), /* 10^-221 */
+	UINT64_C(0x9096EA6F3848984F), UINT64_C(0x3FF0D2C85DEF7621), /* 10^-220 */
+	UINT64_C(0xB4BCA50B065ABE63), UINT64_C(0x0FED077A756B53A9), /* 10^-219 */
+	UINT64_C(0xE1EBCE4DC7F16DFB), UINT64_C(0xD3E8495912C62894), /* 10^-218 */
+	UINT64_C(0x8D3360F09CF6E4BD), UINT64_C(0x64712DD7ABBBD95C), /* 10^-217 */
+	UINT64_C(0xB080392CC4349DEC), UINT64_C(0xBD8D794D96AACFB3), /* 10^-216 */
+	UINT64_C(0xDCA04777F541C567), UINT64_C(0xECF0D7A0FC5583A0), /* 10^-215 */
+	UINT64_C(0x89E42CAAF9491B60), UINT64_C(0xF41686C49DB57244), /* 10^-214 */
+	UINT64_C(0xAC5D37D5B79B6239), UINT64_C(0x311C2875C522CED5), /* 10^-213 */
+	UINT64_C(0xD77485CB25823AC7), UINT64_C(0x7D633293366B828B), /* 10^-212 */
+	UINT64_C(0x86A8D39EF77164BC), UINT64_C(0xAE5DFF9C02033197), /* 10^-211 */
+	UINT64_C(0xA8530886B54DBDEB), UINT64_C(0xD9F57F830283FDFC), /* 10^-210 */
+	UINT64_C(0xD267CAA862A12D66), UINT64_C(0xD072DF63C324FD7B), /* 10^-209 */
+	UINT64_C(0x8380DEA93DA4BC60), UINT64_C(0x4247CB9E59F71E6D), /* 10^-208 */
+	UINT64_C(0xA46116538D0DEB78), UINT64_C(0x52D9BE85F074E608), /* 10^-207 */
+	UINT64_C(0xCD795BE870516656), UINT64_C(0x67902E276C921F8B), /* 10^-206 */
+	UINT64_C(0x806BD9714632DFF6), UINT64_C(0x00BA1CD8A3DB53B6), /* 10^-205 */
+	UINT64_C(0xA086CFCD97BF97F3), UINT64_C(0x80E8A40ECCD228A4), /* 10^-204 */
+	UINT64_C(0xC8A883C0FDAF7DF0), UINT64_C(0x6122CD128006B2CD), /* 10^-203 */
+	UINT64_C(0xFAD2A4B13D1B5D6C), UINT64_C(0x796B805720085F81), /* 10^-202 */
+	UINT64_C(0x9CC3A6EEC6311A63), UINT64_C(0xCBE3303674053BB0), /* 10^-201 */
+	UINT64_C(0xC3F490AA77BD60FC), UINT64_C(0xBEDBFC4411068A9C), /* 10^-200 */
+	UINT64_C(0xF4F1B4D515ACB93B), UINT64_C(0xEE92FB5515482D44), /* 10^-199 */
+	UINT64_C(0x991711052D8BF3C5), UINT64_C(0x751BDD152D4D1C4A), /* 10^-198 */
+	UINT64_C(0xBF5CD54678EEF0B6), UINT64_C(0xD262D45A78A0635D), /* 10^-197 */
+	UINT64_C(0xEF340A98172AACE4), UINT64_C(0x86FB897116C87C34), /* 10^-196 */
+	UINT64_C(0x9580869F0E7AAC0E), UINT64_C(0xD45D35E6AE3D4DA0), /* 10^-195 */
+	UINT64_C(0xBAE0A846D2195712), UINT64_C(0x8974836059CCA109), /* 10^-194 */
+	UINT64_C(0xE998D258869FACD7), UINT64_C(0x2BD1A438703FC94B), /* 10^-193 */
+	UINT64_C(0x91FF83775423CC06), UINT64_C(0x7B6306A34627DDCF), /* 10^-192 */
+	UINT64_C(0xB67F6455292CBF08), UINT64_C(0x1A3BC84C17B1D542), /* 10^-191 */
+	UINT64_C(0xE41F3D6A7377EECA), UINT64_C(0x20CABA5F1D9E4A93), /* 10^-190 */
+	UINT64_C(0x8E938662882AF53E), UINT64_C(0x547EB47B7282EE9C), /* 10^-189 */
+	UINT64_C(0xB23867FB2A35B28D), UINT64_C(0xE99E619A4F23AA43), /* 10^-188 */
+	UINT64_C(0xDEC681F9F4C31F31), UINT64_C(0x6405FA00E2EC94D4), /* 10^-187 */
+	UINT64_C(0x8B3C113C38F9F37E), UINT64_C(0xDE83BC408DD3DD04), /* 10^-186 */
+	UINT64_C(0xAE0B158B4738705E), UINT64_C(0x9624AB50B148D445), /* 10^-185 */
+	UINT64_C(0xD98DDAEE19068C76), UINT64_C(0x3BADD624DD9B0957), /* 10^-184 */
+	UINT64_C(0x87F8A8D4CFA417C9), UINT64_C(0xE54CA5D70A80E5D6), /* 10^-183 */
+	UINT64_C(0xA9F6D30A038D1DBC), UINT64_C(0x5E9FCF4CCD211F4C), /* 10^-182 */
+	UINT64_C(0xD47487CC8470652B), UINT64_C(0x7647C3200069671F), /* 10^-181 */
+	UINT64_C(0x84C8D4DFD2C63F3B), UINT64_C(0x29ECD9F40041E073), /* 10^-180 */
+	UINT64_C(0xA5FB0A17C777CF09), UINT64_C(0xF468107100525890), /* 10^-179 */
+	UINT64_C(0xCF79CC9DB955C2CC), UINT64_C(0x7182148D4066EEB4), /* 10^-178 */
+	UINT64_C(0x81AC1FE293D599BF), UINT64_C(0xC6F14CD848405530), /* 10^-177 */
+	UINT64_C(0xA21727DB38CB002F), UINT64_C(0xB8ADA00E5A506A7C), /* 10^-176 */
+	UINT64_C(0xCA9CF1D206FDC03B), UINT64_C(0xA6D90811F0E4851C), /* 10^-175 */
+	UINT64_C(0xFD442E4688BD304A), UINT64_C(0x908F4A166D1DA663), /* 10^-174 */
+	UINT64_C(0x9E4A9CEC15763E2E), UINT64_C(0x9A598E4E043287FE), /* 10^-173 */
+	UINT64_C(0xC5DD44271AD3CDBA), UINT64_C(0x40EFF1E1853F29FD), /* 10^-172 */
+	UINT64_C(0xF7549530E188C128), UINT64_C(0xD12BEE59E68EF47C), /* 10^-171 */
+	UINT64_C(0x9A94DD3E8CF578B9), UINT64_C(0x82BB74F8301958CE), /* 10^-170 */
+	UINT64_C(0xC13A148E3032D6E7), UINT64_C(0xE36A52363C1FAF01), /* 10^-169 */
+	UINT64_C(0xF18899B1BC3F8CA1), UINT64_C(0xDC44E6C3CB279AC1), /* 10^-168 */
+	UINT64_C(0x96F5600F15A7B7E5), UINT64_C(0x29AB103A5EF8C0B9), /* 10^-167 */
+	UINT64_C(0xBCB2B812DB11A5DE), UINT64_C(0x7415D448F6B6F0E7), /* 10^-166 */
+	UINT64_C(0xEBDF661791D60F56), UINT64_C(0x111B495B3464AD21), /* 10^-165 */
+	UINT64_C(0x936B9FCEBB25C995), UINT64_C(0xCAB10DD900BEEC34), /* 10^-164 */
+	UINT64_C(0xB84687C269EF3BFB), UINT64_C(0x3D5D514F40EEA742), /* 10^-163 */
+	UINT64_C(0xE65829B3046B0AFA), UINT64_C(0x0CB4A5A3112A5112), /* 10^-162 */
+	UINT64_C(0x8FF71A0FE2C2E6DC), UINT64_C(0x47F0E785EABA72AB), /* 10^-161 */
+	UINT64_C(0xB3F4E093DB73A093), UINT64_C(0x59ED216765690F56), /* 10^-160 */
+	UINT64_C(0xE0F218B8D25088B8), UINT64_C(0x306869C13EC3532C), /* 10^-159 */
+	UINT64_C(0x8C974F7383725573), UINT64_C(0x1E414218C73A13FB), /* 10^-158 */
+	UINT64_C(0xAFBD2350644EEACF), UINT64_C(0xE5D1929EF90898FA), /* 10^-157 */
+	UINT64_C(0xDBAC6C247D62A583), UINT64_C(0xDF45F746B74ABF39), /* 10^-156 */
+	UINT64_C(0x894BC396CE5DA772), UINT64_C(0x6B8BBA8C328EB783), /* 10^-155 */
+	UINT64_C(0xAB9EB47C81F5114F), UINT64_C(0x066EA92F3F326564), /* 10^-154 */
+	UINT64_C(0xD686619BA27255A2), UINT64_C(0xC80A537B0EFEFEBD), /* 10^-153 */
+	UINT64_C(0x8613FD0145877585), UINT64_C(0xBD06742CE95F5F36), /* 10^-152 */
+	UINT64_C(0xA798FC4196E952E7), UINT64_C(0x2C48113823B73704), /* 10^-151 */
+	UINT64_C(0xD17F3B51FCA3A7A0), UINT64_C(0xF75A15862CA504C5), /* 10^-150 */
+	UINT64_C(0x82EF85133DE648C4), UINT64_C(0x9A984D73DBE722FB), /* 10^-149 */
+	UINT64_C(0xA3AB66580D5FDAF5), UINT64_C(0xC13E60D0D2E0EBBA), /* 10^-148 */
+	UINT64_C(0xCC963FEE10B7D1B3), UINT64_C(0x318DF905079926A8), /* 10^-147 */
+	UINT64_C(0xFFBBCFE994E5C61F), UINT64_C(0xFDF17746497F7052), /* 10^-146 */
+	UINT64_C(0x9FD561F1FD0F9BD3), UINT64_C(0xFEB6EA8BEDEFA633), /* 10^-145 */
+	UINT64_C(0xC7CABA6E7C5382C8), UINT64_C(0xFE64A52EE96B8FC0), /* 10^-144 */
+	UINT64_C(0xF9BD690A1B68637B), UINT64_C(0x3DFDCE7AA3C673B0), /* 10^-143 */
+	UINT64_C(0x9C1661A651213E2D), UINT64_C(0x06BEA10CA65C084E), /* 10^-142 */
+	UINT64_C(0xC31BFA0FE5698DB8), UINT64_C(0x486E494FCFF30A62), /* 10^-141 */
+	UINT64_C(0xF3E2F893DEC3F126), UINT64_C(0x5A89DBA3C3EFCCFA), /* 10^-140 */
+	UINT64_C(0x986DDB5C6B3A76B7), UINT64_C(0xF89629465A75E01C), /* 10^-139 */
+	UINT64_C(0xBE89523386091465), UINT64_C(0xF6BBB397F1135823), /* 10^-138 */
+	UINT64_C(0xEE2BA6C0678B597F), UINT64_C(0x746AA07DED582E2C), /* 10^-137 */
+	UINT64_C(0x94DB483840B717EF), UINT64_C(0xA8C2A44EB4571CDC), /* 10^-136 */
+	UINT64_C(0xBA121A4650E4DDEB), UINT64_C(0x92F34D62616CE413), /* 10^-135 */
+	UINT64_C(0xE896A0D7E51E1566), UINT64_C(0x77B020BAF9C81D17), /* 10^-134 */
+	UINT64_C(0x915E2486EF32CD60), UINT64_C(0x0ACE1474DC1D122E), /* 10^-133 */
+	UINT64_C(0xB5B5ADA8AAFF80B8), UINT64_C(0x0D819992132456BA), /* 10^-132 */
+	UINT64_C(0xE3231912D5BF60E6), UINT64_C(0x10E1FFF697ED6C69), /* 10^-131 */
+	UINT64_C(0x8DF5EFABC5979C8F), UINT64_C(0xCA8D3FFA1EF463C1), /* 10^-130 */
+	UINT64_C(0xB1736B96B6FD83B3), UINT64_C(0xBD308FF8A6B17CB2), /* 10^-129 */
+	UINT64_C(0xDDD0467C64BCE4A0), UINT64_C(0xAC7CB3F6D05DDBDE), /* 10^-128 */
+	UINT64_C(0x8AA22C0DBEF60EE4), UINT64_C(0x6BCDF07A423AA96B), /* 10^-127 */
+	UINT64_C(0xAD4AB7112EB3929D), UINT64_C(0x86C16C98D2C953C6), /* 10^-126 */
+	UINT64_C(0xD89D64D57A607744), UINT64_C(0xE871C7BF077BA8B7), /* 10^-125 */
+	UINT64_C(0x87625F056C7C4A8B), UINT64_C(0x11471CD764AD4972), /* 10^-124 */
+	UINT64_C(0xA93AF6C6C79B5D2D), UINT64_C(0xD598E40D3DD89BCF), /* 10^-123 */
+	UINT64_C(0xD389B47879823479), UINT64_C(0x4AFF1D108D4EC2C3), /* 10^-122 */
+	UINT64_C(0x843610CB4BF160CB), UINT64_C(0xCEDF722A585139BA), /* 10^-121 */
+	UINT64_C(0xA54394FE1EEDB8FE), UINT64_C(0xC2974EB4EE658828), /* 10^-120 */
+	UINT64_C(0xCE947A3DA6A9273E), UINT64_C(0x733D226229FEEA32), /* 10^-119 */
+	UINT64_C(0x811CCC668829B887), UINT64_C(0x0806357D5A3F525F), /* 10^-118 */
+	UINT64_C(0xA163FF802A3426A8), UINT64_C(0xCA07C2DCB0CF26F7), /* 10^-117 */
+	UINT64_C(0xC9BCFF6034C13052), UINT64_C(0xFC89B393DD02F0B5), /* 10^-116 */
+	UINT64_C(0xFC2C3F3841F17C67), UINT64_C(0xBBAC2078D443ACE2), /* 10^-115 */
+	UINT64_C(0x9D9BA7832936EDC0), UINT64_C(0xD54B944B84AA4C0D), /* 10^-114 */
+	UINT64_C(0xC5029163F384A931), UINT64_C(0x0A9E795E65D4DF11), /* 10^-113 */
+	UINT64_C(0xF64335BCF065D37D), UINT64_C(0x4D4617B5FF4A16D5), /* 10^-112 */
+	UINT64_C(0x99EA0196163FA42E), UINT64_C(0x504BCED1BF8E4E45), /* 10^-111 */
+	UINT64_C(0xC06481FB9BCF8D39), UINT64_C(0xE45EC2862F71E1D6), /* 10^-110 */
+	UINT64_C(0xF07DA27A82C37088), UINT64_C(0x5D767327BB4E5A4C), /* 10^-109 */
+	UINT64_C(0x964E858C91BA2655), UINT64_C(0x3A6A07F8D510F86F), /* 10^-108 */
+	UINT64_C(0xBBE226EFB628AFEA), UINT64_C(0x890489F70A55368B), /* 10^-107 */
+	UINT64_C(0xEADAB0ABA3B2DBE5), UINT64_C(0x2B45AC74CCEA842E), /* 10^-106 */
+	UINT64_C(0x92C8AE6B464FC96F), UINT64_C(0x3B0B8BC90012929D), /* 10^-105 */
+	UINT64_C(0xB77ADA0617E3BBCB), UINT64_C(0x09CE6EBB40173744), /* 10^-104 */
+	UINT64_C(0xE55990879DDCAABD), UINT64_C(0xCC420A6A101D0515), /* 10^-103 */
+	UINT64_C(0x8F57FA54C2A9EAB6), UINT64_C(0x9FA946824A12232D), /* 10^-102 */
+	UINT64_C(0xB32DF8E9F3546564), UINT64_C(0x47939822DC96ABF9), /* 10^-101 */
+	UINT64_C(0xDFF9772470297EBD), UINT64_C(0x59787E2B93BC56F7), /* 10^-100 */
+	UINT64_C(0x8BFBEA76C619EF36), UINT64_C(0x57EB4EDB3C55B65A), /* 10^-99 */
+	UINT64_C(0xAEFAE51477A06B03), UINT64_C(0xEDE622920B6B23F1), /* 10^-98 */
+	UINT64_C(0xDAB99E59958885C4), UINT64_C(0xE95FAB368E45ECED), /* 10^-97 */
+	UINT64_C(0x88B402F7FD75539B), UINT64_C(0x11DBCB0218EBB414), /* 10^-96 */
+	UINT64_C(0xAAE103B5FCD2A881), UINT64_C(0xD652BDC29F26A119), /* 10^-95 */
+	UINT64_C(0xD59944A37C0752A2), UINT64_C(0x4BE76D3346F0495F), /* 10^-94 */
+	UINT64_C(0x857FCAE62D8493A5), UINT64_C(0x6F70A4400C562DDB), /* 10^-93 */
+	UINT64_C(0xA6DFBD9FB8E5B88E), UINT64_C(0xCB4CCD500F6BB952), /* 10^-92 */
+	UINT64_C(0xD097AD07A71F26B2), UINT64_C(0x7E2000A41346A7A7), /* 10^-91 */
+	UINT64_C(0x825ECC24C873782F), UINT64_C(0x8ED400668C0C28C8), /* 10^-90 */
+	UINT64_C(0xA2F67F2DFA90563B), UINT64_C(0x728900802F0F32FA), /* 10^-89 */
+	UINT64_C(0xCBB41EF979346BCA), UINT64_C(0x4F2B40A03AD2FFB9), /* 10^-88 */
+	UINT64_C(0xFEA126B7D78186BC), UINT64_C(0xE2F610C84987BFA8), /* 10^-87 */
+	UINT64_C(0x9F24B832E6B0F436), UINT64_C(0x0DD9CA7D2DF4D7C9), /* 10^-86 */
+	UINT64_C(0xC6EDE63FA05D3143), UINT64_C(0x91503D1C79720DBB), /* 10^-85 */
+	UINT64_C(0xF8A95FCF88747D94), UINT64_C(0x75A44C6397CE912A), /* 10^-84 */
+	UINT64_C(0x9B69DBE1B548CE7C), UINT64_C(0xC986AFBE3EE11ABA), /* 10^-83 */
+	UINT64_C(0xC24452DA229B021B), UINT64_C(0xFBE85BADCE996168), /* 10^-82 */
+	UINT64_C(0xF2D56790AB41C2A2), UINT64_C(0xFAE27299423FB9C3), /* 10^-81 */
+	UINT64_C(0x97C560BA6B0919A5), UINT64_C(0xDCCD879FC967D41A), /* 10^-80 */
+	UINT64_C(0xBDB6B8E905CB600F), UINT64_C(0x5400E987BBC1C920), /* 10^-79 */
+	UINT64_C(0xED246723473E3813), UINT64_C(0x290123E9AAB23B68), /* 10^-78 */
+	UINT64_C(0x9436C0760C86E30B), UINT64_C(0xF9A0B6720AAF6521), /* 10^-77 */
+	UINT64_C(0xB94470938FA89BCE), UINT64_C(0xF808E40E8D5B3E69), /* 10^-76 */
+	UINT64_C(0xE7958CB87392C2C2), UINT64_C(0xB60B1D1230B20E04), /* 10^-75 */
+	UINT64_C(0x90BD77F3483BB9B9), UINT64_C(0xB1C6F22B5E6F48C2), /* 10^-74 */
+	UINT64_C(0xB4ECD5F01A4AA828), UINT64_C(0x1E38AEB6360B1AF3), /* 10^-73 */
+	UINT64_C(0xE2280B6C20DD5232), UINT64_C(0x25C6DA63C38DE1B0), /* 10^-72 */
+	UINT64_C(0x8D590723948A535F), UINT64_C(0x579C487E5A38AD0E), /* 10^-71 */
+	UINT64_C(0xB0AF48EC79ACE837), UINT64_C(0x2D835A9DF0C6D851), /* 10^-70 */
+	UINT64_C(0xDCDB1B2798182244), UINT64_C(0xF8E431456CF88E65), /* 10^-69 */
+	UINT64_C(0x8A08F0F8BF0F156B), UINT64_C(0x1B8E9ECB641B58FF), /* 10^-68 */
+	UINT64_C(0xAC8B2D36EED2DAC5), UINT64_C(0xE272467E3D222F3F), /* 10^-67 */
+	UINT64_C(0xD7ADF884AA879177), UINT64_C(0x5B0ED81DCC6ABB0F), /* 10^-66 */
+	UINT64_C(0x86CCBB52EA94BAEA), UINT64_C(0x98E947129FC2B4E9), /* 10^-65 */
+	UINT64_C(0xA87FEA27A539E9A5), UINT64_C(0x3F2398D747B36224), /* 10^-64 */
+	UINT64_C(0xD29FE4B18E88640E), UINT64_C(0x8EEC7F0D19A03AAD), /* 10^-63 */
+	UINT64_C(0x83A3EEEEF9153E89), UINT64_C(0x1953CF68300424AC), /* 10^-62 */
+	UINT64_C(0xA48CEAAAB75A8E2B), UINT64_C(0x5FA8C3423C052DD7), /* 10^-61 */
+	UINT64_C(0xCDB02555653131B6), UINT64_C(0x3792F412CB06794D), /* 10^-60 */
+	UINT64_C(0x808E17555F3EBF11), UINT64_C(0xE2BBD88BBEE40BD0), /* 10^-59 */
+	UINT64_C(0xA0B19D2AB70E6ED6), UINT64_C(0x5B6ACEAEAE9D0EC4), /* 10^-58 */
+	UINT64_C(0xC8DE047564D20A8B), UINT64_C(0xF245825A5A445275), /* 10^-57 */
+	UINT64_C(0xFB158592BE068D2E), UINT64_C(0xEED6E2F0F0D56712), /* 10^-56 */
+	UINT64_C(0x9CED737BB6C4183D), UINT64_C(0x55464DD69685606B), /* 10^-55 */
+	UINT64_C(0xC428D05AA4751E4C), UINT64_C(0xAA97E14C3C26B886), /* 10^-54 */
+	UINT64_C(0xF53304714D9265DF), UINT64_C(0xD53DD99F4B3066A8), /* 10^-53 */
+	UINT64_C(0x993FE2C6D07B7FAB), UINT64_C(0xE546A8038EFE4029), /* 10^-52 */
+	UINT64_C(0xBF8FDB78849A5F96), UINT64_C(0xDE98520472BDD033), /* 10^-51 */
+	UINT64_C(0xEF73D256A5C0F77C), UINT64_C(0x963E66858F6D4440), /* 10^-50 */
+	UINT64_C(0x95A8637627989AAD), UINT64_C(0xDDE7001379A44AA8), /* 10^-49 */
+	UINT64_C(0xBB127C53B17EC159), UINT64_C(0x5560C018580D5D52), /* 10^-48 */
+	UINT64_C(0xE9D71B689DDE71AF), UINT64_C(0xAAB8F01E6E10B4A6), /* 10^-47 */
+	UINT64_C(0x9226712162AB070D), UINT64_C(0xCAB3961304CA70E8), /* 10^-46 */
+	UINT64_C(0xB6B00D69BB55C8D1), UINT64_C(0x3D607B97C5FD0D22), /* 10^-45 */
+	UINT64_C(0xE45C10C42A2B3B05), UINT64_C(0x8CB89A7DB77C506A), /* 10^-44 */
+	UINT64_C(0x8EB98A7A9A5B04E3), UINT64_C(0x77F3608E92ADB242), /* 10^-43 */
+	UINT64_C(0xB267ED1940F1C61C), UINT64_C(0x55F038B237591ED3), /* 10^-42 */
+	UINT64_C(0xDF01E85F912E37A3), UINT64_C(0x6B6C46DEC52F6688), /* 10^-41 */
+	UINT64_C(0x8B61313BBABCE2C6), UINT64_C(0x2323AC4B3B3DA015), /* 10^-40 */
+	UINT64_C(0xAE397D8AA96C1B77), UINT64_C(0xABEC975E0A0D081A), /* 10^-39 */
+	UINT64_C(0xD9C7DCED53C72255), UINT64_C(0x96E7BD358C904A21), /* 10^-38 */
+	UINT64_C(0x881CEA14545C7575), UINT64_C(0x7E50D64177DA2E54), /* 10^-37 */
+	UINT64_C(0xAA242499697392D2), UINT64_C(0xDDE50BD1D5D0B9E9), /* 10^-36 */
+	UINT64_C(0xD4AD2DBFC3D07787), UINT64_C(0x955E4EC64B44E864), /* 10^-35 */
+	UINT64_C(0x84EC3C97DA624AB4), UINT64_C(0xBD5AF13BEF0B113E), /* 10^-34 */
+	UINT64_C(0xA6274BBDD0FADD61), UINT64_C(0xECB1AD8AEACDD58E), /* 10^-33 */
+	UINT64_C(0xCFB11EAD453994BA), UINT64_C(0x67DE18EDA5814AF2), /* 10^-32 */
+	UINT64_C(0x81CEB32C4B43FCF4), UINT64_C(0x80EACF948770CED7), /* 10^-31 */
+	UINT64_C(0xA2425FF75E14FC31), UINT64_C(0xA1258379A94D028D), /* 10^-30 */
+	UINT64_C(0xCAD2F7F5359A3B3E), UINT64_C(0x096EE45813A04330), /* 10^-29 */
+	UINT64_C(0xFD87B5F28300CA0D), UINT64_C(0x8BCA9D6E188853FC), /* 10^-28 */
+	UINT64_C(0x9E74D1B791E07E48), UINT64_C(0x775EA264CF55347D), /* 10^-27 */
+	UINT64_C(0xC612062576589DDA), UINT64_C(0x95364AFE032A819D), /* 10^-26 */
+	UINT64_C(0xF79687AED3EEC551), UINT64_C(0x3A83DDBD83F52204), /* 10^-25 */
+	UINT64_C(0x9ABE14CD44753B52), UINT64_C(0xC4926A9672793542), /* 10^-24 */
+	UINT64_C(0xC16D9A0095928A27), UINT64_C(0x75B7053C0F178293), /* 10^-23 */
+	UINT64_C(0xF1C90080BAF72CB1), UINT64_C(0x5324C68B12DD6338), /* 10^-22 */
+	UINT64_C(0x971DA05074DA7BEE), UINT64_C(0xD3F6FC16EBCA5E03), /* 10^-21 */
+	UINT64_C(0xBCE5086492111AEA), UINT64_C(0x88F4BB1CA6BCF584), /* 10^-20 */
+	UINT64_C(0xEC1E4A7DB69561A5), UINT64_C(0x2B31E9E3D06C32E5), /* 10^-19 */
+	UINT64_C(0x9392EE8E921D5D07), UINT64_C(0x3AFF322E62439FCF), /* 10^-18 */
+	UINT64_C(0xB877AA3236A4B449), UINT64_C(0x09BEFEB9FAD487C2), /* 10^-17 */
+	UINT64_C(0xE69594BEC44DE15B), UINT64_C(0x4C2EBE687989A9B3), /* 10^-16 */
+	UINT64_C(0x901D7CF73AB0ACD9), UINT64_C(0x0F9D37014BF60A10), /* 10^-15 */
+	UINT64_C(0xB424DC35095CD80F), UINT64_C(0x538484C19EF38C94), /* 10^-14 */
+	UINT64_C(0xE12E13424BB40E13), UINT64_C(0x2865A5F206B06FB9), /* 10^-13 */
+	UINT64_C(0x8CBCCC096F5088CB), UINT64_C(0xF93F87B7442E45D3), /* 10^-12 */
+	UINT64_C(0xAFEBFF0BCB24AAFE), UINT64_C(0xF78F69A51539D748), /* 10^-11 */
+	UINT64_C(0xDBE6FECEBDEDD5BE), UINT64_C(0xB573440E5A884D1B), /* 10^-10 */
+	UINT64_C(0x89705F4136B4A597), UINT64_C(0x31680A88F8953030), /* 10^-9 */
+	UINT64_C(0xABCC77118461CEFC), UINT64_C(0xFDC20D2B36BA7C3D), /* 10^-8 */
+	UINT64_C(0xD6BF94D5E57A42BC), UINT64_C(0x3D32907604691B4C), /* 10^-7 */
+	UINT64_C(0x8637BD05AF6C69B5), UINT64_C(0xA63F9A49C2C1B10F), /* 10^-6 */
+	UINT64_C(0xA7C5AC471B478423), UINT64_C(0x0FCF80DC33721D53), /* 10^-5 */
+	UINT64_C(0xD1B71758E219652B), UINT64_C(0xD3C36113404EA4A8), /* 10^-4 */
+	UINT64_C(0x83126E978D4FDF3B), UINT64_C(0x645A1CAC083126E9), /* 10^-3 */
+	UINT64_C(0xA3D70A3D70A3D70A), UINT64_C(0x3D70A3D70A3D70A3), /* 10^-2 */
+	UINT64_C(0xCCCCCCCCCCCCCCCC), UINT64_C(0xCCCCCCCCCCCCCCCC), /* 10^-1 */
+	UINT64_C(0x8000000000000000), UINT64_C(0x0000000000000000), /* 10^0 */
+	UINT64_C(0xA000000000000000), UINT64_C(0x0000000000000000), /* 10^1 */
+	UINT64_C(0xC800000000000000), UINT64_C(0x0000000000000000), /* 10^2 */
+	UINT64_C(0xFA00000000000000), UINT64_C(0x0000000000000000), /* 10^3 */
+	UINT64_C(0x9C40000000000000), UINT64_C(0x0000000000000000), /* 10^4 */
+	UINT64_C(0xC350000000000000), UINT64_C(0x0000000000000000), /* 10^5 */
+	UINT64_C(0xF424000000000000), UINT64_C(0x0000000000000000), /* 10^6 */
+	UINT64_C(0x9896800000000000), UINT64_C(0x0000000000000000), /* 10^7 */
+	UINT64_C(0xBEBC200000000000), UINT64_C(0x0000000000000000), /* 10^8 */
+	UINT64_C(0xEE6B280000000000), UINT64_C(0x0000000000000000), /* 10^9 */
+	UINT64_C(0x9502F90000000000), UINT64_C(0x0000000000000000), /* 10^10 */
+	UINT64_C(0xBA43B74000000000), UINT64_C(0x0000000000000000), /* 10^11 */
+	UINT64_C(0xE8D4A51000000000), UINT64_C(0x0000000000000000), /* 10^12 */
+	UINT64_C(0x9184E72A00000000), UINT64_C(0x0000000000000000), /* 10^13 */
+	UINT64_C(0xB5E620F480000000), UINT64_C(0x0000000000000000), /* 10^14 */
+	UINT64_C(0xE35FA931A0000000), UINT64_C(0x0000000000000000), /* 10^15 */
+	UINT64_C(0x8E1BC9BF04000000), UINT64_C(0x0000000000000000), /* 10^16 */
+	UINT64_C(0xB1A2BC2EC5000000), UINT64_C(0x0000000000000000), /* 10^17 */
+	UINT64_C(0xDE0B6B3A76400000), UINT64_C(0x0000000000000000), /* 10^18 */
+	UINT64_C(0x8AC7230489E80000), UINT64_C(0x0000000000000000), /* 10^19 */
+	UINT64_C(0xAD78EBC5AC620000), UINT64_C(0x0000000000000000), /* 10^20 */
+	UINT64_C(0xD8D726B7177A8000), UINT64_C(0x0000000000000000), /* 10^21 */
+	UINT64_C(0x878678326EAC9000), UINT64_C(0x0000000000000000), /* 10^22 */
+	UINT64_C(0xA968163F0A57B400), UINT64_C(0x0000000000000000), /* 10^23 */
+	UINT64_C(0xD3C21BCECCEDA100), UINT64_C(0x0000000000000000), /* 10^24 */
+	UINT64_C(0x84595161401484A0), UINT64_C(0x0000000000000000), /* 10^25 */
+	UINT64_C(0xA56FA5B99019A5C8), UINT64_C(0x0000000000000000), /* 10^26 */
+	UINT64_C(0xCECB8F27F4200F3A), UINT64_C(0x0000000000000000), /* 10^27 */
+	UINT64_C(0x813F3978F8940984), UINT64_C(0x4000000000000000), /* 10^28 */
+	UINT64_C(0xA18F07D736B90BE5), UINT64_C(0x5000000000000000), /* 10^29 */
+	UINT64_C(0xC9F2C9CD04674EDE), UINT64_C(0xA400000000000000), /* 10^30 */
+	UINT64_C(0xFC6F7C4045812296), UINT64_C(0x4D00000000000000), /* 10^31 */
+	UINT64_C(0x9DC5ADA82B70B59D), UINT64_C(0xF020000000000000), /* 10^32 */
+	UINT64_C(0xC5371912364CE305), UINT64_C(0x6C28000000000000), /* 10^33 */
+	UINT64_C(0xF684DF56C3E01BC6), UINT64_C(0xC732000000000000), /* 10^34 */
+	UINT64_C(0x9A130B963A6C115C), UINT64_C(0x3C7F400000000000), /* 10^35 */
+	UINT64_C(0xC097CE7BC90715B3), UINT64_C(0x4B9F100000000000), /* 10^36 */
+	UINT64_C(0xF0BDC21ABB48DB20), UINT64_C(0x1E86D40000000000), /* 10^37 */
+	UINT64_C(0x96769950B50D88F4), UINT64_C(0x1314448000000000), /* 10^38 */
+	UINT64_C(0xBC143FA4E250EB31), UINT64_C(0x17D955A000000000), /* 10^39 */
+	UINT64_C(0xEB194F8E1AE525FD), UINT64_C(0x5DCFAB0800000000), /* 10^40 */
+	UINT64_C(0x92EFD1B8D0CF37BE), UINT64_C(0x5AA1CAE500000000), /* 10^41 */
+	UINT64_C(0xB7ABC627050305AD), UINT64_C(0xF14A3D9E40000000), /* 10^42 */
+	UINT64_C(0xE596B7B0C643C719), UINT64_C(0x6D9CCD05D0000000), /* 10^43 */
+	UINT64_C(0x8F7E32CE7BEA5C6F), UINT64_C(0xE4820023A2000000), /* 10^44 */
+	UINT64_C(0xB35DBF821AE4F38B), UINT64_C(0xDDA2802C8A800000), /* 10^45 */
+	UINT64_C(0xE0352F62A19E306E), UINT64_C(0xD50B2037AD200000), /* 10^46 */
+	UINT64_C(0x8C213D9DA502DE45), UINT64_C(0x4526F422CC340000), /* 10^47 */
+	UINT64_C(0xAF298D050E4395D6), UINT64_C(0x9670B12B7F410000), /* 10^48 */
+	UINT64_C(0xDAF3F04651D47B4C), UINT64_C(0x3C0CDD765F114000), /* 10^49 */
+	UINT64_C(0x88D8762BF324CD0F), UINT64_C(0xA5880A69FB6AC800), /* 10^50 */
+	UINT64_C(0xAB0E93B6EFEE0053), UINT64_C(0x8EEA0D047A457A00), /* 10^51 */
+	UINT64_C(0xD5D238A4ABE98068), UINT64_C(0x72A4904598D6D880), /* 10^52 */
+	UINT64_C(0x85A36366EB71F041), UINT64_C(0x47A6DA2B7F864750), /* 10^53 */
+	UINT64_C(0xA70C3C40A64E6C51), UINT64_C(0x999090B65F67D924), /* 10^54 */
+	UINT64_C(0xD0CF4B50CFE20765), UINT64_C(0xFFF4B4E3F741CF6D), /* 10^55 */
+	UINT64_C(0x82818F1281ED449F), UINT64_C(0xBFF8F10E7A8921A4), /* 10^56 */
+	UINT64_C(0xA321F2D7226895C7), UINT64_C(0xAFF72D52192B6A0D), /* 10^57 */
+	UINT64_C(0xCBEA6F8CEB02BB39), UINT64_C(0x9BF4F8A69F764490), /* 10^58 */
+	UINT64_C(0xFEE50B7025C36A08), UINT64_C(0x02F236D04753D5B4), /* 10^59 */
+	UINT64_C(0x9F4F2726179A2245), UINT64_C(0x01D762422C946590), /* 10^60 */
+	UINT64_C(0xC722F0EF9D80AAD6), UINT64_C(0x424D3AD2B7B97EF5), /* 10^61 */
+	UINT64_C(0xF8EBAD2B84E0D58B), UINT64_C(0xD2E0898765A7DEB2), /* 10^62 */
+	UINT64_C(0x9B934C3B330C8577), UINT64_C(0x63CC55F49F88EB2F), /* 10^63 */
+	UINT64_C(0xC2781F49FFCFA6D5), UINT64_C(0x3CBF6B71C76B25FB), /* 10^64 */
+	UINT64_C(0xF316271C7FC3908A), UINT64_C(0x8BEF464E3945EF7A), /* 10^65 */
+	UINT64_C(0x97EDD871CFDA3A56), UINT64_C(0x97758BF0E3CBB5AC), /* 10^66 */
+	UINT64_C(0xBDE94E8E43D0C8EC), UINT64_C(0x3D52EEED1CBEA317), /* 10^67 */
+	UINT64_C(0xED63A231D4C4FB27), UINT64_C(0x4CA7AAA863EE4BDD), /* 10^68 */
+	UINT64_C(0x945E455F24FB1CF8), UINT64_C(0x8FE8CAA93E74EF6A), /* 10^69 */
+	UINT64_C(0xB975D6B6EE39E436), UINT64_C(0xB3E2FD538E122B44), /* 10^70 */
+	UINT64_C(0xE7D34C64A9C85D44), UINT64_C(0x60DBBCA87196B616), /* 10^71 */
+	UINT64_C(0x90E40FBEEA1D3A4A), UINT64_C(0xBC8955E946FE31CD), /* 10^72 */
+	UINT64_C(0xB51D13AEA4A488DD), UINT64_C(0x6BABAB6398BDBE41), /* 10^73 */
+	UINT64_C(0xE264589A4DCDAB14), UINT64_C(0xC696963C7EED2DD1), /* 10^74 */
+	UINT64_C(0x8D7EB76070A08AEC), UINT64_C(0xFC1E1DE5CF543CA2), /* 10^75 */
+	UINT64_C(0xB0DE65388CC8ADA8), UINT64_C(0x3B25A55F43294BCB), /* 10^76 */
+	UINT64_C(0xDD15FE86AFFAD912), UINT64_C(0x49EF0EB713F39EBE), /* 10^77 */
+	UINT64_C(0x8A2DBF142DFCC7AB), UINT64_C(0x6E3569326C784337), /* 10^78 */
+	UINT64_C(0xACB92ED9397BF996), UINT64_C(0x49C2C37F07965404), /* 10^79 */
+	UINT64_C(0xD7E77A8F87DAF7FB), UINT64_C(0xDC33745EC97BE906), /* 10^80 */
+	UINT64_C(0x86F0AC99B4E8DAFD), UINT64_C(0x69A028BB3DED71A3), /* 10^81 */
+	UINT64_C(0xA8ACD7C0222311BC), UINT64_C(0xC40832EA0D68CE0C), /* 10^82 */
+	UINT64_C(0xD2D80DB02AABD62B), UINT64_C(0xF50A3FA490C30190), /* 10^83 */
+	UINT64_C(0x83C7088E1AAB65DB), UINT64_C(0x792667C6DA79E0FA), /* 10^84 */
+	UINT64_C(0xA4B8CAB1A1563F52), UINT64_C(0x577001B891185938), /* 10^85 */
+	UINT64_C(0xCDE6FD5E09ABCF26), UINT64_C(0xED4C0226B55E6F86), /* 10^86 */
+	UINT64_C(0x80B05E5AC60B6178), UINT64_C(0x544F8158315B05B4), /* 10^87 */
+	UINT64_C(0xA0DC75F1778E39D6), UINT64_C(0x696361AE3DB1C721), /* 10^88 */
+	UINT64_C(0xC913936DD571C84C), UINT64_C(0x03BC3A19CD1E38E9), /* 10^89 */
+	UINT64_C(0xFB5878494ACE3A5F), UINT64_C(0x04AB48A04065C723), /* 10^90 */
+	UINT64_C(0x9D174B2DCEC0E47B), UINT64_C(0x62EB0D64283F9C76), /* 10^91 */
+	UINT64_C(0xC45D1DF942711D9A), UINT64_C(0x3BA5D0BD324F8394), /* 10^92 */
+	UINT64_C(0xF5746577930D6500), UINT64_C(0xCA8F44EC7EE36479), /* 10^93 */
+	UINT64_C(0x9968BF6ABBE85F20), UINT64_C(0x7E998B13CF4E1ECB), /* 10^94 */
+	UINT64_C(0xBFC2EF456AE276E8), UINT64_C(0x9E3FEDD8C321A67E), /* 10^95 */
+	UINT64_C(0xEFB3AB16C59B14A2), UINT64_C(0xC5CFE94EF3EA101E), /* 10^96 */
+	UINT64_C(0x95D04AEE3B80ECE5), UINT64_C(0xBBA1F1D158724A12), /* 10^97 */
+	UINT64_C(0xBB445DA9CA61281F), UINT64_C(0x2A8A6E45AE8EDC97), /* 10^98 */
+	UINT64_C(0xEA1575143CF97226), UINT64_C(0xF52D09D71A3293BD), /* 10^99 */
+	UINT64_C(0x924D692CA61BE758), UINT64_C(0x593C2626705F9C56), /* 10^100 */
+	UINT64_C(0xB6E0C377CFA2E12E), UINT64_C(0x6F8B2FB00C77836C), /* 10^101 */
+	UINT64_C(0xE498F455C38B997A), UINT64_C(0x0B6DFB9C0F956447), /* 10^102 */
+	UINT64_C(0x8EDF98B59A373FEC), UINT64_C(0x4724BD4189BD5EAC), /* 10^103 */
+	UINT64_C(0xB2977EE300C50FE7), UINT64_C(0x58EDEC91EC2CB657), /* 10^104 */
+	UINT64_C(0xDF3D5E9BC0F653E1), UINT64_C(0x2F2967B66737E3ED), /* 10^105 */
+	UINT64_C(0x8B865B215899F46C), UINT64_C(0xBD79E0D20082EE74), /* 10^106 */
+	UINT64_C(0xAE67F1E9AEC07187), UINT64_C(0xECD8590680A3AA11), /* 10^107 */
+	UINT64_C(0xDA01EE641A708DE9), UINT64_C(0xE80E6F4820CC9495), /* 10^108 */
+	UINT64_C(0x884134FE908658B2), UINT64_C(0x3109058D147FDCDD), /* 10^109 */
+	UINT64_C(0xAA51823E34A7EEDE), UINT64_C(0xBD4B46F0599FD415), /* 10^110 */
+	UINT64_C(0xD4E5E2CDC1D1EA96), UINT64_C(0x6C9E18AC7007C91A), /* 10^111 */
+	UINT64_C(0x850FADC09923329E), UINT64_C(0x03E2CF6BC604DDB0), /* 10^112 */
+	UINT64_C(0xA6539930BF6BFF45), UINT64_C(0x84DB8346B786151C), /* 10^113 */
+	UINT64_C(0xCFE87F7CEF46FF16), UINT64_C(0xE612641865679A63), /* 10^114 */
+	UINT64_C(0x81F14FAE158C5F6E), UINT64_C(0x4FCB7E8F3F60C07E), /* 10^115 */
+	UINT64_C(0xA26DA3999AEF7749), UINT64_C(0xE3BE5E330F38F09D), /* 10^116 */
+	UINT64_C(0xCB090C8001AB551C), UINT64_C(0x5CADF5BFD3072CC5), /* 10^117 */
+	UINT64_C(0xFDCB4FA002162A63), UINT64_C(0x73D9732FC7C8F7F6), /* 10^118 */
+	UINT64_C(0x9E9F11C4014DDA7E), UINT64_C(0x2867E7FDDCDD9AFA), /* 10^119 */
+	UINT64_C(0xC646D63501A1511D), UINT64_C(0xB281E1FD541501B8), /* 10^120 */
+	UINT64_C(0xF7D88BC24209A565), UINT64_C(0x1F225A7CA91A4226), /* 10^121 */
+	UINT64_C(0x9AE757596946075F), UINT64_C(0x3375788DE9B06958), /* 10^122 */
+	UINT64_C(0xC1A12D2FC3978937), UINT64_C(0x0052D6B1641C83AE), /* 10^123 */
+	UINT64_C(0xF209787BB47D6B84), UINT64_C(0xC0678C5DBD23A49A), /* 10^124 */
+	UINT64_C(0x9745EB4D50CE6332), UINT64_C(0xF840B7BA963646E0), /* 10^125 */
+	UINT64_C(0xBD176620A501FBFF), UINT64_C(0xB650E5A93BC3D898), /* 10^126 */
+	UINT64_C(0xEC5D3FA8CE427AFF), UINT64_C(0xA3E51F138AB4CEBE), /* 10^127 */
+	UINT64_C(0x93BA47C980E98CDF), UINT64_C(0xC66F336C36B10137), /* 10^128 */
+	UINT64_C(0xB8A8D9BBE123F017), UINT64_C(0xB80B0047445D4184), /* 10^129 */
+	UINT64_C(0xE6D3102AD96CEC1D), UINT64_C(0xA60DC059157491E5), /* 10^130 */
+	UINT64_C(0x9043EA1AC7E41392), UINT64_C(0x87C89837AD68DB2F), /* 10^131 */
+	UINT64_C(0xB454E4A179DD1877), UINT64_C(0x29BABE4598C311FB), /* 10^132 */
+	UINT64_C(0xE16A1DC9D8545E94), UINT64_C(0xF4296DD6FEF3D67A), /* 10^133 */
+	UINT64_C(0x8CE2529E2734BB1D), UINT64_C(0x1899E4A65F58660C), /* 10^134 */
+	UINT64_C(0xB01AE745B101E9E4), UINT64_C(0x5EC05DCFF72E7F8F), /* 10^135 */
+	UINT64_C(0xDC21A1171D42645D), UINT64_C(0x76707543F4FA1F73), /* 10^136 */
+	UINT64_C(0x899504AE72497EBA), UINT64_C(0x6A06494A791C53A8), /* 10^137 */
+	UINT64_C(0xABFA45DA0EDBDE69), UINT64_C(0x0487DB9D17636892), /* 10^138 */
+	UINT64_C(0xD6F8D7509292D603), UINT64_C(0x45A9D2845D3C42B6), /* 10^139 */
+	UINT64_C(0x865B86925B9BC5C2), UINT64_C(0x0B8A2392BA45A9B2), /* 10^140 */
+	UINT64_C(0xA7F26836F282B732), UINT64_C(0x8E6CAC7768D7141E), /* 10^141 */
+	UINT64_C(0xD1EF0244AF2364FF), UINT64_C(0x3207D795430CD926), /* 10^142 */
+	UINT64_C(0x8335616AED761F1F), UINT64_C(0x7F44E6BD49E807B8), /* 10^143 */
+	UINT64_C(0xA402B9C5A8D3A6E7), UINT64_C(0x5F16206C9C6209A6), /* 10^144 */
+	UINT64_C(0xCD036837130890A1), UINT64_C(0x36DBA887C37A8C0F), /* 10^145 */
+	UINT64_C(0x802221226BE55A64), UINT64_C(0xC2494954DA2C9789), /* 10^146 */
+	UINT64_C(0xA02AA96B06DEB0FD), UINT64_C(0xF2DB9BAA10B7BD6C), /* 10^147 */
+	UINT64_C(0xC83553C5C8965D3D), UINT64_C(0x6F92829494E5ACC7), /* 10^148 */
+	UINT64_C(0xFA42A8B73ABBF48C), UINT64_C(0xCB772339BA1F17F9), /* 10^149 */
+	UINT64_C(0x9C69A97284B578D7), UINT64_C(0xFF2A760414536EFB), /* 10^150 */
+	UINT64_C(0xC38413CF25E2D70D), UINT64_C(0xFEF5138519684ABA), /* 10^151 */
+	UINT64_C(0xF46518C2EF5B8CD1), UINT64_C(0x7EB258665FC25D69), /* 10^152 */
+	UINT64_C(0x98BF2F79D5993802), UINT64_C(0xEF2F773FFBD97A61), /* 10^153 */
+	UINT64_C(0xBEEEFB584AFF8603), UINT64_C(0xAAFB550FFACFD8FA), /* 10^154 */
+	UINT64_C(0xEEAABA2E5DBF6784), UINT64_C(0x95BA2A53F983CF38), /* 10^155 */
+	UINT64_C(0x952AB45CFA97A0B2), UINT64_C(0xDD945A747BF26183), /* 10^156 */
+	UINT64_C(0xBA756174393D88DF), UINT64_C(0x94F971119AEEF9E4), /* 10^157 */
+	UINT64_C(0xE912B9D1478CEB17), UINT64_C(0x7A37CD5601AAB85D), /* 10^158 */
+	UINT64_C(0x91ABB422CCB812EE), UINT64_C(0xAC62E055C10AB33A), /* 10^159 */
+	UINT64_C(0xB616A12B7FE617AA), UINT64_C(0x577B986B314D6009), /* 10^160 */
+	UINT64_C(0xE39C49765FDF9D94), UINT64_C(0xED5A7E85FDA0B80B), /* 10^161 */
+	UINT64_C(0x8E41ADE9FBEBC27D), UINT64_C(0x14588F13BE847307), /* 10^162 */
+	UINT64_C(0xB1D219647AE6B31C), UINT64_C(0x596EB2D8AE258FC8), /* 10^163 */
+	UINT64_C(0xDE469FBD99A05FE3), UINT64_C(0x6FCA5F8ED9AEF3BB), /* 10^164 */
+	UINT64_C(0x8AEC23D680043BEE), UINT64_C(0x25DE7BB9480D5854), /* 10^165 */
+	UINT64_C(0xADA72CCC20054AE9), UINT64_C(0xAF561AA79A10AE6A), /* 10^166 */
+	UINT64_C(0xD910F7FF28069DA4), UINT64_C(0x1B2BA1518094DA04), /* 10^167 */
+	UINT64_C(0x87AA9AFF79042286), UINT64_C(0x90FB44D2F05D0842), /* 10^168 */
+	UINT64_C(0xA99541BF57452B28), UINT64_C(0x353A1607AC744A53), /* 10^169 */
+	UINT64_C(0xD3FA922F2D1675F2), UINT64_C(0x42889B8997915CE8), /* 10^170 */
+	UINT64_C(0x847C9B5D7C2E09B7), UINT64_C(0x69956135FEBADA11), /* 10^171 */
+	UINT64_C(0xA59BC234DB398C25), UINT64_C(0x43FAB9837E699095), /* 10^172 */
+	UINT64_C(0xCF02B2C21207EF2E), UINT64_C(0x94F967E45E03F4BB), /* 10^173 */
+	UINT64_C(0x8161AFB94B44F57D), UINT64_C(0x1D1BE0EEBAC278F5), /* 10^174 */
+	UINT64_C(0xA1BA1BA79E1632DC), UINT64_C(0x6462D92A69731732), /* 10^175 */
+	UINT64_C(0xCA28A291859BBF93), UINT64_C(0x7D7B8F7503CFDCFE), /* 10^176 */
+	UINT64_C(0xFCB2CB35E702AF78), UINT64_C(0x5CDA735244C3D43E), /* 10^177 */
+	UINT64_C(0x9DEFBF01B061ADAB), UINT64_C(0x3A0888136AFA64A7), /* 10^178 */
+	UINT64_C(0xC56BAEC21C7A1916), UINT64_C(0x088AAA1845B8FDD0), /* 10^179 */
+	UINT64_C(0xF6C69A72A3989F5B), UINT64_C(0x8AAD549E57273D45), /* 10^180 */
+	UINT64_C(0x9A3C2087A63F6399), UINT64_C(0x36AC54E2F678864B), /* 10^181 */
+	UINT64_C(0xC0CB28A98FCF3C7F), UINT64_C(0x84576A1BB416A7DD), /* 10^182 */
+	UINT64_C(0xF0FDF2D3F3C30B9F), UINT64_C(0x656D44A2A11C51D5), /* 10^183 */
+	UINT64_C(0x969EB7C47859E743), UINT64_C(0x9F644AE5A4B1B325), /* 10^184 */
+	UINT64_C(0xBC4665B596706114), UINT64_C(0x873D5D9F0DDE1FEE), /* 10^185 */
+	UINT64_C(0xEB57FF22FC0C7959), UINT64_C(0xA90CB506D155A7EA), /* 10^186 */
+	UINT64_C(0x9316FF75DD87CBD8), UINT64_C(0x09A7F12442D588F2), /* 10^187 */
+	UINT64_C(0xB7DCBF5354E9BECE), UINT64_C(0x0C11ED6D538AEB2F), /* 10^188 */
+	UINT64_C(0xE5D3EF282A242E81), UINT64_C(0x8F1668C8A86DA5FA), /* 10^189 */
+	UINT64_C(0x8FA475791A569D10), UINT64_C(0xF96E017D694487BC), /* 10^190 */
+	UINT64_C(0xB38D92D760EC4455), UINT64_C(0x37C981DCC395A9AC), /* 10^191 */
+	UINT64_C(0xE070F78D3927556A), UINT64_C(0x85BBE253F47B1417), /* 10^192 */
+	UINT64_C(0x8C469AB843B89562), UINT64_C(0x93956D7478CCEC8E), /* 10^193 */
+	UINT64_C(0xAF58416654A6BABB), UINT64_C(0x387AC8D1970027B2), /* 10^194 */
+	UINT64_C(0xDB2E51BFE9D0696A), UINT64_C(0x06997B05FCC0319E), /* 10^195 */
+	UINT64_C(0x88FCF317F22241E2), UINT64_C(0x441FECE3BDF81F03), /* 10^196 */
+	UINT64_C(0xAB3C2FDDEEAAD25A), UINT64_C(0xD527E81CAD7626C3), /* 10^197 */
+	UINT64_C(0xD60B3BD56A5586F1), UINT64_C(0x8A71E223D8D3B074), /* 10^198 */
+	UINT64_C(0x85C7056562757456), UINT64_C(0xF6872D5667844E49), /* 10^199 */
+	UINT64_C(0xA738C6BEBB12D16C), UINT64_C(0xB428F8AC016561DB), /* 10^200 */
+	UINT64_C(0xD106F86E69D785C7), UINT64_C(0xE13336D701BEBA52), /* 10^201 */
+	UINT64_C(0x82A45B450226B39C), UINT64_C(0xECC0024661173473), /* 10^202 */
+	UINT64_C(0xA34D721642B06084), UINT64_C(0x27F002D7F95D0190), /* 10^203 */
+	UINT64_C(0xCC20CE9BD35C78A5), UINT64_C(0x31EC038DF7B441F4), /* 10^204 */
+	UINT64_C(0xFF290242C83396CE), UINT64_C(0x7E67047175A15271), /* 10^205 */
+	UINT64_C(0x9F79A169BD203E41), UINT64_C(0x0F0062C6E984D386), /* 10^206 */
+	UINT64_C(0xC75809C42C684DD1), UINT64_C(0x52C07B78A3E60868), /* 10^207 */
+	UINT64_C(0xF92E0C3537826145), UINT64_C(0xA7709A56CCDF8A82), /* 10^208 */
+	UINT64_C(0x9BBCC7A142B17CCB), UINT64_C(0x88A66076400BB691), /* 10^209 */
+	UINT64_C(0xC2ABF989935DDBFE), UINT64_C(0x6ACFF893D00EA435), /* 10^210 */
+	UINT64_C(0xF356F7EBF83552FE), UINT64_C(0x0583F6B8C4124D43), /* 10^211 */
+	UINT64_C(0x98165AF37B2153DE), UINT64_C(0xC3727A337A8B704A), /* 10^212 */
+	UINT64_C(0xBE1BF1B059E9A8D6), UINT64_C(0x744F18C0592E4C5C), /* 10^213 */
+	UINT64_C(0xEDA2EE1C7064130C), UINT64_C(0x1162DEF06F79DF73), /* 10^214 */
+	UINT64_C(0x9485D4D1C63E8BE7), UINT64_C(0x8ADDCB5645AC2BA8), /* 10^215 */
+	UINT64_C(0xB9A74A0637CE2EE1), UINT64_C(0x6D953E2BD7173692), /* 10^216 */
+	UINT64_C(0xE8111C87C5C1BA99), UINT64_C(0xC8FA8DB6CCDD0437), /* 10^217 */
+	UINT64_C(0x910AB1D4DB9914A0), UINT64_C(0x1D9C9892400A22A2), /* 10^218 */
+	UINT64_C(0xB54D5E4A127F59C8), UINT64_C(0x2503BEB6D00CAB4B), /* 10^219 */
+	UINT64_C(0xE2A0B5DC971F303A), UINT64_C(0x2E44AE64840FD61D), /* 10^220 */
+	UINT64_C(0x8DA471A9DE737E24), UINT64_C(0x5CEAECFED289E5D2), /* 10^221 */
+	UINT64_C(0xB10D8E1456105DAD), UINT64_C(0x7425A83E872C5F47), /* 10^222 */
+	UINT64_C(0xDD50F1996B947518), UINT64_C(0xD12F124E28F77719), /* 10^223 */
+	UINT64_C(0x8A5296FFE33CC92F), UINT64_C(0x82BD6B70D99AAA6F), /* 10^224 */
+	UINT64_C(0xACE73CBFDC0BFB7B), UINT64_C(0x636CC64D1001550B), /* 10^225 */
+	UINT64_C(0xD8210BEFD30EFA5A), UINT64_C(0x3C47F7E05401AA4E), /* 10^226 */
+	UINT64_C(0x8714A775E3E95C78), UINT64_C(0x65ACFAEC34810A71), /* 10^227 */
+	UINT64_C(0xA8D9D1535CE3B396), UINT64_C(0x7F1839A741A14D0D), /* 10^228 */
+	UINT64_C(0xD31045A8341CA07C), UINT64_C(0x1EDE48111209A050), /* 10^229 */
+	UINT64_C(0x83EA2B892091E44D), UINT64_C(0x934AED0AAB460432), /* 10^230 */
+	UINT64_C(0xA4E4B66B68B65D60), UINT64_C(0xF81DA84D5617853F), /* 10^231 */
+	UINT64_C(0xCE1DE40642E3F4B9), UINT64_C(0x36251260AB9D668E), /* 10^232 */
+	UINT64_C(0x80D2AE83E9CE78F3), UINT64_C(0xC1D72B7C6B426019), /* 10^233 */
+	UINT64_C(0xA1075A24E4421730), UINT64_C(0xB24CF65B8612F81F), /* 10^234 */
+	UINT64_C(0xC94930AE1D529CFC), UINT64_C(0xDEE033F26797B627), /* 10^235 */
+	UINT64_C(0xFB9B7CD9A4A7443C), UINT64_C(0x169840EF017DA3B1), /* 10^236 */
+	UINT64_C(0x9D412E0806E88AA5), UINT64_C(0x8E1F289560EE864E), /* 10^237 */
+	UINT64_C(0xC491798A08A2AD4E), UINT64_C(0xF1A6F2BAB92A27E2), /* 10^238 */
+	UINT64_C(0xF5B5D7EC8ACB58A2), UINT64_C(0xAE10AF696774B1DB), /* 10^239 */
+	UINT64_C(0x9991A6F3D6BF1765), UINT64_C(0xACCA6DA1E0A8EF29), /* 10^240 */
+	UINT64_C(0xBFF610B0CC6EDD3F), UINT64_C(0x17FD090A58D32AF3), /* 10^241 */
+	UINT64_C(0xEFF394DCFF8A948E), UINT64_C(0xDDFC4B4CEF07F5B0), /* 10^242 */
+	UINT64_C(0x95F83D0A1FB69CD9), UINT64_C(0x4ABDAF101564F98E), /* 10^243 */
+	UINT64_C(0xBB764C4CA7A4440F), UINT64_C(0x9D6D1AD41ABE37F1), /* 10^244 */
+	UINT64_C(0xEA53DF5FD18D5513), UINT64_C(0x84C86189216DC5ED), /* 10^245 */
+	UINT64_C(0x92746B9BE2F8552C), UINT64_C(0x32FD3CF5B4E49BB4), /* 10^246 */
+	UINT64_C(0xB7118682DBB66A77), UINT64_C(0x3FBC8C33221DC2A1), /* 10^247 */
+	UINT64_C(0xE4D5E82392A40515), UINT64_C(0x0FABAF3FEAA5334A), /* 10^248 */
+	UINT64_C(0x8F05B1163BA6832D), UINT64_C(0x29CB4D87F2A7400E), /* 10^249 */
+	UINT64_C(0xB2C71D5BCA9023F8), UINT64_C(0x743E20E9EF511012), /* 10^250 */
+	UINT64_C(0xDF78E4B2BD342CF6), UINT64_C(0x914DA9246B255416), /* 10^251 */
+	UINT64_C(0x8BAB8EEFB6409C1A), UINT64_C(0x1AD089B6C2F7548E), /* 10^252 */
+	UINT64_C(0xAE9672ABA3D0C320), UINT64_C(0xA184AC2473B529B1), /* 10^253 */
+	UINT64_C(0xDA3C0F568CC4F3E8), UINT64_C(0xC9E5D72D90A2741E), /* 10^254 */
+	UINT64_C(0x8865899617FB1871), UINT64_C(0x7E2FA67C7A658892), /* 10^255 */
+	UINT64_C(0xAA7EEBFB9DF9DE8D), UINT64_C(0xDDBB901B98FEEAB7), /* 10^256 */
+	UINT64_C(0xD51EA6FA85785631), UINT64_C(0x552A74227F3EA565), /* 10^257 */
+	UINT64_C(0x8533285C936B35DE), UINT64_C(0xD53A88958F87275F), /* 10^258 */
+	UINT64_C(0xA67FF273B8460356), UINT64_C(0x8A892ABAF368F137), /* 10^259 */
+	UINT64_C(0xD01FEF10A657842C), UINT64_C(0x2D2B7569B0432D85), /* 10^260 */
+	UINT64_C(0x8213F56A67F6B29B), UINT64_C(0x9C3B29620E29FC73), /* 10^261 */
+	UINT64_C(0xA298F2C501F45F42), UINT64_C(0x8349F3BA91B47B8F), /* 10^262 */
+	UINT64_C(0xCB3F2F7642717713), UINT64_C(0x241C70A936219A73), /* 10^263 */
+	UINT64_C(0xFE0EFB53D30DD4D7), UINT64_C(0xED238CD383AA0110), /* 10^264 */
+	UINT64_C(0x9EC95D1463E8A506), UINT64_C(0xF4363804324A40AA), /* 10^265 */
+	UINT64_C(0xC67BB4597CE2CE48), UINT64_C(0xB143C6053EDCD0D5), /* 10^266 */
+	UINT64_C(0xF81AA16FDC1B81DA), UINT64_C(0xDD94B7868E94050A), /* 10^267 */
+	UINT64_C(0x9B10A4E5E9913128), UINT64_C(0xCA7CF2B4191C8326), /* 10^268 */
+	UINT64_C(0xC1D4CE1F63F57D72), UINT64_C(0xFD1C2F611F63A3F0), /* 10^269 */
+	UINT64_C(0xF24A01A73CF2DCCF), UINT64_C(0xBC633B39673C8CEC), /* 10^270 */
+	UINT64_C(0x976E41088617CA01), UINT64_C(0xD5BE0503E085D813), /* 10^271 */
+	UINT64_C(0xBD49D14AA79DBC82), UINT64_C(0x4B2D8644D8A74E18), /* 10^272 */
+	UINT64_C(0xEC9C459D51852BA2), UINT64_C(0xDDF8E7D60ED1219E), /* 10^273 */
+	UINT64_C(0x93E1AB8252F33B45), UINT64_C(0xCABB90E5C942B503), /* 10^274 */
+	UINT64_C(0xB8DA1662E7B00A17), UINT64_C(0x3D6A751F3B936243), /* 10^275 */
+	UINT64_C(0xE7109BFBA19C0C9D), UINT64_C(0x0CC512670A783AD4), /* 10^276 */
+	UINT64_C(0x906A617D450187E2), UINT64_C(0x27FB2B80668B24C5), /* 10^277 */
+	UINT64_C(0xB484F9DC9641E9DA), UINT64_C(0xB1F9F660802DEDF6), /* 10^278 */
+	UINT64_C(0xE1A63853BBD26451), UINT64_C(0x5E7873F8A0396973), /* 10^279 */
+	UINT64_C(0x8D07E33455637EB2), UINT64_C(0xDB0B487B6423E1E8), /* 10^280 */
+	UINT64_C(0xB049DC016ABC5E5F), UINT64_C(0x91CE1A9A3D2CDA62), /* 10^281 */
+	UINT64_C(0xDC5C5301C56B75F7), UINT64_C(0x7641A140CC7810FB), /* 10^282 */
+	UINT64_C(0x89B9B3E11B6329BA), UINT64_C(0xA9E904C87FCB0A9D), /* 10^283 */
+	UINT64_C(0xAC2820D9623BF429), UINT64_C(0x546345FA9FBDCD44), /* 10^284 */
+	UINT64_C(0xD732290FBACAF133), UINT64_C(0xA97C177947AD4095), /* 10^285 */
+	UINT64_C(0x867F59A9D4BED6C0), UINT64_C(0x49ED8EABCCCC485D), /* 10^286 */
+	UINT64_C(0xA81F301449EE8C70), UINT64_C(0x5C68F256BFFF5A74), /* 10^287 */
+	UINT64_C(0xD226FC195C6A2F8C), UINT64_C(0x73832EEC6FFF3111), /* 10^288 */
+	UINT64_C(0x83585D8FD9C25DB7), UINT64_C(0xC831FD53C5FF7EAB), /* 10^289 */
+	UINT64_C(0xA42E74F3D032F525), UINT64_C(0xBA3E7CA8B77F5E55), /* 10^290 */
+	UINT64_C(0xCD3A1230C43FB26F), UINT64_C(0x28CE1BD2E55F35EB), /* 10^291 */
+	UINT64_C(0x80444B5E7AA7CF85), UINT64_C(0x7980D163CF5B81B3), /* 10^292 */
+	UINT64_C(0xA0555E361951C366), UINT64_C(0xD7E105BCC332621F), /* 10^293 */
+	UINT64_C(0xC86AB5C39FA63440), UINT64_C(0x8DD9472BF3FEFAA7), /* 10^294 */
+	UINT64_C(0xFA856334878FC150), UINT64_C(0xB14F98F6F0FEB951), /* 10^295 */
+	UINT64_C(0x9C935E00D4B9D8D2), UINT64_C(0x6ED1BF9A569F33D3), /* 10^296 */
+	UINT64_C(0xC3B8358109E84F07), UINT64_C(0x0A862F80EC4700C8), /* 10^297 */
+	UINT64_C(0xF4A642E14C6262C8), UINT64_C(0xCD27BB612758C0FA), /* 10^298 */
+	UINT64_C(0x98E7E9CCCFBD7DBD), UINT64_C(0x8038D51CB897789C), /* 10^299 */
+	UINT64_C(0xBF21E44003ACDD2C), UINT64_C(0xE0470A63E6BD56C3), /* 10^300 */
+	UINT64_C(0xEEEA5D5004981478), UINT64_C(0x1858CCFCE06CAC74), /* 10^301 */
+	UINT64_C(0x95527A5202DF0CCB), UINT64_C(0x0F37801E0C43EBC8), /* 10^302 */
+	UINT64_C(0xBAA718E68396CFFD), UINT64_C(0xD30560258F54E6BA), /* 10^303 */
+	UINT64_C(0xE950DF20247C83FD), UINT64_C(0x47C6B82EF32A2069), /* 10^304 */
+	UINT64_C(0x91D28B7416CDD27E), UINT64_C(0x4CDC331D57FA5441), /* 10^305 */
+	UINT64_C(0xB6472E511C81471D), UINT64_C(0xE0133FE4ADF8E952), /* 10^306 */
+	UINT64_C(0xE3D8F9E563A198E5), UINT64_C(0x58180FDDD97723A6), /* 10^307 */
+	UINT64_C(0x8E679C2F5E44FF8F), UINT64_C(0x570F09EAA7EA7648), /* 10^308 */
+	UINT64_C(0xB201833B35D63F73), UINT64_C(0x2CD2CC6551E513DA), /* 10^309 */
+	UINT64_C(0xDE81E40A034BCF4F), UINT64_C(0xF8077F7EA65E58D1), /* 10^310 */
+	UINT64_C(0x8B112E86420F6191), UINT64_C(0xFB04AFAF27FAF782), /* 10^311 */
+	UINT64_C(0xADD57A27D29339F6), UINT64_C(0x79C5DB9AF1F9B563), /* 10^312 */
+	UINT64_C(0xD94AD8B1C7380874), UINT64_C(0x18375281AE7822BC), /* 10^313 */
+	UINT64_C(0x87CEC76F1C830548), UINT64_C(0x8F2293910D0B15B5), /* 10^314 */
+	UINT64_C(0xA9C2794AE3A3C69A), UINT64_C(0xB2EB3875504DDB22), /* 10^315 */
+	UINT64_C(0xD433179D9C8CB841), UINT64_C(0x5FA60692A46151EB), /* 10^316 */
+	UINT64_C(0x849FEEC281D7F328), UINT64_C(0xDBC7C41BA6BCD333), /* 10^317 */
+	UINT64_C(0xA5C7EA73224DEFF3), UINT64_C(0x12B9B522906C0800), /* 10^318 */
+	UINT64_C(0xCF39E50FEAE16BEF), UINT64_C(0xD768226B34870A00), /* 10^319 */
+	UINT64_C(0x81842F29F2CCE375), UINT64_C(0xE6A1158300D46640), /* 10^320 */
+	UINT64_C(0xA1E53AF46F801C53), UINT64_C(0x60495AE3C1097FD0), /* 10^321 */
+	UINT64_C(0xCA5E89B18B602368), UINT64_C(0x385BB19CB14BDFC4), /* 10^322 */
+	UINT64_C(0xFCF62C1DEE382C42), UINT64_C(0x46729E03DD9ED7B5), /* 10^323 */
+	UINT64_C(0x9E19DB92B4E31BA9), UINT64_C(0x6C07A2C26A8346D1), /* 10^324 */
 };
-
-#undef XRT_NUMBER_U64
-
 #endif
-
 #endif
 #endif
 
@@ -53345,6 +53849,32 @@ static inline void __xrtWsHandshakeWrap(
 #if defined(XRT_FEATURE_CRYPTO_CORE)
 #ifndef XRT_INTERNAL_CRYPTO_H
 #define XRT_INTERNAL_CRYPTO_H
+
+/*
+ * MIT notices for the BearSSL-derived AES, GHASH and int31 code and
+ * the STROBE-derived 25519 field arithmetic maintained in XRT.
+ *
+ * Copyright (c) 2016 Thomas Pornin <pornin@bolet.org>
+ * Copyright (c) 2015-2016 Cryptography Research, Inc.
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ * THE SOFTWARE.
+ */
 
 
 /* Verification decisions are values, not allocated diagnostics. ERROR is
@@ -54764,6 +55294,14 @@ xwsstream* __xrtWsStreamCreate(xnetworker* pWorker,__xrt_ws_transport Kind,
 
 #if defined(XRT_FEATURE_TLS)
 
+#if defined(XRT_FEATURE_TLS_RESUME)
+bool __xrtTlsResumeInfo(const xtlsresume* pResume, xtlsresumeinfo* pInfo);
+#endif
+#if defined(XRT_FEATURE_TLS_CLIENT_RESUME) && defined(XRT_FEATURE_TLS_CLIENT_AUTH)
+uint64 __xrtTlsResumeLocalId(const xtlsresume* pResume);
+void __xrtTlsResumeBindLocal(xtlsresume* pResume, uint64 iLocalId);
+#endif
+
 /* Optional peer ownership is private to client resumption. Keeping the owner
  * opaque here lets the base credential implementation remain independent of
  * client/session layouts, and absent entirely from resume-only builds. */
@@ -55878,6 +56416,9 @@ typedef struct xtlsclientauthstate xtlsclientauthstate;
 
 #define XTLS_CLIENT_SECRET_MAX_SIZE 48u
 
+xtlssession* __xrtTlsClientCreate(const xtlsclientconfig* pConfig, xnetbufpool* pPool,
+	uint64 iLocalId, bool bPostAuth);
+
 /* 客户端内部步骤不进入公开 ABI。 */
 typedef enum xtlsclientstep {
 	XTLS_CLIENT_WAIT_SERVER_HELLO = 1,
@@ -55985,6 +56526,9 @@ typedef struct xtlsclientstate {
 	#if defined(XRT_FEATURE_TLS_CLIENT_VERIFY)
 		/* Use existing alignment padding before the shared-object pointers. */
 		bool CertificateRequested;
+		#if defined(XRT_FEATURE_TLS_CLIENT_AUTH)
+			bool PostHandshakeAuth;
+		#endif
 		xtlsverifier* Verifier;
 		xtlsclientpeer* Peer;
 	#endif
@@ -56714,6 +57258,9 @@ typedef bool (*__xrttlsidentitysignproc)(
 /* 身份使用一块紧凑存储保存对象、证书视图、证书 DER 和可选私钥。 */
 struct xtlsidentity {
 	volatile int32 RefCount;
+	#if defined(XRT_FEATURE_TLS_CLIENT_AUTH) && defined(XRT_FEATURE_TLS_CLIENT_RESUME)
+		uint64 LocalId;
+	#endif
 	size_t AllocationSize;
 	size_t CertificateCount;
 	size_t ExtraOffset;
@@ -61506,19 +62053,6 @@ static inline void __xrtWsUpgradeFieldRead(
 
 
 
-/* 按大小写敏感规则比较协议文本。 */
-static inline bool __xrtWsUpgradeTextEqual(
-	xstrview Left,
-	xstrview Right
-)
-{
-	return (Left.Size == Right.Size) &&
-		((Left.Size == 0) ||
-		 (memcmp(Left.Data, Right.Data, Left.Size) == 0));
-}
-
-
-
 #if defined(XRT_FEATURE_WEBSOCKET_UPGRADE_DEFLATE)
 
 /* 服务端从重复扩展字段中协商唯一的 permessage-deflate。 */
@@ -61848,7 +62382,16 @@ typedef struct xtlsclientauthcertificate {
 	bool Anchor;
 } xtlsclientauthcertificate;
 
+/* Only appended to the allocation of an opted-in TLS 1.3 client. */
+typedef struct xtlsclientpostauth {
+	size_t Count;
+	size_t PendingConsumed;
+	bool Proof;
+	uint8 Contexts[XTLS_CLIENT_AUTH_POST_MAX][32];
+} xtlsclientpostauth;
+
 struct xtlsclientauthstate {
+	xtlsclientpostauth* Post;
 	xtlsidentity* Identity;
 	xtlscertificateentry* Entries;
 	xtlsclientauthcertificate* Certificates;
@@ -61883,7 +62426,7 @@ bool __xrtTlsClientAuthTranscriptReserve12(xtlsclientauthstate* pAuth, size_t iS
 void __xrtTlsClientAuthTranscriptClear(xtlsclientauthstate* pAuth);
 size_t __xrtTlsClientAuthCertificateSize(const xtlsclientstate* pState);
 bool __xrtTlsClientAuthCertificateEncode(
-	const xtlsclientstate* pState, void* pOutput, size_t iCapacity
+	const xtlsclientstate* pState, xbytesview Context, void* pOutput, size_t iCapacity
 );
 bool __xrtTlsClientAuthVerifyEncode(
 	const xtlsclientstate* pState, xbytesview Content,
@@ -64231,6 +64774,55 @@ bool __xrtTextValueFileWriteAll(
 
 
 
+#if defined(XRT_FEATURE_JSON_READ) || defined(XRT_FEATURE_XLON_READ)
+
+/* 共享解析器在发出容器开始事件前检查深度上限。只有 [0, Depth) 已初始化。
+ * 分开保存指针与标志，避免每层的对齐填充。只有 KEEP 丢弃的子树独立持有引用。 */
+typedef struct xtextdomstack {
+	size_t Depth;
+	xvalue* Values[XRT_VALUE_DEPTH_MAX];
+	bool Owned[XRT_VALUE_DEPTH_MAX];
+} xtextdomstack;
+
+static inline xvalue* __xrtTextDomParent(const xtextdomstack* pStack, size_t iDepth)
+{
+	return iDepth && iDepth == pStack->Depth ? pStack->Values[iDepth - 1u] : NULL;
+}
+
+static inline void __xrtTextDomPush(xtextdomstack* pStack, xvalue* pValue, bool bOwned)
+{
+	pStack->Values[pStack->Depth] = pValue;
+	pStack->Owned[pStack->Depth] = bOwned;
+	++pStack->Depth;
+}
+
+static inline bool __xrtTextDomPop(xtextdomstack* pStack, size_t iDepth)
+{
+	if ( !pStack->Depth || iDepth != pStack->Depth - 1u ) {
+		return false;
+	}
+	--pStack->Depth;
+	if ( pStack->Owned[iDepth] ) {
+		xrtValueRelease(pStack->Values[iDepth]);
+	}
+	return true;
+}
+
+/* 失败时保持从外到内释放独立子树、最后释放根的顺序。 */
+static inline void __xrtTextDomCleanup(const xtextdomstack* pStack, xvalue* pRoot)
+{
+	for ( size_t i = 0; i < pStack->Depth; ++i ) {
+		if ( pStack->Owned[i] ) {
+			xrtValueRelease(pStack->Values[i]);
+		}
+	}
+	xrtValueRelease(pRoot);
+}
+
+#endif
+
+
+
 #if defined(XRT_FEATURE_JSON_SCAN) || defined(XRT_FEATURE_XLON_SCAN)
 
 /* 文本值读取器支持严格 JSON，以及由 XLON 显式开启的类型标签。 */
@@ -64445,25 +65037,36 @@ typedef bool (*xtextvaluewriteproc)(xbytesview Data, ptr pUserData);
 typedef void (*xtextvaluewriteerrorproc)(
 	xerrkind Kind,
 	xtextvaluewriteerror Code,
-	cstr sMessage,
-	ptr pUserData
+	cstr sMessage
 );
 
 
 
-/* 共享增量写入器不暴露布局。 */
-typedef struct xtextvaluewriter xtextvaluewriter;
+/* 共享 writer 保存输出、帧栈、资源预算和回调重入状态。 */
+typedef struct xtextvaluewriter {
+	xtextvaluewriteconfig Config;
+	xtextvaluewriteproc Write;
+	ptr WriteData;
+	xtextvaluewriteerrorproc Error;
+	xbuffer Output;
+	xbuffer Frames;
+	size_t Written;
+	bool RootWritten;
+	bool Finished;
+	bool Failed;
+	bool Busy;
+	bool Taken;
+} xtextvaluewriter;
 
 
 
-/* 创建内存或同步 sink 写入器。 */
-xtextvaluewriter* __xrtTextValueWriterCreate(
-	const xtextvaluewriteconfig* pConfig,
+/* 由格式层提供存储和已验证的配置。 */
+void __xrtTextValueWriterInit(
+	xtextvaluewriter* pWriter,
+	xtextvaluewriteconfig Config,
 	xtextvaluewriteproc pWrite,
 	ptr pWriteData,
-	bool bMemory,
-	xtextvaluewriteerrorproc pError,
-	ptr pErrorData
+	xtextvaluewriteerrorproc pError
 );
 
 
@@ -64553,7 +65156,7 @@ void __xrtTextValueWriterPoison(xtextvaluewriter* pWriter);
 /* 完成、移交内存结果和销毁 writer。 */
 bool __xrtTextValueWriterFinish(xtextvaluewriter* pWriter);
 str __xrtTextValueWriterTake(xtextvaluewriter* pWriter, size_t* pSize);
-bool __xrtTextValueWriterFree(xtextvaluewriter* pWriter);
+bool __xrtTextValueWriterUnit(xtextvaluewriter* pWriter);
 
 #endif
 
@@ -65779,6 +66382,8 @@ bool __xrtSignalPlatformRaise(uint32 iSlot, int* pSystemCode);
 #define XRT_INTERNAL_PROCESS_H
 
 
+#if defined(XRT_FEATURE_PROCESS_RUN)
+#endif
 
 #if !defined(_WIN32) && !defined(_WIN64)
 	#include <sys/types.h>
@@ -65804,6 +66409,7 @@ struct xprocess {
 	xerror* Error;
 	bool NewGroup;
 	bool Terminal;
+	bool CaptureIo; /* Private Run/Pipeline parent endpoints; never exposed to callers. */
 	#if defined(XRT_FEATURE_PROCESS_FUTURE)
 		xfuture* WaitFuture;
 		xpromise* WaitPromise;
@@ -65839,6 +66445,87 @@ void __xrtProcessErrorSet(
 );
 
 
+
+#if defined(XRT_FEATURE_PROCESS_RUN)
+/* One level-triggered cancellation source for all pumps of a collector. It
+ * remains live until every transfer and the cancel registration have retired. */
+#define XRT_PROCESS_IO_TOKEN_CHECK_MS 100
+typedef struct xprocessruniowake {
+	xcancel* Cancel;
+	xcancelwatch* Watch;
+	#if defined(_WIN32) || defined(_WIN64)
+		HANDLE Event;
+	#else
+		int Fds[2];
+	#endif
+} xprocessruniowake;
+
+xprocess* __xrtProcessSpawnCapture(const xprocessconfig* pConfig);
+#if (defined(_WIN32) || defined(_WIN64)) && defined(XRT_FEATURE_PROCESS_TERMINAL)
+	void __xrtProcessCaptureTerminalRetire(xprocess* pProcess);
+#endif
+bool __xrtProcessRunIoWakeInit(xprocessruniowake* pWake);
+void __xrtProcessRunIoWakeSignal(xprocessruniowake* pWake);
+void __xrtProcessRunIoWakeUnit(xprocessruniowake* pWake);
+
+/* Both backends check the absolute deadline and cancel source while waiting.
+ * XWAIT_OK with zero count is EOF; stdin peer closure is XWAIT_CLOSED.
+ * Count can also report bytes completed concurrently with timeout/cancel. */
+xwaitresult __xrtProcessRunTransfer(xprocess* pProcess, xprocessstream Stream,
+	void* pRead, const void* pWrite, size_t iSize, size_t* pCount,
+	xprocessruniowake* pWake, double Deadline);
+
+static inline xwaitresult __xrtProcessRunIoBudget(xprocessruniowake* pWake,
+	double Deadline, int64* pRemaining)
+{
+	if ( xrtCancelRequested(pWake->Cancel) ) return XWAIT_CANCELLED;
+	*pRemaining = __xrtWaitRemaining(Deadline);
+	if ( *pRemaining < XRT_WAIT_FOREVER ) return XWAIT_ERROR;
+	return *pRemaining == 0 ? XWAIT_TIMEOUT : XWAIT_OK;
+}
+
+/* Validate before consulting cancellation or acquiring any resources. */
+static inline bool __xrtProcessRunValidateWait(int64 iTimeout, int64 iGrace, cstr sOp)
+{
+	if ( iTimeout < XRT_WAIT_FOREVER ) {
+		__xrtWaitInvalid();
+		return false;
+	}
+	if ( iGrace < 0 ) {
+		__xrtProcessErrorSet(XERR_ARGUMENT, XPROCESS_ERROR_CONFIG, sOp,
+			"process stop grace must be nonnegative", 0);
+		return false;
+	}
+	return true;
+}
+
+/* Use one monotonic sample for both the deadline and the reported duration. */
+static inline bool __xrtProcessRunDeadline(int64 iTimeout, double* pStart, double* pLimit)
+{
+	*pStart = xrtTimer();
+	if ( !isfinite(*pStart) ) {
+		return false; /* Preserve xrtTimer's error. */
+	}
+	if ( iTimeout == XRT_WAIT_FOREVER ) {
+		*pLimit = INFINITY;
+	} else if ( iTimeout == 0 ) {
+		*pLimit = *pStart;
+	} else {
+		double iSeconds = (double)(iTimeout / 1000) + (double)(iTimeout % 1000) * 0.001;
+		*pLimit = nextafter(*pStart + iSeconds, INFINITY);
+	}
+	return true;
+}
+#endif
+
+
+
+#if (defined(_WIN32) || defined(_WIN64)) && \
+	(defined(XRT_FEATURE_PROCESS_RUN) || defined(XRT_FEATURE_PROCESS_PIPE))
+/* Parent end is overlapped; child/ConPTY end is synchronous. No inheritance
+ * until the spawn path explicitly opts the child end in. */
+bool __xrtProcessWinPipePair(bool bParentReads, HANDLE* pRead, HANDLE* pWrite);
+#endif
 
 /* 平台启动只在全部子进程资源就绪后把句柄提交给对象。 */
 bool __xrtProcessPlatformSpawn(
@@ -65950,6 +66637,15 @@ bool __xrtProcessCaptureAppend(
 );
 
 
+
+/* Arm the collector's level-triggered I/O wake source. Unwatch before
+ * destroying it, after all pumps have retired. */
+bool __xrtProcessRunIoInit(xprocessruniowake* pWake, xcancel* pCancel);
+void __xrtProcessRunIoUnit(xprocessruniowake* pWake);
+void __xrtProcessRunIoStopped(xmutex* pLock, xwaitresult* pFirst,
+	xcancel* pCancel, xwaitresult Result);
+bool __xrtProcessRunWaitThread(xthread* pThread);
+bool __xrtProcessRunJoinPump(xthread** ppThread);
 
 /* 对单个仍在运行的进程执行 Interrupt、Terminate、KillTree 分级停止。 */
 bool __xrtProcessRunStop(
@@ -67299,10 +67995,9 @@ static int32 __xrtRefRetainUnfenced(volatile int32* pCount)
 				return -1;
 			}
 			iNext = iOld + 1;
-			if ( __xrtAtomicRefCompareExchange(pCount, iNext, iOld) == iOld ) {
-				return iNext;
-			}
-			iOld = __xrtAtomicRefLoad(pCount);
+			int32 iActual = __xrtAtomicRefCompareExchange(pCount, iNext, iOld);
+			if ( iActual == iOld ) return iNext;
+			iOld = iActual;
 		}
 	#endif
 }
@@ -67336,10 +68031,9 @@ static int32 __xrtRefReleaseUnfenced(volatile int32* pCount)
 				return -1;
 			}
 			iNext = iOld - 1;
-			if ( __xrtAtomicRefCompareExchange(pCount, iNext, iOld) == iOld ) {
-				return iNext;
-			}
-			iOld = __xrtAtomicRefLoad(pCount);
+			int32 iActual = __xrtAtomicRefCompareExchange(pCount, iNext, iOld);
+			if ( iActual == iOld ) return iNext;
+			iOld = iActual;
 		}
 	#endif
 }
@@ -67896,7 +68590,7 @@ static xallocator __xrtAllocator = {
 	__xrtSystemRealloc,
 	__xrtSystemFree
 };
-static bool __xrtAllocatorLocked = false;
+static volatile int32 __xrtAllocatorLocked;
 #if defined(__TINYC__) && !defined(_WIN32) && !defined(_WIN64)
 static xrt_spinlock __xrtAllocatorLock = { PTHREAD_MUTEX_INITIALIZER };
 #else
@@ -67929,6 +68623,29 @@ XRT_API bool xrtSetAllocator(const xallocator* pAllocator)
 
 
 
+/* 首次申请前与 Set 串行，发布后表及上下文指针不再改变。回调始终在锁外。 */
+static inline xallocator __xrtAllocatorSnapshot(bool bFreeze)
+{
+	xallocator Allocator;
+
+	#if !defined(__TINYC__) || defined(_WIN32) || defined(_WIN64)
+		if ( __xrtMemoryLoad(&__xrtAllocatorLocked) ) return __xrtAllocator;
+	#endif
+	__xrtSpinLock(&__xrtAllocatorLock);
+	if ( bFreeze ) {
+		#if defined(__TINYC__) && !defined(_WIN32) && !defined(_WIN64)
+			__xrtAllocatorLocked = 1;
+		#else
+			__xrtMemoryPublish(&__xrtAllocatorLocked, 1);
+		#endif
+	}
+	Allocator = __xrtAllocator;
+	__xrtSpinUnlock(&__xrtAllocatorLock);
+	return Allocator;
+}
+
+
+
 /* 复制当前进程级底层分配器。 */
 XRT_API void xrtGetAllocator(xallocator* pAllocator)
 {
@@ -67937,9 +68654,7 @@ XRT_API void xrtGetAllocator(xallocator* pAllocator)
 		return;
 	}
 
-	__xrtSpinLock(&__xrtAllocatorLock);
-	*pAllocator = __xrtAllocator;
-	__xrtSpinUnlock(&__xrtAllocatorLock);
+	*pAllocator = __xrtAllocatorSnapshot(false);
 }
 
 
@@ -67950,10 +68665,7 @@ ptr __xrtBackingAlloc(size_t iSize)
 	xallocator Allocator;
 	ptr pMemory;
 
-	__xrtSpinLock(&__xrtAllocatorLock);
-	__xrtAllocatorLocked = true;
-	Allocator = __xrtAllocator;
-	__xrtSpinUnlock(&__xrtAllocatorLock);
+	Allocator = __xrtAllocatorSnapshot(true);
 	pMemory = Allocator.Alloc(Allocator.Context, iSize);
 	__xrtMemStatsRecord(XRT_MEM_STATS_OP_BACKING_ALLOC, iSize);
 	return pMemory;
@@ -67967,10 +68679,7 @@ ptr __xrtBackingRealloc(ptr pMemory, size_t iSize)
 	xallocator Allocator;
 	ptr pResult;
 
-	__xrtSpinLock(&__xrtAllocatorLock);
-	__xrtAllocatorLocked = true;
-	Allocator = __xrtAllocator;
-	__xrtSpinUnlock(&__xrtAllocatorLock);
+	Allocator = __xrtAllocatorSnapshot(true);
 	pResult = Allocator.Realloc(Allocator.Context, pMemory, iSize);
 	__xrtMemStatsRecord(XRT_MEM_STATS_OP_BACKING_REALLOC, iSize);
 	return pResult;
@@ -67984,9 +68693,7 @@ void __xrtBackingFree(ptr pMemory)
 	xallocator Allocator;
 
 	if ( pMemory != NULL ) {
-		__xrtSpinLock(&__xrtAllocatorLock);
-		Allocator = __xrtAllocator;
-		__xrtSpinUnlock(&__xrtAllocatorLock);
+		Allocator = __xrtAllocatorSnapshot(false);
 		Allocator.Free(Allocator.Context, pMemory);
 		__xrtMemStatsRecord(XRT_MEM_STATS_OP_BACKING_FREE, 0);
 	}
@@ -68009,7 +68716,14 @@ void __xrtBackingFree(ptr pMemory)
 #define XRT_HEAP_SPAN_MAX_BLOCKS	128u
 #define XRT_HEAP_CLASS_BACKING	UINT16_MAX
 #define XRT_HEAP_CACHE_LIMIT		32u
-#define XRT_HEAP_CACHE_REFILL		16u
+#if defined(XRT_HEAP_CACHE_BYTES)
+	#if XRT_HEAP_CACHE_BYTES < 0
+		#error "XRT_HEAP_CACHE_BYTES must be nonnegative"
+	#endif
+	#define XRT_HEAP_CLASS_LIMIT(c) __xrtHeap.CacheLimit[c]
+#else
+	#define XRT_HEAP_CLASS_LIMIT(c) XRT_HEAP_CACHE_LIMIT
+#endif
 
 
 
@@ -68052,11 +68766,15 @@ typedef struct xrt_heap_cache {
 
 /* 全局堆状态不再暴露到公共运行时对象。 */
 typedef struct xrt_heap_state {
-	volatile int32 InitState;
+	#if defined(XRT_HEAP_CACHE_BYTES)
+		volatile int32 InitState;
+	#endif
 	xrt_spinlock SpanLock;
 	xrt_heap_span* Spans;
 	xrt_heap_class Classes[XRT_HEAP_CLASS_COUNT];
-	uint8 SizeClass[XRT_HEAP_CLASS_CUTOFF + 1];
+	#if defined(XRT_HEAP_CACHE_BYTES)
+		uint8 CacheLimit[XRT_HEAP_CLASS_COUNT];
+	#endif
 } xrt_heap_state;
 
 
@@ -68066,7 +68784,7 @@ static xrt_heap_state __xrtHeap;
 #if defined(_WIN32) || defined(_WIN64)
 static DWORD __xrtHeapCacheTls = FLS_OUT_OF_INDEXES;
 static DWORD __xrtHeapCacheGuardTls = FLS_OUT_OF_INDEXES;
-static volatile LONG __xrtHeapCacheTlsState = 0;
+static volatile int32 __xrtHeapCacheTlsState = 0;
 static xrt_local_slot __xrtHeapCacheSlot, __xrtHeapCacheGuardSlot;
 #else
 static pthread_key_t __xrtHeapCacheTls;
@@ -68084,7 +68802,7 @@ static void __xrtHeapEnsure(void);
  * or thread ends. Budget objects themselves outlive scopes through block refs. */
 struct xallocationbudget {
 	xrt_spinlock Lock;
-	size_t Refs;
+	size_t Refs; /* 持有者及作用域。每个活动块由 Info.LiveCount 保活。 */
 	xallocationbudgetinfo Info;
 };
 #if !defined(__TINYC__)
@@ -68124,31 +68842,63 @@ static uint64 __xrtBudgetOwner(void)
 	return __xrtNativeThreadId(pthread_self());
 #endif
 }
+/* 显式引用和块引用沿用原来的合计上限。以下检查均持有额度锁。 */
+static bool __xrtBudgetCanRetain(const xallocationbudget* p)
+{
+	return p->Refs < SIZE_MAX - p->Info.LiveCount;
+}
+
+/* 释放锁之后才调用分配器。未计入块的引用和活动块都能独立保活。 */
+static void __xrtBudgetUnlockAfterDrop(xallocationbudget* p)
+{
+	bool destroy = !p->Info.LiveCount && !p->Refs;
+	__xrtSpinUnlock(&p->Lock);
+	if ( destroy ) {
+		__xrtSpinUnit(&p->Lock);
+		__xrtBackingFree(p);
+	}
+}
+
 static void __xrtBudgetDrop(xallocationbudget* p)
 {
-	if(!p)return;
-	__xrtSpinLock(&p->Lock);bool destroy=--p->Refs==0;__xrtSpinUnlock(&p->Lock);
-	if(destroy){__xrtSpinUnit(&p->Lock);__xrtBackingFree(p);}
-}
-static bool __xrtBudgetCharge(xallocationbudget* p,size_t bytes)
-{
-	if(!p)return true;
-	if(!bytes)bytes=1;
+	if ( !p ) return;
 	__xrtSpinLock(&p->Lock);
-	bool ok=bytes<=p->Info.Limit-p->Info.LiveBytes&&p->Refs<SIZE_MAX&&p->Info.LiveCount<SIZE_MAX;
-	if(ok){p->Info.LiveBytes+=bytes;++p->Info.LiveCount;++p->Refs;if(p->Info.LiveBytes>p->Info.PeakBytes)p->Info.PeakBytes=p->Info.LiveBytes;}
-	else ++p->Info.Rejections;
+	--p->Refs;
+	__xrtBudgetUnlockAfterDrop(p);
+}
+
+static bool __xrtBudgetCharge(xallocationbudget* p, size_t bytes)
+{
+	if ( !p ) return true;
+	if ( !bytes ) bytes = 1;
+	__xrtSpinLock(&p->Lock);
+	bool ok = bytes <= p->Info.Limit - p->Info.LiveBytes && __xrtBudgetCanRetain(p);
+	if ( ok ) {
+		p->Info.LiveBytes += bytes;
+		++p->Info.LiveCount;
+		if ( p->Info.LiveBytes > p->Info.PeakBytes ) p->Info.PeakBytes = p->Info.LiveBytes;
+	} else {
+		++p->Info.Rejections;
+	}
 	__xrtSpinUnlock(&p->Lock);
-	if(!ok){xallocationscope* scope=__xrtBudgetTop();if(scope)++scope->Rejections;__xrtErrorSetOutOfMemory();}
+	if ( !ok ) {
+		xallocationscope* scope = __xrtBudgetTop();
+		if ( scope ) ++scope->Rejections;
+		__xrtErrorSetOutOfMemory();
+	}
 	return ok;
 }
-static void __xrtBudgetUncharge(xallocationbudget* p,size_t bytes)
+
+static void __xrtBudgetUncharge(xallocationbudget* p, size_t bytes)
 {
-	if(!p)return;
-	if(!bytes)bytes=1;
-	__xrtSpinLock(&p->Lock);p->Info.LiveBytes-=bytes;--p->Info.LiveCount;
-	bool destroy=--p->Refs==0;__xrtSpinUnlock(&p->Lock);if(destroy){__xrtSpinUnit(&p->Lock);__xrtBackingFree(p);}
+	if ( !p ) return;
+	if ( !bytes ) bytes = 1;
+	__xrtSpinLock(&p->Lock);
+	p->Info.LiveBytes -= bytes;
+	--p->Info.LiveCount;
+	__xrtBudgetUnlockAfterDrop(p);
 }
+
 XRT_API bool xrtAllocationBudgetCreate(size_t limit,xallocationbudget** out)
 {
 	if(!out){__xrtErrorSetInvalidArgument();return false;}*out=NULL;
@@ -68160,7 +68910,7 @@ XRT_API void xrtAllocationBudgetFree(xallocationbudget* p) {__xrtBudgetDrop(p);}
 XRT_API bool xrtAllocationBudgetAddRef(xallocationbudget* p)
 {
 	if(!p){__xrtErrorSetInvalidArgument();return false;}
-	__xrtSpinLock(&p->Lock);bool ok=p->Refs<SIZE_MAX;if(ok)++p->Refs;__xrtSpinUnlock(&p->Lock);
+	__xrtSpinLock(&p->Lock);bool ok=__xrtBudgetCanRetain(p);if(ok)++p->Refs;__xrtSpinUnlock(&p->Lock);
 	if(!ok)__xrtErrorSetOutOfMemory();
 	return ok;
 }
@@ -68179,7 +68929,7 @@ XRT_API bool xrtAllocationBudgetSetLimit(xallocationbudget* p,size_t limit)
 XRT_API bool xrtAllocationBudgetEnter(xallocationbudget* p,xallocationscope* scope)
 {
 	if(!p||!scope||scope->Owner||scope->Budget||scope->Previous||scope->Rejections){__xrtErrorSetInvalidArgument();return false;}
-	__xrtSpinLock(&p->Lock);bool ok=p->Refs<SIZE_MAX;if(ok)++p->Refs;__xrtSpinUnlock(&p->Lock);
+	__xrtSpinLock(&p->Lock);bool ok=__xrtBudgetCanRetain(p);if(ok)++p->Refs;__xrtSpinUnlock(&p->Lock);
 	if(!ok){__xrtErrorSetOutOfMemory();return false;}
 	scope->Previous=__xrtBudgetTop();scope->Budget=p;scope->Owner=__xrtBudgetOwner();
 	if(!__xrtBudgetSetTop(scope)){memset(scope,0,sizeof(*scope));__xrtBudgetDrop(p);__xrtErrorSetOutOfMemory();return false;}return true;
@@ -68329,16 +69079,20 @@ static void __xrtHeapWriteHeader(xrt_heap_header* pHeader, uint16 iClass, uint16
 
 
 
-/* 初始化尺寸类和查找表。 */
+#if defined(XRT_HEAP_CACHE_BYTES) || (defined(__TINYC__) && !defined(_WIN32) && !defined(_WIN64))
+/* 缓存预算需要计算槽数，TinyCC POSIX 的锁需要构造 pthread mutex。 */
 static void __xrtHeapInit(void)
 {
 	for ( uint32 i = 0; i < XRT_HEAP_CLASS_COUNT; i++ ) {
 		__xrtSpinInit(&__xrtHeap.Classes[i].Lock);
+		#if defined(XRT_HEAP_CACHE_BYTES)
+			/* 静态平分上限，无需在每次分配或跨线程释放时维护字节计数。 */
+			size_t stride = __xrtHeapAlign(__xrtHeapHeaderSize() + __xrtHeapClassCapacity((uint16)i));
+			uint64 slots = (uint64)XRT_HEAP_CACHE_BYTES / XRT_HEAP_CLASS_COUNT / stride;
+			__xrtHeap.CacheLimit[i] = (uint8)(slots < XRT_HEAP_CACHE_LIMIT ? slots : XRT_HEAP_CACHE_LIMIT);
+		#endif
 	}
 	__xrtSpinInit(&__xrtHeap.SpanLock);
-	for ( uint32 i = 1; i <= XRT_HEAP_CLASS_CUTOFF; i++ ) {
-		__xrtHeap.SizeClass[i] = (uint8)(((i + (XRT_HEAP_CLASS_STEP - 1)) / XRT_HEAP_CLASS_STEP) - 1);
-	}
 }
 
 
@@ -68349,38 +69103,16 @@ static void __xrtHeapEnsure(void)
 	#if defined(__TINYC__) && !defined(_WIN32) && !defined(_WIN64)
 		(void)pthread_once(&__xrtHeapOnce, __xrtHeapInit);
 	#else
-		int32 iState;
-
-		#if defined(_MSC_VER)
-			iState = (int32)_InterlockedCompareExchange((volatile long*)&__xrtHeap.InitState, 1, 0);
-		#elif defined(__TINYC__) && (defined(_WIN32) || defined(_WIN64))
-			iState = (int32)InterlockedCompareExchange((volatile LONG*)&__xrtHeap.InitState, 1, 0);
-		#else
-			iState = (int32)__sync_val_compare_and_swap(&__xrtHeap.InitState, 0, 1);
-		#endif
-
-		if ( iState == 0 ) {
+		if ( __xrtMemoryInitBegin(&__xrtHeap.InitState) == 0 ) {
 			__xrtHeapInit();
-			#if defined(_MSC_VER)
-				(void)_InterlockedExchange((volatile long*)&__xrtHeap.InitState, 2);
-			#elif defined(__TINYC__) && (defined(_WIN32) || defined(_WIN64))
-				(void)InterlockedExchange((volatile LONG*)&__xrtHeap.InitState, 2);
-			#else
-				/* Publish every initialized class/table entry to acquire readers. */
-				__atomic_store_n(&__xrtHeap.InitState, 2, __ATOMIC_RELEASE);
-			#endif
-			return;
-		}
-
-		while ( __xrtAtomicRefLoad(&__xrtHeap.InitState) != 2 ) {
-			#if defined(_WIN32) || defined(_WIN64)
-				(void)SwitchToThread();
-			#else
-				(void)sched_yield();
-			#endif
+			__xrtMemoryPublish(&__xrtHeap.InitState, 2);
 		}
 	#endif
 }
+#else
+/* 默认静态堆的短锁以零为未锁定状态，其他字段同样从零开始。 */
+static inline void __xrtHeapEnsure(void) {}
+#endif
 
 
 
@@ -68394,7 +69126,7 @@ static uint16 __xrtHeapClass(size_t iSize)
 		return XRT_HEAP_CLASS_BACKING;
 	}
 
-	return __xrtHeap.SizeClass[iSize];
+	return (uint16)((iSize - 1u) / XRT_HEAP_CLASS_STEP);
 }
 
 
@@ -68519,7 +69251,7 @@ static VOID WINAPI __xrtHeapCacheDestroy(PVOID pValue)
 /* 初始化缓存槽与无析构的退出保护槽。 */
 static bool __xrtHeapCacheTlsEnsure(void)
 {
-	LONG iState = InterlockedCompareExchange(&__xrtHeapCacheTlsState, 1, 0);
+	int32 iState = __xrtMemoryInitBegin(&__xrtHeapCacheTlsState);
 
 	if ( iState == 0 ) {
 		__xrtHeapCacheTls = __xrtLocalSlotAlloc(&__xrtHeapCacheSlot,
@@ -68536,16 +69268,12 @@ static bool __xrtHeapCacheTlsEnsure(void)
 			}
 			__xrtHeapCacheTls = FLS_OUT_OF_INDEXES;
 			__xrtHeapCacheGuardTls = FLS_OUT_OF_INDEXES;
-			(void)InterlockedExchange(&__xrtHeapCacheTlsState, 3);
+			__xrtMemoryPublish(&__xrtHeapCacheTlsState, 3);
 			return false;
 		}
-		(void)InterlockedExchange(&__xrtHeapCacheTlsState, 2);
+		__xrtMemoryPublish(&__xrtHeapCacheTlsState, 2);
 		return true;
 	}
-	while ( (iState = InterlockedCompareExchange(&__xrtHeapCacheTlsState, 0, 0)) == 1 ) {
-		(void)SwitchToThread();
-	}
-
 	return iState == 2;
 }
 
@@ -68634,7 +69362,8 @@ static xrt_heap_cache* __xrtHeapCacheGet(void)
 /* 优先从线程缓存取得小块，空缓存按批从中央链补给。 */
 static xrt_heap_free* __xrtHeapTake(uint16 iClass)
 {
-	xrt_heap_cache* pCache = __xrtHeapCacheGet();
+	uint32 limit = XRT_HEAP_CLASS_LIMIT(iClass);
+	xrt_heap_cache* pCache = limit ? __xrtHeapCacheGet() : NULL;
 	xrt_heap_free* pNode;
 
 	if ( pCache == NULL ) {
@@ -68645,7 +69374,7 @@ static xrt_heap_free* __xrtHeapTake(uint16 iClass)
 
 		pCache->Free[iClass] = __xrtHeapPopBatch(
 			iClass,
-			XRT_HEAP_CACHE_REFILL,
+			(limit + 1u) / 2u,
 			&iCount
 		);
 		pCache->Count[iClass] = (uint16)iCount;
@@ -68665,7 +69394,8 @@ static xrt_heap_free* __xrtHeapTake(uint16 iClass)
 /* 将小块放回线程缓存，超过上限时批量归还一半。 */
 static void __xrtHeapReturn(uint16 iClass, xrt_heap_free* pNode)
 {
-	xrt_heap_cache* pCache = __xrtHeapCacheGet();
+	uint32 limit = XRT_HEAP_CLASS_LIMIT(iClass);
+	xrt_heap_cache* pCache = limit ? __xrtHeapCacheGet() : NULL;
 
 	if ( pCache == NULL ) {
 		pNode->Next = NULL;
@@ -68675,11 +69405,11 @@ static void __xrtHeapReturn(uint16 iClass, xrt_heap_free* pNode)
 	pNode->Next = pCache->Free[iClass];
 	pCache->Free[iClass] = pNode;
 	pCache->Count[iClass]++;
-	if ( pCache->Count[iClass] > XRT_HEAP_CACHE_LIMIT ) {
+	if ( pCache->Count[iClass] > limit ) {
 		__xrtHeapCacheDrain(
 			pCache,
 			iClass,
-			XRT_HEAP_CACHE_LIMIT / 2u
+			(uint16)(limit / 2u)
 		);
 	}
 }
@@ -69328,7 +70058,6 @@ static xerror __xrtProtocolErrorStatic = XRT_STATIC_ERROR(XERR_PROTOCOL, 1, "xrt
 static xerror __xrtInvalidArgumentError = XRT_STATIC_ERROR(XERR_ARGUMENT, 1, "xrt.core", "validate", "invalid argument");
 static xerror __xrtTypeError = XRT_STATIC_ERROR(XERR_TYPE, 1, "xrt.core", "type", "value has an incompatible type");
 static xerror __xrtValueError = XRT_STATIC_ERROR(XERR_VALUE, 1, "xrt.core", "value", "value is not valid for this operation");
-static xerror __xrtValueCycleError = XRT_STATIC_ERROR(XERR_VALUE, 1, "xrt.core", "value", "storing this value would create a reference cycle");
 static xerror __xrtInvalidStateError = XRT_STATIC_ERROR(XERR_STATE, 1, "xrt.core", "state", "operation is not valid in the current state");
 static xerror __xrtSizeOverflowError = XRT_STATIC_ERROR(XERR_RANGE, 1, "xrt.memory", "size", "memory size overflow");
 static xerror __xrtRangeError = XRT_STATIC_ERROR(XERR_RANGE, 2, "xrt.core", "index", "index or range is out of bounds");
@@ -78805,15 +79534,6 @@ XRT_API bool xrtISOWeek(xtime iTime, int64* pWeekYear, int* pWeek, int* pWeekday
 
 
 /* ========================================================================== */
-/* source: src/concurrency/wait.c */
-/* ========================================================================== */
-
-#if defined(XRT_FEATURE_WAIT)
-
-#endif
-
-
-/* ========================================================================== */
 /* source: src/concurrency/sync.c */
 /* ========================================================================== */
 
@@ -78844,33 +79564,6 @@ void __xrtSyncSetSystemError(cstr sOperation, int iCode, cstr sMessage)
 	}
 }
 
-
-
-#if !defined(_WIN32) && !defined(_WIN64) && defined(XRT_FEATURE_WAIT)
-/* 把单调截止时间转换为条件变量配置的绝对时钟。 */
-bool __xrtSyncDeadlineTime(double iDeadline, bool bMonotonic, struct timespec* pTime)
-{
-    int64 Remaining;
-    int64 Seconds;
-    int64 Nanoseconds;
-    time_t NativeSeconds;
-    if ( pTime == NULL ) { __xrtErrorSetInvalidArgument(); return false; }
-    Remaining = __xrtWaitRemaining(iDeadline);
-    if ( Remaining < 0 ) { return false; }
-    if ( clock_gettime(bMonotonic ? CLOCK_MONOTONIC : CLOCK_REALTIME, pTime) != 0 ) {
-        __xrtSyncSetSystemError("timer", errno, "condition clock is unavailable"); return false;
-    }
-    /* Limit each native call to one day; callers recheck the shared budget. */
-    if ( Remaining > INT64_C(86400000) ) { Remaining = INT64_C(86400000); }
-    Nanoseconds = (int64)pTime->tv_nsec + (Remaining % 1000) * INT64_C(1000000);
-    Seconds = (int64)pTime->tv_sec + Remaining / 1000 + Nanoseconds / INT64_C(1000000000);
-    NativeSeconds = (time_t)Seconds;
-    if ( (int64)NativeSeconds != Seconds ) { __xrtErrorSetInvalidArgument(); return false; }
-    pTime->tv_sec = NativeSeconds;
-    pTime->tv_nsec = (long)(Nanoseconds % INT64_C(1000000000));
-    return true;
-}
-#endif
 
 #endif
 #endif
@@ -80710,9 +81403,10 @@ XRT_API xnetresult __xrtNetPortWait(xnetport* pPort,
 	xnetportevent* pEvents, size_t iCapacity,
 	double iDeadline, size_t* pCount)
 {
+	if ( !__xrtWaitValid(iDeadline) ) {
+		return XNET_RESULT_ERROR;
+	}
 	if ( pCount != NULL ) {
-    if ( !__xrtWaitValid(iDeadline) ) { return XNET_RESULT_ERROR; }
-
 		*pCount = 0;
 	}
 	if ( (pPort == NULL) || (pPort->Driver == NULL) ||
@@ -80731,7 +81425,6 @@ XRT_API xnetresult __xrtNetPortWait(xnetport* pPort,
 	}
 
 	for ( ;; ) {
-		xnetresult Result;
 		size_t iCount = 0;
 		size_t iPosts = 0;
 		size_t iReady = 0;
@@ -80758,8 +81451,11 @@ XRT_API xnetresult __xrtNetPortWait(xnetport* pPort,
 		}
 		iTimeout = ((iCount != 0) || bBackendFirst) ?
 			0 : __xrtWaitRemaining(iDeadline);
+		if ( iTimeout < XRT_WAIT_FOREVER ) {
+			return XNET_RESULT_ERROR;
+		}
 		if ( iCount < iCapacity ) {
-			Result = pPort->Driver->Wait(pPort,
+			xnetresult Result = pPort->Driver->Wait(pPort,
 				pEvents + iCount, iCapacity - iCount,
 				iTimeout, &iReady);
 			if ( Result == XNET_RESULT_ERROR ) {
@@ -80771,8 +81467,6 @@ XRT_API xnetresult __xrtNetPortWait(xnetport* pPort,
 				return Result;
 			}
 			iCount += iReady;
-		} else {
-			Result = XNET_RESULT_OK;
 		}
 		if ( iCount < iCapacity ) {
 			if ( !__xrtNetPortDrainPosts(
@@ -80795,9 +81489,17 @@ XRT_API xnetresult __xrtNetPortWait(xnetport* pPort,
 			*pCount = iCount;
 			return XNET_RESULT_OK;
 		}
-		if ( (Result == XNET_RESULT_TIMEOUT) ||
-			__xrtWaitExpired(iDeadline) ) {
-			return XNET_RESULT_TIMEOUT;
+		/* An empty native wait can end at a backend-specific interval limit.
+		 * Only the original monotonic deadline ends the caller's wait. */
+		if ( iDeadline != INFINITY ) {
+			double Now = xrtTimer();
+
+			if ( !isfinite(Now) ) {
+				return XNET_RESULT_ERROR;
+			}
+			if ( Now >= iDeadline ) {
+				return XNET_RESULT_TIMEOUT;
+			}
 		}
 	}
 }
@@ -80809,7 +81511,12 @@ XRT_API xnetresult xrtNetPortWait(xnetport* pPort,
 	xnetportevent* pEvents, size_t iCapacity,
 	int64 iTimeout, size_t* pCount)
 {
-    return __xrtNetPortWait(pPort, pEvents, iCapacity, __xrtWaitAfter(iTimeout), pCount);
+	double iDeadline = __xrtWaitAfter(iTimeout);
+
+	if ( isnan(iDeadline) ) {
+		return XNET_RESULT_ERROR;
+	}
+	return __xrtNetPortWait(pPort, pEvents, iCapacity, iDeadline, pCount);
 }
 #endif
 #endif
@@ -82024,7 +82731,6 @@ XRT_API size_t xrtNetBufConsume(xnetbuf* pBuffer, size_t iSize)
 		if ( iRemaining < iReadable ) {
 			pBlock->Begin += iRemaining;
 			pBuffer->Size -= iRemaining;
-			iRemaining = 0;
 			break;
 		}
 		iRemaining -= iReadable;
@@ -82627,30 +83333,6 @@ static void __xrtThreadCurrentSet(xthread* pThread)
 
 
 
-#if !defined(_WIN32) && !defined(_WIN64)
-/* 把 XRT 截止时间转换为线程条件变量实际使用的绝对时钟。 */
-static bool __xrtThreadDeadlineTime(const xthread* pThread, double iDeadline, struct timespec* pTime)
-{
-    int64 Remaining = __xrtWaitRemaining(iDeadline);
-    int64 Seconds, Nanoseconds;
-    time_t NativeSeconds;
-    if ( Remaining < 0 ) { return false; }
-    if ( clock_gettime(pThread->ConditionMonotonic ? CLOCK_MONOTONIC : CLOCK_REALTIME, pTime) != 0 ) {
-        __xrtThreadSetSystemError("timer", errno, "condition clock is unavailable"); return false;
-    }
-    if ( Remaining > INT64_C(86400000) ) { Remaining = INT64_C(86400000); }
-    Nanoseconds = (int64)pTime->tv_nsec + (Remaining % 1000) * INT64_C(1000000);
-    Seconds = (int64)pTime->tv_sec + Remaining / 1000 + Nanoseconds / INT64_C(1000000000);
-    NativeSeconds = (time_t)Seconds;
-    if ( (int64)NativeSeconds != Seconds ) { __xrtErrorSetInvalidArgument(); return false; }
-    pTime->tv_sec = NativeSeconds;
-    pTime->tv_nsec = (long)(Nanoseconds % INT64_C(1000000000));
-    return true;
-}
-#endif
-
-
-
 /* 释放已经没有外部引用和运行引用的线程对象。 */
 static void __xrtThreadFree(xthread* pThread)
 {
@@ -82812,14 +83494,11 @@ static xwaitresult __xrtThreadWaitDeadline(xthread* pThread, double iDeadline)
 			iResult = pthread_cond_wait(&pThread->Condition, &pThread->Lock);
 		} else {
 			struct timespec tDeadline;
-
-			if ( __xrtWaitExpired(iDeadline) ) {
+			xwaitresult Status = __xrtWaitPosixDeadline(iDeadline,
+				pThread->ConditionMonotonic, &tDeadline, __xrtThreadSetSystemError);
+			if ( Status != XWAIT_OK ) {
 				(void)pthread_mutex_unlock(&pThread->Lock);
-				return XWAIT_TIMEOUT;
-			}
-			if ( !__xrtThreadDeadlineTime(pThread, iDeadline, &tDeadline) ) {
-				(void)pthread_mutex_unlock(&pThread->Lock);
-				return XWAIT_ERROR;
+				return Status;
 			}
 			iResult = pthread_cond_timedwait(&pThread->Condition, &pThread->Lock, &tDeadline);
 		}
@@ -82998,7 +83677,11 @@ XRT_API xwaitresult xrtThreadWait(xthread* pThread)
 /* 在相对毫秒数内等待线程完成。 */
 XRT_API xwaitresult xrtThreadWaitFor(xthread* pThread, int64 iTimeout)
 {
-	return __xrtThreadWaitUntil(pThread, __xrtWaitAfter(iTimeout));
+	double iDeadline = __xrtWaitAfter(iTimeout);
+
+	/* Conversion already reported an invalid timeout or a clock failure. */
+	return isnan(iDeadline) ? XWAIT_ERROR :
+		__xrtThreadWaitUntil(pThread, iDeadline);
 }
 
 
@@ -83006,9 +83689,10 @@ XRT_API xwaitresult xrtThreadWaitFor(xthread* pThread, int64 iTimeout)
 /* 等待线程完成到指定截止时间。 */
 XRT_API xwaitresult __xrtThreadWaitUntil(xthread* pThread, double iDeadline)
 {
+	if ( !__xrtWaitValid(iDeadline) ) {
+		return XWAIT_ERROR;
+	}
 	if ( pThread == NULL ) {
-    if ( !__xrtWaitValid(iDeadline) ) { return XWAIT_ERROR; }
-
 		__xrtErrorSetInvalidArgument();
 		return XWAIT_ERROR;
 	}
@@ -90551,7 +91235,7 @@ static void __xrtNetEngineDropExitContext(xnetengine* pEngine)
 	if (pPolicy) pPolicy->Drop(pData, NULL);
 }
 
-/* 建立全部 Worker、端口和线程。 */
+/* 成对更新后续 TCP 连接和监听器的内核收发缓冲区默认值。 */
 XRT_API bool xrtNetEngineSetTcpSocketBuffersV1(
 	xnetengine* pEngine, uint32 iSendBytes, uint32 iReceiveBytes
 )
@@ -91332,6 +92016,10 @@ static uint64 __xrtNetEngineScheduleImpl(
 	uint64 Id;
 	bool bCurrent;
 
+	/* Every timer must have a finite, ordered deadline before admission. */
+	if ( !__xrtWaitValid(iDeadline) ) {
+		return 0;
+	}
 	if ( (pEngine == NULL) || (pProc == NULL) ||
 		 (iDeadline == INFINITY) ) {
 		__xrtErrorSetInvalidArgument();
@@ -91467,8 +92155,6 @@ static uint64 __xrtNetEngineScheduleImpl(
 XRT_API uint64 __xrtNetEngineSchedule(xnetengine* pEngine, uint64 iAffinity,
 	double iDeadline, xnettimerproc pProc, ptr pData)
 {
-    if ( !__xrtWaitValid(iDeadline) ) { return 0; }
-
 	return __xrtNetEngineScheduleImpl(pEngine, iAffinity, iDeadline, 0, pProc, pData, NULL);
 }
 XRT_API uint64 __xrtNetEngineScheduleOwnedV1(xnetengine* pEngine, uint64 iAffinity,
@@ -91476,9 +92162,8 @@ XRT_API uint64 __xrtNetEngineScheduleOwnedV1(xnetengine* pEngine, uint64 iAffini
 {
 	if (!pData || !pPolicy || pPolicy->size != sizeof(*pPolicy) || !pPolicy->Proc ||
 		!pPolicy->Drop || !pPolicy->Ops || !pPolicy->Ops->Count || !pPolicy->Ops->Trace) {
-    if ( !__xrtWaitValid(iDeadline) ) { return 0; }
-
-		__xrtErrorSetInvalidArgument(); return 0;
+		__xrtErrorSetInvalidArgument();
+		return 0;
 	}
 	return __xrtNetEngineScheduleImpl(pEngine, iAffinity, iDeadline, 0, pPolicy->Proc, pData, pPolicy);
 }
@@ -91494,13 +92179,13 @@ XRT_API uint64 xrtNetEngineAfter(
 	ptr pData
 )
 {
-	return __xrtNetEngineSchedule(
-		pEngine,
-		iAffinity,
-		__xrtWaitAfter(iTimeout),
-		pProc,
-		pData
-	);
+	double iDeadline = __xrtWaitAfter(iTimeout);
+
+	/* Conversion already supplied the timeout or clock diagnostic. */
+	if ( isnan(iDeadline) ) {
+		return 0;
+	}
+	return __xrtNetEngineSchedule(pEngine, iAffinity, iDeadline, pProc, pData);
 }
 
 
@@ -91519,7 +92204,9 @@ XRT_API uint64 xrtNetEngineEvery(
 		return 0;
 	}
 	double iDeadline = __xrtWaitAfter(iPeriod);
-	if ( !__xrtWaitValid(iDeadline) ) return 0;
+	if ( isnan(iDeadline) ) {
+		return 0;
+	}
 	return __xrtNetEngineScheduleImpl(pEngine, iAffinity, iDeadline,
 		(uint32)iPeriod, pProc, pData, NULL);
 }
@@ -92149,7 +92836,12 @@ XRT_API const xrtownershipadapterv1* xrtNetEngineOwnershipAdapterV1(xrtownership
 XRT_API uint64 xrtNetEngineScheduleOwnedV1(xnetengine* pEngine, uint64 iAffinity,
 	int64 iTimeout, ptr pData, const xnettimerownershipv1* pPolicy)
 {
-    return __xrtNetEngineScheduleOwnedV1(pEngine, iAffinity, __xrtWaitAfter(iTimeout), pData, pPolicy);
+	double iDeadline = __xrtWaitAfter(iTimeout);
+
+	if ( isnan(iDeadline) ) {
+		return 0;
+	}
+	return __xrtNetEngineScheduleOwnedV1(pEngine, iAffinity, iDeadline, pData, pPolicy);
 }
 #endif
 
@@ -92158,7 +92850,7 @@ XRT_API uint64 xrtNetEngineSchedule(xnetengine* pEngine,
 	uint64 iAffinity, int64 iTimeout,
 	xnettimerproc pProc, ptr pData)
 {
-    return __xrtNetEngineSchedule(pEngine, iAffinity, __xrtWaitAfter(iTimeout), pProc, pData);
+	return xrtNetEngineAfter(pEngine, iAffinity, iTimeout, pProc, pData);
 }
 #endif
 #endif
@@ -93098,34 +93790,9 @@ static void __xrtMemDebugEnsure(void)
 	#if defined(__TINYC__) && !defined(_WIN32) && !defined(_WIN64)
 		(void)pthread_once(&__xrtMemDebugOnce, __xrtMemDebugInit);
 	#else
-		int32 iState;
-
-		#if defined(_MSC_VER)
-			iState = (int32)_InterlockedCompareExchange((volatile long*)&__xrtMemDebug.InitState, 1, 0);
-		#elif defined(__TINYC__) && (defined(_WIN32) || defined(_WIN64))
-			iState = (int32)InterlockedCompareExchange((volatile LONG*)&__xrtMemDebug.InitState, 1, 0);
-		#else
-			iState = (int32)__sync_val_compare_and_swap(&__xrtMemDebug.InitState, 0, 1);
-		#endif
-
-		if ( iState == 0 ) {
+		if ( __xrtMemoryInitBegin(&__xrtMemDebug.InitState) == 0 ) {
 			__xrtMemDebugInit();
-			#if defined(_MSC_VER)
-				(void)_InterlockedExchange((volatile long*)&__xrtMemDebug.InitState, 2);
-			#elif defined(__TINYC__) && (defined(_WIN32) || defined(_WIN64))
-				(void)InterlockedExchange((volatile LONG*)&__xrtMemDebug.InitState, 2);
-			#else
-				(void)__sync_lock_test_and_set(&__xrtMemDebug.InitState, 2);
-			#endif
-			return;
-		}
-
-		while ( __xrtAtomicRefLoad(&__xrtMemDebug.InitState) != 2 ) {
-			#if defined(_WIN32) || defined(_WIN64)
-				(void)SwitchToThread();
-			#else
-				(void)sched_yield();
-			#endif
+			__xrtMemoryPublish(&__xrtMemDebug.InitState, 2);
 		}
 	#endif
 }
@@ -95117,16 +95784,9 @@ XRT_API xwaitresult __xrtCondWaitUntil(
 			int iResult;
 
 			if ( iDeadline != INFINITY ) {
-				if ( __xrtWaitExpired(iDeadline) ) {
-					return XWAIT_TIMEOUT;
-				}
-				if ( !__xrtSyncDeadlineTime(
-					iDeadline,
-					pCondImpl->Monotonic,
-					&tDeadline
-				) ) {
-					return XWAIT_ERROR;
-				}
+				xwaitresult Status = __xrtWaitPosixDeadline(iDeadline,
+					pCondImpl->Monotonic, &tDeadline, __xrtSyncSetSystemError);
+				if ( Status != XWAIT_OK ) return Status;
 			}
 			__xrtMutexOwnerStore(pMutexImpl, 0);
 			if ( iDeadline == INFINITY ) {
@@ -99195,8 +99855,7 @@ static xfuturewatchresult __xrtOwnershipBody_FutureWatchAdd(
 		return XFUTURE_WATCH_PENDING;
 	}
 	if ( pCurrent != NULL ) {
-		xrtSetError(pCurrent);
-		xrtErrorFree(pCurrent);
+		xrtSetErrorTake(pCurrent);
 		return XFUTURE_WATCH_ERROR;
 	}
 	return XFUTURE_WATCH_READY;
@@ -99503,8 +100162,8 @@ static ptr __xrtOwnershipBody_FutureValue(const xfuture* pFuture)
 		return pValue;
 	}
 	if ( State == XFUTURE_FAILED ) {
-		xrtSetError(pError);
-		xrtErrorFree(pError);
+		/* 锁内已经取得独立引用，解锁后直接交给当前错误槽。 */
+		xrtSetErrorTake(pError);
 	} else if ( State == XFUTURE_CANCELLED ) {
 		__xrtErrorSetCancelled();
 	} else if ( State == XFUTURE_CLOSED ) {
@@ -101360,6 +102019,26 @@ void __xrtValueCallbackUnprotect(
 
 
 
+static bool __xrtValueWideType(xvaluetype Type)
+{
+	return (Type >= XVALUE_INT128) && (Type <= XVALUE_LONG_CURRENCY);
+}
+
+static size_t __xrtValueWideTailSize(xvaluetype Type)
+{
+	return (sizeof(((xvalue*)0)->Data) < sizeof(xuint128)) && __xrtValueWideType(Type)
+		? sizeof(xuint128) : 0;
+}
+
+static xuint128 __xrtValueReadWide(const xvalue* pValue)
+{
+	xuint128 Words;
+	const void* pPayload = sizeof(pValue->Data) >= sizeof(Words) ?
+		(const void*)&pValue->Data : (const void*)(pValue + 1);
+	memcpy(&Words, pPayload, sizeof(Words));
+	return Words;
+}
+
 /* 判断输出区间是否会覆盖值外壳或值拥有的可见字节。 */
 static bool __xrtValueOutputValid(
 	const xvalue* pValue,
@@ -101377,7 +102056,7 @@ static bool __xrtValueOutputValid(
 		pOutput,
 		iOutputSize,
 		pValue,
-		sizeof(xvalue)
+		sizeof(xvalue) + __xrtValueWideTailSize((xvaluetype)pValue->Type)
 	) ) {
 		__xrtErrorSetInvalidArgument();
 		return false;
@@ -101507,11 +102186,11 @@ xvalue* __xrtValueCreate(xvaluetype Type)
 {
 	xvalue* pValue;
 
-	if ( (Type <= XVALUE_INVALID) || (Type > XVALUE_CURRENCY) ) {
+	if ( (Type <= XVALUE_INVALID) || (Type > XVALUE_LONG_CURRENCY) ) {
 		__xrtErrorSetInvalidArgument();
 		return NULL;
 	}
-	pValue = (xvalue*)xrtCalloc(1, sizeof(xvalue));
+	pValue = (xvalue*)xrtCalloc(1, sizeof(xvalue) + __xrtValueWideTailSize(Type));
 	if ( pValue == NULL ) {
 		return NULL;
 	}
@@ -101572,6 +102251,35 @@ XRT_API xvalue* xrtValueCurrency(xcurrency Value)
 	return pValue;
 }
 
+static xvalue* __xrtValueCreateWide(xvaluetype Type, const void* pWords)
+{
+	if ( !pWords ) {
+		__xrtErrorSetInvalidArgument();
+		return NULL;
+	}
+	xvalue* pValue = __xrtValueCreate(Type);
+	if ( pValue ) {
+		void* pPayload = sizeof(pValue->Data) >= sizeof(xuint128) ?
+			(void*)&pValue->Data : (void*)(pValue + 1);
+		memcpy(pPayload, pWords, sizeof(xuint128));
+	}
+	return pValue;
+}
+
+XRT_API xvalue* xrtValueInt128(const xint128* pValue)
+{
+	return __xrtValueCreateWide(XVALUE_INT128, pValue);
+}
+
+XRT_API xvalue* xrtValueUInt128(const xuint128* pValue)
+{
+	return __xrtValueCreateWide(XVALUE_UINT128, pValue);
+}
+
+XRT_API xvalue* xrtValueLongCurrency(const xlongcurrency* pValue)
+{
+	return __xrtValueCreateWide(XVALUE_LONG_CURRENCY, pValue ? &pValue->Raw : NULL);
+}
 
 
 /* 创建不可变的 64 位无符号整数值。 */
@@ -102483,6 +103191,9 @@ XRT_API cstr xrtValueTypeName(xvaluetype Type)
 		case XVALUE_UINT: return "uint";
 		case XVALUE_CHAR: return "char";
 		case XVALUE_CURRENCY: return "currency";
+		case XVALUE_INT128: return "int128";
+		case XVALUE_UINT128: return "uint128";
+		case XVALUE_LONG_CURRENCY: return "longcurrency";
 		case XVALUE_INVALID:
 		default:
 			return "invalid";
@@ -102518,7 +103229,8 @@ XRT_API bool xrtValueIsNumber(const xvalue* pValue)
 	}
 	return (pValue->Type == XVALUE_INT) || (pValue->Type == XVALUE_UINT) ||
 		(pValue->Type == XVALUE_CHAR) ||
-		(pValue->Type == XVALUE_FLOAT);
+		(pValue->Type == XVALUE_FLOAT) ||
+		(pValue->Type == XVALUE_INT128) || (pValue->Type == XVALUE_UINT128);
 }
 
 
@@ -102555,6 +103267,13 @@ XRT_API bool xrtValueTruthy(const xvalue* pValue)
 			return pValue->Data.Int != 0;
 		case XVALUE_CURRENCY:
 			return pValue->Data.Currency != 0;
+		case XVALUE_INT128:
+		case XVALUE_UINT128:
+		case XVALUE_LONG_CURRENCY:
+		{
+			xuint128 Words = __xrtValueReadWide(pValue);
+			return (Words.Low | Words.High) != 0;
+		}
 		case XVALUE_UINT:
 		case XVALUE_CHAR:
 			return pValue->Data.UInt != 0;
@@ -102634,6 +103353,28 @@ XRT_API bool xrtValueGetCurrency(const xvalue* pValue, xcurrency* pResult)
 	return true;
 }
 
+static bool __xrtValueGetWide(const xvalue* pValue, xvaluetype Type, void* pResult)
+{
+	if ( !__xrtValueGetValid(pValue, Type, pResult, sizeof(xuint128)) ) return false;
+	xuint128 Words = __xrtValueReadWide(pValue);
+	memcpy(pResult, &Words, sizeof(Words));
+	return true;
+}
+
+XRT_API bool xrtValueGetInt128(const xvalue* pValue, xint128* pResult)
+{
+	return __xrtValueGetWide(pValue, XVALUE_INT128, pResult);
+}
+
+XRT_API bool xrtValueGetUInt128(const xvalue* pValue, xuint128* pResult)
+{
+	return __xrtValueGetWide(pValue, XVALUE_UINT128, pResult);
+}
+
+XRT_API bool xrtValueGetLongCurrency(const xvalue* pValue, xlongcurrency* pResult)
+{
+	return __xrtValueGetWide(pValue, XVALUE_LONG_CURRENCY, pResult ? &pResult->Raw : NULL);
+}
 
 
 /* 精确读取无符号整数值。 */
@@ -102844,6 +103585,137 @@ XRT_API bool xrtValueTakeHandle(xvalue* pValue, ptr* pHandle)
 
 
 
+static xuint128 __xrtValueSignExtend(int64 iValue)
+{
+	return (xuint128){ (uint64)iValue, iValue < 0 ? UINT64_MAX : 0 };
+}
+
+static bool __xrtValueWideWordsEqual(xuint128 Left, xuint128 Right)
+{
+	return (Left.Low == Right.Low) && (Left.High == Right.High);
+}
+
+bool __xrtValueTruncateFloatMagnitude(double Value, xuint128* pMagnitude,
+	bool* pNegative, bool* pFractional)
+{
+	const uint64 FractionMask = UINT64_C(0x000FFFFFFFFFFFFF);
+	uint64 Bits;
+	memcpy(&Bits, &Value, sizeof(Bits));
+	uint32 iExponent = (uint32)((Bits >> 52u) & 2047u);
+	uint64 iFraction = Bits & FractionMask;
+
+	if ( iExponent >= 1023u + 128u ) return false;
+	*pNegative = Value < 0.0;
+	*pFractional = false;
+	if ( iExponent < 1023u ) {
+		*pMagnitude = (xuint128){ 0, 0 };
+		*pFractional = Value != 0.0;
+		return true;
+	}
+	uint64 iSignificand = iFraction | (UINT64_C(1) << 52u);
+	if ( iExponent <= 1075u ) {
+		uint32 iShift = 1075u - iExponent;
+		*pFractional = (iSignificand & ((UINT64_C(1) << iShift) - 1u)) != 0;
+		*pMagnitude = (xuint128){ iSignificand >> iShift, 0 };
+	} else {
+		uint32 iShift = iExponent - 1075u;
+		*pMagnitude = iShift >= 64u ? (xuint128){ 0, iSignificand << (iShift - 64u) } :
+			(xuint128){ iSignificand << iShift, iSignificand >> (64u - iShift) };
+	}
+	return true;
+}
+
+static bool __xrtValueIntegerMagnitude(const xvalue* pValue, xuint128* pMagnitude, bool* pNegative)
+{
+	xuint128 Bits;
+	switch ( (xvaluetype)pValue->Type ) {
+		case XVALUE_FLOAT: {
+			bool bFractional;
+			return __xrtValueTruncateFloatMagnitude(pValue->Data.Float, pMagnitude,
+				pNegative, &bFractional) && !bFractional;
+		}
+		case XVALUE_UINT:
+		case XVALUE_CHAR:
+			*pMagnitude = (xuint128){ pValue->Data.UInt, 0 };
+			*pNegative = false;
+			return true;
+		case XVALUE_UINT128:
+			*pMagnitude = __xrtValueReadWide(pValue);
+			*pNegative = false;
+			return true;
+		case XVALUE_INT:
+			Bits = __xrtValueSignExtend(pValue->Data.Int);
+			break;
+		case XVALUE_INT128:
+			Bits = __xrtValueReadWide(pValue);
+			break;
+		default:
+			return false;
+	}
+	*pNegative = (Bits.High >> 63u) != 0;
+	if ( *pNegative ) {
+		Bits.Low = UINT64_C(0) - Bits.Low;
+		Bits.High = ~Bits.High + (Bits.Low == 0);
+	}
+	*pMagnitude = Bits;
+	return true;
+}
+
+/* A wide integer may equal an existing FLOAT. Reuse that value's hash only
+   when encoding every bit of the integer in binary64 is possible. */
+static bool __xrtValueWideFloatBits(xuint128 Magnitude, bool bNegative, uint64* pBits)
+{
+	uint64 iTop = Magnitude.High ? Magnitude.High : Magnitude.Low;
+	uint32 iExponent = Magnitude.High ? 64u : 0;
+	while ( (iTop >>= 1u) != 0 ) ++iExponent;
+
+	/* Called only outside the legacy 64-bit hash domain. */
+	uint32 iShift = iExponent - 52u;
+	uint64 iSignificand;
+	if ( iShift >= 64u ) {
+		uint32 iHighShift = iShift - 64u;
+		if ( Magnitude.Low || (Magnitude.High & ((UINT64_C(1) << iHighShift) - 1u)) ) return false;
+		iSignificand = Magnitude.High >> iHighShift;
+	} else {
+		if ( Magnitude.Low & ((UINT64_C(1) << iShift) - 1u) ) return false;
+		iSignificand = (Magnitude.High << (64u - iShift)) | (Magnitude.Low >> iShift);
+	}
+	*pBits = ((uint64)bNegative << 63u) | ((uint64)(1023u + iExponent) << 52u) |
+		(iSignificand & UINT64_C(0x000FFFFFFFFFFFFF));
+	return true;
+}
+
+static uint64 __xrtValueWideIntegerHash(const xvalue* pValue)
+{
+	xuint128 Magnitude = { 0, 0 };
+	bool bNegative = false;
+	uint64 Bits;
+	(void)__xrtValueIntegerMagnitude(pValue, &Magnitude, &bNegative);
+	if ( Magnitude.High == 0 ) {
+		if ( !bNegative ) {
+			return __xrtValueTaggedHash(Magnitude.Low <= (uint64)INT64_MAX ?
+				XVALUE_INT : XVALUE_UINT, Magnitude.Low);
+		}
+		if ( Magnitude.Low <= (UINT64_C(1) << 63u) ) {
+			return __xrtValueTaggedHash(XVALUE_INT, UINT64_C(0) - Magnitude.Low);
+		}
+	}
+	if ( __xrtValueWideFloatBits(Magnitude, bNegative, &Bits) ) {
+		return __xrtValueTaggedHash(XVALUE_FLOAT, Bits);
+	}
+	return __xrtValueTaggedHash(bNegative ? XVALUE_INT128 : XVALUE_UINT128,
+		Magnitude.Low ^ __xrtValueMix(Magnitude.High));
+}
+
+static bool __xrtValueWideIntegerEqual(const xvalue* pLeft, const xvalue* pRight)
+{
+	xuint128 Left, Right;
+	bool bLeftNegative, bRightNegative;
+	return __xrtValueIntegerMagnitude(pLeft, &Left, &bLeftNegative) &&
+		__xrtValueIntegerMagnitude(pRight, &Right, &bRightNegative) &&
+		(bLeftNegative == bRightNegative) && __xrtValueWideWordsEqual(Left, Right);
+}
+
 /* 不报告错误地计算已验证可哈希值。 */
 uint64 __xrtValueHashKnown(const xvalue* pValue)
 {
@@ -102901,6 +103773,16 @@ uint64 __xrtValueHashKnown(const xvalue* pValue)
 			return __xrtValueTaggedHash(XVALUE_TIME, (uint64)pValue->Data.Time);
 		case XVALUE_CURRENCY:
 			return __xrtValueTaggedHash(XVALUE_CURRENCY, (uint64)pValue->Data.Currency);
+		case XVALUE_INT128:
+		case XVALUE_UINT128:
+			return __xrtValueWideIntegerHash(pValue);
+		case XVALUE_LONG_CURRENCY:
+		{
+			xuint128 Words = __xrtValueReadWide(pValue);
+			uint64 iExtension = (Words.Low >> 63u) ? UINT64_MAX : 0;
+			return Words.High == iExtension ? __xrtValueTaggedHash(XVALUE_CURRENCY, Words.Low) :
+				__xrtValueTaggedHash(XVALUE_LONG_CURRENCY, Words.Low ^ __xrtValueMix(Words.High));
+		}
 		case XVALUE_POINTER:
 			return __xrtValueTaggedHash(
 				XVALUE_POINTER,
@@ -102986,6 +103868,16 @@ bool __xrtValueEqualKnown(const xvalue* pLeft, const xvalue* pRight)
 				pLeft->IdentityUserData
 			);
 	}
+	if ( (pLeft->Type == XVALUE_INT128) || (pLeft->Type == XVALUE_UINT128) ||
+		 (pRight->Type == XVALUE_INT128) || (pRight->Type == XVALUE_UINT128) ) {
+		return __xrtValueWideIntegerEqual(pLeft, pRight);
+	}
+	if ( (pLeft->Type == XVALUE_LONG_CURRENCY) && (pRight->Type == XVALUE_CURRENCY) ) {
+		return __xrtValueWideWordsEqual(__xrtValueReadWide(pLeft), __xrtValueSignExtend(pRight->Data.Currency));
+	}
+	if ( (pRight->Type == XVALUE_LONG_CURRENCY) && (pLeft->Type == XVALUE_CURRENCY) ) {
+		return __xrtValueWideWordsEqual(__xrtValueReadWide(pRight), __xrtValueSignExtend(pLeft->Data.Currency));
+	}
 	if ( ((pLeft->Type == XVALUE_INT) || (pLeft->Type == XVALUE_UINT) ||
 		  (pLeft->Type == XVALUE_CHAR) ||
 		  (pLeft->Type == XVALUE_FLOAT)) &&
@@ -103015,6 +103907,8 @@ bool __xrtValueEqualKnown(const xvalue* pLeft, const xvalue* pRight)
 			return pLeft->Data.Time == pRight->Data.Time;
 		case XVALUE_CURRENCY:
 			return pLeft->Data.Currency == pRight->Data.Currency;
+		case XVALUE_LONG_CURRENCY:
+			return __xrtValueWideWordsEqual(__xrtValueReadWide(pLeft), __xrtValueReadWide(pRight));
 		case XVALUE_POINTER:
 			return pLeft->Data.Pointer == pRight->Data.Pointer;
 		case XVALUE_HANDLE:
@@ -103394,13 +104288,14 @@ static bool __xrtArraySetCapacity(xarray* pArray, size_t iCapacity)
 
 
 
-/* 判断复制来源是否与数组存储重叠，并返回有效来源偏移。 */
+/* 验证复制来源，并返回别名偏移和可选的复制字节数。 */
 static bool __xrtArraySource(
 	const xarray* pArray,
 	const void* pItems,
 	size_t iCount,
 	bool* pAlias,
-	size_t* pOffset
+	size_t* pOffset,
+	size_t* pBytes
 )
 {
 	size_t iCopyBytes;
@@ -103426,6 +104321,9 @@ static bool __xrtArraySource(
 		!__xrtArrayBytes(pArray, pArray->Capacity, &iCapacityBytes)
 	) {
 		return false;
+	}
+	if ( pBytes != NULL ) {
+		*pBytes = iCopyBytes;
 	}
 	if ( pArray->Data == NULL ) {
 		return true;
@@ -103822,10 +104720,7 @@ XRT_API bool xrtArrayAppend(xarray* pArray, const void* pItems, size_t iCount)
 	if ( iCount == 0 ) {
 		return true;
 	}
-	if (
-		!__xrtArraySource(pArray, pItems, iCount, &bAlias, &iOffset) ||
-		!__xrtArrayBytes(pArray, iCount, &iCopyBytes)
-	) {
+	if ( !__xrtArraySource(pArray, pItems, iCount, &bAlias, &iOffset, &iCopyBytes) ) {
 		return false;
 	}
 	pTarget = __xrtArrayAddValid(pArray, iCount);
@@ -103860,10 +104755,7 @@ XRT_API bool xrtArrayInsert(xarray* pArray, size_t iIndex, const void* pItems, s
 	if ( iCount == 0 ) {
 		return true;
 	}
-	if (
-		!__xrtArraySource(pArray, pItems, iCount, &bAlias, &iOffset) ||
-		!__xrtArrayBytes(pArray, iCount, &iCopyBytes)
-	) {
+	if ( !__xrtArraySource(pArray, pItems, iCount, &bAlias, &iOffset, &iCopyBytes) ) {
 		return false;
 	}
 
@@ -103923,7 +104815,7 @@ XRT_API bool xrtArraySet(xarray* pArray, size_t iIndex, const void* pItem)
 		__xrtErrorSetRange();
 		return false;
 	}
-	if ( !__xrtArraySource(pArray, pItem, 1, &bAlias, &iOffset) ) {
+	if ( !__xrtArraySource(pArray, pItem, 1, &bAlias, &iOffset, NULL) ) {
 		return false;
 	}
 
@@ -104004,7 +104896,7 @@ XRT_API bool xrtArrayPop(xarray* pArray, ptr pItem)
 	}
 
 	if ( pItem != NULL ) {
-		if ( !__xrtArraySource(pArray, pItem, 1, &bAlias, &iOffset) ) {
+		if ( !__xrtArraySource(pArray, pItem, 1, &bAlias, &iOffset, NULL) ) {
 			return false;
 		}
 		if ( bAlias ) {
@@ -106074,11 +106966,11 @@ static xpoolpage* __xrtPoolAddPage(xpool* pPool)
 
 
 
-/* 注销并销毁一个已经为空的页。 */
-static void __xrtPoolRemoveEmptyPage(xpool* pPool, xpoolpage* pPage)
+/* 先摘链，再由调用方更新地址索引并销毁页。 */
+static void __xrtPoolDetachEmptyPage(xpool* pPool, xpoolpage* pPage)
 {
 	__xrtPoolAvailableRemove(pPool, pPage);
-	__xrtPoolIndexRemove(pPool, pPage);
+	pPage->Parent = NULL;
 	if ( pPage->Prev != NULL ) {
 		pPage->Prev->Next = pPage->Next;
 	} else {
@@ -106089,7 +106981,6 @@ static void __xrtPoolRemoveEmptyPage(xpool* pPool, xpoolpage* pPage)
 	}
 	pPool->PageCount--;
 	pPool->EmptyPages--;
-	xrtPoolPageDestroy(pPage);
 }
 
 
@@ -106463,7 +107354,9 @@ XRT_API bool xrtPoolFree(xpool* pPool, ptr pObject)
 	if ( pPage->LiveCount == 0 ) {
 		pPool->EmptyPages++;
 		if ( pPool->EmptyPages > pPool->RetainEmpty ) {
-			__xrtPoolRemoveEmptyPage(pPool, pPage);
+			__xrtPoolIndexRemove(pPool, pPage);
+			__xrtPoolDetachEmptyPage(pPool, pPage);
+			xrtPoolPageDestroy(pPage);
 		}
 	}
 	return true;
@@ -106572,21 +107465,39 @@ XRT_API size_t xrtPoolReset(xpool* pPool)
 /* 回收多余空页。 */
 XRT_API size_t xrtPoolTrim(xpool* pPool, size_t iRetainEmpty)
 {
+	xpoolpage* pRetired = NULL;
+	xpoolpage** ppTail = &pRetired;
 	size_t iFreed = 0;
-	xpoolpage* pPage;
 
-	if ( !__xrtPoolCanMutate(pPool, "pool.trim") ) {
+	if ( !__xrtPoolCanMutate(pPool, "pool.trim") || pPool->EmptyPages <= iRetainEmpty ) {
 		return 0;
 	}
-	pPage = pPool->Pages;
-	while ( (pPage != NULL) && (pPool->EmptyPages > iRetainEmpty) ) {
+	const size_t iCount = pPool->PageCount;
+	xpoolpage* pPage = pPool->Pages;
+	while ( pPage && pPool->EmptyPages > iRetainEmpty ) {
 		xpoolpage* pNext = pPage->Next;
 
-		if ( pPage->LiveCount == 0 ) {
-			__xrtPoolRemoveEmptyPage(pPool, pPage);
+		if ( !pPage->LiveCount ) {
+			__xrtPoolDetachEmptyPage(pPool, pPage);
+			*ppTail = pPage;
+			ppTail = &pPage->Next;
 			iFreed++;
 		}
 		pPage = pNext;
+	}
+	*ppTail = NULL;
+	/* 页仍然存活，按地址顺序一次压实。全部回收时无需扫描。 */
+	if ( pPool->PageCount ) {
+		size_t dst = 0;
+		for ( size_t i = 0; i < iCount; ++i ) {
+			pPage = pPool->Index[i];
+			if ( pPage->Parent ) pPool->Index[dst++] = pPage;
+		}
+	}
+	while ( pRetired ) {
+		pPage = pRetired;
+		pRetired = pPage->Next;
+		xrtPoolPageDestroy(pPage);
 	}
 	return iFreed;
 }
@@ -106981,12 +107892,13 @@ ptr __xrtAVLTreeGetOrAdd(
 
 
 /* 删除对象并移交指定字节区间，不触发对象释放器。 */
-bool __xrtAVLTreeTakePart(
+static bool __xrtAVLTreeTakePartImpl(
 	xavltree* pTree,
 	const void* pKey,
 	size_t iOffset,
 	size_t iSize,
-	ptr pOutput
+	ptr pOutput,
+	bool bExternal
 )
 {
 	xavlnode* pNode;
@@ -107004,7 +107916,7 @@ bool __xrtAVLTreeTakePart(
 		__xrtErrorSetInvalidArgument();
 		return false;
 	}
-	if ( __xrtAVLTreeOwnsRange(pTree, pOutput, iSize) ) {
+	if ( bExternal && __xrtAVLTreeOwnsRange(pTree, pOutput, iSize) ) {
 		__xrtErrorSetInvalidArgument();
 		return false;
 	}
@@ -107017,6 +107929,33 @@ bool __xrtAVLTreeTakePart(
 	memcpy(pOutput, (bytes)pItem + iOffset, iSize);
 	return xrtPoolFree(&pTree->Pool, pNode);
 }
+
+
+
+bool __xrtAVLTreeTakePart(
+	xavltree* pTree,
+	const void* pKey,
+	size_t iOffset,
+	size_t iSize,
+	ptr pOutput
+)
+{
+	return __xrtAVLTreeTakePartImpl(pTree, pKey, iOffset, iSize, pOutput, true);
+}
+
+
+
+#if defined(XRT_FEATURE_VALUE_CONTAINER)
+/* 局部指针不会与节点池重叠；此入口不接受调用方输出区间。 */
+ptr __xrtAVLTreeTakeStoredPtr(xavltree* pTree, const void* pKey, size_t iOffset)
+{
+	ptr pValue;
+	if ( !__xrtAVLTreeTakePartImpl(pTree, pKey, iOffset, sizeof(ptr), &pValue, false) ) {
+		return NULL;
+	}
+	return pValue;
+}
+#endif
 
 
 
@@ -108117,6 +109056,7 @@ static bool __xrtIntMapPtrValid(const xintmap* pMap)
 XRT_API bool xrtIntMapSetPtr(xintmap* pMap, int64 iKey, ptr pValue)
 {
 	ptr* pStored;
+	bool bNew;
 
 	if ( !__xrtIntMapCanMutate(pMap) ) {
 		return false;
@@ -108125,11 +109065,21 @@ XRT_API bool xrtIntMapSetPtr(xintmap* pMap, int64 iKey, ptr pValue)
 		__xrtErrorSetInvalidState();
 		return false;
 	}
-	pStored = (ptr*)xrtIntMapGet(pMap, iKey);
-	if ( (pStored != NULL) && (*pStored == pValue) ) {
-		return true;
+	/* 按值传入的指针已有独立副本，无需检查来源是否与树内存重叠。 */
+	pStored = (ptr*)xrtIntMapGetOrAdd(pMap, iKey, &bNew);
+	if ( pStored == NULL ) {
+		return false;
 	}
-	return xrtIntMapSet(pMap, iKey, &pValue);
+	if ( !bNew ) {
+		if ( *pStored == pValue ) {
+			return true;
+		}
+		if ( pMap->Drop != NULL ) {
+			__xrtAVLTreeDropItem(&pMap->Tree, (bytes)pStored - pMap->ValueOffset);
+		}
+	}
+	memcpy(pStored, &pValue, sizeof(pValue));
+	return true;
 }
 
 
@@ -109592,6 +110542,37 @@ XRT_API size_t xrtMapCount(const xmap* pMap)
 	return __xrtMapCanRead(pMap) ? pMap->Count : 0;
 }
 
+#if defined(XRT_FEATURE_VALUE_CONTAINER)
+/* 一次只读操作中没有回调，也不向外暴露游标。只在入口检查映射状态。 */
+const void* __xrtMapOrderedAt(const xmap* pMap, size_t iIndex, xbytesview* pKey)
+{
+	const xmapentry* pEntry;
+
+	if ( !__xrtMapCanRead(pMap) ) {
+		return NULL;
+	}
+	if ( iIndex >= pMap->Count ) {
+		__xrtErrorSetRange();
+		return NULL;
+	}
+	if ( iIndex < pMap->Count / 2u ) {
+		pEntry = pMap->First;
+		for ( size_t i = 0; i < iIndex; ++i ) {
+			pEntry = pEntry->OrderNext;
+		}
+	} else {
+		pEntry = pMap->Last;
+		for ( size_t i = pMap->Count - 1u; i > iIndex; --i ) {
+			pEntry = pEntry->OrderPrev;
+		}
+	}
+	if ( pKey != NULL ) {
+		*pKey = __xrtMapKey(pMap, pEntry);
+	}
+	return __xrtMapValue(pMap, pEntry);
+}
+#endif
+
 
 
 /* 返回再次扩容前可容纳的键数。 */
@@ -109771,7 +110752,7 @@ XRT_API bool xrtMapRemove(xmap* pMap, xbytesview Key)
 
 
 /* 将指定键的值字节移交给调用方后删除。 */
-XRT_API bool xrtMapTake(xmap* pMap, xbytesview Key, ptr pValue)
+static bool __xrtMapTakeTo(xmap* pMap, xbytesview Key, ptr pValue, bool bExternal)
 {
 	xmapentry** pLink;
 	xmapentry* pEntry;
@@ -109790,7 +110771,7 @@ XRT_API bool xrtMapTake(xmap* pMap, xbytesview Key, ptr pValue)
 	if ( pEntry == NULL ) {
 		return false;
 	}
-	if ( __xrtMapOwnsRange(pMap, pValue, pMap->ValueSize) ) {
+	if ( bExternal && __xrtMapOwnsRange(pMap, pValue, pMap->ValueSize) ) {
 		__xrtErrorSetInvalidArgument();
 		return false;
 	}
@@ -109799,6 +110780,26 @@ XRT_API bool xrtMapTake(xmap* pMap, xbytesview Key, ptr pValue)
 	__xrtMapFreeEntry(pEntry);
 	return true;
 }
+
+
+
+XRT_API bool xrtMapTake(xmap* pMap, xbytesview Key, ptr pValue)
+{
+	return __xrtMapTakeTo(pMap, Key, pValue, true);
+}
+
+
+
+#if defined(XRT_FEATURE_VALUE_CONTAINER)
+/* 仅写本函数的局部变量，无需遍历条目排除输出别名。 */
+ptr __xrtMapTakeStoredPtr(xmap* pMap, xbytesview Key)
+{
+	ptr pStored = NULL;
+	if ( !pMap || !__xrtMapPtrSizeValid(pMap) ||
+		!__xrtMapTakeTo(pMap, Key, &pStored, false) ) return NULL;
+	return pStored;
+}
+#endif
 
 
 
@@ -110068,9 +111069,25 @@ struct xsetentry {
 	xsetentry* BucketNext;
 	xsetentry* OrderPrev;
 	xsetentry* OrderNext;
-	ptr Allocation;
 	uint64 Hash;
 };
+
+/* 堆已保证默认对齐，只有手工上调过条目地址时才需要额外保存基址。 */
+typedef struct xrt_set_aligned_entry {
+	xsetentry Entry;
+	ptr Allocation;
+} xrt_set_aligned_entry;
+
+static size_t __xrtSetHeaderSize(size_t alignment)
+{
+	return alignment > XRT_SET_ALIGNMENT_DEFAULT ? sizeof(xrt_set_aligned_entry) : sizeof(xsetentry);
+}
+
+static ptr __xrtSetAllocation(const xset* pSet, const xsetentry* pEntry)
+{
+	return pSet->Alignment > XRT_SET_ALIGNMENT_DEFAULT ?
+		((const xrt_set_aligned_entry*)pEntry)->Allocation : (ptr)pEntry;
+}
 
 
 
@@ -110124,7 +111141,7 @@ bool __xrtSetValid(const xset* pSet)
 		((pSet->Flags & XRT_SET_FLAG_READY) == 0) ||
 		((pSet->Flags & ~XRT_SET_FLAGS) != 0) ||
 		(pSet->ItemSize == 0) ||
-		(pSet->ItemOffset < sizeof(xsetentry)) ||
+		(pSet->ItemOffset < __xrtSetHeaderSize(pSet->Alignment)) ||
 		(pSet->Alignment == 0) ||
 		((pSet->Alignment & (pSet->Alignment - 1u)) != 0) ||
 		((pSet->ItemOffset & (pSet->Alignment - 1u)) != 0) ||
@@ -110382,7 +111399,7 @@ static bool __xrtSetEntryOwnsRange(
 	size_t iEntryBytes;
 
 	if (
-		(pEntry->Allocation == NULL) ||
+		(__xrtSetAllocation(pSet, pEntry) == NULL) ||
 		((pSet->ItemOffset + pSet->ItemSize) > (SIZE_MAX - iExtra))
 	) {
 		__xrtErrorSetInvalidState();
@@ -110392,7 +111409,7 @@ static bool __xrtSetEntryOwnsRange(
 	return __xrtSetRangeOverlaps(
 		pMemory,
 		iSize,
-		pEntry->Allocation,
+		__xrtSetAllocation(pSet, pEntry),
 		iEntryBytes
 	);
 }
@@ -110567,7 +111584,7 @@ static xsetentry* __xrtSetAllocEntry(
 	pEntry->BucketNext = NULL;
 	pEntry->OrderPrev = NULL;
 	pEntry->OrderNext = NULL;
-	pEntry->Allocation = pAllocation;
+	if ( iExtra ) ((xrt_set_aligned_entry*)pEntry)->Allocation = pAllocation;
 	pEntry->Hash = iHash;
 	pStored = __xrtSetItem(pSet, pEntry);
 	memset(pStored, 0, pSet->ItemSize);
@@ -110799,7 +111816,7 @@ static void __xrtSetReleaseAll(xset* pSet)
 		xsetentry* pNext = pEntry->OrderNext;
 
 		__xrtSetDropItem(pSet, __xrtSetItem(pSet, pEntry));
-		xrtFree(pEntry->Allocation);
+		xrtFree(__xrtSetAllocation(pSet, pEntry));
 		pEntry = pNext;
 	}
 }
@@ -110820,11 +111837,12 @@ static bool __xrtSetInit(xset* pSet, size_t iItemSize, size_t iAlignment)
 		__xrtErrorSetInvalidArgument();
 		return false;
 	}
-	if ( sizeof(xsetentry) > (SIZE_MAX - (iAlignment - 1u)) ) {
+	size_t iHeader = __xrtSetHeaderSize(iAlignment);
+	if ( iHeader > (SIZE_MAX - (iAlignment - 1u)) ) {
 		__xrtErrorSetSizeOverflow();
 		return false;
 	}
-	iItemOffset = (sizeof(xsetentry) + (iAlignment - 1u)) &
+	iItemOffset = (iHeader + (iAlignment - 1u)) &
 		~(iAlignment - 1u);
 	if ( iItemSize > (SIZE_MAX - iItemOffset) ) {
 		__xrtErrorSetSizeOverflow();
@@ -110948,7 +111966,7 @@ static void __xrtSetReleaseStaged(xset* pSet, xsetentry* pFirst)
 		xsetentry* pNext = pEntry->OrderNext;
 
 		__xrtSetDropItem(pSet, __xrtSetItem(pSet, pEntry));
-		xrtFree(pEntry->Allocation);
+		xrtFree(__xrtSetAllocation(pSet, pEntry));
 		pEntry = pNext;
 	}
 	xrtClearError(); xrtSetErrorTake(pFailure);
@@ -111368,14 +112386,14 @@ XRT_API bool xrtSetRemove(xset* pSet, const void* pItem)
 	}
 	__xrtSetUnlink(pSet, pEntry, pLink);
 	__xrtSetDropItem(pSet, __xrtSetItem(pSet, pEntry));
-	xrtFree(pEntry->Allocation);
+	xrtFree(__xrtSetAllocation(pSet, pEntry));
 	return true;
 }
 
 
 
 /* 把规范元素移交给调用方后删除，不调用资源释放器。 */
-XRT_API bool xrtSetTake(xset* pSet, const void* pItem, ptr pValue)
+static bool __xrtSetTakeTo(xset* pSet, const void* pItem, ptr pValue, bool bExternal)
 {
 	xsetentry** pLink;
 	xsetentry* pEntry;
@@ -111395,15 +112413,35 @@ XRT_API bool xrtSetTake(xset* pSet, const void* pItem, ptr pValue)
 	if ( pEntry == NULL ) {
 		return false;
 	}
-	if ( __xrtSetOwnsRange(pSet, pValue, pSet->ItemSize) ) {
+	if ( bExternal && __xrtSetOwnsRange(pSet, pValue, pSet->ItemSize) ) {
 		__xrtErrorSetInvalidArgument();
 		return false;
 	}
 	memmove(pValue, __xrtSetItem(pSet, pEntry), pSet->ItemSize);
 	__xrtSetUnlink(pSet, pEntry, pLink);
-	xrtFree(pEntry->Allocation);
+	xrtFree(__xrtSetAllocation(pSet, pEntry));
 	return true;
 }
+
+
+
+XRT_API bool xrtSetTake(xset* pSet, const void* pItem, ptr pValue)
+{
+	return __xrtSetTakeTo(pSet, pItem, pValue, true);
+}
+
+
+
+#if defined(XRT_FEATURE_VALUE_CONTAINER)
+/* 只返回规范指针，不接收外部输出地址。 */
+ptr __xrtSetTakeStoredPtr(xset* pSet, const void* pItem)
+{
+	ptr pStored = NULL;
+	if ( !pSet || pSet->ItemSize != sizeof(pStored) ||
+		!__xrtSetTakeTo(pSet, pItem, &pStored, false) ) return NULL;
+	return pStored;
+}
+#endif
 
 
 
@@ -111452,7 +112490,7 @@ bool __xrtSetMoveOut(
 
 	__xrtSetUnlink(pSet, pEntry, pLink);
 	__xrtSetDropItem(pSet, pStored);
-	xrtFree(pEntry->Allocation);
+	xrtFree(__xrtSetAllocation(pSet, pEntry));
 	return true;
 }
 
@@ -112804,9 +113842,6 @@ const xrtownershipadapterv1* __xrtValueObjectOwnershipAdapterV1(xrtownershipref 
 	static const xrtownershipadapterv1 Object = {sizeof(Object),
 		__xrtValueBackingAdapterHold, __xrtValueBackingAdapterDrop, __xrtValueBackingAdapterClaim,
 		__xrtValueBackingAdapterRestore, __xrtValueObjectAdapterFinalize, __xrtValueBackingAdapterClear, __xrtValueObjectAdapterFinish};
-	static const xrtownershipadapterv1 ObjectWithoutFinalizer = {sizeof(ObjectWithoutFinalizer),
-		__xrtValueBackingAdapterHold, __xrtValueBackingAdapterDrop, __xrtValueBackingAdapterClaim,
-		__xrtValueBackingAdapterRestore, NULL, __xrtValueBackingAdapterClear, __xrtValueObjectAdapterFinish};
 	static const xrtownershipadapterv1 Lifetime = {sizeof(Lifetime),
 		__xrtValueLifetimeAdapterHold, __xrtValueLifetimeAdapterDrop, __xrtValueLifetimeAdapterClaim,
 		__xrtValueLifetimeAdapterRestore, NULL, __xrtValueLifetimeAdapterClear, NULL};
@@ -112823,9 +113858,7 @@ const xrtownershipadapterv1* __xrtValueObjectOwnershipAdapterV1(xrtownershipref 
 			(pObject->Base.Flags & (XRT_VALUE_BACKING_FINALIZING | XRT_VALUE_BACKING_OWNERSHIP_CLEARED)) != 0 ||
 			pObject->OwnershipPolicy != pPolicy || pObject->FinalizerPrepared ||
 			!__xrtValueObjectPolicyCallbacks(pObject, pPolicy) || pObject->Lifetime->OwnershipPolicy != pPolicy) return NULL;
-		/* Keep the adapter stable after finalization disarms the callback.
-		 * Both variants still finish the backing's code lifetime. */
-		return pObject->FinalizerBound ? &Object : &ObjectWithoutFinalizer;
+		return &Object;
 	}
 	return NULL;
 }
@@ -113349,15 +114382,21 @@ static xvaluecontainsresult __xrtValueContains(
 static xvaluecontainsresult __xrtValueContainsGraph(
 	const xvalue* pValue,
 	const xvaluebacking* pTargetBacking,
-	const xvalue* pTargetValue
+	const xvalue* pTargetValue,
+	xvalueobjectfieldsv1* const* ppFields,
+	size_t iFieldCount
 )
 {
 	xvaluecontainscontext tContext;
 	xvaluecontainsresult Result;
 
-	memset(&tContext, 0, sizeof(tContext));
+	/* Active 和 Inline 只读取深度和计数以内的已写前缀，溢出集合首次使用时初始化。 */
 	tContext.TargetBacking = pTargetBacking;
 	tContext.TargetValue = pTargetValue;
+	tContext.Fields = ppFields;
+	tContext.FieldCount = iFieldCount;
+	tContext.InlineCount = 0;
+	tContext.OverflowReady = false;
 	Result = __xrtValueContains(pValue, &tContext, 0);
 	if ( tContext.OverflowReady ) {
 		xrtSetUnit(&tContext.Overflow);
@@ -113405,10 +114444,12 @@ static bool __xrtValuePrepareStore(xvalue* pTarget, const xvalue* pItem)
 	Result = __xrtValueContainsGraph(
 		pItem,
 		pTarget->Data.Backing,
-		NULL
+		NULL,
+		NULL,
+		0
 	);
 	if ( Result == XVALUE_CONTAINS_YES ) {
-		__xrtErrorSetOwned(&__xrtValueCycleError);
+		__xrtErrorSetValue();
 	}
 	return Result == XVALUE_CONTAINS_NO;
 }
@@ -113431,8 +114472,7 @@ static bool __xrtValueSetItemValid(const xvalue* pItem)
 		return false;
 	}
 	if ( (pItem->Type > XVALUE_HANDLE) &&
-		 (pItem->Type != XVALUE_UINT) && (pItem->Type != XVALUE_CHAR) &&
-		 (pItem->Type != XVALUE_CURRENCY) ) {
+		 ((pItem->Type < XVALUE_UINT) || (pItem->Type > XVALUE_LONG_CURRENCY)) ) {
 		__xrtErrorSetType();
 		return false;
 	}
@@ -113692,7 +114732,7 @@ bool __xrtValueContainerCommit(xvalue* pTarget, xvalue* pPrepared)
 	}
 
 	/* 提交会改变目标外壳指向，必须额外拒绝准备图对该外壳的引用。 */
-	Result = __xrtValueContainsGraph(pPrepared, NULL, pTarget);
+	Result = __xrtValueContainsGraph(pPrepared, NULL, pTarget, NULL, 0);
 	if ( Result == XVALUE_CONTAINS_YES ) {
 		__xrtErrorSetValue();
 		return false;
@@ -114510,10 +115550,10 @@ static bool __xrtValueConsumeNewResult(bool bResult, xvalue* pItem)
 	return bResult;
 }
 
-/* 无论成功失败都消费临时值。 */
+/* New 的外层作用域覆盖 Take 和失败清理。内部直接调用同一容器的 Take 实现。 */
 static bool __xrtOwnershipBody_ValueArrayAppendNew(xvalue* pArray, xvalue* pItem)
 {
-	bool bResult = (pItem != NULL) && xrtValueArrayAppendTake(pArray, &pItem);
+	bool bResult = (pItem != NULL) && __xrtOwnershipBody_ValueArrayAppendTake(pArray, &pItem);
 
 	return __xrtValueConsumeNewResult(bResult, pItem);
 }
@@ -114621,7 +115661,7 @@ static bool __xrtOwnershipBody_ValueArrayInsertNew(
 )
 {
 	bool bResult = (pItem != NULL) &&
-		xrtValueArrayInsertTake(pArray, iIndex, &pItem);
+		__xrtOwnershipBody_ValueArrayInsertTake(pArray, iIndex, &pItem);
 
 	return __xrtValueConsumeNewResult(bResult, pItem);
 }
@@ -114766,7 +115806,7 @@ static bool __xrtOwnershipBody_ValueArraySetNew(
 )
 {
 	bool bResult = (pItem != NULL) &&
-		xrtValueArraySetTake(pArray, iIndex, &pItem);
+		__xrtOwnershipBody_ValueArraySetTake(pArray, iIndex, &pItem);
 
 	return __xrtValueConsumeNewResult(bResult, pItem);
 }
@@ -115105,7 +116145,7 @@ static bool __xrtOwnershipBody_ValueIntMapSetNew(
 )
 {
 	bool bResult = (pItem != NULL) &&
-		xrtValueIntMapSetTake(pMap, iKey, &pItem);
+		__xrtOwnershipBody_ValueIntMapSetTake(pMap, iKey, &pItem);
 
 	return __xrtValueConsumeNewResult(bResult, pItem);
 }
@@ -115177,7 +116217,7 @@ static xvalue* __xrtOwnershipBody_ValueIntMapTake(xvalue* pMap, int64 iKey)
 		pMap,
 		XVALUE_INT_MAP
 	);
-	xvalue* pItem = NULL;
+	xintmap* pItems;
 
 	if ( pBacking == NULL ) {
 		return NULL;
@@ -115188,14 +116228,15 @@ static xvalue* __xrtOwnershipBody_ValueIntMapTake(xvalue* pMap, int64 iKey)
 	if ( !__xrtValueEnsureUnique(pMap) ) {
 		return NULL;
 	}
-	if ( !xrtIntMapTakePtr(
-		&((xvalueintmapbacking*)pMap->Data.Backing)->Items,
-		iKey,
-		(ptr*)&pItem
-	) ) {
+	pItems = &((xvalueintmapbacking*)pMap->Data.Backing)->Items;
+	if ( !__xrtIntMapCanMutate(pItems) ) {
 		return NULL;
 	}
-	return pItem;
+	if ( pItems->ValueSize != sizeof(ptr) ) {
+		__xrtErrorSetInvalidState();
+		return NULL;
+	}
+	return (xvalue*)__xrtAVLTreeTakeStoredPtr(&pItems->Tree, &iKey, pItems->ValueOffset);
 }
 
 XRT_API xvalue* xrtValueIntMapTake(xvalue* pMap, int64 iKey)
@@ -115311,35 +116352,13 @@ XRT_API const xvalue* xrtValueObjectReadGetV1(const xvalueobjectreadv1* pView, x
 
 
 
-/* 按首次插入顺序返回对象中借用的键和值。 */
-XRT_API xvalue* xrtValueObjectAt(
-	const xvalue* pObject,
-	size_t iIndex,
-	xstrview* pKey
-)
+/* 对象和同步只读视图共享按序访问；只有成功才写入借用键。 */
+static xvalue* __xrtValueObjectAt(const xvalueobjectbacking* pBacking,
+	size_t iIndex, xstrview* pKey)
 {
-	xvalueobjectbacking* pBacking = (xvalueobjectbacking*)__xrtValueBacking(
-		pObject,
-		XVALUE_OBJECT
-	);
-	xmapiter Iterator;
-	xbytesview Key = {0};
-	xvalue* const* pSlot = NULL;
+	xbytesview Key;
+	xvalue* const* pSlot = __xrtMapOrderedAt(&pBacking->Items, iIndex, pKey ? &Key : NULL);
 
-	if ( pBacking == NULL ) {
-		return NULL;
-	}
-	if ( iIndex >= xrtMapCount(&pBacking->Items) ) {
-		__xrtErrorSetRange();
-		return NULL;
-	}
-	if ( !xrtMapIterBegin(&pBacking->Items, &Iterator) ) {
-		return NULL;
-	}
-	for ( size_t i = 0; i <= iIndex; i++ ) {
-		pSlot = (xvalue* const*)xrtMapIterNext(&Iterator, &Key);
-	}
-	xrtMapIterEnd(&Iterator);
 	if ( pSlot == NULL ) {
 		return NULL;
 	}
@@ -115348,6 +116367,14 @@ XRT_API xvalue* xrtValueObjectAt(
 		pKey->Size = Key.Size;
 	}
 	return *pSlot;
+}
+
+XRT_API xvalue* xrtValueObjectAt(const xvalue* pObject, size_t iIndex, xstrview* pKey)
+{
+	const xvalueobjectbacking* pBacking = (const xvalueobjectbacking*)
+		__xrtValueBacking(pObject, XVALUE_OBJECT);
+
+	return pBacking ? __xrtValueObjectAt(pBacking, iIndex, pKey) : NULL;
 }
 
 
@@ -115406,13 +116433,7 @@ XRT_API const xvalue* xrtValueViewAtV1(const xvalueviewv1* pView, size_t iIndex,
         if (pKey) *pKey = (xstrview){0};
         return xrtPtrArrayGet(&pArray->Items, iIndex);
     }
-    const xvalueobjectbacking* pObject = pView->Backing;
-    xmapiter Iterator = {0}; xbytesview Key = {0}; const xvalue* const* pSlot = NULL;
-    if (!xrtMapIterBegin((xmap*)&pObject->Items, &Iterator)) return NULL;
-    for (size_t i = 0; i <= iIndex; ++i) pSlot = (const xvalue* const*)xrtMapIterNext(&Iterator, &Key);
-    xrtMapIterEnd(&Iterator);
-    if (pKey) *pKey = (xstrview){(const char*)Key.Data, Key.Size};
-    return pSlot ? *pSlot : NULL;
+    return __xrtValueObjectAt(pView->Backing, iIndex, pKey);
 }
 XRT_API const xvalue* xrtValueViewFindV1(const xvalueviewv1* pView, xstrview Key)
 {
@@ -115500,6 +116521,39 @@ XRT_API xvalue* xrtValueObjectEdit(xvalue* pObject, xstrview Key)
 {
 	XRT_VALUE_MUTATION_RETURN(xvalue*, __xrtOwnershipBody_ValueObjectEdit(pObject, Key));
 }
+
+
+
+#if defined(XRT_FEATURE_JSON_READ)
+/* DOM 构建器持有未发布的父对象和刚创建的值，重复键由解析器决定去留。 */
+static int __xrtOwnershipBody_ValueObjectInsertParsed(xvalue* pObject, xstrview Key, xvalue* pItem)
+{
+	xvalueobjectbacking* pBacking;
+	xvalue** pSlot;
+	bool bNew;
+
+	if ( !__xrtValueObjectKeyValid(Key) ||
+		 !__xrtValueContainerTakeSlotValid(pObject, &pItem) ||
+		 !__xrtValueBacking(pObject, XVALUE_OBJECT) ||
+		 !__xrtValuePrepareStore(pObject, pItem) ) {
+		return -1;
+	}
+	pBacking = (xvalueobjectbacking*)pObject->Data.Backing;
+	pObject->Flags |= XRT_VALUE_FLAG_BUSY;
+	pSlot = (xvalue**)xrtMapGetOrAdd(&pBacking->Items, __xrtValueObjectKey(Key), &bNew);
+	if ( (pSlot != NULL) && bNew ) {
+		*pSlot = pItem;
+	}
+	pObject->Flags &= ~XRT_VALUE_FLAG_BUSY;
+	return (pSlot == NULL) ? -1 : (bNew ? 0 : 1);
+}
+
+int __xrtValueObjectInsertParsed(xvalue* pObject, xstrview Key, xvalue* pItem)
+{
+	XRT_OWNERSHIP_MUTATION_RETURN(int, -1,
+		__xrtOwnershipBody_ValueObjectInsertParsed(pObject, Key, pItem));
+}
+#endif
 
 
 
@@ -115613,7 +116667,7 @@ static bool __xrtOwnershipBody_ValueObjectSetNew(
 )
 {
 	bool bResult = (pItem != NULL) &&
-		xrtValueObjectSetTake(pObject, Key, &pItem);
+		__xrtOwnershipBody_ValueObjectSetTake(pObject, Key, &pItem);
 
 	return __xrtValueConsumeNewResult(bResult, pItem);
 }
@@ -115861,14 +116915,12 @@ XRT_API xvalueobjectfieldsresultv1 xrtValueObjectFieldsCommitV2(
 			if (piSharedIndex != NULL) *piSharedIndex = i;
 			Result = XVALUE_OBJECT_FIELDS_SHARED_V1; goto done;
 		}
-		xvaluecontainscontext Contains = {0};
-		Contains.TargetValue = ppFields[i]->Receiver;
-		if (pBacking->FinalizerBound) Contains.TargetBacking = &pBacking->Base;
-		Contains.Fields = ppFields; Contains.FieldCount = iCount;
-		xvaluecontainsresult Cycle = __xrtValueContains(ppFields[i]->Prepared, &Contains, 0);
-		if (Contains.OverflowReady) xrtSetUnit(&Contains.Overflow);
+		xvaluecontainsresult Cycle = __xrtValueContainsGraph(
+			ppFields[i]->Prepared, pBacking->FinalizerBound ? &pBacking->Base : NULL,
+			ppFields[i]->Receiver, ppFields, iCount
+		);
 		if (Cycle != XVALUE_CONTAINS_NO) {
-			if (Cycle == XVALUE_CONTAINS_YES) __xrtErrorSetOwned(&__xrtValueCycleError);
+			if (Cycle == XVALUE_CONTAINS_YES) __xrtErrorSetValue();
 			goto done;
 		}
 	}
@@ -115962,7 +117014,6 @@ static xvalue* __xrtOwnershipBody_ValueObjectTake(xvalue* pObject, xstrview Key)
 		pObject,
 		XVALUE_OBJECT
 	);
-	xvalue* pItem = NULL;
 
 	if ( (pBacking == NULL) || !__xrtValueObjectKeyValid(Key) ) {
 		return NULL;
@@ -115973,15 +117024,13 @@ static xvalue* __xrtOwnershipBody_ValueObjectTake(xvalue* pObject, xstrview Key)
 	if ( !__xrtValueEnsureUnique(pObject) ) {
 		return NULL;
 	}
-	if ( !xrtMapTakePtr(
+	return __xrtMapTakeStoredPtr(
 		&((xvalueobjectbacking*)pObject->Data.Backing)->Items,
-		__xrtValueObjectKey(Key),
-		(ptr*)&pItem
-	) ) {
-		return NULL;
-	}
-	return pItem;
+		__xrtValueObjectKey(Key)
+	);
 }
+
+
 
 XRT_API xvalue* xrtValueObjectTake(xvalue* pObject, xstrview Key)
 {
@@ -116147,17 +117196,14 @@ static xvalue* __xrtOwnershipBody_ValueSetTake(xvalue* pSet, const xvalue* pItem
 		return NULL;
 	}
 	pSet->Flags |= XRT_VALUE_FLAG_BUSY;
-	bResult = xrtSetTake(
-		&((xvaluesetbacking*)pSet->Data.Backing)->Items,
-		&pKey,
-		&pStored
+	pStored = __xrtSetTakeStoredPtr(
+		&((xvaluesetbacking*)pSet->Data.Backing)->Items, &pKey
 	);
 	pSet->Flags &= ~XRT_VALUE_FLAG_BUSY;
-	if ( !bResult ) {
-		return NULL;
-	}
 	return pStored;
 }
+
+
 
 XRT_API xvalue* xrtValueSetTake(xvalue* pSet, const xvalue* pItem)
 {
@@ -117977,17 +119023,9 @@ static bool __xrtValueEqual(
 		__xrtErrorSetValue();
 		return false;
 	}
-	if ( ((pLeft->Type == XVALUE_INT) || (pLeft->Type == XVALUE_UINT) ||
-		  (pLeft->Type == XVALUE_CHAR) ||
-		  (pLeft->Type == XVALUE_FLOAT)) &&
-		 ((pRight->Type == XVALUE_INT) || (pRight->Type == XVALUE_UINT) ||
-		  (pRight->Type == XVALUE_CHAR) ||
-		  (pRight->Type == XVALUE_FLOAT)) ) {
-		return __xrtValueEqualKnown(pLeft, pRight);
-	}
 	Type = (xvaluetype)pLeft->Type;
 	if ( Type != (xvaluetype)pRight->Type ) {
-		return false;
+		return __xrtValueEqualKnown(pLeft, pRight);
 	}
 	if ( Type == XVALUE_HANDLE ) {
 		return __xrtValueHandleEqual(pContext, pLeft, pRight);
@@ -136393,36 +137431,6 @@ XRT_API xwaitresult xrtEventWaitFor(xevent* pEvent, int64 iTimeout)
 
 
 
-#if !defined(_WIN32) && !defined(_WIN64)
-static bool __xrtEventDeadlineTime(double iDeadline, double iNow, bool bMonotonic,
-    struct timespec* pTime)
-{
-    if ( !bMonotonic ) { return __xrtSyncDeadlineTime(iDeadline, false, pTime); }
-
-    /* Keep the bounded native wait while preserving the absolute fraction. */
-    double Limit = fmin(iDeadline, iNow + 86400.0);
-    double Seconds = floor(Limit);
-    long Nanoseconds = (long)ceil((Limit - Seconds) * 1e9);
-    if ( Nanoseconds == 1000000000L ) {
-        ++Seconds;
-        Nanoseconds = 0;
-    }
-    if ( Seconds < 0 || Seconds >= 0x1p63 ) {
-        __xrtErrorSetInvalidArgument();
-        return false;
-    }
-    int64 Whole = (int64)Seconds;
-    time_t Native = (time_t)Whole;
-    if ( (int64)Native != Whole ) {
-        __xrtErrorSetInvalidArgument();
-        return false;
-    }
-    pTime->tv_sec = Native;
-    pTime->tv_nsec = Nanoseconds;
-    return true;
-}
-#endif
-
 /* 等待事件到指定单调时钟截止时间。 */
 XRT_API xwaitresult __xrtEventWaitUntil(xevent* pEvent, double iDeadline)
 {
@@ -136468,14 +137476,11 @@ XRT_API xwaitresult __xrtEventWaitUntil(xevent* pEvent, double iDeadline)
 				} else {
 					struct timespec tDeadline;
 
-					double Now = xrtTimer();
-					if ( !isfinite(Now) || Now >= iDeadline ) {
+					xwaitresult Status = __xrtWaitPosixDeadline(iDeadline,
+						pImpl->Monotonic, &tDeadline, __xrtSyncSetSystemError);
+					if ( Status != XWAIT_OK ) {
 						(void)pthread_mutex_unlock(&pImpl->Lock);
-						return XWAIT_TIMEOUT;
-					}
-					if ( !__xrtEventDeadlineTime(iDeadline, Now, pImpl->Monotonic, &tDeadline) ) {
-						(void)pthread_mutex_unlock(&pImpl->Lock);
-						return XWAIT_ERROR;
+						return Status;
 					}
 					iResult = pthread_cond_timedwait(
 						&pImpl->Condition,
@@ -142280,10 +143285,13 @@ XRT_API bool xrtMemDebugReport(
 #if defined(XRT_FEATURE_MEMORY_STATS)
 
 #define XRT_MEM_STATS_STRIPE_COUNT 16u
+#ifndef XRT_MEM_STATS_STRIPED_CLASSES
+	#define XRT_MEM_STATS_STRIPED_CLASSES 0
+#endif
 
 
 
-/* 高频计数按线程哈希分散，避免所有线程争用同一缓存行。 */
+/* 高频计数按线程分槽，避免所有线程争用同一缓存行。 */
 typedef struct xrt_mem_stats_counter {
 	uint64 MallocCalls;
 	uint64 MallocBytes;
@@ -142309,6 +143317,10 @@ typedef struct xrt_mem_stats_counter {
 	uint64 BackingReallocCalls;
 	uint64 BackingReallocBytes;
 	uint64 BackingFreeCalls;
+	#if XRT_MEM_STATS_STRIPED_CLASSES
+		uint64 ClassCalls[XRT_MEM_STATS_CLASS_COUNT];
+		uint64 ClassBytes[XRT_MEM_STATS_CLASS_COUNT];
+	#endif
 } xrt_mem_stats_counter;
 
 
@@ -142321,22 +143333,25 @@ typedef struct xrt_mem_stats_stripe {
 
 
 
-/* 尺寸类计数较冷，按尺寸类分别加锁以控制静态体积。 */
+/* 默认共享尺寸类直方图以控制静态体积，按槽统计时复用已有槽锁。 */
 typedef struct xrt_mem_stats_state {
 	volatile int32 InitState;
 	volatile int32 Enabled;
 	xrt_mem_stats_stripe Stripes[XRT_MEM_STATS_STRIPE_COUNT];
-	xrt_spinlock ClassLocks[XRT_MEM_STATS_CLASS_COUNT];
-	uint64 ClassCalls[XRT_MEM_STATS_CLASS_COUNT];
-	uint64 ClassBytes[XRT_MEM_STATS_CLASS_COUNT];
+	#if !XRT_MEM_STATS_STRIPED_CLASSES
+		xrt_spinlock ClassLocks[XRT_MEM_STATS_CLASS_COUNT];
+		uint64 ClassCalls[XRT_MEM_STATS_CLASS_COUNT];
+		uint64 ClassBytes[XRT_MEM_STATS_CLASS_COUNT];
+	#endif
 } xrt_mem_stats_state;
 
 
 
 static xrt_mem_stats_state __xrtMemStats;
 
-#if !defined(__TINYC__) && !defined(_WIN32) && !defined(_WIN64)
-static XRT_THREAD_LOCAL uint8 __xrtMemStatsThreadMarker;
+#if !defined(__TINYC__)
+static XRT_THREAD_LOCAL uint8 __xrtMemStatsSlot;
+static volatile uint32 __xrtMemStatsNext;
 #endif
 
 #if defined(__TINYC__) && !defined(_WIN32) && !defined(_WIN64)
@@ -142351,9 +143366,11 @@ static void __xrtMemStatsInit(void)
 	for ( uint32 i = 0; i < XRT_MEM_STATS_STRIPE_COUNT; i++ ) {
 		__xrtSpinInit(&__xrtMemStats.Stripes[i].Lock);
 	}
-	for ( uint32 i = 0; i < XRT_MEM_STATS_CLASS_COUNT; i++ ) {
-		__xrtSpinInit(&__xrtMemStats.ClassLocks[i]);
-	}
+	#if !XRT_MEM_STATS_STRIPED_CLASSES
+		for ( uint32 i = 0; i < XRT_MEM_STATS_CLASS_COUNT; i++ ) {
+			__xrtSpinInit(&__xrtMemStats.ClassLocks[i]);
+		}
+	#endif
 }
 
 
@@ -142364,34 +143381,9 @@ static void __xrtMemStatsEnsure(void)
 	#if defined(__TINYC__) && !defined(_WIN32) && !defined(_WIN64)
 		(void)pthread_once(&__xrtMemStatsOnce, __xrtMemStatsInit);
 	#else
-		int32 iState;
-
-		#if defined(_MSC_VER)
-			iState = (int32)_InterlockedCompareExchange((volatile long*)&__xrtMemStats.InitState, 1, 0);
-		#elif defined(__TINYC__) && (defined(_WIN32) || defined(_WIN64))
-			iState = (int32)InterlockedCompareExchange((volatile LONG*)&__xrtMemStats.InitState, 1, 0);
-		#else
-			iState = (int32)__sync_val_compare_and_swap(&__xrtMemStats.InitState, 0, 1);
-		#endif
-
-		if ( iState == 0 ) {
+		if ( __xrtMemoryInitBegin(&__xrtMemStats.InitState) == 0 ) {
 			__xrtMemStatsInit();
-			#if defined(_MSC_VER)
-				(void)_InterlockedExchange((volatile long*)&__xrtMemStats.InitState, 2);
-			#elif defined(__TINYC__) && (defined(_WIN32) || defined(_WIN64))
-				(void)InterlockedExchange((volatile LONG*)&__xrtMemStats.InitState, 2);
-			#else
-				(void)__sync_lock_test_and_set(&__xrtMemStats.InitState, 2);
-			#endif
-			return;
-		}
-
-		while ( __xrtAtomicRefLoad(&__xrtMemStats.InitState) != 2 ) {
-			#if defined(_WIN32) || defined(_WIN64)
-				(void)SwitchToThread();
-			#else
-				(void)sched_yield();
-			#endif
+			__xrtMemoryPublish(&__xrtMemStats.InitState, 2);
 		}
 	#endif
 }
@@ -142401,14 +143393,10 @@ static void __xrtMemStatsEnsure(void)
 /* 原子读取运行时统计开关。 */
 static bool __xrtMemStatsEnabledLoad(void)
 {
-	#if defined(_MSC_VER)
-		return _InterlockedCompareExchange((volatile long*)&__xrtMemStats.Enabled, 0, 0) != 0;
-	#elif defined(__TINYC__) && (defined(_WIN32) || defined(_WIN64))
-		return InterlockedCompareExchange((volatile LONG*)&__xrtMemStats.Enabled, 0, 0) != 0;
-	#elif defined(__TINYC__)
+	#if defined(__TINYC__) && !defined(_WIN32) && !defined(_WIN64)
 		return __xrtMemStats.Enabled != 0;
 	#else
-		return __sync_val_compare_and_swap(&__xrtMemStats.Enabled, 0, 0) != 0;
+		return __xrtMemoryLoad(&__xrtMemStats.Enabled) != 0;
 	#endif
 }
 
@@ -142429,30 +143417,37 @@ static bool __xrtMemStatsFastEnabled(void)
 /* 原子写入运行时统计开关。 */
 static void __xrtMemStatsEnabledStore(bool bEnabled)
 {
-	#if defined(_MSC_VER)
-		(void)_InterlockedExchange((volatile long*)&__xrtMemStats.Enabled, bEnabled ? 1 : 0);
-	#elif defined(__TINYC__) && (defined(_WIN32) || defined(_WIN64))
-		(void)InterlockedExchange((volatile LONG*)&__xrtMemStats.Enabled, bEnabled ? 1 : 0);
-	#elif defined(__TINYC__)
+	#if defined(__TINYC__) && !defined(_WIN32) && !defined(_WIN64)
 		__xrtMemStats.Enabled = bEnabled ? 1 : 0;
 	#else
-		(void)__sync_lock_test_and_set(&__xrtMemStats.Enabled, bEnabled ? 1 : 0);
+		__xrtMemoryPublish(&__xrtMemStats.Enabled, bEnabled ? 1 : 0);
 	#endif
 }
 
 
 
-/* 选择当前线程稳定使用的统计槽。 */
+/* 线程第一次实际记账时轮转分槽。避免线程 ID 或 TLS 地址的低位对齐碰撞。 */
 static uint32 __xrtMemStatsStripeIndex(void)
 {
-	#if defined(_WIN32) || defined(_WIN64)
-		return ((uint32)GetCurrentThreadId()) & (XRT_MEM_STATS_STRIPE_COUNT - 1);
-	#elif defined(__TINYC__)
-		return ((uint32)(uintptr_t)pthread_self()) & (XRT_MEM_STATS_STRIPE_COUNT - 1);
+	#if defined(__TINYC__)
+		#if defined(_WIN32) || defined(_WIN64)
+			uint32 id = (uint32)GetCurrentThreadId();
+		#else
+			uint32 id = (uint32)(uintptr_t)pthread_self();
+		#endif
+		id ^= id >> 16;
+		id ^= id >> 8;
+		return (id ^ (id >> 4)) & (XRT_MEM_STATS_STRIPE_COUNT - 1);
 	#else
-		uintptr_t iAddress = (uintptr_t)&__xrtMemStatsThreadMarker;
-
-		return (uint32)((iAddress >> 4) & (XRT_MEM_STATS_STRIPE_COUNT - 1));
+		if ( !__xrtMemStatsSlot ) {
+			#if defined(_MSC_VER)
+				uint32 next = (uint32)_InterlockedIncrement((volatile long*)&__xrtMemStatsNext);
+			#else
+				uint32 next = __atomic_fetch_add(&__xrtMemStatsNext, 1u, __ATOMIC_RELAXED);
+			#endif
+			__xrtMemStatsSlot = (uint8)(1u + (next & (XRT_MEM_STATS_STRIPE_COUNT - 1)));
+		}
+		return __xrtMemStatsSlot - 1u;
 	#endif
 }
 
@@ -142517,6 +143512,16 @@ static void __xrtMemStatsAccumulate(xmemstats* pStats, const xrt_mem_stats_count
 	__xrtMemStatsAdd(&pStats->BackingReallocCalls, pCounter->BackingReallocCalls);
 	__xrtMemStatsAdd(&pStats->BackingReallocBytes, pCounter->BackingReallocBytes);
 	__xrtMemStatsAdd(&pStats->BackingFreeCalls, pCounter->BackingFreeCalls);
+	#if XRT_MEM_STATS_STRIPED_CLASSES
+		if ( pCounter->PooledAllocCalls != 0 ) {
+			for ( uint32 i = 0; i < XRT_MEM_STATS_CLASS_COUNT; i++ ) {
+				if ( pCounter->ClassCalls[i] != 0 ) {
+					__xrtMemStatsAdd(&pStats->ClassCalls[i], pCounter->ClassCalls[i]);
+					__xrtMemStatsAdd(&pStats->ClassBytes[i], pCounter->ClassBytes[i]);
+				}
+			}
+		}
+	#endif
 }
 
 
@@ -142591,10 +143596,15 @@ void __xrtMemStatsBlockAlloc(size_t iSize, uint16 iClass, bool bPooled)
 			__xrtMemStatsAdd(&pStripe->Counter.PooledAllocCalls, 1);
 			__xrtMemStatsAdd(&pStripe->Counter.PooledAllocBytes, (uint64)iSize);
 			if ( iClass < XRT_MEM_STATS_CLASS_COUNT ) {
-				__xrtSpinLock(&__xrtMemStats.ClassLocks[iClass]);
-				__xrtMemStatsAdd(&__xrtMemStats.ClassCalls[iClass], 1);
-				__xrtMemStatsAdd(&__xrtMemStats.ClassBytes[iClass], (uint64)iSize);
-				__xrtSpinUnlock(&__xrtMemStats.ClassLocks[iClass]);
+				#if XRT_MEM_STATS_STRIPED_CLASSES
+					__xrtMemStatsAdd(&pStripe->Counter.ClassCalls[iClass], 1);
+					__xrtMemStatsAdd(&pStripe->Counter.ClassBytes[iClass], (uint64)iSize);
+				#else
+					__xrtSpinLock(&__xrtMemStats.ClassLocks[iClass]);
+					__xrtMemStatsAdd(&__xrtMemStats.ClassCalls[iClass], 1);
+					__xrtMemStatsAdd(&__xrtMemStats.ClassBytes[iClass], (uint64)iSize);
+					__xrtSpinUnlock(&__xrtMemStats.ClassLocks[iClass]);
+				#endif
 			}
 		} else {
 			__xrtMemStatsAdd(&pStripe->Counter.DirectAllocCalls, 1);
@@ -142685,8 +143695,10 @@ XRT_API void xrtMemStatsReset(void)
 	for ( uint32 i = 0; i < XRT_MEM_STATS_STRIPE_COUNT; i++ ) {
 		memset(&__xrtMemStats.Stripes[i].Counter, 0, sizeof(xrt_mem_stats_counter));
 	}
-	memset(__xrtMemStats.ClassCalls, 0, sizeof(__xrtMemStats.ClassCalls));
-	memset(__xrtMemStats.ClassBytes, 0, sizeof(__xrtMemStats.ClassBytes));
+	#if !XRT_MEM_STATS_STRIPED_CLASSES
+		memset(__xrtMemStats.ClassCalls, 0, sizeof(__xrtMemStats.ClassCalls));
+		memset(__xrtMemStats.ClassBytes, 0, sizeof(__xrtMemStats.ClassBytes));
+	#endif
 	__xrtMemStatsUnlockAll();
 }
 
@@ -142710,10 +143722,12 @@ XRT_API void xrtMemStatsGet(xmemstats* pStats)
 	for ( uint32 i = 0; i < XRT_MEM_STATS_STRIPE_COUNT; i++ ) {
 		__xrtMemStatsAccumulate(pStats, &__xrtMemStats.Stripes[i].Counter);
 	}
-	for ( uint32 i = 0; i < XRT_MEM_STATS_CLASS_COUNT; i++ ) {
-		pStats->ClassCalls[i] = __xrtMemStats.ClassCalls[i];
-		pStats->ClassBytes[i] = __xrtMemStats.ClassBytes[i];
-	}
+	#if !XRT_MEM_STATS_STRIPED_CLASSES
+		for ( uint32 i = 0; i < XRT_MEM_STATS_CLASS_COUNT; i++ ) {
+			pStats->ClassCalls[i] = __xrtMemStats.ClassCalls[i];
+			pStats->ClassBytes[i] = __xrtMemStats.ClassBytes[i];
+		}
+	#endif
 	__xrtMemStatsUnlockAll();
 }
 
@@ -142731,6 +143745,12 @@ XRT_API void xrtMemStatsGet(xmemstats* pStats)
 
 
 #if defined(XRT_FEATURE_NUMBER_INTEGER)
+
+#if defined(XRT_FEATURE_INT128)
+#define XRT_NUMBER_HELPER
+#else
+#define XRT_NUMBER_HELPER static
+#endif
 
 #define XRT_NUMBER_WRITE_FLAGS \
 	((uint32)XNUMBER_UPPER | (uint32)XNUMBER_PREFIX | (uint32)XNUMBER_PLUS)
@@ -142770,7 +143790,7 @@ static const char __xrtNumberDigits100[200] = {
 
 
 /* 校验输出基数和标志，并计算可选前缀长度。 */
-static bool __xrtNumberWriteConfig(
+XRT_NUMBER_HELPER bool __xrtNumberWriteConfig(
 	uint32 iBase,
 	uint32 iFlags,
 	size_t* pPrefixSize,
@@ -143008,7 +144028,7 @@ XRT_API str xrtIntString(int64 iValue, uint32 iBase, uint32 iFlags)
 
 
 /* 把 ASCII 数字转换为 0 到 35 的值。 */
-static bool __xrtNumberDigit(uint8 iByte, uint32* pValue)
+XRT_NUMBER_HELPER bool __xrtNumberDigit(uint8 iByte, uint32* pValue)
 {
 	if ( (iByte >= (uint8)'0') && (iByte <= (uint8)'9') ) {
 		*pValue = (uint32)(iByte - (uint8)'0');
@@ -143028,7 +144048,7 @@ static bool __xrtNumberDigit(uint8 iByte, uint32* pValue)
 
 
 /* 根据解析标志裁剪两端 ASCII 空白。 */
-static bool __xrtNumberTrim(
+XRT_NUMBER_HELPER bool __xrtNumberTrim(
 	xstrview Text,
 	uint32 iFlags,
 	xstrview* pTrimmed,
@@ -143066,7 +144086,7 @@ static bool __xrtNumberTrim(
 
 
 /* 识别可选进制前缀，并完成自动基数选择。 */
-static bool __xrtNumberBasePrefix(
+XRT_NUMBER_HELPER bool __xrtNumberBasePrefix(
 	xstrview Text,
 	size_t* pPosition,
 	uint32* pBase,
@@ -143273,6 +144293,531 @@ XRT_API bool xrtIntParse(xstrview Text, uint32 iBase,
 
 #undef XRT_NUMBER_WRITE_FLAGS
 #undef XRT_NUMBER_PARSE_FLAGS
+#undef XRT_NUMBER_HELPER
+
+#endif
+#endif
+
+
+/* ========================================================================== */
+/* source: src/text/int128.c */
+/* ========================================================================== */
+
+#if defined(XRT_FEATURE_INT128)
+
+#if defined(XRT_FEATURE_INT128)
+
+/* Native division may require support from the final linker's compiler runtime. */
+#if defined(XRT_INTERNAL_NATIVE_UINT128) && !defined(XRT_INT128_FORCE_PORTABLE_DIVISION) && \
+	(!defined(_MSC_VER) || defined(XRT_INT128_NATIVE_DIVISION))
+	#define XRT_INTERNAL_NATIVE_WIDE_DIVISION
+#endif
+
+uint64 __xrtWideDivWord(uint64 iHigh, uint64 iLow, uint64 iWord, uint64* pRemainder)
+{
+	if ( iHigh == 0 ) {
+		*pRemainder = iLow % iWord;
+		return iLow / iWord;
+	}
+	if ( iWord <= UINT32_MAX ) {
+		uint64 iTop = (iHigh << 32u) | (iLow >> 32u);
+		uint64 iBottom = ((iTop % iWord) << 32u) | (uint32)iLow;
+		*pRemainder = iBottom % iWord;
+		return ((iTop / iWord) << 32u) | (iBottom / iWord);
+	}
+	#if defined(XRT_INTERNAL_NATIVE_WIDE_DIVISION)
+		xrt_native_uint128 Dividend = __xrtWideNative((xuint128){ iLow, iHigh });
+		*pRemainder = (uint64)(Dividend % iWord);
+		return (uint64)(Dividend / iWord);
+	#else
+		uint64 iQuotient = 0;
+		for ( uint32 iBits = 64u; iBits != 0; --iBits ) {
+			bool bCarry = (iHigh & XRT_INT128_SIGN) != 0;
+			iHigh = (iHigh << 1u) | ((iLow >> (iBits - 1u)) & 1u);
+			iQuotient <<= 1u;
+			if ( bCarry || (iHigh >= iWord) ) {
+				iHigh -= iWord;
+				iQuotient |= 1u;
+			}
+		}
+		*pRemainder = iHigh;
+		return iQuotient;
+	#endif
+}
+
+void __xrtWideDivide(xuint128 Left, xuint128 Right,
+	xuint128* pQuotient, xuint128* pRemainder)
+{
+	if ( Right.High == 0 ) {
+		pQuotient->High = Left.High / Right.Low;
+		pQuotient->Low = __xrtWideDivWord(Left.High % Right.Low,
+			Left.Low, Right.Low, &pRemainder->Low);
+		pRemainder->High = 0;
+		return;
+	}
+	#if defined(XRT_INTERNAL_NATIVE_WIDE_DIVISION)
+		xrt_native_uint128 Dividend = __xrtWideNative(Left);
+		xrt_native_uint128 Divisor = __xrtWideNative(Right);
+		*pQuotient = __xrtWideSplit(Dividend / Divisor);
+		*pRemainder = __xrtWideSplit(Dividend % Divisor);
+	#else
+		/* Divisor is at least 2^64; at most 64 quotient bits are needed. */
+		uint64 iQuotient = 0;
+		for ( uint32 iBits = 64u; iBits != 0; --iBits ) {
+			uint32 iShift = iBits - 1u;
+			if ( __xrtWideCompare(__xrtWideRight(Left, iShift), Right) >= 0 ) {
+				Left = __xrtWideSub(Left, __xrtWideLeft(Right, iShift));
+				iQuotient |= UINT64_C(1) << iShift;
+			}
+		}
+		*pQuotient = (xuint128){ iQuotient, 0 };
+		*pRemainder = Left;
+	#endif
+}
+
+bool __xrtWideMultiply(xuint128 Left, xuint128 Right, xuint128* pProduct)
+{
+	#if defined(XRT_INTERNAL_NATIVE_UINT128) && (defined(__GNUC__) || defined(__clang__))
+		xrt_native_uint128 Product;
+		if ( __builtin_mul_overflow(__xrtWideNative(Left), __xrtWideNative(Right), &Product) ) {
+			return false;
+		}
+		*pProduct = __xrtWideSplit(Product);
+		return true;
+	#else
+	xuint128 Low, Cross;
+
+	if ( ((Left.High != 0) && (Right.High != 0)) ||
+		 (__xrtWideMulWord(Left, Right.Low, &Low) != 0) ) {
+		return false;
+	}
+	Cross = __xrtWideMul64(Left.Low, Right.High);
+	if ( (Cross.High != 0) || (UINT64_MAX - Low.High < Cross.Low) ) {
+		return false;
+	}
+	*pProduct = (xuint128){ Low.Low, Low.High + Cross.Low };
+	return true;
+	#endif
+}
+
+XRT_API int32 xrtInt128Compare(const xint128* pLeft, const xint128* pRight)
+{
+	xuint128 Left = __xrtWideBits(*pLeft), Right = __xrtWideBits(*pRight);
+	if ( __xrtWideNegative(Left) != __xrtWideNegative(Right) ) {
+		return __xrtWideNegative(Left) ? -1 : 1;
+	}
+	return __xrtWideCompare(Left, Right);
+}
+
+XRT_API int32 xrtUInt128Compare(const xuint128* pLeft, const xuint128* pRight)
+{
+	return __xrtWideCompare(*pLeft, *pRight);
+}
+
+XRT_API xint128status xrtInt128Add(const xint128* pLeft, const xint128* pRight, xint128* pResult)
+{
+	if ( !pLeft || !pRight || !pResult ) return XINT128_INVALID_ARGUMENT;
+	xuint128 Left = __xrtWideBits(*pLeft), Right = __xrtWideBits(*pRight);
+	xuint128 Sum = __xrtWideAdd(Left, Right);
+	if ( ((Left.High ^ Sum.High) & (Right.High ^ Sum.High) & XRT_INT128_SIGN) != 0 ) {
+		return XINT128_OVERFLOW;
+	}
+	*pResult = __xrtWideSigned(Sum);
+	return XINT128_OK;
+}
+
+XRT_API xint128status xrtInt128Sub(const xint128* pLeft, const xint128* pRight, xint128* pResult)
+{
+	if ( !pLeft || !pRight || !pResult ) return XINT128_INVALID_ARGUMENT;
+	xuint128 Left = __xrtWideBits(*pLeft), Right = __xrtWideBits(*pRight);
+	xuint128 Difference = __xrtWideSub(Left, Right);
+	if ( ((Left.High ^ Right.High) & (Left.High ^ Difference.High) & XRT_INT128_SIGN) != 0 ) {
+		return XINT128_OVERFLOW;
+	}
+	*pResult = __xrtWideSigned(Difference);
+	return XINT128_OK;
+}
+
+XRT_API xint128status xrtInt128Mul(const xint128* pLeft, const xint128* pRight, xint128* pResult)
+{
+	xuint128 Product;
+	if ( !pLeft || !pRight || !pResult ) return XINT128_INVALID_ARGUMENT;
+	xuint128 Left = __xrtWideBits(*pLeft), Right = __xrtWideBits(*pRight);
+	bool bNegative = __xrtWideNegative(Left) != __xrtWideNegative(Right);
+	if ( !__xrtWideMultiply(__xrtWideMagnitude(Left), __xrtWideMagnitude(Right), &Product) ||
+		 (__xrtWideCompare(Product, __xrtWideSignedLimit(bNegative)) > 0) ) {
+		return XINT128_OVERFLOW;
+	}
+	*pResult = __xrtWideSigned(bNegative ? __xrtWideNeg(Product) : Product);
+	return XINT128_OK;
+}
+
+XRT_API xint128status xrtInt128Neg(const xint128* pValue, xint128* pResult)
+{
+	const xint128 Zero = { 0, 0 };
+	return xrtInt128Sub(&Zero, pValue, pResult);
+}
+
+XRT_API xint128status xrtUInt128Add(const xuint128* pLeft, const xuint128* pRight, xuint128* pResult)
+{
+	if ( !pLeft || !pRight || !pResult ) return XINT128_INVALID_ARGUMENT;
+	xuint128 Sum = __xrtWideAdd(*pLeft, *pRight);
+	if ( __xrtWideCompare(Sum, *pLeft) < 0 ) return XINT128_OVERFLOW;
+	*pResult = Sum;
+	return XINT128_OK;
+}
+
+XRT_API xint128status xrtUInt128Sub(const xuint128* pLeft, const xuint128* pRight, xuint128* pResult)
+{
+	if ( !pLeft || !pRight || !pResult ) return XINT128_INVALID_ARGUMENT;
+	if ( __xrtWideCompare(*pLeft, *pRight) < 0 ) return XINT128_OVERFLOW;
+	*pResult = __xrtWideSub(*pLeft, *pRight);
+	return XINT128_OK;
+}
+
+XRT_API xint128status xrtUInt128Mul(const xuint128* pLeft, const xuint128* pRight, xuint128* pResult)
+{
+	if ( !pLeft || !pRight || !pResult ) return XINT128_INVALID_ARGUMENT;
+	return __xrtWideMultiply(*pLeft, *pRight, pResult) ? XINT128_OK : XINT128_OVERFLOW;
+}
+
+static bool __xrtWideValidDivOutputs(const void* pQuotient, const void* pRemainder, size_t iSize)
+{
+	return (pQuotient || pRemainder) &&
+		(!pQuotient || !pRemainder || !__xrtRangesOverlap(pQuotient, iSize, pRemainder, iSize));
+}
+
+XRT_API xint128status xrtUInt128DivRem(const xuint128* pLeft, const xuint128* pRight,
+	xuint128* pQuotient, xuint128* pRemainder)
+{
+	xuint128 Quotient, Remainder;
+	if ( !pLeft || !pRight || !__xrtWideValidDivOutputs(pQuotient, pRemainder, sizeof(Quotient)) ) {
+		return XINT128_INVALID_ARGUMENT;
+	}
+	if ( __xrtWideZero(*pRight) ) return XINT128_DIVISION_BY_ZERO;
+	__xrtWideDivide(*pLeft, *pRight, &Quotient, &Remainder);
+	if ( pQuotient ) *pQuotient = Quotient;
+	if ( pRemainder ) *pRemainder = Remainder;
+	return XINT128_OK;
+}
+
+XRT_API xint128status xrtInt128DivRem(const xint128* pLeft, const xint128* pRight,
+	xint128* pQuotient, xint128* pRemainder)
+{
+	xuint128 Quotient, Remainder;
+	if ( !pLeft || !pRight || !__xrtWideValidDivOutputs(pQuotient, pRemainder, sizeof(*pQuotient)) ) {
+		return XINT128_INVALID_ARGUMENT;
+	}
+	xuint128 Left = __xrtWideBits(*pLeft), Right = __xrtWideBits(*pRight);
+	if ( __xrtWideZero(Right) ) return XINT128_DIVISION_BY_ZERO;
+	bool bLeftNegative = __xrtWideNegative(Left);
+	bool bNegative = bLeftNegative != __xrtWideNegative(Right);
+	__xrtWideDivide(__xrtWideMagnitude(Left), __xrtWideMagnitude(Right), &Quotient, &Remainder);
+	if ( __xrtWideCompare(Quotient, __xrtWideSignedLimit(bNegative)) > 0 ) return XINT128_OVERFLOW;
+	if ( pQuotient ) *pQuotient = __xrtWideSigned(bNegative ? __xrtWideNeg(Quotient) : Quotient);
+	if ( pRemainder ) *pRemainder = __xrtWideSigned(bLeftNegative ? __xrtWideNeg(Remainder) : Remainder);
+	return XINT128_OK;
+}
+
+XRT_API xint128status xrtInt128ShiftLeft(const xint128* pValue, uint64 iBits, xint128* pResult)
+{
+	if ( !pValue || !pResult ) return XINT128_INVALID_ARGUMENT;
+	if ( iBits >= 128u ) return XINT128_INVALID_SHIFT;
+	xuint128 Bits = __xrtWideBits(*pValue);
+	if ( __xrtWideCompare(Bits, __xrtWideRight(__xrtWideSignedLimit(false), (uint32)iBits)) > 0 ) {
+		return XINT128_OVERFLOW;
+	}
+	*pResult = __xrtWideSigned(__xrtWideLeft(Bits, (uint32)iBits));
+	return XINT128_OK;
+}
+
+XRT_API xint128status xrtInt128ShiftRight(const xint128* pValue, uint64 iBits, xint128* pResult)
+{
+	if ( !pValue || !pResult ) return XINT128_INVALID_ARGUMENT;
+	if ( iBits >= 128u ) return XINT128_INVALID_SHIFT;
+	xuint128 Bits = __xrtWideBits(*pValue);
+	xuint128 Shifted = __xrtWideRight(Bits, (uint32)iBits);
+	if ( __xrtWideNegative(Bits) ) {
+		xuint128 Mask = __xrtWideRight((xuint128){ UINT64_MAX, UINT64_MAX }, (uint32)iBits);
+		Shifted.Low |= ~Mask.Low;
+		Shifted.High |= ~Mask.High;
+	}
+	*pResult = __xrtWideSigned(Shifted);
+	return XINT128_OK;
+}
+
+XRT_API xint128status xrtUInt128ShiftLeft(const xuint128* pValue, uint64 iBits, xuint128* pResult)
+{
+	if ( !pValue || !pResult ) return XINT128_INVALID_ARGUMENT;
+	if ( iBits >= 128u ) return XINT128_INVALID_SHIFT;
+	xuint128 Shifted = __xrtWideLeft(*pValue, (uint32)iBits);
+	if ( __xrtWideCompare(__xrtWideRight(Shifted, (uint32)iBits), *pValue) != 0 ) {
+		return XINT128_OVERFLOW;
+	}
+	*pResult = Shifted;
+	return XINT128_OK;
+}
+
+XRT_API xint128status xrtUInt128ShiftRight(const xuint128* pValue, uint64 iBits, xuint128* pResult)
+{
+	if ( !pValue || !pResult ) return XINT128_INVALID_ARGUMENT;
+	if ( iBits >= 128u ) return XINT128_INVALID_SHIFT;
+	*pResult = __xrtWideRight(*pValue, (uint32)iBits);
+	return XINT128_OK;
+}
+
+#define XRT_WIDE_BITWISE(Name, Type, Op) \
+	XRT_API xint128status Name(const Type* pLeft, const Type* pRight, Type* pResult) \
+	{ \
+		if ( !pLeft || !pRight || !pResult ) return XINT128_INVALID_ARGUMENT; \
+		*pResult = (Type){ pLeft->Low Op pRight->Low, pLeft->High Op pRight->High }; \
+		return XINT128_OK; \
+	}
+
+XRT_WIDE_BITWISE(xrtInt128And, xint128, &)
+XRT_WIDE_BITWISE(xrtInt128Or, xint128, |)
+XRT_WIDE_BITWISE(xrtInt128Xor, xint128, ^)
+XRT_WIDE_BITWISE(xrtUInt128And, xuint128, &)
+XRT_WIDE_BITWISE(xrtUInt128Or, xuint128, |)
+XRT_WIDE_BITWISE(xrtUInt128Xor, xuint128, ^)
+#undef XRT_WIDE_BITWISE
+
+XRT_API xint128status xrtInt128Not(const xint128* pValue, xint128* pResult)
+{
+	if ( !pValue || !pResult ) return XINT128_INVALID_ARGUMENT;
+	*pResult = (xint128){ ~pValue->Low, ~pValue->High };
+	return XINT128_OK;
+}
+
+XRT_API xint128status xrtUInt128Not(const xuint128* pValue, xuint128* pResult)
+{
+	if ( !pValue || !pResult ) return XINT128_INVALID_ARGUMENT;
+	*pResult = (xuint128){ ~pValue->Low, ~pValue->High };
+	return XINT128_OK;
+}
+
+XRT_API xint128status xrtInt128FromInt64(int64 iValue, xint128* pResult)
+{
+	if ( !pResult ) return XINT128_INVALID_ARGUMENT;
+	*pResult = (xint128){ (uint64)iValue, iValue < 0 ? UINT64_MAX : 0 };
+	return XINT128_OK;
+}
+
+XRT_API xint128status xrtInt128ToInt64(const xint128* pValue, int64* pResult)
+{
+	if ( !pValue || !pResult ) return XINT128_INVALID_ARGUMENT;
+	if ( (pValue->High == 0) && (pValue->Low < XRT_INT128_SIGN) ) {
+		*pResult = (int64)pValue->Low;
+	} else if ( (pValue->High == UINT64_MAX) && (pValue->Low >= XRT_INT128_SIGN) ) {
+		*pResult = INT64_MIN + (int64)(pValue->Low - XRT_INT128_SIGN);
+	} else {
+		return XINT128_OVERFLOW;
+	}
+	return XINT128_OK;
+}
+
+XRT_API xint128status xrtUInt128FromUInt64(uint64 iValue, xuint128* pResult)
+{
+	if ( !pResult ) return XINT128_INVALID_ARGUMENT;
+	*pResult = (xuint128){ iValue, 0 };
+	return XINT128_OK;
+}
+
+XRT_API xint128status xrtUInt128ToUInt64(const xuint128* pValue, uint64* pResult)
+{
+	if ( !pValue || !pResult ) return XINT128_INVALID_ARGUMENT;
+	if ( pValue->High != 0 ) return XINT128_OVERFLOW;
+	*pResult = pValue->Low;
+	return XINT128_OK;
+}
+
+XRT_API xint128status xrtInt128FromUInt128(const xuint128* pValue, xint128* pResult)
+{
+	if ( !pValue || !pResult ) return XINT128_INVALID_ARGUMENT;
+	if ( __xrtWideNegative(*pValue) ) return XINT128_OVERFLOW;
+	*pResult = __xrtWideSigned(*pValue);
+	return XINT128_OK;
+}
+
+XRT_API xint128status xrtUInt128FromInt128(const xint128* pValue, xuint128* pResult)
+{
+	if ( !pValue || !pResult ) return XINT128_INVALID_ARGUMENT;
+	xuint128 Bits = __xrtWideBits(*pValue);
+	if ( __xrtWideNegative(Bits) ) return XINT128_OVERFLOW;
+	*pResult = Bits;
+	return XINT128_OK;
+}
+
+#undef XRT_INTERNAL_NATIVE_WIDE_DIVISION
+#endif
+#endif
+
+
+/* ========================================================================== */
+/* source: src/text/int128_text.c */
+/* ========================================================================== */
+
+#if defined(XRT_FEATURE_INT128)
+
+#if defined(XRT_FEATURE_INT128)
+
+bool __xrtWideAppendDigit(xuint128* pValue, uint32 iBase, uint32 iDigit, xuint128 Limit)
+{
+	xuint128 Product;
+	if ( __xrtWideMulWord(*pValue, iBase, &Product) != 0 ) return false;
+	xuint128 Result = __xrtWideAdd(Product, (xuint128){ iDigit, 0 });
+	if ( (__xrtWideCompare(Result, Product) < 0) ||
+		 (__xrtWideCompare(Result, Limit) > 0) ) return false;
+	*pValue = Result;
+	return true;
+}
+
+char* __xrtWideDigits(xuint128 Value, uint32 iBase, bool bUpper, char* sEnd)
+{
+	cstr sDigits = bUpper ? "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ" :
+		"0123456789abcdefghijklmnopqrstuvwxyz";
+	while ( Value.High != 0 ) {
+		uint64 iDigit;
+		uint32 iDivisor = iBase == 10 ? UINT32_C(1000000000) : iBase;
+		Value.Low = __xrtWideDivWord(Value.High % iDivisor, Value.Low, iDivisor, &iDigit);
+		Value.High /= iDivisor;
+		if ( iBase == 10 ) {
+			/* Every block below the most significant one has exactly nine digits. */
+			uint32 iBlock = (uint32)iDigit;
+			for ( uint32 i = 0; i < 9u; ++i ) {
+				*--sEnd = (char)('0' + iBlock % 10u);
+				iBlock /= 10u;
+			}
+		} else {
+			*--sEnd = sDigits[iDigit];
+		}
+	}
+	do {
+		*--sEnd = sDigits[Value.Low % iBase];
+		Value.Low /= iBase;
+	} while ( Value.Low != 0 );
+	return sEnd;
+}
+
+static bool __xrtWideParse(xstrview Text, uint32 iBase, uint32 iFlags,
+	bool bSigned, xuint128* pBits)
+{
+	cstr sOperation = bSigned ? "int128-parse" : "uint128-parse";
+	xstrview Trimmed;
+	size_t i = 0;
+	bool bNegative = false, bDigit = false;
+	xuint128 Value = { 0, 0 };
+
+	if ( !__xrtNumberTrim(Text, iFlags, &Trimmed, sOperation) ) return false;
+	if ( Trimmed.Size && ((Trimmed.Data[0] == '-') || (Trimmed.Data[0] == '+')) ) {
+		if ( !bSigned ) goto Invalid;
+		bNegative = Trimmed.Data[0] == '-';
+		++i;
+	}
+	if ( !__xrtNumberBasePrefix(Trimmed, &i, &iBase, iFlags, sOperation) ) return false;
+	xuint128 Limit = bSigned ? __xrtWideSignedLimit(bNegative) :
+		(xuint128){ UINT64_MAX, UINT64_MAX };
+	for ( ; i < Trimmed.Size; ++i ) {
+		uint8 iByte = (uint8)Trimmed.Data[i];
+		uint32 iDigit;
+		if ( (iByte == (uint8)'_') && (iFlags & XNUMBER_PARSE_SEPARATOR) ) {
+			if ( !bDigit ) goto Invalid;
+			bDigit = false;
+			continue;
+		}
+		if ( !__xrtNumberDigit(iByte, &iDigit) || (iDigit >= iBase) ) goto Invalid;
+		if ( !__xrtWideAppendDigit(&Value, iBase, iDigit, Limit) ) {
+			__xrtNumberError(XERR_RANGE, XNUMBER_ERROR_RANGE,
+				sOperation, "integer text is outside the destination range");
+			return false;
+		}
+		bDigit = true;
+	}
+	if ( !bDigit ) goto Invalid;
+	*pBits = bNegative ? __xrtWideNeg(Value) : Value;
+	return true;
+
+Invalid:
+	__xrtNumberError(XERR_PROTOCOL, XNUMBER_ERROR_FORMAT, sOperation,
+		"expected an integer with valid digits and separators");
+	return false;
+}
+
+XRT_API bool xrtInt128Parse(xstrview Text, uint32 iBase, uint32 iFlags, xint128* pValue)
+{
+	xuint128 Bits;
+	if ( !pValue ) { __xrtErrorSetInvalidArgument(); return false; }
+	if ( !__xrtWideParse(Text, iBase, iFlags, true, &Bits) ) return false;
+	*pValue = __xrtWideSigned(Bits);
+	return true;
+}
+
+XRT_API bool xrtUInt128Parse(xstrview Text, uint32 iBase, uint32 iFlags, xuint128* pValue)
+{
+	if ( !pValue ) { __xrtErrorSetInvalidArgument(); return false; }
+	return __xrtWideParse(Text, iBase, iFlags, false, pValue);
+}
+
+static bool __xrtWideWrite(xuint128 Magnitude, bool bNegative, uint32 iBase, uint32 iFlags,
+	char* sOutput, size_t iCapacity, size_t* pOutputSize)
+{
+	char Buffer[XRT_INT128_TEXT_CAPACITY];
+	char* sEnd = Buffer + sizeof(Buffer);
+	size_t iPrefix;
+
+	if ( !pOutputSize || (!sOutput && iCapacity) ||
+		 (sOutput && __xrtRangesOverlap(pOutputSize, sizeof(*pOutputSize), sOutput, iCapacity)) ) {
+		__xrtErrorSetInvalidArgument();
+		return false;
+	}
+	if ( !__xrtNumberWriteConfig(iBase, iFlags, &iPrefix, "int128-write") ) return false;
+	bool bUpper = (iFlags & XNUMBER_UPPER) != 0;
+	char* sText = __xrtWideDigits(Magnitude, iBase, bUpper, sEnd);
+	if ( iPrefix ) {
+		cstr sPrefixes = bUpper ? "BOX" : "box";
+		*--sText = sPrefixes[iBase == 2u ? 0 : (iBase == 8u ? 1 : 2)];
+		*--sText = '0';
+	}
+	if ( bNegative || (iFlags & XNUMBER_PLUS) ) *--sText = bNegative ? '-' : '+';
+	return __xrtNumberWriteResult(sText, (size_t)(sEnd - sText),
+		sOutput, iCapacity, pOutputSize);
+}
+
+XRT_API bool xrtInt128Write(const xint128* pValue, uint32 iBase,
+	char* sOutput, size_t iCapacity, size_t* pOutputSize, uint32 iFlags)
+{
+	if ( !pValue ) { __xrtErrorSetInvalidArgument(); return false; }
+	xuint128 Bits = __xrtWideBits(*pValue);
+	return __xrtWideWrite(__xrtWideMagnitude(Bits), __xrtWideNegative(Bits),
+		iBase, iFlags, sOutput, iCapacity, pOutputSize);
+}
+
+XRT_API bool xrtUInt128Write(const xuint128* pValue, uint32 iBase,
+	char* sOutput, size_t iCapacity, size_t* pOutputSize, uint32 iFlags)
+{
+	if ( !pValue ) { __xrtErrorSetInvalidArgument(); return false; }
+	return __xrtWideWrite(*pValue, false, iBase, iFlags, sOutput, iCapacity, pOutputSize);
+}
+
+XRT_API str xrtInt128String(const xint128* pValue, uint32 iBase, uint32 iFlags)
+{
+	char Buffer[XRT_INT128_TEXT_CAPACITY];
+	size_t iSize;
+	if ( !xrtInt128Write(pValue, iBase, Buffer, sizeof(Buffer), &iSize, iFlags) ) return NULL;
+	str sText = (str)xrtMalloc(iSize + 1u);
+	if ( sText ) memcpy(sText, Buffer, iSize + 1u);
+	return sText;
+}
+
+XRT_API str xrtUInt128String(const xuint128* pValue, uint32 iBase, uint32 iFlags)
+{
+	char Buffer[XRT_INT128_TEXT_CAPACITY];
+	size_t iSize;
+	if ( !xrtUInt128Write(pValue, iBase, Buffer, sizeof(Buffer), &iSize, iFlags) ) return NULL;
+	str sText = (str)xrtMalloc(iSize + 1u);
+	if ( sText ) memcpy(sText, Buffer, iSize + 1u);
+	return sText;
+}
 
 #endif
 #endif
@@ -143627,17 +145172,252 @@ XRT_API bool xrtCurrencyRound(xcurrency Value, uint32 iDigits,
 
 
 /* ========================================================================== */
+/* source: src/text/long_currency.c */
+/* ========================================================================== */
+
+#if defined(XRT_FEATURE_LONG_CURRENCY)
+
+#if defined(XRT_FEATURE_LONG_CURRENCY)
+
+static const uint32 __xrtLongCurrencyPowers[] = { 1u, 10u, 100u, 1000u, 10000u };
+
+XRT_API bool xrtLongCurrencyParse(xstrview Text, xlongcurrency* pValue)
+{
+	size_t i = 0;
+	uint32 iDecimals = 0;
+	bool bNegative = false, bFraction = false;
+	xuint128 Magnitude = { 0, 0 };
+
+	if ( !pValue || (!Text.Data && Text.Size) ) {
+		__xrtErrorSetInvalidArgument();
+		return false;
+	}
+	if ( Text.Size && ((Text.Data[0] == '-') || (Text.Data[0] == '+')) ) {
+		bNegative = Text.Data[0] == '-';
+		++i;
+	}
+	if ( (i == Text.Size) || (Text.Data[i] < '0') || (Text.Data[i] > '9') ) goto Invalid;
+	xuint128 Limit = __xrtWideSignedLimit(bNegative);
+	for ( ; i < Text.Size; ++i ) {
+		char ch = Text.Data[i];
+		if ( (ch == '.') && !bFraction ) {
+			bFraction = true;
+			continue;
+		}
+		if ( (ch < '0') || (ch > '9') || (bFraction && (++iDecimals > 4u)) ) goto Invalid;
+		if ( !__xrtWideAppendDigit(&Magnitude, 10u, (uint32)(ch - '0'), Limit) ) goto Overflow;
+	}
+	if ( bFraction && (iDecimals == 0) ) goto Invalid;
+	if ( !__xrtWideAppendDigit(&Magnitude, __xrtLongCurrencyPowers[4u - iDecimals],
+		0, Limit) ) goto Overflow;
+	pValue->Raw = __xrtWideSigned(bNegative ? __xrtWideNeg(Magnitude) : Magnitude);
+	return true;
+
+Invalid:
+	__xrtNumberError(XERR_PROTOCOL, XNUMBER_ERROR_FORMAT, "long-currency-parse",
+		"expected a decimal amount with at most four fractional digits");
+	return false;
+Overflow:
+	__xrtNumberError(XERR_RANGE, XNUMBER_ERROR_RANGE, "long-currency-parse",
+		"currency amount is out of range");
+	return false;
+}
+
+static size_t __xrtLongCurrencyFormat(const xlongcurrency* pValue, char* sOutput)
+{
+	char Raw[39];
+	char* sEnd = Raw + sizeof(Raw);
+	xuint128 Bits = __xrtWideBits(pValue->Raw);
+	char* sDigits = __xrtWideDigits(__xrtWideMagnitude(Bits), 10, false, sEnd);
+	size_t iDigits = (size_t)(sEnd - sDigits);
+	size_t iSign = __xrtWideNegative(Bits) ? 1u : 0u;
+	char* sText = sOutput + iSign;
+	if ( iSign ) sOutput[0] = '-';
+	if ( iDigits <= 4u ) {
+		memcpy(sText, "0.0000", 6u);
+		memcpy(sText + 6u - iDigits, sDigits, iDigits);
+		return iSign + 6u;
+	}
+	size_t iWhole = iDigits - 4u;
+	memcpy(sText, sDigits, iWhole);
+	sText[iWhole] = '.';
+	memcpy(sText + iWhole + 1u, sDigits + iWhole, 4u);
+	return iSign + iDigits + 1u;
+}
+
+XRT_API bool xrtLongCurrencyWrite(const xlongcurrency* pValue,
+	char* sOutput, size_t iCapacity, size_t* pOutputSize)
+{
+	char Buffer[XRT_LONG_CURRENCY_TEXT_CAPACITY];
+	if ( !pValue || !pOutputSize || (!sOutput && iCapacity) ||
+		 (sOutput && __xrtRangesOverlap(pOutputSize, sizeof(*pOutputSize), sOutput, iCapacity)) ) {
+		__xrtErrorSetInvalidArgument();
+		return false;
+	}
+	size_t iSize = __xrtLongCurrencyFormat(pValue, Buffer);
+	return __xrtNumberWriteResult(Buffer, iSize, sOutput, iCapacity, pOutputSize);
+}
+
+XRT_API str xrtLongCurrencyString(const xlongcurrency* pValue)
+{
+	char Buffer[XRT_LONG_CURRENCY_TEXT_CAPACITY];
+	size_t iSize;
+	if ( !xrtLongCurrencyWrite(pValue, Buffer, sizeof(Buffer), &iSize) ) return NULL;
+	str sText = (str)xrtMalloc(iSize + 1u);
+	if ( sText ) memcpy(sText, Buffer, iSize + 1u);
+	return sText;
+}
+
+XRT_API xint128status xrtLongCurrencyFromCurrency(xcurrency Value, xlongcurrency* pResult)
+{
+	return xrtInt128FromInt64(Value, pResult ? &pResult->Raw : NULL);
+}
+
+XRT_API xint128status xrtLongCurrencyToCurrency(const xlongcurrency* pValue, xcurrency* pResult)
+{
+	return xrtInt128ToInt64(pValue ? &pValue->Raw : NULL, pResult);
+}
+
+XRT_API int32 xrtLongCurrencyCompare(const xlongcurrency* pLeft, const xlongcurrency* pRight)
+{
+	return xrtInt128Compare(&pLeft->Raw, &pRight->Raw);
+}
+
+XRT_API xint128status xrtLongCurrencyAdd(const xlongcurrency* pLeft,
+	const xlongcurrency* pRight, xlongcurrency* pResult)
+{
+	if ( !pLeft || !pRight || !pResult ) return XINT128_INVALID_ARGUMENT;
+	return xrtInt128Add(&pLeft->Raw, &pRight->Raw, &pResult->Raw);
+}
+
+XRT_API xint128status xrtLongCurrencySub(const xlongcurrency* pLeft,
+	const xlongcurrency* pRight, xlongcurrency* pResult)
+{
+	if ( !pLeft || !pRight || !pResult ) return XINT128_INVALID_ARGUMENT;
+	return xrtInt128Sub(&pLeft->Raw, &pRight->Raw, &pResult->Raw);
+}
+
+XRT_API xint128status xrtLongCurrencyNeg(const xlongcurrency* pValue, xlongcurrency* pResult)
+{
+	if ( !pValue || !pResult ) return XINT128_INVALID_ARGUMENT;
+	return xrtInt128Neg(&pValue->Raw, &pResult->Raw);
+}
+
+XRT_API xint128status xrtLongCurrencyAbs(const xlongcurrency* pValue, xlongcurrency* pResult)
+{
+	if ( !pValue || !pResult ) return XINT128_INVALID_ARGUMENT;
+	if ( __xrtWideNegative(__xrtWideBits(pValue->Raw)) ) return xrtLongCurrencyNeg(pValue, pResult);
+	*pResult = *pValue;
+	return XINT128_OK;
+}
+
+static uint64 __xrtLongCurrencyMagnitude64(int64 iValue)
+{
+	return iValue < 0 ? UINT64_C(0) - (uint64)iValue : (uint64)iValue;
+}
+
+static xint128status __xrtLongCurrencyRatio(const xint128* pValue, int64 iNumerator,
+	int64 iDenominator, xcurrencyround Mode, xint128* pResult)
+{
+	if ( !pValue || !pResult || ((uint32)Mode > XCURRENCY_ROUND_HALF_AWAY_FROM_ZERO) ) {
+		return XINT128_INVALID_ARGUMENT;
+	}
+	if ( iDenominator == 0 ) return XINT128_DIVISION_BY_ZERO;
+	xuint128 Bits = __xrtWideBits(*pValue), Product, Quotient;
+	uint64 iDivisor = __xrtLongCurrencyMagnitude64(iDenominator);
+	uint64 iTop = __xrtWideMulWord(__xrtWideMagnitude(Bits),
+		__xrtLongCurrencyMagnitude64(iNumerator), &Product);
+	if ( iTop >= iDivisor ) return XINT128_OVERFLOW;
+	uint64 iRemainder;
+	Quotient.High = __xrtWideDivWord(iTop, Product.High, iDivisor, &iRemainder);
+	Quotient.Low = __xrtWideDivWord(iRemainder, Product.Low, iDivisor, &iRemainder);
+	bool bNegative = (__xrtWideNegative(Bits) != (iNumerator < 0)) != (iDenominator < 0);
+	xuint128 Limit = __xrtWideSignedLimit(bNegative);
+	uint64 iOtherHalf = iDivisor - iRemainder;
+	bool bIncrement = (Mode != XCURRENCY_ROUND_TOWARD_ZERO) &&
+		((iRemainder > iOtherHalf) || ((iRemainder == iOtherHalf) &&
+		 ((Mode == XCURRENCY_ROUND_HALF_AWAY_FROM_ZERO) || ((Quotient.Low & 1u) != 0))));
+	int32 iCompared = __xrtWideCompare(Quotient, Limit);
+	if ( (iCompared > 0) || ((iCompared == 0) && bIncrement) ) return XINT128_OVERFLOW;
+	if ( bIncrement ) Quotient = __xrtWideAdd(Quotient, (xuint128){ 1, 0 });
+	*pResult = __xrtWideSigned(bNegative ? __xrtWideNeg(Quotient) : Quotient);
+	return XINT128_OK;
+}
+
+XRT_API xint128status xrtLongCurrencyMulRatio(const xlongcurrency* pValue, int64 iNumerator,
+	int64 iDenominator, xcurrencyround Mode, xlongcurrency* pResult)
+{
+	return __xrtLongCurrencyRatio(pValue ? &pValue->Raw : NULL, iNumerator, iDenominator,
+		Mode, pResult ? &pResult->Raw : NULL);
+}
+
+XRT_API xint128status xrtLongCurrencyMulInt(const xlongcurrency* pValue, int64 iFactor, xlongcurrency* pResult)
+{
+	if ( !pValue || !pResult ) return XINT128_INVALID_ARGUMENT;
+	xint128 Factor;
+	(void)xrtInt128FromInt64(iFactor, &Factor);
+	return xrtInt128Mul(&pValue->Raw, &Factor, &pResult->Raw);
+}
+
+XRT_API xint128status xrtLongCurrencyFromInt(const xint128* pWhole, xlongcurrency* pResult)
+{
+	const xint128 Scale = { XRT_CURRENCY_SCALE, 0 };
+	return xrtInt128Mul(pWhole, &Scale, pResult ? &pResult->Raw : NULL);
+}
+
+XRT_API xint128status xrtLongCurrencyToInt(const xlongcurrency* pValue,
+	xcurrencyround Mode, xint128* pWhole)
+{
+	return __xrtLongCurrencyRatio(pValue ? &pValue->Raw : NULL, 1,
+		XRT_CURRENCY_SCALE, Mode, pWhole);
+}
+
+XRT_API xint128status xrtLongCurrencyRound(const xlongcurrency* pValue, uint32 iDigits,
+	xcurrencyround Mode, xlongcurrency* pResult)
+{
+	if ( !pValue || !pResult || (iDigits > 4u) ) return XINT128_INVALID_ARGUMENT;
+	if ( iDigits == 4u ) {
+		if ( (uint32)Mode > XCURRENCY_ROUND_HALF_AWAY_FROM_ZERO ) return XINT128_INVALID_ARGUMENT;
+		*pResult = *pValue;
+		return XINT128_OK;
+	}
+	int64 iStep = __xrtLongCurrencyPowers[4u - iDigits];
+	xlongcurrency Rounded;
+	xint128status Status = xrtLongCurrencyMulRatio(pValue, 1, iStep, Mode, &Rounded);
+	return Status == XINT128_OK ? xrtLongCurrencyMulInt(&Rounded, iStep, pResult) : Status;
+}
+
+#endif
+#endif
+
+
+/* ========================================================================== */
 /* source: src/text/number_float_core.c */
 /* ========================================================================== */
 
 #if defined(XRT_FEATURE_NUMBER_FLOAT)
 /*
-	浮点转换核心精炼自 yyjson 0.12.0 的数值读取与写出实现。
+	XRT 浮点转换核心，部分数值算法源自 yyjson 0.12.0。
 	Copyright (c) 2020 YaoYuan <ibireme@gmail.com>
 	SPDX-License-Identifier: MIT
 
-	XRT 只保留整数运算、BigInt 后备、Schubfach 和共用十进制幂表。
-	公开语法、显式长度、错误和内存契约由 number_float.c 负责。
+	Permission is hereby granted, free of charge, to any person obtaining a copy
+	of this software and associated documentation files (the "Software"), to deal
+	in the Software without restriction, including without limitation the rights
+	to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+	copies of the Software, and to permit persons to whom the Software is
+	furnished to do so, subject to the following conditions:
+
+	The above copyright notice and this permission notice shall be included in
+	all copies or substantial portions of the Software.
+
+	THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+	IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+	FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+	AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+	LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+	OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+	THE SOFTWARE.
 */
 
 
@@ -143651,8 +145431,6 @@ XRT_API bool xrtCurrencyRound(xcurrency Value, uint32 iDigits,
 #define XRT_NUMBER_F64_EXP_BIAS		1023
 #define XRT_NUMBER_F64_MAX_BIN_EXP	1024
 #define XRT_NUMBER_F64_MIN_BIN_EXP	(-1021)
-#define XRT_NUMBER_POWER10_MIN		(-343)
-#define XRT_NUMBER_POWER10_MAX		324
 #define XRT_NUMBER_U64_MAX			UINT64_MAX
 #define XRT_NUMBER_F64_INF			UINT64_C(0x7FF0000000000000)
 #define XRT_NUMBER_F64_SIG_MASK		UINT64_C(0x000FFFFFFFFFFFFF)
@@ -167277,6 +169055,24 @@ xnetresult __xrtNetStreamSendBufferAccepted(xnetstream* stream, xnetbuf* buffer)
 
 #if defined(XRT_FEATURE_NET_TCP_FILE)
 
+/* Match the dispatch choice: completion requires the probed capability;
+ * supported readiness platforms use their own sendfile path. */
+static bool __xrtNetStreamCanSendFile(const xnetstream* pStream)
+{
+	uint32 iCapabilities = xrtNetPortCapabilities(pStream->Worker->Port);
+
+	if ( (iCapabilities & XNET_PORT_CAP_COMPLETION) != 0 ) {
+		return (iCapabilities & XNET_PORT_CAP_SEND_FILE) != 0;
+	}
+	#if defined(__linux__) || defined(__APPLE__) || defined(__FreeBSD__)
+		return (iCapabilities & XNET_PORT_CAP_READINESS) != 0;
+	#else
+		return false;
+	#endif
+}
+
+
+
 /* 有界受理文件区间并按现有发送队列顺序执行内核文件发送。 */
 XRT_API xnetresult xrtNetStreamSendFile(
 	xnetstream* pStream,
@@ -167297,17 +169093,16 @@ XRT_API xnetresult xrtNetStreamSendFile(
 	if ( iSize == 0 ) {
 		return XNET_RESULT_OK;
 	}
-	#if defined(_WIN32) || defined(_WIN64)
-		/* Readiness sockets have no Windows nonblocking kernel-file path.
-		 * Reject before reserving/duplicating/enqueuing anything; discovering
-		 * this in the Worker would turn a capability error into stream abort. */
-		if ( (xrtNetPortCapabilities(pStream->Worker->Port) &
-			  XNET_PORT_CAP_SEND_FILE) == 0 ) {
-			__xrtNetStreamSetError(XERR_UNSUPPORTED, XNET_ERROR_STREAM_WRITE,
-				"send-stream-file", "selected backend has no kernel file send path");
-			return XNET_RESULT_ERROR;
-		}
-	#endif
+	if ( !__xrtNetStreamBeginSend(pStream) ) {
+		return XNET_RESULT_CLOSED;
+	}
+	/* Inspect the live port before reserving bytes, duplicating or enqueuing. */
+	if ( !__xrtNetStreamCanSendFile(pStream) ) {
+		__xrtNetStreamEndSend(pStream);
+		__xrtNetStreamSetError(XERR_UNSUPPORTED, XNET_ERROR_STREAM_WRITE,
+			"send-stream-file", "selected backend has no kernel file send path");
+		return XNET_RESULT_ERROR;
+	}
 	if ( (iOffset > UINT64_MAX - (uint64)iSize) ||
 		!xrtFileSize(File, &iFileSize) ||
 		(iOffset > iFileSize) || ((uint64)iSize > (iFileSize - iOffset)) ) {
@@ -167319,10 +169114,8 @@ XRT_API xnetresult xrtNetStreamSendFile(
 				"file send range exceeds the current file size"
 			);
 		}
+		__xrtNetStreamEndSend(pStream);
 		return XNET_RESULT_ERROR;
-	}
-	if ( !__xrtNetStreamBeginSend(pStream) ) {
-		return XNET_RESULT_CLOSED;
 	}
 	if ( !__xrtNetStreamReserveSend(pStream, iSize) ) {
 		__xrtNetStreamEndSend(pStream);
@@ -186462,7 +188255,7 @@ static bool __xrtTlsClientResumeConfig(
 		);
 	}
 	iNow = xrtNow();
-	if ( !xrtTlsResumeInfo(pConfig->Resume, pInfo) ) {
+	if ( !__xrtTlsResumeInfo(pConfig->Resume, pInfo) ) {
 		return __xrtTlsClientCause(
 			"create-tls-client",
 			"TLS client resume object is invalid"
@@ -186923,7 +188716,7 @@ static bool __xrtTlsClientConfigValid(
 
 /* 计算 ClientHello 扩展向量的精确长度。 */
 static bool __xrtTlsClientExtensionSize(
-	const xtlsclientconfig* pConfig,
+	const xtlsclientconfig* pConfig, bool bPostAuth,
 	const xtlsclientoffer* pOffer,
 	#if defined(XRT_FEATURE_TLS_CLIENT_RESUME)
 		const xtlsresumeinfo* pResume,
@@ -186940,6 +188733,7 @@ static bool __xrtTlsClientExtensionSize(
 	}
 	iSize += XTLS_EXTENSION_HEADER_SIZE + 1u +
 		(pOffer->VersionCount * 2u);
+	if (bPostAuth && pOffer->Tls13) iSize += XTLS_EXTENSION_HEADER_SIZE;
 	if ( pOffer->Tls12 ) {
 		iSize += 2u * XTLS_EXTENSION_HEADER_SIZE + 1u;
 	}
@@ -187132,6 +188926,9 @@ static bool __xrtTlsClientStateExtensionSize(
 	}
 	iSize += XTLS_EXTENSION_HEADER_SIZE + 1u +
 		(pState->VersionCount * 2u);
+	#if defined(XRT_FEATURE_TLS_CLIENT_AUTH)
+		if (pState->PostHandshakeAuth) iSize += XTLS_EXTENSION_HEADER_SIZE;
+	#endif
 	if ( pState->Offer12 ) {
 		iSize += 2u * XTLS_EXTENSION_HEADER_SIZE + 1u;
 	}
@@ -187156,7 +188953,7 @@ static bool __xrtTlsClientStateExtensionSize(
 		if ( pState->OfferResume != NULL ) {
 			xtlsresumeinfo Resume;
 
-			if ( !xrtTlsResumeInfo(pState->OfferResume, &Resume) ) {
+			if ( !__xrtTlsResumeInfo(pState->OfferResume, &Resume) ) {
 				return false;
 			}
 			iSize += XTLS_EXTENSION_HEADER_SIZE + 2u;
@@ -187312,6 +189109,10 @@ bool __xrtTlsClientHelloQueue(
 	) ) {
 		goto cleanup;
 	}
+	#if defined(XRT_FEATURE_TLS_CLIENT_AUTH)
+		if (pState->PostHandshakeAuth && !xrtTlsWriterExtension(&Writer,
+			XTLS_EXTENSION_POST_HANDSHAKE_AUTH, (xbytesview) { NULL, 0 })) goto cleanup;
+	#endif
 	Share.Group = pState->Group;
 	Share.Key.Data = pState->PublicKey;
 	Share.Key.Size = pState->PublicKeySize;
@@ -187326,7 +189127,7 @@ bool __xrtTlsClientHelloQueue(
 	#if defined(XRT_FEATURE_TLS_CLIENT_RESUME)
 		memset(Binder, 0, sizeof(Binder));
 		if ( pState->OfferResume != NULL ) {
-			if ( !xrtTlsResumeInfo(pState->OfferResume, &Resume) ||
+			if ( !__xrtTlsResumeInfo(pState->OfferResume, &Resume) ||
 				(Resume.Secret.Size > sizeof(Binder)) ) {
 				goto cleanup;
 			}
@@ -187617,12 +189418,27 @@ XRT_API const xx509cert* xrtTlsClientCertificate(
 
 
 
-/* 创建单分配客户端状态并排队首条 ClientHello。 */
 XRT_API xtlssession* xrtTlsClientCreate(
 	const xtlsclientconfig* pConfig,
 	xnetbufpool* pPool
 )
 {
+	return __xrtTlsClientCreate(pConfig, pPool, 0, false);
+}
+
+/* Validate the binding before inheriting routing data or creating a binder. */
+xtlssession* __xrtTlsClientCreate(const xtlsclientconfig* pConfig, xnetbufpool* pPool,
+	uint64 iLocalId, bool bPostAuth)
+{
+	#if defined(XRT_FEATURE_TLS_CLIENT_RESUME) && defined(XRT_FEATURE_TLS_CLIENT_AUTH)
+		if (pConfig && pConfig->Resume && __xrtTlsResumeLocalId(pConfig->Resume) != iLocalId) {
+			(void)__xrtTlsClientError(XERR_PERMISSION, XTLS_ERROR_RESUME,
+				"create-tls-client", "TLS ticket does not match the local identity");
+			return NULL;
+		}
+	#else
+		(void)iLocalId;
+	#endif
 	xtlsclientconfig Config;
 	xtlsclientoffer Offer;
 	#if defined(XRT_FEATURE_TLS_CLIENT_RESUME)
@@ -187694,7 +189510,7 @@ XRT_API xtlssession* xrtTlsClientCreate(
 		#endif
 		||
 		!__xrtTlsClientExtensionSize(
-			pConfig, &Offer,
+			pConfig, bPostAuth, &Offer,
 			#if defined(XRT_FEATURE_TLS_CLIENT_RESUME)
 				&ResumeInfo,
 			#endif
@@ -187770,6 +189586,9 @@ XRT_API xtlssession* xrtTlsClientCreate(
 	__xrtTlsClientLayout(
 		pState, pConfig, &Offer, iExtensions, iHello
 	);
+	#if defined(XRT_FEATURE_TLS_CLIENT_AUTH)
+		pState->PostHandshakeAuth = bPostAuth && pState->Offer13;
+	#endif
 	pSession->KeyUpdate = xrtTlsClientKeyUpdate;
 	#if defined(XRT_FEATURE_TLS_CLIENT_RESUME)
 		if ( pConfig->Resume != NULL ) {
@@ -188068,7 +189887,7 @@ static bool __xrtTlsClientServerHello(
 					"TLS server selected an unknown PSK identity"
 				);
 			}
-			if ( !xrtTlsResumeInfo(pState->OfferResume, &Resume) ) {
+			if ( !__xrtTlsResumeInfo(pState->OfferResume, &Resume) ) {
 				return false;
 			}
 			pResumeCipher = xrtTlsCipherInfo(Resume.Cipher);
@@ -188348,7 +190167,7 @@ static bool __xrtTlsClientServerKeys(
 	#if defined(XRT_FEATURE_TLS_CLIENT_RESUME)
 		if ( bResumed ) {
 			if ( (pState->OfferResume == NULL) ||
-				!xrtTlsResumeInfo(pState->OfferResume, &Resume) ||
+				!__xrtTlsResumeInfo(pState->OfferResume, &Resume) ||
 				(Resume.Secret.Size != pNext->HashSize) ) {
 				(void)__xrtTlsClientError(
 					XERR_STATE, XTLS_ERROR_KEY_DERIVATION,
@@ -188736,7 +190555,7 @@ static xtlsresult __xrtTlsClientEncryptedExtensionsCommit(
 		if ( pState->Resumed ) {
 			xtlsresumeinfo Resume;
 
-			if ( !xrtTlsResumeInfo(pState->OfferResume, &Resume) ||
+			if ( !__xrtTlsResumeInfo(pState->OfferResume, &Resume) ||
 				(Protocol.Size != Resume.Protocol.Size) ||
 				((Protocol.Size != 0) &&
 				 (memcmp(
@@ -189279,20 +191098,38 @@ static xtlsresult __xrtTlsClientCertificateVerifyCommit(
 
 
 
+#if defined(XRT_FEATURE_TLS_CLIENT_AUTH)
+static size_t __xrtTlsClientAuthCapacity13(const xtlsclientstate* state, size_t context)
+{
+	const xtlsclientauthstate* auth = state->Auth;
+	return xrtTlsHandshakeSize(state->HashSize) + context +
+		(auth->Selected ? auth->Certificate13 + 8u + auth->SignatureCapacity :
+		 XTLS_CLIENT_EMPTY_CERTIFICATE13_SIZE);
+}
+#endif
+
 /* 检查发送硬上限是否足以原子排队客户端 Finished。 */
 static xtlsresult __xrtTlsClientFinishedWritable(
 	xtlssession* pSession,
-	const xtlsclientstate* pState
+	const xtlsclientstate* pState, size_t iContext
 )
 {
 	const xtlslimits* pLimits = xrtTlsContextLimits(pSession->Context);
 	size_t iMessage = xrtTlsHandshakeSize(pState->HashSize);
 	size_t iRecord = 0;
 	#if defined(XRT_FEATURE_TLS_CLIENT_AUTH)
-		if (pState->Auth && pState->Auth->Selected) {
-			iMessage += __xrtTlsClientAuthCertificateSize(pState) + 8u + pState->Auth->SignatureCapacity;
+		if (pState->Auth && (iContext || pState->Auth->Selected)) {
+			if (iContext && pLimits && iContext + (pState->Auth->Selected ?
+				pState->Auth->Certificate13 : XTLS_CLIENT_EMPTY_CERTIFICATE13_SIZE) > pLimits->HandshakeLimit) {
+				(void)__xrtTlsClientError(XERR_RANGE, XTLS_ERROR_LIMIT,
+					"post-handshake-auth", "TLS Certificate with context exceeds the handshake limit");
+				return XTLS_ERROR;
+			}
+			iMessage = __xrtTlsClientAuthCapacity13(pState, iContext);
 			if (!__xrtTlsClientAuthRecordsSize13(&pSession->WriteKey, iMessage, &iRecord)) return XTLS_ERROR;
 		} else
+	#else
+		(void)iContext;
 	#endif
 	{
 		#if defined(XRT_FEATURE_TLS_CLIENT_VERIFY)
@@ -189327,6 +191164,47 @@ static xtlsresult __xrtTlsClientFinishedWritable(
 
 
 
+/* Both handshake and application epochs use the same proof encoding. */
+#if defined(XRT_FEATURE_TLS_CLIENT_AUTH)
+static bool __xrtTlsClientProof13(const xtlsclientstate* state, xtlstranscript* transcript,
+	xbytesview context, bytes data, size_t capacity, uint8* digest, size_t* size)
+{
+	const xtlsclientauthstate* auth = state->Auth;
+	size_t certificate = context.Size + (auth->Selected ? auth->Certificate13 : XTLS_CLIENT_EMPTY_CERTIFICATE13_SIZE);
+	if (!__xrtTlsClientAuthCertificateEncode(state, context, data, capacity) ||
+		!__xrtTlsTranscriptUpdate(transcript, (xbytesview){ data, certificate }) ||
+		!__xrtTlsTranscriptDigest(transcript, digest, state->HashSize)) return false;
+	*size = certificate;
+	if (!auth->Selected) return true;
+	uint8 content[160];
+	size_t contentSize = xrtTls13CertificateVerifyContentSize(XTLS_CLIENT, state->HashSize);
+	size_t proof;
+	bool ok = contentSize && contentSize <= sizeof(content) &&
+		xrtTls13CertificateVerifyContentEncode(XTLS_CLIENT,
+			(xbytesview){ digest, state->HashSize }, content, sizeof(content)) &&
+		__xrtTlsClientAuthVerifyEncode(state, (xbytesview){ content, contentSize },
+			data + certificate, capacity - certificate, &proof);
+	xrtSecureZero(content, sizeof(content));
+	if (!ok || !__xrtTlsTranscriptUpdate(transcript, (xbytesview){ data + certificate, proof }) ||
+		!__xrtTlsTranscriptDigest(transcript, digest, state->HashSize)) return false;
+	*size += proof;
+	return true;
+}
+#endif
+
+static bool __xrtTlsClientEncodeFinished13(xcryptohash hash, size_t size,
+	const uint8* traffic, const uint8* digest, bytes data, size_t capacity)
+{
+	uint8 key[XTLS_CLIENT_SECRET_MAX_SIZE], verify[XTLS_CLIENT_SECRET_MAX_SIZE];
+	bool ok = __xrtTls13ExpandLabel(hash, (xbytesview){ traffic, size },
+		XRT_STR_LITERAL("finished"), (xbytesview){ NULL, 0 }, key, size) &&
+		__xrtTls13Finished(hash, (xbytesview){ key, size }, (xbytesview){ digest, size }, verify, size) &&
+		xrtTlsHandshakeEncode(XTLS_HANDSHAKE_FINISHED, (xbytesview){ verify, size }, data, capacity);
+	xrtSecureZero(key, sizeof(key));
+	xrtSecureZero(verify, sizeof(verify));
+	return ok;
+}
+
 /* 从服务端 Finished 原子派生客户端响应和应用数据 epoch。 */
 static bool __xrtTlsClientFinishedPrepare(
 	const xtlsclientstate* pState,
@@ -189340,7 +191218,6 @@ static bool __xrtTlsClientFinishedPrepare(
 	uint8 EmptyHash[XTLS_CLIENT_SECRET_MAX_SIZE];
 	uint8 FinishedKey[XTLS_CLIENT_SECRET_MAX_SIZE];
 	uint8 Expected[XTLS_CLIENT_SECRET_MAX_SIZE];
-	uint8 ClientVerify[XTLS_CLIENT_SECRET_MAX_SIZE];
 	uint8 Derived[XTLS_CLIENT_SECRET_MAX_SIZE];
 	uint8 Master[XTLS_CLIENT_SECRET_MAX_SIZE];
 	uint8 Zero[XTLS_CLIENT_SECRET_MAX_SIZE];
@@ -189362,7 +191239,6 @@ static bool __xrtTlsClientFinishedPrepare(
 	memset(EmptyHash, 0, sizeof(EmptyHash));
 	memset(FinishedKey, 0, sizeof(FinishedKey));
 	memset(Expected, 0, sizeof(Expected));
-	memset(ClientVerify, 0, sizeof(ClientVerify));
 	memset(Derived, 0, sizeof(Derived));
 	memset(Master, 0, sizeof(Master));
 	memset(Zero, 0, sizeof(Zero));
@@ -189449,9 +191325,7 @@ static bool __xrtTlsClientFinishedPrepare(
 
 	#if defined(XRT_FEATURE_TLS_CLIENT_AUTH)
 		if (pState->Auth && pState->Auth->Selected) {
-			uint8 content[160];
-			size_t certificate = __xrtTlsClientAuthCertificateSize(pState);
-			pNext->AuthCapacity = certificate + 8u + pState->Auth->SignatureCapacity + xrtTlsHandshakeSize(pState->HashSize);
+			pNext->AuthCapacity = __xrtTlsClientAuthCapacity13(pState, 0);
 			pNext->AuthMessage = (bytes)xrtMalloc(pNext->AuthCapacity);
 			if (!pNext->AuthMessage) {
 				(void)__xrtTlsClientCause("build-tls13-client-auth", "TLS client authentication plaintext allocation failed");
@@ -189459,24 +191333,8 @@ static bool __xrtTlsClientFinishedPrepare(
 			}
 			message_data = pNext->AuthMessage;
 			message_capacity = pNext->AuthCapacity;
-			if (!__xrtTlsClientAuthCertificateEncode(pState, message_data, message_capacity) ||
-				!__xrtTlsTranscriptUpdate(&pNext->Transcript, (xbytesview) { message_data, certificate }) ||
-				!__xrtTlsTranscriptDigest(&pNext->Transcript, ServerHash, pState->HashSize)) goto cleanup;
-			size_t content_size = xrtTls13CertificateVerifyContentSize(XTLS_CLIENT, pState->HashSize);
-			size_t proof;
-			if (!content_size || content_size > sizeof(content) ||
-				!xrtTls13CertificateVerifyContentEncode(XTLS_CLIENT,
-					(xbytesview) { ServerHash, pState->HashSize }, content, sizeof(content)) ||
-				!__xrtTlsClientAuthVerifyEncode(pState, (xbytesview) { content, content_size },
-					message_data + certificate, message_capacity - certificate, &proof)) {
-				xrtSecureZero(content, sizeof(content));
-				goto cleanup;
-			}
-			xrtSecureZero(content, sizeof(content));
-			if (!__xrtTlsTranscriptUpdate(&pNext->Transcript,
-				(xbytesview) { message_data + certificate, proof }) ||
-				!__xrtTlsTranscriptDigest(&pNext->Transcript, ServerHash, pState->HashSize)) goto cleanup;
-			iCertificate = certificate + proof;
+			if (!__xrtTlsClientProof13(pState, &pNext->Transcript, Empty, message_data,
+				message_capacity, ServerHash, &iCertificate)) goto cleanup;
 		} else
 	#endif
 	#if defined(XRT_FEATURE_TLS_CLIENT_VERIFY)
@@ -189500,23 +191358,8 @@ static bool __xrtTlsClientFinishedPrepare(
 	#endif
 	/* Finished covers the local Certificate and optional proof. Application secrets above
 	 * remain bound to server Finished; the resumption secret below covers both. */
-	if ( !__xrtTls13ExpandLabel(
-		Hash,
-		(xbytesview) {
-			pState->ClientHandshakeTraffic, pState->HashSize
-		}, XRT_STR_LITERAL("finished"), Empty,
-		FinishedKey, pState->HashSize
-	) || !__xrtTls13Finished(
-		Hash, (xbytesview) { FinishedKey, pState->HashSize },
-		(xbytesview) { ServerHash, pState->HashSize },
-		ClientVerify, pState->HashSize
-	) || !xrtTlsHandshakeEncode(
-		XTLS_HANDSHAKE_FINISHED,
-		(xbytesview) { ClientVerify, pState->HashSize },
-		message_data + iCertificate, message_capacity - iCertificate
-	) ) {
-		goto cleanup;
-	}
+	if (!__xrtTlsClientEncodeFinished13(Hash, pState->HashSize, pState->ClientHandshakeTraffic,
+		ServerHash, message_data + iCertificate, message_capacity - iCertificate)) goto cleanup;
 	pNext->MessageSize = iCertificate + xrtTlsHandshakeSize(pState->HashSize);
 
 	/* 两向应用 record key 全部就绪后才允许排队客户端 Finished。 */
@@ -189557,7 +191400,6 @@ cleanup:
 	xrtSecureZero(Zero, sizeof(Zero));
 	xrtSecureZero(Master, sizeof(Master));
 	xrtSecureZero(Derived, sizeof(Derived));
-	xrtSecureZero(ClientVerify, sizeof(ClientVerify));
 	xrtSecureZero(Expected, sizeof(Expected));
 	xrtSecureZero(FinishedKey, sizeof(FinishedKey));
 	xrtSecureZero(EmptyHash, sizeof(EmptyHash));
@@ -189846,6 +191688,83 @@ XRT_API xtlsresult xrtTlsClientKeyUpdate(
 
 
 
+#if defined(XRT_FEATURE_TLS_CLIENT_AUTH)
+/* RFC 8446 sections 4.4 and 4.6.2. Each request branches from the original
+ * client Finished. Never append a response or KeyUpdate to that base. */
+static xtlsresult __xrtTlsClientPostAuth(xtlssession* session, xtlsclientstate* state,
+	const xtlshandshake* message, size_t consumed)
+{
+	xtlsclientpostauth* post = state->Auth ? state->Auth->Post : NULL;
+	if (!post || xrtTlsSessionState(session) != XTLS_STATE_READY) {
+		(void)__xrtTlsClientError(XERR_PROTOCOL, XTLS_ERROR_HANDSHAKE,
+			"post-handshake-auth", "Unexpected TLS post-handshake certificate request");
+		return __xrtTlsSessionFailAlert(session, XTLS_ALERT_UNEXPECTED_MESSAGE);
+	}
+	if (!post->PendingConsumed) {
+		xtls13certificaterequest request;
+		if (!xrtTls13CertificateRequestParse(message->Body, &request))
+			return __xrtTlsSessionFailAlert(session, __xrtTlsClientRequestParseAlert(message->Body));
+		if (!__xrtTlsClientRequestExtensions(request.Extensions))
+			return __xrtTlsSessionFailAlert(session, XTLS_ALERT_ILLEGAL_PARAMETER);
+		if (post->Count >= XTLS_CLIENT_AUTH_POST_MAX) {
+			(void)__xrtTlsClientError(XERR_RANGE, XTLS_ERROR_LIMIT,
+				"post-handshake-auth", "TLS post-handshake request limit reached");
+			return __xrtTlsSessionFailAlert(session, XTLS_ALERT_UNEXPECTED_MESSAGE);
+		}
+		uint8* hash = post->Contexts[post->Count];
+		if (!xrtSha256(request.RequestContext.Data, request.RequestContext.Size, hash))
+			return __xrtTlsClientFailed(session);
+		bool unique = request.RequestContext.Size != 0;
+		for (size_t i = 0; unique && i < post->Count; i++)
+			unique = memcmp(post->Contexts[i], hash, 32) != 0;
+		if (!unique) {
+			(void)__xrtTlsClientError(XERR_PROTOCOL, XTLS_ERROR_CERTIFICATE,
+				"post-handshake-auth", "TLS certificate request context is empty or repeated");
+			return __xrtTlsSessionFailAlert(session, XTLS_ALERT_ILLEGAL_PARAMETER);
+		}
+		if (!__xrtTlsClientAuthSelect13(state, &request)) return __xrtTlsClientAuthFailure(session);
+		post->PendingConsumed = consumed;
+	}
+
+	/* The input is still pinned by the record or its completed reader. */
+	xbytesview context = { message->Body.Data + 1u, message->Body.Data[0] };
+	xtlsresult result = __xrtTlsClientFinishedWritable(session, state, context.Size);
+	if (result == XTLS_AGAIN) return result;
+	if (result != XTLS_OK) return __xrtTlsClientAuthFailure(session);
+	size_t capacity = __xrtTlsClientAuthCapacity13(state, context.Size);
+	bytes data = (bytes)xrtMalloc(capacity);
+	if (!data) {
+		(void)__xrtTlsClientCause("post-handshake-auth", "TLS post-handshake response allocation failed");
+		return __xrtTlsClientAuthFailure(session);
+	}
+	xtlstranscript transcript = state->Transcript;
+	xbytesview encoded = { message->Body.Data - XTLS_HANDSHAKE_HEADER_SIZE, message->EncodedSize };
+	uint8 digest[XTLS_CLIENT_SECRET_MAX_SIZE];
+	size_t size;
+	const xtlscipherinfo* cipher = xrtTlsCipherInfo(state->Cipher);
+	result = XTLS_ERROR;
+	if (cipher && __xrtTlsTranscriptUpdate(&transcript, encoded) &&
+		__xrtTlsClientProof13(state, &transcript, context, data, capacity, digest, &size) &&
+		__xrtTlsClientEncodeFinished13(__xrtTlsHash(cipher->Hash), state->HashSize,
+			state->ClientApplicationTraffic, digest, data + size, capacity - size)) {
+		result = __xrtTlsClientAuthQueue13(session,
+			(xbytesview){ data, size + xrtTlsHandshakeSize(state->HashSize) });
+		if (result == XTLS_AGAIN)
+			(void)__xrtTlsClientError(XERR_STATE, XTLS_ERROR_STATE,
+				"post-handshake-auth", "TLS output capacity changed during signing");
+	}
+	xrtSecureZero(digest, sizeof(digest));
+	__xrtTlsTranscriptClear(&transcript);
+	xrtSecureZero(data, capacity);
+	xrtFree(data);
+	if (result != XTLS_OK) return __xrtTlsClientAuthFailure(session);
+	post->Proof |= state->Auth->Selected;
+	post->Count++;
+	post->PendingConsumed = 0;
+	return XTLS_OK;
+}
+#endif
+
 /* 严格处理 READY 状态下的票据与 KeyUpdate 握手消息。 */
 static xtlsresult __xrtTlsClientPostHandshakeRecord(
 	xtlssession* pSession,
@@ -189870,9 +191789,21 @@ static xtlsresult __xrtTlsClientPostHandshakeRecord(
 			"TLS 1.2 does not permit post-handshake messages"
 		);
 	}
-	Result = xrtTlsHandshakeReaderRead(
-		&pState->Reader, Input, pConsumed, &Message
-	);
+	#if defined(XRT_FEATURE_TLS_CLIENT_AUTH)
+		/* A reassembled request cannot be read again from its last fragment.
+		 * Keep the completed reader intact until the response is committed. */
+		xtlsclientpostauth* post = pState->Auth ? pState->Auth->Post : NULL;
+		if (post && post->PendingConsumed) {
+			xbytesview encoded = pState->Reader.Ready ?
+				(xbytesview){ pState->Reader.Data, pState->Reader.Size } : Input;
+			*pConsumed = post->PendingConsumed;
+			Result = xrtTlsHandshakeParse(encoded, &Message, NULL);
+			if (Result != XTLS_OK) return __xrtTlsClientFailed(pSession);
+		} else
+	#endif
+	{
+		Result = xrtTlsHandshakeReaderRead(&pState->Reader, Input, pConsumed, &Message);
+	}
 	if ( Result == XTLS_ERROR ) {
 		return __xrtTlsClientFailed(pSession);
 	}
@@ -189887,6 +191818,12 @@ static xtlsresult __xrtTlsClientPostHandshakeRecord(
 		return XTLS_OK;
 	}
 	*pComplete = true;
+	#if defined(XRT_FEATURE_TLS_CLIENT_AUTH)
+		if (Message.Type == XTLS_HANDSHAKE_CERTIFICATE_REQUEST) {
+			Result = __xrtTlsClientPostAuth(pSession, pState, &Message, *pConsumed);
+			if (Result != XTLS_OK) return Result;
+		} else
+	#endif
 	if ( Message.Type == XTLS_HANDSHAKE_NEW_SESSION_TICKET ) {
 		if ( !xrtTlsSessionTicketParse(
 			XTLS_VERSION_13, Message.Body, &Ticket
@@ -190255,6 +192192,11 @@ XRT_API xtlsresult xrtTlsClientDrive(xtlssession* pSession)
 		}
 		if ( !bHandshake &&
 			(Record.Type == XTLS_RECORD_APPLICATION_DATA) ) {
+			if (pState->Reader.Size || pState->Reader.HeaderSize) {
+				(void)__xrtTlsClientError(XERR_PROTOCOL, XTLS_ERROR_HANDSHAKE,
+					"drive-tls-client", "TLS application data interrupted a fragmented handshake message");
+				return __xrtTlsSessionFailAlert(pSession, XTLS_ALERT_UNEXPECTED_MESSAGE);
+			}
 			if ( pState->RecordOffset != 0 ) {
 				return __xrtTlsClientProtocol(
 					pSession, XTLS_ERROR_INTERNAL,
@@ -190311,7 +192253,7 @@ XRT_API xtlsresult xrtTlsClientDrive(xtlssession* pSession)
 			if ( bHandshake && (pState->Version == XTLS_VERSION_13) &&
 				(pState->Step == XTLS_CLIENT_WAIT_FINISHED) ) {
 				Result = __xrtTlsClientFinishedWritable(
-					pSession, pState
+					pSession, pState, 0
 				);
 				if ( Result == XTLS_AGAIN ) {
 					if ( !__xrtTlsClientWait(pSession, false) ) {
@@ -196497,6 +198439,20 @@ xtlsidentity* __xrtTlsIdentityNew(
 		);
 		return NULL;
 	}
+	#if defined(XRT_FEATURE_TLS_CLIENT_AUTH) && defined(XRT_FEATURE_TLS_CLIENT_RESUME)
+		/* Never reuse a binding after address reuse or counter exhaustion.
+		 * A ticket holds only this number, never the key or external context. */
+		static xatomic64 last = XRT_ATOMIC64_INIT(0);
+		uint64 id = xrtAtomic64Load(&last, XMEMORY_RELAXED);
+		do {
+			if (id == UINT64_MAX) {
+				xrtFree(pIdentity);
+				(void)__xrtTlsIdentityError(XERR_RANGE, "create-tls-identity", "TLS identity IDs exhausted");
+				return NULL;
+			}
+		} while (!xrtAtomic64CompareExchange(&last, &id, id + 1u, XMEMORY_RELAXED, XMEMORY_RELAXED));
+		pIdentity->LocalId = id + 1u;
+	#endif
 	pIdentity->RefCount = 1;
 	pIdentity->AllocationSize = iSize;
 	pIdentity->CertificateCount = iCertificateCount;
@@ -218746,6 +220702,9 @@ struct xtlsresume {
 	size_t AllocationSize;
 	#if defined(XRT_FEATURE_TLS_CLIENT_RESUME)
 		struct xtlsclientpeer* Peer;
+		#if defined(XRT_FEATURE_TLS_CLIENT_AUTH)
+			uint64 LocalId;
+		#endif
 	#endif
 };
 
@@ -219075,7 +221034,7 @@ bool __xrtTlsResumePeerAttach(xtlsresume* pResume, struct xtlsclientpeer* pPeer)
 
 
 /* 复制只读信息结构，内部视图仍借用恢复对象。 */
-XRT_API bool xrtTlsResumeInfo(
+bool __xrtTlsResumeInfo(
 	const xtlsresume* pResume,
 	xtlsresumeinfo* pInfo
 )
@@ -219091,6 +221050,28 @@ XRT_API bool xrtTlsResumeInfo(
 }
 
 
+
+#if defined(XRT_FEATURE_TLS_CLIENT_RESUME) && defined(XRT_FEATURE_TLS_CLIENT_AUTH)
+uint64 __xrtTlsResumeLocalId(const xtlsresume* pResume)
+{
+	return pResume->LocalId;
+}
+
+/* Called only on a fresh, unpublished client ticket. */
+void __xrtTlsResumeBindLocal(xtlsresume* pResume, uint64 iLocalId)
+{
+	pResume->LocalId = iLocalId;
+}
+#endif
+
+XRT_API bool xrtTlsResumeInfo(const xtlsresume* pResume, xtlsresumeinfo* pInfo)
+{
+	if (!__xrtTlsResumeInfo(pResume, pInfo)) return false;
+	#if defined(XRT_FEATURE_TLS_CLIENT_RESUME) && defined(XRT_FEATURE_TLS_CLIENT_AUTH)
+		if (pResume->LocalId) pInfo->Secret = (xbytesview){ NULL, 0 };
+	#endif
+	return true;
+}
 
 /* 票据只在签发时刻到过期时刻之间有效，时钟回退时安全失效。 */
 XRT_API bool xrtTlsResumeValidAt(
@@ -219261,8 +221242,8 @@ XRT_API bool xrtTlsClientPsks(
 	xtlspskcursor Cursor;
 	size_t iIdentities;
 	size_t iBinders;
-	size_t iIdentityCount;
-	size_t iBinderCount;
+	size_t iIdentityCount = 0;
+	size_t iBinderCount = 0;
 
 	if ( !__xrtTlsViewValid(Data) || (pCursor == NULL) ) {
 		__xrtTlsError(
@@ -219420,6 +221401,8 @@ XRT_API bool xrtTlsServerPsk(xbytesview Data, uint16* pSelected)
 /* ========================================================================== */
 
 #if defined(XRT_FEATURE_TLS_CLIENT_RESUME)
+#if defined(XRT_FEATURE_TLS_CLIENT_AUTH)
+#endif
 
 
 
@@ -219486,7 +221469,7 @@ bool __xrtTlsClientResumeBinder(
 
 	memset(Binder, 0, sizeof(Binder));
 	if ( (pState == NULL) || (pState->OfferResume == NULL) ||
-		!xrtTlsResumeInfo(pState->OfferResume, &Resume) ) {
+		!__xrtTlsResumeInfo(pState->OfferResume, &Resume) ) {
 		(void)__xrtTlsClientError(
 			XERR_STATE, XTLS_ERROR_STATE, "write-tls-client-binder",
 			"TLS client resume state is not initialized"
@@ -219678,7 +221661,12 @@ bool __xrtTlsClientResumePublish(
 	) ) {
 		return false;
 	}
-	if ( pState->ResumeLimit == 0 ) {
+	/* A delayed proof cannot retroactively authenticate an earlier ticket. */
+	if ( pState->ResumeLimit == 0
+		#if defined(XRT_FEATURE_TLS_CLIENT_AUTH)
+			|| (pState->Auth && !pState->Resumed && !pState->Auth->Queued)
+		#endif
+	) {
 		pState->ResumeDropped++;
 		return true;
 	}
@@ -219713,7 +221701,7 @@ bool __xrtTlsClientResumePublish(
 	};
 	Config.Protocol = pSession->Protocol;
 	if ( pState->Resumed ) {
-		if ( !xrtTlsResumeInfo(pState->OfferResume, &Previous) ) {
+		if ( !__xrtTlsResumeInfo(pState->OfferResume, &Previous) ) {
 			xrtSecureZero(Secret, sizeof(Secret));
 			return false;
 		}
@@ -219740,6 +221728,9 @@ bool __xrtTlsClientResumePublish(
 		xrtTlsResumeRelease(pResume);
 		return false;
 	}
+	#if defined(XRT_FEATURE_TLS_CLIENT_AUTH)
+		if (pState->Auth) __xrtTlsResumeBindLocal(pResume, pState->Auth->Identity->LocalId);
+	#endif
 	__xrtTlsClientResumeQueue(pState, pResume);
 	return true;
 }
@@ -219777,6 +221768,13 @@ XRT_API xtlsresume* xrtTlsResumeWithPeerCertificatesV1(
 			"copy-tls-resume-peer", "TLS resume, nonempty chain and limits are required");
 		return NULL;
 	}
+	#if defined(XRT_FEATURE_TLS_CLIENT_AUTH)
+		if (__xrtTlsResumeLocalId(pResume)) {
+			(void)__xrtTlsClientError(XERR_PERMISSION, XTLS_ERROR_RESUME,
+				"copy-tls-resume-peer", "Cannot replace the peer of an identity-bound ticket");
+			return NULL;
+		}
+	#endif
 	if (iCount > SIZE_MAX / sizeof(xx509cert) ||
 		(pLimits->MaxPeerCertificates && iCount > pLimits->MaxPeerCertificates)) {
 		(void)__xrtTlsClientError(XERR_RANGE, XTLS_ERROR_LIMIT,
@@ -240672,6 +242670,7 @@ XRT_API bool xrtHkdfSha512(
 /* ========================================================================== */
 
 #if defined(XRT_FEATURE_CRYPTO_CHACHA20)
+/* 实现源自采用 CC0-1.0 的 portable8439，由 XRT 维护。 */
 
 
 
@@ -240878,6 +242877,7 @@ XRT_API bool xrtChaCha20(
 /* ========================================================================== */
 
 #if defined(XRT_FEATURE_CRYPTO_POLY1305)
+/* 算法实现源自 Andrew Moon 的 Public Domain poly1305-donna，由 XRT 维护。 */
 
 
 
@@ -248268,6 +250268,9 @@ bool __xrtTlsRecordChaChaOpen(
 #define XRT_ONCE_RUNNING 1
 #define XRT_ONCE_COMPLETE 2
 
+#if !defined(__TINYC__) && (defined(__GNUC__) || defined(__clang__))
+	#define XRT_INTERNAL_ONCE_ATOMICS
+#endif
 
 
 /* Once 的内部布局保留初始化状态和递归检测所需的线程标识。 */
@@ -248294,7 +250297,9 @@ static pthread_mutex_t __xrtOnceAtomicLock = PTHREAD_MUTEX_INITIALIZER;
 /* 原子读取 Once 状态。 */
 static int32 __xrtOnceLoad(const volatile int32* pState)
 {
-	#if defined(_WIN32) || defined(_WIN64)
+	#if defined(XRT_INTERNAL_ONCE_ATOMICS)
+		return __atomic_load_n(pState, __ATOMIC_ACQUIRE);
+	#elif defined(_WIN32) || defined(_WIN64)
 		return (int32)InterlockedCompareExchange((volatile LONG*)pState, 0, 0);
 	#elif defined(__TINYC__)
 		int32 iState;
@@ -248356,7 +250361,11 @@ static void __xrtOnceOwnerStore(volatile uint64* pOwner, uint64 iOwner)
 /* 尝试把 Once 从待处理状态切换为运行状态。 */
 static bool __xrtOnceStart(volatile int32* pState)
 {
-	#if defined(_WIN32) || defined(_WIN64)
+	#if defined(XRT_INTERNAL_ONCE_ATOMICS)
+		int32 iExpected = XRT_ONCE_PENDING;
+		return __atomic_compare_exchange_n(pState, &iExpected, XRT_ONCE_RUNNING,
+			false, __ATOMIC_ACQ_REL, __ATOMIC_RELAXED);
+	#elif defined(_WIN32) || defined(_WIN64)
 		return InterlockedCompareExchange(
 			(volatile LONG*)pState,
 			XRT_ONCE_RUNNING,
@@ -248386,7 +250395,9 @@ static bool __xrtOnceStart(volatile int32* pState)
 /* 发布初始化的完成或失败状态。 */
 static void __xrtOnceFinish(volatile int32* pState, int32 iState)
 {
-	#if defined(_WIN32) || defined(_WIN64)
+	#if defined(XRT_INTERNAL_ONCE_ATOMICS)
+		__atomic_store_n(pState, iState, __ATOMIC_RELEASE);
+	#elif defined(_WIN32) || defined(_WIN64)
 		(void)InterlockedExchange((volatile LONG*)pState, (LONG)iState);
 	#elif defined(__TINYC__)
 		(void)pthread_mutex_lock(&__xrtOnceAtomicLock);
@@ -248471,6 +250482,7 @@ XRT_API bool xrtOnce(xonce* pOnce, xonceproc pProc, ptr pData)
 	}
 }
 
+#undef XRT_INTERNAL_ONCE_ATOMICS
 #endif
 #endif
 
@@ -261476,6 +263488,9 @@ bool __xrtTlsClientAuthTranscriptAppend12(xtlsclientstate* pState, xbytesview Me
 bool __xrtTlsClientAuthRequire(const xtlsclientstate* pState)
 {
 	return !pState->Auth || !pState->Auth->Config.RequireCertificate ||
+		#if defined(XRT_FEATURE_TLS_CLIENT_RESUME)
+			pState->Resumed ||
+		#endif
 		(pState->CertificateRequested && pState->Auth->Selected) ||
 		__xrtTlsClientAuthError(XERR_PERMISSION, "TLS server did not request a compatible local certificate");
 }
@@ -261524,7 +263539,14 @@ static bool __xrtTlsClientAuthLeafUsage(const xx509cert* leaf)
 XRT_API xtlssession* xrtTlsClientCreateAuthV1(const xtlsclientconfig* pSession,
 	const xtlsclientauthconfigv1* pAuth, xnetbufpool* pPool)
 {
-	if (!pAuth || pAuth->Size != sizeof(*pAuth) || !pAuth->Identity ||
+	return xrtTlsClientCreateAuthV2(pSession, pAuth, 0, pPool);
+}
+
+XRT_API xtlssession* xrtTlsClientCreateAuthV2(const xtlsclientconfig* pSession,
+	const xtlsclientauthconfigv1* pAuth, uint32 iFlags, xnetbufpool* pPool)
+{
+	if ((iFlags & ~(XTLS_CLIENT_AUTH_RESUME | XTLS_CLIENT_AUTH_POST_HANDSHAKE)) ||
+		!pAuth || pAuth->Size != sizeof(*pAuth) || !pAuth->Identity ||
 		!pAuth->MaxCertificates || pAuth->MaxCertificates > XTLS_CLIENT_AUTH_CERTIFICATES_MAX ||
 		!pAuth->MaxCertificateBytes || pAuth->MaxCertificateBytes > XTLS_CLIENT_AUTH_BYTES_MAX ||
 		!pAuth->MaxTranscriptBytes || pAuth->MaxTranscriptBytes > XTLS_CLIENT_AUTH_BYTES_MAX) {
@@ -261533,13 +263555,23 @@ XRT_API xtlssession* xrtTlsClientCreateAuthV1(const xtlsclientconfig* pSession,
 	}
 	xtlsclientconfig config;
 	if (pSession) config = *pSession; else xrtTlsClientConfigInit(&config);
-	if (config.Resume || config.ResumeOnly) {
-		(void)__xrtTlsClientAuthError(XERR_UNSUPPORTED, "TLS client auth requires a full certificate handshake");
-		return NULL;
+	uint64 localId = 0;
+	if (iFlags & XTLS_CLIENT_AUTH_RESUME) {
+		#if defined(XRT_FEATURE_TLS_CLIENT_RESUME)
+			localId = pAuth->Identity->LocalId;
+		#else
+			(void)__xrtTlsClientAuthError(XERR_UNSUPPORTED, "TLS client resumption is not enabled");
+			return NULL;
+		#endif
+	} else {
+		if (config.Resume || config.ResumeOnly) {
+			(void)__xrtTlsClientAuthError(XERR_UNSUPPORTED, "TLS client auth requires a full certificate handshake");
+			return NULL;
+		}
+		config.ResumeLimit = 0;
 	}
-	/* Do not publish credentials which lose their local-identity binding. */
-	config.ResumeLimit = 0;
-	xtlssession* session = xrtTlsClientCreate(&config, pPool);
+	xtlssession* session = __xrtTlsClientCreate(&config, pPool, localId,
+		(iFlags & XTLS_CLIENT_AUTH_POST_HANDSHAKE) != 0);
 	if (!session) return NULL;
 	xtlsclientstate* state = (xtlsclientstate*)__xrtTlsSessionRoleData(session);
 	size_t count = xrtTlsIdentityCertificateCount(pAuth->Identity);
@@ -261549,6 +263581,7 @@ XRT_API xtlssession* xrtTlsClientCreateAuthV1(const xtlsclientconfig* pSession,
 	}
 	size_t size = sizeof(xtlsclientauthstate) + count *
 		(sizeof(xtlscertificateentry) + sizeof(xtlsclientauthcertificate));
+	if (state->PostHandshakeAuth) size += sizeof(xtlsclientpostauth);
 	state->Auth = (xtlsclientauthstate*)xrtCalloc(1, size);
 	if (!state->Auth) {
 		(void)__xrtTlsClientCause("tls-client-auth", "TLS client authentication state allocation failed");
@@ -261559,7 +263592,8 @@ XRT_API xtlssession* xrtTlsClientCreateAuthV1(const xtlsclientconfig* pSession,
 	auth->Identity = xrtTlsIdentityRetain(pAuth->Identity);
 	if (!auth->Identity) goto failed;
 	auth->Config.Identity = auth->Identity;
-	auth->Entries = (xtlscertificateentry*)(auth + 1);
+	if (state->PostHandshakeAuth) auth->Post = (xtlsclientpostauth*)(auth + 1);
+	auth->Entries = auth->Post ? (xtlscertificateentry*)(auth->Post + 1) : (xtlscertificateentry*)(auth + 1);
 	auth->Certificates = (xtlsclientauthcertificate*)(auth->Entries + count);
 	auth->CertificateCount = count;
 	size_t bytes = 0;
@@ -261653,7 +263687,13 @@ failed:
 XRT_API bool xrtTlsClientCertificateQueuedV1(const xtlssession* pSession)
 {
 	const xtlsclientauthstate* auth = __xrtTlsClientAuthStateOf(pSession);
-	return auth && auth->Queued;
+	return auth && (auth->Queued || (auth->Post && auth->Post->Proof));
+}
+
+XRT_API size_t xrtTlsClientPostAuthCountV2(const xtlssession* pSession)
+{
+	const xtlsclientauthstate* auth = __xrtTlsClientAuthStateOf(pSession);
+	return auth && auth->Post ? auth->Post->Count : 0;
 }
 
 size_t __xrtTlsClientAuthCertificateSize(const xtlsclientstate* pState)
@@ -261664,14 +263704,15 @@ size_t __xrtTlsClientAuthCertificateSize(const xtlsclientstate* pState)
 	return pState->Version == XTLS_VERSION_13 ? pState->Auth->Certificate13 : pState->Auth->Certificate12;
 }
 
-bool __xrtTlsClientAuthCertificateEncode(const xtlsclientstate* pState, void* pOutput, size_t iCapacity)
+bool __xrtTlsClientAuthCertificateEncode(const xtlsclientstate* pState, xbytesview Context,
+	void* pOutput, size_t iCapacity)
 {
 	const xtlsclientauthstate* auth = pState->Auth;
 	bool selected = auth && auth->Selected;
-	size_t size = __xrtTlsClientAuthCertificateSize(pState);
+	size_t size = Context.Size ? Context.Size + (selected ? auth->Certificate13 :
+		XTLS_CLIENT_EMPTY_CERTIFICATE13_SIZE) : __xrtTlsClientAuthCertificateSize(pState);
 	if (!size) return true;
-	xbytesview empty = { NULL, 0 };
-	return iCapacity >= size && xrtTlsCertificateEncode(pState->Version, empty,
+	return iCapacity >= size && xrtTlsCertificateEncode(pState->Version, Context,
 		selected ? auth->Entries : NULL, selected ? auth->CertificateCount : 0,
 		(bytes)pOutput + XTLS_HANDSHAKE_HEADER_SIZE, size - XTLS_HANDSHAKE_HEADER_SIZE) &&
 		xrtTlsHandshakeEncode(XTLS_HANDSHAKE_CERTIFICATE,
@@ -261746,8 +263787,9 @@ xtlsresult __xrtTlsClientAuthQueue13(xtlssession* pSession, xbytesview Plain)
 		offset += chunk;
 		written += record;
 	}
-	__xrtTlsRecordKeyClear(&key);
 	xtlsresult result = __xrtTlsSessionSendTake(pSession, wire, written);
+	if (result == XTLS_OK) pSession->WriteKey.Sequence = key.Sequence;
+	__xrtTlsRecordKeyClear(&key);
 	if (result != XTLS_OK) {
 		xrtSecureZero(wire, size);
 		xrtFree(wire);
@@ -262062,7 +264104,7 @@ xtlsresult __xrtTlsClientAuth12Flight(xtlssession* pSession, xtlsclientstate* pS
 		goto cleanup;
 	}
 	size_t certificate = __xrtTlsClientAuthCertificateSize(pState);
-	if (!__xrtTlsClientAuthCertificateEncode(pState, plain, capacity)) goto cleanup;
+	if (!__xrtTlsClientAuthCertificateEncode(pState, (xbytesview){ NULL, 0 }, plain, capacity)) goto cleanup;
 	size_t exchange_body = xrtTls12ClientKeyExchangeSize((xbytesview) { pState->PublicKey, pState->PublicKeySize });
 	size_t exchange = xrtTlsHandshakeSize(exchange_body);
 	if (!xrtTls12ClientKeyExchangeEncode((xbytesview) { pState->PublicKey, pState->PublicKeySize },
@@ -281014,13 +283056,11 @@ XRT_API xwaitresult __xrtSemWaitUntil(xsem* pSem, double iDeadline)
 				} else {
 					struct timespec tDeadline;
 
-					if ( __xrtWaitExpired(iDeadline) ) {
+					xwaitresult Status = __xrtWaitPosixDeadline(iDeadline,
+						pImpl->Monotonic, &tDeadline, __xrtSyncSetSystemError);
+					if ( Status != XWAIT_OK ) {
 						(void)pthread_mutex_unlock(&pImpl->Lock);
-						return XWAIT_TIMEOUT;
-					}
-					if ( !__xrtSyncDeadlineTime(iDeadline, pImpl->Monotonic, &tDeadline) ) {
-						(void)pthread_mutex_unlock(&pImpl->Lock);
-						return XWAIT_ERROR;
+						return Status;
 					}
 					iResult = pthread_cond_timedwait(
 						&pImpl->Condition,
@@ -283677,8 +285717,14 @@ XRT_API bool xrtTimeParseAny(xstrview Text, xtime* pTime)
 	#define _GNU_SOURCE
 #endif
 
-#if !defined(_WIN32) && !defined(_WIN64) && !defined(_POSIX_C_SOURCE)
-	#define _POSIX_C_SOURCE 200809L
+#if !defined(_WIN32) && !defined(_WIN64)
+	#if !defined(_POSIX_C_SOURCE)
+		#define _POSIX_C_SOURCE 200809L
+	#endif
+	/* 与 file.c 一致，在系统头之前选择大文件 ABI。 */
+	#if !defined(_FILE_OFFSET_BITS)
+		#define _FILE_OFFSET_BITS 64
+	#endif
 #endif
 
 
@@ -283734,6 +285780,28 @@ static void __xrtFileLockBusy(cstr sOperation, int iCode)
 
 
 #if !defined(_WIN32) && !defined(_WIN64)
+/* 公共范围检查已防止求和溢出；这里防止窄 off_t 截断。 */
+static bool __xrtFileLockPosixRange(struct flock* pLock,
+	uint64 iOffset, uint64 iSize)
+{
+	/* 长度为零保留 fcntl 的从起点到 EOF 语义。 */
+	uint64 iLast = (iSize == 0u) ? iOffset : iOffset + (iSize - 1u);
+	off_t iNativeLast = (off_t)iLast;
+
+	pLock->l_start = (off_t)iOffset;
+	pLock->l_len = (off_t)iSize;
+	if ( (pLock->l_start < 0) || ((uint64)pLock->l_start != iOffset) ||
+		 (pLock->l_len < 0) || ((uint64)pLock->l_len != iSize) ||
+		 (iNativeLast < 0) || ((uint64)iNativeLast != iLast) ) {
+		__xrtFileError(XERR_RANGE, XFILE_ERROR_LOCK, "lock-range",
+			"the file lock range exceeds the native file offset range");
+		return false;
+	}
+	return true;
+}
+
+
+
 static bool __xrtFileLockPosix(intptr_t hFile, xfilelock Mode,
 	uint64 iOffset, uint64 iSize, int iCommand, bool bWait)
 {
@@ -283743,8 +285811,9 @@ static bool __xrtFileLockPosix(intptr_t hFile, xfilelock Mode,
 	memset(&Lock, 0, sizeof(Lock));
 	Lock.l_type = (Mode == XFILE_LOCK_SHARED) ? F_RDLCK : F_WRLCK;
 	Lock.l_whence = SEEK_SET;
-	Lock.l_start = (off_t)iOffset;
-	Lock.l_len = (off_t)iSize;
+	if ( !__xrtFileLockPosixRange(&Lock, iOffset, iSize) ) {
+		return false;
+	}
 	do {
 		iResult = fcntl((int)hFile, iCommand, &Lock);
 	} while ( bWait && (iResult != 0) && (errno == EINTR) );
@@ -283865,8 +285934,9 @@ XRT_API bool xrtFileUnlockRange(xfile File,
 			memset(&Lock, 0, sizeof(Lock));
 			Lock.l_type = F_UNLCK;
 			Lock.l_whence = SEEK_SET;
-			Lock.l_start = (off_t)iOffset;
-			Lock.l_len = (off_t)iSize;
+			if ( !__xrtFileLockPosixRange(&Lock, iOffset, iSize) ) {
+				return false;
+			}
 			do {
 				iResult = fcntl((int)hFile, F_SETLK, &Lock);
 			} while ( (iResult != 0) && (errno == EINTR) );
@@ -283932,8 +286002,14 @@ XRT_API bool xrtFileTryLockExclusiveUntilClose(xfile File)
 /* ========================================================================== */
 
 #if defined(XRT_FEATURE_FILE_MAP)
-#if !defined(_WIN32) && !defined(_WIN64) && !defined(_POSIX_C_SOURCE)
-	#define _POSIX_C_SOURCE 200809L
+#if !defined(_WIN32) && !defined(_WIN64)
+	#if !defined(_POSIX_C_SOURCE)
+		#define _POSIX_C_SOURCE 200809L
+	#endif
+	/* 与 file.c 一致，在系统头之前选择大文件 ABI。 */
+	#if !defined(_FILE_OFFSET_BITS)
+		#define _FILE_OFFSET_BITS 64
+	#endif
 #endif
 
 
@@ -284117,6 +286193,7 @@ XRT_API xfilemap xrtFileMap(xfile File, uint64 iOffset,
 		{
 			long iPageSize = sysconf(_SC_PAGE_SIZE);
 			uint64 iAligned;
+			off_t iNativeOffset;
 			int iProtect = PROT_READ;
 			int iMapFlags = ((iFlags & XFILE_MAP_WRITE) != 0u) ?
 				MAP_SHARED : MAP_PRIVATE;
@@ -284130,6 +286207,13 @@ XRT_API xfilemap xrtFileMap(xfile File, uint64 iOffset,
 				return NULL;
 			}
 			iAligned = iOffset - (iOffset % (uint64)iPageSize);
+			iNativeOffset = (off_t)iAligned;
+			if ( (iNativeOffset < 0) || ((uint64)iNativeOffset != iAligned) ) {
+				xrtFree(Map);
+				__xrtFileError(XERR_RANGE, XFILE_ERROR_MAP, "map-range",
+					"the mapping offset exceeds the native file offset range");
+				return NULL;
+			}
 			Map->Delta = (size_t)(iOffset - iAligned);
 			if ( iSize > (SIZE_MAX - Map->Delta) ) {
 				xrtFree(Map);
@@ -284142,7 +286226,7 @@ XRT_API xfilemap xrtFileMap(xfile File, uint64 iOffset,
 				iProtect |= PROT_WRITE;
 			}
 			Map->Base = mmap(NULL, Map->MappedSize,
-				iProtect, iMapFlags, (int)hFile, (off_t)iAligned);
+				iProtect, iMapFlags, (int)hFile, iNativeOffset);
 			if ( Map->Base == MAP_FAILED ) {
 				int iCode = errno;
 
@@ -291975,7 +294059,6 @@ bool __xrtRootNativeRemove(xrootnative Parent,
 	int iDirResult;
 	int iDirCode;
 
-	iFileResult = -1;
 	iFileCode = ENOTDIR;
 	if ( !bDirectoryOnly ) {
 		do {
@@ -301093,7 +303176,7 @@ XRT_API xwriter* xrtWriterOpenAppend(cstr sPath)
 struct xlinereader {
 	xreader* Reader;
 	xbuffer Buffer;
-	size_t Offset;
+	size_t Offset; /* 未消费区间为 [Offset, Buffer.Size)。 */
 	size_t MaxLine;
 	bool Own;
 	bool SourceEnd;
@@ -301163,31 +303246,6 @@ static xlinereader* __xrtLineReaderCreate(
 
 
 
-/* 下一次迭代开始时丢弃上一条借用视图之前的字节。 */
-static void __xrtLineReaderCompact(xlinereader* pLines)
-{
-	size_t iRemain;
-
-	if ( pLines->Offset == 0u ) {
-		return;
-	}
-	if ( pLines->Offset >= pLines->Buffer.Size ) {
-		xrtBufferClear(&pLines->Buffer);
-		pLines->Offset = 0u;
-		return;
-	}
-	iRemain = pLines->Buffer.Size - pLines->Offset;
-	memmove(
-		pLines->Buffer.Data,
-		pLines->Buffer.Data + pLines->Offset,
-		iRemain
-	);
-	pLines->Buffer.Size = iRemain;
-	pLines->Offset = 0u;
-}
-
-
-
 /* 设置超限错误并把不可恢复的流式迭代标记为失败。 */
 static xlinenext __xrtLineReaderLimit(xlinereader* pLines)
 {
@@ -301210,17 +303268,17 @@ static xlinenext __xrtLineReaderPublishLf(
 	xlineview* pLine
 )
 {
-	size_t iSize = iLf;
+	size_t iSize = iLf - pLines->Offset;
 	xlineend End = XLINE_END_LF;
 
-	if ( (iSize != 0u) && (pLines->Buffer.Data[iSize - 1u] == '\r') ) {
+	if ( (iSize != 0u) && (pLines->Buffer.Data[iLf - 1u] == '\r') ) {
 		iSize--;
 		End = XLINE_END_CRLF;
 	}
 	if ( iSize > pLines->MaxLine ) {
 		return __xrtLineReaderLimit(pLines);
 	}
-	pLine->Text.Data = (cstr)pLines->Buffer.Data;
+	pLine->Text.Data = (cstr)(pLines->Buffer.Data + pLines->Offset);
 	pLine->Text.Size = iSize;
 	pLine->End = End;
 	pLines->Offset = iLf + 1u;
@@ -301282,7 +303340,8 @@ XRT_API xlinenext xrtLineReaderNext(
 )
 {
 	const void* pFound;
-	size_t iCapacity;
+	size_t iRemain;
+	size_t iScan;
 	size_t iRead;
 	size_t iRequest;
 
@@ -301293,51 +303352,63 @@ XRT_API xlinenext xrtLineReaderNext(
 		__xrtErrorSetInvalidState();
 		return XLINE_NEXT_ERROR;
 	}
-	__xrtLineReaderCompact(pLines);
+	if ( pLines->Offset == pLines->Buffer.Size ) {
+		pLines->Buffer.Size = 0u;
+		pLines->Offset = 0u;
+	}
+	iScan = pLines->Offset;
 
 	for ( ;; ) {
-		/* 优先从已经缓冲的字节发布完整行。 */
-		pFound = pLines->Buffer.Size != 0u ?
-			memchr(pLines->Buffer.Data, '\n', pLines->Buffer.Size) : NULL;
+		/* 优先扫描缓冲数据；补读后跳过已经检查过的前缀。 */
+		pFound = iScan < pLines->Buffer.Size ?
+			memchr(pLines->Buffer.Data + iScan, '\n',
+				pLines->Buffer.Size - iScan) : NULL;
 		if ( pFound != NULL ) {
 			return __xrtLineReaderPublishLf(
 				pLines,
-				(size_t)((cbytes)pFound - pLines->Buffer.Data),
+				iScan + (size_t)((cbytes)pFound - (pLines->Buffer.Data + iScan)),
 				pLine
 			);
 		}
 
+		iRemain = pLines->Buffer.Size - pLines->Offset;
 		/* 输入结束时，剩余字节构成唯一一条无终止符末行。 */
 		if ( pLines->SourceEnd ) {
-			if ( pLines->Buffer.Size == 0u ) {
+			if ( iRemain == 0u ) {
 				return XLINE_NEXT_END;
 			}
-			if ( pLines->Buffer.Size > pLines->MaxLine ) {
+			if ( iRemain > pLines->MaxLine ) {
 				return __xrtLineReaderLimit(pLines);
 			}
-			pLine->Text.Data = (cstr)pLines->Buffer.Data;
-			pLine->Text.Size = pLines->Buffer.Size;
+			pLine->Text.Data = (cstr)(pLines->Buffer.Data + pLines->Offset);
+			pLine->Text.Size = iRemain;
 			pLine->End = XLINE_END_NONE;
 			pLines->Offset = pLines->Buffer.Size;
 			return XLINE_NEXT_LINE;
 		}
 
 		/* 只有内容上限后的单个 CR 仍可能与下一字节组成合法 CRLF。 */
-		if ( (pLines->Buffer.Size > pLines->MaxLine) &&
-			 ((pLines->Buffer.Size != (pLines->MaxLine + 1u)) ||
+		if ( (iRemain > pLines->MaxLine) &&
+			 ((iRemain != (pLines->MaxLine + 1u)) ||
 			  (pLines->Buffer.Data[pLines->Buffer.Size - 1u] != '\r')) ) {
 			return __xrtLineReaderLimit(pLines);
 		}
 
-		/* 扩容成功后再消费底层输入，避免 OOM 丢失尚未缓冲的字节。 */
-		iCapacity = pLines->MaxLine + 2u;
-		iRequest = iCapacity - pLines->Buffer.Size;
+		/* 此处至多剩余 MaxLine+1 字节，按未消费长度限制补读。 */
+		iRequest = pLines->MaxLine + 2u - iRemain;
 		if ( iRequest > XRT_IO_LINE_READ_CHUNK ) {
 			iRequest = XRT_IO_LINE_READ_CHUNK;
 		}
-		if ( iRequest == 0u ) {
-			return __xrtLineReaderLimit(pLines);
+		/* 仅在补读且尾部空间不足时回收已消费的前缀。 */
+		if ( (pLines->Offset != 0u) &&
+			 (iRequest > (pLines->Buffer.Capacity - pLines->Buffer.Size)) ) {
+			memmove(pLines->Buffer.Data,
+				pLines->Buffer.Data + pLines->Offset, iRemain);
+			pLines->Buffer.Size = iRemain;
+			pLines->Offset = 0u;
 		}
+		iScan = pLines->Buffer.Size;
+		/* 扩容成功后再消费底层输入，避免 OOM 丢失尚未缓冲的字节。 */
 		if ( !xrtBufferReserve(
 			&pLines->Buffer,
 			pLines->Buffer.Size + iRequest
@@ -302999,24 +305070,29 @@ static bool __xrtTextValueParserString(
 
 	for ( ;; ) {
 		size_t iSegment = pParser->Offset;
+		size_t iEnd = iSegment;
 		size_t iError = 0;
+		uint8 iSeenBits = 0;
 
-		while ( !__xrtTextValueParserEnd(pParser) ) {
-			uint8 iByte = __xrtTextValueParserPeek(pParser);
+		while ( iEnd < pParser->Text.Size ) {
+			uint8 iByte = (uint8)pParser->Text.Data[iEnd];
 
 			if ( (iByte == (uint8)'\"') || (iByte == (uint8)'\\') ||
 				 (iByte < UINT8_C(0x20)) ) {
 				break;
 			}
-			__xrtTextValueParserAdvanceText(pParser, 1u);
+			iSeenBits |= iByte;
+			++iEnd;
 		}
-		if ( pParser->Offset > iSegment ) {
+		if ( iEnd > iSegment ) {
 			xstrview Segment = {
 				pParser->Text.Data + iSegment,
-				pParser->Offset - iSegment
+				iEnd - iSegment
 			};
+			__xrtTextValueParserAdvanceText(pParser, Segment.Size);
 
-			if ( !xrtUtf8Valid(Segment, &iError) ) {
+			/* ASCII was validated while looking for the segment end. */
+			if ( (iSeenBits & UINT8_C(0x80)) && !xrtUtf8Valid(Segment, &iError) ) {
 				xtextvaluelocation Location = __xrtTextValueParserLocation(pParser);
 
 				Location.Offset = iSegment + iError;
@@ -304094,19 +306170,11 @@ xtextvaluevisitresult __xrtTextValueRead(
 #if defined(XRT_FEATURE_JSON_SCAN)
 
 #if defined(XRT_FEATURE_JSON_READ)
-/* DOM 栈帧借用已挂入父容器的值，只拥有 KEEP 策略丢弃的临时子树。 */
-typedef struct xjsondomframe {
-	xvalue* Value;
-	bool Owned;
-} xjsondomframe;
-
-
-
 /* DOM 构建器使用固定深度栈，避免每层重复分配。 */
 typedef struct xjsondombuilder {
 	xjsonreadconfig Config;
 	xvalue* Root;
-	xjsondomframe Frames[XRT_VALUE_DEPTH_MAX];
+	xtextdomstack Stack;
 } xjsondombuilder;
 #endif
 
@@ -304237,28 +306305,15 @@ static xtextvaluereadconfig __xrtJsonReadTextConfig(
 
 
 #if defined(XRT_FEATURE_JSON_READ)
-/* 返回 DOM 事件应挂入的父容器。 */
-static xvalue* __xrtJsonDomParent(
-	xjsondombuilder* pBuilder,
-	const xtextvalueevent* pEvent
-)
-{
-	if ( pEvent->Depth == 0 ) {
-		return NULL;
-	}
-	return pBuilder->Frames[pEvent->Depth - 1u].Value;
-}
-
-
-
-/* 把新值挂入根、数组或对象，并报告重复键 KEEP 丢弃。 */
+/* 返回 0 时根或父容器接管新值，调用者只借用它填充子树。
+ * KEEP 返回 1，错误返回 -1，这两种情况都由调用者保留所有权。 */
 static int __xrtJsonDomAttach(
 	xjsondombuilder* pBuilder,
 	const xtextvalueevent* pEvent,
 	xvalue* pValue
 )
 {
-	xvalue* pParent = __xrtJsonDomParent(pBuilder, pEvent);
+	xvalue* pParent = __xrtTextDomParent(&pBuilder->Stack, pEvent->Depth);
 	xvaluetype Type;
 	xjsonlocation Location = __xrtJsonLocation(&pEvent->Location);
 
@@ -304290,7 +306345,7 @@ static int __xrtJsonDomAttach(
 	if ( Type == XVALUE_ARRAY ) {
 		if (
 			(pEvent->Key.Type != XVALUE_KEY_INDEX) ||
-			!xrtValueArrayAppend(pParent, pValue)
+			!xrtValueArrayAppendTake(pParent, &pValue)
 		) {
 			if ( pEvent->Key.Type != XVALUE_KEY_INDEX ) {
 				__xrtJsonError(
@@ -304325,22 +306380,24 @@ static int __xrtJsonDomAttach(
 		);
 		return -1;
 	}
-	if ( xrtValueObjectHas(pParent, pEvent->Key.String) ) {
-		if ( pBuilder->Config.Duplicate == XJSON_DUPLICATE_REJECT ) {
-			__xrtJsonError(
-				XERR_EXISTS,
-				XJSON_ERROR_DUPLICATE,
-				"read",
-				"duplicate JSON object name",
-				&Location
-			);
-			return -1;
-		}
-		if ( pBuilder->Config.Duplicate == XJSON_DUPLICATE_KEEP ) {
-			return 1;
-		}
+	int iResult = __xrtValueObjectInsertParsed(pParent, pEvent->Key.String, pValue);
+	if ( iResult <= 0 ) {
+		return iResult;
 	}
-	return xrtValueObjectSet(pParent, pEvent->Key.String, pValue) ? 0 : -1;
+	if ( pBuilder->Config.Duplicate == XJSON_DUPLICATE_REJECT ) {
+		__xrtJsonError(
+			XERR_EXISTS,
+			XJSON_ERROR_DUPLICATE,
+			"read",
+			"duplicate JSON object name",
+			&Location
+		);
+		return -1;
+	}
+	if ( pBuilder->Config.Duplicate == XJSON_DUPLICATE_KEEP ) {
+		return 1;
+	}
+	return xrtValueObjectSetTake(pParent, pEvent->Key.String, &pValue) ? 0 : -1;
 }
 
 
@@ -304383,9 +306440,7 @@ static xtextvaluevisitaction __xrtJsonDomVisit(
 		(pEvent->Type == XTEXT_VALUE_EVENT_ARRAY_END) ||
 		(pEvent->Type == XTEXT_VALUE_EVENT_OBJECT_END)
 	) {
-		xjsondomframe* pFrame = &pBuilder->Frames[pEvent->Depth];
-
-		if ( pFrame->Value == NULL ) {
+		if ( !__xrtTextDomPop(&pBuilder->Stack, pEvent->Depth) ) {
 			xjsonlocation Location = __xrtJsonLocation(&pEvent->Location);
 
 			__xrtJsonError(
@@ -304397,10 +306452,6 @@ static xtextvaluevisitaction __xrtJsonDomVisit(
 			);
 			return XTEXT_VALUE_VISIT_FAIL;
 		}
-		if ( pFrame->Owned ) {
-			xrtValueRelease(pFrame->Value);
-		}
-		memset(pFrame, 0, sizeof(*pFrame));
 		return XTEXT_VALUE_VISIT_NEXT;
 	}
 	if ( pEvent->Type == XTEXT_VALUE_EVENT_ARRAY_BEGIN ) {
@@ -304422,15 +306473,7 @@ static xtextvaluevisitaction __xrtJsonDomVisit(
 		(pEvent->Type == XTEXT_VALUE_EVENT_ARRAY_BEGIN) ||
 		(pEvent->Type == XTEXT_VALUE_EVENT_OBJECT_BEGIN)
 	) {
-		xjsondomframe* pFrame = &pBuilder->Frames[pEvent->Depth];
-
-		pFrame->Value = pValue;
-		pFrame->Owned = iAttach > 0;
-		if ( (pEvent->Depth > 0) && (iAttach == 0) ) {
-			xrtValueRelease(pValue);
-		}
-	} else if ( pEvent->Depth > 0 ) {
-		xrtValueRelease(pValue);
+		__xrtTextDomPush(&pBuilder->Stack, pValue, iAttach > 0);
 	} else if ( iAttach > 0 ) {
 		xrtValueRelease(pValue);
 	}
@@ -304439,17 +306482,6 @@ static xtextvaluevisitaction __xrtJsonDomVisit(
 
 
 
-/* 释放失败解析留下的根和栈独立所有权。 */
-static void __xrtJsonDomCleanup(xjsondombuilder* pBuilder)
-{
-	for ( size_t i = 0; i < XRT_VALUE_DEPTH_MAX; i++ ) {
-		if ( pBuilder->Frames[i].Owned ) {
-			xrtValueRelease(pBuilder->Frames[i].Value);
-		}
-	}
-	xrtValueRelease(pBuilder->Root);
-	pBuilder->Root = NULL;
-}
 #endif
 
 
@@ -304602,7 +306634,8 @@ xvalue* __xrtJsonReadBudget(
 	if ( !__xrtJsonReadConfigValid(pConfig) ) {
 		return NULL;
 	}
-	memset(&Builder, 0, sizeof(Builder));
+	Builder.Root = NULL;
+	Builder.Stack.Depth = 0;
 	Builder.Config = *pConfig;
 	TextConfig = __xrtJsonReadTextConfig(pConfig);
 	TextConfig.Budget = pBudget;
@@ -304617,7 +306650,7 @@ xvalue* __xrtJsonReadBudget(
 	);
 	if ( Result != XTEXT_VALUE_VISIT_DONE ) {
 		xerror* pError = xrtTakeError();
-		__xrtJsonDomCleanup(&Builder);
+		__xrtTextDomCleanup(&Builder.Stack, Builder.Root);
 		xrtSetErrorTake(pError);
 		return NULL;
 	}
@@ -304748,26 +306781,6 @@ typedef struct xtextvaluewriterframe {
 
 
 
-/* 共享 writer 保存输出、帧栈、资源预算和回调重入状态。 */
-struct xtextvaluewriter {
-	xtextvaluewriteconfig Config;
-	xtextvaluewriteproc Write;
-	ptr WriteData;
-	xtextvaluewriteerrorproc Error;
-	ptr ErrorData;
-	xbuffer Output;
-	xbuffer Frames;
-	size_t Written;
-	bool Memory;
-	bool RootWritten;
-	bool Finished;
-	bool Failed;
-	bool Busy;
-	bool Taken;
-};
-
-
-
 /* 建立格式层错误并关闭 writer。 */
 bool __xrtTextValueWriterFail(
 	xtextvaluewriter* pWriter,
@@ -304778,7 +306791,7 @@ bool __xrtTextValueWriterFail(
 {
 	if ( pWriter != NULL ) {
 		pWriter->Failed = true;
-		pWriter->Error(Kind, Code, sMessage, pWriter->ErrorData);
+		pWriter->Error(Kind, Code, sMessage);
 	} else {
 		__xrtErrorSetInvalidArgument();
 	}
@@ -304813,7 +306826,7 @@ static bool __xrtTextValueWriterPropagate(
 	pWriter->Failed = true;
 	xrtErrorFree(pHeld);
 	if ( !bChanged ) {
-		pWriter->Error(Kind, Code, sMessage, pWriter->ErrorData);
+		pWriter->Error(Kind, Code, sMessage);
 	}
 	return false;
 }
@@ -304915,9 +306928,18 @@ static bool __xrtTextValueWriterEmit(
 			"output exceeds configured limit"
 		);
 	}
+	/* 内部缓冲区有余量时不会分配或调用用户代码，保留原有错误即可。 */
+	if ( (pWriter->Write == NULL) && !pWriter->Failed && (pData != NULL) &&
+		 (pWriter->Output.Size <= pWriter->Output.Capacity) &&
+		 (iSize <= pWriter->Output.Capacity - pWriter->Output.Size) ) {
+		memmove(pWriter->Output.Data + pWriter->Output.Size, pData, iSize);
+		pWriter->Output.Size += iSize;
+		pWriter->Written += iSize;
+		return true;
+	}
 	pPrevious = xrtGetError();
 	pHeld = xrtErrorRef(pPrevious);
-	if ( pWriter->Memory ) {
+	if ( pWriter->Write == NULL ) {
 		bResult = xrtBufferAppend(
 			&pWriter->Output,
 			(xbytesview){ (cbytes)pData, iSize }
@@ -305693,55 +307715,20 @@ bool __xrtTextValueWriterCallbackLeave(xtextvaluewriter* pWriter)
 
 
 
-/* 创建内存或同步 sink 写入器。 */
-xtextvaluewriter* __xrtTextValueWriterCreate(
-	const xtextvaluewriteconfig* pConfig,
+/* 格式层已验证配置和 sink。空回调表示内存输出，两个空缓冲按需扩容。 */
+void __xrtTextValueWriterInit(
+	xtextvaluewriter* pWriter,
+	xtextvaluewriteconfig Config,
 	xtextvaluewriteproc pWrite,
 	ptr pWriteData,
-	bool bMemory,
-	xtextvaluewriteerrorproc pError,
-	ptr pErrorData
+	xtextvaluewriteerrorproc pError
 )
 {
-	xtextvaluewriter* pWriter;
-	uint32 iKnownFlags =
-		XTEXT_VALUE_WRITE_PRETTY |
-		XTEXT_VALUE_WRITE_ESCAPE_SLASH |
-		XTEXT_VALUE_WRITE_ESCAPE_HTML |
-		XTEXT_VALUE_WRITE_ESCAPE_NON_ASCII;
-
-	if (
-		(pConfig == NULL) || (pError == NULL) ||
-		(!bMemory && (pWrite == NULL)) ||
-		((pConfig->Flags & ~iKnownFlags) != 0) ||
-		(pConfig->MaxDepth == 0) ||
-		(pConfig->MaxDepth > XRT_VALUE_DEPTH_MAX) ||
-		(pConfig->Indent > 16u) ||
-		(pConfig->MaxOutputBytes == 0)
-	) {
-		__xrtErrorSetInvalidArgument();
-		return NULL;
-	}
-	pWriter = (xtextvaluewriter*)xrtCalloc(1, sizeof(xtextvaluewriter));
-	if ( pWriter == NULL ) {
-		return NULL;
-	}
-	pWriter->Config = *pConfig;
+	*pWriter = (xtextvaluewriter){0};
+	pWriter->Config = Config;
 	pWriter->Write = pWrite;
 	pWriter->WriteData = pWriteData;
 	pWriter->Error = pError;
-	pWriter->ErrorData = pErrorData;
-	pWriter->Memory = bMemory;
-	if (
-		!xrtBufferInit(&pWriter->Output) ||
-		!xrtBufferInit(&pWriter->Frames)
-	) {
-		xrtBufferUnit(&pWriter->Frames);
-		xrtBufferUnit(&pWriter->Output);
-		xrtFree(pWriter);
-		return NULL;
-	}
-	return pWriter;
 }
 
 
@@ -305795,7 +307782,7 @@ str __xrtTextValueWriterTake(
 		return NULL;
 	}
 	if (
-		!pWriter->Memory || !pWriter->Finished || pWriter->Failed ||
+		(pWriter->Write != NULL) || !pWriter->Finished || pWriter->Failed ||
 		pWriter->Taken || pWriter->Busy
 	) {
 		(void)__xrtTextValueWriterFail(
@@ -305826,8 +307813,8 @@ str __xrtTextValueWriterTake(
 
 
 
-/* 销毁未处于回调中的 writer。 */
-bool __xrtTextValueWriterFree(xtextvaluewriter* pWriter)
+/* 释放内部缓冲。回调期间拒绝销毁，外层仍持有整个 writer。 */
+bool __xrtTextValueWriterUnit(xtextvaluewriter* pWriter)
 {
 	if ( pWriter == NULL ) {
 		return true;
@@ -305843,7 +307830,6 @@ bool __xrtTextValueWriterFree(xtextvaluewriter* pWriter)
 	}
 	xrtBufferUnit(&pWriter->Frames);
 	xrtBufferUnit(&pWriter->Output);
-	xrtFree(pWriter);
 	return true;
 }
 
@@ -305866,9 +307852,7 @@ bool __xrtTextValueWriterFree(xtextvaluewriter* pWriter)
 /* JSON writer 只保存格式策略、用户 sink 和共享状态机。 */
 struct xjsonwriter {
 	xjsonwriteconfig Config;
-	xjsonwriteproc Write;
-	ptr UserData;
-	xtextvaluewriter* Core;
+	xtextvaluewriter Core;
 };
 
 
@@ -305877,13 +307861,11 @@ struct xjsonwriter {
 static void __xrtJsonWriteError(
 	xerrkind Kind,
 	xtextvaluewriteerror Code,
-	cstr sMessage,
-	ptr pUserData
+	cstr sMessage
 )
 {
 	xjsonerror JsonCode;
 
-	(void)pUserData;
 	if ( Code == XTEXT_VALUE_WRITE_ERROR_LIMIT ) {
 		JsonCode = XJSON_ERROR_LIMIT;
 	} else if ( Code == XTEXT_VALUE_WRITE_ERROR_STATE ) {
@@ -305894,16 +307876,6 @@ static void __xrtJsonWriteError(
 		JsonCode = XJSON_ERROR_OUTPUT;
 	}
 	__xrtJsonError(Kind, JsonCode, "write", sMessage, NULL);
-}
-
-
-
-/* 用户 sink 桥接器不改变错误所有权和回调时序。 */
-static bool __xrtJsonWriteSink(xbytesview Data, ptr pUserData)
-{
-	xjsonwriter* pWriter = (xjsonwriter*)pUserData;
-
-	return pWriter->Write(Data, pWriter->UserData);
 }
 
 
@@ -305980,17 +307952,15 @@ static xtextvaluewriteconfig __xrtJsonWriteTextConfig(
 
 
 
-/* 创建内存或 sink 模式 JSON writer。 */
-static xjsonwriter* __xrtJsonWriterCreate(
+/* 同步调用传入局部存储。只有返回给用户的增量 writer 需要分配。 */
+static xjsonwriter* __xrtJsonWriterOpen(
+	xjsonwriter* pWriter,
 	const xjsonwriteconfig* pConfig,
 	xjsonwriteproc pWrite,
 	ptr pUserData,
 	bool bMemory
 )
 {
-	xtextvaluewriteconfig TextConfig;
-	xjsonwriter* pWriter;
-
 	if ( !__xrtJsonWriteConfigValid(pConfig) ) {
 		return NULL;
 	}
@@ -305998,26 +307968,17 @@ static xjsonwriter* __xrtJsonWriterCreate(
 		__xrtErrorSetInvalidArgument();
 		return NULL;
 	}
-	pWriter = (xjsonwriter*)xrtCalloc(1, sizeof(xjsonwriter));
 	if ( pWriter == NULL ) {
-		return NULL;
+		pWriter = (xjsonwriter*)xrtMalloc(sizeof(xjsonwriter));
+		if ( pWriter == NULL ) {
+			return NULL;
+		}
 	}
 	pWriter->Config = *pConfig;
-	pWriter->Write = pWrite;
-	pWriter->UserData = pUserData;
-	TextConfig = __xrtJsonWriteTextConfig(pConfig);
-	pWriter->Core = __xrtTextValueWriterCreate(
-		&TextConfig,
-		bMemory ? NULL : __xrtJsonWriteSink,
-		pWriter,
-		bMemory,
-		__xrtJsonWriteError,
-		NULL
+	__xrtTextValueWriterInit(
+		&pWriter->Core, __xrtJsonWriteTextConfig(pConfig),
+		pWrite, pUserData, __xrtJsonWriteError
 	);
-	if ( pWriter->Core == NULL ) {
-		xrtFree(pWriter);
-		return NULL;
-	}
 	return pWriter;
 }
 
@@ -306081,13 +308042,13 @@ static bool __xrtJsonWriterSequence(
 	xvaluekey Key;
 	xvalue* pItem;
 	bool bResult = __xrtTextValueWriterBegin(
-		pWriter->Core,
+		&pWriter->Core,
 		XTEXT_VALUE_CONTAINER_ARRAY
 	);
 
 	memset(&Iterator, 0, sizeof(Iterator));
 	if ( bResult && !xrtValueIterBegin(pValue, &Iterator) ) {
-		__xrtTextValueWriterPoison(pWriter->Core);
+		__xrtTextValueWriterPoison(&pWriter->Core);
 		return false;
 	}
 	while ( bResult && ((pItem = xrtValueIterNext(&Iterator, &Key)) != NULL) ) {
@@ -306102,7 +308063,7 @@ static bool __xrtJsonWriterSequence(
 		);
 	}
 	xrtValueIterEnd(&Iterator);
-	return bResult && __xrtTextValueWriterEnd(pWriter->Core);
+	return bResult && __xrtTextValueWriterEnd(&pWriter->Core);
 }
 
 
@@ -306119,13 +308080,13 @@ static bool __xrtJsonWriterObjectValue(
 	xvaluekey Key;
 	xvalue* pItem;
 	bool bResult = __xrtTextValueWriterBegin(
-		pWriter->Core,
+		&pWriter->Core,
 		XTEXT_VALUE_CONTAINER_OBJECT
 	);
 
 	memset(&Iterator, 0, sizeof(Iterator));
 	if ( bResult && !xrtValueIterBegin(pValue, &Iterator) ) {
-		__xrtTextValueWriterPoison(pWriter->Core);
+		__xrtTextValueWriterPoison(&pWriter->Core);
 		return false;
 	}
 	while ( bResult && ((pItem = xrtValueIterNext(&Iterator, &Key)) != NULL) ) {
@@ -306133,7 +308094,7 @@ static bool __xrtJsonWriterObjectValue(
 			continue;
 		}
 		bResult =
-			__xrtTextValueWriterName(pWriter->Core, Key.String) &&
+			__xrtTextValueWriterName(&pWriter->Core, Key.String) &&
 			__xrtJsonWriterTree(
 				pWriter,
 				pItem,
@@ -306142,7 +308103,7 @@ static bool __xrtJsonWriterObjectValue(
 			);
 	}
 	xrtValueIterEnd(&Iterator);
-	return bResult && __xrtTextValueWriterEnd(pWriter->Core);
+	return bResult && __xrtTextValueWriterEnd(&pWriter->Core);
 }
 
 
@@ -306159,13 +308120,13 @@ static bool __xrtJsonWriterIntMapValue(
 	xvaluekey Key;
 	xvalue* pItem;
 	bool bResult = __xrtTextValueWriterBegin(
-		pWriter->Core,
+		&pWriter->Core,
 		XTEXT_VALUE_CONTAINER_OBJECT
 	);
 
 	memset(&Iterator, 0, sizeof(Iterator));
 	if ( bResult && !xrtValueIterBegin(pValue, &Iterator) ) {
-		__xrtTextValueWriterPoison(pWriter->Core);
+		__xrtTextValueWriterPoison(&pWriter->Core);
 		return false;
 	}
 	while ( bResult && ((pItem = xrtValueIterNext(&Iterator, &Key)) != NULL) ) {
@@ -306183,13 +308144,13 @@ static bool __xrtJsonWriterIntMapValue(
 			&iKeySize,
 			0
 		) ) {
-			__xrtTextValueWriterPoison(pWriter->Core);
+			__xrtTextValueWriterPoison(&pWriter->Core);
 			bResult = false;
 			break;
 		}
 		bResult =
 			__xrtTextValueWriterName(
-				pWriter->Core,
+				&pWriter->Core,
 				(xstrview){ sKey, iKeySize }
 			) &&
 			__xrtJsonWriterTree(
@@ -306200,7 +308161,7 @@ static bool __xrtJsonWriterIntMapValue(
 			);
 	}
 	xrtValueIterEnd(&Iterator);
-	return bResult && __xrtTextValueWriterEnd(pWriter->Core);
+	return bResult && __xrtTextValueWriterEnd(&pWriter->Core);
 }
 
 
@@ -306212,27 +308173,27 @@ static bool __xrtJsonWriterFloatValue(
 )
 {
 	if ( isfinite(fValue) ) {
-		return __xrtTextValueWriterFloat(pWriter->Core, fValue);
+		return __xrtTextValueWriterFloat(&pWriter->Core, fValue);
 	}
 	if ( pWriter->Config.NonFinite == XJSON_NONFINITE_NULL ) {
-		return __xrtTextValueWriterNull(pWriter->Core);
+		return __xrtTextValueWriterNull(&pWriter->Core);
 	}
 	if ( pWriter->Config.NonFinite == XJSON_NONFINITE_STRING ) {
 		if ( isnan(fValue) ) {
 			return __xrtTextValueWriterString(
-				pWriter->Core,
+				&pWriter->Core,
 				XRT_STR_LITERAL("NaN")
 			);
 		}
 		return __xrtTextValueWriterString(
-			pWriter->Core,
+			&pWriter->Core,
 			signbit(fValue)
 				? XRT_STR_LITERAL("-Infinity")
 				: XRT_STR_LITERAL("Infinity")
 		);
 	}
 	return __xrtTextValueWriterFail(
-		pWriter->Core,
+		&pWriter->Core,
 		XERR_VALUE,
 		XTEXT_VALUE_WRITE_ERROR_UNSUPPORTED,
 		"non-finite floating-point value is not JSON"
@@ -306259,7 +308220,7 @@ static bool __xrtJsonWriterTree(
 
 	if ( pValue == NULL ) {
 		return __xrtTextValueWriterFail(
-			pWriter->Core,
+			&pWriter->Core,
 			XERR_ARGUMENT,
 			XTEXT_VALUE_WRITE_ERROR_UNSUPPORTED,
 			"cannot write a null Value pointer as JSON"
@@ -306267,61 +308228,61 @@ static bool __xrtJsonWriterTree(
 	}
 	Type = xrtValueType(pValue);
 	if ( Type == XVALUE_NULL ) {
-		return __xrtTextValueWriterNull(pWriter->Core);
+		return __xrtTextValueWriterNull(&pWriter->Core);
 	}
 	if ( Type == XVALUE_BOOL ) {
 		if ( !xrtValueGetBool(pValue, &bValue) ) {
-			__xrtTextValueWriterPoison(pWriter->Core);
+			__xrtTextValueWriterPoison(&pWriter->Core);
 			return false;
 		}
-		return __xrtTextValueWriterBool(pWriter->Core, bValue);
+		return __xrtTextValueWriterBool(&pWriter->Core, bValue);
 	}
 	if ( Type == XVALUE_INT ) {
 		if ( !xrtValueGetInt(pValue, &iInteger) ) {
-			__xrtTextValueWriterPoison(pWriter->Core);
+			__xrtTextValueWriterPoison(&pWriter->Core);
 			return false;
 		}
-		return __xrtTextValueWriterInt(pWriter->Core, iInteger);
+		return __xrtTextValueWriterInt(&pWriter->Core, iInteger);
 	}
 	if ( Type == XVALUE_UINT ) {
 		if ( !xrtValueGetUInt(pValue, &iUnsigned) ) {
-			__xrtTextValueWriterPoison(pWriter->Core);
+			__xrtTextValueWriterPoison(&pWriter->Core);
 			return false;
 		}
-		return __xrtTextValueWriterUInt(pWriter->Core, iUnsigned);
+		return __xrtTextValueWriterUInt(&pWriter->Core, iUnsigned);
 	}
 	if ( Type == XVALUE_CHAR ) {
 		uint32 iChar;
 
 		if ( !xrtValueGetChar(pValue, &iChar) ) {
-			__xrtTextValueWriterPoison(pWriter->Core);
+			__xrtTextValueWriterPoison(&pWriter->Core);
 			return false;
 		}
-		return __xrtTextValueWriterUInt(pWriter->Core, (uint64)iChar);
+		return __xrtTextValueWriterUInt(&pWriter->Core, (uint64)iChar);
 	}
 	if ( Type == XVALUE_FLOAT ) {
 		if ( !xrtValueGetFloat(pValue, &fValue) ) {
-			__xrtTextValueWriterPoison(pWriter->Core);
+			__xrtTextValueWriterPoison(&pWriter->Core);
 			return false;
 		}
 		return __xrtJsonWriterFloatValue(pWriter, fValue);
 	}
 	if ( Type == XVALUE_STRING ) {
 		if ( !xrtValueGetString(pValue, &Text) ) {
-			__xrtTextValueWriterPoison(pWriter->Core);
+			__xrtTextValueWriterPoison(&pWriter->Core);
 			return false;
 		}
-		return __xrtTextValueWriterString(pWriter->Core, Text);
+		return __xrtTextValueWriterString(&pWriter->Core, Text);
 	}
 	if (
 		(Type != XVALUE_ARRAY) && (Type != XVALUE_OBJECT) &&
 		(Type != XVALUE_INT_MAP) && (Type != XVALUE_SET)
 	) {
 		if ( pWriter->Config.Unsupported == XJSON_UNSUPPORTED_NULL ) {
-			return __xrtTextValueWriterNull(pWriter->Core);
+			return __xrtTextValueWriterNull(&pWriter->Core);
 		}
 		return __xrtTextValueWriterFail(
-			pWriter->Core,
+			&pWriter->Core,
 			XERR_UNSUPPORTED,
 			XTEXT_VALUE_WRITE_ERROR_UNSUPPORTED,
 			"Value type has no JSON representation"
@@ -306332,10 +308293,10 @@ static bool __xrtJsonWriterTree(
 		((pWriter->Config.Flags & XJSON_WRITE_CONTAINER_COMPAT) == 0)
 	) {
 		if ( pWriter->Config.Unsupported == XJSON_UNSUPPORTED_NULL ) {
-			return __xrtTextValueWriterNull(pWriter->Core);
+			return __xrtTextValueWriterNull(&pWriter->Core);
 		}
 		return __xrtTextValueWriterFail(
-			pWriter->Core,
+			&pWriter->Core,
 			XERR_UNSUPPORTED,
 			XTEXT_VALUE_WRITE_ERROR_UNSUPPORTED,
 			"extended Value container requires JSON compatibility mapping"
@@ -306343,7 +308304,7 @@ static bool __xrtJsonWriterTree(
 	}
 	if ( iDepth >= pWriter->Config.MaxDepth ) {
 		return __xrtTextValueWriterFail(
-			pWriter->Core,
+			&pWriter->Core,
 			XERR_RANGE,
 			XTEXT_VALUE_WRITE_ERROR_LIMIT,
 			"JSON Value nesting exceeds configured depth"
@@ -306353,7 +308314,7 @@ static bool __xrtJsonWriterTree(
 	for ( size_t i = 0; i < iDepth; i++ ) {
 		if ( arrActive[i] == pIdentity ) {
 			return __xrtTextValueWriterFail(
-				pWriter->Core,
+				&pWriter->Core,
 				XERR_VALUE,
 				XTEXT_VALUE_WRITE_ERROR_STATE,
 				"cyclic Value graph cannot be written as JSON"
@@ -306409,7 +308370,7 @@ XRT_API xjsonwriter* xrtJsonWriterCreate(
 	const xjsonwriteconfig* pConfig
 )
 {
-	return __xrtJsonWriterCreate(pConfig, NULL, NULL, true);
+	return __xrtJsonWriterOpen(NULL, pConfig, NULL, NULL, true);
 }
 
 
@@ -306421,7 +308382,7 @@ XRT_API xjsonwriter* xrtJsonWriterCreateSink(
 	ptr pUserData
 )
 {
-	return __xrtJsonWriterCreate(pConfig, pWrite, pUserData, false);
+	return __xrtJsonWriterOpen(NULL, pConfig, pWrite, pUserData, false);
 }
 
 
@@ -306445,7 +308406,7 @@ XRT_API bool xrtJsonWriterObject(xjsonwriter* pWriter)
 		return false;
 	}
 	return __xrtTextValueWriterBegin(
-		pWriter->Core,
+		&pWriter->Core,
 		XTEXT_VALUE_CONTAINER_OBJECT
 	);
 }
@@ -306459,7 +308420,7 @@ XRT_API bool xrtJsonWriterArray(xjsonwriter* pWriter)
 		return false;
 	}
 	return __xrtTextValueWriterBegin(
-		pWriter->Core,
+		&pWriter->Core,
 		XTEXT_VALUE_CONTAINER_ARRAY
 	);
 }
@@ -306472,7 +308433,7 @@ XRT_API bool xrtJsonWriterEnd(xjsonwriter* pWriter)
 	if ( !__xrtJsonWriterValid(pWriter) ) {
 		return false;
 	}
-	return __xrtTextValueWriterEnd(pWriter->Core);
+	return __xrtTextValueWriterEnd(&pWriter->Core);
 }
 
 
@@ -306483,7 +308444,7 @@ XRT_API bool xrtJsonWriterName(xjsonwriter* pWriter, xstrview Name)
 	if ( !__xrtJsonWriterValid(pWriter) ) {
 		return false;
 	}
-	return __xrtTextValueWriterName(pWriter->Core, Name);
+	return __xrtTextValueWriterName(&pWriter->Core, Name);
 }
 
 
@@ -306494,7 +308455,7 @@ XRT_API bool xrtJsonWriterNull(xjsonwriter* pWriter)
 	if ( !__xrtJsonWriterValid(pWriter) ) {
 		return false;
 	}
-	return __xrtTextValueWriterNull(pWriter->Core);
+	return __xrtTextValueWriterNull(&pWriter->Core);
 }
 
 
@@ -306505,7 +308466,7 @@ XRT_API bool xrtJsonWriterBool(xjsonwriter* pWriter, bool bValue)
 	if ( !__xrtJsonWriterValid(pWriter) ) {
 		return false;
 	}
-	return __xrtTextValueWriterBool(pWriter->Core, bValue);
+	return __xrtTextValueWriterBool(&pWriter->Core, bValue);
 }
 
 
@@ -306516,7 +308477,7 @@ XRT_API bool xrtJsonWriterInt(xjsonwriter* pWriter, int64 iValue)
 	if ( !__xrtJsonWriterValid(pWriter) ) {
 		return false;
 	}
-	return __xrtTextValueWriterInt(pWriter->Core, iValue);
+	return __xrtTextValueWriterInt(&pWriter->Core, iValue);
 }
 
 
@@ -306527,7 +308488,7 @@ XRT_API bool xrtJsonWriterUInt(xjsonwriter* pWriter, uint64 iValue)
 	if ( !__xrtJsonWriterValid(pWriter) ) {
 		return false;
 	}
-	return __xrtTextValueWriterUInt(pWriter->Core, iValue);
+	return __xrtTextValueWriterUInt(&pWriter->Core, iValue);
 }
 
 
@@ -306549,7 +308510,7 @@ XRT_API bool xrtJsonWriterString(xjsonwriter* pWriter, xstrview Text)
 	if ( !__xrtJsonWriterValid(pWriter) ) {
 		return false;
 	}
-	return __xrtTextValueWriterString(pWriter->Core, Text);
+	return __xrtTextValueWriterString(&pWriter->Core, Text);
 }
 
 
@@ -306568,7 +308529,7 @@ XRT_API bool xrtJsonWriterValue(
 	}
 	if ( __xrtJsonWriterSkipValue(pWriter, pValue) ) {
 		return __xrtTextValueWriterFail(
-			pWriter->Core,
+			&pWriter->Core,
 			XERR_UNSUPPORTED,
 			XTEXT_VALUE_WRITE_ERROR_UNSUPPORTED,
 			"root or direct JSON value cannot be skipped"
@@ -306576,7 +308537,7 @@ XRT_API bool xrtJsonWriterValue(
 	}
 	bResult = __xrtJsonWriterTree(pWriter, pValue, 0, arrActive);
 	if ( !bResult ) {
-		__xrtTextValueWriterPoison(pWriter->Core);
+		__xrtTextValueWriterPoison(&pWriter->Core);
 	}
 	return bResult;
 }
@@ -306589,7 +308550,7 @@ XRT_API bool xrtJsonWriterFinish(xjsonwriter* pWriter)
 	if ( !__xrtJsonWriterValid(pWriter) ) {
 		return false;
 	}
-	return __xrtTextValueWriterFinish(pWriter->Core);
+	return __xrtTextValueWriterFinish(&pWriter->Core);
 }
 
 
@@ -306600,7 +308561,7 @@ XRT_API str xrtJsonWriterTake(xjsonwriter* pWriter, size_t* pSize)
 	if ( !__xrtJsonWriterValid(pWriter) ) {
 		return NULL;
 	}
-	return __xrtTextValueWriterTake(pWriter->Core, pSize);
+	return __xrtTextValueWriterTake(&pWriter->Core, pSize);
 }
 
 
@@ -306611,7 +308572,7 @@ XRT_API void xrtJsonWriterFree(xjsonwriter* pWriter)
 	if ( pWriter == NULL ) {
 		return;
 	}
-	if ( __xrtTextValueWriterFree(pWriter->Core) ) {
+	if ( __xrtTextValueWriterUnit(&pWriter->Core) ) {
 		xrtFree(pWriter);
 	}
 }
@@ -306626,17 +308587,14 @@ XRT_API bool xrtJsonWrite(
 	ptr pUserData
 )
 {
-	xjsonwriter* pWriter;
+	xjsonwriter Writer;
 	bool bResult;
 
-	pWriter = xrtJsonWriterCreateSink(pConfig, pWrite, pUserData);
-	if ( pWriter == NULL ) {
+	if ( !__xrtJsonWriterOpen(&Writer, pConfig, pWrite, pUserData, false) ) {
 		return false;
 	}
-	bResult =
-		xrtJsonWriterValue(pWriter, pValue) &&
-		xrtJsonWriterFinish(pWriter);
-	xrtJsonWriterFree(pWriter);
+	bResult = xrtJsonWriterValue(&Writer, pValue) && xrtJsonWriterFinish(&Writer);
+	(void)__xrtTextValueWriterUnit(&Writer.Core);
 	return bResult;
 }
 
@@ -306650,26 +308608,20 @@ XRT_API str xrtJsonStringify(
 )
 {
 	xjsonwriteconfig Config;
-	xjsonwriter* pWriter;
-	str sText;
+	xjsonwriter Writer;
+	str sText = NULL;
 
 	xrtJsonWriteConfigInit(&Config);
 	if ( bPretty ) {
 		Config.Flags |= XJSON_WRITE_PRETTY;
 	}
-	pWriter = xrtJsonWriterCreate(&Config);
-	if ( pWriter == NULL ) {
+	if ( !__xrtJsonWriterOpen(&Writer, &Config, NULL, NULL, true) ) {
 		return NULL;
 	}
-	if (
-		!xrtJsonWriterValue(pWriter, pValue) ||
-		!xrtJsonWriterFinish(pWriter)
-	) {
-		xrtJsonWriterFree(pWriter);
-		return NULL;
+	if ( xrtJsonWriterValue(&Writer, pValue) && xrtJsonWriterFinish(&Writer) ) {
+		sText = xrtJsonWriterTake(&Writer, pSize);
 	}
-	sText = xrtJsonWriterTake(pWriter, pSize);
-	xrtJsonWriterFree(pWriter);
+	(void)__xrtTextValueWriterUnit(&Writer.Core);
 	return sText;
 }
 
@@ -306957,20 +308909,12 @@ XRT_API bool xrtXlonErrorLocation(
 #if defined(XRT_FEATURE_XLON_SCAN)
 
 #if defined(XRT_FEATURE_XLON_READ)
-/* DOM 栈帧只拥有因 KEEP 策略未挂入父容器的临时子树。 */
-typedef struct xlondomframe {
-	xvalue* Value;
-	bool Owned;
-} xlondomframe;
-
-
-
 /* DOM 构建器保存重复策略、自定义解码器和复用的二进制缓冲。 */
 typedef struct xlondombuilder {
 	xxlonreadconfig Config;
 	xtextvaluebudget* Budget;
 	xvalue* Root;
-	xlondomframe Frames[XRT_VALUE_DEPTH_MAX];
+	xtextdomstack Stack;
 	xbuffer Bytes;
 } xlondombuilder;
 #endif
@@ -307017,6 +308961,17 @@ static void __xrtXlonEventError(
 }
 
 
+
+/* 把内置数值标签的解析错误映射到标签位置。 */
+static bool __xrtXlonNumericTagError(const xtextvalueevent* pSource, cstr sMessage)
+{
+	xerrkind Kind = xrtErrorKind(xrtGetError());
+	if ( Kind != XERR_MEMORY ) {
+		__xrtXlonEventError(pSource, Kind == XERR_RANGE ? XERR_RANGE : XERR_VALUE,
+			XXLON_ERROR_TAG, sMessage);
+	}
+	return false;
+}
 
 /* 把共享读取错误映射到 xrt.xlon 错误域。 */
 static void __xrtXlonReadError(
@@ -307236,14 +309191,22 @@ static bool __xrtXlonMakeEvent(
 	} else if ( __xrtXlonTagEqual(pSource->Value.Tag.Name, "currency", 8u) ) {
 		pEvent->Type = XXLON_EVENT_CURRENCY;
 		if ( !xrtCurrencyParse(pSource->Value.Tag.Payload, &pEvent->Value.Currency) ) {
-			xerrkind Kind = xrtErrorKind(xrtGetError());
-
-			if ( Kind != XERR_MEMORY ) {
-				__xrtXlonEventError(pSource,
-					Kind == XERR_RANGE ? XERR_RANGE : XERR_VALUE,
-					XXLON_ERROR_TAG, "currency tag requires a valid fixed-point amount");
-			}
-			return false;
+			return __xrtXlonNumericTagError(pSource, "currency tag requires a valid fixed-point amount");
+		}
+	} else if ( __xrtXlonTagEqual(pSource->Value.Tag.Name, "int128", 6u) ) {
+		pEvent->Type = XXLON_EVENT_INT128;
+		if ( !xrtInt128Parse(pSource->Value.Tag.Payload, 10, 0, &pEvent->Value.Integer128) ) {
+			return __xrtXlonNumericTagError(pSource, "int128 tag requires a signed 128-bit decimal integer");
+		}
+	} else if ( __xrtXlonTagEqual(pSource->Value.Tag.Name, "uint128", 7u) ) {
+		pEvent->Type = XXLON_EVENT_UINT128;
+		if ( !xrtUInt128Parse(pSource->Value.Tag.Payload, 10, 0, &pEvent->Value.Unsigned128) ) {
+			return __xrtXlonNumericTagError(pSource, "uint128 tag requires an unsigned 128-bit decimal integer");
+		}
+	} else if ( __xrtXlonTagEqual(pSource->Value.Tag.Name, "longcurrency", 12u) ) {
+		pEvent->Type = XXLON_EVENT_LONG_CURRENCY;
+		if ( !xrtLongCurrencyParse(pSource->Value.Tag.Payload, &pEvent->Value.LongCurrency) ) {
+			return __xrtXlonNumericTagError(pSource, "longcurrency tag requires a valid fixed-point amount");
 		}
 	} else if ( __xrtXlonTagEqual(pSource->Value.Tag.Name, "float", 5u) ) {
 		pEvent->Type = XXLON_EVENT_FLOAT;
@@ -307357,28 +309320,15 @@ static xtextvaluereadconfig __xrtXlonReadTextConfig(
 
 
 #if defined(XRT_FEATURE_XLON_READ)
-/* 返回当前 DOM 事件的父容器。 */
-static xvalue* __xrtXlonDomParent(
-	xlondombuilder* pBuilder,
-	const xxlonevent* pEvent
-)
-{
-	if ( pEvent->Depth == 0 ) {
-		return NULL;
-	}
-	return pBuilder->Frames[pEvent->Depth - 1u].Value;
-}
-
-
-
-/* 按父容器类型挂入值，并执行对象与整数映射重复键策略。 */
+/* 返回 0 时将新值移交给根、数组或映射。返回 1 时调用者仍有一份引用
+ * （KEEP 丢弃的子树，或按值去重的集合元素）。失败返回 -1，不移交。 */
 static int __xrtXlonDomAttach(
 	xlondombuilder* pBuilder,
 	const xxlonevent* pEvent,
 	xvalue* pValue
 )
 {
-	xvalue* pParent = __xrtXlonDomParent(pBuilder, pEvent);
+	xvalue* pParent = __xrtTextDomParent(&pBuilder->Stack, pEvent->Depth);
 	xvaluetype Type;
 
 	if ( pEvent->Depth == 0 ) {
@@ -307409,7 +309359,7 @@ static int __xrtXlonDomAttach(
 	if ( Type == XVALUE_ARRAY ) {
 		return
 			(pEvent->Key.Type == XVALUE_KEY_INDEX) &&
-			xrtValueArrayAppend(pParent, pValue)
+			xrtValueArrayAppendTake(pParent, &pValue)
 			? 0
 			: -1;
 	}
@@ -307417,7 +309367,7 @@ static int __xrtXlonDomAttach(
 		return
 			(pEvent->Key.Type == XVALUE_KEY_NONE) &&
 			xrtValueSetAdd(pParent, pValue)
-			? 0
+			? 1
 			: -1;
 	}
 	if ( Type == XVALUE_INT_MAP ) {
@@ -307439,7 +309389,7 @@ static int __xrtXlonDomAttach(
 				return 1;
 			}
 		}
-		return xrtValueIntMapSet(pParent, pEvent->Key.Integer, pValue)
+		return xrtValueIntMapSetTake(pParent, pEvent->Key.Integer, &pValue)
 			? 0
 			: -1;
 	}
@@ -307464,7 +309414,7 @@ static int __xrtXlonDomAttach(
 			return 1;
 		}
 	}
-	return xrtValueObjectSet(pParent, pEvent->Key.String, pValue) ? 0 : -1;
+	return xrtValueObjectSetTake(pParent, pEvent->Key.String, &pValue) ? 0 : -1;
 }
 
 
@@ -307538,6 +309488,12 @@ static xvalue* __xrtXlonDomScalar(
 			return xrtValueTime(pEvent->Value.Time);
 		case XXLON_EVENT_CURRENCY:
 			return xrtValueCurrency(pEvent->Value.Currency);
+		case XXLON_EVENT_INT128:
+			return xrtValueInt128(&pEvent->Value.Integer128);
+		case XXLON_EVENT_UINT128:
+			return xrtValueUInt128(&pEvent->Value.Unsigned128);
+		case XXLON_EVENT_LONG_CURRENCY:
+			return xrtValueLongCurrency(&pEvent->Value.LongCurrency);
 		case XXLON_EVENT_CUSTOM:
 			return __xrtXlonDecodeCustom(pBuilder, pEvent);
 		default:
@@ -307556,7 +309512,6 @@ static xtextvaluevisitaction __xrtXlonDomVisit(
 {
 	xlondombuilder* pBuilder = (xlondombuilder*)pUserData;
 	xxlonevent Event;
-	xlondomframe* pFrame;
 	xvalue* pValue;
 	int iAttach;
 	bool bBegin;
@@ -307582,8 +309537,7 @@ static xtextvaluevisitaction __xrtXlonDomVisit(
 		(Event.Type == XXLON_EVENT_SET_END) ||
 		(Event.Type == XXLON_EVENT_OBJECT_END);
 	if ( bEnd ) {
-		pFrame = &pBuilder->Frames[Event.Depth];
-		if ( pFrame->Value == NULL ) {
+		if ( !__xrtTextDomPop(&pBuilder->Stack, Event.Depth) ) {
 			__xrtXlonError(
 				XERR_STATE,
 				XXLON_ERROR_STATE,
@@ -307593,10 +309547,6 @@ static xtextvaluevisitaction __xrtXlonDomVisit(
 			);
 			return XTEXT_VALUE_VISIT_FAIL;
 		}
-		if ( pFrame->Owned ) {
-			xrtValueRelease(pFrame->Value);
-		}
-		memset(pFrame, 0, sizeof(*pFrame));
 		return XTEXT_VALUE_VISIT_NEXT;
 	}
 	if ( Event.Type == XXLON_EVENT_ARRAY_BEGIN ) {
@@ -307619,14 +309569,7 @@ static xtextvaluevisitaction __xrtXlonDomVisit(
 		return XTEXT_VALUE_VISIT_FAIL;
 	}
 	if ( bBegin ) {
-		pFrame = &pBuilder->Frames[Event.Depth];
-		pFrame->Value = pValue;
-		pFrame->Owned = iAttach > 0;
-		if ( (Event.Depth > 0) && (iAttach == 0) ) {
-			xrtValueRelease(pValue);
-		}
-	} else if ( Event.Depth > 0 ) {
-		xrtValueRelease(pValue);
+		__xrtTextDomPush(&pBuilder->Stack, pValue, iAttach > 0);
 	} else if ( iAttach > 0 ) {
 		xrtValueRelease(pValue);
 	}
@@ -307635,18 +309578,6 @@ static xtextvaluevisitaction __xrtXlonDomVisit(
 
 
 
-/* 释放失败解析留下的根、栈所有权和临时二进制缓冲。 */
-static void __xrtXlonDomCleanup(xlondombuilder* pBuilder)
-{
-	for ( size_t i = 0; i < XRT_VALUE_DEPTH_MAX; i++ ) {
-		if ( pBuilder->Frames[i].Owned ) {
-			xrtValueRelease(pBuilder->Frames[i].Value);
-		}
-	}
-	xrtValueRelease(pBuilder->Root);
-	pBuilder->Root = NULL;
-	xrtBufferUnit(&pBuilder->Bytes);
-}
 #endif
 
 
@@ -307725,7 +309656,8 @@ xvalue* __xrtXlonReadBudget(
 	if ( !__xrtXlonReadConfigValid(pConfig) ) {
 		return NULL;
 	}
-	memset(&Builder, 0, sizeof(Builder));
+	Builder.Root = NULL;
+	Builder.Stack.Depth = 0;
 	Builder.Config = *pConfig;
 	Builder.Budget = pBudget;
 	if ( !xrtBufferInit(&Builder.Bytes) ) {
@@ -307744,7 +309676,8 @@ xvalue* __xrtXlonReadBudget(
 	);
 	if ( Result != XTEXT_VALUE_VISIT_DONE ) {
 		xerror* pError = xrtTakeError();
-		__xrtXlonDomCleanup(&Builder);
+		__xrtTextDomCleanup(&Builder.Stack, Builder.Root);
+		xrtBufferUnit(&Builder.Bytes);
 		xrtSetErrorTake(pError);
 		return NULL;
 	}
@@ -307846,9 +309779,7 @@ XRT_API xxlonvisitresult xrtXlonVisit(
 /* XLON writer 保存格式策略、用户 sink 和共享状态机。 */
 struct xxlonwriter {
 	xxlonwriteconfig Config;
-	xxlonwriteproc Write;
-	ptr UserData;
-	xtextvaluewriter* Core;
+	xtextvaluewriter Core;
 };
 
 
@@ -307857,13 +309788,11 @@ struct xxlonwriter {
 static void __xrtXlonWriteError(
 	xerrkind Kind,
 	xtextvaluewriteerror Code,
-	cstr sMessage,
-	ptr pUserData
+	cstr sMessage
 )
 {
 	xxlonerror XlonCode;
 
-	(void)pUserData;
 	if ( Code == XTEXT_VALUE_WRITE_ERROR_LIMIT ) {
 		XlonCode = XXLON_ERROR_LIMIT;
 	} else if ( Code == XTEXT_VALUE_WRITE_ERROR_STATE ) {
@@ -307874,16 +309803,6 @@ static void __xrtXlonWriteError(
 		XlonCode = XXLON_ERROR_OUTPUT;
 	}
 	__xrtXlonError(Kind, XlonCode, "write", sMessage, NULL);
-}
-
-
-
-/* 用户 sink 桥接器保持错误传播和回调重入检查。 */
-static bool __xrtXlonWriteSink(xbytesview Data, ptr pUserData)
-{
-	xxlonwriter* pWriter = (xxlonwriter*)pUserData;
-
-	return pWriter->Write(Data, pWriter->UserData);
 }
 
 
@@ -307952,17 +309871,15 @@ static xtextvaluewriteconfig __xrtXlonWriteTextConfig(
 
 
 
-/* 创建内存或 sink 模式 XLON writer。 */
-static xxlonwriter* __xrtXlonWriterCreate(
+/* 同步调用传入局部存储。只有返回给用户的增量 writer 需要分配。 */
+static xxlonwriter* __xrtXlonWriterOpen(
+	xxlonwriter* pWriter,
 	const xxlonwriteconfig* pConfig,
 	xxlonwriteproc pWrite,
 	ptr pUserData,
 	bool bMemory
 )
 {
-	xtextvaluewriteconfig TextConfig;
-	xxlonwriter* pWriter;
-
 	if ( !__xrtXlonWriteConfigValid(pConfig) ) {
 		return NULL;
 	}
@@ -307970,26 +309887,17 @@ static xxlonwriter* __xrtXlonWriterCreate(
 		__xrtErrorSetInvalidArgument();
 		return NULL;
 	}
-	pWriter = (xxlonwriter*)xrtCalloc(1, sizeof(xxlonwriter));
 	if ( pWriter == NULL ) {
-		return NULL;
+		pWriter = (xxlonwriter*)xrtMalloc(sizeof(xxlonwriter));
+		if ( pWriter == NULL ) {
+			return NULL;
+		}
 	}
 	pWriter->Config = *pConfig;
-	pWriter->Write = pWrite;
-	pWriter->UserData = pUserData;
-	TextConfig = __xrtXlonWriteTextConfig(pConfig);
-	pWriter->Core = __xrtTextValueWriterCreate(
-		&TextConfig,
-		bMemory ? NULL : __xrtXlonWriteSink,
-		pWriter,
-		bMemory,
-		__xrtXlonWriteError,
-		NULL
+	__xrtTextValueWriterInit(
+		&pWriter->Core, __xrtXlonWriteTextConfig(pConfig),
+		pWrite, pUserData, __xrtXlonWriteError
 	);
-	if ( pWriter->Core == NULL ) {
-		xrtFree(pWriter);
-		return NULL;
-	}
 	return pWriter;
 }
 
@@ -308019,7 +309927,8 @@ static bool __xrtXlonWriterSkipValue(
 static bool __xrtXlonReservedTag(xstrview Tag)
 {
 	static const cstr arrNames[] = {
-		"bytes", "char", "time", "currency", "float", "set", "intmap"
+		"bytes", "char", "time", "currency", "float", "set", "intmap",
+		"int128", "uint128", "longcurrency"
 	};
 
 	for ( size_t i = 0; i < (sizeof(arrNames) / sizeof(arrNames[0])); i++ ) {
@@ -308044,17 +309953,17 @@ static bool __xrtXlonWriterFloatValue(
 )
 {
 	if ( isfinite(fValue) ) {
-		return __xrtTextValueWriterFloat(pWriter->Core, fValue);
+		return __xrtTextValueWriterFloat(&pWriter->Core, fValue);
 	}
 	if ( isnan(fValue) ) {
 		return __xrtTextValueWriterTag(
-			pWriter->Core,
+			&pWriter->Core,
 			XRT_STR_LITERAL("float"),
 			XRT_STR_LITERAL("nan")
 		);
 	}
 	return __xrtTextValueWriterTag(
-		pWriter->Core,
+		&pWriter->Core,
 		XRT_STR_LITERAL("float"),
 		signbit(fValue)
 			? XRT_STR_LITERAL("-inf")
@@ -308071,7 +309980,7 @@ static bool __xrtXlonWriterBytesValue(
 )
 {
 	return __xrtTextValueWriterBase64Tag(
-		pWriter->Core,
+		&pWriter->Core,
 		XRT_STR_LITERAL("bytes"),
 		Data
 	);
@@ -308090,14 +309999,14 @@ static bool __xrtXlonWriterCharValue(
 
 	if ( iSize == 0 ) {
 		return __xrtTextValueWriterFail(
-			pWriter->Core,
+			&pWriter->Core,
 			XERR_VALUE,
 			XTEXT_VALUE_WRITE_ERROR_UNSUPPORTED,
 			"character is not a Unicode scalar"
 		);
 	}
 	return __xrtTextValueWriterTag(
-		pWriter->Core,
+		&pWriter->Core,
 		XRT_STR_LITERAL("char"),
 		(xstrview){ arrText, iSize }
 	);
@@ -308120,11 +310029,11 @@ static bool __xrtXlonWriterTimeValue(
 	);
 
 	if ( iSize == XRT_NPOS ) {
-		__xrtTextValueWriterPoison(pWriter->Core);
+		__xrtTextValueWriterPoison(&pWriter->Core);
 		return false;
 	}
 	return __xrtTextValueWriterTag(
-		pWriter->Core,
+		&pWriter->Core,
 		XRT_STR_LITERAL("time"),
 		(xstrview){ sText, iSize }
 	);
@@ -308149,14 +310058,14 @@ static bool __xrtXlonWriterCustomValue(
 
 	if ( pWriter->Config.Encode == NULL ) {
 		return __xrtTextValueWriterFail(
-			pWriter->Core,
+			&pWriter->Core,
 			XERR_UNSUPPORTED,
 			XTEXT_VALUE_WRITE_ERROR_UNSUPPORTED,
 			"Value type has no XLON representation"
 		);
 	}
 	if ( !__xrtValueCallbackProtect(arrValues, 1u) ) {
-		__xrtTextValueWriterPoison(pWriter->Core);
+		__xrtTextValueWriterPoison(&pWriter->Core);
 		return false;
 	}
 	Snapshot = *pValue;
@@ -308165,7 +310074,7 @@ static bool __xrtXlonWriterCustomValue(
 	Snapshot.Flags |= XRT_VALUE_FLAG_STATIC;
 	pPrevious = xrtGetError();
 	pHeld = xrtErrorRef(pPrevious);
-	if ( !__xrtTextValueWriterCallbackEnter(pWriter->Core) ) {
+	if ( !__xrtTextValueWriterCallbackEnter(&pWriter->Core) ) {
 		xrtErrorFree(pHeld);
 		__xrtValueCallbackUnprotect(arrValues, 1u);
 		return false;
@@ -308176,19 +310085,19 @@ static bool __xrtXlonWriterCustomValue(
 		&Payload,
 		pWriter->Config.EncodeData
 	);
-	if ( !__xrtTextValueWriterCallbackLeave(pWriter->Core) ) {
+	if ( !__xrtTextValueWriterCallbackLeave(&pWriter->Core) ) {
 		bWritten = false;
 	} else if ( Result == XXLON_CODE_OK ) {
 		if ( __xrtXlonReservedTag(Tag) ) {
 			bWritten = __xrtTextValueWriterFail(
-				pWriter->Core,
+				&pWriter->Core,
 				XERR_VALUE,
 				XTEXT_VALUE_WRITE_ERROR_UNSUPPORTED,
 				"custom encoder returned a reserved XLON tag"
 			);
 		} else {
 			bWritten = __xrtTextValueWriterTag(
-				pWriter->Core,
+				&pWriter->Core,
 				Tag,
 				Payload
 			);
@@ -308196,24 +310105,24 @@ static bool __xrtXlonWriterCustomValue(
 	} else if ( Result == XXLON_CODE_ERROR ) {
 		if ( xrtGetError() == pPrevious ) {
 			bWritten = __xrtTextValueWriterFail(
-				pWriter->Core,
+				&pWriter->Core,
 				XERR_VALUE,
 				XTEXT_VALUE_WRITE_ERROR_UNSUPPORTED,
 				"custom XLON encoder failed"
 			);
 		} else {
-			__xrtTextValueWriterPoison(pWriter->Core);
+			__xrtTextValueWriterPoison(&pWriter->Core);
 		}
 	} else if ( Result == XXLON_CODE_UNSUPPORTED ) {
 		bWritten = __xrtTextValueWriterFail(
-			pWriter->Core,
+			&pWriter->Core,
 			XERR_UNSUPPORTED,
 			XTEXT_VALUE_WRITE_ERROR_UNSUPPORTED,
 			"custom XLON encoder did not handle Value"
 		);
 	} else {
 		bWritten = __xrtTextValueWriterFail(
-			pWriter->Core,
+			&pWriter->Core,
 			XERR_STATE,
 			XTEXT_VALUE_WRITE_ERROR_STATE,
 			"custom XLON encoder returned an invalid result"
@@ -308248,11 +310157,11 @@ static bool __xrtXlonWriterSequence(
 	xvalueiter Iterator;
 	xvaluekey Key;
 	xvalue* pItem;
-	bool bResult = __xrtTextValueWriterBegin(pWriter->Core, Container);
+	bool bResult = __xrtTextValueWriterBegin(&pWriter->Core, Container);
 
 	memset(&Iterator, 0, sizeof(Iterator));
 	if ( bResult && !xrtValueIterBegin(pValue, &Iterator) ) {
-		__xrtTextValueWriterPoison(pWriter->Core);
+		__xrtTextValueWriterPoison(&pWriter->Core);
 		return false;
 	}
 	while ( bResult && ((pItem = xrtValueIterNext(&Iterator, &Key)) != NULL) ) {
@@ -308267,7 +310176,7 @@ static bool __xrtXlonWriterSequence(
 		);
 	}
 	xrtValueIterEnd(&Iterator);
-	return bResult && __xrtTextValueWriterEnd(pWriter->Core);
+	return bResult && __xrtTextValueWriterEnd(&pWriter->Core);
 }
 
 
@@ -308284,13 +310193,13 @@ static bool __xrtXlonWriterObjectValue(
 	xvaluekey Key;
 	xvalue* pItem;
 	bool bResult = __xrtTextValueWriterBegin(
-		pWriter->Core,
+		&pWriter->Core,
 		XTEXT_VALUE_CONTAINER_OBJECT
 	);
 
 	memset(&Iterator, 0, sizeof(Iterator));
 	if ( bResult && !xrtValueIterBegin(pValue, &Iterator) ) {
-		__xrtTextValueWriterPoison(pWriter->Core);
+		__xrtTextValueWriterPoison(&pWriter->Core);
 		return false;
 	}
 	while ( bResult && ((pItem = xrtValueIterNext(&Iterator, &Key)) != NULL) ) {
@@ -308298,7 +310207,7 @@ static bool __xrtXlonWriterObjectValue(
 			continue;
 		}
 		bResult =
-			__xrtTextValueWriterName(pWriter->Core, Key.String) &&
+			__xrtTextValueWriterName(&pWriter->Core, Key.String) &&
 			__xrtXlonWriterTree(
 				pWriter,
 				pItem,
@@ -308307,7 +310216,7 @@ static bool __xrtXlonWriterObjectValue(
 			);
 	}
 	xrtValueIterEnd(&Iterator);
-	return bResult && __xrtTextValueWriterEnd(pWriter->Core);
+	return bResult && __xrtTextValueWriterEnd(&pWriter->Core);
 }
 
 
@@ -308324,13 +310233,13 @@ static bool __xrtXlonWriterIntMapValue(
 	xvaluekey Key;
 	xvalue* pItem;
 	bool bResult = __xrtTextValueWriterBegin(
-		pWriter->Core,
+		&pWriter->Core,
 		XTEXT_VALUE_CONTAINER_INT_MAP
 	);
 
 	memset(&Iterator, 0, sizeof(Iterator));
 	if ( bResult && !xrtValueIterBegin(pValue, &Iterator) ) {
-		__xrtTextValueWriterPoison(pWriter->Core);
+		__xrtTextValueWriterPoison(&pWriter->Core);
 		return false;
 	}
 	while ( bResult && ((pItem = xrtValueIterNext(&Iterator, &Key)) != NULL) ) {
@@ -308338,7 +310247,7 @@ static bool __xrtXlonWriterIntMapValue(
 			continue;
 		}
 		bResult =
-			__xrtTextValueWriterKey(pWriter->Core, Key.Integer) &&
+			__xrtTextValueWriterKey(&pWriter->Core, Key.Integer) &&
 			__xrtXlonWriterTree(
 				pWriter,
 				pItem,
@@ -308347,7 +310256,7 @@ static bool __xrtXlonWriterIntMapValue(
 			);
 	}
 	xrtValueIterEnd(&Iterator);
-	return bResult && __xrtTextValueWriterEnd(pWriter->Core);
+	return bResult && __xrtTextValueWriterEnd(&pWriter->Core);
 }
 
 
@@ -308372,7 +310281,7 @@ static bool __xrtXlonWriterTree(
 
 	if ( pValue == NULL ) {
 		return __xrtTextValueWriterFail(
-			pWriter->Core,
+			&pWriter->Core,
 			XERR_ARGUMENT,
 			XTEXT_VALUE_WRITE_ERROR_UNSUPPORTED,
 			"cannot write a null Value pointer as XLON"
@@ -308380,62 +310289,62 @@ static bool __xrtXlonWriterTree(
 	}
 	Type = xrtValueType(pValue);
 	if ( Type == XVALUE_NULL ) {
-		return __xrtTextValueWriterNull(pWriter->Core);
+		return __xrtTextValueWriterNull(&pWriter->Core);
 	}
 	if ( Type == XVALUE_BOOL ) {
 		if ( !xrtValueGetBool(pValue, &bValue) ) {
-			__xrtTextValueWriterPoison(pWriter->Core);
+			__xrtTextValueWriterPoison(&pWriter->Core);
 			return false;
 		}
-		return __xrtTextValueWriterBool(pWriter->Core, bValue);
+		return __xrtTextValueWriterBool(&pWriter->Core, bValue);
 	}
 	if ( Type == XVALUE_INT ) {
 		if ( !xrtValueGetInt(pValue, &iInteger) ) {
-			__xrtTextValueWriterPoison(pWriter->Core);
+			__xrtTextValueWriterPoison(&pWriter->Core);
 			return false;
 		}
-		return __xrtTextValueWriterInt(pWriter->Core, iInteger);
+		return __xrtTextValueWriterInt(&pWriter->Core, iInteger);
 	}
 	if ( Type == XVALUE_UINT ) {
 		if ( !xrtValueGetUInt(pValue, &iUnsigned) ) {
-			__xrtTextValueWriterPoison(pWriter->Core);
+			__xrtTextValueWriterPoison(&pWriter->Core);
 			return false;
 		}
-		return __xrtTextValueWriterUInt(pWriter->Core, iUnsigned);
+		return __xrtTextValueWriterUInt(&pWriter->Core, iUnsigned);
 	}
 	if ( Type == XVALUE_CHAR ) {
 		uint32 iCharacter;
 
 		if ( !xrtValueGetChar(pValue, &iCharacter) ) {
-			__xrtTextValueWriterPoison(pWriter->Core);
+			__xrtTextValueWriterPoison(&pWriter->Core);
 			return false;
 		}
 		return __xrtXlonWriterCharValue(pWriter, iCharacter);
 	}
 	if ( Type == XVALUE_FLOAT ) {
 		if ( !xrtValueGetFloat(pValue, &fValue) ) {
-			__xrtTextValueWriterPoison(pWriter->Core);
+			__xrtTextValueWriterPoison(&pWriter->Core);
 			return false;
 		}
 		return __xrtXlonWriterFloatValue(pWriter, fValue);
 	}
 	if ( Type == XVALUE_STRING ) {
 		if ( !xrtValueGetString(pValue, &Text) ) {
-			__xrtTextValueWriterPoison(pWriter->Core);
+			__xrtTextValueWriterPoison(&pWriter->Core);
 			return false;
 		}
-		return __xrtTextValueWriterString(pWriter->Core, Text);
+		return __xrtTextValueWriterString(&pWriter->Core, Text);
 	}
 	if ( Type == XVALUE_BYTES ) {
 		if ( !xrtValueGetBytes(pValue, &Data) ) {
-			__xrtTextValueWriterPoison(pWriter->Core);
+			__xrtTextValueWriterPoison(&pWriter->Core);
 			return false;
 		}
 		return __xrtXlonWriterBytesValue(pWriter, Data);
 	}
 	if ( Type == XVALUE_TIME ) {
 		if ( !xrtValueGetTime(pValue, &Time) ) {
-			__xrtTextValueWriterPoison(pWriter->Core);
+			__xrtTextValueWriterPoison(&pWriter->Core);
 			return false;
 		}
 		return __xrtXlonWriterTimeValue(pWriter, Time);
@@ -308444,10 +310353,34 @@ static bool __xrtXlonWriterTree(
 		xcurrency Value;
 
 		if ( !xrtValueGetCurrency(pValue, &Value) ) {
-			__xrtTextValueWriterPoison(pWriter->Core);
+			__xrtTextValueWriterPoison(&pWriter->Core);
 			return false;
 		}
 		return xrtXlonWriterCurrency(pWriter, Value);
+	}
+	if ( Type == XVALUE_INT128 ) {
+		xint128 Value;
+		if ( !xrtValueGetInt128(pValue, &Value) ) {
+			__xrtTextValueWriterPoison(&pWriter->Core);
+			return false;
+		}
+		return xrtXlonWriterInt128(pWriter, &Value);
+	}
+	if ( Type == XVALUE_UINT128 ) {
+		xuint128 Value;
+		if ( !xrtValueGetUInt128(pValue, &Value) ) {
+			__xrtTextValueWriterPoison(&pWriter->Core);
+			return false;
+		}
+		return xrtXlonWriterUInt128(pWriter, &Value);
+	}
+	if ( Type == XVALUE_LONG_CURRENCY ) {
+		xlongcurrency Value;
+		if ( !xrtValueGetLongCurrency(pValue, &Value) ) {
+			__xrtTextValueWriterPoison(&pWriter->Core);
+			return false;
+		}
+		return xrtXlonWriterLongCurrency(pWriter, &Value);
 	}
 	if ( (Type == XVALUE_POINTER) || (Type == XVALUE_HANDLE) ) {
 		return __xrtXlonWriterCustomValue(pWriter, pValue);
@@ -308457,7 +310390,7 @@ static bool __xrtXlonWriterTree(
 		(Type != XVALUE_SET) && (Type != XVALUE_OBJECT)
 	) {
 		return __xrtTextValueWriterFail(
-			pWriter->Core,
+			&pWriter->Core,
 			XERR_UNSUPPORTED,
 			XTEXT_VALUE_WRITE_ERROR_UNSUPPORTED,
 			"Value type has no XLON representation"
@@ -308465,7 +310398,7 @@ static bool __xrtXlonWriterTree(
 	}
 	if ( iDepth >= pWriter->Config.MaxDepth ) {
 		return __xrtTextValueWriterFail(
-			pWriter->Core,
+			&pWriter->Core,
 			XERR_RANGE,
 			XTEXT_VALUE_WRITE_ERROR_LIMIT,
 			"XLON Value nesting exceeds configured depth"
@@ -308475,7 +310408,7 @@ static bool __xrtXlonWriterTree(
 	for ( size_t i = 0; i < iDepth; i++ ) {
 		if ( arrActive[i] == pIdentity ) {
 			return __xrtTextValueWriterFail(
-				pWriter->Core,
+				&pWriter->Core,
 				XERR_VALUE,
 				XTEXT_VALUE_WRITE_ERROR_STATE,
 				"cyclic Value graph cannot be written as XLON"
@@ -308540,7 +310473,7 @@ XRT_API xxlonwriter* xrtXlonWriterCreate(
 	const xxlonwriteconfig* pConfig
 )
 {
-	return __xrtXlonWriterCreate(pConfig, NULL, NULL, true);
+	return __xrtXlonWriterOpen(NULL, pConfig, NULL, NULL, true);
 }
 
 
@@ -308552,7 +310485,7 @@ XRT_API xxlonwriter* xrtXlonWriterCreateSink(
 	ptr pUserData
 )
 {
-	return __xrtXlonWriterCreate(pConfig, pWrite, pUserData, false);
+	return __xrtXlonWriterOpen(NULL, pConfig, pWrite, pUserData, false);
 }
 
 
@@ -308565,7 +310498,7 @@ XRT_API bool xrtXlonWriterObject(xxlonwriter* pWriter)
 		return false;
 	}
 	return __xrtTextValueWriterBegin(
-		pWriter->Core,
+		&pWriter->Core,
 		XTEXT_VALUE_CONTAINER_OBJECT
 	);
 }
@@ -308580,7 +310513,7 @@ XRT_API bool xrtXlonWriterArray(xxlonwriter* pWriter)
 		return false;
 	}
 	return __xrtTextValueWriterBegin(
-		pWriter->Core,
+		&pWriter->Core,
 		XTEXT_VALUE_CONTAINER_ARRAY
 	);
 }
@@ -308595,7 +310528,7 @@ XRT_API bool xrtXlonWriterIntMap(xxlonwriter* pWriter)
 		return false;
 	}
 	return __xrtTextValueWriterBegin(
-		pWriter->Core,
+		&pWriter->Core,
 		XTEXT_VALUE_CONTAINER_INT_MAP
 	);
 }
@@ -308610,7 +310543,7 @@ XRT_API bool xrtXlonWriterSet(xxlonwriter* pWriter)
 		return false;
 	}
 	return __xrtTextValueWriterBegin(
-		pWriter->Core,
+		&pWriter->Core,
 		XTEXT_VALUE_CONTAINER_SET
 	);
 }
@@ -308624,7 +310557,7 @@ XRT_API bool xrtXlonWriterEnd(xxlonwriter* pWriter)
 		__xrtErrorSetInvalidArgument();
 		return false;
 	}
-	return __xrtTextValueWriterEnd(pWriter->Core);
+	return __xrtTextValueWriterEnd(&pWriter->Core);
 }
 
 
@@ -308636,7 +310569,7 @@ XRT_API bool xrtXlonWriterName(xxlonwriter* pWriter, xstrview Name)
 		__xrtErrorSetInvalidArgument();
 		return false;
 	}
-	return __xrtTextValueWriterName(pWriter->Core, Name);
+	return __xrtTextValueWriterName(&pWriter->Core, Name);
 }
 
 
@@ -308648,7 +310581,7 @@ XRT_API bool xrtXlonWriterKey(xxlonwriter* pWriter, int64 iKey)
 		__xrtErrorSetInvalidArgument();
 		return false;
 	}
-	return __xrtTextValueWriterKey(pWriter->Core, iKey);
+	return __xrtTextValueWriterKey(&pWriter->Core, iKey);
 }
 
 
@@ -308660,7 +310593,7 @@ XRT_API bool xrtXlonWriterNull(xxlonwriter* pWriter)
 		__xrtErrorSetInvalidArgument();
 		return false;
 	}
-	return __xrtTextValueWriterNull(pWriter->Core);
+	return __xrtTextValueWriterNull(&pWriter->Core);
 }
 
 
@@ -308672,7 +310605,7 @@ XRT_API bool xrtXlonWriterBool(xxlonwriter* pWriter, bool bValue)
 		__xrtErrorSetInvalidArgument();
 		return false;
 	}
-	return __xrtTextValueWriterBool(pWriter->Core, bValue);
+	return __xrtTextValueWriterBool(&pWriter->Core, bValue);
 }
 
 
@@ -308684,7 +310617,7 @@ XRT_API bool xrtXlonWriterInt(xxlonwriter* pWriter, int64 iValue)
 		__xrtErrorSetInvalidArgument();
 		return false;
 	}
-	return __xrtTextValueWriterInt(pWriter->Core, iValue);
+	return __xrtTextValueWriterInt(&pWriter->Core, iValue);
 }
 
 
@@ -308696,7 +310629,7 @@ XRT_API bool xrtXlonWriterUInt(xxlonwriter* pWriter, uint64 iValue)
 		__xrtErrorSetInvalidArgument();
 		return false;
 	}
-	return __xrtTextValueWriterUInt(pWriter->Core, iValue);
+	return __xrtTextValueWriterUInt(&pWriter->Core, iValue);
 }
 
 
@@ -308732,7 +310665,7 @@ XRT_API bool xrtXlonWriterString(xxlonwriter* pWriter, xstrview Text)
 		__xrtErrorSetInvalidArgument();
 		return false;
 	}
-	return __xrtTextValueWriterString(pWriter->Core, Text);
+	return __xrtTextValueWriterString(&pWriter->Core, Text);
 }
 
 
@@ -308772,14 +310705,53 @@ XRT_API bool xrtXlonWriterCurrency(xxlonwriter* pWriter, xcurrency Value)
 		return false;
 	}
 	if ( !xrtCurrencyWrite(Value, sText, sizeof(sText), &iSize) ) {
-		__xrtTextValueWriterPoison(pWriter->Core);
+		__xrtTextValueWriterPoison(&pWriter->Core);
 		return false;
 	}
-	return __xrtTextValueWriterTag(pWriter->Core,
+	return __xrtTextValueWriterTag(&pWriter->Core,
 		XRT_STR_LITERAL("currency"), (xstrview){ sText, iSize });
 }
 
 
+
+XRT_API bool xrtXlonWriterInt128(xxlonwriter* pWriter, const xint128* pValue)
+{
+	char Text[XRT_INT128_TEXT_CAPACITY];
+	size_t Size;
+	if ( !pWriter || !pValue ) { __xrtErrorSetInvalidArgument(); return false; }
+	if ( !xrtInt128Write(pValue, 10, Text, sizeof(Text), &Size, 0) ) {
+		__xrtTextValueWriterPoison(&pWriter->Core);
+		return false;
+	}
+	return __xrtTextValueWriterTag(&pWriter->Core,
+		XRT_STR_LITERAL("int128"), (xstrview){ Text, Size });
+}
+
+XRT_API bool xrtXlonWriterUInt128(xxlonwriter* pWriter, const xuint128* pValue)
+{
+	char Text[XRT_INT128_TEXT_CAPACITY];
+	size_t Size;
+	if ( !pWriter || !pValue ) { __xrtErrorSetInvalidArgument(); return false; }
+	if ( !xrtUInt128Write(pValue, 10, Text, sizeof(Text), &Size, 0) ) {
+		__xrtTextValueWriterPoison(&pWriter->Core);
+		return false;
+	}
+	return __xrtTextValueWriterTag(&pWriter->Core,
+		XRT_STR_LITERAL("uint128"), (xstrview){ Text, Size });
+}
+
+XRT_API bool xrtXlonWriterLongCurrency(xxlonwriter* pWriter, const xlongcurrency* pValue)
+{
+	char Text[XRT_LONG_CURRENCY_TEXT_CAPACITY];
+	size_t Size;
+	if ( !pWriter || !pValue ) { __xrtErrorSetInvalidArgument(); return false; }
+	if ( !xrtLongCurrencyWrite(pValue, Text, sizeof(Text), &Size) ) {
+		__xrtTextValueWriterPoison(&pWriter->Core);
+		return false;
+	}
+	return __xrtTextValueWriterTag(&pWriter->Core,
+		XRT_STR_LITERAL("longcurrency"), (xstrview){ Text, Size });
+}
 
 /* 写入非保留自定义标签。 */
 XRT_API bool xrtXlonWriterTag(
@@ -308794,13 +310766,13 @@ XRT_API bool xrtXlonWriterTag(
 	}
 	if ( __xrtXlonReservedTag(Tag) ) {
 		return __xrtTextValueWriterFail(
-			pWriter->Core,
+			&pWriter->Core,
 			XERR_ARGUMENT,
 			XTEXT_VALUE_WRITE_ERROR_UNSUPPORTED,
 			"custom XLON tag uses a reserved name"
 		);
 	}
-	return __xrtTextValueWriterTag(pWriter->Core, Tag, Payload);
+	return __xrtTextValueWriterTag(&pWriter->Core, Tag, Payload);
 }
 
 
@@ -308820,7 +310792,7 @@ XRT_API bool xrtXlonWriterValue(
 	}
 	if ( __xrtXlonWriterSkipValue(pWriter, pValue) ) {
 		return __xrtTextValueWriterFail(
-			pWriter->Core,
+			&pWriter->Core,
 			XERR_UNSUPPORTED,
 			XTEXT_VALUE_WRITE_ERROR_UNSUPPORTED,
 			"root or direct XLON value cannot be skipped"
@@ -308828,7 +310800,7 @@ XRT_API bool xrtXlonWriterValue(
 	}
 	bResult = __xrtXlonWriterTree(pWriter, pValue, 0, arrActive);
 	if ( !bResult ) {
-		__xrtTextValueWriterPoison(pWriter->Core);
+		__xrtTextValueWriterPoison(&pWriter->Core);
 	}
 	return bResult;
 }
@@ -308842,7 +310814,7 @@ XRT_API bool xrtXlonWriterFinish(xxlonwriter* pWriter)
 		__xrtErrorSetInvalidArgument();
 		return false;
 	}
-	return __xrtTextValueWriterFinish(pWriter->Core);
+	return __xrtTextValueWriterFinish(&pWriter->Core);
 }
 
 
@@ -308854,7 +310826,7 @@ XRT_API str xrtXlonWriterTake(xxlonwriter* pWriter, size_t* pSize)
 		__xrtErrorSetInvalidArgument();
 		return NULL;
 	}
-	return __xrtTextValueWriterTake(pWriter->Core, pSize);
+	return __xrtTextValueWriterTake(&pWriter->Core, pSize);
 }
 
 
@@ -308865,7 +310837,7 @@ XRT_API void xrtXlonWriterFree(xxlonwriter* pWriter)
 	if ( pWriter == NULL ) {
 		return;
 	}
-	if ( __xrtTextValueWriterFree(pWriter->Core) ) {
+	if ( __xrtTextValueWriterUnit(&pWriter->Core) ) {
 		xrtFree(pWriter);
 	}
 }
@@ -308880,17 +310852,14 @@ XRT_API bool xrtXlonWrite(
 	ptr pUserData
 )
 {
-	xxlonwriter* pWriter;
+	xxlonwriter Writer;
 	bool bResult;
 
-	pWriter = xrtXlonWriterCreateSink(pConfig, pWrite, pUserData);
-	if ( pWriter == NULL ) {
+	if ( !__xrtXlonWriterOpen(&Writer, pConfig, pWrite, pUserData, false) ) {
 		return false;
 	}
-	bResult =
-		xrtXlonWriterValue(pWriter, pValue) &&
-		xrtXlonWriterFinish(pWriter);
-	xrtXlonWriterFree(pWriter);
+	bResult = xrtXlonWriterValue(&Writer, pValue) && xrtXlonWriterFinish(&Writer);
+	(void)__xrtTextValueWriterUnit(&Writer.Core);
 	return bResult;
 }
 
@@ -308904,26 +310873,20 @@ XRT_API str xrtXlonStringify(
 )
 {
 	xxlonwriteconfig Config;
-	xxlonwriter* pWriter;
-	str sText;
+	xxlonwriter Writer;
+	str sText = NULL;
 
 	xrtXlonWriteConfigInit(&Config);
 	if ( bPretty ) {
 		Config.Flags |= XXLON_WRITE_PRETTY;
 	}
-	pWriter = xrtXlonWriterCreate(&Config);
-	if ( pWriter == NULL ) {
+	if ( !__xrtXlonWriterOpen(&Writer, &Config, NULL, NULL, true) ) {
 		return NULL;
 	}
-	if (
-		!xrtXlonWriterValue(pWriter, pValue) ||
-		!xrtXlonWriterFinish(pWriter)
-	) {
-		xrtXlonWriterFree(pWriter);
-		return NULL;
+	if ( xrtXlonWriterValue(&Writer, pValue) && xrtXlonWriterFinish(&Writer) ) {
+		sText = xrtXlonWriterTake(&Writer, pSize);
 	}
-	sText = xrtXlonWriterTake(pWriter, pSize);
-	xrtXlonWriterFree(pWriter);
+	(void)__xrtTextValueWriterUnit(&Writer.Core);
 	return sText;
 }
 
@@ -313950,6 +315913,29 @@ static bool __xrtTemplateWriteText(
 			}
 			break;
 		}
+		case XVALUE_INT128:
+		case XVALUE_UINT128:
+		case XVALUE_LONG_CURRENCY:
+		{
+			char Text[XRT_INT128_TEXT_CAPACITY];
+			size_t Size;
+			bool bWritten;
+			if ( pValue->Type == XVALUE_INT128 ) {
+				xint128 Value;
+				bWritten = xrtValueGetInt128(pValue->Value, &Value) &&
+					xrtInt128Write(&Value, 10, Text, sizeof(Text), &Size, 0);
+			} else if ( pValue->Type == XVALUE_UINT128 ) {
+				xuint128 Value;
+				bWritten = xrtValueGetUInt128(pValue->Value, &Value) &&
+					xrtUInt128Write(&Value, 10, Text, sizeof(Text), &Size, 0);
+			} else {
+				xlongcurrency Value;
+				bWritten = xrtValueGetLongCurrency(pValue->Value, &Value) &&
+					xrtLongCurrencyWrite(&Value, Text, sizeof(Text), &Size);
+			}
+			if ( bWritten ) return __xrtTemplateEmit(pRender, pNode, (xstrview){ Text, Size });
+			break;
+		}
 		case XVALUE_TIME:
 			return __xrtTemplateWriteTime(
 				pRender,
@@ -315319,66 +317305,62 @@ bool __xrtTemplateEvalInteger(
 
 
 
-typedef enum xrt_template_number_kind {
-	XRT_TEMPLATE_NUMBER_SIGNED,
-	XRT_TEMPLATE_NUMBER_UNSIGNED,
-	XRT_TEMPLATE_NUMBER_FLOAT
-} xrt_template_number_kind;
-
-
-
 typedef struct xrt_template_number {
-	xrt_template_number_kind Kind;
-	union {
-		int64 Signed;
-		uint64 Unsigned;
-		double Float;
-	} Value;
+	xuint128 Magnitude;
+	double Float;
+	bool Negative;
+	bool IsFloat;
 } xrt_template_number;
 
 
 
-/* 读取可比较的数字并保留 signed/unsigned 整数精度。 */
+/* Represent every integer as a sign and two unsigned words. */
 static bool __xrtTemplateEvalNumber(
 	const xrt_template_eval* pValue,
 	xrt_template_number* pNumber
 )
 {
-	if ( pValue->Type == XVALUE_INT ) {
-		pNumber->Kind = XRT_TEMPLATE_NUMBER_SIGNED;
-		if ( pValue->Value != NULL ) {
-			return xrtValueGetInt(pValue->Value, &pNumber->Value.Signed);
+	*pNumber = (xrt_template_number){0};
+	switch ( pValue->Type ) {
+		case XVALUE_INT: {
+			int64 iValue;
+			if ( pValue->Value ) {
+				if ( !xrtValueGetInt(pValue->Value, &iValue) ) return false;
+			} else iValue = pValue->Data.Integer;
+			pNumber->Negative = iValue < 0;
+			pNumber->Magnitude.Low = pNumber->Negative ? UINT64_C(0) - (uint64)iValue : (uint64)iValue;
+			return true;
 		}
-		pNumber->Value.Signed = pValue->Data.Integer;
-		return true;
-	}
-	if ( (pValue->Type == XVALUE_UINT) || (pValue->Type == XVALUE_CHAR) ) {
-		pNumber->Kind = XRT_TEMPLATE_NUMBER_UNSIGNED;
-		if ( pValue->Value != NULL ) {
-			if ( pValue->Type == XVALUE_UINT ) {
-				return xrtValueGetUInt(pValue->Value, &pNumber->Value.Unsigned);
-			} else {
-				uint32 iCharacter;
-
-				if ( !xrtValueGetChar(pValue->Value, &iCharacter) ) {
-					return false;
-				}
-				pNumber->Value.Unsigned = iCharacter;
-				return true;
-			}
+		case XVALUE_UINT:
+			if ( pValue->Value ) return xrtValueGetUInt(pValue->Value, &pNumber->Magnitude.Low);
+			pNumber->Magnitude.Low = pValue->Data.Unsigned;
+			return true;
+		case XVALUE_CHAR: {
+			uint32 iCharacter;
+			if ( pValue->Value ) {
+				if ( !xrtValueGetChar(pValue->Value, &iCharacter) ) return false;
+				pNumber->Magnitude.Low = iCharacter;
+			} else pNumber->Magnitude.Low = pValue->Data.Unsigned;
+			return true;
 		}
-		pNumber->Value.Unsigned = pValue->Data.Unsigned;
-		return true;
-	}
-	if ( pValue->Type == XVALUE_FLOAT ) {
-		pNumber->Kind = XRT_TEMPLATE_NUMBER_FLOAT;
-		if ( pValue->Value != NULL ) {
-			return xrtValueGetFloat(pValue->Value, &pNumber->Value.Float);
+		case XVALUE_INT128: {
+			xint128 Value;
+			if ( !xrtValueGetInt128(pValue->Value, &Value) ) return false;
+			xuint128 Bits = __xrtWideBits(Value);
+			pNumber->Negative = __xrtWideNegative(Bits);
+			pNumber->Magnitude = __xrtWideMagnitude(Bits);
+			return true;
 		}
-		pNumber->Value.Float = pValue->Data.Float;
-		return true;
+		case XVALUE_UINT128:
+			return xrtValueGetUInt128(pValue->Value, &pNumber->Magnitude);
+		case XVALUE_FLOAT:
+			pNumber->IsFloat = true;
+			if ( pValue->Value ) return xrtValueGetFloat(pValue->Value, &pNumber->Float);
+			pNumber->Float = pValue->Data.Float;
+			return true;
+		default:
+			return false;
 	}
-	return false;
 }
 
 
@@ -315414,90 +317396,66 @@ bool __xrtTemplateEvalText(
 
 
 
-/* 精确比较 int64 与 double，避免先转 double 丢失大整数低位。 */
-static int __xrtTemplateCompareIntegerFloat(
-	int64 iInteger,
-	double fValue,
-	bool* pUnordered
-)
+/* Compare the integer magnitude with the truncated float and any fraction. */
+static int __xrtTemplateCompareIntegerFloat(const xrt_template_number* pInteger, double fValue)
 {
-	int64 iFloatInteger;
-
-	*pUnordered = fValue != fValue;
-	if ( *pUnordered ) {
-		return 0;
+	xuint128 Magnitude;
+	bool bNegative;
+	bool bFractional;
+	if ( !__xrtValueTruncateFloatMagnitude(fValue, &Magnitude, &bNegative, &bFractional) ) {
+		return fValue < 0.0 ? 1 : -1;
 	}
-	if ( fValue >= 9223372036854775808.0 ) {
-		return -1;
-	}
-	if ( fValue < -9223372036854775808.0 ) {
-		return 1;
-	}
-	iFloatInteger = (int64)fValue;
-	if ( iInteger < iFloatInteger ) {
-		return -1;
-	}
-	if ( iInteger > iFloatInteger ) {
-		return 1;
-	}
-	if ( fValue > (double)iFloatInteger ) {
-		return -1;
-	}
-	if ( fValue < (double)iFloatInteger ) {
-		return 1;
-	}
-	return 0;
+	if ( pInteger->Negative != bNegative ) return pInteger->Negative ? -1 : 1;
+	int iCompare = __xrtWideCompare(pInteger->Magnitude, Magnitude);
+	if ( iCompare == 0 && bFractional ) iCompare = -1;
+	return bNegative ? -iCompare : iCompare;
 }
 
 
 
-/* 精确比较 uint64 与 double，避免高位整数先转 double。 */
-static int __xrtTemplateCompareUnsignedFloat(
-	uint64 iUnsigned,
-	double fValue,
-	bool* pUnordered
-)
+static int __xrtTemplateCompareNumbers(const xrt_template_number* pLeft,
+	const xrt_template_number* pRight, bool* pUnordered)
 {
-	uint64 iFloatUnsigned;
-
-	*pUnordered = fValue != fValue;
-	if ( *pUnordered ) {
-		return 0;
+	*pUnordered = (pLeft->IsFloat && pLeft->Float != pLeft->Float) ||
+		(pRight->IsFloat && pRight->Float != pRight->Float);
+	if ( *pUnordered ) return 0;
+	if ( pLeft->IsFloat && pRight->IsFloat ) {
+		return (pLeft->Float > pRight->Float) - (pLeft->Float < pRight->Float);
 	}
-	if ( fValue < 0.0 ) {
-		return 1;
-	}
-	if ( fValue >= 18446744073709551616.0 ) {
-		return -1;
-	}
-	iFloatUnsigned = (uint64)fValue;
-	if ( iUnsigned < iFloatUnsigned ) {
-		return -1;
-	}
-	if ( iUnsigned > iFloatUnsigned ) {
-		return 1;
-	}
-	if ( fValue > (double)iFloatUnsigned ) {
-		return -1;
-	}
-	return 0;
+	if ( pLeft->IsFloat ) return -__xrtTemplateCompareIntegerFloat(pRight, pLeft->Float);
+	if ( pRight->IsFloat ) return __xrtTemplateCompareIntegerFloat(pLeft, pRight->Float);
+	if ( pLeft->Negative != pRight->Negative ) return pLeft->Negative ? -1 : 1;
+	int iCompare = __xrtWideCompare(pLeft->Magnitude, pRight->Magnitude);
+	return pLeft->Negative ? -iCompare : iCompare;
 }
 
 
 
-/* 转为仅供近似比较使用的浮点尺度。 */
+/* Convert only for the explicitly approximate operator. */
 static double __xrtTemplateNumberFloat(const xrt_template_number* pNumber)
 {
-	switch ( pNumber->Kind ) {
-		case XRT_TEMPLATE_NUMBER_SIGNED:
-			return (double)pNumber->Value.Signed;
-		case XRT_TEMPLATE_NUMBER_UNSIGNED:
-			return (double)pNumber->Value.Unsigned;
-		default:
-			return pNumber->Value.Float;
-	}
+	if ( pNumber->IsFloat ) return pNumber->Float;
+	double fMagnitude = (double)pNumber->Magnitude.High * 18446744073709551616.0 +
+		(double)pNumber->Magnitude.Low;
+	return pNumber->Negative ? -fMagnitude : fMagnitude;
 }
 
+
+
+static bool __xrtTemplateIsAmount(xvaluetype Type)
+{
+	return (Type == XVALUE_CURRENCY) || (Type == XVALUE_LONG_CURRENCY);
+}
+
+static bool __xrtTemplateEvalAmount(const xrt_template_eval* pValue, xlongcurrency* pResult)
+{
+	if ( pValue->Type == XVALUE_LONG_CURRENCY ) {
+		return xrtValueGetLongCurrency(pValue->Value, pResult);
+	}
+	xcurrency Value;
+	return xrtValueGetCurrency(pValue->Value, &Value) &&
+		(xrtLongCurrencyFromCurrency(Value, pResult) == XINT128_OK);
+}
 
 
 /* 比较两个标量且不把它们临时转换为字符串。 */
@@ -315512,70 +317470,25 @@ static bool __xrtTemplateEvalCompare(
 {
 	xrt_template_number LeftNumber;
 	xrt_template_number RightNumber;
-	double fLeft;
-	double fRight;
 	bool bUnordered = false;
 	int iCompare = 0;
 
-	if ( __xrtTemplateEvalNumber(pLeft, &LeftNumber) &&
-		 __xrtTemplateEvalNumber(pRight, &RightNumber) ) {
-		fLeft = __xrtTemplateNumberFloat(&LeftNumber);
-		fRight = __xrtTemplateNumberFloat(&RightNumber);
-		if ( (LeftNumber.Kind == XRT_TEMPLATE_NUMBER_SIGNED) &&
-			 (RightNumber.Kind == XRT_TEMPLATE_NUMBER_SIGNED) ) {
-			iCompare = LeftNumber.Value.Signed < RightNumber.Value.Signed ? -1 :
-				(LeftNumber.Value.Signed > RightNumber.Value.Signed ? 1 : 0);
-		} else if ( (LeftNumber.Kind == XRT_TEMPLATE_NUMBER_UNSIGNED) &&
-			 (RightNumber.Kind == XRT_TEMPLATE_NUMBER_UNSIGNED) ) {
-			iCompare = LeftNumber.Value.Unsigned < RightNumber.Value.Unsigned ? -1 :
-				(LeftNumber.Value.Unsigned > RightNumber.Value.Unsigned ? 1 : 0);
-		} else if ( (LeftNumber.Kind == XRT_TEMPLATE_NUMBER_SIGNED) &&
-			 (RightNumber.Kind == XRT_TEMPLATE_NUMBER_UNSIGNED) ) {
-			iCompare = LeftNumber.Value.Signed < 0 ? -1 :
-				((uint64)LeftNumber.Value.Signed < RightNumber.Value.Unsigned ? -1 :
-				 ((uint64)LeftNumber.Value.Signed > RightNumber.Value.Unsigned ? 1 : 0));
-		} else if ( (LeftNumber.Kind == XRT_TEMPLATE_NUMBER_UNSIGNED) &&
-			 (RightNumber.Kind == XRT_TEMPLATE_NUMBER_SIGNED) ) {
-			iCompare = RightNumber.Value.Signed < 0 ? 1 :
-				(LeftNumber.Value.Unsigned < (uint64)RightNumber.Value.Signed ? -1 :
-				 (LeftNumber.Value.Unsigned > (uint64)RightNumber.Value.Signed ? 1 : 0));
-		} else if ( (LeftNumber.Kind == XRT_TEMPLATE_NUMBER_SIGNED) &&
-			 (RightNumber.Kind == XRT_TEMPLATE_NUMBER_FLOAT) ) {
-			iCompare = __xrtTemplateCompareIntegerFloat(
-				LeftNumber.Value.Signed,
-				RightNumber.Value.Float,
-				&bUnordered
-			);
-		} else if ( (LeftNumber.Kind == XRT_TEMPLATE_NUMBER_FLOAT) &&
-			 (RightNumber.Kind == XRT_TEMPLATE_NUMBER_SIGNED) ) {
-			iCompare = -__xrtTemplateCompareIntegerFloat(
-				RightNumber.Value.Signed,
-				LeftNumber.Value.Float,
-				&bUnordered
-			);
-		} else if ( (LeftNumber.Kind == XRT_TEMPLATE_NUMBER_UNSIGNED) &&
-			 (RightNumber.Kind == XRT_TEMPLATE_NUMBER_FLOAT) ) {
-			iCompare = __xrtTemplateCompareUnsignedFloat(
-				LeftNumber.Value.Unsigned,
-				RightNumber.Value.Float,
-				&bUnordered
-			);
-		} else if ( (LeftNumber.Kind == XRT_TEMPLATE_NUMBER_FLOAT) &&
-			 (RightNumber.Kind == XRT_TEMPLATE_NUMBER_UNSIGNED) ) {
-			iCompare = -__xrtTemplateCompareUnsignedFloat(
-				RightNumber.Value.Unsigned,
-				LeftNumber.Value.Float,
-				&bUnordered
-			);
-		} else {
-			bUnordered = (LeftNumber.Value.Float != LeftNumber.Value.Float) ||
-				(RightNumber.Value.Float != RightNumber.Value.Float);
-			if ( !bUnordered ) {
-				iCompare = LeftNumber.Value.Float < RightNumber.Value.Float ? -1 :
-					(LeftNumber.Value.Float > RightNumber.Value.Float ? 1 : 0);
-			}
+	if ( (Type != XRT_TEMPLATE_EXPR_APPROX) &&
+		 __xrtTemplateIsAmount(pLeft->Type) && __xrtTemplateIsAmount(pRight->Type) ) {
+		xlongcurrency Left;
+		xlongcurrency Right;
+
+		if ( !__xrtTemplateEvalAmount(pLeft, &Left) ||
+			 !__xrtTemplateEvalAmount(pRight, &Right) ) {
+			return false;
 		}
+		iCompare = xrtLongCurrencyCompare(&Left, &Right);
+	} else if ( __xrtTemplateEvalNumber(pLeft, &LeftNumber) &&
+			    __xrtTemplateEvalNumber(pRight, &RightNumber) ) {
+		iCompare = __xrtTemplateCompareNumbers(&LeftNumber, &RightNumber, &bUnordered);
 		if ( Type == XRT_TEMPLATE_EXPR_APPROX ) {
+			double fLeft = __xrtTemplateNumberFloat(&LeftNumber);
+			double fRight = __xrtTemplateNumberFloat(&RightNumber);
 			double fDiff = fLeft - fRight;
 			double fScale;
 
@@ -326139,6 +328052,15 @@ xsignalstate __xrtSignalState;
 
 static xonce __xrtSignalOnce = XRT_ONCE_INIT;
 
+/* Protected by Lock. The admission gate stays closed through restoration and
+ * teardown; Stopping only tells the dispatcher to exit after restoration. */
+static enum {
+	XRT_SIGNAL_SHUTDOWN_OPEN,
+	XRT_SIGNAL_SHUTDOWN_DRAINING,
+	XRT_SIGNAL_SHUTDOWN_RETRY
+} __xrtSignalShutdownPhase;
+static uint64 __xrtSignalShutdownGeneration;
+
 
 
 /* 返回跨平台信号表中的槽下标。 */
@@ -326421,21 +328343,35 @@ static bool __xrtSignalRestoreUnusedLocked(int iSlot);
 
 
 
+/* Reject new watches and native disposition changes while shutdown owns
+ * them, or while a failed shutdown still needs to be retried. */
+static bool __xrtSignalAdmissionLocked(cstr sOperation)
+{
+	if ( __xrtSignalShutdownPhase == XRT_SIGNAL_SHUTDOWN_OPEN ) {
+		return true;
+	}
+	__xrtSignalSetError(
+		XERR_STATE,
+		XSIGNAL_ERROR_STATE,
+		sOperation,
+		__xrtSignalShutdownPhase == XRT_SIGNAL_SHUTDOWN_DRAINING ?
+			"signal shutdown is in progress" :
+			"signal shutdown must be retried"
+	);
+	return false;
+}
+
+
+
 /* 在持锁状态下惰性创建平台唤醒资源与唯一调度线程。 */
 static bool __xrtSignalStartLocked(void)
 {
+	if ( !__xrtSignalAdmissionLocked("start") ) {
+		return false;
+	}
 	if ( __xrtSignalState.Running &&
 		!__xrtSignalState.DispatchFailed ) {
 		return true;
-	}
-	if ( __xrtSignalState.Stopping ) {
-		__xrtSignalSetError(
-			XERR_STATE,
-			XSIGNAL_ERROR_STATE,
-			"start",
-			"signal dispatcher is stopping"
-		);
-		return false;
 	}
 	if ( __xrtSignalState.DispatchFailed ) {
 		__xrtSignalSetSystemError(
@@ -326684,6 +328620,9 @@ static int32 __xrtSignalDispatchThread(ptr pData)
 				bReport = true;
 				__xrtSignalState.DispatchFailed = true;
 				__xrtSignalState.DispatchSystemCode = iSystemCode;
+			}
+			if ( bReport &&
+				__xrtSignalShutdownPhase == XRT_SIGNAL_SHUTDOWN_OPEN ) {
 				pRelease = __xrtSignalDetachLocked(XSIGNAL_NONE);
 				for ( uint32 i = 0; i < XRT_SIGNAL_SLOT_COUNT; i++ ) {
 					int iRestoreCode = 0;
@@ -326979,7 +328918,7 @@ XRT_API bool xrtSignalOff(xsignalwatch* pWatch)
 	while ( pWatch->CallbackActive && !bSelf ) {
 		(void)xrtCondWait(&__xrtSignalState.Idle, &__xrtSignalState.Lock);
 	}
-	if ( iSlot >= 0 ) {
+	if ( iSlot >= 0 && __xrtSignalShutdownPhase == XRT_SIGNAL_SHUTDOWN_OPEN ) {
 		bResult = __xrtSignalRestoreUnusedLocked(iSlot);
 	}
 	(void)xrtMutexUnlock(&__xrtSignalState.Lock);
@@ -327065,16 +329004,33 @@ static bool __xrtSignalSetMode(xsignal Code, xsignalslotmode Mode)
 	bool bResult;
 	int iSystemCode = 0;
 	int iSlot = __xrtSignalRequire(Code, true);
+	cstr sOperation = Mode == XRT_SIGNAL_SLOT_IGNORE ? "ignore" : "restore";
+	uint64 iGeneration;
 
 	if ( iSlot < 0 ) {
 		return false;
 	}
 	pSlot = &__xrtSignalState.Slots[iSlot];
 	(void)xrtMutexLock(&__xrtSignalState.Lock);
+	if ( !__xrtSignalAdmissionLocked(sOperation) ) {
+		(void)xrtMutexUnlock(&__xrtSignalState.Lock);
+		return false;
+	}
+	iGeneration = __xrtSignalShutdownGeneration;
 	pRelease = __xrtSignalDetachLocked(Code);
 	bSelf = __xrtSignalIsDispatcherLocked();
 	while ( __xrtSignalHasCallbackLocked(Code) && !bSelf ) {
 		(void)xrtCondWait(&__xrtSignalState.Idle, &__xrtSignalState.Lock);
+	}
+	/* Shutdown may have taken admission, even completed and restarted,
+	 * while the callback wait released Lock. Do not alter the new state. */
+	if ( __xrtSignalShutdownPhase != XRT_SIGNAL_SHUTDOWN_OPEN ||
+		iGeneration != __xrtSignalShutdownGeneration ) {
+		(void)xrtMutexUnlock(&__xrtSignalState.Lock);
+		__xrtSignalReleaseList(pRelease);
+		__xrtSignalSetError(XERR_STATE, XSIGNAL_ERROR_STATE, sOperation,
+			"signal disposition change interrupted by shutdown");
+		return false;
 	}
 	if ( Mode == XRT_SIGNAL_SLOT_DEFAULT ) {
 		bResult = __xrtSignalPlatformRestore((uint32)iSlot, &iSystemCode);
@@ -327088,7 +329044,7 @@ static bool __xrtSignalSetMode(xsignal Code, xsignalslotmode Mode)
 	__xrtSignalReleaseList(pRelease);
 	if ( !bResult ) {
 		__xrtSignalSetSystemError(
-			Mode == XRT_SIGNAL_SLOT_IGNORE ? "ignore" : "restore",
+			sOperation,
 			iSystemCode,
 			Mode == XRT_SIGNAL_SLOT_IGNORE ?
 				"native signal ignore failed" :
@@ -327282,9 +329238,20 @@ XRT_API bool xrtSignalShutdown(void)
 		);
 		return false;
 	}
+	/* Other shutdown callers (including cleanup reentry) must not wait on
+	 * or take ownership from the caller already draining. */
+	if ( __xrtSignalShutdownPhase == XRT_SIGNAL_SHUTDOWN_DRAINING ) {
+		(void)__xrtSignalAdmissionLocked("shutdown");
+		(void)xrtMutexUnlock(&__xrtSignalState.Lock);
+		return false;
+	}
+	__xrtSignalShutdownPhase = XRT_SIGNAL_SHUTDOWN_DRAINING;
 	pRelease = __xrtSignalDetachLocked(XSIGNAL_NONE);
 	while ( __xrtSignalHasCallbackLocked(XSIGNAL_NONE) ) {
-		(void)xrtCondWait(&__xrtSignalState.Idle, &__xrtSignalState.Lock);
+		if ( xrtCondWait(&__xrtSignalState.Idle, &__xrtSignalState.Lock) != XWAIT_OK ) {
+			pFirst = xrtTakeError();
+			goto RetryLocked;
+		}
 	}
 	for ( uint32 i = 0; i < XRT_SIGNAL_SLOT_COUNT; i++ ) {
 		int iSystemCode = 0;
@@ -327313,13 +329280,7 @@ XRT_API bool xrtSignalShutdown(void)
 		}
 	}
 	if ( !bRestore ) {
-		(void)xrtMutexUnlock(&__xrtSignalState.Lock);
-		__xrtSignalReleaseList(pRelease);
-		if ( pFirst != NULL ) {
-			xrtSetError(pFirst);
-			xrtErrorFree(pFirst);
-		}
-		return false;
+		goto RetryLocked;
 	}
 	__xrtSignalState.Stopping = true;
 	pDispatcher = __xrtSignalState.Dispatcher;
@@ -327328,9 +329289,14 @@ XRT_API bool xrtSignalShutdown(void)
 	}
 	(void)xrtMutexUnlock(&__xrtSignalState.Lock);
 	__xrtSignalReleaseList(pRelease);
+	pRelease = NULL;
 
 	if ( pDispatcher != NULL ) {
-		(void)xrtThreadWait(pDispatcher);
+		if ( xrtThreadWait(pDispatcher) != XWAIT_OK ) {
+			pFirst = xrtTakeError();
+			(void)xrtMutexLock(&__xrtSignalState.Lock);
+			goto RetryLocked;
+		}
 		xrtThreadDestroy(pDispatcher);
 	}
 	while ( xrtAtomic32Load(
@@ -327359,9 +329325,24 @@ XRT_API bool xrtSignalShutdown(void)
 			XMEMORY_ACQ_REL
 		);
 	}
+	++__xrtSignalShutdownGeneration;
+	__xrtSignalShutdownPhase = XRT_SIGNAL_SHUTDOWN_OPEN;
 	(void)xrtCondBroadcast(&__xrtSignalState.Idle);
 	(void)xrtMutexUnlock(&__xrtSignalState.Lock);
 	return true;
+
+RetryLocked:
+	/* Keep native resources live and admission closed on failure. Let a
+	 * later shutdown retry restoration or join from the retained state. */
+	(void)xrtMutexUnlock(&__xrtSignalState.Lock);
+	__xrtSignalReleaseList(pRelease);
+	(void)xrtMutexLock(&__xrtSignalState.Lock);
+	__xrtSignalShutdownPhase = XRT_SIGNAL_SHUTDOWN_RETRY;
+	(void)xrtMutexUnlock(&__xrtSignalState.Lock);
+	if ( pFirst != NULL ) {
+		xrtSetErrorTake(pFirst);
+	}
+	return false;
 }
 
 #endif
@@ -328302,6 +330283,11 @@ static int32 __xrtProcessWaiter(ptr pData)
 	#if defined(XRT_FEATURE_PROCESS_FUTURE)
 		__xrtProcessFutureComplete(pProcess);
 	#endif
+	#if (defined(_WIN32) || defined(_WIN64)) && defined(XRT_FEATURE_PROCESS_RUN) && defined(XRT_FEATURE_PROCESS_TERMINAL)
+		/* Publish direct exit before older ConPTY implementations wait for
+		 * the last output. The collector still joins this waiter. */
+		__xrtProcessCaptureTerminalRetire(pProcess);
+	#endif
 
 	__xrtProcessRelease(pProcess);
 	return bOk ? 0 : -1;
@@ -328353,7 +330339,7 @@ XRT_API bool xrtProcessShellConfigInit(
 
 
 /* 分配对象、启动平台进程并建立唯一后台等待者。 */
-static xprocess* __xrtOwnershipBody_ProcessSpawn(const xprocessconfig* pConfig)
+static xprocess* __xrtOwnershipBody_ProcessSpawn(const xprocessconfig* pConfig, bool bCaptureIo)
 {
 	xprocess* pProcess;
 	xprocessstatus Status;
@@ -328373,6 +330359,7 @@ static xprocess* __xrtOwnershipBody_ProcessSpawn(const xprocessconfig* pConfig)
 	pProcess->Status.Code = -1;
 	pProcess->NewGroup = pConfig->NewGroup;
 	pProcess->Terminal = pConfig->Terminal;
+	pProcess->CaptureIo = bCaptureIo;
 	#if defined(_WIN32) || defined(_WIN64)
 		#if defined(XRT_FEATURE_PROCESS_TERMINAL)
 			pProcess->TerminalHandle = NULL;
@@ -328430,6 +330417,9 @@ fail_running:
 	xerror* pFailure = xrtTakeError();
 	(void)__xrtProcessPlatformKillTree(pProcess);
 	(void)__xrtProcessPlatformKill(pProcess);
+	/* There is no reader on this failure path. Older ConPTY closes can
+	 * block on a full output pipe, so retire our read end before waiting. */
+	(void)__xrtProcessPlatformClose(pProcess, XPROCESS_STDOUT);
 	memset(&Status, 0, sizeof(Status));
 	(void)__xrtProcessPlatformWait(pProcess, &Status);
 	__xrtProcessPlatformUnit(pProcess);
@@ -328444,8 +330434,15 @@ fail_running:
 
 XRT_API xprocess* xrtProcessSpawn(const xprocessconfig* pConfig)
 {
-	XRT_OWNERSHIP_MUTATION_RETURN(xprocess*, NULL, __xrtOwnershipBody_ProcessSpawn(pConfig));
+	XRT_OWNERSHIP_MUTATION_RETURN(xprocess*, NULL, __xrtOwnershipBody_ProcessSpawn(pConfig, false));
 }
+
+#if defined(XRT_FEATURE_PROCESS_RUN)
+xprocess* __xrtProcessSpawnCapture(const xprocessconfig* pConfig)
+{
+	XRT_OWNERSHIP_MUTATION_RETURN(xprocess*, NULL, __xrtOwnershipBody_ProcessSpawn(pConfig, true));
+}
+#endif
 
 
 
@@ -328931,6 +330928,17 @@ XRT_API bool xrtProcessKillTree(xprocess* pProcess)
 
 #if defined(XRT_FEATURE_PROCESS) && \
 	(defined(_WIN32) || defined(_WIN64))
+
+#if defined(XRT_FEATURE_PROCESS_RUN) || defined(XRT_FEATURE_PROCESS_PIPE)
+	#include <stdio.h>
+	#ifndef PIPE_REJECT_REMOTE_CLIENTS
+		#define PIPE_REJECT_REMOTE_CLIENTS 0x00000008u
+	#endif
+	#if defined(__TINYC__)
+		BOOL WINAPI GetNamedPipeClientProcessId(HANDLE Pipe, PULONG ProcessId);
+		BOOL WINAPI CancelIoEx(HANDLE File, LPOVERLAPPED Operation);
+	#endif
+#endif
 
 #if !defined(EXTENDED_STARTUPINFO_PRESENT)
 	#define EXTENDED_STARTUPINFO_PRESENT 0x00080000u
@@ -329789,10 +331797,49 @@ static HANDLE __xrtProcessHandleDuplicate(HANDLE hSource)
 
 
 
+#if defined(XRT_FEATURE_PROCESS_RUN) || defined(XRT_FEATURE_PROCESS_PIPE)
+bool __xrtProcessWinPipePair(bool bParentReads, HANDLE* pRead, HANDLE* pWrite)
+{
+	static volatile LONG Sequence;
+	char Name[96];
+	DWORD iPid = GetCurrentProcessId();
+	DWORD iSequence = (DWORD)InterlockedIncrement(&Sequence);
+	int iLength = snprintf(Name, sizeof(Name), "\\\\.\\pipe\\xrt.process.%08lx.%08lx",
+		(unsigned long)iPid, (unsigned long)iSequence);
+	if ( iLength < 0 || (size_t)iLength >= sizeof(Name) ) {
+		SetLastError(ERROR_INVALID_NAME);
+		return false;
+	}
+	DWORD iAccess = PIPE_ACCESS_INBOUND | FILE_FLAG_FIRST_PIPE_INSTANCE;
+	if ( bParentReads ) iAccess |= FILE_FLAG_OVERLAPPED;
+	HANDLE hRead = CreateNamedPipeA(Name, iAccess, PIPE_TYPE_BYTE | PIPE_READMODE_BYTE |
+		PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS, 1, 0, 16384, 0, NULL);
+	if ( hRead == INVALID_HANDLE_VALUE ) return false;
+	HANDLE hWrite = CreateFileA(Name, GENERIC_WRITE, 0, NULL, OPEN_EXISTING,
+		bParentReads ? 0 : FILE_FLAG_OVERLAPPED, NULL);
+	DWORD iError = hWrite == INVALID_HANDLE_VALUE ? GetLastError() : ERROR_SUCCESS;
+	if ( !iError ) {
+		ULONG iPeer;
+		if ( !GetNamedPipeClientProcessId(hRead, &iPeer) ) iError = GetLastError();
+		else if ( iPeer != iPid ) iError = ERROR_ACCESS_DENIED;
+	}
+	if ( iError ) {
+		if ( hWrite != INVALID_HANDLE_VALUE ) (void)CloseHandle(hWrite);
+		(void)CloseHandle(hRead);
+		SetLastError(iError);
+		return false;
+	}
+	*pRead = hRead;
+	*pWrite = hWrite;
+	return true;
+}
+#endif
+
 /* 为一个标准流创建子端句柄和可选父端管道。 */
 static bool __xrtProcessStdioPrepare(
 	xprocessstream Stream,
 	xprocessio Io,
+	bool bCaptureIo,
 	HANDLE* pChild,
 	HANDLE* pParent
 )
@@ -329809,6 +331856,24 @@ static bool __xrtProcessStdioPrepare(
 	Security.nLength = sizeof(Security);
 	Security.bInheritHandle = TRUE;
 	if ( Io.Mode == XPROCESS_IO_PIPE ) {
+		#if defined(XRT_FEATURE_PROCESS_RUN)
+		if ( bCaptureIo ) {
+			if ( !__xrtProcessWinPipePair(Stream != XPROCESS_STDIN, &hRead, &hWrite) ) return false;
+			HANDLE hChild = Stream == XPROCESS_STDIN ? hRead : hWrite;
+			if ( !SetHandleInformation(hChild, HANDLE_FLAG_INHERIT, HANDLE_FLAG_INHERIT) ) {
+				DWORD iError = GetLastError();
+				(void)CloseHandle(hRead);
+				(void)CloseHandle(hWrite);
+				SetLastError(iError);
+				return false;
+			}
+			*pChild = hChild;
+			*pParent = Stream == XPROCESS_STDIN ? hWrite : hRead;
+			return true;
+		}
+		#else
+			(void)bCaptureIo;
+		#endif
 		if ( !CreatePipe(&hRead, &hWrite, &Security, 0u) ) {
 			return false;
 		}
@@ -330003,8 +332068,18 @@ bool __xrtProcessTerminalSpawnWindows(
 		);
 		goto cleanup;
 	}
-	if ( !CreatePipe(&hInputRead, &hInputWrite, NULL, 0u) ||
-		!CreatePipe(&hOutputRead, &hOutputWrite, NULL, 0u) ) {
+	bool bPipes;
+	#if defined(XRT_FEATURE_PROCESS_RUN)
+	if ( pProcess->CaptureIo ) {
+		bPipes = __xrtProcessWinPipePair(false, &hInputRead, &hInputWrite) &&
+			__xrtProcessWinPipePair(true, &hOutputRead, &hOutputWrite);
+	} else
+	#endif
+	{
+		bPipes = CreatePipe(&hInputRead, &hInputWrite, NULL, 0u) &&
+			CreatePipe(&hOutputRead, &hOutputWrite, NULL, 0u);
+	}
+	if ( !bPipes ) {
 		iError = (int)GetLastError();
 		__xrtProcessErrorSet(
 			__xrtSystemErrorKind(iError),
@@ -330168,11 +332243,10 @@ bool __xrtProcessTerminalSpawnWindows(
 
 cleanup:
 	if ( bCreated && !bOk ) {
-		if ( hJob != NULL ) {
-			(void)TerminateJobObject(hJob, 1u);
-		} else if ( Info.hProcess != NULL ) {
-			(void)TerminateProcess(Info.hProcess, 1u);
-		}
+		/* Assignment to the job can itself be the failure. Always stop the
+		 * direct process before waiting, even if a job already exists. */
+		if ( hJob != NULL ) (void)TerminateJobObject(hJob, 1u);
+		if ( Info.hProcess != NULL ) (void)TerminateProcess(Info.hProcess, 1u);
 		if ( Info.hProcess != NULL ) {
 			(void)WaitForSingleObject(Info.hProcess, INFINITE);
 		}
@@ -330182,6 +332256,10 @@ cleanup:
 	}
 	xrtFree(pAttributes);
 	if ( hTerminal != NULL ) {
+		/* A failed spawn has no output reader. Break the pipe before the
+		 * possibly synchronous ConPTY close on Windows versions before 24H2. */
+		__xrtProcessHandleClose(&hOutputRead);
+		__xrtProcessHandleClose(&hInputWrite);
 		Api.Close(hTerminal);
 	}
 	__xrtProcessHandleClose(&hInputRead);
@@ -330259,6 +332337,7 @@ bool __xrtProcessPlatformSpawn(
 	if ( !__xrtProcessStdioPrepare(
 		XPROCESS_STDIN,
 		pConfig->Stdin,
+		pProcess->CaptureIo,
 		&hChildIn,
 		&hParentIn
 	) ) {
@@ -330275,6 +332354,7 @@ bool __xrtProcessPlatformSpawn(
 	if ( !__xrtProcessStdioPrepare(
 		XPROCESS_STDOUT,
 		pConfig->Stdout,
+		pProcess->CaptureIo,
 		&hChildOut,
 		&hParentOut
 	) ) {
@@ -330293,6 +332373,7 @@ bool __xrtProcessPlatformSpawn(
 	} else if ( !__xrtProcessStdioPrepare(
 		XPROCESS_STDERR,
 		pConfig->Stderr,
+		pProcess->CaptureIo,
 		&hChildErr,
 		&hParentErr
 	) ) {
@@ -330440,11 +332521,10 @@ bool __xrtProcessPlatformSpawn(
 
 cleanup:
 	if ( bCreated && !bOk ) {
-		if ( hJob != NULL ) {
-			(void)TerminateJobObject(hJob, 1u);
-		} else if ( Info.hProcess != NULL ) {
-			(void)TerminateProcess(Info.hProcess, 1u);
-		}
+		/* Assignment to the job can itself be the failure. Always stop the
+		 * direct process before waiting, even if a job already exists. */
+		if ( hJob != NULL ) (void)TerminateJobObject(hJob, 1u);
+		if ( Info.hProcess != NULL ) (void)TerminateProcess(Info.hProcess, 1u);
 		if ( Info.hProcess != NULL ) {
 			(void)WaitForSingleObject(Info.hProcess, INFINITE);
 		}
@@ -330516,18 +332596,23 @@ bool __xrtProcessPlatformWait(
 	pStatus->Kind = XPROCESS_EXIT_CODE;
 	pStatus->Code = (int32)iCode;
 	#if defined(XRT_FEATURE_PROCESS_TERMINAL)
-		if ( pProcess->Terminal ) {
+		if ( pProcess->Terminal && !pProcess->CaptureIo ) {
 			__xrtProcessTerminalClose(pProcess);
 		}
 	#endif
 	return true;
 }
 
-
+#if defined(XRT_FEATURE_PROCESS_RUN) && defined(XRT_FEATURE_PROCESS_TERMINAL)
+void __xrtProcessCaptureTerminalRetire(xprocess* pProcess)
+{
+	if ( pProcess->CaptureIo && pProcess->Terminal ) __xrtProcessTerminalClose(pProcess);
+}
+#endif
 
 /* Acquire an operation-owned, non-inheritable handle while the slot is
  * protected. Close may retire the slot afterwards, never this private loan. */
-static HANDLE __xrtProcessIoAcquire(xprocess* pProcess, xprocessstream Stream)
+static HANDLE __xrtProcessIoAcquire(xprocess* pProcess, xprocessstream Stream, bool* pClosed)
 {
 	HANDLE hSource;
 	HANDLE hCopy = INVALID_HANDLE_VALUE;
@@ -330548,6 +332633,10 @@ static HANDLE __xrtProcessIoAcquire(xprocess* pProcess, xprocessstream Stream)
 		return INVALID_HANDLE_VALUE;
 	}
 	if ( (hSource == NULL) || (hSource == INVALID_HANDLE_VALUE) ) {
+		if ( pClosed ) {
+			*pClosed = true;
+			return hCopy;
+		}
 		__xrtProcessErrorSet(XERR_CLOSED,
 			bWrite ? XPROCESS_ERROR_WRITE : XPROCESS_ERROR_READ,
 			bWrite ? "write" : "read", "process pipe is closed", 0);
@@ -330581,7 +332670,7 @@ int64 __xrtProcessPlatformRead(
 	size_t iSize
 )
 {
-	HANDLE hHandle = __xrtProcessIoAcquire(pProcess, Stream);
+	HANDLE hHandle = __xrtProcessIoAcquire(pProcess, Stream, NULL);
 	DWORD iRead = 0u;
 	DWORD iChunk = iSize > UINT32_MAX ? UINT32_MAX : (DWORD)iSize;
 	bool bRead, bEof, bReleased;
@@ -330605,7 +332694,7 @@ int64 __xrtProcessPlatformWrite(
 	size_t iSize
 )
 {
-	HANDLE hHandle = __xrtProcessIoAcquire(pProcess, XPROCESS_STDIN);
+	HANDLE hHandle = __xrtProcessIoAcquire(pProcess, XPROCESS_STDIN, NULL);
 	DWORD iWritten = 0u;
 	DWORD iChunk = iSize > UINT32_MAX ? UINT32_MAX : (DWORD)iSize;
 	bool bWritten, bReleased;
@@ -330622,6 +332711,115 @@ int64 __xrtProcessPlatformWrite(
 }
 
 
+
+#if defined(XRT_FEATURE_PROCESS_RUN)
+bool __xrtProcessRunIoWakeInit(xprocessruniowake* pWake)
+{
+	pWake->Event = CreateEventW(NULL, TRUE, FALSE, NULL);
+	if ( pWake->Event ) return true;
+	int iError = (int)GetLastError();
+	__xrtProcessErrorSet(__xrtSystemErrorKind(iError), XPROCESS_ERROR_PIPE,
+		"capture.wake", "process capture wake event could not be created", iError);
+	return false;
+}
+
+void __xrtProcessRunIoWakeSignal(xprocessruniowake* pWake)
+{
+	(void)SetEvent(pWake->Event);
+}
+
+void __xrtProcessRunIoWakeUnit(xprocessruniowake* pWake)
+{
+	if ( pWake->Event ) (void)CloseHandle(pWake->Event);
+}
+
+xwaitresult __xrtProcessRunTransfer(xprocess* pProcess, xprocessstream Stream,
+	void* pRead, const void* pWrite, size_t iSize, size_t* pCount,
+	xprocessruniowake* pWake, double Deadline)
+{
+	int64 iRemaining;
+	xwaitresult Result = __xrtProcessRunIoBudget(pWake, Deadline, &iRemaining);
+	*pCount = 0;
+	if ( Result != XWAIT_OK ) return Result;
+	bool bClosed = false;
+	HANDLE hPipe = __xrtProcessIoAcquire(pProcess, Stream, &bClosed);
+	if ( hPipe == INVALID_HANDLE_VALUE ) return bClosed ? XWAIT_CLOSED : XWAIT_ERROR;
+
+	OVERLAPPED Operation = {0};
+	Operation.hEvent = CreateEventW(NULL, TRUE, FALSE, NULL);
+	DWORD iDone = 0, iError = Operation.hEvent ? 0 : GetLastError();
+	bool bPending = false;
+	if ( Operation.hEvent ) {
+		HANDLE hEvent = Operation.hEvent;
+		/* A zero-byte WriteFile by the peer is not pipe closure. */
+		for ( ;; ) {
+			Result = __xrtProcessRunIoBudget(pWake, Deadline, &iRemaining);
+			if ( Result != XWAIT_OK ) break;
+			Operation = (OVERLAPPED){0};
+			Operation.hEvent = hEvent;
+			iDone = 0;
+			iError = 0;
+			/* The corresponding child (including ConPTY) sees a synchronous handle. */
+			DWORD iChunk = iSize > 16384u ? 16384u : (DWORD)iSize;
+			BOOL bOk = pRead ? ReadFile(hPipe, pRead, iChunk, &iDone, &Operation) :
+				WriteFile(hPipe, pWrite, iChunk, &iDone, &Operation);
+			if ( !bOk ) iError = GetLastError();
+			/* Query the kernel count for both synchronous completion of an
+			 * overlapped call and for an operation that completed later. */
+			bPending = bOk || iError == ERROR_IO_PENDING;
+			while ( bPending ) {
+				/* Observe a completed operation first, including EOF racing the deadline. */
+				if ( GetOverlappedResult(hPipe, &Operation, &iDone, FALSE) ) {
+					iError = 0;
+					bPending = false;
+					break;
+				}
+				iError = GetLastError();
+				if ( iError != ERROR_IO_INCOMPLETE ) {
+					bPending = false;
+					break;
+				}
+				Result = __xrtProcessRunIoBudget(pWake, Deadline, &iRemaining);
+				if ( Result != XWAIT_OK ) break;
+				HANDLE Events[2] = {Operation.hEvent, pWake->Event};
+				/* Also bound the wait if cancel dispatch is delayed by another observer. */
+				DWORD iDelay = iRemaining < 0 || iRemaining > XRT_PROCESS_IO_TOKEN_CHECK_MS ?
+					XRT_PROCESS_IO_TOKEN_CHECK_MS : (DWORD)iRemaining;
+				DWORD iWait = WaitForMultipleObjects(2, Events, FALSE, iDelay);
+				if ( iWait == WAIT_FAILED ) {
+					iError = GetLastError();
+					break;
+				}
+			}
+			if ( bPending || iError || iDone || !pRead ) break;
+		}
+	}
+	if ( bPending ) {
+		/* CancelIoEx is a request, not a join. Always retire the exact request
+		 * while its buffer, OVERLAPPED, event and handle are still alive. */
+		(void)CancelIoEx(hPipe, &Operation);
+		BOOL bCompleted = GetOverlappedResult(hPipe, &Operation, &iDone, TRUE);
+		if ( Result != XWAIT_OK && bCompleted ) *pCount = (size_t)iDone;
+	}
+	if ( Operation.hEvent ) (void)CloseHandle(Operation.hEvent);
+	if ( Result != XWAIT_OK ) {
+		bool bReportRelease = Result != XWAIT_ERROR;
+		if ( !__xrtProcessIoRelease(hPipe, bReportRelease) && bReportRelease ) return XWAIT_ERROR;
+		return Result;
+	}
+	if ( !iError || iError == ERROR_BROKEN_PIPE || iError == ERROR_HANDLE_EOF ||
+		 iError == ERROR_PIPE_NOT_CONNECTED || iError == ERROR_NO_DATA ) {
+		if ( !__xrtProcessIoRelease(hPipe, true) ) return XWAIT_ERROR;
+		if ( !iError ) *pCount = (size_t)iDone;
+		return !pRead && !*pCount ? XWAIT_CLOSED : XWAIT_OK;
+	}
+	(void)__xrtProcessIoRelease(hPipe, false);
+	__xrtProcessErrorSet(__xrtSystemErrorKind((int)iError),
+		pRead ? XPROCESS_ERROR_READ : XPROCESS_ERROR_WRITE,
+		pRead ? "capture.read" : "capture.write", "process capture transfer failed", (int)iError);
+	return XWAIT_ERROR;
+}
+#endif
 
 /* 在 Process 锁下取走一个句柄，再在锁外关闭。 */
 bool __xrtProcessPlatformClose(
@@ -330668,12 +332866,12 @@ bool __xrtProcessPlatformClose(
 /* 释放全部 Windows 句柄；调用时对象已经没有并发访问者。 */
 void __xrtProcessPlatformUnit(xprocess* pProcess)
 {
-	#if defined(XRT_FEATURE_PROCESS_TERMINAL)
-		__xrtProcessTerminalClose(pProcess);
-	#endif
 	__xrtProcessHandleClose(&pProcess->Stdin);
 	__xrtProcessHandleClose(&pProcess->Stdout);
 	__xrtProcessHandleClose(&pProcess->Stderr);
+	#if defined(XRT_FEATURE_PROCESS_TERMINAL)
+		__xrtProcessTerminalClose(pProcess);
+	#endif
 	if ( pProcess->Process != NULL ) {
 		(void)CloseHandle(pProcess->Process);
 		pProcess->Process = NULL;
@@ -330839,6 +333037,9 @@ bool __xrtProcessPlatformKillTree(xprocess* pProcess)
 #include <errno.h>
 #include <fcntl.h>
 #include <limits.h>
+#if defined(XRT_FEATURE_PROCESS_RUN)
+	#include <poll.h>
+#endif
 #include <signal.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
@@ -330964,6 +333165,25 @@ static bool __xrtProcessPipe(int pPipe[2])
 }
 
 
+
+#if defined(XRT_FEATURE_PROCESS_RUN)
+static bool __xrtProcessCaptureNonblocking(int iFd)
+{
+	if ( iFd < 0 ) return true;
+	int iFlags = fcntl(iFd, F_GETFL, 0);
+	return iFlags >= 0 && fcntl(iFd, F_SETFL, iFlags | O_NONBLOCK) == 0;
+}
+
+static bool __xrtProcessCapturePrepare(int iIn, int iOut, int iErr)
+{
+	if ( __xrtProcessCaptureNonblocking(iIn) &&
+		 __xrtProcessCaptureNonblocking(iOut) && __xrtProcessCaptureNonblocking(iErr) ) return true;
+	int iError = errno;
+	__xrtProcessErrorSet(__xrtSystemErrorKind(iError), XPROCESS_ERROR_PIPE,
+		"capture.pipe", "process capture endpoints could not be made nonblocking", iError);
+	return false;
+}
+#endif
 
 /* stdin 使用 socketpair，使写端可以通过 MSG_NOSIGNAL 避免终止父进程。 */
 static bool __xrtProcessInputPipe(int pPipe[2])
@@ -331621,6 +333841,10 @@ static bool __xrtProcessTerminalSpawnPosix(
 		);
 		goto cleanup;
 	}
+	#if defined(XRT_FEATURE_PROCESS_RUN)
+		/* The PTY slave is opened separately and remains blocking. */
+		if ( pProcess->CaptureIo && !__xrtProcessCapturePrepare(-1, iMaster, -1) ) goto cleanup;
+	#endif
 	/* 窗口尺寸只在 slave 上设置；Darwin 不接受 master 的 TIOCSWINSZ。 */
 	Size.ws_col = (unsigned short)pConfig->Columns;
 	Size.ws_row = (unsigned short)pConfig->Rows;
@@ -331861,6 +334085,9 @@ bool __xrtProcessPlatformSpawn(
 		);
 		goto cleanup;
 	}
+	#if defined(XRT_FEATURE_PROCESS_RUN)
+		if ( pProcess->CaptureIo && !__xrtProcessCapturePrepare(iParentIn, iParentOut, iParentErr) ) goto cleanup;
+	#endif
 	iPid = fork();
 	if ( iPid < 0 ) {
 		iError = errno;
@@ -332053,7 +334280,7 @@ bool __xrtProcessPlatformWait(
 
 /* Acquire an operation-owned close-on-exec fd under the slot lock. A
  * concurrent Close retires future operations, not this operation's endpoint. */
-static int __xrtProcessIoAcquire(xprocess* pProcess, xprocessstream Stream)
+static int __xrtProcessIoAcquire(xprocess* pProcess, xprocessstream Stream, bool* pClosed)
 {
 	int iSource, iCopy = -1, iError = 0;
 	bool bWrite = Stream == XPROCESS_STDIN;
@@ -332066,7 +334293,9 @@ static int __xrtProcessIoAcquire(xprocess* pProcess, xprocessstream Stream)
 		if (iCopy >= 0) (void)close(iCopy);
 		return -1;
 	}
-	if (iSource < 0) {
+	if (iSource < 0 && pClosed) {
+		*pClosed = true;
+	} else if (iSource < 0) {
 		__xrtProcessErrorSet(XERR_CLOSED,
 			bWrite ? XPROCESS_ERROR_WRITE : XPROCESS_ERROR_READ,
 			bWrite ? "write" : "read", "process pipe is closed", 0);
@@ -332100,7 +334329,7 @@ int64 __xrtProcessPlatformRead(
 	size_t iSize
 )
 {
-	int iFd = __xrtProcessIoAcquire(pProcess, Stream), iError;
+	int iFd = __xrtProcessIoAcquire(pProcess, Stream, NULL), iError;
 	ssize_t iRead;
 	bool bEof = false, bReleased;
 	size_t iChunk = iSize > (size_t)SSIZE_MAX ? (size_t)SSIZE_MAX : iSize;
@@ -332127,7 +334356,7 @@ int64 __xrtProcessPlatformWrite(
 	size_t iSize
 )
 {
-	int iFd = __xrtProcessIoAcquire(pProcess, XPROCESS_STDIN), iError;
+	int iFd = __xrtProcessIoAcquire(pProcess, XPROCESS_STDIN, NULL), iError;
 	ssize_t iWritten;
 	bool bReleased;
 	size_t iChunk = iSize > (size_t)SSIZE_MAX ? (size_t)SSIZE_MAX : iSize;
@@ -332156,6 +334385,102 @@ int64 __xrtProcessPlatformWrite(
 }
 
 
+
+#if defined(XRT_FEATURE_PROCESS_RUN)
+bool __xrtProcessRunIoWakeInit(xprocessruniowake* pWake)
+{
+	if ( __xrtProcessPipe(pWake->Fds) && __xrtProcessCaptureNonblocking(pWake->Fds[1]) ) return true;
+	int iError = errno;
+	__xrtProcessRunIoWakeUnit(pWake);
+	__xrtProcessErrorSet(__xrtSystemErrorKind(iError), XPROCESS_ERROR_PIPE,
+		"capture.wake", "process capture wake pipe could not be created", iError);
+	return false;
+}
+
+void __xrtProcessRunIoWakeSignal(xprocessruniowake* pWake)
+{
+	/* Never consume the byte: every current or later poll must see cancellation. */
+	int iSaved = errno;
+	unsigned char iByte = 1;
+	ssize_t iResult;
+	do { iResult = write(pWake->Fds[1], &iByte, 1); }
+	while ( iResult < 0 && errno == EINTR );
+	errno = iSaved;
+}
+
+void __xrtProcessRunIoWakeUnit(xprocessruniowake* pWake)
+{
+	__xrtProcessFdClose(&pWake->Fds[1]);
+	__xrtProcessFdClose(&pWake->Fds[0]);
+}
+
+xwaitresult __xrtProcessRunTransfer(xprocess* pProcess, xprocessstream Stream,
+	void* pRead, const void* pWrite, size_t iSize, size_t* pCount,
+	xprocessruniowake* pWake, double Deadline)
+{
+	int64 iRemaining;
+	xwaitresult Result = __xrtProcessRunIoBudget(pWake, Deadline, &iRemaining);
+	*pCount = 0;
+	if ( Result != XWAIT_OK ) return Result;
+
+	bool bClosed = false;
+	int iFd = __xrtProcessIoAcquire(pProcess, Stream, &bClosed);
+	if ( iFd < 0 ) return bClosed ? XWAIT_CLOSED : XWAIT_ERROR;
+	struct pollfd Fds[2] = {{pWake->Fds[0], POLLIN, 0}, {iFd, pRead ? POLLIN : POLLOUT, 0}};
+	/* Bound each operation as well as the poll; no borrowed buffer remains
+	 * in a kernel operation once the function returns. */
+	if ( iSize > 16384u ) iSize = 16384u;
+	for ( ;; ) {
+		Result = __xrtProcessRunIoBudget(pWake, Deadline, &iRemaining);
+		if ( Result != XWAIT_OK ) break;
+		/* Recheck the token periodically even if its notifier has not yet run. */
+		int iDelay = iRemaining < 0 || iRemaining > XRT_PROCESS_IO_TOKEN_CHECK_MS ?
+			XRT_PROCESS_IO_TOKEN_CHECK_MS : (int)iRemaining;
+		int iReady = poll(Fds, 2, iDelay);
+		if ( iReady == 0 || (iReady < 0 && errno == EINTR) ) continue;
+		int iError = iReady < 0 ? errno : 0;
+		if ( iReady > 0 && !(Fds[0].revents & (POLLERR | POLLHUP | POLLNVAL)) &&
+			 !(Fds[1].revents & POLLNVAL) ) {
+			Result = __xrtProcessRunIoBudget(pWake, Deadline, &iRemaining);
+			if ( Result != XWAIT_OK ) break;
+			if ( !Fds[1].revents ) continue;
+			ssize_t iDone;
+			if ( pRead ) iDone = read(iFd, pRead, iSize);
+			else if ( pProcess->Terminal ) iDone = write(iFd, pWrite, iSize);
+			else {
+				#if defined(MSG_NOSIGNAL)
+					iDone = send(iFd, pWrite, iSize, MSG_NOSIGNAL);
+				#else
+					iDone = send(iFd, pWrite, iSize, 0);
+				#endif
+			}
+			if ( iDone >= 0 ) {
+				*pCount = (size_t)iDone;
+				Result = !pRead && iDone == 0 ? XWAIT_CLOSED : XWAIT_OK;
+				break;
+			}
+			iError = errno;
+			if ( iError == EINTR || iError == EAGAIN || iError == EWOULDBLOCK ) continue;
+			if ( pProcess->Terminal && iError == EIO ) {
+				Result = pRead ? XWAIT_OK : XWAIT_CLOSED;
+				break;
+			}
+			if ( !pRead && (iError == EPIPE || iError == ECONNRESET) ) {
+				Result = XWAIT_CLOSED;
+				break;
+			}
+		} else if ( iReady > 0 ) iError = EBADF;
+		__xrtProcessErrorSet(__xrtSystemErrorKind(iError),
+			pRead ? XPROCESS_ERROR_READ : XPROCESS_ERROR_WRITE,
+			pRead ? "capture.read" : "capture.write", "process capture transfer failed", iError);
+		Result = XWAIT_ERROR;
+		break;
+	}
+	bool bReportRelease = Result != XWAIT_ERROR;
+	if ( !__xrtProcessIoRelease(iFd, bReportRelease) && bReportRelease ) return XWAIT_ERROR;
+	return Result;
+}
+#endif
 
 /* 在锁下取走 fd，再在锁外关闭。 */
 bool __xrtProcessPlatformClose(
@@ -332345,14 +334670,7 @@ bool __xrtProcessPlatformKillTree(xprocess* pProcess)
 #if defined(XRT_FEATURE_PROCESS_PIPE)
 
 #if defined(_WIN32) || defined(_WIN64)
-#include <stdio.h>
-#ifndef PIPE_REJECT_REMOTE_CLIENTS
-#define PIPE_REJECT_REMOTE_CLIENTS 0x00000008u
-#endif
-
-/* This API is present on the same Windows versions as CancelIoEx. */
 #if defined(__TINYC__)
-BOOL WINAPI GetNamedPipeClientProcessId(HANDLE Pipe,PULONG ProcessId);
 BOOL WINAPI CancelIoEx(HANDLE File,LPOVERLAPPED Operation);
 #endif
 
@@ -332396,38 +334714,6 @@ static void __xrtProcessPipeUnit(xprocesspipe* P)
     __xrtProcessPipeCloseWin(P->Wake);
 }
 
-static bool __xrtProcessPipePair(bool ParentReads,HANDLE* Read,HANDLE* Write)
-{
-    static xatomic32 Sequence=XRT_ATOMIC32_INIT(0);
-    char Name[96];
-    DWORD ProcessId=GetCurrentProcessId();
-    uint32 Number=xrtAtomic32FetchAdd(&Sequence,1,XMEMORY_RELAXED);
-    int Length=snprintf(Name,sizeof(Name),"\\\\.\\pipe\\xrt.process.%08lx.%08lx",
-        (unsigned long)ProcessId,(unsigned long)Number);
-    if(Length<0 || (size_t)Length>=sizeof(Name)){
-        SetLastError(ERROR_INVALID_NAME);
-        return false;
-    }
-    /* The parent owns the overlapped end. The child's CRT uses ordinary
-     * blocking handles. Neither end is inheritable until ProcessSpawn. */
-    DWORD Access=PIPE_ACCESS_INBOUND|FILE_FLAG_FIRST_PIPE_INSTANCE;
-    if(ParentReads)Access|=FILE_FLAG_OVERLAPPED;
-    *Read=CreateNamedPipeA(Name,Access,PIPE_TYPE_BYTE|PIPE_READMODE_BYTE|
-        PIPE_WAIT|PIPE_REJECT_REMOTE_CLIENTS,1,0,16384,0,NULL);
-    if(*Read==INVALID_HANDLE_VALUE)return false;
-    *Write=CreateFileA(Name,GENERIC_WRITE,0,NULL,OPEN_EXISTING,
-        ParentReads?0:FILE_FLAG_OVERLAPPED,NULL);
-    if(*Write==INVALID_HANDLE_VALUE)return false;
-
-    /* Opening the client endpoint connects the instance. Accept only the
-     * connection made by this parent, before any payload enters the pipe. */
-    ULONG Client;
-    if(!GetNamedPipeClientProcessId(*Read,&Client))return false;
-    if(Client==ProcessId)return true;
-    SetLastError(ERROR_ACCESS_DENIED);
-    return false;
-}
-
 static int __xrtProcessPipePrepare(xprocesspipe* P,intptr_t Child[2])
 {
     HANDLE In=NULL,Out=NULL;
@@ -332437,8 +334723,8 @@ static int __xrtProcessPipePrepare(xprocesspipe* P,intptr_t Child[2])
     if(!P->Read.Native.hEvent)return (int)GetLastError();
     P->Write.Native.hEvent=CreateEventW(NULL,TRUE,FALSE,NULL);
     if(!P->Write.Native.hEvent)return (int)GetLastError();
-    bool OK=__xrtProcessPipePair(false,&In,&P->Write.File) &&
-            __xrtProcessPipePair(true,&P->Read.File,&Out);
+    bool OK=__xrtProcessWinPipePair(false,&In,&P->Write.File) &&
+            __xrtProcessWinPipePair(true,&P->Read.File,&Out);
     Child[0]=(intptr_t)In;
     Child[1]=(intptr_t)Out;
     return OK?0:(int)GetLastError();
@@ -332858,6 +335144,9 @@ typedef struct xprocessrunstate {
 	xmutex Lock;
 	xprocess* Process;
 	xcancel* Control;
+	xprocessruniowake Io;
+	double Deadline;
+	xwaitresult IoStop;
 	xprocessrunoptions Options;
 	xerror* Error;
 	bool Failed;
@@ -332922,6 +335211,9 @@ XRT_API xwaitresult __xrtProcessWaitUntilCancel(
 			&pProcess->Lock,
 			iDeadline
 		);
+		if ( Result == XWAIT_TIMEOUT && pProcess->State == XPROCESS_EXITED ) {
+			Result = XWAIT_OK;
+		}
 		if ( Result != XWAIT_OK ) {
 			break;
 		}
@@ -332941,6 +335233,62 @@ XRT_API xwaitresult __xrtProcessWaitUntilCancel(
 }
 
 
+
+/* The callback only wakes native I/O. It never runs a pump or user callback. */
+static void __xrtProcessRunIoNotify(ptr pData)
+{
+	__xrtProcessRunIoWakeSignal((xprocessruniowake*)pData);
+}
+
+bool __xrtProcessRunIoInit(xprocessruniowake* pWake, xcancel* pCancel)
+{
+	if ( !__xrtProcessRunIoWakeInit(pWake) ) return false;
+	pWake->Cancel = pCancel;
+	pWake->Watch = xrtCancelWatch(pCancel, __xrtProcessRunIoNotify, pWake);
+	if ( pWake->Watch ) return true;
+	__xrtProcessRunIoWakeUnit(pWake);
+	return false;
+}
+
+void __xrtProcessRunIoUnit(xprocessruniowake* pWake)
+{
+	if ( !pWake->Watch ) return;
+	/* Storage is borrowed by the callback. A failed unwatch cannot authorize
+	 * release of the wake source or return of the containing stack frame. */
+	if ( !xrtCancelUnwatchChecked(pWake->Watch) ) abort();
+	pWake->Watch = NULL;
+	__xrtProcessRunIoWakeUnit(pWake);
+}
+
+void __xrtProcessRunIoStopped(xmutex* pLock, xwaitresult* pFirst,
+	xcancel* pCancel, xwaitresult Result)
+{
+	if ( Result != XWAIT_TIMEOUT && Result != XWAIT_CANCELLED ) return;
+	(void)xrtMutexLock(pLock);
+	if ( *pFirst == XWAIT_OK ) *pFirst = Result;
+	(void)xrtMutexUnlock(pLock);
+	(void)xrtCancelRequest(pCancel);
+}
+
+bool __xrtProcessRunWaitThread(xthread* pThread)
+{
+	bool bOk = xrtThreadWait(pThread) == XWAIT_OK;
+	/* A wait error does not prove the owner released the borrowed state. */
+	if ( !bOk ) {
+		while ( xrtThreadState(pThread) != XTHREAD_FINISHED ) xrtThreadYield();
+	}
+	return bOk;
+}
+
+bool __xrtProcessRunJoinPump(xthread** ppThread)
+{
+	xthread* pThread = *ppThread;
+	if ( !pThread ) return true;
+	bool bOk = __xrtProcessRunWaitThread(pThread);
+	xrtThreadDestroy(pThread);
+	*ppThread = NULL;
+	return bOk;
+}
 
 /* 初始化空 Result，并把退出码设为尚不可用。 */
 static void __xrtProcessResultInit(xprocessresult* pResult)
@@ -333065,24 +335413,24 @@ static int32 __xrtProcessRunOutput(ptr pData)
 	unsigned char pDataBuffer[16384];
 
 	while ( true ) {
-		int64 iRead = xrtProcessRead(
-			pPump->State->Process,
-			pPump->Stream,
-			pDataBuffer,
-			sizeof(pDataBuffer)
-		);
-		xbytesview Data;
-
-		if ( iRead == 0 ) {
+		size_t iRead;
+		xprocessrunstate* pState = pPump->State;
+		xwaitresult Status = __xrtProcessRunTransfer(pState->Process, pPump->Stream,
+			pDataBuffer, NULL, sizeof(pDataBuffer), &iRead, &pState->Io, pState->Deadline);
+		if ( Status == XWAIT_ERROR ) {
+			__xrtProcessRunFail(pState, xrtTakeError());
 			break;
 		}
-		if ( iRead < 0 ) {
-			__xrtProcessRunFail(pPump->State, xrtTakeError());
-			break;
+		if ( Status == XWAIT_CLOSED || (Status == XWAIT_OK && !iRead) ) break;
+		if ( Status != XWAIT_OK ) {
+			pPump->Truncated = true;
+			__xrtProcessRunIoStopped(&pState->Lock, &pState->IoStop, pState->Control, Status);
+			if ( !iRead ) break;
 		}
-		Data.Data = pDataBuffer;
-		Data.Size = (size_t)iRead;
-		if ( (pPump->State->Options.Output != NULL) &&
+		xbytesview Data = {pDataBuffer, iRead};
+		/* Preserve data completed by the OS while cancellation retired the
+		 * transfer, without initiating another callback for that late chunk. */
+		if ( Status == XWAIT_OK && (pPump->State->Options.Output != NULL) &&
 			!pPump->State->Options.Output(
 				pPump->Stream,
 				Data,
@@ -333108,8 +335456,11 @@ static int32 __xrtProcessRunOutput(ptr pData)
 			__xrtProcessRunFail(pPump->State, xrtTakeError());
 			break;
 		}
+		if ( Status != XWAIT_OK ) break;
 	}
-	(void)xrtProcessClose(pPump->State->Process, pPump->Stream);
+	if ( !xrtProcessClose(pPump->State->Process, pPump->Stream) ) {
+		__xrtProcessRunFail(pPump->State, xrtTakeError());
+	}
 	return __xrtProcessRunFailed(pPump->State) ? -1 : 0;
 }
 
@@ -333142,24 +335493,15 @@ static void __xrtProcessRunTerminalEof(xprocessruninput* pInput)
 		}
 	#endif
 	while ( iOffset < iEofSize ) {
-		int64 iWrite = xrtProcessWrite(
-			pInput->State->Process,
-			pEof + iOffset,
-			iEofSize - iOffset
-		);
-
-		if ( iWrite <= 0 ) {
-			xrtClearError();
-			break;
-		}
-		iOffset += (size_t)iWrite;
+		size_t iWrite;
+		xprocessrunstate* pState = pInput->State;
+		xwaitresult Status = __xrtProcessRunTransfer(pState->Process, XPROCESS_STDIN,
+			NULL, pEof + iOffset, iEofSize - iOffset, &iWrite, &pState->Io, pState->Deadline);
+		if ( Status == XWAIT_ERROR ) __xrtProcessRunFail(pState, xrtTakeError());
+		else __xrtProcessRunIoStopped(&pState->Lock, &pState->IoStop, pState->Control, Status);
+		if ( Status != XWAIT_OK ) break;
+		iOffset += iWrite;
 	}
-	#if !defined(_WIN32) && !defined(_WIN64)
-		(void)xrtProcessClose(
-			pInput->State->Process,
-			XPROCESS_STDIN
-		);
-	#endif
 }
 
 
@@ -333169,23 +335511,28 @@ static int32 __xrtProcessRunInput(ptr pData)
 {
 	xprocessruninput* pInput = (xprocessruninput*)pData;
 
+	xprocessrunstate* pState = pInput->State;
 	while ( pInput->Written < pInput->Input.Size ) {
-		int64 iWrite = xrtProcessWrite(
-			pInput->State->Process,
-			pInput->Input.Data + pInput->Written,
-			pInput->Input.Size - pInput->Written
-		);
-
-		if ( iWrite <= 0 ) {
-			xrtClearError();
-			break;
-		}
-		pInput->Written += (size_t)iWrite;
+		size_t iWrite;
+		xwaitresult Status = __xrtProcessRunTransfer(pState->Process, XPROCESS_STDIN,
+			NULL, pInput->Input.Data + pInput->Written, pInput->Input.Size - pInput->Written,
+			&iWrite, &pState->Io, pState->Deadline);
+		pInput->Written += iWrite;
+		if ( Status == XWAIT_ERROR ) __xrtProcessRunFail(pState, xrtTakeError());
+		else __xrtProcessRunIoStopped(&pState->Lock, &pState->IoStop, pState->Control, Status);
+		if ( Status != XWAIT_OK ) break;
 	}
-	if ( pInput->State->Terminal ) {
+	if ( pState->Terminal && !xrtCancelRequested(pState->Control) ) {
 		__xrtProcessRunTerminalEof(pInput);
-	} else {
-		(void)xrtProcessClose(pInput->State->Process, XPROCESS_STDIN);
+	}
+	/* On Windows leave a normal ConPTY input open for its waiter; on
+	 * cancellation there is no further console input to preserve. */
+	bool bClose = true;
+	#if defined(_WIN32) || defined(_WIN64)
+		bClose = !pState->Terminal || xrtCancelRequested(pState->Control);
+	#endif
+	if ( bClose && !xrtProcessClose(pState->Process, XPROCESS_STDIN) ) {
+		__xrtProcessRunFail(pState, xrtTakeError());
 	}
 	return 0;
 }
@@ -333238,24 +335585,9 @@ bool __xrtProcessRunStop(
 static bool __xrtProcessRunThreadsJoin(xprocessrunstate* pState)
 {
 	bool bOk = true;
-	xthread* pThreads[] = {
-		pState->Stdin.Thread,
-		pState->Stdout.Thread,
-		pState->Stderr.Thread
-	};
-
-	for ( size_t i = 0u; i < 3u; i++ ) {
-		if ( pThreads[i] == NULL ) {
-			continue;
-		}
-		if ( xrtThreadWait(pThreads[i]) != XWAIT_OK ) {
-			bOk = false;
-		}
-		xrtThreadDestroy(pThreads[i]);
-	}
-	pState->Stdin.Thread = NULL;
-	pState->Stdout.Thread = NULL;
-	pState->Stderr.Thread = NULL;
+	if ( !__xrtProcessRunJoinPump(&pState->Stdin.Thread) ) bOk = false;
+	if ( !__xrtProcessRunJoinPump(&pState->Stdout.Thread) ) bOk = false;
+	if ( !__xrtProcessRunJoinPump(&pState->Stderr.Thread) ) bOk = false;
 	return bOk;
 }
 
@@ -333324,7 +335656,7 @@ XRT_API bool xrtProcessRun(
 	bool bNeedInput;
 	bool bOk = false;
 	bool bLockReady = false;
-	bool bThreadsReady = false;
+
 
 	if ( pResult != NULL ) {
 		__xrtProcessResultInit(pResult);
@@ -333356,12 +335688,19 @@ XRT_API bool xrtProcessRun(
 		);
 		return false;
 	}
+	if ( !__xrtProcessRunValidateWait(Options.Timeout, Options.StopGrace, "run.config") ) {
+		return false;
+	}
 	if ( (Options.Cancel != NULL) && xrtCancelRequested(Options.Cancel) ) {
 		pResult->Wait = XWAIT_CANCELLED;
 		return true;
 	}
+	if ( !__xrtProcessRunDeadline(Options.Timeout, &iStart, &Limit) ) {
+		return false;
+	}
 	memset(&State, 0, sizeof(State));
 	State.Options = Options;
+	State.Deadline = Limit;
 	State.Stdout.State = &State;
 	State.Stdout.Stream = XPROCESS_STDOUT;
 	State.Stdout.Limit = Options.StdoutLimit;
@@ -333377,7 +335716,7 @@ XRT_API bool xrtProcessRun(
 	(void)xrtBufferInit(&State.Stdout.Buffer);
 	(void)xrtBufferInit(&State.Stderr.Buffer);
 	State.Control = xrtCancelChild(Options.Cancel);
-	if ( State.Control == NULL ) {
+	if ( State.Control == NULL || !__xrtProcessRunIoInit(&State.Io, State.Control) ) {
 		goto cleanup;
 	}
 	Config = *pConfig;
@@ -333394,11 +335733,7 @@ XRT_API bool xrtProcessRun(
 	if ( bNeedInput ) {
 		Config.Stdin.Mode = XPROCESS_IO_PIPE;
 	}
-	Limit = __xrtWaitAfter(Options.Timeout);
-	if ( !__xrtWaitValid(Limit) || Options.StopGrace < 0 ) { return false; }
-	iStart = xrtTimer();
-	if (!isfinite(iStart)) return false;
-	pProcess = xrtProcessSpawn(&Config);
+	pProcess = __xrtProcessSpawnCapture(&Config);
 	if ( pProcess == NULL ) {
 		goto cleanup;
 	}
@@ -333432,7 +335767,6 @@ XRT_API bool xrtProcessRun(
 			goto stop_failed;
 		}
 	}
-	bThreadsReady = true;
 	Wait = __xrtProcessWaitUntilCancel(
 		pProcess,
 		Limit,
@@ -333442,6 +335776,7 @@ XRT_API bool xrtProcessRun(
 		__xrtProcessRunFail(&State, xrtTakeError());
 	}
 	if ( Wait != XWAIT_OK ) {
+		__xrtProcessRunIoStopped(&State.Lock, &State.IoStop, State.Control, Wait);
 		if ( !__xrtProcessRunStop(pProcess, Options.StopGrace) ) {
 			__xrtProcessRunFail(&State, xrtTakeError());
 		}
@@ -333452,7 +335787,7 @@ XRT_API bool xrtProcessRun(
 	if ( !xrtProcessStatus(pProcess, &pResult->Status) ) {
 		__xrtProcessRunFail(&State, xrtTakeError());
 	}
-	pResult->Wait = __xrtProcessRunFailed(&State) ? XWAIT_ERROR : Wait;
+	pResult->Wait = __xrtProcessRunFailed(&State) ? XWAIT_ERROR : State.IoStop;
 	pResult->InputWritten = State.Stdin.Written;
 	pResult->Stdout = xrtBufferTake(
 		&State.Stdout.Buffer,
@@ -333472,6 +335807,8 @@ XRT_API bool xrtProcessRun(
 
 stop_failed:
 	__xrtProcessRunFail(&State, xrtTakeError());
+	/* ConPTY must not wait for a reader that was never started. */
+	if ( State.Stdout.Thread == NULL ) (void)xrtProcessClose(pProcess, XPROCESS_STDOUT);
 	(void)__xrtProcessRunStop(pProcess, Options.StopGrace);
 	(void)__xrtProcessRunThreadsJoin(&State);
 	goto cleanup;
@@ -333491,16 +335828,14 @@ cleanup:
 		/* ProcessWait publishes the exit status before the private waiter
 		 * retires its process reference and thread context. A synchronous Run
 		 * must join that owner too, not leave a detached cleanup tail. */
-		if ( xrtThreadWait(pProcess->Waiter) != XWAIT_OK ) {
+		if ( !__xrtProcessRunWaitThread(pProcess->Waiter) ) {
 			if ( pFailure == NULL ) pFailure = xrtTakeError();
 			else xrtClearError();
 			bOk = false;
 		}
 		xrtProcessDestroy(pProcess);
 	}
-	if ( !bThreadsReady ) {
-		(void)__xrtProcessRunThreadsJoin(&State);
-	}
+	__xrtProcessRunIoUnit(&State.Io);
 	xrtCancelDestroy(State.Control);
 	xrtBufferUnit(&State.Stdout.Buffer);
 	xrtBufferUnit(&State.Stderr.Buffer);
@@ -333761,6 +336096,9 @@ typedef struct xprocesspipelineinput {
 typedef struct xprocesspipelinestate {
 	xmutex Lock;
 	xcancel* Control;
+	xprocessruniowake Io;
+	double Deadline;
+	xwaitresult IoStop;
 	xprocesspipelineoptions Options;
 	xerror* Error;
 	bool Failed;
@@ -333836,24 +336174,22 @@ static int32 __xrtProcessPipelineOutput(ptr pData)
 		pPump->State->Options.StderrLimit;
 
 	while ( true ) {
-		int64 iRead = xrtProcessRead(
-			pPump->Process,
-			pPump->Stream,
-			pDataBuffer,
-			sizeof(pDataBuffer)
-		);
-		xbytesview Data;
-
-		if ( iRead == 0 ) {
+		size_t iRead;
+		xprocesspipelinestate* pState = pPump->State;
+		xwaitresult Status = __xrtProcessRunTransfer(pPump->Process, pPump->Stream,
+			pDataBuffer, NULL, sizeof(pDataBuffer), &iRead, &pState->Io, pState->Deadline);
+		if ( Status == XWAIT_ERROR ) {
+			__xrtProcessPipelineFail(pState, xrtTakeError());
 			break;
 		}
-		if ( iRead < 0 ) {
-			__xrtProcessPipelineFail(pPump->State, xrtTakeError());
-			break;
+		if ( Status == XWAIT_CLOSED || (Status == XWAIT_OK && !iRead) ) break;
+		if ( Status != XWAIT_OK ) {
+			pPump->Truncated = true;
+			__xrtProcessRunIoStopped(&pState->Lock, &pState->IoStop, pState->Control, Status);
+			if ( !iRead ) break;
 		}
-		Data.Data = pDataBuffer;
-		Data.Size = (size_t)iRead;
-		if ( (pPump->State->Options.Output != NULL) &&
+		xbytesview Data = {pDataBuffer, iRead};
+		if ( Status == XWAIT_OK && (pPump->State->Options.Output != NULL) &&
 			!pPump->State->Options.Output(
 				pPump->Stage,
 				pPump->Stream,
@@ -333880,8 +336216,11 @@ static int32 __xrtProcessPipelineOutput(ptr pData)
 			__xrtProcessPipelineFail(pPump->State, xrtTakeError());
 			break;
 		}
+		if ( Status != XWAIT_OK ) break;
 	}
-	(void)xrtProcessClose(pPump->Process, pPump->Stream);
+	if ( !xrtProcessClose(pPump->Process, pPump->Stream) ) {
+		__xrtProcessPipelineFail(pPump->State, xrtTakeError());
+	}
 	return __xrtProcessPipelineFailed(pPump->State) ? -1 : 0;
 }
 
@@ -333892,20 +336231,20 @@ static int32 __xrtProcessPipelineInput(ptr pData)
 {
 	xprocesspipelineinput* pInput = (xprocesspipelineinput*)pData;
 
+	xprocesspipelinestate* pState = pInput->State;
 	while ( pInput->Written < pInput->Input.Size ) {
-		int64 iWrite = xrtProcessWrite(
-			pInput->Process,
-			pInput->Input.Data + pInput->Written,
-			pInput->Input.Size - pInput->Written
-		);
-
-		if ( iWrite <= 0 ) {
-			xrtClearError();
-			break;
-		}
-		pInput->Written += (size_t)iWrite;
+		size_t iWrite;
+		xwaitresult Status = __xrtProcessRunTransfer(pInput->Process, XPROCESS_STDIN,
+			NULL, pInput->Input.Data + pInput->Written, pInput->Input.Size - pInput->Written,
+			&iWrite, &pState->Io, pState->Deadline);
+		pInput->Written += iWrite;
+		if ( Status == XWAIT_ERROR ) __xrtProcessPipelineFail(pState, xrtTakeError());
+		else __xrtProcessRunIoStopped(&pState->Lock, &pState->IoStop, pState->Control, Status);
+		if ( Status != XWAIT_OK ) break;
 	}
-	(void)xrtProcessClose(pInput->Process, XPROCESS_STDIN);
+	if ( !xrtProcessClose(pInput->Process, XPROCESS_STDIN) ) {
+		__xrtProcessPipelineFail(pState, xrtTakeError());
+	}
 	return 0;
 }
 
@@ -334039,22 +336378,9 @@ static bool __xrtProcessPipelineThreadsJoin(
 {
 	bool bOk = true;
 
-	if ( pInput->Thread != NULL ) {
-		if ( xrtThreadWait(pInput->Thread) != XWAIT_OK ) {
-			bOk = false;
-		}
-		xrtThreadDestroy(pInput->Thread);
-		pInput->Thread = NULL;
-	}
+	if ( !__xrtProcessRunJoinPump(&pInput->Thread) ) bOk = false;
 	for ( size_t i = 0u; i < iPumpCount; i++ ) {
-		if ( pPumps[i].Thread == NULL ) {
-			continue;
-		}
-		if ( xrtThreadWait(pPumps[i].Thread) != XWAIT_OK ) {
-			bOk = false;
-		}
-		xrtThreadDestroy(pPumps[i].Thread);
-		pPumps[i].Thread = NULL;
+		if ( !__xrtProcessRunJoinPump(&pPumps[i].Thread) ) bOk = false;
 	}
 	return bOk;
 }
@@ -334178,6 +336504,9 @@ XRT_API bool xrtProcessPipeline(
 		);
 		return false;
 	}
+	if ( !__xrtProcessRunValidateWait(Options.Timeout, Options.StopGrace, "pipeline.config") ) {
+		return false;
+	}
 	for ( size_t i = 0u; i < iStageCount; i++ ) {
 		if ( pStages[i].Terminal ) {
 			__xrtProcessErrorSet(
@@ -334195,15 +336524,19 @@ XRT_API bool xrtProcessPipeline(
 		return true;
 	}
 
+	if ( !__xrtProcessRunDeadline(Options.Timeout, &iStart, &Limit) ) {
+		return false;
+	}
 	memset(&State, 0, sizeof(State));
 	memset(&Input, 0, sizeof(Input));
 	State.Options = Options;
+	State.Deadline = Limit;
 	if ( !xrtMutexInit(&State.Lock) ) {
 		goto cleanup;
 	}
 	bLockReady = true;
 	State.Control = xrtCancelChild(Options.Cancel);
-	if ( State.Control == NULL ) {
+	if ( State.Control == NULL || !__xrtProcessRunIoInit(&State.Io, State.Control) ) {
 		goto cleanup;
 	}
 	iPumpCount = iStageCount + 1u;
@@ -334242,10 +336575,6 @@ XRT_API bool xrtProcessPipeline(
 		}
 	}
 
-	Limit = __xrtWaitAfter(Options.Timeout);
-	if ( !__xrtWaitValid(Limit) || Options.StopGrace < 0 ) { return false; }
-	iStart = xrtTimer();
-	if (!isfinite(iStart)) return false;
 	for ( size_t i = 0u; i < iStageCount; i++ ) {
 		xprocessconfig Config = pStages[i];
 
@@ -334269,7 +336598,7 @@ XRT_API bool xrtProcessPipeline(
 		if ( Config.Stderr.Mode != XPROCESS_IO_MERGE ) {
 			Config.Stderr.Mode = XPROCESS_IO_PIPE;
 		}
-		pProcesses[i] = xrtProcessSpawn(&Config);
+		pProcesses[i] = __xrtProcessSpawnCapture(&Config);
 		if ( pProcesses[i] == NULL ) {
 			__xrtProcessPipelineFail(&State, xrtTakeError());
 			goto stop_failed;
@@ -334342,6 +336671,7 @@ XRT_API bool xrtProcessPipeline(
 		}
 	}
 	if ( Wait != XWAIT_OK ) {
+		__xrtProcessRunIoStopped(&State.Lock, &State.IoStop, State.Control, Wait);
 		if ( !__xrtProcessPipelineStopAll(
 			pProcesses,
 			iStageCount,
@@ -334380,13 +336710,15 @@ XRT_API bool xrtProcessPipeline(
 		NULL
 	);
 	pResult->StdoutTruncated = pPumps[0].Truncated;
-	pResult->Wait = __xrtProcessPipelineFailed(&State) ? XWAIT_ERROR : Wait;
+	pResult->Wait = __xrtProcessPipelineFailed(&State) ? XWAIT_ERROR : State.IoStop;
 	pResult->Duration = __xrtWaitElapsedMs(iStart);
 	pStageResults = NULL;
 	bOk = !__xrtProcessPipelineFailed(&State);
 	goto cleanup;
 
 stop_failed:
+	/* No later stage can acquire these ends after a partial setup failure. */
+	for ( size_t i = 0u; i + 1u < iStageCount; ++i ) __xrtProcessPipeClose(&pPipes[i]);
 	(void)__xrtProcessPipelineStopAll(
 		pProcesses,
 		iStageCount,
@@ -334422,7 +336754,7 @@ cleanup:
 			/* Exit publication precedes the private waiter's last reference
 			 * and context retirement. A synchronous collector must join it,
 			 * just as ProcessRun does; public ProcessWait remains unchanged. */
-			if ( xrtThreadWait(pProcesses[i]->Waiter) != XWAIT_OK ) {
+			if ( !__xrtProcessRunWaitThread(pProcesses[i]->Waiter) ) {
 				if ( pFailure == NULL ) pFailure = xrtTakeError();
 				else xrtClearError();
 				bOk = false;
@@ -334439,6 +336771,7 @@ cleanup:
 	xrtFree(pPumps);
 	xrtFree(pProcesses);
 	xrtFree(pPipes);
+	__xrtProcessRunIoUnit(&State.Io);
 	xrtCancelDestroy(State.Control);
 	xrtErrorFree(State.Error);
 	if ( bLockReady ) {

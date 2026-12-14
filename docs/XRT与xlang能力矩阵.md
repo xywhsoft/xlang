@@ -4,12 +4,12 @@
 
 ## 契约结论
 
-- XRT 核心公共函数：3516。
-- xruntime 产品公共函数：3981，其中扩展自有 465。
-- 低层能力：3981 个函数全部进入 TCC 符号面，可通过显式 `extern "xrt..."` 使用。
+- XRT 核心公共函数：3577。
+- xruntime 产品公共函数：4046，其中扩展自有 469。
+- 低层能力：4046 个函数全部进入 TCC 符号面，可通过显式 `extern "xrt..."` 使用。
 - 头文件内联辅助函数单独记录于 `headerInlineReferences`，不增加外部符号数量；未声明的新引用仍报错。
 - 显式扩展产品的 42 项 API 引用单列于 `externalProductReferences`，核对真实公共声明、提供方和指定使用方，不增加核心 API／符号或延期数量；引用不代表功能验收。
-- 语言内核或标准库已直接使用：2640 个函数。其余 1341 个保留为低层能力，不视为功能丢失。
+- 语言内核或标准库已直接使用：2648 个函数。其余 1398 个保留为低层能力，不视为功能丢失。
 - 已迁出核心但尚待扩展库适配的旧引用：0，仅包含 xhttp=0、xws=0、xregex=0。
 
 逐 API 详情可执行 `python tools/gen_xrt_xlang_matrix.py --report build/reports/xrt_xlang_api_matrix.json` 生成。
@@ -57,12 +57,14 @@
 | xrt | `include/xrt/http_te.h` | 10 | 5 | 5 |
 | xrt | `include/xrt/http_trailer.h` | 6 | 6 | 0 |
 | xrt | `include/xrt/http_upgrade.h` | 10 | 5 | 5 |
+| xrt | `include/xrt/int128.h` | 35 | 0 | 35 |
 | xrt | `include/xrt/io.h` | 46 | 35 | 11 |
 | xrt | `include/xrt/json.h` | 31 | 28 | 3 |
 | xrt | `include/xrt/jsonl.h` | 12 | 11 | 1 |
 | xrt | `include/xrt/list.h` | 28 | 0 | 28 |
 | xrt | `include/xrt/logger.h` | 91 | 65 | 26 |
-| xrt | `include/xrt/map.h` | 62 | 17 | 45 |
+| xrt | `include/xrt/long_currency.h` | 15 | 0 | 15 |
+| xrt | `include/xrt/map.h` | 62 | 21 | 41 |
 | xrt | `include/xrt/math.h` | 20 | 19 | 1 |
 | xrt | `include/xrt/memory.h` | 20 | 6 | 14 |
 | xrt | `include/xrt/memory_debug.h` | 11 | 3 | 8 |
@@ -100,7 +102,7 @@
 | xrt | `include/xrt/time.h` | 57 | 43 | 14 |
 | xrt | `include/xrt/tls.h` | 140 | 9 | 131 |
 | xrt | `include/xrt/tls_client.h` | 14 | 13 | 1 |
-| xrt | `include/xrt/tls_client_auth.h` | 3 | 0 | 3 |
+| xrt | `include/xrt/tls_client_auth.h` | 5 | 0 | 5 |
 | xrt | `include/xrt/tls_identity.h` | 13 | 5 | 8 |
 | xrt | `include/xrt/tls_resume.h` | 7 | 6 | 1 |
 | xrt | `include/xrt/tls_server.h` | 10 | 10 | 0 |
@@ -108,21 +110,21 @@
 | xrt | `include/xrt/tls_stream.h` | 111 | 72 | 39 |
 | xrt | `include/xrt/tls_verify.h` | 18 | 9 | 9 |
 | xrt | `include/xrt/udp.h` | 95 | 72 | 23 |
-| xrt | `include/xrt/value.h` | 170 | 141 | 29 |
+| xrt | `include/xrt/value.h` | 176 | 141 | 35 |
 | xrt | `include/xrt/vfs.h` | 31 | 23 | 8 |
 | xrt | `include/xrt/websocket.h` | 57 | 34 | 23 |
 | xrt | `include/xrt/websocket_stream.h` | 57 | 35 | 22 |
 | xrt | `include/xrt/websocket_upgrade.h` | 9 | 9 | 0 |
 | xrt | `include/xrt/x509.h` | 96 | 84 | 12 |
 | xrt | `include/xrt/xid.h` | 11 | 8 | 3 |
-| xrt | `include/xrt/xlon.h` | 37 | 35 | 2 |
+| xrt | `include/xrt/xlon.h` | 40 | 35 | 5 |
 | xrt | `include/xrt/xlonl.h` | 12 | 11 | 1 |
 | xruntime | `extlibs/xruntime/include/xrt/runtime_call.h` | 26 | 26 | 0 |
 | xruntime | `extlibs/xruntime/include/xrt/runtime_convert.h` | 6 | 6 | 0 |
 | xruntime | `extlibs/xruntime/include/xrt/runtime_field.h` | 44 | 44 | 0 |
 | xruntime | `extlibs/xruntime/include/xrt/runtime_object.h` | 20 | 20 | 0 |
 | xruntime | `extlibs/xruntime/include/xrt/runtime_object_graph.h` | 9 | 0 | 9 |
-| xruntime | `extlibs/xruntime/include/xrt/runtime_type.h` | 60 | 60 | 0 |
+| xruntime | `extlibs/xruntime/include/xrt/runtime_type.h` | 64 | 64 | 0 |
 | xruntime | `extlibs/xruntime/include/xrt/runtime_type_future.h` | 1 | 1 | 0 |
 | xruntime | `extlibs/xruntime/include/xrt/runtime_type_string.h` | 2 | 2 | 0 |
 | xruntime | `extlibs/xruntime/include/xrt/runtime_value.h` | 28 | 28 | 0 |
@@ -146,7 +148,7 @@
 | `extlibs/xruntime/include/xrt/runtime_field.h` | DynamicFields and class dynamic-field storage | language-type | direct | 44 | 27 | `test/cases/xruntime_dynamic_fields.xl` |
 | `extlibs/xruntime/include/xrt/runtime_object.h` | class instance identity, payload, and weak ownership | kernel | direct | 20 | 11 | `test/cases/weak_class_lifecycle.xl`, `test/cases/weak_async_lifecycle.xl`, `test/cases/async_class_receiver_lifetime.xl` |
 | `extlibs/xruntime/include/xrt/runtime_object_graph.h` | custom runtime object graph traversal | explicit-low-level | public-extern | 9 | 0 | `docs/xruntime语言桥接契约.md` |
-| `extlibs/xruntime/include/xrt/runtime_type.h` | type identity, descriptors, registry, and protocols | kernel | direct | 60 | 27 | `test/cases/cgen_runtime_type_baseline.xl` |
+| `extlibs/xruntime/include/xrt/runtime_type.h` | type identity, descriptors, registry, and protocols | kernel | direct | 64 | 27 | `test/cases/cgen_runtime_type_baseline.xl` |
 | `extlibs/xruntime/include/xrt/runtime_type_future.h` | future<T> runtime type identity | kernel | direct | 1 | 1 | `test/cases/cgen_future_task_wait.xl` |
 | `extlibs/xruntime/include/xrt/runtime_type_string.h` | stable language type names | kernel | direct | 2 | 2 | `test/cases/cgen_runtime_type_baseline.xl` |
 | `extlibs/xruntime/include/xrt/runtime_value.h` | var lifecycle, boxing, comparison, and cloning | kernel | direct | 28 | 15 | `test/cases/runtime_var_type_storage_matrix.xl` |
