@@ -1,0 +1,582 @@
+{
+  "schema": 1,
+  "date": "2026-12-15",
+  "status": "installed",
+  "scope": "Local XGE, 3D, XUI, Document, Document UI, Windows IDE and help. Existing Windows and Linux x64 configurations.",
+  "externalPublishPerformed": false,
+  "xlang": {
+    "bindings": "912b01dec819133f09991ad12e90586eca9ba55b",
+    "tests": "1c08de49e10f7e3275772ef5eaa7b9b988a36e97",
+    "priorWidgetBindings": "f362a4e24fe77c56b5ec0c8ba9d976902fefd531",
+    "version": "0.8.0"
+  },
+  "upstream": {
+    "head": "68ed1e1e6dbdd006217fb429bbe99ba787c33110",
+    "remoteMaster": "014cefc70fab6caa80a1d59f1859c2fc0d9f543b",
+    "localCommits": [
+      "68ed1e1e build(xge): include XRT process, SHA-256 and hex modules in the public desktop runtime",
+      "4a0444b4 deps(xrt): sync verified 6e188edb snapshot with Windows process group cleanup",
+      "09ec7c48 feat(xui): integrate versioned CodeEdit inlays and viewport ranges with current wrap and IME layouts"
+    ],
+    "files": 3667,
+    "profiles": 10,
+    "contracts": 397,
+    "installedFiles": 4891,
+    "verifiedRollbackFiles": 94
+  },
+  "build": {
+    "source": "D:/GIT/xge",
+    "sourceManifest": {
+      "path": "F:/CodexBuilds/xlang-xge-20261215/inputs.json",
+      "sha256": "c7f46ed5c3ce7e6d57638a05477ba21b43e0f1d347d3a71fa720a3b06badf760",
+      "bytes": 448169
+    },
+    "patch": {
+      "path": "F:/CodexBuilds/xlang-xge-20261215/working.patch",
+      "sha256": "974eccbeff9fe8d4d3602b7c569c0546ca48d6ff0a825c312b7afdf8e4c264da",
+      "bytes": 4449
+    },
+    "workingChanges": [
+      "src/xge/particle/xge_particle_io.c"
+    ],
+    "windowsOverlay": "The isolated extension build copy includes objbase.h under _WIN32 before xge_core.c. No upstream changes.",
+    "defines": [
+      "XGE_ENABLE_3D=1",
+      "--host-xrt for dynamic libraries",
+      "direct host XRT references for static archives",
+      "--debug or --debug-api for Debug",
+      "XGE_ENABLE_EGL=1 for Linux EGL"
+    ],
+    "packageVersion": "3.0.0",
+    "abiVersion": "2",
+    "xrtImplementationInput": "1157ed36aca39ad5f175e557ced01747741eac6ba269c433a6e29f5f4a64c437",
+    "xrtDeclarationsInput": "8b6ce78797501ee79b6f7d8abeea676cb1644f069d90e908dc9c64c2fbeca1fc",
+    "hostXrt": "The source XRT header used to select host symbols matches the xlang source and the desktop build. Language packages use the installed compiler runtime. The compiler SDK headers were preserved. The Linux declaration header differs only in the number formatter feature guard, with identical function signatures. No private host XRT was shipped."
+  },
+  "desktop": {
+    "path": "release/win_x64/xge.dll",
+    "sha256": "dce94855d563b55da55dc71f540400759dc9685dae47012441bed9c9d68fbe88",
+    "symbols": 5580,
+    "matched": 16,
+    "dependencies": [
+      "DWrite.dll",
+      "GDI32.dll",
+      "IMM32.dll",
+      "KERNEL32.dll",
+      "msvcrt.dll",
+      "ole32.dll",
+      "OLEAUT32.dll",
+      "SHELL32.dll",
+      "USER32.dll"
+    ],
+    "abi": "a91abf1e023fa902",
+    "embeddedXrt": "6e188edbc9033cd72b2e9e3818e7a50f72705e8f",
+    "buildReceipt": {
+      "path": "dev/release-materials/provenance/xlang-ide-shared-xge-20261215.json",
+      "sha256": "d850c27305765f76da0393f0e3a542524658f109676eb4a7528a7a443a313278",
+      "bytes": 4316
+    }
+  },
+  "headers": {
+    "counts": {
+      "functions": 5967,
+      "types": 1113,
+      "constants": 1867,
+      "enums": 40,
+      "enumConstants": 316,
+      "functionMacros": 7,
+      "callableFields": 197,
+      "parseErrors": 0
+    },
+    "sha256": {
+      "xge.h": "310eb764f0faa4c5f11813fe2080f7728e95bd3d9a46089a18a7d1b2ab0ebc6c",
+      "xui.h": "d6f463eee098d0dccc1e4b909af60a8c466c7deb118fed7c3b5152d2f7d5cebd",
+      "xui_document.h": "f23e7c415452dae69221af423c0ac18fe88e3b9a1577a9c23ddcf27c30e5fc27",
+      "xui_document_ui.h": "88dde459708afe5ed3990d87845e0b9e9d3933beb5feef252b29e7ed64adb534"
+    },
+    "priorDelta": {
+      "functions": {
+        "added": [
+          "xgeShapeExGetSvgPathSize",
+          "xuiCodeEditOpenFindWithOptions",
+          "xuiContextXgeClearSurface",
+          "xuiContextXgeCreateSurfaceRGBA",
+          "xuiContextXgeDrawSurface",
+          "xuiContextXgeLoadFont",
+          "xuiCreateXge",
+          "xuiSplitLayoutGetDividerLimits",
+          "xuiSplitLayoutSetDividerPosition",
+          "xuiTableViewClearMergeSpans",
+          "xuiTableViewSetMergeSpans",
+          "xuiTerminalSetScrollPosition",
+          "xuiToastCreatePreviewWidget",
+          "xuiTreeViewHitTest"
+        ],
+        "removed": [],
+        "modified": []
+      },
+      "types": {
+        "added": [
+          "xui_table_view_merge_span_t"
+        ],
+        "removed": [],
+        "modified": [
+          "xui_text_id_t"
+        ]
+      },
+      "constants": {
+        "added": [
+          "XGE_EVENT_MOUSE_CANCEL",
+          "XUI_CACHE_DRAW_UNCACHED",
+          "XUI_CHART_SYMBOL_NONE",
+          "XUI_HAS_TOAST_PREVIEW_WIDGET",
+          "XUI_LAYOUT_MANUAL_FILL",
+          "XUI_TERMINAL_HAS_SCROLL_POSITION",
+          "XUI_TREE_VIEW_HIT_CHECKBOX",
+          "XUI_TREE_VIEW_HIT_EXPANDER",
+          "XUI_TREE_VIEW_HIT_NONE",
+          "XUI_TREE_VIEW_HIT_ROW"
+        ],
+        "removed": [],
+        "modified": []
+      }
+    },
+    "bindings": {
+      "xgeShapeExGetSvgPathSize": "xge.Shape.getSvgPathSize",
+      "xuiCreateXge": "xui.create",
+      "xuiContextXgeLoadFont": "xui.Context.loadFont",
+      "xuiContextXgeCreateSurfaceRGBA": "xui.Context.createSurfaceRGBA",
+      "xuiContextXgeClearSurface": "xui.Context.clearSurface",
+      "xuiContextXgeDrawSurface": "xui.Context.drawSurface",
+      "xuiCodeEditApplyInlayHints": "xui.CodeEdit.applyInlayHints",
+      "xuiCodeEditOpenFindWithOptions": "xui.CodeEdit.openFindWithOptions",
+      "xuiCodeEditGetVisibleLineRanges": "xui.CodeEdit.copyVisibleLineRanges",
+      "xuiTerminalSetScrollPosition": "xui.Terminal.setScrollPosition",
+      "xuiSplitLayoutGetDividerLimits": "xui.SplitLayout.getDividerLimits",
+      "xuiSplitLayoutSetDividerPosition": "xui.SplitLayout.setDividerPosition",
+      "xuiToastCreatePreviewWidget": "xui.Context.toastPreviewWidget",
+      "xuiTreeViewHitTest": "xui.TreeView.hitTest",
+      "xuiTableViewSetMergeSpans": "xui.TableView.setMergeSpans",
+      "xuiTableViewClearMergeSpans": "xui.TableView.clearMergeSpans"
+    },
+    "verifiedConstants": {
+      "XGE_EVENT_MOUSE_CANCEL": 27,
+      "XUI_LAYOUT_MANUAL_FILL": 8,
+      "XUI_TERMINAL_HAS_SCROLL_POSITION": 1,
+      "XUI_TREE_VIEW_HIT_NONE": 0,
+      "XUI_TREE_VIEW_HIT_ROW": 1,
+      "XUI_TREE_VIEW_HIT_EXPANDER": 2,
+      "XUI_TREE_VIEW_HIT_CHECKBOX": 3,
+      "XUI_TR_FILE_UP_ONE_LEVEL": 113,
+      "XUI_TR_FILE_REFRESH": 114,
+      "XUI_TR_COUNT": 115
+    },
+    "records": "xui_table_view_merge_span_t maps to TableViewMergeSpan. xui_code_inlay_hint_t is constructed from offset and label arrays with iSize. No callback ABI change."
+  },
+  "packages": {
+    "linux-debug-host": {
+      "path": "linux_x64/profiles/xge-debug/host",
+      "files": 490,
+      "sha256": "b6e922b7e98dcd307a10e95a25b339164a616570436982ea881e5eebb7ace492",
+      "nativeSha256": "addb7db92b9964769dfbc46c4a6c874cf6833a08784597081be5780751a04bb5",
+      "manifestSha256": "3d39891f5d6d279a48bad965659565848f418be6aa7f6bb15d3ce88973e04d98",
+      "features": 99,
+      "xrtModules": 38,
+      "xrtSymbols": 226,
+      "reportSha256": "ab8e10bf807bf0fb87eb4a9091ed112e880373b91e2dd4edb91c462d1e033e1c",
+      "abi": "UINT64_C(0xd542fac3c9a550dc)",
+      "runtimeDependencies": [
+        "libm.so.6",
+        "libX11.so.6",
+        "libXi.so.6",
+        "libXcursor.so.1",
+        "libGL.so.1",
+        "libc.so.6",
+        "ld-linux-x86-64.so.2"
+      ],
+      "verifiedNewSymbols": 16
+    },
+    "linux-debug-static": {
+      "path": "linux_x64/profiles/xge-debug/static",
+      "files": 489,
+      "sha256": "e581d63734c9a9a0705159d3ff6e6070f9760c0ef0bb48a85428d236e1efa2f9",
+      "nativeSha256": "4bb24a2fcf54c8f58b7915df48ea78be1b985d028e1ac1634e8acbddc40e3a64",
+      "manifestSha256": "3bfeca7ebb07ae875002352739a71bfb94a984721c52da616c7ce4b3e9054c81",
+      "features": 99,
+      "xrtModules": 38,
+      "xrtSymbols": 225,
+      "reportSha256": "13a8f6aa6def8c3274f43d7628b6e7fbf6ecdd99f94deef37d7da0c3477e4f17",
+      "abi": "UINT64_C(0x2fbb6a3d56c880fe)",
+      "runtimeDependencies": [],
+      "verifiedNewSymbols": 16
+    },
+    "linux-egl-host": {
+      "path": "linux_x64/profiles/xge-egl/host",
+      "files": 483,
+      "sha256": "4a490dd66533247db46381b834d1e8b26e83d2b4720864da3366655b93468161",
+      "nativeSha256": "43d28281bbce882d705b121271ad6b62da4f204bec579accc24bfd15ddd8af25",
+      "manifestSha256": "0bb0d926407092a1923e3dd19157d0f62048550ac4b946d01804ebc5380862ca",
+      "features": 99,
+      "xrtModules": 38,
+      "xrtSymbols": 226,
+      "reportSha256": "a79ed060fc0b0d973c7b0eef3a24c0882fccc710d85a33a5a885a5b35324bc88",
+      "abi": "UINT64_C(0x97716636addf38c9)",
+      "runtimeDependencies": [
+        "libm.so.6",
+        "libEGL.so.1",
+        "libX11.so.6",
+        "libXi.so.6",
+        "libXcursor.so.1",
+        "libGL.so.1",
+        "libc.so.6",
+        "ld-linux-x86-64.so.2"
+      ],
+      "verifiedNewSymbols": 16
+    },
+    "linux-egl-static": {
+      "path": "linux_x64/profiles/xge-egl/static",
+      "files": 482,
+      "sha256": "d31e1823aeda157f2c4c8be4a4e087941d5445f11d2e19a472d9910479b9d7ce",
+      "nativeSha256": "7b6c7995110264c9db9f9c6e18e2303a1f8bf2b28d53468a02d0db5081fe7bc5",
+      "manifestSha256": "4fb3fca58ab2cc0bd1f8ee6920a18a123050987111cfdd1a514d6f0b09c5f2d7",
+      "features": 99,
+      "xrtModules": 38,
+      "xrtSymbols": 225,
+      "reportSha256": "18ee062b3172e17fe5ab2326919319fd42e2205178c25d5dd6122f47f3f2b911",
+      "abi": "UINT64_C(0xef8d13d73c0cff5d)",
+      "runtimeDependencies": [],
+      "verifiedNewSymbols": 16
+    },
+    "linux-host": {
+      "path": "linux_x64/extlibs",
+      "files": 483,
+      "sha256": "d7d74cae97c8059cdf33e4619b80227636b2e2c770217a4217fcfc12a59087fe",
+      "nativeSha256": "58c1b71739d0ad0e1e7359249965f832a1ef4111c73a0adc4c2e3b8bae810a19",
+      "manifestSha256": "a5acfea6126bc62ee751e93e342612ace70d15fadcc0734c7ee01a1ab068d7cd",
+      "features": 98,
+      "xrtModules": 38,
+      "xrtSymbols": 226,
+      "reportSha256": "16c36284f13d9e286a00e711efe35e9b96ef9bcb937300c95a6eb16bcc8e7e22",
+      "abi": "UINT64_C(0xb848d7e2559b7151)",
+      "runtimeDependencies": [
+        "libm.so.6",
+        "libX11.so.6",
+        "libXi.so.6",
+        "libXcursor.so.1",
+        "libGL.so.1",
+        "libc.so.6",
+        "ld-linux-x86-64.so.2"
+      ],
+      "verifiedNewSymbols": 16
+    },
+    "linux-static": {
+      "path": "linux_x64/static/xge3/packages",
+      "files": 482,
+      "sha256": "551c67bf4dbfabb00e42553aaea03f5b08d3a5a4d0b137b00d31edbdcdd50ad6",
+      "nativeSha256": "069f72cbca44a3c9ba068fed19e6bf8d9eb600b0b2abe3edca495cac89cee91b",
+      "manifestSha256": "1c5124b7b6bdf00a713bd4d109a5f8a7bbadf3cabc6bd23dcfcf364d6b9d6feb",
+      "features": 98,
+      "xrtModules": 38,
+      "xrtSymbols": 225,
+      "reportSha256": "f01ca6037c1d7b1242c54cb723eb9adb53928ae8ca514970640849a7cb8710da",
+      "abi": "UINT64_C(0x3574a7a16c815d69)",
+      "runtimeDependencies": [],
+      "verifiedNewSymbols": 16
+    },
+    "win-debug-host": {
+      "path": "win_x64/profiles/xge-debug/host",
+      "files": 490,
+      "sha256": "f062c8531cdce9b093c44b8b7f4306ec43d0f716f495b27e5bce33a39c220b58",
+      "nativeSha256": "1ad5746294f78f4082afd5cc4d4e95cc2f136e1f082490a4d7fb0a662a6c6fc1",
+      "manifestSha256": "ad5fec2334e98c2a226003c980f8df64acb12c3843c3eb82305b429362bb5d06",
+      "features": 99,
+      "xrtModules": 38,
+      "xrtSymbols": 228,
+      "reportSha256": "036d1ce70f61508ffb879a8ab299e0abcc833e91fcdb3a29819102db581f1c3f",
+      "abi": "UINT64_C(0xa35b234752de2622)",
+      "runtimeDependencies": [
+        "DWrite.dll",
+        "GDI32.dll",
+        "IMM32.dll",
+        "KERNEL32.dll",
+        "msvcrt.dll",
+        "ole32.dll",
+        "OLEAUT32.dll",
+        "SHELL32.dll",
+        "USER32.dll"
+      ],
+      "verifiedNewSymbols": 16
+    },
+    "win-debug-static": {
+      "path": "win_x64/profiles/xge-debug/static",
+      "files": 508,
+      "sha256": "397abe12b3166e80c127c38e1979cfcd6b43a22b88b19e4965902ebf14f2437c",
+      "nativeSha256": "ef841400f18a340f9d86cfa212cc172988b9997c6cb74b185362b4ab8ffd9896",
+      "manifestSha256": "ae0310bb91fee86cf773ed0dd89ce63c28d1a5959f53855cefe8c28ead18340f",
+      "features": 99,
+      "xrtModules": 38,
+      "xrtSymbols": 227,
+      "reportSha256": "117a0fee79b48990a53c58e6daee07beb61c61cfa4dd4cb114f8301627d48d87",
+      "abi": "UINT64_C(0x9360a93db45480af)",
+      "runtimeDependencies": [],
+      "verifiedNewSymbols": 16
+    },
+    "win-host": {
+      "path": "win_x64/extlibs",
+      "files": 483,
+      "sha256": "41ec012e3006646dae10e8434abd63d60617aeecaa8c7bed213f73a09cd53dc7",
+      "nativeSha256": "bb3f677a67382ee134e70e159a29402faf6f26b6bcd24591fdc7d7016a4779eb",
+      "manifestSha256": "9b1635b33af0206f221475acfeb93430eacf121a2fc52c38aa427cd13e646c31",
+      "features": 98,
+      "xrtModules": 38,
+      "xrtSymbols": 228,
+      "reportSha256": "ea15c65004cf4a6689779cbcd58213f4458c1617915d6e72b38ff1430f9cb9fc",
+      "abi": "UINT64_C(0xa3eaf67fc5092e88)",
+      "runtimeDependencies": [
+        "DWrite.dll",
+        "GDI32.dll",
+        "IMM32.dll",
+        "KERNEL32.dll",
+        "msvcrt.dll",
+        "ole32.dll",
+        "OLEAUT32.dll",
+        "SHELL32.dll",
+        "USER32.dll"
+      ],
+      "verifiedNewSymbols": 16
+    },
+    "win-static": {
+      "path": "win_x64/static/xge3/packages",
+      "files": 501,
+      "sha256": "b20aa58931678998eb3e624532782f4a1bb3fd83fc22f44690d1c874386eebe3",
+      "nativeSha256": "1ea9069b6dc7b2c424ada82c17cd8f09f9ccab4658dce3a2feead536d3be10af",
+      "manifestSha256": "07dddbb9234bfa7cd65e7861fe822568947210b3fb4f18dade8118a24577e590",
+      "features": 98,
+      "xrtModules": 38,
+      "xrtSymbols": 227,
+      "reportSha256": "f7b4aa75f5214442895793455bb202f765e5af8b666981e9c2eb88e0c58363ba",
+      "abi": "UINT64_C(0xba06d822b4692ea0)",
+      "runtimeDependencies": [],
+      "verifiedNewSymbols": 16
+    }
+  },
+  "platforms": {
+    "win_x64": {
+      "runtime": {
+        "xl.exe": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+        "xl.dll": "9c08c761f0d0d9f720a0c967ab00f0e4ffc537bd83769d3ef4768fd042b33650",
+        "xlc.dll": "f38b325f71c93811913bd04b2c53e9a7f49170264b53f7d7a11895d4400474df",
+        "xlangs.exe": "ea98461f76884649ee89e8ea804a317f12a2d49d2d0b36d2851b824aaeaa82b7",
+        "xlang_ide.exe": "b50c646ae8bc9ef277a1781323f711f0ee7483109033a0f144d28434e0182f85",
+        "include/xrt_decl.h": "8b6ce78797501ee79b6f7d8abeea676cb1644f069d90e908dc9c64c2fbeca1fc",
+        "include/xrt.h": "de2141bd90ac867c505945d6d191642dc591a7481a68016a53f3225e5981c875"
+      },
+      "preInstall": [
+        "jit.default",
+        "dynamic.default",
+        "static.default",
+        "jit.debug",
+        "dynamic.debug",
+        "static.debug"
+      ],
+      "postInstall": [
+        "jit.default",
+        "dynamic.default",
+        "static.default",
+        "jit.debug",
+        "dynamic.debug",
+        "static.debug",
+        "auto.default"
+      ],
+      "backendTests": [
+        "jit.default",
+        "dynamic.default",
+        "static.default"
+      ],
+      "exampleChecks": 56,
+      "examples": [
+        "headless_frame.xl",
+        "async_image.xl",
+        "code_edit_line_margin.xl",
+        "custom_proxy_rgba.xl",
+        "document_exports.xl",
+        "document_ui_headless.xl",
+        "node_user_data.xl",
+        "offscreen_context.xl"
+      ],
+      "games": 9,
+      "gameChecks": 36,
+      "controlScenes": 57,
+      "codeEditExampleExit": 0
+    },
+    "linux_x64": {
+      "runtime": {
+        "xl": "6cc64e6d69a2733d71188df86af338a3360100b61124655d10a9fbf546123ab8",
+        "libxl.so": "87b6ffbd416d5fd32acc4eac631dd4c1f8c8921326a17f2a28a98bf6a692709d",
+        "libxlc.so": "5891fd71fbd0e61400520c6b3d8ea07f67b370bf7f3579530ca755a86500474b",
+        "include/xrt_decl.h": "47069dd1f04ef6bfce34b7955beece0f895d94db273da43da2ec46b20b2a030a",
+        "include/xrt.h": "de2141bd90ac867c505945d6d191642dc591a7481a68016a53f3225e5981c875"
+      },
+      "preInstall": [
+        "jit.default",
+        "dynamic.default",
+        "static.default",
+        "jit.debug",
+        "dynamic.debug",
+        "static.debug",
+        "jit.egl",
+        "dynamic.egl",
+        "static.egl"
+      ],
+      "postInstall": [
+        "jit.default",
+        "dynamic.default",
+        "static.default",
+        "jit.debug",
+        "dynamic.debug",
+        "static.debug",
+        "jit.egl",
+        "dynamic.egl",
+        "static.egl",
+        "auto.default"
+      ],
+      "backendTests": [
+        "jit.default",
+        "dynamic.default",
+        "static.default"
+      ],
+      "exampleChecks": 56,
+      "examples": [
+        "headless_frame.xl",
+        "async_image.xl",
+        "code_edit_line_margin.xl",
+        "custom_proxy_rgba.xl",
+        "document_exports.xl",
+        "document_ui_headless.xl",
+        "node_user_data.xl",
+        "mesh_geometry.xl"
+      ],
+      "games": 9,
+      "gameChecks": 36,
+      "controlScenes": 57,
+      "codeEditExampleExit": 0,
+      "eglExampleChecks": 14
+    }
+  },
+  "checks": {
+    "merge": "C desktop and xlang verified empty lists, callback restoration, clipping, row-major precedence, refresh and rollback. Both programs emitted XUI_XGE_SDK_SYNC_OK.",
+    "backend": "SVG length, default XGE context, TTF loading, terminal scrolling, surface clear, draw, frame end and resource closure.",
+    "nativeCodeEdit": {
+      "inlay": 0,
+      "viewport": 0,
+      "main": 0,
+      "gutter": 0,
+      "copy_scroll": 0,
+      "selection_reentry": 0,
+      "accessible_text": 0,
+      "accessible_text--line-units": 0,
+      "accessible_text--cold-line": 0,
+      "accessible_text--bounded": 0
+    },
+    "languageServer": {
+      "hints": "PASS inlay hints over stdio (9 cases)",
+      "bindings": "PASS multi-result inlay completion 40 scenarios",
+      "types": "PASS inlay type labels completion 32 scenarios",
+      "parameters": "PASS literal argument inlay completion 44 scenarios"
+    },
+    "form": {
+      "executable": {
+        "path": "D:/GIT/x-lang/release/win_x64/xlang_ide.exe",
+        "bytes": 5254262,
+        "sha256": "b50c646ae8bc9ef277a1781323f711f0ee7483109033a0f144d28434e0182f85"
+      },
+      "evidence": {
+        "path": "F:/CodexBuilds/xlang-xge-20261215/f5-compiler2/result.json",
+        "sha256": "838ce331e067696817480b870b25eeb874505a97dbd416b9d436187b454dcfd9",
+        "bytes": 1243
+      },
+      "output": "FORM_F5_NATIVE_CODE_EDIT",
+      "link": "automatic static",
+      "preview": {
+        "path": "F:/CodexBuilds/xlang-xge-20261215/f5-compiler2/preview.png",
+        "sha256": "e8780352b213ad9d14c276bde1ddb30edaf394aff2ccef9eb6327d5c516f92ee",
+        "bytes": 29350
+      }
+    }
+  },
+  "catalog": {
+    "compiler": {
+      "sourceRevision": "e7195dfd905a95ff6b22eac09aef7b2d94d5e7f0",
+      "compilerFiles": {
+        "xl.exe": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+        "xl.dll": "9c08c761f0d0d9f720a0c967ab00f0e4ffc537bd83769d3ef4768fd042b33650",
+        "xlc.dll": "f38b325f71c93811913bd04b2c53e9a7f49170264b53f7d7a11895d4400474df"
+      },
+      "releaseReportSha256": "39a1b462cea27bbe7abae21de0eed6ae19387c4f4c3135667ba679cce2b0e297",
+      "sourceFilesSha256": "c716337175bc84dcb43fa043bc05e1f0c1530035f3664d2fd54d3e6cd0e9e382",
+      "scope": "Installed compiler products and local declaration inputs. Source revision is the base of a modified checkout."
+    },
+    "catalogSha256": "e5b2ac84fa6b3736c87efb3b8d52a73129713dfc762f3099fffae57d0921ff56",
+    "sources": 700,
+    "publicApi": {
+      "functions": 831,
+      "constants": 202,
+      "types": 407,
+      "members": 3834
+    },
+    "entries": 25205,
+    "documents": 163,
+    "added": {
+      "applyInlayHints": [
+        "xui.CodeEdit.applyInlayHints(c_uint version, array<c_int> offsets, array<string> labels, int size=-1)"
+      ],
+      "copyVisibleLineRanges": [
+        "xui.CodeEdit.copyVisibleLineRanges(Buffer? output=null) as (c_int,c_uint)"
+      ],
+      "setMergeSpans": [
+        "xui.TableView.setMergeSpans(array<TableViewMergeSpan> spans, int size=-1)"
+      ],
+      "clearMergeSpans": [
+        "xui.TableView.clearMergeSpans()"
+      ],
+      "getDividerLimits": [
+        "xui.SplitLayout.getDividerLimits(c_int divider) as (c_float,c_float)"
+      ],
+      "toastPreviewWidget": [
+        "xui.Context.toastPreviewWidget() as Widget"
+      ],
+      "openFindWithOptions": [
+        "xui.CodeEdit.openFindWithOptions(c_int replaceMode, string query, c_uint flags=0, c_int start=-1, c_int rangeStart=0, c_int rangeEnd=-1, c_int maxResults=0, string replacement=\"\") as c_int"
+      ]
+    }
+  },
+  "notes": [
+    "Initial F5 reported input invalidation. A retry ran the program but exceeded the IDE diagnostic wait limit. Fresh bounded projects passed F5 and standalone preview, including a repeat with the latest Windows compiler.",
+    "The Windows compiler changed during validation. Regenerated the catalog and repeated the Windows qualification with the final product hashes above.",
+    "The installed catalog checks cover compiler products, public API, extension inputs, declaration signatures and source snapshots. The separate source-tree release check still reports differences in compiler sources relative to the base commit. No clean-source or public release certification is claimed.",
+    "Linux ran under WSL Ubuntu and Xvfb with software rendering. X11 defaulted to 96 DPI. EGL sample tests used the surfaceless platform."
+  ],
+  "evidence": {
+    "path": "F:/CodexBuilds/xlang-xge-20261215/evidence-sha256.json",
+    "sha256": "f4f53f32d15d32a43bfc9f1e21041ac6c2a2287240512b4b7699f828a7e11708",
+    "bytes": 10232
+  },
+  "rollback": {
+    "previousPackages": {
+      "path": "dev/release-materials/provenance/xge-014cefc7-20261214.json",
+      "sha256": "7c715f526afa579ba7467c55b3f8fa5017a057296e6cfcb41057ca9f5720cf48",
+      "bytes": 12850
+    },
+    "filePlan": {
+      "path": "F:/CodexBuilds/xlang-xge-20261215/plan.json",
+      "sha256": "0f08156172ca70544d517cf47307dc8b190f9704d73abfbf7c7f8e93ca90cb0b",
+      "bytes": 21954
+    },
+    "backups": "F:/CodexBuilds/xlang-xge-20261215/previous-packages",
+    "catalogTransactions": [
+      "\\\\?\\D:\\GIT\\x-lang\\ide\\build\\catalog-publications\\53d21068f2d13196361f92f8c9b972f44142e50d3d8c6599de2d2e73445df6da\\transaction-78c1c3d933fa49eeb7fa4d6ad3ec82e5",
+      "\\\\?\\D:\\GIT\\x-lang\\ide\\build\\catalog-publications\\53d21068f2d13196361f92f8c9b972f44142e50d3d8c6599de2d2e73445df6da\\transaction-e60669d19c474cee961b85ec7d20b002"
+    ],
+    "rule": "Check current hashes against the to fields, check backup hashes against from, then restore matched files and the prior catalog pair together. Preserve any intervening edits."
+  }
+}

@@ -8105,6 +8105,19 @@
     },
     "externalPublishPerformed": false
   },
+  "xgeExtensionPackages20261215": {
+    "status": "installed",
+    "receipt": {
+      "path": "dev/release-materials/provenance/xge-xui-68ed1e1e-20261215.json",
+      "sha256": "77f38379ed939ddd7938fd18aa7c2de5311305c17b9a9e3a6c7b69c2ef25b8e6",
+      "bytes": 23606
+    },
+    "xgeBaseRevision": "68ed1e1e6dbdd006217fb429bbe99ba787c33110",
+    "scope": "Supersedes the earlier local Windows and Linux graphics packages and Windows command catalog. The IDE uses the public desktop XGE build from this source revision.",
+    "profiles": 10,
+    "catalogSha256": "e5b2ac84fa6b3736c87efb3b8d52a73129713dfc762f3099fffae57d0921ff56",
+    "externalPublishPerformed": false
+  },
   "xgeExtensionPackages20261214": {
     "status": "installed",
     "receipt": {
