@@ -2,6 +2,8 @@
 
 import re
 
+from inventory_xrt_extlibs import statements
+
 
 def single(rows):
     entry, = rows
@@ -10,10 +12,24 @@ def single(rows):
 
 def field_name(field):
     callback = re.search(r"\(\s*\*\s*(\w+)\s*\)", field)
-    match = callback or re.search(r"(\w+)(?:\[[^\]]+\])?$", field)
+    match = callback or re.search(r"(\w+)(?:\s*\[[^\]]+\])*$", field)
     if not match:
         raise ValueError(f"unsupported field: {field}")
     return match[1]
+
+
+def field_names(declarations):
+    """Enumerate all declarators without splitting callback parameters or bounds."""
+    for field in declarations:
+        # Anonymous aggregates promote their members into the containing
+        # record. A named union instead contributes its single field name.
+        anonymous = re.fullmatch(r"(?:union|struct)\s*\{(.*)\}", field, re.S)
+        if anonymous:
+            body = anonymous[1]
+            yield from field_names(body[a:b].strip() for a, b in statements(body, ";"))
+            continue
+        for left, right in statements(field, ","):
+            yield field_name(field[left:right].strip())
 
 
 def declaration_probe(data, constants, *, include, api):
@@ -79,8 +95,7 @@ def declaration_probe(data, constants, *, include, api):
                     lines.append(f"SAME((long long){key}, {constants[key]});")
         else:
             lines.append(definition)
-            for field in record["fieldDeclarations"]:
-                key = field_name(field)
+            for key in field_names(record["fieldDeclarations"]):
                 lines.append(f"SAME(offsetof({name}, {key}), offsetof({expected}, {key}));")
                 lines.append(f"TYPE(__typeof__((({name}*)0)->{key}), __typeof__((({expected}*)0)->{key}));")
         lines.append(f"SAME(sizeof({name}), sizeof({expected}));")

@@ -3,7 +3,7 @@ import subprocess
 import unittest
 
 from inventory_xrt_extlibs import inventory
-from xrt_declaration_probe import declaration_probe
+from xrt_declaration_probe import declaration_probe, field_names
 
 
 SOURCE = """typedef struct xpart xpart;
@@ -24,6 +24,26 @@ class DeclarationProbeTests(unittest.TestCase):
     def test_api_marker(self):
         with self.assertRaisesRegex(ValueError, "unexpected API marker"):
             self.probe(SOURCE.replace("XRT_API", "OTHER_API"))
+
+    def test_grouped_fields_keep_nested_commas(self):
+        fields = ["int *First, Next[BOUND(1, 2)]", "void (*Ready)(int, int), (*Done)(int, int)"]
+        self.assertEqual(list(field_names(fields)), ["First", "Next", "Ready", "Done"])
+
+    def test_promoted_members_and_multidimensional_array(self):
+        fields = ["union { int A, B; unsigned char Raw[2][4]; }", "union { int X, Y; } As",
+                  "unsigned char Data[N] [M][K]"]
+        self.assertEqual(list(field_names(fields)), ["A", "B", "Raw", "As", "Data"])
+
+    @unittest.skipUnless(shutil.which("gcc"), "requires GCC")
+    def test_swapped_middle_fields_same_size(self):
+        source = "typedef struct info { int Total, Idle, Busy, Pending; } info;\n"
+        probe = declaration_probe(inventory(source), {}, include=source.replace("Idle, Busy", "Busy, Idle"),
+                                  api="XRT_API")
+        proc = subprocess.run(["gcc", "-std=gnu11", "-Werror", "-fsyntax-only", "-x", "c", "-"],
+                              input=probe, text=True, capture_output=True, timeout=30)
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("static assertion failed", proc.stderr)
+        self.assertIn("offsetof(info, Idle)", proc.stderr)
 
     @unittest.skipUnless(shutil.which("gcc"), "requires GCC")
     def test_tag_before_later_typedef(self):

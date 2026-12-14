@@ -1,0 +1,235 @@
+{
+  "previous": "c15d9793ad857fa6f34e2627d08074aac6de1479",
+  "reviewed": "cfeac8be96145f51d1982844878803a0ccb560ff",
+  "currentCore": {
+    "path": "config/modules.json",
+    "sha256": "d1f2fefa4502182aca099c05c13081375404ed5b0131e4f53cecaf4a865069e9"
+  },
+  "previousCore": {
+    "path": "config/modules.json",
+    "sha256": "7d81f805f8ca3ca4ca4d5fad99284cc41599d22cc8cb9d0afc3bbd82cbc67034"
+  },
+  "products": {
+    "xacme": {
+      "declarations": 49,
+      "members": 49,
+      "sharedType": 0,
+      "current": "2c56253170e3007f6dc2035289ae3adcfcfea93239043af2a6f7ad7e6dd8bea6",
+      "baseline": "8419a7ed15541a86bb9abd5ef29f5b6af8a1a9bdf8fce6efda8d31fb674c4ac5"
+    },
+    "xcron": {
+      "declarations": 14,
+      "members": 14,
+      "sharedType": 0,
+      "current": "414b300fd83bbf0e3b7165817400597cd05cb7835c74734dd4eda79eafa37144",
+      "baseline": "01fd3836a4ad5c1293bca46f5f1bca66f26ecb9218e411168152e35d9e429c97"
+    },
+    "xhttp": {
+      "declarations": 516,
+      "members": 516,
+      "sharedType": 0,
+      "current": "de03a12ec0ab47a9931eb1dfd1a69742115169591f151d22cbbe63570ea7252b",
+      "baseline": "68bc42468761a0c76fec6cb19beaaa4d1837eb26f9c2d3197cacd383d481b3a3"
+    },
+    "xhttp-client": {
+      "declarations": 145,
+      "members": 145,
+      "sharedType": 0,
+      "current": "3dcc185c9585d42543440f12e52aca6344f19ae158cd27e3c1f2c7706e914166",
+      "baseline": "64377746d858117e2f04584acd2b2b2459ff9fd1f820b36f3848a3b9003e7468"
+    },
+    "xhttp-policy": {
+      "declarations": 206,
+      "members": 206,
+      "sharedType": 0,
+      "current": "9d783e74ee120cbf5c8d9b5ed8f927127e156bcf4ece34c18dd3b969b5a96493",
+      "baseline": "0510b480770f636f5cedea62463e8175ee14ed1b31a37db8e27ad4b5bf383848"
+    },
+    "xhttp-server": {
+      "declarations": 111,
+      "members": 111,
+      "sharedType": 0,
+      "current": "27603597e9faf5fc2f7f32b9f4de339fc2ab1b994e370d47d2a0683428c1a008",
+      "baseline": "b409f921268d9c73cc64c42300ab060c52d0db17d9ccbc31a6fd5bed54dd01fc"
+    },
+    "ximap": {
+      "declarations": 117,
+      "members": 117,
+      "sharedType": 0,
+      "current": "a7dc08accdb33c1dcd4f4739fc73c1891eb865428cfc4865437bd854ceeff5dd",
+      "baseline": "99b4e95c348d159b36c309b3baa7e82a70824a8fc8691750fa4de10461182ea4"
+    },
+    "xjwt": {
+      "declarations": 12,
+      "members": 12,
+      "sharedType": 0,
+      "current": "ff277625b1aca15927f606a5e6f4694ee22cf7465c4a27639b05df618e66bc52",
+      "baseline": "6715fc7fc031460ffe5f2c97f406d70acdce41894c8590455de9358df879a459"
+    },
+    "xllm": {
+      "declarations": 224,
+      "members": 224,
+      "sharedType": 0,
+      "current": "a0c6423ec716bd7c61065a38a8781348c7fa3c98ab2f91cd7a4ce28f5936596a",
+      "baseline": "d1c799a94dde32266d10241330af6d8c3015bb0b38aff8cc6c724279c477ef37"
+    },
+    "xllm-session": {
+      "declarations": 135,
+      "members": 140,
+      "sharedType": 3,
+      "current": "12104595227551e3fcfb8281223390b9dd946c837b13216b40d1f314f973bb6d",
+      "baseline": "f8d3545c77a271d77cadc99b9dd17b6106d1d2972e97f1e3193e29d6deb12e4a"
+    },
+    "xmail": {
+      "declarations": 145,
+      "members": 145,
+      "sharedType": 0,
+      "current": "8b91e90edb1540449d6ad7e82213990fbf4cd5081fa5ab33a9a79fe46e859196",
+      "baseline": "837e95230ccfeca59247cd897397d2f475ee43633dc736b4df10daa4429d26b6"
+    },
+    "xmqtt": {
+      "declarations": 407,
+      "members": 632,
+      "sharedType": 107,
+      "current": "78a4464d120cc988d281b9dbdef7d5b14e4f78294bf720ec3b07bc2ad383fcc2",
+      "baseline": "f0244fb3903826d504d288cd33d68675e8aa1864e715c85241c7f27590f874bc"
+    },
+    "xoauth2": {
+      "declarations": 32,
+      "members": 32,
+      "sharedType": 0,
+      "current": "a29a4e7d2f8d8c4d1ab64b980b1486af06ae337de4b035f610077f76fac7c6d4",
+      "baseline": "75b5518dc944d2c51397fd53ba3b977abc3552500f5bbe3af340f82af7b3a1ff"
+    },
+    "xpop3": {
+      "declarations": 23,
+      "members": 23,
+      "sharedType": 0,
+      "current": "834650d82bfe3512867261e5f883bedc6cab33e21cfbe6a72f289969f957294d",
+      "baseline": "8e035575eaa924882bc32ab758eb5003f61a658ba9d7217ab1b77cba7102e711"
+    },
+    "xredis": {
+      "declarations": 387,
+      "members": 568,
+      "sharedType": 74,
+      "current": "001252980bfffb104a368812db094f85beb962d3ff6cb82f2ee5c5efab788fc2",
+      "baseline": "0b1f6bb25fe2d49c5a48bc9f2e7119c8570541a05ebb87351ff8feb59c545ecc"
+    },
+    "xrpc": {
+      "declarations": 93,
+      "members": 170,
+      "sharedType": 26,
+      "current": "3c3e0d4dd76c9707f2cb6059e138d585f658eada87ff884fb71913b7be5dfc61",
+      "baseline": "fbf2c7e9ec34d7437b3a801d6c8f3fcc241b79bef76ebabd8239db4c08d72a9b"
+    },
+    "xrudp": {
+      "declarations": 348,
+      "members": 504,
+      "sharedType": 76,
+      "current": "866c4b6c058b612a2ed2b7e76e5542d7729c042057f37f0e0fb7a780a653f4e6",
+      "baseline": "2e8dc05df0e431d8be0a34bd3807eceac4a80fee54ea55afe4ac614c3d205c34"
+    },
+    "xsmtp": {
+      "declarations": 31,
+      "members": 31,
+      "sharedType": 0,
+      "current": "f459bbbe6754293d1bb6f2efc8633277fa10552a64bd9f60d2928a9fe99d3dbb",
+      "baseline": "9025a1e1227af2c7e26ac80e3c4d72c066b628361d9963b8bf987026d3284d5e"
+    },
+    "xssh": {
+      "declarations": 669,
+      "members": 669,
+      "sharedType": 0,
+      "current": "8920edbb1d374568494db4e91aab3da70609183688f16ed59c7515ddf92e17d0",
+      "baseline": "33709f50668e6185ab915a0d94018f627d05ced80272ddd561a79048653d534c"
+    },
+    "xtp": {
+      "declarations": 133,
+      "members": 208,
+      "sharedType": 33,
+      "current": "76ed4abf6f1f21913e6068078c35077618eff9c4ced8b02a594191af0271ab6c",
+      "baseline": "fcdd6263c51989a7fc2257b38f4ec88c707d19eb7e978774c69fe3914e4b65fe"
+    },
+    "xwork": {
+      "declarations": 605,
+      "members": 605,
+      "sharedType": 0,
+      "current": "91ec98ff0c50feebf79e4e221f4c70876965e651f49906a7db3893b17e9b96be",
+      "baseline": "a25741884e05a5cacd36123d5e512025f5c2b6f0c38518b154fd1e6c26fb4b85"
+    },
+    "xws": {
+      "declarations": 30,
+      "members": 30,
+      "sharedType": 0,
+      "current": "c280feec249a9cccc7aa074cc83942a065d71c41ba626981b776a0f58d6bdbbb",
+      "baseline": "50882efe809e69a67984c4cf8287a5e2e9c35bc598b76bd015522dbf9bf95774"
+    },
+    "xws-client": {
+      "declarations": 9,
+      "members": 9,
+      "sharedType": 0,
+      "current": "1177509ef1974953bcc5f6fe5d4abecb695c6d521533dacd6e99049e91fde27b",
+      "baseline": "c53bef68efe0df454dcd109a70f95ac46a1770c50cb6aedae9305ed95ee54b80"
+    },
+    "xws-group": {
+      "declarations": 3,
+      "members": 3,
+      "sharedType": 0,
+      "current": "53488c35ec94f5b5e212a226ce8294510d5581d0e272a05a49a6a4bb0c69a386",
+      "baseline": "f1304de9fa7dcadd71978b2572ce76040573c2c4112d5c162e1b5f0630ff88b4"
+    },
+    "xws-server": {
+      "declarations": 19,
+      "members": 19,
+      "sharedType": 0,
+      "current": "d122d858c8fe9c7fbfc88eb37ad43f30825b7d3775aec69955ca9af28a58cbef",
+      "baseline": "52649c35bbbee32a68614e4983ac737da158078de0fe76761dc93e740eefdcb1"
+    }
+  },
+  "scope": "Inventory before preprocessing. Counts include all record variants. No cross-platform compilation implied.",
+  "format": "xlang-xrt-field-inventory-1",
+  "basis": "Recomputed all 25 inventories from the upstream declaration headers. Corresponding product trees, manifests, dependencies, headers and licenses match. Only the revision and core module manifest differ in the snapshot. No new core SDK tested.",
+  "totals": {
+    "declarations": 4463,
+    "members": 5182,
+    "sharedType": 319
+  },
+  "counts": "Declarations count semicolon-delimited record entries. Members count each C declarator and promoted anonymous member. Named aggregate members count once. SharedType counts entries yielding multiple members.",
+  "inputs": {
+    "tools/xrt_declaration_probe.py": "b70545092c6432179d79b665da6deff777be38f28475f20d4626d966a1b5d5a3",
+    "tools/test_xrt_declaration_probe.py": "d7cf6ba91986d84d2d661b0aa149228757e090b52b3c449e582c09f4408ef22f",
+    "tools/inventory_xrt_extlibs.py": "85f76770f41613c64e7f6fe244373f4f11106d6dcbc43df83e5c014af97b5434",
+    "tools/snapshot_xrt_extlibs.py": "3b51aefbae18f8de5e0b68b4377fa64fc40cf9fa69d92ec0a75ae8f74de522d0",
+    "dev/extlibs/xrt-integration/upstream.json": "0eb31f6196fc2f63314e28df308d91f89efb180f0c81002b42de1c8f201ff90d",
+    "dev/extlibs/xrt-integration/declarations.json": "91b05dd0f85001661dd45ce052033a45a39844bf9a6bcab23a115b7af5add75d"
+  },
+  "evidence": {
+    "root": "E:\\xlang-acceptance\\xredis-pool-20261214",
+    "scriptSha256": "259289c648f454058a9a2504c62f12e4436d8ce9cfa285f890eb4302e737da67",
+    "inventorySha256": "b8bcff9b36f02d264277ab1813475d922ad0d45cf29eea2a0f78c4cbe0f1935d",
+    "detail": "all-25",
+    "tool": "groups.py",
+    "results": {
+      "win": {
+        "suites": [
+          "test_inventory_xrt_extlibs",
+          "test_xrt_declaration_probe",
+          "test_check_xmail_products",
+          "test_check_xhttp_server_surface"
+        ],
+        "tests": 34,
+        "logSha256": "0d9949645dc6715c216b49f7dc35b9ce64634acf02018857ddf52a5285cb1536"
+      },
+      "linux": {
+        "suites": [
+          "test_inventory_xrt_extlibs",
+          "test_xrt_declaration_probe",
+          "test_check_xmail_products",
+          "test_check_xhttp_server_surface"
+        ],
+        "tests": 34,
+        "logSha256": "3089523ce7fc7572a5168818cdaa31a758f7dfc90dd40adaa3e67deed566d913"
+      }
+    }
+  }
+}
