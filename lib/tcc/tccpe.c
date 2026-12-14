@@ -1311,11 +1311,12 @@ static int pe_section_class(Section *s)
 
 static int pe_assign_addresses (struct pe_info *pe)
 {
-    int i, k, n, c, nbs;
+    int i, k, c, nbs, next[sec_last + 1] = {0};
     ADDR3264 addr;
     int *sec_order, *sec_cls;
     struct section_info *si;
     Section *s;
+    Section **tail = NULL;
     TCCState *s1 = pe->s1;
 
     if (PE_DLL == pe->type || pe->tls_directory ||
@@ -1326,17 +1327,21 @@ static int pe_assign_addresses (struct pe_info *pe)
     nbs = s1->nb_sections;
     sec_order = tcc_mallocz(2 * sizeof (int) * nbs);
     sec_cls = sec_order + nbs;
-    for (i = 1; i < nbs; ++i) {
-        s = s1->sections[i];
-        k = pe_section_class(s);
-        for (n = i; n > 1 && k < (c = sec_cls[n - 1]); --n)
-            sec_cls[n] = c, sec_order[n] = sec_order[n - 1];
-        sec_cls[n] = k, sec_order[n] = i;
+    /* Stable counting sort. GCC archives can supply tens of thousands of
+       function/data sections, and their input order within a class matters. */
+    for (i = 1; i < nbs; ++i)
+        ++next[sec_cls[i] = pe_section_class(s1->sections[i])];
+    for (i = 1, k = 0; k <= sec_last; ++k) {
+        c = next[k];
+        next[k] = i;
+        i += c;
     }
+    for (i = 1; i < nbs; ++i)
+        sec_order[next[sec_cls[i]]++] = i;
     si = NULL;
     addr = pe->imagebase + 1;
 
-    for (i = 1; (c = sec_cls[i]) < sec_last; ++i) {
+    for (i = 1; i < nbs && (c = sec_cls[sec_order[i]]) < sec_last; ++i) {
         s = s1->sections[sec_order[i]];
 
         if (PE_MERGE_DATA && c == sec_bss)
@@ -1368,6 +1373,7 @@ static int pe_assign_addresses (struct pe_info *pe)
             goto add_section;
 
         si = tcc_mallocz(sizeof *si);
+        tail = &si->sec;
         dynarray_add(&pe->sec_info, &pe->sec_count, si);
 
         pstrcpy(si->name, sizeof si->name,
@@ -1394,10 +1400,9 @@ add_section:
         addr += s->data_offset;
         si->sh_size = addr - si->sh_addr;
         if (s->sh_type != SHT_NOBITS) {
-            Section **ps = &si->sec;
-            while (*ps)
-                ps = &(*ps)->prev;
-            *ps = s, s->prev = NULL;
+            *tail = s;
+            tail = &s->prev;
+            *tail = NULL;
             si->data_size = si->sh_size;
         }
         //printf("%08x %05x %08x %s\n", si->sh_addr, si->sh_size, si->pe_flags, s->name);
