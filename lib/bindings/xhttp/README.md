@@ -424,7 +424,9 @@ xl run lib/bindings/xhttp/examples/read_sse_in_chunks.xl
 
 `tools/stage_xhttp_native.py` 使用匹配 SDK 生成静态归档与动态库。Windows 和 Linux 的候选均公开 605 个所选原生函数。动态库另外公开一个绑定入口，经匹配的 ABI 见证使用宿主 XRT 的分配器、错误槽、并发、HTTP、Base64、压缩、Unicode 和安全随机原语。静态归档直接使用宿主符号。动态调用经过宿主 XRT 函数指针分发，部分 SDK 内联辅助函数中的宿主调用使用本地转发函数。
 
-Windows 静态归档通过包内的格式化入口使用最终编译器的 C99 `vsnprintf`。独立 AOT 已验证默认端口和大于 32 位的 `Content-Length`。
+默认打包时，GCC 把适配代码和各自的初始化入口预编译进归档。独立程序使用 `native/static/libxhttp_native.a`。JIT 和显式动态链接使用 `native/libxhttp_adapters.a` 搭配动态库。两种组合均保留宿主 XRT 的分配器和错误处理。请用目标平台的同版 SDK 重新生成整包，避免单独替换某个归档。需要对照源码编译或适配其他工具链时，可在打包时指定 `--source-adapters`。
+
+Windows 静态归档通过包内的格式化入口使用最终编译器的 C99 `vsnprintf`。该入口保留为 `windows_static_stdio.c`，交给最终编译器处理。独立 AOT 已验证默认端口和大于 32 位的 `Content-Length`。
 
 交换阶段沿用同一二进制中五组各 20,000 次的 C 对照。准备 GET 并创建、关闭交换为手写 C 的 1.95–2.34 倍，每个样本多 40,001 次堆分配。完整内存往返涵盖请求头输出、发送确认、定长响应解析及响应所有权移交，为 2.13–2.38 倍，每个样本多 80,001 次分配。两边都复制待发送片段时为 2.58–3.85 倍，每个样本多两次分配。C 直接借用片段的对照单独记录。xlang 返回独立字节，每个样本多 20,001 次分配。 [HTTP/1 交换候选回执](../../../dev/release-materials/provenance/xrt-xhttp-exchange-candidate-20261205.json)
 

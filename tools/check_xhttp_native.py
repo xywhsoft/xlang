@@ -14,25 +14,35 @@ from check_xjwt import binary_imports, run, sha256
 ENGINE_NAMES = {"xl.dll", "xlc.dll", "libxl.so", "libxlc.so"}
 
 
-def check(xl, out, timeout):
+def check(xl, out, timeout, selected=None):
     out.mkdir(parents=True)
     windows = os.name == "nt"
     env = dict(os.environ)
     env.pop("XLANG_PACKAGE_PATH", None)
     package = xl.parent / "extlibs/xhttp"
     manifest = json.loads((package / "xlang.package.json").read_bytes())
-    provider = (package / manifest["links"][0]).resolve()
+    provider = (package / manifest["loadlibs"][0]).resolve()
     variant = package / manifest["native"]["variants"]["static"]
     static = json.loads(variant.read_bytes())
     archive = (variant.parent / static["links"][0]).resolve()
     if sha256(archive) != static["native"]["sha256"] or sha256(provider) != manifest["native"]["sha256"]:
         raise ValueError("the xhttp native artifacts differ from their manifests")
+    adapters = (package / "native/libxhttp_adapters.a").resolve()
+    products = [provider, archive]
+    if not manifest["artifact"]["cSources"]:
+        if adapters not in [(package / name).resolve() for name in manifest["links"]]:
+            raise ValueError("the dynamic package has no adapter archive")
+        if list((package / "native").glob("*.c")):
+            raise ValueError("precompiled xhttp still ships adapter sources")
+        if static["artifact"]["cSources"] != (["windows_static_stdio.c"] if windows else []):
+            raise ValueError("unexpected static adapter sources")
+        products.append(adapters)
     test = PACKAGE / "test"
     examples = package / "examples"
     includes = ["--inc-path", test, "--inc-path", package / "include"]
     execute = partial(run, timeout=timeout)
     report = {"compiler": execute([xl, "--version"], out, env), "xlSha256": sha256(xl),
-              "nativeArtifacts": {path.name: sha256(path) for path in (provider, archive)},
+              "nativeArtifacts": {path.name: sha256(path) for path in products},
               "cases": {}}
     cases = {
         "headers-language": (test / "headers_language_contract.xl", [], "xhttp owned headers and language negotiation passed"),
@@ -155,7 +165,11 @@ def check(xl, out, timeout):
         "host-contract": (test / "native_binding_contract.xl", [test / "native_binding_peer.c"],
                           "xhttp ABI refusal and intact resident allocator passed"),
     }
+    if selected and set(selected) - cases.keys():
+        raise ValueError(f"unknown xhttp cases {set(selected) - cases.keys()}")
     for name, (source, helpers, expected) in cases.items():
+        if selected and name not in selected:
+            continue
         case = {"jit": {}, "standalone": {}}
         report["cases"][name] = case
         for mode in ("auto", "dynamic"):
@@ -175,6 +189,14 @@ def check(xl, out, timeout):
                     Path(item["path"]).resolve() == dependency and item.get("sha256", "").lower() == sha256(dependency)
                     for item in compiled["files"]):
                 raise ValueError(f"{name} {mode} did not use the matched xhttp artifact")
+            if adapters in products:
+                files = {Path(entry["path"]).resolve(): entry.get("sha256", "").lower()
+                         for entry in compiled["files"]}
+                if (mode == "dynamic") != (adapters in files) or (
+                        mode == "dynamic" and files[adapters] != sha256(adapters)):
+                    raise ValueError(f"{name} {mode} selected an incorrect adapter archive")
+                if any(p.suffix == ".c" and p.parent == (package / "native").resolve() for p in files):
+                    raise ValueError(f"{name} {mode} recompiled xhttp adapters")
             imports = binary_imports(binary, directory, env, execute)
             if ENGINE_NAMES.intersection(item.lower() for item in imports) or (provider.name in imports) != (mode == "dynamic"):
                 raise ValueError(f"{name} {mode} has unexpected imports {imports}")
@@ -186,7 +208,7 @@ def check(xl, out, timeout):
             case["standalone"][mode] = {"inputsSha256": sha256(inputs), "binarySha256": sha256(binary),
                                         "imports": imports, "stdout": execute([binary], directory, active, expected)}
         print(f"xhttp {name} qualified", flush=True)
-    (out / "report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+        (out / "report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
 
 
 def main():
@@ -194,8 +216,9 @@ def main():
     parser.add_argument("--xl", required=True, type=Path)
     parser.add_argument("--out", required=True, type=Path)
     parser.add_argument("--timeout", type=int, default=120)
+    parser.add_argument("--case", action="append", help="qualify only the named case (repeatable)")
     args = parser.parse_args()
-    check(args.xl.resolve(), args.out.resolve(), args.timeout)
+    check(args.xl.resolve(), args.out.resolve(), args.timeout, args.case)
 
 
 if __name__ == "__main__":
