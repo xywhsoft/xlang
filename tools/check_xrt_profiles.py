@@ -4,6 +4,8 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import re
+import shutil
 import subprocess
 
 
@@ -45,7 +47,12 @@ def main():
         marker = "temporary files kept: "
         if marker not in log:
             raise ValueError(log)
-        saved = Path(log.split(marker)[-1].splitlines()[0])
+        saved = Path(log.split(marker)[-1].splitlines()[0]).resolve(strict=True)
+        if (saved.parent != (xl.parent / "tmp").resolve() or
+                not re.fullmatch(r"xl6_build_\d+_\d+_\d+", saved.name)):
+            raise ValueError(f"unexpected temporary directory: {saved}")
+        # Keep this invocation's --save-temps evidence with the test report.
+        saved = Path(shutil.move(saved, folder / "temps"))
         unit = saved / "xl6_xrt_impl.c"
         implementation = unit.read_text(encoding="utf-8")
         record = saved / "xl6_xrt_object.txt"
