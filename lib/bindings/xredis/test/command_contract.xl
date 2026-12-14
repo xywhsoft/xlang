@@ -1,0 +1,29 @@
+import "xredis" as redis
+
+func roundTrip(array<bytes> args, bytes expected)
+    auto size = redis.Command.size(args)
+    assert int(size) == expected.length
+    auto wire = Buffer(int(size))
+    assert wire.resize(int(size))
+    assert redis.Command.write(wire, args) == size
+    assert wire.toBytes() == expected
+end
+
+func main(...) as int
+    roundTrip([b""], b"*1\r\n$0\r\n\r\n")
+    roundTrip([b"ECHO", b""], b"*2\r\n$4\r\nECHO\r\n$0\r\n\r\n")
+    roundTrip([b"SET", b"k\x00", b"\xff\r\n"], b"*3\r\n$3\r\nSET\r\n$2\r\nk\x00\r\n$3\r\n\xff\r\n\r\n")
+    roundTrip([b"0123456789"], b"*1\r\n$10\r\n0123456789\r\n")
+    array<bytes> args = [b"PING", b"0123456789"]
+    auto wire = Buffer(31)
+    assert wire.resize(31)
+    assert redis.Command.size(args, 200) == c_size(31)
+    assert redis.Command.write(wire, args) == c_size(31)
+    // Reuse the oversized output. The suffix must survive a shorter write.
+    assert redis.Command.size(args, 1) == c_size(14)
+    assert redis.Command.write(wire, args, 1) == c_size(14)
+    assert wire.toBytes() == b"*1\r\n$4\r\nPING\r\n$10\r\n0123456789\r\n"
+    assert args[0] == b"PING" and args[1] == b"0123456789"
+    println("xredis binary command and prefix checks passed")
+    return 0
+end

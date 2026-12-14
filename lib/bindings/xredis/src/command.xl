@@ -1,0 +1,9 @@
+export const c_int XREDIS_COMMAND_ARGUMENT = 1
+export const c_int XREDIS_COMMAND_OVERFLOW = 2
+export const c_int XREDIS_COMMAND_CAPACITY = 3
+export const c_int XREDIS_COMMAND_OVERLAP = 4
+
+export class Command
+    static extern "xl6RedisCommandSize" @header("xlang_xredis.h") @no_raise @c_array_group(0,0,1,"size_t",1) @c_array_record(0,"xbytesview") @c_array_span_field(0,"Data","Size",0,"const uint8_t*","size_t") @c_output(2,1) func size(array<bytes> arguments, int count=-1) as c_size
+    static extern "xl6RedisCommandWrite" @header("xlang_xredis.h") @no_raise @c_span(0,"void*","size_t") @c_array_group(2,1,1,"size_t",2) @c_array_record(2,"xbytesview") @c_array_span_field(2,"Data","Size",0,"const uint8_t*","size_t") @c_output(4,1) func write(Buffer output, array<bytes> arguments, int count=-1) as c_size
+end

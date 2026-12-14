@@ -94,7 +94,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 3 | `xsmtp` | `xmail` | 已核对 43 个 C 函数，依赖 25 个邮件符号。独立包和 SMTP 语言接口待接入。 |
 | 4 | `xcron` | | 表达式与日历的 9 个原生入口通过双端 JIT、独立 AOT、分配失败及成本对照。调度器的 7 个入口在隔离原型中完成双端 AOT 和 Linux JIT，Windows JIT 待解决。本地时区和旧 `crontab` 迁移待完成 |
 | 4 | `xmqtt` | | 228 个原生入口已纳入双端动态库与静态归档候选。TCP、TLS、WS 和 WSS 客户端覆盖数字地址、主机名、预设端点、会话、持久化及 MQTT 5 增强认证。自动重连支持按代租约、订阅意图和原生日志恢复。TCP、TLS、WS 和 WSS 服务端支持混合监听、原生授权、TLS 证书策略和 MQTT 5 增强认证。服务端支持离线快照恢复、保留消息在线提交、在线会话及合并事务。客户端已升级流移交以及旧 `mqtt` 迁移继续处理。历史 Inbox 恢复沿用原生离线接口 |
-| 4 | `xredis` | | 核对并替换旧 `redis` |
+| 4 | `xredis` | | 已核对 215 个原生函数。命令测长和写入两个函数通过 Windows、Linux 的源码、动态库和静态归档候选验收。回复读取、客户端、集群等 213 个接口及旧 `redis` 迁移待完成。[命令回执](../dev/release-materials/provenance/xrt-xredis-command-candidate-20261214.json) |
 | 4 | `xrpc` | | 按模块核对客户端和双向通信 |
 | 4 | `xrudp` | | 独立验证可靠传输和资源退场 |
 | 4 | `xssh` | | 升级现有源码绑定并补齐接口 |
@@ -397,6 +397,35 @@ python dev/extlibs/xrt-integration/xmail-write-output-20261214/check.py --xl $xl
 
 ```powershell
 python tools/check_xmail_bench.py --xl $xl --workload locals --linkage static --pairs 21 --warm 128 --out "$out/locals-static"
+```
+
+## Redis 命令编码
+
+[两个例子](../lib/bindings/xredis/README.md)先测量 PING 的长度，再用现有缓冲区写含零字节和换行的 SET。两者直接接收 `array<bytes>`，不扫描终止符。上游 `xredisCommandSize` 和 `xredisCommandWrite` 失败时均不提交输出，因此允许抛出原生异常。[内联适配](../lib/bindings/xredis/include/xlang_xredis.h)只把布尔状态转成 `@c_output` 所要求的整数状态。用原始布尔签名直接声明时，两端编译器都拒绝不匹配的 ABI。
+
+[检查工具](../tools/check_xredis.py)将完整的 215 个函数、123 个结构或枚举、387 个字段、18 个别名、12 个回调类型、268 个枚举值和 29 个宏与目标平台真实 C 声明比较。完整目标文件在 Windows 和 Linux 分别引用 105 和 107 个已登记的 XRT 符号。Linux 多出 `xrtNetEngineBackendInfo` 和 `xrtNetStreamSendRefs`。两个候选包仅启用命令模块，只需宿主的 `xrtSetErrorInfo`。两端已在 XRT `9d278380` 的独立源码树运行原版 `test_command`，覆盖 10,000 组随机命令、重叠、溢出和诊断分配失败。另在本地 `94d315dd` 重新生成全部 50 个扩展头，结果与 `9d278380` 一致，`xwork` 仍有两份合并头未同步。
+
+每端 3 个测试和 2 个示例均通过源码 JIT 与独立 AOT。将原生包从压缩包恢复后，每端再通过 33 项检查，含 3 项错误绑定拒绝测试。下游静态与动态共享模块都在同一进程内调用两次并卸载。另有 10 项故意更改签名、类型、布局及常量的 C 负例被拒绝。[分配失败检查](../lib/bindings/xredis/test/command_allocations.xl)中，预算 0 和 1 分别影响连续测量与写入的两次分配。失败时保留原缓冲区，解除数组固定后可重试。每种链接方式下 8 轮分配和释放各 304 次，存活对象与字节数未增长。
+
+[手写 C](../lib/bindings/xredis/bench/reference.c)与 [xlang](../lib/bindings/xredis/bench/command.xl)使用同一份原生实现、同一条 31 字节 SET 命令，输入和输出预先准备好。每个场景交替启动 21 对进程，测量首次操作和随后 1,000 次。每次检查返回长度，写入后在计时外验证所有字节。未计入进程启动、模块初始化和动态符号绑定。下表是静态、动态两种链接的中位数范围，单位为微秒。
+
+| 平台与操作 | C 首次 | xlang 首次 | C 预热 | xlang 预热 |
+| --- | ---: | ---: | ---: | ---: |
+| Windows 测长 | 0.40–0.50 | 11.70–18.40 | 0.0175–0.0231 | 2.6531–3.1556 |
+| Windows 写入 | 0.70–0.80 | 13.60–18.90 | 0.0499–0.0549 | 3.6119–4.2910 |
+| Linux 测长 | 0.20–0.30 | 2.40–4.70 | 0.0166–0.0220 | 0.8702–2.5515 |
+| Linux 写入 | 0.40–1.20 | 3.00–6.70 | 0.0514–0.0519 | 1.1388–3.2553 |
+
+手写 C 复用栈上视图。xlang 每次都要固定输入、分配和填写一张描述符表、校验边界、处理错误并清理，写入时还需借用可写范围。两端计数均显示每次比 C 多一次分配。写入数据本身只复制一次。当前未达到零额外开销。回执区分了原生候选、源码对照和旧包。旧 `redis` 的文本与二进制编码、动态回复树、完整性判断、TCP 请求及快捷命令仍有调用方，不能移除旧运行包。[完整回执及样本索引](../dev/release-materials/provenance/xrt-xredis-command-candidate-20261214.json)
+
+下面的 `$xl` 指向含匹配 SDK 的独立工具链，`$homeDir` 是它的目录，`$out` 在仓库外。安装需要空的 xredis 包位置，所有检查都使用新输出目录。性能复测时分别选择 `static` 和 `dynamic`。
+
+```powershell
+python tools/check_xredis.py --xl $xl --xrt D:/GIT/xrt --source --out "$out/source"
+python tools/stage_xredis_native.py --sdk "$homeDir/include" --host-include "$homeDir/include" --xrt D:/GIT/xrt --package-root "$homeDir/extlibs" --out "$out/build"
+python tools/check_xredis.py --xl $xl --xrt D:/GIT/xrt --out "$out/native"
+python tools/check_xrt_shared_consumer.py --xl $xl --package xredis --case command_contract --expected "xredis binary command and prefix checks passed" --out "$out/shared"
+python tools/check_xredis_bench.py --xl $xl --linkage static --pairs 21 --warm 1000 --out "$out/static"
 ```
 
 ## 验收

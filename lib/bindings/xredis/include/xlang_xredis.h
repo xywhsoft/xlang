@@ -1,0 +1,21 @@
+#ifndef XLANG_XREDIS_H
+#define XLANG_XREDIS_H
+
+#include <xrt.h>
+#define XREDIS_MODULE_XREDIS_COMMAND
+#include "../vendor/xredis.h"
+
+/* @c_output reads an int status. Widen only the bool, preserving the XRT
+ * diagnostic and the caller's original buffer. No outputs are valid on failure. */
+static inline int xl6RedisCommandSize(const xbytesview* arguments, size_t count, size_t* required)
+{
+    return xredisCommandSize(arguments, count, required);
+}
+
+static inline int xl6RedisCommandWrite(void* output, size_t capacity, const xbytesview* arguments,
+                                     size_t count, size_t* written)
+{
+    return xredisCommandWrite(output, capacity, arguments, count, written);
+}
+
+#endif

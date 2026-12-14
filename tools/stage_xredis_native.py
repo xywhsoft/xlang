@@ -1,0 +1,136 @@
+"""Stage matching static and hosted xredis command providers in a fresh package slot."""
+
+import argparse
+from copy import deepcopy
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+from tempfile import TemporaryDirectory
+
+from check_xjwt import ROOT, run, sha256
+from check_xredis import PACKAGE, audit
+from stage_xjwt_dynamic import exports_from_binary, write_text, xrt_imports
+from stage_xrt_source_package import stage
+
+
+HOSTED = PACKAGE / "hosted"
+
+
+def build(package, sdk, host_include, repository, out):
+    out.mkdir(parents=True)
+    host_header = host_include / "__xl_runtime/xl6_host_xrt.h"
+    if host_header.read_text(encoding="utf8") != (ROOT / "src/runtime/xl6_host_xrt.h").read_text(encoding="utf8"):
+        raise ValueError("stale XRT host resolver declaration")
+    checked = audit(repository, sdk, out / "audit")
+    audit_path = out / "audit/report.json"
+    manifest_path = package / "xlang.package.json"
+    manifest = json.loads(manifest_path.read_bytes())
+    native = manifest["artifact"]
+    xrt, upstream = sdk / "xrt.h", package / "vendor/xredis.h"
+    xrt_sha, xredis_sha = checked["sdkSha256"], sha256(PACKAGE / "vendor/xredis.h")
+    env = dict(os.environ)
+    windows = os.name == "nt"
+    platform = "win_x64" if windows else "linux_x64"
+    include = package / "include"
+    flags = ["-std=gnu11", "-O2", "-Wall", "-Wextra", "-Werror", "-ffunction-sections", "-fdata-sections"]
+    if not windows:
+        flags.append("-fPIC")
+    flags += [*(f"-D{name}" for name in native["xrtModules"]), "-I", sdk, "-I", include,
+              "-I", package / "native", "-I", out, "-I", host_include]
+    direct = out / "xredis-direct.o"
+    entry = package / "native/xredis.c"
+    run(["gcc", *flags, "-c", entry, "-o", direct], out, env)
+    imports = xrt_imports(direct, out, env)
+    defined = run(["nm", "-g", "--defined-only", direct], out, env)
+    exports = sorted(set(re.findall(r"^\w+\s+T\s+(xredis[A-Z]\w+)$", defined, re.M)))
+    if exports != checked["command"]["exports"] or imports != checked["command"]["resident"]:
+        raise ValueError("xredis command object differs from the checked surface")
+    if imports != ["xrtSetErrorInfo"] or native["cSources"] != ["native/xredis.c"]:
+        raise ValueError("review the changed xredis command module closure")
+    write_text(out / "xredis_slots.inc", "".join(f"XREDIS_HOST_SLOT({name})\n" for name in imports))
+    write_text(out / "xredis_redirects.h", "".join(f"#undef {name}\n#define {name} (*host_{name})\n" for name in imports))
+    write_text(include / "xredis_host_sha.h",
+               f'#define XL6_XREDIS_XRT_SHA256 "{xrt_sha}"\n#define XL6_XREDIS_SHA256 "{xredis_sha}"\n')
+    shutil.copy2(HOSTED / "contract.h", include / "xredis_host.h")
+    hosted = out / "xredis-hosted.o"
+    run(["gcc", *flags, "-c", HOSTED / "provider.c", "-o", hosted], out, env)
+    if remaining := xrt_imports(hosted, out, env):
+        raise ValueError(f"hosted xredis still references unbound XRT symbols: {remaining}")
+    image = package / "native" / ("xredis_native.dll" if windows else "libxredis_native.so")
+    shared_exports = sorted([*exports, "xl6XredisNativeBindV1"])
+    if windows:
+        table = out / "xredis.def"
+        write_text(table, f"LIBRARY {image.name}\nEXPORTS\n" + "".join(f"    {name}\n" for name in shared_exports))
+        link = [table, "-Wl,--exclude-all-symbols"]
+    else:
+        table = out / "xredis.map"
+        write_text(table, "{\n    global:\n" + "".join(f"        {name};\n" for name in shared_exports) + "    local: *;\n};\n")
+        link = [f"-Wl,-soname,{image.name}", f"-Wl,--version-script={table}", "-Wl,-z,defs"]
+    run(["gcc", "-shared", hosted, *link, "-o", image], out, env)
+    if exports_from_binary(image, out, env) != shared_exports:
+        raise ValueError("the shared image exports a different xredis ABI")
+
+    native["cSources"].remove("native/xredis.c")
+    native["xlSources"].append("src/host_bootstrap.xl")
+    shutil.copy2(HOSTED / "bootstrap.xl", package / "src/host_bootstrap.xl")
+    static = deepcopy(manifest)
+    static_dir = package / "native/static"
+    static_dir.mkdir()
+    archive = static_dir / "libxredis_native.a"
+    run(["ar", "rcs", archive, direct], out, env)
+    shutil.copy2(HOSTED / "static_bootstrap.c", static_dir / "bootstrap.c")
+    static["artifact"]["cSources"] = ["bootstrap.c"]
+    static["artifact"]["includeDirs"] = ["../../include"]
+    static["artifact"]["nativeLink"] = {"functionSections": True, "dataSections": True, "gcSections": True}
+    static["links"] = [f"./{archive.name}"]
+    static["native"] = {"linkage": "static", "platform": platform, "version": manifest["version"], "sha256": sha256(archive)}
+    variant = static_dir / "xlang.package.json"
+    write_text(variant, json.dumps(static, indent=2) + "\n")
+    native["cSources"].append("native/host_bootstrap.c")
+    native["runtimeSymbols"] = ["xl6HostXrtResolveV1"]
+    shutil.copy2(HOSTED / "bootstrap.c", package / "native/host_bootstrap.c")
+    manifest["links"] = manifest["loadlibs"] = [image.relative_to(package).as_posix()]
+    manifest["native"] = {"linkage": "dynamic", "singleton": True, "platform": platform, "version": manifest["version"],
+                          "loadName": image.name, "sha256": sha256(image),
+                          "variants": {"static": variant.relative_to(package).as_posix()}}
+    entry.unlink()
+    write_text(manifest_path, json.dumps(manifest, indent=2) + "\n")
+    if (xrt_sha, xredis_sha) != (sha256(xrt), sha256(upstream)):
+        raise ValueError("an xredis native input changed during artifact construction")
+    return {"platform": platform, "nativeCompiler": run(["gcc", "--version"], out, env).splitlines()[0],
+            "sdkSha256": xrt_sha, "upstreamSha256": xredis_sha, "exports": shared_exports, "imports": imports,
+            "auditSha256": sha256(audit_path), "contractSha256": sha256(include / "xredis_host.h"),
+            "hostHeaderSha256": sha256(host_header),
+            "archiveSha256": sha256(archive), "imageSha256": sha256(image),
+            "manifestSha256": sha256(manifest_path), "variantManifestSha256": sha256(variant)}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--sdk", required=True, type=Path)
+    parser.add_argument("--host-include", required=True, type=Path)
+    parser.add_argument("--xrt", required=True, type=Path)
+    parser.add_argument("--package-root", required=True, type=Path)
+    parser.add_argument("--out", required=True, type=Path)
+    args = parser.parse_args()
+    root, out = args.package_root.resolve(), args.out.resolve()
+    target = root / "xredis"
+    if out.exists() or out.is_relative_to(target):
+        parser.error("use a fresh native build directory outside the installed package")
+    if target.exists() or target.is_symlink():
+        parser.error("use a fresh xredis package slot")
+    root.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(prefix=".xredis-native-", dir=root) as scratch:
+        candidate = stage("xredis", Path(scratch))
+        report = build(candidate, args.sdk.resolve(), args.host_include.resolve(), args.xrt.resolve(), out)
+        if target.exists() or target.is_symlink():
+            raise FileExistsError(target)
+        candidate.rename(target)
+    write_text(out / "build.json", json.dumps(report, indent=2) + "\n")
+    print(out / "build.json")
+
+
+if __name__ == "__main__":
+    main()

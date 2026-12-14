@@ -1,0 +1,13 @@
+import "xredis" as redis
+
+func main(...) as int
+    array<bytes> args = [b"PING"]
+    auto size = redis.Command.size(args)
+    auto wire = Buffer(int(size))
+    // 容量只是预留空间。resize 设置本次可写的字节数。
+    assert wire.resize(int(size))
+    assert redis.Command.write(wire, args) == size
+    assert wire.toBytes() == b"*1\r\n$4\r\nPING\r\n"
+    println("PING", int(size))
+    return 0
+end

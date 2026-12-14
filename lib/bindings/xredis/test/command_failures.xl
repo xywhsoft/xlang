@@ -1,0 +1,43 @@
+import "xredis" as redis
+
+func main(...) as int
+    auto wire = Buffer(14)
+    assert wire.resize(14)
+    array<bytes> args = [b"PING"]
+    array<bytes> none = []
+    assert redis.Command.write(wire, args) == c_size(14)
+    auto before = wire.toBytes()
+    int rejected = 0
+    try
+        auto bad = redis.Command.size(none)
+    catch Error failure
+        assert failure.domain == "xrt.redis" and failure.code == redis.XREDIS_COMMAND_ARGUMENT
+        rejected += 1
+    end
+    try
+        auto bad = redis.Command.write(wire, args, 0)
+    catch Error failure
+        assert failure.domain == "xrt.redis" and failure.code == redis.XREDIS_COMMAND_ARGUMENT
+        rejected += 1
+    end
+    try
+        auto bad = redis.Command.size(args, -2)
+    catch Error
+        rejected += 1
+    end
+    assert rejected == 3 and wire.toBytes() == before
+    assert wire.resize(13)
+    before = wire.toBytes()
+    bool failed = false
+    try
+        auto bad = redis.Command.write(wire, args)
+    catch RangeError failure
+        failed = failure.domain == "xrt.redis" and failure.code == redis.XREDIS_COMMAND_CAPACITY and failure.message == "command output capacity is too small"
+    end
+    assert failed and wire.toBytes() == before
+    assert wire.resize(14)
+    assert redis.Command.write(wire, args) == c_size(14)
+    assert wire.toBytes() == b"*1\r\n$4\r\nPING\r\n"
+    println("xredis command errors and retry passed")
+    return 0
+end

@@ -1,0 +1,14 @@
+import "xredis" as redis
+
+extern "xredisRejectBadHost" @no_raise func rejectBadHost() as bool
+
+func main(...) as int
+    assert redis.Command.size([b"PING"]) == c_size(14)
+    assert rejectBadHost()
+    auto wire = Buffer(14)
+    assert wire.resize(14)
+    assert redis.Command.write(wire, [b"PING"]) == c_size(14)
+    assert wire.toBytes() == b"*1\r\n$4\r\nPING\r\n"
+    println("xredis provider rejected ABI and symbol mismatches")
+    return 0
+end

@@ -1,0 +1,2 @@
+extern "xl6XredisRuntimeBindV1" @header("xredis_host.h") @no_raise @c_result("status",0) func _bindXredis()
+_bindXredis()

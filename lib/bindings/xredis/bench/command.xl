@@ -1,0 +1,52 @@
+import "xredis" as redis
+
+extern "RedisHeap" struct Heap @header("reference.h")
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xredisBenchHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Heap
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+extern "xredisBenchRun" @header("reference.h") @no_raise @c_span(0,"void*","size_t") func reference(Buffer output, bool write, c_size count) as c_double
+
+func measure(bool native, bool write, int count, array<bytes> args, Buffer wire)
+    c_double elapsed = 0
+    auto before = heap()
+    if native then
+        elapsed = reference(wire, write, c_size(count))
+    else
+        auto start = now()
+        if write then
+            for i in range(count)
+                assert redis.Command.write(wire, args) == c_size(31)
+            end
+        else
+            for i in range(count)
+                assert redis.Command.size(args) == c_size(31)
+            end
+        end
+        elapsed = now() - start
+    end
+    auto after = heap()
+    assert elapsed >= 0
+    if write then
+        assert wire.toBytes() == b"*3\r\n$3\r\nSET\r\n$1\r\nk\r\n$5\r\nA\x00\r\nB\r\n"
+    end
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto opts = os.args()
+    assert opts.length == 4 and (opts[1] == "c" or opts[1] == "xlang")
+    assert opts[3] == "size" or opts[3] == "write"
+    int count = int(opts[2])
+    assert count >= 1 and count <= 1000
+    array<bytes> args = [b"SET", b"k", b"A\x00\r\nB"]
+    auto wire = Buffer(31)
+    assert wire.resize(31)
+    bool native = opts[1] == "c"
+    bool write = opts[3] == "write"
+    measure(native, write, 1, args, wire)
+    measure(native, write, count, args, wire)
+    return 0
+end

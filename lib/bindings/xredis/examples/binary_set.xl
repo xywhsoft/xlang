@@ -1,0 +1,14 @@
+import "xredis" as redis
+
+func main(...) as int
+    // 第三个参数包含零字节和换行，长度按字节计算。
+    array<bytes> args = [b"SET", b"k", b"A\x00\r\nB"]
+    auto wire = Buffer(64)
+    assert wire.resize(64)
+    auto written = redis.Command.write(wire, args)
+    // 只取本条命令写入的部分。
+    assert wire.resize(int(written))
+    assert wire.toBytes() == b"*3\r\n$3\r\nSET\r\n$1\r\nk\r\n$5\r\nA\x00\r\nB\r\n"
+    println("SET", int(written))
+    return 0
+end

@@ -1,0 +1,128 @@
+"""Build a standalone XRT extension consumer, call twice and check the modules unloaded."""
+
+import argparse
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+from check_xhttp_native import ENGINE_NAMES
+from check_xhttp_policy import artifacts
+from check_xjwt import ROOT, binary_imports, run, sha256
+
+
+LOADER = r"""
+import _ctypes
+import ctypes
+import os
+from pathlib import Path
+import sys
+
+shared = Path(sys.argv[1]).resolve()
+providers = [Path(path).resolve() for path in sys.argv[2:]]
+if sys.platform == 'win32':
+    get_module = ctypes.WinDLL('kernel32').GetModuleHandleW
+    get_module.argtypes = [ctypes.c_wchar_p]
+    get_module.restype = ctypes.c_void_p
+    def loaded(path):
+        return bool(get_module(str(path)))
+else:
+    loader = ctypes.CDLL('libdl.so.2')
+    loader.dlopen.argtypes = [ctypes.c_char_p, ctypes.c_int]
+    loader.dlopen.restype = ctypes.c_void_p
+    loader.dlclose.argtypes = [ctypes.c_void_p]
+    loader.dlclose.restype = ctypes.c_int
+    def loaded(path):
+        handle = loader.dlopen(os.fsencode(path), os.RTLD_NOW | os.RTLD_NOLOAD)
+        if handle:
+            assert loader.dlclose(handle) == 0
+        return bool(handle)
+
+assert not any(loaded(path) for path in [shared, *providers])
+artifact = ctypes.CDLL(str(shared))
+assert all(loaded(path) for path in [shared, *providers])
+for name, expected in (('exercise_xrt', 0), ('exercise_xrt', 0), ('xl_script_module_unit_checked', 1)):
+    call = getattr(artifact, name)
+    call.argtypes = []
+    call.restype = ctypes.c_int
+    assert call() == expected
+if sys.platform == 'win32':
+    retire = artifact.xl_script_runtime_retire_checked
+    retire.argtypes = []
+    retire.restype = ctypes.c_int
+    assert retire() == 1 and retire() == 1
+    _ctypes.FreeLibrary(artifact._handle)
+else:
+    _ctypes.dlclose(artifact._handle)
+assert not any(loaded(path) for path in [shared, *providers])
+print('shared consumer and selected providers physically unloaded')
+"""
+
+
+def verify(xl, out, package, case, expected):
+    source_root = ROOT / "lib/bindings" / package
+    test = source_root / "test" / (case + ".xl")
+    installed = xl.parent / "extlibs" / package
+    providers = artifacts(installed)
+    out.mkdir(parents=True)
+    entry = out / "consumer.xl"
+    program = test.read_text(encoding="utf8")
+    if program.count("func main(...) as int") != 1 or program.count("return 0") != 1:
+        raise ValueError("use a self-contained contract with one successful return")
+    entry.write_text(program.replace("func main(...) as int", 'export "exercise_xrt" func exercise() as c_int')
+                     .replace("return 0", "return c_int(0)"), encoding="utf8", newline="\n")
+    manifest = json.loads((source_root / "xlang.package.json").read_bytes())
+    sources = [*(Path(src) for src in manifest["artifact"]["xlSources"]), Path(f"vendor/{package}.h")]
+    env = dict(os.environ)
+    env.pop("XLANG_PACKAGE_PATH", None)
+    windows = os.name == "nt"
+    results = dict(compilerSha256=sha256(xl), testSha256=sha256(test), moduleSourceSha256=sha256(entry),
+                   harnessSha256=sha256(Path(__file__)), variants={})
+    for mode in ("static", "dynamic"):
+        target = out / mode
+        target.mkdir()
+        proof = target / "inputs.json"
+        image = target / ("consumer.dll" if windows else "consumer.so")
+        run([xl, "build", entry, "--shared", "--native-linkage", mode, "--input-report", proof, "-o", image],
+            target, env, timeout=360)
+        traced = json.loads(proof.read_bytes())
+        recorded = {Path(row["path"]).resolve(): row.get("sha256", "").lower() for row in traced["files"]}
+        if (not traced["complete"] or traced.get("XLANG_PACKAGE_PATH")
+                or recorded.get(providers[mode]) != sha256(providers[mode])
+                or recorded.get(entry) != sha256(entry)
+                or any(recorded.get(installed / path) != sha256(source_root / path) for path in sources)):
+            raise ValueError(f"unexpected {mode} shared inputs")
+        imports = binary_imports(image, target, env, run)
+        names = {lib.lower() for lib in imports}
+        provider = providers["dynamic"]
+        if ENGINE_NAMES.intersection(names) or (provider.name.lower() in names) != (mode == "dynamic"):
+            raise ValueError(f"unexpected {mode} shared imports: {imports}")
+        active = dict(env)
+        deps = []
+        if mode == "dynamic":
+            shutil.copy2(provider, target)
+            deps.append(target / provider.name)
+            if not windows:
+                active["LD_LIBRARY_PATH"] = str(target)
+        output = run([sys.executable, "-I", "-c", LOADER, image, *deps], target, active, timeout=180)
+        if sorted(output.splitlines()) != sorted([expected, expected, "shared consumer and selected providers physically unloaded"]):
+            raise ValueError(f"{mode} module failed to retire: {output}")
+        results["variants"][mode] = dict(imports=imports, imageSha256=sha256(image), inputsSha256=sha256(proof),
+                                        providerSha256=sha256(providers[mode]), output=output.splitlines())
+        print(package, mode, "called twice and unloaded")
+    (out / "report.json").write_text(json.dumps(results, indent=2) + "\n", encoding="utf8")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    for arg in ("xl", "out"):
+        parser.add_argument("--" + arg, type=Path, required=True)
+    for arg in ("package", "case", "expected"):
+        parser.add_argument("--" + arg, required=True)
+    args = parser.parse_args()
+    try:
+        verify(args.xl.resolve(), args.out.resolve(), args.package, args.case, args.expected)
+    except (OSError, KeyError, ValueError, RuntimeError, subprocess.TimeoutExpired) as error:
+        parser.exit(1, f"shared extension verification failed: {error}\n")
