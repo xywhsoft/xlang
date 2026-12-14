@@ -653,6 +653,16 @@ python tools/check_xredis_bench.py --xl $xl --workload pool --linkage static --p
 python tools/check_xredis_bench.py --xl $xl --workload pool --linkage dynamic --pairs 11 --warm 32 --out "$out/pool-dynamic"
 ```
 
+### 自动补建连接的宿主验证
+
+[宿主回执](../dev/release-materials/provenance/xrt-xredis-pool-connect-host-20261214.json)使用 XRT `cfeac8be` 的测试源码和前一阶段实际使用的 Windows、Linux 工具链。原版 `test_pool_connect` 与 `test_pool_shared_connect` 先分别在 JIT 和独立 AOT 运行，再与原有 13 组用例一起执行。两端各验证 68 个客户端侧 C 入口，新增 `xredisPoolConnectConfigInit`、`xredisPoolConnect`、`xredisPoolConnectInfo` 与 `xredisSharedPoolConnect`。覆盖启动失败、退避、断线后不重放业务请求、并发恢复、内存不足、TLS 替换以及释放上下文之前的物理关闭检查。此回执只证明宿主能够执行这些 C 用例，不增加 xlang 的接口覆盖数。
+
+Windows 的认证测试暴露了一个时间顺序假设。初始化在 30 毫秒到期后已返回 `XREDIS_READY_TIMEOUT`，而 DNS 回调尚未开始，原测试继续等待回调进入，10 秒后失败。独立程序在可提交内存仍有 5501 MiB 时也能复现。驱动保留 30 毫秒测试，允许先超时，另加一轮 1000 毫秒的测试并要求 DNS 回调确实进入。两轮均验证超时结果、业务请求未发送、客户端关闭与身份释放。调整后两端各重复执行了 12 次独立认证测试。改动仅作用于测试驱动，未修改产品、上游测试原件或宿主 SDK。
+
+```powershell
+python tools/check_xredis_client_host.py --xl $xl --xrt D:/GIT/xrt --ref cfeac8be96145f51d1982844878803a0ccb560ff --out "$out/pool-connect-host"
+```
+
 ## xwork 原生接口与依赖
 
 [接口检查回执](../dev/release-materials/provenance/xrt-xwork-abi-64b4e808-20261214.json)采用 XRT `64b4e808`，复核 `c15d9793` 时 25 个产品的源码树与头文件均相同。此前远端 `cbc49652` 的两个 xwork 合并头缺少新传输方式。此次本地提交中的实现头和声明头均与重新生成的结果一致，所有 50 个产品头可逐字节复现。

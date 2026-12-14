@@ -18,6 +18,10 @@ from stage_xjwt_dynamic import write_text, xrt_imports
 
 
 CASES = {
+    "test_pool_connect": ("automatic pools: bounded setup/refill, jittered retry, hard deadlines, "
+                          "no replay and physical close/context barrier"),
+    "test_pool_shared_connect": ("shared reconnect: bounded attempts/readiness, physical generations, "
+                                 "no replay, stopped drain, OOM and concurrent recovery"),
     "test_pool": "xredis pool: exclusive FIFO leases; native requests; aggregate physical quota; bounded abandonment and retained metadata",
     "test_pool_shared": "xredis shared pool: native pipelining, bounded selection, physical quotas, stops, OOM, producers and lifetime",
     "test_pool_asking": ("leased ASKING: adjacent groups, explicit execution/control errors, binary ownership, "
@@ -42,13 +46,15 @@ CASES = {
 TESTS = "extlibs/xredis/tests"
 HEADER = "single/extlibs/xredis.h"
 POOL_HEADERS = {
+    "pool_connect_peer.h": {"test_pool_connect", "test_pool_shared_connect"},
     "pool_peer.h": {"test_pool", "test_pool_shared"},
     "pool_asking_peer.h": {"test_pool_asking", "test_pool_shared_asking"},
     "pool_sessions_peer.h": {"test_pool_sessions"},
 }
 GUARDS = {f"if defined(XREDIS_FEATURE_XREDIS_{name})" for name in
           ("CLIENT", "DIAL", "TRANSACTION", "WATCH", "TLS", "TLS_AUTH", "POOL", "POOL_SHARED",
-           "POOL_ASKING", "POOL_SHARED_ASKING", "POOL_TRANSACTION", "POOL_WATCH")}
+           "POOL_ASKING", "POOL_SHARED_ASKING", "POOL_TRANSACTION", "POOL_WATCH",
+           "POOL_CONNECT", "POOL_SHARED_CONNECT")}
 INFERENCE = "tests/fixtures/tls_host_inference.h"
 FIXTURES = ("tests/fixtures/tls_server.h", "tests/fixtures/tls_identity_legacy.h",
             "tests/fixtures/x509_legacy_cert.h", f"{TESTS}/support/tls_peer.h", "include/xrt/core.h")
@@ -64,6 +70,7 @@ PREAMBLE = "".join(f"#define XRT_MODULE_{name}\n" for name in MODULES) + """\
 #define XREDIS_MODULE_XREDIS_POOL_WATCH
 #define XREDIS_MODULE_XREDIS_POOL_TRANSACTION
 #define XREDIS_MODULE_XREDIS_POOL_SHARED_ASKING
+#define XREDIS_MODULE_XREDIS_POOL_SHARED_CONNECT
 #include <xredis.h>
 """
 IMPLEMENTATION = """\
@@ -125,6 +132,11 @@ def materialize(xrt, ref, out):
 
 def expect_run(command, work, env, case):
     text = run(command, work, env, timeout=150)
+    # redisConnectPeerStart runs its own listener and prints no backend.
+    if case in POOL_HEADERS["pool_connect_peer.h"]:
+        if text != f"[PASS] {CASES[case]}\nxredis host done":
+            raise ValueError(f"unexpected {case} output: {text}")
+        return {"backend": None, "output": text}
     match = re.search(r"^redis local peer backend: (\S+)$", text, re.M)
     prefix = "[PASS]" if case == "test_tls_host" else "[PASS] " if case.startswith("test_pool") else "[PASS] xredis "
     notices = ["[HOST NOTICES] old=0 new=0"] * 16 if case == "test_tls_host" else []
@@ -183,6 +195,27 @@ def prepare_driver(source, driver):
     return name, dict(original=before, driver=sha256(header), change="release closed TLS peer before engine stop")
 
 
+def auth_driver(original):
+    # A 30 ms setup deadline can expire before the DNS worker enters Lookup.
+    # Keep the original deadline and every outcome/cleanup check. Also run
+    # mode 4 with time for DNS startup and require a blocked lookup there.
+    edits = {
+        "for (unsigned mode = 0; mode < 6u; mode++) {":
+            "for (unsigned trial = 0; trial < 7u; trial++) {\n"
+            "        const unsigned mode = trial == 6u ? 4u : trial;",
+        "if (mode == 2u || mode == 4u) init.Timeout = 30;":
+            "if (mode == 2u || mode == 4u) init.Timeout = trial == 6u ? 1000 : 30;",
+        "            redisPeerWait(&peer.Dial.Entered, 1);":
+            "            if (trial != 4u) redisPeerWait(&peer.Dial.Entered, 1);",
+        "int main(void)": "int xredisHostTest(void)",
+    }
+    for before, after in edits.items():
+        if original.count(before) != 1:
+            raise ValueError(f"review TLS authentication test driver: {before}")
+        original = original.replace(before, after)
+    return original
+
+
 def check(xl, xrt, ref, out):
     out.mkdir(parents=True)
     table = lock_inputs(xrt, out)
@@ -235,9 +268,7 @@ def check(xl, xrt, ref, out):
             # then undefines it. Rename only its final entry for the xl driver.
             include = f'#include "{TESTS}/{case}.c"\n'
             original = (source / TESTS / f"{case}.c").read_text(encoding="utf8")
-            if original.count("int main(void)") != 1:
-                raise ValueError("review TLS auth test entry")
-            unit_test = original.replace("int main(void)", "int xredisHostTest(void)")
+            unit_test = auth_driver(original)
         elif case == "test_pool":
             unit_test = include.replace("main xredisHostTest", "main upstreamPoolTest") + POOL_DRIVER
         else:
@@ -265,12 +296,12 @@ def check(xl, xrt, ref, out):
         if case == "test_tls_auth":
             required.remove(source / TESTS / "test_tls_auth.c")
             required.append(source / TESTS / "test_tls.c")
-        if case in ("test_client", "test_client_init", "test_dial"):
+        if case in ("test_client", "test_client_init", "test_dial", "test_pool_connect"):
             for path in FIXTURES:
                 required.remove(source / path)
-        if case in ("test_client", "test_client_init"):
+        if case in ("test_client", "test_client_init", "test_pool_connect"):
             required.remove(source / TESTS / "support/dial_peer.h")
-        if case == "test_client":
+        if case in ("test_client", "test_pool_connect"):
             required.remove(source / TESTS / "support/client_init_peer.h")
         for name, users in POOL_HEADERS.items():
             if case not in users:
@@ -300,6 +331,7 @@ def check(xl, xrt, ref, out):
                         "No xlang Client binding or packaged provider is exercised.",
                   revision=ref, productTree=tree, toolSha256=sha256(Path(__file__)), runtimeFiles=engine,
                   fixtureChanges={fixture: patch},
+                  authTimeoutsMs=dict(shortSetup=30, requireBlockedLookup=1000),
                   inventoryRevision=table["revision"], inventorySha256=sha256(out / "xredis.json"),
                   upstream=hashes, compilerSha256=sha256(xl), sdkSha256=sha256(sdk / "xrt.h"), hostSha256=sha256(HOST),
                   gcc=run(["gcc", "--version"], out, env).splitlines()[0], moduleInputs=MODULES,
