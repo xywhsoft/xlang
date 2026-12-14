@@ -1,0 +1,50 @@
+// Set XUI_EXAMPLE_FONT to a TTF file to include the font lifetime check.
+import xge
+import xui
+
+func main(...) as int
+ auto path=xge.createShape()
+ try
+  path.appendSvgPath("M 1 2 L 3 4 Z")
+  assert int(path.getSvgPathSize())==string.byteLen(path.exportSvgPath())
+ finally
+  path.close()
+ end
+ xge.init(64,64,"XUI backend",xge.XGE_INIT_OFFSCREEN,xge.XGE_RUN_GAME_LOOP)
+ try
+  xge.run(func() as c_int
+   assert xge.begin()==0
+   auto ui=xui.create()
+   try
+    auto terminal=ui.terminalNative()
+    terminal.setScrollPosition(0,0)
+    auto pos=terminal.scrollSnapshot()
+    assert pos.fScrollX==0 and pos.fScrollY==0
+    auto fontPath=env.get("XUI_EXAMPLE_FONT")
+    if fontPath!=null then
+     auto font=ui.loadFont(fontPath as string,14,c_uint(xui.XUI_FONT_FORMAT_TTF))
+     font.close()
+    end
+    auto surface=ui.createSurfaceRGBA(16,16,flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
+    try
+     xui.Rect rect
+     rect.fW=16
+     rect.fH=16
+     ui.clearSurface(surface,0x336699FF)
+     ui.drawSurface(surface,rect,rect,0xFFFFFFFF,c_uint(xui.XUI_SURFACE_DRAW_SCREEN_SPACE))
+     assert xge.nativeEnd()==0
+    finally
+     surface.close()
+    end
+   finally
+    ui.close()
+   end
+   return c_int(1)
+  end)
+ finally
+  xge.setFrameCallback(null)
+  xge.unit()
+ end
+ println("XUI_XGE_BACKEND_OK")
+ return 0
+end

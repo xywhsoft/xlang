@@ -5,17 +5,48 @@ func main(...) as int
  assert xge.XGE_EVENT_MOUSE_CANCEL==27
  assert xui.XUI_TR_FILE_UP_ONE_LEVEL==113 and xui.XUI_TR_FILE_REFRESH==114
  assert xui.XUI_TR_COUNT==115 and xui.XUI_LAYOUT_MANUAL_FILL==8
+ assert xui.XUI_TERMINAL_HAS_SCROLL_POSITION==1
+ assert xui.XUI_TREE_VIEW_HIT_NONE==0 and xui.XUI_TREE_VIEW_HIT_ROW==1
+ assert xui.XUI_TREE_VIEW_HIT_EXPANDER==2 and xui.XUI_TREE_VIEW_HIT_CHECKBOX==3
  xge.init(640,420,"XUI SDK",c_int(xge.XGE_INIT_OFFSCREEN))
  auto proxy=xui.createProxy()
  auto ui=xui.create(proxy)
  auto table=ui.tableViewNative()
  table.setColumns(["A","B"],[100,100])
+ array<c_int> modelRows=[3]
+ array<int> calls=[0]
+ table.setAdapter(func(xui.Widget widget) as c_int
+  return modelRows[0]
+ end,func(xui.Widget widget,c_int row,c_int column,xui.CallbackTableViewCellOutput output) as c_int
+  output.setText("cell")
+  return 0
+ end)
+ table.setMergeProvider(func(xui.Widget widget,c_int row,c_int column,xui.CallbackInt rows,xui.CallbackInt columns) as c_int
+  calls[0]+=1
+  if row!=0 or column!=0 then return 0 end
+  rows.value=2
+  columns.value=1
+  return 1
+ end)
+ auto vertical=table.getCellContentRect(1,0)
+ assert vertical.fY==0 and vertical.fW==100 and calls[0]>0
+ table.setMergeSpans([])
+ auto before=calls[0]
+ auto single=table.getCellContentRect(1,0)
+ assert single.fY>0 and single.fH*2==vertical.fH and calls[0]==before
  xui.TableViewMergeSpan span
  span.iRow=0
  span.iColumn=0
  span.iRowSpan=1
- span.iColSpan=2
- table.setMergeSpans([span])
+ span.iColSpan=8
+ auto later=span
+ later.iColumn=1
+ later.iRowSpan=3
+ auto outside=span
+ outside.iRow=9
+ table.setMergeSpans([later,outside,span])
+ auto merged=table.getCellContentRect(0,1)
+ assert merged.fX==0 and merged.fW==200 and merged.fH==single.fH
  span.iColSpan=0
  bool rejected=false
  try
@@ -23,8 +54,18 @@ func main(...) as int
  catch error
   rejected=true
  end
- assert rejected
+ assert rejected and table.getCellContentRect(0,1).fW==200
+ span.iColSpan=2
+ span.iRowSpan=8
+ table.setMergeSpans([span])
+ assert table.getCellContentRect(2,1).fH==single.fH*3
+ modelRows[0]=2
+ assert table.refreshAdapter()>=0
+ assert table.getCellContentRect(1,1).fH==single.fH*2 and calls[0]==before
  table.clearMergeSpans()
+ assert table.getCellContentRect(1,0).fY==0 and calls[0]>before
+ table.setMergeProvider(null)
+ table.setAdapter(null,null)
  auto tree=ui.treeViewNative()
  auto hit,node=tree.hitTest(-1,-1)
  assert hit==xui.XUI_TREE_VIEW_HIT_NONE and node==-1
@@ -45,6 +86,34 @@ func main(...) as int
  assert split.addPaneChild(0,editor)==0
  assert editor.setText("pattern")==0
  assert ui.layout()==0
+ auto count,version=editor.copyVisibleLineRanges()
+ assert count==1 and version==editor.documentVersion()
+ auto lines=Buffer()
+ assert lines.resize(8)
+ auto copied,snapshot=editor.copyVisibleLineRanges(lines)
+ assert copied==count and snapshot==version
+ assert lines.toBytes()==b"\0\0\0\0\x01\0\0\0"
+ editor.applyInlayHints(version,[0,0,7],["a: ","b: "," ✓"])
+ assert (editor.getText() as string)=="pattern" and editor.documentVersion()==version
+ editor.applyInlayHints(version,[],[])
+ assert editor.setText("中文")==0
+ rejected=false
+ try
+  editor.applyInlayHints(version,[0],["old"])
+ catch Error failure
+  rejected=true
+ end
+ assert rejected
+ version=editor.documentVersion()
+ editor.applyInlayHints(version,[3],["valid"])
+ rejected=false
+ try
+  editor.applyInlayHints(version,[1],["invalid"])
+ catch Error failure
+  rejected=true
+ end
+ assert rejected and (editor.getText() as string)=="中文"
+ assert editor.setText("pattern")==0
  assert editor.openFindWithOptions(0,"pattern")==0
  ui.close()
  proxy.close()
