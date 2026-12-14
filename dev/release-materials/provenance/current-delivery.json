@@ -8050,6 +8050,17 @@
     "wholeLspPerformanceQualified": false,
     "performanceStatus": "performance-pending"
   },
+  "ideMainToolbar20261215": {
+    "status": "installed",
+    "executable": "release/win_x64/xlang_ide.exe",
+    "sha256": "23c0fe34b504745968caf187453ad467729a439e71650c3297b16735942c930a",
+    "receipt": {
+      "path": "dev/release-materials/provenance/xlang-ide-toolbar-20261215.json",
+      "sha256": "b45a2dbe324b0f1453403ba74f049961ec320cc9af0b683fc16495732b30c528",
+      "bytes": 5669
+    },
+    "externalPublishPerformed": false
+  },
   "xgeExtensionPackages20261214": {
     "status": "installed",
     "receipt": {

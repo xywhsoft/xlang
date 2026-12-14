@@ -1,0 +1,126 @@
+{
+  "schema": 1,
+  "date": "2026-12-15",
+  "status": "installed",
+  "scope": "Local Windows x64 IDE GUI only",
+  "sourceCommit": "2395550bf846fc2d5d2efc74f739026f5907f643",
+  "executable": "release/win_x64/xlang_ide.exe",
+  "sha256": "23c0fe34b504745968caf187453ad467729a439e71650c3297b16735942c930a",
+  "bytes": 5254262,
+  "previousSha256": "f4c3ee3fc18df3851fa35bfe37c53e796f3c3ede10357afb1ee4689b22367c79",
+  "pairedRuntime": {
+    "xlang_ide_xge.dll": "7ab573ff15b43bfae1effb2b20a5ae87c572810d666f0871f80a0f3beab5b594",
+    "xlang-ls.exe": "1579709806fc8c01ab91f3239f35e1f8dae1e37d869b78d78b6fb791a85bf4ac",
+    "xl.exe": "99c29332e88d9e9028f474d8f7b429f054ef6f5ab14acdb1517c27b1b0bb2b5c",
+    "xlc.dll": "51679c978312d3123c69671e52509ecee53671c4dd7b57c412619a17cb07e543"
+  },
+  "build": {
+    "mode": "Release GUI with the installed language server and matched private SDK. The isolated build includes concurrent local IDE sources. After the full compile only main_toolbar.c changed. Its object and the GUI were rebuilt before all final tests.",
+    "compiler": "E:/software/w64devkit/bin\\gcc.exe",
+    "objects": 212,
+    "cLspEnabled": false,
+    "inlayHints": true,
+    "sdkManifestSha256": "23559ea032ecde990e1c87073a7bea1830b017808504bf3a0a5af94f88b4c5fb",
+    "sdkHeaderSha256": "bf3afd459ac9c8201d220cac669b84329d116052a40c021d7c7c69a465696963",
+    "inputManifestSha256": "466b6c9453d59efd71bcb9229cb0c2f37e43c8126e0cf18f8c933fd72e01e0af",
+    "inputs": {
+      "ide/src/app/actions.c": "fd556a3c861f937f51c5aeddebf5f4ae9216bd835e970757b74267fdba82736b",
+      "ide/src/app/xide_app.h": "58379524267e1254edd45f5fffb245e0b0320c40c04cf737e6561106ac413487",
+      "ide/src/services/execution_target.c": "59b5eb44cc14cc010263ffa5e4615cd41d00004e8156b17128a38d59e1d1cc3e",
+      "ide/src/ui/home_templates.inc": "a5702fc7259108141af0aa498b05edb82e045c661a5053bfbcaf63573b3a1edf",
+      "ide/src/ui/home_view.h": "3befcd771a099bbd14c072c0aec7676b035162afc64cf04115b0e2523c79a313",
+      "ide/src/ui/home_view.inc": "9024155e5a6bd975c23aabffdbedea3b1713e1a9fdbc595eb8c4c79aaafa0b8f",
+      "ide/src/ui/main_toolbar.c": "21feb3ce985227c43e89b5182d3d13a12dec62fe9db51a27426922a801c2eb35",
+      "ide/src/ui/main_toolbar.h": "c1adbdee290d687c9c7ab3b1e372698665ab82094d08fc10ce71e1f957d795a9",
+      "ide/src/ui/task_view.c": "5dd38d3e1a254e16f7f38fa6a3668202944812877d30d88595b2f8e2abbd8c89",
+      "ide/src/ui/workbench.c": "b432f7806e7aca462b34e952d9db24e7b3446e786eb036e52ee9cc81764271c1"
+    }
+  },
+  "verification": {
+    "toolbarChecks": 142,
+    "standaloneChecks": 46,
+    "sourceOfStandaloneTestAlsoCheckedAtCommit": true,
+    "nativeScenarios": {
+      "actions_test": {
+        "exit": 1,
+        "reportSha256": "6d6414905f2dedfcb0dbd5c8de37ebd116724b539de8095d1caaf8bf63840ddb"
+      },
+      "canvas-stacking": {
+        "exit": 0,
+        "reportSha256": "59c5f95dd667c8c205571560d2d24d3932530ab64827722ad89e667cd037857b"
+      },
+      "configuration_test": {
+        "exit": 1,
+        "reportSha256": "5cc2b60a8ddd2f89042bdf5b1ff9bd405d6dda1dc548d9eae86c373dcdeaef11"
+      },
+      "dpi_test": {
+        "exit": 0,
+        "reportSha256": "b075b708afafd6e0ba84590ea61238f20eb6e70e84132da162394163958796e2"
+      },
+      "editor_view_test": {
+        "exit": 0,
+        "reportSha256": "f2597bc5df612f4090d8536bff8a933702c5a0d9409b555dd06bda0dd075297c"
+      },
+      "input_test": {
+        "exit": 0,
+        "reportSha256": "5f724206154f6a4a05c1f1f0c0c1c04a4f893bc0c6fcc59a030057061d79a828"
+      },
+      "native-events": {
+        "exit": 0,
+        "reportSha256": "8efc03a3a79520631c55ff4d75ce760409dddfc5eaa1ca065838ccce222a4556"
+      },
+      "reading_test": {
+        "exit": 0,
+        "reportSha256": "9ebabae51582254502c3a3a0435fc33ac93366d293b9f43a1349c7fea3845c04"
+      },
+      "standalone_task_test": {
+        "exit": 0,
+        "reportSha256": "0cdc762be587d35b1606a97c57b63b78fde313d8cf0689ed5e1d71b1ed37f8b7"
+      },
+      "startup-viewports": {
+        "exit": 0,
+        "reportSha256": "fb3cb7792991e55b3548cc28b5c023289f4c4f7057086199f47dd5ac19008c51"
+      },
+      "template_view_test": {
+        "exit": 0,
+        "reportSha256": "27791b56b56890b5081131b4364ea2bc5086930122ea69128a9bf81818f206dc"
+      },
+      "toolbar_test": {
+        "exit": 0,
+        "reportSha256": "879e249b9f55953ed336364c6304e94c229a7ec5e9244fc7e8db4bd1a5fabaa6"
+      },
+      "toolchain_test": {
+        "exit": 0,
+        "reportSha256": "978f2564dfe05800b785326dedf807cfeef7ab427cc29aae66acee71b127a831"
+      }
+    },
+    "installedGui": {
+      "framesPerRun": 12,
+      "hidden": true,
+      "scenes": {
+        "workspace": {
+          "exit": 0,
+          "sha256": "35a30e4286d968b864a09bc972ad75ddcdc97589e843f00f353b13f4c94b9e25",
+          "bytes": 111393
+        },
+        "compact": {
+          "exit": 0,
+          "sha256": "0f8a501caca00184960a3dd9b1aa3a1536550227ee74921477eae6cb8b84ebdd",
+          "bytes": 90826
+        },
+        "file": {
+          "exit": 0,
+          "sha256": "d427e28f0a39d662dfd257527952091156c7221fbdc545a7112875a499cb1c3d",
+          "bytes": 95063
+        }
+      }
+    },
+    "knownFailures": [
+      "actions_test.c line 137 also fails with the previous toolbar. After redo, Ctrl+[ does not restore both lines in the indentation case.",
+      "configuration_test.c line 43 also fails with the previous toolbar in the headless XUI harness. Native toolbar_test successfully clones a configuration, cancels, and confirms the project is unchanged."
+    ]
+  },
+  "evidenceDirectory": "F:/CodexBuilds/xide-toolbar-20261214",
+  "backup": "original.exe",
+  "externalPublishPerformed": false
+}
