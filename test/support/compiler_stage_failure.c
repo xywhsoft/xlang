@@ -43,7 +43,12 @@ int main(int argc,char** argv)
     assert(argc==3);unsigned checks=0;
     for(int mode=LOWER;mode<=PRECISE_EMIT;++mode)for(unsigned module=0;module<2;++module){
         XLC_ContextOptions options=xlcDefaultContextOptions();options.workDir=argv[1];options.tempDir=argv[2];
-        XLC_Context* c=xlcCreateContext(&options);assert(c);fault=NO_FAULT;load(c);
+        XLC_Context* c=xlcCreateContext(&options);assert(c);
+        /* Keep the warm-up emission and relocation on the same target.
+         * AUTO switches from AOT to JIT and would inject VERIFY into a
+         * second lowering pass before the stage being tested. */
+        assert(xlcSetNativeLinkage(c,XLC_NATIVE_LINKAGE_DYNAMIC));
+        fault=NO_FAULT;load(c);
         char path[2400];int size=snprintf(path,sizeof(path),"%s/stage-%d-%u.c",argv[2],mode,module);
         assert(size>0&&(size_t)size<sizeof(path));
         /* Put verification/emission probes strictly AFTER successful lowering.
