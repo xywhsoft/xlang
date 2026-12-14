@@ -1,0 +1,260 @@
+{
+  "schema": 1,
+  "date": "2026-12-15",
+  "platform": "win_x64",
+  "externalPublishPerformed": false,
+  "sourceCommit": "be6c5a26ff53ad08c9ea5deb9b8932063c5efafa",
+  "baselineCommit": "b134abcec20075b99c76f8648daa831209b9c714",
+  "delivery": {
+    "path": "release/win_x64/xlc.dll",
+    "version": "xlang 0.8.0 (0x00000800)",
+    "sha256": "9f618f8b204d8d4c6328b38b0864705c280e3d3db949b036c55afa7e62c21009",
+    "previousSha256": "7a72e207fd94cfa25349d3bd8d5a0c0a080de04330b1b626571639360a718417",
+    "bytes": 22899200,
+    "bytesBefore": 22898688,
+    "build": "Incremental relink against local 0.8.0 with pinned inputs, including local API and Cgen changes already in the baseline binary. Reproduced both original GCC objects and eight embedded TCC objects byte-for-byte. Separate syntax check on the committed delta. Only xlc.dll replaced.",
+    "catalogResources": 2995,
+    "changedEmbeddedObjects": 8,
+    "changedEmbeddedHeaders": [
+      "src/cgen/xl6_ir_cgen_native_header.h"
+    ],
+    "rollbackCopy": "F:/CodexTestData/xl-backend-20261215/live/original.dll",
+    "previousImage": "D:/GIT/x-lang/build/compile-backend-20261215/original-f3379edc-47de-40ff-8452-b42e4758503d.dll",
+    "runningProcessNote": "A running server retained its previous loaded image. New CLI launches were validated with the replacement."
+  },
+  "scope": "Keep lowering verification within its own call if no package records were attached. Recheck on re-entry and after package attachment. Emit native sidecar headers after successful C emission, borrowing the matching executable or shared-library C plan. Other header entry points retain preflight.",
+  "profiling": {
+    "method": "Link-wrapper probe on a single XUI import. Counts only xl6IrVerifyModule calls crossing translation units, excluding internal calls from xl6_ir.c. Instrumented binaries are not used for benchmarking or delivery.",
+    "crossUnitVerifyCalls": {
+      "baseline": {
+        "check": 3,
+        "build": 6,
+        "run": 7
+      },
+      "candidate": {
+        "check": 2,
+        "build": 3,
+        "run": 5
+      }
+    }
+  },
+  "cli": {
+    "method": "Four alternating pairs of fresh processes per build. Median wall and process CPU seconds, excluding pauses and execution. Negative reductions indicate increases. Concurrent workloads affect wall time.",
+    "units": "seconds",
+    "rounds": 4,
+    "results": {
+      "xui_single-build": {
+        "wall": {
+          "baseline": 6.00188,
+          "candidate": 5.2398935,
+          "reductionPercent": 12.7
+        },
+        "cpu": {
+          "baseline": 3.9296875,
+          "candidate": 3.4453125,
+          "reductionPercent": 12.3
+        }
+      },
+      "code_editing-build": {
+        "wall": {
+          "baseline": 4.945945,
+          "candidate": 5.255063,
+          "reductionPercent": -6.2
+        },
+        "cpu": {
+          "baseline": 4.03125,
+          "candidate": 3.4296875,
+          "reductionPercent": 14.9
+        }
+      },
+      "xge-build": {
+        "wall": {
+          "baseline": 1.6136059999999999,
+          "candidate": 1.589837,
+          "reductionPercent": 1.5
+        },
+        "cpu": {
+          "baseline": 1.375,
+          "candidate": 1.34375,
+          "reductionPercent": 2.3
+        }
+      },
+      "game-build": {
+        "wall": {
+          "baseline": 2.3724790000000002,
+          "candidate": 2.3919745,
+          "reductionPercent": -0.8
+        },
+        "cpu": {
+          "baseline": 2.0078125,
+          "candidate": 1.8671875,
+          "reductionPercent": 7.0
+        }
+      },
+      "checkbox-build": {
+        "wall": {
+          "baseline": 7.049562,
+          "candidate": 5.0262530000000005,
+          "reductionPercent": 28.7
+        },
+        "cpu": {
+          "baseline": 5.28125,
+          "candidate": 4.5078125,
+          "reductionPercent": 14.6
+        }
+      },
+      "hello-build": {
+        "wall": {
+          "baseline": 0.15515050000000002,
+          "candidate": 0.1389785,
+          "reductionPercent": 10.4
+        },
+        "cpu": {
+          "baseline": 0.125,
+          "candidate": 0.125,
+          "reductionPercent": 0.0
+        }
+      },
+      "json-build": {
+        "wall": {
+          "baseline": 0.5796595,
+          "candidate": 0.453375,
+          "reductionPercent": 21.8
+        },
+        "cpu": {
+          "baseline": 0.2734375,
+          "candidate": 0.25,
+          "reductionPercent": 8.6
+        }
+      }
+    },
+    "editorRetest": {
+      "reason": "The wall median rose in the first four pairs despite lower CPU use. Six more pairs after validation using the same inputs and compiler images.",
+      "additionalRounds": 6,
+      "additional": {
+        "wall": {
+          "baseline": 4.2955404999999995,
+          "candidate": 3.509563,
+          "reductionPercent": 18.3
+        },
+        "cpu": {
+          "baseline": 3.8359375,
+          "candidate": 3.2109375,
+          "reductionPercent": 16.3
+        }
+      },
+      "combined": {
+        "wall": {
+          "baseline": 4.721147,
+          "candidate": 3.893052,
+          "reductionPercent": 17.5
+        },
+        "cpu": {
+          "baseline": 3.8984375,
+          "candidate": 3.3359375,
+          "reductionPercent": 14.4
+        }
+      }
+    }
+  },
+  "regression": {
+    "preparedHeaders": "Verified native header matches standalone output. Null and unprepared plans rejected. Twelve malformed global records rejected by preflight and standalone emitters.",
+    "stageFaults": 10,
+    "packageFaults": "Two package hosts with four attached records each. Success, silent verifier failure and verifier diagnostic matched the baseline in six pairs.",
+    "compiledPackageTests": 24,
+    "xrtProfiles": [
+      "console",
+      "json",
+      "unlisted",
+      "gc",
+      "includes",
+      "gc-cli"
+    ],
+    "rejectedIrMutations": {
+      "projectionOverloads": 10,
+      "arrayProjection": 142,
+      "region": 229,
+      "spanPrefix": 130,
+      "spanRegionPrefix": 55,
+      "borrowedValueRecord": 55
+    },
+    "projectionSuiteRows": 20,
+    "packageSources": 69,
+    "matchingCgenOrDiagnostics": 42,
+    "rejectedFixtures": 7,
+    "matchingGeneratedCHeadersWrappersAndExe": [
+      "checkbox",
+      "shared",
+      "single",
+      "2048",
+      "code_editing"
+    ],
+    "inputFiles": 296,
+    "identicalInputReportFileLists": true,
+    "matchingCheckboxFrameSha256": "7d77416d365e264ef9ede0d79591303df8694488c098529e19704749389a7f8c",
+    "embeddedCompiler": "stdlib_xlang_embed passed",
+    "releaseAotAndJit": [
+      "console",
+      "xge",
+      "game",
+      "checkbox",
+      "editing"
+    ],
+    "mixedC": "Six matching pairs of valid and invalid definitions in executable, shared library and JIT modes. Failed builds preserved prior files."
+  },
+  "evidenceRoot": "F:/CodexTestData/xl-backend-20261215",
+  "evidenceSha256": {
+    "before.json": "ac3e122fcd9564fe13a9a6379dce6e1ae802f3877127cede330aaf9581a9cffe",
+    "candidate/link.rsp": "ffaeade4b32871b92a9b695865ef014580f10b8969e544e13d4457f09b3b3853",
+    "candidate/tcc_builtin_resources.c.stamp.json": "455c1d80d5470197845388afb3473918a3e4ea8e7e328275c53d4c08b7a87462",
+    "ship.log": "ff6523a8adcfb2d81bb1a250d124de6c78ed7a897fcd5ea52b97a055510c985c",
+    "check_patch.log": "85d94390bad63463409f9019b8db53ce43739a3efbac141eeb035c8531a74700",
+    "impl.patch": "1f21515719a34989a061d83efe3456442ff8572bea0f0e78703b25a63e669d72",
+    "timing.log": "2e867e8ae3c98cffd3e6a9278bce4654f8bda3d0f6703dad43cc6eb9f9c85eaf",
+    "calls.log": "85936ca68d3e5fc7d820c10348558dec538bceb2aceb07f220c0ea5c51a0e7b8",
+    "native.log": "7b1a5c6312be6205f305d1a28b1f7084bc27dfb564c4dfa1be71a25a05025570",
+    "native/contracts.exe": "4a049c8609304a46cc45a447d6c8fa4678a312b9f06aaef118adb8c252509daa",
+    "native/link.rsp": "1c4e35844c8e8578d6ae53e5e704a8a5629dfa5b35a6a927237487d8389f3312",
+    "projection/results.json": "d1737022f3ff5d534503b00413821e933e2b630087d26d860a702e712f24196d",
+    "out/baseline-input.json": "129d0ea374e4cd343e27e185fe1de864186a1baf30bc1b70dc630cee5c1d717e",
+    "out/candidate-input.json": "7c6923080d74f64181cb8b46e77ae07a1e764e64a07aa9dd34d226be97684553",
+    "out/diag.json": "1ee6531ced3d6e70a2e76e997893e407b80026918f5f873bbcb08338681b9299",
+    "out/checks.json": "5c258e510f8d355ff38e7ae138de0569da3a26e72f1566bf00ec70943b1ff18a",
+    "proof.log": "b537cf06c0e963c7aae172ed02afaa382a614e1fb72d3521272453fe00e74fd6",
+    "diag.log": "5234af191c1186b16951da07f4562d9c54a9168c96e70d527a8ccb86527291a9",
+    "serial/results.json": "06fe2d2c31d1f25bacfa84f32950c853effed391689d07e702f0de0657c117e7",
+    "more/results.json": "8e53c80eed5a2c93d3723b99fb835ba5e89fff67f97909f8deb6f0a146c47fbc",
+    "accept.log": "2313af67f1dc20a388711addd145939b0a3f3c0cd95f34195614c9f0ba714780",
+    "live/result.json": "aa131e972451049ad7f30aec501824a4727b1fecebef384ac134f7eb72d8d2f2",
+    "live.log": "f54ba89a618c9bdb198dbb011b42f7628d681ca75ac1c5303db1be36038b0a0b",
+    "budget.json": "dd49fa627ef79fa6fcc297492ffd6c5d4023731b9b1bf144472d1e7cfefe12b7",
+    "contracts.log": "36fda879c3d3d48ef63fb66e1b56c0f146a98f204e64f85357bd728e9e77f79a",
+    "packages/results.json": "a939456ae4b33f46f4cfe81cb28d71a0d5d597337d02ac2d0c13a82d46f2c009",
+    "profiles/profiles.json": "86a8b0373b45d62199c2f9c2acd5a044edd201174f6c8a90e536ae03b03c86ea",
+    "match_guard.log": "75e94ddab7bc8ae578baaffe2a6db6807c65d7ca36fb0603f1a957512a557162",
+    "serial_first.py": "7f5a6d8e1bbf3f79fe2cb12b6a84d3f911705e746d1833f3f1d75bfc08cbccb4",
+    "serial.py": "19cb2c159106992b5116ecfa6e69d9de4ddfa13fd6791c6a3e45a04fe40081c8",
+    "proof.py": "16619fb59c2e278c94f1e292bbadb300b059a7f0adf49e6519d90925cae5ae28",
+    "diag.py": "8ffdd1dc6644cc2c40c3df5a5f8e98a5a622b835f40f3c9855cdb767bd5ab9ab",
+    "live.py": "c54f61d4e947656a2a6ea37abd28e21bacd2ce2f2972bc14cf6a28c83bb6cf17",
+    "ship.py": "28b13ec7c934ae6d16393977e642566525c9dbc23b4d5d97fe76f6cf3a3ad4b4",
+    "native.py": "71955057a02b8535c70e24db9f263bc48817abe0b81351527d4a230a54b77bda",
+    "common.py": "49949863cb61cb871b8f1ab200c795b04b9943052cd570de36b1651f65dee0f1",
+    "bld.py": "28f725487b2e32086fb36f6e66ee2277e8e354c09f8986b21d91642bcb0b2d3b",
+    "tc.py": "f41301033847a491c29f1c1b2e8d599877fd44e66136e01984f15bfd06315c5a",
+    "edit.py": "6b325094d5c32ecf48d8098bb0b0215c97b4c6d837cf32368f29af10ca19f6a1",
+    "timing.py": "c08588e8dcfdfcd9cd6b53760b8c88d021898a612d742252221a0f7181450347",
+    "contracts.py": "f783b3247640d1738d6b1043d2a840581cc427fc8479be832b250f09b5d3a77a",
+    "match_guard.py": "462b50a33b3eea80600597a224645930f61c8cc972a597d07109a6fb071306e2",
+    "calls.py": "4a86273e7bc39192877d001fd254ae462f97e9fe6a353b2230fc574aa82ad4af",
+    "verify_backend.py": "3096df0ff3844ff701feb60495a28b8cd0c2c6e9bf4ae15a37aee5da6a6d829b",
+    "deliver.py": "9718c1700429f963e39a027b919970a06564f5042da205d88acdba45cfdf9ba2",
+    "verify.py": "1703202ce0c2c87ce89c4efd4fb5d7c03dd5c81ff7f1460f93b186988398c7d6",
+    "renamecheck.py": "39664a66f7b3e629ca145aa5160e6b928d486e7c71c839b2886f439ba2bb3c98",
+    "summarize.py": "fd1bc56707eb6e93f03f7853a04dd7fd5f47d0238b8f2878a2b7bf34c07306c0",
+    "mixed2.py": "ea70e65be1414563acac134171f07dfbe90b57ff63156390395c61fe007f742c",
+    "mixed2.log": "b6af53bb07c3b885a5e0d12076598c6c5d0261d9f0a7a0210f87b1f0e9cf058c",
+    "mixed2/results.json": "895f0e9bf52ee33c89a4a5f283badaa9921b9dbdd80f6f67b72dcf332c18d5a6",
+    "deliver_active.py": "4fd515466218e3c0df82b3313093cfd3ff1f3c38cf2ff039a68ecb3832c33fd1"
+  }
+}
