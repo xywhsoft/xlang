@@ -22,13 +22,17 @@ python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref c15d9793ad857fa6f34e
 
 当晚本地和远端同步到 `c15d9793`，已将[接入基线与声明索引更新至此版本](../dev/release-materials/provenance/xrt-extlibs-regeneration-c15d9793-20261214.json)。25 个产品的全部 50 个合并头可逐字节重建。相对 `4dec969e`，只有 xwork 的产品树、实现头与声明头变化。`xwork_mcp_transport` 增加 `XWORK_MCP_TRANSPORT_SSE` 和 `XWORK_MCP_TRANSPORT_LAN_HTTP`，所有函数签名、产品依赖和许可证不变。每份详细声明文件包含提交 ID，因此 25 项摘要都已刷新。Core 的模块清单另有更新，各候选包仍以实际编译时锁定的 SDK 为准。
 
+随后本地和远端同步至 `cfeac8be`。[隔离重建回执](../dev/release-materials/provenance/xrt-extlibs-regeneration-cfeac8be-20261214.json)记录 25 个产品的 50 份头文件均与该版本的 Git 对象逐字节一致。产品源码树、依赖、模块清单和许可证与 `c15d9793` 一致。Core 的 TLS 实现和模块清单另有变化，本轮没有替换宿主 SDK。
+
 复核命令需要新的外部目录。工具逐个检查 Git 归档中的头文件，再执行该版本的生成器和自检。差异写入 `report.json`，声明有变化时额外生成逐项清单。退出码 0 表示完全一致，2 表示存在差异，1 表示检查未完成。
 
 ```powershell
-python tools/check_xrt_extlib_regeneration.py --xrt D:/GIT/xrt --ref c15d9793ad857fa6f34e2627d08074aac6de1479 --out E:/xlang-acceptance/recheck-c15d9793
+python tools/check_xrt_extlib_regeneration.py --xrt D:/GIT/xrt --ref cfeac8be96145f51d1982844878803a0ccb560ff --out E:/xlang-acceptance/recheck-cfeac8be
 ```
 
 ## 按声明核对接入范围
+
+[逐字段复核](../dev/release-materials/provenance/xrt-extlibs-fields-cfeac8be-20261214.json)把 4,463 条字段声明展开为 5,182 个成员。其中 319 条声明含多个成员，涉及 `xllm-session`、`xmqtt`、`xredis`、`xrpc`、`xrudp` 和 `xtp`。通用 C 检查现在逐个核对同一条声明中各字段的类型与偏移，并能识别匿名联合体中直接可见的成员和多维数组。计数涵盖预处理前的声明分支，各产品的编译、运行与交付仍分别记录。
 
 [声明清单](../dev/extlibs/xrt-integration/declarations.json) 按产品记录预处理前的声明数量和详细清单的 SHA-256。基线含 3,331 处公开函数声明，按产品内函数名去重后合计 3,330 个。`xacme` 的 `xrtAcmeGrantUnit` 有两处声明。另有 116 个回调类型名和 87 个直接声明为函数指针的结构字段。使用回调类型的普通字段保留在结构声明里。
 
