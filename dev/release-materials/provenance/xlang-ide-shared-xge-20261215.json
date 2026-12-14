@@ -1,0 +1,126 @@
+{
+  "schema": 1,
+  "status": "installed",
+  "platform": "win_x64",
+  "runtimeDirectory": "release/win_x64",
+  "scope": "Local GUI and standard desktop XGE. Compiler binaries, language server and extension runtimes unchanged by this installation.",
+  "xrt": {
+    "fix": "f83f68d4ebd4dde9ff6fa41f5bb46e2bfc60ce27",
+    "revision": "6e188edbc9033cd72b2e9e3818e7a50f72705e8f",
+    "sourceAlignment": [
+      {
+        "kind": "implementation",
+        "sha256": "1157ed36aca39ad5f175e557ced01747741eac6ba269c433a6e29f5f4a64c437",
+        "bytes": 9411964
+      },
+      {
+        "kind": "declarations",
+        "sha256": "8b6ce78797501ee79b6f7d8abeea676cb1644f069d90e908dc9c64c2fbeca1fc",
+        "bytes": 1560725
+      }
+    ],
+    "windowsProcess": "The old root-exit test left a live child. The fixed single header and public DLL both passed the process suite."
+  },
+  "xge": {
+    "revision": "68ed1e1e6dbdd006217fb429bbe99ba787c33110",
+    "uiCommit": "09ec7c48",
+    "profile": "default",
+    "abi": "a91abf1e023fa902",
+    "sourceFreezeSha256": "bc9d961546ff62c0035d35efa08ff33bacea8927f16e14283e190e3454b4a930",
+    "existingWorktreeInputs": [
+      "src/xge/particle/xge_particle_io.c"
+    ],
+    "sdkManifestSha256": "9943098355229cd1cb5cbea99ed08fab8c4d72eefe7433f8b865889c42dfd2ab",
+    "sdkImportSha256": "5fe4345c8cca61ea6c3d59d54a88ed3d065f1af7381839f3d1c0a20a80490029",
+    "importArchiveUnmodified": true,
+    "publicImportsVerified": 1772
+  },
+  "ide": {
+    "sourceChanges": [
+      "079fb305e",
+      "602e8db77",
+      "eafd6a141"
+    ],
+    "sourceInventorySha256": "4f4be30fd6ce8389bead4953a095c6e53cb5903835c037e462eac72ef45e736b",
+    "buildInputsSha256": "f58df4a7646a28d45391ff7e9c4bba02443917d143e5b0a7b9f33f9309684d1b",
+    "sourceNote": "Full local IDE source snapshot includes concurrent workspace edits and server rename. No drift in compiled GUI inputs at publication.",
+    "objects": 212,
+    "inlayHints": true,
+    "cLsp": false
+  },
+  "files": {
+    "xlang_ide.exe": {
+      "sha256": "10cfaacc6c013745922a78194f7c2c8ab41b8dbab94941cf69180bfa46d7d33e",
+      "bytes": 5254262
+    },
+    "xge.dll": {
+      "sha256": "dce94855d563b55da55dc71f540400759dc9685dae47012441bed9c9d68fbe88",
+      "bytes": 10908169
+    },
+    "xlangs.exe": {
+      "sha256": "ea98461f76884649ee89e8ea804a317f12a2d49d2d0b36d2851b824aaeaa82b7",
+      "bytes": 11844832
+    }
+  },
+  "previous": {
+    "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+    "xlang_ide.exe": "2907bbd5087a34a84ce987c942d59488a57b0aef9846980d13fa0905a784ee5a",
+    "xlang_ide_xge.dll": "7ab573ff15b43bfae1effb2b20a5ae87c572810d666f0871f80a0f3beab5b594"
+  },
+  "retired": [
+    "xlang_ide_xge.dll"
+  ],
+  "localBackup": "F:\\CodexBuilds\\xide-public-xge-20261215\\prior-runtime",
+  "externalEvidence": "F:\\CodexBuilds\\xide-public-xge-20261215",
+  "checks": {
+    "nativeXge": {
+      "inlay": 0,
+      "viewport": 0,
+      "main": 0,
+      "gutter": 0,
+      "copy_scroll": 0,
+      "selection_reentry": 0,
+      "accessible_text": 0,
+      "accessible_text--line-units": 0,
+      "accessible_text--cold-line": 0,
+      "accessible_text--bounded": 0
+    },
+    "bidiAndKerning": "passed",
+    "inlayProtocol": {
+      "hints": "PASS inlay hints over stdio (9 cases)",
+      "bindings": "PASS multi-result inlay completion 40 scenarios",
+      "types": "PASS inlay type labels completion 32 scenarios",
+      "parameters": "PASS literal argument inlay completion 44 scenarios"
+    },
+    "gui": {
+      "dpi_test": 0,
+      "editor_view_test": 0,
+      "inlay_view_test": 0,
+      "input_test": 0,
+      "reading_test": 0,
+      "sha256_test": 0,
+      "standalone_task_test": 0,
+      "template_view_test": 0,
+      "toolbar_test": 0
+    },
+    "publicationCases": 8,
+    "releaseControls": 71,
+    "installedSmoke": {
+      "workspace": {
+        "exit": 0,
+        "sha256": "388106823ae9220b91de92fa876f701b88ec317c16c7c895e627ae0eadc9bbdf",
+        "bytes": 114520
+      },
+      "compact": {
+        "exit": 0,
+        "sha256": "bfb7aff420bdb54a77f792a6959879fa361d49c0c6744fc6946181a82d47c90f",
+        "bytes": 93040
+      },
+      "file": {
+        "exit": 0,
+        "sha256": "860769854900449f36865f035a6a504a70fc791bfd4155c1fd103f4b1f8ae104",
+        "bytes": 95068
+      }
+    }
+  }
+}

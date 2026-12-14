@@ -8060,6 +8060,17 @@
     "wholeLspPerformanceQualified": false,
     "performanceStatus": "performance-pending"
   },
+  "ideSharedXge20261215": {
+    "status": "installed",
+    "executable": "release/win_x64/xlang_ide.exe",
+    "sha256": "10cfaacc6c013745922a78194f7c2c8ab41b8dbab94941cf69180bfa46d7d33e",
+    "runtime": "release/win_x64/xge.dll",
+    "runtimeSha256": "dce94855d563b55da55dc71f540400759dc9685dae47012441bed9c9d68fbe88",
+    "receipt": {
+      "path": "dev/release-materials/provenance/xlang-ide-shared-xge-20261215.json",
+      "sha256": "d850c27305765f76da0393f0e3a542524658f109676eb4a7528a7a443a313278"
+    }
+  },
   "ideMainToolbar20261215": {
     "status": "installed",
     "executable": "release/win_x64/xlang_ide.exe",
