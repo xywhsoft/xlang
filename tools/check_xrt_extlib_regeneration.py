@@ -10,7 +10,7 @@ import sys
 import tarfile
 
 from inventory_xrt_extlibs import BASELINE, inventory, render
-from snapshot_xrt_extlibs import collect
+from snapshot_xrt_extlibs import collect, read_blobs
 
 
 def sha(path):
@@ -34,13 +34,39 @@ def compare_declarations(before, after):
     return result
 
 
+def compare_baseline(xrt, baseline, snapshot, declarations):
+    """Compare two committed snapshots independently of generator drift."""
+    old, new = baseline["products"], snapshot["products"]
+    if old.keys() != new.keys():
+        raise ValueError(f"review extension set changes: {sorted(old.keys() ^ new.keys())}")
+    changed = {}
+    for name, current in new.items():
+        previous = old[name]
+        keys = sorted(k for k in previous.keys() | current.keys() if previous.get(k) != current.get(k))
+        if not keys:
+            continue
+        row = {"changedInputs": keys}
+        if "declarationHeader" in keys:
+            header = previous["declarationHeader"]
+            path = header["path"]
+            before = read_blobs(xrt, baseline["revision"], [path])[path]
+            if hashlib.sha256(before).hexdigest() != header["sha256"]:
+                raise ValueError(f"stale declaration hash for {name} at {baseline['revision']}")
+            row["declarations"] = compare_declarations(inventory(before.decode("utf8")),
+                                                       inventory(declarations[name]))
+        changed[name] = row
+    return {"products": changed, "coreManifestChanged": baseline["coreManifest"] != snapshot["coreManifest"],
+            "rootLicenseChanged": baseline["rootLicense"] != snapshot["rootLicense"]}
+
+
 def check(xrt, ref, out):
     out.mkdir(parents=True)
     source = out / "source"
     archive = out / "source.tar"
     snapshot = collect(xrt, ref)
     revision = snapshot["revision"]
-    baseline = json.loads(BASELINE.read_bytes())
+    baseline_bytes = BASELINE.read_bytes()
+    baseline = json.loads(baseline_bytes)
     subprocess.run(["git", "-c", "core.autocrlf=false", "-c", "core.eol=lf", "archive", "--format=tar",
                     "--output=" + str(archive), revision], cwd=xrt, check=True)
     with tarfile.open(archive) as tar:
@@ -53,6 +79,7 @@ def check(xrt, ref, out):
                 raise ValueError(f"archive header differs from its Git blob: {item['path']}")
         inputs[name] = (source / product["declarationHeader"]["path"]).read_text(encoding="utf8")
 
+    changes = compare_baseline(xrt, baseline, snapshot, inputs)
     cmd = [sys.executable, "tools/amalgamate.py", "--all"]
     with (out / "generate.log").open("wb") as log:
         for extra in ([], ["--check"]):
@@ -82,8 +109,9 @@ def check(xrt, ref, out):
         regenerated[name] = details
     locked = out / "committed.json"
     locked.write_bytes(render(snapshot))
-    result = {"format": "xrt-extension-header-regeneration-2", "revision": revision,
-              "sourceBaseline": baseline["revision"], "sourceBaselineSha256": sha(BASELINE),
+    result = {"format": "xrt-extension-header-regeneration-3", "revision": revision,
+              "sourceBaseline": baseline["revision"], "sourceBaselineSha256": hashlib.sha256(baseline_bytes).hexdigest(),
+              "baselineChanges": changes,
               "changedProductTrees": sorted(k for k, p in snapshot["products"].items()
                                             if baseline["products"][k]["tree"] != p["tree"]),
               "recipeSha256": sha(Path(__file__)), "evidenceRoot": out.as_posix(),

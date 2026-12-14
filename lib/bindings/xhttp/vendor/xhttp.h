@@ -3664,8 +3664,8 @@ XRT_EXTERN_C_END
 
 
 #if defined(XHTTP_FEATURE_HTTP_BODY_ASYNC) && \
-	!defined(XHTTP_FEATURE_HTTP_BODY)
-	#error "XRT async HTTP body support requires HTTP body support"
+	(!defined(XHTTP_FEATURE_HTTP_BODY) || !defined(XRT_FEATURE_FUTURE))
+	#error "XRT async HTTP body support requires HTTP body and future support"
 #endif
 
 #if defined(XHTTP_FEATURE_HTTP_BODY) && \

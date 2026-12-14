@@ -1,10 +1,10 @@
 {
   "schema": 1,
   "repository": "xrt",
-  "revision": "c15d9793ad857fa6f34e2627d08074aac6de1479",
+  "revision": "b9bf0c6d62e92c5b67c5425294c102f46252e8df",
   "coreManifest": {
     "path": "config/modules.json",
-    "sha256": "7d81f805f8ca3ca4ca4d5fad99284cc41599d22cc8cb9d0afc3bbd82cbc67034"
+    "sha256": "d1f2fefa4502182aca099c05c13081375404ed5b0131e4f53cecaf4a865069e9"
   },
   "rootLicense": {
     "path": "LICENSE",
@@ -124,7 +124,7 @@
       "moduleStates": {}
     },
     "xhttp": {
-      "tree": "d8a3e23bc79f1ef43d301f24402cf7dae01da654",
+      "tree": "2bbdb75870decd327bf4889b1c5390a666619b9e",
       "manifestProduct": "xhttp",
       "manifest": {
         "path": "extlibs/xhttp/config/modules.json",
@@ -132,11 +132,11 @@
       },
       "implementationHeader": {
         "path": "single/extlibs/xhttp.h",
-        "sha256": "2a2061efd13fcc9bf360f625766298a675fcf07c537f1e0c94b5cad159991c6a"
+        "sha256": "31c1c9145222124d45bc4624a14eb4d9d437296c7016d79ab259bfe40ebee034"
       },
       "declarationHeader": {
         "path": "single/extlibs/xhttp_decl.h",
-        "sha256": "a01a69fc4bbabc629b66cbfa851ad20f787d4f7c16b34633d0b3caa4e9eb22b5"
+        "sha256": "1b2769ce7508e253762717f98e6ad05db0c68671c8f5235aff7db528ce91126c"
       },
       "licenses": [],
       "dependencyManifests": [],
@@ -433,7 +433,7 @@
       }
     },
     "xrudp": {
-      "tree": "61d004f514b3fb7956e8e134ef7bf68eda567df1",
+      "tree": "bd3aab14b8a1e84fa6751228867c52d0e8b8213f",
       "manifestProduct": "xrudp",
       "manifest": {
         "path": "extlibs/xrudp/config/modules.json",
@@ -441,11 +441,11 @@
       },
       "implementationHeader": {
         "path": "single/extlibs/xrudp.h",
-        "sha256": "10c33975c9de57567d9d67f3162eb4d54ac7a20995cfebca44b6ed6687cf3919"
+        "sha256": "8bcf5b3bee2ff870a407d74c8492b972a08d8e7c0f7f8ec4c33601f0f7baad40"
       },
       "declarationHeader": {
         "path": "single/extlibs/xrudp_decl.h",
-        "sha256": "5707aff9d7c66f03ee75e129e9921b45c993bbac1faee41ddded6439bfa54896"
+        "sha256": "93396224a37c0b7f39c01ca0e069f8db76c02ad75d101ee18521293c11148bb6"
       },
       "licenses": [
         {
@@ -551,7 +551,7 @@
       }
     },
     "xwork": {
-      "tree": "3864e14d3cc537cf70e949a087bd478ecf7c8f30",
+      "tree": "8d9520618e1ca176f73eaffd57486a26e08ee3d7",
       "manifestProduct": "xwork",
       "manifest": {
         "path": "extlibs/xwork/config/modules.json",
@@ -559,7 +559,7 @@
       },
       "implementationHeader": {
         "path": "single/extlibs/xwork.h",
-        "sha256": "a5e50c5c1bae342712fe3d5f938f04872491539d7bb07a7fa826e3ad17bc6251"
+        "sha256": "d8cf3c010c8ee42bd8bd24b1f2d8b76b238efe9a4153bed1b90208f6d237f1f7"
       },
       "declarationHeader": {
         "path": "single/extlibs/xwork_decl.h",

@@ -1,0 +1,65 @@
+{
+  "coverage": "Source candidate with the unchanged 7fb2b434 header bytes. JIT, standalone AOT, GCC missing Future rejection. No native restaging or runtime release.",
+  "driverSha256": "ceba30bbc9a4fc11a701060be756ef0f264b561c983d827206da3e3bf20e6ddd",
+  "evidenceRoot": "E:/xlang-acceptance/xredis-connect-20261214",
+  "format": "xrt-xhttp-async-future-1",
+  "inputs": {
+    "declarations.json": "92bc3ea5b38dd8db912f1979224a8e57242e85d9ec2f763a600dd3fb4c974d63",
+    "upstream.json": "3f5e15c24e277597dd4a0004cfa3a92aa0fbcb81761f00a691888197d1bd66a8",
+    "xhttp.h": "31c1c9145222124d45bc4624a14eb4d9d437296c7016d79ab259bfe40ebee034"
+  },
+  "linuxRoot": "/var/tmp/xredis-connect-20261214/linux/xhttp-2",
+  "platforms": {
+    "linux_x64": {
+      "aot": "xhttp body async readiness, cancellation and source errors passed",
+      "header": "31c1c9145222124d45bc4624a14eb4d9d437296c7016d79ab259bfe40ebee034",
+      "image": "a5e07f4e503dda19fd330a68d90af5fdf135f8193c0a4e7672716ebcff4c4400",
+      "imports": [
+        "libm.so.6",
+        "libmvec.so.1",
+        "libc.so.6",
+        "ld-linux-x86-64.so.2"
+      ],
+      "inputs": "c7db0168726e3246b55ef875cebd28b215f7947406311b06c5419d1a5f2b9e11",
+      "jit": "xhttp body async readiness, cancellation and source errors passed",
+      "missingFuture": {
+        "log": "1e150ef4e8eeb22621d64ca722f99333fd052b4c6751977a9f778daaa7b66c28",
+        "probe": "e5fe104f120b3e515d1245c3fa6b1c619875600a66aca5030dbb7076c371c784",
+        "status": 1
+      },
+      "package": "447022abfab44111545a4ea273cb513eca476b05c3262f98cb65fa2a29dc1992",
+      "peer": "1b671be3afbf2a79734723c218a8b1f3067b1ed82288933b720b79ea352acc95",
+      "sdk": "420fe7cc8d307fd8981c753b05d0442282a474b58e749f15e8fdbe5244ee9384",
+      "test": "b29f94f4b91de179bb63633eff562aff14c075521880038552a00263dbf8c291",
+      "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862"
+    },
+    "win_x64": {
+      "aot": "xhttp body async readiness, cancellation and source errors passed",
+      "header": "31c1c9145222124d45bc4624a14eb4d9d437296c7016d79ab259bfe40ebee034",
+      "image": "8ad268e50809adfed39e1ee59a384c326802c685fa3d257a9f68833f96873d52",
+      "imports": [
+        "msvcrt.dll",
+        "kernel32.dll",
+        "ws2_32.dll",
+        "IPHLPAPI.dll",
+        "SHELL32.dll",
+        "ucrtbase.dll"
+      ],
+      "inputs": "7f0bb38788e4530ad808a70e65cda0b4abece3ec871df233784e0d9ecad87df0",
+      "jit": "xhttp body async readiness, cancellation and source errors passed",
+      "missingFuture": {
+        "log": "77f39e5974d609f96737002ee1ceb627c3d9053287717ab0e9bc2b7ecdba79af",
+        "probe": "fd9872213e5fbb92cb832b73f13f951efcddf50f44ac4d78a0ef0d242384bed1",
+        "status": 1
+      },
+      "package": "447022abfab44111545a4ea273cb513eca476b05c3262f98cb65fa2a29dc1992",
+      "peer": "1b671be3afbf2a79734723c218a8b1f3067b1ed82288933b720b79ea352acc95",
+      "sdk": "1bf78a7cc3d8537c20a8fb5498a267fd88181f4c7a916412b7dbaa510616ca0c",
+      "test": "b29f94f4b91de179bb63633eff562aff14c075521880038552a00263dbf8c291",
+      "xl": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b"
+    }
+  },
+  "regeneration": "65ba9135c1706c7e2c1ab54508f0f8b5197a30bbc235c32bc43fc7ac25af5d2c",
+  "revision": "b9bf0c6d62e92c5b67c5425294c102f46252e8df",
+  "sourceHeaderRevision": "7fb2b434986c5b8ec42c1c2b5ab714d45b538c82"
+}
