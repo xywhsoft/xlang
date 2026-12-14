@@ -34,6 +34,78 @@ func openClient(NetEngine engine, NetResolver resolver, NetAddress address, c_ui
     return redis.Client.dialAddresses(engine, NetAddressList([address]), uint64(0), setup)
 end
 
+func expectExec(redis.TransactionRequest tx, bytes payload)
+    auto done, outcome = tx.poll()
+    assert done == 1 and outcome.Request.Status == redis.XREDIS_REQUEST_OK
+    assert outcome.Execution == redis.XREDIS_TRANSACTION_EXECUTED and outcome.Queued == c_size(2)
+    auto reply = tx.reply()
+    tx.clear()
+    if reply == null then throw RuntimeError "no live EXEC array" end
+    try
+        auto root, unused = reply.get(reply.info().Root)
+        assert root.Type == redis.XREDIS_REPLY_ARRAY and root.ChildCount == c_size(2)
+        auto first, body = reply.get(root.FirstChild)
+        assert first.Type == redis.XREDIS_REPLY_BULK_STRING and (body ?? b"") == payload
+        auto second, pong = reply.get(first.Next)
+        assert second.Type == redis.XREDIS_REPLY_SIMPLE_STRING and (pong ?? b"") == b"PONG"
+    finally
+        reply.release()
+    end
+end
+
+func transactions(redis.Client client)
+    auto start = redis.WatchRequest.allocate()
+    auto tx = redis.TransactionRequest.allocate()
+    bytes payload = b"ab\x00\xff\r\n"
+    array<bytes> args = [b"ECHO", payload, b"PING"]
+    array<c_size> widths = [c_size(2), c_size(1)]
+    try
+        auto options = redis.Watch.configInit()
+        assert client.watch([b"key\x00\xff"], -1, options, start) == redis.XREDIS_ADMISSION_ACCEPTED
+        auto done, result = start.poll()
+        assert done == 1 and result.Request.Status == redis.XREDIS_REQUEST_OK and result.HasWatch
+        auto scope = start.watch()
+        start.clear()
+        try
+            auto ping = redis.Request.allocate()
+            try
+                assert scope.call([b"PING"], -1, 5000, ping) == redis.XREDIS_ADMISSION_ACCEPTED
+                expectReply(ping, redis.XREDIS_REQUEST_OK, redis.XREDIS_REPLY_SIMPLE_STRING, b"PONG")
+            finally
+                ping.close()
+            end
+            assert scope.commit(args, -1, widths, -1, 5000, tx) == redis.XREDIS_ADMISSION_ACCEPTED
+            expectExec(tx, payload)
+            auto closed = scope.closed()
+            try
+                assert closed.waitFor(5000) == redis.XWAIT_OK
+                auto finished, status = closed.poll()
+                assert finished == 1 and status.Reason == redis.XREDIS_REQUEST_OK and status.Reusable
+            finally
+                closed.close()
+            end
+        finally
+            scope.release()
+        end
+        assert client.transaction(args, -1, widths, -1, redis.Client.transactionConfigInit(), 5000, tx) == redis.XREDIS_ADMISSION_ACCEPTED
+        expectExec(tx, payload)
+        assert client.transaction([b"ECHO"], -1, [c_size(1)], -1, 5000, tx) == redis.XREDIS_ADMISSION_ACCEPTED
+        auto rejected, error = tx.poll()
+        assert rejected == 1 and error.Execution == redis.XREDIS_TRANSACTION_NOT_EXECUTED
+        assert error.Request.Status == redis.XREDIS_REQUEST_SERVER_ERROR and error.QueueErrors == c_size(1)
+        auto first = tx.queueError()
+        tx.clear()
+        if first == null then throw RuntimeError "no live queue error" end
+        first.release()
+        assert client.transaction([], -1, [], -1, 5000, tx) == redis.XREDIS_ADMISSION_ACCEPTED
+        auto empty, last = tx.poll()
+        assert empty == 1 and last.Execution == redis.XREDIS_TRANSACTION_EXECUTED and last.Commands == c_size(0)
+    finally
+        tx.close()
+        start.close()
+    end
+end
+
 func exercise(NetEngine engine, NetResolver resolver, NetAddress address, c_uint version, int route)
     auto client = openClient(engine, resolver, address, version, route)
     try
@@ -56,6 +128,8 @@ func exercise(NetEngine engine, NetResolver resolver, NetAddress address, c_uint
             ready.close()
         end
 
+        transactions(client)
+        auto accepted = client.info().Accepted
         auto echo = redis.Request.allocate()
         auto ping = redis.Request.allocate()
         try
@@ -68,7 +142,7 @@ func exercise(NetEngine engine, NetResolver resolver, NetAddress address, c_uint
             expectReply(echo, redis.XREDIS_REQUEST_SERVER_ERROR, redis.XREDIS_REPLY_SIMPLE_ERROR, b"")
             assert client.call([b"ECHO", b""], -1, 5000, echo) == redis.XREDIS_ADMISSION_ACCEPTED
             expectReply(echo, redis.XREDIS_REQUEST_OK, redis.XREDIS_REPLY_BULK_STRING, b"")
-            assert client.info().Accepted == uint64(4)
+            assert client.info().Accepted == accepted + uint64(4)
         finally
             echo.close()
             ping.close()

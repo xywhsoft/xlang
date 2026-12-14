@@ -1,0 +1,142 @@
+import "xredis" as redis
+
+func expect(TcpStream peer, bytes expected)
+    bytes wire = b""
+    while wire.length < expected.length
+        bytes chunk = peer.recv(expected.length - wire.length, 5000)
+        assert chunk.length > 0
+        wire = wire + chunk
+    end
+    assert wire == expected
+end
+
+func send(TcpStream peer, bytes data)
+    assert peer.send(Buffer(data)) == NetStatus.ok
+end
+
+func managed(NetEngine engine, TcpListener listener) as redis.Client
+    auto init = redis.Client.initConfigInit()
+    init.Mode = redis.XREDIS_INIT_RESP2
+    auto client = redis.Client.connectInit(engine, listener.localAddress(), uint64(0), init)
+    auto ready = client.ready()
+    assert ready.waitFor(5000) == redis.XWAIT_OK
+    auto done, status = ready.poll()
+    assert done == 1 and status.Status == redis.XREDIS_READY_OK
+    ready.close()
+    return client
+end
+
+func shutdown(redis.Client client, TcpStream peer)
+    auto closed = client.closed()
+    client.close()
+    client.release()
+    assert closed.waitFor(5000) == redis.XWAIT_OK
+    closed.close()
+    peer.close()
+end
+
+func exercise(redis.Client client, TcpStream peer, int mode)
+    auto options = redis.Watch.configInit()
+    assert options.Timeout == 5000 and options.CleanupTimeout == 5000
+    assert options.Transaction.MaxCommands == c_size(256) and options.MaxKeys == c_size(256)
+    assert options.MaxWireBytes == c_size(65536)
+    auto start = redis.WatchRequest.allocate()
+    array<bytes> keys = [b"k\x00", b""]
+    if mode == 0 then
+        assert client.watchAsync(keys, -1, options, start) == redis.XREDIS_ADMISSION_ACCEPTED
+    else
+        assert client.watchAsync(keys, -1, start) == redis.XREDIS_ADMISSION_ACCEPTED
+    end
+    keys[0] = b"changed"
+    expect(peer, b"*3\r\n$5\r\nWATCH\r\n$2\r\nk\x00\r\n$0\r\n\r\n")
+    auto pending, unset = start.poll()
+    assert pending == 0 and start.waitFor(0) == redis.XWAIT_TIMEOUT
+    if mode == 2 then
+        send(peer, b"-ERR denied\r\n")
+    else
+        send(peer, b"+OK\r\n")
+    end
+    assert start.waitFor(5000) == redis.XWAIT_OK
+    auto done, status = start.poll()
+    assert done == 1 and status.HasWatch and status.Request.HasReply
+    assert status.Request.Status == (mode == 2 ? redis.XREDIS_REQUEST_SERVER_ERROR : redis.XREDIS_REQUEST_OK)
+    auto scope = start.watch()
+    auto copy = scope.retain()
+    auto closed = copy.closed()
+    auto reply = start.reply()
+    start.clear()
+    scope.release()
+    if reply == null then throw RuntimeError "no WATCH reply" end
+    auto root, text = reply.get(reply.info().Root)
+    assert (text ?? b"") == (mode == 2 ? b"ERR denied" : b"OK")
+    reply.release()
+    if mode == 2 then
+        // A rejected WATCH also needs a validated clearing boundary.
+        expect(peer, b"*1\r\n$7\r\nUNWATCH\r\n")
+        send(peer, b"+OK\r\n")
+    else
+        assert closed.waitFor(0) == redis.XWAIT_TIMEOUT
+        auto waiting, empty = closed.poll()
+        assert waiting == 0
+        auto read = redis.Request.allocate()
+        auto tx = redis.TransactionRequest.allocate()
+        assert client.callAsync([b"PING"], -1, 5000, read) == redis.XREDIS_ADMISSION_OVERLOADED
+        assert client.transactionAsync([], -1, [], -1, 5000, tx) == redis.XREDIS_ADMISSION_OVERLOADED
+        assert client.watchAsync([b"key"], -1, start) == redis.XREDIS_ADMISSION_OVERLOADED
+        if mode == 1 then
+            copy.abort()
+            copy.abort()
+            expect(peer, b"*1\r\n$7\r\nUNWATCH\r\n")
+            send(peer, b"+OK\r\n")
+        else
+            assert copy.callAsync([b"GET", b"k\x00"], -1, 5000, read) == redis.XREDIS_ADMISSION_ACCEPTED
+            assert copy.commitAsync([b"PING"], -1, [c_size(1)], -1, 5000, tx) == redis.XREDIS_ADMISSION_ACCEPTED
+            auto late = redis.TransactionRequest.allocate()
+            assert copy.commitAsync([], -1, [], -1, 5000, late) == redis.XREDIS_ADMISSION_CLOSED
+            late.close()
+            expect(peer, b"*2\r\n$3\r\nGET\r\n$2\r\nk\x00\r\n")
+            send(peer, b"$2\r\na\x00\r\n")
+            assert read.waitFor(5000) == redis.XWAIT_OK
+            auto readDone, value = read.poll()
+            assert readDone == 1 and value.Status == redis.XREDIS_REQUEST_OK
+            expect(peer, b"*1\r\n$5\r\nMULTI\r\n")
+            send(peer, b"+OK\r\n")
+            expect(peer, b"*1\r\n$4\r\nPING\r\n")
+            send(peer, b"+QUEUED\r\n")
+            expect(peer, b"*1\r\n$4\r\nEXEC\r\n")
+            send(peer, b"*-1\r\n")
+            assert tx.waitFor(5000) == redis.XWAIT_OK
+            auto committed, result = tx.poll()
+            assert committed == 1 and result.Execution == redis.XREDIS_TRANSACTION_ABORTED
+        end
+        tx.close()
+        read.close()
+    end
+    start.close()
+    copy.release()
+    assert closed.waitFor(5000) == redis.XWAIT_OK
+    auto retired, final = closed.poll()
+    assert retired == 1 and final.Reusable
+    assert final.Reason == (mode == 1 ? redis.XREDIS_REQUEST_CANCELLED : status.Request.Status)
+    closed.close()
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    try
+        auto client = managed(engine, listener)
+        auto peer = listener.accept(5000)
+        for mode in range(3)
+            exercise(client, peer, mode)
+        end
+        shutdown(client, peer)
+    finally
+        listener.close()
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xredis WATCH isolation, conflict, UNWATCH and physical reuse passed")
+    return 0
+end

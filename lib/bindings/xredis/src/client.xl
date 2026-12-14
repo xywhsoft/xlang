@@ -189,6 +189,99 @@ export extern "XL6RedisRequest*" class Request @header("xlang_xredis_client.h") 
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
 end
 
+export const c_uint XREDIS_TRANSACTION_COMMANDS_DEFAULT = 256
+export const c_uint XREDIS_TRANSACTION_COMMANDS_MAX = 65536
+export const c_uint XREDIS_TRANSACTION_NOT_EXECUTED = 0
+export const c_uint XREDIS_TRANSACTION_MAY_HAVE_EXECUTED = 1
+export const c_uint XREDIS_TRANSACTION_EXECUTED = 2
+export const c_uint XREDIS_TRANSACTION_ABORTED = 3
+
+export extern "xredistransactionconfig" struct TransactionConfig @header("xlang_xredis_client.h")
+    c_size Size
+    c_size MaxCommands
+end
+
+export extern "xrediswatchconfig" struct WatchConfig @header("xlang_xredis_client.h")
+    c_size Size
+    int64 Timeout
+    int64 CleanupTimeout
+    c_size MaxKeys
+    c_size MaxWireBytes
+    TransactionConfig Transaction
+end
+
+export extern "XL6RedisTransactionResult" struct TransactionResult @header("xlang_xredis_client.h")
+    RequestResult Request
+    c_uint Execution
+    c_size Commands
+    c_size Queued
+    c_size QueueErrors
+    bool HasQueueError
+end
+
+export extern "XL6RedisWatchResult" struct WatchResult @header("xlang_xredis_client.h")
+    RequestResult Request
+    bool HasWatch
+end
+
+export extern "xrediswatchclosedresult" struct WatchClosedResult @header("xlang_xredis_client.h")
+    c_uint Reason
+    bool Reusable
+end
+
+extern "xl6RedisRequestDestroy" @header("xlang_xredis_client.h") @no_raise @nonblocking @c_result("local_drop") func _destroyTransactionRequest(TransactionRequest request)
+extern "xl6RedisRequestDestroy" @header("xlang_xredis_client.h") @no_raise @nonblocking @c_result("local_drop") func _destroyWatchRequest(WatchRequest request)
+extern "xredisWatchRelease" @header("xlang_xredis_client.h") @no_raise @nonblocking @c_result("local_drop") func _releaseWatch(Watch watch)
+extern "xrtFutureDestroy" @header("xlang_xredis_client.h") @no_raise @nonblocking @c_result("local_drop") func _destroyWatchClosed(WatchClosed closed)
+
+export extern "XL6RedisRequest*" class TransactionRequest @header("xlang_xredis_client.h") @lifetime("owned") @policy("xl6RedisTransactionRequestPolicy")
+    native point handle
+    static extern "xl6RedisRequestAllocate" @no_raise @c_result("owned_view") @factory(0,0,_destroyTransactionRequest) func allocate() as TransactionRequest
+    extern "xl6RedisRequestWaitFor" @no_raise func waitFor(int64 timeout=-1) as c_int
+    extern "xl6RedisRequestCancel" @no_raise func cancel() as bool
+    extern "xl6RedisTransactionPoll" @no_raise @c_outputs(-1,1) func poll() as (c_int,TransactionResult)
+    extern "xl6RedisTransactionQueueError" @no_raise @c_result("owned_view") @factory(1,0,_releaseReply) func queueError() as Reply?
+    extern "xl6RedisRequestReply" @no_raise @c_result("owned_view") @factory(1,0,_releaseReply) func reply() as Reply?
+    extern "xl6RedisRequestRaiseAdmissionError" @no_raise @c_result("bool_status") func raiseAdmissionError()
+    extern "xl6RedisRequestRaiseCause" @no_raise @c_result("bool_status") func raiseCause()
+    extern "xl6RedisRequestClear" @no_raise func clear()
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "XL6RedisRequest*" class WatchRequest @header("xlang_xredis_client.h") @lifetime("owned") @policy("xl6RedisWatchRequestPolicy")
+    native point handle
+    static extern "xl6RedisRequestAllocate" @no_raise @c_result("owned_view") @factory(0,0,_destroyWatchRequest) func allocate() as WatchRequest
+    extern "xl6RedisRequestWaitFor" @no_raise func waitFor(int64 timeout=-1) as c_int
+    extern "xl6RedisRequestCancel" @no_raise func cancel() as bool
+    extern "xl6RedisWatchStartPoll" @no_raise @c_outputs(-1,1) func poll() as (c_int,WatchResult)
+    extern "xl6RedisWatchStartGet" @no_raise @c_result("owned_view") @factory(1,0,_releaseWatch) func watch() as Watch
+    extern "xl6RedisRequestReply" @no_raise @c_result("owned_view") @factory(1,0,_releaseReply) func reply() as Reply?
+    extern "xl6RedisRequestRaiseAdmissionError" @no_raise @c_result("bool_status") func raiseAdmissionError()
+    extern "xl6RedisRequestRaiseCause" @no_raise @c_result("bool_status") func raiseCause()
+    extern "xl6RedisRequestClear" @no_raise func clear()
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "xfuture*" class WatchClosed @header("xlang_xredis_client.h") @lifetime("owned") @policy("xl6RedisWatchClosedPolicy")
+    native point handle
+    extern "xrtFutureWaitFor" @no_raise func waitFor(int64 timeout=-1) as c_int
+    extern "xl6RedisWatchClosedPoll" @no_raise @c_outputs(-1,1) func poll() as (c_int,WatchClosedResult)
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "xrediswatch*" class Watch @header("xlang_xredis_client.h") @lifetime("owned") @policy("xl6RedisWatchPolicy")
+    native point handle
+    static extern "xl6RedisWatchConfigInit" @no_raise @c_output(0,1) func configInit() as WatchConfig
+    extern "xl6RedisWatchRetain" @no_raise @c_result("owned_view") @factory(1,0,_releaseWatch) func retain() as Watch
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func release()
+    extern "xredisWatchAbort" @no_raise @c_result("bool_status") func abort()
+    extern "xl6RedisWatchClosed" @no_raise @c_result("owned_view") @factory(1,0,_destroyWatchClosed) func closed() as WatchClosed
+    extern "xl6RedisWatchCall" @no_raise @c_array_group(1,0,1,"size_t",1) @c_array_record(1,"xbytesview") @c_array_span_field(1,"Data","Size",0,"const uint8_t*","size_t") func call(array<bytes> arguments, int count, int64 timeout, Request result) as c_int
+    extern "xl6RedisWatchCallAsync" @no_raise @c_array_group(1,0,1,"size_t",1) @c_array_record(1,"xbytesview") @c_array_span_field(1,"Data","Size",0,"const uint8_t*","size_t") func callAsync(array<bytes> arguments, int count, int64 timeout, Request result) as c_int
+    extern "xl6RedisWatchCommit" @no_raise @c_array_group(1,0,1,"size_t",1) @c_array_record(1,"xbytesview") @c_array_span_field(1,"Data","Size",0,"const uint8_t*","size_t") @c_array_group(3,2,1,"size_t",3) @c_array_input(3,0,"const size_t*","value") func commit(array<bytes> arguments, int argumentCount, array<c_size> widths, int count, int64 timeout, TransactionRequest result) as c_int
+    extern "xl6RedisWatchCommitAsync" @no_raise @c_array_group(1,0,1,"size_t",1) @c_array_record(1,"xbytesview") @c_array_span_field(1,"Data","Size",0,"const uint8_t*","size_t") @c_array_group(3,2,1,"size_t",3) @c_array_input(3,0,"const size_t*","value") func commitAsync(array<bytes> arguments, int argumentCount, array<c_size> widths, int count, int64 timeout, TransactionRequest result) as c_int
+end
+
 export extern "XL6RedisClient*" class Client @header("xlang_xredis_client.h") @lifetime("owned") @policy("xl6RedisClientPolicy")
     native point handle
     static extern "xl6RedisClientConfigInit" @no_raise @c_output(0,1) func configInit() as ClientConfig
@@ -223,6 +316,16 @@ export extern "XL6RedisClient*" class Client @header("xlang_xredis_client.h") @l
     extern "xl6RedisClientInfo" @no_raise @c_output(1,1) @c_output_size(1,"Size") func info() as ClientInfo
     extern "xl6RedisClientClose" @no_raise @c_result("bool_status") func close()
     extern "xl6RedisClientTakePush" @no_raise @c_result("owned_view") @factory(1,0,_releaseReply) func takePush() as Reply?
+    static extern "xl6RedisClientTransactionConfigInit" @no_raise @c_output(0,1) func transactionConfigInit() as TransactionConfig
+    extern "xl6RedisClientTransaction" @no_raise @c_array_group(1,0,1,"size_t",1) @c_array_record(1,"xbytesview") @c_array_span_field(1,"Data","Size",0,"const uint8_t*","size_t") @c_array_group(3,2,1,"size_t",3) @c_array_input(3,0,"const size_t*","value") @c_ref(4) func transaction(array<bytes> arguments, int argumentCount, array<c_size> widths, int count, TransactionConfig config, int64 timeout, TransactionRequest result) as c_int
+    extern "xl6RedisClientTransactionDefault" @no_raise @c_array_group(1,0,1,"size_t",1) @c_array_record(1,"xbytesview") @c_array_span_field(1,"Data","Size",0,"const uint8_t*","size_t") @c_array_group(3,2,1,"size_t",3) @c_array_input(3,0,"const size_t*","value") @c_null(5,"const xredistransactionconfig*") func transaction(array<bytes> arguments, int argumentCount, array<c_size> widths, int count, int64 timeout, TransactionRequest result) as c_int
+    extern "xl6RedisClientTransactionAsync" @no_raise @c_array_group(1,0,1,"size_t",1) @c_array_record(1,"xbytesview") @c_array_span_field(1,"Data","Size",0,"const uint8_t*","size_t") @c_array_group(3,2,1,"size_t",3) @c_array_input(3,0,"const size_t*","value") @c_ref(4) func transactionAsync(array<bytes> arguments, int argumentCount, array<c_size> widths, int count, TransactionConfig config, int64 timeout, TransactionRequest result) as c_int
+    extern "xl6RedisClientTransactionAsyncDefault" @no_raise @c_array_group(1,0,1,"size_t",1) @c_array_record(1,"xbytesview") @c_array_span_field(1,"Data","Size",0,"const uint8_t*","size_t") @c_array_group(3,2,1,"size_t",3) @c_array_input(3,0,"const size_t*","value") @c_null(5,"const xredistransactionconfig*") func transactionAsync(array<bytes> arguments, int argumentCount, array<c_size> widths, int count, int64 timeout, TransactionRequest result) as c_int
+    extern "xl6RedisClientWatch" @no_raise @c_array_group(1,0,1,"size_t",1) @c_array_record(1,"xbytesview") @c_array_span_field(1,"Data","Size",0,"const uint8_t*","size_t") @c_ref(2) func watch(array<bytes> keys, int count, WatchConfig config, WatchRequest result) as c_int
+    extern "xl6RedisClientWatchDefault" @no_raise @c_array_group(1,0,1,"size_t",1) @c_array_record(1,"xbytesview") @c_array_span_field(1,"Data","Size",0,"const uint8_t*","size_t") @c_null(3,"const xrediswatchconfig*") func watch(array<bytes> keys, int count, WatchRequest result) as c_int
+    extern "xl6RedisClientWatchAsync" @no_raise @c_array_group(1,0,1,"size_t",1) @c_array_record(1,"xbytesview") @c_array_span_field(1,"Data","Size",0,"const uint8_t*","size_t") @c_ref(2) func watchAsync(array<bytes> keys, int count, WatchConfig config, WatchRequest result) as c_int
+    extern "xl6RedisClientWatchAsyncDefault" @no_raise @c_array_group(1,0,1,"size_t",1) @c_array_record(1,"xbytesview") @c_array_span_field(1,"Data","Size",0,"const uint8_t*","size_t") @c_null(3,"const xrediswatchconfig*") func watchAsync(array<bytes> keys, int count, WatchRequest result) as c_int
+
     extern "xl6RedisClientCall" @no_raise @c_array_group(1,0,1,"size_t",1) @c_array_record(1,"xbytesview") @c_array_span_field(1,"Data","Size",0,"const uint8_t*","size_t") func call(array<bytes> arguments, int count, int64 timeout, Request result) as c_int
     extern "xl6RedisClientCallAsync" @no_raise @c_array_group(1,0,1,"size_t",1) @c_array_record(1,"xbytesview") @c_array_span_field(1,"Data","Size",0,"const uint8_t*","size_t") func callAsync(array<bytes> arguments, int count, int64 timeout, Request result) as c_int
 end

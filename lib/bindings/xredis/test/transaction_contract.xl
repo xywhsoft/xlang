@@ -1,0 +1,123 @@
+import "xredis" as redis
+
+func expect(TcpStream peer, bytes expected)
+    bytes wire = b""
+    while wire.length < expected.length
+        bytes chunk = peer.recv(expected.length - wire.length, 5000)
+        assert chunk.length > 0
+        wire = wire + chunk
+    end
+    assert wire == expected
+end
+
+func send(TcpStream peer, bytes data)
+    assert peer.send(Buffer(data)) == NetStatus.ok
+end
+
+func managed(NetEngine engine, TcpListener listener) as redis.Client
+    auto init = redis.Client.initConfigInit()
+    init.Mode = redis.XREDIS_INIT_RESP2
+    auto client = redis.Client.connectInit(engine, listener.localAddress(), uint64(0), init)
+    auto ready = client.ready()
+    assert ready.waitFor(5000) == redis.XWAIT_OK
+    auto done, status = ready.poll()
+    assert done == 1 and status.Status == redis.XREDIS_READY_OK
+    ready.close()
+    return client
+end
+
+func shutdown(redis.Client client, TcpStream peer)
+    auto closed = client.closed()
+    client.close()
+    client.release()
+    assert closed.waitFor(5000) == redis.XWAIT_OK
+    closed.close()
+    peer.close()
+end
+
+func commit(redis.Client client, TcpStream peer)
+    auto config = redis.Client.transactionConfigInit()
+    assert config.MaxCommands == c_size(redis.XREDIS_TRANSACTION_COMMANDS_DEFAULT)
+    auto tx = redis.TransactionRequest.allocate()
+    array<bytes> args = [b"ECHO", b"A\x00B\xff", b"PING"]
+    array<c_size> widths = [c_size(2), c_size(1)]
+    assert client.transactionAsync(args, -1, widths, -1, config, 5000, tx) == redis.XREDIS_ADMISSION_ACCEPTED
+    args[1] = b"changed"
+    widths[0] = c_size(0)
+    auto later = redis.Request.allocate()
+    assert client.callAsync([b"PING"], -1, 5000, later) == redis.XREDIS_ADMISSION_ACCEPTED
+    expect(peer, b"*1\r\n$5\r\nMULTI\r\n")
+    auto pending, unused = tx.poll()
+    assert pending == 0 and tx.waitFor(0) == redis.XWAIT_TIMEOUT
+    send(peer, b"+OK\r\n")
+    expect(peer, b"*2\r\n$4\r\nECHO\r\n$4\r\nA\x00B\xff\r\n*1\r\n$4\r\nPING\r\n")
+    send(peer, b"+QUEUED\r\n+QUEUED\r\n")
+    expect(peer, b"*1\r\n$4\r\nEXEC\r\n")
+    send(peer, b"*2\r\n$4\r\nA\x00B\xff\r\n-ERR runtime\r\n")
+    assert tx.waitFor(5000) == redis.XWAIT_OK
+    auto done, result = tx.poll()
+    assert done == 1 and result.Request.Status == redis.XREDIS_REQUEST_OK and result.Request.HasReply
+    assert result.Request.Delivery == redis.XREDIS_REPLIED and not result.Request.HasCause
+    assert result.Execution == redis.XREDIS_TRANSACTION_EXECUTED
+    assert result.Commands == c_size(2) and result.Queued == c_size(2) and result.QueueErrors == c_size(0)
+    assert not result.HasQueueError and tx.queueError() == null
+    auto reply = tx.reply()
+    tx.close()
+    if reply == null then throw RuntimeError "missing EXEC reply" end
+    auto root, unusedText = reply.get(reply.info().Root)
+    assert root.Type == redis.XREDIS_REPLY_ARRAY and root.ChildCount == c_size(2)
+    auto first, binary = reply.get(root.FirstChild)
+    assert (binary ?? b"") == b"A\x00B\xff"
+    auto second, errorText = reply.get(first.Next)
+    assert second.Type == redis.XREDIS_REPLY_SIMPLE_ERROR and (errorText ?? b"") == b"ERR runtime"
+    reply.release()
+    expect(peer, b"*1\r\n$4\r\nPING\r\n")
+    send(peer, b"+PONG\r\n")
+    assert later.waitFor(5000) == redis.XWAIT_OK
+    later.close()
+end
+
+func discard(redis.Client client, TcpStream peer)
+    auto tx = redis.TransactionRequest.allocate()
+    assert client.transactionAsync([b"BAD", b"PING", b"OTHER"], -1, [c_size(1), c_size(1), c_size(1)], -1, 5000, tx) == redis.XREDIS_ADMISSION_ACCEPTED
+    expect(peer, b"*1\r\n$5\r\nMULTI\r\n")
+    send(peer, b"+OK\r\n")
+    expect(peer, b"*1\r\n$3\r\nBAD\r\n*1\r\n$4\r\nPING\r\n*1\r\n$5\r\nOTHER\r\n")
+    send(peer, b"-ERR first\r\n+QUEUED\r\n-ERR second\r\n")
+    expect(peer, b"*1\r\n$7\r\nDISCARD\r\n")
+    send(peer, b"+OK\r\n")
+    assert tx.waitFor(5000) == redis.XWAIT_OK
+    auto done, result = tx.poll()
+    assert done == 1 and result.Request.Status == redis.XREDIS_REQUEST_SERVER_ERROR
+    assert result.Execution == redis.XREDIS_TRANSACTION_NOT_EXECUTED and not result.Request.HasReply
+    assert result.HasQueueError and result.QueueErrors == c_size(2) and result.Queued == c_size(1)
+    assert tx.reply() == null
+    auto reply = tx.queueError()
+    tx.clear()
+    auto empty, unused = tx.poll()
+    assert empty == 0
+    tx.close()
+    if reply == null then throw RuntimeError "missing first queue error" end
+    auto root, text = reply.get(reply.info().Root)
+    assert root.Type == redis.XREDIS_REPLY_SIMPLE_ERROR and (text ?? b"") == b"ERR first"
+    reply.release()
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    try
+        auto client = managed(engine, listener)
+        auto peer = listener.accept(5000)
+        discard(client, peer)
+        commit(client, peer)
+        shutdown(client, peer)
+    finally
+        listener.close()
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xredis transaction FIFO, binary snapshot, DISCARD and EXEC passed")
+    return 0
+end

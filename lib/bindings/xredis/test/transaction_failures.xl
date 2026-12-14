@@ -1,0 +1,138 @@
+import "xredis" as redis
+
+func expect(TcpStream peer, bytes expected)
+    bytes wire = b""
+    while wire.length < expected.length
+        bytes chunk = peer.recv(expected.length - wire.length, 5000)
+        assert chunk.length > 0
+        wire = wire + chunk
+    end
+    assert wire == expected
+end
+
+func send(TcpStream peer, bytes data)
+    assert peer.send(Buffer(data)) == NetStatus.ok
+end
+
+func managed(NetEngine engine, TcpListener listener) as redis.Client
+    auto init = redis.Client.initConfigInit()
+    init.Mode = redis.XREDIS_INIT_RESP2
+    auto client = redis.Client.connectInit(engine, listener.localAddress(), uint64(0), init)
+    auto ready = client.ready()
+    assert ready.waitFor(5000) == redis.XWAIT_OK
+    auto done, status = ready.poll()
+    assert done == 1 and status.Status == redis.XREDIS_READY_OK
+    ready.close()
+    return client
+end
+
+func shutdown(redis.Client client, TcpStream peer)
+    auto closed = client.closed()
+    client.close()
+    client.release()
+    assert closed.waitFor(5000) == redis.XWAIT_OK
+    closed.close()
+    peer.close()
+end
+
+func invalid(redis.Client client)
+    auto tx = redis.TransactionRequest.allocate()
+    auto cfg = redis.Client.transactionConfigInit()
+    cfg.MaxCommands = c_size(1)
+    for i in range(5)
+        array<c_size> widths = [c_size(1)]
+        if i == 1 then widths = [c_size(3)] end
+        if i == 2 then widths = [c_size(1), c_size(1)] end
+        if i == 3 then widths = [c_size(1), c_size(9223372036854775807)] end
+        if i == 4 then widths = [] end
+        assert client.transactionAsync([b"PING", b"PING"], -1, widths, -1, cfg, 5000, tx) == redis.XREDIS_ADMISSION_ERROR
+        bool reported = false
+        try
+            tx.raiseAdmissionError()
+        catch Error e
+            reported = e.domain == "xrt.redis" and e.code == redis.XREDIS_CLIENT_ARGUMENT
+        end
+        assert reported
+        auto empty, unused = tx.poll()
+        assert empty == 0
+    end
+    assert client.transactionAsync([b"MULTI"], -1, [c_size(1)], -1, 5000, tx) == redis.XREDIS_ADMISSION_ERROR
+    tx.close()
+    auto start = redis.WatchRequest.allocate()
+    auto policy = redis.Watch.configInit()
+    policy.Timeout = int64(0)
+    assert client.watchAsync([b"key"], -1, policy, start) == redis.XREDIS_ADMISSION_ERROR
+    bool rejected = false
+    try
+        start.raiseAdmissionError()
+    catch Error e
+        rejected = e.domain == "xrt.redis" and e.code == redis.XREDIS_CLIENT_ARGUMENT
+    end
+    assert rejected
+    assert client.watchAsync([], -1, start) == redis.XREDIS_ADMISSION_ERROR
+    start.close()
+    assert client.info().Accepted == uint64(0)
+end
+
+func cancel(redis.Client client, TcpStream peer, bool sent)
+    auto tx = redis.TransactionRequest.allocate()
+    assert client.transactionAsync([b"PING"], -1, [c_size(1)], -1, 5000, tx) == redis.XREDIS_ADMISSION_ACCEPTED
+    expect(peer, b"*1\r\n$5\r\nMULTI\r\n")
+    send(peer, b"+OK\r\n")
+    expect(peer, b"*1\r\n$4\r\nPING\r\n")
+    if sent then
+        send(peer, b"+QUEUED\r\n")
+        expect(peer, b"*1\r\n$4\r\nEXEC\r\n")
+    end
+    assert tx.cancel()
+    assert tx.waitFor(5000) == redis.XWAIT_OK
+    auto done, outcome = tx.poll()
+    assert done == 1 and outcome.Request.Status == redis.XREDIS_REQUEST_CANCELLED
+    assert outcome.Request.Delivery == (sent ? redis.XREDIS_MAY_HAVE_EXECUTED : redis.XREDIS_NOT_SENT)
+    assert outcome.Execution == (sent ? redis.XREDIS_TRANSACTION_MAY_HAVE_EXECUTED : redis.XREDIS_TRANSACTION_NOT_EXECUTED)
+    // The holder must keep the original future when the slot is still occupied.
+    assert client.transactionAsync([], -1, [], -1, 5000, tx) == redis.XREDIS_ADMISSION_ERROR
+    bool rejected = false
+    try
+        tx.raiseAdmissionError()
+    catch Error e
+        rejected = e.code == redis.XREDIS_CLIENT_STATE
+    end
+    assert rejected
+    if sent then
+        send(peer, b"*1\r\n+PONG\r\n")
+    else
+        send(peer, b"+QUEUED\r\n")
+        expect(peer, b"*1\r\n$7\r\nDISCARD\r\n")
+        send(peer, b"+OK\r\n")
+    end
+    auto next = redis.Request.allocate()
+    assert client.callAsync([b"PING"], -1, 5000, next) == redis.XREDIS_ADMISSION_ACCEPTED
+    expect(peer, b"*1\r\n$4\r\nPING\r\n")
+    send(peer, b"+PONG\r\n")
+    assert next.waitFor(5000) == redis.XWAIT_OK
+    auto ended, unchanged = tx.poll()
+    assert ended == 1 and unchanged.Execution == outcome.Execution and not unchanged.Request.HasReply
+    tx.close()
+    next.close()
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    try
+        auto client = managed(engine, listener)
+        auto peer = listener.accept(5000)
+        invalid(client)
+        cancel(client, peer, false)
+        cancel(client, peer, true)
+        shutdown(client, peer)
+    finally
+        listener.close()
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xredis transaction admission, cancellation and immutable certainty passed")
+    return 0
+end

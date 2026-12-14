@@ -1,0 +1,142 @@
+import "xredis" as redis
+
+extern "RedisSample" struct Sample @header("transaction_reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xredisSampleHeap" @header("transaction_reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xredisSampleTransaction" @header("transaction_reference.h") @no_raise @c_output(5,1) func reference(NetEngine engine, NetAddress address, c_size count, c_size width, bool watched) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func expect(TcpStream peer, bytes expected)
+    bytes wire = b""
+    while wire.length < expected.length
+        bytes chunk = peer.recv(expected.length - wire.length, 5000)
+        assert chunk.length > 0
+        wire = wire + chunk
+    end
+    assert wire == expected
+end
+
+func send(TcpStream peer, bytes data)
+    assert peer.send(Buffer(data)) == NetStatus.ok
+end
+
+func server(TcpListener listener, int count, int width, bool watched) as func() as int
+    return func() as int
+        auto peer = listener.accept(10000)
+        bytes pings = b""
+        bytes queued = b""
+        bytes reply = width == 1 ? b"*1\r\n" : b"*9\r\n"
+        for j in range(width)
+            pings = pings + b"*1\r\n$4\r\nPING\r\n"
+            queued = queued + b"+QUEUED\r\n"
+            reply = reply + b"+PONG\r\n"
+        end
+        for i in range(count)
+            if watched then
+                expect(peer, b"*2\r\n$5\r\nWATCH\r\n$3\r\nkey\r\n")
+                send(peer, b"+OK\r\n")
+            end
+            expect(peer, b"*1\r\n$5\r\nMULTI\r\n")
+            send(peer, b"+OK\r\n")
+            expect(peer, pings)
+            send(peer, queued)
+            expect(peer, b"*1\r\n$4\r\nEXEC\r\n")
+            send(peer, reply)
+        end
+        peer.close()
+        return count
+    end
+end
+
+func outcome(redis.TransactionRequest tx, int width)
+    auto done, result = tx.poll()
+    assert done == 1 and result.Request.Status == redis.XREDIS_REQUEST_OK and result.Request.HasReply
+    assert result.Execution == redis.XREDIS_TRANSACTION_EXECUTED and result.Queued == c_size(width)
+    tx.clear()
+end
+
+func measure(NetEngine engine, NetAddress address, int count, int width, bool watched)
+    array<bytes> args = [b"PING", b"PING", b"PING", b"PING", b"PING", b"PING", b"PING", b"PING", b"PING"]
+    array<c_size> widths = [c_size(1), c_size(1), c_size(1), c_size(1), c_size(1), c_size(1), c_size(1), c_size(1), c_size(1)]
+    array<bytes> keys = [b"key"]
+    auto setup = redis.Client.initConfigInit()
+    setup.Mode = redis.XREDIS_INIT_RESP2
+    auto client = redis.Client.connectInit(engine, address, uint64(0), setup)
+    auto ready = client.ready()
+    assert ready.waitFor(5000) == redis.XWAIT_OK
+    auto opened, state = ready.poll()
+    assert opened == 1 and state.Status == redis.XREDIS_READY_OK
+    ready.close()
+    auto before = heap()
+    auto start = now()
+    auto tx = redis.TransactionRequest.allocate()
+    if watched then
+        auto slot = redis.WatchRequest.allocate()
+        for i in range(count)
+            assert client.watch(keys, -1, slot) == redis.XREDIS_ADMISSION_ACCEPTED
+            auto done, result = slot.poll()
+            assert done == 1 and result.Request.Status == redis.XREDIS_REQUEST_OK
+            auto scope = slot.watch()
+            slot.clear()
+            assert scope.commit(args, width, widths, width, 5000, tx) == redis.XREDIS_ADMISSION_ACCEPTED
+            outcome(tx, width)
+            auto closed = scope.closed()
+            assert closed.waitFor(5000) == redis.XWAIT_OK
+            auto finished, final = closed.poll()
+            assert finished == 1 and final.Reason == redis.XREDIS_REQUEST_OK and final.Reusable
+            closed.close()
+            scope.release()
+        end
+        slot.close()
+    else
+        for i in range(count)
+            assert client.transaction(args, width, widths, width, 5000, tx) == redis.XREDIS_ADMISSION_ACCEPTED
+            outcome(tx, width)
+        end
+    end
+    tx.close()
+    auto elapsed = now() - start
+    auto after = heap()
+    client.close()
+    auto closed = client.closed()
+    assert closed.waitFor(5000) == redis.XWAIT_OK
+    closed.close()
+    client.release()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func batch(NetEngine engine, bool native, int count, int width, bool watched)
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto address = listener.localAddress()
+    auto worker = thread(server(listener, count, width, watched))
+    if native then
+        auto sample = reference(engine, address, c_size(count), c_size(width), watched)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+    else
+        measure(engine, address, count, width, watched)
+    end
+    assert worker.waitTimeout(10000) and worker.wait() and worker.exitCode() == count
+    listener.close()
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    assert args[3] == "one" or args[3] == "nine" or args[3] == "watch"
+    bool native = args[1] == "c"
+    bool watched = args[3] == "watch"
+    int width = args[3] == "nine" ? 9 : 1
+    int count = int(args[2])
+    assert count > 0 and count <= 1000
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    batch(engine, native, 1, width, watched)
+    batch(engine, native, count, width, watched)
+    engine.close()
+    assert engine.wait(5000)
+    return 0
+end

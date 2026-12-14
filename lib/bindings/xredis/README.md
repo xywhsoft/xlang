@@ -1,6 +1,6 @@
 # xredis 命令、回复与 TCP 客户端
 
-从 `import "xredis" as redis` 开始。当前候选使用上游 `xredis_command`、`xredis_reader`、`xredis_reply`、`xredis_client` 和 `xredis_dial` 五个模块。前六个示例只处理内存中的数据，后三个在本机回环地址分配临时端口，均无需安装 Redis。旧 `redis` 的动态回复接口和快捷命令仍在迁移范围内。
+从 `import "xredis" as redis` 开始。当前候选使用上游 `xredis_command`、`xredis_reader`、`xredis_reply`、`xredis_client`、`xredis_dial`、`xredis_transaction` 和 `xredis_watch` 七个模块。前六个示例只处理内存中的数据，后五个在本机回环地址分配临时端口，均无需安装 Redis。旧 `redis` 的动态回复接口和快捷命令仍在迁移范围内。
 
 ## 按顺序练习
 
@@ -14,6 +14,8 @@
 7. [发送 PING](examples/client_ping.xl) 异步提交一条命令，分段接收并核对请求，返回回复。清空请求后继续读取回复，输出 `PING -> PONG`。
 8. [协商 RESP3](examples/client_hello.xl) 校验握手命令，返回含服务名、版本和协议号的映射，读取协商结果并输出 `HELLO 3`。
 9. [按域名连接](examples/dial_localhost.xl) 用标准库解析 `localhost`，限定 IPv4，使用 RESP2 收发 PING。预期输出 `localhost PING succeeded`。
+10. [执行事务](examples/transaction.xl) 用 MULTI、PING、EXEC 看清提交、排队与执行的区别。预期输出 `EXEC returned PONG`。
+11. [放弃 WATCH](examples/watch.xl) 观察 UNWATCH 的清理完成信号，随后在原连接上发送 PING。预期输出 `WATCH closed and reusable`。
 
 在仓库根目录使用源码候选时，指定包含本包的目录。下面用 PowerShell 保留原有包搜索路径设置。
 
@@ -30,6 +32,8 @@ try {
     ./release/win_x64/xl.exe run lib/bindings/xredis/examples/client_ping.xl
     ./release/win_x64/xl.exe run lib/bindings/xredis/examples/client_hello.xl
     ./release/win_x64/xl.exe run lib/bindings/xredis/examples/dial_localhost.xl
+    ./release/win_x64/xl.exe run lib/bindings/xredis/examples/transaction.xl
+    ./release/win_x64/xl.exe run lib/bindings/xredis/examples/watch.xl
 } finally {
     $env:XLANG_PACKAGE_PATH = $old
 }
@@ -110,6 +114,41 @@ auto client = redis.Client.dialAddresses(engine, endpoints, uint64(0), policy)
 - 不带配置时可省略亲和值，默认 0。要传配置时，在亲和值后依次传入 `ClientConfig`、`ClientInitConfig`、`ClientDialConfig` 的任意子集。提供初始化配置时才可在最后附加用户名、密码和客户端名。
 - 默认允许任一地址族，拨号超时 30000 毫秒，后续尝试间隔 250 毫秒，最多尝试 8 次，主机名最长 1024 字节。不可传入含零字节的主机名。初始化超时独立计算，覆盖解析和连接等待。
 - 所有使用同一解析器的客户端都完成 `closed()` 后，再执行 `resolver.close()` 和 `resolver.wait(5000)`，最后关闭并等待引擎。提前显式关闭共享解析器不受支持。
+
+## 一次提交多条命令
+
+先用 `connectInit`、`dial` 或 `dialAddresses` 建立托管连接，等到就绪。准备一个 `TransactionRequest`。把每条命令的名字和参数依次放进同一个字节数组，再用一列长度标明命令边界。下例第一条命令有两个参数（包括命令名），第二条有一个。
+
+```xl
+auto tx = redis.TransactionRequest.allocate()
+try
+    array<bytes> args = [b"ECHO", b"A\x00B", b"PING"]
+    array<c_size> widths = [c_size(2), c_size(1)]
+    auto code = client.transactionAsync(args, -1, widths, -1, 5000, tx)
+    if code == redis.XREDIS_ADMISSION_ERROR then tx.raiseAdmissionError() end
+    assert code == redis.XREDIS_ADMISSION_ACCEPTED
+    assert tx.waitFor(5000) == redis.XWAIT_OK
+    auto done, result = tx.poll()
+    assert done == 1
+    println(result.Request.Status, result.Execution, result.QueueErrors)
+finally
+    tx.close()
+end
+```
+
+两个 `-1` 分别选中全部参数和全部命令长度。显式非负计数选择各自的前缀，最多取现有项数。长度之和必须刚好覆盖选中的参数。两列均为空时可以提交空事务。可在超时前传入 `Client.transactionConfigInit()` 得到的配置，默认最多 256 条命令，上限 65536 条。同步版本 `transaction` 等待结果，勿在引擎工作线程上调用。
+
+- `Request.Status`、`Request.Delivery` 和 `Execution` 分别表示请求结果、送达状态和执行确定性。超时或取消后如果 EXEC 已送出，可能已执行，不能盲目重试。
+- 排队出错会触发 DISCARD。`queueError()` 保留第一条排队错误，`QueueErrors` 统计全部错误。正常 EXEC 数组仍可能包含单条命令的错误。用 `reply()` 检查每个元素。两个方法返回的非空回复分别需要 `release()`。
+- `clear()` 放下结果以便复用请求位置。尚未清空就再次提交会得到提交错误，之前的结果不变。
+
+## WATCH 的连接占用
+
+在已就绪且空闲的托管连接上用 `client.watch(keys, -1, start)` 或 `watchAsync` 开始。结果位置用 `WatchRequest.allocate()` 创建。可在结果位置之前插入 `Watch.configInit()` 得到的配置。默认整个作用域为 5000 毫秒，包含应用判断的时间，另有 5000 毫秒清理时限。
+
+1. 等待已接受的启动请求完成。即使启动失败，也可用 `start.watch()` 获取独立引用并检查 `scope.closed()`。只有启动成功才可继续读写。
+2. 用 `scope.call` 或 `scope.callAsync` 读取当前值。连接此时拒绝其他普通请求。用 `scope.commit` 或 `scope.commitAsync` 提交参数列和命令长度列，后接超时和 `TransactionRequest`。只能成功提交一次。发生冲突时空 EXEC 对应 `XREDIS_TRANSACTION_ABORTED`，不会自动重试。
+3. 不打算提交时调用 `scope.abort()`。释放引用不会主动放弃 WATCH。等待关闭观察对象并检查 `Reusable`，再决定能否复用客户端。最后关闭观察对象和请求位置，释放每个作用域引用。
 
 ## 源码来源
 

@@ -1,0 +1,112 @@
+import "xredis" as redis
+
+func expect(TcpStream peer, bytes expected)
+    bytes wire = b""
+    while wire.length < expected.length
+        bytes chunk = peer.recv(expected.length - wire.length, 5000)
+        assert chunk.length > 0
+        wire = wire + chunk
+    end
+    assert wire == expected
+end
+
+func send(TcpStream peer, bytes data)
+    assert peer.send(Buffer(data)) == NetStatus.ok
+end
+
+// This small loopback peer plays only the replies used in this lesson.
+func serve(TcpListener listener) as func() as int
+    return func() as int
+        auto peer = listener.accept(5000)
+        try
+            expect(peer, b"*2\r\n$5\r\nWATCH\r\n$3\r\nkey\r\n")
+            send(peer, b"+OK\r\n")
+            expect(peer, b"*1\r\n$7\r\nUNWATCH\r\n")
+            send(peer, b"+OK\r\n")
+            expect(peer, b"*1\r\n$4\r\nPING\r\n")
+            send(peer, b"+PONG\r\n")
+        finally
+            peer.close()
+        end
+        return 0
+    end
+end
+
+func lesson(redis.Client client)
+    auto start = redis.WatchRequest.allocate()
+    try
+        auto admission = client.watch([b"key"], -1, start)
+        if admission == redis.XREDIS_ADMISSION_ERROR then start.raiseAdmissionError() end
+        assert admission == redis.XREDIS_ADMISSION_ACCEPTED
+        auto done, result = start.poll()
+        assert done == 1 and result.Request.Status == redis.XREDIS_REQUEST_OK
+        auto scope = start.watch()
+        try
+            // Abandoning the decision sends UNWATCH. Release alone would not do this.
+            auto closed = scope.closed()
+            try
+                scope.abort()
+                assert closed.waitFor(5000) == redis.XWAIT_OK
+                auto finished, state = closed.poll()
+                assert finished == 1 and state.Reusable
+            finally
+                closed.close()
+            end
+        finally
+            scope.release()
+        end
+    finally
+        start.close()
+    end
+    // The ordinary client can submit again after the clearing reply.
+    auto ping = redis.Request.allocate()
+    try
+        assert client.call([b"PING"], -1, 5000, ping) == redis.XREDIS_ADMISSION_ACCEPTED
+        auto done, result = ping.poll()
+        assert done == 1 and result.Status == redis.XREDIS_REQUEST_OK
+        println("WATCH closed and reusable")
+    finally
+        ping.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            auto worker = thread(serve(listener))
+            auto setup = redis.Client.initConfigInit()
+            setup.Mode = redis.XREDIS_INIT_RESP2
+            auto client = redis.Client.connectInit(engine, listener.localAddress(), uint64(0), setup)
+            try
+                auto ready = client.ready()
+                try
+                    assert ready.waitFor(5000) == redis.XWAIT_OK
+                    auto done, state = ready.poll()
+                    assert done == 1 and state.Status == redis.XREDIS_READY_OK
+                finally
+                    ready.close()
+                end
+                lesson(client)
+            finally
+                client.close()
+                auto closed = client.closed()
+                client.release()
+                try
+                    assert closed.waitFor(5000) == redis.XWAIT_OK
+                finally
+                    closed.close()
+                end
+            end
+            assert worker.waitTimeout(5000) and worker.wait() and worker.exitCode() == 0
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

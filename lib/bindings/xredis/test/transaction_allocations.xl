@@ -1,0 +1,177 @@
+import "xredis" as redis
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+extern "xmemdebugsnapshot" struct HeapSnapshot @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heapSnapshot() as HeapSnapshot
+
+func expect(TcpStream peer, bytes expected)
+    bytes wire = b""
+    while wire.length < expected.length
+        bytes chunk = peer.recv(expected.length - wire.length, 5000)
+        assert chunk.length > 0
+        wire = wire + chunk
+    end
+    assert wire == expected
+end
+
+func send(TcpStream peer, bytes data)
+    assert peer.send(Buffer(data)) == NetStatus.ok
+end
+
+func managed(NetEngine engine, TcpListener listener) as redis.Client
+    auto init = redis.Client.initConfigInit()
+    init.Mode = redis.XREDIS_INIT_RESP2
+    auto client = redis.Client.connectInit(engine, listener.localAddress(), uint64(0), init)
+    auto ready = client.ready()
+    assert ready.waitFor(5000) == redis.XWAIT_OK
+    auto done, status = ready.poll()
+    assert done == 1 and status.Status == redis.XREDIS_READY_OK
+    ready.close()
+    return client
+end
+
+func shutdown(redis.Client client, TcpStream peer)
+    auto closed = client.closed()
+    client.close()
+    client.release()
+    assert closed.waitFor(5000) == redis.XWAIT_OK
+    closed.close()
+    peer.close()
+end
+
+func admit(redis.Client client, redis.TransactionRequest tx)
+    // Nine commands force the native descriptor table off its small stack buffer.
+    array<bytes> args = [b"PING", b"PING", b"PING", b"PING", b"PING", b"PING", b"PING", b"PING", b"PING"]
+    array<c_size> widths = [c_size(1), c_size(1), c_size(1), c_size(1), c_size(1), c_size(1), c_size(1), c_size(1), c_size(1)]
+    int preflight = 0
+    int native = 0
+    for budget in range(128)
+        bool thrown = false
+        bool injected = false
+        c_int result = redis.XREDIS_ADMISSION_ERROR
+        assert failAfter(uint64(budget))
+        try
+            result = client.transactionAsync(args, -1, widths, -1, 5000, tx)
+        catch Error
+            thrown = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        if result == redis.XREDIS_ADMISSION_ACCEPTED then
+            assert not thrown and not injected and preflight > 0 and native > 1
+            return
+        end
+        assert injected and result == redis.XREDIS_ADMISSION_ERROR
+        if thrown then
+            preflight += 1
+        else
+            bool reported = false
+            try
+                tx.raiseAdmissionError()
+            catch Error
+                reported = true
+            end
+            assert reported
+            native += 1
+        end
+        auto empty, unused = tx.poll()
+        assert empty == 0 and client.info().Accepted == uint64(0)
+    end
+    throw RuntimeError "no transaction admission budget"
+end
+
+func retainOutcome(redis.TransactionRequest tx)
+    auto reply = tx.queueError()
+    if reply == null then throw RuntimeError "lost queue error" end
+    reply.release()
+end
+
+func sweep(redis.TransactionRequest tx) as int
+    for budget in range(32)
+        bool thrown = false
+        bool injected = false
+        assert failAfter(uint64(budget))
+        try
+            retainOutcome(tx)
+        catch Error
+            thrown = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert thrown == injected
+        if not thrown then return budget end
+        retainOutcome(tx)
+    end
+    throw RuntimeError "no queue error retention budget"
+end
+
+func exercise(NetEngine engine, TcpListener listener)
+    auto client = managed(engine, listener)
+    auto peer = listener.accept(5000)
+    auto tx = redis.TransactionRequest.allocate()
+    admit(client, tx)
+    expect(peer, b"*1\r\n$5\r\nMULTI\r\n")
+    send(peer, b"+OK\r\n")
+    for i in range(9)
+        expect(peer, b"*1\r\n$4\r\nPING\r\n")
+    end
+    send(peer, b"-ERR queue\r\n+QUEUED\r\n+QUEUED\r\n+QUEUED\r\n+QUEUED\r\n+QUEUED\r\n+QUEUED\r\n+QUEUED\r\n+QUEUED\r\n")
+    expect(peer, b"*1\r\n$7\r\nDISCARD\r\n")
+    send(peer, b"+OK\r\n")
+    assert tx.waitFor(5000) == redis.XWAIT_OK
+    auto done, result = tx.poll()
+    assert done == 1 and result.HasQueueError and result.Queued == c_size(8)
+    shutdown(client, peer)
+    listener.close()
+    engine.close()
+    assert engine.wait(5000)
+    auto budget = sweep(tx)
+    assert budget > 0
+    auto before = heapSnapshot()
+    for n in range(16)
+        assert sweep(tx) == budget
+    end
+    auto after = heapSnapshot()
+    assert before.Enabled and after.Enabled and after.AllocCount > before.AllocCount
+    assert after.LiveBytes == before.LiveBytes and after.LiveCount == before.LiveCount
+    assert after.AllocCount - before.AllocCount == after.FreeCount - before.FreeCount
+    assert after.InvalidFreeCount == before.InvalidFreeCount and after.DoubleFreeCount == before.DoubleFreeCount
+    assert after.OverflowCount == before.OverflowCount and after.UnderflowCount == before.UnderflowCount
+    assert after.UseAfterFreeCount == before.UseAfterFreeCount
+    tx.close()
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    exercise(engine, listener)
+    println("xredis transaction allocation rollback and retained queue error passed")
+    return 0
+end

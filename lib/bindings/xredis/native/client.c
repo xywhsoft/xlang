@@ -295,13 +295,18 @@ bool xl6RedisRequestRaiseAdmissionError(XL6RedisRequest* request)
     return raiseCause(request->AdmissionError);
 }
 
+static XL6RedisRequestResult requestResult(const xredisrequestresult* result)
+{
+    return (XL6RedisRequestResult){result->Status, result->Delivery, result->Reply != NULL, result->Cause != NULL};
+}
+
 int xl6RedisRequestPoll(XL6RedisRequest* request, XL6RedisRequestResult* output)
 {
     *output = (XL6RedisRequestResult){0};
     if (!request->Future || xrtFutureState(request->Future) == XFUTURE_PENDING) return 0;
     const xredisrequestresult* result = resolved(request->Future);
     if (!result) return -1;
-    *output = (XL6RedisRequestResult){result->Status, result->Delivery, result->Reply != NULL, result->Cause != NULL};
+    *output = requestResult(result);
     return 1;
 }
 
@@ -344,6 +349,205 @@ bool xl6RedisReadyRaiseCause(xfuture* future)
     return result && raiseCause(result->Cause);
 }
 
+/* Widths supply the command boundaries for a single pinned array of byte
+ * views. Build descriptors only, never a second copy of any argument. */
+enum { REDIS_LOCAL_COMMANDS = 8 };
+
+static xredistransactioncommand* commandViews(const xbytesview* args, size_t argc,
+    const size_t* widths, size_t count, xredistransactioncommand* local)
+{
+    if (count > XREDIS_TRANSACTION_COMMANDS_MAX) {
+        xrtSetErrorInfo(XERR_ARGUMENT, "xrt.redis", XREDIS_CLIENT_ARGUMENT, "too many Redis transaction commands");
+        return NULL;
+    }
+    xredistransactioncommand* commands = count <= REDIS_LOCAL_COMMANDS ? local : xrtMalloc(count * sizeof(*commands));
+    if (!commands) return NULL;
+    size_t offset = 0;
+    for (size_t i = 0; i < count; ++i) {
+        if (widths[i] > argc - offset) goto invalid;
+        commands[i] = (xredistransactioncommand){args ? args + offset : NULL, widths[i]};
+        offset += widths[i];
+    }
+    if (offset == argc) return commands;
+invalid:
+    if (commands != local) xrtFree(commands);
+    xrtSetErrorInfo(XERR_ARGUMENT, "xrt.redis", XREDIS_CLIENT_ARGUMENT, "command widths do not cover the argument list");
+    return NULL;
+}
+
+int xl6RedisClientTransaction(XL6RedisClient* client, const xbytesview* args, size_t argc,
+    const size_t* widths, size_t count, const xredistransactionconfig* config,
+    int64 timeout, XL6RedisRequest* request)
+{
+    if (!prepareRequest(request)) return XREDIS_ADMISSION_ERROR;
+    xredistransactioncommand local[REDIS_LOCAL_COMMANDS];
+    xredistransactioncommand* commands = commandViews(args, argc, widths, count, local);
+    if (!commands) {
+        request->AdmissionError = xrtTakeError();
+        return XREDIS_ADMISSION_ERROR;
+    }
+    xredisadmission status = xredisClientTransaction(client->Native, count ? commands : NULL, count, config, timeout, &request->Future);
+    if (status == XREDIS_ADMISSION_ERROR) request->AdmissionError = xrtTakeError();
+    if (commands != local) xrtFree(commands);
+    return status;
+}
+
+int xl6RedisClientTransactionAsync(XL6RedisClient* client, const xbytesview* args, size_t argc,
+    const size_t* widths, size_t count, const xredistransactionconfig* config,
+    int64 timeout, XL6RedisRequest* request)
+{
+    if (!prepareRequest(request)) return XREDIS_ADMISSION_ERROR;
+    xredistransactioncommand local[REDIS_LOCAL_COMMANDS];
+    xredistransactioncommand* commands = commandViews(args, argc, widths, count, local);
+    if (!commands) {
+        request->AdmissionError = xrtTakeError();
+        return XREDIS_ADMISSION_ERROR;
+    }
+    xredisadmission status = xredisClientTransactionAsync(client->Native, count ? commands : NULL, count, config, timeout, &request->Future);
+    if (status == XREDIS_ADMISSION_ERROR) request->AdmissionError = xrtTakeError();
+    if (commands != local) xrtFree(commands);
+    return status;
+}
+
+int xl6RedisClientWatch(XL6RedisClient* client, const xbytesview* args, size_t argc,
+    const xrediswatchconfig* config,
+    XL6RedisRequest* request)
+{
+    if (!prepareRequest(request)) return XREDIS_ADMISSION_ERROR;
+    xredisadmission status = xredisClientWatch(client->Native, args, argc, config, &request->Future);
+    if (status == XREDIS_ADMISSION_ERROR) request->AdmissionError = xrtTakeError();
+    return status;
+}
+
+int xl6RedisClientWatchAsync(XL6RedisClient* client, const xbytesview* args, size_t argc,
+    const xrediswatchconfig* config,
+    XL6RedisRequest* request)
+{
+    if (!prepareRequest(request)) return XREDIS_ADMISSION_ERROR;
+    xredisadmission status = xredisClientWatchAsync(client->Native, args, argc, config, &request->Future);
+    if (status == XREDIS_ADMISSION_ERROR) request->AdmissionError = xrtTakeError();
+    return status;
+}
+
+int xl6RedisWatchCall(xrediswatch* watch, const xbytesview* args, size_t argc,
+    int64 timeout, XL6RedisRequest* request)
+{
+    if (!prepareRequest(request)) return XREDIS_ADMISSION_ERROR;
+    xredisadmission status = xredisWatchCall(watch, args, argc, timeout, &request->Future);
+    if (status == XREDIS_ADMISSION_ERROR) request->AdmissionError = xrtTakeError();
+    return status;
+}
+
+int xl6RedisWatchCallAsync(xrediswatch* watch, const xbytesview* args, size_t argc,
+    int64 timeout, XL6RedisRequest* request)
+{
+    if (!prepareRequest(request)) return XREDIS_ADMISSION_ERROR;
+    xredisadmission status = xredisWatchCallAsync(watch, args, argc, timeout, &request->Future);
+    if (status == XREDIS_ADMISSION_ERROR) request->AdmissionError = xrtTakeError();
+    return status;
+}
+
+int xl6RedisWatchCommit(xrediswatch* watch, const xbytesview* args, size_t argc,
+    const size_t* widths, size_t count, int64 timeout, XL6RedisRequest* request)
+{
+    if (!prepareRequest(request)) return XREDIS_ADMISSION_ERROR;
+    xredistransactioncommand local[REDIS_LOCAL_COMMANDS];
+    xredistransactioncommand* commands = commandViews(args, argc, widths, count, local);
+    if (!commands) {
+        request->AdmissionError = xrtTakeError();
+        return XREDIS_ADMISSION_ERROR;
+    }
+    xredisadmission status = xredisWatchCommit(watch, count ? commands : NULL, count, timeout, &request->Future);
+    if (status == XREDIS_ADMISSION_ERROR) request->AdmissionError = xrtTakeError();
+    if (commands != local) xrtFree(commands);
+    return status;
+}
+
+int xl6RedisWatchCommitAsync(xrediswatch* watch, const xbytesview* args, size_t argc,
+    const size_t* widths, size_t count, int64 timeout, XL6RedisRequest* request)
+{
+    if (!prepareRequest(request)) return XREDIS_ADMISSION_ERROR;
+    xredistransactioncommand local[REDIS_LOCAL_COMMANDS];
+    xredistransactioncommand* commands = commandViews(args, argc, widths, count, local);
+    if (!commands) {
+        request->AdmissionError = xrtTakeError();
+        return XREDIS_ADMISSION_ERROR;
+    }
+    xredisadmission status = xredisWatchCommitAsync(watch, count ? commands : NULL, count, timeout, &request->Future);
+    if (status == XREDIS_ADMISSION_ERROR) request->AdmissionError = xrtTakeError();
+    if (commands != local) xrtFree(commands);
+    return status;
+}
+
+/* Request is the first member of the two extended outcomes. Only the
+ * corresponding request policy exposes the typed accessors below. */
+_Static_assert(offsetof(xredistransactionresult, Request) == 0, "Redis transaction request prefix");
+_Static_assert(offsetof(xrediswatchresult, Request) == 0, "Redis WATCH request prefix");
+
+int xl6RedisTransactionPoll(XL6RedisRequest* request, XL6RedisTransactionResult* output)
+{
+    *output = (XL6RedisTransactionResult){0};
+    if (!request->Future || xrtFutureState(request->Future) == XFUTURE_PENDING) return 0;
+    const xredistransactionresult* result = resolved(request->Future);
+    if (!result) return -1;
+    *output = (XL6RedisTransactionResult){requestResult(&result->Request), result->Execution,
+        result->Commands, result->Queued, result->QueueErrors, result->QueueError != NULL};
+    return 1;
+}
+
+int xl6RedisTransactionQueueError(XL6RedisRequest* request, xredisreply** output)
+{
+    *output = NULL;
+    const xredistransactionresult* result = resolved(request->Future);
+    if (!result) return -1;
+    return result->QueueError ? xl6RedisReplyRetain(result->QueueError, output) : 0;
+}
+
+int xl6RedisWatchStartPoll(XL6RedisRequest* request, XL6RedisWatchResult* output)
+{
+    *output = (XL6RedisWatchResult){0};
+    if (!request->Future || xrtFutureState(request->Future) == XFUTURE_PENDING) return 0;
+    const xrediswatchresult* result = resolved(request->Future);
+    if (!result) return -1;
+    *output = (XL6RedisWatchResult){requestResult(&result->Request), result->Watch != NULL};
+    return 1;
+}
+
+int xl6RedisWatchStartGet(XL6RedisRequest* request, xrediswatch** output)
+{
+    *output = NULL;
+    const xrediswatchresult* result = resolved(request->Future);
+    if (!result || !result->Watch || !xredisWatchRetain(result->Watch)) return -1;
+    *output = result->Watch;
+    return 0;
+}
+
+int xl6RedisWatchRetain(xrediswatch* watch, xrediswatch** output)
+{
+    *output = NULL;
+    if (!xredisWatchRetain(watch)) return -1;
+    *output = watch;
+    return 0;
+}
+
+int xl6RedisWatchClosed(xrediswatch* watch, xfuture** output)
+{
+    *output = xredisWatchClosed(watch);
+    return *output ? 0 : -1;
+}
+
+int xl6RedisWatchClosedPoll(xfuture* future, xrediswatchclosedresult* output)
+{
+    *output = (xrediswatchclosedresult){0};
+    if (xrtFutureState(future) == XFUTURE_PENDING) return 0;
+    const xrediswatchclosedresult* result = resolved(future);
+    if (!result) return -1;
+    *output = *result;
+    return 1;
+}
+
+static bool releaseWatch(void* raw) { xredisWatchRelease(raw); return true; }
+
 static bool releaseClient(void* raw) { xl6RedisClientRelease(raw); return true; }
 static bool releaseObserver(void* raw) { xrtFutureDestroy(raw); return true; }
 static bool releaseRequest(void* raw) { xl6RedisRequestDestroy(raw); return true; }
@@ -357,4 +561,8 @@ REDIS_POLICY(Client, "xredis.client", releaseClient, XL6_FOREIGN_VIEW_THREAD_NEU
 REDIS_POLICY(Ready, "xredis.ready", releaseObserver, XL6_FOREIGN_VIEW_THREAD_NEUTRAL_LEAF);
 REDIS_POLICY(Closed, "xredis.closed", releaseObserver, XL6_FOREIGN_VIEW_THREAD_NEUTRAL_LEAF);
 REDIS_POLICY(Request, "xredis.request", releaseRequest, 0);
+REDIS_POLICY(TransactionRequest, "xredis.transaction.request", releaseRequest, 0);
+REDIS_POLICY(WatchRequest, "xredis.watch.request", releaseRequest, 0);
+REDIS_POLICY(Watch, "xredis.watch", releaseWatch, XL6_FOREIGN_VIEW_THREAD_NEUTRAL_LEAF);
+REDIS_POLICY(WatchClosed, "xredis.watch.closed", releaseObserver, XL6_FOREIGN_VIEW_THREAD_NEUTRAL_LEAF);
 #undef REDIS_POLICY

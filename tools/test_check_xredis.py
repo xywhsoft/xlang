@@ -38,9 +38,11 @@ class RedisMappingTests(unittest.TestCase):
 
     def test_upstream_subset(self):
         mapping, constants, records = self.audit()
-        self.assertEqual(len(mapping), 37)
-        self.assertEqual(len(constants), 110)
-        self.assertEqual(sum(map(len, records.values())), 111)
+        self.assertEqual(len(mapping), 51)
+        self.assertEqual(len(constants), 116)
+        self.assertEqual(sum(map(len, records.values())), 131)
+        self.assertEqual(mapping["xredisClientTransaction"], "Client.transaction")
+        self.assertEqual(mapping["xredisWatchCommitAsync"], "Watch.commitAsync")
         self.assertEqual(mapping["xredisClientDial"], "Client.dial")
         self.assertEqual(mapping["xredisClientDialAddresses"], "Client.dialAddresses")
         self.assertEqual(mapping["xredisClientCallAsync"], "Client.callAsync")
@@ -92,6 +94,28 @@ class RedisMappingTests(unittest.TestCase):
 
     def test_admission(self):
         self.reject("native/client.c", "xredisClientCallAsync(", "xredisClientCall(")
+
+    def test_command_width_overflow(self):
+        self.reject("native/client.c", "widths[i] > argc - offset", "widths[i] + offset > argc")
+
+    def test_command_unused_suffix(self):
+        self.reject("native/client.c", "offset == argc", "offset <= argc")
+
+    def test_watch_retained(self):
+        self.reject("native/client.c", "xredisWatchRetain(result->Watch)", "true")
+
+    def test_queue_error_retained(self):
+        self.reject("native/client.c", "xl6RedisReplyRetain(result->QueueError, output)", "0")
+
+    def test_transaction_policy(self):
+        self.reject("src/client.xl", "xl6RedisTransactionRequestPolicy", "xl6RedisRequestPolicy")
+
+    def test_transaction_sync_default(self):
+        self.reject("include/xlang_xredis_client.h", "TransactionDefault xl6RedisClientTransaction\n",
+                    "TransactionDefault xl6RedisClientTransactionAsync\n")
+
+    def test_watch_abort(self):
+        self.reject("src/client.xl", '"xredisWatchAbort"', '"xredisWatchRelease"')
 
     def test_dial_defaults(self):
         self.reject("src/client.xl", '@c_null(6,"const xredisclientdialconfig*")', "")

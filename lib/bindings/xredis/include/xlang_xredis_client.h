@@ -111,4 +111,67 @@ int xl6RedisRequestReply(XL6RedisRequest* request, xredisreply** output);
 bool xl6RedisRequestRaiseCause(XL6RedisRequest* request);
 bool xl6RedisRequestRaiseAdmissionError(XL6RedisRequest* request);
 
+typedef struct XL6RedisTransactionResult {
+    XL6RedisRequestResult Request;
+    xredistransactionexecution Execution;
+    size_t Commands, Queued, QueueErrors;
+    bool HasQueueError;
+} XL6RedisTransactionResult;
+
+typedef struct XL6RedisWatchResult {
+    XL6RedisRequestResult Request;
+    bool HasWatch;
+} XL6RedisWatchResult;
+
+extern const XL6_ForeignViewDescriptorV1 xl6RedisTransactionRequestPolicy;
+extern const XL6_ForeignViewDescriptorV1 xl6RedisWatchRequestPolicy;
+extern const XL6_ForeignViewDescriptorV1 xl6RedisWatchPolicy;
+extern const XL6_ForeignViewDescriptorV1 xl6RedisWatchClosedPolicy;
+
+static inline int xl6RedisClientTransactionConfigInit(xredistransactionconfig* output)
+{
+    return xredisClientTransactionConfigInit(output);
+}
+
+static inline int xl6RedisWatchConfigInit(xrediswatchconfig* output)
+{
+    return xredisWatchConfigInit(output);
+}
+
+int xl6RedisClientTransaction(XL6RedisClient* client, const xbytesview* args, size_t argc,
+    const size_t* widths, size_t count, const xredistransactionconfig* config,
+    int64 timeout, XL6RedisRequest* request);
+int xl6RedisClientTransactionAsync(XL6RedisClient* client, const xbytesview* args, size_t argc,
+    const size_t* widths, size_t count, const xredistransactionconfig* config,
+    int64 timeout, XL6RedisRequest* request);
+int xl6RedisClientWatch(XL6RedisClient* client, const xbytesview* args, size_t argc,
+    const xrediswatchconfig* config,
+    XL6RedisRequest* request);
+int xl6RedisClientWatchAsync(XL6RedisClient* client, const xbytesview* args, size_t argc,
+    const xrediswatchconfig* config,
+    XL6RedisRequest* request);
+int xl6RedisWatchCall(xrediswatch* watch, const xbytesview* args, size_t argc,
+    int64 timeout, XL6RedisRequest* request);
+int xl6RedisWatchCallAsync(xrediswatch* watch, const xbytesview* args, size_t argc,
+    int64 timeout, XL6RedisRequest* request);
+int xl6RedisWatchCommit(xrediswatch* watch, const xbytesview* args, size_t argc,
+    const size_t* widths, size_t count, int64 timeout, XL6RedisRequest* request);
+int xl6RedisWatchCommitAsync(xrediswatch* watch, const xbytesview* args, size_t argc,
+    const size_t* widths, size_t count, int64 timeout, XL6RedisRequest* request);
+
+int xl6RedisTransactionPoll(XL6RedisRequest* request, XL6RedisTransactionResult* output);
+int xl6RedisTransactionQueueError(XL6RedisRequest* request, xredisreply** output);
+int xl6RedisWatchStartPoll(XL6RedisRequest* request, XL6RedisWatchResult* output);
+int xl6RedisWatchStartGet(XL6RedisRequest* request, xrediswatch** output);
+int xl6RedisWatchRetain(xrediswatch* watch, xrediswatch** output);
+int xl6RedisWatchClosed(xrediswatch* watch, xfuture** output);
+int xl6RedisWatchClosedPoll(xfuture* future, xrediswatchclosedresult* output);
+
+/* The NULL/record overload check cannot combine both array projections.
+ * Give the omitted configuration a distinct spelling without a forwarding call. */
+#define xl6RedisClientTransactionDefault xl6RedisClientTransaction
+#define xl6RedisClientTransactionAsyncDefault xl6RedisClientTransactionAsync
+#define xl6RedisClientWatchDefault xl6RedisClientWatch
+#define xl6RedisClientWatchAsyncDefault xl6RedisClientWatchAsync
+
 #endif

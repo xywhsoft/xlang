@@ -1,0 +1,101 @@
+import "xredis" as redis
+
+func expect(TcpStream peer, bytes expected)
+    bytes wire = b""
+    while wire.length < expected.length
+        bytes chunk = peer.recv(expected.length - wire.length, 5000)
+        assert chunk.length > 0
+        wire = wire + chunk
+    end
+    assert wire == expected
+end
+
+func send(TcpStream peer, bytes data)
+    assert peer.send(Buffer(data)) == NetStatus.ok
+end
+
+// This small loopback peer plays only the replies used in this lesson.
+func serve(TcpListener listener) as func() as int
+    return func() as int
+        auto peer = listener.accept(5000)
+        try
+            expect(peer, b"*1\r\n$5\r\nMULTI\r\n")
+            send(peer, b"+OK\r\n")
+            expect(peer, b"*1\r\n$4\r\nPING\r\n")
+            send(peer, b"+QUEUED\r\n")
+            expect(peer, b"*1\r\n$4\r\nEXEC\r\n")
+            send(peer, b"*1\r\n+PONG\r\n")
+        finally
+            peer.close()
+        end
+        return 0
+    end
+end
+
+func lesson(redis.Client client)
+    auto tx = redis.TransactionRequest.allocate()
+    try
+        // One command containing one argument. Both -1 counts select the entire array.
+        auto admission = client.transaction([b"PING"], -1, [c_size(1)], -1, 5000, tx)
+        if admission == redis.XREDIS_ADMISSION_ERROR then tx.raiseAdmissionError() end
+        assert admission == redis.XREDIS_ADMISSION_ACCEPTED
+        auto done, result = tx.poll()
+        assert done == 1 and result.Request.Status == redis.XREDIS_REQUEST_OK
+        assert result.Execution == redis.XREDIS_TRANSACTION_EXECUTED
+        // Check each EXEC element. A valid array can also contain command errors.
+        auto reply = tx.reply()
+        if reply == null then throw RuntimeError "missing EXEC array" end
+        try
+            auto root, unused = reply.get(reply.info().Root)
+            assert root.Type == redis.XREDIS_REPLY_ARRAY and root.ChildCount == c_size(1)
+            auto node, text = reply.get(root.FirstChild)
+            assert node.Type == redis.XREDIS_REPLY_SIMPLE_STRING and (text ?? b"") == b"PONG"
+            println("EXEC returned PONG")
+        finally
+            reply.release()
+        end
+    finally
+        tx.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            auto worker = thread(serve(listener))
+            auto setup = redis.Client.initConfigInit()
+            setup.Mode = redis.XREDIS_INIT_RESP2
+            auto client = redis.Client.connectInit(engine, listener.localAddress(), uint64(0), setup)
+            try
+                auto ready = client.ready()
+                try
+                    assert ready.waitFor(5000) == redis.XWAIT_OK
+                    auto done, state = ready.poll()
+                    assert done == 1 and state.Status == redis.XREDIS_READY_OK
+                finally
+                    ready.close()
+                end
+                lesson(client)
+            finally
+                client.close()
+                auto closed = client.closed()
+                client.release()
+                try
+                    assert closed.waitFor(5000) == redis.XWAIT_OK
+                finally
+                    closed.close()
+                end
+            end
+            assert worker.waitTimeout(5000) and worker.wait() and worker.exitCode() == 0
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

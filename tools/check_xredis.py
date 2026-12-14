@@ -33,13 +33,18 @@ CONTRACTS = {"command_contract": "xredis binary command and prefix checks passed
              "client_allocations": "xredis client allocation rollback and retained results passed",
              "client_dial": "xredis dial options, fallback and HELLO passed",
              "client_dial_failures": "xredis dial rejection, setup timeout and last owner passed",
-             "client_dial_allocations": "xredis dial allocation rollback and resolver ownership passed"}
+             "client_dial_allocations": "xredis dial allocation rollback and resolver ownership passed",
+             "transaction_contract": "xredis transaction FIFO, binary snapshot, DISCARD and EXEC passed",
+             "transaction_failures": "xredis transaction admission, cancellation and immutable certainty passed",
+             "transaction_allocations": "xredis transaction allocation rollback and retained queue error passed",
+             "watch_contract": "xredis WATCH isolation, conflict, UNWATCH and physical reuse passed"}
 EXAMPLES = {"ping": "PING 14", "binary_set": "SET 31", "read_reply": "payload bytes 5",
             "read_events": "payload bytes 5", "reply_pipeline": "sum 83", "reply_map": "k 1\nk 2",
-            "client_ping": "PING -> PONG", "client_hello": "HELLO 3", "dial_localhost": "localhost PING succeeded"}
+            "client_ping": "PING -> PONG", "client_hello": "HELLO 3", "dial_localhost": "localhost PING succeeded",
+            "transaction": "EXEC returned PONG", "watch": "WATCH closed and reusable"}
 
 
-MODULES = ("COMMAND", "READER", "REPLY", "CLIENT", "DIAL")
+MODULES = ("COMMAND", "READER", "REPLY", "CLIENT", "DIAL", "TRANSACTION", "WATCH")
 STREAM_FIELDS = ("ReadSize", "ReadLimit", "WriteHighWater", "WriteLowWater", "WriteLimit",
                  "ConnectTimeout", "ReadMode", "NoDelay", "KeepAlive")
 
@@ -86,8 +91,37 @@ def dial_contract(language, adapter):
             raise ValueError(f"incomplete Redis {method} overloads")
 
 
+def transaction_contract(language, adapter):
+    for name, poll in (("TransactionRequest", "Transaction"), ("WatchRequest", "WatchStart")):
+        body, = re.findall(rf'class {name} .*?^end$', language, re.S | re.M)
+        if (f'@policy("xl6Redis{name}Policy")' not in body or f'xl6Redis{poll}Poll' not in body
+                or f'@factory(0,0,_destroy{name})' not in body or 'func reply() as Reply?' not in body):
+            raise ValueError(f"review Redis {name} lifetime")
+    for required in ("if (widths[i] > argc - offset)", "if (offset == argc) return commands;",
+                     "if (count > XREDIS_TRANSACTION_COMMANDS_MAX)",
+                     "xl6RedisReplyRetain(result->QueueError, output)", "xredisWatchRetain(result->Watch)",
+                     "offsetof(xredistransactionresult, Request) == 0", "offsetof(xrediswatchresult, Request) == 0",
+                     "xredisWatchRelease(raw)", "xredisWatchClosed(watch)"):
+        if required not in adapter:
+            raise ValueError(f"review Redis transaction bounds or ownership: {required}")
+    for method, config, index in (("Transaction", "transaction", 5), ("Watch", "watch", 3)):
+        for suffix in ("", "Async"):
+            symbol = f"xl6RedisClient{method}{suffix}"
+            full, = re.findall(rf'^    extern "{symbol}" .+$', language, re.M)
+            default, = re.findall(rf'^    extern "{symbol}Default" .+$', language, re.M)
+            if (f"@c_ref({index - 1})" not in full
+                    or f'@c_null({index},"const xredis{config}config*")' not in default
+                    or f"#define {symbol}Default {symbol}\n" not in adapter):
+                raise ValueError(f"review Redis {symbol} configuration")
+    if (language.count('@c_array_group(3,2,1,"size_t",3) @c_array_input(3,0,"const size_t*","value")') != 6
+            or adapter.count("if (commands != local) xrtFree(commands);") != 5
+            or adapter.count("commandViews(args, argc, widths, count, local)") != 4):
+        raise ValueError("review Redis transaction descriptors")
+
+
 def client_contract(language, adapter):
     dial_contract(language, adapter)
+    transaction_contract(language, adapter)
     # Distinguish native close (a request) from releasing one retained owner.
     if any(part not in adapter for part in (
             "xrtAtomic32FetchAdd(&client->Owners, 1, XMEMORY_RELAXED)",
@@ -100,11 +134,11 @@ def client_contract(language, adapter):
         raise ValueError("review Redis client ownership")
     for method in ("Call", "CallAsync"):
         if (f"xredisClient{method}(client->Native, args, count, timeout, &request->Future)" not in adapter
-                or adapter.count("if (!prepareRequest(request))") != 2
-                or adapter.count("if (status == XREDIS_ADMISSION_ERROR) request->AdmissionError = xrtTakeError()") != 2):
+                or adapter.count("if (!prepareRequest(request))") != 10
+                or adapter.count("if (status == XREDIS_ADMISSION_ERROR) request->AdmissionError = xrtTakeError()") != 10):
             raise ValueError("review Redis request admission")
-    if (language.count('@c_array_group(1,0,1,"size_t",1) @c_array_record(1,"xbytesview")') != 2
-            or language.count('@factory(1,0,_releaseReply)') != 4
+    if (language.count('@c_array_group(1,0,1,"size_t",1) @c_array_record(1,"xbytesview")') != 14
+            or language.count('@factory(1,0,_releaseReply)') != 7
             or language.count('@factory(4,0,_releaseClient)') != 4
             or language.count('@factory(8,0,_releaseClient)') != 2):
         raise ValueError("review Redis client factories and arrays")
@@ -149,7 +183,10 @@ def language_mapping(table, manifest):
               "Reply": ("retain", "release", "info", "get", "doubleValue"),
               "Client": ("configInit", "initConfigInit", "connect", "connectInit", "retain", "release",
                          "ready", "closed", "call", "callAsync", "info", "takePush", "close",
-                         "dialConfigInit", "dial", "dialAddresses")}
+                         "dialConfigInit", "dial", "dialAddresses", "transactionConfigInit", "transaction",
+                         "transactionAsync", "watch", "watchAsync"),
+              "Watch": ("configInit", "retain", "release", "closed", "abort", "call", "callAsync",
+                        "commit", "commitAsync")}
     client_contract(language, adapter)
     if CONTRACTS.keys() & EXAMPLES.keys():
         raise ValueError("Redis tests and examples need distinct run names")
@@ -160,6 +197,11 @@ def language_mapping(table, manifest):
             suffix = {"open": "Create", "close": "Close" if group == "Client" else "Destroy", "doubleValue": "Double"}.get(
                 method, method[0].upper() + method[1:])
             native = "xredis" + group + suffix
+            if native == "xredisWatchAbort":
+                if block.count('extern "xredisWatchAbort" @no_raise @c_result("bool_status") func abort()') != 1:
+                    raise ValueError("review direct WATCH abort")
+                mapping[native] = group + "." + method
+                continue
             drop = suffix in ("Destroy", "Release")
             target = "xl6ForeignViewCloseV1" if drop else "xl6Redis" + group + suffix
             matches = re.findall(rf'^    (?:static )?extern "{target}" .* func {method}\(.*$', block, re.M)
@@ -192,13 +234,18 @@ def language_mapping(table, manifest):
         if record["kind"] == "enum":
             continue
         expected = [field_name(f) for f in record["fieldDeclarations"]]
-        if name == "xredisreadevent":
+        if name == "xredistransactioncommand":
+            if "(xredistransactioncommand){args ? args + offset : NULL, widths[i]}" not in adapter:
+                raise ValueError("review Redis command argument spans")
+            actual = ["Arguments", "Count"]
+        elif name == "xredisreadevent":
             actual = re.findall(r'extern "(\w+)" @c_field get ', language.split("class ReadEvent ")[1].split("\nend")[0])
             if "return event->Data;" not in adapter:
                 raise ValueError("read event data is missing")
             actual.append("Data")
         else:
             typename = {"xredisreplyvalue": "XL6RedisReplyValue", "xredisclientinitconfig": "XL6RedisClientInitConfig",
+                        "xredistransactionresult": "XL6RedisTransactionResult", "xrediswatchresult": "XL6RedisWatchResult",
                         "xredisreadyresult": "XL6RedisReadyResult", "xredisrequestresult": "XL6RedisRequestResult"}.get(name, name)
             block, = re.findall(rf'^export extern "{typename}" struct [^\n]+\n(.*?)^end$', language, re.M | re.S)
             actual = re.findall(r"^    \w+ (\w+)$", block, re.M)
@@ -215,10 +262,11 @@ def language_mapping(table, manifest):
                         or language.count('bytes username=b"", bytes password=b"", bytes name=b""') != 10):
                     raise ValueError("review Redis setup fields")
                 actual[3:3] = ["Username", "Password", "Name"]
-            elif name in ("xredisreadyresult", "xredisrequestresult"):
-                projected, = re.findall(rf"\*output = \({typename}\)\{{(result->.*?)\}};", adapter, re.S)
+            elif name in ("xredisreadyresult", "xredisrequestresult", "xredistransactionresult", "xrediswatchresult"):
+                projected, = re.findall(rf"\({typename}\)\{{((?:result->|requestResult\().*?)\}};", adapter, re.S)
+                flags = sum(key.startswith("Has") for key in actual)
                 actual = [key.removeprefix("Has") for key in actual]
-                if re.findall(r"result->(\w+)", projected) != actual or projected.count("!= NULL") != 2:
+                if re.findall(r"result->(\w+)", projected) != actual or projected.count("!= NULL") != flags:
                     raise ValueError("review Redis result fields")
         if actual != expected:
             raise ValueError(f"review {name} fields: {actual}, expected {expected}")

@@ -17,17 +17,30 @@ from stage_xjwt_dynamic import write_text, xrt_imports
 
 
 CASES = {
+    "test_transaction": ("atomic transactions: staged MULTI/QUEUED/EXEC/DISCARD; exclusive FIFO; "
+                         "typed uncertainty; TLS; failure/cancel/quota/lifetimes"),
+    "test_watch": ("WATCH: exclusive ready/idle claim; binary reads; sealed commit; conflict/queue/runtime errors; "
+                   "abort/deadline/cleanup/physical retirement"),
+    "test_tls": ("TLS: fixture/numeric/host/fallback/partial init/binary pipeline/cancel/deadline/"
+                 "close/verification/limits/OOM/lifetime"),
     "test_client": "client: TCP/async/sync/pipeline/binary/push/deadline/cancel/tombstone/grace/close",
     "test_client_init": "managed setup: HELLO3/AUTH/ACL/name/database/RESP2/fallback/READONLY/barrier/deadline/OOM/close/reentry",
     "test_dial": "Dial: host snapshot/async DNS/address fallback/init/deadline/cancel/close/limits/OOM/late resolver lifetime",
 }
 TESTS = "extlibs/xredis/tests"
 HEADER = "single/extlibs/xredis.h"
-GUARDS = {"if defined(XREDIS_FEATURE_XREDIS_CLIENT)", "if defined(XREDIS_FEATURE_XREDIS_DIAL)"}
-MODULES = ("CORE", "ATOMIC", "NUMBER_FLOAT", "NUMBER_INTEGER", "FUTURE", "NET_TCP_DIAL", "THREAD")
+GUARDS = {f"if defined(XREDIS_FEATURE_XREDIS_{name})" for name in ("CLIENT", "DIAL", "TRANSACTION", "WATCH", "TLS")}
+FIXTURES = ("tests/fixtures/tls_server.h", "tests/fixtures/tls_identity_legacy.h",
+            "tests/fixtures/x509_legacy_cert.h", f"{TESTS}/support/tls_peer.h", "include/xrt/core.h")
+MODULES = ("CORE", "ATOMIC", "NUMBER_FLOAT", "NUMBER_INTEGER", "FUTURE", "NET_TCP_DIAL", "THREAD",
+           "TLS_STREAM", "TLS_CLIENT_RESUME", "TLS_RECORD_AES", "TLS_RECORD_CHACHA", "TLS_SCHEDULE_SHA256",
+           "TLS_SCHEDULE_SHA384", "TLS_KEY_EXCHANGE_X25519", "TLS_KEY_EXCHANGE_P256", "TLS_KEY_EXCHANGE_P384",
+           "TLS_IDENTITY_RSA", "MEMORY_STATS")
 PREAMBLE = "".join(f"#define XRT_MODULE_{name}\n" for name in MODULES) + """\
 #include <xrt.h>
 #define XREDIS_MODULE_XREDIS_DIAL
+#define XREDIS_MODULE_XREDIS_WATCH
+#define XREDIS_MODULE_XREDIS_TLS
 #include <xredis.h>
 """
 IMPLEMENTATION = """\
@@ -46,8 +59,9 @@ end
 
 
 def materialize(xrt, ref, out):
-    paths = ["tests/test.h", f"{TESTS}/test.h", f"{TESTS}/support/client_peer.h",
+    paths = [*FIXTURES, "tests/test.h", f"{TESTS}/test.h", f"{TESTS}/support/client_peer.h",
              f"{TESTS}/support/client_init_peer.h", f"{TESTS}/support/dial_peer.h",
+             f"{TESTS}/support/transaction_peer.h", f"{TESTS}/support/watch_peer.h",
              *(f"{TESTS}/{case}.c" for case in CASES), HEADER]
     blobs = read_blobs(xrt, ref, paths)
     if blobs[HEADER] != (PACKAGE / "vendor/xredis.h").read_bytes():
@@ -102,12 +116,13 @@ def check(xl, xrt, ref, out):
     vendor = (source / HEADER).parent
     env = dict(os.environ, TEMP=str(out), TMP=str(out), TMPDIR=str(out))
     env.pop("XLANG_PACKAGE_PATH", None)
-    flags = ["gcc", "-std=gnu11", "-O2", "-Wall", "-Wextra", "-Werror", "-I", sdk, "-I", vendor, "-I", source]
+    flags = ["gcc", "-std=gnu11", "-O2", "-Wall", "-Wextra", "-Werror",
+             "-I", sdk, "-I", vendor, "-I", source, "-I", source / "include"]
     unit, obj = out / "client.c", out / "client.o"
     write_text(unit, PREAMBLE + IMPLEMENTATION)
     run([*flags, "-c", unit, "-o", obj], out, env)
     symbols = run(["nm", "-g", "--defined-only", obj], out, env)
-    exports = set(re.findall(r"^\w+\s+T\s+(xredisClient[A-Z]\w+)$", symbols, re.M))
+    exports = set(re.findall(r"^\w+\s+T\s+(xredis(?:Client|Watch)[A-Z]\w+)$", symbols, re.M))
     if delta := exports ^ client:
         raise ValueError(f"client exports differ from inventory: {sorted(delta)}")
     resident = set(re.findall(r"^XL6_HOST_XRT_SYMBOL\((\w+)\)$", HOST.read_text(encoding="utf8"), re.M))
@@ -128,19 +143,26 @@ def check(xl, xrt, ref, out):
         test_obj = work / "probe.o"
         run([*flags, "-c", probe, "-o", test_obj], work, env)
         undefined = run(["nm", "-u", test_obj], work, env)
-        calls = set(re.findall(r"\b(xredisClient[A-Z]\w+)\s*$", undefined, re.M))
+        calls = set(re.findall(r"\b(xredis(?:Client|Watch)[A-Z]\w+)\s*$", undefined, re.M))
         referenced.update(calls)
 
-        args = [entry, peer, "--inc-path", vendor, "--inc-path", source]
+        args = [entry, peer, "--inc-path", vendor, "--inc-path", source, "--inc-path", source / "include"]
         jit = expect_run([xl, "run", *args], work, env, case)
         image = work / ("standalone.exe" if os.name == "nt" else "standalone")
         inputs = work / "inputs.json"
         run([xl, "build", *args, "--input-report", inputs, "-o", image], work, env, timeout=150)
         required = [source / path for path in hashes if path.endswith(".h") or path.endswith("/" + case + ".c")]
-        if case != "test_dial":
+        if case in ("test_client", "test_client_init", "test_dial"):
+            for path in FIXTURES:
+                required.remove(source / path)
+        if case in ("test_client", "test_client_init"):
             required.remove(source / TESTS / "support/dial_peer.h")
         if case == "test_client":
             required.remove(source / TESTS / "support/client_init_peer.h")
+        if case != "test_watch":
+            required.remove(source / TESTS / "support/watch_peer.h")
+        if case not in ("test_watch", "test_transaction"):
+            required.remove(source / TESTS / "support/transaction_peer.h")
         count = check_inputs(inputs, [entry, peer, sdk / "xrt.h", *required], image)
         dependencies = binary_imports(image, work, env, run)
         if not dependencies or ENGINE_NAMES.intersection(name.lower() for name in dependencies):
@@ -155,7 +177,8 @@ def check(xl, xrt, ref, out):
         if sha256(source / path) != digest:
             raise ValueError(f"changed upstream source: {path}")
     engine = {name: sha256(xl.parent / name) for name in sorted(ENGINE_NAMES) if (xl.parent / name).is_file()}
-    report = dict(scope="Upstream C tests only. No xlang Client binding or packaged provider is exercised.",
+    report = dict(scope="Upstream TCP and TLS fixture tests only. "
+                        "No xlang Client binding or packaged provider is exercised.",
                   revision=ref, productTree=tree, toolSha256=sha256(Path(__file__)), runtimeFiles=engine,
                   inventoryRevision=table["revision"], inventorySha256=sha256(out / "xredis.json"),
                   upstream=hashes, compilerSha256=sha256(xl), sdkSha256=sha256(sdk / "xrt.h"), hostSha256=sha256(HOST),

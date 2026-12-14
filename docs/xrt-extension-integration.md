@@ -96,7 +96,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 3 | `xsmtp` | `xmail` | 已核对 43 个 C 函数，依赖 25 个邮件符号。独立包和 SMTP 语言接口待接入。 |
 | 4 | `xcron` | | 表达式与日历的 9 个原生入口通过双端 JIT、独立 AOT、分配失败及成本对照。调度器的 7 个入口在隔离原型中完成双端 AOT 和 Linux JIT，Windows JIT 待解决。本地时区和旧 `crontab` 迁移待完成 |
 | 4 | `xmqtt` | | 228 个原生入口已纳入双端动态库与静态归档候选。TCP、TLS、WS 和 WSS 客户端覆盖数字地址、主机名、预设端点、会话、持久化及 MQTT 5 增强认证。自动重连支持按代租约、订阅意图和原生日志恢复。TCP、TLS、WS 和 WSS 服务端支持混合监听、原生授权、TLS 证书策略和 MQTT 5 增强认证。服务端支持离线快照恢复、保留消息在线提交、在线会话及合并事务。客户端已升级流移交以及旧 `mqtt` 迁移继续处理。历史 Inbox 恢复沿用原生离线接口 |
-| 4 | `xredis` | | 已核对全部 215 个原生函数，映射 37 个函数、110 个常量、111 个字段和 1 个事件回调。命令、事件读取、完整回复、TCP 客户端、域名和地址列表拨号通过双平台源码与原生候选检查。其余 178 个函数、旧包退役和正式交付待完成。[拨号回执](../dev/release-materials/provenance/xrt-xredis-dial-candidate-20261214.json) |
+| 4 | `xredis` | | 已核对全部 215 个原生函数，映射 51 个函数、116 个常量、131 个字段和 1 个事件回调。命令、事件读取、完整回复、TCP 客户端、拨号、事务与 WATCH 通过双平台源码与原生候选检查。其余 164 个函数、旧包退役和正式交付待完成。[事务回执](../dev/release-materials/provenance/xrt-xredis-transaction-candidate-20261214.json) |
 | 4 | `xrpc` | | 按模块核对客户端和双向通信 |
 | 4 | `xrudp` | | 独立验证可靠传输和资源退场 |
 | 4 | `xssh` | | 升级现有源码绑定并补齐接口 |
@@ -543,6 +543,41 @@ python3 tools/check_xredis_interop.py --xl $xl --out "$out/live-linux"
 ```powershell
 python tools/check_xredis_bench.py --xl $xl --workload dial --linkage static --pairs 21 --warm 32 --out "$out/dial-static"
 python tools/check_xredis_bench.py --xl $xl --workload dial --linkage dynamic --pairs 21 --warm 32 --out "$out/dial-dynamic"
+```
+
+## Redis 事务与 WATCH
+
+[事务回执](../dev/release-materials/provenance/xrt-xredis-transaction-candidate-20261214.json)以 `c15d9793` 为基线，复核本地 `162be935` 时 Redis 产品树、合并头、模块清单和许可证均未变化。事务 3 个函数与 WATCH 11 个函数都已映射。详见[使用步骤与结果语义](../lib/bindings/xredis/README.md)、[执行事务](../lib/bindings/xredis/examples/transaction.xl)与[放弃 WATCH](../lib/bindings/xredis/examples/watch.xl)。
+
+- `TransactionRequest` 与 `WatchRequest` 各有独立类型和生命周期策略。复用上游结果的首个 `Request` 成员，编译时检查偏移。取出的排队错误、EXEC 回复、WATCH 回复及作用域分别增加引用。保留回复不依赖原请求位置继续存在。
+- 取消时按 EXEC 是否已送出区分未执行和可能已执行，晚到回复不改写已发布结果。排队失败后验证 DISCARD，保留第一条错误和错误总数。EXEC 数组的单项错误与事务整体执行状态分开。WATCH 冲突对应已中止，不自动重试。启动失败也可以取得作用域，等到 `closed()` 并检查 `Reusable` 才能确认连接可复用。
+- 两平台在 xlang 宿主中各执行六份上游原版 C 测试，包含原版 TLS 本地对端，合计覆盖 34 个 Client 和 Watch 原生符号。其中 4 个 TLS 入口只在原生测试中使用，未计入语言层。实际包的原生导出覆盖 51 个公开函数。
+- 每平台还原 36 个包文件。20 个测试和 11 个示例在源码模式执行 62 次，在自动、静态和动态链接模式连同绑定测试执行 189 次。两项共享库用例在每种链接下调用两次再卸载。事务、故障、分配与 WATCH 程序另各复跑静态和动态独立程序 16 次，合计 128 次。每平台复核 143 份编译输入报告。
+- 两端各拒绝 50 项 C 声明或常量错误、11 项 xlang 字段类型错误及 3 种请求类型误用。九命令事务在提交线程的预算 7 首次成功，前面 1 次在参数准备时报错、6 次通过提交状态及诊断报告失败。引擎退出后重复 16 轮错误回复引用的分配失败与重试，合计分配和释放各 112 次，存活对象与字节数不变。
+- 真实 Redis 8.0.5 在两平台的静态、动态 JIT 和独立 AOT 上都覆盖数字地址、域名、显式地址列表，以及 RESP2 和 RESP3。新增验证包括二进制键 WATCH、作用域内查询与提交、复用连接、二进制 EXEC 数组、排队拒绝与后续空事务。
+
+### C 互操作限制
+
+原生事务参数为命令数组，每条命令再指向一组字节视图。当前 `@c_array_group` 支持平面列，无法直接生成这种嵌套的借用范围。本次用 `array<bytes>` 传参数，`array<c_size>` 传每条命令的参数数。适配器检查剩余长度并逐项建立描述符，最多 8 条放在栈上，超过时额外分配一张表。参数正文由原生库在准入时编码，适配器不复制正文。所有指针的借用都在这一轮原生调用内结束。
+
+两平台分别在隔离副本中试验过 `transaction`、`transactionAsync`、`watch` 和 `watchAsync`。保留同一 C 目标名，并分别用 `@c_ref` 和 `@c_null` 表达有配置与省略配置的重载时，四组都会触发物理 ABI 或生命周期声明不一致的语义诊断。现有实现为省略配置的声明使用宏别名，预处理后直接调用相同的 C 入口。若后续改进通用互操作能力，需同时验证嵌套数组借用、计数溢出、失败回滚和带数组投影的重载兼容性。未修改语言或运行时。
+
+### 事务成本
+
+每个场景 21 对进程交替运行手写 C 和 xlang，使用同一候选库与同一个回环对端实现。每个进程先执行一笔，再在另一条已就绪的 RESP2 连接上执行 32 笔。每笔均核对执行状态、排队数量和回复是否存在，WATCH 路径还等到物理关闭并检查可复用性。以下为每笔耗时中位数，单位微秒，每格顺序为 C / xlang。
+
+| 平台与链接 | 一条首次 | 一条第二批 | 九条首次 | 九条第二批 | WATCH 首次 | WATCH 第二批 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Windows 静态 | 489.0 / 473.4 | 314.04 / 310.20 | 683.2 / 738.3 | 369.65 / 394.07 | 698.0 / 730.3 | 463.30 / 449.62 |
+| Windows 动态 | 499.9 / 489.2 | 297.60 / 317.57 | 628.9 / 674.2 | 375.82 / 395.90 | 878.5 / 841.4 | 579.77 / 618.91 |
+| Linux 静态 | 344.6 / 359.6 | 296.46 / 307.92 | 400.5 / 401.5 | 310.56 / 320.43 | 579.8 / 612.5 | 480.09 / 508.70 |
+| Linux 动态 | 544.7 / 530.8 | 409.27 / 430.11 | 609.3 / 645.4 | 420.82 / 435.86 | 763.5 / 821.8 | 642.36 / 658.73 |
+
+首次进程分配中位数相差 3–4、4–5、11–12 次，第二批平均到每笔分别约多 1.1、2.1、6.2 次。包括对端和工作线程的分配与调度。手写 C 复用预先准备好的命令描述符和栈上的 Future 指针，xlang 每次准备参数投影和描述符、检查控制对象、读取并投影类型化结果。两端都保留 WATCH 引用并观察关闭，xlang 为其建立拥有独立生命周期的对象。计时包含创建和复用请求位置，不含进程启动、库装载、连接建立、输入数组构造、连接与引擎关闭。此次不测逐项提取回复及排队错误保留的耗时。未达到零额外开销。
+
+```powershell
+python tools/check_xredis_bench.py --xl $xl --workload transaction --linkage static --pairs 21 --warm 32 --out "$out/tx-static"
+python tools/check_xredis_bench.py --xl $xl --workload transaction --linkage dynamic --pairs 21 --warm 32 --out "$out/tx-dynamic"
 ```
 
 ## xwork 原生接口与依赖

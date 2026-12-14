@@ -3,6 +3,7 @@
 
 #include <xrt.h>
 #define XREDIS_MODULE_XREDIS_DIAL
+#define XREDIS_MODULE_XREDIS_WATCH
 #include "../vendor/xredis.h"
 
 /* @c_output reads an int status. Widen only the bool, preserving the XRT
