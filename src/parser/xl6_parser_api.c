@@ -1930,6 +1930,7 @@ typedef struct XL6_ParsedFile {
     struct XL6_ParsedFile* next;
     const char *path, *source;
     size_t size;
+    int declarationsOnly;
     XL6_SyntaxNode nodes[];
 } XL6_ParsedFile;
 
@@ -1994,6 +1995,36 @@ static void xl6SaveSyntax(const XL6_AstNode* node, XL6_SyntaxNode** cursor, char
         xl6SaveSyntax(node->children[i], cursor, strings);
 }
 
+/* Import binding can report errors on qualified references even inside a
+ * declaration that a later merge discards. Keep such files fully expanded. */
+static int xl6CanDeferDeclarations(const XL6_AstNode* root,
+    const XL6_SyntaxNode* begin, const XL6_SyntaxNode* end)
+{
+    if ( root->kind != XL6_AST_MODULE || !root->childCount ) return 0;
+    for ( size_t i = 0; i < root->childCount; ++i ) {
+        const XL6_AstNode* child = root->children[i];
+        const char* name = child->text;
+        switch ( child->kind ) {
+        case XL6_AST_EXTERN_FUNC:
+            if ( !child->childCount || child->children[0]->kind != XL6_AST_NAME ) return 0;
+            name = child->children[0]->text;
+            break;
+        case XL6_AST_CLASS: case XL6_AST_C_RECORD: case XL6_AST_UNION:
+        case XL6_AST_TYPE_ALIAS: case XL6_AST_EXTERN_TYPE_ALIAS:
+        case XL6_AST_CONST_DECL:
+            break;
+        default: return 0;
+        }
+        if ( !name || !*name || !strncmp(name, "__xl6_import_", 13) ) return 0;
+    }
+    for ( const XL6_SyntaxNode* n = begin; n != end; ++n ) {
+        if ( n->kind == XL6_AST_MEMBER || n->kind == XL6_AST_IMPORT ) return 0;
+        if ( (n->kind == XL6_AST_NAME || n->kind == XL6_AST_TYPE) &&
+             n->text && strchr(n->text, '.') ) return 0;
+    }
+    return 1;
+}
+
 static void xl6RememberParse(XL6_ParseCache* cache, const char* path,
     const char* source, size_t size, const XL6_AstNode* root)
 {
@@ -2010,6 +2041,7 @@ static void xl6RememberParse(XL6_ParseCache* cache, const char* path,
     XL6_SyntaxNode* cursor = file->nodes;
     char* text = (char*)(cursor + count);
     xl6SaveSyntax(root, &cursor, &text);
+    file->declarationsOnly = xl6CanDeferDeclarations(root, file->nodes, cursor);
     file->path = xl6SaveSpelling(&text, path);
     file->source = text;
     file->size = size;
@@ -2019,7 +2051,7 @@ static void xl6RememberParse(XL6_ParseCache* cache, const char* path,
     cache->bytes += available - remaining;
 }
 
-static XL6_AstNode* xl6RestoreSyntax(const XL6_SyntaxNode** cursor)
+static XL6_AstNode* xl6RestoreSyntax(const XL6_SyntaxNode** cursor, int namesOnly)
 {
     const XL6_SyntaxNode* saved = (*cursor)++;
     XL6_AstNode* node = xl6AstNew(saved->kind, NULL);
@@ -2033,15 +2065,24 @@ static XL6_AstNode* xl6RestoreSyntax(const XL6_SyntaxNode** cursor)
     if ( saved->literal && !xl6AstSetLiteralData(node, saved->literal, saved->literalSize) ) goto fail;
     if ( saved->text && !(node->text = xrtStrDupN(saved->text, strlen(saved->text))) ) goto fail;
     if ( saved->doc && !(node->doc = xrtStrDupN(saved->doc, strlen(saved->doc))) ) goto fail;
-    if ( saved->childCount ) {
-        node->children = xrtMalloc(saved->childCount * sizeof(*node->children));
+    size_t keep = saved->childCount;
+    if ( namesOnly && saved->kind != XL6_AST_MODULE )
+        keep = saved->kind == XL6_AST_EXTERN_FUNC ? 1 : 0;
+    if ( keep ) {
+        node->children = xrtMalloc(keep * sizeof(*node->children));
         if ( !node->children ) goto fail;
-        node->childCapacity = saved->childCount;
-        while ( node->childCount < saved->childCount ) {
-            XL6_AstNode* child = xl6RestoreSyntax(cursor);
+        node->childCapacity = keep;
+        while ( node->childCount < keep ) {
+            XL6_AstNode* child = xl6RestoreSyntax(cursor, namesOnly);
             if ( !child ) goto fail;
             node->children[node->childCount++] = child;
         }
+    }
+    /* Preorder encoding lets us skip complete subtrees without allocation. */
+    size_t pending = saved->childCount - keep;
+    while ( pending ) {
+        const XL6_SyntaxNode* skipped = (*cursor)++;
+        pending = pending - 1 + skipped->childCount;
     }
     return node;
 fail:
@@ -2049,12 +2090,30 @@ fail:
     return NULL;
 }
 
-int xl6ParseFileCached(const char* path, XL6_ParseResult* result, XL6_ParseCache* cache)
+static XL6_AstNode* xl6RestoreFile(const XL6_ParsedFile* file, int namesOnly)
+{
+    const XL6_SyntaxNode* cursor = file->nodes;
+    XL6_AstNode* root = xl6RestoreSyntax(&cursor, namesOnly);
+    if ( root && !xl6AstSetSourceTree(root, file->path) ) {
+        xl6AstFree(root);
+        return NULL;
+    }
+    return root;
+}
+
+XL6_AstNode* xl6ParseRestoreFile(const XL6_ParsedFile* file)
+{
+    return xl6RestoreFile(file, 0);
+}
+
+int xl6ParseImportFile(const char* path, XL6_ParseResult* result, XL6_ParseCache* cache,
+    const XL6_ParsedFile** deferred)
 {
     char* source;
     size_t len;
     int ok;
 
+    if ( deferred ) *deferred = NULL;
     if (!result || !path) return 0;
     result->diags.defaultFile = path;
     source = xrtFileReadText(path, XENCODING_UTF8, XUTF_STRICT, &len);
@@ -2069,14 +2128,14 @@ int xl6ParseFileCached(const char* path, XL6_ParseResult* result, XL6_ParseCache
         for ( XL6_ParsedFile* file = cache->files; file; file = file->next ) {
             if ( file->size != len || strcmp(path, file->path) ||
                  memcmp(source, file->source, len) ) continue;
-            const XL6_SyntaxNode* cursor = file->nodes;
-            XL6_AstNode* root = xl6RestoreSyntax(&cursor);
-            if ( root && xl6AstSetSourceTree(root, path) ) {
+            int namesOnly = deferred && file->declarationsOnly;
+            XL6_AstNode* root = xl6RestoreFile(file, namesOnly);
+            if ( root ) {
+                if ( namesOnly ) *deferred = file;
                 result->root = root;
                 xrtFree(source);
                 return 1;
             }
-            xl6AstFree(root);
             cache = NULL;
             break;
         }
@@ -2085,6 +2144,11 @@ int xl6ParseFileCached(const char* path, XL6_ParseResult* result, XL6_ParseCache
     if ( ok && cache ) xl6RememberParse(cache, path, source, len, result->root);
     xrtFree(source);
     return ok;
+}
+
+int xl6ParseFileCached(const char* path, XL6_ParseResult* result, XL6_ParseCache* cache)
+{
+    return xl6ParseImportFile(path, result, cache, NULL);
 }
 
 int xl6ParseFile(const char* path, XL6_ParseResult* result)

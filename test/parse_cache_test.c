@@ -66,6 +66,37 @@ static int writeFixture(const char* path, const char* code)
     return 0;
 }
 
+static int checkDeferred(const char* path, const char* code, int eligible)
+{
+    XL6_ParseCache cache = {0};
+    XL6_ParseResult first, hit;
+    const struct XL6_ParsedFile* file = NULL;
+    xl6ParseResultInit(&first);
+    xl6ParseResultInit(&hit);
+    CHECK(!writeFixture(path, code));
+    CHECK(xl6ParseImportFile(path, &first, &cache, &file) && !file);
+    CHECK(xl6AstBindSourceNamespace(first.root, "first"));
+    CHECK(xl6ParseImportFile(path, &hit, &cache, &file));
+    CHECK((file != NULL) == eligible);
+    if (eligible) {
+        CHECK(hit.root->childCount == 2 && !hit.root->children[0]->childCount);
+        CHECK(hit.root->children[1]->childCount == 1);
+        CHECK(!strcmp(hit.root->children[1]->children[0]->text, "nativeAbs"));
+        /* Materialization must use the verified bytes even if disk has changed. */
+        CHECK(!writeFixture(path, "func changed(\n"));
+        XL6_AstNode* full = xl6ParseRestoreFile(file);
+        xl6ParseCacheFree(&cache);
+        CHECK(!independentTree(first.root, full));
+        xl6AstFree(full);
+    } else {
+        CHECK(!independentTree(first.root, hit.root));
+    }
+    xl6ParseResultFree(&first);
+    xl6ParseResultFree(&hit);
+    xl6ParseCacheFree(&cache);
+    return 0;
+}
+
 int main(int argc, char** argv)
 {
     const char* path = "cache-input.xl";
@@ -88,6 +119,12 @@ int main(int argc, char** argv)
     xl6ParseResultInit(&r);
     CHECK(!xl6ParseFileCached(path, &r, &cache) && r.diags.count && !cache.bytes);
     xl6ParseResultFree(&r);
+    CHECK(!checkDeferred(path, "export typedef Count = int\n"
+                        "export extern \"abs\" func nativeAbs(c_int value) as c_int\n", 1));
+    CHECK(!checkDeferred(path, "class Box\n module_types.Point value\nend\n", 0));
+    CHECK(!checkDeferred(path, "class Box\n int value = helper.value\nend\n", 0));
+    CHECK(!checkDeferred(path, "import helper\nexport typedef Count = int\n", 0));
+    CHECK(!checkDeferred(path, "println(\"init\")\nexport typedef Count = int\n", 0));
     for (int i = 1; i < argc; ++i) CHECK(!repeatFile(argv[i], &cache));
     printf("package files=%d, cache bytes=%zu\n", argc - 1, cache.bytes);
     xl6ParseCacheFree(&cache);

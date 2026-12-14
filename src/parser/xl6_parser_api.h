@@ -33,6 +33,12 @@ typedef struct XL6_ParseCache {
     size_t bytes;
 } XL6_ParseCache;
 int xl6ParseFileCached(const char* path, XL6_ParseResult* result, XL6_ParseCache* cache);
+/* Internal import pass only. A non-NULL deferred file identifies a name-only
+ * tree. Its caller must prove every declaration redundant or materialize it
+ * from this same snapshot before publishing the module. */
+int xl6ParseImportFile(const char* path, XL6_ParseResult* result, XL6_ParseCache* cache,
+    const struct XL6_ParsedFile** deferred);
+XL6_AstNode* xl6ParseRestoreFile(const struct XL6_ParsedFile* file);
 void xl6ParseCacheFree(XL6_ParseCache* cache);
 
 #endif
