@@ -1,0 +1,28 @@
+import "xmail" as mail
+
+extern "projectWrite" @header("project.h") @no_raise @c_span(0,"const void*","size_t") @c_span(2,"char*","size_t") @c_outputs(5,6) func write(bytes source, c_size width, Buffer? buffer=null) as (bool,c_size)
+
+func main(...) as int
+    auto ok, required = write(b"A", c_size(0))
+    assert ok and required == c_size(6)
+    auto buffer = Buffer(7)
+    assert buffer.resize(6)
+    auto before = buffer.toBytes()
+    bool returned = false
+    bool raised = false
+    try
+        auto shortOk, shortSize = write(b"A", c_size(0), buffer)
+        returned = true
+        println(shortOk, shortSize)
+    catch RangeError failure
+        raised = failure.domain == "xrt.mail" and failure.code == 0 and failure.message == "value out of range"
+    end
+    assert raised and not returned
+    assert buffer.toBytes() == before
+    assert buffer.resize(7)
+    auto finished, written = write(b"A", c_size(0), buffer)
+    assert finished and written == c_size(6)
+    assert buffer.toBytes() == b"QQ==\r\n\x00"
+    println("query and retry passed, short write raised without outputs")
+    return 0
+end

@@ -1,0 +1,11 @@
+import "xmail" as mail
+
+extern "projectWriteError" @header("project.h") @no_raise @c_span(0,"const void*","size_t") @c_span(2,"char*","size_t") @c_outputs(5,6,7) func write(bytes source, c_size width, Buffer? buffer=null) as (bool,c_size,error)
+
+func main(...) as int
+    auto buffer = Buffer(6)
+    assert buffer.resize(6)
+    auto ok, size, diagnostic = write(b"A", c_size(0), buffer)
+    assert not ok and size == c_size(6) and diagnostic.domain == "xrt.mail"
+    return 0
+end

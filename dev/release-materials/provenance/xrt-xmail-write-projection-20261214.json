@@ -1,0 +1,79 @@
+{
+  "format": "xrt-xlang-interop-probe-1",
+  "createdAt": "2026-12-14T15:25:00+08:00",
+  "scope": "Diagnostic reproducer only. No additional mapped functions or runtime changes.",
+  "platform": "win_x64",
+  "compiler": "xlang 0.6.2 (0x00000602)",
+  "toolchain": {
+    "xl.dll": "554b2268415446a6dfa404e8769460419e10663a4250ebdd1a7cb45f9017b412",
+    "xlc.dll": "3fb949326f5167b36dae9cac7c42565be3afddbf8cd4ba2d1e3c273945b468e4"
+  },
+  "upstream": "3b99afa8daf45dd680f0b01710f5112fa85c8899",
+  "candidatePath": "dev/release-materials/provenance/xrt-xmail-tree-candidate-20261214.json",
+  "candidateSha256": "c5c72cde797e2b3de3689f6ecd08e9b396e842dca04f1d726d13e7b1a777f2d4",
+  "probePath": "dev/extlibs/xrt-integration/xmail-write-output-20261214/probe.py",
+  "probeSha256": "aff257089d6653a7c2d4c2ee4a3ca34a673650e1a844b9f4ced9c06896e71334",
+  "evidence": "E:/xlang-acceptance/xmail-write-20261214/projection-win-2",
+  "reportSha256": "2942fbfd88cd71065213721260938d6ce5c0afa4f2ab4a4bf987393c19dc3a41",
+  "projection": {
+    "compilerSha256": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b",
+    "sources": {
+      "check.py": "d7b53ce9179dab11c7779ce8b68bbb4f26b78c948abc13fd55c9244963c21cb8",
+      "project.h": "d877457fcd56696cee988bf9e5376017ab9b7216d7a962b2e8cb17a6dc868551",
+      "pair.xl": "53ef9e55f89edc02152cfe29de22187d3f9f788eb8b2eaf94b2ff4af620c810a",
+      "triple.xl": "eaa3dca5e2fc56e5c3134f5edea2e97213c2eee73d816a92fcc60cc6171e406f"
+    },
+    "packageSha256": "79995453fbad7a394a061b50f77c77448ddd460bf2a68d624f021e62382acfce",
+    "runs": {
+      "pair-static": {
+        "status": 0,
+        "logSha256": "3c01ee35eaa419fda639fee3f62e2f0763c5a7ab8f3ecdbbf414b793bb1020d6",
+        "guardedResets": 3,
+        "generatedSha256": "0ee761fab95b60f80e3a4f92d5beef116cc0970269058a513da584c6cbb68c3e"
+      },
+      "triple-static": {
+        "status": 1,
+        "logSha256": "253b323370f35c55d12bc93cfeded92dd6ec8303edb2f4cdda87185986b4cefb"
+      },
+      "pair-dynamic": {
+        "status": 0,
+        "logSha256": "3c01ee35eaa419fda639fee3f62e2f0763c5a7ab8f3ecdbbf414b793bb1020d6",
+        "guardedResets": 3,
+        "generatedSha256": "0ee761fab95b60f80e3a4f92d5beef116cc0970269058a513da584c6cbb68c3e"
+      },
+      "triple-dynamic": {
+        "status": 1,
+        "logSha256": "253b323370f35c55d12bc93cfeded92dd6ec8303edb2f4cdda87185986b4cefb"
+      }
+    },
+    "directSha256": "f2ed43bfbf59ae7faef7f159af9f33cb813762dd2e2af4c014d856549df46b25"
+  },
+  "direct": {
+    "compilerSha256": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b",
+    "runs": {
+      "control-static": {
+        "status": 0,
+        "logSha256": "93d546a7ab9051c2bdca707dfbe26ae4d833c8c162708f63e5ec17123e1dab23"
+      },
+      "direct-static": {
+        "status": 1,
+        "logSha256": "a263caacfffea05686579697694a9342153991b1bae0b2103701faab8f3c0f3d"
+      },
+      "control-dynamic": {
+        "status": 0,
+        "logSha256": "93d546a7ab9051c2bdca707dfbe26ae4d833c8c162708f63e5ec17123e1dab23"
+      },
+      "direct-dynamic": {
+        "status": 1,
+        "logSha256": "a263caacfffea05686579697694a9342153991b1bae0b2103701faab8f3c0f3d"
+      }
+    }
+  },
+  "checks": [
+    "C query returns true and 6, short write returns false and 6 with diagnostic and no changes, retry succeeds with 7 bytes.",
+    "Native bool at output ordinal zero is not c_int. Direct mapping fails semantic validation.",
+    "Projecting bool through an output slot accepts query and retry but short write raises and zeroes the result pair. Generated output guards inspected for all three calls.",
+    "Returning the diagnostic as a third owned output fails semantic validation. This is a general ownership and partial-result question. No workaround is shipped."
+  ],
+  "excluded": "Linux ran the direct control during candidate acceptance. The additional pair and ownership checks did not run there because HCS/0x800705aa recurred."
+}
