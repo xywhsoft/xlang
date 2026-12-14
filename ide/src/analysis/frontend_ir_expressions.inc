@@ -2,8 +2,8 @@
  * verbatim. For an exact signed arithmetic operand or local initializer
  * in its own storage domain the value selects no conversion, call, default
  * argument, layout or control-flow table. Verify *all* other typed input
- * bytes. Only the audited direct-return case can inherit verification
- * from a checked node owner. Otherwise verify the entire copied module.
+ * bytes. Only audited direct returns and local initializers can inherit
+ * verification from a checked owner. Otherwise verify the copied module.
  * Any unsupported edit, cancellation or allocation failure declines. */
 enum { XLS_IR_EDIT_LIMIT=128, XLS_IR_PROJECT_LIMIT=8192 };
 typedef struct xls_ir_replacement { size_t at; char text[24]; } xls_ir_replacement;
@@ -204,12 +204,38 @@ static int xlsIrSmallDecimal(const XL6_IrModule* m,XL6_IrNodeId id,size_t width)
     return xl6IrContextualIntegerLiteralValue(m,id,n->type,&magnitude,&negative) &&
         !negative && magnitude<=127 && xl6IrOpcodeFromKindText(n->sourceKind,n->text)==n->opcode;
 }
+static XL6_IrNodeId xl6IrValueDeclarationExplicitInitializer(const XL6_IrModule*,const XL6_IrNode*);
+static int xl6IrValueDeclarationUsesInitializerAbi(const XL6_IrNode*);
+
+/* The pinned typed verifier derives a local initializer from the explicit
+ * child ID and the source and destination storage types. The projected key
+ * preserves the declaration, bindings and types. Independently recover the
+ * written child and conversion with the compiler helpers. The parent proof
+ * also requires the original explicit, no-raise, no-runtime-op table row.
+ * A literal in another expression, a field or a default never qualifies. */
+static int xlsIrLocalInitializerVerified(const XL6_IrModule* m,const XL6_IrNode* decl,
+    const XL6_IrNode* literal,XL6_IrNodeId id)
+{
+    if(decl->sourceKind!=XL6_AST_VAR_DECL || decl->kind!=XL6_IR_NODE_VALUE_DECL ||
+       decl->childCount!=2 || !decl->text || !*decl->text ||
+       !xlsIrExpressionParent(m,literal,id) || !xl6IrValueDeclarationUsesInitializerAbi(decl) ||
+       xl6IrValueDeclarationExplicitInitializer(m,decl)!=id)return 0;
+    const XL6_IrNode* block=xl6IrNodeGet(m,decl->parent);
+    const XL6_IrNode* fn=block ? xl6IrNodeGet(m,block->parent) : NULL;
+    if(!fn || block->sourceKind!=XL6_AST_BLOCK || fn->kind!=XL6_IR_NODE_FUNC_DECL ||
+       (fn->sourceKind!=XL6_AST_FUNC && fn->sourceKind!=XL6_AST_EXPORT_FUNC) ||
+       fn->parent!=m->root)return 0;
+    const XL6_IrType* source=xl6IrTypeGet(&m->types,literal->storageType);
+    const XL6_IrType* target=xl6IrTypeGet(&m->types,decl->storageType);
+    return source && source==target &&
+        xl6IrClassifyScalarConversionAbi(source,target)==XL6_IR_SCALAR_CONVERSION_INVALID;
+}
 /* Called only after the exact projected keys matched and a byte copy of
  * the checked nodes was patched exclusively at these text pointers. The
  * typed verifier can observe an integer spelling through conversions,
- * overloads and initializer graphs. Admit only direct, built-in signed
- * arithmetic in a top-level function return, reclassifying both operands
- * and the result. Even relocation must pass the ordinary full verifier. */
+ * overloads and initializer graphs. Prove the direct local initializer
+ * or reclassify both operands and the result of a direct return. Even
+ * relocation must pass the ordinary full verifier. */
 static int xlsIrExpressionVerified(const xls_ir_result* previous,const XL6_IrModule* m,const xarray* edits)
 {
     const XL6_IrModule* old=&previous->module;
@@ -231,8 +257,13 @@ static int xlsIrExpressionVerified(const xls_ir_result* previous,const XL6_IrMod
            n->literalData || n->callKind!=XL6_SEM_CALL_NONE || n->symbol || n->type!=n->storageType ||
            !type || type->kind!=XL6_IR_TYPE_BUILTIN || type->cAbi!=XL6_IR_C_ABI_I64 ||
            type->integerTarget!=XL6_IR_INTEGER_TARGET_SIGNED_64 || strlen(before->text)!=width ||
-           !xlsIrSmallDecimal(old,id,width) || !xlsIrSmallDecimal(m,id,width) ||
-           !op || op->kind!=XL6_IR_NODE_BINARY || op->callKind!=XL6_SEM_CALL_NONE ||
+           !xlsIrSmallDecimal(old,id,width) || !xlsIrSmallDecimal(m,id,width) || !op)return 0;
+        if(op->kind==XL6_IR_NODE_VALUE_DECL){
+            if(!xlsIrLocalInitializerVerified(m,op,n,id))return 0;
+            ++changed;
+            continue;
+        }
+        if(op->kind!=XL6_IR_NODE_BINARY || op->callKind!=XL6_SEM_CALL_NONE ||
            op->type!=n->type || op->storageType!=n->type || !xlsIrExpressionParent(m,n,id) ||
            xl6IrClassifyOperatorExecutionType(m,op)!=op->operatorExecutionType ||
            xl6IrClassifyOperatorErrorAbi(m,op)!=op->operatorErrorAbi)return 0;

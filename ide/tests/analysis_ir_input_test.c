@@ -201,46 +201,60 @@ static int pipeline(void)
  xrtFree(directory);xrtFree(entry);xrtFree(dep);xrtFree(project);return 1;
 }
 #if XLS_IR_EXPRESSION_TABLES
-/* Every magnitude in the proposed small positive operand domain, on both
- * sides of an operator. Keep the native verifier and a fresh full check
- * independent of any reuse decision reported by the incremental builder. */
-static int integerOperandPipeline(void)
+/* Compare both direct arithmetic and simultaneous local initializers with
+ * the native verifier and a fresh build for every small magnitude. Include
+ * a module without enough retained functions to enter the expression path. */
+static int integerOperandPipeline(int locals,int retained)
 {
- char* entry=xrtPathAbs("small-operands.xl");CHECK(entry);
+ char* entry=xrtPathAbs(locals ? "initializers.xl" : "operands.xl");CHECK(entry);
  xls_worker* w=xlsWorkerCreate(NULL,4);CHECK(w);
- unsigned reused=0,incremental=0;
- for(unsigned value=0;value<=128;++value){
+ fixture_result held={0};char* saved=NULL;
+ unsigned incremental=0,shared=0,last=retained ? 128 : 2;
+ for(unsigned value=0;value<=last;++value){
   xstrbuf b={0};
   CHECK(xrtStrBufAppend(&b,xrtStrView("\xef\xbb\xbf// 参数😀\r\nfunc identity(int v) as int\r\n return v\r\nend\r\n")));
   for(unsigned i=0;i<12;++i)
-   CHECK(xrtStrBufAppendFormat(&b,"func helper_%u(int v) as int\r\n return identity(v)+%u\r\nend\r\n",i,i));
-  CHECK(xrtStrBufAppendFormat(&b,"func lhs(int v) as int\r\n return %u-identity(v)\r\nend\r\n"
-       "func rhs(int v) as int\r\n return identity(v)+%u\r\nend\r\n"
-       "func product(int v) as int\r\n return v*%u\r\nend\r\n"
-       "func main(...) as int\r\n return lhs(1)+rhs(2)+product(3)\r\nend\r\n",value,value,value));
+   CHECK(xrtStrBufAppendFormat(&b,"func helper_%u(int v) as int\r\n return %s+%u\r\nend\r\n",
+                              i,retained ? "identity(v)" : "v",i));
+  if(locals){
+   CHECK(xrtStrBufAppendFormat(&b,"func readLocal(int v) as int\r\n int 宽度=%u\r\n int h=%u\r\n return v+宽度+h\r\nend\r\n"
+        "export func readOther(int v) as int\r\n int size=%u\r\n return size+v\r\nend\r\n"
+        "func main(...) as int\r\n return readLocal(1)+readOther(2)\r\nend\r\n",value,value,value));
+  }else{
+   CHECK(xrtStrBufAppendFormat(&b,"func lhs(int v) as int\r\n return %u-identity(v)\r\nend\r\n"
+        "func rhs(int v) as int\r\n return identity(v)+%u\r\nend\r\n"
+        "func product(int v) as int\r\n return v*%u\r\nend\r\n"
+        "func main(...) as int\r\n return lhs(1)+rhs(2)+product(3)\r\nend\r\n",value,value,value));
+  }
   xls_analysis_document doc={"entry",entry,xlsTextCreate(b.Data,b.Size,1024u*1024u,NULL),1,value+1};
   CHECK(doc.text);
   fixture_result r=query(w,CHECK_KIND,NULL,&doc,1,"entry","entry");
   CHECK(r.state==XLS_QUERY_READY && xlsSemanticCheckInfo(r.check).accepted && !badKeys);
-  if(expressionWork.tablesShared && expressionEdits==3)++reused;
+  if(expressionWork.tablesShared && expressionEdits==3)++shared;
   int expectedDelta=0;
 #ifdef XLS_IR_TYPED_OPERAND_CERTIFICATE
-  expectedDelta=value && value!=10 && value!=100 && value<128;
+  expectedDelta=retained && value && value!=10 && value!=100 && value<128;
 #endif
   CHECK(expressionWork.verified==!expectedDelta);
   if(!expressionWork.verified)++incremental;
-  const XL6_IrModule* ir=xlsSemanticCheckIr(r.check);CHECK(ir && xl6IrVerifyModule(ir,NULL));
+  const XL6_IrModule* ir=xlsSemanticCheckIr(r.check);
+  CHECK(ir && xl6IrVerifyModule(ir,NULL));
   xls_semantic_input input={entry,b.Data,b.Size};
   xls_semantic_check* fresh=xlsSemanticCheckCreateInContext(NULL,entry,&input,1,1,NULL,NULL,NULL,0);
   CHECK(fresh && xlsSemanticCheckInfo(fresh).accepted);
   char* actual=inputDump(ir);char* expected=inputDump(xlsSemanticCheckIr(fresh));
   CHECK(actual && expected && !strcmp(actual,expected));
-  xrtFree(expected);xrtFree(actual);xlsSemanticCheckDestroy(fresh);
-  releaseResult(&r);xlsTextRelease(doc.text);xrtStrBufFree(&b);
+  xrtFree(expected);xlsSemanticCheckDestroy(fresh);
+  if(value==(retained ? 9u : 1u)){held=r;saved=actual;}else{releaseResult(&r);xrtFree(actual);}
+  xlsTextRelease(doc.text);xrtStrBufFree(&b);
  }
- xlsWorkerDestroy(w);xrtFree(entry);
- printf("small magnitudes: 129 full IR comparisons, %u shared table edits, %u incremental checks\n",reused,incremental);
- CHECK(reused==128);
+ xlsWorkerDestroy(w);
+ char* after=inputDump(xlsSemanticCheckIr(held.check));
+ CHECK(after && !strcmp(after,saved) && xl6IrVerifyModule(xlsSemanticCheckIr(held.check),NULL));
+ xrtFree(after);xrtFree(saved);releaseResult(&held);xrtFree(entry);
+ printf("%s: %u full IR comparisons, %u shared table edits, %u incremental checks\n",
+        locals ? "local initializers" : "small magnitudes",last+1,shared,incremental);
+ CHECK(shared==(retained ? 128u : 0u));
  return 1;
 }
 static int expressionPipeline(void)
@@ -268,6 +282,10 @@ static int expressionPipeline(void)
   {"value+seed","value+10","7",1,"int seed = 7"},
   {"value+seed","value+10","8",0,"int seed = 8"},
   {"value+7","value+10","8",0,NULL},
+  {"value+seed","value+10","8",0,"int seed = 12"},
+  {"value+seed","value+11","8",2,"int seed = 13"},
+  {"value+seed","value+12","8",2,"int seed = 14"},
+  {"value+seed","value+12","8",2,"int seed = 15"},
  };
  char* entry=xrtPathAbs("arithmetic.xl");CHECK(entry);
  xls_worker* w=xlsWorkerCreate(NULL,4);CHECK(w);
@@ -298,7 +316,7 @@ static int expressionPipeline(void)
   CHECK(expressionEdits==cases[g].edits && expressionWork.tablesShared==!!expressionEdits);
   int expectedDelta=0;
 #ifdef XLS_IR_TYPED_OPERAND_CERTIFICATE
-  expectedDelta=g==7 || g==9 || g==10;
+  expectedDelta=g==7 || g==9 || g==10 || g==25 || g==26 || g==27;
 #endif
   CHECK(xl6IrVerifyModule(xlsSemanticCheckIr(r.check),NULL));
   if(g!=3)CHECK(expressionWork.verified==!expectedDelta && expressionWork.built==!expressionEdits);
@@ -438,7 +456,8 @@ int main(void)
 {
  if(!projections() || !borrowedKeys() || !inputFaults() || !pipeline() || !retainedProofBudget())return 1;
 #if XLS_IR_EXPRESSION_TABLES
- if(!expressionPipeline() || expressionFailures!=3 || !integerOperandPipeline())return 1;
+ if(!expressionPipeline() || expressionFailures!=3 || !integerOperandPipeline(0,1) ||
+    !integerOperandPipeline(1,1) || !integerOperandPipeline(1,0))return 1;
 #endif
  printf("analysis_ir_input_test passed: %u checks,%u complete canonical key oracles;actual checked pipeline and fresh full IR/AST/diagnostics,negative entity and lexical/domain/identity guards,bounded queries,real allocation failures and borrowed key ownership,held owners\n",checks,keyOracles);return 0;
 }

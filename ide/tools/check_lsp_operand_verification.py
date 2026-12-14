@@ -25,7 +25,7 @@ def revisions():
     yield 'after restore', source(32, 120, False), True
 
 
-def check(server, folder, imported):
+def check(server, folder, imported, sequence=revisions):
     folder.mkdir()
     entry = folder / 'main.xl'
     member = folder / 'dep.xl' if imported else entry
@@ -38,7 +38,7 @@ def check(server, folder, imported):
         initialize(client, entry, paths, folder, background_workspace_symbols=False)
         if imported:
             client.open(entry, 'import dep\nfunc main(...) as int\n return dep.compute(3)\nend\n', 1)
-        for version, (name, body, delta) in enumerate(revisions(), 1):
+        for version, (name, body, delta) in enumerate(sequence(), 1):
             if not imported:
                 body += '\nfunc main(...) as int\n return compute(3)\nend\n'
             (client.open if version == 1 else client.change)(member, body, version)

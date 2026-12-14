@@ -105,6 +105,8 @@ def paired_suites(selection_required, type_hierarchy_required=False, candidate_v
         suites += ('inlay_types',)
     if version >= (0, 176):
         suites += ('inlay_parameters',)
+    if version >= (0, 177):
+        suites += ('initializer_verification',)
     return suites
 
 
