@@ -49,6 +49,18 @@ Windows 的 GCC 已对照上游声明头检查候选包的 141 个函数、8 个
 python tools/check_xhttp_server_surface.py --xrt D:/GIT/xrt --sdk $sdk --package-root $packages --out "$env:TEMP/xhttp-server-surface"
 ```
 
+### 在请求回调中创建 HttpReply 的退出问题
+
+Windows 上的[最小复现](../dev/extlibs/xrt-integration/xhttp-server-reply-20261214/worker.xl) 在回调内创建并关闭一个 `HttpReply`，实际的 202 响应由 `connection.reply` 发出。客户端收到正文，服务关停且 `engine.wait` 成功后，程序打印完成标志，进程仍未退出。静态与动态 JIT、独立 AOT 均可复现。移除这两行或将它们移到主线程，四种组合均正常退出。
+
+在独立副本中观察回调线程的待清理视图，计数由 0 增至 1，两个对照组均保持为 0。这里需要继续核对创建线程退出前的清理时机。`HttpReply` 有调用作用域和字段视图，不能沿用只适用于无依赖资源的跨线程释放标记。[诊断回执](../dev/release-materials/provenance/xrt-xhttp-server-reply-retirement-20261214.json)
+
+复查脚本为三个程序分别验证完成标志和进程退出状态。任一程序超时或未完成都会返回非零。此项独立于通过的路由回归。
+
+```powershell
+python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl --out "$env:TEMP/xhttp-reply-exit"
+```
+
 ## 产品与首轮工作顺序
 
 依赖列表示上游声明的产品清单关系。构建时按所选模块的 `depends` 求实际闭包。例如 `xoauth2` 的 OIDC 模块使用 `xjwt`，`xtp` 的 WebSocket 和 XRUDP 传输模块各有自己的依赖。

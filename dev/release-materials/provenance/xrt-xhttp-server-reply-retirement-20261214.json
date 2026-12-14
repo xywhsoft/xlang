@@ -1,0 +1,240 @@
+{
+  "format": "xrt-xlang-extension-diagnostic-1",
+  "product": "xhttp-server",
+  "status": "open-worker-retirement-reproduction",
+  "platform": "win_x64",
+  "capturedAt": "2026-12-14T13:15:55+08:00",
+  "candidate": {
+    "path": "dev/release-materials/provenance/xrt-xhttp-server-router-tls-candidate-20261214.json",
+    "sha256": "630a2578302027867d04e2c25ae46a439344e1b19efa001a9158c77bbb64163d"
+  },
+  "previousPrototype": {
+    "path": "dev/release-materials/provenance/xrt-xhttp-server-tls-candidate-20261206.json",
+    "sha256": "f31211eade8d61069dc06d77fb7665bb4828d375be6ec602fdda51c4d03b7e16"
+  },
+  "upstream": "4dec969efdfbebbe08760d19787b8277dbcbec11",
+  "compiler": "xlang 0.6.2 (0x00000602)",
+  "compilerSha256": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b",
+  "toolchainSha256": {
+    "xl.dll": "554b2268415446a6dfa404e8769460419e10663a4250ebdd1a7cb45f9017b412",
+    "xlc.dll": "3fb949326f5167b36dae9cac7c42565be3afddbf8cd4ba2d1e3c273945b468e4"
+  },
+  "sdkSha256": "420fe7cc8d307fd8981c753b05d0442282a474b58e749f15e8fdbe5244ee9384",
+  "providersSha256": {
+    "xhttp": {
+      "dynamic": "6eba269a8344c5750012a65b19e6e83ba3dc05ea34f7736f259a8b2fd6a71e2a",
+      "static": "1c22178c1fb338d1633f16be904e3ef11578180051e5f4c6ced84fb85f2e63b6"
+    },
+    "xhttp-server": {
+      "dynamic": "a301f8834dd6e860d87c41677f128af78e26eab26e335d76aaa00f32cedbd49d",
+      "static": "fbb54ee76528181e47289997dcf3d08a39cff23710b17c8c7f9b91a738e73bd2"
+    }
+  },
+  "scope": "No public inform or respond methods added. No changes to the package, runtime, or release. The isolated fixture uses existing public operations only.",
+  "cases": {
+    "control": "Send a 202 response with connection.reply without constructing a managed reply.",
+    "main": "Same wire behavior, with one managed reply opened and closed on the main thread before creating the engine.",
+    "worker": "Same operations, moved into the request callback on the native connection worker. The reply is never submitted."
+  },
+  "outcome": "All three programs delivered the expected response and finished the application assertions including engine.wait. Both controls exited with 0 in both linkage modes for JIT and standalone. The worker case printed its completion marker and timed out in all four modes. A completion marker alone is insufficient.",
+  "observation": "Separate copy with a read-only xl6ForeignViewPendingV1(xrtThreadCurrentId()) probe immediately before and after the typed callback. The worker case changes from 0 to 1, both controls stay at 0. These counts are not a stack trace or proof of the exact shutdown loop.",
+  "constraints": "A callback does not authorize draining creator-affine work. HttpReply has call scopes and field views, so the thread-neutral leaf contract cannot be assumed. Do not mark this as a successful worker reply mapping.",
+  "timeoutsSeconds": {
+    "historicalFixtureRerun": 30,
+    "isolatedJit": 30,
+    "isolatedStandalone": 15,
+    "observedJit": 22,
+    "checkedInReproducer": 15
+  },
+  "historicalFixtureRerun": {
+    "xl": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b",
+    "fixture": "2c54d9e9061be1d7b504e01573c7a460999c0d8cf14b5e25eab260ec8055240f",
+    "header": "634e1a117d5dac0f92a2b46f7212ac4e89e3272330d42ae87f292bfc1359efe9",
+    "declaration": "19c27e27b1db6a7e25f6546047ba41195a769210d679596c26df459450c784b1",
+    "runs": {
+      "static": {
+        "status": "timeout",
+        "sha256": "d66faa111798d84ffe1a434cc01e561e6695135da13e19e02f095bf339703f0d"
+      },
+      "dynamic": {
+        "status": "timeout",
+        "sha256": "d66faa111798d84ffe1a434cc01e561e6695135da13e19e02f095bf339703f0d"
+      }
+    }
+  },
+  "isolatedJit": {
+    "compiler": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b",
+    "fixture": "2c54d9e9061be1d7b504e01573c7a460999c0d8cf14b5e25eab260ec8055240f",
+    "runs": {
+      "control-static": {
+        "status": 0,
+        "sourceSha256": "afb062b8114f3576897c18fe79aba1f8b1705948667e07a1a40e84fabf7df092",
+        "logSha256": "0f34d30481f55687e0fde4ddee9ac86343bd164d5ea86aa9ce37f576f9482e15"
+      },
+      "control-dynamic": {
+        "status": 0,
+        "sourceSha256": "afb062b8114f3576897c18fe79aba1f8b1705948667e07a1a40e84fabf7df092",
+        "logSha256": "0f34d30481f55687e0fde4ddee9ac86343bd164d5ea86aa9ce37f576f9482e15"
+      },
+      "main-static": {
+        "status": 0,
+        "sourceSha256": "d9ae3a8f3e305f8427485fa4aa021776952d61b80bd419ab8b6b0e9c5b499bc5",
+        "logSha256": "0f34d30481f55687e0fde4ddee9ac86343bd164d5ea86aa9ce37f576f9482e15"
+      },
+      "main-dynamic": {
+        "status": 0,
+        "sourceSha256": "d9ae3a8f3e305f8427485fa4aa021776952d61b80bd419ab8b6b0e9c5b499bc5",
+        "logSha256": "0f34d30481f55687e0fde4ddee9ac86343bd164d5ea86aa9ce37f576f9482e15"
+      },
+      "worker-static": {
+        "status": "timeout",
+        "sourceSha256": "3d7617eb0550b9a62415ecac710e165fd84cd8717372c1039f442c14cd2393b4",
+        "logSha256": "0f34d30481f55687e0fde4ddee9ac86343bd164d5ea86aa9ce37f576f9482e15"
+      },
+      "worker-dynamic": {
+        "status": "timeout",
+        "sourceSha256": "3d7617eb0550b9a62415ecac710e165fd84cd8717372c1039f442c14cd2393b4",
+        "logSha256": "0f34d30481f55687e0fde4ddee9ac86343bd164d5ea86aa9ce37f576f9482e15"
+      }
+    }
+  },
+  "isolatedStandalone": {
+    "compiler": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b",
+    "runs": {
+      "control-static": {
+        "status": 0,
+        "stdout": "worker and engine complete",
+        "logSha256": "0f34d30481f55687e0fde4ddee9ac86343bd164d5ea86aa9ce37f576f9482e15",
+        "sourceSha256": "afb062b8114f3576897c18fe79aba1f8b1705948667e07a1a40e84fabf7df092",
+        "imageSha256": "3603874a977094f46c29e43b172ba53e0db8af2a2462b3ab2bcc8dd978450bde",
+        "inputsSha256": "a74c394c69cefacf7bca13ee6b6891c21ee7983f6fd6794ec0a9168d7a1a05d3",
+        "imports": [
+          "msvcrt.dll",
+          "ucrtbase.dll",
+          "kernel32.dll",
+          "ws2_32.dll"
+        ]
+      },
+      "control-dynamic": {
+        "status": 0,
+        "stdout": "worker and engine complete",
+        "logSha256": "0f34d30481f55687e0fde4ddee9ac86343bd164d5ea86aa9ce37f576f9482e15",
+        "sourceSha256": "afb062b8114f3576897c18fe79aba1f8b1705948667e07a1a40e84fabf7df092",
+        "imageSha256": "7d8a27772a6f3412a31536c208607c4343c4041310735a0edafbb29e25f3c2d7",
+        "inputsSha256": "e3ef09ffa83c756f6035bddae206b18ea7371a6ae438ae9f0823b9636779f63e",
+        "imports": [
+          "msvcrt.dll",
+          "xhttp_server_native.dll",
+          "xhttp_native.dll",
+          "kernel32.dll",
+          "ws2_32.dll",
+          "ucrtbase.dll"
+        ]
+      },
+      "main-static": {
+        "status": 0,
+        "stdout": "worker and engine complete",
+        "logSha256": "0f34d30481f55687e0fde4ddee9ac86343bd164d5ea86aa9ce37f576f9482e15",
+        "sourceSha256": "d9ae3a8f3e305f8427485fa4aa021776952d61b80bd419ab8b6b0e9c5b499bc5",
+        "imageSha256": "c493bd5d3752f5053472a8a337a86794f92515ab2a27c1ab0acd065dd24a53c5",
+        "inputsSha256": "657943253e3f639c19f680ad56a2491b0ec706a8571220b705cece52950154e4",
+        "imports": [
+          "msvcrt.dll",
+          "ucrtbase.dll",
+          "kernel32.dll",
+          "ws2_32.dll"
+        ]
+      },
+      "main-dynamic": {
+        "status": 0,
+        "stdout": "worker and engine complete",
+        "logSha256": "0f34d30481f55687e0fde4ddee9ac86343bd164d5ea86aa9ce37f576f9482e15",
+        "sourceSha256": "d9ae3a8f3e305f8427485fa4aa021776952d61b80bd419ab8b6b0e9c5b499bc5",
+        "imageSha256": "8fd6076e515b657c73c453b255a167bcd659763dbdf42a984ac16019a50f04eb",
+        "inputsSha256": "2f0f5c67e7521606a84ec101b865ebccd7280a80c490a1ffe7b29cb254ed74c3",
+        "imports": [
+          "msvcrt.dll",
+          "xhttp_server_native.dll",
+          "xhttp_native.dll",
+          "kernel32.dll",
+          "ws2_32.dll",
+          "ucrtbase.dll"
+        ]
+      },
+      "worker-static": {
+        "status": "timeout",
+        "stdout": "worker and engine complete",
+        "logSha256": "0f34d30481f55687e0fde4ddee9ac86343bd164d5ea86aa9ce37f576f9482e15",
+        "sourceSha256": "3d7617eb0550b9a62415ecac710e165fd84cd8717372c1039f442c14cd2393b4",
+        "imageSha256": "43ac02adc017475b45956f039584c3d6ffa4d3df5b4d6ab66e460ea2ed7f9f1d",
+        "inputsSha256": "85b942babf9e40e15de9be911e8c272169bee9c803e8eaf869ac4e35859b8bbd",
+        "imports": [
+          "msvcrt.dll",
+          "ucrtbase.dll",
+          "kernel32.dll",
+          "ws2_32.dll"
+        ]
+      },
+      "worker-dynamic": {
+        "status": "timeout",
+        "stdout": "worker and engine complete",
+        "logSha256": "0f34d30481f55687e0fde4ddee9ac86343bd164d5ea86aa9ce37f576f9482e15",
+        "sourceSha256": "3d7617eb0550b9a62415ecac710e165fd84cd8717372c1039f442c14cd2393b4",
+        "imageSha256": "e03874da17a71c8de24899a936bbbb14b6510641ad7995f428a3331291b24fc8",
+        "inputsSha256": "9d503a8c224474f7d2ddc524825966d6f8155d96b2a74a0a913301aa6f1203b1",
+        "imports": [
+          "msvcrt.dll",
+          "xhttp_server_native.dll",
+          "xhttp_native.dll",
+          "kernel32.dll",
+          "ws2_32.dll",
+          "ucrtbase.dll"
+        ]
+      }
+    }
+  },
+  "observedJit": {
+    "compiler": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b",
+    "adapter": "eab68dd1bbfbd75efae1907565057760aacb23296b3f77f4d44d54e40430ab84",
+    "manifest": "55bcce724a5fa0e3006426c3c2944ad8853cd9b899522df6a49cb9b04ae0a11e",
+    "runs": {
+      "control": {
+        "status": 0,
+        "stdout": "pending 0 0\nworker and engine complete",
+        "logSha256": "c7d2e3ed1ec96cb3f1f26459135aa1b50a899b8924956ca25cb2cfc642a68ce4",
+        "sourceSha256": "afb062b8114f3576897c18fe79aba1f8b1705948667e07a1a40e84fabf7df092"
+      },
+      "main": {
+        "status": 0,
+        "stdout": "pending 0 0\nworker and engine complete",
+        "logSha256": "c7d2e3ed1ec96cb3f1f26459135aa1b50a899b8924956ca25cb2cfc642a68ce4",
+        "sourceSha256": "d9ae3a8f3e305f8427485fa4aa021776952d61b80bd419ab8b6b0e9c5b499bc5"
+      },
+      "worker": {
+        "status": "timeout",
+        "stdout": "pending 0 1\nworker and engine complete",
+        "logSha256": "976509fa076630f973cf6dfefd4e350e9e7f8793e05df54854d055acc8e4e952",
+        "sourceSha256": "3d7617eb0550b9a62415ecac710e165fd84cd8717372c1039f442c14cd2393b4"
+      }
+    }
+  },
+  "reproducer": [
+    {
+      "path": "dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py",
+      "sha256": "f2275e2f7503eb68adf9da60a75f5c231393444b71d338e626e71d6a88a9d12f"
+    },
+    {
+      "path": "dev/extlibs/xrt-integration/xhttp-server-reply-20261214/worker.xl",
+      "sha256": "3d7617eb0550b9a62415ecac710e165fd84cd8717372c1039f442c14cd2393b4"
+    }
+  ],
+  "repeatReportSha256": "949db44353d6ecd1463b8bd5bcd88d1867b56347fc53a6dc2854a1f94d45890b",
+  "evidenceRoot": "E:/xlang-acceptance/xhttp-server-router-tls-20261214",
+  "externalRecipesSha256": {
+    "reply_trial.py": "3e791102f95f19a06b7b687b37f0f07123a78718f0d1db50e9060bf44652337a",
+    "reply_isolate.py": "a51f0aceba2029d5b6dab660986b9e6068ce1dd869df4b0c455edd8aa2f6e2ad",
+    "reply_observe.py": "ba4a459bb2d155f2fbcc4ae1f28a8f2a9da73daf9211b541f6ea4b5a1feed959",
+    "reply_aot.py": "115a9a661e1c1a3dde0e6943ee17be2ad0991e1968867acfd5f701d088a5c602",
+    "reply_receipt.py": "93e73820606895250385113c6583841a8e5236d307d630fb534c0488ab5bf126"
+  }
+}

@@ -1,0 +1,45 @@
+import xhttp
+import "xhttp-server" as server
+
+func handle(server.HttpServerControl runtime, server.HttpConnection connection, server.HttpRequestView request)
+    auto item = xhttp.HttpReply.open(202)
+    item.close()
+    assert connection.reply(202, "text/plain", b"accepted") == server.XNET_RESULT_OK
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto service = server.HttpServer.start(engine, NetAddress.loopback(4, 0), server.HttpServer.defaults(), handle)
+        try
+            auto peer = TcpStream(engine, NetAddress.loopback(4, int(service.localPort())))
+            try
+                assert peer.send(b"GET / HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n") == NetStatus.ok
+                auto wire = Buffer()
+                while not string.contains(wire.text(), "\r\n\r\naccepted")
+                    auto part = peer.recv(128, 5000)
+                    assert part.length > 0 and wire.append(part)
+                end
+                assert string.startsWith(wire.text(), "HTTP/1.1 202 Accepted\r\n")
+            finally
+                peer.close()
+            end
+        finally
+            assert service.drain()
+            auto stopped = service.waitAsync()
+            try
+                assert stopped.waitFor(5000) == server.XWAIT_OK
+                assert service.stats().Informations == uint64(0) and service.stats().Responses == uint64(1)
+            finally
+                stopped.close()
+                service.close()
+            end
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("worker and engine complete")
+    return 0
+end
