@@ -8125,6 +8125,26 @@
     },
     "externalPublishPerformed": false
   },
+  "xuiDesigner20261215": {
+    "status": "installed",
+    "executable": "release/win_x64/xlang_ide.exe",
+    "sha256": "6bf4b36418bae66271eb64a26372f1b2104f3bff59fce2299db0b533c5c582c9",
+    "receipt": {
+      "path": "dev/release-materials/provenance/xui-designer-20261215.json",
+      "sha256": "367e5b401fe6d9a1990f99e2fda9bcbaacfe9cb117e70a5054fae8312c90451b",
+      "bytes": 76548
+    },
+    "xgeBaseRevision": "68ed1e1e6dbdd006217fb429bbe99ba787c33110",
+    "scope": "Windows x64 0.8.0 GUI with grouped XUI designer drops. Supersedes the previous local GUI only.",
+    "previousGuiSha256": "b50c646ae8bc9ef277a1781323f711f0ee7483109033a0f144d28434e0182f85",
+    "controls": 62,
+    "mappedProperties": 6825,
+    "customEditors": 88,
+    "boundEvents": 65,
+    "scenarios": 72,
+    "pairedPrograms": 69,
+    "externalPublishPerformed": false
+  },
   "xgeExtensionPackages20261215": {
     "status": "installed",
     "receipt": {
