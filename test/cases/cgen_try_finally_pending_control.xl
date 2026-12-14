@@ -12,6 +12,22 @@ func returnFromTry() as int
     end
 end
 
+func returnCInt() as c_int
+    try
+        return c_int(-7)
+    finally
+        trace = trace * 10 + 1
+    end
+end
+
+func returnCFloat() as c_float
+    try
+        return c_float(1.5)
+    finally
+        trace = trace * 10 + 2
+    end
+end
+
 func returnFromCatch() as int
     try
         throw "catch me"
@@ -145,6 +161,10 @@ func multiLevelContinue() as int
 end
 
 func main(...) as int
+    trace = 0
+    assert returnCInt() == c_int(-7)
+    assert returnCFloat() == c_float(1.5)
+    assert trace == 12
     trace = 0
     assert returnFromTry() == 7
     assert trace == 1

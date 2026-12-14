@@ -20279,9 +20279,8 @@ static int xl6IrLowerTypeSupportsDeferredReturn(const XL6_IrModule* module, XL6_
 {
     const XL6_IrType* item = type == XL6_IR_TYPE_INVALID ? NULL : xl6IrTypeGet(&module->types, type);
     return type == XL6_IR_TYPE_INVALID || (item != NULL &&
-        (item->cAbi == XL6_IR_C_ABI_BOOL || item->cAbi == XL6_IR_C_ABI_CHAR_U32 ||
-          item->cAbi == XL6_IR_C_ABI_I64 || item->cAbi == XL6_IR_C_ABI_U64 || item->cAbi == XL6_IR_C_ABI_F64 ||
-           item->cAbi == XL6_IR_C_ABI_F32 ||
+        (xl6IrLowerCAbiIsBoolScalar(item->cAbi) || item->cAbi == XL6_IR_C_ABI_CHAR_U32 ||
+           xl6IrLowerCAbiIsNumericScalar(item->cAbi) ||
              /* Pending returns use ordinary storage and its verified release
               * ABI, including closures/Futures/errors, not a separate subset
               * selected by source syntax. */
