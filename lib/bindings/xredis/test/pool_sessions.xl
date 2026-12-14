@@ -1,0 +1,108 @@
+import "xredis" as redis
+from "./fixtures/pool_peer.xl" import member, openPool, borrow, expect, send, returned
+
+func sealed(redis.Lease lease)
+    auto req = redis.Request.allocate()
+    assert lease.callAsync([b"PING"], -1, 5000, req) == redis.XREDIS_ADMISSION_CLOSED
+    req.close()
+end
+
+func commit(redis.Lease lease, TcpStream peer)
+    auto tx = redis.TransactionRequest.allocate()
+    auto config = redis.Client.transactionConfigInit()
+    assert lease.transactionAsync([b"PING"], -1, [c_size(2)], -1, 5000, tx) == redis.XREDIS_ADMISSION_ERROR
+    assert lease.transactionAsync([b"PING"], -1, [c_size(1)], -1, config, 5000, tx) == redis.XREDIS_ADMISSION_ACCEPTED
+    sealed(lease)
+    expect(peer, b"*1\r\n$5\r\nMULTI\r\n")
+    send(peer, b"+OK\r\n")
+    expect(peer, b"*1\r\n$4\r\nPING\r\n")
+    send(peer, b"+QUEUED\r\n")
+    expect(peer, b"*1\r\n$4\r\nEXEC\r\n")
+    auto barrier = lease.closed()
+    lease.returnToPool()
+    assert barrier.waitFor(0) == redis.XWAIT_TIMEOUT
+    send(peer, b"*1\r\n+PONG\r\n")
+    assert tx.waitFor(5000) == redis.XWAIT_OK
+    auto done, result = tx.poll()
+    assert done == 1 and result.Execution == redis.XREDIS_TRANSACTION_EXECUTED and result.Queued == 1
+    auto reply = tx.reply()
+    tx.close()
+    assert barrier.waitFor(5000) == redis.XWAIT_OK
+    auto ready, outcome = barrier.poll()
+    assert ready == 1 and outcome.Reusable
+    lease.release()
+    barrier.close()
+    if reply == null then throw RuntimeError "missing EXEC" end
+    auto root, body = reply.get(reply.info().Root)
+    reply.release()
+    assert root.Type == redis.XREDIS_REPLY_ARRAY
+end
+
+func nested(redis.Lease lease, TcpStream peer, bool parent)
+    auto options = redis.Watch.configInit()
+    auto start = redis.WatchRequest.allocate()
+    if parent then
+        assert lease.watchAsync([b"k"], -1, start) == redis.XREDIS_ADMISSION_ACCEPTED
+    else
+        assert lease.watchAsync([b"k"], -1, options, start) == redis.XREDIS_ADMISSION_ACCEPTED
+    end
+    expect(peer, b"*2\r\n$5\r\nWATCH\r\n$1\r\nk\r\n")
+    send(peer, b"+OK\r\n")
+    assert start.waitFor(5000) == redis.XWAIT_OK
+    auto scope = start.watch()
+    start.close()
+    sealed(lease)
+    auto inner = scope.closed()
+    auto outer = lease.closed()
+    if parent then
+        lease.returnToPool()
+    else
+        scope.abort()
+    end
+    expect(peer, b"*1\r\n$7\r\nUNWATCH\r\n")
+    assert outer.waitFor(0) == redis.XWAIT_TIMEOUT and inner.waitFor(0) == redis.XWAIT_TIMEOUT
+    send(peer, b"+OK\r\n")
+    assert inner.waitFor(5000) == redis.XWAIT_OK
+    auto done, ended = inner.poll()
+    assert done == 1 and ended.Reusable
+    inner.close()
+    scope.release()
+    if not parent then lease.returnToPool() end
+    lease.release()
+    assert outer.waitFor(5000) == redis.XWAIT_OK
+    auto ready, outcome = outer.poll()
+    assert ready == 1 and outcome.Reusable
+    outer.close()
+end
+
+func exercise(NetEngine engine, TcpListener listener)
+    auto client = member(engine, listener)
+    auto peer = listener.accept(5000)
+    auto pool = openPool(engine, client)
+    client.release()
+    commit(borrow(pool), peer)
+    nested(borrow(pool), peer, false)
+    nested(borrow(pool), peer, true)
+    assert returned(borrow(pool)).Reusable
+    auto closed = pool.closed()
+    pool.close()
+    pool.release()
+    assert closed.waitFor(5000) == redis.XWAIT_OK
+    closed.close()
+    peer.close()
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    try
+        exercise(engine, listener)
+    finally
+        listener.close()
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xredis leased WATCH and transaction barriers passed")
+    return 0
+end

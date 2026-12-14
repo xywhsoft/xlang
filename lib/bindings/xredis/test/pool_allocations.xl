@@ -1,0 +1,165 @@
+import "xredis" as redis
+from "./fixtures/pool_peer.xl" import member, openPool, borrow, expect, send, returned
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+extern "xmemdebugsnapshot" struct HeapSnapshot @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heapSnapshot() as HeapSnapshot
+
+func form(NetEngine engine, array<redis.Client> clients) as redis.Pool
+    auto slot = redis.PoolSlot.allocate()
+    int preflight = 0
+    int native = 0
+    for budget in range(256)
+        bool thrown = false
+        bool injected = false
+        c_int status = redis.XREDIS_ADMISSION_ERROR
+        assert failAfter(uint64(budget))
+        try
+            status = redis.Pool.open(engine, uint64(0), clients, -1, slot)
+        catch Error
+            thrown = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        if status == redis.XREDIS_ADMISSION_ACCEPTED then
+            assert not thrown and not injected and native > 1
+            auto pool = slot.take()
+            slot.close()
+            return pool
+        end
+        assert injected and status == redis.XREDIS_ADMISSION_ERROR
+        if thrown then
+            preflight += 1
+        else
+            native += 1
+        end
+    end
+    throw RuntimeError "pool creation did not recover"
+end
+
+func acquireAfterFailure(redis.Pool pool)
+    auto req = redis.LeaseRequest.allocate()
+    for budget in range(128)
+        bool thrown = false
+        bool injected = false
+        c_int status = redis.XREDIS_ADMISSION_ERROR
+        assert failAfter(uint64(budget))
+        try
+            status = pool.acquireAsync(5000, req)
+        catch Error
+            thrown = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        if status == redis.XREDIS_ADMISSION_ACCEPTED then
+            assert not thrown and not injected and budget > 0
+            assert req.waitFor(5000) == redis.XWAIT_OK
+            auto lease = req.lease()
+            if lease == null then throw RuntimeError "missing recovered lease" end
+            req.close()
+            assert returned(lease).Reusable
+            return
+        end
+        assert injected and status == redis.XREDIS_ADMISSION_ERROR
+    end
+    throw RuntimeError "acquire did not recover"
+end
+
+func reject(NetEngine engine, array<redis.Client> clients, redis.PoolSlot slot)
+    assert redis.Pool.open(engine, uint64(0), clients, -1, slot) == redis.XREDIS_ADMISSION_ERROR
+end
+
+func exercise(NetEngine engine, TcpListener listener)
+    auto client = member(engine, listener)
+    auto peer = listener.accept(5000)
+    auto slot = redis.PoolSlot.allocate()
+    // Repeated duplicate failures include the heap-backed member projection.
+    array<redis.Client> duplicates = [client, client, client, client, client, client, client, client, client]
+    for i in range(256)
+        reject(engine, duplicates, slot)
+    end
+    auto before = heapSnapshot()
+    for i in range(32)
+        reject(engine, duplicates, slot)
+    end
+    auto after = heapSnapshot()
+    assert before.Enabled and after.Enabled and after.AllocCount > before.AllocCount
+    assert before.LiveBytes == after.LiveBytes and before.LiveCount == after.LiveCount
+    assert after.AllocCount - before.AllocCount == after.FreeCount - before.FreeCount
+    assert after.DoubleFreeCount == before.DoubleFreeCount and after.InvalidFreeCount == before.InvalidFreeCount
+    assert after.OverflowCount == before.OverflowCount and after.UnderflowCount == before.UnderflowCount
+    assert after.UseAfterFreeCount == before.UseAfterFreeCount
+    slot.close()
+    auto pool = form(engine, [client])
+    client.release()
+    acquireAfterFailure(pool)
+    auto closed = pool.closed()
+    pool.close()
+    pool.release()
+    assert closed.waitFor(5000) == redis.XWAIT_OK
+    closed.close()
+    peer.close()
+
+    // Reject an already pooled second member. The first remains unmanaged.
+    auto one = member(engine, listener)
+    auto p = listener.accept(5000)
+    auto two = member(engine, listener)
+    auto q = listener.accept(5000)
+    auto other = openPool(engine, two)
+    auto pending = redis.PoolSlot.allocate()
+    assert redis.Pool.open(engine, uint64(0), [one, two], -1, pending) != redis.XREDIS_ADMISSION_ACCEPTED
+    pending.close()
+    auto endOne = one.closed()
+    one.release()
+    assert endOne.waitFor(5000) == redis.XWAIT_OK
+    endOne.close()
+    two.release()
+    assert returned(borrow(other)).Reusable
+    auto endTwo = other.closed()
+    other.release()
+    assert endTwo.waitFor(5000) == redis.XWAIT_OK
+    endTwo.close()
+    p.close()
+    q.close()
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    try
+        exercise(engine, listener)
+    finally
+        listener.close()
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xredis pool creation and acquisition rollback passed")
+    return 0
+end

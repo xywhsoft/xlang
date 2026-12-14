@@ -21,7 +21,7 @@ from check_xredis import PACKAGE, check_installed
 from stage_xjwt_dynamic import write_text
 
 
-EXPECTED = "xredis RESP2 and RESP3 live pipeline, binary, server error and reuse passed"
+EXPECTED = "xredis RESP2 and RESP3 live pipeline, binary, server error, leases and shared pools passed"
 
 
 def credentials(folder, mutual):
@@ -202,7 +202,9 @@ def check(xl, out, wsl, transport):
         files = {Path(item["path"]).resolve(): item["sha256"] for item in proof["files"]}
         if (not proof["complete"] or proof.get("XLANG_PACKAGE_PATH")
                 or proof["artifact"]["sha256"] != sha256(image)
-                or any(files.get(path) != sha256(path) for path in (test, providers[mode], package / "src/client.xl"))):
+                or any(files.get(path) != sha256(path) for path in (
+                    test, test.parent / "fixtures/pool_peer.xl", providers[mode],
+                    package / "src/client.xl", package / "src/pool.xl"))):
             raise ValueError(f"unexpected {mode} inputs")
         imports = binary_imports(image, work, env, run)
         names = {key.lower() for key in imports}

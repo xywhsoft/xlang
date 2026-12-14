@@ -1,0 +1,154 @@
+export const c_uint XREDIS_POOL_OPEN = 0
+export const c_uint XREDIS_POOL_CLOSING = 1
+export const c_uint XREDIS_POOL_CLOSED = 2
+
+export extern "xredispoolconfig" struct PoolConfig @header("xlang_xredis_client.h")
+    c_size Size
+    c_size MaxPending
+    c_size MaxRequests
+    c_size MaxCommandBytes
+    int64 LeaseTimeout
+    int64 ReturnTimeout
+    c_size WorkItems
+end
+
+export extern "xredispoolinfo" struct PoolInfo @header("xlang_xredis_client.h")
+    c_size Size
+    c_uint State
+    c_size Members
+    c_size Live
+    c_size Idle
+    c_size Leased
+    c_size Pending
+    uint64 Requests
+    uint64 CommandBytes
+    uint64 Acquired
+    uint64 Rejected
+    uint64 Returned
+    uint64 Retired
+end
+
+export extern "XL6RedisLeaseResult" struct LeaseResult @header("xlang_xredis_client.h")
+    c_uint Status
+    bool HasLease
+end
+
+export extern "xredisleaseclosedresult" struct LeaseClosedResult @header("xlang_xredis_client.h")
+    c_uint Reason
+    bool Reusable
+end
+
+export extern "XL6RedisAskingResult" struct AskingResult @header("xlang_xredis_client.h")
+    RequestResult Query
+    RequestResult Control
+    bool ControlReceived
+end
+
+extern "xrtFutureDestroy" @header("xlang_xredis_client.h") @no_raise @nonblocking @c_result("local_drop") func _dropLeaseClosed(LeaseClosed value)
+extern "xl6RedisRequestDestroy" @header("xlang_xredis_client.h") @no_raise @nonblocking @c_result("local_drop") func _dropAskingRequest(AskingRequest value)
+extern "xl6RedisRequestDestroy" @header("xlang_xredis_client.h") @no_raise @nonblocking @c_result("local_drop") func _dropLeaseRequest(LeaseRequest value)
+extern "xredisLeaseRelease" @header("xlang_xredis_client.h") @no_raise @nonblocking @c_result("local_drop") func _dropLease(Lease value)
+extern "xl6RedisPoolSlotDestroy" @header("xlang_xredis_client.h") @no_raise @nonblocking @c_result("local_drop") func _dropPoolSlot(PoolSlot value)
+extern "xl6RedisPoolRelease" @header("xlang_xredis_client.h") @no_raise @nonblocking @c_result("local_drop") func _dropPool(Pool value)
+extern "xl6RedisPoolSlotDestroy" @header("xlang_xredis_client.h") @no_raise @nonblocking @c_result("local_drop") func _dropSharedPoolSlot(SharedPoolSlot value)
+extern "xl6RedisPoolRelease" @header("xlang_xredis_client.h") @no_raise @nonblocking @c_result("local_drop") func _dropSharedPool(SharedPool value)
+
+export extern "xfuture*" class LeaseClosed @header("xlang_xredis_client.h") @lifetime("owned") @policy("xl6RedisLeaseClosedPolicy")
+    native point handle
+    extern "xrtFutureWaitFor" @no_raise func waitFor(int64 timeout=-1) as c_int
+    extern "xl6RedisLeaseClosedPoll" @no_raise @c_outputs(-1,1) func poll() as (c_int,LeaseClosedResult)
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "XL6RedisRequest*" class AskingRequest @header("xlang_xredis_client.h") @lifetime("owned") @policy("xl6RedisAskingRequestPolicy")
+    native point handle
+    static extern "xl6RedisRequestAllocate" @no_raise @c_result("owned_view") @factory(0,0,_dropAskingRequest) func allocate() as AskingRequest
+    extern "xl6RedisRequestWaitFor" @no_raise func waitFor(int64 timeout=-1) as c_int
+    extern "xl6RedisRequestCancel" @no_raise func cancel() as bool
+    extern "xl6RedisAskingPoll" @no_raise @c_outputs(-1,1) func poll() as (c_int,AskingResult)
+    extern "xl6RedisRequestReply" @no_raise @c_result("owned_view") @factory(1,0,_releaseReply) func reply() as Reply?
+    extern "xl6RedisAskingControlReply" @no_raise @c_result("owned_view") @factory(1,0,_releaseReply) func controlReply() as Reply?
+    extern "xl6RedisRequestRaiseCause" @no_raise @c_result("bool_status") func raiseCause()
+    extern "xl6RedisAskingRaiseControlCause" @no_raise @c_result("bool_status") func raiseControlCause()
+    extern "xl6RedisRequestRaiseAdmissionError" @no_raise @c_result("bool_status") func raiseAdmissionError()
+    extern "xl6RedisRequestClear" @no_raise func clear()
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "XL6RedisRequest*" class LeaseRequest @header("xlang_xredis_client.h") @lifetime("owned") @policy("xl6RedisLeaseRequestPolicy")
+    native point handle
+    static extern "xl6RedisRequestAllocate" @no_raise @c_result("owned_view") @factory(0,0,_dropLeaseRequest) func allocate() as LeaseRequest
+    extern "xl6RedisRequestWaitFor" @no_raise func waitFor(int64 timeout=-1) as c_int
+    extern "xl6RedisRequestCancel" @no_raise func cancel() as bool
+    extern "xl6RedisLeasePoll" @no_raise @c_outputs(-1,1) func poll() as (c_int,LeaseResult)
+    extern "xl6RedisLeaseGet" @no_raise @c_result("owned_view") @factory(1,0,_dropLease) func lease() as Lease?
+    extern "xl6RedisRequestRaiseAdmissionError" @no_raise @c_result("bool_status") func raiseAdmissionError()
+    extern "xl6RedisRequestClear" @no_raise func clear()
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "xredislease*" class Lease @header("xlang_xredis_client.h") @lifetime("owned") @policy("xl6RedisLeasePolicy")
+    native point handle
+    extern "xl6RedisLeaseRetain" @no_raise @c_result("owned_view") @factory(1,0,_dropLease) func retain() as Lease
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func release()
+    extern "xl6RedisLeaseClosed" @no_raise @c_result("owned_view") @factory(1,0,_dropLeaseClosed) func closed() as LeaseClosed
+    extern "xredisLeaseReturn" @no_raise @c_result("bool_status") func returnToPool()
+    extern "xredisLeaseAbort" @no_raise @c_result("bool_status") func abort()
+    extern "xl6RedisLeaseCall" @no_raise @c_array_group(1,0,1,"size_t",1) @c_array_record(1,"xbytesview") @c_array_span_field(1,"Data","Size",0,"const uint8_t*","size_t") func call(array<bytes> arguments, int count, int64 timeout, Request result) as c_int
+    extern "xl6RedisLeaseCallAsync" @no_raise @c_array_group(1,0,1,"size_t",1) @c_array_record(1,"xbytesview") @c_array_span_field(1,"Data","Size",0,"const uint8_t*","size_t") func callAsync(array<bytes> arguments, int count, int64 timeout, Request result) as c_int
+    extern "xl6RedisLeaseAskingCall" @no_raise @c_array_group(1,0,1,"size_t",1) @c_array_record(1,"xbytesview") @c_array_span_field(1,"Data","Size",0,"const uint8_t*","size_t") func askingCall(array<bytes> arguments, int count, int64 timeout, AskingRequest result) as c_int
+    extern "xl6RedisLeaseAskingCallAsync" @no_raise @c_array_group(1,0,1,"size_t",1) @c_array_record(1,"xbytesview") @c_array_span_field(1,"Data","Size",0,"const uint8_t*","size_t") func askingCallAsync(array<bytes> arguments, int count, int64 timeout, AskingRequest result) as c_int
+    extern "xl6RedisLeaseTransaction" @no_raise @c_array_group(1,0,1,"size_t",1) @c_array_record(1,"xbytesview") @c_array_span_field(1,"Data","Size",0,"const uint8_t*","size_t") @c_array_group(3,2,1,"size_t",3) @c_array_input(3,0,"const size_t*","value") @c_ref(4) func transaction(array<bytes> arguments, int argumentCount, array<c_size> widths, int count, TransactionConfig config, int64 timeout, TransactionRequest result) as c_int
+    extern "xl6RedisLeaseTransactionDefault" @no_raise @c_array_group(1,0,1,"size_t",1) @c_array_record(1,"xbytesview") @c_array_span_field(1,"Data","Size",0,"const uint8_t*","size_t") @c_array_group(3,2,1,"size_t",3) @c_array_input(3,0,"const size_t*","value") @c_null(5,"const xredistransactionconfig*") func transaction(array<bytes> arguments, int argumentCount, array<c_size> widths, int count, int64 timeout, TransactionRequest result) as c_int
+    extern "xl6RedisLeaseTransactionAsync" @no_raise @c_array_group(1,0,1,"size_t",1) @c_array_record(1,"xbytesview") @c_array_span_field(1,"Data","Size",0,"const uint8_t*","size_t") @c_array_group(3,2,1,"size_t",3) @c_array_input(3,0,"const size_t*","value") @c_ref(4) func transactionAsync(array<bytes> arguments, int argumentCount, array<c_size> widths, int count, TransactionConfig config, int64 timeout, TransactionRequest result) as c_int
+    extern "xl6RedisLeaseTransactionAsyncDefault" @no_raise @c_array_group(1,0,1,"size_t",1) @c_array_record(1,"xbytesview") @c_array_span_field(1,"Data","Size",0,"const uint8_t*","size_t") @c_array_group(3,2,1,"size_t",3) @c_array_input(3,0,"const size_t*","value") @c_null(5,"const xredistransactionconfig*") func transactionAsync(array<bytes> arguments, int argumentCount, array<c_size> widths, int count, int64 timeout, TransactionRequest result) as c_int
+    extern "xl6RedisLeaseWatch" @no_raise @c_array_group(1,0,1,"size_t",1) @c_array_record(1,"xbytesview") @c_array_span_field(1,"Data","Size",0,"const uint8_t*","size_t") @c_ref(2) func watch(array<bytes> keys, int count, WatchConfig config, WatchRequest result) as c_int
+    extern "xl6RedisLeaseWatchDefault" @no_raise @c_array_group(1,0,1,"size_t",1) @c_array_record(1,"xbytesview") @c_array_span_field(1,"Data","Size",0,"const uint8_t*","size_t") @c_null(3,"const xrediswatchconfig*") func watch(array<bytes> keys, int count, WatchRequest result) as c_int
+    extern "xl6RedisLeaseWatchAsync" @no_raise @c_array_group(1,0,1,"size_t",1) @c_array_record(1,"xbytesview") @c_array_span_field(1,"Data","Size",0,"const uint8_t*","size_t") @c_ref(2) func watchAsync(array<bytes> keys, int count, WatchConfig config, WatchRequest result) as c_int
+    extern "xl6RedisLeaseWatchAsyncDefault" @no_raise @c_array_group(1,0,1,"size_t",1) @c_array_record(1,"xbytesview") @c_array_span_field(1,"Data","Size",0,"const uint8_t*","size_t") @c_null(3,"const xrediswatchconfig*") func watchAsync(array<bytes> keys, int count, WatchRequest result) as c_int
+end
+
+export extern "XL6RedisPoolSlot*" class PoolSlot @header("xlang_xredis_client.h") @lifetime("owned") @policy("xl6RedisPoolSlotPolicy")
+    native point handle
+    static extern "xl6RedisPoolSlotAllocate" @no_raise @c_result("owned_view") @factory(0,0,_dropPoolSlot) func allocate() as PoolSlot
+    extern "xl6RedisPoolSlotTake" @no_raise @c_result("owned_view") @factory(1,0,_dropPool) func take() as Pool
+    extern "xl6RedisPoolSlotRaiseAdmissionError" @no_raise @c_result("bool_status") func raiseAdmissionError()
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "XL6RedisPool*" class Pool @header("xlang_xredis_client.h") @lifetime("owned") @policy("xl6RedisPoolPolicy")
+    native point handle
+    static extern "xl6RedisPoolConfigInit" @no_raise @c_output(0,1) func configInit() as PoolConfig
+    static extern "xl6RedisPoolCreate" @no_raise @c_array_group(2,2,1,"size_t",3) @c_array_input(2,0,"XL6RedisClient* const*","view_raw") @c_ref(4) func open(NetEngine engine, uint64 affinity, array<Client> clients, int count, PoolConfig config, PoolSlot result) as c_int
+    static extern "xl6RedisPoolCreateDefault" @no_raise @c_array_group(2,2,1,"size_t",3) @c_array_input(2,0,"XL6RedisClient* const*","view_raw") @c_null(4,"const xredispoolconfig*") func open(NetEngine engine, uint64 affinity, array<Client> clients, int count, PoolSlot result) as c_int
+    extern "xl6RedisPoolRetain" @no_raise @c_result("owned_view") @factory(1,0,_dropPool) func retain() as Pool
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func release()
+    extern "xl6RedisPoolInfo" @no_raise @c_output(1,1) @c_output_size(1,"Size") func info() as PoolInfo
+    extern "xl6RedisPoolClose" @no_raise @c_result("bool_status") func close()
+    extern "xl6RedisPoolClosed" @no_raise @c_result("owned_view") @factory(1,0,_destroyClosed) func closed() as Closed
+    extern "xl6RedisPoolAcquire" @no_raise func acquire(int64 timeout, LeaseRequest result) as c_int
+    extern "xl6RedisPoolAcquireAsync" @no_raise func acquireAsync(int64 timeout, LeaseRequest result) as c_int
+end
+
+export extern "XL6RedisPoolSlot*" class SharedPoolSlot @header("xlang_xredis_client.h") @lifetime("owned") @policy("xl6RedisSharedPoolSlotPolicy")
+    native point handle
+    static extern "xl6RedisPoolSlotAllocate" @no_raise @c_result("owned_view") @factory(0,0,_dropSharedPoolSlot) func allocate() as SharedPoolSlot
+    extern "xl6RedisPoolSlotTake" @no_raise @c_result("owned_view") @factory(1,0,_dropSharedPool) func take() as SharedPool
+    extern "xl6RedisPoolSlotRaiseAdmissionError" @no_raise @c_result("bool_status") func raiseAdmissionError()
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "XL6RedisPool*" class SharedPool @header("xlang_xredis_client.h") @lifetime("owned") @policy("xl6RedisSharedPoolPolicy")
+    native point handle
+    static extern "xl6RedisSharedPoolCreate" @no_raise @c_array_group(2,2,1,"size_t",3) @c_array_input(2,0,"XL6RedisClient* const*","view_raw") @c_ref(4) func open(NetEngine engine, uint64 affinity, array<Client> clients, int count, PoolConfig config, SharedPoolSlot result) as c_int
+    static extern "xl6RedisSharedPoolCreateDefault" @no_raise @c_array_group(2,2,1,"size_t",3) @c_array_input(2,0,"XL6RedisClient* const*","view_raw") @c_null(4,"const xredispoolconfig*") func open(NetEngine engine, uint64 affinity, array<Client> clients, int count, SharedPoolSlot result) as c_int
+    extern "xl6RedisPoolRetain" @no_raise @c_result("owned_view") @factory(1,0,_dropSharedPool) func retain() as SharedPool
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func release()
+    extern "xl6RedisPoolInfo" @no_raise @c_output(1,1) @c_output_size(1,"Size") func info() as PoolInfo
+    extern "xl6RedisPoolClose" @no_raise @c_result("bool_status") func close()
+    extern "xl6RedisPoolClosed" @no_raise @c_result("owned_view") @factory(1,0,_destroyClosed) func closed() as Closed
+    extern "xl6RedisSharedPoolCall" @no_raise @c_array_group(1,0,1,"size_t",1) @c_array_record(1,"xbytesview") @c_array_span_field(1,"Data","Size",0,"const uint8_t*","size_t") func call(array<bytes> arguments, int count, int64 timeout, Request result) as c_int
+    extern "xl6RedisSharedPoolCallAsync" @no_raise @c_array_group(1,0,1,"size_t",1) @c_array_record(1,"xbytesview") @c_array_span_field(1,"Data","Size",0,"const uint8_t*","size_t") func callAsync(array<bytes> arguments, int count, int64 timeout, Request result) as c_int
+    extern "xl6RedisSharedPoolAskingCall" @no_raise @c_array_group(1,0,1,"size_t",1) @c_array_record(1,"xbytesview") @c_array_span_field(1,"Data","Size",0,"const uint8_t*","size_t") func askingCall(array<bytes> arguments, int count, int64 timeout, AskingRequest result) as c_int
+    extern "xl6RedisSharedPoolAskingCallAsync" @no_raise @c_array_group(1,0,1,"size_t",1) @c_array_record(1,"xbytesview") @c_array_span_field(1,"Data","Size",0,"const uint8_t*","size_t") func askingCallAsync(array<bytes> arguments, int count, int64 timeout, AskingRequest result) as c_int
+end

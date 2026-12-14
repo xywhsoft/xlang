@@ -11,7 +11,7 @@ from tempfile import TemporaryDirectory
 
 from check_xjwt import ROOT, run, sha256
 from check_xredis import PACKAGE, STREAM_FIELDS, audit, selected
-from xrt_declaration_probe import field_name
+from xrt_declaration_probe import field_names
 from stage_xjwt_dynamic import exports_from_binary, write_text, xrt_imports
 from stage_xrt_source_package import stage
 
@@ -33,8 +33,8 @@ def layout(table):
         lines.extend(f"    REDIS_FIELD({name}, {field})," for field in fields.split())
     for name, (row,) in sorted(selected(table["records"]).items()):
         lines.append(f"    REDIS_TYPE({name}),")
-        for field in row.get("fieldDeclarations", []):
-            lines.append(f"    REDIS_FIELD({name}, {field_name(field)}),")
+        for key in field_names(row.get("fieldDeclarations", [])):
+            lines.append(f"    REDIS_FIELD({name}, {key}),")
     return "\n".join(lines) + "\n"
 
 

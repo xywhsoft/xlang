@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 
 from check_xhttp_native import ENGINE_NAMES
@@ -17,6 +18,14 @@ from stage_xjwt_dynamic import write_text, xrt_imports
 
 
 CASES = {
+    "test_pool": "xredis pool: exclusive FIFO leases; native requests; aggregate physical quota; bounded abandonment and retained metadata",
+    "test_pool_shared": "xredis shared pool: native pipelining, bounded selection, physical quotas, stops, OOM, producers and lifetime",
+    "test_pool_asking": ("leased ASKING: adjacent groups, explicit execution/control errors, binary ownership, "
+                         "cancellation/deadline drain/reuse, OOM, worker reentry and producers"),
+    "test_pool_shared_asking": ("shared ASKING: native adjacent groups, shared FIFO/stops/quotas, explicit outcomes, "
+                                "OOM, producers and lifetime"),
+    "test_pool_sessions": ("pooled transactions/WATCH: direct native outcomes; sealed lease; nested physical barrier; "
+                           "quota-preserving cleanup and no dirty handoff"),
     "test_tls_auth": ("TLS authentication: retained signer/configs before DNS; three factories; "
                       "binary pipeline; no-request policy; faults/quota/close/lifetimes"),
     "test_tls_host": "16 Redis DNS/IPv4/IPv6/long-host cases, wire SNI, pinned identity, explicit overrides and quiet inference",
@@ -32,8 +41,14 @@ CASES = {
 }
 TESTS = "extlibs/xredis/tests"
 HEADER = "single/extlibs/xredis.h"
+POOL_HEADERS = {
+    "pool_peer.h": {"test_pool", "test_pool_shared"},
+    "pool_asking_peer.h": {"test_pool_asking", "test_pool_shared_asking"},
+    "pool_sessions_peer.h": {"test_pool_sessions"},
+}
 GUARDS = {f"if defined(XREDIS_FEATURE_XREDIS_{name})" for name in
-          ("CLIENT", "DIAL", "TRANSACTION", "WATCH", "TLS", "TLS_AUTH")}
+          ("CLIENT", "DIAL", "TRANSACTION", "WATCH", "TLS", "TLS_AUTH", "POOL", "POOL_SHARED",
+           "POOL_ASKING", "POOL_SHARED_ASKING", "POOL_TRANSACTION", "POOL_WATCH")}
 INFERENCE = "tests/fixtures/tls_host_inference.h"
 FIXTURES = ("tests/fixtures/tls_server.h", "tests/fixtures/tls_identity_legacy.h",
             "tests/fixtures/x509_legacy_cert.h", f"{TESTS}/support/tls_peer.h", "include/xrt/core.h")
@@ -46,12 +61,41 @@ PREAMBLE = "".join(f"#define XRT_MODULE_{name}\n" for name in MODULES) + """\
 #define XREDIS_MODULE_XREDIS_DIAL
 #define XREDIS_MODULE_XREDIS_WATCH
 #define XREDIS_MODULE_XREDIS_TLS_AUTH
+#define XREDIS_MODULE_XREDIS_POOL_WATCH
+#define XREDIS_MODULE_XREDIS_POOL_TRANSACTION
+#define XREDIS_MODULE_XREDIS_POOL_SHARED_ASKING
 #include <xredis.h>
 """
 IMPLEMENTATION = """\
 #define XREDIS_IMPLEMENTATION
 #include <xredis.h>
 #undef XREDIS_IMPLEMENTATION
+"""
+# poolProfileBoundaries holds two eight-peer fixtures, each peer has a
+# 64 KiB pending buffer. The Windows AOT main stack reserves just 1 MiB.
+POOL_DRIVER = """\
+static int32 runPoolTest(ptr data)
+{
+    (void)data;
+    int status = upstreamPoolTest();
+    if (status) return status;
+    /* The upstream tests exercise LeaseRetain but never PoolRetain. */
+    redispoolpeer peer;
+    redisPoolPeerStart(&peer, 1);
+    xredispool* pool = poolFixtureCreate(&peer, NULL);
+    testRequire(xredisPoolRetain(pool), "retain pool across original reference release");
+    xredisPoolRelease(pool);
+    poolFixtureStop(&peer, pool);
+    return 0;
+}
+int xredisHostTest(void)
+{
+    xthread* thread = xrtThreadCreate(runPoolTest, NULL, 8u * 1024u * 1024u);
+    if (!thread) return -1;
+    int status = xrtThreadWait(thread) == XWAIT_OK ? xrtThreadExitCode(thread) : -1;
+    xrtThreadDestroy(thread);
+    return status;
+}
 """
 ENTRY = """\
 extern "xredisHostTest" @no_raise func test() as c_int
@@ -67,6 +111,7 @@ def materialize(xrt, ref, out):
     paths = [*FIXTURES, INFERENCE, "tests/test.h", f"{TESTS}/test.h", f"{TESTS}/support/client_peer.h",
              f"{TESTS}/support/client_init_peer.h", f"{TESTS}/support/dial_peer.h",
              f"{TESTS}/support/transaction_peer.h", f"{TESTS}/support/watch_peer.h",
+             *(f"{TESTS}/support/{name}" for name in POOL_HEADERS),
              *(f"{TESTS}/{case}.c" for case in CASES), HEADER]
     blobs = read_blobs(xrt, ref, paths)
     if blobs[HEADER] != (PACKAGE / "vendor/xredis.h").read_bytes():
@@ -81,7 +126,7 @@ def materialize(xrt, ref, out):
 def expect_run(command, work, env, case):
     text = run(command, work, env, timeout=150)
     match = re.search(r"^redis local peer backend: (\S+)$", text, re.M)
-    prefix = "[PASS]" if case == "test_tls_host" else "[PASS] xredis "
+    prefix = "[PASS]" if case == "test_tls_host" else "[PASS] " if case.startswith("test_pool") else "[PASS] xredis "
     notices = ["[HOST NOTICES] old=0 new=0"] * 16 if case == "test_tls_host" else []
     if not match or sorted(text.splitlines()) != sorted(
             [match[0], *notices, prefix + CASES[case], "xredis host done"]):
@@ -105,6 +150,39 @@ def check_inputs(inputs, required, image):
     return len(data["files"])
 
 
+def prepare_driver(source, driver):
+    # The fixture owns Secure, and Stream is borrowed from it. A partial AUTH
+    # can leave an engine buffer pinned until the final TLS reference drops.
+    # Release it after the close event and before the original five-second
+    # retirement loop. Preserve the pinned tree, tests and all assertions.
+    shutil.copytree(source, driver)
+    name = f"{TESTS}/support/client_peer.h"
+    header = driver / name
+    before = sha256(header)
+    if before != "78af344e9782761444606c217d1a1c779bbe2b11052304bdb8c1ca439f92a6f7":
+        raise ValueError("review upstream client_peer.h retirement order")
+    code = header.read_text(encoding="utf8")
+    marker = "\t/* An owned transport"
+    old = "\tif (Peer->Secure != NULL) xrtTlsStreamDestroy(Peer->Secure); else\n#endif\n\txrtNetStreamDestroy(Peer->Stream);"
+    if code.count(marker) != 1 or code.count(old) != 1:
+        raise ValueError("unexpected redisPeerStop fixture")
+    release = """\
+#if defined(XREDIS_FEATURE_XREDIS_TLS)
+	if (Peer->Secure != NULL) {
+		xrtTlsStreamDestroy(Peer->Secure);
+		Peer->Secure = NULL;
+		Peer->Stream = NULL;
+	}
+#endif
+"""
+    code = code.replace("#if defined(XREDIS_FEATURE_XREDIS_TLS)\n" + old,
+                        "\tif (Peer->Stream != NULL) xrtNetStreamDestroy(Peer->Stream);")
+    if old in code:
+        raise ValueError("unexpected TLS fixture guard")
+    write_text(header, code.replace(marker, release + marker))
+    return name, dict(original=before, driver=sha256(header), change="release closed TLS peer before engine stop")
+
+
 def check(xl, xrt, ref, out):
     out.mkdir(parents=True)
     table = lock_inputs(xrt, out)
@@ -114,8 +192,16 @@ def check(xl, xrt, ref, out):
     tree = git(xrt, "rev-parse", f"{ref}:extlibs/xredis").decode().strip()
     if tree != json.loads(BASELINE.read_bytes())["products"]["xredis"]["tree"]:
         raise ValueError("review changes in upstream xredis and refresh the inventory first")
-    source = out / "upstream"
-    hashes = materialize(xrt, ref, source)
+    original_tree = out / "upstream"
+    hashes = materialize(xrt, ref, original_tree)
+    source = out / "driver"
+    fixture, patch = prepare_driver(original_tree, source)
+    # The split-header includes in test_pool_asking refer to the two already
+    # loaded, byte-verified amalgamations. Do not mix in a second SDK.
+    for path, header in (("xredis/pool_asking.h", "xredis.h"), ("xrt/memory.h", "xrt.h")):
+        target = source / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        write_text(target, f"#include <{header}>\n")
     client = {name for name, (row,) in table["functions"].items() if GUARDS.intersection(row["guards"])}
     if not client:
         raise ValueError("missing client declarations")
@@ -129,7 +215,7 @@ def check(xl, xrt, ref, out):
     write_text(unit, PREAMBLE + IMPLEMENTATION)
     run([*flags, "-c", unit, "-o", obj], out, env)
     symbols = run(["nm", "-g", "--defined-only", obj], out, env)
-    exports = set(re.findall(r"^\w+\s+T\s+(xredis(?:Client|Watch)[A-Z]\w+)$", symbols, re.M))
+    exports = set(re.findall(r"^\w+\s+T\s+(xredis(?:Client|Watch|Pool|Lease|SharedPool)[A-Z]\w+)$", symbols, re.M))
     if delta := exports ^ client:
         raise ValueError(f"client exports differ from inventory: {sorted(delta)}")
     resident = set(re.findall(r"^XL6_HOST_XRT_SYMBOL\((\w+)\)$", HOST.read_text(encoding="utf8"), re.M))
@@ -152,15 +238,18 @@ def check(xl, xrt, ref, out):
             if original.count("int main(void)") != 1:
                 raise ValueError("review TLS auth test entry")
             unit_test = original.replace("int main(void)", "int xredisHostTest(void)")
+        elif case == "test_pool":
+            unit_test = include.replace("main xredisHostTest", "main upstreamPoolTest") + POOL_DRIVER
         else:
             unit_test = include
         write_text(peer, PREAMBLE + IMPLEMENTATION + unit_test)
-        # Compile the unmodified tests separately to check actual symbol references.
-        write_text(probe, PREAMBLE + include)
+        # Compile separately to check actual references, including the extra
+        # retain/release pair in the pool driver. No implementation in this unit.
+        write_text(probe, PREAMBLE + (unit_test if case == "test_pool" else include))
         test_obj = work / "probe.o"
         run([*flags, "-c", probe, "-o", test_obj], work, env)
         undefined = run(["nm", "-u", test_obj], work, env)
-        calls = set(re.findall(r"\b(xredis(?:Client|Watch)[A-Z]\w+)\s*$", undefined, re.M))
+        calls = set(re.findall(r"\b(xredis(?:Client|Watch|Pool|Lease|SharedPool)[A-Z]\w+)\s*$", undefined, re.M))
         referenced.update(calls)
 
         args = [entry, peer, "--inc-path", vendor, "--inc-path", source, "--inc-path", source / "include"]
@@ -183,9 +272,14 @@ def check(xl, xrt, ref, out):
             required.remove(source / TESTS / "support/dial_peer.h")
         if case == "test_client":
             required.remove(source / TESTS / "support/client_init_peer.h")
-        if case != "test_watch":
+        for name, users in POOL_HEADERS.items():
+            if case not in users:
+                required.remove(source / TESTS / "support" / name)
+        if case == "test_pool_asking":
+            required.extend([source / "xredis/pool_asking.h", source / "xrt/memory.h"])
+        if case not in ("test_watch", "test_pool_sessions"):
             required.remove(source / TESTS / "support/watch_peer.h")
-        if case not in ("test_watch", "test_transaction"):
+        if case not in ("test_watch", "test_transaction", "test_pool_sessions"):
             required.remove(source / TESTS / "support/transaction_peer.h")
         count = check_inputs(inputs, [entry, peer, sdk / "xrt.h", *required], image)
         dependencies = binary_imports(image, work, env, run)
@@ -198,12 +292,14 @@ def check(xl, xrt, ref, out):
     if delta := referenced ^ client:
         raise ValueError(f"client test references differ from the public API: {sorted(delta)}")
     for path, digest in hashes.items():
-        if sha256(source / path) != digest:
+        if sha256(original_tree / path) != digest or sha256(source / path) != (
+                patch["driver"] if path == fixture else digest):
             raise ValueError(f"changed upstream source: {path}")
     engine = {name: sha256(xl.parent / name) for name in sorted(ENGINE_NAMES) if (xl.parent / name).is_file()}
     report = dict(scope="Upstream TCP and TLS fixture tests only. "
                         "No xlang Client binding or packaged provider is exercised.",
                   revision=ref, productTree=tree, toolSha256=sha256(Path(__file__)), runtimeFiles=engine,
+                  fixtureChanges={fixture: patch},
                   inventoryRevision=table["revision"], inventorySha256=sha256(out / "xredis.json"),
                   upstream=hashes, compilerSha256=sha256(xl), sdkSha256=sha256(sdk / "xrt.h"), hostSha256=sha256(HOST),
                   gcc=run(["gcc", "--version"], out, env).splitlines()[0], moduleInputs=MODULES,

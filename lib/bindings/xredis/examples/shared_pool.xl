@@ -1,0 +1,97 @@
+import "xredis" as redis
+
+func member(NetEngine engine, TcpListener listener) as redis.Client
+    auto setup = redis.Client.initConfigInit()
+    setup.Mode = redis.XREDIS_INIT_RESP2
+    auto client = redis.Client.connectInit(engine, listener.localAddress(), uint64(0), setup)
+    auto ready = client.ready()
+    try
+        assert ready.waitFor(5000) == redis.XWAIT_OK
+        auto done, result = ready.poll()
+        if result.HasCause then ready.raiseCause() end
+        assert done == 1 and result.Status == redis.XREDIS_READY_OK
+    finally
+        ready.close()
+    end
+    return client
+end
+
+func expect(TcpStream peer, bytes expected)
+    bytes wire = b""
+    while wire.length < expected.length
+        bytes chunk = peer.recv(expected.length - wire.length, 5000)
+        assert chunk.length > 0
+        wire = wire + chunk
+    end
+    assert wire == expected
+end
+
+func send(TcpStream peer, bytes data)
+    assert peer.send(Buffer(data)) == NetStatus.ok
+end
+
+// Shared pools accept ordinary pipelined requests without an exclusive lease.
+func openPool(NetEngine engine, redis.Client client) as redis.SharedPool
+    auto slot = redis.SharedPoolSlot.allocate()
+    try
+        auto status = redis.SharedPool.open(engine, uint64(0), [client], -1, slot)
+        if status == redis.XREDIS_ADMISSION_ERROR then slot.raiseAdmissionError() end
+        assert status == redis.XREDIS_ADMISSION_ACCEPTED
+        return slot.take()
+    finally
+        slot.close()
+    end
+end
+
+func exercise(NetEngine engine, TcpListener listener)
+    auto client = member(engine, listener)
+    auto peer = listener.accept(5000)
+    auto pool = openPool(engine, client)
+    client.release()
+    try
+        auto first = redis.Request.allocate()
+        auto second = redis.Request.allocate()
+        try
+            assert pool.callAsync([b"PING"], -1, 5000, first) == redis.XREDIS_ADMISSION_ACCEPTED
+            assert pool.callAsync([b"ECHO", b"tea"], -1, 5000, second) == redis.XREDIS_ADMISSION_ACCEPTED
+            // A single member gives this lesson a predictable wire order.
+            expect(peer, b"*1\r\n$4\r\nPING\r\n*2\r\n$4\r\nECHO\r\n$3\r\ntea\r\n")
+            send(peer, b"+PONG\r\n$3\r\ntea\r\n")
+            assert second.waitFor(5000) == redis.XWAIT_OK
+            assert first.waitFor(5000) == redis.XWAIT_OK
+            auto a, ping = first.poll()
+            auto b, echo = second.poll()
+            assert a == 1 and b == 1 and ping.Status == redis.XREDIS_REQUEST_OK and echo.Status == redis.XREDIS_REQUEST_OK
+            auto reply = second.reply()
+            if reply == null then throw RuntimeError "missing ECHO reply" end
+            auto node, data = reply.get(reply.info().Root)
+            reply.release()
+            assert node.Type == redis.XREDIS_REPLY_BULK_STRING and (data ?? b"") == b"tea"
+        finally
+            second.close()
+            first.close()
+        end
+    finally
+        auto closed = pool.closed()
+        pool.close()
+        pool.release()
+        assert closed.waitFor(5000) == redis.XWAIT_OK
+        closed.close()
+        peer.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    try
+        exercise(engine, listener)
+    finally
+        listener.close()
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("shared PING and ECHO completed")
+    return 0
+end

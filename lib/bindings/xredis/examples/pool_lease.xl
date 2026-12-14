@@ -1,0 +1,91 @@
+import "xredis" as redis
+
+func member(NetEngine engine, TcpListener listener) as redis.Client
+    auto setup = redis.Client.initConfigInit()
+    setup.Mode = redis.XREDIS_INIT_RESP2
+    auto client = redis.Client.connectInit(engine, listener.localAddress(), uint64(0), setup)
+    auto ready = client.ready()
+    try
+        assert ready.waitFor(5000) == redis.XWAIT_OK
+        auto done, result = ready.poll()
+        if result.HasCause then ready.raiseCause() end
+        assert done == 1 and result.Status == redis.XREDIS_READY_OK
+    finally
+        ready.close()
+    end
+    return client
+end
+
+// A fixed pool needs managed, ready clients with a common service profile.
+// RESP2 without setup commands lets the local peer stay idle in this lesson.
+func openPool(NetEngine engine, redis.Client client) as redis.Pool
+    auto slot = redis.PoolSlot.allocate()
+    try
+        auto status = redis.Pool.open(engine, uint64(0), [client], -1, slot)
+        if status == redis.XREDIS_ADMISSION_ERROR then slot.raiseAdmissionError() end
+        assert status == redis.XREDIS_ADMISSION_ACCEPTED
+        return slot.take()
+    finally
+        slot.close()
+    end
+end
+
+func borrow(redis.Pool pool) as redis.Lease
+    auto request = redis.LeaseRequest.allocate()
+    try
+        auto status = pool.acquire(5000, request)
+        if status == redis.XREDIS_ADMISSION_ERROR then request.raiseAdmissionError() end
+        assert status == redis.XREDIS_ADMISSION_ACCEPTED
+        auto done, result = request.poll()
+        assert done == 1 and result.Status == redis.XREDIS_REQUEST_OK
+        auto lease = request.lease()
+        if lease == null then throw RuntimeError "lease missing" end
+        return lease
+    finally
+        // lease() retained its own reference before the request went away.
+        request.close()
+    end
+end
+
+func exercise(NetEngine engine, TcpListener listener)
+    auto client = member(engine, listener)
+    auto peer = listener.accept(5000)
+    auto pool = openPool(engine, client)
+    client.release()
+    try
+        for i in range(2)
+            auto lease = borrow(pool)
+            auto returned = lease.closed()
+            lease.returnToPool()
+            lease.release()
+            // Return seals the lease. Closed tells us whether the slot survived.
+            assert returned.waitFor(5000) == redis.XWAIT_OK
+            auto done, outcome = returned.poll()
+            assert done == 1 and outcome.Reusable
+            returned.close()
+        end
+        assert pool.info().Acquired == uint64(2) and pool.info().Returned == uint64(2)
+    finally
+        auto closed = pool.closed()
+        pool.close()
+        pool.release()
+        assert closed.waitFor(5000) == redis.XWAIT_OK
+        closed.close()
+        peer.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    try
+        exercise(engine, listener)
+    finally
+        listener.close()
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("one connection, two leases")
+    return 0
+end

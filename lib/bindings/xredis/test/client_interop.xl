@@ -1,4 +1,5 @@
 import "xredis" as redis
+from "./fixtures/pool_peer.xl" import openPool, borrow, returned
 
 // The test runner supplies a disposable Redis instance on IPv4 loopback.
 func expectReply(redis.Request request, c_uint expectedStatus, c_uint expectedType, bytes expected)
@@ -193,6 +194,103 @@ func exercise(NetEngine engine, NetResolver resolver, NetAddress address, c_uint
     end
 end
 
+func standaloneAsking(redis.AskingRequest ask)
+    // Standalone Redis rejects the control command but still handles PING.
+    auto done, result = ask.poll()
+    assert done == 1 and result.ControlReceived and result.Control.Status == redis.XREDIS_REQUEST_SERVER_ERROR
+    assert result.Query.Status == redis.XREDIS_REQUEST_OK and result.Query.Delivery == redis.XREDIS_REPLIED
+    auto control = ask.controlReply()
+    auto answer = ask.reply()
+    ask.clear()
+    if control == null or answer == null then throw RuntimeError "missing grouped replies" end
+    try
+        auto first, message = control.get(control.info().Root)
+        auto second, value = answer.get(answer.info().Root)
+        assert first.Type == redis.XREDIS_REPLY_SIMPLE_ERROR and (message ?? b"").length > 0
+        assert second.Type == redis.XREDIS_REPLY_SIMPLE_STRING and (value ?? b"") == b"PONG"
+    finally
+        control.release()
+        answer.release()
+    end
+end
+
+func readyMember(NetEngine engine, NetResolver resolver, NetAddress address, c_uint version, int route) as redis.Client
+    auto client = openClient(engine, resolver, address, version, route)
+    auto ready = client.ready()
+    try
+        assert ready.waitFor(5000) == redis.XWAIT_OK
+        auto done, result = ready.poll()
+        assert done == 1 and result.Status == redis.XREDIS_READY_OK and result.Protocol == version
+    finally
+        ready.close()
+    end
+    return client
+end
+
+func pools(NetEngine engine, NetResolver resolver, NetAddress address, c_uint version, int route)
+    auto member = readyMember(engine, resolver, address, version, route)
+    auto pool = openPool(engine, member)
+    member.release()
+    auto ping = redis.Request.allocate()
+    auto ask = redis.AskingRequest.allocate()
+    auto tx = redis.TransactionRequest.allocate()
+    auto start = redis.WatchRequest.allocate()
+    try
+        auto lease = borrow(pool)
+        assert lease.call([b"PING"], -1, 5000, ping) == redis.XREDIS_ADMISSION_ACCEPTED
+        expectReply(ping, redis.XREDIS_REQUEST_OK, redis.XREDIS_REPLY_SIMPLE_STRING, b"PONG")
+        assert lease.askingCall([b"PING"], -1, 5000, ask) == redis.XREDIS_ADMISSION_ACCEPTED
+        standaloneAsking(ask)
+        bytes payload = b"live\x00\xff"
+        assert lease.transaction([b"ECHO", payload, b"PING"], -1, [c_size(2), c_size(1)], -1, 5000, tx) == redis.XREDIS_ADMISSION_ACCEPTED
+        expectExec(tx, payload)
+        assert returned(lease).Reusable
+
+        auto next = borrow(pool)
+        assert next.watch([b"key\x00\xff"], -1, start) == redis.XREDIS_ADMISSION_ACCEPTED
+        auto scope = start.watch()
+        start.clear()
+        auto inner = scope.closed()
+        scope.abort()
+        assert inner.waitFor(5000) == redis.XWAIT_OK
+        auto done, result = inner.poll()
+        assert done == 1 and result.Reusable
+        inner.close()
+        scope.release()
+        assert returned(next).Reusable
+        assert returned(borrow(pool)).Reusable
+        auto barrier = pool.closed()
+        pool.close()
+        assert barrier.waitFor(5000) == redis.XWAIT_OK
+        barrier.close()
+
+        auto second = readyMember(engine, resolver, address, version, route)
+        auto slot = redis.SharedPoolSlot.allocate()
+        assert redis.SharedPool.open(engine, uint64(0), [second], -1, slot) == redis.XREDIS_ADMISSION_ACCEPTED
+        auto shared = slot.take()
+        slot.close()
+        second.release()
+        try
+            assert shared.askingCall([b"PING"], -1, 5000, ask) == redis.XREDIS_ADMISSION_ACCEPTED
+            standaloneAsking(ask)
+            assert shared.call([b"PING"], -1, 5000, ping) == redis.XREDIS_ADMISSION_ACCEPTED
+            expectReply(ping, redis.XREDIS_REQUEST_OK, redis.XREDIS_REPLY_SIMPLE_STRING, b"PONG")
+            auto closed = shared.closed()
+            shared.close()
+            assert closed.waitFor(5000) == redis.XWAIT_OK
+            closed.close()
+        finally
+            shared.release()
+        end
+    finally
+        start.close()
+        tx.close()
+        ask.close()
+        ping.close()
+        pool.release()
+    end
+end
+
 func main(...) as int
     auto args = os.args()
     // xl run also exposes its launcher arguments. The port is always last.
@@ -206,6 +304,8 @@ func main(...) as int
             for route in range(3)
                 exercise(engine, resolver, address, redis.XREDIS_RESP2, route)
                 exercise(engine, resolver, address, redis.XREDIS_RESP3, route)
+                pools(engine, resolver, address, redis.XREDIS_RESP2, route)
+                pools(engine, resolver, address, redis.XREDIS_RESP3, route)
             end
         finally
             resolver.close()
@@ -215,6 +315,6 @@ func main(...) as int
         engine.close()
         assert engine.wait(5000)
     end
-    println("xredis RESP2 and RESP3 live pipeline, binary, server error and reuse passed")
+    println("xredis RESP2 and RESP3 live pipeline, binary, server error, leases and shared pools passed")
     return 0
 end

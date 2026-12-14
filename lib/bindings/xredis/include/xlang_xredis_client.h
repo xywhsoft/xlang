@@ -289,4 +289,6 @@ int xl6RedisWatchClosedPoll(xfuture* future, xrediswatchclosedresult* output);
 #define xl6RedisClientWatchDefault xl6RedisClientWatch
 #define xl6RedisClientWatchAsyncDefault xl6RedisClientWatchAsync
 
+#include "xlang_xredis_pool.h"
+
 #endif

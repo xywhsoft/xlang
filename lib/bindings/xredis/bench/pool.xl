@@ -1,0 +1,142 @@
+import "xredis" as redis
+import concurrent
+
+extern "RedisSample" struct Sample @header("pool_reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xredisSampleHeap" @header("pool_reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xredisSamplePool" @header("pool_reference.h") @no_raise @c_output(5,1) func reference(NetEngine engine, NetAddress address, c_size count, bool shared, bool ping) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func server(TcpListener listener, int count, Event stop) as func() as int
+    return func() as int
+        auto peer = listener.accept(10000)
+        auto pong = Buffer(b"+PONG\r\n")
+        for i in range(count)
+            bytes wire = peer.recv(14, 5000)
+            while wire.length < 14
+                bytes chunk = peer.recv(14 - wire.length, 5000)
+                assert chunk.length > 0
+                wire = wire + chunk
+            end
+            assert wire == b"*1\r\n$4\r\nPING\r\n"
+            assert peer.send(pong) == NetStatus.ok
+        end
+        // Keep the last member alive through the return barrier.
+        assert stop.wait(10000), "server timed out waiting for pool close"
+        peer.close()
+        return count
+    end
+end
+
+func checkPing(redis.Request request)
+    auto done, result = request.poll()
+    assert done == 1 and result.Status == redis.XREDIS_REQUEST_OK and result.Delivery == redis.XREDIS_REPLIED and result.HasReply
+    request.clear()
+end
+
+func measure(NetEngine engine, NetAddress address, int count, bool shared, bool ping)
+    array<bytes> args = [b"PING"]
+    auto setup = redis.Client.initConfigInit()
+    setup.Mode = redis.XREDIS_INIT_RESP2
+    auto client = redis.Client.connectInit(engine, address, uint64(0), setup)
+    auto ready = client.ready()
+    assert ready.waitFor(5000) == redis.XWAIT_OK
+    auto opened, state = ready.poll()
+    assert opened == 1 and state.Status == redis.XREDIS_READY_OK
+    ready.close()
+    auto before = heap()
+    auto start = now()
+    if shared then
+        auto slot = redis.SharedPoolSlot.allocate()
+        assert redis.SharedPool.open(engine, uint64(0), [client], -1, slot) == redis.XREDIS_ADMISSION_ACCEPTED
+        auto pool = slot.take()
+        slot.close()
+        client.release()
+        auto request = redis.Request.allocate()
+        for i in range(count)
+            assert pool.call(args, 1, 5000, request) == redis.XREDIS_ADMISSION_ACCEPTED
+            checkPing(request)
+        end
+        request.close()
+        auto closed = pool.closed()
+        pool.close()
+        assert closed.waitFor(5000) == redis.XWAIT_OK
+        closed.close()
+        pool.release()
+    else
+        auto slot = redis.PoolSlot.allocate()
+        assert redis.Pool.open(engine, uint64(0), [client], -1, slot) == redis.XREDIS_ADMISSION_ACCEPTED
+        auto pool = slot.take()
+        slot.close()
+        client.release()
+        auto acquire = redis.LeaseRequest.allocate()
+        redis.Request? request = ping ? redis.Request.allocate() : null
+        for i in range(count)
+            assert pool.acquire(5000, acquire) == redis.XREDIS_ADMISSION_ACCEPTED
+            auto done, result = acquire.poll()
+            assert done == 1 and result.Status == redis.XREDIS_REQUEST_OK
+            auto lease = acquire.lease()
+            if lease == null then throw RuntimeError "missing lease" end
+            acquire.clear()
+            if request != null then
+                assert lease.call(args, 1, 5000, request) == redis.XREDIS_ADMISSION_ACCEPTED
+                checkPing(request)
+            end
+            auto returned = lease.closed()
+            lease.returnToPool()
+            lease.release()
+            assert returned.waitFor(5000) == redis.XWAIT_OK
+            auto readyAgain, stateAgain = returned.poll()
+            assert readyAgain == 1 and stateAgain.Reason == redis.XREDIS_REQUEST_OK and stateAgain.Reusable
+            returned.close()
+        end
+        if request != null then request.close() end
+        acquire.close()
+        auto closed = pool.closed()
+        pool.close()
+        assert closed.waitFor(5000) == redis.XWAIT_OK
+        closed.close()
+        pool.release()
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func batch(NetEngine engine, bool native, int count, bool shared, bool ping)
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto address = listener.localAddress()
+    auto stop = Event()
+    auto worker = thread(server(listener, ping ? count : 0, stop))
+    if native then
+        auto sample = reference(engine, address, c_size(count), shared, ping)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+    else
+        measure(engine, address, count, shared, ping)
+    end
+    stop.set()
+    assert worker.waitTimeout(10000) and worker.wait() and worker.exitCode() == (ping ? count : 0), "pool peer failed"
+    listener.close()
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    assert args[3] == "acquire" or args[3] == "lease" or args[3] == "shared"
+    bool native = args[1] == "c"
+    bool shared = args[3] == "shared"
+    bool ping = args[3] != "acquire"
+    int count = int(args[2])
+    assert count > 0 and count <= 1000
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    batch(engine, native, 1, shared, ping)
+    batch(engine, native, count, shared, ping)
+    engine.close()
+    assert engine.wait(5000)
+    return 0
+end

@@ -1,6 +1,6 @@
-# xredis 命令、回复与 TCP、TLS 客户端
+# xredis 命令、回复、客户端与连接池
 
-从 `import "xredis" as redis` 开始。当前候选使用上游 `xredis_command`、`xredis_reader`、`xredis_reply`、`xredis_client`、`xredis_dial`、`xredis_transaction`、`xredis_watch`、`xredis_tls` 和 `xredis_tls_auth` 九个模块。前六个示例只处理内存中的数据，后六个在本机回环地址分配临时端口，均无需安装 Redis。旧 `redis` 的动态回复接口和快捷命令仍在迁移范围内。
+从 `import "xredis" as redis` 开始。前六个示例只处理内存中的数据，后八个在本机回环地址分配临时端口，均无需安装 Redis。先学命令和回复，再建立单条 TCP 或 TLS 连接，最后练习在多个请求之间复用连接。旧 `redis` 的动态回复接口和快捷命令仍在迁移范围内。
 
 ## 按顺序练习
 
@@ -17,6 +17,8 @@
 10. [执行事务](examples/transaction.xl) 用 MULTI、PING、EXEC 看清提交、排队与执行的区别。预期输出 `EXEC returned PONG`。
 11. [放弃 WATCH](examples/watch.xl) 观察 UNWATCH 的清理完成信号，随后在原连接上发送 PING。预期输出 `WATCH closed and reusable`。
 12. [验证 TLS 对端](examples/tls_localhost.xl) 在本机建立 TLS 连接，等待 HELLO 回复后才报告就绪。预期输出 `verified localhost HELLO 3`。保留示例旁的 `fixtures` 目录，教学 CA、私钥与固定校验时间仅供本机练习。
+13. [借出与归还](examples/pool_lease.xl) 用同一条连接先后取得两次独占租约。观察 `returnToPool()` 与 `closed()` 的先后关系。预期输出 `one connection, two leases`。
+14. [共享连接](examples/shared_pool.xl) 先后提交 PING 和 ECHO，先等第二个结果，再检查两个回复。预期输出 `shared PING and ECHO completed`。
 
 在仓库根目录使用源码候选时，指定包含本包的目录。下面用 PowerShell 保留原有包搜索路径设置。
 
@@ -36,6 +38,8 @@ try {
     ./release/win_x64/xl.exe run lib/bindings/xredis/examples/transaction.xl
     ./release/win_x64/xl.exe run lib/bindings/xredis/examples/watch.xl
     ./release/win_x64/xl.exe run lib/bindings/xredis/examples/tls_localhost.xl
+    ./release/win_x64/xl.exe run lib/bindings/xredis/examples/pool_lease.xl
+    ./release/win_x64/xl.exe run lib/bindings/xredis/examples/shared_pool.xl
 } finally {
     $env:XLANG_PACKAGE_PATH = $old
 }
@@ -168,6 +172,21 @@ end
 2. 用 `scope.call` 或 `scope.callAsync` 读取当前值。连接此时拒绝其他普通请求。用 `scope.commit` 或 `scope.commitAsync` 提交参数列和命令长度列，后接超时和 `TransactionRequest`。只能成功提交一次。发生冲突时空 EXEC 对应 `XREDIS_TRANSACTION_ABORTED`，不会自动重试。
 3. 不打算提交时调用 `scope.abort()`。释放引用不会主动放弃 WATCH。等待关闭观察对象并检查 `Reusable`，再决定能否复用客户端。最后关闭观察对象和请求位置，释放每个作用域引用。
 
+## 固定成员的连接池
+
+要在同一条连接上连续操作、执行事务或 WATCH，选 `Pool`。普通命令可交给 `SharedPool` 分配连接。共享池在单个成员上按发送顺序收取回复，多个成员之间没有全局顺序保证。阻塞命令会拖住同一连接的后续回复，宜单独建池。
+
+1. 准备 1 到 65536 个不同的托管客户端。它们应属于同一运行中的引擎，已就绪且没有尚未收完的请求。保持协议版本、服务、身份和数据库一致。可分别通过数字地址、拨号或 TLS 建立。池不会替你推断凭据、补建断开的成员或重放请求。
+2. 分配 `PoolSlot`，调用 `Pool.open(engine, uint64(0), clients, -1, slot)`。共享池对应 `SharedPoolSlot` 和 `SharedPool.open`。要调整排队上限、租期、归还时限或总配额，在最后一个参数前传入修改过的 `Pool.configInit()`。第四个参数为 `-1` 时使用整个数组。
+3. 仅在 `XREDIS_ADMISSION_ACCEPTED` 时调用一次 `slot.take()`。错误可用 `slot.raiseAdmissionError()` 查看。拒绝会回滚已认领的成员。关闭结果位置会放弃尚未取出的池。建池成功后，调用者可以释放自己的客户端引用。通过池操作成员，直接调用成员的 `close()` 会断开这条连接。
+4. 独占池用 `LeaseRequest.allocate()` 创建结果位置。调用 `pool.acquire(5000, request)` 后分别检查受理状态和 `request.poll()` 的最终状态。异步版本 `acquireAsync` 还需等请求完成。成功后用 `request.lease()` 取得独立引用，随后可清空或关闭请求位置。等待租约和持有租约分别计时。
+5. 用 `lease.call` 发普通命令。开始事务或 WATCH 后，租约停止接收其他命令。归还时先取 `lease.closed()`，再调用 `lease.returnToPool()` 和 `lease.release()`。单独释放引用不会归还租约。若决定放弃这条连接，改用 `lease.abort()`。等待关闭结果，检查 `Reason` 和 `Reusable`，最后关闭观察对象。取消或超时后，已发送的命令仍须收完回复才能安全复用连接。
+6. 共享池直接调用 `pool.call` 或 `pool.callAsync`，每个并发命令使用独立的 `Request`。两种池结束时都先取得 `pool.closed()`，再关闭和释放池。等待关闭完成并关闭观察对象后，再停止并等待引擎退出。
+
+### 分别读取 ASKING 和业务回复
+
+需要相邻发送 ASKING 和业务命令时，使用租约或共享池的 `askingCall` 或 `askingCallAsync`，传入业务参数数组、数量、超时和 `AskingRequest`。完成后检查 `ControlReceived`、`Control` 和 `Query`。例如单机 Redis 可能拒绝 ASKING，同时仍成功执行 PING。用 `controlReply()` 和 `reply()` 分别取得两份回复并逐一释放。传输失败时分别用 `raiseControlCause()` 和 `raiseCause()` 查看原因。此处没有自动重定向或重试。
+
 ## 源码来源
 
-`vendor/xredis.h` 和 `vendor/LICENSE` 是 XRT 的原始合并头和 MIT 许可证。锁定版本为 `4dec969e`，复核 `cbc49652` 时产品源码树和两个合并头均未变化。包版本标识用于 xlang 发行格式。
+`vendor/xredis.h` 和 `vendor/LICENSE` 是 XRT 的原始合并头和 MIT 许可证。当前候选以 `c15d9793` 为基线，复核 `cfeac8be` 时 Redis 产品源码树、两个合并头和许可证均未变化。包版本标识用于 xlang 发行格式。

@@ -38,9 +38,15 @@ class RedisMappingTests(unittest.TestCase):
 
     def test_upstream_subset(self):
         mapping, constants, records = self.audit()
-        self.assertEqual(len(mapping), 58)
-        self.assertEqual(len(constants), 116)
-        self.assertEqual(sum(map(len, records.values())), 138)
+        self.assertEqual(len(mapping), 85)
+        self.assertEqual(len(constants), 119)
+        self.assertEqual(sum(map(len, records.values())), 165)
+        self.assertEqual(mapping["xredisPoolCreate"], "Pool.open")
+        self.assertEqual(mapping["xredisSharedPoolCallAsync"], "SharedPool.callAsync")
+        self.assertEqual(mapping["xredisLeaseReturn"], "Lease.returnToPool")
+        self.assertEqual(mapping["xredisLeaseAskingCall"], "Lease.askingCall")
+        self.assertEqual(mapping["xredisLeaseWatchAsync"], "Lease.watchAsync")
+        self.assertEqual(mapping["xredisLeaseTransactionAsync"], "Lease.transactionAsync")
         self.assertEqual(mapping["xredisClientTlsDial"], "Client.tlsDial")
         self.assertEqual(mapping["xredisClientTlsAuthDialAddressesV1"], "Client.tlsAuthDialAddressesV1")
         self.assertEqual(mapping["xredisClientTransaction"], "Client.transaction")
@@ -56,6 +62,42 @@ class RedisMappingTests(unittest.TestCase):
         self.manifest["artifact"]["cSources"].remove("native/reader.c")
         with self.assertRaises(ValueError):
             self.audit()
+
+    def test_each_field_in_a_declaration(self):
+        fields = ["size_t Members, Live, Idle, Leased, Pending", "void (*Done)(void*, int), (*Drop)(void*)",
+                  "unsigned A[LENGTH(1,2)], B[8]"]
+        self.assertEqual(list(redis.field_names(fields)),
+                         ["Members", "Live", "Idle", "Leased", "Pending", "Done", "Drop", "A", "B"])
+
+    def test_pool_earlier_field(self):
+        self.reject("src/pool.xl", "c_size Live", "c_size Other")
+
+    def test_pool_claim_release(self):
+        self.reject("native/client.c", "!xrtAtomic32Load(&client->Pooled, XMEMORY_ACQUIRE)", "true")
+
+    def test_pool_commit(self):
+        self.reject("native/pool.inc", "xrtAtomic32Store(&clients[i]->Pooled, 1", "xrtAtomic32Store(&clients[i]->Pooled, 0")
+
+    def test_pool_slot_rollback(self):
+        self.reject("native/pool.inc", "xl6RedisPoolRelease(slot->Pending)", "xrtFree(slot->Pending)")
+
+    def test_pool_slot_type(self):
+        self.reject("src/pool.xl", "SharedPoolSlot result", "PoolSlot result")
+
+    def test_pool_pin(self):
+        self.reject("src/pool.xl", '"view_raw"', '"value"')
+
+    def test_lease_retention(self):
+        self.reject("native/pool.inc", "xl6RedisLeaseRetain(result->Lease, output)", "0")
+
+    def test_lease_terminal(self):
+        self.reject("src/pool.xl", '"xredisLeaseReturn"', '"xredisLeaseAbort"')
+
+    def test_asking_query_prefix(self):
+        self.reject("native/pool.inc", "offsetof(xredisaskingresult, Query)", "offsetof(xredisaskingresult, Control)")
+
+    def test_asking_control_reply(self):
+        self.reject("native/pool.inc", "xl6RedisReplyRetain(result->Control.Reply, output)", "0")
 
     def test_tls_context(self):
         self.reject("native/client.c", "xrtValueObjectGet(context, key)", "NULL")

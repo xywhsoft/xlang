@@ -1,0 +1,111 @@
+import "xredis" as redis
+from "./fixtures/pool_peer.xl" import member, openPool, borrow, expect, send, returned
+
+func checkAsking(redis.AskingRequest ask, TcpStream peer, bool failControl)
+    expect(peer, b"*1\r\n$6\r\nASKING\r\n*1\r\n$4\r\nPING\r\n")
+    send(peer, failControl ? b"-ERR denied\r\n+PONG\r\n" : b"+OK\r\n-ERR query\r\n")
+    assert ask.waitFor(5000) == redis.XWAIT_OK
+    auto done, result = ask.poll()
+    assert done == 1 and result.ControlReceived
+    assert result.Control.Status == (failControl ? redis.XREDIS_REQUEST_SERVER_ERROR : redis.XREDIS_REQUEST_OK)
+    assert result.Query.Status == (failControl ? redis.XREDIS_REQUEST_OK : redis.XREDIS_REQUEST_SERVER_ERROR)
+    assert result.Query.Delivery == redis.XREDIS_REPLIED and result.Control.Delivery == redis.XREDIS_REPLIED
+    ask.raiseControlCause()
+    ask.raiseCause()
+    auto control = ask.controlReply()
+    auto query = ask.reply()
+    ask.close()
+    if control == null or query == null then throw RuntimeError "missing ASKING results" end
+    auto a, prefix = control.get(control.info().Root)
+    auto b, reply = query.get(query.info().Root)
+    control.release()
+    query.release()
+    assert (prefix ?? b"") == (failControl ? b"ERR denied" : b"OK")
+    assert (reply ?? b"") == (failControl ? b"PONG" : b"ERR query")
+end
+
+func exercise(NetEngine engine, TcpListener listener)
+    auto a = member(engine, listener)
+    auto first = listener.accept(5000)
+    auto b = member(engine, listener)
+    auto second = listener.accept(5000)
+    auto slot = redis.SharedPoolSlot.allocate()
+    auto config = redis.Pool.configInit()
+    config.MaxRequests = c_size(2)
+    assert redis.SharedPool.open(engine, uint64(0), [a,b], -1, config, slot) == redis.XREDIS_ADMISSION_ACCEPTED
+    auto original = slot.take()
+    slot.close()
+    auto shared = original.retain()
+    original.release()
+    a.release()
+    b.release()
+    auto x = redis.Request.allocate()
+    auto y = redis.Request.allocate()
+    auto z = redis.Request.allocate()
+    assert shared.callAsync([b"PING"], -1, 5000, x) == redis.XREDIS_ADMISSION_ACCEPTED
+    assert shared.callAsync([b"ECHO", b"x\x00"], -1, 5000, y) == redis.XREDIS_ADMISSION_ACCEPTED
+    expect(first, b"*1\r\n$4\r\nPING\r\n")
+    expect(second, b"*2\r\n$4\r\nECHO\r\n$2\r\nx\x00\r\n")
+    assert shared.info().Requests == 2 and shared.info().Leased == 0 and shared.info().Idle == 2
+    assert shared.callAsync([b"PING"], -1, 5000, z) == redis.XREDIS_ADMISSION_OVERLOADED
+    send(second, b"$2\r\nx\x00\r\n")
+    assert y.waitFor(5000) == redis.XWAIT_OK and x.waitFor(0) == redis.XWAIT_TIMEOUT
+    send(first, b"+PONG\r\n")
+    assert x.waitFor(5000) == redis.XWAIT_OK
+    x.close()
+    y.close()
+    z.close()
+    auto gone = shared.closed()
+    shared.close()
+    shared.release()
+    assert gone.waitFor(5000) == redis.XWAIT_OK
+    gone.close()
+    first.close()
+    second.close()
+
+    auto one = member(engine, listener)
+    auto peer = listener.accept(5000)
+    auto target = redis.SharedPoolSlot.allocate()
+    assert redis.SharedPool.open(engine, uint64(0), [one], -1, target) == redis.XREDIS_ADMISSION_ACCEPTED
+    auto pool = target.take()
+    target.close()
+    one.release()
+    auto ask = redis.AskingRequest.allocate()
+    assert pool.askingCallAsync([b"PING"], -1, 5000, ask) == redis.XREDIS_ADMISSION_ACCEPTED
+    checkAsking(ask, peer, true)
+    auto stopped = pool.closed()
+    pool.release()
+    assert stopped.waitFor(5000) == redis.XWAIT_OK
+    stopped.close()
+    peer.close()
+
+    auto other = member(engine, listener)
+    auto remote = listener.accept(5000)
+    auto exclusive = openPool(engine, other)
+    other.release()
+    auto lease = borrow(exclusive)
+    auto leased = redis.AskingRequest.allocate()
+    assert lease.askingCallAsync([b"PING"], -1, 5000, leased) == redis.XREDIS_ADMISSION_ACCEPTED
+    checkAsking(leased, remote, false)
+    assert returned(lease).Reusable
+    auto closed = exclusive.closed()
+    exclusive.release()
+    assert closed.waitFor(5000) == redis.XWAIT_OK
+    closed.close()
+    remote.close()
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    try
+        exercise(engine, listener)
+    finally
+        listener.close()
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xredis shared pool quota, selection and ASKING outcomes passed")
+    return 0
+end

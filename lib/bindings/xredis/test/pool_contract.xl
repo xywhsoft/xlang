@@ -1,0 +1,125 @@
+import "xredis" as redis
+from "./fixtures/pool_peer.xl" import member, openPool, borrow, expect, send, returned
+
+func granted(redis.LeaseRequest req) as redis.Lease
+    assert req.waitFor(5000) == redis.XWAIT_OK
+    auto done, result = req.poll()
+    assert done == 1 and result.HasLease and result.Status == redis.XREDIS_REQUEST_OK
+    auto lease = req.lease()
+    if lease == null then throw RuntimeError "missing lease" end
+    req.close()
+    return lease
+end
+
+func refused(redis.LeaseRequest req, c_uint expected)
+    assert req.waitFor(5000) == redis.XWAIT_OK
+    auto done, result = req.poll()
+    assert done == 1 and result.Status == expected and not result.HasLease
+    assert req.lease() == null
+    req.close()
+end
+
+func exercise(NetEngine engine, TcpListener listener)
+    auto client = member(engine, listener)
+    auto peer = listener.accept(5000)
+    auto ended = client.closed()
+    auto slot = redis.PoolSlot.allocate()
+    auto options = redis.Pool.configInit()
+    assert options.MaxPending == 256 and options.MaxRequests == 4096 and options.WorkItems == 64
+    assert options.MaxCommandBytes == 67108864 and options.LeaseTimeout == 30000 and options.ReturnTimeout == 5000
+    options.MaxPending = c_size(3)
+    options.WorkItems = c_size(1)
+    assert redis.Pool.open(engine, uint64(0), [client, client], -1, options, slot) == redis.XREDIS_ADMISSION_ERROR
+    bool diagnostic = false
+    try
+        slot.raiseAdmissionError()
+    catch Error
+        diagnostic = true
+    end
+    assert diagnostic
+    // Only one client is projected. The pending pool must survive a second open.
+    assert redis.Pool.open(engine, uint64(0), [client, client], 1, options, slot) == redis.XREDIS_ADMISSION_ACCEPTED
+    assert redis.Pool.open(engine, uint64(0), [client], -1, slot) == redis.XREDIS_ADMISSION_ERROR
+    auto original = slot.take()
+    slot.close()
+    auto pool = original.retain()
+    original.release()
+    client.release()
+    assert ended.waitFor(0) == redis.XWAIT_TIMEOUT and pool.info().Members == 1
+    auto first = borrow(pool)
+    auto held = first.retain()
+    first.release()
+    auto next = redis.LeaseRequest.allocate()
+    auto late = redis.LeaseRequest.allocate()
+    auto last = redis.LeaseRequest.allocate()
+    auto rejected = redis.LeaseRequest.allocate()
+    assert pool.acquireAsync(5000, next) == redis.XREDIS_ADMISSION_ACCEPTED
+    assert pool.acquireAsync(5000, late) == redis.XREDIS_ADMISSION_ACCEPTED
+    assert pool.acquireAsync(5000, last) == redis.XREDIS_ADMISSION_ACCEPTED
+    assert pool.acquireAsync(5000, rejected) == redis.XREDIS_ADMISSION_OVERLOADED
+    auto empty, unused = rejected.poll()
+    assert empty == 0
+    assert late.cancel()
+    refused(late, redis.XREDIS_REQUEST_CANCELLED)
+    assert pool.acquireAsync(0, rejected) == redis.XREDIS_ADMISSION_ACCEPTED
+    refused(rejected, redis.XREDIS_REQUEST_TIMEOUT)
+    auto request = redis.Request.allocate()
+    assert held.callAsync([b"PING"], -1, 5000, request) == redis.XREDIS_ADMISSION_ACCEPTED
+    expect(peer, b"*1\r\n$4\r\nPING\r\n")
+    auto drained = held.closed()
+    held.returnToPool()
+    assert request.cancel() and request.waitFor(5000) == redis.XWAIT_OK
+    auto done, result = request.poll()
+    assert done == 1 and result.Status == redis.XREDIS_REQUEST_CANCELLED
+    assert result.Delivery == redis.XREDIS_MAY_HAVE_EXECUTED
+    request.clear()
+    assert drained.waitFor(0) == redis.XWAIT_TIMEOUT and next.waitFor(0) == redis.XWAIT_TIMEOUT
+    send(peer, b"+PONG\r\n")
+    assert drained.waitFor(5000) == redis.XWAIT_OK
+    auto ready, info = drained.poll()
+    assert ready == 1 and info.Reusable
+    drained.close()
+    auto second = granted(next)
+    assert last.waitFor(0) == redis.XWAIT_TIMEOUT
+    assert held.callAsync([b"PING"], -1, 5000, request) == redis.XREDIS_ADMISSION_CLOSED
+    request.close()
+    assert returned(second).Reusable
+    auto third = granted(last)
+    auto retired = third.closed()
+    third.abort()
+    third.release()
+    assert retired.waitFor(5000) == redis.XWAIT_OK
+    auto finished, outcome = retired.poll()
+    assert finished == 1 and not outcome.Reusable
+    retired.close()
+    auto missing = redis.LeaseRequest.allocate()
+    assert pool.acquire(5000, missing) == redis.XREDIS_ADMISSION_ACCEPTED
+    refused(missing, redis.XREDIS_REQUEST_DISCONNECTED)
+    auto closed = pool.closed()
+    pool.close()
+    assert closed.waitFor(5000) == redis.XWAIT_OK and ended.waitFor(5000) == redis.XWAIT_OK
+    assert pool.info().State == redis.XREDIS_POOL_CLOSED and pool.info().Acquired == 3
+    assert pool.info().Retired == 1 and pool.info().Requests == 0 and pool.info().CommandBytes == 0
+    ended.close()
+    closed.close()
+    pool.release()
+    held.returnToPool()
+    held.abort()
+    held.release()
+    peer.close()
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    try
+        exercise(engine, listener)
+    finally
+        listener.close()
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xredis pool acquisition, FIFO, physical return and retirement passed")
+    return 0
+end

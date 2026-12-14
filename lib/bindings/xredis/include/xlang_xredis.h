@@ -5,6 +5,9 @@
 #define XREDIS_MODULE_XREDIS_DIAL
 #define XREDIS_MODULE_XREDIS_WATCH
 #define XREDIS_MODULE_XREDIS_TLS_AUTH
+#define XREDIS_MODULE_XREDIS_POOL_WATCH
+#define XREDIS_MODULE_XREDIS_POOL_TRANSACTION
+#define XREDIS_MODULE_XREDIS_POOL_SHARED_ASKING
 #include "../vendor/xredis.h"
 
 /* @c_output reads an int status. Widen only the bool, preserving the XRT

@@ -9,6 +9,9 @@
 struct XL6RedisClient {
     xredisclient* Native;
     xatomic32 Owners;
+    /* After a fixed pool claims a member, only the pool owns fallback close.
+     * Explicit Client.close remains available to the application. */
+    xatomic32 Pooled;
 };
 
 struct XL6RedisRequest {
@@ -27,6 +30,7 @@ static bool allocateClient(XL6RedisClient** result)
     if (!*result) return false;
     (*result)->Native = NULL;
     xrtAtomic32Init(&(*result)->Owners, 1);
+    xrtAtomic32Init(&(*result)->Pooled, 0);
     return true;
 }
 
@@ -423,7 +427,7 @@ void xl6RedisClientRelease(XL6RedisClient* client)
     if (!client) return;
     xredisclient* native = client->Native;
     if (xrtAtomic32FetchSub(&client->Owners, 1, XMEMORY_ACQ_REL) == 1) {
-        xredisClientClose(native);
+        if (!xrtAtomic32Load(&client->Pooled, XMEMORY_ACQUIRE)) xredisClientClose(native);
         xrtFree(client);
     }
     xredisClientRelease(native);
@@ -811,4 +815,5 @@ REDIS_POLICY(TransactionRequest, "xredis.transaction.request", releaseRequest, 0
 REDIS_POLICY(WatchRequest, "xredis.watch.request", releaseRequest, 0);
 REDIS_POLICY(Watch, "xredis.watch", releaseWatch, XL6_FOREIGN_VIEW_THREAD_NEUTRAL_LEAF);
 REDIS_POLICY(WatchClosed, "xredis.watch.closed", releaseObserver, XL6_FOREIGN_VIEW_THREAD_NEUTRAL_LEAF);
+#include "pool.inc"
 #undef REDIS_POLICY
