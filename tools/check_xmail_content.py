@@ -12,12 +12,15 @@ CONTRACTS = {"content_contract": "xmail content passed",
              "content_failures": "xmail errors and allocation recovery passed",
              "fields_contract": "xmail fields, addresses, MIME parameters and wire passed",
              "message_contract": "xmail message, independent cursors and binary parts passed",
-             "message_failures": "xmail malformed fields, limits, closure and allocation recovery passed"}
+             "message_failures": "xmail malformed fields, limits, closure and allocation recovery passed",
+             "tree_contract": "xmail owned MIME tree, metadata and child lifetimes passed",
+             "tree_failures": "xmail MIME tree limits, malformed input and allocation recovery passed"}
 EXAMPLES = {"compose_header": "Weekly report",
             "encode_attachment": "attachment bytes 4 encoded bytes 10",
             "convert_body": "café",
             "format_envelope": "Alice <alice@example.org>\nTue, 02 Jan 2024 03:04:05 +0800",
-            "read_address_group": "mailboxes 2", "read_message": "decoded bytes 4", "read_multipart": "parts 2"}
+            "read_address_group": "mailboxes 2", "read_message": "decoded bytes 4", "read_multipart": "parts 2",
+            "read_tree": "decoded bytes 10", "read_attachment": "attachment bytes 3", "limit_tree": "total parts 2"}
 
 
 def check_installed(package):
@@ -26,6 +29,9 @@ def check_installed(package):
     installed = json.loads((package / "xlang.package.json").read_bytes())["artifact"]
     if installed["xrtModules"] != manifest["xrtModules"]:
         raise ValueError("restage xmail with current XRT modules")
+    for key in ("cSources", "xlSources"):
+        if set(manifest[key]) - {"native/xmail.c"} - set(installed[key]):
+            raise ValueError(f"restage xmail with current {key}")
     paths = [*manifest["xlSources"], *(name for name in manifest["cSources"] if name != "native/xmail.c"),
              *(p.relative_to(source) for p in sorted((source / "include").glob("*.h"))),
              "vendor/xmail.h", *(f"examples/{name}.xl" for name in EXAMPLES)]

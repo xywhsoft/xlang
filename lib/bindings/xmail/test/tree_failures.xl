@@ -1,0 +1,137 @@
+import "xmail" as mail
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+extern "xmemdebugsnapshot" struct HeapSnapshot @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heapSnapshot() as HeapSnapshot
+
+extern "xrtTakeError" @header("xrt_decl.h") @no_raise func takeDiagnostic() as error
+
+func invalidInputs()
+    for k in range(2)
+        auto policy = mail.treeLimitsInit()
+        if k == 0 then policy.Flags = c_uint(8) else policy.MaxDepth = c_size(129) end
+        // Direct predicate preserves the native false value and its diagnostic.
+        bool valid = mail.treeLimitsValid(policy)
+        auto reason = takeDiagnostic()
+        assert not valid and reason.code == 0 and reason.domain == "xrt.mail"
+    end
+    for i in range(14)
+        auto limits = mail.treeLimitsInit()
+        bytes wire = b"Content-Type: multipart/mixed; boundary=t\r\nSubject: inbox\r\n\r\nstart\r\n--t\r\nContent-Type: message/rfc822\r\n\r\nSubject: inside\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\none=00two\r\n--t\r\nContent-Type: application/octet-stream\r\nContent-Disposition: attachment; filename*0*=UTF-8''%E6%8A%A5; filename*1*=%E5%91%8A.bin\r\nContent-ID: <report@example.org>\r\nContent-Transfer-Encoding: base64\r\n\r\nAAEC\r\n--t--\r\nend"
+        if i == 0 then limits.MaxDepth = c_size(129) end
+        if i == 1 then limits.Flags = c_uint(8) end
+        if i == 2 then limits.MaxDepth = c_size(2) end
+        if i == 3 then limits.MaxParts = c_size(3) end
+        if i == 4 then limits.MaxSourceBytes = c_size(wire.length - 1) end
+        if i == 5 then limits.MaxDecodedBytes = c_size(9) end
+        if i == 6 then limits.MaxHeaderBytes = c_size(8) end
+        if i == 7 then limits.MaxHeaders = c_size(2) end
+        if i == 8 then wire = b"Content-Type: text/html\r\nContent-Type: text/plain\r\n\r\nbody" end
+        if i == 9 then wire = b"Content-Type: multipart/mixed; boundary=test\r\n\r\n--test\r\n\r\nno end" end
+        if i == 10 then wire = b"Content-Transfer-Encoding: x-custom\r\n\r\nraw" end
+        if i == 11 then wire = b"Content-Disposition: attachment; filename*=KOI8-R''%FF.txt\r\n\r\nbody" end
+        if i == 12 then wire = b"Content-Transfer-Encoding: quoted-printable\r\n\r\na=\nb" end
+        if i == 13 then wire = b"Content-Transfer-Encoding: base64\r\n\r\nxx**" end
+        bool rejected = false
+        try
+            auto tree = mail.Tree.parse(wire, limits)
+            tree.close()
+        catch Error failure
+            rejected = true
+            if i < 13 then assert failure.domain == "xrt.mail" end
+            if i < 2 then assert failure.code == 0 end
+            if i >= 2 and i < 8 then assert failure.code == mail.XMAIL_ERROR_LIMIT end
+            if i == 8 then assert failure.code == mail.XMAIL_ERROR_HEADER end
+            if i == 9 or i == 10 then assert failure.code == mail.XMAIL_ERROR_MIME end
+            if i == 11 then assert failure.code == mail.XMAIL_ERROR_CHARSET end
+            if i == 12 then assert failure.code == mail.XMAIL_ERROR_ENCODING end
+            if i == 13 then assert failure.domain == "xrt.codec" and failure.code == 1002 end
+        end
+        assert rejected
+    end
+end
+
+func exercise(bytes source)
+    auto tree = mail.Tree.parse(source)
+    try
+        auto root = tree.root()
+        auto attachment = root.child(c_size(1))
+        auto data = attachment.data()
+        assert data != null and data.length == 3
+        auto name = attachment.fileName()
+        assert name != null and name.length == 10
+        auto embedded = root.child(c_size(0)).child(c_size(0))
+        assert (embedded.data() ?? b"") == b"one\x00two"
+    finally
+        tree.close()
+    end
+end
+
+func failures()
+    bytes source = b"Content-Type: multipart/mixed; boundary=t\r\nSubject: inbox\r\n\r\nstart\r\n--t\r\nContent-Type: message/rfc822\r\n\r\nSubject: inside\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\none=00two\r\n--t\r\nContent-Type: application/octet-stream\r\nContent-Disposition: attachment; filename*0*=UTF-8''%E6%8A%A5; filename*1*=%E5%91%8A.bin\r\nContent-ID: <report@example.org>\r\nContent-Transfer-Encoding: base64\r\n\r\nAAEC\r\n--t--\r\nend"
+    bool success = false
+    for budget in range(128)
+        bool failed = false
+        bool injected = false
+        assert failAfter(uint64(budget))
+        try
+            exercise(source)
+        catch Error
+            failed = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert failed == injected
+        if not failed then
+            assert budget >= 6
+            success = true
+            break
+        end
+        exercise(source)
+    end
+    assert success
+end
+
+func main(...) as int
+    invalidInputs()
+    failures()
+    // Warm once, then check the entire failure sweep including each retry.
+    auto start = heapSnapshot()
+    for run in range(8)
+        failures()
+    end
+    auto finish = heapSnapshot()
+    assert start.Enabled and finish.Enabled
+    assert finish.AllocCount > start.AllocCount
+    assert finish.LiveCount == start.LiveCount and finish.LiveBytes == start.LiveBytes
+    assert finish.DoubleFreeCount == start.DoubleFreeCount and finish.InvalidFreeCount == start.InvalidFreeCount
+    assert finish.OverflowCount == start.OverflowCount and finish.UnderflowCount == start.UnderflowCount
+    assert finish.UseAfterFreeCount == start.UseAfterFreeCount
+    println("xmail MIME tree limits, malformed input and allocation recovery passed")
+    return 0
+end

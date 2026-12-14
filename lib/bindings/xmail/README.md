@@ -1,6 +1,6 @@
 # xmail 离线邮件练习
 
-这里使用 XRT 的邮件内容模块。源码、静态归档和动态库候选已映射 89 个公开函数中的 43 个，包含 5 个持有输入的类。尚未接入网络传输，SMTP、POP3 和 IMAP 将分别作为独立包。旧组合包的调用方还不能切换到这个候选。
+这里使用 XRT 的邮件内容模块。源码、静态归档和动态库候选已映射 89 个公开函数中的 47 个，提供借用输入的消息视图、四种游标和拥有独立存储的 MIME 树。尚未接入网络传输，SMTP、POP3 和 IMAP 将分别作为独立包。旧组合包的调用方还不能切换到这个候选。
 
 ## 从邮件字段到附件
 
@@ -14,6 +14,9 @@ xl run lib/bindings/xmail/examples/format_envelope.xl
 xl run lib/bindings/xmail/examples/read_address_group.xl
 xl run lib/bindings/xmail/examples/read_message.xl
 xl run lib/bindings/xmail/examples/read_multipart.xl
+xl run lib/bindings/xmail/examples/read_tree.xl
+xl run lib/bindings/xmail/examples/read_attachment.xl
+xl run lib/bindings/xmail/examples/limit_tree.xl
 ```
 
 1. [展开字段](examples/compose_header.xl)先验证名称和值，再把折行还原成一行。输出 `Weekly report`。生成的新字段包含末尾的 CRLF。
@@ -23,6 +26,9 @@ xl run lib/bindings/xmail/examples/read_multipart.xl
 5. [遍历地址组](examples/read_address_group.xl)区分组的开始、邮箱和结束，只统计邮箱。输出 `mailboxes 2`。
 6. [解码整封邮件的正文](examples/read_message.xl)先读取传输编码，再解码包含零字节的正文。输出 `decoded bytes 4`。
 7. [逐段读取多段邮件](examples/read_multipart.xl)让游标在原消息关闭后继续工作。输出 `parts 2`。
+8. [读取 MIME 树](examples/read_tree.xl)比较带传输编码的原文和解码后的字节。输出 `decoded bytes 10`。
+9. [提取附件](examples/read_attachment.xl)先检查节点的元数据，再取出需要的附件。输出 `attachment bytes 3`。
+10. [限制解析深度](examples/limit_tree.xl)用同一封转发邮件观察一层与两层上限的区别。输出 `total parts 2`。
 
 ## 接口约定
 
@@ -49,6 +55,21 @@ xl run lib/bindings/xmail/examples/read_multipart.xl
 
 XRT 新分配的结果通过显式指针和长度交给编译器处理所有权。解码错误可能来自 `xrt.codec`，邮件字段和字符集错误来自 `xrt.mail`。参见[编码](test/content_contract.xl)、[编码失败](test/content_failures.xl)、[字段与行](test/fields_contract.xl)、[消息和游标](test/message_contract.xl)及[限制、关闭和分配失败恢复](test/message_failures.xl)。
 
+## 解析包含附件或转发内容的邮件
+
+`Tree.parse(wire)` 会让 XRT 复制一份原始消息并构建完整的 MIME 树。用 `tree.root()` 取得根节点，用 `part.childCount` 和从零开始的 `part.child(index)` 逐层访问。根节点也计入 `tree.partCount`。子节点保活树的存储，但显式调用 `tree.close()` 会使所有节点失效。把 `close()` 放在 `finally` 中。只需要查看少数字段时，可以用前面的 `MessageView`。
+
+| 想读取的内容 | 如何读取 |
+| --- | --- |
+| 原文、字段和传输编码 | `source()`、`headers()`、`rawBody()` 复制相应的原始字节，`transfer` 给出传输编码。 |
+| 正文和附件 | 检查 `decoded`，再用 `data()` 取得字节。若显式允许未知传输编码，`decoded` 为假时返回原始数据。 |
+| 文件名和嵌套消息 | `attachment`、`inline`、`embedded` 标记各自的用途。`fileName()` 返回可空字节，先检查 `fileNameUtf8` 再当作 UTF-8 处理。 |
+| 解析上限 | 用 `treeLimitsInit()` 获取默认值，修改后调用 `treeLimitsValid(limits)` 校验，再传入 `Tree.parse(wire, limits)`。零值限制使用默认预算。 |
+
+`MaxDepth` 从根节点的第一层开始。`MaxParts`、`MaxSourceBytes` 和 `MaxDecodedBytes` 约束整棵树，`MaxHeaderBytes` 和 `MaxHeaders` 对每个节点单独生效。`decodedBytes` 只统计上游计入解码预算的字节。默认严格解析，按需设置 `Flags` 中的 `XMAIL_TREE_ALLOW_UNKNOWN_TRANSFER`、`XMAIL_TREE_ALLOW_UNKNOWN_CHARSET` 或 `XMAIL_TREE_RELAXED_QP`。
+
+参见[嵌套消息和附件](test/tree_contract.xl)及[格式错误、资源限制和分配失败](test/tree_failures.xl)。
+
 ## 开发验收
 
 将 `$xl` 指向隔离目录中的编译器，`$xrt` 指向上游 Git 仓库，`$sdk` 指向配套的头文件目录，`$out` 使用新的验收目录。原生包要求编译器旁的 `extlibs/xmail` 尚不存在。不要覆盖旧组合包。
@@ -61,4 +82,6 @@ python tools/check_xmail_bench.py --xl $xl --linkage static --warm 1000 --out "$
 python tools/check_xmail_bench.py --xl $xl --linkage dynamic --warm 1000 --out "$out/bench-dynamic"
 python tools/check_xmail_bench.py --xl $xl --workload message --linkage static --pairs 21 --warm 256 --out "$out/message-static"
 python tools/check_xmail_bench.py --xl $xl --workload message --linkage dynamic --pairs 21 --warm 256 --out "$out/message-dynamic"
+python tools/check_xmail_bench.py --xl $xl --workload tree --linkage static --pairs 21 --warm 128 --out "$out/tree-static"
+python tools/check_xmail_bench.py --xl $xl --workload tree --linkage dynamic --pairs 21 --warm 128 --out "$out/tree-dynamic"
 ```

@@ -62,11 +62,17 @@ def build(package, sdk, host_include, repository, out):
         raise ValueError("offline mail object differs from the checked surface")
     # The consumer owns the view handles in both variants. Compile its source
     # without implicit compiler modules so the manifest is sufficient alone.
-    views = out / "xmail-views.o"
-    run(["gcc", *flags, "-c", package / "native/message.c", "-o", views], out, env)
-    view_imports = xrt_imports(views, out, env)
-    if missing := set(view_imports) - set(exports) - resident_symbols():
-        raise ValueError(f"unresolved xmail view dependencies: {sorted(missing)}")
+    view_objects = {}
+    allowed = set(exports) | resident_symbols()
+    for name in native["cSources"]:
+        if name == "native/xmail.c":
+            continue
+        obj = out / ("xmail-" + Path(name).stem + ".o")
+        run(["gcc", *flags, "-c", package / name, "-o", obj], out, env)
+        used = xrt_imports(obj, out, env)
+        if missing := set(used) - allowed:
+            raise ValueError(f"unresolved {name} dependencies: {sorted(missing)}")
+        view_objects[name] = {"imports": used, "objectSha256": sha256(obj)}
     stack = []
     if windows and "___chkstk_ms" in run(["nm", "-u", direct], out, env):
         # The final archive consumer can be TinyCC. Keep the existing public-domain source with the package.
@@ -129,7 +135,7 @@ def build(package, sdk, host_include, repository, out):
         raise ValueError("an xmail native input changed during artifact construction")
     return {"platform": platform, "nativeCompiler": run(["gcc", "--version"], out, env).splitlines()[0],
             "sdkSha256": xrt_sha, "upstreamSha256": xmail_sha, "exports": shared_exports, "imports": imports,
-            "viewImports": view_imports, "viewObjectSha256": sha256(views),
+            "viewObjects": view_objects,
             "auditSha256": sha256(audit_path), "layoutSha256": sha256(include / "xmail_layout.inc"),
             "stackSha256": sha256(probe_source) if stack else None, "hostHeaderSha256": sha256(host_header),
             "archiveSha256": sha256(archive), "imageSha256": sha256(image),

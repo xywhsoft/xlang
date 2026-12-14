@@ -1,0 +1,66 @@
+export const c_uint XMAIL_TREE_ALLOW_UNKNOWN_TRANSFER = 1
+export const c_uint XMAIL_TREE_RELAXED_QP = 2
+export const c_uint XMAIL_TREE_ALLOW_UNKNOWN_CHARSET = 4
+
+export const c_uint XMAIL_TREE_DEPTH_DEFAULT = 32
+export const c_uint XMAIL_TREE_DEPTH_MAX = 128
+export const c_uint XMAIL_TREE_PARTS_DEFAULT = 4096
+export const c_uint XMAIL_TREE_SOURCE_BYTES_DEFAULT = 67108864
+export const c_uint XMAIL_TREE_DECODED_BYTES_DEFAULT = 134217728
+export const c_uint XMAIL_MESSAGE_HEADER_BYTES_DEFAULT = 262144
+export const c_uint XMAIL_MESSAGE_HEADERS_DEFAULT = 1024
+
+export extern "xmailtreelimits" struct TreeLimits @header("xlang_xmail_tree.h")
+    c_size MaxDepth
+    c_size MaxParts
+    c_size MaxSourceBytes
+    c_size MaxDecodedBytes
+    c_size MaxHeaderBytes
+    c_size MaxHeaders
+    c_uint Flags
+end
+
+export extern "xrtMailTreeLimitsInit" @header("xlang_xmail_tree.h") @no_raise @c_output(0) func treeLimitsInit() as TreeLimits
+export extern "xrtMailTreeLimitsValid" @header("xlang_xmail_tree.h") @no_raise @c_ref(0) func treeLimitsValid(TreeLimits limits) as bool
+
+extern "xl6MailTreeFree" @header("xlang_xmail_tree.h") @no_raise @nonblocking @c_result("local_drop") func _freeTree(Tree tree)
+
+export extern "xmailtree*" class Tree @header("xlang_xmail_tree.h") @lifetime("owned") @policy("xl6MailTreePolicy") @scope("XL6MailTreeCall")
+    native point handle
+
+    static extern "xl6MailTreeParse" @no_raise @c_bytes_view(0) @c_ref(1) @c_result("owned_view") @factory(2,0,_freeTree) func parse(bytes source, TreeLimits limits=TreeLimits()) as Tree
+    extern "PartCount" @c_field get partCount() as c_size
+    extern "DecodedBytes" @c_field get decodedBytes() as c_size
+    extern "xl6MailTreeSource" @no_raise @c_const(0) @c_result("bytes_view") func source() as bytes
+    extern "xl6MailTreeRoot" @no_raise @c_const(0) @c_result("owner_view",0) func root() as Part
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "const xmailpart*" class Part @header("xlang_xmail_tree.h") @lifetime("owner") @owner(Tree) @policy("xl6MailPartPolicy") @watch("XL6MailPartWatch")
+    native point handle
+
+    extern "xl6MailPartChild" @no_raise @c_result("owner_view",0) func child(c_size index) as Part
+    extern "ChildCount" @c_field get childCount() as c_size
+    extern "Transfer" @c_field get transfer() as c_uint
+    extern "Attachment" @c_field get attachment() as bool
+    extern "Inline" @c_field get inline() as bool
+    extern "Decoded" @c_field get decoded() as bool
+    extern "Embedded" @c_field get embedded() as bool
+    extern "FileNameUtf8" @c_field get fileNameUtf8() as bool
+    extern "xl6MailPartHeaderCount" @no_raise get headerCount() as c_size
+    extern "xl6MailPartSource" @no_raise @c_result("bytes_view") func source() as bytes
+    extern "xl6MailPartHeaders" @no_raise @c_result("bytes_view") func headers() as bytes
+    extern "xl6MailPartRawBody" @no_raise @c_result("bytes_view") func rawBody() as bytes
+    extern "xl6MailPartContentType" @no_raise @c_result("bytes_view") func contentType() as bytes?
+    extern "xl6MailPartMediaType" @no_raise @c_result("bytes_view") func mediaType() as bytes?
+    extern "xl6MailPartMediaSubtype" @no_raise @c_result("bytes_view") func mediaSubtype() as bytes?
+    extern "xl6MailPartMediaParameters" @no_raise @c_result("bytes_view") func mediaParameters() as bytes?
+    extern "xl6MailPartDisposition" @no_raise @c_result("bytes_view") func disposition() as bytes?
+    extern "xl6MailPartDispositionType" @no_raise @c_result("bytes_view") func dispositionType() as bytes?
+    extern "xl6MailPartDispositionParameters" @no_raise @c_result("bytes_view") func dispositionParameters() as bytes?
+    extern "xl6MailPartFileName" @no_raise @c_result("bytes_view") func fileName() as bytes?
+    extern "xl6MailPartContentId" @no_raise @c_result("bytes_view") func contentId() as bytes?
+    extern "xl6MailPartPreamble" @no_raise @c_result("bytes_view") func preamble() as bytes?
+    extern "xl6MailPartEpilogue" @no_raise @c_result("bytes_view") func epilogue() as bytes?
+    extern "xl6MailPartData" @no_raise @c_result("bytes_view") func data() as bytes?
+end

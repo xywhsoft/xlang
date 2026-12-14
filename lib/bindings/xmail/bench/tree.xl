@@ -1,0 +1,87 @@
+import "xmail" as mail
+
+extern "MailHeap" struct Heap @header("reference.h")
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xmailBenchHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Heap
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+extern "xmailBenchTreeInspect" @header("tree_reference.h") @no_raise @c_bytes_view(0) func inspect(bytes source) as bool
+extern "xmailBenchTreeNested" @header("tree_reference.h") @no_raise @c_bytes_view(0) func nested(bytes source) as bool
+extern "xmailBenchTreeAttachment" @header("tree_reference.h") @no_raise @c_bytes_view(0) func attachment(bytes source) as bool
+
+func measure(bool native, bool counts, bool descend, int count, bytes source)
+    auto before = heap()
+    c_double start = now()
+    if counts then
+        if native then
+            for i in range(count)
+                assert inspect(source)
+            end
+        else
+            for i in range(count)
+                auto tree = mail.Tree.parse(source)
+                try
+                    assert tree.partCount == c_size(4) and tree.decodedBytes == c_size(10)
+                finally
+                    tree.close()
+                end
+            end
+        end
+    elseif descend then
+        if native then
+            for i in range(count)
+                assert nested(source)
+            end
+        else
+            for i in range(count)
+                auto tree = mail.Tree.parse(source)
+                try
+                    auto inner = tree.root().child(c_size(0)).child(c_size(0))
+                    assert inner.decoded and inner.headerCount == c_size(2)
+                finally
+                    tree.close()
+                end
+            end
+        end
+    else
+        if native then
+            for i in range(count)
+                assert attachment(source)
+            end
+        else
+            for i in range(count)
+                auto tree = mail.Tree.parse(source)
+                bytes? name = null
+                bytes? body = null
+                try
+                    auto file = tree.root().child(c_size(1))
+                    name = file.fileName()
+                    body = file.data()
+                finally
+                    tree.close()
+                end
+                assert name != null and name.length == 10 and body != null and body.length == 3
+            end
+        end
+    end
+    c_double elapsed = now() - start
+    auto after = heap()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    assert args[3] == "inspect" or args[3] == "nested" or args[3] == "attachment"
+    int count = int(args[2])
+    assert count >= 1 and count <= 1000
+    bytes source = b"Content-Type: multipart/mixed; boundary=t\r\nSubject: inbox\r\n\r\nstart\r\n--t\r\nContent-Type: message/rfc822\r\n\r\nSubject: inside\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\none=00two\r\n--t\r\nContent-Type: application/octet-stream\r\nContent-Disposition: attachment; filename*0*=UTF-8''%E6%8A%A5; filename*1*=%E5%91%8A.bin\r\nContent-ID: <report@example.org>\r\nContent-Transfer-Encoding: base64\r\n\r\nAAEC\r\n--t--\r\nend"
+    bool native = args[1] == "c"
+    bool counts = args[3] == "inspect"
+    bool descend = args[3] == "nested"
+    measure(native, counts, descend, 1, source)
+    measure(native, counts, descend, count, source)
+    return 0
+end

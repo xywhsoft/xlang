@@ -1,0 +1,29 @@
+import "xmail" as mail
+
+func main(...) as int
+    // 这封转发的邮件包含外层消息和一封嵌套消息，根节点算第一层。
+    bytes wire = b"Content-Type: message/rfc822\r\n\r\nSubject: forwarded\r\n\r\nhello"
+    auto limits = mail.treeLimitsInit()
+    limits.MaxDepth = c_size(1)
+    bool limited = false
+    try
+        auto unexpected = mail.Tree.parse(wire, limits)
+        unexpected.close()
+    catch RangeError e
+        limited = e.domain == "xrt.mail" and e.code == mail.XMAIL_ERROR_LIMIT
+    end
+    assert limited
+
+    // 已知示例只包含两层。外部输入应遵守应用自己的固定上限。
+    limits.MaxDepth = c_size(2)
+    auto tree = mail.Tree.parse(wire, limits)
+    try
+        auto outer = tree.root()
+        assert outer.embedded and outer.childCount == c_size(1)
+        assert (outer.child(c_size(0)).data() ?? b"") == b"hello"
+        println("total parts", tree.partCount)
+    finally
+        tree.close()
+    end
+    return 0
+end

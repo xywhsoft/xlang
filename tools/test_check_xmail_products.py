@@ -31,8 +31,12 @@ class MailSurfaceTests(unittest.TestCase):
 
     def test_coverage_counts_upstream_names_once(self):
         mapping, constants, fields = mail.language_mapping(self.table)
-        self.assertEqual((len(self.table["functions"]), len(mapping), len(constants)), (89, 43, 40))
-        self.assertEqual((len(fields), sum(map(len, fields.values()))), (5, 39))
+        self.assertEqual((len(self.table["functions"]), len(mapping), len(constants)), (89, 47, 50))
+        self.assertEqual((len(fields), sum(map(len, fields.values()))), (7, 67))
+        self.assertEqual(fields["Part"]["child"], "Children")
+        self.assertEqual(fields["Part"]["mediaParameters"], "ContentType.Parameters")
+        self.assertEqual(fields["Tree"]["root"], "Root")
+        self.assertEqual(set(mapping["xrtMailTreeFree"]["members"]), {"Tree.close"})
         self.assertEqual(fields["MessageView"]["headerCount"], "HeaderCount")
         self.assertEqual(set(mapping["xrtMailAddressValid"]["members"]), {"addressValid", "addressParts"})
         for kind in ("Header", "Multipart"):
@@ -64,6 +68,16 @@ class MailSurfaceTests(unittest.TestCase):
     def test_stale_module_dependencies_rejected(self):
         self.mutate("xlang.package.json", '"XRT_MODULE_VALUE",', "")
         with self.assertRaisesRegex(ValueError, "current XRT modules"):
+            check_installed(self.package)
+
+    def test_tree_cleanup_needed_beyond_parse_rollback(self):
+        self.mutate("native/tree.c", "xrtMailTreeFree(tree);", "")
+        with patch.object(mail, "PACKAGE", self.package), self.assertRaisesRegex(ValueError, "missing tree destructor"):
+            mail.language_mapping(self.table)
+
+    def test_missing_native_source_rejected(self):
+        self.mutate("xlang.package.json", ', "native/tree.c"', "")
+        with self.assertRaisesRegex(ValueError, "current cSources"):
             check_installed(self.package)
 
 

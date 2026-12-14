@@ -1,0 +1,17 @@
+import "xmail" as mail
+
+func main(...) as int
+    // 原始正文保留了传输编码，data() 给出解码后的字节。
+    bytes wire = b"Content-Type: text/plain\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\nhello=20mail"
+    auto tree = mail.Tree.parse(wire)
+    try
+        auto root = tree.root()
+        assert tree.partCount == c_size(1) and root.childCount == c_size(0)
+        assert root.rawBody() == b"hello=20mail"
+        assert root.decoded and (root.data() ?? b"") == b"hello mail"
+        println("decoded bytes", tree.decodedBytes)
+    finally
+        tree.close()
+    end
+    return 0
+end

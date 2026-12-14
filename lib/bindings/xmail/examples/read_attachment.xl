@@ -1,0 +1,29 @@
+import "xmail" as mail
+
+func attachment() as bytes
+    // 这封邮件有一段正文和一个附件。不要把未经检查的附件名当作本地路径。
+    bytes wire = b"Content-Type: multipart/mixed; boundary=m\r\n\r\n--m\r\n\r\nnotes\r\n--m\r\nContent-Disposition: attachment; filename=demo.bin\r\nContent-Transfer-Encoding: base64\r\n\r\nAAEC\r\n--m--\r\n"
+    auto tree = mail.Tree.parse(wire)
+    try
+        auto root = tree.root()
+        // 遍历时先看元数据，只取需要的附件正文。
+        for i in range(int(root.childCount))
+            auto part = root.child(c_size(i))
+            if part.attachment and part.decoded then
+                assert (part.fileName() ?? b"") == b"demo.bin"
+                return part.data() ?? b""
+            end
+        end
+        return b""
+    finally
+        tree.close()
+    end
+end
+
+func main(...) as int
+    // data() 返回独立字节串，在树关闭后仍然有效。
+    bytes payload = attachment()
+    assert payload == b"\x00\x01\x02"
+    println("attachment bytes", payload.length)
+    return 0
+end

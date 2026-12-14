@@ -1,0 +1,138 @@
+import "xmail" as mail
+
+func fixture() as bytes
+    return b"Content-Type: multipart/mixed; boundary=t\r\nSubject: inbox\r\n\r\nstart\r\n--t\r\nContent-Type: message/rfc822\r\n\r\nSubject: inside\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\none=00two\r\n--t\r\nContent-Type: application/octet-stream\r\nContent-Disposition: attachment; filename*0*=UTF-8''%E6%8A%A5; filename*1*=%E5%91%8A.bin\r\nContent-ID: <report@example.org>\r\nContent-Transfer-Encoding: base64\r\n\r\nAAEC\r\n--t--\r\nend"
+end
+
+func defaults()
+    auto limits = mail.treeLimitsInit()
+    assert mail.treeLimitsValid(limits) and mail.treeLimitsValid(mail.TreeLimits())
+    assert limits.MaxDepth == c_size(mail.XMAIL_TREE_DEPTH_DEFAULT)
+    assert limits.MaxParts == c_size(mail.XMAIL_TREE_PARTS_DEFAULT)
+    assert limits.MaxHeaderBytes == c_size(mail.XMAIL_MESSAGE_HEADER_BYTES_DEFAULT)
+    assert limits.MaxHeaders == c_size(mail.XMAIL_MESSAGE_HEADERS_DEFAULT)
+    assert limits.MaxSourceBytes == c_size(mail.XMAIL_TREE_SOURCE_BYTES_DEFAULT)
+    assert limits.MaxDecodedBytes == c_size(mail.XMAIL_TREE_DECODED_BYTES_DEFAULT)
+    assert limits.Flags == c_uint(0)
+    limits.MaxDepth = c_size(mail.XMAIL_TREE_DEPTH_MAX)
+    assert mail.treeLimitsValid(limits)
+    limits.MaxParts = c_size(4)
+    limits.MaxSourceBytes = c_size(fixture().length)
+    limits.MaxDecodedBytes = c_size(10)
+    limits.MaxHeaders = c_size(4)
+    limits.MaxDepth = c_size(3)
+    auto tree = mail.Tree.parse(fixture(), limits)
+    try
+        assert tree.partCount == c_size(4) and tree.decodedBytes == c_size(10)
+    finally
+        tree.close()
+    end
+end
+
+func nested()
+    auto tree = mail.Tree.parse(mail.base64Decode(mail.base64(fixture(), c_size(0))))
+    auto root = tree.root()
+    auto embedded = root.child(c_size(0))
+    auto inner = embedded.child(c_size(0))
+    auto file = root.child(c_size(1))
+    auto alias = tree.root().child(c_size(1))
+    bytes saved = b""
+    try
+        assert tree.source() == fixture() and root.source() == fixture()
+        assert tree.partCount == c_size(4) and root.childCount == c_size(2)
+        assert root.headerCount == c_size(2) and root.headers().length + root.rawBody().length + 2 == fixture().length
+        assert (root.mediaType() ?? b"") == b"multipart" and (root.mediaSubtype() ?? b"") == b"mixed"
+        assert (root.contentType() ?? b"") == b"multipart/mixed; boundary=t"
+        assert (root.mediaParameters() ?? b"") == b"; boundary=t"
+        assert (root.preamble() ?? b"") == b"start" and (root.epilogue() ?? b"") == b"end"
+        assert root.fileName() == null and root.disposition() == null and root.contentId() == null
+        assert embedded.embedded and embedded.childCount == c_size(1)
+        assert inner.decoded and inner.transfer == mail.XMAIL_TRANSFER_QUOTED_PRINTABLE
+        assert (inner.data() ?? b"") == b"one\x00two" and inner.rawBody() == b"one=00two"
+        assert inner.childCount == c_size(0) and inner.headerCount == c_size(2)
+        assert alias.attachment and not file.inline and file.fileNameUtf8 and file.decoded
+        assert (file.fileName() ?? b"") == b"\xe6\x8a\xa5\xe5\x91\x8a.bin"
+        assert file.transfer == mail.XMAIL_TRANSFER_BASE64
+        assert (file.contentId() ?? b"") == b"report@example.org"
+        assert (file.dispositionType() ?? b"") == b"attachment"
+        assert (file.disposition() ?? b"").length == (file.dispositionParameters() ?? b"").length + 10
+        saved = file.data() ?? b""
+        bool outOfRange = false
+        try
+            root.child(root.childCount)
+        catch RangeError
+            outOfRange = true
+        end
+        assert outOfRange and (root.child(c_size(1)).data() ?? b"") == saved
+    finally
+        tree.close()
+    end
+    int denied = 0
+    c_size n = c_size(0)
+    bool f = false
+    for i in range(6)
+        try
+            if i == 0 then root.child(c_size(0)) end
+            if i == 1 then file.data() end
+            if i == 2 then n = inner.headerCount end
+            if i == 3 then f = alias.attachment end
+            if i == 4 then tree.root() end
+            if i == 5 then embedded.source() end
+        catch Error
+            denied += 1
+        end
+    end
+    assert denied == 6 and saved == b"\x00\x01\x02"
+end
+
+func retained() as mail.Part
+    auto tree = mail.Tree.parse(fixture())
+    return tree.root().child(c_size(0)).child(c_size(0))
+end
+
+func policies()
+    auto descendant = retained()
+    assert (descendant.data() ?? b"") == b"one\x00two"
+    auto limits = mail.TreeLimits()
+    limits.Flags = mail.XMAIL_TREE_ALLOW_UNKNOWN_TRANSFER
+    auto opaque = mail.Tree.parse(b"Content-Transfer-Encoding: x-custom\r\n\r\nraw", limits)
+    try
+        auto part = opaque.root()
+        assert not part.decoded and part.transfer == mail.XMAIL_TRANSFER_UNKNOWN
+        assert (part.data() ?? b"") == b"raw"
+    finally
+        opaque.close()
+    end
+    limits.Flags = mail.XMAIL_TREE_ALLOW_UNKNOWN_CHARSET
+    auto unknown = mail.Tree.parse(b"Content-Disposition: attachment; filename*=KOI8-R''%FF.txt\r\n\r\nbody", limits)
+    try
+        auto part = unknown.root()
+        assert not part.fileNameUtf8 and (part.fileName() ?? b"") == b"\xff.txt"
+    finally
+        unknown.close()
+    end
+    limits.Flags = mail.XMAIL_TREE_RELAXED_QP
+    auto qp = mail.Tree.parse(b"Content-Transfer-Encoding: quoted-printable\r\n\r\na=\nb", limits)
+    try
+        assert (qp.root().data() ?? b"") == b"ab"
+    finally
+        qp.close()
+    end
+    auto empty = mail.Tree.parse(b"\r\n")
+    try
+        auto root = empty.root()
+        assert root.headers().length == 0 and root.rawBody().length == 0
+        auto data = root.data()
+        assert data != null and data.length == 0
+    finally
+        empty.close()
+    end
+end
+
+func main(...) as int
+    defaults()
+    nested()
+    policies()
+    println("xmail owned MIME tree, metadata and child lifetimes passed")
+    return 0
+end

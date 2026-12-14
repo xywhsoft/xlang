@@ -82,20 +82,24 @@ def language_mapping(table):
     artifact = json.loads((PACKAGE / "xlang.package.json").read_bytes())["artifact"]
     source = "\n".join((PACKAGE / f).read_text(encoding="utf8") for f in artifact["xlSources"])
     adapter = "\n".join(p.read_text(encoding="utf8") for p in sorted((PACKAGE / "include").glob("*.h")))
-    adapter += "\n" + (PACKAGE / "native/message.c").read_text(encoding="utf8")
+    adapter += "\n" + "\n".join((PACKAGE / f).read_text(encoding="utf8") for f in artifact["cSources"])
     mapping, constants, fields = {}, {}, {}
     owner = ""
     for raw in source.splitlines():
         line = raw.strip()
         if line.startswith("export const "):
             key, value = re.fullmatch(r"export const c_u?int (\w+) = (-?\d+)", line).groups()
-            if key in constants or key not in table["enumerators"]:
+            if key in constants or (key not in table["enumerators"] and key not in table["macros"]):
                 raise ValueError(f"unexpected or repeated mail constant: {key}")
             constants[key] = int(value)
             continue
         if line == "end":
             owner = ""
-        if cls := re.match(r'export extern "\w+\*" class (\w+) ', line):
+        if record := re.match(r'export extern "(\w+)" struct (\w+) ', line):
+            if record[1] not in table["records"]:
+                raise ValueError(f"unknown mail record: {record[1]}")
+            continue
+        if cls := re.match(r'export extern "(?:const )?\w+\*" class (\w+) ', line):
             owner = cls[1]
             if owner in fields:
                 raise ValueError(f"duplicate mail view: {owner}")
@@ -106,14 +110,26 @@ def language_mapping(table):
         symbol, method = re.fullmatch(r'(?:export |static )?extern "(\w+)" .* (?:func|get) (\w+)\(.*', line).groups()
         member = owner + "." + method if owner else method
         if method == "close" and symbol == "xl6ForeignViewCloseV1":
+            if owner == "Tree":
+                # Tree.close consumes the owner, also used by automatic
+                # cleanup. A call on the parse rollback path alone is insufficient.
+                if not all(re.search(pattern, text, re.S) for pattern, text in (
+                    (r'class Tree [^\n]*@policy\("xl6MailTreePolicy"\)', source),
+                    (r'xl6MailTreePolicy\s*=\s*\{[^}]*\.Destroy\s*=\s*destroyTree\b', adapter),
+                    (r'static bool destroyTree\([^;{]*\)\s*\{[^}]*xl6MailTreeFree\(raw\)', adapter),
+                    (r'void xl6MailTreeFree\([^;{]*\)\s*\{[^}]*xrtMailTreeFree\(tree\)', adapter),
+                )) or "xrtMailTreeFree" not in table["functions"]:
+                    raise ValueError("missing tree destructor")
+                mapping["xrtMailTreeFree"] = {"members": {member: "checked root close and automatic destruction"}}
             continue
-        if owner and ("@c_field" in line or 'bytes_view"' in line or f" get {method}(" in line):
+        if owner and ("@c_field" in line or 'bytes_view"' in line or 'owner_view"' in line or f" get {method}(" in line):
             if method in fields[owner]:
                 raise ValueError(f"duplicate getter: {member}")
             if "@c_field" in line:
                 access = symbol
             else:
-                field = re.search(rf"\b{symbol}\([^{{]+\)\s*\{{\s*return [^;]*?->([\w.]+)", adapter)
+                field = re.search(rf"\b{symbol}\([^;{{]+\)\s*\{{(?:(?!^\}}).)*?\breturn [^;]*?->([\w.]+)",
+                                  adapter, re.S | re.M)
                 if not field:
                     raise ValueError(f"unmatched mail getter {symbol}")
                 access = field[1]
@@ -153,6 +169,8 @@ def language_mapping(table):
                 raise ValueError(f"wrong native function for {member}")
             if "@c_output_text" in line or "@c_output_bytes" in line:
                 kind = "pointer and length to owned output"
+            elif name == "xrtMailTreeParse":
+                kind = "owned tree containing upstream source copy and parts"
             elif "@factory" in line:
                 kind = "owned view retaining immutable input"
             elif method == "next":
