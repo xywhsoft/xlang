@@ -43,7 +43,7 @@ static inline void xl6ForeignContextCallUnlinkV1(XL6_ForeignCallContextV1* scope
     if(scope->newer)scope->newer->older=scope->older;
     else if(!xl6ForeignContextSetV1(XL6_FOREIGN_CONTEXT_VIEW_CALLS_V1,scope->older))abort();
     if(scope->older)scope->older->newer=scope->newer;
-    const XL6_ForeignCallContextV1 empty={0};
+    const XL6_ForeignCallContextV1 empty={NULL, NULL, NULL, NULL};
     *scope=empty;
 }
 #endif
