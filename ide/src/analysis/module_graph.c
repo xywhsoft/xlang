@@ -1,4 +1,5 @@
 #include "analysis/frontend_module_graph.h"
+#include "analysis/frontend_type_labels.h"
 #include "analysis/frontend_cancel.h"
 #include "analysis/import_sites.h"
 #include "analysis/report_index.h"
@@ -7,11 +8,11 @@
 #define GRAPH_BYTES (8u*1024u*1024u)
 #define GRAPH_NODES 65536u
 #define GRAPH_EDGES 262144u
-typedef struct module_node {char* path;uint64_t identity;unsigned roles,source;} module_node;
+typedef struct module_node {xls_type_labels* types;char* path;uint64_t identity;unsigned roles,source;} module_node;
 typedef struct module_edge {uint32_t from,to;} module_edge;
 typedef struct module_site {module_edge edge;uint32_t start,end;} module_site;
 struct xls_module_graph {xatomic32 references;xls_module_store* store;xls_context* context;xarray nodes,edges,sources,sites;size_t bytes,root;};
-typedef struct graph_pending {xls_module_graph* graph;xmap nodes,edges;size_t labels,limit;int failed,entered,expanded,noSites;} graph_pending;
+typedef struct graph_pending {xls_module_graph* graph;xmap nodes,edges;size_t labels,limit;size_t typeBytes;int failed,entered,expanded,noSites,noTypes;} graph_pending;
 static _Thread_local xls_module_graph_scope* active;
 void xlsModuleGraphDecline(void)
 {graph_pending* p=active ? active->state : NULL;if(p)p->failed=1;}
@@ -25,17 +26,62 @@ static void dropSites(graph_pending* p)
 {
  xrtArrayUnit(&p->graph->sites);p->graph->sites=(xarray){0};p->noSites=1;
 }
+static void dropTypeLabels(xls_module_graph* g)
+{
+ for(size_t i=0;i<g->nodes.Count;++i){
+  module_node* n=xrtArrayGet(&g->nodes,i);
+  if(n->types){xlsTypeLabelsUnit(n->types);xrtFree(n->types);n->types=NULL;}
+ }
+}
+static void declineTypeLabels(graph_pending* p)
+{
+ dropTypeLabels(p->graph);p->typeBytes=0;p->noTypes=1;
+}
+int xlsModuleGraphWantsLabels(void)
+{
+ graph_pending* p=active ? active->state : NULL;
+ return p && !p->failed && !p->noTypes;
+}
 static int budget(graph_pending* p)
 {
  size_t used=storage(p);
  if(used>p->limit)p->failed=1;
  else if(p->graph->sites.Capacity*sizeof(module_site)>p->limit-used)dropSites(p);
+ if(!p->failed && p->typeBytes>p->limit-used-p->graph->sites.Capacity*sizeof(module_site))
+  declineTypeLabels(p);
  return !p->failed;
+}
+void xlsModuleGraphTypeLabel(const char* path,const char* internal,const char* ns,const char* name)
+{
+ if(!xlsModuleGraphWantsLabels() || !path)return;
+ graph_pending* p=active->state;
+ const uint32_t* at=xrtMapConstGet(&p->nodes,label(path));
+ if(!at)return;
+ module_node* n=xrtArrayGet(&p->graph->nodes,*at);
+ if(!n->types){
+  if(!(n->types=xrtCalloc(1,sizeof(*n->types)))){declineTypeLabels(p);return;}
+  p->typeBytes+=sizeof(*n->types);
+ }
+ xls_type_labels* t=n->types;
+ size_t old=t->labelBytes+t->labelCount*sizeof(type_label)+t->display.Capacity;
+ if(!xlsTypeLabelsAdd(t,internal,ns,name)){declineTypeLabels(p);return;}
+ p->typeBytes+=t->labelBytes+t->labelCount*sizeof(type_label)+t->display.Capacity-old;
+ if(p->typeBytes>1024u*1024u || p->typeBytes>p->limit)declineTypeLabels(p);
+}
+char* xlsModuleGraphDisplayType(const xls_module_graph* g,unsigned source,char* owned)
+{
+ if(!g || !source || !owned)return owned;
+ for(size_t i=0;i<g->nodes.Count;++i){
+  const module_node* n=xrtArrayConstGet(&g->nodes,i);
+  if(n->source==source)return xlsTypeLabelsApply(n->types,owned);
+ }
+ return owned;
 }
 xls_module_graph* xlsModuleGraphRetain(xls_module_graph* g){if(g)xrtAtomic32FetchAdd(&g->references,1,XMEMORY_RELAXED);return g;}
 void xlsModuleGraphRelease(xls_module_graph* g)
 {
  if(!g || xrtAtomic32FetchSub(&g->references,1,XMEMORY_ACQ_REL)!=1)return;
+ dropTypeLabels(g);
  for(size_t i=0;i<g->nodes.Count;++i)xrtFree(((module_node*)xrtArrayGet(&g->nodes,i))->path);
  xrtArrayUnit(&g->sites);
  xrtArrayUnit(&g->nodes);xrtArrayUnit(&g->edges);xrtArrayUnit(&g->sources);xlsContextRelease(g->context);xlsModuleStoreRelease(g->store);xrtFree(g);
@@ -162,7 +208,7 @@ xls_module_graph* xlsModuleGraphEnd(xls_module_graph_scope* scope,const XL6_Sour
    if(!n->identity || (!(i%64) && xlsFrontendCancelPoll()))p->failed=1;
    if(n->source)*(uint64_t*)xrtArrayGet(&g->sources,n->source-1)=n->identity;
   }
-  if(!p->failed){g->bytes=sizeof(*g)+xlsContextBytes(g->context)+p->labels/2+g->nodes.Capacity*sizeof(module_node)+g->edges.Capacity*sizeof(module_edge)+g->sources.Capacity*sizeof(uint64_t)+g->sites.Capacity*sizeof(module_site);p->graph=NULL;}
+  if(!p->failed){g->bytes=sizeof(*g)+p->typeBytes+xlsContextBytes(g->context)+p->labels/2+g->nodes.Capacity*sizeof(module_node)+g->edges.Capacity*sizeof(module_edge)+g->sources.Capacity*sizeof(uint64_t)+g->sites.Capacity*sizeof(module_site);p->graph=NULL;}
  }
  xls_module_graph* result=p->graph ? NULL : g;pendingFree(p);return result;
 }

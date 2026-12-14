@@ -155,8 +155,8 @@ def skip_empty_namespace_walk(source: str) -> str:
         '    /* Even a namespace without symbols can diagnose a missing export. */\n'
         '    if ( ok && (symbols.count || symbols.namespaceCount) ) {\n'
         '        ok = xl6ImportsRewriteNamespaceRefs(root, &symbols, diags);\n'
-        '        if (ok && deps->sourceOverlay && deps->sourceOverlay->completionQuery)\n'
-        '            ok = xlsImportsCaptureTypeLabels(&symbols,sourcePath,deps->sourceOverlay);\n'
+        '        if (ok && deps->sourceOverlay)\n'
+        '            ok = xlsImportsCaptureTypeLabels(&symbols,sourcePath,deps->sourceOverlay,&directImports);\n'
         '    }', 1)
 
 

@@ -1,6 +1,7 @@
 /* Project inferred variable declarations from a checked, immutable index. */
 #include "analysis/index_segments.h"
 #include "analysis/declaration.h"
+#include "analysis/index_inlay.h"
 
 static int hintPositionBefore(xls_position a,xls_position b)
 {return a.line<b.line || (a.line==b.line && a.character<b.character);}
@@ -99,9 +100,15 @@ static xvalue* typeHints(xide_semantic_token_job* job,size_t source)
    if(offset>input.size || !xlsTextPosition(text,offset+bom,&at))goto failed;
    if(!bom && job->prefix && !at.line)++at.character;
    if(hintPositionBefore(at,begin) || !hintPositionBefore(at,end))continue;
-   size_t length=strlen(var->canonical);
+   char* owned=NULL;
+   const char* display=xlsSemanticIndexInlayType(index,i,&owned);
+   if(!display)goto failed;
+   if(!*display){xrtFree(owned);continue;}
+   size_t length=strlen(display);
    /* Even if every byte is JSON escaped, stay well below the transport limit. */
-   if(length>8192 || length*6+128>budget || !appendTypeHint(hints,at,var->canonical,length))goto failed;
+   int okay=length<=8192 && length*6+128<=budget && appendTypeHint(hints,at,display,length);
+   xrtFree(owned);
+   if(!okay)goto failed;
    budget-=length*6+128;
   }
  }

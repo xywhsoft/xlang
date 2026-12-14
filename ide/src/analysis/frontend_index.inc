@@ -181,3 +181,4 @@ int xlsSemanticIndexPointFact(const xls_semantic_index* index,size_t at,xls_inde
 #include "analysis/frontend_declarations.inc"
 #include "analysis/frontend_callable_groups.inc"
 #include "analysis/frontend_rename_policy.inc"
+#include "analysis/frontend_inlay.inc"

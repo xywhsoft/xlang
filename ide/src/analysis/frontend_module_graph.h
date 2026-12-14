@@ -16,6 +16,11 @@ void xlsModuleGraphBegin(xls_module_graph_scope* scope,xls_module_store* store,x
 void xlsModuleGraphImport(char* const* stack,size_t count);
 /* Keep full original expansion when a dependency has no owned graph proof. */
 void xlsModuleGraphDecline(void);
+/* Optional presentation facts only. Owned by a single graph and source,
+ * never reused as type, identity or dependency evidence. */
+int xlsModuleGraphWantsLabels(void);
+void xlsModuleGraphTypeLabel(const char* path,const char* internal,const char* ns,const char* name);
+char* xlsModuleGraphDisplayType(const xls_module_graph*,unsigned source,char* owned);
 void xlsModuleGraphExpanded(char* const* stack,size_t count,int accepted);
 xls_module_graph* xlsModuleGraphEnd(xls_module_graph_scope* scope,const XL6_SourceReport* report);
 struct xls_semantic_index;

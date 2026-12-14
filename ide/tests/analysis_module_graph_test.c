@@ -35,6 +35,10 @@ static int importSites(char** paths,xls_module_store* store,XL6_SourceReport* re
  XL6_SourceReportItem* row=&report->items[0];
  row->text="import a . b as lib\nfrom a.b import member\nimport \"😀.xl\"\n";row->size=strlen(row->text);
  xlsModuleGraphBegin(&scope,store,NULL,32768);diamond(paths,1);
+ CHECK(xlsModuleGraphWantsLabels());
+ xlsModuleGraphTypeLabel(paths[0],"__xl6_import_a_Name","lib","Name");
+ xlsModuleGraphTypeLabel(paths[0],"__xl6_import_a_Name","other","Name");
+ xlsModuleGraphTypeLabel(paths[1],"__xl6_import_a_Name","","Alias");
  xlsModuleGraphRecordImport(report,paths[0],paths[1],6,"a.b");
  xlsModuleGraphRecordImport(report,paths[0],paths[1],24,"a.b");
  xlsModuleGraphRecordImport(report,paths[0],paths[2],49,"\"😀.xl\"");
@@ -43,6 +47,13 @@ static int importSites(char** paths,xls_module_store* store,XL6_SourceReport* re
  xlsModuleGraphRecordImport(report,paths[0],paths[1],SIZE_MAX,"lib");
  xls_module_graph* graph=xlsModuleGraphEnd(&scope,report);xls_import_site site;
  CHECK(graph && xlsModuleGraphImportCount(graph)==3);
+ CHECK(!xlsModuleGraphWantsLabels());
+ char* name=xlsModuleGraphDisplayType(graph,1,xrtStrDup("array<__xl6_import_a_Name>"));
+ CHECK(name && !strcmp(name,"array<lib.Name>"));xrtFree(name);
+ name=xlsModuleGraphDisplayType(graph,2,xrtStrDup("__xl6_import_a_Name"));
+ CHECK(name && !strcmp(name,"Alias"));xrtFree(name);
+ name=xlsModuleGraphDisplayType(graph,3,xrtStrDup("__xl6_import_a_Name"));
+ CHECK(name && !strcmp(name,"__xl6_import_a_Name"));xrtFree(name);
  CHECK(xlsModuleGraphImportAt(graph,0,&site) && site.start==7 && site.end==12 && !strcmp(site.target,paths[1]));
  CHECK(xlsModuleGraphImportAt(graph,1,&site) && site.start==25 && site.end==28 && !strcmp(site.target,paths[1]));
  CHECK(xlsModuleGraphImportAt(graph,2,&site) && site.start==50 && site.end==row->size-1 && !strcmp(site.target,paths[2]));
@@ -56,6 +67,13 @@ static int importSites(char** paths,xls_module_store* store,XL6_SourceReport* re
  CHECK(site.start==row->size-3 && site.end==row->size);
  xlsModuleGraphRelease(graph);
  xlsModuleGraphBegin(&scope,store,NULL,32768);diamond(paths,1);
+ /* Oversized optional labels must not invalidate verified import edges. */
+ char label[4097];memset(label,'x',4096);label[4096]=0;
+ for(int i=0;i<16;++i){
+  char key[64];snprintf(key,sizeof(key),"__xl6_import_module_Type%d",i);
+  xlsModuleGraphTypeLabel(paths[0],key,"lib",label);
+ }
+ CHECK(!xlsModuleGraphWantsLabels());
  for(size_t i=0;i<4097;++i)xlsModuleGraphRecordImport(report,paths[0],paths[1],6,"dep");
  graph=xlsModuleGraphEnd(&scope,report);
  CHECK(graph && xlsModuleGraphInfo(graph).edges==3 && !xlsModuleGraphImportCount(graph));
