@@ -19,6 +19,14 @@ A package that does not declare a linkage retains its existing implementation. P
 
 Projects may set the top-level `"nativeLinkage": "dynamic"` (or `"auto"` / `"static"`) in their `.xlp`. The command-line flag overrides this field. IDE project snapshots preserve the field. The public compiler API exposes `xlcSetNativeLinkage(ctx, XLC_NATIVE_LINKAGE_AUTO/STATIC/DYNAMIC)`. Changing the mode or switching between AOT and JIT invalidates incompatible cached native inputs within that context. This does not modify process environment variables.
 
+## IDE section garbage collection
+
+The IDE adds `--gc-sections` for project and standalone builds, including the
+build step before running, when the selected compiler advertises the option.
+Set the top-level boolean `"gcSections": false` in an `.xlp` to skip the IDE
+default for that project. Imported packages can still request section GC via
+their native link requirements.
+
 ## Package declaration
 
 The ordinary installed Windows `_xge_native` manifest declares its alternative explicitly:

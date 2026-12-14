@@ -7,6 +7,12 @@
 #include <stdlib.h>
 #include <string.h>
 
+/* The CLI and compiler DLL are built as a pair. The installed SDK header
+ * can still be the previous release while that pair is being rebuilt. */
+XLC_API int xlcEmitStaticLibrary(XLC_Context* ctx, const char* outputArchive,
+                                 const char* outputHeader, const char* guardName);
+XLC_API int xlcSetGcSections(XLC_Context* ctx, int enabled);
+
 XLC_API int xlcSetAotXrtCompiler(XLC_Context* ctx, const char* compiler, const char* support);
 
 XL_API int xlLastErrorWasReportedV1(const XL_Context* ctx);
@@ -61,7 +67,7 @@ static void xlcShellPrintHelp(void)
     xl6ConsolePuts(XL6_CONSOLE_STDOUT, "  xl cgen <file.xl> [--backend xlir] [--emit output.c] [--emit-header output.h] [--dump-dir dir]\n");
     xl6ConsolePuts(XL6_CONSOLE_STDOUT, "  xl abi <file.xl> [--json] [--emit output.abi.txt]\n");
     xl6ConsolePuts(XL6_CONSOLE_STDOUT, "  xl run <file.xl|file.c|file.xlp> [helper.c ...] [--backend xlir] [--save-temps] [--inc-path dir] [--lib-path dir] [--link lib] [--loadlib library] [-- <args>...]\n");
-    xl6ConsolePuts(XL6_CONSOLE_STDOUT, "  xl build <file.xl|file.c|file.xlp> [helper.c ...] [-o output] [-shared] [--backend xlir] [--res file.json|file.xlon] [--save-temps] [--input-report receipt.json] [--emit-header output.h] [--inc-path dir] [--lib-path dir] [--link lib] [--loadlib library]\n");
+    xl6ConsolePuts(XL6_CONSOLE_STDOUT, "  xl build <file.xl|file.c|file.xlp> [helper.c ...] [-o output] [-shared|--static] [--gc-sections] [--backend xlir] [--res file.json|file.xlon] [--save-temps] [--input-report receipt.json] [--emit-header output.h] [--inc-path dir] [--lib-path dir] [--link lib] [--loadlib library]\n");
     xl6ConsolePuts(XL6_CONSOLE_STDOUT, "  --native-linkage auto|static|dynamic selects declared native artifacts; auto prefers static for AOT, dynamic for JIT\n");
 #ifdef _WIN32
     xl6ConsolePuts(XL6_CONSOLE_STDOUT, "  xl impdef <file.dll> -o <output.def>\n");
@@ -479,6 +485,7 @@ typedef struct XLC_ShellProject {
     char* kind;
     char* entry;
     char* nativeLinkage;
+    int gcSections; /* -1 if absent. */
     char dir[512];
     XLC_ShellStringList cSources;
     XLC_ShellStringList resources;
@@ -540,6 +547,7 @@ static void xlcShellProjectInit(XLC_ShellProject* project)
 {
     if ( project != NULL ) {
         memset(project, 0, sizeof(*project));
+        project->gcSections = -1;
         xlcShellStringListInit(&project->cSources);
         xlcShellStringListInit(&project->resources);
     }
@@ -662,15 +670,17 @@ static char* xlcShellJsonReadString(XLC_ShellJson* json)
     return NULL;
 }
 
-static int xlcShellJsonReadBool(XLC_ShellJson* json)
+static int xlcShellJsonReadBool(XLC_ShellJson* json, int* value)
 {
     xlcShellJsonSkipWs(json);
     if ( json->pos + 4 <= json->len && memcmp(json->text + json->pos, "true", 4) == 0 ) {
         json->pos += 4;
+        if (value) *value = 1;
         return 1;
     }
     if ( json->pos + 5 <= json->len && memcmp(json->text + json->pos, "false", 5) == 0 ) {
         json->pos += 5;
+        if (value) *value = 0;
         return 1;
     }
     return 0;
@@ -742,7 +752,7 @@ static int xlcShellJsonSkipValue(XLC_ShellJson* json)
         return xlcShellJsonSkipArray(json);
     }
     if ( ch == 't' || ch == 'f' ) {
-        return xlcShellJsonReadBool(json);
+        return xlcShellJsonReadBool(json, NULL);
     }
     if ( ch == 'n' && json->pos + 4 <= json->len && memcmp(json->text + json->pos, "null", 4) == 0 ) {
         json->pos += 4;
@@ -807,6 +817,12 @@ static int xlcShellProjectParseRoot(XLC_ShellJson* json, XLC_ShellProject* proje
             if (project->nativeLinkage) { xrtFree(key); return 0; }
             project->nativeLinkage = xlcShellJsonReadString(json);
             if (!project->nativeLinkage) { xrtFree(key); return 0; }
+        } else if (strcmp(key, "gcSections") == 0) {
+            if (project->gcSections != -1 || !xlcShellJsonReadBool(json, &project->gcSections)) {
+                xl6ConsolePuts(XL6_CONSOLE_STDERR, "xlp gcSections requires a single boolean value\n");
+                xrtFree(key);
+                return 0;
+            }
         } else if ( strcmp(key, "entry") == 0 ) {
             xrtFree(project->entry);
             project->entry = xlcShellJsonReadString(json);
@@ -1265,6 +1281,12 @@ static int xlcShellApplyContextOptions(XLC_Context* ctx, int argc, char** argv)
             i += 1;
         } else if ( xlcShellOptionTakesValue(argv[i]) ) {
             i += 1;
+        } else if (xlcShellTextEquals(argv[i], "--gc-sections")) {
+            if (!xlcShellTextEquals(argv[1], "build")) {
+                xl6ConsolePuts(XL6_CONSOLE_STDERR, "--gc-sections requires xl build\n");
+                return 0;
+            }
+            if (!xlcSetGcSections(ctx, 1)) return 0;
         } else if (xlcShellTextEquals(argv[1], "build") && strncmp(argv[i], "-O", 2) == 0) {
             xl6ConsolePrintf(XL6_CONSOLE_STDERR,
                 "xl build does not support optimization flag '%s'\n", argv[i]);
@@ -1379,7 +1401,8 @@ static int xlcShellAddProject(XLC_Context* ctx, const char* file)
             ok = 0;
         } else if (!xlcShellNativeLinkageSpecified) ok = xlcSetNativeLinkage(ctx, linkage);
     }
-    ok = ok && xlcShellAddFile(ctx, path);
+    ok = ok && (project.gcSections != 1 || xlcSetGcSections(ctx, 1)) &&
+         xlcShellAddFile(ctx, path);
     for ( i = 0; ok && i < project.cSources.count; ++i ) {
         if ( !xlcShellProjectResolvePath(path, sizeof(path), &project, project.cSources.items[i]) ) {
             xl6ConsolePrintf(XL6_CONSOLE_STDERR, "xlp cSources path is too long: %s\n", project.cSources.items[i]);
@@ -1774,13 +1797,18 @@ static int xlcShellDoBuild(XLC_Context* ctx, int argc, char** argv)
     const char* emitHeader;
     char defaultOutput[512];
     int buildShared;
+    int buildStatic = xlcShellHasFlag(argc, argv, "--static");
     int ok;
 
     if (!xlcShellSelectSharedOutput(argc, argv, &buildShared)) return 0;
+    if (buildStatic && buildShared) {
+        xl6ConsolePuts(XL6_CONSOLE_STDERR, "--static conflicts with shared library output\n");
+        return 0;
+    }
     output = xlcShellFindValue(argc, argv, "-o", 3);
     if ( output == NULL ) {
-        if ( buildShared ) {
-            xl6ConsolePrintf(XL6_CONSOLE_STDERR, "build shared library requires -o <output>\n");
+        if ( buildStatic || buildShared ) {
+            xl6ConsolePuts(XL6_CONSOLE_STDERR, "library build requires -o <output>\n");
             return 0;
         }
         if ( !xlcShellDefaultBuildOutput(defaultOutput, sizeof(defaultOutput), xlcShellFileArg(argc, argv)) ) {
@@ -1790,10 +1818,13 @@ static int xlcShellDoBuild(XLC_Context* ctx, int argc, char** argv)
         output = defaultOutput;
     }
     emitHeader = xlcShellFindValue(argc, argv, "--emit-header", 3);
-    if ( emitHeader != NULL && !xlcShellEmitHeader(ctx, emitHeader) ) {
+    if (!buildStatic && emitHeader != NULL && !xlcShellEmitHeader(ctx, emitHeader))
         return 0;
-    }
-    if ( buildShared ) {
+    if ( buildStatic ) {
+        char guard[256];
+        if (emitHeader != NULL) xlcShellMakeHeaderGuard(guard, sizeof(guard), emitHeader);
+        ok = xlcEmitStaticLibrary(ctx, output, emitHeader, emitHeader != NULL ? guard : NULL);
+    } else if ( buildShared ) {
         ok = xlcEmitSharedLibrary(ctx, output);
     } else {
         ok = xlcEmitExe(ctx, output);
@@ -1816,6 +1847,10 @@ static int xlcShellBuildC(int argc, char** argv)
     int ok;
 
     if ( !xlcShellCollectCInputs(argc, argv, cInputs, XLC_SHELL_MAX_C_INPUTS, &cInputCount) ) {
+        return 1;
+    }
+    if (xlcShellHasFlag(argc, argv, "--static")) {
+        xl6ConsolePuts(XL6_CONSOLE_STDERR, "--static requires an xlang source or project entry\n");
         return 1;
     }
     buildShared = xlcShellHasFlag(argc, argv, "-shared") || xlcShellHasFlag(argc, argv, "--shared");

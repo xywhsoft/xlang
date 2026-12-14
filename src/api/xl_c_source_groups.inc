@@ -10,7 +10,8 @@ static xvalue* xlCSourceGroupStrings(const XL6_PackageStringList* list)
     }
     return array;
 }
-static int xlCSourceGroupReport(xvalue* root, const XL6_CompileUnit* unit)
+static int xlCSourceGroupReport(xvalue* root, const XL6_CompileUnit* unit,
+    unsigned int linkFlags)
 {
     if (!unit) return 1;
     const XL6_ImportDeps* deps = &unit->importDeps;
@@ -31,10 +32,10 @@ static int xlCSourceGroupReport(xvalue* root, const XL6_CompileUnit* unit)
         xlCEnvPut(root, "requiredRuntimeSymbols", xlCSourceGroupStrings(&deps->runtimeSymbols));
     xvalue* nativeLink = ok ? xrtValueObject() : NULL;
     if (ok) ok = nativeLink &&
-        xlCEnvPut(nativeLink, "functionSections", xrtValueBool((deps->nativeLinkFlags & XL6_NATIVE_LINK_FUNCTION_SECTIONS) != 0)) &&
-        xlCEnvPut(nativeLink, "dataSections", xrtValueBool((deps->nativeLinkFlags & XL6_NATIVE_LINK_DATA_SECTIONS) != 0)) &&
-        xlCEnvPut(nativeLink, "gcSections", xrtValueBool((deps->nativeLinkFlags & XL6_NATIVE_LINK_GC_SECTIONS) != 0)) &&
-        xlCEnvPut(nativeLink, "printGcSections", xrtValueBool((deps->nativeLinkFlags & XL6_NATIVE_LINK_PRINT_GC_SECTIONS) != 0)) &&
+        xlCEnvPut(nativeLink, "functionSections", xrtValueBool((linkFlags & XL6_NATIVE_LINK_FUNCTION_SECTIONS) != 0)) &&
+        xlCEnvPut(nativeLink, "dataSections", xrtValueBool((linkFlags & XL6_NATIVE_LINK_DATA_SECTIONS) != 0)) &&
+        xlCEnvPut(nativeLink, "gcSections", xrtValueBool((linkFlags & XL6_NATIVE_LINK_GC_SECTIONS) != 0)) &&
+        xlCEnvPut(nativeLink, "printGcSections", xrtValueBool((linkFlags & XL6_NATIVE_LINK_PRINT_GC_SECTIONS) != 0)) &&
         xrtValueObjectSet(root, xrtStrView("nativeLink"), nativeLink);
     xrtValueRelease(nativeLink);
     xrtValueRelease(array);

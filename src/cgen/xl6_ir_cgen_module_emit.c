@@ -72,7 +72,7 @@ static int xl6IrCgenEmitIndexedModule(XL6_Output* out, const XL6_IrModule* modul
         if(copy)xl6OutputPuts("#include <__xl_runtime/xl6_value_copy.h>\n",out);
     }
     xl6IrCgenEmitPublicLinkage(out);
-    xl6IrCgenEmitCodeOwnerBinding(out, module);
+    xl6IrCgenEmitCodeOwnerBinding(out, module, options && options->emitStaticLibrary);
     if(module->abi.executionOwnershipAbi==XL6_IR_MODULE_EXECUTION_OWNERSHIP_RESIDENT_SOURCE_V1)
         xl6OutputPuts("#include <__xl_runtime/xl6_execution_module_abi.h>\n"
             "#include <__xl_runtime/xl6_execution_language.h>\n"
@@ -170,7 +170,8 @@ static int xl6IrCgenEmitIndexedModule(XL6_Output* out, const XL6_IrModule* modul
          !xl6IrCgenEmitDynamicMethodRuntime(out, module, diags) ) return 0;
     if ( !xl6IrCgenEmitModuleDefinitions(
             out, module, &needs, options, diags) ) return 0;
-    if ( !xl6IrCgenEmitModuleOwnershipTrace(out, module, &needs) ) return 0;
+    if ((!options || !options->emitStaticLibrary) &&
+        !xl6IrCgenEmitModuleOwnershipTrace(out, module, &needs)) return 0;
     if (!xl6IrCgenCompiledPackageDefinitions(out,module,needs.needsXlangRuntime,
             options && options->emitMainWrapper,diags)) return 0;
     if ( !xl6IrCgenEmitSyntheticScriptEntry(out, module,

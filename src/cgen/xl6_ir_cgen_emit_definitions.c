@@ -417,7 +417,8 @@ static int xl6IrCgenEmitModuleDefinitions(
     if ( !xl6IrCgenEmitModuleEntry(out, module, diags) ) return 0;
     if ( !xl6IrCgenEmitExportCallbackAdapters(out, module, diags) ) return 0;
     for ( i = 0; i < module->exportCount; ++i ) {
-        if ( !xl6IrCgenEmitExport(out, module, &module->exports[i], diags) ) return 0;
+        if (!xl6IrCgenEmitExport(out, module, &module->exports[i],
+                                  options && options->emitStaticLibrary, diags)) return 0;
     }
     return !xl6OutputHasFailed(out);
 }

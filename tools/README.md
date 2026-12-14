@@ -1380,3 +1380,7 @@ released TCC core and TCC-generated machine code are not sanitizer-instrumented.
 - `check_builtin_catalog.py --root . --out <fresh-directory> --cc <compiler> --pack-tool <packer>` verifies indexed VFS catalog reads, aliases, NUL bytes, cache eviction, seeking and two generations of nested serialization. Catalog v3 changes internal storage only; public read APIs retain their signatures.
 
 `precompile_builtin.py --native-cc <gcc>` uses ordinary Linux ELF with `-O2 -fPIC`, records the native compiler/system headers in cache identities, and keeps TCC preprocessing and linking. Windows rejects this option and retains its TCC ELF producer. Release size/performance results and their limits are documented in [O2 delivery optimization](../docs/delivery-size-o2-20261030.md).
+
+`check_xlang_static_archive.py --xl <candidate-xl> --out <fresh-dir>` 验证 xlang 静态库和 GCC 二进制输入的跨包混编，执行 JIT 与 AOT 消费程序，并检查构建输入回执、纯 LTO 和 thin archive 诊断。
+
+`check_xlang_project_gc.py --xl <candidate-xl> --out <fresh-dir>` 验证静态库默认分节、跨 xlang 与 GCC 归档和对象的链接裁剪、项目配置与命令行、共享库导出以及最终产物执行。

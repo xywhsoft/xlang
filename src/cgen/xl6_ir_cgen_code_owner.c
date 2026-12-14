@@ -35,7 +35,8 @@ static void xl6IrCgenEmitCodeOwnerDeclaration(XL6_Output* out)
 #undef XL6_IR_STRINGIFY
 #undef XL6_IR_STRINGIFY_RAW
 
-static void xl6IrCgenEmitCodeOwnerBinding(XL6_Output* out, const XL6_IrModule* module)
+static void xl6IrCgenEmitCodeOwnerBinding(XL6_Output* out, const XL6_IrModule* module,
+                                           bool staticLibrary)
 {
     if (module->abi.codeOwnerAbi != XL6_IR_MODULE_CODE_OWNER_BIND_BEFORE_INIT) return;
     xl6IrCgenEmitCodeOwnerDeclaration(out);
@@ -43,7 +44,9 @@ static void xl6IrCgenEmitCodeOwnerBinding(XL6_Output* out, const XL6_IrModule* m
         "static XL6_CodeOwnerImageV1 xlir_code_owner_image = {{{0}, 0x584C36434F574E31ULL, NULL}, 0, NULL, NULL};\n"
         "#define xlir_code_owner_graph xlir_code_owner_image.graph\n"
         "#define xlir_code_owner xlir_code_owner_graph.base\n"
-        "static int xlir_code_owner_sealed = 0;\n"
+        "static int xlir_code_owner_sealed = 0;\n", out);
+    if (staticLibrary) return;
+    xl6OutputPuts(
         "/* Serialized host binding before any initialization or exported call.\n"
         " * Unbound artifacts require externally resident code. Never replace a\n"
         " * bound capability, including after failed init or a unit/init cycle. */\n"

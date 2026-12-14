@@ -203,6 +203,10 @@ ST_FUNC int tcc_load_coff_object(TCCState *s1, int fd, unsigned long file_offset
         primary[i] = 1;
         names[i] = coff_name(raw, strings, strings_size, 0);
         if (!names[i]) goto done;
+        if (!strcmp(names[i], "__gnu_lto_slim")) {
+            error = "GCC LTO-only object has no native code; rebuild with -fno-lto";
+            goto done;
+        }
         if (storage == 3 && section > 0 && aux && !coff_u16(raw + 14)) {
             const unsigned char *info = raw + 18;
             sections[section].selection = info[14];

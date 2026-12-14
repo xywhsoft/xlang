@@ -22,6 +22,8 @@ typedef struct XL6_IrCgenOptions {
     /* Standalone source executable whose native dependencies are visible to
      * the compiler. Host and mixed artifacts retain the public xlValue ABI. */
     bool exactExecutableNativeModules;
+    /* Native archive with no host module entry or persistent module state. */
+    bool emitStaticLibrary;
 } XL6_IrCgenOptions;
 typedef struct XL6_IrCgenEntryContractV1 {
     size_t size;
@@ -77,5 +79,7 @@ int xl6IrCgenEmitHeaderWithBindings(XL6_Output* out, const XL6_IrModule* module,
     XL6_IrCgenHeaderBindingVisitor visitor, void* context);
 int xl6IrCgenEmitHeader(XL6_Output* out, const XL6_IrModule* module,
                         const char* guardName, XL6_DiagList* diags);
+int xl6IrCgenEmitStaticHeader(XL6_Output* out, const XL6_IrModule* module,
+                              const char* guardName, XL6_DiagList* diags);
 
 #endif

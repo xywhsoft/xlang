@@ -205,7 +205,8 @@ static void xl6IrCgenEmitHeaderOpaqueDeclarations(
 static int xl6IrCgenEmitHeaderBody(
     XL6_Output* out, const XL6_IrModule* module, const char* guardName, XL6_DiagList* diags,
     XL6_IrCgenHeaderBindingVisitor visitor, void* context,
-    const XL6_IrCgenPlan* prepared, int nativeContract)
+    const XL6_IrCgenPlan* prepared, int nativeContract,
+    bool staticLibrary)
 {
     XL6_IrCgenHeaderOpaqueNeeds opaqueNeeds = {0};
     unsigned char* publicTypes = NULL;
@@ -240,13 +241,13 @@ static int xl6IrCgenEmitHeaderBody(
     xl6OutputPuts("\n", out);
     xl6IrCgenEmitHeaderOpaqueDeclarations(out, &opaqueNeeds);
     xl6OutputPuts("#ifdef __cplusplus\nextern \"C\" {\n#endif\n\n", out);
-    xl6OutputPuts(
+    if (!staticLibrary) xl6OutputPuts(
         "#if defined(_WIN32) && (defined(XL6_USE_SHARED) || defined(XL6_BUILD_SHARED))\n"
         "/* Terminal DLL retirement: quiesce callers and release external resources first.\n"
         " * Failure forbids unload; after retirement only this retry entry is valid. */\n"
         "XLIR_C_API int xl_script_runtime_retire_checked(void);\n"
         "#endif\n\n", out);
-    if (module->abi.codeOwnerAbi == XL6_IR_MODULE_CODE_OWNER_BIND_BEFORE_INIT) {
+    if (!staticLibrary && module->abi.codeOwnerAbi == XL6_IR_MODULE_CODE_OWNER_BIND_BEFORE_INIT) {
         xl6IrCgenEmitCodeOwnerDeclaration(out);
         xl6OutputPuts("/* Optional, once before any entry; host serializes binding and initialization. */\n"
             "XLIR_C_API int xl_script_bind_code_owner(const XL6_CodeOwner*);\n\n", out);
@@ -373,7 +374,7 @@ int xl6IrCgenEmitHeaderWithBindings(
     XL6_Output* out, const XL6_IrModule* module, const char* guardName, XL6_DiagList* diags,
     XL6_IrCgenHeaderBindingVisitor visitor, void* context)
 {
-    return xl6IrCgenEmitHeaderBody(out, module, guardName, diags, visitor, context, NULL, 0);
+    return xl6IrCgenEmitHeaderBody(out, module, guardName, diags, visitor, context, NULL, 0, false);
 }
 
 int xl6IrCgenEmitHeader(XL6_Output* out, const XL6_IrModule* module,
@@ -386,11 +387,17 @@ int xl6IrCgenEmitPreparedNativeHeader(XL6_Output* out, const XL6_IrCgenPlan* pla
     const char* guardName, XL6_DiagList* diags)
 {
     return plan && xl6IrCgenEmitHeaderBody(out, plan->module, guardName, diags,
-        NULL, NULL, plan, 1);
+        NULL, NULL, plan, 1, false);
 }
 
 int xl6IrCgenEmitNativeContractHeader(XL6_Output* out, const XL6_IrModule* module,
     const char* guardName, XL6_DiagList* diags)
 {
-    return xl6IrCgenEmitHeaderBody(out, module, guardName, diags, NULL, NULL, NULL, 1);
+    return xl6IrCgenEmitHeaderBody(out, module, guardName, diags, NULL, NULL, NULL, 1, false);
+}
+
+int xl6IrCgenEmitStaticHeader(XL6_Output* out, const XL6_IrModule* module,
+    const char* guardName, XL6_DiagList* diags)
+{
+    return xl6IrCgenEmitHeaderBody(out, module, guardName, diags, NULL, NULL, NULL, 0, true);
 }

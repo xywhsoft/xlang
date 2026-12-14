@@ -878,6 +878,7 @@ static int xlVisitDefaultTccApiSymbols(XL_ApiSymbolVisit visit, void* user)
          !visit(user, "xlcSetSaveTemps", (const void*)xlcSetSaveTemps) ||
          !visit(user, "xlcSetBackend", (const void*)xlcSetBackend) ||
          !visit(user, "xlcSetNativeLinkage", (const void*)xlcSetNativeLinkage) ||
+         !visit(user, "xlcSetGcSections", (const void*)xlcSetGcSections) ||
          !visit(user, "xlcAddIncludePath", (const void*)xlcAddIncludePath) ||
          !visit(user, "xlcAddLibraryPath", (const void*)xlcAddLibraryPath) ||
          !visit(user, "xlcAddLinkLibrary", (const void*)xlcAddLinkLibrary) ||
@@ -911,7 +912,8 @@ static int xlVisitDefaultTccApiSymbols(XL_ApiSymbolVisit visit, void* user)
          !visit(user, "xlcGetLastError", (const void*)xlcGetLastError) ||
          !visit(user, "xlcClearLastError", (const void*)xlcClearLastError) ||
          !visit(user, "xlcGetLastExitCode", (const void*)xlcGetLastExitCode) ||
-         !visit(user, "xlcEmitSharedLibrary", (const void*)xlcEmitSharedLibrary) ) {
+         !visit(user, "xlcEmitSharedLibrary", (const void*)xlcEmitSharedLibrary) ||
+         !visit(user, "xlcEmitStaticLibrary", (const void*)xlcEmitStaticLibrary) ) {
         return 0;
     }
 #endif

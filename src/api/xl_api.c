@@ -160,6 +160,7 @@ struct XL_Context {
     XL6_BuildInputs* buildInputs; /* Borrowed from an XLC context. */
     XL6_CompiledPackageSet compiledPackages;
     int nativeLinkage; /* XLC_NativeLinkage; auto is target-dependent. */
+    int gcSections; /* Opt-in for final AOT links. */
 };
 
 
@@ -197,6 +198,7 @@ XL_API int xlcSetSaveTemps(XLC_Context* ctx, int enabled);
 XL_API int xlcSetAotXrtCompiler(XLC_Context* ctx, const char* compiler, const char* support);
 XL_API int xlcSetBackend(XLC_Context* ctx, XLC_Backend backend);
 XL_API int xlcSetNativeLinkage(XLC_Context* ctx, XLC_NativeLinkage linkage);
+XL_API int xlcSetGcSections(XLC_Context* ctx, int enabled);
 XL_API int xlcAddIncludePath(XLC_Context* ctx, const char* path);
 XL_API int xlcAddLibraryPath(XLC_Context* ctx, const char* path);
 XL_API int xlcAddLinkLibrary(XLC_Context* ctx, const char* nameOrPath);
@@ -230,6 +232,8 @@ XL_API int xlcEmitAbi(XLC_Context* ctx, const char* outputPath, int jsonOutput);
 XL_API int xlcEmitExe(XLC_Context* ctx, const char* outputExe);
 XL_API int xlcEmitDebugExe(XLC_Context* ctx, const char* outputExe, const char* debugSourcePath);
 XL_API int xlcEmitSharedLibrary(XLC_Context* ctx, const char* outputDll);
+XL_API int xlcEmitStaticLibrary(XLC_Context* ctx, const char* outputArchive,
+                                const char* outputHeader, const char* guardName);
 XL_API XL_Context* xlcRuntimeContext(XLC_Context* ctx);
 XL_API XL_Module* xlcRelocateModule(XLC_Context* ctx);
 XL_API int xlcRun(XLC_Context* ctx, int argc, char** argv);
@@ -1082,8 +1086,21 @@ _Static_assert(XL6_NATIVE_LINK_FUNCTION_SECTIONS == TCC_NATIVE_LINK_FUNCTION_SEC
     XL6_NATIVE_LINK_GC_SECTIONS == TCC_NATIVE_LINK_GC_SECTIONS &&
     XL6_NATIVE_LINK_PRINT_GC_SECTIONS == TCC_NATIVE_LINK_PRINT_GC_SECTIONS,
     "package native link requirements must match the provider capability ABI");
-static int xlVisitPackageNativeLink(const XL6_CompileUnit* unit,
-    XL_CEnvVisit visit, void* user)
+static unsigned int xlNativeLinkFlags(const XL_Context* ctx, const XL6_CompileUnit* unit,
+    int outputType)
+{
+    const unsigned int separateSections = XL6_NATIVE_LINK_FUNCTION_SECTIONS |
+                                          XL6_NATIVE_LINK_DATA_SECTIONS;
+    unsigned int flags = unit ? unit->importDeps.nativeLinkFlags : 0;
+    if (outputType == TCC_OUTPUT_OBJ)
+        return (flags & ~(XL6_NATIVE_LINK_GC_SECTIONS | XL6_NATIVE_LINK_PRINT_GC_SECTIONS)) |
+               separateSections;
+    if (ctx && ctx->gcSections && (outputType == TCC_OUTPUT_EXE || outputType == TCC_OUTPUT_DLL))
+        flags |= separateSections | XL6_NATIVE_LINK_GC_SECTIONS;
+    return flags;
+}
+
+static int xlVisitNativeLink(unsigned int flags, XL_CEnvVisit visit, void* user)
 {
     static const struct { unsigned int flag; const char* option; } options[] = {
         {XL6_NATIVE_LINK_FUNCTION_SECTIONS, "-ffunction-sections"},
@@ -1091,7 +1108,6 @@ static int xlVisitPackageNativeLink(const XL6_CompileUnit* unit,
         {XL6_NATIVE_LINK_GC_SECTIONS, "-Wl,--gc-sections"},
         {XL6_NATIVE_LINK_PRINT_GC_SECTIONS, "-Wl,--print-gc-sections"}
     };
-    unsigned int flags = unit ? unit->importDeps.nativeLinkFlags : 0;
     if (flags && !visit(user, "define", "XL6_NATIVE_LINK_SCHEMA", "1", 1)) return 0;
     for (size_t i = 0; i < sizeof(options) / sizeof(options[0]); ++i)
         if ((flags & options[i].flag) && !visit(user, "options", options[i].option, NULL, 1))
@@ -1241,8 +1257,10 @@ static int xlConfigureTccStateEnvironment(XL_Context* ctx, TCCState* s, int outp
         }
     }
     (void)xl__tcc.tcc_add_library_path(s, tccLibSearchPath);
-    xlAddDefaultTccRuntime(s, ctx, outputType);
-    xlAddDefaultTccLinkLibraries(s);
+    if (outputType != TCC_OUTPUT_OBJ) {
+        xlAddDefaultTccRuntime(s, ctx, outputType);
+        xlAddDefaultTccLinkLibraries(s);
+    }
     if (!xlVisitContextCIncludes(ctx, xlTccCEnvVisit, s)) return 0;
     for ( i = 0; ctx != NULL && i < ctx->libraryPaths.count; ++i ) {
         if ( xl__tcc.tcc_add_library_path(s, ctx->libraryPaths.items[i]) != 0 ) {
@@ -1525,11 +1543,13 @@ static int xlAddDependenciesWithDefinitions(XL_Context* ctx, TCCState* s,
         const char* value = ctx->linkLibraries.items[i];
         if ( xlTextLooksLikePath(value) ) {
             if ( xl__tcc.tcc_add_file(s, value) != 0 ) {
-                xlSetError2(ctx, "cannot add link file", value);
+                if (ctx->lastError == NULL)
+                    xlSetError2(ctx, "cannot add link file", value);
                 return 0;
             }
         } else if ( xl__tcc.tcc_add_library(s, value) != 0 ) {
-            xlSetError2(ctx, "cannot add link library", value);
+            if (ctx->lastError == NULL)
+                xlSetError2(ctx, "cannot add link library", value);
             return 0;
         }
     }
@@ -1578,7 +1598,7 @@ static int xlAddDependenciesToTcc(XL_Context* ctx, TCCState* s, const XL6_Compil
 
 #if XL_ENABLE_EXE_COMPILER
 static int xlEmitUnitHeaderToFile(XL_Context* ctx, XL6_CompileUnit* unit,
-                                  const char* outputPath, const char* guardName);
+                                  const char* outputPath, const char* guardName, bool staticLibrary);
 #endif
 
 static char* xlJoinTempFilePath(XL_Context* ctx, const char* fileName)
@@ -2530,16 +2550,20 @@ static int xlVisitNativeSources(XL_Context* ctx, XL_CEnvVisit visit, void* user,
     }
     return 1;
 }
-static int xlTccPrepareNativeSources(XL_Context* ctx, TCCState* state,
-    const XL6_CompileUnit* unit, const XL_StringList* cSourceFiles)
+static int xlTccApplyNativeLink(XL_Context* ctx, TCCState* state, unsigned int flags)
 {
-    unsigned int flags = unit ? unit->importDeps.nativeLinkFlags : 0;
     if (flags && (!xl__tcc.tcc_native_link_features ||
         (xl__tcc.tcc_native_link_features() & flags) != flags)) {
-        xlSetError(ctx, "selected TCC provider cannot satisfy the package nativeLink requirements");
+        xlSetError(ctx, "selected TCC provider cannot satisfy nativeLink requirements");
         return 0;
     }
-    return state != NULL && xlVisitPackageNativeLink(unit, xlTccCEnvVisit, state) &&
+    return xlVisitNativeLink(flags, xlTccCEnvVisit, state);
+}
+
+static int xlTccPrepareNativeSources(XL_Context* ctx, TCCState* state,
+    const XL6_CompileUnit* unit, const XL_StringList* cSourceFiles, int outputType)
+{
+    return state && xlTccApplyNativeLink(ctx, state, xlNativeLinkFlags(ctx, unit, outputType)) &&
         xlVisitNativeSources(ctx, xlTccCEnvVisit, state, unit, cSourceFiles);
 }
 
@@ -2788,7 +2812,7 @@ static int xlCompileUnitToExternalOutputWithC(
     if ( s == NULL ) {
         goto cleanup;
     }
-    if ( !xlTccPrepareNativeSources(ctx, s, unit, cSourceFiles) ) {
+    if ( !xlTccPrepareNativeSources(ctx, s, unit, cSourceFiles, outputType) ) {
         goto cleanup;
     }
     if ( !xlTccCompileSourceText(ctx, s, XL_TCC_VFS_RUNTIME_C,
@@ -2985,6 +3009,111 @@ static int xlCompileUnitHasUserExecutableEntry(XL_Context* ctx, XL6_CompileUnit*
         }
     }
     return 0;
+}
+
+static int xlEmitStaticArchive(XL_Context* ctx, TCCState* state, const char* outputPath)
+{
+    char* parent = xrtPathParent(outputPath);
+    char* staging = xrtDirTemp(parent && *parent ? parent : ".", ".xl-static-", NULL);
+    char* temporary = staging ? xrtPathJoin(staging, "library.a") : NULL;
+    int ok = temporary && xl6BuildInputOutputValid(outputPath) &&
+             xl__tcc.tcc_output_file(state, temporary) == 0 &&
+             xl6BuildInputOutputValid(outputPath) &&
+             xrtPathRename(temporary, outputPath, true);
+    if (!ok && ctx->lastError == NULL)
+        xlSetError2(ctx, "cannot write static library", outputPath);
+    if (temporary && !ok) xrtFileDelete(temporary);
+    if (staging) xrtDirRemove(staging);
+    xrtFree(temporary);
+    xrtFree(staging);
+    xrtFree(parent);
+    return ok;
+}
+
+static int xlCompileUnitToStaticLibraryWithC(
+    XL_Context* ctx, XL6_CompileUnit* unit, const char* outputPath,
+    const XL_StringList* cSourceFiles)
+{
+    XL6_IrCgenOptions options = {0};
+    TCCState* state = NULL;
+    char* generated = NULL;
+    int ok = 0;
+    size_t i;
+
+    options.emitStaticLibrary = true;
+
+    const char* suffix = outputPath ? strrchr(outputPath, '.') : NULL;
+    if (!suffix || strcmp(suffix, ".a")) {
+        xlSetError(ctx, "static library output path must end in .a");
+        return 0;
+    }
+    if (ctx->gcSections) {
+        xlSetError(ctx, "section GC requires a final link");
+        return 0;
+    }
+    if (xlCompileUnitHasExecutableEntry(ctx, unit) != 0) {
+        xlSetError(ctx, "static library cannot contain xlang main or top-level executable statements");
+        return 0;
+    }
+    if (ctx->resourceFiles.count || ctx->linkLibraries.count || ctx->loadedLibraryCount) {
+        xlSetError(ctx, "static library inputs use source files; declare binary dependencies in the consumer package links");
+        return 0;
+    }
+    if (unit->importDeps.features & XL6_IMPORT_FEATURE_COMPILED_PACKAGE_CONSUMER) {
+        xlSetError(ctx, "compiled package addresses are process-local and cannot be emitted into a static library");
+        return 0;
+    }
+    if (!xlEnsureUnitXlirLowered(ctx, unit)) return 0;
+    if (!unit->ir.exportCount) {
+        xlSetError(ctx, "static library requires an explicit xlang C ABI function export");
+        return 0;
+    }
+    if (unit->ir.classLayoutCount || unit->ir.closureTargetCount ||
+        unit->ir.generatorMachineCount || unit->ir.abi.finalizerCleanupCount ||
+        unit->ir.abi.continuationAbi != XL6_IR_MODULE_CONTINUATION_NONE ||
+        unit->ir.abi.executionOwnershipAbi != XL6_IR_MODULE_EXECUTION_OWNERSHIP_NONE ||
+        unit->ir.abi.readBoundaryAbi != XL6_IR_MODULE_READ_BOUNDARY_NONE) {
+        xlSetError(ctx, "static library requires a stateless C ABI fragment without a language module lifetime");
+        return 0;
+    }
+    for (i = 0; i < unit->ir.storageCount; ++i) {
+        if (unit->ir.storages[i].kind == XL6_IR_STORAGE_GLOBAL) {
+            xlSetError(ctx, "static library cannot contain xlang global storage");
+            return 0;
+        }
+    }
+    for (i = 0; i < unit->ir.exportCount; ++i) {
+        const XL6_IrExport* exported = &unit->ir.exports[i];
+        for (size_t parameter = 0; parameter < exported->parameterCount; ++parameter) {
+            if (xl6IrExportValueAbiIsCallback(exported->parameterValueAbis[parameter])) {
+                xlSetError(ctx, "static library C ABI exports cannot retain a language callback");
+                return 0;
+            }
+        }
+    }
+
+    xlTccDynamicVfsClear();
+    if (!xlCgenToMemory(ctx, unit, &generated, &options) ||
+        !xlSaveTempTextByName(ctx, "module.c", generated))
+        goto cleanup;
+    state = xlCreateTccState(ctx, TCC_OUTPUT_OBJ);
+    if (state == NULL) goto cleanup;
+    if (xl__tcc.tcc_set_options(state, "-Wl,--oformat=archive") != 0) {
+        if (ctx->lastError == NULL)
+            xlSetError(ctx, "selected TCC provider cannot emit a static library");
+        goto cleanup;
+    }
+    if (!xlTccPrepareNativeSources(ctx, state, unit, cSourceFiles, TCC_OUTPUT_OBJ) ||
+        !xlTccCompileGeneratedModule(ctx, state, generated) ||
+        !xlCompileUnitCSourceFiles(ctx, state, unit, cSourceFiles, NULL))
+        goto cleanup;
+    ok = xlEmitStaticArchive(ctx, state, outputPath);
+
+cleanup:
+    if (state) xl__tcc.tcc_delete(state);
+    xrtFree(generated);
+    xlTccDynamicVfsClear();
+    return ok;
 }
 
 static int xlCompileUnitToSharedLibraryWithC(
@@ -3859,7 +3988,7 @@ static XL_Module* xlCompileUnitToModuleWithC(
     if ( s == NULL ) {
         goto cleanup;
     }
-    if ( !xlTccPrepareNativeSources(ctx, s, unit, cSourceFiles) ) {
+    if ( !xlTccPrepareNativeSources(ctx, s, unit, cSourceFiles, TCC_OUTPUT_MEMORY) ) {
         goto cleanup;
     }
     if ( !xlTccCompileGeneratedModule(ctx, s, cText) ) {
@@ -4287,7 +4416,7 @@ static int xlEmitUnitDebugCToFile(XL_Context* ctx, XL6_CompileUnit* unit, const 
 }
 
 static int xlEmitUnitHeaderToFile(XL_Context* ctx, XL6_CompileUnit* unit,
-                                  const char* outputPath, const char* guardName)
+                                  const char* outputPath, const char* guardName, bool staticLibrary)
 {
     XL6_Output out;
     int ok;
@@ -4306,9 +4435,9 @@ static int xlEmitUnitHeaderToFile(XL_Context* ctx, XL6_CompileUnit* unit,
         xlSetError2(ctx, "cannot open header output", outputPath);
         return 0;
     }
-    ok = xl6IrCgenEmitHeader(&out, &unit->ir,
-                             guardName != NULL && guardName[0] != '\0' ? guardName : "XL6_GENERATED_HEADER_H",
-                             &unit->parse.diags);
+    if (guardName == NULL || guardName[0] == '\0') guardName = "XL6_GENERATED_HEADER_H";
+    ok = staticLibrary ? xl6IrCgenEmitStaticHeader(&out, &unit->ir, guardName, &unit->parse.diags) :
+                         xl6IrCgenEmitHeader(&out, &unit->ir, guardName, &unit->parse.diags);
     if ( xl6OutputHasFailed(&out) ) {
         xlSetError2(ctx, "cannot write header output", xl6OutputError(&out));
         ok = 0;
@@ -5331,6 +5460,7 @@ static int xlCompileCSourceFilesToExternalOutput(
     if(!xlBeginBuildInputs(ctx,&previous)) { xlLeaveWorkDir(&cwd); xlApiUnlock(); return 0; }
     s = xlCreateTccState(ctx, outputType);
     ok = s != NULL &&
+         xlTccApplyNativeLink(ctx, s, xlNativeLinkFlags(ctx, NULL, outputType)) &&
          xlAddCSourceFilesToTcc(ctx, s, paths, pathCount) &&
          xlAddDependenciesToTcc(ctx, s, NULL) &&
          xlAddResourceFilesToTcc(ctx, s) &&
@@ -5582,6 +5712,15 @@ XL_API int xlcSetNativeLinkage(XLC_Context* ctx, XLC_NativeLinkage linkage)
         xlcClearUnitUnlocked(ctx);
         ctx->runtime->nativeLinkage = (int)linkage;
     }
+    xlApiUnlock();
+    return 1;
+}
+
+XL_API int xlcSetGcSections(XLC_Context* ctx, int enabled)
+{
+    if (!ctx || !ctx->runtime) return 0;
+    xlApiLock();
+    ctx->runtime->gcSections = enabled != 0;
     xlApiUnlock();
     return 1;
 }
@@ -5852,11 +5991,13 @@ static char* xlBuildNativeCEnvironment(XL_Context* ctx, const XL6_CompileUnit* u
     xjsonwriter* writer = NULL;
     char* text = NULL;
     size_t count = 0, total = 0;
+    int outputType = shared ? TCC_OUTPUT_DLL : TCC_OUTPUT_EXE;
+    unsigned int linkFlags = xlNativeLinkFlags(ctx, unit, outputType);
     int ok = root != NULL && operations != NULL && headers != NULL &&
-        xlVisitCOutputKind(shared ? TCC_OUTPUT_DLL : TCC_OUTPUT_EXE, xlCEnvCollect, &collector) &&
+        xlVisitCOutputKind(outputType, xlCEnvCollect, &collector) &&
         xlVisitDefaultCEnvironment(ctx, xlCEnvCollect, &collector, NULL) &&
         xlVisitContextCIncludes(ctx, xlCEnvCollect, &collector) &&
-        xlVisitPackageNativeLink(unit, xlCEnvCollect, &collector) &&
+        xlVisitNativeLink(linkFlags, xlCEnvCollect, &collector) &&
         xlVisitNativeSources(ctx, xlCEnvCollect, &collector, unit, cSources);
 #ifdef XL_STATIC_TCC_VFS
     unsigned int i;
@@ -5911,9 +6052,9 @@ static char* xlBuildNativeCEnvironment(XL_Context* ctx, const XL6_CompileUnit* u
 #endif
 #ifdef XL_STATIC_TCC_VFS
     if (ok) {
-        TCCState* selected = xlCreateTccState(ctx, shared ? TCC_OUTPUT_DLL : TCC_OUTPUT_EXE);
+        TCCState* selected = xlCreateTccState(ctx, outputType);
         TCCXlangRecordLayout layout;
-        ok = selected != NULL && xlTccPrepareNativeSources(ctx, selected, unit, cSources);
+        ok = xlTccPrepareNativeSources(ctx, selected, unit, cSources, outputType);
         if (ok && tcc_xlang_record_layout(selected, &layout)) {
             xvalue* profile = xrtValueObject();
             ok = profile != NULL &&
@@ -5943,7 +6084,7 @@ static char* xlBuildNativeCEnvironment(XL_Context* ctx, const XL6_CompileUnit* u
 #endif
         )) && xrtValueObjectSet(root, xrtStrView("operations"), operations) &&
         xrtValueObjectSet(root, xrtStrView("builtinHeaders"), headers) &&
-        xlCSourceGroupReport(root, unit);
+        xlCSourceGroupReport(root, unit, linkFlags);
     if (ok) {
         xrtJsonWriteConfigInit(&config); config.MaxOutputBytes = 64u * 1024u * 1024u;
         writer = xrtJsonWriterCreate(&config);
@@ -6348,7 +6489,7 @@ XL_API int xlcEmitHeader(XLC_Context* ctx, const char* outputPath, const char* g
         return 0;
     }
     ok = xlcCompileTargetUnlocked(ctx, 1) && xlEmitUnitHeaderToFile(
-        ctx->runtime, &ctx->unit, outputPath, guardName);
+        ctx->runtime, &ctx->unit, outputPath, guardName, false);
     xlLeaveWorkDir(&cwd);
     xlApiUnlock();
     return ok;
@@ -6458,6 +6599,45 @@ XL_API int xlcEmitSharedLibrary(XLC_Context* ctx, const char* outputDll)
     ok = xlcCompileTargetUnlocked(ctx, 1) && xlCompileUnitToSharedLibraryWithC(
         ctx->runtime, &ctx->unit, outputDll, &ctx->cSourceFiles);
     ok=xlEndBuildInputs(ctx->runtime,previous,ok,outputDll);
+    xlLeaveWorkDir(&cwd);
+    xlApiUnlock();
+    return ok;
+}
+
+XL_API int xlcEmitStaticLibrary(XLC_Context* ctx, const char* outputArchive,
+                                const char* outputHeader, const char* guardName)
+{
+    XL_CwdScope cwd;
+    XL6_BuildInputs* previous;
+    int ok;
+
+    if (ctx == NULL || ctx->runtime == NULL) return 0;
+    xlApiLock();
+    xlClearLastErrorUnlocked(ctx->runtime);
+    if (!xlEnterWorkDir(ctx->runtime, &cwd)) {
+        xlApiUnlock();
+        return 0;
+    }
+    if (!xlBeginBuildInputs(ctx->runtime, &previous)) {
+        xlLeaveWorkDir(&cwd);
+        xlApiUnlock();
+        return 0;
+    }
+    if (outputHeader != NULL) {
+        const char* suffix = strrchr(outputHeader, '.');
+        if (!suffix || strcmp(suffix, ".h")) {
+            xlSetError(ctx->runtime, "static library header path must end in .h");
+            ok = 0;
+            goto done;
+        }
+    }
+    ok = xlcCompileTargetUnlocked(ctx, 1) &&
+         xlCompileUnitToStaticLibraryWithC(ctx->runtime, &ctx->unit, outputArchive,
+                                          &ctx->cSourceFiles);
+    if (ok && outputHeader != NULL)
+        ok = xlEmitUnitHeaderToFile(ctx->runtime, &ctx->unit, outputHeader, guardName, true);
+done:
+    ok = xlEndBuildInputs(ctx->runtime, previous, ok, outputArchive);
     xlLeaveWorkDir(&cwd);
     xlApiUnlock();
     return ok;

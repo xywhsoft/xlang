@@ -58,3 +58,55 @@ module retains TinyCC's conservative public-symbol behavior unless its caller
 explicitly supplies link roots. Code not exported or reachable is not promised
 to remain available through ad hoc raw-symbol lookup in an opt-in trimmed
 language module.
+
+## Selecting GC for a final build
+
+`xl build app.xl --gc-sections -o app.exe` enables function and data sections
+for C compiled by xlang and section GC for the final link. The same flag works
+with C entries and shared outputs. An `.xlp` can set the top-level boolean
+`"gcSections": true`. The CLI flag also enables GC when that field is omitted
+or false. Either setting is combined with the imported packages' requirements.
+
+Compile GCC input objects with `-ffunction-sections -fdata-sections` before
+linking or adding them to an archive. The final link can discard unused
+independent sections from explicit objects and selected archive members.
+Entrypoints, reachable relocations, exported interfaces, and initialization
+records retain their normal linker rules.
+
+## Building an xlang static library
+
+`xl build producer.xl --static -o native/libproducer.a --emit-header native/producer.h`
+builds a relocatable archive exposing the producer's explicit C ABI exports.
+Functions and data use separate sections by default, including code from
+positional C helpers. The final consumer controls GC. A request to apply GC
+while producing the archive reports a final-link requirement.
+The optional header describes that ABI. The package supplies xlang `export
+extern` declarations in `artifact.xlSources` and lists its archive and any
+required GCC objects or archives in `links`. Consumers use the ordinary package
+import. Put a provider archive after the input that references it.
+
+The archive contains the xlang fragment and any positional C helper sources.
+The xlang fragment must be stateless and expose at least one explicit C ABI
+function export. Executable entry points, xlang global storage and host-managed
+module lifetimes are rejected. The final executable or JIT link resolves
+native references with a compatible target and C ABI. Windows members use
+TCC's relocatable ELF representation with the Windows calling convention. The
+final TCC link consumes them alongside native AMD64 COFF inputs.
+
+Set `artifact.runtimeSymbols` to the resident runtime requirements of the
+archive. The checked C exports in the scalar fixture use
+`["xl6CodeLeaseAcquireScoped", "xl6ForeignCallBegin"]`. Declare additional
+resident symbols and `artifact.xrtModules` for the producer's XRT dependencies.
+The final link selects one implementation of those components. The package
+interface describes the exported C ABI. Ordinary xlang type and generic
+interfaces still require xlang declarations or a separately registered
+compiled host package.
+
+`python tools/check_xlang_static_archive.py --xl <candidate-xl> --out <fresh-dir>`
+checks package import, mixed GCC objects and archives, JIT and AOT execution,
+and diagnostics for unsupported archive inputs.
+
+An indexed archive member must supply the symbol advertised by the archive
+index. Pure GCC LTO inputs need native code produced with `-fno-lto`. A fat
+object can supply its existing native code. Use `ar rcs` for self-contained
+archives, including when replacing thin archives.

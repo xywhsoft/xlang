@@ -53,6 +53,7 @@ int xlcSetSaveTemps(struct XLC_Context* ctx, int enabled);
 int xlcSetAotXrtCompiler(struct XLC_Context* ctx, const char* compiler, const char* support);
 int xlcSetBackend(struct XLC_Context* ctx, XLC_Backend backend);
 int xlcSetNativeLinkage(struct XLC_Context* ctx, XLC_NativeLinkage linkage);
+int xlcSetGcSections(struct XLC_Context* ctx, int enabled);
 int xlcAddIncludePath(struct XLC_Context* ctx, const char* path);
 int xlcAddLibraryPath(struct XLC_Context* ctx, const char* path);
 int xlcAddLinkLibrary(struct XLC_Context* ctx, const char* nameOrPath);
@@ -88,6 +89,8 @@ const char* xlcGetLastError(struct XLC_Context* ctx);
 void xlcClearLastError(struct XLC_Context* ctx);
 int xlcGetLastExitCode(struct XLC_Context* ctx);
 int xlcEmitSharedLibrary(struct XLC_Context* ctx, const char* outputDll);
+int xlcEmitStaticLibrary(struct XLC_Context* ctx, const char* outputArchive,
+                         const char* outputHeader, const char* guardName);
 
 typedef TCCState* (*XL_TccNewProc)(void);
 typedef void (*XL_TccDeleteProc)(TCCState* s);

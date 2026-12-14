@@ -1114,11 +1114,15 @@ static int tcc_add_binary(TCCState *s1, int flags, const char *filename, int fd)
     switch (obj_type) {
 
     case AFF_BINTYPE_REL:
-        ret = tcc_load_object_file(s1, fd, 0);
+        ret = tcc_load_object_file(s1, fd, 0, 0);
         break;
 
     case AFF_BINTYPE_AR:
         ret = tcc_load_archive(s1, fd, !(flags & AFF_WHOLE_ARCHIVE));
+        break;
+
+    case AFF_BINTYPE_THIN_AR:
+        ret = tcc_error_noabort("thin archive requires external members; rebuild with ar rcs");
         break;
 
 #if defined TCC_TARGET_UNIX
@@ -1189,7 +1193,7 @@ static int tcc_add_binary(TCCState *s1, int flags, const char *filename, int fd)
 #elif defined TCC_TARGET_PE
     default:
         if (pe_load_file(s1, fd, filename))
-            ret = FILE_NOT_RECOGNIZED;
+            ret = s1->nb_errors == saved_errors ? FILE_NOT_RECOGNIZED : -1;
         break;
 #endif
 
@@ -1524,6 +1528,8 @@ static int tcc_set_linker(TCCState *s, const char *optarg)
                 s->output_format = TCC_OUTPUT_FORMAT_ELF;
             else if (0==strcmp("binary", o.arg))
                 s->output_format = TCC_OUTPUT_FORMAT_BINARY;
+            else if (0==strcmp("archive", o.arg))
+                s->output_format = TCC_OUTPUT_FORMAT_ARCHIVE;
 #if defined TCC_TARGET_COFF
             else if (0==strcmp("coff", o.arg))
                 s->output_format = TCC_OUTPUT_FORMAT_COFF;

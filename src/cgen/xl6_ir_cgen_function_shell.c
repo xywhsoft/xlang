@@ -360,7 +360,8 @@ static int xl6IrCgenEmitExportResultRollback(
 }
 
 static int xl6IrCgenEmitExport(
-    XL6_Output* out, const XL6_IrModule* module, const XL6_IrExport* exported, XL6_DiagList* diags)
+    XL6_Output* out, const XL6_IrModule* module, const XL6_IrExport* exported,
+    bool staticLibrary, XL6_DiagList* diags)
 {
     const XL6_IrCallTarget* target = exported != NULL ? xl6IrCallTargetGet(module, exported->symbol) : NULL;
     const char* returnType;
@@ -416,8 +417,9 @@ static int xl6IrCgenEmitExport(
         "    if (xl6CodeLeaseAcquireScoped(xlir_code_owner.size ? &xlir_code_owner : NULL, &code) != XL6_CODE_LEASE_ACQUIRED) {\n"
         "        xl6ErrorScopeCaptureFailure(&entry); goto xlir_export_finish;\n"
         "    }\n"
-        "    xl6CodeScopeEnter(&execution, code); xl6CodeLeaseRelease(code);\n"
-        "    if (!xlir_module_init()) { xl6ErrorScopeCaptureFailure(&entry); goto xlir_export_finish; }\n", out);
+        "    xl6CodeScopeEnter(&execution, code); xl6CodeLeaseRelease(code);\n", out);
+    if (!staticLibrary)
+        xl6OutputPuts("    if (!xlir_module_init()) { xl6ErrorScopeCaptureFailure(&entry); goto xlir_export_finish; }\n", out);
     for ( i = 0; i < exported->parameterCount; ++i )
         if ( xl6IrExportValueAbiIsCallback(exported->parameterValueAbis[i]) )
             xl6OutputPrintf(out,
