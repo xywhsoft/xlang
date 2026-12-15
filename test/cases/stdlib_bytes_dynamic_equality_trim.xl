@@ -1,0 +1,7 @@
+// The function compares dynamic values even when both callers pass bytes.
+// Its equality helper must still be able to traverse a value graph.
+func compare(var first, var second) as bool
+    return first == second
+end
+assert compare(b"A\0B", b"A\0B")
+assert !compare(b"A", b"B")

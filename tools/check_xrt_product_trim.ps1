@@ -548,17 +548,25 @@ $cases = @(
     @{
         Name = "checked_bytes"
         Source = "test\cases\stdlib_checked_bytes_trim.xl"
-        Required = @("XRT_MODULE_VALUE_GRAPH")
-        Forbidden = @("XRUNTIME_MODULE_TYPED_")
+        Required = @("XRT_MODULE_VALUE")
+        Forbidden = @("XRT_MODULE_VALUE_GRAPH", "XRT_MODULE_VALUE_CONTAINER", "XRUNTIME_MODULE_TYPED_")
         RequiredGeneratedC = @("xlir_xvalue_cast_checked(", "*(xvalue**)outValue = xrtValueRetain(source)")
         ForbiddenGeneratedC = @("xlir_string_from_utf8(", "xl6ErrorValueReadRefV1(", "xrtValueGetString(source,", "xrtValueGetInt(source,", "xlir_bytes_view_exact(", "xlir_sequence_index(")
         ExpectedOutput = ""
     },
     @{
+        Name = "bytes_dynamic_equality"
+        Source = "test\cases\stdlib_bytes_dynamic_equality_trim.xl"
+        Required = @("XRT_MODULE_VALUE_GRAPH")
+        RequiredGeneratedC = @("return xrtValueEqual(left, right)")
+        Forbidden = @("XRUNTIME_MODULE_TYPED_")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "nullable_bytes_cast"
         Source = "test\cases\stdlib_nullable_bytes_cast_trim.xl"
-        Required = @("XRT_MODULE_VALUE_GRAPH")
-        Forbidden = @("XRUNTIME_MODULE_TYPED_")
+        Required = @("XRT_MODULE_VALUE", "XRT_MODULE_VALUE_CONTAINER")
+        Forbidden = @("XRT_MODULE_VALUE_GRAPH", "XRUNTIME_MODULE_TYPED_")
         RequiredGeneratedC = @(" = xl6ValueTryBytesV1(v", " = xlir_bytes_length(v")
         ForbiddenGeneratedC = @("xlir_xvalue_project_retain(", "xlir_xvalue_cast_checked(", "xlir_string_from_utf8(", "xlir_bytes_compare(", "xlir_bytes_concat(", "xlir_bytes_at(", "xlir_bytes_set_copy(", "xlir_sequence_index(")
         ExpectedOutput = ""
@@ -843,8 +851,8 @@ $cases = @(
     @{
         Name = "hmac_buffer_digest_mixed"
         Source = "test\cases\stdlib_hmac_buffer_digest_mixed.xl"
-        Required = @("XRT_MODULE_BUFFER", "XRT_MODULE_CRYPTO_HMAC_SHA256")
-        Forbidden = @("XRUNTIME_MODULE_TYPED_")
+        Required = @("XRT_MODULE_BUFFER", "XRT_MODULE_CRYPTO_HMAC_SHA256", "XRT_MODULE_VALUE")
+        Forbidden = @("XRT_MODULE_VALUE_GRAPH", "XRT_MODULE_VALUE_CONTAINER", "XRUNTIME_MODULE_TYPED_")
         RequiredGeneratedC = @("xlir_HmacSha256_digest_span(key, xrtBufferView(", "xrtValueGetBytes(", " = xl6CryptoHmacSha256BufferV1(", " = xl6CryptoHmacSha256BufferSpanV1(")
         ForbiddenGeneratedC = @("xl6BufferHandlePolicyV1Get(", "xl6NativeHandleAccessBeginV1(")
         ExpectedOutput = ""

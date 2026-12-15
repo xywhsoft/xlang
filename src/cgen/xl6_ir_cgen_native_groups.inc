@@ -2,6 +2,7 @@
  * selected public module roots. Mode-dependent groups are handled explicitly
  * by the visitor, using the same operation masks as their C emitters. */
 XL6_IR_CGEN_NATIVE_GROUP(NONE, NULL)
+XL6_IR_CGEN_NATIVE_GROUP(VALUE_CORE, "XRT_MODULE_VALUE")
 XL6_IR_CGEN_NATIVE_GROUP(VALUE, "XRT_MODULE_VALUE_GRAPH")
 XL6_IR_CGEN_NATIVE_GROUP(VALUE_FORMAT, "XRT_MODULE_VALUE_GRAPH", "XRT_MODULE_XLON_WRITE")
 XL6_IR_CGEN_NATIVE_GROUP(WEAK, "XRUNTIME_MODULE_RUNTIME_VALUE_WEAK")
