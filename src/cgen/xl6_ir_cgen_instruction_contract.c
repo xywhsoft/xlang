@@ -25,6 +25,7 @@ typedef struct XL6_IrCgenValueSite {
     unsigned char materialUse:1;
     unsigned char nativeArrayWrite:1;
     unsigned char retainArraySnapshot:1;
+    unsigned char localI64Array:1;
     uint8_t stackArrayIndex;
     uint8_t scalarDepth;
 } XL6_IrCgenValueSite;
@@ -36,6 +37,8 @@ typedef struct XL6_IrCgenArraySlot {
     bool onStack;
     bool elidedScalar;
     bool borrowedCall;
+    bool localI64Array;
+    bool borrowedSnapshot;
 } XL6_IrCgenArraySlot;
 
 typedef struct XL6_IrCgenBorrowSlot {

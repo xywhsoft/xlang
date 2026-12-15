@@ -660,6 +660,47 @@ static bool xl6IrCgenPlanArrayLoop(const XL6_IrModule* module,const XL6_IrFuncti
 
 #include "src/cgen/xl6_ir_cgen_array_write_loop.c"
 
+/* The caller proved the full use set and the checked clone/count/cursor
+ * chain. An empty literal has no partially initialized elements. Its only
+ * owner moves once into the binding. The hidden iteration slots just borrow
+ * that storage until the scalar traversal ends, including on unwind. */
+static void xl6IrCgenPlanLocalI64Array(const XL6_IrModule* module,const XL6_IrFunction* function,
+    const XL6_IrCgenArrayLoop* loop,const XL6_IrInstruction* binding,const XL6_IrInstruction* create)
+{
+    XL6_IrCgenValueIndex* table=xl6IrCgenActiveValues;
+    const XL6_IrInstruction* literal=xl6IrCgenValueDefinition(module,module->operands[binding->firstOperand],NULL);
+    const XL6_IrInstruction* stage=&module->instructions[module->blocks[loop->clone[1].trueTarget-1].firstInstruction];
+    const XL6_IrInstruction* loads[]={literal,loop->clone-1,stage+1,loop->item-2};
+    const XL6_IrStorage* slots[4];
+    if (literal!=binding-2 || table->sites[literal->result].useCount!=2 ||
+        table->sites[literal->result].reassigned || loads[1]->targetSymbol!=binding->targetSymbol ||
+        !xl6IrCgenByteLoopArgs(module,loop->clone,loads[1]->result,0)) return;
+    for (unsigned k=0;k<4;++k) {
+        slots[k]=xl6IrCgenStorageGet(module,loads[k]->targetSymbol);
+        if (loads[k]->kind!=XL6_IR_INSTR_LOAD || !slots[k] || slots[k]->type!=create->type ||
+            table->borrowSlots[slots[k]-module->storages].mayAlias ||
+            xl6IrCgenPrivateArraySlot(module,slots[k])) return;
+    }
+    if (!table->arraySlots) table->arraySlots=calloc(module->storageCount,sizeof(*table->arraySlots));
+    if (!table->arraySlots) return;
+    for (unsigned k=0;k<4;++k) {
+        XL6_IrCgenArraySlot* slot=&table->arraySlots[slots[k]-module->storages];
+        slot->localI64Array=true;
+        slot->borrowedSnapshot=k>=2;
+        table->sites[loads[k]->result].localI64Array=true;
+    }
+    table->sites[create->result].localI64Array=true;
+    table->sites[loop->clone->result].localI64Array=true;
+    for (const XL6_IrInstruction* ins=binding+1;ins<module->instructions+function->firstInstruction+function->instructionCount;++ins) {
+        if (ins->targetSymbol!=binding->targetSymbol || ins->kind!=XL6_IR_INSTR_LOAD) continue;
+        XL6_IrCgenValueSite* site=&table->sites[ins->result];
+        site->localI64Array=true;
+        const XL6_IrInstruction* use=&module->instructions[site->firstUse-1];
+        if (use->runtimeOp==XL6_IR_RUNTIME_XVALUE_RETAIN)
+            table->sites[use[2].result].localI64Array=true;
+    }
+}
+
 /* The scalar loop admits no writes. Also prove that the original array
  * never escapes, including to code run by the checked read's safe point. */
 static bool xl6IrCgenCanRetainArraySnapshot(const XL6_IrModule* module,const XL6_IrFunction* function,
@@ -679,7 +720,7 @@ static bool xl6IrCgenCanRetainArraySnapshot(const XL6_IrModule* module,const XL6
         !element->displayName || strcmp(element->displayName,"int")!=0) return false;
 
     const XL6_IrInstruction* binding=NULL;
-    bool populated=false;
+    bool populated=false,local=true;
     size_t end=function->firstInstruction+function->instructionCount;
     for (size_t i=function->firstInstruction;i<end;++i) {
         const XL6_IrInstruction* ins=&module->instructions[i];
@@ -697,9 +738,12 @@ static bool xl6IrCgenCanRetainArraySnapshot(const XL6_IrModule* module,const XL6
         /* Count and verified method temporaries never publish the array.
          * An indexed write must already have passed the native scalar
          * planner. Only the scalar loop itself may hold the snapshot. */
-        if ((use->kind==XL6_IR_INSTR_RUNTIME_CALL && use->runtimeOp==XL6_IR_RUNTIME_XVALUE_COUNT &&
-             xl6IrCgenByteLoopArgs(module,use,ins->result,0)) ||
-            xl6IrCgenPrivateArrayExtent(module,function,ins,use)) continue;
+        if (use->kind==XL6_IR_INSTR_RUNTIME_CALL && use->runtimeOp==XL6_IR_RUNTIME_XVALUE_COUNT &&
+            xl6IrCgenByteLoopArgs(module,use,ins->result,0)) continue;
+        if (xl6IrCgenPrivateArrayExtent(module,function,ins,use)) {
+            if (!table->sites[use->result].borrowedXvalueRetain) local=false;
+            continue;
+        }
         if (use->kind==XL6_IR_INSTR_RUNTIME_CALL && use->runtimeOp==XL6_IR_RUNTIME_XVALUE_ARRAY_SET_I64_NEW &&
             use->result && table->sites[use->result].nativeArrayWrite &&
             module->operands[use->firstOperand]==ins->result) {
@@ -713,11 +757,16 @@ static bool xl6IrCgenCanRetainArraySnapshot(const XL6_IrModule* module,const XL6
             box->operandCount!=1 || table->sites[box->result].reassigned) return false;
         const XL6_IrInstruction* scalar=xl6IrCgenValueDefinition(module,module->operands[box->firstOperand],NULL);
         if (!scalar || scalar->type!=loop->item->type) return false;
+        local=false;
         populated=true;
     }
     if (!binding || !populated) return false;
     const XL6_IrInstruction* create=xl6IrCgenFreshArrayLiteral(module,function,binding);
-    return create && create->type==source->type && xl6IrCgenStackArrayCheckedUses(module,create,2);
+    if (!create || create->type!=source->type || !xl6IrCgenStackArrayCheckedUses(module,create,2)) return false;
+    if (local && table->borrowSlots[source-module->storages].nativeI64Array &&
+        xl6IrTypeGet(&module->types,source->type)->sequenceLayout.elementType==loop->item->type)
+        xl6IrCgenPlanLocalI64Array(module,function,loop,binding,create);
+    return true;
 }
 
 static bool xl6IrCgenNativeI64Array(const XL6_IrModule* module,XL6_IrTypeId id)
@@ -905,22 +954,28 @@ static int xl6IrCgenEmitArrayLoop(XL6_Output* out,const XL6_IrModule* module,
     XL6_IrValueId condition=module->operands[loop->branch->firstOperand];
     unsigned limit=loop->branch[-2].targetSymbol;
     unsigned id=item->result;
-    xl6OutputPuts("#if defined(__x86_64__) && (defined(__TINYC__) || defined(__GNUC__) || defined(__clang__))\n"
-        "    extern const int64_t* xl6ArrayPrivateI64DataV1(const xvalue*,uint64_t,uint64_t,size_t*);\n"
-        "    if (",out);
+    bool local=xl6IrCgenActiveValues->sites[loop->clone->result].localI64Array;
+    xl6OutputPuts("#if defined(__x86_64__) && (defined(__TINYC__) || defined(__GNUC__) || defined(__clang__))\n",out);
+    if (!local) xl6OutputPuts("    extern const int64_t* xl6ArrayPrivateI64DataV1(const xvalue*,uint64_t,uint64_t,size_t*);\n",out);
+    xl6OutputPuts("    if (",out);
     xl6IrCgenPutScalarValue(out,module,condition);
-    xl6OutputPrintf(out," && xrtGetError()==NULL) {\n"
+    if (local) xl6OutputPrintf(out,") {\n"
+        "      const int64_t* array_items=(const int64_t*)xrtTypedArrayConstData(s%u);\n"
+        "      if (array_items) {\n",item[-2].targetSymbol);
+    else xl6OutputPrintf(out," && xrtGetError()==NULL) {\n"
         "      size_t array_count=0;\n"
         "      const int64_t* array_items=xl6ArrayPrivateI64DataV1(s%u,0x%016llXULL,0x%016llXULL,&array_count);\n"
         "      if (xrtGetError()!=NULL) xrtErrorFree(xrtTakeError());\n"
-        "      else if (array_items && (uint64_t)s%u==array_count) {\n"
+        "      else if (array_items && (uint64_t)s%u==array_count) {\n",
+        item[-2].targetSymbol,(unsigned long long)receiver->typeValueId,
+        (unsigned long long)element->typeValueId,limit);
+    xl6OutputPrintf(out,
         "        do {\n"
         "          xlir_jump_if_leaf_cleanup_empty(array_item_%u);\n"
         "          goto b%u;\n"
         "array_item_%u:;\n"
         "          v%u=array_items[(size_t)s%u];\n",
-        item[-2].targetSymbol,(unsigned long long)receiver->typeValueId,
-        (unsigned long long)element->typeValueId,limit,id,(unsigned)loop->branch->trueTarget,
+        id,(unsigned)loop->branch->trueTarget,
         id,id,item[-1].targetSymbol);
     /* Pending cleanup resumes at the original checked read for this ordinal.
      * That read can run user destructors and preserves their failure edge. */
@@ -1089,7 +1144,7 @@ static int xl6IrCgenEmitFunction(
     /* Emit each shared write helper immediately before its first caller.
      * The module initializer has already opened its body and never pins. */
     if (function->kind!=XL6_IR_FUNCTION_MODULE_INIT) {
-        if (writeLocals.indexed && !emitted->indexed) {
+        if (writeLocals.pinnedSet && !emitted->indexed) {
             xl6IrCgenEmitIndexedWriteSupport(out);
             emitted->indexed=true;
         }
@@ -1144,6 +1199,7 @@ static int xl6IrCgenEmitFunction(
             const XL6_IrLocalForeignOwner* owner=xl6IrLocalForeignStorage(&localOwner,i);
             const char* type=owner ? (owner->rawBytes ? "xbytesview"
                 : xl6IrTypeGet(&module->types,physicalType)->cName) : xl6IrCgenType(module,physicalType);
+            if (array && array->localI64Array) type="xtypedarray*";
             if (type==NULL) { free(writes); free(boundedReadBlocks); free(readBlocks); free(localOwner.owners); return xl6IrCgenDiag(diags,module,storage->declaration,"XLIR C emitter does not support local storage ABI"); }
             if ( storage->cellType != XL6_IR_TYPE_INVALID ||
                  xl6IrTypeGet(&module->types, storage->type)->ownershipAbi ==
@@ -1194,6 +1250,7 @@ static int xl6IrCgenEmitFunction(
             const XL6_IrLocalForeignOwner* owner=xl6IrLocalForeignInstruction(&localOwner,i);
             const char* type=owner ? (owner->rawBytes ? "xbytesview"
                 : xl6IrTypeGet(&module->types,instruction->type)->cName) : xl6IrCgenType(module,instruction->type);
+            if (site && site->localI64Array) type="xtypedarray*";
             if (type==NULL) { free(writes); free(boundedReadBlocks); free(readBlocks); free(localOwner.owners); return xl6IrCgenDiag(diags,module,instruction->origin,"XLIR C emitter does not support a value ABI"); }
             if(instruction->kind==XL6_IR_INSTR_RUNTIME_CALL && instruction->runtimeOp==XL6_IR_RUNTIME_NATIVE_SEQUENCE_INDEX)
                 xl6OutputPrintf(out, "    %s v%u={0};\n", type, (unsigned int)instruction->result);

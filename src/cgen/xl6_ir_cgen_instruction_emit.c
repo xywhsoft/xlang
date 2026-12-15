@@ -206,7 +206,7 @@ static const XL6_IrCgenArraySlot* xl6IrCgenPrivateArraySlot(
     const XL6_IrCgenValueIndex* table=xl6IrCgenActiveValues;
     if (!slot || !table || table->module!=module || !table->arraySlots) return NULL;
     const XL6_IrCgenArraySlot* entry=&table->arraySlots[slot-module->storages];
-    return entry->iterator || entry->elidedScalar || entry->borrowedValue ? entry : NULL;
+    return entry->iterator || entry->elidedScalar || entry->borrowedValue || entry->localI64Array ? entry : NULL;
 }
 
 static const XL6_IrInstruction* xl6IrCgenBorrowedXvalueCleanupEnd(
@@ -1241,7 +1241,7 @@ static int xl6IrCgenEmitInstruction(
     if (site && site->stackArrayOp)
         return xl6IrCgenEmitStackArrayValue(out,module,instruction,site);
     if (site && site->retainArraySnapshot) {
-        xl6OutputPrintf(out,"    v%u = xrtValueRetain(v%u);\n",
+        xl6OutputPrintf(out,site->localI64Array ? "    v%u = v%u;\n" : "    v%u = xrtValueRetain(v%u);\n",
             (unsigned)instruction->result,(unsigned)module->operands[instruction->firstOperand]);
         return !xl6OutputHasFailed(out);
     }
@@ -1420,6 +1420,10 @@ static int xl6IrCgenEmitInstruction(
                     if (xl6IrCgenElidedArrayCarrier(module,value)) break;
                     const XL6_IrCgenValueSite* carrier=xl6IrCgenValueSite(module,value);
                     if (carrier && carrier->borrowedXvalueRetain) break;
+                    if (carrier && carrier->localI64Array) {
+                        xl6OutputPrintf(out,"    s%u = v%u;\n",(unsigned)instruction->targetSymbol,(unsigned)value);
+                        break;
+                    }
                     const XL6_IrCgenTextValue* text=xl6IrCgenTextValue(module,value);
                     if (text && text->operation==XL6_TEXT_VALUE_OMIT) break;
                     if (xl6IrCgenForwardedScalar(module,value)) {
@@ -1612,6 +1616,13 @@ static int xl6IrCgenEmitInstruction(
                     module, instruction->targetSymbol);
                 const XL6_IrCgenArraySlot* array=xl6IrCgenPrivateArraySlot(module,storage);
                 if (array && (array->onStack || array->borrowedValue)) break;
+                if (array && array->localI64Array) {
+                    unsigned symbol=storage->symbol;
+                    if (!array->borrowedSnapshot)
+                        xl6OutputPrintf(out,"    { xtypedarray* detached=s%u; s%u=NULL; if (detached) xrtTypedArrayDestroy(detached); }\n",
+                            symbol,symbol);
+                    break;
+                }
                 if (array && !array->source)
                     xl6OutputPrintf(out,"    private_array_cache_%u=NULL;\n",(unsigned)array->iterator);
                 const XL6_IrCgenTextSlot* textSlot=xl6IrCgenTextSlot(module,storage);
@@ -1675,6 +1686,13 @@ static int xl6IrCgenEmitInstruction(
                 break;
             case XL6_IR_INSTR_MOVE:
             case XL6_IR_INSTR_STORAGE_TAKE:
+                if (instruction->kind==XL6_IR_INSTR_MOVE && instruction->operandCount==1) {
+                    const XL6_IrCgenValueSite* moved=xl6IrCgenValueSite(module,module->operands[instruction->firstOperand]);
+                    if (moved && moved->localI64Array) {
+                        xl6OutputPrintf(out,"    s%u = NULL;\n",(unsigned)instruction->targetSymbol);
+                        break;
+                    }
+                }
                 if (instruction->kind==XL6_IR_INSTR_MOVE && instruction->operandCount==1 &&
                     xl6IrCgenElidedArrayCarrier(module,module->operands[instruction->firstOperand])) break;
                 if (!xl6IrCgenEmitMoveInstruction(out, module, instruction, SIZE_MAX, SIZE_MAX,

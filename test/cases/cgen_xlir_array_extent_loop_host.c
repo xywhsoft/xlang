@@ -11,6 +11,35 @@
 
 static unsigned reads, polls, at, drained, clones;
 static bool failRead, failCleanup;
+static xtypedarray* live;
+static unsigned creates, drops, missing;
+static bool watchItems, reading;
+static xtypedarray* create(const xrttype* type)
+{
+    assert(!live && type==xrtTypeInt64());
+    live=xrtTypedArrayCreate(type);
+    if (live) ++creates;
+    return live;
+}
+static void destroy(xtypedarray* array)
+{
+    assert(live && live==array);
+    live=NULL;
+    ++drops;
+    xrtTypedArrayDestroy(array);
+}
+static void* writable(xtypedarray* array)
+{
+    assert(live==array);
+    if (missing==2) xrtSetErrorKind(XERR_ARGUMENT);
+    return missing ? NULL : xrtTypedArrayData(array);
+}
+static const void* readable(const xtypedarray* array)
+{
+    assert(live==array);
+    reading=true;
+    return xrtTypedArrayConstData(array);
+}
 static int64_t observe(int64_t value)
 {
     ++reads;
@@ -22,13 +51,18 @@ static int64_t capacity(const xvalue* array) { return observe(xl6ArrayMethodCapa
 static bool run(void)
 {
     ++drained;
+    if (watchItems) {
+        assert(live && xrtTypedArrayCount(live)==7 && polls==at && reading==(at>7));
+        const int64_t* items=xrtTypedArrayConstData(live);
+        for (unsigned i=0;i<7;++i) assert(items[i]==(i<at ? (int64_t)i+1 : 0));
+    }
     if (failCleanup) xrtSetErrorKind(XERR_ARGUMENT);
     return !failCleanup;
 }
 static XL6_DeferredCleanupV1 work={.Run=run};
 static void poll(void)
 {
-    if (reads && ++polls==at) xl6DeferredCleanupScheduleV1(&work);
+    if ((watchItems ? live!=NULL : reads!=0) && ++polls==at) xl6DeferredCleanupScheduleV1(&work);
 }
 
 static xvalue* snapshot(const xvalue* array)
@@ -40,9 +74,17 @@ static xvalue* snapshot(const xvalue* array)
 #define xl6ValueCloneV1 snapshot
 #define xl6CollectionCountV1 count
 #define xl6ArrayMethodCapacityV1 capacity
+#define xrtTypedArrayCreate create
+#define xrtTypedArrayDestroy destroy
+#define xrtTypedArrayData writable
+#define xrtTypedArrayConstData readable
 #define __atomic_load_n(p,order) (poll(),__atomic_load_n((p),(order)))
 #include "cgen_xlir_array_extent_loop.c"
 #undef __atomic_load_n
+#undef xrtTypedArrayConstData
+#undef xrtTypedArrayData
+#undef xrtTypedArrayDestroy
+#undef xrtTypedArrayCreate
 #undef xl6ArrayMethodCapacityV1
 #undef xl6CollectionCountV1
 #undef xl6ValueCloneV1
@@ -111,6 +153,55 @@ int main(void)
     assert(r.ok && r.value==18 && clones==1);
     r=xlir_fn_10(9);
     assert(r.ok && r.value==9 && clones==2);
+    assert(creates==2 && drops==2 && !live);
+    r=xlir_fn_11(0,0);
+    assert(r.ok && !r.value && creates==3 && drops==3);
+    r=xlir_fn_12(8,-1);
+    assert(r.ok && r.value==46 && creates==4 && drops==4);
+    for (unsigned error=0;error<5;++error) {
+        r=error==0 ? xlir_fn_11(-1,0) : error==1 ? xlir_fn_11(3,4) :
+          error==2 ? xlir_fn_11(0,1) : xlir_fn_12(8,error==3 ? INT64_MIN : 8);
+        assert(!r.ok && !live && xrtErrorKind(xrtGetError())==XERR_RANGE);
+        xrtClearError();
+    }
+    for (missing=1;missing<=2;++missing) {
+        r=xlir_fn_11(7,7);
+        assert(!r.ok && !live && xrtErrorKind(xrtGetError())==(missing==1 ? XERR_STATE : XERR_ARGUMENT));
+        xrtClearError();
+    }
+    missing=0;
+#ifdef xlir_leaf_cleanup_head
+    watchItems=true;
+    for (at=1;at<=14;++at) {
+        for (unsigned fail=0;fail<=1;++fail) {
+            polls=drained=0;
+            reading=false;
+            failCleanup=fail!=0;
+            r=xlir_fn_11(7,7);
+            assert(drained==1 && !live);
+            if (fail) {
+                assert(!r.ok && xrtErrorKind(xrtGetError())==XERR_ARGUMENT);
+                xrtClearError();
+            } else assert(r.ok && r.value==28 && !xrtGetError());
+        }
+    }
+    watchItems=failCleanup=false;
+    at=0;
+#endif
+    for (unsigned point=0;;++point) {
+        assert(point<32 && xrtMemDebugFailAfter(point));
+        r=xlir_fn_11(513,513);
+        bool failed=xrtMemDebugFailTriggered();
+        xrtMemDebugFailClear();
+        assert(!live && creates==drops);
+        if (!failed) {
+            assert(point && r.ok && r.value==131841);
+            printf("Private typed array balanced at %u allocation failures\n",point);
+            break;
+        }
+        assert(!r.ok && xrtErrorKind(xrtGetError())==XERR_MEMORY);
+        xrtClearError();
+    }
     xrtMemDebugSnapshot(&after);
     assert(before.LiveCount==after.LiveCount && before.LiveBytes==after.LiveBytes &&
         after.AllocCount-before.AllocCount==after.FreeCount-before.FreeCount &&

@@ -271,11 +271,75 @@ static int xl6IrCgenEmitNativeArrayWrite(XL6_Output* out,const XL6_IrModule* mod
     return !xl6OutputHasFailed(out);
 }
 
+/* xrtTypeInt64 has an unrestricted domain and zero default. All operations
+ * here keep the original error test and foreign scope, including the
+ * portable path and resumption after a pending cleanup. */
+static int xl6IrCgenEmitLocalI64Operation(XL6_Output* out,const XL6_IrModule* module,
+    const XL6_IrInstruction* ins)
+{
+    unsigned result=ins->result;
+    const XL6_IrValueId* args=module->operands+ins->firstOperand;
+    unsigned array=args[0];
+    switch (ins->runtimeOp) {
+    case XL6_IR_RUNTIME_XVALUE_TYPED_COLLECTION_METHOD:
+        if (ins->typedCollectionOp!=XL6_IR_TYPED_COLLECTION_CAPACITY) {
+            unsigned n=args[1];
+            xl6OutputPrintf(out,
+                "    if (v%u<0 || (uint64_t)v%u>SIZE_MAX) { xrtSetErrorKind(XERR_RANGE); v%u=false; }\n"
+                "    else { v%u=%s(v%u,(size_t)v%u);\n"
+                "      if (!v%u && !xrtGetError()) xrtSetErrorKind(XERR_MEMORY); }\n",
+                n,n,result,result,ins->typedCollectionOp==XL6_IR_TYPED_COLLECTION_RESIZE ?
+                "xrtTypedArrayResize" : "xrtTypedArrayReserve",array,n,result);
+            break;
+        }
+        /* fall through */
+    case XL6_IR_RUNTIME_XVALUE_COUNT:
+        xl6OutputPrintf(out,
+            "    { size_t n=%s(v%u);\n"
+            "      if (n>INT64_MAX) { xrtSetErrorKind(XERR_RANGE); v%u=0; } else v%u=(int64_t)n; }\n",
+            ins->runtimeOp==XL6_IR_RUNTIME_XVALUE_COUNT ? "xrtTypedArrayCount" : "xrtTypedArrayCapacity",
+            array,result,result);
+        break;
+    case XL6_IR_RUNTIME_XVALUE_ARRAY_SET_I64_NEW: {
+        const XL6_IrInstruction* box=xl6IrCgenValueDefinition(module,args[2],NULL);
+        xl6OutputPrintf(out,
+            "    { size_t at; v%u=xl6ArrayIndexV1(v%u,xrtTypedArrayCount(v%u),false,&at);\n"
+            "      if (v%u) { int64_t* items=(int64_t*)xrtTypedArrayData(v%u);\n"
+            "        if (items) items[at]=v%u;\n"
+            "        else { if (!xrtGetError()) xrtSetErrorKind(XERR_STATE); v%u=false; } } }\n",
+            result,(unsigned)args[1],array,result,array,(unsigned)module->operands[box->firstOperand],result);
+        break;
+    }
+    case XL6_IR_RUNTIME_XVALUE_ARRAY_AT_I64_INTEGER:
+        xl6OutputPrintf(out,
+            "    { const int64_t* p=(const int64_t*)xrtTypedArrayConstGet(v%u,(size_t)v%u);\n"
+            "      if (!p && !xrtGetError()) xrtSetErrorKind(XERR_STATE);\n"
+            "      v%u=p ? *p : 0; }\n",
+            array,(unsigned)args[1],result);
+        break;
+    default: return 0;
+    }
+    return !xl6OutputHasFailed(out);
+}
+
 static int xl6IrCgenEmitRawRuntimeCallInstruction(
     XL6_Output* out, const XL6_IrModule* module,
     const XL6_IrInstruction* instruction, size_t instructionIndex,
     XL6_DiagList* diags)
 {
+    if (instruction->runtimeOp==XL6_IR_RUNTIME_ARRAY_CREATE) {
+        const XL6_IrCgenValueSite* site=xl6IrCgenValueSite(module,instruction->result);
+        if (site && site->localI64Array) {
+            xl6OutputPrintf(out,"    v%u=xrtTypedArrayCreate(xrtTypeInt64());\n"
+                "    if (!v%u && !xrtGetError()) xrtSetErrorKind(XERR_MEMORY);\n",
+                (unsigned)instruction->result,(unsigned)instruction->result);
+            return !xl6OutputHasFailed(out);
+        }
+    }
+    if (instruction->operandCount) {
+        const XL6_IrCgenValueSite* input=xl6IrCgenValueSite(module,module->operands[instruction->firstOperand]);
+        if (input && input->localI64Array) return xl6IrCgenEmitLocalI64Operation(out,module,instruction);
+    }
     if (instruction->runtimeOp==XL6_IR_RUNTIME_XVALUE_ARRAY_APPEND_NEW ||
         instruction->runtimeOp==XL6_IR_RUNTIME_XVALUE_ARRAY_SET_I64_NEW) {
         const XL6_IrCgenValueSite* site=xl6IrCgenValueSite(module,instruction->result);

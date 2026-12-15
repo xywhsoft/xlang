@@ -119,6 +119,37 @@ func readWhileWriting(int first) as int
     return total
 end
 
+// Keep the checked failure after the last valid entry and preserve the
+// original negative-index convention outside the bounded store loop.
+func fillAndRead(int size, int limit) as int
+    array<int> data = array<int>[]
+    assert data.resize(size)
+    for i in range(limit)
+        data[i] = i + 1
+    end
+    int total = 0
+    for item in data
+        total += item
+    end
+    return total
+end
+
+func reverseAndRead(int size, int index) as int
+    array<int> data = array<int>[]
+    assert data.resize(size)
+    for i in range(size)
+        data[-1 - i] = i + 1
+    end
+    data[index] = 11
+    int total = 0
+    for item in data
+        total += item
+    end
+    return total
+end
+
+assert fillAndRead(0, 0) == 0 and fillAndRead(8, 6) == 21
+assert reverseAndRead(8, -1) == 46 and reverseAndRead(8, -8) == 39
 assert readBack(0) == 0 and readBack(8) == 72
 assert readPublished(9) == 18 and readWhileWriting(9) == 9
 assert readLength(8, 0) == 0 and readCapacity(8, -1) == 0
