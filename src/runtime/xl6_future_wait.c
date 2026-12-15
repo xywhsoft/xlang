@@ -1,5 +1,9 @@
+#ifdef XL6_TYPED_ASYNC
+#define XRT_MODULE_FUTURE
+#else
 #define XRT_MODULE_FUTURE_COMBINE
 #define XRT_MODULE_TASK_GROUP
+#endif
 #define XRT_MODULE_MEMORY
 #include "src/common/xl6_xrt.h"
 #include "xl6_future_wait.h"
@@ -17,16 +21,23 @@ typedef struct WaitDescription {
 } WaitDescription;
 static bool describe(xrtownershipref producer, const void* token, WaitDescription* wait)
 {
-    XL6_FutureWaitV1 single = {0}; xfuturecombinewaitv1 multiple = {0}; xtaskgroupwaitv1 group = {0};
+    XL6_FutureWaitV1 single = {0};
+#ifndef XL6_TYPED_ASYNC
+    xfuturecombinewaitv1 multiple = {0}; xtaskgroupwaitv1 group = {0};
+#endif
     if (!producer.Data || !producer.Ops || !token || !wait) return false;
     /* Closed providers check identity and stable same-claim state before
      * reading Data. Physical adapter admission remains independent. */
-    if ((xl6ContinuationFutureWaitV1(producer, token, &single) ||
-         xl6CallbackFutureWaitV1(producer, token, &single)) && single.output && single.source &&
+    if ((xl6ContinuationFutureWaitV1(producer, token, &single)
+#ifndef XL6_TYPED_ASYNC
+         || xl6CallbackFutureWaitV1(producer, token, &single)
+#endif
+        ) && single.output && single.source &&
         xrtFutureState(single.source) == XFUTURE_PENDING) {
         *wait = (WaitDescription){.output=xrtPromiseOwnership(single.output), .single=single.source, .count=1, .all=true};
         return true;
     }
+#ifndef XL6_TYPED_ASYNC
     if (xrtFutureCombineWaitV1(producer, token, &multiple) && multiple.Output && multiple.Sources && multiple.Count &&
         (multiple.Rule == XFUTURE_WAIT_ALL_TERMINAL || multiple.Rule == XFUTURE_WAIT_ANY_TERMINAL)) {
         *wait = (WaitDescription){.output=xrtPromiseOwnership(multiple.Output), .inputs=multiple.Sources,
@@ -37,6 +48,7 @@ static bool describe(xrtownershipref producer, const void* token, WaitDescriptio
         *wait = (WaitDescription){.output=xrtPromiseOwnership(group.Output), .count=group.Count, .all=true, .group=producer};
         return true;
     }
+#endif
     return false;
 }
 typedef struct ProducerEdge {
@@ -134,12 +146,15 @@ static WaitBuild build_graph(WaitGraph* graph, xrtownershipref producer, const v
         if (!describe(graph->nodes[i].producer, token, &wait)) return WAIT_BUILD_UNAVAILABLE;
         graph->nodes[i].first = graph->edgeCount; graph->nodes[i].count = wait.count; graph->nodes[i].all = wait.all;
         WaitInputs inputs={.graph=graph,.token=token,.source=i};
+#ifndef XL6_TYPED_ASYNC
         if (wait.group.Data) {
             xtaskgroupwaitv1 observed={0};
             if (!xrtTaskGroupWaitV1(wait.group,token,&observed,append_input,&inputs))
                 return inputs.resource ? WAIT_BUILD_RESOURCE : WAIT_BUILD_UNAVAILABLE;
             if (observed.Count!=wait.count || !same(xrtPromiseOwnership(observed.Output),wait.output)) return WAIT_BUILD_UNAVAILABLE;
-        } else for (size_t j = 0; j < wait.count; ++j) {
+        } else
+#endif
+        for (size_t j = 0; j < wait.count; ++j) {
             if (!append_input(wait.inputs ? wait.inputs[j] : wait.single,&inputs)) return WAIT_BUILD_RESOURCE;
         }
         if (inputs.count!=wait.count) return WAIT_BUILD_UNAVAILABLE;

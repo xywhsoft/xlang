@@ -1,5 +1,7 @@
 #define XRT_MODULE_MEMORY
+#ifndef XL6_TYPED_ASYNC
 #define XRT_MODULE_VALUE
+#endif
 #define XRT_MODULE_FUTURE
 #include "src/common/xl6_xrt.h"
 #include "xl6_capture.h"
@@ -19,6 +21,12 @@ static bool layout_valid(const XL6_CaptureLayoutV1* layout, size_t bytes)
         (layout->count ? !layout->slots : layout->slots != NULL)) return false;
     for (size_t i = 0; i < layout->count; ++i) {
         const XL6_CaptureSlot* slot = &layout->slots[i];
+#ifdef XL6_TYPED_ASYNC
+        /* The standalone producer proof is repeated at the layout boundary.
+         * Never admit a slot for which this object has no visitor or drop. */
+        if (slot->kind != XL6_CAPTURE_TRIVIAL && slot->kind != XL6_CAPTURE_STRING &&
+            slot->kind != XL6_CAPTURE_ERROR && slot->kind != XL6_CAPTURE_FUTURE) return false;
+#endif
         if (slot->kind < XL6_CAPTURE_TRIVIAL || slot->kind > XL6_CAPTURE_GENERATOR || !slot->bytes ||
             slot->offset > bytes || slot->bytes > bytes - slot->offset ||
             (slot->kind == XL6_CAPTURE_STRING && slot->bytes != sizeof(xstrview)) ||
@@ -39,6 +47,10 @@ static bool capture_trace(const XL6_CaptureSlot* slot, const void* data,
         switch (slot->kind) {
 #define CAPTURE_VIEW(KIND, TYPE, VIEW) \
         case KIND: { TYPE item; memcpy(&item, (const char*)data + slot->offset, sizeof(item)); ref = VIEW(item); break; }
+#ifdef XL6_TYPED_ASYNC
+        CAPTURE_VIEW(XL6_CAPTURE_FUTURE, xfuture*, xrtFutureOwnership)
+        CAPTURE_VIEW(XL6_CAPTURE_ERROR, xerror*, xrtErrorOwnership)
+#else
         CAPTURE_VIEW(XL6_CAPTURE_XVALUE, xvalue*, xrtValueOwnership)
         CAPTURE_VIEW(XL6_CAPTURE_FUTURE, xfuture*, xrtFutureOwnership)
         CAPTURE_VIEW(XL6_CAPTURE_CLOSURE, XL6_Closure*, xl6ClosureRuntimeV1Get()->Ownership)
@@ -46,6 +58,7 @@ static bool capture_trace(const XL6_CaptureSlot* slot, const void* data,
         CAPTURE_VIEW(XL6_CAPTURE_CELL, XL6_Cell*, xl6CellRuntimeV1Get()->Ownership)
         CAPTURE_VIEW(XL6_CAPTURE_VALUE_ITERATOR, XL6_ValueIterator*, xl6ValueIteratorRuntimeV2Get()->Ownership)
         CAPTURE_VIEW(XL6_CAPTURE_GENERATOR, XL6_Generator*, xl6GeneratorRuntimeV1Get()->Ownership)
+#endif
 #undef CAPTURE_VIEW
         case XL6_CAPTURE_TRIVIAL: case XL6_CAPTURE_STRING: return true;
         default: return false;
@@ -71,6 +84,10 @@ static void capture_cleanup(const XL6_CaptureSlot* slot, void* data, unsigned ch
         }
 #define CAPTURE_DROP(KIND, TYPE, DROP) \
         case KIND: XL6_CAPTURE_DROP_REFERENCE(target, initialized, TYPE, DROP); break;
+#ifdef XL6_TYPED_ASYNC
+        CAPTURE_DROP(XL6_CAPTURE_FUTURE, xfuture*, xrtFutureDestroy)
+        CAPTURE_DROP(XL6_CAPTURE_ERROR, xerror*, xrtErrorFree)
+#else
         CAPTURE_DROP(XL6_CAPTURE_XVALUE, xvalue*, xrtValueRelease)
         CAPTURE_DROP(XL6_CAPTURE_FUTURE, xfuture*, xrtFutureDestroy)
         CAPTURE_DROP(XL6_CAPTURE_CLOSURE, XL6_Closure*, xl6ClosureRuntimeV1Get()->Release)
@@ -78,6 +95,7 @@ static void capture_cleanup(const XL6_CaptureSlot* slot, void* data, unsigned ch
         CAPTURE_DROP(XL6_CAPTURE_CELL, XL6_Cell*, xl6CellRuntimeV1Get()->Release)
         CAPTURE_DROP(XL6_CAPTURE_VALUE_ITERATOR, XL6_ValueIterator*, xl6ValueIteratorRuntimeV2Get()->Destroy)
         CAPTURE_DROP(XL6_CAPTURE_GENERATOR, XL6_Generator*, xl6GeneratorRuntimeV1Get()->Destroy)
+#endif
 #undef CAPTURE_DROP
         case XL6_CAPTURE_TRIVIAL: return;
         default: abort();

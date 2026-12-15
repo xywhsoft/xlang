@@ -85,22 +85,35 @@ int main(int argc, char** argv)
     bool smoke = argc == 2 && strcmp(argv[1], "--smoke") == 0;
     XL6_FuturePayloadDrop drops[5];
     for (kind = 0; kind < 5; ++kind) {
+#ifdef XL6_TYPED_ASYNC
+        if (kind+1==XL6_FUTURE_PAYLOAD_XVALUE) continue;
+#endif
         drops[kind] = xl6PayloadDropGet((XL6_FuturePayloadKind)(kind + 1)); assert(drops[kind]);
         assert(xl6PayloadTraceGet((XL6_FuturePayloadKind)(kind + 1)));
     }
     assert(!xl6PayloadDropGet(XL6_FUTURE_PAYLOAD_INVALID));
     assert(!xl6PayloadDropGet((XL6_FuturePayloadKind)-1));
-    assert(xl6PayloadDropGet(XL6_FUTURE_PAYLOAD_CLOSURE));
-    assert(xl6PayloadDropGet(XL6_FUTURE_PAYLOAD_GENERATOR));
     assert(!xl6PayloadDropGet(XL6_FUTURE_PAYLOAD_COUNT));
     assert(!xl6PayloadTraceGet(XL6_FUTURE_PAYLOAD_INVALID));
     assert(!xl6PayloadTraceGet((XL6_FuturePayloadKind)-1));
+#ifdef XL6_TYPED_ASYNC
+    for (int id=XL6_FUTURE_PAYLOAD_XVALUE;id<XL6_FUTURE_PAYLOAD_COUNT;id++) {
+        if (id==XL6_FUTURE_PAYLOAD_ERROR || id==XL6_FUTURE_PAYLOAD_FUTURE) continue;
+        assert(!xl6PayloadPolicyGet(id) && !xl6PayloadTraceGet(id) && !xl6PayloadDropGet(id));
+    }
+#else
+    assert(xl6PayloadDropGet(XL6_FUTURE_PAYLOAD_CLOSURE));
+    assert(xl6PayloadDropGet(XL6_FUTURE_PAYLOAD_GENERATOR));
     assert(xl6PayloadTraceGet(XL6_FUTURE_PAYLOAD_CLOSURE));
     assert(xl6PayloadTraceGet(XL6_FUTURE_PAYLOAD_GENERATOR));
+#endif
     assert(!xl6PayloadTraceGet(XL6_FUTURE_PAYLOAD_COUNT));
     if (!smoke) assert(xrtMemDebugEnable(true));
     observe_outcomes(smoke);
     for (round = 0; round < 100; ++round) for (kind = 0; kind < 5; ++kind) for (lane = 0; lane < 3; ++lane) {
+#ifdef XL6_TYPED_ASYNC
+        if (kind+1==XL6_FUTURE_PAYLOAD_XVALUE) continue;
+#endif
         xmemdebugsnapshot before, after;
         xfuture* future = NULL;
         xpromise* promise;
@@ -147,7 +160,11 @@ int main(int argc, char** argv)
             assert(before.InvalidFreeCount == after.InvalidFreeCount && before.DoubleFreeCount == after.DoubleFreeCount);
         }
     }
+#ifdef XL6_TYPED_ASYNC
+    puts("Typed Future payload: 1200 accepted/rejected/empty cases, nested retain, erased policies refused");
+#else
     puts(smoke ? "Future payload C-host: 1500 accepted/rejected/empty cases, nested retain, no allocator balance claim" :
         "Future payload: 1500 accepted/rejected/empty cases, nested retain, exact memory balance");
+#endif
     return 0;
 }

@@ -1,6 +1,8 @@
 #define XRT_MODULE_MEMORY
+#ifndef XL6_TYPED_ASYNC
 #define XRT_MODULE_VALUE_GRAPH
 #define XRT_MODULE_VALUE_CONTAINER
+#endif
 #include "src/common/xl6_xrt.h"
 #include "xl6_ownership_catalog.h"
 #include "xl6_ownership_completion.h"
@@ -159,11 +161,17 @@ bool xl6OwnershipCatalogResolveV1(xrtownershipref ref,void* data,
     if(!adapter || !preparation || !completion){xrtSetErrorKind(XERR_ARGUMENT);return false;}
     *adapter=NULL;*preparation=NULL;*completion=NULL;
     if(!catalog || catalog->building){xrtSetErrorKind(XERR_ARGUMENT);return false;}
+#ifdef XL6_TYPED_ASYNC
+    if(catalog->policies.HandleCount){xrtSetErrorKind(XERR_STATE);return false;}
+    const xrtownershipadapterv1* selected=xrtErrorOwnershipAdapterV1(ref);
+#else
     const xrtownershipadapterv1* selected=xrtValueOwnershipAdapterV1(ref);
     if(!selected)selected=xrtErrorOwnershipAdapterV1(ref);
     if(!selected)selected=xrtValueCursorOwnershipAdapterV1(ref);
+#endif
     const xrtownershippreparationv1* pending=NULL;
     const XL6_OwnershipFinishV1* finish=NULL;
+#ifndef XL6_TYPED_ASYNC
     for(size_t i=0;i<catalog->policies.HandleCount;++i){
         const XL6_NativeHandlePolicyV1* policy=catalog->policies.Handle[i];
         if(policy->size!=sizeof(*policy) || policy->abiTag!=XL6_NATIVE_HANDLE_POLICY_V1_TAG || !policy->Ops || !policy->Trace){
@@ -175,6 +183,7 @@ bool xl6OwnershipCatalogResolveV1(xrtownershipref ref,void* data,
             selected=current;
         }
     }
+#endif
     for(size_t i=0;i<catalog->count;++i){
         if(!catalog->domains[i]->Resolve)continue;
         const xrtownershipadapterv1* current=NULL;
