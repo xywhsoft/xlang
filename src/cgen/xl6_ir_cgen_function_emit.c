@@ -848,7 +848,7 @@ static int xl6IrCgenEmitFunction(
     XL6_Output* out, const XL6_IrModule* module,
     const XL6_IrFunction* function,
     const XL6_IrCgenOptions* options, XL6_DiagList* diags,
-    const XL6_IrLocalForeignReturn* rawReturns,bool rawEntry)
+    const XL6_IrLocalForeignReturn* rawReturns,bool rawEntry,bool* appendTailEmitted)
 {
     size_t i;
     const XL6_IrClosureTarget* closure = (function->kind == XL6_IR_FUNCTION_MODULE_INIT ||
@@ -945,28 +945,7 @@ static int xl6IrCgenEmitFunction(
         if(module->abi.executionOwnershipAbi==XL6_IR_MODULE_EXECUTION_OWNERSHIP_RESIDENT_SOURCE_V1)
             xl6OutputPuts("    if (!xl6ExecutionModuleInitializeV1(&xlir_execution_source)) {\n"
                 "        xlir_module_initialized = 1; return 0; }\n",out);
-    } else {
-        if (rawEntry) {
-            if (!xl6IrCgenEmitRawPrototype(out,module,function,rawReturns[function-module->functions].bytes)) return 0;
-        }
-        else if (!xl6IrCgenEmitPrototype(out,module,function,diags)) return 0;
-        xl6OutputPuts("\n{\n", out);
-        if ( closure != NULL ) xl6OutputPuts("    (void)environment;\n", out);
-        if ( function->kind == XL6_IR_FUNCTION_MODULE_FINI ) {
-            xl6OutputPuts("    if (xlir_module_initialized != 1 && xlir_module_initialized != 2) ", out);
-            if (function->errorAbi == XL6_IR_ERROR_ABI_MAY_RAISE)
-                xl6OutputPrintf(out, "return (%s){ true };\n",
-                    xl6IrCgenErrorResultType(module, XL6_IR_TYPE_INVALID));
-            else xl6OutputPuts("return;\n", out);
-            if (module->abi.continuationAbi != XL6_IR_MODULE_CONTINUATION_NONE ||
-                module->abi.taskPoolAbi != XL6_IR_MODULE_TASK_POOL_NONE ||
-                module->abi.executionOwnershipAbi!=XL6_IR_MODULE_EXECUTION_OWNERSHIP_NONE)
-                xl6OutputPrintf(out, "    if (xlir_module_prepare_resources(true, true) != XL6_MODULE_PREPARE_READY) return (%s){ false };\n",
-                    xl6IrCgenErrorResultType(module, XL6_IR_TYPE_INVALID));
-            xl6OutputPuts("    xlir_module_initialized = 3;\n", out);
-        }
     }
-    xl6IrCgenDeclareUnwindScope(out, module, function);
     bool shortTextViews=(!options || !options->debugMode) &&
         function->kind==XL6_IR_FUNCTION_USER && !closure;
     bool hasLocalText=shortTextViews && xl6IrCgenPlanUnboxedText(module,function);
@@ -1008,6 +987,40 @@ static int xl6IrCgenEmitFunction(
         }
     }
     bool arrayWrites=shortTextViews && xl6IrCgenPlanArrayWritesAndSnapshots(module,function,readBlocks);
+    XL6_IrCgenWriteLocals writeLocals={0};
+    XL6_IrCgenWriteBlock* writes=arrayWrites && !readBlocks
+        ? xl6IrCgenPlanArrayWriteLoops(module,function,&writeLocals) : NULL;
+    /* Emit the shared capacity path immediately before its first caller.
+     * The module initializer has already opened its body and never pins. */
+    if (function->kind!=XL6_IR_FUNCTION_MODULE_INIT) {
+        if (writeLocals.appendSpan && !*appendTailEmitted) {
+            xl6IrCgenEmitAppendTailSupport(out);
+            *appendTailEmitted=true;
+        }
+        if (!(rawEntry ? xl6IrCgenEmitRawPrototype(out,module,function,rawReturns[function-module->functions].bytes)
+                       : xl6IrCgenEmitPrototype(out,module,function,diags))) {
+            free(writes);
+            free(readBlocks);
+            free(localOwner.owners);
+            return 0;
+        }
+        xl6OutputPuts("\n{\n", out);
+        if ( closure != NULL ) xl6OutputPuts("    (void)environment;\n", out);
+        if ( function->kind == XL6_IR_FUNCTION_MODULE_FINI ) {
+            xl6OutputPuts("    if (xlir_module_initialized != 1 && xlir_module_initialized != 2) ", out);
+            if (function->errorAbi == XL6_IR_ERROR_ABI_MAY_RAISE)
+                xl6OutputPrintf(out, "return (%s){ true };\n",
+                    xl6IrCgenErrorResultType(module, XL6_IR_TYPE_INVALID));
+            else xl6OutputPuts("return;\n", out);
+            if (module->abi.continuationAbi != XL6_IR_MODULE_CONTINUATION_NONE ||
+                module->abi.taskPoolAbi != XL6_IR_MODULE_TASK_POOL_NONE ||
+                module->abi.executionOwnershipAbi!=XL6_IR_MODULE_EXECUTION_OWNERSHIP_NONE)
+                xl6OutputPrintf(out, "    if (xlir_module_prepare_resources(true, true) != XL6_MODULE_PREPARE_READY) return (%s){ false };\n",
+                    xl6IrCgenErrorResultType(module, XL6_IR_TYPE_INVALID));
+            xl6OutputPuts("    xlir_module_initialized = 3;\n", out);
+        }
+    }
+    xl6IrCgenDeclareUnwindScope(out, module, function);
     /* A native read-loop exit can emit work before the first IR instruction. */
     if (hasLocalText) xl6IrCgenPlanTextDiagnostics(module,function,readBlocks,XL6_CGEN_READ_EXIT);
     XL6_IrCgenBoundedReadBlock* boundedReadBlocks=(localOwner.owners || hasPrivateArrays || hasManagedByteLoops)
@@ -1031,7 +1044,7 @@ static int xl6IrCgenEmitFunction(
             const XL6_IrLocalForeignOwner* owner=xl6IrLocalForeignStorage(&localOwner,i);
             const char* type=owner ? (owner->rawBytes ? "xbytesview"
                 : xl6IrTypeGet(&module->types,physicalType)->cName) : xl6IrCgenType(module,physicalType);
-            if (type==NULL) { free(boundedReadBlocks); free(readBlocks); free(localOwner.owners); return xl6IrCgenDiag(diags,module,storage->declaration,"XLIR C emitter does not support local storage ABI"); }
+            if (type==NULL) { free(writes); free(boundedReadBlocks); free(readBlocks); free(localOwner.owners); return xl6IrCgenDiag(diags,module,storage->declaration,"XLIR C emitter does not support local storage ABI"); }
             if ( storage->cellType != XL6_IR_TYPE_INVALID ||
                  xl6IrTypeGet(&module->types, storage->type)->ownershipAbi ==
                      XL6_IR_OWNERSHIP_ABI_MANAGED ) {
@@ -1081,7 +1094,7 @@ static int xl6IrCgenEmitFunction(
             const XL6_IrLocalForeignOwner* owner=xl6IrLocalForeignInstruction(&localOwner,i);
             const char* type=owner ? (owner->rawBytes ? "xbytesview"
                 : xl6IrTypeGet(&module->types,instruction->type)->cName) : xl6IrCgenType(module,instruction->type);
-            if (type==NULL) { free(boundedReadBlocks); free(readBlocks); free(localOwner.owners); return xl6IrCgenDiag(diags,module,instruction->origin,"XLIR C emitter does not support a value ABI"); }
+            if (type==NULL) { free(writes); free(boundedReadBlocks); free(readBlocks); free(localOwner.owners); return xl6IrCgenDiag(diags,module,instruction->origin,"XLIR C emitter does not support a value ABI"); }
             if(instruction->kind==XL6_IR_INSTR_RUNTIME_CALL && instruction->runtimeOp==XL6_IR_RUNTIME_NATIVE_SEQUENCE_INDEX)
                 xl6OutputPrintf(out, "    %s v%u={0};\n", type, (unsigned int)instruction->result);
             else
@@ -1112,8 +1125,7 @@ static int xl6IrCgenEmitFunction(
         }
     }
     if (readBlocks || needsQueues) xl6OutputPuts("    XL6_ForeignReadLoopQueuesV1 native_read_queues = {0};\n",out);
-    XL6_IrCgenWriteBlock* writes=arrayWrites && !readBlocks
-        ? xl6IrCgenPlanArrayWriteLoops(out,module,function) : NULL;
+    if (writes) xl6IrCgenEmitWriteLocals(out,&writeLocals);
     int ok=1;
     xl6OutputPrintf(out, "    goto b%u;\n", (unsigned int)function->entryBlock);
     for ( i = function->firstBlock; ok && i < function->firstBlock + function->blockCount; ++i ) {

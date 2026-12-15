@@ -52,6 +52,10 @@ typedef struct XL6_IrCgenWriteBlock {
     bool appendSpan;
 } XL6_IrCgenWriteBlock;
 
+typedef struct XL6_IrCgenWriteLocals {
+    bool indexed, repeatedSet, appendSpan;
+} XL6_IrCgenWriteLocals;
+
 static bool xl6IrCgenBoundedStoreBody(const XL6_IrModule* module,const XL6_IrFunction* function,
     const XL6_IrInstruction* write,const XL6_IrInstruction* receiver,
     const XL6_IrInstruction* box,XL6_IrBlockId latchId);
@@ -121,13 +125,12 @@ static XL6_IrBlockId xl6IrCgenRepeatedWriteExit(const XL6_IrModule* module,
 /* Only cross a backedge made entirely of scalar operations. A byte loop
  * may start with a proven in-bounds read from an immutable snapshot. Its
  * error edge has already been removed by the byte-loop proof. */
-static XL6_IrCgenWriteBlock* xl6IrCgenPlanArrayWriteLoops(XL6_Output* out,const XL6_IrModule* module,
-    const XL6_IrFunction* function)
+static XL6_IrCgenWriteBlock* xl6IrCgenPlanArrayWriteLoops(const XL6_IrModule* module,
+    const XL6_IrFunction* function,XL6_IrCgenWriteLocals* locals)
 {
     XL6_IrCgenValueIndex* table=xl6IrCgenActiveValues;
     if (!table || table->module!=module || !table->borrowSlots) return NULL;
     XL6_IrCgenWriteBlock* result=NULL;
-    bool indexed=false,repeatedSet=false,appendSpan=false;
     size_t end=function->firstBlock+function->blockCount;
     for (size_t header=function->firstBlock;header+3<end;++header) {
         if (module->blocks[header].instructionCount!=4) continue;
@@ -185,26 +188,28 @@ static XL6_IrCgenWriteBlock* xl6IrCgenPlanArrayWriteLoops(XL6_Output* out,const 
             if (plan->outerExit) result[plan->outerExit-1-function->firstBlock].releaseWrite=write->result;
         }
         if (write->runtimeOp==XL6_IR_RUNTIME_XVALUE_ARRAY_SET_I64_NEW) {
-            indexed=true;
-            repeatedSet|=plan->outerExit!=0;
+            locals->indexed=true;
+            locals->repeatedSet|=plan->outerExit!=0;
             if (xl6IrCgenBoundedStoreBody(module,function,write,receiver,box,plan->latch))
                 result[header+1-function->firstBlock].boundedTarget=box[1].trueTarget;
         } else if (xl6IrCgenAppendProgression(module,body,plan->latch)) {
             plan->appendSpan=true;
-            appendSpan=true;
+            locals->appendSpan=true;
         }
     }
-    if (result) {
-        xl6OutputPuts("#ifdef xlir_leaf_cleanup_head\n"
-            "    XL6_Sequence* write_owner=NULL;\n"
-            "    xtypedarray* write_storage=NULL;\n"
-            "    xl6_foreign_error_scope write_scope;\n",out);
-        if (indexed || appendSpan) xl6OutputPuts("    int64_t* write_items=NULL;\n    size_t write_count=0;\n",out);
-        if (appendSpan) xl6OutputPuts("    size_t write_end=0;\n",out);
-        if (repeatedSet) xl6OutputPuts("    bool write_clean=false;\n",out);
-        xl6OutputPuts("#endif\n",out);
-    }
     return result;
+}
+
+static void xl6IrCgenEmitWriteLocals(XL6_Output* out,const XL6_IrCgenWriteLocals* locals)
+{
+    xl6OutputPuts("#ifdef xlir_leaf_cleanup_head\n"
+        "    XL6_Sequence* write_owner=NULL;\n"
+        "    xtypedarray* write_storage=NULL;\n"
+        "    xl6_foreign_error_scope write_scope;\n",out);
+    if (locals->indexed) xl6OutputPuts("    int64_t* write_items=NULL;\n    size_t write_count=0;\n",out);
+    if (locals->appendSpan) xl6OutputPuts("    xlir_i64_tail write_tail={0};\n",out);
+    if (locals->repeatedSet) xl6OutputPuts("    bool write_clean=false;\n",out);
+    xl6OutputPuts("#endif\n",out);
 }
 
 /* A unit range can skip the scalar setup of the first item only if the
@@ -289,21 +294,45 @@ static void xl6IrCgenEmitBoundedStores(XL6_Output* out,const XL6_IrModule* modul
         "      --s%u; }\n",cursor,i,id,id,id,cursor,i,i,limit,id,i);
 }
 
-/* Grow only through the original checked push. While the private sequence
- * is pinned, zero-initialize a tail within existing capacity. No allocator,
- * element callbacks or other observers can run in this interval. Restore
- * the exact committed prefix before a cleanup can inspect the sequence. */
+/* Share the capacity boundary across sites. Publish the borrowed pointer
+ * only after resizing the private primitive array without allocating. */
+static void xl6IrCgenEmitAppendTailSupport(XL6_Output* out)
+{
+    xl6OutputPuts(
+        "#ifdef xlir_leaf_cleanup_head\n"
+        "typedef struct xlir_i64_tail { int64_t* items; size_t pos, end; } xlir_i64_tail;\n"
+        "static inline bool xlir_i64_tail_open(xlir_i64_tail* tail, xtypedarray* storage,\n"
+        "    const xl6_foreign_error_scope* scope, uint64_t left)\n"
+        "{\n"
+        "    size_t used=xrtTypedArrayCount(storage), cap=xrtTypedArrayCapacity(storage);\n"
+        "    if (used>=cap) return true;\n"
+        "    size_t end=left<cap-used ? used+(size_t)left : cap;\n"
+        "    if (!xrtTypedArrayResize(storage,end)) return false;\n"
+        "    int64_t* items=(int64_t*)xrtTypedArrayData(storage);\n"
+        "    if (!items || scope->failed || xrtGetError()) {\n"
+        "        (void)xrtTypedArrayResize(storage,used);\n"
+        "        if (!items && !xrtGetError()) xrtSetErrorKind(XERR_STATE);\n"
+        "        return false;\n"
+        "    }\n"
+        "    tail->items=items; tail->pos=used; tail->end=end;\n"
+        "    return true;\n"
+        "}\n"
+        "#endif\n",out);
+}
+
+/* Grow only through the original checked push. Restore the exact committed
+ * prefix before a cleanup can inspect the sequence or relocate storage. */
 static void xl6IrCgenEmitAppendSpan(XL6_Output* out,const XL6_IrModule* module,
     XL6_IrBlockId latchId,unsigned id,unsigned item)
 {
     const XL6_IrInstruction* guard=&module->instructions[module->blocks[latchId-3].firstInstruction];
     xl6OutputPrintf(out,
-        "      write_count=write_end=0;\n"
+        "      write_tail.pos=write_tail.end=0;\n"
         "    }\n"
-        "    if (write_count<write_end) {\n"
-        "      write_items[write_count++]=v%u;\n"
+        "    if (write_tail.pos<write_tail.end) {\n"
+        "      write_tail.items[write_tail.pos++]=v%u;\n"
         "      xlir_jump_if_leaf_cleanup_empty(write_next_%u);\n"
-        "      if (write_count<write_end && !xrtTypedArrayResize(write_storage,write_count)) goto write_failed_%u;\n"
+        "      if (write_tail.pos<write_tail.end && !xrtTypedArrayResize(write_storage,write_tail.pos)) goto write_failed_%u;\n"
         "    } else {\n"
         "      if (!xrtTypedArrayPush(write_storage,&v%u)) {\n"
         "        if (!xrtGetError()) xrtSetErrorKind(XERR_MEMORY);\n"
@@ -314,22 +343,10 @@ static void xl6IrCgenEmitAppendSpan(XL6_Output* out,const XL6_IrModule* module,
         "    v%u=true; goto write_finish_%u;\n"
         "write_extend_%u:;\n"
         "    { uint64_t left=(uint64_t)s%u-(uint64_t)s%u-1;\n"
-        "      if (left>=4) {\n"
-        "        size_t used=xrtTypedArrayCount(write_storage), cap=xrtTypedArrayCapacity(write_storage);\n"
-        "        if (used<cap) {\n"
-        "          write_count=used; write_end=left<cap-used ? used+(size_t)left : cap;\n"
-        "          if (!xrtTypedArrayResize(write_storage,write_end)) goto write_failed_%u;\n"
-        "          write_items=(int64_t*)xrtTypedArrayData(write_storage);\n"
-        "          if (!write_items || write_scope.failed || xrtGetError()) {\n"
-        "            (void)xrtTypedArrayResize(write_storage,used);\n"
-        "            if (!write_items && !xrtGetError()) xrtSetErrorKind(XERR_STATE);\n"
-        "            goto write_failed_%u;\n"
-        "          }\n"
-        "        }\n"
-        "      }\n"
+        "      if (left>=4 && !xlir_i64_tail_open(&write_tail,write_storage,&write_scope,left)) goto write_failed_%u;\n"
         "    }\n"
         "    goto write_next_%u;\n",
-        item,id,id,item,id,id,id,id,id,(unsigned)guard[1].targetSymbol,(unsigned)guard[0].targetSymbol,id,id,id);
+        item,id,id,item,id,id,id,id,id,(unsigned)guard[1].targetSymbol,(unsigned)guard[0].targetSymbol,id,id);
 }
 
 /* Enter at the first actual write, never on a zero-trip path. The private
