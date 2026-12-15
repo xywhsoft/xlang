@@ -1580,23 +1580,12 @@ static int xl6IrCgenEmitInstruction(
                     xl6OutputPrintf(out,"    bool text_borrow_%u = xrtValueType(v%u)==XVALUE_STRING && "
                         "xrtValueGetString(v%u,&v%u) && v%u.Data!=NULL;\n"
                         "    if (!text_borrow_%u) {\n",result,value,value,result,result,result);
-                    if (!xl6IrCgenEmitRuntimeCallInstruction(out,module,instruction,instructionIndex,diags)) return 0;
+                    if (!xl6IrCgenEmitRuntimeCallInstruction(out,module,instruction,instructionIndex,diags,NULL)) return 0;
                     xl6OutputPuts("    }\n",out);
                     break;
                 }
-                if (instruction->runtimeOp==XL6_IR_RUNTIME_XVALUE_STRING_COPY) {
-                    const XL6_IrStorage* temporary=xl6IrCgenStringBoxTemporary(module,function,instruction,instructionIndex);
-                    if (temporary) {
-                        unsigned slot=temporary->symbol;
-                        xl6OutputPrintf(out,"    { str moved_text=(str)s%u.Data;\n"
-                            "      v%u=xrtValueStringTakeTerminated(&moved_text,s%u.Size);\n"
-                            "      if (v%u) s%u=(xlir_string){0}; }\n",slot,(unsigned)instruction->result,
-                            slot,(unsigned)instruction->result,slot);
-                        break;
-                    }
-                }
-                if ( !xl6IrCgenEmitRuntimeCallInstruction(
-                        out, module, instruction, instructionIndex, diags) )
+                if (!xl6IrCgenEmitRuntimeCallInstruction(out,module,instruction,instructionIndex,diags,
+                        xl6IrCgenStringBoxTemporary(module,function,instruction,instructionIndex)))
                     return 0;
                 break;
             case XL6_IR_INSTR_RELEASE:

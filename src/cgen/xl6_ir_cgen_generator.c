@@ -434,7 +434,7 @@ static int xl6IrCgenEmitGeneratorInstruction(
         break;
     case XL6_IR_INSTR_RUNTIME_CALL:
         if (!xl6IrCgenEmitRuntimeCallInstruction(out, module, instruction,
-                (size_t)(instruction - module->instructions), diags)) return 0;
+                (size_t)(instruction - module->instructions), diags,NULL)) return 0;
         break;
     case XL6_IR_INSTR_CLOSURE_MAKE:
         if ( !xl6IrCgenEmitClosureMakeInstruction(

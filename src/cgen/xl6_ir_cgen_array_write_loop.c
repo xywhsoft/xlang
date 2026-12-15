@@ -496,7 +496,7 @@ static int xl6IrCgenEmitPinnedArrayWrite(XL6_Output* out,const XL6_IrModule* mod
         "    v%u=true;\n"
         "    if (fr%zu.ok) goto b%u;\n"
         "write_checked_%u:;\n#else\n",index,id,index,(unsigned)(plan->outerExit ? plan->outerExit : branch->falseTarget),id);
-    if (!xl6IrCgenEmitRuntimeCallInstruction(out,module,write,index,diags)) return 0;
+    if (!xl6IrCgenEmitRuntimeCallInstruction(out,module,write,index,diags,NULL)) return 0;
     xl6OutputPuts("#endif\n",out);
     return !xl6OutputHasFailed(out);
 }

@@ -343,9 +343,20 @@ static int xl6IrCgenEmitRuntimeCallWithOutcome(
 static int xl6IrCgenEmitRuntimeCallInstruction(
     XL6_Output* out, const XL6_IrModule* module,
     const XL6_IrInstruction* instruction, size_t instructionIndex,
-    XL6_DiagList* diags)
+    XL6_DiagList* diags,const XL6_IrStorage* textOwner)
 {
     bool scoped=xl6IrCallErrorPhysicalUsesForeignScope(xl6IrCallInstructionErrorPhysicalAbi(module,instruction));
+    /* Only the synchronous owner analysis can offer a disposable text
+     * temporary. Preserve it for ordinary unwind if boxing fails. */
+    if (textOwner && !scoped && instruction->runtimeOp==XL6_IR_RUNTIME_XVALUE_STRING_COPY &&
+        xl6IrCgenSharedXValueRuntimeAbi(module,instruction)) {
+        unsigned slot=textOwner->symbol;
+        xl6OutputPrintf(out,"    { str moved_text=(str)s%u.Data;\n"
+            "      v%u=xrtValueStringTakeTerminated(&moved_text,s%u.Size);\n"
+            "      if (v%u) s%u=(xlir_string){0}; }\n",slot,(unsigned)instruction->result,
+            slot,(unsigned)instruction->result,slot);
+        return !xl6OutputHasFailed(out);
+    }
     if (scoped) xl6OutputPrintf(out,"    xl6_foreign_error_result fr%zu;\n",instructionIndex);
     return xl6IrCgenEmitRuntimeCallWithOutcome(out,module,instruction,instructionIndex,scoped,diags);
 }

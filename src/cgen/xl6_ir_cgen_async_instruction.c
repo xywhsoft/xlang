@@ -2,7 +2,7 @@
 static int xl6IrCgenEmitRuntimeCallInstruction(
     XL6_Output* out, const XL6_IrModule* module,
     const XL6_IrInstruction* instruction, size_t instructionIndex,
-    XL6_DiagList* diags);
+    XL6_DiagList* diags,const XL6_IrStorage* textOwner);
 
 /* Registration is a transaction over already verified physical-slot actions.
  * Failure returns to the AWAIT's existing cleanup/error CFG, in this activation. */
@@ -222,7 +222,7 @@ static int xl6IrCgenEmitAsyncMachineInstruction(
         break;
     case XL6_IR_INSTR_RUNTIME_CALL:
         if (!xl6IrCgenEmitRuntimeCallInstruction(out, module, instruction,
-                (size_t)(instruction - module->instructions), diags)) return 0;
+                (size_t)(instruction - module->instructions), diags,NULL)) return 0;
         break;
     case XL6_IR_INSTR_CELL_NEW:
     case XL6_IR_INSTR_CELL_INIT:
