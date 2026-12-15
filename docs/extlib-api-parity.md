@@ -1342,3 +1342,8 @@ Windows 端 `pollDescriptors` 和 `setPollNotifiers` 返回 `ERROR_NOT_SUPPORTED
 Linux 端使用三个轮询入口。两个版本均复测 17 个常规用例。
 [常量检查](../tools/check_libusb_constants.py)另在两端验证 183 个 xlang 数值声明。
 其中 Linux 端的 11 个较新常量用于源码兼容。实机插拔、专用设备传输和驱动切换仍待验证。
+
+[直接绑定检查](../tools/check_libusb_abi.py)使用相同的 `--package-root` 和 `--receipt` 参数。
+两端均用 C11 核对 44 个直接函数签名、70 个字段读取、15 个字段写入及原生传输回调入口。
+改变批量传输输出参数位置、回调参数位置、版本号或超时字段宽度时，检查均能检出错误。
+详见 [libusb 类型检查记录](../dev/release-materials/provenance/extlib-api-parity-libusb-abi-20261215.json)。

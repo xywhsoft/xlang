@@ -1,0 +1,313 @@
+{
+  "schema": 1,
+  "date": "2026-12-15",
+  "version": "2.16.0",
+  "package": "libusb",
+  "status": "candidate",
+  "sourceRevision": "c15eaf51f3c0f430c4d7548a7ffa539808180067",
+  "previous": {
+    "path": "dev/release-materials/provenance/extlib-api-parity-libusb-inventory-20261215.json",
+    "sha256": "e786bc2fa946527e72a0287e2528fb47c6f61846eacb502192f12b2dd0d029ee"
+  },
+  "inputs": {
+    "tools/check_libusb_abi.py": "c6964cb050d7a6e85c05a224b6b8ce95aa43262d510443b6581d28fe94113cce",
+    "tools/check_libusb_api.py": "7a1670f3016e756ea343c9825690d13ebef59ea0fb73c392df0a6f61b48d8a2c"
+  },
+  "command": "python tools/check_libusb_abi.py --package-root <candidate_root> --receipt <file>",
+  "scope": "C11 static type comparisons for 44 direct function declarations, 70 getters, 15 setters and the raw transfer callback invocation. Includes receiver types, tuple output positions, native callback argument indices, pointer targets and extra buffer lengths.",
+  "limits": "Tests the types declared for directly bound operations. It does not validate every possible callback lifetime or memory buffer. Other operations may use native adapters. See the host inventory for platform exceptions.",
+  "negativeTests": [
+    "On Windows and Linux, single edits to the bulk transfer output index, the static callback parameter number, the version major getter width, and transfer timeout setter width were rejected."
+  ],
+  "platforms": {
+    "win_x64": {
+      "sdk": "1.0.30",
+      "manifestSha256": "d7f50443cf38c70be429dba18c67911ba9e20832c134d91e8cf36c145e7827b9",
+      "headerSha256": "a61260ab145b051b86df2b0575956f01810190abe2c7df6aca831c33bdc8082c",
+      "unitSha256": "a16778258b7e6e5930b4f40c901f6912b6a0a797a46da769cec8b381264daa3b",
+      "callbackCalls": 1,
+      "receiptSha256": "47c4c8537038dcdfb63f397b0ce563eb5f2f6550959795c9a715ef98191619ea"
+    },
+    "linux_x64": {
+      "sdk": "1.0.29",
+      "manifestSha256": "eda23d4b19290654184b6b3931e3f7a0d4691686f2f6dc64aac8dad20ca2a7c8",
+      "headerSha256": "8c77e192d53960966c42d5f6ef204e3be88c9ff3ca431acdd5c6039689b3fe0b",
+      "unitSha256": "a16778258b7e6e5930b4f40c901f6912b6a0a797a46da769cec8b381264daa3b",
+      "callbackCalls": 1,
+      "receiptSha256": "8eb9a433d224ac2d71268590c905052bfbf274f7374afb61bed5fa425ccbd623"
+    }
+  },
+  "signatures": {
+    "libusb_bulk_transfer": "int (LIBUSB_CALL *)(libusb_device_handle*, unsigned char, XlUsbNativeTransferBuffer, int, int*, unsigned int)",
+    "libusb_interrupt_transfer": "int (LIBUSB_CALL *)(libusb_device_handle*, unsigned char, XlUsbNativeTransferBuffer, int, int*, unsigned int)",
+    "libusb_control_transfer": "int (LIBUSB_CALL *)(libusb_device_handle*, unsigned char, unsigned char, unsigned short, unsigned short, XlUsbNativeTransferBuffer, unsigned short, unsigned int)",
+    "libusb_get_descriptor": "int (*)(libusb_device_handle*, unsigned char, unsigned char, XlUsbNativeTransferBuffer, int)",
+    "libusb_get_string_descriptor": "int (*)(libusb_device_handle*, unsigned char, unsigned short, XlUsbNativeTransferBuffer, int)",
+    "libusb_get_string_descriptor_ascii": "int (LIBUSB_CALL *)(libusb_device_handle*, unsigned char, XlUsbNativeTransferBuffer, int)",
+    "libusb_dev_mem_alloc": "XlUsbNativeTransferBuffer (LIBUSB_CALL *)(libusb_device_handle*, size_t)",
+    "libusb_dev_mem_free": "int (LIBUSB_CALL *)(libusb_device_handle*, XlUsbNativeTransferBuffer, size_t)",
+    "libusb_get_configuration": "int (LIBUSB_CALL *)(libusb_device_handle*, int*)",
+    "libusb_set_configuration": "int (LIBUSB_CALL *)(libusb_device_handle*, int)",
+    "libusb_set_interface_alt_setting": "int (LIBUSB_CALL *)(libusb_device_handle*, int, int)",
+    "libusb_clear_halt": "int (LIBUSB_CALL *)(libusb_device_handle*, unsigned char)",
+    "libusb_reset_device": "int (LIBUSB_CALL *)(libusb_device_handle*)",
+    "libusb_kernel_driver_active": "int (LIBUSB_CALL *)(libusb_device_handle*, int)",
+    "libusb_detach_kernel_driver": "int (LIBUSB_CALL *)(libusb_device_handle*, int)",
+    "libusb_attach_kernel_driver": "int (LIBUSB_CALL *)(libusb_device_handle*, int)",
+    "libusb_set_auto_detach_kernel_driver": "int (LIBUSB_CALL *)(libusb_device_handle*, int)",
+    "libusb_free_ssplus_usb_device_capability_descriptor": "void (LIBUSB_CALL *)(struct libusb_ssplus_usb_device_capability_descriptor*)",
+    "libusb_free_container_id_descriptor": "void (LIBUSB_CALL *)(struct libusb_container_id_descriptor*)",
+    "libusb_free_platform_descriptor": "void (LIBUSB_CALL *)(struct libusb_platform_descriptor*)",
+    "libusb_free_interface_association_descriptors": "void (LIBUSB_CALL *)(struct libusb_interface_association_descriptor_array*)",
+    "libusb_get_version": "const struct libusb_version* (LIBUSB_CALL *)(void)",
+    "libusb_get_max_packet_size": "int (LIBUSB_CALL *)(libusb_device*, unsigned char)",
+    "libusb_get_max_iso_packet_size": "int (LIBUSB_CALL *)(libusb_device*, unsigned char)",
+    "libusb_get_max_alt_packet_size": "int (LIBUSB_CALL *)(libusb_device*, int, int, unsigned char)",
+    "libusb_cpu_to_le16": "unsigned short (*)(unsigned short)",
+    "libusb_le16_to_cpu": "unsigned short (*)(unsigned short)",
+    "libusb_fill_control_setup": "void (*)(XlUsbNativeTransferBuffer, unsigned char, unsigned char, unsigned short, unsigned short, unsigned short)",
+    "libusb_fill_control_transfer": "void (*)(struct libusb_transfer*, libusb_device_handle*, XlUsbNativeTransferBuffer, void (LIBUSB_CALL *)(struct libusb_transfer *), void*, unsigned int)",
+    "libusb_fill_bulk_transfer": "void (*)(struct libusb_transfer*, libusb_device_handle*, unsigned char, XlUsbNativeTransferBuffer, int, void (LIBUSB_CALL *)(struct libusb_transfer *), void*, unsigned int)",
+    "libusb_fill_bulk_stream_transfer": "void (*)(struct libusb_transfer*, libusb_device_handle*, unsigned char, unsigned int, XlUsbNativeTransferBuffer, int, void (LIBUSB_CALL *)(struct libusb_transfer *), void*, unsigned int)",
+    "libusb_fill_interrupt_transfer": "void (*)(struct libusb_transfer*, libusb_device_handle*, unsigned char, XlUsbNativeTransferBuffer, int, void (LIBUSB_CALL *)(struct libusb_transfer *), void*, unsigned int)",
+    "libusb_fill_iso_transfer": "void (*)(struct libusb_transfer*, libusb_device_handle*, unsigned char, XlUsbNativeTransferBuffer, int, int, void (LIBUSB_CALL *)(struct libusb_transfer *), void*, unsigned int)",
+    "libusb_control_transfer_get_setup": "struct libusb_control_setup* (*)(struct libusb_transfer*)",
+    "libusb_control_transfer_get_data": "XlUsbNativeTransferBuffer (*)(struct libusb_transfer*)",
+    "libusb_set_iso_packet_lengths": "void (*)(struct libusb_transfer*, unsigned int)",
+    "libusb_get_iso_packet_buffer": "XlUsbNativeTransferBuffer (*)(struct libusb_transfer*, unsigned int)",
+    "libusb_get_iso_packet_buffer_simple": "XlUsbNativeTransferBuffer (*)(struct libusb_transfer*, unsigned int)",
+    "libusb_transfer_set_stream_id": "void (LIBUSB_CALL *)(struct libusb_transfer*, unsigned int)",
+    "libusb_transfer_get_stream_id": "unsigned int (LIBUSB_CALL *)(struct libusb_transfer*)",
+    "libusb_submit_transfer": "int (LIBUSB_CALL *)(struct libusb_transfer*)",
+    "libusb_cancel_transfer": "int (LIBUSB_CALL *)(struct libusb_transfer*)",
+    "libusb_alloc_transfer": "struct libusb_transfer* (LIBUSB_CALL *)(int)",
+    "libusb_free_transfer": "void (LIBUSB_CALL *)(struct libusb_transfer*)"
+  },
+  "fields": {
+    "const struct libusb_endpoint_descriptor*.bLength": {
+      "get": "unsigned char"
+    },
+    "const struct libusb_endpoint_descriptor*.bDescriptorType": {
+      "get": "unsigned char"
+    },
+    "const struct libusb_endpoint_descriptor*.bEndpointAddress": {
+      "get": "unsigned char"
+    },
+    "const struct libusb_endpoint_descriptor*.bmAttributes": {
+      "get": "unsigned char"
+    },
+    "const struct libusb_endpoint_descriptor*.wMaxPacketSize": {
+      "get": "unsigned short"
+    },
+    "const struct libusb_endpoint_descriptor*.bInterval": {
+      "get": "unsigned char"
+    },
+    "const struct libusb_endpoint_descriptor*.bRefresh": {
+      "get": "unsigned char"
+    },
+    "const struct libusb_endpoint_descriptor*.bSynchAddress": {
+      "get": "unsigned char"
+    },
+    "const struct libusb_endpoint_descriptor*.extra": {
+      "get": "const unsigned char*"
+    },
+    "const struct libusb_interface_descriptor*.bLength": {
+      "get": "unsigned char"
+    },
+    "const struct libusb_interface_descriptor*.bDescriptorType": {
+      "get": "unsigned char"
+    },
+    "const struct libusb_interface_descriptor*.bInterfaceNumber": {
+      "get": "unsigned char"
+    },
+    "const struct libusb_interface_descriptor*.bAlternateSetting": {
+      "get": "unsigned char"
+    },
+    "const struct libusb_interface_descriptor*.bNumEndpoints": {
+      "get": "unsigned char"
+    },
+    "const struct libusb_interface_descriptor*.bInterfaceClass": {
+      "get": "unsigned char"
+    },
+    "const struct libusb_interface_descriptor*.bInterfaceSubClass": {
+      "get": "unsigned char"
+    },
+    "const struct libusb_interface_descriptor*.bInterfaceProtocol": {
+      "get": "unsigned char"
+    },
+    "const struct libusb_interface_descriptor*.iInterface": {
+      "get": "unsigned char"
+    },
+    "const struct libusb_interface_descriptor*.extra": {
+      "get": "const unsigned char*"
+    },
+    "struct libusb_config_descriptor*.bLength": {
+      "get": "unsigned char"
+    },
+    "struct libusb_config_descriptor*.bDescriptorType": {
+      "get": "unsigned char"
+    },
+    "struct libusb_config_descriptor*.wTotalLength": {
+      "get": "unsigned short"
+    },
+    "struct libusb_config_descriptor*.bNumInterfaces": {
+      "get": "unsigned char"
+    },
+    "struct libusb_config_descriptor*.bConfigurationValue": {
+      "get": "unsigned char"
+    },
+    "struct libusb_config_descriptor*.iConfiguration": {
+      "get": "unsigned char"
+    },
+    "struct libusb_config_descriptor*.bmAttributes": {
+      "get": "unsigned char"
+    },
+    "struct libusb_config_descriptor*.MaxPower": {
+      "get": "unsigned char"
+    },
+    "struct libusb_config_descriptor*.extra": {
+      "get": "const unsigned char*"
+    },
+    "const struct libusb_interface*.num_altsetting": {
+      "get": "int"
+    },
+    "const struct libusb_bos_descriptor*.bLength": {
+      "get": "unsigned char"
+    },
+    "const struct libusb_bos_descriptor*.bDescriptorType": {
+      "get": "unsigned char"
+    },
+    "const struct libusb_bos_descriptor*.wTotalLength": {
+      "get": "unsigned short"
+    },
+    "const struct libusb_bos_descriptor*.bNumDeviceCaps": {
+      "get": "unsigned char"
+    },
+    "struct libusb_ssplus_usb_device_capability_descriptor*.numSublinkSpeedAttributes": {
+      "get": "unsigned char"
+    },
+    "struct libusb_ssplus_usb_device_capability_descriptor*.numSublinkSpeedIDs": {
+      "get": "unsigned char"
+    },
+    "struct libusb_ssplus_usb_device_capability_descriptor*.ssid": {
+      "get": "unsigned char"
+    },
+    "struct libusb_ssplus_usb_device_capability_descriptor*.minRxLaneCount": {
+      "get": "unsigned char"
+    },
+    "struct libusb_ssplus_usb_device_capability_descriptor*.minTxLaneCount": {
+      "get": "unsigned char"
+    },
+    "struct libusb_container_id_descriptor*.bLength": {
+      "get": "unsigned char"
+    },
+    "struct libusb_container_id_descriptor*.bDescriptorType": {
+      "get": "unsigned char"
+    },
+    "struct libusb_container_id_descriptor*.bDevCapabilityType": {
+      "get": "unsigned char"
+    },
+    "struct libusb_container_id_descriptor*.bReserved": {
+      "get": "unsigned char"
+    },
+    "struct libusb_platform_descriptor*.bLength": {
+      "get": "unsigned char"
+    },
+    "struct libusb_platform_descriptor*.bDescriptorType": {
+      "get": "unsigned char"
+    },
+    "struct libusb_platform_descriptor*.bDevCapabilityType": {
+      "get": "unsigned char"
+    },
+    "struct libusb_platform_descriptor*.bReserved": {
+      "get": "unsigned char"
+    },
+    "struct libusb_interface_association_descriptor_array*.length": {
+      "get": "int"
+    },
+    "const struct libusb_version*.major": {
+      "get": "unsigned short"
+    },
+    "const struct libusb_version*.minor": {
+      "get": "unsigned short"
+    },
+    "const struct libusb_version*.micro": {
+      "get": "unsigned short"
+    },
+    "const struct libusb_version*.nano": {
+      "get": "unsigned short"
+    },
+    "struct libusb_control_setup*.bmRequestType": {
+      "get": "unsigned char",
+      "let": "unsigned char"
+    },
+    "struct libusb_control_setup*.bRequest": {
+      "get": "unsigned char",
+      "let": "unsigned char"
+    },
+    "struct libusb_control_setup*.wValue": {
+      "get": "unsigned short",
+      "let": "unsigned short"
+    },
+    "struct libusb_control_setup*.wIndex": {
+      "get": "unsigned short",
+      "let": "unsigned short"
+    },
+    "struct libusb_control_setup*.wLength": {
+      "get": "unsigned short",
+      "let": "unsigned short"
+    },
+    "struct libusb_iso_packet_descriptor*.length": {
+      "get": "unsigned int",
+      "let": "unsigned int"
+    },
+    "struct libusb_iso_packet_descriptor*.actual_length": {
+      "get": "unsigned int"
+    },
+    "struct libusb_iso_packet_descriptor*.status": {
+      "get": "unsigned int"
+    },
+    "struct libusb_transfer*.dev_handle": {
+      "get": "libusb_device_handle*",
+      "let": "libusb_device_handle*"
+    },
+    "struct libusb_transfer*.flags": {
+      "get": "unsigned char",
+      "let": "unsigned char"
+    },
+    "struct libusb_transfer*.endpoint": {
+      "get": "unsigned char",
+      "let": "unsigned char"
+    },
+    "struct libusb_transfer*.type": {
+      "get": "unsigned char",
+      "let": "unsigned char"
+    },
+    "struct libusb_transfer*.timeout": {
+      "get": "unsigned int",
+      "let": "unsigned int"
+    },
+    "struct libusb_transfer*.status": {
+      "get": "unsigned int"
+    },
+    "struct libusb_transfer*.length": {
+      "get": "int",
+      "let": "int"
+    },
+    "struct libusb_transfer*.actual_length": {
+      "get": "int"
+    },
+    "struct libusb_transfer*.buffer": {
+      "get": "XlUsbNativeTransferBuffer",
+      "let": "XlUsbNativeTransferBuffer"
+    },
+    "struct libusb_transfer*.num_iso_packets": {
+      "get": "int",
+      "let": "int"
+    },
+    "struct libusb_transfer*.callback": {
+      "get": "libusb_transfer_cb_fn",
+      "let": "libusb_transfer_cb_fn"
+    }
+  }
+}
