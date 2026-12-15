@@ -9,7 +9,7 @@
 
 static enum { NORMAL, BUSY, DEFER_PUSH, DEFER_SET, BOTH, RESUME_PUSH, DEFER_OVERWRITE,
     DIAGNOSTIC, SHORT_DESTINATION, RESUME_STORE, FAIL_STORE,
-    RESUME_PASSES, FAIL_PASSES, SHRINK_PASSES, STORE_DIAGNOSTIC, RESUME_ROWS } mode;
+    RESUME_PASSES, FAIL_PASSES, RESUME_DIAGNOSTIC, SHRINK_PASSES, STORE_DIAGNOSTIC, RESUME_ROWS } mode;
 static unsigned pushes, sets, drained, pins, drops, polls, interrupt_at;
 static const int64_t* writing;
 static const xvalue* observed;
@@ -17,9 +17,10 @@ static uint64_t identity, element_id;
 static bool deferred_failure(void)
 {
     ++drained;
+    if (mode==RESUME_DIAGNOSTIC) return true;
     if (mode==SHRINK_PASSES || mode==RESUME_ROWS) {
         /* A successful callback may change both the data address and
-         * the number of available slots before the next pass. */
+         * the number of available slots before the next write. */
         assert(!writing && pushes==7);
         assert(xl6ArrayReserveV1(observed,identity,element_id,1,sizeof(int64_t),xrtTypeInt64(),4096));
         if (mode==SHRINK_PASSES)
@@ -88,6 +89,8 @@ static void end_checked(XL6_Sequence* owner)
 {
     if (writing && (mode==SHORT_DESTINATION || (mode==RESUME_STORE && drained)))
         for (unsigned i=0;i<pushes;++i) assert(writing[i]==100+(int64_t)i);
+    if (writing && mode==SHRINK_PASSES && drained)
+        for (unsigned i=0;i<3;++i) assert(writing[i]==(interrupt_at==7 ? 100 : 0)+(int64_t)i);
     writing=NULL;
     ++drops;
     xl6SequenceEndV1(owner);
@@ -105,7 +108,7 @@ static void* storage_data(xtypedarray* storage)
 {
     if (mode==DEFER_OVERWRITE) xl6DeferredCleanupScheduleV1(&work);
     void* data=xrtTypedArrayData(storage);
-    if (mode==STORE_DIAGNOSTIC) xrtSetErrorKind(XERR_STATE);
+    if (mode==STORE_DIAGNOSTIC || (mode==RESUME_DIAGNOSTIC && drained)) xrtSetErrorKind(XERR_STATE);
     if (mode>=SHORT_DESTINATION) writing=data;
     return data;
 }
@@ -226,7 +229,14 @@ int main(void)
     assert(!result.ok && xrtErrorKind(xrtGetError())==XERR_STATE && pushes==3 && pins==1 && drops==1);
     xrtClearError();
     balanced(before);
-    /* Exercise the first checked item, every position in a group, and
+    mode=SHORT_DESTINATION;
+    polls=pushes=pins=drops=0;
+    result=xlir_fn_10(0,1,100);
+    assert(!result.ok && xrtErrorKind(xrtGetError())==XERR_RANGE);
+    assert(pins==1 && drops==1 && !pushes && !polls);
+    xrtClearError();
+    balanced(before);
+    /* Exercise the first item, every position in a group, and
      * every possible tail. A cleanup on the last item needs no new pin. */
     for (unsigned n=1;n<=20;++n) {
         mode=SHORT_DESTINATION;
@@ -275,14 +285,27 @@ int main(void)
     balanced(before);
 #if !defined(__TINYC__) && (defined(__GNUC__) || defined(__clang__))
     assert(polls==7);
-    mode=SHRINK_PASSES;
+    /* A fresh pin can report a diagnostic even if the previous one was
+     * clean. Finish this pass, then propagate it before the next pass. */
+    mode=RESUME_DIAGNOSTIC;
     polls=drained=pushes=pins=drops=0;
-    interrupt_at=7;
+    interrupt_at=4;
     result=xlir_fn_14(7,3,0);
-    assert(!result.ok && xrtErrorKind(xrtGetError())==XERR_RANGE);
-    assert(drained==1 && pins==3 && drops==3 && polls==10);
+    assert(!result.ok && xrtErrorKind(xrtGetError())==XERR_STATE);
+    assert(drained==1 && pins==3 && drops==3 && polls==7);
     xrtClearError();
     balanced(before);
+    mode=SHRINK_PASSES;
+    /* Resume before, at or beyond the new end, or on the next pass. */
+    for (interrupt_at=1;interrupt_at<=7;++interrupt_at) {
+        polls=drained=pushes=pins=drops=0;
+        result=xlir_fn_14(7,3,0);
+        assert(!result.ok && xrtErrorKind(xrtGetError())==XERR_RANGE);
+        assert(drained==1 && pins==3 && drops==3);
+        assert(polls==(interrupt_at==7 ? 10u : interrupt_at<3 ? 3u : interrupt_at));
+        xrtClearError();
+        balanced(before);
+    }
     for (interrupt_at=1;interrupt_at<=21;++interrupt_at) {
         for (mode=RESUME_PASSES;mode<=FAIL_PASSES;++mode) {
             polls=drained=pushes=sets=pins=drops=0;

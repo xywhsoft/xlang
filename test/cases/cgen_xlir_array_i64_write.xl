@@ -138,10 +138,10 @@ func accumulate_offsets(int count) as int
     return values[-1] + running
 end
 
-func check_short_destination()
+func check_short_destination(int size)
     bool failed = false
     try
-        fill_offsets(3, 9223372036854775807, 100)
+        fill_offsets(size, 9223372036854775807, 100)
     catch RangeError
         failed = true
     end
@@ -225,8 +225,9 @@ assert fill_offsets(17, -1, 42) == -2
 assert fill_offsets(17, 13, 42) == 41
 assert fill_offsets(17, 17, 4294967301) == 8589934618
 assert accumulate_offsets(17) == 272
-check_short_destination()
 for count in range(21)
+    check_short_destination(count)
+    assert fill_offsets(count, count, 100) == (count == 0 ? 0 : 199 + count)
     check_offset_expressions(count, 4294967301)
 end
 assert repeat_offsets(0, 5, 0) == 0

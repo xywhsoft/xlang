@@ -1149,11 +1149,16 @@ static int xl6IrCgenEmitFunction(
         XL6_IrCgenArrayLoop arrayLoop;
         if (shortTextViews && xl6IrCgenPlanArrayLoop(module,function,i,readBlocks,&arrayLoop) &&
             !(ok=xl6IrCgenEmitArrayLoop(out,module,function,&arrayLoop,diags,&localOwner))) break;
+        if (writes && writes[blockOffset].boundedTarget)
+            xl6OutputPrintf(out,"#ifdef xlir_leaf_cleanup_head\n    goto b%u;\n#else\n",
+                (unsigned)writes[blockOffset].boundedTarget);
         for ( j = block->firstInstruction; j < block->firstInstruction + block->instructionCount; ++j ) {
             const XL6_IrInstruction* instruction = &module->instructions[j];
             if (writes && writes[blockOffset].latch && j==block->firstInstruction) {
+                const XL6_IrCgenWriteBlock* plan=&writes[blockOffset];
+                bool bounded=writes[plan->latch-2-function->firstBlock].boundedTarget!=0;
                 ok=xl6IrCgenEmitPinnedArrayWrite(out,module,function,instruction,j,
-                    &writes[blockOffset],diags,&localOwner);
+                    plan,bounded,diags,&localOwner);
                 if (!ok) break;
                 continue;
             }
@@ -1296,6 +1301,7 @@ static int xl6IrCgenEmitFunction(
                     j+2==block->firstInstruction+block->instructionCount,leafSuccess,&localOwner,shortTextViews,
                     localTransfers) ) { ok=0;break; }
         }
+        if (writes && writes[blockOffset].boundedTarget) xl6OutputPuts("#endif\n",out);
     }
     xl6OutputPuts("}\n\n", out);
     if (boundedReadBlocks && xl6IrCgenActiveValues) xl6IrCgenActiveValues->boundedRead=NULL;
