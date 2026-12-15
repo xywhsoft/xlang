@@ -1,6 +1,7 @@
 #include "../native/yaml_binding.h"
 #include "../include/yaml_io_abi.h"
 #include "../include/yaml_stream_abi.h"
+#include "../include/yaml_tree_abi.h"
 
 #include <assert.h>
 #include <stddef.h>
@@ -90,6 +91,62 @@ static void check_callbacks(void)
     assert(!references);
 }
 
+static void check_path(void)
+{
+    fail_allocation = call_count + 1;
+    assert(!xl_yaml_path_parser(0));
+    fail_allocation = call_count + 1;
+    assert(!xl_yaml_path_executor(0));
+    fail_allocation = call_count + 1;
+    assert(!xl_yaml_path_compile(NULL, "/key", 4, 0));
+    fail_allocation = 0;
+    struct XlYamlParser *parser = xl_yaml_path_parser(0);
+    struct XlYamlExecutor *executor = xl_yaml_path_executor(0);
+    assert(parser && executor);
+    assert(!xl_yaml_path_compile(parser, "/key\0tail", 9, 0));
+    /* Failed allocation while capturing diagnostics must not poison the parser. */
+    fail_allocation = call_count + 2;
+    assert(!xl_yaml_path_compile(parser, "(", 1, 0));
+    fail_allocation = 0;
+    struct XlYamlExpression *invalid = xl_yaml_path_compile(parser, "(", 1, 0);
+    assert(invalid && !xl_yaml_expression_value(invalid) && xl_yaml_expression_error(invalid)[0]);
+    xl_yaml_expression_close(invalid);
+    char source[] = "/items/*/id";
+    struct XlYamlExpression *expr = xl_yaml_path_compile(parser, source, sizeof(source) - 1, 0);
+    memset(source, 'x', sizeof(source));
+    assert(expr && !xl_yaml_expression_error(expr));
+    assert(xl_yaml_path_parser_reset(parser) == 0);
+    xl_yaml_path_parser_close(parser);
+    fail_allocation = call_count + 1;
+    assert(!xl_yaml_expression_dump(expr, FYET_NOTICE, "label"));
+    fail_allocation = call_count + 1;
+    assert(!xl_yaml_expression_document(expr));
+    fail_allocation = 0;
+    char *dump = xl_yaml_expression_dump(expr, FYET_NOTICE, "label");
+    assert(dump && strstr(dump, "label") && strstr(dump, "every-child"));
+    xl_yaml_free(dump);
+    void *tree = xl_yaml_expression_document(expr);
+    assert(tree);
+    for (int i = 0; i < 4; ++i) {
+        const char input[] = "items: [{id: one}, {id: two}]\n";
+        void *doc = xl_yaml_open(input, sizeof(input) - 1);
+        struct fy_node *root = xl_yaml_node(doc, "", 0);
+        assert(root && xl_yaml_path_execute(executor, expr, root) == 0);
+        struct fy_node *one = xl_yaml_path_next(executor);
+        struct fy_node *two = xl_yaml_path_next(executor);
+        assert(one && two && !xl_yaml_path_next(executor));
+        assert(one == xl_yaml_json_pointer(root, "/items/0/id", 11, false, false));
+        assert(two == xl_yaml_json_pointer(one, "2/1/id", 6, true, false));
+        assert(fy_node_compare_text(one, "one", 3) && fy_node_compare_text(two, "two", 3));
+        assert(xl_yaml_path_executor_reset(executor) == 0);
+        xl_yaml_close(doc);
+    }
+    xl_yaml_path_executor_close(executor);
+    xl_yaml_expression_close(expr);
+    assert(xl_yaml_node(tree, "/chain/3/map-key", 16));
+    xl_yaml_close(tree);
+}
+
 int main(void)
 {
     const char source[] = "key: value\n";
@@ -150,6 +207,7 @@ int main(void)
     xl_yaml_reader_close(reader);
     xl_yaml_free(text);
     check_callbacks();
+    check_path();
     puts("YAML binding allocation failures ok");
     return 0;
 }

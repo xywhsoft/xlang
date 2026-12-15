@@ -24,19 +24,19 @@ XL_YAML_API int xl_yaml_valid(void *handle);
 XL_YAML_API const char *xl_yaml_error(void *handle);
 XL_YAML_API int xl_yaml_error_line(void *handle);
 XL_YAML_API int xl_yaml_error_column(void *handle);
-XL_YAML_API void *xl_yaml_node(void *handle, const char *path, size_t length);
-XL_YAML_API int xl_yaml_kind(void *node);
-XL_YAML_API int xl_yaml_count(void *node);
-XL_YAML_API size_t xl_yaml_scalar_length(void *node);
-XL_YAML_API void *xl_yaml_copy_scalar(void *node);
+XL_YAML_API struct fy_node *xl_yaml_node(void *handle, const char *path, size_t length);
+XL_YAML_API int xl_yaml_kind(struct fy_node *node);
+XL_YAML_API int xl_yaml_count(struct fy_node *node);
+XL_YAML_API size_t xl_yaml_scalar_length(struct fy_node *node);
+XL_YAML_API void *xl_yaml_copy_scalar(struct fy_node *node);
 XL_YAML_API void *xl_yaml_emit(void *handle);
 XL_YAML_API void xl_yaml_free(void *output);
 XL_YAML_API int xl_yaml_replace_root(struct XlYamlDocument *document, const char *text, size_t length);
-XL_YAML_API int xl_yaml_mapping_set(struct XlYamlDocument *document, struct fy_node *mapping,
+XL_YAML_API int xl_yaml_mapping_set(void *handle, struct fy_node *mapping,
                                   const char *key, size_t key_length, const char *value, size_t value_length);
-XL_YAML_API int xl_yaml_node_set_tag(struct XlYamlDocument *document, struct fy_node *node,
+XL_YAML_API int xl_yaml_node_set_tag(void *handle, struct fy_node *node,
                                    const char *text, size_t length);
-XL_YAML_API char *xl_yaml_node_tag(struct fy_node *node);
+XL_YAML_API void *xl_yaml_node_tag(struct fy_node *node);
 XL_YAML_API struct XlYamlReader *xl_yaml_reader_open(const char *source, size_t size, unsigned flags);
 XL_YAML_API void xl_yaml_reader_close(struct XlYamlReader *reader);
 XL_YAML_API struct fy_token *xl_yaml_reader_token(struct XlYamlReader *reader);

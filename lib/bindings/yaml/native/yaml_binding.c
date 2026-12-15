@@ -1,6 +1,8 @@
 #include "yaml_binding.h"
+#include "../include/yaml_tree_abi.h"
 
 #include <libfyaml.h>
+#include <limits.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -49,7 +51,7 @@ static void parse_error(XlYamlDocument *result, struct fy_diag *diag,
     snprintf(result->error, sizeof(result->error), "%s", fallback);
 }
 
-void *xl_yaml_open(const char *input, size_t length)
+XL_YAML_API void *xl_yaml_open_flags(const char *input, size_t length, unsigned flags)
 {
     XlYamlDocument *result = calloc(1, sizeof(*result));
     if (!result) return NULL;
@@ -69,7 +71,7 @@ void *xl_yaml_open(const char *input, size_t length)
     }
     fy_diag_set_collect_errors(diag, true);
     struct fy_parse_cfg config = {
-        .flags = FYPCF_QUIET | FYPCF_DEFAULT_VERSION_1_2,
+        .flags = FYPCF_QUIET | flags,
         .diag = diag,
     };
     struct fy_parser *parser = fy_parser_create(&config);
@@ -96,6 +98,78 @@ void *xl_yaml_open(const char *input, size_t length)
     fy_parser_destroy(parser);
     fy_diag_reset_error(diag);
     return result;
+}
+
+void *xl_yaml_open(const char *input, size_t length)
+{
+    return xl_yaml_open_flags(input, length, FYPCF_DEFAULT_VERSION_1_2);
+}
+
+XL_YAML_API struct fy_document *xl_yaml_tree(void *handle)
+{
+    return handle ? ((XlYamlDocument *)handle)->document : NULL;
+}
+
+static bool pointer_index(const char *data, size_t length, int *index)
+{
+    if (!length || (length > 1 && *data == '0')) return false;
+    int value = 0;
+    for (size_t i = 0; i < length; ++i) {
+        int digit = data[i] - '0';
+        if (digit < 0 || digit > 9 || value > (INT_MAX - digit) / 10) return false;
+        value = value * 10 + digit;
+    }
+    *index = value;
+    return true;
+}
+
+/* In 0.9.6 an array index consumes the next slash before recursion, but
+ * the recursive JSON lookup requires that slash. Walk each segment once.
+ * Node.find still exposes fy_node_by_path with its exact native flags. */
+XL_YAML_API struct fy_node *xl_yaml_json_pointer(struct fy_node *node, const char *path, size_t length,
+                                                bool relative, bool uri_encoded)
+{
+    if (!node || !path || length == SIZE_MAX) return NULL;
+    unsigned flags = FYNWF_PTR_JSON | (uri_encoded ? FYNWF_URI_ENCODED : 0);
+    const char *end = path + length;
+    int index;
+    if (relative) {
+        const char *slash = memchr(path, '/', length);
+        const char *limit = slash ? slash : end;
+        if (!pointer_index(path, (size_t)(limit - path), &index)) return NULL;
+        while (node && index-- > 0) node = fy_node_get_parent(node);
+        path = limit;
+    }
+    while (node && path != end) {
+        if (*path != '/') return NULL;
+        const char *slash = memchr(path + 1, '/', (size_t)(end - path - 1));
+        const char *limit = slash ? slash : end;
+        if (fy_node_is_sequence(node)) {
+            if (!pointer_index(path + 1, (size_t)(limit - path - 1), &index)) return NULL;
+            node = fy_node_sequence_get_by_index(node, index);
+        } else if (fy_node_is_mapping(node)) {
+            node = fy_node_by_path(node, path, (size_t)(limit - path), flags);
+        } else {
+            return NULL;
+        }
+        path = limit;
+    }
+    return node;
+}
+
+XL_YAML_API void *xl_yaml_expression_document(struct XlYamlExpression *expression)
+{
+    XlYamlDocument *document = calloc(1, sizeof(*document));
+    if (!document) return NULL;
+    document->diag = fy_diag_create(NULL);
+    if (!document->diag) goto fail;
+    fy_diag_set_collect_errors(document->diag, true);
+    document->document = fy_path_expr_to_document(xl_yaml_expression_value(expression));
+    if (!document->document || fy_document_set_diag(document->document, document->diag)) goto fail;
+    return document;
+fail:
+    xl_yaml_close(document);
+    return NULL;
 }
 
 void xl_yaml_close(void *handle)
@@ -137,7 +211,7 @@ int xl_yaml_error_column(void *handle)
     return document ? document->column : 0;
 }
 
-void *xl_yaml_node(void *handle, const char *path, size_t length)
+struct fy_node *xl_yaml_node(void *handle, const char *path, size_t length)
 {
     XlYamlDocument *document = handle;
     if (!xl_yaml_valid(document) || (length && !path)) return NULL;
@@ -145,26 +219,26 @@ void *xl_yaml_node(void *handle, const char *path, size_t length)
     return length && root ? fy_node_by_path(root, path, length, FYNWF_DONT_FOLLOW) : root;
 }
 
-int xl_yaml_kind(void *node)
+int xl_yaml_kind(struct fy_node *node)
 {
     if (!node) return -1;
     if (fy_node_is_alias(node)) return 3;
     return fy_node_get_type(node);
 }
 
-int xl_yaml_count(void *node)
+int xl_yaml_count(struct fy_node *node)
 {
     if (fy_node_is_mapping(node)) return fy_node_mapping_item_count(node);
     if (fy_node_is_sequence(node)) return fy_node_sequence_item_count(node);
     return -1;
 }
 
-size_t xl_yaml_scalar_length(void *node)
+size_t xl_yaml_scalar_length(struct fy_node *node)
 {
     return fy_node_get_scalar_length(node);
 }
 
-void *xl_yaml_copy_scalar(void *node)
+void *xl_yaml_copy_scalar(struct fy_node *node)
 {
     size_t length = 0;
     const char *scalar = fy_node_get_scalar(node, &length);
@@ -256,9 +330,10 @@ XL_YAML_API int xl_yaml_replace_root(XlYamlDocument *document, const char *text,
     return finish_edit(document, node, source, fy_document_set_root(document->document, node));
 }
 
-XL_YAML_API int xl_yaml_sequence_insert(XlYamlDocument *document, struct fy_node *sequence, int index,
+XL_YAML_API int xl_yaml_sequence_insert(void *handle, struct fy_node *sequence, int index,
                                       const char *text, size_t length)
 {
+    XlYamlDocument *document = handle;
     if (!xl_yaml_valid(document) || !fy_node_is_sequence(sequence)) return -1;
     int count = fy_node_sequence_item_count(sequence);
     if (index < 0 || index > count) return -1;
@@ -281,9 +356,10 @@ XL_YAML_API int xl_yaml_sequence_remove(struct fy_node *sequence, int index)
     return 1;
 }
 
-XL_YAML_API int xl_yaml_mapping_set(XlYamlDocument *document, struct fy_node *mapping,
+XL_YAML_API int xl_yaml_mapping_set(void *handle, struct fy_node *mapping,
                                   const char *key_text, size_t key_length, const char *value_text, size_t value_length)
 {
+    XlYamlDocument *document = handle;
     if (!xl_yaml_valid(document) || !fy_node_is_mapping(mapping)) return -1;
     FragmentSource *key_source;
     struct fy_node *key = build_fragment(document, key_text, key_length, &key_source);
@@ -301,9 +377,10 @@ XL_YAML_API int xl_yaml_mapping_set(XlYamlDocument *document, struct fy_node *ma
     return finish_edit(document, value, value_source, status);
 }
 
-XL_YAML_API int xl_yaml_mapping_remove(XlYamlDocument *document, struct fy_node *mapping,
+XL_YAML_API int xl_yaml_mapping_remove(void *handle, struct fy_node *mapping,
                                      const char *text, size_t length)
 {
+    XlYamlDocument *document = handle;
     if (!xl_yaml_valid(document) || !fy_node_is_mapping(mapping)) return -1;
     FragmentSource *source;
     struct fy_node *key = build_fragment(document, text, length, &source);
@@ -319,16 +396,17 @@ XL_YAML_API int xl_yaml_node_style(struct fy_node *node)
     return fy_node_get_style(node);
 }
 
-XL_YAML_API char *xl_yaml_node_tag(struct fy_node *node)
+XL_YAML_API void *xl_yaml_node_tag(struct fy_node *node)
 {
     size_t size = 0;
     const char *text = fy_node_get_tag(node, &size);
     return text ? copy_bytes(text, size) : NULL;
 }
 
-XL_YAML_API int xl_yaml_node_set_tag(XlYamlDocument *document, struct fy_node *node,
+XL_YAML_API int xl_yaml_node_set_tag(void *handle, struct fy_node *node,
                                     const char *text, size_t length)
 {
+    XlYamlDocument *document = handle;
     if (!xl_yaml_valid(document) || !node || !length) return -1;
     FragmentSource *source = copy_source(text, length);
     if (!source) return -1;
@@ -343,7 +421,7 @@ XL_YAML_API int xl_yaml_node_set_tag(XlYamlDocument *document, struct fy_node *n
     return status;
 }
 
-XL_YAML_API char *xl_yaml_node_anchor(struct fy_node *node)
+XL_YAML_API void *xl_yaml_node_anchor(struct fy_node *node)
 {
     struct fy_anchor *anchor = fy_node_get_anchor(node);
     size_t size = 0;
@@ -356,7 +434,7 @@ XL_YAML_API int xl_yaml_node_set_anchor(struct fy_node *node, const char *text, 
     return fy_node_set_anchor_copy(node, text, length);
 }
 
-XL_YAML_API char *xl_yaml_alias_path(struct fy_node *node)
+XL_YAML_API void *xl_yaml_alias_path(struct fy_node *node)
 {
     struct fy_node *target = fy_node_is_alias(node) ? fy_node_resolve_alias(node) : NULL;
     return target ? fy_node_get_path(target) : NULL;
@@ -374,4 +452,23 @@ XL_YAML_API int xl_yaml_resolve(XlYamlDocument *document)
     fy_document_destroy(document->document);
     document->document = copy;
     return 0;
+}
+
+/* The iteration state is the previous node or pair in the 0.9.6 ABI. */
+XL_YAML_API struct fy_node *xl_yaml_item_next(struct fy_node *node, struct fy_node *previous, bool reverse)
+{
+    void *cursor = previous;
+    return reverse ? fy_node_sequence_reverse_iterate(node, &cursor) : fy_node_sequence_iterate(node, &cursor);
+}
+
+XL_YAML_API struct fy_node_pair *xl_yaml_pair_next(struct fy_node *node, struct fy_node_pair *previous, bool reverse)
+{
+    void *cursor = previous;
+    return reverse ? fy_node_mapping_reverse_iterate(node, &cursor) : fy_node_mapping_iterate(node, &cursor);
+}
+
+XL_YAML_API void xl_yaml_anchor_next(struct fy_document *document, void *previous, void **cursor, void **anchor)
+{
+    *cursor = previous;
+    *anchor = fy_document_anchor_iterate(document, cursor);
 }

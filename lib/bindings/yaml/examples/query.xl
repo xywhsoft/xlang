@@ -1,0 +1,27 @@
+import yaml
+
+func main(...) as int
+    auto document = yaml.parse("servers:\n  - host: alpha\n  - host: beta\n")
+    auto expression = yaml.PathExpression("/servers/*/host")
+    auto executor = yaml.PathExecutor()
+    auto matches = executor.execute(expression, document.requireNode())
+    assert matches.length == 2
+    assert matches[0].path() == "/servers/0/host"
+    assert (matches[0].scalar() ?? "") == "alpha"
+    assert (matches[1].scalar() ?? "") == "beta"
+
+    auto other = yaml.parse("{servers: [{host: gamma}]}")
+    auto again = executor.execute(expression, other.requireNode())
+    executor.close()
+    expression.close()
+    assert again.length == 1 and (again[0].scalar() ?? "") == "gamma"
+    other.close()
+
+    auto alternatives = document.query("/servers/1:2/host")
+    assert alternatives.length == 1
+    string retained = alternatives[0].scalar() ?? ""
+    document.close()
+    assert retained == "beta"
+    println("YAML query ok")
+    return 0
+end

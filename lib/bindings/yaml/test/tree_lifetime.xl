@@ -1,0 +1,96 @@
+import yaml
+
+func kept() as yaml.Node
+    auto doc = yaml.parse("{name: retained}")
+    return doc.query("/name")[0]
+end
+
+func expired(yaml.Node node)
+    bool rejected = false
+    try
+        node.scalar()
+    catch RuntimeError err
+        rejected = true
+    end
+    assert rejected
+end
+
+func main(...) as int
+    auto independent = kept()
+    assert independent.compareText("retained")
+    auto doc = yaml.Document()
+    assert doc.node() == null and doc.jsonPointer("") == null
+    doc.replaceRoot("{items: [one, two], name: original}")
+    auto first = doc.requireNode("/items/0")
+    string retainedPath = first.path()
+    string retained = first.scalar() ?? ""
+    assert not doc.removeAt("/items", 5) and not doc.removeEntry("", "absent")
+    bool rejected = false
+    try
+        doc.insert("/items", 6, "absent")
+    catch ValueError err
+        rejected = true
+    end
+    assert rejected and first.compareText("one")
+    doc.insert("/items", 1, "inserted")
+    expired(first)
+    auto before = doc.requireNode()
+    doc.append("/items", "last")
+    expired(before)
+    auto query = doc.query("/items/*")
+    doc.removeAt("/items", 0)
+    expired(query[0])
+    auto pair = doc.requireNode().entries()[1]
+    doc.setEntry("", "name", "replacement")
+    auto key = pair.key
+    auto value = pair.value
+    if key == null or value == null then throw RuntimeError "Missing pair" end
+    expired(key)
+    expired(value)
+    auto replacement = doc.requireNode("/name")
+    assert replacement.compareText("replacement")
+    assert doc.removeEntry("", "name")
+    expired(replacement)
+    auto oldRoot = doc.requireNode()
+    doc.replaceRoot("{base: &base [x], link: *base}")
+    expired(oldRoot)
+    auto alias = doc.requireNode("/link")
+    doc.resolve()
+    expired(alias)
+    auto newValue = doc.requireNode("/link/0")
+    assert newValue.compareText("x")
+    int errors = 0
+    try
+        newValue.pathRelativeTo(independent)
+    catch ValueError err
+        errors += 1
+    end
+    try
+        newValue.setMarker(yaml.WALK_MAX_USER_MARKER + 1)
+    catch ValueError err
+        errors += 1
+    end
+    try
+        newValue.items()
+    catch ValueError err
+        errors += 1
+    end
+    try
+        newValue.item(2147483648)
+    catch ValueError err
+        errors += 1
+    end
+    try
+        yaml.walkMaxDepth(256)
+    catch ValueError err
+        errors += 1
+    end
+    assert errors == 5
+    doc.close()
+    doc.close()
+    expired(newValue)
+    assert retainedPath == "/items/0" and retained == "one"
+    assert independent.compareText("retained")
+    println("YAML tree lifetime ok")
+    return 0
+end

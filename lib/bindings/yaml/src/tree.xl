@@ -1,0 +1,399 @@
+extern "struct fy_document*" class _Tree @header("yaml_tree_abi.h") @lifetime("caller")
+    native point handle
+end
+
+extern "struct fy_node*" class _NativeNode @header("yaml_tree_abi.h") @lifetime("caller")
+    native point handle
+end
+
+extern "struct fy_node_pair*" class _NativePair @header("yaml_tree_abi.h") @lifetime("caller")
+    native point handle
+end
+
+extern "xl_yaml_open_flags" @header("yaml_tree_abi.h") @no_raise func _openFlags(string source, c_size length, c_uint flags) as point
+extern "xl_yaml_tree" @header("yaml_tree_abi.h") @no_raise func _tree(point document) as _Tree
+extern "xl_yaml_json_pointer" @header("yaml_tree_abi.h") @no_raise @c_span(1,"const char*","size_t") func _jsonPointer(_NativeNode node, string path, bool relative, bool uriEncoded) as _NativeNode?
+extern "fy_document_root" @header("yaml_tree_abi.h") @no_raise func _root(_Tree tree) as _NativeNode?
+extern "xly_document_get_document_state" @header("yaml_tree_abi.h") @no_raise func _treeState(_Tree tree) as point
+extern "xly_document_lookup_anchor" @header("yaml_tree_abi.h") @no_raise func _lookupAnchor(_Tree tree, string name, c_size length) as point
+extern "xly_anchor_node" @header("yaml_tree_abi.h") @no_raise func _anchorNode(point anchor) as _NativeNode?
+extern "xly_document_tag_directive_lookup" @header("yaml_tree_abi.h") @no_raise func _directive(_Tree tree, string handle) as point
+extern "fy_document_tag_directive_add" @header("yaml_tree_abi.h") @no_raise func _addDirective(_Tree tree, string handle, string prefix) as c_int
+extern "fy_document_tag_directive_remove" @header("yaml_tree_abi.h") @no_raise func _removeDirective(_Tree tree, string handle) as c_int
+extern "xly_emit_document_to_string" @header("yaml_tree_abi.h") @no_raise func _emitTree(_Tree tree, c_uint flags) as point
+extern "xly_emit_node_to_string" @header("yaml_tree_abi.h") @no_raise func _emitNode(_NativeNode node, c_uint flags) as point
+
+extern "xly_node_get_style" @header("yaml_tree_abi.h") @no_raise func _treeStyle(_NativeNode node) as c_int
+extern "xly_node_set_style" @header("yaml_tree_abi.h") @no_raise func _setStyle(_NativeNode node, c_int style) as c_int
+extern "fy_node_is_null" @header("yaml_tree_abi.h") @no_raise func _isNull(_NativeNode node) as bool
+extern "fy_node_is_attached" @header("yaml_tree_abi.h") @no_raise func _isAttached(_NativeNode node) as bool
+extern "fy_node_get_scalar_length" @header("yaml_tree_abi.h") @no_raise func _scalarBytes(_NativeNode node) as c_size
+extern "fy_node_get_scalar_utf8_length" @header("yaml_tree_abi.h") @no_raise func _scalarCharacters(_NativeNode node) as c_size
+extern "xly_node_get_scalar_token" @header("yaml_tree_abi.h") @no_raise func _scalarToken(_NativeNode node) as point
+extern "xly_node_get_tag_token" @header("yaml_tree_abi.h") @no_raise func _tagToken(_NativeNode node) as point
+extern "xly_node_get_comment" @header("yaml_tree_abi.h") @no_raise @c_result("cstring") func _nodeComment(_NativeNode node, c_int placement) as string?
+extern "fy_node_get_comments" @header("yaml_tree_abi.h") @no_raise @c_result("cstring") func _nodeComments(_NativeNode node) as string?
+extern "fy_node_remove_tag" @header("yaml_tree_abi.h") @no_raise func _removeTag(_NativeNode node) as c_int
+extern "fy_node_remove_anchor" @header("yaml_tree_abi.h") @no_raise func _removeAnchor(_NativeNode node) as c_int
+extern "xly_node_get_nearest_anchor" @header("yaml_tree_abi.h") @no_raise func _nearestAnchor(_NativeNode node) as point
+extern "fy_node_compare" @header("yaml_tree_abi.h") @no_raise func _compare(_NativeNode left, _NativeNode right) as bool
+extern "fy_node_compare_text" @header("yaml_tree_abi.h") @no_raise func _compareText(_NativeNode node, string text, c_size length) as bool
+extern "fy_node_compare_string" @header("yaml_tree_abi.h") @no_raise func _compareString(_NativeNode node, string source, c_size length) as bool
+extern "fy_node_set_marker" @header("yaml_tree_abi.h") @no_raise func _setMarker(_NativeNode node, c_uint marker) as bool
+extern "fy_node_clear_marker" @header("yaml_tree_abi.h") @no_raise func _clearMarker(_NativeNode node, c_uint marker) as bool
+extern "fy_node_is_marker_set" @header("yaml_tree_abi.h") @no_raise func _hasMarker(_NativeNode node, c_uint marker) as bool
+
+extern "xly_node_by_path" @header("yaml_tree_abi.h") @no_raise func _byPath(_NativeNode node, string path, c_size length, c_uint flags) as _NativeNode?
+extern "fy_node_get_parent" @header("yaml_tree_abi.h") @no_raise func _parent(_NativeNode node) as _NativeNode?
+extern "fy_node_get_document_parent" @header("yaml_tree_abi.h") @no_raise func _docParent(_NativeNode node) as _NativeNode?
+extern "fy_node_get_nearest_child_of" @header("yaml_tree_abi.h") @no_raise func _nearestChild(_NativeNode base, _NativeNode node) as _NativeNode?
+extern "fy_node_dereference" @header("yaml_tree_abi.h") @no_raise func _dereference(_NativeNode node) as _NativeNode?
+extern "fy_node_resolve_alias" @header("yaml_tree_abi.h") @no_raise func _resolveAlias(_NativeNode node) as _NativeNode?
+extern "xly_node_get_parent_address" @header("yaml_tree_abi.h") @no_raise func _address(_NativeNode node) as point
+extern "xly_node_get_path" @header("yaml_tree_abi.h") @no_raise func _path(_NativeNode node) as point
+extern "xly_node_get_short_path" @header("yaml_tree_abi.h") @no_raise func _shortPath(_NativeNode node) as point
+extern "xly_node_get_path_relative_to" @header("yaml_tree_abi.h") @no_raise func _relativePath(_NativeNode base, _NativeNode node) as point
+extern "xly_node_get_reference" @header("yaml_tree_abi.h") @no_raise func _reference(_NativeNode node) as point
+extern "xly_node_get_relative_reference" @header("yaml_tree_abi.h") @no_raise func _relativeReference(_NativeNode base, _NativeNode node) as point
+
+extern "fy_node_sequence_get_by_index" @header("yaml_tree_abi.h") @no_raise func _sequenceAt(_NativeNode node, c_int index) as _NativeNode?
+extern "fy_node_mapping_get_by_index" @header("yaml_tree_abi.h") @no_raise func _mappingAt(_NativeNode node, c_int index) as _NativePair?
+extern "fy_node_mapping_get_pair_index" @header("yaml_tree_abi.h") @no_raise @c_const(1) func _pairIndex(_NativeNode node, _NativePair pair) as c_int
+extern "fy_node_mapping_lookup_pair_by_string" @header("yaml_tree_abi.h") @no_raise func _lookupPair(_NativeNode node, string key, c_size length) as _NativePair?
+extern "fy_node_mapping_lookup_pair_by_simple_key" @header("yaml_tree_abi.h") @no_raise func _lookupSimple(_NativeNode node, string key, c_size length) as _NativePair?
+extern "fy_node_mapping_lookup_pair_by_null_key" @header("yaml_tree_abi.h") @no_raise func _lookupNull(_NativeNode node) as _NativePair?
+extern "fy_node_mapping_lookup_pair" @header("yaml_tree_abi.h") @no_raise func _lookupNode(_NativeNode node, _NativeNode key) as _NativePair?
+extern "fy_node_pair_key" @header("yaml_tree_abi.h") @no_raise func _pairKey(_NativePair pair) as _NativeNode?
+extern "fy_node_pair_value" @header("yaml_tree_abi.h") @no_raise func _pairValue(_NativePair pair) as _NativeNode?
+extern "xl_yaml_item_next" @header("yaml_tree_abi.h") @no_raise func _itemNext(_NativeNode node, _NativeNode? previous, bool reverse) as _NativeNode?
+extern "xl_yaml_pair_next" @header("yaml_tree_abi.h") @no_raise func _pairNext(_NativeNode node, _NativePair? previous, bool reverse) as _NativePair?
+extern "xl_yaml_anchor_next" @header("yaml_tree_abi.h") @no_raise @c_outputs(2,3) func _anchorNext(_Tree tree, point previous) as (point,point)
+
+export const c_uint WALK_DONT_FOLLOW = 0
+export const c_uint WALK_FOLLOW = 1
+export const c_uint WALK_PTR_YAML = 0
+export const c_uint WALK_PTR_JSON = 0x10000
+export const c_uint WALK_PTR_RELJSON = 0x20000
+export const c_uint WALK_PTR_YPATH = 0x30000
+export const c_uint WALK_URI_ENCODED = 0x40000
+export const c_uint WALK_MAXDEPTH_DEFAULT = 0
+export const c_uint WALK_MARKER_DEFAULT = 0
+export const c_uint WALK_PTR_DEFAULT = 0
+export const int WALK_MAX_USER_MARKER = 24
+export const int COMMENT_TOP = 0
+export const int COMMENT_RIGHT = 1
+export const int COMMENT_BOTTOM = 2
+
+export func walkMaxDepth(int depth) as c_uint
+    if depth < 0 or depth > 255 then throw ValueError "Invalid YAML walk depth" end
+    return c_uint(depth * 16)
+end
+
+func checkMarker(int marker) as c_uint
+    if marker < 0 or marker > WALK_MAX_USER_MARKER then throw ValueError "Invalid YAML node marker" end
+    return c_uint(marker)
+end
+
+export func walkMarker(int marker) as c_uint
+    return c_uint(int(checkMarker(marker)) * 4096)
+end
+
+func signedIndex(int index) as c_int
+    if index < -2147483648 or index > 2147483647 then throw ValueError "YAML index out of range" end
+    return c_int(index)
+end
+
+func takeText(point result) as cstring
+    if result == null then throw RuntimeError "Unable to obtain YAML text" end
+    return cstring.take(result, _free)
+end
+
+export class MappingEntry
+    Node? key
+    Node? value
+    int index
+end
+
+export class Node
+    private Document owner
+    private _NativeNode handle
+    private int revision
+
+    private create(Document owner, _NativeNode handle)
+        self.owner = owner
+        self.handle = handle
+        self.revision = owner._treeRevision()
+    end
+
+    static func _borrow(Document owner, _NativeNode? handle) as Node?
+        if handle == null then return null end
+        return Node(owner, handle)
+    end
+
+    private func checked() as _NativeNode
+        if self.owner._treeRevision() != self.revision then
+            throw RuntimeError "YAML node expired after a tree edit"
+        end
+        return self.handle
+    end
+
+    private func sameTree(Node other) as _NativeNode
+        if self.owner != other.owner then throw ValueError "Different YAML documents" end
+        return other.checked()
+    end
+
+    func kind() as int
+        return int(_kind(self.checked()))
+    end
+
+    func count() as int
+        return int(_count(self.checked()))
+    end
+
+    func style() as int
+        return int(_treeStyle(self.checked()))
+    end
+
+    func setStyle(int style) as int
+        if style < STYLE_ANY or style > STYLE_ALIAS then throw ValueError "Invalid YAML node style" end
+        return int(_setStyle(self.checked(), c_int(style)))
+    end
+
+    func isNull() as bool
+        return _isNull(self.checked())
+    end
+
+    func attached() as bool
+        return _isAttached(self.checked())
+    end
+
+    func byteLength() as int
+        return int(_scalarBytes(self.checked()))
+    end
+
+    func utf8Length() as int
+        return int(_scalarCharacters(self.checked()))
+    end
+
+    func scalar() as cstring?
+        auto node = self.checked()
+        if _kind(node) != SCALAR then return null end
+        auto output = _copyScalar(node)
+        if output == null then throw RuntimeError "Unable to copy YAML scalar" end
+        return cstring.take(output, int(_scalarBytes(node)), _free)
+    end
+
+    func scalarToken() as Token?
+        return streamToken(_scalarToken(self.checked()), true)
+    end
+
+    func tagToken() as Token?
+        return streamToken(_tagToken(self.checked()), true)
+    end
+
+    func comment(int placement) as string?
+        if placement < COMMENT_TOP or placement > COMMENT_BOTTOM then throw ValueError "Invalid YAML comment position" end
+        return _nodeComment(self.checked(), c_int(placement))
+    end
+
+    func comments() as string?
+        return _nodeComments(self.checked())
+    end
+
+    func tag() as cstring?
+        return adoptYamlText(_nodeTag(self.checked()))
+    end
+
+    func removeTag()
+        if _removeTag(self.checked()) != 0 then throw ValueError "Unable to remove YAML tag" end
+    end
+
+    func anchor() as cstring?
+        return adoptYamlText(_nodeAnchor(self.checked()))
+    end
+
+    func removeAnchor()
+        if _removeAnchor(self.checked()) != 0 then throw ValueError "Unable to remove YAML anchor" end
+    end
+
+    func nearestAnchor() as Node?
+        point anchor = _nearestAnchor(self.checked())
+        if anchor == null then return null end
+        return Node._borrow(self.owner, _anchorNode(anchor))
+    end
+
+    func compare(Node other) as bool
+        return _compare(self.checked(), other.checked())
+    end
+
+    func compareText(string text) as bool
+        return _compareText(self.checked(), text, c_size(string.byteLen(text)))
+    end
+
+    func compareYaml(string source) as bool
+        return _compareString(self.checked(), source, c_size(string.byteLen(source)))
+    end
+
+    func marked(int marker) as bool
+        return _hasMarker(self.checked(), checkMarker(marker))
+    end
+
+    func setMarker(int marker) as bool
+        return _setMarker(self.checked(), checkMarker(marker))
+    end
+
+    func clearMarker(int marker) as bool
+        return _clearMarker(self.checked(), checkMarker(marker))
+    end
+
+    func emit(c_uint flags=EMIT_DEFAULT) as cstring
+        return takeText(_emitNode(self.checked(), flags))
+    end
+
+    func find(string path, c_uint flags=WALK_DONT_FOLLOW) as Node?
+        return Node._borrow(self.owner, _byPath(self.checked(), path, c_size(string.byteLen(path)), flags))
+    end
+
+    func jsonPointer(string path, bool relative=false, bool uriEncoded=false) as Node?
+        return Node._borrow(self.owner, _jsonPointer(self.checked(), path, relative, uriEncoded))
+    end
+
+    func parent() as Node?
+        return Node._borrow(self.owner, _parent(self.checked()))
+    end
+
+    func documentParent() as Node?
+        return Node._borrow(self.owner, _docParent(self.checked()))
+    end
+
+    func nearestChildOf(Node base) as Node?
+        return Node._borrow(self.owner, _nearestChild(self.sameTree(base), self.checked()))
+    end
+
+    func dereference() as Node?
+        return Node._borrow(self.owner, _dereference(self.checked()))
+    end
+
+    func resolveAlias() as Node?
+        return Node._borrow(self.owner, _resolveAlias(self.checked()))
+    end
+
+    func parentAddress() as cstring?
+        return adoptYamlText(_address(self.checked()))
+    end
+
+    func path() as cstring
+        return takeText(_path(self.checked()))
+    end
+
+    func shortPath() as cstring?
+        return adoptYamlText(_shortPath(self.checked()))
+    end
+
+    func pathRelativeTo(Node base) as cstring?
+        return adoptYamlText(_relativePath(self.sameTree(base), self.checked()))
+    end
+
+    func reference() as cstring?
+        return adoptYamlText(_reference(self.checked()))
+    end
+
+    func relativeReference(Node base) as cstring?
+        return adoptYamlText(_relativeReference(self.sameTree(base), self.checked()))
+    end
+
+    func item(int index) as Node?
+        return Node._borrow(self.owner, _sequenceAt(self.checked(), signedIndex(index)))
+    end
+
+    func items(bool reverse=false) as array<Node>
+        auto node = self.checked()
+        if _kind(node) != SEQUENCE then throw ValueError "Expected a YAML sequence" end
+        array<Node> result = []
+        _NativeNode? cursor = null
+        while true
+            auto item = _itemNext(node, cursor, reverse)
+            if item == null then break end
+            result.push(Node(self.owner, item))
+            cursor = item
+        end
+        return result
+    end
+
+    private func entry(_NativePair pair, int index) as MappingEntry
+        auto result = MappingEntry()
+        result.key = Node._borrow(self.owner, _pairKey(pair))
+        result.value = Node._borrow(self.owner, _pairValue(pair))
+        result.index = index
+        return result
+    end
+
+    private func found(_NativePair? pair) as MappingEntry?
+        if pair == null then return null end
+        return self.entry(pair, int(_pairIndex(self.checked(), pair)))
+    end
+
+    func pairAt(int index) as MappingEntry?
+        return self.found(_mappingAt(self.checked(), signedIndex(index)))
+    end
+
+    func lookup(string key) as MappingEntry?
+        return self.found(_lookupPair(self.checked(), key, c_size(string.byteLen(key))))
+    end
+
+    func lookupSimple(string key) as MappingEntry?
+        return self.found(_lookupSimple(self.checked(), key, c_size(string.byteLen(key))))
+    end
+
+    func lookupNull() as MappingEntry?
+        return self.found(_lookupNull(self.checked()))
+    end
+
+    func lookupKey(Node key) as MappingEntry?
+        return self.found(_lookupNode(self.checked(), key.checked()))
+    end
+
+    func entries(bool reverse=false) as array<MappingEntry>
+        auto node = self.checked()
+        if _kind(node) != MAPPING then throw ValueError "Expected a YAML mapping" end
+        array<MappingEntry> result = []
+        _NativePair? cursor = null
+        int index = 0
+        if reverse then index = int(_count(node)) - 1 end
+        while true
+            auto pair = _pairNext(node, cursor, reverse)
+            if pair == null then break end
+            result.push(self.entry(pair, index))
+            if reverse then index -= 1 else index += 1 end
+            cursor = pair
+        end
+        return result
+    end
+
+    func _execute(PathExpression expression, PathExecutor executor) as array<Node>
+        auto engine = executor._checked()
+        array<Node> matches = []
+        try
+            if _executePath(engine, expression._checked(), self.checked()) != 0 then
+                throw ValueError _pathError(engine)
+            end
+            while true
+                auto candidate = _nextMatch(engine)
+                if candidate == null then break end
+                matches.push(Node(self.owner, candidate))
+            end
+            return matches
+        finally
+            executor.reset()
+        end
+    end
+
+    func query(string source) as array<Node>
+        auto expression = PathExpression(source)
+        try
+            return expression.execute(self)
+        finally
+            expression.close()
+        end
+    end
+end

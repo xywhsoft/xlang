@@ -1,0 +1,86 @@
+import yaml
+
+func compileTransient(yaml.PathParser parser, string field) as yaml.PathExpression
+    string source = "/servers/*/" + field
+    auto expression = parser.compile(source)
+    source = ""
+    return expression
+end
+
+func main(...) as int
+    auto parser = yaml.PathParser(yaml.PATH_PARSE_DISABLE_RECYCLING | yaml.PATH_PARSE_DISABLE_ACCELERATORS)
+    auto doc = yaml.parse("servers: &cluster [{host: alpha, port: 1}, {host: beta, port: 2}]\nlabel: production\nsettings: {name: main}\n")
+    auto root = doc.requireNode()
+    auto hosts = compileTransient(parser, "host")
+    bool rejected = false
+    try
+        parser.compile("(")
+    catch ValueError err
+        rejected = true
+    end
+    assert rejected
+    auto ports = compileTransient(parser, "port")
+    parser.reset()
+    auto last = parser.compile("/servers/1/host")
+    parser.close()
+    parser.close()
+    string dump = hosts.dump("compiled expression")
+    assert string.indexOf(dump, "compiled expression") >= 0 and string.indexOf(dump, "every-child") >= 0
+    auto representation = hosts.toDocument()
+    auto executor = yaml.PathExecutor(yaml.PATH_EXEC_DISABLE_RECYCLING | yaml.PATH_EXEC_DISABLE_ACCELERATORS)
+    auto result = executor.execute(hosts, root)
+    assert result.length == 2
+    executor.reset()
+    auto second = executor.execute(ports, root)
+    assert second.length == 2 and second[0].compareText("1") and second[1].compareText("2")
+    auto missing = executor.execute(yaml.PathExpression("/absent"), root)
+    assert missing.length == 0
+    assert executor.execute(last, root)[0].compareText("beta")
+    executor.close()
+    executor.close()
+    hosts.close()
+    ports.close()
+    last.close()
+    assert (representation.scalar("/chain/3/map-key") ?? "") == "host"
+    representation.close()
+    assert result[0].compareText("alpha") and result[1].compareText("beta")
+    assert root.query("**/host").length == 2
+    assert root.query("/*$")[0].path() == "/label"
+    assert root.query("/*%").length == 2
+    assert root.query("/*[]")[0].path() == "/servers"
+    assert root.query("/*{}")[0].path() == "/settings"
+    assert root.query("/absent||/label")[0].compareText("production")
+    assert root.query("*cluster/1/host")[0].compareText("beta")
+    assert root.query("/servers/0/..")[0].path() == "/servers"
+    auto relative = doc.requireNode("/servers").query("*/host")
+    assert relative.length == 2 and relative[1].compareText("beta")
+    assert doc.query("/servers/0:1/port")[0].compareText("1")
+    int errors = 0
+    try
+        parser.compile("/servers")
+    catch RuntimeError err
+        errors += 1
+    end
+    try
+        hosts.execute(root)
+    catch RuntimeError err
+        errors += 1
+    end
+    try
+        executor.execute(yaml.PathExpression("/label"), root)
+    catch RuntimeError err
+        errors += 1
+    end
+    array<string> invalid = ["", "(", "/abc\0hidden"]
+    for path in invalid
+        try
+            doc.query(path)
+        catch ValueError err
+            errors += 1
+        end
+    end
+    assert errors == 6
+    doc.close()
+    println("YAML YPath ok")
+    return 0
+end

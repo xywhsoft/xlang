@@ -1,0 +1,58 @@
+import yaml
+
+func need(yaml.Node? node) as yaml.Node
+    if node == null then throw ValueError "Missing node" end
+    return node
+end
+
+func pair(yaml.MappingEntry? entry) as yaml.MappingEntry
+    if entry == null then throw ValueError "Missing entry" end
+    return entry
+end
+
+func main(...) as int
+    auto doc = yaml.parse("a/b: {x~y: test}\nspace key: yep\nitems: [{id: 1}, {id: 2}]\n? [a, b]\n: complex\n? \n: omitted\n")
+    auto root = doc.requireNode()
+    auto entries = root.entries()
+    auto reverse = root.entries(true)
+    assert entries.length == 5 and reverse.length == 5
+    for entry in entries
+        int i = entry.index
+        assert reverse[4-i].index == i
+        auto key = need(entry.key)
+        auto value = need(entry.value)
+        assert key.parent() == null and need(key.documentParent()).path() == "/"
+        assert need(value.parent()).path() == "/"
+        assert need(pair(root.pairAt(i)).value).compare(value)
+        assert need(pair(root.pairAt(i-5)).key).compare(key)
+    end
+    assert root.pairAt(5) == null and root.pairAt(-6) == null
+    assert root.lookup("missing") == null and root.lookupSimple("[a, b]") == null
+    assert pair(root.lookupSimple("a/b")).index == 0
+    assert pair(root.lookup("[a, b]")).index == 3
+    auto complexKey = yaml.parse("[a, b]").requireNode()
+    assert need(pair(root.lookupKey(complexKey)).value).compareText("complex")
+    auto omitted = pair(root.lookupNull())
+    assert need(omitted.key).isNull() and need(omitted.value).compareText("omitted")
+    assert need(root.find("/a~1b/x~0y", yaml.WALK_PTR_JSON)).compareText("test")
+    assert need(root.find("/space%20key", yaml.WALK_PTR_JSON | yaml.WALK_URI_ENCODED)).compareText("yep")
+    assert need(root.find("/items/*/id", yaml.WALK_PTR_YPATH)).compareText("1")
+    auto first = doc.requireNode("/items/0/id")
+    assert need(first.find("1/id", yaml.WALK_PTR_RELJSON)).compare(first)
+    assert need(doc.jsonPointer("")).path() == "/"
+    assert need(doc.jsonPointer("/a~1b/x~0y")).compareText("test")
+    assert need(doc.jsonPointer("/space%20key", true)).compareText("yep")
+    assert need(doc.jsonPointer("/items/1/id")).compareText("2")
+    assert need(first.jsonPointer("2/1/id", true)).compareText("2")
+    assert need(first.jsonPointer("3/items/0/id", true)).compare(first)
+    assert first.jsonPointer("4", true) == null
+    assert first.jsonPointer("01", true) == null and first.jsonPointer("0#", true) == null
+    array<string> invalid = ["items", "/a~2b", "/items/-", "/items/-1", "/items/01", "/items/2",
+                             "/items/2147483648", "/items/9999999999999999999999", "/items/1x", "/items/0/id/x"]
+    for path in invalid
+        assert doc.jsonPointer(path) == null
+    end
+    doc.close()
+    println("YAML pointers ok")
+    return 0
+end

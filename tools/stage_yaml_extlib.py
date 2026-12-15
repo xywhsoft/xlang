@@ -6,6 +6,7 @@ import io
 import json
 from pathlib import Path
 import platform
+import re
 import shutil
 import subprocess
 import tarfile
@@ -52,7 +53,7 @@ def main():
     parser.add_argument('--package-root', type=Path, required=True)
     parser.add_argument('--jobs', type=int, default=4)
     parser.add_argument('--runtime-include', type=Path, help='xlang SDK include root for the callback owner ABI')
-    parser.add_argument('--package-version', default='2.2.0')
+    parser.add_argument('--package-version', default='2.3.0')
     args = parser.parse_args()
     host = platform.system()
     if host not in ('Windows', 'Linux') or platform.machine().lower() not in ('x86_64', 'amd64'):
@@ -76,17 +77,33 @@ def main():
     output = work / library
     options = (['-DXL_YAML_BUILD_DLL', '-static-libgcc'] if windows else
                ['-D_POSIX_C_SOURCE=200809L', '-fPIC', '-pthread', '-Wl,-z,defs'])
+    sources = ['src/yaml.xl', 'src/stream.xl', 'src/metadata.xl', 'src/options.xl',
+               'src/tree.xl', 'src/path.xl']
+    if windows:
+        # The static upstream archive does not mark its API for PE export.
+        direct = {name for unit in sources for name in
+                  re.findall(r'extern "(fy_\w+)"', (BINDING / unit).read_text(encoding='utf-8'))}
+        adapters = (BINDING / 'include/yaml_tree_abi.h').read_text(encoding='utf-8')
+        direct.update(re.findall(r'\breturn (fy_\w+)\(', adapters))
+        exports = work / 'yaml.def'
+        exports.write_text('EXPORTS\n' + '\n'.join(sorted(direct)) + '\n', encoding='ascii')
+        options.append(exports)
     run('gcc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-shared', *options,
         '-isystem', source / 'include', '-isystem', sdk, BINDING / 'native/yaml_binding.c',
-        BINDING / 'native/yaml_stream.c',
+        BINDING / 'native/yaml_stream.c', BINDING / 'native/yaml_path.c',
         objects / 'libfyaml_static.a', '-lm', '-o', output)
 
     destination.mkdir(parents=True)
     shutil.copytree(BINDING / 'src', destination / 'src')
     shutil.copytree(BINDING / 'include', destination / 'include')
+    public_headers = destination / 'include/libfyaml'
+    public_headers.mkdir()
+    for header in ('libfyaml-core.h', 'libfyaml-path-exec.h', 'libfyaml-util.h'):
+        shutil.copy2(source / 'include/libfyaml' / header, public_headers)
     shutil.copytree(BINDING / 'examples', destination / 'examples')
     tests = ['test/boundaries.xl', 'test/stream.xl', 'test/edit.xl', 'test/metadata.xl',
-             'test/io_lifetime.xl', 'test/io_failures.xl']
+             'test/io_lifetime.xl', 'test/io_failures.xl', 'test/tree.xl', 'test/pointers.xl',
+             'test/ypath.xl', 'test/tree_lifetime.xl']
     (destination / 'test').mkdir()
     for test in tests:
         shutil.copy2(BINDING / test, destination / 'test')
@@ -98,8 +115,7 @@ def main():
     manifest = {
         'format': 'xlang-package-1', 'name': 'yaml', 'version': args.package_version,
         'abiVersion': '1', 'kind': 'demo6-extlib',
-        'artifact': {'kind': 'source', 'xlSources': ['src/yaml.xl', 'src/stream.xl',
-                                                      'src/metadata.xl', 'src/options.xl'],
+        'artifact': {'kind': 'source', 'xlSources': sources,
                      'includeDirs': ['include'], 'xrtModules': []},
         'coverage': {'mode': 'suite', 'tests': tests},
         'links': [linkage], 'loadlibs': [linkage], 'dependencies': [],

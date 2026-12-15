@@ -1,0 +1,82 @@
+import yaml
+
+func need(yaml.Node? node) as yaml.Node
+    if node == null then throw ValueError "Missing test node" end
+    return node
+end
+
+func main(...) as int
+    string source = "servers: &all [{host: alpha, role: main}, {host: beta, role: secondary}]\nfirst: *all\ntext: !!str \"a\\0β\" # hi\n"
+    auto doc = yaml.parse(source, yaml.PARSE_COMMENTS)
+    auto root = doc.requireNode()
+    auto seq = doc.requireNode("/servers")
+    auto host = doc.requireNode("/servers/0/host")
+    assert root.path() == "/" and root.parent() == null and root.documentParent() == null
+    assert root.attached() and root.count() == 3 and root.kind() == yaml.MAPPING
+    assert root.style() == yaml.STYLE_BLOCK and root.scalar() == null and not root.isNull()
+    assert seq.kind() == yaml.SEQUENCE and seq.item(2) == null and seq.item(-3) == null
+    assert need(seq.item(-1)).path() == "/servers/1"
+    auto forward = seq.items()
+    auto reverse = seq.items(true)
+    assert forward.length == 2 and reverse.length == 2 and reverse[1].compare(forward[0])
+    assert not reverse[0].compare(forward[0])
+    assert forward[1].compareYaml("{role: secondary, host: beta}")
+    assert host.path() == "/servers/0/host" and host.compareText("alpha")
+    assert (host.parentAddress() ?? "") == "host"
+    assert need(host.parent()).path() == "/servers/0"
+    assert need(host.nearestChildOf(seq)).path() == "/servers/0"
+    assert (host.pathRelativeTo(seq) ?? "") == "0/host"
+    assert (host.shortPath() ?? "") == "*all/0/host"
+    assert (host.reference() ?? "") == "*/servers/0/host"
+    assert (host.relativeReference(seq) ?? "") == "*all/0/host"
+    assert (seq.reference() ?? "") == "*all"
+    assert (need(host.nearestAnchor()).anchor() ?? "") == "all"
+    assert need(doc.findAnchor("all")).path() == "/servers" and doc.findAnchor("unknown") == null
+    auto anchors = doc.anchors()
+    assert anchors.length == 1 and anchors[0].path() == "/servers"
+    assert not host.marked(5) and not host.setMarker(5) and host.setMarker(5)
+    assert host.marked(5) and host.clearMarker(5) and not host.clearMarker(5)
+    auto link = doc.requireNode("/first")
+    assert link.kind() == yaml.ALIAS and link.scalar() == null
+    assert need(link.dereference()).path() == "/servers" and need(link.resolveAlias()).compare(seq)
+    assert host.dereference() == null
+    assert root.find("/first/1/host") == null
+    auto flags = yaml.WALK_FOLLOW | yaml.walkMaxDepth(10) | yaml.walkMarker(3)
+    assert need(root.find("/first/1/host", flags)).compareText("beta")
+    assert doc.requireNode("*all/0/host", yaml.WALK_FOLLOW).compareText("alpha")
+    auto value = doc.requireNode("/text")
+    assert value.byteLength() == 4 and value.utf8Length() == 3
+    assert value.compareText("a\0β") and not value.compareText("a")
+    assert (value.scalar() ?? "") == "a\0β"
+    auto savedToken = value.scalarToken()
+    assert (value.comment(yaml.COMMENT_RIGHT) ?? "") == "hi"
+    assert (value.comments() ?? "") == "hi\n" and value.comment(yaml.COMMENT_TOP) == null
+    assert (value.tag() ?? "") == "tag:yaml.org,2002:str"
+    assert (value.tagToken()?.tagShort ?? "") == "!!str"
+    assert (doc.directive("!!")?.tagPrefix ?? "") == "tag:yaml.org,2002:"
+    assert not (doc.state()?.versionExplicit ?? true)
+    doc.addDirective(yaml.TagDirective("!ex!", "tag:example.org,2026:"))
+    auto savedDirective = doc.directive("!ex!")
+    assert doc.state()?.tagsExplicit ?? false
+    doc.removeDirective("!ex!")
+    assert doc.directive("!ex!") == null
+    value.removeTag()
+    assert value.tag() == null
+    assert host.setStyle(yaml.STYLE_SINGLE_QUOTED) == yaml.STYLE_SINGLE_QUOTED
+    assert host.setStyle(yaml.STYLE_FLOW) == yaml.STYLE_SINGLE_QUOTED
+    assert seq.setStyle(yaml.STYLE_BLOCK) == yaml.STYLE_BLOCK
+    string fragment = seq.emit(yaml.EMIT_MODE_JSON_ONELINE)
+    assert (yaml.parse(fragment).scalar("/0/host") ?? "") == "alpha"
+    seq.removeAnchor()
+    assert seq.anchor() == null and doc.anchors().length == 0
+    doc.close()
+    assert (savedToken?.text ?? "") == "a\0β"
+    assert (savedDirective?.tagPrefix ?? "") == "tag:example.org,2026:"
+    assert yaml.validate("dup: a\ndup: b\n", yaml.PARSE_ALLOW_DUPLICATE_KEYS)
+    auto json = yaml.parse("{\"n\":2}", yaml.PARSE_JSON_FORCE)
+    assert json.state()?.jsonMode ?? false
+    assert string.indexOf(json.emit(yaml.EMIT_MODE_JSON_COMPACT), "2") >= 0
+    json.close()
+    println("YAML tree ok")
+    return 0
+end

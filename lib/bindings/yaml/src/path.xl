@@ -1,0 +1,163 @@
+extern "struct XlYamlParser*" class _PathParser @header("yaml_tree_abi.h") @lifetime("caller")
+    native point handle
+end
+
+extern "struct XlYamlExpression*" class _Expression @header("yaml_tree_abi.h") @lifetime("caller")
+    native point handle
+end
+
+extern "struct XlYamlExecutor*" class _Executor @header("yaml_tree_abi.h") @lifetime("caller")
+    native point handle
+end
+
+extern "xl_yaml_path_parser" @header("yaml_tree_abi.h") @no_raise func _makeParser(c_uint flags) as _PathParser?
+extern "xl_yaml_path_parser_close" @header("yaml_tree_abi.h") @no_raise func _closeParser(_PathParser? parser)
+extern "xl_yaml_path_parser_reset" @header("yaml_tree_abi.h") @no_raise func _resetParser(_PathParser parser) as c_int
+extern "xl_yaml_path_compile" @header("yaml_tree_abi.h") @no_raise func _compilePath(_PathParser? parser, string source, c_size length, c_uint flags) as _Expression?
+extern "xl_yaml_expression_error" @header("yaml_tree_abi.h") @no_raise @c_result("cstring") func _expressionError(_Expression expression) as string?
+extern "xl_yaml_expression_close" @header("yaml_tree_abi.h") @no_raise func _closeExpression(_Expression? expression)
+extern "xl_yaml_expression_document" @header("yaml_tree_abi.h") @no_raise func _expressionDocument(_Expression expression) as point
+extern "xl_yaml_expression_dump" @header("yaml_tree_abi.h") @no_raise func _dumpExpression(_Expression expression, c_int severity, string banner) as point
+extern "xl_yaml_path_executor" @header("yaml_tree_abi.h") @no_raise func _makeExecutor(c_uint flags) as _Executor?
+extern "xl_yaml_path_executor_close" @header("yaml_tree_abi.h") @no_raise func _closeExecutor(_Executor? executor)
+extern "xl_yaml_path_executor_reset" @header("yaml_tree_abi.h") @no_raise func _resetExecutor(_Executor executor) as c_int
+extern "xl_yaml_path_execute" @header("yaml_tree_abi.h") @no_raise func _executePath(_Executor executor, _Expression expression, _NativeNode node) as c_int
+extern "xl_yaml_path_error" @header("yaml_tree_abi.h") @no_raise func _pathError(_Executor executor) as string
+extern "xl_yaml_path_next" @header("yaml_tree_abi.h") @no_raise func _nextMatch(_Executor executor) as _NativeNode?
+
+export const c_uint PATH_PARSE_QUIET = 1
+export const c_uint PATH_PARSE_DISABLE_RECYCLING = 2
+export const c_uint PATH_PARSE_DISABLE_ACCELERATORS = 4
+export const c_uint PATH_EXEC_QUIET = 1
+export const c_uint PATH_EXEC_DISABLE_RECYCLING = 2
+export const c_uint PATH_EXEC_DISABLE_ACCELERATORS = 4
+export const int DIAG_DEBUG = 0
+export const int DIAG_INFO = 1
+export const int DIAG_NOTICE = 2
+export const int DIAG_WARNING = 3
+export const int DIAG_ERROR = 4
+
+export class PathParser
+    private _PathParser? parser
+
+    create(c_uint flags=0)
+        self.parser = _makeParser(flags)
+        if self.parser == null then throw RuntimeError "Unable to allocate YPath parser" end
+    end
+
+    destroy()
+        _closeParser(self.parser)
+    end
+
+    func close()
+        auto parser = self.parser
+        self.parser = null
+        _closeParser(parser)
+    end
+
+    func _checked() as _PathParser
+        auto parser = self.parser
+        if parser == null then throw RuntimeError "YPath parser is closed" end
+        return parser
+    end
+
+    func reset()
+        if _resetParser(self._checked()) != 0 then throw RuntimeError "Unable to reset YPath parser" end
+    end
+
+    func compile(string source) as PathExpression
+        return PathExpression(source, parser=self)
+    end
+end
+
+export class PathExpression
+    private _Expression? expression
+
+    create(string source, c_uint flags=0, PathParser? parser=null)
+        int length = string.byteLen(source)
+        if length == 0 or length > 2147483647 or string.indexOf(source, "\0", false, length, 1) >= 0 then
+            throw ValueError "Invalid YPath source"
+        end
+        _PathParser? handle = null
+        if parser != null then
+            if flags != 0 then throw ValueError "Set flags on the YPath parser" end
+            handle = parser._checked()
+        end
+        auto expression = _compilePath(handle, source, c_size(length), flags)
+        if expression == null then throw RuntimeError "Unable to allocate YPath expression" end
+        self.expression = expression
+        auto message = _expressionError(expression)
+        if message != null then
+            string reason = message
+            self.close()
+            throw ValueError reason
+        end
+    end
+
+    destroy()
+        _closeExpression(self.expression)
+    end
+
+    func close()
+        auto expression = self.expression
+        self.expression = null
+        _closeExpression(expression)
+    end
+
+    func _checked() as _Expression
+        auto expression = self.expression
+        if expression == null then throw RuntimeError "YPath expression is closed" end
+        return expression
+    end
+
+    func dump(string banner="", int severity=DIAG_NOTICE) as cstring
+        if severity < DIAG_DEBUG or severity > DIAG_ERROR then throw ValueError "Invalid diagnostic severity" end
+        return takeText(_dumpExpression(self._checked(), c_int(severity), yamlSymbol(banner)))
+    end
+
+    func toDocument() as Document
+        return Document(self)
+    end
+
+    func execute(Node start) as array<Node>
+        auto executor = PathExecutor()
+        try
+            return executor.execute(self, start)
+        finally
+            executor.close()
+        end
+    end
+end
+
+export class PathExecutor
+    private _Executor? executor
+
+    create(c_uint flags=0)
+        self.executor = _makeExecutor(flags)
+        if self.executor == null then throw RuntimeError "Unable to allocate YPath executor" end
+    end
+
+    destroy()
+        _closeExecutor(self.executor)
+    end
+
+    func close()
+        auto executor = self.executor
+        self.executor = null
+        _closeExecutor(executor)
+    end
+
+    func _checked() as _Executor
+        auto executor = self.executor
+        if executor == null then throw RuntimeError "YPath executor is closed" end
+        return executor
+    end
+
+    func reset()
+        if _resetExecutor(self._checked()) != 0 then throw RuntimeError "Unable to reset YPath executor" end
+    end
+
+    func execute(PathExpression expression, Node start) as array<Node>
+        return start._execute(expression, self)
+    end
+end

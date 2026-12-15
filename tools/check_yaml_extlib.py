@@ -28,12 +28,13 @@ def run(command, cwd, env, expected=None):
     return process.stdout.strip()
 
 
-def check_stream_constants(package, headers, work, compiler, env):
+def check_constants(package, headers, work, compiler, env):
     prefixes = {'EVENT_': 'FYET_', 'TOKEN_': 'FYTT_', 'STYLE_': 'FYNS_', 'SCALAR_STYLE_': 'FYSS_',
                 'COLLECTION_STYLE_': 'FYCS_', 'PARSE_': 'FYPCF_', 'WRITE_': 'fyewt_',
-                'EMIT_': 'FYECF_', 'EXTRA_': 'FYEXCF_'}
+                'EMIT_': 'FYECF_', 'EXTRA_': 'FYEXCF_', 'WALK_': 'FYNWF_', 'COMMENT_': 'fycp_',
+                'PATH_PARSE_': 'FYPPCF_', 'PATH_EXEC_': 'FYPXCF_', 'DIAG_': 'FYET_'}
     checks = []
-    for unit in ('options', 'stream'):
+    for unit in ('options', 'stream', 'tree', 'path'):
         source = (package / f'src/{unit}.xl').read_text(encoding='utf-8')
         for line in source.splitlines():
             if not line.startswith('export const '):
@@ -44,16 +45,41 @@ def check_stream_constants(package, headers, work, compiler, env):
             name, value = match.groups()
             key = next(prefix for prefix in prefixes if name.startswith(prefix))
             suffix = name.removeprefix(key)
-            symbol = prefixes[key] + (suffix.lower() if key == 'WRITE_' else suffix)
+            symbol = prefixes[key] + (suffix.lower() if key in ('WRITE_', 'COMMENT_') else suffix)
             if name == 'PARSE_COMMENTS':
                 symbol = 'FYPCF_PARSE_COMMENTS'
             checks.append(f'_Static_assert({symbol} == ({value}), "{name}");')
-    if len(checks) != 160:
-        raise ValueError(f'Expected 160 stream constants, found {len(checks)}')
-    probe = work / 'stream_constants.c'
+    if len(checks) != 185:
+        raise ValueError(f'Expected 185 stream, path and tree constants, found {len(checks)}')
+    probe = work / 'yaml_constants.c'
     probe.write_text('#include <libfyaml.h>\n' + '\n'.join(checks) + '\n', encoding='ascii')
     run([*compiler, '-isystem', headers, '-fsyntax-only', probe], work, env)
     return len(checks)
+
+
+def check_bindings(package, manifest, binary, source_root, windows, work, env):
+    sources = '\n'.join((package / unit).read_text(encoding='utf-8')
+                        for unit in manifest['artifact']['xlSources'])
+    adapters = (package / 'include/yaml_tree_abi.h').read_text(encoding='utf-8')
+    listing = run(['objdump', '-p', binary] if windows else ['nm', '-D', '--defined-only', binary], work, env)
+    exports = set(re.findall(r'\b((?:xl_yaml|fy)_\w+)\s*$', listing, re.M))
+    direct = set(re.findall(r'extern "(fy_\w+)"', sources))
+    inline = dict(re.findall(r'\b(xly_\w+)\([^;{}]*\)\s*\{\s*return (fy_\w+)\(', adapters))
+    if set(inline) != set(re.findall(r'extern "(xly_\w+)"', sources)):
+        raise ValueError('Inline YAML adapter mismatch')
+    bridge = set(re.findall(r'extern "(xl_yaml_\w+)"', sources))
+    missing = (direct | set(inline.values()) | bridge) - exports
+    if missing:
+        raise ValueError(f'Missing YAML exports: {sorted(missing)}')
+    header = (package / 'include/libfyaml/libfyaml-path-exec.h').read_text(encoding='utf-8')
+    declared = set(re.findall(r'^(fy_path_\w+)\([^;]*?\)\s*FY_EXPORT;', header, re.M))
+    native = '\n'.join((source_root / f'native/{unit}.c').read_text(encoding='utf-8')
+                       for unit in ('yaml_binding', 'yaml_path'))
+    called = set(re.findall(r'\b(fy_path_\w+)\(', native))
+    if len(declared) != 13 or declared != called:
+        raise ValueError(f'YPath function inventory mismatch: {sorted(declared ^ called)}')
+    return {'case': 'bindings', 'direct': sorted(direct), 'inline': inline,
+            'bridge_imports': len(bridge), 'path_header_calls': sorted(declared)}
 
 
 def main():
@@ -78,8 +104,13 @@ def main():
     source_root = ROOT / 'lib/bindings/yaml'
     expected = {'test/boundaries.xl': 'YAML boundaries ok', 'test/stream.xl': 'YAML stream ok',
                 'test/edit.xl': 'YAML editing ok', 'test/metadata.xl': 'YAML metadata ok',
-                'test/io_lifetime.xl': 'YAML I/O lifetime ok', 'test/io_failures.xl': 'YAML I/O failures ok'}
-    cases = [('examples/document.xl', 'YAML document ok'), ('examples/callbacks.xl', 'YAML callbacks ok')]
+                'test/io_lifetime.xl': 'YAML I/O lifetime ok', 'test/io_failures.xl': 'YAML I/O failures ok',
+                'test/tree.xl': 'YAML tree ok', 'test/pointers.xl': 'YAML pointers ok',
+                'test/ypath.xl': 'YAML YPath ok', 'test/tree_lifetime.xl': 'YAML tree lifetime ok'}
+    if sorted(manifest['coverage']['tests']) != sorted(expected):
+        raise ValueError('Incomplete or unexpected YAML test manifest')
+    cases = [('examples/document.xl', 'YAML document ok'), ('examples/callbacks.xl', 'YAML callbacks ok'),
+             ('examples/query.xl', 'YAML query ok')]
     cases.extend((case, expected[case]) for case in manifest['coverage']['tests'])
     inputs = [cli, *(cli.with_name(name) for name in runtime_names), manifest_path, binary,
               *(package / source for source in manifest['artifact']['xlSources']),
@@ -92,7 +123,13 @@ def main():
         inputs += [archive, source_root / 'native/yaml_binding.c', source_root / 'native/yaml_stream.c',
                    source_root / 'native/yaml_binding.h', source_root / 'include/yaml_stream_abi.h',
                    source_root / 'include/yaml_io_abi.h', source_root / 'test/allocation_failures.c',
-                   cli.parent / 'include/__xl_runtime/xrt_decl.h', headers / 'libfyaml/libfyaml-core.h']
+                   source_root / 'include/yaml_tree_abi.h', source_root / 'native/yaml_path.c',
+                   cli.parent / 'include/__xl_runtime/xrt_decl.h']
+        for header in ('libfyaml-core.h', 'libfyaml-util.h', 'libfyaml-path-exec.h'):
+            sdk_header = headers / 'libfyaml' / header
+            if sha256(sdk_header) != sha256(package / 'include/libfyaml' / header):
+                raise ValueError(f'Modified public header {header}')
+            inputs.append(sdk_header)
     input_hashes = {path: sha256(path) for path in inputs}
 
     compiler_env = dict(os.environ, XLANG_PACKAGE_PATH=str(package_root))
@@ -122,20 +159,21 @@ def main():
         run([native], deployed, artifact_env, 'YAML C boundaries ok')
         results.append({'case': 'test/native.c', 'dynamic_c_consumer': True})
         if args.native_work:
+            results.append(check_bindings(package, manifest, binary, source_root, windows, work, compiler_env))
             faults = work / ('allocation-failures' + executable_suffix)
             options = [] if windows else ['-D_POSIX_C_SOURCE=200809L', '-pthread']
             common = ['gcc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', *options,
                       '-isystem', cli.parent / 'include']
-            constants = check_stream_constants(package, headers, work, common, compiler_env)
-            results.append({'case': 'stream_constants.c', 'verified_constants': constants})
+            constants = check_constants(package, headers, work, common, compiler_env)
+            results.append({'case': 'yaml_constants.c', 'verified_constants': constants})
             objects = []
-            for unit in ('yaml_binding', 'yaml_stream'):
+            for unit in ('yaml_binding', 'yaml_stream', 'yaml_path'):
                 bridge = work / f'{unit}-alloc.o'
                 run([*common, '-isystem', headers, '-Dmalloc=xl_yaml_test_malloc',
                      '-Dcalloc=xl_yaml_test_calloc', '-c', source_root / 'native' / f'{unit}.c',
                      '-o', bridge], work, compiler_env)
                 objects.append(bridge)
-            run([*common, source_root / 'test/allocation_failures.c', *objects, archive, '-lm',
+            run([*common, '-isystem', headers, source_root / 'test/allocation_failures.c', *objects, archive, '-lm',
                  '-o', faults], work, compiler_env)
             run([faults], work, artifact_env, 'YAML binding allocation failures ok')
             results.append({'case': 'test/allocation_failures.c', 'bridge_allocation_faults': True})
