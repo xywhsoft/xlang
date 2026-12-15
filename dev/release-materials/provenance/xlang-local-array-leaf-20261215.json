@@ -1,0 +1,307 @@
+{
+  "date": "2026-12-15",
+  "branch": "master",
+  "platform": "Windows x86-64",
+  "externalEvidence": "F:/xlang-validation/xlang-array-leaf-20261215",
+  "revisions": {
+    "baseline": "1339b984884d7cd6a665f1d405d1cbf1ca9905b8",
+    "privateArray": "584dd1e47c74d467679416f98ba6cc0d9814ba3e",
+    "gate": "4a84e2b521a3f20a1e5c569c401920192725704a",
+    "stack": "9dc3daf1236b641a3bac864182ab92d7cc1e480f",
+    "control": "0b3b50162a433d3209b60f9b36a659774cb44f7e"
+  },
+  "sha256": {
+    "before": {
+      "xl.exe": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+      "xl.dll": "9c08c761f0d0d9f720a0c967ab00f0e4ffc537bd83769d3ef4768fd042b33650",
+      "xlc.dll": "91a2b508c6b8e2a7dc3b5cd4685eb6e9737ac6710d45d8e8ec531e5c3360b9b9",
+      "xge.dll": "dce94855d563b55da55dc71f540400759dc9685dae47012441bed9c9d68fbe88"
+    },
+    "after": {
+      "xl.exe": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+      "xl.dll": "9c08c761f0d0d9f720a0c967ab00f0e4ffc537bd83769d3ef4768fd042b33650",
+      "xlc.dll": "cfc7bdda081f4f0fc6437ffbdad41e515de208e8276f797fa34b544a725d925c",
+      "xge.dll": "dce94855d563b55da55dc71f540400759dc9685dae47012441bed9c9d68fbe88"
+    }
+  },
+  "finalXlcSha256": "f27430bf228363b1b98cccf78ee20f54d4f904cacb4cdff030b03de18c658acd",
+  "scope": [
+    "Private typed int array count, capacity, indexed reads and writes can finish a clean operation without binding an error scope. Each borrowed snapshot still observes cleanup before leaving the loop.",
+    "In the 24 repeated XGE passes this removes 72 normal scope transactions (write, count, snapshot drop). Each clean scalar access still has two xrtGetError checks, the actual typed access and a cleanup call. There is no new per-item allocation, copy, indirect dispatch or lock.",
+    "The shared cold path handles ambient errors, missing data, range errors and getter diagnostics. A pending cleanup can bind a full scope and run destructors. Checked snapshots, escaping arrays, resizing and owner destruction retain their existing transactions.",
+    "Fixed a separate stack traversal regression. Retain each checked count and item poll, including folded bounds and fused loop bodies. This costs a queue observation and branch per access on x86-64, or a runtime check on the portable path. No new array allocation.",
+    "The CLI, runtime, SDK, native XGE and C reference workload were fixed within each comparison. This tests the compiler in isolated directories. No installed binaries changed."
+  ],
+  "verification": {
+    "rebuiltUnits": 41,
+    "notes": "Rebuilt the compiler at the private array revision and then rebuilt and relinked the changed C emitter unit for the stack fix. Also compiled the changed unit under four static/shared TinyCC profiles.",
+    "isolatedMatchesRebuildAfterSdkNormalization": [
+      "repeated",
+      "two-pass",
+      "indexed",
+      "control",
+      "resize-only",
+      "hybrid",
+      "extent",
+      "write",
+      "stress",
+      "index",
+      "leaf",
+      "unwind"
+    ],
+    "gates": [
+      "tools/check_xlir_contract.ps1 -StaticOnly",
+      "tools/check_xlir_array_i64_for_abi.ps1 with JIT cleanup probes and 7 lifetime checks",
+      "strict GCC O0/O2 and forced portable array probes"
+    ],
+    "stackFailureProbe": {
+      "source": "test/cases/cgen_xlir_stack_array_cleanup.xl",
+      "failedSafePoints": [3, 4, 5, 6],
+      "beforeStackOptimization": [0, 0, -2, -7],
+      "brokenAt": "584dd1e47c74d467679416f98ba6cc0d9814ba3e",
+      "brokenProbe": [
+        "3: -7, 3 calls",
+        "4: 7, 3 calls"
+      ],
+      "afterFix": [0, 0, -2, -7],
+      "cases": "24 combinations of direct, named and conditional traversal, four stop points, with and without diagnostics. Two scalar bodies remain fused."
+    },
+    "tests": [
+      "26 paired AOT and JIT cases with identical lowered IR, including the expected range failure",
+      "10 allocation counts unchanged",
+      "84 hybrid assertions",
+      "288 scalar assertions",
+      "At O0 and O2 each, 296 C owner failures and 1624 completions without foreign or XRT leaks",
+      "Ambient diagnostic preservation, late getter failure versus destructor failure, source positions, relocation after a write and exact-once writes"
+    ],
+    "normalizedSourceColumns": [
+      "baselineBytes",
+      "privateArrayBytes",
+      "stackFixedBytes"
+    ],
+    "generatedC": {
+      "repeated": {
+        "bytes": [470354, 470666, 470666],
+        "stackPatchIdentical": true
+      },
+      "two-pass": {
+        "bytes": [469996, 470308, 470308],
+        "stackPatchIdentical": true
+      },
+      "stress": {
+        "bytes": [1452840, 1416998, 1416998],
+        "stackPatchIdentical": true
+      },
+      "cgen_xlir_array_leaf": {
+        "bytes": [35527, 36160, 36160],
+        "stackPatchIdentical": true
+      },
+      "cgen_xlir_array_i64_write": {
+        "bytes": [340271, 341769, 342173],
+        "stackPatchIdentical": false
+      },
+      "cgen_xlir_array_extent_loop": {
+        "bytes": [272311, 271012, 271012],
+        "stackPatchIdentical": true
+      },
+      "cgen_xlir_array_index_loop": {
+        "bytes": [214654, 214909, 214909],
+        "stackPatchIdentical": true
+      },
+      "cgen_xlir_array_i64_private_snapshot": {
+        "bytes": [58121, 58579, 58579],
+        "stackPatchIdentical": true
+      },
+      "cgen_xlir_stack_array_cleanup": {
+        "bytes": [32337, 32337, 32831],
+        "stackPatchIdentical": false
+      },
+      "xlir_array_i64_for_abi": {
+        "bytes": [168389, 168389, 168591],
+        "stackPatchIdentical": false
+      }
+    }
+  },
+  "xge": {
+    "command": "python test/interop/array_extents/compare.py BEFORE AFTER OUT --core N --paths 240 --repeated",
+    "twoPass": "Substitute --two-pass for --repeated. Use a new directory per run.",
+    "protocol": "One XGE export, 383 bytes, typed offsets and either one or 24 rewrites and weighted traversals. Same number of paths, alternating orders. 8 processes per build with 13 samples each or 8 paired DLL processes with 15 samples. Ratios pair xlang with handwritten cached-count C in the same rotation. Positive savings mean faster.",
+    "cores": [6, 8, 10],
+    "coreColumns": [
+      "beforeXlangNs",
+      "afterXlangNs",
+      "beforeOverCachedC",
+      "afterOverCachedC",
+      "rawSavingPct",
+      "ratioSavingPct"
+    ],
+    "medianColumns": [
+      "beforeOverCachedC",
+      "afterOverCachedC",
+      "rawSavingPct",
+      "ratioSavingPct"
+    ],
+    "repeated": {
+      "aot": {
+        "cores": [
+          [17366.667, 15454.167, 1.39574, 1.07995, 11.012, 22.625],
+          [17367.083, 15351.042, 1.40646, 1.07682, 11.608, 23.438],
+          [22571.458, 20480.0, 1.32098, 0.84387, 9.266, 36.118]
+        ],
+        "median": [1.3957, 1.0768, 11.012, 23.438]
+      },
+      "jit": {
+        "cores": [
+          [13387.708, 11871.458, 1.01696, 1.07074, 11.326, -5.289],
+          [13618.75, 11977.917, 1.01944, 1.07431, 12.048, -5.382],
+          [13853.333, 12529.792, 1.01495, 1.0637, 9.554, -4.803]
+        ],
+        "median": [1.017, 1.0707, 11.326, -5.289]
+      },
+      "dll": {
+        "cores": [
+          [19105.417, 14757.5, 1.49837, 1.14407, 22.758, 23.645],
+          [18866.458, 14720.208, 1.48653, 1.15063, 21.977, 22.596],
+          [23379.167, 19203.125, 1.35198, 1.09545, 17.862, 18.974]
+        ],
+        "median": [1.4865, 1.1441, 21.977, 22.596]
+      }
+    },
+    "twoPassMode": {
+      "aot": {
+        "cores": [
+          [5207.292, 5053.125, 1.28267, 1.17108, 2.961, 8.7],
+          [5155.0, 4838.333, 1.28811, 1.18445, 6.143, 8.047],
+          [6457.917, 6598.542, 1.25918, 1.11011, -2.178, 11.838]
+        ],
+        "median": [1.2827, 1.1711, 2.961, 8.7]
+      },
+      "jit": {
+        "cores": [
+          [3501.667, 3502.5, 1.19395, 1.16081, -0.024, 2.775],
+          [3474.375, 3386.667, 1.19419, 1.16297, 2.524, 2.615],
+          [3498.333, 3611.875, 1.19189, 1.12789, -3.246, 5.37]
+        ],
+        "median": [1.1939, 1.1608, -0.024, 2.775]
+      },
+      "dll": {
+        "cores": [
+          [5463.333, 5264.375, 1.26012, 1.20641, 3.642, 4.262],
+          [5434.375, 5155.625, 1.24058, 0.93872, 5.129, 24.332],
+          [5250.0, 5010.417, 1.21164, 1.20004, 4.563, 0.958]
+        ],
+        "median": [1.2406, 1.2, 4.563, 4.262]
+      }
+    },
+    "earlierIsolatedBaseline": "062c0ab3552096aaade048852793ce2573638f3a",
+    "earlierIsolatedCandidateSha": "5b6f6244f5e4eab204f1191e840b05bbfa5088e4b03a7bb1c948759f8269a21b",
+    "earlierRepeated": {
+      "aot": {
+        "cores": [
+          [17428.75, 15430.0, 1.41077, 1.08103, 11.468, 23.373],
+          [17405.0, 15451.875, 1.41554, 1.07835, 11.222, 23.821],
+          [27515.417, 22738.542, 1.15623, 0.78856, 17.361, 31.8]
+        ],
+        "median": [1.4108, 1.0783, 11.468, 23.821]
+      },
+      "jit": {
+        "cores": [
+          [13411.875, 11846.875, 1.01976, 1.07315, 11.669, -5.236],
+          [13356.25, 11856.875, 1.01643, 1.07021, 11.226, -5.291],
+          [22757.708, 20191.25, 0.80097, 0.84004, 11.277, -4.877]
+        ],
+        "median": [1.0164, 1.0702, 11.277, -5.236]
+      },
+      "dll": {
+        "cores": [
+          [19008.333, 14490.0, 1.5197, 1.14536, 23.77, 24.633],
+          [18322.292, 14268.333, 1.49088, 1.1482, 22.126, 22.985],
+          [29047.5, 23585.208, 1.11136, 0.8878, 18.805, 20.116]
+        ],
+        "median": [1.4909, 1.1454, 22.126, 22.985]
+      }
+    },
+    "earlierTwoPass": {
+      "aot": {
+        "cores": [
+          [5132.083, 4908.958, 1.28038, 1.17952, 4.348, 7.877],
+          [7733.333, 8932.083, 1.16893, 1.13014, -15.501, 3.318],
+          [5370.208, 7981.042, 1.27117, 1.11849, -48.617, 12.011]
+        ],
+        "median": [1.2712, 1.1301, -15.501, 7.877]
+      },
+      "jit": {
+        "cores": [
+          [3504.583, 3398.958, 1.19936, 1.16134, 3.014, 3.17],
+          [3939.583, 3390.833, 1.12638, 1.15819, 13.929, -2.824],
+          [3522.292, 3467.292, 1.19898, 1.14764, 1.561, 4.282]
+        ],
+        "median": [1.199, 1.1582, 3.014, 3.17]
+      },
+      "dll": {
+        "cores": [
+          [5241.667, 5034.167, 1.25344, 1.21074, 3.959, 3.407],
+          [7077.5, 7145.208, 1.21052, 1.18608, -0.957, 2.018],
+          [5236.042, 5070.417, 1.25057, 1.17448, 3.163, 6.084]
+        ],
+        "median": [1.2506, 1.1861, 3.163, 3.407]
+      }
+    }
+  },
+  "matchedJitControl": {
+    "command": "Use the repeated command with --jit-control-offset N for N in 0,16,32,48. Compare baseline with stack fix. No padding is introduced in production.",
+    "protocol": "Report the actual C function address modulo 64 outside the timed region and verify it in all 16 processes per offset. Vary only the layout of the test control. The xlang function positions are unconstrained.",
+    "columns": [
+      "core",
+      "offset",
+      "beforeXlangNs",
+      "afterXlangNs",
+      "beforeCachedCNs",
+      "afterCachedCNs",
+      "beforeRatio",
+      "afterRatio",
+      "xlangSavingPct",
+      "cachedCSavingPct",
+      "ratioSavingPct"
+    ],
+    "rows": [
+      [6, 0, 13455.0, 11941.25, 13121.667, 13205.0, 1.02742, 0.9079, 11.25046, -0.63508, 11.63349],
+      [6, 16, 13471.667, 12032.5, 11078.125, 11102.083, 1.21669, 1.07604, 10.68292, -0.21626, 11.55951],
+      [6, 32, 13520.833, 12179.792, 11387.917, 11935.417, 1.1842, 1.05391, 9.91833, -4.80773, 11.00203],
+      [6, 48, 13505.625, 12289.375, 11309.583, 11752.708, 1.19216, 1.05885, 9.00551, -3.91814, 11.18182],
+      [8, 0, 13601.875, 12073.958, 13140.625, 13413.125, 1.02636, 0.90581, 11.23314, -2.07372, 11.74583],
+      [8, 16, 13503.958, 12035.833, 11087.917, 11142.292, 1.21529, 1.07819, 10.87181, -0.4904, 11.28125],
+      [8, 32, 13397.292, 11925.833, 11309.375, 11265.625, 1.1853, 1.05595, 10.98326, 0.38685, 10.91332],
+      [8, 48, 13585.0, 12036.042, 11417.708, 11330.833, 1.18454, 1.05721, 11.40197, 0.76088, 10.74919],
+      [10, 0, 13781.875, 11939.375, 14426.25, 13321.042, 0.99657, 0.90041, 13.36901, 7.66109, 9.64916],
+      [10, 16, 13935.208, 11937.5, 11396.042, 11094.792, 1.21525, 1.07581, 14.33569, 2.64346, 11.47422],
+      [10, 32, 13311.458, 11877.5, 11236.667, 11238.958, 1.18284, 1.05535, 10.77236, -0.02039, 10.7785],
+      [10, 48, 15374.583, 14461.042, 15477.917, 16603.333, 1.06126, 0.88984, 5.94189, -7.27111, 16.15203]
+    ],
+    "medianOfLastFiveColumns": [1.18437, 1.05565, 10.92753, -0.35333, 11.23154],
+    "rawFasterOf12": 12,
+    "relativeFasterOf12": 12
+  },
+  "compilerCost": {
+    "method": "test/interop/array_extents/unwind.py compile_times with both generated C files on the baseline xlc.dll. 2 warmups then 32 alternating pairs per core, fresh TCC states. Time tcc_compile_string only. The stress input is the 96-function sized.xl from unwind.py.",
+    "cores": [6, 8, 10],
+    "pairedMedianSavingPct": {
+      "stress": [-0.07184, -0.67605, -2.45227],
+      "cgen_xlir_array_extent_loop": [-2.44585, 2.55121, -0.61599],
+      "cgen_xlir_stack_array_cleanup": [-1.42206, 0.61715, -0.84223]
+    },
+    "acrossCoreMedianSavingPct": {
+      "stress": -0.67605,
+      "cgen_xlir_array_extent_loop": -0.61599,
+      "cgen_xlir_stack_array_cleanup": -0.84223
+    }
+  },
+  "interpretation": [
+    "Repeated XGE time decreased in all three modes at the median. With only two traversals the final savings were about 3 percent AOT, flat JIT and 4.6 percent DLL. CPU load varied and individual trials regressed.",
+    "The ordinary JIT run improved raw time by 11.3 percent, but xlang divided by cached C worsened by 5.3 percent. The control itself changed speed even with identical C source.",
+    "Matching the entry of the handwritten control at four offsets on three logical cores reduced that ambiguity. All 12 comparisons improved in both raw time and the paired ratio. No intrinsic 1:1 performance claim follows.",
+    "In the stress case C source shrank by 35842 bytes. Median TCC compile time was 0.68 percent higher with variation by core. No compiler throughput improvement is established.",
+    "The earlier stack path skipped successful count and item cleanup boundaries. Restoring them preserves callback failure ordering and adds work relative to the incorrect implementation. No stack loop speedup is claimed.",
+    "Tests used Windows x64. Forced portable checks do not represent hardware measurements on another architecture. Raw inputs and logs stay outside the repository."
+  ]
+}
