@@ -148,18 +148,43 @@ static void xl6IrCgenEmitBoundedStores(XL6_Output* out,const XL6_IrModule* modul
     const XL6_IrInstruction* guard=&module->instructions[module->blocks[latchId-3].firstInstruction];
     unsigned cursor=guard[0].targetSymbol,limit=guard[1].targetSymbol,i=slot->symbol,id=write->result;
     xl6OutputPrintf(out,
-        "    { int64_t write_until=(uint64_t)s%u<=write_count ? s%u : (int64_t)write_count;\n"
-        "      while (++s%u < write_until) {\n"
-        "        write_items[(size_t)s%u]=",limit,limit,i,i);
-    xl6IrCgenPutScalarExpression(out,module,item);
+        "    { int64_t write_until=(uint64_t)s%u<=write_count ? s%u : (int64_t)write_count;\n",
+        limit,limit);
+    /* Four fixed instructions bind the cursor and load the receiver and
+     * subscript. Limit duplication to seven scalar operations. Substitute
+     * the same parenthesized index in both the subscript and the RHS. */
+    const bool group=box-first<=4+7;
+    if (group) {
+        xl6OutputPrintf(out,"#define xlir_store_at(s%u) write_items[(size_t)(s%u)]=",i,i);
+        xl6IrCgenPutScalarExpression(out,module,item);
+        /* A successful first store proves write_until > 0. Subtract from
+         * the bound so even a range ending at INT64_MAX cannot wrap. */
+        xl6OutputPrintf(out,"\n      while (s%u < write_until-4) {\n",i);
+        for (unsigned offset=1;offset<=4;++offset) {
+            xl6OutputPrintf(out,
+                "        xlir_store_at((s%u+%u));\n"
+                "        xlir_jump_if_leaf_cleanup_empty(write_more_%u_%u);\n"
+                "        s%u+=%u; goto write_pause_%u;\n"
+                "write_more_%u_%u:;\n",i,offset,id,offset,i,offset,id,id,offset);
+        }
+        xl6OutputPrintf(out,"        s%u+=4;\n      }\n"
+            "      while (++s%u < write_until) {\n"
+            "        xlir_store_at(s%u);\n#undef xlir_store_at\n",i,i,i);
+    } else {
+        xl6OutputPrintf(out,"      while (++s%u < write_until) {\n"
+            "        write_items[(size_t)s%u]=",i,i);
+        xl6IrCgenPutScalarExpression(out,module,item);
+        xl6OutputPuts(";\n",out);
+    }
     /* The safe point is still per item. Hand the exact committed ordinal
      * back to the checked path before draining, never a borrowed pointer. */
-    xl6OutputPrintf(out,";\n"
-        "        xlir_jump_if_leaf_cleanup_empty(write_continue_%u);\n"
+    xl6OutputPrintf(out,"        xlir_jump_if_leaf_cleanup_empty(write_continue_%u);\n",id);
+    if (group) xl6OutputPrintf(out,"write_pause_%u:;\n",id);
+    xl6OutputPrintf(out,
         "        s%u=s%u; v%u=true; goto write_finish_%u;\n"
         "write_continue_%u:;\n"
         "      }\n"
-        "      s%u=--s%u; }\n",id,cursor,i,id,id,id,cursor,i);
+        "      s%u=--s%u; }\n",cursor,i,id,id,id,cursor,i);
 }
 
 /* Enter at the first actual write, never on a zero-trip path. The private
