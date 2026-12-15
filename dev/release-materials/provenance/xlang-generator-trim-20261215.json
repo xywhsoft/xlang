@@ -1,0 +1,204 @@
+{
+  "date": "2026-12-15",
+  "platform": "Windows x64 standalone TCC. Isolated compiler drivers. No release build or distribution.",
+  "commits": {
+    "baseline": "ee2bd5919f47061eba02b55583461e293acc7f4d",
+    "controlExtraction": "c0cf40cf5677482d861d42e8f714feac021795a1",
+    "privateSelection": "62580ac056c13f42714e8fd91774778961d8ecf5"
+  },
+  "casesBlob": "f4a6793ca891ce4a759521af3c71360cdc363e8c",
+  "selection": [
+    "Only closed, non-debug standalone programs can use private control. Require copy-only yields and no traced, initialized or owning frame slots across all machines. Native graphs, unknown external C calls, public exports, asynchronous machines and resident consumers stay on the general path.",
+    "Both paths use the same frame and control implementation. Preserve two allocations for a scalar launch, active references, code leases, mutation scopes, failure propagation and close transitions. This does not remove the generator or change its public ABI.",
+    "The old GENERATOR dependency selects CAPTURE_V3, CAPTURE_V2 and CAPTURE, which selects VALUE plus CELL, CLOSURE and VALUE_ITERATOR. Private controls retain CODE_LEASE, slot writes and foreign error scopes. The minimal generator no longer selects capture, closure, iterator, typed array or future modules."
+  ],
+  "comparison": [
+    "Use identical inputs and output paths for each size pair. Measure PE bytes on disk and .text virtual bytes. Preprocess each emitted xl6_xrt_impl.c with gcc -E -dM to check transitive XRT_FEATURE_VALUE and check runtime DLL imports with objdump. Paths and file alignment affect sizes.",
+    "Both drivers used the previous source baseline, with only this work applied to the candidate. For all 30 inputs, compare JIT and AOT output and check module compilation. Execute the new AOT inputs again using a freshly packed compiler VFS. Compare generated module C and runtime selections.",
+    "Both VFS checks passed, including the runtime headers. Rebuilt driver with parallel numeric and loop work through d8c31c040. Eight integration inputs passed JIT, module and Windows AOT and matched the paired generated C."
+  ],
+  "productSuite": {
+    "executed": 182,
+    "passed": 182,
+    "withoutXrtFeatureValue": 169,
+    "retained": [
+      "generator_mixed_frame",
+      "regex_presence_worker_private",
+      "checked_bytes",
+      "nullable_bytes_cast",
+      "var_number_text",
+      "hmac_digest_mixed",
+      "hmac_buffer_digest_mixed",
+      "chacha20_mixed",
+      "crypto_buffer_hex_mixed",
+      "crypto_byte_pairs_mixed",
+      "digest_stream_mixed",
+      "class_lifetime",
+      "typed_set"
+    ]
+  },
+  "pairs": {
+    "total": 30,
+    "removedXrtFeatureValue": 13,
+    "smallerPeAndText": 13,
+    "sameCModulesAndSizes": 17,
+    "larger": 0
+  },
+  "selected": {
+    "w-yieldScalar": {
+      "before": {
+        "peBytes": 667136,
+        "textBytes": 604404,
+        "xrtFeatureValue": true
+      },
+      "after": {
+        "peBytes": 162816,
+        "textBytes": 142165,
+        "xrtFeatureValue": false
+      },
+      "privateControl": true
+    },
+    "loop": {
+      "before": {
+        "peBytes": 667648,
+        "textBytes": 604804,
+        "xrtFeatureValue": true
+      },
+      "after": {
+        "peBytes": 163328,
+        "textBytes": 142629,
+        "xrtFeatureValue": false
+      },
+      "privateControl": true
+    },
+    "w-yield": {
+      "before": {
+        "peBytes": 831488,
+        "textBytes": 731332,
+        "xrtFeatureValue": true
+      },
+      "after": {
+        "peBytes": 326656,
+        "textBytes": 268837,
+        "xrtFeatureValue": false
+      },
+      "privateControl": true
+    },
+    "cgen_generator_two_targets": {
+      "before": {
+        "peBytes": 670720,
+        "textBytes": 608100,
+        "xrtFeatureValue": true
+      },
+      "after": {
+        "peBytes": 166400,
+        "textBytes": 145717,
+        "xrtFeatureValue": false
+      },
+      "privateControl": true
+    },
+    "cgen_generator_fstring_needs": {
+      "before": {
+        "peBytes": 690688,
+        "textBytes": 626564,
+        "xrtFeatureValue": true
+      },
+      "after": {
+        "peBytes": 185856,
+        "textBytes": 164133,
+        "xrtFeatureValue": false
+      },
+      "privateControl": true
+    },
+    "stdlib_generator_private_trim": {
+      "before": {
+        "peBytes": 855552,
+        "textBytes": 754500,
+        "xrtFeatureValue": true
+      },
+      "after": {
+        "peBytes": 349696,
+        "textBytes": 290853,
+        "xrtFeatureValue": false
+      },
+      "privateControl": true
+    },
+    "stdlib_generator_mixed_trim": {
+      "before": {
+        "peBytes": 702976,
+        "textBytes": 637860,
+        "xrtFeatureValue": true
+      },
+      "after": {
+        "peBytes": 702976,
+        "textBytes": 637860,
+        "xrtFeatureValue": true
+      },
+      "privateControl": false
+    },
+    "cleanupThrow": {
+      "before": {
+        "peBytes": 671744,
+        "textBytes": 609236,
+        "xrtFeatureValue": true
+      },
+      "after": {
+        "peBytes": 167936,
+        "textBytes": 147029,
+        "xrtFeatureValue": false
+      },
+      "privateControl": true
+    },
+    "close": {
+      "before": {
+        "peBytes": 671232,
+        "textBytes": 608628,
+        "xrtFeatureValue": true
+      },
+      "after": {
+        "peBytes": 671232,
+        "textBytes": 608628,
+        "xrtFeatureValue": true
+      },
+      "privateControl": false
+    },
+    "w-awaitBool": {
+      "before": {
+        "peBytes": 677376,
+        "textBytes": 613172,
+        "xrtFeatureValue": true
+      },
+      "after": {
+        "peBytes": 677376,
+        "textBytes": 613172,
+        "xrtFeatureValue": true
+      },
+      "privateControl": false
+    },
+    "stdlib_regex_presence_worker_trim": {
+      "before": {
+        "peBytes": 971776,
+        "textBytes": 862340,
+        "xrtFeatureValue": true
+      },
+      "after": {
+        "peBytes": 971776,
+        "textBytes": 862340,
+        "xrtFeatureValue": true
+      },
+      "privateControl": false
+    }
+  },
+  "probes": [
+    "w-yieldScalar yields true twice and asserts both results and the total count. w-yield uses the generator-only subset of stdlib_regex_presence_worker_trim.xl. loop counts to a parameter with continue and break in the consumer.",
+    "cleanupThrow raises inside finally. close yields once more inside finally and therefore has a pending XL6_CAPTURE_ERROR in the generated frame. w-awaitBool immediately returns true from a single async function and asserts the awaited result."
+  ],
+  "checks": [
+    "Windows GCC O0 and O2 resident storage, managed cycles and lifetime hosts passed with the shared control. The TCC generator object .text remains 19194 bytes. Both native mutation scripts have three compilable negative mutations each. The source-only XLIR contract passed.",
+    "On Windows and Linux, GCC O0 and O2 hosts exercised the old and new AOT loop controls. Both allocation failures rolled back. Each run checked 100 retained close/exhaustion cycles, allocation-free iteration under failure injection, ambient error preservation, invalid item access, overlapping slots, reentry refusal and memory balance."
+  ],
+  "followUp": [
+    "A generator with a string parameter or a yield in finally still selects the complete capture graph. Examine the shared detach, live flags, reverse-order cleanup and error preservation before changing these cases.",
+    "The immediate async bool case emits xrtPromiseCreate, xl6PayloadResolveOwned with XL6_FUTURE_PAYLOAD_VALUE, xl6PayloadDropGet on failure and xl6PayloadObserveOutcome. A preprocessor-only check keeping XRT_MODULE_FUTURE and XRT_MODULE_FUTURE_CONTINUE but omitting explicit value and xruntime roots does not define XRT_FEATURE_VALUE. Future payload policy and resident linkage still need a separate proof. Actual suspension also selects continuation frames and their capture support."
+  ]
+}
