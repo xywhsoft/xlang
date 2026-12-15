@@ -1,0 +1,123 @@
+import "xrudp" as r
+
+extern "RudpSample" struct Sample @header("reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xrudpSampleHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xrudpRecoveryReference" @header("reference.h") @no_raise @c_output(2,1) func reference(c_size count, c_int scenario) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func measure(bool native, int count, c_int scenario)
+    if native then
+        auto sample = reference(c_size(count), scenario)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    auto history = r.AckSet.open()
+    auto ack = r.Ack.open()
+    auto frame = Buffer(28)
+    assert frame.resize(28)
+    assert history.record(uint64(1), uint64(0)) == r.XRUDP_OK
+    auto prepared, size = history.encode(uint64(25), frame)
+    assert prepared == r.XRUDP_OK and size == 28 and ack.decode(frame) == r.XRUDP_OK
+    auto timer = r.Rtt.open()
+    auto cc = r.Congestion.openAlgorithm(uint64(0), r.XRUDP_CC_CUBIC)
+    auto held = r.SentWindow.open(c_uint(2))
+    auto window = r.SentWindow.open(c_uint(2))
+    auto batch = r.SentEvents.allocate(c_size(2))
+    auto empty = r.SentEvents.allocate(c_size(0))
+    auto flags = r.XRUDP_SENT_ACK_ELICITING
+    auto length = r.XRUDP_PACKET_MAX
+    assert held.record(uint64(1), uint64(0), length, flags, uint64(1)) == r.XRUDP_OK
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 0 then
+            auto status, written = history.encode(uint64(25), frame)
+            assert status == r.XRUDP_OK and written == 28
+        elseif scenario == 1 then
+            assert ack.decode(frame) == r.XRUDP_OK
+        elseif scenario == 2 then
+            auto span = ack.get(c_size(0))
+            assert span.First == 1 and span.Last == 1
+        elseif scenario == 3 then
+            assert timer.sample(uint64(40000), c_uint(2000)) == r.XRUDP_OK
+        elseif scenario == 4 then
+            auto status, interval = timer.pto(c_uint(1))
+            assert status == r.XRUDP_OK and interval == 2048000
+        elseif scenario == 5 then
+            auto allowed, due = cc.canSend(uint64(i), uint64(1000), length, flags)
+            assert allowed == r.XRUDP_OK and due == uint64(i)
+        elseif scenario == 6 then
+            auto checked, needed, preview = held.checkAcknowledge(ack, uint64(100))
+            assert checked == r.XRUDP_OK and needed == 1 and preview.NewlyAckedBytes == 1200
+        elseif scenario == 7 then
+            auto rejected, none, ignored = held.acknowledge(ack, uint64(100), empty)
+            assert rejected == r.XRUDP_BACKPRESSURE and none == 0
+        elseif scenario == 8 then
+            history.init()
+            assert history.record(uint64(i + 1), uint64(i)) == r.XRUDP_OK
+            auto encoded, n = history.encode(uint64(i), frame)
+            assert encoded == r.XRUDP_OK and n == 28 and ack.decode(frame) == r.XRUDP_OK
+            assert window.record(uint64(i + 1), uint64(i), length, flags, uint64(i)) == r.XRUDP_OK
+            auto status, total, change = window.acknowledge(ack, uint64(i), batch)
+            assert status == r.XRUDP_OK and total == 1 and change.NewlyAckedBytes == 1200
+            assert batch.get(c_size(0)).UserTag == uint64(i)
+            batch.clear()
+        elseif scenario == 9 or scenario == 10 then
+            auto stamp = uint64(i * 10000)
+            auto number = uint64(i + 1)
+            assert window.record(number, stamp, length, flags, uint64(i)) == r.XRUDP_OK
+            if scenario == 10 then
+                assert cc.onSent(number, stamp, uint64(1000), length, flags) == r.XRUDP_OK
+            end
+            auto status, event = window.discardPacket(number, stamp)
+            assert status == r.XRUDP_OK and event.Kind == r.XRUDP_SENT_LOST
+            if scenario == 10 then
+                assert batch.append(event) == r.XRUDP_OK
+                assert cc.apply(batch, stamp) == r.XRUDP_OK
+                batch.clear()
+            end
+        elseif scenario == 11 then
+            auto fresh = r.SentWindow.open(c_uint(2))
+            fresh.close()
+        else
+            auto set = r.AckSet.open()
+            auto decoded = r.Ack.open()
+            assert decoded.decode(frame) == r.XRUDP_OK
+            auto rtt = r.Rtt.open()
+            auto state = r.Congestion.openAlgorithm(uint64(0), r.XRUDP_CC_CUBIC)
+            set.close()
+            decoded.close()
+            rtt.close()
+            state.close()
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    empty.close()
+    batch.close()
+    window.close()
+    held.close()
+    cc.close()
+    timer.close()
+    ack.close()
+    history.close()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    int count = int(args[2])
+    assert count > 0 and count <= 100000
+    auto name = args[3]
+    assert name == "encode" or name == "decode" or name == "range" or name == "sample" or name == "pto" or name == "admission" or name == "preflight" or name == "full" or name == "commit" or name == "discard" or name == "feedback" or name == "create" or name == "setup"
+    auto mode = c_int((name == "encode" ? 0 : (name == "decode" ? 1 : (name == "range" ? 2 : (name == "sample" ? 3 : (name == "pto" ? 4 : (name == "admission" ? 5 : (name == "preflight" ? 6 : (name == "full" ? 7 : (name == "commit" ? 8 : (name == "discard" ? 9 : (name == "feedback" ? 10 : (name == "create" ? 11 : 12)))))))))))))
+    measure(args[1] == "c", 1, mode)
+    measure(args[1] == "c", count, mode)
+    return 0
+end

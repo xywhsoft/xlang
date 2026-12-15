@@ -1,0 +1,35 @@
+import "xrudp" as r
+
+func main(...) as int
+    auto timer = r.Rtt.open()
+    auto state = timer.state()
+    assert not state.HasSample and state.SmoothedUs == r.XRUDP_INITIAL_RTT_US and state.MaxAckDelayUs == r.XRUDP_ACK_DELAY_MAX_US
+    auto first, interval = timer.pto()
+    auto loss, delay = timer.lossDelay()
+    assert first == r.XRUDP_OK and interval == 1024000 and loss == r.XRUDP_OK and delay == 374625
+    assert timer.init(uint64(1), c_uint(0)) == r.XRUDP_OK
+    assert timer.sample(uint64(0), c_uint(4294967295)) == r.XRUDP_OK
+    auto after = timer.state()
+    assert after.HasSample and after.SmoothedUs == 1 and after.MinimumUs == 1 and after.VariationUs == 0
+    auto ok, rounded = timer.pto()
+    auto lost, minimum = timer.lossDelay()
+    assert ok == r.XRUDP_OK and rounded == 1001 and lost == r.XRUDP_OK and minimum == r.XRUDP_TIMER_GRANULARITY_US
+    auto late, saturated = timer.pto(c_uint(64))
+    assert late == r.XRUDP_OK and saturated == uint64(-1)
+    assert timer.init(uint64(500), c_uint(25001)) == r.XRUDP_ARGUMENT and timer.state().HasSample
+    assert timer.init(uint64(-1), c_uint(0)) == r.XRUDP_OK
+    auto high, maximum = timer.lossDelay()
+    assert high == r.XRUDP_OK and maximum == uint64(-1)
+    timer.close()
+    assert after.LatestUs == 1 and state.SmoothedUs == 333000
+    bool refused = false
+    try
+        auto invalid = r.Rtt.open(uint64(1), c_uint(25001))
+        invalid.close()
+    catch Error e
+        refused = e.code == r.XRUDP_ARGUMENT
+    end
+    assert refused
+    println("xrudp RTT estimates, snapshots, invalid delays and saturated backoff passed")
+    return 0
+end

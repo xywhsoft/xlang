@@ -1,0 +1,56 @@
+import "xrudp" as r
+
+func main(...) as int
+    auto normal, reserved = r.SentWindow.allocationSize()
+    auto explicit, defaultSize = r.SentWindow.allocationSize(r.XRUDP_SENT_CAPACITY_DEFAULT)
+    assert normal == r.XRUDP_OK and explicit == r.XRUDP_OK and reserved == defaultSize
+    auto refused, noSize = r.SentWindow.allocationSize(c_uint(4097))
+    assert refused == r.XRUDP_ARGUMENT and noSize == 0
+    auto w = r.SentWindow.openAfter(c_uint(2), uint64(10))
+    auto scratch = r.SentEvents.allocate(c_size(2))
+    auto empty = r.SentEvents.allocate(c_size(0))
+    auto flags = r.XRUDP_SENT_ACK_ELICITING
+    auto size = c_uint(800)
+    auto start, initial = w.state()
+    assert start == r.XRUDP_OK and initial.PendingPackets == 0 and initial.LargestSent == 10
+    assert w.record(uint64(10), uint64(1), size, flags) == r.XRUDP_ARGUMENT
+    assert w.record(uint64(11), uint64(1), size, flags, uint64(91)) == r.XRUDP_OK
+    assert w.record(uint64(12), uint64(2), size, r.XRUDP_SENT_ACK_ONLY) == r.XRUDP_OK
+    auto blocked, noRoom = w.discardPath(uint64(3), empty)
+    assert blocked == r.XRUDP_BACKPRESSURE and noRoom == 0
+    auto moved, count = w.discardPath(uint64(3), scratch)
+    assert moved == r.XRUDP_OK and count == 2 and scratch.capacity() == 2
+    assert scratch.get(c_size(0)).Kind == r.XRUDP_SENT_LOST and scratch.get(c_size(1)).Kind == r.XRUDP_SENT_EXPIRED
+    auto none, noChange = w.discardPath(uint64(20), scratch)
+    assert none == r.XRUDP_DONE and noChange == 0 and scratch.count() == 2
+    auto snapshot = scratch.get(c_size(0))
+    scratch.clear()
+    assert snapshot.UserTag == 91 and scratch.count() == 0
+    auto mtu = c_uint(r.XRUDP_SENT_ACK_ELICITING + r.XRUDP_SENT_PADDING + r.XRUDP_SENT_MTU)
+    assert w.record(uint64(13), uint64(4), c_uint(511), mtu) == r.XRUDP_ARGUMENT
+    assert w.record(uint64(13), uint64(4), size, mtu) == r.XRUDP_OK
+    auto future, unknown = w.discardPacket(uint64(14), uint64(5))
+    assert future == r.XRUDP_ARGUMENT and unknown.PacketNumber == 0
+    auto lost, event = w.discardPacket(uint64(13), uint64(5))
+    assert lost == r.XRUDP_OK and event.Kind == r.XRUDP_SENT_LOST and event.Flags == mtu
+    assert scratch.append(event) == r.XRUDP_OK
+    auto again, finished = w.discardPacket(uint64(13), uint64(6))
+    assert again == r.XRUDP_DONE
+    assert w.record(uint64(14), uint64(7), size, flags) == r.XRUDP_OK
+    assert w.record(uint64(15), uint64(8), size, flags) == r.XRUDP_OK
+    auto full, skipped = w.abort(scratch)
+    assert full == r.XRUDP_BACKPRESSURE and skipped == 0 and scratch.count() == 1 and scratch.get(c_size(0)).PacketNumber == 13
+    scratch.clear()
+    auto stopped, cancelled = w.abort(scratch)
+    assert stopped == r.XRUDP_OK and cancelled == 2 and scratch.get(c_size(1)).Kind == r.XRUDP_SENT_CANCELLED
+    auto repeated, zero = w.abort(scratch)
+    assert repeated == r.XRUDP_DONE and zero == 0 and scratch.count() == 2
+    auto checked, state = w.state()
+    assert checked == r.XRUDP_OK and state.Stopped == 1 and state.PendingPackets == 0 and state.BytesInFlight == 0
+    assert w.record(uint64(16), uint64(9), size, flags) == r.XRUDP_CLOSED
+    w.close()
+    scratch.close()
+    empty.close()
+    println("xrudp retired prefix, path change, MTU discard and atomic cancellation passed")
+    return 0
+end

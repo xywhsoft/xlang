@@ -1,0 +1,60 @@
+import "xrudp" as r
+
+func run(c_uint algorithm, uint64 expected)
+    auto window = r.SentWindow.open(c_uint(4))
+    auto cc = r.Congestion.openAlgorithm(uint64(0), algorithm)
+    auto events = r.SentEvents.allocate(c_size(4))
+    auto ack = r.Ack.open()
+    auto history = r.AckSet.open()
+    auto buffer = Buffer(28)
+    assert buffer.resize(28)
+    auto flags = r.XRUDP_SENT_ACK_ELICITING
+    auto length = r.XRUDP_PACKET_MAX
+    uint64 rtt = 100000
+    for i in range(4)
+        auto number = uint64(1 + i)
+        auto now = uint64(i * 10000)
+        auto status, due = cc.canSend(now, rtt, length, flags)
+        assert status == r.XRUDP_OK and due == now and window.canRecord()
+        assert window.record(number, now, length, flags, number) == r.XRUDP_OK
+        assert cc.onSent(number, now, rtt, length, flags) == r.XRUDP_OK
+    end
+    assert history.record(uint64(4), uint64(100)) == r.XRUDP_OK
+    auto wrote, n = history.encode(uint64(110), buffer)
+    assert wrote == r.XRUDP_OK and n == 28 and ack.decode(buffer) == r.XRUDP_OK
+    auto first, acked, change = window.acknowledge(ack, uint64(40000), events)
+    assert first == r.XRUDP_OK and acked == 1 and change.RttSampleUs == 10000 and change.PeerAckDelayUs == 10
+    auto tooSoon, none = window.detectLoss(uint64(999), uint64(1000), uint64(40000), events)
+    assert tooSoon == r.XRUDP_ARGUMENT and none == 0 and events.count() == 1
+    auto found, removed = window.detectLoss(uint64(50000), uint64(1000), uint64(40000), events)
+    assert found == r.XRUDP_OK and removed == 1 and events.count() == 2
+    assert events.get(c_size(0)).Kind == r.XRUDP_SENT_ACKED and events.get(c_size(0)).PacketNumber == 4
+    assert events.get(c_size(1)).Kind == r.XRUDP_SENT_LOST and events.get(c_size(1)).PacketNumber == 1
+    assert cc.apply(events, uint64(40000)) == r.XRUDP_OK
+    events.clear()
+    auto middle = cc.state()
+    assert middle.Window == expected and middle.BytesInFlight == 2400 and middle.RecoveryThrough == 4
+    auto timed, losses = window.detectLoss(uint64(50000), uint64(1000), uint64(70000), events)
+    assert timed == r.XRUDP_OK and losses == 2
+    assert cc.apply(events, uint64(70000)) == r.XRUDP_OK and cc.state().Window == expected
+    assert cc.state().BytesInFlight == 0
+    events.clear()
+    history.init()
+    assert history.record(uint64(1), uint64(200)) == r.XRUDP_OK
+    auto last, copied = history.encode(uint64(200), buffer)
+    assert last == r.XRUDP_OK and ack.decode(buffer) == r.XRUDP_OK
+    auto late, count, ignored = window.acknowledge(ack, uint64(80000), events)
+    assert late == r.XRUDP_OK and count == 0 and ignored.NewlyAckedBytes == 0 and events.count() == 0
+    history.close()
+    ack.close()
+    events.close()
+    cc.close()
+    window.close()
+end
+
+func main(...) as int
+    run(r.XRUDP_CC_NEW_RENO, uint64(6000))
+    run(r.XRUDP_CC_CUBIC, uint64(8400))
+    println("xrudp combined ACK and loss feedback under New Reno and CUBIC passed")
+    return 0
+end

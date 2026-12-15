@@ -39,9 +39,9 @@ class RudpMappingTests(unittest.TestCase):
 
     def test_profile(self):
         mapping, constants, fields = self.audit()
-        self.assertEqual(len(mapping), 25)
-        self.assertEqual(len(constants), 58)
-        self.assertEqual(sum(map(len, fields.values())), 62)
+        self.assertEqual(len(mapping), 54)
+        self.assertEqual(len(constants), 80)
+        self.assertEqual(sum(map(len, fields.values())), 120)
         self.assertEqual(mapping["xrtRudpDatagramSent"], "Datagrams.sent")
 
     def test_broader_sources_need_review(self):
@@ -76,6 +76,58 @@ class RudpMappingTests(unittest.TestCase):
 
 # Exercise every class, record projection, lifetime and physical argument check.
 MUTATIONS = {
+    "recovery_rtt_unit": ("src/recovery.xl", "uint64 XRUDP_INITIAL_RTT_US"),
+    "recovery_ack_range": ("src/recovery.xl", "uint64 First"),
+    "recovery_rtt_minimum": ("src/recovery.xl", "uint64 MinimumUs"),
+    "recovery_sent_bytes": ("src/recovery.xl", "c_uint Bytes"),
+    "recovery_ledger_time": ("src/recovery.xl", "uint64 LastNowUs"),
+    "recovery_progress": ("src/recovery.xl", "c_uint NewlyAckedEliciting"),
+    "recovery_avoidance": ("src/recovery.xl", "uint64 AvoidanceCredit"),
+    "recovery_cc_fraction": ("src/recovery.xl", "c_double CubicFraction"),
+    "recovery_set_init": ("src/recovery.xl", "@factory(0,_rollbackAckSet)"),
+    "recovery_set_contains": ("src/recovery.xl", "xrtRudpAckSetContains"),
+    "recovery_decode_ack": ("src/recovery.xl", "func decode(Buffer frame)"),
+    "recovery_ack_open": ("src/recovery.xl", "@c_inplace(\"xrudpack\")"),
+    "recovery_timer_open": ("src/recovery.xl", "@factory(0,0,_rollbackRtt)"),
+    "recovery_sample": ("src/recovery.xl", "xrtRudpRttSample"),
+    "recovery_sent_state": ("src/recovery.xl", "xl6RudpSentState"),
+    "recovery_sent_after": ("src/recovery.xl", "@factory(2,0,_destroySentWindow)"),
+    "recovery_event_lifetime": ("src/recovery.xl", "@factory(1,0,_freeSentEvents)"),
+    "recovery_ledger_close": ("src/recovery.xl", "xrtRudpSentDestroy"),
+    "recovery_record": ("src/recovery.xl", "xrtRudpSentRecord"),
+    "recovery_capacity": ("src/recovery.xl", "xrtRudpSentCanRecordAck"),
+    "recovery_preflight": ("src/recovery.xl", "@c_outputs(-1,3,4) func checkAcknowledge"),
+    "recovery_commit": ("src/recovery.xl", "@c_outputs(-1,4,5) func acknowledge"),
+    "recovery_batch_time": ("src/recovery.xl", "uint64 lossDelayUs, uint64 ackOnlyAgeUs"),
+    "recovery_cc_open": ("src/recovery.xl", "@c_inplace(\"xrudpcongestion\") func openAlgorithm"),
+    "recovery_cc_algorithm": ("src/recovery.xl", "xrtRudpCongestionInitAlgorithm"),
+    "recovery_cc_send": ("src/recovery.xl", "xrtRudpCongestionOnSent"),
+    "recovery_cc_limited": ("src/recovery.xl", "bool applicationLimited=false"),
+    "recovery_cc_collapse": ("src/recovery.xl", "xrtRudpCongestionCollapse"),
+    "recovery_range_delay": ("include/xlang_xrudp_recovery.h", "return ack->DelayUs"),
+    "recovery_range_time": ("include/xlang_xrudp_recovery.h", "return set->LargestAtUs"),
+    "recovery_ack_encode": ("include/xlang_xrudp_recovery.h", "set, now, output, capacity, written"),
+    "recovery_ack_decode": ("include/xlang_xrudp_recovery.h", "data, size, ack"),
+    "recovery_rtt_shift": ("include/xlang_xrudp_recovery.h", "state, backoff, &interval"),
+    "recovery_rtt_delay": ("include/xlang_xrudp_recovery.h", "xrtRudpRttLossDelay(state, &interval)"),
+    "recovery_sent_index": ("include/xlang_xrudp_recovery.h", "batch->Items + batch->Count"),
+    "recovery_append_check": ("include/xlang_xrudp_recovery.h", "if (batch->Count == batch->Capacity) return XRUDP_BACKPRESSURE"),
+    "recovery_batch_length": ("include/xlang_xrudp_recovery.h", "batch->Count += *count;"),
+    "recovery_event_tail": ("include/xlang_xrudp_recovery.h", "now, xl6RudpSentTail(batch)"),
+    "recovery_cancel_retire": ("include/xlang_xrudp_recovery.h", "xrtRudpSentAbort(window,"),
+    "recovery_loss_retire": ("include/xlang_xrudp_recovery.h", "xrtRudpSentDiscardPacket(window, number, now, event)"),
+    "recovery_path_retire": ("include/xlang_xrudp_recovery.h", "xrtRudpSentDiscardPath(window, now"),
+    "recovery_loss_delay": ("include/xlang_xrudp_recovery.h", "window, delay, age, now"),
+    "recovery_cc_due": ("include/xlang_xrudp_recovery.h", "result == XRUDP_OK || result == XRUDP_TIMEOUT"),
+    "recovery_apply_feedback": ("include/xlang_xrudp_recovery.h", "batch->Count, now, limited"),
+    "recovery_cc_snapshot": ("include/xlang_xrudp_recovery.h", "*output = *state;"),
+    "recovery_range_bounds": ("native/recovery.c", "index >= count"),
+    "recovery_range_count": ("native/recovery.c", "getRange(ack->Ranges, ack->Count"),
+    "recovery_sent_set": ("native/recovery.c", "getRange(set->Ranges, set->Count"),
+    "recovery_storage": ("native/recovery.c", "DestroyUnadopted = freeRecord"),
+    "recovery_event_bounds": ("native/recovery.c", "index >= batch->Count"),
+    "recovery_event_overflow": ("native/recovery.c", "SIZE_MAX - sizeof(XL6RudpSentEvents)"),
+    "recovery_window_drop": ("native/recovery.c", "xrtRudpSentDestroy(raw)"),
     "result_type": ("src/wire.xl", "c_int XRUDP_OK"),
     "missing_constant": ("src/wire.xl", "export const c_uint XRUDP_FRAMES_MAX = 64"),
     "high_word": ("src/wire.xl", "uint64 ConnectionHigh"),

@@ -3,6 +3,8 @@
 
 #include <xrt.h>
 #define XRUDP_MODULE_RUDP_DATAGRAM
+#define XRUDP_MODULE_RUDP_TIMING
+#define XRUDP_MODULE_RUDP_CONGESTION
 #include "../vendor/xrudp.h"
 
 #endif

@@ -1,4 +1,4 @@
-"""Audit all XRUDP declarations and verify wire, replay and datagram contracts with xl."""
+"""Audit all XRUDP declarations and verify wire, datagram and recovery contracts with xl."""
 
 import argparse
 import hashlib
@@ -19,6 +19,15 @@ from xrt_declaration_probe import declaration_probe, field_names
 PACKAGE = BINDINGS / "xrudp"
 HOST = ROOT / "src/runtime/xl6_host_xrt_symbols.h"
 CONTRACTS = {
+    "ack_contract": "xrudp ACK ranges passed",
+    "timing_contract": "xrudp RTT estimates, snapshots, invalid delays and saturated backoff passed",
+    "sent_contract": "xrudp ACK preflight, event capacity, retry and finality passed",
+    "sent_retire": "xrudp retired prefix, path change, MTU discard and atomic cancellation passed",
+    "congestion_contract": "xrudp pacing, congestion batch, recovery and collapse passed",
+    "recovery_batch": "xrudp combined ACK and loss feedback under New Reno and CUBIC passed",
+    "sent_limits": "xrudp unsent gaps, future ACKs, bounded metadata and probe reserve passed",
+    "recovery_allocations": "xrudp recovery constructor rollback and allocation-free feedback passed",
+    "recovery_owner": "xrudp thread ownership, expired outputs and independent terminal events passed",
     "wire_contract": "xrudp packet golden bytes, truncation, ranges and unchanged destinations passed",
     "frame_contract": "xrudp frame iteration, bounds and cursor preservation passed",
     "replay_contract": "xrudp replay shifts, high water and word bounds passed",
@@ -37,8 +46,12 @@ EXAMPLES = {
     "send_ticket": "sequence 1\nready true\nsent 1",
     "read_retry": "required 5\nsame ticket true\nreceived true",
     "latest": "latest 3\nreplaced 1\nstale 1\nexpired 1",
+    "ack_ranges": "ranges before 2\nmerged 5 7\nlargest at 101",
+    "round_trip": "initial us 1024000\nmeasured us 40000\ntimeout us 145000\nafter backoff us 290000",
+    "ack_commit": "events needed 1\ntag 42\nbytes acknowledged 120",
+    "pacing": "send at us 0\nsend at us 0\nsend at us 10000",
 }
-MODULES = ("WIRE", "DATAGRAM")
+MODULES = ("WIRE", "DATAGRAM", "ACK", "TIMING", "SENT", "CONGESTION")
 
 
 def lock_inputs(xrt, out):
@@ -73,6 +86,40 @@ def selected(items):
 # physical arguments below are independent of the declarations being tested.
 # Empty call expressions denote direct declarations.
 OPERATIONS = {
+    "AckSetInit": ("AckSet.init", "xrtRudpAckSetInit", ""),
+    "AckSetContains": ("AckSet.contains", "xrtRudpAckSetContains", ""),
+    "AckSetRecord": ("AckSet.record", "xrtRudpAckSetRecord", ""),
+    "AckSetEncode": ("AckSet.encode", "xl6RudpAckSetEncode", "set, now, output, capacity, written"),
+    "AckDecode": ("Ack.decode", "xl6RudpAckDecode", "data, size, ack"),
+    "RttInit": ("Rtt.init", "xrtRudpRttInit", ""),
+    "RttSample": ("Rtt.sample", "xrtRudpRttSample", ""),
+    "RttPto": ("Rtt.pto", "xl6RudpRttPto", "state, backoff, &interval"),
+    "RttLossDelay": ("Rtt.lossDelay", "xl6RudpRttLossDelay", "state, &interval"),
+    "SentAllocationSize": ("SentWindow.allocationSize", "xl6RudpSentAllocationSize", "capacity, size"),
+    "SentCreate": ("SentWindow.open", "xl6RudpSentCreate", "capacity, output"),
+    "SentCreateAfter": ("SentWindow.openAfter", "xl6RudpSentCreateAfter", "capacity, retired, output"),
+    "SentDestroy": ("SentWindow.close", "xrtRudpSentDestroy", "raw"),
+    "SentState": ("SentWindow.state", "xl6RudpSentState", "window, output"),
+    "SentCanRecord": ("SentWindow.canRecord", "xrtRudpSentCanRecord", ""),
+    "SentCanRecordAck": ("SentWindow.canRecordAck", "xrtRudpSentCanRecordAck", ""),
+    "SentRecord": ("SentWindow.record", "xrtRudpSentRecord", ""),
+    "SentCheckAcknowledge": ("SentWindow.checkAcknowledge", "xl6RudpSentCheckAcknowledge", "window, ack, now, count, change"),
+    "SentAcknowledge": ("SentWindow.acknowledge", "xl6RudpSentAcknowledge",
+                        "window, ack, now, xl6RudpSentTail(batch), batch->Capacity - batch->Count, count, change"),
+    "SentDetectLoss": ("SentWindow.detectLoss", "xl6RudpSentDetectLoss",
+                       "window, delay, age, now, xl6RudpSentTail(batch), batch->Capacity - batch->Count, count"),
+    "SentDiscardPath": ("SentWindow.discardPath", "xl6RudpSentDiscardPath",
+                        "window, now, xl6RudpSentTail(batch), batch->Capacity - batch->Count, count"),
+    "SentDiscardPacket": ("SentWindow.discardPacket", "xl6RudpSentDiscardPacket", "window, number, now, event"),
+    "SentAbort": ("SentWindow.abort", "xl6RudpSentAbort",
+                  "window, xl6RudpSentTail(batch), batch->Capacity - batch->Count, count"),
+    "CongestionInit": ("Congestion.init", "xrtRudpCongestionInit", ""),
+    "CongestionInitAlgorithm": ("Congestion.initAlgorithm", "xrtRudpCongestionInitAlgorithm", ""),
+    "CongestionCanSend": ("Congestion.canSend", "xl6RudpCongestionCanSend", "state, now, rtt, bytes, flags, &due"),
+    "CongestionOnSent": ("Congestion.onSent", "xrtRudpCongestionOnSent", ""),
+    "CongestionApply": ("Congestion.apply", "xl6RudpCongestionApply",
+                        "state, batch->Count ? batch->Items : NULL, batch->Count, now, limited"),
+    "CongestionCollapse": ("Congestion.collapse", "xrtRudpCongestionCollapse", ""),
     "PacketDecode": ("Wire.packetDecode", "xl6RudpPacketDecode", "input, size, &packet"),
     "PacketEncode": ("Wire.packetEncode", "xl6RudpPacketEncode", "output, capacity, written, &h, payload, size"),
     "FrameNext": ("Wire.frameNext", "xl6RudpFrameNext", "input, size, &offset, &frame"),
@@ -102,6 +149,12 @@ OPERATIONS = {
     "DatagramRead": ("Datagrams.read", "xl6RudpDatagramRead", "pool, output, capacity, now, info"),
 }
 DIRECT_RECORDS = {
+    "AckRange": "uint64 uint64",
+    "RttState": "uint64 uint64 uint64 uint64 c_uint bool",
+    "SentEvent": "uint64 uint64 uint64 c_uint c_uint c_uint c_uint",
+    "SentState": "uint64 " * 4 + "c_uint " * 6,
+    "AckChange": "uint64 uint64 uint64 c_uint c_uint c_uint c_uint",
+    "CongestionState": "uint64 " * 9 + "c_uint bool bool " + "uint64 " * 5 + "c_double " * 3,
     "DatagramConfig": "c_uint c_uint c_uint c_uint",
     "DatagramChannel": "c_uint c_uchar c_uchar c_ushort bool uint64",
     "DatagramInfo": "c_uint c_uint uint64 uint64 uint64 uint64 bool",
@@ -122,13 +175,14 @@ BYTE_CONSTANTS = {"XRUDP_STREAM_FIN", "XRUDP_DATAGRAM_SEQUENCED", "XRUDP_DATAGRA
 
 def language_mapping(table, manifest):
     artifact = manifest["artifact"]
-    if (artifact["xlSources"] != ["src/wire.xl", "src/datagram.xl"]
-            or artifact["cSources"] != ["native/xrudp.c", "native/wire.c", "native/datagram.c"]
+    if (artifact["xlSources"] != ["src/wire.xl", "src/datagram.xl", "src/recovery.xl"]
+            or artifact["cSources"] != ["native/xrudp.c", "native/wire.c", "native/datagram.c", "native/recovery.c"]
             or artifact["xrtModules"] != ["XRT_MODULE_CORE"] or artifact["includeDirs"] != ["include"]):
         raise ValueError("unexpected XRUDP module selection")
     language = "\n".join((PACKAGE / name).read_text(encoding="utf8") for name in artifact["xlSources"])
     native = "\n".join((PACKAGE / name).read_text(encoding="utf8") for name in
-                       (*artifact["cSources"], "include/xlang_xrudp_wire.h", "include/xlang_xrudp_datagram.h"))
+                       (*artifact["cSources"], "include/xlang_xrudp_wire.h", "include/xlang_xrudp_datagram.h",
+                        "include/xlang_xrudp_recovery.h"))
     source = " ".join(native.split())
     constants = {}
     expected = selected(table["macros"]) | selected(table["enumerators"])
@@ -137,7 +191,8 @@ def language_mapping(table, manifest):
             raise ValueError(f"unexpected or duplicate constant {key}")
         required = ("c_int" if expected[key][0].get("owner") == "xrudpresult" else
                     "c_uchar" if key in BYTE_CONSTANTS else
-                    "uint64" if key == "XRUDP_DATAGRAM_LIFETIME_MAX_US" else "c_uint")
+                    "uint64" if key in ("XRUDP_DATAGRAM_LIFETIME_MAX_US", "XRUDP_INITIAL_RTT_US",
+                                         "XRUDP_TIMER_GRANULARITY_US") else "c_uint")
         if kind != required:
             raise ValueError(f"wrong type for {key}")
         constants[key] = int(value)
@@ -154,13 +209,14 @@ def language_mapping(table, manifest):
     fields = {key: list(field_names(row[0].get("fieldDeclarations", [])))
               for key, row in selected(table["records"]).items() if key != "xrudpaddress"}
     for public, kinds in DIRECT_RECORDS.items():
-        name = "xrudp" + public.lower()
+        name = "xrudp" + (public.removesuffix("State") if public in ("CongestionState", "RttState") else public).lower()
         record(name, public, fields[name], kinds)
     for key, (original, alias, public, names, kinds) in PROJECTED.items():
         if fields[key] != original.split():
             raise ValueError(f"review XRUDP projection {key}")
         record("XL6Rudp" + alias, public, names.split(), kinds)
-    if (len(fields) != 13 or fields["xrudpreplay"] != ["Largest", "Bits"]
+    if (len(fields) != 23 or fields["xrudpack"] != ["DelayUs", "Count", "Ranges"]
+            or fields["xrudpackset"] != ["Count", "LargestAtUs", "Ranges"] or fields["xrudpreplay"] != ["Largest", "Bits"]
             or fields["xrudpdatagramview"] != ["Info", "Data"]
             or selected(table["callbacks"]) or selected(table["callbackFields"])):
         raise ValueError("unexpected XRUDP types")
@@ -171,21 +227,21 @@ def language_mapping(table, manifest):
         name = "xrtRudp" + suffix
         owner, method = public.split(".")
         call = rf'extern "{target}" .*? func {method}\('
-        if suffix == "DatagramDestroy":
-            if ('extern "xrtRudpDatagramDestroy"' not in language
-                    or '@c_result("local_drop") func _destroyDatagrams(Datagrams pool)' not in language):
+        if suffix in ("DatagramDestroy", "SentDestroy"):
+            rollback = "_destroyDatagrams(Datagrams pool)" if suffix == "DatagramDestroy" else "_destroySentWindow(SentWindow window)"
+            if f'extern "{target}"' not in language or f'@c_result("local_drop") func {rollback}' not in language:
                 raise ValueError("missing native rollback")
             call = r'extern "xl6ForeignViewCloseV1" .*?@c_control\(0\).*? func close\('
         rows = [line for line in blocks[owner].splitlines() if re.search(call, line)]
         spans = suffix in {"PacketEncode", "PacketDecode", "FrameNext", "FrameAppend", "FramesValidate",
-                           "DatagramInput", "DatagramWrite"}
+                           "DatagramInput", "DatagramWrite", "AckDecode"}
         if not rows or len(rows) != 1 + int(spans):
             raise ValueError(f"missing or duplicate declaration for {name}")
         if spans and ("bytes " not in rows[0] or rows[0].replace("bytes ", "Buffer ") != rows[1]
                       or '"const void*","size_t"' not in rows[0]):
             raise ValueError(f"review bytes and Buffer overloads for {name}")
         if args:
-            function = "dropDatagrams" if suffix == "DatagramDestroy" else target
+            function = {"DatagramDestroy": "dropDatagrams", "SentDestroy": "dropWindow"}.get(suffix, target)
             body, = re.findall(rf'\b{function}\([^;{{}}]*\)\s*{{(.*?)^}}', native, re.M | re.S)
             if f"{name}({args})" not in " ".join(body.split()):
                 raise ValueError(f"unexpected call to {name}")
@@ -193,6 +249,21 @@ def language_mapping(table, manifest):
     if mapping.keys() != selected(table["functions"]).keys():
         raise ValueError("review the XRUDP API surface")
     contracts = (
+        '@factory(0,_rollbackAckSet) @c_inplace("xrudpackset") func open() as AckSet',
+        '@factory(0,_rollbackAck) @c_inplace("xrudpack") func open() as Ack',
+        '@factory(0,0,_rollbackRtt) @c_inplace("xrudprtt") func open(',
+        '@factory(1,0,_freeSentEvents) func allocate(c_size capacity) as SentEvents',
+        '@factory(1,0,_destroySentWindow) func open(c_uint capacity=0) as SentWindow',
+        '@factory(2,0,_destroySentWindow) func openAfter(c_uint capacity, uint64 retiredThrough) as SentWindow',
+        '@factory(0,0,_rollbackCongestion) @c_inplace("xrudpcongestion") func open(',
+        '@factory(0,0,_rollbackCongestion) @c_inplace("xrudpcongestion") func openAlgorithm(',
+        '@c_outputs(-1,3,4) func checkAcknowledge(Ack ack, uint64 nowUs) as (c_int, c_size, AckChange)',
+        '@c_outputs(-1,4,5) func acknowledge(Ack ack, uint64 nowUs, SentEvents batch) as (c_int, c_size, AckChange)',
+        '@c_outputs(-1,5) func detectLoss(uint64 lossDelayUs, uint64 ackOnlyAgeUs, uint64 nowUs, SentEvents batch)',
+        '@c_outputs(-1,5) func canSend(uint64 nowUs, uint64 smoothedRttUs, c_uint size, c_uint flags)',
+        '@c_const(1) func apply(SentEvents batch, uint64 nowUs, bool applicationLimited=false)',
+        'func get(c_size index) as SentEvent', 'func append(SentEvent item) as c_int',
+        'func state() as RttState', 'func state() as CongestionState',
         '@factory(0,_resetReplay) @c_inplace("xrudpreplay") func open() as Replay',
         '@factory(1,0,_destroyDatagrams) func open(DatagramConfig config) as Datagrams',
         '@c_outputs(1,2,3) @c_status(1) @c_output_view(3,"bytes") func peekSend() as (c_int, DatagramInfo, bytes)',
@@ -204,6 +275,15 @@ def language_mapping(table, manifest):
         '@c_const(0) func largest() as uint64', '@c_output(2,1) func word(c_size index) as uint64',
     )
     projections = (
+        "#define xl6RudpAckSetInit xrtRudpAckSetInit", "return set->LargestAtUs", "return ack->DelayUs",
+        "getRange(ack->Ranges, ack->Count, index, output)", "getRange(set->Ranges, set->Count, index, output)",
+        "index >= count", "*output = ranges[index]", "xrtRudpRttInit(state, initial, delay)",
+        ".Destroy = dropWindow", "capacity > (SIZE_MAX - sizeof(XL6RudpSentEvents)) / sizeof(xrudpsentevent)",
+        "batch->Count == batch->Capacity ? NULL : batch->Items + batch->Count",
+        "if (batch->Count == batch->Capacity) return XRUDP_BACKPRESSURE", "batch->Items[batch->Count++] = *event",
+        "index >= batch->Count", "*output = batch->Items[index]", "xrtRudpCongestionInit(state, maximum)",
+        "xrtRudpCongestionInitAlgorithm(state, maximum, (xrudpcongestionalgorithm)algorithm)",
+        "if (result == XRUDP_OK || result == XRUDP_TIMEOUT) *output = due",
         "#define xl6RudpReplayInit xrtRudpReplayInit", "#define xl6RudpReplayReset xrtRudpReplayInit",
         ".Destroy = dropReplay, .DestroyUnadopted = dropReplay", ".Destroy = dropDatagrams",
         "index >= XRUDP_REPLAY_WORDS", "*output = window->Bits[index]", "return window->Largest",
@@ -217,6 +297,14 @@ def language_mapping(table, manifest):
     if (any(language.count(item) != 1 for item in contracts) or any(item not in source for item in projections)
             or source.count("xrtRudpDatagramPeekSend(pool, &view)") != 2 or source.count("*info = view.Info") != 2):
         raise ValueError("review lifetime, range or output projection")
+    if (source.count("batch->Count += *count;") != 4 or source.count("*output = *state;") != 2
+            or source.count(".Destroy = freeRecord, .DestroyUnadopted = freeRecord") != 4
+            or language.count("func get(c_size index) as AckRange") != 2):
+        raise ValueError("review event accounting and recovery record storage")
+    mapping["xrtRudpAckSetInit"] += " / AckSet.open"
+    mapping["xrtRudpRttInit"] += " / Rtt.open"
+    mapping["xrtRudpCongestionInit"] += " / Congestion.open"
+    mapping["xrtRudpCongestionInitAlgorithm"] += " / Congestion.openAlgorithm"
     mapping["xrtRudpReplayInit"] += " / Replay.open"
     mapping["xrtRudpPacketEncode"] += " / Wire.packetEncodeInPlace"
     mapping["xrtRudpFrameAppend"] += " / Wire.frameAppendInPlace"
@@ -242,6 +330,7 @@ def audit(xrt, sdk, out):
     with probe.open("a", encoding="utf8", newline="\n") as f:
         f.write("TYPE(uint32_t, unsigned int); TYPE(uint16_t, unsigned short); TYPE(uint8_t, unsigned char);\n")
         f.write("TYPE(xrudpresult, unsigned int); TYPE(xrudppackettype, unsigned int); TYPE(xrudpframetype, unsigned int);\n")
+        f.write("TYPE(xrudpcongestionalgorithm, unsigned int); TYPE(xrudpsenteventkind, unsigned int);\n")
     run([*flags, "-fsyntax-only", probe], out, env)
     catalog = set(re.findall(r"^XL6_HOST_XRT_SYMBOL\((\w+)\)$", HOST.read_text(encoding="utf8"), re.M))
 

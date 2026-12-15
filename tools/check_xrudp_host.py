@@ -15,6 +15,11 @@ from stage_xjwt_dynamic import write_text
 
 
 CASES = {
+    "ack": "xrudp ACK: independent bitmap oracle, bounded history, canonical vectors and time bounds passed",
+    "sent": "xrudp sent: gap/future ACK rejection, atomic events, reserved probes and 50,000-step history model passed",
+    "timing": "xrudp timing: big-integer vectors, bounded ACK delay, zero RTT and saturating deadlines passed",
+    "congestion": "xrudp congestion: Reno epochs, bounded pacing/probes, exact integer vectors and 20,000-step ledger integration passed",
+    "mtu_ledger": "xrudp MTU ledger: 1000 unique retire/late ACK cycles, isolated size-probe loss and bounded game queue trimming passed",
     "wire": "xrudp wire: golden, truncation, overflow, canonical ACK, bounded corpus passed",
     "replay": "xrudp replay: oracle, word boundaries, maximum sequence passed",
     "datagram": ("xrudp datagram weighted wire service 4:1: 15968:4032 packets\n"
@@ -45,7 +50,8 @@ def check(xl, xrt, out):
     out.mkdir(parents=True)
     table = lock_inputs(xrt, out)
     directory = "extlibs/xrudp/tests"
-    files = ["include/xrt/memory_debug.h", *(f"{directory}/test_{name}.c" for name in CASES)]
+    fixtures = {name: f"{directory}/fixtures/{name}_vectors.h" for name in ("timing", "congestion")}
+    files = ["include/xrt/memory_debug.h", *fixtures.values(), *(f"{directory}/test_{name}.c" for name in CASES)]
     source = out / "upstream"
     for path, data in read_blobs(xrt, table["revision"], files).items():
         target = source / path
@@ -64,7 +70,7 @@ def check(xl, xrt, out):
             write_text(peer, PROBE.replace("@CASE@", case))
             args = [entry, peer, "--inc-path", package / "include", "--inc-path", package / "vendor",
                     "--inc-path", source, "--native-linkage", mode]
-            if case == "datagram":
+            if case in ("datagram", "mtu_ledger"):
                 args.extend(["--inc-path", source / "include"])
             jit = run([xl, "run", *args], folder, env, expected, timeout=240)
             image = folder / ("consumer.exe" if os.name == "nt" else "consumer")
@@ -74,8 +80,10 @@ def check(xl, xrt, out):
             paths = {Path(r["path"]).resolve(): r["sha256"] for r in report["files"]}
             required = [entry, peer, providers[mode], package / "vendor/xrudp.h",
                         source / f"{directory}/test_{case}.c"]
-            if case == "datagram":
+            if case in ("datagram", "mtu_ledger"):
                 required.append(source / "include/xrt/memory_debug.h")
+            if case in fixtures:
+                required.append(source / fixtures[case])
             if (not report["complete"] or report.get("XLANG_PACKAGE_PATH")
                     or report["artifact"]["sha256"] != sha256(image)
                     or any(paths.get(path) != sha256(path) for path in required)):

@@ -1,0 +1,20 @@
+import "xrudp" as r
+
+// 只把已经通过认证并被传输层接收的包记入历史。
+func main(...) as int
+    auto history = r.AckSet.open()
+    try
+        if history.record(uint64(5), uint64(100)) != r.XRUDP_OK then throw RuntimeError "无法记录序号 5" end
+        if history.record(uint64(7), uint64(101)) != r.XRUDP_OK then throw RuntimeError "无法记录序号 7" end
+        println("ranges before", history.count())
+
+        // 较晚到达的 6 补齐了缺口，最大序号 7 的到达时间仍是 101。
+        if history.record(uint64(6), uint64(103)) != r.XRUDP_OK then throw RuntimeError "无法记录序号 6" end
+        auto span = history.get(c_size(0))
+        println("merged", span.First, span.Last)
+        println("largest at", history.largestAtUs())
+    finally
+        history.close()
+    end
+    return 0
+end

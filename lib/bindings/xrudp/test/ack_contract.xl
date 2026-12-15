@@ -1,0 +1,64 @@
+import "xrudp" as r
+
+func main(...) as int
+    auto history = r.AckSet.open()
+    auto ack = r.Ack.open()
+    auto wire = Buffer(44)
+    assert wire.resize(44)
+    auto blank, empty = history.encode(uint64(0), wire)
+    assert blank == r.XRUDP_DONE and empty == 0
+    assert history.record(uint64(1), uint64(1)) == r.XRUDP_OK
+    assert history.record(uint64(3), uint64(2)) == r.XRUDP_OK
+    assert history.contains(uint64(3)) and not history.contains(uint64(2))
+    assert history.count() == 2 and history.largestAtUs() == 2 and history.get(c_size(1)).First == 1
+    auto code, size = history.encode(uint64(27), wire)
+    assert code == r.XRUDP_OK and size == 44
+    assert ack.decode(wire) == r.XRUDP_OK and ack.count() == 2 and ack.delayUs() == 25
+    assert ack.get(c_size(0)).Last == 3
+    assert ack.decode(b"\x01\0\0\0") == r.XRUDP_MALFORMED
+    assert ack.count() == 2 and ack.get(c_size(1)).Last == 1
+    assert history.record(uint64(3), uint64(3)) == r.XRUDP_DUPLICATE
+    assert history.record(uint64(2), uint64(1)) == r.XRUDP_ARGUMENT
+    assert history.record(uint64(2), uint64(4)) == r.XRUDP_OK
+    assert history.count() == 1 and history.largestAtUs() == 2
+    assert history.get(c_size(0)).First == 1 and history.get(c_size(0)).Last == 3
+    assert wire.resize(27)
+    auto saved = wire.toBytes()
+    auto limit, noOutput = history.encode(uint64(20), wire)
+    assert limit == r.XRUDP_LIMIT and noOutput == 0 and wire.toBytes() == saved
+    assert wire.resize(29)
+    auto single, n = history.encode(uint64(27), wire)
+    assert single == r.XRUDP_OK and n == 28
+    assert ack.decode(wire) == r.XRUDP_MALFORMED and ack.count() == 2
+    assert wire.resize(28)
+    auto canonical = b"\x02\0\0\x18\0\0\0\x19\0\x01\0\0\0\0\0\0\0\0\0\x01\0\0\0\0\0\0\0\x03"
+    assert wire.toBytes() == canonical
+    assert ack.decode(canonical) == r.XRUDP_OK and ack.count() == 1 and ack.get(c_size(0)).Last == 3
+    auto maxDelay, used = history.encode(uint64(-1), wire)
+    assert maxDelay == r.XRUDP_OK and used == n and ack.decode(wire) == r.XRUDP_OK
+    assert ack.delayUs() == c_uint(4294967295)
+    history.init()
+    assert history.count() == 0 and not history.contains(uint64(1))
+    for i in range(32)
+        assert history.record(uint64(3 + i * 2), uint64(i)) == r.XRUDP_OK
+    end
+    assert history.record(uint64(1), uint64(32)) == r.XRUDP_TOO_OLD
+    assert history.record(uint64(67), uint64(33)) == r.XRUDP_OK
+    assert history.count() == 32 and history.contains(uint64(67)) and not history.contains(uint64(3))
+    int denied = 0
+    try
+        auto bad = history.get(c_size(32))
+    catch Error
+        denied = denied + 1
+    end
+    try
+        auto bad = ack.get(c_size(1))
+    catch Error
+        denied = denied + 1
+    end
+    assert denied == 2
+    ack.close()
+    history.close()
+    println("xrudp ACK ranges passed")
+    return 0
+end

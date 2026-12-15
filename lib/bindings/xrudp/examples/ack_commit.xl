@@ -1,0 +1,40 @@
+import "xrudp" as r
+
+func receive(r.SentWindow window, r.Ack ack)
+    // 预查估算所需位置，不改变原来的发送记录。
+    uint64 now = 150
+    auto checked, needed, preview = window.checkAcknowledge(ack, now)
+    if checked != r.XRUDP_OK then throw RuntimeError "确认超出已发送的范围" end
+    println("events needed", needed)
+    auto batch = r.SentEvents.allocate(needed)
+    try
+        auto status, count, change = window.acknowledge(ack, now, batch)
+        if status != r.XRUDP_OK or count != 1 then throw RuntimeError "确认未提交" end
+        println("tag", batch.get(c_size(0)).UserTag)
+        println("bytes acknowledged", change.NewlyAckedBytes)
+    finally
+        batch.close()
+    end
+end
+
+func main(...) as int
+    auto window = r.SentWindow.open()
+    try
+        // 模拟已提交给 UDP 的一条记录，最后一个参数是本地业务标识。
+        auto rc = window.record(uint64(1), uint64(100), c_uint(120), r.XRUDP_SENT_ACK_ELICITING, uint64(42))
+        if rc != r.XRUDP_OK then throw RuntimeError "发送记录失败" end
+
+        // 用一帧固定数据模拟已认证的确认。它只确认序号 1。
+        auto frame = b"\x02\0\0\x18\0\0\0\0\0\x01\0\0\0\0\0\0\0\0\0\x01\0\0\0\0\0\0\0\x01"
+        auto ack = r.Ack.open()
+        try
+            if ack.decode(frame) != r.XRUDP_OK then throw RuntimeError "确认格式有误" end
+            receive(window, ack)
+        finally
+            ack.close()
+        end
+    finally
+        window.close()
+    end
+    return 0
+end

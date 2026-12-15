@@ -1,0 +1,27 @@
+import "xrudp" as r
+
+func main(...) as int
+    auto cc = r.Congestion.open()
+    try
+        auto flags = r.XRUDP_SENT_ACK_ELICITING
+        auto length = r.XRUDP_PACKET_MAX
+        uint64 now = 0
+        uint64 rtt = 100000
+        for i in range(3)
+            auto status, due = cc.canSend(now, rtt, length, flags)
+            if status == r.XRUDP_TIMEOUT then
+                // 这里推进模拟时钟。实际应用要等待并重新检查可发送条件。
+                now = due
+            elseif status != r.XRUDP_OK then
+                throw RuntimeError "当前发送预算不足"
+            end
+            // 只有已被传输层接收的包才更新状态。
+            auto accepted = cc.onSent(uint64(i + 1), now, rtt, length, flags)
+            if accepted != r.XRUDP_OK then throw RuntimeError "记录发送失败" end
+            println("send at us", now)
+        end
+    finally
+        cc.close()
+    end
+    return 0
+end

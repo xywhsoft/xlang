@@ -1,0 +1,44 @@
+import "xrudp" as r
+
+func main(...) as int
+    auto h = r.AckSet.open()
+    auto ack = r.Ack.open()
+    auto wire = Buffer(44)
+    assert wire.resize(44)
+    assert h.record(uint64(1), uint64(1)) == r.XRUDP_OK
+    assert h.record(uint64(3), uint64(2)) == r.XRUDP_OK
+    auto encoded, size = h.encode(uint64(27), wire)
+    assert encoded == r.XRUDP_OK and size == 44 and ack.decode(wire) == r.XRUDP_OK
+    h.close()
+
+    auto w = r.SentWindow.open(c_uint(2))
+    auto shortBatch = r.SentEvents.allocate(c_size(1))
+    auto events = r.SentEvents.allocate(c_size(2))
+    auto flags = r.XRUDP_SENT_ACK_ELICITING
+    assert w.record(uint64(1), uint64(100), c_uint(100), flags, uint64(901)) == r.XRUDP_OK
+    assert w.record(uint64(3), uint64(101), c_uint(90), c_uint(0), uint64(903)) == r.XRUDP_OK
+    assert not w.canRecord() and w.canRecord(true) and w.canRecordAck()
+    auto seen, needed, candidate = w.checkAcknowledge(ack, uint64(200))
+    assert seen == r.XRUDP_OK and needed == 2 and candidate.NewlyAckedBytes == 100
+    assert candidate.RttSampleValid == 1 and candidate.RttSampleUs == 99 and candidate.PeerAckDelayUs == 25
+    auto rejected, none, notCommitted = w.acknowledge(ack, uint64(200), shortBatch)
+    assert rejected == r.XRUDP_BACKPRESSURE and none == 0 and shortBatch.count() == 0
+    auto status, original = w.state()
+    assert status == r.XRUDP_OK and original.PendingPackets == 2 and original.BytesInFlight == 100
+    assert original.LargestAcked == 0 and original.LastNowUs == 101 and original.TotalCapacity == 34
+    auto accepted, count, change = w.acknowledge(ack, uint64(200), events)
+    assert accepted == r.XRUDP_OK and count == needed and events.count() == count
+    assert change.NewlyAckedPackets == 2 and change.NewlyAckedEliciting == 1 and change.LargestAcked == 3
+    assert events.get(c_size(0)).PacketNumber == 3 and events.get(c_size(1)).UserTag == 901
+    auto repeat, zero, retired = w.acknowledge(ack, uint64(201), events)
+    assert repeat == r.XRUDP_OK and zero == 0 and retired.NewlyAckedBytes == 0 and retired.RttSampleValid == 0
+    auto finished, state = w.state()
+    assert finished == r.XRUDP_OK and state.StoredPackets == 0 and state.BytesInFlight == 0
+    w.close()
+    ack.close()
+    assert events.get(c_size(0)).Kind == r.XRUDP_SENT_ACKED and events.get(c_size(0)).UserTag == 903
+    events.close()
+    shortBatch.close()
+    println("xrudp ACK preflight, event capacity, retry and finality passed")
+    return 0
+end

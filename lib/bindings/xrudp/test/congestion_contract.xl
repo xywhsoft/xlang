@@ -1,0 +1,43 @@
+import "xrudp" as r
+
+func main(...) as int
+    auto cc = r.Congestion.open()
+    auto batch = r.SentEvents.allocate(c_size(2))
+    auto flags = r.XRUDP_SENT_ACK_ELICITING
+    auto size = r.XRUDP_PACKET_MAX
+    uint64 now = 0
+    uint64 rtt = 100000
+    assert cc.state().Window == r.XRUDP_CC_INITIAL_WINDOW and cc.state().Algorithm == r.XRUDP_CC_NEW_RENO
+    auto ok, when = cc.canSend(now, rtt, size, flags)
+    assert ok == r.XRUDP_OK and when == now
+    assert cc.onSent(uint64(1), now, rtt, size, flags) == r.XRUDP_OK
+    assert cc.onSent(uint64(2), now, rtt, size, flags) == r.XRUDP_OK
+    auto waiting, due = cc.canSend(now, rtt, size, flags)
+    assert waiting == r.XRUDP_TIMEOUT and due == 10000
+    assert cc.onSent(uint64(3), now, rtt, size, flags) == r.XRUDP_TIMEOUT
+    assert cc.state().LargestSent == 2 and cc.state().BytesInFlight == 2400
+    r.SentEvent item
+    item.PacketNumber = uint64(2)
+    item.Kind = r.XRUDP_SENT_ACKED
+    item.Bytes = size
+    item.Flags = flags
+    assert batch.append(item) == r.XRUDP_OK
+    item.PacketNumber = uint64(1)
+    item.Kind = r.XRUDP_SENT_LOST
+    assert batch.append(item) == r.XRUDP_OK and batch.append(item) == r.XRUDP_BACKPRESSURE
+    assert cc.apply(batch, due) == r.XRUDP_OK
+    auto reduced = cc.state()
+    assert reduced.Window == 6000 and reduced.BytesInFlight == 0 and reduced.RecoveryThrough == 2
+    assert cc.apply(batch, due) == r.XRUDP_ARGUMENT and cc.state().Window == 6000
+    batch.clear()
+    assert cc.apply(batch, due, true) == r.XRUDP_OK
+    assert cc.collapse(due) == r.XRUDP_OK and cc.state().Window == r.XRUDP_CC_MINIMUM_WINDOW
+    assert cc.initAlgorithm(uint64(0), r.XRUDP_CC_CUBIC) == r.XRUDP_OK
+    assert cc.state().Algorithm == r.XRUDP_CC_CUBIC
+    assert cc.init(uint64(1)) == r.XRUDP_ARGUMENT and cc.state().Algorithm == r.XRUDP_CC_CUBIC
+    assert cc.init() == r.XRUDP_OK and cc.state().Algorithm == r.XRUDP_CC_NEW_RENO
+    cc.close()
+    batch.close()
+    println("xrudp pacing, congestion batch, recovery and collapse passed")
+    return 0
+end

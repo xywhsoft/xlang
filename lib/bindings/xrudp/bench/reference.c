@@ -91,3 +91,88 @@ int xrudpSampleReference(size_t count, int scenario, RudpSample* sample)
     xrtRudpDatagramDestroy(held);
     return ok;
 }
+
+int xrudpRecoveryReference(size_t count, int scenario, RudpSample* sample)
+{
+    xrudpackset history;
+    xrudpack ack;
+    xrudprtt timer;
+    xrudpcongestion cc;
+    xrudpsentwindow *held = NULL, *window = NULL;
+    xrudpsentevent batch[2];
+    xrudpackchange change;
+    uint64_t value;
+    const unsigned flags = XRUDP_SENT_ACK_ELICITING;
+    unsigned char frame[28];
+    size_t size, written;
+    xrtRudpAckSetInit(&history);
+    bool ok = xrtRudpAckSetRecord(&history, 1, 0) == XRUDP_OK &&
+              xrtRudpAckSetEncode(&history, 25, frame, sizeof(frame), &size) == XRUDP_OK && size == 28 &&
+              xrtRudpAckDecode(frame, size, &ack) == XRUDP_OK &&
+              xrtRudpRttInit(&timer, 0, 25000) == XRUDP_OK &&
+              xrtRudpCongestionInitAlgorithm(&cc, 0, XRUDP_CC_CUBIC) == XRUDP_OK &&
+              xrtRudpSentCreate(2, &held) == XRUDP_OK && xrtRudpSentCreate(2, &window) == XRUDP_OK &&
+              xrtRudpSentRecord(held, 1, 0, 1200, flags, 1) == XRUDP_OK;
+    RudpSample before;
+    xrudpSampleHeap(&before);
+    double start = xrtTimer();
+    for (size_t i = 0; i < count && ok; ++i) {
+        if (scenario == 0)
+            ok = xrtRudpAckSetEncode(&history, 25, frame, sizeof(frame), &size) == XRUDP_OK && size == 28;
+        else if (scenario == 1)
+            ok = xrtRudpAckDecode(frame, sizeof(frame), &ack) == XRUDP_OK;
+        else if (scenario == 2)
+            ok = ack.Count > 0 && ack.Ranges[0].First == 1 && ack.Ranges[0].Last == 1;
+        else if (scenario == 3)
+            ok = xrtRudpRttSample(&timer, 40000, 2000) == XRUDP_OK;
+        else if (scenario == 4)
+            ok = xrtRudpRttPto(&timer, 1, &value) == XRUDP_OK && value == 2048000;
+        else if (scenario == 5)
+            ok = xrtRudpCongestionCanSend(&cc, i, 1000, 1200, flags, &value) == XRUDP_OK && value == i;
+        else if (scenario == 6)
+            ok = xrtRudpSentCheckAcknowledge(held, &ack, 100, &written, &change) == XRUDP_OK &&
+                 written == 1 && change.NewlyAckedBytes == 1200;
+        else if (scenario == 7)
+            ok = xrtRudpSentAcknowledge(held, &ack, 100, NULL, 0, &written, &change) == XRUDP_BACKPRESSURE &&
+                 written == 0;
+        else if (scenario == 8) {
+            xrtRudpAckSetInit(&history);
+            ok = xrtRudpAckSetRecord(&history, i + 1, i) == XRUDP_OK &&
+                 xrtRudpAckSetEncode(&history, i, frame, sizeof(frame), &size) == XRUDP_OK && size == 28 &&
+                 xrtRudpAckDecode(frame, size, &ack) == XRUDP_OK &&
+                 xrtRudpSentRecord(window, i + 1, i, 1200, flags, i) == XRUDP_OK &&
+                 xrtRudpSentAcknowledge(window, &ack, i, batch, 2, &written, &change) == XRUDP_OK &&
+                 written == 1 && change.NewlyAckedBytes == 1200 && batch[0].UserTag == i;
+        } else if (scenario == 9 || scenario == 10) {
+            uint64_t now = i * 10000;
+            ok = xrtRudpSentRecord(window, i + 1, now, 1200, flags, i) == XRUDP_OK;
+            if (ok && scenario == 10)
+                ok = xrtRudpCongestionOnSent(&cc, i + 1, now, 1000, 1200, flags) == XRUDP_OK;
+            ok = ok && xrtRudpSentDiscardPacket(window, i + 1, now, batch) == XRUDP_OK &&
+                 batch[0].Kind == XRUDP_SENT_LOST;
+            if (ok && scenario == 10)
+                ok = xrtRudpCongestionApply(&cc, batch, 1, now, false) == XRUDP_OK;
+        } else if (scenario == 11) {
+            xrudpsentwindow* fresh = NULL;
+            ok = xrtRudpSentCreate(2, &fresh) == XRUDP_OK;
+            xrtRudpSentDestroy(fresh);
+        } else {
+            xrudpackset set;
+            xrudpack decoded;
+            xrudprtt rtt;
+            xrudpcongestion state;
+            xrtRudpAckSetInit(&set);
+            ok = xrtRudpAckDecode(frame, sizeof(frame), &decoded) == XRUDP_OK &&
+                 xrtRudpRttInit(&rtt, 0, 25000) == XRUDP_OK &&
+                 xrtRudpCongestionInitAlgorithm(&state, 0, XRUDP_CC_CUBIC) == XRUDP_OK;
+        }
+    }
+    double elapsed = xrtTimer() - start;
+    xrudpSampleHeap(sample);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    xrtRudpSentDestroy(window);
+    xrtRudpSentDestroy(held);
+    return ok;
+}

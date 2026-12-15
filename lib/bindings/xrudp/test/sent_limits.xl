@@ -1,0 +1,52 @@
+import "xrudp" as r
+
+func applyRange(r.SentWindow window, r.SentEvents out, uint64 last)
+    auto ack = r.Ack.open()
+    auto history = r.AckSet.open()
+    auto buffer = Buffer(28)
+    assert buffer.resize(28)
+    for i in range(int(last))
+        assert history.record(uint64(i + 1), uint64(i + 1)) == r.XRUDP_OK
+    end
+    auto encoded, size = history.encode(last, buffer)
+    assert encoded == r.XRUDP_OK and size == 28 and ack.decode(buffer) == r.XRUDP_OK
+    auto preflight, count, plan = window.checkAcknowledge(ack, uint64(12))
+    assert preflight == r.XRUDP_MALFORMED and count == 0
+    auto failed, n, ignored = window.acknowledge(ack, uint64(12), out)
+    assert failed == preflight and n == 0 and out.count() == 0
+    ack.close()
+    history.close()
+end
+
+func main(...) as int
+    auto window = r.SentWindow.open(c_uint(2))
+    auto out = r.SentEvents.allocate(c_size(34))
+    c_uint size = 100
+    auto flags = r.XRUDP_SENT_ACK_ELICITING
+    assert window.record(uint64(1), uint64(1), size, flags) == r.XRUDP_OK
+    assert window.record(uint64(3), uint64(2), size, flags) == r.XRUDP_OK
+    applyRange(window, out, uint64(3))
+    applyRange(window, out, uint64(4))
+    auto after, state = window.state()
+    assert after == r.XRUDP_OK and state.PendingPackets == 2 and state.LargestAcked == 0 and state.LastNowUs == 2
+    assert window.record(uint64(4), uint64(3), size, flags) == r.XRUDP_BACKPRESSURE
+    assert window.record(uint64(4), uint64(3), size, r.XRUDP_SENT_PROBE) == r.XRUDP_ARGUMENT
+    for i in range(30)
+        assert window.canRecordAck()
+        assert window.record(uint64(i + 4), uint64(3), size, r.XRUDP_SENT_ACK_ONLY) == r.XRUDP_OK
+    end
+    assert not window.canRecordAck() and window.canRecord(true)
+    auto probe = c_uint(r.XRUDP_SENT_PROBE + r.XRUDP_SENT_ACK_ELICITING)
+    assert window.record(uint64(34), uint64(3), size, probe) == r.XRUDP_OK
+    assert window.record(uint64(35), uint64(3), size, probe) == r.XRUDP_OK
+    assert not window.canRecord(true)
+    auto aged, count = window.detectLoss(uint64(1000), uint64(1000), uint64(1003), out)
+    assert aged == r.XRUDP_OK and count == 30 and out.count() == count
+    assert out.get(c_size(0)).Kind == r.XRUDP_SENT_EXPIRED
+    auto all, stopped = window.abort(out)
+    assert all == r.XRUDP_OK and stopped == 4 and out.count() == out.capacity()
+    window.close()
+    out.close()
+    println("xrudp unsent gaps, future ACKs, bounded metadata and probe reserve passed")
+    return 0
+end

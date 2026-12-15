@@ -1,0 +1,184 @@
+import "xrudp" as r
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func triggered() as bool
+
+func tryAck() as r.Ack
+    for i in range(32)
+        bool failed = false
+        bool injected = false
+        r.Ack? owner = null
+        assert failAfter(uint64(i))
+        try
+            owner = r.Ack.open()
+        catch Error
+            failed = true
+        finally
+            injected = triggered()
+            clearFailure()
+        end
+        if owner != null then
+            assert i > 0 and not failed and not injected
+            return owner
+        end
+        assert failed and injected
+    end
+    throw RuntimeError "no successful Ack allocation"
+end
+
+func tryAckSet() as r.AckSet
+    for i in range(32)
+        bool failed = false
+        bool injected = false
+        r.AckSet? owner = null
+        assert failAfter(uint64(i))
+        try
+            owner = r.AckSet.open()
+        catch Error
+            failed = true
+        finally
+            injected = triggered()
+            clearFailure()
+        end
+        if owner != null then
+            assert i > 0 and not failed and not injected
+            return owner
+        end
+        assert failed and injected
+    end
+    throw RuntimeError "no successful AckSet allocation"
+end
+
+func tryRtt() as r.Rtt
+    for i in range(32)
+        bool failed = false
+        bool injected = false
+        r.Rtt? owner = null
+        assert failAfter(uint64(i))
+        try
+            owner = r.Rtt.open()
+        catch Error
+            failed = true
+        finally
+            injected = triggered()
+            clearFailure()
+        end
+        if owner != null then
+            assert i > 0 and not failed and not injected
+            return owner
+        end
+        assert failed and injected
+    end
+    throw RuntimeError "no successful Rtt allocation"
+end
+
+func trySentEvents() as r.SentEvents
+    for i in range(32)
+        bool failed = false
+        bool injected = false
+        r.SentEvents? owner = null
+        assert failAfter(uint64(i))
+        try
+            owner = r.SentEvents.allocate(c_size(2))
+        catch Error
+            failed = true
+        finally
+            injected = triggered()
+            clearFailure()
+        end
+        if owner != null then
+            assert i > 0 and not failed and not injected
+            return owner
+        end
+        assert failed and injected
+    end
+    throw RuntimeError "no successful SentEvents allocation"
+end
+
+func trySentWindow() as r.SentWindow
+    for i in range(32)
+        bool failed = false
+        bool injected = false
+        r.SentWindow? owner = null
+        assert failAfter(uint64(i))
+        try
+            owner = r.SentWindow.openAfter(c_uint(2), uint64(1))
+        catch Error
+            failed = true
+        finally
+            injected = triggered()
+            clearFailure()
+        end
+        if owner != null then
+            assert i > 0 and not failed and not injected
+            return owner
+        end
+        assert failed and injected
+    end
+    throw RuntimeError "no successful SentWindow allocation"
+end
+
+func tryCongestion() as r.Congestion
+    for i in range(32)
+        bool failed = false
+        bool injected = false
+        r.Congestion? owner = null
+        assert failAfter(uint64(i))
+        try
+            owner = r.Congestion.openAlgorithm(uint64(0), r.XRUDP_CC_CUBIC)
+        catch Error
+            failed = true
+        finally
+            injected = triggered()
+            clearFailure()
+        end
+        if owner != null then
+            assert i > 0 and not failed and not injected
+            return owner
+        end
+        assert failed and injected
+    end
+    throw RuntimeError "no successful Congestion allocation"
+end
+
+func main(...) as int
+    auto history = tryAckSet()
+    auto ack = tryAck()
+    auto cc = tryCongestion()
+    auto rtt = tryRtt()
+    auto events = trySentEvents()
+    auto window = trySentWindow()
+    auto wire = Buffer(28)
+    assert wire.resize(28)
+    bool injected = false
+    assert failAfter(uint64(0))
+    try
+        auto flags = r.XRUDP_SENT_ACK_ELICITING
+        auto packet = uint64(2)
+        auto now = uint64(1)
+        auto length = c_uint(100)
+        assert window.record(packet, now, length, flags) == r.XRUDP_OK
+        assert cc.onSent(packet, now, rtt.state().SmoothedUs, length, flags) == r.XRUDP_OK
+        assert history.record(packet, now) == r.XRUDP_OK
+        auto encoded, size = history.encode(uint64(2), wire)
+        assert encoded == r.XRUDP_OK and size == 28 and ack.decode(wire) == r.XRUDP_OK
+        auto status, total, change = window.acknowledge(ack, uint64(100), events)
+        assert status == r.XRUDP_OK and total == 1 and change.RttSampleValid == 1
+        assert rtt.sample(change.RttSampleUs, change.PeerAckDelayUs) == r.XRUDP_OK
+        assert cc.apply(events, uint64(100)) == r.XRUDP_OK
+        assert cc.state().BytesInFlight == 0 and rtt.state().LatestUs == 99
+    finally
+        injected = triggered()
+        clearFailure()
+    end
+    assert not injected
+    events.close()
+    window.close()
+    rtt.close()
+    cc.close()
+    history.close()
+    ack.close()
+    println("xrudp recovery constructor rollback and allocation-free feedback passed")
+    return 0
+end

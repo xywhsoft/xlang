@@ -1,0 +1,22 @@
+import "xrudp" as r
+
+func main(...) as int
+    auto timer = r.Rtt.open()
+    try
+        auto initial, before = timer.pto()
+        if initial != r.XRUDP_OK then throw RuntimeError "无法读取初始超时" end
+        println("initial us", before)
+
+        // 本地测得收发间隔 40 毫秒。第二个参数是对端声明的确认延迟。
+        if timer.sample(uint64(40000), c_uint(2000)) != r.XRUDP_OK then throw RuntimeError "无效样本" end
+        println("measured us", timer.state().LatestUs)
+        auto normal, interval = timer.pto()
+        auto backedOff, next = timer.pto(c_uint(1))
+        if normal != r.XRUDP_OK or backedOff != r.XRUDP_OK then throw RuntimeError "计算超时失败" end
+        println("timeout us", interval)
+        println("after backoff us", next)
+    finally
+        timer.close()
+    end
+    return 0
+end

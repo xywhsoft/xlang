@@ -1,0 +1,78 @@
+import concurrent
+import "xrudp" as r
+
+func main(...) as int
+    auto h = r.AckSet.open()
+    auto ack = r.Ack.open()
+    auto timer = r.Rtt.open()
+    auto cc = r.Congestion.open()
+    auto events = r.SentEvents.allocate(c_size(1))
+    auto w = r.SentWindow.open()
+    auto thread1 = thread(func() as int
+        int denied = 0
+        try
+            auto n = h.count()
+        catch Error
+            denied = denied + 1
+        end
+        try
+            auto n = ack.count()
+        catch Error
+            denied = denied + 1
+        end
+        try
+            auto n = timer.state()
+        catch Error
+            denied = denied + 1
+        end
+        try
+            auto n = cc.state()
+        catch Error
+            denied = denied + 1
+        end
+        try
+            events.clear()
+        catch Error
+            denied = denied + 1
+        end
+        try
+            auto n = w.canRecord()
+        catch Error
+            denied = denied + 1
+        end
+        return denied
+    end)
+    assert thread1.waitTimeout(5000) and thread1.wait() and thread1.exitCode() == 6
+    assert w.record(uint64(1), uint64(1), c_uint(100), r.XRUDP_SENT_ACK_ELICITING) == r.XRUDP_OK
+    auto alias = events
+    events.close()
+    bool denied = false
+    try
+        auto status, count = w.abort(alias)
+    catch Error
+        denied = true
+    end
+    assert denied
+    auto check, state = w.state()
+    assert check == r.XRUDP_OK and state.PendingPackets == 1 and state.Stopped == 0
+    auto fresh = r.SentEvents.allocate(c_size(1))
+    auto stopped, cancelled = w.abort(fresh)
+    assert stopped == r.XRUDP_OK and cancelled == 1
+    w.close()
+    assert fresh.get(c_size(0)).Kind == r.XRUDP_SENT_CANCELLED
+    fresh.clear()
+    bool outOfBounds = false
+    try
+        auto old = fresh.get(c_size(0))
+    catch Error
+        outOfBounds = true
+    end
+    assert outOfBounds
+    fresh.close()
+    timer.close()
+    cc.close()
+    ack.close()
+    h.close()
+    println("xrudp thread ownership, expired outputs and independent terminal events passed")
+    return 0
+end

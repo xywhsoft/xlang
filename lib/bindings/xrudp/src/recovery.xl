@@ -1,0 +1,183 @@
+export const uint64 XRUDP_INITIAL_RTT_US = 333000
+export const uint64 XRUDP_TIMER_GRANULARITY_US = 1000
+export const c_uint XRUDP_ACK_DELAY_MAX_US = 25000
+
+export extern "xrudpackrange" struct AckRange @header("xlang_xrudp_recovery.h")
+    uint64 First
+    uint64 Last
+end
+
+export extern "xrudprtt" struct RttState @header("xlang_xrudp_recovery.h")
+    uint64 LatestUs
+    uint64 MinimumUs
+    uint64 SmoothedUs
+    uint64 VariationUs
+    c_uint MaxAckDelayUs
+    bool HasSample
+end
+
+extern "xl6RudpAckSetRollback" @header("xlang_xrudp_recovery.h") @no_raise func _rollbackAckSet(AckSet value)
+
+export extern "xrudpackset*" class AckSet @header("xlang_xrudp_recovery.h") @lifetime("owned") @policy("xl6RudpAckSetPolicy")
+    native point handle
+    static extern "xl6RudpAckSetInit" @no_raise @c_result("owned_view") @factory(0,_rollbackAckSet) @c_inplace("xrudpackset") func open() as AckSet
+    extern "xrtRudpAckSetInit" @no_raise func init()
+    extern "xrtRudpAckSetContains" @no_raise @c_const(0) func contains(uint64 packetNumber) as bool
+    extern "xrtRudpAckSetRecord" @no_raise func record(uint64 packetNumber, uint64 nowUs) as c_uint
+    extern "xl6RudpAckSetEncode" @no_raise @c_const(0) @c_span(1,"void*","size_t") @c_outputs(-1,4) func encode(uint64 nowUs, Buffer output) as (c_int, c_size)
+    extern "xl6RudpAckSetCount" @no_raise @c_const(0) func count() as c_ushort
+    extern "xl6RudpAckSetLargestAt" @no_raise @c_const(0) func largestAtUs() as uint64
+    extern "xl6RudpAckSetRange" @no_raise @c_const(0) @c_output(2,1) func get(c_size index) as AckRange
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+extern "xl6RudpAckRollback" @header("xlang_xrudp_recovery.h") @no_raise func _rollbackAck(Ack value)
+
+export extern "xrudpack*" class Ack @header("xlang_xrudp_recovery.h") @lifetime("owned") @policy("xl6RudpAckPolicy")
+    native point handle
+    static extern "xl6RudpAckClear" @no_raise @c_result("owned_view") @factory(0,_rollbackAck) @c_inplace("xrudpack") func open() as Ack
+    extern "xl6RudpAckDecode" @no_raise @c_span(0,"const void*","size_t") func decode(bytes frame) as c_uint
+    extern "xl6RudpAckDecode" @no_raise @c_span(0,"const void*","size_t") func decode(Buffer frame) as c_uint
+    extern "xl6RudpAckCount" @no_raise @c_const(0) func count() as c_ushort
+    extern "xl6RudpAckDelay" @no_raise @c_const(0) func delayUs() as c_uint
+    extern "xl6RudpAckRange" @no_raise @c_const(0) @c_output(2,1) func get(c_size index) as AckRange
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+extern "xl6RudpRttRollback" @header("xlang_xrudp_recovery.h") @no_raise func _rollbackRtt(Rtt value)
+
+export extern "xrudprtt*" class Rtt @header("xlang_xrudp_recovery.h") @lifetime("owned") @policy("xl6RudpRttPolicy")
+    native point handle
+    static extern "xl6RudpRttOpen" @no_raise @c_result("owned_view") @factory(0,0,_rollbackRtt) @c_inplace("xrudprtt") func open(uint64 initialRttUs=0, c_uint maxAckDelayUs=25000) as Rtt
+    extern "xrtRudpRttInit" @no_raise func init(uint64 initialRttUs, c_uint maxAckDelayUs) as c_uint
+    extern "xrtRudpRttSample" @no_raise func sample(uint64 measuredUs, c_uint peerAckDelayUs) as c_uint
+    extern "xl6RudpRttPto" @no_raise @c_const(0) @c_outputs(-1,2) func pto(c_uint backoff=0) as (c_int, uint64)
+    extern "xl6RudpRttLossDelay" @no_raise @c_const(0) @c_outputs(-1,1) func lossDelay() as (c_int, uint64)
+    extern "xl6RudpRttState" @no_raise @c_const(0) @c_output(1) func state() as RttState
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export const c_uint XRUDP_SENT_CAPACITY_DEFAULT = 256
+export const c_uint XRUDP_SENT_CAPACITY_MAX = 4096
+export const c_uint XRUDP_SENT_PROBE_RESERVE = 32
+export const c_uint XRUDP_SENT_ACK_ELICITING = 1
+export const c_uint XRUDP_SENT_PROBE = 2
+export const c_uint XRUDP_SENT_PADDING = 4
+export const c_uint XRUDP_SENT_MTU = 8
+export const c_uint XRUDP_SENT_ACK_ONLY = 16
+export const c_uint XRUDP_SENT_ACKED = 1
+export const c_uint XRUDP_SENT_LOST = 2
+export const c_uint XRUDP_SENT_EXPIRED = 3
+export const c_uint XRUDP_SENT_CANCELLED = 4
+
+export const c_uint XRUDP_CC_INITIAL_WINDOW = 12000
+export const c_uint XRUDP_CC_MINIMUM_WINDOW = 2400
+export const c_uint XRUDP_CC_DEFAULT_MAXIMUM = 4194304
+export const c_uint XRUDP_CC_MAXIMUM_LIMIT = 67108864
+export const c_uint XRUDP_CC_BURST_BYTES = 2400
+export const c_uint XRUDP_CC_NEW_RENO = 0
+export const c_uint XRUDP_CC_CUBIC = 1
+
+export extern "xrudpsentevent" struct SentEvent @header("xlang_xrudp_recovery.h")
+    uint64 PacketNumber
+    uint64 UserTag
+    uint64 SentAtUs
+    c_uint Bytes
+    c_uint Flags
+    c_uint Kind
+    c_uint Reserved
+end
+
+export extern "xrudpsentstate" struct SentState @header("xlang_xrudp_recovery.h")
+    uint64 LargestSent
+    uint64 LargestAcked
+    uint64 BytesInFlight
+    uint64 LastNowUs
+    c_uint NormalCapacity
+    c_uint TotalCapacity
+    c_uint StoredPackets
+    c_uint PendingPackets
+    c_uint Stopped
+    c_uint Reserved
+end
+
+export extern "xrudpackchange" struct AckChange @header("xlang_xrudp_recovery.h")
+    uint64 LargestAcked
+    uint64 NewlyAckedBytes
+    uint64 RttSampleUs
+    c_uint NewlyAckedPackets
+    c_uint NewlyAckedEliciting
+    c_uint RttSampleValid
+    c_uint PeerAckDelayUs
+end
+
+export extern "xrudpcongestion" struct CongestionState @header("xlang_xrudp_recovery.h")
+    uint64 Window
+    uint64 SlowStartThreshold
+    uint64 BytesInFlight
+    uint64 MaximumWindow
+    uint64 RecoveryThrough
+    uint64 LargestSent
+    uint64 AvoidanceCredit
+    uint64 PacerNextUs
+    uint64 LastNowUs
+    c_uint Algorithm
+    bool CubicEpochActive
+    bool CubicPaused
+    uint64 CubicEpochUs
+    uint64 CubicPauseUs
+    uint64 CubicRttUs
+    uint64 CubicPriorWindow
+    uint64 CubicOrigin
+    c_double CubicK
+    c_double CubicRenoWindow
+    c_double CubicFraction
+end
+
+extern "xl6RudpSentEventsFree" @header("xlang_xrudp_recovery.h") @no_raise @nonblocking @c_result("local_drop") func _freeSentEvents(SentEvents batch)
+extern "xrtRudpSentDestroy" @header("xlang_xrudp_recovery.h") @no_raise @nonblocking @c_result("local_drop") func _destroySentWindow(SentWindow window)
+
+export extern "XL6RudpSentEvents*" class SentEvents @header("xlang_xrudp_recovery.h") @lifetime("owned") @policy("xl6RudpSentEventsPolicy")
+    native point handle
+    static extern "xl6RudpSentEventsOpen" @no_raise @c_result("owned_view") @factory(1,0,_freeSentEvents) func allocate(c_size capacity) as SentEvents
+    extern "xl6RudpSentEventsCount" @no_raise @c_const(0) func count() as c_size
+    extern "xl6RudpSentEventsCapacity" @no_raise @c_const(0) func capacity() as c_size
+    extern "xl6RudpSentEventsGet" @no_raise @c_const(0) @c_output(2,1) func get(c_size index) as SentEvent
+    extern "xl6RudpSentEventsAppend" @no_raise @c_ref(0) func append(SentEvent item) as c_int
+    extern "xl6RudpSentEventsClear" @no_raise func clear()
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "xrudpsentwindow*" class SentWindow @header("xlang_xrudp_recovery.h") @lifetime("owned") @policy("xl6RudpSentWindowPolicy")
+    native point handle
+    static extern "xl6RudpSentAllocationSize" @no_raise @c_outputs(-1,1) func allocationSize(c_uint capacity=0) as (c_int, c_size)
+    static extern "xl6RudpSentCreate" @no_raise @c_result("owned_view") @factory(1,0,_destroySentWindow) func open(c_uint capacity=0) as SentWindow
+    static extern "xl6RudpSentCreateAfter" @no_raise @c_result("owned_view") @factory(2,0,_destroySentWindow) func openAfter(c_uint capacity, uint64 retiredThrough) as SentWindow
+    extern "xl6RudpSentState" @no_raise @c_const(0) @c_outputs(-1,1) func state() as (c_int, SentState)
+    extern "xrtRudpSentCanRecord" @no_raise @c_const(0) func canRecord(bool probe=false) as bool
+    extern "xrtRudpSentCanRecordAck" @no_raise @c_const(0) func canRecordAck() as bool
+    extern "xrtRudpSentRecord" @no_raise func record(uint64 packetNumber, uint64 nowUs, c_uint size, c_uint flags, uint64 userTag=0) as c_uint
+    extern "xl6RudpSentCheckAcknowledge" @no_raise @c_const(0) @c_const(1) @c_outputs(-1,3,4) func checkAcknowledge(Ack ack, uint64 nowUs) as (c_int, c_size, AckChange)
+    extern "xl6RudpSentAcknowledge" @no_raise @c_const(1) @c_outputs(-1,4,5) func acknowledge(Ack ack, uint64 nowUs, SentEvents batch) as (c_int, c_size, AckChange)
+    extern "xl6RudpSentDetectLoss" @no_raise @c_outputs(-1,5) func detectLoss(uint64 lossDelayUs, uint64 ackOnlyAgeUs, uint64 nowUs, SentEvents batch) as (c_int, c_size)
+    extern "xl6RudpSentDiscardPath" @no_raise @c_outputs(-1,3) func discardPath(uint64 nowUs, SentEvents batch) as (c_int, c_size)
+    extern "xl6RudpSentDiscardPacket" @no_raise @c_outputs(-1,3) func discardPacket(uint64 packetNumber, uint64 nowUs) as (c_int, SentEvent)
+    extern "xl6RudpSentAbort" @no_raise @c_outputs(-1,2) func abort(SentEvents batch) as (c_int, c_size)
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+extern "xl6RudpCongestionRollback" @header("xlang_xrudp_recovery.h") @no_raise func _rollbackCongestion(Congestion value)
+
+export extern "xrudpcongestion*" class Congestion @header("xlang_xrudp_recovery.h") @lifetime("owned") @policy("xl6RudpCongestionPolicy")
+    native point handle
+    static extern "xl6RudpCongestionOpen" @no_raise @c_result("owned_view") @factory(0,0,_rollbackCongestion) @c_inplace("xrudpcongestion") func open(uint64 maximumWindow=0) as Congestion
+    static extern "xl6RudpCongestionOpenAlgorithm" @no_raise @c_result("owned_view") @factory(0,0,_rollbackCongestion) @c_inplace("xrudpcongestion") func openAlgorithm(uint64 maximumWindow, c_uint algorithm) as Congestion
+    extern "xrtRudpCongestionInit" @no_raise func init(uint64 maximumWindow=0) as c_uint
+    extern "xrtRudpCongestionInitAlgorithm" @no_raise func initAlgorithm(uint64 maximumWindow, c_uint algorithm) as c_uint
+    extern "xl6RudpCongestionState" @no_raise @c_const(0) @c_output(1) func state() as CongestionState
+    extern "xl6RudpCongestionCanSend" @no_raise @c_const(0) @c_outputs(-1,5) func canSend(uint64 nowUs, uint64 smoothedRttUs, c_uint size, c_uint flags) as (c_int, uint64)
+    extern "xrtRudpCongestionOnSent" @no_raise func onSent(uint64 packetNumber, uint64 nowUs, uint64 smoothedRttUs, c_uint size, c_uint flags) as c_uint
+    extern "xl6RudpCongestionApply" @no_raise @c_const(1) func apply(SentEvents batch, uint64 nowUs, bool applicationLimited=false) as c_uint
+    extern "xrtRudpCongestionCollapse" @no_raise func collapse(uint64 nowUs) as c_uint
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
