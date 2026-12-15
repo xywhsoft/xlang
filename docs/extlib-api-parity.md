@@ -10,18 +10,19 @@
 
 ## 2026-12-15 进度
 
-Windows 和 Linux x64 的本地交付树均包含 15 个 2.0.0 基础包。已有 14 个包完成至少一轮
-增强候选验收，MongoDB 尚在基础版。尚无包通过全部公开 API
-和生命周期验收。各库的接口规模与剩余工作量不同，候选包比例不能表示总工作量完成比例。
+Windows 和 Linux x64 的本地交付树均包含 15 个 2.0.0 基础包。15 个包均已完成至少一轮
+增强候选验收，尚无包通过全部公开 API 和生命周期验收。各库的接口规模与剩余工作量不同，
+候选包比例不能表示总工作量完成比例。
 
-下表取每个库一份候选报告，按包名和用例路径去重。每个平台各有 214 个 xlang 用例同时
-通过静态检查、JIT 和独立 AOT。各次验收的运行时版本见对应记录。本轮重新运行了 ImGui，
+下表取每个库一份候选报告，按包名和用例路径去重。每个平台各有 227 个 xlang 用例同时
+通过静态检查、JIT 和独立 AOT。各次验收的运行时版本见对应记录。本轮重新运行了 MongoDB，
 其他库沿用表中的历史记录。原生 C、模拟设备和其他专项检查单独统计。
 
 | 扩展库 | 候选版本与验收记录 | Windows 和 Linux 各自通过的 xlang 用例 |
 | --- | --- | ---: |
 | YAML | [2.1.0](../dev/release-materials/provenance/extlib-api-parity-phase2-20261204.json) | 4 |
 | LevelDB | [2.7.0](../dev/release-materials/provenance/extlib-api-parity-leveldb-background-20261204.json) | 15 |
+| MongoDB | [2.1.0](../dev/release-materials/provenance/extlib-api-parity-mongodb-collections-20261215.json) | 13 |
 | MySQL | [2.1.1](../dev/release-materials/provenance/extlib-api-parity-mysql-construction-20261215.json) | 8 |
 | PostgreSQL | [2.11.0](../dev/release-materials/provenance/extlib-api-parity-postgresql-fast-path-20261205.json) | 24 |
 | RabbitMQ | [2.9.0](../dev/release-materials/provenance/extlib-api-parity-rabbitmq-uri-20261205.json) | 25 |
@@ -63,6 +64,30 @@ Windows 和 Linux x64 的本地交付树均包含 15 个 2.0.0 基础包。已�
 `--public-root` 纳入公开头引用的下级目录。使用 `--target` 选择目标平台，
 并用 `-I` 提供该平台的依赖头。输出包含头文件摘要、声明类型和指定前缀的宏，
 供后续绑定逐项对照。函数数量用于描述审计范围，可用性由 xlang 测试确认。
+
+## MongoDB 2.1.0 候选包
+
+[双平台报告](../dev/release-materials/provenance/extlib-api-parity-mongodb-collections-20261215.json)
+记录 MongoDB C Driver 2.5.10、libbson、构建选项及输入摘要。复用基础版的驱动动态库和许可文件。
+Windows 和 WSL Linux 客户端连接同一套独立的 MongoDB Community 8.0.38 单节点副本集，
+使用不同测试库，两个平台各有 13 个用例通过静态检查、JIT 和独立 AOT。
+
+| 接口组 | xlang 映射与验证 |
+| --- | --- |
+| BSON | [Document 和 Fields](../lib/bindings/mongodb/src/document.xl) 支持二进制和扩展 JSON 转换，验证 21 种 BSON 值类型和结束标记。迭代器持有快照。测试了大整数、Decimal128、嵌入零字节、嵌套文档、数组及旧类型。 |
+| 写入与查询 | [Connection](../lib/bindings/mongodb/src/mongodb.xl) 支持批量插入、更新、替换、删除、计数、命令选项和聚合。无序部分失败保留错误域、代码和服务端回复。原生文档可以直接插入、过滤及读入复用的目标对象。 |
+| 客户端池和游标 | 非阻塞借出，耗尽返回空值。游标可在父连接关闭后继续跨批取数。检查无结果、服务器错误、已关闭句柄和重复释放。 |
+| 会话、事务和变更流 | 检查会话隔离、提交、回滚、关闭时撤销未提交修改，以及变更流空批次和基于令牌恢复。使用 `XLANG_MONGODB_REPLICA_SET=1` 启用这两项测试。 |
+| GridFS | [Bucket 和 GridFile](../lib/bindings/mongodb/src/gridfs.xl) 支持分块上传下载、元数据查询、显式完成、取消、提前关闭和按 ID 删除。流持有桶的引用。 |
+
+[接口检查](../tools/check_mongodb_api.py) 在两个平台核对 112 个原生导出及其调用签名，
+其中 29 个直接调用 libbson，83 个是适配函数。另核对 22 个 BSON 类型常量。两份头文件目录各有
+1,121 个函数名，包含头文件内联和辅助函数，不能直接用来计算已覆盖的行为比例。
+Linux [原生测试](../lib/bindings/mongodb/native/ownership_test.c) 在 ASan、UBSan 和泄漏检测下
+执行 20 轮，覆盖延迟释放与适配层分配失败。未向上游分配器注入故障。
+
+仍需补齐批量写模型、读写策略、拓扑与监控回调、BSON 流式读写、自定义 GridFS ID 等。
+本轮未验证多节点故障转移、服务端 TLS、认证或 Windows 内存检测，未替换本地交付树。
 
 ## ImGui 2.1.0 候选包
 
