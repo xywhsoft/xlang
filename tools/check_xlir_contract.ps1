@@ -194,9 +194,11 @@ foreach ($required in @('XL6_IR_ASYNC_MACHINE_ENTRY_RESUME_CANCELLED', 'XL6_IR_A
         throw "Continuation terminal resume edge is missing: $required"
     }
 }
+$futureLeaf = Read-Utf8 'src\runtime\xl6_future_leaf.h'
 if (!$poolPrelude.Contains('xl6PayloadObserveOutcome') -or
-    !(Read-Utf8 'src\runtime\xl6_future_payload.c').Contains('case XFUTURE_CANCELLED:') -or
-    !(Read-Utf8 'src\runtime\xl6_future_payload.c').Contains('xrtSetErrorTake(xrtErrorRef(error))') -or
+    !(Read-Utf8 'src\runtime\xl6_future_payload.c').Contains('#include "xl6_future_leaf.h"') -or
+    !$futureLeaf.Contains('case XFUTURE_CANCELLED:') -or
+    !$futureLeaf.Contains('xrtSetErrorTake(xrtErrorRef(error))') -or
     !(Read-Utf8 'src\cgen\xl6_ir_cgen_async_machine.c').Contains('xl6PayloadObserveOutcome') -or
     !$poolPrelude.Contains('xlir_future_complete_error') -or
     !$poolPrelude.Contains('static void xlir_async_result_fail(xpromise* promise)') -or

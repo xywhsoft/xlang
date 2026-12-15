@@ -4,6 +4,9 @@
 #define XRUNTIME_MODULE_RUNTIME_VALUE_FUTURE
 #include "src/common/xl6_xrt.h"
 #include "xl6_future_payload.h"
+#define XL6_FUTURE_PAYLOAD_RESIDENT
+#include "xl6_future_leaf.h"
+#undef XL6_FUTURE_PAYLOAD_RESIDENT
 #include "xl6_closure.h"
 #include "xl6_generator.h"
 #include "src/api/xl_foreign_error.h"
@@ -48,13 +51,6 @@ xvalue* xl6PayloadBoxFutureV1(xfuture* future, uint64_t identity)
     return NULL;
 }
 
-static void xl6FuturePayloadDropValue(void* value, void* context)
-{ (void)context; xrtFree(value); }
-static void xl6FuturePayloadDropString(void* value, void* context)
-{
-    (void)context;
-    if (value != NULL) { xrtFree((void*)((xstrview*)value)->Data); xrtFree(value); }
-}
 static void xl6FuturePayloadDropXValue(void* value, void* context)
 {
     (void)context;
@@ -81,8 +77,6 @@ static void xl6FuturePayloadDropGenerator(void* value, void* context)
     }
 }
 
-static bool xl6PayloadTraceLeaf(const void* value, const void* data, xrtownershipvisitor visit, void* context)
-{ (void)value; (void)context; return data == NULL && visit != NULL; }
 static bool xl6PayloadTraceXValue(const void* value, const void* data, xrtownershipvisitor visit, void* context)
 {
     return data == NULL && visit != NULL && (value == NULL ||
@@ -106,8 +100,8 @@ static bool xl6PayloadTraceGenerator(const void* value, const void* data, xrtown
         visit(xl6GeneratorRuntimeV1Get()->Ownership(*(XL6_Generator* const*)value), context));
 }
 static const xfuturepayloadownershipv1 payloadPolicies[] = {
-    {sizeof(xfuturepayloadownershipv1), xl6FuturePayloadDropValue, xl6PayloadTraceLeaf},
-    {sizeof(xfuturepayloadownershipv1), xl6FuturePayloadDropString, xl6PayloadTraceLeaf},
+    XL6_FUTURE_LEAF_POLICY(xl6FuturePayloadDropValue),
+    XL6_FUTURE_LEAF_POLICY(xl6FuturePayloadDropString),
     {sizeof(xfuturepayloadownershipv1), xl6FuturePayloadDropXValue, xl6PayloadTraceXValue},
     {sizeof(xfuturepayloadownershipv1), xl6FuturePayloadDropError, xl6PayloadTraceError},
     {sizeof(xfuturepayloadownershipv1), xl6FuturePayloadDropFuture, xl6PayloadTraceFuture},
@@ -145,26 +139,4 @@ const xrtownershipadapterv1* xl6PayloadOwnershipAdapterV1(xrtownershipref ref)
             XL6_FUTURE_PAYLOAD_COUNT - XL6_FUTURE_PAYLOAD_VALUE,
         "future ownership admission omits a resident payload kind");
     return xrtFutureOwnershipAdapterV1(ref, allowed, sizeof(allowed) / sizeof(allowed[0]));
-}
-
-bool xl6PayloadObserveOutcome(int state, const xerror* error)
-{
-    switch (state) {
-    case XFUTURE_RESOLVED: xrtClearError(); return true;
-    case XFUTURE_FAILED:
-        if (error != NULL) xrtSetErrorTake(xrtErrorRef(error));
-        else xrtSetErrorKind(XERR_INTERNAL);
-        break;
-    case XFUTURE_CANCELLED: {
-        xerrordesc desc = {XERR_CANCELLED, 0, 0, "xlang", "await",
-            "future cancel requested.", "CancelledError", NULL};
-        xerror* cancelled = xrtErrorBuild(&desc);
-        if (cancelled != NULL) xrtSetErrorTake(cancelled);
-        else xrtSetErrorKind(XERR_CANCELLED);
-        break;
-    }
-    case XFUTURE_CLOSED: xrtSetErrorKind(XERR_CLOSED); break;
-    default: xrtSetErrorKind(XERR_STATE); break;
-    }
-    return false;
 }
