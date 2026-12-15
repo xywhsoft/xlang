@@ -557,10 +557,13 @@ static int fixture_contract(const char* path)
         !xl6ArtifactRuntimePlanBuild(&unit.ir,XL6_ARTIFACT_ENTRY_CHECKED_MODULE_V1,&repeat,&unit.parse.diags) ||
         memcmp(&plan,&repeat,sizeof(plan))) goto done;
     if (strstr(path,"cgen_basic") && !emission_contract(&unit,&plan)) goto done;
-    if ((strstr(path,"stdlib_local_int_array_") || strstr(path,"stdlib_int_literal_loop_trim") ||
-         strstr(path,"stdlib_encoding_detect.xl") || strstr(path,"stdlib_encoding.xl")) &&
-        (!has_native_module(&plan,"XRT_MODULE_VALUE") ||
-         !local_array_contract(&unit,strstr(path,"_mixed_")!=NULL,strstr(path,"stdlib_encoding.xl")!=NULL))) goto done;
+    if (strstr(path,"stdlib_local_int_array_") || strstr(path,"stdlib_int_literal_loop_trim") ||
+        strstr(path,"stdlib_literal_loop_") || strstr(path,"stdlib_encoding_detect.xl") ||
+        strstr(path,"stdlib_encoding.xl")) {
+        bool managedBytes=strstr(path,"stdlib_encoding.xl") || strstr(path,"stdlib_literal_loop_bytes_trim");
+        if (!has_native_module(&plan,"XRT_MODULE_VALUE") ||
+            !local_array_contract(&unit,strstr(path,"_mixed_")!=NULL,managedBytes)) goto done;
+    }
     if (strstr(path,"stdlib_bytes_global_") || strstr(path,"stdlib_hmac_digest_mixed") ||
         strstr(path,"stdlib_crypto_byte_pairs_mixed") || strstr(path,"stdlib_crypto_buffer_hex_mixed")) {
         const bool restricted=!strstr(path,"_global_var_") && !strstr(path,"_buffer_hex_");

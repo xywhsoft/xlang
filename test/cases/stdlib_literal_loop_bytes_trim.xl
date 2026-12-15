@@ -1,0 +1,11 @@
+// The array is private to the loop. The byte owners still need value
+// storage and writes must leave the original bytes untouched.
+bytes buffer = b"abc"
+bytes original = buffer
+for index in [0, 1, 2]
+    buffer[index] = 65
+end
+assert original == b"abc" and buffer == b"AAA"
+bytes joined = buffer + original
+assert joined.length == 6 and joined[4] == 98
+assert joined > buffer and buffer != original

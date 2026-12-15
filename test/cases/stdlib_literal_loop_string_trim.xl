@@ -1,0 +1,8 @@
+// Concatenation and ordering use the string runtime. Neither operation
+// should require a boxed value or a heap array to execute this loop.
+string word = "a"
+for index in [0, 1, 2]
+    word += "b"
+end
+assert word > "a" and word == "abbb"
+println(word)

@@ -564,6 +564,24 @@ $cases = @(
         ExpectedOutput = "6`n"
     },
     @{
+        Name = "literal_loop_string"
+        Source = "test\cases\stdlib_literal_loop_string_trim.xl"
+        Required = @("XRT_MODULE_STRING", "XRT_MODULE_CONSOLE")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("int64_t stack_array_")
+        ForbiddenGeneratedC = @("xrtValue", "xl6ArrayValueAppendTakeV1(")
+        ExpectedOutput = "abbb`n"
+    },
+    @{
+        Name = "literal_loop_bytes"
+        Source = "test\cases\stdlib_literal_loop_bytes_trim.xl"
+        Required = @("XRT_MODULE_VALUE")
+        Forbidden = @("XRT_MODULE_VALUE_GRAPH", "XRT_MODULE_VALUE_CONTAINER", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("int64_t stack_array_", " = xlir_bytes_set_copy(", "visit(xrtValueOwnership(")
+        ForbiddenGeneratedC = @(" = xrtValueInt(", "xl6ArrayValueAppendTakeV1(")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "local_int_array_mixed"
         Source = "test\cases\stdlib_local_int_array_mixed_trim.xl"
         Required = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_TYPED_ARRAY")

@@ -163,9 +163,17 @@ static bool xl6IrCgenScalarOrSpanOperation(const XL6_IrInstruction* ins)
     case XL6_IR_RUNTIME_ERROR_KIND_IS:
     case XL6_IR_RUNTIME_INTEGER_CONVERT_WRAPPING:
     case XL6_IR_RUNTIME_STRING_FROM_UTF8: case XL6_IR_RUNTIME_STRING_COPY:
-    case XL6_IR_RUNTIME_STRING_EQUAL:
-    case XL6_IR_RUNTIME_BYTES_RETAIN: case XL6_IR_RUNTIME_BYTES_SET_COPY:
-    case XL6_IR_RUNTIME_CBYTES_AT:
+    case XL6_IR_RUNTIME_STRING_EQUAL: case XL6_IR_RUNTIME_STRING_CONCAT:
+    case XL6_IR_RUNTIME_STRING_ORDER_LT: case XL6_IR_RUNTIME_STRING_ORDER_LE:
+    case XL6_IR_RUNTIME_STRING_ORDER_GT: case XL6_IR_RUNTIME_STRING_ORDER_GE:
+    case XL6_IR_RUNTIME_BYTES_FROM_DATA: case XL6_IR_RUNTIME_BYTES_RETAIN:
+    case XL6_IR_RUNTIME_BYTES_AT: case XL6_IR_RUNTIME_BYTES_SET_COPY:
+    case XL6_IR_RUNTIME_BYTES_LENGTH: case XL6_IR_RUNTIME_BYTES_CONCAT:
+    case XL6_IR_RUNTIME_BYTES_EQUAL:
+    case XL6_IR_RUNTIME_BYTES_ORDER_LT: case XL6_IR_RUNTIME_BYTES_ORDER_LE:
+    case XL6_IR_RUNTIME_BYTES_ORDER_GT: case XL6_IR_RUNTIME_BYTES_ORDER_GE:
+    case XL6_IR_RUNTIME_CBYTES_LENGTH: case XL6_IR_RUNTIME_CBYTES_AT:
+    case XL6_IR_RUNTIME_CBYTES_CONCAT:
     case XL6_IR_RUNTIME_C_COMPARE_EQ: case XL6_IR_RUNTIME_C_COMPARE_NE:
     case XL6_IR_RUNTIME_C_COMPARE_LT: case XL6_IR_RUNTIME_C_COMPARE_LE:
     case XL6_IR_RUNTIME_C_COMPARE_GT: case XL6_IR_RUNTIME_C_COMPARE_GE:
@@ -229,7 +237,9 @@ static bool xl6IrCgenPinStackArrays(const XL6_IrModule* module,XL6_IrCgenPlan* p
     /* Fail closed on additional consumers, including future need flags. */
     XL6_IrCgenNeeds other=needs;
     other.needsXValueRuntime=other.needsBytesRuntime=other.needsBytesSet=other.needsModuleOwnershipViews=0;
+    other.needsBytesLength=other.needsBytesAt=other.needsBytesConcat=other.needsBytesCompare=0;
     other.needsStringRuntime=other.needsStringViews=other.needsStringViewOperations=0;
+    other.needsStringComparisonOperation=0;
     other.needsCOwnedRuntime=other.needsTextAdapterDeclarations=other.needsStaticBytesView=0;
     other.localBinaryOutputOperations=other.needsSequenceIndexRuntime=other.needsWrappingIntegerRuntime=0;
     other.needsCOwnedPrintRuntime=other.needsRuntimeTrap=other.needsErrorRuntime=other.needsForeignErrorRuntime=0;
