@@ -110,7 +110,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 3 | `xsmtp` | `xmail` | 已核对 43 个 C 函数，依赖 25 个邮件符号。独立包和 SMTP 语言接口待接入。 |
 | 4 | `xcron` | | 表达式与日历的 9 个原生入口通过双端 JIT、独立 AOT、分配失败及成本对照。调度器的 7 个入口在隔离原型中完成双端 AOT 和 Linux JIT，Windows JIT 待解决。本地时区和旧 `crontab` 迁移待完成 |
 | 4 | `xmqtt` | | 228 个原生入口已纳入双端动态库与静态归档候选。TCP、TLS、WS 和 WSS 客户端覆盖数字地址、主机名、预设端点、会话、持久化及 MQTT 5 增强认证。自动重连支持按代租约、订阅意图和原生日志恢复。TCP、TLS、WS 和 WSS 服务端支持混合监听、原生授权、TLS 证书策略和 MQTT 5 增强认证。服务端支持离线快照恢复、保留消息在线提交、在线会话及合并事务。客户端已升级流移交以及旧 `mqtt` 迁移继续处理。历史 Inbox 恢复沿用原生离线接口 |
-| 4 | `xredis` | | 已核对 215 个原生函数，映射 158 个函数、222 个常量、362 个字段和 9 种回调。双平台候选覆盖命令、回复、发布订阅、订阅恢复与自动重连、TCP、拨号、事务、WATCH、TLS、客户端证书、独占池和共享池、租约、ASKING、自动补连、客户端缓存跟踪、ROLE、Sentinel 发现、主节点连接池与切换订阅。其余 57 个集群函数、旧包退役和正式交付待完成。[Sentinel 回执](../dev/release-materials/provenance/xrt-xredis-sentinel-candidate-20261215.json) |
+| 4 | `xredis` | | 已核对 215 个原生函数，映射 177 个函数、269 个常量、437 个字段和 10 种回调。双平台候选覆盖命令、回复、发布订阅、订阅恢复与自动重连、TCP、拨号、事务、WATCH、TLS、客户端证书、独占池和共享池、租约、ASKING、自动补连、客户端缓存跟踪、ROLE、Sentinel 发现、主节点连接池与切换订阅、集群拓扑与逐次路由。其余 38 个集群函数、旧包退役和正式交付待完成。[集群回执](../dev/release-materials/provenance/xrt-xredis-cluster-topology-candidate-20261215.json) |
 | 4 | `xrpc` | | 按模块核对客户端和双向通信 |
 | 4 | `xrudp` | | 独立验证可靠传输和资源退场 |
 | 4 | `xssh` | | 升级现有源码绑定并补齐接口 |
@@ -879,6 +879,39 @@ python tools/check_xredis_bench.py --xl $xl --workload tracking --linkage dynami
 ```powershell
 python tools/check_xredis_bench.py --xl $xl --workload sentinel --linkage static --pairs 11 --warm 32 --out "$out/sentinel-static"
 python tools/check_xredis_bench.py --xl $xl --workload sentinel --linkage dynamic --pairs 11 --warm 32 --out "$out/sentinel-dynamic"
+```
+
+## xredis 集群拓扑与单次路由
+
+[第 28 课](../lib/bindings/xredis/examples/cluster_tags.xl)从两个键算出同一槽号。[第 29 课](../lib/bindings/xredis/examples/cluster_redirect.xl)区分 MOVED 与 ASK。[第 30 课](../lib/bindings/xredis/examples/cluster_shards.xl)对比已分配和空缺的槽。[第 31 课](../lib/bindings/xredis/examples/cluster_policy.xl)检查目标地址，在发包前拒绝未配置的端点。四课均可离线运行。
+
+[双平台回执](../dev/release-materials/provenance/xrt-xredis-cluster-topology-candidate-20261215.json)记录 XRT `56bbc31e` 的 10 个拓扑与 9 个路由函数。累计映射 177/215 个函数、269 个常量、65 个结构中的 437 个字段和 10 种回调。余下的 38 个函数分为节点池 9 个、刷新与地图快照 17 个、托管客户端与同步调用 12 个。
+
+- 原生拓扑保留解析它的回复。节点按最后一次成功查询保留拓扑，复用同一快照时无需反复增减引用。查不到槽时保持原值。主机名、节点标识等仅在调用对应方法时复制。路由持有选池回调，回调异常或未返回 READY 时释放已选的池引用。路由与 Sentinel 发现均拒绝回调中的递归访问和关闭。
+- 每端在独立回环进程启动 Redis 8.0.5 单节点集群，核对进程身份、集群状态和 16,384 个槽。以 RESP2 与 RESP3 读取 SHARDS、SLOTS，按槽取回含零字节的值。明文、TLS 与双向 TLS 各跑静态和动态 JIT、独立 AOT。双向 TLS 另检查缺少客户端证书时连接被拒绝。跨节点 MOVED、ASKING 紧邻业务命令、控制失败、重定向上限、取消后可能已执行的命令不重发，均由可控对端验证。未演练真实多节点故障切换。
+- Windows 构建中，MinGW 为拓扑创建函数生成了 `___chkstk_ms` 引用。独立静态消费者首次链接时缺少该符号。打包工具检测到该引用时，编译并归档项目已有的[栈探测实现](../lib/bindings/xmqtt/hosted/win_stack_probe.S)，核对符号及源码和目标文件摘要。保留编译器的栈探测行为。
+- 每端 29 组上游 C 测试覆盖 156 个客户端相关导出。156 项 Redis 映射测试和 39 项共用检查通过。GCC 拒绝 29 个错误声明，xlang 拒绝 14 个字段宽度变体及 12 个错误类型调用。静态和动态链接下，拓扑与路由工厂分别在分配预算 1 和 7 首次成功。检查失败后重试和回调所有权。
+- 每端 66 个测试和 31 个示例经源码 JIT 和独立 AOT 执行 194 次。Windows 归档还原 87 个文件，Linux 还原 86 个。每端用还原包执行 585 次，覆盖自动选择、静态、动态链接及宿主不兼容检查。新增 10 个测试与 4 课另复跑 448 次。10 个共享模块各在两种链接下运行两次并卸载。每端核验 446 份编译报告。
+- Linux 原生回归期间，Windows 报告虚拟内存不足，WSL 进程退出。复核已有编译输入与产物后保留 72 份安装包和 97 份源码结果。两份零字节报告已隔离，对应测试和两项中断的测试均重新执行。最终计数只包含已验证的完整报告。
+
+[手写 C](../lib/bindings/xredis/bench/cluster_reference.c) 和 [xlang](../lib/bindings/xredis/bench/cluster.xl) 使用同一安装包、键和 SLOTS 输入。每种情况交替运行 11 对进程。表中为 C / xlang 每次操作的中位耗时，单位微秒。每个进程先计一次，再计 1,000 次重复操作。回复解析、初始拓扑、参数和回调准备在计时区间外。拓扑列统计新建并释放一份快照，路由列统计选池回调拒绝请求且未发包的完整路径。测量期间有并行构建，耗时含语言循环和调度影响。
+
+| 平台与链接 | 阶段 | 槽号 | 查表并读取端口 | 构建拓扑 | 拒绝路由 |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Windows 静态 | 首次 | 1 / 2.9 | 0.5 / 11.6 | 72.7 / 91.3 | 17.1 / 80.8 |
+| Windows 静态 | 重复 | 0.0244 / 0.1656 | 0.0159 / 2.7457 | 85.1306 / 104.4465 | 2.2943 / 41.8541 |
+| Windows 动态 | 首次 | 0.7 / 3.2 | 0.3 / 13 | 76.9 / 94.4 | 12.8 / 74.5 |
+| Windows 动态 | 重复 | 0.0255 / 0.1594 | 0.0174 / 2.8365 | 83.8372 / 99.3261 | 1.9891 / 38.745 |
+| Linux 静态 | 首次 | 0.5 / 1.3 | 0.3 / 4.3 | 76.3 / 91.7 | 9.1 / 28.8 |
+| Linux 静态 | 重复 | 0.0216 / 0.0946 | 0.0171 / 0.9646 | 101.4492 / 96.5484 | 0.703 / 19.0204 |
+| Linux 动态 | 首次 | 0.3 / 1 | 0.4 / 5.7 | 77.7 / 95.9 | 13.2 / 52.1 |
+| Linux 动态 | 重复 | 0.0223 / 0.1376 | 0.018 / 2.4038 | 97.1107 / 105.2282 | 2.0078 / 55.6651 |
+
+两端首次和重复调用的 XRT 堆分配中位数一致。槽号计算和复用节点查表均为 0 / 0，构建拓扑为 1 / 3，拒绝路由为 1 / 9。四项重分配中位数均为零。查表仍有外部对象访问检查和首次持有快照的成本。构建时输出槽转移所有权并创建句柄。路由还需投影参数与配置、持有和调用回调、检查异常、复制主机名、转换结果并清理句柄。这些结果不能证明零桥接开销。
+
+```powershell
+python tools/check_xredis_bench.py --xl $xl --workload cluster --linkage static --pairs 11 --warm 1000 --out "$out/cluster-static"
+python tools/check_xredis_bench.py --xl $xl --workload cluster --linkage dynamic --pairs 11 --warm 1000 --out "$out/cluster-dynamic"
 ```
 
 ## xwork 原生接口与依赖
