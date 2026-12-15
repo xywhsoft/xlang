@@ -1,0 +1,103 @@
+import "xtp" as t
+import "xws" as ws
+import "xws-client" as websocket
+import "xhttp-client" as http
+from "../../../xws-client/examples/loopback_peer.xl" import requestHead, switchProtocol, frame, receive
+
+// 会话留在创建线程。回调只接收这次发送的信息和独立的字节副本。
+class Receipt
+    sem ready = sem(0, 1)
+    c_int status = -1
+    c_size used = 0
+end
+
+func sendRecord(http.HttpClient client, TcpListener listener, t.OutputInfo info, bytes data) as c_size
+    auto receipt = Receipt()
+    string url = "ws://localhost:" + string(listener.localAddress().port) + "/lesson"
+    auto attempt = websocket.Client.connect(client, url, websocket.Client.defaults(), "xtp.v3", null, null, null,
+        func(ws.ConnectionView connection)
+            // 在连接所属的工作线程上写入。连接视图只在这次回调内有效。
+            auto status, used = t.Session.wsWrite(connection, info, data)
+            receipt.status = status
+            receipt.used = used
+            auto ready = receipt.ready
+            assert ready.post()
+        end)
+    try
+        auto peer = listener.accept(5000)
+        try
+            auto upgrade = switchProtocol(requestHead(peer), "xtp.v3")
+            // 对端的短消息触发上面的消息结束回调。
+            assert peer.send(upgrade + frame(WsOpcode.binary, b"go")) == NetStatus.ok
+            assert attempt.waitFor(5000) == ws.XWAIT_OK
+            attempt.raiseCause()
+            auto ready = receipt.ready
+            assert ready.waitTimeout(5000)
+            if receipt.status != t.XTP_OK then throw RuntimeError "写入失败" end
+            auto wire = receive(peer, WsOpcode.binary)
+            auto decoded, item = t.Codec.decode(t.Codec.configInit(), wire)
+            assert decoded == t.XTP_OK
+            println(item.Packet.CommandID, receipt.used)
+            return receipt.used
+        finally
+            peer.close()
+        end
+    finally
+        attempt.close()
+    end
+end
+
+func lesson(http.HttpClient client, TcpListener listener)
+    auto cfg = t.Session.configInit()
+    auto session = t.Session.open(cfg, func(t.SessionView control, t.MessageView item) as t.Decision
+        return t.Delivery.accept()
+    end)
+    try
+        t.Lane lane
+        lane.ID = 1
+        lane.Mode = t.XTP_INPUT_RECORD
+        lane.Reliable = true
+        lane.RecordLimit = cfg.MaxResponseBytes
+        array<t.Lane> lanes = [lane]
+        // 只在本机回环练习中使用明文。
+        auto status, id = session.bind(false, true, uint64(0), lanes)
+        assert status == t.XTP_OK
+        t.Message message
+        message.Type = t.XTP_NOTIFY
+        message.CommandKind = t.XTP_COMMAND_ID
+        message.CommandID = 11
+        t.SubmitOptions options
+        options.LaneID = 1
+        auto queued, op = session.submit(message, b"", b"hi", options, uint64(0))
+        assert queued == t.XTP_OK
+        auto code, info, data = session.output()
+        if code != t.XTP_OK or data == null then throw RuntimeError "没有待发记录" end
+        auto accepted = sendRecord(client, listener, info, data)
+        assert session.advance(info.Ticket, accepted, uint64(1)) == t.XTP_OK
+    finally
+        assert session.close(uint64(2)) == t.XTP_CLOSED
+        session.release()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            auto client = http.HttpClient.open(engine)
+            try
+                lesson(client, listener)
+            finally
+                client.close()
+            end
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    return 0
+end

@@ -164,7 +164,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 4 | `xrpc` | | 编解码、分派、调用与双向通信双平台候选，已映射 56/63 个函数。方法表的回调保活、跨线程读取和引用成本待解决。[双向通信回执](../dev/release-materials/provenance/xrt-xrpc-duplex-candidate-20261215.json) |
 | 4 | `xrudp` | | 双端候选覆盖 220/220 个函数，含端点、Peer、异步 Future 和 35 个示例。Windows 共享模块一次卸载中断的原因、Cipher 移交成本和正式交付仍待处理。[端点回执摘要](../dev/release-materials/xrudp-endpoint-20261215-index.json) |
 | 4 | `xssh` | | Windows 和 Linux 候选包含 586 个原生函数，已在语言层接入线格式、普通报文和随机填充的 36 个函数。另有 550 个函数、旧包替换及正式交付待完成。[普通报文回执](../dev/release-materials/provenance/xrt-xssh-packet-candidate-20261215.json) |
-| 4 | `xtp` | `xws`, `xrudp` | 双平台已联验 42 个原生函数。语言层 39/42，另有 6 个直接映射的内联函数。已接入 WebSocket 输入、TLS 偏好和 XRUDP 写入，仍缺 TCP、TLS 和 WebSocket 原生写入。[候选回执](../dev/release-materials/provenance/xrt-xtp-transport-candidate-20261216.json) |
+| 4 | `xtp` | `xws`, `xrudp` | 双平台已联验 42 个原生函数。语言层 40/42，另有 6 个直接映射的内联函数。已接入 WebSocket 输入与写入、TLS 偏好和 XRUDP 写入，仍缺 TCP 和 TLS 原生写入。[候选回执](../dev/release-materials/provenance/xrt-xtp-ws-candidate-20261216.json) |
 | 5 | `xllm` | | 离线候选，已映射 5/71，完成独立原生对照和请求序列化检查 |
 | 5 | `xllm-session` | `xllm` | 离线候选，已映射 3/97，两项同名估算只计入 xllm |
 | 5 | `xwork` | `xllm-session`, `xhttp-client` | 六包已在两端隔离联验，原生 198 个函数，语言层 2/198，先从错误名与运行配置开始。[联验回执](../dev/release-materials/provenance/xrt-xwork-stack-candidate-20261216.json) |
@@ -1608,7 +1608,30 @@ python tools/check_xrudp_worker_exit.py --xl $xl --out "$env:TEMP/xrudp-worker-e
 | 核心模块 | 34 | 12 | 3 个宿主符号 |
 | 全部模块 | 42 | 12 | 11 个宿主符号、2 个 xws 函数、3 个 xrudp 函数 |
 
-[十九个独立示例](../lib/bindings/xtp/README.md)从单帧读写、参数遍历逐步过渡到增量读取、会话、请求应答和传输适配。语言层已接入 39 个公开函数、6 个内联函数和全部 72 个常量。读取器和会话使用 XRT 默认分配器。提交和回复目前限空参数表，没有开放用户指针。`xtpEncodeSize` 与 `xtpEncode` 限单帧。批量编码和三个原生写入函数 `xtpTcpWrite`、`xtpTlsWrite`、`xtpWsWrite` 仍需接入与验收。
+[二十个独立示例](../lib/bindings/xtp/README.md)从单帧读写、参数遍历逐步过渡到增量读取、会话、请求应答和传输适配。前十九课使用基础依赖，最后一课选修。语言层已接入 40 个公开函数、6 个内联函数和全部 72 个常量。读取器和会话使用 XRT 默认分配器。提交和回复目前限空参数表，没有开放用户指针。`xtpEncodeSize` 与 `xtpEncode` 限单帧。批量编码和两个原生写入函数 `xtpTcpWrite`、`xtpTlsWrite` 仍需接入与验收。
+
+### WebSocket 写入与跨包验收
+
+[WebSocket 写入](../lib/bindings/xtp/examples/interop/ws_write.xl)在本机建立连接，协商 `xtp.v3` 后发送一条可靠记录。对端打印命令号和写入字节数 `11 34`。本课另需 `xws-client`、`xhttp-client`、`xhttp-policy` 和 `xhttp`。运行 `check_xtp.py` 时使用 `--ws-client` 单独检查。原来的基础依赖不变。
+
+1. 在创建会话的线程调用 `output()`，保留发送凭据。把同一次返回的元数据和独立字节副本交给工作线程。
+2. 在连接回调内调用 `Session.wsWrite(connection, info, data)`。连接视图随回调结束而失效。把返回码和实际接受的字节数传回创建线程。
+3. 在创建线程上调用 `advance`。在这之前保持会话不变。[写入契约](../lib/bindings/xtp/test/ws_writer.xl)验证了错误子协议下写入零字节，推进零字节后重取相同记录，再次连接后完整发送，最终只完成一次。原生队列接受数据后仍要由对端核对实际内容。
+
+联用时，HTTP 和 XRUDP 使用各自的类型描述来释放原生 Future。为 XRUDP 的私有释放声明添加编译期别名后，两端仍直接调用同一个 `xrtFutureDestroy`。另一个实验把 XTP 会话的创建和发送都放在连接回调中。Windows 和 Linux 上的独立程序各复跑三次，均在引擎等待成功并打印结束消息后超过 18 秒仍未退出。分开线程的对照各三次均正常退出。该实验接口没有纳入候选包，退出原因仍待确认。
+
+[双平台回执](../dev/release-materials/provenance/xrt-xtp-ws-candidate-20261216.json)含 XTP 基础、选修和 XRUDP Future 三组。每端共运行 172 次 JIT、170 次独立 AOT、90 次独立程序复跑，40 个静态或动态链接的共享库用例各调用两次并核对卸载。计入四个性能映像后，每端复核 214 份编译输入。
+
+[写入性能程序](../lib/bindings/xtp/bench/ws_workload.xl)与[手写 C](../lib/bindings/xtp/bench/reference.c)都在连接建立后把预先编码的 34 字节记录交给同一原生写入函数。每组交替运行 11 对进程，计时后逐帧比对。下表单位为微秒，首次和连续 1000 次的单次耗时分别取中位数。并行测试的调度开销会影响计时。
+
+| 平台与链接 | 首次 C | 首次 xlang | 连续 C | 连续 xlang |
+| --- | ---: | ---: | ---: | ---: |
+| Windows x64 静态 | 42.9 | 48.1 | 15.9688 | 15.0235 |
+| Windows x64 动态 | 39.8 | 44.5 | 14.4271 | 14.8966 |
+| Linux x64 静态 | 16.6 | 16.8 | 2.8053 | 2.7021 |
+| Linux x64 动态 | 28.7 | 31.8 | 9.0767 | 9.7580 |
+
+两侧首次和连续写入的 XRT 堆分配中位数均为每条两次。语言端还需检查连接视图、传入字节范围、组装原生记录和接收两个返回值。表中未计握手、进入回调、`output()` 复制、跨线程同步、推进凭据及对端读取。
 
 ### 传输适配
 

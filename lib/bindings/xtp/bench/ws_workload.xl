@@ -1,0 +1,113 @@
+import "xtp" as t
+import "xhttp-client" as http
+import "xws-client" as websocket
+import "xws" as ws
+from "../../xws-client/examples/loopback_peer.xl" import requestHead, switchProtocol, frame, receive
+
+extern "XtpSample" struct Sample @header("reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xtpSampleHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+extern "xtpReferenceWs" @header("reference.h") @no_raise @c_bytes_view(1) @c_output(3,1) func reference(ws.ConnectionView connection, bytes data, c_size count) as Sample
+
+func measure(ws.ConnectionView connection, bytes data, bool native, int count) as Sample
+    if native then return reference(connection, data, c_size(count)) end
+    t.OutputInfo offer
+    offer.Mode = t.XTP_INPUT_RECORD
+    offer.Reliable = true
+    offer.Frames = 1
+    auto prior = heap()
+    auto start = now()
+    for i in range(count)
+        auto code, accepted = t.Session.wsWrite(connection, offer, data)
+        assert code == t.XTP_OK and accepted == 34
+    end
+    auto elapsed = now() - start
+    auto current = heap()
+    Sample result
+    result.Elapsed = elapsed
+    result.Allocations = current.Allocations - prior.Allocations
+    result.Reallocations = current.Reallocations - prior.Reallocations
+    return result
+end
+
+class Measurements
+    sem ready = sem(0, 1)
+    Sample cold
+    Sample warm
+end
+
+func report(int count, Sample sample)
+    println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+end
+
+func run(http.HttpClient client, TcpListener listener, bool native, int count)
+    t.Header item
+    item.Type = t.XTP_NOTIFY
+    item.CommandKind = t.XTP_COMMAND_ID
+    item.CommandID = 7
+    auto wire = Buffer(34)
+    assert wire.resize(34)
+    auto encoded, size = t.Codec.encode(wire, t.Codec.configInit(), item, b"", b"hi")
+    assert encoded == t.XTP_OK and size == 34
+    auto data = wire.toBytes()
+    auto results = Measurements()
+    string url = "ws://127.0.0.1:" + string(listener.localAddress().port) + "/write"
+    auto attempt = websocket.Client.connect(client, url, websocket.Client.defaults(), "xtp.v3", null, null, null,
+        func(ws.ConnectionView connection)
+            results.cold = measure(connection, data, native, 1)
+            results.warm = measure(connection, data, native, count)
+            auto ready = results.ready
+            assert ready.post()
+        end)
+    try
+        auto peer = listener.accept(5000)
+        try
+            auto handshake = switchProtocol(requestHead(peer), "xtp.v3")
+            assert peer.send(handshake + frame(WsOpcode.binary, b"go")) == NetStatus.ok
+            auto ready = results.ready
+            assert ready.waitTimeout(10000)
+            assert attempt.waitFor(5000) == ws.XWAIT_OK
+            attempt.raiseCause()
+            for i in range(count + 1)
+                assert receive(peer, WsOpcode.binary) == data
+            end
+            report(1, results.cold)
+            report(count, results.warm)
+        finally
+            peer.close()
+        end
+    finally
+        attempt.close()
+    end
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 3
+    int count = int(args[2])
+    assert count > 0 and count <= 1000
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            auto client = http.HttpClient.open(engine)
+            try
+                run(client, listener, args[1] == "c", count)
+            finally
+                client.close()
+            end
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    return 0
+end

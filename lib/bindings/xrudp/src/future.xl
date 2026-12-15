@@ -65,7 +65,7 @@ export extern "xrudpasyncstate" struct AsyncState @header("xlang_xrudp_future.h"
     bool Stopping
 end
 
-extern "xrtFutureDestroy" @header("xlang_xrudp_future.h") @no_raise @nonblocking @c_result("local_drop") func _releaseFuture(OperationFuture future)
+extern "xl6RudpFutureDrop" @header("xlang_xrudp_future.h") @no_raise @nonblocking @c_result("local_drop") func _releaseFuture(OperationFuture future)
 
 export extern "xfuture*" class OperationFuture @header("xlang_xrudp_future.h") @lifetime("owned") @policy("xl6RudpFuturePolicy")
     native point handle

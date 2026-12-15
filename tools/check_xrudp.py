@@ -511,6 +511,8 @@ def endpoint_contracts(language, source, blocks, fields):
         '@c_outputs(-1,1) func poll() as (c_int, OperationResult)',
         '@c_result("bytes_view") func data() as bytes?',
         '@c_span(0,"void*","size_t") func copyTo(Buffer output) as bool',
+        'extern "xl6RudpFutureDrop" @header("xlang_xrudp_future.h") @no_raise @nonblocking '
+        '@c_result("local_drop") func _releaseFuture(OperationFuture future)',
         'extern "xrtFutureWaitFor" @no_raise func waitFor(int64 timeoutMs=-1) as c_int',
         'extern "xrtFutureCancel" @no_raise func cancel() as bool',
     )
@@ -527,6 +529,7 @@ def endpoint_contracts(language, source, blocks, fields):
         "if (status != XRUDP_OK) { failure = xrtTakeError(); releaseRegistration(registration); }",
         "registration->Owner.Drop(registration->Owner.reference.Data)",
         "h->Trust(key, XRUDP_KEY_SIZE, h->Data)", "if (!result.ok) accepted = false;",
+        "#define xl6RudpFutureDrop xrtFutureDestroy",
         "request.Data = data;", "request.Size = size;", "xrtFutureDestroy(raw);",
         "if (state != XFUTURE_RESOLVED) return (int)state;",
         "out->HasData = result->Data != NULL;", "out->ErrorCode = xrtErrorCode(result->Error);",

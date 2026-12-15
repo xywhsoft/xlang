@@ -192,6 +192,8 @@ MUTATIONS = {
     "endpoint_107": ("src/future.xl", "c_uint Kind"),
     "endpoint_108": ("src/future.xl", "@policy(\"xl6RudpFuturePolicy\")"),
     "endpoint_109": ("src/future.xl", "@c_outputs(-1,1) func poll"),
+    "future_drop_symbol": ("src/future.xl", 'extern "xl6RudpFutureDrop"'),
+    "future_drop_alias": ("include/xlang_xrudp_future.h", "#define xl6RudpFutureDrop xrtFutureDestroy"),
     "endpoint_110": ("src/future.xl", "extern \"xrtFutureCancel\""),
     "endpoint_111": ("src/future.xl", "extern \"xrtFutureWaitFor\""),
     "endpoint_112": ("native/endpoint.c", "options.Session = config->Session"),

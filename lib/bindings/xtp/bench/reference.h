@@ -13,5 +13,6 @@ typedef struct XtpSample {
 void xtpSampleHeap(XtpSample* sample);
 int xtpReference(size_t count, int scenario, XtpSample* sample);
 int xtpReferenceRudp(const XL6RudpSession* transport, size_t count, XtpSample* sample);
+int xtpReferenceWs(xwsconn* connection, xbytesview data, size_t count, XtpSample* sample);
 
 #endif

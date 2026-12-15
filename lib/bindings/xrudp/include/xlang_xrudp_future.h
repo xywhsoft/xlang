@@ -4,6 +4,10 @@
 #include "xlang_xrudp_endpoint.h"
 #include <string.h>
 
+/* Distinguish local XRUDP handle types at declaration time while retaining
+ * the original XRT signature and direct call in generated C. */
+#define xl6RudpFutureDrop xrtFutureDestroy
+
 typedef struct XL6RudpOperation {
     unsigned int Kind;
     unsigned int Stream;

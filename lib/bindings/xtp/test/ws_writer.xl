@@ -1,0 +1,125 @@
+import "xhttp-client" as http
+import "xws-client" as websocket
+import "xws" as ws
+import "xtp" as t
+from "../../xws-client/examples/loopback_peer.xl" import requestHead, switchProtocol, frame, receive
+
+class Result
+    sem ready = sem(0, 1)
+    c_int result = -99
+    c_size accepted = 0
+    ws.ConnectionView? stale = null
+end
+
+func prepare() as t.Session
+    auto cfg = t.Session.configInit()
+    auto source = t.Session.open(cfg, func(t.SessionView control, t.MessageView item) as t.Decision
+        return t.Delivery.accept()
+    end)
+    t.Lane lane
+    lane.ID = 1
+    lane.Mode = t.XTP_INPUT_RECORD
+    lane.Reliable = true
+    lane.RecordLimit = cfg.MaxResponseBytes
+    array<t.Lane> lanes = [lane]
+    auto status, id = source.bind(false, true, uint64(0), lanes)
+    assert status == t.XTP_OK
+    t.Message message
+    message.Type = t.XTP_NOTIFY
+    message.CommandKind = t.XTP_COMMAND_ID
+    message.CommandID = 11
+    t.SubmitOptions options
+    options.LaneID = 1
+    auto queued, ignored = source.submit(message, b"", b"hi", options, uint64(0))
+    assert queued == t.XTP_OK
+    return source
+end
+
+func exchange(http.HttpClient client, TcpListener listener, string protocol, t.OutputInfo info, bytes data) as c_size
+    auto log = Result()
+    string url = "ws://localhost:" + string(listener.localAddress().port) + "/writer"
+    auto attempt = websocket.Client.connect(client, url, websocket.Client.defaults(), protocol, null, null, null,
+        func(ws.ConnectionView connection)
+            log.stale = connection
+            auto invalid = info
+            invalid.Reliable = false
+            auto rejected, nothing = t.Session.wsWrite(connection, invalid, data)
+            assert rejected == t.XTP_E_ARGUMENT and nothing == 0
+            invalid = info
+            invalid.Mode = t.XTP_INPUT_STREAM
+            auto wrong, empty = t.Session.wsWrite(connection, invalid, data)
+            assert wrong == t.XTP_E_ARGUMENT and empty == 0
+            auto result, used = t.Session.wsWrite(connection, info, data)
+            log.result = result
+            log.accepted = used
+            auto done = log.ready
+            assert done.post()
+        end)
+    try
+        auto peer = listener.accept(5000)
+        try
+            auto upgrade = switchProtocol(requestHead(peer), protocol)
+            assert peer.send(upgrade + frame(WsOpcode.binary, b"go")) == NetStatus.ok
+            assert attempt.waitFor(5000) == ws.XWAIT_OK
+            attempt.raiseCause()
+            auto done = log.ready
+            assert done.waitTimeout(5000)
+            if protocol == "xtp.v3" then
+                assert log.result == t.XTP_OK and log.accepted == 34
+                assert receive(peer, WsOpcode.binary) == data
+            else
+                assert log.result == t.XTP_E_STATE and log.accepted == 0
+            end
+        finally
+            peer.close()
+        end
+    finally
+        attempt.close()
+    end
+    auto stale = log.stale
+    if stale == null then throw RuntimeError "missing connection" end
+    bool expired = false
+    try
+        t.Session.wsWrite(stale, info, data)
+    catch Error
+        expired = true
+    end
+    assert expired
+    return log.accepted
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            auto client = http.HttpClient.open(engine)
+            try
+                auto source = prepare()
+                auto status, info, wire = source.output()
+                if status != t.XTP_OK or wire == null then throw RuntimeError "missing bytes" end
+                assert exchange(client, listener, "other", info, wire) == 0
+                assert source.advance(info.Ticket, c_size(0), uint64(1)) == t.XTP_AGAIN
+                auto retry, saved, current = source.output()
+                if retry != t.XTP_OK or current == null then throw RuntimeError "lost offer" end
+                assert current == wire
+                auto count = exchange(client, listener, "xtp.v3", saved, current)
+                assert source.advance(saved.Ticket, count, uint64(1)) == t.XTP_OK
+                auto finalCode, totals = source.info()
+                assert finalCode == t.XTP_OK and totals.Completed == 1 and totals.TxFrames == 0
+                assert source.close(uint64(1)) == t.XTP_CLOSED
+                source.release()
+            finally
+                client.close()
+            end
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    println("xtp WebSocket subprotocol, reliable record, retry and callback scope passed")
+    return 0
+end

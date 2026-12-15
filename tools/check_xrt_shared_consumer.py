@@ -113,7 +113,7 @@ def shared_entry(program):
             + success.group().replace("return 0", "return c_int(0)") + body[success.end():])
 
 
-def dependency_names(source_root, installed):
+def dependency_names(source_root, installed, additional=()):
     """Collect transitive providers in dependency order for the shared loader."""
     active, ordered = set(), {}
 
@@ -135,6 +135,9 @@ def dependency_names(source_root, installed):
         active.remove(name)
         ordered[name] = None
 
+    # A program can import optional peers that the base package does not need.
+    for name in additional:
+        visit(name)
     visit(source_root.name)
     del ordered[source_root.name]
     return list(ordered)
@@ -166,14 +169,14 @@ def stage_fixtures(program, out, source_root, installed, dependencies):
     return entry, fixtures
 
 
-def verify(xl, out, package, case, expected):
+def verify(xl, out, package, case, expected, *, additional=()):
     source_root = ROOT / "lib/bindings" / package
     test = source_root / "test" / (case + ".xl")
     installed = xl.parent / "extlibs" / package
     providers = artifacts(installed)
     out.mkdir(parents=True)
     program = test.read_text(encoding="utf8")
-    dependencies = dependency_names(source_root, installed)
+    dependencies = dependency_names(source_root, installed, additional)
     entry, fixtures = stage_fixtures(program, out, source_root, installed, dependencies)
     entry.write_text(shared_entry(program), encoding="utf8", newline="\n")
     manifest = json.loads((source_root / "xlang.package.json").read_bytes())
@@ -229,8 +232,10 @@ if __name__ == "__main__":
         parser.add_argument("--" + arg, type=Path, required=True)
     for arg in ("package", "case", "expected"):
         parser.add_argument("--" + arg, required=True)
+    parser.add_argument("--also", action="append", default=[],
+                        help="additional package directly imported by the test, repeat for more")
     args = parser.parse_args()
     try:
-        verify(args.xl.resolve(), args.out.resolve(), args.package, args.case, args.expected)
+        verify(args.xl.resolve(), args.out.resolve(), args.package, args.case, args.expected, additional=args.also)
     except (OSError, KeyError, ValueError, RuntimeError, subprocess.TimeoutExpired) as error:
         parser.exit(1, f"shared extension verification failed: {error}\n")

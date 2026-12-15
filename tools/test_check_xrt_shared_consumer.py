@@ -114,6 +114,17 @@ class SharedFixtureTests(unittest.TestCase):
             folder.mkdir(exist_ok=True, parents=True)
             (folder / "xlang.package.json").write_text(content)
 
+    def test_optional_peer(self):
+        self.manifest("addon", ["b"])
+        self.assertEqual(dependency_names(self.source, self.installed, ["addon", "addon"]),
+                         ["base", "b", "addon", "a"])
+        self.assertEqual(dependency_names(self.source, self.installed), ["base", "a", "b"])
+        with self.assertRaisesRegex(ValueError, "invalid"):
+            dependency_names(self.source, self.installed, ["../addon"])
+        self.manifest("addon", ["addon"])
+        with self.assertRaisesRegex(ValueError, "cyclic"):
+            dependency_names(self.source, self.installed, ["addon"])
+
     def test_shared_diamond(self):
         self.assertEqual(dependency_names(self.source, self.installed), ["base", "a", "b"])
         self.manifest("base", ["leaf"])

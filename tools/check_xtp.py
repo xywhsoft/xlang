@@ -25,6 +25,9 @@ LINK = {
     "xws": ["xrtWsConnBinary", "xrtWsConnProtocol"],
     "xrudp": ["xrtRudpSessionDatagramWrite", "xrtRudpSessionState", "xrtRudpSessionStreamWrite"],
 }
+WS_PEERS = (*PEERS, "xhttp", "xhttp-policy", "xhttp-client", "xws-client")
+WS_CONTRACTS = {"ws_writer": "xtp WebSocket subprotocol, reliable record, retry and callback scope passed"}
+WS_EXAMPLES = {"interop/ws_write": "11 34"}
 CONTRACTS = {"packets": "xtp packet boundaries passed", "params": "xtp table and array passed",
              "allocations": "xtp allocation and retry passed",
              "visit": "xtp single decode, table and array iteration and scoped access passed",
@@ -103,6 +106,7 @@ ADAPTERS = {
     "xtpWsBegin": ["Session.wsBegin"],
     "xtpWsData": ["Session.wsData", "Session.wsDataRange"],
     "xtpWsEnd": ["Session.wsEnd"],
+    "xtpWsWrite": ["Session.wsWrite"],
     "xtpTlsPolicyInit": ["Session.tlsPolicyInit"],
     "xtpXrudpWrite": ["OutputView.writeRudp", "Session.drainRudp"],
 }
@@ -167,6 +171,7 @@ SCOPED = {
     "Session.wsData": "xl6XtpWsData",
     "Session.wsDataRange": "xl6XtpWsDataRange",
     "Session.wsEnd": "xl6XtpWsEnd",
+    "Session.wsWrite": "xl6XtpWsWrite",
     "Session.tlsPolicyInit": "xl6XtpTlsPolicyInit",
     "OutputView.writeRudp": "xl6XtpWriteRudp",
     "Session.drainRudp": "xl6XtpDrainRudp",
@@ -190,6 +195,7 @@ def language_mapping(table, source):
             raise ValueError(f"expected one callback-scoped {owner}")
     required = [
         'import "xrudp" as rudp',
+        'import "xws" as ws',
         'export extern "XL6XtpWsInput" struct WsInput @header("xlang_xtp_session.h")',
         'export extern "XL6XtpTlsPolicy" struct TlsPreferences @header("xlang_xtp_session.h")',
         'export extern "XL6XtpReader*" class Reader @header("xlang_xtp_reader.h") '
@@ -291,6 +297,11 @@ def language_mapping(table, source):
             or '@c_outputs(-1,3,4) func wsEnd(WsInput cursor, uint64 nowUs) as (c_int,WsInput,ReadProgress)'
             not in mapping["xtpWsEnd"]["language"][0]):
         raise ValueError("invalid XTP WebSocket cursor")
+    if mapping["xtpWsWrite"]["language"] != [
+        'static extern "xl6XtpWsWrite" @no_raise @c_ref(1) @c_span(2,"const void*","size_t") '
+        '@c_outputs(-1,4) func wsWrite(ws.ConnectionView connection, OutputInfo info, bytes data) as (c_int,c_size)'
+    ]:
+        raise ValueError("invalid XTP WebSocket connection or offer")
     for line in mapping["xtpWsData"]["language"]:
         index = 7 if "func wsDataRange(" in line else 5
         if ('@c_span(1,"const void*","size_t")' not in line or f"@c_outputs(-1,{index})" not in line
@@ -517,16 +528,25 @@ def check_installed(root):
         if sha256(PACKAGE / adapter) != sha256(root / "xtp" / adapter):
             raise ValueError(f"stale xtp adapter {adapter}")
     for folder in ("examples", "include", "src"):
-        for path in (PACKAGE / folder).glob("*"):
-            if path.is_file() and sha256(path) != sha256(root / "xtp" / folder / path.name):
+        for path in (PACKAGE / folder).rglob("*"):
+            if path.is_file() and path.name != ".gitattributes" and sha256(path) != sha256(root / "xtp" / path.relative_to(PACKAGE)):
                 raise ValueError(f"stale xtp file {path}")
 
 
-def check(xl, out, source):
+def check(xl, out, source, *, ws_client=False):
     if not source:
         check_installed(xl.parent / "extlibs")
-    if {f.stem for f in (PACKAGE / "examples").glob("*.xl")} != EXAMPLES.keys():
+    lessons = PACKAGE / "examples"
+    if {f.relative_to(lessons).with_suffix("").as_posix() for f in lessons.rglob("*.xl")} != EXAMPLES.keys() | WS_EXAMPLES.keys():
         raise ValueError("missing xtp example or expectation")
+    if ws_client:
+        if not source:
+            fixture = Path("xws-client/examples/loopback_peer.xl")
+            if sha256(BINDINGS / fixture) != sha256(xl.parent / "extlibs" / fixture):
+                raise ValueError("stale XWS client fixture")
+        verify(xl, out, source, 420, source_root=PACKAGE, peers=WS_PEERS, contracts=WS_CONTRACTS,
+               examples=WS_EXAMPLES, check_binding=False)
+        return
     verify(xl, out, source, 420, source_root=PACKAGE, peers=PEERS, contracts=CONTRACTS,
            examples=EXAMPLES, native_controls=CONTROLS)
 
@@ -536,5 +556,6 @@ if __name__ == "__main__":
     parser.add_argument("--xl", required=True, type=Path)
     parser.add_argument("--out", required=True, type=Path)
     parser.add_argument("--source", action="store_true")
+    parser.add_argument("--ws-client", action="store_true", help="run only the optional XWS client integration")
     args = parser.parse_args()
-    check(args.xl.resolve(), args.out.resolve(), args.source)
+    check(args.xl.resolve(), args.out.resolve(), args.source, ws_client=args.ws_client)

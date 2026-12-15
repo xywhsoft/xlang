@@ -328,6 +328,18 @@ static inline int xl6XtpWriteRudp(const xtpoutput* output, XL6RudpSession* trans
     return xtpXrudpWrite(&writer, output, accepted);
 }
 
+/* The connection is borrowed on its worker. Never pass the owning session
+ * across threads. The worker gets immutable bytes and a copy of the offer
+ * metadata. Only the session owner can advance the original ticket. */
+static inline int xl6XtpWsWrite(xwsconn* connection, const XL6XtpOutputInfo* info, const void* bytes,
+    size_t size, size_t* accepted)
+{
+    xtpoutput output = {{bytes, size}, info->Ticket, info->BindingID, info->DeadlineUs, info->LaneID,
+        (xtpinputmode)info->Mode, info->Reliable, info->Priority, info->Frames};
+    *accepted = 0;
+    return xtpWsWrite(connection, &output, accepted);
+}
+
 static inline void xl6XtpSessionWritten(const XL6XtpSession* s, xtpwriteprogress* p) { *p = s->LastWrite; }
 
 /* Keep the native status independent from checked view conversion.

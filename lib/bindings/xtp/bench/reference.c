@@ -299,3 +299,23 @@ int xtpReference(size_t count, int scenario, XtpSample* sample)
     sample->Reallocations -= before.Reallocations;
     return 1;
 }
+
+/* Run on the connection's worker. Queue the same complete reliable record
+ * repeatedly, excluding connection setup and the peer's subsequent reads. */
+int xtpReferenceWs(xwsconn* connection, xbytesview data, size_t count, XtpSample* sample)
+{
+    xtpoutput output = {.Data = data, .Mode = XTP_INPUT_RECORD, .Reliable = true, .Frames = 1};
+    XtpSample before;
+    xtpSampleHeap(&before);
+    double start = xrtTimer();
+    for (size_t i = 0; i < count; ++i) {
+        size_t accepted = 0;
+        if (xtpWsWrite(connection, &output, &accepted) != XTP_OK || accepted != 34) return 0;
+    }
+    double elapsed = xrtTimer() - start;
+    xtpSampleHeap(sample);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    return 1;
+}
