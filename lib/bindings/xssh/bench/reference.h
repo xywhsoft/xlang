@@ -11,5 +11,6 @@ typedef struct SshSample {
 
 void xsshSampleHeap(SshSample* sample);
 int xsshSampleReference(size_t count, int scenario, SshSample* sample);
+int xsshPacketReference(size_t count, int scenario, SshSample* sample);
 
 #endif

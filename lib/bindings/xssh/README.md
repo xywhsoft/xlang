@@ -1,6 +1,6 @@
-# xssh 线格式
+# xssh 线格式与普通报文
 
-这个候选包采用 XRT 的 xssh 合并头。原生层含 586 个公开函数，当前面向 xlang 的接口覆盖 WIRE 的 31 个函数。其他模块仍在接入。只需本机数据即可运行以下示例。
+这个候选包采用 XRT 的 xssh 合并头。原生层含 586 个公开函数，当前面向 xlang 的接口覆盖线格式及普通报文的 36 个函数。其他模块仍在接入。只需本机数据即可运行以下示例。
 
 | 顺序 | 运行命令 | 观察结果 |
 | --- | --- | --- |
@@ -8,6 +8,9 @@
 | 2 | `xl run examples/banner_retry.xl` | `8 12 22` 分别是起点、长度和包含换行的总消费量 |
 | 3 | `xl run examples/wire_roundtrip.xl` | `42 5 3` 分别是标记、正文起点和长度，NUL 保留在正文里 |
 | 4 | `xl run examples/signed_integer.xl` | `2` 是 −129 编码后的补码字节数，长度前缀另占四字节 |
+| 5 | `xl run examples/packet_dimensions.xl` | `8 12 16` 依次为填充长度、长度字段的值、完整报文长度 |
+| 6 | `xl run examples/packet_split.xl` | `5 3 16` 是补齐最后一个字节后取得的正文范围和下一位置 |
+| 7 | `xl run examples/packet_padding.xl` | `1 16` 是下一序列号和写入长度，演示分两次填满临时区域 |
 
 安装匹配的包后进入其目录执行命令。在源码目录试用时把 `XLANG_PACKAGE_PATH` 设为仓库的 `lib/bindings` 绝对路径。
 
@@ -19,6 +22,13 @@
 
 `reserveInputs` 检查给定输出长度和一组不可变输入，默认计数 −1 选择全部元素，非负计数取可用前缀，超过实际长度会截短，其他负数引发语言错误。编译器在调用期间构造描述数组，失败时释放已持有的输入。普通读写只重建栈上的借用记录，将输出位置和范围作为标量或值记录返回。代码中的字节字面量、转换、数组和 `toBytes()` 可能另有开销。
 
+## 普通报文
+
+1. 用 `Packet.measure` 取得填充长度和报文长度。给输出预留额外四字节放长度字段。块长为零表示八字节，读取上限为零表示默认的 35,000 字节。
+2. 用 `writeSecure` 让系统随机源填充，或用 `securePadding` 填充独立缓冲区。这里的随机填充不提供加密或身份认证。
+3. 用 `Packet.read` 读取报文。成功时 `PacketView.Sequence` 是原序列号，返回的下一序列号按 32 位无符号数回绕，正文和填充区段指向本次输入。将 `trackSequence` 设为 `false` 等同于向上游传空序列号指针，视图序号为零，输入序号原样返回。
+4. 如需自定义填充，`Packet.write` 的同步回调可以多次向 `Padding` 追加数据。每次写入前检查剩余容量，超长会返回 `false` 并保留已写部分。原生临时区未经初始化，回调返回成功也必须填满才允许提交。回调返回 `false` 或短写对应 `XSSH_ERROR_CALLBACK`，抛出的语言错误则传回调用方。失败保持原写入位置、原缓冲区和序列号。不要在回调里调整输出容量，回调返回后不能继续使用 `Padding`。
+
 ## 验收
 
-`test/` 分别验证原生向量、截断和失败回滚、名称、标识行、整数规范及分配失败。`bench/` 使用相同的原生实现做手写 C 对照。验收入口见仓库中的 `tools/check_xssh.py`、`tools/check_xssh_host.py` 和 `tools/check_xssh_bench.py`。
+`test/` 分别验证原生向量、截断和失败回滚、名称、标识行、整数规范、序列号回绕、回调作用域、输出借用及分配失败。`bench/` 使用相同的原生实现做手写 C 对照。验收入口见仓库中的 `tools/check_xssh.py`、`tools/check_xssh_host.py` 和 `tools/check_xssh_bench.py`。

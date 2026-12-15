@@ -1,10 +1,11 @@
-"""Compare installed XSSH wire operations with the same provider called by handwritten C."""
+"""Compare installed XSSH wire and packet operations with the same provider called by handwritten C."""
 
 from check_xhttp_server_bench import measure_installed, run_cli
 from check_xssh import PACKAGE, check_installed
 
 
-WORKLOADS = {"wire": ("read", "buffer", "write", "literal", "truncated", "choose", "banner", "inputs", "negative", "init")}
+WORKLOADS = {"wire": ("read", "buffer", "write", "literal", "truncated", "choose", "banner", "inputs", "negative", "init"),
+             "packet": ("measure", "read", "buffer", "callback", "closure", "short", "reject", "random", "secure", "disabled")}
 
 
 def measure(xl, out, workload, mode, pairs, warm):

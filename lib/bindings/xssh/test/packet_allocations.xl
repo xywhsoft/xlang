@@ -1,0 +1,61 @@
+import "xssh" as s
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+extern "xmemdebugsnapshot" struct HeapSnapshot @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heapSnapshot() as HeapSnapshot
+
+func main(...) as int
+    auto out = Buffer(16)
+    assert out.resize(16)
+    auto data = b"abc"
+    auto fill = b"12345678"
+    auto padding = func(s.Padding sink) as bool
+        return sink.write(fill)
+    end
+    auto prior, tag, used = s.Packet.write(out, data, 8, 9, padding)
+    assert prior == 0 and tag == 10 and used == 16
+    auto original = out.toBytes()
+    auto before = heapSnapshot()
+    assert failAfter(uint64(0))
+    try
+        auto measured, pad, len = s.Packet.measure(3)
+        assert measured == 0 and pad == 8 and len == 12
+        auto code, next, written = s.Packet.write(out, data, 8, 42, padding)
+        assert code == 0 and next == 43 and written == 16
+        auto ok, packet, number, endAt = s.Packet.read(out, 8, 0, 42)
+        assert ok == 0 and number == 43 and endAt == 16 and packet.Payload.Size == 3
+        assert not failureTriggered()
+    finally
+        clearFailure()
+    end
+    auto after = heapSnapshot()
+    assert after.Enabled and before.AllocCount == after.AllocCount
+    assert after.LiveCount == before.LiveCount and after.LiveBytes == before.LiveBytes
+    assert out.toBytes() == original
+    println("xssh packet prebuilt callback and borrowed inputs pass without XRT allocation")
+    return 0
+end

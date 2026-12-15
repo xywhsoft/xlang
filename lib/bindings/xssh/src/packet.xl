@@ -1,0 +1,29 @@
+export const c_uint XSSH_PACKET_MAX_DEFAULT = 35000
+export const c_uint XSSH_PACKET_BLOCK_MIN = 8
+export const c_uint XSSH_PACKET_PADDING_MIN = 4
+export const c_uint XSSH_PACKET_PADDING_MAX = 255
+
+export extern "XL6SshPadding*" class Padding @header("xlang_xssh_packet.h") @lifetime("callback")
+    native point handle
+    extern "Size" @c_field get size() as c_size
+    extern "Written" @c_field get written() as c_size
+    extern "xl6SshPaddingWrite" @no_raise @c_span(0,"const void*","size_t") func write(bytes value) as bool
+    extern "xl6SshPaddingWrite" @no_raise @c_span(0,"const void*","size_t") func write(Buffer value) as bool
+end
+
+export extern "XL6SshPacketView" struct PacketView @header("xlang_xssh_packet.h")
+    c_uint Sequence
+    c_uint PacketSize
+    c_uchar PaddingSize
+    WireRange Payload
+    WireRange Padding
+end
+
+export class Packet
+    static extern "xrtSshPacketMeasure" @header("xlang_xssh_packet.h") @no_raise @c_outputs(-1,2,3) func measure(c_size payloadSize, c_size blockSize=0) as (c_int, c_uchar, c_uint)
+    static extern "xrtSshSecurePadding" @header("xlang_xssh_packet.h") @no_raise @c_span(0,"void*","size_t") @c_null(2,"void*") func securePadding(Buffer output) as bool
+    static extern "xl6SshPacketWrite" @header("xlang_xssh_packet.h") @no_raise @c_span(0,"void*","size_t") @c_bytes_view(1) @c_sync_callback(4,-1,0,"last","xlang_xssh_packet.h") @c_outputs(-1,9,10) func write(Buffer output, bytes payload, c_size blockSize, c_uint sequence, func(Padding) as bool padding, c_size size=0, bool trackSequence=true) as (c_int, c_uint, c_size)
+    static extern "xl6SshPacketWriteSecure" @header("xlang_xssh_packet.h") @no_raise @c_span(0,"void*","size_t") @c_bytes_view(1) @c_outputs(-1,7,8) func writeSecure(Buffer output, bytes payload, c_size blockSize=0, c_uint sequence=0, c_size size=0, bool trackSequence=true) as (c_int, c_uint, c_size)
+    static extern "xl6SshPacketRead" @header("xlang_xssh_packet.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,7,8,9) func read(bytes input, c_size blockSize=0, c_uint limit=0, c_uint sequence=0, c_size position=0, bool trackSequence=true) as (c_int, PacketView, c_uint, c_size)
+    static extern "xl6SshPacketRead" @header("xlang_xssh_packet.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,7,8,9) func read(Buffer input, c_size blockSize=0, c_uint limit=0, c_uint sequence=0, c_size position=0, bool trackSequence=true) as (c_int, PacketView, c_uint, c_size)
+end

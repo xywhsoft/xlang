@@ -1,0 +1,57 @@
+import "xssh" as s
+
+class Saved
+    s.Padding? value = null
+    int calls = 0
+end
+
+func main(...) as int
+    auto state = Saved()
+    auto out = Buffer(16)
+    assert out.append(b"unchanged-buffer")
+    auto before = out.toBytes()
+    auto data = b"abc"
+    auto broken = func(s.Padding sink) as bool
+        state.calls += 1
+        state.value = sink
+        assert sink.size == 8 and sink.written == 0
+        assert not sink.write(b"123456789") and sink.written == 0
+        assert sink.write(b"1234") and sink.written == 4
+        if state.calls == 1 then return true end
+        if state.calls == 2 then return false end
+        if state.calls == 3 then throw RuntimeError "source unavailable" end
+        auto rest = Buffer(b"5678")
+        assert sink.write(rest) and sink.written == 8
+        assert not sink.write(b"9") and sink.write(b"")
+        return true
+    end
+    auto shortCode, seq0, end0 = s.Packet.write(out, data, 0, 99, broken, 1)
+    assert shortCode == s.XSSH_ERROR_SPACE and seq0 == 99 and end0 == 1 and state.calls == 0
+    for i in range(2)
+        auto code, seq, next = s.Packet.write(out, data, 0, 99, broken)
+        assert code == s.XSSH_ERROR_CALLBACK and seq == 99 and next == 0
+        assert out.toBytes() == before
+        bool expired = false
+        try
+            auto saved = state.value
+            if saved != null then
+                auto bad = saved.write(data)
+            end
+        catch Error
+            expired = true
+        end
+        assert expired
+    end
+    bool failed = false
+    try
+        auto invalid, sequence, position = s.Packet.write(out, data, 8, 99, broken)
+    catch Error e
+        failed = e.message == "source unavailable"
+    end
+    assert failed and state.calls == 3 and out.toBytes() == before
+    auto finalCode, finalSequence, size = s.Packet.write(out, data, 0, 99, broken)
+    assert finalCode == 0 and finalSequence == 100 and size == 16 and state.calls == 4
+    assert out.toBytes() == b"\0\0\0\x0c\x08abc12345678"
+    println("xssh packet callback short fill, exception, expiration and retry passed")
+    return 0
+end

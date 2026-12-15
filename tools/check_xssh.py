@@ -1,4 +1,4 @@
-"""Check XSSH's complete native ABI and run the typed wire contracts with xl."""
+"""Check XSSH's complete native ABI and run the typed wire and packet contracts with xl."""
 
 import argparse
 import hashlib
@@ -19,6 +19,12 @@ from xrt_declaration_probe import declaration_probe, field_names
 PACKAGE = BINDINGS / "xssh"
 HOST = ROOT / "src/runtime/xl6_host_xrt_symbols.h"
 CONTRACTS = {
+    "packet_contract": "xssh plain packet golden, byte ranges and sequence passed",
+    "packet_callback": "xssh packet callback short fill, exception, expiration and retry passed",
+    "packet_limits": "xssh packet length, block, cursor, truncation and disabled sequence passed",
+    "packet_random": "xssh packet system padding, concatenation and wraparound passed",
+    "packet_pin": "xssh packet output remains pinned through synchronous callback and releases after it",
+    "packet_allocations": "xssh packet prebuilt callback and borrowed inputs pass without XRT allocation",
     "wire_contract": "xssh wire fixed widths, network order and empty string passed",
     "wire_bounds": "xssh wire exact capacity, truncated fields and cursor rollback passed",
     "wire_names": "xssh name validation, preference order and partial match rejection passed",
@@ -28,6 +34,9 @@ CONTRACTS = {
     "wire_cursor": "xssh reader overloads, explicit array lengths and invalid cursor recovery passed",
 }
 EXAMPLES = {
+    "packet_dimensions": "8 12 16",
+    "packet_split": "5 3 16",
+    "packet_padding": "1 16",
     "name_choice": "blue",
     "banner_retry": "8 12 22",
     "wire_roundtrip": "42 5 3",
@@ -150,6 +159,86 @@ def check_adapter(suffix, body):
         raise ValueError(f"incorrect projection or physical arguments for {symbol}")
 
 
+def packet(items):
+    guards = {"if defined(XSSH_FEATURE_PACKET)", "if defined(XSSH_FEATURE_PACKET_RANDOM)"}
+    return {name: rows for name, rows in items.items() if guards.intersection(rows[0]["guards"])}
+
+
+def packet_api():
+    plain = '@c_span(0,"void*","size_t")'
+    writer = plain + ' @c_bytes_view(1)'
+    cursor = "c_size size=0, bool trackSequence=true) as (c_int, c_uint, c_size)"
+    yield ("PacketMeasure", "@c_outputs(-1,2,3)",
+           "measure(c_size payloadSize, c_size blockSize=0) as (c_int, c_uchar, c_uint)")
+    yield "SecurePadding", plain + ' @c_null(2,"void*")', "securePadding(Buffer output) as bool"
+    yield ("PacketWrite", writer + ' @c_sync_callback(4,-1,0,"last","xlang_xssh_packet.h") @c_outputs(-1,9,10)',
+           "write(Buffer output, bytes payload, c_size blockSize, c_uint sequence, func(Padding) as bool padding, " + cursor)
+    yield ("PacketWriteSecure", writer + " @c_outputs(-1,7,8)",
+           "writeSecure(Buffer output, bytes payload, c_size blockSize=0, c_uint sequence=0, " + cursor)
+    for source in ("bytes", "Buffer"):
+        yield ("PacketRead", '@c_span(0,"const void*","size_t") @c_outputs(-1,7,8,9)',
+               f"read({source} input, c_size blockSize=0, c_uint limit=0, c_uint sequence=0, c_size position=0, "
+               "bool trackSequence=true) as (c_int, PacketView, c_uint, c_size)")
+
+
+def packet_mapping(table):
+    text = (PACKAGE / "src/packet.xl").read_text(encoding="utf8")
+    header = (PACKAGE / "include/xlang_xssh_packet.h").read_text(encoding="utf8")
+    constants = {key: int(row["declaration"].split()[2].removesuffix("u"))
+                 for key, (row,) in packet(table["macros"]).items()}
+    if (len(constants) != 4 or set(packet(table["records"])) != {"xsshpacketview"} or
+            set(packet(table["callbacks"])) != {"xsshpaddingproc"}):
+        raise ValueError("review the XSSH packet inventory")
+    decl = 'export extern "XL6SshPadding*" class Padding @header("xlang_xssh_packet.h") @lifetime("callback")'
+    required = [*(f"export const c_uint {key} = {value}" for key, value in constants.items()), decl,
+                "native point handle", 'extern "Size" @c_field get size() as c_size',
+                'extern "Written" @c_field get written() as c_size',
+                *(f'extern "xl6SshPaddingWrite" @no_raise @c_span(0,"const void*","size_t") func write({kind} value) as bool'
+                  for kind in ("bytes", "Buffer")), "end",
+                'export extern "XL6SshPacketView" struct PacketView @header("xlang_xssh_packet.h")',
+                "c_uint Sequence", "c_uint PacketSize", "c_uchar PaddingSize", "WireRange Payload", "WireRange Padding",
+                "end", "export class Packet"]
+    mapping = {}
+    for suffix, attrs, signature in packet_api():
+        direct = suffix in ("PacketMeasure", "SecurePadding")
+        upstream = "xrtSsh" + suffix
+        symbol = upstream if direct else "xl6Ssh" + suffix
+        line = f'static extern "{symbol}" @header("xlang_xssh_packet.h") @no_raise {attrs} func {signature}'
+        mapping.setdefault(upstream, dict(owner="Packet", symbol=symbol, direct=direct, overloads=[]))["overloads"].append(line)
+        required.append(line)
+    required.append("end")
+    actual = [line.strip() for line in text.splitlines() if line.strip()]
+    if (actual[4:] != required[4:] or sorted(actual[:4]) != sorted(required[:4]) or
+            set(mapping) != set(packet(table["functions"]))):
+        raise ValueError("unexpected XSSH packet declaration")
+    # Check argument order, null tracking and complete initialization of
+    # temporary padding before it can become part of a native packet.
+    compact = " ".join(header.split())
+    checked = (
+        "if (length > output->Size - output->Written) return false;",
+        "if (length) memcpy(output->Data + output->Written, input, length); output->Written += length;",
+        "XL6SshPadding out = {data, count, 0}; return source->Call(&out, source->User) && out.Written == count;",
+        "uint32 Sequence, PacketSize; uint8 PaddingSize; XL6SshRange Payload, Padding;",
+        "xsshreader reader = {{data, length}, position};",
+        "xrtSshPacketRead(&reader, blockSize, limit, track ? &sequence : NULL, &packet);",
+        "*after = sequence; *next = reader.Position; if (code == XSSH_OK)",
+        "packet.Sequence, packet.PacketSize, packet.PaddingSize,",
+        "{(size_t)(packet.Payload.Data - (cbytes)data), packet.Payload.Size}",
+        "{(size_t)(packet.Padding.Data - (cbytes)data), packet.Padding.Size}",
+        "*value = (XL6SshPacketView){0};",
+        "XL6SshPaddingSource source = {callback, user};",
+        "xrtSshPacketWrite(&writer, payload, blockSize, track ? &sequence : NULL, "
+        "callback ? xl6SshPaddingInvoke : NULL, &source);",
+        "xrtSshPacketWriteSecure(&writer, payload, blockSize, track ? &sequence : NULL);",
+    )
+    if (any(compact.count(token) != 1 for token in checked) or
+            compact.count("xsshwriter writer = {data, capacity, size};") != 2 or
+            compact.count("*after = sequence; *next = writer.Size; return code;") != 2 or
+            sorted(re.findall(r"\b(xrt\w+)\(", header)) != sorted(k for k, v in mapping.items() if not v["direct"])):
+        raise ValueError("unexpected XSSH packet projection or callback")
+    return mapping, constants
+
+
 def language_mapping(table, manifest):
     if manifest != MANIFEST:
         raise ValueError("unexpected XSSH package manifest")
@@ -193,7 +282,8 @@ def language_mapping(table, manifest):
             set(adapters) != {r["symbol"] for r in mapping.values() if not r["direct"]} or
             set(mapping) != wire(table["functions"]).keys()):
         raise ValueError("incomplete or unexpected XSSH wire surface")
-    return mapping, constants
+    packets, other = packet_mapping(table)
+    return mapping | packets, constants | other
 
 
 MANIFEST = {
@@ -205,28 +295,28 @@ MANIFEST = {
     "artifact": {
         "kind": "source",
         "cSources": ["native/xssh.c"],
-        "xlSources": ["src/wire.xl"],
+        "xlSources": ["src/wire.xl", "src/packet.xl"],
         "includeDirs": ["include"],
         "xrtModules": [
-                "XRT_MODULE_CORE",
-                "XRT_MODULE_CODEC_BASE64",
-                "XRT_MODULE_CRYPTO_AES_GCM",
-                "XRT_MODULE_CRYPTO_ED25519_SIGN",
-                "XRT_MODULE_CRYPTO_ED25519_VERIFY",
-                "XRT_MODULE_CRYPTO_SHA1",
-                "XRT_MODULE_CRYPTO_SHA256",
-                "XRT_MODULE_CRYPTO_X25519",
-                "XRT_MODULE_CRYPTO_X25519_KEYPAIR",
-                "XRT_MODULE_FUTURE",
-                "XRT_MODULE_INT_MAP",
-                "XRT_MODULE_MEMORY_DEBUG",
-                "XRT_MODULE_NET_BUFFER",
-                "XRT_MODULE_NET_TCP",
-                "XRT_MODULE_NET_TCP_DIAL",
-                "XRT_MODULE_PEM",
-                "XRT_MODULE_RANDOM_SECURE",
-                "XRT_MODULE_SPIN",
-                "XRT_MODULE_UNICODE",
+            "XRT_MODULE_CORE",
+            "XRT_MODULE_CODEC_BASE64",
+            "XRT_MODULE_CRYPTO_AES_GCM",
+            "XRT_MODULE_CRYPTO_ED25519_SIGN",
+            "XRT_MODULE_CRYPTO_ED25519_VERIFY",
+            "XRT_MODULE_CRYPTO_SHA1",
+            "XRT_MODULE_CRYPTO_SHA256",
+            "XRT_MODULE_CRYPTO_X25519",
+            "XRT_MODULE_CRYPTO_X25519_KEYPAIR",
+            "XRT_MODULE_FUTURE",
+            "XRT_MODULE_INT_MAP",
+            "XRT_MODULE_MEMORY_DEBUG",
+            "XRT_MODULE_NET_BUFFER",
+            "XRT_MODULE_NET_TCP",
+            "XRT_MODULE_NET_TCP_DIAL",
+            "XRT_MODULE_PEM",
+            "XRT_MODULE_RANDOM_SECURE",
+            "XRT_MODULE_SPIN",
+            "XRT_MODULE_UNICODE",
         ]
     },
     "links": [],
@@ -288,7 +378,7 @@ def audit(xrt, sdk, out):
     unit = PACKAGE / "native/xssh.c"
     probe = out / "abi.c"
     write_text(probe, declaration_probe(probe_table(table), constants,
-               include='#include "../native/xssh.c"\n#include "xlang_xssh_wire.h"', api="XRT_API")
+               include='#include "../native/xssh.c"\n#include "xlang_xssh_packet.h"', api="XRT_API")
                + "TYPE(xsshcode, int); TYPE(uint8, unsigned char); TYPE(uint32, unsigned int);\n"
                + "SAME(sizeof(XL6SshRange), 2 * sizeof(size_t)); SAME(offsetof(XL6SshRange, Size), sizeof(size_t));\n")
     run([*flags, "-fsyntax-only", probe], out, env)
@@ -313,8 +403,8 @@ def audit(xrt, sdk, out):
                   codec=dict(exports=sorted(definitions - helpers), internal=sorted(helpers), resident=imports,
                              missing=[], objectSha256=sha256(obj)),
                   unmapped=sorted(table["functions"].keys() - mapping.keys()),
-                  mappedRecords=sorted(wire(table["records"])),
-                  mappedCallbacks=[], mappedCallbackFields=[])
+                  mappedRecords=sorted(wire(table["records"]) | packet(table["records"])),
+                  mappedCallbacks=sorted(packet(table["callbacks"])), mappedCallbackFields=[])
     write_text(out / "report.json", json.dumps(result, indent=2, sort_keys=True) + "\n")
     return result
 

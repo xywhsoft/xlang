@@ -1,0 +1,35 @@
+import "xssh" as s
+
+func main(...) as int
+    auto invalid, empty, zero = s.Packet.measure(1, 7)
+    assert invalid == s.XSSH_ERROR_ARGUMENT and empty == 0 and zero == 0
+    auto bad, a, b = s.Packet.measure(1, 256)
+    assert bad == s.XSSH_ERROR_ARGUMENT
+    auto overflow, c, d = s.Packet.measure(c_size(4294967295), 8)
+    assert overflow == s.XSSH_ERROR_OVERFLOW
+    auto excessive, e, f = s.Packet.measure(249, 255)
+    assert excessive == s.XSSH_ERROR_OVERFLOW
+    auto maximum, padding, length = s.Packet.measure(250, 255)
+    assert maximum == 0 and padding == 255 and length == 506
+    auto wire = b"\0\0\0\x0c\x08abc12345678"
+    auto out = Buffer(16)
+    assert out.append(wire)
+    for i in range(16)
+        assert out.resize(15 - i)
+        auto status, item, number, endAt = s.Packet.read(out, 0, 0, 47)
+        assert status == s.XSSH_NEED_MORE and number == 47 and endAt == 0
+        assert item.Sequence == 0 and item.Payload.Size == 0 and item.Padding.Offset == 0
+    end
+    auto tooLarge, first, seq1, p1 = s.Packet.read(wire, 8, 11, 7)
+    assert tooLarge == s.XSSH_ERROR_OVERFLOW and seq1 == 7 and p1 == 0
+    auto misaligned, second, seq2, p2 = s.Packet.read(wire, 10, 0, 7)
+    assert misaligned == s.XSSH_ERROR_PROTOCOL and seq2 == 7 and p2 == 0
+    auto malformed, third, seq3, p3 = s.Packet.read(b"\0\0\0\x0c\x01abc12345678", 8, 0, 7)
+    assert malformed == s.XSSH_ERROR_PROTOCOL and seq3 == 7 and p3 == 0
+    auto outside, fourth, seq4, p4 = s.Packet.read(wire, 8, 0, 7, 17)
+    assert outside == s.XSSH_ERROR_ARGUMENT and seq4 == 7 and p4 == 17
+    auto untracked, last, seq5, p5 = s.Packet.read(wire, 8, 12, 7, 0, false)
+    assert untracked == 0 and last.Sequence == 0 and seq5 == 7 and p5 == 16
+    println("xssh packet length, block, cursor, truncation and disabled sequence passed")
+    return 0
+end

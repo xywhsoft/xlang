@@ -63,3 +63,66 @@ int xsshSampleReference(size_t count, int scenario, SshSample* sample)
     sample->Reallocations -= before.Reallocations;
     return ok;
 }
+
+static bool copyPadding(void* output, size_t length, void* context)
+{
+    const xbytesview* source = context;
+    if (source->Size != length) return false;
+    memcpy(output, source->Data, length);
+    return true;
+}
+
+static bool rejectPadding(void* output, size_t length, void* context)
+{
+    (void)output;
+    (void)length;
+    (void)context;
+    return false;
+}
+
+int xsshPacketReference(size_t count, int scenario, SshSample* sample)
+{
+    static const unsigned char packet[16] = {0, 0, 0, 12, 8, 'a', 'b', 'c', '1', '2', '3', '4', '5', '6', '7', '8'};
+    unsigned char output[16];
+    memcpy(output, packet, sizeof(packet));
+    xbytesview payload = {packet + 5, 3}, padding = {packet + 8, 8};
+    SshSample before;
+    bool ok = true;
+    xsshSampleHeap(&before);
+    double start = xrtTimer();
+    for (size_t i = 0; i < count; ++i) {
+        uint32 sequence = 42;
+        if (scenario == 0) {
+            uint8 pad;
+            uint32 size;
+            ok = xrtSshPacketMeasure(3, 8, &pad, &size) == XSSH_OK && pad == 8 && size == 12;
+        } else if (scenario == 1 || scenario == 2) {
+            cbytes data = scenario == 1 ? packet : output;
+            xsshreader reader = {{data, 16}, 0};
+            xsshpacketview view;
+            ok = xrtSshPacketRead(&reader, 8, 0, &sequence, &view) == XSSH_OK &&
+                 view.Payload.Data == data + 5 && view.Padding.Size == 8 && sequence == 43 && reader.Position == 16;
+        } else if (scenario == 7) {
+            ok = xrtSshSecurePadding(output, sizeof(output), NULL);
+        } else {
+            xsshwriter writer = {output, sizeof(output), scenario == 5 ? 1u : 0u};
+            if (scenario == 8) {
+                ok = xrtSshPacketWriteSecure(&writer, payload, 8, &sequence) == XSSH_OK &&
+                     sequence == 43 && writer.Size == 16;
+            } else {
+                xsshcode status = xrtSshPacketWrite(&writer, payload, 8, scenario == 9 ? NULL : &sequence,
+                                                   scenario == 6 ? rejectPadding : copyPadding, &padding);
+                if (scenario == 5) ok = status == XSSH_ERROR_SPACE && sequence == 42 && writer.Size == 1;
+                else if (scenario == 6) ok = status == XSSH_ERROR_CALLBACK && sequence == 42 && writer.Size == 0;
+                else ok = status == XSSH_OK && sequence == (scenario == 9 ? 42u : 43u) && writer.Size == 16;
+            }
+        }
+        if (!ok) return 0;
+    }
+    double elapsed = xrtTimer() - start;
+    xsshSampleHeap(sample);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    return ok;
+}

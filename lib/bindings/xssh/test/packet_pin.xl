@@ -1,0 +1,22 @@
+import "xssh" as s
+
+func main(...) as int
+    auto out = Buffer(16)
+    assert out.resize(16)
+    auto data = b"abc"
+    auto prefix = b"12345678"
+    int denied = 0
+    auto status, seq, pos = s.Packet.write(out, data, 8, 7, func(s.Padding sink) as bool
+        try
+            if not out.resize(4096) then denied += 1 end
+        catch Error
+            denied += 1
+        end
+        return sink.write(prefix)
+    end)
+    assert status == 0 and seq == 8 and pos == 16 and denied == 1
+    assert out.toBytes() == b"\0\0\0\x0c\x08abc12345678"
+    assert out.resize(4096)
+    println("xssh packet output remains pinned through synchronous callback and releases after it")
+    return 0
+end

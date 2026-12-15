@@ -1,0 +1,19 @@
+import "xssh" as ssh
+
+func main(...) as int
+    // 用本机随机源生成填充。普通报文不提供加密或认证。
+    auto wire = Buffer(16)
+    assert wire.resize(16)
+    auto written, sent, size = ssh.Packet.writeSecure(wire, b"abc")
+    assert written == ssh.XSSH_OK and size == 16
+    auto full = wire.toBytes()
+
+    // 第一次读取只拿到前 15 字节。位置和序列号都留在起点。
+    assert wire.resize(15)
+    auto status, partial, number, cursor = ssh.Packet.read(wire)
+    assert status == ssh.XSSH_NEED_MORE and number == 0 and cursor == 0
+    auto code, packet, received, next = ssh.Packet.read(full, 0, 0, number, cursor)
+    assert code == ssh.XSSH_OK and received == sent
+    println(packet.Payload.Offset, packet.Payload.Size, next)
+    return 0
+end

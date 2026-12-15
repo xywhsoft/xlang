@@ -44,11 +44,11 @@ class WireMapping(unittest.TestCase):
 
     def test_inventory(self):
         mapping, constants = self.audit()
-        self.assertEqual(set(mapping), set(ssh.wire(self.table["functions"])))
-        self.assertEqual(len(mapping), 31)
-        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 42)
-        self.assertEqual(sum(row["direct"] for row in mapping.values()), 5)
-        self.assertEqual(len(constants), 12)
+        self.assertEqual(set(mapping), set(ssh.wire(self.table["functions"]) | ssh.packet(self.table["functions"])))
+        self.assertEqual(len(mapping), 36)
+        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 48)
+        self.assertEqual(sum(row["direct"] for row in mapping.values()), 7)
+        self.assertEqual(len(constants), 16)
         self.assertEqual(constants["XSSH_NEED_MORE"], 1)
 
     def test_duplicate_macro(self):
@@ -96,6 +96,33 @@ class WireMapping(unittest.TestCase):
         self.reject("src/wire.xl", "position=0", "position=1")
         self.reject("src/wire.xl", "WireWriter", "Writer")
 
+    def test_padding_abi(self):
+        for old, new in (('@lifetime("callback")', '@lifetime("owned")'),
+                         ('@c_sync_callback(4,-1,0', '@c_sync_callback(4,-1,1'),
+                         ('"last","xlang_xssh_packet.h"', '"first","xlang_xssh_packet.h"'),
+                         ("func(Padding) as bool", "func(Padding) as c_int"),
+                         ('@c_null(2,"void*")', '@c_null(2,"int*")'),
+                         ("c_uint PacketSize", "c_int PacketSize"),
+                         ("WireRange Padding", "c_size Padding"),
+                         ("trackSequence=true", "trackSequence=false"),
+                         ("35000", "35001")):
+            with self.subTest(field=old):
+                self.reject("src/packet.xl", old, new)
+
+    def test_packet_projection(self):
+        for old, new in (("length > output->Size - output->Written", "length > output->Size"),
+                         ("out.Written == count", "out.Written <= count"),
+                         ("out = {data, count, 0}", "out = {data, count, count}"),
+                         ("{callback, user}", "{callback, NULL}"),
+                         ("packet.Padding.Data -", "packet.Payload.Data -"),
+                         ("reader.Position", "position"),
+                         ("track ? &sequence : NULL", "&sequence"),
+                         ("writer.Size", "size"),
+                         ("blockSize, limit", "limit, blockSize"),
+                         ("xrtSshPacketWriteSecure(", "unknown(")):
+            with self.subTest(field=old):
+                self.reject("include/xlang_xssh_packet.h", old, new)
+
     def test_package(self):
         for key in self.manifest["artifact"]:
             changed = deepcopy(self.manifest)
@@ -107,7 +134,8 @@ class WireMapping(unittest.TestCase):
             with patch.object(ssh, "PACKAGE", self.package):
                 ssh.check_installed(target)
                 for entry in ("vendor/LICENSE", "vendor/xssh.h", "include/xlang_xssh_wire.h",
-                              "src/wire.xl", "examples/wire_roundtrip.xl", "README.md"):
+                              "src/wire.xl", "examples/wire_roundtrip.xl", "include/xlang_xssh_packet.h",
+                              "src/packet.xl", "examples/packet_padding.xl", "README.md"):
                     file = target / entry
                     data = file.read_bytes()
                     file.write_bytes(data + b"\n")
@@ -128,6 +156,13 @@ for index, (_, suffix, _, _) in enumerate(ssh.expected_api()):
                 if "static extern" in row][at]
         self.reject("src/wire.xl", line, "")
     setattr(WireMapping, f"test_overload_{index}", missing_overload)
+
+for index, _ in enumerate(ssh.packet_api()):
+    def missing_packet_method(self, at=index):
+        line = [row for row in (self.package / "src/packet.xl").read_text().splitlines()
+                if "static extern" in row][at]
+        self.reject("src/packet.xl", line, "")
+    setattr(WireMapping, f"test_packet_method_{index}", missing_packet_method)
 
 for symbol in re.findall(r"\b(xrtSsh\w+)\(", (ssh.PACKAGE / "include/xlang_xssh_wire.h").read_text()):
     setattr(WireMapping, f"test_call_{symbol}", wrong_symbol(symbol))

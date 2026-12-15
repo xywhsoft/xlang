@@ -1,4 +1,4 @@
-"""Run the original XRT SSH wire tests against a restored static or dynamic xssh package."""
+"""Run the original XRT SSH wire and packet tests against a restored static or dynamic xssh package."""
 
 import argparse
 import json
@@ -14,21 +14,26 @@ from snapshot_xrt_extlibs import read_blobs
 from stage_xjwt_dynamic import write_text
 
 
-CASES = {"wire": "xssh upstream wire checks passed"}
+CASES = {name: f"xssh upstream {name} checks passed" for name in ("wire", "packet", "packet_random")}
+
+
+def fixture(case):
+    section = "packet" if case == "packet_random" else case
+    return f"extlibs/xssh/tests/{section}/test_ssh_{case}.c"
 
 ENTRY = """import "xssh" as ssh
 extern "xsshTestRun" @no_raise func perform() as c_int
 func main(...) as int
     assert ssh.NameList.valid("a,b")
     assert perform() == 0
-    println("xssh upstream wire checks passed")
+    println("xssh upstream @CASE@ checks passed")
     return 0
 end
 """
 
 PROBE = """#include "xlang_xssh.h"
 #define main xsshTestRun
-#include "extlibs/xssh/tests/@CASE@/test_ssh_@CASE@.c"
+#include "@FIXTURE@"
 #undef main
 """
 
@@ -40,7 +45,7 @@ def check(xl, xrt, out):
     out.mkdir(parents=True)
     table = lock_inputs(xrt, out)
     directory = "extlibs/xssh/tests"
-    files = ["tests/test.h", f"{directory}/test.h", *(f"{directory}/{name}/test_ssh_{name}.c" for name in CASES)]
+    files = ["tests/test.h", f"{directory}/test.h", *(fixture(name) for name in CASES)]
     source = out / "upstream"
     for path, data in read_blobs(xrt, table["revision"], files).items():
         target = source / path
@@ -55,8 +60,8 @@ def check(xl, xrt, out):
             folder = out / case / mode
             folder.mkdir(parents=True)
             entry, peer = folder / "consumer.xl", folder / "probe.c"
-            write_text(entry, ENTRY)
-            probe = PROBE.replace("@CASE@", case)
+            write_text(entry, ENTRY.replace("@CASE@", case))
+            probe = PROBE.replace("@FIXTURE@", fixture(case))
             write_text(peer, probe)
             args = [entry, peer, "--inc-path", package / "include", "--inc-path", package / "vendor",
                     "--inc-path", source, "--native-linkage", mode]
@@ -68,7 +73,7 @@ def check(xl, xrt, out):
             paths = {Path(r["path"]).resolve(): r["sha256"] for r in report["files"]}
             required = [entry, peer, providers[mode], package / "vendor/xssh.h", package / "include/xlang_xssh.h",
                         source / "tests/test.h", source / f"{directory}/test.h",
-                        source / f"{directory}/{case}/test_ssh_{case}.c"]
+                        source / fixture(case)]
             if (not report["complete"] or report.get("XLANG_PACKAGE_PATH")
                     or report["artifact"]["sha256"] != sha256(image)
                     or any(paths.get(path) != sha256(path) for path in required)):

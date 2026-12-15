@@ -1,0 +1,81 @@
+import "xssh" as s
+
+extern "SshSample" struct Sample @header("reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xsshSampleHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xsshPacketReference" @header("reference.h") @no_raise @c_output(2,1) func reference(c_size count, c_int scenario) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func measure(bool native, int count, c_int scenario)
+    if native then
+        auto sample = reference(c_size(count), scenario)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    auto packet = b"\0\0\0\x0c\x08abc12345678"
+    auto data = b"abc"
+    auto fill = b"12345678"
+    auto accept = func(s.Padding sink) as bool
+        return sink.write(fill)
+    end
+    auto denied = func(s.Padding sink) as bool
+        return false
+    end
+    auto out = Buffer(packet)
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 0 then
+            auto status, padding, length = s.Packet.measure(3, 8)
+            assert status == 0 and padding == 8 and length == 12
+        elseif scenario == 1 then
+            auto status, value, seq, pos = s.Packet.read(packet, 8, 0, 42)
+            assert status == 0 and value.Payload.Offset == 5 and value.Padding.Size == 8 and seq == 43 and pos == 16
+        elseif scenario == 2 then
+            auto status, value, seq, pos = s.Packet.read(out, 8, 0, 42)
+            assert status == 0 and value.Payload.Offset == 5 and value.Padding.Size == 8 and seq == 43 and pos == 16
+        elseif scenario == 3 then
+            auto status, seq, pos = s.Packet.write(out, data, 8, 42, accept)
+            assert status == 0 and seq == 43 and pos == 16
+        elseif scenario == 4 then
+            auto status, seq, pos = s.Packet.write(out, data, 8, 42, func(s.Padding sink) as bool
+                return sink.write(fill)
+            end)
+            assert status == 0 and seq == 43 and pos == 16
+        elseif scenario == 5 then
+            auto status, seq, pos = s.Packet.write(out, data, 8, 42, accept, 1)
+            assert status == s.XSSH_ERROR_SPACE and seq == 42 and pos == 1
+        elseif scenario == 6 then
+            auto status, seq, pos = s.Packet.write(out, data, 8, 42, denied)
+            assert status == s.XSSH_ERROR_CALLBACK and seq == 42 and pos == 0
+        elseif scenario == 7 then
+            assert s.Packet.securePadding(out)
+        elseif scenario == 8 then
+            auto status, seq, pos = s.Packet.writeSecure(out, data, 8, 42)
+            assert status == 0 and seq == 43 and pos == 16
+        else
+            auto status, seq, pos = s.Packet.write(out, data, 8, 42, accept, 0, false)
+            assert status == 0 and seq == 42 and pos == 16
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    int count = int(args[2])
+    assert count > 0 and count <= 100000
+    auto name = args[3]
+    assert name == "measure" or name == "read" or name == "buffer" or name == "callback" or name == "closure" or name == "short" or name == "reject" or name == "random" or name == "secure" or name == "disabled"
+    auto mode = c_int((name == "measure" ? 0 : (name == "read" ? 1 : (name == "buffer" ? 2 : (name == "callback" ? 3 : (name == "closure" ? 4 : (name == "short" ? 5 : (name == "reject" ? 6 : (name == "random" ? 7 : (name == "secure" ? 8 : 9))))))))))
+    measure(args[1] == "c", 1, mode)
+    measure(args[1] == "c", count, mode)
+    return 0
+end

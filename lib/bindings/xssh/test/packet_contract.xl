@@ -1,0 +1,20 @@
+import "xssh" as s
+
+func main(...) as int
+    auto code, padding, size = s.Packet.measure(3)
+    assert code == 0 and padding == 8 and size == 12
+    auto out = Buffer(16)
+    assert out.resize(16)
+    auto status, after, written = s.Packet.write(out, b"abc", 8, 42, func(s.Padding sink) as bool
+        assert sink.size == 8 and sink.written == 0
+        return sink.write(b"12345678")
+    end)
+    assert status == 0 and after == 43 and written == 16
+    assert out.toBytes() == b"\0\0\0\x0c\x08abc12345678"
+    auto ok, packet, number, position = s.Packet.read(out, 8, 0, 42)
+    assert ok == 0 and packet.Sequence == 42 and packet.PacketSize == 12 and packet.PaddingSize == 8
+    assert packet.Payload.Offset == 5 and packet.Payload.Size == 3 and number == 43
+    assert packet.Padding.Offset == 8 and packet.Padding.Size == 8 and position == 16
+    println("xssh plain packet golden, byte ranges and sequence passed")
+    return 0
+end

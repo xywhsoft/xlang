@@ -1,0 +1,24 @@
+import "xssh" as s
+
+func main(...) as int
+    auto out = Buffer(32)
+    assert out.resize(32)
+    assert s.Packet.securePadding(out)
+    auto code, seq, size = s.Packet.writeSecure(out, b"abc", 8, c_uint(4294967295))
+    assert code == 0 and seq == 0 and size == 16
+    auto done, second, total = s.Packet.writeSecure(out, b"", 8, seq, size)
+    assert done == 0 and second == 1 and total == 32
+    auto stable = out.toBytes()
+    auto shortCode, same, kept = s.Packet.writeSecure(out, b"abc", 0, 10, 17)
+    assert shortCode == s.XSSH_ERROR_SPACE and same == 10 and kept == 17 and stable == out.toBytes()
+    auto firstCode, a, next, cursor = s.Packet.read(out, 8, 0, c_uint(4294967295))
+    assert firstCode == 0 and uint64(a.Sequence) == uint64(4294967295) and next == 0 and cursor == 16
+    assert a.Payload.Size == 3 and a.Padding.Size == 8
+    auto lastCode, b, endSeq, endAt = s.Packet.read(stable, 0, 0, next, cursor)
+    assert lastCode == 0 and b.Sequence == 0 and endSeq == second and endAt == total
+    assert b.Payload.Offset == 21 and b.Payload.Size == 0 and b.Padding.Size == 11
+    auto plain, untracked, after = s.Packet.writeSecure(out, b"abc", 0, 10, 0, false)
+    assert plain == 0 and untracked == 10 and after == 16
+    println("xssh packet system padding, concatenation and wraparound passed")
+    return 0
+end

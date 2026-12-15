@@ -1,0 +1,10 @@
+import "xssh" as ssh
+
+func main(...) as int
+    // 负载有三个字节。默认按八字节对齐。
+    auto code, padding, length = ssh.Packet.measure(3)
+    assert code == ssh.XSSH_OK
+    // 原生 packet_length 字段自身占四字节，计算线路长度时要加上。
+    println(padding, length, c_size(length) + 4)
+    return 0
+end
