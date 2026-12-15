@@ -73,17 +73,18 @@ static int xl6IrCgenEmitRuntimePrelude(
     }
     if(xl6IrCgenHasNativeGraph(module) && (needs->needsAsyncMachineRuntime || needs->needsAsyncTaskRuntime))
         xl6OutputPuts("#undef xlir_async_frame_allocate\n#define xlir_async_frame_allocate xl6ContinuationFrameAllocateGraphV1\n",out);
-    /* One closed declaration surface for shared string support. Prelude
-     * adapters may use it before the definitions emitted in runtime support. */
+    /* Prelude adapters may call these before runtime support defines them.
+     * Keep both declarations and definitions static inline so TCC can
+     * omit unreferenced string operations from the linked program. */
     if (needs->needsStringRuntime)
         xl6OutputPuts(
-            "static xlir_string xlir_string_from_utf8(const char*, size_t);\n"
-            "static xlir_string xlir_string_copy(xlir_string);\n"
-            "static xlir_string xlir_string_from_cstr(const char*);\n"
-            "static xlir_string xlir_string_take_cstr(char*);\n"
-            "static xlir_string xlir_string_take_known(char*, size_t);\n"
-            "static const char* xlir_string_cstr(xlir_string);\n"
-            "static void xlir_string_drop(xlir_string);\n", out);
+            "static inline xlir_string xlir_string_from_utf8(const char*, size_t);\n"
+            "static inline xlir_string xlir_string_copy(xlir_string);\n"
+            "static inline xlir_string xlir_string_from_cstr(const char*);\n"
+            "static inline xlir_string xlir_string_take_cstr(char*);\n"
+            "static inline xlir_string xlir_string_take_known(char*, size_t);\n"
+            "static inline const char* xlir_string_cstr(xlir_string);\n"
+            "static inline void xlir_string_drop(xlir_string);\n", out);
     if (needs->needsNullableStringCompare)
         xl6OutputPuts(
             "static bool xlir_nullable_string_equal(xlir_string left, xlir_string right)\n"

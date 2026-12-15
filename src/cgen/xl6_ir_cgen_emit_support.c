@@ -34,21 +34,21 @@ static int xl6IrCgenEmitRuntimeSupport(
             "extern char* xrtStrDup(const char*);\n"
             "extern char* xrtStrDupN(const char*, size_t);\n"
             "extern void xrtFree(void*);\n"
-            "static xlir_string xlir_string_from_utf8(const char* data, size_t size)\n"
+            "static inline xlir_string xlir_string_from_utf8(const char* data, size_t size)\n"
             "{ xlir_string value = { xrtStrDupN(data, size), size }; if (value.Data == NULL) value.Size = 0; return value; }\n"
-            "static xlir_string xlir_string_copy(xlir_string source)\n"
+            "static inline xlir_string xlir_string_copy(xlir_string source)\n"
             "{ return source.Data != NULL ? xlir_string_from_utf8(source.Data, source.Size) : (xlir_string){0}; }\n"
-            "static xlir_string xlir_string_from_cstr(const char* source)\n"
+            "static inline xlir_string xlir_string_from_cstr(const char* source)\n"
             "{ return source != NULL ? xlir_string_from_utf8(source, strlen(source)) : (xlir_string){0}; }\n"
-            "static xlir_string xlir_string_take_cstr(char* source)\n"
+            "static inline xlir_string xlir_string_take_cstr(char* source)\n"
             "{ return source != NULL ? (xlir_string){ source, strlen(source) } : (xlir_string){0}; }\n"
-            "static xlir_string xlir_string_take_known(char* source, size_t size)\n"
+            "static inline xlir_string xlir_string_take_known(char* source, size_t size)\n"
             "{ return source != NULL ? (xlir_string){ source, size } : (xlir_string){0}; }\n"
-            "static const char* xlir_string_cstr(xlir_string source)\n"
+            "static inline const char* xlir_string_cstr(xlir_string source)\n"
             "{ if (source.Data == NULL) { if (!source.Size) return \"\"; xrtSetErrorKind(XERR_ARGUMENT); return NULL; }\n"
             "  if (memchr(source.Data, 0, source.Size) != NULL) { xrtSetErrorKind(XERR_VALUE); return NULL; }\n"
             "  return source.Data; }\n"
-            "static void xlir_string_drop(xlir_string value)\n"
+            "static inline void xlir_string_drop(xlir_string value)\n"
             "{ xrtFree((void*)value.Data); }\n", out);
         xl6OutputPuts("\n", out);
     }
@@ -57,7 +57,7 @@ static int xl6IrCgenEmitRuntimeSupport(
         if ( needs->needsStringViewOperations )
             xl6OutputPuts("extern char* xrtStrConcat(xlir_string_view, xlir_string_view);\n"
                           "extern bool xrtStrEqual(xlir_string_view, xlir_string_view);\n"
-                          "static xlir_string xlir_string_concat(xlir_string left, xlir_string right)\n"
+                          "static inline xlir_string xlir_string_concat(xlir_string left, xlir_string right)\n"
                           "{\n"
                           "    char* data; size_t size;\n"
                           "    if (left.Size > SIZE_MAX - right.Size) { xrtSetErrorKind(XERR_RANGE); return (xlir_string){0}; }\n"
@@ -72,7 +72,7 @@ static int xl6IrCgenEmitRuntimeSupport(
             xl6OutputPuts("extern size_t xrtUtf8Count(xlir_string_view);\n", out);
         if ( needs->needsStringUtf8AtOperation )
             xl6OutputPuts("extern bool xrtUtf8Range(xlir_string_view, int64_t, int64_t, xlir_string_view*);\n"
-                          "static xlir_string xlir_string_utf8_at(xlir_string text, int64_t index)\n"
+                          "static inline xlir_string xlir_string_utf8_at(xlir_string text, int64_t index)\n"
                           "{ xlir_string_view part = {0}; return xrtUtf8Range(text, index, INT64_C(1), &part)\n"
                           "    ? xlir_string_from_utf8(part.Data, part.Size) : (xlir_string){0}; }\n", out);
         if ( needs->needsStringContainsOperation )
@@ -99,13 +99,13 @@ static int xl6IrCgenEmitRuntimeSupport(
             , out);
     if ( needs->needsStringScalarRuntime )
         xl6OutputPuts(
-            "static xlir_string xlir_char_to_string(uint32_t scalar)\n"
+            "static inline xlir_string xlir_char_to_string(uint32_t scalar)\n"
             "{\n"
             "    char encoded[4]; size_t size = xrtUtf8Encode((uint32)scalar, encoded);\n"
             "    if (size == 0) { xrtSetErrorKind(XERR_VALUE); return (xlir_string){0}; }\n"
             "    return xlir_string_from_utf8(encoded, size);\n"
             "}\n"
-            "static bool xlir_string_scalar_at(xlir_string text, int64_t index, uint32_t* scalar)\n"
+            "static inline bool xlir_string_scalar_at(xlir_string text, int64_t index, uint32_t* scalar)\n"
             "{\n"
             "    xstrview view; size_t count; size_t resolved; uint32 value;\n"
             "    if (text.Data == NULL || scalar == NULL) { xrtSetErrorKind(XERR_ARGUMENT); return false; }\n"
@@ -115,7 +115,7 @@ static int xl6IrCgenEmitRuntimeSupport(
             "    if (!xrtUtf8At(view, resolved, &value)) { xrtSetErrorKind(XERR_VALUE); return false; }\n"
             "    *scalar = (uint32_t)value; return true;\n"
             "}\n"
-            "static xlir_string xlir_string_scalar_set_copy(xlir_string text, int64_t index, uint32_t scalar)\n"
+            "static inline xlir_string xlir_string_scalar_set_copy(xlir_string text, int64_t index, uint32_t scalar)\n"
             "{\n"
             "    xstrview view; size_t count; size_t resolved; size_t start; size_t end;\n"
             "    size_t encodedSize; size_t removed; size_t newSize; char encoded[4]; char* result;\n"
@@ -141,13 +141,13 @@ static int xl6IrCgenEmitRuntimeSupport(
             "    if (end != view.Size) memcpy(result + start + encodedSize, view.Data + end, view.Size - end);\n"
             "    result[newSize] = '\\0'; return (xlir_string){result, newSize};\n"
             "}\n"
-            "static xlir_string xlir_string_concat_char_right(xlir_string text, uint32_t scalar)\n"
+            "static inline xlir_string xlir_string_concat_char_right(xlir_string text, uint32_t scalar)\n"
             "{\n"
             "    char encoded[4]; size_t size = xrtUtf8Encode((uint32)scalar, encoded);\n"
             "    if (text.Data == NULL || size == 0 || text.Size > SIZE_MAX - size) { xrtSetErrorKind(XERR_VALUE); return (xlir_string){0}; }\n"
             "    return xlir_string_take_known(xrtStrConcat(text, (xstrview){ encoded, size }), text.Size + size);\n"
             "}\n"
-            "static xlir_string xlir_string_concat_char_left(uint32_t scalar, xlir_string text)\n"
+            "static inline xlir_string xlir_string_concat_char_left(uint32_t scalar, xlir_string text)\n"
             "{\n"
             "    char encoded[4]; size_t size = xrtUtf8Encode((uint32)scalar, encoded);\n"
             "    if (text.Data == NULL || size == 0 || text.Size > SIZE_MAX - size) { xrtSetErrorKind(XERR_VALUE); return (xlir_string){0}; }\n"
