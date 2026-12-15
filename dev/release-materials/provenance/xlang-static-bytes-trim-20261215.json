@@ -1,0 +1,242 @@
+{
+  "date": "2026-12-15",
+  "platform": "Windows x64",
+  "scope": "Standalone TCC programs built from source with isolated compiler drivers. The release tree and public ABI were unchanged.",
+  "base": "6f5dca54e382e3d67aa1df923f2dc488144f99df",
+  "commits": {
+    "digestSnapshots": "5b13246fe8dd00e53c34a958167da8a573833e2e",
+    "byteHelpers": "d831692cba8a625f63f06220f3b7b2d8156dd654",
+    "stringHelpers": "d5504e209ebc210574d5fd4ff8d5b38c8468f918",
+    "discardBytes": "dbe17fe273feda4b3de8b28ee8597a456673adfa"
+  },
+  "comparison": [
+    "Both builds used the same 177 source cases and expected outputs from tools/check_xrt_product_trim.ps1 at the final revision. The baseline skipped new module and generated C assertions. The final build ran all assertions. The final tree includes concurrent i64 loop work. Per-stage pairs also isolated each size change.",
+    "Measure each PE file on disk and the virtual size of its .text section. Run gcc -E -dM on each emitted xl6_xrt_impl.c with the matching include tree and check XRT_FEATURE_VALUE after preprocessing. File alignment, embedded source paths and output filenames can affect PE byte counts.",
+    "Inline helper declarations let TCC omit unused functions. Private digest results still allocate and copy the digest once, then wipe stack storage. An unused result still executes the operation and the normal temporary cleanup."
+  ],
+  "casesBlob": "72dd3d11875cecf7f75e1e22dfa1570827d04e71",
+  "cases": 177,
+  "executedSuccessfully": {
+    "before": 177,
+    "after": 177
+  },
+  "peBytes": {
+    "smaller": 162,
+    "unchanged": 15,
+    "larger": 0
+  },
+  "textBytes": {
+    "smaller": 165,
+    "unchanged": 12,
+    "larger": 0
+  },
+  "xrtFeatureValue": {
+    "before": 14,
+    "after": 12,
+    "forbiddenByCase": 157,
+    "unexpected": 0,
+    "removedModules": {
+      "digest_stream_final": [
+        "XRT_MODULE_VALUE",
+        "XRT_MODULE_VALUE_GRAPH"
+      ],
+      "discard_private_bytes": [
+        "XRT_MODULE_MUTEX",
+        "XRT_MODULE_VALUE",
+        "XRT_MODULE_VALUE_COLLECTION",
+        "XRT_MODULE_VALUE_CONTAINER",
+        "XRT_MODULE_VALUE_GRAPH"
+      ]
+    },
+    "stillEnabled": [
+      "chacha20_without_buffer",
+      "checked_bytes",
+      "class_lifetime",
+      "crypto_buffer_hex_mixed",
+      "crypto_byte_pairs_mixed",
+      "digest_stream_mixed",
+      "hmac_buffer_digest_mixed",
+      "hmac_digest_mixed",
+      "nullable_bytes_cast",
+      "regex_presence_worker_private",
+      "typed_set",
+      "var_number_text"
+    ]
+  },
+  "measurementColumns": [
+    "PE bytes",
+    ".text virtual bytes",
+    "XRT_FEATURE_VALUE"
+  ],
+  "products": {
+    "digest_stream_final": {
+      "before": [
+        545280,
+        505749,
+        true
+      ],
+      "after": [
+        318976,
+        293237,
+        false
+      ]
+    },
+    "discard_private_bytes": {
+      "before": [
+        540160,
+        498516,
+        true
+      ],
+      "after": [
+        230912,
+        205873,
+        false
+      ]
+    },
+    "digest_stream_mixed": {
+      "before": [
+        552960,
+        512980,
+        true
+      ],
+      "after": [
+        551936,
+        511956,
+        true
+      ]
+    },
+    "guarded_sequences": {
+      "before": [
+        189952,
+        168645,
+        false
+      ],
+      "after": [
+        186880,
+        165573,
+        false
+      ]
+    },
+    "checked_bytes": {
+      "before": [
+        359424,
+        327333,
+        true
+      ],
+      "after": [
+        357888,
+        325685,
+        true
+      ]
+    },
+    "nullable_bytes_cast": {
+      "before": [
+        370176,
+        337557,
+        true
+      ],
+      "after": [
+        368640,
+        336117,
+        true
+      ]
+    },
+    "chacha20_without_buffer": {
+      "before": [
+        436224,
+        401460,
+        true
+      ],
+      "after": [
+        433664,
+        398852,
+        true
+      ]
+    },
+    "regex_presence_worker_private": {
+      "before": [
+        972288,
+        862980,
+        true
+      ],
+      "after": [
+        971776,
+        862340,
+        true
+      ]
+    }
+  },
+  "pairedProbes": {
+    "println(\"Hello, world!\")": {
+      "before": [
+        148992,
+        129973,
+        false
+      ],
+      "after": [
+        148480,
+        129189,
+        false
+      ]
+    },
+    "SHA-256 stream after update(\"abc\"), print final().length": {
+      "before": [
+        370176,
+        336469,
+        true
+      ],
+      "after": [
+        165376,
+        144261,
+        false
+      ]
+    },
+    "Discard a fresh SHA-256 snapshot, then print hex()": {
+      "before": [
+        362496,
+        330037,
+        true
+      ],
+      "after": [
+        158208,
+        138517,
+        false
+      ]
+    },
+    "Discard readExact(2) and verify cursor and remaining bytes": {
+      "before": [
+        380416,
+        345718,
+        true
+      ],
+      "after": [
+        186368,
+        163967,
+        false
+      ]
+    },
+    "Read one SHA-256 snapshot and mutate the next": {
+      "before": [
+        378368,
+        345141,
+        true
+      ],
+      "after": [
+        377856,
+        344965,
+        true
+      ]
+    }
+  },
+  "additionalChecks": [
+    "121 digest snapshot AOT and JIT pairs, including 93 that dropped XRT_FEATURE_VALUE. All ten digest and HMAC stream variants were covered.",
+    "10 managed byte operation pairs plus 26 integration pairs. String helper changes passed 34 integration pairs, including the native string test support.",
+    "35 discard AOT and JIT pairs. 28 dropped XRT_FEATURE_VALUE and seven controls kept identical generated C. 13 integration pairs included I/O allocation failure handling.",
+    "Windows and Linux embedded hosts checked allocation failure at every prefix, memory balance, thread affinity, snapshot lifetime and range errors. 16 Windows test DLL exports matched. No release rebuild or distribution."
+  ],
+  "followUp": [
+    "ChaCha20 still boxes the three byte inputs and its output. The existing span variants return xvalue*. A private result needs all three borrows anchored through argument evaluation, shared counter and size checks, secure failure cleanup, and managed fallbacks.",
+    "The regex worker emits no direct xrtValue calls but retains runtime callable and future modules. Audit asynchronous execution independently of the private regex match.",
+    "Keep shared, writable, escaping and dynamic values on their existing ABI unless lifetime and error equivalence can be proved."
+  ]
+}
