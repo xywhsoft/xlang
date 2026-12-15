@@ -23,6 +23,7 @@ CONTRACTS = {"content_contract": "xmail content passed",
              "stream_contract": "xmail builder, multipart round trip and incremental dot stream passed",
              "stream_failures": "xmail stream callback errors, retry, reentry and close passed",
              "stream_allocations": "xmail stream callback allocation recovery passed"}
+NATIVE_CONTROLS = {"write_controls": ("write_peer.c", "mail native write controls passed")}
 EXAMPLES = {"compose_header": "Weekly report",
             "encode_attachment": "attachment bytes 4 encoded bytes 10",
             "convert_body": "café",
@@ -62,7 +63,7 @@ def main():
         if not args.source:
             check_installed(args.xl.resolve().parent / "extlibs/xmail")
         verify(args.xl.resolve(), args.out.resolve(), args.source, args.timeout, source_root=BINDINGS / "xmail",
-               peers=("xmail",), contracts=CONTRACTS, examples=EXAMPLES)
+               peers=("xmail",), contracts=CONTRACTS, examples=EXAMPLES, native_controls=NATIVE_CONTROLS)
     except (OSError, ValueError, KeyError, RuntimeError, subprocess.TimeoutExpired) as error:
         parser.exit(1, f"xmail verification failed: {error}\n")
     print(args.out / "report.json")

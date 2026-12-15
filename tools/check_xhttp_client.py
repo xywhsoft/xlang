@@ -41,7 +41,7 @@ EXAMPLES = {"get_over_loopback": "200 hello", "cancel_pending_request": "request
 
 
 def verify(xl, out, source_package, timeout, *, source_root=PACKAGE, peers=None, contracts=None, examples=None,
-           check_binding=True):
+           check_binding=True, native_controls=None):
     name = source_root.name
     peers = PEERS if peers is None else peers
     contracts = CONTRACTS if contracts is None else contracts
@@ -55,6 +55,11 @@ def verify(xl, out, source_package, timeout, *, source_root=PACKAGE, peers=None,
     providers = {} if source_package else {peer: artifacts(package.parent / peer) for peer in peers}
     cases = {case: (source_root / "test" / f"{case}.xl", [], expected) for case, expected in contracts.items()}
     cases.update({case: (package / "examples" / f"{case}.xl", [], expected) for case, expected in examples.items()})
+    for case, (peer, expected) in (native_controls or {}).items():
+        if case in cases or case == "native_binding_contract":
+            raise ValueError(f"duplicate control {case}")
+        cases[case] = (source_root / "test" / f"{case}.xl",
+                       [source_root / "test" / peer, "--inc-path", package / "include"], expected)
     if not source_package and check_binding:
         helper = [source_root / "test/native_peer.c", "--inc-path", package / "include"]
         cases["native_binding_contract"] = (source_root / "test/native_binding_contract.xl", helper,
@@ -71,12 +76,13 @@ def verify(xl, out, source_package, timeout, *, source_root=PACKAGE, peers=None,
     for name, (source, helpers, expected) in cases.items():
         case = {"jit": {}, "standalone": {}}
         report["cases"][name] = case
-        jit = ("source",) if source_package else ("auto", "dynamic") if helpers else ("auto", "dynamic", "static")
+        binding_check = name == "native_binding_contract" and check_binding
+        jit = ("source",) if source_package else ("auto", "dynamic") if binding_check else ("auto", "dynamic", "static")
         for mode in jit:
             linkage = [] if mode == "source" else ["--native-linkage", mode]
             case["jit"][mode] = execute([xl, "run", source, *helpers, *linkage], out, compile_env, expected)
 
-        modes = ("source",) if source_package else ("dynamic",) if helpers else ("auto", "dynamic", "static")
+        modes = ("source",) if source_package else ("dynamic",) if binding_check else ("auto", "dynamic", "static")
         for mode in modes:
             target = out / name / mode
             target.mkdir(parents=True)
@@ -88,6 +94,8 @@ def verify(xl, out, source_package, timeout, *, source_root=PACKAGE, peers=None,
             recorded = {Path(row["path"]).resolve(): row.get("sha256", "").lower() for row in proof["files"]}
             if not proof["complete"] or (not source_package and proof.get("XLANG_PACKAGE_PATH")):
                 raise ValueError(f"{name} {mode} has incomplete or overridden compiler inputs")
+            if helpers and any(recorded.get(p.resolve()) != sha256(p) for p in (source, helpers[0])):
+                raise ValueError(f"{name} {mode} has missing or stale control inputs")
             if source_package:
                 expected_source = {source_root / path for path in (
                     "xlang.package.json", f"native/{source_root.name.replace('-', '_')}.c", f"vendor/{source_root.name}.h")}

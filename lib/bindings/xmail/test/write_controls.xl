@@ -1,0 +1,9 @@
+import "xmail" as mail
+extern "mailWriteMatrix" @no_raise func checkWrites() as bool
+
+func main(...) as int
+    assert mail.headerNameValid("Subject")
+    assert checkWrites()
+    println("mail native write controls passed")
+    return 0
+end

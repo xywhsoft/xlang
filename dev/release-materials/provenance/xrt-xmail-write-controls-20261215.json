@@ -1,0 +1,1803 @@
+{
+  "calls": {
+    "xrtMailAddressListWrite": {
+      "code": 0,
+      "domain": "xrt.mail",
+      "failure": "0",
+      "size": 25,
+      "trailingNul": true
+    },
+    "xrtMailAddressWrite": {
+      "code": 0,
+      "domain": "xrt.mail",
+      "failure": "0",
+      "size": 25,
+      "trailingNul": true
+    },
+    "xrtMailBase64DecodeWrite": {
+      "code": 2,
+      "domain": "xrt.core",
+      "failure": "0",
+      "size": 2,
+      "trailingNul": false
+    },
+    "xrtMailBase64Write": {
+      "code": 0,
+      "domain": "xrt.mail",
+      "failure": "0",
+      "size": 6,
+      "trailingNul": true
+    },
+    "xrtMailBoundaryWrite": {
+      "code": 0,
+      "domain": "xrt.mail",
+      "failure": "0",
+      "size": 44,
+      "trailingNul": true
+    },
+    "xrtMailCharsetToUtf8Write": {
+      "code": 0,
+      "domain": "xrt.mail",
+      "failure": "0",
+      "size": 4,
+      "trailingNul": true
+    },
+    "xrtMailCrlfWrite": {
+      "code": 0,
+      "domain": "xrt.mail",
+      "failure": "0",
+      "size": 4,
+      "trailingNul": true
+    },
+    "xrtMailDateWrite": {
+      "code": 0,
+      "domain": "xrt.mail",
+      "failure": "0",
+      "size": 31,
+      "trailingNul": true
+    },
+    "xrtMailDotDecodeWrite": {
+      "code": 0,
+      "domain": "xrt.mail",
+      "failure": "0",
+      "size": 4,
+      "trailingNul": false
+    },
+    "xrtMailDotWrite": {
+      "code": 0,
+      "domain": "xrt.mail",
+      "failure": "0",
+      "size": 8,
+      "trailingNul": false
+    },
+    "xrtMailHeaderUnfoldWrite": {
+      "code": 0,
+      "domain": "xrt.mail",
+      "failure": "0",
+      "size": 3,
+      "trailingNul": true
+    },
+    "xrtMailHeaderWrite": {
+      "code": 0,
+      "domain": "xrt.mail",
+      "failure": "0",
+      "size": 12,
+      "trailingNul": true
+    },
+    "xrtMailMessageBodyWrite": {
+      "code": 2,
+      "domain": "xrt.core",
+      "failure": "0",
+      "size": 2,
+      "trailingNul": false
+    },
+    "xrtMailMessageIdWrite": {
+      "code": 0,
+      "domain": "xrt.mail",
+      "failure": "0",
+      "size": 46,
+      "trailingNul": true
+    },
+    "xrtMailMultipartMarkWrite": {
+      "code": 0,
+      "domain": "xrt.mail",
+      "failure": "0",
+      "size": 12,
+      "trailingNul": true
+    },
+    "xrtMailParamDecodeWrite": {
+      "code": 0,
+      "domain": "xrt.mail",
+      "failure": "0",
+      "size": 9,
+      "trailingNul": true
+    },
+    "xrtMailParamFindWrite": {
+      "code": 0,
+      "domain": "xrt.mail",
+      "failure": "XMAIL_NEXT_ERROR",
+      "size": 9,
+      "trailingNul": true
+    },
+    "xrtMailParamWrite": {
+      "code": 0,
+      "domain": "xrt.mail",
+      "failure": "0",
+      "size": 15,
+      "trailingNul": true
+    },
+    "xrtMailQpDecodeWrite": {
+      "code": 0,
+      "domain": "xrt.mail",
+      "failure": "0",
+      "size": 2,
+      "trailingNul": false
+    },
+    "xrtMailQpWrite": {
+      "code": 0,
+      "domain": "xrt.mail",
+      "failure": "0",
+      "size": 4,
+      "trailingNul": true
+    },
+    "xrtMailWordDecodeWrite": {
+      "code": 0,
+      "domain": "xrt.mail",
+      "failure": "0",
+      "size": 1,
+      "trailingNul": true
+    },
+    "xrtMailWordEncodeWrite": {
+      "code": 0,
+      "domain": "xrt.mail",
+      "failure": "0",
+      "size": 1,
+      "trailingNul": true
+    }
+  },
+  "extra": [
+    "missing MIME parameter",
+    "empty Base64 encode and decode",
+    "binary body with embedded NUL",
+    "borrowed charset and language"
+  ],
+  "format": "xlang-xmail-write-controls-1",
+  "inputsSha256": {
+    "dev/extlibs/xrt-integration/declarations.json": "17db6898be077aa7a12ad91f4d4f50e7bf012a0890644c6dfb682097fe0f5d65",
+    "dev/extlibs/xrt-integration/upstream.json": "b558da179af144aae52b38ed90b6b89d8fafea982c4ec2673fe9e71a69ff886d",
+    "dev/extlibs/xrt-integration/xmail-transport-link-20261214/check.py": "b379aba83a7df447e464d115b0293108c5f73643e7200f2ffebea91f6cf3e46b",
+    "dev/extlibs/xrt-integration/xmail-transport-link-20261214/mailprobe/include/mail_probe.h": "66745d534d5f9c990a0126ecb82304acb8e58aaecc5e37d22903c7a0bbc117e3",
+    "dev/extlibs/xrt-integration/xmail-transport-link-20261214/mailprobe/src/check.xl": "2b79a461a6cea04631b210f039025776e269717e57f3517d4d29802da4793e4c",
+    "dev/extlibs/xrt-integration/xmail-transport-link-20261214/mailprobe/xlang.package.json": "6c512bfbd0099c71c7d2db9c8b8e71267127539e10ee0611f40d329e4681c418",
+    "dev/extlibs/xrt-integration/xmail-transport-link-20261214/main.xl": "dd6bbca6149bb60ca5c7adafd884bc979aa1f1acf961e29f96c9c94d3a5349e1",
+    "dev/extlibs/xrt-integration/xmail-write-output-20261214/check.py": "d7b53ce9179dab11c7779ce8b68bbb4f26b78c948abc13fd55c9244963c21cb8",
+    "dev/extlibs/xrt-integration/xmail-write-output-20261214/pair.xl": "53ef9e55f89edc02152cfe29de22187d3f9f788eb8b2eaf94b2ff4af620c810a",
+    "dev/extlibs/xrt-integration/xmail-write-output-20261214/probe.py": "aff257089d6653a7c2d4c2ee4a3ca34a673650e1a844b9f4ced9c06896e71334",
+    "dev/extlibs/xrt-integration/xmail-write-output-20261214/project.h": "d877457fcd56696cee988bf9e5376017ab9b7216d7a962b2e8cb17a6dc868551",
+    "dev/extlibs/xrt-integration/xmail-write-output-20261214/triple.xl": "eaa3dca5e2fc56e5c3134f5edea2e97213c2eee73d816a92fcc60cc6171e406f",
+    "lib/bindings/xmail/bench/compose.xl": "f49c5b0e8b60ed1100905f23740e611ef6ca5ca6d72c2131f6355c2349b1d67b",
+    "lib/bindings/xmail/bench/compose_reference.h": "49cd1803d4a03143e304d5ca189149bed31b901587aed530d16a83608406d32c",
+    "lib/bindings/xmail/bench/message.xl": "62d5630a99a41fe1076155fbfd71d0884660caea10ee7d7391a865f931f8257a",
+    "lib/bindings/xmail/bench/mime.xl": "d523c6373409c1597234cb6d9a986c76a300cf1228d1f52f328fd4ea6e153bd4",
+    "lib/bindings/xmail/bench/param.xl": "6fea7dac0a2ea51afe294f95593dac15277dc98b83d6564e1913544cc138ac8a",
+    "lib/bindings/xmail/bench/param_reference.h": "11d3c65d9ea35e46a5b6bd10f53719c5136d0e6e511ed799451ed63e844724c3",
+    "lib/bindings/xmail/bench/reference.c": "d3a16e62bf2101c800906c34f2c9c8ebc7772b265c96eade775bac57824a2bfb",
+    "lib/bindings/xmail/bench/reference.h": "17ef9c4b23a089fa547e19a14f2c1c11cfee73513d4e826fc26e3be0795098ee",
+    "lib/bindings/xmail/bench/stream.xl": "95d1d9a3a17f680ccc17263dd9a6b15e29c23e102400c3c41df3c405c0403174",
+    "lib/bindings/xmail/bench/stream_reference.h": "2cb3d62799a6a26ef1869e3b66bcebe12836e92c70c6ed7a814448363c5ac889",
+    "lib/bindings/xmail/bench/tree.xl": "caf718296367a4bbd732fafeedbbeeca4f5d2569c4855222169fcd312a56e29d",
+    "lib/bindings/xmail/bench/tree_reference.h": "c37e6f3721793ebbf1d8bdf025938e06866780033e442b3ff4bc6f96062cc7a0",
+    "lib/bindings/xmail/examples/build_message.xl": "c978203f902a08ddeb3d0a7504e3847f0489301e6f06755afe4c67119ffbda71",
+    "lib/bindings/xmail/examples/build_multipart.xl": "ae0a7df4eea0d90a22ac1dcb84cc8ece0709f3bab26d5917247b9ded14d17006",
+    "lib/bindings/xmail/examples/compose_attachment.xl": "9bac65f9a35bf8982ec71ea2b0d57038ab2e0ed134a2e551c7489ddd5a550774",
+    "lib/bindings/xmail/examples/compose_header.xl": "4c25352e34a56a61936bc41be92a64730254e086f5594036f77e7d86d36fb17f",
+    "lib/bindings/xmail/examples/compose_message.xl": "c5d6bcf2022015d7abe29695d2f30625328402d24b2a4178ae2afeaf4e98e564",
+    "lib/bindings/xmail/examples/convert_body.xl": "1f95f04513edfddb37c2ad552a693268409fc90d1cf67e80eae885b77cdc5bcc",
+    "lib/bindings/xmail/examples/encode_attachment.xl": "7329e754bae7bc49f2a9c619c80010af2ad534973548bf1f05c0d564a711346b",
+    "lib/bindings/xmail/examples/format_envelope.xl": "69b65d2514a24ad71b0818317c15575866ed536a525787204e37db83f3abd89b",
+    "lib/bindings/xmail/examples/limit_tree.xl": "47e468da12297b878714b7af8524dc57a8527344ee42a89f1e6cd55746c8381b",
+    "lib/bindings/xmail/examples/read_address_group.xl": "66bb343d7a18a1f42c5691502c20808ef7b0f7c124b63b64c13f5d390ae7120d",
+    "lib/bindings/xmail/examples/read_attachment.xl": "28fabc4be98cbc129f3f9dc5b579e4f00285c4a7665d3702f04959d8eba0450c",
+    "lib/bindings/xmail/examples/read_message.xl": "480d05798475f12206651b37c4882ea90384c566274a2c5dee5ab9099bd322f2",
+    "lib/bindings/xmail/examples/read_multipart.xl": "a5dc5090abb7c4aa3871cc47fc9cbeec90a9d9b4904366a108996a005fb4268f",
+    "lib/bindings/xmail/examples/read_parameter.xl": "b41d419f4affdfa41f8e93131f2bf5b6c69cbd7573a9c16f512e8dc800d30a3a",
+    "lib/bindings/xmail/examples/read_tree.xl": "c8b2aa9d0f3625ac453902141af81b04dabca1f0f278734fc84fe5bdb13e54ae",
+    "lib/bindings/xmail/examples/write_dot_stream.xl": "24d94399c7bb2d129738efda977be18aa11ebcc8b11f6d2afbfee9028bc35696",
+    "lib/bindings/xmail/hosted/bootstrap.c": "b753d506c3cc48f8463bfbd24bce5345dfff6cd1427f7450952d4c842e82d2c7",
+    "lib/bindings/xmail/hosted/bootstrap.xl": "b6af5fe2c1f0ef100109d96f070ef4fbf65cb680afb08e18d8ec515b5b31dc84",
+    "lib/bindings/xmail/hosted/contract.h": "7a8aa309583673d53e6f649ccad299ea65e2dd1442bda8df1aa9f78ac9338458",
+    "lib/bindings/xmail/hosted/provider.c": "e2ff030565f7810282af568884b3e0fd7824931d4f36c8579af8cb1f34d2ebb1",
+    "lib/bindings/xmail/hosted/static_bootstrap.c": "6f420ef4ab536573949b9718d7fed5cb7dd1eb1ce46a24d6aa639dfa84886bbf",
+    "lib/bindings/xmail/include/xlang_xmail.h": "601508b903d661d216dfdf9f388405984b007fe89347abed7534caf2152a9487",
+    "lib/bindings/xmail/include/xlang_xmail_compose.h": "7f89889d38e2ff25c79262e4dac1170726b198dacc1a746516bd06c14b376902",
+    "lib/bindings/xmail/include/xlang_xmail_fields.h": "13d455e8ac6a8c982ba0edbdd57b3fac84f59d4faa3150a9fef1b1eead65ad70",
+    "lib/bindings/xmail/include/xlang_xmail_message.h": "3b215429b34172df28771ff59c84dbcb3480df85268a2628cefc2c7d04ae2317",
+    "lib/bindings/xmail/include/xlang_xmail_stream.h": "71eb26c9de3bb294960d66f1bfe546c1fd045cea04c321784ad7ed99e2a80da7",
+    "lib/bindings/xmail/include/xlang_xmail_tree.h": "3305efc71a81e91b71e8328e51d8875c9760bf7584bc1976c68cd4943a2d9f67",
+    "lib/bindings/xmail/native/message.c": "e936b48ba5b0ec63796faa063b360427a669c6b69bc4a94992beb9c5a7594151",
+    "lib/bindings/xmail/native/stream.c": "a72c14d416a9204205f84bb72ef671235ed89948a29672dc0717dbfcbd629b52",
+    "lib/bindings/xmail/native/tree.c": "446987f0181bcaa67d2e47f00ca72775c86ea3b3f89fe3e7c201a1a066f4581d",
+    "lib/bindings/xmail/native/xmail.c": "e3366f55065290f3175c84b5c05894ee461ce4effe2c3809e727e5169513466f",
+    "lib/bindings/xmail/src/compose.xl": "f152dd18bcddf2957920de7d2ac99d7cec73c5db13098dae2d085ed3076465cf",
+    "lib/bindings/xmail/src/fields.xl": "97d3a466b001b432646f8f16f9c3bfa6898abb189ce2c55d20ebec4141acedcd",
+    "lib/bindings/xmail/src/mail.xl": "7ef3ad965f29ce33dfe2cb637d7f750706577ae693122d327784688051d97b87",
+    "lib/bindings/xmail/src/message.xl": "8544a5350b88d82ce7b9f3b7500786537fd6635dd138efefa7b4b82ab021fc20",
+    "lib/bindings/xmail/src/stream.xl": "65f0dc4a84fa7a1422fb174e5ba91e051540a898418a80bbfad4678a55954507",
+    "lib/bindings/xmail/src/tree.xl": "4518c4e862d0ca89bb8fc550c28aaad987ea1c4c932670d3fe092dac8cc04a91",
+    "lib/bindings/xmail/test/compose_allocations.xl": "3ecc89bce7e175f541da44010678f84b10d78cf4e7f891e24325da2d9f81adfe",
+    "lib/bindings/xmail/test/compose_contract.xl": "46f711220b445f3729bf31f8c31ca94093d8aa36d5acd3cff16d7034464e01aa",
+    "lib/bindings/xmail/test/compose_failures.xl": "158f3cff3445721e12b58ea3b280dbfb312ffeff11e044fdeeb530847fa34057",
+    "lib/bindings/xmail/test/content_contract.xl": "388a4f3b50f2f4a7ce8ef389cee263a61130e9603c31cb6cf39eb632a0960abc",
+    "lib/bindings/xmail/test/content_failures.xl": "28572477425fa4cc0efbcc0f48f5691c56131b6c78a812ea4680d047c8b7afa5",
+    "lib/bindings/xmail/test/fields_contract.xl": "182751bd2134efa5523257fb84c4053394916b7b8eddc1a3aef58fe6ac3e3859",
+    "lib/bindings/xmail/test/message_contract.xl": "f274ed1c855338de9630e3ae2505de1441979b91324fff13e88c9051e9cbada6",
+    "lib/bindings/xmail/test/message_failures.xl": "a53238c85ca3383d5138bc491e338e6d7f3fa5435fcf7bea7db7c72bb2684dbc",
+    "lib/bindings/xmail/test/native_binding_contract.xl": "5d6ae1d2778e4ee5b41f57596b557b9b7e17741ba916263e05536eea6b8a4d8b",
+    "lib/bindings/xmail/test/native_peer.c": "254e4d09a00f6a4b8a34768664e507222d8c1ae823b247e761fb2dcea0d9a0bd",
+    "lib/bindings/xmail/test/param_contract.xl": "02f0051555543d08d29df2b8b116614171acb10760d67ee4ed7c15bc74bab62f",
+    "lib/bindings/xmail/test/param_failures.xl": "4a064484560e35b5092d6c446c0ee69a9a24e4e798d9a591afaad9ed1dc5b811",
+    "lib/bindings/xmail/test/stream_allocations.xl": "c821a1d622b260ea80ff0b2f070e6c563467861701ef4cd3951a0510ae9791bc",
+    "lib/bindings/xmail/test/stream_contract.xl": "6f8394ec278058126becf0b30feb4b0dc811774e7b6f61b662d89f12deea7ce2",
+    "lib/bindings/xmail/test/stream_failures.xl": "7d4716b7d16365f7019b555a431de5e505a713391acc411be7fac997fe522e24",
+    "lib/bindings/xmail/test/tree_contract.xl": "fd5b065b8755b1ca5d3586808c6ce0475428154434d40e603f60256850a2ac9f",
+    "lib/bindings/xmail/test/tree_failures.xl": "fd19bbbd8ae7fa58ced8ef70eda86e64d8bcb9e1ed2356456b7a9a0165b1f70d",
+    "lib/bindings/xmail/test/write_controls.xl": "a0598ac08f20eaecab0572dfbaaf7e1d259eebeb23882c8ee5df210199a40eaf",
+    "lib/bindings/xmail/test/write_peer.c": "9e64b35d8aeaf228fc1a6511cd69fa16c200ebf1e06a1f3d7119bf8c441e7507",
+    "lib/bindings/xmail/vendor/.gitattributes": "7edfb98ce047e3845dcc9980e416c71f223095856ed5a439c0f108633535f9bd",
+    "lib/bindings/xmail/vendor/LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+    "lib/bindings/xmail/vendor/xmail.h": "17a1e00d74f3d811aa9493cac745fb6847494fec58f43b04b5315dbccde5d0e4",
+    "lib/bindings/xmail/xlang.package.json": "568ce22c654787771d944fcd0eebed1ab1324cb04892036707ae0375eedb2700",
+    "lib/bindings/xmqtt/hosted/win_stack_probe.S": "23130e615000925d6ecdc705cec5f1ba1cfb85d48f072b779b44707699a76070",
+    "src/runtime/xl6_host_xrt.h": "511285dda32f38c4e5937663929bec384094778338ee7fd11efa47fd42e4ea33",
+    "src/runtime/xl6_host_xrt_symbols.h": "9f48a4666c11d0fa0dab7a8a5f17f8aa61e86431086e3fd6add3a397c771bb12",
+    "tools/check_xhttp_client.py": "979a0c157a8fc4dcaff88c2943660e9fe63a7a582878e4366829d7abe0831ba2",
+    "tools/check_xhttp_native.py": "4cf22addb4b5bb0ce9ac11cd6d8c6130ac50c0930c99ce1e9b8c24432f88eac0",
+    "tools/check_xhttp_policy.py": "8a3526646e573a71e862050a49b15395a26c51798cbff7b486c836af69c62d90",
+    "tools/check_xjwt.py": "1c18875130ecd2667e1d4aabe650bc36d1f77a34572195bce3da9a648e221161",
+    "tools/check_xmail_content.py": "1ca84b476ab3f9efcfd76e4771bfd30ccdedec4757af3dc8a2cce18420199635",
+    "tools/check_xmail_products.py": "d80731027c6dc463d0550e36fdb1f8709369bc3376a88d39060186cef39988b2",
+    "tools/generate_xmail_compose.py": "1034cd760e30b08fac65238e62d40180fc1de45bc7970d8e1f1e3df7583e0e66",
+    "tools/inventory_xrt_extlibs.py": "85f76770f41613c64e7f6fe244373f4f11106d6dcbc43df83e5c014af97b5434",
+    "tools/snapshot_xrt_extlibs.py": "3b51aefbae18f8de5e0b68b4377fa64fc40cf9fa69d92ec0a75ae8f74de522d0",
+    "tools/stage_xjwt_dynamic.py": "992cadaea9eb35d1845dae4f4d0986cce796619ddf2e226a1adc4755a14b7e5c",
+    "tools/stage_xmail_native.py": "a8540e4ea8eda32f209426d32bbd1d6fb614aaaad63409136561de3f66d5aa78",
+    "tools/stage_xrt_source_package.py": "56d0d080d93639d8d6c8f9a5154101922a0411912c1723a88bbfa4e6f3cb5ae7",
+    "tools/xrt_declaration_probe.py": "b70545092c6432179d79b665da6deff777be38f28475f20d4626d966a1b5d5a3"
+  },
+  "normalizedLfSha256": {},
+  "platforms": {
+    "linux": {
+      "build": {
+        "archiveSha256": "db430e50a0cec131927c055ab15663aac08277ef28cfbb03609dcc5bd136d0e9",
+        "auditSha256": "fd260649c41e6962364a40325ad275ff2a28380660ee1acbb73e960dab014790",
+        "exports": [
+          "xl6XmailNativeBindV1",
+          "xrtMailAddress",
+          "xrtMailAddressCursorInit",
+          "xrtMailAddressList",
+          "xrtMailAddressListWrite",
+          "xrtMailAddressNext",
+          "xrtMailAddressValid",
+          "xrtMailAddressWrite",
+          "xrtMailBase64",
+          "xrtMailBase64Decode",
+          "xrtMailBase64DecodeWrite",
+          "xrtMailBase64Write",
+          "xrtMailBoundary",
+          "xrtMailBoundaryValid",
+          "xrtMailBoundaryWrite",
+          "xrtMailBuilderAddressHeader",
+          "xrtMailBuilderBody",
+          "xrtMailBuilderFinish",
+          "xrtMailBuilderHeader",
+          "xrtMailBuilderHeaderBlock",
+          "xrtMailBuilderHeadersEnd",
+          "xrtMailBuilderInit",
+          "xrtMailBuilderMultipart",
+          "xrtMailBuilderPartBegin",
+          "xrtMailBuilderWordHeader",
+          "xrtMailCharsetSupported",
+          "xrtMailCharsetToUtf8",
+          "xrtMailCharsetToUtf8Write",
+          "xrtMailCompose",
+          "xrtMailComposeWrite",
+          "xrtMailCrlf",
+          "xrtMailCrlfWrite",
+          "xrtMailDate",
+          "xrtMailDateParse",
+          "xrtMailDateWrite",
+          "xrtMailDispositionParse",
+          "xrtMailDot",
+          "xrtMailDotDecode",
+          "xrtMailDotDecodeWrite",
+          "xrtMailDotLine",
+          "xrtMailDotWrite",
+          "xrtMailDotWriterFinish",
+          "xrtMailDotWriterInit",
+          "xrtMailDotWriterWrite",
+          "xrtMailHeader",
+          "xrtMailHeaderCursorInit",
+          "xrtMailHeaderNameValid",
+          "xrtMailHeaderNext",
+          "xrtMailHeaderUnfold",
+          "xrtMailHeaderUnfoldWrite",
+          "xrtMailHeaderValueValid",
+          "xrtMailHeaderWrite",
+          "xrtMailLineRead",
+          "xrtMailMediaTypeParse",
+          "xrtMailMessageBody",
+          "xrtMailMessageBodyWrite",
+          "xrtMailMessageHeader",
+          "xrtMailMessageId",
+          "xrtMailMessageIdParse",
+          "xrtMailMessageIdWrite",
+          "xrtMailMessageInit",
+          "xrtMailMessageParse",
+          "xrtMailMessageTransfer",
+          "xrtMailMessageValid",
+          "xrtMailMultipartCursorInit",
+          "xrtMailMultipartMarkWrite",
+          "xrtMailMultipartNext",
+          "xrtMailParam",
+          "xrtMailParamCursorInit",
+          "xrtMailParamDecodeWrite",
+          "xrtMailParamFind",
+          "xrtMailParamFindWrite",
+          "xrtMailParamNext",
+          "xrtMailParamWrite",
+          "xrtMailQp",
+          "xrtMailQpDecode",
+          "xrtMailQpDecodeWrite",
+          "xrtMailQpWrite",
+          "xrtMailTransferParse",
+          "xrtMailTreeFree",
+          "xrtMailTreeLimitsInit",
+          "xrtMailTreeLimitsValid",
+          "xrtMailTreeParse",
+          "xrtMailWordDecode",
+          "xrtMailWordDecodeWrite",
+          "xrtMailWordEncode",
+          "xrtMailWordEncodeWrite",
+          "xrtMailWordParse"
+        ],
+        "hostHeaderSha256": "511285dda32f38c4e5937663929bec384094778338ee7fd11efa47fd42e4ea33",
+        "imageSha256": "73f2eb6f8bedd75b852c2dcc256afc1a1ffea708a775b65437d4d2ea911b358f",
+        "imports": [
+          "xrtBase64Decode",
+          "xrtBase64DecodeNew",
+          "xrtBase64Encode",
+          "xrtClearError",
+          "xrtDateTimeParse",
+          "xrtFree",
+          "xrtGetError",
+          "xrtMalloc",
+          "xrtNow",
+          "xrtRealloc",
+          "xrtSecureRandom",
+          "xrtSetErrorInfo",
+          "xrtTimeMake",
+          "xrtTimeSplitAt",
+          "xrtTimeWrite",
+          "xrtUtf8Decode",
+          "xrtUtf8Encode",
+          "xrtUtf8Valid"
+        ],
+        "layoutSha256": "c9a8ab9dfd9d927e2774df4def80bde1e7ca68581d553c714b1aa9494afa5cb6",
+        "manifestSha256": "1ed4f8b278cb4a817313442c743a3aabd503d8a26b0c1a55fb7315f3db74cfe2",
+        "nativeCompiler": "gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+        "platform": "linux_x64",
+        "sdkSha256": "de2141bd90ac867c505945d6d191642dc591a7481a68016a53f3225e5981c875",
+        "stackSha256": null,
+        "upstreamSha256": "17a1e00d74f3d811aa9493cac745fb6847494fec58f43b04b5315dbccde5d0e4",
+        "variantManifestSha256": "2e0efb8a4fc66fd0064ba5bb308993461c51c790d31b179e48fac224e13e461e",
+        "viewObjects": {
+          "native/message.c": {
+            "imports": [
+              "xrtFree",
+              "xrtGetError",
+              "xrtMailAddressCursorInit",
+              "xrtMailHeaderCursorInit",
+              "xrtMailMessageParse",
+              "xrtMailMultipartCursorInit",
+              "xrtMailParamCursorInit",
+              "xrtMailParamFind",
+              "xrtMalloc",
+              "xrtSetErrorTake",
+              "xrtTakeError",
+              "xrtValueBytesTake",
+              "xrtValueGetBytes",
+              "xrtValueRelease",
+              "xrtValueRetain"
+            ],
+            "objectSha256": "6a010c3c96b31903fbf0f7ebe2c2ec068ca6b965552fc40b3ee9a140533be597"
+          },
+          "native/stream.c": {
+            "imports": [
+              "xrtFree",
+              "xrtMailBuilderInit",
+              "xrtMailDotWriterFinish",
+              "xrtMailDotWriterInit",
+              "xrtMailDotWriterWrite",
+              "xrtMalloc",
+              "xrtSetErrorInfo",
+              "xrtSetErrorKind",
+              "xrtSetErrorTake",
+              "xrtTakeError"
+            ],
+            "objectSha256": "b9a5498c838d9c6baaaa1f5b51155f0df93a5621a0f3f7e987a2e28d77df5d5b"
+          },
+          "native/tree.c": {
+            "imports": [
+              "xrtFree",
+              "xrtMailTreeFree",
+              "xrtMailTreeParse",
+              "xrtMalloc",
+              "xrtSetErrorTake",
+              "xrtTakeError"
+            ],
+            "objectSha256": "dc02bf7d5d2ebfd8fcdb240de9a1a1a0e88a1284a25fdaa1a4b79cf8b602c3df"
+          }
+        }
+      },
+      "checks": {
+        "native": {
+          "cases": {
+            "native_binding_contract": {
+              "jit": {
+                "auto": "xmail provider rejected ABI and symbol mismatches",
+                "dynamic": "xmail provider rejected ABI and symbol mismatches"
+              },
+              "standalone": {
+                "dynamic": {
+                  "imageSha256": "dd27ab1033e19e1dfd908ae9e76a9ce299a143a4040c44b626576f1a7c3e453a",
+                  "imports": [
+                    "libm.so.6",
+                    "libmvec.so.1",
+                    "libxmail_native.so",
+                    "libc.so.6",
+                    "ld-linux-x86-64.so.2"
+                  ],
+                  "inputsSha256": "81accb6c3f3183aba6206330d1897d73749136639778a29abaa91ad36e46bd15",
+                  "stdout": "xmail provider rejected ABI and symbol mismatches"
+                }
+              }
+            },
+            "write_controls": {
+              "jit": {
+                "auto": "mail native write controls passed",
+                "dynamic": "mail native write controls passed",
+                "static": "mail native write controls passed"
+              },
+              "standalone": {
+                "auto": {
+                  "imageSha256": "2777606d89aaedfa39c3b2a7029a49466347601fe493feeaf73cda5f3829ea42",
+                  "imports": [
+                    "libm.so.6",
+                    "libmvec.so.1",
+                    "libc.so.6",
+                    "ld-linux-x86-64.so.2"
+                  ],
+                  "inputsSha256": "5ab750c1605a677c2bbd8ecf88ccbf586a15c390e1235b320ebd9b437a4e797d",
+                  "stdout": "mail native write controls passed"
+                },
+                "dynamic": {
+                  "imageSha256": "2222cce5eb4cd2c5b2a7a5632623df0f5c1b5d5d062e694276d9fcfe2a0f10a8",
+                  "imports": [
+                    "libm.so.6",
+                    "libmvec.so.1",
+                    "libxmail_native.so",
+                    "libc.so.6",
+                    "ld-linux-x86-64.so.2"
+                  ],
+                  "inputsSha256": "8274a01b3ecc22c2a81e90d9763d3c3f1736540b25f215cc93223a0da97cfec0",
+                  "stdout": "mail native write controls passed"
+                },
+                "static": {
+                  "imageSha256": "2777606d89aaedfa39c3b2a7029a49466347601fe493feeaf73cda5f3829ea42",
+                  "imports": [
+                    "libm.so.6",
+                    "libmvec.so.1",
+                    "libc.so.6",
+                    "ld-linux-x86-64.so.2"
+                  ],
+                  "inputsSha256": "7633a63c3f5b018c8959a5ddc36d312f9cef5f921fb7bcbee44d8038a7d4dfed",
+                  "stdout": "mail native write controls passed"
+                }
+              }
+            }
+          },
+          "compiler": "xlang 0.8.0 (0x00000800)",
+          "compilerSha256": "6cc64e6d69a2733d71188df86af338a3360100b61124655d10a9fbf546123ab8",
+          "providers": {
+            "xmail": {
+              "dynamic": "73f2eb6f8bedd75b852c2dcc256afc1a1ffea708a775b65437d4d2ea911b358f",
+              "static": "db430e50a0cec131927c055ab15663aac08277ef28cfbb03609dcc5bd136d0e9"
+            }
+          },
+          "toolchain": {
+            "libxl.so": "87b6ffbd416d5fd32acc4eac631dd4c1f8c8921326a17f2a28a98bf6a692709d",
+            "libxlc.so": "5891fd71fbd0e61400520c6b3d8ea07f67b370bf7f3579530ca755a86500474b"
+          }
+        },
+        "source": {
+          "cases": {
+            "write_controls": {
+              "jit": {
+                "source": "mail native write controls passed"
+              },
+              "standalone": {
+                "source": {
+                  "imageSha256": "617dea84f8d1ebe99a0f960e034391b99693ff30724f38f769470688f996245d",
+                  "imports": [
+                    "libm.so.6",
+                    "libmvec.so.1",
+                    "libc.so.6",
+                    "ld-linux-x86-64.so.2"
+                  ],
+                  "inputsSha256": "4927d223b5fb41954c4bf9ba0c76a724fd1ff916e299b56f5ff66330cbeba2ea",
+                  "stdout": "mail native write controls passed"
+                }
+              }
+            }
+          },
+          "compiler": "xlang 0.8.0 (0x00000800)",
+          "compilerSha256": "6cc64e6d69a2733d71188df86af338a3360100b61124655d10a9fbf546123ab8",
+          "providers": {},
+          "toolchain": {
+            "libxl.so": "87b6ffbd416d5fd32acc4eac631dd4c1f8c8921326a17f2a28a98bf6a692709d",
+            "libxlc.so": "5891fd71fbd0e61400520c6b3d8ea07f67b370bf7f3579530ca755a86500474b"
+          }
+        }
+      },
+      "direct": {
+        "compilerSha256": "6cc64e6d69a2733d71188df86af338a3360100b61124655d10a9fbf546123ab8",
+        "runs": {
+          "control-dynamic": {
+            "logSha256": "93d546a7ab9051c2bdca707dfbe26ae4d833c8c162708f63e5ec17123e1dab23",
+            "status": 0
+          },
+          "control-static": {
+            "logSha256": "93d546a7ab9051c2bdca707dfbe26ae4d833c8c162708f63e5ec17123e1dab23",
+            "status": 0
+          },
+          "direct-dynamic": {
+            "logSha256": "588cd2e622b1e4e31a17a737e165b1c91cbdaf9dd7d911c45fd942cef3acd693",
+            "status": 1
+          },
+          "direct-static": {
+            "logSha256": "588cd2e622b1e4e31a17a737e165b1c91cbdaf9dd7d911c45fd942cef3acd693",
+            "status": 1
+          }
+        }
+      },
+      "indexSha256": "31f079ce14124f0707518a44d3fd701680588e30f05fa4a5897b5ca2ebb3d9e2",
+      "indexedFiles": 2219,
+      "projection": {
+        "compilerSha256": "6cc64e6d69a2733d71188df86af338a3360100b61124655d10a9fbf546123ab8",
+        "directSha256": "a9b7716cb5aa5299027ba685614e400e06922e624d9cae867464786b68fb6e18",
+        "packageSha256": "1ed4f8b278cb4a817313442c743a3aabd503d8a26b0c1a55fb7315f3db74cfe2",
+        "runs": {
+          "pair-dynamic": {
+            "generatedSha256": "1424a8e1401ec2127a205a6ff65871ffaefc94ef16c5bd9509bc876017c194f8",
+            "guardedResets": 3,
+            "logSha256": "3c01ee35eaa419fda639fee3f62e2f0763c5a7ab8f3ecdbbf414b793bb1020d6",
+            "status": 0
+          },
+          "pair-static": {
+            "generatedSha256": "1424a8e1401ec2127a205a6ff65871ffaefc94ef16c5bd9509bc876017c194f8",
+            "guardedResets": 3,
+            "logSha256": "3c01ee35eaa419fda639fee3f62e2f0763c5a7ab8f3ecdbbf414b793bb1020d6",
+            "status": 0
+          },
+          "triple-dynamic": {
+            "logSha256": "8f1a60e42c788ae9b193b502a963dce499d0a8ed07c7c0afcea63c4175f4ffcc",
+            "status": 1
+          },
+          "triple-static": {
+            "logSha256": "8f1a60e42c788ae9b193b502a963dce499d0a8ed07c7c0afcea63c4175f4ffcc",
+            "status": 1
+          }
+        },
+        "sources": {
+          "check.py": "d7b53ce9179dab11c7779ce8b68bbb4f26b78c948abc13fd55c9244963c21cb8",
+          "pair.xl": "53ef9e55f89edc02152cfe29de22187d3f9f788eb8b2eaf94b2ff4af620c810a",
+          "project.h": "d877457fcd56696cee988bf9e5376017ab9b7216d7a962b2e8cb17a6dc868551",
+          "triple.xl": "eaa3dca5e2fc56e5c3134f5edea2e97213c2eee73d816a92fcc60cc6171e406f"
+        }
+      },
+      "reportsSha256": {
+        "baseline-1/native/report.json": "4643f214a28508d345ecd0cffb4edb584061f81e5d7c3f10a7c3ae5d9bedc5d4",
+        "baseline-1/source/report.json": "7b175f1f3461c83302ca160c6fba35116eeb07f8fc631cdbffb2be692bdad942",
+        "install-1/audit/report.json": "fd260649c41e6962364a40325ad275ff2a28380660ee1acbb73e960dab014790",
+        "install-1/build.json": "f95aa9254902fcf9925615d37654d17dee18488d617e01ae44260e1f64f253bc",
+        "net-1/report.json": "7b8f0bbf4c134a2cbcc011c360cfc93558a18d8b075975534a83cbb3791f3d66",
+        "write-1/direct/report.json": "a9b7716cb5aa5299027ba685614e400e06922e624d9cae867464786b68fb6e18",
+        "write-1/report.json": "3d7bc26ddc6e961a4b59fe681a049454365a69ce3622cb46b586e1e41c98a49b"
+      },
+      "root": "F:/xlang-acceptance/xmail-write-20261215/linux",
+      "snapshotSha256": "8856c18ebf01a9ba9cc1349bea827cf3afa2e62b0ca38f095a10962866d3e155",
+      "traces": {
+        "baseline-1/native/native_binding_contract/dynamic/inputs.json": {
+          "files": 399,
+          "reportSha256": "81accb6c3f3183aba6206330d1897d73749136639778a29abaa91ad36e46bd15",
+          "sdkAndRepoChecked": 154
+        },
+        "baseline-1/native/write_controls/auto/inputs.json": {
+          "files": 244,
+          "reportSha256": "5ab750c1605a677c2bbd8ecf88ccbf586a15c390e1235b320ebd9b437a4e797d",
+          "sdkAndRepoChecked": 153
+        },
+        "baseline-1/native/write_controls/dynamic/inputs.json": {
+          "files": 397,
+          "reportSha256": "8274a01b3ecc22c2a81e90d9763d3c3f1736540b25f215cc93223a0da97cfec0",
+          "sdkAndRepoChecked": 152
+        },
+        "baseline-1/native/write_controls/static/inputs.json": {
+          "files": 244,
+          "reportSha256": "7633a63c3f5b018c8959a5ddc36d312f9cef5f921fb7bcbee44d8038a7d4dfed",
+          "sdkAndRepoChecked": 153
+        },
+        "baseline-1/source/write_controls/source/inputs.json": {
+          "files": 237,
+          "reportSha256": "4927d223b5fb41954c4bf9ba0c76a724fd1ff916e299b56f5ff66330cbeba2ea",
+          "sdkAndRepoChecked": 146
+        },
+        "net-1/inputs.json": {
+          "files": 295,
+          "reportSha256": "da776a8512d3d4919e63139e36dcda0c22f1d54a7e3cfc50a2670e3e4c453ecc",
+          "sdkAndRepoChecked": 111
+        }
+      },
+      "transport": {
+        "combinedSha256": "049669c5e1c66995d72bb53aca9cc8c87391e80d7f418d0c154d2025b2f6a494",
+        "compilerSha256": "6cc64e6d69a2733d71188df86af338a3360100b61124655d10a9fbf546123ab8",
+        "evidenceRoot": "/var/tmp/xmail-write-20261215/linux/net-1",
+        "gcc": "gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+        "hostBinarySha256": "87b6ffbd416d5fd32acc4eac631dd4c1f8c8921326a17f2a28a98bf6a692709d",
+        "hostCatalogSha256": "9f48a4666c11d0fa0dab7a8a5f17f8aa61e86431086e3fd6add3a397c771bb12",
+        "imports": [
+          "__xrtFutureWaitUntilCancel",
+          "__xrtNetConnect",
+          "__xrtNetStreamRecv",
+          "__xrtNetStreamWait",
+          "xrtAtomic32CompareExchange",
+          "xrtAtomic32Init",
+          "xrtBase64Decode",
+          "xrtBase64DecodeNew",
+          "xrtBase64Encode",
+          "xrtBufferAppend",
+          "xrtBufferAppendByte",
+          "xrtBufferInit",
+          "xrtBufferTake",
+          "xrtBufferUnit",
+          "xrtCalloc",
+          "xrtCancelRequested",
+          "xrtClearError",
+          "xrtDateTimeParse",
+          "xrtDeflateConfigInit",
+          "xrtDeflateConfigValid",
+          "xrtDeflateCreate",
+          "xrtDeflateDestroy",
+          "xrtDeflateWrite",
+          "xrtErrorBuild",
+          "xrtErrorFree",
+          "xrtErrorKind",
+          "xrtFree",
+          "xrtFutureCancel",
+          "xrtFutureDestroy",
+          "xrtFutureError",
+          "xrtFutureState",
+          "xrtFutureValue",
+          "xrtFutureWait",
+          "xrtGetError",
+          "xrtInflateConfigInit",
+          "xrtInflateConfigValid",
+          "xrtInflateCreate",
+          "xrtInflateDestroy",
+          "xrtInflateWrite",
+          "xrtMalloc",
+          "xrtNetAddrParse",
+          "xrtNetBytesDestroy",
+          "xrtNetBytesRef",
+          "xrtNetBytesView",
+          "xrtNetDialConfigInit",
+          "xrtNetDialConfigValid",
+          "xrtNetEnginePost",
+          "xrtNetStreamAbort",
+          "xrtNetStreamClose",
+          "xrtNetStreamDestroy",
+          "xrtNetStreamSend",
+          "xrtNetStreamState",
+          "xrtNetStreamWorker",
+          "xrtNetWorkerEngine",
+          "xrtNetWorkerIndex",
+          "xrtNetWorkerIsCurrent",
+          "xrtNow",
+          "xrtPromiseClose",
+          "xrtPromiseCreate",
+          "xrtPromiseDestroy",
+          "xrtPromiseReject",
+          "xrtPromiseResolve",
+          "xrtRealloc",
+          "xrtSecureRandom",
+          "xrtSecureZero",
+          "xrtSetError",
+          "xrtSetErrorInfo",
+          "xrtSetErrorTake",
+          "xrtTakeError",
+          "xrtTimeMake",
+          "xrtTimeSplitAt",
+          "xrtTimeWrite",
+          "xrtTimer",
+          "xrtTlsClientConfigInit",
+          "xrtTlsDialAsync",
+          "xrtTlsDialConfigInit",
+          "xrtTlsStreamAbort",
+          "xrtTlsStreamClient",
+          "xrtTlsStreamClose",
+          "xrtTlsStreamConfigInit",
+          "xrtTlsStreamDestroy",
+          "xrtTlsStreamRecvAsync",
+          "xrtTlsStreamRef",
+          "xrtTlsStreamSendAsync",
+          "xrtTlsStreamState",
+          "xrtTlsStreamWaitAsync",
+          "xrtUtf8Decode",
+          "xrtUtf8Encode",
+          "xrtUtf8Valid"
+        ],
+        "inputsSha256": "da776a8512d3d4919e63139e36dcda0c22f1d54a7e3cfc50a2670e3e4c453ecc",
+        "jit": [
+          "connect false",
+          "receive false",
+          "wait false"
+        ],
+        "missing": [
+          "__xrtNetConnect",
+          "__xrtNetStreamRecv",
+          "__xrtNetStreamWait"
+        ],
+        "nativeExports": [
+          "__xrtNetConnect",
+          "__xrtNetStreamWait",
+          "__xrtNetStreamRecv"
+        ],
+        "publicDiagnosticSha256": "e91ea35a0aefea710a02b9525d0a2cd6f6d22475808cef8b6cb153e0966af8bf",
+        "publicSourceSha256": "74a9fb9b7643ab57e6a043d1dfce87a9cf70b7d3b4a1995d5580d130f1e59a23",
+        "revision": "c9082e66466f5522da416e425d5c555835ecaf8a",
+        "sourcesSha256": {
+          "dev/extlibs/xrt-integration/xmail-transport-link-20261214/check.py": "b379aba83a7df447e464d115b0293108c5f73643e7200f2ffebea91f6cf3e46b",
+          "dev/extlibs/xrt-integration/xmail-transport-link-20261214/mailprobe/include/mail_probe.h": "66745d534d5f9c990a0126ecb82304acb8e58aaecc5e37d22903c7a0bbc117e3",
+          "dev/extlibs/xrt-integration/xmail-transport-link-20261214/mailprobe/src/check.xl": "2b79a461a6cea04631b210f039025776e269717e57f3517d4d29802da4793e4c",
+          "dev/extlibs/xrt-integration/xmail-transport-link-20261214/mailprobe/xlang.package.json": "6c512bfbd0099c71c7d2db9c8b8e71267127539e10ee0611f40d329e4681c418",
+          "dev/extlibs/xrt-integration/xmail-transport-link-20261214/main.xl": "dd6bbca6149bb60ca5c7adafd884bc979aa1f1acf961e29f96c9c94d3a5349e1",
+          "tools/check_xjwt.py": "1c18875130ecd2667e1d4aabe650bc36d1f77a34572195bce3da9a648e221161",
+          "tools/check_xmail_products.py": "d80731027c6dc463d0550e36fdb1f8709369bc3376a88d39060186cef39988b2",
+          "tools/stage_xjwt_dynamic.py": "992cadaea9eb35d1845dae4f4d0986cce796619ddf2e226a1adc4755a14b7e5c"
+        },
+        "standalone": [
+          "connect false",
+          "receive false",
+          "wait false"
+        ],
+        "standaloneSha256": "f711995a9c053cac536bf8bf12fe9ed6404bdc7e4520d62e21a035bcd9ea269d",
+        "units": {
+          "ximap": {
+            "imports": [
+              "__xrtMailAuthFieldValid",
+              "__xrtMailAuthFree",
+              "__xrtMailAuthOauthBearer",
+              "__xrtMailAuthPlain",
+              "__xrtMailAuthXoauth2",
+              "__xrtMailTextDestroy",
+              "__xrtMailTextSet",
+              "__xrtMailTransportAbort",
+              "__xrtMailTransportAbortPreserveError",
+              "__xrtMailTransportClose",
+              "__xrtMailTransportDeflateStart",
+              "__xrtMailTransportDeflated",
+              "__xrtMailTransportDestroy",
+              "__xrtMailTransportLine",
+              "__xrtMailTransportOpen",
+              "__xrtMailTransportRead",
+              "__xrtMailTransportSend",
+              "__xrtMailTransportStartTls",
+              "__xrtMailTransportWrite",
+              "__xrtMailUint64Write",
+              "xrtBufferAppend",
+              "xrtBufferAppendByte",
+              "xrtBufferInit",
+              "xrtBufferTake",
+              "xrtBufferUnit",
+              "xrtCalloc",
+              "xrtDeflateConfigInit",
+              "xrtDeflateConfigValid",
+              "xrtErrorBuild",
+              "xrtErrorFree",
+              "xrtErrorKind",
+              "xrtFree",
+              "xrtGetError",
+              "xrtInflateConfigInit",
+              "xrtInflateConfigValid",
+              "xrtMailNetConfigInit",
+              "xrtMailNetConfigValid",
+              "xrtMailTreeLimitsInit",
+              "xrtMailTreeLimitsValid",
+              "xrtMailTreeParse",
+              "xrtMalloc",
+              "xrtSetErrorInfo",
+              "xrtSetErrorTake",
+              "xrtTakeError",
+              "xrtTimer"
+            ],
+            "objectSha256": "20ed6794daa90319fbd71aa3433769864642e84b64620e90d2c96ab5a29b82ff",
+            "sourceSha256": "1ebff3ee3e8f8210f615bc420949648c0520fe01c02e7429b39e0b11a37f9803"
+          },
+          "xmail": {
+            "imports": [
+              "__xrtFutureWaitUntilCancel",
+              "__xrtNetConnect",
+              "__xrtNetStreamRecv",
+              "__xrtNetStreamWait",
+              "xrtAtomic32CompareExchange",
+              "xrtAtomic32Init",
+              "xrtBase64Decode",
+              "xrtBase64DecodeNew",
+              "xrtBase64Encode",
+              "xrtCalloc",
+              "xrtCancelRequested",
+              "xrtClearError",
+              "xrtDateTimeParse",
+              "xrtDeflateConfigValid",
+              "xrtDeflateCreate",
+              "xrtDeflateDestroy",
+              "xrtDeflateWrite",
+              "xrtErrorBuild",
+              "xrtErrorFree",
+              "xrtFree",
+              "xrtFutureCancel",
+              "xrtFutureDestroy",
+              "xrtFutureError",
+              "xrtFutureState",
+              "xrtFutureValue",
+              "xrtFutureWait",
+              "xrtGetError",
+              "xrtInflateConfigValid",
+              "xrtInflateCreate",
+              "xrtInflateDestroy",
+              "xrtInflateWrite",
+              "xrtMalloc",
+              "xrtNetAddrParse",
+              "xrtNetBytesDestroy",
+              "xrtNetBytesRef",
+              "xrtNetBytesView",
+              "xrtNetDialConfigInit",
+              "xrtNetDialConfigValid",
+              "xrtNetEnginePost",
+              "xrtNetStreamAbort",
+              "xrtNetStreamClose",
+              "xrtNetStreamDestroy",
+              "xrtNetStreamSend",
+              "xrtNetStreamState",
+              "xrtNetStreamWorker",
+              "xrtNetWorkerEngine",
+              "xrtNetWorkerIndex",
+              "xrtNetWorkerIsCurrent",
+              "xrtNow",
+              "xrtPromiseClose",
+              "xrtPromiseCreate",
+              "xrtPromiseDestroy",
+              "xrtPromiseReject",
+              "xrtPromiseResolve",
+              "xrtRealloc",
+              "xrtSecureRandom",
+              "xrtSecureZero",
+              "xrtSetError",
+              "xrtSetErrorInfo",
+              "xrtSetErrorTake",
+              "xrtTakeError",
+              "xrtTimeMake",
+              "xrtTimeSplitAt",
+              "xrtTimeWrite",
+              "xrtTimer",
+              "xrtTlsClientConfigInit",
+              "xrtTlsDialAsync",
+              "xrtTlsDialConfigInit",
+              "xrtTlsStreamAbort",
+              "xrtTlsStreamClient",
+              "xrtTlsStreamClose",
+              "xrtTlsStreamConfigInit",
+              "xrtTlsStreamDestroy",
+              "xrtTlsStreamRecvAsync",
+              "xrtTlsStreamRef",
+              "xrtTlsStreamSendAsync",
+              "xrtTlsStreamState",
+              "xrtTlsStreamWaitAsync",
+              "xrtUtf8Decode",
+              "xrtUtf8Encode",
+              "xrtUtf8Valid"
+            ],
+            "objectSha256": "221c38db115db199d76df61544484831a96f3d6c87891052aaf469b3180a3fad",
+            "sourceSha256": "8fb6ad16ff124c48a9d0a9ec7d9d0b383d4e42a91a96b4ba369d8195962d10bc"
+          },
+          "xpop3": {
+            "imports": [
+              "__xrtMailAuthFieldValid",
+              "__xrtMailAuthFree",
+              "__xrtMailAuthOauthBearer",
+              "__xrtMailAuthPlain",
+              "__xrtMailAuthXoauth2",
+              "__xrtMailTextDestroy",
+              "__xrtMailTextSet",
+              "__xrtMailTransportAbort",
+              "__xrtMailTransportAbortPreserveError",
+              "__xrtMailTransportClose",
+              "__xrtMailTransportDestroy",
+              "__xrtMailTransportLine",
+              "__xrtMailTransportOpen",
+              "__xrtMailTransportSend",
+              "__xrtMailTransportStartTls",
+              "__xrtMailUint64Write",
+              "xrtBufferAppend",
+              "xrtBufferAppendByte",
+              "xrtBufferInit",
+              "xrtBufferTake",
+              "xrtBufferUnit",
+              "xrtCalloc",
+              "xrtErrorBuild",
+              "xrtErrorFree",
+              "xrtErrorKind",
+              "xrtFree",
+              "xrtGetError",
+              "xrtMailDotLine",
+              "xrtMailNetConfigInit",
+              "xrtMailNetConfigValid",
+              "xrtMailTreeLimitsInit",
+              "xrtMailTreeLimitsValid",
+              "xrtMailTreeParse",
+              "xrtMalloc",
+              "xrtSecureZero",
+              "xrtSetErrorInfo",
+              "xrtSetErrorTake",
+              "xrtTakeError",
+              "xrtTimer"
+            ],
+            "objectSha256": "8e433f4af0a7eea0211c7d05277d0be4ab98415e19413387e85ff4f25b0f2e24",
+            "sourceSha256": "6eee6bcba8ce5ecd7033aba5f94159f6e28f921611c13e04a9caa684e4d04890"
+          },
+          "xsmtp": {
+            "imports": [
+              "__xrtMailAuthEncode",
+              "__xrtMailAuthFieldValid",
+              "__xrtMailAuthFree",
+              "__xrtMailAuthOauthBearer",
+              "__xrtMailAuthPlain",
+              "__xrtMailAuthXoauth2",
+              "__xrtMailTextDestroy",
+              "__xrtMailTextSet",
+              "__xrtMailTransportAbort",
+              "__xrtMailTransportAbortPreserveError",
+              "__xrtMailTransportClose",
+              "__xrtMailTransportDestroy",
+              "__xrtMailTransportLine",
+              "__xrtMailTransportOpen",
+              "__xrtMailTransportSend",
+              "__xrtMailTransportStartTls",
+              "__xrtMailUint64Write",
+              "xrtCalloc",
+              "xrtErrorBuild",
+              "xrtErrorFree",
+              "xrtFree",
+              "xrtGetError",
+              "xrtMailComposeWrite",
+              "xrtMailDotWrite",
+              "xrtMailDotWriterFinish",
+              "xrtMailDotWriterInit",
+              "xrtMailDotWriterWrite",
+              "xrtMailMessageValid",
+              "xrtMailNetConfigInit",
+              "xrtMailNetConfigValid",
+              "xrtMalloc",
+              "xrtSetErrorInfo",
+              "xrtSetErrorTake",
+              "xrtTakeError",
+              "xrtTimer"
+            ],
+            "objectSha256": "a6e65922ad4b24596271d0b8ba0eb36cb626d4564c2a721faa51371f5a3bb2ed",
+            "sourceSha256": "dc6e2b5a26dab241de5bb8cf58473272008ac2ba6f44765b3f2b05ce2d84aadc"
+          }
+        },
+        "upstreamSha256": {
+          "include/xrt/detail/wait.h": "b585042a3381a97d8bda81dfd16c9699a72f578a615b443d8120401a0cef2c02",
+          "single/extlibs/ximap.h": "05efd8f37ea9ee5fd083ed33ca4e176ee4e1bc55d7d2333c2864bc79f4fb7cca",
+          "single/extlibs/xmail.h": "17a1e00d74f3d811aa9493cac745fb6847494fec58f43b04b5315dbccde5d0e4",
+          "single/extlibs/xpop3.h": "0a29e83127657270f62bbb8f3321cd38fa297a9ecea77aae00b80d3bff07035a",
+          "single/extlibs/xsmtp.h": "5eff53950c5dfb8fc924cd8e348179c69e85a212a5d1d876105ebeba4bb316f8",
+          "single/xrt.h": "8edaabae87486026ad51f1050396af1781756ee7c4d28dc97b103cf0b70bfcee"
+        }
+      }
+    },
+    "win": {
+      "build": {
+        "archiveSha256": "54e2392598ad1d32a7145de75f5562bf277b10a07d31ef7595c622bc52a69d6e",
+        "auditSha256": "ead9b59f7be7fe5351857c7b91c634eca932b46f6264438c3e3de1bf10797853",
+        "exports": [
+          "xl6XmailNativeBindV1",
+          "xrtMailAddress",
+          "xrtMailAddressCursorInit",
+          "xrtMailAddressList",
+          "xrtMailAddressListWrite",
+          "xrtMailAddressNext",
+          "xrtMailAddressValid",
+          "xrtMailAddressWrite",
+          "xrtMailBase64",
+          "xrtMailBase64Decode",
+          "xrtMailBase64DecodeWrite",
+          "xrtMailBase64Write",
+          "xrtMailBoundary",
+          "xrtMailBoundaryValid",
+          "xrtMailBoundaryWrite",
+          "xrtMailBuilderAddressHeader",
+          "xrtMailBuilderBody",
+          "xrtMailBuilderFinish",
+          "xrtMailBuilderHeader",
+          "xrtMailBuilderHeaderBlock",
+          "xrtMailBuilderHeadersEnd",
+          "xrtMailBuilderInit",
+          "xrtMailBuilderMultipart",
+          "xrtMailBuilderPartBegin",
+          "xrtMailBuilderWordHeader",
+          "xrtMailCharsetSupported",
+          "xrtMailCharsetToUtf8",
+          "xrtMailCharsetToUtf8Write",
+          "xrtMailCompose",
+          "xrtMailComposeWrite",
+          "xrtMailCrlf",
+          "xrtMailCrlfWrite",
+          "xrtMailDate",
+          "xrtMailDateParse",
+          "xrtMailDateWrite",
+          "xrtMailDispositionParse",
+          "xrtMailDot",
+          "xrtMailDotDecode",
+          "xrtMailDotDecodeWrite",
+          "xrtMailDotLine",
+          "xrtMailDotWrite",
+          "xrtMailDotWriterFinish",
+          "xrtMailDotWriterInit",
+          "xrtMailDotWriterWrite",
+          "xrtMailHeader",
+          "xrtMailHeaderCursorInit",
+          "xrtMailHeaderNameValid",
+          "xrtMailHeaderNext",
+          "xrtMailHeaderUnfold",
+          "xrtMailHeaderUnfoldWrite",
+          "xrtMailHeaderValueValid",
+          "xrtMailHeaderWrite",
+          "xrtMailLineRead",
+          "xrtMailMediaTypeParse",
+          "xrtMailMessageBody",
+          "xrtMailMessageBodyWrite",
+          "xrtMailMessageHeader",
+          "xrtMailMessageId",
+          "xrtMailMessageIdParse",
+          "xrtMailMessageIdWrite",
+          "xrtMailMessageInit",
+          "xrtMailMessageParse",
+          "xrtMailMessageTransfer",
+          "xrtMailMessageValid",
+          "xrtMailMultipartCursorInit",
+          "xrtMailMultipartMarkWrite",
+          "xrtMailMultipartNext",
+          "xrtMailParam",
+          "xrtMailParamCursorInit",
+          "xrtMailParamDecodeWrite",
+          "xrtMailParamFind",
+          "xrtMailParamFindWrite",
+          "xrtMailParamNext",
+          "xrtMailParamWrite",
+          "xrtMailQp",
+          "xrtMailQpDecode",
+          "xrtMailQpDecodeWrite",
+          "xrtMailQpWrite",
+          "xrtMailTransferParse",
+          "xrtMailTreeFree",
+          "xrtMailTreeLimitsInit",
+          "xrtMailTreeLimitsValid",
+          "xrtMailTreeParse",
+          "xrtMailWordDecode",
+          "xrtMailWordDecodeWrite",
+          "xrtMailWordEncode",
+          "xrtMailWordEncodeWrite",
+          "xrtMailWordParse"
+        ],
+        "hostHeaderSha256": "511285dda32f38c4e5937663929bec384094778338ee7fd11efa47fd42e4ea33",
+        "imageSha256": "4f6fdc0f2353c8606368eefab499318250dfc63de4f772a108494e820657d1fb",
+        "imports": [
+          "xrtBase64Decode",
+          "xrtBase64DecodeNew",
+          "xrtBase64Encode",
+          "xrtClearError",
+          "xrtDateTimeParse",
+          "xrtFree",
+          "xrtGetError",
+          "xrtMalloc",
+          "xrtNow",
+          "xrtRealloc",
+          "xrtSecureRandom",
+          "xrtSetErrorInfo",
+          "xrtTimeMake",
+          "xrtTimeSplitAt",
+          "xrtTimeWrite",
+          "xrtUtf8Decode",
+          "xrtUtf8Encode",
+          "xrtUtf8Valid"
+        ],
+        "layoutSha256": "c9a8ab9dfd9d927e2774df4def80bde1e7ca68581d553c714b1aa9494afa5cb6",
+        "manifestSha256": "d2745dac8a027cfc82c2421215c1807fd784ab1f23e91c39eef88ed2d8ce1b53",
+        "nativeCompiler": "gcc (GCC) 16.2.0",
+        "platform": "win_x64",
+        "sdkSha256": "de2141bd90ac867c505945d6d191642dc591a7481a68016a53f3225e5981c875",
+        "stackSha256": "23130e615000925d6ecdc705cec5f1ba1cfb85d48f072b779b44707699a76070",
+        "upstreamSha256": "17a1e00d74f3d811aa9493cac745fb6847494fec58f43b04b5315dbccde5d0e4",
+        "variantManifestSha256": "fc91c37ca320762883d7ab33dfbf0189a854ea7862c3617d8f126aa17abd7337",
+        "viewObjects": {
+          "native/message.c": {
+            "imports": [
+              "xrtFree",
+              "xrtGetError",
+              "xrtMailAddressCursorInit",
+              "xrtMailHeaderCursorInit",
+              "xrtMailMessageParse",
+              "xrtMailMultipartCursorInit",
+              "xrtMailParamCursorInit",
+              "xrtMailParamFind",
+              "xrtMalloc",
+              "xrtSetErrorTake",
+              "xrtTakeError",
+              "xrtValueBytesTake",
+              "xrtValueGetBytes",
+              "xrtValueRelease",
+              "xrtValueRetain"
+            ],
+            "objectSha256": "fce09da8e524a8fd42c68370aea91c79b45a6cbca6941bebebc61fe74b6bce62"
+          },
+          "native/stream.c": {
+            "imports": [
+              "xrtFree",
+              "xrtMailBuilderInit",
+              "xrtMailDotWriterFinish",
+              "xrtMailDotWriterInit",
+              "xrtMailDotWriterWrite",
+              "xrtMalloc",
+              "xrtSetErrorInfo",
+              "xrtSetErrorKind",
+              "xrtSetErrorTake",
+              "xrtTakeError"
+            ],
+            "objectSha256": "e957a30e86a5565b292d36b78a383010896a62ae898bedb873696b7393e97176"
+          },
+          "native/tree.c": {
+            "imports": [
+              "xrtFree",
+              "xrtMailTreeFree",
+              "xrtMailTreeParse",
+              "xrtMalloc",
+              "xrtSetErrorTake",
+              "xrtTakeError"
+            ],
+            "objectSha256": "7bc9375973faa1b04c59423c2510380fb338a843079861ec41de718809f4d242"
+          }
+        }
+      },
+      "checks": {
+        "native": {
+          "cases": {
+            "native_binding_contract": {
+              "jit": {
+                "auto": "xmail provider rejected ABI and symbol mismatches",
+                "dynamic": "xmail provider rejected ABI and symbol mismatches"
+              },
+              "standalone": {
+                "dynamic": {
+                  "imageSha256": "46c19b618758ed67c2947965bb843a486d713f13bbe27e85268d277d32c064b5",
+                  "imports": [
+                    "msvcrt.dll",
+                    "xmail_native.dll",
+                    "kernel32.dll",
+                    "ws2_32.dll",
+                    "IPHLPAPI.dll",
+                    "SHELL32.dll",
+                    "ucrtbase.dll"
+                  ],
+                  "inputsSha256": "b490a6e99e06d092a883a57635a98d1fcd14fdc89cc55600d05e56163cb207bd",
+                  "stdout": "xmail provider rejected ABI and symbol mismatches"
+                }
+              }
+            },
+            "write_controls": {
+              "jit": {
+                "auto": "mail native write controls passed",
+                "dynamic": "mail native write controls passed",
+                "static": "mail native write controls passed"
+              },
+              "standalone": {
+                "auto": {
+                  "imageSha256": "cf48142daaa2f707dc5c1f0b83e3205528853ef9073620fb9a2d487a535865fc",
+                  "imports": [
+                    "msvcrt.dll",
+                    "kernel32.dll"
+                  ],
+                  "inputsSha256": "d6c0bc350983a0671a76585336b8d46a144d87983705607cb50abdef647e07ed",
+                  "stdout": "mail native write controls passed"
+                },
+                "dynamic": {
+                  "imageSha256": "795f50291b7fc174bee39fe13d2ac1185399590e7ecbe0def29e03226727f849",
+                  "imports": [
+                    "msvcrt.dll",
+                    "xmail_native.dll",
+                    "kernel32.dll",
+                    "ws2_32.dll",
+                    "IPHLPAPI.dll",
+                    "SHELL32.dll",
+                    "ucrtbase.dll"
+                  ],
+                  "inputsSha256": "246d5262abe45a6e86b7a59800b3bc5cf0ebe1c4fd58846f1c69c061f3da0c6e",
+                  "stdout": "mail native write controls passed"
+                },
+                "static": {
+                  "imageSha256": "cf48142daaa2f707dc5c1f0b83e3205528853ef9073620fb9a2d487a535865fc",
+                  "imports": [
+                    "msvcrt.dll",
+                    "kernel32.dll"
+                  ],
+                  "inputsSha256": "02b7ffdea3d901d42c0143968c7d05f8b1f67e1f0aae926ba4f4a0722cabba26",
+                  "stdout": "mail native write controls passed"
+                }
+              }
+            }
+          },
+          "compiler": "xlang 0.8.0 (0x00000800)",
+          "compilerSha256": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+          "providers": {
+            "xmail": {
+              "dynamic": "4f6fdc0f2353c8606368eefab499318250dfc63de4f772a108494e820657d1fb",
+              "static": "54e2392598ad1d32a7145de75f5562bf277b10a07d31ef7595c622bc52a69d6e"
+            }
+          },
+          "toolchain": {
+            "xl.dll": "9c08c761f0d0d9f720a0c967ab00f0e4ffc537bd83769d3ef4768fd042b33650",
+            "xlc.dll": "9f618f8b204d8d4c6328b38b0864705c280e3d3db949b036c55afa7e62c21009"
+          }
+        },
+        "source": {
+          "cases": {
+            "write_controls": {
+              "jit": {
+                "source": "mail native write controls passed"
+              },
+              "standalone": {
+                "source": {
+                  "imageSha256": "4db475f617d5316285a0caad871dc34adf657c666931b16817d50665697e9694",
+                  "imports": [
+                    "msvcrt.dll",
+                    "kernel32.dll",
+                    "ws2_32.dll",
+                    "IPHLPAPI.dll",
+                    "SHELL32.dll",
+                    "ucrtbase.dll"
+                  ],
+                  "inputsSha256": "208780a3aaa79410040eb3ba65944169feed5630e931d8cfc0441d8010fafe7c",
+                  "stdout": "mail native write controls passed"
+                }
+              }
+            }
+          },
+          "compiler": "xlang 0.8.0 (0x00000800)",
+          "compilerSha256": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+          "providers": {},
+          "toolchain": {
+            "xl.dll": "9c08c761f0d0d9f720a0c967ab00f0e4ffc537bd83769d3ef4768fd042b33650",
+            "xlc.dll": "9f618f8b204d8d4c6328b38b0864705c280e3d3db949b036c55afa7e62c21009"
+          }
+        }
+      },
+      "direct": {
+        "compilerSha256": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+        "runs": {
+          "control-dynamic": {
+            "logSha256": "93d546a7ab9051c2bdca707dfbe26ae4d833c8c162708f63e5ec17123e1dab23",
+            "status": 0
+          },
+          "control-static": {
+            "logSha256": "93d546a7ab9051c2bdca707dfbe26ae4d833c8c162708f63e5ec17123e1dab23",
+            "status": 0
+          },
+          "direct-dynamic": {
+            "logSha256": "8a2f4d95268f448eaaf218e5caa627c11d72d99fe73e47331babafa3a3c71d77",
+            "status": 1
+          },
+          "direct-static": {
+            "logSha256": "8a2f4d95268f448eaaf218e5caa627c11d72d99fe73e47331babafa3a3c71d77",
+            "status": 1
+          }
+        }
+      },
+      "indexSha256": "6ba9e10a35ca970a79e037574a975aeb9175eabe36c8bddee64e547d5d379274",
+      "indexedFiles": 2329,
+      "projection": {
+        "compilerSha256": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+        "directSha256": "6fb4abb91be091fc9b67d48bb2debf9cd2a56339b827408065e24ef94b36069d",
+        "packageSha256": "d2745dac8a027cfc82c2421215c1807fd784ab1f23e91c39eef88ed2d8ce1b53",
+        "runs": {
+          "pair-dynamic": {
+            "generatedSha256": "ba61e3fe461194cf1603205816074a76f2a7007b0520d5953378d15d06bad9f7",
+            "guardedResets": 3,
+            "logSha256": "3c01ee35eaa419fda639fee3f62e2f0763c5a7ab8f3ecdbbf414b793bb1020d6",
+            "status": 0
+          },
+          "pair-static": {
+            "generatedSha256": "ba61e3fe461194cf1603205816074a76f2a7007b0520d5953378d15d06bad9f7",
+            "guardedResets": 3,
+            "logSha256": "3c01ee35eaa419fda639fee3f62e2f0763c5a7ab8f3ecdbbf414b793bb1020d6",
+            "status": 0
+          },
+          "triple-dynamic": {
+            "logSha256": "253b323370f35c55d12bc93cfeded92dd6ec8303edb2f4cdda87185986b4cefb",
+            "status": 1
+          },
+          "triple-static": {
+            "logSha256": "253b323370f35c55d12bc93cfeded92dd6ec8303edb2f4cdda87185986b4cefb",
+            "status": 1
+          }
+        },
+        "sources": {
+          "check.py": "d7b53ce9179dab11c7779ce8b68bbb4f26b78c948abc13fd55c9244963c21cb8",
+          "pair.xl": "53ef9e55f89edc02152cfe29de22187d3f9f788eb8b2eaf94b2ff4af620c810a",
+          "project.h": "d877457fcd56696cee988bf9e5376017ab9b7216d7a962b2e8cb17a6dc868551",
+          "triple.xl": "eaa3dca5e2fc56e5c3134f5edea2e97213c2eee73d816a92fcc60cc6171e406f"
+        }
+      },
+      "reportsSha256": {
+        "baseline-1/native/report.json": "33f51e5b73206c320beceaf887db3c20d1dda123d6a6ea4fdae120c0ffc171c1",
+        "baseline-1/source/report.json": "b15889df19e256be64f50b606cf59229f4ca496884a1d68a6a04d158495a7bba",
+        "install-1/audit/report.json": "ead9b59f7be7fe5351857c7b91c634eca932b46f6264438c3e3de1bf10797853",
+        "install-1/build.json": "88982003adf876771c4354d414a31388d582f230e17de7a5042dab181c644bde",
+        "net-1/report.json": "2d118ef7de7a4dc29688ffdd20267e1f6420ed7c5e960830f77364e905a284dd",
+        "write-1/direct/report.json": "6fb4abb91be091fc9b67d48bb2debf9cd2a56339b827408065e24ef94b36069d",
+        "write-1/report.json": "f28315260f98a71cfc18ee091a66044dc661b4a5e925b9c143f54771a8ca69f8"
+      },
+      "root": "F:/xlang-acceptance/xmail-write-20261215/win",
+      "snapshotSha256": "ae5c6340c26ee71025ec8719bfb56a4a35ce86f629f285ff9f000e36ceb01f8e",
+      "traces": {
+        "baseline-1/native/native_binding_contract/dynamic/inputs.json": {
+          "files": 157,
+          "reportSha256": "b490a6e99e06d092a883a57635a98d1fcd14fdc89cc55600d05e56163cb207bd",
+          "sdkAndRepoChecked": 154
+        },
+        "baseline-1/native/write_controls/auto/inputs.json": {
+          "files": 156,
+          "reportSha256": "d6c0bc350983a0671a76585336b8d46a144d87983705607cb50abdef647e07ed",
+          "sdkAndRepoChecked": 153
+        },
+        "baseline-1/native/write_controls/dynamic/inputs.json": {
+          "files": 155,
+          "reportSha256": "246d5262abe45a6e86b7a59800b3bc5cf0ebe1c4fd58846f1c69c061f3da0c6e",
+          "sdkAndRepoChecked": 152
+        },
+        "baseline-1/native/write_controls/static/inputs.json": {
+          "files": 156,
+          "reportSha256": "02b7ffdea3d901d42c0143968c7d05f8b1f67e1f0aae926ba4f4a0722cabba26",
+          "sdkAndRepoChecked": 153
+        },
+        "baseline-1/source/write_controls/source/inputs.json": {
+          "files": 149,
+          "reportSha256": "208780a3aaa79410040eb3ba65944169feed5630e931d8cfc0441d8010fafe7c",
+          "sdkAndRepoChecked": 146
+        },
+        "net-1/inputs.json": {
+          "files": 114,
+          "reportSha256": "01416a9bedfbac47a11afc8346b6b86d40a2457cff1b1e8c7e83eb3aa02869be",
+          "sdkAndRepoChecked": 111
+        }
+      },
+      "transport": {
+        "combinedSha256": "b7ba8c4723d6c87b67b9ac5aa2ed0bee4f01fe8d3919a676b49249edd42ab425",
+        "compilerSha256": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+        "evidenceRoot": "F:/xlang-acceptance/xmail-write-20261215/win/net-1",
+        "gcc": "gcc (GCC) 16.2.0",
+        "hostBinarySha256": "9c08c761f0d0d9f720a0c967ab00f0e4ffc537bd83769d3ef4768fd042b33650",
+        "hostCatalogSha256": "9f48a4666c11d0fa0dab7a8a5f17f8aa61e86431086e3fd6add3a397c771bb12",
+        "imports": [
+          "__xrtFutureWaitUntilCancel",
+          "__xrtNetConnect",
+          "__xrtNetStreamRecv",
+          "__xrtNetStreamWait",
+          "xrtAtomic32CompareExchange",
+          "xrtAtomic32Init",
+          "xrtBase64Decode",
+          "xrtBase64DecodeNew",
+          "xrtBase64Encode",
+          "xrtBufferAppend",
+          "xrtBufferAppendByte",
+          "xrtBufferInit",
+          "xrtBufferTake",
+          "xrtBufferUnit",
+          "xrtCalloc",
+          "xrtCancelRequested",
+          "xrtClearError",
+          "xrtDateTimeParse",
+          "xrtDeflateConfigInit",
+          "xrtDeflateConfigValid",
+          "xrtDeflateCreate",
+          "xrtDeflateDestroy",
+          "xrtDeflateWrite",
+          "xrtErrorBuild",
+          "xrtErrorFree",
+          "xrtErrorKind",
+          "xrtFree",
+          "xrtFutureCancel",
+          "xrtFutureDestroy",
+          "xrtFutureError",
+          "xrtFutureState",
+          "xrtFutureValue",
+          "xrtFutureWait",
+          "xrtGetError",
+          "xrtInflateConfigInit",
+          "xrtInflateConfigValid",
+          "xrtInflateCreate",
+          "xrtInflateDestroy",
+          "xrtInflateWrite",
+          "xrtMalloc",
+          "xrtNetAddrParse",
+          "xrtNetBytesDestroy",
+          "xrtNetBytesRef",
+          "xrtNetBytesView",
+          "xrtNetDialConfigInit",
+          "xrtNetDialConfigValid",
+          "xrtNetEnginePost",
+          "xrtNetStreamAbort",
+          "xrtNetStreamClose",
+          "xrtNetStreamDestroy",
+          "xrtNetStreamSend",
+          "xrtNetStreamState",
+          "xrtNetStreamWorker",
+          "xrtNetWorkerEngine",
+          "xrtNetWorkerIndex",
+          "xrtNetWorkerIsCurrent",
+          "xrtNow",
+          "xrtPromiseClose",
+          "xrtPromiseCreate",
+          "xrtPromiseDestroy",
+          "xrtPromiseReject",
+          "xrtPromiseResolve",
+          "xrtRealloc",
+          "xrtSecureRandom",
+          "xrtSecureZero",
+          "xrtSetError",
+          "xrtSetErrorInfo",
+          "xrtSetErrorTake",
+          "xrtTakeError",
+          "xrtTimeMake",
+          "xrtTimeSplitAt",
+          "xrtTimeWrite",
+          "xrtTimer",
+          "xrtTlsClientConfigInit",
+          "xrtTlsDialAsync",
+          "xrtTlsDialConfigInit",
+          "xrtTlsStreamAbort",
+          "xrtTlsStreamClient",
+          "xrtTlsStreamClose",
+          "xrtTlsStreamConfigInit",
+          "xrtTlsStreamDestroy",
+          "xrtTlsStreamRecvAsync",
+          "xrtTlsStreamRef",
+          "xrtTlsStreamSendAsync",
+          "xrtTlsStreamState",
+          "xrtTlsStreamWaitAsync",
+          "xrtUtf8Decode",
+          "xrtUtf8Encode",
+          "xrtUtf8Valid"
+        ],
+        "inputsSha256": "01416a9bedfbac47a11afc8346b6b86d40a2457cff1b1e8c7e83eb3aa02869be",
+        "jit": [
+          "connect false",
+          "receive false",
+          "wait false"
+        ],
+        "missing": [
+          "__xrtNetConnect",
+          "__xrtNetStreamRecv",
+          "__xrtNetStreamWait"
+        ],
+        "nativeExports": [
+          "__xrtNetConnect",
+          "__xrtNetStreamWait",
+          "__xrtNetStreamRecv"
+        ],
+        "publicDiagnosticSha256": "e91ea35a0aefea710a02b9525d0a2cd6f6d22475808cef8b6cb153e0966af8bf",
+        "publicSourceSha256": "74a9fb9b7643ab57e6a043d1dfce87a9cf70b7d3b4a1995d5580d130f1e59a23",
+        "revision": "c9082e66466f5522da416e425d5c555835ecaf8a",
+        "sourcesSha256": {
+          "dev/extlibs/xrt-integration/xmail-transport-link-20261214/check.py": "b379aba83a7df447e464d115b0293108c5f73643e7200f2ffebea91f6cf3e46b",
+          "dev/extlibs/xrt-integration/xmail-transport-link-20261214/mailprobe/include/mail_probe.h": "66745d534d5f9c990a0126ecb82304acb8e58aaecc5e37d22903c7a0bbc117e3",
+          "dev/extlibs/xrt-integration/xmail-transport-link-20261214/mailprobe/src/check.xl": "2b79a461a6cea04631b210f039025776e269717e57f3517d4d29802da4793e4c",
+          "dev/extlibs/xrt-integration/xmail-transport-link-20261214/mailprobe/xlang.package.json": "6c512bfbd0099c71c7d2db9c8b8e71267127539e10ee0611f40d329e4681c418",
+          "dev/extlibs/xrt-integration/xmail-transport-link-20261214/main.xl": "dd6bbca6149bb60ca5c7adafd884bc979aa1f1acf961e29f96c9c94d3a5349e1",
+          "tools/check_xjwt.py": "1c18875130ecd2667e1d4aabe650bc36d1f77a34572195bce3da9a648e221161",
+          "tools/check_xmail_products.py": "d80731027c6dc463d0550e36fdb1f8709369bc3376a88d39060186cef39988b2",
+          "tools/stage_xjwt_dynamic.py": "992cadaea9eb35d1845dae4f4d0986cce796619ddf2e226a1adc4755a14b7e5c"
+        },
+        "standalone": [
+          "connect false",
+          "receive false",
+          "wait false"
+        ],
+        "standaloneSha256": "dafbe20696d10e94b71f2edc2c4f3b97a4a2ea6bc867604eb7698821ba0b1daf",
+        "units": {
+          "ximap": {
+            "imports": [
+              "__xrtMailAuthFieldValid",
+              "__xrtMailAuthFree",
+              "__xrtMailAuthOauthBearer",
+              "__xrtMailAuthPlain",
+              "__xrtMailAuthXoauth2",
+              "__xrtMailTextDestroy",
+              "__xrtMailTextSet",
+              "__xrtMailTransportAbort",
+              "__xrtMailTransportAbortPreserveError",
+              "__xrtMailTransportClose",
+              "__xrtMailTransportDeflateStart",
+              "__xrtMailTransportDeflated",
+              "__xrtMailTransportDestroy",
+              "__xrtMailTransportLine",
+              "__xrtMailTransportOpen",
+              "__xrtMailTransportRead",
+              "__xrtMailTransportSend",
+              "__xrtMailTransportStartTls",
+              "__xrtMailTransportWrite",
+              "__xrtMailUint64Write",
+              "xrtBufferAppend",
+              "xrtBufferAppendByte",
+              "xrtBufferInit",
+              "xrtBufferTake",
+              "xrtBufferUnit",
+              "xrtCalloc",
+              "xrtDeflateConfigInit",
+              "xrtDeflateConfigValid",
+              "xrtErrorBuild",
+              "xrtErrorFree",
+              "xrtErrorKind",
+              "xrtFree",
+              "xrtGetError",
+              "xrtInflateConfigInit",
+              "xrtInflateConfigValid",
+              "xrtMailNetConfigInit",
+              "xrtMailNetConfigValid",
+              "xrtMailTreeLimitsInit",
+              "xrtMailTreeLimitsValid",
+              "xrtMailTreeParse",
+              "xrtMalloc",
+              "xrtSetErrorInfo",
+              "xrtSetErrorTake",
+              "xrtTakeError",
+              "xrtTimer"
+            ],
+            "objectSha256": "387bccfcd34c7b48065b92346f1ef866fd4cf81a512f14f238cdfff85e275380",
+            "sourceSha256": "1ebff3ee3e8f8210f615bc420949648c0520fe01c02e7429b39e0b11a37f9803"
+          },
+          "xmail": {
+            "imports": [
+              "__xrtFutureWaitUntilCancel",
+              "__xrtNetConnect",
+              "__xrtNetStreamRecv",
+              "__xrtNetStreamWait",
+              "xrtAtomic32CompareExchange",
+              "xrtAtomic32Init",
+              "xrtBase64Decode",
+              "xrtBase64DecodeNew",
+              "xrtBase64Encode",
+              "xrtCalloc",
+              "xrtCancelRequested",
+              "xrtClearError",
+              "xrtDateTimeParse",
+              "xrtDeflateConfigValid",
+              "xrtDeflateCreate",
+              "xrtDeflateDestroy",
+              "xrtDeflateWrite",
+              "xrtErrorBuild",
+              "xrtErrorFree",
+              "xrtFree",
+              "xrtFutureCancel",
+              "xrtFutureDestroy",
+              "xrtFutureError",
+              "xrtFutureState",
+              "xrtFutureValue",
+              "xrtFutureWait",
+              "xrtGetError",
+              "xrtInflateConfigValid",
+              "xrtInflateCreate",
+              "xrtInflateDestroy",
+              "xrtInflateWrite",
+              "xrtMalloc",
+              "xrtNetAddrParse",
+              "xrtNetBytesDestroy",
+              "xrtNetBytesRef",
+              "xrtNetBytesView",
+              "xrtNetDialConfigInit",
+              "xrtNetDialConfigValid",
+              "xrtNetEnginePost",
+              "xrtNetStreamAbort",
+              "xrtNetStreamClose",
+              "xrtNetStreamDestroy",
+              "xrtNetStreamSend",
+              "xrtNetStreamState",
+              "xrtNetStreamWorker",
+              "xrtNetWorkerEngine",
+              "xrtNetWorkerIndex",
+              "xrtNetWorkerIsCurrent",
+              "xrtNow",
+              "xrtPromiseClose",
+              "xrtPromiseCreate",
+              "xrtPromiseDestroy",
+              "xrtPromiseReject",
+              "xrtPromiseResolve",
+              "xrtRealloc",
+              "xrtSecureRandom",
+              "xrtSecureZero",
+              "xrtSetError",
+              "xrtSetErrorInfo",
+              "xrtSetErrorTake",
+              "xrtTakeError",
+              "xrtTimeMake",
+              "xrtTimeSplitAt",
+              "xrtTimeWrite",
+              "xrtTimer",
+              "xrtTlsClientConfigInit",
+              "xrtTlsDialAsync",
+              "xrtTlsDialConfigInit",
+              "xrtTlsStreamAbort",
+              "xrtTlsStreamClient",
+              "xrtTlsStreamClose",
+              "xrtTlsStreamConfigInit",
+              "xrtTlsStreamDestroy",
+              "xrtTlsStreamRecvAsync",
+              "xrtTlsStreamRef",
+              "xrtTlsStreamSendAsync",
+              "xrtTlsStreamState",
+              "xrtTlsStreamWaitAsync",
+              "xrtUtf8Decode",
+              "xrtUtf8Encode",
+              "xrtUtf8Valid"
+            ],
+            "objectSha256": "0f3bc63abeab0a6b0c06ae89561d598981d18b1d43894d7174e8ec60f25c68cf",
+            "sourceSha256": "8fb6ad16ff124c48a9d0a9ec7d9d0b383d4e42a91a96b4ba369d8195962d10bc"
+          },
+          "xpop3": {
+            "imports": [
+              "__xrtMailAuthFieldValid",
+              "__xrtMailAuthFree",
+              "__xrtMailAuthOauthBearer",
+              "__xrtMailAuthPlain",
+              "__xrtMailAuthXoauth2",
+              "__xrtMailTextDestroy",
+              "__xrtMailTextSet",
+              "__xrtMailTransportAbort",
+              "__xrtMailTransportAbortPreserveError",
+              "__xrtMailTransportClose",
+              "__xrtMailTransportDestroy",
+              "__xrtMailTransportLine",
+              "__xrtMailTransportOpen",
+              "__xrtMailTransportSend",
+              "__xrtMailTransportStartTls",
+              "__xrtMailUint64Write",
+              "xrtBufferAppend",
+              "xrtBufferAppendByte",
+              "xrtBufferInit",
+              "xrtBufferTake",
+              "xrtBufferUnit",
+              "xrtCalloc",
+              "xrtErrorBuild",
+              "xrtErrorFree",
+              "xrtErrorKind",
+              "xrtFree",
+              "xrtGetError",
+              "xrtMailDotLine",
+              "xrtMailNetConfigInit",
+              "xrtMailNetConfigValid",
+              "xrtMailTreeLimitsInit",
+              "xrtMailTreeLimitsValid",
+              "xrtMailTreeParse",
+              "xrtMalloc",
+              "xrtSecureZero",
+              "xrtSetErrorInfo",
+              "xrtSetErrorTake",
+              "xrtTakeError",
+              "xrtTimer"
+            ],
+            "objectSha256": "ca362b49619e2433a9748a9f4680577ae4bbfd521bb6941ee8dccf68aae985b6",
+            "sourceSha256": "6eee6bcba8ce5ecd7033aba5f94159f6e28f921611c13e04a9caa684e4d04890"
+          },
+          "xsmtp": {
+            "imports": [
+              "__xrtMailAuthEncode",
+              "__xrtMailAuthFieldValid",
+              "__xrtMailAuthFree",
+              "__xrtMailAuthOauthBearer",
+              "__xrtMailAuthPlain",
+              "__xrtMailAuthXoauth2",
+              "__xrtMailTextDestroy",
+              "__xrtMailTextSet",
+              "__xrtMailTransportAbort",
+              "__xrtMailTransportAbortPreserveError",
+              "__xrtMailTransportClose",
+              "__xrtMailTransportDestroy",
+              "__xrtMailTransportLine",
+              "__xrtMailTransportOpen",
+              "__xrtMailTransportSend",
+              "__xrtMailTransportStartTls",
+              "__xrtMailUint64Write",
+              "xrtCalloc",
+              "xrtErrorBuild",
+              "xrtErrorFree",
+              "xrtFree",
+              "xrtGetError",
+              "xrtMailComposeWrite",
+              "xrtMailDotWrite",
+              "xrtMailDotWriterFinish",
+              "xrtMailDotWriterInit",
+              "xrtMailDotWriterWrite",
+              "xrtMailMessageValid",
+              "xrtMailNetConfigInit",
+              "xrtMailNetConfigValid",
+              "xrtMalloc",
+              "xrtSetErrorInfo",
+              "xrtSetErrorTake",
+              "xrtTakeError",
+              "xrtTimer"
+            ],
+            "objectSha256": "33fc0b17662514efedd027c046a3468321e65da92679f34d8d756b859fcebbfa",
+            "sourceSha256": "dc6e2b5a26dab241de5bb8cf58473272008ac2ba6f44765b3f2b05ce2d84aadc"
+          }
+        },
+        "upstreamSha256": {
+          "include/xrt/detail/wait.h": "b585042a3381a97d8bda81dfd16c9699a72f578a615b443d8120401a0cef2c02",
+          "single/extlibs/ximap.h": "05efd8f37ea9ee5fd083ed33ca4e176ee4e1bc55d7d2333c2864bc79f4fb7cca",
+          "single/extlibs/xmail.h": "17a1e00d74f3d811aa9493cac745fb6847494fec58f43b04b5315dbccde5d0e4",
+          "single/extlibs/xpop3.h": "0a29e83127657270f62bbb8f3321cd38fa297a9ecea77aae00b80d3bff07035a",
+          "single/extlibs/xsmtp.h": "5eff53950c5dfb8fc924cd8e348179c69e85a212a5d1d876105ebeba4bb316f8",
+          "single/xrt.h": "8edaabae87486026ad51f1050396af1781756ee7c4d28dc97b103cf0b70bfcee"
+        }
+      }
+    }
+  },
+  "recipeRoot": "F:/xlang-acceptance/xmail-write-20261215",
+  "recipeSha256": {
+    "baseline.py": "9e67f10d06e4481296facac35ed04e1dda0e8e09ad652a2f2bd07af6515ebe36",
+    "freeze.py": "83fb2a5af3d7db82a433430abb2279ba7278987d648056686cf1c2d69d51ff79",
+    "mirror.py": "dbd8950ff3dc11f3f8da67ac8c2151e8184c5c46db68489a64467d3875db5334",
+    "proof.py": "126c2edff92fb139eb7e231ca46f58dda56f76a7aa851d628453a52c89156bd6",
+    "unpack.py": "060e929392afeeeb2698e22bf4a106962de6894bd4c0e4c7f5282eb31fc3a3b1",
+    "verify.py": "f63719b95c37f8f358cdf17bcc08fb8a9742ae978b41b64be19de44f6fc2eb15"
+  },
+  "scope": "Offline XMail. All 22 unmapped writes checked against the C API through the installed provider and the source package. Partial output and network lookup probes reproduce gaps. No new language mapping or delivery.",
+  "status": "native-controls-and-interop-diagnostics",
+  "steps": [
+    "NULL query",
+    "non-null zero capacity",
+    "one byte short",
+    "exact capacity"
+  ],
+  "upstream": {
+    "baseline": "56bbc31edeaad4986b0407a7d74d5d00c3fc15fa",
+    "local": "54b6942fd0a0e37461c46dd85d8debdca6a0b21e",
+    "nativeDiagnostic": "c9082e66466f5522da416e425d5c555835ecaf8a",
+    "products": {
+      "ximap": "f91ae01c792df224dd7ac214b43dfb9a67576bbc",
+      "xmail": "14cdfceff19e1e2737a670626892c97d347b36ce",
+      "xpop3": "8983c0e8585b14efb10592aadce8a929a885d244",
+      "xsmtp": "714fcf3eb95dd49a6cf8559adc45d80fece7df43"
+    },
+    "remote": "d6c5d48553160b537f24b75b5872125deb3e8fe4"
+  }
+}
