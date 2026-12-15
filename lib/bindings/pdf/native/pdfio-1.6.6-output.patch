@@ -1,0 +1,25 @@
+--- a/pdfio-object.c
++++ b/pdfio-object.c
+@@ -188 +188 @@
+-  if (!_pdfioDictGetValue(obj->value.value.dict, "Length"))
++  if (obj->pdf->output_cb || !_pdfioDictGetValue(obj->value.value.dict, "Length"))
+@@ -199 +199,2 @@
+-      pdfioDictSetObj(obj->value.value.dict, "Length", length_obj);
++      if (!length_obj || !pdfioDictSetObj(obj->value.value.dict, "Length", length_obj))
++        return (NULL);
+@@ -205 +206,2 @@
+-      pdfioDictSetNumber(obj->value.value.dict, "Length", 0.0);
++      if (!pdfioDictSetNumber(obj->value.value.dict, "Length", 0.0))
++        return (NULL);
+--- a/pdfio-stream.c
++++ b/pdfio-stream.c
+@@ -120 +119,0 @@
+-      deflateEnd(&st->flate);
+@@ -149 +148,2 @@
+-      pdfioObjClose(st->length_obj);
++      if (!pdfioObjClose(st->length_obj))
++        ret = false;
+@@ -176,0 +177,3 @@
++
++  if (st->pdf->mode == _PDFIO_MODE_WRITE && st->filter == PDFIO_FILTER_FLATE)
++    deflateEnd(&st->flate);

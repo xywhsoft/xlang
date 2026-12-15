@@ -1,0 +1,104 @@
+extern "XlPdfIO*" class _PdfIO @header("pdf_document_abi.h") @lifetime("caller")
+    native point handle
+end
+
+export extern "const xbytesview*" class OutputChunk @header("pdf_document_abi.h") @lifetime("callback")
+    native point handle
+    extern "Size" @no_raise @c_field get size() as c_size
+    extern "xl_pdf_chunk" @no_raise @c_result("bytes_view") func copy() as bytes
+    extern "xl_pdf_chunk_prefix" @no_raise @c_result("bytes_view") func prefix(c_size limit) as bytes
+end
+
+export typedef OutputWriter = func(OutputChunk) as int64
+export typedef ErrorHandler = func(string, string) as bool
+typedef _NativeErrorHandler = func(_PdfCString, _PdfCString) as c_int
+
+extern "pdfio_rect_t" struct _PdfRect @header("pdf_document_abi.h")
+    c_double x1
+    c_double y1
+    c_double x2
+    c_double y2
+end
+
+extern "XlPdfBoxes" struct _PdfBoxes @header("pdf_document_abi.h")
+    _PdfRect media
+    _PdfRect crop
+    bool hasMedia
+    bool hasCrop
+end
+
+extern "xl_pdf_io_create" @header("pdf_document_abi.h") @no_raise @c_owned_callback(0,-1,"XlPdfOwner",-1) @c_callback_span(0,0,"const void*","size_t") @c_owned_callback(1,-1,"XlPdfOwner",-1) func _newIO(OutputWriter? sink, _NativeErrorHandler? handler) as _PdfIO?
+extern "xl_pdf_io_active" @header("pdf_document_abi.h") @no_raise func _ioActive(_PdfIO io) as bool
+// A checked boundary delivers exceptions from callbacks invoked by direct C calls.
+extern "xl_pdf_io_failed" @header("pdf_document_abi.h") func _ioFailed(_PdfIO io) as bool
+extern "xl_pdf_io_finish" @header("pdf_document_abi.h") func _finishIO(_PdfIO io) as bool
+extern "xl_pdf_open_io" @header("pdf_document_abi.h") @c_sync_callback(2,-1,0,"first","pdf_document_abi.h") func _openIO(string path, _PdfIO io, _NativePasswordProvider? provider) as _NativePdfFile?
+extern "xl_pdf_create_io" @header("pdf_document_abi.h") @no_raise @c_ref(1) @c_pack(2,"XlPdfDestination",2,3) @c_pack_field(2,"path",2,"c_string") @c_pack_field(2,"version",3,"c_string") @c_pack_field(2,"title",4,"c_string") func _createIO(_PdfIO? io, _PdfBoxes boxes, string? path, string? version, string title) as _NativePdfFile?
+
+export class CreateOptions
+    string? version
+    Rectangle? mediaBox
+    Rectangle? cropBox
+
+    create(string? version = "1.7", Rectangle? mediaBox = null, Rectangle? cropBox = null)
+        self.version = version
+        self.mediaBox = mediaBox
+        self.cropBox = cropBox
+    end
+end
+
+func pageBounds(Rectangle box) as _PdfRect
+    auto rect = _PdfRect()
+    rect.x1 = checkedNumber(box.x1)
+    rect.y1 = checkedNumber(box.y1)
+    rect.x2 = checkedNumber(box.x2)
+    rect.y2 = checkedNumber(box.y2)
+    return rect
+end
+
+func supportedVersion(string version) as bool
+    if version == "1.3" or version == "1.4" or version == "1.5" or version == "1.6" or version == "1.7" or version == "2.0" then return true end
+    if version == "PDF/A-1a" or version == "PDF/A-1b" or version == "PDF/A-4" then return true end
+    if version == "PDF/A-2a" or version == "PDF/A-2b" or version == "PDF/A-2u" then return true end
+    return version == "PDF/A-3a" or version == "PDF/A-3b" or version == "PDF/A-3u"
+end
+
+func createConfigured(_PdfIO? io, string? path, string title, CreateOptions? options, bool streaming) as _NativePdfFile?
+    auto boxes = _PdfBoxes()
+    string? version = "1.7"
+    if options != null then
+        version = optionalPdfText(options.version)
+        auto media = options.mediaBox
+        auto crop = options.cropBox
+        if media != null then
+            boxes.media = pageBounds(media)
+            boxes.hasMedia = true
+        end
+        if crop != null then
+            boxes.crop = pageBounds(crop)
+            boxes.hasCrop = true
+        end
+    end
+    if version != null then
+        if version == "PCLm-1.0" then
+            if streaming then throw ValueError "PDFio requires a seekable file for PCLm" end
+        elseif not supportedVersion(version) then
+            throw ValueError "Unsupported PDF version or profile"
+        end
+    end
+    return _createIO(io, boxes, path, version, title)
+end
+
+func documentCallbacks(OutputWriter? sink, ErrorHandler? onError) as _PdfIO
+    _NativeErrorHandler? handler = null
+    if onError != null then
+        ErrorHandler report = onError
+        handler = func(_PdfCString filename, _PdfCString message) as c_int
+            if report(filename.copy(), message.copy()) then return 1 end
+            return 0
+        end
+    end
+    auto io = _newIO(sink, handler)
+    if io == null then throw RuntimeError "Unable to retain PDF callbacks" end
+    return io
+end

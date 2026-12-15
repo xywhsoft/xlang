@@ -175,6 +175,10 @@ def main():
         cases = {**cases, 'test/tokens.xl': 'PDF stream tokens ok'}
     if args.name == 'pdf' and 'test/dictionary_visit.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'test/dictionary_visit.xl': 'PDF dictionary iteration ok'}
+    if args.name == 'pdf' and 'test/output.xl' in metadata.get('coverage', {}).get('tests', []):
+        cases = {**cases, 'examples/stream_output.xl': 'PDF output callback example ok',
+                 'test/output.xl': 'PDF callback output, partial writes and lifetime ok',
+                 'test/document_io.xl': 'PDF creation, temporary files and error callbacks ok'}
     if args.name == 'postgresql' and 'test/execution.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'examples/prepared_copy.xl': 'PostgreSQL prepared and COPY example ok',
                  'test/execution.xl': 'PostgreSQL extended execution ok'}
@@ -455,6 +459,8 @@ def main():
         test_fixtures.append(pdf_text_generator)
     if args.name == 'pdf' and 'test/copying.xl' in cases:
         test_fixtures.append(package / 'test/copy_native.c')
+    if args.name == 'pdf' and 'test/output.xl' in cases:
+        test_fixtures.append(package / 'test/io_native.c')
     if 'test/window_configuration.xl' in cases:
         sciter_fixtures = package / 'test' / 'fixtures'
         test_fixtures.extend(sciter_fixtures / name for name in

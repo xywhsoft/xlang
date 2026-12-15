@@ -23,6 +23,123 @@ XL_EXPORT pdfio_file_t *xl_pdf_open(const char *path)
     return pdfioFileOpen(path, NULL, NULL, quiet_error, NULL);
 }
 
+// PDFio borrows its callback data until pdfioFileClose finishes the trailer.
+// The owning Document serializes access, including re-entry during callbacks.
+struct XlPdfIO {
+    pdfio_file_t *file;
+    XlPdfWrite write;
+    void *sink;
+    XlPdfOwner write_owner;
+    XlPdfError error;
+    void *handler;
+    XlPdfOwner error_owner;
+    bool active, failed, failure_reported;
+};
+
+static bool keep_callback(const XlPdfOwner *owner, void *user)
+{
+    return owner && user && owner->Hold && owner->Drop && owner->Hold(user);
+}
+
+XL_EXPORT XlPdfIO *xl_pdf_io_create(XlPdfWrite write, void *sink, const XlPdfOwner *write_owner,
+                                    XlPdfError error, void *handler, const XlPdfOwner *error_owner)
+{
+    XlPdfIO *io = malloc(sizeof(*io));
+    if (!io) return NULL;
+    *io = (XlPdfIO){0};
+    if (write) {
+        if (!keep_callback(write_owner, sink)) {
+            free(io);
+            return NULL;
+        }
+        io->write = write;
+        io->sink = sink;
+        io->write_owner = *write_owner;
+    }
+    if (error) {
+        if (!keep_callback(error_owner, handler)) {
+            if (write) io->write_owner.Drop(sink);
+            free(io);
+            return NULL;
+        }
+        io->error = error;
+        io->handler = handler;
+        io->error_owner = *error_owner;
+    }
+    return io;
+}
+
+XL_EXPORT xbytesview xl_pdf_chunk(const xbytesview *data) { return *data; }
+XL_EXPORT xbytesview xl_pdf_chunk_prefix(const xbytesview *data, size_t limit)
+{
+    return (xbytesview){data->Data, data->Size < limit ? data->Size : limit};
+}
+XL_EXPORT bool xl_pdf_io_active(XlPdfIO *io) { return io->active; }
+XL_EXPORT bool xl_pdf_io_failed(XlPdfIO *io) { return io->failed; }
+
+XL_EXPORT bool xl_pdf_io_finish(XlPdfIO *io)
+{
+    if (!io || io->active) return false;
+    bool ok = !io->file || pdfioFileClose(io->file);
+    ok = ok && !io->failed;
+    if (io->write && !io->write_owner.Drop(io->sink)) ok = false;
+    if (io->error && !io->error_owner.Drop(io->handler)) ok = false;
+    free(io);
+    return ok;
+}
+
+static bool report_error(pdfio_file_t *file, const char *message, void *data)
+{
+    XlPdfIO *io = data;
+    if (!io || !io->error || io->active || io->failure_reported) return false;
+    const char *name = pdfioFileGetName(file);
+    io->active = true;
+    int result = io->error(name ? name : "", message, io->handler);
+    io->active = false;
+    if (result < 0) io->failed = true;
+    if (io->failed) io->failure_reported = true;
+    return result > 0;
+}
+
+static ssize_t write_output(void *context, const void *data, size_t size)
+{
+    XlPdfIO *io = context;
+    if (io->active || io->failed) return -1;
+    // PDFio 1.6.6 treats any nonnegative return as a complete write.
+    size_t done = 0;
+    while (done < size) {
+        io->active = true;
+        int64_t count = io->write((const unsigned char *)data + done, size - done, io->sink);
+        io->active = false;
+        if (count <= 0 || (uint64_t)count > size - done) {
+            io->failed = true;
+            return -1;
+        }
+        done += (size_t)count;
+    }
+    return (ssize_t)size;
+}
+
+XL_EXPORT pdfio_file_t *xl_pdf_create_io(XlPdfIO *io, const XlPdfBoxes *boxes, const XlPdfDestination *dest)
+{
+    if (!boxes || !dest || (io && (io->file || io->active))) return NULL;
+    XlPdfBoxes local = *boxes;
+    pdfio_rect_t *media = local.hasMedia ? &local.media : NULL;
+    pdfio_rect_t *crop = local.hasCrop ? &local.crop : NULL;
+    pdfio_file_t *file;
+    if (io && io->write) {
+        file = pdfioFileCreateOutput(write_output, io, dest->version, media, crop, report_error, io);
+    } else if (dest->path) {
+        file = pdfioFileCreate(dest->path, dest->version, media, crop, report_error, io);
+    } else {
+        char path[4096];
+        file = pdfioFileCreateTemporary(path, sizeof(path), dest->version, media, crop, report_error, io);
+    }
+    if (io) io->file = file;
+    if (file && dest->title) pdfioFileSetTitle(file, dest->title);
+    return file;
+}
+
 struct XlPdfPasswordAttempt {
     char value[33];
 };
@@ -60,10 +177,16 @@ static const char *request_password(void *data, const char *filename)
 
 XL_EXPORT pdfio_file_t *xl_pdf_open_with_password(const char *path, XlPdfPasswordProvider provider, void *context)
 {
-    if (!provider) return xl_pdf_open(path);
+    return xl_pdf_open_io(path, NULL, provider, context);
+}
+
+XL_EXPORT pdfio_file_t *xl_pdf_open_io(const char *path, XlPdfIO *io, XlPdfPasswordProvider provider, void *context)
+{
+    if (io && (io->file || io->write || io->active)) return NULL;
     PasswordRequest request = {.provider = provider, .context = context};
-    pdfio_file_t *file = pdfioFileOpen(path, request_password, &request, quiet_error, NULL);
+    pdfio_file_t *file = pdfioFileOpen(path, provider ? request_password : NULL, &request, report_error, io);
     clear_password(&request.attempt);
+    if (io) io->file = file;
     return file;
 }
 

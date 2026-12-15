@@ -49,6 +49,7 @@ export class ReadStream
 
     func close()
         if not self.opened then return end
+        self.owner._checkAccess()
         self.opened = false
         if not self.owner._releaseStream(self.lease) then
             throw RuntimeError "Unable to close PDF read stream"

@@ -11,6 +11,47 @@ choose its output path. `test/integration.xl` verifies document metadata,
 page sizes and error handling. Page rasterization and glyph-level text
 extraction are outside this document I/O API.
 
+## Creation options, streaming output and diagnostics
+
+Pass `pdf.CreateOptions(version, mediaBox, cropBox)` after the title in
+`pdf.create(path, title, options)`, `pdf.createTemporary(title, options)`
+or `pdf.Document.createOutput(writer, title, options)`. The default version
+is `"1.7"`. An explicit `null` version selects PDFio 1.6.6's default of
+PDF 2.0. For PDF 2.0, PDFio moves deprecated document information such as
+the title to the catalog's XMP metadata stream when closing the file.
+Page rectangles are copied at creation. A page dictionary can override them.
+Read the path of a temporary file with `filename()` before closing. The
+caller owns the file and can remove it after closing.
+
+The available versions are 1.3 through 1.7 and 2.0. PDFio also recognizes
+PDF/A-1a, PDF/A-1b, PDF/A-2a, PDF/A-2b, PDF/A-2u, PDF/A-3a, PDF/A-3b,
+PDF/A-3u and PDF/A-4. Selecting a profile alone cannot certify the finished
+document. PCLm-1.0 requires file output.
+
+The writer receives a borrowed `pdf.OutputChunk` valid for one callback.
+Use `chunk.size` to inspect its length and `copy()` or `prefix(limit)` to
+retain bytes. Return the number of bytes accepted as an `int64`. The bridge
+retries the remaining bytes after a positive short write. Returning zero, a
+negative count or a count larger than the chunk permanently fails the output.
+The writer can run during page and stream operations and during `close()`.
+Always close the document and discard partial output on failure.
+
+An optional last argument to creation and open functions is an
+`ErrorHandler(filename, message)`. Return `true` to allow PDFio to continue
+on recoverable warnings. A fatal error still fails the operation. The
+document retains callbacks through finalization. Avoid capturing the document
+in its own callbacks. Re-entering the document during a callback is rejected,
+including both source and destination during a copy.
+
+See `examples/stream_output.xl` and the tests `output.xl` and `document_io.xl`.
+Run each with `XLANG_PDF_FIXTURE` set to its basename plus `.pdf` in a shared
+output directory. Run `python tools/check_pdf_output.py <directory>` from
+the repository root with pypdf and its AES support to verify the generated
+files independently. The SDK output patch handles indirect stream lengths
+on non-seekable output and releases zlib state on failed final writes.
+
+## Reading objects and streams
+
 Use `Document.catalog()`, `page()`, `objectAt()` or `findObject()` to inspect
 the graph of a document opened for reading. `objectAt()` and `page()` accept
 zero-based indices. `findObject()` accepts a PDF object number. Dictionaries

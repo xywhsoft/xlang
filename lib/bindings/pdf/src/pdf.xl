@@ -4,7 +4,7 @@ extern "xl_pdf_close" @header("pdf_bridge.h") @no_raise func _close(_NativePdfFi
 extern "xl_pdf_pages" @header("pdf_bridge.h") @no_raise func _pages(_NativePdfFile file) as c_size
 extern "xl_pdf_title" @header("pdf_bridge.h") @no_raise func _title(_NativePdfFile file) as string
 extern "xl_pdf_version" @header("pdf_bridge.h") @no_raise func _version(_NativePdfFile file) as string
-extern "xl_pdf_text_page" @header("pdf_bridge.h") @no_raise func _textPage(_NativePdfFile file, c_double width, c_double height, string text) as c_int
+extern "xl_pdf_text_page" @header("pdf_bridge.h") func _textPage(_NativePdfFile file, c_double width, c_double height, string text) as c_int
 extern "xl_pdf_extent" @header("pdf_bridge.h") @no_raise func _extent(_NativePdfFile file, c_size index, c_int vertical) as c_double
 
 func checkedText(string value) as string
@@ -21,23 +21,52 @@ export class Document
     private bool writing
     private bool writeFailed = false
     private int keyVisits = 0
+    private _PdfIO? callbacks = null
+    private bool copying = false
 
-    create(string path, bool write=false, string title="", PasswordProvider? passwordProvider=null)
-        if path == "" then throw ValueError "PDF path is empty" end
-        path = checkedText(path)
-        self.writing = write
-        _NativePdfFile? handle = null
-        if write then
-            if passwordProvider != null then throw ValueError "PDF password provider requires a document opened for reading" end
-            handle = _create(path, checkedText(title))
-        elseif passwordProvider != null then
-            handle = openPasswordDocument(path, passwordProvider)
-        else
-            handle = _open(path)
+    create(string? path, bool write=false, string title="", PasswordProvider? passwordProvider=null,
+        CreateOptions? options=null, ErrorHandler? onError=null, OutputWriter? sink=null)
+        path = optionalPdfText(path)
+        if path != null and path == "" then throw ValueError "PDF path is empty" end
+        if not write and (path == null or options != null or sink != null) then
+            throw ValueError "PDF reader requires a path and no creation options"
         end
-        if handle == null then throw RuntimeError "Unable to open PDF " + path end
-        self.file = handle
-        self.opened = true
+        if sink != null and path != null then throw ValueError "PDF output callback requires a null path" end
+        if write and passwordProvider != null then throw ValueError "PDF password provider requires a document opened for reading" end
+        self.writing = write
+        _PdfIO? io = null
+        if sink != null or onError != null then io = documentCallbacks(sink, onError) end
+        try
+            _NativePdfFile? handle = null
+            if write then
+                title = checkedText(title)
+                if path != null and options == null and io == null then
+                    handle = _create(path, title)
+                else
+                    handle = createConfigured(io, path, title, options, sink != null)
+                end
+            elseif path != null then
+                if passwordProvider != null then
+                    handle = openPasswordDocument(path, passwordProvider, io)
+                elseif io != null then
+                    handle = _openIO(path, io, null)
+                else
+                    handle = _open(path)
+                end
+            end
+            if io != null and _ioFailed(io) then throw RuntimeError "PDF callback failed while opening document" end
+            if handle == null then throw RuntimeError "Unable to open PDF " + (path ?? "output") end
+            self.file = handle
+            self.callbacks = io
+            self.opened = true
+        catch error
+            if io != null then _finishIO(io) end
+            throw
+        end
+    end
+
+    static func createOutput(OutputWriter sink, string title="", CreateOptions? options=null, ErrorHandler? onError=null) as Document
+        return Document(null, true, title, null, options, onError, sink)
     end
 
     destroy()
@@ -46,7 +75,13 @@ export class Document
 
     private func checked() as _NativePdfFile
         if not self.opened then throw RuntimeError "PDF document is closed" end
+        self._checkAccess()
         return self.file
+    end
+
+    func _checkAccess()
+        auto io = self.callbacks
+        if self.copying or (io != null and _ioActive(io)) then throw RuntimeError "Cannot re-enter an active PDF operation" end
     end
 
     func _graphHandle() as _NativePdfFile
@@ -86,11 +121,14 @@ export class Document
     end
 
     func _checkWriteResult()
-        if self.writeFailed then throw RuntimeError "PDF document has a prior write error" end
+        auto io = self.callbacks
+        if self.writeFailed or (io != null and _ioFailed(io)) then throw RuntimeError "PDF document has a prior write error" end
     end
 
     func _failWrite()
         self.writeFailed = true
+        auto io = self.callbacks
+        if io != null then _ioFailed(io) end
     end
 
     func _adoptReadStream(_NativePdfStream stream) as ReadStream
@@ -107,6 +145,7 @@ export class Document
 
     func _adoptWriteStream(_NativePdfStream stream) as WriteStream
         try
+            self._checkWriteResult()
             auto lease = _PdfStreamLease(stream)
             auto result = WriteStream._adopt(self, lease)
             self.activeStream = lease
@@ -133,25 +172,40 @@ export class Document
     end
 
     private func finalize() as bool
-        auto lease = self.activeStream
-        bool streamClosed = lease == null or self._releaseStream(lease)
-        if self.writing and not self.writeFailed then
-            for item in self.pendingObjects
-                if item.pending and (not _validObject(item.handle) or not item.finish()) then
-                    self._failWrite()
-                    break
+        bool streamClosed = false
+        bool fileClosed = false
+        auto io = self.callbacks
+        try
+            auto lease = self.activeStream
+            streamClosed = lease == null or self._releaseStream(lease)
+            if self.writing and not self.writeFailed and (io == null or not _ioFailed(io)) then
+                for item in self.pendingObjects
+                    if item.pending and (not _validObject(item.handle) or not item.finish()) then
+                        self._failWrite()
+                        break
+                    end
                 end
             end
+        finally
+            self.opened = false
+            self.callbacks = null
+            try
+                if io != null then
+                    fileClosed = _finishIO(io)
+                else
+                    fileClosed = _close(self.file) != 0
+                end
+            finally
+                auto sources = self.fontSources
+                if sources != null then _dropFontSources(sources.handle) end
+            end
         end
-        self.opened = false
-        bool fileClosed = _close(self.file) != 0
-        auto sources = self.fontSources
-        if sources != null then _dropFontSources(sources.handle) end
         return streamClosed and fileClosed and not self.writeFailed
     end
 
     func close()
         if not self.opened then return end
+        self._checkAccess()
         if self.keyVisits != 0 then throw RuntimeError "Cannot close a PDF during dictionary iteration" end
         if not self.finalize() then throw RuntimeError "Unable to finalize PDF" end
     end
@@ -287,13 +341,16 @@ export class Document
         if encryption != ENCRYPTION_NONE and encryption != ENCRYPTION_RC4_128 and encryption != ENCRYPTION_AES_128 then
             return false
         end
-        return _setPermissions(file, permissions, encryption, optionalPdfText(ownerPassword), optionalPdfText(userPassword))
+        bool changed = _setPermissions(file, permissions, encryption, optionalPdfText(ownerPassword), optionalPdfText(userPassword))
+        self._checkWriteResult()
+        return changed
     end
 
     func addTextPage(string text, c_double width=612, c_double height=792)
         auto file = self._writeHandle()
-        if width <= 0 or height <= 0 then throw ValueError "Invalid PDF page size" end
+        if checkedNumber(width) <= 0 or checkedNumber(height) <= 0 then throw ValueError "Invalid PDF page size" end
         if _textPage(file, width, height, checkedText(text)) == 0 then
+            self._failWrite()
             throw RuntimeError "Unable to write PDF page"
         end
     end
@@ -310,10 +367,24 @@ export class Document
         return result
     end
 
+    // An output or error callback on either file must not close the other file.
+    private func protectCopy(Document source, bool busy)
+        self.copying = busy
+        source.copying = busy
+    end
+
     // PDFio may already have written dependencies and cached object numbers on failure.
     func copyArray(PdfArray source) as PdfArray
         auto file = self._writeHandle()
-        auto result = PdfArray._borrow(self, _copyArray(file, source._copySource(self)))
+        auto owner, original = source._copySource(self)
+        _NativePdfArray? copied = null
+        self.protectCopy(owner, true)
+        try
+            copied = _copyArray(file, original)
+        finally
+            self.protectCopy(owner, false)
+        end
+        auto result = PdfArray._borrow(self, copied)
         if result == null then
             self._failWrite()
             throw RuntimeError "Unable to copy PDF array"
@@ -323,7 +394,15 @@ export class Document
 
     func copyDictionary(Dictionary source) as Dictionary
         auto file = self._writeHandle()
-        auto result = Dictionary._borrow(self, _copyDictionary(file, source._copySource(self)))
+        auto owner, original = source._copySource(self)
+        _NativePdfDict? copied = null
+        self.protectCopy(owner, true)
+        try
+            copied = _copyDictionary(file, original)
+        finally
+            self.protectCopy(owner, false)
+        end
+        auto result = Dictionary._borrow(self, copied)
         if result == null then
             self._failWrite()
             throw RuntimeError "Unable to copy PDF dictionary"
@@ -334,7 +413,15 @@ export class Document
     func copyObject(PdfObject source) as PdfObject
         auto file = self._writeHandle()
         // pdfioObjCopy has already finalized the returned object.
-        auto result = PdfObject._borrow(self, _copyObject(file, source._copySource()))
+        auto owner, original = source._copySource()
+        _NativePdfObject? copied = null
+        self.protectCopy(owner, true)
+        try
+            copied = _copyObject(file, original)
+        finally
+            self.protectCopy(owner, false)
+        end
+        auto result = PdfObject._borrow(self, copied)
         if result == null then
             self._failWrite()
             throw RuntimeError "Unable to copy PDF object"
@@ -344,9 +431,16 @@ export class Document
 
     func copyPage(PdfObject source)
         auto file = self._writeHandle()
-        auto page = source._copySource()
-        if (_objectType(page) ?? "") != "Page" then throw ValueError "Expected a PDF page object" end
-        if not _copyPage(file, page) then
+        auto owner, page = source._copySource()
+        bool copied = false
+        self.protectCopy(owner, true)
+        try
+            if (_objectType(page) ?? "") != "Page" then throw ValueError "Expected a PDF page object" end
+            copied = _copyPage(file, page)
+        finally
+            self.protectCopy(owner, false)
+        end
+        if not copied then
             self._failWrite()
             throw RuntimeError "Unable to copy PDF page"
         end
@@ -472,6 +566,7 @@ export class Document
     end
 
     private func resourceObject(_NativePdfFile file, _NativePdfObject? handle, c_size count, string description) as PdfObject
+        self._checkWriteResult()
         if handle == null then
             if _fileObjectCount(file) != count then self._failWrite() end
             throw RuntimeError description
@@ -542,22 +637,26 @@ export class Document
     end
 end
 
-export func open(string path) as Document
-    return Document(path)
+export func open(string path, ErrorHandler? onError=null) as Document
+    return Document(path, false, "", null, null, onError)
 end
 
-export func openWithPasswordProvider(string path, PasswordProvider provider) as Document
-    return Document(path, false, "", provider)
+export func openWithPasswordProvider(string path, PasswordProvider provider, ErrorHandler? onError=null) as Document
+    return Document(path, false, "", provider, null, onError)
 end
 
-export func openWithPassword(string path, string password) as Document
+export func openWithPassword(string path, string password, ErrorHandler? onError=null) as Document
     password = checkedText(password)
     return openWithPasswordProvider(path, func(string filename, int attempt) as string?
         if attempt == 1 then return password end
         return null
-    end)
+    end, onError)
 end
 
-export func create(string path, string title="") as Document
-    return Document(path, true, title)
+export func create(string path, string title="", CreateOptions? options=null, ErrorHandler? onError=null) as Document
+    return Document(path, true, title, null, options, onError)
+end
+
+export func createTemporary(string title="", CreateOptions? options=null, ErrorHandler? onError=null) as Document
+    return Document(null, true, title, null, options, onError)
 end

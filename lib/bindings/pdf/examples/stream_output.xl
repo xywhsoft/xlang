@@ -1,0 +1,18 @@
+import pdf
+
+func main(...)
+    string path = env.get("XLANG_PDF_FIXTURE") ?? "stream-output.pdf"
+    auto data = Buffer(16384)
+    auto document = pdf.Document.createOutput(func(pdf.OutputChunk chunk) as int64
+        if not data.append(chunk.copy()) then return -1 end
+        return int64(chunk.size)
+    end, "Streaming example", pdf.CreateOptions("1.6"))
+    document.addTextPage("Written through a PDF output callback")
+    document.close()
+
+    assert file.writeBytes(path, data.toBytes())
+    auto input = pdf.open(path)
+    assert input.version() == "1.6" and input.pageCount() == 1
+    input.close()
+    println("PDF output callback example ok")
+end

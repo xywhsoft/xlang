@@ -1,0 +1,202 @@
+import pdf
+
+func checkBoxes(string path)
+    auto media = pdf.Rectangle(-12, 8, 288, 458)
+    auto options = pdf.CreateOptions("1.4", media, pdf.Rectangle(1, 17, 250, 395))
+    auto output = pdf.create(path, "Custom boxes", options)
+    media.x2 = 100
+    auto first = output.createPage()
+    first.writeText("q Q\n")
+    first.close()
+    auto properties = output.createDictionary()
+    properties.setRectangle("MediaBox", pdf.Rectangle(0, 0, 400, 600))
+    auto second = output.createPage(properties)
+    second.writeText("q Q\n")
+    output.close()
+    auto input = pdf.open(path)
+    assert input.version() == "1.4" and input.title() == "Custom boxes"
+    assert input.pageExtent(0) == 300 and input.pageExtent(0, true) == 450
+    assert input.pageExtent(1) == 400 and input.pageExtent(1, true) == 600
+    auto page = input.page(0)
+    if page == null then throw RuntimeError "Missing page" end
+    auto propertiesRead = page.dictionary()
+    if propertiesRead == null then throw RuntimeError "Missing page properties" end
+    auto crop = propertiesRead.rectangle("CropBox")
+    if crop == null then throw RuntimeError "Missing crop box" end
+    assert crop.x1 == 1 and crop.y1 == 17 and crop.x2 == 250 and crop.y2 == 395
+    input.close()
+
+    bool unsupported = false
+    try
+        pdf.create(path, "", pdf.CreateOptions("2.1"))
+    catch ValueError error
+        unsupported = true
+    end
+    assert unsupported
+    auto intact = pdf.open(path)
+    assert intact.pageCount() == 2
+    intact.close()
+end
+
+func checkTemporary()
+    auto temp = pdf.createTemporary("Temporary", pdf.CreateOptions(null))
+    auto name = temp.filename()
+    if name == null then throw RuntimeError "Missing temporary filename" end
+    try
+        temp.addTextPage("Temporary document")
+        temp.close()
+        auto document = pdf.open(name)
+        // PDFio removes deprecated Info keys after writing PDF 2.0 XMP.
+        assert document.version() == "2.0" and document.titleValue() == null
+        auto catalog = document.catalog()
+        if catalog == null then throw RuntimeError "Missing catalog" end
+        auto metadata = catalog.objectValue("Metadata")
+        if metadata == null then throw RuntimeError "Missing PDF 2.0 metadata" end
+        auto xmp = metadata.openStream()
+        assert string.indexOf(encoding.decodeUtf8(xmp.read(8192)), ">Temporary</rdf:li>") >= 0
+        xmp.close()
+        document.close()
+    finally
+        temp.close()
+        assert file.delete(name)
+    end
+end
+
+func checkErrors(string path)
+    string name = ""
+    string message = ""
+    int count = 0
+    pdf.ErrorHandler report = func(string filename, string detail) as bool
+        name = filename
+        message = detail
+        count += 1
+        return false
+    end
+    bool missing = false
+    try
+        pdf.open(path + ".missing", report)
+    catch RuntimeError error
+        missing = true
+    end
+    assert missing and count == 1 and name == path + ".missing" and message != ""
+    bool cannotWrite = false
+    try
+        pdf.create(path + "/child.pdf", "", null, report)
+    catch RuntimeError error
+        cannotWrite = true
+    end
+    assert cannotWrite and count == 2 and name == path + "/child.pdf" and message != ""
+    bool propagated = false
+    try
+        pdf.open(path + ".missing", func(string filename, string detail) as bool
+            throw ValueError "PDF read diagnostic"
+        end)
+    catch ValueError error
+        propagated = true
+    end
+    assert propagated
+    propagated = false
+    try
+        pdf.create(path + "/child.pdf", "", null, func(string filename, string detail) as bool
+            throw ValueError "PDF create diagnostic"
+        end)
+    catch ValueError error
+        propagated = true
+    end
+    assert propagated
+
+    auto protected = pdf.create(path + ".aes.pdf", "Protected", null, report)
+    assert protected.setPermissions(pdf.PERMISSION_ALL, pdf.ENCRYPTION_AES_128, "owner", "reader")
+    protected.addTextPage("Protected input")
+    protected.close()
+    auto input = pdf.openWithPasswordProvider(path + ".aes.pdf", func(string filename, int attempt) as string?
+        assert attempt == 1
+        return "reader"
+    end, report)
+    assert input.title() == "Protected" and input.pageCount() == 1
+    input.close()
+    assert count == 2
+
+    auto archival = pdf.create(path + ".archive.pdf", "Archive", pdf.CreateOptions("PDF/A-1b"), report)
+    assert archival.version() == "1.4"
+    assert not archival.setPermissions(pdf.PERMISSION_ALL, pdf.ENCRYPTION_AES_128, "owner", "reader")
+    assert count == 3 and name == path + ".archive.pdf" and string.indexOf(message, "PDF/A") >= 0
+    archival.close()
+
+    auto late = pdf.create(path + ".late.pdf", "", null, func(string filename, string detail) as bool
+        assert string.indexOf(detail, "before adding") >= 0
+        throw ValueError "Late PDF diagnostic"
+    end)
+    late.addTextPage("Already started")
+    propagated = false
+    try
+        late.setPermissions(pdf.PERMISSION_ALL, pdf.ENCRYPTION_AES_128, "owner", "reader")
+    catch ValueError error
+        propagated = true
+    end
+    assert propagated
+    bool failed = false
+    try
+        late.close()
+    catch RuntimeError error
+        failed = true
+    end
+    assert failed
+    late.close()
+end
+
+class Reading
+    pdf.Document? active = null
+end
+
+func checkReadDiagnostic(string path)
+    auto output = pdf.create(path)
+    auto properties = output.createDictionary()
+    properties.setName("Filter", "Unrecognized")
+    auto payload = output.createObject(properties)
+    int number = payload.number()
+    auto stream = payload.createStream()
+    stream.writeText("raw")
+    stream.close()
+    output.addTextPage("Read errors")
+    output.close()
+
+    auto state = Reading()
+    bool guarded = false
+    auto input = pdf.open(path, func(string name, string message) as bool
+        assert name == path and string.indexOf(message, "Unrecognized") >= 0
+        auto file = state.active
+        if file != null then
+            try
+                file.close()
+            catch RuntimeError error
+                guarded = true
+            end
+        end
+        return false
+    end)
+    state.active = input
+    auto object = input.findObject(number)
+    if object == null then throw RuntimeError "Missing test payload" end
+    bool rejected = false
+    try
+        object.openStream()
+    catch RuntimeError error
+        rejected = true
+    end
+    assert rejected and guarded
+    state.active = null
+    auto raw = object.openStream(false)
+    assert raw.read(3) == b"raw"
+    raw.close()
+    input.close()
+end
+
+func main(...)
+    string path = env.get("XLANG_PDF_FIXTURE") ?? "document-io.pdf"
+    checkBoxes(path)
+    checkTemporary()
+    checkErrors(path)
+    checkReadDiagnostic(path + ".unsupported.pdf")
+    println("PDF creation, temporary files and error callbacks ok")
+end

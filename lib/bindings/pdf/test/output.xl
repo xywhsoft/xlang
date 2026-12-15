@@ -1,0 +1,232 @@
+import pdf
+
+class Capture
+    Buffer data = Buffer(32768)
+    pdf.OutputChunk? last = null
+    pdf.Document? writing = null
+    pdf.Document? reading = null
+    pdf.WriteStream? stream = null
+    int calls = 0
+    int protectedFiles = 0
+    bool protectedStream = false
+
+    func receive(pdf.OutputChunk chunk) as int64
+        self.calls += 1
+        self.last = chunk
+        auto output = self.writing
+        auto input = self.reading
+        auto current = self.stream
+        if output != null then
+            try
+                output.pageCount()
+            catch RuntimeError error
+                self.protectedFiles += 1
+            end
+        end
+        if input != null then
+            try
+                input.close()
+            catch RuntimeError error
+                self.protectedFiles += 1
+            end
+        end
+        if current != null then
+            try
+                current.close()
+            catch RuntimeError error
+                self.protectedStream = true
+            end
+        end
+        // Deliberately accept a short prefix, including the last partial block.
+        auto part = chunk.prefix(c_size(257))
+        assert part.length > 0 and part.length <= 257 and part.length <= int(chunk.size)
+        if not self.data.append(part) then return -1 end
+        return int64(part.length)
+    end
+end
+
+func createWriter(Capture capture) as pdf.Document
+    return pdf.Document.createOutput(func(pdf.OutputChunk chunk) as int64
+        return capture.receive(chunk)
+    end, "Streamed", pdf.CreateOptions("1.7", pdf.Rectangle(0, 0, 333, 444)))
+end
+
+func verifyExpired(Capture capture)
+    auto chunk = capture.last
+    if chunk == null then throw RuntimeError "Output was never called" end
+    bool expired = false
+    try
+        chunk.copy()
+    catch Error
+        expired = true
+    end
+    assert expired
+end
+
+func checkOutput(string path)
+    bytes bulk = b"\0\xffAB"
+    for index in range(13)
+        bulk = bulk + bulk
+    end
+    auto capture = Capture()
+    auto document = createWriter(capture)
+    capture.writing = document
+    auto attributes = document.createDictionary()
+    // Non-seekable output must replace an existing /Length placeholder.
+    attributes.setNumber("Length", 0)
+    auto payload = document.createObject(attributes)
+    auto stream = payload.createStream()
+    capture.stream = stream
+    stream.write(bulk)
+    stream.write(b"tail")
+    assert capture.protectedStream and capture.calls > 10
+    verifyExpired(capture)
+    capture.stream = null
+    stream.close()
+    auto properties = document.createDictionary()
+    properties.setObject("Payload", payload)
+    auto page = document.createPage(properties)
+    page.writeText("q Q\n")
+    page.close()
+    assert capture.protectedFiles == capture.calls
+    capture.writing = null
+    int before = capture.calls
+    document.close()
+    assert capture.calls > before
+    verifyExpired(capture)
+    assert file.writeBytes(path, capture.data.toBytes())
+    auto input = pdf.open(path)
+    assert input.pageCount() == 1 and input.pageExtent(0) == 333 and input.pageExtent(0, true) == 444
+    assert input.title() == "Streamed"
+    auto original = input.page(0)
+    if original == null then throw RuntimeError "Missing streamed page" end
+    auto info = original.dictionary()
+    if info == null then throw RuntimeError "Missing streamed properties" end
+    auto obj = info.objectValue("Payload")
+    if obj == null then throw RuntimeError "Missing streamed payload" end
+    auto raw = obj.openStream()
+    assert raw.read(bulk.length) == bulk and raw.read(10) == b"tail"
+    raw.close()
+
+    auto clone = Capture()
+    auto destination = createWriter(clone)
+    clone.reading = input
+    clone.writing = destination
+    destination.copyPage(original)
+    assert clone.calls > 10 and clone.protectedFiles == 2 * clone.calls
+    clone.reading = null
+    clone.writing = null
+    input.close()
+    destination.close()
+    assert file.writeBytes(path + ".copy.pdf", clone.data.toBytes())
+    auto reopened = pdf.open(path + ".copy.pdf")
+    assert reopened.pageCount() == 1
+    reopened.close()
+end
+
+func rejectedCount(int64 count)
+    int calls = 0
+    int errors = 0
+    auto doc = pdf.Document.createOutput(func(pdf.OutputChunk chunk) as int64
+        calls += 1
+        return count
+    end, "", null, func(string filename, string message) as bool
+        assert filename == "output.pdf" and string.indexOf(message, "output callback") >= 0
+        errors += 1
+        return false
+    end)
+    bool failed = false
+    try
+        doc.close()
+    catch RuntimeError error
+        failed = true
+    end
+    doc.close()
+    assert failed and calls == 1 and errors == 1
+end
+
+func checkExceptions()
+    bool invalid = false
+    try
+        pdf.Document.createOutput(func(pdf.OutputChunk chunk) as int64
+            return int64(chunk.size)
+        end, "", pdf.CreateOptions("PCLm-1.0"))
+    catch ValueError error
+        invalid = true
+    end
+    assert invalid
+
+    int calls = 0
+    auto output = pdf.Document.createOutput(func(pdf.OutputChunk chunk) as int64
+        calls += 1
+        throw ValueError "PDF output write failed"
+    end)
+    bool writeError = false
+    bool refused = false
+    bool closeError = false
+    try
+        output.addTextPage("Content")
+    catch ValueError error
+        writeError = true
+    end
+    try
+        output.createArray()
+    catch RuntimeError error
+        refused = true
+    end
+    try
+        output.close()
+    catch RuntimeError error
+        closeError = true
+    end
+    output.close()
+    assert writeError and refused and closeError and calls == 1
+
+    auto trailer = pdf.Document.createOutput(func(pdf.OutputChunk chunk) as int64
+        throw ValueError "PDF output trailer failed"
+    end)
+    bool original = false
+    try
+        trailer.close()
+    catch ValueError error
+        original = true
+    end
+    assert original
+    trailer.close()
+
+    auto direct = pdf.Document.createOutput(func(pdf.OutputChunk chunk) as int64
+        throw ValueError "PDF binary stream failed"
+    end)
+    auto payload = direct.createObject(direct.createDictionary())
+    auto stream = payload.createStream()
+    bytes bulk = b"abc\0"
+    for index in range(13)
+        bulk = bulk + bulk
+    end
+    original = false
+    try
+        stream.write(bulk)
+    catch ValueError error
+        original = true
+    end
+    assert original
+    bool finalError = false
+    try
+        direct.close()
+    catch RuntimeError error
+        finalError = true
+    end
+    assert finalError
+    stream.close()
+    direct.close()
+end
+
+func main(...)
+    string path = env.get("XLANG_PDF_FIXTURE") ?? "pdf-output.pdf"
+    checkOutput(path)
+    rejectedCount(0)
+    rejectedCount(-1)
+    rejectedCount(1000000)
+    checkExceptions()
+    println("PDF callback output, partial writes and lifetime ok")
+end

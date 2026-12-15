@@ -23,8 +23,8 @@ extern "pdfioObjGetName" @header("pdf_bridge.h") @no_raise @c_result("cstring") 
 extern "pdfioObjGetType" @header("pdf_bridge.h") @no_raise @c_result("cstring") func _objectType(_NativePdfObject object) as string?
 extern "pdfioObjGetSubtype" @header("pdf_bridge.h") @no_raise @c_result("cstring") func _objectSubtype(_NativePdfObject object) as string?
 extern "pdfioPageGetNumStreams" @header("pdf_bridge.h") @no_raise func _pageStreamCount(_NativePdfObject object) as c_size
-extern "pdfioPageOpenStream" @header("pdf_bridge.h") @no_raise func _openPageStream(_NativePdfObject object, c_size index, bool decode) as _NativePdfStream?
-extern "pdfioObjOpenStream" @header("pdf_bridge.h") @no_raise func _openObjectStream(_NativePdfObject object, bool decode) as _NativePdfStream?
+extern "pdfioPageOpenStream" @header("pdf_bridge.h") func _openPageStream(_NativePdfObject object, c_size index, bool decode) as _NativePdfStream?
+extern "pdfioObjOpenStream" @header("pdf_bridge.h") func _openObjectStream(_NativePdfObject object, bool decode) as _NativePdfStream?
 
 export const c_int ENCRYPTION_NONE = 0
 export const c_int ENCRYPTION_RC4_40 = 1
@@ -78,9 +78,9 @@ export class PdfObject
         return self.checked()
     end
 
-    func _copySource() as _NativePdfObject
+    func _copySource() as (Document,_NativePdfObject)
         self.owner._readGraphHandle()
-        return self.handle
+        return self.owner, self.handle
     end
 
     private func writable() as _PdfPendingObject

@@ -29,12 +29,13 @@ extern "xl_pdf_set_language" @header("pdf_document_abi.h") @no_raise func _setLa
 extern "xl_pdf_set_creation_date" @header("pdf_document_abi.h") @no_raise func _setCreationDate(_NativePdfFile file, int64 value) as bool
 extern "xl_pdf_set_modification_date" @header("pdf_document_abi.h") @no_raise func _setModificationDate(_NativePdfFile file, int64 value) as bool
 
-func openPasswordDocument(string path, PasswordProvider provider) as _NativePdfFile?
+func openPasswordDocument(string path, PasswordProvider provider, _PdfIO? io) as _NativePdfFile?
     _NativePasswordProvider callback = func(_PdfPasswordAttempt attempt, c_int number) as c_int
         auto password = provider(path, int(number))
         if password == null then return 0 end
         _assignPassword(attempt, checkedText(password))
         return 1
     end
+    if io != null then return _openIO(path, io, callback) end
     return _openPassword(path, callback)
 end
