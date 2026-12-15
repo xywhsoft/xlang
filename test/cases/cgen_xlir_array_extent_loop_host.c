@@ -5,10 +5,11 @@
 #include <__xl_runtime/xrt_decl.h>
 #include <__xl_runtime/xruntime_decl.h>
 #include <__xl_runtime/xl6_array_methods.h>
+#include <__xl_runtime/xl6_array_erased.h>
 #include <__xl_runtime/xl6_collection_count.h>
 #include <__xl_runtime/xl6_deferred_cleanup.h>
 
-static unsigned reads, polls, at, drained;
+static unsigned reads, polls, at, drained, clones;
 static bool failRead, failCleanup;
 static int64_t observe(int64_t value)
 {
@@ -30,6 +31,13 @@ static void poll(void)
     if (reads && ++polls==at) xl6DeferredCleanupScheduleV1(&work);
 }
 
+static xvalue* snapshot(const xvalue* array)
+{
+    ++clones;
+    return xl6ValueCloneV1(array);
+}
+
+#define xl6ValueCloneV1 snapshot
 #define xl6CollectionCountV1 count
 #define xl6ArrayMethodCapacityV1 capacity
 #define __atomic_load_n(p,order) (poll(),__atomic_load_n((p),(order)))
@@ -37,6 +45,7 @@ static void poll(void)
 #undef __atomic_load_n
 #undef xl6ArrayMethodCapacityV1
 #undef xl6CollectionCountV1
+#undef xl6ValueCloneV1
 
 int main(void)
 {
@@ -93,6 +102,15 @@ int main(void)
 #else
     assert(reads==28);
 #endif
+    clones=0;
+    r=xlir_fn_8(8);
+    assert(r.ok && r.value==72 && clones==0);
+    r=xlir_fn_8(0);
+    assert(r.ok && !r.value && clones==0);
+    r=xlir_fn_9(9);
+    assert(r.ok && r.value==18 && clones==1);
+    r=xlir_fn_10(9);
+    assert(r.ok && r.value==9 && clones==2);
     xrtMemDebugSnapshot(&after);
     assert(before.LiveCount==after.LiveCount && before.LiveBytes==after.LiveBytes &&
         after.AllocCount-before.AllocCount==after.FreeCount-before.FreeCount &&

@@ -658,6 +658,8 @@ static bool xl6IrCgenPlanArrayLoop(const XL6_IrModule* module,const XL6_IrFuncti
     return true;
 }
 
+#include "src/cgen/xl6_ir_cgen_array_write_loop.c"
+
 /* The scalar loop admits no writes. Also prove that the original array
  * never escapes, including to code run by the checked read's safe point. */
 static bool xl6IrCgenCanRetainArraySnapshot(const XL6_IrModule* module,const XL6_IrFunction* function,
@@ -677,7 +679,7 @@ static bool xl6IrCgenCanRetainArraySnapshot(const XL6_IrModule* module,const XL6
         !element->displayName || strcmp(element->displayName,"int")!=0) return false;
 
     const XL6_IrInstruction* binding=NULL;
-    bool appended=false;
+    bool populated=false;
     size_t end=function->firstInstruction+function->instructionCount;
     for (size_t i=function->firstInstruction;i<end;++i) {
         const XL6_IrInstruction* ins=&module->instructions[i];
@@ -692,6 +694,18 @@ static bool xl6IrCgenCanRetainArraySnapshot(const XL6_IrModule* module,const XL6
         if (site->reassigned || site->useCount!=1) return false;
         const XL6_IrInstruction* use=&module->instructions[site->firstUse-1];
         if (ins==load && use==clone) continue;
+        /* Count and verified method temporaries never publish the array.
+         * An indexed write must already have passed the native scalar
+         * planner. Only the scalar loop itself may hold the snapshot. */
+        if ((use->kind==XL6_IR_INSTR_RUNTIME_CALL && use->runtimeOp==XL6_IR_RUNTIME_XVALUE_COUNT &&
+             xl6IrCgenByteLoopArgs(module,use,ins->result,0)) ||
+            xl6IrCgenPrivateArrayExtent(module,function,ins,use)) continue;
+        if (use->kind==XL6_IR_INSTR_RUNTIME_CALL && use->runtimeOp==XL6_IR_RUNTIME_XVALUE_ARRAY_SET_I64_NEW &&
+            use->result && table->sites[use->result].nativeArrayWrite &&
+            module->operands[use->firstOperand]==ins->result) {
+            populated=true;
+            continue;
+        }
         if (use->kind!=XL6_IR_INSTR_RUNTIME_CALL || use->runtimeOp!=XL6_IR_RUNTIME_XVALUE_ARRAY_APPEND_NEW ||
             use->operandCount!=2 || module->operands[use->firstOperand]!=ins->result) return false;
         const XL6_IrInstruction* box=xl6IrCgenValueDefinition(module,module->operands[use->firstOperand+1],NULL);
@@ -699,9 +713,9 @@ static bool xl6IrCgenCanRetainArraySnapshot(const XL6_IrModule* module,const XL6
             box->operandCount!=1 || table->sites[box->result].reassigned) return false;
         const XL6_IrInstruction* scalar=xl6IrCgenValueDefinition(module,module->operands[box->firstOperand],NULL);
         if (!scalar || scalar->type!=loop->item->type) return false;
-        appended=true;
+        populated=true;
     }
-    if (!binding || !appended) return false;
+    if (!binding || !populated) return false;
     const XL6_IrInstruction* create=xl6IrCgenFreshArrayLiteral(module,function,binding);
     return create && create->type==source->type && xl6IrCgenStackArrayCheckedUses(module,create,2);
 }
@@ -777,16 +791,17 @@ static bool xl6IrCgenPlanArrayWritesAndSnapshots(const XL6_IrModule* module,cons
     if (!xl6IrCgenActiveValues || xl6IrCgenActiveValues->module!=module) return false;
     size_t end=function->firstInstruction+function->instructionCount;
     size_t first=end;
-    bool append=false,set=false;
+    bool append=false,set=false,clone=false;
     for (size_t i=function->firstInstruction;i<end;++i) {
         const XL6_IrInstruction* ins=&module->instructions[i];
         if (ins->runtimeOp==XL6_IR_RUNTIME_ARRAY_CREATE && first==end && xl6IrCgenNativeI64Array(module,ins->type)) first=i;
         if (ins->runtimeOp==XL6_IR_RUNTIME_XVALUE_ARRAY_APPEND_NEW) append=true;
         if (ins->runtimeOp==XL6_IR_RUNTIME_XVALUE_ARRAY_SET_I64_NEW) set=true;
+        if (ins->runtimeOp==XL6_IR_RUNTIME_XVALUE_CLONE) clone=true;
     }
     bool writes=first<end && (append || set);
     if (writes) xl6IrCgenPlanNativeArrayWrites(module,function,first,end);
-    if (!append) return writes;
+    if (!writes || !clone) return writes;
     size_t blockEnd=function->firstBlock+function->blockCount;
     for (size_t b=function->firstBlock;b<blockEnd;++b) {
         XL6_IrCgenArrayLoop loop;
@@ -796,8 +811,6 @@ static bool xl6IrCgenPlanArrayWritesAndSnapshots(const XL6_IrModule* module,cons
     }
     return writes;
 }
-
-#include "src/cgen/xl6_ir_cgen_array_write_loop.c"
 
 typedef struct XL6_IrCgenExtentLoop {
     const XL6_IrInstruction *first,*receiver;

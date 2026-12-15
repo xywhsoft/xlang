@@ -72,6 +72,55 @@ func skipFirst(int limit) as int
     return total
 end
 
+// The receiver stays private through reserve, resize, indexed writes and
+// observations. Later writes happen only after each snapshot is released.
+func readBack(int size) as int
+    array<int> data = array<int>[]
+    assert data.reserve(size)
+    assert data.resize(size)
+    assert data.capacity() >= size
+    for i in range(size)
+        data[i] = i + 1
+    end
+    int total = 0
+    for i in range(size)
+        total += data.length - i
+    end
+    for pass in range(2)
+        for item in data
+            total += item
+        end
+        assert data.resize(0)
+    end
+    return total
+end
+
+func readPublished(int first) as int
+    array<int> data = array<int>[]
+    assert data.resize(2)
+    data[0] = first
+    array<int> alias = data
+    int total = 0
+    for item in data
+        total += item
+    end
+    return total + alias[0]
+end
+
+func readWhileWriting(int first) as int
+    array<int> data = array<int>[]
+    assert data.resize(2)
+    data[0] = first
+    int total = 0
+    for item in data
+        total += item
+        data[1] = first
+    end
+    return total
+end
+
+assert readBack(0) == 0 and readBack(8) == 72
+assert readPublished(9) == 18 and readWhileWriting(9) == 9
 assert readLength(8, 0) == 0 and readCapacity(8, -1) == 0
 assert readLength(0, 7) == 21 and readLength(8, 7) == 77
 assert readCapacity(8, 7) == 7 * readCapacity(8, 1) + 21
