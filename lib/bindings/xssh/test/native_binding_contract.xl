@@ -1,0 +1,11 @@
+import "xssh" as s
+
+extern "xsshRejectBadHost" @no_raise func rejectBadHost() as bool
+
+func main(...) as int
+    assert s.NameList.valid("abc")
+    assert rejectBadHost()
+    assert s.NameList.nameValid("abc") and not s.NameList.nameValid("a,b")
+    println("xssh provider rejected ABI and symbol mismatches")
+    return 0
+end

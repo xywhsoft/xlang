@@ -1,0 +1,10 @@
+import "xssh" as ssh
+
+func main(...) as int
+    // 两端都支持 blue 和 red，按本端的排列顺序选择。
+    string preferred = "green,blue,red"
+    auto code, name = ssh.NameList.firstMatch(preferred, "red,blue")
+    assert code == ssh.XSSH_OK
+    println(string.slice(preferred, int(name.Offset), int(name.Size)))
+    return 0
+end

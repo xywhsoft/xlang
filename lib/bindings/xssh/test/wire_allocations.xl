@@ -1,0 +1,83 @@
+import "xssh" as s
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+extern "xmemdebugsnapshot" struct HeapSnapshot @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heapSnapshot() as HeapSnapshot
+
+func sweep(Buffer output, array<bytes> fields)
+    auto original = output.toBytes()
+    for i in range(16)
+        bool failed = false
+        bool injected = false
+        assert failAfter(uint64(i))
+        try
+            assert s.WireWriter.reserveInputs(output, 8, fields) == 0
+        catch Error
+            failed = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert failed == injected and original == output.toBytes()
+        fields[0] = b"test"
+        assert s.WireWriter.reserve(output, 8) == 0
+        if not failed then
+            assert i > 0
+            return
+        end
+    end
+    throw RuntimeError "array reservation never succeeded"
+end
+
+func main(...) as int
+    auto output = Buffer(8)
+    assert output.resize(8)
+    array<bytes> fields = [b"test", b"\0"]
+    auto data = fields[0]
+    string names = "red,blue"
+    string available = "blue"
+    assert failAfter(uint64(0))
+    try
+        auto ok, next = s.WireWriter.writeString(output, data)
+        auto code, field, endAt = s.WireReader.readString(output)
+        auto chosen, choice = s.NameList.firstMatch(names, available)
+        assert ok == 0 and next == 8 and code == 0 and field.Offset == 4 and field.Size == 4 and endAt == 8
+        assert chosen == 0 and choice.Offset == 4 and choice.Size == 4 and not failureTriggered()
+    finally
+        clearFailure()
+    end
+    sweep(output, fields)
+    auto before = heapSnapshot()
+    for i in range(8)
+        sweep(output, fields)
+    end
+    auto after = heapSnapshot()
+    assert before.Enabled and after.Enabled and before.AllocCount < after.AllocCount
+    assert before.LiveCount == after.LiveCount and before.LiveBytes == after.LiveBytes
+    println("xssh prebuilt wire allocation guard and descriptor array failure recovery passed")
+    return 0
+end

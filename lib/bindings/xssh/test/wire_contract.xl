@@ -1,0 +1,30 @@
+import "xssh" as s
+
+func main(...) as int
+    auto output = Buffer(18)
+    assert output.resize(18)
+    auto ok, start = s.WireWriter.init(output)
+    assert ok and start == 0
+    auto c1, a = s.WireWriter.writeByte(output, 42, start)
+    auto c2, b = s.WireWriter.writeBool(output, true, a)
+    auto c3, c = s.WireWriter.writeU32(output, 16909060, b)
+    auto c4, d = s.WireWriter.writeU64(output, uint64(72623859790382856), c)
+    auto c5, e = s.WireWriter.writeString(output, b"", d)
+    assert c1 == s.XSSH_OK and c2 == 0 and c3 == 0 and c4 == 0 and c5 == 0
+    assert a == 1 and b == 2 and c == 6 and d == 14 and e == 18
+    auto wire = b"*\x01\x01\x02\x03\x04\x01\x02\x03\x04\x05\x06\x07\x08\0\0\0\0"
+    assert output.toBytes() == wire and s.WireWriter.remaining(output, e) == 0
+    auto ready, first = s.WireReader.init(wire)
+    assert ready and first == 0 and s.WireReader.remaining(wire, first) == 18
+    auto r1, tag, p1 = s.WireReader.readByte(wire)
+    auto r2, flag, p2 = s.WireReader.readBool(wire, p1)
+    auto r3, small, p3 = s.WireReader.readU32(wire, p2)
+    auto r4, big, p4 = s.WireReader.readU64(wire, p3)
+    auto r5, empty, p5 = s.WireReader.readString(wire, p4)
+    assert r1 == 0 and r2 == 0 and r3 == 0 and r4 == 0 and r5 == 0
+    assert tag == 42 and flag and small == 16909060 and big == uint64(72623859790382856)
+    assert empty.Offset == 18 and empty.Size == 0 and p5 == e
+    assert s.WireReader.remaining(wire, p5) == 0
+    println("xssh wire fixed widths, network order and empty string passed")
+    return 0
+end

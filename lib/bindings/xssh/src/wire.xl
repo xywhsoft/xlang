@@ -1,0 +1,71 @@
+export const c_uint XSSH_IDENTIFICATION_MAX = 255
+export const c_int XSSH_ERROR_TIMEOUT = -9
+export const c_int XSSH_ERROR_STATE = -8
+export const c_int XSSH_ERROR_AUTHENTICATION = -7
+export const c_int XSSH_ERROR_CALLBACK = -6
+export const c_int XSSH_ERROR_PROTOCOL = -5
+export const c_int XSSH_ERROR_UNSUPPORTED = -4
+export const c_int XSSH_ERROR_OVERFLOW = -3
+export const c_int XSSH_ERROR_SPACE = -2
+export const c_int XSSH_ERROR_ARGUMENT = -1
+export const c_int XSSH_OK = 0
+export const c_int XSSH_NEED_MORE = 1
+
+export extern "XL6SshRange" struct WireRange @header("xlang_xssh_wire.h")
+    c_size Offset
+    c_size Size
+end
+
+export class WireReader
+    static extern "xl6SshReaderInit" @header("xlang_xssh_wire.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(2,3) func init(bytes input) as (bool, c_size)
+    static extern "xl6SshReaderRemaining" @header("xlang_xssh_wire.h") @no_raise @c_span(0,"const void*","size_t") func remaining(bytes input, c_size position=0) as c_size
+    static extern "xl6SshReaderInit" @header("xlang_xssh_wire.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(2,3) func init(Buffer input) as (bool, c_size)
+    static extern "xl6SshReaderRemaining" @header("xlang_xssh_wire.h") @no_raise @c_span(0,"const void*","size_t") func remaining(Buffer input, c_size position=0) as c_size
+    static extern "xl6SshReadByte" @header("xlang_xssh_wire.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,3,4) func readByte(bytes input, c_size position=0) as (c_int, c_uchar, c_size)
+    static extern "xl6SshReadByte" @header("xlang_xssh_wire.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,3,4) func readByte(Buffer input, c_size position=0) as (c_int, c_uchar, c_size)
+    static extern "xl6SshReadBool" @header("xlang_xssh_wire.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,3,4) func readBool(bytes input, c_size position=0) as (c_int, bool, c_size)
+    static extern "xl6SshReadBool" @header("xlang_xssh_wire.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,3,4) func readBool(Buffer input, c_size position=0) as (c_int, bool, c_size)
+    static extern "xl6SshReadU32" @header("xlang_xssh_wire.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,3,4) func readU32(bytes input, c_size position=0) as (c_int, c_uint, c_size)
+    static extern "xl6SshReadU32" @header("xlang_xssh_wire.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,3,4) func readU32(Buffer input, c_size position=0) as (c_int, c_uint, c_size)
+    static extern "xl6SshReadU64" @header("xlang_xssh_wire.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,3,4) func readU64(bytes input, c_size position=0) as (c_int, uint64, c_size)
+    static extern "xl6SshReadU64" @header("xlang_xssh_wire.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,3,4) func readU64(Buffer input, c_size position=0) as (c_int, uint64, c_size)
+    static extern "xl6SshReadString" @header("xlang_xssh_wire.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,3,4) func readString(bytes input, c_size position=0) as (c_int, WireRange, c_size)
+    static extern "xl6SshReadString" @header("xlang_xssh_wire.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,3,4) func readString(Buffer input, c_size position=0) as (c_int, WireRange, c_size)
+    static extern "xl6SshReadBytes" @header("xlang_xssh_wire.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,4,5) func readBytes(bytes input, c_size count, c_size position=0) as (c_int, WireRange, c_size)
+    static extern "xl6SshReadBytes" @header("xlang_xssh_wire.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,4,5) func readBytes(Buffer input, c_size count, c_size position=0) as (c_int, WireRange, c_size)
+    static extern "xl6SshReadMpint" @header("xlang_xssh_wire.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,3,4) func readMpint(bytes input, c_size position=0) as (c_int, WireRange, c_size)
+    static extern "xl6SshReadMpint" @header("xlang_xssh_wire.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,3,4) func readMpint(Buffer input, c_size position=0) as (c_int, WireRange, c_size)
+    static extern "xl6SshReadSignedMpint" @header("xlang_xssh_wire.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,3,4,5) func readSignedMpint(bytes input, c_size position=0) as (c_int, WireRange, bool, c_size)
+    static extern "xl6SshReadSignedMpint" @header("xlang_xssh_wire.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,3,4,5) func readSignedMpint(Buffer input, c_size position=0) as (c_int, WireRange, bool, c_size)
+end
+
+export class WireWriter
+    static extern "xl6SshWriterInit" @header("xlang_xssh_wire.h") @no_raise @c_span(0,"void*","size_t") @c_outputs(2,3) func init(Buffer output) as (bool, c_size)
+    static extern "xl6SshWriterRemaining" @header("xlang_xssh_wire.h") @no_raise @c_span(0,"void*","size_t") func remaining(Buffer output, c_size size=0) as c_size
+    static extern "xl6SshWriterReserve" @header("xlang_xssh_wire.h") @no_raise @c_span(0,"void*","size_t") func reserve(Buffer output, c_size count, c_size size=0) as c_int
+    static extern "xl6SshWriterReserveInputs" @header("xlang_xssh_wire.h") @no_raise @c_span(0,"void*","size_t") @c_array_group(3,2,1,"size_t",3) @c_array_record(3,"xbytesview") @c_array_span_field(3,"Data","Size",0,"const uint8_t*","size_t") func reserveInputs(Buffer output, c_size count, array<bytes> inputs, int inputCount=-1, c_size size=0) as c_int
+    static extern "xl6SshWriteByte" @header("xlang_xssh_wire.h") @no_raise @c_span(0,"void*","size_t") @c_outputs(-1,4) func writeByte(Buffer output, c_uchar value, c_size size=0) as (c_int, c_size)
+    static extern "xl6SshWriteBool" @header("xlang_xssh_wire.h") @no_raise @c_span(0,"void*","size_t") @c_outputs(-1,4) func writeBool(Buffer output, bool value, c_size size=0) as (c_int, c_size)
+    static extern "xl6SshWriteU32" @header("xlang_xssh_wire.h") @no_raise @c_span(0,"void*","size_t") @c_outputs(-1,4) func writeU32(Buffer output, c_uint value, c_size size=0) as (c_int, c_size)
+    static extern "xl6SshWriteU64" @header("xlang_xssh_wire.h") @no_raise @c_span(0,"void*","size_t") @c_outputs(-1,4) func writeU64(Buffer output, uint64 value, c_size size=0) as (c_int, c_size)
+    static extern "xl6SshWriteString" @header("xlang_xssh_wire.h") @no_raise @c_span(0,"void*","size_t") @c_bytes_view(1) @c_outputs(-1,4) func writeString(Buffer output, bytes value, c_size size=0) as (c_int, c_size)
+    static extern "xl6SshWriteBytes" @header("xlang_xssh_wire.h") @no_raise @c_span(0,"void*","size_t") @c_bytes_view(1) @c_outputs(-1,4) func writeBytes(Buffer output, bytes value, c_size size=0) as (c_int, c_size)
+    static extern "xl6SshWriteMpint" @header("xlang_xssh_wire.h") @no_raise @c_span(0,"void*","size_t") @c_bytes_view(1) @c_outputs(-1,4) func writeMpint(Buffer output, bytes value, c_size size=0) as (c_int, c_size)
+    static extern "xl6SshWriteSignedMpint" @header("xlang_xssh_wire.h") @no_raise @c_span(0,"void*","size_t") @c_bytes_view(1) @c_outputs(-1,5) func writeSignedMpint(Buffer output, bytes value, bool negative, c_size size=0) as (c_int, c_size)
+    static extern "xl6SshWriteNameList" @header("xlang_xssh_wire.h") @no_raise @c_span(0,"void*","size_t") @c_text_view(1) @c_outputs(-1,4) func writeNameList(Buffer output, string value, c_size size=0) as (c_int, c_size)
+    static extern "xl6SshBannerWrite" @header("xlang_xssh_wire.h") @no_raise @c_span(0,"void*","size_t") @c_text_view(1) @c_outputs(-1,4) func writeBanner(Buffer output, string value, c_size size=0) as (c_int, c_size)
+end
+
+export class NameList
+    static extern "xrtSshNameValid" @header("xlang_xssh_wire.h") @no_raise @c_text_view(0) func nameValid(string name) as bool
+    static extern "xrtSshLanguageValid" @header("xlang_xssh_wire.h") @no_raise @c_text_view(0) func languageValid(string language) as bool
+    static extern "xrtSshNameListValid" @header("xlang_xssh_wire.h") @no_raise @c_text_view(0) func valid(string names) as bool
+    static extern "xrtSshNameListContains" @header("xlang_xssh_wire.h") @no_raise @c_text_view(0) @c_text_view(1) func contains(string names, string name) as bool
+    static extern "xrtSshNameListHasDuplicate" @header("xlang_xssh_wire.h") @no_raise @c_text_view(0) func hasDuplicate(string names) as bool
+    static extern "xl6SshNameListFirstMatch" @header("xlang_xssh_wire.h") @no_raise @c_text_view(0) @c_text_view(1) @c_outputs(-1,2) func firstMatch(string preferred, string available) as (c_int, WireRange)
+end
+
+export class Banner
+    static extern "xl6SshBannerRead" @header("xlang_xssh_wire.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2,3) func read(bytes input) as (c_int, WireRange, c_size)
+    static extern "xl6SshBannerRead" @header("xlang_xssh_wire.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2,3) func read(Buffer input) as (c_int, WireRange, c_size)
+end

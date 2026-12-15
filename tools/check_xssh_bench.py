@@ -1,0 +1,18 @@
+"""Compare installed XSSH wire operations with the same provider called by handwritten C."""
+
+from check_xhttp_server_bench import measure_installed, run_cli
+from check_xssh import PACKAGE, check_installed
+
+
+WORKLOADS = {"wire": ("read", "buffer", "write", "literal", "truncated", "choose", "banner", "inputs", "negative", "init")}
+
+
+def measure(xl, out, workload, mode, pairs, warm):
+    check_installed(xl.parent / "extlibs/xssh")
+    bench = PACKAGE / "bench"
+    measure_installed(xl, out, workload, mode, pairs, warm, source=bench / f"{workload}.xl",
+                      reference=bench / "reference.c", peers=("xssh",), scenarios=WORKLOADS[workload])
+
+
+if __name__ == "__main__":
+    run_cli(__doc__, WORKLOADS, "wire", measure)

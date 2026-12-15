@@ -1,0 +1,15 @@
+import "xssh" as ssh
+
+func main(...) as int
+    // 输入是绝对值 129 和负号，输出采用最短的二进制补码。
+    auto wire = Buffer(6)
+    assert wire.resize(6)
+    auto code, size = ssh.WireWriter.writeSignedMpint(wire, b"\x81", true)
+    assert code == ssh.XSSH_OK and size == 6
+    assert wire.toBytes() == b"\0\0\0\x02\xff\x7f"
+
+    auto read, digits, negative, next = ssh.WireReader.readSignedMpint(wire)
+    assert read == ssh.XSSH_OK and negative and next == size
+    println(digits.Size)
+    return 0
+end

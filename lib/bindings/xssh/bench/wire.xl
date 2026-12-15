@@ -1,0 +1,80 @@
+import "xssh" as s
+
+extern "SshSample" struct Sample @header("reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xsshSampleHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xsshSampleReference" @header("reference.h") @no_raise @c_output(2,1) func reference(c_size count, c_int scenario) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func measure(bool native, int count, c_int scenario)
+    if native then
+        auto sample = reference(c_size(count), scenario)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    auto packet = b"*\0\0\0\x03a\0b"
+    auto value = b"a\0b"
+    auto shortInput = b"*\0\0\0\x03a"
+    auto banner = b"info\nSSH-2.0-demo\r\n!"
+    string source = "green,blue,red"
+    string choices = "red,blue"
+    auto buffer = Buffer(8)
+    assert buffer.resize(8)
+    auto ok, written = s.WireWriter.writeBytes(buffer, packet)
+    assert ok == 0 and written == 8
+    array<bytes> fields = [value, packet]
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 0 then
+            auto status, field, next = s.WireReader.readString(packet, 1)
+            assert status == 0 and field.Offset == 5 and field.Size == 3 and next == 8
+        elseif scenario == 1 then
+            auto status, field, next = s.WireReader.readString(buffer, 1)
+            assert status == 0 and field.Offset == 5 and field.Size == 3 and next == 8
+        elseif scenario == 2 then
+            auto status, size = s.WireWriter.writeString(buffer, value, 1)
+            assert status == 0 and size == 8
+        elseif scenario == 3 then
+            auto status, size = s.WireWriter.writeString(buffer, b"a\0b", 1)
+            assert status == 0 and size == 8
+        elseif scenario == 4 then
+            auto status, unused, position = s.WireReader.readString(shortInput, 1)
+            assert status == s.XSSH_NEED_MORE and position == 1
+        elseif scenario == 5 then
+            auto status, name = s.NameList.firstMatch(source, choices)
+            assert status == 0 and name.Offset == 6 and name.Size == 4
+        elseif scenario == 6 then
+            auto status, line, consumed = s.Banner.read(banner)
+            assert status == 0 and line.Offset == 5 and line.Size == 12 and consumed == 19
+        elseif scenario == 7 then
+            assert s.WireWriter.reserveInputs(buffer, 7, fields, 2, 1) == 0
+        elseif scenario == 8 then
+            auto status, size = s.WireWriter.writeSignedMpint(buffer, value, true)
+            assert status == 0 and size == 7
+        else
+            auto ready, pos = s.WireReader.init(packet)
+            assert ready and pos == 0
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    int count = int(args[2])
+    assert count > 0 and count <= 100000
+    auto name = args[3]
+    assert name == "read" or name == "buffer" or name == "write" or name == "literal" or name == "truncated" or name == "choose" or name == "banner" or name == "inputs" or name == "negative" or name == "init"
+    auto mode = c_int((name == "read" ? 0 : (name == "buffer" ? 1 : (name == "write" ? 2 : (name == "literal" ? 3 : (name == "truncated" ? 4 : (name == "choose" ? 5 : (name == "banner" ? 6 : (name == "inputs" ? 7 : (name == "negative" ? 8 : 9))))))))))
+    measure(args[1] == "c", 1, mode)
+    measure(args[1] == "c", count, mode)
+    return 0
+end

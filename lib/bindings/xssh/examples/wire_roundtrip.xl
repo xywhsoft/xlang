@@ -1,0 +1,19 @@
+import "xssh" as ssh
+
+func main(...) as int
+    // 一字节标记，加上四字节长度和三个任意字节。
+    auto wire = Buffer(8)
+    assert wire.resize(8)
+    auto tagged, size = ssh.WireWriter.writeByte(wire, 42)
+    assert tagged == ssh.XSSH_OK
+    auto written, total = ssh.WireWriter.writeString(wire, b"a\0b", size)
+    assert written == ssh.XSSH_OK and total == 8
+
+    // 每次把新的位置传给下一次读取，正文仍在 wire 里。
+    auto first, tag, position = ssh.WireReader.readByte(wire)
+    assert first == ssh.XSSH_OK
+    auto second, body, after = ssh.WireReader.readString(wire, position)
+    assert second == ssh.XSSH_OK and after == total
+    println(tag, body.Offset, body.Size)
+    return 0
+end

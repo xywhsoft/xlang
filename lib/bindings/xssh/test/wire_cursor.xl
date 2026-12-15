@@ -1,0 +1,36 @@
+import "xssh" as s
+
+func main(...) as int
+    auto input = b"\0\x80\0\0\0\0\0\0\x01\x7f"
+    auto buf = Buffer(10)
+    assert buf.resize(10)
+    auto status, size = s.WireWriter.writeBytes(buf, input)
+    assert status == 0 and size == 10
+    auto code, flag, p = s.WireReader.readBool(buf)
+    assert code == 0 and not flag and p == 1
+    auto next, value, q = s.WireReader.readU32(buf, p)
+    assert next == 0 and uint64(value) == uint64(2147483648) and q == 5
+    auto ok, part, last = s.WireReader.readMpint(input, q)
+    assert ok == 0 and part.Offset == 9 and part.Size == 1 and last == 10
+    auto raw, suffix, after = s.WireReader.readBytes(input, 1, part.Offset)
+    assert raw == 0 and suffix.Offset == 9 and suffix.Size == 1 and after == last
+    array<bytes> empty = []
+    assert s.WireWriter.reserveInputs(buf, 10, empty) == 0
+    array<bytes> fields = [input]
+    int rejected = 0
+    // The compiler bounds an explicit positive count to the available prefix.
+    assert s.WireWriter.reserveInputs(buf, 2, fields, 2) == 0
+    try
+        auto invalid = s.WireWriter.reserveInputs(buf, 2, fields, -2)
+    catch Error
+        rejected += 1
+    end
+    assert rejected == 1 and buf.toBytes() == input
+    assert s.WireWriter.reserveInputs(buf, 1, fields, 1, 9) == 0
+    auto full, unchanged = s.WireWriter.writeU64(buf, uint64(42), 3)
+    assert full == s.XSSH_ERROR_SPACE and unchanged == 3 and buf.toBytes() == input
+    auto shortCode, missing, same = s.WireReader.readBytes(buf, 2, 9)
+    assert shortCode == s.XSSH_NEED_MORE and missing.Size == 0 and same == 9
+    println("xssh reader overloads, explicit array lengths and invalid cursor recovery passed")
+    return 0
+end

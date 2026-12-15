@@ -1,0 +1,15 @@
+#ifndef XL6_XSSH_REFERENCE_H
+#define XL6_XSSH_REFERENCE_H
+
+#include "xlang_xssh.h"
+
+typedef struct SshSample {
+    double Elapsed;
+    uint64 Allocations;
+    uint64 Reallocations;
+} SshSample;
+
+void xsshSampleHeap(SshSample* sample);
+int xsshSampleReference(size_t count, int scenario, SshSample* sample);
+
+#endif

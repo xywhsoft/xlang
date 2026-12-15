@@ -1,0 +1,27 @@
+import "xssh" as s
+
+func main(...) as int
+    assert s.NameList.nameValid("blue@sample") and not s.NameList.nameValid("a,b")
+    assert not s.NameList.nameValid("") and not s.NameList.nameValid("a\0b")
+    assert s.NameList.languageValid("") and s.NameList.languageValid("en-US")
+    assert not s.NameList.languageValid("en\n")
+    assert s.NameList.valid("") and not s.NameList.valid("a,,b")
+    assert s.NameList.contains("abc,c", "c") and not s.NameList.contains("abc,c", "ab")
+    assert s.NameList.hasDuplicate("a,b,a") and not s.NameList.hasDuplicate("a,b,A")
+    auto source = "green,blue,red"
+    auto found, selected = s.NameList.firstMatch(source, "red,blue")
+    assert found == 0 and selected.Offset == 6 and selected.Size == 4
+    assert string.slice(source, int(selected.Offset), int(selected.Size)) == "blue"
+    auto missing, empty = s.NameList.firstMatch("gray", "red,blue")
+    assert missing == s.XSSH_ERROR_UNSUPPORTED and empty.Size == 0
+    auto error, bad = s.NameList.firstMatch("a,", "a")
+    assert error == s.XSSH_ERROR_ARGUMENT and bad.Size == 0
+    auto out = Buffer(7)
+    assert out.resize(7)
+    auto ok, next = s.WireWriter.writeNameList(out, "a,b")
+    auto code, start = s.WireWriter.writeNameList(out, "a,,b")
+    assert ok == 0 and next == 7 and code == s.XSSH_ERROR_ARGUMENT and start == 0
+    assert out.toBytes() == b"\0\0\0\x03a,b"
+    println("xssh name validation, preference order and partial match rejection passed")
+    return 0
+end

@@ -1,0 +1,29 @@
+import "xssh" as s
+
+func main(...) as int
+    auto out = Buffer(21)
+    assert out.resize(21)
+    auto c1, a = s.WireWriter.writeMpint(out, b"\0\x80")
+    auto c2, b = s.WireWriter.writeSignedMpint(out, b"\0\x80", true, a)
+    auto c3, c = s.WireWriter.writeSignedMpint(out, b"\x81", true, b)
+    auto c4, d = s.WireWriter.writeSignedMpint(out, b"\0", true, c)
+    assert c1 == 0 and c2 == 0 and c3 == 0 and c4 == 0 and d == 21
+    assert out.toBytes() == b"\0\0\0\x02\0\x80\0\0\0\x01\x80\0\0\0\x02\xff\x7f\0\0\0\0"
+    auto good, pos, p = s.WireReader.readMpint(out)
+    assert good == 0 and pos.Offset == 4 and pos.Size == 2 and p == a
+    auto wrong, unused, retry = s.WireReader.readMpint(out, p)
+    assert wrong == s.XSSH_ERROR_PROTOCOL and unused.Size == 0 and retry == p
+    auto ok, neg, negative, q = s.WireReader.readSignedMpint(out, p)
+    assert ok == 0 and negative and neg.Offset == 10 and neg.Size == 1 and q == b
+    auto valid, ext, sign, r = s.WireReader.readSignedMpint(out, q)
+    assert valid == 0 and sign and ext.Offset == 15 and ext.Size == 2 and r == c
+    auto done, zero, minus, last = s.WireReader.readSignedMpint(out, r)
+    assert done == 0 and not minus and zero.Size == 0 and last == d
+    auto invalid, noncanonical, noSign, start = s.WireReader.readSignedMpint(b"\0\0\0\x02\xff\xff")
+    assert invalid == s.XSSH_ERROR_PROTOCOL and start == 0 and not noSign and noncanonical.Size == 0
+    auto previous = out.toBytes()
+    auto space, kept = s.WireWriter.writeSignedMpint(out, b"\x81", true, c)
+    assert space == s.XSSH_ERROR_SPACE and kept == c and out.toBytes() == previous
+    println("xssh canonical signed and unsigned mpint boundaries and rollback passed")
+    return 0
+end

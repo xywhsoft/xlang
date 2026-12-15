@@ -1,0 +1,14 @@
+import "xssh" as ssh
+
+func main(...) as int
+    // 第一批数据止于 CR。保留已经收到的字节，补齐换行后再解析。
+    auto first = b"notice\r\nSSH-2.0-demo\r"
+    auto waiting, partial, used = ssh.Banner.read(first)
+    assert waiting == ssh.XSSH_NEED_MORE and used == 0
+    auto complete = b"notice\r\nSSH-2.0-demo\r\n!"
+    auto code, line, consumed = ssh.Banner.read(complete)
+    assert code == ssh.XSSH_OK
+    // line 只包含标识本身。consumed 还包括前导行和换行符。
+    println(line.Offset, line.Size, consumed)
+    return 0
+end

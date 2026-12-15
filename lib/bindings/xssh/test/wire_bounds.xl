@@ -1,0 +1,42 @@
+import "xssh" as s
+
+func main(...) as int
+    auto out = Buffer(10)
+    assert out.resize(10)
+    array<bytes> fields = [b"aa", b"\0bc"]
+    assert s.WireWriter.reserve(out, 10) == s.XSSH_OK
+    assert s.WireWriter.reserveInputs(out, 10, fields) == s.XSSH_OK
+    assert s.WireWriter.reserveInputs(out, 10, fields, 2, 1) == s.XSSH_ERROR_SPACE
+    auto c1, a = s.WireWriter.writeBytes(out, b"abc")
+    auto c2, b = s.WireWriter.writeString(out, b"1\0\xff", a)
+    auto stable = out.toBytes()
+    assert c1 == 0 and c2 == 0 and b == 10 and stable == b"abc\0\0\0\x031\0\xff"
+    auto noRoom, same = s.WireWriter.writeByte(out, 17, b)
+    assert noRoom == s.XSSH_ERROR_SPACE and same == b and out.toBytes() == stable
+    auto outside, bad = s.WireWriter.writeU32(out, 0, 11)
+    assert outside == s.XSSH_ERROR_ARGUMENT and bad == 11 and out.toBytes() == stable
+    auto ready, start = s.WireReader.init(out)
+    assert ready and s.WireReader.remaining(out) == 10
+    auto code, span, next = s.WireReader.readBytes(out, 3, start)
+    assert code == 0 and span.Offset == 0 and span.Size == 3 and next == a
+    auto ok, field, endAt = s.WireReader.readString(out, next)
+    assert ok == 0 and field.Offset == 7 and field.Size == 3 and endAt == b
+    for cut in range(7)
+        assert out.resize(9 - cut)
+        auto partial, missing, cursor = s.WireReader.readString(out, next)
+        assert partial == s.XSSH_NEED_MORE and cursor == next and missing.Size == 0 and missing.Offset == 0
+    end
+    auto invalid, byteValue, invalidAt = s.WireReader.readByte(out, 12)
+    assert invalid == s.XSSH_ERROR_ARGUMENT and invalidAt == 12 and byteValue == 0
+    auto wide, number, pos = s.WireReader.readU64(out, 2)
+    assert wide == s.XSSH_NEED_MORE and number == 0 and pos == 2
+    auto arbitrary, truth, after = s.WireReader.readBool(b"\xff")
+    assert arbitrary == 0 and truth and after == 1
+    auto empty, zero, at = s.WireReader.readBytes(b"", 0)
+    assert empty == 0 and zero.Offset == 0 and zero.Size == 0 and at == 0
+    assert out.resize(0)
+    assert s.WireWriter.reserve(out, 0) == s.XSSH_OK and s.WireWriter.remaining(out, 10) == 0
+    assert field.Offset == 7 and field.Size == 3
+    println("xssh wire exact capacity, truncated fields and cursor rollback passed")
+    return 0
+end

@@ -1,0 +1,352 @@
+"""Check XSSH's complete native ABI and run the typed wire contracts with xl."""
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+
+from check_xhttp_client import BINDINGS, verify
+from check_xjwt import ROOT, run, sha256
+from inventory_xrt_extlibs import BASELINE, DEFAULT_OUT, inventory, render
+from snapshot_xrt_extlibs import read_blobs
+from stage_xjwt_dynamic import write_text, xrt_imports
+from xrt_declaration_probe import declaration_probe, field_names
+
+
+PACKAGE = BINDINGS / "xssh"
+HOST = ROOT / "src/runtime/xl6_host_xrt_symbols.h"
+CONTRACTS = {
+    "wire_contract": "xssh wire fixed widths, network order and empty string passed",
+    "wire_bounds": "xssh wire exact capacity, truncated fields and cursor rollback passed",
+    "wire_names": "xssh name validation, preference order and partial match rejection passed",
+    "wire_banner": "xssh incremental banner, CRLF and 255 byte boundaries passed",
+    "wire_mpint": "xssh canonical signed and unsigned mpint boundaries and rollback passed",
+    "wire_allocations": "xssh prebuilt wire allocation guard and descriptor array failure recovery passed",
+    "wire_cursor": "xssh reader overloads, explicit array lengths and invalid cursor recovery passed",
+}
+EXAMPLES = {
+    "name_choice": "blue",
+    "banner_retry": "8 12 22",
+    "wire_roundtrip": "42 5 3",
+    "signed_integer": "2",
+}
+
+
+def lock_inputs(xrt, out):
+    lock, index = (json.loads(p.read_bytes()) for p in (BASELINE, DEFAULT_OUT))
+    product = lock["products"]["xssh"]
+    header = product["declarationHeader"]
+    revision = lock["revision"]
+    if revision != index["revision"]:
+        raise ValueError("rebuild the XRT inventory")
+    items = [product["implementationHeader"], header, product["manifest"], *product["licenses"], lock["rootLicense"]]
+    blobs = read_blobs(xrt, revision, [item["path"] for item in items])
+    for item in items:
+        if hashlib.sha256(blobs[item["path"]]).hexdigest() != item["sha256"]:
+            raise ValueError(f"unexpected upstream input: {item['path']}")
+    for key in (items[0], *items[3:]):
+        if sha256(PACKAGE / "vendor" / Path(key["path"]).name) != key["sha256"]:
+            raise ValueError(f"restage upstream file: {key['path']}")
+    table = dict(product="xssh", revision=revision, header=header, **inventory(blobs[header["path"]].decode("utf8")))
+    path = out / "xssh.json"
+    path.write_bytes(render(table))
+    if sha256(path) != index["products"]["xssh"]["inventorySha256"]:
+        raise ValueError("xssh inventory changed")
+    return table
+
+
+def probe_table(table):
+    # The same guarded fallback is supplied by both transport and auth.
+    # Keep both physical records in the inventory. Only coalesce them for
+    # the compiler after checking both declarations and guard chains.
+    name = "XSSH_MSG_USERAUTH_SUCCESS"
+    rows = table["macros"][name]
+    if len(rows) != 2 or any(row["declaration"] != f"define {name} 52u" or
+            list(row["guards"]) != ["ifndef XSSH_DECLARATIONS_H", f"ifndef XRT_SSH_{module}_H",
+                              f"if defined(XSSH_FEATURE_{module})", f"if !defined({name})"]
+            for row, module in zip(rows, ("TRANSPORT_STATE", "AUTH_MESSAGE"))):
+        raise ValueError("review the two XSSH_MSG_USERAUTH_SUCCESS definitions")
+    return {**table, "macros": {**table["macros"], name: rows[:1]}}
+
+
+def wire(items):
+    return {name: rows for name, rows in items.items() if "if defined(XSSH_FEATURE_WIRE)" in rows[0]["guards"]}
+
+
+def expected_api():
+    span = '@c_span(0,"const void*","size_t")'
+    out = '@c_span(0,"void*","size_t")'
+    names = '@c_text_view(0)'
+    values = {"Byte": "c_uchar", "Bool": "bool", "U32": "c_uint", "U64": "uint64"}
+    for source in ("bytes", "Buffer"):
+        cursor = f"{source} input, c_size position=0"
+        yield "WireReader", "ReaderInit", span + " @c_outputs(2,3)", f"init({source} input) as (bool, c_size)"
+        yield "WireReader", "ReaderRemaining", span, f"remaining({cursor}) as c_size"
+        for field in (*values, "String", "Mpint", "SignedMpint", "Bytes"):
+            args, slots = cursor, "-1,3,4"
+            result = values.get(field, "WireRange")
+            if field == "Bytes":
+                args = f"{source} input, c_size count, c_size position=0"
+                slots = "-1,4,5"
+            if field == "SignedMpint":
+                result, slots = "WireRange, bool", "-1,3,4,5"
+            yield ("WireReader", "Read" + field, f"{span} @c_outputs({slots})",
+                   f"read{field}({args}) as (c_int, {result}, c_size)")
+        yield "Banner", "BannerRead", span + " @c_outputs(-1,2,3)", f"read({source} input) as (c_int, WireRange, c_size)"
+
+    yield "WireWriter", "WriterInit", out + " @c_outputs(2,3)", "init(Buffer output) as (bool, c_size)"
+    yield "WireWriter", "WriterRemaining", out, "remaining(Buffer output, c_size size=0) as c_size"
+    yield "WireWriter", "WriterReserve", out, "reserve(Buffer output, c_size count, c_size size=0) as c_int"
+    yield ("WireWriter", "WriterReserveInputs",
+           out + ' @c_array_group(3,2,1,"size_t",3) @c_array_record(3,"xbytesview")'
+                 ' @c_array_span_field(3,"Data","Size",0,"const uint8_t*","size_t")',
+           "reserveInputs(Buffer output, c_size count, array<bytes> inputs, int inputCount=-1, c_size size=0) as c_int")
+    for field in (*values, "NameList", "Banner", "Bytes", "String", "Mpint", "SignedMpint"):
+        signed = field == "SignedMpint"
+        text = field in ("NameList", "Banner")
+        kind = values.get(field, "string" if text else "bytes")
+        extra = "" if field in values else " @c_text_view(1)" if text else " @c_bytes_view(1)"
+        argument = kind + " value" + (", bool negative" if signed else "")
+        yield ("WireWriter", "BannerWrite" if field == "Banner" else "Write" + field,
+               f"{out}{extra} @c_outputs(-1,{5 if signed else 4})",
+               f"write{field}(Buffer output, {argument}, c_size size=0) as (c_int, c_size)")
+    yield "NameList", "NameValid", names, "nameValid(string name) as bool"
+    yield "NameList", "LanguageValid", names, "languageValid(string language) as bool"
+    yield "NameList", "NameListValid", names, "valid(string names) as bool"
+    yield "NameList", "NameListHasDuplicate", names, "hasDuplicate(string names) as bool"
+    yield "NameList", "NameListContains", names + " @c_text_view(1)", "contains(string names, string name) as bool"
+    yield ("NameList", "NameListFirstMatch", names + " @c_text_view(1) @c_outputs(-1,2)",
+           "firstMatch(string preferred, string available) as (c_int, WireRange)")
+
+
+def check_adapter(suffix, body):
+    # Width-compatible parameters (e.g. length and cursor) can be interchanged
+    # without a compiler diagnostic. Check the physical call and the projection.
+    specials = {
+        "ReaderInit": ("&r, (xbytesview){data, length}", "*position = r.Position;"),
+        "WriterInit": ("&w, data, capacity", "*size = w.Size;"),
+        "ReaderRemaining": ("&r", "xsshreader r = {{data, length}, position};"),
+        "WriterRemaining": ("&w", "xsshwriter w = {data, capacity, size};"),
+        "WriterReserve": ("&w, count", "xsshwriter w = {data, capacity, size};"),
+        "WriterReserveInputs": ("&w, count, inputs, inputCount", "xsshwriter w = {data, capacity, size};"),
+        "NameListFirstMatch": ("preferred, available, &match", "match.Data - preferred.Data"),
+        "BannerRead": ("input, &banner, consumed", "banner.Data - input.Data"),
+    }
+    if suffix in specials:
+        args, projection = specials[suffix]
+    elif suffix.startswith("Read"):
+        args = {"ReadBytes": "&r, count, &view", "ReadString": "&r, &view", "ReadMpint": "&r, &view",
+                "ReadSignedMpint": "&r, &view, negative"}.get(suffix, "&r, value")
+        projection = "*next = r.Position;"
+    else:
+        args = "&w, value, negative" if suffix == "WriteSignedMpint" else "&w, value"
+        projection = "*next = w.Size;"
+    symbol = "xrtSsh" + suffix
+    if (re.findall(r"\b(xrt\w+)\(", body) != [symbol] or f"{symbol}({args});" not in body
+            or projection not in body):
+        raise ValueError(f"incorrect projection or physical arguments for {symbol}")
+
+
+def language_mapping(table, manifest):
+    if manifest != MANIFEST:
+        raise ValueError("unexpected XSSH package manifest")
+    text = (PACKAGE / "src/wire.xl").read_text(encoding="utf8")
+    header = (PACKAGE / "include/xlang_xssh_wire.h").read_text(encoding="utf8")
+    result = 'export extern "XL6SshRange" struct WireRange @header("xlang_xssh_wire.h")\n    c_size Offset\n    c_size Size\nend'
+    if text.count(result) != 1 or "typedef struct XL6SshRange {\n    size_t Offset, Size;\n} XL6SshRange;" not in header:
+        raise ValueError("unexpected XSSH output range")
+    constants = {"XSSH_IDENTIFICATION_MAX": 255}
+    for key, (row,) in wire(table["enumerators"]).items():
+        constants[key] = int(row["declaration"].split("=")[1].strip())
+    declarations = [f"export const {'c_uint' if key == 'XSSH_IDENTIFICATION_MAX' else 'c_int'} {key} = {value}"
+                    for key, value in constants.items()]
+    blocks = re.findall(r"^export class (\w+)\n(.*?)^end$", text, re.M | re.S)
+    classes = {key: sorted(line.strip() for line in block.splitlines()) for key, block in blocks}
+    outside = re.sub(r"^export class \w+\n.*?^end$", "", text.replace(result, ""), flags=re.M | re.S)
+    if sorted(line for line in outside.splitlines() if line) != sorted(declarations) or len(blocks) != len(classes):
+        raise ValueError("unexpected XSSH exports or constants")
+    mapping, expected = {}, {}
+    adapters = dict(re.findall(r"^static inline \w+ (xl6Ssh\w+)\(.*?\n\{\n(.*?)^\}", header, re.M | re.S))
+    for owner, suffix, attrs, signature in expected_api():
+        upstream = "xrtSsh" + suffix
+        direct = owner == "NameList" and suffix != "NameListFirstMatch"
+        target = upstream if direct else "xl6Ssh" + suffix
+        line = f'static extern "{target}" @header("xlang_xssh_wire.h") @no_raise {attrs} func {signature}'
+        expected.setdefault(owner, []).append(line)
+        if not direct:
+            body = adapters.get(target, "")
+            check_adapter(suffix, body)
+            if owner == "WireReader" and suffix.startswith("Read") and not suffix.startswith("Reader"):
+                if "xsshreader r = {{data, length}, position};" not in body:
+                    raise ValueError(f"reader cursor mismatch in {target}")
+                if "WireRange" in signature and "r.Position - view.Size, view.Size" not in body:
+                    raise ValueError(f"read range mismatch in {target}")
+            if owner == "WireWriter" and not suffix.startswith("Writer"):
+                if "xsshwriter w = {data, capacity, size};" not in body:
+                    raise ValueError(f"writer cursor mismatch in {target}")
+        row = mapping.setdefault(upstream, dict(owner=owner, symbol=target, direct=direct, overloads=[]))
+        row["overloads"].append(line)
+    if (classes != {key: sorted(lines) for key, lines in expected.items()} or
+            set(adapters) != {r["symbol"] for r in mapping.values() if not r["direct"]} or
+            set(mapping) != wire(table["functions"]).keys()):
+        raise ValueError("incomplete or unexpected XSSH wire surface")
+    return mapping, constants
+
+
+MANIFEST = {
+    "format": "xlang-package-1",
+    "name": "xssh",
+    "version": "1.0.0",
+    "abiVersion": "1",
+    "kind": "xlang-extlib",
+    "artifact": {
+        "kind": "source",
+        "cSources": ["native/xssh.c"],
+        "xlSources": ["src/wire.xl"],
+        "includeDirs": ["include"],
+        "xrtModules": [
+                "XRT_MODULE_CORE",
+                "XRT_MODULE_CODEC_BASE64",
+                "XRT_MODULE_CRYPTO_AES_GCM",
+                "XRT_MODULE_CRYPTO_ED25519_SIGN",
+                "XRT_MODULE_CRYPTO_ED25519_VERIFY",
+                "XRT_MODULE_CRYPTO_SHA1",
+                "XRT_MODULE_CRYPTO_SHA256",
+                "XRT_MODULE_CRYPTO_X25519",
+                "XRT_MODULE_CRYPTO_X25519_KEYPAIR",
+                "XRT_MODULE_FUTURE",
+                "XRT_MODULE_INT_MAP",
+                "XRT_MODULE_MEMORY_DEBUG",
+                "XRT_MODULE_NET_BUFFER",
+                "XRT_MODULE_NET_TCP",
+                "XRT_MODULE_NET_TCP_DIAL",
+                "XRT_MODULE_PEM",
+                "XRT_MODULE_RANDOM_SECURE",
+                "XRT_MODULE_SPIN",
+                "XRT_MODULE_UNICODE",
+        ]
+    },
+    "links": [],
+    "loadlibs": [],
+    "dependencies": []
+}
+
+
+HOST_IMPORTS = [
+    "xrtAesGcmDecrypt", "xrtAesGcmEncrypt", "xrtAesGcmInit",
+    "xrtAesGcmTagSize", "xrtAtomic32FetchAdd", "xrtAtomic32Init",
+    "xrtBase64Decode", "xrtBase64Encode", "xrtCallocAt",
+    "xrtCancelDestroy", "xrtCancelUnwatch", "xrtCancelWatch",
+    "xrtEd25519Public", "xrtEd25519Sign", "xrtEd25519Verify",
+    "xrtErrorCreate", "xrtErrorFind", "xrtErrorFree",
+    "xrtErrorIs", "xrtErrorRef", "xrtFreeAt",
+    "xrtFutureDestroy", "xrtGetError", "xrtIntMapConstGet",
+    "xrtIntMapCount", "xrtIntMapGet", "xrtIntMapGetOrAdd",
+    "xrtIntMapHas", "xrtIntMapInit", "xrtIntMapIterBegin",
+    "xrtIntMapIterEnd", "xrtIntMapIterNext", "xrtIntMapRemove",
+    "xrtIntMapSetDrop", "xrtIntMapUnit", "xrtMallocAt",
+    "xrtNetBufAppend", "xrtNetBufAppendBorrow", "xrtNetBufAppendRef",
+    "xrtNetBufAppendTake", "xrtNetBufCancel", "xrtNetBufClear",
+    "xrtNetBufCommit", "xrtNetBufConsume", "xrtNetBufEmpty",
+    "xrtNetBufFind", "xrtNetBufFront", "xrtNetBufInit",
+    "xrtNetBufMove", "xrtNetBufPeek", "xrtNetBufPullup",
+    "xrtNetBufReserve", "xrtNetBufSize", "xrtNetDial",
+    "xrtNetEngineAfter", "xrtNetEngineTimerCancelCurrent", "xrtNetStreamAbort",
+    "xrtNetStreamAvailable", "xrtNetStreamClose", "xrtNetStreamPause",
+    "xrtNetStreamPending", "xrtNetStreamResume", "xrtNetStreamSendBuffer",
+    "xrtNetStreamSetEvents", "xrtNetStreamState", "xrtNetStreamWorker",
+    "xrtNetWorkerBufPool", "xrtNetWorkerEngine", "xrtNetWorkerIndex",
+    "xrtNetWorkerIsCurrent", "xrtPemDecode", "xrtPemFind",
+    "xrtPromiseCancel", "xrtPromiseCancelToken", "xrtPromiseClose",
+    "xrtPromiseCreate", "xrtPromiseDestroy", "xrtPromiseReject",
+    "xrtPromiseResolve", "xrtReallocAt", "xrtSecureRandom",
+    "xrtSecureZero", "xrtSetError", "xrtSetErrorInfo",
+    "xrtSetErrorKind", "xrtSha1Final", "xrtSha1Init",
+    "xrtSha1Update", "xrtSha256", "xrtSha256Final",
+    "xrtSha256Init", "xrtSha256Update", "xrtSpinInit",
+    "xrtSpinLock", "xrtSpinUnit", "xrtSpinUnlock",
+    "xrtTakeError", "xrtTimer", "xrtUtf8Valid",
+    "xrtX25519KeyPair", "xrtX25519Public", "xrtX25519Shared",
+]
+
+
+def audit(xrt, sdk, out):
+    out.mkdir(parents=True)
+    table = lock_inputs(xrt, out)
+    manifest = json.loads((PACKAGE / "xlang.package.json").read_bytes())
+    mapping, constants = language_mapping(table, manifest)
+    fields = {name: list(field_names(record.get("fieldDeclarations", [])))
+              for name, (record,) in table["records"].items()}
+    modules = manifest["artifact"]["xrtModules"]
+    flags = ["gcc", "-std=gnu11", "-O2", "-Wall", "-Wextra", "-Werror",
+             "-I", sdk, "-I", PACKAGE / "include", *(f"-D{name}" for name in modules)]
+    env = dict(os.environ)
+    # Inspect the actual package translation unit, including private helpers.
+    unit = PACKAGE / "native/xssh.c"
+    probe = out / "abi.c"
+    write_text(probe, declaration_probe(probe_table(table), constants,
+               include='#include "../native/xssh.c"\n#include "xlang_xssh_wire.h"', api="XRT_API")
+               + "TYPE(xsshcode, int); TYPE(uint8, unsigned char); TYPE(uint32, unsigned int);\n"
+               + "SAME(sizeof(XL6SshRange), 2 * sizeof(size_t)); SAME(offsetof(XL6SshRange, Size), sizeof(size_t));\n")
+    run([*flags, "-fsyntax-only", probe], out, env)
+    obj = out / "xssh.o"
+    run([*flags, "-c", unit, "-o", obj], out, env, timeout=240)
+    symbols = run(["nm", "-g", "--defined-only", obj], out, env)
+    definitions = set(re.findall(r"^\w+\s+T\s+(\S+)$", symbols, re.M))
+    helpers = {"__xrtSshClientFutureClear", "__xrtSshClientFutureNotify"}
+    if delta := definitions ^ (table["functions"].keys() | helpers):
+        raise ValueError(f"unexpected XSSH symbols: {sorted(delta)}")
+    imports = xrt_imports(obj, out, env)
+    catalog = set(re.findall(r"^XL6_HOST_XRT_SYMBOL\((\w+)\)$", HOST.read_text(encoding="utf8"), re.M))
+    if imports != HOST_IMPORTS or not catalog.issuperset(imports):
+        raise ValueError("unexpected XSSH host requirements")
+    result = dict(revision=table["revision"], implementationSha256=sha256(PACKAGE / "vendor/xssh.h"),
+                  sdkSha256=sha256(sdk / "xrt.h"), hostSha256=sha256(HOST),
+                  inventorySha256=sha256(out / "xssh.json"), probeSha256=sha256(probe), unitSha256=sha256(unit),
+                  compiler=run(["gcc", "--version"], out, env).splitlines()[0], coreModules=modules,
+                  counts={key: len(table[key]) for key in ("functions", "aliases", "records", "macros",
+                                                           "enumerators", "callbacks", "callbackFields")},
+                  fields=sum(map(len, fields.values())), codecFields=fields, mapping=mapping, constants=constants,
+                  codec=dict(exports=sorted(definitions - helpers), internal=sorted(helpers), resident=imports,
+                             missing=[], objectSha256=sha256(obj)),
+                  unmapped=sorted(table["functions"].keys() - mapping.keys()),
+                  mappedRecords=sorted(wire(table["records"])),
+                  mappedCallbacks=[], mappedCallbackFields=[])
+    write_text(out / "report.json", json.dumps(result, indent=2, sort_keys=True) + "\n")
+    return result
+
+
+def check_installed(package):
+    artifact = json.loads((PACKAGE / "xlang.package.json").read_bytes())["artifact"]
+    for name in (*artifact["xlSources"], *(p for p in artifact["cSources"] if p != "native/xssh.c"),
+                 *(p.relative_to(PACKAGE) for p in (PACKAGE / "include").glob("*.h")), "vendor/xssh.h", "vendor/LICENSE",
+                 "README.md",
+                 *(p.relative_to(PACKAGE) for p in (PACKAGE / "native").glob("*.inc")),
+                 *(f"examples/{name}.xl" for name in EXAMPLES)):
+        if sha256(package / name) != sha256(PACKAGE / name):
+            raise ValueError(f"restage the native xssh package before testing {name}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ("xl", "out", "xrt"):
+        parser.add_argument("--" + name, type=Path, required=True)
+    parser.add_argument("--source", action="store_true")
+    args = parser.parse_args()
+    xl, out = args.xl.resolve(), args.out.resolve()
+    try:
+        out.mkdir(parents=True)
+        if not args.source:
+            check_installed(xl.parent / "extlibs/xssh")
+        audit(args.xrt.resolve(), xl.parent / "include", out / "audit")
+        verify(xl, out / "runs", args.source, 180, source_root=PACKAGE, peers=("xssh",),
+               contracts=CONTRACTS, examples=EXAMPLES)
+    except (ValueError, KeyError, OSError, RuntimeError, subprocess.TimeoutExpired) as error:
+        parser.exit(1, f"xssh verification failed: {error}\n")
+
+
+if __name__ == "__main__":
+    main()

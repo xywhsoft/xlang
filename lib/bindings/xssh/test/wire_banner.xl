@@ -1,0 +1,34 @@
+import "xssh" as s
+
+func main(...) as int
+    auto wire = b"line\r\nSSH-1.99-demo\n\0"
+    auto code, banner, consumed = s.Banner.read(wire)
+    assert code == 0 and banner.Offset == 6 and banner.Size == 13 and consumed == 20
+    auto wait, part, none = s.Banner.read(b"line\nSSH-2.0-local\r")
+    assert wait == s.XSSH_NEED_MORE and part.Size == 0 and none == 0
+    auto invalid, missing, unused = s.Banner.read(b"SSH-2.0-test\rx")
+    assert invalid == s.XSSH_ERROR_PROTOCOL and missing.Size == 0 and unused == 0
+    auto older, old, skipped = s.Banner.read(b"SSH-1.5-old\n")
+    assert older == s.XSSH_ERROR_UNSUPPORTED and old.Size == 0 and skipped == 0
+    auto output = Buffer(255)
+    assert output.resize(255)
+    string name = "SSH-2.0-a"
+    for i in range(244)
+        name += "z"
+    end
+    auto ok, count = s.WireWriter.writeBanner(output, name)
+    assert ok == 0 and count == s.XSSH_IDENTIFICATION_MAX
+    auto valid, field, full = s.Banner.read(output)
+    assert valid == 0 and field.Size == 253 and field.Offset == 0 and full == count
+    auto stable = output.toBytes()
+    auto tooLong, start = s.WireWriter.writeBanner(output, name + "x")
+    assert tooLong == s.XSSH_ERROR_ARGUMENT and start == 0 and output.toBytes() == stable
+    auto shortCode, unchanged = s.WireWriter.writeBanner(output, name, 1)
+    assert shortCode == s.XSSH_ERROR_SPACE and unchanged == 1 and output.toBytes() == stable
+    auto extra, endAt = s.WireWriter.writeBytes(output, b"ab", 253)
+    auto overflow, dropped, consumedZero = s.Banner.read(output)
+    assert extra == 0 and endAt == 255 and overflow == s.XSSH_ERROR_OVERFLOW
+    assert dropped.Size == 0 and consumedZero == 0
+    println("xssh incremental banner, CRLF and 255 byte boundaries passed")
+    return 0
+end
