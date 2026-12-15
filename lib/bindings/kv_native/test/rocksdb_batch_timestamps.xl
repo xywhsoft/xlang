@@ -1,0 +1,90 @@
+import rocksdb
+
+func main(...) as int
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    auto db, handles = rocksdb.openColumnFamilies(path, ["default"], options=rocksdb.UINT64_TIMESTAMPS)
+    auto versions = db.createColumnFamily("history")
+    bytes t1 = b"\x01\0\0\0\0\0\0\0"
+    bytes t2 = b"\x02\0\0\0\0\0\0\0"
+    auto batch = rocksdb.WriteBatch(defaultTimestampSize=8)
+    bool rejected = false
+    try
+        batch.putAt(b"m", b"x", b"bad", versions)
+    catch RuntimeError
+        rejected = true
+    end
+    assert rejected and batch.count() == 0
+    batch.putAt(b"once", t1, b"one", versions)
+    batch.putAt(b"key", t1, b"first", handles[0])
+    db.write(batch)
+    batch.clear()
+    batch.singleDeleteAt(b"once", t2, versions)
+    batch.removeAt(b"key", t2, handles[0])
+    db.write(batch)
+    batch.close()
+    assert db.getAt(b"once", t2, versions) == null and db.getAt(b"key", t2) == null
+    auto old = db.getAt(b"key", t1)
+    if old == null then throw RuntimeError "Version missing" end
+    assert old.value == b"first" and old.timestamp == t1
+    auto pending = rocksdb.WriteBatch(defaultTimestampSize=8)
+    pending.put(b"p", b"primary")
+    pending.putLogData(b"log")
+    pending.put(b"n", b"named", versions)
+    pending.removeRange(b"r", b"s", versions)
+    auto raw = pending.data()
+    int calls = 0
+    rejected = false
+    try
+        pending.updateTimestamps(t2, func(c_uint id) as c_int
+            calls += 1
+            if calls == 4 then return c_int(1) end
+            return c_int(8)
+        end)
+    catch ValueError
+        rejected = true
+    end
+    assert rejected and calls == 4 and raw == pending.data()
+    calls = 0
+    pending.updateTimestamps(t2, func(c_uint id) as c_int
+        calls += 1
+        if calls == 1 then
+            assert id == c_uint(0)
+        else
+            assert id == c_uint(versions.id())
+        end
+        return c_int(8)
+    end)
+    assert calls == 4 and pending.data() != raw
+    db.write(pending)
+    pending.close()
+    auto p = db.getAt(b"p", t2)
+    auto n = db.getAt(b"n", t2, versions)
+    if p == null or n == null then throw RuntimeError "Timestamped batch write missing" end
+    assert p.value == b"primary" and n.value == b"named"
+    assert p.timestamp == t2 and n.timestamp == t2
+    assert db.getAt(b"p", t1) == null
+    auto protectedBatch = rocksdb.WriteBatch(protectionBytesPerKey=8, defaultTimestampSize=8)
+    protectedBatch.put(b"protected", b"value")
+    protectedBatch.updateTimestamps(t2, func(c_uint id) as c_int
+        return c_int(8)
+    end)
+    db.write(protectedBatch)
+    protectedBatch.removeRange(b"a", b"c")
+    auto original = protectedBatch.data()
+    rejected = false
+    try
+        protectedBatch.updateTimestamps(t1, func(c_uint id) as c_int
+            return c_int(8)
+        end)
+    catch ValueError
+        rejected = true
+    end
+    assert rejected and protectedBatch.data() == original
+    protectedBatch.close()
+    handles[0].close()
+    versions.close()
+    db.close()
+    print("RocksDB timestamped batch writes and range endpoints ok")
+    return 0
+end

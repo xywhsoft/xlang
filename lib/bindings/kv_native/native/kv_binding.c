@@ -292,6 +292,7 @@ void XL_KV(free_text)(void *data)
 #include "rocksdb_transactions.inc"
 #include "rocksdb_reads.inc"
 #include "rocksdb_indexed.inc"
+#include "rocksdb_batch.inc"
 #include "rocksdb_sst.inc"
 #include "rocksdb_options.inc"
 #include "rocksdb_configuration.inc"

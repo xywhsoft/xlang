@@ -1,0 +1,117 @@
+import rocksdb
+
+func main(...) as int
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    auto first = rocksdb.open(path)
+    auto other = rocksdb.openTransactionDatabase(path + "-txn", false)
+    auto a = first.createColumnFamily("a")
+    auto b = other.createColumnFamily("b")
+    auto batch = rocksdb.WriteBatch(protectionBytesPerKey=8)
+    batch.put(b"start", b"yes")
+    auto original = batch.data()
+    batch.savepoint()
+    batch.put(b"named", b"x", a)
+    batch.savepoint()
+    batch.removeRange(b"a", b"z")
+    batch.popSavepoint()
+    bool foreign = false
+    try
+        batch.put(b"k", b"v", b)
+    catch ValueError
+        foreign = true
+    end
+    assert foreign
+    batch.rollbackToSavepoint()
+    assert batch.data() == original
+    batch.put(b"k", b"v", b)
+    other.write(batch)
+    assert (b.get(b"k") ?? b"") == b"v"
+    bool missing = false
+    try
+        batch.rollbackToSavepoint()
+    catch RuntimeError e
+        missing = e.message != ""
+    end
+    assert missing
+    batch.clear()
+    batch.savepoint()
+    batch.removeRange(b"a", b"b")
+    auto copy = rocksdb.WriteBatch.fromData(batch.data())
+    bool hasRange = false
+    try
+        other.write(copy)
+    catch ValueError
+        hasRange = true
+    end
+    assert hasRange
+    copy.close()
+    batch.clear()
+    missing = false
+    try
+        batch.popSavepoint()
+    catch RuntimeError
+        missing = true
+    end
+    assert missing
+    batch.put(b"a", b"1")
+    batch.put(b"b", b"2")
+    int calls = 0
+    assert batch.visit(func(rocksdb.BatchSlice key, rocksdb.BatchSlice value, c_int kind, c_uint column) as c_int
+        calls += 1
+        return c_int(19)
+    end) == 19
+    assert calls == 1
+    bool guarded = false
+    try
+        batch.visit(func(rocksdb.BatchSlice key, rocksdb.BatchSlice value, c_int kind, c_uint column) as c_int
+            batch.clear()
+            return c_int(0)
+        end)
+    catch RuntimeError
+        guarded = true
+    end
+    assert guarded
+    guarded = false
+    try
+        batch.visit(func(rocksdb.BatchSlice key, rocksdb.BatchSlice value, c_int kind, c_uint column) as c_int
+            batch.close()
+            return c_int(0)
+        end)
+    catch RuntimeError
+        guarded = true
+    end
+    assert guarded and batch.count() == 2
+    batch.close()
+    batch.close()
+    auto small = rocksdb.WriteBatch(maxBytes=20)
+    bool full = false
+    try
+        small.put(b"long-key", b"long-value", a)
+    catch RuntimeError
+        full = true
+    end
+    assert full and small.count() == 0
+    small.put(b"k", b"v", b)
+    full = false
+    try
+        small.putLogData(b"long record")
+    catch RuntimeError
+        full = true
+    end
+    assert full and small.count() == 1
+    small.close()
+    bool invalid = false
+    try
+        rocksdb.WriteBatch(protectionBytesPerKey=4)
+    catch ValueError
+        invalid = true
+    end
+    assert invalid
+    a.close()
+    b.close()
+    other.close()
+    first.close()
+    print("RocksDB batch savepoints, limits and callback guards ok")
+    return 0
+end

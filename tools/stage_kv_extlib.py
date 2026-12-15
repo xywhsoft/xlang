@@ -143,6 +143,10 @@ def main():
         files['include/rocksdb_options_abi.h'] = 'include/rocksdb_options_abi.h'
         files['include/rocksdb_configuration_abi.h'] = 'include/rocksdb_configuration_abi.h'
         files['include/rocksdb_storage_abi.h'] = 'include/rocksdb_storage_abi.h'
+        files['include/rocksdb_batch_abi.h'] = 'include/rocksdb_batch_abi.h'
+        files['examples/batches.xl'] = 'examples/batches.xl'
+        batch_tests = ('test/rocksdb_batches.xl', 'test/rocksdb_batch_limits.xl', 'test/rocksdb_batch_timestamps.xl')
+        files.update({name: name for name in (*batch_tests, 'test/rocksdb_batch_native.c')})
         files['examples/cache.xl'] = 'examples/cache.xl'
         files['test/rocksdb_cache.xl'] = 'test/rocksdb_cache.xl'
         files.update({name: name for name in ('test/rocksdb_storage_paths.xl', 'test/rocksdb_storage_lifetime.xl',
@@ -230,6 +234,7 @@ def main():
         tests.extend(('test/rocksdb_cache.xl', 'test/rocksdb_tables.xl'))
         tests.extend(('test/rocksdb_storage_paths.xl', 'test/rocksdb_storage_lifetime.xl',
                       'test/rocksdb_storage_limits.xl'))
+        tests.extend(batch_tests)
         config, accessors = generate(public_headers[0].read_text(encoding='utf-8'),
                                      (BINDING / 'src/rocksdb_configuration.xl.in').read_text(encoding='utf-8'),
                                      (BINDING / 'test/rocksdb_configuration.xl.in').read_text(encoding='utf-8'),
@@ -256,7 +261,7 @@ def main():
             tests.append('test/rocksdb_sst_manager.xl')
         links.append(f'native/{library.name}')
     manifest = {
-        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.7.0' if leveldb else '2.9.0',
+        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.7.0' if leveldb else '2.10.0',
         'abiVersion': '1', 'kind': 'demo6-extlib',
         'artifact': {'kind': 'source', 'xlSources': sources,
                      'includeDirs': ['include'], 'xrtModules': []},

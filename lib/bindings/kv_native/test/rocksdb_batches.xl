@@ -1,0 +1,133 @@
+import rocksdb
+
+func rejected(bytes data)
+    bool invalid = false
+    try
+        rocksdb.WriteBatch.fromData(data)
+    catch ValueError
+        invalid = true
+    end
+    assert invalid
+end
+
+func main(...) as int
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    auto db, handles = rocksdb.openColumnFamilies(path, ["default","named"], true, true, uint64Add=true)
+    auto family = handles[1]
+    auto batch = rocksdb.WriteBatch()
+    bytes one = b"\x01\0\0\0\0\0\0\0"
+    batch.put(b"", b"data\0")
+    batch.remove(b"gone")
+    int calls = 0
+    rocksdb.BatchSlice? escaped = null
+    auto seen = batch.visit(func(rocksdb.BatchSlice key, rocksdb.BatchSlice value, c_int kind, c_uint id) as c_int
+        assert id == c_uint(0)
+        if calls == 0 then
+            assert kind == rocksdb.INDEX_PUT and key.length == 0 and value.copy == b"data\0"
+            escaped = value
+        else
+            assert kind == rocksdb.INDEX_DELETE and key.copy == b"gone"
+        end
+        calls += 1
+        return c_int(0)
+    end)
+    assert seen == 0 and calls == 2
+    bool stale = false
+    try
+        auto saved = escaped
+        if saved != null then
+            auto n = saved.length
+        end
+    catch RuntimeError
+        stale = true
+    end
+    assert stale
+    batch.putLogData(b"mark\0")
+    calls = 0
+    assert batch.visit(func(rocksdb.BatchSlice key, rocksdb.BatchSlice value, c_int kind, c_uint id) as c_int
+        calls += 1
+        if calls == 3 then assert kind == rocksdb.INDEX_LOG and value.copy == b"mark\0" end
+        return c_int(0)
+    end) == 0
+    assert calls == 3 and batch.count() == 2
+    db.write(batch)
+    batch.clear()
+    batch.putParts([b"x", b"\0", b"y"], [b"v", b""], family)
+    batch.removeParts([b"go", b"ne"], family)
+    batch.mergeParts([b"c", b"ount"], [one])
+    batch.mergeParts([b"count"], [b"\x01", b"\0\0\0\0\0\0\0"], family)
+    c_uint expected = c_uint(family.id())
+    calls = 0
+    assert batch.visit(func(rocksdb.BatchSlice key, rocksdb.BatchSlice value, c_int kind, c_uint id) as c_int
+        calls += 1
+        if calls == 1 then
+            assert kind == rocksdb.INDEX_PUT and key.copy == b"x\0y" and value.copy == b"v" and id == expected
+        elseif calls == 2 then
+            assert kind == rocksdb.INDEX_DELETE and id == expected
+        else
+            assert kind == rocksdb.INDEX_MERGE and value.copy == one
+        end
+        return c_int(0)
+    end) == 0
+    assert calls == 4
+    batch.putLogData(b"log\0")
+    calls = 0
+    assert batch.visit(func(rocksdb.BatchSlice key, rocksdb.BatchSlice value, c_int kind, c_uint id) as c_int
+        calls += 1
+        if calls == 5 then assert kind == rocksdb.INDEX_LOG and value.copy == b"log\0" end
+        return c_int(0)
+    end) == 0
+    assert calls == 5
+    batch.removeParts([b"miss",b"ing"])
+    db.put(b"old", b"x")
+    family.put(b"old", b"y")
+    batch.singleDelete(b"old")
+    batch.singleDelete(b"old", family)
+    db.put(b"r1", b"one")
+    family.put(b"r1", b"two")
+    batch.removeRangeParts([b"r",b"0"], [b"r",b"2"])
+    batch.removeRangeParts([b"r0"], [b"r2"], family)
+    bool mismatch = false
+    try
+        batch.removeRangeParts([b"a",b"b"],[b"c"])
+    catch ValueError
+        mismatch = true
+    end
+    assert mismatch
+    auto raw = batch.data()
+    batch.close()
+    rejected(raw)
+    rejected(b"short")
+    rejected(b"\0\0\0\0\0\0\0\0\x01\0\0\0\x0f\x01a")
+    rejected(b"\0\0\0\0\0\0\0\0\x01\0\0\0\x01\xff\xff\xff\xff\x10")
+    auto restored = rocksdb.WriteBatch.fromData(raw, handles)
+    assert restored.data() == raw and restored.count() == 9
+    int singles = 0
+    int ranges = 0
+    int logs = 0
+    assert restored.visit(func(rocksdb.BatchSlice key, rocksdb.BatchSlice value, c_int kind, c_uint id) as c_int
+        if kind == rocksdb.INDEX_SINGLE_DELETE then
+            singles += 1
+        elseif kind == rocksdb.INDEX_RANGE_DELETE then
+            ranges += 1
+            assert key.copy == b"r0" and value.copy == b"r2"
+        elseif kind == rocksdb.INDEX_LOG then
+            logs += 1
+        end
+        return c_int(0)
+    end) == 0
+    assert singles == 2 and ranges == 2 and logs == 1
+    db.write(restored)
+    restored.close()
+    assert (family.get(b"x\0y") ?? b"") == b"v"
+    assert (family.get(b"count") ?? b"") == one and (db.get(b"count") ?? b"") == one
+    assert db.get(b"old") == null and family.get(b"old") == null
+    assert db.get(b"r1") == null and family.get(b"r1") == null
+    for handle in handles
+        handle.close()
+    end
+    db.close()
+    print("RocksDB batch fragments, logs and serialization ok")
+    return 0
+end

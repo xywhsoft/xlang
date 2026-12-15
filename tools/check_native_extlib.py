@@ -268,6 +268,11 @@ def main():
                           'test/rocksdb_storage_paths.xl': 'RocksDB data paths and range sizes ok',
                           'test/rocksdb_storage_lifetime.xl': 'RocksDB environment and consumer lifetimes ok',
                           'test/rocksdb_storage_limits.xl': 'RocksDB rate limits and cache shutdown ok'})
+        if 'test/rocksdb_batches.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/batches.xl': 'RocksDB write batch example ok',
+                          'test/rocksdb_batches.xl': 'RocksDB batch fragments, logs and serialization ok',
+                          'test/rocksdb_batch_limits.xl': 'RocksDB batch savepoints, limits and callback guards ok',
+                          'test/rocksdb_batch_timestamps.xl': 'RocksDB timestamped batch writes and range endpoints ok'})
     if args.name == 'pdf' and 'test/object_graph.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'examples/inspect.xl': 'PDF page inspection ok',
                  'test/object_graph.xl': 'PDF object graph and read streams ok'}
@@ -596,6 +601,8 @@ def main():
             test_fixtures.append(package / 'test/rocksdb_storage_native.c')
             storage_source = (package / 'src/rocksdb_storage.xl').read_text(encoding='utf-8')
             storage_symbols = set(re.findall(r'extern "(rocksdb_\w+)" @header', storage_source))
+        if 'test/rocksdb_batches.xl' in cases:
+            test_fixtures.append(package / 'test/rocksdb_batch_native.c')
     if args.name == 'pdf' and 'test/object_graph.xl' in cases:
         test_fixtures.append(package / 'test/stream_native.c')
     if args.name == 'pdf' and 'test/writing.xl' in cases:

@@ -619,9 +619,10 @@ int xl_rocksdb_batch_merge(void *handle, void *column, const char *key, size_t k
     XlRocksFamily *family = column;
     if (!key) key = "";
     if (!operand) operand = "";
+    if (!batch_accepts(batch, family)) return 0;
+    int before = rocksdb_writebatch_count(batch->native);
     if (family) {
-        if (!bind_rocks_batch(batch, family)) return 0;
         rocksdb_writebatch_merge_cf(batch->native, family->native, key, key_length, operand, size);
     } else rocksdb_writebatch_merge(batch->native, key, key_length, operand, size);
-    return 1;
+    return batch_appended(batch, family, before, BATCH_COLUMN);
 }

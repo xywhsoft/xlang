@@ -203,14 +203,80 @@ export class Iterator
     end
 end
 
+extern "xl_rocksdb_batch_configured" @header("rocksdb_batch_abi.h") @no_raise func _batchConfigured(c_size reserve, c_size maximum, c_size protection, c_size timestampSize) as point
+extern "xl_rocksdb_batch_has_ranges" @header("rocksdb_batch_abi.h") @no_raise func _batchHasRanges(point batch) as c_int
+extern "xl_rocksdb_batch_data" @header("rocksdb_batch_abi.h") @no_raise @c_output(1) @c_output_view(1,"bytes") func _batchData(point batch) as bytes
+extern "xl_rocksdb_batch_restore" @header("rocksdb_batch_abi.h") @no_raise @c_span(0,"const char*","size_t") @c_outputs(-1,4) func _batchRestore(bytes data, point columns, c_int count) as (c_int,point)
+extern "xl_rocksdb_batch_savepoint" @header("rocksdb_batch_abi.h") @no_raise func _batchSavepoint(point batch) as c_int
+extern "xl_rocksdb_batch_rollback" @header("rocksdb_batch_abi.h") @no_raise func _batchRollback(point batch) as point
+extern "xl_rocksdb_batch_pop" @header("rocksdb_batch_abi.h") @no_raise func _batchPop(point batch) as point
+extern "xl_rocksdb_batch_log" @header("rocksdb_batch_abi.h") @no_raise @c_span(1,"const char*","size_t") func _batchLog(point batch, bytes data) as c_int
+extern "xl_rocksdb_batch_single" @header("rocksdb_batch_abi.h") @no_raise @c_span(2,"const char*","size_t") func _batchSingle(point batch, point column, bytes key) as c_int
+extern "xl_rocksdb_batch_put_at" @header("rocksdb_batch_abi.h") @no_raise @c_span(2,"const char*","size_t") @c_span(3,"const char*","size_t") @c_span(4,"const char*","size_t") func _batchPutAt(point batch, point column, bytes key, bytes stamp, bytes value) as c_int
+extern "xl_rocksdb_batch_delete_at" @header("rocksdb_batch_abi.h") @no_raise @c_span(2,"const char*","size_t") @c_span(3,"const char*","size_t") func _batchRemoveAt(point batch, point column, bytes key, bytes stamp) as c_int
+extern "xl_rocksdb_batch_singledelete_at" @header("rocksdb_batch_abi.h") @no_raise @c_span(2,"const char*","size_t") @c_span(3,"const char*","size_t") func _batchSingleAt(point batch, point column, bytes key, bytes stamp) as c_int
+extern "xl_rocksdb_batch_putv" @header("rocksdb_batch_abi.h") @no_raise @c_array_group(2,2,1,"int",3) @c_array_record(2,"XlRocksKey") @c_array_span_field(2,"data","length",0,"const char*","size_t") @c_array_group(4,4,1,"int",5) @c_array_record(4,"XlRocksKey") @c_array_span_field(4,"data","length",0,"const char*","size_t") func _batchPutParts(point batch, point column, array<bytes> keys, int nkeys, array<bytes> values, int nvalues) as c_int
+extern "xl_rocksdb_batch_mergev" @header("rocksdb_batch_abi.h") @no_raise @c_array_group(2,2,1,"int",3) @c_array_record(2,"XlRocksKey") @c_array_span_field(2,"data","length",0,"const char*","size_t") @c_array_group(4,4,1,"int",5) @c_array_record(4,"XlRocksKey") @c_array_span_field(4,"data","length",0,"const char*","size_t") func _batchMergeParts(point batch, point column, array<bytes> keys, int nkeys, array<bytes> values, int nvalues) as c_int
+extern "xl_rocksdb_batch_deletev" @header("rocksdb_batch_abi.h") @no_raise @c_array_group(2,2,1,"int",3) @c_array_record(2,"XlRocksKey") @c_array_span_field(2,"data","length",0,"const char*","size_t") func _batchRemoveParts(point batch, point column, array<bytes> keys, int nkeys) as c_int
+extern "xl_rocksdb_batch_delete_rangev" @header("rocksdb_batch_abi.h") @no_raise @c_array_group(2,2,1,"int",3) @c_array_record(2,"XlRocksKey") @c_array_span_field(2,"data","length",0,"const char*","size_t") @c_array_group(4,4,1,"int",5) @c_array_record(4,"XlRocksKey") @c_array_span_field(4,"data","length",0,"const char*","size_t") func _batchRangeParts(point batch, point column, array<bytes> keys, int nkeys, array<bytes> values, int nvalues) as c_int
+extern "xl_rocksdb_batch_visit" @header("rocksdb_batch_abi.h") @no_raise @c_sync_callback(1,-1,-16,"first","rocksdb_batch_abi.h") @c_callback_span(1,0,"const char*","size_t") @c_callback_span(1,1,"const char*","size_t") func _batchVisit(point batch, IndexedVisitor visitor) as c_int
+extern "xl_rocksdb_batch_timestamps" @header("rocksdb_batch_abi.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const int*","value") @c_span(3,"const char*","size_t") @c_outputs(-1,5) func _batchTimestamps(point batch, array<c_int> widths, int count, bytes stamp) as (c_int,point)
+
+export const c_int INDEX_RANGE_DELETE = 15
+
+func _checkBatchAppend(c_int status)
+    if status == 0 then throw ValueError "RocksDB column family belongs to another database" end
+    if status == -2 then throw RuntimeError "Unable to allocate RocksDB batch parts" end
+    if status < 0 then throw RuntimeError "RocksDB rejected the write batch record (size limit or column settings)" end
+end
+
 export class WriteBatch
     private point native
-    private bool containsRange
+    private bool visiting
 
-    create()
-        point batch = _batchCreate()
-        if batch == null then throw RuntimeError "Unable to allocate RocksDB write batch" end
+    create(c_size reservedBytes = 0, c_size maxBytes = 0, c_size protectionBytesPerKey = 0, c_size defaultTimestampSize = 0)
+        self.native = null
+        if protectionBytesPerKey != 0 and protectionBytesPerKey != 8 then
+            throw ValueError "RocksDB protection bytes per key must be zero or eight"
+        end
+        if reservedBytes == 0 and maxBytes == 0 and protectionBytesPerKey == 0 and defaultTimestampSize == 0 then
+            self.native = _batchCreate()
+        else
+            self.native = _batchConfigured(reservedBytes, maxBytes, protectionBytesPerKey, defaultTimestampSize)
+        end
+        if self.native == null then throw RuntimeError "Unable to allocate RocksDB write batch" end
+    end
+
+    private create(bytes data, point mapping, c_int count)
+        self.native = null
+        auto status, batch = _batchRestore(data, mapping, count)
+        if status == -2 then throw RuntimeError "Unable to allocate RocksDB write batch" end
+        if status == -1 then throw ValueError "RocksDB batch column is missing" end
+        if status == 0 then throw ValueError "Malformed or unsupported RocksDB write batch" end
         self.native = batch
+    end
+
+    static func fromData(bytes data, array<ColumnFamily>? families = null) as WriteBatch
+        point mapping = null
+        int count = 0
+        try
+            if families != null then
+                count = families.length
+                if count > 2147483647 then throw ValueError "Too many RocksDB column families" end
+                if count > 0 then
+                    mapping = _indexedColumns(c_int(count))
+                    if mapping == null then throw RuntimeError "Unable to allocate RocksDB column mapping" end
+                    for index in range(count)
+                        if _indexedColumnSet(mapping, c_int(index), families[index]._handle()) == 0 then
+                            throw ValueError "RocksDB column families must belong to the same database"
+                        end
+                    end
+                end
+            end
+            return WriteBatch(data, mapping, c_int(count))
+        finally
+            _indexedColumnsClose(mapping)
+        end
     end
 
     destroy()
@@ -218,27 +284,48 @@ export class WriteBatch
     end
 
     func close()
+        if self.visiting then throw RuntimeError "Cannot close a RocksDB batch in its callback" end
         point saved = self.native
         self.native = null
         _batchClose(saved)
     end
 
-    func _handle() as point
+    private func checked() as point
         if self.native == null then throw RuntimeError "RocksDB write batch is closed" end
         return self.native
     end
 
+    func _handle() as point
+        if self.visiting then throw RuntimeError "Cannot mutate a RocksDB batch during a visit" end
+        return self.checked()
+    end
+
     func clear()
         _batchClear(self._handle())
-        self.containsRange = false
     end
 
     func _hasRanges() as bool
-        return self.containsRange
+        return _batchHasRanges(self.checked()) != 0
     end
 
     func count() as int
-        return int(_batchCount(self._handle()))
+        return int(_batchCount(self.checked()))
+    end
+
+    func data() as bytes
+        return _batchData(self.checked())
+    end
+
+    func savepoint()
+        if _batchSavepoint(self._handle()) == 0 then throw RuntimeError "Unable to allocate RocksDB batch savepoint" end
+    end
+
+    func rollbackToSavepoint()
+        _raise(_batchRollback(self._handle()))
+    end
+
+    func popSavepoint()
+        _raise(_batchPop(self._handle()))
     end
 
     private func familyHandle(ColumnFamily? family) as point
@@ -247,27 +334,95 @@ export class WriteBatch
     end
 
     func put(bytes key, bytes value, ColumnFamily? family = null)
-        if _batchPut(self._handle(), self.familyHandle(family), key, value) == 0 then
-            throw ValueError "RocksDB column family belongs to another database"
-        end
+        _checkBatchAppend(_batchPut(self._handle(), self.familyHandle(family), key, value))
     end
 
     func merge(bytes key, bytes operand, ColumnFamily? family = null)
-        if _batchMerge(self._handle(), self.familyHandle(family), key, operand) == 0 then
-            throw ValueError "RocksDB column family belongs to another database"
-        end
+        _checkBatchAppend(_batchMerge(self._handle(), self.familyHandle(family), key, operand))
     end
 
     func remove(bytes key, ColumnFamily? family = null)
-        if _batchRemove(self._handle(), self.familyHandle(family), key) == 0 then
-            throw ValueError "RocksDB column family belongs to another database"
-        end
+        _checkBatchAppend(_batchRemove(self._handle(), self.familyHandle(family), key))
     end
 
     func removeRange(bytes start, bytes limit, ColumnFamily? family = null)
-        if _batchRemoveRange(self._handle(), self.familyHandle(family), start, limit) == 0 then
-            throw ValueError "RocksDB column family belongs to another database"
+        _checkBatchAppend(_batchRemoveRange(self._handle(), self.familyHandle(family), start, limit))
+    end
+
+    func singleDelete(bytes key, ColumnFamily? family = null)
+        _checkBatchAppend(_batchSingle(self._handle(), self.familyHandle(family), key))
+    end
+
+    func putLogData(bytes blob)
+        _checkBatchAppend(_batchLog(self._handle(), blob))
+    end
+
+    func putAt(bytes key, bytes timestamp, bytes value, ColumnFamily family)
+        if timestamp.length == 0 then throw ValueError "Missing RocksDB timestamp" end
+        _checkBatchAppend(_batchPutAt(self._handle(), family._handle(), key, timestamp, value))
+    end
+
+    func removeAt(bytes key, bytes timestamp, ColumnFamily family)
+        if timestamp.length == 0 then throw ValueError "Missing RocksDB timestamp" end
+        _checkBatchAppend(_batchRemoveAt(self._handle(), family._handle(), key, timestamp))
+    end
+
+    func singleDeleteAt(bytes key, bytes timestamp, ColumnFamily family)
+        if timestamp.length == 0 then throw ValueError "Missing RocksDB timestamp" end
+        _checkBatchAppend(_batchSingleAt(self._handle(), family._handle(), key, timestamp))
+    end
+
+    func putParts(array<bytes> key, array<bytes> value, ColumnFamily? family = null)
+        _checkBatchAppend(_batchPutParts(self._handle(), self.familyHandle(family), key, _partCount(key), value, _partCount(value)))
+    end
+
+    func mergeParts(array<bytes> key, array<bytes> operand, ColumnFamily? family = null)
+        _checkBatchAppend(_batchMergeParts(self._handle(), self.familyHandle(family), key, _partCount(key), operand, _partCount(operand)))
+    end
+
+    func removeParts(array<bytes> key, ColumnFamily? family = null)
+        _checkBatchAppend(_batchRemoveParts(self._handle(), self.familyHandle(family), key, _partCount(key)))
+    end
+
+    func removeRangeParts(array<bytes> start, array<bytes> limit, ColumnFamily? family = null)
+        if start.length != limit.length then throw ValueError "RocksDB range part counts differ" end
+        _checkBatchAppend(_batchRangeParts(self._handle(), self.familyHandle(family), start, _partCount(start), limit, _partCount(limit)))
+    end
+
+    func visit(IndexedVisitor visitor) as c_int
+        point batch = self._handle()
+        self.visiting = true
+        try
+            return _batchVisit(batch, visitor)
+        finally
+            self.visiting = false
         end
-        self.containsRange = true
+    end
+
+    func updateTimestamps(bytes stamp, TimestampWidth width)
+        if stamp.length == 0 then throw ValueError "Empty RocksDB timestamp" end
+        array<c_int> widths = []
+        c_int status = self.visit(func(BatchSlice key, BatchSlice value, c_int kind, c_uint column) as c_int
+            if kind != INDEX_LOG then
+                c_int size = width(column)
+                if size != 0 and (int(size) != stamp.length or int(key.length) < stamp.length) then
+                    throw ValueError "RocksDB timestamp width does not fit the key"
+                end
+                widths.append(size)
+                if kind == INDEX_RANGE_DELETE then
+                    c_int limitSize = width(column)
+                    if limitSize != size or int(limitSize) > int(value.length) then
+                        throw ValueError "Invalid RocksDB timestamp width for range end"
+                    end
+                    widths.append(limitSize)
+                end
+            end
+            return c_int(0)
+        end)
+        if status != 0 or widths.length > 2147483647 then throw RuntimeError "Unable to inspect RocksDB batch keys" end
+        auto result, failure = _batchTimestamps(self._handle(), widths, widths.length, stamp)
+        _raise(failure)
+        if result < 0 then throw ValueError "Cannot update protected keys at or after a range deletion" end
+        if result == 0 then throw ValueError "Invalid RocksDB batch timestamp widths" end
     end
 end

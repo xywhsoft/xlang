@@ -70,9 +70,20 @@ static void retire_rocks_iterators(XlRocksIterator **head)
     }
 }
 
+enum { BATCH_COLUMN = 1, BATCH_LOG = 2, BATCH_SINGLE = 4, BATCH_RANGE = 8 };
+
+typedef struct XlRocksBatchMark {
+    struct XlRocksBatchMark *previous;
+    unsigned flags;
+    int bound;
+} XlRocksBatchMark;
+
 typedef struct {
     XlKvDatabase *database;
     rocksdb_writebatch_t *native;
+    XlRocksBatchMark *marks;
+    unsigned flags;
+    int protected_keys;
 } XlRocksBatch;
 
 static void retain_rocks_database(XlKvDatabase *database)
@@ -579,12 +590,24 @@ void *xl_rocksdb_batch_create(void)
     return batch;
 }
 
+static void batch_reset_metadata(XlRocksBatch *batch)
+{
+    while (batch->marks) {
+        XlRocksBatchMark *mark = batch->marks;
+        batch->marks = mark->previous;
+        free(mark);
+    }
+    batch->flags = 0;
+    xl_rocksdb_close(batch->database);
+    batch->database = NULL;
+}
+
 void xl_rocksdb_batch_close(void *handle)
 {
     XlRocksBatch *batch = handle;
     if (!batch) return;
     rocksdb_writebatch_destroy(batch->native);
-    xl_rocksdb_close(batch->database);
+    batch_reset_metadata(batch);
     free(batch);
 }
 
@@ -592,8 +615,7 @@ void xl_rocksdb_batch_clear(void *handle)
 {
     XlRocksBatch *batch = handle;
     rocksdb_writebatch_clear(batch->native);
-    xl_rocksdb_close(batch->database);
-    batch->database = NULL;
+    batch_reset_metadata(batch);
 }
 
 int xl_rocksdb_batch_count(void *handle)
@@ -601,11 +623,21 @@ int xl_rocksdb_batch_count(void *handle)
     return rocksdb_writebatch_count(((XlRocksBatch *)handle)->native);
 }
 
-static int bind_rocks_batch(XlRocksBatch *batch, XlRocksFamily *family)
+static int batch_accepts(XlRocksBatch *batch, XlRocksFamily *family)
 {
-    if (batch->database) return batch->database == family->database;
-    batch->database = family->database;
-    retain_rocks_database(batch->database);
+    return !family || !batch->database || batch->database == family->database;
+}
+
+/* The C mutators discard Status. Bind a family only if the record was
+ * actually appended, including when a byte limit or timestamp check fails. */
+static int batch_appended(XlRocksBatch *batch, XlRocksFamily *family, int before, unsigned flags)
+{
+    if (rocksdb_writebatch_count(batch->native) == before) return -1;
+    if (family && !batch->database) {
+        batch->database = family->database;
+        retain_rocks_database(batch->database);
+    }
+    batch->flags |= flags | (family ? BATCH_COLUMN : 0);
     return 1;
 }
 
@@ -614,27 +646,29 @@ int xl_rocksdb_batch_put(void *handle, void *column, const char *key, size_t key
 {
     XlRocksBatch *batch = handle;
     XlRocksFamily *family = column;
+    if (!batch_accepts(batch, family)) return 0;
+    int before = rocksdb_writebatch_count(batch->native);
     if (family) {
-        if (!bind_rocks_batch(batch, family)) return 0;
         rocksdb_writebatch_put_cf(batch->native, family->native, key ? key : "", key_length,
                                   value ? value : "", value_length);
     } else {
         rocksdb_writebatch_put(batch->native, key ? key : "", key_length, value ? value : "", value_length);
     }
-    return 1;
+    return batch_appended(batch, family, before, 0);
 }
 
 int xl_rocksdb_batch_remove(void *handle, void *column, const char *key, size_t key_length)
 {
     XlRocksBatch *batch = handle;
     XlRocksFamily *family = column;
+    if (!batch_accepts(batch, family)) return 0;
+    int before = rocksdb_writebatch_count(batch->native);
     if (family) {
-        if (!bind_rocks_batch(batch, family)) return 0;
         rocksdb_writebatch_delete_cf(batch->native, family->native, key ? key : "", key_length);
     } else {
         rocksdb_writebatch_delete(batch->native, key ? key : "", key_length);
     }
-    return 1;
+    return batch_appended(batch, family, before, 0);
 }
 
 int xl_rocksdb_batch_remove_range(void *handle, void *column, const char *start, size_t start_length,
@@ -642,15 +676,16 @@ int xl_rocksdb_batch_remove_range(void *handle, void *column, const char *start,
 {
     XlRocksBatch *batch = handle;
     XlRocksFamily *family = column;
+    if (!batch_accepts(batch, family)) return 0;
+    int before = rocksdb_writebatch_count(batch->native);
     if (family) {
-        if (!bind_rocks_batch(batch, family)) return 0;
         rocksdb_writebatch_delete_range_cf(batch->native, family->native, start ? start : "", start_length,
                                            limit ? limit : "", limit_length);
     } else {
         rocksdb_writebatch_delete_range(batch->native, start ? start : "", start_length,
                                         limit ? limit : "", limit_length);
     }
-    return 1;
+    return batch_appended(batch, family, before, BATCH_RANGE);
 }
 
 int xl_rocksdb_batch_write(void *handle, void *operation, void **out_error)

@@ -513,14 +513,22 @@ static int indexed_slice(IndexedReader *reader, XlRocksKey *slice)
     return 1;
 }
 
-static int indexed_record(IndexedReader *reader, IndexedRecord *record)
+enum { BATCH_CF_RANGE_TAG = 14, BATCH_RANGE_TAG = 15 };
+
+static int read_batch_record(IndexedReader *reader, IndexedRecord *record, int allow_range)
 {
     if (reader->next == reader->end) return reader->remaining ? -1 : 0;
     int tag = *reader->next++;
     *record = (IndexedRecord){tag, 0, {"", 0}, {"", 0}};
     if (tag == INDEX_LOG) return indexed_slice(reader, &record->value) ? 1 : -1;
-    if (!reader->remaining || tag > 8) return -1;
+    if (!reader->remaining) return -1;
     --reader->remaining;
+    if (allow_range && (tag == BATCH_CF_RANGE_TAG || tag == BATCH_RANGE_TAG)) {
+        record->kind = BATCH_RANGE_TAG;
+        if (tag == BATCH_CF_RANGE_TAG && !indexed_varint(reader, &record->column)) return -1;
+        return indexed_slice(reader, &record->key) && indexed_slice(reader, &record->value) ? 1 : -1;
+    }
+    if (tag > 8) return -1;
     if ((tag >= 4 && tag <= 6) || tag == 8) {
         if (!indexed_varint(reader, &record->column)) return -1;
         record->kind = tag == 8 ? INDEX_SINGLE : tag - 4;
@@ -529,6 +537,11 @@ static int indexed_record(IndexedReader *reader, IndexedRecord *record)
     if ((record->kind == INDEX_PUT || record->kind == INDEX_MERGE) &&
         !indexed_slice(reader, &record->value)) return -1;
     return 1;
+}
+
+static int indexed_record(IndexedReader *reader, IndexedRecord *record)
+{
+    return read_batch_record(reader, record, 0);
 }
 
 typedef struct {

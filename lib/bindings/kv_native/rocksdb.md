@@ -5,9 +5,54 @@
 
 Each `ColumnFamily` supports counted-byte reads, writes, deletes and half-open range deletes. `Database.snapshot()` captures a read view for the default and named families. Iterators retain their originating database, family and snapshot. Closing any of those public handles releases its own reference. The underlying database and its lock remain live until the last dependent handle closes.
 
-`WriteBatch` applies mutations atomically across families of one database. Omit the optional family to address `default`. The first named-family operation associates the batch with its database until `clear()` or `close()`.
+`WriteBatch` applies mutations atomically across families of one database. Omit the optional family to address `default`. The first accepted operation with a family handle associates the batch with that database until rollback past the operation, `clear()` or `close()`.
 
 Run `examples/column_families.xl` with a fresh `XLANG_KV_PATH` to try a cross-family batch and read its contents through a snapshot.
+
+## Write batches
+
+Run `examples/batches.xl` with a fresh `XLANG_KV_PATH`. It rolls back a
+removal, serializes the pending changes and writes a restored batch.
+
+- `WriteBatch(reservedBytes=0, maxBytes=0, protectionBytesPerKey=0, defaultTimestampSize=0)`
+  reserves initial space, sets an optional encoded size limit and accepts
+  zero or eight protection bytes per entry. A rejected append raises an
+  error. The underlying C mutators discard the detailed status, so the
+  binding checks record count or log length before and after the call.
+- `savepoint()` pushes a mark. `rollbackToSavepoint()` undoes later
+  appends and consumes that mark. `popSavepoint()` keeps the appends.
+  Both report an error on an empty stack. `clear()` removes all marks,
+  releases the database reference and resets the default timestamp size
+  following the SDK. Savepoints do not undo in-place timestamp edits.
+- `putParts`, `mergeParts`, `removeParts` and `removeRangeParts` concatenate
+  the byte slices of each argument into one key or value. A range uses
+  equal counts of start and end fragments. `singleDelete` requires exactly
+  one matching put since the previous deletion. `putLogData` adds an
+  ordered WAL record without increasing `count()`.
+- `data()` returns an owned copy. `WriteBatch.fromData(data, families)`
+  validates the operation stream and requires matching column IDs from
+  one database for non-default columns. Supply handles from the intended
+  database because the encoding carries IDs without database identity.
+  The encoding contains mutations and log data. It omits savepoints,
+  size settings and protection checksums. Internal transaction and engine
+  records are rejected. See `test/rocksdb_batches.xl`.
+- `visit(visitor)` uses the same callback as `IndexedWriteBatch.visit`.
+  The upper bound of an `INDEX_RANGE_DELETE` is the value slice. Log data
+  arrives in the value slice with an empty key. Return zero to continue,
+  or a nonzero status to stop callbacks. Copy slices before returning.
+  Mutation, publishing and close are blocked during traversal.
+- `putAt(key, timestamp, value, family)`, `removeAt(key, timestamp, family)`
+  and `singleDeleteAt(key, timestamp, family)` require a timestamp-aware
+  column handle. For deferred timestamps, use `updateTimestamps(stamp, width)`
+  before writing. The width callback receives a column ID for each key,
+  including both range endpoints. Return zero to skip a column or the
+  length of the stamp for an existing timestamp suffix. Existing bytes
+  are overwritten in place. Use `defaultTimestampSize` to reserve the suffix
+  for default-column puts without a family handle.
+  Both SDKs advance the per-key protection index twice for a range
+  containing one checksum. Use an unprotected batch to update timestamps
+  at or after a range deletion. The binding rejects unsafe updates before
+  making any changes. See `test/rocksdb_batch_timestamps.xl`.
 
 ## Database configuration
 

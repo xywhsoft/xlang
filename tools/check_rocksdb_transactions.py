@@ -193,6 +193,8 @@ def main():
     parser.add_argument('--receipt', type=Path, required=True)
     parser.add_argument('--timeout', type=int, default=90)
     parser.add_argument('--include-indexed', action='store_true')
+    parser.add_argument('--include-batches', action='store_true',
+                        help='Trace all ordinary WriteBatch operations in the pinned C header')
     parser.add_argument('--include-storage', action='store_true',
                         help='Check table, cache, buffer manager, storage and memory use APIs')
     parser.add_argument('--include-configuration', action='store_true',
@@ -211,10 +213,20 @@ def main():
         raise RuntimeError(f'Unexpected transaction API inventory ({len(names)}). Review the SDK change.')
     windows = os.name == 'nt'
     indexed = {}
-    if args.include_indexed or args.include_sst or args.include_options or args.include_configuration or args.include_storage:
+    if (args.include_indexed or args.include_sst or args.include_options or args.include_configuration
+            or args.include_storage or args.include_batches):
         sdk = src / 'native' / ('librocksdb.dll' if windows else 'librocksdb.so.9.11')
         command = ['objdump', '-p'] if windows else ['nm', '-D', '--defined-only']
         symbols = subprocess.check_output([*command, str(sdk)], timeout=args.timeout).decode('utf-8', 'replace')
+    batches = []
+    if args.include_batches:
+        pattern = r'\b(rocksdb_writebatch_(?!wi_)\w+)'
+        public = set(re.findall(pattern + r'\s*\(', declarations))
+        exported = set(re.findall(pattern + r'\s*$', symbols, re.M))
+        if public != exported or len(public) != (37 if windows else 35):
+            raise RuntimeError(f'Unexpected WriteBatch inventory ({len(public)}): {sorted(public ^ exported)}')
+        batches = sorted(public)
+        names.extend(batches)
     if args.include_indexed:
         api = set(re.findall(r'\b(rocksdb_(?:writebatch_wi_\w+|write_writebatch_wi))\s*\(', declarations))
         exports = set(re.findall(r'\b(rocksdb_(?:writebatch_wi_\w+|write_writebatch_wi))\s*$', symbols, re.M))
@@ -301,6 +313,8 @@ def main():
                   'missing': missing}
         if indexed:
             report['indexed'] = indexed
+        if batches:
+            report['batches'] = batches
         if sst:
             report['sst'] = sst
         if options:
@@ -326,7 +340,7 @@ def main():
                 raise RuntimeError(f'Unexpected standalone storage imports: {sorted(imported ^ expected)}')
             storage['standalone'] = imports
             report['storage'] = storage
-        if sst or options or configuration or storage:
+        if sst or options or configuration or storage or batches:
             report['publicReferences'] = public_references(src, metadata, declarations, symbols, windows, args.timeout)
         args.receipt.write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8', newline='\n')
         for mode, seen in counts.items():
