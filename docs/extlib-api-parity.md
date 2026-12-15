@@ -8,6 +8,32 @@
 回调以及资源的拥有和借用关系。逐项记录平台和验收状态。包的原生符号可见
 和 xlang 可调用是两项证据。硬件、外部服务和 GUI 的验收需用相应的实际夹具。
 
+## 2026-12-15 进度
+
+Windows 和 Linux x64 的本地交付树均包含 15 个 2.0.0 基础包。已有 11 个包完成至少一轮
+增强候选验收，另有 MongoDB、MySQL、GLAD、ImGui 仍在基础版。尚无包通过全部公开 API
+和生命周期验收。各库的接口规模与剩余工作量不同，候选包比例不能表示总工作量完成比例。
+
+下表取每个库一份候选报告，按包名和用例路径去重。每个平台各有 189 个 xlang 用例同时
+通过静态检查、JIT 和独立 AOT。各次验收的运行时版本见对应记录。本轮重新运行了 PDF，
+其他库沿用表中的历史记录。原生 C、模拟设备和其他专项检查单独统计。
+
+| 扩展库 | 候选版本与验收记录 | Windows 和 Linux 各自通过的 xlang 用例 |
+| --- | --- | ---: |
+| YAML | [2.1.0](../dev/release-materials/provenance/extlib-api-parity-phase2-20261204.json) | 4 |
+| LevelDB | [2.7.0](../dev/release-materials/provenance/extlib-api-parity-leveldb-background-20261204.json) | 15 |
+| PostgreSQL | [2.11.0](../dev/release-materials/provenance/extlib-api-parity-postgresql-fast-path-20261205.json) | 24 |
+| RabbitMQ | [2.9.0](../dev/release-materials/provenance/extlib-api-parity-rabbitmq-uri-20261205.json) | 25 |
+| RocksDB | [2.1.0](../dev/release-materials/provenance/extlib-api-parity-rocksdb-columns-20261205.json) | 4 |
+| FreeType | [2.17.0](../dev/release-materials/provenance/extlib-api-parity-freetype-sizes-regression-20261204.json) | 38 |
+| Jieba | [2.2.0](../dev/release-materials/provenance/extlib-api-parity-phase2-20261204.json) | 2 |
+| PDF | [2.9.0](../dev/release-materials/provenance/extlib-api-parity-pdf-output-20261215.json) | 22 |
+| Sciter | [2.14.0](../dev/release-materials/provenance/extlib-api-parity-sciter-event-payloads-20261205.json) | 35 |
+| 独立 WebView | [2.2.0](../dev/release-materials/provenance/extlib-api-parity-webview-status-20261204.json) | 3 |
+| libusb | [2.16.0](../dev/release-materials/provenance/extlib-api-parity-libusb-event-timeouts-20261204.json) | 17 |
+
+## 上游基线
+
 | 包 | 对照基线 | 首批需要补齐的公开功能 |
 | --- | --- | --- |
 | `yaml` | libfyaml 0.9.6 的 `libfyaml.h` 与公开子头 | 事件、令牌、文档编辑、标签与别名、回调输入输出、路径查询和发射选项 |
@@ -495,6 +521,31 @@ Windows 和 Linux x64 各通过 19 个用例的静态检查、JIT 和独立 AOT�
 AOT 结果，验证共享引用、循环引用、页面资源和加密文件的解码内容。Linux 原生测试使用
 ASan、UBSan 和泄漏检测，验证了源流提前结束及该页面复制路径上的 64 个分配失败点。
 [2.8.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-pdf-copy-20261215.json)
+
+### PDF 2.9.0 候选包
+
+| PDFio 1.6.6 入口 | xlang 调用与行为 |
+| --- | --- |
+| `pdfioFileCreate` | `pdf.create()` 的 `CreateOptions` 指定版本、默认媒体框和裁剪框。省略版本沿用 1.7，显式 null 使用上游默认 2.0 |
+| `pdfioFileCreateTemporary` | `pdf.createTemporary()` 创建临时文件，关闭前可用 `filename()` 取得路径，调用者负责删除 |
+| `pdfioFileCreateOutput` | `pdf.Document.createOutput()` 保留写入回调直至关闭。正数短写重试剩余部分，零、负数和超长返回值使输出失败 |
+| `pdfio_output_cb_t` | `OutputChunk` 仅在本次回调有效，`copy()` 和 `prefix()` 提供可保留的字节 |
+| `pdfio_error_cb_t` | 创建与读取入口可选 `ErrorHandler`，接收文件名与诊断文本，允许针对可恢复警告返回 true |
+
+[流式输出示例](../lib/bindings/pdf/examples/stream_output.xl)展示了写入内存再读回的过程。
+[输出补丁](../lib/bindings/pdf/native/pdfio-1.6.6-output.patch)为不可回写的流设置间接长度对象，
+检查写入失败，并在压缩流收尾失败时释放 zlib 状态。Linux 的泄漏检测在修复前复现了
+268,096 字节的泄漏，修复后同一夹具通过 ASan、UBSan 和泄漏检测。
+
+Windows 与 Linux x64 各通过 22 个静态检查、JIT 和独立 AOT 用例。两平台保留 58 个既有
+桥接导出，新增 8 个。原生测试覆盖回调持有失败、部分初始化回滚和 11 处短写中断。
+[独立读取检查](../tools/check_pdf_output.py)用 pypdf 严格模式核对两个平台的输出，
+包括复制前后的 32 KiB 二进制数据、尾部字节、页面边界、正文与加密元数据。
+
+两平台的 195 个公开函数中，xlang 直接声明 140 个，桥接库另引用 49 个。
+仍需处理 5 个可变参数入口并核查完整签名与生命周期。语言设置沿用目录写入方案。
+选择 PDF/A 配置不保证成品符合标准，PCLm 限文件输出。Windows 非 ASCII 临时目录仍待验证。
+[2.9.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-pdf-output-20261215.json)
 
 ## Sciter 窗口与文档配置
 
