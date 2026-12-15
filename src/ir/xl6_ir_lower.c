@@ -33300,14 +33300,23 @@ static XL6_IrValueId xl6IrLowerNode(XL6_IrLowerContext* ctx, XL6_IrNodeId id)
             }
         }
         if ( opcode == XL6_IR_OPCODE_EQ || opcode == XL6_IR_OPCODE_NE ) {
-            if (xl6IrLocalPathLoopNonNullTest(ctx->module, node) ||
+            const size_t first = ctx->evaluationOwnerCount;
+            XL6_IrValueId nameBytes = XL6_IR_VALUE_INVALID;
+            const XL6_IrNodeId nameGetter = xl6IrLocalFsDirBytesPresence(ctx->module, node);
+            const bool checkedName = nameGetter && xl6IrLowerLocalStreamReadSpan(ctx, nameGetter, &nameBytes);
+            if (checkedName || xl6IrLocalPathLoopNonNullTest(ctx->module, node) ||
                 xl6IrLocalFsDirLoopNonNullTest(ctx->module, node)) {
+                if (checkedName && (!nameBytes || !xl6IrLowerProtectOwnedBorrow(ctx, id, nameBytes)))
+                    return XL6_IR_VALUE_INVALID;
                 if (!xl6IrLowerEmit(ctx, XL6_IR_INSTR_CONST, id, node->storageType, 0, NULL, 0, &result))
                     return XL6_IR_VALUE_INVALID;
                 XL6_IrInstruction* constant = &ctx->module->instructions[ctx->module->instructionCount - 1];
                 const char* literal = opcode == XL6_IR_OPCODE_NE ? "true" : "false";
                 constant->immediateText = xrtStrDupN(literal, strlen(literal));
-                return constant->immediateText ? result : XL6_IR_VALUE_INVALID;
+                if (!constant->immediateText ||
+                    (checkedName && !xl6IrLowerCompleteEvaluationBorrows(ctx, id, first, &result)))
+                    return XL6_IR_VALUE_INVALID;
+                return result;
             }
             XL6_IrNullComparisonPlan empty={0};
             if (!xl6IrNullComparisonPlanBuild(ctx->module,id,&empty)) {

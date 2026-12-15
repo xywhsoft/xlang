@@ -1,0 +1,25 @@
+func fallbackName() as bytes
+    throw ValueError "the present directory entry should skip this fallback"
+end
+
+string workspace = dir.temp(prefix="xlang-directory-optional-bytes-")
+try
+    assert file.writeBytes(path.join(workspace, "entry.bin"), b"")
+    auto root = file.root(workspace)
+    int visited = 0
+    for item in root.openDir(".", 1)
+        assert item?.nameBytes != null and null != item?.nameBytes
+        assert (item?.nameBytes ?? fallbackName()).length == 9
+        auto name = item?.nameBytes ?? fallbackName()
+        assert name[0] == 101 and name == b"entry.bin"
+        int total = 0
+        for octet in (item?.nameBytes ?? b"")
+            total += octet
+        end
+        assert total == 921
+        visited += 1
+    end
+    assert visited == 1 and root.close()
+finally
+    assert dir.delete(workspace)
+end

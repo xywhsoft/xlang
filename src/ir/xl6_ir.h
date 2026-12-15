@@ -8871,6 +8871,7 @@ XL6_IrNodeId xl6IrLocalPathLoopItemStorage(const XL6_IrModule*, const XL6_IrStor
 XL6_IrNodeId xl6IrLocalFsDirLoopItem(const XL6_IrModule*, const XL6_IrNode*);
 XL6_IrNodeId xl6IrLocalFsDirLoopItemStorage(const XL6_IrModule*, const XL6_IrStorage*);
 bool xl6IrLocalFsDirLoopNonNullTest(const XL6_IrModule*, const XL6_IrNode*);
+XL6_IrNodeId xl6IrLocalFsDirBytesPresence(const XL6_IrModule*, const XL6_IrNode*);
 const XL6_IrStorage* xl6IrLocalFsDirCastReceiver(const XL6_IrModule*, XL6_IrNodeId);
 bool xl6IrLocalPathLoopItemTypes(const XL6_IrModule*, const XL6_IrNode*, XL6_IrTypeId*, XL6_IrTypeId*);
 const XL6_IrStorage* xl6IrLocalPathLoopKindStorage(const XL6_IrModule*, XL6_IrNodeId);
