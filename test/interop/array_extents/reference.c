@@ -32,11 +32,13 @@ int64_t extent_frequency(void)
 #endif
 }
 
-/* Both controls fill every offset. The cached control uses a single
+/* Both controls use the same table size. The cached control uses a single
  * count, as a C caller can do when the vector is private and stable. */
 int64_t extent_native(int64_t rounds,int64_t expected,int64_t cached)
 {
-#ifdef XGE_EXTENT_ENDPOINTS
+#if defined(XGE_EXTENT_RESIZE_ONLY)
+    const int64_t checksum=51691328;
+#elif defined(XGE_EXTENT_ENDPOINTS)
     const int64_t checksum=51699902;
 #else
     const int64_t checksum=53333249;
@@ -53,9 +55,13 @@ int64_t extent_native(int64_t rounds,int64_t expected,int64_t cached)
         if (xgeShapeExExportSvgPathData(shape,&text,&n) || !text || n!=383) abort();
         xtypedarray* offsets=xrtTypedArrayCreate(xrtTypeInt64());
         if (!offsets || !xrtTypedArrayResize(offsets,n)) abort();
+#ifdef XGE_EXTENT_RESIZE_ONLY
+        if (xrtTypedArrayCount(offsets)!=n) abort();
+#else
         int64_t* items=xrtTypedArrayData(offsets);
         if (!items || xrtTypedArrayCount(offsets)!=n) abort();
         for (size_t i=0;i<n;++i) items[i]=(int64_t)i+4096;
+#endif
         int64_t hash=0;
         if (cached) {
             for (size_t i=0;i<n;++i)
@@ -66,7 +72,7 @@ int64_t extent_native(int64_t rounds,int64_t expected,int64_t cached)
         }
 #ifdef XGE_EXTENT_ENDPOINTS
         hash+=items[0]+items[n-1];
-#else
+#elif !defined(XGE_EXTENT_RESIZE_ONLY)
         for (size_t i=0;i<n;++i) hash+=items[i];
 #endif
         total+=hash;

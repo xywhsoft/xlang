@@ -37,6 +37,7 @@ def main():
     reads = parser.add_mutually_exclusive_group()
     reads.add_argument("--indexed", action="store_true", help="read the offset table by signed index")
     reads.add_argument("--endpoints", action="store_true", help="read just the first and last offsets")
+    reads.add_argument("--resize-only", action="store_true", help="resize and fold lengths without writing items")
     args = parser.parse_args()
     if not 1 <= args.paths <= 1_000_000:
         parser.error("--paths must be between 1 and 1000000")
@@ -65,20 +66,29 @@ def main():
         if body.count("int paths = 24") != 1:
             parser.error("unexpected workload batch size")
         body = body.replace("int paths = 24", f"int paths = {args.paths}")
-    if args.indexed or args.endpoints:
+    name = "traversal"
+    if args.indexed or args.endpoints or args.resize_only:
         traversal = "for offset in offsets\n        hash += offset\n    end"
         if body.count(traversal) != 1:
             parser.error("unexpected workload traversal")
-        if args.endpoints:
-            body = body.replace(traversal, "hash += offsets[0] + offsets[-1]")
-            body = body.replace("53333249", "51699902")
-            reference = out / "reference.c"
-            reference.write_text("#define XGE_EXTENT_ENDPOINTS 1\n" + reference.read_text(encoding="utf8"),
-                                 encoding="utf8")
-        else:
+        if args.indexed:
+            name = "indexed"
             body = body.replace(traversal, "for i in range(n)\n        hash += offsets[i]\n    end")
-    if args.indexed or args.endpoints or args.paths != 24:
-        name = "endpoints" if args.endpoints else "indexed" if args.indexed else "traversal"
+        else:
+            if args.resize_only:
+                name = "resize_only"
+                fill = "    for i in range(n)\n        offsets[i] = i + 4096\n    end\n"
+                if body.count(fill) != 1:
+                    parser.error("unexpected workload writes")
+                body = body.replace(fill, "").replace(traversal, "").replace("53333249", "51691328")
+            else:
+                name = "endpoints"
+                body = body.replace(traversal, "hash += offsets[0] + offsets[-1]")
+                body = body.replace("53333249", "51699902")
+            reference = out / "reference.c"
+            reference.write_text(f"#define XGE_EXTENT_{name.upper()} 1\n" + reference.read_text(encoding="utf8"),
+                                 encoding="utf8")
+    if name != "traversal" or args.paths != 24:
         source = out / (name + ".xl")
         source.write_text(body, encoding="utf8")
     library = out / "library.xl"
@@ -98,7 +108,8 @@ def main():
         run(label + "-dll", folder / "xl.exe", "build", library, "-shared", "-o", out / (label + ".dll"))
     order = ["before", "after", "after", "before", "after", "before", "before", "after"]
     report = {"sha256": hashes, "core": args.core, "indexed": args.indexed,
-              "endpoints": args.endpoints, "paths": args.paths, "nsPerPath": {}, "xlangOverCachedC": {}}
+              "endpoints": args.endpoints, "resizeOnly": args.resize_only,
+              "paths": args.paths, "nsPerPath": {}, "xlangOverCachedC": {}}
     for mode in ("dll", "aot", "jit"):
         rows = {label: [] for label in compilers}
         ratios = {label: [] for label in compilers}

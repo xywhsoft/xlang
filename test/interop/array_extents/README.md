@@ -27,6 +27,10 @@ variant is 51699902. The runner writes `endpoints.xl` and a matching C
 control into the output directory. Compare the two compilers within the
 same variant, since the amount of work differs across variants.
 
+Use `--resize-only` to measure allocation, resizing and the length fold
+without writing or reading individual elements. This variant generates
+`resize_only.xl` and checks for 51691328 in all three lanes.
+
 The companion regression in `test/cases/cgen_xlir_array_index_loop.xl`
 also covers `data[-1 - i]`, signed offsets crossing zero and limits
 larger than the array. Its C host interrupts both polls and checks
