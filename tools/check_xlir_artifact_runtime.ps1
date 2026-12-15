@@ -23,6 +23,7 @@ try {
         'xlir_cell_loop_binding','xlir_nullable_cell_capture','cgen_function_value_error_propagation','xlir_generator_string_machine',
         'xlir_artifact_native_linkage','xlir_string_bridge_abi','xlir_artifact_native_cstring',
         'stdlib_async_ready_scalar_trim','stdlib_generator_private_trim',
+        'stdlib_async_worker_trim','stdlib_async_worker_boxed_trim',
         'stdlib_future_aggregate_variadic_only','stdlib_future_aggregate_array_only','stdlib_future_metadata_only') }
     $fixtures=@($cases|ForEach-Object {"test/cases/$_.xl"})
     $processInputs=@()

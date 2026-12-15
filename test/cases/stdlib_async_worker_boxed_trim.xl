@@ -1,0 +1,10 @@
+// The consumer returns int, but the producer still publishes a dynamic value.
+async func source() as var
+    return 42
+end
+
+async func worker() as int
+    return int(await source())
+end
+
+assert (await worker()) == 42

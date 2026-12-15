@@ -1,0 +1,17 @@
+// Keep the queued continuation and its captured Future alive through await.
+async func source(int n) as int
+    assert n >= 0
+    return n + 1
+end
+
+async func worker(future<int> input) as int
+    try
+        return (await input) + 1
+    catch reason
+        if reason.kind == "AssertionError" then return -1 end
+    end
+    return 0
+end
+
+assert (await worker(source(40))) == 42
+assert (await worker(source(-1))) == -1

@@ -434,6 +434,33 @@ static int private_control_contract(XL6_CompileUnit* unit, bool future)
     return 1;
 }
 
+static int worker_control_contract(XL6_CompileUnit* unit, bool boxed)
+{
+    XL6_IrCgenPlan emission;
+    XL6_ArtifactRuntimePlan runtime;
+    XL6_ArtifactOwnershipPlan deployment;
+    XL6_IrCgenOptions options={.exactExecutableNativeModules=true};
+    const char* existing[]={"xl6PayloadResolveOwned"};
+    const char* invalid[]={"xl6ErrorScopeBegin","not_a_registered_symbol"};
+    CHECK(xl6ArtifactPrepareEmission(&unit->ir,XL6_ARTIFACT_ENTRY_EXECUTABLE_V1,
+        &options,&runtime,&emission,&unit->parse.diags));
+    CHECK(runtime.typedAsync==!boxed && runtime.entryOwnershipAbi==XL6_ARTIFACT_ENTRY_OWNERSHIP_GRAPH);
+    CHECK(xl6ArtifactOwnershipPlanBuild(&runtime,&deployment) && deployment.runtime.typedAsync==!boxed);
+    CHECK(xl6ArtifactRuntimeSetHas(&runtime.components,XL6_ARTIFACT_CONTINUATION_FRAME));
+    CHECK(xl6ArtifactRuntimeSetHas(&runtime.components,XL6_ARTIFACT_FUTURE_PAYLOAD));
+    CHECK(has_native_module(&runtime,"XRUNTIME_MODULE_RUNTIME_VALUE_FUTURE")==boxed);
+    CHECK(!xl6ArtifactRequireEmissionSymbols(&runtime,&emission,invalid,2));
+    CHECK(runtime.typedAsync==!boxed);
+    /* An existing producer name can be used with any payload by a package. */
+    CHECK(xl6ArtifactRequireEmissionSymbols(&runtime,&emission,existing,1));
+    CHECK(!runtime.typedAsync && has_native_module(&runtime,"XRUNTIME_MODULE_RUNTIME_VALUE_FUTURE"));
+    CHECK(xl6ArtifactOwnershipPlanBuild(&runtime,&deployment) && !deployment.runtime.typedAsync);
+    options.debugMode=true;
+    CHECK(xl6ArtifactPrepareEmission(&unit->ir,XL6_ARTIFACT_ENTRY_EXECUTABLE_V1,
+        &options,&runtime,&emission,&unit->parse.diags) && !runtime.typedAsync);
+    return 1;
+}
+
 static int fixture_contract(const char* path)
 {
     XL6_CompileUnit unit;
@@ -457,6 +484,8 @@ static int fixture_contract(const char* path)
     if (strstr(path,"cgen_basic") && !emission_contract(&unit,&plan)) goto done;
     if (strstr(path,"stdlib_async_ready_scalar_trim") && !private_control_contract(&unit,true)) goto done;
     if (strstr(path,"stdlib_generator_private_trim") && !private_control_contract(&unit,false)) goto done;
+    if (strstr(path,"stdlib_async_worker_") &&
+        (plan.typedAsync || !worker_control_contract(&unit,strstr(path,"_boxed_")!=NULL))) goto done;
     options.debugMode=1;
     if(!xl6ArtifactRuntimePlanBuildWithOptions(&unit.ir,XL6_ARTIFACT_ENTRY_CHECKED_MODULE_V1,
         &options,&repeat,&unit.parse.diags))goto done;

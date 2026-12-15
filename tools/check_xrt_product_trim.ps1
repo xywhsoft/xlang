@@ -431,11 +431,28 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "async_worker_private"
+        Source = "test\cases\stdlib_async_worker_trim.xl"
+        Required = @("XRT_MODULE_FUTURE_CONTINUE", "XRT_MODULE_CANCEL")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_", "XRT_MODULE_FUTURE_COMBINE", "XRT_MODULE_TASK_GROUP")
+        RequiredGeneratedC = @("xl6ContinuationWatchRegister(", "xl6OwnershipDomainFrameV1Get()", "xl6OwnershipDomainNativeFutureV1Get()", "xl6StaticModuleDrainForV1(")
+        ForbiddenGeneratedC = @("xl6OwnershipDomainFutureCallbackV1Get()", "xrtValue")
+        ExpectedOutput = ""
+    },
+    @{
+        Name = "async_worker_boxed"
+        Source = "test\cases\stdlib_async_worker_boxed_trim.xl"
+        Required = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE_FUTURE")
+        Forbidden = @()
+        RequiredGeneratedC = @("xl6ContinuationWatchRegister(", "xl6OwnershipDomainFutureCallbackV1Get()")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "regex_presence_worker_private"
         Source = "test\cases\stdlib_regex_presence_worker_trim.xl"
-        Required = @("XRT_MODULE_REGEX_MATCH")
-        Forbidden = @()
-        RequiredGeneratedC = @("xl6RegexMatchPresent(", "xl6_regex_search.h")
+        Required = @("XRT_MODULE_REGEX_MATCH", "XRT_MODULE_FUTURE_CONTINUE", "XRT_MODULE_CANCEL")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_", "XRT_MODULE_FUTURE_COMBINE", "XRT_MODULE_TASK_GROUP")
+        RequiredGeneratedC = @("xl6RegexMatchPresent(", "xl6_regex_search.h", "xl6ContinuationWatchRegister(", "xl6OwnershipDomainFrameV1Get()")
         ForbiddenGeneratedC = @("xl6RegexMatchCreateV1(", "xl6RegexMatchMatchedV1(")
         ExpectedOutput = ""
     },
