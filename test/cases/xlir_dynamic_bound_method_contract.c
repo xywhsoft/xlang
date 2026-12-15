@@ -1,4 +1,5 @@
 #include "src/cgen/xl6_ir_cgen.h"
+#include "src/compile/xl6_artifact_runtime.h"
 #include "src/parser/xl6_parser_api.h"
 #include "src/sem/xl6_sem.h"
 #include "src/stdlib/xl6_stdlib.h"
@@ -120,7 +121,18 @@ int main(int argc, char** argv)
     }
     assert(reads >= 7 && bindings >= 7 && inherited >= 1 && unsupported == 0 && valueMethod == 1 && mutations >= 80);
     assert(xl6IrVerifyModule(&ir, &parse.diags));
-    assert(argc == 4 && xl6OutputOpenFile(&out, argv[1]));
+    /* The standalone host needs the same component closure as this
+     * verified module. Keep the three-output contract for other callers. */
+    if (argc == 5) {
+        XL6_ArtifactRuntimePlan plan;
+        if (!xl6ArtifactRuntimePlanBuild(&ir, XL6_ARTIFACT_ENTRY_CHECKED_MODULE_V1, &plan, &parse.diags))
+            goto failed;
+        assert(plan.sourceCount && xl6OutputOpenFile(&out, argv[4]));
+        for (i = 0; i < plan.sourceCount; ++i) xl6OutputPrintf(&out, "%s\n", plan.sources[i]);
+        assert(!xl6OutputHasFailed(&out));
+        xl6OutputClose(&out);
+    }
+    assert((argc == 4 || argc == 5) && xl6OutputOpenFile(&out, argv[1]));
     if (!xl6IrCgenEmitC(&out, &ir, &parse.diags)) goto failed;
     xl6OutputClose(&out);
     assert(xl6OutputOpenFile(&out, argv[2]));
