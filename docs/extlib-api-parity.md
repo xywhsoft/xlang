@@ -20,7 +20,7 @@ PDFio 为 195/195，LevelDB 为 68/68，独立 WebView 为 17/17。统计包括�
 由对象生命周期调用的函数及 xlang 直接声明。还需分别验收运行时分支、类型与字段、
 回调、错误及资源寿命。LevelDB 的公开 C++ 接口另行核对。
 
-下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 263 个、Linux x64 有 261 个
+下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 268 个、Linux x64 有 266 个
 xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三项为 RocksDB 列族导入、
 索引批次固定读取和 SST 空间管理器。Linux 另有一项旧版 managed 选项拒绝路径测试。
 各次验收的运行时版本见对应记录。本轮重新运行了 RocksDB，
@@ -34,7 +34,7 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 | MySQL | [2.1.1](../dev/release-materials/provenance/extlib-api-parity-mysql-construction-20261215.json) | 8 | 8 |
 | PostgreSQL | [2.11.0](../dev/release-materials/provenance/extlib-api-parity-postgresql-fast-path-20261205.json) | 24 | 24 |
 | RabbitMQ | [2.9.0](../dev/release-materials/provenance/extlib-api-parity-rabbitmq-uri-20261205.json) | 25 | 25 |
-| RocksDB | [2.7.0](../dev/release-materials/provenance/extlib-api-parity-rocksdb-options-20261215.json) | 33 | 31 |
+| RocksDB | [2.8.0](../dev/release-materials/provenance/extlib-api-parity-rocksdb-configuration-20261215.json) | 38 | 36 |
 | FreeType | [2.17.0](../dev/release-materials/provenance/extlib-api-parity-freetype-sizes-regression-20261204.json) | 38 | 38 |
 | GLAD | [2.1.0](../dev/release-materials/provenance/extlib-api-parity-glad-core-20261215.json) | 7 | 7 |
 | ImGui | [2.1.0](../dev/release-materials/provenance/extlib-api-parity-imgui-bindings-20261215.json) | 7 | 7 |
@@ -1166,6 +1166,40 @@ Linux 通过 ASan、UBSan 和泄漏检查。2.6.0 的桥接导出全部保留，
 Linux 387/881。此数包含内部依赖。异步 I/O、超时和预读已验证选项传递，文件系统实际调度
 仍待验证。自定义合并运算符、后台回调、压实和其他数据库配置、仅 C++ 提供的功能仍需补齐。
 [2.7.0 验收记录和逐函数调用次数](../dev/release-materials/provenance/extlib-api-parity-rocksdb-options-20261215.json)
+
+### RocksDB 2.8.0 候选包
+
+[配置示例](../lib/bindings/kv_native/examples/tuning.xl)演示创建数据库、配置写缓冲区、手动压实、
+等待后台操作和关闭后读取统计。使用 `Options()` 时保留 SDK 的默认值，首次创建需显式设置
+`setCreateIfMissing(true)`。[包说明](../lib/bindings/kv_native/rocksdb.md)列出复制、借用和关闭规则。
+
+| 接口组 | Windows 11.1.1 | Linux 9.11.2 | 验证内容 |
+| --- | ---: | ---: | --- |
+| 本轮涉及的 `rocksdb_options_*` | 242/263 | 239/254 | 分别测试 104、103 对标量访问方法，另有配置复制和解析、压缩、预设、目录、前缀与统计 |
+| 手动压实和等待选项 | 27/27 | 27/27 | 目标层级、并行度、历史时间戳下限、微秒超时、刷新与关闭 |
+| FIFO 和 Universal 压实选项 | 24/24 | 20/20 | 读写策略参数，将配置复制到数据库选项后释放原对象 |
+| 直方图数据 | 11/11 | 11/11 | 样本数、总量、分位数、均值、标准差、最大值、最小值与结果生命周期 |
+| 统计指标 ID | 235 计数器、68 直方图 | 214 计数器、62 直方图 | 核对版本编号、越界拒绝、未启用时的返回值、实际写入计数与共享统计对象 |
+
+[绑定生成器](../tools/rocksdb_configuration.py)在打包时读取锁定版本的 `rocksdb/c.h`。
+[统计目录工具](../tools/catalog_rocksdb_statistics.py)从两个版本的 `include/rocksdb/statistics.h`
+提取枚举，使用 `--windows` 和 `--linux` 指定对应文件。
+[独立签名检查](../tools/check_rocksdb_configuration.py)使用 `--package-root`、`--statistics`
+及 `--receipt`，由 C++ 编译器核对直接函数指针类型和常量。两端分别通过 298、291 个
+函数签名和 329、302 个常量检查。独立程序导入表也覆盖了相同的直接函数集合。
+
+真实数据库测试包括按列族配置合并运算符、只读拒写、动态参数、未知属性、手动压实后
+第 0 层文件数量和历史时间戳下限。SDK 的范围压实 C 接口不返回底层错误。
+[独立 TTL 测试](../lib/bindings/kv_native/test/rocksdb_ttl_expiry.xl)使用新目录作为
+`XLANG_KV_PATH`，等待 3.1 秒后重开。1 秒期限的数据在压实后消失，1 小时对照数据仍可读取。
+这项依赖时钟的测试两端均通过检查、JIT 和独立 AOT，未计入上方常规用例数。
+
+在既有跟踪参数上增加 `--include-configuration` 后，JIT 和独立 AOT 分别执行全部
+280 个 Windows 和 270 个 Linux 目标函数。两端各通过 7 组原生回归，Linux 启用
+ASan、UBSan 和泄漏检测。保留 2.7.0 全部桥接导出，另用 2.0.0 与 2.7.0 独立程序回归。
+公开头和实际导出交集中的函数名引用增至 Windows 752/1,048、Linux 696/881。
+这项数字包含内部依赖。缓存、表工厂、限速器、自定义合并及压实回调等仍有缺项。
+[2.8.0 验收记录与逐函数映射](../dev/release-materials/provenance/extlib-api-parity-rocksdb-configuration-20261215.json)
 
 ## libusb 2.1.0 候选包
 
