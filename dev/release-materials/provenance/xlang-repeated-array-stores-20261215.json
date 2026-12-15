@@ -1,0 +1,690 @@
+{
+  "date": "2026-12-15",
+  "branch": "master",
+  "change": "e20f65bbe04687594f61fda2a57aaf3d60feffa0",
+  "parent": "513a5dfc627fd61caa4648c55be6e85d0c517812",
+  "scope": "Compiler C generation for private array<int> append and overwrite. Share one owner and error scope across a proven enclosing scalar loop. No changes to XRT, XGE, allocator or public ABI.",
+  "contract": "Acquire at the first write. Follow only a direct inner exit to a scalar outer latch, scalar guard and scalar setup returning to the same inner loop. No array publication or call between passes. Release before outer exit including trailing empty passes. Keep the per-item poll, release before callback and reacquire after reentry. Reload data and length after reacquisition. Push may reallocate and never caches data. Test outstanding overwrite diagnostics at each nonempty pass boundary.",
+  "build": {
+    "comparison": "Windows x64. Reproduced the GCC Cgen object from xlang-grouped-array-stores-20261215.json. Replaced only that object in an isolated pair sharing xl.exe, xl.dll, xge.dll and other link inputs. Both edited source files at the change parent match the baseline. Candidate sources match the change. Four TCC profiles compiled on each side. Strict syntax check on the working checkout.",
+    "integration": "Rebuilt the Cgen translation unit with all src/cgen files archived from the change commit, retaining the other objects. Three JIT and AOT fixtures and the Windows host at O0 and O2 passed. Array write C matches the measured version after source path normalization. No full product rebuild or release installation.",
+    "baselineSourceCheck": "33c8d2010e06f86c84a3261842994a5984283a04",
+    "baselineFolder": "F:/xlang-validation/xlang-store-branch-20261215/current",
+    "baselineCompilerSha256": "e55a3731482dbe2b10a5495a4954a1004b7fc23d8545d1d8b6f5db1c9ced1e5a"
+  },
+  "diagnostic": {
+    "method": "CPU 10 hosted C probe. Medians across seven processes of 15 timed samples after four warmups. Each sample overwrites eight int64 items 4096 times. Check all final elements. Scope and pin costs overlap and are not additive. The diagnostic C loop omits the language cleanup poll.",
+    "nsPerPassColumns": [
+      "prePinned",
+      "perPassScopeOnly",
+      "perPassPinStorageCountDataDrop",
+      "perPassScopeAndPin",
+      "sharedScopeAndPin",
+      "sharedPlusPerPassDiagnosticCheck"
+    ],
+    "aot": [
+      9.497,
+      38.281,
+      320.19,
+      360.376,
+      6.372,
+      8.276
+    ],
+    "jit": [
+      6.055,
+      25.488,
+      95.142,
+      109.57,
+      6.323,
+      6.982
+    ]
+  },
+  "paired": {
+    "method": "QPC medians of eight process medians per compiler or eight paired DLL hosts on CPU 10. Alternate order and rotate the two C spellings and xlang. Three warmups then 15 samples per method. Hosted TinyCC for AOT, JIT and DLL. GCC 16.2.0 -O2 compiles emitted and handwritten C separately. Construct and initialize the XRT typed array before timing. Both write items[j] = j + pass - 8193. Verify checksum after timing. DLL timing excludes dispatch and load. Verify retirement twice and unload. The faster C result is used for ratios.",
+    "columns": [
+      "beforeCFor",
+      "beforeXlang",
+      "beforeCWhile",
+      "afterCFor",
+      "afterXlang",
+      "afterCWhile",
+      "xlangTimeReductionPercent",
+      "afterXlangOverFasterC"
+    ],
+    "primary": "Nanoseconds per complete pass. Move C storage access and count validation outside the outer loop but inside timing. Use 8192, 512 and 64 passes for 8, 256 and 8192 items respectively.",
+    "cachedStorageNsPerPass": {
+      "gcc": {
+        "8": [
+          1.5869,
+          95.1233,
+          1.5869,
+          1.5869,
+          6.3232,
+          1.5869,
+          93.35,
+          3.985
+        ],
+        "256": [
+          40.625,
+          153.8086,
+          40.4297,
+          40.625,
+          62.6953,
+          40.4297,
+          59.24,
+          1.551
+        ],
+        "8192": [
+          1178.125,
+          2000.7812,
+          1180.4688,
+          1176.5625,
+          1860.9375,
+          1176.5625,
+          6.99,
+          1.582
+        ]
+      },
+      "aot": {
+        "8": [
+          11.8896,
+          377.3926,
+          6.7871,
+          11.9995,
+          19.9707,
+          6.8054,
+          94.71,
+          2.935
+        ],
+        "256": [
+          240.918,
+          600.9765,
+          200.9766,
+          240.918,
+          251.3672,
+          200.7812,
+          58.17,
+          1.252
+        ],
+        "8192": [
+          7664.8438,
+          7785.1562,
+          6418.75,
+          7714.8438,
+          7396.875,
+          6401.5625,
+          4.99,
+          1.155
+        ]
+      },
+      "jit": {
+        "8": [
+          11.8896,
+          108.0506,
+          7.0312,
+          11.9629,
+          17.218,
+          6.7627,
+          84.06,
+          2.546
+        ],
+        "256": [
+          294.4335,
+          340.2344,
+          207.9101,
+          239.3555,
+          246.2891,
+          200.7812,
+          27.61,
+          1.227
+        ],
+        "8192": [
+          9382.8125,
+          7389.8438,
+          6619.5312,
+          7655.4688,
+          7360.9375,
+          6386.7188,
+          0.39,
+          1.153
+        ]
+      },
+      "dll": {
+        "8": [
+          12.3169,
+          391.2476,
+          6.9092,
+          11.4258,
+          21.1608,
+          6.9092,
+          94.59,
+          3.063
+        ],
+        "256": [
+          237.0118,
+          610.0586,
+          204.1993,
+          237.6953,
+          251.5625,
+          204.1016,
+          58.76,
+          1.233
+        ],
+        "8192": [
+          7475.0,
+          7700.7812,
+          6548.4375,
+          7736.7188,
+          7369.5312,
+          6539.0625,
+          4.3,
+          1.127
+        ]
+      }
+    },
+    "supplement": "Nanoseconds per item for 8192 x 64 with C reloading storage and checking count every pass. These are not the primary C controls.",
+    "reloadNsPerItem": {
+      "gcc": [
+        0.1441,
+        0.23813,
+        0.14439,
+        0.1442,
+        0.22774,
+        0.144,
+        4.36,
+        1.582
+      ],
+      "aot": [
+        0.93698,
+        0.92993,
+        0.81339,
+        0.93746,
+        0.90523,
+        0.79365,
+        2.66,
+        1.141
+      ],
+      "jit": [
+        1.13659,
+        0.89903,
+        0.79565,
+        0.93403,
+        0.89493,
+        0.79918,
+        0.46,
+        1.12
+      ],
+      "dll": [
+        2.00854,
+        1.48525,
+        1.26343,
+        2.04449,
+        1.3956,
+        1.25446,
+        6.04,
+        1.113
+      ]
+    }
+  },
+  "otherMethod": "Additional TinyCC runs with 8 processes per compiler, 3 warmups and 13 samples, or 4 paired DLL hosts with 4 warmups and 17 samples. Original C reloads storage on each pass. Use 4096, 128 and 8 passes respectively. No timing assertions. Variation especially on long passes means small changes are inconclusive.",
+  "otherColumns": [
+    "baselineNs",
+    "baselineCForNs",
+    "candidateNs",
+    "candidateCForNs",
+    "reductionPct",
+    "reductionOfRatioToCPct",
+    "candidateOverCFor"
+  ],
+  "otherCpu8": {
+    "aot": {
+      "8": [
+        370.459,
+        33.899,
+        20.142,
+        33.435,
+        94.56,
+        94.49,
+        0.602
+      ],
+      "256": [
+        592.579,
+        267.969,
+        253.125,
+        268.75,
+        57.28,
+        57.41,
+        0.942
+      ],
+      "8192": [
+        7275.0,
+        7637.5,
+        7375.0,
+        7637.5,
+        -1.37,
+        -1.37,
+        0.966
+      ]
+    },
+    "jit": {
+      "8": [
+        108.63,
+        20.837,
+        17.236,
+        21.436,
+        84.13,
+        84.58,
+        0.804
+      ],
+      "256": [
+        330.86,
+        249.219,
+        246.875,
+        305.469,
+        25.38,
+        39.12,
+        0.808
+      ],
+      "8192": [
+        6981.25,
+        7456.25,
+        7262.5,
+        9287.5,
+        -4.03,
+        16.48,
+        0.782
+      ]
+    },
+    "dll": {
+      "8": [
+        384.436,
+        35.229,
+        21.301,
+        34.632,
+        94.46,
+        94.36,
+        0.615
+      ],
+      "256": [
+        601.172,
+        264.844,
+        253.125,
+        265.625,
+        57.89,
+        58.02,
+        0.953
+      ],
+      "8192": [
+        7312.5,
+        7481.25,
+        7325.0,
+        7506.25,
+        -0.17,
+        0.16,
+        0.976
+      ]
+    }
+  },
+  "otherCpu10": {
+    "aot": {
+      "8": [
+        541.675,
+        59.864,
+        28.003,
+        58.166,
+        94.83,
+        94.68,
+        0.481
+      ],
+      "256": [
+        942.578,
+        567.578,
+        290.625,
+        362.5,
+        69.17,
+        51.72,
+        0.802
+      ],
+      "8192": [
+        11943.75,
+        16862.5,
+        10893.75,
+        14681.25,
+        8.79,
+        -4.76,
+        0.742
+      ]
+    },
+    "jit": {
+      "8": [
+        216.589,
+        39.184,
+        26.221,
+        42.236,
+        87.89,
+        88.77,
+        0.621
+      ],
+      "256": [
+        544.141,
+        557.422,
+        291.406,
+        402.344,
+        46.45,
+        25.81,
+        0.724
+      ],
+      "8192": [
+        9056.25,
+        11943.75,
+        8106.25,
+        9581.25,
+        10.49,
+        -11.58,
+        0.846
+      ]
+    },
+    "dll": {
+      "8": [
+        577.661,
+        63.659,
+        28.907,
+        62.598,
+        95.0,
+        94.91,
+        0.462
+      ],
+      "256": [
+        964.062,
+        578.515,
+        392.578,
+        589.062,
+        59.28,
+        60.01,
+        0.666
+      ],
+      "8192": [
+        11587.5,
+        16637.5,
+        11268.75,
+        16812.5,
+        2.75,
+        3.76,
+        0.67
+      ]
+    }
+  },
+  "xgeJit": {
+    "method": "Same XGE DLL. Create a 64-line shape before timing. Export a 383-byte SVG path and build a table of offsets for its padded 384-byte span in 48 groups of 8. Overwrite starts with 384 appended zeros. Append grows the output directly. Both produce offsets 4096 through 4479. Check all positions before timing and checksum every export. 24 exports per sample, times per export. C performs the same steps. Only the grouped workloads enter the new path. The original ungrouped pack and offset controls have identical C after source path normalization. Changes in the grouped tests reflect compiler overhead in these constructed consumers, not native XGE gains.",
+    "xge-matrix": [
+      20431.25,
+      12514.584,
+      15814.583,
+      12450.0,
+      22.6,
+      22.19,
+      1.27
+    ],
+    "xge-append": [
+      40575.0,
+      24720.834,
+      29931.25,
+      24177.084,
+      26.23,
+      24.57,
+      1.238
+    ],
+    "cpu8-xge-matrix": [
+      20406.25,
+      12566.667,
+      15810.417,
+      12477.084,
+      22.52,
+      21.97,
+      1.267
+    ],
+    "cpu8-xge-append": [
+      19758.334,
+      12172.917,
+      15058.334,
+      12204.166,
+      23.79,
+      23.98,
+      1.234
+    ],
+    "fast/run/xge": [
+      14729.167,
+      11825.0,
+      14772.916,
+      11831.25,
+      -0.3,
+      -0.24,
+      1.249
+    ],
+    "core10-offset": [
+      18250.0,
+      13975.0,
+      22581.25,
+      18235.416,
+      -23.73,
+      5.18,
+      1.238
+    ]
+  },
+  "compiler": {
+    "method": "120 exports, each with four passes over a private array. All 120 new release guards checked in each of eight alternating cgen pairs per logical CPU. Single loops have byte-identical C. For JIT with 120 invocations and DLL builds, use two warmup pairs and eight recorded pairs per CPU. QueryProcessCycleTime and elapsed time include startup. Code generation CPU times use GetProcessTimes.",
+    "cgen": {
+      "8": {
+        "baseline": {
+          "wallMs": 319.3145,
+          "cpuMs": 265.625
+        },
+        "candidate": {
+          "wallMs": 316.3285,
+          "cpuMs": 265.625
+        }
+      },
+      "10": {
+        "baseline": {
+          "wallMs": 388.745,
+          "cpuMs": 328.125
+        },
+        "candidate": {
+          "wallMs": 400.775,
+          "cpuMs": 320.3125
+        }
+      }
+    },
+    "cpu8": {
+      "jit": {
+        "baseline": {
+          "wallMs": 384.4145,
+          "millionCycles": 1276.903
+        },
+        "candidate": {
+          "wallMs": 387.448,
+          "millionCycles": 1288.3365
+        }
+      },
+      "dll": {
+        "baseline": {
+          "wallMs": 467.5655,
+          "millionCycles": 1570.3435,
+          "dllBytes": 1437184.0
+        },
+        "candidate": {
+          "wallMs": 466.3715,
+          "millionCycles": 1567.2685,
+          "dllBytes": 1444352.0
+        }
+      }
+    },
+    "cpu10": {
+      "jit": {
+        "baseline": {
+          "wallMs": 478.938,
+          "millionCycles": 1596.6725
+        },
+        "candidate": {
+          "wallMs": 487.8105,
+          "millionCycles": 1634.343
+        }
+      },
+      "dll": {
+        "baseline": {
+          "wallMs": 683.6845,
+          "millionCycles": 2229.3645,
+          "dllBytes": 1437184.0
+        },
+        "candidate": {
+          "wallMs": 661.464,
+          "millionCycles": 2223.8755,
+          "dllBytes": 1444352.0
+        }
+      }
+    },
+    "bytesBeforeAfter": {
+      "manyLoopsC": [
+        1608724,
+        1628203
+      ],
+      "overwriteC": [
+        58442,
+        58599
+      ],
+      "overwriteAot": [
+        4121600,
+        4121600
+      ],
+      "overwriteDll": [
+        4118016,
+        4118016
+      ]
+    },
+    "firstAttempt": "One candidate CPU 8 warmup failed growing the instruction arena during checked lowering, before C generation. Windows logged commit pressure about 11 seconds earlier. This is a plausible contributor, not a proven cause. The identical full CPU 8 run including both warmups passed on retry. Only the successful complete run is timed.",
+    "windowsMemoryEvent": {
+      "failureTime": "2026-12-15T12:21:19.9498976+08:00",
+      "eventTime": "2026-12-15T12:21:08.6471818+08:00",
+      "provider": "Microsoft-Windows-Resource-Exhaustion-Detector",
+      "eventId": 2004,
+      "commitLimit": 38598594560,
+      "commitCharge": 38333132800
+    }
+  },
+  "verification": {
+    "pairedJitAotAndByteIdenticalLoweredIr": [
+      "cgen_xlir_array_i64_write",
+      "cgen_xlir_array_i64_private_snapshot",
+      "cgen_array_negative_index",
+      "xlir_erased_array_append",
+      "cgen_generic_array_param",
+      "cgen_array_literal_expr_elements",
+      "cgen_typed_array_class_return",
+      "index_ownership_dynamic_array_write",
+      "cgen_static_typed_containers",
+      "cgen_issue_dynamic_array_oob_set"
+    ],
+    "negative": "Out-of-bounds assignment still raises RangeError.",
+    "host": "Windows GCC and Linux GCC via WSL, O0 and O2. Linux host with ASan, LSan and UBSan. Separate portable fallback. 420 single-loop and 42 nested interruptions covering successful and failing cleanup. Verify value prefixes, pin counts, empty passes, later bounds failure, diagnostic before next pass, conditional assertion, reserve and shrink on reentry, aliases, wire input, and 13 allocation failures in the existing builder.",
+    "linuxCorrection": "A stale absolute validation command originally selected the earlier store-latch candidate. Reran with this exact generated source. Also independently rechecked the preceding store-branch candidate using the matching host from 04aca8bf1 under both Linux sanitizer settings. Both passed. Prior report bytes are preserved.",
+    "repeatOffsetsAllocationsBeforeAndAfterAt1And64Passes": {
+      "0": 4,
+      "1": 5,
+      "8": 5,
+      "513": 13,
+      "8192": 20
+    }
+  },
+  "remaining": "One initial checked access, error scope and owner acquisition per uninterrupted region. Each overwrite pass checks for a diagnostic. Each write still polls for cleanup. Cold callbacks release and reacquire. No new runtime allocation, scan or payload copy. Extra release branches increase code size. Compiler planning uses three identifiers instead of one per block in eligible functions. Single loops, intervening calls and published arrays do not benefit.",
+  "evidence": {
+    "root": "F:/xlang-validation/xlang-repeated-store-20261215",
+    "replay": "Use the retained compiler pair in a fresh copy. Run replay.py with output fast, dll_set.py dll-set, verify10.py offset overwrite dll, long.py, dll-long.py, cached.py, cached-dll.py, xge-blocks.py, xge8.py, cpu.py, nested-cpu.py, nested-throughput8.py and nested-throughput.py. The isolated build also relies on the retained earlier inputs.",
+    "sha256": {
+      "before.o": "c01b2cb218cc7f862eea662a6aa4edd8bf2678273e9a5b2b093df24c9fd19607",
+      "current/1373.o": "cd9522606488b852b100c48d34c6734bcb76151eae8ae7489215fc003c985bc2",
+      "current/xlc.dll": "e1b58484964d473b23d7251516d73833785a83c48bb704c1c6ea4a48c4519368",
+      "current/xl.exe": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+      "current/xl.dll": "9c08c761f0d0d9f720a0c967ab00f0e4ffc537bd83769d3ef4768fd042b33650",
+      "current/xge.dll": "dce94855d563b55da55dc71f540400759dc9685dae47012441bed9c9d68fbe88",
+      "compile.py": "afb8ab8ba819de525ee2e21f10a792281edb57de16ff27127fbaee5bf5529dde",
+      "build.log": "d2099ff0b8c8e638695d1eae8ad98fb3d4cc0b7c8a4ab24fda25283f52ca18cd",
+      "syntax.py": "6259b710f36e0fb7fd6783d23533caf7436be0c72d2f4c31fca494e3b8fa9739",
+      "syntax-final.log": "af2f856b0ebf41ce18189a18c73423f8191fbf210491bb09cf4a516d3edefdad",
+      "accept.py": "5f41673ec9de22fa8e4ef0e285bb450e8349c82fc3cc6ca417864bf6be159b8c",
+      "suite.log": "304f240994508a46dad5ce2b376fb045a3c0e55b70f88a18385c3ccff417bc65",
+      "linux.sh": "9c68425af9189ec2e8be1fd178a9bc5eb7d6862684db871d8eaa90fb32db711f",
+      "linux-final.log": "b8cbee00b43acab0d0310bb78b5fb80574561efe284e81d4ee6b4db2730f2b7f",
+      "batch/verify.bat": "e28ebfa6d70e298a5ac3b1aac275064e07d9ed5a47b2a7c76c14b961b293ab5e",
+      "batch/verify.log": "b8cbee00b43acab0d0310bb78b5fb80574561efe284e81d4ee6b4db2730f2b7f",
+      "mainline.py": "8dbbe376363395f0338b3e2844bae6dff954fabf6e43625811bd68bce2cbae6d",
+      "mainline.log": "6e602ed4942a2c153fab36466afe2fea88fc3637fa7a9ba13190cd200aaecc27",
+      "mainline-cgen/xlc.dll": "89facb2601d731215a86a632ebc0881b732757b873895f477319c37760a69f77",
+      "check-previous.py": "74c4adb0fdd5a5ec33c8b595342aead571fe10bb9446a29db1ac792ed51cda1e",
+      "check-previous.log": "eb6dd05e1ba97af70bbe36b281577b1005fc004d243a425e83c4f3daf4d3e5b2",
+      "previous-grouped/cgen_xlir_array_i64_write.c": "9c079a6c6a37848f6d2833077361340e13adc9a6c6888ea011866b3da480a2f1",
+      "probe.py": "e3c0cdaa3d9feabfe2ab4735cbecee55bdc52410b7f701bd04ade6fe921966ce",
+      "probe/times.json": "21010551bd4abae18462d1e670285575f99fdfc026704f9900427078592d689f",
+      "alloc-repeat.py": "32c4cbe7eee0008a866473027b94bdcdf9a37585e7534ae0d2678a63f6153619",
+      "alloc-repeat.c": "796a6490aca3df992dd2b3b0c89d2f7a7bd9d54ddaea53681fe4d987a01b5b3e",
+      "alloc-repeat.json": "0185380b5010c0c517b3f49ce98bda43a8b2ca3894e461ef028bba7b45b912ea",
+      "replay.py": "2b12bfa810c8980555310d5933866db6c95ada4e044a56fb6ec9311ec30b4d74",
+      "dll_set.py": "71bd40402f7f65597630786150da7cf93eebf8a51ac64fb9eb2199af7e6de79f",
+      "measurements.py": "6db52ceca2f60b934a98deb7cd074adf371ed6f31afb1c41c358f432839fe35a",
+      "dll_host.c": "17b428d3f04bbec36bcc66d23e494506c7656ccfb3919532085c83866a9f2b1b",
+      "xge.xl": "af5ad9d042da878f6f6d9d69e55d1d6245dcc7c90bca9dc6f6989a2672510c24",
+      "api.xl": "7cfe7b9b6f740029cfeedd69e13ff1d685164eba8d31edb4774a20280f03d53e",
+      "xlang.package.json": "2898d02dc0fee46ca54473d0a1bdcdf4264b2c4aca679ae35dc4b7f5ec16d72c",
+      "reference.h": "ab73f61d514269f6d10e62cc20626b0105cb8a363eb7fc569709d5682ce99a52",
+      "reference.c": "a1f7b8cc349af94bd53194ab6f29b5221f486306e74de2647ef9219810f842b6",
+      "workload.xl": "696f288340861b092b89435f6ce0a86e213227414812ecc7f2b20b0529edce35",
+      "library.xl": "3ce68283113c363d15199e01e9df9005c81fb029df1e2051d37a800ed0e648f5",
+      "fast/run/overwrite/workload.xl": "ead4e970b03a1dc01aff5685ecf6d08179bc76faf3ab25fbff99843827e228d8",
+      "fast/run/overwrite/reference.c": "40be780c814765741095d48dbd8a36ddf8fc0e4d4aed8a46352fda5d8eee2514",
+      "dll-set/host.c": "2054f62de01f0151b1b55f081233128ad87f47af22252853d435edea50dfe09a",
+      "dll-set/library.xl": "37d2aea70c05c7305452b734a60e39693f92638099e3e105a91e46581931690d",
+      "verify10.py": "bb792a4430c9597c6e0cdb07efa41d78670f3382496bb6b3eb77d9c909263066",
+      "xge-blocks.py": "2155a82ae1c467dd30cdbb50872e00b720cf6ea987409e7c94d66da5d7dad064",
+      "xge8.py": "333a0337f7ab561ccb078c3a50868d5f44cda88c4f8b64d43284fc7d33d69f8f",
+      "xge-matrix/workload.xl": "331352b7c6a0d44c2e68155d421ff37dc7f135be03cab77481c17d015dcb666f",
+      "xge-matrix/reference.c": "996e4ba3d5baf140f833fde83f0320e6933feec4ec8fc41ef24a135b5cd87fe6",
+      "xge-append/workload.xl": "e8efb1919f7aa60f3952ab37e2f9258df9830ffd5991a8d1ad45b1cbf0084bef",
+      "xge-append/reference.c": "88f7d9e44c4d3c3dd110c9b44ddf77f6d5a3a0b0f69b7e143d9be6321eeca39a",
+      "long.py": "65f9ba1b7c0ce72bcf823a73ded39e54165c182047e53839afbfd17e96966210",
+      "long/times.json": "f43cee6597879445e3b0466d7834723914fabaa786bb740f77d78caad15fc1d4",
+      "dll-long.py": "16ff85b288bbe04c1e962d7acca3f19b26ac34ea72e0f8bcf5f47d3590836525",
+      "long-dll/times.json": "c3c8abd1ec19e4c5d141e4d38858fe3443ee59169c2fb0351c0c044b2010401d",
+      "cached.py": "e88f9a3db3425501d0078f425260f4484f13b08a36b824d560816026c48dbd77",
+      "cached/workload.xl": "fbf9068418e9a1620e3da50c12f50d6479a659619cec90523a02f9a4ef958459",
+      "cached/reference.c": "bff053ce30d613b960eccaa0984f8448c715e0be587ac4f39adf66ae1e06f490",
+      "cached/times.json": "0879be8f72c61be1070fac2f015a2f82946214de21006da02f59379ddeb51bc5",
+      "cached-dll.py": "dc1a0f40815aa502447bdcccedff1ec4aa7d5703c101d73d5621b519a33f8a20",
+      "cached-dll/library.xl": "d0db53d6e244cef44ff9030869cb37aff9272bb84636b2fefdbfdc773e68a8c9",
+      "cached-dll/host.c": "a48d20a856e122cdf25dfabf5e394c3451c690d2c21f8bc0c3ba8a5d09f3b3ae",
+      "cached-dll/times.json": "c23f245f474e88af2eb1659fffd2045614e381b62251b9cb9ac6be3fbea7c85d",
+      "cpu.py": "b0eb1d5589b217ba960a09f5c44806b488fb156b4afdee8762e8d25201739203",
+      "compiler-cpu.json": "48d0e2b04a34dd2642de8e04a24855349f2165dc38ee7aa446193f8f0f284e5f",
+      "many_loops.xl": "df87495ddbbe2a66f1ebc5ba81a26bdc2a4c50528b630718a8809a086d8395fe",
+      "nested-cpu.py": "580e82508ab8ff82179fc15fffdf8ff07536c34d010347f9877b69c39473836f",
+      "nested-cpu.json": "fd331129bb68df0cb115dbde1f05a05e523d450ee9e07dec6e8c84d743f38f31",
+      "nested.xl": "89a5b779e59130ea26d5dbf312af7bf3cefbd272db241cc7b31264398dff6845",
+      "nested-throughput.py": "a65c258e42bf3a8f72134b4da7a3859d45afeff2991e52646b38f5647054eb5e",
+      "nested-throughput8.py": "bf68c93419474c1a18bfd71ac481e8df2ae9a1161b72bce4375ecf869f783875",
+      "throughput/times.json": "4905791e2e3dbcc70bcaf14e4c78e29f5430d0bbc8b231a0b8b5b75bdedd4259",
+      "throughput8/times.json": "258d843dc0fe05377a0063473079cd69f8eeb4a06c5f70644a94784e4624e69a",
+      "first-8-error.log": "4ce05357e704fb445a7674c2f2bffb560af13352e6a8ffd4d4cf9599b0609c1a",
+      "memory-event.json": "d20b718b3668c451208f3ef83654579da59792f87c9a1041813eced8af2b4dca",
+      "replay-8.log": "a46b349f2182b592e14b4aeaa6ccfd99230cc10267230d24e7914e60f347c863",
+      "fast/run/measurements.json": "f0b89c5a4adc3e0901e4a4469522540c052a283db54c5a44939d3a534800b459",
+      "fast/run/overwrite/measurements.json": "02feff857e237a9b8d29d1a0ad0cb4679ff5a44d7af3ff69b705af4a9f6ebf39",
+      "dll-set/measurements.json": "acdb3978874ba4ba20b4562ff443514b1195564fa0288c01ef2c19b74a4120c8",
+      "core10-overwrite/measurements.json": "921f76c45d880a0a7824622f2b66d349d18095057c5f12e76cc71b730d0a7c27",
+      "core10-dll/measurements.json": "a71ceeb2e15ea77cdd5b91a89a5f4d7fba06adb378e2d49f755df7de33eb68ff",
+      "fast/run/xge/measurements.json": "8612fa9eca6047c8ca3b76bda22f06e13be68ef624c69bb3e347b1c50b6ca394",
+      "core10-offset/measurements.json": "f80e2829e04cb721abbf9807b3f5a56860ddf1dfa06e96592da68efab9e54de0",
+      "xge-matrix/measurements.json": "7997113e8e1aa62173696aa0a1de9235a46a6eb1dffed87240613b5ecdc75d33",
+      "xge-append/measurements.json": "5434dfb5dced18cffd1babdc92f18beb7af35dc87b513e506d355c6d9625ede9",
+      "cpu8-xge-matrix/measurements.json": "f17abcdfbe74d25d55e8128172a020aa10bfe6ea8f558403309ca5617732bf1e",
+      "cpu8-xge-append/measurements.json": "eee8bb2d2784973998869763ed2e3f70c0b2d587e59d61f8e6300748597553d7"
+    }
+  }
+}
