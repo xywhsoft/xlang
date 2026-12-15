@@ -1,0 +1,1493 @@
+diff --git a/lib/bindings/xrpc/README.md b/lib/bindings/xrpc/README.md
+--- a/lib/bindings/xrpc/README.md
++++ b/lib/bindings/xrpc/README.md
+@@ -1,5 +1,5 @@
+ # xrpc 的请求、响应和精确 ID
+
+-这十个例子不需要网络、服务端或外部凭据。使用 `import "xrpc" as rpc` 导入。当前候选支持 ID 比较、待处理请求登记、消息编解码、响应接收和同步分派。方法表、异步调用和双向端点仍待接入。
++这十二个例子不需要网络、服务端或外部凭据。使用 `import "xrpc" as rpc` 导入。当前候选支持 ID 比较、待处理请求登记、消息编解码、响应接收和同步分派。此实验补丁还包含方法表。异步调用和双向端点仍待接入。
+
+ 1. [比较 ID](examples/id_keys.xl) 分别比较数字、字符串和转义写法。预期输出为 `equal numbers true`、`same as text false`、`escaped text true`。尝试将例子里的数字换成 9007199254740992 和 9007199254740993，观察精确十进制比较。
+@@ -13,4 +13,6 @@
+ 9. [响应一次调用](examples/dispatch_reply.xl) 把 ping 交给处理函数，得到 `{"jsonrpc":"2.0","result":"pong","id":42}`。把请求中的 ping 改为 ping2，观察未知方法的错误响应。
+ 10. [批次中的通知](examples/dispatch_batch.xl) 同时处理通知和请求，输出 `notifications 1 replies 1` 和 `[{"jsonrpc":"2.0","result":true,"id":1}]`。把输入换成两个通知，检查第二行是否消失。
++11. [按名称查找方法](examples/methods_lookup.xl) 使用转义形式查询第二个方法，输出 `slot 1`，改变首字母大小写后输出 `case-sensitive miss`。
++12. [用方法表分派](examples/methods_dispatch.xl) 对带转义的 ping 请求输出 `{"jsonrpc":"2.0","result":"pong","id":7}`。比较第 9 课仅匹配字面拼写时的行为。
+
+ 在仓库根目录运行源码示例。已安装候选包时，用相同目录下的 xl 运行包内示例即可。
+@@ -30,4 +32,6 @@
+     ./release/win_x64/xl.exe run lib/bindings/xrpc/examples/dispatch_reply.xl
+     ./release/win_x64/xl.exe run lib/bindings/xrpc/examples/dispatch_batch.xl
++    ./release/win_x64/xl.exe run lib/bindings/xrpc/examples/methods_lookup.xl
++    ./release/win_x64/xl.exe run lib/bindings/xrpc/examples/methods_dispatch.xl
+ } finally {
+     $env:XLANG_PACKAGE_PATH = $previous
+@@ -100,7 +104,17 @@
+ 5. `emit(item, batch, bytes)` 同步接收一个回复。bytes 只计算单个对象，`item.write(output)` 将其写入 Buffer。调整了 Reply 上限时把同一份 EncodeConfig 传给 write。batch 为 true 时，用逗号拼接对象再加一对方括号。零个回复就没有输出。回调返回 true 表示已接收，false 表示拒收并中止整批。请求、回复和输出对象只在各自回调期间有效。
+
+-语法错误会生成一条 Parse error，批内无效项生成 Invalid Request。独立的本地错误可调用 `reply.abort()`，也可传入由 `Diagnostic.state(domain, code, message)` 创建的诊断。abort 返回 false，分派结束时抛错。传入的诊断仍由调用者关闭。处理函数抛异常也会中止分派，保留原异常。
++语法错误会生成一条 Parse error，批内无效项生成 Invalid Request。独立的本地错误可调用 `reply.abort()`，也可传入捕获的 error 或由 `Diagnostic.state(domain, code, message)` 创建的诊断。abort 返回 false，分派结束时抛错。传入的诊断仍由调用者关闭。处理函数抛异常也会中止分派，保留原异常。
+
+ 用 `dispatcher.info()` 检查统计。输入容量、配置或回复数量在处理前被拒绝时，前一次统计保持不变。开始处理后即使失败，统计仍保留实际进度。Invoked 是已调用的处理函数次数，Visited 是已完成的消息数，Replies 和 OutputBytes 只计算接收端已确认的输出，包含批次分隔符。失败时丢弃未完成的输出，已执行的业务操作可能生效，请勿盲目重放。
+
++## 注册方法和共享只读索引
++
++在同一线程调用 `MethodBindings.allocate(count)`，按顺序用 `append(handler)` 填满。绑定对象保活每个处理函数。调用 `Methods.open(bindings, names)` 创建不可变索引。names 是同序的普通字符串，区分大小写，允许空名称和零字节，禁止重复或以 `rpc.` 开头。可通过第三个参数传入 `Methods.configInit()` 产生的配置。上限按字节计算。
++
++- `methods.info()` 给出方法数、名称总字节数和上游索引使用的字节数。这里不包括语言侧回调和所有权记录。
++- `methods.find(raw)` 接收完整 JSON 字符串，返回状态和从零开始的注册序号。只在状态为 `XRPC_METHODS_FOUND` 时读取序号。缺少方法返回 `XRPC_METHODS_NOT_FOUND`。无效输入抛出错误。
++- `methods.find(raw, visit)` 只在命中时调用 visit，返回查找状态。回调中的 Method 可以读取 `name()` 和 `slot()`，也可在处理请求时用 `call(request, reply)` 转交给该绑定。Method 只在 visit 内有效。
++- `methods.dispatch(dispatcher, input, emit)` 直接交给原生索引处理。也可在 emit 前传入分派配置，或从已有处理函数中调用 `methods.call(request, reply)`。
++- 用 `methods.retain()` 获得独立引用，再交给其他线程。各线程分别创建自己的 Dispatcher。并发调用需要处理函数自行同步可变状态。每份索引引用分别 `close()`。回调随最后一份绑定对象引用释放，包含 Methods 保存的绑定引用。关闭索引只释放该原生索引引用。
++
+ `vendor/xrpc.h` 和 `vendor/LICENSE` 来自 XRT，构建清单记录具体版本和校验值。
+diff --git a/lib/bindings/xrpc/bench/methods.xl b/lib/bindings/xrpc/bench/methods.xl
+new file mode 100644
+--- /dev/null
++++ b/lib/bindings/xrpc/bench/methods.xl
+@@ -0,0 +1,94 @@
++import "xrpc" as rpc
++
++extern "RpcSample" struct Sample @header("reference.h")
++    c_double Elapsed
++    uint64 Allocations
++    uint64 Reallocations
++end
++
++extern "xrpcSampleHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Sample
++extern "xrpcSampleMethodsReference" @header("reference.h") @no_raise @c_output(2,1) func reference(c_size count, c_int scenario) as Sample
++extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
++
++func measure(bool native, int count, c_int scenario)
++    if native then
++        auto sample = reference(c_size(count), scenario)
++        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
++        return
++    end
++    string hit = "\"ping\""
++    string escaped = "\"p\\u0069ng\""
++    string miss = "\"ping2\""
++    string wire = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"p\\u0069ng\"}"
++    string value = "true"
++    auto handle = func(rpc.Request message, rpc.Reply reply) as c_int
++        reply.result(value)
++        return rpc.HANDLED
++    end
++    auto emit = func(rpc.Outgoing item, bool batch, c_size bytes) as bool
++        return item.kind == rpc.XRPC_MESSAGE_RESULT
++    end
++    array<string> names = ["echo", "ping"]
++    array<string> duplicate = ["ping", "ping"]
++    auto config = rpc.Methods.configInit()
++    auto bindings = rpc.MethodBindings.allocate(c_size(2))
++    bindings.append(handle)
++    bindings.append(handle)
++    auto methods = rpc.Methods.open(bindings, names, config)
++    auto dispatcher = rpc.Dispatcher.allocate(c_size(1))
++    auto before = heap()
++    auto start = now()
++    for i in range(count)
++        if scenario == 0 then
++            auto status, slot = methods.find(hit)
++            assert status == rpc.XRPC_METHODS_FOUND and slot == 1
++        elseif scenario == 1 then
++            auto status, slot = methods.find(escaped)
++            assert status == rpc.XRPC_METHODS_FOUND and slot == 1
++        elseif scenario == 2 then
++            auto status, slot = methods.find(miss)
++            assert status == rpc.XRPC_METHODS_NOT_FOUND
++        elseif scenario == 3 then
++            methods.dispatch(dispatcher, wire, emit)
++        elseif scenario == 4 then
++            auto kept = methods.retain()
++            kept.close()
++        elseif scenario == 5 then
++            auto fresh = rpc.Methods.open(bindings, names, config)
++            fresh.close()
++        elseif scenario == 6 then
++            auto pair = rpc.MethodBindings.allocate(c_size(2))
++            pair.append(handle)
++            pair.append(handle)
++            auto fresh = rpc.Methods.open(pair, names, config)
++            fresh.close()
++        else
++            bool refused = false
++            try
++                auto invalid = rpc.Methods.open(bindings, duplicate, config)
++            catch Error e
++                refused = e.code == rpc.XRPC_METHODS_DUPLICATE
++            end
++            assert refused
++        end
++    end
++    auto elapsed = now() - start
++    auto after = heap()
++    if scenario == 3 then assert dispatcher.info().Replies == 1 end
++    dispatcher.close()
++    methods.close()
++    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
++end
++
++func main(...) as int
++    auto args = os.args()
++    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
++    int count = int(args[2])
++    assert count > 0 and count <= 100000
++    auto name = args[3]
++    assert name == "hit" or name == "escape" or name == "miss" or name == "dispatch" or name == "retain" or name == "open" or name == "register" or name == "duplicate"
++    auto mode = c_int((name == "hit" ? 0 : (name == "escape" ? 1 : (name == "miss" ? 2 : (name == "dispatch" ? 3 : (name == "retain" ? 4 : (name == "open" ? 5 : (name == "register" ? 6 : 7))))))))
++    measure(args[1] == "c", 1, mode)
++    measure(args[1] == "c", count, mode)
++    return 0
++end
+diff --git a/lib/bindings/xrpc/bench/reference.c b/lib/bindings/xrpc/bench/reference.c
+--- a/lib/bindings/xrpc/bench/reference.c
++++ b/lib/bindings/xrpc/bench/reference.c
+@@ -239,2 +239,63 @@
+     return ok && info.Replies == (scenario == 4 ? 2u : ((scenario == 1 || scenario >= 5) ? 0u : 1u));
+ }
++
++static bool acceptResult(const xrpcoutgoing* item, bool batch, size_t bytes, void* user)
++{
++    (void)batch; (void)bytes; (void)user;
++    return item->Kind == XRPC_MESSAGE_RESULT;
++}
++
++int xrpcSampleMethodsReference(size_t count, int scenario, RpcSample* sample)
++{
++    xstrview hit = XRT_STR_LITERAL("\"ping\"");
++    xstrview escaped = XRT_STR_LITERAL("\"p\\u0069ng\"");
++    xstrview miss = XRT_STR_LITERAL("\"ping2\"");
++    xstrview wire = XRT_STR_LITERAL("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"p\\u0069ng\"}");
++    xstrview first = XRT_STR_LITERAL("true");
++    xstrview second = first;
++    xrpcmethod pair[2] = {{XRT_STR_LITERAL("echo"), answer, &first}, {XRT_STR_LITERAL("ping"), answer, &second}};
++    xrpcmethod duplicate[2] = {pair[1], pair[1]};
++    xrpcmethodsconfig config;
++    xrpcmethods* methods = NULL;
++    if (!xrpcMethodsConfigInit(&config) || !xrpcMethodsCreate(pair, 2, &config, &methods)) return 0;
++    xrpcmessage scratch;
++    xrpcdispatchinfo info = {.Size = sizeof(info)};
++    bool ok = true;
++    RpcSample before;
++    xrpcSampleHeap(&before);
++    double start = xrtTimer();
++    for (size_t i = 0; i < count && ok; ++i) {
++        xrpcmethod item;
++        xrpcmethods* other = NULL;
++        if (scenario == 0)
++            ok = xrpcMethodsFind(methods, hit, &item) == XRPC_METHODS_FOUND && item.User == &second;
++        else if (scenario == 1)
++            ok = xrpcMethodsFind(methods, escaped, &item) == XRPC_METHODS_FOUND && item.User == &second;
++        else if (scenario == 2)
++            ok = xrpcMethodsFind(methods, miss, &item) == XRPC_METHODS_NOT_FOUND;
++        else if (scenario == 3)
++            ok = xrpcDispatch(wire, NULL, &scratch, 1, xrpcMethodsCall, methods, acceptResult, NULL, &info);
++        else if (scenario == 4) {
++            ok = xrpcMethodsRetain(methods);
++            if (ok) xrpcMethodsRelease(methods);
++        } else if (scenario == 5) {
++            ok = xrpcMethodsCreate(pair, 2, &config, &other);
++            if (ok) xrpcMethodsRelease(other);
++        } else if (scenario == 6) {
++            xrpcmethod local[2] = {{pair[0].Name, answer, &first}, {pair[1].Name, answer, &second}};
++            ok = xrpcMethodsCreate(local, 2, &config, &other);
++            if (ok) xrpcMethodsRelease(other);
++        } else {
++            ok = !xrpcMethodsCreate(duplicate, 2, &config, &other) &&
++                 xrtErrorCode(xrtGetError()) == XRPC_METHODS_DUPLICATE;
++            xrtClearError();
++        }
++    }
++    double elapsed = xrtTimer() - start;
++    xrpcSampleHeap(sample);
++    sample->Elapsed = elapsed;
++    sample->Allocations -= before.Allocations;
++    sample->Reallocations -= before.Reallocations;
++    xrpcMethodsRelease(methods);
++    return ok && (scenario != 3 || info.Replies == 1);
++}
+diff --git a/lib/bindings/xrpc/bench/reference.h b/lib/bindings/xrpc/bench/reference.h
+--- a/lib/bindings/xrpc/bench/reference.h
++++ b/lib/bindings/xrpc/bench/reference.h
+@@ -15,4 +15,5 @@
+ int xrpcSampleEncodeReference(size_t count, int scenario, RpcSample* sample);
+ int xrpcSampleDispatchReference(size_t count, int scenario, RpcSample* sample);
++int xrpcSampleMethodsReference(size_t count, int scenario, RpcSample* sample);
+
+ #endif
+diff --git a/lib/bindings/xrpc/examples/methods_dispatch.xl b/lib/bindings/xrpc/examples/methods_dispatch.xl
+new file mode 100644
+--- /dev/null
++++ b/lib/bindings/xrpc/examples/methods_dispatch.xl
+@@ -0,0 +1,26 @@
++import "xrpc" as rpc
++
++func main(...) as int
++    // 方法表会替你处理 JSON 转义和未知方法。处理函数只负责生成结果。
++    string value = "\"pong\""
++    auto bindings = rpc.MethodBindings.allocate(c_size(1))
++    bindings.append(func(rpc.Request request, rpc.Reply reply) as c_int
++        reply.result(value)
++        return rpc.HANDLED
++    end)
++    auto methods = rpc.Methods.open(bindings, ["ping"])
++    auto dispatcher = rpc.Dispatcher.allocate(c_size(1))
++    try
++        string wire = "{\"jsonrpc\":\"2.0\",\"method\":\"p\\u0069ng\",\"id\":7}"
++        auto output = Buffer(128)
++        assert output.resize(128)
++        methods.dispatch(dispatcher, wire, func(rpc.Outgoing item, bool batch, c_size bytes) as bool
++            return item.write(output) == bytes
++        end)
++        println(output.text(int(dispatcher.info().OutputBytes)))
++    finally
++        dispatcher.close()
++        methods.close()
++    end
++    return 0
++end
+diff --git a/lib/bindings/xrpc/examples/methods_lookup.xl b/lib/bindings/xrpc/examples/methods_lookup.xl
+new file mode 100644
+--- /dev/null
++++ b/lib/bindings/xrpc/examples/methods_lookup.xl
+@@ -0,0 +1,24 @@
++import "xrpc" as rpc
++
++func handle(rpc.Request request, rpc.Reply reply) as c_int
++    reply.result("true")
++    return rpc.HANDLED
++end
++
++func main(...) as int
++    // 先按顺序登记两个处理函数，再给它们分配普通字符串名称。
++    auto bindings = rpc.MethodBindings.allocate(c_size(2))
++    bindings.append(handle)
++    bindings.append(handle)
++    auto methods = rpc.Methods.open(bindings, ["log", "ping"])
++    try
++        // 查询用 JSON 原文。即使 i 写成转义，仍能找到第二个方法。
++        auto status, slot = methods.find("\"p\\u0069ng\"")
++        if status == rpc.XRPC_METHODS_FOUND then println("slot", slot) end
++        auto other, unused = methods.find("\"Ping\"")
++        if other == rpc.XRPC_METHODS_NOT_FOUND then println("case-sensitive miss") end
++    finally
++        methods.close()
++    end
++    return 0
++end
+diff --git a/lib/bindings/xrpc/include/xlang_xrpc.h b/lib/bindings/xrpc/include/xlang_xrpc.h
+--- a/lib/bindings/xrpc/include/xlang_xrpc.h
++++ b/lib/bindings/xrpc/include/xlang_xrpc.h
+@@ -4,5 +4,5 @@
+ #include <xrt.h>
+ #define XRPC_MODULE_XRPC_RECEIVE
+-#define XRPC_MODULE_XRPC_DISPATCH
++#define XRPC_MODULE_XRPC_METHODS
+ #include "../vendor/xrpc.h"
+
+diff --git a/lib/bindings/xrpc/include/xlang_xrpc_dispatch.h b/lib/bindings/xrpc/include/xlang_xrpc_dispatch.h
+--- a/lib/bindings/xrpc/include/xlang_xrpc_dispatch.h
++++ b/lib/bindings/xrpc/include/xlang_xrpc_dispatch.h
+@@ -33,4 +33,9 @@
+ }
+
++static inline bool xl6RpcReplyAbortError(xrpcreply* reply, xerror* cause)
++{
++    return xrpcReplyAbort(reply, cause);
++}
++
+ static inline bool xl6RpcReplyError(xrpcreply* reply, xstrview code, xstrview message)
+ {
+diff --git a/lib/bindings/xrpc/include/xlang_xrpc_methods.h b/lib/bindings/xrpc/include/xlang_xrpc_methods.h
+new file mode 100644
+--- /dev/null
++++ b/lib/bindings/xrpc/include/xlang_xrpc_methods.h
+@@ -0,0 +1,59 @@
++#ifndef XLANG_XRPC_METHODS_H
++#define XLANG_XRPC_METHODS_H
++
++#include "xlang_xrpc_dispatch.h"
++
++typedef struct XL6RpcMethodOwner {
++    xrtownershipref reference;
++    bool (*Hold)(const void*);
++    bool (*Drop)(const void*);
++} XL6RpcMethodOwner;
++
++typedef struct XL6RpcHandlers XL6RpcHandlers;
++extern const XL6_ForeignViewDescriptorV1 xl6RpcHandlersPolicy;
++extern const XL6_ForeignViewDescriptorV1 xl6RpcIndexPolicy;
++
++int xl6RpcHandlersAllocate(size_t, XL6RpcHandlers**);
++void xl6RpcHandlersFree(XL6RpcHandlers*);
++bool xl6RpcHandlersAppend(XL6RpcHandlers*, XL6RpcDispatchCall, void*, const XL6RpcMethodOwner*);
++int xl6RpcMethodsCreate(XL6RpcHandlers*, const xstrview*, size_t, const xrpcmethodsconfig*, xrpcmethods**);
++typedef void (*XL6RpcMethodVisit)(const xrpcmethod*, void*);
++int xl6RpcMethodsVisit(const xrpcmethods*, xstrview, XL6RpcMethodVisit, void*, int*);
++size_t xl6RpcMethodSlot(const xrpcmethod*);
++int xl6RpcMethodsFind(const xrpcmethods*, xstrview, int*, size_t*);
++bool xl6RpcDispatchMethods(xrpcmethods*, XL6RpcDispatcher*, xstrview, const xrpcdispatchconfig*, xrpcdispatchemit, void*);
++
++static inline xstrview xl6RpcMethodName(const xrpcmethod* binding)
++{
++    return binding->Name;
++}
++
++static inline int xl6RpcMethodCall(const xrpcmethod* binding, const xrpcmessage* request, xrpcreply* reply)
++{
++    return binding->Call(request, reply, binding->User);
++}
++
++static inline int xl6RpcMethodsConfigInit(xrpcmethodsconfig* config)
++{
++    return xrpcMethodsConfigInit(config);
++}
++
++static inline int xl6RpcMethodsRetain(xrpcmethods* methods, xrpcmethods** output)
++{
++    *output = NULL;
++    if (!xrpcMethodsRetain(methods)) return -1;
++    *output = methods;
++    return 0;
++}
++
++static inline int xl6RpcMethodsInfo(const xrpcmethods* methods, xrpcmethodsinfo* info)
++{
++    return xrpcMethodsInfo(methods, info);
++}
++
++static inline int xl6RpcMethodsCall(xrpcmethods* methods, const xrpcmessage* request, xrpcreply* reply)
++{
++    return xrpcMethodsCall(request, reply, methods);
++}
++
++#endif
+diff --git a/lib/bindings/xrpc/native/dispatch.c b/lib/bindings/xrpc/native/dispatch.c
+--- a/lib/bindings/xrpc/native/dispatch.c
++++ b/lib/bindings/xrpc/native/dispatch.c
+@@ -1,3 +1,3 @@
+-#include "xlang_xrpc_dispatch.h"
++#include "xlang_xrpc_methods.h"
+
+ struct XL6RpcDispatcher {
+@@ -72,6 +72,6 @@
+ }
+
+-bool xl6RpcDispatch(XL6RpcDispatcher* dispatcher, xstrview input, const xrpcdispatchconfig* config,
+-                    XL6RpcDispatchCall call, void* callUser, xrpcdispatchemit emit, void* emitUser)
++static bool dispatchWith(XL6RpcDispatcher* dispatcher, xstrview input, const xrpcdispatchconfig* config,
++                         xrpcdispatchcall call, void* callUser, xrpcdispatchemit emit, void* emitUser)
+ {
+     if (dispatcher->Active) {
+@@ -79,11 +79,22 @@
+         return false;
+     }
+-    DispatchHandler handler = {call, callUser};
+     dispatcher->Active = true;
+     bool ok = xrpcDispatch(input, config, dispatcher->Scratch, dispatcher->Capacity,
+-                           call ? handleRequest : NULL, call ? &handler : NULL,
+-                           emit, emitUser, &dispatcher->Info);
++                           call, callUser, emit, emitUser, &dispatcher->Info);
+     dispatcher->Active = false;
+     return ok;
++}
++
++bool xl6RpcDispatchMethods(xrpcmethods* methods, XL6RpcDispatcher* dispatcher, xstrview input,
++                           const xrpcdispatchconfig* config, xrpcdispatchemit emit, void* user)
++{
++    return dispatchWith(dispatcher, input, config, xrpcMethodsCall, methods, emit, user);
++}
++
++bool xl6RpcDispatch(XL6RpcDispatcher* dispatcher, xstrview input, const xrpcdispatchconfig* config,
++                    XL6RpcDispatchCall call, void* callUser, xrpcdispatchemit emit, void* emitUser)
++{
++    DispatchHandler handler = {call, callUser};
++    return dispatchWith(dispatcher, input, config, call ? handleRequest : NULL, call ? &handler : NULL, emit, emitUser);
+ }
+
+diff --git a/lib/bindings/xrpc/native/methods.c b/lib/bindings/xrpc/native/methods.c
+new file mode 100644
+--- /dev/null
++++ b/lib/bindings/xrpc/native/methods.c
+@@ -0,0 +1,146 @@
++#include "xlang_xrpc_methods.h"
++
++typedef struct {
++    XL6RpcDispatchCall Call;
++    void* User;
++    XL6RpcMethodOwner Owner;
++    size_t Index;
++} MethodSlot;
++
++struct XL6RpcHandlers {
++    size_t Capacity, Count;
++    MethodSlot Slots[];
++};
++
++/* The private handler owner has exactly one traced edge per registration.
++ * The immutable native index borrows the slots and only its own reference
++ * count changes. Each public Methods keeps both controls alive. */
++static bool traceHandlers(const void* raw, XL6_ModuleOwnershipVisit visit, void* context)
++{
++    const XL6RpcHandlers* handlers = raw;
++    for (size_t i = 0; i < handlers->Count; ++i)
++        if (!visit(handlers->Slots[i].Owner.reference, context)) return false;
++    return true;
++}
++
++void xl6RpcHandlersFree(XL6RpcHandlers* handlers)
++{
++    if (!handlers) return;
++    xerror* primary = xrtTakeError();
++    while (handlers->Count) {
++        XL6RpcMethodOwner owner = handlers->Slots[--handlers->Count].Owner;
++        (void)owner.Drop(owner.reference.Data);
++    }
++    xrtFree(handlers);
++    if (primary) xrtSetErrorTake(primary);
++}
++
++static bool dropHandlers(void* raw)
++{
++    xl6RpcHandlersFree(raw);
++    return true;
++}
++
++static bool releaseIndex(void* raw)
++{
++    xrpcMethodsRelease(raw);
++    return true;
++}
++
++const XL6_ForeignViewDescriptorV1 xl6RpcHandlersPolicy = {
++    .size = sizeof(XL6_ForeignViewDescriptorV1),
++    .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
++    .family = "xrpc.handlers",
++    .watchAlignment = 1, .callAlignment = 1,
++    .Destroy = dropHandlers, .TraceRaw = traceHandlers
++};
++
++const XL6_ForeignViewDescriptorV1 xl6RpcIndexPolicy = {
++    .size = sizeof(XL6_ForeignViewDescriptorV1),
++    .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
++    .family = "xrpc.methods",
++    .watchAlignment = 1, .callAlignment = 1,
++    .Destroy = releaseIndex, .flags = XL6_FOREIGN_VIEW_THREAD_NEUTRAL_LEAF
++};
++
++int xl6RpcHandlersAllocate(size_t capacity, XL6RpcHandlers** output)
++{
++    *output = NULL;
++    if (capacity > (SIZE_MAX - sizeof(XL6RpcHandlers)) / sizeof(MethodSlot)) {
++        xrtSetErrorKind(XERR_RANGE);
++        return -1;
++    }
++    XL6RpcHandlers* handlers = xrtMalloc(sizeof(*handlers) + capacity * sizeof(MethodSlot));
++    if (!handlers) return -1;
++    handlers->Capacity = capacity;
++    handlers->Count = 0;
++    *output = handlers;
++    return 0;
++}
++
++bool xl6RpcHandlersAppend(XL6RpcHandlers* handlers, XL6RpcDispatchCall call, void* user,
++                          const XL6RpcMethodOwner* owner)
++{
++    if (!call || !owner || !owner->Hold || !owner->Drop || handlers->Count >= handlers->Capacity) {
++        xrtSetErrorInfo(XERR_ARGUMENT, "xrt.rpc", XRPC_METHODS_ARGUMENT, "invalid method registration");
++        return false;
++    }
++    xrtownershipscope mutation = {0};
++    if (!xrtOwnershipMutationBegin(&mutation)) return false;
++    bool held = owner->Hold(owner->reference.Data);
++    if (held) {
++        size_t i = handlers->Count;
++        handlers->Slots[i] = (MethodSlot){call, user, *owner, i};
++        handlers->Count = i + 1;
++    }
++    return xrtOwnershipScopeEnd(&mutation) && held;
++}
++
++static bool invokeMethod(const xrpcmessage* request, xrpcreply* reply, void* raw)
++{
++    const MethodSlot* slot = raw;
++    int result = slot->Call(request, reply, slot->User);
++    if (result < 0) return xrpcReplyAbort(reply, NULL);
++    return result != 0;
++}
++
++int xl6RpcMethodsCreate(XL6RpcHandlers* handlers, const xstrview* names, size_t count,
++                         const xrpcmethodsconfig* config, xrpcmethods** output)
++{
++    *output = NULL;
++    if (count != handlers->Count || count != handlers->Capacity || count > SIZE_MAX / sizeof(xrpcmethod)) {
++        xrtSetErrorInfo(XERR_ARGUMENT, "xrt.rpc", XRPC_METHODS_ARGUMENT, "incomplete method bindings");
++        return -1;
++    }
++    /* Array projection provides immutable name spans. Fill a separate small
++     * descriptor vector without casting away const or copying payload bytes. */
++    xrpcmethod local[8];
++    xrpcmethod* methods = count > 8 ? xrtMalloc(count * sizeof(*methods)) : count ? local : NULL;
++    if (count && !methods) return -1;
++    for (size_t i = 0; i < count; ++i)
++        methods[i] = (xrpcmethod){names[i], invokeMethod, &handlers->Slots[i]};
++    bool ok = xrpcMethodsCreate(methods, count, config, output);
++    if (count > 8) xrtFree(methods);
++    return ok ? 0 : -1;
++}
++
++size_t xl6RpcMethodSlot(const xrpcmethod* binding)
++{
++    return ((const MethodSlot*)binding->User)->Index;
++}
++
++int xl6RpcMethodsVisit(const xrpcmethods* methods, xstrview raw, XL6RpcMethodVisit visit, void* user, int* status)
++{
++    xrpcmethod binding;
++    *status = xrpcMethodsFind(methods, raw, &binding);
++    if (*status == XRPC_METHODS_FOUND) visit(&binding, user);
++    return *status != XRPC_METHODS_ERROR;
++}
++
++int xl6RpcMethodsFind(const xrpcmethods* methods, xstrview raw, int* status, size_t* index)
++{
++    xrpcmethod binding;
++    *status = xrpcMethodsFind(methods, raw, &binding);
++    *index = *status == XRPC_METHODS_FOUND ? xl6RpcMethodSlot(&binding) : 0;
++    return *status != XRPC_METHODS_ERROR;
++}
+diff --git a/lib/bindings/xrpc/src/dispatch.xl b/lib/bindings/xrpc/src/dispatch.xl
+--- a/lib/bindings/xrpc/src/dispatch.xl
++++ b/lib/bindings/xrpc/src/dispatch.xl
+@@ -50,4 +50,5 @@
+     extern "xrpcReplyError" @no_raise @c_text_view(0) @c_text_view(1) @c_text_view(2) @c_result("bool_status") func error(string code, string message, string data)
+     extern "xl6RpcReplyAbort" @no_raise func abort() as bool
++    extern "xl6RpcReplyAbortError" @no_raise func abort(error cause) as bool
+     extern "xrpcReplyAbort" @no_raise @c_const(1) func abort(Diagnostic cause) as bool
+ end
+diff --git a/lib/bindings/xrpc/src/methods.xl b/lib/bindings/xrpc/src/methods.xl
+new file mode 100644
+--- /dev/null
++++ b/lib/bindings/xrpc/src/methods.xl
+@@ -0,0 +1,109 @@
++export const c_int XRPC_METHODS_ARGUMENT = 3001
++export const c_int XRPC_METHODS_LIMIT = 3002
++export const c_int XRPC_METHODS_VALUE = 3003
++export const c_int XRPC_METHODS_DUPLICATE = 3004
++export const c_int XRPC_METHODS_MEMORY = 3005
++
++export const c_int XRPC_METHODS_ERROR = -1
++export const c_int XRPC_METHODS_NOT_FOUND = 0
++export const c_int XRPC_METHODS_FOUND = 1
++
++export extern "xrpcmethodsconfig" struct MethodsConfig @header("xlang_xrpc_methods.h")
++    c_size Size
++    c_size MaxMethods
++    c_size MaxNameBytes
++    c_size MaxRawNameBytes
++    c_size MaxTotalNameBytes
++    c_size MaxOwnedBytes
++end
++
++export extern "xrpcmethodsinfo" struct MethodsInfo @header("xlang_xrpc_methods.h")
++    c_size Size
++    c_size Methods
++    c_size NameBytes
++    c_size OwnedBytes
++end
++
++export extern "const xrpcmethod*" class Method @header("xlang_xrpc_methods.h") @lifetime("callback")
++    native point handle
++    extern "xl6RpcMethodName" @no_raise @c_result("text_view") func name() as string
++    extern "xl6RpcMethodSlot" @no_raise func slot() as c_size
++    extern "xl6RpcMethodCall" @no_raise func call(Request request, Reply reply) as c_int
++end
++
++export typedef MethodVisit = func(Method)
++
++extern "xl6RpcHandlersFree" @header("xlang_xrpc_methods.h") @no_raise @nonblocking @c_result("local_drop") func _freeHandlers(MethodBindings handlers)
++extern "xrpcMethodsRelease" @header("xlang_xrpc_methods.h") @no_raise @nonblocking @c_result("local_drop") func _releaseIndex(_Index index)
++
++export extern "XL6RpcHandlers*" class MethodBindings @header("xlang_xrpc_methods.h") @lifetime("owned") @policy("xl6RpcHandlersPolicy")
++    native point handle
++    static extern "xl6RpcHandlersAllocate" @no_raise @c_result("owned_view") @factory(1,0,_freeHandlers) func allocate(c_size count) as MethodBindings
++    extern "xl6RpcHandlersAppend" @no_raise @c_owned_callback(0,-1,"XL6RpcMethodOwner",-1) @c_result("bool_status") func append(DispatchCall call)
++end
++
++extern "xrpcmethods*" class _Index @header("xlang_xrpc_methods.h") @lifetime("owned") @policy("xl6RpcIndexPolicy")
++    native point handle
++    extern "xl6RpcMethodsRetain" @no_raise @c_result("owned_view") @factory(1,0,_releaseIndex) func retain() as _Index
++    extern "xl6RpcMethodsInfo" @no_raise @c_const(0) @c_output(1,1) @c_output_size(1,"Size") func info() as MethodsInfo
++    extern "xl6RpcMethodsFind" @no_raise @c_const(0) @c_text_view(0) @c_outputs(2,3) @c_status(1) func find(string raw) as (c_int, c_size)
++    extern "xl6RpcMethodsVisit" @no_raise @c_const(0) @c_text_view(0) @c_sync_callback(1,-1,0,"last","xlang_xrpc_methods.h") @c_output(4,1) func find(string raw, MethodVisit visit) as c_int
++    extern "xl6RpcMethodsCall" @no_raise func call(Request request, Reply reply) as c_int
++    extern "xl6RpcDispatchMethods" @no_raise @c_text_view(1) @c_null(3,"const xrpcdispatchconfig*") @c_sync_callback(2,-1,0,"last","xlang_xrpc_methods.h") @c_result("bool_status") func dispatch(Dispatcher dispatcher, string input, DispatchEmit emit)
++    extern "xl6RpcDispatchMethods" @no_raise @c_text_view(1) @c_ref(2) @c_sync_callback(3,-1,0,"last","xlang_xrpc_methods.h") @c_result("bool_status") func dispatch(Dispatcher dispatcher, string input, DispatchConfig config, DispatchEmit emit)
++    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
++end
++
++extern "xl6RpcMethodsCreate" @header("xlang_xrpc_methods.h") @no_raise @c_array_group(1,1,1,"size_t",2) @c_array_record(1,"xstrview") @c_array_span_field(1,"Data","Size",0,"const char*","size_t") @c_ref(3) @c_result("owned_view") @factory(4,0,_releaseIndex) func _buildIndex(MethodBindings handlers, array<string> names, int count, MethodsConfig config) as _Index
++
++export class Methods
++    private MethodBindings handlers
++    private _Index index
++
++    private create(MethodBindings handlers, _Index index)
++        self.handlers = handlers
++        self.index = index
++    end
++
++    static extern "xl6RpcMethodsConfigInit" @header("xlang_xrpc_methods.h") @no_raise @c_output(0,1) func configInit() as MethodsConfig
++
++    static func open(MethodBindings bindings, array<string> names, MethodsConfig config) as Methods
++        return Methods(bindings, _buildIndex(bindings, names, -1, config))
++    end
++
++    static func open(MethodBindings bindings, array<string> names) as Methods
++        return Methods.open(bindings, names, Methods.configInit())
++    end
++
++    func retain() as Methods
++        return Methods(self.handlers, self.index.retain())
++    end
++
++    func info() as MethodsInfo
++        return self.index.info()
++    end
++
++    func find(string raw) as (c_int, c_size)
++        return self.index.find(raw)
++    end
++
++    func find(string raw, MethodVisit visit) as c_int
++        return self.index.find(raw, visit)
++    end
++
++    func call(Request request, Reply reply) as c_int
++        return self.index.call(request, reply)
++    end
++
++    func dispatch(Dispatcher dispatcher, string input, DispatchEmit emit)
++        self.index.dispatch(dispatcher, input, emit)
++    end
++
++    func dispatch(Dispatcher dispatcher, string input, DispatchConfig config, DispatchEmit emit)
++        self.index.dispatch(dispatcher, input, config, emit)
++    end
++
++    func close()
++        self.index.close()
++    end
++end
+diff --git a/lib/bindings/xrpc/test/dispatch_exceptions.xl b/lib/bindings/xrpc/test/dispatch_exceptions.xl
+--- a/lib/bindings/xrpc/test/dispatch_exceptions.xl
++++ b/lib/bindings/xrpc/test/dispatch_exceptions.xl
+@@ -59,4 +59,19 @@
+         assert failed and emitted == 1 and dispatcher.info().Invoked == 1
+
++        failed = false
++        try
++            dispatcher.dispatch(batch, func(rpc.Request message, rpc.Reply reply) as c_int
++                try
++                    throw RuntimeError "caught native cause"
++                catch Error original
++                    reply.abort(original)
++                end
++                return rpc.HANDLED
++            end, accept)
++        catch Error e
++            failed = e.message == "caught native cause"
++        end
++        assert failed and emitted == 1 and dispatcher.info().Invoked == 1
++
+         auto cause = rpc.Diagnostic.state("local", c_int(4567), "specific\x00cause")
+         failed = false
+diff --git a/lib/bindings/xrpc/test/methods_allocations.xl b/lib/bindings/xrpc/test/methods_allocations.xl
+new file mode 100644
+--- /dev/null
++++ b/lib/bindings/xrpc/test/methods_allocations.xl
+@@ -0,0 +1,86 @@
++import "xrpc" as rpc
++
++extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
++extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
++extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func triggered() as bool
++
++func handle(rpc.Request message, rpc.Reply reply) as c_int
++    return rpc.HANDLED
++end
++
++func main(...) as int
++    bool done = false
++    array<string> names = ["echo", "log"]
++    array<string> large = ["a","b","c","d","e","f","g","h","i"]
++    auto config = rpc.Methods.configInit()
++    for i in range(128)
++        rpc.MethodBindings? bindings = null
++        rpc.Methods? methods = null
++        bool injected = false
++        bool failed = false
++        assert failAfter(uint64(i))
++        try
++            bindings = rpc.MethodBindings.allocate(c_size(large.length))
++            if bindings != null then
++                for j in range(large.length)
++                    bindings.append(handle)
++                end
++                methods = rpc.Methods.open(bindings, large, config)
++            end
++        catch Error
++            failed = true
++        finally
++            injected = triggered()
++            clearFailure()
++        end
++        if methods != null then
++            assert not failed and not injected and i > 0
++            assert methods.info().Methods == large.length
++            methods.close()
++            done = true
++            break
++        end
++        assert failed and injected
++    end
++    assert done
++    auto bindings = rpc.MethodBindings.allocate(c_size(2))
++    bindings.append(handle)
++    bindings.append(handle)
++    auto methods = rpc.Methods.open(bindings, names)
++    string raw = "\"echo\""
++    done = false
++    for i in range(64)
++        rpc.Methods? kept = null
++        bool injected = false
++        bool failed = false
++        assert failAfter(uint64(i))
++        try
++            kept = methods.retain()
++        catch Error
++            failed = true
++        finally
++            injected = triggered()
++            clearFailure()
++        end
++        auto found, index = methods.find(raw)
++        assert found == rpc.XRPC_METHODS_FOUND and index == 0
++        if kept != null then
++            assert not failed and not injected and i > 0
++            kept.close()
++            done = true
++            break
++        end
++        assert failed and injected
++    end
++    assert done
++    assert failAfter(uint64(0))
++    try
++        auto found, index = methods.find(raw)
++        assert found == rpc.XRPC_METHODS_FOUND and index == 0 and not triggered()
++    finally
++        clearFailure()
++    end
++    methods.close()
++    println("xrpc registration and retain allocation rollback and allocation-free lookup passed")
++    return 0
++end
+diff --git a/lib/bindings/xrpc/test/methods_callbacks.xl b/lib/bindings/xrpc/test/methods_callbacks.xl
+new file mode 100644
+--- /dev/null
++++ b/lib/bindings/xrpc/test/methods_callbacks.xl
+@@ -0,0 +1,47 @@
++import "xrpc" as rpc
++
++func make(string value) as rpc.Methods
++    auto callbacks = rpc.MethodBindings.allocate(c_size(2))
++    callbacks.append(func(rpc.Request request, rpc.Reply reply) as c_int
++        reply.result(value)
++        return rpc.HANDLED
++    end)
++    callbacks.append(func(rpc.Request request, rpc.Reply reply) as c_int
++        throw RuntimeError "bound callback failed"
++    end)
++    return rpc.Methods.open(callbacks, ["ping", "fail"])
++end
++
++func main(...) as int
++    auto methods = make("true")
++    auto dispatcher = rpc.Dispatcher.allocate(c_size(2))
++    string call = "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"ping\"}"
++    string fail = "{\"jsonrpc\":\"2.0\",\"id\":8,\"method\":\"fail\"}"
++    int accepted = 0
++    auto emit = func(rpc.Outgoing item, bool batch, c_size size) as bool
++        auto result = item.result()
++        if result == null then return false end
++        accepted += 1
++        return result == "true"
++    end
++    try
++        bool failed = false
++        try
++            methods.dispatch(dispatcher, "[" + fail + "," + call + "]", emit)
++        catch Error e
++            failed = e.message == "bound callback failed"
++        end
++        assert failed and accepted == 0 and dispatcher.info().Invoked == 1
++        methods.dispatch(dispatcher, call, rpc.Dispatcher.configInit(), emit)
++        assert accepted == 1
++        dispatcher.dispatch(call, func(rpc.Request request, rpc.Reply reply) as c_int
++            return methods.call(request, reply)
++        end, emit)
++        assert accepted == 2
++    finally
++        dispatcher.close()
++        methods.close()
++    end
++    println("xrpc bound captures, callback exceptions and direct invocation passed")
++    return 0
++end
+diff --git a/lib/bindings/xrpc/test/methods_contract.xl b/lib/bindings/xrpc/test/methods_contract.xl
+new file mode 100644
+--- /dev/null
++++ b/lib/bindings/xrpc/test/methods_contract.xl
+@@ -0,0 +1,45 @@
++import "xrpc" as rpc
++
++func answer(rpc.Request request, rpc.Reply reply) as c_int
++    reply.result("true")
++    return rpc.HANDLED
++end
++
++func main(...) as int
++    auto bindings = rpc.MethodBindings.allocate(c_size(2))
++    bindings.append(answer)
++    bindings.append(answer)
++    auto index = rpc.Methods.open(bindings, ["one", "ping"])
++    auto methods = index.retain()
++    index.close()
++    auto dispatcher = rpc.Dispatcher.allocate(c_size(1))
++    try
++        assert methods.info().Methods == 2
++        auto status, slot = methods.find("\"p\\u0069ng\"")
++        assert status == rpc.XRPC_METHODS_FOUND and slot == 1
++        rpc.Method? saved = null
++        auto hit = methods.find("\"p\\u0069ng\"", func(rpc.Method binding)
++            assert binding.name() == "ping" and binding.slot() == slot
++            saved = binding
++        end)
++        assert hit == rpc.XRPC_METHODS_FOUND
++        auto expired = saved
++        if expired == null then throw RuntimeError "binding lost" end
++        bool stale = false
++        try
++            auto name = expired.name()
++        catch Error
++            stale = true
++        end
++        assert stale
++        methods.dispatch(dispatcher, "{\"jsonrpc\":\"2.0\",\"method\":\"p\\u0069ng\",\"id\":42}", func(rpc.Outgoing item, bool batch, c_size bytes) as bool
++            return item.kind == rpc.XRPC_MESSAGE_RESULT and item.id() == "42"
++        end)
++        assert dispatcher.info().Replies == 1
++    finally
++        dispatcher.close()
++        methods.close()
++    end
++    println("xrpc method table retain and escaped lookup passed")
++    return 0
++end
+diff --git a/lib/bindings/xrpc/test/methods_cycle.xl b/lib/bindings/xrpc/test/methods_cycle.xl
+new file mode 100644
+--- /dev/null
++++ b/lib/bindings/xrpc/test/methods_cycle.xl
+@@ -0,0 +1,35 @@
++import "xrpc" as rpc
++
++class Service
++    rpc.Methods? table = null
++end
++
++func abandon()
++    auto service = Service()
++    auto bindings = rpc.MethodBindings.allocate(c_size(1))
++    bindings.append(func(rpc.Request request, rpc.Reply reply) as c_int
++        auto table = service.table
++        if table == null then return rpc.UNHANDLED end
++        reply.result("true")
++        return rpc.HANDLED
++    end)
++    auto methods = rpc.Methods.open(bindings, ["loop"])
++    service.table = methods
++    auto dispatcher = rpc.Dispatcher.allocate(c_size(1))
++    try
++        methods.dispatch(dispatcher, "{\"jsonrpc\":\"2.0\",\"method\":\"loop\",\"id\":1}", func(rpc.Outgoing item, bool many, c_size bytes) as bool
++            return item.kind == rpc.XRPC_MESSAGE_RESULT
++        end)
++    finally
++        dispatcher.close()
++    end
++    // Leave the ownership cycle for checked module retirement.
++end
++
++func main(...) as int
++    for i in range(3)
++        abandon()
++    end
++    println("xrpc method cycles prepared for module retirement")
++    return 0
++end
+diff --git a/lib/bindings/xrpc/test/methods_failures.xl b/lib/bindings/xrpc/test/methods_failures.xl
+new file mode 100644
+--- /dev/null
++++ b/lib/bindings/xrpc/test/methods_failures.xl
+@@ -0,0 +1,93 @@
++import "xrpc" as rpc
++
++func handle(rpc.Request request, rpc.Reply reply) as c_int
++    return rpc.HANDLED
++end
++
++func main(...) as int
++    auto empty = rpc.Methods.open(rpc.MethodBindings.allocate(c_size(0)), [])
++    auto miss, ignored = empty.find("\"missing\"")
++    assert miss == rpc.XRPC_METHODS_NOT_FOUND
++    for raw in ["42", "\"wrong\" trailing", "[]", "\"\\ud800\""]
++        bool rejected = false
++        try
++            auto status, slot = empty.find(raw)
++        catch Error
++            rejected = true
++        end
++        assert rejected
++    end
++    empty.close()
++    auto config = rpc.Methods.configInit()
++    assert config.MaxMethods == 4096 and config.MaxNameBytes == 4096 and config.MaxRawNameBytes == 24578
++    assert config.MaxTotalNameBytes == 1048576 and config.MaxOwnedBytes == 2097152
++    auto bindings = rpc.MethodBindings.allocate(c_size(2))
++    bindings.append(handle)
++    bool failed = false
++    try
++        auto missing = rpc.Methods.open(bindings, ["a"])
++    catch Error e
++        failed = e.code == rpc.XRPC_METHODS_ARGUMENT
++    end
++    assert failed
++    bindings.append(handle)
++    for i in range(5)
++        array<string> names = ["one", "two"]
++        config = rpc.Methods.configInit()
++        if i == 0 then names[1] = "rpc.extension" end
++        if i == 1 then names[1] = names[0] end
++        if i == 2 then config.MaxMethods = c_size(1) end
++        if i == 3 then config.MaxNameBytes = c_size(1) end
++        if i == 4 then config.MaxOwnedBytes = c_size(1) end
++        failed = false
++        try
++            auto invalid = rpc.Methods.open(bindings, names, config)
++        catch Error e
++            if i == 0 then failed = e.code == rpc.XRPC_METHODS_VALUE end
++            if i == 1 then failed = e.code == rpc.XRPC_METHODS_DUPLICATE end
++            if i >= 2 then failed = e.code == rpc.XRPC_METHODS_LIMIT end
++        end
++        assert failed
++    end
++    config = rpc.Methods.configInit()
++    config.MaxRawNameBytes = c_size(4)
++    auto methods = rpc.Methods.open(bindings, ["one", "two"], config)
++    auto dispatcher = rpc.Dispatcher.allocate(c_size(1))
++    try
++        failed = false
++        try
++            bindings.append(handle)
++        catch Error e
++            failed = e.code == rpc.XRPC_METHODS_ARGUMENT
++        end
++        assert failed
++        failed = false
++        try
++            auto status, slot = methods.find("\"one\"")
++        catch Error e
++            failed = e.code == rpc.XRPC_METHODS_LIMIT
++        end
++        assert failed
++        failed = false
++        try
++            methods.dispatch(dispatcher, "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"one\"}", func(rpc.Outgoing item, bool many, c_size size) as bool
++                throw RuntimeError "local lookup failure emitted a response"
++            end)
++        catch Error e
++            failed = e.code == rpc.XRPC_METHODS_LIMIT
++        end
++        assert failed and dispatcher.info().Replies == 0 and dispatcher.info().Invoked == 1
++    finally
++        dispatcher.close()
++        methods.close()
++    end
++    failed = false
++    try
++        auto closed = methods.retain()
++    catch Error
++        failed = true
++    end
++    assert failed
++    println("xrpc method validation, duplicate, quotas, empty table and local lookup abort passed")
++    return 0
++end
+diff --git a/lib/bindings/xrpc/test/methods_lifetime.xl b/lib/bindings/xrpc/test/methods_lifetime.xl
+new file mode 100644
+--- /dev/null
++++ b/lib/bindings/xrpc/test/methods_lifetime.xl
+@@ -0,0 +1,48 @@
++import "xrpc" as rpc
++
++func main(...) as int
++    auto bindings = rpc.MethodBindings.allocate(c_size(1))
++    int calls = 0
++    bindings.append(func(rpc.Request request, rpc.Reply reply) as c_int
++        calls += 1
++        reply.result("true")
++        return rpc.HANDLED
++    end)
++    auto index = rpc.Methods.open(bindings, ["once"])
++    auto other = index.retain()
++    string input = "{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"once\"}"
++    auto dispatcher = rpc.Dispatcher.allocate(c_size(2))
++    int accepted = 0
++    try
++        other.dispatch(dispatcher, "[" + input + "," + input + "]", func(rpc.Outgoing item, bool batch, c_size bytes) as bool
++            if accepted == 0 then other.close() end
++            accepted += 1
++            return true
++        end)
++        assert calls == 2 and accepted == 2 and dispatcher.info().Visited == 2
++        bool closed = false
++        try
++            auto info = other.info()
++        catch Error
++            closed = true
++        end
++        assert closed
++        dispatcher.dispatch(input, func(rpc.Request message, rpc.Reply reply) as c_int
++            auto status = index.find(message.method(), func(rpc.Method binding)
++                index.close()
++                assert binding.name() == "once"
++                assert binding.call(message, reply) == rpc.HANDLED
++            end)
++            if status != rpc.XRPC_METHODS_FOUND then return rpc.UNHANDLED end
++            return rpc.HANDLED
++        end, func(rpc.Outgoing item, bool batch, c_size bytes) as bool
++            accepted += 1
++            return item.kind == rpc.XRPC_MESSAGE_RESULT
++        end)
++        assert calls == 3 and accepted == 3
++    finally
++        dispatcher.close()
++    end
++    println("xrpc close during active lookup and dispatch preserves admitted borrows passed")
++    return 0
++end
+diff --git a/lib/bindings/xrpc/test/methods_names.xl b/lib/bindings/xrpc/test/methods_names.xl
+new file mode 100644
+--- /dev/null
++++ b/lib/bindings/xrpc/test/methods_names.xl
+@@ -0,0 +1,47 @@
++import "xrpc" as rpc
++
++func accept(rpc.Request request, rpc.Reply reply) as c_int
++    return rpc.HANDLED
++end
++
++func main(...) as int
++    array<string> actual = ["route-7cbe4da9", "route-be6a2117", "", "a\x00b", "中😀", "é", "é", "Echo"]
++    array<string> queries = ["\"route-7cbe4da9\"", "\"r\\u006fute-be6a2117\"", "\"\"", "\"a\\u0000b\"", "\"\\u4e2d\\ud83d\\ude00\"", "\"\\u00e9\"", "\"e\\u0301\"", "\t\"Echo\"\r\n"]
++    auto bindings = rpc.MethodBindings.allocate(c_size(actual.length))
++    array<string> names = []
++    for name in actual
++        bindings.append(accept)
++        names.push(name)
++    end
++    auto methods = rpc.Methods.open(bindings, names)
++    try
++        for i in range(names.length)
++            names[i] = "changed"
++            auto found, slot = methods.find(queries[i])
++            assert found == rpc.XRPC_METHODS_FOUND and slot == i
++            bool seen = false
++            auto hit = methods.find(queries[i], func(rpc.Method method)
++                assert method.slot() == i and method.name() == actual[i]
++                seen = true
++            end)
++            assert hit == found and seen
++        end
++        auto missing = methods.find("\"echo\"", func(rpc.Method item)
++            throw RuntimeError "visitor ran on miss"
++        end)
++        assert missing == rpc.XRPC_METHODS_NOT_FOUND
++        bool failed = false
++        try
++            auto invalid = methods.find(queries[1], func(rpc.Method item)
++                throw RuntimeError "lookup callback"
++            end)
++        catch Error e
++            failed = e.message == "lookup callback"
++        end
++        assert failed
++    finally
++        methods.close()
++    end
++    println("xrpc exact method names, collisions, escaped scalars and borrowed binding passed")
++    return 0
++end
+diff --git a/lib/bindings/xrpc/test/methods_threads.xl b/lib/bindings/xrpc/test/methods_threads.xl
+new file mode 100644
+--- /dev/null
++++ b/lib/bindings/xrpc/test/methods_threads.xl
+@@ -0,0 +1,49 @@
++import concurrent
++import "xrpc" as rpc
++
++func build(string raw) as rpc.Methods
++    auto bindings = rpc.MethodBindings.allocate(c_size(1))
++    bindings.append(func(rpc.Request message, rpc.Reply reply) as c_int
++        reply.result(raw)
++        return rpc.HANDLED
++    end)
++    return rpc.Methods.open(bindings, ["say"])
++end
++
++func main(...) as int
++    auto methods = build("true")
++    auto reader = methods.retain()
++    auto worker = thread(func() as int
++        auto other = reader.retain()
++        auto dispatcher = rpc.Dispatcher.allocate(c_size(1))
++        try
++            string input = "{\"jsonrpc\":\"2.0\",\"method\":\"say\",\"id\":7}"
++            auto sink = func(rpc.Outgoing item, bool batch, c_size bytes) as bool
++                auto value = item.result()
++                if value == null then return false end
++                return value == "true"
++            end
++            for i in range(100)
++                auto status, slot = other.find("\"say\"")
++                if status != rpc.XRPC_METHODS_FOUND or slot != 0 then return 2 end
++                other.dispatch(dispatcher, input, sink)
++            end
++        finally
++            dispatcher.close()
++            other.close()
++        end
++        return 1
++    end)
++    try
++        for i in range(100)
++            auto status, slot = methods.find("\"miss\"")
++            assert status == rpc.XRPC_METHODS_NOT_FOUND and methods.info().Methods == 1
++        end
++    finally
++        methods.close()
++    end
++    assert worker.waitTimeout(5000) and worker.wait() and worker.exitCode() == 1
++    reader.close()
++    println("xrpc concurrent immutable lookup, retain, call and release passed")
++    return 0
++end
+diff --git a/lib/bindings/xrpc/xlang.package.json b/lib/bindings/xrpc/xlang.package.json
+--- a/lib/bindings/xrpc/xlang.package.json
++++ b/lib/bindings/xrpc/xlang.package.json
+@@ -7,6 +7,6 @@
+   "artifact": {
+     "kind": "source",
+-    "cSources": ["native/xrpc.c", "native/pending.c", "native/decode.c", "native/dispatch.c"],
+-    "xlSources": ["src/id.xl", "src/pending.xl", "src/decode.xl", "src/encode.xl", "src/dispatch.xl"],
++    "cSources": ["native/xrpc.c", "native/pending.c", "native/decode.c", "native/dispatch.c", "native/methods.c"],
++    "xlSources": ["src/id.xl", "src/pending.xl", "src/decode.xl", "src/encode.xl", "src/dispatch.xl", "src/methods.xl"],
+     "includeDirs": ["include"],
+     "xrtModules": ["XRT_MODULE_CORE", "XRT_MODULE_JSON_READ", "XRT_MODULE_UNICODE", "XRT_MODULE_ATOMIC", "XRT_MODULE_JSON_ESCAPE"]
+diff --git a/tools/check_xrpc.py b/tools/check_xrpc.py
+--- a/tools/check_xrpc.py
++++ b/tools/check_xrpc.py
+@@ -1,3 +1,3 @@
+-"""Audit all xrpc declarations and verify dispatch, encoding, decoding, snapshots and pending calls with xl."""
++"""Audit all xrpc declarations and verify methods, dispatch, encoding, decoding, snapshots and pending calls with xl."""
+
+ import argparse
+@@ -45,4 +45,12 @@
+     "dispatch_lifetime": "xrpc nested dispatch, reentrant reply, expired borrows and creator thread passed",
+     "dispatch_allocations": "xrpc dispatcher and callback allocation failure, accepted prefix and retry passed",
++    "methods_contract": "xrpc method table retain and escaped lookup passed",
++    "methods_callbacks": "xrpc bound captures, callback exceptions and direct invocation passed",
++    "methods_lifetime": "xrpc close during active lookup and dispatch preserves admitted borrows passed",
++    "methods_names": "xrpc exact method names, collisions, escaped scalars and borrowed binding passed",
++    "methods_failures": "xrpc method validation, duplicate, quotas, empty table and local lookup abort passed",
++    "methods_threads": "xrpc concurrent immutable lookup, retain, call and release passed",
++    "methods_allocations": "xrpc registration and retain allocation rollback and allocation-free lookup passed",
++    "methods_cycle": "xrpc method cycles prepared for module retirement",
+ }
+ EXAMPLES = {
+@@ -57,6 +65,8 @@
+     "dispatch_reply": "{\"jsonrpc\":\"2.0\",\"result\":\"pong\",\"id\":42}",
+     "dispatch_batch": "notifications 1 replies 1\n[{\"jsonrpc\":\"2.0\",\"result\":true,\"id\":1}]",
++    "methods_lookup": "slot 1\ncase-sensitive miss",
++    "methods_dispatch": "{\"jsonrpc\":\"2.0\",\"result\":\"pong\",\"id\":7}",
+ }
+-MODULES = ("ID", "PENDING", "DECODE", "RESPONSE", "RECEIVE", "ENCODE", "DISPATCH")
++MODULES = ("ID", "PENDING", "DECODE", "RESPONSE", "RECEIVE", "ENCODE", "DISPATCH", "METHODS")
+
+
+@@ -119,4 +129,6 @@
+
+ RECORDS = {
++    "xrpcmethodsconfig": ("MethodsConfig", "c_size c_size c_size c_size c_size c_size"),
++    "xrpcmethodsinfo": ("MethodsInfo", "c_size c_size c_size c_size"),
+     "xrpcdispatchconfig": ("DispatchConfig", "c_size DecodeConfig EncodeConfig c_size c_size"),
+     "xrpcdispatchinfo": ("DispatchInfo", "c_size bool bool c_size c_size c_size c_size c_size c_size"),
+@@ -140,6 +152,6 @@
+ def language_mapping(table, manifest):
+     artifact = manifest["artifact"]
+-    if (artifact["xlSources"] != ["src/id.xl", "src/pending.xl", "src/decode.xl", "src/encode.xl", "src/dispatch.xl"]
+-            or artifact["cSources"] != ["native/xrpc.c", "native/pending.c", "native/decode.c", "native/dispatch.c"]
++    if (artifact["xlSources"] != ["src/id.xl", "src/pending.xl", "src/decode.xl", "src/encode.xl", "src/dispatch.xl", "src/methods.xl"]
++            or artifact["cSources"] != ["native/xrpc.c", "native/pending.c", "native/decode.c", "native/dispatch.c", "native/methods.c"]
+             or artifact["xrtModules"] != ["XRT_MODULE_CORE", "XRT_MODULE_JSON_READ", "XRT_MODULE_UNICODE", "XRT_MODULE_ATOMIC", "XRT_MODULE_JSON_ESCAPE"]):
+         raise ValueError("review the xrpc module selection")
+@@ -157,4 +169,8 @@
+     fields = {"xrpcoutgoing": list(field_names(records["xrpcoutgoing"][0]["fieldDeclarations"]))}
+     check_encoder(language, encoder, fields["xrpcoutgoing"])
++    fields["xrpcmethod"] = list(field_names(records["xrpcmethod"][0]["fieldDeclarations"]))
++    methods = "\n".join((PACKAGE / name).read_text(encoding="utf8") for name in
++                        ("include/xlang_xrpc_methods.h", "native/methods.c"))
++    check_methods(language, methods, fields["xrpcmethod"])
+     for name, (public, types) in RECORDS.items():
+         native = "XL6Rpc" + public if public in ("PendingCall", "PendingResolution", "Value", "Message", "ResponseInfo") else name
+@@ -194,5 +210,8 @@
+     mapping = {"xrpcEncodeSize": "Encoder.size", "xrpcEncodeWrite": "Encoder.write",
+                "xrpcDispatch": "Dispatcher.dispatch", "xrpcReplyResult": "Reply.result",
+-               "xrpcReplyError": "Reply.error", "xrpcReplyAbort": "Reply.abort"}
++               "xrpcReplyError": "Reply.error", "xrpcReplyAbort": "Reply.abort",
++               "xrpcMethodsConfigInit": "Methods.configInit", "xrpcMethodsCreate": "Methods.open",
++               "xrpcMethodsRetain": "Methods.retain", "xrpcMethodsRelease": "Methods.close",
++               "xrpcMethodsInfo": "Methods.info", "xrpcMethodsFind": "Methods.find", "xrpcMethodsCall": "Methods.call"}
+     for suffix, (method, args) in OPERATIONS.items():
+         symbol = "xrpc" + suffix
+@@ -253,4 +272,58 @@
+
+
++def check_methods(language, source, fields):
++    if fields != ["Name", "Call", "User"]:
++        raise ValueError("review the RPC method binding")
++    for token in ('class Method @header("xlang_xrpc_methods.h") @lifetime("callback")',
++                  'extern "xl6RpcMethodName" @no_raise @c_result("text_view") func name() as string',
++                  'extern "xl6RpcMethodSlot" @no_raise func slot() as c_size',
++                  'extern "xl6RpcMethodCall" @no_raise func call(Request request, Reply reply) as c_int',
++                  'extern "xl6RpcHandlersAppend" @no_raise @c_owned_callback(0,-1,"XL6RpcMethodOwner",-1)',
++                  '@factory(1,0,_freeHandlers) func allocate(c_size count)',
++                  '@policy("xl6RpcHandlersPolicy")', '@policy("xl6RpcIndexPolicy")',
++                  'extern "xl6RpcMethodsRetain" @no_raise @c_result("owned_view") @factory(1,0,_releaseIndex)',
++                  'extern "xl6RpcMethodsInfo" @no_raise @c_const(0) @c_output(1,1) @c_output_size(1,"Size")',
++                  'extern "xl6RpcMethodsFind" @no_raise @c_const(0) @c_text_view(0) @c_outputs(2,3) @c_status(1)',
++                  'extern "xl6RpcMethodsVisit" @no_raise @c_const(0) @c_text_view(0) '
++                  '@c_sync_callback(1,-1,0,"last","xlang_xrpc_methods.h") @c_output(4,1)',
++                  'extern "xl6RpcMethodsCall" @no_raise func call(Request request, Reply reply) as c_int',
++                  '@c_null(3,"const xrpcdispatchconfig*") @c_sync_callback(2,-1,0,"last","xlang_xrpc_methods.h")',
++                  '@c_ref(2) @c_sync_callback(3,-1,0,"last","xlang_xrpc_methods.h")',
++                  'extern "xl6RpcMethodsCreate" @header("xlang_xrpc_methods.h") @no_raise '
++                  '@c_array_group(1,1,1,"size_t",2) @c_array_record(1,"xstrview") '
++                  '@c_array_span_field(1,"Data","Size",0,"const char*","size_t") @c_ref(3) '
++                  '@c_result("owned_view") @factory(4,0,_releaseIndex) func _buildIndex',
++                  'extern "xl6RpcMethodsConfigInit" @header("xlang_xrpc_methods.h") @no_raise @c_output(0,1)',
++                  "private MethodBindings handlers", "private _Index index", "self.handlers = handlers",
++                  "return Methods(bindings, _buildIndex(bindings, names, -1, config))",
++                  "return Methods(self.handlers, self.index.retain())", "return self.index.info()",
++                  "return self.index.find(raw)", "return self.index.find(raw, visit)", "self.index.close()",
++                  "return self.index.call(request, reply)"):
++        if token not in language:
++            raise ValueError(f"review method ownership or projection {token}")
++    if re.search(r"^export .*(_Index|_buildIndex)", language, re.M):
++        raise ValueError("do not separate the private native index from its callback owner")
++    compact = " ".join(source.split())
++    for token in ("xrpcMethodsConfigInit(config)", "xrpcMethodsInfo(methods, info)", "xrpcMethodsRetain(methods)",
++                  "xrpcMethodsRelease(raw)", "xrpcMethodsCall(request, reply, methods)", "return binding->Name;",
++                  "return binding->Call(request, reply, binding->User);", "((const MethodSlot*)binding->User)->Index",
++                  "xrpcMethodsCreate(methods, count, config, output)", "count != handlers->Count",
++                  "count != handlers->Capacity", "count > SIZE_MAX / sizeof(xrpcmethod)",
++                  "(xrpcmethod){names[i], invokeMethod, &handlers->Slots[i]}", "if (count > 8) xrtFree(methods);",
++                  "if (*status == XRPC_METHODS_FOUND) visit(&binding, user);",
++                  "*status == XRPC_METHODS_FOUND ? xl6RpcMethodSlot(&binding) : 0;",
++                  "visit(handlers->Slots[i].Owner.reference, context)", "xrtOwnershipMutationBegin(&mutation)",
++                  "owner->Hold(owner->reference.Data)", "handlers->Slots[i] = (MethodSlot){call, user, *owner, i};",
++                  "xrtOwnershipScopeEnd(&mutation) && held", "owner.Drop(owner.reference.Data)",
++                  ".Destroy = dropHandlers, .TraceRaw = traceHandlers };",
++                  ".Destroy = releaseIndex, .flags = XL6_FOREIGN_VIEW_THREAD_NEUTRAL_LEAF",
++                  "slot->Call(request, reply, slot->User)", "if (result < 0) return xrpcReplyAbort(reply, NULL);"):
++        if token not in compact:
++            raise ValueError(f"review method allocation, lifetime or physical call {token}")
++    if (compact.count("*status = xrpcMethodsFind(methods, raw, &binding);") != 2
++            or compact.count("return *status != XRPC_METHODS_ERROR;") != 2):
++        raise ValueError("review method lookup status and failure")
++
++
+ def check_dispatch(language, source, callbacks):
+     if set(callbacks) != {"xrpcdispatchcall", "xrpcdispatchemit"}:
+@@ -272,4 +345,5 @@
+                   'extern "xrpcReplyAbort" @no_raise @c_const(1) func abort(Diagnostic cause) as bool',
+                   'extern "xl6RpcReplyAbort" @no_raise func abort() as bool',
++                  'extern "xl6RpcReplyAbortError" @no_raise func abort(error cause) as bool',
+                   'extern "xl6RpcRequestMessage" @no_raise @c_output(1) func message() as Message'):
+         if token not in language:
+@@ -301,10 +375,12 @@
+                 raise ValueError(f"review borrowed {entry}.{method}")
+     compact = " ".join(source.split())
+-    for token in ("return xrpcDispatchConfigInit(config);", "if (dispatcher->Active)",
++    for token in ("return xrpcReplyAbort(reply, cause);", "return xrpcDispatchConfigInit(config);", "if (dispatcher->Active)",
+                   "DispatchHandler handler = {call, callUser};", "int status = handler->Call(message, reply, handler->User);",
+                   "if (status < 0) return xrpcReplyAbort(reply, NULL); return status != 0;",
+                   "dispatcher->Active = true; bool ok = xrpcDispatch(input, config, dispatcher->Scratch, "
+-                  "dispatcher->Capacity, call ? handleRequest : NULL, call ? &handler : NULL, "
+-                  "emit, emitUser, &dispatcher->Info); dispatcher->Active = false; return ok;",
++                  "dispatcher->Capacity, call, callUser, emit, emitUser, &dispatcher->Info); "
++                  "dispatcher->Active = false; return ok;",
++                  "dispatchWith(dispatcher, input, config, xrpcMethodsCall, methods, emit, user)",
++                  "dispatchWith(dispatcher, input, config, call ? handleRequest : NULL, call ? &handler : NULL, emit, emitUser)",
+                   "*output = dispatcher->Info;", "return xrpcReplyError(reply, code, message, (xstrview){0});",
+                   "*output = xl6RpcProjectMessage(request->Wire, request);",
+diff --git a/tools/check_xrpc_bench.py b/tools/check_xrpc_bench.py
+--- a/tools/check_xrpc_bench.py
++++ b/tools/check_xrpc_bench.py
+@@ -1,3 +1,3 @@
+-"""Compare RPC dispatch, coding, response and pending operations against handwritten C using the installed provider."""
++"""Compare RPC methods, dispatch, coding, response and pending operations against handwritten C using the installed provider."""
+
+ from check_xhttp_server_bench import measure_installed, run_cli
+@@ -8,5 +8,6 @@
+              "receive": ("decode", "read", "retain", "receive", "text", "invalid"),
+              "encode": ("size", "write", "escape", "vector", "batch", "capacity"),
+-             "dispatch": ("unknown", "notify", "reply", "write", "batch", "sink", "allocate")}
++             "dispatch": ("unknown", "notify", "reply", "write", "batch", "sink", "allocate"),
++             "methods": ("hit", "escape", "miss", "dispatch", "retain", "open", "register", "duplicate")}
+
+
+diff --git a/tools/check_xrpc_host.py b/tools/check_xrpc_host.py
+--- a/tools/check_xrpc_host.py
++++ b/tools/check_xrpc_host.py
+@@ -16,4 +16,6 @@
+
+ CASES = {
++    "methods": ("[PASS] xrpc methods: immutable-copy/all-Unicode-scalars/escape/collision/4096-unsorted/"
++                "dispatch/local-abort/limits/zero-heap/OOM/concurrent-lifetime"),
+     "dispatch": ("[PASS] xrpc dispatch: full-validation/batches/notifications/exact-id/stack-lifetime/"
+                  "reentry/sticky-failure/limits/10000-properties/zero-heap/OOM"),
+@@ -45,5 +47,5 @@
+ #include "xlang_xrpc.h"
+ #ifndef XRT_FEATURE_THREAD
+-#error "the RPC response reader test needs real thread support"
++#error "the RPC methods and response reader tests need real thread support"
+ #endif
+ #define main xrpcTestRun
+diff --git a/tools/stage_xrpc_native.py b/tools/stage_xrpc_native.py
+--- a/tools/stage_xrpc_native.py
++++ b/tools/stage_xrpc_native.py
+@@ -1,3 +1,3 @@
+-"""Stage the audited XRT xrpc dispatch, codec and pending-call providers."""
++"""Stage the audited XRT xrpc methods, dispatch, codec and pending-call providers."""
+
+ from check_xrpc import audit
+@@ -10,5 +10,5 @@
+             "xrpcdecodestatus": [], "xrpcinvalidreason": [], "xrpcmessagekind": [], "xrpcvaluekind": [],
+             "xrpcresponseerror": [], "xrpcresponsestatus": [], "xrpcreceiveerror": [],
+-            "xrpcdispatcherror": []}
++            "xrpcdispatcherror": [], "xrpcmethodserror": [], "xrpcmethodsstatus": []}
+     return build_provider(package, sdk, host_include, repository, out, product="xrpc", audit=audit, core_records=core)
+
+diff --git a/tools/test_check_xrpc.py b/tools/test_check_xrpc.py
+--- a/tools/test_check_xrpc.py
++++ b/tools/test_check_xrpc.py
+@@ -39,7 +39,7 @@
+     def test_profile(self):
+         mapping, constants, fields = self.audit()
+-        self.assertEqual(len(mapping), 29)
+-        self.assertEqual(len(constants), 69)
+-        self.assertEqual(sum(map(len, fields.values())), 94)
++        self.assertEqual(len(mapping), 36)
++        self.assertEqual(len(constants), 77)
++        self.assertEqual(sum(map(len, fields.values())), 107)
+         self.assertEqual(mapping["xrpcPendingTakeBatch"], "Pending.takeBatch")
+
+@@ -367,4 +367,76 @@
+         self.reject("include/xlang_xrpc_dispatch.h", "xl6RpcProjectMessage(request->Wire", "xl6RpcProjectMessage(request->Method.Raw")
+
++    def test_methods_name(self):
++        self.reject("src/methods.xl", "\"xl6RpcMethodName\"", "\"xl6RpcMethodSlot\"")
++
++    def test_methods_owner(self):
++        self.reject("src/methods.xl", "private MethodBindings handlers", "MethodBindings handlers")
++
++    def test_methods_private(self):
++        self.reject("src/methods.xl", "private _Index index", "_Index index")
++
++    def test_methods_field(self):
++        self.reject("src/methods.xl", "c_size MaxRawNameBytes", "c_uint MaxRawNameBytes")
++
++    def test_methods_hold(self):
++        self.reject("src/methods.xl", "self.handlers = handlers", "")
++
++    def test_methods_retain(self):
++        self.reject("src/methods.xl", "Methods(self.handlers, self.index.retain())", "Methods(self.handlers, self.index)")
++
++    def test_methods_builder(self):
++        self.reject("src/methods.xl", "@factory(4,0,_releaseIndex)", "@factory(3,0,_releaseIndex)")
++
++    def test_methods_slot(self):
++        self.reject("src/methods.xl", "@c_outputs(2,3)", "@c_outputs(3,4)")
++
++    def test_methods_visitor(self):
++        self.reject("src/methods.xl", "@c_sync_callback(1,-1,0", "@c_sync_callback(1,-1,1")
++
++    def test_methods_closure(self):
++        self.reject("src/methods.xl", "@c_owned_callback(0,-1", "@c_owned_callback(1,-1")
++
++    def test_methods_lookup(self):
++        self.reject("native/methods.c", "xrpcMethodsFind(methods, raw, &binding)", "xrpcMethodsFind(methods, raw, NULL)")
++
++    def test_methods_registration(self):
++        self.reject("native/methods.c", "names[i], invokeMethod", "names[0], invokeMethod")
++
++    def test_methods_index(self):
++        self.reject("native/methods.c", "&handlers->Slots[i]", "&handlers->Slots[0]")
++
++    def test_methods_callback(self):
++        self.reject("native/methods.c", "slot->Call(request, reply, slot->User)", "slot->Call(request, reply, NULL)")
++
++    def test_methods_failure(self):
++        self.reject("native/methods.c", "if (result < 0)", "if (result == 0)")
++
++    def test_methods_match(self):
++        self.reject("native/methods.c", "*status == XRPC_METHODS_FOUND) visit", "*status == XRPC_METHODS_NOT_FOUND) visit")
++
++    def test_methods_acquire(self):
++        self.reject("native/methods.c", "owner->Hold(owner->reference.Data)", "owner->Hold(NULL)")
++
++    def test_methods_release(self):
++        self.reject("native/methods.c", "owner.Drop(owner.reference.Data)", "owner.Drop(NULL)")
++
++    def test_methods_trace(self):
++        self.reject("native/methods.c", "visit(handlers->Slots[i].Owner.reference", "visit(handlers->Slots[0].Owner.reference")
++
++    def test_methods_admission(self):
++        self.reject("native/methods.c", "xrtOwnershipMutationBegin(&mutation)", "false")
++
++    def test_methods_heap(self):
++        self.reject("native/methods.c", "if (count > 8) xrtFree(methods);", "")
++
++    def test_methods_native(self):
++        self.reject("include/xlang_xrpc_methods.h", "xrpcMethodsCall(request, reply, methods)", "xrpcMethodsCall(request, reply, NULL)")
++
++    def test_methods_call(self):
++        self.reject("include/xlang_xrpc_methods.h", "binding->Call(request, reply, binding->User)", "binding->Call(request, reply, NULL)")
++
++    def test_methods_forward(self):
++        self.reject("native/dispatch.c", "config, xrpcMethodsCall, methods, emit", "config, xrpcMethodsCall, NULL, emit")
++
+
+ if __name__ == "__main__":
