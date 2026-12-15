@@ -38,6 +38,7 @@ def main():
     reads.add_argument("--indexed", action="store_true", help="read the offset table by signed index")
     reads.add_argument("--endpoints", action="store_true", help="read just the first and last offsets")
     reads.add_argument("--resize-only", action="store_true", help="resize and fold lengths without writing items")
+    reads.add_argument("--two-pass", action="store_true", help="rewrite an offset between two full traversals")
     args = parser.parse_args()
     if not 1 <= args.paths <= 1_000_000:
         parser.error("--paths must be between 1 and 1000000")
@@ -67,7 +68,7 @@ def main():
             parser.error("unexpected workload batch size")
         body = body.replace("int paths = 24", f"int paths = {args.paths}")
     name = "traversal"
-    if args.indexed or args.endpoints or args.resize_only:
+    if args.indexed or args.endpoints or args.resize_only or args.two_pass:
         traversal = "for offset in offsets\n        hash += offset\n    end"
         if body.count(traversal) != 1:
             parser.error("unexpected workload traversal")
@@ -75,7 +76,11 @@ def main():
             name = "indexed"
             body = body.replace(traversal, "for i in range(n)\n        hash += offsets[i]\n    end")
         else:
-            if args.resize_only:
+            if args.two_pass:
+                name = "two_pass"
+                second = "offsets[0] = hash & 255\n    for offset in offsets\n        hash += offset * 3\n    end"
+                body = body.replace(traversal, traversal + "\n    " + second).replace("53333249", "58246727")
+            elif args.resize_only:
                 name = "resize_only"
                 fill = "    for i in range(n)\n        offsets[i] = i + 4096\n    end\n"
                 if body.count(fill) != 1:
@@ -108,7 +113,7 @@ def main():
         run(label + "-dll", folder / "xl.exe", "build", library, "-shared", "-o", out / (label + ".dll"))
     order = ["before", "after", "after", "before", "after", "before", "before", "after"]
     report = {"sha256": hashes, "core": args.core, "indexed": args.indexed,
-              "endpoints": args.endpoints, "resizeOnly": args.resize_only,
+              "endpoints": args.endpoints, "resizeOnly": args.resize_only, "twoPass": args.two_pass,
               "paths": args.paths, "nsPerPath": {}, "xlangOverCachedC": {}}
     for mode in ("dll", "aot", "jit"):
         rows = {label: [] for label in compilers}

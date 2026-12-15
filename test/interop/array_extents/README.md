@@ -31,6 +31,11 @@ Use `--resize-only` to measure allocation, resizing and the length fold
 without writing or reading individual elements. This variant generates
 `resize_only.xl` and checks for 51691328 in all three lanes.
 
+Use `--two-pass` to traverse the same table twice. Both xlang and C
+replace the first offset with the low byte of the first sum, then add
+three times each updated offset. The checksum 58246727 depends on both
+passes and the intervening write. The runner generates `two_pass.xl`.
+
 The companion regression in `test/cases/cgen_xlir_array_index_loop.xl`
 also covers `data[-1 - i]`, signed offsets crossing zero and limits
 larger than the array. Its C host interrupts both polls and checks
