@@ -36,6 +36,11 @@ replace the first offset with the low byte of the first sum, then add
 three times each updated offset. The checksum 58246727 depends on both
 passes and the intervening write. The runner generates `two_pass.xl`.
 
+Use `--repeated` to give traversal more weight than shape export. After
+the first sum, both programs repeat the rewrite and weighted sum 24
+times. Each pass depends on the previous result. The expected checksum
+is 171261503. Run `--two-pass` separately to measure a shorter workload.
+
 The companion regression in `test/cases/cgen_xlir_array_index_loop.xl`
 also covers `data[-1 - i]`, signed offsets crossing zero and limits
 larger than the array. Its C host interrupts both polls and checks

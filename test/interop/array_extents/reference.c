@@ -36,7 +36,9 @@ int64_t extent_frequency(void)
  * count, as a C caller can do when the vector is private and stable. */
 int64_t extent_native(int64_t rounds,int64_t expected,int64_t cached)
 {
-#if defined(XGE_EXTENT_TWO_PASS)
+#if defined(XGE_EXTENT_REPEATED)
+    const int64_t checksum=171261503;
+#elif defined(XGE_EXTENT_TWO_PASS)
     const int64_t checksum=58246727;
 #elif defined(XGE_EXTENT_RESIZE_ONLY)
     const int64_t checksum=51691328;
@@ -76,9 +78,14 @@ int64_t extent_native(int64_t rounds,int64_t expected,int64_t cached)
         hash+=items[0]+items[n-1];
 #elif !defined(XGE_EXTENT_RESIZE_ONLY)
         for (size_t i=0;i<n;++i) hash+=items[i];
-#ifdef XGE_EXTENT_TWO_PASS
-        items[0]=hash&255;
-        for (size_t i=0;i<n;++i) hash+=items[i]*3;
+#if defined(XGE_EXTENT_TWO_PASS) || defined(XGE_EXTENT_REPEATED)
+#ifdef XGE_EXTENT_REPEATED
+        for (int pass=0;pass<24;++pass)
+#endif
+        {
+            items[0]=hash&255;
+            for (size_t i=0;i<n;++i) hash+=items[i]*3;
+        }
 #endif
 #endif
         total+=hash;
