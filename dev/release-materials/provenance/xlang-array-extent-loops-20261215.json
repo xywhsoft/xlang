@@ -1,0 +1,495 @@
+{
+  "date": "2026-12-15",
+  "platform": "Windows x64",
+  "branch": "master",
+  "commits": {
+    "head": "d47815a79309a7f3fc71b8cabad9c3c2b71b9d38",
+    "generator": "15d7067a43423c3c7ebd0c6edee22cb231070fec",
+    "extent": "d8c31c0401e5acc9964a41f365253e13377b0e3c",
+    "abigate": "3b901b9bdb8e0590bfedade5c54997c9fd74c126",
+    "snapshot-stage": "0d3519165d0117bcf31a989a40090c965340654c",
+    "xge-stage": "87dc34da5a24db252eb1513b8e31dd4c1dd6653b"
+  },
+  "protocol": [
+    "Isolate the two Cgen files on head, keep all unrelated compiler objects, CLI, XGE and runtime fixed. qualified includes extent, snapshot includes extent plus snapshot-stage. No installed files replaced.",
+    "Rebuilt 41 compiler translation units from xge-stage on master with the same pinned support and runtime. All five workload C outputs agree with snapshot after normalizing compiler paths.",
+    "QPC median ns per operation. Each CPU index is a separate pinning run. 8 process medians per variant with counterbalanced order, 3 warmups and 13 measured batches. DLL uses 8 hosts with both builds, rotated lanes, 3 warmups and 15 samples, checked double retirement and unload. Excludes startup and compilation.",
+    "Use python test/interop/array_extents/compare.py BASE_DIR CANDIDATE_DIR NEW_OUTPUT --core 8 with matching XGE and compiler runtime packages. Repeat on logical processor 10. The repeat rows use the committed runner. Earlier runs are retained separately, including a noisy JIT pair on processor 10.",
+    "End-to-end synthetic XGE scenario. Each sample exports a 64-line SVG path 24 times. Per path, build a 383-entry offset table, fold suffix lengths and sum all offsets, checksum 53333249. Shape setup and teardown excluded. All rows [C repeated xrtTypedArrayCount, xlang, C cached count]. Ratios divide candidate xlang time by its C control.",
+    "Length and capacity microbenchmarks use 4096 additions of the same getter per batch after array setup. Rows [baseline xlang, optimized xlang, candidate C calling the same runtime getter each time, candidate C calling the raw typed getter each time]. No cached C control here. Measured against qualified, identical generated C to snapshot.",
+    "Unrelated XGE controls use the original 383-entry offset and byte expansion workloads on CPU 8. Entries [baseline xlang, candidate xlang, percent time reduction]. Normalized C is unchanged. Treat differences as noise."
+  ],
+  "sha256": {
+    "before": {
+      "xl.exe": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+      "xl.dll": "9c08c761f0d0d9f720a0c967ab00f0e4ffc537bd83769d3ef4768fd042b33650",
+      "xlc.dll": "2492d0378219d0378f7504ce84aedfe17401c960aa088565d28a4ec22f9cf599",
+      "xge.dll": "dce94855d563b55da55dc71f540400759dc9685dae47012441bed9c9d68fbe88"
+    },
+    "after": {
+      "xl.exe": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+      "xl.dll": "9c08c761f0d0d9f720a0c967ab00f0e4ffc537bd83769d3ef4768fd042b33650",
+      "xlc.dll": "750929d2eb6b639577fde6849b752b0d06a3caa0657be5dad9db409913f7ff18",
+      "xge.dll": "dce94855d563b55da55dc71f540400759dc9685dae47012441bed9c9d68fbe88"
+    },
+    "qualifiedCompiler": "90a57c470b06cb92d5cedec3492beb8af3b5ac1cdaa8adc82b67c6b2bdd6b554",
+    "rebuiltCompiler": "4996490ce84c97a7935d069c4871115905ce8d9233e2cfdba086fed95fec5a98"
+  },
+  "repeatNsPerPath": {
+    "8": {
+      "aot": {
+        "before": [8466.667, 146785.417, 3804.167],
+        "after": [8595.833, 9672.917, 3735.417],
+        "lessTimePct": 93.41,
+        "afterVsRepeated": 1.125,
+        "afterVsCached": 2.59
+      },
+      "jit": {
+        "before": [4635.417, 41897.917, 2610.417],
+        "after": [4625.0, 4639.583, 2564.583],
+        "lessTimePct": 88.93,
+        "afterVsRepeated": 1.003,
+        "afterVsCached": 1.809
+      },
+      "dll": {
+        "before": [8891.667, 145754.167, 3802.083],
+        "after": [8708.333, 9956.25, 3866.667],
+        "lessTimePct": 93.17,
+        "afterVsRepeated": 1.143,
+        "afterVsCached": 2.575
+      }
+    },
+    "10": {
+      "aot": {
+        "before": [8781.25, 164135.417, 4183.333],
+        "after": [8689.583, 9835.417, 3912.5],
+        "lessTimePct": 94.01,
+        "afterVsRepeated": 1.132,
+        "afterVsCached": 2.514
+      },
+      "jit": {
+        "before": [4679.167, 42481.25, 2622.917],
+        "after": [4622.917, 4702.083, 2560.417],
+        "lessTimePct": 88.93,
+        "afterVsRepeated": 1.017,
+        "afterVsCached": 1.836
+      },
+      "dll": {
+        "before": [9185.417, 148770.833, 4050.0],
+        "after": [8962.5, 10322.917, 4150.0],
+        "lessTimePct": 93.06,
+        "afterVsRepeated": 1.152,
+        "afterVsCached": 2.487
+      }
+    }
+  },
+  "initialNsPerPath": {
+    "8": {
+      "aot": {
+        "before": [9179.166, 153831.25, 4447.916],
+        "after": [8872.917, 10160.416, 3947.917],
+        "lessTimePct": 93.4,
+        "afterVsRepeated": 1.145,
+        "afterVsCached": 2.574
+      },
+      "jit": {
+        "before": [4689.584, 42312.5, 2639.583],
+        "after": [4664.584, 4693.75, 2600.0],
+        "lessTimePct": 88.91,
+        "afterVsRepeated": 1.006,
+        "afterVsCached": 1.805
+      },
+      "dll": {
+        "before": [9000.0, 146729.166, 3879.167],
+        "after": [8843.75, 10058.333, 4016.667],
+        "lessTimePct": 93.14,
+        "afterVsRepeated": 1.137,
+        "afterVsCached": 2.504
+      }
+    },
+    "10": {
+      "aot": {
+        "before": [8514.583, 152420.833, 3852.083],
+        "after": [8650.0, 9670.834, 3754.167],
+        "lessTimePct": 93.66,
+        "afterVsRepeated": 1.118,
+        "afterVsCached": 2.576
+      },
+      "jit": {
+        "before": [4700.0, 42150.0, 2650.0],
+        "after": [7318.75, 7008.333, 4068.75],
+        "lessTimePct": 83.37,
+        "afterVsRepeated": 0.958,
+        "afterVsCached": 1.722
+      },
+      "dll": {
+        "before": [9360.416, 152052.083, 4127.083],
+        "after": [9243.75, 10652.084, 4202.083],
+        "lessTimePct": 92.99,
+        "afterVsRepeated": 1.152,
+        "afterVsCached": 2.535
+      }
+    }
+  },
+  "snapshotOnlyNsPerPath": {
+    "8": {
+      "aot": {
+        "before": [8887.5, 13895.834, 3835.417],
+        "after": [8672.916, 9670.834, 3775.0],
+        "lessTimePct": 30.4,
+        "afterVsRepeated": 1.115,
+        "afterVsCached": 2.562
+      },
+      "jit": {
+        "before": [4693.75, 5893.75, 2618.75],
+        "after": [4710.416, 4712.5, 2606.25],
+        "lessTimePct": 20.04,
+        "afterVsRepeated": 1.0,
+        "afterVsCached": 1.808
+      },
+      "dll": {
+        "before": [8597.917, 13937.5, 3812.5],
+        "after": [8766.666, 10083.333, 3881.25],
+        "lessTimePct": 27.65,
+        "afterVsRepeated": 1.15,
+        "afterVsCached": 2.598
+      }
+    },
+    "10": {
+      "aot": {
+        "before": [16064.584, 24000.0, 7358.334],
+        "after": [15545.833, 16820.834, 7116.666],
+        "lessTimePct": 29.91,
+        "afterVsRepeated": 1.082,
+        "afterVsCached": 2.364
+      },
+      "jit": {
+        "before": [4668.75, 5887.5, 2614.583],
+        "after": [4658.333, 4668.75, 2595.833],
+        "lessTimePct": 20.7,
+        "afterVsRepeated": 1.002,
+        "afterVsCached": 1.799
+      },
+      "dll": {
+        "before": [8460.416, 13800.0, 3731.25],
+        "after": [8656.25, 9870.833, 3781.25],
+        "lessTimePct": 28.47,
+        "afterVsRepeated": 1.14,
+        "afterVsCached": 2.61
+      }
+    }
+  },
+  "microNsPerGetter": {
+    "8": {
+      "capacity": {
+        "aot": {
+          "0": [347.913, 1.538, 282.312, 9.937],
+          "8": [351.331, 1.538, 286.755, 14.185],
+          "256": [352.026, 1.538, 285.632, 14.172],
+          "8192": [350.72, 1.538, 283.899, 14.185]
+        },
+        "jit": {
+          "0": [91.126, 1.465, 62.451, 6.104],
+          "8": [92.249, 1.465, 63.574, 6.323],
+          "256": [92.261, 1.465, 63.574, 6.323],
+          "8192": [92.249, 1.465, 63.574, 6.323]
+        },
+        "dll": {
+          "0": [343.909, 1.538, 286.219, 11.401],
+          "8": [351.306, 1.538, 292.249, 15.601],
+          "256": [350.647, 1.538, 291.553, 15.625],
+          "8192": [350.915, 1.538, 292.249, 15.601]
+        }
+      },
+      "length": {
+        "aot": {
+          "0": [313.232, 1.343, 251.184, 9.424],
+          "8": [329.883, 1.343, 272.339, 13.269],
+          "256": [330.578, 1.343, 272.265, 13.281],
+          "8192": [329.822, 1.343, 272.608, 13.257]
+        },
+        "jit": {
+          "0": [89.794, 1.27, 62.231, 5.859],
+          "8": [90.796, 1.27, 63.379, 6.079],
+          "256": [90.821, 1.27, 63.379, 6.079],
+          "8192": [90.869, 1.27, 63.379, 6.079]
+        },
+        "dll": {
+          "0": [342.615, 1.343, 262.879, 9.18],
+          "8": [351.55, 1.343, 269.019, 12.915],
+          "256": [351.794, 1.343, 269.385, 12.939],
+          "8192": [351.38, 1.343, 267.371, 12.915]
+        }
+      }
+    },
+    "10": {
+      "capacity": {
+        "aot": {
+          "0": [348.633, 1.538, 291.821, 9.937],
+          "8": [352.783, 1.538, 293.03, 14.185],
+          "256": [353.93, 1.538, 290.478, 14.185],
+          "8192": [353.687, 1.538, 290.442, 14.185]
+        },
+        "jit": {
+          "0": [91.138, 1.465, 62.451, 6.104],
+          "8": [92.261, 1.465, 63.574, 6.323],
+          "256": [92.273, 1.465, 63.574, 6.323],
+          "8192": [92.322, 1.465, 63.587, 6.323]
+        },
+        "dll": {
+          "0": [350.599, 1.538, 286.829, 11.353],
+          "8": [356.36, 1.538, 294.189, 15.649],
+          "256": [356.75, 1.538, 295.434, 15.601],
+          "8192": [357.531, 1.538, 296.228, 15.613]
+        }
+      },
+      "length": {
+        "aot": {
+          "0": [323.828, 1.343, 256.274, 9.106],
+          "8": [339.356, 1.343, 276.258, 13.269],
+          "256": [339.197, 1.343, 275.476, 13.257],
+          "8192": [338.892, 1.343, 276.758, 13.257]
+        },
+        "jit": {
+          "0": [89.673, 1.27, 62.231, 5.859],
+          "8": [91.016, 1.27, 63.367, 6.079],
+          "256": [90.869, 1.27, 63.367, 6.104],
+          "8192": [91.174, 1.27, 63.379, 6.079]
+        },
+        "dll": {
+          "0": [345.459, 1.343, 256.567, 9.241],
+          "8": [352.368, 1.318, 263.549, 12.939],
+          "256": [352.637, 1.331, 263.623, 12.939],
+          "8192": [352.356, 1.343, 265.76, 12.915]
+        }
+      }
+    }
+  },
+  "unchangedXGEControls": {
+    "offset": {
+      "aot": [8197.916, 8239.583, -0.51],
+      "jit": [3695.833, 3689.583, 0.17],
+      "dll": [8052.084, 8035.417, 0.21]
+    },
+    "bytes": {
+      "aot": [10100.0, 9731.25, 3.65],
+      "jit": [4504.166, 4533.334, -0.65],
+      "dll": [9754.166, 9762.5, -0.09]
+    }
+  },
+  "compile": {
+    "protocol": "120 exported functions, each with a private resized array and four passes over a length-accumulating range. CLI process medians after 2 warmups and 12 measured pairs. JIT includes 120 calls and checks. Cgen writes separate files. Recheck uses 32 measured pairs on CPU 8 with one shared output name or stdout. Positive reduction means less time, cycles or bytes.",
+    "byCpu": {
+      "8": {
+        "aot": {
+          "medians": {
+            "before": {
+              "wallMs": 401.697,
+              "millionCycles": 1320.159,
+              "bytes": 1281536.0,
+              "textBytes": 1163876.0
+            },
+            "after": {
+              "wallMs": 416.188,
+              "millionCycles": 1342.438,
+              "bytes": 1288704.0,
+              "textBytes": 1171204.0
+            }
+          },
+          "reduction": {
+            "wallMs": -3.61,
+            "millionCycles": -1.69,
+            "bytes": -0.56,
+            "textBytes": -0.63
+          }
+        },
+        "jit": {
+          "medians": {
+            "before": {
+              "wallMs": 217.311,
+              "millionCycles": 678.855
+            },
+            "after": {
+              "wallMs": 216.294,
+              "millionCycles": 680.351
+            }
+          },
+          "reduction": {
+            "wallMs": 0.47,
+            "millionCycles": -0.22
+          }
+        },
+        "dll": {
+          "medians": {
+            "before": {
+              "wallMs": 353.346,
+              "millionCycles": 1170.479,
+              "bytes": 1127424.0,
+              "textBytes": 1021157.0
+            },
+            "after": {
+              "wallMs": 355.451,
+              "millionCycles": 1175.403,
+              "bytes": 1134592.0,
+              "textBytes": 1028469.0
+            }
+          },
+          "reduction": {
+            "wallMs": -0.6,
+            "millionCycles": -0.42,
+            "bytes": -0.64,
+            "textBytes": -0.72
+          }
+        },
+        "cgen": {
+          "medians": {
+            "before": {
+              "wallMs": 322.71,
+              "millionCycles": 443.6,
+              "bytes": 866789.0
+            },
+            "after": {
+              "wallMs": 376.063,
+              "millionCycles": 432.772,
+              "bytes": 886510.0
+            }
+          },
+          "reduction": {
+            "wallMs": -16.53,
+            "millionCycles": 2.44,
+            "bytes": -2.28
+          }
+        }
+      },
+      "10": {
+        "aot": {
+          "medians": {
+            "before": {
+              "wallMs": 447.784,
+              "millionCycles": 1403.044,
+              "bytes": 1281536.0,
+              "textBytes": 1163876.0
+            },
+            "after": {
+              "wallMs": 437.277,
+              "millionCycles": 1433.587,
+              "bytes": 1288704.0,
+              "textBytes": 1171204.0
+            }
+          },
+          "reduction": {
+            "wallMs": 2.35,
+            "millionCycles": -2.18,
+            "bytes": -0.56,
+            "textBytes": -0.63
+          }
+        },
+        "jit": {
+          "medians": {
+            "before": {
+              "wallMs": 212.081,
+              "millionCycles": 673.139
+            },
+            "after": {
+              "wallMs": 211.861,
+              "millionCycles": 674.089
+            }
+          },
+          "reduction": {
+            "wallMs": 0.1,
+            "millionCycles": -0.14
+          }
+        },
+        "dll": {
+          "medians": {
+            "before": {
+              "wallMs": 370.533,
+              "millionCycles": 1213.367,
+              "bytes": 1127424.0,
+              "textBytes": 1021157.0
+            },
+            "after": {
+              "wallMs": 379.95,
+              "millionCycles": 1255.594,
+              "bytes": 1134592.0,
+              "textBytes": 1028469.0
+            }
+          },
+          "reduction": {
+            "wallMs": -2.54,
+            "millionCycles": -3.48,
+            "bytes": -0.64,
+            "textBytes": -0.72
+          }
+        },
+        "cgen": {
+          "medians": {
+            "before": {
+              "wallMs": 311.604,
+              "millionCycles": 401.466,
+              "bytes": 866789.0
+            },
+            "after": {
+              "wallMs": 366.532,
+              "millionCycles": 461.334,
+              "bytes": 886510.0
+            }
+          },
+          "reduction": {
+            "wallMs": -17.63,
+            "millionCycles": -14.91,
+            "bytes": -2.28
+          }
+        }
+      }
+    },
+    "recheck": {
+      "file": {
+        "medians": {
+          "before": {
+            "wallMs": 188.582,
+            "millionCycles": 406.46
+          },
+          "after": {
+            "wallMs": 196.81,
+            "millionCycles": 410.657
+          }
+        },
+        "reduction": {
+          "wallMs": -4.36,
+          "millionCycles": -1.03
+        }
+      },
+      "pipe": {
+        "medians": {
+          "before": {
+            "wallMs": 209.123,
+            "millionCycles": 419.073
+          },
+          "after": {
+            "wallMs": 191.783,
+            "millionCycles": 415.661
+          }
+        },
+        "reduction": {
+          "wallMs": 8.29,
+          "millionCycles": 0.81
+        }
+      }
+    },
+    "notes": "C output grows 2.28%, PE text grows 0.63% AOT and 0.72% DLL. Separate-file Cgen wall medians were 16.53-17.63% slower, with inconsistent CPU cycles. Same-name recheck slower by 4.36% wall and 1.03% cycles, pipe faster by 8.29% wall and 0.81% cycles. Compile cost remains a tradeoff. No compiler speedup claim."
+  },
+  "checks": [
+    "Static XLIR contract and dedicated array iteration ABI gate including O0/O2 continuation lifetime checks passed. Old and new compilers both raise the checked TypeError on a scalar iterator.",
+    "26 cases with identical lowered IR, JIT and AOT, including expected RangeError. 10 allocation patterns unchanged. Selected C generation sweep: 33 identical, 4 matched rejections, 1 new fixture with four extent sites and a private snapshot. GCC syntax passed.",
+    "Array extent fixture: baseline vs candidate lowered IR, JIT and AOT, O0/O2 and forced portable host. First observation error and zero trips. Pending deferred cleanup success and failure at each of 6 length and 12 capacity backedge polls. Nested resize, growth and published aliases. No clone for private indexed array, one clone per aliased or mutating traversal. Balanced memory snapshots.",
+    "Array write host covers pinned, exposed, wire and reentrant arrays with 13 injected allocation failures at O0, O2 and portable fallback. C owner tests include 296 injected failures and 1624 completions per run. Direct borrow and variadic adapters passed.",
+    "GCC and four TCC compiler/runtime variants compiled the Cgen unit. Rebuilt master passed XGE JIT, extent JIT, AOT, O0, O2 and forced fallback. Focused checks only. No full delivery build or non-Windows execution."
+  ],
+  "limits": [
+    "First checked observation, pending-work dispatch, backedge polls, error handling and cleanup stay in generated code. Reuse requires a local primitive array and a proven scalar loop. Targets without leaf polling use checked iteration.",
+    "A private int array can use retain/release in a scalar traversal after qualified resize, reserve, count or indexed stores. The XGE snapshot-only change replaces one clone by one retain. Aliases, publication, or mutation during traversal keep the snapshot.",
+    "XGE production and allocation are unchanged. The workload uses the exported length, not SVG parsing. Remaining costs include array owner creation, resizing, checked calls, reference bookkeeping and cleanup polls. Cached C remains faster. No general C parity claim."
+  ],
+  "externalMeasurements": "F:\\xlang-validation\\xlang-array-observation-20261215"
+}
