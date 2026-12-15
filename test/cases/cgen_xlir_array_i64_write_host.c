@@ -9,14 +9,33 @@
 
 static enum { NORMAL, BUSY, DEFER_PUSH, DEFER_SET, BOTH, RESUME_PUSH, DEFER_OVERWRITE,
     DIAGNOSTIC, SHORT_DESTINATION, RESUME_STORE, FAIL_STORE,
-    RESUME_PASSES, FAIL_PASSES, RESUME_DIAGNOSTIC, SHRINK_PASSES, STORE_DIAGNOSTIC, RESUME_ROWS } mode;
+    RESUME_PASSES, FAIL_PASSES, RESUME_DIAGNOSTIC, SHRINK_PASSES, STORE_DIAGNOSTIC, RESUME_ROWS,
+    APPEND_DIAGNOSTIC, APPEND_NULL, RESUME_TAIL, FAIL_TAIL } mode;
 static unsigned pushes, sets, drained, pins, drops, polls, interrupt_at;
+static unsigned push_calls, spans, appends_seen;
+static bool appending;
 static const int64_t* writing;
 static const xvalue* observed;
 static uint64_t identity, element_id;
 static bool deferred_failure(void)
 {
     ++drained;
+    if (mode==RESUME_TAIL || mode==FAIL_TAIL) {
+        XL6_SequenceReadPinV1 pin={0};
+        assert(!appending && pushes==interrupt_at);
+        assert(xl6SequenceReadPinBeginV1(observed,identity,element_id,1,sizeof(int64_t),xrtTypeInt64(),&pin));
+        assert(pin.count==interrupt_at);
+        for (size_t i=0;i<pin.count;++i) {
+            const int64_t* item=xl6SequenceReadPinSlotV1(&pin,i);
+            assert(item && *item==(int64_t)i-8193);
+        }
+        assert(xl6SequenceReadPinEndV1(&pin));
+        if (mode==RESUME_TAIL) {
+            /* The next append must reacquire data after a relocation. */
+            assert(xl6ArrayReserveV1(observed,identity,element_id,1,sizeof(int64_t),xrtTypeInt64(),4096));
+            return true;
+        }
+    }
     if (mode==RESUME_DIAGNOSTIC) return true;
     if (mode==SHRINK_PASSES || mode==RESUME_ROWS) {
         /* A successful callback may change both the data address and
@@ -87,6 +106,7 @@ static XL6_Sequence* begin_checked(const xvalue* source,XL6_SequenceRoleV1 role,
 }
 static void end_checked(XL6_Sequence* owner)
 {
+    appending=false;
     if (writing && (mode==SHORT_DESTINATION || (mode==RESUME_STORE && drained)))
         for (unsigned i=0;i<pushes;++i) assert(writing[i]==100+(int64_t)i);
     if (writing && mode==SHRINK_PASSES && drained)
@@ -97,15 +117,45 @@ static void end_checked(XL6_Sequence* owner)
 }
 static bool storage_push(xtypedarray* storage,const void* item)
 {
+    appending=true;
+    ++push_calls;
     ++pushes;
     bool ok=xrtTypedArrayPush(storage,item);
+#if !defined(__x86_64__) || defined(__TINYC__) || !(defined(__GNUC__) || defined(__clang__))
     if ((mode==DEFER_PUSH || mode==RESUME_PUSH) && pushes==3) xl6DeferredCleanupScheduleV1(&work);
     if (mode==RESUME_ROWS && pushes==7) xl6DeferredCleanupScheduleV1(&work);
+#endif
     if (mode==DIAGNOSTIC && pushes==3) xrtSetErrorKind(XERR_STATE);
     return ok;
 }
+static size_t storage_capacity(xtypedarray* storage)
+{
+    /* Exercise a successful push that leaves a diagnostic at item three. */
+    if (mode==DIAGNOSTIC) return xrtTypedArrayCount(storage);
+#if !defined(__x86_64__) || defined(__TINYC__) || !(defined(__GNUC__) || defined(__clang__))
+    if (mode==DEFER_PUSH || mode==RESUME_PUSH || mode==RESUME_ROWS) return xrtTypedArrayCount(storage);
+#endif
+    return xrtTypedArrayCapacity(storage);
+}
+static bool storage_resize(xtypedarray* storage,size_t count)
+{
+    /* Count the logical prefix, including rollback before reentry. */
+    size_t old=xrtTypedArrayCount(storage);
+    assert(appending && count<=xrtTypedArrayCapacity(storage));
+    if (!xrtTypedArrayResize(storage,count)) return false;
+    if (count>old) {
+        ++spans;
+        pushes+=(unsigned)(count-old);
+    } else pushes-=(unsigned)(old-count);
+    return true;
+}
 static void* storage_data(xtypedarray* storage)
 {
+    if (appending) {
+        if (mode==APPEND_DIAGNOSTIC) xrtSetErrorKind(XERR_ARGUMENT);
+        if (mode==APPEND_NULL) return NULL;
+        return xrtTypedArrayData(storage);
+    }
     if (mode==DEFER_OVERWRITE) xl6DeferredCleanupScheduleV1(&work);
     void* data=xrtTypedArrayData(storage);
     if (mode==STORE_DIAGNOSTIC || (mode==RESUME_DIAGNOSTIC && drained)) xrtSetErrorKind(XERR_STATE);
@@ -127,12 +177,21 @@ static bool set_checked(PARAMS,int64_t index,const void* item)
 #define xl6SequenceBeginRoleV1 begin_checked
 #define xl6SequenceEndV1 end_checked
 #define xrtTypedArrayPush storage_push
+#define xrtTypedArrayCapacity storage_capacity
+#define xrtTypedArrayResize storage_resize
 #define xrtTypedArrayData storage_data
 #if defined(__x86_64__) && !defined(__TINYC__) && (defined(__GNUC__) || defined(__clang__))
-/* Inject work at a chosen cleanup poll while the overwrite pin is held.
+/* Inject work at a chosen cleanup poll while the write pin is held.
  * Keep the generated acquire load and avoid any production test hook. */
 static void on_poll(void)
 {
+    if (appending) {
+        ++appends_seen;
+        if (((mode==DEFER_PUSH || mode==RESUME_PUSH) && appends_seen==3) ||
+            (mode==RESUME_ROWS && appends_seen==7) ||
+            ((mode==RESUME_TAIL || mode==FAIL_TAIL) && appends_seen==interrupt_at))
+            xl6DeferredCleanupScheduleV1(&work);
+    }
     if (writing && ++polls==interrupt_at && mode>=RESUME_STORE && mode<=SHRINK_PASSES)
         xl6DeferredCleanupScheduleV1(&work);
 }
@@ -141,6 +200,8 @@ static void on_poll(void)
 #include "cgen_xlir_array_i64_write.c"
 #undef __atomic_load_n
 #undef xrtTypedArrayData
+#undef xrtTypedArrayResize
+#undef xrtTypedArrayCapacity
 #undef xrtTypedArrayPush
 #undef xl6SequenceEndV1
 #undef xl6SequenceBeginRoleV1
@@ -168,6 +229,34 @@ int main(void)
     assert(result.ok && result.value==INT64_C(4294959108) && pushes==513 && sets==1);
 #ifdef xlir_leaf_cleanup_head
     assert(pins==1 && drops==1);
+    assert(spans && push_calls<pushes);
+    for (mode=APPEND_DIAGNOSTIC;mode<=APPEND_NULL;++mode) {
+        pins=drops=pushes=sets=0;
+        result=xlir_fn_1(65);
+        assert(!result.ok && pins==1 && drops==1 && pushes==1 && !sets);
+        assert(xrtErrorKind(xrtGetError())==(mode==APPEND_DIAGNOSTIC ? XERR_ARGUMENT : XERR_STATE));
+        xrtClearError();
+        balanced(before);
+    }
+#if !defined(__TINYC__) && (defined(__GNUC__) || defined(__clang__))
+    for (interrupt_at=1;interrupt_at<=65;++interrupt_at) {
+        for (mode=RESUME_TAIL;mode<=FAIL_TAIL;++mode) {
+            appends_seen=drained=pushes=sets=pins=drops=0;
+            result=xlir_fn_1(65);
+            assert(drained==1 && !appending && pins==drops);
+            if (mode==RESUME_TAIL) {
+                assert(result.ok && result.value==INT64_C(4294959108) && sets==1);
+                assert(pushes==65 && appends_seen==65 && pins==(interrupt_at<65 ? 2u : 1u));
+            } else {
+                assert(!result.ok && xrtErrorKind(xrtGetError())==XERR_ARGUMENT && !sets);
+                assert(pushes==interrupt_at && appends_seen==interrupt_at && pins==1);
+                xrtClearError();
+            }
+            balanced(before);
+        }
+    }
+#endif
+    mode=NORMAL;
     pins=drops=pushes=sets=0;
     result=xlir_fn_4(17,3);
     assert(result.ok && result.value==416 && pushes==17 && sets==0 && pins==2 && drops==2);
@@ -200,7 +289,7 @@ int main(void)
     assert(result.ok && result.value==34 && !pins && pushes==51);
     balanced(before);
     for (mode=BUSY;mode<=BOTH;++mode) {
-        drained=pushes=sets=pins=drops=0;
+        appends_seen=drained=pushes=sets=pins=drops=0;
         result=xlir_fn_1(16);
         assert(!result.ok && xrtGetError());
         assert(xrtErrorKind(xrtGetError())==((mode==BUSY || mode==BOTH) ? XERR_STATE : XERR_ARGUMENT));
@@ -211,7 +300,7 @@ int main(void)
         balanced(before);
     }
     mode=RESUME_PUSH;
-    drained=pushes=sets=pins=drops=0;
+    appends_seen=drained=pushes=sets=pins=drops=0;
     result=xlir_fn_1(513);
     assert(result.ok && result.value==INT64_C(4294959108));
     assert(drained==1 && pins==2 && drops==2 && pushes==513 && sets==1);
@@ -273,7 +362,7 @@ int main(void)
     xrtClearError();
     balanced(before);
     mode=RESUME_ROWS;
-    pins=drops=pushes=drained=0;
+    appends_seen=pins=drops=pushes=drained=0;
     result=xlir_fn_15(3,7);
     assert(result.ok && result.value==21206 && drained==1 && pushes==21 && pins==2 && drops==2);
     balanced(before);

@@ -210,6 +210,45 @@ func guarded_rows(int count, int stop) as int
     return values.length
 end
 
+// Appends can start inside existing capacity. Cross growth boundaries with
+// two independent cursors, a changing scalar, and an immutable byte input.
+func check_append_spans(int size, bytes payload)
+    array<int> values = array<int>[]
+    values.append(17)
+    int next = 0
+    for i in range(size)
+        next += 3
+        assert values.append(next)
+    end
+    for octet in payload
+        int value = octet
+        assert values.append(value)
+    end
+    assert values.length == 1 + size + payload.length
+    assert values[0] == 17
+    for i in range(size)
+        assert values[i + 1] == (i + 1) * 3
+    end
+    int index = size + 1
+    for octet in payload
+        assert values[index] == octet
+        index += 1
+    end
+end
+
+// A stride other than one cannot use limit minus cursor as the item count.
+func check_append_strides()
+    array<int> values = array<int>[]
+    for i in range(-12, 17, 3)
+        values.append(i)
+    end
+    for i in range(23, 0, -2)
+        values.append(i)
+    end
+    assert values.length == 22
+    assert values[0] == -12 and values[9] == 15 and values[10] == 23 and values[-1] == 1
+end
+
 assert build_values(0) == 0
 assert build_values(1) == 8589934602
 assert build_values(513) == 4294959108
@@ -237,3 +276,7 @@ assert repeat_offsets(7, 6, 3) == 206
 assert append_rows(3, 7) == 21206
 assert append_rows(3, 0) == 0
 assert guarded_rows(7, 3) == 21
+for n in [0, 1, 3, 4, 5, 7, 8, 9, 15, 16, 17, 63, 64, 65, 513]
+    check_append_spans(n, b"\xff\x00A123456789abcdef")
+end
+check_append_strides()
